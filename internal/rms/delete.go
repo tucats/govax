@@ -104,10 +104,18 @@ func (e *NotFoundError) Error() string {
 // A search list deletes the matching files in each of its elements
 // (User's Manual §11.7.1); it's an error only if none of them has any.
 func (s *Session) Delete(specText string) (deleted []DeletedFile, err error) {
+	return s.DeleteSelected(specText, FileSelection{})
+}
+
+// DeleteSelected is Delete of the files sel selects among those specText
+// matches (DELETE's file selection qualifiers). Nothing selected is the
+// *NotFoundError of nothing found (unconfirmed: docs/planning/PHASE-139 -
+// file selection qualifiers.md's probe).
+func (s *Session) DeleteSelected(specText string, sel FileSelection) (deleted []DeletedFile, err error) {
 	specText = nullVersion(specText)
 
 	err = s.eachSpec(specText, func(vol *volume.Volume, r resolvedSpec) error {
-		files, err := s.deleteOnVolume(vol, r, specText)
+		files, err := s.deleteOnVolume(vol, r, specText, sel)
 		deleted = append(deleted, files...)
 
 		return err
@@ -158,8 +166,9 @@ type DeleteResult struct {
 // "A.TXT;1,B;2,;3" deletes A.TXT;1, B.TXT;2, and B.TXT;3.
 //
 // A failing element doesn't stop the list; its result says why it failed,
-// and the next element is tried.
-func (s *Session) DeleteList(specs []string) []DeleteResult {
+// and the next element is tried. sel, the file selection qualifiers,
+// chooses among every element's files.
+func (s *Session) DeleteList(specs []string, sel FileSelection) []DeleteResult {
 	var (
 		results []DeleteResult
 		sticky  *defaultName
@@ -172,7 +181,7 @@ func (s *Session) DeleteList(specs []string) []DeleteResult {
 			sticky = next
 		}
 
-		deleted, err := s.Delete(text)
+		deleted, err := s.DeleteSelected(text, sel)
 		results = append(results, DeleteResult{Spec: text, Deleted: deleted, Err: err})
 	}
 
@@ -212,13 +221,14 @@ func (s *Session) listSticky(text string) *defaultName {
 }
 
 // deleteOnVolume is Delete for one resolved spec on one volume, returning
-// the files it removed (even when it fails partway).
+// the files it removed (even when it fails partway). Only the files sel
+// selects are deleted.
 //
 // Each file needs D, and its directory R and W (access.go); one the
 // process may not delete is passed over, and the others deleted, as VMS
 // 7.1's DELETE did, and the files passed over are a *NotDeletedError at
 // the end (the probe's A.4).
-func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText string) (deleted []DeletedFile, err error) {
+func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText string, sel FileSelection) (deleted []DeletedFile, err error) {
 	spec := r.Spec
 
 	if spec.Version == "" {
@@ -233,6 +243,10 @@ func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText st
 	if err != nil {
 		return nil, err
 	}
+
+	// The file selection qualifiers leave some out; a header is read only
+	// for an owner or a date.
+	matches = selectMatches(vol, matches, sel)
 
 	if len(matches) == 0 {
 		return nil, &NotFoundError{Spec: specText}

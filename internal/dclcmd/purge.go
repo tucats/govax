@@ -48,7 +48,21 @@ import (
 //     reported as CLI_BADFILESPEC, matching Context.Delete's own catch-all
 //     bucket.
 func (c *Context) Purge(specText string, keep uint16, log bool) error {
-	purged, err := c.ContainerSession.Purge(specText, keep)
+	return c.PurgeSelected(specText, keep, log, SelectionQualifiers{})
+}
+
+// PurgeSelected is Purge of the versions the file selection qualifiers,
+// sel, choose; keep counts only those (rms.Session.PurgeSelected). With
+// none selected nothing is purged, which /LOG reports as NOFILPURG. A
+// time or UIC sel can't read ends the command before any file is
+// looked for.
+func (c *Context) PurgeSelected(specText string, keep uint16, log bool, sel SelectionQualifiers) error {
+	selection, err := c.FileSelection(sel)
+	if err != nil {
+		return err
+	}
+
+	purged, err := c.ContainerSession.PurgeSelected(specText, keep, selection)
 
 	// Versions the process's protection kept it from deleting are passed
 	// over, the others purged, and each is FILNOTPUR over RMS$_PRV after

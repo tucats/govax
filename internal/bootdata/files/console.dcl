@@ -653,6 +653,20 @@ grammar console
         ! DELETE/ENTRY=(n,...) [queue] (Phase 98, subtask 7): jobs.
         qualifier   entry/id=1104/syntax=delete_entry -
                     /type=$string/list
+        ! The file selection qualifiers (docs/planning/PHASE-139 - file
+        ! selection qualifiers.md): which of the files found are taken.
+        qualifier   exclude/id=1105/nonegatable -
+                    /type=$string/list
+        qualifier   since/id=1106/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   before/id=1107/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=1108/nonegatable -
+                    /type=$uic/default=""
+        qualifier   backup/id=1109/nonegatable
+        qualifier   created/id=1110/nonegatable
+        qualifier   expired/id=1111/nonegatable
+        qualifier   modified/id=1112/nonegatable
 
     !
     ! govax-native extension (Phase 23, internal/rms + internal/console):
@@ -759,6 +773,20 @@ grammar console
         qualifier   keep/id=1152                -
                     /type=$integer
         qualifier   log/id=1153
+        ! The file selection qualifiers (docs/planning/PHASE-139 - file
+        ! selection qualifiers.md): which of the files found are taken.
+        qualifier   exclude/id=1154/nonegatable -
+                    /type=$string/list
+        qualifier   since/id=1155/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   before/id=1156/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=1157/nonegatable -
+                    /type=$uic/default=""
+        qualifier   backup/id=1158/nonegatable
+        qualifier   created/id=1159/nonegatable
+        qualifier   expired/id=1160/nonegatable
+        qualifier   modified/id=1161/nonegatable
 
     !
     ! govax-native extension (Phase 23, internal/rms + internal/console):

@@ -52,6 +52,20 @@ var deleteSearchFail = 147<<16 | vmsdef.LibrarySymbols["SHR$_SEARCHFAIL"]
 // command's error, already shown, when the elements after it succeed
 // (unconfirmed against VMS: which failure's status DELETE leaves).
 func (c *Context) Delete(specs []string, log bool) error {
+	return c.DeleteSelected(specs, log, SelectionQualifiers{})
+}
+
+// DeleteSelected is Delete of the files the file selection qualifiers,
+// sel, choose among those each element finds. An element with nothing
+// selected is SEARCHFAIL, as one with nothing found is (unconfirmed:
+// docs/planning/PHASE-139 - file selection qualifiers.md's probe). A time
+// or UIC sel can't read ends the command before any file is deleted.
+func (c *Context) DeleteSelected(specs []string, log bool, sel SelectionQualifiers) error {
+	selection, err := c.FileSelection(sel)
+	if err != nil {
+		return err
+	}
+
 	var elements []string
 
 	for _, spec := range specs {
@@ -71,7 +85,7 @@ func (c *Context) Delete(specs []string, log bool) error {
 		}
 	}()
 
-	results := c.ContainerSession.DeleteList(elements)
+	results := c.ContainerSession.DeleteList(elements, selection)
 	for i, r := range results {
 		if log {
 			for _, d := range r.Deleted {

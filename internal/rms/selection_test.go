@@ -260,3 +260,61 @@ func TestHostSelectFile(t *testing.T) {
 		t.Error("the modification time isn't every date")
 	}
 }
+
+// TestDeleteSelected: DELETE removes only the files its selection takes,
+// and an element with nothing selected is nothing found.
+func TestDeleteSelected(t *testing.T) {
+	s, _ := newSelectionTestSession(t)
+
+	sel := FileSelection{Owner: &OwnerPattern{Group: 0o200, Member: 0o201}, Exclude: []NamePattern{ParseNamePattern("*.LIS")}}
+
+	deleted, err := s.DeleteSelected("DUA0:[*]*.*;*", sel)
+	if err != nil || len(deleted) != 1 || deleted[0].Full != "DUA0:[B]Z.TXT;1" {
+		t.Fatalf("/BY_OWNER/EXCLUDE: %+v, %v", deleted, err)
+	}
+
+	var notFound *NotFoundError
+	if _, err := s.DeleteSelected("DUA0:[A]*.*;*", FileSelection{Since: 1000}); !errors.As(err, &notFound) {
+		t.Errorf("/SINCE after every file: %v, want NotFoundError", err)
+	}
+
+	text, _, err := s.Directory("DUA0:[*]*.*;*", DirectoryOptions{NoHeading: true, NoTrailing: true})
+	if err != nil || text != "DUA0:[A]X.TXT;1\nDUA0:[A]Y.LIS;1\n" {
+		t.Errorf("left: %q, %v", text, err)
+	}
+}
+
+// TestPurgeSelected: PURGE selects first and keeps the newest of the
+// versions selected; a version the selection leaves out is neither
+// deleted nor counted.
+func TestPurgeSelected(t *testing.T) {
+	s, vol := newSelectionTestSession(t)
+
+	// [A]V.DAT;1 through ;4, created at 100, 200, 300, and 400.
+	for v := int64(1); v <= 4; v++ {
+		if _, err := s.CreateRecordFile(FileLocation{Name: "DUA0:[A]V.DAT"}, TextRecords, [][]byte{[]byte("v")}); err != nil {
+			t.Fatal(err)
+		}
+
+		err := volume.UpdateHeader(openEntry(t, vol, []string{"A"}, "V.DAT"), func(_ *ondisk.FileHeader, id *ondisk.Ident) {
+			id.CreationDate = vmstime.VMSTime(100 * v)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if purged, err := s.PurgeSelected("DUA0:[A]V.DAT", 1, FileSelection{Exclude: []NamePattern{ParseNamePattern("V.DAT")}}); err != nil || len(purged) != 0 {
+		t.Errorf("/EXCLUDE of the name: %+v, %v", purged, err)
+	}
+
+	purged, err := s.PurgeSelected("DUA0:[A]V.DAT", 1, FileSelection{Before: 350})
+	if err != nil || len(purged) != 2 || purged[0].Version != 1 || purged[1].Version != 2 {
+		t.Fatalf("/BEFORE: %+v, %v", purged, err)
+	}
+
+	text, _, err := s.Directory("DUA0:[A]V.DAT;*", DirectoryOptions{NoHeading: true, NoTrailing: true})
+	if err != nil || text != "DUA0:[A]V.DAT;4\nDUA0:[A]V.DAT;3\n" {
+		t.Errorf("left: %q, %v", text, err)
+	}
+}

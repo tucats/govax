@@ -52,6 +52,17 @@ import (
 // real VMS's convention that DELETE, not PURGE, is the tool for removing
 // everything).
 func (s *Session) Purge(specText string, keep uint16) (purged []DeletedFile, err error) {
+	return s.PurgeSelected(specText, keep, FileSelection{})
+}
+
+// PurgeSelected is Purge of the versions sel selects (PURGE's file
+// selection qualifiers). The selection comes first: keep counts the
+// versions selected, so PURGE/KEEP=2/BEFORE=TODAY keeps the two newest
+// versions created before today and deletes the older ones, whatever
+// versions were created today (unconfirmed: docs/planning/PHASE-139 -
+// file selection qualifiers.md's probe). A version sel leaves out is
+// never deleted.
+func (s *Session) PurgeSelected(specText string, keep uint16, sel FileSelection) (purged []DeletedFile, err error) {
 	if keep == 0 {
 		return nil, fmt.Errorf("purge: %w", &InvalidLimitError{Limit: keep})
 	}
@@ -63,7 +74,7 @@ func (s *Session) Purge(specText string, keep uint16) (purged []DeletedFile, err
 	// A search list purges in each of its elements (User's Manual
 	// §11.7.1).
 	err = s.eachSpec(specText, func(vol *volume.Volume, r resolvedSpec) error {
-		files, err := s.purgeOnVolume(vol, r, keep)
+		files, err := s.purgeOnVolume(vol, r, keep, sel)
 		purged = append(purged, files...)
 
 		return err
@@ -76,13 +87,14 @@ func (s *Session) Purge(specText string, keep uint16) (purged []DeletedFile, err
 }
 
 // purgeOnVolume is Purge for one resolved spec on one volume, returning
-// the files it purged (even when it fails partway).
+// the files it purged (even when it fails partway). Only the versions
+// sel selects are considered (PurgeSelected).
 //
 // Each version purged needs D, and its directory R and W (access.go): one
 // the process may not delete is passed over, and the others purged, as
 // VMS 7.1's PURGE did, and the versions passed over are a
 // *NotDeletedError at the end (the probe's A.4).
-func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16) (purged []DeletedFile, err error) {
+func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16, sel FileSelection) (purged []DeletedFile, err error) {
 	spec := r.Spec
 	spec.Version = "*"
 
@@ -96,6 +108,10 @@ func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16)
 	if err != nil {
 		return nil, err
 	}
+
+	// The versions the file selection qualifiers leave out are neither
+	// deleted nor counted toward keep.
+	matches = selectMatches(vol, matches, sel)
 
 	creds := s.Identity()
 

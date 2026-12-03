@@ -155,3 +155,69 @@ func TestSelectionReadingCommands(t *testing.T) {
 		}
 	}
 }
+
+// TestSelectionDeletingCommands: DELETE and PURGE take the file selection
+// qualifiers through the grammar; what they leave out stays, and nothing
+// selected is reported as nothing found.
+func TestSelectionDeletingCommands(t *testing.T) {
+	t.Parallel()
+
+	c, buf := newTestConsole(t)
+	d := NewDispatcher(c, loadEvaxGrammar(t))
+	mountFreshContainer(t, c, "DUA0")
+
+	if _, err := c.ContainerSession.CreateDirectory("DUA0:[S]", rms.CreateDirectoryOptions{}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"A.TXT", "B.LIS", "C.TXT", "P.DAT", "P.DAT", "P.DAT"} {
+		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA0:[S]" + name}, rms.TextRecords, [][]byte{[]byte("in " + name)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	run := func(line string) (string, error) {
+		t.Helper()
+		buf.Reset()
+
+		err := d.Dispatch(line)
+
+		return buf.String(), err
+	}
+
+	if _, err := run("SET SECURITY/OWNER=[200,201] DUA0:[S]C.TXT"); err != nil {
+		t.Fatal(err)
+	}
+
+	steps := []struct{ line, want string }{
+		{"DELETE/LOG DUA0:[S]*.TXT;*/BY_OWNER=[200,201]", "%DELETE-I-FILDEL, DUA0:[S]C.TXT;1 deleted (1 block)\n"},
+		{"PURGE/LOG DUA0:[S]/EXCLUDE=P.DAT", "%PURGE-I-NOFILPURG, no files purged\n"},
+		{"PURGE/LOG DUA0:[S]/BEFORE", "%PURGE-I-NOFILPURG, no files purged\n"},
+		{"PURGE DUA0:[S]/SINCE", ""},
+		{"DELETE DUA0:[S]*.*;*/EXCLUDE=(*.TXT,P.DAT)", ""},
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]", "DUA0:[S]A.TXT;1\nDUA0:[S]P.DAT;3\n"},
+	}
+
+	for _, tc := range steps {
+		if got, err := run(tc.line); err != nil || got != tc.want {
+			t.Errorf("%s: %q, %v, want %q", tc.line, got, err, tc.want)
+		}
+	}
+
+	refused := []struct{ line, want string }{
+		{"DELETE DUA0:[S]*.*;*/BEFORE=YESTERDAY", "SEARCHFAIL"},
+		{"DELETE DUA0:[S]A.TXT;1/SINCE=SOON", "IVATIME"},
+		{"PURGE DUA0:[S]/BACKUP/EXPIRED", "BADQUALIFIERCOMBO"},
+	}
+
+	for _, tc := range refused {
+		_, err := run(tc.line)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v, want %s", tc.line, err, tc.want)
+		}
+	}
+
+	if got, err := run("DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]"); err != nil || got != "DUA0:[S]A.TXT;1\nDUA0:[S]P.DAT;3\n" {
+		t.Errorf("after the refused commands: %q, %v", got, err)
+	}
+}

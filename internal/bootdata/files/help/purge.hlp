@@ -16,7 +16,54 @@
    DEFAULT), and with no filespec PURGE purges *.*, every file in the
    default directory.  Finding no file isn't an error.
 
+2 Description
+
+   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the versions
+   found, and PURGE looks only at those: /KEEP counts the versions
+   selected, and a version left out is never deleted.  PURGE/BEFORE=TODAY
+   keeps the newest version created before today and deletes the older
+   ones, whatever was created today.
+
 2 Qualifiers
+/BACKUP
+
+   /BEFORE and /SINCE test each file's backup date.  A file never backed
+   up is before every time and since none.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Purges only the files dated before the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+
+/BY_OWNER
+
+      /BY_OWNER[=uic]
+
+   Purges only the files whose owner is the UIC, yours if none is given.
+
+/CREATED
+
+   /BEFORE and /SINCE test each file's creation date, the default.
+
+/EXCLUDE
+
+      /EXCLUDE=(filespec[,...])
+
+   Leaves out the files these names match.  Wildcards are allowed, and a
+   directory may be given but not a device; a name with no directory
+   leaves out the files it matches in every directory.  A version leaves
+   out that version, and a relative version every version.
+
+/EXPIRED
+
+   /BEFORE and /SINCE test each file's expiration date.  A file with
+   none is before every time and since none.
+
 /KEEP
 
       /KEEP=n
@@ -33,6 +80,19 @@
    Shows each file deleted, by its full name, with its size, and a total
    when there is more than one; or, when there is nothing to delete,
    NOFILPURG.  Without /LOG, PURGE says nothing.
+
+/MODIFIED
+
+   /BEFORE and /SINCE test the date each file was last modified.
+
+/SINCE
+
+      /SINCE[=time]
+
+   Purges only the files dated on or after the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
 
 2 Examples
 

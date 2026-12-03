@@ -149,7 +149,8 @@ The rules, the same in every entry:
    the grammar, the bindings, the walks (done 2026-12-03).
 4. **DELETE and PURGE.** PURGE's order of selecting and keeping versions
    (does `/KEEP=2/BEFORE=TODAY` count the versions the selection left
-   out?) taken as selection first, unconfirmed until the probe.
+   out?) taken as selection first, unconfirmed until the probe (done
+   2026-12-03).
 5. **COPY and RENAME** (the selection is the input's).
 6. **SET FILE and the rest of SET SECURITY.**
 7. **PRINT and SUBMIT.**
@@ -230,8 +231,30 @@ The rules, the same in every entry:
   TYPE's parameter's stale "a wildcard must match one file only"
   corrected (it types every file since Phase 98).
 
+- **2026-12-03:** Subtask 4. The grammar: DELETE and PURGE take the
+  eight qualifiers as DIRECTORY's (DELETE/QUEUE's and /ENTRY's syntaxes
+  don't). The walks: `Session.DeleteSelected` (`Delete` its zero
+  selection) and `DeleteList`'s new `sel`, which chooses among every
+  element's files, applied in `deleteOnVolume` after the version rule and
+  before the access checks, nothing selected its `NotFoundError`;
+  `Session.PurgeSelected` (`Purge` its zero selection), applied in
+  `purgeOnVolume` before the versions are counted, so `/KEEP` counts the
+  versions selected and a version left out is neither deleted nor
+  counted (selection first, unconfirmed). The commands: `DeleteSelected`
+  and `PurgeSelected` (dclcmd; `Delete` and `Purge` keep their
+  signatures for their tests), each reading the `SelectionQualifiers`
+  first. Nothing selected: DELETE's SEARCHFAIL over RMS$_FNF, PURGE's
+  nothing purged (NOFILPURG with `/LOG`), as for nothing found. Tests:
+  `TestDeleteSelected`, `TestPurgeSelected` (rms; four versions with
+  their own creation dates, `/BEFORE` purging two of the three
+  selected); `TestSelectionDeletingCommands` (console, through the
+  grammar). HELP: the eight qualifiers in DELETE's and PURGE's entries,
+  a line on the selection in DELETE's description, and a Description
+  for PURGE saying how `/KEEP` counts.
+
 ## Where things stand
 
-- Subtask 4 next: DELETE and PURGE.
+- Subtask 5 next: COPY and RENAME.
 - For the probe (subtask 9): whether `/VERSIONS` counts the versions
-  the selection left out; the messages when nothing is selected.
+  the selection left out, and whether PURGE's `/KEEP` does; the
+  messages when nothing is selected.

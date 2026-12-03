@@ -221,7 +221,7 @@ func TestSession_deleteNullVersionDeletesLatest(t *testing.T) {
 func TestSession_deleteListStickyDefaults(t *testing.T) {
 	s, vol := newDeleteTestSession(t)
 
-	results := s.DeleteList([]string{"FOO.TXT;2", ";1", "BAR;*"})
+	results := s.DeleteList([]string{"FOO.TXT;2", ";1", "BAR;*"}, FileSelection{})
 
 	want := []string{"FOO.TXT;2", "[000000]FOO.TXT;1", "[000000]BAR.TXT;*"}
 	if len(results) != len(want) {
@@ -256,7 +256,7 @@ func TestSession_deleteListStickyDefaults(t *testing.T) {
 func TestSession_deleteListContinuesPastFailure(t *testing.T) {
 	s, vol := newDeleteTestSession(t)
 
-	results := s.DeleteList([]string{"NOSUCH.TXT;1", "BAZ.TXT", "BAZ.TXT;1"})
+	results := s.DeleteList([]string{"NOSUCH.TXT;1", "BAZ.TXT", "BAZ.TXT;1"}, FileSelection{})
 
 	var notFound *NotFoundError
 	if !errors.As(results[0].Err, &notFound) {

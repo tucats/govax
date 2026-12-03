@@ -695,7 +695,12 @@ func (d *Dispatcher) bindGrammar() {
 	// runs -- unlike DIRECTORY's SPEC, a bare DELETE has no sensible
 	// "delete everything" default to fall back to.
 	g.Bind("DELETE", func(id int64, r *dcl.Result) error {
-		return d.Console.cmd().Delete(r.List("SPEC"), r.Present("LOG") && !r.Negated("LOG"))
+		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
+		if err != nil {
+			return err
+		}
+
+		return d.Console.cmd().DeleteSelected(r.List("SPEC"), r.Present("LOG") && !r.Negated("LOG"), selection)
 	})
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 7): PURGE trims old versions via
@@ -719,7 +724,12 @@ func (d *Dispatcher) bindGrammar() {
 			limit = uint16(r.Int("KEEP"))
 		}
 
-		return d.Console.cmd().Purge(r.String("SPEC"), limit, r.Present("LOG") && !r.Negated("LOG"))
+		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
+		if err != nil {
+			return err
+		}
+
+		return d.Console.cmd().PurgeSelected(r.String("SPEC"), limit, r.Present("LOG") && !r.Negated("LOG"), selection)
 	})
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 8): TYPE writes one file's
