@@ -487,6 +487,26 @@
    batch queue's name.
 
 3 Qualifiers
+/BACKUP
+
+   /BEFORE and /SINCE test each file's backup date.  A file never backed
+   up is before every time and since none.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Shows only the files dated before the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+
+/BY_OWNER
+
+      /BY_OWNER[=uic]
+
+   Shows only the files whose owner is the UIC, yours if none is given.
+
 /CLASS
 
       /CLASS=class
@@ -499,6 +519,37 @@
    batch queue's owner, protection (letters R, S, M, D), and ACL; it
    needs read or control access to the queue, or OPER (HELP SET
    SECURITY /CLASS).
+
+/CREATED
+
+   /BEFORE and /SINCE test each file's creation date, the default.
+
+/EXCLUDE
+
+      /EXCLUDE=(filespec[,...])
+
+   Leaves out the files these names match.  Wildcards are allowed, and a
+   directory may be given but not a device; a name with no directory
+   leaves out the files it matches in every directory.  A version leaves
+   out that version, and a relative version every version.
+
+/EXPIRED
+
+   /BEFORE and /SINCE test each file's expiration date.  A file with
+   none is before every time and since none.
+
+/MODIFIED
+
+   /BEFORE and /SINCE test the date each file was last modified.
+
+/SINCE
+
+      /SINCE[=time]
+
+   Shows only the files dated on or after the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
 
 3 Examples
 

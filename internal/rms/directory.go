@@ -84,6 +84,12 @@ type DirectoryOptions struct {
 	// /SECURITY, and /FULL show it, $FORMAT_ACL's text; nil shows an
 	// identifier ACE with no options by aceText's own rule.
 	ACEText func(ace []byte) string
+
+	// Selection is the file selection qualifiers (/EXCLUDE, /BY_OWNER,
+	// /SINCE, /BEFORE, and the date kind): which of the files found are
+	// listed. /VERSIONS counts the versions it selected (unconfirmed:
+	// the phase's probe).
+	Selection FileSelection
 }
 
 // SizeMode is which of a file's sizes DIRECTORY/SIZE shows.
@@ -189,6 +195,10 @@ func (s *Session) Directory(specText string, opts DirectoryOptions) (string, boo
 			if ExplicitNullType(text) {
 				matches = slices.DeleteFunc(matches, func(m filespec.Match) bool { return m.Type != "" })
 			}
+
+			// The file selection qualifiers leave some out; a header is
+			// read only for an owner or a date.
+			matches = selectMatches(vol, matches, opts.Selection)
 
 			for _, group := range groupMatchesByDir(matches) {
 				listed := newestVersions(group.matches, opts.Versions)

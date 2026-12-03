@@ -27,15 +27,57 @@
    and "Grand total of ..." after more than one.  A specification that
    finds no file is %DIRECT-W-NOFILES.
 
+   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
+   when they select none, that too is %DIRECT-W-NOFILES.
+
 2 Qualifiers
 /ACL
 
    Shows each file's access control list under its name, an entry to a
    line.
 
+/BACKUP
+
+   /BEFORE and /SINCE test each file's backup date.  A file never backed
+   up is before every time and since none.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Lists only the files dated before the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+
+/BY_OWNER
+
+      /BY_OWNER[=uic]
+
+   Lists only the files whose owner is the UIC, yours if none is given.
+
+/CREATED
+
+   /BEFORE and /SINCE test each file's creation date, the default.
+
 /DATE
 
    Shows each file's creation date.
+
+/EXCLUDE
+
+      /EXCLUDE=(filespec[,...])
+
+   Leaves out the files these names match.  Wildcards are allowed, and a
+   directory may be given but not a device; a name with no directory
+   leaves out the files it matches in every directory.  A version leaves
+   out that version, and a relative version every version.
+
+/EXPIRED
+
+   /BEFORE and /SINCE test each file's expiration date.  A file with
+   none is before every time and since none.
 
 /FILE
 
@@ -53,6 +95,10 @@
 
    /NOHEADING leaves out the directory headings, and shows each file by
    its whole name, one to a line.
+
+/MODIFIED
+
+   /BEFORE and /SINCE test the date each file was last modified.
 
 /OUTPUT
 
@@ -78,6 +124,15 @@
    do, and its access control list under it, an entry to a line.  A
    file the process may neither read nor control is listed with the
    reason in their place.
+
+/SINCE
+
+      /SINCE[=time]
+
+   Lists only the files dated on or after the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
 
 /SIZE
 

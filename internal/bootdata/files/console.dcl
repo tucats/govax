@@ -429,6 +429,20 @@ grammar console
                         /prompt="Object"
             qualifier   class/id=2772/nonegatable   -
                         /type=$any
+            ! The file selection qualifiers (docs/planning/PHASE-139 - file
+            ! selection qualifiers.md): which of the files found are taken.
+            qualifier   exclude/id=2777/nonegatable -
+                        /type=$string/list
+            qualifier   since/id=2778/nonegatable -
+                        /type=$string/default=TODAY
+            qualifier   before/id=2779/nonegatable -
+                        /type=$string/default=TODAY
+            qualifier   by_owner/id=2780/nonegatable -
+                        /type=$uic/default=""
+            qualifier   backup/id=2781/nonegatable
+            qualifier   created/id=2782/nonegatable
+            qualifier   expired/id=2783/nonegatable
+            qualifier   modified/id=2784/nonegatable
         syntax          show_acl/id=2775
             parameter   file/id=2776                -
                         /type=$string/single        -
@@ -597,6 +611,20 @@ grammar console
         qualifier   output/id=911               -
                     /type=$string               -
                     /default=""
+        ! The file selection qualifiers (docs/planning/PHASE-139 - file
+        ! selection qualifiers.md): which of the files found are taken.
+        qualifier   exclude/id=915/nonegatable -
+                    /type=$string/list
+        qualifier   since/id=916/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   before/id=917/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=918/nonegatable -
+                    /type=$uic/default=""
+        qualifier   backup/id=919/nonegatable
+        qualifier   created/id=920/nonegatable
+        qualifier   expired/id=921/nonegatable
+        qualifier   modified/id=922/nonegatable
 
     !
     ! govax-native extension (Phase 23, internal/rms + internal/console):
@@ -822,6 +850,20 @@ grammar console
                     /prompt="File specification"
         qualifier   page/id=1202
         qualifier   host/id=1203
+        ! The file selection qualifiers (docs/planning/PHASE-139 - file
+        ! selection qualifiers.md): which of the files found are taken.
+        qualifier   exclude/id=1204/nonegatable -
+                    /type=$string/list
+        qualifier   since/id=1205/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   before/id=1206/nonegatable -
+                    /type=$string/default=TODAY
+        qualifier   by_owner/id=1207/nonegatable -
+                    /type=$uic/default=""
+        qualifier   backup/id=1208/nonegatable
+        qualifier   created/id=1209/nonegatable
+        qualifier   expired/id=1210/nonegatable
+        qualifier   modified/id=1211/nonegatable
 
     !
     ! govax-native extension (Phase 23, internal/dcl + internal/rms

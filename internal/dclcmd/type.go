@@ -3,6 +3,7 @@ package dclcmd
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"strings"
 
 	"github.com/tucats/govax/internal/rms"
@@ -78,6 +79,19 @@ var (
 // the file it opened, from where READ has got to (typeOpenFile). Neither
 // applies with host.
 func (c *Context) Type(specText string, host, paged bool) error {
+	return c.TypeSelected(specText, host, paged, SelectionQualifiers{})
+}
+
+// TypeSelected is Type of the files the file selection qualifiers, sel,
+// choose among those specText finds; nothing selected is SEARCHFAIL, as
+// nothing found is (unconfirmed: the phase's probe). A time or UIC sel
+// can't read ends the command before any file is looked for.
+func (c *Context) TypeSelected(specText string, host, paged bool, sel SelectionQualifiers) error {
+	selection, err := c.FileSelection(sel)
+	if err != nil {
+		return err
+	}
+
 	if !host {
 		if handled, err := c.TypeDCL(specText); handled {
 			return err
@@ -92,9 +106,9 @@ func (c *Context) Type(specText string, host, paged bool) error {
 	var text string
 
 	if loc.Host {
-		text, err = typeHostFile(c.ContainerSession, loc)
+		text, err = c.typeHostFile(loc, selection)
 	} else {
-		text, err = c.ContainerSession.Type(specText)
+		text, err = c.ContainerSession.TypeSelected(specText, selection)
 	}
 
 	if err != nil {
@@ -113,9 +127,21 @@ func (c *Context) Type(specText string, host, paged bool) error {
 }
 
 // typeHostFile reads the host file at loc as text lines and returns them
-// joined, each ending in LF.
-func typeHostFile(s *rms.Session, loc rms.FileLocation) (string, error) {
-	records, _, err := s.ReadRecordFile(loc, rms.TextRecords)
+// joined, each ending in LF. A file sel doesn't select is one not found
+// (rms.HostSelectFile: its date and owner).
+func (c *Context) typeHostFile(loc rms.FileLocation, sel rms.FileSelection) (string, error) {
+	if !sel.Empty() {
+		info, err := os.Stat(loc.Name)
+		if err != nil {
+			return "", err
+		}
+
+		if !sel.Selects(rms.HostSelectFile(loc.Name, info, c.processUIC())) {
+			return "", fs.ErrNotExist
+		}
+	}
+
+	records, _, err := c.ContainerSession.ReadRecordFile(loc, rms.TextRecords)
 	if err != nil {
 		return "", err
 	}

@@ -1,11 +1,14 @@
 package rms
 
 import (
+	"io/fs"
+	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/ods2/filespec"
+	"github.com/tucats/ods2/vmstime"
 	"github.com/tucats/ods2/volume"
 )
 
@@ -182,6 +185,28 @@ func headerSelectFile(f *SelectFile, file *volume.File) {
 		f.Revised = uint64(id.RevisionDate)
 		f.Expires = uint64(id.ExpirationDate)
 		f.Backup = uint64(id.BackupDate)
+	}
+}
+
+// HostSelectFile is a host file as a file selection sees it (TYPE/HOST,
+// COPY's host input): its name and type from its base name, version 1,
+// in no directory; its one date, its modification time, stands for all
+// four of a volume file's, and its owner is owner, the process's UIC. A
+// host file has neither a VMS owner nor four dates; this is govax's
+// choice (docs/planning/PHASE-139 - file selection qualifiers.md,
+// Decision 7).
+func HostSelectFile(path string, info fs.FileInfo, owner uint32) SelectFile {
+	name, typ := filepath.Base(path), ""
+	if i := strings.LastIndex(name, "."); i >= 0 {
+		name, typ = name[:i], name[i+1:]
+	}
+
+	when := uint64(vmstime.FromTime(info.ModTime()))
+
+	return SelectFile{
+		Name: strings.ToUpper(name), Type: strings.ToUpper(typ), Version: "1",
+		Owner:   owner,
+		Created: when, Revised: when, Expires: when, Backup: when,
 	}
 }
 

@@ -1,9 +1,13 @@
 package rms
 
 import (
+	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/ods2/filespec"
 	"github.com/tucats/ods2/ondisk"
@@ -103,9 +107,12 @@ func TestFileSelectionSelects(t *testing.T) {
 	}
 }
 
-// TestSelectMatches: a search's matches on a volume, filtered by names,
-// owners, and the dates read from each file's header.
-func TestSelectMatches(t *testing.T) {
+// newSelectionTestSession is a session on a volume with three files whose
+// owners and dates differ: [A]X.TXT ([1,4], created 100, revised 500),
+// [A]Y.LIS ([200,201], 200, 200), [B]Z.TXT ([200,201], 300, 300).
+func newSelectionTestSession(t *testing.T) (*Session, *volume.Volume) {
+	t.Helper()
+
 	s, vol := newCopyTestSession(t)
 
 	for _, dir := range []string{"A", "B"} {
@@ -142,6 +149,14 @@ func TestSelectMatches(t *testing.T) {
 		}
 	}
 
+	return s, vol
+}
+
+// TestSelectMatches: a search's matches on a volume, filtered by names,
+// owners, and the dates read from each file's header.
+func TestSelectMatches(t *testing.T) {
+	s, vol := newSelectionTestSession(t)
+
 	matches, err := s.globChecked(vol, filespec.Spec{Dirs: []string{"*"}, Name: "*", Type: "*", Version: "*"})
 	if err != nil || len(matches) != 3 {
 		t.Fatalf("glob [*]*.*;*: %d matches, %v", len(matches), err)
@@ -170,5 +185,78 @@ func TestSelectMatches(t *testing.T) {
 		if !slices.Equal(got, tc.want) {
 			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
 		}
+	}
+}
+
+// TestDirectorySelection: DIRECTORY lists only the files its selection
+// takes, and nothing selected is nothing found.
+func TestDirectorySelection(t *testing.T) {
+	s, _ := newSelectionTestSession(t)
+
+	list := func(sel FileSelection) (string, bool) {
+		t.Helper()
+
+		text, found, err := s.Directory("DUA0:[*]*.*;*", DirectoryOptions{NoHeading: true, NoTrailing: true, Selection: sel})
+		if err != nil {
+			t.Fatalf("Directory: %v", err)
+		}
+
+		return text, found
+	}
+
+	if text, found := list(FileSelection{Owner: &OwnerPattern{Group: 0o200, Member: 0o201}, Exclude: []NamePattern{ParseNamePattern("*.LIS")}}); !found || text != "DUA0:[B]Z.TXT;1\n" {
+		t.Errorf("/BY_OWNER/EXCLUDE: %q, %v", text, found)
+	}
+
+	if text, found := list(FileSelection{Since: 1000}); found || text != "" {
+		t.Errorf("/SINCE after every file: %q, %v", text, found)
+	}
+}
+
+// TestTypeSelected: TYPE of a wildcard types the files selected; a name
+// whose one file isn't selected is not found.
+func TestTypeSelected(t *testing.T) {
+	s, _ := newSelectionTestSession(t)
+
+	text, err := s.TypeSelected("DUA0:[*]*.TXT", FileSelection{Before: 200})
+	if err != nil || text != " \nDUA0:[A]X.TXT;1\n \nx\n" {
+		t.Errorf("/BEFORE: %q, %v", text, err)
+	}
+
+	var notFound *NotFoundError
+	if _, err := s.TypeSelected("DUA0:[B]Z.TXT", FileSelection{Exclude: []NamePattern{ParseNamePattern("Z.TXT")}}); !errors.As(err, &notFound) {
+		t.Errorf("/EXCLUDE of the one file: %v, want NotFoundError", err)
+	}
+}
+
+// TestHostSelectFile: a host file's name and type are its base name's,
+// and its modification time is every one of its dates.
+func TestHostSelectFile(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "notes.txt")
+	if err := os.WriteFile(path, []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	when := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	if err := os.Chtimes(path, when, when); err != nil {
+		t.Fatal(err)
+	}
+
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f := HostSelectFile(path, info, 0o200<<16|0o201)
+	v := uint64(vmstime.FromTime(when))
+
+	if f.Name != "NOTES" || f.Type != "TXT" || f.Owner != 0o200<<16|0o201 || f.Created != v || f.Backup != v || f.Expires != v || f.Revised != v {
+		t.Errorf("HostSelectFile: %+v", f)
+	}
+
+	if (FileSelection{Since: v + 1}).Selects(f) || !(FileSelection{Before: v + 1, Date: DateBackup}).Selects(f) {
+		t.Error("the modification time isn't every date")
 	}
 }

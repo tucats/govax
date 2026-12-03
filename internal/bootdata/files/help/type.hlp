@@ -10,10 +10,11 @@
 
  filespec
 
-   One file, on a mounted volume or on the host.  A wildcard must match
-   one file only.  For a volume file, a version left out is the newest,
-   and the other parts left out are the default device and directory's
-   (see SET DEFAULT).
+   One file, on a mounted volume or on the host.  A wildcard types every
+   file it matches, each under a heading of its name; a name without one
+   must match one file only.  For a volume file, a version left out is
+   the newest, and the other parts left out are the default device and
+   directory's (see SET DEFAULT).
 
    A name with a host path ("./notes.txt", quoted to keep its case) is a
    host file, and so is a bare name when the default directory isn't on
@@ -30,12 +31,60 @@
    a file to the host as text.  An indexed file's records are shown in
    the order of its primary key.
 
+   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
+   a name that finds none they select is %TYPE-W-SEARCHFAIL, as one that
+   finds no file is.  A host file has one date, the time it was last
+   modified, which stands for all four, and you are its owner.
+
 2 Qualifiers
+/BACKUP
+
+   /BEFORE and /SINCE test each file's backup date.  A file never backed
+   up is before every time and since none.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Types only the files dated before the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+
+/BY_OWNER
+
+      /BY_OWNER[=uic]
+
+   Types only the files whose owner is the UIC, yours if none is given.
+
+/CREATED
+
+   /BEFORE and /SINCE test each file's creation date, the default.
+
+/EXCLUDE
+
+      /EXCLUDE=(filespec[,...])
+
+   Leaves out the files these names match.  Wildcards are allowed, and a
+   directory may be given but not a device; a name with no directory
+   leaves out the files it matches in every directory.  A version leaves
+   out that version, and a relative version every version.
+
+/EXPIRED
+
+   /BEFORE and /SINCE test each file's expiration date.  A file with
+   none is before every time and since none.
+
 /HOST
 
    Makes filespec a host file name, whatever it looks like.  It may
    follow the verb or the file: TYPE/HOST "notes.txt" and TYPE
    "notes.txt"/HOST are the same.
+
+/MODIFIED
+
+   /BEFORE and /SINCE test the date each file was last modified.
 
 /PAGE
 
@@ -44,6 +93,15 @@
    text typed before Return ends the display.  The screen is the
    terminal's size, or when that can't be read, the vax.console.lines
    setting's height (24 lines by default).
+
+/SINCE
+
+      /SINCE[=time]
+
+   Types only the files dated on or after the time: an absolute time, a
+   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
+   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED names.
 
 2 Examples
 

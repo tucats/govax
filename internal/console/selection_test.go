@@ -2,6 +2,7 @@ package console
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/tucats/govax/internal/rms"
@@ -80,5 +81,77 @@ func TestSelectionQualifiersDates(t *testing.T) {
 	var vmsErr vmserrors.VMSError
 	if _, err := parse("BACKUP [A]*.*/CREATED/MODIFIED X.BCK/SAVE_SET"); !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_BADQUALIFIERCOMBO {
 		t.Errorf("/CREATED/MODIFIED: %v, want BADQUALIFIERCOMBO", err)
+	}
+}
+
+// TestSelectionReadingCommands: DIRECTORY, TYPE, and SHOW SECURITY take
+// the file selection qualifiers through the grammar: /EXCLUDE,
+// /BY_OWNER, /SINCE and /BEFORE with no value (TODAY), a time that isn't
+// one, two date kinds, and nothing selected reported as nothing found.
+func TestSelectionReadingCommands(t *testing.T) {
+	t.Parallel()
+
+	c, buf := newTestConsole(t)
+	d := NewDispatcher(c, loadEvaxGrammar(t))
+	mountFreshContainer(t, c, "DUA0")
+
+	if _, err := c.ContainerSession.CreateDirectory("DUA0:[S]", rms.CreateDirectoryOptions{}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"A.TXT", "B.LIS", "C.TXT"} {
+		if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "DUA0:[S]" + name}, rms.TextRecords, [][]byte{[]byte("in " + name)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	run := func(line string) (string, error) {
+		t.Helper()
+		buf.Reset()
+
+		err := d.Dispatch(line)
+
+		return buf.String(), err
+	}
+
+	if _, err := run("SET SECURITY/OWNER=[200,201] DUA0:[S]B.LIS"); err != nil {
+		t.Fatal(err)
+	}
+
+	listed := []struct{ line, want string }{
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/EXCLUDE=*.LIS", "DUA0:[S]A.TXT;1\nDUA0:[S]C.TXT;1\n"},
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/BY_OWNER=[200,201]", "DUA0:[S]B.LIS;1\n"},
+		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/SINCE/CREATED", "DUA0:[S]A.TXT;1\nDUA0:[S]B.LIS;1\nDUA0:[S]C.TXT;1\n"},
+		{"TYPE DUA0:[S]*.*/EXCLUDE=(A.TXT,B.LIS)", " \nDUA0:[S]C.TXT;1\n \nin C.TXT\n"},
+	}
+
+	for _, tc := range listed {
+		if got, err := run(tc.line); err != nil || got != tc.want {
+			t.Errorf("%s: %q, %v, want %q", tc.line, got, err, tc.want)
+		}
+	}
+
+	if got, err := run("SHOW SECURITY DUA0:[S]*.*/BY_OWNER=[200,201]"); err != nil || !strings.Contains(got, "B.LIS;1 object") || strings.Contains(got, ".TXT") {
+		t.Errorf("SHOW SECURITY/BY_OWNER: %q, %v", got, err)
+	}
+
+	// SHOW's messages are shown as it goes, its error the last one's
+	// status.
+	if got, err := run("SHOW SECURITY DUA0:[S]*.*/EXCLUDE=*.*"); err == nil || got != "%SHOW-E-OPENIN, error opening DUA0:[S]*.*; as input\n-RMS-E-FNF, file not found\n" {
+		t.Errorf("SHOW SECURITY of nothing selected: %q, %v", got, err)
+	}
+
+	refused := []struct{ line, want string }{
+		{"DIRECTORY DUA0:[S]/BEFORE", "NOFILES"},
+		{"TYPE DUA0:[S]A.TXT/BEFORE=YESTERDAY", "SEARCHFAIL"},
+		{"DIRECTORY DUA0:[S]/SINCE=SOON", "IVATIME"},
+		{"TYPE DUA0:[S]A.TXT/CREATED/MODIFIED", "BADQUALIFIERCOMBO"},
+	}
+
+	for _, tc := range refused {
+		_, err := run(tc.line)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v, want %s", tc.line, err, tc.want)
+		}
 	}
 }

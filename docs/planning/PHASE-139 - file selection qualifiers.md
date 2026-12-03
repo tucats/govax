@@ -146,7 +146,7 @@ The rules, the same in every entry:
    `saveFilter` and SET SECURITY's `selected` rebuilt on it, their tests'
    cases unchanged. Unit tests in `rms` and `dclcmd`.
 3. **DIRECTORY, TYPE, and SHOW SECURITY** (the commands that only read):
-   the grammar, the bindings, the walks.
+   the grammar, the bindings, the walks (done 2026-12-03).
 4. **DELETE and PURGE.** PURGE's order of selecting and keeping versions
    (does `/KEEP=2/BEFORE=TODAY` count the versions the selection left
    out?) taken as selection first, unconfirmed until the probe.
@@ -202,6 +202,36 @@ The rules, the same in every entry:
   `TestBackupCommandParse` moved to the new names, their cases
   unchanged.
 
+- **2026-12-03:** Subtask 3. The grammar: DIRECTORY, TYPE, and SHOW
+  SECURITY take the eight qualifiers, each `/NONEGATABLE` (the
+  Dictionary gives no NO forms), `/SINCE` and `/BEFORE` defaulting to
+  TODAY and `/BY_OWNER` to the process's UIC (Decision 5). The walks:
+  `DirectoryOptions.Selection`, applied in `Session.Directory` after the
+  null-type rule and before `/VERSIONS` (so `/VERSIONS=n` counts the
+  versions selected; unconfirmed, for the probe); `Session.TypeSelected`
+  (`Type` its zero selection), nothing selected its `NotFoundError`;
+  `HostSelectFile`, a host file's one date and the process's UIC
+  (Decision 7), which TYPE/HOST tests before reading. The commands:
+  `DirectoryTo` and `TypeSelected` (dclcmd; `Type` keeps its signature
+  for its many callers) and `ShowSecurity` take the
+  `SelectionQualifiers` and read them first, so a bad time or UIC ends
+  the command before a file is looked at. Nothing selected is each
+  command's nothing found (Decision 8): DIRECTORY's NOFILES, TYPE's
+  SEARCHFAIL over RMS$_FNF, SHOW's OPENIN over RMS$_FNF. SHOW ACL, which
+  the Dictionary doesn't give the set, has none. Tests:
+  `TestDirectorySelection`, `TestTypeSelected`, `TestHostSelectFile`
+  (rms, the subtask 2 fixture now `newSelectionTestSession`);
+  `TestSelectionReadingCommands` (console, each command through the
+  grammar: `/EXCLUDE`, `/BY_OWNER`, `/SINCE` and `/BEFORE` with no
+  value, a bad time, two date kinds, nothing selected). HELP: the
+  eight qualifiers in DIRECTORY's, TYPE's, and SHOW SECURITY's entries
+  (`TestEveryQualifierHasHelp` asks for them now, not at subtask 13), a
+  line on the selection in DIRECTORY's and TYPE's descriptions, and
+  TYPE's parameter's stale "a wildcard must match one file only"
+  corrected (it types every file since Phase 98).
+
 ## Where things stand
 
-- Subtask 3 next: DIRECTORY, TYPE, and SHOW SECURITY.
+- Subtask 4 next: DELETE and PURGE.
+- For the probe (subtask 9): whether `/VERSIONS` counts the versions
+  the selection left out; the messages when nothing is selected.

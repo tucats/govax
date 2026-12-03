@@ -3,6 +3,7 @@ package dclcmd
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -45,7 +46,15 @@ var (
 // (the default), VOLUME, LOGICAL_NAME_TABLE, or QUEUE (queuesecurity.go);
 // another is DCL's IVKEYW (VMS 7.1 has more classes, which govax
 // doesn't).
-func (c *Context) ShowSecurity(spec, class string) error {
+//
+// sel is the file selection qualifiers, which choose among the files
+// (class FILE) spec finds; they mean nothing to another class's objects.
+func (c *Context) ShowSecurity(spec, class string, sel SelectionQualifiers) error {
+	selection, err := c.FileSelection(sel)
+	if err != nil {
+		return err
+	}
+
 	class = strings.ToUpper(strings.TrimSpace(class))
 	if class != "" && strings.HasPrefix("LOGICAL_NAME_TABLE", class) {
 		return c.showTableSecurity(spec)
@@ -67,7 +76,7 @@ func (c *Context) ShowSecurity(spec, class string) error {
 		return vmserrors.NewSegment(vmserrors.CLI_IVKEYW, class)
 	}
 
-	return c.eachShownObject(spec, func(o *rms.SecurityObject) {
+	return c.eachShownObject(spec, selection, func(o *rms.SecurityObject) {
 		names := rightsNames{c}
 		p := o.Profile()
 
@@ -103,7 +112,7 @@ func (c *Context) ShowACL(spec string) error {
 		return vmserrors.New(vmserrors.CLI_NOVAX)
 	}
 
-	return c.eachShownObject(spec, func(o *rms.SecurityObject) {
+	return c.eachShownObject(spec, rms.FileSelection{}, func(o *rms.SecurityObject) {
 		c.Printf("Object type: FILE,  Object name: %s,  on %s\n", o.Name, vmsTimeText(time.Now()))
 
 		entries, _ := security.DecodeACL(o.ACL())
@@ -118,11 +127,19 @@ func (c *Context) ShowACL(spec string) error {
 // SS$_NOPRIV, which ends the command, as its severity says (VMS 7.1: the
 // probe's accounts' runs; whether VMS went on to the next file of a
 // wildcard is unconfirmed). A file not found is SHOW's OPENIN over RMS's
-// status (unconfirmed, after SET SECURITY's OPENOUT).
-func (c *Context) eachShownObject(spec string, show func(*rms.SecurityObject)) error {
+// status (unconfirmed, after SET SECURITY's OPENOUT). Only the files sel
+// selects are shown; none is the OPENIN of none found (unconfirmed: the
+// phase's probe).
+func (c *Context) eachShownObject(spec string, sel rms.FileSelection, show func(*rms.SecurityObject)) error {
 	report := &securityReport{c: c}
 
 	objects, err := c.ContainerSession.SecurityObjects(spec)
+	if err == nil && !sel.Empty() {
+		objects = slices.DeleteFunc(objects, func(o *rms.SecurityObject) bool { return !sel.Selects(o.SelectFile()) })
+		if len(objects) == 0 {
+			err = c.ContainerSession.NotFound(spec)
+		}
+	}
 	if err != nil {
 		var fileErr *rms.DCLFileError
 

@@ -213,7 +213,12 @@ func (d *Dispatcher) bindGrammar() {
 	// SHOW SECURITY and SHOW ACL (docs/planning/PHASE-93 - file
 	// protection.md, subtask 12): a file's profile shown.
 	g.Bind("SHOW_SECURITY", func(id int64, r *dcl.Result) error {
-		return d.Console.cmd().ShowSecurity(r.String("FILE"), r.String("CLASS"))
+		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
+		if err != nil {
+			return err
+		}
+
+		return d.Console.cmd().ShowSecurity(r.String("FILE"), r.String("CLASS"), selection)
 	})
 	g.Bind("SHOW_ACL", func(id int64, r *dcl.Result) error { return d.Console.cmd().ShowACL(r.String("FILE")) })
 	// SET PROCESS's /PRIORITY, /SUSPEND, and /RESUME (docs/planning/PHASE-94 -
@@ -633,7 +638,12 @@ func (d *Dispatcher) bindGrammar() {
 			}
 		}
 
-		if err := d.Console.cmd().DirectoryTo(strings.Join(r.List("SPEC"), ","), opts, output); err != nil {
+		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
+		if err != nil {
+			return err
+		}
+
+		if err := d.Console.cmd().DirectoryTo(strings.Join(r.List("SPEC"), ","), opts, output, selection); err != nil {
 			return err
 		}
 
@@ -722,7 +732,12 @@ func (d *Dispatcher) bindGrammar() {
 	// VMS's TYPE image ends with SS$_NORMAL, its message marked as shown
 	// (%X10000001: VMS 7.3, testdata/dcl50's round 5).
 	g.Bind("TYPE", func(id int64, r *dcl.Result) error {
-		if err := d.Console.cmd().Type(r.String("SPEC"), r.Present("HOST"), r.Present("PAGE")); err != nil {
+		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
+		if err != nil {
+			return err
+		}
+
+		if err := d.Console.cmd().TypeSelected(r.String("SPEC"), r.Present("HOST"), r.Present("PAGE"), selection); err != nil {
 			return err
 		}
 

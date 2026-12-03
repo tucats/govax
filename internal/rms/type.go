@@ -81,6 +81,13 @@ var typeSharing = shrGet | shrPut | shrUpd | shrDel
 // *AmbiguousError. A pattern matching nothing at all fails with a
 // *NotFoundError, the same failure Session.Delete already reports this way.
 func (s *Session) Type(specText string) (string, error) {
+	return s.TypeSelected(specText, FileSelection{})
+}
+
+// TypeSelected is Type of the files sel selects among those specText
+// matches (TYPE's file selection qualifiers). Nothing selected is the
+// *NotFoundError of nothing found (unconfirmed: the phase's probe).
+func (s *Session) TypeSelected(specText string, sel FileSelection) (string, error) {
 	var buf bytes.Buffer
 
 	// A search list types the first file found (User's Manual §11.7).
@@ -89,6 +96,8 @@ func (s *Session) Type(specText string) (string, error) {
 		if err != nil {
 			return err
 		}
+
+		matches = selectMatches(vol, matches, sel)
 
 		if len(matches) == 0 {
 			return &NotFoundError{Spec: specText}

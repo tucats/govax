@@ -50,14 +50,25 @@ import (
 //     facility, not SYS, since these are argument-validation problems
 //     rather than a device/volume state problem).
 func (c *Context) Directory(specText string, opts rms.DirectoryOptions) error {
-	return c.DirectoryTo(specText, opts, "")
+	return c.DirectoryTo(specText, opts, "", SelectionQualifiers{})
 }
 
 // DirectoryTo is Directory with /OUTPUT: the listing goes to the file
 // output names (default type LIS) in place of the console, or to the
 // console when output is "". DIRECTORY/OUTPUT with no file is
-// DIRECTORY.LIS (the DCL Dictionary), which the caller passes.
-func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output string) error {
+// DIRECTORY.LIS (the DCL Dictionary), which the caller passes. sel is
+// the file selection qualifiers, which choose among the files found; a
+// time or UIC they can't read ends the command before anything is
+// listed. Nothing selected is NOFILES, as nothing found is (unconfirmed:
+// the phase's probe).
+func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output string, sel SelectionQualifiers) error {
+	selection, err := c.FileSelection(sel)
+	if err != nil {
+		return err
+	}
+
+	opts.Selection = selection
+
 	// Owners and ACEs are named from the rights database, as VMS 7.1's
 	// DIRECTORY named them ("[PROT93,PROT93A]": docs/planning/PHASE-93 -
 	// file protection.md, A.4's "Display").
