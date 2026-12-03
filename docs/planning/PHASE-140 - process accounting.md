@@ -1,0 +1,239 @@
+# Phase 140 — Process accounting and the null process
+
+**Status:** planned 2026-12-03 at the author's request; the survey (Part A)
+is done, and the author answered the three open questions the same day
+(decisions 4, 6, and 10) and approved the plan. No implementation has
+started.
+
+## Goal
+
+A process's CPU time (`LOGOUT/FULL`'s "Charged CPU time", `JPI$_CPUTIM`,
+SHOW SYSTEM's CPU column, the termination message, the batch CPU limit) is
+the time the machine spent running that process, and nothing else. Time in
+which no process runs belongs to a null process, as on VMS, where "all CPU
+time not used by any other process in the system will be used by the null
+process" (*VAX/VMS Internals and Data Structures*, 1.3.3.4).
+
+Today, with the host's clock, process 1 is charged for nearly all of the
+session: the time the prompt waits for a line, and the time govax's own Go
+code spends on a command.
+
+Two modes, as the author asked (2026-12-03):
+
+- **Deterministic** (`vax.hardware.clock` off): CPU time is counted in
+  instructions, the same every run, for tests.
+- **Real** (`vax.hardware.clock` on, the author's interactive setting): CPU
+  time is the host's time spent running the process's instructions.
+
+## Part A — The survey
+
+### A.1 What the Internals book says
+
+- **The null process** (1.3.3.4, 10.1.2, 20.1.3). It is part of the system
+  image, with a PCB and a static process header assembled into it
+  (`SCH$GL_NULLPCB`), and is not made by $CREPRC. It has no P0 or P1 space
+  and runs wholly in kernel mode. It is always computable, at priority 0,
+  the lowest, so the scheduler chooses it exactly when nothing else can
+  run. It holds process index 0 of the PCB vector, and an empty slot of the
+  vector points to its PCB. It cannot be deleted (chapter 22).
+- **Charging** (11.2.1). The hardware clock interrupts every 10 ms. If it
+  interrupted a process (the stack it left was not the interrupt stack),
+  that process's `PHD$L_CPUTIM` and quantum are incremented. "The check ...
+  prevents a process from being charged for CPU time that the system was
+  using to service interrupts." So VMS's figure is a count of 10 ms samples,
+  not a measurement.
+- **Where the figure goes.** `PHD$L_CPUTIM` starts at zero and is checked
+  against `PHD$L_CPULIM` (table 20-1); it is the termination message's CPU
+  time (table 22-1); `CTL$GL_ICPUTIM` holds its value when the image
+  started, for the image's own accounting (appendix A.3).
+
+### A.2 What govax does today
+
+`System.accountTime` (`internal/corevms/showsys.go`) charges the current
+process the *system time* that passed since the last charge
+(`sys.lastCharge`). It is called from the scheduling hook
+(`System.Schedule`) and from `System.CPUTime`. Four places declare a span
+nobody's by setting `lastCharge` to now after it: the scheduler's idle jump
+and `hostWait` (`idle.go`), `HostIdle` (`lend.go`), and `InstallScheduler`.
+With the scheduler off, `CPUTime` is simply the clock less the boot time.
+
+Slot 0 of the process table is already kept free for the null process
+(`proctable.go`), but nothing is there, and idle time is counted nowhere.
+
+The two clocks (`internal/cpu/systime.go`):
+
+- Quantum mode: system time is the boot time plus one millisecond per
+  `vax.quantum` instructions (20), plus the scheduler's idle jumps
+  (`Engine.IdleUntil`). It stands still while the prompt waits.
+- Hardware mode: system time is the host's time.
+
+### A.3 What was measured (2026-12-03)
+
+A session of `SHOW TIME`, three seconds at the prompt, `SHOW SYSTEM`,
+`LOGOUT/FULL`, with no system volume:
+
+| Mode | Charged CPU time | Elapsed time | Instructions run |
+|---|---|---|---|
+| Hardware clock | 0 00:00:02.98 | 0 00:00:02.98 | 45 |
+| Quantum clock | 0 00:00:00.04 | 0 00:00:00.00 | 45 |
+
+- **Hardware clock.** Every moment is process 1's. The prompt's wait is a
+  plain wait for the line when there is no other process to lend the CPU to
+  (`LendWhileReading` goes straight to `awaitLine`), so `HostIdle` is never
+  reached, and process 1 is "current" throughout. The time of a command run
+  in Go (SHOW, DIRECTORY, a compile) is charged the same way.
+- **Quantum clock.** Idle time costs nothing, since the clock stands still,
+  but 40 ms are charged before the first command, where 45 instructions are
+  worth 2 ms; and CPU time exceeds elapsed time, which no VMS system shows.
+  The 40 ms are unexplained: subtask 2 finds them (an idle jump whose time
+  was charged, or the boot's instructions, is the guess).
+
+### A.4 Who reads CPU time
+
+All through `System.CPUTime` or `env.cpuTime`, in VMS time units:
+`JPI$_CPUTIM` (`getjpi.go`) and F$GETJPI; SHOW SYSTEM and SHOW PROCESS
+(`showsys.go`); `LOGOUT/FULL` (`logout.go`); the termination message's
+`ACC$L_CPUTIM` (`termmsg.go`); the batch CPU limit (`batch.go`,
+`checkCPULimit`); the CPU quota a subprocess gives back (`delete.go`);
+LIB$INIT_TIMER and its family (`librtl/timers.go`), and so FORTRAN's and
+PL/I's CPU time routines. None needs a new unit.
+
+### A.5 Where the host waits or works during a run
+
+The places a run (the engine stepping) stops in the host, each of which
+must not be charged to a process in real mode:
+
+- the scheduler's idling: `Engine.IdleUntil`'s sleep, `hostWait`,
+  `waitForTerminalInput` (`corevms/idle.go`, `terminal.go`);
+- `HostIdle`'s callers: the prompt's lending, WAIT, SYNCHRONIZE
+  (`dclshell/dcllend.go`, `dclwait.go`, `dclsync.go`);
+- a terminal read that blocks in the host: scheduler off, or an input that
+  is not a `TerminalSource`;
+- the debugger's prompt and the interactive assembler's, when a run is
+  stopped inside one;
+- SPAWN/HOST's wait for a host program, and EDIT's host editor;
+- `XFC$CONSOLE_CMD`: a console command run by an image, Go code inside a
+  run.
+
+Runs begin at six `Engine.BeginRun` calls (`machine/execute.go`,
+`dclshell/dcllend.go`, `debugger/runcontrol.go`, `debugger/step.go`). There
+is no matching "run ended" call.
+
+## Decisions
+
+Proposed; each is the author's to change.
+
+1. **CPU time is read from a meter of its own, not from system time.** The
+   engine keeps a *busy time* (`cpu.Engine`), in VMS time units, that only
+   moves while it runs instructions. `accountTime` charges the busy time
+   since the last charge to the current process. System time, timers,
+   `$GETTIM`, and the scheduler's quantum (counted in instructions) are
+   untouched, so AST and timer delivery do not change.
+2. **Deterministic mode: busy time is the instruction count** at the
+   quantum clock's rate (one millisecond per `vax.quantum` instructions).
+   A shim or a service costs the one instruction that called it. Idle jumps
+   move system time only, so they can no longer be charged by mistake, and
+   the `lastCharge` resets go.
+3. **Real mode: busy time is a stopwatch on the host's monotonic clock**,
+   running from a run's start to its stop and paused over every host wait
+   in A.5. It is read where it is read today (each scheduling call, a
+   switch, a `CPUTime` read), so no instruction pays for it. Time in the
+   Go code a running image calls (LIBRTL's shims, RMS, a system service) is
+   the process's, as the executive's time for a process is on VMS.
+4. **Outside a run the stopwatch is stopped.** So the prompt's wait and
+   DCL commands run in Go charge no process: this is the author's stated
+   objective ("time spent executing VAX instructions"). VMS charges a
+   process for DIRECTORY's CPU time, but govax does not charge a Go
+   command's host time (the author, 2026-12-03): there is no knowing what
+   to charge, and it would make all real time CPU time again, SPAWN/HOST
+   above all, whose host program may do nothing but wait. The same holds
+   for `XFC$CONSOLE_CMD` inside a run: the meter is paused over it.
+5. **The null process is a record in slot 0, not a schedulable process.**
+   `System` holds it: name `NULL`, PID 00000000, priority 0, and its CPU
+   time. It has no `Environment` (no address space, as VMS's has no P0 or
+   P1), and it is not in the scheduler's queues: the scheduler finding
+   nothing computable *is* the null process running, as now. Its time is
+   the uptime less everything charged to processes, living or deleted, so
+   the two always sum to the uptime, in both modes.
+6. **The null process stays out of what VMS 7.1 leaves it out of.** SHOW
+   SYSTEM (whose layout follows the author's VMS 7.1 output, which begins
+   at SWAPPER), wildcard `$GETJPI`, and `Processes()` do not list it, and no
+   service can name, delete, or signal it. It is shown by `--stats` (process
+   time and null time), by the SET DEBUG PROCESS trace, and by
+   `System.NullTime` for tests. (The author, 2026-12-03: no VMS system
+   they have used shows it in SHOW SYSTEM, so govax does not.)
+7. **A process's CPU time starts at zero when it is created** and gets only
+   what runs in its context. The boot's instructions, run before process 1
+   exists, are the null process's. CPU time never exceeds elapsed time; a
+   test holds that.
+8. **The scheduler off** (`vax.process.scheduler`): the same meter, charged
+   to process 1 at each read, replacing "the clock less the boot time".
+9. **Deviations logged, not fixed:** VMS samples at 10 ms and govax
+   measures; VMS charges no process for interrupt service and govax charges
+   the current one; a waiting process's retries of its service (a few
+   instructions each time the scheduler looks) are charged to it.
+
+10. **The hardware clock is the interactive console's default** (the
+    author, 2026-12-03). `vax.hardware.clock`, when no profile sets it, is
+    on for the `console` subcommand reading a terminal, and stays off
+    everywhere else (a piped or one-shot console, `govax run`, a machine a
+    test builds), so scripted runs stay deterministic. A test that needs
+    the deterministic clock where the default is now on sets the key off
+    itself. (The author confirmed this reading of "interactive" the same
+    day.)
+
+## Subtasks
+
+One commit each, tested, then stop for review.
+
+1. **The busy-time meter** (`internal/cpu`). `Engine.BusyTime`; the
+   instruction count in quantum mode; in hardware mode a stopwatch with
+   `BeginRun`'s start, a new `EndRun` at each run's exit (the six sites in
+   A.5), and `PauseBusy`/resume. The host clock is injectable for tests.
+   Tests: both modes, nested pauses, a run that ends by an error.
+2. **Charging and the null record** (`internal/corevms`). `accountTime` on
+   the meter; the total charged, kept across process deletion; the null
+   record and `NullTime`; the scheduler-off path; the four `lastCharge`
+   resets removed. Find and fix A.3's 40 ms. Tests: `TestCPUTime` rewritten;
+   CPU time at most elapsed time; process time plus null time equals uptime;
+   a deleted process's time is not lost.
+3. **Pausing over host waits.** Each site in A.5 audited and paused, with a
+   test per site that a wait of known length charges nothing (the host
+   clock injected, no sleeping in tests). `XFC$CONSOLE_CMD` is paused over
+   (decision 4).
+4. **Several processes.** A switch charges the outgoing process up to the
+   switch; subprocess CLIs and batch jobs; the CPU quota returned at
+   deletion and the batch CPU limit still act on the right figure. Tests in
+   both modes: two compute-bound processes share the time, a hibernating
+   one gets none.
+5. **Reporting.** `--stats` lines for process and null time; the SET DEBUG
+   PROCESS trace's idle line. SHOW SYSTEM does not change (decision 6).
+6. **The console's default clock** (decision 10). `cmd/govax` turns the
+   hardware clock on for an interactive console when the key is unset;
+   `HELP CONFIGURATION KEYS` and MANUAL.md say so; every test the new
+   default reaches sets the key off where it needs the quantum clock.
+7. **End to end.** Console tests: a hardware-clock session that waits at
+   the prompt reports CPU time far below elapsed time; a compute loop
+   reports CPU time close to elapsed time (a tolerance, not a figure); the
+   quantum-clock session's figures are exact. The consumers of A.4 checked
+   once each.
+8. **Documents and close-out.** MANUAL.md's `LOGOUT/FULL` examples (2.x and
+   the batch section) rerun; VAX-VMS-INTERNALS.md's scheduling section
+   (`accountTime`, "system time, not instructions") and a passage on the
+   null process; DEVIATIONS.md (decision 9); HELP if a display changes;
+   PLAN.md's summary; "Where things stand" here.
+
+## Progress log
+
+- **2026-12-03.** Planned. Survey done: the Internals book's sections on
+  the null process and the clock's charging read; govax's charging traced;
+  both modes measured (A.3); the readers of CPU time and the host's waits
+  listed. The author answered the open questions: a Go command's host
+  time is charged to no process (decision 4); SHOW SYSTEM does not list the
+  null process (decision 6); the interactive console's clock defaults to
+  the hardware clock (decision 10, subtask 6).
+
+## Where things stand
+
+Nothing is implemented. Open: the cause of the quantum clock's 40 ms
+(subtask 2).
