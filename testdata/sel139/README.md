@@ -150,3 +150,11 @@ have no backup or expiration dates), `DIRECTORY/DATE=ALL` and
 With no terminal to ask, its `/CONFIRM` questions take nothing.
 
 The oracle test that replays VMS's log comes with its results.
+
+## The run
+
+The author ran both procedures on VMS V7.1 (a simh VAX 8600) on
+2026-12-03, to their ends: `vax/sel139.log` and `vax/terminal.log`. The
+phase doc's Part B has what they settled. Every STATUS line's hex reads
+`%X7FFEC964`: `$STATUS` is a string symbol on VMS, so F$FAO's `!XL`
+printed its address. Read the message after it instead.

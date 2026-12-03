@@ -84,6 +84,102 @@ The rules, the same in every entry:
   (`Ident()`: `CreationDate`, `RevisionDate`, `ExpirationDate`,
   `BackupDate`; `Owner`), as `rms/save.go` reads them for BACKUP.
 
+## Part B — What VMS 7.1 said (subtask 9)
+
+The probe (`testdata/sel139`, its README) ran on VMS V7.1 (a simh VAX 8600)
+on 2026-12-03, to its end: `vax/sel139.log` (157 cases) and
+`vax/terminal.log` (the 18 `/CONFIRM` cases, by hand). Every STATUS line's
+hex is `%X7FFEC964`: `$STATUS` is a string symbol on VMS, so F$FAO's
+`!XL` printed its address; the message after it (F$MESSAGE) is right, and
+is what the cases are read by. "govax" below is what the rehearsal showed
+before any change.
+
+### B.1 The fixture
+
+BACKUP/RECORD sets the backup date and leaves the revision date alone;
+SET FILE/EXPIRATION_DATE sets the expiration date **and** the revision
+date (A3.LIS and B2.LIS were revised after TD); SET FILE/OWNER_UIC
+revises it too (A1.TXT's is a hundredth after its creation). A file with
+no backup or expiration date shows them as 17-NOV-1858 (F$FILE_ATTRIBUTES)
+and `<No backup recorded>`, `<None specified>` (DIRECTORY/DATE=ALL).
+
+### B.2 The selection's rules
+
+| # | What VMS did | govax before |
+|---|---|---|
+| 1 | **A zero date is never selected**: `/BACKUP/BEFORE=t` leaves out a file never backed up (D07, X11), `/EXPIRED/BEFORE=TODAY` one with no expiration date (D09); neither does `/SINCE` take one (D10). Not BACKUP's rule (`/BEFORE` takes a file never backed up), which stays BACKUP's. | Took them (a zero date is before any time) |
+| 2 | **A date kind needs a time**: `/BACKUP`, `/EXPIRED`, `/MODIFIED` without `/SINCE` or `/BEFORE` is `%CLI-F-QUALMISS, qualifier, /BEFORE or /SINCE, missing from command line` (D11, D12, D25). `/CREATED` alone wasn't asked; taken the same (unconfirmed). | Selected everything |
+| 3 | **Two date kinds** are `%CLI-F-CONFQUAL, conflicting qualifiers` (D50, D51, T08). | `%DCL-E-BADQUALIFIERCOMBO` |
+| 4 | **Negation**: `/NOSINCE` is taken (D57), selecting everything. The others' NO forms weren't asked; taken as negatable alike (unconfirmed). | `%DCL-E-NONEGATE` |
+| 5 | **A bad owner**: `/BY_OWNER=[GARBAGE]` and an unknown name are `%CLI-F-NOSUCHID, unknown rights identifier` (D54, D55). `[355,*]` and `[*,*]` are wildcards (D29, D30); an identifier names its UIC (D31). | `%SYSTEM-F-NOSUCHID` |
+| 6 | **A bad time** is `%DCL-W-IVATIME` with the value as its segment (D52, D53), as govax's. | Same |
+| 7 | **`/EXCLUDE` with a device** (or a logical name for a device and directory) is `%CLI-F-INVQUAVAL, value 'SEL$TOP:*.LIS' invalid for /EXCLUDE qualifier` (D42, D43). | Took it |
+| 8 | **`/EXCLUDE`'s versions**: `;2` leaves out that version; none, `;0`, and `;-1` all leave out every version (D35–D38). | Same |
+| 9 | **`/EXCLUDE`'s directories** (Decision 4 confirmed): no directory matches in every directory the search reaches (D44, X09); `[SEL139W]` the top alone (D45); `[SEL139W...]` the tree (D48); `[*]` one level, the top (D49); `[.SUB]` is relative to the default directory, `[SEL139W.SUB]` here (D47). | Same, but `[.SUB]` matched nothing |
+| 10 | **`/VERSIONS=n` counts the versions selected** (D58–D60). | Same |
+| 11 | **PURGE counts its own way** (P01–P03, P06–P08): walking a name's versions newest first, the newest always counts as kept, selected or not; an older version the selection leaves out is neither counted nor deleted; each selected one counts, and is deleted once the count passes `/KEEP`. So `/KEEP=2/BEFORE=TA` (V;1 and V;2 selected of four) deleted V;1 alone, `/KEEP=1/BEFORE=TA` V;2 and V;1, and `/EXCLUDE=V.TXT;4` (the newest) V;3 to V;1. | Selection first (P01 purged nothing) |
+| 12 | **A file the process may not read** (U01–U08): its dates and owner are tested all the same, as govax's (subtask 9's text): DIRECTORY lists it, TYPE's open and DELETE's delete then fail on protection. | Same |
+| 13 | **The marks and the words**: `/SINCE` with no value is TODAY, YESTERDAY, TOMORROW, BOOT, LOGIN, `TODAY-1-`, `BOOT-1-` all as govax's (D13–D22). | Same |
+
+### B.3 When nothing is selected
+
+Files found but every one left out (not "no file found", which keeps
+each command's message):
+
+| Command | VMS | govax before |
+|---|---|---|
+| DIRECTORY | `%DIRECT-W-NOFILES` (D14, D63, D64), status RMS-W-FNF | Same |
+| TYPE, SHOW SECURITY, DELETE (with or without `/LOG`), COPY (concatenation too, C09: the selected input alone copied), SET FILE, SET SECURITY, APPEND (`/NEW_VERSION`: no output made), SET DIRECTORY | **Nothing said**, success (T02, T03, S03, S05, X02, X03, X08, X12, C02, C03, F02, F05, F07, E07, E09, E11, E13) | SEARCHFAIL, OPENIN, OPENOUT over RMS$_FNF |
+| PURGE | `%PURGE-I-NOFILPURG` with `/LOG`, nothing without (P04, P05) | Same |
+| RENAME | `%RENAME-I-NOFILES, no files selected`, its status (N02, N04) | `%RENAME-E-SEARCHFAIL`, ABORT |
+| SUBMIT | `%SUBMIT-F-CREJOB, error creating job` / `-LIB-W-FILFAIMAT, file failed to match selection criteria`, no job (Q02; K14, every file passed over by `/CONFIRM`) | `%SUBMIT-F-OPENIN` over RMS$_FNF |
+| SEARCH | `%SEARCH-E-NOFILE, no file found` (E02, E04) | (no SEARCH yet) |
+
+An element of a list with nothing selected is silent when another element
+has some (D61, D62, T06, X07, N05, Q04, Q05).
+
+### B.4 `/CONFIRM`
+
+The questions (`terminal.log`), each answered on its line:
+
+| Command | Question |
+|---|---|
+| DELETE, and PURGE's deletions | `DELETE DUA1:[SEL139W]A1.TXT;1 ? [N]: ` |
+| COPY | `COPY DUA1:[SEL139W]A1.TXT;1 to DUA1:[SEL139C]A1.TXT;1 ? [N]: `, the output's version resolved; a concatenation's later inputs `APPEND in to out ? [N]: ` |
+| RENAME | `RENAME DUA1:[SEL139W]A1.TXT;1 to DUA1:[SEL139W]A1.NEW;1 ? [N]: ` |
+| TYPE | `TYPE DUA1:[SEL139W]A1.TXT;1 ? [N]: `, the file typed after a YES before the next question |
+| SET FILE (/PROTECTION) | `Change protection of file DUA1:[SEL139W]A3.LIS;1? [N]: ` (no blank before `?`) |
+| SET SECURITY | `Modify security attributes on A1.TXT;1 [N]: ` (name, type, version only; no `?`) |
+| SUBMIT | `SUBMIT DUA1:[SEL139W]J1.COM;1 ? [N]: ` |
+| SEARCH | `Search file DUA1:[SEL139W]A1.TXT;1 ? [N]: ` |
+| APPEND | `APPEND DUA1:[SEL139W]A1.TXT;1 to DUA1:[SEL139C]ALL.OUT; ? [N]: ` the first time (no version), `...ALL.OUT;1 ? [N]: ` after |
+| SET DIRECTORY | `Modify directory DUA1:[SEL139W.SUB] ? [N]: ` |
+
+The answers: YES, TRUE, 1, Y take the file; NO, FALSE, 0, N, and RETURN
+alone pass over it; ALL (and A) takes it and the rest, across a list's
+elements (K04); QUIT stops the command, the rest of a list too (K03), with
+no message and success; Ctrl/Z echoes ` Exit ` and stops alike (K05, K10).
+A bad answer is `%CLI-W-INVALANS, XYZ is an invalid answer` and the
+question again (K01). The `/LOG` line comes before the next question, and
+`%DELETE-I-TOTAL` after the last.
+
+### B.5 Other things seen
+
+- **COPY** (outside the selection, but seen here): `COPY *.TXT;* ONE.OUT`
+  concatenates (K09), as the Dictionary says, but with a selection
+  qualifier it made separate outputs, `ONE.OUT;1` and `ONE.OUT;4`, the
+  inputs' versions (C07, C08); and `COPY SEL$W:*.TXT;* SEL$C:*.*`, with a
+  selection, copied only V.TXT's newest version (C01, C04, C10), where
+  `;*` should take every one. Not understood; for a later probe.
+- **SET FILE**'s success status is `%X1077827B` (F$MESSAGE has no text
+  for it); SET SECURITY's is NORMAL. SET FILE/EXPIRED is `%DCL-W-VALREQ
+  \EXPIRED\`: it abbreviates `/EXPIRATION_DATE` (F03).
+- **F$FILE_ATTRIBUTES** has no VERLIMIT item on VMS 7.1 (`%DCL-W-IVKEYW`,
+  E10–E14), so SET DIRECTORY's cases show only their status.
+- **SUBMIT**'s log name defaults to the login directory spelled out
+  (`/LOG=SIMVAX$DUA0:[SYS0.][SYSMGR]Q01.LOG;`); govax's shows
+  `SYS$LOGIN:[SEL139W]Q01.LOG;`, the default directory inserted.
+
 ## Decisions
 
 1. **One selection, in RMS.** `rms.FileSelection` (`rms/selection.go`):
@@ -159,7 +255,7 @@ The rules, the same in every entry:
 6. **SET FILE and the rest of SET SECURITY** (done 2026-12-03).
 7. **SUBMIT** (PRINT out, Decision 11) (done 2026-12-03).
 8. **`/CONFIRM`** (done 2026-12-03).
-9. **The VMS probe**, `testdata/sel139`, run on the simh VAX: a
+9. **The VMS probe** (run 2026-12-03; Part B), `testdata/sel139`, run on the simh VAX: a
    directory of files with set dates (SET FILE/EXPIRATION_DATE, BACKUP's
    record of a backup) and two owners, each command with each qualifier;
    the messages when nothing is selected; `/EXCLUDE` without a directory
@@ -377,19 +473,30 @@ The rules, the same in every entry:
   probe uses (messages in the rehearsal), and F$MESSAGE has no text for
   SUBMIT's CREJOB status.
 
+- **2026-12-03:** WAIT moves the deterministic clock on by the time it
+  waited (the author's call on the rehearsal's finding;
+  `Interpreter.advanceClock`, `TestWait_advancesClock`), its own commit.
+- **2026-12-03:** Subtask 9's VAX run came back (`vax/sel139.log`,
+  `vax/terminal.log`), to their ends, the fixture as designed. Part B
+  written from them: the rules (B.2), nothing selected (B.3), `/CONFIRM`
+  (B.4), and what else was seen (B.5), each against the rehearsal's govax.
+  Thirteen points differ; the work to match them is proposed as 9a–9e.
+
 ## Where things stand
 
-- Subtask 9: the probe is written and rehearsed; next, the VAX run
-  (README's steps), then an oracle test replaying `vax/sel139.log`
-  (normalizing the marks' times) and the findings applied.
-- For the replay, govax needs what the build uses: BACKUP/RECORD and
-  SET FILE/EXPIRATION_DATE (or the test sets those dates itself), and
-  the clock question settled (the author's call): F$TIME on the
-  deterministic clock against RMS's host-time file dates.
-- For the probe (subtask 9): whether `/VERSIONS` counts the versions
-  the selection left out, and whether PURGE's `/KEEP` does; the
-  messages when nothing is selected (SET's included: govax's OPENOUT
-  over RMS$_FNF, silent before subtask 6). `/CONFIRM`: each command's
-  question (PURGE's verb, COPY's and RENAME's output names), the bad
-  answer's message, ALL and QUIT across a list of specifications, and
-  SUBMIT with every file passed over.
+- Subtask 9: the probe ran (Part B). Left: govax made to answer as VMS
+  did, and the oracle test that replays `vax/sel139.log` and
+  `vax/terminal.log` (the marks' times normalized, the STATUS lines read
+  by message only). Proposed split, for the author:
+  - **9a** the rules (B.2 1–5, 7, 9's `[.SUB]`, 11): zero dates, QUALMISS,
+    CONFQUAL, negation, CLI-F-NOSUCHID, INVQUAVAL, PURGE's counting;
+  - **9b** nothing selected (B.3): silent where VMS is, RENAME's NOFILES,
+    SUBMIT's CREJOB/FILFAIMAT;
+  - **9c** `/CONFIRM`'s questions and answers (B.4);
+  - **9d** what the probe's fixture needs: SET FILE/EXPIRATION_DATE
+    (revising the revision date) and BACKUP/RECORD;
+  - **9e** the oracle test, and DEVIATIONS.md entries for B.5.
+- The clock (settled 2026-12-03, the author): WAIT moves the
+  deterministic clock on by the time waited. RMS still dates files by the
+  host's time, so a replay on the deterministic clock drifts by the host
+  time commands take; the rehearsal runs on the host's clock.
