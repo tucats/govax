@@ -438,7 +438,7 @@ taken in 9a.
     - **14g** DCL's matching of qualifiers and verbs by four letters
       (C.2) (done 2026-12-03).
     - **14h** round 2's oracle test, with DCL's bit-field assignment
-      it needs.
+      it needs (done 2026-12-03).
 
 ## Progress log
 
@@ -927,26 +927,43 @@ taken in 9a.
   Tests: `TestParse_fourLetterMatch` (dcl). MANUAL.md's abbreviation
   rule; DEVIATIONS.md's entry marked.
 
+- **2026-12-03:** Subtask 14h, and with it 14 and the phase.
+  `TestSel139Round2` is now round 2's oracle: SEL139C.LOG held case by
+  case to `vax/sel139c.log` (`compareSel139` takes the known list;
+  round 2's is `sel139cKnown`). For it: DCL's field assignments
+  (`dclshell/dclfield.go`, the Dictionary's two forms),
+  `NAME[offset,size] := string` and `NAME[bit,size] = n` (over an
+  integer, a string, or a symbol not defined, a string grown with nulls:
+  govax's choice), INVRANGE past the Dictionary's limits; SET
+  FILE/VERSION_LIMIT[=n] (V11; no value 32767, as SET DIRECTORY's:
+  unconfirmed); an unknown keyword parameter `%DCL-W-IVKEYW` (an
+  ambiguous one ABKEYW) with the word as segment, in DCL's `verbError`
+  (M18, M21; the debugger keeps its SYNTAX); APPEND's facility (113) for
+  F$MESSAGE (A01, A04 to A06). The tests that used `SET BOGUS` as an
+  error now use `SET QUANTUM X` (BADPARAMETER, still an error), SET
+  BOGUS being a warning, as on VMS. Known: G01 to G07 (a directory
+  file's revisions), A02 and A03 (APPEND/NEW_VERSION's), H26
+  (SEARCH/STATISTICS), Y01 (the VAX's leftovers): DEVIATIONS.md. Tests:
+  `TestDispatch_fieldAssignment` (console). HELP =, :=, SET FILE;
+  MANUAL.md's symbols and SET FILE.
+
 ## Where things stand
 
-Done. Left, for later phases or a probe round (round 2,
-`testdata/sel139`'s `sel139c.com`, is written to ask the open questions;
-it awaits the VAX):
+Done (2026-12-03). Both probe rounds are oracles: `TestSel139Probe`
+(round 1) and `TestSel139Round2` (round 2). Left, for later phases or a
+probe round 3:
 
-- DEVIATIONS.md's Phase 139 entry: COPY's concatenation (several inputs
-  into one output, `+`, and its separate outputs under a selection
-  qualifier, not understood); DCL's matching of a qualifier by its first
-  characters (VMS took SET FILE/EXPIRED as /EXPIRATION_DATE); whether
-  every header change revises a file (VMS's SET FILE/OWNER_UIC did).
-  `sel139Known` lists the probe's cases they
-  account for.
+- DEVIATIONS.md's Phase 139 entry: a directory file's revision count
+  (VMS's is two more after SET DIRECTORY; which entry changes revise it
+  isn't known); APPEND/NEW_VERSION's output revised twice where VMS's
+  was once; round 1's C07 (COPY with an absolute `/SINCE` made separate
+  outputs) unexplained. `sel139Known` and `sel139cKnown` list the cases.
 - Unconfirmed against VMS (each said where it is made): the success
-  statuses' inhibit bit but DELETE's and COPY's; `/CREATED` alone (taken
-  as QUALMISS); the NO forms but `/NOSINCE`; SEARCH's `/NUMBERS` column,
-  `/LOG` lines, NOMATCHES's value, and a file not found; SET DIRECTORY's
-  and APPEND's messages but their questions and APPENDED; the attributes
-  of the output APPEND/NEW_VERSION makes; `SE` (govax: ambiguous between
-  SET and SEARCH).
+  statuses' inhibit bit for the commands C.5 doesn't list; SET
+  FILE/VERSION_LIMIT with no value (32767, as SET DIRECTORY's); a bit
+  field over a string grown with nulls; the messages of SET DIRECTORY
+  and APPEND that C.8 and C.9 don't show; DCL's own hand-matched words
+  (OPEN's options, DELETE/SYMBOL, ...), still matched by prefix alone.
 - Not done: SEARCH's `/HIGHLIGHT`, `/KEY`, `/PAGE`, `/STATISTICS`,
   `/STYLE`, `/WRAP`; APPEND's file qualifiers (`/ALLOCATION`,
   `/CONTIGUOUS`, `/PROTECTION`, ...); every command's `/STYLE`; PRINT's
@@ -954,6 +971,4 @@ it awaits the VAX):
 - The clock (the author, 2026-12-03): WAIT moves the deterministic clock;
   RMS still dates files by the host's time, so a run on the
   deterministic clock drifts from its files' dates by the host time
-  commands take. `TestSel139Probe` runs on the host's clock.
-- DCL's bit-field assignment to a symbol (`X[8,8] = 7`), which govax's
-  DCL lacks (round 2's CTRL.TXT needs it to replay).
+  commands take. Both oracle tests run on the host's clock.

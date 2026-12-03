@@ -5,6 +5,7 @@
    Format
 
      symbol-name :=[=] string
+     symbol-name[offset,size] :=[=] string
 
 2 Parameters
 
@@ -12,6 +13,14 @@
 
    The symbol.  ":=" makes it local to the command level, and ":=="
    global.  See Symbol_Assign.
+
+ [offset,size]
+
+   Overlays size characters of the symbol's string, from offset (0 the
+   first), with the string, padded with blanks or cut to size.  An
+   offset past the string's end puts blanks between.  The offset is at
+   most 768, and offset and size together at most 769 (otherwise
+   %DCL-W-INVRANGE).  No blank may come between the name and "[".
 
  string
 
@@ -29,3 +38,8 @@
    2.$ TITLE := "Monthly Report"
 
      Gives TITLE the string Monthly Report, case and all.
+
+   3.$ FILE_NAME := MYFILE
+     $ FILE_NAME[0,2] := OL
+
+     Makes FILE_NAME OLFILE.

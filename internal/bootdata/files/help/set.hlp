@@ -462,6 +462,14 @@
    (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
    /CREATED (the default), or /MODIFIED names.
 
+/VERSION_LIMIT
+
+      /VERSION_LIMIT[=n]
+
+   Sets each file's own version limit: the most versions of its name and
+   type kept, 0 for no limit.  With no value it is 32,767.  Versions
+   already there are kept; the change revises the file.
+
 3 Examples
 
    1.$ SET FILE/PROTECTION=(W:R) NOTES.TXT

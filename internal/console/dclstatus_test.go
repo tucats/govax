@@ -10,7 +10,7 @@ import (
 )
 
 // The condition values the tests expect: CLI$_NORMAL and CLI$_IVVERB, as
-// VMS 7.3 gave them (testdata/dcl50), and govax's SET BOGUS failure,
+// VMS 7.3 gave them (testdata/dcl50), and govax's SET QUANTUM X failure,
 // CLI_BADPARAMETER, which VMS has no CLI$_ name for.
 const (
 	statusNormal = 0x00030001
@@ -130,7 +130,7 @@ func TestProcedureStatus(t *testing.T) {
 		t.Errorf("EXIT %%X10000002: %v, $STATUS %08X; want it, not shown", err, status)
 	}
 
-	err, out, status = runStatusProcedure(t, "$ SET BOGUS", `$ PRINT "after"`)
+	err, out, status = runStatusProcedure(t, "$ SET QUANTUM X", `$ PRINT "after"`)
 	if !errors.Is(err, vmserrors.New(vmserrors.CLI_BADPARAMETER)) || !vmserrors.MessageInhibited(err) ||
 		status != statusBadParameter|stsInhibitMsg || strings.Contains(out, "after") {
 		t.Errorf("an error: %v, $STATUS %08X, output %q; want it to end the procedure, marked as shown", err, status, out)
@@ -151,13 +151,13 @@ func TestOnCommand(t *testing.T) {
 	// ON ERROR THEN CONTINUE goes on after one error; the default action
 	// ends the procedure on the next.
 	_, out, _ = runStatusProcedure(t,
-		"$ ON ERROR THEN CONTINUE", "$ SET BOGUS", `$ PRINT "one"`, "$ SET BOGUS", `$ PRINT "two"`)
+		"$ ON ERROR THEN CONTINUE", "$ SET QUANTUM X", `$ PRINT "one"`, "$ SET QUANTUM X", `$ PRINT "two"`)
 	if !strings.Contains(out, "one") || strings.Contains(out, "two") || strings.Count(out, "BADPARAMETER") != 2 {
 		t.Errorf("ON ERROR THEN CONTINUE:\n%s\nwant one, then the end at the second error", out)
 	}
 
 	// ON SEVERE_ERROR lets an error go on; the action runs a command.
-	_, out, _ = runStatusProcedure(t, `$ ON SEVERE_ERROR THEN PRINT "severe"`, "$ SET BOGUS", `$ PRINT "after"`)
+	_, out, _ = runStatusProcedure(t, `$ ON SEVERE_ERROR THEN PRINT "severe"`, "$ SET QUANTUM X", `$ PRINT "after"`)
 	if !strings.Contains(out, "after") || strings.Contains(out, "severe") {
 		t.Errorf("ON SEVERE_ERROR, an error:\n%s\nwant the procedure to go on", out)
 	}
@@ -169,7 +169,7 @@ func TestOnCommand(t *testing.T) {
 
 	// A nested procedure has the default action, not its caller's ON.
 	dir := t.TempDir()
-	inner := writeProcedure(t, dir, "inner.com", "$ SET BOGUS", `$ PRINT "inner after"`)
+	inner := writeProcedure(t, dir, "inner.com", "$ SET QUANTUM X", `$ PRINT "inner after"`)
 	_, out, _ = runStatusProcedure(t, "$ ON ERROR THEN CONTINUE", "$ @"+inner, `$ PRINT "outer after"`)
 
 	if strings.Contains(out, "inner after") || !strings.Contains(out, "outer after") {
@@ -182,8 +182,8 @@ func TestOnCommand(t *testing.T) {
 // 13.10).
 func TestSetNoOn(t *testing.T) {
 	t.Parallel()
-	err, out, status := runStatusProcedure(t, "$ SET NOON", "$ SET BOGUS", `$ PRINT "one"`, "$ SET BOGUS",
-		"$ X = $STATUS", "$ SET ON", "$ SET BOGUS", `$ PRINT "two"`)
+	err, out, status := runStatusProcedure(t, "$ SET NOON", "$ SET QUANTUM X", `$ PRINT "one"`, "$ SET QUANTUM X",
+		"$ X = $STATUS", "$ SET ON", "$ SET QUANTUM X", `$ PRINT "two"`)
 
 	if !strings.Contains(out, "one\n") || strings.Contains(out, "two") || strings.Count(out, "BADPARAMETER") != 3 {
 		t.Errorf("output:\n%s\nwant one, then the end at the error after SET ON", out)

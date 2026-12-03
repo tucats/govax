@@ -2256,6 +2256,10 @@ grammar console
         ! (VMS 7.1's %DCL-W-VALREQ).
         qualifier   expiration_date/id=2790 -
                     /type=$string
+        ! /VERSION_LIMIT[=n]: each file's own version limit (0 none, no
+        ! value 32767, as SET DIRECTORY's).
+        qualifier   version_limit/id=2791/nonegatable -
+                    /type=$string/default=""
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md), all but /EXPIRED, as the DCL
         ! Dictionary gives SET FILE: which of the files are changed.

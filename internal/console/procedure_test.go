@@ -163,7 +163,7 @@ func TestProcedure_errorEndsProcedure(t *testing.T) {
 	d, c, buf := newCommandDispatcher(t)
 	dir := t.TempDir()
 
-	inner := writeProcedure(t, dir, "inner.com", `$ PRINT "one"`, "$ SET BOGUS", `$ PRINT "two"`)
+	inner := writeProcedure(t, dir, "inner.com", `$ PRINT "one"`, "$ SET QUANTUM X", `$ PRINT "two"`)
 	outer := writeProcedure(t, dir, "outer.com", "$ @"+inner, `$ PRINT "outer after"`)
 
 	err := d.Dispatch("@" + outer)
@@ -225,7 +225,7 @@ func TestProcedure_output(t *testing.T) {
 	dir := t.TempDir()
 
 	inner := writeProcedure(t, dir, "inner.com", `$ PRINT "from inner"`)
-	proc := writeProcedure(t, dir, "proc.com", `$ PRINT "to the file"`, "$ @"+inner, "$ SET BOGUS")
+	proc := writeProcedure(t, dir, "proc.com", `$ PRINT "to the file"`, "$ @"+inner, "$ SET QUANTUM X")
 	result := filepath.Join(dir, "result")
 
 	if err := d.Dispatch("@" + proc + `/OUTPUT="` + result + `"`); err == nil {

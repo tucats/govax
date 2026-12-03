@@ -95,6 +95,12 @@ type SecurityOptions struct {
 	HasExpiration bool
 	NoExpiration  bool
 
+	// VersionLimit is SET FILE/VERSION_LIMIT's value ("" for none given,
+	// which is 32767, as SET DIRECTORY's), HasVersionLimit whether it
+	// was given.
+	VersionLimit    string
+	HasVersionLimit bool
+
 	// Log is /LOG: each file changed is reported, %SET-I-MODIFIED.
 	Log bool
 
@@ -134,10 +140,10 @@ var (
 	// SET DIRECTORY/LOG's MODIFIED, its own message 53 (VMS 7.1's
 	// %X107781AB, testdata/sel139's G01).
 	setDirModified = setStatus("", 53, 3)
-	setProNotChg = setStatus("", 2, 2)
-	setProErr    = setStatus("", 3, 2)
-	setNoHidden  = setStatus("", 4, 2)
-	setNoSuchACE = setStatus("", 5, 0)
+	setProNotChg   = setStatus("", 2, 2)
+	setProErr      = setStatus("", 3, 2)
+	setNoHidden    = setStatus("", 4, 2)
+	setNoSuchACE   = setStatus("", 5, 0)
 )
 
 // The secondary statuses SET's messages show.
@@ -227,6 +233,9 @@ type securityChange struct {
 	// expires is /EXPIRATION_DATE's time, read (0 for
 	// /NOEXPIRATION_DATE).
 	expires uint64
+
+	// versionLimit is /VERSION_LIMIT's limit, read.
+	versionLimit uint16
 
 	// access names the access bits in an ACE's text: nil for a file's
 	// (READ, WRITE, EXECUTE, DELETE, CONTROL), a queue's for /CLASS=QUEUE.
@@ -335,6 +344,20 @@ func (ch *securityChange) read(c *Context) error {
 		}
 
 		ch.expires = v
+	}
+
+	// /VERSION_LIMIT's value, read as SET DIRECTORY reads it.
+	if opts.HasVersionLimit {
+		ch.versionLimit = rms.MaxVersionLimit
+
+		if text := strings.TrimSpace(opts.VersionLimit); text != "" {
+			n, ok := parseVersionLimit(text)
+			if !ok {
+				return vmserrors.NewSegment(vmserrors.CLI_NUMBER, strings.ToUpper(text))
+			}
+
+			ch.versionLimit = n
+		}
 	}
 
 	if code := codeText(opts.Protection); code != "" {
@@ -666,6 +689,16 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 		changed = true
 
 		if err := o.SetExpiration(ch.expires); err != nil {
+			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
+
+			return
+		}
+	}
+
+	if opts.HasVersionLimit {
+		changed = true
+
+		if err := o.SetVersionLimit(ch.versionLimit); err != nil {
 			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
 
 			return

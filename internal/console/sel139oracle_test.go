@@ -116,8 +116,28 @@ var sel139Known = map[string]string{
 	"U08": "SHOW PROCESS/PRIVILEGES",
 }
 
+// sel139cKnown are round 2's cases (vax/sel139c.log) where govax still
+// answers otherwise than VMS 7.1, each with why, as sel139Known.
+var sel139cKnown = map[string]string{
+	// A directory file's revision count: VMS 7.1's was two more than
+	// its own changes (creation, SET DIRECTORY) make it; which of its
+	// entries' changes revise it isn't known (docs/DEVIATIONS.md).
+	"G01": "directory revisions", "G02": "directory revisions", "G03": "directory revisions",
+	"G04": "directory revisions", "G05": "directory revisions", "G06": "directory revisions",
+	"G07": "directory revisions",
+	// APPEND/NEW_VERSION's output: VMS 7.1 revised it once, made and
+	// appended to; govax makes it by COPY and opens it again
+	// (DEVIATIONS.md).
+	"A02": "APPEND/NEW_VERSION's revision", "A03": "APPEND/NEW_VERSION's revision",
+	// SEARCH/STATISTICS isn't done.
+	"H26": "SEARCH/STATISTICS",
+	// [SEL139C] held round 1's files on the VAX, so its first DELETE
+	// found some.
+	"Y01": "the directory's leftovers",
+}
+
 // compareSel139 holds govax's log to VMS's, case by case.
-func compareSel139(t *testing.T, which, vms, govax string) {
+func compareSel139(t *testing.T, which, vms, govax string, knownCases map[string]string) {
 	t.Helper()
 
 	want, got := sel139Cases(vms), sel139Cases(govax)
@@ -131,7 +151,7 @@ func compareSel139(t *testing.T, which, vms, govax string) {
 		}
 
 		same := strings.Join(mine, "\n") == strings.Join(lines, "\n")
-		_, known := sel139Known[id]
+		_, known := knownCases[id]
 
 		// SEL139_ALL shows the known cases' differences too.
 		if known && os.Getenv("SEL139_ALL") != "" {
@@ -142,7 +162,7 @@ func compareSel139(t *testing.T, which, vms, govax string) {
 		case !same && !known:
 			t.Errorf("%s, case %s:\n--- govax\n%s\n--- VMS 7.1\n%s", which, id, strings.Join(mine, "\n"), strings.Join(lines, "\n"))
 		case same && known:
-			t.Errorf("%s, case %s now answers as VMS did: take it off sel139Known (%s)", which, id, sel139Known[id])
+			t.Errorf("%s, case %s now answers as VMS did: take it off the known list (%s)", which, id, knownCases[id])
 		}
 	}
 }

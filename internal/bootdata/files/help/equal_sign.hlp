@@ -5,6 +5,7 @@
    Format
 
      symbol-name =[=] expression
+     symbol-name[bit-position,size] =[=] expression
 
 2 Parameters
 
@@ -12,6 +13,17 @@
 
    The symbol.  One "=" makes it local to the command level, and "=="
    global.  See Symbol_Assign.
+
+ [bit-position,size]
+
+   Overlays size bits of the symbol's value (no more than 32), from
+   bit-position (0 the low bit), with the expression's value, an
+   integer.  An integer symbol stays an integer, within its 32 bits; a
+   string symbol, or one not defined (a null string), stays a string,
+   bit 0 the low bit of its first character, the string grown with null
+   characters as far as the bits reach (bits 0 to 6151).  A field out of
+   range is %DCL-W-INVRANGE.  No blank may come between the name and
+   "[".
 
  expression
 
@@ -27,3 +39,8 @@
    2.$ NAME == F$PARSE(P1,,,"NAME")
 
      Gives the global symbol NAME the name part of P1.
+
+   3.$ CC = "A.B"
+     $ CC[8,8] = 7
+
+     Makes CC's second character a Ctrl/G (BEL).

@@ -2557,7 +2557,8 @@ SET SECURITY [/OWNER=uic] [/PROTECTION=(code)] [/ACL[=(ace[,...])]]
              [/AFTER=(ace)] [/DELETE[=ALL]] [/REPLACE=(ace[,...])]
              [/LIKE=NAME=file] [/DEFAULT] [/BY_OWNER=uic] [/EXCLUDE=(...)] file
 SET ACL /ACL=(ace[,...]) file                 ! SET SECURITY/ACL's older form
-SET FILE /OWNER_UIC[=uic] /PROTECTION[=(code)] /[NO]EXPIRATION_DATE[=time] file[,...]
+SET FILE /OWNER_UIC[=uic] /PROTECTION[=(code)] /[NO]EXPIRATION_DATE[=time]
+         /VERSION_LIMIT[=n] file[,...]
 SET PROTECTION[=(code)] file
 SET PROTECTION[=(code)]/DEFAULT
 ```
@@ -2582,6 +2583,8 @@ control access or OPER, which gives every access to every queue.
 
 `SET FILE/EXPIRATION_DATE=time` sets a file's expiration date (and, as on
 VMS, revises the file), `/NOEXPIRATION_DATE` takes it away.
+`SET FILE/VERSION_LIMIT[=n]` sets a file's own version limit (0 none, no
+value 32,767), the versions already there kept.
 
 #### SET DIRECTORY
 
@@ -3467,6 +3470,12 @@ $ FO*RTH :== $DUA1:[TOOLS]FORTH.EXE   ! foreign command; FO, FOR, FORT, FORTH al
   levels that ran it. **Global** symbols (`==`, `:==`) last until you
   delete them. A local symbol hides a global one of the same name.
 - A `*` in the name marks the shortest abbreviation that still means it.
+- `NAME[offset,size] := string` overlays part of a string symbol, padded
+  with blanks or cut to size (`FILE_NAME[0,2] := OL` makes MYFILE
+  OLFILE); `NAME[bit,size] = n` overlays bits, of an integer within its
+  32, or of a string from its first character's low bit, the string
+  grown with null characters as needed (`CC[8,8] = 7` makes the second
+  character a BEL). No blank before the `[`.
 - When the first word of a command is a symbol, its value replaces it.
   So a symbol can rename or abbreviate a command, and a value starting
   with `$` makes a foreign command (the image runs with the rest of the

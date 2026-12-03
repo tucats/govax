@@ -259,6 +259,11 @@ func (c *Interpreter) dclSymbolLine(line string, verbSymbol bool) (bool, error) 
 		return true, c.AssignSymbol(name, op, value)
 	}
 
+	// NAME[a,b] = ..., a field of the symbol (dclfield.go).
+	if name, field, op, value, ok := splitFieldAssignment(line); ok {
+		return true, c.assignField(name, field, op, value)
+	}
+
 	verb, rest := readCommandVerb(line)
 
 	if isDeleteSymbol(verb, rest) {

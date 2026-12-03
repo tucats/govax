@@ -1655,8 +1655,13 @@ SUBMIT, and TYPE (PRINT, which govax lacks, waits for one).
   BACKUP/RECORD were added.
 - **New commands**: SEARCH (`/MATCH`, `/WINDOW`, `/EXACT`, `/NUMBERS`, `/FORMAT`, ...), SET
   DIRECTORY (`/VERSION_LIMIT`, `/OWNER_UIC`), and APPEND (`/NEW_VERSION`).
+- **Round 2** (`sel139c.com`, its log `TestSel139Round2`'s oracle) settled what round 1 left, and
+  subtask 14 made govax do it: COPY concatenates several inputs into one output (and
+  `/NOCONCATENATE`), with VMS's version rule; every header change revises a file once; DCL matches
+  a qualifier or verb past four letters by its first four, keywords by prefix, an unknown keyword
+  IVKEYW; DIRECTORY/DATE's keywords; the statuses, SEARCH's, APPEND's, and SET DIRECTORY's
+  details; DCL's field assignments (`X[8,8] = 7`, `X[0,2] := OL`); SET FILE/VERSION_LIMIT.
 
 MANUAL.md's 6.1 ("Choosing files") and HELP describe it; DEVIATIONS.md's Phase 139 entry lists what
-the probe found that govax still does otherwise (COPY's concatenation, DCL's qualifier matching by
-first characters, the revision count of SET FILE/OWNER_UIC, DIRECTORY/DATE's keywords); the phase
-doc's "Where things stand" lists what it left.
+the probes found that govax still does otherwise (a directory file's revision count,
+APPEND/NEW_VERSION's, round 1's C07); the phase doc's "Where things stand" lists what it left.

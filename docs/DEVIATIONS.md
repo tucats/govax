@@ -2305,8 +2305,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 
 - **Where**: `testdata/sel139` (VMS 7.1's answers in `vax/`); the commands' code in
   `internal/dclcmd` and `internal/rms`; the grammar's matching, `internal/dcl/match.go`.
-  `sel139Known` (`internal/console/sel139oracle_test.go`) lists each case below, and fails if
-  one comes to answer as VMS did.
+  `sel139Known` and, for round 2, `sel139cKnown` (`internal/console/sel139oracle_test.go`)
+  list each case below, and fail if one comes to answer as VMS did.
 - **What**:
   - **COPY's concatenation.** VMS 7.1's COPY concatenates inputs into one output when the
     output names one file: `COPY *.TXT;* ONE.OUT` (K09) asked COPY of the first input, then
@@ -2338,8 +2338,17 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **DIRECTORY/DATE's keywords.** `/DATE=MODIFIED` and `/DATE=ALL` (D68, and the probe's
     listing of its files) are VMS's; govax's DIRECTORY/DATE takes no value (NOVALU). *(Resolved in
     Phase 139's subtask 14f from round 2 (C.4): `/DATE` takes VMS's six keywords, ALL, and a list.)*
-  - Not deviations, listed for the record: SEARCH, APPEND, and SET DIRECTORY (E01 to E14,
-    K16 to K18) await Phase 139's subtasks 10 to 12; F$FILE_ATTRIBUTES's VERLIMIT, which govax
+  - **A directory file's revision count.** After SET DIRECTORY, VMS 7.1's directory files
+    showed two revisions more than govax's (round 2's G01 to G07: 4 where govax has 2, its
+    creation and the change). Something done to its entries revises a directory file on VMS,
+    but not every entry made (SUB.DIR has three files): which isn't known. A probe could show a
+    new directory's count after each file made, renamed, and deleted in it.
+  - **APPEND/NEW_VERSION's output.** VMS 7.1's was revised once, made and appended to in one
+    (round 2's A02, A03); govax makes it by COPY, closes it, and opens it again to append, so
+    its count is 2.
+  - Not deviations, listed for the record: SEARCH/STATISTICS isn't done (round 2's H26); round
+    2's Y01 differs only because the VAX's directory held round 1's files;
+    F$FILE_ATTRIBUTES's VERLIMIT, which govax
     has and VMS 7.1 hasn't (E10 to E14); SHOW PROCESS/PRIVILEGES, each system's own (U08); and
     Ctrl/Z at a /CONFIRM question (K05, K10), which the replay answers QUIT, the echo the only
     difference.

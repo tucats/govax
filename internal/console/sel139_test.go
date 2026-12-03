@@ -106,8 +106,8 @@ func TestSel139Probe(t *testing.T) {
 	}
 
 	// The oracle: each case as VMS 7.1 answered it.
-	compareSel139(t, "SEL139.LOG", string(vmsLog), log)
-	compareSel139(t, "SEL139T", string(vmsTerminal), terminal)
+	compareSel139(t, "SEL139.LOG", string(vmsLog), log, sel139Known)
+	compareSel139(t, "SEL139T", string(vmsTerminal), terminal, sel139Known)
 }
 
 // sel139Volume is a console with testdata/sel139's volume mounted on DUA1,
@@ -223,4 +223,12 @@ func TestSel139Round2(t *testing.T) {
 			t.Errorf("the probe says %s: %.300s", bad, log[max(0, i-200):])
 		}
 	}
+
+	// The oracle: each case as VMS 7.1 answered it.
+	vmsLog, err := os.ReadFile(filepath.Join(dir, "vax", "sel139c.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	compareSel139(t, "SEL139C.LOG", string(vmsLog), log, sel139cKnown)
 }

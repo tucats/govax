@@ -305,6 +305,22 @@ func verbError(err error) error {
 		name, _ := ve.Arguments[1].(string)
 
 		return vmserrors.NewSegment(vmserrors.CLI_ABKEYW, strings.TrimPrefix(name, "/"))
+	case ve.Status == vmserrors.CLI_BADPARAMETER:
+		// A keyword parameter DCL doesn't know is IVKEYW, one that names
+		// more than one ABKEYW, the word as the segment, as VMS 7.1
+		// showed them (SHOW DEFAULTXYZ, SET FILEXYZ: testdata/sel139's
+		// round 2, M18 and M21).
+		var kw vmserrors.VMSError
+		if errors.As(ve.Cause, &kw) && len(kw.Arguments) == 2 && kw.Arguments[0] == "keyword" {
+			word, _ := kw.Arguments[1].(string)
+
+			switch kw.Status {
+			case vmserrors.CLI_UNRECOGNIZED:
+				return vmserrors.NewSegment(vmserrors.CLI_IVKEYW, word)
+			case vmserrors.CLI_AMBIGUOUS:
+				return vmserrors.NewSegment(vmserrors.CLI_ABKEYW, word)
+			}
+		}
 	case ve.Status == vmserrors.CLI_NOQUALIFIERVALUE && len(ve.Arguments) == 1:
 		name, _ := ve.Arguments[0].(string)
 

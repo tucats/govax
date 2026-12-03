@@ -262,6 +262,7 @@ var otherFacilities = map[uint32]string{
 	PLIFacility:  "PLI",
 	DIFFFacility: "DIFF",
 	103:          "COPY",
+	113:          "APPEND", // testdata/sel139's round 2, C.5
 	119:          "SET",
 	120:          "SHOW",
 	146:          "DIRECT",

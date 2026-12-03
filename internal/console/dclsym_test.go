@@ -267,3 +267,49 @@ func TestDCLSymbols_localAndGlobal(t *testing.T) {
 		}
 	}
 }
+
+// TestDispatch_fieldAssignment: a symbol's field assigned in place, the
+// DCL Dictionary's two forms: NAME[offset,size] := string (its example 4,
+// FILE_NAME[0,2] := OL), padded with blanks or cut, and blanks before an
+// offset past the end; NAME[bit,size] = value over a string (testdata/
+// sel139's round 2, "CC[8,8] = 7"), over an integer, and over a symbol
+// not yet defined; and a field out of range, INVRANGE.
+func TestDispatch_fieldAssignment(t *testing.T) {
+	t.Parallel()
+	c := newBootableConsole(t)
+	d := NewDispatcher(c, loadEvaxGrammar(t))
+
+	steps := []struct{ line, symbol, want string }{
+		{"FILE_NAME := MYFILE", "FILE_NAME", "MYFILE"},
+		{"FILE_NAME[0,2]:= OL", "FILE_NAME", "OLFILE"},
+		{`FILE_NAME[2,3] := "x"`, "FILE_NAME", "OLx  E"},
+		{"FILE_NAME[8,1] := Z", "FILE_NAME", "OLx  E  Z"},
+		{`CC = "A.B.C"`, "CC", "A.B.C"},
+		{"CC[8,8] = 7", "CC", "A\x07B.C"},
+		{"CC[40,8] = 127", "CC", "A\x07B.C\x7f"},
+		{"N = 1", "N", "1"},
+		{"N[4,4] = 15", "N", "241"},
+		{"G == 3", "G", "3"},
+		{"G[0,1] == 0", "G", "2"},
+		{"NEW[0,8] = 65", "NEW", "A"},
+		{"NEW[16,8] = %X42", "NEW", "A\x00B"},
+	}
+
+	for _, s := range steps {
+		if err := d.Dispatch(s.line); err != nil {
+			t.Errorf("%s: %v", s.line, err)
+
+			continue
+		}
+
+		if v, _ := c.DCLSymbol(s.symbol); v != s.want {
+			t.Errorf("%s: %s is %q, want %q", s.line, s.symbol, v, s.want)
+		}
+	}
+
+	for _, line := range []string{"FILE_NAME[769,1] := X", "N[30,4] = 1", "CC[-1,8] = 1"} {
+		if err := d.Dispatch(line); !hasStatus(err, vmserrors.CLI_INVRANGE) {
+			t.Errorf("%s: %v, want INVRANGE", line, err)
+		}
+	}
+}
