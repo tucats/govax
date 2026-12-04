@@ -164,7 +164,9 @@ func TestSetCommandTable(t *testing.T) {
 	}
 
 	for _, q := range []string{"/TABLE=MYTABLE", "/OUTPUT=MYTABLE"} {
-		if got := run("SET COMMAND" + q + " SAMPLE"); !strings.Contains(got, "CMDTABLEFILE") {
+		// The message names the qualifier: /TABLE=file or /OUTPUT=file.
+		want := "CMDTABLEFILE, " + q[:strings.Index(q, "=")] + "=file is not supported"
+		if got := run("SET COMMAND" + q + " SAMPLE"); !strings.Contains(got, want) {
 			t.Errorf("SET COMMAND%s: %q", q, got)
 		}
 	}

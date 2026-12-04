@@ -138,7 +138,8 @@ further than this document does.
    - [10.6 When a library routine calls the program](#106-when-a-library-routine-calls-the-program)
    - [10.7 Conditions](#107-conditions)
    - [10.8 How an image ends](#108-how-an-image-ends)
-   - [10.9 What's VMS's and what isn't](#109-whats-vmss-and-what-isnt)
+   - [10.9 DCL's parse, handed to a program](#109-dcls-parse-handed-to-a-program)
+   - [10.10 What's VMS's and what isn't](#1010-whats-vmss-and-what-isnt)
 - [11. Starting the system](#11-starting-the-system)
    - [11.1 The program and its console](#111-the-program-and-its-console)
    - [11.2 The system volume](#112-the-system-volume)
@@ -5265,7 +5266,91 @@ deletes the process, or, if its CLI ran the image, the CLI goes on
 limit) is run down when the next image starts, as VMS runs it down when
 the process next runs one (`EndAbandonedImage`).
 
-### 10.9 What's VMS's and what isn't
+### 10.9 DCL's parse, handed to a program
+
+On VMS, DCL parses every command by its *command table*, a structure
+the Command Definition Utility compiles from definition files, and a
+program asks about the command that ran it through four routines:
+`CLI$PRESENT` (was this qualifier, parameter, or keyword given?),
+`CLI$GET_VALUE` (its values, one at a time), and, for a program that
+reads commands of its own, `CLI$DCL_PARSE` and `CLI$DISPATCH`. VMS's
+routines are a module of `STARLET.OLB`, `CLI$INTERFACE`, that asks DCL
+through `SYS$CLI` with request blocks laid out in DCL's private format.
+
+**One grammar model, two readers.** govax's DCL already parsed by a
+grammar (`internal/dcl`): its own notation, the `.dcl` files of 11.3.
+The command definition language (`.CLD`) is read into the same model by
+a second reader, `dcl.ParseCLD`, so one parser serves both. A model
+entry records which rules it follows where the two languages differ
+(parameter positions across a syntax change, inherited definitions,
+whether a prompt makes a parameter required), so the console's own
+commands keep their behavior. The CLD reader also checks a file as the
+Command Definition Utility does, and reports a fault as one of its
+`%CDU-E-` messages with VMS's text and code.
+
+**Each process keeps its last parse.** A parse is a `dcl.Result`: the
+verb, each entity given, its values as typed, the separator after each
+list element, the local qualifiers of each parameter value, and the
+whole line. Each process's DCL (`dclshell.Interpreter`) keeps the last
+one, a built-in command's too, until it parses the next. A grammar entry
+can name an image (CLD's `IMAGE`, `.dcl`'s `/image=`) in place of a Go
+handler; DCL then runs that image as `MCR` would, and the image's
+process still holds the parse that ran it.
+
+**The questions are answered in Go.** `dcl.Query` wraps a kept parse
+and answers `Present(entity)` and `GetValue(entity)` with VMS's
+statuses. It finds an entity by label or name, and a keyword by its path
+(`STYLE.FORMAL`). For a list it keeps a cursor per parameter, and one
+shared by the qualifiers and keyword paths, so that each `GetValue`
+gives the next value (`CLI$_COMMA`, then `SS$_NORMAL`, then
+`CLI$_ABSENT`). After a parameter value is fetched, a local qualifier
+answers for that value (`CLI$_LOCPRES`). The process reaches it through
+`Environment.CLI`'s `Command()`, an interface (`corevms.CommandQuery`)
+so that `corevms` needn't import the parser.
+
+**The routines are shims a program links.** govax's `CLI$INTERFACE`
+module (`internal/bootdata`'s `clirtn.mar`) defines the four entries,
+each a stub of the kind 10.5 describes, which reaches its shim in
+`internal/librtl`. LINK offers this module before the system libraries
+for these names, so a program linked with VMS's `STARLET.OLB` still gets
+govax's routines, and govax needn't decode `SYS$CLI`'s request blocks.
+The shims read the entity name's descriptor, ask the query, and write
+the value through the caller's descriptor. A process with no DCL (one
+`$CREPRC` made with an image) has no parse, and every routine returns
+`CLI$_INVREQTYP`.
+
+**A process's own commands.** `SET COMMAND` doesn't rebuild a table: it
+adds an overlay to the process's DCL (`dclshell`'s `commandTable`), the
+verbs it read, each with the grammar of the file that defined it, and
+the system verbs it deleted. A command's verb is matched among the
+overlay's names and the system's not replaced or deleted, by DCL's rule
+for abbreviations, and then parsed by the grammar that owns it. The
+system grammar, shared by every process, is never changed, and a
+subprocess's new DCL starts without an overlay, as on VMS.
+
+**A program's own table.** `SET COMMAND/OBJECT` writes an object module
+whose global symbol addresses a table in govax's own format: the text
+`GOVAXCLD`, a version, the number of routines, the length of the text,
+a vector of the `ROUTINE` clauses' addresses (`.ADDRESS`, so LINK
+relocates them to the program's routines), and the definitions as text,
+with comments and layout removed. `CLI$DCL_PARSE` checks the header and
+reads the text with the same CLD reader. The text keeps the table
+readable with `DUMP`, and keeps the reader single.
+
+`CLI$DCL_PARSE` is a shim that calls back (10.6): it may call the
+program's prompt routine for the line and for each continuation, and
+its parameter routine for a missing required parameter. A good parse is
+kept as the image's own (`Environment.ImageData`), and the CLI$ routines
+answer from it in place of DCL's until a call with neither a line nor a
+prompt routine restores the command that ran the image. A refusal is
+signaled as DCL would show it, the condition and then the part of the
+line it concerns, and returned. `CLI$DISPATCH` finds the active entry's
+routine in the vector and calls it with a `CallRequest` marked `Tail`:
+the routine returns to the instruction after the stub's XFC, so its R0
+is the shim's result without the shim running again, and the stub's RET
+returns it to `CLI$DISPATCH`'s caller.
+
+### 10.10 What's VMS's and what isn't
 
 - **Services run in Go, in the caller's mode.** There's no change mode
   dispatcher, no kernel or executive stack in use during a service, and no
@@ -5291,6 +5376,10 @@ the process next runs one (`EndAbandonedImage`).
 - **A missing service or routine signals** `SS$_UNSUPPORTED` with
   `GOVAX-E-NOTIMPL`, where VMS would have the routine; the program runs up
   to the call.
+- **Command tables are govax's own format.** A table VMS's Command
+  Definition Utility made can't be read (`CLI$_INVREQTYP`), `SYS$CLI`
+  doesn't decode VMS's request blocks, and `SET COMMAND/TABLE=` and
+  `/OUTPUT=`, which write table images on VMS, are refused (10.9).
 
 ## 11. Starting the system
 

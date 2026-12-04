@@ -906,7 +906,7 @@ func init() {
 	DefineMessage(CLI_PARMDEL, CLIFacility, "PARMDEL", "invalid parameter delimiter - check use of special characters")
 	DefineMessage(CLI_IGNQUAL, CLIFacility, "IGNQUAL", "qualifiers appearing before this item were ignored")
 	DefineMessage(CLI_NOQUAL, CLIFacility, "NOQUAL", "qualifiers not allowed - supply only verb and parameters")
-	DefineMessage(CLI_CMDTABLEFILE, CLIFacility, "CMDTABLEFILE", "/!AS=file is not supported: govax keeps each process's command table itself; give CONSOLE.DCL's verb /image= for every process")
+	DefineMessage(CLI_CMDTABLEFILE, CLIFacility, "CMDTABLEFILE", "/!S=file is not supported: govax keeps each process's command table itself; give CONSOLE.DCL's verb /image= for every process")
 	DefineMessage(CLI_INVPREFIX, CLIFacility, "INVPREFIX", "invalid prefix format string - check FAO directives")
 	DefineMessage(CLI_UNDFIL, CLIFacility, "UNDFIL", "file has not been opened by DCL - check logical name")
 	DefineMessage(CLI_TKNOVF, CLIFacility, "TKNOVF", "command element is too long - shorten")

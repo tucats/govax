@@ -3393,6 +3393,40 @@ $ ECHO one   two "Three"
 ONE TWO "Three"
 ```
 
+#### SET COMMAND
+
+```text
+SET COMMAND [/LISTING[=file]] [/NOOUTPUT] [/REPLACE] file[,...]
+SET COMMAND/OBJECT[=file] file
+SET COMMAND/DELETE=(verb[,...])
+```
+
+`SET COMMAND` reads command definition files (`.CLD`), which are
+written in the VMS command definition language, and adds the verbs
+that they define to the command table of your process. DCL then parses
+each such command by its definition and runs the image that the
+definition names. The image reads the command with `CLI$PRESENT` and
+`CLI$GET_VALUE`. The default file type is `.CLD`, and wildcards are
+allowed.
+
+- `/REPLACE`, the default, adds the verbs. A verb replaces a verb of
+  the same name, including one of the govax commands.
+- `/DELETE` removes verbs or their synonyms from the table of your
+  process, including govax commands. A name that the table doesn't
+  contain produces `%CDU-W-NOSUCHVERB`, and the other names are still
+  removed.
+- `/NOOUTPUT` checks the files without changing the table.
+- `/LISTING` writes a listing of the files, with numbered lines and
+  any error messages, to the named file or to a file with the first
+  file's name and the type `.LIS`.
+- `/OBJECT` writes an object module that contains a command table, for
+  a program that parses its own commands with `CLI$DCL_PARSE`. The
+  table of your process is not changed.
+
+The verbs belong to your process. A subprocess starts with the
+system's commands, and the verbs are discarded when the process ends.
+See [Commands of your own](#commands-of-your-own) in section 11.
+
 #### FCALC, a calculator
 
 ```text
@@ -3464,7 +3498,7 @@ $ PCALC 2^10 + 1
 
 ```text
 SPAWN [/NOWAIT] [/INPUT=file] [/OUTPUT=file] [/PROCESS=name]
-      [/PROMPT=string] [/NOSYMBOLS] [/NOLOGICAL_NAMES] [command]
+      [/PROMPT=string] [/NOSYMBOLS] [/NOLOGICAL_NAMES] [/NOLOG] [command]
 SPAWN/HOST [/NOWAIT] [/INPUT=file] [/OUTPUT=file] [/SYMBOLS]
       [/LOGICAL_NAMES] command
 ATTACH process-name | ATTACH/IDENTIFICATION=pid
@@ -3478,6 +3512,9 @@ command and logs out. Otherwise, it reads commands from its input (you
 see a `$ ` prompt) until you enter `LOGOUT`. Unless you specify
 `/NOWAIT`, your process waits for the subprocess, and the subprocess has
 control of the terminal in the meantime.
+
+`/NOLOG` suppresses the `SPAWNED`, `ATTACHED`, and `RETURNED`
+messages.
 
 The `/INPUT` and `/OUTPUT` qualifiers (which accept a file, `NL:`, a
 mailbox, or the terminal) become the process-permanent files of the
@@ -5522,6 +5559,14 @@ module. `LINK` searches for definitions in the following order:
 As a result, a call to `LIB$PUT_OUTPUT` or `SYS$QIOW`, or a reference
 to `SS$_NORMAL`, links without any VMS files exactly as it does on VMS.
 
+The command language routines (`CLI$PRESENT`, `CLI$GET_VALUE`,
+`CLI$DCL_PARSE`, `CLI$DISPATCH`, and `CLI$NEXT_QUAL`) are an exception.
+On VMS, LINK takes them from the module `CLI$INTERFACE` in
+`STARLET.OLB`. govax supplies its own `CLI$INTERFACE` module and
+searches it before the system libraries, so a program always uses the
+govax routines, even if you have the VMS libraries. The map names the
+module's file as `CLI$INTERFACE (built into govax)`.
+
 A symbol that no module defines produces a warning. The symbol's value
 is 0, each reference to it is reported, and the image is still written.
 A program reaches a routine in a shareable image through a general-mode
@@ -6206,6 +6251,302 @@ through fixed addresses:
 
 None of this is visible to the program, which links and makes calls as
 it does on VMS. The debugger's `SHOW SHIM` command lists the shims.
+
+### Commands of your own
+
+A VAX program can use the DCL command parser, as VMS programs do. There
+are three ways to do this:
+
+- **A command for your process.** `SET COMMAND` reads a command
+  definition file (`.CLD`) and adds the verbs that it defines to the
+  command table of your process. When you enter one of these commands,
+  DCL parses it by its definition, prompts for missing parameters,
+  rejects invalid qualifiers, and then runs the image that the
+  definition names. The image calls `CLI$PRESENT` and `CLI$GET_VALUE`
+  to find out what the command contained.
+- **Commands inside a program.** `SET COMMAND/OBJECT` converts a
+  command definition file to an object module that contains a command
+  table. The program is linked with the module, reads lines and parses
+  each one by the table with `CLI$DCL_PARSE`, and calls `CLI$DISPATCH`
+  to run the routine that the verb names.
+- **A command for every process.** This method is unique to govax. A
+  verb in the system's command grammar, `SYS$MANAGER:CONSOLE.DCL`, can
+  name an image instead of a built-in command.
+
+The command definition language and the four routines are described in
+DIGITAL's *Command Definition Utility Manual* and in the "Command
+Language Interface (CLI) Routines" chapter of the *Utility Routines
+Manual*. govax follows both, as checked against VMS 7.1.
+
+#### Command definition files
+
+A command definition file contains `DEFINE VERB`, `DEFINE SYNTAX`, and
+`DEFINE TYPE` statements, and optionally `MODULE` and `IDENT`
+statements. A verb definition names the image to run (`IMAGE`) or, in
+a table for a program, the routine to call (`ROUTINE`). It defines the
+command's parameters (`PARAMETER P1` through `P8`), its qualifiers
+(`QUALIFIER`), and the combinations that aren't allowed (`DISALLOW`).
+A type definition lists the keywords that a value can take. A clause
+can continue on the next line, and `!` begins a comment.
+
+The following file defines a command named `GREET`:
+
+```text
+! GREET.CLD - the GREET command
+DEFINE VERB GREET
+    IMAGE "GREET_DIR:GREET"
+    PARAMETER P1, LABEL=NAMES, PROMPT="Whom",
+              VALUE(REQUIRED, LIST)
+    QUALIFIER TIMES, VALUE(REQUIRED, TYPE=$NUMBER)
+    QUALIFIER STYLE, VALUE(TYPE=STYLES), DEFAULT
+    QUALIFIER SHOUT
+    DISALLOW SHOUT AND STYLE.FORMAL
+DEFINE TYPE STYLES
+    KEYWORD FORMAL
+    KEYWORD CASUAL, DEFAULT
+```
+
+- `P1` is required and is a list. If it is omitted, DCL prompts for it
+  with `_Whom: `. Its `LABEL` is the name by which the image asks
+  for it.
+- `/TIMES` requires a value, which must be a number. `$NUMBER` accepts
+  decimal, `%X` hexadecimal, and `%O` octal values.
+- `/STYLE` is present by default and takes a keyword from `STYLES`.
+  Given without a value, it takes the default keyword, `CASUAL`.
+- `/SHOUT` can't be combined with `/STYLE=FORMAL`.
+
+The value types are `$FILE`, `$NUMBER`, `$DATETIME`, `$DELTATIME`,
+`$REST_OF_LINE`, `$QUOTED_STRING`, `$PARENTHESIZED_VALUE`,
+`$EXPRESSION`, `$ACL`, and the types that a file defines. As on VMS
+7.1, `$INFILE` and `$OUTFILE` are accepted as `$FILE`, and `$DEVICE`,
+`$DIRECTORY`, `$UIC`, `$PROTECTION`, `$NODE`, `$PROCESS`, and
+`$PRIVILEGE` are accepted as values of any form. A `$DATETIME` value is
+converted to its absolute form, and a `$DELTATIME` value is completed
+(`1-` becomes `1 0:00:00.00`), as DCL does.
+
+If a file contains an error, `SET COMMAND` displays the message from
+the Command Definition Utility (`%CDU-E-...`) after the line that the
+error concerns, and it doesn't use any part of that file. Files that
+follow a file with an error are not read. A file that can't be opened
+produces `%CDU-E-OPENIN`, and the remaining files are still read.
+
+#### Example: the GREET command
+
+The image that `GREET` runs is the following FORTRAN program:
+
+```fortran
+      PROGRAM GREET
+C     The image that the GREET command runs. It asks DCL about the
+C     command with CLI$PRESENT and CLI$GET_VALUE.
+      INCLUDE '($CLIMSGDEF)'
+      INTEGER CLI$PRESENT, CLI$GET_VALUE, STATUS, TIMES, I, HL
+      INTEGER*2 LEN
+      CHARACTER*40 TEXT
+      CHARACTER*9 HELLO
+      CHARACTER*1 MARK
+
+C     /TIMES=n: how often to greet each name.
+      TIMES = 1
+      IF (CLI$PRESENT ('TIMES')) THEN
+        STATUS = CLI$GET_VALUE ('TIMES', TEXT, LEN)
+        READ (TEXT(1:LEN), '(I10)') TIMES
+      END IF
+
+C     /STYLE=FORMAL, a keyword, is named by its path.
+      HELLO = 'Hello,'
+      HL = 6
+      IF (CLI$PRESENT ('STYLE.FORMAL')) THEN
+        HELLO = 'Good day,'
+        HL = 9
+      END IF
+      MARK = '.'
+      IF (CLI$PRESENT ('SHOUT')) MARK = '!'
+
+C     The names, one value per call, until CLI$_ABSENT.
+      STATUS = CLI$GET_VALUE ('NAMES', TEXT, LEN)
+      DO WHILE (STATUS .NE. CLI$_ABSENT)
+        DO I = 1, TIMES
+          WRITE (6, '(1X,A,1X,A,A)') HELLO(1:HL), TEXT(1:LEN), MARK
+        END DO
+        STATUS = CLI$GET_VALUE ('NAMES', TEXT, LEN)
+      END DO
+      END
+```
+
+The `IMAGE` clause names the image as `GREET_DIR:GREET`, so define
+`GREET_DIR` as the directory that holds the image before you use the
+command:
+
+```text
+$ FORTRAN GREET
+$ LINK GREET
+$ DEFINE GREET_DIR DUA1:[GREET]
+$ SET COMMAND GREET
+$ GREET JONES,BROWN/TIMES=2
+Hello, JONES.
+Hello, JONES.
+Hello, BROWN.
+Hello, BROWN.
+$ GREET SMITH/STYLE=FORMAL
+Good day, SMITH.
+$ GREET
+_Whom: SMITH
+Hello, SMITH.
+```
+
+DCL rejects a command that the definition doesn't allow, and the image
+doesn't run:
+
+```text
+$ GREET SMITH/SHOUT/STYLE=FORMAL
+%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+ \SHOUT\
+$ GREET SMITH/TIMES=MANY
+%DCL-W-NUMBER, invalid numeric value - supply an integer
+ \MANY\
+$ GREET SMITH JONES
+%DCL-W-MAXPARM, too many parameters - reenter command with fewer parameters
+ \JONES\
+```
+
+An `IMAGE` clause without a device or directory refers to
+`SYS$SYSTEM`. A verb with no `IMAGE` clause runs
+`SYS$SYSTEM:verb.EXE`.
+
+#### Asking about the command: CLI$PRESENT and CLI$GET_VALUE
+
+An image asks about the command that ran it. It names each part of
+the command, called an *entity*, by its label or, if it has no label,
+by its name (`P1` for the first parameter). A keyword is named by its
+path from its qualifier or parameter: `STYLE.FORMAL`.
+
+`CLI$PRESENT(entity)` returns one of the following statuses:
+
+| Status | Meaning |
+| --- | --- |
+| `CLI$_PRESENT` | The entity was given. |
+| `CLI$_NEGATED` | The entity was given in its negative form (`/NOSHOUT`). |
+| `CLI$_DEFAULTED` | The entity wasn't given, but its definition makes it present by default. |
+| `CLI$_ABSENT` | The entity wasn't given. |
+| `CLI$_LOCPRES`, `CLI$_LOCNEG` | A qualifier given after a parameter value, for the value that `CLI$GET_VALUE` returned last. |
+
+`CLI$GET_VALUE(entity, value [,length])` returns an entity's value as
+text. For a list, each call returns the next value: the status is
+`CLI$_COMMA` while values separated by commas follow (`CLI$_CONCAT`
+after a `+`), `SS$_NORMAL` for the last value, and `CLI$_ABSENT` after
+that. Two special entities are always available: `$VERB`, the first
+four letters of the verb, and `$LINE`, the whole command. An entity
+that the definition doesn't contain is signaled as `%CLI-F-SYNTAX`.
+
+FORTRAN programs declare the routines `INTEGER` and include
+`$CLIMSGDEF` for the statuses, as in the example. PL/I programs use
+`%INCLUDE CLI$PRESENT;` and the like, and `%INCLUDE $CLIMSGDEF;`. In
+MACRO-32, call the routines with `CALLS` and the arguments by
+descriptor.
+
+A program that wasn't run by a DCL command (one that `govax run` or
+`$CREPRC` starts) receives `CLI$_INVREQTYP` from every routine.
+
+#### Commands inside a program: CLI$DCL_PARSE and CLI$DISPATCH
+
+`SET COMMAND/OBJECT` writes an object module from a command definition
+file, for a program that parses commands of its own. Each verb needs a
+`ROUTINE` clause, which names the routine to call. A verb with an
+`IMAGE` clause and no `ROUTINE` clause produces `%CDU-E-ROUTREQ`, and
+no object module is written. The global symbol that names the table is
+the name in the file's `MODULE` statement or, without one, the name of
+the object file. The program refers to the table by that symbol, and
+LINK resolves the routines that the table names in the program:
+
+```text
+$ SET COMMAND/OBJECT LEDGERCMD
+$ PLI LEDGER
+$ LINK LEDGER,LEDGERCMD
+```
+
+The program calls `CLI$DCL_PARSE` for each line:
+
+```text
+status = CLI$DCL_PARSE([line], table [,param-routine] [,prompt-routine] [,prompt])
+```
+
+- With no `line`, `CLI$DCL_PARSE` reads one with the prompt routine
+  (usually `LIB$GET_INPUT`) and the prompt. The default prompt is
+  `COMMAND> `. A line that ends with a hyphen is continued, with the
+  prompt preceded by an underscore.
+- A missing required parameter is requested with the parameter routine.
+- No symbols are substituted, and a comment is removed.
+- An empty line returns `CLI$_NOCOMD`. Ctrl/Z returns the prompt
+  routine's status, `RMS$_EOF`.
+- A command that the table doesn't allow is signaled as a warning, with
+  the part of the line that it concerns, and its status is returned.
+
+`CLI$DISPATCH([userarg])` then calls the routine that the verb's
+`ROUTINE` clause names, passing `userarg` as its only argument, and
+returns the routine's status. The routine reads the command with
+`CLI$PRESENT` and `CLI$GET_VALUE`.
+
+`SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]` contains a complete example in
+PL/I, named LEDGER. It uses both a command for the process and commands
+inside the program, and its `README.TXT` explains how to build and run
+it. [Section 12.6](PLI.md#126-dcls-command-routines-clipresent-and-the-rest)
+of the PL/I manual and the FORTRAN manual's description of the system
+subroutines show the routines in each language. The *Utility Routines
+Manual*'s Example 4-1, in FORTRAN, runs on govax as printed.
+
+#### A command for every process: CONSOLE.DCL
+
+`SET COMMAND` changes the table of one process. To add a command for
+every process, add a verb to the system's command grammar,
+`SYS$MANAGER:CONSOLE.DCL`, before the file's last line (`end`). The
+grammar uses govax's own notation. A verb with `/image=` runs that
+image, which reads the command with `CLI$PRESENT` and `CLI$GET_VALUE`,
+as for a verb that `SET COMMAND` added:
+
+```text
+    ! GREET, a command of this system's own, run by its image.
+    type greet_styles
+        keyword formal
+        keyword casual
+
+    verb greet/image="SYS$SYSTEM:GREET"
+        parameter   names/type=$any/list/prompt="Whom"
+        qualifier   times/type=$number
+        qualifier   style/type=greet_styles
+        qualifier   shout
+```
+
+govax reads the grammar when it starts, so the command is available
+in the next session:
+
+```text
+$ GREET WORLD/STYLE=FORMAL
+Good day, WORLD.
+```
+
+The grammar's entries correspond to the clauses of a command
+definition file. A parameter's name serves as its label, `/prompt=`
+makes a parameter required, and `/label=`, `/required`,
+`/placement=`, `/negatable`, `/present`, `/batch`, and `disallow`
+correspond to their command definition clauses. The existing entries
+in `CONSOLE.DCL` are examples. If govax can't read the edited grammar,
+it displays `%VAX-W-SYSGRAMMAR` with the reason and uses its own copy
+(see [When govax is upgraded](#when-govax-is-upgraded)). An entry can
+have either an image or a built-in command, not both.
+
+#### Differences from VMS
+
+- A command table that `SET COMMAND/OBJECT` writes is in a format
+  unique to govax. It contains the definitions as text, which you can
+  examine with `DUMP`. A table that the VMS Command Definition Utility
+  wrote can't be used with the govax `CLI$DCL_PARSE`, which returns
+  `CLI$_INVREQTYP`.
+- `SET COMMAND/TABLE=file` and `/OUTPUT=file`, which edit command table
+  images on VMS, are refused with `%DCL-E-CMDTABLEFILE`. To add a
+  command for every process, use `CONSOLE.DCL`.
+- The `$CLI` system service doesn't decode the VMS request blocks, and
+  `CLI$NEXT_QUAL` signals `GOVAX-E-NOTIMPL`.
+- A listing's heading names the govax utility.
 
 ### Running programs built on VMS
 
@@ -7679,6 +8020,10 @@ one of them signals `GOVAX-E-NOTIMPL`.
 The tables `LIB$AB_ASC_EBC`, `LIB$AB_EBC_ASC`, and `LIB$AB_UPCASE` are
 also provided, as are the JSB entry points of the string routines.
 
+The command language routines `CLI$PRESENT`, `CLI$GET_VALUE`,
+`CLI$DCL_PARSE`, and `CLI$DISPATCH` are provided by a module that LINK
+adds to the image (see [Commands of your own](#commands-of-your-own)).
+
 #### The librarian routines
 
 The LBRSHR routines, which are described in the *Utility Routines*
@@ -7836,6 +8181,10 @@ elsewhere in this guide:
   definition macros (`$STSDEF`, for example). You can use the VMS
   library instead (section 8).
 - Some LIBRTL routines are not yet implemented (Appendix B).
+- A command table that `SET COMMAND/OBJECT` writes is in a format
+  unique to govax, and a table written by the VMS Command Definition
+  Utility can't be used. `SET COMMAND/TABLE=file` and `/OUTPUT=file`
+  are not supported (section 11).
 - A handler that continues from a condition signaled by the
   mathematics library receives the values that the first signal left.
   The VMS routine might continue and signal again (Appendix B).

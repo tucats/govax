@@ -2382,3 +2382,47 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **The null process is not a process.** It is a record with VMS's name, index, and
     priority, and its time is the uptime less what processes were charged; it has no PCB a
     program could find, and SHOW SYSTEM leaves it out, as VMS 7.1's does.
+
+### [Phase 142] Command tables, the CLI$ routines, and SET COMMAND
+
+- **Where**: `internal/dcl` (`cld.go`, the CLD reader; `query.go`), `internal/dclcmd`
+  (`setcommand.go`, `setcommandobj.go`, `clirtn.go`), `internal/dclshell/setcommand.go`,
+  `internal/librtl` (`clirtn.go`, `clidclparse.go`). The probe is `testdata/cli142`;
+  `cli142Known` and `cli142r2Known` (`internal/console/cli142_test.go`) list the cases that
+  still differ from VMS 7.1's, and fail if one comes to answer as VMS did.
+- **What**:
+  - **Command tables are govax's own format.** SET COMMAND/OBJECT writes a table of
+    definitions as text behind a `GOVAXCLD` header, where VMS's Command Definition Utility
+    writes DCL's private binary layout. A table VMS made can't be read by govax's
+    CLI$DCL_PARSE, which returns CLI$_INVREQTYP (unconfirmed: what VMS's routine says of a
+    table it can't read wasn't asked). The object's size and the LINK map's module differ
+    from VMS's (the probe's L01 to L03).
+  - **CLI$INTERFACE is govax's.** LINK takes CLI$PRESENT, CLI$GET_VALUE, CLI$DCL_PARSE,
+    CLI$DISPATCH, and CLI$NEXT_QUAL from govax's module before STARLET.OLB, so a program
+    linked with VMS's libraries still gets govax's routines. SYS$CLI doesn't decode VMS's
+    request blocks, so VMS's own CLI$INTERFACE module couldn't work. CLI$NEXT_QUAL signals
+    GOVAX-E-NOTIMPL.
+  - **No table images.** SET COMMAND/TABLE=file and /OUTPUT=file, which read and write a
+    command table image on VMS, are refused with govax's %DCL-E-CMDTABLEFILE (C12). A
+    process's table is an overlay that DCL keeps; CONSOLE.DCL's `/image=` adds a command for
+    every process.
+  - **The listing's heading** names govax's utility ("GOVAX Command Definition Utility" and
+    its build) where VMS's names "OpenVMS Command Definition Utility V05-13" (C01, R26,
+    R27). Its pages, numbers, and times are VMS's.
+  - **The replay's SYS$SYSTEM.** The probe's volume has no SYS$SYSTEM, so a verb with no
+    IMAGE clause is looked for as RUN would look (I06). Not a deviation of govax's DCL, which
+    does as VMS does on a system volume.
+  - **Unconfirmed rules**, govax's choices where neither the manuals nor the probe's two
+    rounds said:
+    - A process whose DCL hasn't parsed a command yet answers CLI$PRESENT and CLI$GET_VALUE
+      with CLI$_ABSENT.
+    - A verb SET COMMAND added is matched against the system's verbs by the one rule for
+      abbreviations, as if the two were one table.
+    - A positional qualifier's keyword path answers for the parameter value fetched last, as
+      the qualifier itself does.
+    - The entities of govax's own commands are named as their `.dcl` entries name them,
+      where VMS's tables have P1 and the like: RUN's P1 is labeled, but MCR has IMAGE and
+      TEXT, and the other built-in commands their own names. Only an image run by such a
+      command would see the difference.
+- **Status**: open.
+

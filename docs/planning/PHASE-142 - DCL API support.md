@@ -1,12 +1,13 @@
 # Phase 142 — DCL API support: the CLI$ routines, command tables, and SET COMMAND
 
-**Status:** planned and reviewed 2026-12-03. The author answered the five
+**Status:** planned, reviewed, and done 2026-12-03 (subtasks 1 to 14;
+"Where things stand" has what is left). At the review the author answered the five
 questions ("The review"): `/id=` is refused, not ignored; `/TABLE=file`
 and `/OUTPUT=file` are refused; govax's CLI$ routines come before
 STARLET.OLB's; SET COMMAND may replace or delete a system verb; and the
 `.dcl` dialect takes every CLD feature that doesn't conflict with govax's
-behavior (Decision 3's table). Nothing is implemented. Part A is the
-survey, then the decisions, the subtasks, the probes, and the review.
+behavior (Decision 3's table). Part A is the survey, Part B what VMS
+7.1 said, then the decisions, the subtasks, the probes, and the review.
 
 ## Goal
 
@@ -944,7 +945,7 @@ commit), marked "(done DATE)" here, then stop for review.
     log, case by case; the differences fixed, or listed with reasons;
     round 2 written for what round 1 left open.
 
-14. **The documents.** MANUAL.md (a section on SET COMMAND and command
+14. **The documents** (done 2026-12-03). MANUAL.md (a section on SET COMMAND and command
     definition files, image verbs in CONSOLE.DCL, the CLI$ routines),
     VAX-VMS-INTERNALS.md (how DCL hands its parse to an image, and a
     program's own tables), DEVIATIONS.md (VMS-made tables, SYS$CLI's
@@ -988,12 +989,15 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 13 done (2026-12-03). The probe has run on VMS 7.1 twice
+Subtasks 1 to 14 done (2026-12-03): the phase is done. The probe has run on VMS 7.1 twice
 (Part B). govax answers 166 of round 1's 173 cases (the procedure's 166,
 the batch job's 3, and the subprocess's 4) as VMS did (the other seven
 are `TestCli142Probe`'s known list), and 27 of round 2's 29 (R26 and R27,
-the listing heading's utility, are `TestCli142Round2`'s). Subtask 14, the
-documents, is next.
+the listing heading's utility, are `TestCli142Round2`'s). DEVIATIONS.md's
+Phase 142 entry has what still differs and the rules no probe settled.
+Left for later: SET COMMAND/TABLE= and /OUTPUT= files; tables VMS's CDU
+made; CLI$NEXT_QUAL; P1-style labels for the rest of govax's own
+commands' entities.
 
 Found in subtask 5 for later subtasks:
 
@@ -1356,7 +1360,10 @@ Found in subtask 5 for later subtasks:
   verb of the process's own is matched against the system's by the one
   rule, abbreviations and all, as VMS matches one table; that the files
   after a refused one are still read; OPENIN ends the reading; /DELETE
-  takes exact names. Tests: `console/setcommand_test.go` (the CDU
+  takes exact names. *(Resolved by round 2, B.11: the files after a
+  refused one aren't read, OPENIN doesn't end the reading, the listing's
+  times and pages as B.11 says, /LISTING/DELETE's segment LISTING, and
+  /DELETE as govax had it. The matching is DEVIATIONS.md's.)* Tests: `console/setcommand_test.go` (the CDU
   manual's SAMPLE end to end: IVVERB before, the image's two lines
   after, IVQUAL and MAXPARM with their segments; /NOOUTPUT, a refused
   file's message and status, a wildcard and success's status, /DELETE of
@@ -1383,7 +1390,9 @@ Found in subtask 5 for later subtasks:
   ones dropped. /OBJECT reads the first file alone (VMS 7.1 took two
   without a message, C09; unconfirmed what it made of the second) and
   leaves the process's table as it was; /OBJECT with /REPLACE is
-  CONFLICT \OBJECT\, with /DELETE \DELETE\ (unconfirmed). HELP SET
+  CONFLICT \OBJECT\, with /DELETE \DELETE\ (unconfirmed). *(Resolved by
+  round 2, B.11: /OBJECT reads the first file alone, and the CONFLICT
+  segments are VMS's.)* HELP SET
   COMMAND /OBJECT. Tests: `console/setcommandobj_test.go` (the probe's
   CLIPTAB made into an object, $STATUS CDU's success; LINK with a MACRO
   program that prints the table's header and text through CLIP_TABLE and
@@ -1548,4 +1557,18 @@ Found in subtask 5 for later subtasks:
     a qualifier (R41).
   R26 and R27 differ only by the listing heading's utility, as round 1's
   C01, and are round 2's known list.
+- **2026-12-03, subtask 14.** The documents. MANUAL.md: SET COMMAND in
+  6.6; 11's new "Commands of your own" (command definition files, the
+  GREET example in FORTRAN, run on govax for its transcript, CLI$PRESENT
+  and CLI$GET_VALUE, CLI$DCL_PARSE and CLI$DISPATCH, a verb with
+  `/image=` in CONSOLE.DCL, the differences from VMS); LINK's order for
+  the CLI$ routines (9); SPAWN's /NOLOG; Appendices B and C.
+  VAX-VMS-INTERNALS.md's new 10.9 (DCL's parse, handed to a program),
+  the old 10.9 now 10.10 with a bullet. DEVIATIONS.md's Phase 142 entry.
+  PLAN.md's index and summary. Found and fixed: %DCL-E-CMDTABLEFILE's
+  text showed `/!AS=file`, as govax's message table formats strings with
+  `!S` (the test now checks the text); HELP SET COMMAND said the files
+  after a refused one are read (round 2 said otherwise), the help
+  library regenerated. Unconfirmed items in the subtask 9 and 10 log
+  entries that round 2 settled are marked there.
 

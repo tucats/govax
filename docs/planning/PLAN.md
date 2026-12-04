@@ -191,7 +191,7 @@ questions, and a progress log extended as that phase is worked.
 | 139 | [PHASE-139 - file selection qualifiers](PHASE-139%20-%20file%20selection%20qualifiers.md) | The file selection qualifiers (`/BACKUP`, `/BEFORE`, `/BY_OWNER`, `/CREATED`, `/EXCLUDE`, `/EXPIRED`, `/MODIFIED`, `/SINCE`) on every file command that takes them on VMS, through one selection in RMS that BACKUP and SET SECURITY share, held to VMS 7.1 by a probe; with SEARCH, SET DIRECTORY, and APPEND, and `/CONFIRM` — planned and done 2026-12-03 |
 | 140 | [PHASE-140 - process accounting](PHASE-140%20-%20process%20accounting.md) | A process's CPU time is the time the machine ran it, read from a busy-time meter (instructions on the quantum clock, the host's time in a run on the hardware clock); the rest is a null process's, in slot 0; the hardware clock is the interactive console's default — planned and done 2026-12-03 |
 | 141 | [PHASE-141 - multiuser](PHASE-141%20-%20multiuser.md) | Multiuser govax (`--multiuser <port>`): the survey, the decisions (SSH, a system loop, the console as a session on `OPA0:`, terminals as objects, govax's own line editing), and the program's phases, 141 to 150; this phase's own work is terminals as objects — planned and reviewed 2026-12-03 |
-| 142 | [PHASE-142 - DCL API support](PHASE-142%20-%20DCL%20API%20support.md) | A program's use of DCL's parser: the CLI$ routines (CLI$PRESENT, CLI$GET_VALUE, CLI$DCL_PARSE, CLI$DISPATCH), verbs that run images (`/image=`), SET COMMAND and `.CLD` files read into govax's grammar model, SET COMMAND/OBJECT tables, and the grammar's `/ID` values removed (now refused); the `.dcl` dialect takes the CLD features that fit govax — planned and reviewed 2026-12-03 |
+| 142 | [PHASE-142 - DCL API support](PHASE-142%20-%20DCL%20API%20support.md) | A program's use of DCL's parser: the CLI$ routines (CLI$PRESENT, CLI$GET_VALUE, CLI$DCL_PARSE, CLI$DISPATCH), verbs that run images (`/image=`), SET COMMAND and `.CLD` files read into govax's grammar model, SET COMMAND/OBJECT tables, and the grammar's `/ID` values removed (now refused); the `.dcl` dialect takes the CLD features that fit govax — planned and reviewed 2026-12-03; done 2026-12-03 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -1693,3 +1693,34 @@ time that passed while it was current: with the host's clock, the whole session.
 
 MANUAL.md (LOGOUT/FULL, `--stats`, the clock's default) and VAX-VMS-INTERNALS.md (7.6) describe
 it; DEVIATIONS.md's Phase 140 entry lists where govax's accounting differs from VMS's.
+
+## DCL API support (Phase 142)
+
+Phase 142 (planned, reviewed, and done 2026-12-03) lets a VAX program use DCL's parser as VMS
+programs do. The probe (`testdata/cli142`) ran twice on VMS 7.1; govax answers 166 of round 1's 173
+cases and 27 of round 2's 29 as VMS did, the rest listed with their reasons.
+
+- **One grammar model, two readers.** The CLD reader (`dcl.ParseCLD`) reads VMS's command
+  definition language into the model govax's `.dcl` grammars use, with the Command Definition
+  Utility's checks and messages (`vmsdef/cdumessages.go`). The model gained labels, REQUIRED apart
+  from a prompt, defaults, BATCH, placement, syntax inheritance, DISALLOW expressions, keyword
+  values, and CLD's value types; the `.dcl` dialect takes each where it doesn't change an existing
+  grammar's meaning. The grammar's `/ID` values, from eVAX, are gone and refused.
+- **The CLI$ routines.** Each process's DCL keeps its last parse, which `dcl.Query` answers
+  `CLI$PRESENT` and `CLI$GET_VALUE` from with VMS's statuses and cursors. The routines are shims in
+  govax's own `CLI$INTERFACE` module, which LINK takes before STARLET.OLB's. `CLI$DCL_PARSE` (a
+  callback shim: prompts, continuations, a missing parameter's prompt) and `CLI$DISPATCH` (a tail
+  call to the verb's ROUTINE) parse a program's own commands.
+- **Image verbs and SET COMMAND.** A grammar entry may name an image (`/image=`, CLD's IMAGE), which
+  DCL runs as MCR does once the command parses. SET COMMAND adds verbs to a per-process overlay of
+  the system grammar (/REPLACE, /DELETE, /NOOUTPUT, /LISTING); `/OBJECT` writes a table in govax's
+  own format (definitions as text behind a `GOVAXCLD` header, a vector of ROUTINE addresses) in
+  psect CLI$TABLES. `/TABLE=file` and `/OUTPUT=file` are refused.
+- **The languages.** PL/I's `%INCLUDE CLI$PRESENT;` and the rest, `$CLIMSGDEF` in PL/I and FORTRAN;
+  the Utility Routines manual's Example 4-1 runs as printed. `SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]`
+  holds LEDGER, a complete example in PL/I.
+
+MANUAL.md (SET COMMAND, 11's "Commands of your own"), PLI.md (12.6), FORTRAN.md, and
+VAX-VMS-INTERNALS.md (10.9) describe it; DEVIATIONS.md's Phase 142 entry lists where govax differs
+from VMS and the rules still unconfirmed.
+

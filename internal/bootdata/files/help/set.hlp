@@ -86,7 +86,9 @@
    process's own go when it does.
 
    A file with an error is left out whole, its messages (%CDU-E-...)
-   shown after the line they are about; the other files are read.
+   shown after the line they are about, and the files after it aren't
+   read.  A file that can't be opened is %CDU-E-OPENIN, and the files
+   after it are read.
 
    Format
 
