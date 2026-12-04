@@ -1,0 +1,47 @@
+A1 first instruction: frep0va=00002600 sp-frep1va=00002990 freptecnt=63099 virtpeak=9047
+A1 pgflquota less pagfilcnt: 1188
+A2 expreg 10 P0: 00000001 retadr frep0va+00000000 frep0va+000013FF
+A2 expreg 10 P0: p0=10 p1=0 free=-10 peak=0 charged=10
+A3 expreg 10 P1: 00000001 retadr frep1va+000001FF frep1va+FFFFEE00
+A3 expreg 10 P1: p0=0 p1=10 free=-10 peak=0 charged=10
+A4 deltva P1's lowest 3: 00000001
+A4 deltva P1's lowest 3: p0=0 p1=-3 free=3 peak=0 charged=-3
+A4 then expreg 2 P1: 00000001 retadr frep1va+000007FF frep1va+00000400
+A4 then expreg 2 P1: p0=0 p1=2 free=-2 peak=0 charged=2
+A5 deltva P0's last 3: 00000001
+A5 deltva P0's last 3: p0=-3 p1=0 free=3 peak=0 charged=-3
+A6 deltva a middle P0 page: 00000001
+A6 deltva a middle P0 page: p0=0 p1=0 free=0 peak=0 charged=-1
+A6 read of it: signal 0000000C mask=00000000 va=base+00000600
+A6 probe of it: read=0 write=0
+A7 cntreg 2 P0: 00000001 retadr frep0va+FFFFFC00 frep0va+FFFFFFFF
+A7 cntreg 2 P0: p0=-2 p1=0 free=2 peak=0 charged=-2
+A7 cntreg 2 P1: 00000001 retadr frep1va+000005FF frep1va+00000200
+A7 cntreg 2 P1: p0=0 p1=-2 free=2 peak=0 charged=-2
+A8 cretva 5 pages past P0's end: 00000001 retadr frep0va+00000A00
+A8 cretva past P0's end: p0=6 p1=0 free=-6 peak=0 charged=1
+A8 read of a skipped page: signal 0000000C mask=00000000 va=base+00000400
+A8 probe of a skipped page: read=0 write=0
+A8 read of the new page: ok
+A9 read at P0's end: signal 0000000C mask=00000001 va=base+00000000
+A9 write at P0's end: signal 0000000C mask=00000005 va=base+00000000
+A9 probe at P0's end: read=0 write=0
+A9 read far past P0's end: signal 0000000C mask=00000001 va=base+00100000
+A9 write far past P0's end: signal 0000000C mask=00000005 va=base+00100000
+A9 probe far past P0's end: read=0 write=0
+A9 after them: p0=0 p1=0 free=0 peak=0 charged=0
+A10 probe at frep1va: read=0 write=0
+A10 after the probe: p0=0 p1=0 free=0 peak=0 charged=0
+A10 read at frep1va: ok
+A10 after the read: p0=0 p1=1 free=-1 peak=0 charged=1
+A10 read 50 pages below: ok
+A10 after it: p0=0 p1=51 free=-51 peak=0 charged=51
+A11 executive read at frep1va: 00000000 signal 0000000C mask=00000001 va=frep1va+00000000
+A11 after it: p0=0 p1=0 free=0 peak=0 charged=0
+A12 cretva freptecnt+100 in P0: 0000001C made=39708
+A12 cretva in P0: p0=39708 p1=0 free=-39708 peak=33132 charged=39708
+A12 cretva freptecnt+100 in P1: 00000244 made=0
+A12 cretva in P1: p0=0 p1=0 free=0 peak=0 charged=0
+A13 read beyond frep1va-freptecnt: signal 0000000C mask=00000001 va=base+FE12CE00
+A13 after it: p0=0 p1=0 free=0 peak=0 charged=0
+A14 the whole image: p0=11 p1=59 free=-70 peak=33132 charged=64

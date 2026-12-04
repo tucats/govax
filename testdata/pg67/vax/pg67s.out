@@ -1,0 +1,6 @@
+A1 first instruction: frep0va=00002600 sp-frep1va=00002990 freptecnt=63099 virtpeak=42179
+A1 pgflquota less pagfilcnt: 1188
+S1 at the deepest: p0=0 p1=87 free=-87 peak=0 charged=87
+S2 after the return: p0=0 p1=87 free=-87 peak=0 charged=87
+S3 expreg 5 P1: 00000001 retadr deepest-frep1va+000001FF deepest-frep1va+FFFFF800
+S3 expreg 5 P1: p0=0 p1=5 free=-5 peak=0 charged=5

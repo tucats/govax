@@ -1,0 +1,22 @@
+A1 at the first instruction: flts=13 charged=62 ppg=19
+A2 LIB$INIT_TIMER: flts=7 charged=0 gpg=6 ppg=1 dirio=0
+A2 the program's start: flts=15 charged=0 gpg=0 ppg=15 dirio=3
+A3 PROBEW of an untouched demand-zero page: writable=1
+A3 PROBEW: flts=0 charged=0 gpg=0 ppg=0 dirio=0
+A4 code and data locked: flts=0 charged=0 gpg=0 ppg=0 dirio=0
+A5 BIG read: bad=0
+A5 BIG read: flts=15 charged=0 gpg=0 ppg=80 dirio=0
+A6 BIG read again: bad=0
+A6 BIG read again: flts=5 charged=0 gpg=0 ppg=0 dirio=0
+A7 ZERO read: zero=20
+A7 ZERO read: flts=20 charged=0 gpg=-2 ppg=2 dirio=0
+A7 ZERO written: flts=1 charged=0 gpg=-1 ppg=1 dirio=0
+A8 LIB$STAT_TIMER 00000001: its faults less $GETJPI's: 1
+A9 open to read, others read: 00010001 stv=000000A0
+A9 open to read, no sharing: 0001828A stv=00000800
+A9 open to write, others read: 0001828A stv=00000800
+A10 00000200 RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+A10 00008200 RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRWWWWWWWWWWWWWWWWWWWWWWWRRRRR
+A10 00010200 RRWR
+A10 pages: 132
+A11 the whole image: flts=95 charged=0 gpg=-4 ppg=106 dirio=6

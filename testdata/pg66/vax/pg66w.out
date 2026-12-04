@@ -1,0 +1,6 @@
+W1 BIG read: bad=0
+W1 BIG read: flts=14 charged=0 gpg=0 ppg=8 dirio=0
+W2 BIG read again: bad=0
+W2 BIG read again: flts=130 charged=0 gpg=0 ppg=0 dirio=3
+W3 and a third time: bad=0
+W3 and a third time: flts=114 charged=0 gpg=0 ppg=0 dirio=0

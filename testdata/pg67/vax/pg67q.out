@@ -1,0 +1,3 @@
+A1 first instruction: frep0va=00002600 sp-frep1va=00002990 freptecnt=64413 virtpeak=1087
+A1 pgflquota less pagfilcnt: 676
+Q1 expreg pagfilcnt-10 P0: 00000001 pagfilcnt then 10
