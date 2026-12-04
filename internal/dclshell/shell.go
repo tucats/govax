@@ -61,6 +61,11 @@ type Shell struct {
 	// support.md, Decision 4). Each command DCL parses replaces it.
 	command *dcl.Query
 
+	// commands is the process's own command table, the verbs SET COMMAND
+	// added or deleted over the system's grammar (setcommand.go); nil
+	// until SET COMMAND changes it.
+	commands *commandTable
+
 	// subCLI is the process's CLI, nil in process 1's DCL.
 	subCLI *subprocessCLI
 

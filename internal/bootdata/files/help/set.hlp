@@ -73,6 +73,80 @@
 
      Lets SMITH read LEDGER.DAT.
 
+2 COMMAND
+
+   Adds commands to the process's command table from command definition
+   files (.CLD), written in VMS's command definition language, or with
+   /DELETE takes verbs out of it.  Each verb a file defines runs the
+   image its IMAGE clause names, SYS$SYSTEM:verb.EXE without one, after
+   DCL has parsed the command by the definition; the image asks about the
+   command with CLI$PRESENT and CLI$GET_VALUE.  A verb replaces one of the
+   process's of its name, and a command of govax's own too.  The table is
+   the process's: a subprocess starts with the system's commands, and the
+   process's own go when it does.
+
+   A file with an error is left out whole, its messages (%CDU-E-...)
+   shown after the line they are about; the other files are read.
+
+   Format
+
+     SET COMMAND [filespec[,...]]
+
+   Wildcards are allowed; the default file type is .CLD.
+
+3 Qualifiers
+/DELETE
+
+      /DELETE=(verb[,...])
+
+   Deletes the verbs, or their synonyms, from the process's table, one
+   of govax's own commands too.  A name the table doesn't have is
+   %CDU-W-NOSUCHVERB; the others are still deleted.  /DELETE can't be
+   given with /REPLACE or /LISTING.
+
+/LISTING
+
+      /LISTING[=filespec]
+      /NOLISTING (the default)
+
+   Writes a listing of the files, each line numbered, with any messages
+   about them, to the file named, or to the first file's name with the
+   type .LIS.
+
+/OUTPUT
+
+      /OUTPUT (the default)
+      /NOOUTPUT
+
+   /NOOUTPUT reads and checks the files without changing the table.  An
+   /OUTPUT naming a file, which on VMS writes a command table image, is
+   refused: govax keeps each process's table itself.
+
+/REPLACE
+
+      /REPLACE (the default)
+
+   Adds the files' verbs to the table, replacing any of the same name.
+
+/TABLE
+
+      /TABLE
+
+   The process's table, the only one govax changes.  A /TABLE naming a
+   file is refused.
+
+3 Examples
+
+   1.$ SET COMMAND SAMPLE
+     $ SAMPLE MYFILE/EDIT
+
+     Adds the verbs of SAMPLE.CLD, among them SAMPLE, whose image is then
+     run with the command it was given.
+
+   2.$ SET COMMAND/DELETE=SAMPLE
+
+     Takes SAMPLE out of the process's command table.
+
 2 CONTROL
 
    Turns Ctrl/Y on or off.  SET NOCONTROL=Y makes Ctrl/Y echo

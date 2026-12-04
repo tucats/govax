@@ -2121,6 +2121,7 @@ grammar console
         keyword     prompt              /syntax=set_prompt/nonegatable/value
         keyword     on                  /syntax=set_on
         keyword     control             /syntax=set_control/value
+        keyword     command             /syntax=set_command/nonegatable
         keyword     quantum             /syntax=set_quantum/nonegatable
         keyword     working_set         /syntax=set_working_set/nonegatable
         keyword     editor              /syntax=set_editor/nonegatable
@@ -2459,5 +2460,23 @@ grammar console
         parameter   text                -
                     /type=$string               -
                     /prompt="Prompt"
+
+    ! SET COMMAND [file[,...]] (docs/planning/PHASE-142 - DCL API
+    ! support.md): adds the verbs of command definition files to the
+    ! process's command table, or with /DELETE=(verb,...) deletes verbs
+    ! from it. /NOOUTPUT only checks the files; /TABLE and /OUTPUT naming
+    ! a file are refused.
+    syntax set_command
+        parameter   files               -
+                    /type=$file/list
+        qualifier   replace
+        qualifier   delete              -
+                    /type=$any/list
+        qualifier   listing             -
+                    /type=$file/optional_value
+        qualifier   output              -
+                    /type=$file/optional_value
+        qualifier   table               -
+                    /type=$file/optional_value
 
 end

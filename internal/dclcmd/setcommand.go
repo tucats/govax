@@ -1,0 +1,255 @@
+package dclcmd
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/tucats/govax/internal/dcl"
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
+)
+
+// SET COMMAND's reading of command definition files, the Command
+// Definition Utility's part (docs/planning/PHASE-142 - DCL API
+// support.md, subtask 9; the CDU manual, "CDU Usage Summary" and its
+// qualifiers). The process's command table they change is DCL's
+// (internal/dclshell's setcommand.go); this reads, lists, and checks the
+// files, and writes CDU's messages as VMS 7.1's SET COMMAND wrote them
+// (Part B's B.7).
+
+// CommandDefinitionOptions are what SET COMMAND reads its files with.
+type CommandDefinitionOptions struct {
+	// Files are the command definition files, a list, each element
+	// taking the defaults the one before it gives, .CLD the default type,
+	// wildcards allowed.
+	Files []string
+
+	// Host marks the files as host files.
+	Host bool
+
+	// Listing writes a listing (/LISTING), to ListingFile, or with none to
+	// the first file's name with the type .LIS in the default directory.
+	Listing     bool
+	ListingFile string
+
+	// Object reads the files for an object module (/OBJECT;
+	// dcl.CLDOptions.Object).
+	Object bool
+}
+
+// CommandDefinitions are the files SET COMMAND read: the tables of those
+// CDU took, in order, and the status the command ends with,
+// vmsdef.CDUSuccess or the worst of the messages it wrote (without
+// STS$M_INHIB_MSG, which the caller adds: the messages are written).
+type CommandDefinitions struct {
+	Tables []*dcl.CLDTable
+	Status uint32
+}
+
+// cduName is how the listing's heading names the utility, where VMS
+// 7.1's said "OpenVMS Command Definition Utility V05-13".
+func cduName() string {
+	return "GOVAX Command Definition Utility V" + BuildVersion
+}
+
+// ReadCommandDefinitions reads, lists, and checks each of opts.Files, as
+// SET COMMAND does. A file CDU refuses has its messages written and is
+// left out, whole (VMS 7.1: E08, E10, E11); the others are read. A file
+// that can't be opened is %CDU-E-OPENIN with RMS's reason (C10), and ends
+// the reading.
+func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (CommandDefinitions, error) {
+	result := CommandDefinitions{Status: vmsdef.CDUSuccess}
+	s := c.ContainerSession
+
+	var listing []string
+
+	specs := opts.Files
+	if !opts.Host && len(specs) > 1 {
+		specs = s.ListElements(specs)
+	}
+
+	var first rms.FileLocation
+
+	for _, spec := range specs {
+		files, err := c.commandDefinitionFiles(spec, opts.Host)
+		if err != nil {
+			return result, err
+		}
+
+		if len(files) == 0 {
+			return c.cduOpenIn(result, spec)
+		}
+
+		for _, loc := range files {
+			lines, found, err := s.ReadRecordFile(loc, rms.TextRecords)
+			if err != nil {
+				if there, _ := s.Search(loc.Name); !loc.Host && len(there) == 0 {
+					return c.cduOpenIn(result, loc.Name)
+				}
+
+				return result, FileFailure(err, loc.Name)
+			}
+
+			if first.Name == "" {
+				first = found
+			}
+
+			text := make([]string, len(lines))
+			for i, l := range lines {
+				text[i] = string(l)
+			}
+
+			table, err := dcl.ParseCLD(strings.Join(text, "\n"), dcl.CLDOptions{Object: opts.Object})
+
+			var messages []string
+
+			var refused *dcl.CLDError
+			if errors.As(err, &refused) {
+				for _, m := range refused.Messages {
+					messages = append(messages, m.Lines()...)
+				}
+
+				result.Status = worseCDUStatus(result.Status, refused.Status())
+			} else if err != nil {
+				return result, err
+			}
+
+			for _, m := range messages {
+				c.Printf("%s\n", m)
+			}
+
+			if table != nil {
+				result.Tables = append(result.Tables, table)
+			}
+
+			if opts.Listing {
+				revised, _ := s.RevisionDate(found)
+				listing = append(listing, cduListing(sourceSpec(found), revised, text, messages)...)
+			}
+		}
+	}
+
+	if opts.Listing && first.Name != "" {
+		if err := c.writeCDUListing(opts.ListingFile, first, listing); err != nil {
+			return result, err
+		}
+	}
+
+	return result, nil
+}
+
+// commandDefinitionFiles are the files spec names, .CLD its default type:
+// with a wildcard, each it finds (none when it finds none); else the one
+// it names, there or not.
+func (c *Context) commandDefinitionFiles(spec string, host bool) ([]rms.FileLocation, error) {
+	s := c.ContainerSession
+
+	loc, err := s.Locate(spec, host)
+	if err != nil {
+		return nil, FileFailure(err, spec)
+	}
+
+	loc = loc.WithDefaultType("CLD")
+
+	if loc.Host || !strings.ContainsAny(loc.Name, "*%") {
+		return []rms.FileLocation{loc}, nil
+	}
+
+	names, err := s.Search(loc.Name)
+	if err != nil {
+		return nil, FileFailure(err, loc.Name)
+	}
+
+	files := make([]rms.FileLocation, len(names))
+	for i, n := range names {
+		files[i] = rms.FileLocation{Name: n}
+	}
+
+	return files, nil
+}
+
+// cduOpenIn writes CDU's OPENIN for spec, a file it didn't find, over
+// RMS's reason (VMS 7.1: "%CDU-E-OPENIN, error opening
+// DUA1:[CLI142]NOSUCHFILE.CLD; as input" and "-RMS-E-FNF, file not
+// found", C10), and makes it the command's status.
+func (c *Context) cduOpenIn(result CommandDefinitions, spec string) (CommandDefinitions, error) {
+	missing := c.ContainerSession.NotFound(spec)
+	if missing == nil {
+		return result, fmt.Errorf("%s: not found", spec)
+	}
+
+	c.Printf("%%CDU-E-OPENIN, error opening %s as input\n%s\n", missing.Name, ConditionLine(missing.Status))
+
+	result.Status = worseCDUStatus(result.Status, vmsdef.CDUOpenIn)
+
+	return result, nil
+}
+
+// worseCDUStatus is the worse of two statuses by severity (F, E, W, then
+// the successes), the first when they are as bad.
+func worseCDUStatus(a, b uint32) uint32 {
+	rank := func(s uint32) int { return [8]int{2, 0, 3, 1, 4, 0, 0, 0}[s&7] }
+
+	if rank(b) > rank(a) {
+		return b
+	}
+
+	return a
+}
+
+// cduListing is one file's part of a listing, as VMS 7.1's SET
+// COMMAND/LISTING wrote it (the probe's C01): a new page; a heading of two
+// lines, seven tabs in, the time and the utility's name and page, then
+// the file's revision time and name with its number; two blank lines; the
+// file's lines, each after its number in eight columns; the messages
+// about it; and two blank lines. (Unconfirmed: which of the heading's two
+// times is the listing's and which the file's, VMS's run having shown
+// 11:42 and 18:21; govax takes the first for the listing's, as MACRO's
+// listing has it, and doesn't start a new page within a long file.)
+func cduListing(name string, revised time.Time, lines, messages []string) []string {
+	out := []string{
+		"\f",
+		fmt.Sprintf("\t\t\t\t\t\t\t%s     %-41s     Page 1", cduTime(time.Now()), cduName()),
+		fmt.Sprintf("\t\t\t\t\t\t\t%s     %-46s", cduTime(revised), name+" (1)"),
+		"",
+		"",
+	}
+
+	for i, l := range lines {
+		out = append(out, fmt.Sprintf("%8d  %s", i+1, l))
+	}
+
+	out = append(out, messages...)
+
+	return append(out, "", "")
+}
+
+// cduTime is t as the listing's heading writes it: " 3-DEC-2026
+// 18:21", the day in two columns.
+func cduTime(t time.Time) string {
+	return fmt.Sprintf("%2d-%s-%04d %02d:%02d", t.Day(), strings.ToUpper(t.Month().String()[:3]), t.Year(), t.Hour(), t.Minute())
+}
+
+// writeCDUListing writes the listing's lines to name, or with none to
+// first's name with the type .LIS.
+func (c *Context) writeCDUListing(name string, first rms.FileLocation, lines []string) error {
+	s := c.ContainerSession
+
+	loc, err := outputLocation(s, name, first, "LIS")
+	if err != nil {
+		return FileFailure(err, name)
+	}
+
+	records := make([][]byte, len(lines))
+	for i, l := range lines {
+		records[i] = []byte(l)
+	}
+
+	if _, err := s.CreateRecordFile(loc, rms.TextRecords, records); err != nil {
+		return FileFailure(err, loc.Name)
+	}
+
+	return nil
+}

@@ -173,6 +173,12 @@ func (d *Dispatcher) bindGrammar() {
 		})
 	})
 
+	// SET COMMAND: the process's command table is DCL's, its files
+	// dclcmd's to read (docs/planning/PHASE-142 - DCL API support.md).
+	g.Bind("SET_COMMAND", func(r *dcl.Result) error {
+		return d.Console.SetCommand(r, d.Console.cmd().ReadCommandDefinitions)
+	})
+
 	// SET and SHOW PROTECTION, and SET PROCESS/PRIVILEGES (docs/planning/PHASE-93 -
 	// file protection.md, subtask 5): the default file protection and the
 	// privileges of the process whose DCL runs the command.

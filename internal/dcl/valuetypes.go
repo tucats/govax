@@ -30,6 +30,12 @@ type ParseOptions struct {
 	// typed.
 	Evaluate func(text string) (string, error)
 
+	// Verb, when not "", is the verb the line's first word means, already
+	// matched by the caller (a process's command table, which matches
+	// among its own verbs and the grammar's: MatchVerbName); its name or
+	// an alias's.
+	Verb string
+
 	// edits collects, for the parse under way, the values it converted
 	// (Result.edits).
 	edits *[]lineEdit

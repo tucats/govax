@@ -869,7 +869,7 @@ commit), marked "(done DATE)" here, then stop for review.
    verb (DEBUG's `/DEBUG` path, if any applies). Test: a test grammar
    verb whose MACRO image prints its qualifiers.
 
-9. **SET COMMAND.** The process overlay in DCL (lookup before the system
+9. **SET COMMAND** (done 2026-12-03). The process overlay in DCL (lookup before the system
    grammar, tombstones, SPAWN's copy, LOGOUT); SET COMMAND's grammar,
    `/REPLACE`, `/DELETE=`, `/NOOUTPUT`, `/LISTING`, file lists and
    wildcards, the refusal of `/TABLE=file` and `/OUTPUT=file`; CDU's
@@ -940,8 +940,8 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 8 done (2026-12-03). The probe's round 1 has run on VMS
-7.1 (Part B); subtask 9, SET COMMAND, is next.
+Subtasks 1 to 9 done (2026-12-03). The probe's round 1 has run on VMS
+7.1 (Part B); subtask 10, SET COMMAND/OBJECT, is next.
 Round 2 (subtask 13) asks what B.8 leaves open.
 
 Found in subtask 5 for later subtasks:
@@ -1264,3 +1264,47 @@ Found in subtask 5 for later subtasks:
   `dcl/query_test.go` (`TestImageEntries`, `TestForeignQuery`);
   `cmd/govax`'s `TestRun_systemVolumeGrammar` (a volume grammar giving
   EXIT an image).
+- **2026-12-03, subtask 9.** SET COMMAND. The process's command table
+  (`internal/dclshell/setcommand.go`): over the system's grammar, shared
+  by every process, each process's DCL keeps a `commandTable` of its own
+  (`Shell.commands`, nil until SET COMMAND changes it): the verbs and
+  synonyms SET COMMAND added, each with the grammar of the file that
+  defined it, and the system's verbs it deleted. With one, a command's
+  verb is matched among the process's names and the system's not deleted
+  or replaced, by DCL's rule (the new `dcl.MatchVerbName`, matchVerb's
+  rule made generic), and the command parsed by its table's grammar with
+  the verb already chosen (the new `ParseOptions.Verb`); a command parsed
+  by a CLD's table is dispatched by that grammar, so a CLD verb that
+  replaces one of govax's (TYPE, say) runs its image, and isn't taken
+  for DCL's own or process 1's command by its name. A subprocess's Shell
+  is new, so it starts with the system's table (C13A), and the table
+  goes with the process. SET COMMAND (`set_command`, CONSOLE.DCL's new
+  SET keyword; bound in the console, which hands `Interpreter.SetCommand`
+  `dclcmd.Context.ReadCommandDefinitions`): the files a list, .CLD the
+  default type, wildcards searched (C03); each read and parsed
+  (`dcl.ParseCLD`), CDU's messages written as VMS 7.1 wrote them, a file
+  with an error left out whole and the others taken, the status the
+  worst message's or %X10118009 (CDU's success, STS$M_INHIB_MSG set as
+  VMS's was); a file not found is %CDU-E-OPENIN with RMS's reason (C10).
+  /REPLACE (the default) adds or replaces verbs; /NOOUTPUT checks only
+  (C02); /DELETE=(verb,...) deletes verbs and synonyms, the system's too,
+  one not there %CDU-W-NOSUCHVERB with the others deleted (C05 to C07);
+  /REPLACE or /LISTING with /DELETE is %DCL-W-CONFLICT, \DELETE\ (C11;
+  /LISTING's unconfirmed); /TABLE= and /OUTPUT= naming a file are govax's
+  CLI_CMDTABLEFILE (the review's answer 2), bare they mean the process's
+  table. /LISTING[=file] writes the listing (`cduListing`): a form feed,
+  the two heading lines seven tabs in (the listing's time, "GOVAX Command
+  Definition Utility V" and the build, Page 1; the file's revision time,
+  name, and "(1)"), two blank lines, the numbered lines, any messages,
+  two blank lines (C01; unconfirmed: which heading time is which, and
+  where a long file's pages break, VMS 7.1's run showing one short
+  page). HELP SET COMMAND, the help library regenerated. Unconfirmed: a
+  verb of the process's own is matched against the system's by the one
+  rule, abbreviations and all, as VMS matches one table; that the files
+  after a refused one are still read; OPENIN ends the reading; /DELETE
+  takes exact names. Tests: `console/setcommand_test.go` (the CDU
+  manual's SAMPLE end to end: IVVERB before, the image's two lines
+  after, IVQUAL and MAXPARM with their segments; /NOOUTPUT, a refused
+  file's message and status, a wildcard and success's status, /DELETE of
+  a synonym, a system verb, and one not there, OPENIN, CONFLICT,
+  CMDTABLEFILE, the listing).

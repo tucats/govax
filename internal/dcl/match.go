@@ -117,40 +117,59 @@ func matchQualifier(quals []*Qualifier, token string) (q *Qualifier, negated boo
 // can't be negated), matching how DCLverb-created entries are looked up
 // during DCLparse's "verb" FSM state.
 func (g *Grammar) matchVerb(token string) (*Entry, error) {
-	var found *Entry
+	found, err := matchVerbIn(g.verbOrder, token, func(e *Entry) string { return e.Name })
+	if err != nil {
+		return nil, err
+	}
+
+	if found.aliasRef != nil {
+		return found.aliasRef, nil
+	}
+
+	return found, nil
+}
+
+// MatchVerbName is the name of names a command's first word, token
+// (uppercase), means, by the rule a grammar matches its verbs by: the
+// name itself, else the one name it abbreviates, else past four letters
+// the one name whose first four are its first four. A process's command
+// table, its own verbs and the system's, is matched by it
+// (internal/dclshell's SET COMMAND).
+func MatchVerbName(names []string, token string) (string, error) {
+	return matchVerbIn(names, token, func(n string) string { return n })
+}
+
+// matchVerbIn is matchVerb's rule over cands, each named by name.
+func matchVerbIn[T any](cands []T, token string, name func(T) string) (T, error) {
+	var (
+		found T
+		zero  T
+	)
 
 	count := 0
 	exact := false
 
-	for _, e := range g.verbOrder {
-		if strings.HasPrefix(e.Name, token) {
+	for _, c := range cands {
+		n := name(c)
+		if strings.HasPrefix(n, token) {
 			if !exact {
-				found, count = e, count+1
+				found, count = c, count+1
 			}
 
-			if e.Name == token {
-				found, count, exact = e, 1, true
+			if n == token {
+				found, count, exact = c, 1, true
 			}
 		}
 	}
 
 	if count > 1 {
-		return nil, ambiguousError("verb", token)
+		return zero, ambiguousError("verb", token)
 	}
 
 	if count == 0 {
 		// Nothing has the token as a prefix: the first four letters
 		// decide.
-		var err error
-
-		found, err = fourLetterMatch(g.verbOrder, token, func(e *Entry) string { return e.Name }, "verb")
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if found.aliasRef != nil {
-		return found.aliasRef, nil
+		return fourLetterMatch(cands, token, name, "verb")
 	}
 
 	return found, nil

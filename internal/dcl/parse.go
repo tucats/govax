@@ -522,7 +522,7 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 		verbTok, pos = readBareToken(pos)
 	}
 
-	verb, err := g.matchVerb(verbTok)
+	verb, err := g.verbFor(verbTok, opts)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -2078,4 +2078,23 @@ func (r *Result) dropQualifiers(from, to *Entry, trigger *Qualifier, typed strin
 	if dropped {
 		r.Info = append(r.Info, vmserrors.NewSegment(vmserrors.CLI_IGNQUAL, typed))
 	}
+}
+
+// verbFor is the entry a line's first word, token, means: opts.Verb's when
+// the caller matched it already, else the grammar's match.
+func (g *Grammar) verbFor(token string, opts *ParseOptions) (*Entry, error) {
+	if opts == nil || opts.Verb == "" {
+		return g.matchVerb(token)
+	}
+
+	e, ok := g.entries[upcase(opts.Verb)]
+	if !ok || !e.IsVerb {
+		return nil, unrecognizedError("verb", token)
+	}
+
+	if e.aliasRef != nil {
+		return e.aliasRef, nil
+	}
+
+	return e, nil
 }

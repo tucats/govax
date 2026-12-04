@@ -171,7 +171,7 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 		fmt.Fprintf(c.machine.CPU.DebugWriter(), "DEBUG(DCL): parsing %q\n", line)
 	}
 
-	r, err := c.parseCommand(line)
+	r, g, err := c.parseCommand(line)
 	if errors.Is(err, dcl.ErrCanceled) {
 		c.SetCommandStatus(ssNormal|stsInhibitMsg, nil)
 
@@ -191,8 +191,13 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 
 	c.command = dcl.NewQuery(r)
 
+	// A verb of the process's own (SET COMMAND) is none of DCL's: its
+	// name may be one of them, replaced (setcommand.go).
+	system := g == c.Grammar
+	dclOwn := system && dclOwnCommands[r.Active]
+
 	// A subprocess's DCL doesn't work the machine itself (subcli.go).
-	if processOneCommands[r.Active] {
+	if system && processOneCommands[r.Active] {
 		if err := c.ProcessOneOnly(strings.ToUpper(r.Verb)); err != nil {
 			return err
 		}
@@ -200,7 +205,7 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 
 	// At the Ctrl/Y level, a command that runs an image ends the
 	// interrupted procedure first (dclcontroly.go).
-	if err := c.leaveControlY(dclOwnCommands[r.Active]); err != nil {
+	if err := c.leaveControlY(dclOwn); err != nil {
 		return err
 	}
 
@@ -210,10 +215,13 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 	// decides what a procedure does with the data lines after it
 	// (dclinput.go). It is known when the command has run, after any
 	// procedure or command it ran in turn.
-	if !dclOwnCommands[r.Active] {
+	if !dclOwn {
 		defer func() {
 			c.imageRan = true
-			c.endUtility(r.Active)
+
+			if system {
+				c.endUtility(r.Active)
+			}
 		}()
 	}
 
@@ -225,11 +233,11 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 
 	// A command whose table names an image, and no Go handler, runs it
 	// (docs/planning/PHASE-142 - DCL API support.md, Decision 10).
-	if r.Image != "" && !c.Grammar.HasHandler(r.Active) {
+	if r.Image != "" && !g.HasHandler(r.Active) {
 		return c.runImageVerb(r, line)
 	}
 
-	return c.Grammar.Dispatch(r)
+	return g.Dispatch(r)
 }
 
 // runImageVerb runs the image of the command r, which line was: as MCR
@@ -257,7 +265,7 @@ func (c *Interpreter) runImageVerb(r *dcl.Result, line string) error {
 //
 // A command's $DATETIME values are read as DCL reads a time (ParseTime),
 // and its DCL expressions evaluated with the process's symbols.
-func (c *Interpreter) parseCommand(line string) (*dcl.Result, error) {
+func (c *Interpreter) parseCommand(line string) (*dcl.Result, *dcl.Grammar, error) {
 	opts := dcl.ParseOptions{
 		ParseTime: c.ParseTime,
 		Evaluate: func(text string) (string, error) {
@@ -271,13 +279,20 @@ func (c *Interpreter) parseCommand(line string) (*dcl.Result, error) {
 		opts.Ask = c.readTerminal
 	}
 
-	r, err := c.Grammar.ParseWith(line, opts)
-
-	if errors.Is(err, vmserrors.New(vmserrors.CLI_MISSINGPARAMETER)) {
-		return nil, vmserrors.New(vmserrors.CLI_INSFPRM)
+	// With verbs of the process's own (SET COMMAND), the verb is matched
+	// among them and the system's, and the command parsed by its table.
+	g, err := c.commandGrammar(line, &opts)
+	if err != nil {
+		return nil, nil, err
 	}
 
-	return r, err
+	r, err := g.ParseWith(line, opts)
+
+	if errors.Is(err, vmserrors.New(vmserrors.CLI_MISSINGPARAMETER)) {
+		return nil, nil, vmserrors.New(vmserrors.CLI_INSFPRM)
+	}
+
+	return r, g, err
 }
 
 // ParameterPrompter returns what asks at the terminal for a parameter a

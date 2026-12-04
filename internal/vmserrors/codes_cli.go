@@ -278,6 +278,7 @@ const (
 	cliParmDel
 	cliIgnQual
 	cliNoQual
+	cliCmdTableFile
 )
 
 // CLI facility status codes -- CLI_ prefix, matching real VMS's CLI$_
@@ -617,6 +618,11 @@ const (
 	CLI_IGNQUAL = CLIFacility<<FacilityPosition | cliIgnQual<<MessagePosition | StatusInfo
 	CLI_NOQUAL  = CLIFacility<<FacilityPosition | cliNoQual<<MessagePosition | StatusWarning
 
+	// CLI_CMDTABLEFILE, govax's, refuses SET COMMAND's /TABLE= or /OUTPUT=
+	// naming a file: govax's command tables are each process's, not image
+	// files (docs/planning/PHASE-142 - DCL API support.md, Decision 9).
+	CLI_CMDTABLEFILE = CLIFacility<<FacilityPosition | cliCmdTableFile<<MessagePosition | StatusError
+
 	// CLI_FORNOSOURCE reports a FORTRAN compilation of libraries alone.
 	CLI_FORNOSOURCE = CLIFacility<<FacilityPosition | cliForNoSource<<MessagePosition | StatusError
 	CLI_INVPREFIX   = CLIFacility<<FacilityPosition | cliInvPrefix<<MessagePosition | StatusError
@@ -900,6 +906,7 @@ func init() {
 	DefineMessage(CLI_PARMDEL, CLIFacility, "PARMDEL", "invalid parameter delimiter - check use of special characters")
 	DefineMessage(CLI_IGNQUAL, CLIFacility, "IGNQUAL", "qualifiers appearing before this item were ignored")
 	DefineMessage(CLI_NOQUAL, CLIFacility, "NOQUAL", "qualifiers not allowed - supply only verb and parameters")
+	DefineMessage(CLI_CMDTABLEFILE, CLIFacility, "CMDTABLEFILE", "/!AS=file is not supported: govax keeps each process's command table itself; give CONSOLE.DCL's verb /image= for every process")
 	DefineMessage(CLI_INVPREFIX, CLIFacility, "INVPREFIX", "invalid prefix format string - check FAO directives")
 	DefineMessage(CLI_UNDFIL, CLIFacility, "UNDFIL", "file has not been opened by DCL - check logical name")
 	DefineMessage(CLI_TKNOVF, CLIFacility, "TKNOVF", "command element is too long - shorten")
