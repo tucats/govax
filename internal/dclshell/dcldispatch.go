@@ -182,6 +182,15 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 		return verbError(err)
 	}
 
+	// The parse is kept for the image the command runs, which asks about
+	// it with CLI$PRESENT and CLI$GET_VALUE; in a batch job, a qualifier
+	// with CLD's BATCH clause is present by default (B01).
+	if c.RTL != nil && c.RTL.JobModeName() == "BATCH" {
+		r.ApplyBatchDefaults()
+	}
+
+	c.command = dcl.NewQuery(r)
+
 	// A subprocess's DCL doesn't work the machine itself (subcli.go).
 	if processOneCommands[r.Active] {
 		if err := c.ProcessOneOnly(strings.ToUpper(r.Verb)); err != nil {

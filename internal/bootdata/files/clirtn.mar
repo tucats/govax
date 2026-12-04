@@ -1,0 +1,37 @@
+	.TITLE	CLI$INTERFACE	govax's: the CLI$ routines
+	.IDENT	/GOVAX-1/
+;
+; The CLI$ routines (docs/planning/PHASE-142 - DCL API support.md, Decision
+; 6), written for govax from the OpenVMS Utility Routines manual's chapter 4;
+; not VMS's module of this name, whose text govax doesn't use. On VMS they
+; are STARLET.OLB's CLI$INTERFACE (as VMS 7.1's LINK map showed it), which
+; asks DCL through SYS$CLI; govax's are routines written in Go
+; (internal/librtl's clirtn.go), and each entry here is its stub: the shim's
+; code in R0, then XFC #XFC$SHIM, which runs it with the caller's argument
+; list and leaves its status in R0. LINK takes this module before
+; STARLET.OLB for these names, so a program linked with VMS's libraries
+; still gets govax's routines.
+;
+; The codes are internal/librtl's CLIRoutines' (TestCLIModuleCodes).
+;
+	XFC_SHIM = ^X7D			; XFC$SHIM, the XFC's shim function
+
+	.MACRO	SHIM	NAME, CODE
+	.ENTRY	NAME,^M<>
+	MOVL	#CODE,R0
+	.BYTE	^XFC,XFC_SHIM		; XFC #XFC$SHIM
+	RET
+	.ENDM	SHIM
+
+; The code's section is the run-time library's own name, as govax's
+; LIB$INITIALIZE's is, not $CODE, which a program's code may have with other
+; attributes (LINK-W-MULPSC).
+	.PSECT	_LIB$CODE, PIC,USR,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+
+	SHIM	CLI$PRESENT, 900
+	SHIM	CLI$GET_VALUE, 901
+	SHIM	CLI$DCL_PARSE, 902
+	SHIM	CLI$DISPATCH, 903
+	SHIM	CLI$NEXT_QUAL, 904
+
+	.END

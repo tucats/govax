@@ -83,7 +83,7 @@ func putDescriptor(t *testing.T, env *corevms.Environment, addr, strAddr uint32,
 func shim(t *testing.T, env *corevms.Environment, name string) corevms.ShimFunc {
 	t.Helper()
 
-	for _, r := range Routines {
+	for _, r := range slices.Concat(Routines, CLIRoutines) {
 		if r.Name != name {
 			continue
 		}

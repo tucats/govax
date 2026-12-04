@@ -61,6 +61,22 @@ type CLI interface {
 	// SS$_NORMAL, SS$_NONEXPR, or LIB$_ATTREQREF. The caller then waits
 	// for the terminal to come back (Environment.AwaitAttach).
 	Attach(pid uint32) uint32
+
+	// Command is the last command DCL parsed, which CLI$PRESENT and
+	// CLI$GET_VALUE ask about (docs/planning/PHASE-142 - DCL API
+	// support.md, Decision 4): the command that ran the image. nil before
+	// DCL has parsed one.
+	Command() CommandQuery
+}
+
+// CommandQuery answers the CLI$ routines' questions about a parsed
+// command, keeping what was asked before (internal/dcl's Query): each
+// returns VMS's status, CLI$_PRESENT, CLI$_ABSENT, SS$_NORMAL, ...; an
+// entity the command's table doesn't have is CLI$_SYNTAX (%X000310FC),
+// which the routine signals with CLI$_ENTNF.
+type CommandQuery interface {
+	Present(name string) uint32
+	GetValue(name string) (string, uint32)
 }
 
 // The table-type-indicator values of the LIB$ symbol routines

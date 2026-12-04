@@ -7,11 +7,12 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/tucats/govax/internal/builtinimage"
 	"github.com/tucats/govax/internal/corevms"
-		"github.com/tucats/govax/internal/lbr"
+	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -21,6 +22,9 @@ import (
 // external symbols come from"). The sources are searched in real LINK's
 // order:
 //
+//  0. govax's CLI$INTERFACE module (clirtn.go), for the CLI$ routines,
+//     before VMS's libraries, whose module asks DCL in a way govax doesn't
+//     answer (docs/planning/PHASE-142 - DCL API support.md, Decision 6).
 //  1. IMAGELIB.OLB, which says which shareable image defines a routine.
 //     Its offset comes from the image's own global symbol table
 //     (SYS$SHARE:LIBRTL.EXE, say), or, with no such file, from govax's
@@ -135,10 +139,10 @@ func (c *Context) LinkSources(sysLib bool) ([]link.SymbolSource, error) {
 	})
 
 	if !sysLib {
-		return append(builtins, govax, libinitSource{}), nil
+		return slices.Concat([]link.SymbolSource{clirtnSource{}}, builtins, []link.SymbolSource{govax, libinitSource{}}), nil
 	}
 
-	var sources []link.SymbolSource
+	sources := []link.SymbolSource{clirtnSource{}}
 
 	data, loc, err := c.readLibraryFile("SYS$LIBRARY", "IMAGELIB.OLB")
 	if err != nil {
@@ -183,7 +187,7 @@ func BuiltinSources(shims []corevms.ShimLink) []link.SymbolSource {
 		return sharedImageSource(image.Bytes(), rms.BuiltinSpec(image.Name), image.Name)
 	})
 
-	return append(builtins, GovaxSymbols(shims), libinitSource{})
+	return slices.Concat([]link.SymbolSource{clirtnSource{}}, builtins, []link.SymbolSource{GovaxSymbols(shims), libinitSource{}})
 }
 
 // builtinSources returns a builtinSource for each image built into govax

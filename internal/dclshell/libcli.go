@@ -201,3 +201,13 @@ func (s shellCLI) Attach(pid uint32) uint32 {
 
 	return status
 }
+
+// Command is corevms.CLI's: the last command this process's DCL parsed,
+// and what its image has asked of it so far.
+func (s shellCLI) Command() corevms.CommandQuery {
+	if s.shell.command == nil {
+		return nil
+	}
+
+	return s.shell.command
+}

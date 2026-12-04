@@ -389,6 +389,12 @@ func Register(t *corevms.ShimTable) {
 	for _, r := range allJSB() {
 		t.RegisterJSB(r.Code, r.Name, r.Fn)
 	}
+
+	// The CLI$ routines, whose stubs are in govax's CLI$INTERFACE module,
+	// not LIBRTL.EXE (clirtn.go).
+	for _, r := range CLIRoutines {
+		t.Register(r.Code, r.Name, r.Fn)
+	}
 }
 
 // provided are the places in LIBRTL.EXE and LIBRTL2.EXE of everything

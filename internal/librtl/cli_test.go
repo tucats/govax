@@ -28,7 +28,12 @@ type fakeCLI struct {
 
 	// attachStatus is what Attach returns.
 	attachStatus uint32
+
+	// command is what Command returns.
+	command corevms.CommandQuery
 }
+
+func (f *fakeCLI) Command() corevms.CommandQuery { return f.command }
 
 func (f *fakeCLI) Pause() (uint32, error) {
 	f.calls = append(f.calls, "pause")

@@ -856,7 +856,7 @@ commit), marked "(done DATE)" here, then stop for review.
    qualifiers, keyword paths, labels, defaults, `$VERB`, `$LINE`, by
    Part B's B.2.
 
-7. **CLI$PRESENT and CLI$GET_VALUE.** `corevms.CLI` extended; each
+7. **CLI$PRESENT and CLI$GET_VALUE** (done 2026-12-03). `corevms.CLI` extended; each
    process's DCL keeps its last parse; the shims in `internal/librtl`
    (statuses, STR$COPY_DX-style copy, retlength, signaling an unknown
    entity); `clirtn.mar` and LINK's order (Decision 6, or P1's image);
@@ -940,8 +940,8 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 6 done (2026-12-03). The probe's round 1 has run on VMS
-7.1 (Part B); subtask 7, CLI$PRESENT and CLI$GET_VALUE, is next.
+Subtasks 1 to 7 done (2026-12-03). The probe's round 1 has run on VMS
+7.1 (Part B); subtask 8, image verbs, is next.
 Round 2 (subtask 13) asks what B.8 leaves open.
 
 Found in subtask 5 for later subtasks:
@@ -959,6 +959,11 @@ Found in subtask 5 for later subtasks:
   `\0 \`, and `1-` left $STATUS CLI$_IVATIME (T12, T14). $PROTECTION's
   and $UIC's values are plain values (TypeAny), unchecked against E23's
   ONEVAL segment.
+- **Subtask 13**: the entities of govax's own `.dcl` commands are named
+  as the `.dcl` names them (RUN's parameter is FILE, MCR's IMAGE and
+  TEXT), where VMS's tables have P1 and the like: VMS 7.1 gave RUN's P1
+  the file (I01) and had no P1 for MCR (I02, ENTNF). A `/label=p1` where
+  VMS has one would make govax's agree.
 
 ## Progress log
 
@@ -1199,3 +1204,34 @@ Found in subtask 5 for later subtasks:
   SET COMMAND's process table, CLI$DCL_PARSE, the batch job). The
   $DATETIME and $EXPRESSION cases use the run's date and a table of
   values for DCL's conversions.
+- **2026-12-03, subtask 7.** CLI$PRESENT and CLI$GET_VALUE.
+  `corevms.CLI` has `Command()`, a `corevms.CommandQuery` (what
+  `dcl.Query` answers), nil before DCL has parsed a command; each
+  process's DCL keeps a `dcl.Query` of every command it parses
+  (`Shell.command`, set in `dispatchLine` after the parse, before the
+  command runs, so an image the command runs asks about it), and in a
+  batch job applies CLD's BATCH defaults to it first. The routines are
+  shims in `internal/librtl/clirtn.go` (`CLIRoutines`, codes 900 to 904,
+  registered with LIBRTL's but not in its transfer vector): CLI$PRESENT
+  returns the query's status; CLI$GET_VALUE copies the value as
+  STR$COPY_DX does (`writeString`: a fixed string padded, a dynamic one
+  sized) and its length as a word into retlength; an entity the table
+  lacks is signaled, `%CLI-F-SYNTAX, error parsing 'NAME'` with
+  `-CLI-E-ENTNF` (the name a descriptor in the routine's frame), and
+  CLI$_SYNTAX returned if a handler continues it, GET_VALUE having
+  written the name as VMS did. No CLI: CLI$_INVREQTYP; a CLI that hasn't
+  parsed a command yet: CLI$_ABSENT (unconfirmed). CLI$DCL_PARSE,
+  CLI$DISPATCH, and CLI$NEXT_QUAL (VMS's CLI$INTERFACE's fifth entry)
+  are defined too, each signaling as a routine govax lacks until subtask
+  11, so a program naming one never pulls VMS's module in beside govax's.
+  Their stubs are `internal/bootdata/files/clirtn.mar` (module
+  CLI$INTERFACE, a `SHIM` macro per entry: MOVL #code,R0, XFC
+  #XFC$SHIM, RET, in `_LIB$CODE` as govax's LIB$INITIALIZE is); LINK's
+  `clirtnSource` (`internal/dclcmd/clirtn.go`) offers it first, before
+  IMAGELIB.OLB and STARLET.OLB, and in a link with /NOSYSLIB or none of
+  the libraries. Tests: `librtl/clirtn_test.go` (no CLI, no parse, the
+  statuses and copies through a fake query, the stubs' codes against
+  `CLIRoutines` and unique in the shim table); `console/clirtn_test.go`
+  (a MACRO program run by RUN and by MCR prints `$VERB` and `$LINE` as
+  VMS 7.1 gave them, I01 and I02, and an unknown entity's signal ends it
+  with VMS's two lines; the map shows the five stubs linked).

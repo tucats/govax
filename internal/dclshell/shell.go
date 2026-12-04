@@ -4,6 +4,7 @@ import (
 	"io"
 
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/rms"
 )
@@ -53,6 +54,12 @@ type Shell struct {
 	// every other console output path; for another process, its
 	// SYS$OUTPUT (subcli.go's cliOutput).
 	Out io.Writer
+
+	// command is the last command this DCL parsed, kept with the
+	// questions its image has asked about it (the CLI$ routines,
+	// Environment.CLI's Command; docs/planning/PHASE-142 - DCL API
+	// support.md, Decision 4). Each command DCL parses replaces it.
+	command *dcl.Query
 
 	// subCLI is the process's CLI, nil in process 1's DCL.
 	subCLI *subprocessCLI
