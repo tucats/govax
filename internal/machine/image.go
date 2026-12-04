@@ -1122,8 +1122,8 @@ func imageLow(icb *ICB) uint32 {
 
 // findImage locates the main image fn on the host, matching find_image: try
 // it verbatim (adding a .exe suffix if it doesn't already have one), then
-// with SharePrefix prepended, then lowercased -- stopping at the first
-// candidate that exists. A literal ESC (0x1B) SharePrefix disables the
+// with SharePrefix prepended, then lowercased, then each in any case
+// (rms.FoldHostPath) -- stopping at the first candidate that exists. A literal ESC (0x1B) SharePrefix disables the
 // prefixed attempt entirely, matching the C source's own check.
 func (m *Machine) findImage(fn string) (string, bool) {
 	suffix := ""
@@ -1144,6 +1144,16 @@ func (m *Machine) findImage(fn string) (string, bool) {
 		lower := strings.ToLower(cand)
 		if _, err := os.Stat(lower); err == nil {
 			return lower, true
+		}
+	}
+
+	// A host whose file system has case (Linux's): the name in any case,
+	// as VMS file names are.
+	for _, cand := range candidates {
+		if found, ok := rms.FoldHostPath(cand); ok {
+			if info, err := os.Stat(found); err == nil && !info.IsDir() {
+				return found, true
+			}
 		}
 	}
 

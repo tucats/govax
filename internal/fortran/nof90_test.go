@@ -16,6 +16,7 @@ import (
 	"github.com/tucats/govax/internal/fortran"
 	"github.com/tucats/govax/internal/fortran/source"
 	"github.com/tucats/govax/internal/fortran/sysdef"
+	"github.com/tucats/govax/internal/rms"
 )
 
 // The Fortran 90 program promises that nothing the compiler does to a VAX FORTRAN
@@ -72,6 +73,12 @@ func (hostIncludes) OpenInclude(name string, from *source.File) (*source.File, e
 
 	if filepath.Ext(path) == "" {
 		path += ".for"
+	}
+
+	// INCLUDE 'SHARED.INC' names shared.inc: a VMS file name has no case,
+	// and a host whose file system has case (Linux's) finds it only so.
+	if found, ok := rms.FoldHostPath(path); ok {
+		path = found
 	}
 
 	lines, err := readSourceLines(path)

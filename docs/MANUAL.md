@@ -949,6 +949,10 @@ DCL converts unquoted text to uppercase, so **quote a host name**
 whenever its case matters. Type `MACRO "hello.mar"/HOST`, not
 `MACRO hello.mar/HOST`. The unquoted form looks for `HELLO.MAR`, and on
 a case-sensitive host file system it doesn't find `hello.mar`.
+Images are the exception: `RUN`, a foreign command
+(`PAUSE :== $/home/me/pause.exe`), and an image's shareable images find
+a host image file whatever the case of its name: on any host,
+`RUN "./HELLO"` runs a `hello.exe` or a `HELLO.EXE`.
 Quotation marks also prevent a `/` in a host path from being read as a
 qualifier.
 

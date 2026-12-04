@@ -88,3 +88,42 @@ func TestSessionCopy_fromHostFallback(t *testing.T) {
 		t.Errorf("copied content = %q, %v", text, err)
 	}
 }
+
+// TestFoldHostPath: a path in another case than the host's finds the
+// file, as the host spells it where its file system has case; one that
+// isn't there in any case isn't found.
+func TestFoldHostPath(t *testing.T) {
+	dir := t.TempDir()
+	real := filepath.Join(dir, "Mixed", "Image.exe")
+
+	if err := os.MkdirAll(filepath.Dir(real), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(real, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// The temporary directory's own path is left as it is, so only the
+	// part under it is in another case.
+	asked := filepath.Join(dir, "MIXED", "IMAGE.EXE")
+
+	got, ok := FoldHostPath(asked)
+	if !ok {
+		t.Fatalf("FoldHostPath(%q) found nothing", asked)
+	}
+
+	if _, err := os.Stat(got); err != nil {
+		t.Fatalf("FoldHostPath(%q) = %q: %v", asked, got, err)
+	}
+
+	// Where the file system has case, the answer is the host's spelling;
+	// where it hasn't, the path as asked is there already.
+	if _, err := os.Lstat(asked); err != nil && got != real {
+		t.Errorf("FoldHostPath(%q) = %q, want %q", asked, got, real)
+	}
+
+	if got, ok := FoldHostPath(filepath.Join(dir, "MIXED", "OTHER.EXE")); ok {
+		t.Errorf("FoldHostPath of a missing file = %q, true", got)
+	}
+}

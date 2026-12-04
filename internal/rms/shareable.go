@@ -137,7 +137,8 @@ func (l ImageLocator) Find(name string) (FoundImage, error) {
 // hostFile is the absolute path of the host file of the image name, and
 // true, or false when there is none: name after the prefix, in the
 // library directory, then as given, each with the type .exe added when
-// it has none, as written and then in lowercase.
+// it has none, as written, then in lowercase, then in any case
+// (FoldHostPath).
 func (l ImageLocator) hostFile(name string) (string, bool) {
 	file := name
 	if !strings.HasSuffix(strings.ToLower(file), ".exe") {
@@ -158,6 +159,20 @@ func (l ImageLocator) hostFile(name string) (string, bool) {
 
 	for _, c := range candidates {
 		for _, path := range []string{c, filepath.Join(filepath.Dir(c), strings.ToLower(filepath.Base(c)))} {
+			if info, err := os.Stat(path); err == nil && !info.IsDir() {
+				if abs, err := filepath.Abs(path); err == nil {
+					path = abs
+				}
+
+				return path, true
+			}
+		}
+	}
+
+	// A host whose file system has case (Linux's): each in any case, as
+	// VMS file names are.
+	for _, c := range candidates {
+		if path, ok := FoldHostPath(c); ok {
 			if info, err := os.Stat(path); err == nil && !info.IsDir() {
 				if abs, err := filepath.Abs(path); err == nil {
 					path = abs
