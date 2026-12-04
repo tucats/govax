@@ -66,3 +66,4 @@ go.work.sum
 /internal/console/hello.exe
 /internal/console/hello.mar
 /internal/console/hello.obj
+/cmd/govax/govax
