@@ -71,7 +71,7 @@ debugger reads it.
   fifty console test files lost their `MACRO` step after `FORTRAN`, and
   those that read a `.MAR` file ask for it with `/MACRO`; the debugger's
   `compiledImage` keeps its plain compile and `MACRO/DEBUG` through
-  `FORTRAN/MACRO/NOOBJECT`. Docs: FORTRAN.md (sections 1, 3, 4, 5, 7, and
+  `FORTRAN/MACRO/NOOBJECT`. Docs: FORTRAN-MANUAL.md (sections 1, 3, 4, 5, 7, and
   the examples), MANUAL.md, FORTRAN-INTERNALS.md (section 40),
   PLI-INTERNALS.md, HELP FORTRAN, FCALC, HINTS, SPECIFY.
 

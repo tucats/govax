@@ -36,8 +36,8 @@ your system.
 14. [Appendices](#14-appendices)
 
 FORTRAN and PL/I are each documented in a separate manual: the
-[govax FORTRAN User's Manual](FORTRAN.md) and the
-[govax PL/I User's Manual](PLI.md).
+[govax FORTRAN User's Manual](FORTRAN-MANUAL.md) and the
+[govax PL/I User's Manual](PLI-MANUAL.md).
 
 ---
 
@@ -129,8 +129,8 @@ matches the output on govax byte for byte.
 - **It doesn't include the VMS compilers or utilities.** There is no C,
   BASIC, or Pascal compiler. You can build programs in MACRO-32, and in
   FORTRAN and PL/I through the govax compilers, which generate MACRO-32
-  and assemble it (see the [govax FORTRAN User's Manual](FORTRAN.md)
-  and the [govax PL/I User's Manual](PLI.md)). Images built by other
+  and assemble it (see the [govax FORTRAN User's Manual](FORTRAN-MANUAL.md)
+  and the [govax PL/I User's Manual](PLI-MANUAL.md)). Images built by other
   compilers on a real VAX will run if govax
   provides every run-time library routine they call (see [Running
   programs built on VMS](#running-programs-built-on-vms)).
@@ -3246,7 +3246,7 @@ FORTRAN source[,...][/HOST]  /OBJECT[=file] | /NOOBJECT  /MACRO[=file] | /NOMACR
 
 Compiles VAX FORTRAN V5.0 source files into object modules, which you
 then link with LINK. The default source file type is `.FOR`, or `.F90`
-when no `.FOR` file exists (see [section 13](FORTRAN.md#13-fortran-90)
+when no `.FOR` file exists (see [section 13](FORTRAN-MANUAL.md#13-fortran-90)
 of the FORTRAN manual). The compiler generates MACRO-32, and the
 command assembles it with the govax MACRO assembler in the same step.
 The compiler accepts the whole language except the DICTIONARY
@@ -3280,16 +3280,16 @@ the same rules as MACRO:
 | `/CONTINUATIONS=n` | Allows a statement to have n continuation lines (0 to 99; the default is 19). |
 | `/NOI4` | Makes INTEGER and LOGICAL declarations with no length 2 bytes long instead of 4. |
 | `/G_FLOATING` | Makes REAL\*8 values G_floating instead of D_floating. |
-| `/ALIGN` | Aligns structures and common blocks on natural boundaries instead of packing them ([section 3](FORTRAN.md#3-the-fortran-command) of the FORTRAN manual). |
-| `/OPTIMIZE` | Runs the optimizer passes (the default). The header of the MACRO file names the passes ([section 9](FORTRAN.md#9-what-optimize-does)). `/NOOPTIMIZE` omits them. |
+| `/ALIGN` | Aligns structures and common blocks on natural boundaries instead of packing them ([section 3](FORTRAN-MANUAL.md#3-the-fortran-command) of the FORTRAN manual). |
+| `/OPTIMIZE` | Runs the optimizer passes (the default). The header of the MACRO file names the passes ([section 9](FORTRAN-MANUAL.md#9-what-optimize-does)). `/NOOPTIMIZE` omits them. |
 | `/LIST`, `/SHOW` | `/LIST` writes a listing, and `/SHOW` selects its contents. |
 | `/CHECK` | Adds run-time checks. |
 | `/WARNINGS`, `/STANDARD` | Select which conditions the compiler reports. |
 | `/DEBUG` | Selects the information that the object file contains for the debugger. |
 | `/NOF77` | Compiles the program as FORTRAN-66. |
-| `/RECURSIVE` | Makes every subprogram recursive ([section 3](FORTRAN.md#3-the-fortran-command)). |
+| `/RECURSIVE` | Makes every subprogram recursive ([section 3](FORTRAN-MANUAL.md#3-the-fortran-command)). |
 | `/SOURCE_FORM` | Selects free or fixed source form. By default, a `.F90` file is in Fortran 90 free source form, and any other file is in fixed form. |
-| `/F90` | Uses the Fortran 90 interpretation where Fortran 90 and VAX FORTRAN interpret the same text differently. This is the default for free-form source ([section 13](FORTRAN.md#13-fortran-90)). |
+| `/F90` | Uses the Fortran 90 interpretation where Fortran 90 and VAX FORTRAN interpret the same text differently. This is the default for free-form source ([section 13](FORTRAN-MANUAL.md#13-fortran-90)). |
 
 **INCLUDE.** `INCLUDE 'file'` reads a file (with the default type
 `.FOR`) that is located relative to the file that includes it: in the
@@ -3334,7 +3334,7 @@ $ LINK METRIC              ! with PLIGRTL.EXE, found without an options file
 $ RUN METRIC
 ```
 
-The [govax PL/I User's Manual](PLI.md) describes the command, the
+The [govax PL/I User's Manual](PLI-MANUAL.md) describes the command, the
 language as govax compiles it, PLIGRTL, debugging, and PCALC, a
 calculator written in PL/I.
 
@@ -3490,7 +3490,7 @@ text that HELP displays inside PCALC. The sources are in
 `SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC]`, together with `BUILDPCALC.COM`.
 For each fcalc module there is a `PCxxxx.PLI` file of procedures and a
 `PCxxxx.INC` file of declarations. [Section
-18](PLI.md#18-pcalc-a-whole-program) of the PL/I manual describes PCALC
+18](PLI-MANUAL.md#18-pcalc-a-whole-program) of the PL/I manual describes PCALC
 as a program.
 
 ```text
@@ -5485,7 +5485,7 @@ or start govax with `--system-file none`.
 govax has no compilers other than MACRO, FORTRAN, and PL/I. (The
 FORTRAN and PL/I compilers generate MACRO-32; see the [govax FORTRAN
 User's Manual](FORTRAN.md) and the [govax PL/I User's
-Manual](PLI.md).) However, the govax `LINK` command can link object
+Manual](PLI-MANUAL.md).) However, the govax `LINK` command can link object
 modules that were compiled on a VAX (from FORTRAN, C, Pascal, or BASIC)
 with your MACRO modules, provided that you have the libraries described
 above. The resulting image runs if govax provides the run-time routines
@@ -5913,7 +5913,7 @@ $ LIBRARY/REPLACE/MACRO MYMAC NEWMACS.MAR      ! update some macros
 $ MACRO PROG+MYMAC/LIBRARY
 ```
 
-A text library, for FORTRAN (see [section 4](FORTRAN.md#4-source-lines)
+A text library, for FORTRAN (see [section 4](FORTRAN-MANUAL.md#4-source-lines)
 of the FORTRAN manual):
 
 ```text
@@ -6493,7 +6493,7 @@ returns the routine's status. The routine reads the command with
 `SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]` contains a complete example in
 PL/I, named LEDGER. It uses both a command for the process and commands
 inside the program, and its `README.TXT` explains how to build and run
-it. [Section 12.6](PLI.md#126-dcls-command-routines-clipresent-and-the-rest)
+it. [Section 12.6](PLI-MANUAL.md#126-dcls-command-routines-clipresent-and-the-rest)
 of the PL/I manual and the FORTRAN manual's description of the system
 subroutines show the routines in each language. The *Utility Routines
 Manual*'s Example 4-1, in FORTRAN, runs on govax as printed.
@@ -6851,7 +6851,7 @@ decimal. `SET LANGUAGE PLI` does the same for a PL/I program, where
 `X.Y` is a member of a structure. In a program that was compiled with
 `PLI/DEBUG`, the variables, lines, and routines are known by their PL/I
 names (see [chapter 16 of the PL/I
-manual](PLI.md#16-listings-and-debugging), or `HELP PLI_Programs` in
+manual](PLI-MANUAL.md#16-listings-and-debugging), or `HELP PLI_Programs` in
 the debugger).
 
 ### A session
@@ -8148,7 +8148,7 @@ the following:
   `FTN$DATE_AND_TIME`, `FTN$SYSTEM_CLOCK`, `FTN$RANDOM_F` through `_H`,
   and `FTN$RANDOM_SEED`.
 
-The table in [section 6](FORTRAN.md#6-ftnrtl-the-run-time-library) of
+The table in [section 6](FORTRAN-MANUAL.md#6-ftnrtl-the-run-time-library) of
 the FORTRAN manual documents these routines in more detail. The VMS
 FORTRAN run-time library, FORRTL, is not provided. To run programs
 that were compiled with the DIGITAL FORTRAN compiler, you must supply
@@ -8212,7 +8212,7 @@ known difference in instruction behavior.
 
 - `HELP` at the `$` and `DBG>` prompts describes every command and
   qualifier.
-- `docs/FORTRAN.md` and `docs/PLI.md` are the user's manuals for the
+- `docs/FORTRAN.md` and `docs/PLI-MANUAL.md` are the user's manuals for the
   FORTRAN and PL/I compilers.
 - `docs/DEVIATIONS.md` lists the known differences from the VAX
   architecture and from VMS.
@@ -8410,7 +8410,7 @@ additions:
 
 Each source file begins with a comment that explains what the module
 does and how it works, written for readers who are learning Fortran 90
-and numerical methods. [Section 13](FORTRAN.md#fcalc-a-whole-program)
+and numerical methods. [Section 13](FORTRAN-MANUAL.md#fcalc-a-whole-program)
 of the FORTRAN manual has a table of the modules.
 
 In the govax source tree, the sources are `internal/fcalc/src/*.f90`.

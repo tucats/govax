@@ -58,7 +58,7 @@ manual's chapter 18 and the User's Guide's chapters 5 to 13 describe it:
 
 ## What must be carried forward
 
-- The ENVIRONMENT table, which PLI.md prints as a reference.
+- The ENVIRONMENT table, which PLI-MANUAL.md prints as a reference.
 - `PLI_FILE_DISPLAY`'s layout (A.12), which Phase 130's definition
   modules include.
 
@@ -130,7 +130,7 @@ Revised by the survey (A.19, question 15).
    files shared with a FORTRAN program, the manual's examples (COPY,
    TRUNC, PRINT_DATA, ADD_EMPLOYEE, NEW_SALARY, CHANGE_HEADER,
    BAD_RECORD, COPY_TO_RELATIVE, PRINT_PART, the STATE_FILE fragments).
-10. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on record I/O; PLI.md's
+10. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on record I/O; PLI-MANUAL.md's
     chapter and its ENVIRONMENT table; HELP PLI's topic.
 
 ## Progress log
@@ -193,7 +193,7 @@ Revised by the survey (A.19, question 15).
   opening both ways, the file TYPEd) and `recerr` (each check through a
   FILE VARIABLE, RMS$_IOP for a sequential DELETE, an unhandled NOTREC's
   report). Goldens: sema's `record.pli`, the IR's `records.pli`; the IR's
-  dump names a class VS descriptor. PLI.md's two compiler-message
+  dump names a class VS descriptor. PLI-MANUAL.md's two compiler-message
   examples, which showed READ and PUT EDIT as not implemented, now show a
   pseudovariable as GET's target (run on govax).
 - **2026-12-01:** Subtask 3, relative files and keys by number. sema:
@@ -397,7 +397,7 @@ Revised by the survey (A.19, question 15).
   file's block by its name alone, so an INTERNAL file and an EXTERNAL one
   of one name shared a block; an INTERNAL one's is now its declaration's
   (IR golden `filecells`).
-- **2026-12-01:** Subtask 10, close-out. PLI.md's chapter 11 (record
+- **2026-12-01:** Subtask 10, close-out. PLI-MANUAL.md's chapter 11 (record
   files and their opening, the four statements, keys and the OPTIONS,
   KEY, record IDs and fixed control and block I/O, ENVIRONMENT's table,
   sharing, the built-in subroutines and PLI_FILE_DISPLAY, the errors),

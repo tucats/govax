@@ -8,7 +8,7 @@ govax does it, with a small PL/I example followed through. It is written
 with the compiler, a phase at a time
 (`docs/planning/PHASE-119 - PLI support.md` lays out the program; its
 Part B holds the decisions this tour refers to). The user's side is the
-[govax PL/I User's Manual](PLI.md). The FORTRAN compiler has a tour of its
+[govax PL/I User's Manual](PLI-MANUAL.md). The FORTRAN compiler has a tour of its
 own, [Inside govax's FORTRAN](FORTRAN-INTERNALS.md); the two compilers
 share their shape, and this tour points to the FORTRAN one where a
 mechanism is the same.
@@ -206,7 +206,7 @@ and a jump to the routine. A program linked against the library calls
 the entry, never the routine, so the routines can move as the library
 grows while every entry stays where it was. That, with `GSMATCH=LEQUAL`
 in the options file, is what lets a program linked today run with a
-later library. The vector holds 87 entries, at offsets 0 to 688 (PLI.md's
+later library. The vector holds 87 entries, at offsets 0 to 688 (PLI-MANUAL.md's
 chapter 14 lists every one with its arguments): `PLIG$VERSION`
 (offset 0), `PLIG$STOP` (8), the first PUT LIST's calls, `PLIG$PUT_BEGIN`
 (16), `PLIG$PUT_ITEM` (24), and `PLIG$PUT_END` (32), which a program
@@ -832,7 +832,7 @@ more: a type with a precision or a length, dimensions, members, where the
 variable lives, who else may see it, its first values. This section is
 how Phase 121 turns declarations into storage, in the order sema does
 it. The program followed is the user's manual's GRADES.PLI
-([PLI.md, 5.1](PLI.md#51-an-example)):
+([PLI-MANUAL.md, 5.1](PLI-MANUAL.md#51-an-example)):
 
 ```pli
 %REPLACE STUDENTS BY 3;
@@ -1005,7 +1005,7 @@ declarations").
 
 **Layout** (`layoutStructure`) is done in *bits*, because a BIT member
 packs at the next free bit. Each member starts where the last ended, with
-no padding (govax's reading of the manuals, PLI.md section 17); a union's
+no padding (govax's reading of the manuals, PLI-MANUAL.md section 17); a union's
 members all start at the union's start; the structure's size is where the
 last member ended, rounded to a byte. CLASS's element is NAME's 5 bytes
 then SCORE's 3 words, 11 bytes, and the storage map shows it:
@@ -1137,7 +1137,7 @@ run while the program compiles, not when it runs: they declare
 variables of their own, compute with them, test them, loop by calling
 procedures, and write program text. The compiler proper never sees
 them; it sees what they leave. This section is how govax runs that
-language, in `internal/pli/prep` (the user's side is PLI.md's chapter 4,
+language, in `internal/pli/prep` (the user's side is PLI-MANUAL.md's chapter 4,
 and the package's `doc.go` has the rules statement by statement).
 
 A preprocessor is an **interpreter**: a program that runs another
@@ -1354,7 +1354,7 @@ DECIMAL(6,2): a new precision the compiler must know before the program
 runs, because it decides how many digits the sum is computed in, how
 wide PUT LIST writes it, and whether it can overflow. This section is
 how govax does arithmetic, from the type rules in sema to the VAX's
-packed decimal instructions (the user's side is PLI.md's chapter 6;
+packed decimal instructions (the user's side is PLI-MANUAL.md's chapter 6;
 `docs/planning/PHASE-123 - PLI arithmetic.md`'s Part A has the survey
 behind every rule).
 
@@ -1654,7 +1654,7 @@ VARYING; BIT(n), which may sit at any bit of a byte; and PICTURE, a
 number kept as the characters a picture edits it to. Every conversion
 among them and the numbers is defined (the 1983 manual's Appendix A), and
 a dozen built-in functions work on them. This section is how govax
-compiles them (the user's side is PLI.md's section 6.10;
+compiles them (the user's side is PLI-MANUAL.md's section 6.10;
 `docs/planning/PHASE-124 - PLI strings bits and pictures.md`'s Part A
 has the survey).
 
@@ -1820,7 +1820,7 @@ and LEAVE; its blocks are procedures and begin blocks, nested as deep as
 the program likes, each seeing the variables of the blocks around it,
 each procedure callable recursively, with parameters, a RETURNS type,
 ENTRY statements, and entry values that can be stored and called later.
-This section is how govax compiles them (the user's side is PLI.md's
+This section is how govax compiles them (the user's side is PLI-MANUAL.md's
 chapter 7; `docs/planning/PHASE-125 - PLI control flow and procedures.md`'s
 Part A has the survey).
 
@@ -1997,7 +1997,7 @@ Beyond AUTOMATIC and STATIC (section 5), PL/I has variables with no
 storage of their own (BASED, DEFINED), storage the program makes and
 gives back (ALLOCATE, FREE, CONTROLLED), pointers and offsets to reach
 it, and areas to put it in. This section is how govax compiles them (the
-user's side is PLI.md's chapter 8; `docs/planning/PHASE-126 - PLI
+user's side is PLI-MANUAL.md's chapter 8; `docs/planning/PHASE-126 - PLI
 storage classes and based data.md`'s Part A has the survey).
 
 The design in one sentence: **a reference carries where its storage is
@@ -2105,7 +2105,7 @@ when one happens in the block or anything it calls; REVERT cancels it;
 SIGNAL raises one; an ON-unit may end normally, go to a label outside
 itself, stop the program, or pass the condition on. This section is how
 govax builds them on VMS's own condition handling (the user's side is
-PLI.md's chapter 9; `docs/planning/PHASE-127 - PLI conditions.md`'s Part
+PLI-MANUAL.md's chapter 9; `docs/planning/PHASE-127 - PLI conditions.md`'s Part
 A has the survey).
 
 The design in one sentence: **a block with ON statements puts PLIGRTL's
@@ -2794,7 +2794,7 @@ the blocks moved.
 - **The corpus** (`testdata/pli`): `records`, `recerr`, `relfile`,
   `keyerr`, `indexed`, `envopt`, `recid`, `share`, `bifs`, and the
   manual's examples, `manseq`, `manrel`, `manpart`, and `manidx`, and
-  `partfile` (PLI.md's chapter 11 example). A program's `name.fdl` makes
+  `partfile` (PLI-MANUAL.md's chapter 11 example). A program's `name.fdl` makes
   an indexed file by CREATE/FDL before it runs.
 - **Other languages:** `TestPLIFortranShare` (`internal/console`)
   passes indexed and relative files between FORTRAN and PL/I programs.
@@ -3440,7 +3440,7 @@ power comes back in R0 (and R1); stored in a variable of an enclosing
 block, reached through the block's link, the link was loaded into R0
 first, over the result (`XNORM = SQRT(S)` in HESSENBERG's begin block
 stored garbage). `storeResult` holds the result's registers while the
-place is made. (2) The `RECURSIVE` option, which PLI.md said was read and
+place is made. (2) The `RECURSIVE` option, which PLI-MANUAL.md said was read and
 ignored, was NOTIMPL; it is now ignored, every procedure being able to
 call itself.
 
@@ -3913,7 +3913,7 @@ tree, a `*` member matched by one of its kind of any size.
 Two defects turned up on the way. PUT LIST of a structure with a
 POINTER or AREA member wrote it as a number (19.1 had refused only a
 noncomputational scalar), and a whole structure with REFER in it, which
-PLI.md said wasn't accepted, wasn't refused: it failed in the
+PLI-MANUAL.md said wasn't accepted, wasn't refused: it failed in the
 compiler. Both are now reported in sema.
 
 ### 19.5 Strings of computed length anywhere, and the small forms
@@ -4294,7 +4294,7 @@ path's call per item (A.4.3), `/CHECK`'s checks the optimizer could
 prove (A.6.4), and the optimizer's own list (A.6.5). Not planned: the
 terminal's RAB bits and ENVIRONMENT's unused options (A.4.4, A.4.5),
 real DST records and a direct object writer (A.6.6), VMS PLIRTL's
-conventions and FOR$ aliases in FTNRTL (A.7.1, A.7.2: PLI.md's 12.5
+conventions and FOR$ aliases in FTNRTL (A.7.1, A.7.2: PLI-MANUAL.md's 12.5
 gives the FTN$ names instead). The debugger still can't place a BASED
 array of computed bounds, a REFER'd structure, or the DEFINED forms of
 19.11. COMPLEX, IBM's C1, is Phase 136's. *(Resolved in Phase 136:

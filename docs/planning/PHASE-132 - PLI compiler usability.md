@@ -127,7 +127,7 @@ From Part A's A.9, as reviewed.
 11. **STEP, breaks, and SHOW CALLS by PL/I line**, and the debugger's
     source view. (done 2026-12-01; with subtask 10, one commit, since each
     one's tests need the other)
-12. **Close-out**: PLI.md's chapter 16 (and 3, 13), PLI-INTERNALS.md's
+12. **Close-out**: PLI-MANUAL.md's chapter 16 (and 3, 13), PLI-INTERNALS.md's
     section, HELP PLI, MANUAL.md where the debugger is described. (done 2026-12-01)
 
 ## Progress log
@@ -184,7 +184,7 @@ From Part A's A.9, as reviewed.
     no line, as FORTRAN's keep no line.
   - **IR:** a SELECT with no WHEN true and no OTHERWISE marks its ERROR
     call with the SELECT statement's line; it had been the last WHEN's.
-  - **Ours, unconfirmed** (in PLI.md's chapter 17): ON-units as
+  - **Ours, unconfirmed** (in PLI-MANUAL.md's chapter 17): ON-units as
     `BEGIN%n` (the author's answer 2); a statement's line is the one it
     starts on, its label's; the SELECT's ERROR at the SELECT line.
   - **Tests:** `dbgtable_test.go`; `TestPLITracebackTable` (govax's
@@ -205,7 +205,7 @@ From Part A's A.9, as reviewed.
     VMS 7.1 logs show (`testdata/ftn86/vax/ftn86.log`,
     `testdata/tb70/vax/tb70.log`: `abs PC\r\n`, then the blank line), and
     `corevms/traceback.go` copies it on purpose. Not a deviation.
-  - **Docs:** PLI.md's chapter 13 (the source lines, the marker, a
+  - **Docs:** PLI-MANUAL.md's chapter 13 (the source lines, the marker, a
     traceback) and both MACRO examples' headers; chapter 17; PLI-INTERNALS
     (the driver, 9.2); the corpus README.
 - **2026-12-01:** The `\r` ending the traceback's heading line, which the
@@ -241,7 +241,7 @@ From Part A's A.9, as reviewed.
     `TestPLICompilerBug`, `TestPLIThenMacro` (cmd/govax), and
     `TestPLITracebackLines` gained a by-MACRO case; its `/DEBUG` cases use
     `PLI/MACRO/NOOBJECT` and `MACRO/DEBUG` until `/DEBUG` exists.
-  - **Docs**: PLI.md (chapters 1 to 3, the examples, 13), HELP PLI (its
+  - **Docs**: PLI-MANUAL.md (chapters 1 to 3, the examples, 13), HELP PLI (its
     overview was stale too: it still listed `/OPTIMIZE` as to come),
     MANUAL.md's PL/I section and `govax pli`, PLI-INTERNALS.md, and
     Phase 119's Decisions 3 and 17 marked.
@@ -291,7 +291,7 @@ From Part A's A.9, as reviewed.
   - **Tests**: `internal/pli/listing` (the heading, levels and marks,
     messages in place, the controls, %NOLIST_INCLUDE, statistics, the
     keywords), `TestPLIListing`, `TestDispatch_pli`, `TestPLICommand`.
-  - **Docs**: PLI.md's 3, 4.9, and 16.1, HELP PLI, MANUAL.md's `govax
+  - **Docs**: PLI-MANUAL.md's 3, 4.9, and 16.1, HELP PLI, MANUAL.md's `govax
     pli`.
   - **Found on the way**: the merge commit before this subtask had left
     conflict markers in `internal/dclcmd/pli_test.go` (the dclcmd tests
@@ -308,7 +308,7 @@ From Part A's A.9, as reviewed.
   (none before `,` `;` `)`, after `(`, around `.` and `->`, or before a
   `(` after a name), since the source's spacing is gone by then. A
   statement's tokens on a later line are under that line. The layout is
-  ours (no figure survives). Tests: `TestReplacements`. PLI.md's 16.1.
+  ours (no figure survives). Tests: `TestReplacements`. PLI-MANUAL.md's 16.1.
 - **2026-12-01:** Subtask 6, the storage map and `/CROSS_REFERENCE`.
   - **The map** (`listing/storagemap.go`, built by `pli/mapinput.go`):
     per block, Figure A-2's columns (name, storage, size in `by` or `bi`,
@@ -344,7 +344,7 @@ From Part A's A.9, as reviewed.
     time; entry and file constants are "constant" storage.
   - **Tests**: `TestStorageMap`, `TestCrossReference`, `TestPLIListing`'s
     `/CROSS_REFERENCE` case, `TestDispatch_pli`, `TestPLICommand`.
-  - **Docs**: PLI.md's 3 and 16.2, HELP PLI, MANUAL.md.
+  - **Docs**: PLI-MANUAL.md's 3 and 16.2, HELP PLI, MANUAL.md.
 - **2026-12-01:** Subtask 7, `/CHECK`.
   - **IR** (`ir/lowercheck.go`, `ir.Options.CheckBounds`): each computed
     subscript is held in a temporary and compared with its dimension's
@@ -370,7 +370,7 @@ From Part A's A.9, as reviewed.
   - **Tests**: the variants corpus's `checks` (built `/CHECK` and
     `/CHECK=BOUNDS/NOOPTIMIZE`), `TestCheckKeywords`, `TestPLIListing`'s
     `/CHECK=OVERFLOW`, `TestPLICommand`.
-  - **Docs**: PLI.md's 3, 9.7, and 16.3, HELP PLI, MANUAL.md, the
+  - **Docs**: PLI-MANUAL.md's 3, 9.7, and 16.3, HELP PLI, MANUAL.md, the
     corpus README.
 - **2026-12-01:** Subtask 8, `/WARNINGS`, `/ERROR_LIMIT`, `/MACHINE_CODE`.
   - **`/[NO]WARNINGS`** (id 3413): the command leaves warnings off
@@ -401,7 +401,7 @@ From Part A's A.9, as reviewed.
   - **`govax pli`**: `--no-warnings`, `--error-limit`, `--machine-code`.
   - **Tests**: `TestMachineCode`, `TestErrorLimit`,
     `TestPLIMessagesQualifiers`, `TestPLICommand`.
-  - **Docs**: PLI.md's 3 and 16.4, HELP PLI, MANUAL.md.
+  - **Docs**: PLI-MANUAL.md's 3 and 16.4, HELP PLI, MANUAL.md.
 - **2026-12-01:** Subtask 9, `/DEBUG`'s table (Decision 7).
   - **The shared leaf** `internal/dbgtable` now holds the table's grammar
     (`table.go`: `Prefix`, `PlaceKind` and `Place`, `Bound`, their
@@ -433,7 +433,7 @@ From Part A's A.9, as reviewed.
   - **Tests**: `TestPLITable` (dbgtable), `TestDebugTable` (pli, both
     optimizer modes), `TestPLIDebug`, `TestPLITracebackLines`' new
     `PLI/DEBUG` case, `TestPLICommand`.
-  - **Docs**: PLI.md's 3 and 13, HELP PLI, MANUAL.md.
+  - **Docs**: PLI-MANUAL.md's 3 and 13, HELP PLI, MANUAL.md.
 - **2026-12-01:** Subtasks 10 and 11, the debugger on PL/I programs. One
   commit: the variables' tests need a break past a routine's prologue
   (11), and the lines' tests read variables (10).
@@ -485,15 +485,15 @@ From Part A's A.9, as reviewed.
   - **Tests**: `TestPLIVariables` (both optimizer modes),
     `TestPLILinesAndSteps`, `TestPLIBreakAtLine`; FORTRAN's debugger tests
     unchanged.
-  - **Docs**: PLI.md's 16.5 (a session run on govax) and 16.2 (SHAPES's
+  - **Docs**: PLI-MANUAL.md's 16.5 (a session run on govax) and 16.2 (SHAPES's
     source), the debugger's HELP PLI_Programs and SET LANGUAGE, MANUAL.md.
 - **2026-12-01:** Subtask 12, the close-out. PLI-INTERNALS.md's section 16
   (the listing, `/CHECK`, the table, the debugger, the tests, what's
   left), its forward references to "Phase 132's listing" made present;
-  PLI.md's chapter 3's stale "still to come" list replaced by the
+  PLI-MANUAL.md's chapter 3's stale "still to come" list replaced by the
   `govax pli` options, chapter 16 complete (16.1 to 16.5); HELP PLI's
   overview; PLAN.md's index row; this doc's status and "Where things
-  stand". Each subtask had written its own PLI.md, HELP, and MANUAL.md
+  stand". Each subtask had written its own PLI-MANUAL.md, HELP, and MANUAL.md
   parts as it went.
 
 # Part A — the survey (2026-12-01)
@@ -763,7 +763,7 @@ status value associated with the error".
 - `/NOOBJECT/NOMACRO` compiles only (the manual's "check the source
   program only for errors"). `/OBJECT=file` and `/MACRO=file` name the
   outputs.
-- **Phase 119's Decision 3 and 17 and PLI.md's chapter 13 change**, as do
+- **Phase 119's Decision 3 and 17 and PLI-MANUAL.md's chapter 13 change**, as do
   every test and example that expects `PLI FOO` to make `FOO.MAR`. The
   `govax pli` subcommand follows the DCL command (`--macro` for the
   `.MAR` file, `--no-object`).
@@ -888,7 +888,7 @@ These replace 2 to 8 in the list above once reviewed.
 11. **STEP, breaks, and SHOW CALLS by PL/I line**, and the debugger's
     source view. (done 2026-12-01; with subtask 10, one commit, since each
     one's tests need the other)
-12. **Close-out**: PLI.md's chapter 16 (and 3, 13), PLI-INTERNALS.md's
+12. **Close-out**: PLI-MANUAL.md's chapter 16 (and 3, 13), PLI-INTERNALS.md's
     section, HELP PLI, MANUAL.md where the debugger is described.
 
 ## A.10 Questions for the review

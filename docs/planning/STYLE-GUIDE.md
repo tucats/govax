@@ -1,9 +1,9 @@
 # Writing style for govax's manuals
 
 This guide describes the style of govax's user documentation: MANUAL.md,
-PLI.md, FORTRAN.md, and the other documents in `docs/` that a user
+PLI-MANUAL.md, FORTRAN-MANUAL.md, and the other documents in `docs/` that a user
 reads. It was drawn from two editing passes, MANUAL.md's (December 2026)
-and PLI.md's (PLI-GUIDE.md, December 2026), which took prose written in a
+and PLI-MANUAL.md's (PLI-GUIDE.md, December 2026), which took prose written in a
 compressed, idiosyncratic voice and brought it to conventional
 technical-writing standards. The INTERNALS documents and the phase docs
 are written for developers and may stay more informal, but the
@@ -23,7 +23,7 @@ that translates cleanly, and that says exactly one thing per sentence.
   between sections is not.
 - **Anchors follow headings.** When a heading changes, update its
   table-of-contents entry and every `#anchor` link to it, in the same
-  document and in the others (`grep -rn 'PLI.md#' docs/`).
+  document and in the others (`grep -rn 'PLI-MANUAL.md#' docs/`).
 - **Facts don't change.** If a sentence is wrong, fix it and say so in
   the commit or to the reviewer; don't let a rewording slip in a
   correction unannounced.
@@ -167,7 +167,7 @@ Other conventions:
   "Where the manual does not specify a rule, govax makes the following
   choices:", then list them. Name the source of each rule (the 1983
   manual, the User's Guide, IBM PL/I).
-- In PLI.md and FORTRAN.md, cite no phase numbers (see CLAUDE.md).
+- In PLI-MANUAL.md and FORTRAN-MANUAL.md, cite no phase numbers (see CLAUDE.md).
 
 ## Checklist for a rewrite
 

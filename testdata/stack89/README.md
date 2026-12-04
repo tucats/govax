@@ -1,6 +1,6 @@
 # The user stack under recursion
 
-`docs/PHASE-89 - reentrant FORTRAN.md`'s subtask 9: FORTRAN programs whose
+`docs/PHASE-89 - reentrant FORTRAN-MANUAL.md`'s subtask 9: FORTRAN programs whose
 stack frames are large, or whose recursion never ends, run by
 `internal/console/stack89_test.go` in both paging modes (with paging on, on
 a page file of the default 32,768 blocks).

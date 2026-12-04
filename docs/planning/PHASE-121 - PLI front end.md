@@ -129,7 +129,7 @@ Revised by the survey (A.10, question 9) and accepted at its review.
     initialized tables, and `testdata/pli/modules` for EXTERNAL variables
     shared between compilations.
 11. **Close-out** (done 2026-11-30): PLI-INTERNALS.md's section on declarations and scope;
-    PLI.md's declarations chapter and its "Differences" entries (packed
+    PLI-MANUAL.md's declarations chapter and its "Differences" entries (packed
     members, the psect choices).
 
 # Part A — the survey (2026-11-30)
@@ -778,7 +778,7 @@ check until `/CHECK`).
    disagree?
 7. **Packed members** (A.8): no padding in structures, unaligned BIT
    members at the next bit, from `$STSDEF` and the REFER figure, recorded
-   as unconfirmed in PLI.md's "Differences"?
+   as unconfirmed in PLI-MANUAL.md's "Differences"?
 8. **`%REPLACE` in a new `internal/pli/prep`** (A.7) between the lexer
    and the parser, which Phase 122 grows into the preprocessor, rather
    than in the source pass?
@@ -819,7 +819,7 @@ questions:
 6. **Psects** as A.8 proposes: Table 18-2's EXTERNAL psects (LONG),
    `$DATA` for INTERNAL STATIC, `$PDATA` for INTERNAL READONLY, GLOBALDEF
    in `$DATA` with the INTERNAL STATIC attributes unless a psect is named.
-7. **Structures packed**, recorded as unconfirmed in PLI.md's
+7. **Structures packed**, recorded as unconfirmed in PLI-MANUAL.md's
    "Differences".
 8. **`%REPLACE` in a new `internal/pli/prep`** between the lexer and the
    parser, which Phase 122 grows into the preprocessor.
@@ -840,7 +840,7 @@ storage class (frame, `$DATA`, `$PDATA`, EXTERNAL sections, GLOBALDEF,
 GLOBALREF, VALUE) compile for the subset's types. The corpus has
 `arrays`, `structs`, `initial`, `statics`, `stock`, and `calendar`, and
 `testdata/pli/modules` (`TestPLIModules`) links separate compilations.
-PLI.md's chapter 5 and section 17's entries, PLI-INTERNALS.md's section
+PLI-MANUAL.md's chapter 5 and section 17's entries, PLI-INTERNALS.md's section
 5, and HELP PLI describe it.
 
 Left for later phases, each `NOTIMPL` naming it until then:
@@ -877,7 +877,7 @@ Left for later phases, each `NOTIMPL` naming it until then:
   VALUEINIT), EXTINITIAL compared as text, a signed `%REPLACE` value in
   parentheses, a computed INITIAL factor stopping quietly, overlapping
   INITIAL in a STATIC union, and a descriptor with no data type taking
-  FIXED BINARY(31) without a warning. PLI.md's section 17 lists those a
+  FIXED BINARY(31) without a warning. PLI-MANUAL.md's section 17 lists those a
   program can see.
 
 ## Progress log
@@ -1288,8 +1288,8 @@ Left for later phases, each `NOTIMPL` naming it until then:
   reaches it. Goldens: `sema/testdata/initial.pli` (every rule; its
   NOTIMPL cases moved out of `notimpl.pli`), `ir` and `codegen`'s
   `initial.pli`; `testdata/pli/initial.pli` runs in both loaders, its
-  output worked from PLI.md's LIST layout (by a small script, checked
-  against `arrays.out`) and right the first time. Docs: PLI.md's section
+  output worked from PLI-MANUAL.md's LIST layout (by a small script, checked
+  against `arrays.out`) and right the first time. Docs: PLI-MANUAL.md's section
   4 (`%REPLACE`) and section 2's list, PLI-INTERNALS.md's "The
   preprocessor's place", the corpus README.
 - **2026-11-30:** Subtask 9, storage of every class (`sema/storage.go`,
@@ -1373,10 +1373,10 @@ Left for later phases, each `NOTIMPL` naming it until then:
   changed `complete`, `scope`, `notimpl`, and `structerrors`), `ir` and
   `codegen`'s `statics.pli`; `testdata/pli/statics.pli` runs in both
   loaders, LINK finding `SS$_NORMAL` in the system's symbols, its output
-  worked from PLI.md's LIST layout (one line of the hand-worked file was
+  worked from PLI-MANUAL.md's LIST layout (one line of the hand-worked file was
   wrong, FIXED BINARY(15)'s width, 9: fixed in the expected file, not the
   compiler). EXTERNAL variables shared between two compilations are
-  subtask 10's `testdata/pli/modules`. Docs: PLI.md's section 2 list,
+  subtask 10's `testdata/pli/modules`. Docs: PLI-MANUAL.md's section 2 list,
   section 13's STATIC sections and map, and section 17's sections and
   VALUE entries; the corpus README.
 - **2026-11-30:** Subtask 10, end to end. Two programs join
@@ -1404,7 +1404,7 @@ Left for later phases, each `NOTIMPL` naming it until then:
   manual says the same of every member attribute), so a structure LIKE an
   initialized array of structures gets lists too long for its undimensioned
   members, TOOMANYINIT: the compiler is right, and `stock.pli` declares its
-  spare structure by hand (worth a line in PLI.md's declarations chapter,
+  spare structure by hand (worth a line in PLI-MANUAL.md's declarations chapter,
   subtask 11). And a major structure whose name clashed (ENTRYDECL, DUPDECL)
   left each of its members a NOLEVELONE of its own; `declOne` now leaves the
   structure being declared empty but not nil, so its members are passed over
@@ -1413,7 +1413,7 @@ Left for later phases, each `NOTIMPL` naming it until then:
   one compilation an EXTERNAL name's declarations must all have the same
   INITIAL values (EXTINITIAL, 9.4), so `A+B` with the values only in B is an
   error; separate compilations are the way to give them in one module.
-- **2026-11-30:** Subtask 11, the close-out. PLI.md's chapter 5 written
+- **2026-11-30:** Subtask 11, the close-out. PLI-MANUAL.md's chapter 5 written
   (an example, GRADES.PLI, run on govax; DECLARE and its abbreviations,
   factoring, Table 8-1's defaults, conflicts with a compilation's
   messages; blocks and scope; arrays; structures, LIKE and its INITIAL
@@ -1421,7 +1421,7 @@ Left for later phases, each `NOTIMPL` naming it until then:
   between compilations), with section 17's new entries (packed
   structures, bounds, SUBRANGE, structures' names, LIKE, INITIAL, EXTERNAL
   agreement, undeclared parameters, contextual declarations) and chapter
-  2's list pointing to it. At the author's direction PLI.md's prose cites
+  2's list pointing to it. At the author's direction PLI-MANUAL.md's prose cites
   no phase numbers (the placeholder chapters keep theirs as reminders):
   what isn't compiled is "not yet compiled (`NOTIMPL`)". PLI-INTERNALS.md's
   section 5 follows GRADES.PLI through `%REPLACE`, attribute sets,

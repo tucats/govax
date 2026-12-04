@@ -14,7 +14,7 @@ Complex arithmetic data, from IBM's PL/I (*Enterprise PL/I for z/OS Language
 Reference*, "REAL and COMPLEX attributes", the arithmetic operations, the
 conversions, the C format item, and the built-ins COMPLEX, CONJG, IMAG, REAL),
 fitted to VAX-11 PL/I as GET and PUT DATA were: accepted without remark, listed
-in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
+in PLI-MANUAL.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
 
 - **Declarations**: the COMPLEX attribute (CPLX) on FIXED BINARY, FIXED
   DECIMAL, FLOAT BINARY, and FLOAT DECIMAL, with REAL its default; COMPLEX
@@ -81,7 +81,7 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
 
 ## What must be carried forward
 
-- PLI.md's chapter 19 entry and a section of its own; PLI-INTERNALS.md's
+- PLI-MANUAL.md's chapter 19 entry and a section of its own; PLI-INTERNALS.md's
   section; HELP PLI.
 
 ## Open questions (for the survey)
@@ -251,7 +251,7 @@ in PLI.md's chapter 19, each fitting to VAX-11 PL/I marked **govax**.
   Durand-Kerner method, a RETURNS(COMPLEX ...) function evaluating it, and
   a radix-2 FFT of eight samples and its inverse, the twiddles
   COMPLEX(COS, SIN), each value in thousandths (worked by Python: the roots
-  1±i and 2±3i, the DFT by its sums). Documents: PLI.md's new 6.11
+  1±i and 2±3i, the DFT by its sums). Documents: PLI-MANUAL.md's new 6.11
   (declarations, constants, arithmetic, comparison, the built-ins,
   conversions, I/O, debugging), chapter 19's entry, 10.6's C item, 14's
   PLIRTL_COMPLEX routines and the class 192 descriptor, 16.5's EXAMINE and
@@ -448,7 +448,7 @@ to probe.
 2. **Complex FIXED `/`**: IBM's formula exactly, the denominator
    `C**2 + D**2` computed in FIXED, so a quotient whose divisor's squares
    overflow is FIXEDOVERFLOW where the quotient itself would fit: "the
-   computational conditions can be raised". PLI.md says so.
+   computational conditions can be raised". PLI-MANUAL.md says so.
 3. **The mathematical built-ins**: A.5's table. Complex SQRT, EXP, LOG,
    SIN, COS, TAN, SINH, COSH, TANH, ATAN (one argument), and ATANH; the
    rest real only.
@@ -539,5 +539,5 @@ to probe.
    PLIG$CVT_FROM_TEXT's complex forms.
 7. **Stream I/O**: LIST, EDIT's C item, DATA. (done 2026-12-02)
 8. **The debugger.** (done 2026-12-02)
-9. **Close-out**: PLI.md (chapter 19 and a section of its own),
+9. **Close-out**: PLI-MANUAL.md (chapter 19 and a section of its own),
    PLI-INTERNALS.md, HELP PLI, the corpus and its showcase.

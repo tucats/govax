@@ -32,9 +32,9 @@ one as `planning/PHASE-nn - topic.md`.
   command, procedures, MACRO, LINK, LIBRARY, RUN, the debugger. Its examples were run
   on govax; when a change alters a command, a message, or an example's output, update
   it too.
-- `docs/FORTRAN.md` and `docs/PLI.md` — the FORTRAN and PL/I user's manuals (a phase
-  doc's "MANUAL.md's 14.n" is FORTRAN.md's section n). Update them as MANUAL.md.
-  PLI.md's prose cites no phase numbers.
+- `docs/FORTRAN-MANUAL.md` and `docs/PLI-MANUAL.md` — the FORTRAN and PL/I user's manuals (a phase
+  doc's "MANUAL.md's 14.n" is FORTRAN-MANUAL.md's section n). Update them as MANUAL.md.
+  PLI-MANUAL.md's prose cites no phase numbers.
 - `docs/FORTRAN-INTERNALS.md` and `docs/PLI-INTERNALS.md` — guided tours of each
   compiler and its run-time library, a section per phase.
 - `docs/VAX-VMS-INTERNALS.md` — a standalone tutorial on how govax is a VAX and gives

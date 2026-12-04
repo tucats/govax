@@ -96,7 +96,7 @@ Left for later, and logged where found:
   - an AST's variable is safe only if its address goes out (answer 3);
   - two raises of one expression may be one (Decision 6).
 
-  PLI.md's chapter 15 tells a programmer these.
+  PLI-MANUAL.md's chapter 15 tells a programmer these.
 - **Real MACRO hasn't assembled `/OPTIMIZE`'s output.** The bounds are
   held to govax's MACRO (`TestBoundsHold`), as FORTRAN's were until Phase
   86's VMS round. Phase 133's milestone program is to be run both ways
@@ -559,7 +559,7 @@ The survey's decisions drew no objection, and stand.
     tuned by hand as the corpus measures them, held to the existing
     oracles. No new entry points, so GSMATCH stays as it is.
 12. **Close-out** (done 2026-12-01): the gains against this survey's
-    tables, `/OPTIMIZE` the default, PLI-INTERNALS.md's section, PLI.md's.
+    tables, `/OPTIMIZE` the default, PLI-INTERNALS.md's section, PLI-MANUAL.md's.
 
 ## Superseded: the provisional subtasks (2026-11-29)
 
@@ -610,7 +610,7 @@ allocation. 7. Loop forms and decimal and string strength reduction.
     computed outside govax. The survey's `ledger` kernel is now
     `interest`, since the corpus has a `ledger.pli` and the harness names
     programs by file name.
-  - **Docs.** HELP PLI, PLI.md, and MANUAL.md's synopsis now describe
+  - **Docs.** HELP PLI, PLI-MANUAL.md, and MANUAL.md's synopsis now describe
     `/OPTIMIZE` and the flags.
 - **2026-12-01:** Subtask 3, rotated loops and the instruction passes.
   - **`internal/flow`** is the graph, its dominators, and its natural
@@ -926,8 +926,8 @@ allocation. 7. Loop forms and decimal and string strength reduction.
     with it (`go test ./...`), and no PL/I test runs over 30 seconds
     (`tools/testtimes`, 361 tests).
   - **Docs:**
-    - HELP PLI and PLI.md's chapter 3 give the default;
-    - PLI.md's chapter 15 says what `/OPTIMIZE` does and what it doesn't
+    - HELP PLI and PLI-MANUAL.md's chapter 3 give the default;
+    - PLI-MANUAL.md's chapter 15 says what `/OPTIMIZE` does and what it doesn't
       change;
     - PLI-INTERNALS.md's chapter 15 is the optimizer, pass by pass;
     - PERFORMANCE.md has GOVAX$PLIRTL's study;

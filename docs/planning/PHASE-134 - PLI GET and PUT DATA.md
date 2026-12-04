@@ -31,7 +31,7 @@ GOVAX$PLIRTL:
 - **the NAME condition** (`ON NAME(f)`, VMS's own `PLI$_NAME`), its
   implicit action (a message, and the GET goes on), and **DATAFIELD**,
   the field that raised it;
-- **PLI.md** says what is govax's extension, and the compiler's LEFTOUT
+- **PLI-MANUAL.md** says what is govax's extension, and the compiler's LEFTOUT
   for DATA goes.
 
 ## Non-goals
@@ -70,8 +70,8 @@ GOVAX$PLIRTL:
 ## What must be carried forward
 
 - The output layout of PUT DATA, govax's (unconfirmed by any VAX), into
-  PLI.md's "Differences from VAX-11 PL/I".
-- PLI.md's new section, "What govax PL/I has that VAX-11 PL/I doesn't"
+  PLI-MANUAL.md's "Differences from VAX-11 PL/I".
+- PLI-MANUAL.md's new section, "What govax PL/I has that VAX-11 PL/I doesn't"
   (the review's answer 2), which later extensions, if any, join.
 
 ## Design notes
@@ -120,8 +120,8 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
 7. **End to end** (done 2026-12-02): IBM's examples (A.12) and the corpus programs; a
    program that writes with PUT DATA and reads its own output back with
    GET DATA, through a file and through STRING.
-8. **Close-out** (done 2026-12-02): PLI.md's section on data-directed I/O (in chapter
-   10); a new PLI.md section, "What govax PL/I has that VAX-11 PL/I
+8. **Close-out** (done 2026-12-02): PLI-MANUAL.md's section on data-directed I/O (in chapter
+   10); a new PLI-MANUAL.md section, "What govax PL/I has that VAX-11 PL/I
    doesn't", with GET DATA and PUT DATA (and NAME and DATAFIELD) as its
    first entry; PUT DATA's layout choices in "Differences from VAX-11
    PL/I"; PLI-INTERNALS.md's section 18, HELP
@@ -135,7 +135,7 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
   forward references in Phases 119 to 129 and 133 changed). The survey
   (Part A) written, and reviewed by the author the same day: every
   recommendation accepted, but no informational message at each use
-  (a PLI.md section of govax's extensions instead), and subscripted
+  (a PLI-MANUAL.md section of govax's extensions instead), and subscripted
   items allowed in PUT DATA, not GET DATA ("The review"). Subtask 1
   done; implementation waits for the author's go-ahead.
 - **2026-12-02:** Subtask 2, the front end. The parser keeps `DATA` and
@@ -189,7 +189,7 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
   item longer than a line left no column). The name is passed as a class
   S descriptor rather than A.8's counted string, as every other text the
   compiler hands GOVAX$PLIRTL is. The module is in the options file,
-  BUILDPLIRTL.COM, PLI.md's build listing and routine table, and the
+  BUILDPLIRTL.COM, PLI-MANUAL.md's build listing and routine table, and the
   system volume's test; PCALC.EXE relinked. The IR (`ir/lowerdata.go`):
   `ctlData`, and for each PUT DATA item, `PLIG$IO_PUT_NAME` then
   `PLIG$IO_PUT` per scalar, in PUT LIST's order: a whole array of
@@ -319,10 +319,10 @@ Proposed by the survey (A.13, question 14) and accepted by the review.
   and written again: the same values, FLOAT ones exactly (the written
   digits are enough to give back the same F, D, and G values for these).
   The expected output of all three worked from A.5's layout and the
-  conversion rules (PLI.md's 3), not copied from a run. Nothing in the
+  conversion rules (PLI-MANUAL.md's 3), not copied from a run. Nothing in the
   compiler or GOVAX$PLIRTL needed changing.
 
-- **2026-12-02:** Subtask 8, the close-out. PLI.md: section 10.10,
+- **2026-12-02:** Subtask 8, the close-out. PLI-MANUAL.md: section 10.10,
   "Data-directed input and output: GET DATA and PUT DATA" (marked govax's
   extension; the list's rules, the default list, PUT DATA's layout, GET
   DATA's syntax, NAME and its message, GET STRING's ERROR); NAME(file) in
@@ -348,7 +348,7 @@ action; six corpus programs (`dataput`, `dataget`, `dataname`, `datadef`,
 
 Follow-ups, none blocking:
 
-- **Unconfirmed choices** (each in its subtask's log entry and PLI.md's
+- **Unconfirmed choices** (each in its subtask's log entry and PLI-MANUAL.md's
   chapter 17): PUT DATA's spacing; DATAFIELD's text for a value that goes
   on to a later line (its first line's part is lost) and for bad syntax
   (`A B=9` is one bad assignment); NAME's message shape and FILENAME
@@ -653,7 +653,7 @@ learns NAME. GSMATCH's minor id is raised with the new entries.
 **Alternatives:**
 
 1. **As proposed**: always accepted, documented as a govax extension in
-   PLI.md's "Differences".
+   PLI-MANUAL.md's "Differences".
 2. **Behind a qualifier** (say `PLI/EXTEND=DATA`, govax's own), so the
    default compiler stays strictly VAX-11 PL/I and DATA stays LEFTOUT
    without it. VAX-11 PL/I had no `/STANDARD`-like qualifier to borrow.
@@ -666,7 +666,7 @@ learns NAME. GSMATCH's minor id is raised with the new entries.
 The survey recommends **1 with 3's message**: the feature is useful,
 self-contained, and additive; the message keeps the dialect's line
 visible. It recommends keeping the default list. *(The review chose 1
-without the message, the default lists kept; PLI.md's section of
+without the message, the default lists kept; PLI-MANUAL.md's section of
 govax's extensions keeps the line visible instead.)*
 
 ## A.11 New pieces
@@ -687,7 +687,7 @@ govax's extensions keeps the line visible instead.)*
   `plirtl_condition.mar`'s tables and the main handler's default,
   `CTL_DATA` in `plirtl_stream.mar`; GSMATCH's minor id raised;
   `go generate ./internal/plirtl` and `TestCommittedImage`.
-- **Documents**: PLI.md's "Data-directed input and output" in chapter
+- **Documents**: PLI-MANUAL.md's "Data-directed input and output" in chapter
   10, marked as govax's extension, with an entry in chapter 17;
   PLI-INTERNALS.md's section 18 (the table and the dispatch, for a
   reader learning how a compiler hands names to a run-time library);
@@ -728,7 +728,7 @@ too, to show VAX-11 PL/I's:
    to Decision 1, bounded as A.2 says? Or one of A.10's alternatives
    (behind a qualifier; PUT DATA only; not at all)?
 2. **Visibility**: an informational `%PLIG-I-EXTENSION` at each DATA
-   statement (A.10's 3), or silent acceptance with only PLI.md's note?
+   statement (A.10's 3), or silent acceptance with only PLI-MANUAL.md's note?
 3. **The default list** kept (A.6), with the optimizer's pessimism for
    blocks that use it (A.9)?
 4. **NAME's ONCODE** VMS's `PLI$_NAME`, its implicit action a warning
@@ -760,7 +760,7 @@ The author's answers:
 1. **The fit**: yes. GET DATA and PUT DATA are supported fully, the
    forms with no data list included, as an acceptable exception to
    Decision 1's rule against IBM-only features.
-2. **Visibility**: no message at each use. PLI.md says the feature is an
+2. **Visibility**: no message at each use. PLI-MANUAL.md says the feature is an
    extension, in a new section, "What govax PL/I has that VAX-11 PL/I
    doesn't", with at least a bullet for GET DATA and PUT DATA, ready for
    any later extensions.

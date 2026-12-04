@@ -128,7 +128,7 @@ Revised by the survey (A.14; A.15, question 13).
 9. **End to end** (done 2026-12-01): programs that recover from overflow and zero division,
    a recursive search abandoned by a GOTO, FINISH cleanup, traceback of
    an unhandled condition.
-10. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on conditions; PLI.md's
+10. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on conditions; PLI-MANUAL.md's
     chapter; HELP PLI's topic.
 
 ## Progress log
@@ -228,7 +228,7 @@ Revised by the survey (A.14; A.15, question 13).
   routine "an external procedure"; now a begin block, an internal
   procedure, and an ON-unit are named so. Corpus: `conds.pli` (both
   paging modes); goldens `conditions` in sema (every message), ir, and
-  codegen; `statements` changed. PLI.md's 9.1 to 9.3, and 6.9.
+  codegen; `statements` changed. PLI-MANUAL.md's 9.1 to 9.3, and 6.9.
 - **2026-12-01:** Subtask 4, the condition built-ins. ON-units were
   nested blocks from subtask 3 (VAXCONDITION and ANYCONDITION too); here
   ONCODE(), ONARGSLIST(), ONFILE(), and ONKEY() (sema's `onBuiltin`, four
@@ -247,7 +247,7 @@ Revised by the survey (A.14; A.15, question 13).
   Vector entries 264 to 280, GSMATCH 1,12. SS$_UNWIND reaching an
   ON-unit needs an unwind, so it is tested with subtask 5's non-local
   GOTO. Corpus: `oncode.pli` (both paging modes); goldens `conditions` in
-  sema, ir, and codegen extended. PLI.md's 9.3.
+  sema, ir, and codegen extended. PLI-MANUAL.md's 9.3.
 - **2026-12-01:** Subtask 5, non-local GOTO. sema: a GOTO to a label of
   a block around its own (`Goto.Block`), a constant element of an outer
   label array (a computed subscript NOTIMPL), and an outer label as a
@@ -277,7 +277,7 @@ Revised by the survey (A.14; A.15, question 13).
   testing: NOTIMPL's "a ENTRY value" (now `diag.Article`). Corpus:
   `nonlocal.pli` (both paging modes); goldens `nonlocal` in ir and
   codegen, sema's `gotos` and `conditions`, codegen's `gotos` (PLIG$GOTO).
-  PLI.md's 7.3 and 9.4.
+  PLI-MANUAL.md's 7.3 and 9.4.
 - **2026-12-01:** Subtask 6, completion and conditions inside ON-units.
   RESIGNAL was subtask 3's. **Faults** (revisiting A.9 and question 6's
   guard, which would end a loop whose ON-unit mends a divisor and meets
@@ -302,7 +302,7 @@ Revised by the survey (A.14; A.15, question 13).
   image, the name PLIG$HANDLER is the routine, not the vector entry a
   program's frames hold, so the vector has a global label of its own for
   it, PLIG$$HANDLER_ENTRY. Checked with /G_FLOAT too (DIVG, DIVH).
-  Corpus: `onfaults.pli` (both paging modes). PLI.md's 9.4.
+  Corpus: `onfaults.pli` (both paging modes). PLI-MANUAL.md's 9.4.
 - **2026-12-01:** Subtask 7, the main procedure's default handling and
   FINISH. Every main procedure now has PLIG$MAIN_HANDLER at 0(FP) and an
   ON-unit table, its count alone when it has no ON statements (sema's
@@ -336,9 +336,9 @@ Revised by the survey (A.14; A.15, question 13).
   their old outputs by those lines only), and `flound` now goes on after
   its underflow; tests holding a main procedure's frame offsets or MACRO
   file (TestCompileMetric and the rest) and every golden with a main
-  procedure changed; PLI.md's METRIC and SQUARES listings, and
+  procedure changed; PLI-MANUAL.md's METRIC and SQUARES listings, and
   PLI-INTERNALS.md's. Corpus: `finish.pli` (both paging modes),
-  `finerr.pli`. PLI.md's 9.6. The full suite passed.
+  `finerr.pli`. PLI-MANUAL.md's 9.6. The full suite passed.
 - **2026-12-01:** Subtask 8, the interim conditions become PL/I's.
   PLIG$ERROR(code) now signals PLI$_ERROR with the cause as a second
   message (the User's Guide's 16.5.3's chain) by LIB$SIGNAL, so ERROR and
@@ -362,7 +362,7 @@ Revised by the survey (A.14; A.15, question 13).
   picbad, picerr) show the PLI$_ERROR chain, status %X101E802C, the four
   conversions with PLIG$ERROR's frame added to their tracebacks; their
   comments and README rows updated. Corpus: `errcodes.pli` (with its
-  `.msg`; both paging modes). PLI.md's 9.7, and the ERROR texts in 6.10,
+  `.msg`; both paging modes). PLI-MANUAL.md's 9.7, and the ERROR texts in 6.10,
   7.2, 7.7, 8.2, 8.4, and 17. The full suite passed.
 - **2026-12-01:** Subtask 9, end to end. The subtasks' corpus programs
   cover recovery from overflow and zero division (`conds`, `onfaults`),
@@ -381,7 +381,7 @@ Revised by the survey (A.14; A.15, question 13).
   11 (VMS's side, the ON-unit table and the handlers, what an ON-unit
   knows, how one ends, the main procedure's default and FINISH, testing,
   what is left), its section 2's transfer vector, and its earlier
-  sections' "until Phase 127"; PLI.md's chapter 9 finished (9.1 to 9.8)
+  sections' "until Phase 127"; PLI-MANUAL.md's chapter 9 finished (9.1 to 9.8)
   and its other chapters' mentions; HELP PLI Conditions, and the
   GOVAX$PLIRTL topic's routines (helplib.hlb regenerated); PLAN.md's row
   and summary; the earlier phase docs' follow-up items this phase did

@@ -938,8 +938,8 @@ commit), marked "(done DATE)" here, then stop for review.
     input.
 
 12. **PL/I and FORTRAN** (done 2026-12-03). PL/I's declarations of the four routines and a
-    PL/I program using them; `$CLIMSGDEF` in both; FORTRAN.md's and
-    PLI.md's word on calling them.
+    PL/I program using them; `$CLIMSGDEF` in both; FORTRAN-MANUAL.md's and
+    PLI-MANUAL.md's word on calling them.
 
 13. **The probe's replay** (done 2026-12-03; round 2 run and replayed, B.11). `TestCli142Probe` holds govax to round 1's
     log, case by case; the differences fixed, or listed with reasons;
@@ -1476,7 +1476,7 @@ Found in subtask 5 for later subtasks:
   qualifier value was govax's BADQUALIFIER wrapping the value's own;
   `dcl.CommandError` now gives the value's (VMS 7.1's NUMBER with the
   value, T05; IVKEYW and ABKEYW for a keyword, K05), for every command.
-  FORTRAN.md (chapter 8, "DCL's command routines") and PLI.md (12.6)
+  FORTRAN.md (chapter 8, "DCL's command routines") and PLI-MANUAL.md (12.6)
   describe the routines; MANUAL.md's volume table names the new
   directory. Tests: `console/cliexample_test.go` (builds LEDGER from the
   volume's directory with README.TXT's own commands, and holds README's

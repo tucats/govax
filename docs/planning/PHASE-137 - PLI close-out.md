@@ -18,7 +18,7 @@ The PL/I program finished and checked on a real VAX:
   listed and explained. As FORTRAN's rounds did (`testdata/ftn86`,
   `testdata/f90r`), it checks govax's MACRO, LINK, CPU, and RMS as much as
   the compiler;
-- **the documents finished**: PLI.md as a complete manual (every chapter,
+- **the documents finished**: PLI-MANUAL.md as a complete manual (every chapter,
   "Differences from VAX-11 PL/I", the PLIGRTL entry table, the ENVIRONMENT
   table, PCALC), PLI-INTERNALS.md complete (a map of the source at the
   end), HELP PLI, MANUAL.md's pointer section, VAX-VMS-INTERNALS.md where
@@ -54,7 +54,7 @@ The PL/I program finished and checked on a real VAX:
 2b. **Round 2**: the fixes checked on the simh VAX, `pli137AwaitingVMS`
    emptied. Split from subtask 2 at its end. (Round 2 run and its fixes
    done 2026-12-02; round 3, done 2026-12-03.)
-3. **PLI.md finished.** (done 2026-12-02)
+3. **PLI-MANUAL.md finished.** (done 2026-12-02)
 4. **PLI-INTERNALS.md finished.** (done 2026-12-02)
 5. **The test suite's timing check** (done 2026-12-02). Split from the
    old subtask 5 at its start.
@@ -97,7 +97,7 @@ The PL/I program finished and checked on a real VAX:
   blanks and line ends); the line a condition interrupts written at image
   exit, after the condition's messages (the same lines, in another order);
   and ASKING's and MANREL's prompts, not written to a file.
-- **2026-12-02, subtask 3:** PLI.md finished. The status note says what
+- **2026-12-02, subtask 3:** PLI-MANUAL.md finished. The status note says what
   the compiler is, not what it will be; chapter 2's list of what compiled
   "so far" is a pointer to the chapters. Chapter 14's entry table has
   every entry of PLIGRTL's vector, 0 to 688 (it had skipped 56 to 304,
@@ -178,7 +178,7 @@ The PL/I program finished and checked on a real VAX:
     offset unconverted (SIZEDSTRUCT's ACCVIO on VMS; govax's memory
     happened to be writable at the wrong address). The offset now gets the
     address less its area's (`Allocate.SetArea`), as an assignment would
-    convert it; PLI.md's 8.2 says so.
+    convert it; PLI-MANUAL.md's 8.2 says so.
   - **TYPE of a print file into a batch log** keeps the records' carriage
     control on VMS (DEVIATIONS.md, open; FILES, PAYROLL, PAGES, PUTLIST).
 
@@ -265,7 +265,7 @@ The PL/I program finished and checked on a real VAX:
 - **2026-12-03, subtask 6:** the close-out. PLAN.md has the phase's
   summary and its index row; the PL/I program's "will compile" is
   "compiles". PLI-INTERNALS.md's section 21 has what the round found, and
-  PLI.md's chapter 17 what a real VAX checked and the message texts that
+  PLI-MANUAL.md's chapter 17 what a real VAX checked and the message texts that
   still differ. CLAUDE.md no longer calls the PL/I compiler in progress.
 
 ## Where things stand

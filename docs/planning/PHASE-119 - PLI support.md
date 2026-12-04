@@ -54,7 +54,7 @@ written for someone who has never written a compiler or never met the
 VAX: each pass explains what it does and why, and the MACRO it writes
 explains itself, with the PL/I source as comments line by line. A new
 document, `docs/PLI-INTERNALS.md`, grows phase by phase into a guided tour
-of the compiler and GOVAX$PLIRTL. A new user's manual, `docs/PLI.md`, is the
+of the compiler and GOVAX$PLIRTL. A new user's manual, `docs/PLI-MANUAL.md`, is the
 user's side; MANUAL.md gets a short section that points to it.
 
 ## Sources
@@ -91,7 +91,7 @@ user's side; MANUAL.md gets a short section that points to it.
 - **The VAX-11 PL/I Encyclopedic Reference is not in the folder.** It is
   the language's full definition. Where the plan needs a rule only it
   would give, the phase marks the choice unconfirmed and collects it in
-  PLI.md's "Differences from VAX-11 PL/I".
+  PLI-MANUAL.md's "Differences from VAX-11 PL/I".
 - **The calling standard** (*OpenVMS Calling Standard*, VAX chapter), the
   **RTL manuals** (LIB$, MTH$, OTS$, STR$), the **System Services
   Reference Manual** and VSI's text, the ***VAX MACRO and Instruction Set
@@ -310,7 +310,7 @@ subset. Grouped by how much work each is:
   IBM manual's hundreds of built-ins. *(GET DATA and PUT DATA are
   the exception, a govax extension, added 2026-12-01 and accepted at its
   review the same day. Resolved in Phase 134: done 2026-12-02, with the
-  NAME condition and DATAFIELD, and listed in PLI.md's chapter 19.)*
+  NAME condition and DATAFIELD, and listed in PLI-MANUAL.md's chapter 19.)*
 
 Two consequences for the milestone: VAX-11 PL/I has **no COMPLEX type**,
 so the PL/I calculator carries complex values as structures of two FLOAT
@@ -330,8 +330,8 @@ out for good (`%DICTIONARY`, full PL/I) is an error that says so.
 *(Note, 2026-12-01: at the author's request, Phase 134 plans one
 exception, data-directed GET and PUT, taken from IBM's PL/I as a govax
 extension; its survey, A.2, says how the exception is bounded. The
-author accepted it at the phase's review: PLI.md lists such extensions
-in a section of their own. Done 2026-12-02: PLI.md's chapter 19, "What
+author accepted it at the phase's review: PLI-MANUAL.md lists such extensions
+in a section of their own. Done 2026-12-02: PLI-MANUAL.md's chapter 19, "What
 govax PL/I has that VAX-11 PL/I doesn't", is that section, with
 data-directed I/O its first entry.)*
 
@@ -343,7 +343,7 @@ ONCODE values, file attributes and ENVIRONMENT), and to the VAX calling
 standard. Free to differ: object code, optimizations, psect contents
 beyond what the manuals name, the compiler's messages and listing
 layout, and GOVAX$PLIRTL's internals and entry points. Where the manuals are
-silent, a phase makes a choice and records it; PLI.md collects them as
+silent, a phase makes a choice and records it; PLI-MANUAL.md collects them as
 "Differences from VAX-11 PL/I". `docs/DEVIATIONS.md` stays for ISA and VMS
 fidelity issues.
 
@@ -728,8 +728,8 @@ of this program; a FORTRAN golden file changing is a failure.
   the VAX's where the generator uses them (packed decimal, EDITPC,
   unaligned bit fields, frames);
 - `docs/PLI-INTERNALS.md` is the guided tour, a section per phase;
-  `docs/PLI.md` the user's manual; MANUAL.md has a short section pointing
-  to PLI.md. Every example in PLI.md is run on govax.
+  `docs/PLI-MANUAL.md` the user's manual; MANUAL.md has a short section pointing
+  to PLI-MANUAL.md. Every example in PLI-MANUAL.md is run on govax.
 
 ## A sketch of the generated MACRO
 
@@ -812,7 +812,7 @@ SQUARES.$3:
 | **134** | GET DATA and PUT DATA, data-directed stream I/O from IBM's PL/I, a govax extension (added 2026-12-01; see Decision 1's note; done 2026-12-02) | 128, 133 |
 | **135** | The errata: every NOTIMPL and deferred item of Phases 119 to 134, the probes still to run on the simh VAX, and the extensions to VAX-11 PL/I chosen from IBM's PL/I (added 2026-12-02) | 134 |
 | **136** | COMPLEX data, FLOAT and FIXED, F to H, from IBM's PL/I, a govax extension (added 2026-12-02) | 135 |
-| **137** | The close-out and the VMS round: GOVAX$PLIRTL and the corpus built and run by VMS's MACRO and LINK, PLI.md and PLI-INTERNALS.md finished, the program's follow-up list (Phase 135, then 136, until 2026-12-02) | 136 |
+| **137** | The close-out and the VMS round: GOVAX$PLIRTL and the corpus built and run by VMS's MACRO and LINK, PLI-MANUAL.md and PLI-INTERNALS.md finished, the program's follow-up list (Phase 135, then 136, until 2026-12-02) | 136 |
 
 Each later phase has a skeletal planning doc of its own, with its goal,
 non-goals, what exists, what must be created, what it carries forward,
@@ -847,7 +847,7 @@ NOTIMPL, and nothing else in govax changes behavior.
 
 1. **The survey and plan** (done 2026-11-29; this doc, the skeletal docs
    of Phases 120 to 134, PLAN.md's rows and section, CLAUDE.md's overview,
-   `docs/PLI.md` and `docs/PLI-INTERNALS.md` begun, MANUAL.md's pointer),
+   `docs/PLI-MANUAL.md` and `docs/PLI-INTERNALS.md` begun, MANUAL.md's pointer),
    reviewed by the author the same day.
 2. **The compiler's skeleton and the PLI command** (done 2026-11-30): the driver
    (`internal/pli`: `Options`, `Compile`, `Result`), `diag` with
@@ -881,7 +881,7 @@ NOTIMPL, and nothing else in govax changes behavior.
    close-out's check; documented in the README of `tools/` and used on
    the PL/I packages from here on.
 6. **Close-out** (done 2026-11-30): CLAUDE.md's package descriptions (`internal/pli`,
-   `internal/plirtl`), HELP PLI, PLI.md's chapter skeleton with the
+   `internal/plirtl`), HELP PLI, PLI-MANUAL.md's chapter skeleton with the
    PLI command, PLI-INTERNALS.md's first sections (the passes, the
    preprocessor's place, the source pass), PLAN.md.
 
@@ -980,7 +980,7 @@ Left for later phases, each named where it belongs:
   moved out of `internal/fortran`, FORTRAN's output unchanged byte for
   byte), replacing `internal/pli/macro.go`; the lexer, parser, sema, IR,
   and code generator for a first subset; `testdata/pli` and
-  `TestPLIPrograms`; PLI.md's chapters 2 and 13 and PLI-INTERNALS.md's
+  `TestPLIPrograms`; PLI-MANUAL.md's chapters 2 and 13 and PLI-INTERNALS.md's
   section 4. *(Resolved in Phase 120.)*
 - **Phase 121**: `%REPLACE` (the source pass reports it NOTIMPL now).
 - **Phase 122**: the preprocessor, `internal/pli/prep`, taking over
@@ -999,8 +999,8 @@ Left for later phases, each named where it belongs:
   and the phases laid out (Part C), with skeletal docs for Phases 120 to
   134. The local VMS 7.1 system disk was checked for PL/I's pieces: it
   has PLIRTL.EXE and PLIMSG.EXE, and no compiler or PLISYSDEF.TLB.
-  `docs/PLI.md` and `docs/PLI-INTERNALS.md` begun as skeletons, MANUAL.md
-  given a pointer to PLI.md, PLAN.md and CLAUDE.md updated. For review
+  `docs/PLI-MANUAL.md` and `docs/PLI-INTERNALS.md` begun as skeletons, MANUAL.md
+  given a pointer to PLI-MANUAL.md, PLAN.md and CLAUDE.md updated. For review
   before any implementation.
 - **2026-11-29:** The author reviewed the plan ("The review"): `macgen`
   shared with FORTRAN, retested periodically; PLIRTL not studied, PLIMSG's
@@ -1032,7 +1032,7 @@ Left for later phases, each named where it belongs:
   the `%INCLUDE` search being subtask 3's); `CLI_PLIERRORS`,
   `CLI_PLIWARNINGS`, `CLI_PLISAMEFILE`, `CLI_PLINOSOURCE`. `govax pli`
   (`--macro`, `--no-macro`), HELP PLI (`bootdata/files/help/pli.hlp`,
-  `helplib.hlb` rebuilt), PLI.md's chapter 3, and MANUAL.md's pointer.
+  `helplib.hlb` rebuilt), PLI-MANUAL.md's chapter 3, and MANUAL.md's pointer.
   Tests: `internal/pli` (in memory, each MACRO file assembled by
   `internal/asm`), `internal/pli/diag`, `internal/dclcmd`'s `pli_test.go`
   (volume and host files, `+`, `,`, `/LIBRARY`, `/MACRO`, `/NOMACRO`),
@@ -1084,7 +1084,7 @@ Left for later phases, each named where it belongs:
   `internal/pli/source` (positions, comments, strings, unclosed ones,
   `+`, the manual's Figure 7-1, nesting, every failure), `internal/pli`'s
   `TestCompileInclude`, and `internal/dclcmd`'s `TestPLIIncludeVolume`,
-  `TestPLIIncludeMissing`, and `TestPLIIncludeHost`. PLI.md's chapter 4
+  `TestPLIIncludeMissing`, and `TestPLIIncludeHost`. PLI-MANUAL.md's chapter 4
   and HELP PLI (`helplib.hlb` rebuilt) describe the source rules and
   `%INCLUDE`.
 - **2026-11-30:** Subtask 4, GOVAX$PLIRTL's pipeline and the built-in
@@ -1122,7 +1122,7 @@ Left for later phases, each named where it belongs:
   `TestSystemPLIRTL` (SYS$SHARE's copy, BUILDPLIRTL.COM's new version used
   after it); `TestFTNRTL` and `TestSystemFTNRTL` pass unchanged, and
   `TestLink_libraryLogicalNames` counts the new source. HELP PLI
-  (`helplib.hlb` rebuilt), PLI.md, and PLI-INTERNALS.md name the library.
+  (`helplib.hlb` rebuilt), PLI-MANUAL.md, and PLI-INTERNALS.md name the library.
 - **2026-11-30:** Subtask 5, `tools/testtimes`, a command in the govax
   module (standard library only, so `go test ./...` runs its tests). It
   reads `go test -json` output from files named, each read separately, or
@@ -1149,7 +1149,7 @@ Left for later phases, each named where it belongs:
   `internal/rtlbuild`, and `internal/builtinimage`. HELP PLI has a
   GOVAX$PLIRTL topic (where it's found, how to rebuild it, its two
   routines), and the `/HOST` text's typo is fixed ("identifies it as");
-  `helplib.hlb` rebuilt. PLI.md: the status, chapter 14 (GOVAX$PLIRTL:
+  `helplib.hlb` rebuilt. PLI-MANUAL.md: the status, chapter 14 (GOVAX$PLIRTL:
   where LINK and RUN find it, building one's own, the transfer vector and
   GSMATCH, a table of its routines), chapter 17's list of govax's choices
   so far (the summary only when something was reported; an open comment

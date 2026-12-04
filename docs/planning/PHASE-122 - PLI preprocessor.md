@@ -121,7 +121,7 @@ Revised by the survey (A.13, question 12) and accepted at its review.
 9. **End to end** (done 2026-11-30): conditional compilation in the corpus, a program
    built in variants, the manual's working examples.
 10. **Close-out** (done 2026-11-30): PLI-INTERNALS.md's section 6,
-    PLI.md's chapter 4, HELP PLI.
+    PLI-MANUAL.md's chapter 4, HELP PLI.
 
 # Part A — the survey (2026-11-30)
 
@@ -607,7 +607,7 @@ goes as its statement arrives.
 
 ## A.12 Where the manual's examples disagree with its rules
 
-The prose is the rule; the examples are shown in PLI.md only where they
+The prose is the rule; the examples are shown in PLI-MANUAL.md only where they
 work. Three are wrong as printed:
 
 - **20.2.3.4's `%DEACTIVATE` example** sets preprocessor `A = 1` and `B =
@@ -682,7 +682,7 @@ work. Three are wrong as printed:
     `LINE()`, `VARIANT()` and `/VARIANT`, the listing record (A.10),
     `%DICTIONARY`; 9 end to end (the corpus's conditional compilation, a
     program built in variants, the manual's working examples); 10 the
-    close-out (PLI-INTERNALS.md's section 6, PLI.md's chapter 4, HELP PLI).
+    close-out (PLI-INTERNALS.md's section 6, PLI-MANUAL.md's chapter 4, HELP PLI).
     Agreed?
 
 ## The review (2026-11-30)
@@ -730,7 +730,7 @@ controls (recorded), and `%DICTIONARY` (NOCDD). Every function of Table
 20-2 is computed, `VARIANT()` from the PLI command's `/VARIANT`. Each
 token made carries its origin chain. The corpus has `ppfib`, `activate`,
 and `prepgen`, and `testdata/pli/variants` (`TestPLIVariants`) builds a
-program in six variants. PLI.md's chapter 4 and section 17,
+program in six variants. PLI-MANUAL.md's chapter 4 and section 17,
 PLI-INTERNALS.md's section 6, and HELP PLI (and its Preprocessor topic)
 describe it.
 
@@ -745,7 +745,7 @@ Left for later phases:
   `Output.Controls` (`/LIST`, `/SHOW`), which the preprocessor already
   records; `pli.Result.Preprocessed` hands them on.
 - **Phase 137**: no VAX-11 PL/I can settle govax's choices, so the VMS
-  round can't either; they are listed in PLI.md's section 17 (tokens, not
+  round can't either; they are listed in PLI-MANUAL.md's section 17 (tokens, not
   characters; `%ELSE`'s `%`; procedures' scope and activation; a BIT
   value's form; `%REPLACE` names in expressions; PREPTRUNC; the counts;
   the limits; `LINE()`'s line; `/VARIANT`'s case) and in Part A, each
@@ -1016,7 +1016,7 @@ Left for later phases:
   and `TestIncludeProblems`' module cases, `dclcmd`'s
   `TestPLIIncludeModules` (the whole search, a module from the first
   library having it, INCLMODULE, a bad PLI$LIBRARY); FORTRAN's library
-  tests unchanged. PLI.md's chapter 4 and HELP PLI describe the search.
+  tests unchanged. PLI-MANUAL.md's chapter 4 and HELP PLI describe the search.
 - **2026-11-30:** Subtask 8, the diagnostics statements, `LINE()`,
   `VARIANT()` and `/VARIANT`, the listing record, and `%DICTIONARY`
   (`prep/diagnostics.go`, `prep/listing.go`). `%INFORM`, `%WARN`,
@@ -1070,9 +1070,9 @@ Left for later phases:
   3.5's prime-time example, `TestLine`, `TestVariant` with 20.2.4.4's
   example, `TestListingControls`, `TestMarks`), `TestBuiltins`' LINE and
   VARIANT rows, `diag`'s `TestReportAs`, `pli`'s
-  `TestCompileUserDiagnostics` (PLI.md's chapter 4 example),
+  `TestCompileUserDiagnostics` (PLI-MANUAL.md's chapter 4 example),
   `TestDispatch_pli`'s `/VARIANT` forms, and `cmd/govax`'s
-  `TestPLICommand`. PLI.md's chapter 3 (`/VARIANT`) and chapter 4 (the
+  `TestPLICommand`. PLI-MANUAL.md's chapter 3 (`/VARIANT`) and chapter 4 (the
   user's messages, the built-ins, the listing controls, `%DICTIONARY`)
   describe them.
 - **2026-11-30:** Subtask 9, end to end. Three programs join
@@ -1110,7 +1110,7 @@ Left for later phases:
   the unknown variant's greeting). The manual's APPEND example (20.2.2)
   stays in `prep`'s golden `procedures.pli`: its text needs VARYING,
   LENGTH, SIZE, `||`, and SIGNAL, which the compiler doesn't have yet.
-- **2026-11-30:** Subtask 10, the close-out. PLI.md's chapter 4 is now
+- **2026-11-30:** Subtask 10, the close-out. PLI-MANUAL.md's chapter 4 is now
   the preprocessor's whole chapter, in sections: 4.1 free form and
   comments, 4.2 `%INCLUDE`, 4.3 `%REPLACE`, 4.4 variables and expressions
   (the three types, the operators, Table 20-2 as a table), 4.5

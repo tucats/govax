@@ -2,7 +2,7 @@
 
 How the VMS debugger (VMS 7.1, on simh) picks the scope it looks names up in on a
 recursion, for govax's SET SCOPE, CANCEL SCOPE, and the rest to be checked against
-(`docs/PHASE-89 - reentrant FORTRAN.md`, subtask 10). The *VMS 5.5 Debugger Manual*
+(`docs/PHASE-89 - reentrant FORTRAN-MANUAL.md`, subtask 10). The *VMS 5.5 Debugger Manual*
 describes the commands (SET SCOPE's dictionary entry, CD-165, and 5.3.2 and 5.3.3);
 the probe settles what it leaves open: the layouts, the messages, which registers a
 scope below 0 shows, where a DEPOSIT to one goes, and what resets a scope.

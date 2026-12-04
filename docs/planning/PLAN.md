@@ -138,7 +138,7 @@ questions, and a progress log extended as that phase is worked.
 | 86 | [PHASE-86 - FORTRAN milestone](PHASE-86%20-%20FORTRAN%20milestone.md) | DUNGEON V3.2A compiled and run in every mode (local only), the VMS round (`testdata/ftn86`), the manual's chapter, the internals tour, the follow-up list — done 2026-11-03 |
 | 87 | [PHASE-87 - system volume](PHASE-87%20-%20system%20volume.md) | A system volume govax always mounts, made from its built-in files: STARTUP.COM (was vax.init), the grammars and help, SYS$LIBRARY's and SYS$SHARE's files, FTNRTL's and the kernel's sources with build procedures, the page file; refreshed on upgrade; next-free unit numbers — planned 2026-11-03, the plan reviewed and accepted the same day; done 2026-11-03 |
 | 88 | [PHASE-88 - keyed index files](PHASE-88%20-%20keyed%20index%20files.md) | RMS's indexed organization (XABKEY, Prolog 3 files as VMS's, keyed access, alternate keys, compression, areas) and FORTRAN's keyed statements through FTNRTL — planned 2026-11-03, the survey accepted the same day; done 2026-11-04 |
-| 89 | [PHASE-89 - reentrant FORTRAN](PHASE-89%20-%20reentrant%20FORTRAN.md) | FORTRAN's RECURSIVE, RESULT, and `/RECURSIVE`: each activation's storage in its frame, reentrant under ASTs and handlers; FTNRTL's format cache; the debugger's SET SCOPE — planned 2026-11-04, the survey accepted the same day; done 2026-11-05 |
+| 89 | [PHASE-89 - reentrant FORTRAN](PHASE-89%20-%20reentrant%20FORTRAN-MANUAL.md) | FORTRAN's RECURSIVE, RESULT, and `/RECURSIVE`: each activation's storage in its frame, reentrant under ASTs and handlers; FTNRTL's format cache; the debugger's SET SCOPE — planned 2026-11-04, the survey accepted the same day; done 2026-11-05 |
 | 90 | [PHASE-90 - VMS help](PHASE-90%20-%20VMS%20help.md) | HELP as VMS's: help libraries (HELPLIB.HLB, DBG$HELP.HLB) built from VMS-format modules, LIBRARY/HELP, prompting and navigation, HLP$LIBRARY, the LBR$ routines that read and write libraries, and govax's help rewritten — planned 2026-11-07, the survey accepted the same day; done 2026-11-08 |
 | 91 | [PHASE-91 - concealed logical names](PHASE-91%20-%20concealed%20logical%20names.md) | Concealed logical names and rooted directories (`DEV:[ROOT.]`), RMS's two name processors made one, and the system names on the root `_DUA0:[SYSTEM.]` — planned 2026-11-09, the plan accepted the same day; done 2026-11-09 |
 | 92 | [PHASE-92 - documentation](PHASE-92%20-%20documentation.md) | Standalone guides to govax's internals, a document per part: Part A is `VAX-VMS-INTERNALS.md`, how govax is a VAX and how it gives a program VMS — planned and done 2026-11-11 |
@@ -183,10 +183,10 @@ questions, and a progress log extended as that phase is worked.
 | 131 | [PHASE-131 - PLI optimizer](PHASE-131%20-%20PLI%20optimizer.md) | `/OPTIMIZE` for PL/I's IR — done 2026-12-01 |
 | 132 | [PHASE-132 - PLI compiler usability](PHASE-132%20-%20PLI%20compiler%20usability.md) | Listings, the map, cross references, `/CHECK`, `/WARNINGS`, `/MACHINE_CODE`, `/OBJECT`, `/DEBUG` and the debugger on PL/I, traceback by PL/I line — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
 | 133 | [PHASE-133 - PLI milestone](PHASE-133%20-%20PLI%20milestone.md) | PCALC, fcalc rewritten in PL/I, held to fcalc's scripts and shipped — planned 2026-11-29; done 2026-12-01 (its "Where things stand" is the follow-up list) |
-| 134 | [PHASE-134 - PLI GET and PUT DATA](PHASE-134%20-%20PLI%20GET%20and%20PUT%20DATA.md) | Data-directed stream I/O, GET DATA and PUT DATA, taken from IBM's PL/I as a govax extension to VAX-11 PL/I: the NAME condition (VMS's `PLI$_NAME`), DATAFIELD, the default data list — planned 2026-12-01, its survey written and accepted by the author the same day (no message at each use; PLI.md lists govax's extensions); done 2026-12-02 (its "Where things stand" is the follow-up list) |
+| 134 | [PHASE-134 - PLI GET and PUT DATA](PHASE-134%20-%20PLI%20GET%20and%20PUT%20DATA.md) | Data-directed stream I/O, GET DATA and PUT DATA, taken from IBM's PL/I as a govax extension to VAX-11 PL/I: the NAME condition (VMS's `PLI$_NAME`), DATAFIELD, the default data list — planned 2026-12-01, its survey written and accepted by the author the same day (no message at each use; PLI-MANUAL.md lists govax's extensions); done 2026-12-02 (its "Where things stand" is the follow-up list) |
 | 135 | [PHASE-135 - Errata](PHASE-135%20-%20Errata.md) | The PL/I program's errata: every NOTIMPL and deferred item of Phases 119–134, the probes still to run on the simh VAX, what PCALC wrote around, and the extensions to VAX-11 PL/I chosen from IBM's PL/I (COMPLEX among the candidates) — planned 2026-12-02, its survey reviewed by the author the same day; GOVAX$PLIRTL renamed PLIGRTL (subtask 2); done 2026-12-02 (PLI-INTERNALS.md's 19.13 is the follow-up list) |
 | 136 | [PHASE-136 - PLI COMPLEX](PHASE-136%20-%20PLI%20COMPLEX.md) | COMPLEX data from IBM's PL/I, a govax extension: FLOAT and FIXED, F, D, G, and H, the built-ins and pseudovariables, MTHRTL's and OTS$'s complex routines (the run-time library's own for H), the C format item — planned 2026-12-02, split from the errata at its review; done 2026-12-02 (PLI-INTERNALS.md's 20.6 and the phase doc's "Where things stand" are the follow-up list) |
-| 137 | [PHASE-137 - PLI close-out](PHASE-137%20-%20PLI%20close-out.md) | The VMS round (PLIGRTL and the corpus built by VMS's MACRO and LINK), PLI.md and PLI-INTERNALS.md finished — planned 2026-11-29 as Phase 134, renumbered 135 on 2026-12-01, and 136 then 137 on 2026-12-02; done 2026-12-03 after three rounds on the simh VAX (its "Where things stand" is the follow-up list) |
+| 137 | [PHASE-137 - PLI close-out](PHASE-137%20-%20PLI%20close-out.md) | The VMS round (PLIGRTL and the corpus built by VMS's MACRO and LINK), PLI-MANUAL.md and PLI-INTERNALS.md finished — planned 2026-11-29 as Phase 134, renumbered 135 on 2026-12-01, and 136 then 137 on 2026-12-02; done 2026-12-03 after three rounds on the simh VAX (its "Where things stand" is the follow-up list) |
 | 138 | [PHASE-138 - FORTRAN object by default](PHASE-138%20-%20FORTRAN%20object%20by%20default.md) | FORTRAN writes the object by default, its MACRO assembled in memory as PLI's is; the `.MAR` file with `/MACRO` or `/DEBUG` — planned and done 2026-12-02 |
 | 139 | [PHASE-139 - file selection qualifiers](PHASE-139%20-%20file%20selection%20qualifiers.md) | The file selection qualifiers (`/BACKUP`, `/BEFORE`, `/BY_OWNER`, `/CREATED`, `/EXCLUDE`, `/EXPIRED`, `/MODIFIED`, `/SINCE`) on every file command that takes them on VMS, through one selection in RMS that BACKUP and SET SECURITY share, held to VMS 7.1 by a probe; with SEARCH, SET DIRECTORY, and APPEND, and `/CONFIRM` — planned and done 2026-12-03 |
 | 140 | [PHASE-140 - process accounting](PHASE-140%20-%20process%20accounting.md) | A process's CPU time is the time the machine ran it, read from a busy-time meter (instructions on the quantum clock, the host's time in a run on the hardware clock); the rest is a null process's, in slot 0; the hardware clock is the interactive console's default — planned and done 2026-12-03 |
@@ -1431,13 +1431,13 @@ later phase has a skeletal doc.
 - **The milestone.** PCALC, govax's Fortran 90 calculator fcalc rewritten in PL/I, held to fcalc's
   scripts and shipped beside it (Phase 133); then GET and PUT DATA, an IBM feature
   taken up as a govax extension (Phase 134, added 2026-12-01, done 2026-12-02: the name table and
-  dispatch, the NAME condition and DATAFIELD, the default list; PLI.md's chapter 19 lists govax's
+  dispatch, the NAME condition and DATAFIELD, the default list; PLI-MANUAL.md's chapter 19 lists govax's
   extensions), the errata (Phase 135: the NOTIMPLs and deferred items, the probes still to run, and the extensions chosen from IBM's PL/I), COMPLEX data from IBM's PL/I (Phase 136), and a VMS round and the documents finished (Phase 137).
 - **Tests.** Fast pass tests in `internal/pli/...`; the corpus `testdata/pli` in shards, no subtest
   over 30 seconds, checked by `tools/testtimes`.
 
-`docs/PLI.md` is the user's manual and `docs/PLI-INTERNALS.md` the guided tour, each begun as a
-skeleton; MANUAL.md's 6.5 points to PLI.md.
+`docs/PLI-MANUAL.md` is the user's manual and `docs/PLI-INTERNALS.md` the guided tour, each begun as a
+skeleton; MANUAL.md's 6.5 points to PLI-MANUAL.md.
 
 **Phase 119** (done 2026-11-30) is the groundwork. The PLI command (`/MACRO`, `/NOMACRO`, `/LIBRARY`,
 `+` and `,`; `govax pli`; HELP PLI) runs `internal/pli`'s driver, whose messages are `diag`'s
@@ -1448,7 +1448,7 @@ MACRO file holds the source as comments and assembles to an empty module. GOVAX$
 `internal/rtlbuild` (shared with FTNRTL, whose image is unchanged), committed, embedded, and found
 last through `internal/builtinimage`'s table, after a logical name, SYS$SHARE, and the host library;
 the system volume has it with its sources and BUILDPLIRTL.COM. `tools/testtimes` checks the
-30-second rule. PLI.md's chapters 3, 4, 14, and 17 and PLI-INTERNALS.md's sections 1 to 3 are
+30-second rule. PLI-MANUAL.md's chapters 3, 4, 14, and 17 and PLI-INTERNALS.md's sections 1 to 3 are
 written.
 
 **Phase 120** (done 2026-11-30) is first light: every pass but the preprocessor and the optimizer, for
@@ -1462,7 +1462,7 @@ symbols and frame, typed and folded expressions, NOTIMPL naming everything past 
 MACRO writer and instruction list FORTRAN and PL/I share, FORTRAN's output unchanged. GOVAX$PLIRTL's
 `plirtl_stream.mar` is PUT LIST to SYSPRINT (`PLIG$PUT_BEGIN`, `_ITEM`, `_END`; EDITPC, tab stops, the
 terminal's width, an exit handler), GSMATCH 1,2. `testdata/pli` and `TestPLIPrograms` run eleven
-programs in both loaders. PLI.md's chapters 2, 13, and 14 and PLI-INTERNALS.md's section 4 are
+programs in both loaders. PLI-MANUAL.md's chapters 2, 13, and 14 and PLI-INTERNALS.md's section 4 are
 written.
 
 **Phase 121** (done 2026-11-30) is the whole front end: every statement of VAX-11 PL/I parsed to a
@@ -1475,7 +1475,7 @@ mode), structures (levels, LIKE, UNION, members packed, qualified references by 
 inherited dimensions), INITIAL (AUTOMATIC as entry code, STATIC as data), `%REPLACE` in the new
 `internal/pli/prep`, and every constant-extent storage class (the frame, `$DATA`, `$PDATA`, EXTERNAL
 sections of their names, GLOBALDEF, GLOBALREF, VALUE) compiled for the subset's types. The corpus
-gains six programs and `testdata/pli/modules` (`TestPLIModules`). PLI.md's chapter 5 and
+gains six programs and `testdata/pli/modules` (`TestPLIModules`). PLI-MANUAL.md's chapter 5 and
 PLI-INTERNALS.md's section 5 are written.
 
 **Phase 122** (done 2026-11-30) is the preprocessor (`internal/pli/prep`), on tokens between the lexer
@@ -1487,7 +1487,7 @@ library modules by `/LIBRARY`, `PLI$LIBRARY`, and `PLISYSDEF.TLB`; the user's di
 controls recorded for Phase 132; `%DICTIONARY` an error) and every function of Table 20-2, `VARIANT()`
 from the PLI command's new `/VARIANT`. Each token made carries an origin chain back to the name the
 programmer wrote. The corpus gains `ppfib`, `activate`, and `prepgen`, and `testdata/pli/variants`
-(`TestPLIVariants`) builds a program in variants. PLI.md's chapter 4, PLI-INTERNALS.md's section 6, and
+(`TestPLIVariants`) builds a program in variants. PLI-MANUAL.md's chapter 4, PLI-INTERNALS.md's section 6, and
 HELP PLI Preprocessor are written.
 
 **Phase 123** (done 2026-11-30) is arithmetic: FIXED BINARY(p,q) with any scale, FIXED DECIMAL(p,q)
@@ -1503,7 +1503,7 @@ built-ins are in line or MTHRTL calls, and the 19 mathematical ones MTHRTL's rou
 format, folded by `internal/mthrtl/mthfn`, MTHRTL's arithmetic moved to a leaf package. PUT LIST writes
 every arithmetic type. The corpus gains eighteen programs (financial arithmetic in `ledger`, numerical
 methods in `numeric`) and seven variants, six built without and with `/G_FLOAT`, every output worked by an
-independent model. PLI.md's chapter 6, PLI-INTERNALS.md's section 7, and HELP PLI Arithmetic are
+independent model. PLI-MANUAL.md's chapter 6, PLI-INTERNALS.md's section 7, and HELP PLI Arithmetic are
 written.
 
 **Phase 124** (done 2026-11-30) is strings, bits, and pictures: CHARACTER(n) VARYING; BIT(n) aligned and
@@ -1517,7 +1517,7 @@ with MATCHC, SCANC, SPANC, MOVTC); BYTE, RANK, UNSPEC, and STRING, the last two 
 strings of a computed length on the stack (`Mem.Deferred`, `SaveSP`/`StackAlloc`/`RestoreSP`). ERROR is
 `OTS$_INPCONERR` or `OUTCONERR` until Phase 127. The corpus gains sixteen programs, among them `pictures`
 (the manual's pictures), `textproc`, `bitsets`, and `report`, and checks a program's expected warnings
-(`name.msg`). PLI.md's section 6.10, PLI-INTERNALS.md's section 8, and HELP PLI Strings are written.
+(`name.msg`). PLI-MANUAL.md's section 6.10, PLI-INTERNALS.md's section 8, and HELP PLI Strings are written.
 
 **Phase 125** (done 2026-12-01) is control flow and procedures: every DO form (UNTIL, REPEAT, several
 specifications sharing one body) and LEAVE; SELECT, GOTO to labels, label arrays (CASEL), and LABEL values
@@ -1532,7 +1532,7 @@ the shared body; ENTRY values are two longwords (routine and link), called throu
 external procedures may share a compilation. Non-PL/I calls take VALUE, ANY VALUE, ANY, DESCRIPTOR, and
 OPTIONS(VARIABLE); an internal procedure passed by value must need no link (NOLINK). The corpus gains eleven
 programs (`doforms`, `gotos`, `begins`, `procs`, `args`, `funcs`, `entries`, `recurse`, ...) and the modules
-program `mixed`, which links PL/I with MACRO and govax's FORTRAN, both calling back. PLI.md's chapter 7,
+program `mixed`, which links PL/I with MACRO and govax's FORTRAN, both calling back. PLI-MANUAL.md's chapter 7,
 PLI-INTERNALS.md's section 9, and HELP PLI Procedures are written.
 
 **Phase 126** (done 2026-12-01) is storage: POINTER and OFFSET values (longwords, = and ^= only), ADDR,
@@ -1545,7 +1545,7 @@ variables with POSITION, by 9.7's rules and VAX-11 PL/I's looser view; REFER in 
 members' offsets read from the objects; SIZE, INT, POSINT (and pseudovariables). The corpus gains eleven
 programs, among them the User's Guide's Sample Program 18-1 (`arealloc`) and the manual's controlled and
 defined examples, and the modules program `common`, sharing EXTERNAL data with govax's FORTRAN COMMON.
-PLI.md's chapter 8, PLI-INTERNALS.md's section 10, and HELP PLI Storage are written.
+PLI-MANUAL.md's chapter 8, PLI-INTERNALS.md's section 10, and HELP PLI Storage are written.
 
 **Phase 127** (done 2026-12-01) is conditions. A probe of VMS 7.1's PLIMSG.EXE (`testdata/pli127`)
 gives the PLI facility (30) and its 129 messages' values, which `vmsdef` holds with govax's own texts
@@ -1560,7 +1560,7 @@ $UNWIND, each frame's handler seeing SS$_UNWIND. Every main procedure has PLIG$M
 default (ERROR for whatever else, UNDERFLOW's zero, a report in PL/I's terms), and FINISH runs once at
 STOP, the main procedure's end, a fatal ERROR, or image exit. The interim errors become PLI$_ERROR with
 a cause (NOSELECT, CNVERR, ...). The corpus gains nine programs, among them a recursive-descent
-evaluator (`evaluate`); PLI.md's chapter 9, PLI-INTERNALS.md's section 11, and HELP PLI Conditions are
+evaluator (`evaluate`); PLI-MANUAL.md's chapter 9, PLI-INTERNALS.md's section 11, and HELP PLI Conditions are
 written.
 
 **Phase 128** (done 2026-12-01) is stream I/O. A file constant is a file block, an overlaid section named
@@ -1577,7 +1577,7 @@ computed arguments evaluated once into the frame, a walker with groups and cycli
 the bare iteration factor; sema's FORMAT and R expansion. RMS writes and reads a sequential VFC record's
 control through RAB$L_RHB, and TYPE shows PRN records as the terminal would. At a terminal each PUT's line
 is shown at its end. The corpus gains thirteen programs, with input typed (`name.in`) and output files
-TYPEd (`name.type`), among them the manual's PUTE, GETS, GSTR, and PUTL and a paginated `payroll`; PLI.md's
+TYPEd (`name.type`), among them the manual's PUTE, GETS, GSTR, and PUTL and a paginated `payroll`; PLI-MANUAL.md's
 chapter 10, PLI-INTERNALS.md's section 12, and HELP PLI Stream_IO are written.
 
 **Phase 135** (done 2026-12-02) is the errata. Its survey (Part A) went through every NOTIMPL and
@@ -1586,7 +1586,7 @@ GOVAX$PLIRTL is renamed PLIGRTL, its entries' name, with no alias. DATE and TIME
 defects, are fixed. Computed and `*` extents reach whole arrays, arrays of strings, AREA(*) parameters,
 CONTROLLED and DEFINED arrays, and AUTOMATIC structures with sized members (structure parameters by
 govax's own dope vector); strings of computed length stand in tests and arguments; the small NOTIMPLs
-close. IBM's forms come in as extensions, listed in PLI.md's chapter 19 and unused by PCALC: ITERATE,
+close. IBM's forms come in as extensions, listed in PLI-MANUAL.md's chapter 19 and unused by PCALC: ITERATE,
 UPTHRU and DOWNTHRU, DO LOOP, compound assignment, SELECT (e), hexadecimal constants, array expressions
 and cross sections, the array, string, integer, and DATETIME built-ins, programmer-named conditions,
 CONVERSION with ONSOURCE and ONCHAR (a GET going on after a fixed field), SUBSCRIPTRANGE and
@@ -1595,7 +1595,7 @@ OTS$MULCG and OTS$DIVCG rounding (MTHRTL, FORTRAN, and PCALC now compute a step 
 116 shared messages. The debugger reaches CONTROLLED, DEFINED, sized, and `*`-bounds variables, outer
 levels' registers, and PICTURE deposits; takes a routine by its PL/I name; and lets a procedure's names
 hide the file's (a table block of the file's own). A STRING statement left by GOTO gives its storage
-back at the next; a flaky link test was a race on the build version. PLI.md (chapters 12.5's FTN$
+back at the next; a flaky link test was a race on the build version. PLI-MANUAL.md (chapters 12.5's FTN$
 table, 14, 17, and 19), PLI-INTERNALS.md's section 19, and HELP PLI are brought up to date. What is
 left is PLI-INTERNALS.md's 19.13.
 
@@ -1611,7 +1611,7 @@ Phase 135's P2), a quotient and powers call OTS$DIVC's and OTS$POWCJ's kinds, th
 PLIGRTL gains PLIRTL_COMPLEX (GSMATCH 1,43): the complex H routines MTHRTL lacks, FTNRTL's twins, held
 to a 400-bit model, and PLIG$CPOWx with IBM's rules for a base of 0; its conversions and LIST items take
 a descriptor of govax's own class 192. P4 wasn't needed: mth77 already holds MTHRTL's complex routines
-against VMS. PCALC stays VAX-11 PL/I. PLI.md's 6.11 and chapter 19, PLI-INTERNALS.md's section 20, HELP
+against VMS. PCALC stays VAX-11 PL/I. PLI-MANUAL.md's 6.11 and chapter 19, PLI-INTERNALS.md's section 20, HELP
 PLI EXTENSIONS COMPLEX; corpus `cplxdcl`, `cplxarith`, `cplxfns`, `cplxtext`, `cplxio`, `cplxdemo`
 (polynomial roots and an FFT), and the variant `cplxfmts`.
 
@@ -1628,7 +1628,7 @@ OFFSET set by ALLOCATE unconverted. Round 2 found that a condition raised in an 
 skips main's handler (NESTED_HANDLER now does ENDPAGE's, FINISH's, and NAME's defaults); RECID's block
 read looped and filled the volume. Round 3's probe BLK137 settled that read: VMS's `$READ` moves whole
 blocks but stops RAB$W_RSZ at the end of file's byte, so a short last block is a short record; and
-`$OPEN` with FAC=BIO alone has no read access. govax's RMS now does both. PLI.md and PLI-INTERNALS.md
+`$OPEN` with FAC=BIO alone has no read access. govax's RMS now does both. PLI-MANUAL.md and PLI-INTERNALS.md
 were finished (every chapter, PLIGRTL's 87 entries, a map of the source, section 21 on the round), and
 `tools/testtimes` holds every PL/I test under 30 seconds. Left: PLIMSG's texts, UNDERFLOW's default in
 main's ON-unit, TYPE of a print file into a batch log, the traceback's routine names, a comparison of
@@ -1720,7 +1720,7 @@ cases and 27 of round 2's 29 as VMS did, the rest listed with their reasons.
   the Utility Routines manual's Example 4-1 runs as printed. `SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]`
   holds LEDGER, a complete example in PL/I.
 
-MANUAL.md (SET COMMAND, 11's "Commands of your own"), PLI.md (12.6), FORTRAN.md, and
+MANUAL.md (SET COMMAND, 11's "Commands of your own"), PLI-MANUAL.md (12.6), FORTRAN.md, and
 VAX-VMS-INTERNALS.md (10.9) describe it; DEVIATIONS.md's Phase 142 entry lists where govax differs
 from VMS and the rules still unconfirmed.
 

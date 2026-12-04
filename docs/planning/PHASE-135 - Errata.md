@@ -31,7 +31,7 @@ a test; **its own phase**; **a probe** (for this phase's round or Phase 137's);
 
 ## Non-goals
 
-- The VMS round, PLI.md's and PLI-INTERNALS.md's finishing, and the test
+- The VMS round, PLI-MANUAL.md's and PLI-INTERNALS.md's finishing, and the test
   suite's timing check: Phase 137's.
 - COMPLEX data: Phase 136's (A.10 C1). *(Resolved in Phase 136.)*
 - The choices no VAX-11 PL/I can settle (there is none to run): Phase 137 lists
@@ -42,7 +42,7 @@ a test; **its own phase**; **a probe** (for this phase's round or Phase 137's);
 ## What exists
 
 - The whole PL/I program; PCALC shipped; GET and PUT DATA as the model for an
-  extension: accepted without remark, a chapter-19 entry in PLI.md, rules from
+  extension: accepted without remark, a chapter-19 entry in PLI-MANUAL.md, rules from
   IBM's *Enterprise PL/I for z/OS Language Reference* fitted to VAX-11 PL/I and
   each fitting marked **govax**.
 - `testdata/pli130`, a probe written and rehearsed on govax but not run on the
@@ -75,7 +75,7 @@ the same for a reader of the compiler):
   structure, or a DEFINED variable whose base is through a pointer, has
   computed subscripts, or is in an array of structures, or whose POSITION
   is computed.
-- **Unconfirmed, for Phase 137's list** (each in its log entry and PLI.md's
+- **Unconfirmed, for Phase 137's list** (each in its log entry and PLI-MANUAL.md's
   chapter 17 or 19): `/CHECK=BOUNDS`'s PLI$_SUBRANGEn for an array copy;
   a DEFINED variable's fit unchecked; the AREA(*) descriptor's class and
   type; the structure dope vector; ComplexDivScaled's power and D and F
@@ -376,14 +376,14 @@ no VAX-11 PL/I compiler (A.9).
 Phases 121 to 134 left about 90 choices marked *unconfirmed* (listings' layout,
 LIST's spacing, packed members' alignment, ENDPAGE's moves, ONKEY's text, the
 FCB layouts, PUT DATA's spacing, ...), each in its phase's "Where things stand"
-and in PLI.md's chapter 17. None can be probed. Phase 137 gathers them in
-PLI.md; this phase leaves them.
+and in PLI-MANUAL.md's chapter 17. None can be probed. Phase 137 gathers them in
+PLI-MANUAL.md; this phase leaves them.
 
 ## A.10 Extensions to VAX-11 PL/I from IBM's PL/I
 
 Candidates from IBM's *Enterprise PL/I Language Reference*, chosen for what a
 VAX-11 PL/I programmer of the 1980s would have used and for what PCALC needed.
-Each would be accepted without remark and listed in PLI.md's chapter 19, as GET
+Each would be accepted without remark and listed in PLI-MANUAL.md's chapter 19, as GET
 and PUT DATA are. Where an IBM rule conflicts with VAX-11 PL/I's, VAX-11 PL/I
 wins and the fitting is marked **govax**. **Recommended** marks the survey's
 picks; the author decides.
@@ -548,7 +548,7 @@ The plan is accepted with the survey's recommendations (A.12), and:
 4. **PCALC stays pure VAX-11 PL/I**: it should be possible, in principle, to
    build and run it on a real VAX with VAX-11 PL/I (not provable here, there
    being none). It uses no extension, now or after this phase.
-5. **No FOR$ aliases in FTNRTL** (A.7.2): PLI.md says that on govax the
+5. **No FOR$ aliases in FTNRTL** (A.7.2): PLI-MANUAL.md says that on govax the
    FORRTL routine a VMS manual names has an FTN$ equivalent
    (`FOR$SECNDS` is `FTN$SECNDS`), with a table of those a PL/I program is
    likely to call. *Not planned* for FTNRTL itself.
@@ -573,7 +573,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   could meet.
 - **Then the extensions**, groups A and B whole and C2 to C4 (with A.4.1).
   Each is
-  accepted without remark and listed in PLI.md's chapter 19, as GET and PUT
+  accepted without remark and listed in PLI-MANUAL.md's chapter 19, as GET and PUT
   DATA are, with a corpus program of its own; none is used by PCALC.
 - **The probe round** (P1 to P3) whenever its programs are ready; the author
   runs it on the simh VAX.
@@ -587,7 +587,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   (`sysvol`'s manifest and its tests); the committed images rebuilt by `go
   generate` (`internal/plirtl`'s, and `internal/pcalc`'s, whose shareable
   image list names the library); HELP PLI and HELP SYSTEM_VOLUME (the help
-  library rebuilt); PLI.md, PLI-INTERNALS.md, MANUAL.md, PERFORMANCE.md,
+  library rebuilt); PLI-MANUAL.md, PLI-INTERNALS.md, MANUAL.md, PERFORMANCE.md,
   CLAUDE.md, comments throughout `internal/pli` and the corpus's READMEs and
   expected output where the name is printed.
 - **What doesn't**: the entry points (`PLIG$`), the message facility (`PLI$_`,
@@ -597,7 +597,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   table and PHASE-119's decision noting the rename.
 - **GSMATCH**: the minor id raised, as with any change to the image.
 - **No alias for the old name**: an image a user linked against
-  GOVAX$PLIRTL.EXE on their own volume must be relinked; PLI.md's chapter 14
+  GOVAX$PLIRTL.EXE on their own volume must be relinked; PLI-MANUAL.md's chapter 14
   says so. (A system volume refreshed by govax's manifest gets PLIGRTL.EXE;
   the old file, if left, is harmless.)
 - **The `GOVAX` facility** of the run-time library's own causes
@@ -644,7 +644,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
     close-out renumbered. (done 2026-12-02)
 15. **SET BREAK by a PL/I routine's name, a file-level member's scope,
     and the small fixes** (A.6.2, A.6.3, A.4.2, A.11.3) (done 2026-12-02).
-16. **Close-out**: PLI.md (chapters 14, 17, 19, and the FTN$ table of answer
+16. **Close-out**: PLI-MANUAL.md (chapters 14, 17, 19, and the FTN$ table of answer
     5), PLI-INTERNALS.md, HELP PLI, resolved items marked where they were
     written, PLAN.md's summary (done 2026-12-02).
 
@@ -671,7 +671,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   the system volume's PLIGRTL.EXE and PLIGRTL.OPT, and BUILDPLIGRTL.COM
   (`internal/bootdata/files/buildpligrtl.com`); GSMATCH 1,38; the version
   text `PLIGRTL V1.0` (TestPLIRTL's padding now eight blanks); HELP PLI and
-  HELP SYSTEM_VOLUME, the help library rebuilt; PLI.md (chapter 1 says the
+  HELP SYSTEM_VOLUME, the help library rebuilt; PLI-MANUAL.md (chapter 1 says the
   old name's programs must be linked again), PLI-INTERNALS.md, MANUAL.md,
   PERFORMANCE.md, CLAUDE.md; comments through `internal/pli` and the
   corpus. `go generate` rebuilt plirtl.exe, pcalc.exe (its shareable image
@@ -699,9 +699,9 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   a number, and an entry or label *constant* crashed the compiler
   (COMPILERBUG); PUT converts its items to characters (17.1.2.4), so it
   is now `%PLIG-E-NOTOUTPUT` (PUT DATA had its DATATYPE already). And
-  two leftovers of subtask 2: PLI.md's and PLI-INTERNALS.md's links to
+  two leftovers of subtask 2: PLI-MANUAL.md's and PLI-INTERNALS.md's links to
   the renamed headings, and the transfer vector's comment still giving
-  the old name. PLI.md (6.10's DATE and TIME after the string built-ins,
+  the old name. PLI-MANUAL.md (6.10's DATE and TIME after the string built-ins,
   7.8's arrays of entries, 10.3's NOTOUTPUT, chapter 14's table),
   PLI-INTERNALS.md's new chapter 19, HELP PLI (help library rebuilt).
 - **2026-12-02:** Subtask 4, whole arrays of computed and `*` bounds.
@@ -731,7 +731,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   `DESCRIPTOR(A)` to a MACRO entry, MACSUMD, reading its class);
   variant `checks` (copies with bounds alike and unlike in each
   dimension); sema goldens `dynarrays`, `stararrays`, `basedarrays`.
-  PLI.md (5.4, 7.6, 7.9's DESCRIPTOR, 8.6), PLI-INTERNALS.md 19.2.
+  PLI-MANUAL.md (5.4, 7.6, 7.9's DESCRIPTOR, 8.6), PLI-INTERNALS.md 19.2.
 - **2026-12-02:** Subtask 5, strings, areas, and storage classes of
   computed extents. **Arrays of CHARACTER(n), n an expression** (A.1.2):
   an AUTOMATIC one is an array of computed bounds even with constant
@@ -778,7 +778,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   view of the new forms is subtask 14's (A.6.1; numbered 13 when written). Tests: corpus
   `strarrays` and `dynstore` (worked by hand; `dynstore` reads an AREA(\*)
   descriptor the sample's way); sema goldens `areas`, `controlled`,
-  `defined`, `dynarrays`, `stararrays`, `notimpl`, `basedarrays`. PLI.md
+  `defined`, `dynarrays`, `stararrays`, `notimpl`, `basedarrays`. PLI-MANUAL.md
   (5.4, 5.7's table, stale since Phase 126 for BASED, CONTROLLED,
   DEFINED, and parameters, 7.6, 8.3, 8.4, 8.5), PLI-INTERNALS.md 19.3;
   Phase 126's items marked.
@@ -818,14 +818,14 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   A.1.8 didn't fall out and stays as it was. Found on the way and fixed:
   PUT LIST of a structure with a POINTER or AREA member wrote it as a
   number (now NOTOUTPUT, and NOTINPUT for GET); a whole structure with
-  REFER in it, which PLI.md said wasn't accepted, failed in the compiler
+  REFER in it, which PLI-MANUAL.md said wasn't accepted, failed in the compiler
   (now NOTIMPL). The sema dump marks sized members and their `After`;
   the listing's storage map and the debugger's table still give a sized
   structure's members their constant offsets alone (subtask 14, with
   A.6.1).
   Tests: corpus `wholestruct`, `sizedstruct`, `dopestruct` (worked by
   hand); sema goldens `sized` (new), `refer`, `dynarrays`,
-  `basedarrays`, `structparams`. PLI.md (5.4, 5.5, 7.6, 8.6, 10.3),
+  `basedarrays`, `structparams`. PLI-MANUAL.md (5.4, 5.5, 7.6, 8.6, 10.3),
   PLI-INTERNALS.md 19.4; Phases 125's and 133's items marked.
 - **2026-12-02:** Subtask 7. **Strings made on the stack** (A.2.1): sema's
   `stackOK` covers CALL and the tests too, and counts what it allows
@@ -847,7 +847,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   can't make yet without it showing in the map and the debugger's table,
   and A.2.8's record I/O forms. Tests: corpus `stacktests` and
   `smallforms` (values worked by hand, both optimizer modes); sema goldens
-  `strfns` and `storfns`. PLI.md (strings made on the stack, label
+  `strfns` and `storfns`. PLI-MANUAL.md (strings made on the stack, label
   values, entry members, INT, PUT STRING), PLI-INTERNALS.md 19.5.
   A CALL in a stack scope has a side effect PCALC shows: a VARYING dummy
   argument for a `CHARACTER(*) VARYING` parameter is made on the stack for
@@ -876,7 +876,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   (`prep/testdata/values.pli`); HEXODD, HEXLONG. %REPLACE refuses the
   new words but LOOP and FOREVER, which a VAX-11 program may well use as
   names. Tests: corpus `ibmforms` (worked by hand, both modes); goldens
-  `leftout.ast`; `TestEveryAttributeWord`. PLI.md chapter 19 and 7.2,
+  `leftout.ast`; `TestEveryAttributeWord`. PLI-MANUAL.md chapter 19 and 7.2,
   PLI-INTERNALS.md 19.6, HELP PLI Extensions.
 - **2026-12-02:** Subtask 9, B1 and B2. **Array expressions**: sema
   writes the expression for one element, each whole array (and a cross
@@ -893,7 +893,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   parts couldn't hold a reduction's loop, so `cond` computes them first
   (`hoistReduces`, `sema.Reduces`). Strings as SUM's elements, which IBM
   converts, are refused (BUILTINTYPE). Tests: corpus `arrayexprs` (worked
-  by hand, both modes); goldens `arrays`, `datadirected`. PLI.md
+  by hand, both modes); goldens `arrays`, `datadirected`. PLI-MANUAL.md
   chapter 19 and 5.x's arrays, PLI-INTERNALS.md 19.7, HELP PLI
   Extensions.
 - **2026-12-02:** Subtask 10, B3 and B4. **Built of VAX-11 PL/I's** in
@@ -911,7 +911,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   CLOCK_FIELDS, so a routine put between them broke TIME; the corpus's
   `datetime` caught it, and a comment there says so now. Tests: corpus
   `ibmstrings` (values worked by hand, IBM's examples among them).
-  PLI.md chapter 19 and PLIGRTL's table, PLI-INTERNALS.md 19.8, HELP PLI.
+  PLI-MANUAL.md chapter 19 and PLIGRTL's table, PLI-INTERNALS.md 19.8, HELP PLI.
 - **2026-12-02:** Subtask 11 split at its start, as its entry allowed: B5
   and C4 here, C2, C3, and A.4.1 as subtask 12; the probe round is now
   13, the debugger 14, the close-out 15. **B5** (`ibmints.go`): REM
@@ -928,7 +928,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   in a psect `CND$name` overlaid by name. Unhandled, it is PL/I's ERROR
   with VAXCONDITION's message at warning severity and goes on; IBM's
   default is a message only, so an ERROR ON-unit sees it here (govax's,
-  noted in PLI.md). Tests: corpus `ibmints` (worked by hand). PLI.md
+  noted in PLI-MANUAL.md). Tests: corpus `ibmints` (worked by hand). PLI-MANUAL.md
   chapter 19, PLI-INTERNALS.md 19.9, HELP PLI.
 - **2026-12-02:** Subtask 12, C2 and C3. **CONVERSION** (C2): PLIGRTL's
   text conversions call PLIG$$CONVERSION, which copies the text with the
@@ -951,7 +951,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   Left: condition prefixes (still LEFTOUT; `/CHECK` turns the checks
   on) and SIZE (VAX-11's FIXEDOVERFLOW). Tests: corpus `conversion`, the
   variant `ranges` (/CHECK), golden `conditions` (CONVERSION now a
-  condition). PLI.md chapter 19 and PLIGRTL's table, PLI-INTERNALS.md
+  condition). PLI-MANUAL.md chapter 19 and PLIGRTL's table, PLI-INTERNALS.md
   19.10, HELP PLI.
 - **2026-12-02:** Subtask 13, the probe round, written and rehearsed on
   govax; waiting for the author's run on the simh VAX. `testdata/pli135`:
@@ -974,7 +974,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   (`ran=1`): an unwind out of an AST routine ends the AST. govax's
   `finishUnwind` now clears the mode's active AST when the surviving frame
   lies above the AST's frame; `TestPLI130Probe` matches every line, and
-  DEVIATIONS.md's Phase 130 entry moved to DEVIATIONS-RESOLVED.md. PLI.md,
+  DEVIATIONS.md's Phase 130 entry moved to DEVIATIONS-RESOLVED.md. PLI-MANUAL.md,
   PLI-INTERNALS.md, and VAX-VMS-INTERNALS.md's 7.7 say so. **P2:** 64 of the
   96 products and 69 of the quotients differed from govax's (each part
   rounded once from its exact value) in a last bit; every one of the 192
@@ -1040,7 +1040,7 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   inner one; checked to fail without `frameRegisters`);
   `TestPLIColumnMajorArgument` (FORTRAN's `%DESCR` of `IA(2:3,4)`,
   checked to fail without the column walk); `TestSizedStructureMap`.
-  PLI.md 16.2 and 16.5, PLI-INTERNALS.md 19.11 and 16.6 marked; Phase
+  PLI-MANUAL.md 16.2 and 16.5, PLI-INTERNALS.md 19.11 and 16.6 marked; Phase
   132's item marked.
 - **2026-12-02:** Subtask 15. **SET BREAK by a PL/I name** (A.6.2): the
   debugger's `evalWhole`, when an expression fails, tries
@@ -1076,9 +1076,9 @@ Everything A.12 recommends, but COMPLEX (Phase 136), in this order:
   SET BREAK's names, the help library rebuilt. Tests:
   `TestPLIBreakAtRoutineName`, `TestPLIFileLevelScope` (checked to fail
   without the file block), `TestDebugTableFileBlock`, corpus `strgoto`.
-  PLI.md 16.5, PLI-INTERNALS.md 19.12 (12.10, 16.6, and 17.6 marked);
+  PLI-MANUAL.md 16.5, PLI-INTERNALS.md 19.12 (12.10, 16.6, and 17.6 marked);
   Phases 128, 132, and 133's items marked.
-- **2026-12-02:** Subtask 16, the close-out. **PLI.md**: 12.5 gains the
+- **2026-12-02:** Subtask 16, the close-out. **PLI-MANUAL.md**: 12.5 gains the
   FTN$ table (answer 5: FORRTL's FOR$SECNDS, DATE, DATE_T_DS, TIME,
   TIME_T_DS, IDATE, JDATE, ERRSNS, EXIT, and JMVBITS by their FTN$ names;
   the names the for83 probe called FORRTL by); chapter 14's source list

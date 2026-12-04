@@ -53,7 +53,7 @@ and 18 describe them:
 
 ## What must be carried forward
 
-- An AREA's layout is GOVAX$PLIRTL's and documented in PLI.md, since programs
+- An AREA's layout is GOVAX$PLIRTL's and documented in PLI-MANUAL.md, since programs
   may write areas to files and read them back.
 
 ## Design notes
@@ -101,7 +101,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
 10. **End to end** (done 2026-12-01): a linked list and a tree in the heap, the User's
     Guide's Sample Program 18-1 managing an area, a program sharing data
     with a FORTRAN routine.
-11. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on storage; PLI.md's
+11. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on storage; PLI-MANUAL.md's
     chapter 8; HELP PLI's topic.
 
 ## Progress log
@@ -148,7 +148,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   `expr` analyzed a plain name without `ref`, so a based one lost its
   locator (a COMPILERBUG, fixed by routing every reference through
   `ref`). Corpus: `pointers.pli` (both paging modes); goldens `pointers`
-  in sema (every message), ir, and codegen. PLI.md's 8.1.
+  in sema (every message), ir, and codegen. PLI-MANUAL.md's 8.1.
 - **2026-12-01:** Subtask 3, ALLOCATE and FREE. GOVAX$PLIRTL's new
   PLIRTL_STORAGE module: `PLIG$ALLOCATE(size)` (LIB$GET_VM of the size
   and an 8-byte header holding it, R0 the address after the header) and
@@ -166,7 +166,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   (`symMem`), and not laid out at block entry (`runTimeExtents` skips it).
   The dump writes a based reference as `P->X`. Corpus: `heap.pli` (both
   paging modes); goldens `allocate` in sema (every message), ir, and
-  codegen. PLI.md's 8.2.
+  codegen. PLI-MANUAL.md's 8.2.
 - **2026-12-01:** Subtask 4, areas and offsets. sema (`areas.go`): the
   OFFSET kind (a locator, like POINTER) and the AREA kind (its extent the
   type's Length; `completeArea`, 0 to 500,000,000, AREA alone 1,000
@@ -186,7 +186,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   first longword zeroed when an AUTOMATIC area of four bytes or more is
   made and after ALLOCATE of a based one (`zeroArea`; STATIC areas are
   zero already). Corpus: `areas.pli` (both paging modes); goldens `areas`
-  in sema (every message), ir, and codegen. PLI.md's 8.3.
+  in sema (every message), ir, and codegen. PLI-MANUAL.md's 8.3.
 - **2026-12-01:** Subtask 5, controlled variables. sema: CONTROLLED's
   home (`ControlledHome`), in the subset and on major structures; a
   CHARACTER(N) CONTROLLED is a `Star` string, N analyzed for ALLOCATE;
@@ -207,7 +207,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   traceback's header line ends in a carriage return, which an expected
   file must keep. Corpus: `control.pli` (both paging modes) and
   `ctlerr.pli`; goldens `controlled` in sema (every message), ir, and
-  codegen. PLI.md's 8.4.
+  codegen. PLI-MANUAL.md's 8.4.
 - **2026-12-01:** Subtask 6, defined variables. sema (`defined.go`):
   DEFINED's home (`DefinedHome`), DEFINED and POSITION in the subset and
   on major structures; the base reference and the position analyzed in
@@ -228,7 +228,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   failed to assemble; fixed in `internal/asm` (no argument list, no
   call), MACRO-32's behavior winning. Corpus: `defined.pli` (both paging
   modes); goldens `defined` in sema (every message), ir, and codegen.
-  PLI.md's 8.5.
+  PLI-MANUAL.md's 8.5.
 - **2026-12-01:** Subtask 7, REFER. sema (`refer.go`): a CHARACTER (not
   VARYING) or AREA member of a BASED structure with `e REFER(I)` is a
   `Star` string or area with a `Refer` (its element; its object found by
@@ -248,7 +248,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   VARYING string, REFER in an array of structures or a union; the
   structure used whole (assignment, PUT) isn't checked and would use the
   constant part's layout. Corpus: `refer.pli` (both paging modes); goldens
-  `refer` in sema (every message), ir, and codegen. PLI.md's 8.6.
+  `refer` in sema (every message), ir, and codegen. PLI-MANUAL.md's 8.6.
 - **2026-12-01:** Subtask 8, sharing storage. Phase 121's psects already
   do what A.10 asks: an EXTERNAL variable's psect has FORTRAN COMMON's
   attributes, GLOBALDEF(psect) puts its variable in that psect with a
@@ -258,7 +258,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   EXTERNAL array a MACRO psect initializes, a GLOBALDEF read by MACRO,
   and a GLOBALREF VALUE MACRO defines, linked in two orders, both paging
   modes; the FORTRAN no-F90 baseline gains `fillcom.for`. Nothing needed
-  fixing. PLI.md's 8.7.
+  fixing. PLI-MANUAL.md's 8.7.
 - **2026-12-01:** Subtask 9, the storage built-ins (`storagefns.go`).
   SIZE: a constant (an element's whole array, a member's own size), or
   for a scalar string of a run-time length its length then (`FnSize`);
@@ -274,7 +274,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
   (BIN, DEC, and the rest still aren't: noted for the conversion
   built-ins). UNSPEC of pointers, offsets, and areas needed nothing.
   Corpus: `storfns.pli` (both paging modes); goldens `storfns` in sema
-  (every message), ir, and codegen. PLI.md's 8.8.
+  (every message), ir, and codegen. PLI-MANUAL.md's 8.8.
 - **2026-12-01:** Subtask 10, end to end. `arealloc.pli` is the User's
   Guide's Sample Program 18-1 (its algorithm and names; the area passed as
   AREA(512) by reference where the sample takes AREA(*) by descriptor,
@@ -298,7 +298,7 @@ Revised by the survey (A.14, question 14) and accepted at its review.
 - **2026-12-01:** Subtask 11, the close-out: PLI-INTERNALS.md's section
   10 (locators, based references, the heap and controlled generations,
   areas, defined variables and REFER, the storage built-ins, testing,
-  what is left); PLI.md's chapter 8 finished; HELP PLI Storage
+  what is left); PLI-MANUAL.md's chapter 8 finished; HELP PLI Storage
   (helplib.hlb regenerated); PLAN.md's summary; "Where things stand"
   below. The full suite passed.
 

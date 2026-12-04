@@ -120,7 +120,7 @@ Revised by the survey (A.18, question 14).
 11. **End to end** (done 2026-12-01): reports with headings and page breaks, programs
     reading terminal input (`name.in`) and files they wrote, the manual's
     examples (PUTE, GETS, GSTR, PUTL).
-12. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on stream I/O; PLI.md's
+12. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on stream I/O; PLI-MANUAL.md's
     chapter; HELP PLI's topic.
 
 ## Progress log
@@ -353,7 +353,7 @@ Revised by the survey (A.18, question 14).
   their first run. With `getlist` (GETS), `strio` (GSTR), `putedit`
   (PUTE), and `asking` (terminal input, `asking.in`), every example of
   chapter 17 whose output the manual shows is in the corpus.
-- **2026-12-01:** Subtask 12, close-out. PLI.md's chapter 10 (files,
+- **2026-12-01:** Subtask 12, close-out. PLI-MANUAL.md's chapter 10 (files,
   OPEN and CLOSE, GET and PUT, LIST, EDIT and every format item, FORMAT
   and R, print files and ENDPAGE, STRING, the terminal, the conditions),
   its NOTIMPL example now READ's, its listings regenerated, and the

@@ -549,7 +549,7 @@
 
      $ FCALC :== $DUA1:[ME.FCALC]FCALC
 
-   govax's FORTRAN manual, docs/FORTRAN.md, describes fcalc as a
+   govax's FORTRAN manual, docs/FORTRAN-MANUAL.md, describes fcalc as a
    program (section 13).
 
 2 Examples

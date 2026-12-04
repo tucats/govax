@@ -104,7 +104,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
    of one, on the simh VAX in MACRO.
 9. **End to end** (done 2026-12-01): a program using `$GETJPI`, `$TRNLNM`, timers and ASTs,
    LIB$ routines, and a FORTRAN library.
-10. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on VMS; PLI.md's chapter;
+10. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on VMS; PLI-MANUAL.md's chapter;
     HELP PLI's topic on the modules.
 
 ## Progress log
@@ -146,7 +146,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   values (a negative one); `$CHFDEF`'s members at vmsdef's offsets; the
   library; a program using the names as the manuals do, its STATIC
   INITIAL from `$JPIDEF` checked in the MACRO. Corpus `stsdef.pli`
-  (SYS$CLREF and SYS$SETEF's statuses, the fields). PLI.md's search list
+  (SYS$CLREF and SYS$SETEF's statuses, the fields). PLI-MANUAL.md's search list
   has its fourth place, HELP PLI and SYSTEM_VOLUME, MANUAL.md, and
   VAX-VMS-INTERNALS.md name the library. *Unconfirmed*: `$STSDEF`'s
   fields are the User's Guide's (STS$FAC_NO 11 bits beside
@@ -168,7 +168,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   OMITTED) and `bounds`; codegen `foreign` (`PUSHL #0`); corpus
   `omitted.pli` (`SYS$ASCTIM(,TEXT,WHEN,)`, B.4.1's
   `SYS$TRNLOG(...,,,,)` answering SS$_NOTRAN, `SYS$SETIMR` with no AST,
-  the bound built-ins of a `(-2:5, 3)` array). PLI.md's 5.4, 6.7, 7.9,
+  the bound built-ins of a `(-2:5, 3)` array). PLI-MANUAL.md's 5.4, 6.7, 7.9,
   and its differences.
 
 - **2026-12-01:** Subtask 4 done. `internal/pli/sysdef/gen`, run by
@@ -222,7 +222,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   `$NUMTIM` by POINTER VALUE, Figure 14-7's built descriptor, `$FAO`,
   `$ASCTIM`). A.13's others: UG 19-9's TIMRE/TIMRB waits for subtask 9,
   19-6's CTRL/C AST for subtask 6; UG 15.1.2's two compilations are
-  Phase 126's `modules/common`. PLI.md's 4.2 and 7.9.
+  Phase 126's `modules/common`. PLI-MANUAL.md's 4.2 and 7.9.
 
 - **2026-12-01:** Subtask 5 done. `gen` reads VSI's LIB$ text too and
   writes `routines_generated.go`: the 149 LIB$ routines of LIBRTL's
@@ -276,7 +276,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   missing). A GOTO out of an ON-unit run at AST level is the probe's
   question (subtask 8). Tests: sema golden `establish` (the main
   procedure, a block with ON, and neither); corpus `handlers.pli`.
-  PLI.md's 9.9. (A mistake of mine worth noting: an F(1) format given 20
+  PLI-MANUAL.md's 9.9. (A mistake of mine worth noting: an F(1) format given 20
   prints 0, the field cut on the left as 17.3.1 says.)
 
 - **2026-12-01:** Subtask 7, part 1: arrays with `*` bounds. sema: an
@@ -308,7 +308,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   `modules/starargs` (PL/I to PL/I with bounds -2:3, the User's Guide's
   FTNARRAY as printed to FORTRAN's SUM, MACRO reading PL/I's descriptor,
   FORTRAN's `%DESCR` of `IA(2:3,4)` to SHOWPL by columns, MACRO's
-  hand-built descriptor to SQUARES), both link orders. PLI.md's 7.6.
+  hand-built descriptor to SQUARES), both link orders. PLI-MANUAL.md's 7.6.
   (Mine: calling MACCALL, whose SQUARES PUTs, inside a PUT's list is
   recursive I/O, which govax rightly reports.)
 
@@ -328,7 +328,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   VARYING dummy on the stack, its maximum its length (`varyingDummy`).
   An array of CHARACTER(*) VARYING is NOTIMPL. Tests: sema golden
   `starvarying`, `args` loses its NOTIMPL; codegen golden `starvarying`;
-  corpus `starvary.pli`. PLI.md's 7.6.
+  corpus `starvary.pli`. PLI-MANUAL.md's 7.6.
 
 - **2026-12-01:** Subtask 7, part 3: BIT(*) parameters, which finishes
   the subtask. The type is a bit string of run-time length as
@@ -350,8 +350,8 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   MACRO reading the UBS and VS descriptors PL/I makes for BIT(*) and
   CHARACTER(*) VARYING arguments and calling a PL/I BIT(*) function
   with a UBS descriptor of four bits from a byte's bit 4. (Mine: a
-  format's X(1) after the last data item doesn't run, as PLI.md's 10.6
-  says.) PLI.md's 7.6; Phase 125's follow-up marked.
+  format's X(1) after the last data item doesn't run, as PLI-MANUAL.md's 10.6
+  says.) PLI-MANUAL.md's 7.6; Phase 125's follow-up marked.
 
 - **2026-12-01:** Subtask 8, the probe, written and rehearsed on govax
   (`testdata/pli130`: `pli130.mar`, `pli130.com`, `exchange.cmd`,
@@ -393,7 +393,7 @@ Revised by the survey (A.15, question 14) and accepted by the review.
   for the author. Nothing else was missing. (Mine: of 3.5, 1.25, 8,
   2.75, 6.5, 2, two are above the mean of 4, not three.)
 
-- **2026-12-01:** Subtask 10, the close-out: PLI.md's chapter 12
+- **2026-12-01:** Subtask 10, the close-out: PLI-MANUAL.md's chapter 12
   (the modules, services, LIB$ routines, procedures VMS calls, FORTRAN
   and MACRO; its LIBRARY/EXTRACT example run on govax against a fresh
   system volume), PLI-INTERNALS.md's section 14, HELP PLI's VMS topic
@@ -415,7 +415,7 @@ govax to VMS's lines. Left, the follow-up list:
   `FOR$SECNDS`; govax's FTNRTL has `FTN$SECNDS` only (its naming rule).
   Whether FTNRTL should also answer to the FOR$ names a PL/I or MACRO
   program may call is the author's to decide. *(Resolved in Phase 135:
-  no aliases; PLI.md's 12.5 gives the FTN$ names, subtask 16.)*
+  no aliases; PLI-MANUAL.md's 12.5 gives the FTN$ names, subtask 16.)*
 - **`*` extents still NOTIMPL**: arrays with `*` bounds of structures,
   of unaligned bit strings, and of `*`-length strings; arrays of
   CHARACTER(*) VARYING or BIT(*); structures with `*` extents or bounds;
@@ -562,7 +562,7 @@ The cost: a program that includes `$SSDEF` must not also declare one of
 its names GLOBALREF, since the declaration's name would be replaced by a
 number (`DECLARE 1 GLOBALREF ...`, a syntax error). The manuals'
 examples never include `$SSDEF`: they declare the few names they test,
-which keeps working. PLI.md says to do one or the other.
+which keeps working. PLI-MANUAL.md says to do one or the other.
 
 **The values** are written as signed decimal numbers (a mask with bit 31
 set as a negative number, so it converts to FIXED BINARY(31) unchanged).
@@ -733,7 +733,7 @@ initializes a STATIC variable with a GLOBALDEF VALUE one in the same
 DECLARE (`ABC FIXED STATIC INIT(TEMP)`); govax refuses it (INITLOCAL),
 by the 1983 manual's 11.1.5 ("only constants" for STATIC, and no
 variable "declared in the same block"). **Recommended: keep the 1983
-rule** (PHASE-119: the later manual wins), noting the example in PLI.md's
+rule** (PHASE-119: the later manual wins), noting the example in PLI-MANUAL.md's
 differences.
 
 ## A.10 Handlers, ASTs, exit handlers, callbacks (UG 17, 19.4)
@@ -764,12 +764,12 @@ differences.
   the missing page 17-2. **Recommended**: a warning, govax's ESTABLISH
   ("LIB$ESTABLISH in a block with ON statements replaces its ON-units'
   handler"), when one block both executes ON, REVERT, or SIGNAL and calls
-  LIB$ESTABLISH or LIB$REVERT, and PLI.md's advice to establish a
+  LIB$ESTABLISH or LIB$REVERT, and PLI-MANUAL.md's advice to establish a
   handler in a block of its own. *Unconfirmed.*
 - **Exit handlers** (`$DCLEXH`): the exit handler block holds the
   routine's address in a longword, and a PL/I ENTRY value is two
   longwords (address, frame), so an ENTRY member can't be that
-  longword. **Recommended**: PLI.md documents that an ENTRY value's
+  longword. **Recommended**: PLI-MANUAL.md documents that an ENTRY value's
   first longword is the routine's address, and the corpus program fills
   the block's POINTER member from an ENTRY variable through a BASED
   overlay (`1 E BASED(ADDR(EV)), 2 ADDRESS POINTER, 2 FRAME POINTER`).
@@ -779,7 +779,7 @@ differences.
 - **Callbacks** from FORTRAN and MACRO: done (Phase 125).
 - **Reentrancy**: an AST routine that does stream I/O on a file the
   interrupted code is in the middle of is as unpredictable as on VMS;
-  PLI.md says so, nothing guards it.
+  PLI-MANUAL.md says so, nothing guards it.
 
 ## A.11 Interoperation (UG 14.3.3, 14.4, 18.1.3)
 

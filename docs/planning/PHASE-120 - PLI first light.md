@@ -124,7 +124,7 @@ a working pipeline rather than build one. The subset:
 8. **GOVAX$PLIRTL's stream output** and the main procedure's return (done 2026-11-30).
 9. **End to end** (done 2026-11-30): `testdata/pli/` and `TestPLIPrograms`, both paging
    modes for a subset, `tools/testtimes` run on it.
-10. **Close-out** (done 2026-11-30): PLI-INTERNALS.md's walk through every pass, PLI.md's
+10. **Close-out** (done 2026-11-30): PLI-INTERNALS.md's walk through every pass, PLI-MANUAL.md's
     first program, HELP PLI's example.
 
 # Part A — the survey (2026-11-30)
@@ -715,7 +715,7 @@ RETURN, STOP, and `%INCLUDE`, compiled to MACRO that assembles with no
 message, linked against GOVAX$PLIRTL (`PLIG$PUT_BEGIN`, `PLIG$PUT_ITEM`,
 `PLIG$PUT_END`), and run; `internal/macgen` is shared with FORTRAN, whose
 output didn't change; the corpus `testdata/pli` runs in both loaders.
-PLI.md's chapters 2, 13, and 17 and PLI-INTERNALS.md's section 4 describe
+PLI-MANUAL.md's chapters 2, 13, and 17 and PLI-INTERNALS.md's section 4 describe
 it, and HELP PLI's first example runs SQUARES.
 
 Left for later phases, each named where it belongs (every form past the
@@ -995,7 +995,7 @@ subset is `%PLIG-E-NOTIMPL` naming it until then):
   needs no GOVAX$PLIRTL entry, having no PUT. Also fixed: `TestDispatch_pli`
   joined two whole programs with `+`, which sema has refused since subtask 5
   (a second procedure); it joins a file holding only a comment now. The
-  driver's tests, PLI.md's first program, and HELP PLI's description show
+  driver's tests, PLI-MANUAL.md's first program, and HELP PLI's description show
   the code now.
 - **2026-11-30:** Subtask 8, GOVAX$PLIRTL's stream output,
   `internal/plirtl/mar/plirtl_stream.mar`, three new vector entries
@@ -1031,9 +1031,9 @@ subset is `%PLIG-E-NOTIMPL` naming it until then):
   (`plistream_test.go`): LAYOUT (every kind of item, lines continued
   without SKIP, SKIP(3), a too-wide FIXED BINARY(3), items not fitting and
   split) at the terminal, 80 columns, and with SYS$OUTPUT a file, 132 and
-  FORTRAN carriage control; SQUARES, PLI.md's new example; STOPS, the last
+  FORTRAN carriage control; SQUARES, PLI-MANUAL.md's new example; STOPS, the last
   line written as STOP ends the image; both paging modes. `TestImage` knows
-  the new offsets. PLI.md's sections 3 and 14, PLI-INTERNALS.md's build
+  the new offsets. PLI-MANUAL.md's sections 3 and 14, PLI-INTERNALS.md's build
   picture, and HELP PLI GOVAX$PLIRTL describe them.
 - **2026-11-30:** Subtask 9, end to end. The corpus, `testdata/pli/`
   (README.md, a row per program): `squares`, `arith` (derived precisions
@@ -1065,7 +1065,7 @@ subset is `%PLIG-E-NOTIMPL` naming it until then):
   follows SQUARES through every pass, each picture the pass's golden file
   for `squares.pli` (tokens, the syntax tree, sema's dump, the IR, the
   MACRO file), then MACRO, LINK, and GOVAX$PLIRTL's layout of the run.
-  PLI.md's chapter 2 is the first program, compiled, linked, and run on a
+  PLI-MANUAL.md's chapter 2 is the first program, compiled, linked, and run on a
   volume, with a NOTIMPL and an IMPLICIT message; chapter 13 is the MACRO
   file, SQUARES.MAR whole with its parts explained; chapter 17 lists this
   phase's choices (the derived precision, short-circuit tests, LIST's

@@ -117,7 +117,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
 10. **End to end** (done 2026-12-01): recursive algorithms (a tree walk, Ackermann, Towers
     of Hanoi), nested procedures sharing variables.
 11. **Close-out** (done 2026-12-01): PLI-INTERNALS.md's section on blocks, frames, and
-    calls; PLI.md's chapter 7; HELP PLI's topic.
+    calls; PLI-MANUAL.md's chapter 7; HELP PLI's topic.
 
 ## Progress log
 
@@ -157,7 +157,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   saying which specification's UNTIL follows the body when there are
   several. Corpus: `doforms.pli` (both paging modes; it passed its first
   run); goldens `sema/testdata/doforms`, `ir/testdata/doforms`,
-  `codegen/testdata/doforms`. PLI.md's chapter 7 begins (7.1).
+  `codegen/testdata/doforms`. PLI-MANUAL.md's chapter 7 begins (7.1).
 - **2026-11-30:** Subtask 3, SELECT and GOTO. sema's `control.go`:
   `Select` (each WHEN's tests as bit-string tests, OTHERWISE, its absence
   noted), `Goto` (a label constant of the block, a label array's element
@@ -182,7 +182,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   Phase 127; GSMATCH 1,9. Corpus: `gotos.pli` (both paging modes),
   `selerr.pli`, both passing their first run; goldens
   `sema/testdata/gotos`, `ir/testdata/gotos`, `codegen/testdata/gotos`.
-  PLI.md's 7.2 and 7.3.
+  PLI-MANUAL.md's 7.2 and 7.3.
 - **2026-12-01:** Subtask 4, BEGIN blocks. sema: a begin block is a
   `Begin` statement where it stands (`nested` no longer NOTIMPL for one;
   an internal procedure still is), its block's END position kept. The
@@ -204,7 +204,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   Found while testing: a VARYING up-level string's length word (fixed
   above). Corpus: `begins.pli` (both paging modes); goldens
   `ir/testdata/begins`, `codegen/testdata/begins`; sema's `scope`,
-  `statements`, and `notimpl` goldens now show begin blocks. PLI.md's
+  `statements`, and `notimpl` goldens now show begin blocks. PLI-MANUAL.md's
   7.4.
 - **2026-12-01:** Subtask 5, internal procedures and static links.
   sema: an entry constant of an internal procedure knows its block
@@ -221,7 +221,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   walked link to that block's activation. Found while testing: a call
   from a procedure to a sibling declared after it (fixed by naming the
   callee from its parent). Corpus: `procs.pli` (both paging modes);
-  goldens `ir/testdata/procs`, `codegen/testdata/procs`. PLI.md's 7.5.
+  goldens `ir/testdata/procs`, `codegen/testdata/procs`. PLI-MANUAL.md's 7.5.
 - **2026-12-01:** Subtask 6, parameters, arguments, and dummy arguments.
   The parser records the expressions written in parentheses of their own
   (`ast.File.Parenthesized`, a side table, so no other pass meets a new
@@ -256,7 +256,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   `CHARACTER(*) VARYING` and `BIT(*)` parameters; noted in "Where things
   stand". Corpus: `args.pli` (both paging modes, warnings in `args.msg`);
   goldens `sema/testdata/args`, `ir/testdata/args`, `codegen/testdata/args`.
-  PLI.md's 7.6.
+  PLI-MANUAL.md's 7.6.
 - **2026-12-01:** Subtask 7, functions and RETURNS. sema
   (`functions.go`): a procedure's RETURNS descriptor is typed when the
   tree is settled (`returnsOf`: RETANY, RETLENGTH, RETSTAR), giving the
@@ -299,7 +299,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   so they failed on the first nine days of a month. Corpus: `funcs.pli`
   (both paging modes; RETVALCVT in `funcs.msg`; `$STATUS` %X10000003 from
   the main procedure's RETURN); goldens `functions` in sema, ir, and
-  codegen (sema's with every message). PLI.md's 7.7 and a chapter 17
+  codegen (sema's with every message). PLI-MANUAL.md's 7.7 and a chapter 17
   note.
 - **2026-12-01:** Subtask 8, ENTRY statements and entry data. sema
   (`entries.go`): a `Signature` (parameters and RETURNS) is what a call is
@@ -334,7 +334,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   `.ENTRY` with the routine's mask, and its frame, where its prologue's
   first block starts. Found while testing: nothing. Corpus:
   `entries.pli` (both paging modes); goldens `entries` in sema, ir, and
-  codegen. PLI.md's 7.8.
+  codegen. PLI-MANUAL.md's 7.8.
 - **2026-12-01:** Subtask 9, calls to non-PL/I procedures. sema: a
   declared entry's parameter carries how it is passed (`Symbol.Pass`:
   PL/I's way, VALUE, ANY VALUE, ANY); OPTIONS (now in the subset) gives a
@@ -362,7 +362,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   omitted arguments in the middle of a list (the parser doesn't read
   them; A.17, question 15). Corpus: `modules/mixed` (`mixed.pli`,
   `mixmac.mar`, `mixfor.for`, linked in two orders, both paging modes);
-  goldens `foreign` in sema (every message), ir, and codegen. PLI.md's
+  goldens `foreign` in sema (every message), ir, and codegen. PLI-MANUAL.md's
   7.9 and a chapter 17 note.
 - **2026-12-01:** Subtask 10, end to end: `recurse.pli`, a binary search
   tree kept in arrays (built by a recursive procedure that sets its
@@ -380,7 +380,7 @@ Revised by the survey (A.17, question 18) and accepted at its review.
   9 (blocks, frames, and calls: control flow, every block a routine and
   the static link, parameters and dummies, how a function's value comes
   back, entry points and entry values, calls to other languages, testing,
-  what is left); PLI.md's chapter 7 finished (no longer "in progress");
+  what is left); PLI-MANUAL.md's chapter 7 finished (no longer "in progress");
   HELP PLI Procedures (helplib.hlb regenerated); PLAN.md's summary;
   "Where things stand" below. The full suite passed. Also fixed on the
   way, in its own commit: the batch oracle tests' time mask, which

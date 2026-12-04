@@ -118,7 +118,7 @@ Revised by the survey (A.14, question 9) and accepted at its review.
     it), numeric programs in floating point, every format and `/G_FLOAT`,
     both paging modes.
 11. **Close-out** (done 2026-11-30): PLI-INTERNALS.md's section on arithmetic and packed
-    decimal, PLI.md's chapter on data types and section 17's choices,
+    decimal, PLI-MANUAL.md's chapter on data types and section 17's choices,
     HELP PLI's `/G_FLOAT`.
 
 # Part A — the survey (2026-11-30)
@@ -612,7 +612,7 @@ type.
        among it), numeric programs in floating point, every format and
        `/G_FLOAT`, both paging modes;
    11. **close-out**: PLI-INTERNALS.md's section on arithmetic and packed
-       decimal, PLI.md's chapter on data types and section 17's choices,
+       decimal, PLI-MANUAL.md's chapter on data types and section 17's choices,
        HELP PLI's `/G_FLOAT`.
 
    Agreed?
@@ -661,7 +661,7 @@ mathematical ones by MTHRTL in the argument's format, folded by
 `internal/mthrtl/mthfn`. PUT LIST writes every arithmetic type. The
 corpus has eighteen programs of this phase (`ledger`, `numeric`, and
 `onethird` among them) and seven variants, six of them built without and with
-`/G_FLOAT`, two of them in both paging modes. PLI.md's chapter 6 and
+`/G_FLOAT`, two of them in both paging modes. PLI-MANUAL.md's chapter 6 and
 section 17, chapter 13's paragraph on the code, PLI-INTERNALS.md's
 section 7, and HELP PLI (its Arithmetic topic) describe it.
 
@@ -694,7 +694,7 @@ Left for later phases:
   zero, a packed temporary a following store could replace, and
   conversions of a value already converted are the optimizer's.
 - **Phase 137**: there is no VAX-11 PL/I to settle govax's choices; they
-  are listed in PLI.md's section 17 and, each marked *unconfirmed*, in
+  are listed in PLI-MANUAL.md's section 17 and, each marked *unconfirmed*, in
   the progress log below.
 
 ## Progress log
@@ -735,7 +735,7 @@ Left for later phases:
   CONSTUNDERFLOW, CONSTZERODIV, NOTINT, and MIXEDSCALE (`diag`). `/G_FLOAT`
   is the PLI command's (`console.dcl`, `PLIOptions.GFloat`,
   `pli.Options.GFloat`, `sema.AnalyzeWith`'s `Options`; HELP PLI and
-  PLI.md's chapter 3; `TestPLIGFloat`). The code generator still computes
+  PLI-MANUAL.md's chapter 3; `TestPLIGFloat`). The code generator still computes
   only FIXED BINARY(p,0), so a value of another arithmetic type that would
   reach run time is NOTIMPL where it stands (`compiled`, `awaitsCode`, PUT
   LIST's items); constant expressions of every type fold, and a constant
@@ -772,7 +772,7 @@ Left for later phases:
   builds an EDITPC pattern from DSC$B_SCALE: `  283.472`, `-0.003344`, p+3
   characters). Golden `decimal.pli` in `ir/testdata` and
   `codegen/testdata`; the corpus's `decimal.pli` (also with paging on) and
-  `decovf.pli` (SS$_DECOVF from an ADDP4 into three digits). PLI.md's
+  `decovf.pli` (SS$_DECOVF from an ADDP4 into three digits). PLI-MANUAL.md's
   chapter 2 example, stale since subtask 2 (a FLOAT declaration alone is
   no longer refused), now uses its FLOAT variable. Choices, unconfirmed: a
   descriptor's DSC$B_SCALE is -q, the calling standard's power of ten; a
@@ -851,7 +851,7 @@ Left for later phases:
   (also with paging on), whose output was worked by an independent model
   of VAX rounding and the layout, `floovf.pli` (SS$_FLTOVF_F), `flound.pli`
   (SS$_FLTUND_F under OPTIONS(UNDERFLOW)), and `variants/formats.pli`, built
-  without and with `/G_FLOAT` (D, then G and H). PLI.md's chapter 2 example
+  without and with `/G_FLOAT` (D, then G and H). PLI-MANUAL.md's chapter 2 example
   (CUBES) now stops only at its FIXED-to-FLOAT conversion. Choices,
   unconfirmed: FLOAT DECIMAL(1) is written with a point and no digit after
   it (` 2.E+10`), A.3.1.2's "a decimal point, p-1 fractional digits" read
@@ -906,7 +906,7 @@ Left for later phases:
   `/G_FLOAT`, D, then G and H through both routines) and `notint.pli`,
   every output worked by an independent model of A.5's layout and VAX
   rounding before the run, which matched it but for one line of mine laid
-  out by hand without the model. PLI.md's chapter 2 example (CUBES) now
+  out by hand without the model. PLI-MANUAL.md's chapter 2 example (CUBES) now
   stops at `**` (subtask 7), and chapter 14 lists the two routines.
   Choices, unconfirmed: a DO's start, limit, and step are no longer an
   integer context (no NOTINT): an integer variable with a FLOAT or scaled
@@ -951,7 +951,7 @@ Left for later phases:
   `powfmts.pli`, built without and with `/G_FLOAT` (D, then G and H through
   all four OTS$POWG and OTS$POWH routines), every value worked by an
   independent model of VAX rounding and PowerBySquaring before the run,
-  which matched it. PLI.md's chapter 2 example (CUBES) now stops at PUT
+  which matched it. PLI-MANUAL.md's chapter 2 example (CUBES) now stops at PUT
   EDIT (Phase 128), and its list of what the compiler handles has `**`.
   Choices, unconfirmed: `x ** 0` and a power past 31 digits' room are
   FLOAT (A.6's n ≥ 1); an exponent written with a sign (`X**-1`, `X**+2`
@@ -1000,7 +1000,7 @@ Left for later phases:
   with `/G_FLOAT` (MTH$DINT and MTH$DMOD, then the G and H routines), every
   output worked by a model of A.9's types, VAX rounding, and the LIST
   layouts written in Python before the run, which matched it. The
-  `notimpl.pli` case of MOD is now INDEX (Phase 124). PLI.md's list of what
+  `notimpl.pli` case of MOD is now INDEX (Phase 124). PLI-MANUAL.md's list of what
   the compiler handles names the built-ins. Choices, unconfirmed: ADD and
   MULTIPLY compute in the derived type first, so a product whose scale the
   31-digit cap cut has lost those digits before the conversion to (p,q),
@@ -1047,7 +1047,7 @@ Left for later phases:
   is FLOAT DECIMAL(2), and MTH$_SQUROONEG is a severe error (VMS's
   definition, %X1682A4), not a warning. The PL/I programs test's address
   mask now also covers an MTH$ condition's `user PC` line, which `powund`
-  matched only by chance. PLI.md's list of what the compiler handles names
+  matched only by chance. PLI-MANUAL.md's list of what the compiler handles names
   the functions. Choices, unconfirmed: a function of constants the
   routine would fail on compiles without a message and fails at run time,
   as a power's does; a FIXED argument's FLOAT precision follows A.5, so
@@ -1077,9 +1077,9 @@ Left for later phases:
   `pliPagingVariants` (`formats`, `numfmts`) with paging on too, so every
   format is computed in both paging modes. Found and fixed: the host's
   `govax pli` had no way to ask for `/G_FLOAT`; it has `--g-float` now
-  (`cmd/govax/grammar.go`, `TestPLICommand`, PLI.md's chapter 3), and
+  (`cmd/govax/grammar.go`, `TestPLICommand`, PLI-MANUAL.md's chapter 3), and
   MANUAL.md's list of subcommands, which lacked `govax pli`, has it.
-- **2026-11-30:** Subtask 11, the close-out. PLI.md's chapter 6 is
+- **2026-11-30:** Subtask 11, the close-out. PLI-MANUAL.md's chapter 6 is
   arithmetic's whole chapter (INTEREST, a balance grown three ways, with
   the F_floating surprise of LOG of a FIXED DECIMAL(6,4) argument; the
   types and Table 8-3; constants; the result-type table with THIRD's

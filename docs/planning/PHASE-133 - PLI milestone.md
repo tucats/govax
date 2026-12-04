@@ -233,7 +233,7 @@ them in ordinary VAX-11 PL/I:
   count: `1E0/3E0` is computed in F_floating (the probe printed
   `3.3333334326744080E-001`), and under `/G_FLOAT` a constant of 16 or
   more digits is H_floating. Used with a FLOAT BINARY(53) operand or
-  target, a constant is rounded once, from its exact value, to G (PLI.md
+  target, a constant is rounded once, from its exact value, to G (PLI-MANUAL.md
   17), as fcalc's `1.0_RK` is. So PCALC never computes with constants
   alone: fcalc's long constants (pi, `LN2`, Lanczos's) become STATIC FLOAT
   BINARY(53) with INITIAL, or stand beside a variable. The first place
@@ -364,16 +364,16 @@ accepted.
    gap 1): structure descriptors in an ENTRY's parameter list, held to a
    procedure's parameters across compilations; `LIKE` in a parameter's
    declaration; a corpus program of external procedures passing
-   structures; PLI.md's 7.6 and 7.8. (done 2026-12-01)
+   structures; PLI-MANUAL.md's 7.6 and 7.8. (done 2026-12-01)
 3. **AUTOMATIC arrays with computed bounds** (gap 2): in procedures and
    begin blocks, the bounds evaluated at block entry, of scalars,
    strings, and structures; HBOUND and the rest; `/CHECK`; the
    debugger's table (it marks such arrays unplaced today); a corpus
-   program; PLI.md's 5.4. (done 2026-12-01)
+   program; PLI-MANUAL.md's 5.4. (done 2026-12-01)
 4. **REFER'd arrays and BASED arrays of structures with computed bounds**
    (gap 3): a REFER'd array bound in a BASED structure, an array of
    structures among them, and a level-1 BASED array of structures whose
-   bounds are expressions; a corpus program; PLI.md's 8.6. (done
+   bounds are expressions; a corpus program; PLI-MANUAL.md's 8.6. (done
    2026-12-01)
 5. **The harness**, and the I/O first: a small program proving the
    prompt's transcript at a terminal and from a procedure, long lines,
@@ -392,7 +392,7 @@ accepted.
     PCALC, and a debugger session of its own (`testdata/pcalc`). (done
     2026-12-01)
 15. **Shipping**: `internal/pcalc`, the system volume, SYLOGIN, HELP
-    PCALC; PLI.md's PCALC section. (done 2026-12-01)
+    PCALC; PLI-MANUAL.md's PCALC section. (done 2026-12-01)
 
 ## Progress log
 
@@ -448,7 +448,7 @@ accepted.
   template, the result a last parameter and `V_ADD(A, A, A)`, an array of
   structures, a record numbered 1-3-5 and 1-2-3 against its argument's
   2-4-6, a minor structure as argument, an ENTRY variable and parameter;
-  output worked by hand), both optimizer modes and paging modes. PLI.md's
+  output worked by hand), both optimizer modes and paging modes. PLI-MANUAL.md's
   7.6 and 7.8, PLI-INTERNALS.md's new 17.1.
 - **2026-12-01:** The author gave leave to work through every remaining
   subtask in order, committing each, and to stop when the phase is done.
@@ -483,7 +483,7 @@ accepted.
   `dynarrays` golden; the corpus's `dynarray` (both optimizer modes, both
   paging modes; output worked by hand); `checks` in the `/CHECK` variants
   (a computed lower bound, an array of structures' bound, a member's own
-  dimension); the debugger's `TestPLIDynamicArrays`. PLI.md's 5.4 (and
+  dimension); the debugger's `TestPLIDynamicArrays`. PLI-MANUAL.md's 5.4 (and
   16.5's list), PLI-INTERNALS.md's 17.2.
 - **2026-12-01:** Subtask 4, REFER'd arrays and BASED arrays with computed
   bounds (A.2's gap 3). A BASED structure's member array may have REFER'd
@@ -515,7 +515,7 @@ accepted.
   `basedarrays` golden (and `refer.pli`'s REFER'd array, its NOTIMPL
   gone); the corpus's `referarr`, output worked by hand, in both
   optimizer and paging modes; `checks` in the `/CHECK` variants (a BASED
-  and a REFER'd array's subscripts). PLI.md's 8.6 (and 5.4),
+  and a REFER'd array's subscripts). PLI-MANUAL.md's 8.6 (and 5.4),
   PLI-INTERNALS.md's 17.3.
 - **2026-12-01:** Subtask 5, the harness, and the I/O first. (1) The
   prompt: a probe showed a record READ of SYS$INPUT leaves a STREAM
@@ -661,13 +661,13 @@ accepted.
   procedure's name is the whole program's (LINK found it twice). Found
   and fixed in the compiler: (1) an array of structures with `*` bounds
   was NOTIMPL; it is taken as an array of scalars is, the descriptor's
-  element the structure, its members' places dynamicElem's (PLI.md's
+  element the structure, its members' places dynamicElem's (PLI-MANUAL.md's
   7.6, PLI-INTERNALS 17.4; corpus `starstructs`; goldens `stararrays`,
   `structparams`); (2) an MTHRTL or OTS$ result stored in an enclosing
   block's variable had its R0 overwritten by the block's link
   (`XNORM = SQRT(S)` in HESSENBERG's begin block): the registers are held
   while the place is made (`storeResult`; corpus `uplevelmath`); (3)
-  RECURSIVE, which PLI.md said was ignored, was NOTIMPL; now ignored
+  RECURSIVE, which PLI-MANUAL.md said was ignored, was NOTIMPL; now ignored
   (`recurse`'s ACK says it; golden `notimpl`). Tests: the `matrix` twins,
   182 calls (every function, the product, `\`, `/`, `^`, on matrices of
   whole numbers, fractions, complex numbers, 1E150 and 1E-150 parts, and
@@ -742,7 +742,7 @@ accepted.
   can't have `*` bounds yet. Found and fixed in the compiler: (1) a BASED
   array declared outside every procedure with expression bounds crashed
   the compiler (its bounds were never analyzed; `dynamicBounds` on the
-  file's block; corpus `filebased`; PLI.md's 5.3); (2) a `||` of two
+  file's block; corpus `filebased`; PLI-MANUAL.md's 5.3); (2) a `||` of two
   `CHARACTER(*) VARYING` values written by PUT gave its item's descriptor
   a length past 65,535 (`concat`'s room capped at 32767; corpus
   `longnames`; IR goldens `functions`, `strfns`). PLI-INTERNALS 17.5 has
@@ -779,7 +779,7 @@ accepted.
   listing holding the storage maps, cross references, and code. The
   debugger session, `testdata/pcalc/pcalcd.com` and `pcalcd.dbg`
   (`TestPcalcDebugger`, as fcalc's `TestFcalcDebugger`), found three gaps,
-  fixed (PLI-INTERNALS 17.6, PLI.md 16.5): (1) names declared outside
+  fixed (PLI-INTERNALS 17.6, PLI-MANUAL.md 16.5): (1) names declared outside
   every procedure weren't in the debug table (each external procedure's
   part now starts with them, its own hiding them); (2) a BASED template
   with no pointer had no line, so `P->NODE.KIND` fell to MACRO's
@@ -801,7 +801,7 @@ accepted.
   is a short topic pointing to HELP FCALC (A.9's answer 2), and PCALC's
   own HELP shows FCALC's, line for line as DCL's
   (`TestPcalcOnSystemVolume`, which also builds and installs PCALC with
-  BUILDPCALC.COM and runs `complex.in` on the new image). PLI.md's
+  BUILDPCALC.COM and runs `complex.in` on the new image). PLI-MANUAL.md's
   section 18, MANUAL.md (the volume's directories, the calculator's
   section, Appendix E), PLI-INTERNALS 17.7, CLAUDE.md's map. Found and
   fixed: the committed-image check failed one build in five, the compiler
@@ -832,7 +832,7 @@ accepted.
   handling lets out (UNDERFLOW's warning, a condition resignaled for VMS
   to report, not SS$_UNWIND) ends such a line as a reply does
   (PLIG$$MARK_REPLIED, global now), or that '+' was a blank line after
-  FLOUND's and FINERR's messages. Both unconfirmed. PLI.md's 10.8 said
+  FLOUND's and FINERR's messages. Both unconfirmed. PLI-MANUAL.md's 10.8 said
   every PUT to a terminal was written at its end; it says a print file's
   now. `TestPcalcPromptsBeforeReading` types FCALC's and PCALC's lines a
   read at a time and checks the screen ends in the prompt at each read

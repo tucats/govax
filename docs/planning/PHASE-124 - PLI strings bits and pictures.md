@@ -116,7 +116,7 @@ Revised by the survey (A.15, question 10) and accepted at its review.
 9. **End to end** (done 2026-11-30): text processing, bit maps, report formatting with
    pictures (the manual's examples among them), both paging modes.
 10. **Close-out** (done 2026-11-30): PLI-INTERNALS.md's section on strings and pictures,
-    PLI.md's chapter and section 17's choices, HELP PLI's topic.
+    PLI-MANUAL.md's chapter and section 17's choices, HELP PLI's topic.
 
 # Part A — the survey (2026-11-30)
 
@@ -702,7 +702,7 @@ is required) are as they are.
     9. **end to end**: text processing, bit maps, report formatting with
        pictures (the manual's examples among them), both paging modes;
     10. **close-out**: PLI-INTERNALS.md's section on strings and pictures,
-        PLI.md's chapter and section 17's choices, HELP PLI's topic.
+        PLI-MANUAL.md's chapter and section 17's choices, HELP PLI's topic.
 
     Agreed?
 
@@ -1026,7 +1026,7 @@ questions:
 - **2026-11-30:** Subtask 10, the close-out. PLI-INTERNALS.md's section 8
   (strings as places and lengths, bit strings as fields, conversions as
   nodes, pictures by EDITPC and a model of it, the built-ins, testing,
-  what is left); PLI.md's section 6.10 finished (its phase markers gone)
+  what is left); PLI-MANUAL.md's section 6.10 finished (its phase markers gone)
   and its chapter 17's choices; HELP PLI's new Strings topic, and the
   GOVAX$PLIRTL topic's routines; PLAN.md's summary.
 
