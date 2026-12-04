@@ -217,7 +217,32 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 		}()
 	}
 
+	// What the parse said and went on from: qualifiers a syntax change
+	// dropped (%DCL-I-IGNQUAL, VMS 7.1's K04, S04).
+	for _, info := range r.Info {
+		c.Printf("%%%s\n", info.Error())
+	}
+
+	// A command whose table names an image, and no Go handler, runs it
+	// (docs/planning/PHASE-142 - DCL API support.md, Decision 10).
+	if r.Image != "" && !c.Grammar.HasHandler(r.Active) {
+		return c.runImageVerb(r, line)
+	}
+
 	return c.Grammar.Dispatch(r)
+}
+
+// runImageVerb runs the image of the command r, which line was: as MCR
+// runs one, the image's name taking SYS$SYSTEM:.EXE's defaults
+// (runSystemImage), so a CLD's verb with no IMAGE runs
+// SYS$SYSTEM:verb.EXE, as VMS 7.1's QN looked for it (the probe's I06).
+// LIB$GET_FOREIGN gives the image the line after the verb, uppercased and
+// its blanks compressed (I05: "ABC/GQ SECOND"); CLI$PRESENT and
+// CLI$GET_VALUE answer from the parse, which DCL keeps (c.command).
+func (c *Interpreter) runImageVerb(r *dcl.Result, line string) error {
+	_, rest := readCommandVerb(strings.TrimLeft(line, " \t"))
+
+	return c.runSystemImage(r.Image, rest)
 }
 
 // parseCommand parses a command line. One typed at the terminal asks

@@ -313,3 +313,60 @@ func commentAt(line string) int {
 
 	return -1
 }
+
+// TestImageEntries: an entry with an image counts as handled; one with a
+// handler too is an ImageConflicts entry (Decision 10).
+func TestImageEntries(t *testing.T) {
+	t.Parallel()
+
+	g, err := ParseGrammar("grammar t\nverb a/image=\"SYS$SYSTEM:A\"\nverb b/image=\"B\"\nverb c\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	g.Bind("B", func(*Result) error { return nil })
+	g.Bind("C", func(*Result) error { return nil })
+
+	if u := g.Unhandled(); len(u) != 0 {
+		t.Errorf("Unhandled: %v", u)
+	}
+
+	if c := g.ImageConflicts(); strings.Join(c, ",") != "B" {
+		t.Errorf("ImageConflicts: %v", c)
+	}
+
+	if !g.HasHandler("c") || g.HasHandler("A") {
+		t.Error("HasHandler")
+	}
+}
+
+// TestForeignQuery: a foreign command's image is told the last parse's
+// entities and $VERB, with the foreign command's own $LINE (VMS 7.1's I03,
+// I04); with no parse before it, its $LINE alone.
+func TestForeignQuery(t *testing.T) {
+	t.Parallel()
+
+	g := probeGrammar(t, "cli142a.cld")
+
+	r, err := g.Parse("QA PREVIOUS/GQ")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	q := ForeignQuery(NewQuery(r), "CLI142$DIR:CLIQ   next")
+
+	for name, want := range map[string]string{"$VERB": "QA", "$LINE": "CLI142$DIR:CLIQ NEXT", "FIRST": "PREVIOUS"} {
+		if v, st := q.GetValue(name); v != want || st != StatusNormal {
+			t.Errorf("%s: %q %#x, want %q", name, v, st, want)
+		}
+	}
+
+	q = ForeignQuery(nil, "X Y")
+	if v, _ := q.GetValue("$LINE"); v != "X Y" {
+		t.Errorf("no parse: $LINE %q", v)
+	}
+
+	if st := q.Present("P1"); st != StatusSyntax {
+		t.Errorf("no parse: P1 %#x", st)
+	}
+}

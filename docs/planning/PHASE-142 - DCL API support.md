@@ -863,7 +863,7 @@ commit), marked "(done DATE)" here, then stop for review.
    CLI$_INVREQTYP with no CLI. Tests: a MACRO program run by RUN reading
    RUN's own parse (`$VERB`), and by MCR.
 
-8. **Image verbs.** `.dcl`'s `/image=`; DCL runs an image verb with its
+8. **Image verbs** (done 2026-12-03). `.dcl`'s `/image=`; DCL runs an image verb with its
    parse kept; LIB$GET_FOREIGN's answer in it (P6); `Unhandled` and
    `TestNoCommandWithoutHandler`; Ctrl/Y and the debugger with an image
    verb (DEBUG's `/DEBUG` path, if any applies). Test: a test grammar
@@ -940,15 +940,16 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 7 done (2026-12-03). The probe's round 1 has run on VMS
-7.1 (Part B); subtask 8, image verbs, is next.
+Subtasks 1 to 8 done (2026-12-03). The probe's round 1 has run on VMS
+7.1 (Part B); subtask 9, SET COMMAND, is next.
 Round 2 (subtask 13) asks what B.8 leaves open.
 
 Found in subtask 5 for later subtasks:
 
 - **Subtask 8 or 9**: DCL shows a parse's informational messages
   (`Result.Info`, IGNQUAL) before it runs the command; nothing prints
-  them yet, as no command DCL runs has a CLD-style syntax yet.
+  them yet, as no command DCL runs has a CLD-style syntax yet. *(Done in
+  subtask 8.)*
 - **Subtask 6**: a parameter's VALUE(DEFAULT=) is kept
   (`Parameter.Default`) but not filled in when the parameter is left
   out; the query layer's DEFAULTED. *(Done in subtask 6.)*
@@ -1235,3 +1236,31 @@ Found in subtask 5 for later subtasks:
   (a MACRO program run by RUN and by MCR prints `$VERB` and `$LINE` as
   VMS 7.1 gave them, I01 and I02, and an unknown entity's signal ends it
   with VMS's two lines; the map shows the five stubs linked).
+- **2026-12-03, subtask 8.** Image verbs. A command whose active entry
+  has an image (`Result.Image`: `.dcl`'s `/image=`, CLD's IMAGE, a
+  syntax's or its verb's) and no Go handler runs it once parsed
+  (`dispatchLine`'s `runImageVerb`), as MCR runs one (`runSystemImage`:
+  SYS$SYSTEM:.EXE's defaults, VMS's ACTIMAGE and IMAGEFNF for a missing
+  one, I06), with the parse kept for CLI$PRESENT and CLI$GET_VALUE and
+  the line after the verb, uppercased and compressed, for
+  LIB$GET_FOREIGN (I05). DCL prints a parse's informational messages
+  (`Result.Info`, %DCL-I-IGNQUAL with its segment) before it runs the
+  command. A foreign command, which DCL doesn't parse, gives its image
+  the last command DCL parsed with its own `$LINE`, the symbol replaced
+  by the image's name (`dcl.ForeignQuery`, I03 and I04). `Grammar.Unhandled`
+  counts an image entry as handled; `Grammar.ImageConflicts` lists
+  entries that have both an image and a handler (Decision 10's grammar
+  error), and a system volume's CONSOLE.DCL that has one is VAX_SYSGRAMMAR's
+  warning, govax's own grammar used instead, as for one missing a
+  command; elsewhere the handler runs. Ctrl/Y and the debugger need
+  nothing of their own: the image runs as MCR's does, and a verb a table
+  gives an image has no /DEBUG. The rehearsal's LIB$GET_FOREIGN of ""
+  under MCR wasn't reproduced: MCR and a foreign command, typed or in a
+  procedure, give the text after the image's name, as VMS 7.1 did (I02).
+  Tests: `console/imageverb_test.go` (CLIQT, a `.dcl` verb with an image,
+  told its global, list, local, and keyword-list entities, CONCAT after
+  "+", and LIB$GET_FOREIGN's text; CLIQS's `/inherit` syntax change
+  dropping /GQ with IGNQUAL; a foreign command told the last parse);
+  `dcl/query_test.go` (`TestImageEntries`, `TestForeignQuery`);
+  `cmd/govax`'s `TestRun_systemVolumeGrammar` (a volume grammar giving
+  EXIT an image).

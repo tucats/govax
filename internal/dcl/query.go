@@ -189,6 +189,25 @@ func NewQuery(r *Result) *Query {
 	return &Query{r: r, params: map[*Parameter]int{}}
 }
 
+// ForeignQuery is what an image a foreign command runs is told (a command
+// whose verb is a symbol whose value is "$image"): the last command DCL
+// parsed, prev's (nil for none), whose entities it answers for, but with
+// the foreign command's own $LINE, text being the command with its symbol
+// replaced by the image's name. DCL doesn't parse a foreign command: VMS
+// 7.1 gave such an image the procedure's last WRITE command's $VERB and
+// entities, and $LINE "CLI142$DIR:CLIQ ABC/X" (the probe's I03 and I04).
+func ForeignQuery(prev *Query, text string) *Query {
+	r := newResult()
+	if prev != nil {
+		kept := *prev.r
+		r = &kept
+	}
+
+	r.line = commandLine(text, false)
+
+	return NewQuery(r)
+}
+
 // The special entities.
 const (
 	verbEntity = "$VERB"

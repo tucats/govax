@@ -3,6 +3,7 @@ package dclshell
 import (
 	"errors"
 	"fmt"
+	"github.com/tucats/govax/internal/dcl"
 	"sort"
 	"strconv"
 	"strings"
@@ -280,6 +281,11 @@ func (c *Interpreter) dclSymbolLine(line string, verbSymbol bool) (bool, error) 
 	}
 
 	if image, foreign := strings.CutPrefix(sym.value, "$"); foreign {
+		// DCL doesn't parse a foreign command: its image is told the last
+		// command DCL parsed, with the foreign command's own $LINE
+		// (dcl.ForeignQuery).
+		c.command = dcl.ForeignQuery(c.command, image+rest)
+
 		return true, c.runSystemImage(image, rest)
 	}
 
