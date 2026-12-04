@@ -229,62 +229,79 @@ func convertDateTime(token string, opts *ParseOptions) (string, error) {
 }
 
 // convertDeltaTime is a $DELTATIME value, [dddd-][hh[:mm[:ss[.cc]]]],
-// as VMS 7.1's DCL gave one (the probe's T13: "0:10" was "0 0:10:00.00"):
-// each field given as typed, a missing day count "0", and the other
-// missing fields "00". A day count is under 10,000, and the others in
-// range; one that isn't, or a day count with no time after its "-" ("1-",
-// T12), is CLI$_IVDTIME. Its segment here is the value; VMS 7.1 showed
-// \0\ for "X" and \0 \ for "1-", leaving $STATUS CLI$_IVATIME for the
-// second (a difference the probe's replay lists).
+// as VMS 7.1's DCL gave one (the probe's T13, R02, R07): the day count, a
+// blank, and the time, each field as typed; a missing day count "0", a
+// missing hour "0", the other missing fields "00" ("0:10" is "0
+// 0:10:00.00", "1-" "1 0:00:00.00"). A bad one is CLI$_IVDTIME, its
+// segment the text so rebuilt as far as VMS showed it (round 2's R01 to
+// R06; a rule that fits those six, unconfirmed beyond them): cut at a
+// misplaced "." ("1:2.5" is \0 1:2\); whole for a field out of range (a
+// day count over 9,999, an hour over 23: \10000 0\, \1 25:00\); and for
+// a field that isn't a number, without its last field ("AB:CD" is \0
+// AB:\, "X" \0\).
 func convertDeltaTime(token string) (string, error) {
-	bad := vmserrors.NewSegment(vmserrors.CLI_IVDTIME, token)
+	fail := func(segment string) error {
+		return vmserrors.NewSegment(vmserrors.CLI_IVDTIME, strings.TrimRight(segment, " "))
+	}
 
 	days, clock := "0", token
 	if d, rest, ok := strings.Cut(token, "-"); ok {
-		if rest == "" {
-			return "", bad
-		}
-
 		clock = rest
 		if d != "" {
 			days = d
 		}
 	}
 
-	if nDays, err := strconv.Atoi(days); err != nil || nDays < 0 || nDays > 9999 || strings.Trim(days, "0123456789") != "" {
-		return "", bad
+	if clock == "" {
+		clock = "0"
 	}
 
 	seconds, fraction, hasFraction := strings.Cut(clock, ".")
-
 	fields := strings.Split(seconds, ":")
+	built := days + " "
+
 	if len(fields) > 3 || hasFraction && len(fields) < 3 {
-		return "", bad
+		return "", fail(built + seconds)
+	}
+
+	whole := built + clock
+
+	digits := func(f string) bool { return f != "" && strings.Trim(f, "0123456789") == "" }
+
+	numeric := digits(days) && (!hasFraction || digits(fraction))
+	for _, f := range fields {
+		numeric = numeric && (f == "" || digits(f))
+	}
+
+	if !numeric {
+		if i := strings.LastIndexAny(whole, ": ."); i >= 0 {
+			return "", fail(whole[:i+1])
+		}
+
+		return "", fail(whole)
 	}
 
 	limits := []int{23, 59, 59}
-	text := []string{"00", "00", "00"}
+	text := []string{"0", "00", "00"}
 
 	for i, f := range fields {
 		if f == "" {
 			continue
 		}
 
-		n, err := strconv.Atoi(f)
-		if err != nil || n < 0 || n > limits[i] || strings.Trim(f, "0123456789") != "" {
-			return "", bad
+		if n, err := strconv.Atoi(f); err != nil || n > limits[i] {
+			return "", fail(whole)
 		}
 
 		text[i] = f
 	}
 
+	if n, err := strconv.Atoi(days); err != nil || n > 9999 || len(fraction) > 2 {
+		return "", fail(whole)
+	}
+
 	hundredths := "00"
-
 	if fraction != "" {
-		if strings.Trim(fraction, "0123456789") != "" || len(fraction) > 2 {
-			return "", bad
-		}
-
 		hundredths = fraction
 	}
 

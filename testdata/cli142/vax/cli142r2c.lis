@@ -1,0 +1,17 @@
+
+							 3-DEC-2026 12:16     OpenVMS Command Definition Utility V05-13     Page 1
+							 3-DEC-2026 12:15     DUA1:[CLI142]CLI142R2C.CLD;1 (1)              
+
+
+       1  ! CLI142C.CLD - Phase 142's probe: SET COMMAND/LISTING's file
+       2  DEFINE VERB QC
+       3      IMAGE "CLI142$DIR:CLIQ"
+       4      PARAMETER P1, LABEL=FIRST, PROMPT="First"
+       5      QUALIFIER ONE
+       6      QUALIFIER TWO, VALUE(TYPE=QCTYPE)
+       7  DEFINE TYPE QCTYPE
+       8      KEYWORD RED
+       9      KEYWORD BLUE
+
+
+$ SET COMMAND/LISTING=CLI142$LOG:CLI142R2C.LIS CLI142$DIR:CLI142R2C

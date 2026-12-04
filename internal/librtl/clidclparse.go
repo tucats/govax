@@ -328,7 +328,17 @@ func continueLine(env *corevms.Environment, routine uint32, prompt, line string)
 			return "", status, err
 		}
 
-		line = strings.TrimSuffix(trimmed, "-") + more
+		// The pieces are joined with a blank, but before a qualifier:
+		// "SEND X -" and "/EDIT" are "SEND X/EDIT" (VMS 7.1, round 2's R41
+		// and its terminal part).
+		head := strings.TrimRight(strings.TrimSuffix(trimmed, "-"), " \t")
+		more = strings.TrimLeft(more, " \t")
+
+		if strings.HasPrefix(more, "/") || head == "" {
+			line = head + more
+		} else {
+			line = head + " " + more
+		}
 	}
 }
 

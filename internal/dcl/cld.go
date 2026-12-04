@@ -148,7 +148,7 @@ var cldBuiltinTypes = map[string]ValueType{
 }
 
 // cldMaxSymbol is the longest a CLD name may be (the CDU manual, 1.4); a
-// longer one is INVITEM (unconfirmed: the probe didn't try one).
+// longer one is SYMTOOLONG (VMS 7.1, the probe's R21).
 const cldMaxSymbol = 31
 
 // cldMaxEntities is the most qualifiers a definition, or keywords a type,
@@ -472,12 +472,12 @@ func (r *cldReader) stringValue() (string, error) {
 // length.
 func (r *cldReader) name() (string, int, error) {
 	name, line := r.symbol()
-	if name == "" || len(name) > cldMaxSymbol {
-		if name == "" {
-			name = r.item()
-		}
 
-		return "", line, r.invItemAt(name, line)
+	switch {
+	case name == "":
+		return "", line, r.invItemAt(r.item(), line)
+	case len(name) > cldMaxSymbol:
+		return "", line, r.syntax(vmsdef.CDUSymTooLong, "SYMTOOLONG", line, name)
 	}
 
 	return name, line, nil
@@ -670,10 +670,12 @@ func (r *cldReader) define() error {
 }
 
 // defined reports whether name is already a definition of def's kind: a
-// type among the types, a verb, synonym, or syntax among the others.
+// type among the types, a syntax among the syntaxes, a verb or synonym
+// among the verbs. A syntax may have a verb's name (VMS 7.1 took one, the
+// probe's R24): the two are apart (build).
 func (r *cldReader) defined(def *cldDef, name string) bool {
 	for _, d := range r.defs {
-		if (d.typ != nil) != (def.typ != nil) {
+		if d.kind != def.kind && (d.kind == "TYPE" || def.kind == "TYPE" || d.kind == "SYNTAX" || def.kind == "SYNTAX") {
 			continue
 		}
 
@@ -707,11 +709,21 @@ func (r *cldReader) verbClauses(def *cldDef) error {
 		var err error
 
 		switch word {
+		// IMAGE and ROUTINE in one definition: CONFROUTIMG, on the
+		// second's line (VMS 7.1, the probe's R25).
 		case "IMAGE":
+			if def.routine {
+				return r.syntax(vmsdef.CDUConfRoutImg, "CONFROUTIMG", line)
+			}
+
 			e.Image, err = r.stringValue()
 			def.image = true
 
 		case "ROUTINE":
+			if def.image {
+				return r.syntax(vmsdef.CDUConfRoutImg, "CONFROUTIMG", line)
+			}
+
 			e.Routine, _, err = r.name()
 			def.routine = true
 
@@ -1312,6 +1324,8 @@ func (r *cldReader) build() *Grammar {
 		}
 	}
 
+	r.separateSyntaxes()
+
 	for _, def := range r.defs {
 		for _, ref := range def.refs {
 			if ref.syntax && !syntaxes[ref.name] {
@@ -1343,7 +1357,7 @@ func (r *cldReader) build() *Grammar {
 
 	if err := g.validate(); err != nil {
 		// CDU's own checks above find what validate would refuse.
-		r.check(vmsdef.CDUUndefEnt, "UNDEFENT", 1, err.Error())
+		r.check(vmsdef.CDUPathUnres, "PATHUNRES", 1, err.Error())
 
 		return nil
 	}
@@ -1355,7 +1369,7 @@ func (r *cldReader) build() *Grammar {
 
 		for _, cd := range def.disallows {
 			if err := g.resolveDisallow(def.entry, cd.d); err != nil {
-				r.check(vmsdef.CDUUndefEnt, "UNDEFENT", cd.line, disallowReference(err, cd.d.Text))
+				r.check(vmsdef.CDUPathUnres, "PATHUNRES", cd.line, disallowReference(err, cd.d.Text))
 			}
 		}
 
@@ -1376,8 +1390,11 @@ func (r *cldReader) buildEntry(g *Grammar, def *cldDef) {
 	optional := false
 
 	for i, cp := range def.params {
-		if i > 0 && cp.number == def.params[i-1].number {
-			r.check(vmsdef.CDUDupDef, "DUPDEF", cp.line, cp.p.Name)
+		// A parameter defined twice: VMS 7.1 took the file (the probe's
+		// R22); here the later definition stands (unconfirmed: which VMS
+		// kept wasn't asked).
+		if i+1 < len(def.params) && def.params[i+1].number == cp.number {
+			continue
 		}
 
 		if cp.p.Required && optional {
@@ -1427,4 +1444,60 @@ func disallowReference(err error, text string) string {
 	}
 
 	return text
+}
+
+// syntaxSuffix makes the key a syntax is kept under when a verb has its
+// name.
+const syntaxSuffix = "$SYNTAX"
+
+// separateSyntaxes gives a syntax whose name a verb or synonym also has a
+// name of its own in the grammar, its name and syntaxSuffix, and each
+// SYNTAX= naming it that name: VMS keeps syntaxes apart from verbs (it
+// took XF5 as both, its /S changing to the syntax: the probe's R24), where
+// the grammar keeps both in one table. A SYNTAX= names only a syntax.
+func (r *cldReader) separateSyntaxes() {
+	verbs := map[string]bool{}
+
+	for _, def := range r.defs {
+		if def.kind != "VERB" {
+			continue
+		}
+
+		verbs[def.entry.Name] = true
+
+		for _, syn := range def.synonyms {
+			verbs[syn.name] = true
+		}
+	}
+
+	renamed := map[string]string{}
+
+	for _, def := range r.defs {
+		if def.kind == "SYNTAX" && verbs[def.entry.Name] {
+			renamed[def.entry.Name] = def.entry.Name + syntaxSuffix
+			def.entry.Name += syntaxSuffix
+		}
+	}
+
+	if len(renamed) == 0 {
+		return
+	}
+
+	for _, def := range r.defs {
+		if def.entry != nil {
+			for _, q := range def.entry.Qualifiers {
+				if to, ok := renamed[q.Syntax]; ok {
+					q.Syntax = to
+				}
+			}
+		}
+
+		if def.typ != nil {
+			for _, k := range def.typ.Keywords {
+				if to, ok := renamed[k.Syntax]; ok {
+					k.Syntax = to
+				}
+			}
+		}
+	}
 }

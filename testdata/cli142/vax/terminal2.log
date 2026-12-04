@@ -1,0 +1,73 @@
+$ !----------- TERMINAL SESSION FOLLOWS -------------
+$ @DUA1:[000000]CLI142R2T
+$ ! CLI142R2T.COM - Phase 142's probe, round 2's terminal part. Written by
+$ ! testdata/cli142/gen.go. Run it as SYSTEM at a terminal, after
+$ ! CLI142R2.COM (which builds CLIP):
+$ !
+$ !     @DUA1:[000000]CLI142R2T
+$ !
+$ ! Keep everything the terminal shows, from this procedure's list to the
+$ ! last command, for testdata/cli142/vax/terminal2.log.
+$ !
+$ TOP = F$PARSE(F$ENVIRONMENT("PROCEDURE"),,,"DEVICE")
+$ DEFINE CLI142$DIR DUA1:[CLI142]
+%DCL-I-SUPERSEDE, previous value of CLI142$DIR has been superseded
+$ CLIQ_ITEMS == "$VERB,$LINE,FILESPEC,EDIT"
+$ CLIQ_LOCAL == ""
+$ TYPE SYS$INPUT
+Type each command after its number, and answer each prompt as listed.
+Type each command after its number, and answer each prompt as listed.
+
+
+ 1. RUN CLI142$DIR:CLIP
+ 1. RUN CLI142$DIR:CLIP
+    a. SEND X -      (a command typed ending in a hyphen): at the
+    a. SEND X -      (a command typed ending in a hyphen): at the
+                     continuation prompt, if there is one, /EDIT
+                     continuation prompt, if there is one, /EDIT
+    b. *NULLDEF      (no prompt string: CLI$DCL_PARSE's default prompt)
+    b. *NULLDEF      (no prompt string: CLI$DCL_PARSE's default prompt)
+                     at the prompt: SEND Z
+                     at the prompt: SEND Z
+    c. *NULLDEF      at the prompt: SEND X -, then at the continuation
+    c. *NULLDEF      at the prompt: SEND X -, then at the continuation
+                     prompt: /EDIT
+                     prompt: /EDIT
+    d. press Ctrl/Z  (CLIP ends)
+    d. press Ctrl/Z  (CLIP ends)
+
+
+Then type: WRITE SYS$OUTPUT "CLI142R2T FINISHED"
+Then type: WRITE SYS$OUTPUT "CLI142R2T FINISHED"
+$ EXIT
+$
+$ RUN CLI142$DIR:CLIP
+CLIP> send x -
+INPUT "send x -"
+_CLIP> /edit
+PARSE R0=00030001 %CLI-S-NORMAL, normal successful completion
+ROUTINE SEND_RTN args=1 userarg=00001234
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0004 "SEND" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=000B "SEND X/EDIT" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT FILESPEC R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE FILESPEC R0=00000001 retlen=0001 "X" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT EDIT R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE EDIT R0=000381F0 retlen=0000 "" %CLI-W-ABSENT, entity or value absent from command string
+DISPATCH R0=00000001 %SYSTEM-S-NORMAL, normal successful completion
+CLIP> *NULLDEF
+INPUT "*NULLDEF"
+COMMAND> SEND Z
+PARSE R0=00030001 %CLI-S-NORMAL, normal successful completion
+CLIP> *NULLDEF
+INPUT "*NULLDEF"
+COMMAND> SEND X -
+_COMMAND> /EDIT
+PARSE R0=00030001 %CLI-S-NORMAL, normal successful completion
+CLIP>  Exit 
+CLIP END R0=0001827A
+$ WRITE SYS$OUTPUT "CLI142R2T FINISHED"
+CLI142R2T FINISHED
+$ 
+

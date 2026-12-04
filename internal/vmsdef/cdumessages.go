@@ -20,8 +20,10 @@ const (
 	CDUSuccess     = 0x00118009 // %CDU-S: the table was changed
 	CDUNoSuchVerb  = 0x00118028 // %CDU-W-NOSUCHVERB
 	CDUMissQuote   = 0x0011803A // %CDU-E-MISSQUOTE
+	CDUSymTooLong  = 0x00118042 // %CDU-E-SYMTOOLONG (round 2)
 	CDUInvItem     = 0x0011804A // %CDU-E-INVITEM
 	CDUDupDef      = 0x0011806A // %CDU-E-DUPDEF
+	CDUConfRoutImg = 0x0011807A // %CDU-E-CONFROUTIMG (round 2)
 	CDUInvParm     = 0x001180AA // %CDU-E-INVPARM
 	CDUConfDefReq  = 0x00118132 // %CDU-E-CONFDEFREQ
 	CDUInvType     = 0x00118152 // %CDU-E-INVTYPE
@@ -30,13 +32,9 @@ const (
 	CDUInvReqParm  = 0x00118182 // %CDU-E-INVREQPARM
 	CDURoutReq     = 0x0011818A // %CDU-E-ROUTREQ
 	CDUInvRout     = 0x00118192 // %CDU-E-INVROUT
+	CDUPathUnres   = 0x001181A2 // %CDU-E-PATHUNRES (round 2)
 	CDUOpenIn      = 0x0011109A // %CDU-E-OPENIN (SHR$_OPENIN); F for /TABLE's file
 )
-
-// CDUUndefEnt is govax's own, unconfirmed: a DISALLOW entity the
-// definition doesn't have. The probe didn't ask what CDU says of one, so
-// its identifier, text, and number (above any VMS showed) are govax's.
-const CDUUndefEnt = 0x00118FF2
 
 // CDUMessages are the texts of CDU's messages, by identifier, as VMS 7.1
 // wrote them, each a $FAO control string. The "Line n:" some begin with
@@ -57,6 +55,8 @@ var CDUMessages = map[string]string{
 	"INVROUT":     "Line !UL: A ROUTINE clause is valid only when generating an object file",
 	"OPENIN":      "error opening !AS as input",
 
-	// govax's own (CDUUndefEnt).
-	"UNDEFENT": "Line !UL: Entity !AS is not defined",
+	// The probe's round 2.
+	"SYMTOOLONG":  "The symbol !AS is longer than 31 characters",
+	"CONFROUTIMG": "Only one routine or image clause is allowed",
+	"PATHUNRES":   "Line !UL: Path !AS cannot be resolved",
 }

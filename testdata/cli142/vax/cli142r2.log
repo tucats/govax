@@ -1,0 +1,656 @@
+$ ! CLI142R2.COM - Phase 142's probe, round 2. Written by
+$ ! testdata/cli142/gen.go. Run it as SYSTEM, with the exchange volume
+$ ! mounted, after round 1 (README.md):
+$ !
+$ !     @DUA1:[000000]CLI142R2
+$ !
+$ ! Its log is [CLI142LOG]CLI142R2.LOG. It builds CLIQ and CLIP in
+$ ! [CLI142] again, and adds the verbs it uses to the process's table.
+$ !
+$ IF P1 .EQS. "LOGGED" THEN GOTO BEGIN
+$ BEGIN:
+$ SET NOON
+$ SET VERIFY
+$ WRITE SYS$OUTPUT "######## ENVIRONMENT"
+######## ENVIRONMENT
+$ WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("HW_NAME"), " ", F$GETSYI("NODENAME")
+V7.1     VAX 8600 SIMVAX
+$ ! R27's wait, a minute and more on the VAX; govax's rehearsal makes it
+$ ! short (internal/console's TestCli142Round2).
+$ IF F$TYPE(CLI142_WAIT) .EQS. "" THEN CLI142_WAIT = "00:01:05"
+$ TOP = F$PARSE(F$ENVIRONMENT("PROCEDURE"),,,"DEVICE")
+$ DEFINE CLI142$DIR DUA1:[CLI142]
+%DCL-I-SUPERSEDE, previous value of CLI142$DIR has been superseded
+$ DEFINE CLI142$LOG DUA1:[CLI142LOG]
+%DCL-I-SUPERSEDE, previous value of CLI142$LOG has been superseded
+$ SET DEFAULT CLI142$DIR
+$ IF F$SEARCH("CLI142$DIR:*.OBJ") .NES. "" THEN DELETE CLI142$DIR:*.OBJ;*
+$ IF F$SEARCH("CLI142$DIR:*.EXE") .NES. "" THEN DELETE CLI142$DIR:*.EXE;*
+$ IF F$SEARCH("CLI142$DIR:CLI142R2C.CLD") .NES. "" THEN DELETE CLI142$DIR:CLI142R2C.CLD;*
+$ IF F$SEARCH("CLI142$LOG:CLI142R2*.LIS") .NES. "" THEN DELETE CLI142$LOG:CLI142R2*.LIS;*
+$ !
+$ WRITE SYS$OUTPUT "######## BUILD"
+######## BUILD
+$ MACRO CLI142$DIR:CLIQSUB
+$ MACRO CLI142$DIR:CLIQ
+$ MACRO CLI142$DIR:CLIP
+$ LINK/EXECUTABLE=CLI142$DIR:CLIQ CLI142$DIR:CLIQ,CLIQSUB
+$ SET COMMAND/OBJECT=CLI142$DIR:CLIPTAB CLI142$DIR:CLIPTAB
+$ LINK/EXECUTABLE=CLI142$DIR:CLIP CLI142$DIR:CLIP,CLIQSUB,CLIPTAB
+$ SET COMMAND CLI142$DIR:CLI142A
+$ SET COMMAND CLI142$DIR:CLI142V
+$ SET COMMAND CLI142$DIR:CLI142E14
+$ SET COMMAND CLI142$DIR:CLI142D2
+$ SET COMMAND CLI142$DIR:CLI142W1
+$ SET COMMAND CLI142$DIR:CLI142W2
+$ !
+$ WRITE SYS$OUTPUT "######## DELTA TIMES"
+######## DELTA TIMES
+$ WRITE SYS$OUTPUT "#### CASE R01: $DELTATIME, not a time"
+#### CASE R01: $DELTATIME, not a time
+$ CLIQ_ITEMS == "DELTA"
+$ CLIQ_LOCAL == ""
+$ QT/DELTA=X
+%DCL-W-IVDTIME, invalid delta time - use DDDD-HH:MM:SS.CC format
+ \0\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038298 %CLI-W-IVDTIME, invalid delta time - use DDDD-HH:MM:SS.CC format
+$ WRITE SYS$OUTPUT "#### CASE R02: $DELTATIME, a day and no time (not at the line's end)"
+#### CASE R02: $DELTATIME, a day and no time (not at the line's end)
+$ CLIQ_ITEMS == "DELTA,NUM"
+$ CLIQ_LOCAL == ""
+$ QT/DELTA=1- /NUM=1
+PRESENT DELTA R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE DELTA R0=00000001 retlen=000C "1 0:00:00.00" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT NUM R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE NUM R0=00000001 retlen=0001 "1" %SYSTEM-S-NORMAL, normal successful completion
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE R03: $DELTATIME, letters in the fields"
+#### CASE R03: $DELTATIME, letters in the fields
+$ CLIQ_ITEMS == "DELTA"
+$ CLIQ_LOCAL == ""
+$ QT/DELTA=AB:CD
+%DCL-W-IVDTIME, invalid delta time - use DDDD-HH:MM:SS.CC format
+ \0 AB:\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038298 %CLI-W-IVDTIME, invalid delta time - use DDDD-HH:MM:SS.CC format
+$ WRITE SYS$OUTPUT "#### CASE R04: $DELTATIME, too many days"
+#### CASE R04: $DELTATIME, too many days
+$ CLIQ_ITEMS == "DELTA"
+$ CLIQ_LOCAL == ""
+$ QT/DELTA=10000-0
+%DCL-W-IVDTIME, invalid delta time - use DDDD-HH:MM:SS.CC format
+ \10000 0\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038298 %CLI-W-IVDTIME, invalid delta time - use DDDD-HH:MM:SS.CC format
+$ WRITE SYS$OUTPUT "#### CASE R05: $DELTATIME, an hour out of range"
+#### CASE R05: $DELTATIME, an hour out of range
+$ CLIQ_ITEMS == "DELTA"
+$ CLIQ_LOCAL == ""
+$ QT/DELTA=1-25:00
+%DCL-W-IVDTIME, invalid delta time - use DDDD-HH:MM:SS.CC format
+ \1 25:00\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038298 %CLI-W-IVDTIME, invalid delta time - use DDDD-HH:MM:SS.CC format
+$ WRITE SYS$OUTPUT "#### CASE R06: $DELTATIME, hundredths with no seconds"
+#### CASE R06: $DELTATIME, hundredths with no seconds
+$ CLIQ_ITEMS == "DELTA"
+$ CLIQ_LOCAL == ""
+$ QT/DELTA=1:2.5
+%DCL-W-IVDTIME, invalid delta time - use DDDD-HH:MM:SS.CC format
+ \0 1:2\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038298 %CLI-W-IVDTIME, invalid delta time - use DDDD-HH:MM:SS.CC format
+$ WRITE SYS$OUTPUT "#### CASE R07: $DELTATIME, the fields as typed"
+#### CASE R07: $DELTATIME, the fields as typed
+$ CLIQ_ITEMS == "DELTA"
+$ CLIQ_LOCAL == ""
+$ QT/DELTA=12:5:1.5
+PRESENT DELTA R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE DELTA R0=00000001 retlen=000A "0 12:5:1.5" %SYSTEM-S-NORMAL, normal successful completion
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ !
+$ WRITE SYS$OUTPUT "######## QUERIES"
+######## QUERIES
+$ WRITE SYS$OUTPUT "#### CASE R10: $VERB and $LINE asked for again and again"
+#### CASE R10: $VERB and $LINE asked for again and again
+$ CLIQ_ITEMS == "+$VERB,+$LINE"
+$ CLIQ_LOCAL == ""
+$ QA X
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0002 "QA" %SYSTEM-S-NORMAL, normal successful completion
+  VALUE $VERB R0=00000001 retlen=0002 "QA" %SYSTEM-S-NORMAL, normal successful completion
+  VALUE $VERB R0=00000001 retlen=0002 "QA" %SYSTEM-S-NORMAL, normal successful completion
+  VALUE $VERB R0=00000001 retlen=0002 "QA" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=0004 "QA X" %SYSTEM-S-NORMAL, normal successful completion
+  VALUE $LINE R0=00000001 retlen=0004 "QA X" %SYSTEM-S-NORMAL, normal successful completion
+  VALUE $LINE R0=00000001 retlen=0004 "QA X" %SYSTEM-S-NORMAL, normal successful completion
+  VALUE $LINE R0=00000001 retlen=0004 "QA X" %SYSTEM-S-NORMAL, normal successful completion
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE R11: a parameter's VALUE(DEFAULT=), not given"
+#### CASE R11: a parameter's VALUE(DEFAULT=), not given
+$ CLIQ_ITEMS == "@FIRST,FIRST"
+$ CLIQ_LOCAL == ""
+$ QD
+PRESENT FIRST R0=0003FD21 %CLI-S-DEFAULTED, entity defaulted present in command string
+PRESENT FIRST R0=0003FD21 %CLI-S-DEFAULTED, entity defaulted present in command string
+  VALUE FIRST R0=00000001 retlen=0005 "DEFP1" %SYSTEM-S-NORMAL, normal successful completion
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE R12: a parameter's VALUE(DEFAULT=), given"
+#### CASE R12: a parameter's VALUE(DEFAULT=), given
+$ CLIQ_ITEMS == "@FIRST,FIRST"
+$ CLIQ_LOCAL == ""
+$ QD X
+PRESENT FIRST R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+PRESENT FIRST R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE FIRST R0=00000001 retlen=0001 "X" %SYSTEM-S-NORMAL, normal successful completion
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE R13: a verb typed past its four letters, two alike"
+#### CASE R13: a verb typed past its four letters, two alike
+$ CLIQ_ITEMS == "$VERB"
+$ CLIQ_LOCAL == ""
+$ QAZZX
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0004 "QAZZ" %SYSTEM-S-NORMAL, normal successful completion
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE R14: a keyword typed past four letters, two alike"
+#### CASE R14: a keyword typed past four letters, two alike
+$ CLIQ_ITEMS == "COLOR"
+$ CLIQ_LOCAL == ""
+$ QD/COLOR=YELLX
+%DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+ \YELLX\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038060 %CLI-W-IVKEYW, unrecognized keyword - check validity and spelling
+$ WRITE SYS$OUTPUT "#### CASE R15: a keyword's four letters"
+#### CASE R15: a keyword's four letters
+$ CLIQ_ITEMS == "COLOR"
+$ CLIQ_LOCAL == ""
+$ QD/COLOR=YELL
+%DCL-W-ABKEYW, ambiguous qualifier or keyword - supply more characters
+ \YELL\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038010 %CLI-W-ABKEYW, ambiguous qualifier or keyword - supply more characters
+$ !
+$ WRITE SYS$OUTPUT "######## CDU"
+######## CDU
+$ WRITE SYS$OUTPUT "#### CASE R20: a verb defined twice, another DEFINE after it"
+#### CASE R20: a verb defined twice, another DEFINE after it
+$ CLIQ_ITEMS == ""
+$ CLIQ_LOCAL == ""
+$ SET COMMAND CLI142$DIR:CLI142F1
+       6  DEFINE VERB XF1B
+%CDU-E-DUPDEF, Duplicate definition of XF1 encountered
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X1011806A %CDU-E-NOMSG, Message number 1011806A
+$ WRITE SYS$OUTPUT "#### CASE R21: a name of 32 characters"
+#### CASE R21: a name of 32 characters
+$ CLIQ_ITEMS == ""
+$ CLIQ_LOCAL == ""
+$ SET COMMAND CLI142$DIR:CLI142F2
+       4      QUALIFIER ABCDEFGHIJABCDEFGHIJABCDEFGHIJAB
+%CDU-E-SYMTOOLONG, The symbol ABCDEFGHIJABCDEFGHIJABCDEFGHIJAB is longer than 31 characters
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10118042 %CDU-E-NOMSG, Message number 10118042
+$ WRITE SYS$OUTPUT "#### CASE R22: two P1s"
+#### CASE R22: two P1s
+$ CLIQ_ITEMS == ""
+$ CLIQ_LOCAL == ""
+$ SET COMMAND CLI142$DIR:CLI142F3
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10118009 %CDU-S-NOMSG, Message number 10118009
+$ WRITE SYS$OUTPUT "#### CASE R23: a DISALLOW naming no entity"
+#### CASE R23: a DISALLOW naming no entity
+$ CLIQ_ITEMS == ""
+$ CLIQ_LOCAL == ""
+$ SET COMMAND CLI142$DIR:CLI142F4
+%CDU-E-PATHUNRES, Line 5: Path NOSUCH cannot be resolved
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X101181A2 %CDU-E-NOMSG, Message number 101181A2
+$ WRITE SYS$OUTPUT "#### CASE R24: a syntax with a verb's name"
+#### CASE R24: a syntax with a verb's name
+$ CLIQ_ITEMS == "S,T"
+$ CLIQ_LOCAL == ""
+$ SET COMMAND CLI142$DIR:CLI142F5
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10118009 %CDU-S-NOMSG, Message number 10118009
+$ XF5/S/T
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'S'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT S R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'S'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE S R0=000310FC retlen=0001 "S" %CLI-F-SYNTAX, error parsing '!AS'
+PRESENT T R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE T R0=000381F0 retlen=0000 "" %CLI-W-ABSENT, entity or value absent from command string
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE R25: /OBJECT of IMAGE and ROUTINE together"
+#### CASE R25: /OBJECT of IMAGE and ROUTINE together
+$ CLIQ_ITEMS == ""
+$ CLIQ_LOCAL == ""
+$ SET COMMAND/OBJECT=CLI142$DIR:XF6 CLI142$DIR:CLI142F6
+       5      ROUTINE SEND_RTN
+%CDU-E-CONFROUTIMG, Only one routine or image clause is allowed
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X1011807A %CDU-E-NOMSG, Message number 1011807A
+$ WRITE SYS$OUTPUT "#### CASE R26: a listing of more lines than a page"
+#### CASE R26: a listing of more lines than a page
+$ CLIQ_ITEMS == ""
+$ CLIQ_LOCAL == ""
+$ SET COMMAND/LISTING=CLI142$LOG:CLI142R2G.LIS CLI142$DIR:CLI142G
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10118009 %CDU-S-NOMSG, Message number 10118009
+$ TYPE CLI142$LOG:CLI142R2G.LIS
+
+							 3-DEC-2026 12:15     OpenVMS Command Definition Utility V05-13     Page 1
+							 3-DEC-2026 20:42     DUA1:[CLI142]CLI142G.CLD;1 (1)                
+
+
+       1  ! CLI142G.CLD - a listing of more lines than a page
+       2  DEFINE VERB XG
+       3      IMAGE "CLI142$DIR:CLIQ"
+       4      QUALIFIER Q001
+       5      QUALIFIER Q002
+       6      QUALIFIER Q003
+       7      QUALIFIER Q004
+       8      QUALIFIER Q005
+       9      QUALIFIER Q006
+      10      QUALIFIER Q007
+      11      QUALIFIER Q008
+      12      QUALIFIER Q009
+      13      QUALIFIER Q010
+      14      QUALIFIER Q011
+      15      QUALIFIER Q012
+      16      QUALIFIER Q013
+      17      QUALIFIER Q014
+      18      QUALIFIER Q015
+      19      QUALIFIER Q016
+      20      QUALIFIER Q017
+      21      QUALIFIER Q018
+      22      QUALIFIER Q019
+      23      QUALIFIER Q020
+      24      QUALIFIER Q021
+      25      QUALIFIER Q022
+      26      QUALIFIER Q023
+      27      QUALIFIER Q024
+      28      QUALIFIER Q025
+      29      QUALIFIER Q026
+      30      QUALIFIER Q027
+      31      QUALIFIER Q028
+      32      QUALIFIER Q029
+      33      QUALIFIER Q030
+      34      QUALIFIER Q031
+      35      QUALIFIER Q032
+      36      QUALIFIER Q033
+      37      QUALIFIER Q034
+      38      QUALIFIER Q035
+      39      QUALIFIER Q036
+      40      QUALIFIER Q037
+      41      QUALIFIER Q038
+      42      QUALIFIER Q039
+      43      QUALIFIER Q040
+      44      QUALIFIER Q041
+      45      QUALIFIER Q042
+      46      QUALIFIER Q043
+      47      QUALIFIER Q044
+      48      QUALIFIER Q045
+      49      QUALIFIER Q046
+      50      QUALIFIER Q047
+      51      QUALIFIER Q048
+      52      QUALIFIER Q049
+      53      QUALIFIER Q050
+      54      QUALIFIER Q051
+      55      QUALIFIER Q052
+      56      QUALIFIER Q053
+
+							 3-DEC-2026 12:15     OpenVMS Command Definition Utility V05-13     Page 2
+							 3-DEC-2026 20:42     DUA1:[CLI142]CLI142G.CLD;1 (1)                
+
+
+      57      QUALIFIER Q054
+      58      QUALIFIER Q055
+      59      QUALIFIER Q056
+      60      QUALIFIER Q057
+      61      QUALIFIER Q058
+      62      QUALIFIER Q059
+      63      QUALIFIER Q060
+      64      QUALIFIER Q061
+      65      QUALIFIER Q062
+      66      QUALIFIER Q063
+      67      QUALIFIER Q064
+      68      QUALIFIER Q065
+      69      QUALIFIER Q066
+      70      QUALIFIER Q067
+      71      QUALIFIER Q068
+      72      QUALIFIER Q069
+      73      QUALIFIER Q070
+      74      QUALIFIER Q071
+      75      QUALIFIER Q072
+      76      QUALIFIER Q073
+      77      QUALIFIER Q074
+      78      QUALIFIER Q075
+      79      QUALIFIER Q076
+      80      QUALIFIER Q077
+      81      QUALIFIER Q078
+      82      QUALIFIER Q079
+      83      QUALIFIER Q080
+      84      QUALIFIER Q081
+      85      QUALIFIER Q082
+      86      QUALIFIER Q083
+      87      QUALIFIER Q084
+      88      QUALIFIER Q085
+      89      QUALIFIER Q086
+      90      QUALIFIER Q087
+      91      QUALIFIER Q088
+      92      QUALIFIER Q089
+      93      QUALIFIER Q090
+      94      QUALIFIER Q091
+      95      QUALIFIER Q092
+      96      QUALIFIER Q093
+      97      QUALIFIER Q094
+      98      QUALIFIER Q095
+      99      QUALIFIER Q096
+     100      QUALIFIER Q097
+     101      QUALIFIER Q098
+     102      QUALIFIER Q099
+     103      QUALIFIER Q100
+     104      QUALIFIER Q101
+     105      QUALIFIER Q102
+     106      QUALIFIER Q103
+     107      QUALIFIER Q104
+     108      QUALIFIER Q105
+     109      QUALIFIER Q106
+     110      QUALIFIER Q107
+     111      QUALIFIER Q108
+     112      QUALIFIER Q109
+
+							 3-DEC-2026 12:15     OpenVMS Command Definition Utility V05-13     Page 3
+							 3-DEC-2026 20:42     DUA1:[CLI142]CLI142G.CLD;1 (1)                
+
+
+     113      QUALIFIER Q110
+     114      QUALIFIER Q111
+     115      QUALIFIER Q112
+     116      QUALIFIER Q113
+     117      QUALIFIER Q114
+     118      QUALIFIER Q115
+     119      QUALIFIER Q116
+     120      QUALIFIER Q117
+     121      QUALIFIER Q118
+     122      QUALIFIER Q119
+     123      QUALIFIER Q120
+     124      QUALIFIER Q121
+     125      QUALIFIER Q122
+     126      QUALIFIER Q123
+     127      QUALIFIER Q124
+     128      QUALIFIER Q125
+     129      QUALIFIER Q126
+     130      QUALIFIER Q127
+     131      QUALIFIER Q128
+     132      QUALIFIER Q129
+     133      QUALIFIER Q130
+     134      QUALIFIER Q131
+     135      QUALIFIER Q132
+     136      QUALIFIER Q133
+     137      QUALIFIER Q134
+     138      QUALIFIER Q135
+     139      QUALIFIER Q136
+     140      QUALIFIER Q137
+     141      QUALIFIER Q138
+     142      QUALIFIER Q139
+     143      QUALIFIER Q140
+     144      QUALIFIER Q141
+     145      QUALIFIER Q142
+     146      QUALIFIER Q143
+     147      QUALIFIER Q144
+     148      QUALIFIER Q145
+     149      QUALIFIER Q146
+     150      QUALIFIER Q147
+
+
+$ SET COMMAND/LISTING=CLI142$LOG:CLI142R2G.LIS CLI142$DIR:CLI142G
+$ WRITE SYS$OUTPUT "#### CASE R27: which of the listing's times is which (a file revised now, the listing a minute after)"
+#### CASE R27: which of the listing's times is which (a file revised now, the listing a minute after)
+$ CLIQ_ITEMS == ""
+$ CLIQ_LOCAL == ""
+$ COPY CLI142$DIR:CLI142C.CLD CLI142$DIR:CLI142R2C.CLD
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "REVISED ", F$FILE_ATTRIBUTES("CLI142$DIR:CLI142R2C.CLD", "RDT")
+REVISED  3-DEC-2026 12:15:51.57
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00010001 %RMS-S-NORMAL, normal successful completion
+$ WAIT 00:01:05
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00010001 %RMS-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "NOW ", F$TIME()
+NOW  3-DEC-2026 12:16:56.57
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00010001 %RMS-S-NORMAL, normal successful completion
+$ SET COMMAND/LISTING=CLI142$LOG:CLI142R2C.LIS CLI142$DIR:CLI142R2C
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10118009 %CDU-S-NOMSG, Message number 10118009
+$ TYPE CLI142$LOG:CLI142R2C.LIS
+
+							 3-DEC-2026 12:16     OpenVMS Command Definition Utility V05-13     Page 1
+							 3-DEC-2026 12:15     DUA1:[CLI142]CLI142R2C.CLD;1 (1)              
+
+
+       1  ! CLI142C.CLD - Phase 142's probe: SET COMMAND/LISTING's file
+       2  DEFINE VERB QC
+       3      IMAGE "CLI142$DIR:CLIQ"
+       4      PARAMETER P1, LABEL=FIRST, PROMPT="First"
+       5      QUALIFIER ONE
+       6      QUALIFIER TWO, VALUE(TYPE=QCTYPE)
+       7  DEFINE TYPE QCTYPE
+       8      KEYWORD RED
+       9      KEYWORD BLUE
+
+
+$ SET COMMAND/LISTING=CLI142$LOG:CLI142R2C.LIS CLI142$DIR:CLI142R2C
+$ !
+$ WRITE SYS$OUTPUT "######## SET COMMAND"
+######## SET COMMAND
+$ WRITE SYS$OUTPUT "#### CASE R30: a refused file, then a good one"
+#### CASE R30: a refused file, then a good one
+$ CLIQ_ITEMS == "$VERB"
+$ CLIQ_LOCAL == ""
+$ SET COMMAND/DELETE=QW1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10118009 %CDU-S-NOMSG, Message number 10118009
+$ SET COMMAND CLI142$DIR:CLI142E01,CLI142$DIR:CLI142W1
+       3      FROBNICATE
+%CDU-E-INVITEM, Invalid item "FROBNICATE" encountered.  Some text will be skipped
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X1011804A %CDU-E-NOMSG, Message number 1011804A
+$ QW1
+%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+ \QW1\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038090 %CLI-W-IVVERB, unrecognized command verb - check validity and spelling
+$ WRITE SYS$OUTPUT "#### CASE R31: a missing file, then a good one"
+#### CASE R31: a missing file, then a good one
+$ CLIQ_ITEMS == "$VERB"
+$ CLIQ_LOCAL == ""
+$ SET COMMAND/DELETE=QW2
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10118009 %CDU-S-NOMSG, Message number 10118009
+$ SET COMMAND CLI142$DIR:NOSUCHFILE,CLI142$DIR:CLI142W2
+%CDU-E-OPENIN, error opening DUA1:[CLI142]NOSUCHFILE.CLD; as input
+-RMS-E-FNF, file not found
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X1011109A %CDU-E-OPENIN, error opening !AS as input
+$ QW2
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0003 "QW2" %SYSTEM-S-NORMAL, normal successful completion
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE R32: /DELETE of a verb abbreviated"
+#### CASE R32: /DELETE of a verb abbreviated
+$ CLIQ_ITEMS == "$VERB"
+$ CLIQ_LOCAL == ""
+$ SET COMMAND CLI142$DIR:CLI142W1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10118009 %CDU-S-NOMSG, Message number 10118009
+$ SET COMMAND/DELETE=QW
+%CDU-W-NOSUCHVERB, The CLI table does not contain verb name QW
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10118028 %CDU-W-NOMSG, Message number 10118028
+$ QW1
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0003 "QW1" %SYSTEM-S-NORMAL, normal successful completion
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE R33: /REPLACE and /OBJECT together"
+#### CASE R33: /REPLACE and /OBJECT together
+$ CLIQ_ITEMS == ""
+$ CLIQ_LOCAL == ""
+$ SET COMMAND/REPLACE/OBJECT=CLI142$DIR:R33 CLI142$DIR:CLIPTAB
+%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+ \OBJECT\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038258 %CLI-W-CONFLICT, illegal combination of command elements - check documentation
+$ WRITE SYS$OUTPUT "#### CASE R34: /LISTING and /DELETE together"
+#### CASE R34: /LISTING and /DELETE together
+$ CLIQ_ITEMS == ""
+$ CLIQ_LOCAL == ""
+$ SET COMMAND/LISTING/DELETE=QW1
+%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+ \LISTING\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038258 %CLI-W-CONFLICT, illegal combination of command elements - check documentation
+$ WRITE SYS$OUTPUT "#### CASE R35: /OBJECT of two files: is the second's verb in the table?"
+#### CASE R35: /OBJECT of two files: is the second's verb in the table?
+$ CLIQ_ITEMS == ""
+$ CLIQ_LOCAL == ""
+$ SET COMMAND/OBJECT=CLI142$DIR:CLIP2TAB CLI142$DIR:CLIPTAB,CLI142$DIR:CLI142O2
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10118009 %CDU-S-NOMSG, Message number 10118009
+$ LINK/EXECUTABLE=CLI142$DIR:CLIP2 CLI142$DIR:CLIP,CLIQSUB,CLIP2TAB
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+$ !
+$ WRITE SYS$OUTPUT "######## DCL_PARSE"
+######## DCL_PARSE
+$ WRITE SYS$OUTPUT "#### CASE R40: CLIP2: the second file's verb"
+#### CASE R40: CLIP2: the second file's verb
+$ CLIQ_ITEMS == "$VERB,P1"
+$ CLIQ_LOCAL == ""
+$ RUN CLI142$DIR:CLIP2
+EXTRA X
+INPUT "EXTRA X"
+  SIGNAL 00038090
+%CLI-W-IVVERB, unrecognized command verb - check validity and spelling
+ \EXTRA\
+PARSE R0=00038090 %CLI-W-IVVERB, unrecognized command verb - check validity and spelling
+SEND Y
+INPUT "SEND Y"
+PARSE R0=00030001 %CLI-S-NORMAL, normal successful completion
+ROUTINE SEND_RTN args=1 userarg=00001234
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0004 "SEND" %SYSTEM-S-NORMAL, normal successful completion
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'P1'
+-CLI-E-ENTNF, specified entity not found in command tables
+PRESENT P1 R0=000310FC %CLI-F-SYNTAX, error parsing '!AS'
+  SIGNAL 000310FC
+%CLI-F-SYNTAX, error parsing 'P1'
+-CLI-E-ENTNF, specified entity not found in command tables
+  VALUE P1 R0=000310FC retlen=0002 "P1" %CLI-F-SYNTAX, error parsing '!AS'
+DISPATCH R0=00000001 %SYSTEM-S-NORMAL, normal successful completion
+CLIP END R0=0001827A
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE R41: a command string ending in a hyphen (not a prompt's reply)"
+#### CASE R41: a command string ending in a hyphen (not a prompt's reply)
+$ CLIQ_ITEMS == "$VERB,$LINE,FILESPEC,EDIT"
+$ CLIQ_LOCAL == ""
+$ RUN CLI142$DIR:CLIP
+SEND X -
+INPUT "SEND X -"
+/EDIT
+PARSE R0=00030001 %CLI-S-NORMAL, normal successful completion
+ROUTINE SEND_RTN args=1 userarg=00001234
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0004 "SEND" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=000B "SEND X/EDIT" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT FILESPEC R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE FILESPEC R0=00000001 retlen=0001 "X" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT EDIT R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE EDIT R0=000381F0 retlen=0000 "" %CLI-W-ABSENT, entity or value absent from command string
+DISPATCH R0=00000001 %SYSTEM-S-NORMAL, normal successful completion
+SEND Z
+INPUT "SEND Z"
+PARSE R0=00030001 %CLI-S-NORMAL, normal successful completion
+ROUTINE SEND_RTN args=1 userarg=00001234
+PRESENT $VERB R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $VERB R0=00000001 retlen=0004 "SEND" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT $LINE R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE $LINE R0=00000001 retlen=0006 "SEND Z" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT FILESPEC R0=0003FD19 %CLI-S-PRESENT, entity value is present in command string
+  VALUE FILESPEC R0=00000001 retlen=0001 "Z" %SYSTEM-S-NORMAL, normal successful completion
+PRESENT EDIT R0=000381F0 %CLI-W-ABSENT, entity or value absent from command string
+  VALUE EDIT R0=000381F0 retlen=0000 "" %CLI-W-ABSENT, entity or value absent from command string
+DISPATCH R0=00000001 %SYSTEM-S-NORMAL, normal successful completion
+CLIP END R0=0001827A
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ !
+$ WRITE SYS$OUTPUT "######## END"
+######## END
+$ SET DEFAULT SYS$LOGIN
+$ WRITE SYS$OUTPUT "CLI142R2 FINISHED"
+CLI142R2 FINISHED
+$ EXIT

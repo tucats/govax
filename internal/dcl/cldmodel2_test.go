@@ -475,6 +475,7 @@ func TestCLDValueTypes(t *testing.T) {
 		{"TYPES/DELTA=3-4", "DELTA", "3 4:00:00.00"},
 		{"TYPES/DELTA=12:5:1.5", "DELTA", "0 12:5:1.5"},
 		{"TYPES/DELTA=0:10", "DELTA", "0 0:10:00.00"},
+		{"TYPES/DELTA=1-", "DELTA", "1 0:00:00.00"}, // round 2's R02
 		// Without its quotation marks or parentheses, a plain value (T23,
 		// T25).
 		{"TYPES/QUOTED=abc", "QUOTED", "ABC"},
@@ -513,7 +514,6 @@ func TestCLDValueTypes(t *testing.T) {
 		{"TYPES/NUM=1+2", vmserrors.CLI_PARMDEL}, // T06
 		{`TYPES/QUOTED="abc`, vmserrors.CLI_UNTERMSTR},
 		{"TYPES/PAREN=(abc", vmserrors.CLI_NOPAREN},
-		{"TYPES/DELTA=1-", vmserrors.CLI_IVDTIME}, // T12
 		{"TYPES/DELTA=X", vmserrors.CLI_IVDTIME},  // T14
 		{"TYPES/DELTA=10000-0", vmserrors.CLI_IVDTIME},
 		{"TYPES/DELTA=1-25:00", vmserrors.CLI_IVDTIME},

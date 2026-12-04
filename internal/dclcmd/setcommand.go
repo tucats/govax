@@ -66,9 +66,10 @@ func cduName() string {
 
 // ReadCommandDefinitions reads, lists, and checks each of opts.Files, as
 // SET COMMAND does. A file CDU refuses has its messages written and is
-// left out, whole (VMS 7.1: E08, E10, E11); the others are read. A file
-// that can't be opened is %CDU-E-OPENIN with RMS's reason (C10), and ends
-// the reading.
+// left out, whole (VMS 7.1: E08, E10, E11), and the files after it are
+// not read (round 2's R30: QW1, after a refused file, wasn't added); a
+// file that can't be opened is %CDU-E-OPENIN with RMS's reason (C10), and
+// the reading goes on (R31: QW2, after a missing file, was).
 func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (CommandDefinitions, error) {
 	result := CommandDefinitions{Status: vmsdef.CDUSuccess}
 	s := c.ContainerSession
@@ -81,9 +82,10 @@ func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (Command
 	}
 
 	var (
-		first     rms.FileLocation
-		firstText string
-		object    *dcl.CLDTable
+		first       rms.FileLocation
+		firstText   string
+		object      *dcl.CLDTable
+		refusedFile bool
 	)
 
 	if opts.Object && len(specs) > 1 {
@@ -97,14 +99,18 @@ func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (Command
 		}
 
 		if len(files) == 0 {
-			return c.cduOpenIn(result, spec)
+			result = c.cduOpenIn(result, spec)
+
+			continue
 		}
 
 		for _, loc := range files {
 			lines, found, err := s.ReadRecordFile(loc, rms.TextRecords)
 			if err != nil {
 				if there, _ := s.Search(loc.Name); !loc.Host && len(there) == 0 {
-					return c.cduOpenIn(result, loc.Name)
+					result = c.cduOpenIn(result, loc.Name)
+
+					continue
 				}
 
 				return result, FileFailure(err, loc.Name)
@@ -130,6 +136,7 @@ func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (Command
 				}
 
 				result.Status = worseCDUStatus(result.Status, refused.Status())
+				refusedFile = true
 			} else if err != nil {
 				return result, err
 			}
@@ -146,14 +153,18 @@ func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (Command
 				}
 			}
 
-			if opts.Object {
-				break
-			}
-
 			if opts.Listing {
 				revised, _ := s.RevisionDate(found)
 				listing = append(listing, cduListing(sourceSpec(found), revised, text, messages)...)
 			}
+
+			if opts.Object || refusedFile {
+				break
+			}
+		}
+
+		if refusedFile {
+			break
 		}
 	}
 
@@ -210,17 +221,18 @@ func (c *Context) commandDefinitionFiles(spec string, host bool) ([]rms.FileLoca
 // RMS's reason (VMS 7.1: "%CDU-E-OPENIN, error opening
 // DUA1:[CLI142]NOSUCHFILE.CLD; as input" and "-RMS-E-FNF, file not
 // found", C10), and makes it the command's status.
-func (c *Context) cduOpenIn(result CommandDefinitions, spec string) (CommandDefinitions, error) {
-	missing := c.ContainerSession.NotFound(spec)
-	if missing == nil {
-		return result, fmt.Errorf("%s: not found", spec)
+func (c *Context) cduOpenIn(result CommandDefinitions, spec string) CommandDefinitions {
+	name, status := strings.ToUpper(spec), vmsdef.Symbols["RMS$_FNF"]
+
+	if missing := c.ContainerSession.NotFound(spec); missing != nil {
+		name, status = missing.Name, missing.Status
 	}
 
-	c.Printf("%%CDU-E-OPENIN, error opening %s as input\n%s\n", missing.Name, ConditionLine(missing.Status))
+	c.Printf("%%CDU-E-OPENIN, error opening %s as input\n%s\n", name, ConditionLine(status))
 
 	result.Status = worseCDUStatus(result.Status, vmsdef.CDUOpenIn)
 
-	return result, nil
+	return result
 }
 
 // worseCDUStatus is the worse of two statuses by severity (F, E, W, then
@@ -240,20 +252,30 @@ func worseCDUStatus(a, b uint32) uint32 {
 // lines, seven tabs in, the time and the utility's name and page, then
 // the file's revision time and name with its number; two blank lines; the
 // file's lines, each after its number in eight columns; the messages
-// about it; and two blank lines. (Unconfirmed: which of the heading's two
-// times is the listing's and which the file's, VMS's run having shown
-// 11:42 and 18:21; govax takes the first for the listing's, as MACRO's
-// listing has it, and doesn't start a new page within a long file.)
+// about it; and two blank lines. The heading's first time is the
+// listing's, the second the file's revision (round 2's R27); a new page,
+// its heading again with the next page's number, starts every
+// cduPageLines lines (R26).
 func cduListing(name string, revised time.Time, lines, messages []string) []string {
-	out := []string{
-		"\f",
-		fmt.Sprintf("\t\t\t\t\t\t\t%s     %-41s     Page 1", cduTime(time.Now()), cduName()),
-		fmt.Sprintf("\t\t\t\t\t\t\t%s     %-46s", cduTime(revised), name+" (1)"),
-		"",
-		"",
+	now := time.Now()
+
+	heading := func(page int) []string {
+		return []string{
+			"\f",
+			fmt.Sprintf("\t\t\t\t\t\t\t%s     %-41s     Page %d", cduTime(now), cduName(), page),
+			fmt.Sprintf("\t\t\t\t\t\t\t%s     %-46s", cduTime(revised), name+" (1)"),
+			"",
+			"",
+		}
 	}
 
+	out := heading(1)
+
 	for i, l := range lines {
+		if i > 0 && i%cduPageLines == 0 {
+			out = append(out, heading(i/cduPageLines+1)...)
+		}
+
 		out = append(out, fmt.Sprintf("%8d  %s", i+1, l))
 	}
 
@@ -261,6 +283,10 @@ func cduListing(name string, revised time.Time, lines, messages []string) []stri
 
 	return append(out, "", "")
 }
+
+// cduPageLines are the source lines on a listing's page (VMS 7.1's
+// listing of 150 lines had 56 on its first two pages: round 2's R26).
+const cduPageLines = 56
 
 // cduTime is t as the listing's heading writes it: " 3-DEC-2026
 // 18:21", the day in two columns.

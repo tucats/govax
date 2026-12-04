@@ -1,0 +1,168 @@
+
+							 3-DEC-2026 12:15     OpenVMS Command Definition Utility V05-13     Page 1
+							 3-DEC-2026 20:42     DUA1:[CLI142]CLI142G.CLD;1 (1)                
+
+
+       1  ! CLI142G.CLD - a listing of more lines than a page
+       2  DEFINE VERB XG
+       3      IMAGE "CLI142$DIR:CLIQ"
+       4      QUALIFIER Q001
+       5      QUALIFIER Q002
+       6      QUALIFIER Q003
+       7      QUALIFIER Q004
+       8      QUALIFIER Q005
+       9      QUALIFIER Q006
+      10      QUALIFIER Q007
+      11      QUALIFIER Q008
+      12      QUALIFIER Q009
+      13      QUALIFIER Q010
+      14      QUALIFIER Q011
+      15      QUALIFIER Q012
+      16      QUALIFIER Q013
+      17      QUALIFIER Q014
+      18      QUALIFIER Q015
+      19      QUALIFIER Q016
+      20      QUALIFIER Q017
+      21      QUALIFIER Q018
+      22      QUALIFIER Q019
+      23      QUALIFIER Q020
+      24      QUALIFIER Q021
+      25      QUALIFIER Q022
+      26      QUALIFIER Q023
+      27      QUALIFIER Q024
+      28      QUALIFIER Q025
+      29      QUALIFIER Q026
+      30      QUALIFIER Q027
+      31      QUALIFIER Q028
+      32      QUALIFIER Q029
+      33      QUALIFIER Q030
+      34      QUALIFIER Q031
+      35      QUALIFIER Q032
+      36      QUALIFIER Q033
+      37      QUALIFIER Q034
+      38      QUALIFIER Q035
+      39      QUALIFIER Q036
+      40      QUALIFIER Q037
+      41      QUALIFIER Q038
+      42      QUALIFIER Q039
+      43      QUALIFIER Q040
+      44      QUALIFIER Q041
+      45      QUALIFIER Q042
+      46      QUALIFIER Q043
+      47      QUALIFIER Q044
+      48      QUALIFIER Q045
+      49      QUALIFIER Q046
+      50      QUALIFIER Q047
+      51      QUALIFIER Q048
+      52      QUALIFIER Q049
+      53      QUALIFIER Q050
+      54      QUALIFIER Q051
+      55      QUALIFIER Q052
+      56      QUALIFIER Q053
+
+							 3-DEC-2026 12:15     OpenVMS Command Definition Utility V05-13     Page 2
+							 3-DEC-2026 20:42     DUA1:[CLI142]CLI142G.CLD;1 (1)                
+
+
+      57      QUALIFIER Q054
+      58      QUALIFIER Q055
+      59      QUALIFIER Q056
+      60      QUALIFIER Q057
+      61      QUALIFIER Q058
+      62      QUALIFIER Q059
+      63      QUALIFIER Q060
+      64      QUALIFIER Q061
+      65      QUALIFIER Q062
+      66      QUALIFIER Q063
+      67      QUALIFIER Q064
+      68      QUALIFIER Q065
+      69      QUALIFIER Q066
+      70      QUALIFIER Q067
+      71      QUALIFIER Q068
+      72      QUALIFIER Q069
+      73      QUALIFIER Q070
+      74      QUALIFIER Q071
+      75      QUALIFIER Q072
+      76      QUALIFIER Q073
+      77      QUALIFIER Q074
+      78      QUALIFIER Q075
+      79      QUALIFIER Q076
+      80      QUALIFIER Q077
+      81      QUALIFIER Q078
+      82      QUALIFIER Q079
+      83      QUALIFIER Q080
+      84      QUALIFIER Q081
+      85      QUALIFIER Q082
+      86      QUALIFIER Q083
+      87      QUALIFIER Q084
+      88      QUALIFIER Q085
+      89      QUALIFIER Q086
+      90      QUALIFIER Q087
+      91      QUALIFIER Q088
+      92      QUALIFIER Q089
+      93      QUALIFIER Q090
+      94      QUALIFIER Q091
+      95      QUALIFIER Q092
+      96      QUALIFIER Q093
+      97      QUALIFIER Q094
+      98      QUALIFIER Q095
+      99      QUALIFIER Q096
+     100      QUALIFIER Q097
+     101      QUALIFIER Q098
+     102      QUALIFIER Q099
+     103      QUALIFIER Q100
+     104      QUALIFIER Q101
+     105      QUALIFIER Q102
+     106      QUALIFIER Q103
+     107      QUALIFIER Q104
+     108      QUALIFIER Q105
+     109      QUALIFIER Q106
+     110      QUALIFIER Q107
+     111      QUALIFIER Q108
+     112      QUALIFIER Q109
+
+							 3-DEC-2026 12:15     OpenVMS Command Definition Utility V05-13     Page 3
+							 3-DEC-2026 20:42     DUA1:[CLI142]CLI142G.CLD;1 (1)                
+
+
+     113      QUALIFIER Q110
+     114      QUALIFIER Q111
+     115      QUALIFIER Q112
+     116      QUALIFIER Q113
+     117      QUALIFIER Q114
+     118      QUALIFIER Q115
+     119      QUALIFIER Q116
+     120      QUALIFIER Q117
+     121      QUALIFIER Q118
+     122      QUALIFIER Q119
+     123      QUALIFIER Q120
+     124      QUALIFIER Q121
+     125      QUALIFIER Q122
+     126      QUALIFIER Q123
+     127      QUALIFIER Q124
+     128      QUALIFIER Q125
+     129      QUALIFIER Q126
+     130      QUALIFIER Q127
+     131      QUALIFIER Q128
+     132      QUALIFIER Q129
+     133      QUALIFIER Q130
+     134      QUALIFIER Q131
+     135      QUALIFIER Q132
+     136      QUALIFIER Q133
+     137      QUALIFIER Q134
+     138      QUALIFIER Q135
+     139      QUALIFIER Q136
+     140      QUALIFIER Q137
+     141      QUALIFIER Q138
+     142      QUALIFIER Q139
+     143      QUALIFIER Q140
+     144      QUALIFIER Q141
+     145      QUALIFIER Q142
+     146      QUALIFIER Q143
+     147      QUALIFIER Q144
+     148      QUALIFIER Q145
+     149      QUALIFIER Q146
+     150      QUALIFIER Q147
+
+
+$ SET COMMAND/LISTING=CLI142$LOG:CLI142R2G.LIS CLI142$DIR:CLI142G

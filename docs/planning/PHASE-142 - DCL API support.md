@@ -398,7 +398,7 @@ table** becomes: the system grammar, overlaid by that process's own verbs
 
 ---
 
-## Part B — What VMS 7.1 said (the probe, round 1)
+## Part B — What VMS 7.1 said (the probe, rounds 1 and 2)
 
 The probe (`testdata/cli142`, its README) ran on VMS V7.1 (a simh VAX
 8600) on 2026-12-03, to its end: `vax/cli142.log` (166 cases, the batch
@@ -582,7 +582,8 @@ for `C AND (A OR B)`, `\NOA\` for NEG A, `\X\` for E.X, `\D\`, `\LQ\`.
   .CLD file` (%X00038912), signaled and returned.
 - **Still open** (round 2): a command string ending in "-" (terminal a's
   `SEMD X -` was IVVERB without asking for more, which says nothing of
-  SEND); the default prompt `COMMAND> ` (terminal f and g).
+  SEND); the default prompt `COMMAND> ` (terminal f and g). *(Settled by
+  round 2: B.11.)*
 
 ### B.9 DCL's prompts at the terminal
 
@@ -620,6 +621,53 @@ for `C AND (A OR B)`, `\NOA\` for NEG A, `\X\` for E.X, `\D\`, `\LQ\`.
 - **Subtask 8**: LIB$GET_FOREIGN in a verb's image and under MCR (B.6).
 - **Subtask 10**: `/OBJECT` takes several files; ROUTREQ per verb in
   place of refusing IMAGE; the psect `CLI$TABLES` (B.1).
+
+### B.11 Round 2 (2026-12-03)
+
+Round 2 (`testdata/cli142`'s README, "Round 2") ran on the same VMS V7.1
+to its end: `vax/cli142r2.log` (29 cases), the listings
+`vax/cli142r2c.lis` and `vax/cli142r2g.lis`, and `vax/terminal2.log`.
+
+- **$DELTATIME (R01–R07)**: `1-` is a valid delta time (one day,
+  `1 0:00:00.00` as CLI$GET_VALUE returns it: a missing hour is `0`, the
+  other missing fields `00`, the fields typed kept as typed). IVDTIME's
+  segment is the text as built up to the fault: before a misplaced `.`,
+  the fields before it; a field that isn't a number, the whole text cut
+  after the last `:`, ` `, or `.` before it; a field out of range, the
+  whole text; trailing blanks dropped. (Round 1's `\0\` for X and
+  `\0 \` were these.)
+- **$VERB and $LINE (R10, R11)** return their value at every call, not
+  through a cursor. VALUE(DEFAULT=) (R12) as govax had it.
+- **A verb typed past four letters (R13)**: the first verb in the table's
+  order whose first four letters match is taken, as for qualifiers (E05);
+  a keyword likewise (R14, R15, as govax had it).
+- **CDU (R20–R25)**: DUPDEF is echoed with the duplicate's DEFINE line
+  even when another DEFINE follows (R20, as govax had it); a 32-character
+  name is `%CDU-E-SYMTOOLONG, The symbol NAME is longer than 31
+  characters` with the line echoed (R21); two P1s are accepted, the later
+  standing (R22); a DISALLOW naming nothing is `%CDU-E-PATHUNRES, Line n:
+  Path NAME cannot be resolved` (R23, govax's own UNDEFENT gone); a
+  syntax may have a verb's name, verbs and syntaxes being apart (R24); an
+  IMAGE and a ROUTINE in one verb is `%CDU-E-CONFROUTIMG, Only one
+  routine or image clause is allowed`, echoed with the second clause's
+  line (R25), with or without /OBJECT.
+- **The listing (R26, R27)**: a page is 56 source lines; each new page
+  starts with a form feed, the two heading lines with the page's number,
+  and two blank lines. The heading's first time is the listing's, the
+  second the file's revision (govax's choice, confirmed).
+- **Several files (R30, R31)**: a file CDU refuses ends the reading, the
+  files after it not read; a file that can't be opened (OPENIN) doesn't,
+  the files after it read.
+- **SET COMMAND's qualifiers (R32–R35)**: `/DELETE` of an abbreviation
+  and `/REPLACE` with `/OBJECT` as govax had them; `/LISTING/DELETE` is
+  CONFLICT with the segment LISTING (with `/REPLACE`, DELETE). `/OBJECT`
+  of two files reads the first alone (R35, R40: CLIP2's table hasn't the
+  second file's verb), as govax had it.
+- **A command string ending in "-" (R41, the terminal)**: continued with
+  the next line read, the two joined with no blank before a qualifier
+  (`SEND X -` and `/EDIT` are `$LINE` `SEND X/EDIT`).
+- **CLI$DCL_PARSE's default prompt** is `COMMAND> `, and a continued
+  line's `_COMMAND> `, as govax had them.
 
 ---
 
@@ -892,7 +940,7 @@ commit), marked "(done DATE)" here, then stop for review.
     PL/I program using them; `$CLIMSGDEF` in both; FORTRAN.md's and
     PLI.md's word on calling them.
 
-13. **The probe's replay** (done 2026-12-03; round 2 written, the VAX run the author's). `TestCli142Probe` holds govax to round 1's
+13. **The probe's replay** (done 2026-12-03; round 2 run and replayed, B.11). `TestCli142Probe` holds govax to round 1's
     log, case by case; the differences fixed, or listed with reasons;
     round 2 written for what round 1 left open.
 
@@ -940,14 +988,12 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 13 done (2026-12-03). The probe's round 1 has run on VMS
-7.1 (Part B), and govax answers 165 of its 173 cases (the procedure's 166, the batch
-job's 3, and the subprocess's 4) as VMS did (the
-other eight are `TestCli142Probe`'s known list); round 2
-(`testdata/cli142/cli142r2.com`, 29 cases, and its terminal part) is
-written and rehearsed, for the author to run. Subtask 14, the documents,
-is next.
-Round 2 (subtask 13) asks what B.8 leaves open.
+Subtasks 1 to 13 done (2026-12-03). The probe has run on VMS 7.1 twice
+(Part B). govax answers 166 of round 1's 173 cases (the procedure's 166,
+the batch job's 3, and the subprocess's 4) as VMS did (the other seven
+are `TestCli142Probe`'s known list), and 27 of round 2's 29 (R26 and R27,
+the listing heading's utility, are `TestCli142Round2`'s). Subtask 14, the
+documents, is next.
 
 Found in subtask 5 for later subtasks:
 
@@ -965,8 +1011,8 @@ Found in subtask 5 for later subtasks:
   `\0 \`, and `1-` left $STATUS CLI$_IVATIME (T12, T14). $PROTECTION's
   and $UIC's values are plain values (TypeAny), unchecked against E23's
   ONEVAL segment. *(Done in subtask 13: E05 and E23 now answer as VMS's;
-  T12 was the probe's own line, continued, and T14's segment is round 2's
-  question.)*
+  T12 was the probe's own line, continued, and T14's segment was settled
+  by round 2, B.11.)*
 - **Subtask 13**: the entities of govax's own `.dcl` commands are named
   as the `.dcl` names them (RUN's parameter is FILE, MCR's IMAGE and
   TEXT), where VMS's tables have P1 and the like: VMS 7.1 gave RUN's P1
@@ -1482,3 +1528,24 @@ Found in subtask 5 for later subtasks:
   (CLIP2, R40); a command string ending in a hyphen; and, at the
   terminal, CLI$DCL_PARSE's default prompt. `TestCli142Round2` rehearses
   it on govax to its end, every case with its status.
+- **2026-12-03, subtask 13 (round 2's answers).** The author ran round 2
+  on VMS 7.1 (B.11); `TestCli142Round2` now holds govax's log to
+  `vax/cli142r2.log` (`compareCli142`, shared with round 1's test). 18
+  cases differed at first; fixed:
+  - $DELTATIME (`dcl.convertDeltaTime`): `1-` is one day; the fields
+    filled as VMS's; IVDTIME's segment as B.11 says (R01–R06; round 1's
+    T14 answers as VMS's now and leaves the known list).
+  - A CLD verb typed past four letters takes the first in the table's
+    order whose four letters match (`matchVerbIn`, R13).
+  - CDU: SYMTOOLONG, CONFROUTIMG, and PATHUNRES (`vmsdef/cdumessages.go`;
+    UNDEFENT, govax's own, gone); two P1s accepted; verbs and syntaxes
+    named apart, a syntax with a verb's name renamed within the table
+    (`separateSyntaxes`) (R21–R25).
+  - SET COMMAND's listing in pages of 56 lines (`cduPageLines`, R26); a
+    refused file ends the reading, a missing one doesn't (R30, R31);
+    `/LISTING/DELETE`'s CONFLICT segment LISTING (R34).
+  - CLI$DCL_PARSE joins a continued command string with no blank before
+    a qualifier (R41).
+  R26 and R27 differ only by the listing heading's utility, as round 1's
+  C01, and are round 2's known list.
+

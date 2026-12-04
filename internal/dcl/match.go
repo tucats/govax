@@ -117,7 +117,7 @@ func matchQualifier(quals []*Qualifier, token string) (q *Qualifier, negated boo
 // can't be negated), matching how DCLverb-created entries are looked up
 // during DCLparse's "verb" FSM state.
 func (g *Grammar) matchVerb(token string) (*Entry, error) {
-	found, err := matchVerbIn(g.verbOrder, token, func(e *Entry) string { return e.Name })
+	found, err := matchVerbIn(g.verbOrder, token, func(e *Entry) string { return e.Name }, g.cld)
 	if err != nil {
 		return nil, err
 	}
@@ -135,12 +135,18 @@ func (g *Grammar) matchVerb(token string) (*Entry, error) {
 // the one name whose first four are its first four. A process's command
 // table, its own verbs and the system's, is matched by it
 // (internal/dclshell's SET COMMAND).
+//
+// Past four letters, where more than one name has the token's first four,
+// the first of them in names' order is taken, as VMS 7.1 took QAZZX for
+// the first of QAZZ1 and QAZZ2 (the probe's R13).
 func MatchVerbName(names []string, token string) (string, error) {
-	return matchVerbIn(names, token, func(n string) string { return n })
+	return matchVerbIn(names, token, func(n string) string { return n }, true)
 }
 
-// matchVerbIn is matchVerb's rule over cands, each named by name.
-func matchVerbIn[T any](cands []T, token string, name func(T) string) (T, error) {
+// matchVerbIn is matchVerb's rule over cands, each named by name; first
+// takes the first of several names alike in four letters (a CLD's table's
+// rule, and a process's), where govax's own grammars call that ambiguous.
+func matchVerbIn[T any](cands []T, token string, name func(T) string, first bool) (T, error) {
 	var (
 		found T
 		zero  T
@@ -169,6 +175,14 @@ func matchVerbIn[T any](cands []T, token string, name func(T) string) (T, error)
 	if count == 0 {
 		// Nothing has the token as a prefix: the first four letters
 		// decide.
+		if first && len(token) > 4 {
+			for _, c := range cands {
+				if n := name(c); len(n) >= 4 && n[:4] == token[:4] {
+					return c, nil
+				}
+			}
+		}
+
 		return fourLetterMatch(cands, token, name, "verb")
 	}
 

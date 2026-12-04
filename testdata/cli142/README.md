@@ -24,7 +24,7 @@ definition language: the phase doc's questions P1 to P9 (A.7).
 | `cli142a.cld` ... `cli142z.cld` | The verbs, a file per area: `a` the query rules (QA, QB, QN), `v` value types (QT, QR), `k` a keyword's syntax (QK), `s` syntax changes (QS), `x`, `y`, `z` DISALLOW (QDA ... QDP), `c`, `n`, `r`, `w1`, `w2`, `u` SET COMMAND's cases |
 | `cli142e01.cld` ... `cli142e29.cld` | One fault each, for CDU's messages, and the value types the 6.0 manual doesn't list |
 | `exchange.cmd`, `copyout.cmd` | The govax console scripts that build the exchange volume and bring the logs back |
-| `vax/` | VMS's answers, once run: `cli142.log`, `cliq.map`, `clip.map`, `terminal.log` |
+| `vax/` | VMS's answers: round 1's `cli142.log`, `cliq.map`, `clip.map`, `terminal.log`; round 2's `cli142r2.log`, `cli142r2c.lis`, `cli142r2g.lis`, `terminal2.log` |
 
 Each case in the log starts with a `#### CASE id: title` line, then its
 commands (the procedure runs with SET VERIFY), what they wrote, and a
@@ -226,13 +226,13 @@ the default prompt wasn't seen. Round 2 asks both again.
 `internal/console`'s `TestCli142Probe` runs `CLI142.COM` on govax, on a
 volume made as the exchange volume is with SYS$BATCH started, and holds
 each case to `vax/cli142.log` (times, devices, and the batch job's
-accounting normalized). With the phase's work done, 165 of the 173 cases
+accounting normalized). With the phase's work done, 166 of the 173 cases
 (the procedure's, the batch job's, and the subprocess's) answer as VMS
-7.1 did; the other eight are its known list, each with why:
+7.1 did; the other seven are its known list, each with why:
 govax's own CLI$INTERFACE module and table format in the maps and the
 object's size (L01 to L03), its utility's name in the listing (C01),
-`/TABLE=file` refused (C12), T12 (the probe's own line, below), IVDTIME's
-segment (T14), and SYS$SYSTEM, which the replay's volume hasn't (I06).
+`/TABLE=file` refused (C12), T12 (the probe's own line, below), and
+SYS$SYSTEM, which the replay's volume hasn't (I06).
 `CLI142_DUMP` names a file for govax's log, and `CLI142_ALL` shows the
 known cases' differences too.
 
@@ -277,3 +277,16 @@ FINISHED`; the second lists what to type at the terminal, whose text goes
 in `vax/terminal2.log`. `copyout.cmd` copies `CLI142R2.LOG` and the two
 listings (`CLI142R2C.LIS`, `CLI142R2G.LIS`) into `vax/`. On govax
 (`TestCli142Round2`) round 2 runs to its end, every case with its status.
+
+### Round 2's run
+
+The author ran round 2 on the same VMS V7.1 on 2026-12-03, to its end:
+`vax/cli142r2.log`, the two listings, and `vax/terminal2.log` (in which
+the list of what to type appears twice: the terminal's echo of the
+procedure's `TYPE SYS$INPUT`). `TestCli142Round2` holds govax's log to
+`vax/cli142r2.log` case by case, as `TestCli142Probe` holds round 1's. At
+first 18 cases differed; all 29 now answer as VMS 7.1 did but R26 and R27,
+whose listing headings name govax's utility (their pages, page numbers,
+and times are VMS's). The phase doc's Part B (B.11) has what round 2
+settled.
+

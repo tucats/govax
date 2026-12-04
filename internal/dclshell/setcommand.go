@@ -112,9 +112,16 @@ func (c *Interpreter) SetCommand(r *dcl.Result, read ReadCommandDefinitions) err
 	}
 
 	if r.Present("DELETE") {
+		// The segment is the one VMS 7.1 named: DELETE with /REPLACE
+		// (C11), LISTING with /LISTING (round 2's R34).
 		for _, q := range []string{"REPLACE", "LISTING", "OBJECT"} {
 			if r.Present(q) && !r.Negated(q) {
-				return vmserrors.NewSegment(vmserrors.CLI_CONFLICT, "DELETE")
+				segment := "DELETE"
+				if q == "LISTING" {
+					segment = q
+				}
+
+				return vmserrors.NewSegment(vmserrors.CLI_CONFLICT, segment)
 			}
 		}
 

@@ -274,7 +274,7 @@ ROUTINE REPORT
 QUALIFIER OUTPUT, VALUE (TYPE = $FILE,
                          DEFAULT = "INCOME.RPT")
                          DEFAULT
-DEFINE VERB PORT  IMAGE work:[x]port, ROUTINE PORT_RTN  PARAMETER P1 LABEL=PORT PROMPT="Enter ""one"" value",
+DEFINE VERB PORT  ROUTINE PORT_RTN,  PARAMETER P1 LABEL=PORT PROMPT="Enter ""one"" value",
     VALUE(REQUIRED)
 `
 
@@ -298,12 +298,17 @@ DEFINE VERB PORT  IMAGE work:[x]port, ROUTINE PORT_RTN  PARAMETER P1 LABEL=PORT 
 	}
 
 	port := g.entries["PORT"]
-	if port == nil || port.Image != "WORK:[X]PORT" || port.Routine != "PORT_RTN" {
+	if port == nil || port.Routine != "PORT_RTN" {
 		t.Fatalf("PORT: %+v", port)
 	}
 
 	if p := port.Parameters[0]; p.Label != "PORT" || p.Prompt != `Enter "one" value` || !p.Required {
 		t.Errorf("PORT's P1: %+v", p)
+	}
+
+	// An unquoted IMAGE is uppercased.
+	if e := mustCLD(t, "DEFINE VERB PORT  IMAGE work:[x]port\n", CLDOptions{}).Grammar.entries["PORT"]; e.Image != "WORK:[X]PORT" {
+		t.Errorf("PORT's image: %q", e.Image)
 	}
 }
 
@@ -435,14 +440,14 @@ func TestCLDFaults(t *testing.T) {
 		{"SYNONYM in a syntax", "DEFINE VERB A\nDEFINE SYNTAX S\n  SYNONYM X\n", "INVITEM"},
 		{"a bad placement", "DEFINE VERB A\n  QUALIFIER Q, PLACEMENT=SIDEWAYS\n", "INVITEM"},
 		{"CONCATENATE on a qualifier", "DEFINE VERB A\n  QUALIFIER Q, VALUE(CONCATENATE)\n", "INVITEM"},
-		{"a long name", "DEFINE VERB A\n  QUALIFIER " + strings.Repeat("Q", 32) + "\n", "INVITEM"},
-		{"two P1s", "DEFINE VERB A\n  PARAMETER P1\n  PARAMETER P1\n", "DUPDEF"},
+		{"a long name", "DEFINE VERB A\n  QUALIFIER " + strings.Repeat("Q", 32) + "\n", "SYMTOOLONG"},
 		{"P0", "DEFINE VERB A\n  PARAMETER P0\n", "INVPARM"},
 		{"DEFAULT twice", "DEFINE VERB A\n  PARAMETER P1, VALUE(DEFAULT=X, DEFAULT=Y)\n", "CONFDEFREQ"},
 		{"a keyword's undefined type", "DEFINE VERB A\n  QUALIFIER Q, VALUE(TYPE=T)\nDEFINE TYPE T\n  KEYWORD K, VALUE(TYPE=NOPE)\n", "UNDEFTYPE"},
 		{"a keyword's undefined syntax", "DEFINE VERB A\n  QUALIFIER Q, VALUE(TYPE=T)\nDEFINE TYPE T\n  KEYWORD K, SYNTAX=NOPE\n", "UNDEFSYNTAX"},
 		{"a SYNTAX= naming a verb", "DEFINE VERB A\n  QUALIFIER Q, SYNTAX=B\nDEFINE VERB B\n", "UNDEFSYNTAX"},
-		{"a DISALLOW of nothing", "DEFINE VERB A\n  QUALIFIER Q\n  DISALLOW Q AND NOPE\n", "UNDEFENT"},
+		{"a DISALLOW of nothing", "DEFINE VERB A\n  QUALIFIER Q\n  DISALLOW Q AND NOPE\n", "PATHUNRES"},
+		{"IMAGE and ROUTINE", "DEFINE VERB A\n  IMAGE X\n  ROUTINE R\n", "CONFROUTIMG"},
 		{"a bad DISALLOW", "DEFINE VERB A\n  QUALIFIER Q\n  DISALLOW ANY2(Q\n", "INVITEM"},
 		{"a synonym twice", "DEFINE VERB A\n  SYNONYM B\nDEFINE VERB B\n", "DUPDEF"},
 		{"a type twice", "DEFINE TYPE T\n  KEYWORD K\nDEFINE TYPE T\n  KEYWORD L\n", "DUPDEF"},

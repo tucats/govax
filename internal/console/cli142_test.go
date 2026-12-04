@@ -96,9 +96,6 @@ var cli142Known = map[string]string{
 	// The probe's own line: QT/DELTA=1- ends in "-", so DCL continued it
 	// with the next line, on VMS and on govax (round 2 asks it again).
 	"T12": "QT/DELTA=1- continued by the next line",
-	// VMS 7.1's IVDTIME segment for X was \0\, govax's the value (round 2
-	// asks more).
-	"T14": "IVDTIME's segment",
 	// The replay has no system volume: SYS$SYSTEM, where a verb with no
 	// IMAGE clause is looked for, isn't there, so govax looks where RUN
 	// would.
@@ -207,30 +204,7 @@ func TestCli142Probe(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want, got := cli142Cases(string(vms)), cli142Cases(log)
-
-	for id, lines := range want {
-		mine, ok := got[id]
-		if !ok {
-			t.Errorf("govax's log lacks case %s", id)
-
-			continue
-		}
-
-		same := strings.Join(mine, "\n") == strings.Join(lines, "\n")
-		_, known := cli142Known[id]
-
-		if known && os.Getenv("CLI142_ALL") != "" {
-			known = false
-		}
-
-		switch {
-		case !same && !known:
-			t.Errorf("case %s:\n--- govax\n%s\n--- VMS 7.1\n%s", id, strings.Join(mine, "\n"), strings.Join(lines, "\n"))
-		case same && known:
-			t.Errorf("case %s now answers as VMS did: take it off the known list (%s)", id, cli142Known[id])
-		}
-	}
+	compareCli142(t, "round 1", string(vms), log, cli142Known)
 }
 
 // TestCli142Round2 rehearses the probe's round 2 (CLI142R2.COM) on govax,
@@ -288,6 +262,54 @@ func TestCli142Round2(t *testing.T) {
 	for _, bad := range []string{"UNDSYM", "USGOTO", "NOLBLS", "IVSYMB"} {
 		if i := strings.Index(log, bad); i >= 0 {
 			t.Errorf("round 2 says %s: %.300s", bad, log[max(0, i-200):])
+		}
+	}
+
+	// The oracle: each case as VMS 7.1 answered it (vax/cli142r2.log).
+	vms, err := os.ReadFile(filepath.Join(dir, "vax", "cli142r2.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	compareCli142(t, "round 2", string(vms), log, cli142r2Known)
+}
+
+// cli142r2Known are round 2's cases where govax still answers otherwise
+// than VMS 7.1, each with why, as cli142Known.
+var cli142r2Known = map[string]string{
+	// The listing's heading names govax's utility, not VMS's (as round 1's
+	// C01); its pages and times are VMS's.
+	"R26": "the listing heading's utility",
+	"R27": "the listing heading's utility, and the rehearsal's shorter WAIT",
+}
+
+// compareCli142 holds govax's log to VMS's, case by case: every case of
+// VMS's log answered as VMS did, but known's, which must still differ.
+func compareCli142(t *testing.T, which, vms, govax string, known map[string]string) {
+	t.Helper()
+
+	want, got := cli142Cases(vms), cli142Cases(govax)
+
+	for id, lines := range want {
+		mine, ok := got[id]
+		if !ok {
+			t.Errorf("%s: govax's log lacks case %s", which, id)
+
+			continue
+		}
+
+		same := strings.Join(mine, "\n") == strings.Join(lines, "\n")
+		_, isKnown := known[id]
+
+		if isKnown && os.Getenv("CLI142_ALL") != "" {
+			isKnown = false
+		}
+
+		switch {
+		case !same && !isKnown:
+			t.Errorf("%s, case %s:\n--- govax\n%s\n--- VMS 7.1\n%s", which, id, strings.Join(mine, "\n"), strings.Join(lines, "\n"))
+		case same && isKnown:
+			t.Errorf("%s, case %s now answers as VMS did: take it off the known list (%s)", which, id, known[id])
 		}
 	}
 }
