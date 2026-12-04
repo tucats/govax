@@ -29,6 +29,18 @@ type ParseOptions struct {
 	// expression, its value as text. Without it the value is kept as
 	// typed.
 	Evaluate func(text string) (string, error)
+
+	// edits collects, for the parse under way, the values it converted
+	// (Result.edits).
+	edits *[]lineEdit
+}
+
+// edit records that the value typed as from was converted to to, for
+// $LINE.
+func (o *ParseOptions) edit(from, to string) {
+	if o != nil && o.edits != nil && from != to {
+		*o.edits = append(*o.edits, lineEdit{from: from, to: to})
+	}
 }
 
 // readQuoted reads a $QUOTED_STRING value: a string in quotation marks,

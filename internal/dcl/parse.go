@@ -56,6 +56,12 @@ type Result struct {
 	// going on: CLI$_IGNQUAL for qualifiers a syntax change dropped
 	// (dropQualifiers). DCL shows them before it runs the command.
 	Info []error
+
+	// line is the command as DCL keeps it for a program's $LINE
+	// (Result.Line), and edits the values the parse converted, which
+	// $LINE gives converted.
+	line  string
+	edits []lineEdit
 }
 
 type matchedValue struct {
@@ -504,6 +510,10 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 		return nil, nil, vmserrors.New(vmserrors.CLI_EMPTYCOMMAND)
 	}
 
+	// $LINE is made from the line as given; restAt is where a
+	// $REST_OF_LINE value starts in it, whose quotation marks $LINE keeps.
+	whole, restAt := pos, -1
+
 	// A leading '@' is a verb by itself, as DCL reads "@FILE".
 	var verbTok string
 	if strings.HasPrefix(pos, "@") {
@@ -520,6 +530,10 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 	r := newResult()
 	r.Verb = verb.Name
 	r.opts = opts
+
+	if opts != nil {
+		opts.edits = &r.edits
+	}
 
 	active := verb
 	nextParam := 0
@@ -574,6 +588,13 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 		if nextParam < len(active.Parameters) && active.Parameters[nextParam].Type == TypeRestOfLine {
 			p := active.Parameters[nextParam]
 			val := strings.TrimSpace(pos)
+			restAt = len(whole) - len(pos)
+
+			// A CLD's value has its blanks compressed outside quotation
+			// marks (VMS 7.1, the probe's T29).
+			if g.cld {
+				val = commandLine(val, true)
+			}
 
 			r.set(p.Name, false, Value{IsString: true, Str: val})
 			lastParam = p //nolint:ineffassign
@@ -755,6 +776,7 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 
 	r.Active = active.Name
 	r.Image, r.Routine = active.Image, active.Routine
+	r.line = buildLine(whole, restAt, r.edits)
 
 	return r, nil, nil
 }
@@ -1206,7 +1228,7 @@ func (g *Grammar) resolveValue(typ ValueType, typeName string, token string, opt
 			return Value{}, "", false, g.notNegatable(kw.Name, token)
 		}
 
-		return Value{IsString: true, IsKeyword: true, Str: kw.Name, negated: neg, typed: token}, kw.Syntax, neg, nil
+		return Value{IsString: true, IsKeyword: true, Str: kw.Name, negated: neg, typed: token, text: token}, kw.Syntax, neg, nil
 
 	case TypeNumber:
 		n, err := parseNumber(token)
@@ -1214,7 +1236,10 @@ func (g *Grammar) resolveValue(typ ValueType, typeName string, token string, opt
 			return Value{}, "", false, err
 		}
 
-		return Value{IsString: true, Str: strconv.FormatInt(n, 10), Int: n}, "", false, nil
+		text := strconv.FormatInt(n, 10)
+		opts.edit(token, text)
+
+		return Value{IsString: true, Str: text, Int: n}, "", false, nil
 
 	case TypeDateTime, TypeDeltaTime, TypeDCLExpression:
 		var text string
@@ -1222,6 +1247,7 @@ func (g *Grammar) resolveValue(typ ValueType, typeName string, token string, opt
 		switch typ {
 		case TypeDateTime:
 			text, err = convertDateTime(token, opts)
+			opts.edit(token, text)
 		case TypeDeltaTime:
 			text, err = convertDeltaTime(token)
 		default:
@@ -1332,6 +1358,15 @@ func (g *Grammar) checkRequirements(active *Entry, r *Result) (*Parameter, error
 		if !r.Present(q.Name) && q.PresentDefault {
 			g.setBare(r, nil, q, false)
 			r.values[q.Name].defaulted = true
+		}
+	}
+
+	// A CLD's parameter with VALUE(DEFAULT=) left out has that value,
+	// defaulted (unconfirmed: the probe didn't ask).
+	for _, p := range active.Parameters {
+		if g.cld && !r.Present(p.Name) && p.Default != nil {
+			r.set(p.Name, false, *p.Default)
+			r.values[p.Name].defaulted = true
 		}
 	}
 
@@ -1569,12 +1604,28 @@ func readBareToken(s string) (token, rest string) {
 func readValueToken(s string) (token, rest string, err error) {
 	s = strings.TrimLeft(s, " \t")
 	if strings.HasPrefix(s, `"`) {
-		end := strings.IndexByte(s[1:], '"')
-		if end < 0 {
-			return "", "", vmserrors.New(vmserrors.CLI_UNTERMSTR)
+		// Two quotation marks inside stand for one (VMS 7.1, the probe's
+		// T28).
+		var b strings.Builder
+
+		for i := 1; i < len(s); i++ {
+			if s[i] != '"' {
+				b.WriteByte(s[i])
+
+				continue
+			}
+
+			if i+1 < len(s) && s[i+1] == '"' {
+				b.WriteByte('"')
+				i++
+
+				continue
+			}
+
+			return b.String(), s[i+1:], nil
 		}
 
-		return s[1 : end+1], s[end+2:], nil
+		return "", "", vmserrors.New(vmserrors.CLI_UNTERMSTR)
 	}
 
 	i := 0

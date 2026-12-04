@@ -850,7 +850,7 @@ commit), marked "(done DATE)" here, then stop for review.
    extra types. Tests: every example in the CDU manual and Example 4-1,
    and malformed files.
 
-6. **The kept parse and the query layer.** `Result` extended (Decision 4),
+6. **The kept parse and the query layer** (done 2026-12-03). `Result` extended (Decision 4),
    `$LINE` built; `dcl.Query` with `Present` and `GetValue` (Decision 5).
    Tests in `internal/dcl` for every status, lists, local and positional
    qualifiers, keyword paths, labels, defaults, `$VERB`, `$LINE`, by
@@ -940,8 +940,8 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 5 done (2026-12-03). The probe's round 1 has run on VMS
-7.1 (Part B); subtask 6, the kept parse and the query layer, is next.
+Subtasks 1 to 6 done (2026-12-03). The probe's round 1 has run on VMS
+7.1 (Part B); subtask 7, CLI$PRESENT and CLI$GET_VALUE, is next.
 Round 2 (subtask 13) asks what B.8 leaves open.
 
 Found in subtask 5 for later subtasks:
@@ -951,7 +951,7 @@ Found in subtask 5 for later subtasks:
   them yet, as no command DCL runs has a CLD-style syntax yet.
 - **Subtask 6**: a parameter's VALUE(DEFAULT=) is kept
   (`Parameter.Default`) but not filled in when the parameter is left
-  out; the query layer's DEFAULTED.
+  out; the query layer's DEFAULTED. *(Done in subtask 6.)*
 - **Subtask 13** (the replay): VMS 7.1 matched a CLD qualifier by its
   first four letters even where the whole name typed is another's (E05:
   `/ABCDF` was ABCDE); govax's matching takes the exact name. $DELTATIME's
@@ -1158,3 +1158,44 @@ Found in subtask 5 for later subtasks:
   with Example 4-1's SUBCOMMANDS.CLD; the CDU manual's examples parsed;
   faults the probe didn't try; the probe's refusals, segments, IGNQUAL,
   values, and prompts against VMS's log).
+- **2026-12-03, subtask 6.** The kept parse and the query layer
+  (`internal/dcl/query.go`). `dcl.NewQuery(r)` answers CLI$PRESENT
+  (`Present`) and CLI$GET_VALUE (`GetValue`) about a parse with VMS's
+  statuses (`dcl.StatusPresent` ... `StatusConcat`, SS$_NORMAL for a
+  list's last value). An entity is found by label, else name, no
+  abbreviation, any case, a keyword path by its last names, the first in
+  the table's order when ambiguous (`findEntities`, subtask 4's); one the
+  active entry lacks is `StatusSyntax` (%X000310FC, SHR$_SYNTAX in CLI's
+  facility, which CLI$_ENTNF follows when subtask 7 signals it), and
+  GetValue gives the name back as its value, as VMS wrote it into the
+  buffer. The cursors are B.2's: a parameter's values are given once
+  (its own position, never starting again); a qualifier's, a keyword
+  path's, `$VERB`'s, and `$LINE`'s share one position that starts again
+  when another entity's values were fetched in between, two names for
+  one entity being one (A27). The parameter value fetched last is the
+  context of a local or positional qualifier: its own is LOCPRES or
+  LOCNEG; without its own, or before any value, a local one is ABSENT and
+  a positional one the command's. Values are as typed for a keyword type
+  (`Value.text`: "NOK2", "K3=5", "K4=(S1,S2)", "AL"), a default keyword's
+  name when present by default, a list's elements with COMMA, or CONCAT
+  after a "+" (`Result.items`' `joined`), and none for a negated entity
+  (A23). `$VERB` is `Result.VerbText()`, the verb's first four letters
+  (a synonym's verb's); `$LINE` is the new `Result.Line()`, built as the
+  parse ends (`buildLine`): uppercased, blanks compressed and quotation
+  marks removed outside quotes but in a $REST_OF_LINE value, which keeps
+  them, a comment gone, and $NUMBER's and $DATETIME's values as
+  converted (the parse records each conversion, `ParseOptions.edit`).
+  With it: a quoted value takes `""` for a quotation mark (T28; in every
+  grammar); a CLD's $REST_OF_LINE value has its blanks compressed outside
+  quotes (T29); a CLD's parameter with VALUE(DEFAULT=) left out has that
+  value, defaulted (unconfirmed: the probe didn't ask). Unconfirmed: a
+  second GetValue of `$VERB` or `$LINE` straight after the first is
+  ABSENT, as a qualifier's would be; a positional qualifier's keyword
+  path follows the same context rule. Test: `query_test.go` replays every
+  command of the log that CLIQ answered (113, as CLIQ asks:
+  `cliqsub.mar`'s loop), each parsed by the probe's own table, line for
+  line against VMS's statuses, values, and lengths; those left to later
+  subtasks are listed with why (E05's four-letter match, the images,
+  SET COMMAND's process table, CLI$DCL_PARSE, the batch job). The
+  $DATETIME and $EXPRESSION cases use the run's date and a table of
+  values for DCL's conversions.

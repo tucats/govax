@@ -153,8 +153,11 @@ type Value struct {
 	defaulted bool
 	sub       *matchedValue
 
-	// typed is a keyword as the line gave it, "NO" and all.
+	// typed is a keyword as the line gave it, "NO" and all, and text the
+	// whole of it as given, its value too ("K3=5"): what CLI$GET_VALUE
+	// gives of it (query.go).
 	typed string
+	text  string
 }
 
 // Parameter is one positional parameter of an Entry, matching a grammar

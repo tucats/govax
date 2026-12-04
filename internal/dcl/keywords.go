@@ -92,7 +92,7 @@ func (g *Grammar) readKeyword(t *Type, s string, inParen bool, opts *ParseOption
 		return Value{}, "", g.notNegatable(kw.Name, name)
 	}
 
-	v := Value{IsString: true, IsKeyword: true, Str: kw.Name, negated: negated, typed: name}
+	v := Value{IsString: true, IsKeyword: true, Str: kw.Name, negated: negated, typed: name, text: name}
 
 	if strings.HasPrefix(rest, "=") || strings.HasPrefix(rest, ":") {
 		if kw.ValueType == TypeSwitch || negated {
@@ -105,6 +105,7 @@ func (g *Grammar) readKeyword(t *Type, s string, inParen bool, opts *ParseOption
 		}
 
 		v.sub = sub
+		v.text = strings.TrimSpace(s[:len(s)-len(after)])
 
 		return v, after, nil
 	}
