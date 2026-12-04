@@ -1,0 +1,4 @@
+/* CLI$DISPATCH: govax's declaration of the CLI routine (the Utility Routines manual, 4.3) */
+declare cli$dispatch external entry (
+    fixed bin(31) value)    /* [userarg] */
+    options(variable) returns(fixed bin(31));

@@ -888,7 +888,7 @@ commit), marked "(done DATE)" here, then stop for review.
     4-1 in FORTRAN and the CDU manual's second example in MACRO, scripted
     input.
 
-12. **PL/I and FORTRAN.** PL/I's declarations of the four routines and a
+12. **PL/I and FORTRAN** (done 2026-12-03). PL/I's declarations of the four routines and a
     PL/I program using them; `$CLIMSGDEF` in both; FORTRAN.md's and
     PLI.md's word on calling them.
 
@@ -940,8 +940,8 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 11 done (2026-12-03). The probe's round 1 has run on VMS
-7.1 (Part B); subtask 12, PL/I and FORTRAN, is next.
+Subtasks 1 to 12 done (2026-12-03). The probe's round 1 has run on VMS
+7.1 (Part B); subtask 13, the probe's replay, is next.
 Round 2 (subtask 13) asks what B.8 leaves open.
 
 Found in subtask 5 for later subtasks:
@@ -1385,3 +1385,39 @@ Found in subtask 5 for later subtasks:
   INCOME.FOR in FORTRAN, SET COMMAND SUBCOMMANDS/OBJECT=SUBCOMMANDS,
   FORTRAN, LINK, RUN), its subcommands and a bad one, IVVERB with its
   segment.
+- **2026-12-03, subtask 12.** PL/I and FORTRAN. `$CLIMSGDEF` is a new
+  definition family (`vmsdef.DefinitionFamilies`, prefix `CLI$_`), so
+  both compilers have it, `INCLUDE '($CLIMSGDEF)'` and `%INCLUDE
+  $CLIMSGDEF;`, the statuses moving there from `$CLIDEF`, which keeps
+  the `CLI$K_` and other names, as VMS's two modules divide them. PL/I's
+  declarations of the four routines are hand-written modules
+  (`internal/pli/sysdef/modules/cli$*.pli`), from the Utility Routines
+  manual: CLI$PRESENT `(char(*))`; CLI$GET_VALUE `(char(*), char(*),
+  fixed bin(15))`; CLI$DCL_PARSE `(char(*), any, entry value, entry
+  value, char(*))`, `OPTIONS(VARIABLE)` so the command string is left out
+  between commas and "0, 0" is `CLI$DCL_PARSE(, )`, the table a GLOBALREF
+  by reference; CLI$DISPATCH `(fixed bin(31) value)`; each returning
+  FIXED BINARY(31). A PL/I program using them is the system volume's new
+  example, at the author's request: `SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]`
+  (`sysvol.CLIExamples`, from `internal/bootdata/files/examples/cli`):
+  LEDGER.PLI, an account book that shows both uses (its LEDGER command
+  from LEDGER.CLD, which SET COMMAND adds, asking about its owner,
+  /BALANCE, and /CURRENCY with CLI$PRESENT and CLI$GET_VALUE; and its own
+  DEPOSIT, WITHDRAW, BALANCE, HISTORY, and EXIT from LEDGERCMD.CLD, which
+  SET COMMAND/OBJECT makes a table of, parsed with CLI$DCL_PARSE and
+  dispatched to external procedures), and README.TXT, which says how to
+  copy, build, and add the command and shows an example session. LEDGER
+  writes each line with LIB$PUT_OUTPUT, as PL/I's stream output and
+  $PUTMSG's messages interleaved badly, and shows CLI$DCL_PARSE's
+  refusals with an ON ANYCONDITION unit and SYS$PUTMSG, RESIGNALing
+  anything not a warning. Found on the way: DCL's message for a refused
+  qualifier value was govax's BADQUALIFIER wrapping the value's own;
+  `dcl.CommandError` now gives the value's (VMS 7.1's NUMBER with the
+  value, T05; IVKEYW and ABKEYW for a keyword, K05), for every command.
+  FORTRAN.md (chapter 8, "DCL's command routines") and PLI.md (12.6)
+  describe the routines; MANUAL.md's volume table names the new
+  directory. Tests: `console/cliexample_test.go` (builds LEDGER from the
+  volume's directory with README.TXT's own commands, and holds README's
+  example session and its DCL refusals to what govax prints, line for
+  line); `pli/sysdef` and `fortran/sysdef` check `$CLIMSGDEF` and the
+  four modules. Example 4-1, in FORTRAN, is subtask 11's.

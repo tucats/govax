@@ -49,6 +49,30 @@ func CommandError(err error) error {
 				return vmserrors.NewSegment(vmserrors.CLI_ABKEYW, word)
 			}
 		}
+	case ve.Status == vmserrors.CLI_BADQUALIFIER:
+		// A qualifier's value DCL refused: the value's own message, with
+		// its segment (VMS 7.1: "%DCL-W-NUMBER, ... \LOTS\" for a
+		// $NUMBER, IVKEYW for a keyword the type hasn't: the probe's T05,
+		// K05).
+		var cause vmserrors.VMSError
+		if !errors.As(ve.Cause, &cause) {
+			break
+		}
+
+		if cause.Segment != "" {
+			return cause
+		}
+
+		if len(cause.Arguments) == 2 && cause.Arguments[0] == "keyword" {
+			word, _ := cause.Arguments[1].(string)
+
+			switch cause.Status {
+			case vmserrors.CLI_UNRECOGNIZED:
+				return vmserrors.NewSegment(vmserrors.CLI_IVKEYW, word)
+			case vmserrors.CLI_AMBIGUOUS:
+				return vmserrors.NewSegment(vmserrors.CLI_ABKEYW, word)
+			}
+		}
 	case ve.Status == vmserrors.CLI_NOQUALIFIERVALUE && len(ve.Arguments) == 1:
 		name, _ := ve.Arguments[0].(string)
 

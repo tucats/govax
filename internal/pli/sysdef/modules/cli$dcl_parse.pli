@@ -1,0 +1,8 @@
+/* CLI$DCL_PARSE: govax's declaration of the CLI routine (the Utility Routines manual, 4.3) */
+declare cli$dcl_parse external entry (
+    char(*),                /* [command_string] */
+    any,                    /* table */
+    entry value,            /* [param_routine] */
+    entry value,            /* [prompt_routine] */
+    char(*))                /* [prompt_string] */
+    options(variable) returns(fixed bin(31));

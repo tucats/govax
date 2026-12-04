@@ -1,0 +1,312 @@
+/* LEDGER.PLI - an example of DCL's command language routines in PL/I.
+ *
+ * LEDGER keeps an account's deposits and withdrawals while it runs. It
+ * shows both ways a program uses DCL's parser (README.TXT says how to
+ * build and run it):
+ *
+ *   1. The LEDGER command. SET COMMAND LEDGER adds the verb LEDGER
+ *      (LEDGER.CLD) to the process's command table, so a user types
+ *
+ *          $ LEDGER SMITH/BALANCE=100/CURRENCY=EUROS
+ *
+ *      DCL parses the command, refusing one that breaks LEDGER.CLD's
+ *      rules, and runs this program, which asks DCL about the command
+ *      with CLI$PRESENT ("was /BALANCE given?") and CLI$GET_VALUE ("what
+ *      is the owner?").
+ *
+ *   2. LEDGER's own commands. SET COMMAND/OBJECT made LEDGERCMD.CLD into
+ *      a command table linked with the program, whose global symbol is
+ *      LEDGER_COMMANDS. The program reads each line typed at its LEDGER>
+ *      prompt with CLI$DCL_PARSE, which parses it by that table, asking
+ *      for a missing parameter and refusing a bad command as DCL does,
+ *      then calls CLI$DISPATCH, which calls the routine the command's
+ *      verb names: DEPOSIT_COMMAND for DEPOSIT, and so on. Each routine
+ *      asks about its command with CLI$PRESENT and CLI$GET_VALUE, as the
+ *      main program asks about LEDGER's.
+ *
+ * The routines are external procedures, so that CLI$DISPATCH finds them
+ * by their names, and what they share (the owner, the balance, the
+ * history) is EXTERNAL, declared alike in each. Each line is written
+ * whole with LIB$PUT_OUTPUT, so that the lines and the messages SYS$PUTMSG
+ * writes (a refused command's) come out in the order they were written. A
+ * value CLI$GET_VALUE
+ * gives is text: BINARY(text, 31) makes a number of it, and
+ * TRIM(CHARACTER(n)) text of a number.
+ */
+
+LEDGER: PROCEDURE OPTIONS(MAIN);
+
+%INCLUDE CLI$PRESENT;
+%INCLUDE CLI$GET_VALUE;
+%INCLUDE CLI$DCL_PARSE;
+%INCLUDE CLI$DISPATCH;
+%INCLUDE LIB$GET_INPUT;
+%INCLUDE LIB$PUT_OUTPUT;
+%INCLUDE SYS$PUTMSG;
+%INCLUDE $CLIMSGDEF;
+%INCLUDE $RMSDEF;
+
+/* The subcommands' table: LEDGERCMD.CLD's MODULE names it. */
+DECLARE LEDGER_COMMANDS GLOBALREF FIXED BINARY(31);
+
+/* What the command routines share. */
+DECLARE OWNER    CHARACTER(31) VARYING EXTERNAL,
+        CURRENCY CHARACTER(10) VARYING EXTERNAL,
+        BALANCE  FIXED BINARY(31) EXTERNAL,
+        ENTRIES  FIXED BINARY(31) EXTERNAL,
+        DONE     BIT(1) ALIGNED EXTERNAL;
+
+DECLARE TEXT   CHARACTER(80),
+        LEN    FIXED BINARY(15),
+        STATUS FIXED BINARY(31);
+
+/* What a condition handler is given (ONARGSLIST): the signal array, its
+ * first longword the count of those after it, the last two the PC and
+ * PSL where the condition was signaled. */
+DECLARE ARGLIST POINTER,
+        1 HANDLER_ARGS BASED(ARGLIST),
+          2 COUNT     FIXED BINARY(31),
+          2 SIGNALS   POINTER,
+          2 MECHANISM POINTER,
+        SIGNAL_COUNT FIXED BINARY(31) BASED;
+
+/* A command CLI$DCL_PARSE refuses (an unknown verb, a qualifier the verb
+ * hasn't, a DISALLOW broken) is signaled as a warning, and returned.
+ * This ON-unit shows its message as DCL would, with the part of the
+ * command it is about, and lets the program go on; any other condition
+ * goes on to PL/I's own handling (RESIGNAL). */
+ON ANYCONDITION BEGIN;
+    IF MOD(ONCODE(), 8) ^= 0 THEN
+        CALL RESIGNAL();
+    ELSE DO;
+        ARGLIST = ONARGSLIST();
+        SIGNALS->SIGNAL_COUNT = SIGNALS->SIGNAL_COUNT - 2;   /* less the PC and PSL */
+        STATUS = SYS$PUTMSG(SIGNALS->SIGNAL_COUNT);
+        SIGNALS->SIGNAL_COUNT = SIGNALS->SIGNAL_COUNT + 2;
+    END;
+END;
+
+/* The LEDGER command: its owner (P1, whose LABEL is OWNER); /BALANCE, if
+ * given; and /CURRENCY, present by default, so it always has a value,
+ * DOLLARS unless the command says otherwise. */
+STATUS = CLI$GET_VALUE('OWNER', TEXT, LEN);
+OWNER = SUBSTR(TEXT, 1, LEN);
+
+BALANCE = 0;
+IF CLI$PRESENT('BALANCE') = CLI$_PRESENT THEN DO;
+    STATUS = CLI$GET_VALUE('BALANCE', TEXT, LEN);
+    BALANCE = BINARY(SUBSTR(TEXT, 1, LEN), 31);
+END;
+
+STATUS = CLI$GET_VALUE('CURRENCY', TEXT, LEN);
+CURRENCY = SUBSTR(TEXT, 1, LEN);
+
+ENTRIES = 0;
+DONE = '0'B;
+
+STATUS = LIB$PUT_OUTPUT('Ledger of ' || OWNER || ': ' || TRIM(CHARACTER(BALANCE)) || ' ' || CURRENCY);
+STATUS = LIB$PUT_OUTPUT('Commands: DEPOSIT, WITHDRAW, BALANCE, HISTORY, EXIT');
+
+/* Each line typed at LEDGER>, parsed by LEDGER_COMMANDS: LIB$GET_INPUT
+ * reads it, and asks for a parameter the line leaves out. A command that
+ * parses is dispatched to its routine; one that doesn't has had its
+ * message shown, and the next is read. Ctrl/Z (RMS$_EOF) or EXIT ends
+ * the program. */
+STATUS = CLI$DCL_PARSE(, LEDGER_COMMANDS, LIB$GET_INPUT, LIB$GET_INPUT, 'LEDGER> ');
+
+DO WHILE (STATUS ^= RMS$_EOF & ^DONE);
+    IF MOD(STATUS, 2) = 1 THEN
+        STATUS = CLI$DISPATCH();
+
+    IF ^DONE THEN
+        STATUS = CLI$DCL_PARSE(, LEDGER_COMMANDS, LIB$GET_INPUT, LIB$GET_INPUT, 'LEDGER> ');
+END;
+
+END LEDGER;
+
+
+/* DEPOSIT amount[,...] [/MEMO=text]: each amount added to the balance. */
+DEPOSIT_COMMAND: PROCEDURE RETURNS(FIXED BINARY(31));
+
+%INCLUDE CLI$PRESENT;
+%INCLUDE CLI$GET_VALUE;
+%INCLUDE $CLIMSGDEF;
+%INCLUDE LIB$PUT_OUTPUT;
+%INCLUDE $SSDEF;
+
+DECLARE CURRENCY CHARACTER(10) VARYING EXTERNAL,
+        BALANCE  FIXED BINARY(31) EXTERNAL,
+        ENTRIES  FIXED BINARY(31) EXTERNAL,
+        1 HISTORY(100) EXTERNAL,
+          2 H_KIND   CHARACTER(8),
+          2 H_AMOUNT FIXED BINARY(31),
+          2 H_MEMO   CHARACTER(40) VARYING;
+
+DECLARE TEXT   CHARACTER(80),
+        LEN    FIXED BINARY(15),
+        STATUS FIXED BINARY(31),
+        AMOUNT FIXED BINARY(31),
+        MEMO   CHARACTER(40) VARYING;
+
+MEMO = '';
+IF CLI$PRESENT('MEMO') = CLI$_PRESENT THEN DO;
+    STATUS = CLI$GET_VALUE('MEMO', TEXT, LEN);
+    MEMO = SUBSTR(TEXT, 1, LEN);
+END;
+
+/* A list of amounts: CLI$GET_VALUE gives the next each time, CLI$_COMMA
+ * while more follow, SS$_NORMAL for the last, then CLI$_ABSENT. */
+STATUS = CLI$GET_VALUE('AMOUNT', TEXT, LEN);
+DO WHILE (MOD(STATUS, 2) = 1);
+    AMOUNT = BINARY(SUBSTR(TEXT, 1, LEN), 31);
+    BALANCE = BALANCE + AMOUNT;
+
+    IF ENTRIES < 100 THEN DO;
+        ENTRIES = ENTRIES + 1;
+        H_KIND(ENTRIES) = 'DEPOSIT';
+        H_AMOUNT(ENTRIES) = AMOUNT;
+        H_MEMO(ENTRIES) = MEMO;
+    END;
+
+    STATUS = LIB$PUT_OUTPUT('Deposited ' || TRIM(CHARACTER(AMOUNT)) || ' ' || CURRENCY);
+    STATUS = CLI$GET_VALUE('AMOUNT', TEXT, LEN);
+END;
+
+RETURN(SS$_NORMAL);
+END DEPOSIT_COMMAND;
+
+
+/* WITHDRAW amount [/MEMO=text]: the amount taken from the balance, if
+ * the balance has it. */
+WITHDRAW_COMMAND: PROCEDURE RETURNS(FIXED BINARY(31));
+
+%INCLUDE CLI$PRESENT;
+%INCLUDE CLI$GET_VALUE;
+%INCLUDE $CLIMSGDEF;
+%INCLUDE LIB$PUT_OUTPUT;
+%INCLUDE $SSDEF;
+
+DECLARE CURRENCY CHARACTER(10) VARYING EXTERNAL,
+        BALANCE  FIXED BINARY(31) EXTERNAL,
+        ENTRIES  FIXED BINARY(31) EXTERNAL,
+        1 HISTORY(100) EXTERNAL,
+          2 H_KIND   CHARACTER(8),
+          2 H_AMOUNT FIXED BINARY(31),
+          2 H_MEMO   CHARACTER(40) VARYING;
+
+DECLARE TEXT   CHARACTER(80),
+        LEN    FIXED BINARY(15),
+        STATUS FIXED BINARY(31),
+        AMOUNT FIXED BINARY(31),
+        MEMO   CHARACTER(40) VARYING;
+
+MEMO = '';
+IF CLI$PRESENT('MEMO') = CLI$_PRESENT THEN DO;
+    STATUS = CLI$GET_VALUE('MEMO', TEXT, LEN);
+    MEMO = SUBSTR(TEXT, 1, LEN);
+END;
+
+STATUS = CLI$GET_VALUE('AMOUNT', TEXT, LEN);
+AMOUNT = BINARY(SUBSTR(TEXT, 1, LEN), 31);
+
+IF AMOUNT > BALANCE THEN DO;
+    STATUS = LIB$PUT_OUTPUT('Not withdrawn: the balance is ' || TRIM(CHARACTER(BALANCE)) || ' ' || CURRENCY);
+    RETURN(SS$_NORMAL);
+END;
+
+BALANCE = BALANCE - AMOUNT;
+
+IF ENTRIES < 100 THEN DO;
+    ENTRIES = ENTRIES + 1;
+    H_KIND(ENTRIES) = 'WITHDRAW';
+    H_AMOUNT(ENTRIES) = AMOUNT;
+    H_MEMO(ENTRIES) = MEMO;
+END;
+
+STATUS = LIB$PUT_OUTPUT('Withdrew ' || TRIM(CHARACTER(AMOUNT)) || ' ' || CURRENCY);
+
+RETURN(SS$_NORMAL);
+END WITHDRAW_COMMAND;
+
+
+/* BALANCE: the balance. */
+BALANCE_COMMAND: PROCEDURE RETURNS(FIXED BINARY(31));
+
+%INCLUDE LIB$PUT_OUTPUT;
+%INCLUDE $SSDEF;
+
+DECLARE OWNER    CHARACTER(31) VARYING EXTERNAL,
+        CURRENCY CHARACTER(10) VARYING EXTERNAL,
+        BALANCE  FIXED BINARY(31) EXTERNAL,
+        STATUS   FIXED BINARY(31);
+
+STATUS = LIB$PUT_OUTPUT(OWNER || ' has ' || TRIM(CHARACTER(BALANCE)) || ' ' || CURRENCY);
+
+RETURN(SS$_NORMAL);
+END BALANCE_COMMAND;
+
+
+/* HISTORY [/LAST=n] [/DEPOSITS | /WITHDRAWALS]: what was deposited and
+ * withdrawn, the last n entries, or the deposits or withdrawals alone.
+ * LEDGERCMD.CLD's DISALLOW refuses /DEPOSITS and /WITHDRAWALS together,
+ * so this routine never sees both. */
+HISTORY_COMMAND: PROCEDURE RETURNS(FIXED BINARY(31));
+
+%INCLUDE CLI$PRESENT;
+%INCLUDE CLI$GET_VALUE;
+%INCLUDE $CLIMSGDEF;
+%INCLUDE LIB$PUT_OUTPUT;
+%INCLUDE $SSDEF;
+
+DECLARE ENTRIES  FIXED BINARY(31) EXTERNAL,
+        1 HISTORY(100) EXTERNAL,
+          2 H_KIND   CHARACTER(8),
+          2 H_AMOUNT FIXED BINARY(31),
+          2 H_MEMO   CHARACTER(40) VARYING;
+
+DECLARE TEXT   CHARACTER(80),
+        LEN    FIXED BINARY(15),
+        STATUS FIXED BINARY(31),
+        FIRST  FIXED BINARY(31),
+        I      FIXED BINARY(31),
+        KIND   CHARACTER(8),
+        LINE   CHARACTER(64) VARYING;
+
+FIRST = 1;
+IF CLI$PRESENT('LAST') = CLI$_PRESENT THEN DO;
+    STATUS = CLI$GET_VALUE('LAST', TEXT, LEN);
+    FIRST = MAX(1, ENTRIES - BINARY(SUBSTR(TEXT, 1, LEN), 31) + 1);
+END;
+
+KIND = '';
+IF CLI$PRESENT('DEPOSITS') = CLI$_PRESENT THEN
+    KIND = 'DEPOSIT';
+IF CLI$PRESENT('WITHDRAWALS') = CLI$_PRESENT THEN
+    KIND = 'WITHDRAW';
+
+IF ENTRIES = 0 THEN
+    STATUS = LIB$PUT_OUTPUT('No entries');
+
+DO I = FIRST TO ENTRIES;
+    IF KIND = '' | KIND = H_KIND(I) THEN DO;
+        PUT STRING(LINE) EDIT(I, H_KIND(I), H_AMOUNT(I), H_MEMO(I))
+                             (F(4), X(2), A(8), F(8), X(2), A);
+        STATUS = LIB$PUT_OUTPUT((LINE));   /* (LINE): a copy, as CHARACTER(*) takes it */
+    END;
+END;
+
+RETURN(SS$_NORMAL);
+END HISTORY_COMMAND;
+
+
+/* EXIT: the end. */
+EXIT_COMMAND: PROCEDURE RETURNS(FIXED BINARY(31));
+
+%INCLUDE $SSDEF;
+
+DECLARE DONE BIT(1) ALIGNED EXTERNAL;
+
+DONE = '1'B;
+
+RETURN(SS$_NORMAL);
+END EXIT_COMMAND;

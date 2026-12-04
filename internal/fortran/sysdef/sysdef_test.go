@@ -140,6 +140,8 @@ func TestNames(t *testing.T) {
 		"LIB$K_DAY_OF_WEEK": "$LIBDTDEF",
 		"LIB$K_VM_FIXED":    "$LIBVMDEF",
 		"LIB$M_CLI_CTRLY":   "$LIBCLIDEF",
+		"CLI$_ABSENT":       "$CLIMSGDEF",
+		"CLI$K_PRESENT":     "$CLIDEF",
 		"TT2$M_ANSICRT":     "$TT2DEF",
 	} {
 		if seen[name] != module {

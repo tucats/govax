@@ -1,0 +1,6 @@
+/* CLI$GET_VALUE: govax's declaration of the CLI routine (the Utility Routines manual, 4.3) */
+declare cli$get_value external entry (
+    char(*),                /* entity_desc */
+    char(*),                /* retdesc */
+    fixed bin(15))          /* [retlength] */
+    options(variable) returns(fixed bin(31));

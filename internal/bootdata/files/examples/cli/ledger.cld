@@ -1,0 +1,18 @@
+! LEDGER.CLD - the LEDGER command, which runs LEDGER.EXE.
+!
+! SET COMMAND LEDGER adds the verb LEDGER to your process's command table.
+! DCL then parses a LEDGER command by this definition, refusing one that
+! breaks it, and runs the image, which asks about the command with
+! CLI$PRESENT and CLI$GET_VALUE. LEDGER_DIR is a logical name for the
+! directory the image is in (README.TXT).
+
+DEFINE VERB LEDGER
+    IMAGE "LEDGER_DIR:LEDGER"
+    PARAMETER P1, LABEL=OWNER, PROMPT="Owner", VALUE(REQUIRED)
+    QUALIFIER BALANCE, VALUE(REQUIRED, TYPE=$NUMBER)
+    QUALIFIER CURRENCY, DEFAULT, VALUE(TYPE=CURRENCIES)
+
+DEFINE TYPE CURRENCIES
+    KEYWORD DOLLARS, DEFAULT
+    KEYWORD EUROS
+    KEYWORD POUNDS

@@ -112,6 +112,14 @@ func TestPlannedModules(t *testing.T) {
 	if _, ok := Module("PLI_FILE_DISPLAY"); !ok {
 		t.Error("no PLI_FILE_DISPLAY")
 	}
+
+	// The CLI$ routines' declarations, written from the Utility Routines
+	// manual.
+	for _, name := range []string{"CLI$PRESENT", "CLI$GET_VALUE", "CLI$DCL_PARSE", "CLI$DISPATCH"} {
+		if lines, ok := Module(name); !ok || !strings.Contains(strings.Join(lines, "\n"), "declare "+strings.ToLower(name)+" external entry") {
+			t.Errorf("%s: %v", name, lines)
+		}
+	}
 }
 
 // TestValues checks a few names' statements: a value is vmsdef's, signed
@@ -124,6 +132,9 @@ func TestValues(t *testing.T) {
 		"$STSDEF": "%REPLACE STS$M_CONTROL BY -268435456;",
 		"$JPIDEF": fmt.Sprintf("%%REPLACE JPI$_BUFIO BY %d;", vmsdef.Symbols["JPI$_BUFIO"]),
 		"$PLIDEF": fmt.Sprintf("%%REPLACE PLI$_ENDFILE BY %d;", vmsdef.LibrarySymbols["PLI$_ENDFILE"]),
+		// The CLI$ routines' statuses (docs/planning/PHASE-142 - DCL API
+		// support.md, Decision 13).
+		"$CLIMSGDEF": "%REPLACE CLI$_ABSENT BY 229872;",
 	} {
 		lines, _ := Module(module)
 		if !slices.Contains(lines, want) {

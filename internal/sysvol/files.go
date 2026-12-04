@@ -51,17 +51,26 @@ const (
 // sources (internal/fcalc), with BUILDFCALC.COM, which builds the
 // SYS$SYSTEM:FCALC.EXE the volume also has (Phase 111's subtask 12);
 // PcalcExamples, beside it, PCALC's (internal/pcalc), its PL/I twin, with
-// BUILDPCALC.COM and SYS$SYSTEM:PCALC.EXE (Phase 133's subtask 15).
+// BUILDPCALC.COM and SYS$SYSTEM:PCALC.EXE (Phase 133's subtask 15);
+// CLIExamples LEDGER, a PL/I program that defines commands with SET
+// COMMAND and parses them with the CLI$ routines, with its command
+// definition files and a README.TXT (internal/bootdata's examples/cli;
+// docs/planning/PHASE-142 - DCL API support.md, subtask 12).
 const (
 	Examples      = "[SYSTEM.SYSHLP.EXAMPLES]"
 	FcalcExamples = "[SYSTEM.SYSHLP.EXAMPLES.FCALC]"
 	PcalcExamples = "[SYSTEM.SYSHLP.EXAMPLES.PCALC]"
+	CLIExamples   = "[SYSTEM.SYSHLP.EXAMPLES.CLI]"
 )
+
+// cliExampleFiles are CLIExamples' files, internal/bootdata's
+// examples/cli, by their names there.
+var cliExampleFiles = []string{"ledger.pli", "ledger.cld", "ledgercmd.cld", "readme.txt"}
 
 // Directories lists every directory on the volume, each after its parent,
 // the order they are made in.
 var Directories = []string{Root, SysExe, SysMgr, SysHlp, HelpSources, DebugHelpSources, UAFHelpSources,
-	Examples, FcalcExamples, PcalcExamples, SysLib, Sources}
+	Examples, FcalcExamples, PcalcExamples, CLIExamples, SysLib, Sources}
 
 // PageFile is the default page file's place on the volume, by directory
 // and name (Decision 8). It isn't one of Files(): the page file's own
@@ -223,6 +232,16 @@ func Files() []File {
 	}
 
 	files = append(files, File{Directory: PcalcExamples, Name: "BUILDPCALC.COM", Format: Text, read: pcalcFile(pcalc.ProcedureFile)})
+
+	// The CLI$ routines' example.
+	for _, name := range cliExampleFiles {
+		files = append(files, File{
+			Directory: CLIExamples,
+			Name:      strings.ToUpper(name),
+			Format:    Text,
+			read:      boot("examples/cli/" + name),
+		})
+	}
 
 	// FTNRTL's sources: every module, then the options that link them, and
 	// the procedure that builds the library from them.

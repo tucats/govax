@@ -1977,6 +1977,32 @@ it finds them open.
 A routine of your own with one of these names wins, and so does an `EXTERNAL` statement
 naming it.
 
+**DCL's command routines.** `CLI$PRESENT`, `CLI$GET_VALUE`, `CLI$DCL_PARSE`, and
+`CLI$DISPATCH` let a program ask about the command that ran it (a verb `SET COMMAND` added
+to the process) or parse commands of its own by a table `SET COMMAND/OBJECT` made, as the
+OpenVMS Utility Routines manual describes them; `INCLUDE '($CLIMSGDEF)'` has the statuses
+they return (`CLI$_PRESENT`, `CLI$_ABSENT`, `CLI$_COMMA`, ...). Declare them `INTEGER` and
+the table `EXTERNAL`, as the manual's Example 4-1 does, which runs on govax as printed:
+
+```fortran
+      INTEGER STATUS, CLI$DCL_PARSE, CLI$DISPATCH
+      INCLUDE '($RMSDEF)'
+      EXTERNAL INCOME_SUBCOMMANDS, LIB$GET_INPUT
+      STATUS = CLI$DCL_PARSE (%VAL (0), INCOME_SUBCOMMANDS,
+     2                        LIB$GET_INPUT, LIB$GET_INPUT, 'INCOME> ')
+      DO WHILE (STATUS .NE. RMS$_EOF)
+        IF (STATUS) STATUS = CLI$DISPATCH ()
+        STATUS = CLI$DCL_PARSE (%VAL (0), INCOME_SUBCOMMANDS,
+     2                          LIB$GET_INPUT, LIB$GET_INPUT, 'INCOME> ')
+      END DO
+```
+
+`CLI$DISPATCH` calls the function the command's verb names (its `ROUTINE` clause), which
+asks about the command with `CLI$PRESENT` and `CLI$GET_VALUE`. A command `CLI$DCL_PARSE`
+refuses is signaled as a warning, its message shown, and returned. HELP SET COMMAND
+describes SET COMMAND, and `SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]` has a complete example, in
+PL/I.
+
 The choices govax made where no VAX FORTRAN was at hand to ask are in the phase's document
 (`docs/planning/PHASE-83 - FORTRAN and VMS.md`). The ones you're likely to meet: a second declaration of
 a name a module declares is `DUPDECL` or `DUPATTR`, so don't declare a service you also get

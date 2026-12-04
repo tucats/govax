@@ -25,6 +25,7 @@ var DefinitionFamilies = map[string][]string{
 	"$BRKDEF":    {"BRK$"},
 	"$CHFDEF":    {"CHF$"},
 	"$CLIDEF":    {"CLI$"},
+	"$CLIMSGDEF": {"CLI$_"},
 	"$DCDEF":     {"DC$", "DT$"},
 	"$DEVDEF":    {"DEV$"},
 	"$DIBDEF":    {"DIB$"},

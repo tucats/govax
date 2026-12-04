@@ -4341,6 +4341,82 @@ FORTRAN's RAN is MTHRTL's `MTH$RANDOM`, the same name on both. Each
 takes its arguments by reference, as FORTRAN passes them, so a PL/I
 declaration gives them without VALUE.
 
+### 12.6 DCL's command routines: CLI$PRESENT and the rest
+
+A program can use DCL's command parser, as VMS programs do, in two ways
+(HELP SET COMMAND has the command definition files both start from):
+
+- **A command of your own.** `SET COMMAND file` adds the verbs a command
+  definition file (`.CLD`) defines to the process; DCL parses such a
+  command, refusing one the file doesn't allow, and runs the verb's
+  image, which asks about the command it was run by.
+- **Commands of the program's own.** `SET COMMAND/OBJECT file` makes the
+  file an object module holding a command table, linked with the
+  program, which parses each line it reads by the table and calls the
+  routine the line's verb names.
+
+Four routines do it, each with a module that declares it, and
+`$CLIMSGDEF` the statuses they return:
+
+```pli
+%INCLUDE CLI$PRESENT;       /* (entity) */
+%INCLUDE CLI$GET_VALUE;     /* (entity, value [,length]) */
+%INCLUDE CLI$DCL_PARSE;     /* ([line], table [,param_routine] [,prompt_routine] [,prompt]) */
+%INCLUDE CLI$DISPATCH;      /* ([userarg]) */
+%INCLUDE $CLIMSGDEF;
+```
+
+`CLI$PRESENT` says whether the command gave an entity, a parameter,
+qualifier, or keyword, named by its LABEL or, without one, its name (`P1`
+for the first parameter): `CLI$_PRESENT`; `CLI$_NEGATED` (`/NOEDIT`);
+`CLI$_DEFAULTED`, present only by its definition's DEFAULT; `CLI$_ABSENT`;
+and for a qualifier given after a parameter's value, `CLI$_LOCPRES` or
+`CLI$_LOCNEG`, answering for the value `CLI$GET_VALUE` gave last. A
+keyword is named by its path from its entity, `OUTPUT.WIDTH`.
+`CLI$GET_VALUE` gives an entity's value as text, and for a list one value
+each call: `CLI$_COMMA` while more follow (`CLI$_CONCAT` after a "+"),
+`SS$_NORMAL` for the last, then `CLI$_ABSENT`. `$VERB` is the verb, its
+first four letters, and `$LINE` the whole command. An entity the command's
+definition doesn't have is signaled, `%CLI-F-SYNTAX, error parsing
+'NAME'`.
+
+```pli
+DECLARE TEXT CHARACTER(80), LEN FIXED BINARY(15), S FIXED BINARY(31),
+        AMOUNT FIXED BINARY(31);
+IF CLI$PRESENT('EDIT') = CLI$_PRESENT THEN ...;
+S = CLI$GET_VALUE('AMOUNT', TEXT, LEN);
+DO WHILE (MOD(S, 2) = 1);           /* COMMA, then NORMAL; ABSENT ends it */
+    AMOUNT = BINARY(SUBSTR(TEXT, 1, LEN), 31);
+    S = CLI$GET_VALUE('AMOUNT', TEXT, LEN);
+END;
+```
+
+A program with commands of its own declares its table `GLOBALREF`, by the
+name the file's MODULE statement gives it, and passes it to
+`CLI$DCL_PARSE` with `LIB$GET_INPUT` to read the line (the first argument
+left out) and to ask for a parameter it leaves out; `CLI$DISPATCH` then
+calls the routine the verb's ROUTINE clause names, an external procedure,
+and returns its status. `CLI$DCL_PARSE` returns `RMS$_EOF` at Ctrl/Z:
+
+```pli
+DECLARE TABLE GLOBALREF FIXED BINARY(31);     /* MODULE TABLE */
+S = CLI$DCL_PARSE(, TABLE, LIB$GET_INPUT, LIB$GET_INPUT, 'MINE> ');
+DO WHILE (S ^= RMS$_EOF);
+    IF MOD(S, 2) = 1 THEN S = CLI$DISPATCH();
+    S = CLI$DCL_PARSE(, TABLE, LIB$GET_INPUT, LIB$GET_INPUT, 'MINE> ');
+END;
+```
+
+A command `CLI$DCL_PARSE` refuses is signaled as a warning and returned.
+With no ON-unit, PL/I reports it as an ERROR condition with a traceback,
+and the program goes on; an `ON ANYCONDITION` unit that shows the message
+with `SYS$PUTMSG` (the signal array from `ONARGSLIST`, less its PC and
+PSL) shows it as DCL would, with the part of the line it is about.
+
+`SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]` has a complete example, LEDGER: a
+program in PL/I, its LEDGER command for the process, its own commands
+for SET COMMAND/OBJECT, and a README.TXT that builds and runs it.
+
 ## 13. The MACRO file
 
 The compiler writes MACRO-32, which the PLI command assembles into the

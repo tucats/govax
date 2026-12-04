@@ -1,0 +1,4 @@
+/* CLI$PRESENT: govax's declaration of the CLI routine (the Utility Routines manual, 4.3) */
+declare cli$present external entry (
+    char(*))                /* entity_desc */
+    returns(fixed bin(31));
