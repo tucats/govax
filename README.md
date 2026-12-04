@@ -213,10 +213,10 @@ fine: SIMH can mount the disks govax makes.
 
 ## Go deeper
 
-The [user's manual](docs/MANUAL.md) goes into detail: the command line, every
+The [user's manual](docs/USERS-GUIDE.md) goes into detail: the command line, every
 DCL command, MACRO-32, the linker, the debugger, and how govax
-works inside. There are also manuals for [FORTRAN](docs/FORTRAN.md) and 
-[PL/I](docs/PLI.md). The examples were run on govax. At the `$` prompt, `HELP`
+works inside. There are also manuals for [FORTRAN](docs/FORTRAN-MANUAL.md) and 
+[PL/I](docs/PLI-MANUAL.md). The examples were run on govax. At the `$` prompt, `HELP`
 works the way you remember, and if you've ever wanted to write a compiler
 for the VAX, [FORTRAN-INTERNALS](docs/FORTRAN-INTERNALS.md) and
 (PLI-INTERNALS](docs/PLI-INTERNALS.md) document how
