@@ -68,7 +68,12 @@ func cliCommand(env *corevms.Environment) (corevms.CommandQuery, uint32) {
 // table, as VMS 7.1 did (the probe's A02, A35): "%CLI-F-SYNTAX, error
 // parsing 'NAME'" and "-CLI-E-ENTNF, specified entity not found in command
 // tables". Continued, the routine returns CLI$_SYNTAX.
-func cliEntityNotFound(env *corevms.Environment, name string) (uint32, error) {
+func cliEntityNotFound(env *corevms.Environment, q corevms.CommandQuery, name string) (uint32, error) {
+	// The message names the part of a keyword path that names nothing.
+	if f, ok := q.(interface{ FailedName(string) string }); ok {
+		name = f.FailedName(name)
+	}
+
 	desc, err := stackString(env, name)
 	if err != nil {
 		return cliSyntax, nil
@@ -99,7 +104,7 @@ func cliPresent(env *corevms.Environment, argv []uint32) (uint32, error) {
 
 	status = q.Present(name)
 	if status == cliSyntax {
-		return cliEntityNotFound(env, name)
+		return cliEntityNotFound(env, q, name)
 	}
 
 	return status, nil
@@ -141,7 +146,7 @@ func cliGetValue(env *corevms.Environment, argv []uint32) (uint32, error) {
 	}
 
 	if status == cliSyntax {
-		return cliEntityNotFound(env, name)
+		return cliEntityNotFound(env, q, name)
 	}
 
 	return status, nil

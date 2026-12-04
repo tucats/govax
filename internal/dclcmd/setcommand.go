@@ -34,6 +34,11 @@ type CommandDefinitionOptions struct {
 	Listing     bool
 	ListingFile string
 
+	// CommandLine is the SET COMMAND command, as DCL keeps it ($LINE), which
+	// the listing ends with (VMS 7.1: "$ SET COMMAND/LISTING=... ...", the
+	// probe's C01).
+	CommandLine string
+
 	// Object makes an object module of the first file (/OBJECT;
 	// dcl.CLDOptions.Object), written to ObjectFile, or with none to the
 	// file's name with the type .OBJ (setcommandobj.go). The CDU manual
@@ -153,6 +158,10 @@ func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (Command
 	}
 
 	if opts.Listing && first.Name != "" {
+		if opts.CommandLine != "" {
+			listing = append(listing, "$ "+opts.CommandLine)
+		}
+
 		if err := c.writeCDUListing(opts.ListingFile, first, listing); err != nil {
 			return result, err
 		}

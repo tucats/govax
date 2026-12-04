@@ -31,13 +31,17 @@ import (
 //
 // The qualifiers are DCL's: /INPUT and /OUTPUT (the subprocess's
 // SYS$INPUT and SYS$OUTPUT), /PROCESS (its name), /PROMPT, /NOSYMBOLS
-// and /NOLOGICAL_NAMES (CLI$M_NOCLISYM, CLI$M_NOLOGNAM), and /NOWAIT.
+// and /NOLOGICAL_NAMES (CLI$M_NOCLISYM, CLI$M_NOLOGNAM), /NOWAIT, and
+// /NOLOG, which leaves out DCL's SPAWNED, ATTACHED, and RETURNED messages
+// (VMS 7.1: none for SPAWN/WAIT/NOLOG, docs/planning/PHASE-142 - DCL API
+// support.md's C13).
 // /HOST is govax's own, and makes no subprocess at all (spawnhost.go).
 
 // SpawnOptions are SPAWN's command and qualifiers.
 type SpawnOptions struct {
 	Command, Input, Output, Process, Prompt string
 	NoWait, NoSymbols, NoLogicalNames       bool
+	NoLog                                   bool
 
 	// Host is /HOST: the command is a program on the host (spawnhost.go).
 	// HostSymbols and HostLogicals say that /SYMBOLS and /LOGICAL_NAMES
@@ -78,6 +82,9 @@ func (c *Interpreter) Spawn(o SpawnOptions) error {
 	if c.RTL == nil {
 		return vmserrors.New(vmserrors.CLI_NEEDRTL, "SPAWN")
 	}
+
+	c.spawnNoLog = o.NoLog
+	defer func() { c.spawnNoLog = false }()
 
 	if cli := c.subCLI; cli != nil {
 		return c.spawnInSubprocess(cli, o)
@@ -194,10 +201,12 @@ func spawnFlags(o SpawnOptions) uint32 {
 // run); then each symbol it didn't copy (InheritSymbols), as VMS V7.1
 // did after them (testdata/lib57).
 func (c *Interpreter) spawnNotice(spawned *corevms.Environment, wait bool) {
-	c.Printf("%%DCL-S-SPAWNED, process %s spawned\n", spawned.Process.Name)
+	if !c.spawnNoLog {
+		c.Printf("%%DCL-S-SPAWNED, process %s spawned\n", spawned.Process.Name)
 
-	if wait {
-		c.Printf("%%DCL-S-ATTACHED, terminal now attached to process %s\n", spawned.Process.Name)
+		if wait {
+			c.Printf("%%DCL-S-ATTACHED, terminal now attached to process %s\n", spawned.Process.Name)
+		}
 	}
 
 	if cli := c.clis[spawned]; cli != nil {
@@ -259,7 +268,9 @@ func (c *Interpreter) spawnInSubprocess(cli *subprocessCLI, o SpawnOptions) erro
 // SS$_NORMAL when the terminal came back by an ATTACH, the subprocess
 // still there (attachcmd.go; unconfirmed).
 func (c *Interpreter) spawnReturned(child *corevms.Environment) error {
-	c.returnedMessage()
+	if !c.spawnNoLog {
+		c.returnedMessage()
+	}
 
 	if !child.Deleted {
 		c.SetCommandStatus(ssNormal, nil)

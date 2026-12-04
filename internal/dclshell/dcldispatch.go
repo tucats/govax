@@ -434,6 +434,7 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 			NoWait:         r.Negated("WAIT"),
 			NoSymbols:      r.Negated("SYMBOLS"),
 			NoLogicalNames: r.Negated("LOGICAL_NAMES"),
+			NoLog:          r.Negated("LOG"),
 			Host:           r.Present("HOST"),
 			HostSymbols:    r.Present("SYMBOLS") && !r.Negated("SYMBOLS"),
 			HostLogicals:   r.Present("LOGICAL_NAMES") && !r.Negated("LOGICAL_NAMES"),

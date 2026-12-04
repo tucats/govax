@@ -228,6 +228,27 @@ func (q *Query) find(name string) *entityRef {
 	return found[0]
 }
 
+// FailedName is the part of name, an entity the command's table doesn't
+// have, that CLI$_SYNTAX's message names: the first name of a keyword path
+// from the left that names nothing ("K5" of "KQ.K5", whose KQ is a
+// qualifier and K5 not one of its keywords, as VMS 7.1 named it: the
+// probe's A26, A29); name itself when no part of it names anything.
+func (q *Query) FailedName(name string) string {
+	parts := strings.Split(strings.TrimSpace(name), ".")
+
+	for i := range parts {
+		if q.find(strings.Join(parts[:i+1], ".")) == nil {
+			if i == 0 {
+				return name
+			}
+
+			return parts[i]
+		}
+	}
+
+	return name
+}
+
 // VerbText is $VERB: the verb's first four letters as the table spells it (a
 // synonym's verb's: QB for QBSYN, A38).
 func (r *Result) VerbText() string {

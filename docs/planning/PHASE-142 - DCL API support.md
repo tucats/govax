@@ -892,7 +892,7 @@ commit), marked "(done DATE)" here, then stop for review.
     PL/I program using them; `$CLIMSGDEF` in both; FORTRAN.md's and
     PLI.md's word on calling them.
 
-13. **The probe's replay.** `TestCli142Probe` holds govax to round 1's
+13. **The probe's replay** (done 2026-12-03; round 2 written, the VAX run the author's). `TestCli142Probe` holds govax to round 1's
     log, case by case; the differences fixed, or listed with reasons;
     round 2 written for what round 1 left open.
 
@@ -940,8 +940,13 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 12 done (2026-12-03). The probe's round 1 has run on VMS
-7.1 (Part B); subtask 13, the probe's replay, is next.
+Subtasks 1 to 13 done (2026-12-03). The probe's round 1 has run on VMS
+7.1 (Part B), and govax answers 165 of its 173 cases (the procedure's 166, the batch
+job's 3, and the subprocess's 4) as VMS did (the
+other eight are `TestCli142Probe`'s known list); round 2
+(`testdata/cli142/cli142r2.com`, 29 cases, and its terminal part) is
+written and rehearsed, for the author to run. Subtask 14, the documents,
+is next.
 Round 2 (subtask 13) asks what B.8 leaves open.
 
 Found in subtask 5 for later subtasks:
@@ -959,7 +964,9 @@ Found in subtask 5 for later subtasks:
   refusals show the value as their segment where VMS showed `\0\` and
   `\0 \`, and `1-` left $STATUS CLI$_IVATIME (T12, T14). $PROTECTION's
   and $UIC's values are plain values (TypeAny), unchecked against E23's
-  ONEVAL segment.
+  ONEVAL segment. *(Done in subtask 13: E05 and E23 now answer as VMS's;
+  T12 was the probe's own line, continued, and T14's segment is round 2's
+  question.)*
 - **Subtask 13**: the entities of govax's own `.dcl` commands are named
   as the `.dcl` names them (RUN's parameter is FILE, MCR's IMAGE and
   TEXT), where VMS's tables have P1 and the like: VMS 7.1 gave RUN's P1
@@ -1421,3 +1428,57 @@ Found in subtask 5 for later subtasks:
   example session and its DCL refusals to what govax prints, line for
   line); `pli/sysdef` and `fortran/sysdef` check `$CLIMSGDEF` and the
   four modules. Example 4-1, in FORTRAN, is subtask 11's.
+- **2026-12-03, subtask 13.** The probe's replay and round 2.
+  `TestCli142Probe` (`internal/console/cli142_test.go`) runs CLI142.COM
+  on a volume made as the exchange volume is, with a queue manager and
+  SYS$BATCH started, and holds each case to `vax/cli142.log`, times,
+  devices, and the batch job's accounting normalized; `CLI142_DUMP` and
+  `CLI142_ALL` as `sel139`'s. At first 17 cases differed and 7 were
+  missing; the differences fixed:
+  - SPAWN had no /LOG, so the probe's `/NOLOG` was `/NOLOGICAL_NAMES`,
+    and the subprocess had no logical names (the rehearsal's missing
+    CLI142$DIR, and C13A to C13D's DEVNOTMOUNT): SPAWN has `/[NO]LOG`
+    now, `/NOLOG` leaving out SPAWNED, ATTACHED, and RETURNED (C13);
+    HELP SPAWN; a test that wrote `SPAWN/HOST/LOG` for
+    `/LOGICAL_NAMES` says the whole name.
+  - A list in parentheses given a CLD's qualifier that takes one value
+    is CLI$_ONEVAL, its segment from the second value on (A17, E23); a
+    "+" in a CLD qualifier's list CLI$_NOPAREN, the element before it
+    its segment (A25).
+  - A CLD's qualifier typed with four letters or more is matched by its
+    first four, the first in the table's order taken, NO before it
+    negating (`Grammar.matchQualifier`, E05).
+  - A change to a NOPARAMETERS syntax after a parameter was given is
+    CLI$_MAXPARM with no segment (S10); subtask 3's test said otherwise
+    and follows VMS now.
+  - A qualifier that changed the syntax is dropped by a later change
+    without CLI$_IGNQUAL (S11).
+  - CLI$_SYNTAX's message names the part of a keyword path that names
+    nothing (`Query.FailedName`: 'K5' of KQ.K5; A26, A29); CLI$GET_VALUE
+    still writes the whole name.
+  - The listing ends with the SET COMMAND command, `$` and its $LINE,
+    after the two blank lines (C01).
+  - govax's own UNDEFENT names the DISALLOW's entity, not its expression.
+  165 of the 173 cases now answer as VMS 7.1 did, B01 to B03 and C13A to
+  C13D among them. The eight left are the known list, each with why:
+  L01 to L03 (govax's CLI$INTERFACE module and table format in the maps
+  and the object's size, Decisions 6 and 8), C01 (the listing heading
+  names govax's utility), C12 (`/TABLE=file` refused, the review's
+  answer 2), T12 (the probe's own line: `QT/DELTA=1-` ended its line,
+  so DCL continued it with the next, on VMS as on govax), T14
+  (IVDTIME's segment, VMS's `\0\` for X), and I06 (the replay's volume
+  has no SYS$SYSTEM). **Round 2** (`testdata/cli142`'s gen.go, its
+  README's "Round 2"): CLI142R2.COM, 29 cases on its own volume after
+  round 1 (it builds CLIQ and CLIP again), and CLI142R2T.COM, its
+  terminal part, asking IVDTIME's segments and T12 again; `$VERB` and
+  `$LINE` asked repeatedly; a parameter's VALUE(DEFAULT=); verbs and
+  keywords alike in four letters typed past them; DUPDEF's line before
+  another DEFINE; a 32-character name; two P1s; a DISALLOW naming
+  nothing; a syntax with a verb's name; /OBJECT of IMAGE and ROUTINE;
+  a long listing's pages and the heading's two times (a WAIT,
+  `CLI142_WAIT`, between revising the file and listing it); the files
+  after a refused and a missing one; /DELETE of an abbreviation;
+  /REPLACE with /OBJECT, /LISTING with /DELETE; /OBJECT of two files
+  (CLIP2, R40); a command string ending in a hyphen; and, at the
+  terminal, CLI$DCL_PARSE's default prompt. `TestCli142Round2` rehearses
+  it on govax to its end, every case with its status.

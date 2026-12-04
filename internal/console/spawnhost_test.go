@@ -58,7 +58,7 @@ func TestSpawnHostEnvironment(t *testing.T) {
 
 	buf.Reset()
 	shareFindRun(t, d, `SPAWN/HOST/LOGICAL_NAMES printenv GOVAX_LOG_PARTS_DATA`)
-	shareFindRun(t, d, `SPAWN/HOST/LOG printenv GOVAX_LOG_PARTS_LIST`)
+	shareFindRun(t, d, `SPAWN/HOST/LOGICAL_NAMES printenv GOVAX_LOG_PARTS_LIST`)
 	shareFindRun(t, d, `SPAWN/HOST/SYMBOLS printenv GOVAX_SYM_MY_SYMBOL`)
 
 	want := "DUA1:[PARTS]\nONE,TWO\na value\n"

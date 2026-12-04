@@ -13,6 +13,7 @@ definition language: the phase doc's questions P1 to P9 (A.7).
 | File | What it holds |
 | ---- | ------------- |
 | `cli142.com` | The probe: 166 cases in ten sections, run as SYSTEM, its log `[CLI142LOG]CLI142.LOG` |
+| `cli142r2.com`, `cli142r2t.com` | Round 2: 29 cases, its log `[CLI142LOG]CLI142R2.LOG`, and its terminal part (Round 2, below) |
 | `cli142b.com` | The batch job it submits to SYS$BATCH (B01–B03: a qualifier's BATCH clause) |
 | `cli142p.com` | The subprocess it spawns (C13A–C13D) |
 | `cli142t.com` | The terminal part: sets the verbs up and lists what to type by hand |
@@ -219,3 +220,60 @@ two slips in mind: step 7a was typed `SEMD X -` (IVVERB, so it says
 nothing of a continued command string), and `*NULLDEF` was typed at the
 prompt `*NULL`'s CLI$DCL_PARSE wrote, which is CLIP's own `CLIP> `, so
 the default prompt wasn't seen. Round 2 asks both again.
+
+## The replay
+
+`internal/console`'s `TestCli142Probe` runs `CLI142.COM` on govax, on a
+volume made as the exchange volume is with SYS$BATCH started, and holds
+each case to `vax/cli142.log` (times, devices, and the batch job's
+accounting normalized). With the phase's work done, 165 of the 173 cases
+(the procedure's, the batch job's, and the subprocess's) answer as VMS
+7.1 did; the other eight are its known list, each with why:
+govax's own CLI$INTERFACE module and table format in the maps and the
+object's size (L01 to L03), its utility's name in the listing (C01),
+`/TABLE=file` refused (C12), T12 (the probe's own line, below), IVDTIME's
+segment (T14), and SYS$SYSTEM, which the replay's volume hasn't (I06).
+`CLI142_DUMP` names a file for govax's log, and `CLI142_ALL` shows the
+known cases' differences too.
+
+## Round 2
+
+Round 2 asks what round 1 left open, and what govax chose where neither
+the manuals nor round 1 said. `gen.go` writes it with round 1, and the
+exchange volume holds it: `CLI142R2.COM` (29 cases, R01 to R41), its
+command definitions (`cli142d2.cld`, `cli142f1.cld` to `cli142f6.cld`,
+`cli142o2.cld`, `cli142g.cld`), and `CLI142R2T.COM`, its terminal part.
+
+- **DELTA TIMES (R01 to R07)**: IVDTIME's segment for bad delta times, and
+  T12 asked properly (round 1's `QT/DELTA=1-` ended its line, so DCL
+  continued it with the next).
+- **QUERIES (R10 to R15)**: `$VERB` and `$LINE` asked for again and again;
+  a parameter's VALUE(DEFAULT=), given and not; a verb and a keyword typed
+  past their first four letters where two are alike there.
+- **CDU (R20 to R27)**: DUPDEF's line when another DEFINE ends the
+  duplicate; a name of 32 characters; two P1s; a DISALLOW naming no entity;
+  a syntax with a verb's name; `/OBJECT` of IMAGE and ROUTINE together; a
+  listing of more lines than a page (its pages); and which of the
+  listing's two times is the file's and which the listing's (the file is
+  revised, then the listing made a minute later: `CLI142_WAIT`, which
+  govax's rehearsal makes short).
+- **SET COMMAND (R30 to R35)**: whether the files after a refused one and
+  after a missing one are read; `/DELETE` of an abbreviation; `/REPLACE`
+  with `/OBJECT`, `/LISTING` with `/DELETE`; and `/OBJECT` of two files,
+  linked as CLIP2.
+- **DCL_PARSE (R40, R41)**: whether CLIP2's table has the second file's
+  verb; a command string (not a prompt's reply) ending in a hyphen.
+- **The terminal (`CLI142R2T.COM`)**: a command typed at CLIP ending in a
+  hyphen, and CLI$DCL_PARSE's default prompt, which round 1's terminal
+  part mistyped.
+
+To run it, after round 1 (the same exchange volume, mounted as before):
+
+    $ @DUA1:[000000]CLI142R2
+    $ @DUA1:[000000]CLI142R2T
+
+The first writes `[CLI142LOG]CLI142R2.LOG`, whose last line is `CLI142R2
+FINISHED`; the second lists what to type at the terminal, whose text goes
+in `vax/terminal2.log`. `copyout.cmd` copies `CLI142R2.LOG` and the two
+listings (`CLI142R2C.LIS`, `CLI142R2G.LIS`) into `vax/`. On govax
+(`TestCli142Round2`) round 2 runs to its end, every case with its status.

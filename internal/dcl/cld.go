@@ -1,12 +1,14 @@
 package dcl
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // The command definition language (CLD): the text SET COMMAND reads, a
@@ -1353,7 +1355,7 @@ func (r *cldReader) build() *Grammar {
 
 		for _, cd := range def.disallows {
 			if err := g.resolveDisallow(def.entry, cd.d); err != nil {
-				r.check(vmsdef.CDUUndefEnt, "UNDEFENT", cd.line, cd.d.Text)
+				r.check(vmsdef.CDUUndefEnt, "UNDEFENT", cd.line, disallowReference(err, cd.d.Text))
 			}
 		}
 
@@ -1412,4 +1414,17 @@ func (r *cldReader) buildEntry(g *Grammar, def *cldDef) {
 		g.entries[s.name] = syn
 		g.verbOrder = append(g.verbOrder, syn)
 	}
+}
+
+// disallowReference is the entity a DISALLOW's refusal (err, from
+// resolveDisallow) names, or text when it names none.
+func disallowReference(err error, text string) string {
+	var ve vmserrors.VMSError
+	if errors.As(err, &ve) && len(ve.Arguments) == 2 {
+		if ref, ok := ve.Arguments[1].(string); ok {
+			return ref
+		}
+	}
+
+	return text
 }

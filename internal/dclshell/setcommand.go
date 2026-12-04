@@ -128,6 +128,7 @@ func (c *Interpreter) SetCommand(r *dcl.Result, read ReadCommandDefinitions) err
 
 	defs, err := read(dclcmd.CommandDefinitionOptions{
 		Files:       files,
+		CommandLine: r.Line(),
 		Listing:     r.Present("LISTING") && !r.Negated("LISTING"),
 		ListingFile: r.String("LISTING"),
 		Object:      object,

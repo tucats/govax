@@ -76,6 +76,15 @@
    The subprocess's SYS$INPUT: the terminal, a mailbox, or a file of
    commands.  The default is the current process's.
 
+/LOG
+
+      /LOG (the default)
+      /NOLOG
+
+   Says that the subprocess was made (%DCL-S-SPAWNED), that the terminal
+   is attached to it, and when control returns.  /NOLOG says none of
+   them.
+
 /LOGICAL_NAMES
 
       /[NO]LOGICAL_NAMES

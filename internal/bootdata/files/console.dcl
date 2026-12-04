@@ -2076,6 +2076,7 @@ grammar console
                     /type=$string
         qualifier   symbols
         qualifier   logical_names
+        qualifier   log
         qualifier   host/nonegatable
         parameter   command             -
                     /type=$rest_of_line

@@ -62,6 +62,14 @@ type Result struct {
 	// $LINE gives converted.
 	line  string
 	edits []lineEdit
+
+	// triggers are the qualifiers that changed the syntax, which a later
+	// change that drops the qualifiers before it drops without IGNQUAL
+	// (dropQualifiers); paramsDropped says that a change to a syntax with
+	// NOPARAMETERS came after a parameter was given, which is CLI$_MAXPARM
+	// (VMS 7.1, the probe's S10).
+	triggers      map[string]bool
+	paramsDropped bool
 }
 
 type matchedValue struct {
@@ -684,6 +692,7 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 			if kw, _, err := t.lookup(vals[0].Str); err == nil && kw.Syntax != "" {
 				if target := g.entries[kw.Syntax]; target.Inherit {
 					r.dropQualifiers(active, target, nil, vals[0].typed)
+					r.noParametersAfter(target, nextParam)
 					active, nextParam = enter(active, target, nextParam)
 				} else {
 					active, nextParam, lastParam = target, 0, nil
@@ -752,6 +761,7 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 		if target := g.entries[redirect]; target != nil && target.Inherit {
 			// A CLD-style syntax goes on from the parameter after this one.
 			r.dropQualifiers(active, target, nil, token)
+			r.noParametersAfter(target, nextParam)
 			active, nextParam = enter(active, target, nextParam)
 		} else if redirect != "" {
 			active = target
@@ -770,6 +780,10 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 
 	r.entry, r.g = active, g
 
+	if r.paramsDropped {
+		return nil, nil, vmserrors.New(vmserrors.CLI_MAXPARM)
+	}
+
 	if missing, err := g.checkRequirements(active, r); err != nil {
 		return nil, missing, err
 	}
@@ -787,6 +801,16 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 // (Inherit) keeps and a govax one forgets.
 func changeTo(r *Result, active, target *Entry, nextParam int, lastParam *Parameter, trigger *Qualifier, typed string) (*Entry, int, *Parameter) {
 	r.dropQualifiers(active, target, trigger, typed)
+
+	if trigger != nil {
+		if r.triggers == nil {
+			r.triggers = map[string]bool{}
+		}
+
+		r.triggers[trigger.Name] = true
+	}
+
+	r.noParametersAfter(target, nextParam)
 
 	next, np := enter(active, target, nextParam)
 	if !target.Inherit {
@@ -924,7 +948,7 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 	}
 
 	if q == nil {
-		if q, negated, err = matchQualifier(active.Qualifiers, name); err != nil {
+		if q, negated, err = g.matchQualifier(active.Qualifiers, name); err != nil {
 			// A positional qualifier placed after the verb, not after one of
 			// its parameter's elements, is the whole command's, as DCL has it
 			// (MACRO/LIBRARY=(A,B) PROG): filed as an entry-level qualifier.
@@ -999,6 +1023,16 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 			return nil, 0, nil, "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
 		}
 
+		// A qualifier's list takes "," alone: a "+" is CLI$_NOPAREN, its
+		// segment the element before it (VMS 7.1, the probe's A25).
+		if g.cld {
+			for _, tok := range tokens {
+				if i := plusOutsideQuotes(tok); i >= 0 {
+					return nil, 0, nil, "", vmserrors.NewSegment(vmserrors.CLI_NOPAREN, tok[:i])
+				}
+			}
+		}
+
 		vals, err := g.resolveList(q.Type, q.TypeName, tokens, r.opts)
 		if err != nil {
 			return nil, 0, nil, "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
@@ -1025,6 +1059,21 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 		}
 
 		return active, nextParam, lastParam, rem, nil
+	}
+
+	// A list in parentheses given a CLD's qualifier that takes one value
+	// is CLI$_ONEVAL, its segment from the second value on ("\B)\" for
+	// /VQ=(A,B): VMS 7.1, the probe's A17, E23); one value in them is
+	// that value.
+	if strings.HasPrefix(rest, "=(") && g.cld && q.Type != TypeParenthesized && q.Type != TypeACL {
+		inner, after, more, ok := oneParenValue(rest[1:])
+		if ok && more != "" {
+			return nil, 0, nil, "", vmserrors.NewSegment(vmserrors.CLI_ONEVAL, more)
+		}
+
+		if ok {
+			rest = "=" + inner + after
+		}
 	}
 
 	if strings.HasPrefix(rest, "=") {
@@ -1821,7 +1870,7 @@ func (g *Grammar) readItems(r *Result, active *Entry, nextParam int, p *Paramete
 				name = name[:plus]
 			}
 
-			if q, negated, err := matchQualifier(positional, name); err == nil {
+			if q, negated, err := g.matchQualifier(positional, name); err == nil {
 				// In a /joinable list a + ends a plain value too and joins
 				// the next element: MACRO SUMP/UPDATE=M05+SUMA.
 				value, held := after[1+len(name):], ""
@@ -2073,7 +2122,9 @@ func (r *Result) dropQualifiers(from, to *Entry, trigger *Qualifier, typed strin
 		if v, ok := r.values[q.Name]; ok && v.present && !v.defaulted {
 			delete(r.values, q.Name)
 
-			dropped = true
+			// One that changed the syntax itself goes without a word (VMS
+			// 7.1: QS/XI/XQ/C, the probe's S11).
+			dropped = dropped || !r.triggers[q.Name]
 		}
 	}
 
@@ -2099,4 +2150,99 @@ func (g *Grammar) verbFor(token string, opts *ParseOptions) (*Entry, error) {
 	}
 
 	return e, nil
+}
+
+// plusOutsideQuotes is the index of the first "+" in s outside quotation
+// marks, or -1.
+func plusOutsideQuotes(s string) int {
+	quoted := false
+
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '"':
+			quoted = !quoted
+		case '+':
+			if !quoted {
+				return i
+			}
+		}
+	}
+
+	return -1
+}
+
+// oneParenValue reads s, a value in parentheses: its first element (to a
+// comma at its own depth, or its ")"), what follows the ")", and, when
+// there are more elements, the text from the second to the ")" ("B)" of
+// "(A,B)"). ok is false when the ")" isn't there.
+func oneParenValue(s string) (first, after, more string, ok bool) {
+	end, found := matchingParen(s)
+	if !found {
+		return "", "", "", false
+	}
+
+	depth, quoted := 0, false
+
+	for i := 1; i < end; i++ {
+		switch c := s[i]; {
+		case c == '"':
+			quoted = !quoted
+		case quoted:
+		case c == '(':
+			depth++
+		case c == ')':
+			depth--
+		case c == ',' && depth == 0:
+			return s[1:i], s[end+1:], s[i+1 : end+1], true
+		}
+	}
+
+	return s[1:end], s[end+1:], "", true
+}
+
+// matchQualifier resolves name among quals, by the rule of the grammar's
+// kind: govax's own grammars' (any unambiguous abbreviation,
+// matchQualifier's), or in a CLD's table VMS's, where a name of four
+// letters or more is matched by its first four alone, the first such
+// qualifier in the table's order taken (VMS 7.1 took /ABCDF for ABCDE, the
+// probe's E05), NO before it negating.
+func (g *Grammar) matchQualifier(quals []*Qualifier, name string) (*Qualifier, bool, error) {
+	if !g.cld || len(name) < 4 {
+		return matchQualifier(quals, name)
+	}
+
+	four := func(token string) *Qualifier {
+		if len(token) < 4 {
+			return nil
+		}
+
+		for _, q := range quals {
+			if len(q.Name) >= 4 && q.Name[:4] == token[:4] {
+				return q
+			}
+		}
+
+		return nil
+	}
+
+	if q := four(name); q != nil {
+		return q, false, nil
+	}
+
+	if rest, ok := strings.CutPrefix(name, "NO"); ok {
+		if q := four(rest); q != nil {
+			return q, true, nil
+		}
+	}
+
+	return matchQualifier(quals, name)
+}
+
+// noParametersAfter notes a change to the syntax "to" that takes no
+// parameters (NOPARAMETERS) after nextParam of them were given: the
+// command is then CLI$_MAXPARM, with no segment (Result.paramsDropped).
+func (r *Result) noParametersAfter(to *Entry, nextParam int) {
+	if to.Inherit && to.NoParameters && nextParam > 0 {
+		r.paramsDropped = true
+	}
 }

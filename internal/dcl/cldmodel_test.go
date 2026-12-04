@@ -394,9 +394,11 @@ func TestCLDModelInherit(t *testing.T) {
 	_, err = g.Parse("QS/XZ X")
 	wantStatus(t, err, vmserrors.CLI_EXTRAPARAMETER, "QS/XZ X")
 
-	if r := mustParse(t, g, "QS X/XZ"); r.String("FIRST") != "X" {
-		t.Error("QS X/XZ: FIRST lost")
-	}
+	// One given before the change is CLI$_MAXPARM, with no segment (VMS
+	// 7.1, the probe's S10).
+	_, err = g.Parse("QS X/XZ")
+	wantStatus(t, err, vmserrors.CLI_MAXPARM, "QS X/XZ")
+	wantSegment(t, err, "")
 
 	// NODISALLOWS.
 	mustParse(t, g, "QS/XD/A/B")

@@ -61,6 +61,10 @@ type Shell struct {
 	// support.md, Decision 4). Each command DCL parses replaces it.
 	command *dcl.Query
 
+	// spawnNoLog is SPAWN/NOLOG's while the SPAWN runs: DCL's messages
+	// about the subprocess are left out (spawncmd.go).
+	spawnNoLog bool
+
 	// commands is the process's own command table, the verbs SET COMMAND
 	// added or deleted over the system's grammar (setcommand.go); nil
 	// until SET COMMAND changes it.

@@ -35,6 +35,9 @@
 //     files that ask for CDU's messages, one fault each.
 //   - exchange.cmd, copyout.cmd: the govax console scripts that build the
 //     exchange volume and bring the logs back.
+//   - Round 2 (subtask 13), for what round 1 left open: cli142r2.com, its
+//     own procedure (it builds what it needs again), cli142r2t.com, its
+//     terminal part, and its command definitions (round2CLDs).
 package main
 
 import (
@@ -79,6 +82,14 @@ func main() {
 
 	for _, e := range errorCLDs {
 		files[strings.ToLower(e.file)+".cld"] = e.text
+	}
+
+	// Round 2.
+	files["cli142r2.com"] = cli142r2Com()
+	files["cli142r2t.com"] = cli142r2tCom
+
+	for _, f := range round2CLDs {
+		files[strings.ToLower(f.file)+".cld"] = f.text
 	}
 
 	for name, text := range files {
@@ -1496,6 +1507,8 @@ CREATE/DIRECTORY DUA5:[CLI142]
 CREATE/DIRECTORY DUA5:[CLI142LOG]
 COPY "testdata/cli142/cli142.com"/HOST DUA5:[000000]CLI142.COM
 COPY "testdata/cli142/cli142t.com"/HOST DUA5:[000000]CLI142T.COM
+COPY "testdata/cli142/cli142r2.com"/HOST DUA5:[000000]CLI142R2.COM
+COPY "testdata/cli142/cli142r2t.com"/HOST DUA5:[000000]CLI142R2T.COM
 `)
 
 	names := []string{"cli142b.com", "cli142p.com", "cliqsub.mar", "cliq.mar", "clip.mar", "cliptab.cld",
@@ -1504,6 +1517,10 @@ COPY "testdata/cli142/cli142t.com"/HOST DUA5:[000000]CLI142T.COM
 
 	for _, e := range errorCLDs {
 		names = append(names, strings.ToLower(e.file)+".cld")
+	}
+
+	for _, f := range round2CLDs {
+		names = append(names, strings.ToLower(f.file)+".cld")
 	}
 
 	for _, n := range names {
@@ -1526,4 +1543,221 @@ DIRECTORY DUA5:[CLI142LOG]
 COPY DUA5:[CLI142LOG]CLI142.LOG "testdata/cli142/vax/cli142.log"/HOST/QUIET
 COPY DUA5:[CLI142LOG]CLIQ.MAP "testdata/cli142/vax/cliq.map"/HOST/QUIET
 COPY DUA5:[CLI142LOG]CLIP.MAP "testdata/cli142/vax/clip.map"/HOST/QUIET
+COPY DUA5:[CLI142LOG]CLI142R2.LOG "testdata/cli142/vax/cli142r2.log"/HOST/QUIET
+COPY DUA5:[CLI142LOG]CLI142R2C.LIS "testdata/cli142/vax/cli142r2c.lis"/HOST/QUIET
+COPY DUA5:[CLI142LOG]CLI142R2G.LIS "testdata/cli142/vax/cli142r2g.lis"/HOST/QUIET
 DISMOUNT DUA5`
+
+// Round 2 (docs/planning/PHASE-142 - DCL API support.md, subtask 13):
+// what round 1 left open, and what govax chose where the manuals and round
+// 1 said nothing. Its cases are numbered R01 on.
+
+// round2CLDs are round 2's command definitions.
+var round2CLDs = []struct{ file, text string }{
+	// QD: a parameter's VALUE(DEFAULT=), and keywords alike in four
+	// letters.
+	{"CLI142D2", "! CLI142D2.CLD - Phase 142's probe, round 2: a parameter's default, keywords alike in four letters\n" +
+		"DEFINE VERB QD\n    IMAGE \"CLI142$DIR:CLIQ\"\n    PARAMETER P1, LABEL=FIRST, VALUE(DEFAULT=\"DEFP1\")\n" +
+		"    QUALIFIER COLOR, VALUE(TYPE=QDCOLORS)\nDEFINE TYPE QDCOLORS\n    KEYWORD YELLOWISH\n    KEYWORD YELLOWED"},
+	// DUPDEF when another DEFINE ends the duplicate.
+	{"CLI142F1", "! CLI142F1.CLD - a verb defined twice, another DEFINE after it\n" +
+		"DEFINE VERB XF1\n    IMAGE \"CLI142$DIR:CLIQ\"\nDEFINE VERB XF1\n    QUALIFIER TWICE\nDEFINE VERB XF1B\n    IMAGE \"CLI142$DIR:CLIQ\""},
+	// A name of 32 characters.
+	{"CLI142F2", "! CLI142F2.CLD - a qualifier's name of 32 characters\n" +
+		"DEFINE VERB XF2\n    IMAGE \"CLI142$DIR:CLIQ\"\n    QUALIFIER ABCDEFGHIJABCDEFGHIJABCDEFGHIJAB"},
+	// Two P1s.
+	{"CLI142F3", "! CLI142F3.CLD - two P1s\n" +
+		"DEFINE VERB XF3\n    IMAGE \"CLI142$DIR:CLIQ\"\n    PARAMETER P1\n    PARAMETER P1"},
+	// A DISALLOW naming nothing.
+	{"CLI142F4", "! CLI142F4.CLD - a DISALLOW naming no entity\n" +
+		"DEFINE VERB XF4\n    IMAGE \"CLI142$DIR:CLIQ\"\n    QUALIFIER A\n    DISALLOW A AND NOSUCH"},
+	// A syntax named as a verb is.
+	{"CLI142F5", "! CLI142F5.CLD - a syntax with a verb's name\n" +
+		"DEFINE VERB XF5\n    IMAGE \"CLI142$DIR:CLIQ\"\n    QUALIFIER S, SYNTAX=XF5\nDEFINE SYNTAX XF5\n    QUALIFIER T"},
+	// IMAGE and ROUTINE together, for /OBJECT.
+	{"CLI142F6", "! CLI142F6.CLD - IMAGE and ROUTINE together\n" +
+		"MODULE XF6_TABLE\nDEFINE VERB XF6\n    IMAGE \"CLI142$DIR:CLIQ\"\n    ROUTINE SEND_RTN"},
+	// /OBJECT's second file: a verb CLIP's SEND_RTN runs.
+	{"CLI142O2", "! CLI142O2.CLD - /OBJECT's second file\nDEFINE VERB EXTRA\n    ROUTINE SEND_RTN\n    PARAMETER P1"},
+	// A listing of more lines than a page.
+	{"CLI142G", longCLD()},
+}
+
+// longCLD is a definition of 150 lines, for the listing's pages.
+func longCLD() string {
+	var b strings.Builder
+
+	b.WriteString("! CLI142G.CLD - a listing of more lines than a page\nDEFINE VERB XG\n    IMAGE \"CLI142$DIR:CLIQ\"\n")
+
+	for i := 1; i <= 147; i++ {
+		fmt.Fprintf(&b, "    QUALIFIER Q%03d\n", i)
+	}
+
+	return b.String()
+}
+
+// round2Sections are round 2's cases.
+func round2Sections() []section {
+	delta := section{"DELTA TIMES", []pcase{
+		{"R01", "$DELTATIME, not a time", "DELTA", "", []string{"QT/DELTA=X"}, nil},
+		{"R02", "$DELTATIME, a day and no time (not at the line's end)", "DELTA,NUM", "", []string{"QT/DELTA=1- /NUM=1"}, nil},
+		{"R03", "$DELTATIME, letters in the fields", "DELTA", "", []string{"QT/DELTA=AB:CD"}, nil},
+		{"R04", "$DELTATIME, too many days", "DELTA", "", []string{"QT/DELTA=10000-0"}, nil},
+		{"R05", "$DELTATIME, an hour out of range", "DELTA", "", []string{"QT/DELTA=1-25:00"}, nil},
+		{"R06", "$DELTATIME, hundredths with no seconds", "DELTA", "", []string{"QT/DELTA=1:2.5"}, nil},
+		{"R07", "$DELTATIME, the fields as typed", "DELTA", "", []string{"QT/DELTA=12:5:1.5"}, nil},
+	}}
+
+	queries := section{"QUERIES", []pcase{
+		{"R10", "$VERB and $LINE asked for again and again", "+$VERB,+$LINE", "", []string{"QA X"}, nil},
+		{"R11", "a parameter's VALUE(DEFAULT=), not given", "@FIRST,FIRST", "", []string{"QD"}, nil},
+		{"R12", "a parameter's VALUE(DEFAULT=), given", "@FIRST,FIRST", "", []string{"QD X"}, nil},
+		{"R13", "a verb typed past its four letters, two alike", "$VERB", "", []string{"QAZZX"}, nil},
+		{"R14", "a keyword typed past four letters, two alike", "COLOR", "", []string{"QD/COLOR=YELLX"}, nil},
+		{"R15", "a keyword's four letters", "COLOR", "", []string{"QD/COLOR=YELL"}, nil},
+	}}
+
+	cdu := section{"CDU", []pcase{
+		{"R20", "a verb defined twice, another DEFINE after it", "", "", []string{"SET COMMAND CLI142$DIR:CLI142F1"}, nil},
+		{"R21", "a name of 32 characters", "", "", []string{"SET COMMAND CLI142$DIR:CLI142F2"}, nil},
+		{"R22", "two P1s", "", "", []string{"SET COMMAND CLI142$DIR:CLI142F3"}, nil},
+		{"R23", "a DISALLOW naming no entity", "", "", []string{"SET COMMAND CLI142$DIR:CLI142F4"}, nil},
+		{"R24", "a syntax with a verb's name", "S,T", "", []string{"SET COMMAND CLI142$DIR:CLI142F5", "XF5/S/T"}, nil},
+		{"R25", "/OBJECT of IMAGE and ROUTINE together", "", "", []string{"SET COMMAND/OBJECT=CLI142$DIR:XF6 CLI142$DIR:CLI142F6"}, nil},
+		{"R26", "a listing of more lines than a page", "", "", []string{"SET COMMAND/LISTING=CLI142$LOG:CLI142R2G.LIS CLI142$DIR:CLI142G"},
+			[]string{"TYPE CLI142$LOG:CLI142R2G.LIS"}},
+		{"R27", "which of the listing's times is which (a file revised now, the listing a minute after)", "", "",
+			[]string{
+				"COPY CLI142$DIR:CLI142C.CLD CLI142$DIR:CLI142R2C.CLD",
+				`WRITE SYS$OUTPUT "REVISED ", F$FILE_ATTRIBUTES("CLI142$DIR:CLI142R2C.CLD", "RDT")`,
+				"WAIT 'CLI142_WAIT'",
+				`WRITE SYS$OUTPUT "NOW ", F$TIME()`,
+				"SET COMMAND/LISTING=CLI142$LOG:CLI142R2C.LIS CLI142$DIR:CLI142R2C",
+			},
+			[]string{"TYPE CLI142$LOG:CLI142R2C.LIS"}},
+	}}
+
+	setcmd := section{"SET COMMAND", []pcase{
+		{"R30", "a refused file, then a good one", "$VERB", "", []string{"SET COMMAND/DELETE=QW1", "SET COMMAND CLI142$DIR:CLI142E01,CLI142$DIR:CLI142W1", "QW1"}, nil},
+		{"R31", "a missing file, then a good one", "$VERB", "", []string{"SET COMMAND/DELETE=QW2", "SET COMMAND CLI142$DIR:NOSUCHFILE,CLI142$DIR:CLI142W2", "QW2"}, nil},
+		{"R32", "/DELETE of a verb abbreviated", "$VERB", "", []string{"SET COMMAND CLI142$DIR:CLI142W1", "SET COMMAND/DELETE=QW", "QW1"}, nil},
+		{"R33", "/REPLACE and /OBJECT together", "", "", []string{"SET COMMAND/REPLACE/OBJECT=CLI142$DIR:R33 CLI142$DIR:CLIPTAB"}, nil},
+		{"R34", "/LISTING and /DELETE together", "", "", []string{"SET COMMAND/LISTING/DELETE=QW1"}, nil},
+		{"R35", "/OBJECT of two files: is the second's verb in the table?", "", "", []string{
+			"SET COMMAND/OBJECT=CLI142$DIR:CLIP2TAB CLI142$DIR:CLIPTAB,CLI142$DIR:CLI142O2",
+			"LINK/EXECUTABLE=CLI142$DIR:CLIP2 CLI142$DIR:CLIP,CLIQSUB,CLIP2TAB",
+		}, nil},
+	}}
+
+	parse := section{"DCL_PARSE", []pcase{
+		{"R40", "CLIP2: the second file's verb", "$VERB,P1", "", []string{
+			"RUN CLI142$DIR:CLIP2",
+			"=EXTRA X",
+			"=SEND Y",
+		}, nil},
+		{"R41", "a command string ending in a hyphen (not a prompt's reply)", "$VERB,$LINE,FILESPEC,EDIT", "", []string{
+			"RUN CLI142$DIR:CLIP",
+			"=SEND X -",
+			"=/EDIT",
+			"=SEND Z",
+		}, nil},
+	}}
+
+	return []section{delta, queries, cdu, setcmd, parse}
+}
+
+// cli142r2Com is round 2's procedure.
+func cli142r2Com() string {
+	var b strings.Builder
+
+	b.WriteString(`$ ! CLI142R2.COM - Phase 142's probe, round 2. Written by
+$ ! testdata/cli142/gen.go. Run it as SYSTEM, with the exchange volume
+$ ! mounted, after round 1 (README.md):
+$ !
+$ !     @DUA1:[000000]CLI142R2
+$ !
+$ ! Its log is [CLI142LOG]CLI142R2.LOG. It builds CLIQ and CLIP in
+$ ! [CLI142] again, and adds the verbs it uses to the process's table.
+$ !
+$ IF P1 .EQS. "LOGGED" THEN GOTO BEGIN
+$ HERE = F$ENVIRONMENT("PROCEDURE")
+$ DEV = F$PARSE(HERE,,,"DEVICE")
+$ LOGFILE = DEV + "[CLI142LOG]CLI142R2.LOG"
+$ @'HERE'/OUTPUT='LOGFILE' LOGGED
+$ WRITE SYS$OUTPUT "CLI142R2 finished; the log is ", LOGFILE
+$ EXIT
+$ BEGIN:
+$ SET NOON
+$ SET VERIFY
+$ WRITE SYS$OUTPUT "######## ENVIRONMENT"
+$ WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("HW_NAME"), " ", F$GETSYI("NODENAME")
+$ ! R27's wait, a minute and more on the VAX; govax's rehearsal makes it
+$ ! short (internal/console's TestCli142Round2).
+$ IF F$TYPE(CLI142_WAIT) .EQS. "" THEN CLI142_WAIT = "00:01:05"
+$ TOP = F$PARSE(F$ENVIRONMENT("PROCEDURE"),,,"DEVICE")
+$ DEFINE CLI142$DIR 'TOP'[CLI142]
+$ DEFINE CLI142$LOG 'TOP'[CLI142LOG]
+$ SET DEFAULT CLI142$DIR
+$ IF F$SEARCH("CLI142$DIR:*.OBJ") .NES. "" THEN DELETE CLI142$DIR:*.OBJ;*
+$ IF F$SEARCH("CLI142$DIR:*.EXE") .NES. "" THEN DELETE CLI142$DIR:*.EXE;*
+$ IF F$SEARCH("CLI142$DIR:CLI142R2C.CLD") .NES. "" THEN DELETE CLI142$DIR:CLI142R2C.CLD;*
+$ IF F$SEARCH("CLI142$LOG:CLI142R2*.LIS") .NES. "" THEN DELETE CLI142$LOG:CLI142R2*.LIS;*
+$ !
+$ WRITE SYS$OUTPUT "######## BUILD"
+$ MACRO CLI142$DIR:CLIQSUB
+$ MACRO CLI142$DIR:CLIQ
+$ MACRO CLI142$DIR:CLIP
+$ LINK/EXECUTABLE=CLI142$DIR:CLIQ CLI142$DIR:CLIQ,CLIQSUB
+$ SET COMMAND/OBJECT=CLI142$DIR:CLIPTAB CLI142$DIR:CLIPTAB
+$ LINK/EXECUTABLE=CLI142$DIR:CLIP CLI142$DIR:CLIP,CLIQSUB,CLIPTAB
+`)
+
+	for _, f := range []string{"CLI142A", "CLI142V", "CLI142E14", "CLI142D2", "CLI142W1", "CLI142W2"} {
+		fmt.Fprintf(&b, "$ SET COMMAND CLI142$DIR:%s\n", f)
+	}
+
+	for _, s := range round2Sections() {
+		write(&b, s)
+	}
+
+	b.WriteString(`$ !
+$ WRITE SYS$OUTPUT "######## END"
+$ SET DEFAULT SYS$LOGIN
+$ WRITE SYS$OUTPUT "CLI142R2 FINISHED"
+$ EXIT
+`)
+
+	return b.String()
+}
+
+// cli142r2tCom is round 2's terminal part: what round 1's terminal part
+// mistyped (its terminal.log: SEMD for SEND, and *NULLDEF typed at
+// *NULL's prompt).
+const cli142r2tCom = `$ ! CLI142R2T.COM - Phase 142's probe, round 2's terminal part. Written by
+$ ! testdata/cli142/gen.go. Run it as SYSTEM at a terminal, after
+$ ! CLI142R2.COM (which builds CLIP):
+$ !
+$ !     @DUA1:[000000]CLI142R2T
+$ !
+$ ! Keep everything the terminal shows, from this procedure's list to the
+$ ! last command, for testdata/cli142/vax/terminal2.log.
+$ !
+$ TOP = F$PARSE(F$ENVIRONMENT("PROCEDURE"),,,"DEVICE")
+$ DEFINE CLI142$DIR 'TOP'[CLI142]
+$ CLIQ_ITEMS == "$VERB,$LINE,FILESPEC,EDIT"
+$ CLIQ_LOCAL == ""
+$ TYPE SYS$INPUT
+Type each command after its number, and answer each prompt as listed.
+
+ 1. RUN CLI142$DIR:CLIP
+    a. SEND X -      (a command typed ending in a hyphen): at the
+                     continuation prompt, if there is one, /EDIT
+    b. *NULLDEF      (no prompt string: CLI$DCL_PARSE's default prompt)
+                     at the prompt: SEND Z
+    c. *NULLDEF      at the prompt: SEND X -, then at the continuation
+                     prompt: /EDIT
+    d. press Ctrl/Z  (CLIP ends)
+
+Then type: WRITE SYS$OUTPUT "CLI142R2T FINISHED"
+$ EXIT
+`
