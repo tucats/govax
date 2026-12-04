@@ -1,30 +1,36 @@
 # Inside govax's PL/I
 
-This is a guided tour of govax's PL/I compiler and its run-time library,
-PLIGRTL, for someone who wants to know how they work, or to write a
-compiler of their own for the VAX under VMS. No knowledge of compiler
-writing is assumed: each section explains the idea first, then shows how
-govax does it, with a small PL/I example followed through. It is written
-with the compiler, a phase at a time
-(`docs/planning/PHASE-119 - PLI support.md` lays out the program; its
-Part B holds the decisions this tour refers to). The user's side is the
-[govax PL/I User's Manual](PLI-MANUAL.md). The FORTRAN compiler has a tour of its
-own, [Inside govax's FORTRAN](FORTRAN-INTERNALS.md); the two compilers
-share their shape, and this tour points to the FORTRAN one where a
-mechanism is the same.
+This document is a guided tour of the govax PL/I compiler and its run-time
+library, PLIGRTL. It is written for readers who want to know how they
+work, or who want to write a compiler of their own for the VAX under VMS.
+It assumes no knowledge of compiler writing. Each section explains an idea
+first, and then shows how govax implements it, following a small PL/I
+example through.
 
-> **Status (2026-12-02).** The program is done (Phases 119 to 137): the
-> whole compiler, PLIGRTL, PCALC, and the extensions from IBM's PL/I.
-> Sections 1 and 2 describe the design; section 3 is the source pass,
-> section 4 follows one program through every pass, sections 5 to 20 each
-> describe one phase's part of the language and its library, section 21
-> the round that ran the corpus on a real VAX, and section 22 is a map of
-> the source.
+The tour was written alongside the compiler, one phase at a time.
+`docs/planning/PHASE-119 - PLI support.md` lays out the program, and its
+Part B holds the decisions that this tour refers to. For the user's side,
+see the [govax PL/I User's Manual](PLI-MANUAL.md). The FORTRAN compiler
+has a tour of its own, [Inside govax's FORTRAN](FORTRAN-INTERNALS.md). The
+two compilers have the same structure, and this tour points to the FORTRAN
+tour wherever a mechanism is the same.
+
+> **Status (2026-12-02).** The PL/I program is complete (Phases 119 to
+> 137). It includes the whole compiler, PLIGRTL, PCALC, and the extensions
+> taken from IBM PL/I. The tour is organized as follows:
+>
+> - Sections 1 and 2 describe the design.
+> - Section 3 describes the source pass.
+> - Section 4 follows one program through every pass.
+> - Sections 5 to 20 each describe the part of the language and of the
+>   run-time library that one phase added.
+> - Section 21 describes the round that ran the test corpus on a real VAX.
+> - Section 22 is a map of the source.
 
 ## Contents
 
-1. [What a compiler does](#1-what-a-compiler-does)
-2. [The shape of govax's PL/I](#2-the-shape-of-govaxs-pli)
+1. [Compiler passes](#1-compiler-passes)
+2. [The structure of the compiler](#2-the-structure-of-the-compiler)
 3. [Source text and `%INCLUDE`](#3-source-text-and-include)
 4. [One program through every pass](#4-one-program-through-every-pass)
 5. [Declarations, scope, and storage](#5-declarations-scope-and-storage)
@@ -34,24 +40,25 @@ mechanism is the same.
 9. [Blocks, frames, and calls](#9-blocks-frames-and-calls)
 10. [Storage classes and based data](#10-storage-classes-and-based-data)
 11. [Conditions and ON-units](#11-conditions-and-on-units)
-12. [Stream I/O and PLIGRTL's files](#12-stream-io-and-pligrtls-files)
+12. [Stream I/O and PLIGRTL files](#12-stream-io-and-pligrtl-files)
 13. [Record I/O and ENVIRONMENT](#13-record-io-and-environment)
 14. [VMS: modules, services, and `*` extents](#14-vms-modules-services-and--extents)
 15. [The optimizer](#15-the-optimizer)
 16. [Listings and the debugger](#16-listings-and-the-debugger)
 17. [A whole program: PCALC](#17-a-whole-program-pcalc)
 18. [Data-directed I/O: GET and PUT DATA](#18-data-directed-io-get-and-put-data)
-19. [The errata](#19-the-errata)
+19. [Errata](#19-errata)
 20. [Complex data](#20-complex-data)
-21. [On a real VAX](#21-on-a-real-vax)
+21. [Validation on a real VAX](#21-validation-on-a-real-vax)
 22. [A map of the source](#22-a-map-of-the-source)
 
-## 1. What a compiler does
+## 1. Compiler passes
 
-A compiler turns a program written for people into one written for a
-machine. It doesn't do it in one step: it works in **passes**, each
-reading what the one before it made and handing on something a little
-closer to the machine. govax's PL/I compiler has these:
+A compiler translates a program written for people into one written for a
+machine. It does not do this in one step. Instead, it works in
+**passes**: each pass reads what the pass before it produced, and hands
+on something a little closer to the machine. The govax PL/I compiler has
+the following passes:
 
 ```text
  METRIC.PLI
@@ -88,93 +95,118 @@ closer to the machine. govax's PL/I compiler has these:
  METRIC.MAR  --MACRO-->  METRIC.OBJ  --LINK-->  METRIC.EXE
 ```
 
-The passes up to semantic analysis are the **front end**: they know PL/I
-but not the VAX. Lowering and code generation are the **back end**: they
-know the VAX, and not PL/I's syntax. The IR (intermediate
-representation) between them is their contract.
+The passes up to and including semantic analysis are the **front end**.
+They know PL/I but not the VAX. Lowering and code generation are the
+**back end**. They know the VAX, but not the syntax of PL/I. The IR
+(intermediate representation) between them is the contract between the
+two halves.
 
-## 2. The shape of govax's PL/I
+## 2. The structure of the compiler
 
-Each pass is a Go package under `internal/pli`, with a `doc.go` that
-explains it with an example: `source`, `prep`, `lex`, `ast`, `parse`,
-`sema`, `ir`, `opt`, and `codegen`, with `diag` for messages and
-`internal/pli` itself the driver that runs them in order. The compiler
-knows nothing of govax's machine or files; the PLI command
-(`internal/dclcmd/pli.go`) reads the source, assembles the MACRO the
-compiler returns, and writes the object (and with `/MACRO` the MACRO
-file), so each pass is tested on programs held in memory.
+Each pass is a Go package under `internal/pli`, with a `doc.go` file that
+explains the pass with an example. The packages are `source`, `prep`,
+`lex`, `ast`, `parse`, `sema`, `ir`, `opt`, and `codegen`. The `diag`
+package holds the messages, and `internal/pli` itself is the driver that
+runs the passes in order.
 
-The MACRO writer and the instruction list the code generator fills are
-shared with the FORTRAN compiler, in `internal/macgen`, because they know
-nothing of either language: MACRO's column layout and line length, and
-the work of choosing short or long branches, which MACRO checks but won't
-do for you.
+The compiler knows nothing of the govax machine or its files. The PLI
+command (`internal/dclcmd/pli.go`) reads the source, assembles the MACRO
+code that the compiler returns, and writes the object file (and, with
+`/MACRO`, the MACRO file). As a result, each pass can be tested on
+programs held in memory.
 
-PLIGRTL, the run-time library, is MACRO-32 source in `internal/plirtl`,
-assembled and linked by govax's own MACRO and LINK into a shareable image
-that is built into govax and copied to the system volume, as FORTRAN's
-FTNRTL is. The compiled program calls it for the work too large to write
-in line each time: stream I/O, files, conversions between strings and
-numbers, ON-unit dispatch, and storage areas.
+The MACRO writer, and the instruction list that the code generator fills
+in, are shared with the FORTRAN compiler in `internal/macgen`, because
+they know nothing of either language. They handle the column layout and
+line length of MACRO source, and the choice between short and long
+branches. The MACRO assembler checks branch lengths, but it does not
+choose them for you.
 
-Three things make PL/I's back end different from FORTRAN's, and later
-sections explain each:
+PLIGRTL, the run-time library, is MACRO-32 source in `internal/plirtl`.
+The govax MACRO assembler and linker build it into a shareable image,
+which is built into govax and copied to the system volume, as FTNRTL is
+for FORTRAN. A compiled program calls PLIGRTL for work that is too large
+to generate in line each time:
+
+- stream I/O
+- files
+- conversions between strings and numbers
+- ON-unit dispatch
+- storage areas
+
+Three things make the PL/I back end different from the FORTRAN back end.
+Later sections explain each of them:
 
 - **Blocks and frames.** Every PL/I procedure is recursive, and its
-  variables are AUTOMATIC by default: a new set for each call, in the
-  call's stack frame. A procedure inside another reaches its parent's
-  variables through a **static link**, the parent frame's address.
-- **The VAX's business instructions.** PL/I's FIXED DECIMAL is the VAX's
-  packed decimal, computed by instructions like `ADDP4` and `MULP`, and
-  PL/I's pictures are formatted by `EDITPC`, an instruction designed for
-  exactly that.
-- **ON-units.** PL/I's `ON ZERODIVIDE ...` is built on VMS's condition
-  handlers: a block with ON statements has PLIGRTL's handler in its
-  frame, which finds and runs the right ON-unit when VMS signals a
-  condition.
+  variables are AUTOMATIC by default. Each call has a new set of
+  variables, in the stack frame of the call. A procedure nested inside
+  another reaches the variables of its parent through a **static link**,
+  which is the address of the parent's frame.
+- **The VAX business instructions.** PL/I FIXED DECIMAL data is VAX
+  packed decimal, computed by instructions such as `ADDP4` and `MULP`.
+  PL/I pictures are formatted by `EDITPC`, an instruction designed for
+  exactly that purpose.
+- **ON-units.** A PL/I statement such as `ON ZERODIVIDE ...` is built on
+  VMS condition handlers. A block that contains ON statements has the
+  PLIGRTL handler in its frame. When VMS signals a condition, that
+  handler finds and runs the right ON-unit.
 
-### What exists so far
+### Foundations
 
-Phase 119 built the pieces every later phase stands on:
+Phase 119 built the pieces that every later phase depends on:
 
-- **The driver**, `internal/pli` (`compile.go`): `Compile(Options,
-  []File) Result` runs one compilation, of one file or of several the
-  command joined with `+`, and returns the MACRO file's text and the
-  messages. Phase 119's driver ran only the source pass and wrote every
-  line read as a numbered comment, a module MACRO assembled to nothing;
-  since Phase 120 it runs every pass but the optimizer (the
-  preprocessor since Phases 121 and 122), and the MACRO file holds the program's code with each line
-  as a comment before it (since Phase 132, in the routine whose code it
-  starts, numbered as the listing numbers it, with repeat marks;
-  `codegen/source.go`). The MACRO file is laid out by
-  `internal/macgen`'s `Writer` and `Code` (since Phase 120), which
-  FORTRAN's code generator uses too; `macgen` also holds the branch passes
-  the PL/I optimizer shares (section 15).
-- **The messages**, `internal/pli/diag`: one table of identifiers,
-  severities, and texts (`messages.go`); a `Message` prints as
-  `%PLIG-E-NOTIMPL, ...` with the line quoted and a caret under the
-  column; a `List` collects a compilation's messages, says whether it
-  failed (an E or F message), and makes the closing `%PLIG-I-SUMMARY`,
-  written only when there was something to report.
+- **The driver**, `internal/pli` (`compile.go`). `Compile(Options,
+  []File) Result` runs one compilation, either of one file or of several
+  files that the command joined with `+`. It returns the text of the
+  MACRO file and the messages. The history of the driver is as follows:
+  - In Phase 119, the driver ran only the source pass. It wrote every
+    line that it read as a numbered comment, producing a module that
+    MACRO assembled to nothing.
+  - Since Phase 120, it runs every pass except the optimizer (the
+    preprocessor since Phases 121 and 122). The MACRO file holds the
+    code of the program, with each source line as a comment before its
+    code.
+  - Since Phase 132, each source line comment is placed in the routine
+    whose code the line starts, numbered as the listing numbers it, with
+    repeat marks (`codegen/source.go`).
+
+  The MACRO file is laid out by the `Writer` and `Code` types of
+  `internal/macgen` (since Phase 120), which the FORTRAN code generator
+  uses too. The `macgen` package also holds the branch passes that the
+  PL/I optimizer shares (section 15).
+- **The messages**, `internal/pli/diag`. One table holds the identifier,
+  severity, and text of every message (`messages.go`). A `Message`
+  prints as `%PLIG-E-NOTIMPL, ...`, with the source line quoted and a
+  caret under the column. A `List` collects the messages of a
+  compilation and reports whether the compilation failed (that is,
+  whether there was an E or F message). It also produces the closing
+  `%PLIG-I-SUMMARY` message, which is written only when there was
+  something to report.
 - **The source pass**, `internal/pli/source` (section 3).
-- **The command**, `internal/dclcmd/pli.go`: it reads the sources from a
-  volume or the host, gives the compiler an `Opener` that finds
-  `%INCLUDE` files (`pliIncludes`), and writes the outputs. Since Phase
-  132 that is the object by default, as VAX-11 PL/I's: `pliobject.go`
-  hands the compiler's lines to govax's MACRO (`internal/asm`) in memory
-  (`compiledobject.go`, which the FORTRAN command shares since Phase 138),
-  with the system macro library, and writes the object with the MACRO
-  command's own writer (`writeObjectModule`), its language processor
-  header `GOVAX PL/I`. Any message from that assembly is a COMPILERBUG,
-  reported before anything is written. `/MACRO` writes the MACRO file
-  too. An object writer of the compiler's own would be an assembler
-  again: the code generator's operands are MACRO text. The compiler
-  never touches a file itself.
+- **The command**, `internal/dclcmd/pli.go`. The command does the
+  following:
+  - It reads the sources from a volume or from the host.
+  - It gives the compiler an `Opener` that finds `%INCLUDE` files
+    (`pliIncludes`).
+  - It writes the outputs. Since Phase 132, the default output is the
+    object file, as with the VAX-11 PL/I command. `pliobject.go` hands
+    the lines of the compiled program to the govax MACRO assembler
+    (`internal/asm`) in memory, with the system macro library
+    (`compiledobject.go`, which the FORTRAN command has also shared
+    since Phase 138). It then writes the object file with the writer
+    that the MACRO command uses (`writeObjectModule`), with the language
+    processor header `GOVAX PL/I`.
 
-### How PLIGRTL is built and found
+  Any message from that assembly is a COMPILERBUG, reported before
+  anything is written. The `/MACRO` qualifier writes the MACRO file as
+  well. An object writer belonging to the compiler would amount to a
+  second assembler, because the operands of the code generator are MACRO
+  text. The compiler itself never touches a file.
 
-PLIGRTL is built the way a VMS programmer would build a shareable
-image, but by Go code, so the build is part of `go generate` and the
+### Building and locating PLIGRTL
+
+PLIGRTL is built the way a VMS programmer would build a shareable image,
+but by Go code. As a result, the build is part of `go generate`, and the
 result is the same on every machine:
 
 ```text
@@ -191,133 +223,149 @@ result is the same on every machine:
                          plirtl.opt (clusters, GSMATCH) --+
 ```
 
-`internal/rtlbuild` does this for both run-time libraries: given a
-`Library` (its name, options file, sources, and a fixed link time), it
-assembles each module with `internal/asm` and links them with
-`internal/link`, as `LINK/SHAREABLE/NOSYSLIB` would. `go generate
-./internal/plirtl` (the `mkplirtl` command) writes the result to
-`plirtl.exe`, which is committed and embedded in govax; a test,
-`TestCommittedImage`, builds it again and checks that nothing changed, so
-the committed image can't drift from its sources.
+The `internal/rtlbuild` package performs this build for both run-time
+libraries. It receives a `Library` (its name, options file, sources, and
+a fixed link time), assembles each module with `internal/asm`, and links
+the modules with `internal/link`, as `LINK/SHAREABLE/NOSYSLIB` would. The
+command `go generate ./internal/plirtl` (the `mkplirtl` command) writes
+the result to `plirtl.exe`, which is committed and embedded in govax. A
+test, `TestCommittedImage`, builds the image again and checks that
+nothing changed, so that the committed image cannot drift from its
+sources.
 
 The first module in the image is the **transfer vector**
-(`plirtl_vector.mar`): one small entry per routine, each an entry mask
-and a jump to the routine. A program linked against the library calls
-the entry, never the routine, so the routines can move as the library
-grows while every entry stays where it was. That, with `GSMATCH=LEQUAL`
-in the options file, is what lets a program linked today run with a
-later library. The vector holds 87 entries, at offsets 0 to 688 (PLI-MANUAL.md's
-chapter 14 lists every one with its arguments): `PLIG$VERSION`
-(offset 0), `PLIG$STOP` (8), the first PUT LIST's calls, `PLIG$PUT_BEGIN`
-(16), `PLIG$PUT_ITEM` (24), and `PLIG$PUT_END` (32), which a program
-compiled before files were written calls for PUT LIST to SYSPRINT, in
-`plirtl_stream.mar` (section 12); the conversions between packed decimal
-and floating point the VAX has no instruction for, `PLIG$CVT_PF` (40)
-and `PLIG$CVT_FP` (48), in `plirtl_convert.mar`; the operations on
-bit strings longer than a longword, `PLIG$BIT_MOVE` (56), `PLIG$BIT_OP`
-(64), `PLIG$BIT_CMP` (72), and `PLIG$BIT_ANY` (80), in
-`plirtl_bits.mar`; and the conversions between numbers, characters, and
-bits, `PLIG$CVT_TEXT` (88), `PLIG$CVT_FROM_TEXT` (96),
-`PLIG$CVT_BITS_TO_L` (104), `PLIG$CVT_L_TO_BITS` (112),
-`PLIG$CVT_BITS_TEXT` (120), and `PLIG$CVT_TEXT_BITS` (128), in
-`plirtl_convert.mar`; and the pictures', `PLIG$PIC_EDIT` (136),
-`PLIG$PIC_VALUE` (144), and `PLIG$PIC_VALID` (152), in
-`plirtl_picture.mar`; and the string built-ins', `PLIG$INDEX` (160),
-`PLIG$SEARCH` (168), `PLIG$VERIFY` (176), `PLIG$COPY` (184),
-`PLIG$TRANSLATE` (192), and `PLIG$TRIM` (200), in `plirtl_string.mar`;
-`PLIG$ERROR` (208), in `plirtl_control.mar`; ALLOCATE's and FREE's,
-`PLIG$ALLOCATE` (216) and `PLIG$FREE` (224), in `plirtl_storage.mar`; and
-the conditions', `PLIG$ON` (232), `PLIG$REVERT` (240), `PLIG$HANDLER`
-(248), `PLIG$RESIGNAL` (256), `PLIG$ONCODE` (264), `PLIG$ONFILE` (272),
-`PLIG$ONKEY` (280), `PLIG$MAIN_HANDLER` (296), and `PLIG$FINISH` (304), in
-`plirtl_condition.mar`, and the non-local GOTO's, `PLIG$GOTO` (288), in
-`plirtl_goto.mar` (section 11); and stream I/O's (section 12),
-`PLIG$IO_BEGIN` (312), `PLIG$IO_PUT` (320), `PLIG$IO_END` (328), and
-`PLIG$IO_GET` (352), in `plirtl_stream.mar`, `PLIG$OPEN` (336) and
-`PLIG$CLOSE` (344), in `plirtl_file.mar`, and `PLIG$LINENO` (360),
-`PLIG$PAGENO` (368), and `PLIG$SET_PAGENO` (376), in `plirtl_print.mar`;
-record I/O's (section 13), READ, WRITE, REWRITE, and DELETE (384 to 408)
-in `plirtl_record.mar` and the file-handling built-in subroutines (416 to
-456) in `plirtl_filebif.mar`; GET and PUT DATA's (464 to 488, section 18)
-in `plirtl_data.mar`; DATE and TIME (496, 504) and IBM's string,
-DATETIME, and CONVERSION built-ins (512 to 584, section 19); and complex
-arithmetic's (592 to 688, section 20) in `plirtl_complex.mar`.
-A routine one module calls in another without its
-being part of the interface, as PUT LIST calls `PLIG$$EDIT_NUMBER`, has
-a global name with two dollar signs and no vector entry.
+(`plirtl_vector.mar`). It holds one small entry for each routine, made
+up of an entry mask and a jump to the routine. A program linked against
+the library calls the entry, never the routine itself. As a result, the
+routines can move as the library grows, while every entry stays where it
+was. This, together with `GSMATCH=LEQUAL` in the options file, is what
+lets a program linked today run with a later version of the library.
 
-When RUN activates a program, or LINK resolves its symbols, the library
-is looked for where VMS would look: a logical name `PLIGRTL`, then
-`SYS$SHARE:PLIGRTL.EXE`, then the host library directory. Only if
-none of those has it is the built-in image used. That last step is a
-table, `internal/builtinimage`'s `Images`: each row an image's name, the
-symbol prefix LINK asks it about (`PLIG$`), and its bytes. FTNRTL is the
-table's first row and PLIGRTL its second. Because the built-in copy
-comes last, anyone can change the MACRO sources on the system volume,
-run `SYS$SOURCES:BUILDPLIGRTL.COM`, and their own build is used from then
-on.
+The vector holds 87 entries, at offsets 0 to 688. Chapter 14 of
+PLI-MANUAL.md lists every entry with its arguments. The entries are
+grouped as follows:
+
+| Offsets | Entries | Module | Purpose |
+| --- | --- | --- | --- |
+| 0, 8 | `PLIG$VERSION`, `PLIG$STOP` | `plirtl_control.mar` | Version; STOP |
+| 16 to 32 | `PLIG$PUT_BEGIN` (16), `PLIG$PUT_ITEM` (24), `PLIG$PUT_END` (32) | `plirtl_stream.mar` | The first PUT LIST calls, which a program compiled before files were implemented calls for PUT LIST to SYSPRINT (section 12) |
+| 40, 48 | `PLIG$CVT_PF`, `PLIG$CVT_FP` | `plirtl_convert.mar` | Conversions between packed decimal and floating point, for which the VAX has no instruction |
+| 56 to 80 | `PLIG$BIT_MOVE` (56), `PLIG$BIT_OP` (64), `PLIG$BIT_CMP` (72), `PLIG$BIT_ANY` (80) | `plirtl_bits.mar` | Operations on bit strings longer than a longword |
+| 88 to 128 | `PLIG$CVT_TEXT` (88), `PLIG$CVT_FROM_TEXT` (96), `PLIG$CVT_BITS_TO_L` (104), `PLIG$CVT_L_TO_BITS` (112), `PLIG$CVT_BITS_TEXT` (120), `PLIG$CVT_TEXT_BITS` (128) | `plirtl_convert.mar` | Conversions between numbers, characters, and bits |
+| 136 to 152 | `PLIG$PIC_EDIT` (136), `PLIG$PIC_VALUE` (144), `PLIG$PIC_VALID` (152) | `plirtl_picture.mar` | Pictures |
+| 160 to 200 | `PLIG$INDEX` (160), `PLIG$SEARCH` (168), `PLIG$VERIFY` (176), `PLIG$COPY` (184), `PLIG$TRANSLATE` (192), `PLIG$TRIM` (200) | `plirtl_string.mar` | String built-in functions |
+| 208 | `PLIG$ERROR` | `plirtl_control.mar` | |
+| 216, 224 | `PLIG$ALLOCATE`, `PLIG$FREE` | `plirtl_storage.mar` | ALLOCATE and FREE |
+| 232 to 280, 296, 304 | `PLIG$ON` (232), `PLIG$REVERT` (240), `PLIG$HANDLER` (248), `PLIG$RESIGNAL` (256), `PLIG$ONCODE` (264), `PLIG$ONFILE` (272), `PLIG$ONKEY` (280), `PLIG$MAIN_HANDLER` (296), `PLIG$FINISH` (304) | `plirtl_condition.mar` | Conditions (section 11) |
+| 288 | `PLIG$GOTO` | `plirtl_goto.mar` | Non-local GOTO (section 11) |
+| 312 to 328, 352 | `PLIG$IO_BEGIN` (312), `PLIG$IO_PUT` (320), `PLIG$IO_END` (328), `PLIG$IO_GET` (352) | `plirtl_stream.mar` | Stream I/O (section 12) |
+| 336, 344 | `PLIG$OPEN`, `PLIG$CLOSE` | `plirtl_file.mar` | Stream I/O (section 12) |
+| 360 to 376 | `PLIG$LINENO` (360), `PLIG$PAGENO` (368), `PLIG$SET_PAGENO` (376) | `plirtl_print.mar` | Stream I/O (section 12) |
+| 384 to 408 | READ, WRITE, REWRITE, and DELETE | `plirtl_record.mar` | Record I/O (section 13) |
+| 416 to 456 | The file-handling built-in subroutines | `plirtl_filebif.mar` | Record I/O (section 13) |
+| 464 to 488 | GET DATA and PUT DATA | `plirtl_data.mar` | Data-directed I/O (section 18) |
+| 496, 504 | DATE and TIME | `plirtl_control.mar` | Errata (section 19) |
+| 512 to 584 | The IBM string, DATETIME, and CONVERSION built-in functions | `plirtl_string.mar`, `plirtl_control.mar`, `plirtl_condition.mar` | Errata (section 19) |
+| 592 to 688 | Complex arithmetic | `plirtl_complex.mar` | Complex data (section 20) |
+
+Some routines in one module are called from another module without being
+part of the interface; for example, PUT LIST calls `PLIG$$EDIT_NUMBER`.
+Such a routine has a global name with two dollar signs, and no vector
+entry.
+
+When RUN activates a program, or LINK resolves its symbols, govax looks
+for the library where VMS would look, in the following order:
+
+1. the logical name `PLIGRTL`
+2. `SYS$SHARE:PLIGRTL.EXE`
+3. the host library directory
+4. the built-in image
+
+The built-in image is used only if none of the other locations has the
+library. That last step is a table, `Images` in `internal/builtinimage`.
+Each row holds the name of an image, the symbol prefix that LINK asks
+the image about (`PLIG$`), and the bytes of the image. FTNRTL is the
+first row of the table, and PLIGRTL is the second. Because the built-in
+copy comes last, anyone can change the MACRO sources on the system
+volume and run `SYS$SOURCES:BUILDPLIGRTL.COM`, and their own build is
+used from then on.
 
 ## 3. Source text and `%INCLUDE`
 
-The first pass, `internal/pli/source`, turns a source file into one
-sequence of characters for the passes after it. It does two jobs: it
-takes out comments, and it settles what a line end means. The rules are
-the 1983 manual's 7.2 and 7.4. The files `%INCLUDE` names are the
-preprocessor's to bring in (the end of this section).
+The first pass, `internal/pli/source`, converts a source file into a
+single sequence of characters for the passes that follow. It has two
+jobs: it removes comments, and it decides what each line end means. The
+rules are those of sections 7.2 and 7.4 of the 1983 manual. The
+preprocessor, not this pass, brings in the files that `%INCLUDE` names
+(see the end of this section).
 
-**Why a pass of its own?** A lexer wants to look at characters and say
-"this is a name, this is a number." It doesn't want to know that the
-characters came from a file included by another, that a comment ran
-across two lines, or which column a character was in. But the messages a compiler writes
-must know exactly that, to quote the line the programmer wrote and point
-at the right column. So the source pass hands on a `Text` with two
-parallel slices: `Chars`, the characters, and `Pos`, where each one came
-from (its `Line`, which knows its file and number, and its column). Any
-later pass that has the index of a character can say where it was
-written.
+**Why a separate pass?** A lexer needs to look at characters and decide
+"this is a name, this is a number." It does not need to know that the
+characters came from a file included by another file, that a comment ran
+across two lines, or which column a character was in. The messages that
+a compiler writes, however, need exactly that information, to quote the
+line that the programmer wrote and to point at the right column. The
+source pass therefore hands on a `Text` with two parallel slices:
 
-**Reading a file as cells.** `newFrame` turns a file into one long slice
-of cells, each a character and its position, every line's characters
-followed by a newline cell. A comment or a string can then be scanned
-across lines as simply as within one: the scanner just walks the slice.
-The main loop (`readFile`) looks at each cell and does one of three
-things: `/*` starts a comment, an apostrophe starts a string, and
-anything else is copied to the `Text` as it is, `%` statements included.
+- `Chars`, the characters.
+- `Pos`, the origin of each character: its `Line` (which knows its file
+  and line number) and its column.
+
+Any later pass that has the index of a character can report where that
+character was written.
+
+**Reading a file as cells.** `newFrame` converts a file into one long
+slice of cells. Each cell holds a character and its position, and the
+characters of every line are followed by a newline cell. The scanner can
+then scan a comment or a string across lines as simply as within one
+line, by walking the slice. The main loop (`readFile`) examines each
+cell and takes one of three actions:
+
+- `/*` starts a comment.
+- An apostrophe starts a string.
+- Anything else, including `%` statements, is copied to the `Text`
+  unchanged.
 
 **Comments** become one blank, at the position of their `/*`, because a
 comment separates tokens (`DECLARE/*COUNTER*/A` declares `A`). The
-scanner finds the first `*/` after the `/*`, which is why PL/I's
-comments don't nest. A comment that runs to the end of the file is
-reported there, `UNCLOSEDCOMMENT`, rather than swallowing a file joined
+scanner finds the first `*/` after the `/*`, which is why PL/I comments
+do not nest. A comment that runs to the end of the file is reported
+there, as `UNCLOSEDCOMMENT`, rather than absorbing a file that is joined
 to it with `+`.
 
-**Line ends** become newline characters, which the lexer will treat as
-blanks: PL/I is free-form, and a statement may span lines. The one
-exception is inside a string constant, the only token that may span
-lines: the source pass drops the line end, and the string goes on with
-the next line's first column. To do that it has to know where strings
-start and end, so it scans them, an apostrophe to the next lone
-apostrophe (two together are one apostrophe inside the string). It
-leaves the doubled apostrophes for the lexer to turn into one.
+**Line ends** become newline characters, which the lexer treats as
+blanks. PL/I is free-form, and a statement may span lines. The one
+exception is a string constant, which is the only token that may span
+lines. Inside a string, the source pass drops the line end, and the
+string continues in the first column of the next line. To do that, the
+pass has to know where strings start and end, so it scans each one from
+an apostrophe to the next lone apostrophe. (Two apostrophes together are
+one apostrophe inside the string.) The pass leaves the doubled
+apostrophes for the lexer to convert to one.
 
-**`%INCLUDE 'file';`** may stand anywhere, between statements or in the
-middle of one, and brings another file's text in where it stands. It is
-the preprocessor's to obey (`internal/pli/prep`, `include.go`), because
-a `%INCLUDE` in a branch of `%IF` that isn't taken mustn't be read at
-all, and only the preprocessor knows which branches are taken. So the
-preprocessor drives the reading (`input.go`): it reads the first file
-the command named, through this pass and the lexer, and hands out its
-tokens; at an `%INCLUDE` it asks its `Opener` for the file (the command's
-Opener finds a name without a type as `.PLI`, in the including file's
-directory), reads it the same way, with a depth one more than the file
-that included it, and hands out its tokens before going on with the rest
-of the including file. At the end of a file the command named, it reads
-the next one joined to it by `+`. At most four levels of `%INCLUDE` are
-allowed (`MaxIncludeDepth`, the manual's limit). A file that can't be
-read, or a fifth level, is a fatal message (`INCLOPEN`, `INCLDEPTH`), and
-reading stops.
+**`%INCLUDE 'file';`** may appear anywhere, between statements or in the
+middle of one, and brings in the text of another file at that point. The
+preprocessor carries it out (`internal/pli/prep`, `include.go`), because
+an `%INCLUDE` in a branch of `%IF` that is not taken must not be read at
+all, and only the preprocessor knows which branches are taken. The
+preprocessor therefore drives the reading (`input.go`), as follows:
 
-Here it is on a small program. SIEVE.PLI:
+1. It reads the first file that the command named, through this pass and
+   the lexer, and hands out the tokens of that file.
+2. At an `%INCLUDE`, it asks its `Opener` for the file. The `Opener`
+   that the command supplies looks for a name without a file type as a
+   `.PLI` file, in the directory of the including file.
+3. It reads the included file the same way, with a depth one greater
+   than that of the file that included it, and hands out its tokens.
+   It then continues with the rest of the including file.
+4. At the end of a file that the command named, it reads the next file
+   joined to it by `+`.
+
+At most four levels of `%INCLUDE` are allowed (`MaxIncludeDepth`, the
+limit in the manual). A file that cannot be read, or a fifth level,
+produces a fatal message (`INCLOPEN`, `INCLDEPTH`), and reading stops.
+
+The following example shows the pass on a small program, SIEVE.PLI:
 
 ```pli
 SIEVE: PROCEDURE OPTIONS(MAIN);   /* primes
@@ -327,46 +375,53 @@ SIEVE: PROCEDURE OPTIONS(MAIN);   /* primes
 END SIEVE;
 ```
 
-and LIMITS.PLI:
+The included file is LIMITS.PLI:
 
 ```pli
 DECLARE LIMIT FIXED BINARY(31) STATIC INITIAL(100);
 ```
 
-SIEVE.PLI's `Text`, as a Go string, is:
+The `Text` for SIEVE.PLI, written as a Go string, is:
 
 ```text
 "SIEVE: PROCEDURE OPTIONS(MAIN);    \n%INCLUDE 'LIMITS';\n    PUT SKIP LIST('DONE');\nEND SIEVE;\n"
 ```
 
-The comment is one blank, and line 1's line end went with it, since it
-was inside the comment. The `%INCLUDE` statement is still there, for the
-preprocessor; LIMITS.PLI is a `Text` of its own, read only when the
-preprocessor obeys the statement. Each token remembers its `Text`
-(`lex.Token.Source`) and where its first character came from: the `P` of
-`PROCEDURE` is SIEVE.PLI line 1, column 8; the `D` of `DECLARE` is
-LIMITS.PLI line 1, column 1; the `P` of `PUT` is SIEVE.PLI line 4, column
-5. The parser sees `SIEVE : PROCEDURE ... ; DECLARE LIMIT ... ; PUT ...`,
-the `%INCLUDE` gone and LIMITS.PLI's tokens in its place.
+The comment is now one blank. The line end of line 1 went with it,
+because it was inside the comment. The `%INCLUDE` statement is still
+present, for the preprocessor. LIMITS.PLI is a separate `Text`, read only
+when the preprocessor carries out the statement.
 
-As it hands out each file's tokens, the preprocessor records the lines
-they came from (`prep.Output.Lines`): every line in the order it was
-read, an included file's lines after the line that included them, each
-knowing how deep its file is included. The driver writes them into the
-MACRO file as comments (`;1   1  DECLARE LIMIT ...` for a line included
-one deep), and the listing (section 16) is made from the same lines.
+Each token remembers its `Text` (`lex.Token.Source`) and the origin of
+its first character:
 
-**The preprocessor's place.** PL/I's other `%` statements (`%DECLARE`,
-`%IF`, `%DO`, `%REPLACE`, ...) are a small programming language that
-runs at compile time and rewrites the program's text. That is the
-preprocessor's work, a pass of its own between the lexer and the parser
-(Decision 5), which section 6 describes.
+- The `P` of `PROCEDURE` is SIEVE.PLI line 1, column 8.
+- The `D` of `DECLARE` is LIMITS.PLI line 1, column 1.
+- The `P` of `PUT` is SIEVE.PLI line 4, column 5.
+
+The parser sees `SIEVE : PROCEDURE ... ; DECLARE LIMIT ... ; PUT ...`,
+with the `%INCLUDE` removed and the tokens of LIMITS.PLI in its place.
+
+As it hands out the tokens of each file, the preprocessor records the
+lines that they came from (`prep.Output.Lines`). Every line is recorded
+in the order in which it was read, with the lines of an included file
+after the line that included them. Each line knows how deeply its file
+is included. The driver writes these lines into the MACRO file as
+comments (`;1   1  DECLARE LIMIT ...` for a line included one level
+deep), and the listing (section 16) is produced from the same lines.
+
+**The role of the preprocessor.** The other PL/I `%` statements
+(`%DECLARE`, `%IF`, `%DO`, `%REPLACE`, and so on) form a small
+programming language that runs at compile time and rewrites the text of
+the program. That work belongs to the preprocessor, a separate pass
+between the lexer and the parser (Decision 5), which section 6
+describes.
 
 ## 4. One program through every pass
 
-This section follows one small program from its text to the lines it
-prints, a pass at a time, showing what each pass makes of it. The
-program is the one the user's manual starts with, SQUARES.PLI:
+This section follows one small program from its source text to the lines
+that it prints, one pass at a time, and shows what each pass produces
+from it. The program is the first one in the user's manual, SQUARES.PLI:
 
 ```pli
 SQUARES: PROCEDURE OPTIONS(MAIN);
@@ -377,33 +432,42 @@ SQUARES: PROCEDURE OPTIONS(MAIN);
 END SQUARES;
 ```
 
-Every picture below is real: each pass's package has the program in its
-`testdata` directory as `squares.pli`, beside the pass's output for it,
-and the pass's tests compare the two (`go test ./internal/pli/lex
--update` and the like rewrite them after a deliberate change). Each pass
-has a `doc.go` that explains it at more length.
+Every display below is real output. The package of each pass holds the
+program in its `testdata` directory as `squares.pli`, beside the output
+of the pass for it, and the tests of the pass compare the two. After a
+deliberate change, `go test ./internal/pli/lex -update` (and the
+equivalent command for each pass) rewrites the expected output. Each
+pass has a `doc.go` file that explains it at greater length.
 
-The compiler as it stands compiles a subset of the language, chosen so
-that every pass has something to do: one external procedure with
-`OPTIONS(MAIN)`; `FIXED BINARY(p)` and `CHARACTER(n)` variables in the
-frame, with `INITIAL`; assignment; `+ - * /`, comparisons, and `& | ^`;
-`IF`, `DO;`, `DO WHILE`, and `DO i = m TO n BY k`; `PUT [SKIP] LIST`;
-`RETURN`, `STOP`, and `%INCLUDE`. Anything else the parser recognizes
-and semantic analysis reports as not implemented yet, by name
-(`%PLIG-E-NOTIMPL, the FLOAT attribute is not implemented yet`), so the
-compiler never writes wrong code for something it doesn't know.
+When this section was written, the compiler compiled a subset of the
+language, chosen so that every pass had something to do:
+
+- one external procedure with `OPTIONS(MAIN)`
+- `FIXED BINARY(p)` and `CHARACTER(n)` variables in the frame, with
+  `INITIAL`
+- assignment
+- `+ - * /`, comparisons, and `& | ^`
+- `IF`, `DO;`, `DO WHILE`, and `DO i = m TO n BY k`
+- `PUT [SKIP] LIST`
+- `RETURN`, `STOP`, and `%INCLUDE`
+
+The parser recognized anything else, and semantic analysis reported it
+by name as not yet implemented (`%PLIG-E-NOTIMPL, the FLOAT attribute is
+not implemented yet`). In this way, the compiler never generates wrong
+code for something that it does not know.
 
 ### 4.1 Source text
 
-The source pass (section 3) has little to do here: no comments, no
-`%` statements. It makes the file one `Text`, its line ends newline
-characters, each character remembering its line and column.
+The source pass (section 3) has little to do here, because the program
+has no comments and no `%` statements. The pass converts the file into
+one `Text`, with its line ends as newline characters, and each character
+remembering its line and column.
 
 ### 4.2 The lexer: characters into tokens
 
-`internal/pli/lex` reads the `Text` a character at a time and groups the
-characters into **tokens**. The first lines of its output for SQUARES,
-each token's line and column, kind, and value:
+`internal/pli/lex` reads the `Text` one character at a time and groups
+the characters into **tokens**. The first lines of its output for
+SQUARES show the line and column, kind, and value of each token:
 
 ```text
 1:1    identifier   SQUARES
@@ -424,23 +488,27 @@ each token's line and column, kind, and value:
 2:31   ;
 ```
 
-Two things stand out. First, `PROCEDURE`, `DECLARE`, and `FIXED` are
-plain identifiers. PL/I reserves no words: a variable may be named `IF`
-or `END`, and `IF IF = THEN THEN THEN = ELSE;` is a legal statement. So
-the lexer can't know whether a word is a keyword; it leaves that to the
-parser, which asks `Token.Is("DECLARE")` only where a keyword may stand.
-Second, a number keeps its **precision** and **scale**, its count of
-digits and the count after a decimal point (`p=2 q=0` for 31), because
-in PL/I a constant's type comes from how it was written: `31` is FIXED
-DECIMAL(2,0), and `31.0` would be FIXED DECIMAL(3,1).
+Two things stand out:
+
+- `PROCEDURE`, `DECLARE`, and `FIXED` are plain identifiers. PL/I
+  reserves no words. A variable may be named `IF` or `END`, and
+  `IF IF = THEN THEN THEN = ELSE;` is a legal statement. The lexer
+  therefore cannot know whether a word is a keyword. It leaves that
+  decision to the parser, which calls `Token.Is("DECLARE")` only where a
+  keyword may appear.
+- A number keeps its **precision** and **scale**: its count of digits,
+  and the count of digits after the decimal point (`p=2 q=0` for 31). In
+  PL/I, the type of a constant comes from how it was written: `31` is
+  FIXED DECIMAL(2,0), and `31.0` would be FIXED DECIMAL(3,1).
 
 ### 4.3 The parser: tokens into a tree
 
-`internal/pli/parse` is a **recursive-descent** parser: a Go function per
-construct, each calling the others for the parts it holds. `do` parses a
-DO statement by calling `expression` for its start and limit and `group`
-for the statements up to its END. It makes a **syntax tree**
-(`internal/pli/ast`), whose dump for SQUARES is:
+`internal/pli/parse` is a **recursive-descent** parser. It has one Go
+function for each construct, and each function calls the others for the
+parts that the construct contains. For example, `do` parses a DO
+statement by calling `expression` for its start and limit, and `group`
+for the statements up to its END. The parser produces a **syntax tree**
+(`internal/pli/ast`). Its dump for SQUARES is:
 
 ```text
 1:1    PROCEDURE SQUARES OPTIONS(MAIN)
@@ -452,32 +520,38 @@ for the statements up to its END. It makes a **syntax tree**
 6:1    END SQUARES
 ```
 
-The indentation is the tree's shape: the DO statement owns the PUT, the
-procedure owns the DO. The parentheses round `I * I` are the dump's way
-of showing a node of the tree, an Infix node holding the operator and
-two Name nodes; the program had none.
+The indentation shows the shape of the tree: the DO statement owns the
+PUT, and the procedure owns the DO. The parentheses around `I * I` are
+how the dump shows a node of the tree, an Infix node that holds the
+operator and two Name nodes. The program itself had no parentheses.
 
-Since no word is reserved, the parser decides what a statement is by its
-shape. A statement that begins with a reference followed by `=` or a
-comma is an assignment (`assignmentAhead`); otherwise its first word
-names it. `DO I = 1 TO 5;` begins with `DO`, followed by `I`, not by
-`=`, so it is a DO statement; `DO = 1;` would assign to a variable named
-DO. Inside the DO, the expression `1` ends at `TO`, because an
-identifier can't follow an operand in an expression. The same fact
-settles `IF (A) = B THEN ...`, which begins like an assignment to an
-array named IF: a THEN after an operand, at parenthesis level 0, can't
-be in an assignment's expression, so the statement is an IF
-(`thenAfterOperand`); `IF(1) = 2;` and `IF(1) = THEN;` stay
-assignments.
+Because no word is reserved, the parser decides what a statement is from
+its shape:
 
-The tree says only what was written, never what it means. `I` is a
-Name; whether it is a variable, and of what type, is the next pass's
-question. `FIXED BINARY(31)` is kept as two words with an argument, not
-yet a type.
+- A statement that begins with a reference followed by `=` or a comma is
+  an assignment (`assignmentAhead`).
+- Otherwise, the first word of the statement names it.
+
+`DO I = 1 TO 5;` begins with `DO`, followed by `I` rather than `=`, so it
+is a DO statement. `DO = 1;` would assign to a variable named DO. Inside
+the DO, the expression `1` ends at `TO`, because an identifier cannot
+follow an operand in an expression.
+
+The same fact settles `IF (A) = B THEN ...`, which begins like an
+assignment to an array named IF. A THEN after an operand, at parenthesis
+level 0, cannot be part of the expression of an assignment, so the
+statement is an IF (`thenAfterOperand`). `IF(1) = 2;` and
+`IF(1) = THEN;` remain assignments.
+
+The tree records only what was written, never what it means. `I` is a
+Name. Whether it is a variable, and of what type, is a question for the
+next pass. `FIXED BINARY(31)` is kept as two words with an argument; it
+is not yet a type.
 
 ### 4.4 Semantic analysis: names and types
 
-`internal/pli/sema` gives the tree its meaning. Its dump of SQUARES:
+`internal/pli/sema` assigns the tree its meaning. Its dump of SQUARES
+is:
 
 ```text
 1:1    PROCEDURE SQUARES OPTIONS(MAIN) frame 4
@@ -488,43 +562,45 @@ yet a type.
 6:1    END SQUARES
 ```
 
-Each line of it is a rule of the language applied:
+Each line of the dump shows a rule of the language being applied:
 
 - **The symbol table.** The procedure is a **block**, and a block has a
-  table of the names declared in it. A DECLARE applies to its whole
-  block wherever it stands, so sema reads every DECLARE first, then the
-  statements. `I` is a `Symbol` of type FIXED BINARY(31), AUTOMATIC
-  (the default), and so it lives in the procedure's stack frame: at -4,
-  four bytes below the frame pointer FP. The frame is 4 bytes so far.
-  Had the program used a name it never declared, sema would have
-  declared it FIXED BINARY(31) where it was first used, with a warning
-  (`%PLIG-W-IMPLICIT`), as the manual's default rule says.
-- **Constants converted.** The integer constants `1` and `5` are FIXED
-  DECIMAL(1), as the lexer saw them. Where a decimal constant meets
-  binary (here, a controlled DO's start and limit for a binary
-  variable), sema converts it now, while compiling, so the later passes
-  see only binary arithmetic. A decimal precision p converts to binary
-  precision 1+⌈3.32·p⌉, so DECIMAL(1) is BINARY(5), and the dump shows
-  `1:BIN(5)`.
-- **Derived precision.** `I*I` is an operation, and its type is
-  derived from its operands': BINARY, since they are, with a precision
-  of 1+p₁+p₂ for a product, never more than 31. That is 1+31+31, so 31:
-  `(I * I):BIN(31)`. The VAX manuals don't give the rule; it is IBM's
-  RULES(ANS) rule, chosen by the Phase 120 survey. It matters to what
-  the program prints: PUT LIST writes a value in a width set by its
-  type's precision, not by its value.
-- **SKIP's count.** `SKIP` alone is `SKIP(1)`.
+  table of the names declared in it. A DECLARE statement applies to its
+  whole block, wherever it appears, so sema reads every DECLARE first and
+  then the other statements. `I` is a `Symbol` of type FIXED BINARY(31),
+  AUTOMATIC (the default), so it lives in the stack frame of the
+  procedure: at -4, four bytes below the frame pointer FP. The frame is
+  4 bytes so far. If the program had used a name that it never declared,
+  sema would have declared it FIXED BINARY(31) where it was first used,
+  with a warning (`%PLIG-W-IMPLICIT`), as the default rule in the manual
+  specifies.
+- **Converted constants.** The integer constants `1` and `5` are FIXED
+  DECIMAL(1), as the lexer saw them. Where a decimal constant meets a
+  binary value (here, the start and limit of a controlled DO for a binary
+  variable), sema converts the constant at compile time, so that the
+  later passes see only binary arithmetic. A decimal precision p converts
+  to the binary precision 1+⌈3.32·p⌉, so DECIMAL(1) becomes BINARY(5),
+  and the dump shows `1:BIN(5)`.
+- **Derived precision.** `I*I` is an operation, and its type is derived
+  from the types of its operands. It is BINARY, because they are, with a
+  precision of 1+p₁+p₂ for a product, never more than 31. That is
+  1+31+31, so the result is 31: `(I * I):BIN(31)`. The VAX manuals do not
+  give this rule. It is the IBM RULES(ANS) rule, chosen by the Phase 120
+  survey. It affects what the program prints, because PUT LIST writes a
+  value in a width set by the precision of its type, not by the value
+  itself.
+- **The SKIP count.** `SKIP` alone is `SKIP(1)`.
 
-When something is wrong, sema reports it once, where it stands, and
-makes the expression a "broken" one, which every rule passes over
-silently; so one mistake deep in an expression gives one message, not
-one for every operation round it.
+When something is wrong, sema reports it once, where it occurs, and marks
+the expression as "broken". Every rule skips a broken expression
+silently, so one mistake deep in an expression produces one message, not
+one for every operation around it.
 
 ### 4.5 Lowering: the IR
 
-After sema the program still reads like PL/I: a DO owns its statements,
-a PUT holds a list. `internal/pli/ir` turns it into a form that writes
-every step down, the **intermediate representation**:
+After sema, the program still reads like PL/I: a DO owns its statements,
+and a PUT holds a list. `internal/pli/ir` converts it into a form that
+writes down every step, the **intermediate representation**:
 
 ```text
 static SYSPRINT  external SYSPRINT  44 bytes  the file SYSPRINT's block: its control block's address, then its description
@@ -567,65 +643,79 @@ B4:  ; after the DO
   return 1.L
 ```
 
-A **static** is storage outside every frame: here SYSPRINT's **file
-block**, which the program names but doesn't declare (section 12), a
-section of its own named for the file, with the file's name in it.
+A **static** is storage outside every frame. Here it is the **file
+block** for SYSPRINT, which the program names but does not declare
+(section 12). The file block is a program section of its own, named for
+the file, and it contains the name of the file.
 
-A **routine** is a block of the program, here the only one. Its frame
-holds **slots**: `I`, where sema put it; `$ONTABLE`, the ON-unit table
-every main procedure has (section 11); and three temporaries lowering
-added beneath them. Its constant data are **datums**, which will go in
-read-only storage, each made once however many statements use it.
+A **routine** is a block of the program; here there is only one. Its
+frame holds the following **slots**:
 
-The code is **basic blocks**, B1 to B4: runs of statements with no
-jumps into their middle, each ended by a **terminator** that says where
-control goes next (`jump`, `branch`, `return`). This is where PL/I's
-rules become explicit:
+- `I`, where sema placed it.
+- `$ONTABLE`, the ON-unit table that every main procedure has
+  (section 11).
+- Three temporaries that lowering added beneath them.
 
-- **The DO loop.** The manual (14.1.4) defines a controlled DO by an
-  expansion: evaluate the start, limit, and step once; set the variable;
-  test it before each pass; add the step after it. Lowering writes that
-  expansion: B1 sets `I` to 1, B2 tests it against 5, B3 is the body
-  ending with `I = I + 1`, and B4 comes after. A limit that isn't a
-  constant would be computed once into a slot of its own, held until
-  the loop ends, so that changing the variables it was computed from
-  doesn't change it.
-- **PUT LIST.** PUT is PLIGRTL's work, so it becomes calls:
-  `PLIG$IO_BEGIN` with the statement's **state** ($T1, 96 bytes of the
-  frame the library keeps its place in), its control bits (19: PUT,
-  LIST, SKIP), the file's block, and the SKIP count; `PLIG$IO_PUT` once
-  per item; then `PLIG$IO_END`. Each item goes by a **descriptor**, the
-  VAX calling standard's way of passing a value with its type: here
-  class SD (scaled decimal), data type L (longword), 31 digits. The
-  digits are the precision, which is how the library learns how wide to
-  make the item. `I` lives in the frame, and so has no fixed address, so
-  its descriptor is built in the frame ($D1) at each use: a prototype
-  ($K1) copied in, then `I`'s address stored in it. `I*I` is computed
-  into a temporary ($T2) first and described the same way.
-- **The handler.** `sethandler` puts the main procedure's condition
-  handler in the frame, and the ON-unit table is set empty (section 11).
-- **The procedure's end** returns 1, SS$_NORMAL, to whoever called the
-  main procedure, which ends the image successfully.
+The constant data of the routine are **datums**, which go in read-only
+storage. Each datum is generated once, regardless of how many statements
+use it.
 
-The `; line n` entries say where each PL/I statement's code begins; the
-code generator writes the source lines there. Values are trees
-(`mul(I.L, I.L)`), not one operation per line, because the VAX's
-instructions take their operands straight from memory, and the code
-generator wants to see which operands it can name in place. `.L` says a
-value is a longword: every FIXED BINARY operation is done in longwords,
-a byte or word variable converted as it is read and the result
-converted back as it is stored.
+The code consists of **basic blocks**, B1 to B4. A basic block is a run
+of statements with no jumps into its middle, and each one ends with a
+**terminator** that specifies where control goes next (`jump`, `branch`,
+`return`). This is where the rules of PL/I become explicit:
 
-`ir.Check` verifies every routine lowering makes (every block ended,
-every slot inside the frame, every operand of the right width); a
-failure stops the compilation with `COMPILERBUG` rather than writing
-wrong code.
+- **The DO loop.** The manual (section 14.1.4) defines a controlled DO
+  by an expansion: evaluate the start, limit, and step once; set the
+  variable; test it before each iteration; and add the step after each
+  iteration. Lowering writes out that expansion. B1 sets `I` to 1, B2
+  tests it against 5, B3 is the body ending with `I = I + 1`, and B4
+  follows the loop. A limit that is not a constant would be computed
+  once into a slot of its own and held until the loop ends, so that
+  changing the variables it was computed from does not change it.
+- **PUT LIST.** PLIGRTL does the work of PUT, so the statement becomes
+  a series of calls:
+  1. `PLIG$IO_BEGIN`, with the **state** of the statement ($T1, 96
+     bytes of the frame in which the library keeps its place), its
+     control bits (19: PUT, LIST, SKIP), the file block, and the SKIP
+     count.
+  2. `PLIG$IO_PUT`, once for each item.
+  3. `PLIG$IO_END`.
+
+  Each item is passed by a **descriptor**, which is how the VAX calling
+  standard passes a value together with its type. Here the descriptor
+  is class SD (scaled decimal), data type L (longword), 31 digits. The
+  digits are the precision, which tells the library how wide to make the
+  item. `I` lives in the frame and so has no fixed address. Its
+  descriptor is therefore built in the frame ($D1) at each use: a
+  prototype ($K1) is copied in, and then the address of `I` is stored in
+  it. `I*I` is first computed into a temporary ($T2) and then described
+  the same way.
+- **The handler.** `sethandler` places the condition handler of the main
+  procedure in the frame, and the ON-unit table is set to empty
+  (section 11).
+- **The end of the procedure** returns 1, SS$_NORMAL, to the caller of
+  the main procedure, which ends the image successfully.
+
+The `; line n` entries mark where the code of each PL/I statement
+begins, and the code generator writes the source lines there. Values are
+trees (`mul(I.L, I.L)`), not one operation per line, because VAX
+instructions take their operands directly from memory, and the code
+generator needs to see which operands it can name in place. The `.L`
+suffix marks a value as a longword. Every FIXED BINARY operation is done
+in longwords: a byte or word variable is converted as it is read, and the
+result is converted back as it is stored.
+
+`ir.Check` verifies every routine that lowering produces: every block
+ends with a terminator, every slot is inside the frame, and every operand
+has the right width. A failure stops the compilation with `COMPILERBUG`
+rather than generating wrong code.
 
 ### 4.6 The code generator: MACRO-32
 
 `internal/pli/codegen` chooses the VAX instructions and lays them out as
 a MACRO-32 file through `internal/macgen`, which the FORTRAN compiler
-uses too. After the header the driver writes, SQUARES.MAR is:
+also uses. After the header that the driver writes, SQUARES.MAR is:
 
 ```text
         $DSCDEF                         ; descriptor codes, DSC$K_
@@ -714,70 +804,75 @@ SQUARES.$1:                             ; after the DO
         .END    SQUARES
 ```
 
-Reading it from the top:
+The file reads as follows, from the top:
 
-- **The storage map** is a comment table of the frame, then each slot
-  defined as a symbol, its displacement from FP. The code can then say
-  `SQUARES.I(FP)`, which reads better than `-8(FP)`, and a person in the
-  debugger can examine `SQUARES.I`. Every name the routine owns is the
-  routine's name, a period, and the thing's name, so two procedures'
-  `I`s never clash.
-- **The file's block** is a program section of its own, named
-  SYSPRINT, overlaid (OVR) and global (GBL), so that every module that
-  names SYSPRINT shares one block, as FORTRAN's COMMON blocks are
-  shared: the control block's address (0 until the file is opened), the
-  file's attributes and ENVIRONMENT options (none declared), and its
-  name, for messages and for opening it (section 12).
-- **The constant data** go in `$PDATA`, a read-only psect. The
-  descriptor's prototype has address 0, filled in at each use.
-- **The entry.** `.ENTRY` makes SQUARES a procedure CALLS can call, with
-  an **entry mask**: the registers the procedure changes that its caller
-  expects kept (none here), and the IV and DV bits, which make integer
-  and decimal overflow trap. The VAX's `CALLS` builds the frame's top
-  (saving FP, AP, and the PC to return to); the compiler's `SUBL2
-  #120,SP` makes room below it for the 120 bytes of slots. A main
-  procedure then puts its condition handler, `PLIG$MAIN_HANDLER`, in
-  the frame's first longword, where VMS looks for one, and sets its
-  ON-unit table's count, at -4(FP), to 0 (section 11); at its END it
-  calls `PLIG$FINISH` before it returns.
+- **The storage map** is a comment table of the frame, followed by a
+  definition of each slot as a symbol whose value is its displacement
+  from FP. The code can then refer to `SQUARES.I(FP)`, which reads better
+  than `-8(FP)`, and a person using the debugger can examine `SQUARES.I`.
+  Every name that the routine owns is the name of the routine, a period,
+  and the name of the item, so the variables named `I` in two procedures
+  never clash.
+- **The file block** is a program section of its own, named SYSPRINT.
+  It is overlaid (OVR) and global (GBL), so that every module that names
+  SYSPRINT shares one block, in the same way that FORTRAN COMMON blocks
+  are shared. The block holds the following:
+  - the address of the control block (0 until the file is opened)
+  - the attributes and ENVIRONMENT options of the file (none declared)
+  - the name of the file, for messages and for opening it (section 12)
+- **The constant data** go in `$PDATA`, a read-only psect. The prototype
+  descriptor has address 0, which is filled in at each use.
+- **The entry.** `.ENTRY` makes SQUARES a procedure that CALLS can call.
+  The entry has an **entry mask**, which lists the registers that the
+  procedure changes and that its caller expects to be preserved (none
+  here). The mask also sets the IV and DV bits, which make integer and
+  decimal overflow trap. The VAX `CALLS` instruction builds the top of
+  the frame, saving FP, AP, and the return PC. The compiler's
+  `SUBL2 #120,SP` then makes room below it for the 120 bytes of slots.
+  A main procedure next places its condition handler,
+  `PLIG$MAIN_HANDLER`, in the first longword of the frame, where VMS
+  looks for one, and sets the count of its ON-unit table, at -4(FP), to
+  0 (section 11). At its END, it calls `PLIG$FINISH` before it returns.
 - **Each basic block** becomes its instructions, with a label only where
-  something jumps to it. B2's `branch le(I.L, 5.L) B3 B4` becomes a CMPL
-  and a branch. A conditional branch on the VAX reaches only 127 bytes,
-  and MACRO doesn't lengthen one that doesn't reach, so the compiler
-  always branches round a BRW, which reaches anywhere: `BLEQ` to the body
-  when `I` ≤ 5, else `BRW` past the loop. That is correct at any
-  distance; Phase 131's optimizer will make it one branch where one
-  reaches.
-- **Operands in place.** The VAX takes an operand straight from memory,
-  so `I*I` into $T2 is one instruction, `MULL3 I,I,$T2`, and `I = I + 1`
-  is `ADDL2 #1,I`. Registers hold only what an operation computes when
-  its result isn't stored at once. For a larger expression, the code
-  generator picks registers R0 to R5 by Sethi and Ullman's rule:
-  compute first the operand that needs more registers, so that its
-  value, one register, is held while the other is computed.
-- **Calls.** The arguments are pushed last first (`PUSHL` a value,
-  `PUSHAB` an address: the state's, the file block's, the descriptor's),
-  then `CALLS #n` with the count. `G^`
-  says the routine is in another image, PLIGRTL, whose address LINK
-  and the image activator fill in.
-- **The source lines** are comments, each with its number, before the
-  code of the first statement on it, so the code and the PL/I it came
-  from are side by side.
+  something jumps to it. In B2, `branch le(I.L, 5.L) B3 B4` becomes a
+  CMPL instruction and a branch. A conditional branch on the VAX reaches
+  only 127 bytes, and MACRO does not lengthen a branch that is out of
+  range. The compiler therefore always branches around a BRW, which
+  reaches anywhere: `BLEQ` to the body when `I` ≤ 5, and otherwise `BRW`
+  past the loop. This is correct at any distance. The Phase 131
+  optimizer replaces it with a single branch where one is in range.
+- **Operands in place.** The VAX takes operands directly from memory, so
+  computing `I*I` into $T2 is one instruction, `MULL3 I,I,$T2`, and
+  `I = I + 1` is `ADDL2 #1,I`. Registers hold only the results of
+  operations whose results are not stored immediately. For a larger
+  expression, the code generator chooses among registers R0 to R5 by the
+  Sethi-Ullman rule: compute first the operand that needs more
+  registers, so that its value, in one register, is held while the other
+  operand is computed.
+- **Calls.** The arguments are pushed in reverse order (`PUSHL` for a
+  value, and `PUSHAB` for an address: that of the state, the file block,
+  or the descriptor), followed by `CALLS #n` with the argument count.
+  `G^` indicates that the routine is in another image, PLIGRTL, whose
+  address LINK and the image activator fill in.
+- **The source lines** are comments, each with its line number, placed
+  before the code of the first statement on that line. The code and the
+  PL/I source that it came from are therefore side by side.
 - **`.END SQUARES`** names the main procedure, where RUN starts the
   image.
 
-The instructions are first made as a `macgen.Code` list, which is
-checked (a label defined twice, a branch to a label that isn't there)
-before it is written; a fault is again a `COMPILERBUG`.
+The instructions are first generated as a `macgen.Code` list, which is
+checked for errors (such as a label defined twice, or a branch to a label
+that does not exist) before it is written. A fault is again reported as
+a `COMPILERBUG`.
 
-### 4.7 MACRO, LINK, and the run
+### 4.7 Assembling, linking, and running
 
-From here the program is a MACRO program like any other. MACRO
-assembles SQUARES.MAR into SQUARES.OBJ with no message. LINK finds
-`PLIG$IO_BEGIN`, `PLIG$IO_PUT`, and `PLIG$IO_END` among
-PLIGRTL's universal symbols (section 2) and makes SQUARES.EXE, which
-names PLIGRTL as a shareable image it needs. RUN maps both and calls
-SQUARES:
+From this point on, the program is a MACRO program like any other. MACRO
+assembles SQUARES.MAR into SQUARES.OBJ with no messages. LINK finds
+`PLIG$IO_BEGIN`, `PLIG$IO_PUT`, and `PLIG$IO_END` among the universal
+symbols of PLIGRTL (section 2), and creates SQUARES.EXE, which names
+PLIGRTL as a shareable image that it needs. RUN maps both images and
+calls SQUARES:
 
 ```text
 $ RUN SQUARES
@@ -788,50 +883,59 @@ $ RUN SQUARES
              5              25
 ```
 
-The output's layout is PLIGRTL's work, in `plirtl_file.mar` and
-`plirtl_stream.mar` (section 12 has the whole of it):
+PLIGRTL produces the layout of the output, in `plirtl_file.mar` and
+`plirtl_stream.mar` (section 12 describes it in full):
 
-- **SYSPRINT.** The first `PLIG$IO_BEGIN` finds SYSPRINT's block's
-  control block address still 0, and so opens the file, as PL/I opens a
-  file a PUT names that isn't open: STREAM OUTPUT PRINT, by `$CREATE` of
-  SYSPRINT's logical name, or SYS$OUTPUT, its records written with
-  FORTRAN carriage control because SYS$OUTPUT is a terminal. It also
-  declares an exit handler, which writes the last line and closes every
-  file whenever and however the image ends.
+- **SYSPRINT.** The first call to `PLIG$IO_BEGIN` finds that the
+  control block address in the SYSPRINT file block is still 0, so it
+  opens the file, as PL/I opens any file that a PUT names when the file
+  is not open. It opens the file as STREAM OUTPUT PRINT, by `$CREATE` of
+  the logical name SYSPRINT, or of SYS$OUTPUT. Its records are written
+  with FORTRAN carriage control, because SYS$OUTPUT is a terminal. The
+  call also declares an exit handler, which writes the last line and
+  closes every file whenever and however the image ends.
 - **SKIP.** `PLIG$IO_BEGIN` writes the line begun so far, if any, and
-  begins a new one. The first PUT's SKIP finds no line begun, so the
-  output starts on line 1 with no blank line before it.
+  begins a new one. The SKIP of the first PUT finds no line begun, so
+  the output starts on line 1 with no blank line before it.
 - **Each item.** `PLIG$IO_PUT` reads the descriptor. For a FIXED
-  BINARY(31) value it converts the longword to 31 packed decimal digits
-  (`CVTLP`), then lets `EDITPC`, the VAX's instruction for formatting
-  numbers, write them as 34 characters: leading zeros blank, a minus
-  sign floated against the first digit. PL/I's rule (the 1983 manual's
-  A.3.1.1) makes a FIXED BINARY(31) value a FIXED DECIMAL(11) one, and
-  that one p+3 characters, so the item is the field's last 14
-  characters. `I` and `I*I` are both 14 characters wide, whatever their
-  values.
-- **Tab stops.** The first item of a line starts in column 1; each
-  later one starts at the next tab stop (columns 1, 9, 17, ...) at least
-  one blank past the item before. The first item ends in column 14, so
-  the second starts in column 17 and ends in column 30.
-- **The end.** The procedure's RET returns SS$_NORMAL to the image's
-  caller, which ends the image, and the exit handler writes the fifth
-  line.
+  BINARY(31) value, it converts the longword to 31 packed decimal digits
+  (`CVTLP`). It then uses `EDITPC`, the VAX instruction for formatting
+  numbers, to write them as 34 characters, with leading zeros blank and
+  a minus sign floated against the first digit. The PL/I rule (section
+  A.3.1.1 of the 1983 manual) converts a FIXED BINARY(31) value to a
+  FIXED DECIMAL(11) value, which occupies p+3 characters, so the item is
+  the last 14 characters of the field. `I` and `I*I` are both 14
+  characters wide, regardless of their values.
+- **Tab stops.** The first item of a line starts in column 1. Each later
+  item starts at the next tab stop (columns 1, 9, 17, ...) that is at
+  least one blank past the previous item. The first item ends in column
+  14, so the second starts in column 17 and ends in column 30.
+- **The end.** The RET of the procedure returns SS$_NORMAL to the caller
+  of the image, which ends the image, and the exit handler writes the
+  fifth line.
 
-Each of these rules, and the choices made where the manuals are silent,
-is in the user's manual's chapter 14, and Part A of
+Chapter 14 of the user's manual describes each of these rules, and the
+choices made where the VAX manuals are silent. Part A of
 `docs/planning/PHASE-120 - PLI first light.md` gives the reasoning. The
-programs in `testdata/pli` (`TestPLIPrograms`) run the whole pipeline
-on every form of the subset, and check what each prints.
+programs in `testdata/pli` (`TestPLIPrograms`) run the whole pipeline on
+every form of the subset, and check what each program prints.
 
 ## 5. Declarations, scope, and storage
 
-Phase 120's compiler knew two types and one storage class, so a
-declaration was a type and a frame slot. A real PL/I declaration says far
-more: a type with a precision or a length, dimensions, members, where the
-variable lives, who else may see it, its first values. This section is
-how Phase 121 turns declarations into storage, in the order sema does
-it. The program followed is the user's manual's GRADES.PLI
+The Phase 120 compiler knew two types and one storage class, so a
+declaration was simply a type and a frame slot. A real PL/I declaration
+specifies far more:
+
+- a type, with a precision or a length
+- dimensions
+- members
+- where the variable lives
+- which other blocks may see it
+- its initial values
+
+This section describes how Phase 121 converts declarations into storage,
+in the order in which sema does the work. The example program is
+GRADES.PLI, from the user's manual
 ([PLI-MANUAL.md, 5.1](PLI-MANUAL.md#51-an-example)):
 
 ```pli
@@ -851,112 +955,141 @@ GRADES: PROCEDURE OPTIONS(MAIN);
             SUM = SUM + SCORE(I, J);
 ```
 
-### 5.1 `%REPLACE`: before the parser sees it
+### 5.1 `%REPLACE`: substitution before parsing
 
-`%REPLACE STUDENTS BY 3;` is a preprocessor statement, but a simple one:
-from here on, the identifier `STUDENTS` is the constant 3. govax does it
-on tokens, in the pass `internal/pli/prep` (`Process`), between the
-lexer and the parser. It takes the statement out of the token stream and
-puts a copy of the constant's token wherever the name's identifier token
-appears later. The copy keeps the place of the *use*, so a message about
-it points at `STUDENTS` in the DECLARE, not at the `%REPLACE`; and it
-records where its value came from (`lex.Token.Origin`), which the token
-dump shows. A signed value is put in parentheses, so `%REPLACE LOW BY -5;`
-makes `LOW ** 2` the square of -5. Doing it on tokens, not text, is why a
-replaced name inside a string or a comment stays as it is, with no rule
-needed. The rest of the preprocessor, `%IF`, `%DO`, and compile-time
-procedures, sits in the same place (section 6).
+`%REPLACE STUDENTS BY 3;` is a preprocessor statement, but a simple one.
+From that point on, the identifier `STUDENTS` is the constant 3. govax
+performs the replacement on tokens, in the pass `internal/pli/prep`
+(`Process`), between the lexer and the parser. The pass removes the
+statement from the token stream, and puts a copy of the constant's token
+wherever the identifier token for the name appears later. The copy has
+the following properties:
 
-### 5.2 An attribute set is a struct
+- It keeps the position of the *use*, so a message about it points at
+  `STUDENTS` in the DECLARE, not at the `%REPLACE`.
+- It records where its value came from (`lex.Token.Origin`), which the
+  token dump shows.
+- A signed value is put in parentheses, so that after
+  `%REPLACE LOW BY -5;`, `LOW ** 2` is the square of -5.
+
+Because replacement works on tokens rather than text, a replaced name
+inside a string or a comment stays as it is, without any special rule.
+The rest of the preprocessor (`%IF`, `%DO`, and compile-time procedures)
+runs at the same point (section 6).
+
+### 5.2 Attribute sets as structs
 
 The parser keeps a declaration as written: the name, its level and
 bounds, and its attribute words in order (`FIXED`, `BINARY`, `(15)`,
-`INITIAL`, `(...)`). Sema's first job is to turn the words into one
-answer per question: what is the data type, the precision, the storage
-class, the scope? That answer is an `Attributes` struct
-(`sema/attrs.go`), a field per question, not a list of words. A list
-would leave every later pass asking "is STATIC in here anywhere?"; a
-struct asks once, while reading, and can notice when two words answer the
-same question differently.
+`INITIAL`, `(...)`). The first job of sema is to convert the words into
+one answer for each question: what are the data type, the precision, the
+storage class, and the scope? That answer is an `Attributes` struct
+(`sema/attrs.go`), with a field for each question, rather than a list of
+words. A list would leave every later pass asking "is STATIC in here
+anywhere?". A struct asks once, while reading, and can detect when two
+words answer the same question differently.
 
-The words come from one table, `attributeWords`, a row per attribute of
-the 1983 manual's Table 7-3 with every spelling it gives (`BINARY`,
-`BIN`): which field the word fills, what may follow it (a precision in
-parentheses, a reference, nothing), and how it records its value.
-`mergeAttributes` walks the words and fills fields from the table. A
-field filled twice is `ATTRTWICE` if by the same word, or `ATTRCONFLICT`
-naming both words if by different ones (`FIXED FLOAT`: both answer
-"fixed or floating?"). A test, `TestEveryAttributeWord`, holds the table to
-Table 7-3, so a word can't be forgotten.
+The words come from one table, `attributeWords`, with a row for each
+attribute in Table 7-3 of the 1983 manual and every spelling that the
+table gives (`BINARY`, `BIN`). Each row specifies the following:
 
-**Factored declarations**, `(SUM, RUNS STATIC) FIXED INITIAL(0)`, are
-expanded by sema, not the parser (`decl.go`'s `expand`): each name gets its
-own words first (`RUNS` gets `STATIC`), then each enclosing list's, from
-the inside out, as the manual's 11.1.3 orders it. After that, nothing
-downstream knows the declaration was factored; the parser's dump still
-shows it as written.
+- which field the word fills
+- what may follow it (a precision in parentheses, a reference, or
+  nothing)
+- how it records its value
 
-### 5.3 Completing a set: the defaults and the conflicts
+`mergeAttributes` walks the words and fills in fields from the table. A
+field filled twice is reported as `ATTRTWICE` if the same word filled it
+both times, or as `ATTRCONFLICT`, naming both words, if different words
+filled it (`FIXED FLOAT`: both answer "fixed or floating?"). A test,
+`TestEveryAttributeWord`, checks the table against Table 7-3, so that no
+word can be forgotten.
 
-`FIXED` alone is a whole data type: Table 8-1 says it means FIXED
-BINARY(31,0). Every later pass needs the complete answer, and if each
-applied the defaults itself they would drift apart. So a set is
-**completed** once, in sema (`sema/complete.go`), and the completed copy
-is what everything after reads (`Symbol.Attributes`; the set as merged
-stays in `Symbol.Declared`). Completion is two steps:
+**Factored declarations**, such as `(SUM, RUNS STATIC) FIXED
+INITIAL(0)`, are expanded by sema, not by the parser (`expand` in
+`decl.go`). Each name receives its own words first (`RUNS` receives
+`STATIC`), and then the words of each enclosing list, from the inside
+out, in the order that section 11.1.3 of the manual specifies. After
+that, nothing downstream knows that the declaration was factored. The
+dump from the parser still shows it as written.
 
-1. **Conflicts.** `attrRules` is a table of the manual's rules, each row
-   citing its section, of two kinds: words that can't go together
-   (EXTERNAL with AUTOMATIC, INITIAL with ENTRY, ...) and words that need
-   another (VARYING needs CHARACTER, RETURNS needs ENTRY). A parameter and
-   a parameter's descriptor are pseudo-words in the table, so "a parameter
-   can't be STATIC" is a row like any other. A rule broken is
-   `ATTRCONFLICT`, `ATTRNEEDS`, or `ATTRNOTHERE`.
-2. **Defaults.** `complete`, whose comment is Table 8-1: the scale and
-   base filled in, the precision defaulted or checked against its range,
-   a string's length 1, no data type at all FIXED BINARY(31) with a
-   warning, the storage class (AUTOMATIC, or STATIC for EXTERNAL,
-   GLOBALDEF, GLOBALREF, and outside every procedure), and the scope.
+### 5.3 Completing an attribute set: defaults and conflicts
 
-A set found wrong at either step comes back as written, marked `Broken`,
-never half completed; the name's later uses say nothing more about it.
-Extents and bounds are folded here too: `CHARACTER(2*5)` is 10, and
-`SCORE(0:TESTS-1)`, once prep has made it `(0:3-1)`, is `(0:2)`. A bound
-the program computes is kept as an expression and marked as a run-time
-extent, which only AUTOMATIC variables may have, and whose code is Phase
-125's.
+`FIXED` alone is a whole data type: Table 8-1 specifies that it means
+FIXED BINARY(31,0). Every later pass needs the complete answer, and if
+each pass applied the defaults itself, the passes would drift apart. A
+set is therefore **completed** once, in sema (`sema/complete.go`), and
+every later pass reads the completed copy (`Symbol.Attributes`). The set
+as merged stays in `Symbol.Declared`. Completion has two steps:
 
-### 5.4 Blocks and finding a name
+1. **Conflicts.** `attrRules` is a table of the rules in the manual, and
+   each row cites its section. The rules are of two kinds:
+   - words that cannot go together (EXTERNAL with AUTOMATIC, INITIAL
+     with ENTRY, and so on)
+   - words that require another word (VARYING requires CHARACTER, and
+     RETURNS requires ENTRY)
+
+   A parameter, and the descriptor of a parameter, are pseudo-words in
+   the table, so "a parameter cannot be STATIC" is a row like any other.
+   A broken rule is reported as `ATTRCONFLICT`, `ATTRNEEDS`, or
+   `ATTRNOTHERE`.
+2. **Defaults.** The `complete` function, whose comment is Table 8-1,
+   applies the following defaults:
+   - It fills in the scale and the base.
+   - It defaults the precision, or checks it against its range.
+   - It gives a string a length of 1.
+   - It makes a declaration with no data type FIXED BINARY(31), with a
+     warning.
+   - It assigns the storage class: AUTOMATIC, or STATIC for EXTERNAL,
+     GLOBALDEF, GLOBALREF, and for declarations outside every procedure.
+   - It assigns the scope.
+
+A set found to be wrong at either step is returned as written, marked
+`Broken`, and never half completed. Later uses of the name report
+nothing more about it. Extents and bounds are folded at this point too:
+`CHARACTER(2*5)` becomes 10, and `SCORE(0:TESTS-1)`, once prep has
+converted it to `(0:3-1)`, becomes `(0:2)`. A bound that the program
+computes is kept as an expression and marked as a run-time extent. Only
+AUTOMATIC variables may have run-time extents, and Phase 125 generates
+the code for them.
+
+### 5.4 Blocks and name lookup
 
 A PL/I program is a tree of blocks: the procedures and BEGIN blocks, each
-inside another. Sema builds the whole tree first (`buildBlock`), and reads
-every block's declarations before any statement, because PL/I lets a name
-be used before the DECLARE that declares it. Around the external
-procedures is one more block, the **file block** (`Program.File`), which
-holds the declarations written outside every procedure, as CLASS is.
+inside another. Sema builds the whole tree first (`buildBlock`), and
+reads the declarations of every block before any statement, because PL/I
+allows a name to be used before the DECLARE that declares it. Around the
+external procedures is one more block, the **file block**
+(`Program.File`), which holds the declarations written outside every
+procedure, such as CLASS.
 
-Finding a name is `Block.Find` (`sema/tree.go`): look in the block where
-the name is used, then in its parent, and so on outward; the first
-declaration found wins. That one loop is the whole of PL/I's scope rule:
-an inner declaration hides an outer one because the inner block is
-searched first. A name found nowhere is declared on the spot, FIXED
-BINARY(31), in its external procedure's block, with a warning; and some
-names are declared by their use (a label, a procedure's name, `SYSPRINT`
-in a FILE option, a built-in function given arguments).
+`Block.Find` (`sema/tree.go`) looks up a name. It searches the block
+where the name is used, then its parent, and so on outward, and the first
+declaration found wins. That one loop is the whole of the PL/I scope
+rule: an inner declaration hides an outer one because the inner block is
+searched first. A name found nowhere is declared on the spot as FIXED
+BINARY(31), in the block of its external procedure, with a warning. Some
+names are declared by their use:
 
-EXTERNAL names are also kept in a compilation-wide table
-(`analyzer.externals`), since an EXTERNAL name is one object however many
-blocks declare it. Once the sets are complete, `agreeExternals` compares
-each later declaration with the first by a key of what must agree (data
-type, dimensions, extents, members; never the storage class).
+- a label
+- the name of a procedure
+- `SYSPRINT` in a FILE option
+- a built-in function given arguments
+
+EXTERNAL names are also kept in a table for the whole compilation
+(`analyzer.externals`), because an EXTERNAL name is one object, however
+many blocks declare it. Once the sets are complete, `agreeExternals`
+compares each later declaration with the first, using a key made from
+what must agree: the data type, dimensions, extents, and members, but
+never the storage class.
 
 ### 5.5 Arrays: strides and a virtual origin
 
-An array's elements are stored one after another, the rightmost
-subscript varying fastest (row-major order). For `A(l₁:u₁, l₂:u₂)` of
-elements s bytes long, the **strides** say how far apart neighbors are:
-s for the last subscript, s·(u₂−l₂+1) for the first. The element
-`A(i, j)` is then at
+The elements of an array are stored one after another, with the
+rightmost subscript varying fastest (row-major order). For
+`A(l₁:u₁, l₂:u₂)`, with elements s bytes long, the **strides** specify
+how far apart neighboring elements are: s for the last subscript, and
+s·(u₂−l₂+1) for the first. The element `A(i, j)` is then at
 
     base + (i − l₁)·stride₁ + (j − l₂)·stride₂
 
@@ -964,51 +1097,62 @@ which rearranges to
 
     (base − l₁·stride₁ − l₂·stride₂) + i·stride₁ + j·stride₂
 
-The part in parentheses doesn't depend on the subscripts. It is the
+The part in parentheses does not depend on the subscripts. It is the
 address where `A(0, 0)` would be, whether or not the array has such an
-element: the **virtual origin**. `newArray` (`sema/arrays.go`) computes
-the strides, the origin's offset from the array's start, and the element
-count once, into `Symbol.Array`, and every element address is then the
-origin plus a sum of products, with no subtractions at run time.
+element, and it is called the **virtual origin**. `newArray`
+(`sema/arrays.go`) computes the strides, the offset of the origin from
+the start of the array, and the element count, once, into
+`Symbol.Array`. Every element address is then the origin plus a sum of
+products, with no subtractions at run time.
 
-The VAX makes the last step one operand. Its **indexed mode**,
-`base[Rn]`, adds Rn times the operand's size to base. So for an array of
-words, the compiler computes the element number (counted from the
-origin) into R0 and writes
+The VAX performs the last step in a single operand. Its **indexed
+mode**, `base[Rn]`, adds Rn times the size of the operand to the base.
+For an array of words, therefore, the compiler computes the element
+number (counted from the origin) into R0 and writes:
 
 ```text
         MOVW    #5,ARRAYS.A-2(FP)[R0]
 ```
 
-where `-2` is the origin's offset (A's lower bound is 1, so the origin is
-one word before the first element) and `[R0]` multiplies by 2 for a word.
-The IR says this with a `Mem` that has an `Index` (the element number)
-and a `Scale` (the element's size); constant subscripts are folded into
-the offset at compile time (`elemMem`).
+Here, `-2` is the offset of the origin (the lower bound of A is 1, so the
+origin is one word before the first element), and `[R0]` multiplies by 2
+for a word. The IR expresses this with a `Mem` that has an `Index` (the
+element number) and a `Scale` (the size of the element). Constant
+subscripts are folded into the offset at compile time (`elemMem`).
 
 ### 5.6 Structures: a tree, then a layout
 
-Level numbers describe a tree in a flat list: in CLASS, `1 CLASS`, `2
-NAME`, `2 SCORE` mean NAME and SCORE are CLASS's children. Sema reads a
-DECLARE a name at a time (`declOne`) with a stack of open structures: each
-name with a higher level becomes a member of the nearest open name with a
-lower one. Every name in a structure is a `Symbol` with a `Member`
-(`sema/structures.go`): its major structure, its parent, its children,
-and, once laid out, its offset.
+Level numbers describe a tree in a flat list. In CLASS, `1 CLASS`,
+`2 NAME`, and `2 SCORE` mean that NAME and SCORE are children of CLASS.
+Sema reads a DECLARE one name at a time (`declOne`), with a stack of open
+structures. Each name with a higher level number becomes a member of the
+nearest open name with a lower one. Every name in a structure is a
+`Symbol` with a `Member` (`sema/structures.go`), which records the
+following:
 
-**LIKE** waits until every block's declarations are read (`expandLikes`),
-since `DECLARE 1 BEST LIKE TOTALS` may come before TOTALS. Then BEST gets
-new symbols, copies of TOTALS's members with copies of their attribute
-sets, and is completed like any structure. Copying the sets copies the
-INITIAL lists too, as the manual says (it copies "the member
-declarations").
+- its major structure
+- its parent
+- its children
+- once the structure is laid out, its offset
+
+**LIKE** waits until the declarations of every block have been read
+(`expandLikes`), because `DECLARE 1 BEST LIKE TOTALS` may come before
+TOTALS. BEST then receives new symbols, which are copies of the members
+of TOTALS with copies of their attribute sets, and it is completed like
+any other structure. Copying the sets also copies the INITIAL lists, as
+the manual specifies (LIKE copies "the member declarations").
 
 **Layout** (`layoutStructure`) is done in *bits*, because a BIT member
-packs at the next free bit. Each member starts where the last ended, with
-no padding (govax's reading of the manuals, PLI-MANUAL.md section 17); a union's
-members all start at the union's start; the structure's size is where the
-last member ended, rounded to a byte. CLASS's element is NAME's 5 bytes
-then SCORE's 3 words, 11 bytes, and the storage map shows it:
+is packed at the next free bit. The layout follows these rules:
+
+- Each member starts where the previous one ended, with no padding. This
+  is the govax reading of the manuals (PLI-MANUAL.md section 17).
+- The members of a union all start at the start of the union.
+- The size of the structure is the point where the last member ended,
+  rounded up to a byte.
+
+An element of CLASS is the 5 bytes of NAME followed by the 3 words of
+SCORE, 11 bytes in all, and the storage map shows it:
 
 ```text
 ;   CLASS     (1:3) structure of 11 bytes  STATIC in $DATA  $$FILE.CLASS
@@ -1017,12 +1161,13 @@ then SCORE's 3 words, 11 bytes, and the storage map shows it:
 ```
 
 **Inherited dimensions.** CLASS has 3 elements, so SCORE, inside it, is
-a 3-by-3 array: the structure's dimension first, with the structure's
-stride (11 bytes), then SCORE's own (2 bytes). SCORE's `Array` holds both,
-and an element is found by the same arithmetic as any array's. But its
-elements aren't evenly spaced in whole words (the stride 11 isn't a
-multiple of 2), so the element number can't use a word's indexed mode;
-the index counts bytes instead (`Scale` 1), and `SCORE(I, J)` becomes
+a 3-by-3 array. The dimension of the structure comes first, with the
+stride of the structure (11 bytes), and then the dimension of SCORE
+itself (2 bytes). The `Array` of SCORE holds both, and an element is
+found by the same arithmetic as for any array. Its elements, however,
+are not evenly spaced in whole words (the stride 11 is not a multiple
+of 2), so the element number cannot use the indexed mode for a word.
+Instead, the index counts bytes (`Scale` 1), and `SCORE(I, J)` becomes:
 
 ```text
         MULL3   GRADES.I(FP),#11,R0
@@ -1032,41 +1177,46 @@ the index counts bytes instead (`Scale` 1), and `SCORE(I, J)` becomes
         CVTWL   (R0),R0
 ```
 
-the address of `SCORE(0, 0)`'s virtual place, `CLASS+5−11`, plus 11·I +
-2·J, then the word read and widened to a longword for the addition.
+This code computes the address of the virtual position of
+`SCORE(0, 0)`, which is `CLASS+5−11`, plus 11·I + 2·J. It then reads the
+word and widens it to a longword for the addition.
 
-**References.** `TOTALS.POINTS`, `POINTS`, and `CLASS(I).SCORE(J)` are all
-member references. `flatten` (`sema/refs.go`) turns one into its list of
-names and the subscripts wherever they were written; `Block.Resolve` then
-looks outward, block by block, for the names that could mean it: names in
-that order, possibly with intermediate ones left out. A complete
-qualification wins over partial ones, and two candidates left are
-`AMBIGUOUS`. Subscripts are gathered in order across the names, so
-`CLASS(I).SCORE(J)` and `SCORE(I, J)` are the same element.
+**References.** `TOTALS.POINTS`, `POINTS`, and `CLASS(I).SCORE(J)` are
+all member references. `flatten` (`sema/refs.go`) converts a reference
+into its list of names, with the subscripts wherever they were written.
+`Block.Resolve` then searches outward, block by block, for the names that
+could match it: names in that order, possibly with intermediate names
+omitted. A complete qualification wins over partial ones, and if two
+candidates remain, the reference is reported as `AMBIGUOUS`. Subscripts
+are gathered in order across the names, so `CLASS(I).SCORE(J)` and
+`SCORE(I, J)` are the same element.
 
-A **whole structure** given a scalar (`TOTALS = 0;`) or written by PUT
-LIST is walked member by member (`eachScalar`): a loop for each
-dimension, then each base member at its offset. Given another structure
-of the same shape it is one move of its bytes.
+A **whole structure** that is assigned a scalar (`TOTALS = 0;`) or
+written by PUT LIST is walked member by member (`eachScalar`): a loop for
+each dimension, and then each base member at its offset. When it is
+assigned another structure of the same shape, the assignment is a single
+move of its bytes.
 
 ### 5.7 INITIAL: entry code or data
 
-Each INITIAL list is read into `InitItem`s (`sema/initial.go`), its
-iteration factors multiplied out when they are constants, each value
-converted to the variable's type. What happens to them depends on where
-the variable lives.
+Each INITIAL list is read into `InitItem` values (`sema/initial.go`).
+Its iteration factors are multiplied out when they are constants, and
+each value is converted to the type of the variable. What happens next
+depends on where the variable lives.
 
 An **AUTOMATIC** variable is new at each call, so its values must be
-stored at each call: lowering writes them as code at the block's entry
-(`ir/lowerinitial.go`), a store for one element and a loop for a run.
-`SUM ... INITIAL(0)` is the `CLRL GRADES.SUM(FP)` after the `.ENTRY`.
+stored at each call. Lowering writes them as code at the entry of the
+block (`ir/lowerinitial.go`): a store for one element, and a loop for a
+run of elements. `SUM ... INITIAL(0)` is the `CLRL GRADES.SUM(FP)` after
+the `.ENTRY`.
 
 A **STATIC** variable exists once, for the whole run, so its values are
 simply bytes in the image, written as data in the MACRO file. Lowering
-makes each STATIC variable a `Static` (`ir/statics.go`) with its values
-as `Piece`s at their offsets (`initialPieces`), element by element in
-row-major order, member by member; the code generator writes them
-(`codegen/statics.go`), a run of equal values as one directive:
+converts each STATIC variable into a `Static` (`ir/statics.go`), with its
+values as `Piece` values at their offsets (`initialPieces`), element by
+element in row-major order and member by member. The code generator
+writes them (`codegen/statics.go`), with a run of equal values as one
+directive:
 
 ```text
         .PSECT  $DATA,PIC,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
@@ -1082,17 +1232,18 @@ GRADES.RUNS:                            ; RUNS, FIXED BINARY(31), STATIC in $DAT
         .LONG   0
 ```
 
-That is why a STATIC variable's values must be constants: they are
-computed by the compiler, not the program.
+This is why the values of a STATIC variable must be constants: the
+compiler computes them, not the program.
 
-### 5.8 Where each variable lives
+### 5.8 Storage locations of variables
 
-The last thing sema decides is each variable's **home** (`Symbol.Home`,
-`sema/storage.go`), from its completed storage class and scope, and the
-code generator turns each home into a place an operand can name:
+The last thing that sema decides is the **home** of each variable
+(`Symbol.Home`, `sema/storage.go`), based on its completed storage class
+and scope. The code generator converts each home into a location that an
+operand can name:
 
 | Home | Where | The MACRO operand |
-|---|---|---|
+| --- | --- | --- |
 | the frame (AUTOMATIC) | below FP, in the block's frame | `GRADES.SUM(FP)` |
 | STATIC INTERNAL | `$DATA` | `GRADES.RUNS` |
 | STATIC READONLY | `$PDATA` | `GRADES.NAME` |
@@ -1102,167 +1253,220 @@ code generator turns each home into a place an operand can name:
 | GLOBALREF | another module | `G^NAME` |
 | VALUE | no storage: a symbol's value | `#NAME` |
 
-The program sections follow the User's Guide's Table 18-2, because a
-program sees them: an EXTERNAL variable's section is named for it and
-overlaid (OVR, GBL), so every module that declares it shares one copy,
-the way a FORTRAN COMMON block is shared, and a FORTRAN COMMON block of
-the same name is the same storage. Its symbol, `TABLE.$BASE`, is local:
-what modules share is the section, not a symbol. A GLOBALDEF variable is
-a global symbol, which LINK resolves for the modules that declare it
-GLOBALREF. A VALUE variable has no storage at all: its value *is* a
-global symbol's value, fixed at link time, so reading it is the
-immediate operand `#LIMIT`, and `SS$_NORMAL` can be declared GLOBALREF
-VALUE and read the same way.
+The program sections follow Table 18-2 of the User's Guide, because a
+program can see them:
 
-Members never have symbols of their own: a member is its structure's
-place plus its offset (`GRADES.TOTALS+4(FP)` for TOTALS.COUNT), and the
-storage map lists the offsets.
+- **EXTERNAL.** The section of an EXTERNAL variable is named for it and
+  overlaid (OVR, GBL), so every module that declares the variable shares
+  one copy, in the same way that a FORTRAN COMMON block is shared. A
+  FORTRAN COMMON block of the same name is the same storage. Its symbol,
+  `TABLE.$BASE`, is local, because what the modules share is the
+  section, not a symbol.
+- **GLOBALDEF.** A GLOBALDEF variable is a global symbol, which LINK
+  resolves for the modules that declare it GLOBALREF.
+- **VALUE.** A VALUE variable has no storage at all. Its value *is* the
+  value of a global symbol, fixed at link time, so reading it is the
+  immediate operand `#LIMIT`. `SS$_NORMAL` can be declared GLOBALREF
+  VALUE and read the same way.
 
-### 5.9 What the phase leaves for later
+Members never have symbols of their own. A member is the location of its
+structure plus its offset (`GRADES.TOTALS+4(FP)` for TOTALS.COUNT), and
+the storage map lists the offsets.
 
-Every declaration of the 1983 manual is now read, completed, and checked,
-and every variable of the subset's types (FIXED BINARY and CHARACTER) has
-storage in every constant-extent class. What stays `NOTIMPL` waits for
-the phase that gives it code: the other data types (Phases 123, 124,
-126), nested procedures and BEGIN blocks, parameters, and run-time
-extents (125), and BASED, CONTROLLED, and DEFINED storage (126). Their
-declarations already have complete sets, so those phases add code, never
-defaults. `docs/planning/PHASE-121 - PLI front end.md`'s Part A has the
-survey behind each rule, and its progress log what each subtask found.
+### 5.9 Status at the end of the phase
+
+At the end of Phase 121, every declaration in the 1983 manual was read,
+completed, and checked, and every variable of the subset types (FIXED
+BINARY and CHARACTER) had storage in every storage class with constant
+extents. Whatever remained `NOTIMPL` waited for the phase that generated
+code for it:
+
+- the other data types (Phases 123, 124, and 126)
+- nested procedures and BEGIN blocks, parameters, and run-time extents
+  (Phase 125)
+- BASED, CONTROLLED, and DEFINED storage (Phase 126)
+
+Their declarations already had complete attribute sets, so those phases
+added code, never defaults. Part A of
+`docs/planning/PHASE-121 - PLI front end.md` has the survey behind each
+rule, and its progress log records what each subtask found.
 
 ## 6. The preprocessor
 
-PL/I has a second language inside it. Statements that start with `%`
-run while the program compiles, not when it runs: they declare
-variables of their own, compute with them, test them, loop by calling
-procedures, and write program text. The compiler proper never sees
-them; it sees what they leave. This section is how govax runs that
-language, in `internal/pli/prep` (the user's side is PLI-MANUAL.md's chapter 4,
-and the package's `doc.go` has the rules statement by statement).
+PL/I contains a second language. Statements that start with `%` run
+while the program compiles, not when it runs. They declare variables of
+their own, compute with them, test them, loop by calling procedures, and
+write program text. The compiler proper never sees these statements; it
+sees only what they leave behind. This section describes how govax runs
+that language, in `internal/pli/prep`. Chapter 4 of PLI-MANUAL.md covers
+the user's side, and the `doc.go` file of the package gives the rules
+statement by statement.
 
 A preprocessor is an **interpreter**: a program that runs another
 program by reading it, rather than by translating it to machine code.
-Ours is a small one, about the size of the parser, and most of its ideas
-are the ones any interpreter needs: a way to read the program, values
-and expressions, statements that change what runs next, procedures with
-their own variables, and errors that stop one statement without stopping
-everything. Two things make it unusual. Its "program" is threaded
-through another program's text, so it must know at every token whether
-it is reading its own statements or the text it passes on. And it can
-write text, so the text it reads may be text it wrote.
+The govax preprocessor is a small one, about the size of the parser, and
+most of its ideas are the ones that any interpreter needs:
 
-### 6.1 Working on tokens
+- a way to read the program
+- values and expressions
+- statements that change what runs next
+- procedures with their own variables
+- errors that stop one statement without stopping everything
 
-The 1983 manual describes the preprocessor as rewriting the program's
-*text*, and some PL/I compilers do work on characters: a value is pasted
-into the line, and the line is read again. govax works on **tokens**
-(PHASE-119's Decision 5): the lexer has already cut the text into names,
-numbers, strings, and punctuation, and the preprocessor reads those, runs
-the `%` statements, and hands the rest to the parser.
+Two things make it unusual:
 
-Tokens make three things simple. A name inside a string or a comment is
-never replaced, with no rule needed: a string is one token, and a comment
-is gone. A `%` statement and the program agree on what a token is,
-because one lexer made both. And a message can point at the right place:
-every token knows where it was written. The price is that a value can't
-be glued to its neighbors (IBM's `A%;C`, making `AB C` from `A` and a
-value `B`), which no VAX-11 PL/I program needed.
+- Its "program" is threaded through the text of another program, so it
+  must know at every token whether it is reading its own statements or
+  text that it passes on.
+- It can write text, so the text that it reads may be text that it
+  wrote.
 
-When the preprocessor puts a value in the program's text, it turns the
-value into tokens the same way a file becomes tokens: it hands the
-value's characters to the source pass and the lexer as a small file of
-its own (`valueTokens`). Anything that file can't be on its own (an
-unclosed string or comment, a `%`) is an error, `PREPVALUE`, rather than
-something that runs into the text beside it.
+### 6.1 Tokens rather than text
 
-### 6.2 Reading: the input and its stack of files
+The 1983 manual describes the preprocessor as rewriting the *text* of
+the program, and some PL/I compilers do work on characters: a value is
+pasted into the line, and the line is read again. govax works on
+**tokens** (Decision 5 of PHASE-119). The lexer has already divided the
+text into names, numbers, strings, and punctuation. The preprocessor
+reads those tokens, runs the `%` statements, and hands the rest to the
+parser.
 
-The preprocessor reads the compilation itself (`input.go`), a token at a
-time through `next`. The `input` is a stack of **frames**, one per file
-being read: the files the PLI command named, in turn, and on top of them
-each file an `%INCLUDE` opened. A file is read, through the source pass
-and the lexer, only when the preprocessor reaches it, so an `%INCLUDE` in
-a branch of `%IF` not taken never opens its file. When the top file runs
-out its frame is popped and the file that included it goes on.
+Tokens make three things simple:
 
-Sometimes the preprocessor reads a token it doesn't want yet (to see
-whether `%ELSE` follows an action, say). `unread` puts tokens back, and
-`next` hands them out again first. This is the usual way a hand-written
-reader looks ahead; the parser has the same thing.
+- A name inside a string or a comment is never replaced, without any
+  special rule, because a string is one token and a comment is gone.
+- A `%` statement and the program agree on what a token is, because one
+  lexer produced both.
+- A message can point at the right place, because every token knows
+  where it was written.
 
-As tokens are handed out, the input records the lines they came from, in
-the order read (`Output.Lines`), and how each line's tokens were used
-(`Output.Marks`: used, passed over, part of a procedure's definition,
-included). The code generator writes the lines into the MACRO file as
-comments, and the listing (section 16) prints the marks the manual's
-Table 3-2 describes.
+The cost is that a value cannot be joined to its neighbors (as in the
+IBM form `A%;C`, which produces `AB C` from `A` and a value `B`). No
+VAX-11 PL/I program needed this.
 
-### 6.3 A statement at a time
+When the preprocessor puts a value into the text of the program, it
+converts the value into tokens in the same way that a file becomes
+tokens. It hands the characters of the value to the source pass and the
+lexer as a small file of its own (`valueTokens`). Anything that cannot
+stand alone in that file (an unclosed string or comment, or a `%`) is an
+error, `PREPVALUE`, rather than something that runs into the surrounding
+text.
 
-The main loop, `run`, takes a token. If it isn't `%`, it is program text:
-it goes to `expand` (6.5), which replaces it if it is an active name, and
-then on to the parser. If it is `%`, the statement after it is
-**obeyed**: `statement` reads its first words and `obey` decides what it
-is. It decides by shape first (a name then `=` is an assignment, a name
-then `:` a label, whatever the name) and then by keyword, from Table
-20-1. Each kind has a function: `declareStatement`, `assignment`,
+### 6.2 Input and the stack of files
+
+The preprocessor reads the compilation itself (`input.go`), one token at
+a time, through `next`. The `input` is a stack of **frames**, one for
+each file being read. At the bottom are the files that the PLI command
+named, in turn, and on top of them is each file that an `%INCLUDE`
+opened. A file is read, through the source pass and the lexer, only
+when the preprocessor reaches it, so an `%INCLUDE` in a branch of `%IF`
+that is not taken never opens its file. When the top file runs out, its
+frame is popped, and reading continues in the file that included it.
+
+Sometimes the preprocessor reads a token that it does not want yet (for
+example, to see whether `%ELSE` follows an action). `unread` puts tokens
+back, and `next` hands them out again first. This is the usual way for a
+hand-written reader to look ahead, and the parser does the same.
+
+As tokens are handed out, the input records the lines that they came
+from, in the order read (`Output.Lines`). It also records how the tokens
+of each line were used (`Output.Marks`): used, skipped, part of the
+definition of a procedure, or included. The code generator writes the
+lines into the MACRO file as comments, and the listing (section 16)
+prints the marks that Table 3-2 of the manual describes.
+
+### 6.3 Statement execution
+
+The main loop, `run`, takes a token and handles it as follows:
+
+- If the token is not `%`, it is program text. It goes to `expand`
+  (section 6.5), which replaces it if it is an active name, and then on
+  to the parser.
+- If the token is `%`, the statement after it is **executed**.
+  `statement` reads its first words, and `obey` decides what kind of
+  statement it is. It decides by shape first (a name followed by `=` is
+  an assignment, and a name followed by `:` is a label, regardless of
+  the name), and then by keyword, from Table 20-1.
+
+Each kind of statement has a function: `declareStatement`, `assignment`,
 `ifStatement`, `doStatement`, `gotoStatement`, `activateStatement`,
-`includeStatement`, `procedureStatement`, `userDiagnostic`,
+`includeStatement`, `procedureStatement`, `userDiagnostic`, and
 `listingControl`.
 
-A statement can fail in its middle: a variable never declared, a
-division by zero, a string where a number was needed. The message is
-written, and the statement does nothing at all, but the compilation goes
-on with the next. In Go this is a panic of a private type, `failed`,
-raised by `fail` wherever the problem is found and recovered by
-`guarded` around the statement. The functions in between need no error
-returns, which keeps the expression evaluator, eight levels deep at
-times, readable. (FORTRAN's parser does the same with its `bailout`.)
+A statement can fail partway through, for example because of a variable
+that was never declared, a division by zero, or a string where a number
+was needed. The message is written and the statement does nothing at
+all, but the compilation continues with the next statement. In Go, this
+is a panic of a private type, `failed`. The `fail` function raises it
+wherever the problem is found, and `guarded` recovers it around the
+statement. The functions in between need no error returns, which keeps
+the expression evaluator readable, even at eight levels deep. (The
+FORTRAN parser does the same with its `bailout`.)
 
 ### 6.4 Values and expressions
 
-A preprocessor value is one of three types: FIXED (FIXED DECIMAL(10,0)),
-CHARACTER (up to 255 characters), and BIT (up to 31 bits). `value.go`
-keeps one as a small struct, its kind and either an `int64` or a Go
-string (a bit string is a string of `0` and `1`), and has Appendix A's
-conversions between them: FIXED to CHARACTER is 13 characters,
-right-justified; CHARACTER to FIXED must read as a number, or it is the
-CONVERSION condition; BIT to FIXED is the bits' binary value.
+A preprocessor value has one of three types:
 
-An expression is "any valid PL/I expression", so the preprocessor doesn't
-parse it itself: it hands the tokens to the parser's own expression
-grammar (`parse.Expression`) and gets back the same tree the compiler
-would make. `eval.go` walks that tree, computing values where the
-compiler would generate code: a `Name` is a variable's value (or a
-`%REPLACE` name's constant), an `Infix` applies its operator, an `Apply`
-calls a built-in function (`builtins.go`, one table row per function of
-Table 20-2) or a preprocessor procedure. Arithmetic is in decimal, ten
-digits, checked: past 9,999,999,999 is FIXEDOVERFLOW.
+- FIXED (FIXED DECIMAL(10,0))
+- CHARACTER (up to 255 characters)
+- BIT (up to 31 bits)
 
-Assignment converts the value to the variable's type and cuts it to fit,
-with a warning (`PREPTRUNC`). Variables live in a `scope`, a map from
-name to `variable` (its type, its value, whether it is active, RESCAN or
-not, where it was declared). There is one scope for the compilation and
-one for each procedure call.
+`value.go` keeps a value as a small struct, holding its kind and either
+an `int64` or a Go string (a bit string is a string of `0` and `1`). It
+also implements the conversions between the types from Appendix A:
 
-### 6.5 Replacement and where a token came from
+- FIXED to CHARACTER produces 13 characters, right-justified.
+- CHARACTER to FIXED must read as a number, or it raises the CONVERSION
+  condition.
+- BIT to FIXED produces the binary value of the bits.
+
+An expression is "any valid PL/I expression", so the preprocessor does
+not parse expressions itself. It hands the tokens to the expression
+grammar of the parser (`parse.Expression`), and receives the same tree
+that the compiler would build. `eval.go` walks that tree, computing
+values where the compiler would generate code:
+
+- A `Name` is the value of a variable (or the constant of a `%REPLACE`
+  name).
+- An `Infix` applies its operator.
+- An `Apply` calls a built-in function (`builtins.go`, one table row for
+  each function in Table 20-2) or a preprocessor procedure.
+
+Arithmetic is decimal, with ten digits, and checked: a value past
+9,999,999,999 raises FIXEDOVERFLOW.
+
+Assignment converts the value to the type of the variable and truncates
+it to fit, with a warning (`PREPTRUNC`). Variables live in a `scope`, a
+map from name to `variable`. A `variable` records its type, its value,
+whether it is active, whether it is RESCAN, and where it was declared.
+There is one scope for the compilation, and one for each procedure call.
+
+### 6.5 Replacement and token origins
 
 `expand` is what makes the preprocessor more than a calculator. Given an
-identifier from the program's text, it asks: is it a `%REPLACE` name, or
-an active variable or procedure? If so, the token is replaced by the
-value's tokens. A RESCAN value's tokens go through `expand` again (a
-value may name another active variable), so replacement is a recursion,
-stopped at 50 levels with `PREPDEPTH` (a value naming its own variable
-would otherwise never end).
+identifier from the program text, it asks whether the identifier is a
+`%REPLACE` name, or an active variable or procedure. If so, the token is
+replaced by the tokens of the value. The tokens of a RESCAN value go
+through `expand` again (a value may name another active variable), so
+replacement is recursive. The recursion stops at 50 levels with
+`PREPDEPTH`, because a value that names its own variable would otherwise
+never end.
 
-A replaced token needs a place, for messages. Every token the
-preprocessor makes is put at the place of the name it replaced
-(`placed`), so a message about it quotes the line the programmer wrote.
-And it records how it was made, in a chain of `lex.Origin`s: what made
-it (a `%REPLACE`, a variable, a procedure), which name, where that
-maker was declared, and the origin of the name it replaced, back to the
-programmer's. Here are PPFIB's tokens as the parser receives them (the
-golden `testdata/procedures.tokens`; line:column, kind, text, origin):
+A replaced token needs a position, for messages. Every token that the
+preprocessor generates is placed at the position of the name that it
+replaced (`placed`), so a message about it quotes the line that the
+programmer wrote. The token also records how it was generated, in a
+chain of `lex.Origin` values:
+
+- what generated it (a `%REPLACE`, a variable, or a procedure)
+- which name
+- where that generator was declared
+- the origin of the name that it replaced, back to the programmer's
+  original
+
+The following are the tokens of PPFIB as the parser receives them (the
+golden file `testdata/procedures.tokens`, showing line:column, kind,
+text, and origin):
 
 ```text
 12:1   identifier   PUT
@@ -1274,126 +1478,168 @@ golden `testdata/procedures.tokens`; line:column, kind, text, origin):
 12:17  ;
 ```
 
-The program wrote `PUT SKIP LIST(Y);`; the parser gets the number 89
-where `Y` was, with a note that the variable `Y` declared at line 4,
-column 10 put it there. The `%Y = F(10);` above it, and the whole of the
-procedure F, are gone.
+The program contained `PUT SKIP LIST(Y);`. The parser receives the
+number 89 where `Y` was, with a note that the variable `Y`, declared at
+line 4, column 10, put it there. The `%Y = F(10);` statement above it,
+and the whole of the procedure F, are gone.
 
-### 6.6 Control: passing over text
+### 6.6 Control flow: skipping text
 
 `%IF test %THEN action %ELSE action` must run one action and not the
-other, and `%GOTO` must skip text. "Skip" is harder than it sounds,
-because the text skipped is a mix of the program's text and `%`
-statements, and its structure still matters: a skipped `%DO` group's
-`%END` must not end the group the skip is inside, and a skipped `%IF`'s
-`%ELSE` belongs to it, not to an outer one.
+other, and `%GOTO` must skip text. Skipping is harder than it sounds,
+because the skipped text is a mixture of program text and `%`
+statements, and its structure still matters:
 
-So skipping is done by a **passer** (`control.go`), a reader that follows
-only the structure: it reads `%DO` to its `%END` (counting nested
-groups), an `%IF` with its actions and its own `%ELSE`, a procedure's
-definition whole, and labels. It obeys nothing, hands no text on, and
-reads no `%INCLUDE`. Its lines are still recorded, marked as passed over.
+- The `%END` of a skipped `%DO` group must not end the group that
+  contains the skip.
+- The `%ELSE` of a skipped `%IF` belongs to that `%IF`, not to an outer
+  one.
 
-The `%ELSE` problem comes up once more, after a taken `%THEN` action
-that is a group: its `%ELSE` comes after the group's `%END`, which may be
-a long way on, past program text. The open group remembers how many
-`%ELSE`s it owes (`group.elses`), and its `%END` passes them over when it
-arrives.
+Skipping is therefore done by a **passer** (`control.go`), a reader that
+follows only the structure. It reads the following constructs:
 
-`%GOTO` goes only forward (the manual's 20.2.3.11), and is a passer
-looking for its label. That makes the preprocessor simple: it never has
-to go back, so it never keeps text it has handed on. The cost falls on
-the programmer: a loop must be written as recursion (6.7).
+- a `%DO` group to its `%END`, counting nested groups
+- an `%IF` with its actions and its own `%ELSE`
+- the whole definition of a procedure
+- labels
+
+The passer executes nothing, hands no text on, and reads no `%INCLUDE`.
+Its lines are still recorded, marked as skipped.
+
+The `%ELSE` problem arises once more, after a `%THEN` action that is
+taken and is a group. Its `%ELSE` comes after the `%END` of the group,
+which may be far ahead, past program text. The open group remembers how
+many `%ELSE` clauses it owes (`group.elses`), and its `%END` skips them
+when it arrives.
+
+`%GOTO` goes only forward (section 20.2.3.11 of the manual), and is a
+passer looking for its label. This keeps the preprocessor simple: it
+never has to go back, so it never keeps text that it has handed on. The
+cost falls on the programmer, who must write a loop as recursion
+(section 6.7).
 
 ### 6.7 Procedures: an interpreter inside the interpreter
 
-A `%PROCEDURE` definition runs nothing. `procedureStatement` reads its
-header and stores its body's tokens, up to the `END` that ends no group
-inside it. A call (`call`) then runs those tokens with the same machinery
-as the file: the preprocessor's input is swapped for a `tokenInput` over
-the body, a new `scope` holds the parameters and the body's own
-variables, and the statement loop runs until `RETURN`. `RETURN` is
-another panic, `returned`, carrying the value up to `call`, which
-restores the input and scope it saved. Recursion comes free: a call in
-the body is just another `call`, saving and restoring in turn, as the
-Go stack keeps each call's saved state.
+A `%PROCEDURE` definition runs nothing. `procedureStatement` reads the
+header and stores the tokens of the body, up to the `END` that ends no
+group inside it. A call (`call`) then runs those tokens with the same
+machinery as the file:
 
-A procedure called from the program's text (`invoke.go`) is harder,
-because its arguments are text, not expressions: `F(Q(E,D), XYZ)` has the
-two arguments `Q(E,D)` and `XYZ`, split at commas outside parentheses.
-The argument's text is the characters between its delimiters in the
-source (`gap`), each argument scanned for replacement first. A STATEMENT
-procedure may then take keyword arguments, `NAME(text)`, up to a
-semicolon. The value is put in the text as a variable's is.
+1. The input of the preprocessor is swapped for a `tokenInput` over the
+   body.
+2. A new `scope` holds the parameters and the variables of the body.
+3. The statement loop runs until `RETURN`.
 
-Two limits keep a mistaken procedure from hanging the compiler: calls 200
-deep (`PREPDEPTH`) and a million statements in a compilation
-(`PREPSTEPS`). Past either, every call in progress ends.
+`RETURN` is another panic, `returned`, which carries the value up to
+`call`. `call` then restores the input and scope that it saved.
+Recursion comes free: a call in the body is simply another `call`, which
+saves and restores in turn, while the Go stack keeps the saved state of
+each call.
 
-### 6.8 What the phase leaves for later
+A procedure called from the program text (`invoke.go`) is harder,
+because its arguments are text, not expressions. `F(Q(E,D), XYZ)` has
+the two arguments `Q(E,D)` and `XYZ`, divided at commas outside
+parentheses. The text of an argument is the characters between its
+delimiters in the source (`gap`), and each argument is first scanned for
+replacement. A STATEMENT procedure may then accept keyword arguments,
+`NAME(text)`, up to a semicolon. The value is put into the text in the
+same way as the value of a variable.
 
-The preprocessor is whole: every statement of Table 20-1 and every
-function of Table 20-2. What it hands on that later phases use is
-`Output.Controls` and `Output.Marks`, the listing's (section 16), and
-`PLISYSDEF.TLB`'s modules for `%INCLUDE` (Phase 130). `%DICTIONARY` is an
-error for good: govax has no Common Data Dictionary. There is no VAX-11
-PL/I to check govax's choices against; `docs/planning/PHASE-122 - PLI
-preprocessor.md`'s Part A has the survey behind each rule and what was
-chosen where the manual is silent, and its progress log what each
-subtask found.
+Two limits keep a mistaken procedure from hanging the compiler:
+
+- calls 200 levels deep (`PREPDEPTH`)
+- a million statements in one compilation (`PREPSTEPS`)
+
+Past either limit, every call in progress ends.
+
+### 6.8 Status at the end of the phase
+
+The preprocessor is complete: it implements every statement in Table
+20-1 and every function in Table 20-2. Later phases use the following
+parts of it:
+
+- `Output.Controls` and `Output.Marks`, for the listing (section 16)
+- `%INCLUDE`, for the modules of `PLISYSDEF.TLB` (Phase 130)
+
+`%DICTIONARY` is permanently an error, because govax has no Common Data
+Dictionary. No VAX-11 PL/I compiler was available to check the govax
+choices against. Part A of `docs/planning/PHASE-122 - PLI
+preprocessor.md` has the survey behind each rule, and the choices made
+where the manual is silent. Its progress log records what each subtask
+found.
 
 ## 7. Arithmetic and packed decimal
 
-A FORTRAN compiler has a handful of numeric types, and an expression's
-type is usually its operands'. PL/I has four kinds of number (FIXED or
-FLOAT, BINARY or DECIMAL), each with a precision, and the FIXED ones with
-a scale factor, digits after the point; and every operation's result has
-a type of its own, worked out from its operands' by rules. So `A + B`,
-with A FIXED DECIMAL(5,2) and B FIXED DECIMAL(3,1), is FIXED
-DECIMAL(6,2): a new precision the compiler must know before the program
-runs, because it decides how many digits the sum is computed in, how
-wide PUT LIST writes it, and whether it can overflow. This section is
-how govax does arithmetic, from the type rules in sema to the VAX's
-packed decimal instructions (the user's side is PLI-MANUAL.md's chapter 6;
-`docs/planning/PHASE-123 - PLI arithmetic.md`'s Part A has the survey
-behind every rule).
+A FORTRAN compiler has a handful of numeric types, and the type of an
+expression is usually the type of its operands. PL/I is different:
 
-The design in one sentence: **sema decides every type and makes every
-conversion a node of its own; lowering turns each operation into
-instructions that work on integers, lining up scales first; and nothing
-is rounded or truncated except where PL/I says so, once.**
+- It has four kinds of number: FIXED or FLOAT, and BINARY or DECIMAL.
+- Each has a precision, and the FIXED kinds also have a scale factor,
+  the number of digits after the point.
+- The result of every operation has a type of its own, derived from the
+  types of its operands by rules.
 
-### 7.1 A type is a kind, a precision, a scale, and a format
+For example, `A + B`, with A FIXED DECIMAL(5,2) and B FIXED
+DECIMAL(3,1), is FIXED DECIMAL(6,2). The compiler must know this new
+precision before the program runs, because it determines how many digits
+the sum is computed in, how wide PUT LIST writes it, and whether it can
+overflow.
 
-`sema.Type` (`types.go`) holds a value's `Kind` (`FixedBinary`,
-`FixedDecimal`, `FloatBinary`, `FloatDecimal`, `Character`, ...), its
-`Precision` and `Scale`, and, for FLOAT, its `Format`: F, D, G, or H, as
-`vaxfloat` names them. The format is chosen once, when the type is made,
-by `FloatFormat`, the one function that quotes the manual's Table 8-3
-(F to 24 bits or 7 digits; D, or G under `/G_FLOAT`, to 53 or 15; H to
-113 or 34 only under `/G_FLOAT`). Everything that needs a format, the
-storage size, the instruction's letter, the MTHRTL routine's name, PUT
-LIST's exponent digits, asks the type, never the precision.
+This section describes how govax performs arithmetic, from the type
+rules in sema to the VAX packed decimal instructions. Chapter 6 of
+PLI-MANUAL.md covers the user's side, and Part A of
+`docs/planning/PHASE-123 - PLI arithmetic.md` has the survey behind every
+rule.
+
+The design can be summarized as follows:
+
+- **Sema decides every type, and makes every conversion a node of its
+  own.**
+- **Lowering converts each operation into instructions that work on
+  integers, lining up the scales first.**
+- **Nothing is rounded or truncated except where PL/I requires it, and
+  then only once.**
+
+### 7.1 Types: kind, precision, scale, and format
+
+`sema.Type` (`types.go`) holds the following properties of a value:
+
+- its `Kind` (`FixedBinary`, `FixedDecimal`, `FloatBinary`,
+  `FloatDecimal`, `Character`, ...)
+- its `Precision` and `Scale`
+- for FLOAT, its `Format`: F, D, G, or H, as `vaxfloat` names them
+
+The format is chosen once, when the type is created, by `FloatFormat`.
+This is the one function that implements Table 8-3 of the manual:
+
+- F, up to 24 bits or 7 digits
+- D (or G under `/G_FLOAT`), up to 53 bits or 15 digits
+- H, up to 113 bits or 34 digits, only under `/G_FLOAT`
+
+Everything that needs a format (the storage size, the letter of the
+instruction, the name of the MTHRTL routine, the exponent digits for PUT
+LIST) asks the type, never the precision.
 
 Each kind has its own machine form:
 
 | Type | In memory | Computed with |
-|---|---|---|
+| --- | --- | --- |
 | FIXED BINARY(p,q) | a two's complement byte, word, or longword holding an integer a; the value is a·2⁻ᵠ | longword instructions, `ASHL`, `EMUL`/`EDIV` |
 | FIXED DECIMAL(p,q) | VAX packed decimal, p digits, ⌊p/2⌋+1 bytes; the value is the digits ·10⁻ᵠ | `ADDP4`/`ADDP6`, `SUBP`, `MULP`, `DIVP`, `ASHP`, `CMPP` |
 | FLOAT BINARY/DECIMAL(p) | F, D, G, or H floating | `ADDF3`, `MULD2`, `CVTFD`, ... |
 
-Notice what the VAX doesn't know: the scale. `ADDP6` adds integers of
-digits, and `ADDL3` integers of bits. A scale is something only the
-compiler knows, so the compiler must line scales up before each
-instruction, as a person adding 123.45 and 12.3 by hand writes 12.30
-first.
+Notice what the VAX does not know: the scale. `ADDP6` adds integers made
+of digits, and `ADDL3` adds integers made of bits. Only the compiler
+knows the scale, so the compiler must line up the scales before each
+instruction, just as a person adding 123.45 and 12.3 by hand first
+writes 12.30.
 
 ### 7.2 The result-type table
 
-`sema/arith.go` is the one place the rules for an operation's type live
-(PHASE-119's Decision 7). `arithResult(op, left, right, gFloat)` returns
-the result's type, or the message saying why there is none:
+`sema/arith.go` is the one place where the rules for the type of an
+operation live (Decision 7 of PHASE-119). `arithResult(op, left, right,
+gFloat)` returns the type of the result, or the message that explains
+why there is none:
 
 ```text
 operands                         +  -                         *                /
@@ -1403,74 +1649,100 @@ BIN(p1,q1), BIN(p2,q2), scaled   as decimal                   as decimal       3
 FLOAT, either                    FLOAT of the derived base, the larger precision
 ```
 
-The base is BINARY if either operand is, the mode FLOAT if either is
-(the manual's 12.4.1); the precisions are IBM's tables, since neither VAX
-manual has any. Every FIXED precision is capped at 31, which is where
-FIXEDOVERFLOW comes from: IBM's famous `25 + 1/3` is DEC(31,30) plus
-DEC(2), and DEC(31,30) has one integral digit. `TestArithResult` holds
-the table to the survey's worked examples, and the corpus's programs
-show its consequences in PUT LIST's widths.
+The base is BINARY if either operand is BINARY, and the mode is FLOAT if
+either operand is FLOAT (section 12.4.1 of the manual). The precisions
+come from the IBM tables, because neither VAX manual has any. Every FIXED
+precision is capped at 31, and this cap is where FIXEDOVERFLOW comes
+from. The famous IBM example `25 + 1/3` is DEC(31,30) plus DEC(2), and
+DEC(31,30) has only one integral digit. `TestArithResult` checks the
+table against the worked examples of the survey, and the corpus programs
+show its consequences in the widths that PUT LIST writes.
 
-Two other functions use the same table rather than a copy:
-`compareType`, a comparison's operands lined up as `+` would line them
-up, and the built-ins' rules (`builtinarith.go`), which call
-`arithResult` for ADD, MULTIPLY, and DIVIDE before converting to the
-precision the program gave. Phase 124's strings will add rows to it.
+Two other functions use the same table rather than a copy of it:
 
-### 7.3 Constants are exact
+- `compareType`, which lines up the operands of a comparison as `+`
+  would line them up.
+- The rules for the built-in functions (`builtinarith.go`), which call
+  `arithResult` for ADD, MULTIPLY, and DIVIDE before converting to the
+  precision that the program specified.
 
-A constant is computed while compiling as exactly as PL/I defines it
-(`sema/consts.go`). A FIXED constant is a scaled integer, a `big.Int`
-with the type's scale: 3.25 is FIXED DECIMAL(3,2) holding 325, as its
-packed form will. A FLOAT constant is a `vaxfloat.Value`, held exactly
-as its decimal text says (to 1,024 bits) and marked `Exact`; it is
-rounded only when it is used, to the format of the operation it is
-used in, once. So in `X = X + 0.1E0`, X D_floating, the constant becomes
-the D_floating value nearest a tenth, though its own type, FLOAT
+The string types of Phase 124 add rows to the table.
+
+### 7.3 Exact constants
+
+The compiler computes a constant as exactly as PL/I defines it
+(`sema/consts.go`):
+
+- A FIXED constant is a scaled integer, a `big.Int` with the scale of
+  the type. For example, 3.25 is FIXED DECIMAL(3,2) holding 325, as its
+  packed form will.
+- A FLOAT constant is a `vaxfloat.Value`, held exactly as its decimal
+  text specifies (to 1,024 bits) and marked `Exact`. It is rounded only
+  when it is used, to the format of the operation that uses it, and only
+  once.
+
+So in `X = X + 0.1E0`, with X D_floating, the constant becomes the
+D_floating value nearest to one tenth, even though its own type, FLOAT
 DECIMAL(1), is F. Rounding it to F first and then widening it would
-give a different, worse number.
+produce a different, less accurate number.
 
-`fold` computes an operation of two constants: exactly, with `big.Int`s,
-for FIXED, truncating a division to its derived scale as the run time
-would; for FLOAT, with `vaxfloat`'s operations in the result's format,
-which round as the VAX's instructions do, so the folded value is the
-one the program would have computed. A value its type can't hold is
-`CONSTOVERFLOW` (where the program would have trapped); a FLOAT one too
-small is zero, with `CONSTUNDERFLOW`. Powers and the mathematical
-built-ins of constants fold too (7.7), as long as the routine that would
-compute them wouldn't fail.
+`fold` computes an operation on two constants:
 
-### 7.4 Every conversion is a node
+- For FIXED, it computes exactly, with `big.Int` values, truncating a
+  division to its derived scale as the run-time code would.
+- For FLOAT, it uses the `vaxfloat` operations in the format of the
+  result. These round as VAX instructions do, so the folded value is the
+  value that the program would have computed.
+
+A value that its type cannot hold is reported as `CONSTOVERFLOW` (where
+the program would have trapped). A FLOAT value that is too small becomes
+zero, with `CONSTUNDERFLOW`. Powers and mathematical built-in functions
+of constants are folded too (section 7.7), as long as the routine that
+would compute them would not fail.
+
+### 7.4 Conversions as explicit nodes
 
 When a value meets a type of another kind, sema writes a `Convert` node
-(`tree.go`) around it, so the later passes never have to work out that a
-conversion is needed: they see it. `toBinary` makes an unscaled decimal
-operand FIXED BINARY(1+⌈3.32p⌉) where it meets binary; `toFloat` makes a
-FIXED operand FLOAT, straight to the operation's type; `convertTo` makes
-an assignment's value the target's type; `integer` makes a value that
-isn't an integer FIXED BINARY(31) where one is needed, with `NOTINT`. A
-constant is converted in place instead, from its exact value.
+(`tree.go`) around it. The later passes therefore never have to work out
+that a conversion is needed; they see it. The following functions create
+these nodes:
 
-A value of the same kind but another scale or format is *not* wrapped:
-`A + B` of FIXED DECIMAL(5,2) and (3,1) has no Convert, because lining
-the scales up is part of computing the sum, and lowering does it. A
-Convert is for a change of kind (and, since the built-ins, a change of
-precision or scale within a kind that the program asked for).
+- `toBinary` converts an unscaled decimal operand to FIXED
+  BINARY(1+⌈3.32p⌉) where it meets a binary value.
+- `toFloat` converts a FIXED operand to FLOAT, directly to the type of
+  the operation.
+- `convertTo` converts the value of an assignment to the type of the
+  target.
+- `integer` converts a value that is not an integer to FIXED BINARY(31)
+  where an integer is needed, with `NOTINT`.
+
+A constant is instead converted in place, from its exact value.
+
+A value of the same kind but a different scale or format is *not*
+wrapped. `A + B`, with FIXED DECIMAL(5,2) and (3,1) operands, has no
+Convert node, because lining up the scales is part of computing the sum,
+and lowering does it. A Convert node represents a change of kind (and,
+since the built-in functions were added, a change of precision or scale
+within a kind, when the program requests it).
 
 ### 7.5 Packed decimal: three-address code
 
-Lowering turns a FIXED DECIMAL expression into a run of small statements
-(`ir/lowerdecimal.go`), each one VAX instruction: `Decimal` (an add,
-subtract, multiply, or divide of two `Packed` operands into a third) and
-`Shift` (an `ASHP`, moving a value some digits left or right). Each
-`Packed` operand is a place and its count of digits; each result goes
-into a **packed temporary**, a `$Pn` slot in the frame of the derived
-precision's size, or into the assignment's target when the target has
-the result's scale. This is **three-address code**: every operation
-names its two operands and its result, with no registers involved,
-because the VAX's packed instructions work memory to memory.
+Lowering converts a FIXED DECIMAL expression into a sequence of small
+statements (`ir/lowerdecimal.go`), each of which is one VAX instruction:
 
-The scale is lined up by the rules the file's comment works through:
+- `Decimal`: an add, subtract, multiply, or divide of two `Packed`
+  operands into a third.
+- `Shift`: an `ASHP`, which moves a value some digits left or right.
+
+Each `Packed` operand is a location and its count of digits. Each result
+goes into a **packed temporary**, a `$Pn` slot in the frame with the size
+of the derived precision, or into the target of the assignment when the
+target has the scale of the result. This is **three-address code**: every
+operation names its two operands and its result, with no registers
+involved, because the VAX packed instructions work from memory to memory.
+
+The scale is lined up by the rules that the comment in the file works
+through:
 
 ```text
 + -   each operand shifted to the result's scale q (ASHP), then ADDP6/SUBP6
@@ -1481,61 +1753,78 @@ The scale is lined up by the rules the file's comment works through:
 -x    SUBP6 of x from a packed zero
 ```
 
-So `C = A + B` with A FIXED DECIMAL(5,2), B (3,1), and C (7,2) is two
-instructions: `ASHP #1` moves B's 123 (12.3) to 1230 in a 4-digit
-temporary, and `ADDP6` adds A's 12345 and 1230 into C, which has the
-sum's scale, so no temporary is needed. A shift left that loses a digit,
-or a result too large for its digits, traps with the decimal overflow
-the procedure's entry mask enabled (DV), which is FIXEDOVERFLOW. A shift
-right truncates (ASHP's round operand 0), as every conversion to FIXED
-must.
+So `C = A + B`, with A FIXED DECIMAL(5,2), B (3,1), and C (7,2), takes
+two instructions:
 
-A comparison is `DecimalCmp`, a condition with **Before** statements:
-the shifts that line its operands up, run only when the test is reached.
-That keeps `&` and `|` short-circuit: in `IF B ^= 0 & A/B > 2` the
-division's statements are the second test's, and never run when B is 0.
+1. `ASHP #1` moves the 123 (12.3) of B to 1230 in a 4-digit temporary.
+2. `ADDP6` adds the 12345 of A and 1230 into C. C has the scale of the
+   sum, so no temporary is needed.
+
+A shift left that loses a digit, or a result too large for its digits,
+traps with the decimal overflow that the entry mask of the procedure
+enabled (DV), which is FIXEDOVERFLOW. A shift right truncates (the round
+operand of ASHP is 0), as every conversion to FIXED must.
+
+A comparison is a `DecimalCmp`, a condition with **Before** statements:
+the shifts that line up its operands, which run only when the test is
+reached. This keeps `&` and `|` short-circuit. In `IF B ^= 0 & A/B > 2`,
+the statements for the division belong to the second test, and never run
+when B is 0.
 
 ### 7.6 Scaled FIXED BINARY: integers and shifts
 
 A FIXED BINARY(p,q) value is computed as its integer a, in a longword
-(`ir/lowerbinary.go`); its scale exists only in sema's types. Moving a
-value to a larger scale is `Ash`, an `ASHL` left, which traps (IV) when
-a significant bit falls off the top. Moving to a smaller scale must
-truncate toward zero, which an arithmetic shift right can't do for a
-negative value (`ASHL` rounds toward minus infinity: -3 shifted right one
-is -2, not -1), so it is a `DIVL` by 2ᵏ.
+(`ir/lowerbinary.go`). Its scale exists only in the types of sema.
 
-Products and quotients need more than 32 bits on the way. When the
-31-digit cap makes a product's scale smaller than q1+q2, the product is
-made in a quadword with `EMUL` and divided back by 2ᵏ with `EDIV`; a
-scaled quotient's dividend is shifted left in a quadword (`EMUL #1`,
-then `ASHQ`) before the `EDIV`. These are the IR's `Wide` statements;
-the code generator gives a routine one 12-byte slot, `$Q`, for them,
-live only from the EMUL to its EDIV.
+- Moving a value to a larger scale is an `Ash`, an `ASHL` left, which
+  traps (IV) when a significant bit falls off the top.
+- Moving a value to a smaller scale must truncate toward zero. An
+  arithmetic shift right cannot do that for a negative value (`ASHL`
+  rounds toward minus infinity: -3 shifted right by one is -2, not -1),
+  so it is a `DIVL` by 2ᵏ.
+
+Products and quotients need more than 32 bits along the way:
+
+- When the 31-digit cap makes the scale of a product smaller than q1+q2,
+  the product is formed in a quadword with `EMUL`, and divided back by
+  2ᵏ with `EDIV`.
+- The dividend of a scaled quotient is shifted left in a quadword
+  (`EMUL #1`, then `ASHQ`) before the `EDIV`.
+
+These are the `Wide` statements of the IR. The code generator gives a
+routine one 12-byte slot, `$Q`, for them, which is live only from the
+EMUL to its EDIV.
 
 ### 7.7 Floating point
 
-FLOAT is three-address code too (`ir/lowerfloat.go`): `Float` (add,
-subtract, multiply, divide, negate) of `Floating` operands, each a place
-and a format, `FloatMove` (a copy or a conversion between formats), and
-`FloatCmp`, with `$Fn` temporaries. An operation is done in its derived
-type's format, a shorter operand converted first (`CVTFD`, `CVTDH`).
-The VAX has no instruction between D_ and G_floating; lowering never
-needs one, since a compilation's double-precision format is one or the
-other, and `ir.Check` refuses one.
+FLOAT arithmetic is also three-address code (`ir/lowerfloat.go`), made
+up of the following statements, with `$Fn` temporaries:
 
-The code generator (`codegen/float.go`) writes each as one instruction,
-using the two-operand form (`ADDF2`) when the result is an operand.
-Floating constants are written as hexadecimal longwords with the value
-in a comment, `.LONG ^X00003E80 ; F_floating 6.2500000E-02`, so the
-MACRO file holds exactly the bits the compiler computed (Decision 15),
-never a decimal text MACRO might round differently. A procedure with
-`OPTIONS(UNDERFLOW)` sets the PSW's FU bit after its `.ENTRY`, `BISPSW
-#^X40`, since CALLS clears it.
+- `Float`: add, subtract, multiply, divide, or negate, of `Floating`
+  operands, each of which is a location and a format.
+- `FloatMove`: a copy, or a conversion between formats.
+- `FloatCmp`: a comparison.
 
-### 7.8 Conversions: exact until the one rounding
+An operation is done in the format of its derived type, and a shorter
+operand is converted first (`CVTFD`, `CVTDH`). The VAX has no
+instruction that converts between D_floating and G_floating. Lowering
+never needs one, because the double-precision format of a compilation is
+one or the other, and `ir.Check` rejects such a conversion.
 
-A Convert is lowered by its pair of kinds (`ir/lowerconvert.go`):
+The code generator (`codegen/float.go`) writes each statement as one
+instruction, using the two-operand form (`ADDF2`) when the result is
+also an operand. Floating constants are written as hexadecimal longwords
+with the value in a comment, `.LONG ^X00003E80 ; F_floating
+6.2500000E-02`. The MACRO file therefore holds exactly the bits that the
+compiler computed (Decision 15), never a decimal text that MACRO might
+round differently. A procedure with `OPTIONS(UNDERFLOW)` sets the FU bit
+of the PSW after its `.ENTRY`, with `BISPSW #^X40`, because CALLS clears
+it.
+
+### 7.8 Conversions: exact until a single rounding
+
+A Convert node is lowered according to its pair of kinds
+(`ir/lowerconvert.go`):
 
 ```text
 from \ to      FIXED BINARY            FIXED DECIMAL            FLOAT
@@ -1544,175 +1833,241 @@ FIXED DECIMAL  exact MULP/DIVP, CVTPL  ASHP                      PLIG$CVT_PF
 FLOAT          exact MULx, CVTxL       PLIG$CVT_FP               CVTxy
 ```
 
-The rule every row follows is that the steps are exact until the one
-truncation (to FIXED) or rounding (to FLOAT) PL/I asks for. A FIXED
-BINARY(p,q) value a·2⁻ᵠ is a·5ᵠ·10⁻ᵠ, so `CVTLP` of a and a `MULP` by the
-packed constant 5ᵠ give its value with q decimal places with nothing
-lost (a·5ᵠ < 2³¹·5³¹ = 10³¹, so it fits 31 digits), and only the final
-`ASHP` to the target's scale truncates. The other way, dividing by
-powers of 5 and of 2 in turn truncates twice, but truncating toward zero
-by two positive divisors in turn is the same as truncating once by their
-product, so the answer is still exact. Binary to FLOAT is `CVTLx` (one
-rounding) and a multiplication by 2⁻ᵠ, exact in any format.
+Every row follows the same rule: the steps are exact until the single
+truncation (to FIXED) or rounding (to FLOAT) that PL/I requires.
 
-Packed decimal and floating point have no instruction between them, so
-PLIGRTL converts (`plirtl_convert.mar`), each routine given the
-source's and target's descriptors: `PLIG$CVT_PF` turns the digits into
-text with `CVTPS` and has LIBRTL's `OTS$CVT_T_x` read it, which rounds
-once; `PLIG$CVT_FP` gets the value's exact decimal digits from LIBRTL's
-`OTS$$CVT_x_T_R8` and keeps those before the target's scale, with `CVTSP`
-and an `ASHP` that traps (DV) when the value is too large.
+- **Binary to decimal.** A FIXED BINARY(p,q) value a·2⁻ᵠ equals
+  a·5ᵠ·10⁻ᵠ. So `CVTLP` of a, followed by a `MULP` by the packed
+  constant 5ᵠ, produces its value with q decimal places and nothing lost
+  (a·5ᵠ < 2³¹·5³¹ = 10³¹, so it fits in 31 digits). Only the final `ASHP`
+  to the scale of the target truncates.
+- **Decimal to binary.** Dividing by powers of 5 and then of 2
+  truncates twice. However, truncating toward zero by two positive
+  divisors in turn is the same as truncating once by their product, so
+  the answer is still exact.
+- **Binary to FLOAT.** A `CVTLx` (one rounding), followed by a
+  multiplication by 2⁻ᵠ, which is exact in any format.
 
-### 7.9 Powers and built-ins
+The VAX has no instruction that converts between packed decimal and
+floating point, so PLIGRTL performs these conversions
+(`plirtl_convert.mar`). Each routine receives the descriptors of the
+source and the target:
 
-`x ** n`, a FIXED x and a small unsigned integer constant n, is FIXED in
-IBM's rules, so sema writes it as multiplications (`sema/power.go`'s
-`products`), in the order `vaxfloat.PowerBySquaring` uses: `D**3` is
-`D*(D*D)`, and the multiplication rule then types each product exactly,
-DEC(17,6) for D FIXED DECIMAL(5,2). Every other power is a `Power` node,
-FLOAT, lowered to a call of the OTS$ routine of its format and exponent
-(`OTS$POWRJ`, `OTS$POWDD`, `OTS$POWHJ_R3`, ...), the arguments pushed by
-value.
+- `PLIG$CVT_PF` converts the digits into text with `CVTPS`, and has the
+  LIBRTL routine `OTS$CVT_T_x` read the text, which rounds once.
+- `PLIG$CVT_FP` obtains the exact decimal digits of the value from the
+  LIBRTL routine `OTS$$CVT_x_T_R8`, and keeps the digits before the
+  scale of the target, using `CVTSP` and an `ASHP` that traps (DV) when
+  the value is too large.
 
-The arithmetic built-ins are mostly not instructions (`ir/lowerbuiltin.go`
-has each one's code). ABS, SIGN, MAX, MIN, MOD, FLOOR, and CEIL each need
-a test inside the value's computation, which the IR's `When` statement
-holds: a test and the statements it runs, all one statement, so a
-built-in can stand in a condition's Before statements without a branch
-of its own. ROUND is an `ASHP` whose round operand is 5, which rounds half
-away from zero, exactly as PL/I's ROUND does. TRUNC, ADD, MULTIPLY,
-DIVIDE, and the conversion built-ins are Converts and Ariths that sema
-built. FLOAT's FLOOR, CEIL, TRUNC, and MOD, and the mathematical functions
-ACOS to TANH, call MTHRTL through `MathCall` (`MTH$DSQRT`, `MTH$GMOD`,
-...), arguments by reference, an H_floating result through a hidden
-first argument. `TestMathRoutinesExist` checks that every name lowering
-can make is in govax's MTHRTL.
+### 7.9 Exponentiation and built-in functions
 
-Folding a function of constants must give the routine's answer to the
-bit, so sema uses MTHRTL's own arithmetic: `internal/mthrtl/mthfn`, a
-package that knows the functions but nothing of the machine, which both
-MTHRTL's shims and the compiler import.
+Under the IBM rules, `x ** n`, with a FIXED x and a small unsigned
+integer constant n, is FIXED. Sema therefore writes it as
+multiplications (`products` in `sema/power.go`), in the order that
+`vaxfloat.PowerBySquaring` uses. `D**3` is `D*(D*D)`, and the
+multiplication rule then assigns each product its exact type: DEC(17,6)
+for D FIXED DECIMAL(5,2). Every other power is a FLOAT `Power` node,
+lowered to a call of the `OTS$` routine for its format and exponent
+(`OTS$POWRJ`, `OTS$POWDD`, `OTS$POWHJ_R3`, ...), with the arguments
+pushed by value.
 
-### 7.10 Writing numbers: PUT LIST in PLIGRTL
+Most of the arithmetic built-in functions are not single instructions
+(`ir/lowerbuiltin.go` has the code for each one):
+
+- **ABS, SIGN, MAX, MIN, MOD, FLOOR, and CEIL** each need a test inside
+  the computation of the value. The `When` statement of the IR holds
+  such a test and the statements that it runs, all as one statement, so
+  a built-in function can appear in the Before statements of a condition
+  without a branch of its own.
+- **ROUND** is an `ASHP` whose round operand is 5, which rounds half away
+  from zero, exactly as the PL/I ROUND function does.
+- **TRUNC, ADD, MULTIPLY, DIVIDE, and the conversion built-in functions**
+  are Convert and Arith nodes that sema built.
+- **FLOOR, CEIL, TRUNC, and MOD for FLOAT values, and the mathematical
+  functions ACOS to TANH,** call MTHRTL through `MathCall` (`MTH$DSQRT`,
+  `MTH$GMOD`, ...). The arguments are passed by reference, and an
+  H_floating result is returned through a hidden first argument.
+
+`TestMathRoutinesExist` checks that every name that lowering can generate
+exists in the govax MTHRTL.
+
+Folding a function of constants must produce the answer of the routine
+to the bit, so sema uses the arithmetic of MTHRTL itself. That
+arithmetic is `internal/mthrtl/mthfn`, a package that knows the
+functions but nothing of the machine, which both the MTHRTL shims and
+the compiler import.
+
+### 7.10 Number output: PUT LIST in PLIGRTL
 
 PUT LIST passes each item to `PLIG$IO_PUT` with a class SD descriptor
-saying what it is: the data type (packed, a binary integer, F, D, G, H),
-the precision in DSC$B_DIGITS (or the length, for packed), and the scale
-in DSC$B_SCALE, as the negative power of ten the calling standard
-defines, or of two with DSC$V_FL_BINSCALE set. `PLIG$$EDIT_NUMBER`, in
-`plirtl_convert.mar`, then lays the value out, for PUT LIST and for a
-conversion to CHARACTER (`PLIG$CVT_TEXT`) alike:
+that describes it:
+
+- the data type (packed, a binary integer, F, D, G, or H)
+- the precision, in DSC$B_DIGITS (or the length, for packed data)
+- the scale, in DSC$B_SCALE, as the negative power of ten that the
+  calling standard defines, or as a power of two when DSC$V_FL_BINSCALE
+  is set
+
+`PLIG$$EDIT_NUMBER`, in `plirtl_convert.mar`, then lays out the value,
+for PUT LIST and for a conversion to CHARACTER (`PLIG$CVT_TEXT`) alike:
 
 - **FIXED DECIMAL(p,q)**: `SCALED_PATTERN` builds an `EDITPC` pattern
-  from the scale, so one instruction writes the digits, the point, and
-  the sign in p+3 characters.
-- **Scaled FIXED BINARY**: `BINARY_SCALE` turns a·2⁻ᵠ into a decimal
-  value exactly (a·5ᵠ, by `POWER`'s packed powers of 5), truncates it to
-  ⌈q/3.32⌉ places, and writes it as FIXED DECIMAL.
-- **FLOAT**: `FLOAT_ITEM` gets the value's digits from LIBRTL's
-  `OTS$$CVT_x_T_R8`, rounds them half up to the precision, and writes
-  `±d.ddd...E±xx` with two, three, or four exponent digits by format.
+  from the scale, so that one instruction writes the digits, the point,
+  and the sign in p+3 characters.
+- **Scaled FIXED BINARY**: `BINARY_SCALE` converts a·2⁻ᵠ into a decimal
+  value exactly (a·5ᵠ, using the packed powers of 5 in `POWER`),
+  truncates it to ⌈q/3.32⌉ places, and writes it as FIXED DECIMAL.
+- **FLOAT**: `FLOAT_ITEM` obtains the digits of the value from the
+  LIBRTL routine `OTS$$CVT_x_T_R8`, rounds them half up to the
+  precision, and writes `±d.ddd...E±xx` with two, three, or four exponent
+  digits, according to the format.
 
-### 7.11 How it is tested
+### 7.11 Testing
 
-Each pass has golden files: the program, and what the pass makes of it,
-compared line by line, so any change to a type rule or an instruction
-sequence shows in a diff. Sema's (`arith.pli`, `power.pli`,
-`builtins.pli`, `math.pli`) hold every type and every error message;
-`ir`'s and `codegen`'s (`decimal.pli`, `scaled.pli`, `float.pli`,
-`convert.pli`, `power.pli`, `builtins.pli`, `math.pli`) the statements
-and the MACRO. `TestArithResult`, `TestFloatFormat`, and `TestConstants`
-hold the table, Table 8-3, and the constants' types and values to the
-survey's examples.
+Each pass has golden files: the program, and the output of the pass for
+it, compared line by line, so any change to a type rule or an instruction
+sequence shows up in a diff.
+
+- The sema golden files (`arith.pli`, `power.pli`, `builtins.pli`,
+  `math.pli`) hold every type and every error message.
+- The `ir` and `codegen` golden files (`decimal.pli`, `scaled.pli`,
+  `float.pli`, `convert.pli`, `power.pli`, `builtins.pli`, `math.pli`)
+  hold the statements and the MACRO code.
+- `TestArithResult`, `TestFloatFormat`, and `TestConstants` check the
+  result-type table, Table 8-3, and the types and values of constants
+  against the examples of the survey.
 
 The corpus (`testdata/pli`) runs whole programs. Their expected output
-can't come from a real VAX-11 PL/I, and mustn't be copied from govax's
-own run, so it was worked before each run by an independent model: a
-Python program that applies the type table, rounds every floating-point
-operation as the VAX does (to the format's bits, ties away from zero),
-computes the mathematical functions with Python's `decimal` module at
-90 digits, and lays the items out by PUT LIST's rules. Where the run and
-the model disagreed, the cause was found before either was changed
-(twice it was the model). The programs `formats`, `cvtfmts`, `powfmts`,
-`bifmts`, `mathfmts`, and `numfmts` in `testdata/pli/variants` are built
-without and with `/G_FLOAT`, so every floating format runs.
+cannot come from a real VAX-11 PL/I compiler, and must not be copied
+from a govax run. It was therefore worked out before each run by an
+independent model: a Python program that does the following:
 
-### 7.12 What the phase leaves for later
+- It applies the result-type table.
+- It rounds every floating-point operation as the VAX does (to the bits
+  of the format, with ties away from zero).
+- It computes the mathematical functions with the Python `decimal`
+  module, at 90 digits.
+- It lays out the items according to the rules of PUT LIST.
+
+Where the run and the model disagreed, the cause was found before
+either one was changed. (Twice, the model was wrong.) The programs
+`formats`, `cvtfmts`, `powfmts`, `bifmts`, `mathfmts`, and `numfmts` in
+`testdata/pli/variants` are built both without and with `/G_FLOAT`, so
+that every floating format is exercised.
+
+### 7.12 Status at the end of the phase
 
 Conversions between numbers and strings, and PICTURE (section 8), use
-the result-type table and the conversion lowering this section
-describes. The conditions (FIXEDOVERFLOW, OVERFLOW, UNDERFLOW,
-ZERODIVIDE) are the hardware's traps and faults and MTHRTL's errors,
-which ON-units take (section 11). The base of a
-power written as products is evaluated once per factor, which is
-invisible until a function reference (Phase 125) can be a base.
+the result-type table and the conversion lowering that this section
+describes. The conditions (FIXEDOVERFLOW, OVERFLOW, UNDERFLOW, and
+ZERODIVIDE) are the traps and faults of the hardware and the errors of
+MTHRTL, which ON-units handle (section 11). The base of a power written
+as products is evaluated once for each factor. This makes no difference
+until a function reference (Phase 125) can be a base.
 
 ## 8. Strings, bits, and pictures
 
-PL/I's other computational types are strings: CHARACTER(n), which may be
-VARYING; BIT(n), which may sit at any bit of a byte; and PICTURE, a
-number kept as the characters a picture edits it to. Every conversion
-among them and the numbers is defined (the 1983 manual's Appendix A), and
-a dozen built-in functions work on them. This section is how govax
-compiles them (the user's side is PLI-MANUAL.md's section 6.10;
-`docs/planning/PHASE-124 - PLI strings bits and pictures.md`'s Part A
-has the survey).
+The other computational types of PL/I are strings:
 
-The design in one sentence: **a string is a place and a length, the
-length a constant or a value the program computes; sema makes every
-conversion a node, as for numbers; and what the VAX's string
-instructions can't do in a line or two is one PLIGRTL routine, which
-assignment, the built-ins, and stream I/O all share.**
+- CHARACTER(n), which may be VARYING.
+- BIT(n), which may start at any bit of a byte.
+- PICTURE, a number kept as the characters that a picture edits it to.
 
-### 8.1 Character strings are places and lengths
+Every conversion among these types and the numbers is defined (Appendix
+A of the 1983 manual), and a dozen built-in functions work on them. This
+section describes how govax compiles them. Section 6.10 of PLI-MANUAL.md
+covers the user's side, and Part A of
+`docs/planning/PHASE-124 - PLI strings bits and pictures.md` has the
+survey.
 
-The IR's `Text` (`ir.go`) is a character string: `At`, where its
-characters are, `Length`, the most it can be, and `Len`, its length when
-the program computes it (nil when `Length` is it). So a CHARACTER(10)
-variable is its slot and 10; a VARYING one its slot two bytes in, at most
-its maximum, `Len` the word at its slot; `SUBSTR(S, I, J)` is S's place
-moved I-1 bytes on (`after`), J long, with no move at all; `X || Y` a
-temporary with X's characters and then Y's at X's length; `TRIM(S)` the
-part of S that is left. A `Move` between two `Text`s is `MOVC3` when
-their lengths agree and `MOVC5` with a blank fill when they don't, which
-is assignment's padding and cutting (12.1) for nothing; a comparison is
-`CMPC3` or `CMPC5`, the shorter padded with blanks.
+The design can be summarized as follows:
 
-Every temporary has the most bytes its string can take, which sema knows
-when compiling. When that is too many for the frame (more than 4,096) or
-isn't known at all (`COPY(S, N)` with N computed, `HIGH(N)`,
-`CHARACTER(X, N)`), the string is made on the stack: a `StackAlloc`
-subtracts the bytes it needs from SP and keeps the address in a slot, the
-place is reached through it (`Mem.Deferred`, `@slot(FP)`), and the
-statement's first one saves SP (`SaveSP`) so that its end can give the
-room back (`RestoreSP`), and a loop doesn't grow the stack. Sema allows
-such strings only in assignments and PUT statements, whose code runs
-straight through (`needStack`).
+- **A string is a location and a length. The length is either a
+  constant or a value that the program computes.**
+- **Sema makes every conversion a node, as for numbers.**
+- **Whatever the VAX string instructions cannot do in a line or two is
+  done by one PLIGRTL routine, which assignment, the built-in functions,
+  and stream I/O all share.**
 
-### 8.2 Bit strings are fields
+### 8.1 Character strings: locations and lengths
 
-A bit string's first bit is the lowest bit of its lowest byte, which is
-the VAX's own order for a bit field, so a bit string of 32 bits or fewer
-is just a longword: `EXTZV` reads one from any bit (`Field`), `INSV`
-stores one (`Insert`), and padding with zeros or cutting on the right
-comes free, since the field's other bits are zeros. `^` is `XORL3` with
-the length's mask, `&` and `|` `BICL3` and `BISL3`, `=` a `CMPL`; the
-order of two strings, first bit first, is an `XORL3` to find where they
-differ and `FFS` to find the first such bit (`BitOrder`). A place (`Mem`)
-carries a bit offset (`Mem.Bit`), so an unaligned member of a structure,
-or an element of a packed array of BIT(3), is its byte and its bit. A
-longer string goes to PLIRTL_BITS's routines by class UBS descriptors,
-which carry a bit position: a move (from the end back when the strings
-overlap that way), the logical operations by a truth table, a
-comparison, and a test for any 1.
+The `Text` type of the IR (`ir.go`) is a character string, with three
+fields:
 
-### 8.3 Conversions are nodes too
+- `At`: where its characters are.
+- `Length`: the greatest length that it can have.
+- `Len`: its length, when the program computes it (nil when the length
+  is `Length`).
 
-As for numbers (section 7.4), sema writes a `Convert` wherever a value
-meets a type of another family, and lowering turns it into calls:
+Some examples follow:
+
+- A CHARACTER(10) variable is its slot and 10.
+- A VARYING variable is its slot two bytes in, with at most its maximum
+  length, and `Len` is the word at its slot.
+- `SUBSTR(S, I, J)` is the location of S moved I-1 bytes on (`after`),
+  J bytes long, with no move at all.
+- `X || Y` is a temporary with the characters of X, followed by those of
+  Y at the length of X.
+- `TRIM(S)` is the part of S that remains.
+
+A `Move` between two `Text` values is `MOVC3` when their lengths agree,
+and `MOVC5` with a blank fill when they do not, which provides the
+padding and truncation of assignment (section 12.1 of the manual) at no
+extra cost. A comparison is `CMPC3` or `CMPC5`, with the shorter string
+padded with blanks.
+
+Every temporary has the greatest number of bytes that its string can
+hold, which sema knows at compile time. Sometimes that number is too
+large for the frame (more than 4,096 bytes), or is not known at all
+(`COPY(S, N)` with N computed, `HIGH(N)`, `CHARACTER(X, N)`). In that
+case, the string is created on the stack, as follows:
+
+- A `StackAlloc` subtracts the bytes that it needs from SP, and keeps
+  the address in a slot.
+- The string is reached through that slot (`Mem.Deferred`, `@slot(FP)`).
+- The first such allocation in a statement saves SP (`SaveSP`), so that
+  the end of the statement can release the space (`RestoreSP`), and a
+  loop does not grow the stack.
+
+Sema allows such strings only in assignments and PUT statements, whose
+code runs straight through (`needStack`).
+
+### 8.2 Bit strings as fields
+
+The first bit of a bit string is the lowest bit of its lowest byte,
+which is the VAX order for a bit field. A bit string of 32 bits or fewer
+is therefore just a longword:
+
+- `EXTZV` reads one from any bit position (`Field`), and `INSV` stores
+  one (`Insert`).
+- Padding with zeros or truncating on the right comes free, because the
+  other bits of the field are zeros.
+- `^` is `XORL3` with the mask for the length, `&` and `|` are `BICL3`
+  and `BISL3`, and `=` is a `CMPL`.
+- The order of two strings, first bit first, is computed by an `XORL3`
+  to find where they differ, and an `FFS` to find the first such bit
+  (`BitOrder`).
+
+A location (`Mem`) carries a bit offset (`Mem.Bit`), so an unaligned
+member of a structure, or an element of a packed array of BIT(3), is its
+byte and its bit. A longer string is handled by the routines of
+PLIRTL_BITS, through class UBS descriptors, which carry a bit position.
+The routines provide the following:
+
+- a move (from the end backward when the strings overlap that way)
+- the logical operations, by a truth table
+- a comparison
+- a test for any 1 bit
+
+### 8.3 Conversions as nodes
+
+As for numbers (section 7.4), sema writes a `Convert` node wherever a
+value meets a type of another family, and lowering converts it into
+calls:
 
 | From → to | How |
-|---|---|
+| --- | --- |
 | number → character | `PLIG$CVT_TEXT`, given the number's PUT LIST descriptor: the same editing (`PLIG$$EDIT_NUMBER`) PUT LIST writes with, so the two are one rule |
 | character → number | `PLIG$CVT_FROM_TEXT`, a reader of PL/I's constant syntax: to packed, the first significant digits by `CVTSP` and an `ASHP` by the rest; to FLOAT, the checked text to LIBRTL's `OTS$CVT_T_x`; a FIXED BINARY target through FIXED DECIMAL(31,q) |
 | number → bits | the integral part as FIXED BINARY(31), then `PLIG$CVT_L_TO_BITS`: its low bits, as many as IBM's length rule gives (p-q, ⌈3.32(p-q)⌉, ...), most significant first |
@@ -1720,428 +2075,583 @@ meets a type of another family, and lowering turns it into calls:
 | bits ↔ characters | `PLIG$CVT_BITS_TEXT` and `PLIG$CVT_TEXT_BITS` |
 | anything → picture, picture → number | section 8.4 |
 
-A constant is converted when compiling instead, by Go functions that
-follow the same rules (`sema/convert.go`'s `TextForm` and `ParseNumber`),
-so `C = 5` stores `'   5'` and `'1.5' + 1` is 2 without a call. A
-conversion between families that a program writes without a conversion
-built-in is reported (ASSIGNCVT, INITCVT, NOTARITH, NOTBIT), a warning,
-since 12.4.3 asks for one; a comparison of a number with a string is an
-error (BADCOMPARE). The run-time conversions signal PL/I's ERROR
-condition, `PLI$_ERROR` with the cause `PLI$_CNVERR` (or `PLI$_CVTPICERR`
-for a picture's edit), through `PLIG$ERROR` (section 11).
+A constant is instead converted at compile time, by Go functions that
+follow the same rules (`TextForm` and `ParseNumber` in
+`sema/convert.go`). So `C = 5` stores `'   5'`, and `'1.5' + 1` is 2,
+without a call.
 
-### 8.4 Pictures: EDITPC and a model of it
+- A conversion between families that a program writes without a
+  conversion built-in function is reported as a warning (ASSIGNCVT,
+  INITCVT, NOTARITH, NOTBIT), because section 12.4.3 of the manual asks
+  for one.
+- A comparison of a number with a string is an error (BADCOMPARE).
+
+The run-time conversions signal the PL/I ERROR condition, `PLI$_ERROR`,
+with the cause `PLI$_CNVERR` (or `PLI$_CVTPICERR` for a picture edit),
+through `PLIG$ERROR` (section 11).
+
+### 8.4 Pictures: EDITPC and a model of EDITPC
 
 A picture is read once, by the leaf package `internal/pli/picture`,
-which checks 8.2.4.4's rules (BADPICTURE, naming the rule, and DUPSIGN)
-and makes three things from it: p and q, the FIXED DECIMAL(p,q) value it
-holds; a role for each character it edits to (none, a digit, a Y digit,
-a T, I, or R digit); and a pattern for the VAX's `EDITPC`, the
-instruction built for COBOL's PICTURE clause. Nearly every picture
-character is an EDITPC operator or two: a 9 is `EO$MOVE` after
-`EO$SET_SIGNIF`, a Z a plain `EO$MOVE` (a leading zero becomes the fill),
-an insertion character `EO$INSERT`, a drifting `$` string `EO$LOAD_SIGN`,
-`EO$FLOAT` for its digits, and `EO$END_FLOAT`, which puts the `$` just
-left of the first significant digit, exactly the manual's rule; CR is two
-`EO$LOAD_MINUS` and `EO$STORE_SIGN`. Two characters have no operator, Y
-(a zero always blank) and T, I, R (a digit and a sign in one letter),
-and are fixed up after the EDITPC by their roles.
+which checks the rules of section 8.2.4.4 of the manual (BADPICTURE,
+naming the rule, and DUPSIGN). The package produces three things from
+the picture:
 
-The compiler writes each picture's block (its length, p, q, whether it
-is signed, the roles, and the pattern) once in the routine's constant
-data, and PLIRTL_PICTURE's three routines work by it: `PLIG$PIC_EDIT`
-(EDITPC, the fix-ups, and ERROR for a negative value given a picture
-that can't show a sign), `PLIG$PIC_VALUE`, and `PLIG$PIC_VALID`. Reading
-a value back from a picture's characters is the clever part, and the
-simple one: read each digit position's digit (anything else counts as
-0), then edit that value back, positive and then negative, and accept the
-characters only if one of them comes out the same. That is VALID's own
-definition (19.2: "any of the character strings that can be created by
+- p and q, for the FIXED DECIMAL(p,q) value that the picture holds.
+- A role for each character that it edits to: none, a digit, a Y digit,
+  or a T, I, or R digit.
+- A pattern for the VAX `EDITPC` instruction, which was built for the
+  COBOL PICTURE clause.
+
+Nearly every picture character is one or two EDITPC operators:
+
+- A 9 is `EO$MOVE` after `EO$SET_SIGNIF`.
+- A Z is a plain `EO$MOVE` (a leading zero becomes the fill character).
+- An insertion character is `EO$INSERT`.
+- A drifting `$` string is `EO$LOAD_SIGN`, then `EO$FLOAT` for its
+  digits, then `EO$END_FLOAT`, which puts the `$` just left of the first
+  significant digit, exactly as the manual's rule requires.
+- CR is the two operators `EO$LOAD_MINUS` and `EO$STORE_SIGN`.
+
+Two kinds of character have no operator: Y (a zero that is always
+blank), and T, I, and R (a digit and a sign in one letter). These are
+fixed up after the EDITPC, according to their roles.
+
+The compiler writes the block for each picture (its length, p, q,
+whether it is signed, the roles, and the pattern) once, in the constant
+data of the routine. The three routines of PLIRTL_PICTURE work from
+that block:
+
+- `PLIG$PIC_EDIT`: EDITPC, the fix-ups, and ERROR for a negative value
+  assigned to a picture that cannot show a sign.
+- `PLIG$PIC_VALUE`.
+- `PLIG$PIC_VALID`.
+
+Reading a value back from the characters of a picture is both the clever
+part and the simple one. The routine reads the digit at each digit
+position (anything else counts as 0), then edits that value back,
+positive and then negative, and accepts the characters only if one of
+the results matches. That is the definition of VALID itself (section
+19.2 of the manual: "any of the character strings that can be created by
 the picture"), so extraction and VALID can never disagree with editing.
 
-The package's `Edit` runs the same pattern the same way in Go, and sema
-folds a constant given a picture with it, so `CODE = -123` with CODE
-`PICTURE '99T'` stores `'12L'` when compiling. The package's tests hold it
-to the manual's examples (CREDIT, PRICE, BAD_PRICE, NUM, BAD_NUM, VALP)
-worked by hand.
+The `Edit` function of the package runs the same pattern in the same way
+in Go, and sema uses it to fold a constant assigned to a picture. So
+`CODE = -123`, with CODE declared `PICTURE '99T'`, stores `'12L'` at
+compile time. The tests of the package check it against the examples in
+the manual (CREDIT, PRICE, BAD_PRICE, NUM, BAD_NUM, VALP), worked by
+hand.
 
-In sema a picture is its own `Kind`, its value where a number is needed
-(`picValue`, a `Convert` to FIXED DECIMAL(p,q)) and its characters where
-a string is (`picText`); in the IR its characters are its place.
+In sema, a picture is a `Kind` of its own. It supplies its value where a
+number is needed (`picValue`, a `Convert` to FIXED DECIMAL(p,q)), and its
+characters where a string is needed (`picText`). In the IR, its
+characters are its location.
 
-### 8.5 The string built-ins
+### 8.5 The string built-in functions
 
-Sema's `stringfns.go` types COLLATE, HIGH, LOW, COPY, INDEX, SEARCH,
-VERIFY, TRANSLATE, TRIM, and BOOL, and folds any whose arguments are
-constants with `internal/pli/strfn`, the Go definitions the preprocessor
-uses too, so `%IF INDEX(...)` and `INDEX(...)` can't disagree. The rest
-become `BuiltinCall`s, which PLIRTL_STRING's routines compute: INDEX by
-`MATCHC`; SEARCH and VERIFY by a 256-byte table of the second string's
-characters and `SCANC` or `SPANC`, which look each character of a string
-up in such a table; TRANSLATE by a table built from d back to front (so a
-character's first place in d wins) and `MOVTC`; TRIM by `SKPC` or `SPANC`
-from the left and the table from the right, its result the part of the
-string left; COPY by `MOVC3` or `PLIG$BIT_MOVE` per copy; BOOL by
-`PLIG$BIT_OP`, whose truth table is BOOL's third argument's own layout.
-BYTE, RANK, UNSPEC, and STRING (`overlay.go`) need no routine: UNSPEC
-and STRING are their argument's place seen as bits or characters, which
-is also why they work as pseudovariables, a store into them a move into
-that place.
+`stringfns.go` in sema assigns types to COLLATE, HIGH, LOW, COPY, INDEX,
+SEARCH, VERIFY, TRANSLATE, TRIM, and BOOL. It folds any call whose
+arguments are constants with `internal/pli/strfn`, the Go definitions
+that the preprocessor also uses, so `%IF INDEX(...)` and `INDEX(...)`
+cannot disagree. The rest become `BuiltinCall` statements, which the
+routines of PLIRTL_STRING compute:
 
-### 8.6 How it is tested
+| Function | Implementation |
+| --- | --- |
+| INDEX | `MATCHC` |
+| SEARCH, VERIFY | a 256-byte table of the characters of the second string, and `SCANC` or `SPANC`, which look up each character of a string in such a table |
+| TRANSLATE | a table built from d, back to front (so that the first position of a character in d wins), and `MOVTC` |
+| TRIM | `SKPC` or `SPANC` from the left, and the table from the right; the result is the part of the string that remains |
+| COPY | `MOVC3` or `PLIG$BIT_MOVE` for each copy |
+| BOOL | `PLIG$BIT_OP`, whose truth table has the same layout as the third argument of BOOL |
 
-Each pass's golden files (`strings`, `bits`, `strcvt`, `bitcvt`,
+BYTE, RANK, UNSPEC, and STRING (`overlay.go`) need no routine. UNSPEC
+and STRING are the location of their argument, seen as bits or as
+characters. This is also why they work as pseudovariables: a store into
+them is a move into that location.
+
+### 8.6 Testing
+
+The golden files of each pass (`strings`, `bits`, `strcvt`, `bitcvt`,
 `pictures`, `strfns`, `convfns`) hold the types, messages, statements,
-and MACRO. `strfn`'s `TestManualExamples`, `picture`'s
-`TestManualExamples`, `TestRules`, and `TestValid`, and sema's
-`TestTextForm` and `TestParseNumber` hold the Go definitions to the
-manual. The corpus runs `varying`, `bits`, `strcvt`, `bitcvt`,
-`pictures`, `strfns`, `convfns`, `textproc`, `bitsets`, and `report`,
-and the failure programs `chrovf`, `cnverr`, `bitovf`, `biterr`,
-`picerr`, and `picbad`, whose output ends in VMS's catch-all message;
-a program that converts implicitly has its expected warnings in a
+and MACRO code. The following tests check the Go definitions against the
+manual:
+
+- `TestManualExamples` in `strfn`
+- `TestManualExamples`, `TestRules`, and `TestValid` in `picture`
+- `TestTextForm` and `TestParseNumber` in sema
+
+The corpus runs the following programs:
+
+- `varying`, `bits`, `strcvt`, `bitcvt`, `pictures`, `strfns`,
+  `convfns`, `textproc`, `bitsets`, and `report`
+- the failure programs `chrovf`, `cnverr`, `bitovf`, `biterr`, `picerr`,
+  and `picbad`, whose output ends in the VMS catch-all message
+
+A program that converts implicitly has its expected warnings in a
 `.msg` file beside its expected output.
 
-### 8.7 What the phase leaves for later
+### 8.7 Status at the end of the phase
 
-The ERROR condition was `OTS$_INPCONERR` or `OTS$_OUTCONERR` until Phase
-127 made it PL/I's (section 11). A string of a computed length may be made only in an assignment or
-a PUT statement; an IF's or DO's test that needs one is NOTIMPL until a
-later phase lets a test's room go back on each of its edges. The run-time
-extents of AUTOMATIC strings (`CHARACTER(N)` with N computed at block
-entry) are Phase 125's, with parameters' `*` extents. GET and PUT EDIT
-use the same conversion routines, and the P format item the picture
-blocks (section 12).
+- The ERROR condition was `OTS$_INPCONERR` or `OTS$_OUTCONERR` until
+  Phase 127 made it the PL/I condition (section 11).
+- A string of computed length may be created only in an assignment or a
+  PUT statement. A test in an IF or DO statement that needs one is
+  NOTIMPL until a later phase releases the space for a test on each of
+  its edges.
+- The run-time extents of AUTOMATIC strings (`CHARACTER(N)`, with N
+  computed at block entry) belong to Phase 125, together with the `*`
+  extents of parameters.
+- GET EDIT and PUT EDIT use the same conversion routines, and the P
+  format item uses the picture blocks (section 12).
 
 ## 9. Blocks, frames, and calls
 
-PL/I's control flow is DO in every form, SELECT, GOTO with label values,
-and LEAVE; its blocks are procedures and begin blocks, nested as deep as
-the program likes, each seeing the variables of the blocks around it,
-each procedure callable recursively, with parameters, a RETURNS type,
-ENTRY statements, and entry values that can be stored and called later.
-This section is how govax compiles them (the user's side is PLI-MANUAL.md's
-chapter 7; `docs/planning/PHASE-125 - PLI control flow and procedures.md`'s
-Part A has the survey).
+The control flow of PL/I and its blocks have the following features:
 
-The design in one sentence: **every block is a VAX routine with a frame
-of its own, called by CALLS, finding the frames of the blocks around it
-through a static link its caller puts in R1; a call is matched to a
-signature, and its value comes back the way the VAX calling standard
-says for its type.**
+- **Control flow:** DO in every form, SELECT, GOTO with label values,
+  and LEAVE.
+- **Blocks:** procedures and begin blocks, nested as deeply as the
+  program needs, each seeing the variables of the blocks around it.
+- **Procedures:** each one callable recursively, with parameters, a
+  RETURNS type, ENTRY statements, and entry values that can be stored
+  and called later.
 
-### 9.1 Statements that choose and repeat
+This section describes how govax compiles them. Chapter 7 of
+PLI-MANUAL.md covers the user's side, and Part A of
+`docs/planning/PHASE-125 - PLI control flow and procedures.md` has the
+survey.
 
-A DO group is lowered to blocks of the IR joined by branches
-(`ir/lowerstmt.go`): a WHILE's test before the body, an UNTIL's after
-it, a controlled DO's start, limit, and step each computed once into
-held temporaries (sema's `Held`), its test chosen by the step's sign when
-the step isn't a constant (14.1.4). Several specifications
-(`DO I = 1 TO 3, 10, 20 BY 5`) share one body: a hidden index says which
-specification's next step the loop's end takes. LEAVE jumps to the
-group's exit block, found in a map by the group sema matched it to.
+The design can be summarized as follows:
 
-SELECT is a chain of tests in the order written, the first true WHEN's
-action run, then a jump out; with no OTHERWISE, falling off the end calls
-`PLIG$ERROR(1)`. GOTO a label constant is a branch to its statement's
-block. A LABEL value is two longwords, the statement's address and the
-frame of the activation it belongs to (`SetLabel`: `MOVAB label`, `MOVL
-FP`); a GOTO through one compares the frame with FP and jumps
-(`JumpVia`), and a frame of another activation is a non-local GOTO,
-`PLIG$GOTO` (section 11). A GOTO to an element of a label array with a
-computed subscript is `CASEL` (`Switch`).
+- **Every block is a VAX routine with a frame of its own, called by
+  CALLS.**
+- **A block finds the frames of the blocks around it through a static
+  link, which its caller puts in R1.**
+- **A call is matched to a signature, and its value is returned in the
+  way that the VAX calling standard specifies for its type.**
 
-`PLIG$ERROR(code)` (PLIRTL_CONTROL) is the ERROR condition where the
-compiled code finds it: `PLI$_ERROR` signaled with the code's cause
-(section 11).
+### 9.1 Selection and iteration statements
 
-### 9.2 Every block is a routine
+A DO group is lowered to IR blocks joined by branches
+(`ir/lowerstmt.go`):
 
-A begin block or an internal procedure is a routine of its own, named
-for the blocks around it (`OUTER.INNER`, `OUTER.BEGIN$14` for a begin
-block on line 14, which VAX-11 PL/I's traceback shows as `BEGIN%14`; since
-Phase 132 govax's MACRO names the traceback's routines that way,
-`internal/dbgtable`'s `PLIRoutine`), with its own
-`.ENTRY`, its own frame, and its own AUTOMATIC variables, made afresh at
-each call; that is all recursion needs. A begin block is called where it
-stands (`CALLS #0`), and returns 0 at its END or 1 for a RETURN in it
-(which returns from the procedure around it, 13.1.6): its caller tests R0
-and returns too.
+- The test of a WHILE comes before the body, and the test of an UNTIL
+  comes after it.
+- The start, limit, and step of a controlled DO are each computed once
+  into held temporaries (`Held` in sema). When the step is not a
+  constant, its sign chooses the test (section 14.1.4 of the manual).
+- Several specifications (`DO I = 1 TO 3, 10, 20 BY 5`) share one body.
+  A hidden index records which specification supplies the next step at
+  the end of the loop.
+- LEAVE jumps to the exit block of the group, found in a map by the
+  group that sema matched it to.
 
-A block reaches its own variables from FP. To reach an outer block's, it
-needs that block's frame, and the frame it was called from may be
-anything (a recursive call's, a sibling's). So the caller passes the
-**static link**, the frame of the block the callee is declared in, in
-R1, which the callee's first instruction saves in its frame (`$LINK`). A
-reference n blocks out walks the chain n times (`frameOf`: one load of
-`$LINK` per block between), and the IR's place carries that frame
-(`Mem.Frame`) so the code generator writes `@` or loads it into a
-register as it needs. The caller knows which frame to pass: its own FP
-when the callee is declared in the calling block, else the link walked
-out to the block that declares it.
+SELECT is a chain of tests in the order written. The action of the first
+true WHEN is run, followed by a jump out. With no OTHERWISE, falling off
+the end calls `PLIG$ERROR(1)`.
+
+GOTO statements are compiled as follows:
+
+- A GOTO to a label constant is a branch to the block of its statement.
+- A LABEL value is two longwords: the address of the statement, and the
+  frame of the activation that it belongs to (`SetLabel`:
+  `MOVAB label`, `MOVL FP`). A GOTO through a LABEL value compares the
+  frame with FP and jumps (`JumpVia`). A frame of another activation
+  makes it a non-local GOTO, `PLIG$GOTO` (section 11).
+- A GOTO to an element of a label array with a computed subscript is a
+  `CASEL` (`Switch`).
+
+`PLIG$ERROR(code)` (PLIRTL_CONTROL) raises the ERROR condition wherever
+the compiled code detects it, by signaling `PLI$_ERROR` with the cause
+for the code (section 11).
+
+### 9.2 Blocks as routines
+
+A begin block or an internal procedure is a routine of its own. It has
+the following properties:
+
+- It is named for the blocks around it: `OUTER.INNER`, or
+  `OUTER.BEGIN$14` for a begin block on line 14. The VAX-11 PL/I
+  traceback shows the latter as `BEGIN%14`, and since Phase 132 the
+  govax MACRO assembler names the routines in the traceback the same way
+  (`PLIRoutine` in `internal/dbgtable`).
+- It has its own `.ENTRY`, its own frame, and its own AUTOMATIC
+  variables, created afresh at each call. That is all that recursion
+  needs.
+
+A begin block is called where it appears (`CALLS #0`). It returns 0 at
+its END, or 1 for a RETURN inside it (which returns from the procedure
+around it, as section 13.1.6 of the manual specifies). Its caller tests
+R0 and returns too.
+
+A block reaches its own variables from FP. To reach the variables of an
+outer block, it needs the frame of that block, and the frame it was
+called from may be any frame (that of a recursive call, or of a
+sibling). The caller therefore passes the **static link**, the frame of
+the block in which the callee is declared, in R1. The first instruction
+of the callee saves it in its frame (`$LINK`).
+
+A reference n blocks out walks the chain n times (`frameOf`: one load of
+`$LINK` for each block in between). The location in the IR carries that
+frame (`Mem.Frame`), so that the code generator can write `@` or load
+the frame into a register as needed. The caller knows which frame to
+pass:
+
+- its own FP, when the callee is declared in the calling block
+- otherwise, the link walked out to the block that declares the callee
 
 ### 9.3 Parameters and arguments
 
-A parameter's slot holds its argument's address, copied from the
-argument list at entry (`Arg n` is `n*4(AP)`); the variable is reached
-through it (`Slot.Indirect`, so a `Mem` is `Deferred`). A
-`CHARACTER(*)` parameter's argument is a class S descriptor, whose
-pointer and length the slot keeps, eight bytes; an AUTOMATIC
-`CHARACTER(N)` with N an expression is made on the stack at block entry
-and kept the same way (`Type.Star`).
+The slot of a parameter holds the address of its argument, copied from
+the argument list at entry (`Arg n` is `n*4(AP)`). The variable is
+reached through that address (`Slot.Indirect`, so its `Mem` is
+`Deferred`).
 
-Sema's `arguments` matches a call's written arguments to the callee's
-parameters (`args.go`): a variable of exactly the parameter's type goes
-by reference, its address; anything else is a **dummy argument**, the
-value converted into a temporary of the parameter's type whose address
-goes instead (DUMMYARG warns of a variable so converted, unless written
-in parentheses of its own). Arrays and structures must have their
-parameter's shape (TOPOLOGY) and always go by reference.
+- The argument for a `CHARACTER(*)` parameter is a class S descriptor.
+  The slot keeps its pointer and length, in eight bytes.
+- An AUTOMATIC `CHARACTER(N)` variable, with N an expression, is created
+  on the stack at block entry and kept the same way (`Type.Star`).
 
-### 9.4 Functions and their values
+`arguments` in sema (`args.go`) matches the arguments written in a call
+to the parameters of the callee:
+
+- A variable of exactly the type of the parameter is passed by
+  reference, as its address.
+- Anything else is a **dummy argument**: the value is converted into a
+  temporary of the type of the parameter, and the address of the
+  temporary is passed instead. DUMMYARG warns of a variable converted in
+  this way, unless it is written in parentheses of its own.
+- Arrays and structures must have the shape of their parameter
+  (TOPOLOGY), and are always passed by reference.
+
+### 9.4 Functions and return values
 
 A procedure with RETURNS is a function. Sema gives it a `$RESULT`
-symbol, the value's place inside it: RETURN(e) is the assignment of e,
-converted to the RETURNS type, to `$RESULT`, then the return, so a
-RETURN in a begin block reaches it through the link like any outer
-variable. Where the value goes is the calling standard's choice by type
-(`sema/functions.go`'s `ResultMechanism`):
+symbol, the location of the value inside it. RETURN(e) is the
+assignment of e, converted to the RETURNS type, to `$RESULT`, followed
+by the return. A RETURN in a begin block therefore reaches `$RESULT`
+through the link, like any outer variable. The calling standard chooses
+where the value goes, according to its type (`ResultMechanism` in
+`sema/functions.go`):
 
 | RETURNS type | How the value comes back |
-|---|---|
+| --- | --- |
 | FIXED BINARY, F/D/G FLOAT, ALIGNED BIT(≤32), LABEL, ENTRY | R0, or R0:R1: the function's eight-byte `$RESULT` slot loaded by `MOVQ` at its RET; the caller `MOVQ`s them to a temporary |
 | FIXED DECIMAL, H FLOAT, CHARACTER(n), BIT, PICTURE | a hidden first argument, the address of the caller's temporary; `$RESULT` is a parameter reached through it |
 | CHARACTER(n) VARYING | the same, by a class VS descriptor of the caller's temporary |
 | CHARACTER(*) | an empty class D descriptor the caller makes; RETURN fills it with LIBRTL's `STR$COPY_DX`, and the caller copies the string to the stack and gives the descriptor's storage back with `STR$FREE1_DX` |
 
-In the caller a function reference (`FuncCall`) is a place, like a
-variable: the IR's `funcCall` makes the call and gives back the value's
-temporary, so every path that reads a variable (a binary value, a
-string, a packed or floating operand) reads a function's value the same
-way. One subtlety: sema writes a small FIXED power as its products
-(`X**3` is `X*(X*X)`), the base's expression in each factor, so for
-`F(X)**3` the base is wrapped in a `Shared` node, computed once into a
-temporary at its first place and read at the others.
+In the caller, a function reference (`FuncCall`) is a location, like a
+variable. The `funcCall` function of the IR makes the call and returns
+the temporary that holds the value. Every path that reads a variable (a
+binary value, a string, a packed or floating operand) therefore reads
+the value of a function in the same way.
 
-A main procedure with RETURNS gives back a value in R0, which is the
-image's exit status. A function that reaches its END calls
+There is one subtlety. Sema writes a small FIXED power as its products
+(`X**3` is `X*(X*X)`), with the expression for the base in each factor.
+For `F(X)**3`, the base is therefore wrapped in a `Shared` node, which is
+computed once into a temporary at its first position and read at the
+others.
+
+A main procedure with RETURNS returns a value in R0, which is the exit
+status of the image. A function that reaches its END calls
 `PLIG$ERROR(4)`.
 
 ### 9.5 Entry points and entry values
 
 An ENTRY statement is another way into its procedure, with its own
-parameters (`sema/entries.go`'s `EntryPoint`; every entry point's
-`Signature` is its parameters and RETURNS). The IR lowers the body once
-and gives each entry point a prologue after it (`entryPrologue`): it
-does what the routine's start does (saves the link, takes its result's
-and parameters' addresses from its own argument list, makes the
-run-time extents and AUTOMATIC INITIAL) and jumps to the ENTRY
-statement's place in the body, which reached in sequence does nothing.
-The code generator writes each prologue's `.ENTRY` with the routine's own
-entry mask and frame, since they share the frame and the registers.
+parameters (`EntryPoint` in `sema/entries.go`). The `Signature` of every
+entry point is its parameters and RETURNS type. The IR lowers the body
+once, and gives each entry point a prologue after it (`entryPrologue`).
+The prologue does the following:
 
-An ENTRY value is two longwords like a LABEL value: the routine's address
-and the static link its call needs (0 for an external procedure).
-`SetEntry` makes one from an entry constant, with the link the caller
-would have passed; a call through one (`Call.Via`) puts the routine's
-address in a register, the second longword in R1, and does `CALLS
-#n,(Rn)`. So an internal procedure stored in a variable, passed to
-another procedure, and called from there still finds the variables of
-the activation it was taken in.
+1. It does what the start of the routine does: it saves the link, takes
+   the addresses of its result and parameters from its own argument
+   list, and creates the run-time extents and AUTOMATIC INITIAL values.
+2. It jumps to the position of the ENTRY statement in the body. Reached
+   in sequence, the ENTRY statement does nothing.
 
-A call's `Callee` says which of three things is called: an internal
-procedure (its routine's name follows from its parent's, and the link
-from where the call stands), an external procedure (its global name, no
-link), or an entry value.
+The code generator writes the `.ENTRY` of each prologue with the entry
+mask and frame of the routine itself, because they share the frame and
+the registers.
 
-### 9.6 Calling other languages
+An ENTRY value is two longwords, like a LABEL value: the address of the
+routine, and the static link that its call needs (0 for an external
+procedure). `SetEntry` creates one from an entry constant, with the link
+that the caller would have passed. A call through an ENTRY value
+(`Call.Via`) puts the address of the routine in a register and the
+second longword in R1, and executes `CALLS #n,(Rn)`. An internal
+procedure that is stored in a variable, passed to another procedure, and
+called from there therefore still finds the variables of the activation
+it was taken from.
 
-A declared entry's descriptors say how each argument goes (13.2.2):
-`VALUE` puts a longword in the list, the argument converted to FIXED
-BINARY(31), BIT(32) ALIGNED, or an ENTRY value's routine address; `ANY`
-takes any variable by reference and makes dummies of the User's Guide's
-types; the `DESCRIPTOR` built-in passes a descriptor (the same class S,
-VS, SD, and UBS descriptors PUT LIST uses); `OPTIONS(VARIABLE)` lets a
-call give more arguments or fewer. A routine VMS or another language
-calls knows nothing of R1, so an internal procedure passed by value must
-need no static link: sema marks each block that reaches a variable,
-label, or procedure of a block around it (`upLevel`, at every name it
-resolves), and NOLINK refuses such a procedure once the whole program is
-analyzed. The modules corpus's `mixed` program links PL/I with MACRO and
-with govax's own FORTRAN, each calling back into PL/I.
+The `Callee` of a call specifies which of three things is called:
 
-### 9.7 How it is tested
+- an internal procedure (the name of its routine follows from that of
+  its parent, and the link follows from where the call appears)
+- an external procedure (its global name, with no link)
+- an entry value
 
-Each pass's golden files (`doforms`, `gotos`, `begins`, `procs`, `args`,
-`functions`, `entries`, `foreign`) hold the statements, routines, and
-MACRO; sema's hold every message of the phase. The corpus runs
-`doforms`, `gotos`, `selerr` (SELECT's ERROR), `begins`, `procs`, `args`,
-`funcs` (every way a value comes back, and `$STATUS`), `entries`, and
-`recurse` (a tree, Ackermann, Hanoi, permutations), and the modules
-corpus `mixed`.
+### 9.6 Calls to other languages
 
-### 9.8 What the phase leaves for later
+The descriptors of a declared entry specify how each argument is passed
+(section 13.2.2 of the manual):
 
-Non-local GOTO and the ERROR condition came with Phase 127 (section 11). Arrays with `*` bounds, `CHARACTER(*) VARYING` and `BIT(*)`
-parameters, structures with `*` extents, and structure descriptors in an
-ENTRY declaration are NOTIMPL, as is an ENTRY statement whose RETURNS
-differs from its procedure's. A computed-length string, a
-`CHARACTER(*)` function's value among them, may be made only in an
-assignment, a PUT, or a RETURN. Omitted arguments in the middle of a list
-aren't read. Up-level references walk the link at every use until
-Phase 131's /OPTIMIZE.
+- `VALUE` puts a longword in the argument list: the argument converted
+  to FIXED BINARY(31) or BIT(32) ALIGNED, or the routine address of an
+  ENTRY value.
+- `ANY` accepts any variable by reference, and creates dummy arguments
+  of the types that the User's Guide lists.
+- The `DESCRIPTOR` built-in function passes a descriptor (the same class
+  S, VS, SD, and UBS descriptors that PUT LIST uses).
+- `OPTIONS(VARIABLE)` allows a call to supply more or fewer arguments.
+
+A routine that VMS or another language calls knows nothing of R1, so an
+internal procedure passed by value must need no static link. Sema marks
+each block that reaches a variable, label, or procedure of a block
+around it (`upLevel`, at every name that it resolves). Once the whole
+program is analyzed, NOLINK rejects such a procedure. The `mixed`
+program of the modules corpus links PL/I with MACRO and with FORTRAN
+compiled by govax, each calling back into PL/I.
+
+### 9.7 Testing
+
+The golden files of each pass (`doforms`, `gotos`, `begins`, `procs`,
+`args`, `functions`, `entries`, `foreign`) hold the statements, routines,
+and MACRO code. The golden files of sema hold every message of the
+phase. The corpus runs the following programs:
+
+- `doforms`, `gotos`, and `selerr` (the ERROR condition for SELECT)
+- `begins`, `procs`, and `args`
+- `funcs` (every way that a value is returned, and `$STATUS`)
+- `entries`
+- `recurse` (a tree, Ackermann, Hanoi, and permutations)
+- `mixed`, from the modules corpus
+
+### 9.8 Status at the end of the phase
+
+Non-local GOTO and the ERROR condition came with Phase 127 (section 11).
+At the end of this phase, the following limits remained:
+
+- The following are NOTIMPL: arrays with `*` bounds,
+  `CHARACTER(*) VARYING` and `BIT(*)` parameters, structures with `*` extents,
+  structure descriptors in an ENTRY declaration, and an ENTRY statement
+  whose RETURNS type differs from that of its procedure.
+- A string of computed length, including the value of a `CHARACTER(*)`
+  function, may be created only in an assignment, a PUT, or a RETURN.
+- Omitted arguments in the middle of a list are not read.
+- Up-level references walk the link at every use, until the Phase 131
+  `/OPTIMIZE`.
 
 ## 10. Storage classes and based data
 
-Beyond AUTOMATIC and STATIC (section 5), PL/I has variables with no
-storage of their own (BASED, DEFINED), storage the program makes and
-gives back (ALLOCATE, FREE, CONTROLLED), pointers and offsets to reach
-it, and areas to put it in. This section is how govax compiles them (the
-user's side is PLI-MANUAL.md's chapter 8; `docs/planning/PHASE-126 - PLI
-storage classes and based data.md`'s Part A has the survey).
+Beyond AUTOMATIC and STATIC (section 5), PL/I has the following kinds of
+storage:
 
-The design in one sentence: **a reference carries where its storage is
-(a locator, a base, a generation), and the IR turns each reference into
-a place reached through a temporary holding that address, computed at
-the reference, so every path that reads or writes a variable works
-unchanged.**
+- variables with no storage of their own (BASED, DEFINED)
+- storage that the program allocates and frees (ALLOCATE, FREE,
+  CONTROLLED)
+- pointers and offsets to reach that storage
+- areas to put it in
+
+This section describes how govax compiles them. Chapter 8 of
+PLI-MANUAL.md covers the user's side, and Part A of
+`docs/planning/PHASE-126 - PLI storage classes and based data.md` has
+the survey.
+
+The design can be summarized as follows: **a reference carries the
+location of its storage (a locator, a base, or a generation). The IR
+converts each reference into a location reached through a temporary
+that holds that address, computed at the reference, so that every path
+that reads or writes a variable works unchanged.**
 
 ### 10.1 Locators
 
-POINTER and OFFSET are longwords (`PointerValue`, `OffsetValue`, sema's
-`IsLocator`); with LABEL and ENTRY values they are `Noncomputational`:
-`=` and `^=` only, assigned only from their own kind. In the IR a
-locator is just a longword value: stores, compares, arguments, and R0
-need nothing new. An offset converts to a pointer by its area's address
+POINTER and OFFSET values are longwords (`PointerValue`, `OffsetValue`,
+and `IsLocator` in sema). Together with LABEL and ENTRY values, they are
+`Noncomputational`: they allow only `=` and `^=`, and can be assigned
+only from their own kind. In the IR, a locator is simply a longword
+value, so stores, comparisons, arguments, and R0 need nothing new.
+
+An offset is converted to a pointer by the address of its area
 (`Relocate`: the value, if not null, plus or minus `ADDR(area)` in a
-`When`), made by assignment (the value's area, or the target's through
-`areaHint`), when an offset locates a based variable, and by the OFFSET
-and POINTER built-ins. NULL() is 0, and so is the null offset, which an
-area's reserved first longword keeps from being any block's.
+`When`). The conversion happens in the following cases:
+
+- in an assignment (using the area of the value, or that of the target
+  through `areaHint`)
+- when an offset locates a based variable
+- in the OFFSET and POINTER built-in functions
+
+NULL() is 0, and so is the null offset. The reserved first longword of
+an area keeps 0 from being the offset of any block.
 
 ### 10.2 Based references
 
-Sema gives every reference to a BASED variable (or a member or element
-of one) a `Locator`: the one written with `->`, or the declaration's,
-analyzed once in the declaring block and marked for the static link of
-the block using it (`locate`, `declaredLocator`, `usesLocator`; P->Q->X
-is X at the Q found at P). Every reference goes through `ref`, which
-does this. The IR's `symMem` loads the locator into a temporary and
-returns a deferred place through it, a member's offset and bit added;
-`placeOf`, `elemMem`, and the aggregate walks all ask it, so a based
-array's element or a based structure's member costs nothing more than
-the load. A based CHARACTER(N) whose N is an expression is a `Star`
-string, its place a temporary holding its address and N's current value,
-as a CHARACTER(*) parameter's slot does.
+Sema gives every reference to a BASED variable (or to a member or
+element of one) a `Locator`. This is either the locator written with
+`->`, or the locator from the declaration, analyzed once in the
+declaring block and marked for the static link of the block that uses it
+(`locate`, `declaredLocator`, `usesLocator`). For example, P->Q->X is X
+at the Q found at P. Every reference goes through `ref`, which does this.
+
+The `symMem` function of the IR loads the locator into a temporary, and
+returns a deferred location through it, with the offset and bit of a
+member added. `placeOf`, `elemMem`, and the aggregate walks all call it,
+so an element of a based array or a member of a based structure costs
+nothing more than the load. A based CHARACTER(N) whose N is an
+expression is a `Star` string. Its location is a temporary that holds
+its address and the current value of N, in the same way as the slot of a
+CHARACTER(*) parameter.
 
 ### 10.3 The heap and controlled generations
 
-ALLOCATE and FREE of a based variable call PLIGRTL's PLIRTL_STORAGE
-(`PLIG$ALLOCATE`, `PLIG$FREE`), over LIB$GET_VM and LIB$FREE_VM, each
-block with an 8-byte header holding its size so that FREE gives back what
-ALLOCATE got whatever has changed since. A CONTROLLED variable has an
-anchor longword in `$DATA`, its newest generation's address; a generation
-is a heap block with a 16-byte header (the previous generation, the
-count, the extent, reserved), linked and counted in line at ALLOCATE and
-unlinked at FREE; a reference loads the anchor and is the ERROR condition
-(`PLIG$ERROR` 5) with none; ALLOCATION reads the count, ADDR the newest's
-storage or null.
+ALLOCATE and FREE of a based variable call PLIRTL_STORAGE in PLIGRTL
+(`PLIG$ALLOCATE`, `PLIG$FREE`), which is built on LIB$GET_VM and
+LIB$FREE_VM. Each block has an 8-byte header holding its size, so that
+FREE releases what ALLOCATE obtained, regardless of what has changed
+since.
+
+A CONTROLLED variable works as follows:
+
+- It has an anchor longword in `$DATA`, which holds the address of its
+  newest generation.
+- A generation is a heap block with a 16-byte header (the previous
+  generation, the count, the extent, and a reserved longword). It is
+  linked and counted in line at ALLOCATE, and unlinked at FREE.
+- A reference loads the anchor, and raises the ERROR condition
+  (`PLIG$ERROR` 5) if there is no generation.
+- ALLOCATION reads the count, and ADDR returns the storage of the newest
+  generation, or null.
 
 ### 10.4 Areas
 
-An AREA is storage the program manages (VAX-11 PL/I has no ALLOCATE IN):
-its first longword is made zero when an area is made, it is assigned
-whole from an area of its extent (a `Move`), and it is in no expression.
-The User's Guide's Sample Program 18-1, an allocator in PL/I itself, is
-the corpus's `arealloc.pli`.
+An AREA is storage that the program manages (VAX-11 PL/I has no
+ALLOCATE IN):
+
+- Its first longword is set to zero when the area is created.
+- It is assigned whole from an area of its extent (a `Move`).
+- It appears in no expression.
+
+Sample Program 18-1 of the User's Guide, an allocator written in PL/I
+itself, is `arealloc.pli` in the corpus.
 
 ### 10.5 Defined variables and REFER
 
-A DEFINED variable's place is its base reference's, lowered at each
-reference so the base's subscripts follow their variables
-(`definedMem`), moved on by POSITION (bytes, or bits for a bit overlay).
-Sema's rules are 9.7's, plus VAX-11 PL/I's looser view of a base's
-storage when no rule matches (DEFMATCH).
+The location of a DEFINED variable is that of its base reference,
+lowered at each reference so that the subscripts of the base follow
+their variables (`definedMem`), and moved on by POSITION (in bytes, or
+in bits for a bit overlay). The rules in sema are those of section 9.7
+of the manual, plus the looser VAX-11 PL/I view of the storage of a base
+when no rule matches (DEFMATCH).
 
 In a BASED structure, a CHARACTER or AREA member with REFER is laid out
-with no size; each member after it carries the REFER'd members before it
-(`ReferAfter`), and its place adds their lengths, read from their objects
-through the same locator, to its constant offset (`referSizes`). ALLOCATE
-computes the REFER elements, gets the constant part plus their sum, and
-stores each in its object in order.
+with no size. Each member after it carries the REFER members before it
+(`ReferAfter`), and its location adds their lengths, read from their
+objects through the same locator, to its constant offset
+(`referSizes`). ALLOCATE computes the REFER elements, obtains the
+constant part plus their sum, and stores each one in its object, in
+order.
 
-### 10.6 The storage built-ins
+### 10.6 The storage built-in functions
 
-SIZE is a constant except for a string of a run-time length; INT and
-POSINT are a `Field` (signed, EXTV, for INT; zero-extended, EXTZV, for
-POSINT) at the storage's place moved on by the position, and as
-pseudovariables an `Insert` (INSV).
+SIZE is a constant, except for a string of run-time length. INT and
+POSINT are a `Field` at the location of the storage, moved on by the
+position: signed (EXTV) for INT, and zero-extended (EXTZV) for POSINT.
+As pseudovariables, they are an `Insert` (INSV).
 
-### 10.7 How it is tested
+### 10.7 Testing
 
-Each pass's golden files (`pointers`, `allocate`, `areas`, `controlled`,
-`defined`, `refer`, `storfns`) hold the types, every message, the
-statements, and the MACRO. The corpus runs `pointers`, `heap`, `areas`,
-`control`, `ctlerr` (no generation), `defined`, `refer`, `storfns`,
-`arealloc`, and `treeheap`; the modules corpus `common` shares storage
-with govax's FORTRAN COMMON blocks and a MACRO psect.
+The golden files of each pass (`pointers`, `allocate`, `areas`,
+`controlled`, `defined`, `refer`, `storfns`) hold the types, every
+message, the statements, and the MACRO code. The corpus runs `pointers`,
+`heap`, `areas`, `control`, `ctlerr` (no generation), `defined`, `refer`,
+`storfns`, `arealloc`, and `treeheap`. The `common` program of the
+modules corpus shares storage with FORTRAN COMMON blocks compiled by
+govax and with a MACRO psect.
 
-### 10.8 What the phase leaves for later
+### 10.8 Status at the end of the phase
 
-The ERROR condition is PL/I's since Phase 127 (section 11). READ SET is Phase
-129's. A REFER'd array, bit string, or VARYING string, REFER in an array
-of structures or a union, and such a structure used whole; AREA(*)
-parameters and AUTOMATIC areas of computed extent; arrays with computed
-bounds in BASED and CONTROLLED structures (with the AUTOMATIC ones); and
-a defined variable of computed extents are NOTIMPL. Abbreviations other
-than ALLOCN and PTR (BIN, DEC, CHAR, ...) aren't recognized.
+The ERROR condition has been the PL/I condition since Phase 127
+(section 11). READ SET belongs to Phase 129. The following were NOTIMPL:
+
+- a REFER array, bit string, or VARYING string; REFER in an array of
+  structures or in a union; and such a structure used whole
+- AREA(*) parameters, and AUTOMATIC areas of computed extent
+- arrays with computed bounds in BASED and CONTROLLED structures (and in
+  AUTOMATIC ones)
+- a defined variable with computed extents
+
+Abbreviations other than ALLOCN and PTR (BIN, DEC, CHAR, ...) were not
+recognized.
 
 ## 11. Conditions and ON-units
 
-PL/I's conditions are its exceptions: a division by zero, an overflow, the
-end of a file, an error the run-time library finds, or one the program
-signals. An ON statement establishes an ON-unit, a block of code to run
-when one happens in the block or anything it calls; REVERT cancels it;
-SIGNAL raises one; an ON-unit may end normally, go to a label outside
-itself, stop the program, or pass the condition on. This section is how
-govax builds them on VMS's own condition handling (the user's side is
-PLI-MANUAL.md's chapter 9; `docs/planning/PHASE-127 - PLI conditions.md`'s Part
-A has the survey).
+Conditions are the exceptions of PL/I: a division by zero, an overflow,
+the end of a file, an error that the run-time library finds, or a
+condition that the program signals. The statements work as follows:
 
-The design in one sentence: **a block with ON statements puts PLIGRTL's
-condition handler in its frame, where VMS looks for one, and keeps a small
-table of its ON-units at the top of its frame, which the handler reads;
-everything else, from ONCODE to non-local GOTO, follows from VMS's
-signal and mechanism arrays and its `$UNWIND`.**
+- An ON statement establishes an ON-unit, a block of code that runs when
+  the condition occurs in the block or in anything that the block calls.
+- REVERT cancels an ON-unit.
+- SIGNAL raises a condition.
 
-### 11.1 VMS's side, briefly
+An ON-unit may end normally, go to a label outside itself, stop the
+program, or pass the condition on. This section describes how govax
+builds conditions on the VMS condition handling mechanism. Chapter 9 of
+PLI-MANUAL.md covers the user's side, and Part A of
+`docs/planning/PHASE-127 - PLI conditions.md` has the survey.
 
-When the VAX raises an exception (an integer overflow, a floating
-fault) or a program calls LIB$SIGNAL, VMS makes a *condition*: a 32-bit
-condition value and a *signal array* (its count, the value, the
-condition's arguments, the PC and PSL). It then walks the call frames
-outward from the one the condition happened in, following each frame's
-saved FP, and calls the routine whose address a frame holds in its first
-longword, `0(FP)`: that frame's *condition handler*. The handler gets the
-signal array and a *mechanism array* (whose second longword is the frame
-the handler belongs to, its *establisher*, and third the *depth*, how
-many frames below it the condition happened). It answers SS$_CONTINUE
-(the program goes on where it was), SS$_RESIGNAL (VMS tries the next
-frame out), or calls `$UNWIND` to have frames removed when it returns.
-With no handler taking it, VMS's catch-all writes the message and a
-traceback, and ends the image for a severe condition. govax's
-`internal/corevms` does all of this as VMS does (Phase 70 and earlier).
+The design can be summarized as follows:
+
+- **A block with ON statements puts the PLIGRTL condition handler in its
+  frame, where VMS looks for one.**
+- **The block keeps a small table of its ON-units at the top of its
+  frame, which the handler reads.**
+- **Everything else, from ONCODE to non-local GOTO, follows from the VMS
+  signal and mechanism arrays and from `$UNWIND`.**
+
+### 11.1 VMS condition handling in brief
+
+When the VAX raises an exception (an integer overflow, or a floating
+fault), or a program calls LIB$SIGNAL, VMS creates a *condition*. This
+consists of a 32-bit condition value and a *signal array* (its count, the
+value, the arguments of the condition, and the PC and PSL). VMS then
+walks the call frames outward from the one in which the condition
+occurred, following the saved FP of each frame. It calls the routine
+whose address a frame holds in its first longword, `0(FP)`, which is the
+*condition handler* of that frame.
+
+The handler receives the signal array and a *mechanism array*. The second
+longword of the mechanism array is the frame to which the handler
+belongs, its *establisher*, and the third is the *depth*, the number of
+frames below the establisher at which the condition occurred. The handler
+responds in one of three ways:
+
+- It returns SS$_CONTINUE: the program continues where it was.
+- It returns SS$_RESIGNAL: VMS tries the next frame out.
+- It calls `$UNWIND`, to have frames removed when it returns.
+
+If no handler accepts the condition, the VMS catch-all handler writes the
+message and a traceback, and ends the image for a severe condition. The
+govax `internal/corevms` package does all of this as VMS does (Phase 70
+and earlier).
 
 ### 11.2 The ON-unit table and the handlers
 
-sema (`sema/conditions.go`) gives each condition PLIGRTL's number
-(`CondCode`: ANYCONDITION 1, ENDFILE 2, ..., ZERODIVIDE 12), each ON
-statement of a block a cell of its table (`On.Cell`, counted in
-`Block.OnCells`), and makes every ON-unit a nested block: a begin block
-as written, or one sema builds around a single statement while the
-declarations are read (`wrapOnUnit`), so the ON-unit is a routine of its
-own (`OUTER.ON$n`) with the establishing block's frame as its static
-link. The table is at the top of the frame, where sema's layout leaves
+Sema (`sema/conditions.go`) does the following:
+
+- It assigns each condition its PLIGRTL number (`CondCode`:
+  ANYCONDITION 1, ENDFILE 2, ..., ZERODIVIDE 12).
+- It assigns each ON statement of a block a cell of the table of the
+  block (`On.Cell`, counted in `Block.OnCells`).
+- It makes every ON-unit a nested block: either a begin block as
+  written, or one that sema builds around a single statement while the
+  declarations are read (`wrapOnUnit`). The ON-unit is therefore a
+  routine of its own (`OUTER.ON$n`), with the frame of the establishing
+  block as its static link.
+
+The table is at the top of the frame, where the layout from sema leaves
 room before the variables (`Block.OnTableSize`):
 
 ```text
@@ -2152,161 +2662,223 @@ room before the variables (`Block.OnTableSize`):
                           a longword reserved
 ```
 
-The IR (`ir/lowercondition.go`) writes the entry code: `SetHandler` puts
-`PLIG$HANDLER` (for a main procedure, `PLIG$MAIN_HANDLER`) at `0(FP)` by
-`MOVAB G^...,(FP)`, the count goes in, and each cell's first longword is
-cleared. An ON statement makes its ON-unit's routine and calls
-`PLIG$ON(cell, condition, qualifier, routine)`, which empties any other
-cell of the block for the same condition and qualifier and fills its
-own; REVERT calls `PLIG$REVERT(condition, qualifier)`. The frame's end
-ends them all. A block with no ON statements has no handler, so VMS
-passes over it, which is PL/I's dynamic rule: the search goes from the
-block the condition happened in to the block that called it.
+The IR (`ir/lowercondition.go`) writes the entry code:
 
-`PLIG$HANDLER` (`plirtl_condition.mar`) classifies the condition
-(`CLASSIFY`: the value's identity, without its severity and control bits;
-its PL/I condition, from a table of the values each stands for, the
-hardware's traps and faults, the `PLI$_` values SIGNAL uses, MTHRTL's
-floating overflow and underflow; and a file condition's file, from its
-signal array), then searches the frame's cells (`SEARCH_FRAME`) in the
-User's Guide's order: a VAXCONDITION ON-unit for exactly that value, the
-PL/I condition's own (the same file's, for a file's condition), then
-ANYCONDITION's. It calls the ON-unit through `CALL_UNIT`, with `CALLG` of
-the handler's own argument list and R1 the establisher's FP, so the
-ON-unit sees its block's variables and its AP is what ONARGSLIST
-returns.
+1. `SetHandler` puts `PLIG$HANDLER` (or, for a main procedure,
+   `PLIG$MAIN_HANDLER`) at `0(FP)`, with `MOVAB G^...,(FP)`.
+2. The count is stored.
+3. The first longword of each cell is cleared.
 
-### 11.3 What an ON-unit knows
+An ON statement generates the routine for its ON-unit, and calls
+`PLIG$ON(cell, condition, qualifier, routine)`. That routine empties any
+other cell of the block for the same condition and qualifier, and fills
+in its own. REVERT calls `PLIG$REVERT(condition, qualifier)`. The end of
+the frame ends all of them. A block with no ON statements has no
+handler, so VMS skips it. This implements the PL/I dynamic rule: the
+search goes from the block in which the condition occurred to the block
+that called it.
 
-Every ON-unit's entry code saves its AP (`$ARGLIST`). ONCODE, ONARGSLIST,
-ONFILE, and ONKEY in the ON-unit, or in a begin block inside it, reach
-that slot through the static links (`onArgs`); anywhere else sema makes
-them constants, 0, a null pointer, and the null string. ONCODE is
-`PLIG$ONCODE`: the signal array's value, or, for the ERROR condition as
-PLIGRTL signals it (below), its cause. ONFILE and ONKEY copy a file
-condition's name or key from its signal array (`PLIG$ONFILE`,
-`PLIG$ONKEY`). A file's condition carries four arguments after its value:
-the file's name by descriptor (for the message, and ONFILE), the file's
-*cell* (an external longword in a section named for the file, its
-identity, which holds its control block's address, section 12), flags (1
-for a SIGNAL statement, whose ONFILE is the null string), and the key.
+`PLIG$HANDLER` (`plirtl_condition.mar`) first classifies the condition
+(`CLASSIFY`), determining the following:
 
-### 11.4 How an ON-unit ends
+- the identity of the value, without its severity and control bits
+- its PL/I condition, from a table of the values that each condition
+  stands for: the hardware traps and faults, the `PLI$_` values that
+  SIGNAL uses, and the MTHRTL floating overflow and underflow
+- for a file condition, the file, from its signal array
 
-- **Normally.** `CALL_UNIT` returns SS$_CONTINUE, and the program goes on
-  where it was. For a floating fault (overflow, underflow, division by
-  zero), whose instruction hasn't completed, going on would run it again
-  and fault again for ever; so `CALL_UNIT` moves the signal array's PC
-  past it (`SKIP`, which knows the length of each instruction that can
-  fault: a table of their opcodes and operand sizes, and the operand
-  specifiers by the VAX's addressing modes), as after a trap.
-- **RESIGNAL.** `PLIG$RESIGNAL` finds the ON-unit's frame by its saved PC
-  (`UNIT_RETURN`, the instruction after CALL_UNIT's CALLG) and sets a flag
-  in CALL_UNIT's frame, which then answers SS$_RESIGNAL.
-- **GOTO.** A GOTO to a label of an outer block (from an ON-unit, a begin
-  block, a procedure, or through a LABEL value of another activation) is a
-  *non-local GOTO*. The IR exports the label's block from the outer
-  routine (`Block.Exported`, labeled `ROUTINE.$Gn`, so the nested
-  routine can name it, `CodeAddr`) and calls `PLIG$GOTO(address, frame)`,
-  the frame being the outer block's activation, the static link walked.
-  `$UNWIND` only works while a condition is handled, so `PLIG$GOTO`
-  (`plirtl_goto.mar`) puts a handler in its own frame and signals; that
-  handler, the first VMS calls, counts the frames from `PLIG$GOTO`'s out
-  to the target and calls `$UNWIND` with the label's address as the new
-  PC. Each frame removed has its handler called with SS$_UNWIND first,
-  so an ON-unit for VAXCONDITION(SS$_UNWIND) or ANYCONDITION can tidy up.
-- **A second condition inside an ON-unit.** VMS's search skips the frames
-  the first condition's search looked at; PL/I's doesn't (the User's
-  Guide's Figure 17-7). `CALL_UNIT`'s frame has a handler of its own,
-  `NESTED_HANDLER`, which VMS calls before it skips, and which searches
-  those frames itself (`WALK_FRAMES`: from the first condition's frame,
-  found from its mechanism array's establisher and depth, out to the
-  establisher). When none takes it and that establisher is the main
-  procedure, VMS's search, skipping the main procedure's frame, would
-  never reach `PLIG$MAIN_HANDLER`'s defaults (11.5), and its last-chance
-  handler would report the condition instead (VMS 7.1 did, for an ERROR
-  ON-unit that filled SYSPRINT's page), so `NESTED_HANDLER` does the
-  defaults that go on itself: ENDPAGE's new page, FINISH, NAME's message.
-  An inner block's ON-unit needs nothing: VMS goes on to the frames
-  outside it, the main procedure's among them.
+It then searches the cells of the frame (`SEARCH_FRAME`) in the order
+that the User's Guide specifies:
 
-### 11.5 The main procedure's default, and FINISH
+1. a VAXCONDITION ON-unit for exactly that value
+2. the ON-unit for the PL/I condition itself (for a file condition, the
+   one for the same file)
+3. the ANYCONDITION ON-unit
 
-A main procedure always has `PLIG$MAIN_HANDLER` and a table. After its
-own ON-units, it applies PL/I's default to a condition no ON-unit took:
-ENDPAGE and FINISH go on; UNDERFLOW writes the condition's message as a
-warning and clears the PSW's FU bit in the signal array's PSL, so the
-instruction runs again and the VAX gives zero; a fatal ERROR runs FINISH
-and goes to VMS; anything else is ERROR, searched for in every frame
-from the condition's out (`WALK_FRAMES`, with the original signal array,
-so ONCODE is the original value), and with none reported in PL/I's terms
-(`PLI_MESSAGE`: `%PLI-F-ERROR` with the condition's severity and the PL/I
-condition's line) before VMS's catch-all writes its own and the
-traceback.
+It calls the ON-unit through `CALL_UNIT`, using `CALLG` with the
+argument list of the handler itself, and with R1 set to the FP of the
+establisher. The ON-unit therefore sees the variables of its block, and
+its AP is the value that ONARGSLIST returns.
 
-FINISH is `PLIG$FINISH`, once: STOP calls it before `$EXIT`, a main
-procedure's END and RETURN call it before they put the value in R0, the
-main handler calls it for a fatal ERROR, and an exit handler calls it at
-any other image exit (declared by `PLIG$ON` with the first FINISH
-ON-unit, and called by SYSPRINT's own exit handler first, so the
-ON-unit's output is written). It walks every active frame with a
-PLI$_FINISH signal array of its own; the innermost FINISH ON-unit takes
-it.
+### 11.3 Condition information in an ON-unit
 
-The ERROR condition the compiled code or PLIGRTL finds (an
-unmatched SELECT, a function's END reached, a conversion of a string that
-isn't a number, ...) is `PLIG$ERROR(code)`: LIB$SIGNAL of `PLI$_ERROR`
-with the code's cause as a second message (`PLI$_NOSELECT`,
-`PLI$_CNVERR`, and two of govax's own), the chain VAX-11 PL/I's run-time
-library signals. If an ERROR ON-unit ends normally, the image exits with
-`PLI$_ERROR`.
+The entry code of every ON-unit saves its AP (`$ARGLIST`). ONCODE,
+ONARGSLIST, ONFILE, and ONKEY in the ON-unit, or in a begin block inside
+it, reach that slot through the static links (`onArgs`). Anywhere else,
+sema makes them constants: 0, a null pointer, and the null string.
 
-### 11.6 How it is tested
+- ONCODE is `PLIG$ONCODE`: the value from the signal array or, for the
+  ERROR condition as PLIGRTL signals it (see below), its cause.
+- ONFILE and ONKEY copy the name or the key of a file condition from its
+  signal array (`PLIG$ONFILE`, `PLIG$ONKEY`).
 
-The condition values are VMS's (`testdata/pli127`, a probe of PLIMSG.EXE
-on the simh VAX; `vmsdef/plimessages.go` has them with govax's texts).
-Sema's `conditions` golden holds every message; the IR's and codegen's
-`conditions` and `nonlocal` the tables, handlers, and calls. The corpus
-runs `conds` (the search, REVERT, VAXCONDITION, ANYCONDITION, RESIGNAL,
-SIGNAL), `oncode` (the built-ins and Figure 17-2's argument list),
-`nonlocal` (every kind of non-local GOTO, SS$_UNWIND), `onfaults`
-(floating faults and Figure 17-7), `finish` and `finerr` (the default and
-FINISH), `errcodes` (ERROR's causes), `evaluate` (a recursive evaluator
-recovering from each failure), and `deeptrace` (a traceback three deep);
-the programs that end in an unhandled condition show the PL/I report.
+A file condition carries four arguments after its value:
 
-### 11.7 What the phase leaves for later
+- the name of the file, by descriptor (for the message, and for ONFILE)
+- the *cell* of the file: an external longword in a section named for
+  the file, which identifies it and holds the address of its control
+  block (section 12)
+- flags (1 for a SIGNAL statement, whose ONFILE is the null string)
+- the key
 
-The I/O conditions' sources are stream I/O's (section 12: ENDFILE,
-ENDPAGE, UNDEFINEDFILE) and record I/O's (Phase 129: KEY), which signal
-them through the file convention above. The shape of
-the PL/I report, UNDERFLOW's default message, an ERROR ON-unit's normal
-end, and FINISH run once where the User's Guide describes loops are
-govax's choices, unconfirmed.
+### 11.4 Leaving an ON-unit
 
-## 12. Stream I/O and PLIGRTL's files
+An ON-unit can end in the following ways:
 
-Phase 128 (`planning/PHASE-128 - PLI stream IO.md`) gave PL/I its
-files and stream I/O: FILE constants and variables, OPEN and CLOSE,
-GET and PUT with LIST, EDIT, and STRING, print files' lines and pages,
-and the conditions ENDFILE, ENDPAGE, UNDEFINEDFILE, and a conversion's
-ERROR. The compiler's part is small: it describes each file, evaluates
-what a statement names, and calls PLIGRTL, which does the rest.
-The library's part is four new MACRO modules: `plirtl_file.mar` (files,
-records), `plirtl_stream.mar` (the statements, LIST), `plirtl_getlist.mar`
-(LIST's input fields), `plirtl_edit.mar` (format lists), and
-`plirtl_print.mar` (lines and pages).
+- **Normally.** `CALL_UNIT` returns SS$_CONTINUE, and the program
+  continues where it was. A floating fault (overflow, underflow, or
+  division by zero) leaves its instruction incomplete, so continuing
+  would run the instruction again and fault again forever. `CALL_UNIT`
+  therefore moves the PC in the signal array past the instruction, as
+  after a trap. It uses `SKIP`, which knows the length of each
+  instruction that can fault, from a table of their opcodes and operand
+  sizes, and the operand specifiers decoded by the VAX addressing modes.
+- **RESIGNAL.** `PLIG$RESIGNAL` finds the frame of the ON-unit by its
+  saved PC (`UNIT_RETURN`, the instruction after the CALLG in
+  CALL_UNIT), and sets a flag in the frame of CALL_UNIT, which then
+  returns SS$_RESIGNAL.
+- **GOTO.** A GOTO to a label of an outer block (from an ON-unit, a
+  begin block, or a procedure, or through a LABEL value of another
+  activation) is a *non-local GOTO*. The IR exports the block of the
+  label from the outer routine (`Block.Exported`, labeled
+  `ROUTINE.$Gn`, so that the nested routine can name it, `CodeAddr`).
+  It then calls `PLIG$GOTO(address, frame)`, where the frame is the
+  activation of the outer block, found by walking the static link.
+  `$UNWIND` works only while a condition is being handled, so
+  `PLIG$GOTO` (`plirtl_goto.mar`) puts a handler in its own frame and
+  signals. That handler, the first one that VMS calls, counts the frames
+  from the frame of `PLIG$GOTO` out to the target, and calls `$UNWIND`
+  with the address of the label as the new PC. The handler of each frame
+  removed is first called with SS$_UNWIND, so an ON-unit for
+  VAXCONDITION(SS$_UNWIND) or ANYCONDITION can clean up.
+- **A second condition inside an ON-unit.** The VMS search skips the
+  frames that the search for the first condition examined. The PL/I
+  search does not (Figure 17-7 of the User's Guide). The frame of
+  `CALL_UNIT` therefore has a handler of its own, `NESTED_HANDLER`,
+  which VMS calls before it skips those frames, and which searches them
+  itself (`WALK_FRAMES`, from the frame of the first condition, found
+  from the establisher and depth in its mechanism array, out to the
+  establisher).
 
-### 12.1 A file's block and its FCB
+  Suppose that no ON-unit accepts the condition, and the establisher is
+  the main procedure. The VMS search, skipping the frame of the main
+  procedure, would never reach the defaults of `PLIG$MAIN_HANDLER`
+  (section 11.5), and its last-chance handler would report the condition
+  instead. (VMS 7.1 did so, for an ERROR ON-unit that filled the
+  SYSPRINT page.) `NESTED_HANDLER` therefore applies itself the defaults
+  that continue: the new page for ENDPAGE, FINISH, and the message for
+  NAME. The ON-unit of an inner block needs nothing, because VMS
+  continues to the frames outside it, including that of the main
+  procedure.
+
+### 11.5 Main procedure default handling and FINISH
+
+A main procedure always has `PLIG$MAIN_HANDLER` and a table. After
+searching its own ON-units, the handler applies the PL/I default action
+to a condition that no ON-unit accepted:
+
+- ENDPAGE and FINISH continue.
+- UNDERFLOW writes the message for the condition as a warning, and
+  clears the FU bit of the PSW in the PSL of the signal array, so that
+  the instruction runs again and the VAX produces zero.
+- A fatal ERROR runs FINISH and passes the condition to VMS.
+- Any other condition raises ERROR, which is searched for in every frame
+  from that of the condition outward (`WALK_FRAMES`, with the original
+  signal array, so that ONCODE is the original value). If no ON-unit
+  accepts it, it is reported in PL/I terms (`PLI_MESSAGE`:
+  `%PLI-F-ERROR`, with the severity of the condition and the line of the
+  PL/I condition) before the VMS catch-all handler writes its own
+  message and the traceback.
+
+FINISH is `PLIG$FINISH`, and it runs only once. It is called in the
+following cases:
+
+- STOP calls it before `$EXIT`.
+- The END and RETURN of a main procedure call it before they put the
+  value in R0.
+- The main handler calls it for a fatal ERROR.
+- An exit handler calls it at any other image exit. `PLIG$ON` declares
+  this exit handler with the first FINISH ON-unit, and the SYSPRINT exit
+  handler calls it first, so that the output of the ON-unit is written.
+
+It walks every active frame with a PLI$_FINISH signal array of its own,
+and the innermost FINISH ON-unit accepts it.
+
+The compiled code or PLIGRTL raises the ERROR condition when it finds an
+error (an unmatched SELECT, the END of a function reached, a conversion
+of a string that is not a number, and so on) by calling
+`PLIG$ERROR(code)`. This calls `LIB$SIGNAL` for `PLI$_ERROR`, with the
+cause for the code as a second message (`PLI$_NOSELECT`, `PLI$_CNVERR`,
+and two causes defined by govax). This is the chain that the VAX-11 PL/I
+run-time library signals. If an ERROR ON-unit ends normally, the image
+exits with `PLI$_ERROR`.
+
+### 11.6 Testing
+
+The condition values are the VMS values (`testdata/pli127`, a probe of
+PLIMSG.EXE on the simh VAX). `vmsdef/plimessages.go` holds them, with
+the govax message texts. The `conditions` golden file of sema holds every
+message, and the `conditions` and `nonlocal` golden files of the IR and
+codegen hold the tables, handlers, and calls. The corpus runs the
+following programs:
+
+- `conds`: the search, REVERT, VAXCONDITION, ANYCONDITION, RESIGNAL, and
+  SIGNAL
+- `oncode`: the built-in functions, and the argument list of Figure 17-2
+- `nonlocal`: every kind of non-local GOTO, and SS$_UNWIND
+- `onfaults`: floating faults, and Figure 17-7
+- `finish` and `finerr`: the default action, and FINISH
+- `errcodes`: the causes of ERROR
+- `evaluate`: a recursive evaluator that recovers from each failure
+- `deeptrace`: a traceback three levels deep
+
+The programs that end in an unhandled condition show the PL/I report.
+
+### 11.7 Status at the end of the phase
+
+The I/O conditions come from stream I/O (section 12: ENDFILE, ENDPAGE,
+UNDEFINEDFILE) and from record I/O (Phase 129: KEY), which signal them
+through the file convention described above. The following are govax
+choices, not confirmed against VAX-11 PL/I:
+
+- the shape of the PL/I report
+- the default message for UNDERFLOW
+- the result of the normal end of an ERROR ON-unit
+- running FINISH once, where the User's Guide describes loops
+
+## 12. Stream I/O and PLIGRTL files
+
+Phase 128 (`planning/PHASE-128 - PLI stream IO.md`) gave PL/I its files
+and stream I/O:
+
+- FILE constants and variables
+- OPEN and CLOSE
+- GET and PUT, with LIST, EDIT, and STRING
+- the lines and pages of print files
+- the conditions ENDFILE, ENDPAGE, and UNDEFINEDFILE, and the ERROR
+  condition for a conversion
+
+The part played by the compiler is small. It describes each file,
+evaluates what a statement names, and calls PLIGRTL, which does the
+rest. The library part is the following MACRO modules, which are new in
+this phase:
+
+- `plirtl_file.mar`: files and records
+- `plirtl_stream.mar`: the statements, and LIST
+- `plirtl_getlist.mar`: the input fields for LIST
+- `plirtl_edit.mar`: format lists
+- `plirtl_print.mar`: lines and pages
+
+### 12.1 File blocks and the FCB
 
 A file constant (`DECLARE REPORT FILE PRINT OUTPUT`, or SYSPRINT, which
-a program uses without declaring) is a **file block**: a program section
-named for the file, overlaid and global like a FORTRAN COMMON block, so
-that every module naming REPORT shares one (an INTERNAL file's is in
-`$DATA`). sema works out the file's description (`sema/files.go`:
-`Description`, the attributes of Table 16-1 as bits PLIGRTL uses
-too), and lowering fills the block (`ir/lowercondition.go`'s
-`fileCell`):
+a program uses without declaring) is a **file block**. This is a program
+section named for the file, overlaid and global like a FORTRAN COMMON
+block, so that every module that names REPORT shares one block. (The
+block for an INTERNAL file is in `$DATA`.) Sema works out the
+description of the file (`Description` in `sema/files.go`: the
+attributes of Table 16-1, as bits that PLIGRTL also uses), and lowering
+fills in the block (`fileCell` in `ir/lowercondition.go`):
 
 ```text
   +0   the FCB's address, 0 until the file is first opened
@@ -2317,65 +2889,88 @@ too), and lowering fills the block (`ir/lowercondition.go`'s
   +44  DEFAULT_FILE_NAME's text, a counted string, if there is one
 ```
 
-The block's address is the file's identity. It is what a FILE value
-holds (`FileValue`, a longword: a FILE VARIABLE, a FILE parameter, a
-function returning FILE), what an ON-unit for `ENDFILE(IN)` is keyed on
-(section 11.2), and what ONFILE finds the name in. A file value must be
-able to name a file not yet opened, so it can't be the FCB's address,
-which doesn't exist until then. FILE values may only be assigned,
-passed, and compared with `=` and `^=` (FILEUSE otherwise).
+The address of the block is the identity of the file. It is used in the
+following ways:
 
-The **file control block** (FCB) is the library's: made with
-LIB$GET_VM at the file's first opening, linked on a list, and kept for
-the image's life, so that LINENO still answers after a CLOSE and a file
-opened again reuses it. It holds what the opening settled (the merged
-attributes, the line size and page size, flags such as PRINT, INPUT,
-TERMINAL, EOF), the place in the file (line, page, column), the line's
-buffer, GET's field buffer, the last RMS status, and the RMS blocks
-themselves: a FAB, a RAB, a NAM, the expanded name, the title, and the
-default name. `plirtl_file.mar`'s header lists every field; R11 holds
-the FCB's address throughout the stream modules.
+- It is what a FILE value holds (`FileValue`, a longword: a FILE
+  VARIABLE, a FILE parameter, or a function returning FILE).
+- It is the key for an ON-unit for `ENDFILE(IN)` (section 11.2).
+- It is where ONFILE finds the name.
+
+A file value must be able to name a file that is not yet open, so it
+cannot be the address of the FCB, which does not exist until then. FILE
+values may only be assigned, passed, and compared with `=` and `^=`
+(otherwise, FILEUSE is reported).
+
+The **file control block** (FCB) belongs to the library. It is
+allocated with LIB$GET_VM when the file is first opened, linked on a
+list, and kept for the life of the image, so that LINENO still answers
+after a CLOSE, and a file opened again reuses it. It holds the
+following:
+
+- what the opening settled: the merged attributes, the line size and
+  page size, and flags such as PRINT, INPUT, TERMINAL, and EOF
+- the position in the file (line, page, and column)
+- the line buffer, and the field buffer for GET
+- the last RMS status
+- the RMS blocks themselves: a FAB, a RAB, a NAM, the expanded name, the
+  title, and the default name
+
+The header of `plirtl_file.mar` lists every field. R11 holds the address
+of the FCB throughout the stream modules.
 
 ### 12.2 Opening, closing, and records
 
-`PLIG$OPEN(file, attributes, title, linesize, pagesize, env, dfn)`
-merges the OPEN statement's attributes with the declaration's, adds
-the implied ones (Table 16-2: PRINT implies OUTPUT and STREAM; no
-INPUT or OUTPUT means INPUT; ...), checks for conflicts, and opens:
-`$OPEN` for input, `$CREATE` for output. The name is TITLE's, else the
-file's own name; SYSIN and SYSPRINT are first looked for as logical
-names and fall back to SYS$INPUT and SYS$OUTPUT (Table 16-3); the
-default type is `.DAT`, after DEFAULT_FILE_NAME. A GET or PUT that
-finds the file unopened opens it the same way (`PLIG$$IMPLICIT_OPEN`),
-with STREAM and INPUT or OUTPUT. A failure signals UNDEFINEDFILE with
-the file; if an ON-unit for it returns normally having opened the file,
-the statement goes on, else ERROR. The first opening also declares an
-exit handler, which ends each open file's line and closes it however
-the image ends; `PLIG$CLOSE` does the same for one file.
+`PLIG$OPEN(file, attributes, title, linesize, pagesize, env, dfn)` does
+the following:
 
-A stream file's lines are records, kept in the FCB's buffer until the
-line ends and then written with the carriage control that places them
-(`PLIG$$WRITE_LINE`). The FCB keeps the advance owed before the next
-record: 1 for the next line, n after SKIP(n), 0 to print over a line,
-and a pending form feed. How that is written depends on the file:
+1. It merges the attributes of the OPEN statement with those of the
+   declaration.
+2. It adds the implied attributes (Table 16-2: PRINT implies OUTPUT and
+   STREAM; no INPUT or OUTPUT means INPUT; and so on).
+3. It checks for conflicts.
+4. It opens the file: `$OPEN` for input, and `$CREATE` for output.
 
-- **A print file on a volume** is VFC records with two bytes of fixed
-  control, PRN (as VMS's own print files are): the first byte the line
-  feeds before the record, or a form feed; the second a carriage return
-  after. The library points `RAB$L_RHB` at the two bytes. govax's RMS
-  took this phase to write and read a sequential VFC record's control
-  from `RAB$L_RHB` when a program gives one (`internal/rms`'s `put.go`
-  and `get.go`); TYPE renders such a file as a terminal would, and
-  CONVERT carries the control over.
-- **A print file on a terminal or process-permanent file** (SYSPRINT,
-  usually) is written with FORTRAN carriage control, as FTNRTL writes
-  it: ' ' for a new line, '1' for a new page, '+' to print over.
-- **Any other stream file** is plain records, one a line, a blank line
-  an empty record.
+The name of the file is the TITLE value, or otherwise the name of the
+file itself. SYSIN and SYSPRINT are first looked up as logical names,
+and fall back to SYS$INPUT and SYS$OUTPUT (Table 16-3). The default
+file type is `.DAT`, after DEFAULT_FILE_NAME.
 
-### 12.3 A statement's calls and its state
+A GET or PUT that finds the file unopened opens it in the same way
+(`PLIG$$IMPLICIT_OPEN`), with STREAM and INPUT or OUTPUT. A failure
+signals UNDEFINEDFILE for the file. If an ON-unit for the condition
+returns normally after opening the file, the statement continues;
+otherwise, ERROR is raised. The first opening also declares an exit
+handler, which ends the line of each open file and closes it, however
+the image ends. `PLIG$CLOSE` does the same for one file.
 
-A GET or PUT is three kinds of call, which `ir/lowerstream.go` makes:
+The lines of a stream file are records. Each line is kept in the buffer
+of the FCB until it ends, and is then written with the carriage control
+that positions it (`PLIG$$WRITE_LINE`). The FCB keeps the advance owed
+before the next record: 1 for the next line, n after SKIP(n), 0 to print
+over a line, and a pending form feed. How the advance is written depends
+on the file:
+
+- **A print file on a volume** consists of VFC records with two bytes of
+  fixed control, PRN (as VMS print files have). The first byte is the
+  number of line feeds before the record, or a form feed, and the second
+  is a carriage return after it. The library points `RAB$L_RHB` at the
+  two bytes. In this phase, the govax RMS was extended to write and read
+  the control bytes of a sequential VFC record from `RAB$L_RHB` when a
+  program supplies one (`put.go` and `get.go` in `internal/rms`). TYPE
+  displays such a file as a terminal would, and CONVERT carries the
+  control bytes over.
+- **A print file on a terminal or a process-permanent file** (usually
+  SYSPRINT) is written with FORTRAN carriage control, as FTNRTL writes
+  it: ' ' for a new line, '1' for a new page, and '+' to print over a
+  line.
+- **Any other stream file** consists of plain records, one for each
+  line, with a blank line written as an empty record.
+
+### 12.3 Statement calls and state
+
+A GET or PUT statement becomes three kinds of call, which
+`ir/lowerstream.go` generates:
 
 ```text
   PLIG$IO_BEGIN(state, control, file, skip, line, prompt, format, args)
@@ -2384,60 +2979,91 @@ A GET or PUT is three kinds of call, which `ir/lowerstream.go` makes:
   PLIG$IO_END(state)
 ```
 
-`control` is the statement's bits: PUT (else GET), LIST, EDIT, STRING,
-SKIP, LINE, PAGE, and above them the OPTIONS (NO_ECHO, NO_FILTER,
-PURGE_TYPE_AHEAD, CANCEL_CONTROL_O). `file` is the file block's address,
-or for STRING the string's descriptor; `skip` and `line` the options'
-values, evaluated before the call. `PLIG$IO_BEGIN` finds the FCB
-(opening the file if it must), checks the statement may use it (a PUT
-an output stream file, NOTOUT, NOTSTREAM; SKIP's count in range,
-INVSKIP), and does PAGE, LINE, and SKIP, in that order, wherever they
-were written (17.1.2.1).
+The arguments are as follows:
 
-`state` is 96 bytes of the calling routine's frame (`StateSize`; the
-slot is "a GET or PUT statement's state"), where the library keeps the
-statement's place: the FCB, the control bits, STRING's string and
-position, EDIT's format list, its arguments, its place in the list and
-its groups' counters, and GET's PROMPT. It lives in the caller's frame,
-not the FCB, because a statement can begin while another on the same
-file is under way: a PUT in an ENDPAGE ON-unit writes the file whose PUT
-signaled it, and each needs its own place. The FCB notes which
-statement is running (`F_BUSY`, `FCB_BUSYSTATE`). A new statement on a
-busy file is RECURSIO only if the busy one's state is in a frame still
-active above the new one's caller (a function an item calls writing to
-the file); if it is in the caller's own frame or a frame gone, a GOTO
-left that statement, and the new one takes the file over.
+- `control` holds the bits of the statement: PUT (otherwise GET), LIST,
+  EDIT, STRING, SKIP, LINE, PAGE, and above them the OPTIONS (NO_ECHO,
+  NO_FILTER, PURGE_TYPE_AHEAD, CANCEL_CONTROL_O).
+- `file` is the address of the file block or, for STRING, the
+  descriptor of the string.
+- `skip` and `line` are the values of those options, evaluated before
+  the call.
 
-### 12.4 LIST, out and in
+`PLIG$IO_BEGIN` does the following:
+
+1. It finds the FCB, opening the file if it must.
+2. It checks that the statement may use the file (a PUT requires an
+   output stream file, reported as NOTOUT or NOTSTREAM; the SKIP count
+   must be in range, reported as INVSKIP).
+3. It performs PAGE, LINE, and SKIP, in that order, wherever they were
+   written (section 17.1.2.1 of the manual).
+
+`state` is 96 bytes of the frame of the calling routine (`StateSize`;
+the slot is "a GET or PUT statement's state"). The library keeps the
+position of the statement there:
+
+- the FCB and the control bits
+- the string and position, for STRING
+- the format list for EDIT, its arguments, the position in the list, and
+  the counters of its groups
+- the PROMPT for GET
+
+The state lives in the frame of the caller rather than in the FCB,
+because a statement can begin while another statement on the same file
+is under way. For example, a PUT in an ENDPAGE ON-unit writes to the
+file whose PUT signaled the condition, and each statement needs its own
+position. The FCB records which statement is running (`F_BUSY`,
+`FCB_BUSYSTATE`). A new statement on a busy file is reported as
+RECURSIO only if the state of the busy statement is in a frame that is
+still active above the caller of the new one (for example, a function
+called by an item, which writes to the file). If the state is in the
+frame of the caller itself, or in a frame that no longer exists, a GOTO
+left that statement, and the new statement takes over the file.
+
+### 12.4 LIST output and input
 
 **PUT LIST** passes each item by descriptor, as section 7.10 describes,
 and `PLIG$IO_PUT` converts it to characters as PL/I converts a value to
-CHARACTER. In a print file an item goes at the next tab stop (columns 1,
-9, 17, ...), at least a blank past the item before; in any other file,
-after one blank, a CHARACTER item in apostrophes with each apostrophe
-doubled (so GET LIST can read it back). An item that doesn't fit in what
-is left of the line starts the next. A repetitive item, `(A(I) DO I = 1
-TO N)`, is a DO loop round the item's calls, which sema makes a
-`DataDo` and lowering lowers as any DO, with the statement's state at
-hand.
+CHARACTER. The item is placed as follows:
 
-**GET LIST** splits the work the other way. PLIGRTL only finds the
-next field (`plirtl_getlist.mar`: blanks and a comma separate fields; a
-quoted string, which may cross lines, its apostrophes undoubled; `'1010'B`
-and its B2, B3, B4 forms; a null field between two commas; ENDFILE at the
-file's end) and gives back its address and length in a slot (`$T2`, "a
-GET's field"), with R0 1, or 0 for a null field, which leaves the target
-as it was. The compiled code then assigns the field to the target as a
-CHARACTER value of run-time length (`getTargets`, through `storeHeld`),
-so every target type, arrays and structures included, converts exactly
-as an assignment from a string would, with the same CONVERSION and
-ERROR. The one thing the library must know of the target is `kind`:
-whether it is arithmetic, since a bit-string field read into a number
-is its value (`'101'B` gives 5), into anything else its bits as 0s and
-1s.
+- In a print file, an item goes at the next tab stop (columns 1, 9, 17,
+  ...) that is at least one blank past the previous item.
+- In any other file, an item follows one blank, and a CHARACTER item is
+  written in apostrophes, with each apostrophe doubled (so that GET LIST
+  can read it back).
+- An item that does not fit in the rest of the line starts the next
+  line.
 
-From `files.ir`, `GET FILE(IN) SKIP(2) LIST(T, ...)`, T a
-`CHARACTER(20) VARYING`:
+A repetitive item, `(A(I) DO I = 1 TO N)`, is a DO loop around the calls
+for the item. Sema makes it a `DataDo`, and lowering lowers it like any
+DO, with the state of the statement at hand.
+
+**GET LIST** divides the work the other way. PLIGRTL only finds the next
+field (`plirtl_getlist.mar`), according to the following rules:
+
+- Blanks and a comma separate fields.
+- A quoted string may cross lines, and its apostrophes are undoubled.
+- `'1010'B` and its B2, B3, and B4 forms are recognized.
+- Two commas enclose a null field.
+- The end of the file raises ENDFILE.
+
+The library returns the address and length of the field in a slot
+(`$T2`, "a GET's field"), with R0 set to 1, or to 0 for a null field,
+which leaves the target unchanged. The compiled code then assigns the
+field to the target as a CHARACTER value of run-time length
+(`getTargets`, through `storeHeld`). Every type of target, including
+arrays and structures, is therefore converted exactly as an assignment
+from a string would convert it, with the same CONVERSION and ERROR
+conditions.
+
+The one thing that the library must know about the target is `kind`:
+whether the target is arithmetic. A bit-string field read into a number
+supplies its value (`'101'B` gives 5), and read into anything else
+supplies its bits as 0s and 1s.
+
+The following is from `files.ir`, for
+`GET FILE(IN) SKIP(2) LIST(T, ...)`, with T a `CHARACTER(20) VARYING`
+variable:
 
 ```text
   call PLIG$IO_BEGIN(addr($T1), 274.L, addr(IN), 2.L, 0.L, addr($K6), 0.L, 0.L)
@@ -2451,141 +3077,196 @@ B8:  ; a GET's field assigned
   jump B9
 ```
 
-A conversion error in that assignment is reported with the file
-(16.5.3's form): `PLIG$ERROR` asks `PLIG$$FIELD_FILE` for the FCB of the
-field `PLIG$IO_GET` gave last, and adds CONVFILE and FILENAME to the
-message.
+A conversion error in that assignment is reported with the file (in the
+form that section 16.5.3 of the manual describes). `PLIG$ERROR` asks
+`PLIG$$FIELD_FILE` for the FCB of the field that `PLIG$IO_GET` returned
+last, and adds CONVFILE and FILENAME to the message.
 
 ### 12.5 EDIT: format lists as tables
 
-A format list is analyzed by sema (`sema/format.go`: a `FormatItem` per
-item, its arguments FIXED BINARY(31), a P item's picture, an iteration
-factor, a group's items; checked for the statement using it, since LINE,
-PAGE, and TAB can't be used in a GET, nor any control item but X with
-STRING). An R item is replaced by its FORMAT statement's items as a
-group, the FORMAT statement analyzed once and each use checked again;
-an R that leads back to its own FORMAT statement is FORMATCYCLE.
+Sema analyzes a format list (`sema/format.go`), creating a `FormatItem`
+for each item. A `FormatItem` holds the following:
 
-Lowering compiles the list into a table in `$PDATA` (`FormatDatum`), 16
-bytes an entry: the kind, flags, a B item's bits per digit, two
-arguments, and a P item's picture block (section 8) or, for a group's
-start, the number of entries to its end. An argument that is a constant
-is in the table; one that is computed (`X(N)`, `A(N+1)`, a factor `(N)`)
-is evaluated once, in order, before the statement's first item, into a
-vector in the frame, and the table holds its index. In the IR dump,
-`$n` is such an index and `<2>` a factor:
+- its arguments, as FIXED BINARY(31)
+- the picture, for a P item
+- an iteration factor
+- the items, for a group
+
+The list is checked for the statement that uses it, because LINE, PAGE,
+and TAB cannot be used in a GET, and no control item except X can be
+used with STRING. An R item is replaced by the items of its FORMAT
+statement, as a group. The FORMAT statement is analyzed once, and each
+use is checked again. An R item that leads back to its own FORMAT
+statement is reported as FORMATCYCLE.
+
+Lowering compiles the list into a table in `$PDATA` (`FormatDatum`),
+with 16 bytes for each entry:
+
+- the kind
+- flags
+- the bits per digit, for a B item
+- two arguments
+- the picture block of a P item (section 8) or, at the start of a group,
+  the number of entries to its end
+
+An argument that is a constant is stored in the table. An argument that
+is computed (`X(N)`, `A(N+1)`, or a factor `(N)`) is evaluated once, in
+order, before the first item of the statement, into a vector in the
+frame, and the table holds its index. In the IR dump, `$n` is such an
+index, and `<2>` is a factor:
 
 ```text
   datum $K10   format (<2> F<5,1> ) X<$0> (<$1> A<$2> ) (<1> B4<8> E<10,2> P<$K9> TAB<2> LINE<3> PAGE ) end
 ```
 
-`plirtl_edit.mar`'s NEXT_ITEM walks the table for each data item: it
-runs the control items it meets (X, COLUMN, SKIP, LINE, PAGE, TAB),
-enters and repeats groups (a factor of 0 or less passes a group over),
-and at the end starts the list again, so `PUT EDIT(A, B, C) (F(5))`
-uses F(5) three times. A list with no data item at all is ERROR,
-INVFORMAT. The data items' output: A and B cut a string on the right; F
-rounds half away from zero and E writes d+1 digits; P goes through
-`PLIG$PIC_EDIT`; a number too wide for its field is cut on the left
-(17.3.1). Input reads the field's width of characters (a short line's
-field padded with blanks) and hands them over as GET LIST's fields are,
-F and E with blanks dropped and the point placed d digits from the end
-when the field has none.
+NEXT_ITEM in `plirtl_edit.mar` walks the table for each data item:
+
+- It runs the control items that it meets (X, COLUMN, SKIP, LINE, PAGE,
+  TAB).
+- It enters and repeats groups (a factor of 0 or less skips a group).
+- At the end of the list, it starts the list again, so
+  `PUT EDIT(A, B, C) (F(5))` uses F(5) three times.
+
+A list with no data item at all raises ERROR, with INVFORMAT. The data
+items produce output as follows:
+
+- A and B truncate a string on the right.
+- F rounds half away from zero, and E writes d+1 digits.
+- P goes through `PLIG$PIC_EDIT`.
+- A number too wide for its field is truncated on the left (section
+  17.3.1 of the manual).
+
+On input, an item reads the width of the field in characters (on a
+short line, the field is padded with blanks), and hands the characters
+over as GET LIST fields are handed over. For F and E, blanks are dropped,
+and the point is placed d digits from the end when the field has none.
 
 ### 12.6 Print files: lines, pages, and ENDPAGE
 
-A print file counts its lines and pages (`plirtl_print.mar`; LINENO,
+A print file counts its lines and pages (`plirtl_print.mar`). LINENO,
 PAGENO, and the PAGENO pseudovariable are `PLIG$LINENO`, `PLIG$PAGENO`,
-and `PLIG$SET_PAGENO`). Every move down the page goes through
-`PLIG$$NEW_LINE`, so ENDPAGE has one source: the first move past the
-page's last line (SKIP, LINE, a full line, an EDIT item) goes to the
-line after it and signals ENDPAGE for the file; the rest of that move
-is dropped (IBM's rule, which the VAX-11 manual's text, contradicting
-itself, doesn't settle), so the interrupted statement goes on wherever
-the ON-unit left the file. No ENDPAGE comes again until a new page. With
-no ON-unit, the main procedure's handler (section 11.5) begins a new
-page (`PLIG$$DEFAULT_PAGE`); a SIGNAL statement's ENDPAGE has no
-default action.
+and `PLIG$SET_PAGENO`. Every move down the page goes through
+`PLIG$$NEW_LINE`, so ENDPAGE has a single source:
+
+- The first move past the last line of the page (SKIP, LINE, a full
+  line, or an EDIT item) goes to the line after it, and signals ENDPAGE
+  for the file.
+- The rest of that move is dropped. This is the IBM rule; the text of
+  the VAX-11 manual contradicts itself and does not settle the question.
+  The interrupted statement therefore continues wherever the ON-unit
+  left the file.
+- No ENDPAGE is signaled again until a new page begins.
+
+With no ON-unit, the handler of the main procedure (section 11.5) begins
+a new page (`PLIG$$DEFAULT_PAGE`). An ENDPAGE raised by a SIGNAL
+statement has no default action.
 
 ### 12.7 PUT STRING and GET STRING
 
-STRING passes the string's descriptor in the file's place (class VS for
-a VARYING target). `PLIG$IO_BEGIN` gives the string an FCB of its own
-for the statement (LIB$GET_VM, the FCB's fields without RMS's blocks),
-its buffer the string itself and its line size the string's length, so
-every LIST and EDIT routine works on it unchanged. A new line on it,
-writing past its end or reading past it, is ERROR, ENDSTRING
-(`STRING_ERROR`). `PLIG$IO_END` sets a VARYING target's length, or pads
-a fixed one with blanks, and frees the FCB.
+STRING passes the descriptor of the string in place of the file (class
+VS for a VARYING target). `PLIG$IO_BEGIN` gives the string an FCB of its
+own for the statement (allocated with LIB$GET_VM, with the fields of an
+FCB but without the RMS blocks). The buffer of this FCB is the string
+itself, and its line size is the length of the string, so every LIST
+and EDIT routine works on it unchanged. A new line on the string,
+writing past its end, or reading past its end raises ERROR, with
+ENDSTRING (`STRING_ERROR`). `PLIG$IO_END` sets the length of a VARYING
+target, or pads a fixed-length one with blanks, and frees the FCB.
 
 ### 12.8 The terminal
 
 Two rules make SYSPRINT and SYSIN on a terminal behave as a person at
-it expects (`PLIG$$FLUSH_LINE`, `PLIG$$MARK_REPLIED`). At each PUT's end,
-a print file's line on a terminal (FTN carriage control, so SYSPRINT or
-any file declared PRINT; a plain STREAM file waits for its line's end)
-is shown as far as it goes, though not yet ended, with '$' carriage
-control the first time (no carriage return after it) and NUL control
-for later parts; so `PUT SKIP LIST('Name?'); GET LIST(NAME);` shows the
-question before the GET reads, and a PUT's line comes before an error's
-messages, not after them. A line read at the terminal, by a GET or a
-record READ, ends such a line on the screen, so its rest goes on a new
-line ('$'), and its end needs no record; so does a message the main
-procedure's default handling lets out (UNDERFLOW's warning, or a
-condition it resignals for VMS to report). A line shown whole that
-nothing ended (a SKIP after a prompt, with no reply) is ended by an
-empty '+' record,
-the carriage return its '$' left off (`PLIG$$WRITE_LINE`; unconfirmed).
-GET's PROMPT option is the RAB's prompt (`RAB$L_PBF`), and the
-other OPTIONS set the RAB's terminal bits, which govax's terminal
-doesn't honor yet.
+the terminal expects (`PLIG$$FLUSH_LINE`, `PLIG$$MARK_REPLIED`):
 
-### 12.9 How it is tested
+- **Partial lines are shown at the end of each PUT.** This applies to a
+  print file on a terminal (FTN carriage control, so SYSPRINT or any
+  file declared PRINT); a plain STREAM file waits for the end of its
+  line. The line is shown as far as it goes, although it has not yet
+  ended, with '$' carriage control the first time (no carriage return
+  after it), and NUL control for later parts. So
+  `PUT SKIP LIST('Name?'); GET LIST(NAME);` shows the question before
+  the GET reads, and the line of a PUT appears before the messages of an
+  error, not after them.
+- **Input ends a partial line.** A line read at the terminal, by a GET
+  or a record READ, ends such a line on the screen. The rest of the line
+  therefore goes on a new line ('$'), and its end needs no record. A
+  message that the default handling of the main procedure lets through
+  (the UNDERFLOW warning, or a condition that it resignals for VMS to
+  report) has the same effect.
 
-- **sema and IR goldens:** `files.pli` in `internal/pli/sema/testdata`
-  and `internal/pli/ir/testdata`: file blocks, OPEN and CLOSE, every
-  statement form, repetitive items, format tables, and the messages.
+A line shown whole that nothing ended (a SKIP after a prompt, with no
+reply) is ended by an empty '+' record, which supplies the carriage
+return that its '$' omitted (`PLIG$$WRITE_LINE`; unconfirmed). The
+PROMPT option of GET is the prompt of the RAB (`RAB$L_PBF`), and the
+other OPTIONS set the terminal bits of the RAB, which the govax terminal
+does not yet honor.
+
+### 12.9 Testing
+
+- **Sema and IR golden files:** `files.pli` in
+  `internal/pli/sema/testdata` and `internal/pli/ir/testdata`: file
+  blocks, OPEN and CLOSE, every statement form, repetitive items, format
+  tables, and the messages.
 - **The corpus** (`testdata/pli`, run by `TestPLIPrograms`): `files`,
   `undeff`, `putlist`, `getlist`, `getmarks`, `asking`, `putedit`,
-  `getedit`, `pages`, `strio`, `cnvget`, `putl`, and `payroll`. A
-  program's `name.dat` is its input file, `name.in` is typed at its
-  terminal, and `name.type` lists files it writes, which the runner
-  TYPEs into the output, so a print file's PRN control is checked as
-  the terminal shows it. The manual's examples with output (PUTE, GETS,
-  GSTR, PUTL) are all here, their expected output the manual's.
-- **RMS:** `internal/rms`'s tests of VFC records with `RAB$L_RHB`, and
-  TYPE's rendering of PRN records.
+  `getedit`, `pages`, `strio`, `cnvget`, `putl`, and `payroll`. The
+  runner uses the following files for a program:
+  - `name.dat` is its input file.
+  - `name.in` is typed at its terminal.
+  - `name.type` lists files that it writes, which the runner TYPEs into
+    the output, so that the PRN control of a print file is checked as
+    the terminal shows it.
 
-### 12.10 What the phase leaves for later
+  The examples in the manual that show output (PUTE, GETS, GSTR, PUTL)
+  are all included, with the output from the manual as their expected
+  output.
+- **RMS:** the tests in `internal/rms` of VFC records with `RAB$L_RHB`,
+  and of how TYPE displays PRN records.
 
-Record I/O, ENVIRONMENT's other options, and the KEY condition are
-Phase 129's *(done: section 13)*. NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD, and CANCEL_CONTROL_O
-reach RMS but govax's terminal ignores them. An ERROR ON-unit's normal
-return from a GET's conversion error ends the image, as every ERROR the
-library raises does, where 16.5.3 suggests going on with the next item.
-A GOTO out of an ON-unit during a STRING statement leaves its FCB
-allocated *(resolved in Phase 135: the next STRING statement gives it
-back, 19.12)*. LIST's layout where the manual shows none, ENDPAGE's moves,
-and the terminal's flush are govax's choices, unconfirmed.
+### 12.10 Status at the end of the phase
+
+- Record I/O, the other ENVIRONMENT options, and the KEY condition
+  belong to Phase 129 *(done: section 13)*.
+- NO_ECHO, NO_FILTER, PURGE_TYPE_AHEAD, and CANCEL_CONTROL_O reach RMS,
+  but the govax terminal ignores them.
+- The normal return of an ERROR ON-unit from a conversion error in a GET
+  ends the image, as every ERROR that the library raises does, whereas
+  section 16.5.3 of the manual suggests continuing with the next item.
+- A GOTO out of an ON-unit during a STRING statement leaves its FCB
+  allocated *(resolved in Phase 135: the next STRING statement releases
+  it; see section 19.12)*.
+- The following are govax choices, unconfirmed: the layout of LIST
+  output where the manual shows none, the movements for ENDPAGE, and
+  the flushing of terminal output.
 
 ## 13. Record I/O and ENVIRONMENT
 
 Phase 129 (`planning/PHASE-129 - PLI record IO and files.md`) gave PL/I
-its record files: READ, WRITE, REWRITE, and DELETE on RMS's sequential,
-relative, and indexed files, keys, the KEY condition, ENVIRONMENT's
-options, sharing, and the file-handling built-in subroutines. As with
-stream I/O, the compiler's part is small, a call per statement, and
-PLIGRTL does the work, in three new modules: `plirtl_record.mar`
-(the statements and keys), `plirtl_env.mar` (ENVIRONMENT), and
-`plirtl_filebif.mar` (the built-in subroutines); `plirtl_file.mar`'s
-opening grew to make and open record files.
+its record files:
 
-### 13.1 A statement is one call
+- READ, WRITE, REWRITE, and DELETE on RMS sequential, relative, and
+  indexed files
+- keys, and the KEY condition
+- the ENVIRONMENT options
+- sharing
+- the file-handling built-in subroutines
 
-A stream statement is several calls, because its items are converted
+As with stream I/O, the part played by the compiler is small, one call
+for each statement, and PLIGRTL does the work, in three new modules:
+
+- `plirtl_record.mar`: the statements and keys
+- `plirtl_env.mar`: ENVIRONMENT
+- `plirtl_filebif.mar`: the built-in subroutines
+
+The opening code in `plirtl_file.mar` was extended to create and open
+record files.
+
+### 13.1 One call per statement
+
+A stream statement makes several calls, because its items are converted
 one at a time (section 12.3). A record statement moves one record, with
-no conversion of its data, so it is one call, the same shape for all
-four (`ir/lowerrecord.go`):
+no conversion of its data, so it makes one call, with the same shape for
+all four statements (`ir/lowerrecord.go`):
 
 ```text
   PLIG$READ(file, control, data, key, keyto, options)
@@ -2594,23 +3275,39 @@ four (`ir/lowerrecord.go`):
   PLIG$DELETE(file, control, 0, key, 0, options)
 ```
 
-`control` says which arguments are there and what the OPTIONS are:
-bit 0 INTO or FROM, bit 1 SET, bit 2 KEY or KEYFROM, bit 3 KEYTO; the
-Boolean options from bit 4 (MATCH_GREATER, MATCH_GREATER_EQUAL,
-FAST_DELETE); and from bit 16 the options with values, whose values are
-in an **options block** of 16 bytes in the frame (INDEX_NUMBER's value,
-FIXED_CONTROL's descriptor's address, the two record ID arrays'
-addresses), `options` its address. The data is INTO's or FROM's variable
-by descriptor: a scalar CHARACTER VARYING one's class VS, whose length
-word the library reads or sets; any other variable's storage as a fixed
-string of its bytes, class S, so a structure is copied whole. SET passes
-the pointer variable's address, where the library stores its buffer's.
+`control` specifies which arguments are present and what the OPTIONS
+are:
 
-KEY's value and KEYTO's variable go by descriptor, of whatever type the
-program wrote, because what they convert to or from is the key's type,
-which only the open file knows: a relative file's record number, or the
-type an indexed file's XABKEY gives. From `records.ir`, `DELETE FILE(F)
-KEY(N) OPTIONS(INDEX_NUMBER(N + 1), FAST_DELETE)`:
+| Bits | Meaning |
+| --- | --- |
+| 0 | INTO or FROM |
+| 1 | SET |
+| 2 | KEY or KEYFROM |
+| 3 | KEYTO |
+| 4 and up | the Boolean options (MATCH_GREATER, MATCH_GREATER_EQUAL, FAST_DELETE) |
+| 16 and up | the options with values |
+
+The values of the options with values are in an **options block** of 16
+bytes in the frame: the value of INDEX_NUMBER, the address of the
+descriptor for FIXED_CONTROL, and the addresses of the two record ID
+arrays. The `options` argument is its address.
+
+The data is the INTO or FROM variable, passed by descriptor:
+
+- A scalar CHARACTER VARYING variable has a class VS descriptor, whose
+  length word the library reads or sets.
+- The storage of any other variable is described as a fixed string of
+  its bytes, class S, so that a structure is copied whole.
+
+SET passes the address of the pointer variable, where the library stores
+the address of its buffer.
+
+The KEY value and the KEYTO variable are passed by descriptor, with
+whatever type the program wrote, because they are converted to or from
+the type of the key, which only the open file knows: a record number for
+a relative file, or the type that the XABKEY of an indexed file
+specifies. The following is from `records.ir`, for
+`DELETE FILE(F) KEY(N) OPTIONS(INDEX_NUMBER(N + 1), FAST_DELETE)`:
 
 ```text
   move $D2(12) = $K4(12)
@@ -2620,88 +3317,119 @@ KEY(N) OPTIONS(INDEX_NUMBER(N + 1), FAST_DELETE)`:
 ```
 
 65604 is ^X10044: KEY (4), FAST_DELETE (^X40), and INDEX_NUMBER in the
-block (^X10000). sema (`sema/record.go`) checks beforehand what it can
-see: each statement's options and their combinations, INTO's variable
-writable and in storage of its own, the OPTIONS a statement takes
-(18.1.5's lists), and what a file constant's declared attributes rule
-out.
+options block (^X10000). Sema (`sema/record.go`) checks in advance
+whatever it can see:
 
-### 13.2 Positions are RMS's
+- the options of each statement, and their combinations
+- that the INTO variable is writable, and in storage of its own
+- the OPTIONS that a statement accepts (the lists in section 18.1.5 of
+  the manual)
+- what the declared attributes of a file constant rule out
 
-18.1 gives an open record file a next record and a current record, and
-rules for how each statement moves them. They are exactly RMS's record
-stream context after `$GET`, `$PUT`, `$FIND`, `$UPDATE`, and `$DELETE`,
-so the library keeps no position of its own: only two FCB flags, whether
-there is a current record (for REWRITE and DELETE without KEY,
-NOCURREC) and whether a SET buffer is out (for REWRITE without FROM,
-NOFROM). A keyed statement sets the RAB's RAC to KEY and points KBF at
-the converted key in the FCB's key buffer: a READ is a `$GET`, a WRITE a
-`$PUT`, a REWRITE or DELETE a `$FIND` then `$UPDATE` or `$DELETE`. The
-MATCH options are ROP's KGT and KGE for that statement. After a WRITE,
-REWRITE, or DELETE the library `$FREE`s the stream, so a record's lock
-lasts the statement, as the User's Guide's 13.2.3 says, not until RMS's
-next operation.
+### 13.2 Positions kept by RMS
 
-A record is read into the FCB's record buffer, then copied to INTO's
-variable or handed out by SET. A size that doesn't match is ERROR
-(`PLI$_RECORD`), signaled so that an ON-unit's normal return goes on
-after the statement: the one run-time ERROR that is continuable, since
-15's ERROR names "a READ statement whose target is too small" as a case
-where the program goes on.
+Section 18.1 of the manual gives an open record file a next record and a
+current record, with rules for how each statement moves them. These are
+exactly the RMS record stream context after `$GET`, `$PUT`, `$FIND`,
+`$UPDATE`, and `$DELETE`, so the library keeps no position of its own.
+It keeps only two FCB flags:
+
+- whether there is a current record (for REWRITE and DELETE without KEY;
+  otherwise NOCURREC)
+- whether a SET buffer is outstanding (for REWRITE without FROM;
+  otherwise NOFROM)
+
+A keyed statement sets the RAC field of the RAB to KEY, and points KBF
+at the converted key in the key buffer of the FCB. The statements map to
+RMS services as follows:
+
+| Statement | RMS services |
+| --- | --- |
+| READ | `$GET` |
+| WRITE | `$PUT` |
+| REWRITE | `$FIND`, then `$UPDATE` |
+| DELETE | `$FIND`, then `$DELETE` |
+
+The MATCH options set KGT and KGE in ROP for that statement. After a
+WRITE, REWRITE, or DELETE, the library calls `$FREE` on the stream, so
+that the lock on a record lasts for the statement, as section 13.2.3 of
+the User's Guide specifies, not until the next RMS operation.
+
+A record is read into the record buffer of the FCB, and then copied to
+the INTO variable, or handed out by SET. A size that does not match
+raises ERROR (`PLI$_RECORD`). The condition is signaled so that a normal
+return from an ON-unit continues after the statement. This is the one
+run-time ERROR that can be continued, because the description of ERROR
+in chapter 15 of *Programming in VAX-11 PL/I* names "a READ statement
+whose target is too small" as a case in which the program continues.
 
 ### 13.3 Keys
 
-`plirtl_record.mar` converts keys itself, without the compiler's help,
-since it alone knows the key's type:
+`plirtl_record.mar` converts keys itself, without help from the
+compiler, because only the library knows the type of the key:
 
-- **A record number** (`KEY_LONG`): a binary, packed, or floating value
-  (a fraction dropped), a bit string, or a character string read as a
-  number; anything else, or zero or less, is KEY with ONCODE `RMS$_KEY`.
-  KEYTO gives RAB$L_BKT, which RMS sets to a relative file's record
-  number; a fixed-length sequential file's number is its RFA's byte
-  offset over the word-padded record size.
-- **An indexed file's key** (`KEY_INDEXED`): at the open,
-  `PLIG$$INDEX_OPEN` counts the keys (a XABSUM by `$DISPLAY`), checks
-  each is a type of Table 18-2 (INVDATYP otherwise), and loads the
-  current index's XABKEY into the FCB (`LOAD_KEY`). A string key is the
-  value assigned to CHARACTER of the key's size; an integer key the value
-  converted and range-checked; a packed key FIXED DECIMAL(2n−1). A
-  segmented key's segments are filled from the string in order; KEYTO
-  gathers them back (`KEY_SEGMENTS`) and converts them to the variable's
-  type.
-- **WRITE's KEYFROM on an indexed file** (`PUT_INDEXED`): PL/I puts the
-  key in the record (18.1.2), so the library copies FROM's variable to
-  its buffer, lays the key over the primary key's segments there, and
-  writes the copy; the program's variable is left as it was.
+- **A record number** (`KEY_LONG`). The key may be a binary, packed, or
+  floating value (with any fraction dropped), a bit string, or a
+  character string read as a number. Anything else, or a value of zero
+  or less, raises KEY with ONCODE `RMS$_KEY`. KEYTO returns RAB$L_BKT,
+  which RMS sets to the record number of a relative file. For a
+  fixed-length sequential file, the number is the byte offset of its RFA
+  divided by the word-padded record size.
+- **The key of an indexed file** (`KEY_INDEXED`). At the open,
+  `PLIG$$INDEX_OPEN` counts the keys (a XABSUM, by `$DISPLAY`), checks
+  that each one is a type listed in Table 18-2 (otherwise INVDATYP), and
+  loads the XABKEY of the current index into the FCB (`LOAD_KEY`). The
+  key is then formed as follows:
+  - A string key is the value assigned to a CHARACTER string of the size
+    of the key.
+  - An integer key is the value, converted and range-checked.
+  - A packed key is FIXED DECIMAL(2n−1).
+  - The segments of a segmented key are filled from the string, in
+    order. KEYTO gathers them back (`KEY_SEGMENTS`), and converts them
+    to the type of the variable.
+- **KEYFROM in a WRITE to an indexed file** (`PUT_INDEXED`). PL/I puts
+  the key in the record (section 18.1.2 of the manual), so the library
+  copies the FROM variable to its buffer, lays the key over the segments
+  of the primary key there, and writes the copy. The variable of the
+  program is left unchanged.
 
-The statuses that mean the key is wrong (RNF, REX, DUP, MRN, KEY, KSZ,
-CHG, RFA, and EOF on a keyed read) are the KEY condition, signaled as
-the other file conditions are (section 11), with the key as text for
-ONKEY and RMS's status, which ONCODE returns.
+The statuses that mean that the key is wrong (RNF, REX, DUP, MRN, KEY,
+KSZ, CHG, RFA, and EOF on a keyed read) raise the KEY condition, which
+is signaled as the other file conditions are (section 11), with the key
+as text for ONKEY, and the RMS status, which ONCODE returns.
 
 ### 13.4 ENVIRONMENT as data
 
 ENVIRONMENT has 53 options, and most of them only set a field or a bit
-in one of RMS's blocks. So they are data at both ends. sema numbers them
-in one table (`sema/environment.go`'s `envOptions`, in the order of the
-survey's A.7), with each one's kind (a Boolean, an integer, a
-protection, a date or file ID variable, a variable to store into) and
-when it applies, and checks every list against it. `plirtl_env.mar`'s
-`OPTIONS` table has a row per option in the same order: its kind, the
-block it sets (FAB, RAB, XABPRO, XABDAT, NAM, or none), the field's
-offset and size or its bit, and flags (a close option, one with code of
-its own, on by default, record files only). The User's Guide's Appendix
-C, which maps options to RMS fields, is that table.
+in one of the RMS blocks. They are therefore data at both ends:
 
-A list is longwords, an option's number then its value, ended by 0. An
-OPEN's or a CLOSE's list is built in the frame when the statement runs,
-since its values may be any expression, and passed as PLIG$OPEN's
-eighth argument or PLIG$CLOSE's second (optional, so a program compiled
-before still runs). A declaration's list can't run anything, because
-any module's statement may open the file, so it is data in the file's
-block, after the name and DEFAULT_FILE_NAME, and its values are
-constants or static variables' addresses (`ir/lowercondition.go`'s
-`fileCell`). From `environ.ir`, with notes added on the right:
+- **In sema**, one table numbers them (`envOptions` in
+  `sema/environment.go`, in the order of section A.7 of the survey). The
+  table records the kind of each option (a Boolean, an integer, a
+  protection, a date or file ID variable, or a variable to store into)
+  and when it applies, and sema checks every list against it.
+- **In PLIGRTL**, the `OPTIONS` table of `plirtl_env.mar` has a row for
+  each option, in the same order. Each row holds its kind, the block
+  that it sets (FAB, RAB, XABPRO, XABDAT, NAM, or none), the offset and
+  size of the field or its bit, and flags (a close option, an option
+  with code of its own, on by default, or record files only). That table
+  is Appendix C of the User's Guide, which maps options to RMS fields.
+
+A list consists of longwords: the number of an option, then its value,
+ended by 0.
+
+- The list of an OPEN or CLOSE statement is built in the frame when the
+  statement runs, because its values may be any expression. It is passed
+  as the eighth argument of PLIG$OPEN, or the second argument of
+  PLIG$CLOSE. The argument is optional, so a program compiled earlier
+  still runs.
+- The list of a declaration cannot run anything, because a statement in
+  any module may open the file. It is therefore data in the file block,
+  after the name and DEFAULT_FILE_NAME, and its values are constants or
+  the addresses of static variables (`fileCell` in
+  `ir/lowercondition.go`).
+
+The following is from `environ.ir`, with notes added on the right:
 
 ```text
 static LOG  external LOG  92 bytes  the file LOG's block: ...
@@ -2723,344 +3451,414 @@ static LOG  external LOG  92 bytes  the file LOG's block: ...
   +88  0.L
 ```
 
-The address of a static is a new kind of piece in a static's initial
-value (`AddrPiece`), which the code generator writes as `.ADDRESS`.
+The address of a static is a new kind of piece in the initial value of
+a static (`AddrPiece`), which the code generator writes as `.ADDRESS`.
 
-At an opening, PLIRTL_FILE's OPEN_FILE calls four steps:
-`PLIG$$ENV_MERGE` merges the declaration's list and the OPEN's into the
-FCB (a bit per option given, a longword per value; an option given both
-ways differently is CONENVOPT) and checks the ranges (`RANGES`) and the
-conflicts (`CONFLICTS`, pairs of options); `PLIG$$ENV_PREPARE`, before
-`$OPEN` or `$CREATE`, walks `OPTIONS` setting fields and bits, then does
-the options with code of their own (sharing's defaults, the record
-format's rules, APPEND, the protections and owner in a XABPRO, the dates
-in a XABDAT, FILE_ID through the NAM); `PLIG$$ENV_AFTER`, once the file
-is open, checks INDEXED, makes INDEX_NUMBER's index current, and stores
-the `_TO` variables; and at CLOSE, `PLIG$$ENV_CLOSE` merges CLOSE's list
-and sets FOP's SCF, DLT, SPL, and TEF. A failure at any step is a
-`PLI$_` cause or RMS's status, signaled as UNDEFINEDFILE. The other
-modules ask for an option's value with `PLIG$$ENV_VALUE` (SCALARVARYING,
-RECORD_ID_ACCESS). Because the FCB keeps every option's merged value,
-DISPLAY can report them.
+At an opening, OPEN_FILE in PLIRTL_FILE calls the following steps:
 
-Three of the options needed govax's RMS to do more (Decision 22): a
-program's `$CLOSE` with FOP TEF truncates the file, and with SCF
-submits it to SYS$BATCH (`Context.SubmitBatch`); and a relative file's
-keyed `$GET` and `$FIND` honor KGE and KGT.
+1. `PLIG$$ENV_MERGE` merges the list of the declaration and the list of
+   the OPEN statement into the FCB (a bit for each option given, and a
+   longword for each value). An option given in both lists with
+   different values is reported as CONENVOPT. The step also checks the
+   ranges (`RANGES`) and the conflicts (`CONFLICTS`, pairs of options).
+2. `PLIG$$ENV_PREPARE`, before `$OPEN` or `$CREATE`, walks `OPTIONS`,
+   setting fields and bits. It then handles the options with code of
+   their own: the sharing defaults, the rules of the record format,
+   APPEND, the protections and owner in a XABPRO, the dates in a XABDAT,
+   and FILE_ID through the NAM.
+3. `PLIG$$ENV_AFTER`, once the file is open, checks INDEXED, makes the
+   index named by INDEX_NUMBER current, and stores the `_TO` variables.
+4. At CLOSE, `PLIG$$ENV_CLOSE` merges the list of the CLOSE statement,
+   and sets SCF, DLT, SPL, and TEF in FOP.
+
+A failure at any step produces a `PLI$_` cause or an RMS status,
+signaled as UNDEFINEDFILE. The other modules ask for the value of an
+option with `PLIG$$ENV_VALUE` (SCALARVARYING, RECORD_ID_ACCESS). Because
+the FCB keeps the merged value of every option, DISPLAY can report them.
+
+Three of the options required the govax RMS to do more (Decision 22):
+
+- A `$CLOSE` from a program with TEF set in FOP truncates the file.
+- A `$CLOSE` with SCF set submits the file to SYS$BATCH
+  (`Context.SubmitBatch`).
+- A keyed `$GET` or `$FIND` on a relative file honors KGE and KGT.
 
 ### 13.5 Record IDs, fixed control, and blocks
 
-RECORD_ID reads by RFA (RAC RFA, the array's two elements RFA0 and
-RFA4); RECORD_ID_TO stores the RFA RMS leaves in the RAB. FIXED_CONTROL
-is RAB$L_RHB, set by every statement: the program's variable, or with
-none a WRITE's zeros and a READ's control put aside in an FCB area,
-since govax's RMS hands a VFC record's control over as the record's
-first bytes when RHB is 0 (DCL's TYPE relies on that). BLOCK_IO opens
-the file with FAC BIO, and READ, WRITE, and REWRITE become `$READ` and
-`$WRITE` of blocks, with no record size checked.
+- **RECORD_ID** reads by RFA (RAC RFA, with the two elements of the
+  array as RFA0 and RFA4). RECORD_ID_TO stores the RFA that RMS leaves
+  in the RAB.
+- **FIXED_CONTROL** is RAB$L_RHB, set by every statement. It points to
+  the variable of the program or, with none, to zeros for a WRITE, or to
+  an area in the FCB where the control bytes of a READ are put aside.
+  This is necessary because the govax RMS hands over the control bytes
+  of a VFC record as the first bytes of the record when RHB is 0 (the
+  DCL TYPE command relies on that).
+- **BLOCK_IO** opens the file with FAC BIO. READ, WRITE, and REWRITE
+  become `$READ` and `$WRITE` of blocks, with no record size checked.
 
 ### 13.6 The built-in subroutines and PLI_FILE_DISPLAY
 
 CALL DISPLAY, EXTEND, FLUSH, NEXT_VOLUME, REWIND, and SPACEBLOCK are
-sema's `FileBuiltin`, lowered to a call of `PLIG$` and the name with the
-file's block and the argument (`ir/lowerrecord.go`'s `fileBuiltin`).
-DISPLAY's structure goes by descriptor as a fixed string of its bytes,
-and `plirtl_filebif.mar` fills a buffer from the FCB, the FAB, RAB, and
-NAM after a `$DISPLAY`, a XABPRO, and a XABDAT, by a table
-(`DISPLAY_TABLE`: each member's offset and where it comes from) and code
-for the members that need it (protections as letters, the organization
-as SEQ, REL, or IDX, the device's bits), then copies as much as the
-structure holds.
+`FileBuiltin` statements in sema. Each is lowered to a call of `PLIG$`
+followed by the name, with the file block and the argument
+(`fileBuiltin` in `ir/lowerrecord.go`).
 
-The structure's declaration is govax's PL/I module PLI_FILE_DISPLAY,
-which `%INCLUDE PLI_FILE_DISPLAY;` finds last, after `/LIBRARY`,
-PLI$LIBRARY, and PLISYSDEF.TLB: `internal/pli/sysdef` embeds govax's
-own modules (`modules/*.pli`), and dclcmd's `pliModuleSearch` reads
-them. The manuals name the members but not their order, so the layout
-is govax's, and `plirtl_filebif.mar`'s `D_` offsets must match it;
-sema's `TestDisplayOffsets` lays the module out as the compiler does and
-holds every offset to the MACRO source's.
+The structure for DISPLAY is passed by descriptor, as a fixed string of
+its bytes. `plirtl_filebif.mar` fills a buffer from the FCB, from the
+FAB, RAB, and NAM after a `$DISPLAY`, and from a XABPRO and a XABDAT. It
+uses a table (`DISPLAY_TABLE`: the offset of each member and where its
+value comes from), plus code for the members that need it (protections
+as letters, the organization as SEQ, REL, or IDX, and the device bits).
+It then copies as much as the structure can hold.
 
-SPACEBLOCK needed RMS's `$SPACE`, which govax lacked: `internal/rms`'s
-`SysSpace` moves a block stream's next block forward or back, its STV
-the blocks moved.
+The declaration of the structure is the govax PL/I module
+PLI_FILE_DISPLAY, which `%INCLUDE PLI_FILE_DISPLAY;` finds last, after
+`/LIBRARY`, PLI$LIBRARY, and PLISYSDEF.TLB. `internal/pli/sysdef`
+embeds the modules that govax supplies (`modules/*.pli`), and
+`pliModuleSearch` in dclcmd reads them. The manuals name the members but
+not their order, so the layout is a govax choice, and the `D_` offsets
+in `plirtl_filebif.mar` must match it. `TestDisplayOffsets` in sema lays
+out the module as the compiler does, and checks every offset against the
+MACRO source.
 
-### 13.7 How it is tested
+SPACEBLOCK needed the RMS `$SPACE` service, which govax lacked. `SysSpace`
+in `internal/rms` moves the next block of a block stream forward or
+back, and returns the number of blocks moved in STV.
 
-- **sema and IR goldens:** sema's `record.pli` and `environ.pli`, the
-  IR's `records.pli` (every statement and option), `environ.pli` (the
-  lists), and `filecells.pli` (an INTERNAL and an EXTERNAL file of one
-  name, each with a block of its own).
+### 13.7 Testing
+
+- **Sema and IR golden files:** `record.pli` and `environ.pli` in sema,
+  and in the IR, `records.pli` (every statement and option),
+  `environ.pli` (the lists), and `filecells.pli` (an INTERNAL and an
+  EXTERNAL file with the same name, each with a block of its own).
 - **The corpus** (`testdata/pli`): `records`, `recerr`, `relfile`,
-  `keyerr`, `indexed`, `envopt`, `recid`, `share`, `bifs`, and the
-  manual's examples, `manseq`, `manrel`, `manpart`, and `manidx`, and
-  `partfile` (PLI-MANUAL.md's chapter 11 example). A program's `name.fdl` makes
-  an indexed file by CREATE/FDL before it runs.
+  `keyerr`, `indexed`, `envopt`, `recid`, `share`, and `bifs`; the
+  examples from the manual, `manseq`, `manrel`, `manpart`, and `manidx`;
+  and `partfile` (the example in chapter 11 of PLI-MANUAL.md). For a
+  program with a `name.fdl` file, the runner creates an indexed file by
+  CREATE/FDL before the program runs.
 - **Other languages:** `TestPLIFortranShare` (`internal/console`)
   passes indexed and relative files between FORTRAN and PL/I programs.
 - **RMS:** `TestFOPSubmitBatch`, `TestFOPTruncate`, and `TestSpace`.
 
-### 13.8 What the phase leaves for later
+### 13.8 Status at the end of the phase
 
-The tape options are accepted and ignored, and MULTIBLOCK_COUNT,
-MULTIBUFFER_COUNT, READ_AHEAD, WRITE_BEHIND, and the check options are
-set in RMS's blocks that govax's RMS doesn't use; SPOOL has no print
-queue. A computed Boolean in an OPEN's ENVIRONMENT, and BIT and picture
-KEYTO variables, are NOTIMPL. Several rules are govax's where the
-User's Guide's lost pages would have said: OWNER_GROUP's range, a
-declaration's variables, the record ID array's layout, and
-PLI_FILE_DISPLAY's.
+- The tape options are accepted and ignored.
+- MULTIBLOCK_COUNT, MULTIBUFFER_COUNT, READ_AHEAD, WRITE_BEHIND, and the
+  check options are set in RMS blocks that the govax RMS does not use.
+- SPOOL has no print queue.
+- A computed Boolean in the ENVIRONMENT of an OPEN statement, and BIT
+  and picture KEYTO variables, are NOTIMPL.
+- Several rules are govax choices, where the lost pages of the User's
+  Guide would have specified them: the range of OWNER_GROUP, the
+  variables of a declaration, the layout of the record ID array, and the
+  layout of PLI_FILE_DISPLAY.
 
 ## 14. VMS: modules, services, and `*` extents
 
-Phase 130 (`planning/PHASE-130 - PLI and VMS.md`) gave PL/I what the
-User's Guide's Part III shows a program using VMS with: govax's
-definition modules (constants, structures, and a declaration for each
-system service and LIB$ routine), omitted arguments, parameters with `*`
-extents passed by the calling standard's descriptors, and the handlers,
-ASTs, and exit handlers that are PL/I procedures VMS calls.
+Phase 130 (`planning/PHASE-130 - PLI and VMS.md`) gave PL/I what Part
+III of the User's Guide shows a program using to work with VMS:
 
-### 14.1 The modules come from tables
+- the govax definition modules: constants, structures, and a
+  declaration for each system service and LIB$ routine
+- omitted arguments
+- parameters with `*` extents, passed by the descriptors of the calling
+  standard
+- the handlers, ASTs, and exit handlers that are PL/I procedures that
+  VMS calls
 
-`internal/pli/sysdef` makes every module the first time one is asked
-for (`sync.OnceValue`): most compilations include none. None is
-DIGITAL's text, which govax doesn't have and doesn't copy; each is made
-from govax's own tables or written from what the manuals say a module
-holds.
+### 14.1 Modules generated from tables
+
+`internal/pli/sysdef` generates every module the first time any module
+is requested (`sync.OnceValue`), because most compilations include none.
+No module is DIGITAL's text, which govax neither has nor copies. Each
+one is generated from govax tables, or written from what the manuals
+say a module holds.
 
 - **Constants.** `vmsdef.DefinitionFamilies` maps a module to the name
-  prefixes it holds (`$SSDEF` `SS$`, `$IODEF` `IO$`, ...), a name going
-  to its longest matching prefix, and `vmsdef.DefinitionConstants`
-  gathers their values; FORTRAN's modules (`INCLUDE '($SSDEF)'`, as
-  PARAMETERs) read the same table, so a family added reaches both. A
-  PL/I module is `%REPLACE NAME BY value;` a line, the value signed
-  decimal, so a mask with bit 31 set converts to FIXED BINARY(31)
-  unchanged. A `%REPLACE`d name is a constant, which is why a STATIC
-  INITIAL can use `JPI$_BUFIO` (the User's Guide's 19-9).
-- **Structures**, written by hand in `modules/`: `$STSDEF` and
-  `$CHFDEF`'s three based structures, after their families' constants
-  less any name a structure uses for a member.
+  prefixes that it holds (`$SSDEF` `SS$`, `$IODEF` `IO$`, ...), with
+  each name assigned to its longest matching prefix, and
+  `vmsdef.DefinitionConstants` gathers their values. The FORTRAN modules
+  (`INCLUDE '($SSDEF)'`, as PARAMETERs) read the same table, so a family
+  added there reaches both languages. A PL/I module has one
+  `%REPLACE NAME BY value;` statement on each line, with the value as a
+  signed decimal number, so a mask with bit 31 set converts to FIXED
+  BINARY(31) unchanged. A name defined by `%REPLACE` is a constant, which
+  is why a STATIC INITIAL can use `JPI$_BUFIO` (19-9 in the User's
+  Guide).
+- **Structures**, written by hand in `modules/`: `$STSDEF`, and the
+  three based structures of `$CHFDEF`, after the constants of their
+  families, less any name that a structure uses for a member.
 - **Entries**, from `services_generated.go` and `routines_generated.go`.
 
-`Library` lays the modules out as a text library, which the system
-volume carries as `SYS$LIBRARY:PLIGSYSDEF.TLB` and `mkpligsysdef`
+`Library` lays out the modules as a text library, which the system
+volume carries as `SYS$LIBRARY:PLIGSYSDEF.TLB`, and which `mkpligsysdef`
 writes to a host file.
 
-### 14.2 A service's declaration, from VSI's text
+### 14.2 Service declarations from the VSI text
 
-`internal/pli/sysdef/gen`, run by hand, reads VSI's System Services
-Reference Manual and RTL Library (LIB$) Manual as text: each service's
-or routine's Format line (its arguments, in brackets if optional,
-nested or not, `[p1]...[pn]` one repeated argument) and its argument
-blocks (OpenVMS usage, type, access, mechanism), and for LIB$ the
-Returns block. The texts are untidy in ways the reader has to bear: a
-format may name several services (`SYS$FAO` and `SYS$FAOL`) or carry a
-JSB entry point's name; an argument's own prose may have a table headed
-"Description"; a block may lack a label or leave a value blank; a W
-service's arguments are its base's. The services are cut to the
-arguments of govax's `$name_S` macros, so that what VSI added after VMS
-7.3 isn't declared. Only five things per argument are kept, nothing of
-the prose.
+`internal/pli/sysdef/gen`, run by hand, reads the VSI System Services
+Reference Manual and RTL Library (LIB$) Manual as text. For each
+service or routine, it reads the following:
 
-`services.go`'s `descriptorFor` turns an argument into a descriptor by
-the 1983 manual's Tables B-1 and B-2 (by value: `FIXED BINARY(31)
-VALUE`, a mask `BIT(32) ALIGNED VALUE`, an AST parameter `ANY VALUE`, an
-address `POINTER VALUE`; by descriptor `CHARACTER(*)`; a procedure
-`ENTRY VALUE`; by reference by the type: word, byte, longword, quadword
-time, address range, address, floating, anything else `ANY`), and
-`serviceLines` writes the module: lowercase as the manuals print theirs,
-a comment per descriptor, `options(variable)` only when an argument may
-be omitted, and Table 19-3's `%include`s after. Trailing P1 to Pn
-collapse into one `ANY VALUE` (none for `$QIO`, whose AST parameter's
-already is). Overrides supply what VSI doesn't document (`$TRNLOG`,
-`$CRELOG`, `$DELLOG`, `$CANWAK`, RMS's services) and what the manuals
-print otherwise; tests hold the table to govax's macros and to the ten
-modules the manuals print.
+- the Format line: the arguments, in brackets if optional, nested or
+  not, with `[p1]...[pn]` as one repeated argument
+- the argument blocks: OpenVMS usage, type, access, and mechanism
+- for LIB$ routines, the Returns block
+
+The texts are untidy in ways that the reader must tolerate:
+
+- A format may name several services (`SYS$FAO` and `SYS$FAOL`), or
+  carry the name of a JSB entry point.
+- The prose for an argument may contain a table headed "Description".
+- A block may lack a label, or leave a value blank.
+- The arguments of a W service are those of its base service.
+
+The services are trimmed to the arguments of the govax `$name_S` macros,
+so that whatever VSI added after VMS 7.3 is not declared. Only five
+items for each argument are kept, and none of the prose.
+
+`descriptorFor` in `services.go` converts an argument into a descriptor,
+by Tables B-1 and B-2 of the 1983 manual:
+
+- **By value:** `FIXED BINARY(31) VALUE`; for a mask,
+  `BIT(32) ALIGNED VALUE`; for an AST parameter, `ANY VALUE`; for an
+  address, `POINTER VALUE`.
+- **By descriptor:** `CHARACTER(*)`.
+- **A procedure:** `ENTRY VALUE`.
+- **By reference,** according to the type: word, byte, longword,
+  quadword time, address range, address, floating, and `ANY` for
+  anything else.
+
+`serviceLines` then writes the module, with the following conventions:
+
+- lowercase, as the manuals print their modules
+- a comment for each descriptor
+- `options(variable)` only when an argument may be omitted
+- the `%include` statements of Table 19-3 after the declarations
+
+Trailing P1 to Pn arguments collapse into one `ANY VALUE` (none for
+`$QIO`, whose AST parameter already is one). Overrides supply what VSI
+does not document (`$TRNLOG`, `$CRELOG`, `$DELLOG`, `$CANWAK`, and the
+RMS services) and what the manuals print differently. Tests check the
+table against the govax macros, and against the ten modules that the
+manuals print.
 
 ### 14.3 Omitted arguments
 
-The parser reads an empty argument, before a comma or after one, as
-`ast.Omitted`; sema allows it only in a call of an OPTIONS(VARIABLE)
-entry (OMITTEDARG), and the IR puts `$0` in the argument list. A
-service or LIB$ routine reads a zero address as an argument not given.
+The parser reads an empty argument, before or after a comma, as
+`ast.Omitted`. Sema allows it only in a call of an OPTIONS(VARIABLE)
+entry (otherwise OMITTEDARG), and the IR puts `$0` in the argument list.
+A system service or LIB$ routine reads a zero address as an argument
+that was not supplied.
 
 ### 14.4 `*` extents: descriptors at entry
 
-A parameter with a `*` extent takes its argument's extent from a
+A parameter with a `*` extent takes the extent of its argument from a
 descriptor, which its procedure reads once, at entry, into its frame
-(`ir/lowerstar.go`, `ir/lower.go`'s `parameters`):
+(`ir/lowerstar.go`, and `parameters` in `ir/lower.go`):
 
-- **`X(*)`, class A.** The slot holds DSC$A_POINTER, the first element,
-  so the whole array by reference is FORTRAN's array; beside it the
-  descriptor's address, A0 (element (0, ...)'s address), and a stride per
-  dimension in elements, made from the multipliers by rows, or by
-  columns when DSC$V_FL_COLUMN is set, as FORTRAN's `%DESCR` sets it.
-  An element is `@A0(FP)[index]`; DIMENSION, LBOUND, and HBOUND read the
-  descriptor where they're used. A caller's descriptor is a prototype in
-  `$PDATA` (FL_COEFF and FL_BOUNDS, the multipliers and bounds) copied to
-  the frame, its pointer and A0 set at the call.
+- **`X(*)`, class A.** The slot holds DSC$A_POINTER, the address of the
+  first element, so the whole array passed by reference is a FORTRAN
+  array. Beside it are the address of the descriptor, A0 (the address
+  of element (0, ...)), and a stride for each dimension in elements.
+  The strides are computed from the multipliers by rows, or by columns
+  when DSC$V_FL_COLUMN is set, as the FORTRAN `%DESCR` sets it. An
+  element is `@A0(FP)[index]`. DIMENSION, LBOUND, and HBOUND read the
+  descriptor where they are used. The descriptor of a caller is a
+  prototype in `$PDATA` (FL_COEFF and FL_BOUNDS, with the multipliers
+  and bounds), copied to the frame, with its pointer and A0 set at the
+  call.
 - **`CHARACTER(*) VARYING`, class VS.** The type has its own flag,
-  `MaxStar`, since `Star` means "no length word": the slot holds the
-  string's address and DSC$W_MAXSTRLEN, and everything that needs a
-  VARYING string's maximum (assignment, the VS descriptors made for
-  DESCRIPTOR, READ INTO, KEYTO, PUT STRING) asks `maxLength`.
+  `MaxStar`, because `Star` means "no length word". The slot holds the
+  address of the string and DSC$W_MAXSTRLEN. Everything that needs the
+  maximum length of a VARYING string (assignment, the VS descriptors
+  created for DESCRIPTOR, READ INTO, KEYTO, PUT STRING) calls
+  `maxLength`.
 - **`BIT(*)`, class UBS.** The slot holds the address, the length in
-  bits, and DSC$L_POS, which becomes the parameter's place's Bit, so a
-  bit string inside a byte passes by reference.
+  bits, and DSC$L_POS, which becomes the Bit of the location of the
+  parameter, so a bit string inside a byte is passed by reference.
 
-Arrays of structures, of unaligned bits, or of strings of `*` length
-with `*` bounds, structures with `*` extents, and whole-array use of a
-`*` array other than as an argument stay NOTIMPL.
+The following remain NOTIMPL:
 
-### 14.5 Procedures VMS calls
+- arrays of structures, of unaligned bits, or of strings of `*` length,
+  with `*` bounds
+- structures with `*` extents
+- use of a whole `*` array other than as an argument
 
-Nothing new was needed for AST routines, exit handlers, or LIB$ESTABLISH
-handlers: an external procedure's ENTRY value's first longword is its
-address, VMS's handler search crosses an AST's frame into the
-interrupted program's, where PLIG$HANDLER finds its ON-units. What sema
-adds is the ESTABLISH warning (`checkEstablish`): LIB$ESTABLISH or
-LIB$REVERT in a block whose frame already has a handler at 0(FP), a
-block with ON statements or the main procedure (PLIG$MAIN_HANDLER,
-always there). The probe `testdata/pli130` asked VMS what happens around
-an AST: an unwind out of one ends it, and the next AST is delivered at
-once (Phase 135 made govax's `finishUnwind` do so).
+### 14.5 Procedures that VMS calls
 
-### 14.6 How it is tested
+Nothing new was needed for AST routines, exit handlers, or
+LIB$ESTABLISH handlers. The first longword of the ENTRY value of an
+external procedure is its address. The VMS handler search crosses the
+frame of an AST into that of the interrupted program, where
+PLIG$HANDLER finds its ON-units.
 
-- **sysdef:** every module compiles alone and all together through the
-  real compiler; the service table against govax's macros, the printed
-  modules, Table 19-3's includes, the manuals' calls; five LIB$ modules
-  whole; a STATIC INITIAL from `$JPIDEF`.
-- **sema and codegen goldens:** `foreign` (omitted arguments, POINTER
-  VALUE), `bounds`, `establish`, `stararrays`, `starvarying`, `starbits`.
+Sema adds the ESTABLISH warning (`checkEstablish`), for LIB$ESTABLISH or
+LIB$REVERT in a block whose frame already has a handler at 0(FP): a
+block with ON statements, or the main procedure (where PLIG$MAIN_HANDLER
+is always present). The probe `testdata/pli130` asked VMS what happens
+around an AST. An unwind out of an AST ends it, and the next AST is
+delivered at once (Phase 135 made `finishUnwind` in govax do the same).
+
+### 14.6 Testing
+
+- **sysdef:** Every module compiles, alone and all together, through
+  the real compiler. Tests check the service table against the govax
+  macros, the printed modules, the includes of Table 19-3, and the calls
+  in the manuals. Five LIB$ modules are checked whole, and a STATIC
+  INITIAL from `$JPIDEF` is tested.
+- **Sema and codegen golden files:** `foreign` (omitted arguments,
+  POINTER VALUE), `bounds`, `establish`, `stararrays`, `starvarying`,
+  and `starbits`.
 - **The corpus:** `omitted`, `orion`, `settimer`, `mailbox`, `argpass`,
-  `libcalls`, `handlers`, `starvary`, `starbits`, and the module programs
-  `starargs` (PL/I, FORTRAN, and MACRO passing descriptors each way) and
-  `vmsinfo` (the end-to-end program, with a FORTRAN object library).
-- **The probe:** `TestPLI130Probe`, held to VMS's run once there is one.
+  `libcalls`, `handlers`, `starvary`, and `starbits`, and the module
+  programs `starargs` (PL/I, FORTRAN, and MACRO passing descriptors in
+  each direction) and `vmsinfo` (the end-to-end program, with a FORTRAN
+  object library).
+- **The probe:** `TestPLI130Probe`, to be checked against the VMS run
+  once there is one.
 
-### 14.7 What the phase leaves for later
+### 14.7 Status at the end of the phase
 
-The probe's VAX run, and with it whether govax's handling of an unwind
-out of an AST is VMS's. Whether FTNRTL should answer to VMS's `FOR$`
-names (the User's Guide's `FOR$SECNDS`). STR$, OTS$, and MTH$ modules.
-The services only the VMS 5.0 manual documents, whose scanned text is too
-noisy to read. The `*` extents above that stay NOTIMPL, and the
-operation temporaries a BIT(*) value takes (4 KB, its most).
+The following remained open:
+
+- the VAX run of the probe, and with it, whether the govax handling of
+  an unwind out of an AST matches that of VMS
+- whether FTNRTL should answer to the VMS `FOR$` names (`FOR$SECNDS` in
+  the User's Guide)
+- STR$, OTS$, and MTH$ modules
+- the services that only the VMS 5.0 manual documents, whose scanned
+  text is too noisy to read
+- the `*` extents listed above that remain NOTIMPL, and the operation
+  temporaries that a BIT(*) value requires (4 KB, its maximum)
 
 ## 15. The optimizer
 
-Phase 131 (`planning/PHASE-131 - PLI optimizer.md`) gave PL/I
-`/OPTIMIZE`, now the PLI command's default. Its Part A, a survey, measured
-where five kernels (`testdata/opt131/kernels`) spend their instructions
-and rewrote their MACRO by hand to see what the passes could gain. The
-corpus itself spends most of its time in PLIGRTL, so it is the
-correctness test, not the measure. Each pass is a file of
-`internal/pli/opt` whose comment works a PL/I example through it.
+Phase 131 (`planning/PHASE-131 - PLI optimizer.md`) gave PL/I the
+`/OPTIMIZE` qualifier, which is now the default for the PLI command. Part
+A of the phase doc, a survey, measured where five kernels
+(`testdata/opt131/kernels`) spend their instructions, and rewrote their
+MACRO code by hand to see what the passes could gain. The corpus itself
+spends most of its time in PLIGRTL, so it serves as the correctness
+test, not as the measure. Each pass is a file of `internal/pli/opt`
+whose comment works a PL/I example through it.
 
-### 15.1 Where it runs
+### 15.1 Position in the compiler
 
-The optimizer has two halves. `opt.Passes` work on the IR between
-lowering and the code generator, each followed by `ir.Check`, a failure a
-COMPILERBUG naming the pass. `opt.CodePasses` are `macgen`'s Peephole
-and Branches, shared with FORTRAN; they work on a routine's instruction
-list (`macgen.Code`), which the code generator hands them through
-`codegen.Options.Improve`, each followed by `Code.Check`. Some forms are
-lowering's and the code generator's own, written only under `/OPTIMIZE`
-(`ir.Options.Optimize`, `codegen.Options.Optimize`), so that
-`/NOOPTIMIZE`'s output and every golden file stay as they were.
+The optimizer has two halves:
+
+- **`opt.Passes`** work on the IR between lowering and the code
+  generator. Each is followed by `ir.Check`, and a failure is a
+  COMPILERBUG that names the pass.
+- **`opt.CodePasses`** are the Peephole and Branches passes of `macgen`,
+  shared with FORTRAN. They work on the instruction list of a routine
+  (`macgen.Code`), which the code generator hands them through
+  `codegen.Options.Improve`. Each is followed by `Code.Check`.
+
+Some forms belong to lowering and to the code generator themselves, and
+are written only under `/OPTIMIZE` (`ir.Options.Optimize`,
+`codegen.Options.Optimize`), so that the `/NOOPTIMIZE` output and every
+golden file remain unchanged.
 
 ### 15.2 The analyses
 
-- **The graph** (`graph.go`) is `internal/flow`'s, which FORTRAN's
-  optimizer now shares: dominators by Cooper, Harvey, and Kennedy, and
-  natural loops. PL/I's ways in are the first block, each ENTRY
-  statement's prologue, each exported block (a nonlocal GOTO's target),
-  and LABEL-valued blocks nothing else reaches. A GOTO through a LABEL
+- **The graph** (`graph.go`) comes from `internal/flow`, which the
+  FORTRAN optimizer now shares. It provides dominators, by the method of
+  Cooper, Harvey, and Kennedy, and natural loops. The entry points of a
+  PL/I routine are the first block, the prologue of each ENTRY
+  statement, each exported block (the target of a non-local GOTO), and
+  LABEL-valued blocks that nothing else reaches. A GOTO through a LABEL
   variable may go to any LABEL-valued block.
-- **Places** (`places.go`) are a frame slot or a STATIC variable and a
-  range of its bytes, constant data, or *Anywhere*, through an address. A
-  DEFINED variable or a UNION member is its base's slot at its offset, so
-  overlap is a matter of bytes. An Anywhere place reaches only what an
-  address can: taken slots, STATIC and EXTERNAL data, other addresses.
-  Types never separate places, since VAX PL/I lets a based variable of any
-  type lie over any storage.
-- **Effects and the Summary** (`effects.go`) say what a statement reads,
-  writes, and calls, and whether it can raise a condition. The Summary is
-  for the whole compilation:
-  - the outer slots each routine reaches, through what it calls and the
-    ON-units it establishes;
-  - which slots ON-units can see;
-  - which slots' addresses are taken;
-  - which addresses go only to PLIGRTL, which touches them only
-    during its calls;
-  - which routines need their static link.
+- **Places** (`places.go`) are a frame slot or a STATIC variable with a
+  range of its bytes, constant data, or *Anywhere* (reached through an
+  address). A DEFINED variable or a UNION member is the slot of its base
+  at its offset, so overlap is a matter of bytes. An Anywhere place
+  reaches only what an address can: slots whose addresses are taken,
+  STATIC and EXTERNAL data, and other addresses. Types never separate
+  places, because VAX PL/I allows a based variable of any type to
+  overlay any storage.
+- **Effects and the Summary** (`effects.go`) record what a statement
+  reads, writes, and calls, and whether it can raise a condition. The
+  Summary covers the whole compilation:
+  - the outer slots that each routine reaches, through what it calls and
+    the ON-units that it establishes
+  - which slots ON-units can see
+  - which slots have their addresses taken
+  - which addresses go only to PLIGRTL, which touches them only during
+    its calls
+  - which routines need their static link
 
 ### 15.3 The passes
 
-In the order they run:
+The passes run in the following order:
 
-1. **rotate** (`rotate.go`). A loop's test moves to its bottom, with a
-   copy of it on the way in (`ir.CloneCond`). The test is then joined to
-   the step's block, so the branch pass can make `AOBLEQ` and the code
-   generator `ACBL`.
-2. **forward** (`forward.go`, `deadcode.go`). This pass:
-   - carries constants and copies forward in a block;
-   - carries a slot stored once with a constant across blocks;
-   - settles constant branches and drops unreachable blocks;
-   - gives a temporary read once its value;
-   - removes dead stores into temporaries.
-   The static link, an ON-unit's argument list, and the ON-unit table are
-   never temporaries: the condition handler reads them from the frame.
+1. **rotate** (`rotate.go`). The test of a loop moves to its bottom,
+   with a copy of the test on the way in (`ir.CloneCond`). The test is
+   then joined to the block of the step, so that the branch pass can
+   generate `AOBLEQ`, and the code generator can generate `ACBL`.
+2. **forward** (`forward.go`, `deadcode.go`). This pass does the
+   following:
+   - It carries constants and copies forward within a block.
+   - It carries a slot stored once with a constant across blocks.
+   - It settles constant branches, and drops unreachable blocks.
+   - It replaces a temporary that is read once with its value.
+   - It removes dead stores into temporaries.
+
+   The static link, the argument list of an ON-unit, and the ON-unit
+   table are never treated as temporaries, because the condition handler
+   reads them from the frame.
 3. **linkage** (`linkage.go`). A parameter whose slot holds only a copy
    becomes `ir.Slot.Arg`, read as `@4(AP)`. The static link is saved and
-   passed only where needed. A longword function's value is returned in
-   R0.
+   passed only where it is needed. The value of a longword function is
+   returned in R0.
 4. **common subexpressions** and **loop invariants** (`cse.go`,
-   `invariant.go`). Both work on longword computations of the routine's
-   own slots. Invariants go into a preheader. A computation that can
-   raise moves only from a block run on every trip of a loop with no
-   calls or ON-visible stores. Forward runs between rounds, to clear the
-   copies hoisting leaves.
-5. **strength reduction** (`strength.go`). A packed or character
-   element's index, an induction variable times the element's size,
-   becomes a byte offset stepped with the loop.
-6. **registers** (`registers.go`). The routine's own longword slots used
-   most in loops become register cells (`ir.Slot.Register`, R6 to R11)
-   for the routine's whole run; the code generator keeps R0 to R5. A slot
-   whose address goes only to PLIGRTL keeps its frame slot as a
-   home, written before PLIG$ calls and read back after any that may
-   write it.
+   `invariant.go`). Both work on longword computations of the slots of
+   the routine itself. Invariants go into a preheader. A computation
+   that can raise a condition moves only from a block that runs on every
+   iteration of a loop with no calls or ON-visible stores. The forward
+   pass runs between rounds, to clear the copies that hoisting leaves.
+5. **strength reduction** (`strength.go`). The index of a packed or
+   character element, an induction variable times the size of the
+   element, becomes a byte offset incremented with the loop.
+6. **registers** (`registers.go`). The longword slots of the routine
+   that are used most in loops become register cells (`ir.Slot.Register`,
+   R6 to R11) for the whole run of the routine. The code generator keeps
+   R0 to R5. A slot whose address goes only to PLIGRTL keeps its frame
+   slot as a home, which is written before PLIG$ calls, and read back
+   after any call that may write it.
 
-The code generator's own `/OPTIMIZE` forms (`optforms.go`):
+The code generator has its own `/OPTIMIZE` forms (`optforms.go`):
 
-- `BBS`/`BBC` for a bit test, and `BISB2`/`BICB2` for a constant bit;
-- `CMPB` and an indexed `MOVB` for one character;
-- `4(Rn)` for a based member;
-- comparisons of constants settled;
-- `ACBL` for a BY loop of a variable step.
+- `BBS`/`BBC` for a bit test, and `BISB2`/`BICB2` for a constant bit
+- `CMPB` and an indexed `MOVB` for one character
+- `4(Rn)` for a based member
+- comparisons of constants, settled at compile time
+- `ACBL` for a BY loop with a variable step
 
-Lowering's: a whole bit array filled by `MOVC5` (`fillBits`), and
-`S = S || x` appended in place (`appendInPlace`).
+Lowering has two of its own: a whole bit array filled by `MOVC5`
+(`fillBits`), and `S = S || x` appended in place (`appendInPlace`).
 
-### 15.4 How it is tested
+### 15.4 Testing
 
 - **Both ways.** Every corpus program, module program, and kernel runs
-  both ways, and each must print its `.out` and the same thing both ways.
-  `go test -v` logs the gain per program. `optforms`, `optloops`, and
-  `optby` are there to catch the passes' mistakes at their edges.
-- **Unit tests.** Each pass has its own, in `internal/pli/opt`.
-  `TestBoundsHold` holds `macgen`'s byte bounds to what MACRO assembles of
-  every program, both ways. `TestAnalysesOnCorpus` runs the analyses on
-  every program.
+  both with and without optimization. Each must print its `.out` file,
+  and the same output both ways. `go test -v` logs the gain for each
+  program. `optforms`, `optloops`, and `optby` exist to catch mistakes
+  that the passes make at their edges.
+- **Unit tests.** Each pass has its own tests, in `internal/pli/opt`.
+  `TestBoundsHold` checks the byte bounds of `macgen` against what MACRO
+  assembles for every program, both ways. `TestAnalysesOnCorpus` runs
+  the analyses on every program.
 - **The corpus found most of the bugs.** It caught a runaway program, a
-  dead store that wasn't, a word given a longword temporary, and an
-  ON-unit's variable kept in a register. Each was fixed with a test.
+  dead store that was not dead, a word given a longword temporary, and a
+  variable of an ON-unit kept in a register. Each was fixed with a test.
 
-### 15.5 What it gains
+### 15.5 Results
 
 | Kernel | Without | With | Change | The survey's hand version |
-|---|---:|---:|---:|---:|
+| --- | ---: | ---: | ---: | ---: |
 | `matmul` | 931,817 | 400,088 | −57.1% | −68.8% |
 | `sieve` | 2,657,575 | 678,323 | −74.5% | −76.5% |
 | `interest` | 82,669 | 37,767 | −54.3% | −51.4% |
@@ -3068,271 +3866,355 @@ Lowering's: a whole bit array filled by `MOVC5` (`fillBits`), and
 | `nested` | 406,204 | 237,839 | −41.4% | −57.1% |
 | `recurse` (corpus) | 418,761 | 267,767 | −36.1% | −31.3% (FIB alone) |
 
-`matmul` and `nested` stop short of the hand versions. `matmul` would
-need B's column walked by a stepped address (`(R3)` plus 160 a trip),
-which strength reduction leaves to the indexed mode. `nested` would need
-two things the allocator doesn't do. FILL reloads its static link from
-the frame for each reference to its parent's J and TABLE (the link isn't
-a register candidate, since nested routines walk it from the frame), and
-a caller takes a function's value through a temporary (`MOVQ R0,$T1`)
-before using it. PLIGRTL's OPEN, CLOSE, and number editing were
-tuned by hand in the same phase. That made the corpus 4% faster without
-`/OPTIMIZE` and with it.
+`matmul` and `nested` stop short of the hand versions:
+
+- `matmul` would need the column of B walked by an incremented address
+  (`(R3)` plus 160 on each iteration), which strength reduction leaves to
+  the indexed mode.
+- `nested` would need two things that the allocator does not do. FILL
+  reloads its static link from the frame for each reference to J and
+  TABLE in its parent (the link is not a register candidate, because
+  nested routines walk it from the frame). A caller also receives the
+  value of a function through a temporary (`MOVQ R0,$T1`) before using
+  it.
+
+The OPEN, CLOSE, and number editing routines of PLIGRTL were tuned by
+hand in the same phase. That made the corpus 4% faster, both with and
+without `/OPTIMIZE`.
 
 ## 16. Listings and the debugger
 
-Phase 132 (`planning/PHASE-132 - PLI compiler usability.md`) gave the PLI
-command the rest of the 1983 manual's qualifiers and the debugger PL/I's
-names. Its Part A, a survey, read the manual's 3.2 and the User's Guide's
-Appendix A figures (what survives of the scan) and found that the MACRO
-file wrote each line where its parent routine reached it, not in the
-routine holding its code: the first subtask moved each line into its
-routine, with repeat marks, since everything after counts lines by them.
+Phase 132 (`planning/PHASE-132 - PLI compiler usability.md`) gave the
+PLI command the remaining qualifiers of the 1983 manual, and gave the
+debugger the PL/I names. Part A of the phase doc, a survey, read section
+3.2 of the manual and the figures in Appendix A of the User's Guide
+(what survives of the scan). It found that the MACRO file wrote each
+source line where its parent routine reached it, not in the routine that
+held its code. The first subtask moved each line into its routine, with
+repeat marks, because everything after it counts lines by those marks.
 
 ### 16.1 The listing
 
-`internal/pli/listing` lays out a listing from plain data: the
-preprocessor's record of every line read (`prep.Output`'s `Lines`,
-`Marks`, `Controls`, and `Tokens`), the messages, each line's nesting
-level (`Levels`, a walk of the parser's tree), the storage maps and cross
-references, the statistics, and what the in-process assembly found. It
-knows nothing of how they were made. The driver gathers them
-(`listinginput.go`, `mapinput.go`) into `Result`, and the command calls
-`Result.MakeListing` once it has assembled the MACRO, so that the psect
-synopsis and `/MACHINE_CODE` have the assembler's sizes, offsets, and
-bytes (`asm.Assembler.Psects` and `LineCode`, the second from the records
-the assembler keeps for its own listings).
+`internal/pli/listing` lays out a listing from plain data:
 
-- **Pages.** A two-line heading (the procedure and `%TITLE`, the time,
-  the compiler, the page; the IDENT and `%SBTTL`, the file's date and
-  name, and its source page, counted by form feeds), then each line with
-  its number in the compilation, its level, one notation letter, and its
-  text, each message's first line under it with a caret. A message knows
-  its line's number in the compilation (`diag.Position.Listing`), so it
-  lands under the right copy of a file included twice.
-- **The listing controls** are switches the preprocessor recorded with
-  the line each ends on; each takes effect on the next line and only
-  narrows what `/SHOW` asks for.
-- **`T` and `E` lines** come from each token's `lex.Origin` chain: the
-  origins at each depth, outermost first, each step's text being the
-  tokens it made itself and, for a run made by a replacement inside it,
-  that name (`replacements.go`).
-- **The storage map** is sema's, not the code generator's: the listing
-  shows a name's class, size, line, and attributes, the MACRO file its
-  place, and sema has all the listing needs. **The cross reference** is
-  sema's too: `resolve` notes each reference on its symbol
-  (`Symbol.Mentions`), an assignment's target marked while `target`
-  resolves its first name.
-- **`/MACHINE_CODE`** groups the MACRO file's code lines by the PL/I line
-  whose comment (or repeat mark) comes last before them, so a begin
-  block's code lands under the block's own lines.
+- the record that the preprocessor keeps of every line read (`Lines`,
+  `Marks`, `Controls`, and `Tokens` in `prep.Output`)
+- the messages
+- the nesting level of each line (`Levels`, a walk of the parser's tree)
+- the storage maps and cross references
+- the statistics
+- what the in-process assembly found
+
+The package knows nothing of how this data was produced. The driver
+gathers it (`listinginput.go`, `mapinput.go`) into `Result`, and the
+command calls `Result.MakeListing` once it has assembled the MACRO code.
+The psect synopsis and `/MACHINE_CODE` therefore have the sizes,
+offsets, and bytes from the assembler (`asm.Assembler.Psects`, and
+`LineCode`, which comes from the records that the assembler keeps for
+its own listings).
+
+- **Pages.** Each page has a two-line heading. The first line holds the
+  procedure and `%TITLE`, the time, the compiler, and the page number.
+  The second holds the IDENT and `%SBTTL`, the date and name of the
+  file, and its source page, counted by form feeds. Each line follows,
+  with its number in the compilation, its level, one notation letter,
+  and its text. The first line of each message appears under its line,
+  with a caret. A message knows the number of its line in the
+  compilation (`diag.Position.Listing`), so it appears under the right
+  copy of a file that is included twice.
+- **The listing controls** are switches that the preprocessor recorded
+  with the line on which each one ends. Each takes effect on the next
+  line, and only narrows what `/SHOW` requests.
+- **`T` and `E` lines** come from the `lex.Origin` chain of each token:
+  the origins at each depth, outermost first. The text of each step is
+  the tokens that it generated itself, and, for a run of tokens generated
+  by a replacement inside it, the replaced name (`replacements.go`).
+- **The storage map** comes from sema, not from the code generator. The
+  listing shows the class, size, line, and attributes of a name, while
+  the MACRO file shows its location, and sema has everything that the
+  listing needs. **The cross reference** also comes from sema: `resolve`
+  records each reference on its symbol (`Symbol.Mentions`), and the
+  target of an assignment is marked while `target` resolves its first
+  name.
+- **`/MACHINE_CODE`** groups the code lines of the MACRO file by the
+  PL/I line whose comment (or repeat mark) comes last before them, so
+  the code of a begin block appears under the lines of the block itself.
 
 ### 16.2 `/CHECK`
 
 A checked subscript is lowered once into a temporary, compared with its
-bounds (`When` an `Or` of two `Cmp`s), and used; a failure calls
-`PLIG$ERROR` with a code whose cause is ONCODE, `PLI$_SUBRANGEn` for the
-n-th subscript, `PLI$_SUBSTR2` or `SUBSTR3` for SUBSTR (`ir/lowercheck.go`).
-An array with `*` bounds is checked against its descriptor's bounds.
-SUBSTR's arguments are lowered once by `substrArgs`, shared by character
-and bit strings. Without `/CHECK` the IR is as before.
+bounds (a `When` with an `Or` of two `Cmp` conditions), and then used. A
+failure calls `PLIG$ERROR` with a code whose cause becomes the ONCODE:
+`PLI$_SUBRANGEn` for the nth subscript, or `PLI$_SUBSTR2` or `SUBSTR3`
+for SUBSTR (`ir/lowercheck.go`). An array with `*` bounds is checked
+against the bounds in its descriptor. The arguments of SUBSTR are
+lowered once by `substrArgs`, which character and bit strings share.
+Without `/CHECK`, the IR is unchanged.
 
-### 16.3 The debugger's table
+### 16.3 The debug symbol table
 
-`/DEBUG` with SYMBOLS has the code generator write, after each routine's
-storage map, comment lines the debugger reads from the MACRO file
-(`codegen/debugtable.go`; the format is `internal/dbgtable`'s
-`plitable.go`): an R line for the block (its PL/I name, the routine around
-it, its static link's slot), a V line per variable (a type word, its
-element size, where it is, its bounds and row-major strides), and M lines
-for a structure's members (their bit offsets). The leaf `internal/dbgtable`
-holds the grammar FORTRAN's table shares (places, bounds, the prefix) and
-both commands' `/DEBUG` keywords; FORTRAN's package names them by alias,
-its output unchanged. `/OPTIMIZE`'s linkage pass keeps the parameters it
-moves to the argument list (`ir.Routine.Params`), so the table can still
-place them, and a register cell is placed in its register.
+With `/DEBUG` including SYMBOLS, the code generator writes comment lines
+after the storage map of each routine, which the debugger reads from the
+MACRO file (`codegen/debugtable.go`; the format is defined in
+`plitable.go` in `internal/dbgtable`):
+
+- an R line for the block: its PL/I name, the routine around it, and
+  the slot of its static link
+- a V line for each variable: a type word, its element size, its
+  location, and its bounds and row-major strides
+- M lines for the members of a structure: their bit offsets
+
+The leaf package `internal/dbgtable` holds the grammar that the FORTRAN
+table shares (locations, bounds, and the prefix), and the `/DEBUG`
+keywords of both commands. The FORTRAN package refers to them by alias,
+with its output unchanged. The linkage pass of `/OPTIMIZE` keeps the
+parameters that it moves to the argument list (`ir.Routine.Params`), so
+that the table can still locate them, and a register cell is located in
+its register.
 
 ### 16.4 The debugger
 
-`internal/debugger/pli.go` resolves a name as PL/I does: in the block the
-program is in (from SET SCOPE's call level), then each block around it,
-an outer block's frame found through the static link the table locates.
-Members are matched by any names along their path; subscripts may stand
-anywhere; `P->X` and a BASED variable's declared pointer give an address;
-a parameter of `*` length takes its length from the frame's copy of its
-descriptor. Each type has its own way to show and to deposit. Every place
-FORTRAN's variables enter a command (EXAMINE, DEPOSIT, EVALUATE, an
-address in an expression, a condition's operand) tries PL/I's first.
+`internal/debugger/pli.go` resolves a name as PL/I does. It searches
+the block that the program is in (from the call level of SET SCOPE),
+then each block around it, finding the frame of an outer block through
+the static link that the table locates.
 
-Lines come from the machine: a module whose MACRO file has the
-`TBT$ PLI` marker is renumbered by its PL/I lines as a FORTRAN one is by
-FORTRAN's (`machine/traceline.go`), so the debugger's line commands count
-PL/I lines with no change of their own. STEP goes on while the PL/I line
-is the one it started on, and a break at a routine stops at its first code
-not on its PROCEDURE or BEGIN line (`plilines.go`).
+- Members are matched by any of the names along their path.
+- Subscripts may appear anywhere in the reference.
+- `P->X`, and the declared pointer of a BASED variable, supply an
+  address.
+- A parameter of `*` length takes its length from the copy of its
+  descriptor in the frame.
 
-### 16.5 How it is tested
+Each type has its own way of being displayed and deposited. Every place
+where a FORTRAN variable can appear in a command (EXAMINE, DEPOSIT,
+EVALUATE, an address in an expression, or the operand of a condition)
+tries the PL/I lookup first.
 
-- **The listing**: `internal/pli/listing`'s tests compile small programs
-  and hold the pages, columns, controls, `T` and `E` lines, map, cross
-  reference, and machine code to what they should be.
-- **`/CHECK`**: the variants corpus's `checks`, built `/CHECK` and
-  `/CHECK=BOUNDS/NOOPTIMIZE`, raises every failure and names it by ONCODE.
-- **The table**: `TestPLITable` reads back what each line writes;
+Line numbers come from the machine. A module whose MACRO file has the
+`TBT$ PLI` marker is renumbered by its PL/I lines, in the same way that
+a FORTRAN module is renumbered by its FORTRAN lines
+(`machine/traceline.go`). The line commands of the debugger therefore
+count PL/I lines with no change of their own. STEP continues while the
+PL/I line is the one on which it started, and a breakpoint at a routine
+stops at the first code of the routine that is not on its PROCEDURE or
+BEGIN line (`plilines.go`).
+
+### 16.5 Testing
+
+- **The listing**: the tests in `internal/pli/listing` compile small
+  programs and check the pages, columns, controls, `T` and `E` lines,
+  map, cross reference, and machine code.
+- **`/CHECK`**: `checks`, in the variants corpus, is built with `/CHECK`
+  and with `/CHECK=BOUNDS/NOOPTIMIZE`. It raises every failure and names
+  each one by ONCODE.
+- **The table**: `TestPLITable` reads back what each line writes, and
   `TestDebugTable` compiles a program both ways and reads its table.
-- **The debugger**: `TestPLIVariables` (both ways), `TestPLILinesAndSteps`,
-  and `TestPLIBreakAtLine` build a program with `PLI/DEBUG` and `LINK/DEBUG`
-  and drive a session.
-- **The command**: `internal/dclcmd`'s `TestPLIListing`,
-  `TestPLIMessagesQualifiers`, `TestPLIDebug`; the console's
-  `TestDispatch_pli` and `TestPLITracebackLines`.
+- **The debugger**: `TestPLIVariables` (both ways),
+  `TestPLILinesAndSteps`, and `TestPLIBreakAtLine` build a program with
+  `PLI/DEBUG` and `LINK/DEBUG`, and drive a session.
+- **The command**: `TestPLIListing`, `TestPLIMessagesQualifiers`, and
+  `TestPLIDebug` in `internal/dclcmd`, and `TestDispatch_pli` and
+  `TestPLITracebackLines` in the console.
 
-### 16.6 What the phase leaves for later
+### 16.6 Status at the end of the phase
 
-The debugger doesn't yet reach CONTROLLED or DEFINED variables, a string
-whose extent is computed at block entry (an array's is reached since
-Phase 133, 17.2), or an array parameter with `*` bounds; nor a register value in an outer call level's frame, nor
-SET BREAK by a PL/I routine's name under SET LANGUAGE PLI. *(All
-resolved in Phase 135, 19.11 and 19.12.)* The optimizer
-keeps every `/CHECK` check. Real DST records of the PL/I source, and an
-object writer that doesn't go through MACRO, are future work.
+At the end of this phase, the debugger could not yet reach the
+following *(all resolved in Phase 135; see sections 19.11 and 19.12)*:
+
+- CONTROLLED or DEFINED variables
+- a string whose extent is computed at block entry (the extent of an
+  array has been reached since Phase 133; see section 17.2)
+- an array parameter with `*` bounds
+- a register value in the frame of an outer call level
+- SET BREAK by the name of a PL/I routine under SET LANGUAGE PLI
+
+The optimizer keeps every `/CHECK` check. Real DST records of the PL/I
+source, and an object writer that does not go through MACRO, are future
+work.
 
 ## 17. A whole program: PCALC
 
-Phase 133 rewrites fcalc, the Fortran 90 calculator, in PL/I. Before the
-port, three gaps the survey found that PCALC's design leans on are
-closed, each its own subtask; this section grows with them.
+Phase 133 rewrote fcalc, the Fortran 90 calculator, in PL/I. Before the
+port, the phase closed three gaps that the survey found and that the
+design of PCALC depends on, each in a subtask of its own. This section
+follows those subtasks.
 
-### 17.1 Structures between compilations
+### 17.1 Structures shared between compilations
 
-PCALC is sixteen compilations passing complex numbers, structures of two
-FLOAT BINARY(53) members, from one to another. A procedure in another
-compilation is known only by its ENTRY declaration, so the declaration
-must describe a structure parameter: a level-1 descriptor and one for
-each member, with level numbers and no names (the 1983 manual's
-13.1.8.1):
+PCALC consists of sixteen compilations that pass complex numbers
+(structures of two FLOAT BINARY(53) members) from one to another. A
+procedure in another compilation is known only by its ENTRY
+declaration, so the declaration must describe a structure parameter: a
+level-1 descriptor and one descriptor for each member, with level
+numbers and no names (section 13.1.8.1 of the 1983 manual):
 
 ```pli
 DECLARE V_ADD ENTRY(1, 2 FLOAT BINARY(53), 2 FLOAT BINARY(53), ...);
 ```
 
-The parser already read a descriptor's level number. Sema turns each
-declared entry's descriptors into its `Signature`'s parameters
-(`declaredSig`, `sema/entries.go`), one symbol each, and that symbol is
-what a call's arguments are matched against (`argument`, `sema/args.go`).
-For a structure, `structureParameter` builds the symbol the way a
-DECLARE statement builds a structure from its level numbers: a level-1
-symbol whose `Member` lists its members, each a symbol named for its
-place (`member 1`, ...), since a descriptor names nothing, and not
-entered among the block's names, since no reference can reach them. It
-then settles and lays the structure out with `settleStructure`, as it
-would an internal procedure's structure parameter. From there nothing is
-new: an internal procedure's structure parameter and a declared entry's
-are the same kind of symbol, so `argument` holds the argument to the
-parameter's shape (`shapeKey`: the members' types and dimensions, in
-order, the names and level numbers aside) and passes it by reference,
-and the code generator, which only ever sees an argument's address, has
-nothing to learn. ENTRY variables and ENTRY parameters share the path,
-their descriptors read the same way.
+The parser already read the level number of a descriptor. Sema converts
+the descriptors of each declared entry into the parameters of its
+`Signature` (`declaredSig`, `sema/entries.go`), one symbol for each, and
+matches the arguments of a call against those symbols (`argument`,
+`sema/args.go`).
 
-Which descriptors belong to which parameter is decided by level number
-alone: a descriptor at level 1 takes every following one whose level is
-greater (`structureDescriptors`). A level-1 descriptor with nothing after
-it is a scalar, as a level-1 name with no members is; one that starts
-above level 1 is `DESCLEVEL`. A structure with a `*` extent in it would
-need a descriptor of its own to pass its extents, which is still
-NOTIMPL here as for an internal procedure.
+For a structure, `structureParameter` builds the symbol in the same way
+that a DECLARE statement builds a structure from its level numbers:
 
-The other half of the gap was a diagnostic: a parameter declared `P
-LIKE VALUE`, without the level number LIKE needs, reached the
-attribute check that reports words the compiler lacks and was called
-NOTIMPL. `settle` now reports `LIKELEVEL` for a parameter as for any
-name; `1 P LIKE VALUE` was always accepted.
+- It creates a level-1 symbol whose `Member` lists its members.
+- It names each member symbol for its position (`member 1`, ...),
+  because a descriptor names nothing.
+- It does not enter the members among the names of the block, because
+  no reference can reach them.
 
-How it is tested: `sema/testdata/structparams.pli` (descriptors with
-mixed scalars, arrays of structures, logically equivalent levels, each
-error), and the modules corpus's `structargs`, three compilations
-passing complex values, a nested record, a minor structure, and an
-array of structures, through ENTRY constants, an ENTRY variable, and an
-ENTRY parameter, in both optimizer modes and paging modes.
+It then settles and lays out the structure with `settleStructure`, as
+it would a structure parameter of an internal procedure. From there,
+nothing is new. A structure parameter of an internal procedure and one
+of a declared entry are the same kind of symbol. `argument` therefore
+checks the argument against the shape of the parameter (`shapeKey`: the
+types and dimensions of the members, in order, ignoring names and level
+numbers), and passes it by reference. The code generator, which only
+ever sees the address of an argument, has nothing new to learn. ENTRY
+variables and ENTRY parameters share the same path, and their
+descriptors are read the same way.
 
-### 17.2 Arrays whose bounds are computed at block entry
+Level numbers alone decide which descriptors belong to which parameter.
+A descriptor at level 1 takes every following descriptor whose level is
+greater (`structureDescriptors`).
 
-PCALC's work arrays (the numeric methods' pieces, a plot's samples, a
-matrix's LU factors) have sizes known only when the work starts. In
-PL/I that is an AUTOMATIC array whose bounds are expressions, `DECLARE
-LU(N, N) FLOAT BINARY(53)`, evaluated each time its block starts (the
-1983 manual's 10.1.1). A frame's size is fixed when the program is
-compiled, so such an array can't live in the frame; its storage comes
-from the stack, as an AUTOMATIC `CHARACTER(N)` string's already did.
+- A level-1 descriptor with nothing after it is a scalar, just as a
+  level-1 name with no members is.
+- A descriptor that starts above level 1 is reported as `DESCLEVEL`.
+- A structure with a `*` extent in it would need a descriptor of its own
+  to pass its extents. This is still NOTIMPL, as it is for an internal
+  procedure.
+
+The other half of the gap was a diagnostic. A parameter declared
+`P LIKE VALUE`, without the level number that LIKE needs, reached the
+attribute check that reports words the compiler does not support, and
+was reported as NOTIMPL. `settle` now reports `LIKELEVEL` for a
+parameter, as for any name. `1 P LIKE VALUE` was always accepted.
+
+**Testing.**
+
+- `sema/testdata/structparams.pli`: descriptors with mixed scalars,
+  arrays of structures, logically equivalent levels, and each error.
+- `structargs`, in the modules corpus: three compilations that pass
+  complex values, a nested record, a minor structure, and an array of
+  structures, through ENTRY constants, an ENTRY variable, and an ENTRY
+  parameter, in both optimizer modes and both paging modes.
+
+### 17.2 Arrays with bounds computed at block entry
+
+The work arrays of PCALC (the pieces of the numeric methods, the samples
+of a plot, the LU factors of a matrix) have sizes that are known only
+when the work starts. In PL/I, such an array is an AUTOMATIC array whose
+bounds are expressions, such as `DECLARE LU(N, N) FLOAT BINARY(53)`,
+evaluated each time its block starts (section 10.1.1 of the 1983
+manual). The size of a frame is fixed when the program is compiled, so
+such an array cannot live in the frame. Its storage comes from the
+stack, as the storage of an AUTOMATIC `CHARACTER(N)` string already did.
 
 **Sema** gives the array an `Array` with `Dynamic` set
-(`sema/arrays.go`): its bounds stay expressions, analyzed once the
-block's declarations are read (`dynamicBounds`, each made FIXED
-BINARY(31)), and the variable's frame slot is a longword, the address of
-its first element. `BOUNDLOCAL`, the rule that a bound may not use a
-variable of the array's own block, was already there. An array of
-structures is the same, the major structure's dimensions computed and
-its members' own dimensions constant: `arrayNode` leaves the computed
-dimensions' strides for run time and keeps a member's own, and each
-member's `Array` says how many of its dimensions, the first, are the
-major's (`Computed`). `Array.ConstantDim(i)` is what the constant
-subscript check and the bound built-ins ask, so `HBOUND(T.W, 2)` of a
-member's own dimension is still folded, and `HBOUND(T, 1)` is a
-`BuiltinCall` read when the program runs. A whole such array is
-accepted only where the code that walks it can take a count found at
-run time: a scalar assigned to it, a GET or PUT item, an argument (to
-`X(*)` or ANY), and the bound built-ins; elsewhere it is NOTIMPL, as a
-`*` array's whole use is.
+(`sema/arrays.go`):
 
-**The entry code** (`ir/lowerdynamic.go`) does for the block's own array
-what a caller does for a `*` parameter: the bounds are computed and
-stored in a class A descriptor in the frame (14.4 has its layout), each
-dimension's extent made (upper - lower + 1, not below 0), the strides by
-rows counted in elements, the count and DSC$L_ARSIZE worked out, that
-many bytes taken from the stack (`StackAlloc`), and DSC$A_POINTER and A0
-set. The block's RET gives the stack back, so a begin block in a loop
-leaves it as it found it. From there the array is a `*` parameter whose
-descriptor is in its own frame: `starInfo` holds the descriptor itself
-(`own`) in place of a descriptor's address, and `descField` gives a
-field either way, so `starElem`'s element places, `starBound`'s
-built-ins, and the `/CHECK` range tests serve both, and passing the
-array to an `X(*)` parameter passes the address of its own descriptor.
-A member of an array of structures has a place of its own
-(`dynamicElem`): A0 plus the computed subscripts times their strides in
-structures, times the structure's size, plus the member's offset and its
-own constant dimensions' share. A whole array's loops (`eachElement`)
-take their count as a value now, the count slot's for these arrays.
+- Its bounds remain expressions, analyzed once the declarations of the
+  block are read (`dynamicBounds`, each converted to FIXED BINARY(31)).
+- The frame slot of the variable is a longword, holding the address of
+  its first element.
+- `BOUNDLOCAL`, the rule that a bound may not use a variable of the
+  block of the array itself, already existed.
 
-**The debugger** finds the array by its descriptor: the table's V line
-gives the place `G:n`, the descriptor n bytes from FP (the kind FORTRAN's
-Fortran 90 dynamic arrays use), and its computed bounds as `?:?`. The
-PL/I side reads the descriptor's bounds and multipliers, makes the
-strides by rows from the element's size, and walks the elements as any
-array's (`pliDescribed`). Under `/OPTIMIZE` the first element's address
+An array of structures works the same way, with the dimensions of the
+major structure computed and the dimensions of its members constant.
+`arrayNode` leaves the strides of the computed dimensions for run time
+and keeps those of each member, and the `Array` of each member records
+how many of its dimensions (the first ones) belong to the major
+structure (`Computed`). The constant subscript check and the bound
+built-in functions call `Array.ConstantDim(i)`, so `HBOUND(T.W, 2)` on a
+dimension of the member itself is still folded, while `HBOUND(T, 1)` is
+a `BuiltinCall`, read when the program runs.
+
+A whole array of this kind is accepted only where the code that walks it
+can use a count found at run time:
+
+- a scalar assigned to it
+- a GET or PUT item
+- an argument (to `X(*)` or ANY)
+- the bound built-in functions
+
+Elsewhere, it is NOTIMPL, as the whole use of a `*` array is.
+
+**The entry code** (`ir/lowerdynamic.go`) does for the array of the
+block what a caller does for a `*` parameter:
+
+1. The bounds are computed and stored in a class A descriptor in the
+   frame (section 14.4 shows its layout).
+2. The extent of each dimension is computed (upper - lower + 1, not
+   below 0), and the strides by rows are counted in elements.
+3. The count and DSC$L_ARSIZE are computed, and that many bytes are
+   taken from the stack (`StackAlloc`).
+4. DSC$A_POINTER and A0 are set.
+
+The RET of the block releases the stack space, so a begin block in a
+loop leaves the stack as it found it. From there on, the array is a `*`
+parameter whose descriptor is in its own frame. `starInfo` holds the
+descriptor itself (`own`) in place of the address of a descriptor, and
+`descField` returns a field either way. The element locations of
+`starElem`, the built-in functions of `starBound`, and the `/CHECK`
+range tests therefore serve both, and passing the array to an `X(*)`
+parameter passes the address of its own descriptor.
+
+A member of an array of structures has a location of its own
+(`dynamicElem`): A0, plus the computed subscripts times their strides in
+structures, times the size of the structure, plus the offset of the
+member and the share of its own constant dimensions. The loops over a
+whole array (`eachElement`) now take their count as a value, which for
+these arrays comes from the count slot.
+
+**The debugger** finds the array by its descriptor. The V line in the
+table gives the location `G:n`, meaning the descriptor n bytes from FP
+(the kind that FORTRAN uses for Fortran 90 dynamic arrays), and gives its
+computed bounds as `?:?`. The PL/I code in the debugger reads the bounds
+and multipliers of the descriptor, computes the strides by rows from the
+size of the element, and walks the elements as it would for any array
+(`pliDescribed`). Under `/OPTIMIZE`, the address of the first element
 may live in a register, but the descriptor is always in the frame, so
 the table never points at the register.
 
-Not yet: an array of strings whose length is computed too, unaligned bit
-strings, areas, INITIAL, whole-array assignment between arrays, whole
-arrays of structures, a member with computed bounds of its own, and
-CONTROLLED or DEFINED arrays with computed bounds (BASED ones are
-17.3's). The last were broken silently before: the declaration
-was marked wrong with no message, so every statement using the array
-was dropped and the program compiled clean. They are NOTIMPL now.
+The following are not yet supported:
 
-How it is tested: `sema/testdata/dynarrays.pli` (layouts and every
-refusal); the corpus's `dynarray` (a parameter's bounds held at entry,
-whole-array GET, PUT, and assignment, a `*` parameter, two dimensions, an
-array of structures read from a nested procedure, recursion, a begin
-block in a loop, empty arrays), in both optimizer modes and both paging
-modes; the `/CHECK` variants' `checks`, three subscripts out of a
-computed array's bounds; and the debugger's `TestPLIDynamicArrays`.
+- an array of strings whose length is also computed
+- unaligned bit strings
+- areas
+- INITIAL
+- whole-array assignment between arrays
+- whole arrays of structures
+- a member with computed bounds of its own
+- CONTROLLED or DEFINED arrays with computed bounds (BASED ones are
+  covered in section 17.3)
 
-### 17.3 REFER'd arrays and BASED arrays with computed bounds
+The last of these previously failed silently. The declaration was marked
+wrong with no message, so every statement that used the array was
+dropped and the program compiled cleanly. They are now NOTIMPL.
 
-A QUANTITY's elements, in PCALC, are a block of complex numbers that
-says how many it holds, reached through any pointer:
+**Testing.**
+
+- `sema/testdata/dynarrays.pli`: layouts and every rejection.
+- `dynarray`, in the corpus: the bounds of a parameter held at entry;
+  whole-array GET, PUT, and assignment; a `*` parameter; two dimensions;
+  an array of structures read from a nested procedure; recursion; a
+  begin block in a loop; and empty arrays. It runs in both optimizer
+  modes and both paging modes.
+- `checks`, in the `/CHECK` variants: three subscripts out of the bounds
+  of a computed array.
+- `TestPLIDynamicArrays`, in the debugger.
+
+### 17.3 REFER arrays and BASED arrays with computed bounds
+
+In PCALC, the elements of a QUANTITY are a block of complex numbers
+that records how many it holds, reached through any pointer:
 
 ```pli
 DECLARE 1 BLOCK BASED,
@@ -3342,238 +4224,302 @@ DECLARE 1 BLOCK BASED,
             3 IM FLOAT BINARY(53);
 ```
 
-A based variable has no storage of its own, so its bounds can't be kept
-the way 17.2's are; they are worked out each time they're needed (the
-1983 manual's 9.5.3 says so of a based variable's extents, and govax
-already did it for a BASED `CHARACTER(N)`). A REFER'd bound is its
-object's value, read through the same locator as the element, so the
-storage carries its own bounds; a bound that is an expression is
-evaluated again at each reference.
+A based variable has no storage of its own, so its bounds cannot be
+kept the way that the bounds of section 17.2 are. Instead, they are
+computed each time that they are needed. (Section 9.5.3 of the 1983
+manual says this of the extents of a based variable, and govax already
+did it for a BASED `CHARACTER(N)`.)
+
+- A REFER bound is the value of its object, read through the same
+  locator as the element, so the storage carries its own bounds.
+- A bound that is an expression is evaluated again at each reference.
 
 **Sema.** `Array` gains `Owner`, the name whose own dimensions are the
-computed ones, and `AtReference`. 17.2's arrays have owners too (the
-array, or its major structure); here the owner can also be a member, a
-REFER'd array (`referArray`): `arrayNode` gives its dimensions no
-strides and passes the owner down, so its members' arrays start with
-the owner's dimensions, as an array of structures' members start with
-the major's. `sizeNode` gives a REFER'd array no size in its structure,
-as a REFER'd string has none; its element's size is its `Bits`.
-`referLayout` treats it as a REFER'd member: its objects are found
-(`referArrayObjects`; each REFER'd upper bound's, the rest constants),
-the members after it carry it in `ReferAfter`, and the names inside it,
-which are in its first element, carry only the REFER'd members before
-it. ALLOCATE's REFER elements (`ReferInit`) name the dimension a value is
-for. A level-1 BASED array, or BASED array of structures, with
-expression bounds is a `Dynamic` array whose bounds are analyzed once,
-as 17.2's are, and lowered anew at each reference; a nested block using
-it is given the static link those expressions' names need
+computed ones, and `AtReference`. The arrays of section 17.2 have owners
+too (the array, or its major structure). Here, the owner can also be a
+member that is a REFER array (`referArray`):
+
+- `arrayNode` gives its dimensions no strides and passes the owner down,
+  so the arrays of its members start with the dimensions of the owner,
+  just as the members of an array of structures start with the
+  dimensions of the major structure.
+- `sizeNode` gives a REFER array no size in its structure, just as a
+  REFER string has none. The size of its element is its `Bits`.
+- `referLayout` treats it as a REFER member. Its objects are found
+  (`referArrayObjects`: the object of each REFER upper bound, and
+  constants for the rest). The members after it carry it in
+  `ReferAfter`, and the names inside it, which are in its first element,
+  carry only the REFER members before it.
+- The REFER elements of ALLOCATE (`ReferInit`) name the dimension that
+  each value is for.
+
+A level-1 BASED array, or BASED array of structures, with expression
+bounds is a `Dynamic` array. Its bounds are analyzed once, as in section
+17.2, and lowered anew at each reference. A nested block that uses it
+is given the static link that the names in those expressions need
 (`boundsReached`).
 
-**The code** (`ir/lowerdynamic.go`'s second half). `basedShapeOf`
-evaluates an owner's bounds at one reference, its REFER'd ones through
-the reference's locator, and makes the extents and row-major strides,
-each held in a temporary. An element (`basedElem`) is the name's place
-in the first element, which `symMem` already gives (the locator's
-address, the constant offset, and the sizes of the REFER'd members
-before it), then each computed subscript less its lower bound, times its
-stride, times the owner's element size, plus the name's own constant
-dimensions' share. The bound built-ins read the shape (`basedBound`), as
-does `/CHECK`. `referLength`, which the members after a REFER'd member
-use to find themselves, gives a REFER'd array's count times its element
-size. ALLOCATE adds a REFER'd array's bytes, from the values just
-computed for its REFER'd bounds, then stores each value in its object;
-a BASED array with expression bounds is allocated its count times its
-element size.
+**The code** (the second half of `ir/lowerdynamic.go`):
 
-**Found on the way.** (1) A member of a minor structure was completed
-with the minor's storage class, which had already been taken out, so it
-defaulted to AUTOMATIC: harmless until a member's storage class mattered,
-as a REFER'd array's (BASED) does. `settleNode` passes the major's set
-down. (2) `layoutStructure` broke a structure whose size `sizeNode`
-couldn't work out without saying so, which made a REFER'd array of
-scalars (whose element `storageBits` refused, its bounds being computed)
-vanish with its every use. The element is now sized without its bounds,
-and a structure whose size can't be found is NOTIMPL with a message if
-nothing in it was reported already.
+- `basedShapeOf` evaluates the bounds of an owner at one reference, with
+  its REFER bounds read through the locator of the reference. It
+  computes the extents and the row-major strides, each held in a
+  temporary.
+- An element (`basedElem`) is the location of the name in the first
+  element, which `symMem` already supplies (the address from the
+  locator, the constant offset, and the sizes of the REFER members before
+  it). To this are added each computed subscript, less its lower bound,
+  times its stride, times the element size of the owner, plus the share
+  of the constant dimensions of the name itself.
+- The bound built-in functions read the shape (`basedBound`), and so
+  does `/CHECK`.
+- `referLength`, which the members after a REFER member use to find
+  themselves, returns the count of a REFER array times its element size.
+- ALLOCATE adds the bytes of a REFER array, from the values just
+  computed for its REFER bounds, and then stores each value in its
+  object. A BASED array with expression bounds is allocated its count
+  times its element size.
 
-The debugger can't place these yet: a BASED array with computed bounds,
-or a structure with a REFER'd array in it, is marked unplaced in the
-table.
+**Found along the way.**
 
-How it is tested: `sema/testdata/basedarrays.pli` (layouts, sizes, and
-every refusal); `refer.pli`'s REFER'd array, once its NOTIMPL; the
-corpus's `referarr` (a block of complex cells read through a pointer
-alone, a matrix with two REFER'd bounds and a member after it,
-whole-array PUT, GET, and assignment, a BASED array read with N changed,
-in a nested procedure too, a BASED array of structures), in both
-optimizer and paging modes; and the `/CHECK` variants' `checks`, a BASED
-array's and a REFER'd array's subscripts out of range.
+1. A member of a minor structure was completed with the storage class of
+   the minor structure, which had already been removed, so the member
+   defaulted to AUTOMATIC. This was harmless until the storage class of
+   a member mattered, as it does for a REFER array (BASED). `settleNode`
+   now passes the attribute set of the major structure down.
+2. `layoutStructure` silently failed on a structure whose size
+   `sizeNode` could not compute. This made a REFER array of scalars
+   (whose element `storageBits` rejected, because its bounds are
+   computed) disappear, together with every use of it. The element is
+   now sized without its bounds, and a structure whose size cannot be
+   found is NOTIMPL, with a message, if nothing in it was already
+   reported.
+
+The debugger cannot yet locate these arrays. A BASED array with computed
+bounds, or a structure with a REFER array in it, is marked unplaced in
+the table.
+
+**Testing.**
+
+- `sema/testdata/basedarrays.pli`: layouts, sizes, and every rejection.
+- The REFER array in `refer.pli`, which was NOTIMPL before.
+- `referarr`, in the corpus: a block of complex cells read through a
+  pointer alone; a matrix with two REFER bounds and a member after it;
+  whole-array PUT, GET, and assignment; a BASED array read with N
+  changed, also in a nested procedure; and a BASED array of structures.
+  It runs in both optimizer modes and both paging modes.
+- `checks`, in the `/CHECK` variants: subscripts of a BASED array and a
+  REFER array out of range.
 
 ### 17.4 Arrays of structures with `*` bounds, and two fixes
 
-PCMATRIX works its matrices as arrays of complex numbers, `1 W(N, N) LIKE
-CNUM` in a begin block, and passes them whole to procedures whose
-parameters are `1 Z(*, *) LIKE CNUM`. An array of structures with `*`
-bounds was NOTIMPL; it is now taken as an array of scalars with `*`
-bounds is (14's descriptors), the descriptor's element the whole
-structure.
+PCMATRIX handles its matrices as arrays of complex numbers,
+`1 W(N, N) LIKE CNUM` in a begin block, and passes them whole to
+procedures whose parameters are `1 Z(*, *) LIKE CNUM`. An array of
+structures with `*` bounds was NOTIMPL. It is now handled in the same
+way as an array of scalars with `*` bounds (with the descriptors of
+section 14), with the whole structure as the element of the descriptor.
 
-**Sema.** `settleStructure` refuses only a `*` inside a member (a member
-of `*` extent or with `*` bounds would need a descriptor of its own),
-and marks the major `starArray`. `arrayNode` then gives the major's
-dimensions to its members as 17.2 does an AUTOMATIC array of structures'
-computed ones: the major owns them, and each member's `Array` has the
-major as `Owner` and the same count of `Computed` dimensions, marked
-`Star` rather than `Dynamic`, so its bounds come from the argument.
-`ConstantDim` asks the owner's count first: a member's own dimensions
-stay constant. A call's argument must be an array of structures of the
-parameter's shape (`shapeKey`), else TOPOLOGY.
+**Sema.** `settleStructure` rejects only a `*` inside a member (a
+member with a `*` extent or `*` bounds would need a descriptor of its
+own), and marks the major structure `starArray`. `arrayNode` then gives
+the dimensions of the major structure to its members, as section 17.2
+does with the computed dimensions of an AUTOMATIC array of structures.
+The major structure owns the dimensions, and the `Array` of each member
+has the major structure as its `Owner` and the same count of `Computed`
+dimensions. These are marked `Star` rather than `Dynamic`, so their
+bounds come from the argument. `ConstantDim` asks for the count of the
+owner first, so the dimensions of a member itself stay constant. The
+argument of a call must be an array of structures with the shape of the
+parameter (`shapeKey`); otherwise TOPOLOGY is reported.
 
-**The code.** A member's element (`elemMem`) is `dynamicElem`'s: the
-descriptor's address (A0), each subscript less its lower bound times the
-descriptor's stride, which counts whole structures, then the member's
-offset and its own dimensions' share. The bound built-ins and `/CHECK`
-read the descriptor as for any `*` array.
+**The code.** The element of a member (`elemMem`) is computed as in
+`dynamicElem`: the address in the descriptor (A0), plus each subscript,
+less its lower bound, times the stride of the descriptor (which counts
+whole structures), plus the offset of the member and the share of its
+own dimensions. The bound built-in functions and `/CHECK` read the
+descriptor as for any `*` array.
 
-**Found on the way.** (1) The result of an MTHRTL routine or an OTS$
-power comes back in R0 (and R1); stored in a variable of an enclosing
-block, reached through the block's link, the link was loaded into R0
-first, over the result (`XNORM = SQRT(S)` in HESSENBERG's begin block
-stored garbage). `storeResult` holds the result's registers while the
-place is made. (2) The `RECURSIVE` option, which PLI-MANUAL.md said was read and
-ignored, was NOTIMPL; it is now ignored, every procedure being able to
-call itself.
+**Found along the way.**
 
-How it is tested: `sema/testdata/stararrays.pli` and `structparams.pli`
-(layouts, refusals); the corpus's `starstructs` (a constant-bound array
-given, changed, and passed on, two dimensions with a lower bound of 0,
-an AUTOMATIC array of computed bounds passed, an array of structures to
-an external procedure through `1 (*),` descriptors), `uplevelmath` (results
-stored from a begin block and an internal procedure, each format) and
-`recurse` (RECURSIVE); and the matrix twins.
+1. The result of an MTHRTL routine or an OTS$ power is returned in R0
+   (and R1). When the result was stored in a variable of an enclosing
+   block, reached through the link of the block, the link was loaded
+   into R0 first, overwriting the result. (`XNORM = SQRT(S)` in the
+   begin block of HESSENBERG stored garbage.) `storeResult` now holds
+   the result registers while the location is computed.
+2. The `RECURSIVE` option, which PLI-MANUAL.md described as read and
+   ignored, was NOTIMPL. It is now ignored, because every procedure can
+   call itself.
 
-### 17.5 What the rest of the port found
+**Testing.**
 
-Each later subtask's twin drivers found more, each fixed where it was
-found, with a corpus program:
+- `sema/testdata/stararrays.pli` and `structparams.pli`: layouts and
+  rejections.
+- `starstructs`, in the corpus: a constant-bound array passed, changed,
+  and passed on; two dimensions with a lower bound of 0; an AUTOMATIC
+  array with computed bounds passed; and an array of structures passed
+  to an external procedure through `1 (*),` descriptors.
+- `uplevelmath`: results stored from a begin block and from an internal
+  procedure, in each format.
+- `recurse`: RECURSIVE.
+- The matrix twins.
 
-- **IF (A) = B THEN.** The parser's rule (section 4: a reference
+### 17.5 Other findings from the port
+
+The twin drivers of each later subtask found more problems. Each was
+fixed where it was found, with a corpus program:
+
+- **IF (A) = B THEN.** The rule of the parser (section 4: a reference
   followed by `=` is an assignment) took `IF (FA > 0) = (FB > 0) THEN`
-  for an assignment to an array named IF. A THEN right after an operand,
-  at parenthesis level 0, can't be in an assignment's expression, so
-  `thenAfterOperand` settles it; corpus `ifparen`.
-- **BASED arrays declared outside every procedure** whose bounds are
-  expressions (PCPLOT keeps a table's cells and a graph's points so) had
-  their bounds analyzed in a procedure's `extents`, never in the file's
-  block, and lowering an ALLOCATE of one indexed an empty list of bounds.
-  `AnalyzeWith` runs `dynamicBounds` on the file's block before the
-  procedures' statements; corpus `filebased`.
+  for an assignment to an array named IF. A THEN directly after an
+  operand, at parenthesis level 0, cannot be in the expression of an
+  assignment, so `thenAfterOperand` settles the question. (Corpus
+  program `ifparen`.)
+- **BASED arrays declared outside every procedure, with expression
+  bounds.** PCPLOT keeps the cells of a table and the points of a graph
+  this way. Their bounds were analyzed in the `extents` of a procedure,
+  never in the file block, and lowering an ALLOCATE of one indexed an
+  empty list of bounds. `AnalyzeWith` now runs `dynamicBounds` on the
+  file block before the statements of the procedures. (Corpus program
+  `filebased`.)
 - **A `||` of two `CHARACTER(*) VARYING` values written by PUT.** Its
-  length is cut at 32767 when the program runs, but the `Text` lowering
-  made of it kept the sum of the operands' rooms, 65,535 or more, which a
-  PUT item's descriptor took as its length word, and MACRO refused the
-  `.WORD` (subtask 8 fixed the same sum for a dummy argument). `concat`
-  now gives the room it reports, though not the room it allocates, the
-  same cap; corpus `longnames`.
+  length is truncated at 32767 when the program runs, but the `Text`
+  that lowering produced for it kept the sum of the sizes of the
+  operands, 65,535 or more. The descriptor of the PUT item took that sum
+  as its length word, and MACRO rejected the `.WORD`. (Subtask 8 fixed
+  the same sum for a dummy argument.) `concat` now applies the same cap
+  to the size that it reports, though not to the size that it allocates.
+  (Corpus program `longnames`.)
 
-### 17.6 The tools on PCALC
+### 17.6 The tools applied to PCALC
 
-PCALC is built in fcalc's six ways: /OPTIMIZE and /NOOPTIMIZE with
-paging off and on, /CHECK=ALL, and /NOOPTIMIZE/DEBUG=ALL, each running
-every script (`TestPcalcMilestone`); each file compiles
-/LIST/CROSS_REFERENCE/SHOW=ALL/MACHINE_CODE=AFTER without a message
-(`TestPcalcTools`); and `testdata/pcalc/pcalcd.com` runs it under the
-debugger (`TestPcalcDebugger`), breaking at each level of a user's
-function's recursion and walking the expression trees. That session found
-three gaps in 16.4's debugger, all in how PCALC's files hold their data:
+PCALC is tested with the tools as follows:
 
-- **Names declared outside every procedure** weren't in the table: it
-  has a part per routine, and they belong to the file's block. An
-  external procedure's part now starts with them (`writeTable`: the
-  program's statics whose block is the file's, and its BASED names), so
-  a procedure's own names, written after, hide them as PL/I's scope does
-  (the reader keeps a name's last line). PCEVAL's CALLS, and PCTREE.INC's
-  NODE, are found from any procedure of the file. *(Since Phase 135 the
-  file's names are a block of their own, so a procedure's member hides
-  a file-level member of the same name too: 19.12.)*
-- **A BASED template with no pointer** (NODE, FUNCTION_ENTRY) had no line
-  at all, so `P->NODE.KIND` fell through to MACRO's expressions. It now
-  has one with no place: `P->` gives the address, and alone it is
-  NOSYMBOL.
-- **A chain of pointers**, `FN->FUNCTION_ENTRY.BODY->NODE.KIND`: the
-  reference is divided at its last arrow outside parentheses
-  (`lastArrow`), so the left part, itself perhaps reached through a
-  pointer, is resolved first and must be one.
+- It is built in the same six ways as fcalc: /OPTIMIZE and /NOOPTIMIZE,
+  with paging off and on, /CHECK=ALL, and /NOOPTIMIZE/DEBUG=ALL. Each
+  build runs every script (`TestPcalcMilestone`).
+- Each file compiles /LIST/CROSS_REFERENCE/SHOW=ALL/MACHINE_CODE=AFTER
+  without a message (`TestPcalcTools`).
+- `testdata/pcalc/pcalcd.com` runs it under the debugger
+  (`TestPcalcDebugger`), breaking at each level of the recursion of a
+  user function, and walking the expression trees.
 
-How it is tested: `internal/debugger`'s `TestPLIOutsideAndChains` (a
-list of BASED cells declared outside the procedures, examined from an
+That debugger session found three gaps in the debugger of section 16.4,
+all in how the files of PCALC hold their data:
+
+- **Names declared outside every procedure** were not in the table. The
+  table has a part for each routine, and these names belong to the file
+  block. The part for an external procedure now starts with them
+  (`writeTable`: the statics of the program whose block is the file
+  block, and its BASED names). The names of a procedure itself, written
+  after them, therefore hide them, as the PL/I scope rules require (the
+  reader keeps the last line for a name). CALLS in PCEVAL, and NODE in
+  PCTREE.INC, are found from any procedure of the file. *(Since Phase
+  135, the names of the file are a block of their own, so a member of a
+  procedure also hides a file-level member of the same name; see
+  section 19.12.)*
+- **A BASED template with no pointer** (NODE, FUNCTION_ENTRY) had no
+  line at all, so `P->NODE.KIND` fell through to MACRO expressions. It
+  now has a line with no location: `P->` supplies the address, and the
+  name alone is reported as NOSYMBOL.
+- **A chain of pointers**, such as
+  `FN->FUNCTION_ENTRY.BODY->NODE.KIND`. The reference is divided at its
+  last arrow outside parentheses (`lastArrow`), so that the left part,
+  which may itself be reached through a pointer, is resolved first, and
+  must be a pointer.
+
+**Testing.** `TestPLIOutsideAndChains` in `internal/debugger` (a list
+of BASED cells declared outside the procedures, examined from an
 internal procedure through a chain), and the PCALC session.
 
 ### 17.7 Shipping PCALC
 
-`internal/pcalc` is shipped as `internal/fcalc` is: the sources and
-include files, `buildpcalc.com`, and the image, `pcalc.exe`, embedded;
-`internal/pcalc/build` builds the image from them with the compiler, the
-assembler, and the linker in memory (each include file read from the same
-tree, each `%INCLUDE` module from `internal/pli/sysdef`, as
-`SYS$LIBRARY:PLISYSDEF.TLB` has it), every time and name fixed, and
-`TestCommittedImage` holds the committed image to what the sources build
-(`go generate ./internal/pcalc`). `internal/sysvol` puts the image in
-`SYS$SYSTEM` and the sources in `[SYSHLP.EXAMPLES.PCALC]`; SYLOGIN.COM
-defines the `PCALC` symbol; `HELP PCALC` is a topic of its own.
+`internal/pcalc` is shipped in the same way as `internal/fcalc`:
 
-That check found the compiler not reproducible: one build in five made a
-different image. `opt/cse.go`'s `commonOnce` chooses which repeated
-computation to give a temporary first, the largest, then the first used;
-two as large as each other first used in one statement tied, and the tie
-fell to the order a Go map's keys came out in, which changes from run to
-run. The key text breaks the tie now (`TestCommonSubexpressionsSameEveryTime`
-compiles such a statement twenty times). The optimizer's other maps only
-gather sets, whose order doesn't matter.
+- The sources, include files, `buildpcalc.com`, and the image,
+  `pcalc.exe`, are embedded.
+- `internal/pcalc/build` builds the image from them with the compiler,
+  the assembler, and the linker in memory. Each include file is read
+  from the same tree, and each `%INCLUDE` module from
+  `internal/pli/sysdef`, as `SYS$LIBRARY:PLISYSDEF.TLB` has it. Every
+  time and name is fixed.
+- `TestCommittedImage` checks the committed image against what the
+  sources build (`go generate ./internal/pcalc`).
+- `internal/sysvol` puts the image in `SYS$SYSTEM` and the sources in
+  `[SYSHLP.EXAMPLES.PCALC]`. SYLOGIN.COM defines the `PCALC` symbol, and
+  `HELP PCALC` is a topic of its own.
+
+That check found that the compiler was not reproducible: one build in
+five produced a different image. `commonOnce` in `opt/cse.go` chooses
+which repeated computation to give a temporary first: the largest, and
+then the first used. Two computations of the same size, first used in
+the same statement, tied, and the tie was decided by the order in which
+the keys of a Go map came out, which changes from run to run. The key
+text now breaks the tie (`TestCommonSubexpressionsSameEveryTime`
+compiles such a statement twenty times). The other maps of the optimizer
+only gather sets, whose order does not matter.
 
 ## 18. Data-directed I/O: GET and PUT DATA
 
 Phase 134 (`planning/PHASE-134 - PLI GET and PUT DATA.md`) took one
-feature from IBM's PL/I into govax's VAX-11 PL/I, as an extension:
-data-directed transmission, in which each value travels with its
-variable's name (`A= 3 S.X='ab';`). It is a good study of a question
-every compiler with a run-time library meets: who knows what? The
-library reads characters and doesn't know the program's variables; the
-compiled code knows the variables' types, places, and bounds, but not
-what the input will say. Data-directed input needs both at once, since
-the input names the variable. The answer is a table the compiler writes
-and a protocol the two follow.
+feature from IBM PL/I into the govax VAX-11 PL/I, as an extension:
+data-directed transmission, in which each value travels with the name of
+its variable (`A= 3 S.X='ab';`). It is a good study of a question that
+every compiler with a run-time library faces: which part knows what?
+
+- The library reads characters, and does not know the variables of the
+  program.
+- The compiled code knows the types, locations, and bounds of the
+  variables, but not what the input will contain.
+
+Data-directed input needs both at once, because the input names the
+variable. The solution is a table that the compiler writes, and a
+protocol that the two parts follow.
 
 ### 18.1 Sema: the items and the name table
 
-The parser keeps `DATA` and `DATA(list)` as an `ast.Option` like LIST's,
-its `Items` nil for `DATA` alone. Sema (`sema/datadirected.go`) checks
-each item: a reference to a variable, never through `->` (the name the
-stream carried would be the variable's, not how the program reached
-it), subscripted only in a PUT (`DATASUBSCRIPT`), with a computational
-type somewhere in it (`DATATYPE`), and IBM's restrictions on BASED and
-DEFINED storage (`DATABASED`, `DATADEFINED`). Then it builds the
-statement's **name table**, `Stream.Names`: one `DataName` per element
-variable the statement may move, a scalar, an array, or a structure's
-leaf, with its fully qualified name in capitals (`IN.PRICE.RETAIL`), how
-many subscripts one element takes (an inherited dimension counted), and
-the locator a BASED variable is reached through. A structure item brings
-its computational leaves, in declaration order; each variable is in the
-table once.
+The parser keeps `DATA` and `DATA(list)` as an `ast.Option`, like the
+option for LIST, with `Items` nil for `DATA` alone. Sema
+(`sema/datadirected.go`) checks that each item meets the following
+rules:
 
-With no list, `defaultData` makes one: it walks out from the statement's
-block, taking each name once (so an inner declaration hides an outer
-one), and for each variable it finds, analyzes a made-up reference to it
-exactly as if the list had named it, with `quietly`, which swaps the
-analyzer's message list (and its record of what has been reported) for
-scratch ones and throws the variable out if that reported an error.
-Reusing the item check this way means the default list obeys every rule
-a written list does, a READONLY variable failing GET's target check and
-a constant failing both, without a second set of rules to keep in step.
+- It is a reference to a variable, never through `->` (the name that
+  the stream carries would be the name of the variable, not how the
+  program reached it).
+- It is subscripted only in a PUT (`DATASUBSCRIPT`).
+- It has a computational type somewhere in it (`DATATYPE`).
+- It meets the IBM restrictions on BASED and DEFINED storage
+  (`DATABASED`, `DATADEFINED`).
+
+Sema then builds the **name table** of the statement, `Stream.Names`.
+It holds one `DataName` for each element variable that the statement
+may transmit (a scalar, an array, or a leaf of a structure), with the
+following information:
+
+- its fully qualified name, in uppercase (`IN.PRICE.RETAIL`)
+- how many subscripts one element requires (counting an inherited
+  dimension)
+- the locator through which a BASED variable is reached
+
+A structure item brings in its computational leaves, in declaration
+order. Each variable appears in the table once.
+
+With no list, `defaultData` builds one. It walks outward from the block
+of the statement, taking each name once (so that an inner declaration
+hides an outer one). For each variable that it finds, it analyzes a
+synthetic reference to the variable, exactly as if the list had named
+it, using `quietly`. `quietly` swaps the message list of the analyzer
+(and its record of what has been reported) for temporary ones, and
+discards the variable if the analysis reported an error. Reusing the
+item check in this way means that the default list obeys every rule
+that a written list obeys (a READONLY variable fails the target check of
+GET, and a constant fails both), without a second set of rules to keep
+in step.
 
 NAME is a file condition like ENDFILE (`CondName`), so `ON NAME(F)`,
-`REVERT`, and `SIGNAL` need nothing new; DATAFIELD is a built-in with
-ONFILE's mechanism (`FnDatafield`).
+`REVERT`, and `SIGNAL` need nothing new. DATAFIELD is a built-in
+function with the same mechanism as ONFILE (`FnDatafield`).
 
 ### 18.2 PUT DATA: a name before each value
 
@@ -3586,32 +4532,38 @@ PLIG$IO_PUT(state, descriptor)
 ```
 
 `name` is a descriptor of the fully qualified name, a constant in
-`$PDATA`; `s1` to `sn` are the element's subscripts' values. For a whole
-array the IR makes one loop over the elements' numbers, in storage
-order, and works each subscript out of the number by division by the
-later dimensions' extents; for a structure it walks the members as PUT
-LIST does, keeping each loop's counter so that a leaf of an array of
-structures is written `R.V(2,1)`. A subscripted item's subscripts are
-each computed once (`sema.Shared`), for the name and the address both,
-so `PUT DATA(A(NEXT()))` calls NEXT once. A CONTROLLED variable is
-written only if ALLOCATION says it has a generation.
+`$PDATA`, and `s1` to `sn` are the values of the subscripts of the
+element.
 
-PLIGRTL's side (`plirtl_data.mar`) keeps the name and subscripts in
-the statement's state, the part EDIT's group counters use in an EDIT
-statement. `PLIRTL_STREAM`'s PLACE then puts `name(s1,...)=` and the
-value's characters into the line as one item, built on the stack, and
-`PLIG$IO_END` writes the semicolon in a column PLACE kept free after the
-last item. The control bit `CTL_DATA` also makes a character string
-quoted on a print file, where PUT LIST wouldn't quote it.
+- For a whole array, the IR generates one loop over the element
+  numbers, in storage order, and computes each subscript from the number
+  by dividing by the extents of the later dimensions.
+- For a structure, it walks the members as PUT LIST does, keeping the
+  counter of each loop, so that a leaf of an array of structures is
+  written as `R.V(2,1)`.
+- The subscripts of a subscripted item are each computed once
+  (`sema.Shared`), for both the name and the address, so
+  `PUT DATA(A(NEXT()))` calls NEXT once.
+- A CONTROLLED variable is written only if ALLOCATION reports that it
+  has a generation.
+
+On the PLIGRTL side (`plirtl_data.mar`), the name and subscripts are
+kept in the state of the statement, in the part that the group counters
+use in an EDIT statement. PLACE in `PLIRTL_STREAM` then puts
+`name(s1,...)=` and the characters of the value into the line as one
+item, built on the stack. `PLIG$IO_END` writes the semicolon in a column
+that PLACE kept free after the last item. The control bit `CTL_DATA`
+also causes a character string to be quoted in a print file, where PUT
+LIST would not quote it.
 
 ### 18.3 GET DATA: a table and a dispatch
 
-GET DATA keeps GET LIST's division of labor, in which the library finds
-a field and the compiled code converts and stores it. Its new problem is
-that the input chooses the variable. So the compiler writes the name
-table into the program as a string, each entry its subscript count, a
-digit, then its name, blanks between (`0I 1A 0S.C`), and the statement
-becomes a loop:
+GET DATA keeps the division of labor of GET LIST, in which the library
+finds a field, and the compiled code converts and stores it. The new
+problem is that the input chooses the variable. The compiler therefore
+writes the name table into the program as a string. Each entry is its
+subscript count as a digit, followed by its name, with blanks between
+entries (`0I 1A 0S.C`). The statement becomes a loop:
 
 ```text
 loop:   k = PLIG$IO_GET_NAME(state, table, subscripts)
@@ -3623,956 +4575,1210 @@ entry:  each subscript within its bounds, else
 done:   PLIG$IO_END(state)
 ```
 
-`PLIG$IO_GET_NAME` reads past blanks, commas, and line ends to the next
-assignment, scans its name (identifiers joined by periods, made
-capitals), its subscripts into an eight-longword vector in the frame,
-and its `=`, finds the name in the table, and returns the entry's number;
-0 at the semicolon or the end of the input. A name it can't find, or one
-with the wrong number of subscripts, it deals with itself (NAME, below)
-and reads on. Only the compiled code knows the bounds, so it checks the
-subscripts, against constants or against LBOUND and HBOUND read now. The
-element's place is then an ordinary subscripted reference whose
-subscripts are the vector's slots: the IR builds a `sema.Elem` whose
-subscripts are `sema.Held` values (`HeldSubscript`+n) that `placeOf`
-finds in those slots, so the whole of `elemMem`'s addressing, dynamic
-and `*` arrays included, serves unchanged. The field is read and stored
-by `getScalar`, the same code GET LIST uses. A table with no entries
-(a default list with nothing in it) gets no CASEL, only the loop.
+`PLIG$IO_GET_NAME` does the following:
 
-The value's field is GET LIST's (`plirtl_getlist.mar`'s LIST_FIELD), told
-three things by `CTL_DATA`: a semicolon ends an unquoted field, a
-semicolon where a field would start is a null one, and an empty line is
-white space, not a null field.
+1. It reads past blanks, commas, and line ends to the next assignment.
+2. It scans the name (identifiers joined by periods, converted to
+   uppercase), the subscripts (into an eight-longword vector in the
+   frame), and the `=`.
+3. It finds the name in the table, and returns the number of the entry,
+   or 0 at the semicolon or the end of the input.
 
-The input's end needs care: ENDFILE before the statement has read a
-name, but after one only the statement's end. `LINE` reads the next line
-with `PLIG$$READ_RECORD`'s quiet option once a name has been seen; the
-end is then only noted (the FCB's F_EOF), and the next GET's read
-signals ENDFILE.
+A name that it cannot find, or one with the wrong number of subscripts,
+it handles itself (see NAME, below), and then continues reading.
+
+Only the compiled code knows the bounds, so the compiled code checks the
+subscripts, against constants or against LBOUND and HBOUND read at that
+point. The location of the element is then an ordinary subscripted
+reference whose subscripts are the slots of the vector. The IR builds a
+`sema.Elem` whose subscripts are `sema.Held` values (`HeldSubscript`+n),
+which `placeOf` finds in those slots, so the whole of the addressing in
+`elemMem`, including dynamic and `*` arrays, works unchanged. The field
+is read and stored by `getScalar`, the same code that GET LIST uses. A
+table with no entries (a default list with nothing in it) gets no CASEL,
+only the loop.
+
+The field for the value is the GET LIST field (LIST_FIELD in
+`plirtl_getlist.mar`), with three changes that `CTL_DATA` selects:
+
+- A semicolon ends an unquoted field.
+- A semicolon where a field would start makes a null field.
+- An empty line is white space, not a null field.
+
+The end of the input needs care. Before the statement has read a name,
+the end of the input raises ENDFILE. After a name, it means only the end
+of the statement. Once a name has been seen, `LINE` reads the next line
+with the quiet option of `PLIG$$READ_RECORD`. The end is then only
+recorded (F_EOF in the FCB), and the read of the next GET signals
+ENDFILE.
 
 ### 18.4 NAME and DATAFIELD
 
-A bad assignment is passed over, its value too, and NAME is signaled.
-The text DATAFIELD gives is collected as it is scanned: while a name is
-being read, each character STEP passes is added (a line end as a
-blank); `SKIP_FIELD` adds the value's characters from the line once
-`PLIG$IO_GET` has found the value's end. The text lives at the far end
-of the file's field buffer rather than on the stack, because a subscript
-out of bounds is found by the compiled code after `PLIG$IO_GET_NAME` has
-returned; `PLIG$IO_DATA_NAME` then adds the value and signals.
+A bad assignment is skipped, together with its value, and NAME is
+signaled. The text that DATAFIELD returns is collected as it is
+scanned:
 
-The signal is a file condition's (`PLIG$$SIGNAL_FILE`): the file's name,
-its cell for the ON-unit's match, and, in the place a KEY condition puts
-its key, the text's descriptor, which `PLIG$DATAFIELD` reads as
-`PLIG$ONKEY` reads a key. With no ON-unit, `PLIG$MAIN_HANDLER` writes
-NAME's message, as a warning, with the file and the text
-(`NAME_MESSAGE`), and returns `SS$_CONTINUE`, so `LIB$SIGNAL` returns
-and the scanner reads on: IBM's implicit action. A GET STRING has no
-file to name, so its bad assignment is ERROR with `PLI$_NAME` as its
-cause and the text as `PLI$_ONSOURCE`'s argument, which ONCODE and
-DATAFIELD both know how to find.
+- While a name is being read, each character that STEP passes is added
+  (with a line end added as a blank).
+- `SKIP_FIELD` adds the characters of the value from the line, once
+  `PLIG$IO_GET` has found the end of the value.
+
+The text lives at the far end of the field buffer of the file rather
+than on the stack, because the compiled code finds a subscript out of
+bounds after `PLIG$IO_GET_NAME` has returned. `PLIG$IO_DATA_NAME` then
+adds the value and signals.
+
+The signal is that of a file condition (`PLIG$$SIGNAL_FILE`). It carries
+the name of the file, its cell (for matching the ON-unit), and, in the
+position where a KEY condition puts its key, the descriptor of the text.
+`PLIG$DATAFIELD` reads that descriptor as `PLIG$ONKEY` reads a key.
+
+- With no ON-unit, `PLIG$MAIN_HANDLER` writes the NAME message, as a
+  warning, with the file and the text (`NAME_MESSAGE`), and returns
+  `SS$_CONTINUE`. `LIB$SIGNAL` therefore returns, and the scanner
+  continues reading. This is the IBM implicit action.
+- A GET STRING has no file to name, so a bad assignment raises ERROR,
+  with `PLI$_NAME` as its cause and the text as the argument of
+  `PLI$_ONSOURCE`, which ONCODE and DATAFIELD both know how to find.
 
 ### 18.5 The optimizer
 
-A.9 of the phase's survey worried that a GET DATA could store any
-variable in its table and a PUT DATA read any, and planned to tell the
-optimizer so. It needed nothing: every read and store is an ordinary
-load or store of that variable in the IR, in the dispatch's arms, which
-the optimizer sees as it sees any other. The corpus programs run the
-same with `/OPTIMIZE` and without.
+Section A.9 of the survey for the phase was concerned that a GET DATA
+could store any variable in its table, and a PUT DATA read any, and
+planned to inform the optimizer of this. The optimizer needed nothing.
+Every read and store is an ordinary load or store of that variable in
+the IR, in the arms of the dispatch, which the optimizer sees as it
+sees any other. The corpus programs produce the same output with and
+without `/OPTIMIZE`.
 
-## 19. The errata
+## 19. Errata
 
 Phase 135 (`planning/PHASE-135 - Errata.md`) surveyed what the PL/I
-program left behind (every NOTIMPL the compiler can report, every
-phase's deferred items) and is working through the list. Each piece is
-small; together they show where a compiler's gaps tend to hide: in the
-corners between features, each of which works alone.
+program left behind (every NOTIMPL that the compiler can report, and the
+deferred items of every phase), and worked through the list. Each piece
+is small. Together, they show where the gaps in a compiler tend to hide:
+in the corners between features that each work alone.
 
 ### 19.1 DATE and TIME, and four defects
 
-**DATE and TIME** were named among the built-ins from the start, so a
-program using them got NOTIMPL rather than "undeclared". They are the
-simplest kind of built-in with a run-time value: no arguments, a string
-of known length. Sema types them (`clockBuiltin`, CHARACTER(6) and (8));
-the IR gives each a frame temporary and calls `PLIG$DATE` or `PLIG$TIME`
-with its address, as it calls `PLIG$ONKEY` for ONKEY; and the library
-(PLIRTL_CONTROL) asks `$NUMTIM` for the seven words of the time and
-writes two digits for each field it wants, the year's last two. The
-compiler passes an address, not a descriptor, because the length is
-the routine's own business: DATE is always six characters.
+**DATE and TIME** were listed among the built-in functions from the
+start, so a program that used them received NOTIMPL rather than
+"undeclared". They are the simplest kind of built-in function with a
+run-time value: no arguments, and a string of known length.
+
+- Sema assigns their types (`clockBuiltin`: CHARACTER(6) and
+  CHARACTER(8)).
+- The IR gives each a frame temporary, and calls `PLIG$DATE` or
+  `PLIG$TIME` with its address, as it calls `PLIG$ONKEY` for ONKEY.
+- The library (PLIRTL_CONTROL) asks `$NUMTIM` for the seven words of the
+  time, and writes two digits for each field that it needs (the last two
+  digits, for the year).
+
+The compiler passes an address, not a descriptor, because the length is
+a matter for the routine: DATE is always six characters.
 
 **An array of ENTRY variables** has two kinds of parenthesized list
-after its name, and the compiler had read the first as arguments:
-`CALL E(1)` said "E takes no arguments". The fix is in where the
+after its name, and the compiler had read the first list as arguments:
+`CALL E(1)` reported "E takes no arguments". The fix is in where the
 reference is taken apart. `F(I)(X)` parses as an `Apply` whose `Fn` is
-another `Apply`; sema now recognizes that shape when the inner name is
-an array of entries (`isEntryArray`), analyzes the inner one as an
-ordinary element reference, and makes it the callee's `Value`, the same
-field a scalar ENTRY variable's call uses. The IR needed nothing new:
-`callee` already took the routine's address and link from wherever
-`placeOf` finds the value, and an element is just another place.
+another `Apply`. Sema now recognizes that shape when the inner name is
+an array of entries (`isEntryArray`), analyzes the inner `Apply` as an
+ordinary element reference, and makes it the `Value` of the callee, the
+same field that a call through a scalar ENTRY variable uses. The IR
+needed nothing new: `callee` already took the address and link of the
+routine from wherever `placeOf` finds the value, and an element is just
+another location.
 
 **PUT of a noncomputational value** (a pointer, label, entry, file, or
-area) went to the IR as if it were FIXED BINARY, so a pointer printed
-as an integer and an entry constant, which has no storage, crashed the
-compiler. PUT converts its items to characters, and these have none, so
-sema now refuses them (NOTOUTPUT), in the LIST and EDIT paths only: PUT
-DATA has its own message for the same rule.
+area) reached the IR as if it were FIXED BINARY. As a result, a pointer
+printed as an integer, and an entry constant, which has no storage,
+crashed the compiler. PUT converts its items to characters, and these
+values have no character form, so sema now rejects them (NOTOUTPUT), in
+the LIST and EDIT paths only. PUT DATA has its own message for the same
+rule.
 
-**AREA(\*)'s message** came from a catch-all for `*` extents that
-assumed only strings had them; AREA(\*) now has its own case.
-**An empty `Switch`** (a CASEL with no targets) is a branch to its
-default: CASEL reads its limit unsigned, so a count of zero, a limit
-of -1, would have covered all of memory. Nothing makes one now; the
-code generator is safe if something does.
+**The message for AREA(\*)** came from a catch-all for `*` extents that
+assumed that only strings had them. AREA(\*) now has its own case.
 
+**An empty `Switch`** (a CASEL with no targets) is now a branch to its
+default. CASEL reads its limit as unsigned, so a count of zero, which is
+a limit of -1, would have covered all of memory. Nothing generates an
+empty `Switch` now, but the code generator is safe if something does.
 
-### 19.2 Whole arrays whose bounds come when the program runs
+### 19.2 Whole arrays with run-time bounds
 
-An array of constant bounds used whole is easy for a compiler: its
-element count is a constant, its elements lie one after another in
-row-major order, and two arrays of the same declaration can be copied
-as one block. Arrays of computed bounds (AUTOMATIC, at block entry;
-BASED, at each reference) and parameters with `*` bounds lose some of
-that, and Phase 135 had refused them whole except in a few uses. Two
-facts decide what's needed. A computed-bounds array is still row-major
-and contiguous; only its count is a run-time value (its entry
-descriptor's, or its BASED bounds evaluated now). A `*` parameter has
-its argument's layout, and FORTRAN's `%DESCR` hands PL/I a column-major
-array, so its storage order isn't PL/I's.
+An array with constant bounds is easy for a compiler to use whole:
 
-So the IR has one walker, `eachArrayElement` (`ir/lowerwhole.go`), for
-any number of whole arrays of one shape. When none is a `*` parameter
-of two or more dimensions, it is one counted loop, the n'th element of
-each array n elements from its first, as the constant-bounds code always
-did. Otherwise it is a loop per dimension, the first outermost so that
-the order is still row-major, and each array's element is found from
-the subscripts' distances from their lower bounds times that array's
-own strides: the `*` parameter's from its entry code (row or column, as
-the descriptor's FL_COLUMN said), any other's worked out from its
-extents. Giving a scalar, PUT and GET, PUT DATA, and the new array copy
-(`copyArray`) all go through it.
+- Its element count is a constant.
+- Its elements lie one after another in row-major order.
+- Two arrays of the same declaration can be copied as one block.
 
-Sema's side is a question of what can be checked when compiling
-(`sameRunTimeArray`): the element type, the number of dimensions, and a
-dimension's bounds only when both arrays have them as constants. The
-rest is checked at run time under `/CHECK=BOUNDS`: before the copy,
-each dimension's bounds are compared, and a difference is the
+Arrays with computed bounds (AUTOMATIC, computed at block entry, and
+BASED, computed at each reference) and parameters with `*` bounds lose
+some of these properties, and the compiler had rejected their whole use
+except in a few cases. Two facts determine what is needed:
+
+- An array with computed bounds is still row-major and contiguous. Only
+  its count is a run-time value (from its entry descriptor, or from its
+  BASED bounds, evaluated at the reference).
+- A `*` parameter has the layout of its argument, and the FORTRAN
+  `%DESCR` hands PL/I a column-major array, so its storage order is not
+  that of PL/I.
+
+The IR therefore has one walker, `eachArrayElement`
+(`ir/lowerwhole.go`), for any number of whole arrays of one shape:
+
+- When none of the arrays is a `*` parameter of two or more dimensions,
+  the walker is one counted loop, with the nth element of each array n
+  elements from its first, as the code for constant bounds always did.
+- Otherwise, the walker is a loop for each dimension, with the first
+  outermost, so that the order is still row-major. The element of each
+  array is found from the distances of the subscripts from their lower
+  bounds, times the strides of that array. The strides of a `*`
+  parameter come from its entry code (by row or by column, as FL_COLUMN
+  in the descriptor specified), and those of any other array are
+  computed from its extents.
+
+Assignment of a scalar, PUT and GET, PUT DATA, and the new array copy
+(`copyArray`) all go through this walker.
+
+On the sema side, the question is what can be checked at compile time
+(`sameRunTimeArray`): the element type, the number of dimensions, and
+the bounds of a dimension only when both arrays have them as constants.
+The rest is checked at run time under `/CHECK=BOUNDS`. Before the copy,
+the bounds of each dimension are compared, and a difference raises the
 subscript-range ERROR for that dimension.
 
-INITIAL of a computed-bounds array reuses the path an INITIAL list with
-a computed iteration factor already had: a Control slot counts elements,
-and each item stores while its count lasts and elements remain. For a
-computed-bounds array that path starts at the first item, and "elements
-remain" compares with the count its block's entry found.
+INITIAL of an array with computed bounds reuses the path that an INITIAL
+list with a computed iteration factor already had. A Control slot counts
+elements, and each item stores values while its count lasts and elements
+remain. For an array with computed bounds, that path starts at the
+first item, and "elements remain" compares with the count that the entry
+code of its block found.
 
-Two kinds of argument needed a class A descriptor made at the call. A
-BASED array of computed bounds has none kept anywhere, so `basedDescArg`
-builds one from the bounds evaluated now, with the same fields
-`dynamicEntry` fills at block entry. A packed array of bit strings can't
-be described by a class A descriptor at all (its elements share bytes),
-so `alignedCopy` copies it into an aligned temporary first: a dummy
-argument, so the callee's changes go nowhere, as with any dummy. And
-`DESCRIPTOR(A)` of a whole array, which had been NOTIMPL for every array,
-became the same descriptor a `*` parameter receives.
+Two kinds of argument needed a class A descriptor created at the call:
 
-### 19.3 Computed extents in strings, areas, and the other storage classes
+- A BASED array with computed bounds has no descriptor kept anywhere,
+  so `basedDescArg` builds one from the bounds evaluated at the call,
+  with the same fields that `dynamicEntry` fills in at block entry.
+- A packed array of bit strings cannot be described by a class A
+  descriptor at all (its elements share bytes), so `alignedCopy` first
+  copies it into an aligned temporary. This is a dummy argument, so
+  changes that the callee makes are lost, as with any dummy argument.
 
-The class A descriptor that a block keeps for an AUTOMATIC array of
-computed bounds turned out to carry everything three more forms need.
+`DESCRIPTOR(A)` of a whole array, which had been NOTIMPL for every
+array, became the same descriptor that a `*` parameter receives.
 
-**Arrays of strings of a computed length.** `DECLARE A(N) CHARACTER(L)`
-has elements whose size nobody knows when compiling, and that is true
-even when its bounds are constants: its stride, size, and A0 all depend
-on L. So sema makes any AUTOMATIC array of CHARACTER(L), L an
-expression, an array of computed bounds (`Array.Dynamic`; constant
-bounds are simply computed as themselves), and the entry code
-(`fillDescriptor`, `ir/lowerdynamic.go`) computes L into the
-descriptor's `DSC$W_LENGTH` before anything that needs an element's
-size. Every place that counted in a constant element size now asks
-`elementLength`, which loads that word. A parameter `X(*) CHARACTER(*)`
-is the same with its argument's descriptor, and so takes any array of
-fixed strings. Before this, `DECLARE A(4) CHARACTER(N)` wasn't refused:
-its elements were laid out as eight-byte CHARACTER(*) slots, and the
-compiler failed on the first assignment to one (COMPILERBUG).
+### 19.3 Computed extents in strings, areas, and other storage classes
 
-The element itself is a CHARACTER(*) string, sema's `Star` type, and a
-Star string's place has always been a slot holding its address and its
-length, the form a CHARACTER(*) parameter's slot has. So
-`stringElement` (`ir/lowerstrarray.go`) computes the element's address
-into an eight-byte temporary with the length after it, and from there
-every reader and writer of a CHARACTER(*) string works unchanged. One
-didn't: `itemAt`, which makes a stream item's descriptor, tested
-`Varying` before `Star` (a Star type is Varying too, for the rules that
-need only a run-time length), so `PUT LIST` of a whole array read a
-length word that isn't there.
+The class A descriptor that a block keeps for an AUTOMATIC array with
+computed bounds turned out to carry everything that three more forms
+need.
 
-**DEFINED arrays.** The manual (9.7) says a defined variable's extent is
-determined at block activation while its base is interpreted at each
-reference. That is the AUTOMATIC array's entry code without the
-storage: the descriptor is filled at entry, and the A0 slot keeps A0's
-distance from the first element instead of an address. A reference adds
-the base's address, found now (`definedA0`), and passing the array to a
-`*` parameter fills the descriptor's pointer and A0 first. A whole-array
-walk over an array defined on an element, `DEFINED(B(I))`, found a
-latent defect: `nthElement` set the place's index to the element number,
-replacing B(I)'s own index. An indexed place is now turned into an
-address held in a temporary first.
+**Arrays of strings of computed length.** The elements of
+`DECLARE A(N) CHARACTER(L)` have a size that is unknown at compile time,
+even when the bounds of the array are constants: its stride, size, and
+A0 all depend on L. Sema therefore makes any AUTOMATIC array of
+CHARACTER(L), where L is an expression, an array with computed bounds
+(`Array.Dynamic`; constant bounds are simply computed as themselves).
+The entry code (`fillDescriptor`, `ir/lowerdynamic.go`) computes L into
+the `DSC$W_LENGTH` of the descriptor before anything that needs the size
+of an element. Every place that used a constant element size now calls
+`elementLength`, which loads that word. A parameter
+`X(*) CHARACTER(*)` works the same way with the descriptor of its
+argument, and so accepts any array of fixed-length strings. Before this
+change, `DECLARE A(4) CHARACTER(N)` was not rejected. Its elements were
+laid out as eight-byte CHARACTER(*) slots, and the compiler failed on
+the first assignment to one (COMPILERBUG).
 
-**CONTROLLED arrays.** Each ALLOCATE evaluates the bounds (10.1.1) and
-each generation keeps its own, so the descriptor lives in the
-generation, between its header and its elements
-(`ir/lowerctlarray.go`): ALLOCATE fills a descriptor in a temporary,
-pushes a generation big enough for it and the elements, and copies it
-in. A reference loads the newest generation's descriptor address into a
-temporary and then behaves exactly as a `*` parameter does, strides
-worked out by rows on the spot. `arrayInfo` chooses between that and the
-frame's own slots (`starInfo`), which can't be used for a controlled
-array: its references may be in procedures that aren't nested in the
-one whose frame would hold them.
+The element itself is a CHARACTER(*) string, the `Star` type of sema.
+The location of a Star string has always been a slot holding its
+address and its length, which is the form of the slot of a
+CHARACTER(*) parameter. `stringElement` (`ir/lowerstrarray.go`)
+therefore computes the address of the element into an eight-byte
+temporary, with the length after it, and from there every reader and
+writer of a CHARACTER(*) string works unchanged. One did not: `itemAt`,
+which creates the descriptor of a stream item, tested `Varying` before
+`Star`. (A Star type is also Varying, for the rules that need only a
+run-time length.) As a result, `PUT LIST` of a whole array read a length
+word that does not exist.
 
-**Areas.** An `AREA(*)` parameter is a Star area (`Type{AreaValue,
-Star}`), whose slot already had BASED `AREA(N)`'s form, address and
-extent. What was missing was the descriptor, and the User's Manual's
-own ALLOCATE_IN_AREA says what it is: it declares the parameter as a
-structure of a `FIXED BINARY(15)` size, a filler word, and a pointer. So
-`areaDesc` builds an eight-byte descriptor with the extent in
-`DSC$W_LENGTH` (class S and type Z are govax's guesses: the sample reads
-neither), and the entry code reads the word zero-extended (`Field`, an
-EXTZV), since an area may be up to 65,535 bytes there. An AUTOMATIC
-`AREA(N)` joined the run-time extent strings' entry code, its first
-longword cleared when it has one. A Star area's `Size` became 8, its
-slot's, as a Star string's always was.
+**DEFINED arrays.** The manual (section 9.7) says that the extent of a
+defined variable is determined at block activation, while its base is
+interpreted at each reference. That is the entry code of an AUTOMATIC
+array, without the storage. The descriptor is filled in at entry, and
+the A0 slot keeps the distance of A0 from the first element instead of
+an address. A reference adds the address of the base, found at that
+point (`definedA0`), and passing the array to a `*` parameter first
+fills in the pointer and A0 of the descriptor.
 
-### 19.4 Structures whose members' sizes come when the program runs
+A whole-array walk over an array defined on an element, `DEFINED(B(I))`,
+revealed a latent defect. `nthElement` set the index of the location to
+the element number, replacing the index of B(I) itself. An indexed
+location is now first converted into an address held in a temporary.
 
-Everything in a structure had, until now, a constant offset: sema's
-`layoutStructure` gives each member an `Offset` in bits from the major
-structure's start, and the IR's `varMem` adds it to the structure's
-place. A member whose size is computed at block entry, `2 X(N) FLOAT`
-or `2 NAME CHARACTER(L)`, breaks that for every member after it. Three
-things were needed: whole arrays of structures with run-time bounds
-(left from 19.2), AUTOMATIC structures with such members, and structure
-parameters with `*` members.
+**CONTROLLED arrays.** Each ALLOCATE evaluates the bounds (section
+10.1.1 of the manual), and each generation keeps its own bounds, so the
+descriptor lives in the generation, between its header and its elements
+(`ir/lowerctlarray.go`). ALLOCATE fills in a descriptor in a temporary,
+pushes a generation large enough for the descriptor and the elements,
+and copies the descriptor in. A reference loads the address of the
+descriptor of the newest generation into a temporary, and then behaves
+exactly as a `*` parameter does, with the strides computed by rows on
+the spot. `arrayInfo` chooses between that and the slots of the frame
+itself (`starInfo`). The frame slots cannot be used for a controlled
+array, because its references may be in procedures that are not nested
+in the procedure whose frame would hold them.
 
-**Walking a run-time array of structures.** `walk` (`ir/lowerstruct.go`),
-which visits every scalar of an aggregate for PUT, GET, and a scalar
-assigned to it, took its dimensions as constants. Its `dim` now holds
-values: `allDims` gives the dimensions an array of structures' owner
-(`Array.Owner`) has from its descriptor or its BASED bounds, each
-stride its stride in structures (`elementStrides`) times the
-structure's size, and constants for the rest. The same walk then
-serves AUTOMATIC, BASED, REFER'd, CONTROLLED, DEFINED, and `*` arrays
-of structures, and their members whole, and `walkData` (PUT DATA)
-shares it. An assignment of two such arrays is `copyArray`, which
-already moved one element at a time.
+**Areas.** An `AREA(*)` parameter is a Star area
+(`Type{AreaValue, Star}`), whose slot already had the form of a BASED
+`AREA(N)`: an address and an extent. What was missing was the
+descriptor, and the sample ALLOCATE_IN_AREA in the User's Manual shows
+what it is: it declares the parameter as a structure of a
+`FIXED BINARY(15)` size, a filler word, and a pointer.
 
-**Sized members.** Sema's `sized.go` calls a member whose size is found
-at entry *sized*, and lays it out with no size at all, just as a REFER'd
-member is laid out (`refer.go`). Every member's
-`Offset` is then what it would be were each sized member before it
-empty, and `Member.After` names the last sized member before it. The
-IR's entry code (`sizedEntry`, `ir/lowersized.go`) computes each sized
-member's size, keeps the running sum in a *past* slot per sized member,
-makes the structure's storage on the stack (its constant part plus the
-sum), and adds the structure's address to every past slot. Now each
-past slot holds an address such that every member whose `After` is that
-member is at a constant offset from it: `@past(FP) + Offset`, the same
-shape as `@slot(FP) + Offset` for any structure whose storage is
-elsewhere. Indexing still works because the place has no index of its
-own yet, which is why an address per sized member was chosen over a
-running sum added at each reference. A sized array is given a class A
-descriptor filled at entry (`fillDescriptorFrom`, split from
-`fillDescriptor`), and owns its dimensions, as an array of computed
-bounds does: `dynamicElem` and `starBound` now look up `Array.Owner`
-rather than assuming the major structure owns them. A sized string's
-place is a slot holding its address and length, the form every
-CHARACTER(*) reader expects.
+- `areaDesc` builds an eight-byte descriptor, with the extent in
+  `DSC$W_LENGTH`. Class S and type Z are govax guesses, because the
+  sample reads neither.
+- The entry code reads the word zero-extended (`Field`, an EXTZV),
+  because an area may be up to 65,535 bytes long there.
+- An AUTOMATIC `AREA(N)` joined the entry code for strings with run-time
+  extents, with its first longword cleared when it has one.
+- The `Size` of a Star area became 8, the size of its slot, as the size
+  of a Star string always was.
+
+### 19.4 Structures with run-time member sizes
+
+Until this point, everything in a structure had a constant offset. The
+`layoutStructure` function of sema gives each member an `Offset` in bits
+from the start of the major structure, and `varMem` in the IR adds it to
+the location of the structure. A member whose size is computed at block
+entry, such as `2 X(N) FLOAT` or `2 NAME CHARACTER(L)`, breaks that for
+every member after it. Three things were needed:
+
+- whole arrays of structures with run-time bounds (left over from
+  section 19.2)
+- AUTOMATIC structures with such members
+- structure parameters with `*` members
+
+**Walking a run-time array of structures.** `walk`
+(`ir/lowerstruct.go`), which visits every scalar of an aggregate for
+PUT, GET, and assignment of a scalar, took its dimensions as constants.
+Its `dim` now holds values. `allDims` supplies the dimensions that the
+owner of an array of structures (`Array.Owner`) has, from its descriptor
+or its BASED bounds, with each stride being its stride in structures
+(`elementStrides`) times the size of the structure, and constants for
+the rest. The same walk then serves AUTOMATIC, BASED, REFER, CONTROLLED,
+DEFINED, and `*` arrays of structures, and their members used whole, and
+`walkData` (PUT DATA) shares it. An assignment of two such arrays uses
+`copyArray`, which already moved one element at a time.
+
+**Sized members.** `sized.go` in sema calls a member whose size is found
+at entry *sized*, and lays it out with no size at all, in the same way
+that a REFER member is laid out (`refer.go`). The `Offset` of every
+member is then what it would be if each sized member before it were
+empty, and `Member.After` names the last sized member before it.
+
+The entry code in the IR (`sizedEntry`, `ir/lowersized.go`) does the
+following:
+
+1. It computes the size of each sized member.
+2. It keeps the running sum in a *past* slot for each sized member.
+3. It allocates the storage of the structure on the stack (its constant
+   part plus the sum).
+4. It adds the address of the structure to every past slot.
+
+Each past slot now holds an address such that every member whose `After`
+is that member is at a constant offset from it: `@past(FP) + Offset`,
+the same shape as `@slot(FP) + Offset` for any structure whose storage
+is elsewhere. Indexing still works because the location has no index of
+its own yet. This is why an address for each sized member was chosen
+over a running sum added at each reference.
+
+- A sized array is given a class A descriptor, filled in at entry
+  (`fillDescriptorFrom`, split from `fillDescriptor`), and owns its
+  dimensions, as an array with computed bounds does. `dynamicElem` and
+  `starBound` now look up `Array.Owner`, rather than assuming that the
+  major structure owns them.
+- The location of a sized string is a slot holding its address and
+  length, the form that every reader of CHARACTER(*) expects.
 
 A sized structure has one instance, so a walk over one places each
-member by its own `varMem` rather than at an offset from the
-structure's (`memberAt`), and SIZE is the address past its last sized
-member plus the constant bytes after it, less its own address
-(`sizedSize`). Assigning two of them copies member by member
-(`copySized`), since their sizes may differ and a MOVC3 moves at most
-65,535 bytes.
+member by its own `varMem`, rather than at an offset from the structure
+(`memberAt`). SIZE is the address past its last sized member, plus the
+constant bytes after it, less its own address (`sizedSize`). Assigning
+one such structure to another copies member by member (`copySized`),
+because their sizes may differ, and a MOVC3 moves at most 65,535 bytes.
 
-**Structure parameters with `*` members.** The parameter's side is the
-same layout, with lengths and bounds from the argument rather than from
-expressions: `sizedEntry` takes a function that gives each sized
-member's extents, and doesn't make storage for a parameter. The
-caller's side needs a way to send them. The User's Guide only names a
-*dope vector* (its CMPLXDOPE message), so govax's is its own: the
-structure's address, then each `*` member's length, or its lower and
-upper bound per dimension, a longword each, in the order declared
-(`dopeArg`). `sema.Counterpart` finds the argument's member at a
-parameter member's place, and `dopeMatch` checks the shapes: the same
-tree, a `*` member matched by one of its kind of any size.
+**Structure parameters with `*` members.** On the parameter side, the
+layout is the same, with lengths and bounds from the argument rather
+than from expressions. `sizedEntry` accepts a function that returns the
+extents of each sized member, and does not allocate storage for a
+parameter. The caller side needs a way to send the extents. The User's
+Guide only names a *dope vector* (in its CMPLXDOPE message), so govax
+defines its own:
 
-Two defects turned up on the way. PUT LIST of a structure with a
-POINTER or AREA member wrote it as a number (19.1 had refused only a
-noncomputational scalar), and a whole structure with REFER in it, which
-PLI-MANUAL.md said wasn't accepted, wasn't refused: it failed in the
-compiler. Both are now reported in sema.
+- the address of the structure
+- then, for each `*` member in the order declared, its length, or its
+  lower and upper bound for each dimension, each in a longword
+  (`dopeArg`)
+
+`sema.Counterpart` finds the member of the argument at the position of
+a parameter member, and `dopeMatch` checks the shapes: the same tree,
+with a `*` member matched by a member of its kind, of any size.
+
+Two defects turned up along the way, and both are now reported in sema:
+
+- PUT LIST of a structure with a POINTER or AREA member wrote the member
+  as a number. (Section 19.1 had rejected only a noncomputational
+  scalar.)
+- A whole structure with REFER in it, which PLI-MANUAL.md said was not
+  accepted, was not rejected; it failed in the compiler.
 
 ### 19.5 Strings of computed length anywhere, and the small forms
 
-**A string made on the stack, in a test.** Phase 124's strings whose
-length comes only when the program runs (`COPY(s, n)`, a
-`RETURNS(CHARACTER(*))` function's value) are made on the stack, and the
-statement's end gives the room back (`withStack`: a `SaveSP` before the
-first, a `RestoreSP` at the end). That needs code that runs straight
-through to the end, so sema allowed them only in an assignment or a PUT.
-A CALL runs straight through as well: sema now allows them in its
-arguments and the IR wraps it in `withStack`. A test doesn't: an IF's
-branch leaves by two edges, and a DO WHILE's test is run again each
-pass. So sema counts the strings it allows (`stackUsed`), and `test`
-reports whether one was made in the test (`If.TestStacked`, `Do`'s and
-`DoSpec`'s `WhileStacked` and `UntilStacked`, `When.Stacked`). For such a
-test the IR computes its value first, as a BIT(1) value in a temporary
-(`condValue`), inside `withStack`, so the room is given back before the
-branch, which then tests the temporary (`branchStacked`). A test that
-makes none branches as before, its comparison feeding the branch
-directly.
+**A string allocated on the stack, in a test.** The strings of Phase 124
+whose length is known only when the program runs (`COPY(s, n)`, or the
+value of a `RETURNS(CHARACTER(*))` function) are allocated on the stack,
+and the end of the statement releases the space (`withStack`: a
+`SaveSP` before the first one, and a `RestoreSP` at the end). That needs
+code that runs straight through to the end, so sema allowed such strings
+only in an assignment or a PUT.
 
-**A label array's element as a value.** `L = M(I)` with I computed is a
-`sema.LabelElement`; the IR compares the subscript with each element's
-in turn and stores the matching element's label value
-(`storeLabelElement`), the ERROR condition if none matches, as GOTO's
-computed element does.
+- A CALL also runs straight through. Sema now allows such strings in its
+  arguments, and the IR wraps the CALL in `withStack`.
+- A test does not run straight through. The branch of an IF leaves by
+  two edges, and the test of a DO WHILE runs again on each iteration.
 
-**CALL of a qualified reference.** `CALL S.E(X)` evaluates the reference,
-an ENTRY VARIABLE member, and takes its parameters from the member's
-declaration (`callReference`). In `CALL T.G(2)`, the parenthesized list
-is subscripts when the reference has fewer written than the member's
-dimensions, its own and its parents' (`subscriptsLeft`), as with an
-array of entries.
+Sema therefore counts the strings that it allows (`stackUsed`), and
+`test` reports whether one was allocated in the test (`If.TestStacked`,
+`WhileStacked` and `UntilStacked` in `Do` and `DoSpec`, and
+`When.Stacked`). For such a test, the IR computes the value of the test
+first, as a BIT(1) value in a temporary (`condValue`), inside
+`withStack`, so that the space is released before the branch, which then
+tests the temporary (`branchStacked`). A test that allocates no string
+branches as before, with its comparison feeding the branch directly.
 
-**The rest.** PUT STRING takes a `CHARACTER(*)` parameter, whose
-length follows its address (`textAt`), or a VARYING one's class VS
-descriptor. STRING of a structure of unaligned bit strings with arrays
-in it is one run of bits from the structure's start, each member's
-length times its elements within the structure. DIVIDE of integer
-constants folds in a bound (`integerConstant`), so a STATIC array may
-use it. INT and POSINT with a computed position and no length compute
-the length, the storage's bits less the position plus one. A main
-procedure with a RETURNS type not returned in R0 is now an error,
-MAINRETURNS (the check had stood before OPTIONS(MAIN) was read, so it
-never fired), and a noncomputational value converted or compared
-otherwise than with its own kind is NOCONVERT or NOCOMPARE rather than
-NOTIMPL.
+**An element of a label array as a value.** `L = M(I)`, with I computed,
+is a `sema.LabelElement`. The IR compares the subscript with that of
+each element in turn, and stores the label value of the matching element
+(`storeLabelElement`). If none matches, it raises the ERROR condition, as
+GOTO to a computed element does.
 
-### 19.6 IBM's everyday forms
+**CALL of a qualified reference.** `CALL S.E(X)` evaluates the
+reference, an ENTRY VARIABLE member, and takes its parameters from the
+declaration of the member (`callReference`). In `CALL T.G(2)`, the
+parenthesized list is a list of subscripts when the reference has fewer
+subscripts written than the member has dimensions, counting its own and
+those of its parents (`subscriptsLeft`), as with an array of entries.
 
-Group A of the survey's extensions, each a small change in the pass it
-belongs to.
+**Other forms.**
 
-**ITERATE** is LEAVE with a flag (`ast.Leave.Iterate`, `sema.Leave`),
-so every pass that knew LEAVE knows it. Without a label it finds the
-innermost iterative DO in `dos`. The IR keeps, beside each DO's exit, a
-*continuation*: a block placed right after the body's statements, where
-an ITERATE jumps (`doBody`, `continues`). It is placed only if an
-ITERATE went to it (`iterated`), so a DO without one compiles to the
-same code as before, and every DO kind gets it from the one helper,
-since all five lowerings call it where they lowered the body.
+- PUT STRING accepts a `CHARACTER(*)` parameter, whose length follows
+  its address (`textAt`), or the class VS descriptor of a VARYING
+  parameter.
+- STRING of a structure of unaligned bit strings with arrays in it is
+  one run of bits from the start of the structure, with the length of
+  each member multiplied by its number of elements within the structure.
+- DIVIDE of integer constants is folded in a bound (`integerConstant`),
+  so that a STATIC array may use it.
+- INT and POSINT with a computed position and no length compute the
+  length: the bits of the storage, less the position, plus one.
+- A main procedure with a RETURNS type that is not returned in R0 is now
+  an error, MAINRETURNS. (The check had come before OPTIONS(MAIN) was
+  read, so it never fired.)
+- A noncomputational value converted, or compared with anything other
+  than its own kind, is now reported as NOCONVERT or NOCOMPARE rather
+  than NOTIMPL.
 
-**UPTHRU and DOWNTHRU** are a DO specification with a limit held as TO's
-is (`HeldLimit`) but no test before a pass: `DoSpec.Thru` is the
-comparison `V >= limit` (or `<=`), branched on after UNTIL's test and
-before the step, which is `V + 1` (or `- 1`) (`thruDo`; the IR's
-`generalDo`). That is IBM's expansion of the DO, and why the variable
-never steps past the limit. **DO LOOP** and **DO FOREVER** are the
-parser's: a DoWhile with neither test.
+### 19.6 Common IBM PL/I forms
 
-**Compound assignments** are the parser's and sema's alone. The lexer
-gives `+=` as `+` then `=`; `compoundAt` takes an operator with `=`
-right after it (their offsets touching) as one, in `assignmentAhead`
-too. Sema builds the value `target op (e)` as an `ast.Infix` and
-analyzes the assignment as any other (`assignTo`). The target is then
-evaluated twice, so a function reference in its subscripts or locator
-(`targetCalls`) is NOTIMPL rather than called twice.
+These are Group A of the extensions in the survey, each a small change
+in the pass that it belongs to.
+
+**ITERATE** is LEAVE with a flag (`ast.Leave.Iterate`, `sema.Leave`), so
+every pass that knew LEAVE knows ITERATE. Without a label, it finds the
+innermost iterative DO in `dos`. Beside the exit of each DO, the IR
+keeps a *continuation*: a block placed directly after the statements of
+the body, to which an ITERATE jumps (`doBody`, `continues`). The block is
+placed only if an ITERATE jumped to it (`iterated`), so a DO without an
+ITERATE compiles to the same code as before. Every kind of DO gets the
+continuation from the same helper, because all five lowerings call it
+where they lower the body.
+
+**UPTHRU and DOWNTHRU** are a DO specification with a limit held in the
+same way as the limit of TO (`HeldLimit`), but with no test before each
+iteration. `DoSpec.Thru` is the comparison `V >= limit` (or `<=`), which
+is branched on after the UNTIL test and before the step, which is `V + 1`
+(or `- 1`) (`thruDo`, and `generalDo` in the IR). This is the IBM
+expansion of the DO, and the reason that the variable never steps past
+the limit. **DO LOOP** and **DO FOREVER** belong to the parser: each is
+a DoWhile with neither test.
+
+**Compound assignments** belong to the parser and sema alone. The lexer
+returns `+=` as `+` followed by `=`. `compoundAt` treats an operator
+with `=` directly after it (with touching offsets) as one operator, in
+`assignmentAhead` too. Sema builds the value `target op (e)` as an
+`ast.Infix`, and analyzes the assignment as any other (`assignTo`). The
+target is therefore evaluated twice, so a function reference in its
+subscripts or locator (`targetCalls`) is NOTIMPL rather than called
+twice.
 
 **SELECT (e)** holds e in a `Held` value of a new part, `HeldSelect`,
 which the IR stores before the first WHEN. Each WHEN expression becomes
-`held = value` by sema's own comparison rules (`whenTest`), so strings,
-numbers, and bit strings compare as `=` would. A SELECT in an action
-holds its own subject, so `selectStmt` puts the outer one's map entry
-back after the group: an outer WHEN's tests are lowered after an inner
-group's code. The string and bit lowering learned to read a Held value
-(`textOf`, `bitsOf`).
+`held = value`, by the comparison rules of sema (`whenTest`), so strings,
+numbers, and bit strings compare as `=` would compare them. A SELECT in
+an action holds its own subject, so `selectStmt` restores the map entry
+of the outer SELECT after the group, because the tests of an outer WHEN
+are lowered after the code of an inner group. The string and bit
+lowering learned to read a Held value (`textOf`, `bitsOf`).
 
-**UNALIGNED** and **NONVARYING** are attribute words for the fields
-ALIGNED and VARYING already have, setting the defaults. **ALLOCATE and
-FREE lists** keep their further items in `Also`, each analyzed as a
-statement of its own and lowered in turn. **Hex constants** are the
-lexer's: `'..'X` is a String token of the decoded characters, and
-`'..'XN` a HexNumber token carrying its value, which sema types FIXED
-BINARY(31). Either suffix is taken only after a string of hex digits, so
-the text a preprocessor value may make, `'Compiled on 'X`, is still a
-string and a name.
+**Other forms.**
+
+- **UNALIGNED** and **NONVARYING** are attribute words for fields that
+  ALIGNED and VARYING already have, and set the defaults.
+- **ALLOCATE and FREE lists** keep their further items in `Also`. Each
+  item is analyzed as a statement of its own, and lowered in turn.
+- **Hex constants** belong to the lexer. `'..'X` is a String token of
+  the decoded characters, and `'..'XN` is a HexNumber token carrying its
+  value, which sema types as FIXED BINARY(31). Either suffix is accepted
+  only after a string of hex digits, so text that a preprocessor value
+  may produce, such as `'Compiled on 'X`, is still a string followed by
+  a name.
 
 ### 19.7 Array expressions and the array built-ins
 
-IBM's array expressions (`sema/arrayexpr.go`, `ir/lowerarrayexpr.go`) are
-written once, for one element. In an array expression, sema's `scalar`,
-which refuses a whole array anywhere else, makes it an element subscripted
-by the loop's indices, Held values of the `HeldIndex` parts; a cross
-section's `*` subscripts become the next indices (`crossSection`). The
-first array met sets the shape (`ArrayLoop`: its symbol and the
-dimensions looped), and every other must match it (`shaped`). Since the
-rewriting happens where any reference is analyzed, everything that takes
-a scalar takes an element: SQRT, `||`, conversions, comparisons.
+IBM array expressions (`sema/arrayexpr.go`, `ir/lowerarrayexpr.go`) are
+written once, for one element:
+
+- In an array expression, the `scalar` function of sema, which rejects a
+  whole array anywhere else, converts the array into an element
+  subscripted by the indices of the loop, which are Held values of the
+  `HeldIndex` parts.
+- The `*` subscripts of a cross section become the next indices
+  (`crossSection`).
+- The first array encountered sets the shape (`ArrayLoop`: its symbol
+  and the dimensions looped over), and every other array must match it
+  (`shaped`).
+
+Because the rewriting happens wherever any reference is analyzed,
+everything that accepts a scalar accepts an element: SQRT, `||`,
+conversions, and comparisons.
 
 An assignment is an array assignment when its value has a whole array
-inside an operation (`arrayOperands`; `A = B` alone stays the manual's
-copy) or its target is a cross section. It becomes `ArrayAssign`, and the
-IR loops over the target's bounds (`arrayLoop`, built on `arrayShape` and
-`eachElement`, so computed and `*` bounds are read when the program
-runs), storing one element at a time in a stack scope of its own.
+inside an operation (`arrayOperands`; `A = B` alone remains the copy that
+the manual defines), or when its target is a cross section. It becomes
+an `ArrayAssign`, and the IR loops over the bounds of the target
+(`arrayLoop`, built on `arrayShape` and `eachElement`, so computed and
+`*` bounds are read when the program runs), storing one element at a
+time, in a stack scope of its own.
 
-A reduction is an `ArrayReduce`: its own loop, with parts of its own
-(each loop takes `arrayParts` of them, so SUM inside an array assignment
-doesn't share the assignment's indices), accumulators given first values
-(`Inits`) and updated at each position (`Steps`), all ordinary sema
-expressions, and the result an accumulator, read like any Held value. One
-difficulty was the IR's tests: a comparison's parts are built as
-straight-line code (`collect`), and a reduction is a loop. So `cond`
-computes the reductions in a test first (`hoistReduces`, found by
-`sema.Reduces`), where the test runs, and they read the results from
-`reduced`; a DO WHILE's test is lowered in its own block, so its SUM is
-computed on each pass.
+A reduction is an `ArrayReduce`, which has the following parts:
 
-### 19.8 IBM's string built-ins and DATETIME
+- its own loop, with parts of its own (each loop takes `arrayParts` of
+  them, so a SUM inside an array assignment does not share the indices
+  of the assignment)
+- accumulators, given initial values (`Inits`) and updated at each
+  position (`Steps`), all ordinary sema expressions
+- the result, an accumulator, read like any Held value
 
-The string built-ins IBM's PL/I defines in terms of others are built of
-VAX-11 PL/I's by sema alone (`sema/ibmstrings.go`): UPPERCASE is
-TRANSLATE with the letters, REPEAT is COPY with a count of `MAX(y, 0) +
-1`, and LEFT, RIGHT, and CENTER are SUBSTR of COPY and `||`. They call
-the existing analyzers directly (`with`), handing them arguments already
-analyzed in an `ast.Analyzed` node, so a program's own MAX or SUBSTR
-can't capture the rewrite, and each folds when its arguments are
-constants because the analyzers it is made of do. An argument read twice
-(x in RIGHT's `LENGTH(x)`) is `Shared` when it calls a function.
+One difficulty was the tests in the IR. The parts of a comparison are
+built as straight-line code (`collect`), and a reduction is a loop.
+`cond` therefore computes the reductions in a test first
+(`hoistReduces`, found by `sema.Reduces`), where the test runs, and the
+reductions read their results from `reduced`. The test of a DO WHILE is
+lowered in its own block, so its SUM is computed on each iteration.
 
-The rest are PLIGRTL's, in `plirtl_string.mar`: REVERSE (MOVB from the
-first to the last), INDEXR (CMPC3 at each place from the last back),
-SEARCHR and VERIFYR (SEARCH's 256-byte table, `TABLE_OF`, looked up a
-character at a time from n back), TALLY (CMPC3 at every place,
-overlapping ones counted), and DATETIME in `plirtl_control.mar`, its
-four-digit year by EDIV. They take vector offsets 512 to 552, and
-GSMATCH went to 1,40. One trap is recorded where it was found:
-PLIG$TIME doesn't return, it runs on into CLOCK_FIELDS, so a routine
-placed between them broke TIME (the corpus's `datetime` caught it).
+### 19.8 IBM string built-in functions and DATETIME
 
-### 19.9 Integer built-ins and programmer-named conditions
+The string built-in functions that IBM PL/I defines in terms of other
+functions are built from the VAX-11 PL/I functions by sema alone
+(`sema/ibmstrings.go`):
 
-IBM's integer built-ins (`sema/ibmints.go`) are FIXED BINARY(31)
-`BuiltinCall`s the IR makes `Op`s of: IAND, IOR, and IEOR are BitAnd,
-BitOr, and BitXor (INOT is IEOR with -1), and RAISE2 of an integer is
-Ash. ISLL and ISRL are not: ASHL traps on the bits it shifts out, and a
-logical shift mustn't, so they are the VAX's field instructions
-(`logicalShift`): ISRL is EXTZV of x's bits from n, ISLL INSV of x's low
-32 - n bits at bit n of a cleared longword, n clamped to 0 to 32 first.
-The IR's checker had refused an Ash by a computed count; ASHL takes one,
-reading its low byte, so the check went. REM, PRECISION, and SUBTRACT are
-built of other analyzers, as 19.8's are; PRECISION is the conversion
-built-in of x's kind, whose conversion stands where a plain one would be
-merged with the next (DECIMAL(D, 5, 1) assigned to a FIXED DECIMAL(9,3)
-still loses D's second decimal place).
+- UPPERCASE is TRANSLATE with the letters.
+- REPEAT is COPY with a count of `MAX(y, 0) + 1`.
+- LEFT, RIGHT, and CENTER are SUBSTR of COPY and `||`.
 
-A programmer-named condition is VAXCONDITION with a constant value
-(`CondConst`): the address of a quadword in a psect of its own, `CND$`
-and the name, overlaid by name across modules (`conditionCell`). The
-address's low three bits, a condition value's severity, are 0, a
-warning, so an unhandled one is reported and the program goes on. A
+They call the existing analyzers directly (`with`), handing them
+arguments already analyzed in an `ast.Analyzed` node, so that a MAX or
+SUBSTR declared by the program cannot capture the rewrite. Each one folds
+when its arguments are constants, because the analyzers that it is built
+from do. An argument read twice (x in `LENGTH(x)` for RIGHT) is
+`Shared` when it calls a function.
+
+The rest belong to PLIGRTL:
+
+| Function | Module | Method |
+| --- | --- | --- |
+| REVERSE | `plirtl_string.mar` | MOVB from the first character to the last |
+| INDEXR | `plirtl_string.mar` | CMPC3 at each position, from the last back |
+| SEARCHR, VERIFYR | `plirtl_string.mar` | the 256-byte table of SEARCH (`TABLE_OF`), looked up one character at a time from n back |
+| TALLY | `plirtl_string.mar` | CMPC3 at every position, counting overlapping matches |
+| DATETIME | `plirtl_control.mar` | its four-digit year computed by EDIV |
+
+They take vector offsets 512 to 552, and GSMATCH went to 1,40. One trap
+is recorded where it was found: PLIG$TIME does not return, but runs on
+into CLOCK_FIELDS, so a routine placed between them broke TIME. (The
+corpus program `datetime` caught it.)
+
+### 19.9 Integer built-in functions and programmer-named conditions
+
+The IBM integer built-in functions (`sema/ibmints.go`) are FIXED
+BINARY(31) `BuiltinCall` statements, which the IR converts into `Op`
+nodes:
+
+- IAND, IOR, and IEOR are BitAnd, BitOr, and BitXor. INOT is IEOR with
+  -1.
+- RAISE2 of an integer is Ash.
+- ISLL and ISRL are not Ash, because ASHL traps on the bits that it
+  shifts out, and a logical shift must not. They use the VAX field
+  instructions instead (`logicalShift`). ISRL is EXTZV of the bits of x
+  from n. ISLL is INSV of the low 32 - n bits of x at bit n of a cleared
+  longword. In both, n is first clamped to the range 0 to 32.
+
+The IR checker had rejected an Ash by a computed count. ASHL accepts
+one, reading its low byte, so the check was removed. REM, PRECISION, and
+SUBTRACT are built from other analyzers, as the functions of section
+19.8 are. PRECISION is the conversion built-in function for the kind of
+x, whose conversion stands where a plain conversion would be merged with
+the next one. (DECIMAL(D, 5, 1) assigned to a FIXED DECIMAL(9,3) still
+loses the second decimal place of D.)
+
+A programmer-named condition is a VAXCONDITION with a constant value
+(`CondConst`). The value is the address of a quadword in a psect of its
+own, named `CND$` followed by the name, and overlaid by name across
+modules (`conditionCell`). The low three bits of the address, which are
+the severity of a condition value, are 0, a warning, so an unhandled
+condition of this kind is reported and the program continues. A
 `CONDITION` attribute declares a name of a class of its own
-(`ConditionName`), with no storage; a name ON, SIGNAL, or REVERT
-`CONDITION(c)` meets undeclared is declared so in the outermost block.
+(`ConditionName`), with no storage. A name that ON, SIGNAL, or REVERT
+`CONDITION(c)` finds undeclared is declared in this way in the outermost
+block.
 
 ### 19.10 CONVERSION, SUBSCRIPTRANGE, and STRINGRANGE
 
-IBM's CONVERSION is signaled where VAX-11 PL/I raised ERROR with
-PLI$_CNVERR: PLIG$CVT_FROM_TEXT's and PLIG$CVT_TEXT_BITS's failures call
-PLIG$$CONVERSION (`plirtl_condition.mar`). It copies the text into a block
-of virtual memory with the bad character's position and a "fixed" flag,
-and signals PLI$_CNVERR with the block's address. COND_MAP makes that
-CONVERSION, number 14, and SEARCH_FRAME gives it only to an ON CONVERSION
-unit (or a VAXCONDITION for that value), never to ANYCONDITION, so a
-VAX-11 program's handlers see what they always have. PLIG$MAIN_HANDLER lets
-an untaken one return. When the signal returns, PLIG$$CONVERSION looks at
-the flag: set (ONSOURCE() = or ONCHAR() = ran, PLIG$SET_ONSOURCE or
-SET_ONCHAR), it returns the copy's descriptor, which the routine puts in
-its argument list and begins again with; clear, it calls PLIG$ERROR(8)
-itself, outside the handler. Raising ERROR inside the main handler was
-the first try, and wrong: a nested signal skips the frames being handled,
-so the main procedure's ERROR ON-unit was never found. A GET's field goes
-through the same routine, so a fixed field is converted and the GET goes
-on with its next item (A.4.1).
+The IBM CONVERSION condition is signaled where VAX-11 PL/I raised ERROR
+with PLI$_CNVERR. The failures of PLIG$CVT_FROM_TEXT and
+PLIG$CVT_TEXT_BITS call PLIG$$CONVERSION (`plirtl_condition.mar`), which
+works as follows:
 
-SUBSCRIPTRANGE and STRINGRANGE take the same road with less: PLIG$ERROR,
-given one of `/CHECK`'s codes (10 to 20), first signals the cause itself,
-PLI$_SUBRANGEn or PLI$_SUBSTR2 or 3, which COND_MAP makes condition 15 or
-16 and only their own ON-units take; when that returns, ERROR follows as
-before.
+1. It copies the text into a block of virtual memory, with the position
+   of the bad character and a "fixed" flag, and signals PLI$_CNVERR with
+   the address of the block.
+2. COND_MAP maps that to CONVERSION, number 14. SEARCH_FRAME gives it
+   only to an ON CONVERSION unit (or to a VAXCONDITION for that value),
+   never to ANYCONDITION, so the handlers of a VAX-11 program see what
+   they always have. PLIG$MAIN_HANDLER lets an unhandled one return.
+3. When the signal returns, PLIG$$CONVERSION examines the flag:
+   - If the flag is set (because ONSOURCE() = or ONCHAR() = ran, through
+     PLIG$SET_ONSOURCE or SET_ONCHAR), it returns the descriptor of the
+     copy, which the calling routine puts in its argument list before
+     starting again.
+   - If the flag is clear, it calls PLIG$ERROR(8) itself, outside the
+     handler.
 
-### 19.11 The debugger's reach
+Raising ERROR inside the main handler was the first attempt, and it was
+wrong: a nested signal skips the frames being handled, so the ERROR
+ON-unit of the main procedure was never found. A field of a GET goes
+through the same routine, so a fixed field is converted, and the GET
+continues with its next item (section A.4.1 of the survey).
 
-Phase 132's table marked a name unplaced (`-`) whenever the program
-works out its place as it runs. The errata's dynamic forms made that
-most names worth looking at, so the table learned three new kinds of
-place (`internal/dbgtable`'s `table.go`) and one new field:
+SUBSCRIPTRANGE and STRINGRANGE follow the same path, with less to do.
+PLIG$ERROR, given one of the `/CHECK` codes (10 to 20), first signals
+the cause itself: PLI$_SUBRANGEn, or PLI$_SUBSTR2 or 3. COND_MAP maps
+these to condition 15 or 16, which only their own ON-units accept. When
+that signal returns, ERROR follows as before.
 
-- **`H:n`**, a parameter with `*` bounds: argument n holds its class A
-  descriptor's address. The argument list, not the frame slot the entry
-  code copies it to, because `/OPTIMIZE` may keep that slot in a
-  register; AP is the one place it always is. (A procedure whose ENTRY
-  statements have the parameter in different places leaves it unplaced.)
-- **`C:sym`**, a CONTROLLED variable: sym is its STATIC anchor, holding
-  the newest generation's header address. The variable is 16 bytes on;
-  an array of computed bounds has its descriptor there; a `CHARACTER(N)`'s
-  length is the header's third longword. No generation is
-  `%DEBUG-W-NOTALLOC`. (The table used to write the anchor's STATIC line
-  and then an unplaced line, the reader keeping the last.)
-- **`E:bits:desc:base`**, a DEFINED variable: base is its base reference
-  as the debugger reads a name (`NUMS`, `S.X`, `A(2,3)`), resolved in
-  the variable's block when it is examined, then moved on by a constant
-  POSITION (bits, or characters times 8); desc is the frame descriptor
-  an array of computed bounds has, or `-`. A base the table can't write
-  (through a pointer, with computed subscripts, an iSUB's among them, a
-  member of an array of structures) or a computed POSITION leaves it
-  unplaced.
-- **An M line's tenth field**, for a member of a structure whose
-  members' sizes are found at block entry (19.4): `P:n` (or `I:n` in a
-  register cell) a "past" slot the member's constant offset counts from,
-  `P:n` with offset 0 for a sized string's address-and-length slot, `G:n`
-  for a sized array's descriptor.
+### 19.11 Debugger coverage
+
+The Phase 132 table marked a name unplaced (`-`) whenever the program
+computes its location at run time. The dynamic forms of the errata made
+that true of most names worth examining, so the table learned three new
+kinds of location (`table.go` in `internal/dbgtable`) and one new field:
+
+- **`H:n`**, a parameter with `*` bounds. Argument n holds the address
+  of its class A descriptor. The table uses the argument list, not the
+  frame slot that the entry code copies the address to, because
+  `/OPTIMIZE` may keep that slot in a register, and AP is the one place
+  where the address always is. (A procedure whose ENTRY statements have
+  the parameter in different positions leaves it unplaced.)
+- **`C:sym`**, a CONTROLLED variable. sym is its STATIC anchor, which
+  holds the address of the header of the newest generation. The
+  variable is 16 bytes further on. An array with computed bounds has its
+  descriptor there, and the length of a `CHARACTER(N)` is the third
+  longword of the header. With no generation, the debugger reports
+  `%DEBUG-W-NOTALLOC`. (The table used to write the STATIC line of the
+  anchor and then an unplaced line, and the reader kept the last.)
+- **`E:bits:desc:base`**, a DEFINED variable. base is its base
+  reference, as the debugger reads a name (`NUMS`, `S.X`, `A(2,3)`),
+  resolved in the block of the variable when it is examined, then moved
+  on by a constant POSITION (in bits, or characters times 8). desc is
+  the frame descriptor of an array with computed bounds, or `-`. The
+  variable is left unplaced if the table cannot write its base (through
+  a pointer, with computed subscripts including those of an iSUB, or a
+  member of an array of structures), or if its POSITION is computed.
+- **The tenth field of an M line**, for a member of a structure whose
+  member sizes are found at block entry (section 19.4):
+  - `P:n` (or `I:n`, in a register cell): a "past" slot from which the
+    constant offset of the member counts
+  - `P:n` with offset 0: the address-and-length slot of a sized string
+  - `G:n`: the descriptor of a sized array
 
 The IR records the slots behind these in `Program.Debug`
-(`ir.DebugSlots`, by symbol): a DEFINED or sized array's descriptor, a
-sized member's past and place slots, a `*` parameter's argument. A slot
-the register allocator moved now points at its cell (`Slot.Cell`), so the
-table follows a past slot into its register. Strings of computed length
-needed nothing new: their frame slot already held address and length,
-the `P:` form a `CHARACTER(*)` parameter has; only the "unplaced" rule
-changed (`reachable` in `codegen/debugtable.go`).
+(`ir.DebugSlots`, by symbol): the descriptor of a DEFINED or sized
+array, the past and location slots of a sized member, and the argument
+of a `*` parameter. A slot that the register allocator moved now points
+at its cell (`Slot.Cell`), so the table follows a past slot into its
+register. Strings of computed length needed nothing new. Their frame
+slot already held the address and length, the `P:` form that a
+`CHARACTER(*)` parameter has, and only the "unplaced" rule changed
+(`reachable` in `codegen/debugtable.go`).
 
-On the debugger's side (`pli.go`), `pliStorage` returns a `pliWhere`,
-which can carry a descriptor's address beside the storage's and a bit
-offset (a DEFINED bit string's). `pliDescribed` now takes the element
-size from DSC$W_LENGTH when the table has none (`CHARACTER(*)`
-elements), and walks the strides by columns when DSC$B_AFLAGS has
-FL_COLUMN: a FORTRAN array given to `M(*,*)` shows `M(I,J)` as
-`IA(I,J)`. A sized structure's members with bases are found when the
-structure is (`pliMemberBases`) and used both for `EXAMINE S.X` and for
-`EXAMINE S` member by member.
+On the debugger side (`pli.go`), the changes are as follows:
 
-Two smaller gaps closed with them. A register value of an outer block,
-or of a routine at an outer call level, was read from the CPU, which by
-then held the inner routine's own; `frameRegisters` finds the call level
-whose frame the name is in and reads what that call saved. And DEPOSIT
-to a PICTURE edits the value through `internal/pli/picture`, the leaf
-sema and the tests already use, so the debugger's edit is the
-compiler's.
+- `pliStorage` returns a `pliWhere`, which can carry the address of a
+  descriptor beside that of the storage, and a bit offset (for a
+  DEFINED bit string).
+- `pliDescribed` now takes the element size from DSC$W_LENGTH when the
+  table has none (for `CHARACTER(*)` elements), and walks the strides by
+  columns when DSC$B_AFLAGS has FL_COLUMN. A FORTRAN array passed to
+  `M(*,*)` therefore shows `M(I,J)` as `IA(I,J)`.
+- The members of a sized structure that have bases are found when the
+  structure is found (`pliMemberBases`), and are used both for
+  `EXAMINE S.X` and for `EXAMINE S`, member by member.
 
-How it is tested: `TestDebugTable` (the new places, both modes);
-`TestPLIReach` in `internal/debugger`, a program with every form,
-examined and deposited in both modes, under `/OPTIMIZE` an outer
-routine's register cells reused by the inner one; and
-`TestPLIColumnMajorArgument`, FORTRAN's `%DESCR` of `IA(2:3,4)` given
-to PL/I.
+Two smaller gaps closed at the same time:
 
-Still unplaced: a BASED array of computed bounds and a structure with a
-REFER'd array (their bounds are the object's), and the DEFINED forms
-above.
+- A register value of an outer block, or of a routine at an outer call
+  level, was read from the CPU, which by then held the value of the
+  inner routine. `frameRegisters` now finds the call level whose frame
+  holds the name, and reads what that call saved.
+- DEPOSIT to a PICTURE edits the value through `internal/pli/picture`,
+  the leaf package that sema and the tests already use, so the edit of
+  the debugger is that of the compiler.
 
-### 19.12 Routine names, the file's block, and two loose ends
+**Testing.**
 
-**SET BREAK by a PL/I name.** A PL/I routine's MACRO name is its path
-of PL/I names joined by periods (`DBGP.INNER`, `DBGP.INNER.BEGIN$16`),
-which MACRO's expressions know, but under `SET LANGUAGE PLI` a period
-is a member's, and `INNER` or `BEGIN%16` alone is no MACRO symbol. So
-the debugger's `evalWhole` (`examine.go`), when an expression fails,
-tries `pliRoutineAddress` (`plilines.go`): the R lines' PL/I names,
-the last part of the text the routine's and the parts before it the
-blocks around it, innermost last, the module's name first if given
-(`MODULE\OUTER\INNER`; under PLI, `OUTER.INNER` too). The answer is the
-routine's entry, so SET BREAK, SET TRACE, CANCEL BREAK, /RETURN, and
-EXAMINE/SOURCE all take PL/I's names with no change of their own, and
-the break stops past the prologue as any PL/I routine's does. Two
-blocks may share a name (A's internal X and B's); the one chosen is
-the one PL/I's scope rule finds from where the program is (the current
-block, a block around it, or one either contains), else one in the
-same module, else the first in sorted order: govax's rule, VMS's
-unconfirmed.
+- `TestDebugTable`: the new locations, in both modes.
+- `TestPLIReach` in `internal/debugger`: a program with every form,
+  examined and deposited in both modes, including, under `/OPTIMIZE`,
+  register cells of an outer routine reused by the inner one.
+- `TestPLIColumnMajorArgument`: a FORTRAN `%DESCR` of `IA(2:3,4)` passed
+  to PL/I.
 
-**The file's block.** Phase 133 wrote the declarations outside every
-procedure into each external procedure's part of the table (17.6), the
-reader keeping a name's last line, so a procedure's own `X` hid the
-file's. A member name was another matter: the lookup searched every
-major structure of the block for it, and a file-level `FS.E` beside a
-procedure's `PS.E` made `E` ambiguous where PL/I takes the procedure's.
-The file's declarations are now a block of their own, `$FILE.`
-(`dbgtable.PLIFileBlock`, a name no compiled routine can have, since
-none ends with a period), written once after the statics
-(`writeFileTable`) when the file declares a variable, and named as the
-parent of each external procedure; the ordinary walk from block to
-block does the rest. It has no frame, so only STATIC, BASED,
-CONTROLLED, and DEFINED names are there, which is all a file can
-declare. SHOW SYMBOL names its variables `MODULE\NAME`. A BASED
-variable's pointer and a DEFINED variable's base are now looked up from
-the block's MACRO name with the module's in front
-(`MODULE\DBGP.INNER\P`), not its PL/I name, which two blocks may share.
+The following remain unplaced: a BASED array with computed bounds and a
+structure with a REFER array (their bounds belong to the object), and
+the DEFINED forms listed above.
 
-**STRING's FCB after a GOTO.** A PUT STRING or GET STRING gets an FCB of
-its own from LIB$GET_VM (12.7), given back by `STRING_END`; a GOTO out
-of an ON-unit in the middle of the statement never got there, and the
-FCB (and a GET's field buffer) stayed allocated: 2,856 bytes per
-abandoned statement, as `strgoto` measured. Each string FCB in use is
-now on a list (`STRING_LIST`, linked through a longword past the file
-fields, `STRING_LINK`), holding its statement's state address in
-`FCB_BUSYSTATE`, which a string's FCB had no use for. `STRING_BEGIN`,
-given the starting statement's frame, first gives back every FCB whose
-state is at or below that frame: in the same frame (a statement in a
-frame runs one at a time, so it was left) or in a frame gone. It is
-PLIG$IO_BEGIN's RECURSIO rule for files (12.3), and as there the
-reclaiming waits for the next STRING statement; abandoned FCBs never
-pile up past one per frame. Corpus `strgoto` leaves 50 PUT STRINGs by a
-local GOTO and 50 GET STRINGs by a GOTO out of their procedure, and
-LIB$STAT_VM's bytes in use are unchanged after one more PUT STRING.
+### 19.12 Routine names, the file block, and two remaining defects
 
-**A flaky test.** `TestLinkAgainstGovaxShareableImages` compares
-MAIN2.EXE's header with VMS's, the link time and linker ID masked; once
-it found a difference at 0xA8. Two console tests,
-`TestLink_imageHeaderNames` and `TestMacro_headers`, set
-`dclcmd.BuildVersion`, which every LINK in the process reads, while
-running in parallel with the rest; MAIN2 linked in that window got the
-linker ID `GOVAX V1.0-118`, past the 8 bytes of it the mask covered (it
-began the IHI block at 0x58, not 0x60). Both tests now run in a process
-of their own (`testproc.Isolate`, as `TestFortran_header` already did),
-and the mask covers the whole linker ID.
+**SET BREAK by a PL/I name.** The MACRO name of a PL/I routine is its
+path of PL/I names joined by periods (`DBGP.INNER`,
+`DBGP.INNER.BEGIN$16`), which MACRO expressions recognize. Under
+`SET LANGUAGE PLI`, however, a period introduces a member, and `INNER`
+or `BEGIN%16` alone is not a MACRO symbol. When an expression fails,
+`evalWhole` in the debugger (`examine.go`) therefore tries
+`pliRoutineAddress` (`plilines.go`), which matches against the PL/I
+names of the R lines:
 
-How it is tested: `TestPLIBreakAtRoutineName` (B, BEGIN%14,
-`TWIN\A\X`, `A.X`, CANCEL BREAK, and the twin X chosen from inside B);
-`TestPLIFileLevelScope` (both modes: `E` the procedure's member, the
-file's `FS.E`, `FONLY`, and a BASED variable through a file-level
-pointer, SHOW SYMBOL's form, a DEPOSIT that leaves the file's member
-alone); `TestDebugTableFileBlock` (one file block, two procedures'
-parent); corpus `strgoto`.
+- The last part of the text is the name of the routine, and the parts
+  before it are the blocks around it, innermost last.
+- The name of the module comes first, if given (`MODULE\OUTER\INNER`;
+  under PLI, `OUTER.INNER` also works).
 
-### 19.13 What the errata leave
+The result is the entry of the routine, so SET BREAK, SET TRACE, CANCEL
+BREAK, /RETURN, and EXAMINE/SOURCE all accept PL/I names with no change
+of their own, and the break stops past the prologue, as for any PL/I
+routine. Two blocks may share a name (an internal X in A and another in
+B). The debugger chooses, in order:
 
-Each item is in `planning/PHASE-135 - Errata.md`'s survey, marked where
-it was written. Still `%PLIG-E-NOTIMPL`:
+1. the one that the PL/I scope rule finds from where the program is (the
+   current block, a block around it, or a block that either contains)
+2. otherwise, one in the same module
+3. otherwise, the first in sorted order
 
-- **Computed extents** (A.1): a BASED or CONTROLLED array of strings of
-  computed length; in a structure, a sized member in an array of
-  structures, a union, or a sized array, BASED (without REFER),
-  CONTROLLED, and DEFINED structures' computed members, and `BIT(*)` and
-  `CHARACTER(*) VARYING` members; INITIAL of a BASED array of computed
-  bounds or of a sized structure; arrays of unaligned bit strings of
-  computed or `*` bounds, and REFER's rarer forms (a REFER'd bit or
-  VARYING string, REFER in an array of structures or a union, SIZE of a
-  REFER structure).
-- **Strings of computed length** in a declaration's extents and a DO's
-  limits (A.2.1).
-- **Other forms** (A.2): an ENTRY statement whose RETURNS differs from
-  its procedure's; a pseudovariable as PUT STRING's or GET's target, and
-  PUT STRING to a whole array of computed bounds (each needs a compiler
-  temporary sema can't make without its showing in the map and the
-  table); record I/O's computed ENVIRONMENT Booleans, computed
-  DEFAULT_FILE_NAME and IGNORE_LINE_MARKS in a declaration, `*` and REFER
-  variables as INTO and FROM, and BIT or picture KEYTO targets; a
-  non-integer computed iteration factor.
-- **Extensions**: a cross section as an argument (it needs a descriptor
-  with a stride); IBM's DAYS, DAYSTODATE, SECS, and SECSTODATE; condition
-  prefixes and SIZE; a compound assignment whose target has a function
-  reference in it.
+This is a govax rule; the VMS behavior is unconfirmed.
 
-Measured and left: a `BIT(*)` value's 4 KB temporaries (A.1.9), the PUT
-path's call per item (A.4.3), `/CHECK`'s checks the optimizer could
-prove (A.6.4), and the optimizer's own list (A.6.5). Not planned: the
-terminal's RAB bits and ENVIRONMENT's unused options (A.4.4, A.4.5),
-real DST records and a direct object writer (A.6.6), VMS PLIRTL's
-conventions and FOR$ aliases in FTNRTL (A.7.1, A.7.2: PLI-MANUAL.md's 12.5
-gives the FTN$ names instead). The debugger still can't place a BASED
-array of computed bounds, a REFER'd structure, or the DEFINED forms of
-19.11. COMPLEX, IBM's C1, is Phase 136's. *(Resolved in Phase 136:
-section 20.)*
+**The file block.** Phase 133 wrote the declarations outside every
+procedure into the part of the table for each external procedure
+(section 17.6), and the reader kept the last line for a name, so the
+`X` of a procedure itself hid the `X` of the file. A member name was a
+different matter. The lookup searched every major structure of the block
+for it, so a file-level `FS.E` beside `PS.E` in a procedure made `E`
+ambiguous, where PL/I takes the member of the procedure.
 
+The declarations of the file are now a block of their own, `$FILE.`
+(`dbgtable.PLIFileBlock`, a name that no compiled routine can have,
+because no routine name ends with a period). It is written once, after
+the statics (`writeFileTable`), when the file declares a variable, and
+is named as the parent of each external procedure. The ordinary walk
+from block to block does the rest. The block has no frame, so it holds
+only STATIC, BASED, CONTROLLED, and DEFINED names, which is all that a
+file can declare. SHOW SYMBOL names its variables `MODULE\NAME`. The
+pointer of a BASED variable and the base of a DEFINED variable are now
+looked up from the MACRO name of the block, with the name of the module
+in front (`MODULE\DBGP.INNER\P`), not from its PL/I name, which two
+blocks may share.
+
+**The STRING FCB after a GOTO.** A PUT STRING or GET STRING obtains an
+FCB of its own from LIB$GET_VM (section 12.7), which `STRING_END`
+releases. A GOTO out of an ON-unit in the middle of the statement never
+reached `STRING_END`, so the FCB (and the field buffer of a GET) stayed
+allocated: 2,856 bytes for each abandoned statement, as `strgoto`
+measured. The fix works as follows:
+
+- Each string FCB in use is now on a list (`STRING_LIST`, linked through
+  a longword past the file fields, `STRING_LINK`).
+- Each one holds the address of the state of its statement in
+  `FCB_BUSYSTATE`, which a string FCB had no other use for.
+- `STRING_BEGIN`, given the frame of the starting statement, first
+  releases every FCB whose state is at or below that frame: either in
+  the same frame (statements in one frame run one at a time, so the
+  earlier one was abandoned), or in a frame that no longer exists.
+
+This is the RECURSIO rule of PLIG$IO_BEGIN for files (section 12.3).
+As there, the reclaiming waits for the next STRING statement, so
+abandoned FCBs never accumulate beyond one for each frame. The corpus
+program `strgoto` abandons 50 PUT STRING statements by a local GOTO, and
+50 GET STRING statements by a GOTO out of their procedure, and the bytes
+in use reported by LIB$STAT_VM are unchanged after one more PUT STRING.
+
+**A flaky test.** `TestLinkAgainstGovaxShareableImages` compares the
+header of MAIN2.EXE with that from VMS, with the link time and linker ID
+masked. Once, it found a difference at 0xA8. The cause was as follows:
+
+- Two console tests, `TestLink_imageHeaderNames` and
+  `TestMacro_headers`, set `dclcmd.BuildVersion`, which every LINK in
+  the process reads, while running in parallel with the other tests.
+- MAIN2, linked in that window, received the linker ID
+  `GOVAX V1.0-118`, which extended past the 8 bytes that the mask
+  covered (the mask began the IHI block at 0x58, not 0x60).
+
+Both tests now run in a process of their own (`testproc.Isolate`, as
+`TestFortran_header` already did), and the mask covers the whole linker
+ID.
+
+**Testing.**
+
+- `TestPLIBreakAtRoutineName`: B, BEGIN%14, `TWIN\A\X`, `A.X`, CANCEL
+  BREAK, and the twin X chosen from inside B.
+- `TestPLIFileLevelScope`, in both modes: `E` as the member of the
+  procedure, `FS.E` of the file, `FONLY`, a BASED variable through a
+  file-level pointer, the form of SHOW SYMBOL, and a DEPOSIT that leaves
+  the member of the file unchanged.
+- `TestDebugTableFileBlock`: one file block, as the parent of two
+  procedures.
+- The corpus program `strgoto`.
+
+### 19.13 Remaining work
+
+Each item is in the survey of `planning/PHASE-135 - Errata.md`, marked
+where it was written. The following are still `%PLIG-E-NOTIMPL`:
+
+- **Computed extents** (A.1):
+  - a BASED or CONTROLLED array of strings of computed length
+  - in a structure: a sized member in an array of structures, a union,
+    or a sized array; the computed members of BASED (without REFER),
+    CONTROLLED, and DEFINED structures; and `BIT(*)` and
+    `CHARACTER(*) VARYING` members
+  - INITIAL of a BASED array with computed bounds, or of a sized
+    structure
+  - arrays of unaligned bit strings with computed or `*` bounds
+  - the rarer forms of REFER: a REFER bit or VARYING string, REFER in an
+    array of structures or a union, and SIZE of a REFER structure
+- **Strings of computed length** in the extents of a declaration and in
+  the limits of a DO (A.2.1).
+- **Other forms** (A.2):
+  - an ENTRY statement whose RETURNS type differs from that of its
+    procedure
+  - a pseudovariable as the target of PUT STRING or GET, and PUT STRING
+    to a whole array with computed bounds (each needs a compiler
+    temporary that sema cannot create without its appearing in the map
+    and the table)
+  - in record I/O: computed ENVIRONMENT Booleans, a computed
+    DEFAULT_FILE_NAME or IGNORE_LINE_MARKS in a declaration, `*` and
+    REFER variables as INTO and FROM, and BIT or picture KEYTO targets
+  - a non-integer computed iteration factor
+- **Extensions**:
+  - a cross section as an argument (it needs a descriptor with a stride)
+  - the IBM DAYS, DAYSTODATE, SECS, and SECSTODATE functions
+  - condition prefixes, and SIZE
+  - a compound assignment whose target contains a function reference
+
+The following were measured and left as they are: the 4 KB temporaries
+of a `BIT(*)` value (A.1.9), the call for each item in the PUT path
+(A.4.3), the `/CHECK` checks that the optimizer could prove (A.6.4), and
+the list of the optimizer itself (A.6.5).
+
+The following are not planned:
+
+- the RAB bits of the terminal, and the unused ENVIRONMENT options
+  (A.4.4, A.4.5)
+- real DST records, and a direct object writer (A.6.6)
+- the conventions of the VMS PLIRTL, and FOR$ aliases in FTNRTL (A.7.1,
+  A.7.2; section 12.5 of PLI-MANUAL.md gives the FTN$ names instead)
+
+The debugger still cannot locate a BASED array with computed bounds, a
+REFER structure, or the DEFINED forms of section 19.11. COMPLEX, the IBM
+C1 extension, belongs to Phase 136. *(Resolved in Phase 136: section
+20.)*
 
 ## 20. Complex data
 
-Phase 136 (`planning/PHASE-136 - PLI COMPLEX.md`) took IBM's COMPLEX
-mode into govax's PL/I, FIXED and FLOAT, F to H. The VAX has no complex
-instructions, and govax's FORTRAN already does complex arithmetic by
-splitting each expression into a tree for its real part and one for its
-imaginary part. The PL/I compiler does the same, but one pass earlier,
-for a reason worth seeing.
+Phase 136 (`planning/PHASE-136 - PLI COMPLEX.md`) took the IBM COMPLEX
+mode into the govax PL/I, for FIXED and FLOAT, in formats F to H. The
+VAX has no complex instructions. The govax FORTRAN compiler already
+performs complex arithmetic by splitting each expression into a tree for
+its real part and a tree for its imaginary part. The PL/I compiler does
+the same, but one pass earlier, for a reason worth examining.
 
-### 20.1 A kind of its own
+### 20.1 A separate kind
 
-A complex type is `sema.Complex`, its part's kind in `Type.Part` and the
-part's precision, scale, and format in the usual fields; `Real()` is the
-part's type, `ComplexOf(t)` the complex type of a real one. It could
-have been a flag on the real kinds, and every existing rule would then
-have taken a complex value as arithmetic. Making it a kind of its own
-turns that around: `IsArithmetic` is false for it, so every rule written
-before complex values existed refuses one (`%PLIG-E-COMPLEXUSE`: a
-subscript, a DO's control variable, `<`, MAX's argument) until it is
-taught them, and nothing silently treats a complex value as its real
-part. The rules that are taught use `IsNumeric` (real or complex):
-`numericOperand`, a GET's target, data-directed I/O, the computational
-types. `Size` is twice the part's, `Align` the part's; a structure's
-member is laid out by `storageBits`, which doubles a COMPLEX set's.
+A complex type is `sema.Complex`. The kind of its parts is in
+`Type.Part`, and the precision, scale, and format of the parts are in
+the usual fields. `Real()` returns the type of the parts, and
+`ComplexOf(t)` returns the complex type for a real type.
 
-### 20.2 Sema splits
+Complex could have been a flag on the real kinds, but then every
+existing rule would have treated a complex value as arithmetic. Making
+it a separate kind reverses that:
 
-FIXED arithmetic is where the work is in this compiler: derived
-precisions, scale factors lined up, constants folded exactly, overflow
-checked. All of it lives in sema's `arithmetic` (the result-type table,
-`arith.go`) and the IR's FIXED lowering. Splitting complex values in the
-IR would have meant doing all of that again for the parts. So sema's
-`complex.go` splits them, with its own `arithmetic`: a complex
-expression is one of
+- `IsArithmetic` is false for it, so every rule written before complex
+  values existed rejects one (`%PLIG-E-COMPLEXUSE`: for a subscript, the
+  control variable of a DO, `<`, or an argument of MAX) until the rule
+  is extended. Nothing silently treats a complex value as its real part.
+- The rules that are extended use `IsNumeric` (real or complex):
+  `numericOperand`, the target of a GET, data-directed I/O, and the
+  computational types.
+- `Size` is twice the size of the part, and `Align` is that of the part.
+  A member of a structure is laid out by `storageBits`, which doubles
+  the size for a COMPLEX attribute set.
 
-- a **place**, a variable, element, or function's value, whose parts are
-  `Part` nodes (the place, and the place moved one part along);
-- a **`Pair`**, two real expressions, each exactly the part type;
-- a **`ComplexOp`**, a FLOAT quotient, a power, or a function MTHRTL
-  computes, which the IR calls into a temporary.
+### 20.2 Splitting in sema
 
-`parts(e)` gives any arithmetic value's two parts (a real one's being it
-and a 0 of its type), and `complexArith` builds the formulas of IBM's
-24th page from them: `(a*c - b*d, b*c + a*d)` is two calls of
-`arithmetic` on two of `arithmetic`, each typed, converted, and folded as
-any real product is. A part used twice is `reusable`: a constant or a
-variable's part as it is, anything else `Shared`, computed once
-(`Shared` was the power's, Phase 123). So `38+27I` folds to a `Pair` of
-two constants without a line of complex folding code, and `K * L` of two
-COMPLEX FIXED BINARY(15) values types its parts BIN(31) by the real
-rule. Only a FLOAT quotient (`foldComplexDiv`, OTS$DIVCx's step form) and
-a constant integer power (`foldComplexPower`, `PowerBySquaring` of the
-step forms) need folding code of their own.
+FIXED arithmetic is where the work lies in this compiler: derived
+precisions, scale factors lined up, constants folded exactly, and
+overflow checked. All of it lives in the `arithmetic` function of sema
+(the result-type table, `arith.go`) and in the FIXED lowering of the IR.
+Splitting complex values in the IR would have meant doing all of that
+again for the parts. `complex.go` in sema therefore splits them, with
+its own `arithmetic`. A complex expression is one of the following:
 
-The built-ins (`complexfns.go`) are small for the same reason: REAL and
-IMAG are `parts`; CONJG a `Pair` with one part negated; COMPLEX a `Pair`
-of two converted arguments; ABS a `BuiltinCall` of FnAbs whose argument
-is complex. SINH, COSH, TAN, TANH, ATANH, and ATAN, which MTHRTL has for
-no format, are trees of real built-ins and complex operations
-(`complexFunction`), so they work in F, D, G, and H at once.
+- a **place**: a variable, an element, or the value of a function, whose
+  parts are `Part` nodes (the location, and the location moved one part
+  along)
+- a **`Pair`**: two real expressions, each exactly of the part type
+- a **`ComplexOp`**: a FLOAT quotient, a power, or a function that
+  MTHRTL computes, which the IR calls into a temporary
 
-`REAL(Z) = 1` is a `Part` as an assignment's target; sema's target
-analysis takes a `Part` of a writable variable or element
+`parts(e)` returns the two parts of any arithmetic value (for a real
+value, the value itself and a 0 of its type). `complexArith` builds the
+formulas on page 24 of the IBM manual from them. For example,
+`(a*c - b*d, b*c + a*d)` is two calls of `arithmetic` on two calls of
+`arithmetic`, each typed, converted, and folded as any real product is.
+A part that is used twice must be `reusable`: a constant, or a part of
+a variable, is used as it is, and anything else is `Shared`, computed
+once (`Shared` was introduced for powers, in Phase 123).
+
+As a result, `38+27I` folds to a `Pair` of two constants without a line
+of complex folding code, and `K * L`, for two COMPLEX FIXED BINARY(15)
+values, types its parts as BIN(31) by the real rule. Only a FLOAT
+quotient (`foldComplexDiv`, the step form of OTS$DIVCx) and a constant
+integer power (`foldComplexPower`, `PowerBySquaring` of the step forms)
+need folding code of their own.
+
+The built-in functions (`complexfns.go`) are small for the same reason:
+
+- REAL and IMAG are `parts`.
+- CONJG is a `Pair` with one part negated.
+- COMPLEX is a `Pair` of two converted arguments.
+- ABS is a `BuiltinCall` of FnAbs whose argument is complex.
+- SINH, COSH, TAN, TANH, ATANH, and ATAN, which MTHRTL does not provide
+  in any format, are trees of real built-in functions and complex
+  operations (`complexFunction`), so they work in F, D, G, and H at
+  once.
+
+`REAL(Z) = 1` has a `Part` as the target of an assignment. The target
+analysis of sema accepts a `Part` of a writable variable or element
 (`partTarget`).
 
 ### 20.3 The IR: places and calls
 
-The IR has no complex statements. A complex value's place is a `Mem` of
-the whole; `partPlace` moves it one part along, and the code generator's
-indexed mode multiplies an element's index by the element's size, so an
-element's imaginary part needs nothing new. `storeComplex` stores a
-`Pair` part by part through `Placed`, an IR-made node that names a place
-already worked out (an element's index computed once, `steady`): when
-neither part is a constant, the real part goes into a temporary first,
-then the imaginary part into the target, then the temporary, so
-`Z = Z * W` reads Z's old real part; a constant part is stored last,
-since it reads nothing. A place of the same type is copied whole (MOVC3),
-of another type part by part, each converted (`convertedTo`).
-`forgetShared` drops the `Shared` values a complex store computed, so a
-tree lowered twice computes them twice.
+The IR has no complex statements. The location of a complex value is a
+`Mem` for the whole value, and `partPlace` moves it one part along. The
+indexed mode of the code generator multiplies the index of an element by
+the size of the element, so the imaginary part of an element needs
+nothing new.
 
-The calls reuse two statements. `ir.Floating` has a `Complex` flag, which
-doubles its `Size`; a complex `Power` is an OTS$ routine of complex
-values by value (OTS$DIVC, OTS$POWCJ and their kind, the parts pushed
-with MOVQ or MOVO, the result from R0 and up), and a complex `MathCall`
-one by reference (MTH$CSQRT returns R0:R1, MTH$CGSQRT and PLIGRTL's H
-routines through a hidden first argument: a result over 8 bytes). The
-optimizer sizes a floating operand by `Size` too (`floatPlace`), so a
-store of a complex value's imaginary part isn't taken for dead.
-`MathCall.Long` passes PLIG$CHPOWJ's integer exponent by reference.
+`storeComplex` stores a `Pair` part by part, through `Placed`, a node
+that the IR creates to name a location already computed (with the index
+of an element computed once, `steady`):
 
-### 20.4 PLIGRTL's part
+- When neither part is a constant, the real part goes into a temporary
+  first, then the imaginary part goes into the target, and then the
+  temporary does, so that `Z = Z * W` reads the old real part of Z.
+- A constant part is stored last, because it reads nothing.
+- A location of the same type is copied whole (MOVC3), and one of
+  another type is copied part by part, with each part converted
+  (`convertedTo`).
 
-`PLIRTL_COMPLEX.MAR` has what MTHRTL lacks: the H_floating routines
-(PLIG$DIVCH, CHABS, CHSQRT, CHEXP, CHLOG, CHSIN, CHCOS, CHPOWJ, CHPOW),
-FTNRTL's FTN$CH routines' instructions in the same order, and
-PLIG$CPOWF, D, G, and H, which settle IBM's rules for a base of 0 before
-calling OTS$POWCC's kind. `TestPLIComplexHAccuracy` runs each H routine
-beside MTHRTL's G one and measures both against a 400-bit model
-(`mthfn`'s big-number functions).
+`forgetShared` drops the `Shared` values that a complex store computed,
+so a tree lowered twice computes them twice.
 
-Conversions and stream items take a descriptor of govax's own class 192:
-a header longword, then each part's class SD descriptor (`complexItem`
-builds it in the frame from the parts' prototypes). `PLIG$CVT_TEXT` and
-`PLIG$IO_PUT` call `PLIG$$COMPLEX_TEXT` for IBM's text, the real part's
-characters, the imaginary part's signed, and I, right-justified in twice
-the real part's width and one; `PLIG$CVT_FROM_TEXT` splits a string at
-its central sign (`COMPLEX_FROM_TEXT`) and reads each part, and given a
-real target keeps only the real part (`REAL_ONLY`). sema's
-`ComplexTextForm` and `SplitComplex` are the same rules for constants. A
-complex FIXED BINARY target is read through a complex FIXED DECIMAL(31)
-temporary, as a real FIXED BINARY one is through packed decimal.
+The calls reuse two statements. `ir.Floating` has a `Complex` flag,
+which doubles its `Size`.
 
-### 20.5 EDIT's C item, and the debugger
+- A complex `Power` calls an OTS$ routine with complex values passed by
+  value (OTS$DIVC, OTS$POWCJ, and related routines), with the parts
+  pushed by MOVQ or MOVO, and the result returned in R0 and up.
+- A complex `MathCall` calls a routine with arguments by reference.
+  MTH$CSQRT returns its result in R0:R1, while MTH$CGSQRT and the H
+  routines of PLIGRTL return it through a hidden first argument (for a
+  result over 8 bytes).
 
-EDIT needed no library change. IBM's `C(x)` or `C(x,y)` is parsed as a
-format item holding its items, and sema makes it a group of two, the one
-item twice or the two in order (`complexFormat`); the IR gives a complex
-item's parts to the next two data items as two real items (`ioEdit`,
-`putParts`, `getScalar`'s split). LIST and DATA go through the class 192
-descriptor, so their text is the conversion's.
+The optimizer also sizes a floating operand by `Size` (`floatPlace`), so
+a store of the imaginary part of a complex value is not mistaken for a
+dead store. `MathCall.Long` passes the integer exponent of PLIG$CHPOWJ by
+reference.
 
-The debug table's type word is X and the part's (`XFLG`, `XFD7,2`); the
-debugger reads such a variable as its part's type twice (`pliPart`) and
-shows `re+imI`, and DEPOSIT splits its text by `SplitComplex`'s rule.
+### 20.4 PLIGRTL support
 
-### 20.6 What is left
+`PLIRTL_COMPLEX.MAR` provides what MTHRTL lacks:
 
-Complex pictures (IBM allows a COMPLEX picture; VAX-11 PL/I's pictures
-are FIXED DECIMAL only); complex arguments of the built-ins A.5 of the
-phase doc doesn't list (ADD, MAX, PRECISION, ...); folding the
-mathematical functions of complex constants (`mthfn` has no complex
-model). TAN, TANH and their kin of a complex value overflow where their
-COSH or SINH of twice the imaginary part does, even though the value
-tends to ±i; IBM's FIXED quotient overflows where its denominator does.
+- the H_floating routines (PLIG$DIVCH, CHABS, CHSQRT, CHEXP, CHLOG,
+  CHSIN, CHCOS, CHPOWJ, CHPOW), with the same instructions, in the same
+  order, as the FTN$CH routines of FTNRTL
+- PLIG$CPOWF, D, G, and H, which apply the IBM rules for a base of 0
+  before calling the corresponding OTS$POWCC routine
 
-## 21. On a real VAX
+`TestPLIComplexHAccuracy` runs each H routine beside the corresponding G
+routine of MTHRTL, and measures both against a 400-bit model (the
+big-number functions of `mthfn`).
 
-govax had no VAX-11 PL/I to compare its compiler with, so the corpus's
-expected output was worked by hand from the manuals. What *can* be
-checked against a real VAX is everything after the compiler: whether the
-MACRO it writes means, to VMS's own MACRO and LINK, what it means to
-govax's; whether PLIGRTL, assembled and linked there, works on VMS's RMS,
-condition handling, LIBRTL, MTHRTL, and OTS$; and whether govax's CPU
-runs it all as a VAX does. That is `testdata/pli137`, built as FORTRAN's
-rounds were (`testdata/ftn86`, `testdata/f90r`).
+Conversions and stream items use a descriptor of a govax class, 192: a
+header longword, followed by the class SD descriptor of each part
+(`complexItem` builds it in the frame from the prototypes of the parts).
+
+- `PLIG$CVT_TEXT` and `PLIG$IO_PUT` call `PLIG$$COMPLEX_TEXT` for the
+  IBM text form: the characters of the real part, the signed characters
+  of the imaginary part, and I, right-justified in a width of twice the
+  width of the real part, plus one.
+- `PLIG$CVT_FROM_TEXT` splits a string at its central sign
+  (`COMPLEX_FROM_TEXT`) and reads each part. Given a real target, it
+  keeps only the real part (`REAL_ONLY`).
+- `ComplexTextForm` and `SplitComplex` in sema apply the same rules to
+  constants.
+
+A complex FIXED BINARY target is read through a complex FIXED
+DECIMAL(31) temporary, as a real FIXED BINARY target is read through
+packed decimal.
+
+### 20.5 The EDIT C format item, and the debugger
+
+EDIT needed no change to the library. The IBM `C(x)` or `C(x,y)` item
+is parsed as a format item that holds its items, and sema makes it a
+group of two: the one item twice, or the two items in order
+(`complexFormat`). The IR gives the parts of a complex item to the next
+two data items as two real items (`ioEdit`, `putParts`, and the split in
+`getScalar`). LIST and DATA go through the class 192 descriptor, so
+their text is that of the conversion.
+
+The type word in the debug table is X followed by the type of the part
+(`XFLG`, `XFD7,2`). The debugger reads such a variable as two values of
+the type of its part (`pliPart`) and displays `re+imI`, and DEPOSIT
+splits its text by the rule of `SplitComplex`.
+
+### 20.6 Remaining work
+
+- Complex pictures. (IBM allows a COMPLEX picture; VAX-11 PL/I pictures
+  are FIXED DECIMAL only.)
+- Complex arguments of the built-in functions that section A.5 of the
+  phase doc does not list (ADD, MAX, PRECISION, ...).
+- Folding the mathematical functions of complex constants (`mthfn` has
+  no complex model).
+
+Two known limits remain. TAN, TANH, and related functions of a complex
+value overflow where their COSH or SINH of twice the imaginary part
+overflows, even though the value tends to ±i. The IBM FIXED quotient
+overflows where its denominator does.
+
+## 21. Validation on a real VAX
+
+govax had no VAX-11 PL/I to compare its compiler with, so the expected
+output of the corpus was worked out by hand from the manuals. What *can*
+be checked against a real VAX is everything after the compiler:
+
+- whether the MACRO that the compiler writes means the same thing to the
+  VMS MACRO assembler and linker as it does to those of govax
+- whether PLIGRTL, assembled and linked there, works with the VMS RMS,
+  condition handling, LIBRTL, MTHRTL, and OTS$
+- whether the govax CPU runs it all as a VAX does
+
+`testdata/pli137` performs that check. It is built in the same way as
+the FORTRAN rounds (`testdata/ftn86`, `testdata/f90r`).
 
 **The volume.** `gen.go` writes `exchange.cmd`, a console script that
-makes an RD54-sized volume with govax: PLIGRTL's 19 MACRO sources; the
-corpus's sources in `[PLI]`; each of its programs and the optimizer's
-kernels compiled by govax's PLI with `/MACRO/NOOBJECT` into a directory
-of its own, once with `/OPTIMIZE` (`[NAME]`) and once without
-(`[NAMEN]`), with the files the program reads; the programs of several
-modules (their FORTRAN modules compiled by govax's FORTRAN) and the
-variants' builds likewise; and PCALC, both ways, with fcalc's scripts.
-Only `.MAR` files go to the VAX: no govax object or image runs there.
+creates an RD54-sized volume with govax. The volume holds:
 
-**The procedure.** `PLI137.COM` builds PLIGRTL with VMS's MACRO and LINK
-(LINK without `/NOSYSLIB`, VMS's IMAGELIB giving LIBRTL's symbols),
-defines the logical name `PLIGRTL` for it, then builds and runs PCALC and
-every program against it, a section of the log for each, `==== NAME` at
-its head: the assembly's and link's messages (there should be none), the
-program's output, and `$STATUS`. `copyout.cmd` brings back the log, and
-PLIGRTL's and PCALC's objects for a byte-for-byte look at what VMS's
-MACRO made of the same sources.
+- the 19 MACRO sources of PLIGRTL
+- the sources of the corpus, in `[PLI]`
+- each corpus program and each optimizer kernel, compiled by the govax
+  PLI command with `/MACRO/NOOBJECT` into a directory of its own, once
+  with `/OPTIMIZE` (`[NAME]`) and once without (`[NAMEN]`), together
+  with the files that the program reads
+- the programs of several modules (with their FORTRAN modules compiled
+  by the govax FORTRAN compiler), and the builds of the variants, in the
+  same way
+- PCALC, compiled both ways, with the fcalc scripts
+
+Only `.MAR` files go to the VAX; no govax object or image runs there.
+
+**The procedure.** `PLI137.COM` does the following:
+
+1. builds PLIGRTL with the VMS MACRO assembler and linker (LINK without
+   `/NOSYSLIB`, so that the VMS IMAGELIB supplies the LIBRTL symbols)
+2. defines the logical name `PLIGRTL` for it
+3. builds and runs PCALC and every program against it
+
+Each program has a section of the log, headed `==== NAME`, with the
+messages from the assembly and the link (there should be none), the
+output of the program, and `$STATUS`. `copyout.cmd` copies back the log,
+and the objects of PLIGRTL and PCALC, for a byte-for-byte comparison
+with what the VMS MACRO assembler generated from the same sources.
 
 **The rehearsal.** `TestPLI137Procedure` (`internal/console`) runs the
-same volume and procedure on govax: it builds in under 3 seconds, the
-procedure runs in about 16. Each program's section is held to its
-`name.out`. A log file isn't a terminal, and 87 of the 364 runs differ
-for that alone, in three ways that `pli137FileDifferences` names, each
-with a check of what must still hold: SYSPRINT is 132 columns writing a
-file, not the test terminal's 80 (the same text, its blanks and line
-ends aside); a PUT's line goes to a file when it ends, so the line a
-condition interrupts is written at image exit, after the condition's
-messages (the same lines, in another order); and a prompt isn't written
-to a file.
+same volume and procedure on govax. The volume builds in under 3
+seconds, and the procedure runs in about 16. The section for each
+program is checked against its `name.out`. A log file is not a
+terminal, and 87 of the 364 runs differ for that reason alone, in three
+ways that `pli137FileDifferences` names. Each comes with a check of what
+must still hold:
 
-**What it found.** The round ran three times on VMS 7.1 (a simh VAX
-8600), Phase 137's log has each, and `TestPLI137Oracle` holds govax's log
-to the last (`vax/round3`). PLIGRTL assembled and linked with no message
-each time, and every program built. The compiler's MACRO meant the same
-to VMS's MACRO as to govax's; what the rounds found was in PLIGRTL and
-in govax's VMS:
+| Difference | Reason | What must still hold |
+| --- | --- | --- |
+| Line width | SYSPRINT is 132 columns when writing a file, not the 80 of the test terminal | The same text, apart from blanks and line ends |
+| Line order | A PUT writes its line to a file when the line ends, so a line that a condition interrupts is written at image exit, after the messages of the condition | The same lines, in another order |
+| Prompts | A prompt is not written to a file | — |
 
-- **A GOTO out of an ON-unit** unwound too far. VMS's `$UNWIND` doesn't
-  count the frames between a handler and its establisher while a second
-  condition is active (the Internals book, 4.4.5), and no depth can stop
-  in the establisher itself (4.4.6). govax's `$UNWIND` now counts as VMS's,
-  and PLIG$$UNWIND_TO unwinds in two steps: the ON-unit's frames back to
-  CALL_UNIT, then from inside the first handler out to the label.
-- **A file's name in a message** is `!AD` in PLIMSG's texts, a length
-  and an address: a file condition's signal now carries both.
+**Findings.** The round ran three times on VMS 7.1 (a simh VAX 8600).
+The log of Phase 137 records each run, and `TestPLI137Oracle` checks the
+govax log against the last (`vax/round3`). PLIGRTL assembled and linked
+with no message each time, and every program built. The MACRO from the
+compiler meant the same to the VMS MACRO assembler as to that of govax.
+What the rounds found was in PLIGRTL and in the govax VMS:
+
+- **A GOTO out of an ON-unit** unwound too far. The VMS `$UNWIND` does
+  not count the frames between a handler and its establisher while a
+  second condition is active (the Internals book, 4.4.5), and no depth
+  can stop in the establisher itself (4.4.6). The govax `$UNWIND` now
+  counts as VMS does, and PLIG$$UNWIND_TO unwinds in two steps: first
+  the frames of the ON-unit, back to CALL_UNIT, and then from inside the
+  first handler out to the label.
+- **The name of a file in a message** is `!AD` in the PLIMSG texts, a
+  length and an address. The signal of a file condition now carries
+  both.
 - **ALLOCATE with an OFFSET to set** stored the address unconverted,
-  which govax's memory forgave and VMS's didn't.
-- **A condition raised in an ON-unit the main procedure established**
-  skips the main procedure's frame in VMS's search (4.3.3), and with it
-  PLIG$MAIN_HANDLER's defaults: an ENDPAGE there was a warning and a
-  traceback. NESTED_HANDLER now does the defaults that go on (ENDPAGE,
-  FINISH, NAME) itself.
-- **RMS's block reads** stop RAB$W_RSZ at the end of file's byte, though
-  the transfer is whole blocks: a short last block is a short record, so
-  READ of it into a `CHARACTER(512)` is ERROR. govax's RMS had given 512;
-  `testdata/pli137/blk137.mar` is the probe.
+  which the govax memory tolerated and the VMS memory did not.
+- **A condition raised in an ON-unit that the main procedure
+  established** skips the frame of the main procedure in the VMS search
+  (4.3.3), and with it the defaults of PLIG$MAIN_HANDLER: an ENDPAGE
+  there produced a warning and a traceback. NESTED_HANDLER now applies
+  the defaults that continue execution (ENDPAGE, FINISH, NAME) itself.
+- **RMS block reads** set RAB$W_RSZ to stop at the end-of-file byte,
+  although the transfer is whole blocks. A short last block is a short
+  record, so a READ of it into a `CHARACTER(512)` raises ERROR. The govax
+  RMS had returned 512. The probe is `testdata/pli137/blk137.mar`.
 
-What still differs is `pli137VMSDifferences`'s, each with its reason:
-govax's own names VMS hasn't (FTN$SECNDS, GOVAX-I-NOGENERATION), the
-traceback's routine names (govax's MACRO takes the compiler's, VMS's the
-MACRO labels), a PC inside PLIGRTL, TYPE of a print file into a batch log
-(DEVIATIONS.md), and two last bits of H_floating within Phase 77's
-limits. A PL/I message is compared by its identification alone: VMS's
-texts are PLIMSG's, govax's its own.
+What still differs is listed in `pli137VMSDifferences`, each with its
+reason:
+
+- names that govax has and VMS does not (FTN$SECNDS,
+  GOVAX-I-NOGENERATION)
+- the routine names in a traceback (the govax MACRO assembler takes
+  the names from the compiler; the VMS assembler takes the MACRO labels)
+- a PC inside PLIGRTL
+- TYPE of a print file into a batch log (DEVIATIONS.md)
+- the last two bits of H_floating results, within the limits of Phase 77
+
+A PL/I message is compared by its identification alone: the VMS texts
+come from PLIMSG, and the govax texts are its own.
 
 ## 22. A map of the source
 
-Where each part of the PL/I program lives, for a reader who wants to find
-the code a section describes.
+This section lists where each part of the PL/I program lives, so that
+you can find the code that a section describes.
 
-**The compiler**, `internal/pli`, a package per pass, each with a
-`doc.go`:
+**The compiler** is `internal/pli`, with a package for each pass, and a
+`doc.go` in each package:
 
 | Package | What it holds |
 | --- | --- |
-| `pli` | The driver (`compile.go`: `Compile`), the listing's inputs (`listinginput.go`, `mapinput.go`, `machinecode.go`), and the compiler's own checks (`check.go`) |
+| `pli` | The driver (`compile.go`: `Compile`), the inputs to the listing (`listinginput.go`, `mapinput.go`, `machinecode.go`), and the checks of the compiler itself (`check.go`) |
 | `pli/source` | The source pass: reading text, lines, and `%INCLUDE` (section 3) |
-| `pli/prep` | The preprocessor: its declarations, expressions, procedures, `%ACTIVATE`, `%IF`, `%DO`, and listings controls (section 6) |
+| `pli/prep` | The preprocessor: its declarations, expressions, procedures, `%ACTIVATE`, `%IF`, `%DO`, and listing controls (section 6) |
 | `pli/lex` | Tokens |
 | `pli/ast`, `pli/parse` | The syntax tree, and the parser: declarations, statements, expressions, and I/O statements |
-| `pli/sema` | Names and types: scope (`scope.go`), declarations and attributes (`decl.go`, `attrs.go`, `structures.go`, `arrays.go`), storage (`storage.go`, `pointers.go`, `areas.go`, `defined.go`, `refer.go`, `sized.go`), arithmetic and conversion (`arith.go`, `convert.go`, `power.go`, `complex.go`), the built-ins (`builtins.go` and its kin), conditions, stream and record I/O (`stream.go`, `format.go`, `record.go`, `files.go`, `environment.go`, `datadirected.go`), and IBM's extensions (`arrayexpr.go`, `ibmstrings.go`, `ibmints.go`) |
-| `pli/strfn` | The string built-ins' one definition, which the preprocessor and sema's folding share |
-| `pli/picture` | Pictures: their rules, what one edits, and a value extracted from its characters, for sema's folding and the block PLIGRTL edits by |
+| `pli/sema` | Names and types: scope (`scope.go`), declarations and attributes (`decl.go`, `attrs.go`, `structures.go`, `arrays.go`), storage (`storage.go`, `pointers.go`, `areas.go`, `defined.go`, `refer.go`, `sized.go`), arithmetic and conversion (`arith.go`, `convert.go`, `power.go`, `complex.go`), the built-in functions (`builtins.go` and related files), conditions, stream and record I/O (`stream.go`, `format.go`, `record.go`, `files.go`, `environment.go`, `datadirected.go`), and the IBM extensions (`arrayexpr.go`, `ibmstrings.go`, `ibmints.go`) |
+| `pli/strfn` | The single definition of the string built-in functions, which the preprocessor and constant folding in sema share |
+| `pli/picture` | Pictures: their rules, what a picture edits, and a value extracted from its characters, for constant folding in sema and for the block that PLIGRTL edits by |
 | `pli/ir` | The lowering to the IR, a `lower*.go` for each part of the language: statements, expressions, decimal and floating arithmetic, strings and bits, arrays (whole, sized, `*`, array expressions), structures, calls, conditions, stream, record, and data-directed I/O, pictures, complex values, and `/CHECK` |
-| `pli/opt` | `/OPTIMIZE`'s passes over the IR: forwarding, common subexpressions, invariant code, strength reduction, dead code, registers (section 15) |
-| `pli/codegen` | MACRO from the IR: routines and frames, statics, expressions, decimal and floating code, powers, conversions, the source as comments, and the debugger's table (`debugtable.go`) |
+| `pli/opt` | The `/OPTIMIZE` passes over the IR: forwarding, common subexpressions, invariant code, strength reduction, dead code, registers (section 15) |
+| `pli/codegen` | MACRO from the IR: routines and frames, statics, expressions, decimal and floating code, powers, conversions, the source as comments, and the debugger table (`debugtable.go`) |
 | `pli/listing` | The listing: source, levels, replacements, the storage map, the cross reference, and machine code |
-| `pli/diag` | The messages, one table |
-| `pli/sysdef` | The definition modules (`$SSDEF` and the rest), and the system services' and routines' declarations, generated from govax's tables |
+| `pli/diag` | The messages, in one table |
+| `pli/sysdef` | The definition modules (`$SSDEF` and the rest), and the declarations of the system services and routines, generated from the govax tables |
 
-**Shared with FORTRAN**: `internal/macgen` (the MACRO writer, the
-instruction list, and the branch passes), `internal/flow` (the control
-flow graph, dominators, and loops), `internal/mthrtl/mthfn` (the
-mathematical functions' arithmetic, which constant folding uses),
-`internal/rtlbuild` (the run-time libraries' build), and
-`internal/builtinimage` (the images built into govax).
+**Shared with FORTRAN**:
 
-**PLIGRTL**, `internal/plirtl`: `mar/plirtl_*.mar`, the library's
-modules (vector, control, stream, convert, bits, picture, string,
-storage, condition, goto, file, print, getlist, edit, record, env,
-filebif, data, complex); `plirtl.opt`, the options file; `build` and
-`mkplirtl`, the build `go generate` runs; `plirtl.exe`, the committed
-image. Its messages are VMS's `PLI$_` values with govax's texts
+| Package | What it holds |
+| --- | --- |
+| `internal/macgen` | The MACRO writer, the instruction list, and the branch passes |
+| `internal/flow` | The control flow graph, dominators, and loops |
+| `internal/mthrtl/mthfn` | The arithmetic of the mathematical functions, which constant folding uses |
+| `internal/rtlbuild` | The build of the run-time libraries |
+| `internal/builtinimage` | The images built into govax |
+
+**PLIGRTL** is `internal/plirtl`:
+
+- `mar/plirtl_*.mar`: the modules of the library (vector, control,
+  stream, convert, bits, picture, string, storage, condition, goto,
+  file, print, getlist, edit, record, env, filebif, data, complex)
+- `plirtl.opt`: the options file
+- `build` and `mkplirtl`: the build that `go generate` runs
+- `plirtl.exe`: the committed image
+
+Its messages are the VMS `PLI$_` values with govax texts
 (`internal/vmsdef/plimessages.go`).
 
-**The command and the tools around it**: `internal/dclcmd/pli.go` (the
-PLI command: sources, `%INCLUDE`'s files, outputs) and `pliobject.go`
-(the object, by govax's MACRO in memory); `cmd/govax/grammar.go`'s
-`pliCmd` (`govax pli`); the debugger's PL/I language,
-`internal/debugger/pli.go` and `plilines.go`; HELP PLI,
-`internal/bootdata/files/help/pli.hlp`.
+**The command and the tools around it**:
 
-**PCALC**, `internal/pcalc`: `src/`, its sources and include files in
-`compiles.txt`'s order; `build` and `mkpcalc`, its build; `pcalc.exe`,
-the committed image; `buildpcalc.com`, the procedure on the system
-volume.
+- `internal/dclcmd/pli.go`: the PLI command (sources, `%INCLUDE` files,
+  and outputs)
+- `internal/dclcmd/pliobject.go`: the object, assembled by the govax
+  MACRO assembler in memory
+- `pliCmd` in `cmd/govax/grammar.go`: the `govax pli` subcommand
+- `internal/debugger/pli.go` and `plilines.go`: the PL/I language of the
+  debugger
+- `internal/bootdata/files/help/pli.hlp`: HELP PLI
 
-**The tests.** Each pass's package has its own; the end-to-end ones are
-in `internal/console`: `pliprograms_test.go` (the corpus,
-`testdata/pli`, its `modules` and `variants`, and the kernels,
-`testdata/opt131/kernels`), `pcalc_test.go` and its kin (PCALC on fcalc's
-scripts, `testdata/fcalc`, and its own, `testdata/pcalc`), `plirtl_test.go`
-(PLIGRTL's routines), and the probes' oracles: `pli130_test.go`,
-`pli135_test.go`, and `pli137_test.go` (the VMS round), their probes in
-`testdata/pli130`, `pli135`, and `pli137`; `testdata/pli127` is the probe
-that gave the `PLI$_` values. `tools/testtimes`
-holds every PL/I subtest under 30 seconds.
+**PCALC** is `internal/pcalc`:
+
+- `src/`: its sources and include files, in the order of `src/compiles.txt`
+- `build` and `mkpcalc`: its build
+- `pcalc.exe`: the committed image
+- `buildpcalc.com`: the build procedure on the system volume
+
+**The tests.** The package for each pass has its own tests. The
+end-to-end tests are in `internal/console`:
+
+- `pliprograms_test.go`: the corpus (`testdata/pli`, with its `modules`
+  and `variants`) and the kernels (`testdata/opt131/kernels`)
+- `pcalc_test.go` and related files: PCALC on the fcalc scripts
+  (`testdata/fcalc`) and on its own (`testdata/pcalc`)
+- `plirtl_test.go`: the PLIGRTL routines
+- the probe oracles `pli130_test.go`, `pli135_test.go`, and
+  `pli137_test.go` (the VMS round), with their probes in
+  `testdata/pli130`, `pli135`, and `pli137`
+
+`testdata/pli127` is the probe that supplied the `PLI$_` values.
+`tools/testtimes` keeps every PL/I subtest under 30 seconds.
