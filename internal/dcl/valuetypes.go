@@ -32,15 +32,13 @@ type ParseOptions struct {
 }
 
 // readQuoted reads a $QUOTED_STRING value: a string in quotation marks,
-// "" standing for one inside it, returned with its quotation marks.
-// Anything else is CLI$_IVVALU (unconfirmed: VMS's message for an
-// unquoted one is the probe's P3).
+// "" standing for one inside it, returned with its quotation marks; or,
+// without them, a plain value, as VMS 7.1 took one (the probe's T23,
+// "bare" giving "BARE").
 func readQuoted(s string) (token, rest string, err error) {
 	s = strings.TrimLeft(s, " \t")
 	if !strings.HasPrefix(s, `"`) {
-		segment, _, _ := readValueToken(s)
-
-		return "", "", vmserrors.NewSegment(vmserrors.CLI_IVVALU, segment)
+		return readValueToken(s)
 	}
 
 	for i := 1; i < len(s); i++ {
@@ -61,14 +59,12 @@ func readQuoted(s string) (token, rest string, err error) {
 }
 
 // readParenValue reads a $PARENTHESIZED_VALUE: "(" to its matching
-// ")", quoted text skipped, returned with its parentheses. Anything else
-// is CLI$_NOPAREN.
+// ")", quoted text skipped, returned with its parentheses; or, without
+// them, a plain value, as VMS 7.1 took one (the probe's T25).
 func readParenValue(s string) (token, rest string, err error) {
 	s = strings.TrimLeft(s, " \t")
 	if !strings.HasPrefix(s, "(") {
-		segment, _, _ := readValueToken(s)
-
-		return "", "", vmserrors.NewSegment(vmserrors.CLI_NOPAREN, segment)
+		return readValueToken(s)
 	}
 
 	end, ok := matchingParen(s)
@@ -136,8 +132,10 @@ func readDCLExpression(s string, paren bool) (token, rest string, err error) {
 
 // parseNumber reads a $NUMBER: a decimal integer, or one in octal or
 // hexadecimal after %O or %X (%D is decimal), with an optional sign
-// before it. A bad one is CLI$_NUMBER, its segment the value. Whether VMS
-// takes a sign is unconfirmed (P3).
+// before it (VMS 7.1 took "-5", T04). A bad one is CLI$_NUMBER, its
+// segment the value (T05); digits followed by something that isn't one,
+// a letter or a digit, CLI$_PARMDEL, its segment what follows ("1+2"
+// gave \+2\, T06).
 func parseNumber(token string) (int64, error) {
 	text, negative := token, false
 
@@ -159,6 +157,15 @@ func parseNumber(token string) (int64, error) {
 		}
 
 		text = text[2:]
+	}
+
+	end := 0
+	for end < len(text) && isSymbolChar(text[end]) && text[end] != '$' && text[end] != '_' {
+		end++
+	}
+
+	if end > 0 && end < len(text) {
+		return 0, vmserrors.NewSegment(vmserrors.CLI_PARMDEL, text[end:])
 	}
 
 	n, err := strconv.ParseUint(text, base, 32)
@@ -204,23 +211,29 @@ func convertDateTime(token string, opts *ParseOptions) (string, error) {
 }
 
 // convertDeltaTime is a $DELTATIME value, [dddd-][hh[:mm[:ss[.cc]]]],
-// with its missing fields zeros, as $BINTIM reads a delta time: "3
-// 04:00:00.00". A day count is under 10,000, and the others in range;
-// one that isn't is CLI$_IVDTIME, its segment the value. (The form VMS
-// gives is unconfirmed until the probe's P3.)
+// as VMS 7.1's DCL gave one (the probe's T13: "0:10" was "0 0:10:00.00"):
+// each field given as typed, a missing day count "0", and the other
+// missing fields "00". A day count is under 10,000, and the others in
+// range; one that isn't, or a day count with no time after its "-" ("1-",
+// T12), is CLI$_IVDTIME. Its segment here is the value; VMS 7.1 showed
+// \0\ for "X" and \0 \ for "1-", leaving $STATUS CLI$_IVATIME for the
+// second (a difference the probe's replay lists).
 func convertDeltaTime(token string) (string, error) {
 	bad := vmserrors.NewSegment(vmserrors.CLI_IVDTIME, token)
 
 	days, clock := "0", token
 	if d, rest, ok := strings.Cut(token, "-"); ok {
+		if rest == "" {
+			return "", bad
+		}
+
 		clock = rest
 		if d != "" {
 			days = d
 		}
 	}
 
-	nDays, err := strconv.Atoi(days)
-	if err != nil || nDays < 0 || nDays > 9999 {
+	if nDays, err := strconv.Atoi(days); err != nil || nDays < 0 || nDays > 9999 || strings.Trim(days, "0123456789") != "" {
 		return "", bad
 	}
 
@@ -232,7 +245,7 @@ func convertDeltaTime(token string) (string, error) {
 	}
 
 	limits := []int{23, 59, 59}
-	values := []int{0, 0, 0}
+	text := []string{"00", "00", "00"}
 
 	for i, f := range fields {
 		if f == "" {
@@ -240,25 +253,24 @@ func convertDeltaTime(token string) (string, error) {
 		}
 
 		n, err := strconv.Atoi(f)
-		if err != nil || n < 0 || n > limits[i] {
+		if err != nil || n < 0 || n > limits[i] || strings.Trim(f, "0123456789") != "" {
 			return "", bad
 		}
 
-		values[i] = n
+		text[i] = f
 	}
 
-	hundredths := 0
+	hundredths := "00"
 
 	if fraction != "" {
-		n, err := strconv.Atoi((fraction + "00")[:2])
-		if err != nil || strings.Trim(fraction, "0123456789") != "" {
+		if strings.Trim(fraction, "0123456789") != "" || len(fraction) > 2 {
 			return "", bad
 		}
 
-		hundredths = n
+		hundredths = fraction
 	}
 
-	return fmt.Sprintf("%d %02d:%02d:%02d.%02d", nDays, values[0], values[1], values[2], hundredths), nil
+	return days + " " + text[0] + ":" + text[1] + ":" + text[2] + "." + hundredths, nil
 }
 
 // convertExpression is a $dcl_expression value's value, by opts' Evaluate

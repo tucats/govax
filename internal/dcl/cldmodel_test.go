@@ -118,6 +118,17 @@ func wantStatus(t *testing.T, err error, status uint32, what string) {
 	}
 }
 
+// wantSegment checks the segment of err, a DCL message, the part of the
+// command it is about.
+func wantSegment(t *testing.T, err error, segment string) {
+	t.Helper()
+
+	var e vmserrors.VMSError
+	if !errors.As(err, &e) || e.Segment != segment {
+		t.Errorf("%v: segment %q, want %q", err, e.Segment, segment)
+	}
+}
+
 func TestCLDModelLabels(t *testing.T) {
 	t.Parallel()
 
@@ -341,17 +352,34 @@ func TestCLDModelInherit(t *testing.T) {
 	wantStatus(t, err, vmserrors.CLI_BADQUALIFIERCOMBO, "QS/XI/A/B, the verb's DISALLOW")
 
 	// Its own qualifiers replace the verb's, after the change; one given
-	// before it stays.
+	// before it is dropped, the parse going on with CLI$_IGNQUAL, its
+	// segment the qualifier that changed the syntax (VMS 7.1, the probe's
+	// S04; Part B's B.4).
 	_, err = g.Parse("QS/XQ/A")
 	wantStatus(t, err, vmserrors.CLI_UNRECOGNIZED, "QS/XQ/A")
 
-	if r := mustParse(t, g, "QS/A/XQ/C"); !r.Present("A") || !r.Present("C") {
-		t.Error("QS/A/XQ/C: A or C missing")
+	r = mustParse(t, g, "QS/A/XQ/C")
+	if r.Present("A") || !r.Present("C") || len(r.Info) != 1 {
+		t.Errorf("QS/A/XQ/C: A %v, C %v, info %v", r.Present("A"), r.Present("C"), r.Info)
+	} else {
+		wantStatus(t, r.Info[0], vmserrors.CLI_IGNQUAL, "QS/A/XQ/C")
+		wantSegment(t, r.Info[0], "XQ")
 	}
 
-	// NOQUALIFIERS.
+	// The qualifier that made the change alone: nothing is dropped (S02).
+	if r := mustParse(t, g, "QS/XQ/C"); len(r.Info) != 0 {
+		t.Errorf("QS/XQ/C: %v", r.Info)
+	}
+
+	// NOQUALIFIERS: one after is CLI$_NOQUAL (S05); one before is dropped
+	// (S06).
 	_, err = g.Parse("QS/XN/A")
-	wantStatus(t, err, vmserrors.CLI_UNRECOGNIZED, "QS/XN/A")
+	wantStatus(t, err, vmserrors.CLI_NOQUAL, "QS/XN/A")
+	wantSegment(t, err, "A")
+
+	if r := mustParse(t, g, "QS/A/XN"); r.Present("A") || len(r.Info) != 1 {
+		t.Errorf("QS/A/XN: A %v, info %v", r.Present("A"), r.Info)
+	}
 
 	// Its own parameters, the command's P1 counted: X is FIRST, Y SECOND.
 	if r := mustParse(t, g, "QS X/XP Y"); r.String("FIRST") != "X" || r.String("SECOND") != "Y" {

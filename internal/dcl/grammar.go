@@ -152,6 +152,9 @@ type Value struct {
 	negated   bool
 	defaulted bool
 	sub       *matchedValue
+
+	// typed is a keyword as the line gave it, "NO" and all.
+	typed string
 }
 
 // Parameter is one positional parameter of an Entry, matching a grammar
@@ -231,11 +234,16 @@ type Parameter struct {
 func (p *Parameter) required() bool { return p.Required }
 
 // prompt is the text DCL asks for the parameter with: its /prompt=, or
-// its name when it has none (CLD: "If you do not specify a prompt string
-// and a required parameter is missing, DCL uses the parameter name").
+// its label or name when it has none (CLD: "If you do not specify a
+// prompt string and a required parameter is missing, DCL uses the
+// parameter name"; VMS 7.1 asked an optional one by its label,
+// "_TARGET: ", Part B's B.9).
 func (p *Parameter) prompt() string {
-	if p.Prompt != "" {
+	switch {
+	case p.Prompt != "":
 		return p.Prompt
+	case p.Label != "":
+		return p.Label
 	}
 
 	return p.Name
@@ -530,6 +538,12 @@ type Grammar struct {
 	types     map[string]*Type
 
 	handlers map[string]Handler
+
+	// cld marks a grammar ParseCLD made from a command definition file,
+	// whose commands DCL parses by VMS's rules where they differ from
+	// govax's own grammars' (a NO given to an entity that can't be negated
+	// is CLI$_NOTNEG; an optional parameter is asked for by its label).
+	cld bool
 }
 
 func newGrammar(name string) *Grammar {

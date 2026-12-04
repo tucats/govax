@@ -839,7 +839,7 @@ commit), marked "(done DATE)" here, then stop for review.
    before), a keyword's `/type=`, `/list`, `/required`, `/default=`, and
    the types by Decision 3's names (`$dcl_expression` for DCL's).
 
-5. **The CLD reader.** `dcl.ParseCLD`: MODULE, IDENT, the three DEFINEs and
+5. **The CLD reader** (done 2026-12-03). `dcl.ParseCLD`: MODULE, IDENT, the three DEFINEs and
    every clause; free layout (multi-line, commas or blanks, `!`), quoting
    and uppercasing, limits (P1–P8, 255 qualifiers, name lengths), and
    CDU's checks with VMS's messages and codes (Part B, B.7), a file with
@@ -940,7 +940,25 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 4 done (2026-12-03). The probe's round 1 has run on VMS 7.1 (Part B); subtask 5, the CLD reader with Part B's corrections (B.10), is next. Round 2 (subtask 13) asks what B.8 leaves open.
+Subtasks 1 to 5 done (2026-12-03). The probe's round 1 has run on VMS
+7.1 (Part B); subtask 6, the kept parse and the query layer, is next.
+Round 2 (subtask 13) asks what B.8 leaves open.
+
+Found in subtask 5 for later subtasks:
+
+- **Subtask 8 or 9**: DCL shows a parse's informational messages
+  (`Result.Info`, IGNQUAL) before it runs the command; nothing prints
+  them yet, as no command DCL runs has a CLD-style syntax yet.
+- **Subtask 6**: a parameter's VALUE(DEFAULT=) is kept
+  (`Parameter.Default`) but not filled in when the parameter is left
+  out; the query layer's DEFAULTED.
+- **Subtask 13** (the replay): VMS 7.1 matched a CLD qualifier by its
+  first four letters even where the whole name typed is another's (E05:
+  `/ABCDF` was ABCDE); govax's matching takes the exact name. $DELTATIME's
+  refusals show the value as their segment where VMS showed `\0\` and
+  `\0 \`, and `1-` left $STATUS CLI$_IVATIME (T12, T14). $PROTECTION's
+  and $UIC's values are plain values (TypeAny), unchecked against E23's
+  ONEVAL segment.
 
 ## Progress log
 
@@ -1088,3 +1106,55 @@ Subtasks 1 to 4 done (2026-12-03). The probe's round 1 has run on VMS 7.1 (Part 
   `/OBJECT` takes two files. B.10 lists what it changes in the decisions
   and subtasks, among them corrections to subtasks 3 and 4, which subtask
   5 makes.
+- **2026-12-03, subtask 5.** The CLD reader (`internal/dcl/cld.go`).
+  `dcl.ParseCLD(text, CLDOptions{Object})` reads a command definition
+  file into a `Grammar` (marked `cld`) and its MODULE and IDENT
+  (`CLDTable`): free layout (clauses over lines with no continuation,
+  commas or blanks between them, blanks around "=", `!` comments),
+  quoted strings with `""` and unquoted ones uppercased, and every
+  clause of the CDU manual's DEFINE VERB, SYNTAX, and TYPE. The model it
+  makes: a parameter is named Pn, its label LABEL; `Required` from
+  VALUE(REQUIRED) alone and `Optional` for the others, so they are asked
+  for only after a required one was, by prompt, else label (`prompt()`
+  now falls back to the label, B.9); a list parameter takes "+" unless
+  NOCONCATENATE; a qualifier with no VALUE takes no value, one with VALUE
+  a value (untyped: `$any`) that may be left out unless REQUIRED; a
+  keyword is non-negatable unless NEGATABLE; every syntax inherits; a
+  SYNONYM is a verb standing for its verb; a verb with no IMAGE runs its
+  name (SYS$SYSTEM:verb.EXE) in a process table; every DISALLOW is
+  `Conflict`. The built-in types are the manual's and the ones 7.1's CDU
+  also took (B.3: $INFILE and $OUTFILE as `$file`, the others as plain
+  values). CDU's checks give VMS's messages, texts, and statuses
+  (`vmsdef/cdumessages.go`, facility 17 now named CDU, its own messages
+  kept out of F$MESSAGE's tables as VMS's were): INVITEM, MISSQUOTE,
+  INVPARM, CONFDEFREQ, INVTYPE, and DUPDEF follow the source line they
+  are about, its number in eight columns; UNDEFTYPE, UNDEFSYNTAX,
+  INVREQPARM, INVROUT (a ROUTINE for the process's table), and ROUTREQ
+  (/OBJECT, a definition with IMAGE and no ROUTINE: B.7's C08 gave none
+  for QN, which has neither) say "Line n:". A fault skips to the next
+  statement and the reading goes on, so every fault is reported; any
+  fault refuses the whole file (`*CLDError`, its `Status()` the first
+  most severe). **B.10's corrections**: a CLD-style syntax change that
+  replaces the qualifiers drops those given before it but the one that
+  made it, with CLI$_IGNQUAL in the new `Result.Info`, its segment the
+  item as typed; a qualifier after NOQUALIFIERS is CLI$_NOQUAL;
+  $DELTATIME's fields as typed, the missing ones "0" and "00", "1-"
+  refused; $QUOTED_STRING and $PARENTHESIZED_VALUE take a bare value;
+  $NUMBER's `1+2` is CLI$_PARMDEL, segment `+2`; a CLD DISALLOW's
+  CLI$_CONFLICT carries the first true entity as typed (`matchedValue`
+  and `Value` keep the qualifier and keyword text); in a CLD's table, a
+  NO given an entity that can't be negated is CLI$_NOTNEG, its segment
+  as typed (govax's grammars keep CLI_NONEGATE). Subtask 3's NOQUALIFIERS
+  test and subtask 4's FILE definition-path test (a /RECEIPTS before a
+  syntax with qualifiers of its own is now dropped) follow Part B, as do
+  subtask 4's value-type expectations. Unconfirmed: DUPDEF's line when
+  the duplicate is ended by another DEFINE (that DEFINE's line here); a
+  name over 31 characters and a 256th qualifier or keyword are INVITEM;
+  a DISALLOW naming nothing is govax's own UNDEFENT (`CDUUndefEnt`, a
+  number above any VMS showed); two P1s are DUPDEF; IMAGE and ROUTINE
+  together in /OBJECT are taken; the status of several messages is the
+  first most severe one. Tests: `cld_test.go` (the probe's fault files,
+  message lines and statuses; its accepted files; the model; the layout,
+  with Example 4-1's SUBCOMMANDS.CLD; the CDU manual's examples parsed;
+  faults the probe didn't try; the probe's refusals, segments, IGNQUAL,
+  values, and prompts against VMS's log).

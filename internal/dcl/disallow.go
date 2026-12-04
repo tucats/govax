@@ -288,24 +288,30 @@ func (g *Grammar) findDisallowEntity(e *Entry, ref string) ([]*entityRef, error)
 	return e.findEntities(rest), nil
 }
 
+// trueEntity is an entity a DISALLOW found given: its name, and its text
+// as the line gave it.
+type trueEntity struct {
+	name, typed string
+}
+
 // eval is x's value for the command r holds; named collects, in the
 // expression's order, the entities that were true.
-func (x *DisallowExpr) eval(r *Result, named *[]string) bool {
+func (x *DisallowExpr) eval(r *Result, named *[]trueEntity) bool {
 	switch x.Op {
 	case DisEntity, DisNeg:
 		if x.entity == nil {
 			return false
 		}
 
-		ok := r.given(x.entity, x.Op == DisNeg)
+		typed, ok := r.given(x.entity, x.Op == DisNeg)
 		if ok {
-			*named = append(*named, x.entity.text())
+			*named = append(*named, trueEntity{name: x.entity.text(), typed: typed})
 		}
 
 		return ok
 
 	case DisNot:
-		var ignored []string
+		var ignored []trueEntity
 
 		return !x.Args[0].eval(r, &ignored)
 
@@ -337,17 +343,23 @@ func (x *DisallowExpr) eval(r *Result, named *[]string) bool {
 }
 
 // check returns the command's refusal when d's expression is true for r,
-// else nil.
+// else nil. A CLD's is CLI$_CONFLICT, its segment the first entity in the
+// expression's order that is true, as typed (VMS 7.1: \C\ for C AND (A
+// OR B) given /C/B, \NOA\ for NEG A; Part B's B.5).
 func (d *Disallow) check(r *Result) error {
-	var named []string
+	var named []trueEntity
 
 	if !d.Expr.eval(r, &named) {
 		return nil
 	}
 
 	if d.Conflict || len(named) < 2 {
-		return vmserrors.New(vmserrors.CLI_CONFLICT)
+		if len(named) == 0 {
+			return vmserrors.New(vmserrors.CLI_CONFLICT)
+		}
+
+		return vmserrors.NewSegment(vmserrors.CLI_CONFLICT, named[0].typed)
 	}
 
-	return vmserrors.New(vmserrors.CLI_BADQUALIFIERCOMBO, named[0], named[1])
+	return vmserrors.New(vmserrors.CLI_BADQUALIFIERCOMBO, named[0].name, named[1].name)
 }

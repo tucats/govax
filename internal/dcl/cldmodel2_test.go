@@ -140,7 +140,9 @@ func given(t *testing.T, r *Result, path string, negated bool) bool {
 		t.Fatalf("%s names %d entities", path, len(found))
 	}
 
-	return r.given(found[0], negated)
+	_, ok := r.given(found[0], negated)
+
+	return ok
 }
 
 // keywordValue is the value of the keyword path names below entity's
@@ -243,8 +245,14 @@ func TestCLDDisallowDefinitionPath(t *testing.T) {
 
 	g := cldModel2(t)
 
-	_, err := g.Parse("FILE/RECEIPTS/BILLS/NOTES")
-	wantStatus(t, err, vmserrors.CLI_BADQUALIFIERCOMBO, "FILE/RECEIPTS/BILLS/NOTES")
+	// FILE_BILLS has qualifiers of its own, so a /RECEIPTS before /BILLS
+	// is dropped (CLI$_IGNQUAL, Part B's B.4) and the DISALLOW, whose
+	// <FILE>RECEIPTS is then absent, is false. (A definition path that
+	// refuses is the probe's D15, in cld_test.go.)
+	r, err := g.Parse("FILE/RECEIPTS/BILLS/NOTES")
+	if err != nil || r.Present("RECEIPTS") || len(r.Info) != 1 {
+		t.Errorf("FILE/RECEIPTS/BILLS/NOTES: %v", err)
+	}
 
 	if _, err := g.Parse("FILE/BILLS/NOTES"); err != nil {
 		t.Errorf("FILE/BILLS/NOTES: %v", err)
@@ -462,9 +470,15 @@ func TestCLDValueTypes(t *testing.T) {
 		{"TYPES/NUM=-%D9", "NUM", "-9"},
 		{`TYPES/QUOTED="a ""b"" c"`, "QUOTED", `"a ""b"" c"`},
 		{"TYPES/PAREN=(a, (b) ,\")\")", "PAREN", `(A, (B) ,")")`},
-		{"TYPES/DELTA=3-4", "DELTA", "3 04:00:00.00"},
-		{"TYPES/DELTA=12:5:1.5", "DELTA", "0 12:05:01.50"},
-		{"TYPES/DELTA=-", "DELTA", "0 00:00:00.00"},
+		// A delta time's fields as typed, the missing ones filled (VMS
+		// 7.1: "0:10" was "0 0:10:00.00", the probe's T13).
+		{"TYPES/DELTA=3-4", "DELTA", "3 4:00:00.00"},
+		{"TYPES/DELTA=12:5:1.5", "DELTA", "0 12:5:1.5"},
+		{"TYPES/DELTA=0:10", "DELTA", "0 0:10:00.00"},
+		// Without its quotation marks or parentheses, a plain value (T23,
+		// T25).
+		{"TYPES/QUOTED=abc", "QUOTED", "ABC"},
+		{"TYPES/PAREN=abc", "PAREN", "ABC"},
 		{"TYPES/WHEN=today", "WHEN", "TODAY"}, // kept as typed without a ParseTime
 		{"TYPES/EXPR=1+2", "EXPR", "1+2"},     // and without an Evaluate
 	}
@@ -496,10 +510,11 @@ func TestCLDValueTypes(t *testing.T) {
 	}{
 		{"TYPES/NUM=12X", vmserrors.CLI_NUMBER},
 		{"TYPES/NUM=%Z12", vmserrors.CLI_NUMBER},
-		{"TYPES/QUOTED=abc", vmserrors.CLI_IVVALU},
+		{"TYPES/NUM=1+2", vmserrors.CLI_PARMDEL}, // T06
 		{`TYPES/QUOTED="abc`, vmserrors.CLI_UNTERMSTR},
-		{"TYPES/PAREN=abc", vmserrors.CLI_NOPAREN},
 		{"TYPES/PAREN=(abc", vmserrors.CLI_NOPAREN},
+		{"TYPES/DELTA=1-", vmserrors.CLI_IVDTIME}, // T12
+		{"TYPES/DELTA=X", vmserrors.CLI_IVDTIME},  // T14
 		{"TYPES/DELTA=10000-0", vmserrors.CLI_IVDTIME},
 		{"TYPES/DELTA=1-25:00", vmserrors.CLI_IVDTIME},
 		{"TYPES/DELTA=1:2.5", vmserrors.CLI_IVDTIME},

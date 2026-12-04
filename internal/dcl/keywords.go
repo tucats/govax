@@ -89,10 +89,10 @@ func (g *Grammar) readKeyword(t *Type, s string, inParen bool, opts *ParseOption
 	}
 
 	if negated && kw.NoNegate {
-		return Value{}, "", vmserrors.New(vmserrors.CLI_NONEGATE, kw.Name)
+		return Value{}, "", g.notNegatable(kw.Name, name)
 	}
 
-	v := Value{IsString: true, IsKeyword: true, Str: kw.Name, negated: negated}
+	v := Value{IsString: true, IsKeyword: true, Str: kw.Name, negated: negated, typed: name}
 
 	if strings.HasPrefix(rest, "=") || strings.HasPrefix(rest, ":") {
 		if kw.ValueType == TypeSwitch || negated {

@@ -51,6 +51,11 @@ type Result struct {
 	// opts are the caller's (ParseWith), for the values only it can
 	// convert.
 	opts *ParseOptions
+
+	// Info are the informational messages the parse gave, the command
+	// going on: CLI$_IGNQUAL for qualifiers a syntax change dropped
+	// (dropQualifiers). DCL shows them before it runs the command.
+	Info []error
 }
 
 type matchedValue struct {
@@ -69,6 +74,10 @@ type matchedValue struct {
 	// with its negation and its own value (Value.sub): what a keyword
 	// path follows (entity.go).
 	keys []Value
+
+	// typed is a qualifier as the line gave it, "NO" and all, for the
+	// segment of a DISALLOW's refusal (disallow.go); "" for a parameter.
+	typed string
 }
 
 // newMatched is the record of an entity given vals: present, negated as
@@ -477,7 +486,7 @@ func (g *Grammar) missingOptional(r *Result) *Parameter {
 	}
 
 	for _, p := range e.Parameters {
-		if p.Optional && p.Prompt != "" && !r.Present(p.Name) {
+		if p.Optional && (p.Prompt != "" || g.cld) && !r.Present(p.Name) {
 			return p
 		}
 	}
@@ -653,6 +662,7 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 
 			if kw, _, err := t.lookup(vals[0].Str); err == nil && kw.Syntax != "" {
 				if target := g.entries[kw.Syntax]; target.Inherit {
+					r.dropQualifiers(active, target, nil, vals[0].typed)
 					active, nextParam = enter(active, target, nextParam)
 				} else {
 					active, nextParam, lastParam = target, 0, nil
@@ -720,6 +730,7 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 
 		if target := g.entries[redirect]; target != nil && target.Inherit {
 			// A CLD-style syntax goes on from the parameter after this one.
+			r.dropQualifiers(active, target, nil, token)
 			active, nextParam = enter(active, target, nextParam)
 		} else if redirect != "" {
 			active = target
@@ -748,11 +759,13 @@ func (g *Grammar) parse(line string, opts *ParseOptions) (*Result, *Parameter, e
 	return r, nil, nil
 }
 
-// changeTo is parseQualifier's change from active to the syntax target:
-// the entry to go on in, its next parameter, and the last parameter
-// filled, which a CLD-style syntax (Inherit) keeps and a govax one
-// forgets.
-func changeTo(active, target *Entry, nextParam int, lastParam *Parameter) (*Entry, int, *Parameter) {
+// changeTo is parseQualifier's change from active to the syntax target,
+// made by trigger, typed as typed: the entry to go on in, its next
+// parameter, and the last parameter filled, which a CLD-style syntax
+// (Inherit) keeps and a govax one forgets.
+func changeTo(r *Result, active, target *Entry, nextParam int, lastParam *Parameter, trigger *Qualifier, typed string) (*Entry, int, *Parameter) {
+	r.dropQualifiers(active, target, trigger, typed)
+
 	next, np := enter(active, target, nextParam)
 	if !target.Inherit {
 		lastParam = nil
@@ -850,7 +863,9 @@ func (r *Result) ApplyBatchDefaults() {
 // parameter-scoped qualifiers at all (every verb/syntax before Phase 23)
 // always misses the first lookup and falls straight through to the second,
 // unchanged.
-func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastParam *Parameter, rest string) (*Entry, int, *Parameter, string, error) {
+func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastParam *Parameter, rest string) (
+	_ *Entry, _ int, _ *Parameter, _ string, err error,
+) {
 	name, rest := readBareToken(rest)
 	if name == "" {
 		return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_NEEDQUALIFIERNAME)
@@ -862,14 +877,26 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 	var (
 		q          *Qualifier
 		negated    bool
-		err        error
 		scopeParam *Parameter
 	)
+
+	// The qualifier as typed is kept with what was recorded for it.
+	defer func() {
+		if err == nil && q != nil {
+			r.noteTyped(scopeParam, q.Name, name)
+		}
+	}()
 
 	if lastParam != nil {
 		if q, negated, err = lastParam.qualifier(name); err == nil {
 			scopeParam = lastParam
 		}
+	}
+
+	// A syntax's NOQUALIFIERS takes none (VMS 7.1: %DCL-W-NOQUAL, the
+	// qualifier its segment; the probe's S05).
+	if q == nil && active.NoQualifiers && len(active.Qualifiers) == 0 {
+		return nil, 0, nil, "", vmserrors.NewSegment(vmserrors.CLI_NOQUAL, name)
 	}
 
 	if q == nil {
@@ -894,7 +921,7 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 	}
 
 	if negated && q.NoNegate {
-		return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_NONEGATE, q.Name)
+		return nil, 0, nil, "", g.notNegatable(q.Name, name)
 	}
 
 	// A local qualifier stands only after a parameter's value, where
@@ -968,7 +995,7 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 				return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_SYNTAXNOTFOUND, q.Name, q.Syntax)
 			}
 
-			next, np, lp := changeTo(active, target, nextParam, lastParam)
+			next, np, lp := changeTo(r, active, target, nextParam, lastParam, q, name)
 
 			return next, np, lp, rem, nil
 		}
@@ -1007,7 +1034,7 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 				return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_SYNTAXNOTFOUND, q.Name, q.Syntax)
 			}
 
-			next, np, lp := changeTo(active, target, nextParam, lastParam)
+			next, np, lp := changeTo(r, active, target, nextParam, lastParam, q, name)
 
 			return next, np, lp, rest, nil
 		}
@@ -1050,7 +1077,7 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 					return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_SYNTAXNOTFOUND, q.Name, q.Syntax)
 				}
 
-				next, np, lp := changeTo(active, target, nextParam, lastParam)
+				next, np, lp := changeTo(r, active, target, nextParam, lastParam, q, name)
 
 				return next, np, lp, rest, nil
 			}
@@ -1091,7 +1118,7 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 			return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_SYNTAXNOTFOUND, q.Name, redirect)
 		}
 
-		next, np, lp := changeTo(active, target, nextParam, lastParam)
+		next, np, lp := changeTo(r, active, target, nextParam, lastParam, q, name)
 
 		return next, np, lp, rest, nil
 	}
@@ -1145,7 +1172,7 @@ func (g *Grammar) valuedQualifier(r *Result, t *Type, q *Qualifier, negated bool
 		return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_SYNTAXNOTFOUND, q.Name, redirect)
 	}
 
-	next, np, lp := changeTo(active, target, nextParam, lastParam)
+	next, np, lp := changeTo(r, active, target, nextParam, lastParam, q, q.Name)
 
 	return next, np, lp, rem, nil
 }
@@ -1176,10 +1203,10 @@ func (g *Grammar) resolveValue(typ ValueType, typeName string, token string, opt
 		}
 
 		if neg && kw.NoNegate {
-			return Value{}, "", false, vmserrors.New(vmserrors.CLI_NONEGATE, kw.Name)
+			return Value{}, "", false, g.notNegatable(kw.Name, token)
 		}
 
-		return Value{IsString: true, IsKeyword: true, Str: kw.Name, negated: neg}, kw.Syntax, neg, nil
+		return Value{IsString: true, IsKeyword: true, Str: kw.Name, negated: neg, typed: token}, kw.Syntax, neg, nil
 
 	case TypeNumber:
 		n, err := parseNumber(token)
@@ -1277,7 +1304,7 @@ func (g *Grammar) resolveList(typ ValueType, typeName string, tokens []string, o
 		}
 
 		if negated {
-			return nil, vmserrors.New(vmserrors.CLI_NONEGATE, tok)
+			return nil, g.notNegatable(tok, tok)
 		}
 
 		vals = append(vals, val)
@@ -1749,8 +1776,12 @@ func (g *Grammar) readItems(r *Result, active *Entry, nextParam int, p *Paramete
 					value, held = splitJoinedValue(value)
 				}
 
-				if rem, err = g.itemQualifier(item, q, negated, value); err != nil {
+				if rem, err = g.itemQualifier(item, q, negated, value, name); err != nil {
 					return nil, nil, "", err
+				}
+
+				if v, ok := item.values[q.Name]; ok {
+					v.typed = name
 				}
 
 				rem += held
@@ -1795,9 +1826,9 @@ func (g *Grammar) readItems(r *Result, active *Entry, nextParam int, p *Paramete
 
 // itemQualifier records a positional qualifier (rest is what follows its
 // name) in its element's Result, and returns what follows it.
-func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest string) (string, error) {
+func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest, typed string) (string, error) {
 	if negated && q.NoNegate {
-		return "", vmserrors.New(vmserrors.CLI_NONEGATE, q.Name)
+		return "", g.notNegatable(q.Name, typed)
 	}
 
 	if !strings.HasPrefix(rest, "=") {
@@ -1934,4 +1965,66 @@ func singleValue(token string) error {
 // of a value: a letter, a digit, "$", or "_".
 func isSymbolChar(c byte) bool {
 	return c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '$' || c == '_'
+}
+
+// notNegatable is the refusal of an entity that can't be negated given
+// with NO, typed as typed: in a CLD's table VMS's CLI$_NOTNEG, its
+// segment as typed (VMS 7.1, Part B's B.2, 11); in govax's own grammars
+// their CLI_NONEGATE, naming it.
+func (g *Grammar) notNegatable(name, typed string) error {
+	if g.cld {
+		return vmserrors.NewSegment(vmserrors.CLI_NOTNEG, typed)
+	}
+
+	return vmserrors.New(vmserrors.CLI_NONEGATE, name)
+}
+
+// noteTyped keeps the qualifier name as typed with what the parse recorded
+// for it, in the command's values or, scope not nil, that parameter's.
+func (r *Result) noteTyped(scope *Parameter, name, typed string) {
+	var (
+		v  *matchedValue
+		ok bool
+	)
+
+	if scope != nil {
+		v, ok = r.paramValue(scope.Name, name)
+	} else {
+		v, ok = r.values[upcase(name)]
+	}
+
+	if ok {
+		v.typed = typed
+	}
+}
+
+// dropQualifiers is a CLD-style syntax change's effect on the qualifiers
+// given before it: when the syntax "to" replaces "from"'s qualifiers (it
+// has its own, or NOQUALIFIERS), those the line gave before the change,
+// but trigger, the one that made it, are forgotten, and the parse goes on
+// with CLI$_IGNQUAL, its segment the item that changed the syntax as typed
+// (VMS 7.1: the probe's K04, S04, S06; Part B's B.4). A govax syntax
+// (without Inherit) keeps them, as it always has.
+func (r *Result) dropQualifiers(from, to *Entry, trigger *Qualifier, typed string) {
+	if !to.Inherit || len(to.Qualifiers) == 0 && !to.NoQualifiers {
+		return
+	}
+
+	dropped := false
+
+	for _, q := range from.Qualifiers {
+		if q == trigger || trigger != nil && q == trigger.aliasRef {
+			continue
+		}
+
+		if v, ok := r.values[q.Name]; ok && v.present && !v.defaulted {
+			delete(r.values, q.Name)
+
+			dropped = true
+		}
+	}
+
+	if dropped {
+		r.Info = append(r.Info, vmserrors.NewSegment(vmserrors.CLI_IGNQUAL, typed))
+	}
 }

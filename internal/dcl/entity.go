@@ -242,8 +242,9 @@ func (r *Result) occurrences(e *entityRef) []*matchedValue {
 // given reports whether the command line gives the entity e, negated or
 // not as negated asks: an occurrence present not by default, and for a
 // keyword path, the keywords along it in its value, the last negated or
-// not as asked.
-func (r *Result) given(e *entityRef, negated bool) bool {
+// not as asked. typed is the entity as the line gave it: a qualifier's
+// name or a keyword as typed, "NO" and all, else its name.
+func (r *Result) given(e *entityRef, negated bool) (typed string, ok bool) {
 	for _, v := range r.occurrences(e) {
 		if !v.present || v.defaulted {
 			continue
@@ -251,22 +252,35 @@ func (r *Result) given(e *entityRef, negated bool) bool {
 
 		if len(e.keywords) == 0 {
 			if v.negated == negated {
-				return true
+				return orName(v.typed, e.text(), negated), true
 			}
 
 			continue
 		}
 
-		if keywordGiven(v, e.keywords, negated) {
-			return true
+		if typed, ok := keywordGiven(v, e.keywords, negated); ok {
+			return typed, true
 		}
 	}
 
-	return false
+	return "", false
 }
 
-// keywordGiven follows path down v's keywords.
-func keywordGiven(v *matchedValue, path []*Keyword, negated bool) bool {
+// orName is typed, or when the line's text wasn't kept, the entity's name
+// as it would be typed.
+func orName(typed, name string, negated bool) string {
+	switch {
+	case typed != "":
+		return typed
+	case negated:
+		return "NO" + name
+	}
+
+	return name
+}
+
+// keywordGiven follows path down v's keywords, returning the last as typed.
+func keywordGiven(v *matchedValue, path []*Keyword, negated bool) (string, bool) {
 	for _, k := range v.keys {
 		if k.Str != path[0].Name || k.defaulted {
 			continue
@@ -274,16 +288,18 @@ func keywordGiven(v *matchedValue, path []*Keyword, negated bool) bool {
 
 		if len(path) == 1 {
 			if k.negated == negated {
-				return true
+				return orName(k.typed, k.Str, negated), true
 			}
 
 			continue
 		}
 
-		if k.sub != nil && keywordGiven(k.sub, path[1:], negated) {
-			return true
+		if k.sub != nil {
+			if typed, ok := keywordGiven(k.sub, path[1:], negated); ok {
+				return typed, true
+			}
 		}
 	}
 
-	return false
+	return "", false
 }

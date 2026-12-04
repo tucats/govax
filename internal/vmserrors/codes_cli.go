@@ -271,6 +271,13 @@ const (
 	// and keyword values.
 	cliDisallowAmbiguous
 	cliOneVal
+
+	// docs/planning/PHASE-142 - DCL API support.md, Part B: what VMS 7.1's
+	// DCL said of a command parsed by a CLD's table.
+	cliNotNeg
+	cliParmDel
+	cliIgnQual
+	cliNoQual
 )
 
 // CLI facility status codes -- CLI_ prefix, matching real VMS's CLI$_
@@ -598,6 +605,18 @@ const (
 	CLI_DISALLOWAMBIGUOUS = CLIFacility<<FacilityPosition | cliDisallowAmbiguous<<MessagePosition | StatusError
 	CLI_ONEVAL            = CLIFacility<<FacilityPosition | cliOneVal<<MessagePosition | StatusWarning
 
+	// What VMS 7.1's DCL said of a command a CLD's table parses
+	// (docs/planning/PHASE-142 - DCL API support.md, Part B), each with
+	// its segment: CLI_NOTNEG, a warning, a qualifier or keyword that
+	// can't be negated given with NO; CLI_PARMDEL, a warning, a $NUMBER
+	// with something after its digits ("1+2"); CLI_IGNQUAL, informational,
+	// qualifiers a syntax change dropped, the command going on; CLI_NOQUAL,
+	// a warning, a qualifier where a syntax's NOQUALIFIERS allows none.
+	CLI_NOTNEG  = CLIFacility<<FacilityPosition | cliNotNeg<<MessagePosition | StatusWarning
+	CLI_PARMDEL = CLIFacility<<FacilityPosition | cliParmDel<<MessagePosition | StatusWarning
+	CLI_IGNQUAL = CLIFacility<<FacilityPosition | cliIgnQual<<MessagePosition | StatusInfo
+	CLI_NOQUAL  = CLIFacility<<FacilityPosition | cliNoQual<<MessagePosition | StatusWarning
+
 	// CLI_FORNOSOURCE reports a FORTRAN compilation of libraries alone.
 	CLI_FORNOSOURCE = CLIFacility<<FacilityPosition | cliForNoSource<<MessagePosition | StatusError
 	CLI_INVPREFIX   = CLIFacility<<FacilityPosition | cliInvPrefix<<MessagePosition | StatusError
@@ -877,6 +896,10 @@ func init() {
 	DefineMessage(CLI_CONFLICT, CLIFacility, "CONFLICT", "illegal combination of command elements - check documentation")
 	DefineMessage(CLI_DISALLOWAMBIGUOUS, CLIFacility, "DISALLOWAMBIGUOUS", "Entry !Q: disallow entity !Q is ambiguous - give more of its keyword path")
 	DefineMessage(CLI_ONEVAL, CLIFacility, "ONEVAL", "list of values not allowed - check use of comma (,)")
+	DefineMessage(CLI_NOTNEG, CLIFacility, "NOTNEG", `qualifier or keyword not negatable - remove "NO" or omit`)
+	DefineMessage(CLI_PARMDEL, CLIFacility, "PARMDEL", "invalid parameter delimiter - check use of special characters")
+	DefineMessage(CLI_IGNQUAL, CLIFacility, "IGNQUAL", "qualifiers appearing before this item were ignored")
+	DefineMessage(CLI_NOQUAL, CLIFacility, "NOQUAL", "qualifiers not allowed - supply only verb and parameters")
 	DefineMessage(CLI_INVPREFIX, CLIFacility, "INVPREFIX", "invalid prefix format string - check FAO directives")
 	DefineMessage(CLI_UNDFIL, CLIFacility, "UNDFIL", "file has not been opened by DCL - check logical name")
 	DefineMessage(CLI_TKNOVF, CLIFacility, "TKNOVF", "command element is too long - shorten")
