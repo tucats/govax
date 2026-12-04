@@ -49,6 +49,12 @@ type CLDTable struct {
 	Grammar *Grammar
 	Module  string
 	Ident   string
+
+	// Routines are the names the ROUTINE clauses give, each once, in the
+	// order the definitions first give them: the order of an object
+	// table's vector of their addresses (SET COMMAND/OBJECT; Decision 8),
+	// which CLI$DISPATCH reads the same text to find again.
+	Routines []string
 }
 
 // CDUMessage is one of CDU's messages about a file: its condition value
@@ -245,7 +251,61 @@ func ParseCLD(text string, opts CLDOptions) (*CLDTable, error) {
 
 	r.table.Grammar = g
 
+	seen := map[string]bool{}
+
+	for _, def := range r.defs {
+		if e := def.entry; e != nil && e.Routine != "" && !seen[e.Routine] {
+			seen[e.Routine] = true
+			r.table.Routines = append(r.table.Routines, e.Routine)
+		}
+	}
+
 	return r.table, nil
+}
+
+// NormalizeCLD is a command definition file's text as an object table
+// keeps it (SET COMMAND/OBJECT; Decision 8): its comments gone, its blanks
+// outside quotation marks compressed, each line trimmed, and its empty
+// lines dropped. It reads as the file does.
+func NormalizeCLD(text string) string {
+	var out []string
+
+	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		var b strings.Builder
+
+		quoted, blank := false, false
+
+		for i := 0; i < len(line); i++ {
+			c := line[i]
+
+			switch {
+			case c == '"':
+				quoted = !quoted
+			case quoted:
+			case c == '!':
+				i = len(line)
+
+				continue
+			case c == ' ' || c == '\t':
+				blank = true
+
+				continue
+			}
+
+			if blank && b.Len() > 0 {
+				b.WriteByte(' ')
+			}
+
+			blank = false
+			b.WriteByte(c)
+		}
+
+		if b.Len() > 0 {
+			out = append(out, b.String())
+		}
+	}
+
+	return strings.Join(out, "\n")
 }
 
 // --- reading text ---

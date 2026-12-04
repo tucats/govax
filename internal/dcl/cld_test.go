@@ -666,3 +666,38 @@ func TestCLDPrompts(t *testing.T) {
 		t.Errorf("QA: %v, asked %q", err, *asked)
 	}
 }
+
+// TestCLDRoutinesAndNormalized: a table's routines are the ROUTINE
+// clauses', each once, in the order the definitions first give them (an
+// object table's vector, SET COMMAND/OBJECT); the normalized text an
+// object keeps reads as the file does.
+func TestCLDRoutinesAndNormalized(t *testing.T) {
+	t.Parallel()
+
+	text := probeCLD(t, "cliptab.cld")
+	table := mustCLD(t, text, CLDOptions{Object: true})
+
+	if got := strings.Join(table.Routines, ","); got != "SEND_RTN,SEARCH_RTN,LISTP_RTN,EXIT_RTN" {
+		t.Errorf("Routines: %s", got)
+	}
+
+	normal := NormalizeCLD(text)
+	if strings.Contains(normal, "!") || strings.Contains(normal, "  ") || strings.Contains(normal, "\n\n") {
+		t.Errorf("NormalizeCLD:\n%s", normal)
+	}
+
+	again := mustCLD(t, normal, CLDOptions{Object: true})
+	if strings.Join(again.Routines, ",") != strings.Join(table.Routines, ",") || again.Module != "CLIP_TABLE" || again.Ident != "CLI142-1" {
+		t.Errorf("normalized: %+v", again)
+	}
+
+	names, _ := again.Grammar.Verbs()
+	if strings.Join(names, ",") != "SEND,SEARCH,LISTP,NOROUT,SWITCH,EXIT" {
+		t.Errorf("normalized verbs: %v", names)
+	}
+
+	// A quoted "!" or run of blanks is kept.
+	if got := NormalizeCLD("  PROMPT=\"a  !b\"   ! c\n\n"); got != `PROMPT="a  !b"` {
+		t.Errorf("quoted: %q", got)
+	}
+}

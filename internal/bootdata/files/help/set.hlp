@@ -113,6 +113,20 @@
    about them, to the file named, or to the first file's name with the
    type .LIS.
 
+/OBJECT
+
+      /OBJECT[=filespec]
+
+   Makes an object module of the first file's commands, for a program
+   that parses commands of its own with CLI$DCL_PARSE, to the file named
+   or to the file's name with the type .OBJ.  The module, and the global
+   symbol that names its table for the program, are named by the file's
+   MODULE statement, else by the object file's name; its ident is the
+   file's IDENT.  Each verb needs a ROUTINE clause, the routine
+   CLI$DISPATCH calls, which LINK finds in the program; one with an IMAGE
+   clause and none is %CDU-E-ROUTREQ, and nothing is written.  The
+   process's table is unchanged.
+
 /OUTPUT
 
       /OUTPUT (the default)

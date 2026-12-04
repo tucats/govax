@@ -2464,12 +2464,15 @@ grammar console
     ! SET COMMAND [file[,...]] (docs/planning/PHASE-142 - DCL API
     ! support.md): adds the verbs of command definition files to the
     ! process's command table, or with /DELETE=(verb,...) deletes verbs
-    ! from it. /NOOUTPUT only checks the files; /TABLE and /OUTPUT naming
+    ! from it, or with /OBJECT makes an object module of a table for a
+    ! program. /NOOUTPUT only checks the files; /TABLE and /OUTPUT naming
     ! a file are refused.
     syntax set_command
         parameter   files               -
                     /type=$file/list
         qualifier   replace
+        qualifier   object              -
+                    /type=$file/optional_value
         qualifier   delete              -
                     /type=$any/list
         qualifier   listing             -

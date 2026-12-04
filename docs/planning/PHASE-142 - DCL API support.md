@@ -876,7 +876,7 @@ commit), marked "(done DATE)" here, then stop for review.
    messages; HELP SET COMMAND. Test: the CDU manual's SAMPLE example
    end to end.
 
-10. **SET COMMAND/OBJECT.** The table format (Decision 8), its MACRO,
+10. **SET COMMAND/OBJECT** (done 2026-12-03). The table format (Decision 8), its MACRO,
     assembled in memory to `.OBJ`; MODULE and IDENT; refusal of IMAGE;
     one input file. Tests: the object's symbol and table read back, LINK
     with a program, `ANALYZE/OBJECT` of it.
@@ -940,8 +940,8 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 9 done (2026-12-03). The probe's round 1 has run on VMS
-7.1 (Part B); subtask 10, SET COMMAND/OBJECT, is next.
+Subtasks 1 to 10 done (2026-12-03). The probe's round 1 has run on VMS
+7.1 (Part B); subtask 11, CLI$DCL_PARSE and CLI$DISPATCH, is next.
 Round 2 (subtask 13) asks what B.8 leaves open.
 
 Found in subtask 5 for later subtasks:
@@ -1308,3 +1308,31 @@ Found in subtask 5 for later subtasks:
   file's message and status, a wildcard and success's status, /DELETE of
   a synonym, a system verb, and one not there, OPENIN, CONFLICT,
   CMDTABLEFILE, the listing).
+- **2026-12-03, subtask 10.** SET COMMAND/OBJECT[=file]
+  (`internal/dclcmd/setcommandobj.go`). The first file's table, read for
+  an object (`CLDOptions.Object`: ROUTREQ for each definition with IMAGE
+  and no ROUTINE, VMS 7.1's C08, and no object written), is written as
+  MACRO and assembled in memory as the compilers' is
+  (`assembleCompiled`, `writeObjectModule`, the language header govax's
+  CDU): `.TITLE` the module's name, the file's MODULE, else the object
+  file's name, else the definition file's (the CDU manual); `.IDENT` the
+  file's IDENT; in the section CLI$TABLES with VMS 7.1's attributes
+  (B.1), the global symbol of the module's name addressing the table:
+  "GOVAXCLD", a version (1), the number of routines, the text's length,
+  an `.ADDRESS` per routine (`.EXTRN`, which LINK resolves to the
+  program's), and the text. Decision 8 changed in one respect: the text
+  keeps the ROUTINE clauses' names (readable with DUMP), and the vector
+  is in the order the definitions first give them, each once (the new
+  `dcl.CLDTable.Routines`), which CLI$DISPATCH finds from the same text,
+  in place of names replaced by indexes. The text is `dcl.NormalizeCLD`'s:
+  comments gone, blanks outside quotes compressed, lines trimmed, empty
+  ones dropped. /OBJECT reads the first file alone (VMS 7.1 took two
+  without a message, C09; unconfirmed what it made of the second) and
+  leaves the process's table as it was; /OBJECT with /REPLACE is
+  CONFLICT \OBJECT\, with /DELETE \DELETE\ (unconfirmed). HELP SET
+  COMMAND /OBJECT. Tests: `console/setcommandobj_test.go` (the probe's
+  CLIPTAB made into an object, $STATUS CDU's success; LINK with a MACRO
+  program that prints the table's header and text through CLIP_TABLE and
+  calls SEND_RTN through the vector; ANALYZE/OBJECT names the module,
+  its ident, and CLI$TABLES; CLI142A's two ROUTREQs and their status, no
+  object; CONFLICT); `dcl/cld_test.go`'s `TestCLDRoutinesAndNormalized`.

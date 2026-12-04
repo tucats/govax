@@ -89,7 +89,10 @@ type ReadCommandDefinitions func(dclcmd.CommandDefinitionOptions) (dclcmd.Comman
 // SetCommand is SET COMMAND [file[,...]], its files read by read: with /DELETE=(verb,...) it
 // deletes those verbs from the process's table; else it reads the files
 // (dclcmd.ReadCommandDefinitions) and adds or replaces their verbs
-// (/REPLACE, the default), or with /NOOUTPUT only checks them. /LISTING
+// (/REPLACE, the default), or with /NOOUTPUT only checks them, or with
+// /OBJECT[=file] makes an object module of the first file's table for a
+// program (dclcmd's setcommandobj.go), a verb with IMAGE and no ROUTINE
+// being %CDU-E-ROUTREQ there (VMS 7.1's C08). /LISTING
 // writes a listing. /TABLE and /OUTPUT naming a file, which edit a table
 // image on VMS, are refused (the author, 2026-12-03): govax's command
 // tables are the process's, and a command for every process is
@@ -102,8 +105,14 @@ func (c *Interpreter) SetCommand(r *dcl.Result, read ReadCommandDefinitions) err
 		}
 	}
 
+	object := r.Present("OBJECT") && !r.Negated("OBJECT")
+
+	if object && r.Present("REPLACE") && !r.Negated("REPLACE") {
+		return vmserrors.NewSegment(vmserrors.CLI_CONFLICT, "OBJECT")
+	}
+
 	if r.Present("DELETE") {
-		for _, q := range []string{"REPLACE", "LISTING"} {
+		for _, q := range []string{"REPLACE", "LISTING", "OBJECT"} {
 			if r.Present(q) && !r.Negated(q) {
 				return vmserrors.NewSegment(vmserrors.CLI_CONFLICT, "DELETE")
 			}
@@ -121,12 +130,15 @@ func (c *Interpreter) SetCommand(r *dcl.Result, read ReadCommandDefinitions) err
 		Files:       files,
 		Listing:     r.Present("LISTING") && !r.Negated("LISTING"),
 		ListingFile: r.String("LISTING"),
+		Object:      object,
+		ObjectFile:  r.String("OBJECT"),
 	})
 	if err != nil {
 		return err
 	}
 
-	if !r.Negated("OUTPUT") {
+	// /OBJECT makes a table for a program, and changes the process's not.
+	if !r.Negated("OUTPUT") && !object {
 		for _, table := range defs.Tables {
 			c.addCommands(table.Grammar)
 		}

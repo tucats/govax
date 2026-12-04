@@ -34,9 +34,14 @@ type CommandDefinitionOptions struct {
 	Listing     bool
 	ListingFile string
 
-	// Object reads the files for an object module (/OBJECT;
-	// dcl.CLDOptions.Object).
-	Object bool
+	// Object makes an object module of the first file (/OBJECT;
+	// dcl.CLDOptions.Object), written to ObjectFile, or with none to the
+	// file's name with the type .OBJ (setcommandobj.go). The CDU manual
+	// says /OBJECT takes one file; VMS 7.1 took two without a message
+	// (the probe's C09), and govax reads the first alone (unconfirmed:
+	// what VMS made of the second).
+	Object     bool
+	ObjectFile string
 }
 
 // CommandDefinitions are the files SET COMMAND read: the tables of those
@@ -70,7 +75,15 @@ func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (Command
 		specs = s.ListElements(specs)
 	}
 
-	var first rms.FileLocation
+	var (
+		first     rms.FileLocation
+		firstText string
+		object    *dcl.CLDTable
+	)
+
+	if opts.Object && len(specs) > 1 {
+		specs = specs[:1]
+	}
 
 	for _, spec := range specs {
 		files, err := c.commandDefinitionFiles(spec, opts.Host)
@@ -92,13 +105,13 @@ func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (Command
 				return result, FileFailure(err, loc.Name)
 			}
 
-			if first.Name == "" {
-				first = found
-			}
-
 			text := make([]string, len(lines))
 			for i, l := range lines {
 				text[i] = string(l)
+			}
+
+			if first.Name == "" {
+				first, firstText = found, strings.Join(text, "\n")
 			}
 
 			table, err := dcl.ParseCLD(strings.Join(text, "\n"), dcl.CLDOptions{Object: opts.Object})
@@ -122,6 +135,14 @@ func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (Command
 
 			if table != nil {
 				result.Tables = append(result.Tables, table)
+
+				if opts.Object && object == nil && found == first {
+					object = table
+				}
+			}
+
+			if opts.Object {
+				break
 			}
 
 			if opts.Listing {
@@ -133,6 +154,12 @@ func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (Command
 
 	if opts.Listing && first.Name != "" {
 		if err := c.writeCDUListing(opts.ListingFile, first, listing); err != nil {
+			return result, err
+		}
+	}
+
+	if object != nil {
+		if err := c.writeCommandTableObject(object, dcl.NormalizeCLD(firstText), opts.ObjectFile, first); err != nil {
 			return result, err
 		}
 	}
