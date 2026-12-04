@@ -179,7 +179,7 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 	}
 
 	if err != nil {
-		return verbError(err)
+		return dcl.CommandError(err)
 	}
 
 	// The parse is kept for the image the command runs, which asks about
@@ -338,74 +338,6 @@ func (c *Interpreter) readingTerminal() bool {
 	return c.currentLevel() == nil
 }
 
-// verbError is DCL's message for a command whose verb the grammar
-// doesn't know (CLI_IVVERB) or can't choose (CLI_ABVERB), with the verb
-// as its segment, as VMS shows them; any other error is returned as it
-// is.
-func verbError(err error) error {
-	var ve vmserrors.VMSError
-	if !errors.As(err, &ve) {
-		return err
-	}
-
-	// A qualifier the command doesn't have, or a value on one that takes none,
-	// each with VMS's message and segment (testdata/idx88's round 3, C10).
-	switch {
-	case ve.Status == vmserrors.CLI_UNRECOGNIZED && len(ve.Arguments) == 2 && ve.Arguments[0] == "qualifier":
-		name, _ := ve.Arguments[1].(string)
-
-		return vmserrors.NewSegment(vmserrors.CLI_IVQUAL, strings.TrimPrefix(name, "/"))
-	case ve.Status == vmserrors.CLI_AMBIGUOUS && len(ve.Arguments) == 2 && ve.Arguments[0] == "qualifier":
-		// An abbreviation that names more than one qualifier: EDIT/S, for
-		// /SLP and /SUM (testdata/sum117's V06).
-		name, _ := ve.Arguments[1].(string)
-
-		return vmserrors.NewSegment(vmserrors.CLI_ABKEYW, strings.TrimPrefix(name, "/"))
-	case ve.Status == vmserrors.CLI_BADPARAMETER:
-		// A keyword parameter DCL doesn't know is IVKEYW, one that names
-		// more than one ABKEYW, the word as the segment, as VMS 7.1
-		// showed them (SHOW DEFAULTXYZ, SET FILEXYZ: testdata/sel139's
-		// round 2, M18 and M21).
-		var kw vmserrors.VMSError
-		if errors.As(ve.Cause, &kw) && len(kw.Arguments) == 2 && kw.Arguments[0] == "keyword" {
-			word, _ := kw.Arguments[1].(string)
-
-			switch kw.Status {
-			case vmserrors.CLI_UNRECOGNIZED:
-				return vmserrors.NewSegment(vmserrors.CLI_IVKEYW, word)
-			case vmserrors.CLI_AMBIGUOUS:
-				return vmserrors.NewSegment(vmserrors.CLI_ABKEYW, word)
-			}
-		}
-	case ve.Status == vmserrors.CLI_NOQUALIFIERVALUE && len(ve.Arguments) == 1:
-		name, _ := ve.Arguments[0].(string)
-
-		return vmserrors.NewSegment(vmserrors.CLI_NOVALU, name+"=")
-	case ve.Status == vmserrors.CLI_EXTRAPARAMETER && len(ve.Arguments) == 1:
-		// A parameter past the command's last, as VMS 7.1 showed it, the
-		// segment the extra parameter's first word (DIFFERENCES A02.A
-		// A02.B A03.A: \A03\, testdata/dif116's N27).
-		rest, _ := ve.Arguments[0].(string)
-
-		return vmserrors.NewSegment(vmserrors.CLI_MAXPARM, firstWord(rest))
-	}
-
-	if len(ve.Arguments) != 2 || ve.Arguments[0] != "verb" {
-		return err
-	}
-
-	verb, _ := ve.Arguments[1].(string)
-
-	switch ve.Status {
-	case vmserrors.CLI_UNRECOGNIZED:
-		return vmserrors.NewSegment(vmserrors.CLI_IVVERB, verb)
-	case vmserrors.CLI_AMBIGUOUS:
-		return vmserrors.NewSegment(vmserrors.CLI_ABVERB, verb)
-	}
-
-	return err
-}
-
 // readCommandVerb reads the leading command word (up to whitespace, '/',
 // ',', or '='), matching read_verb — including its "a leading '@' is a
 // token by itself" special case (a command procedure). DCL symbol
@@ -529,18 +461,3 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 
 // isDecimalDigit reports whether ch is a decimal digit.
 func isDecimalDigit(ch byte) bool { return ch >= '0' && ch <= '9' }
-
-// firstWord is text's first word: the letters, digits, "$", and "_" at its
-// start.
-func firstWord(text string) string {
-	text = strings.TrimSpace(text)
-
-	end := strings.IndexFunc(text, func(r rune) bool {
-		return !(r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '$' || r == '_')
-	})
-	if end < 0 {
-		return text
-	}
-
-	return text[:end]
-}

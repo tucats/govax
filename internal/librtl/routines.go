@@ -393,6 +393,13 @@ func Register(t *corevms.ShimTable) {
 	// The CLI$ routines, whose stubs are in govax's CLI$INTERFACE module,
 	// not LIBRTL.EXE (clirtn.go).
 	for _, r := range CLIRoutines {
+		if r.Name == "CLI$DCL_PARSE" {
+			// It calls the program's prompt and parameter routines.
+			t.RegisterCallback(r.Code, r.Name, r.Fn)
+
+			continue
+		}
+
 		t.Register(r.Code, r.Name, r.Fn)
 	}
 }

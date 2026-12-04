@@ -916,8 +916,10 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 	}
 
 	// A syntax's NOQUALIFIERS takes none (VMS 7.1: %DCL-W-NOQUAL, the
-	// qualifier its segment; the probe's S05).
-	if q == nil && active.NoQualifiers && len(active.Qualifiers) == 0 {
+	// qualifier its segment; the probe's S05), nor does a CLD's verb with
+	// no QUALIFIER clauses (VMS 7.1's CLI$DCL_PARSE of SEARCH/EDIT, P01;
+	// the CDU manual's second example).
+	if q == nil && (active.NoQualifiers || g.cld) && len(active.Qualifiers) == 0 {
 		return nil, 0, nil, "", vmserrors.NewSegment(vmserrors.CLI_NOQUAL, name)
 	}
 

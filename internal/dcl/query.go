@@ -172,8 +172,8 @@ type Query struct {
 	params map[*Parameter]int
 
 	// last names the entity whose values GetValue gave last, and next its
-	// position: the values of a qualifier, a keyword path, $VERB, or
-	// $LINE start again when another entity's were fetched in between
+	// position: the values of a qualifier or a keyword path start again
+	// when another entity's were fetched in between
 	// (A41), two names for one entity being one (A27).
 	last string
 	next int
@@ -292,11 +292,14 @@ func (q *Query) Present(name string) uint32 {
 func (q *Query) GetValue(name string) (string, uint32) {
 	upper := upcase(strings.TrimSpace(name))
 
+	// $VERB and $LINE are given each time they're asked for (VMS 7.1
+	// gave a dispatched routine $VERB again after the routine before it
+	// had fetched it: the probe's P01).
 	switch upper {
 	case verbEntity:
-		return q.single(upper, []string{q.r.VerbText()})
+		return q.r.VerbText(), StatusNormal
 	case lineEntity:
-		return q.single(upper, []string{q.r.line})
+		return q.r.line, StatusNormal
 	}
 
 	e := q.find(name)

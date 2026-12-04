@@ -225,8 +225,8 @@ var queryReplaySkipped = map[string]string{
 	"B01":  "a batch job (subtask 9)",
 	"B02":  "a batch job (subtask 9)",
 	"B03":  "a batch job (subtask 9)",
-	"P01":  "CLI$DCL_PARSE (subtask 11)",
-	"P02":  "CLI$DCL_PARSE (subtask 11)",
+	"P01":  "CLI$DCL_PARSE (internal/console's TestCLIDCLParseProbe)",
+	"P02":  "CLI$DCL_PARSE (internal/console's TestCLIDCLParseProbe)",
 }
 
 // TestQueryProbeReplay replays the log's commands that CLIQ answered.

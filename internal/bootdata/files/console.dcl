@@ -2050,7 +2050,8 @@ grammar console
     verb run
         parameter   file                -
                     /type=$file               -
-                    /prompt="File"
+                    /prompt="File"            -
+                    /label=p1
         qualifier   host                -
                     /parameter=file
         qualifier   init

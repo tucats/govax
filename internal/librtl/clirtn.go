@@ -16,16 +16,16 @@ import (
 // LIBRTL.EXE's, so they have no place in its transfer vector (Links); their
 // codes are their own, below the missing routines' (missingCodeBase).
 
-// CLIRoutines are the CLI$ routines. CLI$DCL_PARSE, CLI$DISPATCH, and
-// CLI$NEXT_QUAL (the fifth entry VMS's CLI$INTERFACE has) are defined so a
-// program naming one links against govax's module alone, not VMS's beside
-// it; until they are written (subtask 11) each signals as a routine govax
-// lacks. The codes are clirtn.mar's (TestCLIModuleCodes).
+// CLIRoutines are the CLI$ routines (CLI$DCL_PARSE and CLI$DISPATCH in
+// clidclparse.go). CLI$NEXT_QUAL, the fifth entry VMS's CLI$INTERFACE has,
+// which no manual at hand describes, is defined so a program naming it
+// links against govax's module alone, not VMS's beside it; it signals as a
+// routine govax lacks. The codes are clirtn.mar's (TestCLIModuleCodes).
 var CLIRoutines = []Routine{
 	{"CLI$PRESENT", 900, cliPresent},
 	{"CLI$GET_VALUE", 901, cliGetValue},
-	{"CLI$DCL_PARSE", 902, notImplemented("CLI$DCL_PARSE")},
-	{"CLI$DISPATCH", 903, notImplemented("CLI$DISPATCH")},
+	{"CLI$DCL_PARSE", 902, cliDCLParse},
+	{"CLI$DISPATCH", 903, cliDispatch},
 	{"CLI$NEXT_QUAL", 904, notImplemented("CLI$NEXT_QUAL")},
 }
 
@@ -40,12 +40,20 @@ var (
 // (VMS 7.1: %X000310FC; internal/dcl's StatusSyntax).
 const cliSyntax = 3<<16 | 0x10F8 | 4
 
-// cliCommand is the command the process's DCL parsed last, or the status
+// cliCommand is the command the CLI$ routines ask about, the image's own
+// parse (CLI$DCL_PARSE) or the command the process's DCL parsed last, or
+// the status
 // a CLI$ routine returns without one: CLI$_INVREQTYP for a process with no
 // CLI (Decision 7), CLI$_ABSENT before DCL has parsed a command.
 func cliCommand(env *corevms.Environment) (corevms.CommandQuery, uint32) {
 	if env.CLI == nil {
 		return nil, cliInvReqTyp
+	}
+
+	// A command the image parsed itself (CLI$DCL_PARSE) is the one asked
+	// about, until a "0, 0" call gives back the one that ran it.
+	if p := programParse(env); p.query != nil {
+		return p.query, ssNormal
 	}
 
 	q := env.CLI.Command()

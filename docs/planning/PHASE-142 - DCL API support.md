@@ -881,7 +881,7 @@ commit), marked "(done DATE)" here, then stop for review.
     one input file. Tests: the object's symbol and table read back, LINK
     with a program, `ANALYZE/OBJECT` of it.
 
-11. **CLI$DCL_PARSE and CLI$DISPATCH.** Reading and caching a table;
+11. **CLI$DCL_PARSE and CLI$DISPATCH** (done 2026-12-03). Reading and caching a table;
     the prompt and parameter routines as callbacks (LIB$GET_INPUT, or the
     program's own); continuation; NOCOMD and RMS$_EOF; signal and return;
     "0, 0"; the dispatch tail call with userarg; INVROUT. Tests: Example
@@ -940,8 +940,8 @@ The author's answers to the five questions the plan asked:
 
 ## Where things stand
 
-Subtasks 1 to 10 done (2026-12-03). The probe's round 1 has run on VMS
-7.1 (Part B); subtask 11, CLI$DCL_PARSE and CLI$DISPATCH, is next.
+Subtasks 1 to 11 done (2026-12-03). The probe's round 1 has run on VMS
+7.1 (Part B); subtask 12, PL/I and FORTRAN, is next.
 Round 2 (subtask 13) asks what B.8 leaves open.
 
 Found in subtask 5 for later subtasks:
@@ -964,7 +964,8 @@ Found in subtask 5 for later subtasks:
   as the `.dcl` names them (RUN's parameter is FILE, MCR's IMAGE and
   TEXT), where VMS's tables have P1 and the like: VMS 7.1 gave RUN's P1
   the file (I01) and had no P1 for MCR (I02, ENTNF). A `/label=p1` where
-  VMS has one would make govax's agree.
+  VMS has one would make govax's agree. *(RUN's done in subtask 11; the
+  other commands' entities are still the `.dcl`'s.)*
 
 ## Progress log
 
@@ -1336,3 +1337,51 @@ Found in subtask 5 for later subtasks:
   calls SEND_RTN through the vector; ANALYZE/OBJECT names the module,
   its ident, and CLI$TABLES; CLI142A's two ROUTREQs and their status, no
   object; CONFLICT); `dcl/cld_test.go`'s `TestCLDRoutinesAndNormalized`.
+- **2026-12-03, subtask 11.** CLI$DCL_PARSE and CLI$DISPATCH
+  (`internal/librtl/clidclparse.go`). CLI$DCL_PARSE (a routine that calls
+  back, registered with `RegisterCallback`) reads the table at the
+  address it is given (`GOVAXCLD` and version 1, else CLI$_INVREQTYP) and
+  parses its text with the CLD reader each call (no cache: the text is
+  small); the line is the command string, or one the prompt routine
+  reads with the prompt string ("COMMAND> " without one, unconfirmed,
+  B.8); a line ending in "-" goes on with the prompt routine and "_"
+  before the prompt; a comment is dropped; no symbol is substituted; a
+  line with no command is CLI$_NOCOMD, and the prompt routine's failure
+  (RMS$_EOF at Ctrl/Z) returned, neither signaled (P01, terminal h). A
+  missing required parameter is asked for with the parameter routine
+  (`ParseOptions.Ask`), its replies continued too; Ctrl/Z there is
+  NOCOMD; with no parameter routine INSFPRM. Both routines are called
+  back with LIB$GET_INPUT's three arguments, a 1,024-character fixed
+  buffer, the prompt, and a length word, all put below SP
+  (`StackString`), which the stub's RET gives back. A refusal is
+  signaled and returned as VMS 7.1's were: DCL's condition by its
+  CLI$ name (`dcl.Condition`), then its segment as a second message
+  shown as text alone (SHR$_TEXT in CLI's facility, the text-only flag),
+  " \B\" under "%CLI-W-MAXPARM, ...". DCL's translation of a parse error
+  into its message moved from `dclshell` to `dcl` (`dcl.CommandError`,
+  `verbError` as was) so both use it. A good parse is the image's
+  (`ImageData`, gone at rundown), which the CLI$ routines answer from in
+  place of DCL's until a call with neither a command string nor a
+  prompt routine gives back the command that ran the image (P01's
+  *RESTORE: RUN's); a failed parse leaves the last good one. Its routine
+  is the vector's address at the place of the active entry's ROUTINE in
+  `CLDTable.Routines` (a syntax's wins). CLI$DISPATCH tail-calls it
+  (`CallRequest` with `Tail`, the argument list below SP) with userarg
+  as its one argument, or none when it was given none, the routine's R0
+  its status; no routine is CLI$_INVROUT, signaled and returned. Three
+  fixes P01 showed: a CLD verb with no qualifiers refuses one with
+  CLI$_NOQUAL, not IVQUAL (SEARCH/EDIT, as the CDU manual's second
+  example also says); `$VERB` and `$LINE` are given each time asked,
+  not as a list (subtask 6's unconfirmed rule was wrong: a second
+  dispatched routine got `$VERB` again); RUN's file parameter has
+  `/label=p1` in CONSOLE.DCL, so an image RUN started is told P1 (I01).
+  Tests: `console/clidclparse_test.go`: the probe's CLIP (its MACRO, the
+  CDU manual's second example's table extended) run with P01's and P02's
+  data lines, held to VMS 7.1's log line for line (statuses, values,
+  signals with their messages and segments, prompts, continuation,
+  NOCOMD, INVROUT, userarg and no argument, local qualifiers, a syntax's
+  routine, "0, 0", the input's end at a parameter's prompt); and the
+  Utility Routines manual's Example 4-1 as printed (SUBCOMMANDS.CLD,
+  INCOME.FOR in FORTRAN, SET COMMAND SUBCOMMANDS/OBJECT=SUBCOMMANDS,
+  FORTRAN, LINK, RUN), its subcommands and a bad one, IVVERB with its
+  segment.
