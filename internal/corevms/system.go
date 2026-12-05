@@ -1,8 +1,6 @@
 package corevms
 
 import (
-	"bufio"
-	"io"
 
 	"github.com/tucats/govax/internal/cpu"
 	iodev "github.com/tucats/govax/internal/io"
@@ -248,11 +246,9 @@ type System struct {
 	// pages: the P1 vector's (ShareP1, addrspace.go).
 	sharedP1 []sharedPage
 
-	// terminalBuffers are the buffers processes read the terminal
-	// through, one per input stream, and terminalQueue the reads waiting
-	// for their turn, in order (terminal.go).
-	terminalBuffers map[io.Reader]*bufio.Reader
-	terminalQueue   []*terminalRead
+	// reading are the terminals with reads in their queues, in the
+	// order they came to have one (terminal.go).
+	reading []*Terminal
 
 	// terminals are the System's terminal devices' Terminals, by device
 	// name ("TTA0"; termobj.go).

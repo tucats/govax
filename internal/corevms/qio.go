@@ -463,7 +463,7 @@ func (env *Environment) cancelIO(c *channel) {
 		}
 	}
 
-	env.pruneTerminalQueue()
+	env.System.pruneTerminalQueues()
 }
 
 // PendingIO reports how many $QIO requests are waiting to complete.

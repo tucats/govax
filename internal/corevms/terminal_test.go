@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/sched"
 )
@@ -43,9 +44,12 @@ func TestTerminal_queue(t *testing.T) {
 
 	var out bytes.Buffer
 
+	// Both processes are on one terminal, as a job's processes are.
+	shared := NewTerminal("", term, &out)
+
 	a, b := newProcess(t, env), newProcess(t, env)
 	for _, p := range []*Environment{a, b} {
-		p.terminal = NewTerminal("", term, &out)
+		p.terminal = shared
 	}
 
 	read := func(p *Environment, prompt string) (string, error) {
@@ -97,8 +101,8 @@ func TestTerminal_queue(t *testing.T) {
 		t.Fatalf("B's read: %q, %v; want world", line, err)
 	}
 
-	if out.String() != "A> B> " || len(env.terminalQueue) != 0 {
-		t.Errorf("after both: prompts %q, queue %d; want each once, empty", out.String(), len(env.terminalQueue))
+	if out.String() != "A> B> " || len(shared.queue) != 0 {
+		t.Errorf("after both: prompts %q, queue %d; want each once, empty", out.String(), len(shared.queue))
 	}
 }
 
@@ -112,9 +116,12 @@ func TestTerminal_deletion(t *testing.T) {
 
 	var out bytes.Buffer
 
+	// Both processes are on one terminal, as a job's processes are.
+	shared := NewTerminal("", term, &out)
+
 	a, b := newProcess(t, env), newProcess(t, env)
 	for _, p := range []*Environment{a, b} {
-		p.terminal = NewTerminal("", term, &out)
+		p.terminal = shared
 	}
 
 	_, _, _ = a.ReadInputLine("A> ", 80) //nolint:dogsled
@@ -122,8 +129,8 @@ func TestTerminal_deletion(t *testing.T) {
 
 	a.processRundown()
 
-	if out.String() != "A> B> " || len(env.terminalQueue) != 1 || env.terminalQueue[0].env != b {
-		t.Errorf("after A's rundown: prompts %q, queue %d; want B's turn", out.String(), len(env.terminalQueue))
+	if out.String() != "A> B> " || len(shared.queue) != 1 || shared.queue[0].env != b {
+		t.Errorf("after A's rundown: prompts %q, queue %d; want B's turn", out.String(), len(shared.queue))
 	}
 }
 
@@ -180,8 +187,8 @@ func TestTerminal_inputShims(t *testing.T) {
 		t.Errorf("DECC$GETS: %08X, %v, %q; want the line with its newline", addr, err, a.readString(buf, 5))
 	}
 
-	if len(env.terminalQueue) != 0 {
-		t.Errorf("the terminal's queue has %d reads, want none", len(env.terminalQueue))
+	if len(env.terminal.queue) != 0 {
+		t.Errorf("the terminal's queue has %d reads, want none", len(env.terminal.queue))
 	}
 }
 
@@ -236,9 +243,9 @@ func TestTerminal_pendingQIO(t *testing.T) {
 		t.Errorf("buffer %q, want abc", got)
 	}
 
-	if !flagSet(env, 5) || len(env.Process.ast.queue) != 1 || env.PendingIO() != 0 || len(env.terminalQueue) != 0 {
+	if !flagSet(env, 5) || len(env.Process.ast.queue) != 1 || env.PendingIO() != 0 || len(env.terminal.queue) != 0 {
 		t.Errorf("flag %v, ASTs %d, pending %d, queue %d; want set, 1, 0, 0",
-			flagSet(env, 5), len(env.Process.ast.queue), env.PendingIO(), len(env.terminalQueue))
+			flagSet(env, 5), len(env.Process.ast.queue), env.PendingIO(), len(env.terminal.queue))
 	}
 
 	if out.String() != "> " {
@@ -256,8 +263,8 @@ func TestTerminal_typedAhead(t *testing.T) {
 
 	wantR0(t, callQIO(t, env, qioArgs{efn: 1, channel: ch, function: fnReadVBlk, iosb: iosb, p: [6]uint32{buf, 20}}), ssNormal)
 
-	if st, n, _ := readIOSB(a, iosb); st != ssNormal || n != 3 || env.PendingIO() != 0 || len(env.terminalQueue) != 0 {
-		t.Errorf("IOSB %d, %d; pending %d, queue %d; want completed at once", st, n, env.PendingIO(), len(env.terminalQueue))
+	if st, n, _ := readIOSB(a, iosb); st != ssNormal || n != 3 || env.PendingIO() != 0 || len(env.terminal.queue) != 0 {
+		t.Errorf("IOSB %d, %d; pending %d, queue %d; want completed at once", st, n, env.PendingIO(), len(env.terminal.queue))
 	}
 }
 
@@ -268,7 +275,7 @@ func TestTerminal_typedAhead(t *testing.T) {
 func TestTerminal_pendingOrder(t *testing.T) {
 	env, term, _, a, ch := pendingFixture(t)
 	other := newProcess(t, env)
-	other.setConsoleIn(term)
+	other.terminal = env.terminal
 
 	iosb1, buf1 := a.alloc(8), a.alloc(20)
 	iosb2, buf2 := a.alloc(8), a.alloc(20)
@@ -300,8 +307,8 @@ func TestTerminal_pendingOrder(t *testing.T) {
 	}
 
 	// Its turn over, the second $QIO read completes with the line there.
-	if st, n, _ := readIOSB(a, iosb2); st != ssNormal || n != 5 || a.readString(buf2, 5) != "three" || len(env.terminalQueue) != 0 {
-		t.Errorf("second read %d, %d, %q, queue %d; want SS$_NORMAL, 5, three, empty", st, n, a.readString(buf2, 5), len(env.terminalQueue))
+	if st, n, _ := readIOSB(a, iosb2); st != ssNormal || n != 5 || a.readString(buf2, 5) != "three" || len(env.terminal.queue) != 0 {
+		t.Errorf("second read %d, %d, %q, queue %d; want SS$_NORMAL, 5, three, empty", st, n, a.readString(buf2, 5), len(env.terminal.queue))
 	}
 }
 
@@ -315,13 +322,92 @@ func TestTerminal_cancelPending(t *testing.T) {
 	wantR0(t, callQIO(t, env, qioArgs{efn: 1, channel: ch, function: fnReadVBlk, iosb: iosb, p: [6]uint32{buf, 20}}), ssNormal)
 	wantR0(t, callLNM(t, env, serviceSysCancel, ch), ssNormal)
 
-	if st, _, _ := readIOSB(a, iosb); st != uint16(ssCancel) || !flagSet(env, 1) || len(env.terminalQueue) != 0 {
-		t.Fatalf("IOSB %d, flag %v, queue %d; want SS$_CANCEL, set, empty", st, flagSet(env, 1), len(env.terminalQueue))
+	if st, _, _ := readIOSB(a, iosb); st != uint16(ssCancel) || !flagSet(env, 1) || len(env.terminal.queue) != 0 {
+		t.Fatalf("IOSB %d, flag %v, queue %d; want SS$_CANCEL, set, empty", st, flagSet(env, 1), len(env.terminal.queue))
 	}
 
 	term.typeIn("later\r")
 
 	if line, _, err := env.ReadInputLine("", 80); err != nil || line != "later" {
 		t.Errorf("next read %q, %v; want later", line, err)
+	}
+}
+
+// TestTerminal_twoTerminals: each terminal has its own queue (PHASE-141,
+// subtask 3). A read of the second terminal doesn't wait behind a read
+// of the first: its prompt is written at once, and a line typed at it
+// ends its wait while the first's still waits. Each terminal's input is
+// read through its own buffer, and the System's list of terminals with
+// reads holds each while it has one.
+func TestTerminal_twoTerminals(t *testing.T) {
+	env, _ := fixture()
+	withScheduler(env)
+
+	keysA, keysB := &scriptedTerminal{}, &scriptedTerminal{}
+
+	var outA, outB bytes.Buffer
+
+	termA, termB := NewTerminal("TTA1", keysA, &outA), NewTerminal("TTA2", keysB, &outB)
+	env.AddTerminal(termA)
+	env.AddTerminal(termB)
+
+	a, b := newProcess(t, env), newProcess(t, env)
+	a.terminal, b.terminal = termA, termB
+
+	read := func(p *Environment, prompt string) (string, error) {
+		line, _, err := p.ReadInputLine(prompt, 80)
+		p.enterWait(errors.Is(err, ErrWait))
+
+		return line, err
+	}
+
+	if _, err := read(a, "A> "); !errors.Is(err, ErrWait) {
+		t.Fatalf("A's read with nothing typed: %v, want ErrWait", err)
+	}
+
+	if _, err := read(b, "B> "); !errors.Is(err, ErrWait) {
+		t.Fatalf("B's read with nothing typed: %v, want ErrWait", err)
+	}
+
+	// Each read is the head of its own terminal's queue: both prompts are
+	// written, each to its own terminal.
+	if outA.String() != "A> " || outB.String() != "B> " {
+		t.Errorf("prompts %q and %q; want each on its own terminal at once", outA.String(), outB.String())
+	}
+
+	if len(env.reading) != 2 || len(termA.queue) != 1 || len(termB.queue) != 1 {
+		t.Fatalf("terminals with reads %d, queues %d and %d; want 2, 1, 1", len(env.reading), len(termA.queue), len(termB.queue))
+	}
+
+	// A line at B's terminal ends B's wait, not A's.
+	keysB.typeIn("second\r")
+
+	if !env.waitForTerminalInput(time.Millisecond) {
+		t.Error("the idle wait didn't look at B's terminal")
+	}
+
+	env.pollEvents()
+	wantState(t, a, sched.StateLEF, sched.ResourceNone)
+	wantState(t, b, sched.StateCOM, sched.ResourceNone)
+
+	if line, err := read(b, "B> "); err != nil || line != "second" {
+		t.Fatalf("B's read: %q, %v; want second", line, err)
+	}
+
+	if len(env.reading) != 1 || env.reading[0] != termA || len(termB.queue) != 0 {
+		t.Errorf("after B's read: terminals with reads %d, B's queue %d; want A's alone", len(env.reading), len(termB.queue))
+	}
+
+	keysA.typeIn("first\r")
+	env.pollEvents()
+	wantState(t, a, sched.StateCOM, sched.ResourceNone)
+
+	if line, err := read(a, "A> "); err != nil || line != "first" {
+		t.Fatalf("A's read: %q, %v; want first", line, err)
+	}
+
+	if len(env.reading) != 0 || outA.String() != "A> " || outB.String() != "B> " {
+		t.Errorf("at the end: terminals with reads %d, prompts %q and %q; want none, each once",
+			len(env.reading), outA.String(), outB.String())
 	}
 }

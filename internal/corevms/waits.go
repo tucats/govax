@@ -207,7 +207,7 @@ func (env *Environment) reportEvent(class sched.Class) {
 // process's due timers expire (so a timer's event flag, wakeup, or AST
 // happens on time whichever process it belongs to, not only when that
 // process next runs), pending terminal reads whose lines have been
-// typed complete (serviceTerminal), and then every waiting process is
+// typed complete (serviceTerminals), and then every waiting process is
 // tested (wakeWaiters).
 func (sys *System) pollEvents() {
 	for _, env := range sys.procs.slots {
@@ -217,7 +217,7 @@ func (sys *System) pollEvents() {
 	}
 
 	sys.checkDeadlocks()
-	sys.serviceTerminal()
+	sys.serviceTerminals()
 	sys.pollQueueTimer()
 	sys.pollSyncWaits()
 

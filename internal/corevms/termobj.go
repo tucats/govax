@@ -23,10 +23,11 @@ import (
 // process a terminal of its own and find a device's Terminal from its
 // name.
 //
-// A Terminal is two host streams for now: its input (where typed keys
-// come from) and its output (where what is written to it goes). The
-// reads waiting for it and the job that holds it still live on the System
-// and the Job; they move onto the Terminal as the program goes on.
+// A Terminal is two host streams for now, its input (where typed keys
+// come from) and its output (where what is written to it goes), with the
+// buffer its input is read through and the queue of reads waiting for it
+// (terminal.go). The job that holds it still lives on the Job, and moves
+// onto the Terminal as the program goes on.
 
 // Terminal is one terminal device: its name and the host streams its
 // line is made of.
@@ -48,6 +49,10 @@ type Terminal struct {
 	// buf is the buffer the terminal's input is read through, made at
 	// the first read (Terminal.reader).
 	buf *bufio.Reader
+
+	// queue is the reads waiting for the terminal, in the order they were
+	// made; the head's turn is now (terminal.go).
+	queue []*terminalRead
 }
 
 // NewTerminal returns a Terminal for device (its name without an
@@ -67,16 +72,19 @@ func (t *Terminal) Input() io.Reader { return t.in }
 // Output is the stream the terminal's output goes to, or nil.
 func (t *Terminal) Output() io.Writer { return t.out }
 
-// reader is the buffer the terminal's input is read through. Every
-// Terminal reading the same stream shares one buffer
-// (System.terminalReader), so nothing one read takes ahead is lost to the
-// next. A terminal with no input reads the end of the input at once.
+// reader is the buffer the terminal's input is read through, made at
+// its first use. Every process reading the terminal reads through it, so
+// nothing one read takes ahead is lost to the next. A terminal with no
+// input reads the end of the input at once.
 func (t *Terminal) reader(sys *System) *bufio.Reader {
 	if t.buf == nil {
 		if t.in == nil {
 			t.buf = bufio.NewReader(strings.NewReader(""))
 		} else {
-			t.buf = sys.terminalReader(t.in)
+			// The buffer fills from the host through unchargedReader: a
+			// read that blocks there (the scheduler off, or an input that
+			// can't say whether it would) charges no process its wait.
+			t.buf = bufio.NewReader(unchargedReader{sys: sys, src: t.in})
 		}
 	}
 

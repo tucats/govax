@@ -2963,19 +2963,24 @@ LOGOUT's report when it ends, as VMS's did when a probe asked.
 Every process reads the one terminal (govax's standard input), and that
 needs rules, because a process reading a line mustn't stop the others.
 
-**One buffer, reads in turn** (`corevms/terminal.go`). Every read of the
+**One buffer, reads in turn** (`corevms/terminal.go`). A terminal is an
+object, `corevms.Terminal` (`termobj.go`): its device name, its host
+streams, its buffer, and its queue of reads. The System keeps them in a
+table by device; the console's is `TTA0`, and a process points at its
+terminal, a subprocess sharing its owner's. Every read of the
 terminal (a terminal `$QIO`, RMS's `$GET` of it, LIB$GET_INPUT) goes
-through one shared buffer, so nothing one process's read takes ahead is
+through its one buffer, so nothing one process's read takes ahead is
 lost to another. A read goes ahead only when a whole line is there; until
 then it waits in LEF, its test being "is a line there?", which the front
 end can answer without blocking (cmd/govax's reader knows whether keys
-it has read are waiting; `corevms.TerminalSource`). Reads are served in
-the order they were made, as VMS's terminal driver queues them, and a
-read's prompt is written when its turn comes. A `$QIO` read that must
+it has read are waiting; `corevms.TerminalSource`). A terminal's reads
+are served in the order they were made, as VMS's terminal driver queues
+them, and a read's prompt is written when its turn comes; a read of one
+terminal never waits behind a read of another. A `$QIO` read that must
 wait doesn't make the `$QIO` wait: it's queued among the other reads and
-the program goes on, and the scheduler's look at the terminal before each
-choice (`serviceTerminal`) completes it when its line comes, with the
-IOSB, event flag, and AST of any I/O.
+the program goes on, and the scheduler's look at every terminal with
+reads before each choice (`serviceTerminals`) completes it when its line
+comes, with the IOSB, event flag, and AST of any I/O.
 
 **The terminal's holder** (`corevms/attach.go`). The processes of a job
 share the terminal, but one *has* it: the one whose DCL reads what's typed,

@@ -7,10 +7,9 @@ import (
 
 // consoleReader is the buffer env's terminal's input is read through
 // (Terminal.reader), kept so successive reads don't lose bytes already
-// buffered ahead. Every process reading the same stream (the terminal)
-// shares one buffer (System.terminalReader), so what one process's read
-// took ahead is there for the next process's (docs/planning/PHASE-46.md,
-// subtask 7). A process with no terminal reads the end of the input.
+// buffered ahead. Every process reading the same terminal shares its
+// one buffer, so what one process's read took ahead is there for the next
+// process's (docs/planning/PHASE-46.md, subtask 7). A process with no terminal reads the end of the input.
 func (env *Environment) consoleReader() *bufio.Reader {
 	if env.terminal == nil {
 		return bufio.NewReader(strings.NewReader(""))
@@ -19,17 +18,16 @@ func (env *Environment) consoleReader() *bufio.Reader {
 	return env.terminal.reader(env.System)
 }
 
-// TerminalBuffer is the buffer the processes reading env's input share,
-// or nil when none has read it yet: what is in it has been taken from the
-// input already, so a reader of the input itself (the console's DCL)
-// reads it first.
+// TerminalBuffer is the buffer the processes reading env's terminal
+// share, or nil when none has read it yet (or it has no input): what is in
+// it has been taken from the input already, so a reader of the input
+// itself (the console's DCL) reads it first.
 func (env *Environment) TerminalBuffer() *bufio.Reader {
-	in := env.consoleIn()
-	if in == nil {
+	if env.consoleIn() == nil {
 		return nil
 	}
 
-	return env.terminalBuffers[in]
+	return env.terminal.buf
 }
 
 // ctrlZ is CTRL/Z, the character a terminal user types to end input.

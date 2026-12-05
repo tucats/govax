@@ -2,7 +2,6 @@ package corevms
 
 import (
 	"bufio"
-	"io"
 	"slices"
 	"time"
 
@@ -15,21 +14,24 @@ import (
 //
 // # How a read waits
 //
-// Every process reads the one terminal through the same buffer
-// (System.terminalReader), so nothing one process's read takes ahead is
-// lost to another's. A read (a terminal $QIO read, RMS's $GET of the
-// terminal, LIB$GET_INPUT) goes ahead only when a whole line is there to
-// read: its terminator, CTRL/Z, as many characters as it wants, or the
-// end of the input. Until then it waits, in LEF, and its service is
-// called again when the line has come (its wait's test is the same
-// question). Whether more input can be had without waiting is the input
-// stream's to say (TerminalSource): govax's front end knows whether keys
-// it has read from the host are waiting (cmd/govax/attention.go).
+// Every process reading a terminal reads it through the same buffer
+// (Terminal.reader), so nothing one process's read takes ahead is lost to
+// another's. A read (a terminal $QIO read, RMS's $GET of the terminal,
+// LIB$GET_INPUT) goes ahead only when a whole line is there to read: its
+// terminator, CTRL/Z, as many characters as it wants, or the end of the
+// input. Until then it waits, in LEF, and its service is called again
+// when the line has come (its wait's test is the same question). Whether
+// more input can be had without waiting is the input stream's to say
+// (TerminalSource): govax's front end knows whether keys it has read from
+// the host are waiting (cmd/govax/attention.go).
 //
-// The terminal gives its reads in the order they were made, as VMS's
+// Each terminal gives its reads in the order they were made, as VMS's
 // terminal driver queues them: a process whose read is behind another's
-// waits for that one to finish, even if a line is there. A read's prompt
-// is written when the read's turn comes, before anyone types its line.
+// on the same terminal waits for that one to finish, even if a line is
+// there. A read of one terminal never waits behind a read of another
+// (docs/planning/PHASE-141 - multiuser.md, subtask 3): the queue is the
+// Terminal's. A read's prompt is written when the read's turn comes,
+// before anyone types its line.
 //
 // This is only with the scheduler on (vax.process.scheduler), and an
 // input stream that is a TerminalSource. Otherwise a read blocks, as it
@@ -39,12 +41,16 @@ import (
 // subtask 10): as on VMS, the $QIO returns SS$_NORMAL with the read
 // queued, its request in the terminal's queue among the other reads, and
 // the program goes on. When the read's turn comes and its line is there,
-// the scheduler's look at the terminal before each choice
-// (serviceTerminal) reads it into the program's buffer and completes the
+// the scheduler's look at the terminals before each choice
+// (serviceTerminals) reads it into the program's buffer and completes the
 // request: IOSB, event flag, AST. A $QIOW waits for that completion as
 // it waits for any pending request. The other readers (RMS's $GET of the
 // terminal, LIB$GET_INPUT, the input shims) are synchronous calls, so
 // they still wait in their service until their line has come.
+//
+// The System keeps the terminals that have reads in their queues
+// (System.reading), in the order they came to have one, so the scheduler
+// looks at those and no others.
 
 // TerminalSource is an input stream that can say whether a read would
 // get something at once: a byte, or the end of the input.
@@ -52,7 +58,7 @@ type TerminalSource interface {
 	Ready() bool
 }
 
-// terminalRead is one read in the terminal's queue: a process's
+// terminalRead is one read in a terminal's queue: a process's
 // synchronous read (req nil), or a $QIO read left pending.
 type terminalRead struct {
 	env      *Environment
@@ -68,23 +74,26 @@ type terminalRead struct {
 	read   func(r *bufio.Reader) ioStatus
 }
 
-// terminalReader returns the buffer every process reading src shares,
-// making it on first use.
-func (sys *System) terminalReader(src io.Reader) *bufio.Reader {
-	if sys.terminalBuffers == nil {
-		sys.terminalBuffers = map[io.Reader]*bufio.Reader{}
+// pushRead puts r at the end of t's queue. A terminal whose queue was
+// empty joins the System's list of terminals with reads.
+func (sys *System) pushRead(t *Terminal, r *terminalRead) {
+	if len(t.queue) == 0 {
+		sys.reading = append(sys.reading, t)
 	}
 
-	r, ok := sys.terminalBuffers[src]
-	if !ok {
-		// The buffer fills from the host through unchargedReader: a
-		// read that blocks there (the scheduler off, or an input that
-		// can't say whether it would) charges no process its wait.
-		r = bufio.NewReader(unchargedReader{sys: sys, src: src})
-		sys.terminalBuffers[src] = r
-	}
+	t.queue = append(t.queue, r)
+}
 
-	return r
+// removeRead takes the i'th read out of t's queue. A terminal whose
+// queue is now empty leaves the System's list of terminals with reads.
+func (sys *System) removeRead(t *Terminal, i int) {
+	t.queue = slices.Delete(t.queue, i, i+1)
+
+	if len(t.queue) == 0 {
+		if j := slices.Index(sys.reading, t); j >= 0 {
+			sys.reading = slices.Delete(sys.reading, j, j+1)
+		}
+	}
 }
 
 // awaitTerminal is the first step of a terminal read wanting up to
@@ -102,41 +111,39 @@ func (env *Environment) awaitTerminal(maxLen int, prompt string, ends func(byte)
 		return nil
 	}
 
-	sys := env.System
+	sys, term := env.System, env.terminal
 
-	i := slices.IndexFunc(sys.terminalQueue, env.isSynchronousRead)
+	i := slices.IndexFunc(term.queue, env.isSynchronousRead)
 	if i < 0 {
-		sys.terminalQueue = append(sys.terminalQueue, &terminalRead{env: env, prompt: prompt})
-		sys.promptTerminal()
-		i = len(sys.terminalQueue) - 1
+		sys.pushRead(term, &terminalRead{env: env, prompt: prompt})
+		term.promptHead()
+		i = len(term.queue) - 1
 	}
 
-	entry := sys.terminalQueue[i]
+	entry := term.queue[i]
 	r := env.consoleReader()
 	ready := func() bool {
-		return sys.terminalQueue[0] == entry && lineReady(r, src, maxLen, ends)
+		return len(term.queue) > 0 && term.queue[0] == entry && lineReady(r, src, maxLen, ends)
 	}
 
 	if ready() {
 		return nil
 	}
 
-	return env.waitOn(sched.StateLEF, sched.ResourceNone, sched.ClassTerminalInput, func() bool {
-		return len(sys.terminalQueue) > 0 && ready()
-	})
+	return env.waitOn(sched.StateLEF, sched.ResourceNone, sched.ClassTerminalInput, ready)
 }
 
-// promptTerminal writes the prompt of the read at the head of the
-// terminal's queue, if it hasn't been written.
-func (sys *System) promptTerminal() {
-	if len(sys.terminalQueue) == 0 {
+// promptHead writes the prompt of the read at the head of t's queue, if
+// it hasn't been written.
+func (t *Terminal) promptHead() {
+	if len(t.queue) == 0 {
 		return
 	}
 
-	t := sys.terminalQueue[0]
-	if !t.prompted {
-		t.prompted = true
-		t.env.writeConsole(t.prompt)
+	r := t.queue[0]
+	if !r.prompted {
+		r.prompted = true
+		r.env.writeConsole(r.prompt)
 	}
 }
 
@@ -146,28 +153,31 @@ func (env *Environment) isSynchronousRead(t *terminalRead) bool {
 	return t.env == env && t.req == nil
 }
 
-// terminalDone takes env's synchronous read out of the terminal's queue:
+// terminalDone takes env's synchronous read out of its terminal's queue:
 // it has its line, or the process is going. The next read's turn comes.
 func (env *Environment) terminalDone() {
-	sys := env.System
+	term := env.terminal
+	if term == nil {
+		return
+	}
 
-	i := slices.IndexFunc(sys.terminalQueue, env.isSynchronousRead)
+	i := slices.IndexFunc(term.queue, env.isSynchronousRead)
 	if i < 0 {
 		return
 	}
 
-	sys.dropTerminalRead(i)
+	env.System.dropTerminalRead(term, i)
 }
 
-// dropTerminalRead takes the i'th read out of the terminal's queue. If
-// it was the head, the next read's turn comes: its prompt is written,
-// and a pending $QIO read whose line is already there completes.
-func (sys *System) dropTerminalRead(i int) {
-	sys.terminalQueue = slices.Delete(sys.terminalQueue, i, i+1)
+// dropTerminalRead takes the i'th read out of t's queue. If it was the
+// head, the next read's turn comes: its prompt is written, and a pending
+// $QIO read whose line is already there completes.
+func (sys *System) dropTerminalRead(t *Terminal, i int) {
+	sys.removeRead(t, i)
 
 	if i == 0 {
-		sys.promptTerminal()
-		sys.serviceTerminal()
+		t.promptHead()
+		sys.serviceTerminal(t)
 	}
 }
 
@@ -187,14 +197,14 @@ func (env *Environment) queueTerminalRead(req *ioRequest, maxLen int, prompt str
 		return false
 	}
 
-	sys := env.System
+	sys, term := env.System, env.terminal
 	t := &terminalRead{env: env, prompt: prompt, req: req, maxLen: maxLen, ends: ends, read: read}
 
-	sys.terminalQueue = append(sys.terminalQueue, t)
-	sys.promptTerminal()
+	sys.pushRead(term, t)
+	term.promptHead()
 
-	if sys.terminalQueue[0] == t && lineReady(env.consoleReader(), src, maxLen, ends) {
-		sys.terminalQueue = sys.terminalQueue[1:]
+	if term.queue[0] == t && lineReady(env.consoleReader(), src, maxLen, ends) {
+		sys.removeRead(term, 0)
 
 		return false
 	}
@@ -202,69 +212,84 @@ func (env *Environment) queueTerminalRead(req *ioRequest, maxLen int, prompt str
 	return true
 }
 
-// serviceTerminal completes the pending $QIO reads at the head of the
-// terminal's queue whose lines are there, in order, stopping at the
-// first that must still wait or at a synchronous read (whose process
-// reads its own line when its service is made again). A request
-// completed meanwhile (cancelled) just leaves the queue. The scheduler
+// serviceTerminals completes, on every terminal with reads, the pending
+// $QIO reads whose lines are there (serviceTerminal). The scheduler
 // calls it before each choice (pollEvents), so a read completes, and its
 // process's wait for it ends, as soon as the line has been typed.
-func (sys *System) serviceTerminal() {
-	for len(sys.terminalQueue) > 0 {
-		t := sys.terminalQueue[0]
-		if t.req == nil {
+func (sys *System) serviceTerminals() {
+	for _, t := range slices.Clone(sys.reading) {
+		sys.serviceTerminal(t)
+	}
+}
+
+// serviceTerminal completes the pending $QIO reads at the head of t's
+// queue whose lines are there, in order, stopping at the first that must
+// still wait or at a synchronous read (whose process reads its own line
+// when its service is made again). A request completed meanwhile
+// (cancelled) just leaves the queue.
+func (sys *System) serviceTerminal(t *Terminal) {
+	for len(t.queue) > 0 {
+		r := t.queue[0]
+		if r.req == nil {
 			return
 		}
 
-		if !t.req.done {
-			src, ok := t.env.consoleIn().(TerminalSource)
-			if ok && !lineReady(t.env.consoleReader(), src, t.maxLen, t.ends) {
+		if !r.req.done {
+			src, ok := r.env.consoleIn().(TerminalSource)
+			if ok && !lineReady(r.env.consoleReader(), src, r.maxLen, r.ends) {
 				return
 			}
 		}
 
-		sys.terminalQueue = sys.terminalQueue[1:]
+		sys.removeRead(t, 0)
 
-		if !t.req.done {
-			t.env.completeIO(t.req, t.read(t.env.consoleReader()))
+		if !r.req.done {
+			r.env.completeIO(r.req, r.read(r.env.consoleReader()))
 		}
 
-		sys.promptTerminal()
+		t.promptHead()
 	}
 }
 
-// pruneTerminalQueue takes the $QIO reads that have completed without
-// being read (cancelled: $CANCEL, $DASSGN, rundown) out of the
+// pruneTerminalQueues takes the $QIO reads that have completed without
+// being read (cancelled: $CANCEL, $DASSGN, rundown) out of every
 // terminal's queue.
-func (sys *System) pruneTerminalQueue() {
-	for i := len(sys.terminalQueue) - 1; i >= 0; i-- {
-		if t := sys.terminalQueue[i]; t.req != nil && t.req.done {
-			sys.dropTerminalRead(i)
+func (sys *System) pruneTerminalQueues() {
+	for _, t := range slices.Clone(sys.reading) {
+		for i := len(t.queue) - 1; i >= 0; i-- {
+			if r := t.queue[i]; r.req != nil && r.req.done {
+				sys.dropTerminalRead(t, i)
+			}
 		}
 	}
 }
 
-// terminalPoll is how often waitForTerminalInput looks at the terminal.
+// terminalPoll is how often waitForTerminalInput looks at the terminals.
 const terminalPoll = time.Millisecond
 
-// waitForTerminalInput waits, up to limit, for the terminal to have
-// input for the read at the head of its queue: the idle loop's wait
-// when nothing but a key can end a wait. It reports false at once if no
-// read waits, or its input stream can't say.
+// waitForTerminalInput waits, up to limit, for a terminal with a read
+// at the head of its queue to have input: the idle loop's wait when
+// nothing but a key can end a wait. It reports false at once if no read
+// waits on a terminal whose input stream can say.
 func (sys *System) waitForTerminalInput(limit time.Duration) bool {
-	if len(sys.terminalQueue) == 0 {
-		return false
+	var sources []TerminalSource
+
+	for _, t := range sys.reading {
+		if src, ok := t.queue[0].env.consoleIn().(TerminalSource); ok {
+			sources = append(sources, src)
+		}
 	}
 
-	src, ok := sys.terminalQueue[0].env.consoleIn().(TerminalSource)
-	if !ok {
+	if len(sources) == 0 {
 		return false
 	}
 
 	// Waiting for someone to type is nobody's busy time.
 	defer sys.PauseBusy()()
 
-	for deadline := time.Now().Add(limit); !src.Ready() && time.Now().Before(deadline); {
+	ready := func() bool { return slices.ContainsFunc(sources, TerminalSource.Ready) }
+
+	for deadline := time.Now().Add(limit); !ready() && time.Now().Before(deadline); {
 		time.Sleep(terminalPoll)
 	}
 

@@ -103,13 +103,13 @@ func TestIdleWaitsUncharged(t *testing.T) {
 
 	src := &slowInput{pass: pass, wait: 300}
 	env.setConsoleIn(src)
-	env.terminalQueue = []*terminalRead{{env: env}}
+	env.pushRead(env.terminal, &terminalRead{env: env})
 
 	if !env.waitForTerminalInput(time.Millisecond) {
 		t.Fatal("waitForTerminalInput didn't wait")
 	}
 
-	env.terminalQueue = nil
+	env.removeRead(env.terminal, 0)
 
 	pass(1)
 

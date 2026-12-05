@@ -569,6 +569,7 @@ then does 147 open a port. 148 to 150 don't depend on each other.
    `waitForTerminalInput` move onto the Terminal; the scheduler's poll
    services every terminal that has a read. A test with two terminals on
    scripted inputs: a read of one doesn't wait behind a read of the other.
+   (done 2026-12-05)
 4. **The holder per terminal**: ATTACH's `Job.terminal` and
    `Attached`/`giveTerminal`/`returnTerminal` work on the job's Terminal;
    a channel assigned to a terminal device reaches that device's Terminal,
@@ -808,7 +809,7 @@ The author agreed to every proposed answer, with one change (question 4).
 
 ## Where things stand
 
-Subtasks 1 and 2 done. Next: subtask 3, the read queue per terminal.
+Subtasks 1 to 3 done. Next: subtask 4, the holder per terminal.
 
 ## Progress log
 
@@ -845,3 +846,25 @@ Subtasks 1 and 2 done. Next: subtask 3, the read queue per terminal.
   `setConsoleOut`) that give it a Terminal of its own, as assigning the
   fields did. `TestTerminal_console` and `TestTerminal_none`. Nothing an
   oracle sees moves; the full suite passes.
+- **2026-12-05** — Subtask 3: the read queue per terminal. A Terminal
+  holds its input buffer (made at its first read, filling through
+  `unchargedReader` as before) and its queue of reads; the System's
+  per-stream `terminalBuffers` and its one `terminalQueue` are gone. The
+  System keeps instead `reading`, the terminals that have reads in their
+  queues, in the order they came to have one (`pushRead` and `removeRead`
+  keep it), so the scheduler's look before each choice
+  (`serviceTerminals`), the pruning of cancelled `$QIO` reads
+  (`pruneTerminalQueues`), and the idle loop's wait for a key
+  (`waitForTerminalInput`, now waiting for any of those terminals' inputs)
+  touch those terminals and no others, and cost nothing when none reads.
+  `promptTerminal` became `Terminal.promptHead`, and `serviceTerminal` and
+  `dropTerminalRead` take the terminal. One change in what is shared: two
+  Terminal objects on one input stream no longer share a buffer. In govax
+  that never happens (every process of the console's job shares the
+  console's Terminal object); corevms's tests that gave two processes one
+  stream now give them one Terminal. `TestTerminal_twoTerminals`: two
+  terminals on scripted inputs, each read's prompt written at once to its
+  own terminal, a line at the second ending its read's wait while the
+  first's goes on waiting, the idle wait seeing the second, and the list of
+  terminals with reads following both. VAX-VMS-INTERNALS.md's 7.12 says a
+  terminal is an object with its own queue. The full suite passes.
