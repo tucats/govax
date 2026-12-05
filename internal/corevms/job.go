@@ -136,19 +136,27 @@ func (j *Job) releaseSubprocess() {
 // process's does. Its logical names are a new view of owner's database
 // (lnm.Database.NewProcessView): an empty process table of its own, and
 // the job, group, and system tables shared with owner. consoleIn and
-// consoleOut are its terminal input and output, as for NewEnvironment.
+// consoleOut are its terminal input and output, as for NewEnvironment: a
+// terminal of its own (a subprocess $CREPRC makes shares its owner's,
+// newSubprocessOn).
 //
 // The job counts it against its PRCLM quota: SS$_EXQUOTA if the job
 // already has as many subprocesses as the quota allows. SS$_NOSLOT if the
 // process table is full. Either way nothing is created.
 func NewSubprocess(owner *Environment, consoleIn io.Reader, consoleOut io.Writer) (*Environment, error) {
+	return newSubprocessOn(owner, streamTerminal(consoleIn, consoleOut))
+}
+
+// newSubprocessOn is NewSubprocess for a subprocess on terminal (nil for
+// none).
+func newSubprocessOn(owner *Environment, terminal *Terminal) (*Environment, error) {
 	job := owner.Process.Job
 	if !job.reserveSubprocess() {
 		return nil, vmserrors.New(ssExQuota)
 	}
 
 	logicals := owner.Logicals.NewProcessView(owner.Process.UIC, owner.Logicals.JobTableName)
-	env := newEnvironment(owner.System, logicals, consoleIn, consoleOut)
+	env := newEnvironment(owner.System, logicals, terminal)
 
 	p := env.Process
 	p.Username, p.Account, p.UIC = owner.Process.Username, owner.Process.Account, owner.Process.UIC

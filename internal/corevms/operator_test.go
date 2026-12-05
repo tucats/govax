@@ -23,7 +23,7 @@ func operatorFixture(t *testing.T) (*Environment, *strings.Builder, *arena, uint
 
 	env, _, a, tch := qioFixture(t, "")
 	out := &strings.Builder{}
-	env.consoleOut = out
+	env.setConsoleOut(out)
 	_, mch := crembx(t, env, a, 0, 0, 0, "")
 
 	return env, out, a, tch, mch

@@ -253,6 +253,10 @@ type System struct {
 	// for their turn, in order (terminal.go).
 	terminalBuffers map[io.Reader]*bufio.Reader
 	terminalQueue   []*terminalRead
+
+	// terminals are the System's terminal devices' Terminals, by device
+	// name ("TTA0"; termobj.go).
+	terminals map[string]*Terminal
 }
 
 // NewSystem returns a new System driving cpu and mem, sharing devices and

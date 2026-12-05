@@ -511,7 +511,7 @@ func (sys *System) afterJob(env *Environment, j *jobqueue.Job, status uint32) {
 func (sys *System) notifyJob(j *jobqueue.Job, status uint32) {
 	var out io.Writer
 	if c := sys.jobController(); c != nil {
-		out = c.consoleOut
+		out = c.consoleOut()
 	}
 
 	if !j.Notify || out == nil {

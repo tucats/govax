@@ -1,7 +1,6 @@
 package corevms
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"io"
@@ -153,13 +152,13 @@ type Environment struct {
 	// docs/planning/PHASE-26.md). Built fresh by NewEnvironment.
 	Process *Process
 
-	// consoleIn/consoleInBuf back DECC$GETS/EXE$INPUT/EXE$READ's console
-	// line reading (input.go). consoleOut is also where non-RMS console
-	// writes go (print.go, file.go); RMS's open files are files, an
-	// internal/rms FileTable.
-	consoleIn    io.Reader
-	consoleInBuf *bufio.Reader
-	consoleOut   io.Writer
+	// terminal is the process's terminal (termobj.go), or nil if it has
+	// none: what DECC$GETS/EXE$INPUT/EXE$READ's console line reading
+	// (input.go), a terminal $QIO, and RMS's terminal reads read, and
+	// where non-RMS console writes go (print.go, file.go); RMS's open
+	// files are files, an internal/rms FileTable. A subprocess shares its
+	// owner's.
+	terminal *Terminal
 
 	// imageData is the data an RTL package keeps for the running image
 	// (ImageData): what LIBRTL.EXE keeps in the image's own P0 space on
@@ -314,14 +313,21 @@ type Environment struct {
 // process on a System is process 1, PID 00000301 (proctable.go). The
 // first process is also the current one. The process is a detached one,
 // the master process of a job of its own (job.go); NewSubprocess makes a
-// process in another's job. consoleOut is where non-RMS
-// console writes (print.go, file.go) and the internal/rms package's own
-// TTA0: special case go — typically the same io.Writer as Console.Out;
-// consoleIn is where DECC$GETS/EXE$INPUT read from — typically the
-// console's own input stream. It fails with SS$_NOSLOT when the process
-// table is full.
+// process in another's job. The process gets a terminal of its own
+// (termobj.go), in no System's table, made of consoleIn and consoleOut,
+// or none if both are nil: consoleOut is where non-RMS console writes
+// (print.go, file.go) and the internal/rms package's own TTA0: special
+// case go, and consoleIn is where DECC$GETS/EXE$INPUT read from. Process 1
+// is made on the console's Terminal instead (NewEnvironmentOn). It fails
+// with SS$_NOSLOT when the process table is full.
 func NewEnvironment(sys *System, logicals *lnm.Database, consoleIn io.Reader, consoleOut io.Writer) (*Environment, error) {
-	env := newEnvironment(sys, logicals, consoleIn, consoleOut)
+	return NewEnvironmentOn(sys, logicals, streamTerminal(consoleIn, consoleOut))
+}
+
+// NewEnvironmentOn is NewEnvironment for a process on terminal, a
+// Terminal the caller made (System.NewConsoleTerminal), or none (nil).
+func NewEnvironmentOn(sys *System, logicals *lnm.Database, terminal *Terminal) (*Environment, error) {
+	env := newEnvironment(sys, logicals, terminal)
 
 	if err := sys.addProcess(env); err != nil {
 		return nil, err
@@ -337,16 +343,20 @@ func NewEnvironment(sys *System, logicals *lnm.Database, consoleIn io.Reader, co
 	return env, nil
 }
 
-// newEnvironment builds a process's Environment, not yet in the process
-// table and in no job.
-func newEnvironment(sys *System, logicals *lnm.Database, consoleIn io.Reader, consoleOut io.Writer) *Environment {
+// newEnvironment builds a process's Environment, on terminal (nil for
+// none), not yet in the process table and in no job.
+func newEnvironment(sys *System, logicals *lnm.Database, terminal *Terminal) *Environment {
+	var out io.Writer
+	if terminal != nil {
+		out = terminal.out
+	}
+
 	return &Environment{
 		System:      sys,
 		Logicals:    logicals,
-		files:       rms.NewFileTable(consoleOut),
+		files:       rms.NewFileTable(out),
 		Process:     NewProcess(),
-		consoleIn:   consoleIn,
-		consoleOut:  consoleOut,
+		terminal:    terminal,
 		output:      processOutput{name: "SYS$OUTPUT"},
 		errorOutput: processOutput{name: "SYS$ERROR"},
 		openFiles:   map[uint32]*os.File{},
@@ -372,7 +382,7 @@ func (env *Environment) rmsContext() *rms.Context {
 		Files:     env.files,
 		Logicals:  env.Logicals,
 		Session:   env.Session,
-		Console:   env.consoleOut,
+		Console:   env.consoleOut(),
 		ConsoleIn: env.consoleReader(),
 		NodeName:  env.NodeName,
 		Devices:   env,

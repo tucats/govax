@@ -143,7 +143,7 @@ func TestSrchandler_trapKeepsTracePending(t *testing.T) {
 func TestSrchandler_traceUnhandled(t *testing.T) {
 	env := conditionFixture(t)
 	out := &strings.Builder{}
-	env.consoleOut = out
+	env.setConsoleOut(out)
 
 	putLongword(t, env, condFrameA, 0) // no handlers at all
 	putLongword(t, env, condFrameB, 0)

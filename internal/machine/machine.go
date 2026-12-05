@@ -396,7 +396,7 @@ func NewMachine(out io.Writer) *Machine {
 		ControlYTaken: func() bool { return false },
 		CLIImageEnded: func(*corevms.Environment) bool { return false },
 		NewProcessOne: func(sys *corevms.System) *corevms.Environment {
-			env, err := corevms.NewEnvironment(sys, logicals, nil, out)
+			env, err := corevms.NewEnvironmentOn(sys, logicals, sys.NewConsoleTerminal(nil, out))
 			if err != nil {
 				panic(err) // the first process on a new System
 			}

@@ -25,7 +25,7 @@ func TestIOCount_terminal(t *testing.T) {
 
 	// A pending read, cancelled.
 	withScheduler(env)
-	env.consoleIn = &scriptedTerminal{}
+	env.setConsoleIn(&scriptedTerminal{})
 
 	wantR0(t, callQIO(t, env, qioArgs{channel: ch, function: fnReadVBlk, iosb: iosb, p: [6]uint32{a.alloc(10), 10}}), ssNormal)
 

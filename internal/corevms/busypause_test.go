@@ -72,7 +72,7 @@ func (s *slowInput) Ready() bool {
 // what it runs afterward is charged as ever.
 func TestTerminalReadUncharged(t *testing.T) {
 	env, pass := pausableFixture()
-	env.consoleIn = &slowInput{pass: pass, wait: 500, text: "HELLO\n"}
+	env.setConsoleIn(&slowInput{pass: pass, wait: 500, text: "HELLO\n"})
 
 	pass(2) // the program runs up to its read
 
@@ -102,7 +102,7 @@ func TestIdleWaitsUncharged(t *testing.T) {
 	env.HostIdle(nil, func() { pass(200) })
 
 	src := &slowInput{pass: pass, wait: 300}
-	env.consoleIn = src
+	env.setConsoleIn(src)
 	env.terminalQueue = []*terminalRead{{env: env}}
 
 	if !env.waitForTerminalInput(time.Millisecond) {

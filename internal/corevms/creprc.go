@@ -373,7 +373,7 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 	if detached {
 		child, err = env.newDetachedProcess()
 	} else {
-		child, err = NewSubprocess(env, env.consoleIn, env.consoleOut)
+		child, err = newSubprocessOn(env, env.terminal)
 	}
 
 	if err != nil {
@@ -514,7 +514,7 @@ func (env *Environment) checkCreatePrivileges(req CreateRequest, uic uint32, det
 // and account (it has no logical names yet; CreateProcess gives it its
 // view once its memory is built). SS$_NOSLOT if the table is full.
 func (env *Environment) newDetachedProcess() (*Environment, error) {
-	child := newEnvironment(env.System, nil, env.consoleIn, env.consoleOut)
+	child := newEnvironment(env.System, nil, env.terminal)
 	if err := env.addProcess(child); err != nil {
 		return nil, err
 	}

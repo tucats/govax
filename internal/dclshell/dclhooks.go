@@ -165,8 +165,11 @@ func (c *Interpreter) newProcessOne(sys *corevms.System) *corevms.Environment {
 	sys.Shims().Register(cliShimCode, "EXE$CLI_COMMAND", c.cliCommand)
 
 	// Process 1 is the first process on a new System, whose process table
-	// is empty, so adding it can't fail.
-	env, err := corevms.NewEnvironment(sys, c.home.Logicals, consoleInput{c}, consoleOutput{c})
+	// is empty, so adding it can't fail. Its terminal is the console's,
+	// in the System's table of terminals.
+	term := sys.NewConsoleTerminal(consoleInput{c}, consoleOutput{c})
+
+	env, err := corevms.NewEnvironmentOn(sys, c.home.Logicals, term)
 	if err != nil {
 		panic(err)
 	}

@@ -20,7 +20,7 @@ const excmsgHeading = "\n  Improperly handled condition, image exit forced.\n\n\
 func TestImproperlyHandledDump_exception(t *testing.T) {
 	env := conditionFixture(t)
 	out := &strings.Builder{}
-	env.consoleOut = out
+	env.setConsoleOut(out)
 	c := env.cpu
 
 	putLongword(t, env, condFrameA, 0)

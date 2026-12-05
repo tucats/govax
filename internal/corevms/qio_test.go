@@ -29,7 +29,7 @@ func qioFixture(t *testing.T, input string) (*Environment, *bytes.Buffer, *arena
 	t.Helper()
 
 	env, out := fixture()
-	env.consoleIn = strings.NewReader(input)
+	env.setConsoleIn(strings.NewReader(input))
 	defineTestDevice(env, "TTA0", iodev.DeviceClassTT)
 
 	a := newArena(t, env)

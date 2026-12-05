@@ -2,7 +2,6 @@ package corevms
 
 import (
 	"bufio"
-	"io"
 
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
@@ -573,13 +572,11 @@ func (env *Environment) ttAttentionAST(req *ioRequest, key byte) (ioStatus, uint
 	return ioStatus{status: ssNormal}, 0
 }
 
-// writeConsole writes s to the console output stream, if there is one.
-// A write error (a closed host stream) has nowhere to be reported: a VMS
-// terminal write can't fail that way.
+// writeConsole writes s to the process's terminal, if it has one
+// (Terminal.write). A write error (a closed host stream) has nowhere to
+// be reported: a VMS terminal write can't fail that way.
 func (env *Environment) writeConsole(s string) {
-	if env.consoleOut == nil || s == "" {
-		return
+	if env.terminal != nil {
+		env.terminal.write(s)
 	}
-
-	_, _ = io.WriteString(env.consoleOut, s)
 }

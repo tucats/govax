@@ -23,7 +23,7 @@ func signalFixture(t *testing.T) (*Environment, *strings.Builder) {
 
 	env := conditionFixture(t)
 	out := &strings.Builder{}
-	env.consoleOut = out
+	env.setConsoleOut(out)
 
 	putLongword(t, env, signalFrame, 0)
 	putLongword(t, env, signalFrame+frameMaskPSW, 0x0000000C) // the caller's N and Z

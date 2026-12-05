@@ -1,0 +1,163 @@
+package corevms
+
+import (
+	"bufio"
+	"io"
+	"strings"
+)
+
+// Terminals as objects (docs/planning/PHASE-141 - multiuser.md, subtask 2).
+//
+// On VMS a terminal is a device, TTA0: or OPA0:, with a driver that
+// keeps its own state: the reads waiting for it, what has been typed
+// ahead, the process that owns it. A process that has a terminal reads
+// and writes it through its channels and its process-permanent files.
+//
+// govax's Terminal is that device's state. Today there is one, the
+// console, and a process's terminal I/O (the DECC$ and EXE$ input shims,
+// a terminal $QIO, RMS's $GET of the terminal, the console writes of
+// print.go and file.go) goes through the Terminal its Environment points
+// at. A subprocess shares its owner's Terminal, as a job's processes share
+// one terminal on VMS. The System keeps a table of Terminals by device
+// name, so the later steps of the multiuser program can give each user's
+// process a terminal of its own and find a device's Terminal from its
+// name.
+//
+// A Terminal is two host streams for now: its input (where typed keys
+// come from) and its output (where what is written to it goes). The
+// reads waiting for it and the job that holds it still live on the System
+// and the Job; they move onto the Terminal as the program goes on.
+
+// Terminal is one terminal device: its name and the host streams its
+// line is made of.
+type Terminal struct {
+	// device is the terminal's device name, without an underscore or a
+	// colon ("TTA0"), or "" for a terminal that is in no System's table
+	// (one a test, or a caller of NewEnvironment, made for a process).
+	device string
+
+	// in is where the terminal's input comes from: keys typed at it, or a
+	// script. Nil for a terminal nobody can type at, whose reads find the
+	// end of the input at once.
+	in io.Reader
+
+	// out is where what is written to the terminal goes. Nil for a
+	// terminal whose output is thrown away.
+	out io.Writer
+
+	// buf is the buffer the terminal's input is read through, made at
+	// the first read (Terminal.reader).
+	buf *bufio.Reader
+}
+
+// NewTerminal returns a Terminal for device (its name without an
+// underscore or colon, or "" for a terminal in no table) whose input
+// comes from in and whose output goes to out. Either stream may be nil.
+func NewTerminal(device string, in io.Reader, out io.Writer) *Terminal {
+	return &Terminal{device: strings.ToUpper(strings.TrimSuffix(strings.TrimPrefix(device, "_"), ":")), in: in, out: out}
+}
+
+// Device is the terminal's device name, without an underscore or a colon
+// ("TTA0"), or "" if it is in no System's table.
+func (t *Terminal) Device() string { return t.device }
+
+// Input is the stream the terminal's keys come from, or nil.
+func (t *Terminal) Input() io.Reader { return t.in }
+
+// Output is the stream the terminal's output goes to, or nil.
+func (t *Terminal) Output() io.Writer { return t.out }
+
+// reader is the buffer the terminal's input is read through. Every
+// Terminal reading the same stream shares one buffer
+// (System.terminalReader), so nothing one read takes ahead is lost to the
+// next. A terminal with no input reads the end of the input at once.
+func (t *Terminal) reader(sys *System) *bufio.Reader {
+	if t.buf == nil {
+		if t.in == nil {
+			t.buf = bufio.NewReader(strings.NewReader(""))
+		} else {
+			t.buf = sys.terminalReader(t.in)
+		}
+	}
+
+	return t.buf
+}
+
+// write writes s to the terminal's output, if it has one. An error from
+// the host stream is not the writer's: as a terminal's, it is lost.
+func (t *Terminal) write(s string) {
+	if t.out == nil || s == "" {
+		return
+	}
+
+	_, _ = io.WriteString(t.out, s)
+}
+
+// consoleDevice is the console terminal's device name, "TTA0".
+var consoleDevice = strings.TrimSuffix(nominalTerminal, ":")
+
+// NewConsoleTerminal makes the console's Terminal, whose input is in and
+// whose output is out, and enters it in sys's table under the console's
+// device name, in place of any Terminal there: the terminal process 1 is
+// made on.
+func (sys *System) NewConsoleTerminal(in io.Reader, out io.Writer) *Terminal {
+	t := NewTerminal(consoleDevice, in, out)
+	sys.AddTerminal(t)
+
+	return t
+}
+
+// AddTerminal enters t in sys's table of terminals under its device name,
+// in place of any Terminal of that name. A Terminal with no device name
+// is not entered.
+func (sys *System) AddTerminal(t *Terminal) {
+	if t.device == "" {
+		return
+	}
+
+	if sys.terminals == nil {
+		sys.terminals = map[string]*Terminal{}
+	}
+
+	sys.terminals[t.device] = t
+}
+
+// Terminal is the Terminal of device (a name such as "TTA0", "_TTA0:", or
+// "tta0:"), or nil if sys has none of that name.
+func (sys *System) Terminal(device string) *Terminal {
+	return sys.terminals[NewTerminal(device, nil, nil).device]
+}
+
+// Terminal is the terminal env's process reads and writes, or nil if it
+// has none.
+func (env *Environment) Terminal() *Terminal { return env.terminal }
+
+// streamTerminal is the Terminal NewEnvironment and NewSubprocess give a
+// process made with the streams in and out: one of its own, in no
+// System's table, or none if both streams are nil.
+func streamTerminal(in io.Reader, out io.Writer) *Terminal {
+	if in == nil && out == nil {
+		return nil
+	}
+
+	return NewTerminal("", in, out)
+}
+
+// consoleIn is the input stream of env's terminal, or nil if it has none.
+func (env *Environment) consoleIn() io.Reader {
+	if env.terminal == nil {
+		return nil
+	}
+
+	return env.terminal.in
+}
+
+// consoleOut is the output stream of env's terminal, or nil if it has
+// none.
+func (env *Environment) consoleOut() io.Writer {
+	if env.terminal == nil {
+		return nil
+	}
+
+	return env.terminal.out
+}

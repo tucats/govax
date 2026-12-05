@@ -242,8 +242,8 @@ func (env *Environment) openTerminalEntry(device string, fac byte) *rms.Permanen
 	// A handle with no console writer isn't the terminal to RMS: a process
 	// with nowhere to write writes nowhere.
 	var console io.Writer = io.Discard
-	if env.consoleOut != nil {
-		console = env.consoleOut
+	if out := env.consoleOut(); out != nil {
+		console = out
 	}
 
 	e, err := env.files.AddPermanent(&rms.FileHandle{Console: console, Access: fac | fabFACPut},

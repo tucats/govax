@@ -192,8 +192,8 @@ func shimDeccPrintf(env *Environment, argv []uint32) (uint32, error) {
 		return 0, err
 	}
 
-	if env.consoleOut != nil {
-		if _, err := env.consoleOut.Write([]byte(s)); err != nil {
+	if out := env.consoleOut(); out != nil {
+		if _, err := out.Write([]byte(s)); err != nil {
 			return 0, err
 		}
 	}

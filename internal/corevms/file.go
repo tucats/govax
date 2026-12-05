@@ -176,8 +176,8 @@ func shimExeWrite(env *Environment, argv []uint32) (uint32, error) {
 	}
 
 	if fid == 1 {
-		if env.consoleOut != nil {
-			if _, err := env.consoleOut.Write(buf); err != nil {
+		if out := env.consoleOut(); out != nil {
+			if _, err := out.Write(buf); err != nil {
 				return 0, nil
 			}
 		}

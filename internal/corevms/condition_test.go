@@ -336,7 +336,7 @@ func TestSrchandler_psl(t *testing.T) {
 func TestSrchandler_catchAll(t *testing.T) {
 	env := conditionFixture(t)
 	out := &strings.Builder{}
-	env.consoleOut = out
+	env.setConsoleOut(out)
 	c := env.cpu
 
 	putLongword(t, env, condFrameA, 0) // no handlers at all
@@ -380,7 +380,7 @@ func TestSrchandler_catchAll(t *testing.T) {
 // V never call the program's last-chance handler).
 func TestSrchandler_catchAllBeforeLastChance(t *testing.T) {
 	env := conditionFixture(t)
-	env.consoleOut = &strings.Builder{}
+	env.setConsoleOut(&strings.Builder{})
 	c := env.cpu
 	env.Process.exceptionVectors[c.PSL().CurMod()][vectorLastChance] = 0x5400
 
@@ -404,7 +404,7 @@ func TestSrchandler_catchAllBeforeLastChance(t *testing.T) {
 func TestSrchandler_catchAllInhibited(t *testing.T) {
 	env := conditionFixture(t)
 	out := &strings.Builder{}
-	env.consoleOut = out
+	env.setConsoleOut(out)
 	c := env.cpu
 
 	putLongword(t, env, condFrameA, 0)
@@ -430,7 +430,7 @@ func TestSrchandler_catchAllInhibited(t *testing.T) {
 // ends the walk, like the end of the chain.
 func TestSrchandler_unreadableFrame(t *testing.T) {
 	env := conditionFixture(t)
-	env.consoleOut = &strings.Builder{}
+	env.setConsoleOut(&strings.Builder{})
 
 	putLongword(t, env, condFrameA, 0)
 	putLongword(t, env, condFrameA+12, 0x7FFF0000) // beyond memory

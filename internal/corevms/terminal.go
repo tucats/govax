@@ -95,7 +95,7 @@ func (sys *System) terminalReader(src io.Reader) *bufio.Reader {
 // written it when this returns. A read that went ahead calls
 // terminalDone when it has its line.
 func (env *Environment) awaitTerminal(maxLen int, prompt string, ends func(byte) bool) error {
-	src, ok := env.consoleIn.(TerminalSource)
+	src, ok := env.consoleIn().(TerminalSource)
 	if env.engine == nil || !ok {
 		env.writeConsole(prompt)
 
@@ -180,7 +180,7 @@ func (sys *System) dropTerminalRead(i int) {
 // scheduler or a TerminalSource no read is ever pending.
 func (env *Environment) queueTerminalRead(req *ioRequest, maxLen int, prompt string, ends func(byte) bool,
 	read func(*bufio.Reader) ioStatus) bool {
-	src, ok := env.consoleIn.(TerminalSource)
+	src, ok := env.consoleIn().(TerminalSource)
 	if env.engine == nil || !ok {
 		env.writeConsole(prompt)
 
@@ -217,7 +217,7 @@ func (sys *System) serviceTerminal() {
 		}
 
 		if !t.req.done {
-			src, ok := t.env.consoleIn.(TerminalSource)
+			src, ok := t.env.consoleIn().(TerminalSource)
 			if ok && !lineReady(t.env.consoleReader(), src, t.maxLen, t.ends) {
 				return
 			}
@@ -256,7 +256,7 @@ func (sys *System) waitForTerminalInput(limit time.Duration) bool {
 		return false
 	}
 
-	src, ok := sys.terminalQueue[0].env.consoleIn.(TerminalSource)
+	src, ok := sys.terminalQueue[0].env.consoleIn().(TerminalSource)
 	if !ok {
 		return false
 	}

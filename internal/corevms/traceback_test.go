@@ -19,7 +19,7 @@ func tracebackFixture(t *testing.T, cond uint32) (*Environment, *strings.Builder
 
 	env := conditionFixture(t)
 	out := &strings.Builder{}
-	env.consoleOut = out
+	env.setConsoleOut(out)
 
 	if ok, _ := env.DispatchException(scbReservedOp, nil, 0x3000, env.cpu.PSL()); !ok {
 		t.Fatal("not dispatched")

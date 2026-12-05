@@ -45,7 +45,7 @@ func TestTerminal_queue(t *testing.T) {
 
 	a, b := newProcess(t, env), newProcess(t, env)
 	for _, p := range []*Environment{a, b} {
-		p.consoleIn, p.consoleOut = term, &out
+		p.terminal = NewTerminal("", term, &out)
 	}
 
 	read := func(p *Environment, prompt string) (string, error) {
@@ -114,7 +114,7 @@ func TestTerminal_deletion(t *testing.T) {
 
 	a, b := newProcess(t, env), newProcess(t, env)
 	for _, p := range []*Environment{a, b} {
-		p.consoleIn, p.consoleOut = term, &out
+		p.terminal = NewTerminal("", term, &out)
 	}
 
 	_, _, _ = a.ReadInputLine("A> ", 80) //nolint:dogsled
@@ -134,7 +134,7 @@ func TestTerminal_withoutScheduler(t *testing.T) {
 
 	term := &scriptedTerminal{}
 	term.typeIn("now\r")
-	env.consoleIn = term
+	env.setConsoleIn(term)
 
 	if line, ok, err := env.ReadInputLine("", 80); err != nil || !ok || line != "now" {
 		t.Errorf("read: %q, %v, %v; want now", line, ok, err)
@@ -151,7 +151,7 @@ func TestTerminal_inputShims(t *testing.T) {
 	withScheduler(env)
 
 	term := &scriptedTerminal{}
-	env.consoleIn = term
+	env.setConsoleIn(term)
 
 	a := newArena(t, env)
 	buf := a.alloc(80)
@@ -194,7 +194,7 @@ func pendingFixture(t *testing.T) (*Environment, *scriptedTerminal, *bytes.Buffe
 	withScheduler(env)
 
 	term := &scriptedTerminal{}
-	env.consoleIn = term
+	env.setConsoleIn(term)
 
 	return env, term, out, a, ch
 }
@@ -268,7 +268,7 @@ func TestTerminal_typedAhead(t *testing.T) {
 func TestTerminal_pendingOrder(t *testing.T) {
 	env, term, _, a, ch := pendingFixture(t)
 	other := newProcess(t, env)
-	other.consoleIn = term
+	other.setConsoleIn(term)
 
 	iosb1, buf1 := a.alloc(8), a.alloc(20)
 	iosb2, buf2 := a.alloc(8), a.alloc(20)

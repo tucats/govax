@@ -1,20 +1,12 @@
 # Phase 141 — Multiuser: the plan, the survey, and terminals as objects
 
-**IMPORTANT** This was a planning exercise to see what the scope of the
-project looks like -- it ended up specifying 8 additional phases beyond
-this one, making it similar in size to a small compiler project. I am **NOT**
-planning on implementing this at this time; knowing what would be entailed
-to create a "multi-user" system was the goal, and the scope/complexity is
-large compared to the likely benefits, especially given that govax is not
-really intended to be a replacement for simh or other "full" VMS systems.
-**DO NOT IMPLEMENT THIS PHASE OR ITS PROPOSED DEPENDENT PHASES AT THIS TIME**
-
-**Status:** planned and reviewed 2026-12-03. The author agreed to every
-proposed answer in "Questions for the review", with one change: EDIT is
-allowed on a remote terminal for accounts with SYSPRV, through a
-pseudo-terminal ("The review"). Nothing is implemented. Part A is the
-survey, Part B the decisions, and Part C the phases of the program and
-their subtasks.
+**Status:** planned and reviewed 2026-12-03; under way since 2026-12-05.
+The author agreed to every proposed answer in "Questions for the review",
+with one change: EDIT is allowed on a remote terminal for accounts with
+SYSPRV, through a pseudo-terminal ("The review"). Part A is the survey,
+Part B the decisions, and Part C the phases of the program and their
+subtasks. Phase 142 went to DCL API support, done meanwhile, so the
+program's later phases are 143 to 151.
 
 Two of the author's steers during the survey (2026-12-03) are built in:
 
@@ -22,7 +14,7 @@ Two of the author's steers during the survey (2026-12-03) are built in:
   to the first process may be relayered (Decisions 3 and 4).
 - The debugger's system, kernel, and privileged functions may move to a
   separate command, so that DEBUG works normally for regular users
-  (Decision 12, Phase 148).
+  (Decision 12, Phase 149).
 
 ## Goal
 
@@ -177,12 +169,12 @@ process 1 is not the only interactive process.
 | 8 | INITIALIZE/VAX, INITIALIZE/MEMORY, and VMINIT make the System and process 1 again. | `machine` | Refused once the system is up in multiuser mode: they would delete every user. |
 | 9 | Only process 1 logs in, once, at govax's start; its password is asked at the host's terminal before the machine boots. | `cmd/govax/authorization.go`, `console/login.go` | A login for each connection, checked at the connection (Decision 6), and the interactive login's process setup shared with the batch job's. |
 | 10 | One debugger, the machine's. DEBUG, ASM, GO, CALL, STEP, and breakpoints are process 1's (`processOneCommands`, `VAX_NOTSUBPROC`); its EXAMINE and DEPOSIT reach any memory, the kernel's too. | `internal/debugger`, `machine/export.go` | A debugger a user can run on their own image, confined to it, and a separate privileged command for the machine's state (Decision 12). |
-| 11 | The console's own commands for the machine (SET and SHOW of its state, SET DEBUG's traces, SAVE and LOAD, SET QUANTUM, PRINT of memory) need no privilege, and any process's DCL but for the six `processOneCommands` may use them. | `console/dispatch.go`, `console.dcl` | An audit: each is the operator's, needs a privilege, or is harmless (Phase 145). |
+| 11 | The console's own commands for the machine (SET and SHOW of its state, SET DEBUG's traces, SAVE and LOAD, SET QUANTUM, PRINT of memory) need no privilege, and any process's DCL but for the six `processOneCommands` may use them. | `console/dispatch.go`, `console.dcl` | An audit: each is the operator's, needs a privilege, or is harmless (Phase 146). |
 | 12 | Settings are the govax process's: SET PROMPT writes `vax.console.prompt` for everyone and for later sessions; SET EDITOR the same; a subprocess's prompt is fixed at `$ `. | `dclshell/prompt.go`, `dclcmd/edit.go` | The prompt is the session's. Writing govax's configuration is the operator's. |
 | 13 | A pager's "press RETURN" reads process 1's input whoever asked (`Context.ReadReply` is `Interpreter.ReadReply`); the screen's size is the host terminal's (`page.go`'s `Fd`); `LendTerminal` and `TerminalEcho` are the host terminal's. | `console/cmdcontext.go`, `dclcmd/page.go` | Each goes through the session's terminal: its reads, its size (the SSH window's), its echo. |
 | 14 | EDIT runs an editor on the host, and SPAWN/HOST a host program, at the host's terminal, as the person who started govax, with the machine stopped. | `dclcmd/edit.go`, `dclshell/spawnhost.go` | Neither can be given to a remote user as it is: a host editor is a host shell (Decision 11). |
 | 15 | Host files are open to every process unless `vax.host.sysprv` is set. | `corevms/hostaccess.go` | On in multiuser mode, whatever the key says. |
-| 16 | The operator's terminal is the console, enabled for every class; `$BRKTHRU` writes its message once, to the console; there is no REPLY and no SHOW USERS. | `corevms/operator.go` | Broadcasts reach each user's terminal; REPLY and SHOW USERS exist (Phase 149). |
+| 16 | The operator's terminal is the console, enabled for every class; `$BRKTHRU` writes its message once, to the console; there is no REPLY and no SHOW USERS. | `corevms/operator.go` | Broadcasts reach each user's terminal; REPLY and SHOW USERS exist (Phase 150). |
 | 17 | The prompt's history is the account's file, one per mode. | `cmd/govax/history.go` | Two sessions of one account must not share a file being written; a remote session's recall is its own, in memory (Decision 8). |
 | 18 | Nothing shared is synchronized: the mount table, the device table, logical names, RMS's file tables, ods2's volumes, and `System` are plain maps, because "govax runs all its processes on one engine, in one goroutine" (`rms/mount.go`). The `Interpreter` embeds the one `Shell` whose commands run now. | everywhere | Keep it so (Decision 7): one thing runs at a time. What a connection's goroutines touch is the terminal's queues and nothing else. |
 | 19 | A process costs 231 pages of S0 (page tables, stacks, PCB): with STARTUP.COM's default sizes "34 processes fit beside process 1"; the process table holds 255. | `corevms/s0pool.go`, VAX-VMS-INTERNALS.md | The user limit is checked against what fits at boot, and the manual says how to make room (paging on, a larger S0). |
@@ -258,7 +250,7 @@ command does not: it holds the machine for as long as it takes.
 How long is not measured yet. The compilers are quick (a 1,500-line
 Fortran module's front end ran in under a tenth of a second when tried on
 2026-12-03, a failed compile, so not a figure to rely on); the measuring
-is Phase 145's first subtask, and decides which commands get the
+is Phase 146's first subtask, and decides which commands get the
 treatment below.
 
 **Why not a thread for each user's tools.** It would need every structure
@@ -374,7 +366,7 @@ Proposed; each is the author's to change.
    leaves two kinds of DCL session for good; with the author's word that
    process 1 need not be special, the plan takes the uniform one. It
    means the console in multiuser mode has no machine commands of its own
-   until Phase 148, which the author accepted (the review).
+   until Phase 149, which the author accepted (the review).
 
 5. **A terminal is an object.** `corevms.Terminal`, one per terminal
    device, held by the System: its device, its `Line`, its read queue (the
@@ -491,7 +483,7 @@ Proposed; each is the author's to change.
     assembler writing into the kernel, INITIALIZE, GO and CALL of bare
     addresses, SET QUANTUM, freezing the scheduler) moves to a separate
     command that needs CMKRNL and is given at the console, a verb of
-    govax's own, `SYSDEBUG`. Until Phase 148 does this, DEBUG is not
+    govax's own, `SYSDEBUG`. Until Phase 149 does this, DEBUG is not
     available in multiuser mode.
 
 13. **Shutting down.** LOGOUT or the end of input at the console asks:
@@ -530,20 +522,21 @@ Proposed; each is the author's to change.
 | Phase | Topic | What it delivers |
 |---|---|---|
 | 141 | The plan; terminals as objects | This document; `corevms.Terminal`; no behavior changes |
-| 142 | The terminal driver's line editing | `internal/ttline`; output queues and flow control; virtual lines |
-| 143 | Interactive processes | A login on a terminal, by the job controller; logout; hang-up; SHOW USERS |
-| 144 | The system loop | Process 1 as the system's process; the console as a session on `OPA0:`; wake-ups; shutdown; `--multiuser` with no listener yet |
-| 145 | Commands in Go | Measurements; yield points; offloading; the audit of machine and host commands; per-session settings |
-| 146 | SSH | `internal/sshline`; authentication; limits; the keys; the manual |
-| 147 | Volumes and devices among users | MOUNT's four kinds; ALLOCATE; dismount at logout |
-| 148 | The debugger in any process | DEBUG per process; the privileged machine command |
-| 149 | Operators and users | REPLY, `$BRKTHRU` to each terminal, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, Ctrl/T |
-| 150 | Milestone and close-out | The milestone; the VMS probe round; MANUAL.md, VAX-VMS-INTERNALS.md, DEVIATIONS.md |
+| 142 | *(DCL API support, done meanwhile; not part of this program)* | |
+| 143 | The terminal driver's line editing | `internal/ttline`; output queues and flow control; virtual lines |
+| 144 | Interactive processes | A login on a terminal, by the job controller; logout; hang-up; SHOW USERS |
+| 145 | The system loop | Process 1 as the system's process; the console as a session on `OPA0:`; wake-ups; shutdown; `--multiuser` with no listener yet |
+| 146 | Commands in Go | Measurements; yield points; offloading; the audit of machine and host commands; per-session settings |
+| 147 | SSH | `internal/sshline`; authentication; limits; the keys; the manual |
+| 148 | Volumes and devices among users | MOUNT's four kinds; ALLOCATE; dismount at logout |
+| 149 | The debugger in any process | DEBUG per process; the privileged machine command |
+| 150 | Operators and users | REPLY, `$BRKTHRU` to each terminal, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, Ctrl/T |
+| 151 | Milestone and close-out | The milestone; the VMS probe round; MANUAL.md, VAX-VMS-INTERNALS.md, DEVIATIONS.md |
 
 Each phase gets its own doc when it starts, with its survey of the code as
-it then is. The order is by need: 141 to 143 are groundwork testable on
-the single console; 144 makes the mode; 145 makes it safe and fair; only
-then does 146 open a port. 147 to 149 don't depend on each other.
+it then is. The order is by need: 141, 143, and 144 are groundwork testable on
+the single console; 145 makes the mode; 146 makes it safe and fair; only
+then does 147 open a port. 148 to 150 don't depend on each other.
 
 ## Rules for every commit
 
@@ -570,7 +563,7 @@ then does 146 open a port. 147 to 149 don't depend on each other.
    table of them by device, and `Environment.terminal`. Process 1's is
    made with it, named for its device. `consoleIn`, `consoleOut`,
    `consoleReader`, and `writeConsole` read through it. No behavior
-   change.
+   change. (done 2026-12-05)
 3. **The read queue per terminal**: `terminalQueue`, `terminalBuffers`,
    `promptTerminal`, `serviceTerminal`, `pruneTerminalQueue`, and
    `waitForTerminalInput` move onto the Terminal; the scheduler's poll
@@ -602,7 +595,7 @@ then does 146 open a port. 147 to 149 don't depend on each other.
 
 Each list is refined when its phase is planned.
 
-**Phase 142 — line editing.** (1) `internal/ttline`: the editor, its keys,
+**Phase 143 — line editing.** (1) `internal/ttline`: the editor, its keys,
 insert and overstrike, word and line erase, redisplay, recall, the echo of
 each, with a table-driven test per key. (2) The active read on a Terminal:
 prompt, length, terminators, no-echo, type-ahead taken first; `$QIO`'s
@@ -616,7 +609,7 @@ DCL's recall buffer and RECALL. (6) The Windows console's
 `lineDiscipline` replaced by `ttline`, the first real use. (7) Probe: a
 captured VMS session's echo for each key, replayed as the oracle.
 
-**Phase 143 — interactive processes.** (1) `System.StartInteractive`:
+**Phase 144 — interactive processes.** (1) `System.StartInteractive`:
 the job controller creates a detached LOGINOUT process on a Terminal for a
 `Login` already begun, by the batch job's path, the two sharing one
 function. (2) The CLI's interactive start (`CLIStartup`): the welcome and
@@ -632,7 +625,7 @@ N virtual lines and scripts, each line fed when the machine is idle; the
 first tests have two users with the classic console still process 1,
 lending the CPU.
 
-**Phase 144 — the system loop.** (1) The wake-up channel, raised by
+**Phase 145 — the system loop.** (1) The wake-up channel, raised by
 lines, host programs' ends, and offloads; the idle loop waits on it and
 the next timer instead of polling, with the instruction-count clock's
 behavior unchanged. (2) `Machine.RunSystem`: the loop of Decision 3, with
@@ -650,7 +643,7 @@ many sessions. At this phase's end `govax --multiuser` runs with the
 console alone, and the test harness logs users in on virtual lines with no
 classic console.
 
-**Phase 145 — commands in Go.** (1) Measure: each command in A.5's first
+**Phase 146 — commands in Go.** (1) Measure: each command in A.5's first
 two rows on large inputs, the time the machine is held; the list of those
 over a threshold (proposed: 50 ms). (2) `Context.Yield` and the yield
 points in the file commands. (3) Offloading: the yield kind, the wait, the
@@ -664,7 +657,7 @@ which SET commands write govax's configuration, and who may. (8)
 SPAWN/HOST/NOWAIT's polling in the system loop. (9) A fairness test: one
 user's long compile and another's commands, the second's delay bounded.
 
-**Phase 146 — SSH.** (1) `internal/sshline`: the server, one session
+**Phase 147 — SSH.** (1) `internal/sshline`: the server, one session
 channel a connection, `pty-req`, `window-change`, `shell`, the refusals.
 (2) The host key. (3) Authentication and its limits (Decision 6); the
 banner (SYS$ANNOUNCE, if defined). (4) Connection to login: a `Line`
@@ -685,7 +678,7 @@ difficult, EDIT is refused on remote terminals instead, and the log says
 so. (9) MANUAL.md: a section on running a multiuser system, adding users,
 and connecting.
 
-**Phase 147 — volumes and devices.** (1) The mount's owner and kind in
+**Phase 148 — volumes and devices.** (1) The mount's owner and kind in
 `rms.MountTable`; `/SYSTEM`, `/GROUP`, `/SHARE`, and the private default
 in the grammar and MOUNT, with govax's own mounts `/SYSTEM`. (2) Who may
 reach a private volume: the owner's job; the status for others. (3) The
@@ -695,7 +688,7 @@ at hang-up, with files open. (6) ALLOCATE and DEALLOCATE, and SHOW
 DEVICE's states. (7) RAM disks made by ordinary users, within a quota.
 (8) Probe: the messages and SHOW DEVICE lines for each kind.
 
-**Phase 148 — the debugger in any process.** (1) Survey: every debugger
+**Phase 149 — the debugger in any process.** (1) Survey: every debugger
 command classed as the program's or the machine's. (2) A debugger session
 per process, in that process's DCL: its state off the one `Debugger`. (3)
 Running under it: STEP, GO, and eventpoints by the process's own trace
@@ -707,7 +700,7 @@ oracle held throughout; single-user DEBUG keeps the machine's commands
 through an alias or a mode, so no script breaks (to be decided in its
 plan).
 
-**Phase 149 — operators and users.** (1) `$BRKTHRU` to one terminal, a
+**Phase 150 — operators and users.** (1) `$BRKTHRU` to one terminal, a
 user's, all users', every terminal; SET BROADCAST obeyed. (2) REPLY
 (`/ALL`, `/USER`, `/TERMINAL`, `/BELL`, `/ENABLE` and `/DISABLE`, `/TO`).
 (3) OPCOM's messages on `OPA0:` and on terminals REPLY enables. (4) SET
@@ -715,7 +708,7 @@ LOGINS/INTERACTIVE. (5) SHOW TERMINAL of any terminal; SHOW USERS/FULL.
 (6) Ctrl/T's status line. (7) Batch jobs' `/NOTIFY` to the user's
 terminal.
 
-**Phase 150 — milestone and close-out.** (1) The milestone, as a test
+**Phase 151 — milestone and close-out.** (1) The milestone, as a test
 over SSH and on virtual lines. (2) The VMS probe round and its oracles.
 (3) Load: eight users, the response time of a short command while others
 compute, and what `PERFORMANCE.md` should say. (4) MANUAL.md,
@@ -752,7 +745,7 @@ serve several phases:
 - **An editor in Go** (EDT's line mode from its manual, or a small screen
   editor), so remote users without SYSPRV can edit, and those with it
   needn't leave the emulated system.
-- **EDIT through a pseudo-terminal on Windows**, if Phase 146 leaves it
+- **EDIT through a pseudo-terminal on Windows**, if Phase 147 leaves it
   out.
 - **Disconnected terminals**: a lost connection's process kept, and
   reconnected at the next login (VMS's virtual terminals).
@@ -787,7 +780,7 @@ serve several phases:
    the close-out, when the cost is known.
 8. **TELNET**: future work as proposed, or dropped?
 9. **The default user limit**: 8.
-10. **Order.** Is the debugger (Phase 148) wanted before SSH (146), so the
+10. **Order.** Is the debugger (Phase 149) wanted before SSH (147), so the
     console never lacks DEBUG in a mode people can reach? Proposed: no,
     the order above.
 
@@ -803,7 +796,7 @@ The author agreed to every proposed answer, with one change (question 4).
 4. **Editing for remote users**: not the proposed refusal. EDIT is
    allowed on a remote terminal for accounts with SYSPRV, through a
    pseudo-terminal, "but we may have to change that plan if it becomes too
-   difficult" (Decision 11; Phase 146's subtask 8, which begins with a
+   difficult" (Decision 11; Phase 147's subtask 8, which begins with a
    spike and names the fallback).
 5. **SYSTEM over the network**: allowed, if it has a password.
 6. **Terminal names**: `TTcu:`, eight units a controller; the console
@@ -811,12 +804,11 @@ The author agreed to every proposed answer, with one change (question 4).
 7. **One footing for both modes**: decided at the close-out.
 8. **TELNET**: future work.
 9. **The default user limit**: 8.
-10. **Order**: as planned, SSH (146) before the debugger (148).
+10. **Order**: as planned, SSH (147) before the debugger (149).
 
 ## Where things stand
 
-Planned and reviewed; nothing built. Next: Phase 141's subtask 2,
-`corevms.Terminal`.
+Subtasks 1 and 2 done. Next: subtask 3, the read queue per terminal.
 
 ## Progress log
 
@@ -827,5 +819,29 @@ Planned and reviewed; nothing built. Next: Phase 141's subtask 2,
   all ten questions but the fourth: EDIT on a remote terminal is to be
   allowed for accounts with SYSPRV through a pseudo-terminal, with leave to
   change that if it proves too difficult. Decisions 4, 11, 12, and 15,
-  Phase 146's subtasks, and "Future work" were changed to match, and "The
+  Phase 147's subtasks, and "Future work" were changed to match, and "The
   review" added. Subtask 1 is done.
+- **2026-12-05** — Work begins. The plan's note that the program was not
+  to be implemented is removed at the author's word, and its later phases
+  renumbered 143 to 151, Phase 142 having gone to DCL API support.
+- **2026-12-05** — Subtask 2: `corevms.Terminal` (`termobj.go`), a
+  terminal device's name and the host streams its line is made of, with
+  the buffer its input is read through. The System keeps a table of them
+  by device name (`AddTerminal`, `Terminal`, which takes any spelling,
+  `_TTA0:` or `tta0`); `NewConsoleTerminal` makes the console's, `TTA0`,
+  and enters it. `Environment`'s `consoleIn`, `consoleInBuf`, and
+  `consoleOut` fields are gone: a process has a `terminal`, or none, and
+  `consoleIn()`, `consoleOut()`, `consoleReader`, and `writeConsole` read
+  through it. Process 1 is made on the console's Terminal
+  (`NewEnvironmentOn`, from DCL's `newProcessOne` and the machine's
+  `NewProcessOne`); a subprocess or detached process `$CREPRC` makes shares
+  its creator's Terminal object, where it used to copy the two streams.
+  `NewEnvironment` and `NewSubprocess` keep their stream arguments, for
+  the tests and callers that give a process streams of its own: those
+  make a Terminal in no table. The input buffer is still the System's per
+  stream (`terminalReader`), so Terminals on one stream share it; it moves
+  onto the Terminal with the read queue in subtask 3. corevms's tests set a
+  process's streams through two test helpers (`setConsoleIn`,
+  `setConsoleOut`) that give it a Terminal of its own, as assigning the
+  fields did. `TestTerminal_console` and `TestTerminal_none`. Nothing an
+  oracle sees moves; the full suite passes.

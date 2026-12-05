@@ -7,7 +7,7 @@ import (
 
 func TestShimDeccGets(t *testing.T) {
 	env, _ := fixture()
-	env.consoleIn = bytes.NewBufferString("hello world\nsecond line\n")
+	env.setConsoleIn(bytes.NewBufferString("hello world\nsecond line\n"))
 
 	bufAddr := uint32(0x1000)
 
@@ -32,7 +32,7 @@ func TestShimDeccGets(t *testing.T) {
 
 func TestShimExeInputStripsOneTrailingChar(t *testing.T) {
 	env, _ := fixture()
-	env.consoleIn = bytes.NewBufferString("some input\r\n")
+	env.setConsoleIn(bytes.NewBufferString("some input\r\n"))
 
 	bufAddr := uint32(0x1000)
 
@@ -59,7 +59,7 @@ func TestShimExeReadFromConsole(t *testing.T) {
 	// exe_read's own "if (bp[count-1] == '\r') count--" — a check that, on
 	// a normal Unix '\n'-terminated line, never actually fires; replicated
 	// as-is, not "fixed" to strip both).
-	env.consoleIn = bytes.NewBufferString("console read\r\n")
+	env.setConsoleIn(bytes.NewBufferString("console read\r\n"))
 
 	bufAddr := uint32(0x1000)
 
