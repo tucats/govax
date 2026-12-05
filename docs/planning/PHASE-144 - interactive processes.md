@@ -63,7 +63,9 @@ Phase 145 replaces that arrangement with the system loop.
 - **Decision 16**: a remote login is interactive and remote
   (`PRC$M_INTER`, `JPI$_MODE`, the INTERACTIVE and REMOTE identifiers).
   Its process name is the username, or the terminal's name when that name
-  is taken in the group. Both are unconfirmed until probed.
+  is taken in the group. Both are unconfirmed, and no probe can settle
+  them: the author's simh VAX permits one login, so they rest on the
+  manuals' examples.
 
 ## Sources
 
@@ -73,7 +75,8 @@ Phase 145 replaces that arrangement with the system loop.
 - The *Guide to System Security*: login classes and the identifiers.
 - The *DCL Dictionary*: LOGOUT, SHOW USERS, `F$MODE`, `F$GETJPI`.
 - The probes of Phase 141 ("Probes"), for the texts of a login and a
-  logout at a terminal that is not the console.
+  logout at the console. A login at another terminal is settled from the
+  manuals' examples, since the author's simh VAX permits one login.
 
 ## Requirements (proposed; subtask 1 settles them)
 
@@ -143,12 +146,22 @@ Phase 145 replaces that arrangement with the system loop.
 
 ## Probes
 
-From Phase 141's list: a terminal login's text from RETURN to the first
-prompt, and LOGOUT's, at a terminal that is not the console; a second
-login of the same account (its process name); a login refused by
-MAXJOBS; SHOW USERS; `F$MODE()` and `F$GETJPI` of TERMINAL, MODE, and the
-rights, at a terminal and at the console; what a process receives when
-its terminal hangs up.
+The author's simh VAX permits one login at a time (Phase 141, "Probes"),
+so this phase's rules come from two places.
+
+**From one console session on VMS:** the text from a login to the first
+prompt, and LOGOUT's text; SHOW USERS with one user; `F$MODE()` and
+`F$GETJPI` of TERMINAL, MODE, and the rights at the console.
+
+**From the manuals' examples only:** a login at a terminal that is not the
+console; a second login of the same account and its process name
+(Decision 16); a login refused by MAXJOBS or MAXACCTJOBS; `F$MODE()`,
+`F$GETJPI`, and the identifiers of a remote, interactive login; what a
+process receives when its terminal hangs up. The survey (subtask 1) finds
+each example, cites it in this doc, and marks the rule "from the manuals'
+examples". Where no example settles a rule, govax makes a reasonable
+choice and logs it as unconfirmed. Each such rule is listed in
+DEVIATIONS.md.
 
 ## Open questions for the survey
 
@@ -179,3 +192,7 @@ Not started. Next: subtask 1, the survey.
   author's request, with subtask 1 a survey that brings the plan up to
   date and settles its requirements. The test harness moved to subtask 2,
   so that the later subtasks are tested through it.
+- **2026-12-05** — The author's simh VAX has no VMS license and permits
+  one login at a time. The probes are split into what one console session
+  can settle and what rests on the manuals' examples (Phase 141,
+  "Probes").

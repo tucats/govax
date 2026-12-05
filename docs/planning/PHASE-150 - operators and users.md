@@ -84,9 +84,14 @@ a status line, and batch jobs' `/NOTIFY` reaches the user's terminal.
 6. **SHOW TERMINAL and SHOW USERS/FULL.**
 7. **Ctrl/T's status line.**
 8. **Batch jobs' `/NOTIFY`.**
-9. **Probe**: REPLY's messages as the receiving terminal displays them, a
-   broadcast arriving in the middle of a line being typed, SHOW TERMINAL,
-   and SHOW USERS/FULL. Its output becomes an oracle test.
+9. **Probe**, by one user at the console (the author's simh VAX permits
+   one login; Phase 141, "Probes"): REPLY to the console's own user and
+   terminal, REPLY/ENABLE at the console, a broadcast to oneself sent by a
+   subprocess and arriving in the middle of a line being typed, SHOW
+   TERMINAL, SHOW USERS/FULL with one user, and Ctrl/T. Its output becomes
+   an oracle test. REPLY's messages as another user's terminal displays
+   them, and SHOW USERS with several users, rest on the manuals' examples,
+   marked so and listed as unconfirmed in DEVIATIONS.md.
 10. **Documents.** MANUAL.md (REPLY, SET BROADCAST, SET LOGINS, SHOW
     TERMINAL, SHOW USERS/FULL, Ctrl/T), HELP, and DEVIATIONS.md. Each
     follows `docs/planning/STYLE-GUIDE.md`.
@@ -122,3 +127,6 @@ Not started. Next: subtask 1, the survey.
   author's request, with subtask 1 a survey that brings the plan up to
   date and settles its requirements. SET BROADCAST was added to
   requirement 1, since `$BRKTHRU` obeys its classes.
+- **2026-12-05** — The probe (subtask 9) limited to what one console
+  session can do, since the author's simh VAX permits one login; messages
+  between users rest on the manuals' examples.

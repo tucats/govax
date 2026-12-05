@@ -143,10 +143,13 @@ What Phase 141 left, and what this phase builds on:
    SHOW TERMINAL, if it lands here, or noted for Phase 150.
 7. **The Windows console.** `lineDiscipline` replaced by `ttline`. Its
    tests stay; the Windows build is checked by cross-compiling.
-8. **Probe.** A session captured on VMS, with the echo of each key in
-   insert and overstrike mode, at the end and in the middle of a line,
-   with recall, Ctrl/O, Ctrl/T, and Ctrl/X. Its output is replayed on a
-   virtual line as an oracle test.
+8. **Probe.** A session captured on VMS at the console, with the echo of
+   each key in insert and overstrike mode, at the end and in the middle of
+   a line, with recall, Ctrl/O, Ctrl/T, and Ctrl/X. Its output is replayed
+   on a virtual line as an oracle test. One console session is enough for
+   this probe, so it can run on the author's unlicensed simh VAX, which
+   permits one login (Phase 141, "Probes"). The capture must record the
+   bytes that the terminal receives, not the screen that they produce.
 9. **Documents.** VAX-VMS-INTERNALS.md (the terminal driver's editing and
    output queue), MANUAL.md (the line-editing keys, RECALL, the SET
    TERMINAL qualifiers that now take effect), and HELP. Each follows
@@ -193,3 +196,6 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — Planned from Phase 141's entry for this phase, at the
   author's request, with subtask 1 a survey that brings the plan up to
   date and settles its requirements.
+- **2026-12-05** — The probe (subtask 8) needs only the console, so the
+  one-login limit of the author's simh VAX (Phase 141, "Probes") does not
+  affect it.

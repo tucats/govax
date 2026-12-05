@@ -721,24 +721,48 @@ loop), HELP. (5) DEVIATIONS.md's entry for the program. (6) Each phase's
 
 ## Probes
 
-What a VMS 7.1 or 7.3 run should settle, gathered here so one round can
-serve several phases:
+**A constraint on every probe (2026-12-05).** The author's simh VAX runs
+VMS without a license, which permits one login at a time. A probe there
+can use only what one session at the console can do: its own commands,
+its subprocesses, a logout followed by a new login, and messages to its
+own terminal. Anything that needs two logins at once, or a login at a
+terminal other than the console, cannot be run. Those rules come from the
+examples printed in the manuals (the DCL Dictionary, the User's Manual,
+the Internals book, the *Guide to System Security*, VSI's pages). Each is
+marked "from the manuals' examples" in its phase doc and listed as
+unconfirmed in DEVIATIONS.md.
 
-- A terminal login's text from RETURN to the first prompt, and LOGOUT's,
-  at a terminal that is not the console; a second login of the same
-  account (its process name); a login refused by MAXJOBS.
+What one console session can settle on VMS 7.1 or 7.3, gathered here so
+that one round can serve several phases:
+
 - The echo, byte for byte, of each line-editing key, in insert and
-  overstrike mode, at the line's end and in its middle; recall; Ctrl/O,
-  Ctrl/T, Ctrl/X.
-- SHOW USERS and SHOW USERS/FULL; SHOW TERMINAL; `F$MODE()`, and
-  `F$GETJPI` of TERMINAL, MODE, and the rights, at a terminal and at the
-  console.
-- MOUNT private, `/SHARE` by two users, `/GROUP`, `/SYSTEM`: the
-  messages, SHOW DEVICE's lines, another user's access to each, DISMOUNT by
-  the other user, and what logout does to each.
-- REPLY's messages as the receiving terminal shows them; a broadcast
-  arriving in the middle of a line being typed.
-- What a process gets when its terminal hangs up.
+  overstrike mode, at the end of a line and in its middle; recall;
+  Ctrl/O, Ctrl/T, Ctrl/X (Phase 143).
+- LOGOUT's text, and the text from a login to the first prompt, at the
+  console (Phase 144).
+- SHOW USERS and SHOW USERS/FULL with one user logged in; SHOW TERMINAL;
+  `F$MODE()`, and `F$GETJPI` of TERMINAL, MODE, and the rights, at the
+  console (Phases 144 and 150).
+- MOUNT private, `/SHARE`, `/GROUP`, and `/SYSTEM` by one user: the
+  messages, SHOW DEVICE's lines, DISMOUNT, and, by logging out and in
+  again, what logout does to each (Phase 148).
+- REPLY to the console's own user and terminal, and REPLY/ENABLE at the
+  console; a broadcast to oneself, sent by a subprocess, arriving in the
+  middle of a line being typed (Phase 150).
+
+What only the manuals' examples can settle:
+
+- A login at a terminal that is not the console, and its LOGOUT; a second
+  login of the same account (its process name, Decision 16); a login
+  refused by MAXJOBS or MAXACCTJOBS (Phase 144).
+- `F$MODE()`, `F$GETJPI`, and the rights identifiers at a terminal that is
+  not the console, and the INTERACTIVE and REMOTE identifiers of a remote
+  login (Phase 144).
+- What a process receives when its terminal hangs up (Phase 144).
+- Another user's access to a private, shared, or group volume, and
+  DISMOUNT of a volume by a user who did not mount it (Phase 148).
+- REPLY's messages as another user's terminal displays them, and SHOW
+  USERS with several users (Phase 150).
 
 ## Future work (not planned)
 
@@ -1018,3 +1042,9 @@ Phase 143 (line editing). Carried forward:
   back here, refines its entry in "Later phases", and begins with a
   survey (subtask 1) that brings the plan up to date and settles the
   phase's requirements. PLAN.md's index lists them.
+- **2026-12-05** — The author's note on probes: the simh VAX has no
+  VMS license, so it permits one login at a time. "Probes" now separates
+  what one console session can settle from what only the manuals'
+  examples can, and Phases 143, 144, 148, 150, and 151 follow it. A rule
+  from the manuals' examples is marked so in its phase doc and listed as
+  unconfirmed in DEVIATIONS.md.

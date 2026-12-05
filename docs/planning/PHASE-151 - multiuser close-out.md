@@ -46,15 +46,20 @@ DEVIATIONS.md.
 
 1. **The milestone as a test**, over SSH on the loopback and on virtual
    lines.
-2. **The VMS probe round**: every probe of Phase 141's list that an
-   earlier phase did not run, with oracle tests from their output.
+2. **The VMS probe round**: every probe of Phase 141's list that one
+   console session can run and that an earlier phase did not, with oracle
+   tests from their output. The author's simh VAX permits one login, so
+   the rules that need several logins are not probed. They stay "from the
+   manuals' examples" unless a licensed system becomes available.
 3. **Load**: eight users, the response time of a short command while
    others compute, and what PERFORMANCE.md should say.
 4. **Documents**: MANUAL.md (the multiuser system as a whole),
    VAX-VMS-INTERNALS.md (a section on terminals, sessions, and the system
    loop), and HELP, each following `docs/planning/STYLE-GUIDE.md`.
 5. **DEVIATIONS.md**: the program's entry, with every unconfirmed rule
-   either confirmed by the probes or kept with its reason.
+   either confirmed by the probes or kept with its reason. The rules from
+   the manuals' examples are listed together, so that a later round on a
+   licensed system can check them all.
 6. **The follow-up list**: each phase's "Where things stand" gathered into
    one list in this doc.
 7. **One footing for both modes**: the decision, and if it is yes, a
@@ -97,3 +102,7 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — Planned from Phase 141's entry for this phase, at the
   author's request, with subtask 1 a survey that gathers the program's
   state and settles the close-out's requirements.
+- **2026-12-05** — The probe round limited to one console session, since
+  the author's simh VAX has no VMS license and permits one login; the
+  rules that need several logins are gathered in DEVIATIONS.md for a later
+  round on a licensed system.

@@ -93,9 +93,13 @@ ordinary user may create RAM disks within a quota.
 7. **Dismount at process deletion and at hang-up.**
 8. **ALLOCATE, DEALLOCATE, and SHOW DEVICE.**
 9. **RAM disks for ordinary users.**
-10. **Probe**: the messages and SHOW DEVICE lines for each kind of mount,
-    another user's access to each, DISMOUNT by another user, and what
-    logout does to each. Its output becomes an oracle test.
+10. **Probe**, by one user at the console (the author's simh VAX permits
+    one login; Phase 141, "Probes"): the messages and SHOW DEVICE lines for
+    each kind of mount, DISMOUNT, and, by logging out and in again, what
+    logout does to each. Its output becomes an oracle test. Another user's
+    access to each kind, and DISMOUNT by a user who did not mount the
+    volume, rest on the DCL Dictionary's text and examples, marked "from
+    the manuals' examples" and listed as unconfirmed in DEVIATIONS.md.
 11. **Documents.** MANUAL.md (MOUNT, DISMOUNT, ALLOCATE, DEALLOCATE),
     HELP, and DEVIATIONS.md. Each follows `docs/planning/STYLE-GUIDE.md`.
 
@@ -129,3 +133,6 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — Planned from Phase 141's entry for this phase, at the
   author's request, with subtask 1 a survey that brings the plan up to
   date and settles its requirements.
+- **2026-12-05** — The probe (subtask 10) limited to one user at the
+  console, since the author's simh VAX permits one login; the rules
+  between users rest on the manuals.
