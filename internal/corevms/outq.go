@@ -1,0 +1,597 @@
+package corevms
+
+import (
+	"slices"
+
+	"github.com/tucats/govax/internal/sched"
+	"github.com/tucats/govax/internal/vmsdef"
+)
+
+// A driven terminal's output (docs/planning/PHASE-143 - terminal line
+// editing.md, Decision 12).
+//
+// On VMS a terminal's output doesn't go straight to the wire: the driver
+// queues it, formats it on the way (a new line, tabs, wrapping at the
+// width), and sends it as fast as the line takes it. Keys can stop it
+// (Ctrl/S), start it again (Ctrl/Q), or throw it away (Ctrl/O), and a
+// program's output never lands in the middle of a line being typed.
+// govax's driven terminal does the same.
+//
+// # The queue
+//
+// Everything a driven terminal sends goes into one queue of chunks: the
+// echo of keys, and the writes of programs, formatted. A goroutine
+// (drain) sends them to the line, one at a time, outside the driver's
+// lock, so a slow line holds up nobody but itself; it runs only while
+// there is something to send, and Ctrl/S stops it. A chunk remembers
+// whether it is echo: Ctrl/O throws away the writes still queued, never
+// the echo.
+//
+// # Formatting
+//
+// A write is formatted as it is queued (format): a newline becomes CR LF,
+// a tab becomes spaces to the next stop of 8 (without MECHTAB), and a
+// character that would pass the width starts a new row (with WRAP),
+// unless the write has IO$M_NOFORMAT. The column the cursor is at is kept
+// across everything queued, the echo too, so a write after a prompt knows
+// where it starts.
+//
+// # Writes during a read
+//
+// A read is *started* once a key has gone into its line (the I/O User's
+// Reference Manual, 5.1.2.1, and the Internals book, 19.4.1). From then
+// until it ends, a write waits, unless it is a breakthrough write
+// (IO$M_BREAKTHRU) or the read echoes nothing. A write that does go out
+// while a line is shown (before the read started, or breaking through)
+// is put on a row of its own, and the prompt and the line are shown again
+// after it (govax's rule: unconfirmed which of these VMS does without
+// IO$M_REFRESH); a timed read's time starts again (table 5.6).
+//
+// Who waits depends on the writer:
+//
+//   - a $QIO write is left pending, in the terminal's queue of writes
+//     (Terminal.writes), and completes when it is queued (serviceWrites);
+//   - the synchronous writers (RMS's $PUT to the terminal, PutOutput, the
+//     DECC$ and EXE$ output shims) wait in the scheduler before writing,
+//     in LEF (awaitTerminalOutput), and write when they are called again;
+//   - any other write (a notice to the terminal, a process with the
+//     scheduler off) is never made to wait: it is held in the driver
+//     (drivenState.held) and queued when the read ends.
+//
+// # The water marks
+//
+// A writer also waits while the queue holds more than highWater bytes,
+// until the line has taken it below lowWater: a program writing faster
+// than the line takes it is held back, as VMS holds it, instead of the
+// queue growing without end.
+
+// The output queue's water marks, in bytes (govax's choice; Decision 12).
+// A writer waits once the queue passes highWater, until it drains below
+// lowWater. A virtual line or a host terminal takes 4 KB at once, so a
+// program is held back only by a slow line or Ctrl/S.
+const (
+	highWater = 4096
+	lowWater  = 1024
+)
+
+// The echo of Ctrl/O, which turns output off and on: unconfirmed. The I/O
+// User's Reference Manual says OUTPUT OFF and OUTPUT ON; govax writes them
+// as it writes *Exit* and *Interrupt*, which VMS 7.3 shows that way where
+// the manual says EXIT and INTERRUPT. The probe (subtask 8) records them.
+const (
+	outputOffEcho = "\r\n*Output off*\r\n"
+	outputOnEcho  = "\r\n*Output on*\r\n"
+)
+
+// The write modifiers, from $IODEF.
+var (
+	ioModBreakthru = ioCode("IO$M_BREAKTHRU")
+	ioModCanCtrlO  = ioCode("IO$M_CANCTRLO")
+	ioModNoFormat  = ioCode("IO$M_NOFORMAT")
+	ioWritePBlk    = ioCode("IO$_WRITEPBLK")
+)
+
+// ssControlO is the status of a write that Ctrl/O threw away.
+var ssControlO = vmsdef.Symbols["SS$_CONTROLO"]
+
+// writeOpts is how one write goes out: breakthru is never held by a read
+// or the water mark; noFormat is sent as it is; canCtrlO turns Ctrl/O off
+// first.
+type writeOpts struct {
+	breakthru, noFormat, canCtrlO bool
+}
+
+// outChunk is one piece of the output queue: bytes ready for the line,
+// and whether they are echo, which Ctrl/O keeps.
+type outChunk struct {
+	data []byte
+	echo bool
+}
+
+// heldWrite is a write that never waits, held while a read is started.
+type heldWrite struct {
+	data []byte
+	opts writeOpts
+}
+
+// cursorState is where the terminal's cursor is after what has been
+// queued: its column, whether the last byte was a carriage return (so a
+// newline after it is a line feed alone), and how far into an escape
+// sequence the output is (escNone, escStart, escCSI), whose bytes take no
+// columns.
+type cursorState struct {
+	col     int
+	afterCR bool
+	esc     int
+}
+
+// The states of cursorState.esc.
+const (
+	escNone = iota
+	escStart
+	escCSI
+)
+
+// outFormat is how a write is formatted: raw sends it as it is
+// (IO$M_NOFORMAT); otherwise tabs become spaces unless mechTab, and a
+// character past width starts a new row if wrap.
+type outFormat struct {
+	raw, mechTab, wrap bool
+	width              int
+}
+
+// format is p as it goes to the line from cursor st with formatting f,
+// and the cursor after it.
+func format(p []byte, st cursorState, f outFormat) ([]byte, cursorState) {
+	out := make([]byte, 0, len(p)+len(p)/8)
+
+	for _, b := range p {
+		switch {
+		case st.esc == escStart:
+			// ESC [ starts a control sequence; ESC and anything else is
+			// a sequence of two.
+			st.esc = escNone
+			if b == '[' {
+				st.esc = escCSI
+			}
+
+			out = append(out, b)
+
+		case st.esc == escCSI:
+			// A control sequence ends at its final character.
+			if b >= 0x40 && b <= 0x7E {
+				st.esc = escNone
+			}
+
+			out = append(out, b)
+
+		case b == 0x1B:
+			st.esc = escStart
+			out = append(out, b)
+
+		case b == '\n' && !f.raw:
+			if !st.afterCR {
+				out = append(out, '\r')
+			}
+
+			out = append(out, '\n')
+			st.col = 0
+
+		case b == '\r':
+			out = append(out, b)
+			st.col = 0
+
+		case b == '\b':
+			out = append(out, b)
+			st.col = max(st.col-1, 0)
+
+		case b == '\t':
+			stop := (st.col/ttTabStop + 1) * ttTabStop
+			if !f.raw && f.wrap && f.width > 0 {
+				stop = min(stop, max(f.width, st.col))
+			}
+
+			if f.raw || f.mechTab {
+				out = append(out, b)
+			} else {
+				for range stop - st.col {
+					out = append(out, ' ')
+				}
+			}
+
+			st.col = stop
+
+		case b < 0x20 || b == 0x7F:
+			// Another control character takes no column.
+			out = append(out, b)
+
+		case b&0xC0 == 0x80:
+			// The rest of a UTF-8 character takes no column of its own.
+			out = append(out, b)
+
+		default:
+			if !f.raw && f.wrap && f.width > 0 && st.col >= f.width {
+				out = append(out, '\r', '\n')
+				st.col = 0
+			}
+
+			out = append(out, b)
+			st.col++
+		}
+
+		st.afterCR = b == '\r'
+	}
+
+	return out, st
+}
+
+// ttTabStop is the driver's tab spacing: a stop every 8 columns (the I/O
+// User's Reference Manual, table 5.1).
+const ttTabStop = 8
+
+// outFormat is how a write is formatted on this terminal now. Until the
+// terminal's characteristics are obeyed (subtask 6), a driven terminal
+// wraps at its line's width (or 80), and has no MECHTAB.
+func (d *drivenState) outFormat(raw bool) outFormat {
+	return outFormat{raw: raw, wrap: true, width: d.width()}
+}
+
+// width is the terminal's width: as its line reports it, or 80.
+func (d *drivenState) width() int {
+	columns, _ := d.t.line.Size()
+	if columns <= 0 {
+		columns = 80
+	}
+
+	return columns
+}
+
+// queue adds data to the output queue, and starts the drain. d.mu is
+// held.
+func (d *drivenState) queue(data []byte, echo bool) {
+	if len(data) == 0 || d.hung {
+		return
+	}
+
+	d.pending = append(d.pending, outChunk{data: data, echo: echo})
+	d.pendingBytes += len(data)
+
+	if d.pendingBytes > highWater {
+		d.full = true
+	}
+
+	d.kick()
+}
+
+// echo queues p, the driver's own echo, and moves the cursor past it.
+// d.mu is held.
+func (d *drivenState) echo(p []byte) {
+	if len(p) == 0 {
+		return
+	}
+
+	_, d.cursor = format(p, d.cursor, outFormat{raw: true})
+	d.queue(p, true)
+}
+
+// echoEditor queues echo, the editor's, and takes the cursor's column
+// from the editor, which knows where its edits left it. d.mu is held.
+func (d *drivenState) echoEditor(echo []byte) {
+	if len(echo) == 0 {
+		return
+	}
+
+	d.queue(echo, true)
+	d.cursor = cursorState{col: d.editor.Column()}
+}
+
+// kick starts the drain if there is something to send and nothing stops
+// it. d.mu is held.
+func (d *drivenState) kick() {
+	if d.draining || d.stopped || len(d.pending) == 0 {
+		return
+	}
+
+	d.draining = true
+
+	go d.drain()
+}
+
+// drain sends the output queue to the line until it is empty or Ctrl/S
+// stops it: the terminal's connection goroutine for output. Each chunk is
+// written outside the lock. When the queue falls below the low-water mark
+// the writers waiting for it are woken.
+func (d *drivenState) drain() {
+	d.mu.Lock()
+
+	for len(d.pending) > 0 && !d.stopped && !d.hung {
+		c := d.pending[0]
+		d.pending = d.pending[1:]
+		d.pendingBytes -= len(c.data)
+
+		d.mu.Unlock()
+		_, _ = d.t.line.Write(c.data)
+		d.mu.Lock()
+	}
+
+	d.draining = false
+	d.changed.Broadcast()
+
+	wake := d.relieved()
+
+	d.mu.Unlock()
+
+	if wake != nil {
+		wake()
+	}
+}
+
+// relieved clears full once the queue is below the low-water mark, and
+// returns the wake-up to call, for the writers waiting; nil if there is
+// none to call. d.mu is held.
+func (d *drivenState) relieved() func() {
+	if !d.full || d.pendingBytes >= lowWater {
+		return nil
+	}
+
+	d.full = false
+
+	return d.wake
+}
+
+// settle waits until the drain has sent what it can: the queue is empty,
+// or Ctrl/S holds it. For a virtual line's reader (DrivenVirtualLine).
+func (d *drivenState) settle() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	for d.draining {
+		d.changed.Wait()
+	}
+}
+
+// holding reports whether a write must wait for the read now armed: it
+// has started, and it echoes. d.mu is held.
+func (d *drivenState) holding() bool {
+	return d.editor != nil && d.started && !d.spec.noEcho
+}
+
+// writable reports whether a write made now would go out without
+// waiting: nothing holds it, or nothing will (Ctrl/O, a hang-up).
+func (d *drivenState) writable() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	return d.hung || d.discard || !d.holding() && !d.full
+}
+
+// write is a write of p to the terminal: data as it comes from the writer
+// (carriage control already applied), to be formatted. It returns the
+// write's status and true, or false if the write must wait (a started
+// read holds it, or the queue is above its high-water mark) and wasn't
+// made. With force it never waits: what a read holds is kept in held, and
+// the water mark is passed.
+func (d *drivenState) write(p []byte, w writeOpts, force bool) (uint32, bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if w.canCtrlO {
+		d.discard = false
+	}
+
+	switch {
+	case d.hung:
+		return ssAbort, true
+	case d.discard:
+		return ssControlO, true
+	case w.breakthru:
+	case d.holding():
+		if !force {
+			return 0, false
+		}
+
+		d.held = append(d.held, heldWrite{data: slices.Clone(p), opts: w})
+
+		return ssNormal, true
+	case d.full && !force:
+		return 0, false
+	}
+
+	d.emit(p, w)
+
+	return ssNormal, true
+}
+
+// emit formats p and queues it. A write that goes out while a line is
+// shown is put on a row of its own, and the prompt and line are shown
+// again after it; a timed read's time starts again. d.mu is held.
+func (d *drivenState) emit(p []byte, w writeOpts) {
+	over := d.editor != nil && !d.spec.noEcho
+
+	if over && d.cursor.col != 0 {
+		d.queue([]byte("\r\n"), false)
+		d.cursor = cursorState{}
+	}
+
+	out, cursor := format(p, d.cursor, d.outFormat(w.noFormat))
+	d.cursor = cursor
+	d.queue(out, false)
+
+	if !over {
+		return
+	}
+
+	if d.cursor.col != 0 {
+		d.queue([]byte("\r\n"), false)
+		d.cursor = cursorState{}
+	}
+
+	d.echoEditor(d.editor.Redisplay())
+	d.keyed, d.keyedFor = true, d.armed
+}
+
+// release queues the writes a read held, the read having ended. d.mu is
+// held.
+func (d *drivenState) release() {
+	held := d.held
+	d.held = nil
+
+	for _, h := range held {
+		if !d.discard && !d.hung {
+			d.emit(h.data, h.opts)
+		}
+	}
+}
+
+// endRead forgets the read being edited, and releases the writes it held.
+// d.mu is held.
+func (d *drivenState) endRead() {
+	d.editor, d.armed, d.started = nil, nil, false
+	d.release()
+}
+
+// setDiscard turns Ctrl/O on or off. Turning it on throws away the writes
+// queued and not yet sent. d.mu is held.
+func (d *drivenState) setDiscard(on bool) {
+	d.discard = on
+
+	if !on {
+		return
+	}
+
+	kept := d.pending[:0]
+	d.pendingBytes = 0
+
+	for _, c := range d.pending {
+		if c.echo {
+			kept = append(kept, c)
+			d.pendingBytes += len(c.data)
+		}
+	}
+
+	d.pending = kept
+}
+
+// ctrlO is Ctrl/O typed: output off, or on again, echoed, the line being
+// edited shown again after the echo. d.mu is held.
+func (d *drivenState) ctrlO() {
+	d.setDiscard(!d.discard)
+
+	echo := outputOnEcho
+	if d.discard {
+		echo = outputOffEcho
+	}
+
+	d.echo([]byte(echo))
+
+	if d.editor != nil && !d.spec.noEcho {
+		d.echoEditor(d.editor.Redisplay())
+	}
+}
+
+// setStopped is Ctrl/S (on) and Ctrl/Q (off): the drain stops, or starts
+// again. d.mu is held.
+func (d *drivenState) setStopped(on bool) {
+	d.stopped = on
+	d.kick()
+}
+
+// drivenWrite is a $QIO write (ttWrite) of text, its data with carriage
+// control applied, on a driven terminal: it is queued now, or left pending
+// in the terminal's queue of writes while a started read or the water
+// mark holds it, behind any write already waiting (serviceWrites). A
+// breakthrough write never waits. With the scheduler off nothing waits.
+func (env *Environment) drivenWrite(req *ioRequest, term *Terminal, text []byte, count uint16) (ioStatus, uint32) {
+	opts := writeOpts{
+		breakthru: req.modified(ioModBreakthru),
+		noFormat:  req.modified(ioModNoFormat) || req.function == ioWritePBlk,
+		canCtrlO:  req.modified(ioModCanCtrlO),
+	}
+
+	if env.engine == nil {
+		st, _ := term.drv.write(text, opts, true)
+
+		return ioStatus{status: st, count: count}, 0
+	}
+
+	if len(term.writes) == 0 || opts.breakthru {
+		if st, ok := term.drv.write(text, opts, false); ok {
+			return ioStatus{status: st, count: count}, 0
+		}
+	}
+
+	sys := env.System
+	if len(term.writes) == 0 {
+		sys.writing = append(sys.writing, term)
+	}
+
+	term.writes = append(term.writes, &terminalWrite{env: env, req: req, data: text, opts: opts, count: count})
+
+	return ioStatus{}, ioPending
+}
+
+// terminalWrite is a $QIO write waiting in a driven terminal's queue of
+// writes.
+type terminalWrite struct {
+	env   *Environment
+	req   *ioRequest
+	data  []byte
+	opts  writeOpts
+	count uint16
+}
+
+// serviceWrites queues the pending $QIO writes of t, a driven terminal, in
+// order, completing each, until one must still wait. A request completed
+// meanwhile (cancelled) just leaves the queue. When none is left, the read
+// at the head of t's queue, which waited for them, is armed.
+func (sys *System) serviceWrites(t *Terminal) {
+	for len(t.writes) > 0 {
+		w := t.writes[0]
+
+		if !w.req.done {
+			st, ok := t.drv.write(w.data, w.opts, false)
+			if !ok {
+				return
+			}
+
+			w.env.completeIO(w.req, ioStatus{status: st, count: w.count})
+		}
+
+		t.writes = t.writes[1:]
+	}
+
+	t.writes = nil
+
+	if i := slices.Index(sys.writing, t); i >= 0 {
+		sys.writing = slices.Delete(sys.writing, i, i+1)
+	}
+
+	t.promptHead()
+}
+
+// awaitTerminalOutput is the first step of a synchronous write to env's
+// terminal (RMS's $PUT, PutOutput, the output shims): on a driven
+// terminal whose output a started read or the water mark holds, or with
+// $QIO writes waiting before it, the process waits, in LEF, until the
+// write can go out, and the service is called again (ErrWait). The wait is
+// for a key or the line, which come in the host's time. nil when the write
+// may go ahead.
+func (env *Environment) awaitTerminalOutput() error {
+	t := env.terminal
+	if t == nil || t.drv == nil || env.engine == nil {
+		return nil
+	}
+
+	ready := func() bool { return len(t.writes) == 0 && t.drv.writable() }
+	if ready() {
+		return nil
+	}
+
+	err := env.waitOn(sched.StateLEF, sched.ResourceNone, sched.ClassTerminalOutput, ready)
+	env.pendingWait.hostTimed = true
+
+	return err
+}
+
+// AwaitTerminalOutput is awaitTerminalOutput, for RMS (rms.Context).
+func (env *Environment) AwaitTerminalOutput() error { return env.awaitTerminalOutput() }

@@ -187,6 +187,10 @@ func deccFormat(env *Environment, argv []uint32, startPos int) (string, error) {
 // to the host's actual stdout, which in this port is Environment's
 // consoleOut).
 func shimDeccPrintf(env *Environment, argv []uint32) (uint32, error) {
+	if err := env.awaitTerminalOutput(); err != nil {
+		return 0, err
+	}
+
 	s, err := deccFormat(env, argv, 0)
 	if err != nil {
 		return 0, err

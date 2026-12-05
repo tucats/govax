@@ -252,6 +252,12 @@ func (sys *System) hostTimedWaiter() bool {
 		return true
 	}
 
+	// A driven terminal's waiting $QIO write waits for its line to take
+	// the output, or for a key that ends a read.
+	if len(sys.writing) > 0 {
+		return true
+	}
+
 	for _, env := range sys.procs.slots {
 		if env != nil && env.waiting != nil && env.waiting.hostTimed && !env.suspended {
 			return true

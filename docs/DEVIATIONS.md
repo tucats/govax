@@ -2496,13 +2496,35 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     than Return or Ctrl/Z is given as a line. DECC$GETS and EXE$INPUT get a newline
     for Ctrl/Z. A Ctrl/C or Ctrl/Y that nothing takes, at a terminal no process is
     attached to, is ignored; one left for DCL echoes `*Interrupt*` at once. A line
-    read being edited when one is taken starts again with its prompt. Until the
-    output queue (subtask 5) tracks the column, a prompt is taken to start at column
-    0, and Ctrl/O, Ctrl/S, and Ctrl/Q do nothing.
+    read being edited when one is taken starts again with its prompt.
   - Timed reads (`IO$M_TIMED`, subtask 4b): on a driven terminal the limit starts
     again after a key at the next service pass, not at the key itself, so it can run
-    up to one pass long. Until subtask 5, a write that breaks through the read does not
-    start it again. On a terminal the host edits, the limit is the whole read's, since
+    up to one pass long. A write that goes out over the read starts it again, at the
+    next service pass too. On a terminal the host edits, the limit is the whole read's, since
     govax sees the line only when the host's driver ends it; there the read gets what
     the host has passed on. With the scheduler off, a timed read has no limit.
+  - A driven terminal's output queue (`internal/corevms/outq.go`, subtask 5):
+    - Ctrl/O echoes `*Output off*` and `*Output on*`, each on a row of its own, as
+      `*Exit*` and `*Interrupt*` are shown on VMS 7.3 where the I/O manual says EXIT and
+      INTERRUPT (the manual says OUTPUT OFF and OUTPUT ON). Typed during a read, the
+      prompt and line are shown again after it.
+    - A write that goes out while a read's line is shown (a breakthrough, or any write
+      before the read has a key) is put on a row of its own, and the prompt and line
+      are shown again after it, with or without `IO$M_REFRESH`.
+    - The water marks are 4,096 and 1,024 bytes of formatted output, govax's choice.
+    - The writers that wait for a started read or the water mark are `$QIO` writes
+      (left pending), RMS's `$PUT` to the terminal, `PutOutput` (LIB$PUT_OUTPUT, a
+      subprocess's DCL), DECC$PRINTF, and EXE$WRITE. Any other write (OPCOM's and the
+      pager's notices, a process with the scheduler off) never waits: a started read
+      holds it in the driver until the read ends, and it may take the queue past the
+      high-water mark. A synchronous writer under Ctrl/O gets its usual status; only a
+      `$QIO` write gets SS$_CONTROLO.
+    - A write after a hang-up completes with SS$_ABORT, as a read does; what was
+      queued is thrown away.
+    - A newline becomes CR LF; a line feed after a carriage return stays a line feed.
+      Form feeds are sent as they are (no line feeds to the page's end without
+      MECHFORM). `IO$_WRITEPBLK` is not formatted, as `IO$M_NOFORMAT`.
+    - Until the terminal's characteristics are obeyed (subtask 6), a driven terminal has
+      TTSYNC and WRAP and no MECHTAB, and lowercase output is not converted
+      (NOLOWERCASE).
 - **Status**: open.

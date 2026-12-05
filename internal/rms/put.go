@@ -141,6 +141,10 @@ func SysPut(ctx *Context, argv []uint32) (uint32, error) {
 	}
 
 	if handle.IsConsole() {
+		if err := ctx.awaitTerminalOutput(); err != nil {
+			return 0, err
+		}
+
 		// The terminal is written a line at a time: each SYS$PUT is
 		// one line, the record and a newline, but for FORTRAN carriage
 		// control (ftncc.go).

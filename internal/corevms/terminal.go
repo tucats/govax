@@ -174,6 +174,13 @@ func (t *Terminal) promptHead() {
 		return
 	}
 
+	// On a driven terminal a read doesn't start while writes made before
+	// it wait (the I/O User's Reference Manual, 5.1.2.1): serviceWrites
+	// arms it when they have gone.
+	if len(t.writes) > 0 {
+		return
+	}
+
 	r.prompted = true
 
 	// A timed read's time starts with its prompt (the I/O User's
@@ -261,6 +268,12 @@ func (env *Environment) queueTerminalRead(req *ioRequest, term *Terminal, maxLen
 // calls it before each choice (pollEvents), so a read completes, and its
 // process's wait for it ends, as soon as the line has been typed.
 func (sys *System) serviceTerminals() {
+	// The driven terminals' waiting writes first: a read is armed only
+	// once the writes before it have gone (outq.go).
+	for _, t := range slices.Clone(sys.writing) {
+		sys.serviceWrites(t)
+	}
+
 	for _, t := range slices.Clone(sys.reading) {
 		sys.serviceTerminal(t)
 	}

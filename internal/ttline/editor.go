@@ -150,6 +150,9 @@ type Editor struct {
 
 	done   bool
 	result Result
+
+	// newRow says the line's end was echoed as a new row (Column).
+	newRow bool
 }
 
 // New starts a line, and returns it with its first echo: the prompt, and
@@ -193,6 +196,22 @@ func (e *Editor) Line() string { return string(e.line) }
 
 // Cursor is the cursor's index in the line.
 func (e *Editor) Cursor() int { return e.cursor }
+
+// Column is the screen column the cursor is at after the echo so far:
+// where the terminal's next output starts, for a caller that formats its
+// own output after it (wrapping at the width, expanding tabs). A line
+// ended by Return or Ctrl/Z is at the start of a new row; with no echo,
+// the cursor stayed after the prompt.
+func (e *Editor) Column() int {
+	switch {
+	case e.done && e.newRow:
+		return 0
+	case e.p.NoEcho:
+		return e.startCol
+	}
+
+	return e.layout(e.line)[e.cursor].col
+}
 
 // Inserting reports whether the editor is in insert mode, not
 // overstrike.
@@ -710,12 +729,14 @@ func (e *Editor) finish(terminator []byte, reason Reason) {
 		}
 	}
 
-	if len(terminator) == 1 && !e.p.TrmNoEcho {
+	if len(terminator) == 1 && !e.p.TrmNoEcho && !e.p.NoEcho {
 		switch terminator[0] {
 		case keyCR:
 			e.write(echoes.newLine)
+			e.newRow = true
 		case keyCtrlZ:
 			e.write(echoes.exit + echoes.newLine)
+			e.newRow = true
 		}
 	}
 

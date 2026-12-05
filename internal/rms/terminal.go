@@ -117,3 +117,13 @@ func swallowLineFeed(r *bufio.Reader) {
 		_, _ = r.ReadByte()
 	}
 }
+
+// awaitTerminalOutput asks AwaitTerminalOutput, if it is set, whether a
+// record may be written to the terminal now.
+func (ctx *Context) awaitTerminalOutput() error {
+	if ctx.AwaitTerminalOutput == nil {
+		return nil
+	}
+
+	return ctx.AwaitTerminalOutput()
+}

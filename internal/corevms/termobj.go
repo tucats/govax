@@ -87,6 +87,10 @@ type Terminal struct {
 	// line's goroutine reads and sets them.
 	controlT    atomic.Bool
 	statusNoted atomic.Bool
+
+	// writes is a driven terminal's $QIO writes waiting to be queued, in
+	// the order they were made (outq.go). The machine's.
+	writes []*terminalWrite
 }
 
 // NewTerminal returns a Terminal for device (its name without an

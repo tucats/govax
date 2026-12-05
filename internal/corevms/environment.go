@@ -401,8 +401,9 @@ func (env *Environment) rmsContext() *rms.Context {
 		NodeName:  env.NodeName,
 		Devices:   env,
 
-		AwaitTerminal: env.AwaitTerminal,
-		TerminalDone:  env.TerminalDone,
+		AwaitTerminal:       env.AwaitTerminal,
+		TerminalDone:        env.TerminalDone,
+		AwaitTerminalOutput: env.awaitTerminalOutput,
 
 		CountIO: func(buffered, direct uint32) {
 			env.Process.BufferedIO += buffered

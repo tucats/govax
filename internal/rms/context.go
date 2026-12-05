@@ -89,6 +89,12 @@ type Context struct {
 	AwaitTerminal func(maxLen int, prompt string) error
 	TerminalDone  func()
 
+	// AwaitTerminalOutput, if set, is asked before a record is written to
+	// the terminal: it returns nil when the record can go out, or an error
+	// (the process waiting for the terminal's output: the service is
+	// called again).
+	AwaitTerminalOutput func() error
+
 	// CountIO, if set, counts buffered and direct I/O operations for the
 	// process, by the model in iocount.go (corevms's iocount.go keeps
 	// the counts).

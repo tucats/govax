@@ -460,3 +460,38 @@ func TestCorners(t *testing.T) {
 		t.Error("Ctrl/A didn't switch to insert")
 	}
 }
+
+// TestColumn: the cursor's screen column after the echo: after the prompt
+// and the keys, back where the cursor moved, after a wrap, at the left
+// margin after Return, and after the prompt alone with no echo.
+func TestColumn(t *testing.T) {
+	cases := []struct {
+		name string
+		p    Params
+		keys string
+		want int
+	}{
+		{"prompt", edited(), "", 2},
+		{"keys", edited(), "abc", 5},
+		{"moved left", edited(), "abc\x1b[D", 4},
+		{"prompt column", with(func(p *Params) { p.Column = 10 }), "a", 13},
+		{"wrapped", with(func(p *Params) { p.Width = 4 }), "abc", 1},
+		{"return", edited(), "abc\r", 0},
+		{"ctrl/z", edited(), "abc\x1a", 0},
+		{"no echo", with(func(p *Params) { p.NoEcho = true }), "abc", 2},
+		{"no echo, return", with(func(p *Params) { p.NoEcho = true }), "abc\r", 2},
+		{"terminator not echoed", with(func(p *Params) { p.TrmNoEcho = true }), "abc\r", 5},
+	}
+
+	for _, c := range cases {
+		e, _ := New(c.p)
+
+		for i := range len(c.keys) {
+			e.Key(c.keys[i])
+		}
+
+		if got := e.Column(); got != c.want {
+			t.Errorf("%s: column %d, want %d", c.name, got, c.want)
+		}
+	}
+}

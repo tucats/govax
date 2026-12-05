@@ -673,7 +673,7 @@ The author answered the five questions:
    drain, CR LF, tabs, wrap and the column, writes held during a read,
    breakthrough and refresh,
    the water marks measured and the writer's wait, Ctrl/S and Ctrl/Q,
-   Ctrl/O and `IO$M_CANCTRLO`.
+   Ctrl/O and `IO$M_CANCTRLO`. (done 2026-12-05)
 6. **Characteristics obeyed** (Decision 13): read at each arm; a driven
    terminal's default characteristics; the width and page from the line
    and on a resize. SHOW TERMINAL stays in Phase 150.
@@ -763,14 +763,17 @@ from subtask 4 on 2026-12-05).
 
 ## Where things stand
 
-Subtasks 1 to 4b are done: the survey; `internal/ttline`, the editor;
+Subtasks 1 to 5 are done: the survey; `internal/ttline`, the editor;
 recall, with RECALL in process 1's DCL over the console's history and in a
-subprocess's DCL over a buffer of its own; and driven terminals
+subprocess's DCL over a buffer of its own; driven terminals
 (`internal/corevms/driven.go`), which edit each key as it comes and give
-the read paths finished lines, tested on driven virtual lines only: no
-terminal in govax is driven yet; and timed reads. Next: subtask 5, the output queue (Ctrl/S, Ctrl/Q, and Ctrl/O, which a driven
-terminal now swallows). Subtask 5 also restarts a timed read's limit at a write that breaks
-through it. DCL's SET CONTROL=T reaches a driven terminal's
+the read paths finished lines; timed reads; and the output queue
+(`internal/corevms/outq.go`), with Ctrl/S, Ctrl/Q, and Ctrl/O. All are
+tested on driven virtual lines only: no terminal in govax is driven yet.
+Next: subtask 6, the characteristics, which also replaces the defaults
+the queue assumes (TTSYNC, WRAP, no MECHTAB, lowercase kept) and adds the
+hook that puts the host's terminal on a driven Terminal for the author's
+hands-on checks. DCL's SET CONTROL=T reaches a driven terminal's
 Ctrl/T (`Terminal.SetControlT`) once DCL runs on one (Phase 145).
 MANUAL.md's RECALL waits for subtask 9.
 
@@ -919,3 +922,41 @@ read has no limit. Unconfirmed, in DEVIATIONS.md: the restart is per
 service pass, not per key, and a write breaking through the read doesn't
 restart it yet (subtask 5). Tests: `timedread_test.go` (driven, in time,
 host-edited).
+
+**2026-12-05 — subtask 5, the output queue.** `internal/corevms/outq.go`.
+Everything a driven terminal sends, echo and writes, goes into one queue
+of chunks that a goroutine drains to the line, outside the driver's lock,
+started only while there is something to send. Writes are formatted as
+they are queued (`format`): a newline becomes CR LF (a line feed after a
+carriage return stays one), a tab becomes spaces to the next stop, a
+character past the width starts a new row, unless `IO$M_NOFORMAT` (or
+`IO$_WRITEPBLK`); escape sequences and the rest of a UTF-8 character take
+no column. The cursor's column is kept across the echo too (the editor's
+new `Column`), so a read's prompt is formatted from where the cursor is
+and the editor knows its start column. A read is *started* when a key
+goes into its line (or it starts with RECALL's text); from then, a write
+waits until it ends, unless it breaks through or the read echoes nothing.
+A write that goes out over a read's shown line is put on its own row and
+the prompt and line are shown again; a timed read's time starts again.
+Who waits: a `$QIO` write is left pending in the terminal's queue of
+writes (`serviceWrites`, before the reads at each pass, and a read is not
+armed while writes made before it wait); RMS's `$PUT` to the terminal
+(a new `rms.Context.AwaitTerminalOutput` hook, which covers `PutOutput`
+too), DECC$PRINTF, and EXE$WRITE wait in LEF first
+(`awaitTerminalOutput`), a wait for the host's time; any other write is
+held in the driver and queued when the read ends. The water marks are
+4,096 and 1,024 bytes, as proposed: a virtual line or host terminal takes
+4 KB at once, so a writer is held back only by a slow line or Ctrl/S, and
+the measurement the plan asked for has nothing to measure until a slow
+line (SSH, Phase 145) exists. Ctrl/S stops the drain, echo included;
+Ctrl/Q starts it. Ctrl/O throws away the queued writes (not the echo) and
+later ones, a `$QIO` write completing with SS$_CONTROLO, until Ctrl/O
+again, a write with `IO$M_CANCTRLO`, the next read, Ctrl/T taken, or
+Ctrl/C or Ctrl/Y taken (which reset Ctrl/S too). Its echo is
+`*Output off*` and `*Output on*`, unconfirmed, by analogy with `*Exit*`.
+A hang-up throws the queue away. `DrivenVirtualLine`'s `Output` and
+`TakeOutput` wait for the queue to drain first. Not done: form feeds to
+the page's end (MECHFORM), NOLOWERCASE's output conversion (subtask 6).
+The unconfirmed rules are in DEVIATIONS.md. Tests: `outq_test.go`, 10 of
+them, one with two terminals and keys typed on a goroutine of their own;
+`ttline`'s `TestColumn`; corevms passes under `-race`.

@@ -251,6 +251,10 @@ type System struct {
 	// order they came to have one (terminal.go).
 	reading []*Terminal
 
+	// writing are the driven terminals with $QIO writes waiting to be
+	// queued, in the order they came to have one (outq.go).
+	writing []*Terminal
+
 	// terminals are the System's terminal devices' Terminals, by device
 	// name ("TTA0"; termobj.go).
 	terminals map[string]*Terminal

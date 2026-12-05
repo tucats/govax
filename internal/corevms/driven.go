@@ -32,8 +32,9 @@ import (
 //     being edited, where it cancels the line.
 //   - Ctrl/T, when the terminal's DCL has SET CONTROL=T (SetControlT), is
 //     noted for the status line (System.TerminalStatus).
-//   - Ctrl/O, Ctrl/S, and Ctrl/Q control the output: until the output
-//     queue (subtask 5) they do nothing.
+//   - Ctrl/O, Ctrl/S, and Ctrl/Q control the output (outq.go): Ctrl/O
+//     throws it away until it is typed again or a read starts, Ctrl/S
+//     stops it, and Ctrl/Q starts it again.
 //   - Any other key goes to the editor if a read is armed, else into the
 //     type-ahead, unechoed (the I/O User's Reference Manual, 5.1.1.5).
 //
@@ -59,7 +60,7 @@ import (
 // # Locking
 //
 // Everything the line's goroutine touches is drivenState's, under its
-// lock: the type-ahead, the editor, the finished line. The Terminal's
+// lock: the type-ahead, the editor, the finished line, the output queue. The Terminal's
 // queue of reads is the machine's alone. The line's goroutine calls no
 // other part of govax: the rule for connection goroutines (Phase 141,
 // Part C).
@@ -190,9 +191,28 @@ type drivenState struct {
 	hung bool
 
 	// keyed is set when a key went to the editor of keyedFor, the armed
-	// read: a timed read's time starts again (takeKeyed).
+	// read, or a write interrupted it: a timed read's time starts again
+	// (takeKeyed).
 	keyed    bool
 	keyedFor *terminalRead
+
+	// started says a key has gone into the armed read's line: writes wait
+	// for it to end (outq.go).
+	started bool
+
+	// The output queue (outq.go): the chunks not yet sent and their size;
+	// whether the drain is running; full, set when the queue passed the
+	// high-water mark and not yet below the low; stopped by Ctrl/S;
+	// discard, Ctrl/O; the writes held for a started read; and where the
+	// cursor is after what is queued.
+	pending      []outChunk
+	pendingBytes int
+	draining     bool
+	full         bool
+	stopped      bool
+	discard      bool
+	held         []heldWrite
+	cursor       cursorState
 }
 
 // drive makes t a driven terminal on line: its input is the finished
@@ -206,7 +226,17 @@ func (t *Terminal) drive(line KeyLine) {
 	t.in = drivenInput{d}
 	t.out = drivenOutput{d}
 
+	if s, ok := line.(settler); ok {
+		s.setSettle(d.settle)
+	}
+
 	line.SetKeys(d.keys, d.hangUp)
+}
+
+// settler is a line whose reader waits for the terminal's output queue to
+// drain before looking at what was sent (DrivenVirtualLine).
+type settler interface {
+	setSettle(settle func())
 }
 
 // Driven reports whether govax is t's terminal driver: its line pushes
@@ -243,11 +273,22 @@ func (d *drivenState) keys(p []byte) {
 
 			continue
 
-		case keyCtrlO, keyCtrlS, keyCtrlQ:
+		case keyCtrlO:
+			d.ctrlO()
+
+			continue
+
+		case keyCtrlS, keyCtrlQ:
+			// TTSYNC, which a driven terminal has until its
+			// characteristics are obeyed (subtask 6).
+			d.setStopped(b == keyCtrlS)
+
 			continue
 
 		case keyCtrlT:
 			if d.t.controlT.Load() {
+				// Ctrl/T cancels Ctrl/O (table 5.1).
+				d.discard = false
 				d.t.noteStatus()
 
 				continue
@@ -281,7 +322,7 @@ func (d *drivenState) key(b byte) bool {
 	if d.editor == nil {
 		if len(d.typeAhead) >= typeAheadSize {
 			d.overrun = true
-			d.writeLocked([]byte{keyBell})
+			d.echo([]byte{keyBell})
 
 			return false
 		}
@@ -292,9 +333,10 @@ func (d *drivenState) key(b byte) bool {
 	}
 
 	d.keyed, d.keyedFor = true, d.armed
+	d.started = true
 
 	echo, done := d.editor.Key(b)
-	d.writeLocked(echo)
+	d.echoEditor(echo)
 
 	if !done {
 		return false
@@ -308,7 +350,7 @@ func (d *drivenState) key(b byte) bool {
 // Interrupt, is Ctrl/C instead, and the line starts again. d.mu is held.
 func (d *drivenState) finish(res ttline.Result) bool {
 	r, spec := d.armed, d.spec
-	d.editor, d.armed = nil, nil
+	d.endRead()
 
 	if res.Reason == ttline.Interrupt {
 		d.t.Interrupt(AttentionCtrlC)
@@ -381,17 +423,21 @@ func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) boo
 		d.typeAhead, d.overrun = d.typeAhead[:0], false
 	}
 
+	// Every read turns Ctrl/O off (table 5.1).
+	d.discard = false
+
 	if !spec.qio && d.eofNext {
 		d.eofNext = false
-		d.writeLocked([]byte(spec.prompt + exitEcho))
+		d.emit([]byte(spec.prompt), writeOpts{})
+		d.echo([]byte(exitEcho))
 		d.cooked = append(d.cooked, ctrlZ)
 		d.changed.Broadcast()
 
 		return true
 	}
 
-	e, echo := ttline.New(d.params(spec))
-	d.editor, d.armed, d.spec = e, r, spec
+	e, echo := d.newEditor(spec)
+	d.editor, d.armed, d.spec, d.started = e, r, spec, spec.initial != ""
 
 	d.overrunRead = spec.qio && d.overrun
 	if spec.qio {
@@ -399,7 +445,7 @@ func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) boo
 	}
 
 	if echoPrompt {
-		d.writeLocked(echo)
+		d.echoEditor(echo)
 	}
 
 	pending := d.typeAhead
@@ -416,15 +462,23 @@ func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) boo
 	return false
 }
 
+// newEditor starts the editor for a read of spec, its prompt formatted as
+// a write is, from where the cursor is now, and returns it with its first
+// echo. d.mu is held.
+func (d *drivenState) newEditor(spec readSpec) (*ttline.Editor, []byte) {
+	p := d.params(spec)
+	p.Prompt, _ = format([]byte(spec.prompt), d.cursor, d.outFormat(false))
+	p.Column = d.cursor.col
+
+	return ttline.New(p)
+}
+
 // params is the editor's parameters for a read of spec on this terminal.
 // Until the terminal's characteristics are obeyed (subtask 6), a driven
 // terminal has line editing on, in overstrike mode, with WRAP, as wide as
 // its line says or 80 columns.
 func (d *drivenState) params(spec readSpec) ttline.Params {
-	columns, _ := d.t.line.Size()
-	if columns <= 0 {
-		columns = 80
-	}
+	columns := d.width()
 
 	// A DECC$GETS line's newline must fit in its buffer.
 	maxLen := spec.maxLen
@@ -467,7 +521,7 @@ func (d *drivenState) disarm(r *terminalRead) {
 	defer d.mu.Unlock()
 
 	if d.armed == r {
-		d.editor, d.armed = nil, nil
+		d.endRead()
 	}
 
 	if d.resultFor == r {
@@ -517,7 +571,7 @@ func (d *drivenState) expire(r *terminalRead) drivenResult {
 	var typed []byte
 	if d.armed == r {
 		typed = []byte(d.editor.Line())
-		d.editor, d.armed = nil, nil
+		d.endRead()
 	}
 
 	d.mu.Unlock()
@@ -556,15 +610,22 @@ func (d *drivenState) poll(spec readSpec) drivenResult {
 		d.typeAhead = d.typeAhead[:0]
 	}
 
-	e, echo := ttline.New(d.params(spec))
-	d.writeLocked(echo)
+	d.discard = false
+
+	e, echo := d.newEditor(spec)
+	echoed := func(p []byte) {
+		d.queue(p, true)
+		d.cursor = cursorState{col: e.Column()}
+	}
+
+	echoed(echo)
 
 	pending := d.typeAhead
 	d.typeAhead = nil
 
 	for i, b := range pending {
 		out, done := e.Key(b)
-		d.writeLocked(out)
+		echoed(out)
 
 		if done {
 			d.typeAhead = append(d.typeAhead, pending[i+1:]...)
@@ -592,7 +653,8 @@ func (d *drivenState) Ready() bool {
 func (d *drivenState) hangUp() {
 	d.mu.Lock()
 	d.hung = true
-	d.editor = nil
+	d.editor, d.armed, d.started = nil, nil, false
+	d.pending, d.pendingBytes, d.held, d.full = nil, 0, nil, false
 	d.changed.Broadcast()
 	wake := d.wake
 	d.mu.Unlock()
@@ -615,14 +677,6 @@ func (d *drivenState) typeAheadCount() (int, byte) {
 	return len(d.typeAhead), d.typeAhead[0]
 }
 
-// writeLocked sends p to the line. d.mu is held. A line's write error is
-// lost, as a terminal's is.
-func (d *drivenState) writeLocked(p []byte) {
-	if len(p) > 0 {
-		_, _ = d.t.line.Write(p)
-	}
-}
-
 // interrupted is the driver's part of a Ctrl/C or Ctrl/Y that something
 // took: the type-ahead is emptied, the line being edited is dropped, and
 // *Interrupt* is echoed. It returns the read that was armed, if any. The
@@ -632,10 +686,14 @@ func (d *drivenState) interrupted() *terminalRead {
 	defer d.mu.Unlock()
 
 	d.typeAhead, d.overrun = d.typeAhead[:0], false
-	d.writeLocked([]byte(interruptEcho))
+
+	// Ctrl/C and Ctrl/Y reset Ctrl/S and Ctrl/O (table 5.1).
+	d.setDiscard(false)
+	d.setStopped(false)
+	d.echo([]byte(interruptEcho))
 
 	armed := d.armed
-	d.editor, d.armed = nil, nil
+	d.endRead()
 
 	return armed
 }
@@ -706,16 +764,14 @@ func (in drivenInput) Ready() bool {
 	return len(in.d.cooked) > 0 || in.d.hung
 }
 
-// drivenOutput is a driven terminal's output stream: writes go to the
-// line under the driver's lock, so that they don't interleave with the
-// echo.
+// drivenOutput is a driven terminal's output stream: what is written goes
+// into its output queue (outq.go), formatted, behind the echo. It never
+// waits: a write that a started read holds is held in the driver until
+// the read ends. A writer that can wait asks awaitTerminalOutput first.
 type drivenOutput struct{ d *drivenState }
 
 func (out drivenOutput) Write(p []byte) (int, error) {
-	out.d.mu.Lock()
-	defer out.d.mu.Unlock()
-
-	out.d.writeLocked(p)
+	out.d.write(p, writeOpts{}, true)
 
 	return len(p), nil
 }
@@ -730,6 +786,41 @@ type DrivenVirtualLine struct {
 	keys   func([]byte)
 	hangUp func()
 	held   []byte
+
+	// settle waits for the Terminal's output queue to drain (setSettle).
+	settle func()
+}
+
+func (l *DrivenVirtualLine) setSettle(settle func()) {
+	l.kmu.Lock()
+	l.settle = settle
+	l.kmu.Unlock()
+}
+
+// drained waits until the Terminal has sent what it can to the line.
+func (l *DrivenVirtualLine) drained() {
+	l.kmu.Lock()
+	settle := l.settle
+	l.kmu.Unlock()
+
+	if settle != nil {
+		settle()
+	}
+}
+
+// Output is everything the Terminal has sent to the line so far, once its
+// output queue has drained (or Ctrl/S holds it).
+func (l *DrivenVirtualLine) Output() string {
+	l.drained()
+
+	return l.VirtualLine.Output()
+}
+
+// TakeOutput is Output, which it then forgets.
+func (l *DrivenVirtualLine) TakeOutput() string {
+	l.drained()
+
+	return l.VirtualLine.TakeOutput()
 }
 
 // NewDrivenVirtualLine returns a driven virtual line whose far end is a

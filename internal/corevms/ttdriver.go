@@ -93,7 +93,9 @@ import (
 //   - IO$M_NOFILTR, IO$M_REFRESH, IO$M_ESCAPE, IO$M_DSABLMBX, and on
 //     writes IO$M_CANCTRLO, IO$M_NOFORMAT, IO$M_BREAKTHRU, and
 //     IO$M_ENABLMBX: no line editing, escape sequences, mailboxes,
-//     CTRL/O, or output formatting exist to change.
+//     CTRL/O, or output formatting exist to change. A driven terminal
+//     (driven.go) acts on the read modifiers, and on the write modifiers
+//     but IO$M_ENABLMBX (outq.go).
 //   - IO$_SETMODE with IO$M_CTRLCAST or IO$M_CTRLYAST enables a CTRL/C or
 //     CTRL/Y AST (ctrlast.go). Other modifiers (IO$M_OUTBAND,
 //     IO$M_HANGUP, ...) succeed without doing anything.
@@ -531,7 +533,13 @@ func ttWrite(env *Environment, req *ioRequest) (ioStatus, uint32) {
 		return ioStatus{}, ssAccVio
 	}
 
-	term.write(string(env.terminalText([]byte(data), req.p[3])))
+	text := env.terminalText([]byte(data), req.p[3])
+
+	if term.drv != nil {
+		return env.drivenWrite(req, term, text, uint16(size))
+	}
+
+	term.write(string(text))
 
 	return ioStatus{status: ssNormal, count: uint16(size)}, 0
 }
