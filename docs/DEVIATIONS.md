@@ -2445,3 +2445,38 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       allocated to someone else. `$RENAME` refuses any terminal device (RMS$_IOP), where
       it used to refuse only TTA0.
 - **Status**: open.
+
+### [Phase 143] The terminal driver's line editing (the multiuser program)
+
+- **Where**: `internal/ttline` (the editor; its echo table is `echo.go`). The phase's
+  decisions and probe list are `docs/planning/PHASE-143 - terminal line editing.md`.
+- **What**: the editor follows the OpenVMS User's Manual (7.3-1), the DCL Dictionary,
+  and VSI's I/O User's Reference Manual (an 8.x edition). **Unconfirmed rules**, govax's
+  choices until the phase's probe (subtask 8):
+  - The bytes each edit echoes: a backspace to move left, the characters themselves to
+    move right, `ESC [ K` to erase to the end of the row, `ESC [ A` to go up a row. A
+    refused key echoes BEL.
+  - Ctrl/J erases the word terminators just before the cursor, then the word before
+    them.
+  - Up past the oldest recalled line does nothing; Down past the newest gives an empty
+    line. Recalling over a line that has wrapped, or Ctrl/R, shows the prompt and line
+    again on a new row.
+  - DEL at the start of an empty row that the line wrapped onto erases the last
+    character of the row above and moves there (the User's Manual, 2.8.1, says DEL is
+    the way back; the echo is govax's).
+  - With line editing off, Ctrl/U and Ctrl/X in a read with a prompt write a new line
+    and the prompt again; with no prompt they erase the line from the screen.
+  - With line editing on, a key in a read's own terminator mask that is not an editing
+    key ends the line; Return and Ctrl/Z always do.
+  - Ctrl/V: after it, a terminator ends the line; DEL, Ctrl/U, and Ctrl/X keep their
+    meanings; other control keys do nothing.
+  - F6 (`CSI 17~`) is Ctrl/C and F10 (`CSI 21~`) Ctrl/Z, mapped by the editor, unless
+    the read takes escape sequences as they come.
+  - In a read with neither line editing nor escape sequences, an escape sequence is
+    dropped; a bad one is dropped and the byte that broke it is a key of its own.
+  - Ctrl/Z echoes `*Exit*` and a new line whenever it ends a line (confirmed on simh only
+    on an empty line).
+  - A UTF-8 character is one character for the cursor and for DEL; a byte that starts
+    no complete UTF-8 character is a character of its own (DEC's 8-bit set). Lowercase
+    conversion (CVTLOW, NOLOWERCASE) applies to `a`-`z` only.
+- **Status**: open.

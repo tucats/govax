@@ -654,7 +654,7 @@ The author answered the five questions:
    cursor, erasing, Ctrl/V, Ctrl/R, escape sequences, wrapping at the
    width, and the echo table. A table-driven test for each key: the line before, the key, the
    line after, and the echo, in both modes, at the end and in the middle of
-   a line. No goroutines, no I/O.
+   a line. No goroutines, no I/O. (done 2026-12-05)
 3. **Recall and RECALL** (Decisions 6 and 7): the editor's recall over a
    supplied list; the session's buffer in DCL; the RECALL command in the
    grammar, in HELP, and on the single-user console over its history.
@@ -755,8 +755,8 @@ console one. Subtask 4 adds a test hook for it, not a user feature.
 
 ## Where things stand
 
-Subtask 1, the survey, is done and reviewed. Next: subtask 2,
-`internal/ttline`.
+Subtasks 1 and 2 are done: the survey, and `internal/ttline`, the editor,
+tested key by key but not yet used. Next: subtask 3, recall and RECALL.
 
 ## Progress log
 
@@ -800,3 +800,20 @@ Subtask 1, the survey, is done and reviewed. Next: subtask 2,
   DEL and the 8-bit controls; a full type-ahead returns SS$_DATAOVERUN;
   output formatting covers tabs and uppercase too; RETURN echoes CR LF.
   Decisions renumbered (Ctrl/V is Decision 17). Subtask 1 done.
+- **2026-12-05** — Subtask 2: `internal/ttline`, a leaf package (std only).
+  `New(Params)` starts a line from a read's parameters and returns the
+  prompt's echo; `Key(b)` returns each key's echo and whether the line
+  ended; `Result` is the line, its terminator (a character or a whole
+  escape sequence), and the reason (terminated, full, bad or partial
+  escape, F6's interrupt). Line editing on and off, NOFILTR, NOECHO,
+  TRMNOECHO, PASTHRU, ESCAPE, CVTLOW, MECHTAB, the default terminator set
+  (with DEL and the 8-bit controls), an explicit mask, Ctrl/V, recall over
+  a caller's list, starting text (for RECALL), and `Redisplay` (for after a
+  broadcast). The screen model keeps the cursor on the line's last row, so
+  every edit redraws the end of one row; an insert that would wrap the row,
+  or that has a tab after it, is refused with a bell, and DEL crosses back
+  over a wrap. The echo bytes are one table (`echo.go`), for the probe to
+  correct. 115 tests and table cases, 97.5% coverage, `-race` clean. A finding while
+  testing: `ESC ;` introduces a sequence (the manual's third form), not a
+  two-byte one. The rules no manual settles are listed in DEVIATIONS.md,
+  "[Phase 143] The terminal driver's line editing".

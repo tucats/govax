@@ -184,6 +184,8 @@ this is the map.
 - `internal/dclcmd` — the utility commands (DIRECTORY, COPY, MOUNT, MACRO, LINK,
   LIBRARY, FORTRAN, PLI, BACKUP, ...), each a method of `Context`; knows nothing of the
   console, DCL, or the machine.
+- `internal/ttline` — the terminal driver's line editing, a leaf: keys in, the edited
+  line and its echo out (insert and overstrike, recall, escape sequences, wrap).
 - `internal/dcl` — the grammar engine over `console.dcl` and `debug.dcl`
   (`internal/bootdata/files`). `internal/help` — HELP's libraries and sessions.
 - `internal/debugger` — the VMS-style debugger (`debug.dcl`), reaching the machine

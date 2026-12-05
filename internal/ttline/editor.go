@@ -1,0 +1,724 @@
+package ttline
+
+import (
+	"bytes"
+	"slices"
+)
+
+// Params are a read's parameters: what the program asked for and what
+// the terminal's characteristics say, gathered by the caller.
+type Params struct {
+	// Prompt is the read's prompt, as it goes to the screen (formatted by
+	// the caller, as any write is). New's first echo is it; Ctrl/R shows
+	// it again.
+	Prompt []byte
+
+	// Column is the screen column where the prompt starts (0 at the left
+	// margin).
+	Column int
+
+	// MaxLen is the most bytes the program's buffer takes: the line ends,
+	// with no terminator, when it holds that many. 0 is no limit.
+	MaxLen int
+
+	// Terminators is the read's own terminator set (a $QIO's p4), or nil
+	// for the default set (DefaultSet).
+	Terminators *Set
+
+	// NoEcho echoes nothing typed (IO$M_NOECHO, SET TERMINAL/NOECHO); it
+	// also turns line editing off. TrmNoEcho echoes the line but not its
+	// terminator (IO$M_TRMNOECHO).
+	NoEcho    bool
+	TrmNoEcho bool
+
+	// Editing is line editing (SET TERMINAL/LINE_EDITING, TT2$M_EDITING).
+	// Insert is the line's starting mode, insert rather than overstrike
+	// (SET TERMINAL/INSERT); Ctrl/A switches it for the line.
+	Editing bool
+	Insert  bool
+
+	// NoFilter makes DEL, Ctrl/U, and Ctrl/R data (IO$M_NOFILTR); it also
+	// turns line editing off.
+	NoFilter bool
+
+	// PassAll makes every key but a terminator data, with no editing and
+	// no escape sequences (SET TERMINAL/PASTHRU, IO$_TTYREADALL).
+	PassAll bool
+
+	// Escape makes an escape sequence end the line (IO$M_ESCAPE,
+	// TT$M_ESCAPE). With line editing on, one that is not an editing key
+	// ends it anyway.
+	Escape bool
+
+	// Upcase stores and echoes lowercase letters as uppercase
+	// (IO$M_CVTLOW, SET TERMINAL/NOLOWERCASE).
+	Upcase bool
+
+	// Width is the terminal's width in columns; with Wrap, a line that
+	// reaches it continues on the next row (SET TERMINAL/WIDTH, /WRAP).
+	Width int
+	Wrap  bool
+
+	// MechTab echoes a tab as a tab, not as spaces (TT$M_MECHTAB).
+	MechTab bool
+
+	// Recall is the lines that Ctrl/B and the arrows recall, the oldest
+	// first; nil for none.
+	Recall []string
+
+	// Initial is text the line starts with, the cursor after it: a
+	// command that DCL's RECALL put back.
+	Initial string
+}
+
+// Reason is why a line ended.
+type Reason int
+
+const (
+	// Terminated: a terminator ended it (Result.Terminator).
+	Terminated Reason = iota
+
+	// Full: it reached Params.MaxLen, with no terminator.
+	Full
+
+	// BadEscape: an escape sequence with bad syntax ended it, in a read
+	// that takes escape sequences (SS$_BADESCAPE).
+	BadEscape
+
+	// PartEscape: the escape sequence that ended it didn't fit in the
+	// program's buffer; Result.Terminator is the part that did
+	// (SS$_PARTESCAPE).
+	PartEscape
+
+	// Interrupt: F6 was typed, which is Ctrl/C. The caller acts on it as
+	// the key it stands for.
+	Interrupt
+)
+
+// Result is a finished line.
+type Result struct {
+	// Line is the text typed, without its terminator.
+	Line []byte
+
+	// Terminator is what ended the line: a character (Return, Ctrl/Z, or
+	// one of the read's own terminators) or a whole escape sequence. Nil
+	// for a line that ended full.
+	Terminator []byte
+
+	// Reason is why it ended.
+	Reason Reason
+}
+
+// Editor is one line being edited: New starts it, Key takes each key.
+type Editor struct {
+	p Params
+
+	// set is the terminator set; explicit says the read gave its own.
+	set      Set
+	explicit bool
+
+	// editing is line editing on for this read; insert the mode now.
+	editing bool
+	insert  bool
+
+	// line is the text typed; cursor is the index in it the cursor is
+	// at.
+	line   []byte
+	cursor int
+
+	// startCol is the screen column where the line begins (after the
+	// prompt).
+	startCol int
+
+	// recallPos is how far back the line shown is in p.Recall: -1 for
+	// the line being typed, 0 for the newest recalled line.
+	recallPos int
+
+	// quote says Ctrl/V was the last key.
+	quote bool
+
+	// esc is the escape sequence being typed.
+	esc scanner
+
+	// utf holds the bytes of a UTF-8 character still being typed, and
+	// utfNeed is how many it takes in all.
+	utf     []byte
+	utfNeed int
+
+	// out is the echo collected for the key being handled.
+	out []byte
+
+	done   bool
+	result Result
+}
+
+// New starts a line, and returns it with its first echo: the prompt, and
+// the starting text if there is any.
+func New(p Params) (*Editor, []byte) {
+	e := &Editor{p: p, recallPos: -1, insert: p.Insert}
+
+	if p.Terminators != nil {
+		e.set, e.explicit = *p.Terminators, true
+	} else {
+		e.set = DefaultSet()
+	}
+
+	e.editing = p.Editing && !p.NoEcho && !p.NoFilter && !p.PassAll
+	e.startCol = e.columnAfter(p.Column, p.Prompt)
+	e.out = append(e.out, p.Prompt...)
+
+	if p.Initial != "" {
+		e.replace(0, 0, e.fit([]byte(p.Initial)))
+		e.cursor = len(e.line)
+	}
+
+	return e, e.take()
+}
+
+// Key takes one key, and returns what to echo and whether the line has
+// ended (Result has it then). A key after the end is ignored.
+func (e *Editor) Key(b byte) (echo []byte, done bool) {
+	if !e.done {
+		e.key(b)
+	}
+
+	return e.take(), e.done
+}
+
+// Result is the finished line: valid once Key has reported it done.
+func (e *Editor) Result() Result { return e.result }
+
+// Line is the text typed so far.
+func (e *Editor) Line() string { return string(e.line) }
+
+// Cursor is the cursor's index in the line.
+func (e *Editor) Cursor() int { return e.cursor }
+
+// Inserting reports whether the editor is in insert mode, not
+// overstrike.
+func (e *Editor) Inserting() bool { return e.insert }
+
+// Redisplay is the echo that shows the prompt and the line again, the
+// cursor where it was, on a screen whose cursor is at the start of an
+// empty row: after a broadcast message, say. With no echo, it is only the
+// prompt.
+func (e *Editor) Redisplay() []byte {
+	e.redisplay()
+
+	return e.take()
+}
+
+// take returns the echo collected, and forgets it.
+func (e *Editor) take() []byte {
+	out := e.out
+	e.out = nil
+
+	return out
+}
+
+// write adds s to the echo, unless nothing is echoed.
+func (e *Editor) write(s string) {
+	if !e.p.NoEcho {
+		e.out = append(e.out, s...)
+	}
+}
+
+// key handles one key: the escape sequence or UTF-8 character it
+// continues, if any, then the key itself.
+func (e *Editor) key(b byte) {
+	if e.esc.active() {
+		switch e.esc.add(b) {
+		case escMore:
+		case escComplete:
+			seq := slices.Clone(e.esc.seq)
+			e.esc.reset()
+			e.sequence(seq)
+		case escBad:
+			seq := slices.Clone(e.esc.seq)
+			e.esc.reset()
+
+			if e.p.Escape {
+				e.finish(seq, BadEscape)
+
+				return
+			}
+
+			// The sequence is dropped; the byte that broke it is a key of
+			// its own.
+			e.key(b)
+		}
+
+		return
+	}
+
+	if len(e.utf) > 0 {
+		if b >= 0x80 && b <= 0xBF {
+			e.utf = append(e.utf, b)
+			if len(e.utf) == e.utfNeed {
+				c := e.utf
+				e.utf = nil
+				e.data(c)
+			}
+
+			return
+		}
+
+		// Not UTF-8 after all: each byte held is a character of its own
+		// (DEC's 8-bit Multinational characters are single bytes).
+		held := e.utf
+		e.utf = nil
+
+		for _, h := range held {
+			if e.done {
+				return
+			}
+
+			e.data([]byte{h})
+		}
+
+		if e.done {
+			return
+		}
+	}
+
+	if e.quote {
+		e.quote = false
+		e.quoted(b)
+
+		return
+	}
+
+	if !e.p.PassAll && (b == keyEscape || b == keyCSI || b == keySS3) {
+		e.esc.start(b)
+
+		return
+	}
+
+	if !e.p.PassAll {
+		if n := utf8Length(b); n > 1 {
+			e.utf, e.utfNeed = []byte{b}, n
+
+			return
+		}
+	}
+
+	e.single(b)
+}
+
+// utf8Length is how many bytes a UTF-8 character that begins with b has,
+// or 1 for a byte that begins none.
+func utf8Length(b byte) int {
+	switch {
+	case b >= 0xC2 && b <= 0xDF:
+		return 2
+	case b >= 0xE0 && b <= 0xEF:
+		return 3
+	case b >= 0xF0 && b <= 0xF4:
+		return 4
+	}
+
+	return 1
+}
+
+// single handles a key that is one byte, neither in an escape sequence
+// nor part of a UTF-8 character.
+func (e *Editor) single(b byte) {
+	if e.editing {
+		switch {
+		case editingKeys[b]:
+			e.edit(b)
+		case b == keyCR || b == keyCtrlZ || (e.explicit && e.set.Has(b)):
+			e.finish([]byte{b}, Terminated)
+		case isControl(b) && b != keyTab:
+			// A control key with no editing function does nothing (the
+			// I/O User's Reference Manual, 5.1.1.6).
+		default:
+			e.data([]byte{b})
+		}
+
+		return
+	}
+
+	if !e.p.PassAll {
+		switch {
+		case b == keyCtrlX:
+			e.cancelLine()
+
+			return
+		case e.p.NoFilter:
+		case b == keyDEL:
+			e.deleteLeft()
+
+			return
+		case b == keyCtrlU:
+			e.cancelLine()
+
+			return
+		case b == keyCtrlR:
+			e.write(echoes.newLine)
+			e.redisplay()
+
+			return
+		}
+	}
+
+	if e.set.Has(b) {
+		e.finish([]byte{b}, Terminated)
+
+		return
+	}
+
+	e.data([]byte{b})
+}
+
+// quoted handles the key after Ctrl/V, which "turns off some of the line
+// editing function keys" (the User's Manual, table 2-4): a terminator
+// ends the line, as it would with no editing; DEL, Ctrl/U, and Ctrl/X
+// keep their meanings; any other control key does nothing.
+func (e *Editor) quoted(b byte) {
+	switch {
+	case b == keyDEL || b == keyCtrlU || b == keyCtrlX:
+		e.edit(b)
+	case b == keyCR || b == keyCtrlZ || e.set.Has(b):
+		e.finish([]byte{b}, Terminated)
+	case isControl(b) && b != keyTab:
+	default:
+		e.key(b)
+	}
+}
+
+// edit handles an editing key, with line editing on.
+func (e *Editor) edit(b byte) {
+	switch b {
+	case keyCtrlA:
+		e.insert = !e.insert
+	case keyCtrlB:
+		e.recall(1)
+	case keyCtrlD:
+		e.moveLeft()
+	case keyCtrlE:
+		e.moveTo(len(e.line))
+	case keyCtrlF:
+		e.moveRight()
+	case keyCtrlH:
+		e.moveTo(e.rowStart(e.layout(e.line)))
+	case keyCtrlJ:
+		e.deleteWord()
+	case keyCtrlR:
+		e.write(echoes.newLine)
+		e.redisplay()
+	case keyCtrlU, keyCtrlX:
+		start := e.rowStart(e.layout(e.line))
+		if start < e.cursor {
+			e.replace(start, e.cursor, nil)
+			e.cursor = start
+			e.placeCursor()
+		}
+	case keyCtrlV:
+		e.quote = true
+	case keyDEL:
+		e.deleteLeft()
+	}
+}
+
+// sequence handles a complete escape sequence.
+func (e *Editor) sequence(seq []byte) {
+	body, known := body(seq)
+
+	// F6 and F10 are keys of their own, Ctrl/C and Ctrl/Z, unless the
+	// read takes escape sequences as they come.
+	if known && (e.editing || !e.p.Escape) {
+		switch body {
+		case seqF6:
+			e.finish(seq, Interrupt)
+
+			return
+		case seqF10:
+			e.single(keyCtrlZ)
+
+			return
+		}
+	}
+
+	if known && e.editing {
+		switch body {
+		case seqUp:
+			e.recall(1)
+
+			return
+		case seqDown:
+			e.recall(-1)
+
+			return
+		case seqLeft:
+			e.moveLeft()
+
+			return
+		case seqRight:
+			e.moveRight()
+
+			return
+		case seqF12:
+			e.edit(keyCtrlH)
+
+			return
+		case seqF13:
+			e.edit(keyCtrlJ)
+
+			return
+		case seqF14:
+			e.edit(keyCtrlA)
+
+			return
+		}
+	}
+
+	if e.editing || e.p.Escape {
+		e.finish(seq, Terminated)
+	}
+
+	// Otherwise the sequence is dropped (an arrow key in a read that
+	// neither edits nor takes escape sequences).
+}
+
+// data puts a character (one byte, or one UTF-8 character) into the line
+// at the cursor: inserted, or over the character there in overstrike
+// mode. The line ends when it is full.
+func (e *Editor) data(c []byte) {
+	if e.p.Upcase && len(c) == 1 && c[0] >= 'a' && c[0] <= 'z' {
+		c = []byte{c[0] - ('a' - 'A')}
+	}
+
+	end := e.cursor
+	if !e.insert && e.cursor < len(e.line) {
+		end += runeLength(e.line[e.cursor:])
+	} else if e.cursor < len(e.line) && bytes.IndexByte(e.line[e.cursor:], keyTab) >= 0 {
+		// "You cannot insert a character ... if a tab follows the current
+		// cursor position" (the I/O User's Reference Manual, 5.1.1.1).
+		e.write(echoes.bell)
+
+		return
+	}
+
+	if !e.replace(e.cursor, end, c) {
+		e.write(echoes.bell)
+
+		return
+	}
+
+	e.cursor += len(c)
+	e.placeCursor()
+
+	if e.p.MaxLen > 0 && len(e.line) >= e.p.MaxLen {
+		e.finish(nil, Full)
+	}
+}
+
+// moveLeft moves the cursor one character left, not past the start of
+// its row.
+func (e *Editor) moveLeft() {
+	if e.cursor > e.rowStart(e.layout(e.line)) {
+		e.moveTo(e.cursor - lastRuneLength(e.line[:e.cursor]))
+	}
+}
+
+// moveRight moves the cursor one character right, not past the end.
+func (e *Editor) moveRight() {
+	if e.cursor < len(e.line) {
+		e.moveTo(e.cursor + runeLength(e.line[e.cursor:]))
+	}
+}
+
+// moveTo moves the cursor to index i of the line, on its row.
+func (e *Editor) moveTo(i int) {
+	ps := e.layout(e.line)
+	e.out = append(e.out, e.motion(ps, e.cursor, i)...)
+	e.cursor = i
+}
+
+// motion is the echo that moves the cursor on its row from index from to
+// index to: backspaces left, the characters themselves right.
+func (e *Editor) motion(ps []pos, from, to int) []byte {
+	if e.p.NoEcho {
+		return nil
+	}
+
+	switch {
+	case to < from:
+		return []byte(lefts(ps[from].col - ps[to].col))
+	case to > from:
+		return e.render(e.line, ps, from, to)
+	}
+
+	return nil
+}
+
+// deleteLeft erases the character left of the cursor (DEL). At the start
+// of a row the line wrapped onto, with the cursor at the line's end, it
+// erases the last character of the row above and moves there: "To move
+// the cursor up to the previous line, use the Delete key" (the User's
+// Manual, 2.8.1).
+func (e *Editor) deleteLeft() {
+	ps := e.layout(e.line)
+	start := e.rowStart(ps)
+
+	switch {
+	case e.cursor > start:
+		n := lastRuneLength(e.line[:e.cursor])
+		e.replace(e.cursor-n, e.cursor, nil)
+		e.cursor -= n
+		e.placeCursor()
+
+	case e.cursor == len(e.line) && e.cursor > 0:
+		n := lastRuneLength(e.line)
+		to := ps[len(e.line)-n]
+		e.line = e.line[:len(e.line)-n]
+		e.cursor = len(e.line)
+
+		e.write(echoes.up + "\r")
+
+		if to.col > 0 {
+			e.write(echoes.rightN(to.col))
+		}
+
+		e.write(echoes.eraseToEnd)
+	}
+}
+
+// deleteWord erases the word left of the cursor (Ctrl/J): the word
+// terminators just before the cursor, then the word before them, not past
+// the start of the row.
+func (e *Editor) deleteWord() {
+	start := e.rowStart(e.layout(e.line))
+
+	j := e.cursor
+	for j > start && isWordTerminator(e.line[j-1]) {
+		j--
+	}
+
+	for j > start && !isWordTerminator(e.line[j-1]) {
+		j--
+	}
+
+	if j < e.cursor {
+		e.replace(j, e.cursor, nil)
+		e.cursor = j
+		e.placeCursor()
+	}
+}
+
+// cancelLine is Ctrl/U and Ctrl/X with line editing off: the line is
+// dropped. In a read with a prompt the prompt is written again (the I/O
+// User's Reference Manual, 5.3.1); otherwise the line is erased from the
+// screen.
+func (e *Editor) cancelLine() {
+	if len(e.p.Prompt) > 0 {
+		e.line, e.cursor = nil, 0
+		e.write(echoes.newLine)
+		e.startCol = e.columnAfter(0, e.p.Prompt)
+		e.out = append(e.out, e.p.Prompt...)
+
+		return
+	}
+
+	if e.rowStart(e.layout(e.line)) == 0 {
+		e.replace(0, len(e.line), nil)
+		e.cursor = 0
+
+		return
+	}
+
+	e.line, e.cursor = nil, 0
+	e.write(echoes.newLine)
+	e.startCol = 0
+}
+
+// recall shows the line step lines further back in the recall list (1
+// for Ctrl/B and Up, -1 for Down). Past the newest line is an empty line;
+// past the oldest, nothing changes.
+func (e *Editor) recall(step int) {
+	pos := e.recallPos + step
+	if pos >= len(e.p.Recall) || pos < -1 || (pos == -1 && e.recallPos == -1) {
+		return
+	}
+
+	e.recallPos = pos
+
+	var text []byte
+	if pos >= 0 {
+		text = e.fit([]byte(e.p.Recall[len(e.p.Recall)-1-pos]))
+	}
+
+	e.setLine(text)
+}
+
+// setLine replaces the whole line with text, the cursor at its end. A
+// line on one row is rewritten in place; one that has wrapped is shown
+// again on a new row, since the rows it left can't be reached.
+func (e *Editor) setLine(text []byte) {
+	if e.rowStart(e.layout(e.line)) == 0 {
+		e.replace(0, len(e.line), text)
+		e.cursor = len(e.line)
+
+		return
+	}
+
+	e.line = slices.Clone(text)
+	e.cursor = len(e.line)
+	e.write(echoes.newLine)
+	e.redisplay()
+}
+
+// redisplay writes the prompt and the line, the cursor where it was, from
+// the start of an empty row (Ctrl/R, after its new line). If the cursor's
+// character is no longer on the last row, the cursor goes to the end.
+func (e *Editor) redisplay() {
+	e.startCol = e.columnAfter(0, e.p.Prompt)
+	e.out = append(e.out, e.p.Prompt...)
+
+	if e.p.NoEcho {
+		return
+	}
+
+	ps := e.layout(e.line)
+	e.out = append(e.out, e.render(e.line, ps, 0, len(e.line))...)
+
+	if ps[e.cursor].row != ps[len(e.line)].row {
+		e.cursor = len(e.line)
+	}
+
+	e.write(lefts(ps[len(e.line)].col - ps[e.cursor].col))
+}
+
+// fit is text cut to fit in the line: shorter than MaxLen, so that the
+// line isn't full before a key is typed.
+func (e *Editor) fit(text []byte) []byte {
+	if e.p.MaxLen > 0 && len(text) >= e.p.MaxLen {
+		text = text[:e.p.MaxLen-1]
+	}
+
+	return text
+}
+
+// finish ends the line with terminator, for reason, and echoes the
+// terminator: Return as a new line, Ctrl/Z as *Exit* and a new line;
+// others, and escape sequences, not at all.
+func (e *Editor) finish(terminator []byte, reason Reason) {
+	if reason == Terminated && len(terminator) > 1 && e.p.MaxLen > 0 {
+		if room := e.p.MaxLen - len(e.line); len(terminator) > room {
+			terminator, reason = terminator[:max(room, 0)], PartEscape
+		}
+	}
+
+	if len(terminator) == 1 && !e.p.TrmNoEcho {
+		switch terminator[0] {
+		case keyCR:
+			e.write(echoes.newLine)
+		case keyCtrlZ:
+			e.write(echoes.exit + echoes.newLine)
+		}
+	}
+
+	e.done = true
+	e.result = Result{Line: slices.Clone(e.line), Terminator: terminator, Reason: reason}
+}
