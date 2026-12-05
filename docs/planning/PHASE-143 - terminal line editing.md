@@ -1,7 +1,7 @@
 # Phase 143 — Multiuser: the terminal driver's line editing
 
-**Status:** planned 2026-12-05. Subtask 1, the survey, written 2026-12-05;
-the author's review is pending.
+**Status:** in progress. Subtask 1, the survey, done and reviewed
+2026-12-05.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -82,12 +82,12 @@ What Phase 141 left, and what this phase builds on:
   driver, full-duplex writes during a read (19.4.1), and the type-ahead
   buffer (19.4.3). Read for this survey.
 - Phase 141, section A.6, the list of keys that the plan started from.
-- **Not in the library:** the *OpenVMS I/O User's Reference Manual*, whose
-  terminal driver chapter defines the read modifiers, the terminator masks,
-  and "read all". The plan named it as a source, but no copy is in
-  `~/Documents/Technical Doc/VMS/`. The rules in Decision 8 that depend on
-  it are marked unconfirmed until a copy is found or the probe settles them
-  (Question 1 for the review).
+- VSI's *OpenVMS I/O User's Reference Manual*
+  (`vsi-openvms-io-user-s-reference-manual.pdf`), chapter 5, the terminal
+  driver: the control keys, type-ahead, terminators, the read and write
+  modifiers. It describes VMS 8.x and later; no DIGITAL edition was to be
+  had (the review, question 1). Added after the first draft of this
+  survey; A.8 is what it adds.
 
 # Part A — The survey
 
@@ -128,7 +128,7 @@ the bytes. On the Unix console the host's terminal driver cooks a
 program's read; readline edits the prompt. On the Windows console
 `lineDiscipline` cooks the keys beneath the pump.
 
-Decision 8 needs the opposite for a remote line: the line's own goroutine
+Phase 141's Decision 8 needs the opposite for a remote line: the line's own goroutine
 *pushes* each key into the Terminal, which edits and echoes it at once,
 whether or not the machine is running. So there are two kinds of
 Terminal:
@@ -205,10 +205,11 @@ What the table changes in A.6's list:
   A PC keyboard's Backspace key sends DEL in every terminal emulator that
   this plan expects (macOS Terminal, iTerm2, xterm, and the Windows
   console's translation in `consolekeys.go`), so Backspace still erases.
-  The Windows discipline today treats 0x08 as an erase (Question 5).
+  The Windows discipline today treats 0x08 as an erase (accepted on
+  review: Decision 14).
 - **Ctrl/W is an application's.** The screen it refreshes belongs to a
-  screen program (SMG, EVE). The plan reads it as an ordinary control
-  character, a terminator in the default set (unconfirmed).
+  screen program (SMG, EVE). With line editing on, the driver ignores it
+  (A.8).
 - **Ctrl/T needs SET CONTROL=T**, which govax's DCL already keeps
   (`dclcontroly.go`, `ControlTEnabled`).
 
@@ -291,22 +292,121 @@ no item-list read (`IO$M_EXTEND`, the `TRM$_` items); `vmsdef` has no
 ## A.7 Line ends, and what the probe can compare
 
 VMS and govax end lines differently. VMS writes a line feed before a line
-and a carriage return after it, and the RETURN that ends a read echoes as
-a carriage return. govax's terminal is written a line and then a newline
-(`terminalText`, `rms.PrintTerminalText`). On a host terminal the host's
-driver turns each newline into CR LF. A driven line has no host driver
-beneath it, so its output must make that translation itself. The bytes
-around a line end therefore differ from VMS's in order, not in effect.
+and a carriage return after it. govax's terminal is written a line and
+then a newline (`terminalText`, `rms.PrintTerminalText`). On a host
+terminal the host's driver turns each newline into CR LF. A driven line
+has no host driver beneath it, so its output must make that translation
+itself. RETURN, which ends a read, echoes CR LF on VMS (A.8). The bytes
+around a line end can therefore differ from VMS's in order, not in effect.
 The probe's oracle compares each key's echo byte for byte, and the bytes
 around a line end only after both sides are reduced to the same
 convention.
 
+## A.8 What the I/O User's Reference Manual adds
+
+The author added VSI's edition (`vsi-openvms-io-user-s-reference-manual.pdf`,
+read through a text copy), with the caveat that it describes VMS 8.x and
+later. Its chapter 5, the terminal driver, settles most of what A.3 to A.6
+left open. Each rule below is one that the 7.3-1 User's Manual or the
+Internals book also implies, or one long-standing in the driver; none is
+marked in the manual as Alpha's, Itanium's, or x86's. Where the 8.x text
+may differ from 7.3, the decision says so and the probe checks it.
+
+- **Recall in the driver is one line** (5.1.1.1). "Command recall,
+  initiated by Ctrl/B or the up arrow, returns the last line entered to the
+  command-line buffer." DCL keeps its own buffer and turns the driver's
+  recall off (`TRM$M_TM_NORECALL`, an item-list read).
+- **With line editing on, only three things end a read** (5.1.1.6,
+  5.3.1.2): "If line editing is enabled, the only terminators are CR,
+  Ctrl/Z, or an escape sequence. Control keys that do not have an editing
+  function are nonfunctioning keys." 5.1.1.1 says the same: "Any control
+  key that is not defined by line editing is ignored." So Ctrl/K, Ctrl/L,
+  and Ctrl/W are ignored with line editing on.
+- **The default terminator set** is the control characters 0 to 31 except
+  LF, VT, FF, TAB, and BS, and also DEL, the 8-bit controls 128 to 159, and
+  255 (5.3.1.2). govax's `defaultTerminators` lacks the last three; DEL
+  matters only when it is not an edit (`IO$M_NOFILTR`).
+- **"Certain control keys will not act as terminators** unless
+  IO$M_NOFILTR is specified or the line has the TT2$M_PASTHRU
+  characteristic" (5.3.1.2): the editing keys act first.
+- **The read modifiers** (table 5.6): `IO$M_NOECHO` echoes nothing and
+  "also disables line editing". `IO$M_NOFILTR`: "The terminal does not
+  interpret Ctrl/U, Ctrl/R, or DEL. They are passed to the user.
+  IO$M_NOFILTR explicitly disables line editing." `IO$M_TRMNOECHO`: the
+  terminator is not echoed. `IO$M_PURGE` empties the type-ahead before the
+  read. `IO$M_CVTLOW` converts to uppercase both what is stored and what is
+  echoed. `IO$M_TIMED`'s p3 is "the maximum time (seconds) that can elapse
+  between characters", the timer starting when the prompt starts, restarted
+  when a write interrupts the read; at the timeout the characters received
+  are returned with SS$_TIMEOUT. A zero p3 reads the type-ahead only, as
+  govax does now.
+- **Escape sequences** (5.1.1.4). With `TT$M_ESCAPE` or `IO$M_ESCAPE`, the
+  driver checks a sequence's syntax; a complete sequence always ends the
+  read and is returned in the buffer, the IOSB giving its position and its
+  size (5.4); a bad one is SS$_BADESCAPE, and one that does not fit is
+  SS$_PARTESCAPE. "Escape sequences are never echoed."
+- **The control keys** (table 5.1):
+  - Ctrl/C goes to a Ctrl/C AST if one is enabled; otherwise it becomes
+    Ctrl/Y. Ctrl/Y is "ignored (and not echoed) if the process is not
+    enabled for the AST". Either empties the type-ahead, resets Ctrl/S and
+    Ctrl/O, and completes the reads and writes in progress, with
+    SS$_CONTROLC or SS$_CONTROLY. The echo is CR LF, the word, CR LF;
+    govax's `*Interrupt*` stays as confirmed on simh.
+  - Ctrl/O discards output "until the next read operation, the next write
+    operation with a IO$M_CANCTRLO modifier, or the receipt of the next
+    Ctrl/O". The writes discarded complete with SS$_CONTROLO. It echoes
+    OUTPUT OFF and OUTPUT ON (the echo strings can be changed systemwide;
+    the probe records VMS 7.3's). Ctrl/C, Ctrl/Y, and Ctrl/T cancel it.
+  - Ctrl/R echoes CR LF, then the prompt (in a read with prompt) and the
+    line; it does nothing with NOECHO. In a read with prompt, Ctrl/U and
+    Ctrl/X without line editing write the prompt again and drop the line
+    (5.3.1).
+  - Ctrl/X empties the type-ahead "and performs a Ctrl/U operation".
+  - Ctrl/J deletes the word before the cursor. "Word terminators are all
+    control characters, space, comma, dash, period", and the punctuation
+    `! " # $ & ' ( ) + @ [ \ ] ^ { | } ~ / : ; = ?`.
+  - Ctrl/S and Ctrl/Q act only with TTSYNC (or READSYNC), at once, with no
+    echo.
+  - Ctrl/T is an out-of-band character that DCL enables to learn that it
+    was typed (5.1.6).
+  - Tab: the driver assumes stops every 8 columns and, without
+    `TT$M_MECHTAB`, writes spaces up to the next.
+  - RETURN echoes CR LF. DEL on a scope erases the character; on a
+    hardcopy it echoes the character between backslashes.
+  - F6 is Ctrl/C (the User's Manual groups it with Ctrl/Y and Ctrl/C).
+- **Limits of the editing** (5.1.1.1): the cursor cannot move to a
+  previous line after a wrap; a character cannot be inserted if the insert
+  would force a wrap, or if a tab follows the cursor; a word at the start
+  of a wrapped line cannot be deleted.
+- **Type-ahead** (5.1.1.5): keys typed with no read wait unechoed, and are
+  echoed when a read takes them; typed during a read, they are echoed at
+  once. When the buffer fills, without HOSTSYNC, the driver sends BEL, and
+  once the buffer is emptied the read returns SS$_DATAOVERUN. Its size,
+  TTY_TYPAHDSZ, can be 0 to 32,767. The defaults are not given.
+- **Writes and reads** (5.1.2.1), as the Internals book has it: a read is
+  *started* when its first character is moved into its buffer; until then
+  writes go ahead of it; once started, writes wait until it completes. A
+  read with NOECHO does not hold writes back. `IO$M_BREAKTHRU` is never
+  held. A read does not start while writes are outstanding.
+- **The write modifiers** (table 5.8): `IO$M_CANCTRLO` turns Ctrl/O off
+  first; `IO$M_NOFORMAT` writes without formatting (wrap, tab expansion,
+  uppercase), as PASTHRU does; `IO$M_REFRESH` shows the read's line again
+  after the write interrupts it. A read with prompt has its prompt shown
+  again after a broadcast, except in PASTHRU (5.3.1).
+- **Wrap** (table 5.4): with `TT$M_WRAP`, "a carriage-return/line-feed
+  combination should be inserted if the cursor moves beyond the right
+  margin."
+- **Silent points.** The manual does not give a status for a read ended by
+  a hang-up; its list of terminal statuses (appendix A) has no
+  SS$_HANGUP. It does not describe `IO$_TTYREADALL` or Ctrl/V.
+
 # Part B — Decisions
 
-Proposed; each is the author's to change. "Unconfirmed" marks a rule that
-no manual at hand settles. Each becomes an entry in DEVIATIONS.md when the
-subtask that implements it lands, and the probe (subtask 8) checks it
-where one console session can.
+Reviewed by the author on 2026-12-05 (see "The review"), then revised
+with the I/O User's Reference Manual (A.8). "Unconfirmed" marks a rule
+that no manual at hand settles. Each becomes an entry in DEVIATIONS.md
+when the subtask that implements it lands, and the probe (subtask 8)
+checks it where one console session can.
 
 1. **Two kinds of terminal** (A.2). A Terminal is *driven* when its Line
    pushes keys: a new interface, `KeyLine` (working name), whose
@@ -319,194 +419,228 @@ where one console session can.
 2. **`internal/ttline`, the editor.** A leaf package. `Begin` starts a line
    with the read's parameters: the prompt, the most characters it takes,
    its terminator test, echo on or off, line editing on or off, the
-   default mode, "no filter", escape sequences as terminators, the width
-   and the column where the prompt starts, and a recall source. `Key`
-   takes one byte and returns the bytes to echo and, when the line ends,
-   the line, its terminator, and why it ended. It handles the keys of
-   A.3's table, both columns. It keeps the line as bytes, as VMS does, but
-   moves the cursor and erases over a whole UTF-8 character, so that the
-   screen and the line agree on a terminal that sends UTF-8 (govax's
-   choice). The echo of each key is a table in the package, so that the
-   probe's bytes can be matched without changing the editor's logic.
+   default mode, "no filter", escape sequences as terminators, uppercase
+   conversion, the width and the column where the prompt starts, and a
+   recall source. `Key` takes one byte and returns the bytes to echo and,
+   when the line ends, the line, its terminator (one character or an
+   escape sequence), and why it ended. It keeps the line as bytes, as VMS
+   does, but moves the cursor and erases over a whole UTF-8 character, so
+   that the screen and the line agree on a terminal that sends UTF-8
+   (govax's choice). The echo of each key is a table in the package, so
+   that the probe's bytes can be matched without changing the editor's
+   logic. It obeys A.8's limits of the editing at a wrap and before a tab.
 
-3. **Line editing on and off.** With `TT2$M_EDITING` the editor handles
-   every key of A.3's table. Without it, only the "Without" column: DEL,
-   Ctrl/U (which cancels the line), Ctrl/R, Ctrl/X, and Tab; other control
-   characters are data or terminators by the read's terminator set.
+3. **Line editing on.** With `TT2$M_EDITING`, and neither NOECHO nor
+   NOFILTR, the editor handles every key in the "With line editing" column
+   of A.3's table, with A.8's word terminators for Ctrl/J. Only Return,
+   Ctrl/Z, and an escape sequence that is not an editing key end the line;
+   every other control key is ignored (A.8). When the read gives its own
+   terminator mask, a key in the mask that is not an editing key ends the
+   line too (unconfirmed: A.8's "only CR, Ctrl/Z, or an escape sequence"
+   may mean that a mask is set aside while line editing is on; the probe
+   checks).
 
-4. **Escape sequences.** The editor parses `CSI` (`ESC [`) and `SS3`
-   (`ESC O`) sequences. The arrows and F12 to F14 are editing keys; F6 is
-   Ctrl/Y and F10 is Ctrl/Z (unconfirmed that the driver, not DCL, maps
-   them). Any other sequence ends the read when the read has
-   `IO$M_ESCAPE` or the terminal has `TT$M_ESCAPE`, the whole sequence its
-   terminator; otherwise it is dropped, as `lineDiscipline` drops it now
-   (unconfirmed).
+4. **Line editing off** (NOLINE_EDITING, or a read with NOECHO). DEL
+   erases the last character, Ctrl/U cancels the line, Ctrl/R redisplays,
+   Ctrl/X empties the type-ahead and cancels the line, and Tab is data. In
+   a read with prompt, Ctrl/U and Ctrl/X write the prompt again. Every
+   other character is tested against the read's terminator set: the
+   default set (A.8, DEL and the 8-bit controls added) or its mask. With
+   NOFILTR, DEL, Ctrl/U, and Ctrl/R are data too, and are tested against
+   the set. Ctrl/X keeps its meaning under NOFILTR (the manual names only
+   the other three).
 
-5. **Recall.** The editor's recall walks a list that its caller supplies,
+5. **Escape sequences.** The editor parses `ESC [`, `ESC O`, and the other
+   forms of A.8. The arrows and F12 to F14 are editing keys when line
+   editing is on; F6 is Ctrl/C and F10 is Ctrl/Z (unconfirmed that the
+   driver, not DCL, maps them). Any other complete sequence ends the read
+   when line editing is on, or the read has `IO$M_ESCAPE`, or the terminal
+   has `TT$M_ESCAPE`. The whole sequence is the terminator, stored in the
+   buffer and reported in the IOSB by its position and size. A sequence is
+   never echoed. With ESCAPE, a bad one ends the read with SS$_BADESCAPE,
+   and one that does not fit in the buffer with SS$_PARTESCAPE. In a read
+   with neither line editing nor ESCAPE, a sequence is dropped, as
+   `lineDiscipline` drops it now (unconfirmed).
+
+6. **Recall.** The editor's recall walks a list that its caller supplies,
    from the newest line back; Down walks forward, and past the newest
    gives an empty line (unconfirmed). Its position starts afresh at each
    read. DCL's reads supply the session's recall buffer: 20 lines (A.3),
    kept in memory, RECALL never stored in it, and INQUIRE's replies stored
    (A.5). Every other read of a driven terminal recalls from the
-   terminal's own buffer of one line, the last line read (unconfirmed:
-   the probe checks whether a program's read on VMS recalls at all, and
-   how far).
+   terminal's own buffer of one line, the last line read (A.8).
 
-6. **RECALL.** `RECALL [n | text]`, `/ALL [text]`, `/ERASE`,
+7. **RECALL.** `RECALL [n | text]`, `/ALL [text]`, `/ERASE`,
    `/INPUT=file`, `/OUTPUT=file`, and `/PAGE`, by the Dictionary's rules
-   (A.5), in `console.dcl` and HELP. The recalled command becomes the next
-   command line, shown after the prompt to be edited or entered. In a
-   driven session it is the editor's starting text. On the single-user
-   console it is readline's default text (`ReadLineWithDefault`), the
-   buffer being the console's history (Question 2). The messages for a
-   number out of range and for no match are the probe's to record.
+   (A.5), in `console.dcl` and HELP, in both modes. The recalled command
+   becomes the next command line, shown after the prompt to be edited or
+   entered. In a driven session it is the editor's starting text. On the
+   single-user console it is readline's default text
+   (`ReadLineWithDefault`), and the buffer is the console's DCL history
+   (`modeHistories`): RECALL numbers its latest 20 lines, although Up
+   still reaches all 500 kept, and `/ERASE` empties the history file as
+   well as the memory, since the manual advises erasing after typing a
+   password. The messages for a number out of range and for no match are
+   the probe's to record.
 
-7. **The active read on a driven Terminal.** When a read reaches the head
+8. **The active read on a driven Terminal.** When a read reaches the head
    of the Terminal's queue (where `promptHead` writes the prompt today),
    the machine's side arms the editor with the read's parameters and
-   prompt, under the Terminal's lock, and the editor takes the type-ahead
-   first. The line's goroutine hands each key to the Terminal: the keys
-   of Decision 9 first; then the editor, if a read is armed; otherwise
-   the type-ahead, unechoed. A finished line, with its terminator, goes
-   into the buffer that the four read paths already read (A.1), the read
-   is disarmed, and the wake-up is raised. `lineReady` on a driven
-   Terminal means "a finished line is there". A read that reaches its
-   most characters ends with no terminator, as `readQIOLine` already
-   treats it. A hang-up ends the armed read: a `$QIO` read completes with
-   SS$_HANGUP and the other paths see the end of the input (unconfirmed).
+   prompt, under the Terminal's lock. Ctrl/O is cancelled (A.8). The
+   prompt and the editor's echo go out once the writes queued before the
+   read have gone (A.8, "a read does not start while writes are
+   outstanding"). The editor takes the type-ahead first. The line's
+   goroutine hands each key to the Terminal: the keys of Decision 10
+   first; then the editor, if a read is armed; otherwise the type-ahead,
+   unechoed. A finished line, with its terminator, goes into the buffer
+   that the four read paths already read (A.1), the read is disarmed, and
+   the wake-up is raised. `lineReady` on a driven Terminal means "a
+   finished line is there". A read that reaches its most characters ends
+   with no terminator, as `readQIOLine` already treats it. A hang-up ends
+   the armed read: a `$QIO` read completes with SS$_ABORT, which is in the
+   manual's list of terminal statuses, and the other paths see the end of
+   the input (unconfirmed; Phase 144 deletes the process anyway).
 
-8. **The `$QIO` modifiers** (A.6), on a driven Terminal:
+9. **The `$QIO` modifiers** (A.6, A.8), on a driven Terminal:
 
    | Modifier | Effect |
    |---|---|
-   | `IO$M_NOECHO` | Nothing of the line is echoed. |
+   | `IO$M_NOECHO` | Nothing of the line is echoed; line editing is off (Decision 4). Ctrl/R does nothing. |
    | `IO$M_TRMNOECHO` | The terminator is not echoed. |
-   | `IO$M_NOFILTR` | DEL, Ctrl/U, Ctrl/R, and Ctrl/X are data, not edits (unconfirmed). |
+   | `IO$M_NOFILTR` | DEL, Ctrl/U, and Ctrl/R are data; line editing is off (Decision 4). |
    | `IO$M_PURGE` | The type-ahead is emptied when the read is armed. |
-   | `IO$M_TIMED` | p3 seconds; when they pass, SS$_TIMEOUT with what was typed. 0 reads the type-ahead only, as now. |
-   | `IO$M_ESCAPE` | Decision 4. |
-   | `IO$M_CVTLOW` | As now. |
-   | Terminator mask | As now. The editing keys act before the mask; a key after Ctrl/V goes to the mask (unconfirmed). |
-   | `IO$_TTYREADALL`, `IO$_TTYREADPALL` | No editing: every key but a terminator is data (unconfirmed). |
-   | `IO$M_REFRESH`, `IO$M_DSABLMBX` | No effect, as now. |
-   | Write: `IO$M_CANCTRLO` | Cancels Ctrl/O before the write (Decision 11). |
-   | Write: `IO$M_BREAKTHRU` | Goes out ahead of a read's echo; the line being typed is shown again after it (Decision 11). |
-   | Write: `IO$M_NOFORMAT` | No line-end translation and no wrap. |
+   | `IO$M_TIMED` | p3 seconds between characters, the timer starting with the prompt and restarted by a write that interrupts the read; at the timeout, SS$_TIMEOUT with what was typed. 0 reads the type-ahead only, as now. |
+   | `IO$M_ESCAPE` | Decision 5. |
+   | `IO$M_CVTLOW` | Uppercase in the buffer and in the echo. |
+   | Terminator mask | Decisions 3 and 4. The default set gains DEL, 128 to 159, and 255. |
+   | `IO$_TTYREADALL`, `IO$_TTYREADPALL` | No editing: every key but a terminator is data (unconfirmed; not in the 8.x manual). |
+   | `IO$M_REFRESH`, `IO$M_DSABLMBX` on a read | No effect, as now. |
+   | Write: `IO$M_CANCTRLO` | Cancels Ctrl/O before the write. |
+   | Write: `IO$M_BREAKTHRU` | Never held by a read (Decision 12). |
+   | Write: `IO$M_REFRESH` | The read's prompt and line are shown again after the write. |
+   | Write: `IO$M_NOFORMAT` | No line-end translation, wrap, tab expansion, or uppercase. |
 
    A timed read with a nonzero limit is implemented for every terminal,
-   the host-edited console too, where it now waits forever. That is the
-   phase's one change to single-user behavior, logged when it lands.
-   Item-list reads (`IO$M_EXTEND`) stay unsupported.
+   the host-edited console too, where it now waits forever; there the
+   limit can only be the whole read's, since the host delivers whole
+   lines. That is the phase's one change to single-user behavior, logged
+   when it lands. Item-list reads (`IO$M_EXTEND`) stay unsupported.
 
-9. **Keys that act at once** on a driven Terminal, read or no read:
+10. **Keys that act at once** on a driven Terminal, read or no read:
 
-   - Ctrl/C and Ctrl/Y: Phase 141's `Terminal.Interrupt`. They also cancel
-     the line being edited and empty the type-ahead, and echo
-     `*Interrupt*` (confirmed).
-   - Ctrl/O: output off or on, echoed as the User's Manual gives it
-     ("Output off", "Output on"; the probe records the bytes).
-   - Ctrl/S and Ctrl/Q: hold and release the output queue, with TTSYNC.
-     Nothing is echoed.
-   - Ctrl/T: if the attached process's DCL has CONTROL=T, a hook that
-     Phase 150 fills with the status line; otherwise an ordinary
-     character (unconfirmed).
-   - Ctrl/X: empties the type-ahead, and cancels the line if a read is
-     armed.
+    - Ctrl/C: offered as a Ctrl/C AST if one is enabled, otherwise as
+      Ctrl/Y; Phase 141's `Terminal.Interrupt` and `offerInterrupts`.
+    - Ctrl/Y: offered, and ignored with no echo if nobody takes it (A.8).
+      When taken, either key empties the type-ahead, cancels the line
+      being edited, resets Ctrl/S and Ctrl/O, completes the `$QIO` reads
+      in progress with SS$_CONTROLC or SS$_CONTROLY, and echoes
+      `*Interrupt*` (confirmed). Phase 141's handling of who takes it
+      stays.
+    - Ctrl/O: output off or on, echoed as VMS 7.3 echoes it (the probe;
+      "OUTPUT OFF" and "OUTPUT ON" until then).
+    - Ctrl/S and Ctrl/Q: hold and release the output queue, with TTSYNC.
+      Nothing is echoed.
+    - Ctrl/T: if the attached process's DCL has CONTROL=T, it cancels
+      Ctrl/O and calls a hook that Phase 150 fills with the status line.
+      Otherwise it is an ordinary key: ignored with line editing on, a
+      terminator in the default set with it off (A.8).
+    - Ctrl/X: empties the type-ahead, and acts as Ctrl/U on a read that
+      is armed.
 
-10. **Type-ahead.** A driven Terminal holds TTY_TYPAHDSZ characters, or
-    TTY_ALTYPAHD with ALTYPEAHD. The defaults are VMS's, read from SYSGEN
-    by the probe; until then 78 and 200 (unconfirmed). A key that finds
-    the type-ahead full is dropped and BEL is echoed (unconfirmed; no XOFF
-    is sent, since neither a virtual line nor SSH needs it). With
-    NOTYPEAHD a key typed while no read is armed is dropped (A.5).
-    Question 3 asks whether govax should be more generous.
+11. **Type-ahead.** A driven Terminal holds 4,096 characters (govax's
+    choice, the author's on review: VMS's small default buys nothing
+    here, and a larger one keeps pasted text). `/ALTYPEAHD` is accepted
+    and changes nothing. A key that finds the type-ahead full is dropped
+    and BEL is echoed; the next read that empties it returns
+    SS$_DATAOVERUN (A.8). No XOFF is sent: neither a virtual line nor SSH
+    needs it. With NOTYPEAHD a key typed while no read is armed is
+    dropped (A.5).
 
-11. **The output queue.** A driven Terminal's writes go into a queue,
+12. **The output queue.** A driven Terminal's writes go into a queue,
     which a goroutine per Terminal drains to the line: a connection
-    goroutine under Part C's rule. On the way, a newline becomes CR LF
-    (unless NOFORMAT), and the column is tracked, for WRAP and for the
-    column where a read's prompt starts. While an armed read has echoed
-    something, the queue is not drained, except for breakthrough writes,
-    after which the line being typed is shown again (A.4). The writer
-    waits in the scheduler while the queue is above its high-water mark,
-    as a subprocess's DCL waits for a full mailbox, until it drains below
-    the low-water mark. Proposed marks: 4,096 and 1,024 bytes, measured in
-    subtask 5 and logged as govax's choice. Ctrl/S holds the drain, echo
-    included; Ctrl/Q releases it. Ctrl/O discards writes, not echo, until
-    Ctrl/O is typed again or a write has `IO$M_CANCTRLO`. A DCL prompt
-    cancels Ctrl/O (unconfirmed). The host-edited console keeps its direct
-    writes and `promptOutput`.
+    goroutine under Part C's rule. On the way, a newline becomes CR LF,
+    tabs become spaces to the next column of 8 (without MECHTAB), lowercase
+    becomes uppercase with NOLOWERCASE, and CR LF is inserted when the
+    cursor passes the width with WRAP (A.8), all unless NOFORMAT or
+    PASTHRU. The column is tracked for these and for the column where a
+    read's prompt starts. Once an armed read has a character in its line,
+    the queue is not drained until the read ends, except for breakthrough
+    writes and unless the read has NOECHO (A.8). After a breakthrough the
+    read's prompt and line are shown again, except in PASTHRU (A.8,
+    5.3.1). The writer waits in the scheduler while the queue is above its
+    high-water mark, as a subprocess's DCL waits for a full mailbox, until
+    it drains below the low-water mark: proposed 4,096 and 1,024 bytes,
+    measured in subtask 5 and logged as govax's choice. Ctrl/S holds the
+    drain, echo included; Ctrl/Q releases it. Ctrl/O discards writes, not
+    echo, each completing with SS$_CONTROLO, until the next read, a write
+    with `IO$M_CANCTRLO`, Ctrl/O again, or Ctrl/C, Ctrl/Y, or Ctrl/T. The
+    host-edited console keeps its direct writes and `promptOutput`.
 
-12. **Characteristics obeyed** on a driven Terminal, read from the device
-    record when a read is armed: NOECHO, EDITING, INSERT, NOTYPEAHD,
-    ALTYPEAHD, the width and page, WRAP (for echo and for output: CR LF
-    at the width), LOWERCASE (NOLOWERCASE makes input uppercase), TTSYNC,
-    and ESCAPE. A new driven terminal starts with the characteristics of
-    A.5's SHOW TERMINAL example, type VT100, 80 by 24, unless its line
-    reports a size. A line that reports a new size (a resized window)
-    sets the width and page again (govax's choice: VMS has no resize).
-    SHOW TERMINAL is Phase 150's. Hardcopy (NOSCOPE) echo is out of
-    scope: a driven terminal is a scope.
+13. **Characteristics obeyed** on a driven Terminal, read from the device
+    record when a read is armed: NOECHO, EDITING, INSERT, NOTYPEAHD, the
+    width and page, WRAP, LOWERCASE (NOLOWERCASE makes input uppercase, as
+    CVTLOW does), MECHTAB, TTSYNC, ESCAPE, and PASTHRU (no editing, no
+    filtering, no formatting). A new driven terminal starts with the
+    characteristics of A.5's SHOW TERMINAL example, type VT100, 80 by 24,
+    unless its line reports a size. A line that reports a new size (a
+    resized window) sets the width and page again (govax's choice: VMS has
+    no resize). SHOW TERMINAL is Phase 150's. Hardcopy (NOSCOPE) echo is
+    out of scope: a driven terminal is a scope.
 
-13. **The Windows console.** `lineDiscipline` keeps its place beneath the
+14. **The Windows console.** `lineDiscipline` keeps its place beneath the
     pump, giving it cooked lines, and hands its editing to `ttline`: a
-    read with no length limit, the terminators Return and Ctrl/Z, line
-    editing on, and the one-line recall of Decision 5. The visible changes
-    are the keys gained, and Ctrl/H, which moves to the start of the line
-    instead of erasing (Question 5).
+    read with no length limit, line editing on, and the one-line recall of
+    Decision 6. The visible changes are the keys gained, and Ctrl/H, which
+    moves to the start of the line instead of erasing (accepted on
+    review).
 
-14. **The Unix console** keeps the host's cooked mode for programs' reads
+15. **The Unix console** keeps the host's cooked mode for programs' reads
     and readline for the prompt (open question 4).
 
-15. **The probe's comparison** (A.7). The oracle replays the probe's keys
+16. **The probe's comparison** (A.7). The oracle replays the probe's keys
     on a driven virtual line and compares each key's echo byte for byte.
     Around a line end, both sides are first reduced to one convention.
+
+17. **Ctrl/V** (A.3): the next key loses its editing meaning. A
+    terminator then ends the line; Ctrl/U, Ctrl/X, and DEL keep their
+    meanings; another control key is ignored. It is in the 7.3-1 User's
+    Manual but not in the 8.x I/O manual (unconfirmed; the probe checks it
+    on 7.3).
 
 ## Answers to the open questions
 
 1. **The recall buffer's size.** 20 lines on a VAX: the User's Manual
    says so twice (section 2.7 and table 2–3). The DCL Dictionary's 254
-   lines and 4 KB are Alpha's. The probe confirms it on the author's VAX
-   (25 commands, then RECALL/ALL).
-2. **The type-ahead.** One buffer per terminal, TTY_TYPAHDSZ characters,
-   every key passing through it (Internals 19.4.3). When it is full, VMS
-   sends XOFF with HOSTSYNC; what happens to a key that still comes is not
-   stated. Decision 10 takes the sizes from the probe's SYSGEN SHOW and
-   drops the extra keys with a bell (unconfirmed).
+   lines and 4 KB, and the I/O manual's 254 (5.1.1.1), are Alpha's. The
+   probe confirms it on the author's VAX (25 commands, then RECALL/ALL).
+   The driver's own recall, for a program's reads, is one line (A.8).
+2. **The type-ahead.** One buffer per terminal, every key passing through
+   it (Internals 19.4.3); when it fills, BEL, then SS$_DATAOVERUN (A.8).
+   govax's is 4,096 characters, larger than VMS's, at the author's choice
+   (Decision 11).
 3. **The output queue's water marks.** 4,096 and 1,024 bytes, proposed;
-   measured in subtask 5 and logged as govax's choice (Decision 11).
+   measured in subtask 5 and logged as govax's choice (Decision 12).
 4. **The editor on the Unix console's program reads.** No: only on
-   Windows, where a discipline already runs (Decisions 13 and 14). The
+   Windows, where a discipline already runs (Decisions 14 and 15). The
    close-out decides Phase 141's Question 7.
 5. **Ctrl/T's status line.** Phase 150 writes it. This phase routes the
-   key, and only when the attached process's DCL has SET CONTROL=T
-   (Decision 9).
+   key, and only when the attached process's DCL has SET CONTROL=T, as
+   VMS's DCL enables it as an out-of-band character (A.8; Decision 10).
 
-## Questions for the review
+## The review (2026-12-05)
 
-1. **The I/O User's Reference Manual.** It is not in the library. Should
-   the author add DIGITAL's 7.3 edition, or may the survey use VSI's
-   public online edition, as it uses VSI's LIB$ and system services
-   pages? Until one is read, Decision 8's rules for `IO$M_NOFILTR`,
-   "read all", the terminator mask against the editing keys, and
-   SS$_HANGUP are unconfirmed.
-2. **RECALL on the single-user console.** Proposed: RECALL works there
-   too, over the console's DCL history (`modeHistories`). It numbers the
-   latest 20 lines, as a VAX does, although Up still reaches all 500
-   lines kept. `/ERASE` empties the history file as well as the memory,
-   because the manual advises erasing after typing a password. Or should
-   RECALL exist in driven sessions only?
-3. **The type-ahead's size.** VMS's 78 characters mean that text pasted
-   into a session while a command runs is cut at 78 characters, as on
-   VMS. Proposed: keep VMS's sizes, with SET TERMINAL/ALTYPEAHD for more,
-   and say so in MANUAL.md. Or should govax default to a larger buffer?
-4. **Wrapping program output.** VMS's driver breaks output at the width
-   when WRAP is set (A.5). Proposed: a driven terminal does the same,
-   since it tracks the column anyway; the author checks it in a real
-   terminal emulator, where the emulator also wraps.
-5. **Ctrl/H on the Windows console.** With `ttline`, Ctrl/H moves to the
-   start of the line, as on VMS, instead of erasing. The Backspace key
-   sends DEL and still erases. Is the change acceptable?
+The author answered the five questions:
+
+1. **The I/O User's Reference Manual.** No DIGITAL edition is to be had.
+   VSI's public edition may be used, with the caveat that it is for VMS
+   8.x and later. A feature that may be unique to Alpha, Itanium, or x86
+   is to be discussed before it is adopted. The author added the PDF to
+   the library; A.8 is what it adds.
+2. **RECALL on the single-user console**: yes, as proposed (Decision 7).
+3. **The type-ahead's size**: govax may, and should, have a bigger one;
+   no user counts on a small one (Decision 11).
+4. **Wrapping program output**: wrap as VMS does (Decision 12).
+5. **Ctrl/H on the Windows console**: accepted (Decision 14).
 
 ## Subtasks
 
@@ -514,34 +648,35 @@ where one console session can.
    the User's Manual and each `$QIO` modifier against the manuals at hand,
    settle the open questions, and rewrite the requirements as decisions,
    with the unconfirmed rules marked. The author reviews the result.
-   (Written 2026-12-05; review pending.)
-2. **`internal/ttline`, the editor** (Decisions 2–4): the state machine,
-   both columns of A.3's table, insert and overstrike, the cursor, erasing,
-   Ctrl/V, Ctrl/R, escape sequences, wrapping at the width, and the echo
-   table. A table-driven test for each key: the line before, the key, the
+   (done 2026-12-05)
+2. **`internal/ttline`, the editor** (Decisions 2–5 and 17): the state
+   machine, line editing on and off, NOFILTR, insert and overstrike, the
+   cursor, erasing, Ctrl/V, Ctrl/R, escape sequences, wrapping at the
+   width, and the echo table. A table-driven test for each key: the line before, the key, the
    line after, and the echo, in both modes, at the end and in the middle of
    a line. No goroutines, no I/O.
-3. **Recall and RECALL** (Decisions 5 and 6): the editor's recall over a
+3. **Recall and RECALL** (Decisions 6 and 7): the editor's recall over a
    supplied list; the session's buffer in DCL; the RECALL command in the
-   grammar, in HELP, and on the single-user console as Question 2 decides.
-4. **The driven Terminal and its active read** (Decisions 1, 7–10):
+   grammar, in HELP, and on the single-user console over its history.
+4. **The driven Terminal and its active read** (Decisions 1, 8–11):
    `KeyLine` and a driven virtual line; the Terminal's lock and
    type-ahead; arming the head read; the four read paths over finished
    lines; the `$QIO` modifiers, timed reads on every terminal; a hang-up;
    the keys that act at once. `go test -race` on corevms.
-5. **The output queue and flow control** (Decision 11): the queue and its
-   drain, CR LF and the column, writes held during a read, breakthrough,
+5. **The output queue and flow control** (Decision 12): the queue and its
+   drain, CR LF, tabs, wrap and the column, writes held during a read,
+   breakthrough and refresh,
    the water marks measured and the writer's wait, Ctrl/S and Ctrl/Q,
    Ctrl/O and `IO$M_CANCTRLO`.
-6. **Characteristics obeyed** (Decision 12): read at each arm; a driven
+6. **Characteristics obeyed** (Decision 13): read at each arm; a driven
    terminal's default characteristics; the width and page from the line
    and on a resize. SHOW TERMINAL stays in Phase 150.
-7. **The Windows console** (Decision 13): `lineDiscipline` over `ttline`.
+7. **The Windows console** (Decision 14): `lineDiscipline` over `ttline`.
    Its tests stay; the Windows build is checked by cross-compiling.
 8. **Probe.** A console session on the author's VAX, captured as the bytes
    that the terminal receives, not the screen they produce, with the
    cases below. Its output is replayed on a driven virtual line as an
-   oracle test (Decision 15). One console session is enough, so the
+   oracle test (Decision 16). One console session is enough, so the
    one-login limit of the author's simh VAX (Phase 141, "Probes") does
    not affect it.
 9. **Documents.** VAX-VMS-INTERNALS.md (the terminal driver's editing and
@@ -558,23 +693,25 @@ At the DCL prompt, with the bytes captured:
   Ctrl/R with SET TERMINAL/NOLINE_EDITING.
 - RETURN's echo, and Ctrl/Z's on an empty line and after text.
 - Ctrl/V followed by Ctrl/D, by Ctrl/H, and by Ctrl/U.
-- An unknown escape sequence (PF1) at the prompt.
+- An unknown escape sequence (PF1) at the prompt, and Ctrl/K, Ctrl/L,
+  and Ctrl/W with line editing on.
 - Recall: 25 commands, RECALL/ALL; Up past the oldest and Down past the
   newest; RECALL n, RECALL text, RECALL with a number out of range and
   with no match; RECALL/ERASE.
-- Ctrl/O during a long TYPE, and whether the next prompt cancels it.
+- Ctrl/O during a long TYPE: its echo, and the next prompt cancelling it.
 - Ctrl/T with SET CONTROL=T and with SET NOCONTROL=T.
 - Ctrl/X with keys typed ahead during `WAIT 00:00:05`.
-- Type-ahead overflow: 100 characters typed during `WAIT 00:00:10`.
 - A subprocess (SPAWN/NOWAIT) writing while a line is half typed.
-- `MCR SYSGEN SHOW TTY_TYPAHDSZ`, `TTY_ALTYPAHD`, `TTY_ALTALARM`,
-  `TTY_DEFCHAR`, and `TTY_DEFCHAR2`; SHOW TERMINAL at the console.
+- `MCR SYSGEN SHOW TTY_DEFCHAR` and `TTY_DEFCHAR2`; SHOW TERMINAL at the
+  console.
 
 From a small MACRO program's `$QIOW` reads: Up and Ctrl/B in a program's
 read after a line was read; `IO$M_NOECHO`, `IO$M_TRMNOECHO`,
 `IO$M_NOFILTR` with DEL and Ctrl/U, `IO$M_ESCAPE` with an arrow key,
 `IO$M_TIMED` with a 5-second limit and part of a line typed,
-`IO$_TTYREADALL`, and a terminator mask that names Ctrl/D.
+`IO$_TTYREADALL`, a terminator mask that names Ctrl/D with line editing
+on and off, and a read ended by a hang-up, if the console can be made to
+drop (otherwise from the manuals).
 
 ## Tests
 
@@ -601,7 +738,7 @@ it.
 - Line editing at a real terminal emulator (macOS Terminal, iTerm2, or xterm): each key's effect on screen in insert and overstrike mode, the arrow keys, and recall.
 - Ctrl/S and Ctrl/Q holding and releasing a long TYPE, and Ctrl/O discarding it.
 - The Windows console's program reads after `lineDiscipline` is replaced (subtask 7), which this machine cannot run.
-- Wrapping at the width, where the emulator wraps too (Question 4).
+- Wrapping at the width, where the emulator wraps too (the review, question 4).
 
 A driven terminal at a real emulator needs a way to put the host's
 terminal on a driven Terminal before Phase 145 makes the multiuser
@@ -618,9 +755,8 @@ console one. Subtask 4 adds a test hook for it, not a user feature.
 
 ## Where things stand
 
-The survey (subtask 1) is written and waits for the author's review of
-Part B and the five questions. Next: subtask 2, `internal/ttline`, once
-the review is in.
+Subtask 1, the survey, is done and reviewed. Next: subtask 2,
+`internal/ttline`.
 
 ## Progress log
 
@@ -650,3 +786,17 @@ the review is in.
   requirements are replaced by Part B's decisions, and the subtasks and
   tests are revised to match. The I/O User's Reference Manual, named as a
   source, is not in the library (Question 1).
+- **2026-12-05** — The author's review (see "The review"): the VSI I/O
+  manual may be used, with 8.x-only features discussed first; RECALL on
+  the single-user console; a larger type-ahead; output wrapped as VMS
+  does; Ctrl/H's change on Windows accepted. The VSI manual's chapter 5
+  read (A.8). What it changed: with line editing on only Return, Ctrl/Z,
+  and escape sequences end a read and other control keys are ignored
+  (Decision 3, settling Ctrl/W); NOECHO and NOFILTR turn line editing off
+  (Decision 4); an escape sequence ends an edited read (Decision 5); the
+  driver's own recall is one line (Decision 6); Ctrl/O ends at every read
+  and Ctrl/Y is ignored when nobody takes it (Decisions 10 and 12); a
+  timed read's limit is between characters; the default terminators gain
+  DEL and the 8-bit controls; a full type-ahead returns SS$_DATAOVERUN;
+  output formatting covers tabs and uppercase too; RETURN echoes CR LF.
+  Decisions renumbered (Ctrl/V is Decision 17). Subtask 1 done.
