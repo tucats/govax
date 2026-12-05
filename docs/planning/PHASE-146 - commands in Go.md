@@ -124,6 +124,17 @@ that an ordinary user cannot reach what only the operator should.
    would let `SPAWN/NOWAIT` processes run during a long command? Proposed:
    yes, if no oracle moves.
 
+## Hands-on checks by the author
+
+The author offered (2026-12-05) to test as an end user what automated
+tests cannot confirm. When a subtask below reaches one of these, it is
+tested as far as code can test it, the author receives a short checklist
+(what to run, what to look for), and the result is recorded in the
+progress log. A behavior is not marked verified until the author reports
+it.
+
+- Responsiveness as a person sees it: typing commands in one session while another runs a long compile or COPY.
+
 ## Out of scope
 
 - Locks on shared structures (rejected by Decision 7).
@@ -139,3 +150,6 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — Planned from Phase 141's entry for this phase, at the
   author's request, with subtask 1 a survey that brings the plan up to
   date and settles its requirements.
+- **2026-12-05** — "Hands-on checks by the author" added: what the
+  author, who offered to test as an end user, is to confirm where
+  automated tests cannot.

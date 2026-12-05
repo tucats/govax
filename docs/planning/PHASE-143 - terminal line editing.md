@@ -180,6 +180,19 @@ What Phase 141 left, and what this phase builds on:
 5. Where does Ctrl/T's status line come from? Proposed: Phase 150 writes
    it; this phase only makes the key act at once and calls a hook.
 
+## Hands-on checks by the author
+
+The author offered (2026-12-05) to test as an end user what automated
+tests cannot confirm. When a subtask below reaches one of these, it is
+tested as far as code can test it, the author receives a short checklist
+(what to run, what to look for), and the result is recorded in the
+progress log. A behavior is not marked verified until the author reports
+it.
+
+- Line editing at a real terminal emulator (macOS Terminal, iTerm2, or xterm): each key's effect on screen in insert and overstrike mode, the arrow keys, and recall.
+- Ctrl/S and Ctrl/Q holding and releasing a long TYPE, and Ctrl/O discarding it.
+- The Windows console's program reads after `lineDiscipline` is replaced (subtask 7), which this machine cannot run.
+
 ## Out of scope
 
 - Broadcast messages arriving in the middle of a line (Phase 150), beyond
@@ -199,3 +212,6 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — The probe (subtask 8) needs only the console, so the
   one-login limit of the author's simh VAX (Phase 141, "Probes") does not
   affect it.
+- **2026-12-05** — "Hands-on checks by the author" added: what the
+  author, who offered to test as an end user, is to confirm where
+  automated tests cannot.

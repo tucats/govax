@@ -118,6 +118,17 @@ ordinary user may create RAM disks within a quota.
    and with what status?
 3. How does SHOW DEVICE display a device allocated to another user?
 
+## Hands-on checks by the author
+
+The author offered (2026-12-05) to test as an end user what automated
+tests cannot confirm. When a subtask below reaches one of these, it is
+tested as far as code can test it, the author receives a short checklist
+(what to run, what to look for), and the result is recorded in the
+progress log. A behavior is not marked verified until the author reports
+it.
+
+- Private, shared, group, and system mounts by two SSH sessions as different accounts, as the MANUAL.md examples describe them.
+
 ## Out of scope
 
 - Mounting host container files by ordinary users (refused by Decision
@@ -136,3 +147,6 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — The probe (subtask 10) limited to one user at the
   console, since the author's simh VAX permits one login; the rules
   between users rest on the manuals.
+- **2026-12-05** — "Hands-on checks by the author" added: what the
+  author, who offered to test as an end user, is to confirm where
+  automated tests cannot.

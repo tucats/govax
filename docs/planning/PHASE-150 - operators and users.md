@@ -113,6 +113,18 @@ a status line, and batch jobs' `/NOTIFY` reaches the user's terminal.
    is it written anyway?
 3. Which privileges does REPLY require for each qualifier?
 
+## Hands-on checks by the author
+
+The author offered (2026-12-05) to test as an end user what automated
+tests cannot confirm. When a subtask below reaches one of these, it is
+tested as far as code can test it, the author receives a short checklist
+(what to run, what to look for), and the result is recorded in the
+progress log. A behavior is not marked verified until the author reports
+it.
+
+- A broadcast or REPLY arriving while the user is typing a line in a real terminal: the message above the line, the line redisplayed.
+- Ctrl/T's status line at a real terminal.
+
 ## Out of scope
 
 - MAIL and PHONE (Phase 141, Future work).
@@ -130,3 +142,6 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — The probe (subtask 9) limited to what one console
   session can do, since the author's simh VAX permits one login; messages
   between users rest on the manuals' examples.
+- **2026-12-05** — "Hands-on checks by the author" added: what the
+  author, who offered to test as an end user, is to confirm where
+  automated tests cannot.

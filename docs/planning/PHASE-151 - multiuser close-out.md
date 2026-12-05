@@ -89,6 +89,17 @@ DEVIATIONS.md.
 2. What response time for a short command counts as prompt under load?
 3. Which probes are still outstanding when this phase begins?
 
+## Hands-on checks by the author
+
+The author offered (2026-12-05) to test as an end user what automated
+tests cannot confirm. When a subtask below reaches one of these, it is
+tested as far as code can test it, the author receives a short checklist
+(what to run, what to look for), and the result is recorded in the
+progress log. A behavior is not marked verified until the author reports
+it.
+
+- The milestone, run by hand over SSH: the scripted sessions repeated interactively where the author can, and the manual's multiuser section followed step by step from a fresh install.
+
 ## Out of scope
 
 - The items in Phase 141's "Future work", unless subtask 6 plans one.
@@ -106,3 +117,6 @@ Not started. Next: subtask 1, the survey.
   the author's simh VAX has no VMS license and permits one login; the
   rules that need several logins are gathered in DEVIATIONS.md for a later
   round on a licensed system.
+- **2026-12-05** — "Hands-on checks by the author" added: what the
+  author, who offered to test as an end user, is to confirm where
+  automated tests cannot.

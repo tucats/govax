@@ -143,6 +143,19 @@ question. There is no network listener yet (Phase 147).
    Proposed: supported, for testing a multiuser setup locally.
 4. What is the exit status of a shutdown by signal?
 
+## Hands-on checks by the author
+
+The author offered (2026-12-05) to test as an end user what automated
+tests cannot confirm. When a subtask below reaches one of these, it is
+tested as far as code can test it, the author receives a short checklist
+(what to run, what to look for), and the result is recorded in the
+progress log. A behavior is not marked verified until the author reports
+it.
+
+- `govax --multiuser` at a real terminal: the operator's login, commands, and the shutdown question at LOGOUT.
+- Shutdown by SIGTERM and SIGHUP (closing the terminal window), and Ctrl/Y at the console.
+- The console's responsiveness while a batch job computes.
+
 ## Out of scope
 
 - The SSH listener (Phase 147).
@@ -159,3 +172,6 @@ Not started. Next: subtask 1, the survey.
   author's request, with subtask 1 a survey that brings the plan up to
   date and settles its requirements. Phase 141 carried forward the
   STARTUP.COM device record and the remaining wake-up sources.
+- **2026-12-05** — "Hands-on checks by the author" added: what the
+  author, who offered to test as an end user, is to confirm where
+  automated tests cannot.

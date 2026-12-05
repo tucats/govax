@@ -176,6 +176,17 @@ DEVIATIONS.md.
    that only process 1 may give (`processOneCommands`) until Phase 146's
    audit? Proposed: refuse them, as a subprocess already does.
 
+## Hands-on checks by the author
+
+The author offered (2026-12-05) to test as an end user what automated
+tests cannot confirm. When a subtask below reaches one of these, it is
+tested as far as code can test it, the author receives a short checklist
+(what to run, what to look for), and the result is recorded in the
+progress log. A behavior is not marked verified until the author reports
+it.
+
+- The look of a login and LOGOUT on a virtual line's transcript, compared with what the author remembers of VMS, where the manuals' examples leave doubt.
+
 ## Out of scope
 
 - The SSH connection and the password check (Phase 147).
@@ -196,3 +207,6 @@ Not started. Next: subtask 1, the survey.
   one login at a time. The probes are split into what one console session
   can settle and what rests on the manuals' examples (Phase 141,
   "Probes").
+- **2026-12-05** — "Hands-on checks by the author" added: what the
+  author, who offered to test as an end user, is to confirm where
+  automated tests cannot.

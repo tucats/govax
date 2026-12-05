@@ -556,6 +556,12 @@ then does 147 open a port. 148 to 150 don't depend on each other.
   the packages that have such goroutines.
 - A rule chosen without a manual or a probe is logged as unconfirmed in
   its phase's doc and listed in DEVIATIONS.md.
+- What no automated test can confirm (a real terminal's display, a real
+  SSH client, the Windows console, signals, timing as a person sees it)
+  goes to the author, who offered (2026-12-05) to test any feature as an
+  end user. The subtask's closing message gives a short checklist, and
+  the result is logged in the phase doc. Each phase doc lists its
+  "Hands-on checks by the author".
 
 ## Phase 141 — subtasks (this phase)
 
@@ -1048,3 +1054,7 @@ Phase 143 (line editing). Carried forward:
   examples can, and Phases 143, 144, 148, 150, and 151 follow it. A rule
   from the manuals' examples is marked so in its phase doc and listed as
   unconfirmed in DEVIATIONS.md.
+- **2026-12-05** — The author offered to test any feature as an end user
+  where automated tests cannot confirm it. A rule for every commit says
+  how such checks are handed over and recorded, and each later phase doc
+  lists its "Hands-on checks by the author".

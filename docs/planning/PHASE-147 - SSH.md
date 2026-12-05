@@ -133,6 +133,19 @@ MANUAL.md describes how to run a multiuser system and how to connect to it.
 4. On Windows, is EDIT on a remote terminal left out (Phase 141, Future
    work), and how is that reported?
 
+## Hands-on checks by the author
+
+The author offered (2026-12-05) to test as an end user what automated
+tests cannot confirm. When a subtask below reaches one of these, it is
+tested as far as code can test it, the author receives a short checklist
+(what to run, what to look for), and the result is recorded in the
+progress log. A behavior is not marked verified until the author reports
+it.
+
+- Logging in with real SSH clients (OpenSSH on macOS and Linux, PuTTY or Windows OpenSSH): the host key prompt, a wrong password, the welcome, and a window resize.
+- EDIT through the pseudo-terminal for an account with SYSPRV: the editor's display, resizing, and the return to DCL.
+- Two or more people logged in at once from different machines, if the author can arrange it.
+
 ## Out of scope
 
 - TELNET, public-key logins, and disconnected terminals (Phase 141,
@@ -149,3 +162,6 @@ Not started. Next: subtask 1, the survey.
   author's request, with subtask 1 a survey that brings the plan up to
   date and settles its requirements. The import check (requirement 8)
   was added to make Decision 1's rule testable.
+- **2026-12-05** — "Hands-on checks by the author" added: what the
+  author, who offered to test as an end user, is to confirm where
+  automated tests cannot.
