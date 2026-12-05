@@ -668,7 +668,7 @@ The author answered the five questions:
    `IO$M_TIMED` with a nonzero limit, on every terminal: on a driven one
    the time between characters, restarted by a write that interrupts the
    read; on the host-edited console the whole read's. SS$_TIMEOUT with
-   what was typed.
+   what was typed. (done 2026-12-05)
 5. **The output queue and flow control** (Decision 12): the queue and its
    drain, CR LF, tabs, wrap and the column, writes held during a read,
    breakthrough and refresh,
@@ -743,7 +743,7 @@ it.
 
 - Line editing at a real terminal emulator (macOS Terminal, iTerm2, or xterm): each key's effect on screen in insert and overstrike mode, the arrow keys, and recall.
 - Ctrl/S and Ctrl/Q holding and releasing a long TYPE, and Ctrl/O discarding it.
-- The Windows console's program reads after `lineDiscipline` is replaced (subtask 7), which this machine cannot run.
+- The Windows console's program reads after `lineDiscipline` is replaced (subtask 7), which this machine cannot run. The author has a Windows system that runs what is pushed (2026-12-05), so subtask 7 is checked there once pushed.
 - Wrapping at the width, where the emulator wraps too (the review, question 4).
 
 A driven terminal at a real emulator needs a way to put the host's
@@ -763,14 +763,14 @@ from subtask 4 on 2026-12-05).
 
 ## Where things stand
 
-Subtasks 1 to 4 are done: the survey; `internal/ttline`, the editor;
+Subtasks 1 to 4b are done: the survey; `internal/ttline`, the editor;
 recall, with RECALL in process 1's DCL over the console's history and in a
 subprocess's DCL over a buffer of its own; and driven terminals
 (`internal/corevms/driven.go`), which edit each key as it comes and give
 the read paths finished lines, tested on driven virtual lines only: no
-terminal in govax is driven yet. Next: subtask 4b, timed reads, then
-subtask 5, the output queue (Ctrl/S, Ctrl/Q, and Ctrl/O, which a driven
-terminal now swallows). DCL's SET CONTROL=T reaches a driven terminal's
+terminal in govax is driven yet; and timed reads. Next: subtask 5, the output queue (Ctrl/S, Ctrl/Q, and Ctrl/O, which a driven
+terminal now swallows). Subtask 5 also restarts a timed read's limit at a write that breaks
+through it. DCL's SET CONTROL=T reaches a driven terminal's
 Ctrl/T (`Terminal.SetControlT`) once DCL runs on one (Phase 145).
 MANUAL.md's RECALL waits for subtask 9.
 
@@ -901,3 +901,21 @@ MANUAL.md's RECALL waits for subtask 9.
   hook moved to subtask 6, as a real emulator needs subtask 5's CR LF.
   Tests: `driven_test.go`, 13 of them, one a race test; corevms passes
   under `-race`.
+
+**2026-12-05 — subtask 4b, timed reads.** `IO$M_TIMED` with a nonzero
+limit (p3 seconds, `timedLimit`) gives the read a deadline, set when it
+reaches the head of its terminal's queue (`promptHead`). On a driven
+terminal a key typed into the armed read starts the limit again
+(`drivenState.keyed`, taken at each service pass by `takeKeyed`), so the
+limit is the time between characters; when it runs out, `expire` ends the
+edit and the read gets what was typed with SS$_TIMEOUT. On a terminal the
+host edits, the limit is the whole read's: at the deadline the read takes
+what has come, as a poll does (`readQIOLine`'s poll path), with
+SS$_TIMEOUT. The scheduler's next timer counts the reading terminals'
+deadlines (`nextTerminalDeadline`), and a timed read is a wait for the
+host's time (`hostTimedWaiter`), so an idle machine sleeps to the deadline
+in real time instead of jumping its clock there. With the scheduler off a
+read has no limit. Unconfirmed, in DEVIATIONS.md: the restart is per
+service pass, not per key, and a write breaking through the read doesn't
+restart it yet (subtask 5). Tests: `timedread_test.go` (driven, in time,
+host-edited).

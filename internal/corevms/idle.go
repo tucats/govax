@@ -74,6 +74,11 @@ func (sys *System) nextTimer() (uint64, bool) {
 		next, found = d, true
 	}
 
+	// A timed terminal read (terminal.go).
+	if d, ok := sys.nextTerminalDeadline(); ok && d < next {
+		next, found = d, true
+	}
+
 	// A batch job held until a time (batch.go).
 	if d, ok := sys.queues.nextJobTime(); ok && d < next {
 		next, found = d, true
@@ -241,6 +246,12 @@ func (sys *System) idleNap(e *cpu.Engine) (sched.Handle, bool) {
 
 // hostTimedWaiter reports whether a process waits for the host's time.
 func (sys *System) hostTimedWaiter() bool {
+	// A timed terminal read waits for someone to type: the host's time,
+	// not a jump to its limit.
+	if _, ok := sys.nextTerminalDeadline(); ok {
+		return true
+	}
+
 	for _, env := range sys.procs.slots {
 		if env != nil && env.waiting != nil && env.waiting.hostTimed && !env.suspended {
 			return true

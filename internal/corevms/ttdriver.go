@@ -8,6 +8,7 @@ import (
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/ttline"
 	"github.com/tucats/govax/internal/vm"
+	"github.com/tucats/govax/internal/vmsdef"
 )
 
 // The terminal driver (docs/planning/PHASE-26.md subtask 17): the $QIO functions
@@ -83,7 +84,12 @@ import (
 //   - IO$M_TIMED: a time limit of 0 seconds reads only characters
 //     already buffered (the common "is anything typed ahead?" poll),
 //     ending with SS$_TIMEOUT if they run out before a terminator. A
-//     longer limit waits for input with no limit at all.
+//     longer limit, p3 seconds, starts when the read's turn comes (its
+//     prompt is written); when it runs out, the read gets what has come
+//     with SS$_TIMEOUT. The host delivers whole lines, so the limit is
+//     the whole read's, where on a driven terminal (driven.go) each key
+//     starts it again, as VMS's is the time between characters. With the
+//     scheduler off, a read still waits with no limit.
 //   - IO$M_NOFILTR, IO$M_REFRESH, IO$M_ESCAPE, IO$M_DSABLMBX, and on
 //     writes IO$M_CANCTRLO, IO$M_NOFORMAT, IO$M_BREAKTHRU, and
 //     IO$M_ENABLMBX: no line editing, escape sequences, mailboxes,
@@ -285,7 +291,9 @@ func (env *Environment) terminalRead(req *ioRequest, prompt string) (ioStatus, u
 	ends := func(b byte) bool { return set.has(b) || b == '\n' && set.has(ttCarriageReturn) }
 	read := func(r *bufio.Reader) ioStatus { return env.readQIOLine(r, req, &set, false) }
 
-	if env.queueTerminalRead(req, term, int(size), prompt, ends, read) {
+	timeout := func(r *bufio.Reader) ioStatus { return env.readQIOLine(r, req, &set, true) }
+
+	if env.queueTerminalRead(req, term, int(size), prompt, ends, read, timedLimit(req), timeout) {
 		return ioStatus{}, ioPending
 	}
 
@@ -390,7 +398,7 @@ func (env *Environment) drivenQIORead(req *ioRequest, term *Terminal, prompt str
 		return finish(term.drv.poll(spec)), 0
 	}
 
-	r := &terminalRead{env: env, prompt: prompt, req: req, maxLen: spec.maxLen, spec: spec, finish: finish}
+	r := &terminalRead{env: env, prompt: prompt, req: req, maxLen: spec.maxLen, spec: spec, finish: finish, limit: timedLimit(req)}
 
 	// With the scheduler off, the read waits here for its line.
 	if env.engine == nil {
@@ -414,6 +422,17 @@ func (env *Environment) drivenQIORead(req *ioRequest, term *Terminal, prompt str
 	}
 
 	return ioStatus{}, ioPending
+}
+
+// timedLimit is a read's time limit in VMS time units: p3 seconds with
+// IO$M_TIMED, else 0 for none. (A limit of 0 seconds is a read of the
+// type-ahead alone, which never waits.)
+func timedLimit(req *ioRequest) uint64 {
+	if !req.modified(ioModTimed) {
+		return 0
+	}
+
+	return uint64(req.p[2]) * vmsdef.TicksPerSecond
 }
 
 // drivenReadStatus stores a driven $QIO read's finished line in req's

@@ -78,6 +78,15 @@ type terminalRead struct {
 	// finished line completes it.
 	spec   readSpec
 	finish func(drivenResult) ioStatus
+
+	// A timed $QIO read (IO$M_TIMED with a limit): limit is its time
+	// limit, in VMS time units; deadline, when it runs out, set when the
+	// read's turn comes and, on a driven terminal, again at each key (0
+	// before then). timeout, on a host-edited terminal, reads what is
+	// there when it runs out.
+	limit    uint64
+	deadline uint64
+	timeout  func(r *bufio.Reader) ioStatus
 }
 
 // pushRead puts r at the end of t's queue. A terminal whose queue was
@@ -167,6 +176,12 @@ func (t *Terminal) promptHead() {
 
 	r.prompted = true
 
+	// A timed read's time starts with its prompt (the I/O User's
+	// Reference Manual, table 5.6).
+	if r.limit != 0 {
+		r.deadline = r.env.Clock() + r.limit
+	}
+
 	if t.drv != nil {
 		t.drv.arm(r)
 
@@ -218,7 +233,7 @@ func (sys *System) dropTerminalRead(t *Terminal, i int) {
 // ahead has had its prompt written when this returns. Without the
 // scheduler or a TerminalSource no read is ever pending.
 func (env *Environment) queueTerminalRead(req *ioRequest, term *Terminal, maxLen int, prompt string, ends func(byte) bool,
-	read func(*bufio.Reader) ioStatus) bool {
+	read func(*bufio.Reader) ioStatus, limit uint64, timeout func(*bufio.Reader) ioStatus) bool {
 	src, ok := term.in.(TerminalSource)
 	if env.engine == nil || !ok {
 		term.write(prompt)
@@ -227,7 +242,7 @@ func (env *Environment) queueTerminalRead(req *ioRequest, term *Terminal, maxLen
 	}
 
 	sys := env.System
-	t := &terminalRead{env: env, prompt: prompt, req: req, maxLen: maxLen, ends: ends, read: read}
+	t := &terminalRead{env: env, prompt: prompt, req: req, maxLen: maxLen, ends: ends, read: read, limit: limit, timeout: timeout}
 
 	sys.pushRead(term, t)
 	term.promptHead()
@@ -269,17 +284,24 @@ func (sys *System) serviceTerminal(t *Terminal) {
 			return
 		}
 
+		read := r.read
+
 		if !r.req.done {
 			src, ok := t.in.(TerminalSource)
 			if ok && !lineReady(t.reader(sys), src, r.maxLen, r.ends) {
-				return
+				if !r.expired() {
+					return
+				}
+
+				// Its time has run out: it gets what has come.
+				read = r.timeout
 			}
 		}
 
 		sys.removeRead(t, 0)
 
 		if !r.req.done {
-			r.env.completeIO(r.req, r.read(t.reader(sys)))
+			r.env.completeIO(r.req, read(t.reader(sys)))
 		}
 
 		t.promptHead()
@@ -299,8 +321,19 @@ func (sys *System) serviceDriven(t *Terminal) {
 
 		if !r.req.done {
 			var ok bool
+
+			// A key typed for a timed read starts its time again.
+			if t.drv.takeKeyed(r) && r.limit != 0 {
+				r.deadline = r.env.Clock() + r.limit
+			}
+
 			if dr, ok = t.drv.take(r); !ok {
-				return
+				if !r.expired() {
+					return
+				}
+
+				// Its time has run out: it gets what was typed.
+				dr = t.drv.expire(r)
 			}
 		}
 
@@ -312,6 +345,25 @@ func (sys *System) serviceDriven(t *Terminal) {
 
 		t.promptHead()
 	}
+}
+
+// expired reports whether r is a timed read whose time has run out.
+func (r *terminalRead) expired() bool {
+	return r.deadline != 0 && r.env.Clock() >= r.deadline
+}
+
+// nextTerminalDeadline is when the first timed read at the head of a
+// terminal's queue runs out, and false if none is waiting.
+func (sys *System) nextTerminalDeadline() (uint64, bool) {
+	next, found := uint64(0), false
+
+	for _, t := range sys.reading {
+		if r := t.queue[0]; r.deadline != 0 && (!found || r.deadline < next) {
+			next, found = r.deadline, true
+		}
+	}
+
+	return next, found
 }
 
 // pruneTerminalQueues takes the $QIO reads that have completed without

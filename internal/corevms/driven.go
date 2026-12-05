@@ -188,6 +188,11 @@ type drivenState struct {
 
 	// hung is set when the line has hung up.
 	hung bool
+
+	// keyed is set when a key went to the editor of keyedFor, the armed
+	// read: a timed read's time starts again (takeKeyed).
+	keyed    bool
+	keyedFor *terminalRead
 }
 
 // drive makes t a driven terminal on line: its input is the finished
@@ -285,6 +290,8 @@ func (d *drivenState) key(b byte) bool {
 
 		return false
 	}
+
+	d.keyed, d.keyedFor = true, d.armed
 
 	echo, done := d.editor.Key(b)
 	d.writeLocked(echo)
@@ -487,6 +494,39 @@ func (d *drivenState) take(r *terminalRead) (drivenResult, bool) {
 	}
 
 	return drivenResult{}, false
+}
+
+// takeKeyed reports whether a key has gone to r's editor since the last
+// look, and forgets it.
+func (d *drivenState) takeKeyed(r *terminalRead) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	keyed := d.keyed && d.keyedFor == r
+	d.keyed, d.keyedFor = false, nil
+
+	return keyed
+}
+
+// expire ends r, a timed read whose time has run out: it gets the line as
+// far as it was typed, with SS$_TIMEOUT, unless its line finished
+// meanwhile. The machine's.
+func (d *drivenState) expire(r *terminalRead) drivenResult {
+	d.mu.Lock()
+
+	var typed []byte
+	if d.armed == r {
+		typed = []byte(d.editor.Line())
+		d.editor, d.armed = nil, nil
+	}
+
+	d.mu.Unlock()
+
+	if dr, ok := d.take(r); ok {
+		return dr
+	}
+
+	return drivenResult{res: ttline.Result{Line: typed}, status: ssTimeout}
 }
 
 // wait is take for a read with the scheduler off: it blocks until r's line

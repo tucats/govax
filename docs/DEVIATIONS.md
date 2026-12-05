@@ -2499,4 +2499,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     read being edited when one is taken starts again with its prompt. Until the
     output queue (subtask 5) tracks the column, a prompt is taken to start at column
     0, and Ctrl/O, Ctrl/S, and Ctrl/Q do nothing.
+  - Timed reads (`IO$M_TIMED`, subtask 4b): on a driven terminal the limit starts
+    again after a key at the next service pass, not at the key itself, so it can run
+    up to one pass long. Until subtask 5, a write that breaks through the read does not
+    start it again. On a terminal the host edits, the limit is the whole read's, since
+    govax sees the line only when the host's driver ends it; there the read gets what
+    the host has passed on. With the scheduler off, a timed read has no limit.
 - **Status**: open.
