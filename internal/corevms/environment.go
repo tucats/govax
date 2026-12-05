@@ -355,7 +355,7 @@ func newEnvironment(sys *System, logicals *lnm.Database, terminal *Terminal) *En
 		out = terminal.out
 	}
 
-	return &Environment{
+	env := &Environment{
 		System:      sys,
 		Logicals:    logicals,
 		files:       rms.NewFileTable(out),
@@ -367,6 +367,16 @@ func newEnvironment(sys *System, logicals *lnm.Database, terminal *Terminal) *En
 		hostClaims:  map[uint32]*rms.HostClaim{},
 		nextFID:     3,
 	}
+
+	// The process is on its terminal's device: its JPI$_TERMINAL, SHOW
+	// PROCESS's Terminal:, and the process-permanent files it opens
+	// (OpenTerminalFiles). A terminal in no table stands for the
+	// console's (ownTerminalDevice).
+	if sys != nil {
+		env.Process.Terminal = env.ownTerminalDevice() + ":"
+	}
+
+	return env
 }
 
 // rmsContext bundles this Environment's memory/CPU/mount-table/file-table/

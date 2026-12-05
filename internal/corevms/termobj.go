@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"io"
 	"strings"
+
+	iodev "github.com/tucats/govax/internal/io"
 )
 
 // Terminals as objects (docs/planning/PHASE-141 - multiuser.md, subtask 2).
@@ -106,15 +108,36 @@ func (t *Terminal) write(s string) {
 	_, _ = io.WriteString(t.out, s)
 }
 
-// consoleDevice is the console terminal's device name, "TTA0".
+// consoleDevice is the console terminal's device name unless the System
+// is given another (SetConsoleDevice): "TTA0".
 var consoleDevice = strings.TrimSuffix(nominalTerminal, ":")
+
+// SetConsoleDevice names the console terminal's device: name is a device
+// name, with or without its underscore and colon ("OPA0", "_OPA0:"), or
+// "" for the default, TTA0. The multiuser system's console is OPA0:
+// (docs/planning/PHASE-141 - multiuser.md, Decision 5). It names the
+// Terminal NewConsoleTerminal makes after it, and the device OPCOM writes
+// to; the machine sets it before process 1 is made.
+func (sys *System) SetConsoleDevice(name string) {
+	sys.consoleName = NewTerminal(name, nil, nil).device
+}
+
+// ConsoleDevice is the console terminal's device name, without an
+// underscore or a colon: "TTA0" unless SetConsoleDevice gave another.
+func (sys *System) ConsoleDevice() string {
+	if sys.consoleName == "" {
+		return consoleDevice
+	}
+
+	return sys.consoleName
+}
 
 // NewConsoleTerminal makes the console's Terminal, whose input is in and
 // whose output is out, and enters it in sys's table under the console's
-// device name, in place of any Terminal there: the terminal process 1 is
-// made on.
+// device name (ConsoleDevice), in place of any Terminal there: the
+// terminal process 1 is made on.
 func (sys *System) NewConsoleTerminal(in io.Reader, out io.Writer) *Terminal {
-	t := NewTerminal(consoleDevice, in, out)
+	t := NewTerminal(sys.ConsoleDevice(), in, out)
 	sys.AddTerminal(t)
 
 	return t
@@ -175,11 +198,50 @@ func (env *Environment) channelTerminal(c *channel) *Terminal {
 
 	device := NewTerminal(c.Device.Name, nil, nil).device
 
-	if own := env.terminal; own != nil && own.device == "" && device == consoleDevice {
+	if own := env.terminal; own != nil && own.device == "" && device == env.System.ConsoleDevice() {
 		return own
 	}
 
 	return env.System.Terminal(device)
+}
+
+// ownTerminalDevice is the device name of env's own terminal, without an
+// underscore or colon: its Terminal's. A process on a terminal in no
+// table stands for the console's device, as channelTerminal has it, and
+// so, until interactive logins give each process a terminal of its own
+// or none, does a process with no Terminal (whose terminal writes still
+// go nowhere).
+func (env *Environment) ownTerminalDevice() string {
+	if t := env.terminal; t != nil && t.device != "" {
+		return t.device
+	}
+
+	return env.System.ConsoleDevice()
+}
+
+// TerminalDevice is rms.TerminalFinder's one method: whether device (a
+// physical name, without its underscore and colon) is a terminal, a
+// device of class DC$_TERM, and whether it is env's own, the terminal RMS
+// opens as the process's console stream. Its own terminal is a terminal
+// though the device table doesn't list it yet: STARTUP.COM defines the
+// console's device after process 1 is made.
+func (env *Environment) TerminalDevice(device string) (terminal, own bool) {
+	device = NewTerminal(device, nil, nil).device
+	if device == "" {
+		return false, false
+	}
+
+	if device == env.ownTerminalDevice() {
+		return true, true
+	}
+
+	if env.Devices == nil {
+		return false, false
+	}
+
+	d, found := env.Devices.Find(device)
+
+	return found && d.DevClass == iodev.DeviceClassTT, false
 }
 
 // streamTerminal is the Terminal NewEnvironment and NewSubprocess give a

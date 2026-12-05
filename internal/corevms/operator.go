@@ -113,9 +113,10 @@ func newOperatorState() *operatorState {
 }
 
 // operatorTerminal is the operator terminal's full name, as OPCOM shows
-// it: _NODE$TTA0:, the console's terminal, whichever process asks.
+// it: _NODE$TTA0:, the console's terminal (System.ConsoleDevice),
+// whichever process asks.
 func (env *Environment) operatorTerminal() string {
-	return "_" + env.NodeName + "$" + strings.Trim(nominalTerminal, "_:") + ":"
+	return "_" + env.NodeName + "$" + env.System.ConsoleDevice() + ":"
 }
 
 // opcomMessage writes lines to the operator terminal under OPCOM's

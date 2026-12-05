@@ -580,7 +580,7 @@ then does 147 open a port. 148 to 150 don't depend on each other.
    process's terminal's name; RMS decides "is this the terminal" by device
    class through its session, not by the name `TTA0`. The process-permanent
    names, `TT`, `JPI$_TERMINAL`, SHOW PROCESS, and `$GETDVI` follow. With
-   a test that boots the console as `OPA0` and checks each.
+   a test that boots the console as `OPA0` and checks each. (done 2026-12-05)
 6. **The interrupt key per terminal**: Ctrl/C and Ctrl/Y are noted on the
    Terminal they were typed at and offered to its attached process; the
    engine's single key remains as the console's way to stop a run in
@@ -809,7 +809,10 @@ The author agreed to every proposed answer, with one change (question 4).
 
 ## Where things stand
 
-Subtasks 1 to 4 done. Next: subtask 5, the name from the terminal.
+Subtasks 1 to 5 done. Next: subtask 6, the interrupt key per terminal.
+Left for Phase 145: STARTUP.COM defines the console's device record as
+`tta0`; a console named OPA0 needs its record defined (the test defines
+it itself).
 
 ## Progress log
 
@@ -897,3 +900,31 @@ Subtasks 1 to 4 done. Next: subtask 5, the name from the terminal.
   `TestTerminal_channels` (TTA1's write, read, and queue its own; TTA2
   offline) and `TestTerminal_attached`. VAX-VMS-INTERNALS.md's 7.12 says
   both.
+- **2026-12-05** — Subtask 5: the name from the terminal. The System
+  knows its console's device name (`SetConsoleDevice`, `ConsoleDevice`;
+  TTA0 by default), which `NewConsoleTerminal` names the console's
+  Terminal for, OPCOM's operator terminal is, and a process on a terminal
+  in no table stands for. A process's `Terminal` name is set from its
+  Terminal when it is made (`newEnvironment`), so JPI$_TERMINAL, SHOW
+  PROCESS, and the process-permanent files LOGINOUT's step opens
+  (`OpenTerminalFiles`, and so `$GETDVI` of SYS$COMMAND) follow it.
+  `machine.consoleTerminal` became the machine's `consoleDevice`, set by
+  `Machine.SetConsoleDevice`, which defines process 1's process-permanent
+  names anew and gives the name to each new System. `nominalTerminal`
+  remains only as `NewProcess`'s default, which `newEnvironment`
+  replaces. *RMS.* `rms.consoleDeviceName` is gone: RMS asks its
+  DeviceOpener, when it is also a `TerminalFinder` (the Environment is),
+  whether a device is a terminal (class DC$_TERM, or the process's own
+  terminal, which STARTUP.COM may not have defined yet) and whether it is
+  the process's own. `$OPEN` and `$CREATE` bind the console stream for
+  its own terminal only; `$RENAME` is RMS$_IOP for any terminal (it was
+  for TTA0 only). With nothing to ask, as in rms's own tests, the terminal
+  is TTA0. Both rules are unconfirmed and listed in DEVIATIONS.md's Phase
+  141 entry; single-user govax sees them only for a terminal device
+  DEFINE/DEVICE made beside TTA0. `TestTerminal_consoleName` (corevms: a
+  process on OPA0 and its JPI$_TERMINAL, SHOW PROCESS, `$GETDVI` of
+  SYS$COMMAND, SYS$OUTPUT, and TT, OPCOM's terminal, and which devices
+  are terminals and its own), `TestTerminalDevice_fromTheSystem` (rms), and
+  `TestSetConsoleDevice` (machine: process 1 on OPA0 through two INITs).
+  VAX-VMS-INTERNALS.md's 7.12 says where the name comes from. Nothing an
+  oracle sees moves; the full suite passes.

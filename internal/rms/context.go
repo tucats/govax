@@ -65,9 +65,9 @@ type Context struct {
 	// master file directory.
 	Session *Session
 
-	// Console is where a file resolved to the terminal pseudo-device
-	// (the TTA0: special case — see fab.go's package doc comment and
-	// ifi.go's FileHandle) actually writes its output to.
+	// Console is where a file resolved to the process's own terminal
+	// (create.go's TerminalFinder, ifi.go's FileHandle) actually writes
+	// its output to.
 	Console io.Writer
 
 	// ConsoleIn is where a terminal $GET reads its record from (see

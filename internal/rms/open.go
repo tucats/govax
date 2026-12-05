@@ -167,7 +167,7 @@ func SysOpen(ctx *Context, argv []uint32) (uint32, error) {
 			break
 		}
 
-		if normalizeDeviceName(p.Lookup) == consoleDeviceName {
+		if ctx.isOwnTerminal(p.Lookup) {
 			ifi, failStatus, deviceName = ctx.Files.Alloc(&FileHandle{Console: ctx.Console, Access: fac}), 0, p.Lookup
 
 			break
@@ -228,7 +228,7 @@ func SysOpen(ctx *Context, argv []uint32) (uint32, error) {
 }
 
 // openOnVolume is SysOpen's real-ODS-2-volume path: everything after
-// "this isn't the TTA0: console special case" — resolving the device to a
+// "this isn't the process's terminal" — resolving the device to a
 // mounted volume, looking the file's directory entry up by name and
 // version, and opening it (openFID). It returns the new IFI and the file
 // found, for the NAM.

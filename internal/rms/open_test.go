@@ -144,7 +144,7 @@ func padToBlock(data []byte) []byte {
 // TestSysOpen_console confirms SYS$OPEN against "TTA0:" binds a fresh IFI
 // to the console writer, exactly like SysCreate's own console case
 // (create.go) — real VMS RMS genuinely supports opening a terminal device
-// this way (see create.go's consoleDeviceName doc comment).
+// this way (see create.go's comment on the terminal).
 func TestSysOpen_console(t *testing.T) {
 	f := newCreateFixture(t, true)
 	newFAB(t, f.ctx, "TTA0:")

@@ -2429,8 +2429,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 
 ### [Phase 141] Terminals as objects (the multiuser program)
 
-- **Where**: `internal/corevms/termobj.go` (`Terminal`, `channelTerminal`),
-  `internal/corevms/ttdriver.go`, `internal/corevms/attach.go`. The program's plan and its
+- **Where**: `internal/corevms/termobj.go` (`Terminal`, `channelTerminal`,
+  `TerminalDevice`), `internal/corevms/ttdriver.go`, `internal/corevms/attach.go`,
+  `internal/rms/create.go` (`TerminalFinder`). The program's plan and its
   probe list are `docs/planning/PHASE-141 - multiuser.md`.
 - **What**:
   - **Unconfirmed rules**, govax's choices until the program's probe round:
@@ -2438,4 +2439,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       made, with no Terminal behind it) is refused with SS$_DEVOFFLINE as the service's
       status; IO$_SENSEMODE and IO$_SETMODE still work on the device record. Before Phase
       141 every terminal device was the console.
+    - RMS's `$OPEN` and `$CREATE` bind a file to the terminal only when its device is the
+      process's own terminal; another terminal device is opened as a disk would be, and
+      fails as one with nothing mounted. On VMS another terminal can be opened if it isn't
+      allocated to someone else. `$RENAME` refuses any terminal device (RMS$_IOP), where
+      it used to refuse only TTA0.
 - **Status**: open.

@@ -3,6 +3,7 @@ package machine
 import (
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/tucats/gopackages/app-cli/settings"
@@ -260,6 +261,11 @@ type Machine struct {
 	processOne         *corevms.Environment
 	processOneLogicals *lnm.Database
 
+	// consoleDevice is the console terminal's device name, without an
+	// underscore or a colon ("TTA0"), which each new System is given
+	// (SetConsoleDevice): the terminal process 1 is made on.
+	consoleDevice string
+
 	// imageActive is set while an image process 1's RUN started is
 	// running (or stopped at a breakpoint): the RET that ends its main
 	// routine is its image exit, when user-mode logical names are run
@@ -349,9 +355,9 @@ type Hooks struct {
 	DCLSymbol func(name string) (v uint32, ok bool)
 }
 
-// consoleTerminal is the physical device name of process 1's terminal,
-// the console, as the process-permanent logical names give it.
-const consoleTerminal = "_TTA0:"
+// defaultConsoleDevice is the console terminal's device name unless
+// SetConsoleDevice gives another: the terminal process 1 is made on.
+const defaultConsoleDevice = "TTA0"
 
 // NewMachine returns a Machine with no CPU or memory yet (an INIT must
 // make them), whose messages go to out. Process 1's logical names are
@@ -362,7 +368,7 @@ const consoleTerminal = "_TTA0:"
 // no terminal input. The console replaces them (Console.New).
 func NewMachine(out io.Writer) *Machine {
 	logicals := lnm.NewDatabase(corevms.NominalUIC)
-	if err := logicals.DefineProcessNames(consoleTerminal); err != nil {
+	if err := logicals.DefineProcessNames("_" + defaultConsoleDevice + ":"); err != nil {
 		// Only reachable if the fixed names above were invalid.
 		panic(err)
 	}
@@ -378,6 +384,7 @@ func NewMachine(out io.Writer) *Machine {
 		Devices:            iodev.NewDeviceTable(),
 		Mounts:             mounts,
 		processOneLogicals: logicals,
+		consoleDevice:      defaultConsoleDevice,
 	}
 
 	logicals.Trace = c.traceLogicals
@@ -431,6 +438,36 @@ func (m *Machine) StartPageFile() {
 	}
 }
 
+// SetConsoleDevice names the console terminal's device: name is a device
+// name, with or without its underscore and colon ("OPA0", "_OPA0:"). The
+// multiuser system's console is OPA0: (docs/planning/PHASE-141 -
+// multiuser.md, Decision 5); single-user govax's is TTA0:. Process 1's
+// process-permanent names (TT, SYS$INPUT, SYS$OUTPUT, SYS$ERROR,
+// SYS$COMMAND) are defined anew for it, and the next System (an INIT and
+// VMINIT) makes process 1 on a Terminal of that name, which its
+// JPI$_TERMINAL, SHOW PROCESS, process-permanent files, and RMS's
+// terminal follow. The device record itself is STARTUP.COM's, or the
+// caller's (DefineDevice). An error is from defining the names: an
+// invalid device name.
+func (m *Machine) SetConsoleDevice(name string) error {
+	device := strings.ToUpper(strings.TrimSuffix(strings.TrimPrefix(name, "_"), ":"))
+	if device == "" {
+		device = defaultConsoleDevice
+	}
+
+	if err := m.processOneLogicals.DefineProcessNames("_" + device + ":"); err != nil {
+		return err
+	}
+
+	m.consoleDevice = device
+
+	return nil
+}
+
+// ConsoleDevice is the console terminal's device name, without an
+// underscore or a colon: "TTA0" unless SetConsoleDevice gave another.
+func (m *Machine) ConsoleDevice() string { return m.consoleDevice }
+
 // newRTL returns a fresh System for the current CPU and memory, sharing
 // the machine's devices and mounts, on the engine's system clock, and the
 // RTL environment of its first process, process 1, made by the console
@@ -448,6 +485,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	}
 
 	sys := corevms.NewSystem(m.CPU, m.Mem, m.Devices, m.Mounts)
+	sys.SetConsoleDevice(m.consoleDevice)
 	librtl.Register(sys.Shims())    // LIBRTL.EXE's routines (docs/planning/PHASE-34.md)
 	mthrtl.Register(sys.Shims())    // MTHRTL.EXE's (docs/planning/PHASE-77 - MTHRTL.md)
 	lbrrtl.Register(sys.Shims())    // LBRSHR.EXE's (docs/planning/PHASE-90 - VMS help.md)

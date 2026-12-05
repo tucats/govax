@@ -7,25 +7,55 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// consoleDeviceName is the one VMS device name this package's SYS$CREATE
-// (and, eventually, SYS$PUT — docs/planning/PHASE-22.md's subtask 7) treats as the
-// terminal pseudo-device rather than a real ODS-2 volume: real, unmodified
-// VAX/VMS software genuinely opens "TTA0:" this way (it's ordinary VMS
-// behavior, not a govax shortcut — see docs/planning/PHASE-22.md's "Why this phase
-// looks different" section).
-//
-// This is a plain, hardcoded name check rather than a lookup against
-// internal/io's own DeviceTable/DeviceClassTT (which would tell "any
-// terminal-class device", not just this one) for two reasons: first, this
-// package deliberately has no dependency on internal/io's device-class
-// concept at all (mount.go's own doc comment explains why MountTable
-// avoids that same dependency); second, Phase 10's predecessor used
-// exactly this same hardcoded check and nothing in this phase's scope
-// (docs/planning/PHASE-22.md) calls for generalizing it to other terminal devices.
-const consoleDeviceName = "TTA0"
+// The terminal. A file specification whose device is the process's own
+// terminal opens no file: SYS$CREATE and SYS$OPEN bind an IFI to the
+// process's console stream (Context.Console and ConsoleIn), as real,
+// unmodified VAX/VMS software opens "TT:" or "TTA0:" (ordinary VMS
+// behavior, not a govax shortcut; docs/planning/PHASE-22.md's "Why this
+// phase looks different"). Which device that is, and whether a device is
+// a terminal at all, are the system's to say (TerminalFinder): this
+// package has no device classes of its own (mount.go's MountTable avoids
+// them too).
+
+// defaultTerminalDevice is the process's terminal when nothing says
+// otherwise (no TerminalFinder): the console's, "TTA0".
+const defaultTerminalDevice = "TTA0"
+
+// TerminalFinder is what a DeviceOpener may also answer: whether device
+// (a physical name, without its underscore and colon) is a terminal, and
+// whether it is the process's own terminal.
+type TerminalFinder interface {
+	TerminalDevice(device string) (terminal, own bool)
+}
+
+// terminalDevice reports whether device (a device name as a parsed
+// specification gives it) is a terminal, and whether it is the process's
+// own: Devices' answer, or, with no TerminalFinder to ask, whether it is
+// TTA0, the console.
+func (ctx *Context) terminalDevice(device string) (terminal, own bool) {
+	device = normalizeDeviceName(device)
+	if device == "" {
+		return false, false
+	}
+
+	if finder, ok := ctx.Devices.(TerminalFinder); ok {
+		return finder.TerminalDevice(device)
+	}
+
+	own = device == defaultTerminalDevice
+
+	return own, own
+}
+
+// isOwnTerminal reports whether device is the process's own terminal.
+func (ctx *Context) isOwnTerminal(device string) bool {
+	_, own := ctx.terminalDevice(device)
+
+	return own
+}
 
 // SysCreate implements SYS$CREATE: given a FAB's VAX address (argv[0]),
-// creates a new file (or, for the TTA0: special case, simply binds an IFI
+// creates a new file (or, for the process's terminal, simply binds an IFI
 // to the console) for output access, and stores the resulting IFI back
 // into the FAB's FAB$W_IFI field.
 //
@@ -154,7 +184,7 @@ func SysCreate(ctx *Context, argv []uint32) (uint32, error) {
 		return fabStatus(ctx, fabAddr, devStatus, devSTV)
 	case isDevice:
 		ifi, device = devIFI, p.Lookup
-	case normalizeDeviceName(p.Lookup) == consoleDeviceName:
+	case ctx.isOwnTerminal(p.Lookup):
 		ifi, device = ctx.Files.Alloc(&FileHandle{Console: ctx.Console, Access: fac}), p.Lookup
 	default:
 		// A XABPRO's owner and protection are the new file's
@@ -309,7 +339,7 @@ func SysCreate(ctx *Context, argv []uint32) (uint32, error) {
 }
 
 // createOnVolume is SysCreate's real-ODS-2-volume path: everything after
-// "this isn't the TTA0: console special case" — resolving spec.Device to
+// "this isn't the process's terminal" — resolving spec.Device to
 // a mounted volume, validating the FAB's own record-organization/-format
 // fields, creating the file via ods2's volume.CreateFile, and allocating
 // an IFI for the result. who is the creating process, with the XABPRO's

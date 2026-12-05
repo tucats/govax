@@ -253,6 +253,10 @@ type System struct {
 	// terminals are the System's terminal devices' Terminals, by device
 	// name ("TTA0"; termobj.go).
 	terminals map[string]*Terminal
+
+	// consoleName is the console terminal's device name, "" for the
+	// default, TTA0 (SetConsoleDevice, termobj.go).
+	consoleName string
 }
 
 // NewSystem returns a new System driving cpu and mem, sharing devices and

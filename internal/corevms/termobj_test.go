@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/registers"
+	"github.com/tucats/govax/internal/rms"
 )
 
 // TestTerminal_console: the console's Terminal is in the System's table
@@ -197,5 +199,113 @@ func TestTerminal_attached(t *testing.T) {
 
 	if term.owner != nil || term.Attached(sys) != nil {
 		t.Errorf("after the master's end: owner %p, attached %p; want none", term.owner, term.Attached(sys))
+	}
+}
+
+// TestTerminal_consoleName: a process's terminal's name is its
+// Terminal's (PHASE-141, subtask 5). With the console's device named
+// OPA0, process 1 is made on a Terminal OPA0, and its JPI$_TERMINAL, SHOW
+// PROCESS's Terminal:, its process-permanent files (and so $GETDVI of
+// SYS$COMMAND), OPCOM's operator terminal, and the terminal RMS opens as
+// its console are OPA0. TTA0, defined beside it, is a terminal that
+// isn't the process's.
+func TestTerminal_consoleName(t *testing.T) {
+	base, _ := fixture()
+	sys := NewSystem(base.cpu, base.mem, base.Devices, base.Mounts)
+	sys.SetSysgen(DefaultSysgen())
+
+	if got := sys.ConsoleDevice(); got != "TTA0" {
+		t.Fatalf("default console device %q; want TTA0", got)
+	}
+
+	sys.SetConsoleDevice("_opa0:")
+
+	if got := sys.ConsoleDevice(); got != "OPA0" {
+		t.Fatalf("console device %q; want OPA0", got)
+	}
+
+	logicals := lnm.NewDatabase(NominalUIC)
+	if err := logicals.DefineProcessNames("_OPA0:"); err != nil {
+		t.Fatal(err)
+	}
+
+	term := sys.NewConsoleTerminal(nil, &bytes.Buffer{})
+	if term.Device() != "OPA0" || sys.Terminal("_OPA0:") != term || sys.Terminal("TTA0") != nil {
+		t.Fatalf("console's Terminal %q; want OPA0, in the table, and no TTA0", term.Device())
+	}
+
+	env, err := NewEnvironmentOn(sys, logicals, term)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defineTestDevice(env, "OPA0", iodev.DeviceClassTT)
+	defineTestDevice(env, "TTA0", iodev.DeviceClassTT)
+	defineTestDevice(env, "DUA0", iodev.DeviceClassDisk)
+
+	if err := env.OpenTerminalFiles(); err != nil {
+		t.Fatal(err)
+	}
+
+	if env.Process.Terminal != "OPA0:" {
+		t.Errorf("process's terminal %q; want OPA0:", env.Process.Terminal)
+	}
+
+	a := newArena(t, env)
+
+	it := item{code: jpiCode(t, "JPI$_TERMINAL"), buflen: 16, buf: a.alloc(16), ret: a.alloc(2)}
+	wantR0(t, getjpi(t, env, 0, 0, 0, a.items(it), 0), ssNormal)
+
+	if n, _ := env.mem.LoadWord(env.cpu, it.ret); a.readString(it.buf, n) != "OPA0:" {
+		t.Errorf("JPI$_TERMINAL %q; want OPA0:", a.readString(it.buf, n))
+	}
+
+	if report := strings.Join(env.ProcessReport("GOVAX", false), "\n"); !strings.Contains(report, "Terminal:           OPA0:") {
+		t.Errorf("SHOW PROCESS has no Terminal: OPA0:\n%s", report)
+	}
+
+	for _, name := range []string{"SYS$COMMAND", "SYS$OUTPUT", "TT"} {
+		if got := dviValues(t, env, a, 0, a.desc(name), "DVI$_DEVNAM"); got[0] != "_OPA0:" {
+			t.Errorf("$GETDVI of %s: DVI$_DEVNAM %q; want _OPA0:", name, got[0])
+		}
+	}
+
+	if e, err := env.Logicals.Translate(lnm.ProcessTableName, "SYS$OUTPUT", lnm.User, 0); err != nil ||
+		!strings.Contains(e.Equivalences[0].Value, "_GOVAX$OPA0:") {
+		t.Errorf("SYS$OUTPUT = %+v, %v; want the process-permanent file on _GOVAX$OPA0:", e, err)
+	}
+
+	if got := env.operatorTerminal(); got != "_GOVAX$OPA0:" {
+		t.Errorf("operator terminal %q; want _GOVAX$OPA0:", got)
+	}
+
+	for _, c := range []struct {
+		device          string
+		terminal, owned bool
+	}{
+		{"OPA0", true, true},
+		{"_OPA0:", true, true},
+		{"TTA0", true, false},
+		{"DUA0", false, false},
+		{"NOSUCH", false, false},
+	} {
+		if terminal, own := env.rmsContext().Devices.(rms.TerminalFinder).TerminalDevice(c.device); terminal != c.terminal || own != c.owned {
+			t.Errorf("TerminalDevice(%s) = %v, %v; want %v, %v", c.device, terminal, own, c.terminal, c.owned)
+		}
+	}
+
+	// A process on a terminal in no table stands for the console, by
+	// whatever name the console has.
+	child, err := NewEnvironment(sys, logicals, nil, &bytes.Buffer{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if child.Process.Terminal != "OPA0:" {
+		t.Errorf("stream process's terminal %q; want the console's, OPA0:", child.Process.Terminal)
+	}
+
+	if _, own := child.TerminalDevice("OPA0"); !own {
+		t.Error("stream process: OPA0 isn't its own terminal")
 	}
 }

@@ -3000,6 +3000,18 @@ to the caller's own terminal. A terminal device with no Terminal behind it
 (one DEFINE/DEVICE made) has no line, and a read or write of it is
 SS$_DEVOFFLINE; its characteristics can still be sensed and set.
 
+**The name comes from the terminal.** A process's terminal name, the one
+`$GETJPI`'s JPI$_TERMINAL and SHOW PROCESS give and its process-permanent
+files are opened on (`_GOVAX$TTA0:`), is its Terminal's device name. The
+console's is TTA0 unless the machine names it otherwise
+(`Machine.SetConsoleDevice`; the multiuser system's console is OPA0), and
+then TT and SYS$INPUT, SYS$OUTPUT, SYS$ERROR, and SYS$COMMAND follow it,
+and so does the operator terminal OPCOM writes to. RMS, which has no
+device classes of its own, asks the process (`rms.TerminalFinder`)
+whether a device is a terminal and whether it is the process's own: its
+own is the one `$OPEN` and `$CREATE` bind to the process's terminal
+stream, and `$RENAME` refuses any terminal.
+
 **Lending the CPU.** Process 1's DCL is Go that runs while the machine is
 stopped, so without help a subprocess spawned with /NOWAIT would run only
 during process 1's next RUN. On VMS the two take turns. So after each DCL

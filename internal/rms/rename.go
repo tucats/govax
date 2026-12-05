@@ -240,7 +240,7 @@ func renameSpecs(ctx *Context, oldSpecs, newSpecs []resolvedSpec) (r renameDone,
 	}
 
 	// Step 4: the new name.
-	newSide, sts := parseRenameTarget(newSpecs)
+	newSide, sts := parseRenameTarget(ctx, newSpecs)
 	if sts != 0 {
 		return r, sts, sts
 	}
@@ -339,7 +339,7 @@ func findRenameSource(ctx *Context, specs []resolvedSpec) (renameSide, *volume.D
 	creds := ctx.Identity()
 
 	for i, r := range specs {
-		if sts = checkRenameSpec(r.Spec); sts != 0 {
+		if sts = checkRenameSpec(ctx, r.Spec); sts != 0 {
 			return renameSide{}, nil, 0, sts
 		}
 
@@ -390,10 +390,10 @@ func findRenameSource(ctx *Context, specs []resolvedSpec) (renameSide, *volume.D
 
 // parseRenameTarget resolves $RENAME's new name (step 4), using a search
 // list's first element as SYS$CREATE does.
-func parseRenameTarget(specs []resolvedSpec) (renameSide, uint32) {
+func parseRenameTarget(ctx *Context, specs []resolvedSpec) (renameSide, uint32) {
 	spec := specs[0].Spec
 
-	if sts := checkRenameSpec(spec); sts != 0 {
+	if sts := checkRenameSpec(ctx, spec); sts != 0 {
 		return renameSide{}, sts
 	}
 
@@ -405,13 +405,13 @@ func parseRenameTarget(specs []resolvedSpec) (renameSide, uint32) {
 }
 
 // checkRenameSpec applies RMS's CHECK_PARSE to one of $RENAME's names:
-// no wildcards (RMS$_WLD), and not the terminal (RMS$_IOP).
-func checkRenameSpec(spec filespec.Spec) uint32 {
+// no wildcards (RMS$_WLD), and not a terminal (RMS$_IOP).
+func checkRenameSpec(ctx *Context, spec filespec.Spec) uint32 {
 	if hasWildcard(spec) {
 		return rmsWildcardError
 	}
 
-	if normalizeDeviceName(spec.Device) == consoleDeviceName {
+	if terminal, _ := ctx.terminalDevice(spec.Device); terminal {
 		return rmsInvalidOperation
 	}
 
