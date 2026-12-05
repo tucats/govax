@@ -2479,13 +2479,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - A UTF-8 character is one character for the cursor and for DEL; a byte that starts
     no complete UTF-8 character is a character of its own (DEC's 8-bit set). Lowercase
     conversion (CVTLOW, NOLOWERCASE) applies to `a`-`z` only.
-  - RECALL (`internal/dclshell/recall.go`): RECALL/ALL writes each number right-aligned
-    in three columns and a space (the DCL Dictionary's examples show `1 SET DEFAULT`,
-    perhaps with spacing lost). A number past the buffer's end, 0, text that no command
-    starts with, and RECALL with an empty buffer each give `%DCL-W-CMDNOTFND` (VMS's
-    message table has the message; which cases DCL gives it for is unconfirmed).
+  - RECALL (`internal/dclshell/recall.go`): RECALL 0 gives `%DCL-W-CMDNOTFND`.
     `/INPUT` and `/OUTPUT` with a wildcard give RMS's WLD. A RECALL that the grammar
     refuses is not stored either. A blank line in an `/INPUT` file is skipped.
+    (Confirmed by the author on simh's VMS 7.3, 2026-12-05: RECALL/ALL's numbers
+    right-aligned in three columns; a number past the buffer's end recalls the oldest
+    command; with the buffer empty a number recalls nothing, silently, while text gives
+    CMDNOTFND, as text no command starts with does.)
   - On a terminal that the host edits (a subprocess at the single-user console), a
     recalled command is written after the prompt and what is typed is added to its end:
     the host's driver can't edit text it didn't read. On VMS the whole line can be

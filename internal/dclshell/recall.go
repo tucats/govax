@@ -227,43 +227,49 @@ func (c *Interpreter) Recall(opts RecallOptions, page func(string)) error {
 		return nil
 	}
 
-	line, ok := recallFind(s.RecallLines(), opts.Specifier)
+	line, found, ok := recallFind(s.RecallLines(), opts.Specifier)
 	if !ok {
 		return vmserrors.New(vmserrors.CLI_CMDNOTFND)
 	}
 
-	s.recalled = line
+	if found {
+		s.recalled = line
+	}
 
 	return nil
 }
 
-// recallFind is the command spec names in lines (newest first): by its
-// number, or the newest that starts with spec, the case of letters
-// ignored; the newest when spec is "".
-func recallFind(lines []string, spec string) (string, bool) {
+// recallFind is the command spec names in lines (newest first), as VMS
+// 7.3 found it (the author's simh VAX, 2026-12-05). A number recalls that
+// command; one past the buffer's end recalls the oldest; with the buffer
+// empty, a number recalls nothing and says nothing (found false, ok
+// true). No spec is the number 1. Text recalls the newest command that
+// starts with it, the case of letters ignored; text that none starts
+// with, an empty buffer's included, is not ok (CLI$_CMDNOTFND). A number
+// below 1 is not ok either (unconfirmed).
+func recallFind(lines []string, spec string) (line string, found, ok bool) {
 	if spec == "" {
-		if len(lines) == 0 {
-			return "", false
-		}
-
-		return lines[0], true
+		spec = "1"
 	}
 
 	if n, err := strconv.Atoi(spec); err == nil {
-		if n < 1 || n > len(lines) {
-			return "", false
+		switch {
+		case n < 1:
+			return "", false, false
+		case len(lines) == 0:
+			return "", false, true
 		}
 
-		return lines[n-1], true
+		return lines[min(n, len(lines))-1], true, true
 	}
 
 	for _, line := range lines {
 		if recallMatches(line, spec) {
-			return line, true
+			return line, true, true
 		}
 	}
 
-	return "", false
+	return "", false, false
 }
 
 // recallMatches reports whether line starts with spec, the case of
@@ -274,9 +280,8 @@ func recallMatches(line, spec string) bool {
 
 // recallList is RECALL/ALL's list: each command of lines (newest first)
 // with its number, those starting with spec if it isn't "". The number is
-// right-aligned in three columns, then a space (govax's choice,
-// unconfirmed: the DCL Dictionary's examples show "1 SET DEFAULT ...",
-// their spacing perhaps lost to the typesetting).
+// right-aligned in three columns, then a space, as VMS 7.3 writes it (the
+// author's simh VAX, 2026-12-05).
 func recallList(lines []string, spec string) string {
 	var b strings.Builder
 

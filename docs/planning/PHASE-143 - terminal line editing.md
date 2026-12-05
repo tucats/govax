@@ -845,3 +845,11 @@ for subtask 9.
   typed to it (logged in DEVIATIONS.md with RECALL's unconfirmed rules).
   Tests: `dclshell`'s `TestRecall_*`, `cmd/govax`'s `TestRecallAtConsole`,
   and the console's `TestRecall_subprocess`.
+- **2026-12-05** — The author checked RECALL by hand at the console against
+  simh's VMS 7.3: all as expected, but for two rules that VMS showed.
+  With the buffer empty, RECALL n does nothing and says nothing (govax
+  gave CMDNOTFND); RECALL text still gives CMDNOTFND, as govax did. With
+  commands in the buffer, a number past its end recalls the oldest (VMS's
+  RECALL 55 with eight commands recalled command 8). Both now as VMS does;
+  RECALL with no specifier is taken as RECALL 1. The same session confirmed
+  RECALL/ALL's layout, a number right-aligned in three columns.

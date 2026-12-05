@@ -33,8 +33,9 @@
    recalled command is shown after the prompt and what is typed is added
    to its end, since the host's terminal edits that line.
 
-   A number past the buffer's end, or text no command starts with, gives
-   %DCL-W-CMDNOTFND.
+   A number past the buffer's end recalls the oldest command; with the
+   buffer empty, RECALL and RECALL n do nothing.  Text no command starts
+   with gives %DCL-W-CMDNOTFND.
 
 2 Qualifiers
 /ALL

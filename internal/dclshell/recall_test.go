@@ -121,20 +121,29 @@ func TestRecall_command(t *testing.T) {
 	}
 }
 
-// TestRecall_notFound: a number past the buffer's end, 0, text no command
-// starts with, and RECALL of an empty buffer are CLI$_CMDNOTFND.
+// TestRecall_notFound: as VMS 7.3 did it (the author's simh VAX,
+// 2026-12-05). With the buffer empty, RECALL and RECALL n do nothing and
+// say nothing, and RECALL text is CLI$_CMDNOTFND. With commands in it, a
+// number past its end recalls the oldest, and text no command starts with
+// is CMDNOTFND; so is 0 (unconfirmed).
 func TestRecall_notFound(t *testing.T) {
 	t.Parallel()
 
 	typeLine, c := newRecallDispatcher(t)
 
-	if err := typeLine("RECALL"); !errors.Is(err, vmserrors.New(vmserrors.CLI_CMDNOTFND)) {
-		t.Errorf("RECALL of an empty buffer: %v", err)
+	for _, line := range []string{"RECALL", "RECALL 2"} {
+		if err := typeLine(line); err != nil {
+			t.Errorf("%s with an empty buffer: %v", line, err)
+		}
 	}
 
-	typeAll(t, typeLine, `X = 1`)
+	if got := c.TakeRecalled(); got != "" {
+		t.Errorf("RECALL of an empty buffer put back %q", got)
+	}
 
-	for _, line := range []string{"RECALL 2", "RECALL 0", "RECALL Z"} {
+	notFound := func(line string) {
+		t.Helper()
+
 		err := typeLine(line)
 		if !errors.Is(err, vmserrors.New(vmserrors.CLI_CMDNOTFND)) {
 			t.Errorf("%s: %v, want CMDNOTFND", line, err)
@@ -143,10 +152,25 @@ func TestRecall_notFound(t *testing.T) {
 		if err != nil && !strings.Contains(err.Error(), "DCL-W-CMDNOTFND, command not found - use RECALL/ALL to display saved commands") {
 			t.Errorf("%s's message: %s", line, err)
 		}
+
+		if got := c.TakeRecalled(); got != "" {
+			t.Errorf("%s put back %q", line, got)
+		}
 	}
 
-	if got := c.TakeRecalled(); got != "" {
-		t.Errorf("a failed RECALL put back %q", got)
+	notFound("RECALL DIR")
+
+	typeAll(t, typeLine, `X = 1`, `Y = 2`)
+
+	notFound("RECALL 0")
+	notFound("RECALL Z")
+
+	if err := typeLine("RECALL 55"); err != nil {
+		t.Errorf("RECALL 55: %v", err)
+	}
+
+	if got := c.TakeRecalled(); got != "X = 1" {
+		t.Errorf("RECALL 55 put back %q, want the oldest, X = 1", got)
 	}
 }
 
@@ -166,8 +190,9 @@ func TestRecall_limit(t *testing.T) {
 		t.Errorf("RecallLines: %d lines, %q ... %q", len(lines), lines[0], lines[len(lines)-1])
 	}
 
-	if err := typeLine("RECALL 21"); !errors.Is(err, vmserrors.New(vmserrors.CLI_CMDNOTFND)) {
-		t.Errorf("RECALL 21: %v", err)
+	// The oldest RECALL numbers is the oldest it recalls.
+	if err := typeLine("RECALL 21"); err != nil || c.TakeRecalled() != "X6 = 6" {
+		t.Errorf("RECALL 21 didn't recall X6 = 6: %v", err)
 	}
 }
 
