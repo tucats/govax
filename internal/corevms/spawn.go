@@ -197,7 +197,7 @@ func (env *Environment) Spawn(req SpawnRequest) (*Environment, uint32) {
 		env.spawnWait = child
 
 		if env.holdsTerminal() {
-			env.Process.Job.terminal = child
+			env.Process.Job.holder = child
 			env.awaitingTerminal = true
 		}
 	}

@@ -335,6 +335,10 @@ func NewEnvironmentOn(sys *System, logicals *lnm.Database, terminal *Terminal) (
 
 	env.Process.Job = newJob(env.Process.PID)
 
+	if terminal != nil && terminal.owner == nil {
+		terminal.owner = env.Process.Job
+	}
+
 	// The process logs in as SYSTEM, the one account govax has
 	// (sysgen.go): its quotas, with the configuration's PQL parameters
 	// laid over them.

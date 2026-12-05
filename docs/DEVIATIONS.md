@@ -2426,3 +2426,16 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       command would see the difference.
 - **Status**: open.
 
+
+### [Phase 141] Terminals as objects (the multiuser program)
+
+- **Where**: `internal/corevms/termobj.go` (`Terminal`, `channelTerminal`),
+  `internal/corevms/ttdriver.go`, `internal/corevms/attach.go`. The program's plan and its
+  probe list are `docs/planning/PHASE-141 - multiuser.md`.
+- **What**:
+  - **Unconfirmed rules**, govax's choices until the program's probe round:
+    - A read or write `$QIO` on a terminal device that has no line (a device DEFINE/DEVICE
+      made, with no Terminal behind it) is refused with SS$_DEVOFFLINE as the service's
+      status; IO$_SENSEMODE and IO$_SETMODE still work on the device record. Before Phase
+      141 every terminal device was the console.
+- **Status**: open.

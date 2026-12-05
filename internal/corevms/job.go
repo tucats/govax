@@ -55,9 +55,12 @@ type Job struct {
 	// lasts as long as the System, such as process 1's.
 	LogicalTable string
 
-	// terminal is the process the job's terminal is attached to, nil for
-	// the master process (attach.go).
-	terminal *Environment
+	// holder is the process the job's terminal is attached to, nil for
+	// the master process (attach.go). It is the job's, not the Terminal's:
+	// a job with no terminal (a batch job's) still has ATTACH among its
+	// processes. A Terminal finds it through the job that owns it
+	// (Terminal.Attached).
+	holder *Environment
 }
 
 // PooledQuotas are the limits a job's processes share, as $CREPRC's

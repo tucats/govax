@@ -143,7 +143,7 @@ func (t *Terminal) promptHead() {
 	r := t.queue[0]
 	if !r.prompted {
 		r.prompted = true
-		r.env.writeConsole(r.prompt)
+		t.write(r.prompt)
 	}
 }
 
@@ -182,28 +182,28 @@ func (sys *System) dropTerminalRead(t *Terminal, i int) {
 }
 
 // queueTerminalRead is a $QIO read's step before reading (ttdriver.go):
-// it reports whether the read must be left pending, in the terminal's
-// queue, because another read is ahead of it or its line (up to maxLen
+// it reports whether the read must be left pending, in the queue of term
+// (its channel's terminal), because another read is ahead of it or its line (up to maxLen
 // characters, ending at a character for which ends is true) isn't there
 // yet. read is how the read finishes, now or later. A read that may go
 // ahead has had its prompt written when this returns. Without the
 // scheduler or a TerminalSource no read is ever pending.
-func (env *Environment) queueTerminalRead(req *ioRequest, maxLen int, prompt string, ends func(byte) bool,
+func (env *Environment) queueTerminalRead(req *ioRequest, term *Terminal, maxLen int, prompt string, ends func(byte) bool,
 	read func(*bufio.Reader) ioStatus) bool {
-	src, ok := env.consoleIn().(TerminalSource)
+	src, ok := term.in.(TerminalSource)
 	if env.engine == nil || !ok {
-		env.writeConsole(prompt)
+		term.write(prompt)
 
 		return false
 	}
 
-	sys, term := env.System, env.terminal
+	sys := env.System
 	t := &terminalRead{env: env, prompt: prompt, req: req, maxLen: maxLen, ends: ends, read: read}
 
 	sys.pushRead(term, t)
 	term.promptHead()
 
-	if term.queue[0] == t && lineReady(env.consoleReader(), src, maxLen, ends) {
+	if term.queue[0] == t && lineReady(term.reader(sys), src, maxLen, ends) {
 		sys.removeRead(term, 0)
 
 		return false
@@ -235,8 +235,8 @@ func (sys *System) serviceTerminal(t *Terminal) {
 		}
 
 		if !r.req.done {
-			src, ok := r.env.consoleIn().(TerminalSource)
-			if ok && !lineReady(r.env.consoleReader(), src, r.maxLen, r.ends) {
+			src, ok := t.in.(TerminalSource)
+			if ok && !lineReady(t.reader(sys), src, r.maxLen, r.ends) {
 				return
 			}
 		}
@@ -244,7 +244,7 @@ func (sys *System) serviceTerminal(t *Terminal) {
 		sys.removeRead(t, 0)
 
 		if !r.req.done {
-			r.env.completeIO(r.req, r.read(r.env.consoleReader()))
+			r.env.completeIO(r.req, r.read(t.reader(sys)))
 		}
 
 		t.promptHead()
@@ -275,7 +275,7 @@ func (sys *System) waitForTerminalInput(limit time.Duration) bool {
 	var sources []TerminalSource
 
 	for _, t := range sys.reading {
-		if src, ok := t.queue[0].env.consoleIn().(TerminalSource); ok {
+		if src, ok := t.in.(TerminalSource); ok {
 			sources = append(sources, src)
 		}
 	}

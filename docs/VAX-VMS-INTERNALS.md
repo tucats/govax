@@ -2989,6 +2989,16 @@ master process until a SPAWN that waits gives it to the subprocess (the
 parent hibernating until it comes back), or an ATTACH (DCL's, or
 LIB$ATTACH) gives it to another process of the job that's waiting for it.
 When the process that has it is deleted, it goes back to the parent.
+The holder is the job's, since a job with no terminal (a batch job) still
+has ATTACH among its processes; a terminal belongs to the job whose master
+process was made on it, and finds the process it is attached to through
+that job (`Terminal.Attached`).
+
+**A channel reaches its device.** A `$QIO` on a channel to a terminal
+device goes to that device's Terminal, found in the System's table, not
+to the caller's own terminal. A terminal device with no Terminal behind it
+(one DEFINE/DEVICE made) has no line, and a read or write of it is
+SS$_DEVOFFLINE; its characteristics can still be sensed and set.
 
 **Lending the CPU.** Process 1's DCL is Go that runs while the machine is
 stopped, so without help a subprocess spawned with /NOWAIT would run only

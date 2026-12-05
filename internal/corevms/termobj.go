@@ -53,6 +53,11 @@ type Terminal struct {
 	// queue is the reads waiting for the terminal, in the order they were
 	// made; the head's turn is now (terminal.go).
 	queue []*terminalRead
+
+	// owner is the job whose terminal this is: the job of the first
+	// process made on it as a job's master (NewEnvironmentOn), until that
+	// process is deleted. Nil for a terminal no job owns.
+	owner *Job
 }
 
 // NewTerminal returns a Terminal for device (its name without an
@@ -136,9 +141,46 @@ func (sys *System) Terminal(device string) *Terminal {
 	return sys.terminals[NewTerminal(device, nil, nil).device]
 }
 
+// Attached is the process t is attached to: the one its owner job's
+// holder names (Environment.Attached), whose DCL reads what is typed at
+// t and which t's control keys go to. Nil if no job owns t, or its
+// master is gone.
+func (t *Terminal) Attached(sys *System) *Environment {
+	if t.owner == nil {
+		return nil
+	}
+
+	master, ok := sys.FindProcess(t.owner.MasterPID)
+	if !ok || master.Process.Job != t.owner {
+		return nil
+	}
+
+	return master.Attached()
+}
+
 // Terminal is the terminal env's process reads and writes, or nil if it
 // has none.
 func (env *Environment) Terminal() *Terminal { return env.terminal }
+
+// channelTerminal is the Terminal a $QIO on c, a channel to a terminal
+// device, reaches: that device's, from the System's table. A process on a
+// terminal in no table (one NewEnvironment or NewSubprocess made from
+// streams of its own) has that terminal stand for the console's device,
+// as every terminal was the console before terminals were objects. Nil
+// when the device has no Terminal: no line, so the device is offline.
+func (env *Environment) channelTerminal(c *channel) *Terminal {
+	if c.Device == nil {
+		return env.terminal
+	}
+
+	device := NewTerminal(c.Device.Name, nil, nil).device
+
+	if own := env.terminal; own != nil && own.device == "" && device == consoleDevice {
+		return own
+	}
+
+	return env.System.Terminal(device)
+}
 
 // streamTerminal is the Terminal NewEnvironment and NewSubprocess give a
 // process made with the streams in and out: one of its own, in no

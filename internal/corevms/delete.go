@@ -295,6 +295,12 @@ func (sys *System) returnQuotas(env *Environment) {
 // processes tests make, which share process 1's names.
 func (sys *System) endJob(env *Environment) {
 	p := env.Process
+
+	// The master's terminal is no longer its job's.
+	if t := env.terminal; t != nil && p.Job != nil && p.Owner == 0 && t.owner == p.Job {
+		t.owner = nil
+	}
+
 	if p.Owner != 0 || p.Job == nil || p.Job.MasterPID != p.PID || p.Job.LogicalTable == "" {
 		return
 	}

@@ -9,10 +9,14 @@ import (
 )
 
 // The terminal driver (docs/planning/PHASE-26.md subtask 17): the $QIO functions
-// a terminal (device class DC$_TERM, such as TTA0:) supports. Every
-// terminal is the console: reads come from the console's input stream
-// (the same one DECC$GETS reads, input.go) and writes go to its output
-// stream.
+// a terminal (device class DC$_TERM, such as TTA0:) supports. A channel
+// reaches its device's Terminal (termobj.go, channelTerminal): reads come
+// from that terminal's input stream (the console's is the same one
+// DECC$GETS reads, input.go) and writes go to its output stream. A
+// terminal device with no Terminal has no line: a read or write of it is
+// SS$_DEVOFFLINE (docs/planning/PHASE-141 - multiuser.md, subtask 4;
+// unconfirmed), while its characteristics, kept on the device record, can
+// still be sensed and set.
 //
 // # Reading
 //
@@ -229,6 +233,11 @@ func ttReadPrompt(env *Environment, req *ioRequest) (ioStatus, uint32) {
 func (env *Environment) terminalRead(req *ioRequest, prompt string) (ioStatus, uint32) {
 	buf, size := req.p[0], req.p[1]&0xFFFF
 
+	term := env.channelTerminal(req.channel)
+	if term == nil {
+		return ioStatus{}, ssDevOffline
+	}
+
 	if !env.accessible(buf, size, vm.AccessWrite) {
 		return ioStatus{}, ssAccVio
 	}
@@ -238,7 +247,7 @@ func (env *Environment) terminalRead(req *ioRequest, prompt string) (ioStatus, u
 		return ioStatus{}, ssAccVio
 	}
 
-	r := env.consoleReader()
+	r := term.reader(env.System)
 
 	// A zero time limit means "only what's already typed ahead".
 	pollOnly := req.modified(ioModTimed) && req.p[2] == 0
@@ -250,7 +259,7 @@ func (env *Environment) terminalRead(req *ioRequest, prompt string) (ioStatus, u
 	}
 
 	if pollOnly {
-		env.writeConsole(prompt)
+		term.write(prompt)
 
 		return env.readQIOLine(r, req, &set, true), 0
 	}
@@ -260,7 +269,7 @@ func (env *Environment) terminalRead(req *ioRequest, prompt string) (ioStatus, u
 	ends := func(b byte) bool { return set.has(b) || b == '\n' && set.has(ttCarriageReturn) }
 	read := func(r *bufio.Reader) ioStatus { return env.readQIOLine(r, req, &set, false) }
 
-	if env.queueTerminalRead(req, int(size), prompt, ends, read) {
+	if env.queueTerminalRead(req, term, int(size), prompt, ends, read) {
 		return ioStatus{}, ioPending
 	}
 
@@ -365,10 +374,15 @@ func readTerminalByte(r *bufio.Reader) (byte, error) {
 //	p1  buffer address          p4  carriage control (see terminalText)
 //	p2  number of bytes
 //
-// The bytes are written to the console with the carriage control's
+// The bytes are written to the channel's terminal with the carriage control's
 // prefix and postfix. The IOSB's transfer count is p2.
 func ttWrite(env *Environment, req *ioRequest) (ioStatus, uint32) {
 	size := req.p[1] & 0xFFFF
+
+	term := env.channelTerminal(req.channel)
+	if term == nil {
+		return ioStatus{}, ssDevOffline
+	}
 
 	if !env.accessible(req.p[0], size, vm.AccessRead) {
 		return ioStatus{}, ssAccVio
@@ -379,7 +393,7 @@ func ttWrite(env *Environment, req *ioRequest) (ioStatus, uint32) {
 		return ioStatus{}, ssAccVio
 	}
 
-	env.writeConsole(string(env.terminalText([]byte(data), req.p[3])))
+	term.write(string(env.terminalText([]byte(data), req.p[3])))
 
 	return ioStatus{status: ssNormal, count: uint16(size)}, 0
 }
@@ -444,10 +458,14 @@ func ttSenseMode(env *Environment, req *ioRequest) (ioStatus, uint32) {
 	var data []byte
 
 	if req.modified(ioModTypeahead) {
-		r := env.consoleReader()
-		n := min(r.Buffered(), 0xFFFF)
+		// A terminal with no line has nothing typed ahead.
+		n, first := 0, byte(0)
 
-		first := byte(0)
+		var r *bufio.Reader
+		if term := env.channelTerminal(req.channel); term != nil {
+			r = term.reader(env.System)
+			n = min(r.Buffered(), 0xFFFF)
+		}
 
 		if n > 0 {
 			if peek, err := r.Peek(1); err == nil {

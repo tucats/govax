@@ -574,7 +574,7 @@ then does 147 open a port. 148 to 150 don't depend on each other.
    `Attached`/`giveTerminal`/`returnTerminal` work on the job's Terminal;
    a channel assigned to a terminal device reaches that device's Terminal,
    not the caller's console (`ttdriver.go`), and one that has no line is
-   offline (unconfirmed: the status).
+   offline (unconfirmed: the status). (done 2026-12-05)
 5. **The name from the terminal**: `machine.consoleTerminal`,
    `corevms.nominalTerminal`, and `rms.consoleDeviceName` give way to the
    process's terminal's name; RMS decides "is this the terminal" by device
@@ -809,7 +809,7 @@ The author agreed to every proposed answer, with one change (question 4).
 
 ## Where things stand
 
-Subtasks 1 to 3 done. Next: subtask 4, the holder per terminal.
+Subtasks 1 to 4 done. Next: subtask 5, the name from the terminal.
 
 ## Progress log
 
@@ -868,3 +868,32 @@ Subtasks 1 to 3 done. Next: subtask 4, the holder per terminal.
   first's goes on waiting, the idle wait seeing the second, and the list of
   terminals with reads following both. VAX-VMS-INTERNALS.md's 7.12 says a
   terminal is an object with its own queue. The full suite passes.
+- **2026-12-05** — Subtask 4: the holder per terminal, and channels to
+  their devices. *The holder.* The plan had the holder move onto the
+  Terminal. It stays on the Job instead (`Job.terminal` renamed
+  `Job.holder`), because a job with no terminal, a batch job, still has
+  ATTACH among its processes, and in the multiuser system a terminal and a
+  job are one to one anyway. What is new is the link from the terminal: a
+  Terminal has an `owner`, the job of the first process made on it as a
+  job's master (`NewEnvironmentOn`), cleared when that master is deleted
+  (`endJob`), and `Terminal.Attached` is the process its owner's holder
+  names, which is what subtask 6's interrupt keys need. A detached
+  process `$CREPRC` makes still shares its creator's Terminal object and
+  doesn't own it. *Channels.* A `$QIO` on a terminal channel reaches that
+  device's Terminal (`channelTerminal`): the read, the prompt, the write,
+  the type-ahead count, and the pending read's place (`queueTerminalRead`
+  takes the Terminal, and the queue's prompts, service, and idle wait use
+  the Terminal's own streams rather than the reading process's). A
+  process on a terminal in no table (made from streams by
+  `NewEnvironment` or `NewSubprocess`, as corevms's tests and the
+  console's test processes are) has that terminal stand for the console's
+  device, TTA0, as before. A terminal device with no Terminal is offline:
+  a read or write is SS$_DEVOFFLINE as the `$QIO`'s status, sense and set
+  mode still working on the device record (unconfirmed; DEVIATIONS.md's
+  new Phase 141 entry). That is the one change single-user govax can see,
+  and only for a terminal device DEFINE/DEVICE made beside TTA0. A process
+  with no terminal that assigns TTA0 now reaches the console, where it read
+  nothing and wrote nowhere before; no such process exists outside tests.
+  `TestTerminal_channels` (TTA1's write, read, and queue its own; TTA2
+  offline) and `TestTerminal_attached`. VAX-VMS-INTERNALS.md's 7.12 says
+  both.

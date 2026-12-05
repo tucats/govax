@@ -24,7 +24,7 @@ import (
 //   - When the process that has it is deleted (LOGOUT), it goes back to
 //     that process's parent.
 //
-// govax keeps the holder on the job (Job.terminal; nil for the job's
+// govax keeps the holder on the job (Job.holder; nil for the job's
 // master process). A process that has given the terminal away and waits
 // for it to come back is awaitingTerminal: it is "detached", the only
 // kind of process ATTACH may give the terminal to. Its wait (a SPAWN's,
@@ -57,7 +57,7 @@ func (env *Environment) Attached() *Environment {
 		return env
 	}
 
-	if holder := job.terminal; holder != nil && !holder.Deleted {
+	if holder := job.holder; holder != nil && !holder.Deleted {
 		return holder
 	}
 
@@ -74,7 +74,7 @@ func (env *Environment) holdsTerminal() bool { return env.Attached() == env }
 // giveTerminal attaches env's job's terminal to target, which is told,
 // should it be waiting for it.
 func (env *Environment) giveTerminal(target *Environment) {
-	env.Process.Job.terminal = target
+	env.Process.Job.holder = target
 	target.reportEvent(hibernateBoost)
 }
 
@@ -131,11 +131,11 @@ func (env *Environment) AwaitAttach() (waiting bool, err error) {
 // job's master process when env is the master or has no owner left.
 func (sys *System) returnTerminal(env *Environment) {
 	job := env.Process.Job
-	if job == nil || job.terminal != env {
+	if job == nil || job.holder != env {
 		return
 	}
 
-	job.terminal = nil
+	job.holder = nil
 
 	for pid := env.Process.Owner; pid != 0; {
 		owner, ok := sys.FindProcess(pid)
