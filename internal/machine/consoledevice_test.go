@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/lnm"
 )
 
@@ -72,5 +73,45 @@ func TestSetConsoleDevice(t *testing.T) {
 				t.Errorf("%s = %q; want the process-permanent file on OPA0:", name, got)
 			}
 		}
+	}
+}
+
+// TestHandleAttention_terminal: the engine's attention key is the
+// console's, so the machine offers it as typed at the console's Terminal
+// (PHASE-141, subtask 6); a key typed at another terminal reaches the
+// same hook, with that terminal, when the System offers it.
+func TestHandleAttention_terminal(t *testing.T) {
+	m := NewMachine(&bytes.Buffer{})
+	if err := m.Init(128 * 512); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+
+	if err := m.VMInit(20, 20, 0, 2, 2, 2, 2, 8); err != nil {
+		t.Fatalf("VMInit: %v", err)
+	}
+
+	var offered []string
+
+	m.Hooks.HandleAttention = func(t *corevms.Terminal, _ byte) bool {
+		offered = append(offered, t.Device())
+
+		return true
+	}
+
+	if !m.HandleAttention(corevms.AttentionCtrlC) {
+		t.Fatal("the hook's answer wasn't the machine's")
+	}
+
+	sys := m.ProcessOne().System
+	tta1 := corevms.NewTerminal("TTA1", nil, nil)
+	sys.AddTerminal(tta1)
+	tta1.Interrupt(corevms.AttentionCtrlY)
+
+	if !sys.TerminalAttention(tta1, corevms.AttentionCtrlY) {
+		t.Fatal("the System's hook didn't answer as the machine's")
+	}
+
+	if len(offered) != 2 || offered[0] != "TTA0" || offered[1] != "TTA1" {
+		t.Errorf("offered %q; want TTA0, then TTA1", offered)
 	}
 }

@@ -29,7 +29,7 @@ func TestCtrlCAST(t *testing.T) {
 	env, _, _, ch := qioFixture(t, "")
 
 	// Nothing enabled: the key isn't taken.
-	if env.Attention(AttentionCtrlC) {
+	if env.Attention(nil, AttentionCtrlC) {
 		t.Fatal("CTRL/C taken with no AST enabled")
 	}
 
@@ -37,7 +37,7 @@ func TestCtrlCAST(t *testing.T) {
 	setMode(env, registers.User, registers.User, 0x8000)
 	enableAST(t, env, ch, fnCtrlCAST, 0x4000, 5, uint32(registers.Kernel))
 
-	if !env.Attention(AttentionCtrlC) {
+	if !env.Attention(nil, AttentionCtrlC) {
 		t.Fatal("CTRL/C not taken with an AST enabled")
 	}
 
@@ -47,14 +47,14 @@ func TestCtrlCAST(t *testing.T) {
 	}
 
 	// One-shot: the next CTRL/C isn't taken.
-	if env.Attention(AttentionCtrlC) || env.AttentionASTs() != 0 {
+	if env.Attention(nil, AttentionCtrlC) || env.AttentionASTs() != 0 {
 		t.Error("the CTRL/C AST stayed enabled after delivery")
 	}
 
 	// A CTRL/C AST doesn't catch CTRL/Y.
 	enableAST(t, env, ch, fnCtrlCAST, 0x4000, 5, 0)
 
-	if env.Attention(AttentionCtrlY) {
+	if env.Attention(nil, AttentionCtrlY) {
 		t.Error("CTRL/Y taken by a CTRL/C AST")
 	}
 }
@@ -65,7 +65,7 @@ func TestCtrlYAST(t *testing.T) {
 	enableAST(t, env, ch, fnCtrlYAST, 0x5000, 9, 0)
 
 	// With no CTRL/C AST, CTRL/C acts as CTRL/Y.
-	if !env.Attention(AttentionCtrlC) {
+	if !env.Attention(nil, AttentionCtrlC) {
 		t.Fatal("CTRL/C not taken by the CTRL/Y AST")
 	}
 
@@ -78,7 +78,7 @@ func TestCtrlYAST(t *testing.T) {
 	enableAST(t, env, ch, fnCtrlCAST, 0x4000, 1, 0)
 	enableAST(t, env, ch, fnCtrlYAST, 0x5000, 2, 0)
 
-	if !env.Attention(AttentionCtrlY) {
+	if !env.Attention(nil, AttentionCtrlY) {
 		t.Fatal("CTRL/Y not taken")
 	}
 
@@ -101,7 +101,7 @@ func TestAttentionAST_requests(t *testing.T) {
 	enableAST(t, env, ch, fnCtrlCAST, 0x4100, 2, 0)
 	enableAST(t, env, ch2, fnCtrlCAST, 0x4200, 3, 0)
 
-	if !env.Attention(AttentionCtrlC) {
+	if !env.Attention(nil, AttentionCtrlC) {
 		t.Fatal("CTRL/C not taken")
 	}
 

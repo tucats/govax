@@ -218,6 +218,7 @@ func (sys *System) pollEvents() {
 
 	sys.checkDeadlocks()
 	sys.serviceTerminals()
+	sys.offerInterrupts()
 	sys.pollQueueTimer()
 	sys.pollSyncWaits()
 

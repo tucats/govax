@@ -44,6 +44,10 @@ import "github.com/tucats/govax/internal/sched"
 type attentionAST struct {
 	key     byte   // AttentionCtrlC or AttentionCtrlY
 	channel uint16 // the channel it was requested on
+
+	// terminal is the Terminal the channel reaches (channelTerminal):
+	// the key must be typed there. Nil for a device with no line.
+	terminal *Terminal
 	routine uint32
 	param   uint32
 	mode    uint32
@@ -61,11 +65,13 @@ const (
 // armAttentionAST records an AST request for key on channel: routine
 // with param, delivered in mode. It replaces the channel's earlier
 // request for the same key. routine 0 just cancels that request.
-func (env *Environment) armAttentionAST(key byte, channel uint16, routine, param, mode uint32) {
-	env.disarmAttentionASTs(func(a attentionAST) bool { return a.key == key && a.channel == channel })
+func (env *Environment) armAttentionAST(key byte, c *channel, routine, param, mode uint32) {
+	env.disarmAttentionASTs(func(a attentionAST) bool { return a.key == key && a.channel == c.Number })
 
 	if routine != 0 {
-		env.attentionASTs = append(env.attentionASTs, attentionAST{key: key, channel: channel, routine: routine, param: param, mode: mode})
+		env.attentionASTs = append(env.attentionASTs, attentionAST{
+			key: key, channel: c.Number, terminal: env.channelTerminal(c), routine: routine, param: param, mode: mode,
+		})
 	}
 }
 
@@ -87,25 +93,27 @@ func (env *Environment) disarmChannel(channel uint16) {
 	env.disarmAttentionASTs(func(a attentionAST) bool { return a.channel == channel })
 }
 
-// Attention is the engine's question when the user types key (CTRL/C or
-// CTRL/Y) at the terminal: does the program take it? If it has ASTs
-// enabled for the key — or, for CTRL/C with none, for CTRL/Y — they are
-// queued and disabled (they're one-shot), and Attention returns true.
-// Otherwise it returns false and the machine stops, as it always has.
-func (env *Environment) Attention(key byte) bool {
-	if key == AttentionCtrlC && env.deliverAttentionASTs(AttentionCtrlC) {
+// Attention is the question when the user types key (CTRL/C or CTRL/Y)
+// at the terminal t (nil: at any terminal): does the program take it? If
+// it has ASTs enabled for the key on a channel to t, or, for CTRL/C with
+// none, for CTRL/Y, they are queued and disabled (they're one-shot), and
+// Attention returns true. Otherwise it returns false: the machine stops,
+// or the terminal's command interpreter acts.
+func (env *Environment) Attention(t *Terminal, key byte) bool {
+	if key == AttentionCtrlC && env.deliverAttentionASTs(t, AttentionCtrlC) {
 		return true
 	}
 
-	return env.deliverAttentionASTs(AttentionCtrlY)
+	return env.deliverAttentionASTs(t, AttentionCtrlY)
 }
 
-// AttentionAny is Attention for the whole system (docs/planning/PHASE-46.md,
-// subtask 7): the key goes to the process that enabled an AST for it,
-// first the running one (current), then the others in PID order; one
+// AttentionAt is Attention for the whole system (docs/planning/PHASE-46.md,
+// subtask 7; PHASE-141, subtask 6): a key typed at the terminal t goes to
+// the process that enabled an AST for it on a channel to t, first the
+// running one (current, or nil), then the others in PID order; one
 // waiting (for a terminal line, say) is told at once, so it runs its AST.
-// It returns false, and the machine stops, if no process takes it.
-func (sys *System) AttentionAny(current *Environment, key byte) bool {
+// It returns false if no process takes it.
+func (sys *System) AttentionAt(t *Terminal, current *Environment, key byte) bool {
 	envs := []*Environment{current}
 
 	for _, e := range sys.procs.slots {
@@ -115,7 +123,7 @@ func (sys *System) AttentionAny(current *Environment, key byte) bool {
 	}
 
 	for _, e := range envs {
-		if e == nil || e.Deleted || !e.Attention(key) {
+		if e == nil || e.Deleted || !e.Attention(t, key) {
 			continue
 		}
 
@@ -129,13 +137,29 @@ func (sys *System) AttentionAny(current *Environment, key byte) bool {
 	return false
 }
 
-// deliverAttentionASTs queues and removes every request for key,
-// reporting whether there were any.
-func (env *Environment) deliverAttentionASTs(key byte) bool {
+// typedAt reports whether a, an AST request, is for keys typed at t: its
+// channel reaches t, or t is nil (any terminal). A channel of a process
+// on a terminal in no table reaches that terminal, which stands for the
+// console's (channelTerminal), so its request is the console's too.
+func (sys *System) typedAt(a attentionAST, t *Terminal) bool {
+	switch {
+	case t == nil || a.terminal == t:
+		return true
+	case a.terminal == nil || a.terminal.device != "":
+		return false
+	}
+
+	return t.device == sys.ConsoleDevice()
+}
+
+// deliverAttentionASTs queues and removes every request for key typed at
+// t, reporting whether there were any.
+func (env *Environment) deliverAttentionASTs(t *Terminal, key byte) bool {
+	match := func(a attentionAST) bool { return a.key == key && env.System.typedAt(a, t) }
 	found := false
 
 	for _, a := range env.attentionASTs {
-		if a.key == key {
+		if match(a) {
 			env.queueAST(a.routine, a.param, a.mode)
 
 			found = true
@@ -143,7 +167,7 @@ func (env *Environment) deliverAttentionASTs(key byte) bool {
 	}
 
 	if found {
-		env.disarmAttentionASTs(func(a attentionAST) bool { return a.key == key })
+		env.disarmAttentionASTs(match)
 	}
 
 	return found

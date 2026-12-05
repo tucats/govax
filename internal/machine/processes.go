@@ -89,3 +89,15 @@ func (m *Machine) ProcessPC(env *corevms.Environment) uint32 {
 
 	return pcb.PC
 }
+
+// AttentionASTs offers key, an interrupt key typed at the terminal t, to
+// the Ctrl/C and Ctrl/Y ASTs enabled on channels to t, the running
+// process's first (corevms.System.AttentionAt), reporting whether one
+// took it. False with no System yet.
+func (m *Machine) AttentionASTs(t *corevms.Terminal, key byte) bool {
+	if m.processOne == nil {
+		return false
+	}
+
+	return m.processOne.System.AttentionAt(t, m.RunningProcess(), key)
+}

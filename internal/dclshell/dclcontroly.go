@@ -173,18 +173,27 @@ func (c *Interpreter) attachedCLI() *subprocessCLI {
 	return nil
 }
 
-// HandleAttention makes Console a cpu.AttentionHandler: an attention key
-// typed while a program runs is offered first to the running process,
-// whose Ctrl/C or Ctrl/Y AST may take it (docs/planning/PHASE-26.md, subtask 27).
+// HandleAttention is the machine's Hooks.HandleAttention: an attention
+// key typed at the terminal t. One typed at the console while a program
+// runs is offered first to the Ctrl/C and Ctrl/Y ASTs enabled on
+// channels to the console, the running process's first
+// (docs/planning/PHASE-26.md, subtask 27). One typed at another terminal
+// goes only to its ASTs: no DCL reads another terminal yet
+// (docs/planning/PHASE-141 - multiuser.md, subtask 6), so one they don't
+// take is left pending on the terminal.
 // Otherwise, with SET NOCONTROL=Y in effect, the key is ignored; in a
 // command procedure, it is DCL's Ctrl/Y: with no ON CONTROL_Y at any
 // level, the Ctrl/Y level is read now, with the image paused, and
 // CONTINUE lets it go on; anything else stops the image, and the
 // procedure's loop takes the action when the command has returned
 // (takeControlY).
-func (c *Interpreter) HandleAttention(key byte) bool {
-	if env := c.machine.RunningProcess(); env != nil && env.AttentionAny(env, key) {
+func (c *Interpreter) HandleAttention(t *corevms.Terminal, key byte) bool {
+	if c.machine.AttentionASTs(t, key) {
 		return true
+	}
+
+	if one := c.machine.ProcessOne(); t != nil && one != nil && t != one.System.ConsoleTerminal() {
+		return false
 	}
 
 	if !c.terminalControlY() {

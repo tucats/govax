@@ -1,6 +1,7 @@
 package machine
 
 import (
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
 )
 
@@ -92,7 +93,14 @@ func (m *Machine) RequestQuit() {
 }
 
 // HandleAttention makes Machine a cpu.AttentionHandler: an attention key
-// typed while the machine runs goes to Hooks.HandleAttention.
+// typed while the machine runs goes to Hooks.HandleAttention. The
+// engine's key is the console's (cmd/govax reads the console), so it's
+// offered as typed at the console's Terminal.
 func (m *Machine) HandleAttention(key byte) bool {
-	return m.Hooks.HandleAttention(key)
+	var t *corevms.Terminal
+	if m.processOne != nil {
+		t = m.processOne.System.ConsoleTerminal()
+	}
+
+	return m.Hooks.HandleAttention(t, key)
 }

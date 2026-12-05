@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"sync/atomic"
 
 	"github.com/tucats/govax/internal/cpu"
 	iodev "github.com/tucats/govax/internal/io"
@@ -257,6 +258,18 @@ type System struct {
 	// consoleName is the console terminal's device name, "" for the
 	// default, TTA0 (SetConsoleDevice, termobj.go).
 	consoleName string
+
+	// interruptNoted is set when an interrupt key is typed at a terminal
+	// in the table (Terminal.Interrupt), from any goroutine, and cleared
+	// by the look that offers it (offerInterrupts).
+	interruptNoted atomic.Bool
+
+	// TerminalAttention, if set, is offered an interrupt key typed at a
+	// terminal t (Terminal.Interrupt): it returns true if something took
+	// it (a process's Ctrl/C or Ctrl/Y AST, or a command interpreter).
+	// Unset, the key goes to the ASTs enabled for it (AttentionAt). The
+	// machine sets it to its Hooks.HandleAttention.
+	TerminalAttention func(t *Terminal, key byte) bool
 }
 
 // NewSystem returns a new System driving cpu and mem, sharing devices and

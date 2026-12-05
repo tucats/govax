@@ -3,7 +3,10 @@ package corevms
 import (
 	"bufio"
 	"io"
+	"maps"
+	"slices"
 	"strings"
+	"sync/atomic"
 
 	iodev "github.com/tucats/govax/internal/io"
 )
@@ -60,6 +63,19 @@ type Terminal struct {
 	// process made on it as a job's master (NewEnvironmentOn), until that
 	// process is deleted. Nil for a terminal no job owns.
 	owner *Job
+
+	// sys is the System whose table the terminal is in (AddTerminal),
+	// told when an interrupt key is typed at it; nil for one in none.
+	sys *System
+
+	// noted is the interrupt key (Ctrl/C or Ctrl/Y) typed at the terminal
+	// and not yet offered to its processes; pending one that was offered
+	// and that nobody took, left for the command interpreter of the
+	// process the terminal is attached to (TakeInterrupt). Both are
+	// atomic: a key is noted on the goroutine that reads the terminal's
+	// line (Interrupt).
+	noted   atomic.Uint32
+	pending atomic.Uint32
 }
 
 // NewTerminal returns a Terminal for device (its name without an
@@ -155,8 +171,68 @@ func (sys *System) AddTerminal(t *Terminal) {
 		sys.terminals = map[string]*Terminal{}
 	}
 
+	t.sys = sys
 	sys.terminals[t.device] = t
 }
+
+// Interrupt notes that key, Ctrl/C or Ctrl/Y (AttentionCtrlC,
+// AttentionCtrlY), was typed at t, in place of any key noted and not yet
+// offered, and tells t's System, whose next look at its terminals offers
+// it (offerInterrupts). Safe to call from any goroutine. The console's
+// keys in single-user govax go to the engine instead
+// (cpu.Engine.AttentionKey), which offers them through the machine.
+func (t *Terminal) Interrupt(key byte) {
+	t.noted.Store(uint32(key))
+
+	if t.sys != nil {
+		t.sys.interruptNoted.Store(true)
+	}
+}
+
+// PendingInterrupt is the interrupt key typed at t that was offered to
+// its processes and that none took, or 0.
+func (t *Terminal) PendingInterrupt() byte { return byte(t.pending.Load()) }
+
+// TakeInterrupt is PendingInterrupt, which it forgets: the command
+// interpreter of the process t is attached to has acted on it.
+func (t *Terminal) TakeInterrupt() byte { return byte(t.pending.Swap(0)) }
+
+// offerInterrupts offers each interrupt key noted at a terminal since the
+// last look, in the order of the terminals' names, to the processes that
+// may take it (System.TerminalAttention, or, with none, the ASTs enabled
+// for it: AttentionAt). A key nobody takes is left pending for the
+// terminal's command interpreter. It costs one atomic load when no key
+// was typed.
+func (sys *System) offerInterrupts() {
+	if !sys.interruptNoted.Swap(false) {
+		return
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(sys.terminals)) {
+		t := sys.terminals[name]
+
+		key := byte(t.noted.Swap(0))
+		if key == 0 {
+			continue
+		}
+
+		taken := false
+		if sys.TerminalAttention != nil {
+			taken = sys.TerminalAttention(t, key)
+		} else {
+			taken = sys.AttentionAt(t, nil, key)
+		}
+
+		if !taken {
+			t.pending.Store(uint32(key))
+		}
+	}
+}
+
+// ConsoleTerminal is the console's Terminal, the one in sys's table under
+// its console's device name (ConsoleDevice), or nil before process 1's
+// is made.
+func (sys *System) ConsoleTerminal() *Terminal { return sys.Terminal(sys.ConsoleDevice()) }
 
 // Terminal is the Terminal of device (a name such as "TTA0", "_TTA0:", or
 // "tta0:"), or nil if sys has none of that name.

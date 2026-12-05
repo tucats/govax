@@ -585,7 +585,7 @@ func setTerminalCharacteristics(d *iodev.Device, data []byte) {
 // replacing any this channel enabled before (ctrlast.go).
 func (env *Environment) ttAttentionAST(req *ioRequest, key byte) (ioStatus, uint32) {
 	mode := max(req.p[2]&3, uint32(env.cpu.PSL().CurMod()))
-	env.armAttentionAST(key, req.channel.Number, req.p[0], req.p[1], mode)
+	env.armAttentionAST(key, req.channel, req.p[0], req.p[1], mode)
 
 	return ioStatus{status: ssNormal}, 0
 }

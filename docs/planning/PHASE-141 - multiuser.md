@@ -584,7 +584,7 @@ then does 147 open a port. 148 to 150 don't depend on each other.
 6. **The interrupt key per terminal**: Ctrl/C and Ctrl/Y are noted on the
    Terminal they were typed at and offered to its attached process; the
    engine's single key remains as the console's way to stop a run in
-   single-user mode. `HandleAttention` takes the terminal.
+   single-user mode. `HandleAttention` takes the terminal. (done 2026-12-05)
 7. **`Line`**: the interface a Terminal talks to (read what has come
    without waiting, write, size, type, hang up, the wake-up), the host
    terminal's implementation over `attentionStdin` and `promptOutput`, and
@@ -809,7 +809,7 @@ The author agreed to every proposed answer, with one change (question 4).
 
 ## Where things stand
 
-Subtasks 1 to 5 done. Next: subtask 6, the interrupt key per terminal.
+Subtasks 1 to 6 done. Next: subtask 7, `Line`.
 Left for Phase 145: STARTUP.COM defines the console's device record as
 `tta0`; a console named OPA0 needs its record defined (the test defines
 it itself).
@@ -928,3 +928,33 @@ it itself).
   `TestSetConsoleDevice` (machine: process 1 on OPA0 through two INITs).
   VAX-VMS-INTERNALS.md's 7.12 says where the name comes from. Nothing an
   oracle sees moves; the full suite passes.
+- **2026-12-05** — Subtask 6: the interrupt key per terminal. A Terminal
+  notes a Ctrl/C or Ctrl/Y typed at it (`Terminal.Interrupt`, safe from
+  any goroutine: two atomics on the Terminal and a flag on the System,
+  `interruptNoted`). The scheduler's look before each choice
+  (`pollEvents`) offers each noted key once (`offerInterrupts`, in the
+  order of the terminals' names, one atomic load when none was typed) to
+  the System's `TerminalAttention`, which the machine sets to its
+  `Hooks.HandleAttention`; a key nobody takes is left pending on the
+  Terminal for the command interpreter of the process it is attached to
+  (`PendingInterrupt`, `TakeInterrupt`), which Phase 144's interactive
+  processes will read. A Ctrl/C or Ctrl/Y AST now remembers the Terminal
+  its channel reaches, and a key goes only to the ASTs enabled on
+  channels to the terminal it was typed at (`System.AttentionAt`, which
+  replaces `AttentionAny`; `Environment.Attention` takes the terminal,
+  nil for any). A process on a terminal in no table has its channels to
+  the console's device reach the console's keys, as before.
+  `Hooks.HandleAttention` takes the terminal: the engine's key stays the
+  console's way to stop a run, and `Machine.HandleAttention`, the
+  engine's handler, offers it as typed at the console's Terminal
+  (`System.ConsoleTerminal`). DCL's `HandleAttention` acts on the
+  console's keys as before and gives another terminal's only to its
+  ASTs, no DCL reading another terminal yet. One change single-user govax
+  could see: an AST enabled on a channel to a terminal device DEFINE/DEVICE
+  made beside TTA0 no longer takes the console's keys, as on VMS, where
+  a key goes to the terminal it was typed at. `TestTerminal_interrupts`
+  (corevms, with `-race`: a key from another goroutine, TTA1's AST and not
+  the console's, a key left pending once, the console's key reaching a
+  process on a terminal in no table, the hook) and
+  `TestHandleAttention_terminal` (machine). VAX-VMS-INTERNALS.md's 7.12
+  says it. The full suite passes.

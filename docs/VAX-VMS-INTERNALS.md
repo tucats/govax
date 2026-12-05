@@ -3012,6 +3012,17 @@ whether a device is a terminal and whether it is the process's own: its
 own is the one `$OPEN` and `$CREATE` bind to the process's terminal
 stream, and `$RENAME` refuses any terminal.
 
+**Interrupt keys belong to a terminal.** A Ctrl/C or Ctrl/Y AST a program
+enables (IO$_SETMODE with IO$M_CTRLCAST or IO$M_CTRLYAST) is on a channel,
+and so on the terminal the channel reaches; a key typed at a terminal goes
+only to the ASTs enabled on channels to it (`System.AttentionAt`). The
+console's keys reach the engine, which offers them while a program runs
+(`Machine.HandleAttention`), and stop the run if nothing takes them.
+Another terminal's key is noted on its Terminal (`Terminal.Interrupt`,
+from whatever goroutine reads its line) and offered at the scheduler's
+next look; one nothing takes waits on the Terminal for the command
+interpreter of the process the terminal is attached to.
+
 **Lending the CPU.** Process 1's DCL is Go that runs while the machine is
 stopped, so without help a subprocess spawned with /NOWAIT would run only
 during process 1's next RUN. On VMS the two take turns. So after each DCL

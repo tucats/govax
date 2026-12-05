@@ -309,3 +309,94 @@ func TestTerminal_consoleName(t *testing.T) {
 		t.Error("stream process: OPA0 isn't its own terminal")
 	}
 }
+
+// TestTerminal_interrupts: an interrupt key is noted on the terminal it
+// was typed at (PHASE-141, subtask 6), from any goroutine, and the
+// scheduler's next look offers it once to the ASTs enabled on channels to
+// that terminal, and to no other terminal's. One nobody takes is left
+// pending for the terminal's command interpreter. A process on a
+// terminal in no table has its channels to TTA0 reach the console's. The
+// System's TerminalAttention, when set, is what's offered the key.
+func TestTerminal_interrupts(t *testing.T) {
+	env, _, a, ch0 := qioFixture(t, "")
+	withScheduler(env)
+
+	console := env.NewConsoleTerminal(nil, nil)
+	tta1 := NewTerminal("TTA1", nil, &bytes.Buffer{})
+	env.AddTerminal(tta1)
+	defineTestDevice(env, "TTA1", iodev.DeviceClassTT)
+
+	ch1 := assignCall(t, env, a, "TTA1", uint32(registers.User))
+
+	enableAST(t, env, ch0, fnCtrlCAST, 0x4000, 0, 0)
+	enableAST(t, env, ch1, fnCtrlCAST, 0x4100, 1, 0)
+
+	routines := func() []uint32 {
+		var r []uint32
+		for _, q := range queuedASTs(env) {
+			r = append(r, q.routine)
+		}
+
+		env.Process.ast.queue = nil
+
+		return r
+	}
+
+	// Typed at TTA1, on another goroutine: TTA1's AST, not the console's.
+	done := make(chan struct{})
+
+	go func() {
+		tta1.Interrupt(AttentionCtrlC)
+		close(done)
+	}()
+	<-done
+
+	env.pollEvents()
+
+	if got := routines(); len(got) != 1 || got[0] != 0x4100 || env.AttentionASTs() != 1 {
+		t.Fatalf("queued %X, %d left; want TTA1's AST, the console's left", got, env.AttentionASTs())
+	}
+
+	if tta1.PendingInterrupt() != 0 {
+		t.Errorf("TTA1 has %#x pending; want the key taken", tta1.PendingInterrupt())
+	}
+
+	// A Ctrl/Y nobody takes at TTA1 is left pending, offered only once.
+	tta1.Interrupt(AttentionCtrlY)
+	env.pollEvents()
+	env.pollEvents()
+
+	if got := routines(); len(got) != 0 || env.AttentionASTs() != 1 {
+		t.Errorf("queued %X, %d left; want nothing, the console's left", got, env.AttentionASTs())
+	}
+
+	if tta1.TakeInterrupt() != AttentionCtrlY || tta1.TakeInterrupt() != 0 {
+		t.Error("TTA1's Ctrl/Y wasn't left pending, once")
+	}
+
+	// The console's key reaches the AST its process enabled on TTA0,
+	// though its own terminal is in no table.
+	if !env.AttentionAt(console, env, AttentionCtrlC) {
+		t.Fatal("the console's Ctrl/C wasn't taken")
+	}
+
+	if got := routines(); len(got) != 1 || got[0] != 0x4000 {
+		t.Errorf("queued %X; want the console's AST", got)
+	}
+
+	// The System's hook is offered the key, with its terminal.
+	var offered *Terminal
+
+	env.TerminalAttention = func(t *Terminal, key byte) bool {
+		offered = t
+
+		return key == AttentionCtrlY
+	}
+
+	tta1.Interrupt(AttentionCtrlY)
+	env.pollEvents()
+
+	if offered != tta1 || tta1.PendingInterrupt() != 0 {
+		t.Errorf("hook offered %v, TTA1 pending %#x; want TTA1, taken", offered, tta1.PendingInterrupt())
+	}
+}

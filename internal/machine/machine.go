@@ -338,10 +338,14 @@ type Hooks struct {
 	RequestQuit func()
 
 	// HandleAttention is offered an attention key (Ctrl/C, Ctrl/Y) typed
-	// while the machine runs (cpu.AttentionHandler), returning true if
-	// it has dealt with it. Without one, the key is the running
-	// process's (its Ctrl/C or Ctrl/Y AST), or else stops the machine.
-	HandleAttention func(key byte) bool
+	// at the terminal t: the console's, while the machine runs
+	// (cpu.AttentionHandler), or another, at the scheduler's next look
+	// (corevms.System.TerminalAttention). It returns true if it has dealt
+	// with the key. The machine's own gives it to the ASTs enabled for it
+	// on channels to t, the running process's first; a console key none
+	// takes stops the machine, and another terminal's is left pending on
+	// it.
+	HandleAttention func(t *corevms.Terminal, key byte) bool
 
 	// LibraryDir is the host directory of VMS's library files, where a
 	// shareable image is looked for after the volumes (ImageLocator); nil
@@ -413,10 +417,8 @@ func NewMachine(out io.Writer) *Machine {
 			return env
 		},
 		Input: func() io.Reader { return nil },
-		HandleAttention: func(key byte) bool {
-			env := c.RunningProcess()
-
-			return env != nil && env.AttentionAny(env, key)
+		HandleAttention: func(t *corevms.Terminal, key byte) bool {
+			return c.AttentionASTs(t, key)
 		},
 	}
 
@@ -521,6 +523,10 @@ func (m *Machine) newRTL() *corevms.Environment {
 	// A process $CREPRC creates activates its image with the console's
 	// image activator (docs/planning/PHASE-45.md, subtask 5).
 	sys.ActivateImage = m.ActivateCreatedImage
+
+	// An interrupt key typed at a terminal other than the console (the
+	// engine's key is the console's) is offered as the console's is.
+	sys.TerminalAttention = func(t *corevms.Terminal, key byte) bool { return m.Hooks.HandleAttention(t, key) }
 
 	// A deleted process's image state goes with it (docs/planning/PHASE-45.md,
 	// subtask 6), and so does whatever the console keeps for it.
