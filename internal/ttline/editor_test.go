@@ -183,6 +183,11 @@ func TestEditingTerminators(t *testing.T) {
 		{name: "F6", p: edited(), setup: "ab", keys: "\x1b[17~",
 			result: &Result{Line: []byte("ab"), Terminator: []byte("\x1b[17~"), Reason: Interrupt}},
 		{name: "an escape sequence", p: edited(), setup: "ab", keys: "\x1bOP", result: ended("ab", "\x1bOP")},
+		{name: "an escape sequence dropped", p: with(func(p *Params) { p.DropSequences = true }), setup: "ab",
+			keys: "\x1bOPc", line: "abc", cursor: 3, echo: "c"},
+		{name: "an escape sequence, ESCAPE over DropSequences", p: with(func(p *Params) {
+			p.DropSequences, p.Escape = true, true
+		}), setup: "ab", keys: "\x1bOP", result: ended("ab", "\x1bOP")},
 		{name: "an 8-bit escape sequence", p: edited(), keys: "\x9bA", line: "a"[:0], cursor: 0},
 		{name: "a terminator of the read's own", p: with(func(p *Params) { p.Terminators = &ctrlK }),
 			setup: "ab", keys: "\x0b", result: ended("ab", "\x0b")},

@@ -47,8 +47,14 @@ type Params struct {
 
 	// Escape makes an escape sequence end the line (IO$M_ESCAPE,
 	// TT$M_ESCAPE). With line editing on, one that is not an editing key
-	// ends it anyway.
+	// ends it anyway, unless DropSequences.
 	Escape bool
+
+	// DropSequences drops an escape sequence that is not an editing key,
+	// with line editing on, instead of ending the line with it: for a
+	// caller that hands on cooked lines, which can't end in one (the
+	// Windows console's programs' reads). Escape overrides it.
+	DropSequences bool
 
 	// Upcase stores and echoes lowercase letters as uppercase
 	// (IO$M_CVTLOW, SET TERMINAL/NOLOWERCASE).
@@ -492,7 +498,7 @@ func (e *Editor) sequence(seq []byte) {
 		}
 	}
 
-	if e.editing || e.p.Escape {
+	if e.editing && !e.p.DropSequences || e.p.Escape {
 		e.finish(seq, Terminated)
 	}
 

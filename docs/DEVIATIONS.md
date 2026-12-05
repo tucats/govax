@@ -2535,4 +2535,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     uppercase too, as the I/O manual's output formatting says. With PASTHRU a write
     is not formatted and a read's line is not shown again after a breakthrough; its
     keys are data, but the read's terminators still end it.
+  - The Windows console's programs' reads (`cmd/govax/linediscipline.go`, subtask 7),
+    edited by `ttline` with line editing on: an escape sequence that is no editing key
+    is dropped rather than ending the line, since the pump takes cooked lines. The
+    editor knows neither the console's width nor the column the program's prompt left
+    the cursor in, so it doesn't wrap; the console wraps a long line, and the cursor
+    can't be moved back over the wrap. With SET TERMINAL/NOECHO the line isn't edited
+    and a control key of the default terminator set ends it, given on with a newline.
+    Not yet run on Windows (checked there by the author once pushed).
 - **Status**: open.

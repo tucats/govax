@@ -4,7 +4,8 @@ import (
 	"io"
 	"sync"
 	"sync/atomic"
-	"unicode/utf8"
+
+	"github.com/tucats/govax/internal/ttline"
 )
 
 // lineDiscipline is the line editing and echo a terminal driver does for a
@@ -16,6 +17,15 @@ import (
 // line. A Windows console can't be switched under a read that is waiting,
 // so govax never switches it, and does the cooked mode's work here.
 //
+// The editing is VMS's: each line is edited by internal/ttline, the line
+// editor govax's driven terminals use, with line editing on, no length
+// limit, and the one-line recall VMS's driver gives a program's read
+// (Up or Ctrl/B brings back the last line read). So a program's read at
+// the Windows console has VMS's editing keys: the arrows, Ctrl/A (insert
+// or overstrike), Ctrl/E, Ctrl/H (the line's start, not an erase), Ctrl/J
+// (a word), DEL, Ctrl/U, Ctrl/R, Ctrl/V, Tab (docs/planning/PHASE-143 -
+// terminal line editing.md, Decision 14).
+//
 // It reads the keys, as bytes, from source, and gives attentionStdin's
 // pump exactly the reads a cooked Unix terminal gives it, so the pump
 // treats both hosts alike:
@@ -24,21 +34,30 @@ import (
 //     is echoed as a new line.
 //   - CTRL/Z after some text ends the line without a newline: one read of
 //     the text alone. CTRL/Z on an empty line is a read of nothing, with
-//     io.EOF. (The pump makes VMS's CTRL/Z of both, as on Unix.)
-//   - DEL or Backspace erases the last character typed, and CTRL/U the
-//     whole line, on the screen too.
-//   - CTRL/C and CTRL/Y are passed on at once, each a read of its own, and
-//     the line typed so far is dropped, as a Unix terminal's interrupt
-//     drops it. (The pump takes them as the keys, where Unix makes them
-//     signals.)
-//   - Printable characters, UTF-8 too, are kept and echoed. Other control
-//     characters are kept and not echoed. An escape sequence (an arrow
-//     key's) is dropped: there's no cursor to move in a line being typed
-//     this way.
+//     io.EOF. (The pump makes VMS's CTRL/Z of both, as on Unix, and echoes
+//     *Exit* itself: the editor's echo of it is dropped.)
+//   - CTRL/C and CTRL/Y (and F6, which is CTRL/C) are passed on at once,
+//     each a read of its own, and the line typed so far is dropped, as a
+//     Unix terminal's interrupt drops it. (The pump takes them as the
+//     keys, where Unix makes them signals.)
+//   - Other control keys that edit nothing are ignored, as VMS ignores
+//     them with line editing on; so is an escape sequence that is no
+//     editing key (ttline.Params.DropSequences): a cooked line can't end
+//     in one.
+//   - With the echo off (SET TERMINAL/NOECHO) the line isn't edited, as
+//     VMS's NOECHO read isn't: DEL, Ctrl/U, and Ctrl/R still act, and any
+//     other control key ends the line, as a terminator of VMS's default
+//     set, given on with a newline. Return's new line is echoed, as ECHONL
+//     does on Unix.
+//
+// The console's width isn't known to the discipline, nor the column the
+// program's prompt left the cursor in, so a line isn't wrapped by the
+// editor: the console wraps it, and the cursor can't be moved back over
+// the wrap.
 //
 // While readline reads a command line (atPrompt), every byte is passed on
 // as it comes, with no editing and no echo: readline does both. A line
-// half typed when the prompt starts is passed on then, as raw bytes, as a
+// half typed when the prompt starts is passed on then, as it stands, as a
 // Unix terminal's waiting characters are when readline makes it raw.
 type lineDiscipline struct {
 	// source gives the keys. A Read that returns nothing and no error
@@ -53,14 +72,20 @@ type lineDiscipline struct {
 	echo io.Writer
 
 	// noEcho is set while the echo is off (SET TERMINAL/NOECHO): nothing
-	// typed is echoed but Return's new line.
+	// typed is echoed but Return's new line. It is read when a line
+	// starts.
 	noEcho atomic.Bool
 
 	// mu is held by Read: one read at a time.
 	mu sync.Mutex
 
-	// line is the line being typed, not yet given to a reader.
-	line []byte
+	// editor is the line being typed, nil before its first key;
+	// lineNoEcho, whether the echo was off when it started.
+	editor     *ttline.Editor
+	lineNoEcho bool
+
+	// last is the last line read, for the editor's recall.
+	last string
 
 	// ready is what the next Read returns; eof says it returns io.EOF
 	// with nothing (CTRL/Z on an empty line).
@@ -70,24 +95,12 @@ type lineDiscipline struct {
 	// raw is keys read from source and not yet handled: what followed
 	// the key that ended a read.
 	raw []byte
-
-	// escape is the state of an escape sequence being dropped.
-	escape escapeState
 }
 
-// escapeState is where the discipline is in an escape sequence it drops.
-type escapeState int
-
-const (
-	escNone     escapeState = iota
-	escStarted              // ESC seen
-	escSequence             // ESC [ or ESC O seen: until the final byte
-)
-
-// The keys the discipline edits with, besides the VMS control keys.
+// Keys named here and in consolekeys.go, besides the VMS control keys.
 const (
 	charBackspace = 0x08
-	charCtrlU     = 0x15
+	charCR        = '\r'
 	charEscape    = 0x1B
 	charDEL       = 0x7F
 )
@@ -141,8 +154,8 @@ func (d *lineDiscipline) Read(p []byte) (int, error) {
 		}
 
 		// At a prompt, a line half typed goes to readline as it is.
-		if len(d.line) > 0 && d.atPrompt() {
-			d.ready, d.line = d.line, nil
+		if d.editor != nil && d.atPrompt() {
+			d.ready, d.editor = []byte(d.editor.Line()), nil
 
 			continue
 		}
@@ -177,112 +190,100 @@ func (d *lineDiscipline) handle(keys []byte) {
 // returns it when the keys read so far run out.
 func (d *lineDiscipline) key(b byte) bool {
 	if d.atPrompt() {
-		d.escape = escNone
-		d.ready = append(append(d.ready, d.line...), b)
-		d.line = nil
-
-		return false
-	}
-
-	if d.dropEscape(b) {
-		return false
-	}
-
-	switch b {
-	case '\r', '\n':
-		d.write("\r\n", true)
-		d.ready = append(d.line, '\n')
-		d.line = nil
-
-		return true
-
-	case charCtrlZ:
-		if len(d.line) == 0 {
-			d.eof = true
-		} else {
-			d.ready, d.line = d.line, nil
+		if d.editor != nil {
+			d.ready = append(d.ready, d.editor.Line()...)
+			d.editor = nil
 		}
 
-		return true
+		d.ready = append(d.ready, b)
 
-	case charCtrlC, charCtrlY:
-		d.line = nil
+		return false
+	}
+
+	if b == charCtrlC || b == charCtrlY {
+		d.editor = nil
 		d.ready = []byte{b}
 
 		return true
-
-	case charDEL, charBackspace:
-		d.erase()
-
-	case charCtrlU:
-		for len(d.line) > 0 {
-			d.erase()
-		}
-
-	default:
-		d.line = append(d.line, b)
-
-		if b >= ' ' || b == '\t' {
-			d.write(string([]byte{b}), false) // a byte, not a rune: UTF-8 comes a byte at a time
-		}
 	}
 
-	return false
+	if d.editor == nil {
+		d.editor = d.newEditor()
+	}
+
+	echo, done := d.editor.Key(b)
+	if !done {
+		d.write(echo)
+
+		return false
+	}
+
+	res := d.editor.Result()
+	d.editor = nil
+
+	return d.finish(res, echo)
 }
 
-// dropEscape reports whether b is part of an escape sequence, which the
-// discipline drops: ESC, then [ or O, then bytes up to the final one
-// (@ to ~). An ESC followed by anything else is dropped alone, and the
-// byte after it handled as usual.
-func (d *lineDiscipline) dropEscape(b byte) bool {
-	switch d.escape {
-	case escStarted:
-		if b == '[' || b == 'O' {
-			d.escape = escSequence
+// newEditor starts a line: line editing on unless the echo is off, no
+// prompt (the program wrote its own), the last line to recall.
+func (d *lineDiscipline) newEditor() *ttline.Editor {
+	d.lineNoEcho = d.noEcho.Load()
 
-			return true
-		}
+	p := ttline.Params{
+		Editing:       true,
+		NoEcho:        d.lineNoEcho,
+		MechTab:       true,
+		DropSequences: true,
+	}
 
-		d.escape = escNone
+	if d.last != "" {
+		p.Recall = []string{d.last}
+	}
 
-	case escSequence:
-		if b >= 0x40 && b <= 0x7E {
-			d.escape = escNone
+	e, _ := ttline.New(p)
+
+	return e
+}
+
+// finish hands on res, a finished line, its last key's echo being echo,
+// and reports that it ended a read (see lineDiscipline).
+func (d *lineDiscipline) finish(res ttline.Result, echo []byte) bool {
+	if res.Reason == ttline.Interrupt {
+		d.ready = []byte{charCtrlC}
+
+		return true
+	}
+
+	if len(res.Line) > 0 {
+		d.last = string(res.Line)
+	}
+
+	if len(res.Terminator) == 1 && res.Terminator[0] == charCtrlZ {
+		if len(res.Line) == 0 {
+			d.eof = true
+		} else {
+			d.ready = res.Line
 		}
 
 		return true
 	}
 
-	if b == charEscape {
-		d.escape = escStarted
+	d.write(echo)
 
-		return true
+	if len(res.Terminator) == 1 && res.Terminator[0] == charCR && d.lineNoEcho {
+		d.write([]byte("\r\n"))
 	}
 
-	return false
+	d.ready = append(res.Line, '\n')
+
+	return true
 }
 
-// erase takes the last character (a whole UTF-8 sequence) off the line,
-// and off the screen if it was echoed.
-func (d *lineDiscipline) erase() {
-	if len(d.line) == 0 {
+// write echoes text.
+func (d *lineDiscipline) write(text []byte) {
+	if d.echo == nil || len(text) == 0 {
 		return
 	}
 
-	r, size := utf8.DecodeLastRune(d.line)
-	d.line = d.line[:len(d.line)-size]
-
-	if r >= ' ' || r == utf8.RuneError {
-		d.write("\b \b", false)
-	}
-}
-
-// write echoes text, unless the echo is off and always is false (always is
-// Return's new line, which is echoed even then, as ECHONL does on Unix).
-func (d *lineDiscipline) write(text string, always bool) {
-	if d.echo == nil || (d.noEcho.Load() && !always) {
-		return
-	}
-
-	_, _ = io.WriteString(d.echo, text)
+	_, _ = d.echo.Write(text)
 }

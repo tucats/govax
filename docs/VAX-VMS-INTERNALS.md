@@ -3951,9 +3951,11 @@ the whole session, raw, and never changes it under a read. The reader
 waits for keys without taking any (`WaitForMultipleObjects`, as select(2)
 on Unix), then reads key events and turns them into a Unix terminal's
 bytes (`consolekeys.go`). Since the console is never cooked,
-`linediscipline.go` does for a program's read what a Unix terminal
-driver does (echo, DEL, Ctrl/U, Return, Ctrl/Z's two forms), giving the
-pump the same reads either way; Ctrl/C and Ctrl/Y come as keys, not
+`linediscipline.go` does for a program's read what a terminal driver
+does, editing each line with govax's own line editor (`internal/ttline`,
+VMS's editing keys, the one-line recall of VMS's driver) and handing on
+what a Unix terminal driver would (the line and a newline, Ctrl/Z's two
+forms), giving the pump the same reads either way; Ctrl/C and Ctrl/Y come as keys, not
 signals. The pump is the corevms terminal's
 `TerminalSource` (through the console's input): `Ready` says whether bytes
 are waiting, which is how a process's read knows whether its line has come

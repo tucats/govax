@@ -679,6 +679,7 @@ The author answered the five questions:
    and on a resize. SHOW TERMINAL stays in Phase 150. (done 2026-12-05)
 7. **The Windows console** (Decision 14): `lineDiscipline` over `ttline`.
    Its tests stay; the Windows build is checked by cross-compiling.
+   (done 2026-12-05)
 8. **Probe.** A console session on the author's VAX, captured as the bytes
    that the terminal receives, not the screen they produce, with the
    cases below. Its output is replayed on a driven virtual line as an
@@ -763,7 +764,7 @@ from subtask 4 on 2026-12-05).
 
 ## Where things stand
 
-Subtasks 1 to 6 are done: the survey; `internal/ttline`, the editor;
+Subtasks 1 to 7 are done: the survey; `internal/ttline`, the editor;
 recall, with RECALL in process 1's DCL over the console's history and in a
 subprocess's DCL over a buffer of its own; driven terminals
 (`internal/corevms/driven.go`), which edit each key as it comes and give
@@ -772,8 +773,10 @@ the read paths finished lines; timed reads; the output queue
 characteristics obeyed (`internal/corevms/termchars.go`). No terminal in
 govax is driven yet but in tests and in `tools/ttdriven`, the hook for the
 author's hands-on checks at a real emulator, which the author ran with
-everything as a VMS terminal behaves (2026-12-05). Next: subtask 7, the Windows
-console's `lineDiscipline` over `ttline`. DCL's SET CONTROL=T reaches a driven terminal's
+everything as a VMS terminal behaves (2026-12-05). The Windows
+console's programs' reads are edited by `ttline` too (subtask 7), to be
+checked by the author on Windows once pushed. Next: subtask 8, the probe
+on the author's VAX. DCL's SET CONTROL=T reaches a driven terminal's
 Ctrl/T (`Terminal.SetControlT`) once DCL runs on one (Phase 145).
 MANUAL.md's RECALL waits for subtask 9.
 
@@ -995,4 +998,27 @@ it, wrapping at the width and after a resize, type-ahead during WAIT and
 with NOTYPE_AHEAD, and NOECHO, NOLINE_EDITING, and NOLOWERCASE.
 "Everything behaved exactly as I expected for a VMS terminal." Verified,
 but for the Windows console (subtask 7), which is checked when pushed.
+
+**2026-12-05 — subtask 7, the Windows console.** `cmd/govax/linediscipline.go`
+keeps its place beneath the pump and its contract (the reads a cooked Unix
+terminal gives), but each line is now a `ttline.Editor`: line editing on,
+no length limit, no prompt (the program wrote its own), MECHTAB (the
+console expands tabs), and the one-line recall of Decision 6. Ctrl/C and
+Ctrl/Y still go to the pump before the editor; F6 is Ctrl/C. The editor's
+`*Exit*` for Ctrl/Z is dropped, since the pump echoes it. With the echo
+off the line isn't edited (VMS's NOECHO), Return's new line is still
+echoed, and a default terminator ends the line with a newline. A new
+`ttline.Params.DropSequences` drops an escape sequence that is no editing
+key, which with line editing on would end the line: a cooked line can't
+end in one. The editor doesn't wrap: the discipline knows neither the
+width nor the prompt's column. The visible changes, as Decision 14 has
+them: the editing keys gained, Ctrl/H moving to the line's start (the
+Backspace key stays DEL, `consolekeys.go`), erasing with `ESC [ K`, and
+control keys that edit nothing ignored rather than kept. `ESC x` is now
+one sequence, dropped whole. The tests changed with it, and new ones
+cover the editing keys, recall, F6, and NOECHO's terminators; the
+Windows-only test's echo was updated, and the Windows build and its tests
+compile (`GOOS=windows go test -c`). USERS-GUIDE.md's control keys and
+VAX-VMS-INTERNALS.md's console paragraph say so. The author checks it on
+Windows once pushed.
 

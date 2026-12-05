@@ -620,11 +620,16 @@ including how the keys are passed to a subprocess that `SPAWN` is
 waiting for. **Ctrl/T** is not currently supported.
 
 While a program reads a line, **Delete** or **Backspace** erases one
-character and **Ctrl/U** erases the whole line. The keys behave the same
-way on macOS, Linux, and Windows (Windows 10 version 1607 or later, in
-Windows Terminal, a `cmd.exe` window, or the VS Code terminal). On
-Windows, govax keeps the console in one mode for the whole session and
-performs line editing for the program itself. If keys misbehave on
+character and **Ctrl/U** erases the whole line, on macOS, Linux, and
+Windows (Windows 10 version 1607 or later, in Windows Terminal, a
+`cmd.exe` window, or the VS Code terminal). On Windows, govax keeps the
+console in one mode for the whole session and edits a program's line
+itself, with VMS's line-editing keys: the left and right arrows, **Ctrl/A**
+(insert or overstrike), **Ctrl/E** (end of line), **Ctrl/H** (start of
+line: on Windows it moves rather than erases, as on VMS), **Ctrl/J**
+(erase a word), **Ctrl/R** (show the line again), and the up arrow or
+**Ctrl/B** to bring back the last line read. On macOS and Linux the
+host's own terminal driver edits a program's line. If keys misbehave on
 Windows, set the environment variable `GOVAX_KEYTRACE` to a file name
 before you start govax. The file records each key event that the console
 sent and the bytes that govax produced from it.

@@ -82,13 +82,15 @@ func TestLineDiscipline_linesInOneRead(t *testing.T) {
 	expectRead(t, d, "two\n")
 }
 
+// TestLineDiscipline_erase: DEL erases the character before the cursor;
+// Ctrl/H, VMS's, moves to the line's start, where d overstrikes a.
 func TestLineDiscipline_erase(t *testing.T) {
 	d, keys, echo, _ := discipline()
 
 	keys <- []byte("ab\x7fc\bd\r")
 
-	expectRead(t, d, "ad\n")
-	expectEcho(t, echo, "ab\b \bc\b \bd\r\n")
+	expectRead(t, d, "dc\n")
+	expectEcho(t, echo, "ab\b\x1b[Kc\b\bdc\b\r\n")
 }
 
 func TestLineDiscipline_eraseLine(t *testing.T) {
@@ -97,7 +99,7 @@ func TestLineDiscipline_eraseLine(t *testing.T) {
 	keys <- []byte("abc\x15x\r")
 
 	expectRead(t, d, "x\n")
-	expectEcho(t, echo, "abc\b \b\b \b\b \bx\r\n")
+	expectEcho(t, echo, "abc\b\b\b\x1b[Kx\r\n")
 }
 
 // TestLineDiscipline_ctrlZ: the reads a Unix terminal gives for CTRL/Z,
@@ -130,23 +132,27 @@ func TestLineDiscipline_interruptKeys(t *testing.T) {
 	expectRead(t, d, "e\n") // the line before each key is dropped
 }
 
+// TestLineDiscipline_escapesDropped: an escape sequence that edits
+// nothing (Up with nothing to recall, PF1, Delete, ESC x) is dropped.
 func TestLineDiscipline_escapesDropped(t *testing.T) {
 	d, keys, echo, _ := discipline()
 
 	keys <- []byte("a\x1b[Ab\x1bOPc\x1b[3~\x1bxd\r")
 
-	expectRead(t, d, "abcxd\n")
-	expectEcho(t, echo, "abcxd\r\n")
+	expectRead(t, d, "abcd\n")
+	expectEcho(t, echo, "abcd\r\n")
 }
 
-func TestLineDiscipline_controlCharactersKeptNotEchoed(t *testing.T) {
+// TestLineDiscipline_controlCharacters: a control key that edits nothing
+// (the bell) is ignored; a tab is a character, which DEL erases over its
+// columns.
+func TestLineDiscipline_controlCharacters(t *testing.T) {
 	d, keys, echo, _ := discipline()
 
 	keys <- []byte("a\x07\tb\x7f\x7f\x7fc\r")
 
-	// DEL takes b, the tab, and the bell; only b's erase is echoed.
-	expectRead(t, d, "ac\n")
-	expectEcho(t, echo, "a\tb\b \bc\r\n")
+	expectRead(t, d, "c\n")
+	expectEcho(t, echo, "a\tb\b\x1b[K\b\b\b\b\b\b\b\x1b[K\b\x1b[Kc\r\n")
 }
 
 func TestLineDiscipline_utf8(t *testing.T) {
@@ -156,7 +162,7 @@ func TestLineDiscipline_utf8(t *testing.T) {
 	keys <- []byte("\xa9!\x7f\x7fe\r")
 
 	expectRead(t, d, "cafe\n")
-	expectEcho(t, echo, "caf\xc3\xa9!\b \b\b \be\r\n")
+	expectEcho(t, echo, "caf\xc3\xa9!\b\x1b[K\b\x1b[Ke\r\n")
 }
 
 func TestLineDiscipline_noEcho(t *testing.T) {
@@ -267,4 +273,56 @@ func TestLineDiscipline_underThePump(t *testing.T) {
 	}
 
 	expectEcho(t, echo, "one\r\ntwothree\r\n")
+}
+
+// TestLineDiscipline_editingKeys: the keys VMS's line editing gives a
+// program's read: the arrows, Ctrl/A to insert, Ctrl/E, Ctrl/J.
+func TestLineDiscipline_editingKeys(t *testing.T) {
+	d, keys, _, _ := discipline()
+
+	keys <- []byte("ac\x1b[D\x01b\r")
+
+	expectRead(t, d, "abc\n")
+
+	keys <- []byte("one two\n\x05!\r")
+
+	expectRead(t, d, "one !\n")
+}
+
+// TestLineDiscipline_recall: Up recalls the last line read, once: the
+// driver's recall is one line.
+func TestLineDiscipline_recall(t *testing.T) {
+	d, keys, _, _ := discipline()
+
+	keys <- []byte("first\r")
+
+	expectRead(t, d, "first\n")
+
+	keys <- []byte("second\r\x1b[A\x1b[A\r")
+
+	expectRead(t, d, "second\n")
+	expectRead(t, d, "second\n")
+}
+
+// TestLineDiscipline_f6: F6 is Ctrl/C.
+func TestLineDiscipline_f6(t *testing.T) {
+	d, keys, _, _ := discipline()
+
+	keys <- []byte("ab\x1b[17~c\r")
+
+	expectRead(t, d, "\x03")
+	expectRead(t, d, "c\n")
+}
+
+// TestLineDiscipline_noEchoTerminators: with the echo off, the line isn't
+// edited, and a control key of VMS's default terminators ends it.
+func TestLineDiscipline_noEchoTerminators(t *testing.T) {
+	d, keys, echo, _ := discipline()
+
+	d.setEcho(false)
+
+	keys <- []byte("pw\x0f")
+
+	expectRead(t, d, "pw\n")
+	expectEcho(t, echo, "")
 }
