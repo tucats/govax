@@ -771,8 +771,8 @@ the read paths finished lines; timed reads; the output queue
 (`internal/corevms/outq.go`), with Ctrl/S, Ctrl/Q, and Ctrl/O; and the
 characteristics obeyed (`internal/corevms/termchars.go`). No terminal in
 govax is driven yet but in tests and in `tools/ttdriven`, the hook for the
-author's hands-on checks at a real emulator (its checklist was given with
-subtask 6; the results are to be logged). Next: subtask 7, the Windows
+author's hands-on checks at a real emulator, which the author ran with
+everything as a VMS terminal behaves (2026-12-05). Next: subtask 7, the Windows
 console's `lineDiscipline` over `ttline`. DCL's SET CONTROL=T reaches a driven terminal's
 Ctrl/T (`Terminal.SetControlT`) once DCL runs on one (Phase 145).
 MANUAL.md's RECALL waits for subtask 9.
@@ -986,4 +986,13 @@ show the characteristics; `Terminal.OutputHeld` lets it pace its writes
 as the scheduler paces a process's. Smoke-tested under a pseudo-terminal
 from Python (editing, insert, recall, wrapping, SHOW). Tests:
 `termchars_test.go`, 5 of them; corevms passes under `-race`.
+
+**2026-12-05 — the author's hands-on checks** of subtasks 2 to 6, with
+`tools/ttdriven` at a real terminal emulator, from the checklist given
+with subtask 6: the editing keys in overstrike and insert mode, recall,
+Ctrl/S and Ctrl/Q holding and releasing a long TYPE, Ctrl/O discarding
+it, wrapping at the width and after a resize, type-ahead during WAIT and
+with NOTYPE_AHEAD, and NOECHO, NOLINE_EDITING, and NOLOWERCASE.
+"Everything behaved exactly as I expected for a VMS terminal." Verified,
+but for the Windows console (subtask 7), which is checked when pushed.
 
