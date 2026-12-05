@@ -190,7 +190,7 @@ questions, and a progress log extended as that phase is worked.
 | 138 | [PHASE-138 - FORTRAN object by default](PHASE-138%20-%20FORTRAN%20object%20by%20default.md) | FORTRAN writes the object by default, its MACRO assembled in memory as PLI's is; the `.MAR` file with `/MACRO` or `/DEBUG` — planned and done 2026-12-02 |
 | 139 | [PHASE-139 - file selection qualifiers](PHASE-139%20-%20file%20selection%20qualifiers.md) | The file selection qualifiers (`/BACKUP`, `/BEFORE`, `/BY_OWNER`, `/CREATED`, `/EXCLUDE`, `/EXPIRED`, `/MODIFIED`, `/SINCE`) on every file command that takes them on VMS, through one selection in RMS that BACKUP and SET SECURITY share, held to VMS 7.1 by a probe; with SEARCH, SET DIRECTORY, and APPEND, and `/CONFIRM` — planned and done 2026-12-03 |
 | 140 | [PHASE-140 - process accounting](PHASE-140%20-%20process%20accounting.md) | A process's CPU time is the time the machine ran it, read from a busy-time meter (instructions on the quantum clock, the host's time in a run on the hardware clock); the rest is a null process's, in slot 0; the hardware clock is the interactive console's default — planned and done 2026-12-03 |
-| 141 | [PHASE-141 - multiuser](PHASE-141%20-%20multiuser.md) | Multiuser govax (`--multiuser <port>`): the survey, the decisions (SSH, a system loop, the console as a session on `OPA0:`, terminals as objects, govax's own line editing), and the program's phases, 141 and 143 to 151; this phase's own work is terminals as objects — planned and reviewed 2026-12-03 |
+| 141 | [PHASE-141 - multiuser](PHASE-141%20-%20multiuser.md) | Multiuser govax (`--multiuser <port>`): the survey, the decisions (SSH, a system loop, the console as a session on `OPA0:`, terminals as objects, govax's own line editing), and the program's phases, 141 and 143 to 151; this phase's own work is terminals as objects (a Terminal per device, on a `Line`; reads, holders, names, and interrupt keys per terminal) — planned and reviewed 2026-12-03; done 2026-12-05 |
 | 142 | [PHASE-142 - DCL API support](PHASE-142%20-%20DCL%20API%20support.md) | A program's use of DCL's parser: the CLI$ routines (CLI$PRESENT, CLI$GET_VALUE, CLI$DCL_PARSE, CLI$DISPATCH), verbs that run images (`/image=`), SET COMMAND and `.CLD` files read into govax's grammar model, SET COMMAND/OBJECT tables, and the grammar's `/ID` values removed (now refused); the `.dcl` dialect takes the CLD features that fit govax — planned and reviewed 2026-12-03; done 2026-12-03 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
@@ -1724,3 +1724,51 @@ MANUAL.md (SET COMMAND, 11's "Commands of your own"), PLI-MANUAL.md (12.6), FORT
 VAX-VMS-INTERNALS.md (10.9) describe it; DEVIATIONS.md's Phase 142 entry lists where govax differs
 from VMS and the rules still unconfirmed.
 
+## The multiuser program (Phases 141, 143–151)
+
+The multiuser program makes govax a VMS system that several people use at
+once. With `govax --multiuser <port>`, each user connects over SSH, is
+authenticated against the authorization file, and receives an interactive
+process with a terminal, `TTcu:`, of its own. The terminal that govax was
+started at becomes the operator console, `OPA0:`. Without `--multiuser`,
+govax remains the single-console system that it was, and no oracle test
+changes.
+
+[Phase 141](PHASE-141%20-%20multiuser.md) holds the plan for the whole
+program: the survey (Part A), the 16 decisions (Part B), the phases and
+their subtasks (Part C), the probes, and the review of 2026-12-03. Each
+later phase doc refers to it and begins with a survey that brings the plan
+up to date.
+
+### Phase 141: terminals as objects (done 2026-12-05)
+
+Phase 141 made the terminal an object, without changing what single-user
+govax does:
+
+- **Terminals** (`corevms/termobj.go`). A `Terminal` is one terminal
+  device. The System keeps a table of them by device name. A process has a
+  terminal or none, and a subprocess shares the terminal of its owner.
+- **Lines** (`corevms/line.go`). A Terminal talks to a `Line`, which
+  supplies keys, output, the window size, the terminal type, a hang-up,
+  and a wake-up. cmd/govax wraps the host terminal as `hostLine`, and
+  tests use `VirtualLine`.
+- **Reads per terminal.** Each Terminal has its own input buffer and read
+  queue, so a read of one terminal never waits behind a read of another.
+  The idle wait for a key ends when a line calls its wake-up.
+- **Holders and channels.** A Terminal belongs to the job of the process
+  that was created on it, and finds the attached process through that
+  job. A `$QIO` on a channel to a terminal device reaches the Terminal for
+  that device. A terminal device with no Terminal is offline.
+- **Names.** The terminal name of a process comes from its Terminal. The
+  console can be named OPA0 (`Machine.SetConsoleDevice`), and the
+  process-permanent names, JPI$_TERMINAL, SHOW PROCESS, OPCOM, and RMS
+  follow. RMS asks the process whether a device is its terminal instead
+  of comparing the name with TTA0.
+- **Interrupt keys.** Ctrl/C and Ctrl/Y belong to the terminal at which
+  they were typed, and reach only the ASTs that are enabled on channels to
+  that terminal. The engine keeps its single key as the way the console
+  stops a run.
+
+VAX-VMS-INTERNALS.md (section 7.12) describes the terminal objects.
+DEVIATIONS.md's Phase 141 entry lists the rules that are still
+unconfirmed.

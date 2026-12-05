@@ -2960,77 +2960,102 @@ LOGOUT's report when it ends, as VMS's did when a probe asked.
 
 ### 7.12 The terminal, and lending the CPU
 
-Every process reads the one terminal (govax's standard input), and that
-needs rules, because a process reading a line mustn't stop the others.
+Every process reads a terminal. In single-user govax, every process
+shares one terminal, the console, which is the standard input of govax.
+A process that reads a line must not stop the others, so terminal reads
+follow the rules in this section.
 
-**A terminal talks to a line** (`corevms/line.go`). On VMS a terminal
-device is the near end of a line, and its driver neither knows nor cares
-what's at the far end. govax's Terminal talks to a `Line`: keys in,
-output out, the far end's window size and terminal type, a hang-up, and a
-wake-up the line calls, on its own goroutine, when keys come, so that a
-machine idling until someone types looks again at once. The terminal
-govax was started at is one kind of line (cmd/govax's `hostLine`), and a
-test's scripted `VirtualLine` another.
+**Lines** (`corevms/line.go`). On VMS, a terminal device is the near end
+of a line, and the terminal driver does not depend on what is at the far
+end. In govax, a terminal (`corevms.Terminal`, in `termobj.go`) talks to a
+`Line`. A line supplies the following:
 
-**One buffer, reads in turn** (`corevms/terminal.go`). A terminal is an
-object, `corevms.Terminal` (`termobj.go`): its device name, its host
-streams, its buffer, and its queue of reads. The System keeps them in a
-table by device; the console's is `TTA0`, and a process points at its
-terminal, a subprocess sharing its owner's. Every read of the
-terminal (a terminal `$QIO`, RMS's `$GET` of it, LIB$GET_INPUT) goes
-through its one buffer, so nothing one process's read takes ahead is
-lost to another. A read goes ahead only when a whole line is there; until
-then it waits in LEF, its test being "is a line there?", which the front
-end can answer without blocking (cmd/govax's reader knows whether keys
-it has read are waiting; `corevms.TerminalSource`). A terminal's reads
-are served in the order they were made, as VMS's terminal driver queues
-them, and a read's prompt is written when its turn comes; a read of one
-terminal never waits behind a read of another. A `$QIO` read that must
-wait doesn't make the `$QIO` wait: it's queued among the other reads and
-the program goes on, and the scheduler's look at every terminal with
-reads before each choice (`serviceTerminals`) completes it when its line
-comes, with the IOSB, event flag, and AST of any I/O.
+- the keys that are typed, and a place to write output;
+- the window size and the terminal type at the far end, when the far end
+  reports them;
+- a hang-up, which ends the reads of the terminal;
+- a wake-up, which the line calls on its own goroutine when keys arrive.
 
-**The terminal's holder** (`corevms/attach.go`). The processes of a job
-share the terminal, but one *has* it: the one whose DCL reads what's typed,
-and which the control keys go to (`Environment.Attached`). It's the job's
-master process until a SPAWN that waits gives it to the subprocess (the
-parent hibernating until it comes back), or an ATTACH (DCL's, or
-LIB$ATTACH) gives it to another process of the job that's waiting for it.
-When the process that has it is deleted, it goes back to the parent.
-The holder is the job's, since a job with no terminal (a batch job) still
-has ATTACH among its processes; a terminal belongs to the job whose master
-process was made on it, and finds the process it is attached to through
-that job (`Terminal.Attached`).
+The wake-up lets a machine that is idle until someone types look again at
+once. The terminal that govax was started at is one kind of line
+(`hostLine`, in cmd/govax). The scripted `VirtualLine` that tests use is
+another.
 
-**A channel reaches its device.** A `$QIO` on a channel to a terminal
-device goes to that device's Terminal, found in the System's table, not
-to the caller's own terminal. A terminal device with no Terminal behind it
-(one DEFINE/DEVICE made) has no line, and a read or write of it is
-SS$_DEVOFFLINE; its characteristics can still be sensed and set.
+**Reads in turn** (`corevms/terminal.go`). Each terminal has a device
+name, an input buffer, and a queue of reads. The System keeps a table of
+terminals by device name, and the console is `TTA0`. Each process points
+at its terminal, and a subprocess shares the terminal of its owner. Every
+read of a terminal goes through the buffer of that terminal, whether it
+is a terminal `$QIO`, an RMS `$GET`, or LIB$GET_INPUT. As a result,
+nothing that one read takes ahead is lost to the next.
 
-**The name comes from the terminal.** A process's terminal name, the one
-`$GETJPI`'s JPI$_TERMINAL and SHOW PROCESS give and its process-permanent
-files are opened on (`_GOVAX$TTA0:`), is its Terminal's device name. The
-console's is TTA0 unless the machine names it otherwise
-(`Machine.SetConsoleDevice`; the multiuser system's console is OPA0), and
-then TT and SYS$INPUT, SYS$OUTPUT, SYS$ERROR, and SYS$COMMAND follow it,
-and so does the operator terminal OPCOM writes to. RMS, which has no
-device classes of its own, asks the process (`rms.TerminalFinder`)
-whether a device is a terminal and whether it is the process's own: its
-own is the one `$OPEN` and `$CREATE` bind to the process's terminal
-stream, and `$RENAME` refuses any terminal.
+A read continues only when a whole line is there. Until then, the process
+waits in LEF, and the test of its wait asks whether a line is there. The
+front end answers that question without blocking, because the reader in
+cmd/govax knows whether keys are waiting (`corevms.TerminalSource`). The
+reads of a terminal are served in the order that they were made, as the
+VMS terminal driver queues them. The prompt of a read is written when its
+turn comes. A read of one terminal never waits behind a read of another.
 
-**Interrupt keys belong to a terminal.** A Ctrl/C or Ctrl/Y AST a program
-enables (IO$_SETMODE with IO$M_CTRLCAST or IO$M_CTRLYAST) is on a channel,
-and so on the terminal the channel reaches; a key typed at a terminal goes
-only to the ASTs enabled on channels to it (`System.AttentionAt`). The
-console's keys reach the engine, which offers them while a program runs
-(`Machine.HandleAttention`), and stop the run if nothing takes them.
-Another terminal's key is noted on its Terminal (`Terminal.Interrupt`,
-from whatever goroutine reads its line) and offered at the scheduler's
-next look; one nothing takes waits on the Terminal for the command
-interpreter of the process the terminal is attached to.
+A `$QIO` read that must wait does not make the `$QIO` wait. The read joins
+the queue, and the program continues. Before each scheduling choice, the
+scheduler looks at every terminal that has reads (`serviceTerminals`).
+When the line for a queued read arrives, the scheduler completes the read,
+with the IOSB, event flag, and AST of any I/O.
+
+**The holder of the terminal** (`corevms/attach.go`). The processes of a
+job share the terminal, but one process *has* it. That process is the one
+whose DCL reads what is typed, and the one that receives the control keys
+(`Environment.Attached`). It is the master process of the job until one of
+the following happens:
+
+- A SPAWN that waits passes the terminal to the subprocess. The parent
+  hibernates until the terminal comes back.
+- An ATTACH (the DCL command, or LIB$ATTACH) passes the terminal to
+  another process of the job that is waiting for it.
+
+When the process that has the terminal is deleted, the terminal returns
+to the parent. The holder is recorded on the job, not on the terminal,
+because a job that has no terminal (a batch job) can still use ATTACH
+among its processes. A terminal belongs to the job whose master process
+was created on it, and the terminal finds the process that it is attached
+to through that job (`Terminal.Attached`).
+
+**Channels.** A `$QIO` on a channel to a terminal device goes to the
+Terminal for that device, which the System finds in its table. The `$QIO`
+does not go to the terminal of the caller. A terminal device that has no
+Terminal, such as one that DEFINE/DEVICE created, has no line. A read or
+write of that device returns SS$_DEVOFFLINE, but you can still sense and
+set its characteristics.
+
+**Terminal names.** The terminal name of a process is the device name of
+its Terminal. JPI$_TERMINAL and SHOW PROCESS report that name, and the
+process-permanent files are opened on that device (`_GOVAX$TTA0:`). The
+console is TTA0 unless the machine names it otherwise
+(`Machine.SetConsoleDevice`). The console of a multiuser system is OPA0.
+The logical names TT, SYS$INPUT, SYS$OUTPUT, SYS$ERROR, and SYS$COMMAND
+follow the name of the console, and so does the operator terminal that
+OPCOM writes to.
+
+RMS has no device classes of its own. It asks the process whether a
+device is a terminal, and whether that terminal belongs to the process
+(`rms.TerminalFinder`). `$OPEN` and `$CREATE` connect a file to the
+terminal stream of the process only when the device is the terminal of
+the process. `$RENAME` refuses every terminal.
+
+**Interrupt keys.** A program enables a Ctrl/C or Ctrl/Y AST with
+IO$_SETMODE and the IO$M_CTRLCAST or IO$M_CTRLYAST modifier. The request
+belongs to a channel, and therefore to the terminal that the channel
+reaches. A key that is typed at a terminal goes only to the ASTs that are
+enabled on channels to that terminal (`System.AttentionAt`).
+
+The keys that are typed at the console reach the engine, which offers
+them to the processes while a program runs (`Machine.HandleAttention`).
+If no process accepts a key, the run stops. A key that is typed at
+another terminal is noted on its Terminal (`Terminal.Interrupt`, which
+the goroutine that reads the line calls). The scheduler offers the key at
+its next look. If no process accepts it, the key waits on the Terminal for
+the command interpreter of the process that the terminal is attached to.
 
 **Lending the CPU.** Process 1's DCL is Go that runs while the machine is
 stopped, so without help a subprocess spawned with /NOWAIT would run only

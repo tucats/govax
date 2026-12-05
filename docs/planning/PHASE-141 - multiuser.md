@@ -1,6 +1,7 @@
 # Phase 141 — Multiuser: the plan, the survey, and terminals as objects
 
-**Status:** planned and reviewed 2026-12-03; under way since 2026-12-05.
+**Status:** planned and reviewed 2026-12-03; done 2026-12-05. The
+program continues in Phases 143 to 151, each with its own doc.
 The author agreed to every proposed answer in "Questions for the review",
 with one change: EDIT is allowed on a remote terminal for accounts with
 SYSPRV, through a pseudo-terminal ("The review"). Part A is the survey,
@@ -590,7 +591,7 @@ then does 147 open a port. 148 to 150 don't depend on each other.
    terminal's implementation over `attentionStdin` and `promptOutput`, and
    the virtual line for tests. (done 2026-12-05)
 8. **Documents**: VAX-VMS-INTERNALS.md's terminal section; PLAN.md's
-   index and a "multiuser program" section started.
+   index and a "multiuser program" section started. (done 2026-12-05)
 
 ## Later phases — the subtasks as now seen
 
@@ -809,10 +810,20 @@ The author agreed to every proposed answer, with one change (question 4).
 
 ## Where things stand
 
-Subtasks 1 to 7 done. Next: subtask 8, the documents.
-Left for Phase 145: STARTUP.COM defines the console's device record as
-`tta0`; a console named OPA0 needs its record defined (the test defines
-it itself).
+Phase 141 is done: every subtask is finished. The program continues in
+Phase 143 (line editing). Carried forward:
+
+- **To Phase 145**: STARTUP.COM defines the console's device record as
+  `tta0`; a console named OPA0 needs its record defined (the tests of
+  subtask 5 define it themselves).
+- **To Phase 143**: the Terminal still writes straight to its line
+  (`Terminal.write`); the output queue, flow control, and echo are
+  Phase 143's. Nothing reads a line's size or type yet.
+- **To Phase 144**: a key no process takes waits on the Terminal
+  (`TakeInterrupt`) for an interactive process's DCL to act on.
+- **To Phase 145**: `System.Wake` exists and the idle wait selects on
+  it, but nothing else raises it; the system loop's other wake-ups
+  (host programs, offloads) are Phase 145's.
 
 ## Progress log
 
@@ -993,3 +1004,11 @@ it itself).
   `TestConsoleLine` (dclshell), and `TestHostLine` (cmd/govax); `go test
   -race` passes on corevms, dclshell, and cmd/govax. The full suite
   passes.
+- **2026-12-05** — Subtask 8: the documents. VAX-VMS-INTERNALS.md's
+  section 7.12, whose terminal paragraphs subtasks 3 to 7 had added, was
+  rewritten to the style guide (`docs/planning/STYLE-GUIDE.md`): one idea
+  a sentence, fewer possessives, lists for the holder's cases and a
+  line's parts; its headings and code blocks are unchanged, and no fact
+  changed. PLAN.md's index entry for this phase records what it did, and a
+  new section, "The multiuser program", summarizes the program and this
+  phase. Phase 141 is done.
