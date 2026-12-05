@@ -117,3 +117,42 @@ func TestHistoryOnHostByDefault(t *testing.T) {
 		t.Errorf("history files were made in the login directory:\n%s", out)
 	}
 }
+
+// TestRecallAtConsole: process 1's RECALL works over the console's DCL
+// history. RECALL/ALL numbers it, the newest first, leaving RECALL out;
+// RECALL n makes the command the next line's starting text, so that an
+// empty line runs it; RECALL/ERASE empties the history file too
+// (docs/planning/PHASE-143 - terminal line editing.md, Decision 7).
+func TestRecallAtConsole(t *testing.T) {
+	host := withHistoryHost(t)
+
+	out := historySession(t, "SHOW DEFAULT\nX = 1\nRECALL/ALL\nRECALL 2\n\nRECALL/ALL\nEXIT\n")
+
+	if want := "  1 X = 1\n  2 SHOW DEFAULT\n"; !strings.Contains(out, want) {
+		t.Errorf("the first RECALL/ALL isn't %q:\n%s", want, out)
+	}
+
+	if want := "  1 SHOW DEFAULT\n  2 X = 1\n  3 SHOW DEFAULT\n"; !strings.Contains(out, want) {
+		t.Errorf("RECALL 2 and an empty line didn't run SHOW DEFAULT again:\n%s", out)
+	}
+
+	if data, err := os.ReadFile(host); err != nil || string(data) != "SHOW DEFAULT\nX = 1\nSHOW DEFAULT\nEXIT\n" {
+		t.Errorf("the host file is %q, %v", data, err)
+	}
+
+	// A later session numbers the history the earlier left; /ERASE
+	// empties it and its file.
+	out = historySession(t, "RECALL/ALL\nRECALL/ERASE\nRECALL/ALL\nEXIT\n")
+
+	if want := "  1 EXIT\n  2 SHOW DEFAULT\n"; !strings.Contains(out, want) {
+		t.Errorf("the second session's RECALL/ALL isn't %q:\n%s", want, out)
+	}
+
+	if strings.Count(out, "  1 ") != 1 {
+		t.Errorf("RECALL/ALL after RECALL/ERASE listed commands:\n%s", out)
+	}
+
+	if data, err := os.ReadFile(host); err != nil || strings.TrimSpace(string(data)) != "EXIT" {
+		t.Errorf("after RECALL/ERASE the host file is %q, %v; want the EXIT after it", data, err)
+	}
+}

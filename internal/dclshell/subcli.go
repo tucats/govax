@@ -698,6 +698,12 @@ func (cli *subprocessCLI) runInterpreter() {
 			err = c.DispatchConsole(line)
 		}
 
+		// A command typed at the terminal goes into the recall buffer
+		// (recall.go).
+		if cli.input != nil && cli.input.Interactive() {
+			cli.shell.recordCommand(line)
+		}
+
 		if err != nil && !vmserrors.MessageInhibited(err) {
 			fmt.Fprintln(c.Out, "%"+err.Error())
 		}
@@ -770,10 +776,20 @@ func (cli *subprocessCLI) nextLine() (string, bool, error) {
 			prompt = "_" + prompt
 		}
 
-		line, ok, err := cli.input.ReadLine(prompt)
+		// A command RECALL put back is written after the prompt, and
+		// what is typed then goes on from it: the host's terminal edits
+		// the line, and can't edit text it didn't read (govax's choice;
+		// a driven terminal's editor starts with it instead). It is
+		// kept until a line comes.
+		recalled := cli.shell.recalled
+
+		line, ok, err := cli.input.ReadLine(prompt + recalled)
 		if err != nil || !ok {
 			return line, ok, err
 		}
+
+		cli.shell.recalled = ""
+		line = recalled + line
 
 		text, complete := JoinContinued(cli.continued, line)
 		if complete {

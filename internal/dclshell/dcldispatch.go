@@ -129,6 +129,13 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 		return nil
 	}
 
+	// RECALL typed at the terminal is never stored in the recall
+	// buffer, even one the grammar refuses (recall.go). A symbol's
+	// command comes back here, as the command it stands for.
+	if c.currentLevel() == nil {
+		c.recallRan = c.isRecall(line)
+	}
+
 	// "@file" runs a command procedure (procedure.go). DCL reads it
 	// before any verb: its /OUTPUT qualifier must touch the file name,
 	// and anything after a blank is a parameter, which the grammar's

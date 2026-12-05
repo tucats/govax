@@ -1,0 +1,97 @@
+1 RECALL
+
+   Puts a command you typed back on the command line, or lists the
+   commands you can recall.
+
+   Format
+
+     RECALL [command-specifier]
+
+2 Parameter
+
+ command-specifier
+
+   Which command: a number, 1 being the last command typed, or the
+   first characters of the command, the last command that starts with
+   them being the one recalled.  Without one, the last command.  The
+   case of letters doesn't matter.  Only /ALL can be given with it.
+
+2 Description
+
+   DCL keeps the last 20 commands typed at the terminal in a recall
+   buffer, as a VAX does.  An INQUIRE's reply is kept there too.  RECALL
+   itself never is, and has no number.
+
+   RECALL doesn't run the command it finds.  It shows it after the next
+   prompt, where it can be changed before Return enters it.  The up
+   arrow and Ctrl/B recall the commands one at a time instead.
+
+   At govax's console the recall buffer is the prompt's history, which
+   is kept from one session to the next: RECALL numbers its last 20
+   commands, but the up arrow reaches all of it.  /ERASE erases the
+   history's file too.  In a subprocess on the console's terminal, the
+   recalled command is shown after the prompt and what is typed is added
+   to its end, since the host's terminal edits that line.
+
+   A number past the buffer's end, or text no command starts with, gives
+   %DCL-W-CMDNOTFND.
+
+2 Qualifiers
+/ALL
+
+      /ALL [command-specifier]
+
+   Lists the commands with their numbers, the last first: all of them,
+   or those that start with the specifier.
+
+/ERASE
+
+   Empties the recall buffer: with /INPUT, before the file is read; with
+   /OUTPUT, after the file is written.  It is wise after typing a
+   password where it could be recalled.
+
+/INPUT
+
+      /INPUT=filespec
+
+   Adds each line of the file to the recall buffer, the file's last line
+   becoming command 1.  The default file type is .LIS, and the name may
+   have no wildcards.  Not with /ALL or /PAGE.
+
+/OUTPUT
+
+      /OUTPUT=filespec
+
+   Writes the commands to a new file, a line each, the oldest first, so
+   that /INPUT reads them back as they were.  The default file type is
+   .LIS, and the name may have no wildcards.  Not with /ALL or /PAGE.
+
+/PAGE
+
+      /PAGE
+      /NOPAGE (default)
+
+   Lists the commands as /ALL does, a screenful at a time.
+
+2 Examples
+
+   1.$ SHOW DEFAULT
+     $ DIRECTORY SEPT*
+     $ RECALL/ALL
+       1 DIRECTORY SEPT*
+       2 SHOW DEFAULT
+     $ RECALL 2
+     $ SHOW DEFAULT
+
+     RECALL 2 puts SHOW DEFAULT back on the command line; Return runs
+     it.
+
+   2.$ RECALL DIR
+
+     Recalls the last command that starts with DIR.
+
+   3.$ RECALL/OUTPUT=SAVED
+     $ RECALL/ERASE/INPUT=SAVED
+
+     Saves the commands in SAVED.LIS, then empties the buffer and reads
+     them back.

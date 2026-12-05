@@ -279,6 +279,9 @@ const (
 	cliIgnQual
 	cliNoQual
 	cliCmdTableFile
+
+	// docs/planning/PHASE-143 - terminal line editing.md: RECALL.
+	cliCmdNotFnd
 )
 
 // CLI facility status codes -- CLI_ prefix, matching real VMS's CLI$_
@@ -736,6 +739,11 @@ const (
 	// CLI_PLIKEYWORD refuses a PLI whose /SHOW (or another qualifier
 	// taking keywords) has a keyword that isn't one, the text saying which.
 	CLI_PLIKEYWORD = CLIFacility<<FacilityPosition | cliPliKeyword<<MessagePosition | StatusError
+
+	// CLI_CMDNOTFND is RECALL's warning for a command the recall buffer
+	// doesn't hold: a number past its end, or text no command starts with.
+	// VMS's message table has it as a warning, CLI$_CMDNOTFND.
+	CLI_CMDNOTFND = CLIFacility<<FacilityPosition | cliCmdNotFnd<<MessagePosition | StatusWarning
 )
 
 func init() {
@@ -929,5 +937,6 @@ func init() {
 	DefineMessage(CLI_PLISAMEFILE, CLIFacility, "PLISAMEFILE", "the output file !S would replace the PL/I source; name another with !S")
 	DefineMessage(CLI_PLIKEYWORD, CLIFacility, "PLIKEYWORD", "!S")
 	DefineMessage(CLI_PLINOSOURCE, CLIFacility, "PLINOSOURCE", "PLI: no source file to compile with library !S")
+	DefineMessage(CLI_CMDNOTFND, CLIFacility, "CMDNOTFND", "command not found - use RECALL/ALL to display saved commands")
 	DefineMessage(CLI_BADLIMIT, CLIFacility, "BADLIMIT", "Invalid /LIMIT value !D (must be at least 1; DELETE NAME;* removes every version)")
 }

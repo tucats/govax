@@ -44,8 +44,8 @@ type historyStore interface {
 }
 
 // modeHistories are the prompt modes' histories. With no store (a test's
-// script) there are none, and readline keeps its single in-memory history
-// as it always has.
+// script) they are kept in memory only, and readline keeps its single
+// in-memory history of every mode's lines.
 type modeHistories struct {
 	store   historyStore
 	lines   map[string][]string
@@ -87,7 +87,7 @@ func (h *modeHistories) use(rl recaller, mode string) {
 // load returns mode's lines, read from its file the first time. A file
 // grown past the limit is cut back to its last lines.
 func (h *modeHistories) load(mode string) []string {
-	if h.loaded[mode] {
+	if h.loaded[mode] || h.store == nil {
 		return h.lines[mode]
 	}
 
@@ -105,11 +105,11 @@ func (h *modeHistories) load(mode string) []string {
 	return lines
 }
 
-// add records line, just read at the current mode's prompt (readline has
-// added it to its own history already), and adds it to the mode's file.
+// add records line, just read at the current mode's prompt (its caller
+// adds it to readline's history), and adds it to the mode's file.
 func (h *modeHistories) add(line string) {
 	line = strings.TrimSpace(line)
-	if h.store == nil || line == "" {
+	if line == "" {
 		return
 	}
 
@@ -120,7 +120,41 @@ func (h *modeHistories) add(line string) {
 
 	h.lines[h.current] = lines
 
-	h.store.add(h.current, line)
+	if h.store != nil {
+		h.store.add(h.current, line)
+	}
+}
+
+// erase empties mode's history and its file.
+func (h *modeHistories) erase(mode string) {
+	h.lines[mode], h.loaded[mode] = nil, true
+
+	if h.store != nil {
+		h.store.replace(mode, nil)
+	}
+}
+
+// consoleRecall is process 1's DCL recall buffer (dclshell's recall.go):
+// the console mode's history. What DCL stores in it goes into readline's
+// history too, so that the up arrow recalls it; RECALL numbers the newest
+// of it, and RECALL/ERASE empties both, and the history's file, since
+// the DCL Dictionary advises erasing it after a password has been typed
+// (docs/planning/PHASE-143 - terminal line editing.md, Decision 7).
+type consoleRecall struct {
+	rl recaller
+	h  *modeHistories
+}
+
+func (r consoleRecall) Lines() []string { return r.h.load("") }
+
+func (r consoleRecall) Add(line string) {
+	_ = r.rl.SaveToHistory(line)
+	r.h.add(line)
+}
+
+func (r consoleRecall) Erase() {
+	r.rl.ResetHistory()
+	r.h.erase("")
 }
 
 // hostHistory keeps the histories in host files: the console's at console

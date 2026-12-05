@@ -84,7 +84,8 @@ func (d *Dispatcher) Dispatch(line string) error {
 
 	// At command level 0 the line came from the terminal, and a hyphen at its end
 	// says the command goes on in the next (a procedure's own lines come joined).
-	if d.Console.CommandLevel() == 0 {
+	typed := d.Console.CommandLevel() == 0
+	if typed {
 		text, complete := dclshell.JoinContinued(d.continued, line)
 		if !complete {
 			d.continued = text
@@ -96,6 +97,12 @@ func (d *Dispatcher) Dispatch(line string) error {
 	}
 
 	err := d.Console.DispatchConsole(line)
+
+	// A command typed goes into the recall buffer, the whole of one
+	// continued (dclshell's recall.go).
+	if typed {
+		d.Console.RecordCommand(line)
+	}
 
 	// A command of process 1's command level 0 is done: the other
 	// processes run until they're idle (dcllend.go). A procedure's lines
@@ -128,6 +135,9 @@ func (d *Dispatcher) bindGrammar() {
 	d.Console.BindDCL(g)
 
 	g.Bind("DEBUG", func(r *dcl.Result) error { return d.Console.StartDebugger() })
+
+	// RECALL (dclshell's recall.go): /PAGE pages as TYPE/PAGE does.
+	g.Bind("RECALL", func(r *dcl.Result) error { return d.Console.RecallCommand(r, d.Console.cmd().Page) })
 
 	// INITIALIZE/MEMORY (VMINIT until 2026-11-08) lays out virtual memory.
 	g.Bind("INITIALIZE_MEMORY", func(r *dcl.Result) error {

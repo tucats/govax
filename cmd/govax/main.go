@@ -457,9 +457,13 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 		histories := newModeHistories(store)
 
+		// What goes into readline's history is what is recorded: DCL's
+		// commands by DCL, which leaves out RECALL and adds INQUIRE's
+		// replies (consoleRecall), and the other modes' lines here.
 		rlConfig := &readline.Config{
-			Prompt: c.Prompt(),
-			Stdin:  rlStdin,
+			Prompt:                 c.Prompt(),
+			Stdin:                  rlStdin,
+			DisableAutoSaveHistory: true,
 		}
 
 		keys := newPromptKeys(rlConfig)
@@ -479,6 +483,8 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		}
 
 		c.Verbose = true
+
+		c.SetCommandRecall(consoleRecall{rl: rl, h: histories})
 
 		defer rl.Close()
 
@@ -530,6 +536,14 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 				continue
 			}
 
+			// A command RECALL put back is the line's starting text,
+			// to be edited or entered.
+			if mode == "" {
+				if text := c.TakeRecalled(); text != "" {
+					rl.SetDefault(text)
+				}
+			}
+
 			line, err := readCommandLine(rl, c, attn, output)
 
 			if aborted() {
@@ -559,7 +573,12 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 				break // the end of the input (io.EOF)
 			}
 
-			histories.add(line)
+			// The debugger's and the assembler's lines are kept here;
+			// DCL's commands are kept by DCL (consoleRecall).
+			if mode != "" && strings.TrimSpace(line) != "" {
+				_ = rl.SaveToHistory(line)
+				histories.add(line)
+			}
 
 			// A CTRL/C left from the last command isn't this one's.
 			if attn != nil {

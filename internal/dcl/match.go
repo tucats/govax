@@ -199,6 +199,18 @@ func (g *Grammar) HasVerb(word string) bool {
 	return err == nil
 }
 
+// VerbName is the name of the verb word names, matched as HasVerb
+// matches it, an alias's own verb for an alias; ok is false for none.
+// DCL uses it to know a RECALL that its grammar then refuses.
+func (g *Grammar) VerbName(word string) (name string, ok bool) {
+	e, err := g.matchVerb(strings.ToUpper(word))
+	if err != nil {
+		return "", false
+	}
+
+	return e.Name, true
+}
+
 // fourLetterMatch is DCL's second way of matching a qualifier or a verb,
 // for a token no name has as a prefix: one typed longer than its name, or
 // past its fourth letter with others after it, is matched on its first

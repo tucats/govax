@@ -70,7 +70,8 @@
    their own commands, kept between sessions: in host files in ~/.govax,
    or, with the configuration key vax.console.history true, in the
    account's login directory (SYS$LOGIN:GOVAX$HISTORY_DCL.DAT and its
-   two siblings).
+   two siblings).  At the console's prompt, RECALL lists, recalls, or
+   erases them too (see RECALL).
 
    With the scheduler on (vax.process.scheduler), a process waiting for
    a line from the terminal lets the other processes run.  Processes

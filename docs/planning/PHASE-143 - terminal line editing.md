@@ -657,7 +657,7 @@ The author answered the five questions:
    a line. No goroutines, no I/O. (done 2026-12-05)
 3. **Recall and RECALL** (Decisions 6 and 7): the editor's recall over a
    supplied list; the session's buffer in DCL; the RECALL command in the
-   grammar, in HELP, and on the single-user console over its history.
+   grammar, in HELP, and on the single-user console over its history. (done 2026-12-05)
 4. **The driven Terminal and its active read** (Decisions 1, 8–11):
    `KeyLine` and a driven virtual line; the Terminal's lock and
    type-ahead; arming the head read; the four read paths over finished
@@ -755,8 +755,13 @@ console one. Subtask 4 adds a test hook for it, not a user feature.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done: the survey, and `internal/ttline`, the editor,
-tested key by key but not yet used. Next: subtask 3, recall and RECALL.
+Subtasks 1 to 3 are done: the survey; `internal/ttline`, the editor,
+tested key by key but not yet used; and recall, with RECALL working in
+process 1's DCL over the console's history and in a subprocess's DCL over
+a buffer of its own. Next: subtask 4, the driven Terminal, which gives the
+editor DCL's buffer (`Shell.RecallLines`, newest first) and a recalled
+command as its starting text (`Params.Initial`). MANUAL.md's RECALL waits
+for subtask 9.
 
 ## Progress log
 
@@ -817,3 +822,26 @@ tested key by key but not yet used. Next: subtask 3, recall and RECALL.
   testing: `ESC ;` introduces a sequence (the manual's third form), not a
   two-byte one. The rules no manual settles are listed in DEVIATIONS.md,
   "[Phase 143] The terminal driver's line editing".
+- **2026-12-05** — Subtask 3: recall and RECALL. The editor's recall over a
+  caller's list was subtask 2's (`Params.Recall`, `Params.Initial`). DCL's
+  side is `internal/dclshell/recall.go`: each session's recall buffer (a
+  `CommandRecall`), of which RECALL numbers the newest 20; the commands
+  typed at level 0 are stored after they run (the console's Dispatcher for
+  process 1, the CLI's loop for a subprocess), joined if continued, and an
+  INQUIRE's reply too. RECALL is never stored: DCL marks a line whose verb
+  is RECALL before parsing it (`dcl.Grammar.VerbName`), so a refused
+  RECALL isn't stored either. RECALL [n | text], /ALL [text], /PAGE (TYPE's
+  pager), /ERASE, /INPUT, and /OUTPUT (.LIS by default, oldest first, as
+  the DCL Dictionary's examples 3 and 4 show), in `console.dcl` with its
+  DISALLOWs, and in HELP (RECALL, and a line in KEYS). Not found is
+  `CLI$_CMDNOTFND`, a warning, from VMS's message table. On the single-user
+  console, process 1's buffer is the prompt's DCL history (`cmd/govax`'s
+  `consoleRecall`): readline no longer saves lines itself; DCL's go into
+  its history through the buffer, the debugger's and the assembler's from
+  the prompt loop; RECALL's text is readline's default for the next line;
+  /ERASE empties the history file too. With no history store (a script)
+  the histories are kept in memory. A subprocess on the host-edited
+  console writes a recalled command after its prompt and adds what is
+  typed to it (logged in DEVIATIONS.md with RECALL's unconfirmed rules).
+  Tests: `dclshell`'s `TestRecall_*`, `cmd/govax`'s `TestRecallAtConsole`,
+  and the console's `TestRecall_subprocess`.

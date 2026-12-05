@@ -967,6 +967,11 @@ func (c *Interpreter) inquireCommand(r *dcl.Result) error {
 
 	reply, ok := c.readTerminal(prompt)
 
+	// The reply goes into the recall buffer, as a command typed does.
+	if ok {
+		c.recordReply(reply)
+	}
+
 	reply, err := c.substituteApostrophes(reply)
 	if err != nil {
 		return err

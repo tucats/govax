@@ -73,6 +73,15 @@ type Shell struct {
 	// subCLI is the process's CLI, nil in process 1's DCL.
 	subCLI *subprocessCLI
 
+	// recall is the session's recall buffer (recall.go): nil until first
+	// used, unless the console gave process 1 its own. recalled is the
+	// command RECALL put back to be the next command line ("" for none),
+	// and recallRan says the command typed at the terminal just now was
+	// RECALL, which isn't stored.
+	recall    CommandRecall
+	recalled  string
+	recallRan bool
+
 	// quit is set by EXIT at the terminal and by LOGOUT (Quit); read
 	// via Console.Running.
 	quit bool

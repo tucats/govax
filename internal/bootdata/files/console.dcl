@@ -2042,6 +2042,23 @@ grammar console
         parameter   prompt              -
                     /type=$rest_of_line
 
+    ! RECALL puts a command from the recall buffer back to be the next
+    ! command line, or lists the buffer, empties it, or reads or writes it
+    ! to a file (internal/dclshell's recall.go). The specifier is a number
+    ! (1 the newest) or the start of a command; /ALL takes one too.
+    verb recall
+        parameter   command             -
+                    /type=$rest_of_line
+        qualifier   all/nonegatable
+        qualifier   page
+        qualifier   erase/nonegatable
+        qualifier   input               -
+                    /type=$file/nonegatable
+        qualifier   output              -
+                    /type=$file/nonegatable
+        disallow    (input or output) and (all or page)
+        disallow    command and (erase or input or output or page)
+
     ! RUN activates a VMS image. /NOINIT and /INIT override whether each
     ! shareable image's LIB$INITIALIZE runs; /DEBUG (/STEP, /BREAK) runs
     ! it under the debugger, stopped at its first instruction, and /NODEBUG
