@@ -2490,4 +2490,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     recalled command is written after the prompt and what is typed is added to its end:
     the host's driver can't edit text it didn't read. On VMS the whole line can be
     edited.
+  - Driven terminals (`internal/corevms/driven.go`): Ctrl/Z after text ends a line
+    read, and the next line read is the end of the input, echoing its prompt and
+    `*Exit*`, as govax's console prompt does. A line read ended by a terminator other
+    than Return or Ctrl/Z is given as a line. DECC$GETS and EXE$INPUT get a newline
+    for Ctrl/Z. A Ctrl/C or Ctrl/Y that nothing takes, at a terminal no process is
+    attached to, is ignored; one left for DCL echoes `*Interrupt*` at once. A line
+    read being edited when one is taken starts again with its prompt. Until the
+    output queue (subtask 5) tracks the column, a prompt is taken to start at column
+    0, and Ctrl/O, Ctrl/S, and Ctrl/Q do nothing.
 - **Status**: open.

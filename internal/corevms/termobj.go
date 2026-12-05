@@ -77,6 +77,16 @@ type Terminal struct {
 	// line (Interrupt).
 	noted   atomic.Uint32
 	pending atomic.Uint32
+
+	// drv is the terminal's driver when govax is its terminal driver: its
+	// line pushes keys (driven.go). Nil for a host-edited terminal.
+	drv *drivenState
+
+	// controlT says Ctrl/T is the status line's key (SetControlT);
+	// statusNoted, that it was typed and not yet seen. Both atomic: the
+	// line's goroutine reads and sets them.
+	controlT    atomic.Bool
+	statusNoted atomic.Bool
 }
 
 // NewTerminal returns a Terminal for device (its name without an
@@ -99,9 +109,20 @@ func NewTerminal(device string, in io.Reader, out io.Writer) *Terminal {
 }
 
 // NewTerminalOn returns a Terminal for device (as NewTerminal takes it)
-// that talks to line.
+// that talks to line. A line that pushes its keys (KeyLine) makes it a
+// driven terminal, govax its terminal driver (driven.go).
 func NewTerminalOn(device string, line Line) *Terminal {
-	return &Terminal{device: terminalName(device), line: line, in: line, out: line}
+	t := &Terminal{device: terminalName(device), line: line}
+
+	if keys, ok := line.(KeyLine); ok {
+		t.drive(keys)
+
+		return t
+	}
+
+	t.in, t.out = line, line
+
+	return t
 }
 
 // terminalName is device as a Terminal is named: without an underscore or
@@ -221,6 +242,10 @@ func (sys *System) AddTerminal(t *Terminal) {
 	t.sys = sys
 	sys.terminals[t.device] = t
 	t.line.SetWakeUp(sys.Wake)
+
+	if t.drv != nil {
+		t.drv.setWake(sys.Wake)
+	}
 }
 
 // Wake tells a System waiting idle for a key (waitForTerminalInput) to
@@ -249,6 +274,18 @@ func (t *Terminal) Interrupt(key byte) {
 	}
 }
 
+// noteStatus notes that Ctrl/T, the status line's key, was typed at t,
+// for the System's next look (offerInterrupts). Safe to call from any
+// goroutine.
+func (t *Terminal) noteStatus() {
+	t.statusNoted.Store(true)
+
+	if t.sys != nil {
+		t.sys.interruptNoted.Store(true)
+		t.sys.Wake()
+	}
+}
+
 // PendingInterrupt is the interrupt key typed at t that was offered to
 // its processes and that none took, or 0.
 func (t *Terminal) PendingInterrupt() byte { return byte(t.pending.Load()) }
@@ -263,6 +300,11 @@ func (t *Terminal) TakeInterrupt() byte { return byte(t.pending.Swap(0)) }
 // for it: AttentionAt). A key nobody takes is left pending for the
 // terminal's command interpreter. It costs one atomic load when no key
 // was typed.
+//
+// At a driven terminal (driven.go) a key nobody takes, with no process
+// attached to the terminal to take it later, is ignored, unechoed; one
+// taken, or left pending, does what Ctrl/C and Ctrl/Y do to the driver
+// (drivenInterrupt). A Ctrl/T noted goes to System.TerminalStatus.
 func (sys *System) offerInterrupts() {
 	if !sys.interruptNoted.Swap(false) {
 		return
@@ -270,6 +312,10 @@ func (sys *System) offerInterrupts() {
 
 	for _, name := range slices.Sorted(maps.Keys(sys.terminals)) {
 		t := sys.terminals[name]
+
+		if t.statusNoted.Swap(false) && sys.TerminalStatus != nil {
+			sys.TerminalStatus(t)
+		}
 
 		key := byte(t.noted.Swap(0))
 		if key == 0 {
@@ -284,7 +330,15 @@ func (sys *System) offerInterrupts() {
 		}
 
 		if !taken {
+			if t.drv != nil && t.Attached(sys) == nil {
+				continue
+			}
+
 			t.pending.Store(uint32(key))
+		}
+
+		if t.drv != nil {
+			sys.drivenInterrupt(t, key)
 		}
 	}
 }

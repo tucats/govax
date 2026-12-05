@@ -274,6 +274,11 @@ type System struct {
 	// Unset, the key goes to the ASTs enabled for it (AttentionAt). The
 	// machine sets it to its Hooks.HandleAttention.
 	TerminalAttention func(t *Terminal, key byte) bool
+
+	// TerminalStatus, if set, is called when Ctrl/T is typed at a driven
+	// terminal whose DCL has SET CONTROL=T (Terminal.SetControlT): the
+	// status line's hook, which Phase 150 fills.
+	TerminalStatus func(t *Terminal)
 }
 
 // NewSystem returns a new System driving cpu and mem, sharing devices and

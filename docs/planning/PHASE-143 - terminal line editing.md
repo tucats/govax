@@ -661,8 +661,14 @@ The author answered the five questions:
 4. **The driven Terminal and its active read** (Decisions 1, 8–11):
    `KeyLine` and a driven virtual line; the Terminal's lock and
    type-ahead; arming the head read; the four read paths over finished
-   lines; the `$QIO` modifiers, timed reads on every terminal; a hang-up;
-   the keys that act at once. `go test -race` on corevms.
+   lines; the `$QIO` modifiers but a timed read's limit; a hang-up;
+   the keys that act at once, but those of the output (Ctrl/O, Ctrl/S,
+   Ctrl/Q: subtask 5). `go test -race` on corevms. (done 2026-12-05)
+4b. **Timed reads** (Decision 9, split from subtask 4 on 2026-12-05):
+   `IO$M_TIMED` with a nonzero limit, on every terminal: on a driven one
+   the time between characters, restarted by a write that interrupts the
+   read; on the host-edited console the whole read's. SS$_TIMEOUT with
+   what was typed.
 5. **The output queue and flow control** (Decision 12): the queue and its
    drain, CR LF, tabs, wrap and the column, writes held during a read,
    breakthrough and refresh,
@@ -742,7 +748,9 @@ it.
 
 A driven terminal at a real emulator needs a way to put the host's
 terminal on a driven Terminal before Phase 145 makes the multiuser
-console one. Subtask 4 adds a test hook for it, not a user feature.
+console one. Subtask 6 adds a test hook for it, not a user feature: it
+needs subtask 5's output (CR LF) to be usable at a real emulator (moved
+from subtask 4 on 2026-12-05).
 
 ## Out of scope
 
@@ -755,13 +763,16 @@ console one. Subtask 4 adds a test hook for it, not a user feature.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done: the survey; `internal/ttline`, the editor,
-tested key by key but not yet used; and recall, with RECALL working in
-process 1's DCL over the console's history and in a subprocess's DCL over
-a buffer of its own. Next: subtask 4, the driven Terminal, which gives the
-editor DCL's buffer (`Shell.RecallLines`, newest first) and a recalled
-command as its starting text (`Params.Initial`). MANUAL.md's RECALL waits
-for subtask 9.
+Subtasks 1 to 4 are done: the survey; `internal/ttline`, the editor;
+recall, with RECALL in process 1's DCL over the console's history and in a
+subprocess's DCL over a buffer of its own; and driven terminals
+(`internal/corevms/driven.go`), which edit each key as it comes and give
+the read paths finished lines, tested on driven virtual lines only: no
+terminal in govax is driven yet. Next: subtask 4b, timed reads, then
+subtask 5, the output queue (Ctrl/S, Ctrl/Q, and Ctrl/O, which a driven
+terminal now swallows). DCL's SET CONTROL=T reaches a driven terminal's
+Ctrl/T (`Terminal.SetControlT`) once DCL runs on one (Phase 145).
+MANUAL.md's RECALL waits for subtask 9.
 
 ## Progress log
 
@@ -853,3 +864,40 @@ for subtask 9.
   RECALL 55 with eight commands recalled command 8). Both now as VMS does;
   RECALL with no specifier is taken as RECALL 1. The same session confirmed
   RECALL/ALL's layout, a number right-aligned in three columns.
+- **2026-12-05** — Subtask 4: driven terminals, `internal/corevms/driven.go`.
+  A Line with `SetKeys` (`KeyLine`) makes its Terminal driven:
+  `NewTerminalOn` gives it a driver (`drivenState`), whose lock covers what
+  the line's goroutine touches (the type-ahead, the editor, the finished
+  lines); the queue of reads stays the machine's. `DrivenVirtualLine`
+  pushes the keys fed to it. Each key: Ctrl/C and Ctrl/Y are noted as
+  interrupts; Ctrl/X empties the type-ahead and goes on to the editor;
+  Ctrl/T with `SetControlT` is noted for `System.TerminalStatus` (Phase
+  150's hook); Ctrl/O, Ctrl/S, and Ctrl/Q do nothing until subtask 5;
+  others go to the editor, or into the type-ahead (4,096 keys; a full one
+  drops the key with BEL, and the next `$QIO` read returns
+  SS$_DATAOVERUN). A read is armed where `promptHead` wrote its prompt:
+  the editor echoes the prompt and takes the type-ahead first. A line
+  read's finished line goes into the bytes its path already reads
+  (`drivenInput`): the text and a newline, or Ctrl/Z, so the four read
+  paths are unchanged. A `$QIO` read's goes to the request
+  (`drivenQIORead`, `drivenReadStatus`), since an escape sequence can be its
+  terminator: the IOSB has the terminator's first character and its size,
+  and SS$_BADESCAPE or SS$_PARTESCAPE. The modifiers are the editor's
+  parameters (NOECHO, TRMNOECHO, NOFILTR, ESCAPE, CVTLOW, PURGE at the arm,
+  a terminator mask, TTYREADALL as PassAll, TIMED with 0 the type-ahead
+  alone); `IO$M_TYPEAHDCNT` counts the driver's type-ahead. A hang-up ends
+  the line reads (the end of the input) and the `$QIO` reads (SS$_ABORT).
+  A Ctrl/C or Ctrl/Y taken (or left pending for DCL) echoes `*Interrupt*`,
+  empties the type-ahead, completes the `$QIO` reads with SS$_CONTROLC or
+  SS$_CONTROLY, and starts a line read being edited again; one at a
+  terminal nobody is attached to, with no AST, is ignored. DCL's reads
+  (a subprocess's commands and INQUIRE) give their recall buffer and a
+  recalled command through `TerminalReadOptions`
+  (`ReadCommandLineWith`, `RecallInput`); the host-edited fallback for a
+  recalled command moved from DCL into corevms. Other reads recall the
+  terminal's last line. With the scheduler off, a read waits in the
+  terminal's input stream. Plan changes: a timed read's limit became
+  subtask 4b, as it needs a timer path the rest doesn't; the hands-on test
+  hook moved to subtask 6, as a real emulator needs subtask 5's CR LF.
+  Tests: `driven_test.go`, 13 of them, one a race test; corevms passes
+  under `-race`.

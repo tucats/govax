@@ -120,6 +120,12 @@ type CommandInput interface {
 	Interactive() bool
 }
 
+// RecallInput is a CommandInput that is the terminal, whose reads take a
+// CLI's recall buffer and a recalled command's text (TerminalReadOptions).
+type RecallInput interface {
+	ReadLineWith(prompt string, opts TerminalReadOptions) (line string, ok bool, err error)
+}
+
 // maxCommandLength is the longest command line a CLI reads.
 const maxCommandLength = 1024
 
@@ -225,7 +231,13 @@ func (entryInput) Interactive() bool { return false }
 type terminalInput struct{ env *Environment }
 
 func (t terminalInput) ReadLine(prompt string) (string, bool, error) {
-	return t.env.readTerminalInput(prompt, maxCommandLength)
+	return t.env.readTerminalInput(prompt, maxCommandLength, TerminalReadOptions{})
+}
+
+// ReadLineWith is ReadLine with the CLI's recall buffer and starting text
+// (RecallInput).
+func (t terminalInput) ReadLineWith(prompt string, opts TerminalReadOptions) (string, bool, error) {
+	return t.env.readTerminalInput(prompt, maxCommandLength, opts)
 }
 
 func (terminalInput) Interactive() bool { return true }

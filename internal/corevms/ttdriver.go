@@ -2,9 +2,11 @@ package corevms
 
 import (
 	"bufio"
+	"slices"
 
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/ttline"
 	"github.com/tucats/govax/internal/vm"
 )
 
@@ -101,6 +103,16 @@ var (
 	ioModCvtLow    = ioCode("IO$M_CVTLOW")
 	ioModPurge     = ioCode("IO$M_PURGE")
 	ioModTypeahead = ioCode("IO$M_TYPEAHDCNT")
+	ioModNoEcho    = ioCode("IO$M_NOECHO")
+	ioModTrmNoEcho = ioCode("IO$M_TRMNOECHO")
+	ioModNoFiltr   = ioCode("IO$M_NOFILTR")
+	ioModEscape    = ioCode("IO$M_ESCAPE")
+)
+
+// The "read all" functions: every key but a terminator is data.
+var (
+	ioTTYReadAll  = ioCode("IO$_TTYREADALL")
+	ioTTYReadPAll = ioCode("IO$_TTYREADPALL")
 )
 
 // terminalFunctions is the terminal driver's function table: the read
@@ -247,6 +259,10 @@ func (env *Environment) terminalRead(req *ioRequest, prompt string) (ioStatus, u
 		return ioStatus{}, ssAccVio
 	}
 
+	if term.drv != nil {
+		return env.drivenQIORead(req, term, prompt, set)
+	}
+
 	r := term.reader(env.System)
 
 	// A zero time limit means "only what's already typed ahead".
@@ -340,6 +356,109 @@ func (env *Environment) readQIOLine(r *bufio.Reader, req *ioRequest, set *termin
 	env.files.SetLineOpen(false)
 
 	return ioStatus{status: status, count: uint16(count), info: uint32(terminator) | terminatorSize<<16}
+}
+
+// drivenQIORead is terminalRead on a driven terminal (driven.go): the
+// read's modifiers become the editor's parameters (docs/planning/PHASE-143
+// - terminal line editing.md, Decision 9), and its line completes the
+// request when the editor finishes it (serviceDriven), or now if the
+// type-ahead finishes it and no read is ahead. With IO$M_TIMED and a limit
+// of 0 it reads the type-ahead alone. IO$M_PURGE empties the type-ahead
+// when the read is armed.
+func (env *Environment) drivenQIORead(req *ioRequest, term *Terminal, prompt string, set terminatorSet) (ioStatus, uint32) {
+	spec := readSpec{
+		prompt:    prompt,
+		maxLen:    int(req.p[1] & 0xFFFF),
+		qio:       true,
+		noEcho:    req.modified(ioModNoEcho),
+		trmNoEcho: req.modified(ioModTrmNoEcho),
+		noFilter:  req.modified(ioModNoFiltr),
+		escape:    req.modified(ioModEscape),
+		upcase:    req.modified(ioModCvtLow),
+		purge:     req.modified(ioModPurge),
+		passAll:   req.function == ioTTYReadAll || req.function == ioTTYReadPAll,
+	}
+
+	if req.p[3] != 0 {
+		mask := ttline.Set(set)
+		spec.terminators = &mask
+	}
+
+	finish := func(dr drivenResult) ioStatus { return env.drivenReadStatus(req, dr) }
+
+	if req.modified(ioModTimed) && req.p[2] == 0 {
+		return finish(term.drv.poll(spec)), 0
+	}
+
+	r := &terminalRead{env: env, prompt: prompt, req: req, maxLen: spec.maxLen, spec: spec, finish: finish}
+
+	// With the scheduler off, the read waits here for its line.
+	if env.engine == nil {
+		term.drv.arm(r)
+		dr := term.drv.wait(r)
+		term.drv.disarm(r)
+
+		return finish(dr), 0
+	}
+
+	sys := env.System
+	sys.pushRead(term, r)
+	term.promptHead()
+
+	if term.queue[0] == r {
+		if dr, ok := term.drv.take(r); ok {
+			sys.dropTerminalRead(term, 0)
+
+			return finish(dr), 0
+		}
+	}
+
+	return ioStatus{}, ioPending
+}
+
+// drivenReadStatus stores a driven $QIO read's finished line in req's
+// buffer (p1, p2 bytes; checked when the request was made), its
+// terminator after it where there is room, and returns the request's
+// completion: the transfer count, which is the terminator's offset, and
+// the terminator's first character and its size, which is more than 1 for
+// an escape sequence (the I/O User's Reference Manual, 5.4). The status
+// is SS$_NORMAL, SS$_BADESCAPE or SS$_PARTESCAPE for an escape sequence
+// that ended the read, or the one the driver gave (SS$_ABORT after a
+// hang-up, SS$_DATAOVERUN, SS$_TIMEOUT).
+func (env *Environment) drivenReadStatus(req *ioRequest, dr drivenResult) ioStatus {
+	buf, size := req.p[0], int(req.p[1]&0xFFFF)
+	res := dr.res
+
+	status := uint32(ssNormal)
+
+	switch {
+	case dr.status != 0:
+		status = dr.status
+	case res.Reason == ttline.BadEscape:
+		status = ssBadEscape
+	case res.Reason == ttline.PartEscape:
+		status = ssPartEscape
+	}
+
+	data := res.Line
+	if len(data) > size {
+		data = data[:size]
+	}
+
+	count := len(data)
+	data = append(slices.Clone(data), res.Terminator[:min(len(res.Terminator), size-count)]...)
+
+	// As readQIOLine: a buffer unmapped meanwhile loses the data.
+	_ = env.storeOwn(buf, data)
+
+	env.files.SetLineOpen(false)
+
+	var info uint32
+	if len(res.Terminator) > 0 {
+		info = uint32(res.Terminator[0]) | uint32(len(res.Terminator))<<16
+	}
+
+	return ioStatus{status: status, count: uint16(count), info: info}
 }
 
 // readTerminalByte reads one character as a terminal would deliver it:
@@ -462,14 +581,23 @@ func ttSenseMode(env *Environment, req *ioRequest) (ioStatus, uint32) {
 		n, first := 0, byte(0)
 
 		var r *bufio.Reader
-		if term := env.channelTerminal(req.channel); term != nil {
+
+		term := env.channelTerminal(req.channel)
+
+		switch {
+		case term != nil && term.drv != nil:
+			// A driven terminal's type-ahead is the keys no read has
+			// taken.
+			n, first = term.drv.typeAheadCount()
+			n = min(n, 0xFFFF)
+		case term != nil:
 			r = term.reader(env.System)
 			n = min(r.Buffered(), 0xFFFF)
-		}
 
-		if n > 0 {
-			if peek, err := r.Peek(1); err == nil {
-				first = peek[0]
+			if n > 0 {
+				if peek, err := r.Peek(1); err == nil {
+					first = peek[0]
+				}
 			}
 		}
 

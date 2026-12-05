@@ -776,20 +776,15 @@ func (cli *subprocessCLI) nextLine() (string, bool, error) {
 			prompt = "_" + prompt
 		}
 
-		// A command RECALL put back is written after the prompt, and
-		// what is typed then goes on from it: the host's terminal edits
-		// the line, and can't edit text it didn't read (govax's choice;
-		// a driven terminal's editor starts with it instead). It is
-		// kept until a line comes.
-		recalled := cli.shell.recalled
-
-		line, ok, err := cli.input.ReadLine(prompt + recalled)
+		// The read recalls from DCL's recall buffer, and starts with a
+		// command RECALL put back, which is kept until a line comes
+		// (corevms.TerminalReadOptions).
+		line, ok, err := cli.readCommand(prompt)
 		if err != nil || !ok {
 			return line, ok, err
 		}
 
 		cli.shell.recalled = ""
-		line = recalled + line
 
 		text, complete := JoinContinued(cli.continued, line)
 		if complete {
@@ -812,13 +807,42 @@ func (cli *subprocessCLI) readTerminal(prompt string) (string, bool) {
 	_ = cli.flush()
 
 	for {
-		line, ok, err := cli.env.ReadCommandLine(prompt, maxTerminalLine)
+		line, ok, err := cli.env.ReadCommandLineWith(prompt, maxTerminalLine, cli.terminalOptions(false))
 		if err == nil {
 			return line, ok
 		}
 
 		cli.handBack(cliYield{kind: yieldWait, err: err})
 	}
+}
+
+// readCommand reads a command line from the CLI's input, the terminal,
+// with its recall buffer and a recalled command's text.
+func (cli *subprocessCLI) readCommand(prompt string) (string, bool, error) {
+	if in, ok := cli.input.(corevms.RecallInput); ok {
+		return in.ReadLineWith(prompt, cli.terminalOptions(true))
+	}
+
+	return cli.input.ReadLine(prompt)
+}
+
+// terminalOptions are a read of the terminal's options: DCL's recall
+// buffer, oldest first, and for a command line (command), the command
+// RECALL put back.
+func (cli *subprocessCLI) terminalOptions(command bool) corevms.TerminalReadOptions {
+	lines := cli.shell.RecallLines()
+	recall := make([]string, len(lines))
+
+	for i, line := range lines {
+		recall[len(lines)-1-i] = line
+	}
+
+	opts := corevms.TerminalReadOptions{Recall: recall}
+	if command {
+		opts.Initial = cli.shell.recalled
+	}
+
+	return opts
 }
 
 // maxTerminalLine is the longest line the CLI reads from its terminal,

@@ -229,11 +229,29 @@ func (env *Environment) WriteOutput(s string) { env.writeConsole(s) }
 // prompt (ppfstart.go); ok is false at its end, or when it can't be read.
 // Otherwise it is readTerminalInput's.
 func (env *Environment) ReadInputLine(prompt string, maxLen int) (line string, ok bool, err error) {
-	return env.readPermanentLine("SYS$INPUT", prompt, maxLen)
+	return env.readPermanentLine("SYS$INPUT", prompt, maxLen, TerminalReadOptions{})
 }
 
-// readPermanentLine is ReadInputLine for name, SYS$INPUT or SYS$COMMAND.
-func (env *Environment) readPermanentLine(name, prompt string, maxLen int) (line string, ok bool, err error) {
+// TerminalReadOptions are what a command interpreter gives its reads of
+// the terminal: its recall buffer, and a command RECALL put back
+// (docs/planning/PHASE-143 - terminal line editing.md, Decisions 6 and
+// 7).
+type TerminalReadOptions struct {
+	// Recall is the lines the read recalls (Ctrl/B, the arrows), the
+	// oldest first: the CLI's recall buffer. Nil, a driven terminal
+	// recalls its own last line.
+	Recall []string
+
+	// Initial is the text the line starts with. On a driven terminal it is
+	// the editor's, to be edited; on one the host edits, it is written
+	// after the prompt, and what is typed is added to its end (govax's
+	// choice: the host's driver can't edit text it didn't read).
+	Initial string
+}
+
+// readPermanentLine is ReadInputLine for name, SYS$INPUT or SYS$COMMAND,
+// with opts for a read of the terminal.
+func (env *Environment) readPermanentLine(name, prompt string, maxLen int, opts TerminalReadOptions) (line string, ok bool, err error) {
 	if line, ok, handled, err := env.inputRecord(name, maxLen); handled {
 		return line, ok, err
 	}
@@ -242,7 +260,7 @@ func (env *Environment) readPermanentLine(name, prompt string, maxLen int) (line
 		return line, ok, nil
 	}
 
-	return env.readTerminalInput(prompt, maxLen)
+	return env.readTerminalInput(prompt, maxLen, opts)
 }
 
 // readTerminalInput writes prompt to the process's output stream, then
@@ -252,15 +270,27 @@ func (env *Environment) readPermanentLine(name, prompt string, maxLen int) (line
 // end of the input: CTRL/Z typed on an empty line, or the end of the
 // host's input. With the scheduler on, err is ErrWait while the line
 // hasn't been typed, or another process's read comes first: the caller is
-// called again (terminal.go); the prompt is written only once.
-func (env *Environment) readTerminalInput(prompt string, maxLen int) (line string, ok bool, err error) {
-	if err := env.awaitTerminal(maxLen, prompt, lineEnd); err != nil {
+// called again (terminal.go); the prompt is written only once. opts are
+// the read's recall and starting text (TerminalReadOptions).
+func (env *Environment) readTerminalInput(prompt string, maxLen int, opts TerminalReadOptions) (line string, ok bool, err error) {
+	driven := env.terminal != nil && env.terminal.drv != nil
+
+	spec := readSpec{prompt: prompt, maxLen: maxLen, recall: opts.Recall, ownRecall: opts.Recall != nil, initial: opts.Initial}
+	if !driven {
+		spec.prompt, spec.initial = prompt+opts.Initial, ""
+	}
+
+	if err := env.awaitTerminal(spec, lineEnd); err != nil {
 		return "", false, err
 	}
 
 	line, ok = readTerminalLine(env, maxLen)
 	env.terminalDone()
 	env.countIO(false)
+
+	if !driven && ok {
+		line = opts.Initial + line
+	}
 
 	return line, ok, nil
 }
@@ -269,7 +299,7 @@ func (env *Environment) readTerminalInput(prompt string, maxLen int) (line strin
 // for a line read (lineEnd) by RMS's $GET of the terminal
 // (rms.Context's hooks).
 func (env *Environment) AwaitTerminal(maxLen int, prompt string) error {
-	return env.awaitTerminal(maxLen, prompt, lineEnd)
+	return env.awaitTerminal(readSpec{prompt: prompt, maxLen: maxLen}, lineEnd)
 }
 
 func (env *Environment) TerminalDone() { env.terminalDone() }

@@ -72,6 +72,12 @@ type terminalRead struct {
 	maxLen int
 	ends   func(byte) bool
 	read   func(r *bufio.Reader) ioStatus
+
+	// On a driven terminal (driven.go): the read's parameters, for the
+	// editor when the read is armed, and, for a $QIO read, how its
+	// finished line completes it.
+	spec   readSpec
+	finish func(drivenResult) ioStatus
 }
 
 // pushRead puts r at the end of t's queue. A terminal whose queue was
@@ -85,8 +91,13 @@ func (sys *System) pushRead(t *Terminal, r *terminalRead) {
 }
 
 // removeRead takes the i'th read out of t's queue. A terminal whose
-// queue is now empty leaves the System's list of terminals with reads.
+// queue is now empty leaves the System's list of terminals with reads. A
+// driven terminal's driver forgets the read.
 func (sys *System) removeRead(t *Terminal, i int) {
+	if t.drv != nil {
+		t.drv.disarm(t.queue[i])
+	}
+
 	t.queue = slices.Delete(t.queue, i, i+1)
 
 	if len(t.queue) == 0 {
@@ -97,16 +108,24 @@ func (sys *System) removeRead(t *Terminal, i int) {
 }
 
 // awaitTerminal is the first step of a terminal read wanting up to
-// maxLen characters, a line ending at a character for which ends is
+// spec.maxLen characters, a line ending at a character for which ends is
 // true: it reports whether the read must wait (ErrWait, the process
-// waiting in LEF), or may read now (nil). prompt is the read's prompt,
-// written once, when the read's turn comes; a read that doesn't wait has
-// written it when this returns. A read that went ahead calls
-// terminalDone when it has its line.
-func (env *Environment) awaitTerminal(maxLen int, prompt string, ends func(byte) bool) error {
+// waiting in LEF), or may read now (nil). spec.prompt is the read's
+// prompt, written once, when the read's turn comes; a read that doesn't
+// wait has written it when this returns. A read that went ahead calls
+// terminalDone when it has its line. On a driven terminal the read's turn
+// arms the editor with spec instead (driven.go); with the scheduler off,
+// it is armed at once, and the read waits in the terminal's input stream.
+func (env *Environment) awaitTerminal(spec readSpec, ends func(byte) bool) error {
+	maxLen := spec.maxLen
+
 	src, ok := env.consoleIn().(TerminalSource)
 	if env.engine == nil || !ok {
-		env.writeConsole(prompt)
+		if term := env.terminal; term != nil && term.drv != nil {
+			term.drv.arm(&terminalRead{env: env, prompt: spec.prompt, spec: spec})
+		} else {
+			env.writeConsole(spec.prompt)
+		}
 
 		return nil
 	}
@@ -115,7 +134,7 @@ func (env *Environment) awaitTerminal(maxLen int, prompt string, ends func(byte)
 
 	i := slices.IndexFunc(term.queue, env.isSynchronousRead)
 	if i < 0 {
-		sys.pushRead(term, &terminalRead{env: env, prompt: prompt})
+		sys.pushRead(term, &terminalRead{env: env, prompt: spec.prompt, spec: spec})
 		term.promptHead()
 		i = len(term.queue) - 1
 	}
@@ -134,17 +153,27 @@ func (env *Environment) awaitTerminal(maxLen int, prompt string, ends func(byte)
 }
 
 // promptHead writes the prompt of the read at the head of t's queue, if
-// it hasn't been written.
+// it hasn't been written: on a driven terminal, it arms the read, whose
+// editor echoes the prompt (driven.go).
 func (t *Terminal) promptHead() {
 	if len(t.queue) == 0 {
 		return
 	}
 
 	r := t.queue[0]
-	if !r.prompted {
-		r.prompted = true
-		t.write(r.prompt)
+	if r.prompted {
+		return
 	}
+
+	r.prompted = true
+
+	if t.drv != nil {
+		t.drv.arm(r)
+
+		return
+	}
+
+	t.write(r.prompt)
 }
 
 // isSynchronousRead reports whether t is env's synchronous read (not a
@@ -228,6 +257,12 @@ func (sys *System) serviceTerminals() {
 // when its service is made again). A request completed meanwhile
 // (cancelled) just leaves the queue.
 func (sys *System) serviceTerminal(t *Terminal) {
+	if t.drv != nil {
+		sys.serviceDriven(t)
+
+		return
+	}
+
 	for len(t.queue) > 0 {
 		r := t.queue[0]
 		if r.req == nil {
@@ -245,6 +280,34 @@ func (sys *System) serviceTerminal(t *Terminal) {
 
 		if !r.req.done {
 			r.env.completeIO(r.req, r.read(t.reader(sys)))
+		}
+
+		t.promptHead()
+	}
+}
+
+// serviceDriven is serviceTerminal on a driven terminal: a pending $QIO
+// read at the head completes when its driver has its finished line.
+func (sys *System) serviceDriven(t *Terminal) {
+	for len(t.queue) > 0 {
+		r := t.queue[0]
+		if r.req == nil {
+			return
+		}
+
+		var dr drivenResult
+
+		if !r.req.done {
+			var ok bool
+			if dr, ok = t.drv.take(r); !ok {
+				return
+			}
+		}
+
+		sys.removeRead(t, 0)
+
+		if !r.req.done {
+			r.env.completeIO(r.req, r.finish(dr))
 		}
 
 		t.promptHead()
@@ -275,7 +338,11 @@ func (sys *System) waitForTerminalInput(limit time.Duration) bool {
 	var sources []TerminalSource
 
 	for _, t := range sys.reading {
-		if src, ok := t.in.(TerminalSource); ok {
+		if t.drv != nil {
+			// A driven terminal is ready with a $QIO read's line as well
+			// as a line read's.
+			sources = append(sources, t.drv)
+		} else if src, ok := t.in.(TerminalSource); ok {
 			sources = append(sources, src)
 		}
 	}

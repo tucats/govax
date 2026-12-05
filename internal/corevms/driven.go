@@ -1,0 +1,748 @@
+package corevms
+
+import (
+	"io"
+	"slices"
+	"sync"
+
+	"github.com/tucats/govax/internal/ttline"
+	"github.com/tucats/govax/internal/vmsdef"
+)
+
+// Driven terminals (docs/planning/PHASE-143 - terminal line editing.md,
+// Decisions 1 and 8 to 11).
+//
+// govax's single-user console is *host-edited*: the host's terminal
+// driver (or readline) edits a line, and the Terminal pulls finished
+// lines from it (line.go). A *driven* terminal is one govax is the
+// terminal driver for: its Line pushes each key as it is typed, on the
+// line's own goroutine, and the Terminal edits it at once with the line
+// editor (internal/ttline), echoing as VMS's driver echoes, whether or
+// not the machine is running. A Line that pushes its keys is a KeyLine.
+//
+// # What happens to a key
+//
+// The line's goroutine hands each key to the Terminal (drivenState.keys),
+// which takes the Terminal's lock and looks at the key:
+//
+//   - Ctrl/C and Ctrl/Y act at once, read or no read: they are noted as
+//     interrupts (Terminal.Interrupt), which the machine offers to the
+//     processes at its next look (offerInterrupts, drivenInterrupt).
+//   - Ctrl/X empties the type-ahead, and goes to the editor if a read is
+//     being edited, where it cancels the line.
+//   - Ctrl/T, when the terminal's DCL has SET CONTROL=T (SetControlT), is
+//     noted for the status line (System.TerminalStatus).
+//   - Ctrl/O, Ctrl/S, and Ctrl/Q control the output: until the output
+//     queue (subtask 5) they do nothing.
+//   - Any other key goes to the editor if a read is armed, else into the
+//     type-ahead, unechoed (the I/O User's Reference Manual, 5.1.1.5).
+//
+// # Reads
+//
+// A read waits its turn in the Terminal's queue (terminal.go) as on any
+// terminal. When it reaches the head, where a host-edited terminal writes
+// its prompt, a driven one *arms* it (drivenState.arm): the editor starts
+// with the read's parameters, echoes the prompt, and takes the type-ahead
+// first. When the line ends:
+//
+//   - a line read (DCL's, LIB$GET_INPUT, RMS's $GET, the DECC$ and EXE$
+//     input shims) gets it as bytes in the buffer those paths already
+//     read (cooked): the line, then its end (a newline, or Ctrl/Z), so
+//     the four paths read it as they read a host's line;
+//   - a $QIO read gets the editor's result itself (drivenResult), since
+//     its terminator can be a whole escape sequence and its status can say
+//     so (ttdriver.go, drivenQIORead).
+//
+// The read is disarmed, and the System's wake-up is raised, so that a
+// machine waiting idle for a key looks again at once.
+//
+// # Locking
+//
+// Everything the line's goroutine touches is drivenState's, under its
+// lock: the type-ahead, the editor, the finished line. The Terminal's
+// queue of reads is the machine's alone. The line's goroutine calls no
+// other part of govax: the rule for connection goroutines (Phase 141,
+// Part C).
+
+// KeyLine is a Line that pushes its keys: a Terminal on one is driven.
+type KeyLine interface {
+	Line
+
+	// SetKeys gives the line the functions it calls on its own goroutine:
+	// keys with each run of keys typed, hangUp when the line drops. Keys
+	// that came before SetKeys are given at once.
+	SetKeys(keys func(p []byte), hangUp func())
+}
+
+// typeAheadSize is how many keys a driven terminal holds typed ahead:
+// govax's choice, larger than VMS's default (Decision 11).
+const typeAheadSize = 4096
+
+// The control keys a driven terminal acts on itself.
+const (
+	keyCtrlO = 0x0F
+	keyCtrlQ = 0x11
+	keyCtrlS = 0x13
+	keyCtrlT = 0x14
+	keyCtrlX = 0x18
+	keyBell  = 0x07
+)
+
+// The driver's statuses.
+var (
+	ssControlC   = vmsdef.Symbols["SS$_CONTROLC"]
+	ssControlY   = vmsdef.Symbols["SS$_CONTROLY"]
+	ssDataOverun = vmsdef.Symbols["SS$_DATAOVERUN"]
+	ssBadEscape  = vmsdef.Symbols["SS$_BADESCAPE"]
+	ssPartEscape = vmsdef.Symbols["SS$_PARTESCAPE"]
+)
+
+// interruptEcho is what a driven terminal echoes for a Ctrl/C or Ctrl/Y
+// that something takes: *Interrupt* (confirmed on simh) on a line of its
+// own (the I/O User's Reference Manual, table 5.1: CR LF, the word, CR
+// LF).
+const interruptEcho = "\r\n*Interrupt*\r\n"
+
+// exitEcho is the echo of the end of file a line read gets after Ctrl/Z
+// ended the line before it with text in it: the prompt is followed by
+// *Exit*, as the console's prompt shows it.
+const exitEcho = "*Exit*\r\n"
+
+// readSpec is a read's parameters, for the editor of a driven terminal.
+type readSpec struct {
+	prompt string
+	maxLen int
+
+	// qio is a $QIO read, whose line goes to its request; otherwise it
+	// is a line read, whose line goes into the bytes the read paths read.
+	// gets is a line read by DECC$GETS or EXE$INPUT, whose lines all end
+	// in a newline, Ctrl/Z's too.
+	qio, gets bool
+
+	// terminators is the read's own terminator set, nil for the default.
+	terminators *ttline.Set
+
+	// The read's modifiers (ttdriver.go, Decision 9).
+	noEcho, trmNoEcho, noFilter, passAll, escape, upcase, purge bool
+
+	// recall is the lines the read recalls, the oldest first, when
+	// ownRecall: DCL's recall buffer. Otherwise the read recalls the
+	// terminal's own one line, the last line read (Decision 6).
+	recall    []string
+	ownRecall bool
+
+	// initial is the text the line starts with: a command RECALL put back.
+	initial string
+}
+
+// drivenResult is a $QIO read's finished line: the editor's result, and
+// status, a status that overrides the one the result implies (SS$_ABORT
+// for a hang-up, SS$_DATAOVERUN, SS$_TIMEOUT), or 0.
+type drivenResult struct {
+	res    ttline.Result
+	status uint32
+}
+
+// drivenState is a driven Terminal's driver: what the line's goroutine
+// and the machine share, under mu.
+type drivenState struct {
+	t *Terminal
+
+	mu sync.Mutex
+
+	// changed is broadcast when a line finishes or the line hangs up: for
+	// a read that blocks, with the scheduler off.
+	changed *sync.Cond
+
+	// wake is the System's wake-up (AddTerminal), nil for none.
+	wake func()
+
+	// typeAhead is what was typed with no read armed; overrun is set when
+	// a key found it full, for the next $QIO read (SS$_DATAOVERUN).
+	typeAhead []byte
+	overrun   bool
+
+	// editor is the line being edited, for armed, the read at the head of
+	// the queue, with armed's parameters, spec. overrunRead says armed
+	// returns SS$_DATAOVERUN.
+	editor      *ttline.Editor
+	armed       *terminalRead
+	spec        readSpec
+	overrunRead bool
+
+	// cooked is the finished lines of line reads, not yet read: what the
+	// Terminal's input stream gives (drivenInput).
+	cooked []byte
+
+	// result is the finished line of resultFor, a $QIO read, not yet
+	// taken (take).
+	result    *drivenResult
+	resultFor *terminalRead
+
+	// last is the last line read: the terminal's own recall (Decision 6).
+	last string
+
+	// eofNext says Ctrl/Z ended the last line read with text in it: the
+	// next line read is end of file, as at the console's prompt.
+	eofNext bool
+
+	// hung is set when the line has hung up.
+	hung bool
+}
+
+// drive makes t a driven terminal on line: its input is the finished
+// lines, its output goes to the line under the driver's lock, and the
+// line pushes its keys to the driver.
+func (t *Terminal) drive(line KeyLine) {
+	d := &drivenState{t: t}
+	d.changed = sync.NewCond(&d.mu)
+
+	t.drv = d
+	t.in = drivenInput{d}
+	t.out = drivenOutput{d}
+
+	line.SetKeys(d.keys, d.hangUp)
+}
+
+// Driven reports whether govax is t's terminal driver: its line pushes
+// keys (KeyLine).
+func (t *Terminal) Driven() bool { return t.drv != nil }
+
+// SetControlT says whether Ctrl/T typed at t is the status line's key:
+// SET CONTROL=T in the DCL of the process t is attached to. Safe to call
+// from any goroutine.
+func (t *Terminal) SetControlT(on bool) { t.controlT.Store(on) }
+
+// setWake gives the driver the System's wake-up.
+func (d *drivenState) setWake(wake func()) {
+	d.mu.Lock()
+	d.wake = wake
+	d.mu.Unlock()
+}
+
+// keys is the line's goroutine's: it handles each key typed (this file's
+// opening comment), and raises the wake-up if a line finished.
+func (d *drivenState) keys(p []byte) {
+	d.mu.Lock()
+
+	finished := false
+
+	for _, b := range p {
+		if d.hung {
+			break
+		}
+
+		switch b {
+		case AttentionCtrlC, AttentionCtrlY:
+			d.t.Interrupt(b)
+
+			continue
+
+		case keyCtrlO, keyCtrlS, keyCtrlQ:
+			continue
+
+		case keyCtrlT:
+			if d.t.controlT.Load() {
+				d.t.noteStatus()
+
+				continue
+			}
+
+		case keyCtrlX:
+			d.typeAhead, d.overrun = d.typeAhead[:0], false
+
+			if d.editor == nil {
+				continue
+			}
+		}
+
+		if d.key(b) {
+			finished = true
+		}
+	}
+
+	wake := d.wake
+	d.mu.Unlock()
+
+	if finished && wake != nil {
+		wake()
+	}
+}
+
+// key gives b to the editor, or, with no read armed, keeps it in the
+// type-ahead: a key that finds that full is dropped, with a bell. It
+// reports whether a line finished. d.mu is held.
+func (d *drivenState) key(b byte) bool {
+	if d.editor == nil {
+		if len(d.typeAhead) >= typeAheadSize {
+			d.overrun = true
+			d.writeLocked([]byte{keyBell})
+
+			return false
+		}
+
+		d.typeAhead = append(d.typeAhead, b)
+
+		return false
+	}
+
+	echo, done := d.editor.Key(b)
+	d.writeLocked(echo)
+
+	if !done {
+		return false
+	}
+
+	return d.finish(d.editor.Result())
+}
+
+// finish delivers res, the armed read's finished line, and disarms the
+// read. It reports whether a line was delivered: F6, the editor's
+// Interrupt, is Ctrl/C instead, and the line starts again. d.mu is held.
+func (d *drivenState) finish(res ttline.Result) bool {
+	r, spec := d.armed, d.spec
+	d.editor, d.armed = nil, nil
+
+	if res.Reason == ttline.Interrupt {
+		d.t.Interrupt(AttentionCtrlC)
+		d.start(r, spec, false)
+
+		return false
+	}
+
+	if len(res.Line) > 0 && !spec.noEcho {
+		d.last = string(res.Line)
+	}
+
+	if spec.qio {
+		dr := &drivenResult{res: res}
+		if d.overrunRead {
+			dr.status = ssDataOverun
+		}
+
+		d.result, d.resultFor = dr, r
+	} else {
+		d.cooked = append(d.cooked, d.lineBytes(res, spec)...)
+	}
+
+	d.changed.Broadcast()
+
+	return true
+}
+
+// lineBytes is a line read's finished line as the read paths read it: the
+// text, then a newline for its end (Return, or any other terminator), or
+// Ctrl/Z, which with text before it makes the next line read end of file.
+// A line that filled the read has no end, but for DECC$GETS's, whose lines
+// always end in a newline (govax's choice: a Ctrl/Z there is a newline
+// too).
+func (d *drivenState) lineBytes(res ttline.Result, spec readSpec) []byte {
+	out := slices.Clone(res.Line)
+
+	switch {
+	case spec.gets:
+		out = append(out, '\n')
+	case res.Reason == ttline.Full:
+	case len(res.Terminator) == 1 && res.Terminator[0] == ctrlZ:
+		out = append(out, ctrlZ)
+		d.eofNext = len(res.Line) > 0
+	default:
+		out = append(out, '\n')
+	}
+
+	return out
+}
+
+// arm starts r's line, r having reached the head of the terminal's queue:
+// the editor echoes its prompt and takes the type-ahead. The machine's.
+func (d *drivenState) arm(r *terminalRead) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	d.start(r, r.spec, true)
+}
+
+// start is arm, with the prompt echoed only if echoPrompt. A line read
+// after a line Ctrl/Z ended gets its end of file at once. It reports
+// whether the line finished from the type-ahead. d.mu is held.
+func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) bool {
+	if d.hung {
+		return false
+	}
+
+	if spec.purge {
+		d.typeAhead, d.overrun = d.typeAhead[:0], false
+	}
+
+	if !spec.qio && d.eofNext {
+		d.eofNext = false
+		d.writeLocked([]byte(spec.prompt + exitEcho))
+		d.cooked = append(d.cooked, ctrlZ)
+		d.changed.Broadcast()
+
+		return true
+	}
+
+	e, echo := ttline.New(d.params(spec))
+	d.editor, d.armed, d.spec = e, r, spec
+
+	d.overrunRead = spec.qio && d.overrun
+	if spec.qio {
+		d.overrun = false
+	}
+
+	if echoPrompt {
+		d.writeLocked(echo)
+	}
+
+	pending := d.typeAhead
+	d.typeAhead = nil
+
+	for i, b := range pending {
+		if d.key(b) {
+			d.typeAhead = append(d.typeAhead, pending[i+1:]...)
+
+			return true
+		}
+	}
+
+	return false
+}
+
+// params is the editor's parameters for a read of spec on this terminal.
+// Until the terminal's characteristics are obeyed (subtask 6), a driven
+// terminal has line editing on, in overstrike mode, with WRAP, as wide as
+// its line says or 80 columns.
+func (d *drivenState) params(spec readSpec) ttline.Params {
+	columns, _ := d.t.line.Size()
+	if columns <= 0 {
+		columns = 80
+	}
+
+	// A DECC$GETS line's newline must fit in its buffer.
+	maxLen := spec.maxLen
+	if spec.gets && maxLen > 1 {
+		maxLen--
+	}
+
+	recall := spec.recall
+	if !spec.ownRecall {
+		recall = nil
+
+		if d.last != "" {
+			recall = []string{d.last}
+		}
+	}
+
+	return ttline.Params{
+		Prompt:      []byte(spec.prompt),
+		MaxLen:      maxLen,
+		Terminators: spec.terminators,
+		NoEcho:      spec.noEcho,
+		TrmNoEcho:   spec.trmNoEcho,
+		Editing:     true,
+		NoFilter:    spec.noFilter,
+		PassAll:     spec.passAll,
+		Escape:      spec.escape,
+		Upcase:      spec.upcase,
+		Width:       columns,
+		Wrap:        true,
+		Recall:      recall,
+		Initial:     spec.initial,
+	}
+}
+
+// disarm forgets r: it has left the queue, done or cancelled. A line being
+// edited for it is dropped, and so is a finished $QIO line it didn't take.
+// The machine's.
+func (d *drivenState) disarm(r *terminalRead) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if d.armed == r {
+		d.editor, d.armed = nil, nil
+	}
+
+	if d.resultFor == r {
+		d.result, d.resultFor = nil, nil
+	}
+}
+
+// take returns r's finished line, a $QIO read's, which it forgets: ok is
+// false while there is none. After a hang-up there is always one, with
+// SS$_ABORT (Decision 8).
+func (d *drivenState) take(r *terminalRead) (drivenResult, bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if d.resultFor == r && d.result != nil {
+		dr := *d.result
+		d.result, d.resultFor = nil, nil
+
+		return dr, true
+	}
+
+	if d.hung {
+		return drivenResult{status: ssAbort}, true
+	}
+
+	return drivenResult{}, false
+}
+
+// wait is take for a read with the scheduler off: it blocks until r's line
+// has come.
+func (d *drivenState) wait(r *terminalRead) drivenResult {
+	d.mu.Lock()
+
+	for !(d.resultFor == r && d.result != nil) && !d.hung {
+		d.changed.Wait()
+	}
+
+	d.mu.Unlock()
+
+	dr, _ := d.take(r)
+
+	return dr
+}
+
+// poll is a $QIO read with a time limit of 0 (IO$M_TIMED): it reads the
+// type-ahead and no more. A line the type-ahead doesn't finish is returned
+// as far as it goes, with SS$_TIMEOUT. The machine's.
+func (d *drivenState) poll(spec readSpec) drivenResult {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if spec.purge {
+		d.typeAhead = d.typeAhead[:0]
+	}
+
+	e, echo := ttline.New(d.params(spec))
+	d.writeLocked(echo)
+
+	pending := d.typeAhead
+	d.typeAhead = nil
+
+	for i, b := range pending {
+		out, done := e.Key(b)
+		d.writeLocked(out)
+
+		if done {
+			d.typeAhead = append(d.typeAhead, pending[i+1:]...)
+			d.last = string(e.Result().Line)
+
+			return drivenResult{res: e.Result()}
+		}
+	}
+
+	return drivenResult{res: ttline.Result{Line: []byte(e.Line())}, status: ssTimeout}
+}
+
+// ready reports whether the machine has something to look at: a finished
+// line, or a hang-up (waitForTerminalInput).
+func (d *drivenState) Ready() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	return len(d.cooked) > 0 || d.result != nil || d.hung
+}
+
+// hangUp is the line's goroutine's: the line has dropped. The line being
+// edited is dropped; reads find the end of the input, and $QIO reads
+// SS$_ABORT.
+func (d *drivenState) hangUp() {
+	d.mu.Lock()
+	d.hung = true
+	d.editor = nil
+	d.changed.Broadcast()
+	wake := d.wake
+	d.mu.Unlock()
+
+	if wake != nil {
+		wake()
+	}
+}
+
+// typeAheadCount is how many keys are typed ahead, and the first of them
+// (0 for none): IO$M_TYPEAHDCNT's answer.
+func (d *drivenState) typeAheadCount() (int, byte) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if len(d.typeAhead) == 0 {
+		return 0, 0
+	}
+
+	return len(d.typeAhead), d.typeAhead[0]
+}
+
+// writeLocked sends p to the line. d.mu is held. A line's write error is
+// lost, as a terminal's is.
+func (d *drivenState) writeLocked(p []byte) {
+	if len(p) > 0 {
+		_, _ = d.t.line.Write(p)
+	}
+}
+
+// interrupted is the driver's part of a Ctrl/C or Ctrl/Y that something
+// took: the type-ahead is emptied, the line being edited is dropped, and
+// *Interrupt* is echoed. It returns the read that was armed, if any. The
+// machine's.
+func (d *drivenState) interrupted() *terminalRead {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	d.typeAhead, d.overrun = d.typeAhead[:0], false
+	d.writeLocked([]byte(interruptEcho))
+
+	armed := d.armed
+	d.editor, d.armed = nil, nil
+
+	return armed
+}
+
+// drivenInterrupt is what a Ctrl/C or Ctrl/Y (key) that something took
+// does to t, a driven terminal (Decision 10): the driver's part
+// (interrupted), then every $QIO read in t's queue completes with
+// SS$_CONTROLC or SS$_CONTROLY, and a line read at the head whose line
+// was being edited starts again, its prompt written again. The machine's.
+func (sys *System) drivenInterrupt(t *Terminal, key byte) {
+	armed := t.drv.interrupted()
+
+	status := ssControlY
+	if key == AttentionCtrlC {
+		status = ssControlC
+	}
+
+	for i := len(t.queue) - 1; i >= 0; i-- {
+		r := t.queue[i]
+		if r.req == nil {
+			continue
+		}
+
+		sys.removeRead(t, i)
+
+		if !r.req.done {
+			r.env.completeIO(r.req, ioStatus{status: status})
+		}
+	}
+
+	if len(t.queue) > 0 && t.queue[0] == armed {
+		armed.prompted = false
+	}
+
+	t.promptHead()
+}
+
+// drivenInput is a driven terminal's input stream: the finished lines of
+// line reads. It is a TerminalSource: ready when a line is there, or the
+// line has hung up. A read with nothing there waits for a line (the
+// scheduler off); after a hang-up, and the lines read, it is the end.
+type drivenInput struct{ d *drivenState }
+
+func (in drivenInput) Read(p []byte) (int, error) {
+	d := in.d
+
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	for len(d.cooked) == 0 && !d.hung {
+		d.changed.Wait()
+	}
+
+	if len(d.cooked) == 0 {
+		return 0, io.EOF
+	}
+
+	n := copy(p, d.cooked)
+	d.cooked = d.cooked[n:]
+
+	return n, nil
+}
+
+func (in drivenInput) Ready() bool {
+	in.d.mu.Lock()
+	defer in.d.mu.Unlock()
+
+	return len(in.d.cooked) > 0 || in.d.hung
+}
+
+// drivenOutput is a driven terminal's output stream: writes go to the
+// line under the driver's lock, so that they don't interleave with the
+// echo.
+type drivenOutput struct{ d *drivenState }
+
+func (out drivenOutput) Write(p []byte) (int, error) {
+	out.d.mu.Lock()
+	defer out.d.mu.Unlock()
+
+	out.d.writeLocked(p)
+
+	return len(p), nil
+}
+
+// DrivenVirtualLine is a VirtualLine that pushes its keys (KeyLine): a
+// Terminal on it is driven. Feed gives the keys to the Terminal at once,
+// on the caller's goroutine, which is the line's goroutine.
+type DrivenVirtualLine struct {
+	*VirtualLine
+
+	kmu    sync.Mutex
+	keys   func([]byte)
+	hangUp func()
+	held   []byte
+}
+
+// NewDrivenVirtualLine returns a driven virtual line whose far end is a
+// terminal of type termType, columns wide and rows long.
+func NewDrivenVirtualLine(termType string, columns, rows int) *DrivenVirtualLine {
+	return &DrivenVirtualLine{VirtualLine: NewVirtualLine(termType, columns, rows)}
+}
+
+// SetKeys gives the line its Terminal's key and hang-up handlers, and
+// the keys fed before it.
+func (l *DrivenVirtualLine) SetKeys(keys func([]byte), hangUp func()) {
+	l.kmu.Lock()
+	l.keys, l.hangUp = keys, hangUp
+	held := l.held
+	l.held = nil
+	l.kmu.Unlock()
+
+	if len(held) > 0 && keys != nil {
+		keys(held)
+	}
+}
+
+// Feed types keys at the far end. Keys fed after the line hung up are
+// lost.
+func (l *DrivenVirtualLine) Feed(keys string) {
+	if l.HungUp() {
+		return
+	}
+
+	l.kmu.Lock()
+
+	if l.keys == nil {
+		l.held = append(l.held, keys...)
+		l.kmu.Unlock()
+
+		return
+	}
+
+	push := l.keys
+	l.kmu.Unlock()
+
+	push([]byte(keys))
+}
+
+// HangUp drops the line, and tells its Terminal.
+func (l *DrivenVirtualLine) HangUp() {
+	l.VirtualLine.HangUp()
+
+	l.kmu.Lock()
+	hangUp := l.hangUp
+	l.kmu.Unlock()
+
+	if hangUp != nil {
+		hangUp()
+	}
+}

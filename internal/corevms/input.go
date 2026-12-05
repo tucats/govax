@@ -115,7 +115,7 @@ func readSharedConsoleLine(env *Environment, maxLen int) (string, error) {
 		return line + "\n", nil
 	}
 
-	if err := env.awaitTerminal(maxLen, "", newlineEnd); err != nil {
+	if err := env.awaitTerminal(readSpec{maxLen: maxLen, gets: true}, newlineEnd); err != nil {
 		return "", err
 	}
 
@@ -189,7 +189,13 @@ func registerInputShims(t *ShimTable) {
 // LIB$GET_COMMAND and DCL's reads of the terminal during a procedure
 // (INQUIRE, READ SYS$COMMAND, the Ctrl/Y level) in a subprocess's CLI.
 func (env *Environment) ReadCommandLine(prompt string, maxLen int) (line string, ok bool, err error) {
-	return env.readPermanentLine("SYS$COMMAND", prompt, maxLen)
+	return env.readPermanentLine("SYS$COMMAND", prompt, maxLen, TerminalReadOptions{})
+}
+
+// ReadCommandLineWith is ReadCommandLine with the CLI's recall buffer and
+// starting text for a read of the terminal (TerminalReadOptions).
+func (env *Environment) ReadCommandLineWith(prompt string, maxLen int, opts TerminalReadOptions) (line string, ok bool, err error) {
+	return env.readPermanentLine("SYS$COMMAND", prompt, maxLen, opts)
 }
 
 // ReadLine reads one line from SYS$INPUT: its process-permanent file's
