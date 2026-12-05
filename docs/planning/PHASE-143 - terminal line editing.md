@@ -676,7 +676,7 @@ The author answered the five questions:
    Ctrl/O and `IO$M_CANCTRLO`. (done 2026-12-05)
 6. **Characteristics obeyed** (Decision 13): read at each arm; a driven
    terminal's default characteristics; the width and page from the line
-   and on a resize. SHOW TERMINAL stays in Phase 150.
+   and on a resize. SHOW TERMINAL stays in Phase 150. (done 2026-12-05)
 7. **The Windows console** (Decision 14): `lineDiscipline` over `ttline`.
    Its tests stay; the Windows build is checked by cross-compiling.
 8. **Probe.** A console session on the author's VAX, captured as the bytes
@@ -763,17 +763,17 @@ from subtask 4 on 2026-12-05).
 
 ## Where things stand
 
-Subtasks 1 to 5 are done: the survey; `internal/ttline`, the editor;
+Subtasks 1 to 6 are done: the survey; `internal/ttline`, the editor;
 recall, with RECALL in process 1's DCL over the console's history and in a
 subprocess's DCL over a buffer of its own; driven terminals
 (`internal/corevms/driven.go`), which edit each key as it comes and give
-the read paths finished lines; timed reads; and the output queue
-(`internal/corevms/outq.go`), with Ctrl/S, Ctrl/Q, and Ctrl/O. All are
-tested on driven virtual lines only: no terminal in govax is driven yet.
-Next: subtask 6, the characteristics, which also replaces the defaults
-the queue assumes (TTSYNC, WRAP, no MECHTAB, lowercase kept) and adds the
-hook that puts the host's terminal on a driven Terminal for the author's
-hands-on checks. DCL's SET CONTROL=T reaches a driven terminal's
+the read paths finished lines; timed reads; the output queue
+(`internal/corevms/outq.go`), with Ctrl/S, Ctrl/Q, and Ctrl/O; and the
+characteristics obeyed (`internal/corevms/termchars.go`). No terminal in
+govax is driven yet but in tests and in `tools/ttdriven`, the hook for the
+author's hands-on checks at a real emulator (its checklist was given with
+subtask 6; the results are to be logged). Next: subtask 7, the Windows
+console's `lineDiscipline` over `ttline`. DCL's SET CONTROL=T reaches a driven terminal's
 Ctrl/T (`Terminal.SetControlT`) once DCL runs on one (Phase 145).
 MANUAL.md's RECALL waits for subtask 9.
 
@@ -960,3 +960,30 @@ the page's end (MECHFORM), NOLOWERCASE's output conversion (subtask 6).
 The unconfirmed rules are in DEVIATIONS.md. Tests: `outq_test.go`, 10 of
 them, one with two terminals and keys typed on a goroutine of their own;
 `ttline`'s `TestColumn`; corevms passes under `-race`.
+
+**2026-12-05 — subtask 6, characteristics obeyed.**
+`internal/corevms/termchars.go`. A driven terminal reads its device
+record (`refreshChars`) when a read is armed, when it is polled, at each
+write, and when it enters a System's table, and keeps what it read,
+decoded, for the line's goroutine. Obeyed: NOECHO, LINE_EDITING, INSERT,
+NOTYPE_AHEAD (a key with no read armed is dropped), the width, WRAP,
+LOWERCASE (NOLOWERCASE makes input and output uppercase), TAB (MECHTAB),
+TTSYNC (without it Ctrl/S and Ctrl/Q are ordinary keys), ESCAPE, and
+PASTHRU (no editing, filtering, or formatting, and no redisplay after a
+breakthrough; the read's terminators still end it, Ctrl/U being one of
+the default set, as the I/O manual has it). A driven terminal with no
+record gets one, and a record with no characteristics (STARTUP.COM's
+TTA0: has none) is given a new driven terminal's: those of the User's
+Manual's SHOW TERMINAL example, a VT100, 80 by 24 unless the line
+reports a size. A line that reports a new size sets the record's width
+and page at the next look, keeping a SET TERMINAL/WIDTH until the window
+changes. The page length is recorded but nothing uses it yet. The hands-on
+hook is `tools/ttdriven` (in `tools/README.md`): the host's terminal in
+raw mode as a driven Terminal's KeyLine, with no machine running, a "$ "
+prompt read as DCL's are (recall of the last 20 lines), and commands
+that write a long paced listing (TYPE), a wide line, tabs, and change and
+show the characteristics; `Terminal.OutputHeld` lets it pace its writes
+as the scheduler paces a process's. Smoke-tested under a pseudo-terminal
+from Python (editing, insert, recall, wrapping, SHOW). Tests:
+`termchars_test.go`, 5 of them; corevms passes under `-race`.
+

@@ -1,0 +1,226 @@
+package corevms
+
+import (
+	"testing"
+
+	iodev "github.com/tucats/govax/internal/io"
+)
+
+// A driven terminal's characteristics (termchars.go; docs/planning/PHASE-143
+// - terminal line editing.md, subtask 6).
+
+// charsFixture is drivenFixture with a function that changes the driven
+// terminal's device record, as SET TERMINAL would, and one that reads a
+// line with the "> " prompt.
+func charsFixture(t *testing.T) (*outputFixture, *iodev.Device, func() string) {
+	t.Helper()
+
+	f := newOutputFixture(t)
+
+	rec, ok := f.env.Devices.Find("TTA0")
+	if !ok {
+		t.Fatal("no TTA0 record")
+	}
+
+	_, read := drivenReader(t, f.env)
+
+	return f, rec, func() string {
+		t.Helper()
+
+		line, ok, err := read("> ")
+		if err != nil || !ok {
+			t.Fatalf("the read: %q, %v, %v", line, ok, err)
+		}
+
+		return line
+	}
+}
+
+// TestChars_defaults: a driven terminal with no device record gets one,
+// with a new driven terminal's characteristics and its line's size; a
+// record with no characteristics is given them.
+func TestChars_defaults(t *testing.T) {
+	env, _ := fixture()
+
+	line := NewDrivenVirtualLine("vt100", 100, 30)
+	env.AddTerminal(NewTerminalOn("TTA7", line))
+
+	d, ok := env.Devices.Find("TTA7")
+	if !ok {
+		t.Fatal("no record made for a new driven terminal")
+	}
+
+	if d.DevClass != iodev.DeviceClassTT || d.DevType != ttTypeVT100 || d.DevBufSize != 100 || d.DevDepend>>24 != 30 {
+		t.Errorf("class %d type %d, %d by %d; want a VT100, 100 by 30", d.DevClass, d.DevType, d.DevBufSize, d.DevDepend>>24)
+	}
+
+	if d.DevDepend&0xFFFFFF != defaultTTChars || d.DevDepend2 != defaultTT2Chars {
+		t.Errorf("characteristics %#x, %#x; want the defaults", d.DevDepend, d.DevDepend2)
+	}
+
+	// A record STARTUP.COM made, with no characteristics, and a line with
+	// no size.
+	env.Devices.Define("TTA8", iodev.DeviceOptions{DevClass: iodev.DeviceClassTT, DevBufSize: 132})
+	env.AddTerminal(NewTerminalOn("TTA8", NewDrivenVirtualLine("", 0, 0)))
+
+	if d, _ := env.Devices.Find("TTA8"); d.DevBufSize != 80 || d.DevDepend>>24 != 24 || d.DevDepend2 != defaultTT2Chars {
+		t.Errorf("%d by %d, %#x; want 80 by 24 and the defaults", d.DevBufSize, d.DevDepend>>24, d.DevDepend2)
+	}
+}
+
+// TestChars_editing: LINE_EDITING, INSERT, NOECHO, and NOLOWERCASE, read
+// at each read.
+func TestChars_editing(t *testing.T) {
+	f, rec, read := charsFixture(t)
+
+	// Left, then c: overstrike, by default.
+	f.line.Feed("ab\x1b[Dc\r")
+
+	if got := read(); got != "ac" {
+		t.Errorf("overstrike: %q, want ac", got)
+	}
+
+	rec.DevDepend2 |= tt2Insert
+	f.line.Feed("ab\x1b[Dc\r")
+
+	if got := read(); got != "acb" {
+		t.Errorf("SET TERMINAL/INSERT: %q, want acb", got)
+	}
+
+	// Line editing off: the arrow is dropped.
+	rec.DevDepend2 &^= tt2Editing
+	f.line.Feed("ab\x1b[Dc\r")
+
+	if got := read(); got != "abc" {
+		t.Errorf("SET TERMINAL/NOLINE_EDITING: %q, want abc", got)
+	}
+
+	rec.DevDepend |= ttNoEcho
+	f.line.TakeOutput()
+	f.line.Feed("secret\r")
+
+	if got := read(); got != "secret" || f.line.TakeOutput() != "> " {
+		t.Errorf("SET TERMINAL/NOECHO: %q; want the line, only the prompt echoed", got)
+	}
+
+	rec.DevDepend &^= ttNoEcho | ttLower
+	f.line.Feed("abc\r")
+
+	if got := read(); got != "ABC" {
+		t.Errorf("SET TERMINAL/NOLOWERCASE: %q, want ABC", got)
+	}
+
+	f.line.TakeOutput()
+	f.write(t, 0, "out\n")
+
+	if got := f.line.TakeOutput(); got != "OUT\r\n" {
+		t.Errorf("SET TERMINAL/NOLOWERCASE output %q, want OUT", got)
+	}
+}
+
+// TestChars_output: WRAP and the width, MECHTAB, PASTHRU.
+func TestChars_output(t *testing.T) {
+	f, rec, _ := charsFixture(t)
+
+	rec.DevBufSize = 10
+	f.write(t, 0, "0123456789abc\n")
+
+	if got := f.line.TakeOutput(); got != "0123456789\r\nabc\r\n" {
+		t.Errorf("width 10: %q", got)
+	}
+
+	rec.DevDepend &^= ttWrap
+	f.write(t, 0, "0123456789abc\n")
+
+	if got := f.line.TakeOutput(); got != "0123456789abc\r\n" {
+		t.Errorf("NOWRAP: %q", got)
+	}
+
+	f.write(t, 0, "a\tb\n")
+
+	if got := f.line.TakeOutput(); got != "a\tb\r\n" {
+		t.Errorf("TAB (MECHTAB), the default: %q", got)
+	}
+
+	rec.DevDepend &^= ttMechTab
+	f.write(t, 0, "a\tb\n")
+
+	if got := f.line.TakeOutput(); got != "a       b\r\n" {
+		t.Errorf("NOTAB: %q", got)
+	}
+
+	rec.DevDepend2 |= tt2PassThru
+	f.write(t, 0, "a\tb\n")
+
+	if got := f.line.TakeOutput(); got != "a\tb\n" {
+		t.Errorf("PASTHRU: %q, want it as it is", got)
+	}
+}
+
+// TestChars_keys: NOTTSYNC makes Ctrl/S an ordinary key; NOTYPE_AHEAD
+// drops keys typed with no read; PASTHRU makes Ctrl/H, an editing key,
+// data.
+func TestChars_keys(t *testing.T) {
+	f, rec, read := charsFixture(t)
+
+	rec.DevDepend &^= ttTTSync
+	f.write(t, 0, "x\n")
+	f.line.Feed("\x13")
+	f.write(t, 0, "y\n")
+
+	if got := f.line.TakeOutput(); got != "x\r\ny\r\n" {
+		t.Errorf("NOTTSYNC: Ctrl/S stopped the output: %q", got)
+	}
+
+	// The Ctrl/S, an ordinary key with no read, was typed ahead: Ctrl/X
+	// empties the type-ahead.
+	f.line.Feed("\x18")
+
+	rec.DevDepend |= ttNoTypeahd
+	f.env.terminal.refreshChars()
+	f.line.Feed("lost")
+	f.line.Feed("kept\r")
+
+	// The keys before the read was armed are gone; the read sees none.
+	f.line.TakeOutput()
+
+	if n, _ := f.env.terminal.drv.typeAheadCount(); n != 0 {
+		t.Errorf("NOTYPE_AHEAD: %d keys typed ahead", n)
+	}
+
+	rec.DevDepend &^= ttNoTypeahd
+	rec.DevDepend2 |= tt2PassThru
+	f.env.terminal.refreshChars()
+	f.line.Feed("a\bb\r")
+
+	if got := read(); got != "a\bb" {
+		t.Errorf("PASTHRU: %q, want Ctrl/H as data", got)
+	}
+}
+
+// TestChars_resize: a line that reports a new size sets the record's width
+// and page length at the next look.
+func TestChars_resize(t *testing.T) {
+	f, rec, _ := charsFixture(t)
+
+	f.write(t, 0, "x\n")
+
+	if rec.DevBufSize != 80 || rec.DevDepend>>24 != 24 {
+		t.Fatalf("%d by %d before the resize, want 80 by 24", rec.DevBufSize, rec.DevDepend>>24)
+	}
+
+	// SET TERMINAL/WIDTH stays until the window changes.
+	rec.DevBufSize = 132
+	f.write(t, 0, "x\n")
+
+	if rec.DevBufSize != 132 {
+		t.Errorf("width %d, want SET TERMINAL's 132 kept", rec.DevBufSize)
+	}
+
+	f.line.Resize(120, 40)
+	f.write(t, 0, "x\n")
+
+	if rec.DevBufSize != 120 || rec.DevDepend>>24 != 40 || rec.DevDepend&ttWrap == 0 {
+		t.Errorf("%d by %d after the resize, want 120 by 40, the characteristics kept", rec.DevBufSize, rec.DevDepend>>24)
+	}
+}

@@ -2524,7 +2524,15 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     - A newline becomes CR LF; a line feed after a carriage return stays a line feed.
       Form feeds are sent as they are (no line feeds to the page's end without
       MECHFORM). `IO$_WRITEPBLK` is not formatted, as `IO$M_NOFORMAT`.
-    - Until the terminal's characteristics are obeyed (subtask 6), a driven terminal has
-      TTSYNC and WRAP and no MECHTAB, and lowercase output is not converted
-      (NOLOWERCASE).
+  - A driven terminal's characteristics (`internal/corevms/termchars.go`, subtask 6):
+    read from its device record when a read is armed and at each write, so a change
+    takes effect at the next one; a key typed before then (Ctrl/S with TTSYNC newly
+    off, a key with NOTYPE_AHEAD newly set) still meets the old ones. A driven
+    terminal whose record is missing, or has no characteristics at all, is given the
+    User's Manual's SHOW TERMINAL example's (a VT100, 80 by 24 unless its line reports
+    a size). A line that reports a new size (a resized window) sets the record's width
+    and page length at the next look; VMS has no such thing. NOLOWERCASE makes output
+    uppercase too, as the I/O manual's output formatting says. With PASTHRU a write
+    is not formatted and a read's line is not shown again after a breakthrough; its
+    keys are data, but the read's terminators still end it.
 - **Status**: open.

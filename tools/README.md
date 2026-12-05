@@ -22,6 +22,25 @@ is a Go module of its own, since only `internal/rms` may import `ods2`:
 
 Its `main.go` describes the checks and the options.
 
+## ttdriven
+
+`tools/ttdriven` puts the host's terminal on a driven Terminal, govax its
+terminal driver, for trying the line editing and the output queue by
+hand at a real terminal emulator (`docs/planning/PHASE-143 - terminal line
+editing.md`, "Hands-on checks by the author"). It is a test hook: until the
+multiuser console, nothing else in govax is driven.
+
+    go run ./tools/ttdriven
+
+At its `$ ` prompt it reads a line as DCL's reads are read (recalling the
+last 20) and shows what it got between angle brackets. `TYPE [n]` writes n
+lines, paced by the output queue (Ctrl/S, Ctrl/Q, Ctrl/O act on them);
+`WIDE` writes a line of 200 characters; `TAB`, a line with tabs; `SET
+[NO]name` changes a characteristic by SET TERMINAL's qualifier name, and
+`SET WIDTH=n` or `SET PAGE=n` the size; `SHOW` lists the characteristics;
+`WAIT n` sleeps, for typing ahead; `EXIT` or Ctrl/Z on an empty line
+leaves. Its `main.go` has the details.
+
 ## testtimes
 
 `tools/testtimes` reads the output of `go test -json` and lists the tests

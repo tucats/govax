@@ -249,6 +249,7 @@ func (sys *System) AddTerminal(t *Terminal) {
 
 	if t.drv != nil {
 		t.drv.setWake(sys.Wake)
+		t.refreshChars()
 	}
 }
 

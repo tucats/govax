@@ -17,9 +17,10 @@ import (
 //	%SET-W-NOTSET, error modifying OPA0:
 //	-SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
 //
-// govax's terminal is its console, whose characteristics only programs
-// read (IO$_SENSEMODE, F$GETDVI, SHOW DEVICE/FULL): changing them changes
-// nothing about the host's terminal.
+// The single-user console is edited by the host, whose characteristics
+// only programs read (IO$_SENSEMODE, F$GETDVI, SHOW DEVICE/FULL): changing
+// them changes nothing about the host's terminal. A driven terminal, which
+// govax is the terminal driver for, obeys them (corevms's termchars.go).
 
 // TerminalOptions are SET TERMINAL's parameter and qualifiers.
 type TerminalOptions struct {

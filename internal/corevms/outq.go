@@ -133,11 +133,12 @@ const (
 )
 
 // outFormat is how a write is formatted: raw sends it as it is
-// (IO$M_NOFORMAT); otherwise tabs become spaces unless mechTab, and a
-// character past width starts a new row if wrap.
+// (IO$M_NOFORMAT); otherwise tabs become spaces unless mechTab, a
+// character past width starts a new row if wrap, and lowercase letters
+// become uppercase if upcase.
 type outFormat struct {
-	raw, mechTab, wrap bool
-	width              int
+	raw, mechTab, wrap, upcase bool
+	width                      int
 }
 
 // format is p as it goes to the line from cursor st with formatting f,
@@ -215,6 +216,10 @@ func format(p []byte, st cursorState, f outFormat) ([]byte, cursorState) {
 				st.col = 0
 			}
 
+			if f.upcase && !f.raw && b >= 'a' && b <= 'z' {
+				b -= 'a' - 'A'
+			}
+
 			out = append(out, b)
 			st.col++
 		}
@@ -229,21 +234,13 @@ func format(p []byte, st cursorState, f outFormat) ([]byte, cursorState) {
 // User's Reference Manual, table 5.1).
 const ttTabStop = 8
 
-// outFormat is how a write is formatted on this terminal now. Until the
-// terminal's characteristics are obeyed (subtask 6), a driven terminal
-// wraps at its line's width (or 80), and has no MECHTAB.
+// outFormat is how a write is formatted on this terminal now, by its
+// characteristics (Decision 13): PASTHRU formats nothing, as
+// IO$M_NOFORMAT; NOLOWERCASE makes letters uppercase. d.mu is held.
 func (d *drivenState) outFormat(raw bool) outFormat {
-	return outFormat{raw: raw, wrap: true, width: d.width()}
-}
+	c := d.chars
 
-// width is the terminal's width: as its line reports it, or 80.
-func (d *drivenState) width() int {
-	columns, _ := d.t.line.Size()
-	if columns <= 0 {
-		columns = 80
-	}
-
-	return columns
+	return outFormat{raw: raw || c.passThru, mechTab: c.mechTab, wrap: c.wrap, upcase: !c.lower, width: c.width}
 }
 
 // queue adds data to the output queue, and starts the drain. d.mu is
@@ -372,6 +369,7 @@ func (d *drivenState) writable() bool {
 // made. With force it never waits: what a read holds is kept in held, and
 // the water mark is passed.
 func (d *drivenState) write(p []byte, w writeOpts, force bool) (uint32, bool) {
+	d.t.refreshChars()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
@@ -426,7 +424,11 @@ func (d *drivenState) emit(p []byte, w writeOpts) {
 		d.cursor = cursorState{}
 	}
 
-	d.echoEditor(d.editor.Redisplay())
+	// Not in PASTHRU (the I/O User's Reference Manual, 5.3.1).
+	if !d.chars.passThru {
+		d.echoEditor(d.editor.Redisplay())
+	}
+
 	d.keyed, d.keyedFor = true, d.armed
 }
 
@@ -595,3 +597,18 @@ func (env *Environment) awaitTerminalOutput() error {
 
 // AwaitTerminalOutput is awaitTerminalOutput, for RMS (rms.Context).
 func (env *Environment) AwaitTerminalOutput() error { return env.awaitTerminalOutput() }
+
+// OutputHeld reports whether a write to t would wait now: t is driven,
+// and a started read, Ctrl/S, or the water mark holds its output. For a
+// writer outside the machine that paces itself (tools/ttdriven). Safe to
+// call from any goroutine.
+func (t *Terminal) OutputHeld() bool {
+	if t.drv == nil {
+		return false
+	}
+
+	t.drv.mu.Lock()
+	defer t.drv.mu.Unlock()
+
+	return !t.drv.hung && !t.drv.discard && (t.drv.holding() || t.drv.full || t.drv.stopped)
+}

@@ -213,6 +213,12 @@ type drivenState struct {
 	discard      bool
 	held         []heldWrite
 	cursor       cursorState
+
+	// chars are the terminal's characteristics, as refreshChars last read
+	// them from its device record; lineColumns and lineRows the size its
+	// line reported then (termchars.go).
+	chars                 termChars
+	lineColumns, lineRows int
 }
 
 // drive makes t a driven terminal on line: its input is the finished
@@ -221,6 +227,11 @@ type drivenState struct {
 func (t *Terminal) drive(line KeyLine) {
 	d := &drivenState{t: t}
 	d.changed = sync.NewCond(&d.mu)
+
+	// Until it is in a System's table, a new driven terminal's own
+	// characteristics (termchars.go).
+	t.drv = d
+	t.refreshChars()
 
 	t.drv = d
 	t.in = drivenInput{d}
@@ -279,11 +290,12 @@ func (d *drivenState) keys(p []byte) {
 			continue
 
 		case keyCtrlS, keyCtrlQ:
-			// TTSYNC, which a driven terminal has until its
-			// characteristics are obeyed (subtask 6).
-			d.setStopped(b == keyCtrlS)
+			// With TTSYNC; without it they are ordinary keys.
+			if d.chars.ttSync {
+				d.setStopped(b == keyCtrlS)
 
-			continue
+				continue
+			}
 
 		case keyCtrlT:
 			if d.t.controlT.Load() {
@@ -320,6 +332,11 @@ func (d *drivenState) keys(p []byte) {
 // reports whether a line finished. d.mu is held.
 func (d *drivenState) key(b byte) bool {
 	if d.editor == nil {
+		// NOTYPEAHD: a key typed with no read is dropped.
+		if d.chars.noTypeAhead {
+			return false
+		}
+
 		if len(d.typeAhead) >= typeAheadSize {
 			d.overrun = true
 			d.echo([]byte{keyBell})
@@ -403,8 +420,10 @@ func (d *drivenState) lineBytes(res ttline.Result, spec readSpec) []byte {
 }
 
 // arm starts r's line, r having reached the head of the terminal's queue:
-// the editor echoes its prompt and takes the type-ahead. The machine's.
+// the editor echoes its prompt and takes the type-ahead. The terminal's
+// characteristics are read first. The machine's.
 func (d *drivenState) arm(r *terminalRead) {
+	d.t.refreshChars()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
@@ -435,6 +454,9 @@ func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) boo
 
 		return true
 	}
+
+	// A terminal set NOECHO echoes no read (Decision 13).
+	spec.noEcho = spec.noEcho || d.chars.noEcho
 
 	e, echo := d.newEditor(spec)
 	d.editor, d.armed, d.spec, d.started = e, r, spec, spec.initial != ""
@@ -473,12 +495,12 @@ func (d *drivenState) newEditor(spec readSpec) (*ttline.Editor, []byte) {
 	return ttline.New(p)
 }
 
-// params is the editor's parameters for a read of spec on this terminal.
-// Until the terminal's characteristics are obeyed (subtask 6), a driven
-// terminal has line editing on, in overstrike mode, with WRAP, as wide as
-// its line says or 80 columns.
+// params is the editor's parameters for a read of spec on this terminal:
+// the read's modifiers, and the terminal's characteristics (Decision 13).
+// NOLOWERCASE makes input uppercase, as IO$M_CVTLOW does; PASTHRU passes
+// every key but a terminator as data. d.mu is held.
 func (d *drivenState) params(spec readSpec) ttline.Params {
-	columns := d.width()
+	c := d.chars
 
 	// A DECC$GETS line's newline must fit in its buffer.
 	maxLen := spec.maxLen
@@ -499,15 +521,17 @@ func (d *drivenState) params(spec readSpec) ttline.Params {
 		Prompt:      []byte(spec.prompt),
 		MaxLen:      maxLen,
 		Terminators: spec.terminators,
-		NoEcho:      spec.noEcho,
+		NoEcho:      spec.noEcho || c.noEcho,
 		TrmNoEcho:   spec.trmNoEcho,
-		Editing:     true,
+		Editing:     c.editing,
+		Insert:      c.insert,
 		NoFilter:    spec.noFilter,
-		PassAll:     spec.passAll,
-		Escape:      spec.escape,
-		Upcase:      spec.upcase,
-		Width:       columns,
-		Wrap:        true,
+		PassAll:     spec.passAll || c.passThru,
+		Escape:      spec.escape || c.escape,
+		Upcase:      spec.upcase || !c.lower,
+		Width:       c.width,
+		Wrap:        c.wrap,
+		MechTab:     c.mechTab,
 		Recall:      recall,
 		Initial:     spec.initial,
 	}
@@ -603,6 +627,7 @@ func (d *drivenState) wait(r *terminalRead) drivenResult {
 // type-ahead and no more. A line the type-ahead doesn't finish is returned
 // as far as it goes, with SS$_TIMEOUT. The machine's.
 func (d *drivenState) poll(spec readSpec) drivenResult {
+	d.t.refreshChars()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
