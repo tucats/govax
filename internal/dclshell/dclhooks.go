@@ -132,6 +132,44 @@ func (r consoleInput) Ready() bool {
 	return true
 }
 
+// consoleLine is the console Terminal's Line (corevms's line.go): its
+// keys and output are consoleInput's and consoleOutput's, c.In and c.Out
+// as they are when read and written; its size, type, hang-up, and
+// wake-up are the host terminal's line (HostLine), when govax reads one.
+type consoleLine struct{ c *Interpreter }
+
+func (l consoleLine) Read(p []byte) (int, error)  { return consoleInput(l).Read(p) }
+func (l consoleLine) Ready() bool                 { return consoleInput(l).Ready() }
+func (l consoleLine) Write(p []byte) (int, error) { return consoleOutput(l).Write(p) }
+
+func (l consoleLine) Size() (columns, rows int) {
+	if l.c.HostLine == nil {
+		return 0, 0
+	}
+
+	return l.c.HostLine.Size()
+}
+
+func (l consoleLine) Type() string {
+	if l.c.HostLine == nil {
+		return ""
+	}
+
+	return l.c.HostLine.Type()
+}
+
+func (l consoleLine) HangUp() {
+	if l.c.HostLine != nil {
+		l.c.HostLine.HangUp()
+	}
+}
+
+func (l consoleLine) SetWakeUp(wake func()) {
+	if l.c.HostLine != nil {
+		l.c.HostLine.SetWakeUp(wake)
+	}
+}
+
 // consoleOutput is the terminal, as every process's terminal output
 // reaches it: process 1's Out at command level 0, whichever process's DCL
 // runs now, and whatever /OUTPUT file a procedure's own output goes to.
@@ -167,7 +205,7 @@ func (c *Interpreter) newProcessOne(sys *corevms.System) *corevms.Environment {
 	// Process 1 is the first process on a new System, whose process table
 	// is empty, so adding it can't fail. Its terminal is the console's,
 	// in the System's table of terminals.
-	term := sys.NewConsoleTerminal(consoleInput{c}, consoleOutput{c})
+	term := sys.NewConsoleTerminalOn(consoleLine{c})
 
 	env, err := corevms.NewEnvironmentOn(sys, c.home.Logicals, term)
 	if err != nil {

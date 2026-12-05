@@ -76,6 +76,12 @@ type Interpreter struct {
 	// panic.
 	In io.Reader
 
+	// HostLine is the host terminal's line, when govax reads its commands
+	// from a terminal (cmd/govax), else nil: the console Terminal's size,
+	// type, hang-up, and wake-up (consoleLine). Its keys and output are
+	// still In's and Out's, which a test may replace.
+	HostLine corevms.Line
+
 	// terminalNoY is set while Ctrl/Y is disabled (SET NOCONTROL=Y) in
 	// the DCL of the process the terminal is attached to: a copy of that
 	// Shell's setting for cmd/govax's key goroutine, which may not look

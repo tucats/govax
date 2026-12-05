@@ -588,7 +588,7 @@ then does 147 open a port. 148 to 150 don't depend on each other.
 7. **`Line`**: the interface a Terminal talks to (read what has come
    without waiting, write, size, type, hang up, the wake-up), the host
    terminal's implementation over `attentionStdin` and `promptOutput`, and
-   the virtual line for tests.
+   the virtual line for tests. (done 2026-12-05)
 8. **Documents**: VAX-VMS-INTERNALS.md's terminal section; PLAN.md's
    index and a "multiuser program" section started.
 
@@ -809,7 +809,7 @@ The author agreed to every proposed answer, with one change (question 4).
 
 ## Where things stand
 
-Subtasks 1 to 6 done. Next: subtask 7, `Line`.
+Subtasks 1 to 7 done. Next: subtask 8, the documents.
 Left for Phase 145: STARTUP.COM defines the console's device record as
 `tta0`; a console named OPA0 needs its record defined (the test defines
 it itself).
@@ -958,3 +958,38 @@ it itself).
   process on a terminal in no table, the hook) and
   `TestHandleAttention_terminal` (machine). VAX-VMS-INTERNALS.md's 7.12
   says it. The full suite passes.
+- **2026-12-05** — Subtask 7: `Line` (`corevms/line.go`), the connection a
+  Terminal talks to: `io.Reader` and `io.Writer`, `Size`, `Type`,
+  `HangUp`, and `SetWakeUp`, the function the line's own goroutine calls
+  when keys come or it hangs up. "Read what has come without waiting" is
+  `TerminalSource`'s `Ready`, which a Line implements when it can say
+  (the host's and the virtual line do): a Line that can't (a script, a
+  file) is read when a read comes, as such inputs always were, so `Ready`
+  stays out of the interface rather than making every line claim to know.
+  A Terminal is made on a Line (`NewTerminalOn`, `NewConsoleTerminalOn`);
+  `NewTerminal`'s two streams become a stream line (`newStreamLine`,
+  which is a TerminalSource only when its input is, and whose hang-up
+  ends its reads). The Terminal's `in` and `out` are the line's two
+  halves, nil where a stream was nil, so every nil check stands.
+  `AddTerminal` gives the line the System's wake-up (`System.Wake`, a
+  one-slot channel), which an interrupt key also raises, and the idle
+  wait for a key (`waitForTerminalInput`) selects on it beside its 1 ms
+  poll: a key ends the wait at once instead of within the millisecond.
+  `VirtualLine`, exported for other packages' tests: `Feed`, `Output`,
+  `TakeOutput`, `Resize`, `HungUp`; a read with nothing fed waits until
+  something is or the line hangs up. In cmd/govax, `hostLine` is the host
+  terminal over `attentionStdin` (keys, `Ready`, the hang-up as `Close`)
+  and `promptOutput` (output, and the window's size through its `Fd`),
+  with TERM as its type; the pump calls the wake-up for each key it
+  delivers and when the input ends. The console's Terminal is on
+  dclshell's `consoleLine`, whose keys and output are still `In` and
+  `Out` as they are when read and written (tests replace them), and whose
+  size, type, hang-up, and wake-up are the host line's
+  (`Interpreter.HostLine`, set by main.go at a terminal). Nothing an
+  oracle sees moves: nothing reads a size or type yet, and nothing hangs
+  a line up. `TestVirtualLine`, `TestTerminal_line` (a stream line's
+  readiness as before; a process on a virtual line waiting in the
+  scheduler, and a feed from another goroutine ending the idle wait),
+  `TestConsoleLine` (dclshell), and `TestHostLine` (cmd/govax); `go test
+  -race` passes on corevms, dclshell, and cmd/govax. The full suite
+  passes.

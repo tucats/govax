@@ -2963,6 +2963,15 @@ LOGOUT's report when it ends, as VMS's did when a probe asked.
 Every process reads the one terminal (govax's standard input), and that
 needs rules, because a process reading a line mustn't stop the others.
 
+**A terminal talks to a line** (`corevms/line.go`). On VMS a terminal
+device is the near end of a line, and its driver neither knows nor cares
+what's at the far end. govax's Terminal talks to a `Line`: keys in,
+output out, the far end's window size and terminal type, a hang-up, and a
+wake-up the line calls, on its own goroutine, when keys come, so that a
+machine idling until someone types looks again at once. The terminal
+govax was started at is one kind of line (cmd/govax's `hostLine`), and a
+test's scripted `VirtualLine` another.
+
 **One buffer, reads in turn** (`corevms/terminal.go`). A terminal is an
 object, `corevms.Terminal` (`termobj.go`): its device name, its host
 streams, its buffer, and its queue of reads. The System keeps them in a

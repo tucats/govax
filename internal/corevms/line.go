@@ -1,0 +1,276 @@
+package corevms
+
+import (
+	"io"
+	"sync"
+)
+
+// Lines (docs/planning/PHASE-141 - multiuser.md, subtask 7).
+//
+// On VMS a terminal device is the far end of a line: a serial port to a
+// VT100, a LAT or TELNET session. The terminal driver doesn't care which;
+// it takes the characters that come in, sends the ones that go out, and
+// hears when the line drops. govax's Terminal is the same: it talks to a
+// Line, which is where its keys come from and its output goes. The host
+// terminal govax was started at is one kind (cmd/govax's hostLine), a
+// network connection will be another (the SSH listener the multiuser
+// program adds), and a test's scripted line, VirtualLine, a third.
+//
+// A Line is used from two sides. The machine's goroutine reads and writes
+// it, through the Terminal. The line's own goroutine (the one reading the
+// host terminal or the connection) delivers keys into it, and then calls
+// the wake-up it was given, so that a machine waiting idle for a key
+// looks again at once (System.Wake).
+
+// Line is the connection a Terminal talks to.
+//
+// Read reads the keys that have come, waiting for some if none has; a
+// Line that can say whether a read would wait is also a TerminalSource
+// (Ready), and a Terminal reads one only when it is ready, so that a
+// process waiting for a line waits in the scheduler, not in Read. A Line
+// that can't say (a script, a file) is read when a read comes, as it
+// always has been. Read returns io.EOF once the line has hung up and
+// what came before has been read.
+//
+// Write sends what is written to the terminal: echoes, prompts, a
+// program's output.
+type Line interface {
+	io.Reader
+	io.Writer
+
+	// Size is the terminal's width and length in characters, as the far
+	// end reports them, or 0, 0 when it doesn't.
+	Size() (columns, rows int)
+
+	// Type is the far end's name for its terminal type ("xterm-256color",
+	// "vt100"), or "" when it gives none.
+	Type() string
+
+	// HangUp drops the line: reads end, and what is written is lost.
+	HangUp()
+
+	// SetWakeUp gives the line the function it calls, on its own
+	// goroutine, when keys come or it hangs up. Nil for none.
+	SetWakeUp(wake func())
+}
+
+// streamLine is the Line a Terminal made from two host streams has
+// (NewTerminal): its input and its output, either of which may be nil,
+// with no size, type, or wake-up. Hanging it up ends its reads.
+type streamLine struct {
+	in  io.Reader
+	out io.Writer
+
+	mu   sync.Mutex
+	hung bool
+}
+
+// sourceLine is streamLine for an input that is a TerminalSource: the
+// line can say whether a read would wait.
+type sourceLine struct{ *streamLine }
+
+// Ready is the input's (TerminalSource), or true once hung up.
+func (l sourceLine) Ready() bool { return l.hungUp() || l.in.(TerminalSource).Ready() }
+
+// newStreamLine returns the Line of the streams in and out: one that is
+// a TerminalSource when in is.
+func newStreamLine(in io.Reader, out io.Writer) Line {
+	l := &streamLine{in: in, out: out}
+
+	if _, ok := in.(TerminalSource); ok {
+		return sourceLine{l}
+	}
+
+	return l
+}
+
+func (l *streamLine) Read(p []byte) (int, error) {
+	if l.in == nil || l.hungUp() {
+		return 0, io.EOF
+	}
+
+	return l.in.Read(p)
+}
+
+func (l *streamLine) Write(p []byte) (int, error) {
+	if l.out == nil || l.hungUp() {
+		return len(p), nil
+	}
+
+	return l.out.Write(p)
+}
+
+func (l *streamLine) Size() (columns, rows int) { return 0, 0 }
+func (l *streamLine) Type() string              { return "" }
+func (l *streamLine) SetWakeUp(func())          {}
+
+func (l *streamLine) HangUp() {
+	l.mu.Lock()
+	l.hung = true
+	l.mu.Unlock()
+}
+
+func (l *streamLine) hungUp() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.hung
+}
+
+// VirtualLine is a scripted Line for tests (Decision 2 of the multiuser
+// plan): the test types keys into it (Feed) and reads what the terminal
+// wrote (Output), in its own process, on the instruction-count clock, so
+// a run is the same each time. It is a TerminalSource: a read is ready
+// when a key has been fed, or the line has hung up. A Read with nothing
+// fed waits until something is, or the line hangs up.
+type VirtualLine struct {
+	mu      sync.Mutex
+	changed *sync.Cond
+
+	keys     []byte
+	output   []byte
+	hung     bool
+	columns  int
+	rows     int
+	termType string
+	wake     func()
+}
+
+// NewVirtualLine returns a virtual line whose far end is a terminal of
+// type termType, columns wide and rows long.
+func NewVirtualLine(termType string, columns, rows int) *VirtualLine {
+	l := &VirtualLine{termType: termType, columns: columns, rows: rows}
+	l.changed = sync.NewCond(&l.mu)
+
+	return l
+}
+
+// Feed types keys at the far end, and calls the wake-up. Keys fed after
+// the line hung up are lost.
+func (l *VirtualLine) Feed(keys string) {
+	l.mu.Lock()
+
+	if !l.hung {
+		l.keys = append(l.keys, keys...)
+	}
+
+	wake := l.wake
+
+	l.changed.Broadcast()
+	l.mu.Unlock()
+
+	if wake != nil {
+		wake()
+	}
+}
+
+// Output is everything written to the line so far.
+func (l *VirtualLine) Output() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return string(l.output)
+}
+
+// TakeOutput is Output, which it then forgets.
+func (l *VirtualLine) TakeOutput() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	s := string(l.output)
+	l.output = nil
+
+	return s
+}
+
+// Resize says the far end's terminal is now columns wide and rows long.
+func (l *VirtualLine) Resize(columns, rows int) {
+	l.mu.Lock()
+	l.columns, l.rows = columns, rows
+	l.mu.Unlock()
+}
+
+// Read takes the keys fed and not yet read, waiting for some if none
+// are: io.EOF once the line has hung up and they have all been read.
+func (l *VirtualLine) Read(p []byte) (int, error) {
+	if len(p) == 0 {
+		return 0, nil
+	}
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	for len(l.keys) == 0 && !l.hung {
+		l.changed.Wait()
+	}
+
+	if len(l.keys) == 0 {
+		return 0, io.EOF
+	}
+
+	n := copy(p, l.keys)
+	l.keys = l.keys[n:]
+
+	return n, nil
+}
+
+// Ready makes VirtualLine a TerminalSource: a key is waiting, or the
+// line has hung up.
+func (l *VirtualLine) Ready() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return len(l.keys) > 0 || l.hung
+}
+
+// Write records p as the terminal's output; after a hang-up it is lost.
+func (l *VirtualLine) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	if !l.hung {
+		l.output = append(l.output, p...)
+	}
+
+	return len(p), nil
+}
+
+// Size is the width and length NewVirtualLine or Resize gave.
+func (l *VirtualLine) Size() (columns, rows int) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.columns, l.rows
+}
+
+// Type is the terminal type NewVirtualLine gave.
+func (l *VirtualLine) Type() string { return l.termType }
+
+// HangUp drops the line: a read waiting ends, reads end with io.EOF once
+// the keys fed are read, and the wake-up is called.
+func (l *VirtualLine) HangUp() {
+	l.mu.Lock()
+	l.hung = true
+	wake := l.wake
+	l.changed.Broadcast()
+	l.mu.Unlock()
+
+	if wake != nil {
+		wake()
+	}
+}
+
+// HungUp reports whether the line has hung up.
+func (l *VirtualLine) HungUp() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.hung
+}
+
+// SetWakeUp gives the line its wake-up.
+func (l *VirtualLine) SetWakeUp(wake func()) {
+	l.mu.Lock()
+	l.wake = wake
+	l.mu.Unlock()
+}

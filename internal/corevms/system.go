@@ -264,6 +264,10 @@ type System struct {
 	// by the look that offers it (offerInterrupts).
 	interruptNoted atomic.Bool
 
+	// wakeup is signalled (Wake) when a line has keys or hangs up, or an
+	// interrupt key is typed, for the idle wait (waitForTerminalInput).
+	wakeup chan struct{}
+
 	// TerminalAttention, if set, is offered an interrupt key typed at a
 	// terminal t (Terminal.Interrupt): it returns true if something took
 	// it (a process's Ctrl/C or Ctrl/Y AST, or a command interpreter).
@@ -280,6 +284,7 @@ func NewSystem(cpu *registers.CPU, mem *vm.Memory, devices *iodev.DeviceTable, m
 	sys := &System{
 		mem:      mem,
 		cpu:      cpu,
+		wakeup:   make(chan struct{}, 1),
 		shims:    NewShimTable(),
 		services: NewServiceTable(),
 		Devices:  devices,

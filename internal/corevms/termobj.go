@@ -28,27 +28,28 @@ import (
 // process a terminal of its own and find a device's Terminal from its
 // name.
 //
-// A Terminal is two host streams for now, its input (where typed keys
-// come from) and its output (where what is written to it goes), with the
-// buffer its input is read through and the queue of reads waiting for it
-// (terminal.go). The job that holds it still lives on the Job, and moves
-// onto the Terminal as the program goes on.
+// A Terminal talks to a Line (line.go): where typed keys come from and
+// what is written to it goes. It keeps the buffer its input is read
+// through and the queue of reads waiting for it (terminal.go). The job
+// that holds it lives on the Job (attach.go).
 
-// Terminal is one terminal device: its name and the host streams its
-// line is made of.
+// Terminal is one terminal device: its name and the Line it talks to.
 type Terminal struct {
 	// device is the terminal's device name, without an underscore or a
 	// colon ("TTA0"), or "" for a terminal that is in no System's table
 	// (one a test, or a caller of NewEnvironment, made for a process).
 	device string
 
-	// in is where the terminal's input comes from: keys typed at it, or a
+	// line is the connection the terminal talks to (line.go).
+	line Line
+
+	// in is the line as the terminal's input: keys typed at it, or a
 	// script. Nil for a terminal nobody can type at, whose reads find the
 	// end of the input at once.
 	in io.Reader
 
-	// out is where what is written to the terminal goes. Nil for a
-	// terminal whose output is thrown away.
+	// out is the line as the terminal's output. Nil for a terminal whose
+	// output is thrown away.
 	out io.Writer
 
 	// buf is the buffer the terminal's input is read through, made at
@@ -80,19 +81,56 @@ type Terminal struct {
 
 // NewTerminal returns a Terminal for device (its name without an
 // underscore or colon, or "" for a terminal in no table) whose input
-// comes from in and whose output goes to out. Either stream may be nil.
+// comes from in and whose output goes to out, on a line made of the two
+// streams. Either stream may be nil.
 func NewTerminal(device string, in io.Reader, out io.Writer) *Terminal {
-	return &Terminal{device: strings.ToUpper(strings.TrimSuffix(strings.TrimPrefix(device, "_"), ":")), in: in, out: out}
+	line := newStreamLine(in, out)
+	t := &Terminal{device: terminalName(device), line: line}
+
+	if in != nil {
+		t.in = line
+	}
+
+	if out != nil {
+		t.out = line
+	}
+
+	return t
 }
+
+// NewTerminalOn returns a Terminal for device (as NewTerminal takes it)
+// that talks to line.
+func NewTerminalOn(device string, line Line) *Terminal {
+	return &Terminal{device: terminalName(device), line: line, in: line, out: line}
+}
+
+// terminalName is device as a Terminal is named: without an underscore or
+// colon, in upper case ("_tta0:" is TTA0).
+func terminalName(device string) string {
+	return strings.ToUpper(strings.TrimSuffix(strings.TrimPrefix(device, "_"), ":"))
+}
+
+// Line is the connection the terminal talks to.
+func (t *Terminal) Line() Line { return t.line }
+
+// Size is the terminal's width and length as its line reports them, or
+// 0, 0 when it doesn't.
+func (t *Terminal) Size() (columns, rows int) { return t.line.Size() }
+
+// Type is the far end's name for its terminal type, or "".
+func (t *Terminal) Type() string { return t.line.Type() }
+
+// HangUp drops the terminal's line: its reads end.
+func (t *Terminal) HangUp() { t.line.HangUp() }
 
 // Device is the terminal's device name, without an underscore or a colon
 // ("TTA0"), or "" if it is in no System's table.
 func (t *Terminal) Device() string { return t.device }
 
-// Input is the stream the terminal's keys come from, or nil.
+// Input is the line as the terminal's input, or nil for none.
 func (t *Terminal) Input() io.Reader { return t.in }
 
-// Output is the stream the terminal's output goes to, or nil.
+// Output is the line as the terminal's output, or nil for none.
 func (t *Terminal) Output() io.Writer { return t.out }
 
 // reader is the buffer the terminal's input is read through, made at
@@ -135,7 +173,7 @@ var consoleDevice = strings.TrimSuffix(nominalTerminal, ":")
 // Terminal NewConsoleTerminal makes after it, and the device OPCOM writes
 // to; the machine sets it before process 1 is made.
 func (sys *System) SetConsoleDevice(name string) {
-	sys.consoleName = NewTerminal(name, nil, nil).device
+	sys.consoleName = terminalName(name)
 }
 
 // ConsoleDevice is the console terminal's device name, without an
@@ -159,6 +197,15 @@ func (sys *System) NewConsoleTerminal(in io.Reader, out io.Writer) *Terminal {
 	return t
 }
 
+// NewConsoleTerminalOn is NewConsoleTerminal for a console that talks to
+// line.
+func (sys *System) NewConsoleTerminalOn(line Line) *Terminal {
+	t := NewTerminalOn(sys.ConsoleDevice(), line)
+	sys.AddTerminal(t)
+
+	return t
+}
+
 // AddTerminal enters t in sys's table of terminals under its device name,
 // in place of any Terminal of that name. A Terminal with no device name
 // is not entered.
@@ -173,6 +220,18 @@ func (sys *System) AddTerminal(t *Terminal) {
 
 	t.sys = sys
 	sys.terminals[t.device] = t
+	t.line.SetWakeUp(sys.Wake)
+}
+
+// Wake tells a System waiting idle for a key (waitForTerminalInput) to
+// look again at once: a line's wake-up (Line.SetWakeUp), and an interrupt
+// key's. Safe to call from any goroutine; wake-ups that come while one is
+// already waiting to be seen are one.
+func (sys *System) Wake() {
+	select {
+	case sys.wakeup <- struct{}{}:
+	default:
+	}
 }
 
 // Interrupt notes that key, Ctrl/C or Ctrl/Y (AttentionCtrlC,
@@ -186,6 +245,7 @@ func (t *Terminal) Interrupt(key byte) {
 
 	if t.sys != nil {
 		t.sys.interruptNoted.Store(true)
+		t.sys.Wake()
 	}
 }
 
@@ -237,7 +297,7 @@ func (sys *System) ConsoleTerminal() *Terminal { return sys.Terminal(sys.Console
 // Terminal is the Terminal of device (a name such as "TTA0", "_TTA0:", or
 // "tta0:"), or nil if sys has none of that name.
 func (sys *System) Terminal(device string) *Terminal {
-	return sys.terminals[NewTerminal(device, nil, nil).device]
+	return sys.terminals[terminalName(device)]
 }
 
 // Attached is the process t is attached to: the one its owner job's
@@ -272,7 +332,7 @@ func (env *Environment) channelTerminal(c *channel) *Terminal {
 		return env.terminal
 	}
 
-	device := NewTerminal(c.Device.Name, nil, nil).device
+	device := terminalName(c.Device.Name)
 
 	if own := env.terminal; own != nil && own.device == "" && device == env.System.ConsoleDevice() {
 		return own
@@ -302,7 +362,7 @@ func (env *Environment) ownTerminalDevice() string {
 // though the device table doesn't list it yet: STARTUP.COM defines the
 // console's device after process 1 is made.
 func (env *Environment) TerminalDevice(device string) (terminal, own bool) {
-	device = NewTerminal(device, nil, nil).device
+	device = terminalName(device)
 	if device == "" {
 		return false, false
 	}

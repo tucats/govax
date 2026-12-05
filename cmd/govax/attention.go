@@ -138,6 +138,10 @@ type attentionStdin struct {
 	// pumpEnded is set when the pump has stopped: the input has ended.
 	pumpEnded atomic.Bool
 
+	// wake is what the pump calls when it has delivered a key, or the
+	// input has ended (setWakeUp), nil for nothing.
+	wake atomic.Pointer[func()]
+
 	// interrupt is closed to end a program's read that is waiting for
 	// input (interruptRead), and replaced by a fresh one.
 	mu        sync.Mutex
@@ -183,6 +187,7 @@ func (s *attentionStdin) pump(r io.Reader) {
 	defer func() {
 		close(s.bytes)
 		s.pumpEnded.Store(true)
+		s.wakeUp()
 	}()
 
 	buf := make([]byte, 4096)
@@ -279,9 +284,32 @@ func (s *attentionStdin) keyOutsidePrompt(b byte) bool {
 func (s *attentionStdin) send(b byte) bool {
 	select {
 	case s.bytes <- b:
+		s.wakeUp()
+
 		return true
 	case <-s.done:
 		return false
+	}
+}
+
+// setWakeUp gives the pump the function it calls when it has delivered a
+// key or the input has ended (corevms.Line's SetWakeUp, hostLine): the
+// System's wake-up, so that a machine waiting idle for a key looks at
+// once. Nil for none.
+func (s *attentionStdin) setWakeUp(wake func()) {
+	if wake == nil {
+		s.wake.Store(nil)
+
+		return
+	}
+
+	s.wake.Store(&wake)
+}
+
+// wakeUp calls the wake-up setWakeUp gave, if any.
+func (s *attentionStdin) wakeUp() {
+	if wake := s.wake.Load(); wake != nil {
+		(*wake)()
 	}
 }
 

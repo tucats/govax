@@ -252,6 +252,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		}
 		c.LendTerminal = lendTerminal(attn, keys, hostMode)
 		c.In = attn
+		c.HostLine = newHostLine(attn, output)
 		rlStdin = attn.promptReader()
 
 		stopSignals := installKeySignals(attn)

@@ -289,8 +289,18 @@ func (sys *System) waitForTerminalInput(limit time.Duration) bool {
 
 	ready := func() bool { return slices.ContainsFunc(sources, TerminalSource.Ready) }
 
+	// A line's wake-up (System.Wake) ends a look's pause at once; a line
+	// that has none is looked at every terminalPoll.
+	pause := time.NewTimer(terminalPoll)
+	defer pause.Stop()
+
 	for deadline := time.Now().Add(limit); !ready() && time.Now().Before(deadline); {
-		time.Sleep(terminalPoll)
+		pause.Reset(terminalPoll)
+
+		select {
+		case <-sys.wakeup:
+		case <-pause.C:
+		}
 	}
 
 	return true
