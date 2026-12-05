@@ -534,8 +534,9 @@ Proposed; each is the author's to change.
 | 150 | Operators and users | REPLY, `$BRKTHRU` to each terminal, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, Ctrl/T |
 | 151 | Milestone and close-out | The milestone; the VMS probe round; MANUAL.md, VAX-VMS-INTERNALS.md, DEVIATIONS.md |
 
-Each phase gets its own doc when it starts, with its survey of the code as
-it then is. The order is by need: 141, 143, and 144 are groundwork testable on
+Each later phase has its own doc (planned 2026-12-05), which refines its
+entry below and begins with a survey of the code as it then is:
+[143](PHASE-143%20-%20terminal%20line%20editing.md), [144](PHASE-144%20-%20interactive%20processes.md), [145](PHASE-145%20-%20the%20system%20loop.md), [146](PHASE-146%20-%20commands%20in%20Go.md), [147](PHASE-147%20-%20SSH.md), [148](PHASE-148%20-%20volumes%20among%20users.md), [149](PHASE-149%20-%20debugger%20in%20any%20process.md), [150](PHASE-150%20-%20operators%20and%20users.md), [151](PHASE-151%20-%20multiuser%20close-out.md). The order is by need: 141, 143, and 144 are groundwork testable on
 the single console; 145 makes the mode; 146 makes it safe and fair; only
 then does 147 open a port. 148 to 150 don't depend on each other.
 
@@ -1012,3 +1013,8 @@ Phase 143 (line editing). Carried forward:
   changed. PLAN.md's index entry for this phase records what it did, and a
   new section, "The multiuser program", summarizes the program and this
   phase. Phase 141 is done.
+- **2026-12-05** — The program's later phases planned, each in a doc of
+  its own (Phases 143 to 151), at the author's request. Each doc links
+  back here, refines its entry in "Later phases", and begins with a
+  survey (subtask 1) that brings the plan up to date and settles the
+  phase's requirements. PLAN.md's index lists them.
