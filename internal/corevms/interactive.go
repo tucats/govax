@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"fmt"
+	"strings"
 
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -24,6 +25,8 @@ import (
 // the username and password having been checked) calls StartInteractive,
 // which:
 //
+//   - checks the limits (checkLimits): the interactive limit, then the
+//     account's MAXJOBS and MAXACCTJOBS;
 //   - takes a terminal unit: the lowest of the System's units (TTA0 to
 //     TTA7, then TTB0, eight to a controller, as many as the interactive
 //     limit, SetInteractiveLimit) that has no Terminal and isn't the
@@ -143,8 +146,66 @@ func (sys *System) freeUnit() (string, bool) {
 	return "", false
 }
 
-// The logins StartInteractive refuses (System Messages).
-var errNoUnit = loginError("EXQUOTA", "maximum number of users exceeded - try again later")
+// The logins StartInteractive refuses, with System Messages' texts.
+var (
+	errTooManyUsers = loginError("EXQUOTA", "maximum number of users exceeded - try again later")
+	errUserJobs     = loginError("USEREXC", "you are at maximum allowed processes for your user name")
+	errAccountJobs  = loginError("ACNTEXC", "you are at maximum allowed processes for your account name")
+	errNoUnit       = errTooManyUsers
+)
+
+// checkLimits is StartInteractive's look at the limits, in order
+// (docs/planning/PHASE-144 - interactive processes.md, Decision 6):
+//
+//   - the interactive limit: the interactive jobs now, the console's not
+//     counted, at InteractiveLimit, is LOGIN-F-EXQUOTA;
+//   - the account's MAXJOBS, if not 0: its username's jobs (interactive,
+//     batch, and detached masters, process 1's among them) at it, is
+//     LOGIN-F-USEREXC;
+//   - its MAXACCTJOBS, if not 0: the same across the jobs of every user
+//     with its account name, is LOGIN-F-ACNTEXC.
+//
+// What MAXJOBS and MAXACCTJOBS count is the AUTHORIZE description's,
+// unconfirmed by a run. It returns nil, or the refusal.
+func (sys *System) checkLimits(l *Login) error {
+	r := l.Record
+
+	interactive, userJobs, accountJobs := 0, 0, 0
+
+	for _, env := range sys.procs.slots {
+		if env == nil {
+			continue
+		}
+
+		p := env.Process
+		if p.Owner != 0 || p.Job == nil || p.Job.MasterPID != p.PID {
+			continue // not a job's master
+		}
+
+		if p.CreateFlags&prcINTER != 0 && env != sys.jobController() {
+			interactive++
+		}
+
+		if p.Username == r.Username {
+			userJobs++
+		}
+
+		if p.Account == r.Account {
+			accountJobs++
+		}
+	}
+
+	switch q := r.Quotas; {
+	case interactive >= sys.InteractiveLimit():
+		return errTooManyUsers
+	case q.MAXJOBS != 0 && userJobs >= int(q.MAXJOBS):
+		return errUserJobs
+	case q.MAXACCTJOBS != 0 && accountJobs >= int(q.MAXACCTJOBS):
+		return errAccountJobs
+	}
+
+	return nil
+}
 
 // StartInteractive logs l in at a terminal on line (see this file's
 // opening comment). It returns the new process, or the refusal: a
@@ -154,7 +215,11 @@ var errNoUnit = loginError("EXQUOTA", "maximum number of users exceeded - try ag
 func (sys *System) StartInteractive(line Line, l *Login) (*Environment, error) {
 	jc := sys.jobController()
 	if jc == nil {
-		return nil, vmserrors.New(ssNoSlot)
+		return nil, vmserrors.ConditionError{Status: ssNoSlot, Text: "SYSTEM-F-NOSLOT, no PCB available"}
+	}
+
+	if err := sys.checkLimits(l); err != nil {
+		return nil, err
 	}
 
 	unit, ok := sys.freeUnit()
@@ -188,7 +253,7 @@ func (sys *System) StartInteractive(line Line, l *Login) (*Environment, error) {
 	if st != ssNormal {
 		sys.removeTerminal(t)
 
-		return nil, vmserrors.New(st)
+		return nil, sys.statusError(jc, st)
 	}
 
 	if rec := t.record(); rec != nil {
@@ -234,4 +299,10 @@ func (sys *System) removeTerminal(t *Terminal) {
 
 	delete(sys.terminals, t.device)
 	sys.idleUnit(t.device)
+}
+
+// statusError is st as an error whose text is its message, as env shows
+// it, without the leading "%" ("SYSTEM-F-NOSLOT, no PCB available").
+func (sys *System) statusError(env *Environment, st uint32) error {
+	return vmserrors.ConditionError{Status: st, Text: strings.TrimPrefix(env.StatusText(st), "%")}
 }

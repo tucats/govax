@@ -416,7 +416,7 @@ var syiKeywords = map[string]bool{
 	"PAGEFILE_FREE": true, "SWAPFILE_PAGE": true, "SWAPFILE_FREE": true,
 	"PFCDEFAULT": true, "PAGTBLPFC": true, "GBLSECTIONS": true, "GBLPAGES": true,
 	"GBLPAGFIL": true, "FREE_GBLSECTS": true, "FREE_GBLPAGES": true,
-	"CONTIG_GBLPAGES": true,
+	"CONTIG_GBLPAGES": true, "IJOBLIM": true,
 }
 
 // lexGetSYI is F$GETSYI(item [,node]): the item (syiItems) for this

@@ -766,7 +766,7 @@ hands-on checks.
    Terminal. (done
    2026-12-05)
 8. **Limits** (D.6). `SetInteractiveLimit`, F$GETSYI("IJOBLIM"), and each
-   refusal with its message and a test.
+   refusal with its message and a test. (done 2026-12-05)
 9. **Logout** (D.12). The job controller's part of the session's end: the
    Terminal out of the table, the unit deallocated, the line hung up.
 10. **Hang-up** (D.13). The ASTs with SS$_HANGUP, `$QIO`s completed with
@@ -842,13 +842,13 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 7 are done: the survey is reviewed, the probe has run on
+Subtasks 1 to 8 are done: the survey is reviewed, the probe has run on
 the author's VAX (A.12), `internal/multitest` logs users in at terminals
 of their own, and `StartInteractive` takes a unit, names the process,
 and shares the job controller's path with batch jobs, and a session's DCL
 starts, reads its terminal, and takes its interrupt keys as VMS's does.
-Nothing else waits on the author but the hands-on checks. Next: subtask
-8, the limits.
+Logins are held to the limits. Nothing else waits on the author but the
+hands-on checks. Next: subtask 9, logout.
 
 ## Progress log
 
@@ -998,3 +998,14 @@ Nothing else waits on the author but the hands-on checks. Next: subtask
   margin (a blank line, then Interrupt), which no probe saw. Seen once,
   not this phase's: `TestFortranDungeonBothWays/opt` failed under the
   whole console suite and passed when run again.
+- **2026-12-05** — Subtask 8 done. `StartInteractive` checks the limits
+  first (`checkLimits`), in D.6's order, over the jobs' masters: the
+  interactive jobs (PRC$M_INTER, process 1's not counted) at the limit is
+  LOGIN-F-EXQUOTA; the username's jobs at a nonzero MAXJOBS is USEREXC;
+  the account name's at a nonzero MAXACCTJOBS is ACNTEXC (what the two
+  count, the AUTHORIZE description's, unconfirmed); then no free unit,
+  EXQUOTA. A `$CREPRC` failure is returned with its message
+  (`SYSTEM-F-NOSLOT, no PCB available`), the unit given back.
+  `F$GETSYI("IJOBLIM")` (SYI$_IJOBLIM) reports `InteractiveLimit`, 8 in
+  single-user govax. Tests: each refusal, and a login after the S0 pool
+  is full (NOSLOT, its unit idle again).

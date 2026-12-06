@@ -140,6 +140,7 @@ var syiItemsByName = map[string]func(env *Environment) itemValue{
 	"SYI$_FREE_GBLSECTS":   func(env *Environment) itemValue { return itemLong(uint32(env.Sections.FreeSections())) },
 	"SYI$_FREE_GBLPAGES":   func(env *Environment) itemValue { return itemLong(uint32(env.Sections.FreePages())) },
 	"SYI$_CONTIG_GBLPAGES": func(env *Environment) itemValue { return itemLong(uint32(env.Sections.FreePages())) },
+	"SYI$_IJOBLIM":         func(env *Environment) itemValue { return itemLong(uint32(env.InteractiveLimit())) },
 	"SYI$_SWAPFILE_PAGE":   func(env *Environment) itemValue { return itemLong(0) },
 	"SYI$_SWAPFILE_FREE":   func(env *Environment) itemValue { return itemLong(0) },
 }
