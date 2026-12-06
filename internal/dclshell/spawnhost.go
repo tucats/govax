@@ -93,7 +93,16 @@ func (c *Interpreter) spawnHost(o SpawnOptions) error {
 		return vmserrors.New(vmserrors.VAX_HOSTCMD, o.Command, err.Error())
 	}
 
-	cmd := exec.Command(words[0], words[1:]...) //nolint:gosec // running it is the point
+	// A program that waits runs at the terminal, offloaded, and is hung up
+	// on if the process goes meanwhile (runHost); one that doesn't wait is
+	// on its own.
+	cmd, hangUp := exec.Command(words[0], words[1:]...), func() {} //nolint:gosec // running it is the point
+	if !o.NoWait {
+		cmd, hangUp = dclcmd.HostCommand(words[0], words[1:]...)
+	}
+
+	defer hangUp()
+
 	cmd.Env = append(os.Environ(), c.hostEnvironment(o)...)
 
 	// finish does whatever is left of the redirections once the program
@@ -108,7 +117,7 @@ func (c *Interpreter) spawnHost(o SpawnOptions) error {
 		return c.startHost(cmd, o.Command, finish)
 	}
 
-	ran := c.runHost(cmd)
+	ran := c.runHost(cmd, hangUp)
 	saved := finish()
 
 	if ran != nil {
@@ -133,9 +142,12 @@ func hostCommandText(line, command string) string {
 // writes on the terminal directly when it can, so that it sees a terminal
 // there, but DCL's output when that has gone elsewhere: a procedure's
 // /OUTPUT file, or a subprocess's SYS$OUTPUT.
-func (c *Interpreter) runHost(cmd *exec.Cmd) error {
+//
+// At the terminal, the program runs offloaded (dclcmd's hostprogram.go):
+// the machine runs the other processes while it does.
+func (c *Interpreter) runHost(cmd *exec.Cmd, hangUp func()) error {
 	if c.LendTerminal != nil && !c.outputElsewhere() {
-		return c.LendTerminal(cmd)
+		return dclcmd.OffloadHostProgram(c.CommandOffload, c.LendTerminal, cmd, hangUp)
 	}
 
 	if cmd.Stdout == nil {

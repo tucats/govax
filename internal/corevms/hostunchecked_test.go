@@ -164,7 +164,7 @@ var hostAccessReasons = map[string]string{
 
 	// govax's own files (the plan's A.4, and the review's answers 3 and 4).
 	"dcl/define.go:LoadGrammarFile":                "the grammars, named by the command line",
-	"dclcmd/edit.go:Context.Edit":                  "the host editor, vax.editor.command (the review, 3)",
+	"dclcmd/hostprogram.go:HostCommand":            "the host editor (vax.editor.command, the review, 3) and SPAWN/HOST's program, each asked of the gate by its caller",
 	"dclcmd/edit.go:writeScratch":                  "the editor's scratch copy, vax.editor.scratch",
 	"dclcmd/edit.go:readScratch":                   "the editor's scratch copy, vax.editor.scratch",
 	"dclcmd/linksource.go:Context.openSharedImage": "the locator's host step: SET SHARE_PREFIX and vax.library (the review, 4)",
@@ -179,6 +179,9 @@ var hostAccessReasons = map[string]string{
 	"uaf/file.go:Load":                             "the authorization file, vax.authorization.file",
 	"sshline/hostkey.go:LoadHostKey":               "the SSH host key, vax.multiuser.hostkey",
 	"sshline/hostkey.go:makeHostKey":               "the SSH host key, vax.multiuser.hostkey",
+	"hostpty/hostpty.go:Start":                     "a host program's pseudo-terminal, for EDIT at an SSH terminal (Phase 147, Decision 10); the program asked of the gate by its caller",
+	"hostpty/pty_darwin.go:Open":                   "a pseudo-terminal's master, /dev/ptmx",
+	"hostpty/pty_linux.go:Open":                    "a pseudo-terminal's master, /dev/ptmx",
 
 	// Test support, which nothing in a govax build imports.
 	"testproc/testproc.go:Isolate": "tests only: runs the test binary again as a child process",

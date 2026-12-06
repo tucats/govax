@@ -3575,9 +3575,18 @@ own, kept in its Shell rather than the Machine.
 **The host is the operator's too.** The system turns
 `System.HostRequiresSYSPRV` on as process 1 becomes the job controller,
 so a host file or program needs SYSPRV, whatever the configuration
-says. A host program runs at the host's terminal, so SPAWN/HOST and
-EDIT are refused with `%VAX-E-NOTREMOTE` at any terminal but the
-console (`Interpreter.Remote`). A SPAWN/HOST/NOWAIT program belongs to
+says. A SPAWN/HOST program runs at the host's terminal, so it is
+refused with `%VAX-E-NOTREMOTE` at any terminal but the console
+(`Interpreter.Remote`). EDIT runs its editor at the user's own
+terminal: `Interpreter.TerminalLender` returns the console's lender at
+the console and, elsewhere, the line's (`Terminal.HostProgramRunner`),
+if the line can run a host program. An SSH session with a pty can: its
+line (`sshline.Line.RunHostProgram`) starts the editor on a host
+pseudo-terminal (`internal/hostpty`) and relays, the client's keys to
+the editor and the editor's output to the client, until it ends. Either
+way the editor runs as offloaded work (`dclcmd.OffloadHostProgram`),
+its process waiting in the scheduler while the others run, and a
+process deleted meanwhile hangs the editor up (SIGHUP, then SIGKILL). A SPAWN/HOST/NOWAIT program belongs to
 the DCL that started it (its Shell): only that DCL polls it and shows
 its output, and the program is killed when that process logs out or is
 deleted (`endShellHostJobs`). The system loop's own poll runs with

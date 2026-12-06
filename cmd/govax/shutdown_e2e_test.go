@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/tucats/govax/internal/hostpty"
 )
 
 // ptyGovax is govax running at a pseudo-terminal: what it has written so
@@ -36,7 +38,7 @@ type ptyGovax struct {
 func startPTY(t *testing.T, args ...string) *ptyGovax {
 	t.Helper()
 
-	master, name, err := openPTY()
+	master, name, err := hostpty.Open()
 	if err != nil {
 		t.Skipf("no pseudo-terminal: %v", err)
 	}

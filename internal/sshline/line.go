@@ -7,6 +7,8 @@ import (
 	"sync/atomic"
 
 	"golang.org/x/crypto/ssh"
+
+	"github.com/tucats/govax/internal/hostpty"
 )
 
 // Line is an SSH session as a terminal line: the keys typed at the client
@@ -54,8 +56,14 @@ type Line struct {
 	resized atomic.Bool
 
 	// hung is set once the line has hung up, from either end. Output is
-	// thrown away from then on.
-	hung atomic.Bool
+	// thrown away from then on. hungUp is closed then too, for a host
+	// program's relay (relay.go).
+	hung   atomic.Bool
+	hungUp chan struct{}
+
+	// relay is the host program running at the line (RunHostProgram), nil
+	// when none is: while one runs, the keys are its. Under mu.
+	relay *hostpty.PTY
 
 	// status is the exit status the client is sent when govax hangs the
 	// line up: 0 for a logout, 1 for a refused login.
@@ -70,6 +78,7 @@ func newLine(username, address string, ch ssh.Channel, conn io.Closer, pty bool,
 	return &Line{
 		username: username, address: address, ch: ch, conn: conn,
 		pty: pty, termType: termType, columns: columns, rows: rows,
+		hungUp: make(chan struct{}),
 	}
 }
 
@@ -114,7 +123,13 @@ func (l *Line) Size() (columns, rows int) {
 func (l *Line) resize(columns, rows int) {
 	l.mu.Lock()
 	l.columns, l.rows = columns, rows
+	relay := l.relay
 	l.mu.Unlock()
+
+	// A host program running at the line learns of it by SIGWINCH.
+	if relay != nil {
+		_ = relay.SetSize(columns, rows)
+	}
 
 	l.resized.Store(true)
 	l.wakeUp()
@@ -169,8 +184,20 @@ func (l *Line) SetKeys(keys func([]byte), hangUp func()) {
 }
 
 // deliver gives keys to the driver, or holds them until it has a keys
-// function. The pump's.
+// function; while a host program runs at the line, it types them at the
+// program instead, as they came. The pump's.
 func (l *Line) deliver(keys []byte) {
+	l.mu.Lock()
+	relay := l.relay
+	l.mu.Unlock()
+
+	if relay != nil {
+		// A program that has ended, or doesn't read, loses them.
+		_, _ = relay.Master.Write(keys)
+
+		return
+	}
+
 	if !l.pty {
 		keys = l.translate(keys)
 		if len(keys) == 0 {
@@ -248,6 +275,8 @@ func (l *Line) lost() {
 		return
 	}
 
+	close(l.hungUp)
+
 	l.close()
 
 	if hangUp != nil {
@@ -264,6 +293,8 @@ func (l *Line) HangUp() {
 	if l.hung.Swap(true) {
 		return
 	}
+
+	close(l.hungUp)
 
 	l.close()
 

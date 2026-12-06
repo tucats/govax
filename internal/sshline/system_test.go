@@ -43,7 +43,7 @@ type sshSystem struct {
 }
 
 // newSSHSystem boots a system with opts (in system mode, with alice and
-// bob, each with the password "secret") and starts a server for it.
+// bob too, each account with the password "secret") and starts a server for it.
 func newSSHSystem(t *testing.T, opts multitest.Options, cfg sshline.Config) *sshSystem {
 	t.Helper()
 
@@ -66,8 +66,8 @@ func newSSHSystem(t *testing.T, opts multitest.Options, cfg sshline.Config) *ssh
 	}
 
 	if err := sys.UpdateAuthorization(func(f *uaf.File) error {
-		for _, name := range []string{"ALICE", "BOB"} {
-			r, _ := f.Find(name)
+		for _, a := range opts.Accounts {
+			r, _ := f.Find(a.Name)
 			r.Password = hash
 		}
 

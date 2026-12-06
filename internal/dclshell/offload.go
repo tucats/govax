@@ -87,12 +87,17 @@ type batonCall struct {
 }
 
 // baton runs call with the baton (see above), waiting until it has run. It
-// is the work's, on the work's goroutine.
+// is the work's, on any of the work's goroutines. A nil call runs nothing
+// and doesn't wait: it reports, at once, whether the command is gone.
 func (o *offload) baton(call func()) error {
 	select {
 	case <-o.abandoned:
 		return errOffloadAbandoned
 	default:
+	}
+
+	if call == nil {
+		return nil
 	}
 
 	c := batonCall{call: call, ran: make(chan struct{})}
@@ -142,7 +147,9 @@ func (c *Interpreter) canOffload() bool {
 func (c *Interpreter) CommandOffload(work func(baton func(call func()) error)) {
 	if !c.canOffload() {
 		work(func(call func()) error {
-			call()
+			if call != nil {
+				call()
+			}
 
 			return nil
 		})

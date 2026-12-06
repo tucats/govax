@@ -583,7 +583,7 @@ touches.
    `vi` run through it on macOS and Linux. Then the relay, the offload,
    the gate, and the console's EDIT and SPAWN/HOST offloaded. If the spike
    or the relay proves too difficult, EDIT stays refused on remote
-   terminals, and the progress log says why.
+   terminals, and the progress log says why. (done 2026-12-06)
 10. **The security review** (D.11), recorded in this doc.
 11. **Documents.** USERS-GUIDE.md: running a multiuser system, headless
     too; adding users with AUTHORIZE; connecting with an SSH client and
@@ -603,6 +603,8 @@ it.
 
 - Logging in with real SSH clients (OpenSSH on macOS and Linux, PuTTY or Windows OpenSSH): the host key prompt, a wrong password, the welcome, and a window resize.
 - EDIT through the pseudo-terminal for an account with SYSPRV: the editor's display, resizing, and the return to DCL.
+- The same on Linux, where the tests ran only as cross-compiles (hostpty's Linux half is untested here).
+- EDIT and a SPAWN/HOST that waits at the console, multiuser and single-user, now offloaded: the editor's display and keys as before, and another session's command answered meanwhile.
 - Two or more people logged in at once from different machines, if the author can arrange it.
 - A headless system (D.9) started in the background, its log, and its end on a signal.
 
@@ -614,8 +616,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 8 are done (2026-12-06). Next: subtask 9, EDIT on a
-remote terminal, starting with the pseudo-terminal spike.
+Subtasks 1 to 9 are done (2026-12-06). Next: subtask 10, the security
+review.
 
 Found, for later: CLAUDE.md says `internal/rms` is ods2's only importer,
 but `dclcmd` (CREATE, BACKUP), `anl`, `librtl`, and `tools/odscheck`
@@ -788,3 +790,45 @@ import it too.
   Lines' login and welcome were TestSSHLogin's (subtask 5). Each test is
   isolated in a process of its own; the package passes under `-race`,
   four times over. Nothing in govax needed changing.
+- **2026-12-06** — Subtask 9 done. The spike first: `internal/hostpty`
+  (a leaf; `Open`, `Start`, `SetSize`, `Wait`, `HangUp`, `Close`) runs
+  `vi` on a pseudo-terminal, and keys typed at the master edit and save
+  a file (`TestVi`, macOS; the Linux half is cross-compiled and vetted,
+  for the author's check). Found on the way: macOS refuses `TIOCSWINSZ`
+  at a master whose slave isn't open, so the first size is set at the
+  slave; and `os.File.Fd` both races with `Close` and makes the file
+  blocking, so that a `Close` no longer ends a `Read`, so every ioctl goes
+  through `SyscallConn().Control`. cmd/govax's tests' `openPTY` became
+  `hostpty.Open`. The relay (`sshline/relay.go`): `Line.RunHostProgram`
+  starts the program on a pseudo-terminal of the window's size, with the
+  client's `TERM`; while it runs, the pump writes the keys to the master
+  as they came, the master's output goes to the channel, a window change
+  sets the size; a hang-up (`hungUp`, a channel closed with `hung`)
+  sends the program's group SIGHUP and SIGKILL 2 s later; a program that
+  leaves a child holding the terminal still ends the relay (the master
+  closed 100 ms after the program's end). The gate: `corevms`'s
+  `Terminal.HostProgramRunner` gives a line's runner if it
+  `CanRunHostProgram` (a pty, and `hostpty.Supported`), which
+  `TerminalLender` returns at a remote terminal; EDIT refuses with
+  NOTREMOTE only at a remote terminal with no lender; the host gate
+  (SYSPRV) is asked as before. SPAWN/HOST stays refused remotely. The
+  wait: `dclcmd.OffloadHostProgram` runs EDIT's editor, and a SPAWN/HOST
+  program that waits at the console, as offloaded work, so the machine
+  runs the others meanwhile (Phase 146's Decision 9 leftover: the
+  console's EDIT and SPAWN/HOST no longer stop the system). A deleted
+  process's program is hung up on: `HostCommand` makes the command with
+  a context whose `Cancel` sends SIGHUP and kills after 2 s, and a
+  watcher cancels it when the baton says the command is gone. For that,
+  the offload's baton takes a nil call, which reports at once whether
+  the process has been deleted without queuing anything: a watcher's
+  call queued after the work had ended would wait forever. The race
+  detector caught the watcher's first form, which read `cmd.Process`
+  while `Start` set it. Tests: hostpty's start, size, hang-up and kill,
+  and `vi`; the relay's keys, output, `TERM`, size and its change, the
+  keys' return, hang-up, a leftover child, and no pty; the watcher's
+  SIGHUP and kill; over SSH, CAROL (SYSPRV) edits a new file while BOB's
+  command is answered, the file saved and typed; BOB (no SYSPRV) refused
+  NOPRIV; no pty refused NOTREMOTE; the connection lost mid-edit, the
+  session gone, the editor's process gone, nothing saved. The host-access
+  audit names `HostCommand`, `hostpty.Start`, and `Open`. HELP EDIT and
+  SPAWN, USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and CLAUDE.md updated.

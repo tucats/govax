@@ -71,7 +71,8 @@
    SYSPRV privilege (%SYSTEM-F-NOPRIV without it); see CONFIGURATION
    KEYS.  A multiuser system (govax --multiuser) always acts as if it
    were true, and runs host programs only at the console: at any other
-   terminal, /HOST gives %VAX-E-NOTREMOTE.  There, a /NOWAIT program
+   terminal, /HOST gives %VAX-E-NOTREMOTE.  While a program that waits
+   runs at the console, the other sessions go on running.  A /NOWAIT program
    belongs to the session that started it: its output appears only at
    that session's commands and prompt, and it is stopped when the
    session logs out or its process is deleted.

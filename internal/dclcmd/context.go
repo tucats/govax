@@ -125,8 +125,9 @@ type Context struct {
 	// Offload runs work, a command's computation, on a goroutine of its own
 	// while the command's process waits and the machine runs the others
 	// (dclshell's offload.go), and returns when work has. work is given its
-	// baton, which runs a call of its own where RMS may be used. Nil, as in
-	// tests, work runs at once.
+	// baton, which runs a call of its own where RMS may be used; a nil call
+	// reports at once whether the command's process has been deleted. Nil,
+	// as in tests, work runs at once.
 	Offload func(work func(baton func(call func()) error))
 
 	// inWork is the baton of the offloaded work running now, nil when none

@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"io"
+	"os/exec"
 	"sync"
 )
 
@@ -60,6 +61,26 @@ type Line interface {
 // is echoed.
 type echoLine interface {
 	Echo() bool
+}
+
+// hostProgramLine is a Line that can run a host program at its far end,
+// the keys typed there the program's while it runs: an SSH session with a
+// pty, on a pseudo-terminal it relays (docs/planning/PHASE-147 - SSH.md,
+// Decision 10). CanRunHostProgram says whether it can now.
+type hostProgramLine interface {
+	CanRunHostProgram() bool
+	RunHostProgram(cmd *exec.Cmd) error
+}
+
+// HostProgramRunner returns how a host program runs at t's line, its far
+// end's terminal (hostProgramLine), or nil if the line can't run one. Any
+// goroutine may call what it returns.
+func (t *Terminal) HostProgramRunner() func(cmd *exec.Cmd) error {
+	if l, ok := t.line.(hostProgramLine); ok && l.CanRunHostProgram() {
+		return l.RunHostProgram
+	}
+
+	return nil
 }
 
 // streamLine is the Line a Terminal made from two host streams has

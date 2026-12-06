@@ -187,6 +187,8 @@ this is the map.
   console, DCL, or the machine.
 - `internal/sshline` — the SSH listener (Phase 147): connections as terminal
   lines; the only importer of `golang.org/x/crypto/ssh` (`TestOnlyImporter`).
+- `internal/hostpty` — a host program on a host pseudo-terminal (macOS, Linux; Phase
+  147): EDIT's editor for an SSH session, which sshline's line relays. A leaf.
 - `internal/ttline` — the terminal driver's line editing, a leaf: keys in, the edited
   line and its echo out (insert and overstrike, recall, escape sequences, wrap).
 - `internal/dcl` — the grammar engine over `console.dcl` and `debug.dcl`

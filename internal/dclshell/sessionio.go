@@ -72,12 +72,17 @@ func (c *Interpreter) Remote() bool { return !c.atConsole() }
 
 // TerminalLender returns how a command runs a host program at the
 // terminal (dclcmd.Context.LendTerminal): the Interpreter's LendTerminal
-// at the console's line, and nil elsewhere, whose terminal the host's
-// isn't.
+// at the console's line; at another terminal, its line's, if the line can
+// run one (an SSH session with a pty: docs/planning/PHASE-147 - SSH.md,
+// Decision 10); and otherwise nil.
 func (c *Interpreter) TerminalLender() func(cmd *exec.Cmd) error {
-	if !c.atConsole() {
-		return nil
+	if c.atConsole() {
+		return c.LendTerminal
 	}
 
-	return c.LendTerminal
+	if t := c.subCLI.env.Terminal(); t != nil {
+		return t.HostProgramRunner()
+	}
+
+	return nil
 }

@@ -979,18 +979,33 @@ or a container file requires the `SYSPRV` privilege (see [Who may use
 host files](#who-may-use-host-files)). The configuration key itself is
 not changed.
 
-`SPAWN/HOST` (with or without `/NOWAIT`) and `EDIT` run a host program
-at the host's terminal. A user at any other terminal can't see or type
-to that program, so these commands are refused at every terminal except
-the console, whatever the privileges of the user:
+`SPAWN/HOST` (with or without `/NOWAIT`) runs a host program at the
+host's terminal. A user at any other terminal can't see or type to that
+program, so `SPAWN/HOST` is refused at every terminal except the
+console, whatever the privileges of the user.
+
+`EDIT` runs the editor at the user's own terminal. At the console, that
+is the host's terminal. For a user logged in with an SSH client, govax
+starts the editor on a pseudo-terminal of the host's and connects it to
+the SSH session: what the user types goes to the editor, and what the
+editor displays goes to the user's window. The editor gets the window's
+size, follows it when the window is resized, and gets the client's
+terminal type in `TERM`. When the editor ends, the keys go back to DCL.
+If the connection is lost while the editor runs, the editor receives
+SIGHUP (and is killed 2 seconds later if it is still running), and the
+file is not changed.
+
+`EDIT` is refused at a session that has no terminal, such as one
+started with `ssh -T`, and at every remote session on Windows, which
+has no pseudo-terminals that govax can use:
 
 ```text
 $ EDIT NOTES.TXT
 %VAX-E-NOTREMOTE, EDIT is not available on a remote terminal
 ```
 
-At the console, `SPAWN/HOST` without `/NOWAIT` and `EDIT` still stop
-the system while the program runs, as they do in single-user govax.
+While `EDIT` or a `SPAWN/HOST` program that waits is running, the
+other sessions go on running.
 
 A program started with `SPAWN/HOST/NOWAIT` belongs to the session that
 started it. Its output appears at that session's next command or
@@ -2502,11 +2517,14 @@ format, record attributes, protection, and owner. If you name a file
 that doesn't exist, without a version number, `EDIT` creates a new text
 file if the editor writes one. With `/HOST`, or with a name that
 resolves to a host file, the host file is replaced under the same
-rules. All processes wait while the editor runs. When `vax.host.sysprv`
-is true, `EDIT` requires the `SYSPRV` privilege, as `SPAWN/HOST` does
-(see [Who may use host files](#who-may-use-host-files)). In a multiuser
-system, `EDIT` is available only at the console (see [Host programs and
-the host's gate](#host-programs-and-the-hosts-gate)).
+rules. With the host's clock (`vax.hardware.clock`, the default at a
+terminal), the other processes go on running while the editor runs;
+with the instruction-count clock, all processes wait. When
+`vax.host.sysprv` is true, `EDIT` requires the `SYSPRV` privilege, as
+`SPAWN/HOST` does (see [Who may use host files](#who-may-use-host-files)).
+In a multiuser system, `EDIT` is available at the console and to a user
+logged in with an SSH client that gave the session a terminal (see
+[Host programs and the host's gate](#host-programs-and-the-hosts-gate)).
 
 ```text
 $ SET EDITOR/COMMAND="vim -n %file"

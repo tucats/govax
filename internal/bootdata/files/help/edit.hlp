@@ -50,13 +50,20 @@
    or one whose records hold a null byte or a line feed.  So is a file
    on a volume mounted read-only.
 
-   Every process waits while the editor runs.
+   While the editor runs, the other processes go on running, when the
+   clock is the host's (vax.hardware.clock, the default at a terminal).
+   With the instruction-count clock, every process waits.
 
    When the configuration key vax.host.sysprv is true, EDIT needs the
    SYSPRV privilege (%SYSTEM-F-NOPRIV without it), as SPAWN/HOST does.
    A multiuser system (govax --multiuser) always acts as if it were
-   true, and runs the editor only at the console: at any other
-   terminal, EDIT gives %VAX-E-NOTREMOTE.
+   true. There, a user logged in with an SSH client that gave the
+   session a terminal can edit too: the editor runs on a terminal of
+   the host's that govax connects to the session, with the client's
+   window size and terminal type. A session with no terminal (ssh -T),
+   or any remote session on Windows, gives %VAX-E-NOTREMOTE. If the
+   connection is lost while the editor runs, the editor is stopped and
+   the file is not changed.
 
 2 Qualifiers
 /HOST

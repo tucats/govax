@@ -215,10 +215,12 @@ func defaultNote(key string) string {
 
 // Edit is the EDIT command.
 func (c *Context) Edit(name string, host, readonly bool) error {
-	// The editor runs at the host's terminal, which a remote terminal's
-	// user can't reach, and it is a host program, behind the host's gate
-	// (docs/planning/PHASE-146 - commands in Go.md, Decision 6).
-	if c.Remote {
+	// The editor runs at the terminal: the host's, or, at a remote
+	// terminal, a pseudo-terminal its line relays (an SSH session's), if
+	// the line can; otherwise a remote terminal's user can't reach it. It
+	// is a host program, behind the host's gate (docs/planning/PHASE-146 -
+	// commands in Go.md, Decision 6; PHASE-147 - SSH.md, Decision 10).
+	if c.Remote && c.LendTerminal == nil {
 		return vmserrors.New(vmserrors.VAX_NOTREMOTE, "EDIT")
 	}
 
@@ -265,7 +267,10 @@ func (c *Context) Edit(name string, host, readonly bool) error {
 		return vmserrors.New(vmserrors.EDIT_COMMAND, command, err.Error())
 	}
 
-	failed := c.runEditor(exec.Command(words[0], words[1:]...)) //nolint:gosec // running it is the point
+	cmd, hangUp := HostCommand(words[0], words[1:]...)
+	failed := c.runEditor(cmd, hangUp)
+
+	hangUp()
 
 	var (
 		edited  []byte
@@ -355,11 +360,11 @@ func readScratch(path string, file *rms.EditFile, before scratchState) ([]byte, 
 	return edited, written
 }
 
-// runEditor runs the editor at the terminal, or with no terminal to lend it, on
-// the DCL's output and no input.
-func (c *Context) runEditor(cmd *exec.Cmd) error {
+// runEditor runs the editor at the terminal, offloaded (hostprogram.go), or
+// with no terminal to lend it, on the DCL's output and no input.
+func (c *Context) runEditor(cmd *exec.Cmd, hangUp func()) error {
 	if c.LendTerminal != nil {
-		return c.LendTerminal(cmd)
+		return OffloadHostProgram(c.Offload, c.LendTerminal, cmd, hangUp)
 	}
 
 	cmd.Stdout, cmd.Stderr = c.Out, c.Out
