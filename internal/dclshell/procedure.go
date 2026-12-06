@@ -83,7 +83,8 @@ type commandLevel struct {
 	output     *procedureOutput
 	restoreOut io.Writer
 
-	// sysCommand is the terminal: level 0's Console.Out. redirected says
+	// sysCommand is the terminal: level 0's Console.Out (a session's
+	// SYS$ERROR, cliErrorOutput). redirected says
 	// this level's output, or an outer level's, goes to an /OUTPUT file,
 	// so an error message goes to sysCommand too, as DCL sends one both
 	// to the file and to the terminal (User's Manual, 13.6.4).
@@ -579,6 +580,12 @@ func (c *Interpreter) runProcedure(cmd procedureCommand, dispatch func(string) e
 // /OUTPUT file couldn't be written.
 func (c *Interpreter) runLevel(source *procedureSource, cmd procedureCommand, dispatch func(string) error) (exit procedureExit, err error) {
 	level := &commandLevel{source: source, sysCommand: c.Out, dispatch: dispatch}
+
+	// A session's Out is its SYS$OUTPUT, which an /OUTPUT file will name:
+	// its terminal, for the second copy of a message, is SYS$ERROR.
+	if c.subCLI != nil {
+		level.sysCommand = cliErrorOutput{c.subCLI}
+	}
 	level.flow.source = source
 
 	if outer := c.currentLevel(); outer != nil {

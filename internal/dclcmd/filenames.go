@@ -163,7 +163,7 @@ func FileFailure(err error, spec string) error {
 
 	var notMounted *rms.NotMountedError
 	if errors.As(err, &notMounted) {
-		return notMountedFailure(err, notMounted)
+		return notMountedFailure(notMounted)
 	}
 
 	var notFound *rms.NotFoundError

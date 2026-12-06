@@ -293,6 +293,15 @@ func (env *Environment) PutOutput(record string) (uint32, error) {
 	return env.putRecord(&env.output, record, false)
 }
 
+// PutError writes record to SYS$ERROR as PutOutput writes to SYS$OUTPUT,
+// for DCL's second copy of a message while a procedure's /OUTPUT file is
+// SYS$OUTPUT: SYS$ERROR is still the terminal (or a batch job's log), as
+// $PUTMSG's rule has it (msgout.go). A SYS$ERROR that leads nowhere the
+// process can write falls back as PutOutput's file does.
+func (env *Environment) PutError(record string) (uint32, error) {
+	return env.putRecord(&env.errorOutput, record, false)
+}
+
 // putRecord writes record to out's name as PutOutput describes. async
 // true doesn't wait for a mailbox to take the record: it is left pending
 // on the stream (recordDevice.Put), and the status is SS$_NORMAL.

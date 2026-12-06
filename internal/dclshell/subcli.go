@@ -285,6 +285,10 @@ type subprocessCLI struct {
 	output  []string
 	partial string
 
+	// errPartial is the start of a line for SYS$ERROR (cliErrorOutput)
+	// that has no newline yet.
+	errPartial string
+
 	// started is set once its interpreter's goroutine has started, and
 	// finished once it has logged out. resume hands the goroutine the
 	// CPU, and yield hands it back; yielded is the last request, not yet
@@ -940,6 +944,33 @@ func (o cliOutput) Write(p []byte) (int, error) {
 	_ = o.cli.flush()
 
 	return len(p), nil
+}
+
+// cliErrorOutput is a session's terminal as DCL's second copy of a
+// message reaches it while a procedure's /OUTPUT file is SYS$OUTPUT
+// (commandLevel.sysCommand): SYS$ERROR, written a line at a time. Its
+// SYS$OUTPUT, cliOutput, names the file then, so it can't serve.
+type cliErrorOutput struct{ cli *subprocessCLI }
+
+func (o cliErrorOutput) Write(p []byte) (int, error) {
+	cli := o.cli
+
+	// What is queued for SYS$OUTPUT goes first, in the order written.
+	_ = cli.flush()
+
+	text := cli.errPartial + string(p)
+
+	for {
+		line, rest, found := strings.Cut(text, "\n")
+		if !found {
+			cli.errPartial = text
+
+			return len(p), nil
+		}
+
+		_, _ = cli.env.PutError(line)
+		text = rest
+	}
 }
 
 // printf queues text for SYS$OUTPUT a line at a time, keeping the start

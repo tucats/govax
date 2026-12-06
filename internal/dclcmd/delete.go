@@ -153,7 +153,7 @@ func (c *Context) deleteFailure(specText string, err error) error {
 
 	var notMounted *rms.NotMountedError
 	if errors.As(err, &notMounted) {
-		return notMountedFailure(err, notMounted)
+		return notMountedFailure(notMounted)
 	}
 
 	// A name with no version at all is VMS's DELVER, an error, worded as

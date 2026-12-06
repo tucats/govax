@@ -90,3 +90,57 @@ func TestSessionTypePageCtrlZ(t *testing.T) {
 		t.Errorf("the session didn't go on:\n%s", got)
 	}
 }
+
+// TestSessionProcedureOutputMessages: a session's command procedure run
+// with /OUTPUT writes each message once to the file and once to the
+// terminal, its SYS$ERROR, as DCL sends a message to both when they
+// differ; and a SYS$ERROR of NL: keeps the terminal's copy away. Found by
+// the Phase 148 probe's rehearsal, where a session's DCL wrote both
+// copies to the file: its terminal output is its SYS$OUTPUT, which the
+// /OUTPUT file names while the procedure runs.
+func TestSessionProcedureOutputMessages(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	const message = "%SYSTEM-F-DEVNOTMOUNT, Device DUA9 not mounted"
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+	s.WriteFile("DUA1:[ALICE]M.COM", "$ SET NOON", "$ DISMOUNT DUA9:", "$ WRITE SYS$OUTPUT \"DONE\"")
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("@M/OUTPUT=M1.LOG", "TYPE M1.LOG", "DEFINE SYS$ERROR NL:", "@M/OUTPUT=M2.LOG", "TYPE M2.LOG")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	transcript := a.Transcript()
+	parts := strings.Split(transcript, "$ TYPE ")
+
+	if len(parts) != 3 {
+		t.Fatalf("want two TYPEs:\n%s", transcript)
+	}
+
+	run1, log1 := parts[0][strings.LastIndex(parts[0], "$ @M/OUTPUT=M1.LOG"):], parts[1]
+	run2 := log1[strings.Index(log1, "$ @M/OUTPUT=M2.LOG"):]
+	log1 = log1[:strings.Index(log1, "$ DEFINE")]
+
+	for _, c := range []struct {
+		what, text string
+		want       int
+	}{
+		{"the terminal, running the procedure", run1, 1},
+		{"its /OUTPUT file", log1, 1},
+		{"the terminal, with SYS$ERROR NL:", run2, 0},
+		{"the second /OUTPUT file", parts[2], 1},
+	} {
+		if got := strings.Count(c.text, message); got != c.want {
+			t.Errorf("%s has the message %d times, want %d:\n%s", c.what, got, c.want, transcript)
+		}
+	}
+}

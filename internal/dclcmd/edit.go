@@ -408,7 +408,7 @@ func editFailure(err error, name string) error {
 
 	switch {
 	case errors.As(err, &notMounted):
-		return notMountedFailure(err, notMounted)
+		return notMountedFailure(notMounted)
 	case errors.As(err, &notFound):
 		return vmserrors.Wrap(vmserrors.SS_NOSUCHFILE, err, notFound.Spec)
 	case errors.As(err, &ambiguous):

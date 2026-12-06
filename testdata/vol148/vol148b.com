@@ -1,0 +1,141 @@
+$ ! VOL148B.COM - the batch job of Phase 148's probe (VOL148.COM, which
+$ ! submits it as SYSTEM and as TESTER). P1 is the round: 1 while the
+$ ! console's job has P2 mounted privately and P3 /SHARE, 2 while P2 is
+$ ! mounted /GROUP and P3 /SYSTEM. P2 and P3 are the scratch volumes'
+$ ! devices. Nothing it mounts outlives it.
+$ SET NOON
+$ SET VERIFY
+$ VA = P2
+$ VB = P3
+$ WRITE SYS$OUTPUT "######## BATCH ROUND ", P1
+$ WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), " ", F$GETJPI("","UIC"), " ", F$MODE(), " PID ", F$GETJPI("","PID"), " MASTER_PID ", F$GETJPI("","MASTER_PID")
+$ WRITE SYS$OUTPUT "SYSNAM ", F$PRIVILEGE("SYSNAM"), " GRPNAM ", F$PRIVILEGE("GRPNAM"), " CMKRNL ", F$PRIVILEGE("CMKRNL")
+$ CALL DVI 'VA'
+$ CALL DVI 'VB'
+$ IF P1 .EQS. "2" THEN GOTO ROUND2
+$ !
+$ WRITE SYS$OUTPUT "#### CASE J01: DIRECTORY of the other job's private volume"
+$ DIRECTORY/NOHEAD/NOTRAIL 'VA'[000000]
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE J02: DIRECTORY by its DISK$ name"
+$ DIRECTORY/NOHEAD/NOTRAIL DISK$V148A:[000000]
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ SHOW LOGICAL/FULL DISK$V148A
+$ WRITE SYS$OUTPUT "#### CASE J03: DIRECTORY of the other job's shared volume, not mounted here"
+$ DIRECTORY/NOHEAD/NOTRAIL 'VB'[000000]
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ SHOW LOGICAL/FULL DISK$V148B
+$ WRITE SYS$OUTPUT "#### CASE J04: OPEN/READ of a file on the private volume"
+$ OPEN/READ F 'VA'[000000]V148.TXT
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ IF S THEN CLOSE F
+$ WRITE SYS$OUTPUT "#### CASE J05: F$SEARCH on the private volume"
+$ WRITE SYS$OUTPUT "SEARCH """, F$SEARCH(VA + "[000000]V148.TXT"), """"
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE J06: SHOW DEVICE and /FULL of the private volume"
+$ SHOW DEVICE 'VA'
+$ SHOW DEVICE/FULL 'VA'
+$ WRITE SYS$OUTPUT "#### CASE J07: MOUNT/SHARE of the private volume"
+$ MOUNT/SHARE 'VA' V148A
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE J08: MOUNT of the private volume"
+$ MOUNT 'VA' V148A
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE J09: DISMOUNT of the private volume"
+$ DISMOUNT 'VA'
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE J10: ALLOCATE of the private volume's device"
+$ ALLOCATE 'VA'
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE J11: DISMOUNT of the shared volume, not mounted here"
+$ DISMOUNT 'VB'
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE J12: MOUNT/SHARE of the shared volume: this job joins"
+$ MOUNT/SHARE 'VB' V148B
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ CALL DVI 'VB'
+$ SHOW DEVICE 'VB'
+$ SHOW LOGICAL/FULL DISK$V148B
+$ DIRECTORY/NOHEAD/NOTRAIL 'VB'[000000]
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE J13: MOUNT/SHARE with the wrong label"
+$ MOUNT/SHARE 'VB' WRONG
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE J14: DISMOUNT of the shared volume: this job leaves"
+$ DISMOUNT 'VB'
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ CALL DVI 'VB'
+$ SHOW LOGICAL/FULL DISK$V148B
+$ WRITE SYS$OUTPUT "#### CASE J15: MOUNT/SHARE again, left mounted as the job ends"
+$ MOUNT/SHARE 'VB' V148B
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ CALL DVI 'VB'
+$ GOTO DONE
+$ !
+$ ROUND2:
+$ WRITE SYS$OUTPUT "#### CASE K01: DIRECTORY of the group volume"
+$ DIRECTORY/NOHEAD/NOTRAIL 'VA'[000000]
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ SHOW LOGICAL/FULL DISK$V148A
+$ WRITE SYS$OUTPUT "#### CASE K02: DIRECTORY of the system volume"
+$ DIRECTORY/NOHEAD/NOTRAIL 'VB'[000000]
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ SHOW LOGICAL/FULL DISK$V148B
+$ WRITE SYS$OUTPUT "#### CASE K03: SHOW DEVICE/FULL of each"
+$ SHOW DEVICE/FULL 'VA'
+$ SHOW DEVICE/FULL 'VB'
+$ WRITE SYS$OUTPUT "#### CASE K04: MOUNT/SHARE of the group volume"
+$ MOUNT/SHARE 'VA' V148A
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE K05: MOUNT/SHARE of the system volume"
+$ MOUNT/SHARE 'VB' V148B
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ ! A user with GRPNAM or SYSNAM would dismount the volumes for everyone,
+$ ! and the round's later jobs would find them gone: only a user without
+$ ! the privilege tries.
+$ WRITE SYS$OUTPUT "#### CASE K06: DISMOUNT of the group volume, without GRPNAM"
+$ IF .NOT. F$PRIVILEGE("GRPNAM") THEN DISMOUNT 'VA'
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE K07: DISMOUNT of the system volume, without SYSNAM"
+$ IF .NOT. F$PRIVILEGE("SYSNAM") THEN DISMOUNT 'VB'
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ WRITE SYS$OUTPUT "#### CASE K08: DISMOUNT/ABORT of the system volume, without SYSNAM"
+$ IF .NOT. F$PRIVILEGE("SYSNAM") THEN DISMOUNT/ABORT 'VB'
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+$ CALL DVI 'VA'
+$ CALL DVI 'VB'
+$ !
+$ DONE:
+$ WRITE SYS$OUTPUT "BATCH ROUND ", P1, " FINISHED"
+$ EXIT
+$ !
+$ ! DVI device: the device's mount and allocation, by $GETDVI.
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+$ EXIT
+$ ENDSUBROUTINE

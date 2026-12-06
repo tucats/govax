@@ -190,7 +190,7 @@ func (c *Context) showVolumeSecurity(spec string) error {
 	if err != nil {
 		var notMounted *rms.NotMountedError
 		if errors.As(err, &notMounted) {
-			return notMountedFailure(err, notMounted)
+			return notMountedFailure(notMounted)
 		}
 
 		return FileFailure(err, spec)

@@ -207,12 +207,13 @@ func (c *Context) namesVolume(physical, file string) bool {
 // SS$_DEVNOTMOUNT for anything else, a device with nothing mounted or a
 // group or shared volume not mounted for the process
 // (docs/planning/PHASE-148 - volumes among users.md, Decision 4).
-func notMountedFailure(err error, nm *rms.NotMountedError) error {
-	// SS$_DEVALLOC's message takes no argument; one wrapping err would
-	// show err's text after it.
+//
+// Neither wraps err: a wrapped error's text would follow the message,
+// and RMS's own wording ("rms: DUA3: not mounted") is no part of VMS's.
+func notMountedFailure(nm *rms.NotMountedError) error {
 	if nm.Refused == vmserrors.SS_DEVALLOC {
 		return vmserrors.New(vmserrors.SS_DEVALLOC)
 	}
 
-	return vmserrors.Wrap(vmserrors.SS_DEVNOTMOUNT, err, nm.Device)
+	return vmserrors.New(vmserrors.SS_DEVNOTMOUNT, nm.Device)
 }

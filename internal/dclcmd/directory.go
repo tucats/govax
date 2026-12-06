@@ -93,7 +93,7 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 
 		var notMounted *rms.NotMountedError
 		if errors.As(err, &notMounted) {
-			return notMountedFailure(err, notMounted)
+			return notMountedFailure(notMounted)
 		}
 
 		var bad *rms.NameError

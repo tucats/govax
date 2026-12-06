@@ -1,7 +1,8 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
 **Status:** planned 2026-12-05. Subtasks 1 to 10 done 2026-12-06;
-subtask 11, the probe, next.
+subtask 11's probe (`testdata/vol148`) written and rehearsed, waiting
+for its run on the VAX.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -527,7 +528,9 @@ follows the kinds, and a shared volume ends with its last job's
 DISMOUNT or its end. ALLOCATE and DEALLOCATE reserve devices, and
 SHOW DEVICE and `$GETDVI` show who has what. An ordinary user may
 define RAM disks of their own, within `vax.ramdisk.user`, which their
-job's end releases. Next: subtask 11, the probe.
+job's end releases. Subtask 11's probe, `testdata/vol148`, is written
+and rehearsed on govax; next, its run on the VAX, then its replay and
+what it settles, then subtask 12, the documents.
 
 ## Progress log
 
@@ -717,3 +720,23 @@ job's end releases. Next: subtask 11, the probe.
   defined again. HELP DEFINE /DEVICE and HELP CONFIGURATION KEYS
   describe it. Tests: `TestRAMDiskUserQuota` and `TestRAMDiskReleaseOf`
   (`internal/rms`), `TestUserRAMDisks` (`internal/multitest`).
+- **2026-12-06** — Subtask 11's probe written: `testdata/vol148`
+  (`vol148.com`, its batch job `vol148b.com` and subprocess
+  `vol148s.com`, the exchange and copy-out scripts, and README.md with
+  the steps). One login, so the other jobs are batch jobs as SYSTEM and
+  as TESTER ([200,201]), each round waited for with SYNCHRONIZE: the
+  private and shared volumes (round 1), the group and system ones
+  (round 2), DISMOUNT of each kind, ALLOCATE and DEALLOCATE, a
+  subprocess's reach of its parent's private volume and its own
+  allocated one, and at the terminal LOGOUT with volumes mounted.
+  Rehearsed on govax in a multiuser system (`internal/multitest`,
+  system mode, a throwaway harness): all 93 cases ran. Two govax
+  defects it showed are fixed: a session's procedure run with
+  `/OUTPUT` wrote each message twice to the file and never to the
+  terminal, because the session's terminal output is its SYS$OUTPUT,
+  which the file names then (now its SYS$ERROR, `cliErrorOutput` and
+  `Environment.PutError`; `TestSessionProcedureOutputMessages`); and
+  `notMountedFailure` showed RMS's error text after
+  `%SYSTEM-F-DEVNOTMOUNT` (a defect since Phase 23). The README lists
+  what govax lacks for the replay: `F$GETDVI`'s TRANSCNT and LOGVOLNAM,
+  DISMOUNT/ABORT, and `F$MESSAGE` of two govax-own statuses.
