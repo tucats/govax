@@ -266,6 +266,9 @@ type System struct {
 	// loginQueue is the logins a network listener asked for (PostLogin).
 	loginQueue loginQueue
 
+	// idle is the idle timeout (idlelogout.go).
+	idleLogout idleTimeout
+
 	// announcement is SYS$ANNOUNCE's text, for the listener (announce.go).
 	announcement atomic.Pointer[string]
 

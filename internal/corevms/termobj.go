@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	iodev "github.com/tucats/govax/internal/io"
 )
@@ -92,6 +93,12 @@ type Terminal struct {
 	// (IgnoreInterrupt); hangUpSeen, that the System has acted on its
 	// line's hang-up (hangup.go). The machine's.
 	ignored, hangUpSeen bool
+
+	// idleSince is when the System first saw a read waiting at the
+	// terminal, zero while none waits; idleClosed, that the idle timeout
+	// has closed it (idlelogout.go). The machine's.
+	idleSince  time.Time
+	idleClosed bool
 
 	// writes is a driven terminal's $QIO writes waiting to be queued, in
 	// the order they were made (outq.go). The machine's.

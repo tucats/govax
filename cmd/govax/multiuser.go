@@ -148,6 +148,16 @@ func multiuserKeys() []settings.Key {
 	}
 }
 
+// idleLimit is vax.multiuser.idle as a duration: 0, the default, for no
+// idle timeout.
+func idleLimit() time.Duration {
+	if n, err := strconv.Atoi(strings.TrimSpace(settings.Get(idleKey))); err == nil && n > 0 {
+		return time.Duration(n) * time.Minute
+	}
+
+	return 0
+}
+
 // maxUsers is vax.multiuser.maxusers, or its default.
 func maxUsers() int {
 	if n, err := strconv.Atoi(strings.TrimSpace(settings.Get(maxUsersKey))); err == nil && n >= 1 && n <= maxMaxUsers {
@@ -223,6 +233,7 @@ func capacityError(free, per uint32, users int) error {
 func runMultiuser(c *console.Console, systemHome string) error {
 	sys := c.RTL.System
 	sys.SetInteractiveLimit(maxUsers())
+	sys.SetIdleLimit(idleLimit())
 
 	if err := checkCapacity(c); err != nil {
 		return err

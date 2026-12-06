@@ -9,6 +9,7 @@ import (
 	"net"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -584,4 +585,121 @@ func TestNewChecksConfig(t *testing.T) {
 			t.Errorf("%s: New accepted it", name)
 		}
 	}
+}
+
+// freezer is a TCP proxy in front of a server, which can stop passing
+// anything on while keeping both connections open: a network that has
+// dropped a connection without telling either end.
+type freezer struct {
+	addr   string
+	frozen atomic.Bool
+}
+
+func newFreezer(t *testing.T, target string) *freezer {
+	t.Helper()
+
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { l.Close() })
+
+	f := &freezer{addr: l.Addr().String()}
+
+	go func() {
+		for {
+			in, err := l.Accept()
+			if err != nil {
+				return
+			}
+
+			out, err := net.Dial("tcp", target)
+			if err != nil {
+				in.Close()
+
+				return
+			}
+
+			t.Cleanup(func() { in.Close(); out.Close() })
+
+			go f.pass(in, out)
+			go f.pass(out, in)
+		}
+	}()
+
+	return f
+}
+
+// pass copies from src to dst until the proxy freezes.
+func (f *freezer) pass(src, dst net.Conn) {
+	buf := make([]byte, 4096)
+
+	for {
+		n, err := src.Read(buf)
+		if err != nil {
+			return
+		}
+
+		if f.frozen.Load() {
+			continue // swallowed
+		}
+
+		if _, err := dst.Write(buf[:n]); err != nil {
+			return
+		}
+	}
+}
+
+func TestKeepAlive(t *testing.T) {
+	t.Parallel()
+
+	ts := startServer(t, Config{KeepAliveInterval: 50 * time.Millisecond, KeepAliveMax: 3}, "")
+	f := newFreezer(t, ts.addr())
+
+	client, err := ssh.Dial("tcp", f.addr, &ssh.ClientConfig{
+		User: "alice", Auth: []ssh.AuthMethod{ssh.Password("secret")},
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // a test's own server
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	sess, err := client.NewSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := sess.Shell(); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "the login", func() bool {
+		ts.mu.Lock()
+		defer ts.mu.Unlock()
+
+		return len(ts.lines) == 1
+	})
+
+	// A client that answers is kept: several intervals pass.
+	time.Sleep(300 * time.Millisecond)
+
+	ts.mu.Lock()
+	hung := ts.hungUp
+	ts.mu.Unlock()
+
+	if hung != 0 {
+		t.Fatal("a client that answers was hung up")
+	}
+
+	// One that has gone silent is hung up after three intervals.
+	f.frozen.Store(true)
+
+	waitFor(t, "the hang-up", func() bool {
+		ts.mu.Lock()
+		defer ts.mu.Unlock()
+
+		return ts.hungUp == 1
+	})
 }

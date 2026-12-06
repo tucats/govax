@@ -34,6 +34,13 @@ const (
 	// DefaultFailureDelay is how long a failed try waits before its reply
 	// (govax's choice).
 	DefaultFailureDelay = 2 * time.Second
+
+	// DefaultKeepAliveInterval and DefaultKeepAliveMax are how often a
+	// logged-in client is asked whether it is still there, and how many
+	// intervals may pass unanswered before its connection is taken to be
+	// lost (keepAlive).
+	DefaultKeepAliveInterval = 30 * time.Second
+	DefaultKeepAliveMax      = 3
 )
 
 // AuthResult is Config.Authenticate's verdict on a username and password.
@@ -96,6 +103,11 @@ type Config struct {
 
 	// BreakIn is the break-in rules' parameters (breakin.go).
 	BreakIn BreakIn
+
+	// KeepAliveInterval and KeepAliveMax are the keep-alive's (keepAlive);
+	// 0 for each one's default.
+	KeepAliveInterval time.Duration
+	KeepAliveMax      int
 }
 
 // Server is an SSH listener (doc.go).
@@ -141,6 +153,8 @@ func New(cfg Config) (*Server, error) {
 	cfg.MaxPendingPerAddress = orDefault(cfg.MaxPendingPerAddress, DefaultMaxPendingPerAddress)
 	cfg.MaxAuthTries = orDefault(cfg.MaxAuthTries, DefaultMaxAuthTries)
 	cfg.FailureDelay = orDefault(cfg.FailureDelay, DefaultFailureDelay)
+	cfg.KeepAliveInterval = orDefault(cfg.KeepAliveInterval, DefaultKeepAliveInterval)
+	cfg.KeepAliveMax = orDefault(cfg.KeepAliveMax, DefaultKeepAliveMax)
 
 	signer, err := ssh.NewSignerFromSigner(cfg.HostKey)
 	if err != nil {
@@ -379,6 +393,8 @@ func (s *Server) serve(conn net.Conn) {
 		return
 	}
 
+	ended := make(chan struct{})
+
 	// Global requests (port forwarding among them) are all refused.
 	go ssh.DiscardRequests(requests)
 
@@ -406,12 +422,62 @@ func (s *Server) serve(conn net.Conn) {
 
 		// A session that ends before "shell" leaves the connection to
 		// open another, within its grace; a refused login has closed it.
-		line = <-s.session(conn, sc, username, ch, reqs)
+		if line = <-s.session(conn, sc, username, ch, reqs); line != nil {
+			go s.keepAlive(sc, line, ended)
+		}
 	}
 
 	// The channels end when the connection does.
+	close(ended)
+
 	if line != nil {
 		line.lost()
+	}
+}
+
+// keepAlive asks the client whether it is still there, every
+// Config.KeepAliveInterval once logged in (a "keepalive@openssh.com"
+// request, which any client answers, if only to refuse it). After
+// Config.KeepAliveMax intervals with the question unanswered, the
+// connection is taken to be lost: a network that dropped it silently
+// would otherwise leave the session waiting for keys that will never come
+// (govax's choice, as OpenSSH's ClientAliveInterval and
+// ClientAliveCountMax). It returns when ended is closed.
+func (s *Server) keepAlive(sc *ssh.ServerConn, line *Line, ended <-chan struct{}) {
+	ticker := time.NewTicker(s.cfg.KeepAliveInterval)
+	defer ticker.Stop()
+
+	answered := make(chan struct{}, 1)
+	asking := false
+	missed := 0
+
+	for {
+		select {
+		case <-ended:
+			return
+
+		case <-answered:
+			asking, missed = false, 0
+
+		case <-ticker.C:
+			if !asking {
+				asking = true
+
+				go func() {
+					if _, _, err := sc.SendRequest("keepalive@openssh.com", true, nil); err == nil {
+						answered <- struct{}{}
+					}
+				}()
+
+				continue
+			}
+
+			if missed++; missed >= s.cfg.KeepAliveMax {
+				line.lost()
+
+				return
+			}
+		}
 	}
 }
 

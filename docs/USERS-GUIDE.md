@@ -1153,7 +1153,7 @@ these keys. Its clock always follows the host's time, regardless of
 | `vax.multiuser.maxusers` | The largest number of users who can be logged in at once, not counting the console: a number from 1 to 254. At startup govax checks that the S0 region can hold a session for each of them and for the console (see [Making room for users](#making-room-for-users)). | 8 |
 | `vax.multiuser.address` | The network address where users connect, when `--multiuser` specifies only a port: an IP address or a host name. | 127.0.0.1 (this computer only) |
 | `vax.multiuser.hostkey` | The host file that holds the SSH host key of the system. | `~/.govax/ssh_host_ed25519_key` |
-| `vax.multiuser.idle` | The number of minutes that a session can be idle before it is logged out. 0 means no limit. | 0 |
+| `vax.multiuser.idle` | The number of minutes that a session can be idle before its connection is closed and its processes are deleted. A session is idle while a read waits at its terminal and no key is typed; a running program is never idle. The console is never closed. 0 means no limit. | 0 |
 
 govax checks the values of the address, host key, and idle time, but it
 doesn't use them yet: they are for the network listener, which is not

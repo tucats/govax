@@ -4,6 +4,7 @@ import (
 	"io"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/tucats/govax/internal/ttline"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -225,6 +226,10 @@ type drivenState struct {
 	// line reported then (termchars.go).
 	chars                 termChars
 	lineColumns, lineRows int
+
+	// lastKey is when the last key came, for the idle timeout
+	// (idlelogout.go).
+	lastKey time.Time
 }
 
 // drive makes t a driven terminal on line: its input is the finished
@@ -282,6 +287,10 @@ func (d *drivenState) keys(p []byte) {
 	d.mu.Lock()
 
 	finished := false
+
+	if len(p) > 0 {
+		d.lastKey = time.Now()
+	}
 
 	for _, b := range p {
 		if d.hung {

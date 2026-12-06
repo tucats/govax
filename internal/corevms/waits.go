@@ -229,6 +229,7 @@ func (sys *System) pollEvents() {
 	sys.pollQueueTimer()
 	sys.pollSyncWaits()
 	sys.serviceLogins()
+	sys.serviceIdle()
 
 	if sys.wakeWaiters() {
 		sys.idleSpinning = false

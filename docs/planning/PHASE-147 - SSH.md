@@ -573,7 +573,7 @@ touches.
    pty; the SYS$ANNOUNCE banner; cmd/govax starting the listener with
    `--multiuser`'s address and the listening lines. (done 2026-12-06)
 6. **Closing** (D.8). Exit status, keep-alives, the idle timeout, and the
-   listener in the shutdown.
+   listener in the shutdown. (done 2026-12-06)
 7. **A headless system** (D.9). `--headless`, its log, and its signals.
 8. **Integration tests over the loopback** (D.12), under `-race`, each
    case listed there, the idle timeout's among them: a long command is
@@ -613,7 +613,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 5 are done (2026-12-06). Next: subtask 6, closing.
+Subtasks 1 to 6 are done (2026-12-06). Next: subtask 7, a headless
+system.
 
 Found, for later: CLAUDE.md says `internal/rms` is ods2's only importer,
 but `dclcmd` (CREATE, BACKUP), `anl`, `librtl`, and `tools/odscheck`
@@ -723,3 +724,22 @@ import it too.
   end-to-end run at a pseudo-terminal that listens, answers as an SSH
   server, and stops listening at shutdown (cmd/govax). USERS-GUIDE.md's
   paragraph on `PORT` no longer says nothing listens.
+- **2026-12-06** — Subtask 6 done. Exit status and the listener's place in
+  the shutdown came with subtasks 2 and 5. Keep-alives: once logged in,
+  `Server.keepAlive` sends `keepalive@openssh.com` every
+  `KeepAliveInterval` (30 s), one at a time, and takes the connection as
+  lost after `KeepAliveMax` (3) intervals unanswered; the test freezes a
+  TCP proxy between client and server. The idle timeout
+  (`corevms/idlelogout.go`): the driver notes when the last key came; the
+  System, at most every 100 ms when it polls its events, starts a
+  terminal's idle clock when it first sees a read armed, stops it when
+  none is, and after the limit (from the later of the clock's start and
+  the last key) writes `%GOVAX-W-IDLE, no input for n minutes; the
+  connection is closed` and closes the line after its output drains, a
+  hang-up that deletes the session. The console is never closed. Host
+  time, not the machine's. cmd/govax reads `vax.multiuser.idle`
+  (`SetIdleLimit`); its HELP and USERS-GUIDE.md entries say what idle
+  means. `multitest.RunUntil` now types the Lines' scripts, and
+  `Line.Feed` types at once. Tests: a session at its prompt closed while
+  another runs a longer WAIT untouched, then closed at its prompt, the
+  console never; keys typed more often than the limit keep a session.

@@ -164,8 +164,14 @@
                                      ~/.govax/ssh_host_ed25519_key.
 
        vax.multiuser.idle            Minutes a user's session may sit
-                                     idle before it is logged out; 0
-                                     (the default) for no limit.
+                                     idle before its connection is
+                                     closed and its processes deleted;
+                                     0 (the default) for no limit.  A
+                                     session is idle while a read
+                                     waits at its terminal and no key
+                                     is typed: a running program is
+                                     never idle.  The console is never
+                                     closed.
 
    The default volume
 

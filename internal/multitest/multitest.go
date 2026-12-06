@@ -392,6 +392,9 @@ func (l *Line) Transcript() string {
 	return strings.ReplaceAll(l.line.Output(), "\r", "")
 }
 
+// Feed types keys at l at once, whatever its terminal is doing.
+func (l *Line) Feed(keys string) { l.line.Feed(keys) }
+
 // HangUp drops l's line, as a modem's carrier going.
 func (l *Line) HangUp() { l.line.HangUp() }
 
@@ -617,9 +620,10 @@ func (s *System) runSystem() error {
 
 // RunUntil runs the system loop until done reports true, or the budget
 // passes (an error). It is for tests whose users act from goroutines of
-// their own, as an SSH client does, rather than from Lines' scripts:
-// done is asked between bursts and whenever no process is computable,
-// and the loop waits for the System's wake-up meanwhile. The System must
+// their own, as an SSH client does, or that wait on the host's time: done
+// is asked between bursts and whenever no process is computable, the
+// Lines' scripts are typed as Run types them, and the loop waits for the
+// System's wake-up meanwhile. The System must
 // be in system mode.
 func (s *System) RunUntil(done func() bool) error {
 	if !s.system {
@@ -627,6 +631,7 @@ func (s *System) RunUntil(done func() bool) error {
 	}
 
 	deadline := time.Now().Add(s.budget)
+	sched := s.C.RTL.Scheduler()
 
 	var failed error
 
@@ -635,6 +640,16 @@ func (s *System) RunUntil(done func() bool) error {
 			failed = fmt.Errorf("multitest: the budget of %s passed", s.budget)
 
 			return true
+		}
+
+		// The Lines' scripts are typed as Run types them.
+		_, current := sched.Current()
+		idle := !current && len(sched.Computable()) == 0
+
+		for _, l := range s.lines {
+			if l.ready(idle) {
+				l.typeNext()
+			}
 		}
 
 		return done()

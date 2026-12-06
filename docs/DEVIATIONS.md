@@ -2722,4 +2722,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **The listener's limits** are govax's: one try at a time, across the server; 2 seconds
     before a failure's reply; 60 seconds from connection to login; 10 connections not yet
     logged in, 3 from one address.
+  - **Closing.** A logged-in client is asked every 30 seconds whether it is still there,
+    and its connection is taken as lost (a hang-up) after 3 intervals unanswered.
+    `vax.multiuser.idle` closes a session that has had a read waiting at its terminal,
+    with no key typed, for that many minutes, with `%GOVAX-W-IDLE` and a hang-up. VMS
+    has no idle timeout of its own.
 - **Status**: open.
