@@ -1,6 +1,7 @@
 # Phase 146 — Multiuser: commands in Go
 
-**Status:** planned 2026-12-05. Not started.
+**Status:** planned 2026-12-05. Survey drafted 2026-12-06, awaiting the
+author's review.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -55,74 +56,436 @@ that an ordinary user cannot reach what only the operator should.
   terminal; EDIT on a remote terminal is for accounts with SYSPRV (Phase
   147 provides it); writing govax's configuration is the operator's.
 
-## Requirements (proposed; subtask 1 settles them)
+# Part A — The survey
 
-1. **Measurements.** Each command in the first two rows of A.5's table,
-   on large inputs, with the time that it holds the machine; the list of
-   those over a threshold (proposed: 50 ms).
-2. **Yield points** in the file commands (COPY, BACKUP, DIRECTORY,
-   DELETE, PURGE, SEARCH, DUMP, TYPE, and the others that the
-   measurements name), each between two whole RMS operations.
-3. **Offloading** for the compilers and LINK, as the measurements
-   choose: a new yield kind, the process's wait, and the opener that
-   takes the baton back for each file.
-4. **Session I/O for commands** (finding 13): `Context.ReadReply`, the
-   pager's screen size, and echo control through the session's Terminal,
-   not the host's.
-5. **The audit** (finding 11): every verb and qualifier in `console.dcl`
-   that reads or changes the machine, classed as the operator's,
-   privileged, or open, and gated to match.
-6. **Decision 11's refusals** and the forced host gate.
-7. **Settings**: which SET commands write govax's configuration, and that
-   only the operator's session may; the prompt and the recall buffer per
-   session (finding 17).
-8. **SPAWN/HOST/NOWAIT** noticed by the system loop (finding 22).
-9. **Fairness**: one user's long compile and another's short commands,
-   with the second user's delay bounded.
+Read on 2026-12-06: `console/dispatch.go`, `console/cmdcontext.go`,
+`console/setcommand.go`, `console/commands.go`, `dclshell/subcli.go`,
+`dclshell/dcllend.go`, `dclshell/runsystem.go`, `dclshell/spawnhost.go`,
+`dclshell/prompt.go`, `dclshell/interpreter.go`, `dclcmd/context.go`,
+`dclcmd/page.go`, `dclcmd/edit.go`, `dclcmd/fortran.go`,
+`corevms/lend.go`, `corevms/hostaccess.go`, `corevms/commandrules.go`,
+`machine/set.go`, `machine/clear.go`, `debugger/machine.go`,
+`cmd/govax/main.go`, `cmd/govax/multiuser.go`, and `console.dcl`'s verbs.
+
+## A.1 How a command holds the machine
+
+A session's DCL runs on its interpreter goroutine. The shim
+(`cliCommand`) hands it the CPU with `cli.run`, under `PauseBusy`, and
+waits for a `cliYield`. The kinds today are `yieldWait`, `yieldImage`,
+`yieldLogout`, `yieldCommand`, `yieldTimer`, `yieldContinue`,
+`yieldEndImage`, and `yieldHold`. After each command, `commandBoundary`
+hands back `yieldCommand`, and the shim returns `env.Yield()`: the
+process stays computable and goes to the back of its queue.
+
+Process 1's DCL in single-user govax lends the CPU instead (`lendCPU`),
+and only when `canLend` allows: not inside a machine run (an image's
+`XFC$CONSOLE_CMD`), and not in the debugger's or the assembler's prompt.
+
+Findings:
+
+- **Mid-command yields already work.** `commandBoundary` is called
+  between the lines of a command procedure. That is in the middle of
+  the outer `@` command, so `handBack` from inside a command is already
+  exercised. `useShell` is not nested across a yield: `cli.run` returns
+  at the yield, and the next session's `run` swaps its own Shell in. A
+  `dclcmd.Context` is built per command from the Shell's own objects
+  (`Out`, `ContainerSession`, `RTL`), so it stays correct across a yield.
+- **Deletion during a yield unwinds.** `handBack` panics
+  `errCLIAborted` when the process was deleted meanwhile. A command
+  that holds open RMS files across a yield must close them in `defer`s,
+  or rely on the process's rundown to close them. Subtask 3 checks which.
+- **Ctrl/Y during a DCL command is deferred.** It sets
+  `cli.interrupted`, which is acted on when the command is done. On VMS,
+  COPY, DIRECTORY, and the compilers are images, and Ctrl/Y interrupts
+  them at once.
+- **No `Context.Yield` exists**, and no command loop yields.
+
+## A.2 How long commands take
+
+A quick timing, before subtask 2's full table: every fcalc and pcalc
+module was compiled `/OPTIMIZE` through `dclcmd`, on the development
+machine (10–20 million VAX instructions a second; see the memory note on
+host speed). Each figure is the whole command: reading, compiling,
+assembling, and writing.
+
+| Program | Fastest module | Typical | Slowest module |
+|---|---|---|---|
+| fcalc (16 modules, 11,000 lines of Fortran 90) | 2 ms | 20–90 ms | 212 ms (FCMATRIX) |
+| pcalc (15 modules) | 3 ms | 15–50 ms | 85 ms (PCMATRIX, PCALC) |
+
+So one ordinary compile already holds the machine for longer than a
+person notices on a slow host. On a host four times slower than this one,
+FCMATRIX would hold it for most of a second. The author pointed out
+(2026-12-06) that this machine is unusually fast, so a time slice that
+suits it must be adjustable for slower hosts (D.1).
+
+## A.3 How a command could give the machine up
+
+- **A yield point** is `handBack(yieldCommand)` in a session, and
+  `lendCPU` in process 1, called from inside a command. It needs a hook
+  on `dclcmd.Context`, because dclcmd knows nothing of DCL.
+- **An offload** needs a new yield kind. The process waits in the
+  scheduler while a goroutine computes. When the goroutine needs a file,
+  it must run RMS code with the baton. The interpreter goroutine is the
+  natural server for that request: it already owns the baton whenever
+  its shim runs it. So the shim's wait test is "the work is done, or it
+  has a request". A request makes the process computable, the shim runs,
+  the interpreter goroutine runs the RMS call, and it hands back the
+  wait again. RMS code then only ever runs on the interpreter goroutine.
+- **The compilers' structure fits.** `compileFortran` reads its sources
+  through RMS, calls `fortran.CompileAll` (pure, apart from the
+  `Includes` and `Modules` openers), assembles the MACRO, and then writes
+  the listing, modules, MACRO, and object through RMS. Only the middle
+  (compile and assemble) moves to the goroutine. The openers become
+  baton calls. The PL/I command has the same shape (`Opener: includes`).
+- **Shared state inside the compilers** has not been audited for
+  goroutines yet. Package-level caches and maps would race with another
+  session's compile. `go test -race` on an offloaded compile beside a
+  second compile finds them (subtask 4).
+
+## A.4 Session I/O for commands (finding 13)
+
+- **`Context.ReadReply`** is `Interpreter.ReadReply`, which reads
+  `Interpreter.In`, the host's input. In multiuser mode `In` is an empty
+  reader (`main.go`), so a session's TYPE/PAGE ends after its first
+  screen, as at the end of input. In single-user govax, a subprocess's
+  TYPE/PAGE reads process 1's console input. Both are wrong. The CLI
+  already has the right read: `cli.readTerminal`, which INQUIRE and
+  `/CONFIRM` use (`ConfirmPrompter`, `ParameterPrompter`).
+- **The screen's size** (`Context.TerminalSize`) asks the host terminal
+  through `c.Out`'s file descriptor. A session's `Out` is `cliOutput`,
+  which has none, so a session always gets `vax.console.lines` or 24
+  lines and an unknown width. The session's Terminal knows its size
+  (`Terminal.Size`, and the device's page and width characteristics).
+- **Echo** is already the session's own. A driven Terminal's line editor
+  honours `TT$M_NOECHO` (`corevms/driven.go`). `Interpreter.TerminalEcho`
+  is used only by process 1's `readTerminal`. Nothing to do here.
+- **`LendTerminal`** is the Interpreter's, so every session lends the
+  host terminal: a session at a virtual line running EDIT would take the
+  console's keyboard. That is D.6's refusal.
+
+## A.5 The machine's and the host's commands (finding 11)
+
+Phase 42 moved the commands for the machine's state (registers, PTEs,
+the SCB, stacks, EXAMINE and DEPOSIT) into the debugger, which Phase 145
+refuses in multiuser mode. What is left in `console.dcl` that reads or
+changes the machine, the host, or govax's configuration:
+
+| Command | What it touches | Gate today |
+|---|---|---|
+| ASM, DEBUG, INITIALIZE/MEMORY, INITIALIZE/VAX, SET QUANTUM, GO, CALL, RUN/DEBUG | The machine itself | Refused in multiuser mode (Phase 145, D.6) |
+| SET DEBUG (SET DBG) | The CPU's trace flags, for every process; traces go to the machine's output | None |
+| SHOW DEBUG | Reads the flags | None |
+| PRINT | Evaluates expressions that can read any address in kernel mode (`Machine.loadSized` under `withKernelMode`), S0 included. It prints only with SET VERBOSE on | None |
+| SET RADIX, SHOW RADIX | `Machine.Radix`, shared by every session; PRINT's input radix | None |
+| SET VERBOSE | `Machine.Verbose`, shared: MOUNT's reports and PRINT's output | None |
+| TIME *command* | The engine's instruction count across the command, which includes other processes' instructions | None |
+| SHOW MEMORY, SHOW MEMORY/FILES | Physical memory, the layout, the page files | None (open on VMS too) |
+| SHOW VERSION, SHOW SHARE_PREFIX | govax's version, the share prefix | None |
+| SET PROMPT | A session's prompt (Phase 144, D.5); the configuration only in process 1's DCL | Per session already |
+| SET EDITOR | Writes `vax.editor.*` to the configuration, for everyone | None |
+| F$CONFIG | Reads any configuration key | None |
+| EDIT | Runs a host editor on a host scratch file, at the host terminal | None (the host gate is not asked) |
+| SPAWN/HOST | A host program | `HostCommandAllowed` (SYSPRV when the gate is on) |
+| MOUNT and INITIALIZE/CONTAINER of a container file | A host file | `HOST_FILE` rule |
+| MOUNT, DISMOUNT, INSTALL, DEFINE/DEVICE MD | Volumes, images, RAM disks | `commandRules` (Phase 94) |
+| AUTHORIZE | SYSUAF | The file's protection (Phase 95) |
+| STOP, SET PROCESS | Other processes | `MayAffect` |
+| Queue commands | The queue database | `queuesecurity.go` |
+| A host file name anywhere | The host | `HostAllowed` (with the gate on) |
+
+Findings:
+
+- `System.HostRequiresSYSPRV` is read from `vax.host.sysprv` at boot
+  (`machine.go`). Nothing forces it in multiuser mode.
+- EDIT asks no gate at all, so with `vax.host.sysprv` on, an ordinary
+  user can still run the host editor.
+- `commandRules` is the place for new command gates: a table keyed by
+  command, each with a `PrivilegeRule`.
+
+## A.6 Settings and recall (findings 12 and 17)
+
+- **SET PROMPT** is already per session (Phase 144, D.5). The operator's
+  session in multiuser mode is a CLI too, so nothing writes
+  `vax.console.prompt` in multiuser mode.
+- **The recall buffer** of a session is its own, in memory (Phase 145,
+  D.4). Finding 17 is done.
+- **SET EDITOR** is the one command left that writes the configuration
+  from any session.
+
+## A.7 SPAWN/HOST/NOWAIT (finding 22)
+
+`RunSystem` already calls `pollHostJobs` between bursts, and a program's
+end raises the wake-up (Phase 145). But `hostJobs` belongs to the
+Interpreter, not to a process. `pollHostJobs` writes through whichever
+Shell is current, and in the loop that is process 1's. Process 1's `Out`
+is the host's standard output, not the console session's Terminal. So a
+session's program output goes past its terminal's output queue, and
+would reach the console even for a session elsewhere. A session's own
+command boundaries also poll every job, whoever started it. The jobs
+need an owner, and the poll must write to the owner.
+
+SPAWN/HOST that waits (and EDIT) at the console still stops the machine
+while the host program runs (Phase 145, A.2).
+
+# Part B — Decisions
+
+Proposed by the survey (2026-12-06), for the author's review. "D.n" names
+decision n. "Unconfirmed" marks a rule that no manual or probe settles;
+each becomes a DEVIATIONS.md entry when its subtask lands. "govax's own"
+marks a rule with no VMS counterpart.
+
+1. **The time slice, and which commands need it** (A.2; open question
+   1). A new configuration key, `vax.command.slice`: the longest a DCL
+   command holds the machine before it yields at its next yield point,
+   in milliseconds, from 1 to 1000, default 20. The key has a validator
+   in `configKeys` and an entry under HELP CONFIGURATION KEYS, which
+   tells the owner of a slow host to lower it. govax's own.
+   Twenty milliseconds is a delay that a person typing does not notice
+   on this machine. Because the slice is measured in the host's time, a
+   slower host gets the same delay at the same setting, and less VAX
+   work in it. Lowering the key there makes the switching finer.
+
+   Subtask 2's measurement uses a stricter bar than the slice, so that
+   slower hosts are covered: a command needs a yield point or an offload
+   if, on a large input, it holds the machine for more than **5 ms** on
+   this machine (a quarter of the default slice, for a host four times
+   slower).
+
+2. **`Context.Yield`** (A.1, A.3; subtask 3). `dclcmd.Context` gains
+   `Yield func() error`, which the console fills from the interpreter.
+   A command calls it between two whole RMS operations: between files,
+   and every so many records or blocks within a large file. It does
+   nothing, at no cost, when:
+
+   - no other process is computable (so a single-user run with no
+     subprocesses is unchanged byte for byte);
+   - the command runs inside a machine run (an image's
+     `XFC$CONSOLE_CMD`) or wherever `canLend` says no;
+   - on the host's clock, less than the slice has passed since the
+     command started or last yielded;
+   - on the instruction-count clock, fewer than 64 calls have been made
+     since the last yield. That keeps runs deterministic, and lets the
+     multiuser harness test yields on that clock.
+
+   Otherwise a session hands back `yieldCommand` (the process stays
+   computable), and process 1 lends the CPU (`lendCPU`). When a Ctrl/Y
+   or Ctrl/C is pending for the process, `Yield` returns an interrupt
+   error instead. The command stops, closes what it opened, and DCL acts
+   on the key as after an interrupted image (D.4; review Question 2).
+   The yield points go in COPY, APPEND, BACKUP, DIRECTORY, DELETE,
+   PURGE, RENAME, SEARCH, DUMP, TYPE, SET FILE and SET SECURITY with
+   wildcards, CONVERT, DIFFERENCES, ANALYZE/RMS_FILE, and
+   INITIALIZE/CONTAINER, as subtask 2's table confirms. A single RMS call
+   that is itself long (a helper that copies a whole file in one call)
+   is split where the table finds one.
+
+3. **Offloading** (A.3; subtask 4). `dclcmd.Context` gains
+   `Offload func(work func()) error` and `Baton func(call func())`. The
+   interpreter runs `work` on a new goroutine, then hands back a new
+   kind, `yieldOffload`. The shim returns
+   `env.WaitFor(done-or-request, 0)`, a wait in LEF that ends when the
+   work is done or asks for the baton. Both raise the System's wake-up.
+   A `Baton` call from the work sends its function to the interpreter
+   goroutine, which runs it (it holds the baton then) and hands back the
+   wait again. In process 1, `Offload` lends the CPU with the same test.
+
+   - Offloading is off on the instruction-count clock (Decision 7): there
+     `Offload` runs `work` inline and `Baton` calls directly, exactly as
+     today.
+   - The compile's host time is not charged to the process, as no DCL
+     command's is today (`PauseBusy`). govax's own.
+   - **Order:** PL/I first (plain Go, one opener), then FORTRAN (two
+     openers: includes and modules), then MACRO's assembly, LINK, and
+     LIBRARY as subtask 2's table names them. The assembly of a
+     compiler's MACRO goes inside the same offload.
+   - Each offloaded package passes `go test -race` with two compiles
+     running at once. Package-level state that races is made per
+     compile.
+
+4. **Ctrl/Y during an offload** (open question 2). Ctrl/Y or Ctrl/C ends
+   the process's wait at once. The command ends as interrupted, and its
+   output files are not written. The goroutine runs on, unobserved: its
+   next `Baton` call returns an error without running anything, so a
+   compile that still needs a file stops soon, and its result is
+   dropped. A compile that needs no more files finishes in the
+   background, using host time but nothing shared. There is no CONTINUE
+   into an interrupted command. On VMS, CONTINUE resumes an interrupted
+   compiler image (unconfirmed for govax; govax's own). The process's
+   deletion is handled the same way.
+
+5. **Session I/O** (A.4; subtask 5).
+
+   - `ReadReply` in a CLI's DCL reads through `cli.readTerminal("")`,
+     the session's Terminal, Ctrl/Z included. This also fixes single-user
+     govax's subprocess TYPE/PAGE, which reads process 1's input today
+     (a single-user change, logged when it lands).
+   - `Context.ScreenSize` comes from the process's terminal, the
+     device's page length and width (SET TERMINAL/PAGE and /WIDTH, which
+     an SSH window will set in Phase 147). Process 1's console is
+     unchanged.
+   - Echo needs nothing (A.4).
+   - `LendTerminal` is nil for a session whose terminal is not the
+     console's line (D.6).
+
+6. **The host** (A.5; subtask 7).
+
+   - In multiuser mode, `System.HostRequiresSYSPRV` is forced on when
+     the system comes up, whatever `vax.host.sysprv` says, with no
+     message. The configuration is not changed.
+   - EDIT asks `HostCommandAllowed`, as SPAWN/HOST does. That is a
+     single-user change only when `vax.host.sysprv` is on.
+   - On a terminal other than the console's line, SPAWN/HOST (with or
+     without /NOWAIT) and EDIT are refused, whoever asks:
+     `%VAX-E-NOTREMOTE, !AS is not available on a remote terminal`
+     (working text). Phase 147 brings EDIT back there for SYSPRV,
+     through a pseudo-terminal. Until Phase 147, "remote" means any
+     session's line but the console's, the harness's lines included.
+
+7. **The audit's gates** (A.5; open question 3; subtask 6). Three
+   classes: the **operator's** (given only at the console, by the
+   console session: D.8's definition), **privileged** (a rule in
+   `commandRules`), and **open**. In single-user govax nothing changes.
+
+   | Command | Class in multiuser mode | Why |
+   |---|---|---|
+   | SET DEBUG, SET DBG | Operator's | Traces every process; output goes to the console |
+   | PRINT | Operator's | Reads any memory in kernel mode, other users' data included |
+   | SET RADIX | Operator's | Only PRINT reads it |
+   | SET EDITOR | Operator's | Writes the configuration |
+   | ASM, DEBUG, INITIALIZE/MEMORY, INITIALIZE/VAX, SET QUANTUM, GO, CALL, RUN/DEBUG | Refused, as now | Phase 149 decides what returns to the operator |
+   | SET VERBOSE | Open, made per session | It becomes the Shell's own, not the Machine's |
+   | SHOW DEBUG, SHOW RADIX, SHOW MEMORY, SHOW VERSION, SHOW SHARE_PREFIX, SHOW EDITOR, TIME, F$CONFIG | Open | They reveal nothing of another user's data |
+   | EDIT, SPAWN/HOST | D.6 | |
+   | MOUNT, DISMOUNT, INSTALL, DEFINE/DEVICE MD, container files | Privileged, as now | Phase 148 adds the volume kinds |
+   | AUTHORIZE, STOP, SET PROCESS, queues | As now | Already checked by VMS's rules |
+
+   The operator's refusal is a new message, `%VAX-E-NOTOPER, !AS is the
+   operator's: give it at the console` (working text). govax's own.
+
+8. **The operator** (open question 3; subtask 6). In multiuser mode,
+   "the operator" is the console session: the process logged in on
+   `OPA0:` by `StartConsoleSession`, and its subprocesses. The
+   alternative is the OPER privilege. The console is chosen because these
+   commands either write to the host's console (traces) or change govax
+   itself, and because whoever sits at the console already controls the
+   govax process. govax's own (Question 3).
+
+9. **SPAWN/HOST programs in the loop** (A.7; subtask 9). A `hostJob`
+   records the process that started it. The loop's poll writes a job's
+   whole lines to that process: to its terminal's output queue, as
+   unsolicited output that the line editor redraws a pending read
+   around, when the process is at a terminal; otherwise into its CLI's
+   output, flushed at its next turn. A session's command boundary polls
+   only its own jobs. When the owner is deleted, its programs are killed,
+   as `EndHostJobs` kills them at the end. Single-user govax polls as
+   today. SPAWN/HOST that waits, and EDIT, at the console in multiuser
+   mode run through D.3's offload, the work being the host program, so
+   the others run while the operator edits.
+
+10. **Fairness** (subtask 10). A harness test with two lines: user A
+    runs a long COPY (yields, on the instruction-count clock) and then a
+    compile (offloaded, the work held at a gate that the test controls,
+    so that the timing is deterministic). User B types SHOW TIME
+    meanwhile. B's command must complete before A's does, and B's delay
+    must stay under a bound counted in instructions (COPY) or reached
+    with A's work still held (compile).
+
+## Answers to the open questions
+
+1. **The threshold.** The slice, `vax.command.slice`, defaults to 20 ms
+   and is adjustable for slow hosts. Measurement flags anything over
+   5 ms on this machine (D.1).
+2. **Ctrl/Y in an offloaded compile.** It ends the command at once. The
+   computation is abandoned, and stops at its next file request or at
+   its end. There is no CONTINUE (D.4).
+3. **Which machine commands are harmless.** The SHOW commands, TIME, and
+   F$CONFIG are open. PRINT (which reads any memory), SET DEBUG,
+   SET RADIX, and SET EDITOR are the operator's. SET VERBOSE becomes per
+   session (D.7).
+4. **Yields in single-user mode.** Yes. A yield does nothing unless
+   another process is computable, so a run without subprocesses cannot
+   move. On the instruction-count clock the yields are counted, and so
+   deterministic. If an oracle with SPAWN/NOWAIT beside a long command
+   moves, subtask 3 reports it for review (D.2).
+
+## Questions for the review
+
+1. **The slice.** Is `vax.command.slice`, in milliseconds with a default
+   of 20, the right name and default? Is 5 ms on this machine the right
+   bar for which commands need treatment?
+2. **Interrupting a command.** D.2 and D.4 let Ctrl/Y and Ctrl/C end a
+   long DCL command (COPY, a compile) at its next yield, or at once when
+   it is offloaded, with no CONTINUE. Today the key waits until the
+   command ends. Is ending the command right, in single-user govax too?
+3. **Who is the operator.** D.8 makes it the console session. The
+   alternative is any session with the OPER privilege. Which?
+4. **PRINT and SET RADIX.** D.7 makes them the operator's. PRINT could
+   instead read only the session's own address space in user mode, which
+   would make it open. Is that worth doing now, or later with Phase 149's
+   debugger?
+5. **Host output at a prompt.** D.9 writes a SPAWN/HOST/NOWAIT
+   program's output to its owner's terminal as it comes, redrawing a
+   pending read around it. The alternative keeps today's behavior: the
+   output appears at the owner's next command. Which?
+6. **SPAWN/HOST and EDIT at the console** (D.9) wait in the scheduler
+   rather than stopping the machine. Is this wanted in this phase, or
+   left for Phase 147 with EDIT's pseudo-terminal?
 
 ## Subtasks
 
-1. **Survey.** Read the command dispatch (`console/dispatch.go`,
-   `console/cmdcontext.go`), the yields of `subcli.go`, and the system
-   loop. Settle the open questions. Rewrite the requirements as decisions.
-   The author reviews the result.
-2. **Measure**, and record the table in this doc.
-3. **`Context.Yield`** and the yield points.
-4. **Offloading**, for one compiler first, then the others that the
-   measurements name.
-5. **Session I/O for commands.**
-6. **The audit**, as a table in this doc, and the gates.
-7. **The host refusals and the forced gate.**
-8. **Settings per session**, and the operator's configuration.
-9. **SPAWN/HOST/NOWAIT in the system loop.**
-10. **The fairness test.**
-11. **Documents.** USERS-GUIDE.md (which commands an ordinary user may give in
-    multiuser mode, and why), VAX-VMS-INTERNALS.md (yields and
-    offloading), and DEVIATIONS.md. Each follows
+Rewritten by the survey (2026-12-06), for the author's review. "D.n" is
+Part B's decision n. Each is one commit, tested, with the docs it
+touches.
+
+1. **Survey.** Read the command dispatch, the yields of `subcli.go`, and
+   the system loop. Settle the open questions. Rewrite the requirements
+   as decisions. The author reviews the result.
+2. **Measure** (D.1). Each command of Phase 141's A.5 table, first two
+   rows, on large inputs, timed on this machine. The table goes in this
+   doc, with the commands over 5 ms marked.
+3. **`vax.command.slice` and `Context.Yield`** (D.1, D.2). The key, its
+   validator and HELP; the hook and its rules on both clocks; the
+   interrupt; the yield points in the commands that subtask 2 names; the
+   files closed on deletion during a yield. Tests: a yield in the middle
+   of a large COPY with another user's command completing meanwhile; a
+   Ctrl/Y at a yield; every oracle unchanged.
+4. **Offloading** (D.3, D.4). `yieldOffload`, `Offload`, and `Baton`;
+   PL/I first, then FORTRAN, then the others that subtask 2 names; Ctrl/Y
+   and deletion during an offload; `-race` with two compiles at once; an
+   offloaded compile that INCLUDEs a file, read through the baton while
+   another process runs.
+5. **Session I/O** (D.5). `ReadReply` and the screen size through the
+   session's terminal; `LendTerminal` only at the console.
+6. **The audit's gates** (D.7, D.8). The operator's commands and their
+   message; SET VERBOSE per session; a test of each gate for the
+   operator and for an ordinary user.
+7. **The host** (D.6). The forced gate; EDIT's gate; the remote refusals.
+8. **SPAWN/HOST programs in the loop** (D.9). Jobs with owners; output to
+   the owner's terminal; killed with their owner; the waiting forms and
+   EDIT at the console through the offload.
+9. **The fairness test** (D.10).
+10. **Documents.** USERS-GUIDE.md (which commands an ordinary user may
+    give in multiuser mode, and why; `vax.command.slice` and slow hosts;
+    Ctrl/Y in a long command), HELP CONFIGURATION KEYS,
+    VAX-VMS-INTERNALS.md (yields and offloading), DEVIATIONS.md for what
+    is unconfirmed, PLAN.md's summary. Each follows
     `docs/planning/STYLE-GUIDE.md`.
+
+Phase 141's "settings per session" subtask is gone: SET PROMPT and the
+recall buffer were made per session by Phases 144 and 145 (A.6), and SET
+EDITOR's gate is in subtask 6.
 
 ## Tests
 
 - A yield point taken in the middle of a large COPY, with another user's
   command completing meanwhile.
 - An offloaded compile that INCLUDEs a file, with the file read through
-  the opener while another process runs.
+  the baton while another process runs.
+- Ctrl/Y at a yield point and during an offload.
 - Each gate of the audit, for the operator and for an ordinary user.
 - Every existing oracle unchanged on the instruction-count clock.
 - `go test -race` on every package that offloads.
-
-## Open questions for the survey
-
-1. What threshold makes a command long enough to need a yield or an
-   offload?
-2. Can an offloaded compile be interrupted by Ctrl/Y, and how does the
-   computation stop?
-3. Which of the console's machine commands are harmless for an ordinary
-   user (SHOW of the machine's state, say), and which reveal another
-   user's data?
-4. Should the yield points also apply in single-user mode, where they
-   would let `SPAWN/NOWAIT` processes run during a long command? Proposed:
-   yes, if no oracle moves.
 
 ## Hands-on checks by the author
 
@@ -134,6 +497,8 @@ progress log. A behavior is not marked verified until the author reports
 it.
 
 - Responsiveness as a person sees it: typing commands in one session while another runs a long compile or COPY.
+- Ctrl/Y at the console during a long COPY and during a compile.
+- EDIT and SPAWN/HOST at the console while another session runs (if D.9's waiting forms are kept).
 
 ## Out of scope
 
@@ -143,7 +508,8 @@ it.
 
 ## Where things stand
 
-Not started. Next: subtask 1, the survey.
+Subtask 1, the survey, is drafted (2026-12-06) and awaits the author's
+review of Part B and the six questions. Next: the review, then subtask 2.
 
 ## Progress log
 
@@ -153,3 +519,15 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — "Hands-on checks by the author" added: what the
   author, who offered to test as an end user, is to confirm where
   automated tests cannot.
+- **2026-12-06** — Subtask 1, the survey, drafted (Parts A and B). A
+  quick timing of the fcalc and pcalc compiles (A.2) puts one module at
+  2 to 212 ms on this machine. Mid-command yields can reuse the existing
+  `yieldCommand` hand-back. Offloading needs a new yield kind, with the
+  interpreter goroutine serving the work's file requests. Findings 12 and
+  17 are already done (A.6). Found: a session's TYPE/PAGE reads the
+  host's input (A.4); EDIT asks no host gate (A.5); SPAWN/HOST/NOWAIT
+  output in the loop goes to process 1's output, not the owner's terminal
+  (A.7); PRINT reads any memory in kernel mode (A.5). At the author's
+  request, the time slice is a configuration key (`vax.command.slice`),
+  with a default that suits this fast machine and room for slower hosts
+  (D.1).
