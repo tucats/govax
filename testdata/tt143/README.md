@@ -56,7 +56,8 @@ On the Mac, from the repository root:
 
         python3 testdata/tt143/ttprobe.py -- vax <your simh .ini>
 
-   Until you press Ctrl/\, the driver passes everything through, so the
+   Until you press `Ctrl+\` (Control and the backslash key, above
+   Return; not the slash), the driver passes everything through, so the
    console behaves as it always does. Before booting, at `sim>`, attach
    the exchange volume to a free RQ unit, for example:
 
@@ -74,14 +75,14 @@ On the Mac, from the repository root:
    It ends with a DIRECTORY of TTQIO.EXE, WRITER.COM, and LONG.TXT, and
    you're at a `$ ` prompt in SYS$LOGIN.
 
-4. Press Ctrl/\. The script runs on its own, about 6 minutes, typing
-   and waiting. Don't type meanwhile: your keys are dropped (Ctrl/\
+4. Press `Ctrl+\`. The script runs on its own, about 6 minutes, typing
+   and waiting. Don't type meanwhile: your keys are dropped (`Ctrl+\`
    stops the script). It ends with `#### END`.
 
    If a case waits for something that doesn't come, the driver writes
    `#### STOPPED in id`, and your keys go through again: put things
    right by hand (a Ctrl/Y, a prompt), get back to `$ `, and press
-   Ctrl/\ to go on with the next case. To begin at a case, give
+   `Ctrl+\` to go on with the next case. To begin at a case, give
    `--start id` before the `--`. TTQIO's cases (R01–R20) need TTQIO
    running, which case I00 does, so begin those at I00.
 
