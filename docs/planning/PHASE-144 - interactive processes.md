@@ -1114,3 +1114,12 @@ system loop, are Phase 145's.
   IJOBLIM. DEVIATIONS.md has a Phase 144 entry for the unconfirmed rules.
   PLAN.md has the phase's summary. `TestShowTranscript` prints a session
   for the author's checks, when `MULTITEST_TRANSCRIPT` is set.
+- **2026-12-06** — The author ran the hands-on checklist: everything
+  looked right. One question: `SPAWN WRITE SYS$OUPUT F$GETJPI("",
+  "CREPRC_FLAGS")` wrote `%DCL-W-UNDFIL` twice, once in the subprocess
+  and again after `%DCL-S-RETURNED`. The logical name was misspelled
+  (SYS$OUPUT), so UNDFIL is right, and with SYS$OUTPUT the check showed
+  4096 as expected. VMS repeats a spawned command's failure in the
+  parent, as its SPAWN's status: `testdata/dcl50/vax/probe50t.log`
+  (`SPAWN FROBNICATE`, IVVERB in both processes). No change. The
+  hands-on checks are done.
