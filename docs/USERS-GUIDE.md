@@ -3297,7 +3297,7 @@ of the FORTRAN manual). The compiler generates MACRO-32, and the
 command assembles it with the govax MACRO assembler in the same step.
 The compiler accepts the whole language except the DICTIONARY
 statement, which produces the message shown below (see [section
-7](FORTRAN.md#7-differences-from-vax-fortran) of the FORTRAN manual).
+7](FORTRAN-MANUAL.md#7-differences-from-vax-fortran) of the FORTRAN manual).
 
 **Input and output files.** Source files and their output files follow
 the same rules as MACRO:
@@ -3327,7 +3327,7 @@ the same rules as MACRO:
 | `/NOI4` | Makes INTEGER and LOGICAL declarations with no length 2 bytes long instead of 4. |
 | `/G_FLOATING` | Makes REAL\*8 values G_floating instead of D_floating. |
 | `/ALIGN` | Aligns structures and common blocks on natural boundaries instead of packing them ([section 3](FORTRAN-MANUAL.md#3-the-fortran-command) of the FORTRAN manual). |
-| `/OPTIMIZE` | Runs the optimizer passes (the default). The header of the MACRO file names the passes ([section 9](FORTRAN-MANUAL.md#9-what-optimize-does)). `/NOOPTIMIZE` omits them. |
+| `/OPTIMIZE` | Runs the optimizer passes (the default). The header of the MACRO file names the passes ([section 9](FORTRAN-MANUAL.md#9-the-optimizer-optimize)). `/NOOPTIMIZE` omits them. |
 | `/LIST`, `/SHOW` | `/LIST` writes a listing, and `/SHOW` selects its contents. |
 | `/CHECK` | Adds run-time checks. |
 | `/WARNINGS`, `/STANDARD` | Select which conditions the compiler reports. |
@@ -3354,7 +3354,7 @@ same host directory, or on the same volume device and directory.
 After an error, no object file or MACRO file is written, and the
 command fails with `DCL-E-FORERRORS`. After warnings, the files are
 written and `$STATUS` is a warning status. The [govax FORTRAN User's
-Manual](FORTRAN.md) describes the compiler, its source forms, the MACRO
+Manual](FORTRAN-MANUAL.md) describes the compiler, its source forms, the MACRO
 file, and FTNRTL, the run-time library that programs are linked
 against.
 
@@ -3522,7 +3522,7 @@ readers who are learning Fortran 90 and numerical programming. The same
 directory holds `BUILDFCALC.COM`, which compiles, assembles, and links
 the sources. (`@SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC]BUILDFCALC INSTALL`
 also copies the image to `SYS$SYSTEM`.) [Section
-13](FORTRAN.md#fcalc-a-whole-program) of the FORTRAN manual describes
+13](FORTRAN-MANUAL.md#fcalc-a-complete-program) of the FORTRAN manual describes
 fcalc as a program, and [Appendix
 E](#appendix-e-customizing-the-system-from-source) explains how to
 change it.
@@ -3536,7 +3536,7 @@ text that HELP displays inside PCALC. The sources are in
 `SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC]`, together with `BUILDPCALC.COM`.
 For each fcalc module there is a `PCxxxx.PLI` file of procedures and a
 `PCxxxx.INC` file of declarations. [Section
-18](PLI-MANUAL.md#18-pcalc-a-whole-program) of the PL/I manual describes PCALC
+18](PLI-MANUAL.md#18-pcalc-a-complete-program) of the PL/I manual describes PCALC
 as a program.
 
 ```text
@@ -5610,7 +5610,7 @@ or start govax with `--system-file none`.
 
 govax has no compilers other than MACRO, FORTRAN, and PL/I. (The
 FORTRAN and PL/I compilers generate MACRO-32; see the [govax FORTRAN
-User's Manual](FORTRAN.md) and the [govax PL/I User's
+User's Manual](FORTRAN-MANUAL.md) and the [govax PL/I User's
 Manual](PLI-MANUAL.md).) However, the govax `LINK` command can link object
 modules that were compiled on a VAX (from FORTRAN, C, Pascal, or BASIC)
 with your MACRO modules, provided that you have the libraries described
@@ -6039,7 +6039,7 @@ $ LIBRARY/REPLACE/MACRO MYMAC NEWMACS.MAR      ! update some macros
 $ MACRO PROG+MYMAC/LIBRARY
 ```
 
-A text library, for FORTRAN (see [section 4](FORTRAN-MANUAL.md#4-source-lines)
+A text library, for FORTRAN (see [section 4](FORTRAN-MANUAL.md#4-source-form-directives-and-include)
 of the FORTRAN manual):
 
 ```text
@@ -6619,7 +6619,7 @@ returns the routine's status. The routine reads the command with
 `SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]` contains a complete example in
 PL/I, named LEDGER. It uses both a command for the process and commands
 inside the program, and its `README.TXT` explains how to build and run
-it. [Section 12.6](PLI-MANUAL.md#126-dcls-command-routines-clipresent-and-the-rest)
+it. [Section 12.6](PLI-MANUAL.md#126-dcl-command-routines-clipresent-and-related-routines)
 of the PL/I manual and the FORTRAN manual's description of the system
 subroutines show the routines in each language. The *Utility Routines
 Manual*'s Example 4-1, in FORTRAN, runs on govax as printed.
@@ -8414,7 +8414,7 @@ that is located each time a program starts.
 - To add a module, add its `MACRO` command to `BUILDFTN.COM` and its
   object file to `FTNRTL.OPT`.
 
-[Section 6](FORTRAN.md#6-ftnrtl-the-run-time-library) of the FORTRAN
+[Section 6](FORTRAN-MANUAL.md#6-ftnrtl-the-run-time-library) of the FORTRAN
 manual describes the modules and the calls that the compiler
 generates. It also explains how to build your own library in another
 location and define the logical name `FTNRTL` to point to it.
@@ -8536,7 +8536,7 @@ additions:
 
 Each source file begins with a comment that explains what the module
 does and how it works, written for readers who are learning Fortran 90
-and numerical methods. [Section 13](FORTRAN-MANUAL.md#fcalc-a-whole-program)
+and numerical methods. [Section 13](FORTRAN-MANUAL.md#fcalc-a-complete-program)
 of the FORTRAN manual has a table of the modules.
 
 In the govax source tree, the sources are `internal/fcalc/src/*.f90`.

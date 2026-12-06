@@ -1729,7 +1729,7 @@ cases and 27 of round 2's 29 as VMS did, the rest listed with their reasons.
   the Utility Routines manual's Example 4-1 runs as printed. `SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]`
   holds LEDGER, a complete example in PL/I.
 
-USERS-GUIDE.md (SET COMMAND, 11's "Commands of your own"), PLI-MANUAL.md (12.6), FORTRAN.md, and
+USERS-GUIDE.md (SET COMMAND, 11's "Commands of your own"), PLI-MANUAL.md (12.6), FORTRAN-MANUAL.md, and
 VAX-VMS-INTERNALS.md (10.9) describe it; DEVIATIONS.md's Phase 142 entry lists where govax differs
 from VMS and the rules still unconfirmed.
 
