@@ -77,8 +77,14 @@ func (l *Line) RunHostProgram(cmd *exec.Cmd) error {
 		return err
 	}
 
+	// A window change since the size was read is the program's too.
 	l.mu.Lock()
 	l.relay = p
+
+	if l.columns > 0 && l.rows > 0 && (l.columns != columns || l.rows != rows) {
+		_ = p.SetSize(l.columns, l.rows)
+	}
+
 	l.mu.Unlock()
 
 	// What the program writes goes to the client, until the master ends.

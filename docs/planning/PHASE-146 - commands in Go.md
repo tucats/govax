@@ -447,6 +447,7 @@ marks a rule with no VMS counterpart.
      (working text). Phase 147 brings EDIT back there for SYSPRV,
      through a pseudo-terminal. Until Phase 147, "remote" means any
      session's line but the console's, the harness's lines included.
+     *(Resolved in Phase 147: EDIT runs at an SSH terminal with a pty.)*
 
 7. **The audit's gates** (A.5; open question 3; subtask 6). Three
    classes: the **operator's** (given only at the console, by the
@@ -488,7 +489,8 @@ marks a rule with no VMS counterpart.
    `EndHostJobs` kills them at the end. Single-user govax is unchanged.
    SPAWN/HOST that waits, and EDIT, at the console still stop the
    machine while the host program runs; that is left for Phase 147, with
-   EDIT's pseudo-terminal (the review, Question 6).
+   EDIT's pseudo-terminal (the review, Question 6). *(Resolved in Phase
+   147: both run offloaded.)*
 
 10. **Fairness** (subtask 10). A harness test with two lines: user A
     runs a long COPY (yields, on the instruction-count clock) and then a
@@ -555,7 +557,7 @@ The author's answers:
    next command. SPAWN/HOST has no VMS counterpart, so the simplest
    behavior to implement is the right one (D.9).
 6. **SPAWN/HOST and EDIT at the console** go on stopping the machine
-   until Phase 147 (D.9).
+   until Phase 147 (D.9). *(Resolved in Phase 147.)*
 
 ## Subtasks
 
@@ -629,7 +631,7 @@ it.
 ## Out of scope
 
 - Locks on shared structures (rejected by Decision 7).
-- EDIT through a pseudo-terminal (Phase 147).
+- EDIT through a pseudo-terminal (Phase 147). *(Resolved in Phase 147.)*
 - The debugger's commands (Phase 149).
 
 ## Where things stand

@@ -196,7 +196,7 @@ questions, and a progress log extended as that phase is worked.
 | 144 | [PHASE-144 - interactive processes](PHASE-144%20-%20interactive%20processes.md) | Interactive processes: a login on a terminal by the job controller, the login procedures, limits, logout, hang-up, SHOW USERS, and the multiuser test harness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-05; done 2026-12-05 |
 | 145 | [PHASE-145 - the system loop](PHASE-145%20-%20the%20system%20loop.md) | The system loop: process 1 as `JOB_CONTROL`, the console as a session on `OPA0:`, wake-ups, `--multiuser` and its keys, shutdown; no listener yet — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
 | 146 | [PHASE-146 - commands in Go](PHASE-146%20-%20commands%20in%20Go.md) | Commands in Go: measurements, yield points, offloading, the audit of machine and host commands, per-session settings, fairness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
-| 147 | [PHASE-147 - SSH](PHASE-147%20-%20SSH.md) | SSH: `internal/sshline`, authentication and its limits, the host key, EDIT through a pseudo-terminal for SYSPRV, the manual's multiuser section — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
+| 147 | [PHASE-147 - SSH](PHASE-147%20-%20SSH.md) | SSH: `internal/sshline`, authentication and its limits, the host key, EDIT through a pseudo-terminal for SYSPRV, the manual's multiuser section — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
 | 148 | [PHASE-148 - volumes among users](PHASE-148%20-%20volumes%20among%20users.md) | Volumes and devices among users: MOUNT's private, `/SHARE`, `/GROUP`, and `/SYSTEM` kinds, dismount at logout, ALLOCATE and DEALLOCATE — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 149 | [PHASE-149 - debugger in any process](PHASE-149%20-%20debugger%20in%20any%20process.md) | The debugger in any process: DEBUG per process with the process's own access, and `SYSDEBUG` for the machine — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 150 | [PHASE-150 - operators and users](PHASE-150%20-%20operators%20and%20users.md) | Operators and users: `$BRKTHRU` to each terminal, REPLY, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, SHOW USERS/FULL, Ctrl/T — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
@@ -1920,6 +1920,42 @@ USERS-GUIDE.md (A multiuser system: commands for the operator, host
 programs, long commands; `vax.command.slice`; EDIT), HELP CONFIGURATION,
 EDIT, PRINT, SET, and SPAWN, and VAX-VMS-INTERNALS.md (7.11, 7.18, 7.19)
 describe it. DEVIATIONS.md's Phase 146 entry lists what is unconfirmed.
+
+### Phase 147: SSH (done 2026-12-06)
+
+Phase 147 let users log in to a multiuser system over the network, with
+any SSH client.
+
+- **The listener** (`internal/sshline`, the only importer of
+  `golang.org/x/crypto/ssh`): one session a connection, a pty or none,
+  window changes, every other request refused; limits before login (60
+  seconds, 10 pending, 3 from an address); the ssh package's supported
+  algorithms only; keep-alives. A connection becomes a `KeyLine`, and
+  the system loop serves its login (`System.PostLogin`), so no
+  goroutine but the machine's touches the machine.
+- **The host key**: Ed25519, made on first use at mode 0600, its
+  fingerprint shown at every start.
+- **Passwords**: checked against the authorization file, read afresh;
+  Argon2id one at a time, a decoy hash, and a 2-second delay, so a
+  client learns nothing of which accounts exist. Break-in evasion has
+  the *Guide to System Security*'s rules and the LGI_ parameters.
+- **Closing**: exit statuses, keep-alives, and `vax.multiuser.idle`,
+  which counts only a read waiting at the terminal.
+- **`--headless`**: a system with no console, its log on standard
+  output, shut down by a signal. It found a scheduler bug (a reschedule
+  that found no one cleared the request), fixed.
+- **EDIT at an SSH terminal**: `internal/hostpty` runs the editor on a
+  host pseudo-terminal that the line relays; EDIT and SPAWN/HOST at the
+  console run offloaded, so the system no longer stops for them.
+- **The security review**, in the phase doc, with an unprivileged
+  user's probe kept as a test; it fixed the algorithms and a batch job's
+  being lent the console's terminal.
+
+USERS-GUIDE.md (A multiuser system: logging in with an SSH client,
+accounts, break-in evasion, security, a system with no console), HELP
+GOVAX MULTIUSER, EDIT, SPAWN, and CONFIGURATION, and
+VAX-VMS-INTERNALS.md (7.18, 7.19) describe it. DEVIATIONS.md's Phase
+147 entry lists what is unconfirmed.
 
 ### The remaining phases (planned 2026-12-05)
 

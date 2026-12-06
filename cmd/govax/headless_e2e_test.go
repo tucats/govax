@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"errors"
 	"net"
+	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -20,7 +21,8 @@ import (
 // terminal (docs/planning/PHASE-147 - SSH.md, Decision 9): standard input
 // is not read, standard output is a log of where it listens and the
 // listener's events, a connection is answered as an SSH server, a wrong
-// password is logged, and SIGTERM shuts the system down with status 0.
+// password is logged, and SIGTERM, delivered twice within a second, shuts
+// the system down with status 0.
 func TestHeadless(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +91,18 @@ func TestHeadless(t *testing.T) {
 
 	expect("authentication failed for SYSTEM from 127.0.0.1")
 
-	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
-		t.Fatal(err)
+	// SIGTERM twice, 20 ms apart, as a wrapper that forwards a signal to
+	// its process group delivers it: one shutdown, not an exit at once.
+	// (Two sent together would merge into one in the kernel.)
+	for i := range 2 {
+		if i > 0 {
+			time.Sleep(20 * time.Millisecond)
+		}
+
+		// The shutdown may be over by the second.
+		if err := cmd.Process.Signal(syscall.SIGTERM); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			t.Fatal(err)
+		}
 	}
 
 	select {

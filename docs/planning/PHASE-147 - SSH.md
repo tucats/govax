@@ -1,6 +1,8 @@
 # Phase 147 — Multiuser: SSH
 
 **Status:** planned 2026-12-05. Survey done and reviewed 2026-12-06.
+Done 2026-12-06, with the author's hands-on checks and one question
+(F$CONFIG, "Where things stand") open.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -678,7 +680,7 @@ touches.
     checking the host key's fingerprint; break-in evasion and the limits;
     EDIT on a remote terminal. VAX-VMS-INTERNALS.md: connections as
     lines, and break-in evasion. HELP. Each follows
-    `docs/planning/STYLE-GUIDE.md`.
+    `docs/planning/STYLE-GUIDE.md`. (done 2026-12-06)
 
 ## Hands-on checks by the author
 
@@ -704,7 +706,10 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 10 are done (2026-12-06). Next: subtask 11, the documents.
+All eleven subtasks are done (2026-12-06). Open:
+
+- The author's hands-on checks ("Hands-on checks by the author"), none
+  reported yet.
 
 For the author, from the security review: should F$CONFIG be refused,
 on a multiuser system, outside the console session (or without SYSPRV)?
@@ -712,7 +717,10 @@ Phase 146 left it to everyone as a display, before there were remote
 users; it shows a remote user the host's paths and whatever the host
 user's govax profile holds. Unchanged until the author decides.
 
-Found, for later: CLAUDE.md says `internal/rms` is ods2's only importer,
+Found, for later: a run that ends on a forced exit (a second signal)
+leaves its volumes' bitmaps unwritten, as any crash does; a volume
+damaged that way needs a repair that govax doesn't have yet (tools/
+odscheck finds the damage). CLAUDE.md says `internal/rms` is ods2's only importer,
 but `dclcmd` (CREATE, BACKUP), `anl`, `librtl`, and `tools/odscheck`
 import it too.
 
@@ -938,3 +946,34 @@ import it too.
   account taking every unit. For the author: F$CONFIG. Also fixed, found
   by running multitest under `-race`: subtask 5's `postLogin` test
   helper read `s.C.RTL` from its goroutine.
+- **2026-12-06** — Subtask 11 done. USERS-GUIDE.md: "Logging in with an
+  SSH client" (the host key and its fingerprint, the banner, the session,
+  scripts with `ssh -T`, refused logins, lost connections and the idle
+  timeout), "Accounts for SSH users" (who can't log in, MAXJOBS),
+  "Failed logins and break-in evasion", and "Security of a multiuser
+  system"; the LGI_ keys in "System parameters"; AUTOLOGIN in the
+  accounts section; the stale "not yet supported" sentence gone. Their
+  examples were checked against real OpenSSH 9 on macOS: the
+  `(user@host) Password:` prompt (keyboard-interactive first), a script
+  under `-T`, `exec request failed` for a command line, the key exchange
+  (`mlkem768x25519-sha256`, Ed25519). VAX-VMS-INTERNALS.md: 7.19 "Logins
+  over SSH" (the old 7.19 is 7.20, its bullets brought up to date). HELP:
+  GOVAX MULTIUSER, and CONFIGURATION's multiuser paragraph. Found and
+  fixed on the way:
+  - OpenSSH reported each logout as "Connection closed by remote host",
+    because the line closed the TCP connection itself right after the
+    channel. It now gives the client 2 seconds to close it first, as
+    any SSH server does.
+  - A window change reached the pseudo-terminal after `Size` reported
+    it, and one between `RunHostProgram`'s reading the size and setting
+    the relay was lost: `TestRunHostProgram` hung under load. The size
+    is now set under the line's lock, and checked again once the relay
+    is set.
+  - Probing with `timeout` and `pkill` together sent govax two SIGTERMs
+    a moment apart: the second forced an exit, and the system volume
+    lost its bitmaps (odscheck: files with headers and directory
+    entries, marked free). A wrapper that forwards a signal to its
+    process group does the same. A repeat within a second of the first
+    is now the same request (`catchShutdownSignals`,
+    `TestSameSignalTwice`; USERS-GUIDE.md says so).
+  Phase 146's doc has its EDIT and console items marked resolved.

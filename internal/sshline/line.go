@@ -5,6 +5,7 @@ import (
 	"io"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"golang.org/x/crypto/ssh"
 
@@ -123,13 +124,14 @@ func (l *Line) Size() (columns, rows int) {
 func (l *Line) resize(columns, rows int) {
 	l.mu.Lock()
 	l.columns, l.rows = columns, rows
-	relay := l.relay
-	l.mu.Unlock()
 
-	// A host program running at the line learns of it by SIGWINCH.
-	if relay != nil {
-		_ = relay.SetSize(columns, rows)
+	// A host program running at the line learns of it by SIGWINCH. Its
+	// terminal has the size before Size reports it.
+	if l.relay != nil {
+		_ = l.relay.SetSize(columns, rows)
 	}
+
+	l.mu.Unlock()
 
 	l.resized.Store(true)
 	l.wakeUp()
@@ -312,8 +314,15 @@ func (l *Line) HangUp() {
 // HungUp reports whether the line has hung up, from either end.
 func (l *Line) HungUp() bool { return l.hung.Load() }
 
-// close sends the exit status and closes the channel and the connection,
-// once.
+// closeGrace is how long the client has, once the channel is closed, to
+// close the connection itself before the line does.
+const closeGrace = 2 * time.Second
+
+// close sends the exit status and closes the channel and, once, the
+// connection. The client closes the connection when it sees the channel
+// close, as it would from any SSH server; the line closes it only if the
+// client hasn't after closeGrace. (OpenSSH reports a connection the
+// server closes first as "closed by remote host".)
 func (l *Line) close() {
 	l.closeOnce.Do(func() {
 		status := struct{ Status uint32 }{l.status.Load()}
@@ -321,9 +330,32 @@ func (l *Line) close() {
 		_ = l.ch.CloseWrite()
 		_ = l.ch.Close()
 
-		if l.conn != nil {
-			_ = l.conn.Close()
+		if l.conn == nil {
+			return
 		}
+
+		w, ok := l.conn.(interface{ Wait() error })
+		if !ok {
+			_ = l.conn.Close()
+
+			return
+		}
+
+		go func() {
+			done := make(chan struct{})
+
+			go func() {
+				_ = w.Wait()
+				close(done)
+			}()
+
+			select {
+			case <-done:
+			case <-time.After(closeGrace):
+			}
+
+			_ = l.conn.Close()
+		}()
 	})
 }
 

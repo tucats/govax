@@ -142,9 +142,10 @@
 
        "govax --multiuser [address:]port" runs a multiuser system: the
        terminal you start it at is the operator's session, on OPA0:,
-       and users are to connect at the port (0 for the console alone;
-       the network listener is not there yet).  Its clock is always the
-       host's.  These settings are read by it:
+       and users log in with an SSH client at the port (0 for the
+       console alone).  With --headless there is no operator's session.
+       Its clock is always the host's.  See HELP GOVAX MULTIUSER.  These
+       settings are read by it:
 
        vax.multiuser.maxusers        The most users logged in at once,
                                      the console not counted: a number

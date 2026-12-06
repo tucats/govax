@@ -622,7 +622,9 @@ asking any questions:
 - The exit status is 0.
 
 A second signal, while govax is still ending, makes govax exit
-immediately with status 1. A multiuser system ends with status 0 when
+immediately with status 1. A signal that arrives within a second of the
+first counts as the same one: a wrapper such as `timeout` or a service
+manager often delivers a signal twice. A multiuser system ends with status 0 when
 it shuts down as asked and with status 1 when the system fails (see
 [Shutting down](#shutting-down)).
 
@@ -843,8 +845,9 @@ The system also shuts down, without asking, in these cases:
   the terminal window);
 - another user stops the console session's process.
 
-A second signal while the system is shutting down makes govax exit
-immediately, with status 1. If the system fails (for example, a HALT
+A second signal (more than a second after the first) while the system
+is shutting down makes govax exit immediately, with status 1. If the
+system fails (for example, a HALT
 in kernel mode), govax displays the reason and exits with status 1.
 
 #### A system with no console
@@ -885,10 +888,146 @@ To shut the system down, send govax SIGTERM, SIGHUP, or SIGINT. The
 shutdown is the one that `LOGOUT` at the console starts, without the
 question: each session displays `%GOVAX-I-SHUTDOWN` and is logged out,
 the batch jobs are ended, SYSHUTDWN.COM runs, and govax exits with
-status 0. A second signal makes govax exit immediately, with status 1.
+status 0. A second signal, more than a second after the first, makes
+govax exit immediately, with status 1.
 
 What the shutdown would display at the console, such as
 `%VAX-I-JOBSENDED` and the output of SYSHUTDWN.COM, appears in the log.
+
+#### Logging in with an SSH client
+
+Users log in to a multiuser system with any SSH client, such as
+OpenSSH's `ssh` on macOS, Linux, or Windows, or PuTTY. The username is
+the VMS username, in any case, and the password is the one that
+AUTHORIZE set (see [Accounts for SSH users](#accounts-for-ssh-users)).
+For a system started with `--multiuser 2222`:
+
+```text
+$ ssh -p 2222 smith@vaxhost
+(smith@vaxhost) Password:
+	Welcome to GOVAX 1.1-1372 Emulating OpenVMS 7.1
+    Last interactive login on Sunday,  6-DEC-2026 10:17
+$
+```
+
+**The host key.** The first time a client connects, it displays the
+fingerprint of the system's host key and asks whether to trust it.
+Compare the fingerprint with the one that govax displayed when it
+started:
+
+```text
+-GOVAX-I-HOSTKEY, host key SHA256:nfOmwwkwhX5n6POGniljI4K8HuPU5Rxa9xWZS9RpHYk
+```
+
+If they match, accept the key. The client records it, and warns you if
+the system ever presents a different key. govax creates the key the
+first time it listens, in the file that `vax.multiuser.hostkey` names,
+and reports `%GOVAX-I-HOSTKEYMADE`. Keep the file private: govax refuses
+to start if the group or other users can read it. If you delete the
+file, govax creates a new key, and every client warns its user that the
+key has changed.
+
+**The banner.** To display a message before the password prompt, such
+as a notice of who may use the system, define `SYS$ANNOUNCE` in the
+system table in executive mode, for example in SYSTARTUP_VMS.COM. A
+value that starts with `@` names a file whose lines are displayed. A
+definition in any other table, or in another mode, is ignored, so a user
+can't change the banner that other users see.
+
+```text
+$ DEFINE/SYSTEM/EXECUTIVE SYS$ANNOUNCE "Authorized users only"
+```
+
+**The session.** Each login is an interactive process at a terminal
+unit, `TTA0:`, `TTA1:`, and so on. The terminal's width and page length
+are the size of the client's window, and they change when the user
+resizes the window. Line editing, Ctrl/C, and Ctrl/Y work as at the
+console. `LOGOUT` ends the session, and the client exits with status 0.
+
+**Scripts.** With `ssh -T` (no terminal), the session reads the
+commands that are piped to the client, one per line, and doesn't echo
+them. End the script with `LOGOUT`: the end of the input doesn't end the
+session.
+
+```text
+$ printf 'SHOW DEFAULT\nLOGOUT\n' | ssh -T -p 2222 smith@vaxhost
+```
+
+govax doesn't run a command given on the `ssh` command line
+(`ssh smith@vaxhost SHOW USERS` reports `exec request failed`). It also
+refuses file transfers (`scp`, `sftp`) and port forwarding.
+
+**Refused logins.** A client whose password is accepted can still be
+refused, with a message and exit status 1:
+
+- when `vax.multiuser.maxusers` users are logged in
+  (`%LOGIN-F-EXQUOTA`);
+- when the account already has as many jobs as its MAXJOBS quota allows
+  (`%LOGIN-F-USEREXC`), or its account name has as many as MAXACCTJOBS
+  allows (`%LOGIN-F-ACNTEXC`);
+- when the system is shutting down (`%GOVAX-I-SHUTDOWN`).
+
+**Lost connections.** govax checks every 30 seconds that each client is
+still there. If a client doesn't answer three checks in a row, or the
+connection closes, the session is deleted as if its terminal had hung
+up. govax has no disconnected terminals to reconnect to. If
+`vax.multiuser.idle` is set, a session that waits at its prompt (or at
+a program's read) without a key typed for that many minutes is closed
+in the same way, after the following message:
+
+```text
+%GOVAX-W-IDLE, no input for 30 minutes; the connection is closed
+```
+
+#### Accounts for SSH users
+
+A user can log in over SSH to any account that has a password and that
+AUTHORIZE allows to log in: create it with `AUTHORIZE ADD`, giving
+`/PASSWORD` and `/FLAGS=NODISUSER`, or with `@SYS$MANAGER:ADDUSER` (see
+[Accounts and logging in](#accounts-and-logging-in)). These accounts
+can't log in over SSH:
+
+- an account with no password;
+- an account flagged DISUSER;
+- an account flagged AUTOLOGIN;
+- an account whose CLI is not DCL.
+
+The client is told only that the password was refused, for these
+accounts as for a wrong password or a username that doesn't exist. Each
+check of a password takes the same time, so a client can't learn which
+usernames exist. A headless system logs the reason (see [A system with
+no console](#a-system-with-no-console)).
+
+To limit how many sessions an account can have at once, set its MAXJOBS
+quota. For a system shared by several people, this keeps one account
+from taking every terminal:
+
+```text
+$ AUTHORIZE MODIFY SMITH/MAXJOBS=2
+```
+
+#### Failed logins and break-in evasion
+
+govax applies the VMS rules for break-in detection to SSH logins. A
+**source** is a client's address and the username that it tries.
+
+- A connection can try `vax.sysgen.lgi_retry_lim` passwords (3 by
+  default) before govax closes it.
+- govax waits 2 seconds before it replies to any refused password.
+- govax remembers a source's failures for `vax.sysgen.lgi_brk_tmo`
+  seconds (300 by default) from the first failure, and each further
+  failure extends the time by the same amount.
+- When a source has `vax.sysgen.lgi_brk_lim` failures (5 by default),
+  govax takes it for a break-in. For the next `vax.sysgen.lgi_hid_tim`
+  seconds (300 by default, times a random factor from 1 to 1.5), every
+  login from that source is refused, even with the right password. This
+  is **evasion**.
+- Failures for usernames that don't exist are counted for the address
+  alone, and evasion then refuses every username from that address.
+
+The client can't tell evasion from a wrong password. A headless system
+logs the start of each evasion. Failures are forgotten when govax
+stops.
 
 #### Making room for users
 
@@ -1011,6 +1150,31 @@ A program started with `SPAWN/HOST/NOWAIT` belongs to the session that
 started it. Its output appears at that session's next command or
 prompt, and in no other session. When the session logs out, or its
 process is deleted, the program is stopped.
+
+A batch job has no terminal, so in a multiuser system its host programs
+run with no input, and their output goes to the job's log file. They
+never run at the console's terminal.
+
+#### Security of a multiuser system
+
+Before you let other people log in, consider the following:
+
+- **Who can connect.** By default govax listens only at the loopback
+  address, so only users of this computer can connect. To accept
+  connections from the network, give an address with `--multiuser`
+  (`--multiuser 0.0.0.0:2222`) or set `vax.multiuser.address`.
+- **SYSPRV is host access.** An account that holds SYSPRV can read and
+  write your host files, as the user govax runs as. Over SSH it can also
+  run `EDIT`, and an editor can run host commands (in vi, `:!sh` starts
+  a shell). Grant SYSPRV only to people you would trust with your own
+  host account.
+- **Limits.** Set MAXJOBS for each account (see [Accounts for SSH
+  users](#accounts-for-ssh-users)), and a CPU time limit
+  (`/CPUTIME`) if a user's long programs would slow everyone else.
+  govax has no disk quotas, so any user can fill a volume that others
+  write to.
+- **The configuration.** Every user can read the configuration with
+  `F$CONFIG`, including its host file names.
 
 #### Long commands
 
@@ -1215,9 +1379,9 @@ these keys. Its clock always follows the host's time, regardless of
 | `vax.multiuser.hostkey` | The host file that holds the SSH host key of the system. | `~/.govax/ssh_host_ed25519_key` |
 | `vax.multiuser.idle` | The number of minutes that a session can be idle before its connection is closed and its processes are deleted. A session is idle while a read waits at its terminal and no key is typed; a running program is never idle. The console is never closed. 0 means no limit. | 0 |
 
-govax checks the values of the address, host key, and idle time, but it
-doesn't use them yet: they are for the network listener, which is not
-yet supported.
+The rules for failed logins are the `vax.sysgen.lgi_*` keys (see
+[System parameters](#system-parameters) and [Failed logins and
+break-in evasion](#failed-logins-and-break-in-evasion)).
 
 #### The machine
 
@@ -1302,6 +1466,10 @@ that has no VMS counterpart.
 | `vax.sysgen.virtualpagecnt` | VIRTUALPAGECNT | P0 + P1 |
 | `vax.sysgen.rms_fileprot` | RMS_FILEPROT: the default file protection that a process has when it logs in (`SET PROTECTION/DEFAULT` changes it) | %XFA00, `(S:RWED,O:RWED,G:RE,W)` |
 | `vax.sysgen.maxsysgroup` | MAXSYSGROUP: the highest UIC group that falls in the SYSTEM category of a protection code | 8 (octal 10) |
+| `vax.sysgen.lgi_brk_lim` | LGI_BRK_LIM: the number of failed SSH logins from a source before it is taken for a break-in | 5 |
+| `vax.sysgen.lgi_brk_tmo` | LGI_BRK_TMO: the seconds for which a source's failures are remembered, extended by each failure | 300 |
+| `vax.sysgen.lgi_hid_tim` | LGI_HID_TIM: the seconds, times a random factor from 1 to 1.5, for which a source taken for a break-in is refused | 300 |
+| `vax.sysgen.lgi_retry_lim` | LGI_RETRY_LIM: the number of passwords that an SSH connection can try | 3 |
 
 The console process uses the quotas of the `SYSTEM` account instead of
 the PQL defaults: a working set default of 512, a working set quota of
@@ -1844,7 +2012,8 @@ SYSUAF.DAT can change the authorization file: SYSTEM, any process with
 a system-group UIC, or a process with SYSPRV. govax doesn't keep
 password lifetimes, access times, or expiration dates, so the
 qualifiers for those are not accepted. Of the login flags, only DISUSER
-has an effect.
+and AUTOLOGIN have an effect. An account flagged AUTOLOGIN can't log in
+over SSH (see [Accounts for SSH users](#accounts-for-ssh-users)).
 
 ```text
 $ AUTHORIZE ADD SMITH/UIC=[200,1]/DEVICE=DUA1:/DIRECTORY=[SMITH] -

@@ -10,6 +10,35 @@
    Start with HELP HINTS, and see the manual, docs/USERS-GUIDE.md, in the
    source repository.
 
+2 Multiuser
+
+   "govax --multiuser [address:]port" runs a multiuser system.  The
+   terminal you start govax at is the console, OPA0:, where you are
+   logged in as the operator.  Other users log in with an SSH client:
+
+       $ ssh -p 2222 smith@vaxhost
+
+   The username is the VMS username, and the password is the one that
+   AUTHORIZE set.  An account needs a password, and may not be DISUSER
+   or AUTOLOGIN.  Each user's session is an interactive process at a
+   terminal unit (TTA0:, TTA1:, ...), sized to the client's window.
+   A user whose client gives the session a terminal can EDIT, with
+   SYSPRV; SPAWN/HOST runs only at the console.
+
+   govax displays where it listens and the fingerprint of its host key
+   when it starts; check the fingerprint against the one the client
+   shows the first time it connects.  By default govax listens only at
+   127.0.0.1, this computer.
+
+   Failed logins follow VMS's break-in rules (the vax.sysgen.lgi_*
+   settings: HELP CONFIGURATION KEYS).  vax.multiuser.idle closes a
+   session left at its prompt.
+
+   "govax --multiuser port --headless" runs the system with no console,
+   in the background: standard output is a log of logins and failures,
+   and SIGTERM shuts the system down.  LOGOUT at the console shuts down
+   a system with one.  See docs/USERS-GUIDE.md, "A multiuser system".
+
 2 Credits
 
    GOVAX is a project of Forest Edge Software.  GOVAX is an effort

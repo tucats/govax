@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 )
 
 // catchShutdownSignals catches SIGTERM and SIGHUP, the host's ways of
@@ -17,28 +18,35 @@ import (
 // for EXIT (attentionStdin's terminate) or a multiuser system to shut
 // down (corevms's RequestShutdown); it must only ask, since it runs on
 // the signal's goroutine, not the machine's. A second signal, while govax
-// is still ending, calls force, which exits at once. The returned func
-// stops catching them. extra are further signals caught the same way (a
+// is still ending and at least sameSignal after the first, calls force,
+// which exits at once. One that comes sooner is taken as the same request
+// delivered twice, as a wrapper (timeout, a shell script, a service
+// manager) that forwards a signal to its process group delivers it: an
+// exit then would lose the volumes' writes. The returned func stops
+// catching them. extra are further signals caught the same way (a
 // headless system's SIGINT, there being no console for Ctrl/C).
 func catchShutdownSignals(request, force func(), extra ...os.Signal) func() {
 	ch := make(chan os.Signal, 2)
 	signal.Notify(ch, append([]os.Signal{syscall.SIGTERM, syscall.SIGHUP}, extra...)...)
 
 	go func() {
-		asked := false
+		var first time.Time
 
 		for range ch {
-			if asked {
+			switch {
+			case first.IsZero():
+				first = time.Now()
+
+				request()
+			case time.Since(first) >= sameSignal:
 				force()
-
-				continue
 			}
-
-			asked = true
-
-			request()
 		}
 	}()
 
 	return func() { signal.Stop(ch) }
 }
+
+// sameSignal is how soon after the first a shutdown signal is taken as
+// the same one again, not a second asking govax to exit at once.
+const sameSignal = time.Second

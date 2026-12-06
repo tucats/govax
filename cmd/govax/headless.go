@@ -20,8 +20,8 @@ import (
 // messages, where the listener listens, and the listener's events
 // (logins, their refusals and ends, failed tries, break-in evasion), each
 // with the time. SIGTERM, SIGHUP, or SIGINT shuts the system down, as the
-// operator's LOGOUT would, without asking; a second signal ends govax at
-// once. With no console there is no operator: the operator's commands
+// operator's LOGOUT would, without asking; a second signal, a second or
+// more after the first, ends govax at once (catchShutdownSignals). With no console there is no operator: the operator's commands
 // are no one's.
 
 // logTimeLayout is a log line's time: VMS's absolute time, to the second.

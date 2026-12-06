@@ -105,7 +105,8 @@ further than this document does.
    - [7.16 Batch queues and jobs](#716-batch-queues-and-jobs)
    - [7.17 Interactive logins](#717-interactive-logins)
    - [7.18 A multiuser system](#718-a-multiuser-system)
-   - [7.19 What's VMS's and what isn't](#719-whats-vmss-and-what-isnt)
+   - [7.19 Logins over SSH](#719-logins-over-ssh)
+   - [7.20 What's VMS's and what isn't](#720-whats-vmss-and-what-isnt)
 - [8. I/O](#8-io)
    - [8.1 Devices](#81-devices)
    - [8.2 Channels](#82-channels)
@@ -3629,7 +3630,87 @@ package again): process 1 becomes JOB_CONTROL, `RunSystem` steps the
 machine, and its stop callback types each script's next line. The
 console session runs on a virtual line named OPA0.
 
-### 7.19 What's VMS's and what isn't
+### 7.19 Logins over SSH
+
+VMS reaches its users through terminal lines: a serial line, a LAT or
+TELNET session. govax reaches them through SSH. A connection becomes a
+line, and from there a login is the one that 7.17 describes.
+
+**The listener** (`internal/sshline`, the only package that imports
+the `ssh` package). `cmd/govax` starts it once the system is up, at
+the address and port that `--multiuser` names, with the host key
+(`sshline.LoadHostKey`, made on first use) and four functions of the
+System's: the password check, the login, the banner, and, on a
+headless system, the event log. Each connection runs on a goroutine of
+its own and never touches the machine:
+
+1. The SSH handshake and the password, within 60 seconds of the
+   connection. At most 10 connections wait at this stage, and 3 from one
+   address.
+2. One session channel, with an optional `pty-req` (the terminal type
+   and window size) and a `shell` request. Every other request is
+   refused, a command (`exec`) included.
+3. At `shell`, the connection becomes an `sshline.Line`, a `KeyLine`
+   (8.5): the channel's data is pushed to the terminal driver as keys,
+   and what the driver writes goes to the channel. A session with no pty
+   is a script's: the line reports no echo (TT$M_NOECHO at login), and
+   its LF ends a line as a CR does.
+4. The connection's goroutine posts the login (`System.PostLogin`) and
+   waits for the answer.
+
+**The login is the machine's.** `PostLogin` queues the request and
+raises the wake-up; the system loop serves the queue when it polls its
+events (`serviceLogins`, as it starts batch jobs), with the
+`BeginLogin` and `StartInteractive` of 7.17, as a remote login
+(`JobRemote`). A refusal (`EXQUOTA`, `USEREXC`, the shutdown) goes back
+to the connection, which writes it and closes with exit status 1. At
+shutdown, `CloseLogins` refuses every request that waits and every
+later one, so no connection waits forever.
+
+**The password check** (`corevms.CheckRemoteLogin`) reads the
+authorization file afresh for each try (its writes are whole-file
+renames). It refuses an account that is DISUSER, has no password, is
+AUTOLOGIN, or has a CLI other than DCL. Every path costs one Argon2id
+check: an unknown or refused account is checked against a decoy hash,
+so the time doesn't reveal which accounts exist. Checks run one at a
+time across the server, and every refusal waits 2 seconds before its
+reply.
+
+**Break-in evasion** (`sshline/breakin.go`) follows the rules of the
+*Guide to System Security* (section 5.7), with the LGI_ system
+parameters (`vax.sysgen.lgi_*`). A source is the client's address and
+the username. Each failure is recorded with an expiry of LGI_BRK_TMO
+seconds from the first failure, extended by LGI_BRK_TMO for each
+further failure. At LGI_BRK_LIM failures the source enters evasion for
+LGI_HID_TIM seconds times a random factor from 1 to 1.5. During
+evasion, a try from the source is refused before its password is
+checked. Failures for unknown usernames count against the address
+alone, and their evasion refuses the whole address. The database is a
+map in memory, lost at shutdown.
+
+**Window changes and hang-ups.** A `window-change` request sets the
+line's size and a flag that the System takes when it polls
+(`serviceResizes`), so that a session waiting at its prompt gets its new
+width and page length at once. The connection's end is the line's
+hang-up (7.17). So is a client that answers none of 3 keep-alives
+(`keepalive@openssh.com`, every 30 seconds). And so is the idle timeout
+(`corevms/idlelogout.go`): a terminal whose read has been armed, with no
+key typed, for `vax.multiuser.idle` minutes of host time is written
+`%GOVAX-W-IDLE` and closed. A running program never has an armed read,
+so it is never idle.
+
+**A host program at the line** (`sshline/relay.go`). EDIT at an SSH
+terminal with a pty runs the editor on a host pseudo-terminal
+(`internal/hostpty`), of the window's size, with the client's `TERM`.
+While it runs, the pump writes the keys to the pseudo-terminal, not
+the driver, and what the editor writes goes to the channel (7.18).
+
+**A headless system** (`cmd/govax/headless.go`) has no console
+session. The system loop runs until a signal requests the shutdown, and
+the listener's events (logins, refusals, failures, evasion) are logged
+to standard output with the time.
+
+### 7.20 What's VMS's and what isn't
 
 - **The scheduler is Go**, called between instructions, not a software
   interrupt at IPL 3; ASTLVL and the AST delivery interrupt aren't used
@@ -3655,12 +3736,16 @@ console session runs on a virtual line named OPA0.
   own; there is no CLI image in P1, and LOGINOUT is a name, not an image.
 - **At most 255 processes**, and the PID's layout is govax's choice in
   VMS 7's form (7.2).
-- **Accounts without the rest of LOGINOUT** (7.15, 7.17): no network
-  server that accepts remote logins yet, no password lifetimes, access times, or login failure counts,
-  and of the flags only DISUSER does anything. The privilege checks are VMS 7.1's (7.14), but
+- **Accounts without the rest of LOGINOUT** (7.15, 7.17): no password
+  lifetimes, access times, or login failure counts in the UAF, and of
+  the flags only DISUSER and AUTOLOGIN do anything. The privilege checks are VMS 7.1's (7.14), but
   `$SETIME`, `$MOUNT`, `$DISMOU`, and the rights and UAF services aren't
   there to make theirs; the known file list lasts for the session, and of
   INSTALL's attributes only the privileges do anything.
+- **SSH, not terminal lines** (7.19): remote users log in with an SSH
+  client, and the password is asked by the SSH protocol, not by
+  LOGINOUT's `Username:` prompt. Break-in evasion has VMS's rules, but
+  no security alarms, SHOW INTRUSION, or LGI_BRK_DISUSER.
 - **Interactive logins without LOGINOUT's image** (7.17): the job
   controller and LOGINOUT are Go in process 1. A unit is free at once
   after a logout, where VMS keeps a dial-up line for 2 seconds.
