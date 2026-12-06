@@ -1,6 +1,6 @@
 # Phase 147 — Multiuser: SSH
 
-**Status:** planned 2026-12-05. Not started.
+**Status:** planned 2026-12-05. Survey drafted 2026-12-06, for review.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -10,9 +10,10 @@ two differ, this doc wins, and its progress log says why. The program's
 "Rules for every commit" (Phase 141, Part C) apply to every subtask here.
 
 Subtask 1 is a survey. It takes the code as it stands when the phase
-begins, checks each requirement below against it and against the SSH
-package, settles the open questions, and rewrites the requirements and
-subtasks as the phase's decisions before any other work starts.
+begins, checks each requirement of the plan against it and against the
+SSH package, settles the open questions, and rewrites the requirements
+and subtasks as the phase's decisions (Parts A and B) before any other
+work starts.
 
 ## Goal
 
@@ -74,70 +75,494 @@ USERS-GUIDE.md describes how to run a multiuser system and how to connect to it.
   classes.
 - The `golang.org/x/sys/unix` documentation, for pseudo-terminals.
 
-## Requirements (proposed; subtask 1 settles them)
+# Part A — The survey
 
-1. **The server.** One session channel a connection; `pty-req`,
-   `window-change`, and `shell` accepted; every other request refused.
-2. **The host key**, created on first use, its file's mode checked.
-3. **Authentication and its limits**, as Decision 6 lists them. The
-   banner is SYS$ANNOUNCE's text, if it is defined.
-4. **Connection to login.** The connection's Line passed to
-   `StartInteractive`, with the terminal type and size from the pty
-   request and later window changes.
-5. **Closing.** Idle timeout, keep-alives, and the connection closed on
-   logout, STOP, and shutdown.
-6. **EDIT on a remote terminal**, for SYSPRV only, as Decision 11 states,
-   after a spike that proves it can be done.
-7. **Security.** A review of the listener and of what an unprivileged
-   remote account can reach, before the phase closes.
-8. **Only `internal/sshline` imports the `ssh` package**, checked by a
-   test, as `internal/rms` is the only importer of ods2.
+Read on 2026-12-06: `corevms/line.go`, `corevms/driven.go`,
+`corevms/termobj.go`, `corevms/termchars.go`, `corevms/interactive.go`,
+`corevms/login.go`, `corevms/authorization.go`, `corevms/hangup.go`,
+`corevms/shutdown.go`, `dclshell/runsystem.go`, `dclshell/offload.go`,
+`dclshell/sessionio.go`, `dclcmd/edit.go`, `dclcmd/context.go`,
+`console/multiuser.go`, `cmd/govax/multiuser.go`,
+`cmd/govax/hostkeyline.go`, `cmd/govax/authorization.go`,
+`cmd/govax/pty_darwin_test.go`, `cmd/govax/pty_linux_test.go`,
+`uaf/password.go`, `uaf/file.go`, `uaf/names.go`,
+`multitest/multitest.go`; the `ssh` package of `golang.org/x/crypto`
+v0.59.0 (`server.go`, `keys.go`); and section 5.7 of the *Guide to System
+Security* (OpenVMS VAX 6.0, pages 5-31 to 5-36).
+
+## A.1 What a connection must become
+
+Everything a connection needs on the machine's side exists. A driven
+line is a `KeyLine` (`SetKeys`: the line pushes keys to the Terminal's
+driver from its own goroutine) with `Size`, `Type`, `HangUp`, and
+`SetWakeUp`. The multiuser console's `hostKeyLine` is exactly that
+shape, and is the model for the SSH line. `StartInteractive(line,
+login, JobRemote)` checks the limits, takes the lowest free unit, makes
+the Terminal, and creates the process. `completeInteractive` closes the
+line when the process ends, however it ends.
+
+Findings:
+
+- **No goroutine but the machine's can start a login.** `BeginLogin`
+  writes the last-login time through `UpdateAuthorization`, and
+  `StartInteractive` reads the process table. Both are the machine's.
+  Today only the harness (`multitest.Login`) and the console call them,
+  on the machine's goroutine. A connection's goroutine needs a way to ask
+  the system loop to do it, and to receive the answer.
+- **`System.Authorization()` is the machine's too.** It keeps a cache
+  without a lock. The listener's password check must read the file
+  itself (`uaf.Load`). It needs no host lock to do so: `Save` writes a
+  temporary file and renames it, so a reader always sees a whole file.
+  Decision 6's "under its host lock" is not needed for a read.
+- **`BeginLogin` checks the account again** (`LoginRecord`), so an
+  account disabled between the password check and the login is still
+  refused.
+
+## A.2 The `ssh` package
+
+`golang.org/x/crypto` v0.59.0 is a direct dependency already, and its
+`ssh` package is pure Go. Its server side is `ssh.NewServerConn(conn,
+config)`, which runs the handshake and authentication and returns the
+connection, its channel requests, and its global requests. Useful
+`ServerConfig` fields:
+
+| Field | Use |
+|---|---|
+| `PasswordCallback`, `KeyboardInteractiveCallback` | The two methods offered. With `PublicKeyCallback` and `GSSAPIWithMICConfig` nil, no other method is offered. |
+| `MaxAuthTries` | Tries a connection. 0 means 6, so it is set explicitly. |
+| `BannerCallback` | Text sent before authentication: SYS$ANNOUNCE's place. |
+| `BannerError` | An authentication error that carries a banner message. |
+| `PreAuthConnCallback` | The connection before authentication, which may send banners. |
+| `ServerVersion` | The identification string (default `SSH-2.0-Go`). |
+| `AuthLogCallback` | Called for every attempt, with the method and the error. |
+
+The package also offers `MarshalPrivateKey` and `ParsePrivateKey`
+(OpenSSH's key format) and `ServerConn.SendRequest`, which sends
+`keepalive@openssh.com`.
+
+What the package does not do is limit anything outside one connection's
+authentication: how many connections may be in authentication at once,
+how long the handshake may take, how fast one address may retry. Those
+are govax's own, through `net.Conn` deadlines and counts in the
+listener.
+
+## A.3 Passwords and guessing
+
+`uaf.CheckPassword` is Argon2id at 64 MiB, 3 passes, and 4 lanes.
+Measured on 2026-12-06 on the development machine, one check of a wrong
+password takes 24 to 25 ms. Four connections checking at once would take
+256 MiB. Checking one at a time bounds the memory to 64 MiB and the rate
+to about 40 guesses a second on this machine, before any delay or
+break-in evasion applies.
+
+`CheckPassword` refuses an empty hash: an account with no password
+matches nothing, as Decision 6 requires. An unknown username today would
+return at once, without an Argon2id check, which reveals by timing which
+usernames exist.
+
+## A.4 VMS's break-in rules
+
+The *Guide to System Security* (section 5.7.6 and pages 5-33 to 5-35)
+describes them:
+
+- **LGI_RETRY_LIM and LGI_RETRY_TMO.** A dial-up user has three tries,
+  with 20 seconds allowed between them, before the line is dropped.
+- **LGI_BRK_LIM** (default 5). Only failures for invalid passwords count,
+  each from a source. For a network login, the source is the remote node
+  and the remote username. Invalid usernames "never trigger break-in
+  detection", but are counted together, per terminal, for security
+  alarms.
+- **LGI_BRK_TMO** (default 300 seconds). The first failure from a source
+  expires LGI_BRK_TMO later. Each further failure adds another
+  LGI_BRK_TMO to the expiry. If no failure comes before the expiry, the
+  source is forgiven. A successful login does not reset the count.
+- **Evasion.** When a source's failures exceed LGI_BRK_LIM, logins from
+  that source are refused, even with the right password, for
+  LGI_HID_TIM times a random number from 1 to 1.5. The guide does not
+  give LGI_HID_TIM's default.
+- **LGI_BRK_TERM** and **LGI_BRK_DISUSER** change what is counted and
+  disable the account. **SHOW INTRUSION** lists the database.
+
+govax has none of this. `vmsdef` has the SYI$ item codes (for example
+`SYI$_LGI_HID_TIM`), and the `vax.sysgen.*` keys are the place for the
+parameters (`machine/sysgen.go`).
+
+## A.5 The accounts
+
+`uaf.Record` keeps the VMS flags by name, but LOGINOUT's checks
+(`LoginRecord`) act only on DISUSER and the CLI. Flags that matter to a
+remote login:
+
+- **AUTOLOGIN**: on VMS the account may log in only by automatic login,
+  never with a username and password (AUTHORIZE's description of the
+  flag). govax has no automatic login, so it could refuse the account over
+  SSH.
+- **PWD_EXPIRED**: VMS makes the user set a new password at login. govax
+  does not enforce it at the console either (Phase 95 left expiry and
+  lifetimes; Phase 141, "Future work").
+- **CAPTIVE**, **RESTRICTED**, **DISCTLY**: not enforced anywhere yet.
+
+The record has no access restrictions (VMS's /NOREMOTE, the primary and
+secondary days, the hours). Those are not in scope.
+
+## A.6 The banner and the welcome
+
+SYS$ANNOUNCE is a logical name, so only the machine can translate it.
+VMS shows it before the `Username:` prompt, and the SSH banner is shown
+at the same point: after the host key is accepted and before the
+password is asked. The listener's goroutine cannot translate it, so the
+system loop must hand the listener a copy. SYS$WELCOME and the last-login
+lines are already written by the session's DCL (Phase 144, Decision 3).
+
+## A.7 Closing a connection
+
+- **Logout and STOP/ID** both reach `completeInteractive`, which closes a
+  driven line after its output queue drains (`closeLine`). An SSH line
+  only has to close its channel and its connection there.
+- **A hang-up** (the line's `HangUp`) deletes the process tree with
+  SS$_HANGUP (`hangup.go`). A lost connection, a failed keep-alive, and
+  an idle timeout can all become a hang-up.
+- **Keep-alives and idle timeouts** do not exist. `vax.multiuser.idle` is
+  validated and documented (Phase 145, Decision 5), and nothing reads it.
+- **Shutdown** (`shutdown.go`) notifies and deletes the sessions, but has
+  no listener to stop. A connection that arrives during the shutdown
+  would reach a login request that the loop no longer serves.
+
+## A.8 The terminal's details
+
+- **The size.** `Terminal.lineSize` reads `Line.Size` whenever the
+  characteristics are looked at, so a window change needs only to update
+  what the line reports.
+- **The type.** `Terminal.Type` is the line's, and nothing reads it: a
+  unit's record is a VT100 whatever the client sends. The client's TERM
+  matters only for a host program (D.10).
+- **No pty.** Nothing lets a line say that it has no echo. A line from
+  `ssh -T host < script` sends LF at the end of each line, which the
+  driver does not treat as a terminator (VMS's terminator is CR).
+
+## A.9 EDIT and the host's pseudo-terminal
+
+- `dclcmd.Edit` refuses EDIT on a remote terminal with
+  `%VAX-E-NOTREMOTE`, before the host gate (`hostCommandPrivilege`), which
+  a multiuser system forces to SYSPRV.
+- A command runs a host program through `Context.LendTerminal`, which
+  `Interpreter.TerminalLender` supplies at the console only. At the
+  multiuser console it is `hostKeyLine`'s lender, which pauses the key
+  pump and gives the host terminal back its own modes while the program
+  runs.
+- **The spike's risk is small.** `cmd/govax`'s tests already open a
+  pseudo-terminal without cgo on both systems (`pty_darwin_test.go`:
+  `/dev/ptmx`, `TIOCPTYGRANT`, `TIOCPTYUNLK`, `TIOCPTYGNAME`;
+  `pty_linux_test.go`). Starting the editor with the pseudo-terminal as
+  its controlling terminal is `os/exec` with `Setsid`, `Setctty`, and
+  `Ctty`.
+- **The wait already exists.** Phase 146's offload (`Context.Offload`)
+  runs work on a goroutine while the process waits in the scheduler, and
+  abandons it when the process is deleted. The relay is such work.
+- **The console still stops the machine** for EDIT and a SPAWN/HOST that
+  waits (Phase 146, Decision 9, left for this phase).
+- **Windows.** govax builds there (`terminal_windows.go`). Its
+  pseudo-console is a different mechanism (Phase 141, Decision 11).
+
+## A.10 A headless system
+
+`checkMultiuser` refuses `--multiuser` when standard input is not a
+terminal, and `runMultiuser` assumes a console session. The operator is
+the console session (Phase 146, Decision 8), so a system without one has
+no operator.
+
+## A.11 The import rule
+
+No test checks that `internal/rms` is ods2's only importer. The check for
+the `ssh` package (requirement 8) is the first of its kind.
+
+# Part B — Decisions
+
+Proposed; each is the author's to change. "D.n" names decision n.
+"Unconfirmed" marks a rule that no manual or probe settles; each becomes
+an entry in DEVIATIONS.md when its subtask lands. "govax's choice" marks
+a rule that VMS has no counterpart for.
+
+1. **The package** (requirement 1; A.2, A.11). `internal/sshline` is the
+   only importer of `golang.org/x/crypto/ssh`. It knows nothing of the
+   machine. A `Server` is given a listener and four things: the host key,
+   the limits, a function that checks a username and password
+   (`Authenticate`), and a function that logs a line in (`Login`).
+   cmd/govax supplies them. So the package's protocol tests run without a
+   machine, and its integration tests (D.12) with one. The import check
+   is a test in `sshline` that reads the imports of every `.go` file in
+   the module (`go/parser`, imports only) and fails on another importer.
+   The same test checks ods2's rule for `internal/rms`.
+
+2. **Channels and requests** (requirement 1).
+
+   - One `session` channel a connection. A second one, and every other
+     channel type (`direct-tcpip`, `x11`, `forwarded-tcpip`), is
+     refused. Global requests are refused.
+   - On the session: `pty-req` is accepted once, before `shell` (the
+     terminal type, columns, and rows; the modes are ignored);
+     `window-change` is accepted at any time; `shell` is accepted once,
+     and starts the login (D.7). `exec`, `subsystem`, `env`, `x11-req`,
+     `auth-agent-req@openssh.com`, `signal`, and `break` are refused.
+   - `ServerVersion` is `SSH-2.0-govax`, with no build number in it.
+   - From the connection's accept to `shell`, 60 seconds are allowed;
+     then the connection closes (govax's choice; OpenSSH allows 120).
+   - At most 10 connections may be between accept and login at once, and
+     3 from one address; more are closed at accept (govax's choice;
+     OpenSSH's MaxStartups is 10).
+
+3. **The host key** (requirement 2). The file is `vax.multiuser.hostkey`,
+   by default `~/.govax/ssh_host_ed25519_key`. If it does not exist,
+   govax makes an Ed25519 key and writes it in OpenSSH's format
+   (`MarshalPrivateKey`), mode 0600, in a directory of mode 0700, with
+   its public key beside it (`.pub`, mode 0644). A key of another type
+   that the package can parse is accepted, so that an existing key may be
+   used. On Unix, govax refuses to start when the file can be read or
+   written by the group or others, with a message that names the file and
+   `chmod 600`, as sshd refuses. A key with a passphrase is refused. When
+   the listener starts, the console (or standard output, D.9) shows:
+
+   ```
+   %GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
+   -GOVAX-I-HOSTKEY, host key SHA256:...
+   ```
+
+   so that the operator can give users the fingerprint to compare.
+
+4. **Authentication** (requirement 3; A.1, A.3, A.5).
+
+   - Password and keyboard-interactive (one `Password:` prompt, with
+     echo off) are the only methods. `MaxAuthTries` is LGI_RETRY_LIM, 3.
+   - The username is trimmed and uppercased.
+   - The check runs on the connection's goroutine: `uaf.Load` of the
+     System's authorization file (no lock; A.1), `LoginRecord`'s checks,
+     then `uaf.CheckPassword`. Refused: an unknown account, DISUSER, a CLI
+     that is not DCL, no password, and AUTOLOGIN (from AUTHORIZE's
+     description; unconfirmed by a run). PWD_EXPIRED is not enforced, as
+     at the console (A.5).
+   - Every refusal gets the same reply, with no hint of the reason. An
+     unknown username is checked against a fixed hash, so that it costs
+     the same time as a known one.
+   - One Argon2id check runs at a time, across the server.
+   - A failed try waits 2 seconds before its reply (govax's choice).
+
+5. **Break-in detection and evasion** (requirement 3; A.4), VMS's rules
+   as the guide describes them, with one addition:
+
+   - **The source** is the client's address and the username, as VMS
+     counts a remote node and a remote username. Failures for unknown
+     usernames from one address are counted together, as one source.
+     VMS only raises an alarm for those; govax counts them toward
+     evasion too, because a network listener receives username sprays
+     (govax's choice).
+   - **The count and its expiry**: LGI_BRK_TMO from the first failure,
+     extended by LGI_BRK_TMO for each further one. A source whose count
+     exceeds LGI_BRK_LIM is refused for LGI_HID_TIM times a random number
+     from 1 to 1.5. While it is refused, its tries get the usual reply
+     after the usual delay, and no Argon2id check is made. A success does
+     not reset the count.
+   - **The parameters** are configuration keys, each validated and under
+     HELP CONFIGURATION KEYS, and reported by F$GETSYI:
+     `vax.sysgen.lgi_brk_lim` (5), `vax.sysgen.lgi_brk_tmo` (300
+     seconds), `vax.sysgen.lgi_hid_tim` (300 seconds; VMS's default is
+     unconfirmed), and `vax.sysgen.lgi_retry_lim` (3).
+   - The database lives in memory and is lost at shutdown. LGI_BRK_TERM,
+     LGI_BRK_DISUSER, security alarms, and SHOW INTRUSION are future
+     work.
+
+6. **The banner** (open question 3; A.6). SYS$ANNOUNCE's text is the SSH
+   banner (`BannerCallback`), shown where VMS shows it, before the
+   password is asked. The system loop keeps a copy for the listener: it
+   looks at the translation at most once a second, and when the
+   translation changes, it takes the text (reading the file through RMS
+   for the `@file` form). With no SYS$ANNOUNCE there is no banner. The
+   welcome and the last-login lines are unchanged.
+
+7. **Connection to login** (requirement 4; A.1, A.8).
+
+   - After `shell`, the connection's goroutine posts a login request
+     (the line and the username) with `System.PostLogin`, which is safe
+     from any goroutine and raises the wake-up. The system loop serves
+     requests when it polls for events: `BeginLogin`, then
+     `StartInteractive(line, login, JobRemote)`. The answer goes back on
+     a channel.
+   - **A refusal** (open question 2): the message
+     (`%LOGIN-F-EXQUOTA, maximum number of users exceeded - try again
+     later`, USEREXC, ACNTEXC, or `%SYSTEM-F-NOSLOT`) is written to the
+     session, the exit status is 1, and the connection closes. This
+     comes after authentication, as LOGINOUT checks the limits after the
+     password. During a shutdown a request is refused with
+     `%GOVAX-I-SHUTDOWN, the system is shutting down`.
+   - **The line** is sshline's: a `KeyLine` whose keys come from the
+     channel. `Size` is the pty's, updated by `window-change`, which
+     also raises the wake-up. `Type` is the pty's TERM; the unit stays a
+     VT100 (A.8), and TERM is passed to a host editor (D.10).
+   - **No pty**: the terminal has no echo (TT$M_NOECHO from the start,
+     through a new optional `Line` method that `startSession` reads), and
+     each LF that the line receives, or CR LF, becomes one CR. This is how
+     `ssh -T host < script` works.
+
+8. **Closing** (requirement 5; Decisions 13 and 14; A.7).
+
+   - **Logout and STOP/ID**: `closeLine` sends `exit-status` 0 and closes
+     the channel and the connection, after the output has gone.
+   - **A lost connection**: the line hangs up, and the process tree is
+     deleted with SS$_HANGUP, as today.
+   - **Keep-alives**: once logged in, `keepalive@openssh.com` every 30
+     seconds. After 3 go unanswered, the line hangs up (govax's choice,
+     OpenSSH's ClientAliveInterval and ClientAliveCountMax).
+   - **Idle**: `vax.multiuser.idle` minutes with no key typed. The line
+     writes `%GOVAX-W-IDLE, no input for n minutes; the connection is
+     closed` and hangs up. Output does not count as activity. The console
+     is never closed for being idle. VMS has no counterpart (govax's
+     choice).
+   - **Shutdown**: the listener is closed first, and connections not yet
+     logged in are closed. The order of Phase 145's Decision 7 follows.
+
+9. **A headless system** (open question 5; A.10). `--headless`, with
+   `--multiuser` and a port other than 0, starts a system with no console
+   session. Standard input is not read. No password is asked: no one
+   logs in at the console. Boot messages, the listening lines, and the
+   listener's events (logins, logouts, refusals, the start of an evasion),
+   each with a time stamp, go to standard output. SIGTERM, SIGHUP, and
+   SIGINT shut the system down as Decision 13 does, without questions.
+   Without `--headless`, standard input that is not a terminal is still
+   refused, and the message names `--headless`, so that a redirected
+   input never starts a server by accident. The operator's commands
+   (Phase 146, Decision 8) are no one's on a headless system until
+   Phase 150. In a system with a console, the listener's events are not
+   shown in this phase: the operator's terminal is not interrupted, and
+   Phase 150's operator messages are their place.
+
+10. **EDIT on a remote terminal** (requirement 6; Decision 11; open
+    question 4; A.9).
+
+    - **`internal/hostpty`**, a leaf package: open a pseudo-terminal,
+      start a command on it as its controlling terminal, and set its
+      size. It supports macOS and Linux. On other systems it reports that
+      pseudo-terminals are not supported. The tests' `openPTY` moves
+      there.
+    - **The relay** belongs to the line. sshline's line has a method that
+      runs a host program on a pseudo-terminal. While the program runs,
+      the channel's keys go to the program, not the Terminal; the
+      program's output goes to the channel; a window change sets the
+      pseudo-terminal's size; TERM is the client's. When the program
+      ends, the keys go back to the Terminal. If the line hangs up or the
+      process is deleted, the program's process group receives SIGHUP,
+      and SIGKILL 2 seconds later.
+    - **The wait**: EDIT runs the editor through `Context.Offload`, so the
+      process waits in the scheduler while the others run, and deletion
+      abandons the work and ends the editor.
+    - **The gate**: `TerminalLender` returns the session's lender when its
+      line can run a host program. On a remote terminal, EDIT needs
+      SYSPRV (the forced host gate) and such a line; otherwise it is
+      refused with `%VAX-E-NOTREMOTE`, as today. On Windows it is always
+      refused there, and USERS-GUIDE.md says so; ConPTY stays future
+      work. SPAWN/HOST stays refused on a remote terminal.
+    - **The console**: EDIT and a SPAWN/HOST that waits run offloaded
+      too, so the machine runs while the operator edits (Phase 146,
+      Decision 9's leftover).
+    - The spike comes first, as planned: `vi` through `hostpty` on both
+      systems. If the relay proves too difficult, EDIT stays refused on
+      remote terminals and the progress log says why.
+
+11. **Security** (requirement 7). Subtask 10 reviews, and records here:
+    the listener (pre-login limits, deadlines, the package's algorithm
+    defaults, refused requests); the host key and the authorization
+    file's handling; and what an unprivileged remote account can reach:
+    host files, SPAWN/HOST, EDIT, the operator's commands, DEBUG (off
+    until Phase 149), MOUNT of a host container file, privileged images
+    and $CMKRNL, F$CONFIG and SHOW CONFIGURATION, and resources (MAXJOBS,
+    PRCLM, the page file, CPU). Each gap is fixed in the subtask or
+    logged, by the program's rules.
+
+12. **Tests** (requirement 8; subtasks 2 to 9). sshline's own tests open
+    sockets, on a port the system picks, under `-race`, with the
+    package's own client:
+
+    - **Protocol**, with fake `Authenticate` and `Login`: the refused
+      channels and requests; the deadline; the caps.
+    - **Authentication and evasion**, with a fake clock: three tries;
+      the delay; the same reply for every refusal; an unknown username's
+      cost; the break-in counts, expiry, and evasion.
+    - **Integration**, with a `multitest` system in system mode: a login
+      and its welcome; a wrong password; a full system (EXQUOTA); a
+      hang-up in the middle of a command; two users at once; STOP/ID
+      closing a connection; the idle timeout and keep-alives with a short
+      interval; a shutdown with users logged in; no pty.
+    - **The import check.**
+
+## Answers to the open questions
+
+1. **Break-in values.** VMS's model and defaults: 5 failures, a window
+   of 300 seconds that grows with each failure, and evasion for 300
+   seconds times 1 to 1.5. Each is a `vax.sysgen.*` key. LGI_HID_TIM's
+   default is unconfirmed. Unknown usernames count per address, which is
+   govax's addition (D.5).
+2. **A refused login** is refused after authentication, in the session,
+   with LOGINOUT's message, and then the connection closes (D.7).
+3. **SYS$ANNOUNCE** is the SSH banner, before the password (D.6).
+4. **Windows**: EDIT on a remote terminal is refused with
+   `%VAX-E-NOTREMOTE`, as today, and USERS-GUIDE.md says so (D.10).
+5. **A headless system** needs `--headless`, logs to standard output,
+   and ends on a signal (D.9).
+
+## Questions for the review
+
+1. **Break-in evasion** (D.5): VMS's defaults, and counting unknown
+   usernames per address toward evasion. Agreed?
+2. **The idle timeout** (D.8): keys only, so that a long program with
+   output but no typing is still closed. Or should output count as
+   activity?
+3. **`--headless`** (D.9): an explicit option, rather than starting
+   headless whenever standard input is not a terminal. Agreed, and is the
+   name right?
+4. **The listener's events at the console** (D.9): not shown in this
+   phase, to leave the operator's typing alone until Phase 150. Or should
+   an evasion's start be written to the console now?
+5. **The console's EDIT and SPAWN/HOST** (D.10): offloaded in this
+   phase, since the remote EDIT needs the same mechanism?
+6. **AUTOLOGIN accounts** (D.4): refused over SSH?
 
 ## Subtasks
+
+Rewritten by the survey (2026-12-06), for the author's review. "D.n" is
+Part B's decision n. Each is one commit, tested, with the docs it
+touches.
 
 1. **Survey.** Read what Phases 144 to 146 left and the `ssh` package's
    server API. Settle the open questions. Rewrite the requirements as
    decisions. The author reviews the result.
-2. **`internal/sshline`, the server**, with the import check.
-3. **The host key.**
-4. **Authentication and its limits.**
-5. **Connection to login.**
-6. **Idle timeout, keep-alives, and closing.**
-7. **Tests over the loopback** with the package's own client, under
-   `-race`: a login, a wrong password, a full system, a hang-up in the
-   middle of a command, two users at once. Only this package's tests
-   listen, on a port that the system picks.
-8. **EDIT on a remote terminal.** First a spike that opens a
-   pseudo-terminal and runs `vi` through it on macOS and Linux. Then the
-   relay between the pseudo-terminal and the Line, with the terminal's
-   editing set aside and restored, the window size and its changes passed
-   on, the process waiting in the scheduler, and the editor ended when
-   the connection hangs up or the process is deleted. Without SYSPRV,
-   EDIT is refused. If the spike or the relay proves too difficult, EDIT
-   is refused on remote terminals, and the progress log says why.
-9. **The security review**, recorded in this doc.
-10. **Documents.** USERS-GUIDE.md: a section on running a multiuser system,
-    adding users with AUTHORIZE, connecting with an SSH client, and the
-    limits. VAX-VMS-INTERNALS.md: connections as lines. HELP. Each
-    follows `docs/planning/STYLE-GUIDE.md`.
-
-## Open questions for the survey
-
-1. How long is an address refused after repeated failures, and how many
-   failures start the refusal? Proposed values are logged as govax's
-   choice, unconfirmed against VMS's break-in evasion parameters.
-2. Does a refused login (user limit full) close the connection after the
-   banner, or after authentication fails with a message?
-3. What is shown before the welcome: SYS$ANNOUNCE in the SSH banner, or
-   at the start of the session?
-4. On Windows, is EDIT on a remote terminal left out (Phase 141, Future
-   work), and how is that reported?
-5. A headless system (carried forward from Phase 145, D.5 and its
-   review): `govax --multiuser port` with standard input that is not a
-   terminal, with no console session and ended only by a signal, for a
-   server started in the background. Phase 145 refuses it; this phase
-   decides how it starts, where its messages go, and how it is
-   documented.
+2. **`internal/sshline`, the server** (D.1, D.2). The `Server`, its
+   channels and requests, the deadline and the caps, and the import
+   check. Tests with fake `Authenticate` and `Login`.
+3. **The host key** (D.3). Made on first use, its mode checked, the
+   fingerprint shown.
+4. **Authentication and break-in evasion** (D.4, D.5). The two methods,
+   the account checks, the fixed hash, one check at a time, the delay;
+   the break-in database; the `vax.sysgen.lgi_*` keys, their HELP, and
+   F$GETSYI.
+5. **Connection to login** (D.6, D.7). `System.PostLogin` served by the
+   system loop; the refusals; the line, its size, window changes, and no
+   pty; the SYS$ANNOUNCE banner; cmd/govax starting the listener with
+   `--multiuser`'s address and the listening lines.
+6. **Closing** (D.8). Exit status, keep-alives, the idle timeout, and the
+   listener in the shutdown.
+7. **A headless system** (D.9). `--headless`, its log, and its signals.
+8. **Integration tests over the loopback** (D.12), under `-race`, each
+   case listed there.
+9. **EDIT on a remote terminal** (D.10). First the spike: `hostpty`, and
+   `vi` run through it on macOS and Linux. Then the relay, the offload,
+   the gate, and the console's EDIT and SPAWN/HOST offloaded. If the spike
+   or the relay proves too difficult, EDIT stays refused on remote
+   terminals, and the progress log says why.
+10. **The security review** (D.11), recorded in this doc.
+11. **Documents.** USERS-GUIDE.md: running a multiuser system, headless
+    too; adding users with AUTHORIZE; connecting with an SSH client and
+    checking the host key's fingerprint; break-in evasion and the limits;
+    EDIT on a remote terminal. VAX-VMS-INTERNALS.md: connections as
+    lines, and break-in evasion. HELP. Each follows
+    `docs/planning/STYLE-GUIDE.md`.
 
 ## Hands-on checks by the author
 
@@ -151,6 +576,7 @@ it.
 - Logging in with real SSH clients (OpenSSH on macOS and Linux, PuTTY or Windows OpenSSH): the host key prompt, a wrong password, the welcome, and a window resize.
 - EDIT through the pseudo-terminal for an account with SYSPRV: the editor's display, resizing, and the return to DCL.
 - Two or more people logged in at once from different machines, if the author can arrange it.
+- A headless system (D.9) started in the background, its log, and its end on a signal.
 
 ## Out of scope
 
@@ -160,7 +586,8 @@ it.
 
 ## Where things stand
 
-Not started. Next: subtask 1, the survey.
+Subtask 1's survey is drafted (Parts A and B) and waits for the author's
+review of the six questions. Next: the review, then subtask 2.
 
 ## Progress log
 
@@ -171,3 +598,18 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — "Hands-on checks by the author" added: what the
   author, who offered to test as an end user, is to confirm where
   automated tests cannot.
+- **2026-12-06** — Subtask 1, the survey, drafted (Parts A and B). The
+  machine side is ready: a driven `KeyLine` like the console's
+  `hostKeyLine`, `StartInteractive`, and `completeInteractive` closing the
+  line. Missing: a way for a connection's goroutine to ask the system
+  loop for a login (D.7's `PostLogin`), since `BeginLogin` and
+  `System.Authorization` are the machine's; the password check reads the
+  file itself, safely, because saves are atomic renames (A.1). One
+  Argon2id check takes about 25 ms and 64 MiB here (A.3). Break-in
+  evasion follows the *Guide to System Security*'s LGI_ rules (A.4, D.5).
+  EDIT's pseudo-terminal is low risk: the tests already open one without
+  cgo on macOS and Linux, and Phase 146's offload supplies the wait (A.9).
+  A headless system needs an explicit `--headless` (D.9). The plan's
+  requirements and open questions are replaced by Part B and its answers;
+  the subtasks are rewritten (eleven, with headless and the integration
+  tests their own).
