@@ -246,6 +246,9 @@ func (env *Environment) processRundown() {
 		env.releaseChannel(c)
 	}
 
+	// The book's step 7, before step 8 deallocates the devices.
+	env.dismountJobVolumes()
+
 	env.deallocateAll(uint32(registers.Kernel))
 	env.releaseLocks()
 

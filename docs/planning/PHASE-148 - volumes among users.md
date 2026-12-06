@@ -1,7 +1,7 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Subtasks 1 to 6 done 2026-12-06;
-subtask 7 next.
+**Status:** planned 2026-12-05. Subtasks 1 to 7 done 2026-12-06;
+subtask 8 next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -472,7 +472,7 @@ decision n. Each is one commit, tested, with the docs that it touches.
 5. **The label's logical name by kind** (D.5). (done 2026-12-06)
 6. **DISMOUNT and shared counts** (D.6). (done 2026-12-06)
 7. **The end of a job** (D.7): logout, hang-up, STOP, and the idle
-   timeout, with files open.
+   timeout, with files open. (done 2026-12-06)
 8. **ALLOCATE and DEALLOCATE** (D.8), and `$DALLOC`'s refusal of a
    mounted device.
 9. **SHOW DEVICE and `$GETDVI`** (D.9).
@@ -520,12 +520,11 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 6 are done (2026-12-06). MOUNT makes each kind of
+Subtasks 1 to 7 are done (2026-12-06). MOUNT makes each kind of
 volume, allocates a private volume's device, and only the processes a
 volume is mounted for reach it, and see its DISK$label name. DISMOUNT
 follows the kinds, and a shared volume ends with its last job's
-DISMOUNT. Nothing yet dismounts a job's volumes when the job ends.
-Next: subtask 7, the end of a job.
+DISMOUNT or its end. Next: subtask 8, ALLOCATE and DEALLOCATE.
 
 ## Progress log
 
@@ -645,3 +644,17 @@ Next: subtask 7, the end of a job.
   `SS$_DEVNOTMOUNT` before any privilege is asked. HELP DISMOUNT
   describes the kinds. Tests: `TestDismountKinds` in
   `internal/multitest/mount_test.go`.
+- **2026-12-06** — Subtask 7 done. `processRundown` calls
+  `dismountJobVolumes` (`corevms/volumes.go`) after the process's
+  files and channels are closed and before its devices are deallocated
+  (the book's steps 7 and 8). A job's master leaves every shared or
+  private volume of its job (`MountsOf`, `Leave` forced, so a file
+  still open doesn't stop it); a subprocess leaves only a private
+  volume it owns, one on a device it had allocated itself. A private
+  volume's device loses MOUNT's allocation, and the DISK$label name
+  goes from the job's table. Logout, a hang-up, STOP, and the idle
+  timeout (a hang-up) all delete the process, so all take this path.
+  Tests: `TestJobEndVolumes` in `internal/multitest/mount_test.go`
+  (LOGOUT with a file open, a hang-up of a shared volume's last job,
+  and the operator's STOP); the subprocess's case waits for ALLOCATE
+  (subtask 8).

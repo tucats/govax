@@ -1,8 +1,12 @@
 package corevms
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 
+	"github.com/tucats/govax/internal/lnm"
+	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -130,4 +134,78 @@ func (env *Environment) VolumeReach(device string) uint32 {
 	}
 
 	return 0
+}
+
+// dismountJobVolumes is process deletion's step 7 (the Internals book,
+// chapter 22: "all process private volumes" are dismounted), as govax
+// keeps volumes by job (Decision 7). It runs after the process's files
+// are closed, and before its devices are deallocated.
+//
+// When the process is its job's master, the job ends: each private
+// volume the job owns is dismounted, and the job leaves each shared
+// volume it mounted, which is dismounted too if no job is left. A file
+// still open on a volume that ends (another process's) doesn't stop it:
+// the volume's headers are written first, as at govax's end. Group and
+// system volumes are left alone.
+//
+// A subprocess ends only the private volumes on devices it allocated
+// itself, which it owns; its job's other volumes stay the job's.
+//
+// The volume's DISK$label name goes from the job's table, if it names
+// the device still. (A master's job table goes with its job anyway.)
+func (env *Environment) dismountJobVolumes() {
+	if env.Mounts == nil {
+		return
+	}
+
+	p := env.Process
+	job := env.JobMaster()
+	master := p.Owner == 0 && job == p.PID
+
+	for _, device := range env.Mounts.MountsOf(job) {
+		o, _ := env.Mounts.Ownership(device)
+		if !master && (o.Kind != rms.MountPrivate || o.Owner != p.PID) {
+			continue
+		}
+
+		label, _ := env.Mounts.VolumeLabel(device)
+
+		dismounted, err := env.Mounts.Leave(device, job, true)
+		if err != nil {
+			continue
+		}
+
+		env.deleteVolumeName(label, device)
+
+		if dismounted && o.Kind == rms.MountPrivate {
+			if d, found := env.Devices.Find(device); found && d.Allocated() && d.AllocMode == uint32(registers.Executive) {
+				d.Deallocate()
+			}
+		}
+
+		if env.cpu != nil && env.cpu.DebugEnabled(registers.DebugProcess) {
+			fmt.Fprintf(env.cpu.DebugWriter(), "DEBUG(PROCESS): %08X's rundown left the %s volume on %s (dismounted %t)\n",
+				p.PID, o.Kind, device, dismounted)
+		}
+	}
+}
+
+// deleteVolumeName deletes DISK$label from the process's job table if it
+// names device: what DISMOUNT of a shared or private volume deletes.
+func (env *Environment) deleteVolumeName(label, device string) {
+	label = strings.ToUpper(strings.TrimSpace(label))
+	table := env.Logicals.JobTableName
+
+	if label == "" || table == "" {
+		return
+	}
+
+	name := "DISK$" + label
+
+	e, err := env.Logicals.Translate(table, name, lnm.Executive, 0)
+	if err != nil || e.Mode != lnm.Executive || len(e.Equivalences) == 0 || e.Equivalences[0].Value != "_"+device+":" {
+		return
+	}
+
+	_, _ = env.Logicals.Delete(table, name, lnm.Executive)
 }

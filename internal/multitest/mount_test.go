@@ -564,3 +564,99 @@ func TestDismountKinds(t *testing.T) {
 		t.Errorf("MDA1 is still allocated, to %08X", pid)
 	}
 }
+
+// TestJobEndVolumes: a job's end leaves its volumes (Decision 7). ALICE
+// logs out with a file open on her private volume: it is dismounted and
+// its device deallocated, and her job leaves the shared volume, which
+// BOB's job keeps. BOB's line hangs up: the shared volume, its last job
+// gone, is dismounted. CAROL's process is stopped by the operator: her
+// private volume goes too. The operator's group volume stays.
+func TestJobEndVolumes(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	carol := corevms.UserAccount{Name: "CAROL", UIC: 0o300<<16 | 0o1}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob, carol}})
+	defineRAMDisks(t, s, 4)
+
+	if out := s.Dispatch("MOUNT/GROUP MDA4: GRP"); strings.Contains(out, "-F-") || strings.Contains(out, "-E-") {
+		t.Fatalf("MOUNT/GROUP: %s", out)
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	c, err := s.Login("CAROL")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MOUNT MDA1: APRIV", "MOUNT/SHARE MDA2: SHR")
+	c.Type("MOUNT MDA3: CPRIV")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s\n%s", err, a.Transcript(), c.Transcript())
+	}
+
+	b.Type("MOUNT/SHARE MDA2: SHR")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, b.Transcript())
+	}
+
+	a.Type("OPEN/WRITE F MDA1:[000000]OPEN.TXT", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	if _, mounted := s.C.RTL.Mounts.Ownership("MDA1"); mounted {
+		t.Errorf("ALICE's private MDA1 is still mounted after her LOGOUT:\n%s", a.Transcript())
+	}
+
+	if pid := allocatedTo(t, s, "MDA1"); pid != 0 {
+		t.Errorf("MDA1 is still allocated, to %08X", pid)
+	}
+
+	if o := ownership(t, s, "MDA2"); !slices.Equal(o.Jobs, []uint32{b.Env.Process.PID}) {
+		t.Errorf("MDA2 after ALICE's LOGOUT: %+v, want BOB's job alone", o)
+	}
+
+	b.HangUp()
+
+	if err := s.Run(); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, mounted := s.C.RTL.Mounts.Ownership("MDA2"); mounted {
+		t.Error("the shared MDA2 is still mounted after its last job's hang-up")
+	}
+
+	op, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	op.Type("STOP/IDENTIFICATION=" + hex8(c.Env.Process.PID))
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	if _, mounted := s.C.RTL.Mounts.Ownership("MDA3"); mounted {
+		t.Errorf("CAROL's private MDA3 is still mounted after STOP:\n%s", op.Transcript())
+	}
+
+	if o := ownership(t, s, "MDA4"); o.Kind != rms.MountGroup {
+		t.Errorf("the group volume: %+v", o)
+	}
+}
