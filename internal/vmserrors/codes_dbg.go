@@ -54,6 +54,7 @@ const (
 	dbgNoSucc
 	dbgNoNxtLin
 	dbgNotCurPC
+	dbgSysDebug
 )
 
 // DBG facility status codes.
@@ -217,6 +218,12 @@ const (
 	// at an address other than the PC's. Its text is two lines, the second
 	// after a tab, as VMS's.
 	DBG_NOTCURPC = DBGFacility<<FacilityPosition | dbgNotCurPC<<MessagePosition | StatusInfo
+	// DBG_SYSDEBUG is govax's hint, shown after DBG_SYNTAX when a process's
+	// debugger is given one of the machine debugger's commands: its
+	// argument names the command, which SYSDEBUG has
+	// (docs/planning/PHASE-149 - debugger in any process.md, Decision 3).
+	// VMS has no such message; this one is govax's.
+	DBG_SYSDEBUG = DBGFacility<<FacilityPosition | dbgSysDebug<<MessagePosition | StatusInfo
 )
 
 func init() {
@@ -267,6 +274,7 @@ func init() {
 	DefineMessage(DBG_NOALTERSP, DBGFacility, "NOALTERSP", "deposit into register 14 (stack pointer) not allowed")
 	DefineMessage(DBG_NOSUCC, DBGFacility, "NOSUCC", "logical successor not defined")
 	DefineMessage(DBG_NONXTLIN, DBGFacility, "NONXTLIN", "next line for source display not defined")
+	DefineMessage(DBG_SYSDEBUG, DBGFacility, "SYSDEBUG", "'!S' is a SYSDEBUG command")
 	DefineMessage(DBG_NOTCURPC, DBGFacility, "NOTCURPC", "target of EXAMINE/OPERANDS is not the current PC \n\tresults may be unexpected")
 	DefineMessage(DBG_NOSOURCEDIR, DBGFacility, "NOSOURCEDIR", "no source directory search list is in effect")
 }

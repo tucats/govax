@@ -1,7 +1,7 @@
 # Phase 149 — Multiuser: the debugger in any process
 
-**Status:** started 2026-12-06. Subtask 1, the survey, is done and
-reviewed; next is subtask 2.
+**Status:** started 2026-12-06. Subtasks 1 and 2 are done; next is
+subtask 3.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -331,7 +331,8 @@ author accepted them on 2026-12-06 (see "The review").
    the session's state and a target interface, with the machine target as
    today's. Each machine command marked by its class and refused for a
    process target with the SYSDEBUG hint. The six machine hooks kept per
-   target. Single-user behavior unchanged; the oracle held.
+   target. Single-user behavior unchanged; the oracle held. (done
+   2026-12-06)
 3. **The monitor** (Decision 5). The run control as a per-instruction
    state machine, driven by the machine debugger's run loop. Single-user
    behavior unchanged; the oracle and every run-control test held. This is
@@ -430,9 +431,10 @@ it.
 
 ## Where things stand
 
-Subtask 1 is done: the command classification, twelve decisions, and
-the subtasks rewritten from them, all accepted in the author's review.
-Next: subtask 2, a session and its target.
+Subtasks 1 and 2 are done: the command classification and twelve
+decisions, accepted in the author's review; a session and its target,
+with the machine's commands refused for a process target. Next: subtask
+3, the run control.
 
 ## Progress log
 
@@ -487,3 +489,41 @@ Next: subtask 2, a session and its target.
   end-to-end tests (the warning) hold it; checked by hand with a built
   govax as well. USERS-GUIDE.md, HELP LOGOUT, AUTHORIZE, and STARTUP,
   UAFHELP, VAX-VMS-INTERNALS.md, DEVIATIONS.md, and PLAN.md say so.
+- **2026-12-06** — Subtask 2, a session and its target. The session is
+  the `Debugger` type as it was (its state and commands; renaming it
+  would touch every method and buy nothing), now with a `Target`
+  (`target.go`): `Process()` (nil for the machine, whose process is
+  process 1, whichever Environment that is after a VMINIT) and
+  `System()`. `New` is `NewSession` on `MachineTarget()`, so single-user
+  govax is unchanged.
+  - **Each session binds a copy of the grammar** (`dcl.Grammar.
+    WithOwnHandlers`), since `Bind` closures capture the session: two
+    sessions on one grammar would otherwise replace each other's
+    handlers. cmd/govax's check of a system volume's debug.dcl reads the
+    session's copy (`Grammar.Bound` is new, for the class test).
+  - **The classes** are two tables in `classes.go`: `machineCommands`
+    (a syntax the machine has whole, or the qualifiers that make a
+    program's command the machine's: SET and CANCEL BREAK/FAULT, SHOW
+    SYMBOL/ALL and /SYSTEM, EXAMINE/PTE) and `programCommands`; bare
+    SHOW of a register is the program's for R0 through PC
+    (`programRegisters`) and the machine's for a privileged register.
+    `TestCommandsClassed` holds every bound command to one class, so a
+    command added later must be classed.
+  - **The refusal** is made in `Dispatcher.Dispatch` after the parse, for
+    a target that isn't the system: `%DEBUG-E-SYNTAX` naming the word as
+    typed (the verb, the keyword after SET/SHOW/CANCEL, or the
+    qualifier), then the new `%DEBUG-I-SYSDEBUG, 'SHOW TB' is a SYSDEBUG
+    command`, which names the verb and keyword (and qualifier) as typed.
+  - **The hooks** are `machine.DebugHooks` (the six of them, one struct),
+    kept by process (`Machine.SetDebugHooks`; process 1's under nil). A
+    condition goes to the hooks of the process it happened in
+    (`routeConditions`, set on process 1's Environment at its creation
+    and on another's when a session takes it). An expression's names are
+    those of the session running a command (`FocusDebugger`, set by
+    `Debugger.Dispatch`), so the machine debugger's names stay its own
+    after SET PROCESS.
+  `TestMachineCommandRefused` (a session on a stand-in target without
+  the machine's commands), `TestMachineDebuggerHasMachineCommands`,
+  `TestSessionsHaveTheirOwnBindings`, `TestCommandsClassed`, and
+  `TestWithOwnHandlers` hold it; the oracle and every debugger, console,
+  and cmd/govax test pass unchanged.

@@ -160,9 +160,11 @@ func installDebuggerGrammar(c *console.Console, files grammarFiles) error {
 		return err
 	}
 
-	debugger.Install(c, grammar)
+	// The session binds a copy of the grammar of its own, which is what
+	// is checked.
+	d := debugger.Install(c, grammar)
 
-	if files.unusable("debug.dcl", origin, grammar) {
+	if files.unusable("debug.dcl", origin, d.Dispatcher.Grammar) {
 		if grammar, err = files.builtinGrammar("debug.dcl"); err != nil {
 			return err
 		}

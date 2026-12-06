@@ -119,6 +119,13 @@ func (d *Dispatcher) Dispatch(line string) error {
 		return d.parseError(line, err)
 	}
 
+	// The machine's commands are the machine target's alone (classes.go).
+	if !d.Debugger.system() {
+		if word, command, ok := machineOnly(r, line); ok {
+			return d.refuseMachineCommand(word, command)
+		}
+	}
+
 	return d.Grammar.Dispatch(r)
 }
 

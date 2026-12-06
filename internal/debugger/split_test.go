@@ -254,8 +254,7 @@ func TestGrammarSplit(t *testing.T) {
 func TestNoCommandWithoutHandler(t *testing.T) {
 	c, _ := consoletest.New(t)
 	c.Dispatcher = console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
-	g := consoletest.DebugGrammar(t)
-	debugger.Install(c, g)
+	g := debugger.Install(c, consoletest.DebugGrammar(t)).Dispatcher.Grammar
 
 	if unhandled := g.Unhandled(); len(unhandled) > 0 {
 		t.Errorf("commands with no handler: %v", unhandled)

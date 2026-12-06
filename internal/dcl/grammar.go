@@ -1,6 +1,9 @@
 package dcl
 
-import "sort"
+import (
+	"maps"
+	"sort"
+)
 
 // ValueType identifies the kind of value a parameter or qualifier accepts,
 // matching dclrtl.h's DCL_ANY/DCL_NAME/DCL_STRING/DCL_INTEGER/DCL_KEYWORD
@@ -578,6 +581,31 @@ func (g *Grammar) Verbs() (names []string, alias []bool) {
 // the Dispatch call is made, at which point an error is returned.
 func (g *Grammar) Bind(name string, h Handler) {
 	g.handlers[upcase(name)] = h
+}
+
+// WithOwnHandlers returns a copy of g that shares its verbs, syntaxes,
+// and types (which a parse only reads) but has a handler table of its
+// own, starting with g's bindings. Two front ends that bind the same
+// grammar's names to handlers of their own (two debugger sessions, each
+// a process's) each take a copy, so neither's Bind replaces the other's.
+func (g *Grammar) WithOwnHandlers() *Grammar {
+	c := *g
+	c.handlers = maps.Clone(g.handlers)
+
+	return &c
+}
+
+// Bound returns, sorted, the names that handlers are bound to (Bind).
+func (g *Grammar) Bound() []string {
+	names := make([]string, 0, len(g.handlers))
+
+	for name := range g.handlers {
+		names = append(names, name)
+	}
+
+	sort.Strings(names)
+
+	return names
 }
 
 // Missing returns, sorted, the names that handlers are bound to (Bind)

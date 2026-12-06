@@ -18,17 +18,18 @@ import (
 // as the VMS debugger shows "DBG> ".
 const Prompt = "DBG> "
 
-// Debugger is one debugger: the state of a session and the commands that
-// act on it. It works on a Console's machine, and implements
-// machine.Debugger so that the console can start it and route command
-// lines to it.
-//
-// Subtasks of docs/planning/PHASE-42.md move the rest of the debugging state here
-// (the breakpoints, the step mode, the radix) as they move the commands.
+// Debugger is one debugger session: the state of a session and the
+// commands that act on it, working on its target (target.go). It works on
+// a Console's machine, and implements machine.Debugger so that the
+// console can start it and route command lines to it.
 type Debugger struct {
 	// Machine is the machine this debugger works on. Its output (the
 	// console's) is the debugger's too.
 	Machine *machine.Machine
+
+	// target is what the session's commands work on: the machine, or one
+	// process (target.go).
+	target Target
 
 	// Console is the console the debugger is installed in.
 	Console Console
@@ -269,27 +270,44 @@ type Console interface {
 	ReadDebuggerReply(prompt string) (line string, ok bool)
 }
 
-// New returns a debugger for the console c's machine, with its commands
-// bound to grammar g (parsed from debug.dcl).
+// New returns the machine debugger for the console c's machine, with its
+// commands bound to grammar g (parsed from debug.dcl).
 func New(front Console, g *dcl.Grammar) *Debugger {
+	return NewSession(front, g, MachineTarget())
+}
+
+// NewSession returns a debugger session on target t, with its commands
+// bound to a copy of grammar g of its own (so that another session's
+// bindings don't replace its), and its hooks the machine's for t's
+// process.
+func NewSession(front Console, g *dcl.Grammar, t Target) *Debugger {
 	c := front.DebugMachine()
 	d := &Debugger{
-		Machine: c, Console: front, StepMode: StepOver,
+		Machine: c, Console: front, target: t, StepMode: StepOver,
 		symbolic: machine.SymbolicDefault(), inputRadix: 16, outputRadix: 16,
 		languageRadix: 16, modes: defaultDisplayModes(),
 	}
-	d.Dispatcher = newDispatcher(d, g)
+	d.Dispatcher = newDispatcher(d, g.WithOwnHandlers())
 	d.output.terminal = true
 	d.installOutput()
-	c.OnUnhandled = d.onUnhandled
-	c.OnSignal = d.onSignal
-	c.DebugBuiltins = d.builtinSymbol
-	c.DebugRegister = d.scopeRegister
-	c.DebugScoped = d.scopedName
-	c.DebugNames = d.compilerName
+	c.SetDebugHooks(t.Process(), &machine.DebugHooks{
+		OnUnhandled: d.onUnhandled,
+		OnSignal:    d.onSignal,
+		Builtins:    d.builtinSymbol,
+		Register:    d.scopeRegister,
+		Scoped:      d.scopedName,
+		Names:       d.compilerName,
+	})
 
 	return d
 }
+
+// Target is what the session works on.
+func (d *Debugger) Target() Target { return d.target }
+
+// system reports whether the session's target is the machine, whose
+// commands only it has.
+func (d *Debugger) system() bool { return d.target.System() }
 
 // Install creates a debugger for front, as New does, and makes it the one
 // the console starts. cmd/govax calls it once at start-up. The debugger
@@ -413,6 +431,9 @@ func (d *Debugger) Dispatch(line string) error {
 	if d.procDepth == 0 {
 		d.logInput(line)
 	}
+
+	// The names its expressions know are this session's.
+	defer d.Machine.FocusDebugger(d.target.Process())()
 
 	return d.Dispatcher.Dispatch(line)
 }

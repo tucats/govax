@@ -83,10 +83,7 @@ type Machine struct {
 	// sets from its language.
 	FieldDots bool
 
-	// DebugNames, when set, is the Evaluator's Names: the debugger's names for what a
-	// program's symbols don't say (docs/planning/PHASE-85, subtask 10). Nil for none.
-	DebugNames func(name string) (uint32, bool)
-	Verbose    bool
+	Verbose bool
 
 	// Trace matches vax.console.disasm (SET TRACE/NOTRACE, SHOW TRACE):
 	// whether EXEC/GO/CALL/RUN disassemble each instruction as they execute
@@ -234,26 +231,14 @@ type Machine struct {
 	// internal/respath's own doc comment.
 	Paths *respath.Resolver
 
-	// OnUnhandled, when set, is told of every condition no handler
-	// continued, before VMS's catch-all acts on it. Returning true pauses
-	// the program there. The debugger sets it (docs/planning/PHASE-42.md, subtask 5).
-	OnUnhandled func(UnhandledException) bool
-
-	// OnSignal, when set, is told of every condition as it starts being
-	// dispatched to the program's handlers, handled or not. The debugger
-	// uses it for SET BREAK/EXCEPTION.
-	OnSignal func(UnhandledException)
-
-	// DebugBuiltins, when set, resolves the debugger's built-in symbols in
-	// expressions (%CURLOC, %CURVAL, "^", "\\", ...; Evaluator.Builtins).
-	// The debugger sets it (docs/planning/PHASE-42.md, subtask 20).
-	DebugBuiltins func(name string) (uint32, bool, error)
-
-	// DebugRegister and DebugScoped, when set, are the evaluator's
-	// Register and Scoped hooks: the registers and names of the call
-	// level the debugger's SET SCOPE chose (Phase 89).
-	DebugRegister func(name string) (uint32, bool, error)
-	DebugScoped   func(name string) (string, bool)
+	// debugHooks are each debugger session's hooks (DebugHooks), by the
+	// process it debugs: the machine debugger's under process 1's key,
+	// nil, whichever Environment process 1 is after a VMINIT
+	// (docs/planning/PHASE-149 - debugger in any process.md, Decision 1).
+	// debugFocus is the process whose session is running a command now
+	// (FocusDebugger), nil for process 1's.
+	debugHooks map[*corevms.Environment]*DebugHooks
+	debugFocus *corevms.Environment
 
 	// processOne is process 1, the console's own (newRTL), and
 	// processOneLogicals its logical names, which outlive it: made once,
@@ -628,19 +613,8 @@ func (m *Machine) newRTL() *corevms.Environment {
 	}
 
 	// A condition nobody handled goes to the debugger first, if there is
-	// one that wants it. The hook reads c.OnUnhandled each time, so a
-	// debugger installed later still gets it.
-	env.OnSignal = func(u corevms.UnhandledCondition) {
-		if m.OnSignal != nil {
-			m.OnSignal(UnhandledException{Condition: u.Condition, PC: u.PC, Preceding: u.Preceding, Message: u.Message, Stop: u.Stop})
-		}
-	}
-
-	env.OnUnhandled = func(u corevms.UnhandledCondition) bool {
-		return m.OnUnhandled != nil && m.OnUnhandled(UnhandledException{
-			Condition: u.Condition, PC: u.PC, Preceding: u.Preceding, Message: u.Message, Stop: u.Stop,
-		})
-	}
+	// one that wants it (debughooks.go).
+	m.routeConditions(env, nil)
 
 	return env
 }
@@ -697,14 +671,18 @@ func (m *Machine) withKernelMode(fn func() error) error {
 // Evaluator returns an Evaluator bound to this console's symbol table,
 // radix, and current deposit address.
 func (m *Machine) Evaluator() *Evaluator {
+	// A name the debugger knows is the session's that is running a
+	// command (debughooks.go).
+	hooks := m.focusedHooks()
+
 	return &Evaluator{
 		Symbols: m.Symbols, Radix: m.Radix, Here: m.DepositAddr, Mem: m.Mem, CPU: m.CPU,
 		FieldDots: m.FieldDots,
-		Names:     m.DebugNames,
+		Names:     hooks.Names,
 		Debug:     imageNames{m: m},
-		Builtins:  m.DebugBuiltins,
-		Register:  m.DebugRegister,
-		Scoped:    m.DebugScoped,
+		Builtins:  hooks.Builtins,
+		Register:  hooks.Register,
+		Scoped:    hooks.Scoped,
 		Load: func(addr uint32) (uint32, error) {
 			v, err := m.loadSized(addr, SizeLongword)
 			if err != nil {
