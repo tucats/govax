@@ -335,6 +335,14 @@ func (env *Environment) startLogin(req CreateRequest, l *Login) (*Environment, u
 
 	child.LogIn(l)
 
+	// The account's priority is the process's base priority, the
+	// scheduler's too: $CREPRC put the process there at the base it was
+	// asked for, which a login's request leaves out (0). A batch job's is
+	// then its queue's.
+	if err := env.sched.SetBasePriority(handle(child), int(child.Process.BasePriority)); err == nil {
+		env.requestReschedule()
+	}
+
 	p := child.Process
 	p.Name = req.Name
 	p.CreateFlags = req.Flags

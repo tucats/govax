@@ -589,7 +589,7 @@ with the docs it touches.
 8. **SPAWN/HOST programs** (D.9). Jobs with owners, each DCL polling
    its own; no host output through process 1's Shell in the loop;
    programs killed with their owner. (done 2026-12-06)
-9. **The fairness test** (D.10).
+9. **The fairness test** (D.10). (done 2026-12-06)
 10. **Documents.** USERS-GUIDE.md (which commands an ordinary user may
     give in multiuser mode, and why; `vax.command.slice` and slow hosts),
     HELP CONFIGURATION KEYS,
@@ -633,7 +633,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 8 are done (2026-12-06). Next: subtask 9, the fairness test.
+Subtasks 1 to 9 are done (2026-12-06). Next: subtask 10, the documents.
 
 Found in subtask 3, for later:
 
@@ -645,7 +645,8 @@ Found in subtask 3, for later:
 - DCL yields use no quantum, so a session boosted by its terminal read keeps
   its boost through a long command's yields: two such sessions take turns
   ahead of a process of lower priority. Subtask 9's fairness test is the place
-  to look at it.
+  to look at it. *(Settled in subtask 9: each slice given up costs a priority,
+  as a quantum's end does, so the boost wears off in six slices.)*
 
 Follow-ups outside this phase, from A.8:
 
@@ -828,3 +829,25 @@ Follow-ups outside this phase, from A.8:
   program still running when the operator's session ends is killed (its
   process id checked on the host). Both fail without the change. Every other
   test is unchanged.
+- **2026-12-06** — Subtask 9, the fairness test (`multitest/fairness_test.go`).
+  ALICE runs a COPY of 300 files and then a PL/I compile; BOB types SHOW TIME
+  during each; CAROL runs a DCL loop throughout, so that someone always wants
+  the CPU (a command gives it up only then, and the harness looks at the
+  scripts only when it does). During the COPY, BOB's command is done within
+  128 of ALICE's files of his typing it (64 yield points per slice, at least
+  one per file, and twice that for room), well before the COPY ends; during
+  the compile, it is done while ALICE's work is still held at its gate. With
+  the yields disabled, BOB waits for the whole COPY. On the boost left from
+  subtask 3: a yield that gives the CPU up puts the process back in its queue,
+  and the next choice of it lowers its priority by one, as at a quantum's end
+  (`sched.Reschedule`), so a session's terminal-read boost wears off one step
+  per slice (10, 9, 8, 7, 6 over ALICE's COPY) and nothing renews it. That is
+  VMS's rule with a slice for a quantum; the test holds the sequence to it.
+  Found and fixed on the way: an interactive session's process was scheduled
+  at base priority 0. `startLogin` created it through $CREPRC with no base
+  priority, and `LogIn` set the account's priority (4) in the process record,
+  which SHOW PROCESS reads, but not in the scheduler, so a batch job (which
+  sets its queue's) or a created process at 4 would have run ahead of every
+  session. `startLogin` now sets the scheduler's base to the account's, as
+  batch.go already did for a queue's (`TestSessionBasePriority`). Every
+  other test is unchanged.
