@@ -1,7 +1,7 @@
 # Phase 149 — Multiuser: the debugger in any process
 
-**Status:** started 2026-12-06. Subtask 1, the survey, is written and
-awaits the author's review.
+**Status:** started 2026-12-06. Subtask 1, the survey, is done and
+reviewed; next is subtask 2.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -185,8 +185,8 @@ the machine's by that alone. "Another process's context" is SET PROCESS.
 
 ## Decisions
 
-These settle the proposed requirements and the open questions. They
-await the author's review (see "Questions for the author's review").
+These settle the proposed requirements and the open questions. The
+author accepted them on 2026-12-06 (see "The review").
 
 1. **One debugger, two targets.** The commands and their state become a
    session (`Session`), and what the commands work on becomes a target:
@@ -325,8 +325,8 @@ await the author's review (see "Questions for the author's review").
 1. **Survey.** Read `internal/debugger`, `debug.dcl`, and
    `machine/export.go`. Class every command and qualifier in a table in
    this doc. Choose how single-user DEBUG keeps the machine's commands.
-   Settle the open questions. The author reviews the result. (Survey
-   written 2026-12-06; the review is pending.)
+   Settle the open questions. The author reviews the result. (done
+   2026-12-06)
 2. **A session and its target** (Decisions 1–3). `Debugger` split into
    the session's state and a target interface, with the machine target as
    today's. Each machine command marked by its class and refused for a
@@ -349,8 +349,8 @@ await the author's review (see "Questions for the author's review").
    checks, the system loop's stop and resume, the console's terminal as
    the session's I/O, and the run loop's polls in a multiuser system.
 7. **DEBUG after Ctrl/Y** (Decision 11). The interrupted image's
-   registers from beneath the AST, and CONTINUE or GO resuming it. If
-   this proves large, it moves to future work, and the doc says so.
+   registers from beneath the AST, and CONTINUE or GO resuming it. The
+   author wants it in this phase (the review, question 5).
 8. **Multiuser tests.** Two users debugging two images at once on
    virtual lines, with a third user unaffected. Every oracle session
    replayed in a session's process debugger. Protection: an ordinary
@@ -394,6 +394,19 @@ await the author's review (see "Questions for the author's review").
 5. **DEBUG after Ctrl/Y** (Decision 11, subtask 7): in this phase, or
    future work?
 
+## The review (2026-12-06)
+
+The author agreed to every proposed answer:
+
+1. **Eventpoints**: boundary checks, made per process (Decision 4).
+2. **SYSDEBUG**: the system is frozen at its prompt and runs during its
+   GO, STEP, and CALL (Decision 8).
+3. **GO address and CALL routine** stay in DEBUG, confined to the
+   process (Decision 10).
+4. **A single-user subprocess's DEBUG** is the process debugger
+   (Decision 2).
+5. **DEBUG after Ctrl/Y** is in this phase (subtask 7).
+
 ## Hands-on checks by the author
 
 The author offered (2026-12-05) to test as an end user what automated
@@ -417,10 +430,9 @@ it.
 
 ## Where things stand
 
-Subtask 1's survey is written: the command classification, twelve
-decisions, and the subtasks rewritten from them. Next: the author's
-review of the decisions and of the five questions above, then subtask
-2.
+Subtask 1 is done: the command classification, twelve decisions, and
+the subtasks rewritten from them, all accepted in the author's review.
+Next: subtask 2, a session and its target.
 
 ## Progress log
 
@@ -443,3 +455,6 @@ review of the decisions and of the five questions above, then subtask
   as code without an image, leaving GO address and CALL routine to the
   process debugger as on VMS (Decision 10). Both are among the
   questions for the author's review.
+- **2026-12-06** — The author's review: every proposed answer agreed,
+  and DEBUG after Ctrl/Y (subtask 7) kept in this phase. Subtask 1 is
+  done.
