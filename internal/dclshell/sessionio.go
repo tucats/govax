@@ -65,6 +65,11 @@ func (c *Interpreter) atConsole() bool {
 	return t == nil || t.IsConsole(c.RTL.System)
 }
 
+// Remote reports whether the DCL running now is at a terminal that isn't
+// the console's line (dclcmd.Context.Remote): one where a host program
+// can't run.
+func (c *Interpreter) Remote() bool { return !c.atConsole() }
+
 // TerminalLender returns how a command runs a host program at the
 // terminal (dclcmd.Context.LendTerminal): the Interpreter's LendTerminal
 // at the console's line, and nil elsewhere, whose terminal the host's

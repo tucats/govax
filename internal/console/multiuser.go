@@ -26,7 +26,8 @@ const jobControllerName = "JOB_CONTROL"
 // counted in SYSTEM's account, whose own last-login lines the operator
 // then reads. It still owns what is the system's (the batch jobs it
 // starts, the interactive processes it creates, the mounts, the page
-// file). The system loop (RunSystem) then parks it.
+// file). The system loop (RunSystem) then parks it. The host's gate,
+// SYSPRV, is turned on.
 func (c *Console) BecomeJobController() error {
 	if c.RTL == nil {
 		return fmt.Errorf("there is no system to control")
@@ -35,6 +36,12 @@ func (c *Console) BecomeJobController() error {
 	if st := c.RTL.BecomeJobController(jobControllerName); st&1 == 0 {
 		return fmt.Errorf("process 1 can't be named %s: %s", jobControllerName, c.RTL.StatusText(st))
 	}
+
+	// With several users, the host is the operator's: a host program, an
+	// editor, or a host file needs SYSPRV, whatever vax.host.sysprv says
+	// (docs/planning/PHASE-146 - commands in Go.md, Decision 6). The
+	// configuration itself is left as it is.
+	c.RTL.System.HostRequiresSYSPRV = true
 
 	return nil
 }

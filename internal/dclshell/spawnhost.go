@@ -66,6 +66,13 @@ func (c *Interpreter) spawnHost(o SpawnOptions) error {
 		return vmserrors.New(vmserrors.CLI_INSFPRM)
 	}
 
+	// A host program runs at the host's terminal, and its output goes
+	// there: a remote terminal can't run one (docs/planning/PHASE-146 -
+	// commands in Go.md, Decision 6).
+	if c.Remote() {
+		return vmserrors.New(vmserrors.VAX_NOTREMOTE, "SPAWN/HOST")
+	}
+
 	// A host program is the host itself: with vax.host.sysprv on it
 	// needs SYSPRV (docs/planning/PHASE-97 - host file access.md,
 	// Decision 2; the review's answer 2).

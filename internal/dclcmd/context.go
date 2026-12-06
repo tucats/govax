@@ -111,6 +111,11 @@ type Context struct {
 	// DCL's output and no input.
 	LendTerminal func(cmd *exec.Cmd) error
 
+	// Remote says the command was typed at a terminal that isn't the
+	// console's line, whose keyboard the host's isn't: EDIT, which runs a
+	// host editor at the host's terminal, is refused there.
+	Remote bool
+
 	// Yield is a yield point of a long command (dclshell's cmdyield.go):
 	// called between two whole RMS operations, it may give the machine up
 	// to the other processes, reporting whether it did. Nil, as in tests,

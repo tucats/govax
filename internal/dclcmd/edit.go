@@ -215,6 +215,17 @@ func defaultNote(key string) string {
 
 // Edit is the EDIT command.
 func (c *Context) Edit(name string, host, readonly bool) error {
+	// The editor runs at the host's terminal, which a remote terminal's
+	// user can't reach, and it is a host program, behind the host's gate
+	// (docs/planning/PHASE-146 - commands in Go.md, Decision 6).
+	if c.Remote {
+		return vmserrors.New(vmserrors.VAX_NOTREMOTE, "EDIT")
+	}
+
+	if err := c.hostCommandPrivilege(); err != nil {
+		return err
+	}
+
 	file, err := c.ContainerSession.OpenForEdit(name, host)
 	if err != nil {
 		return editFailure(err, name)

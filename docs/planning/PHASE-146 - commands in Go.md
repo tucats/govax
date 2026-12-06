@@ -585,6 +585,7 @@ with the docs it touches.
    message; SET VERBOSE per session; a test of each gate for the
    operator and for an ordinary user. (done 2026-12-06)
 7. **The host** (D.6). The forced gate; EDIT's gate; the remote refusals.
+   (done 2026-12-06)
 8. **SPAWN/HOST programs** (D.9). Jobs with owners, each DCL polling
    its own; no host output through process 1's Shell in the loop;
    programs killed with their owner.
@@ -632,7 +633,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 6 are done (2026-12-06). Next: subtask 7, the host.
+Subtasks 1 to 7 are done (2026-12-06). Next: subtask 8, SPAWN/HOST programs.
 
 Found in subtask 3, for later:
 
@@ -793,3 +794,18 @@ Follow-ups outside this phase, from A.8:
   for both; ALICE's SET NOVERBOSE leaves the operator's PRINT printing and the
   operator's own silences it. Both fail without the gate. Every other test is
   unchanged.
+- **2026-12-06** — Subtask 7, the host. `BecomeJobController` turns
+  `System.HostRequiresSYSPRV` on, leaving `vax.host.sysprv` as it is. EDIT
+  now asks `HostCommandAllowed` before it opens the file, as SPAWN/HOST does;
+  in single-user govax that refuses EDIT, with SYSTEM-F-NOPRIV, only to a
+  process without SYSPRV when `vax.host.sysprv` is on. At a terminal that
+  isn't the console's (`Interpreter.Remote`, the opposite of subtask 5's
+  `atConsole`; `Context.Remote` for EDIT) SPAWN/HOST, with or without
+  /NOWAIT, and EDIT are refused before the host's gate is asked, whoever
+  types them: `%VAX-E-NOTREMOTE, !AS is not available on a remote terminal`.
+  A batch job has no terminal and isn't remote: its host programs are behind
+  the gate alone, as before. Tests (`multitest/host_test.go`): ALICE and
+  SYSTEM at users' lines are refused the three; the operator at the console,
+  without SYSPRV, is refused SPAWN/HOST and EDIT with SYSTEM-F-NOPRIV. With
+  the refusal taken out, the first test hangs in a host editor that has no
+  input, which is what the refusal prevents. Every other test is unchanged.
