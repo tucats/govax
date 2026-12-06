@@ -710,8 +710,9 @@ All eleven subtasks are done (2026-12-06). Open:
 
 - The author's hands-on checks ("Hands-on checks by the author"):
   reported 2026-12-06, "most everything worked perfectly"; the three
-  findings and LOGOUT/SHUTDOWN are done (progress log). Not reported
-  separately: Linux, and two people on different machines.
+  findings and LOGOUT/SHUTDOWN are done (progress log). Linux reported
+  the same day: it worked. Not reported separately: two people logged in
+  at once from different machines.
 
 From the security review, F$CONFIG: answered 2026-12-06, the site
 decides with vax.sysprv.fconfig (progress log).
@@ -1030,3 +1031,6 @@ import it too.
   user's guide, and the two places that still read it as a fallback
   (`dclcmd.HostLibraryDir`, `machine.libraryDir`). No deployment uses
   it.
+- **2026-12-06** — The author's Linux checks: govax on Linux as the
+  server, with a macOS client and with a Linux client. "All worked
+  great": hostpty's Linux half, untested here until now, is confirmed.
