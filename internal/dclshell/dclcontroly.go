@@ -282,6 +282,11 @@ func (c *Interpreter) sessionAttention(t *corevms.Terminal, key byte) bool {
 	}
 
 	switch {
+	case cli.sysDebugging:
+		// SYSDEBUG's GO, STEP, or CALL is running the machine: the key
+		// stops it, as the console's Ctrl/C stops a run.
+		c.machine.Engine.Attention()
+
 	case cli.debugging:
 		cli.debuggerAttention()
 

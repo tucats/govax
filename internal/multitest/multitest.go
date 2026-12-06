@@ -578,9 +578,10 @@ func (s *System) runSystem() error {
 		}
 
 		// Process 1 is parked: the machine is idle when no process is
-		// current or computable.
+		// current or computable, or when SYSDEBUG holds it, waiting for
+		// a DBG> line.
 		_, current := sched.Current()
-		idle := !current && len(sched.Computable()) == 0
+		idle := !current && len(sched.Computable()) == 0 || s.C.RTL.System.FrozenRead()
 		typed := false
 
 		for _, l := range s.lines {
@@ -644,7 +645,7 @@ func (s *System) RunUntil(done func() bool) error {
 
 		// The Lines' scripts are typed as Run types them.
 		_, current := sched.Current()
-		idle := !current && len(sched.Computable()) == 0
+		idle := !current && len(sched.Computable()) == 0 || s.C.RTL.System.FrozenRead()
 
 		for _, l := range s.lines {
 			if l.ready(idle) {

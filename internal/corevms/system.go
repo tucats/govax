@@ -294,6 +294,9 @@ type System struct {
 	// on it.
 	wakeup chan struct{}
 
+	// frozenRead is set while ReadLineFrozen waits (frozen.go).
+	frozenRead bool
+
 	// IdleHook, when set, is the system loop's (dclshell's RunSystem):
 	// idle calls it when no process is computable, before it waits, and
 	// on the host's clock after each wake-up. It may type at terminals (a

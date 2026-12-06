@@ -123,6 +123,13 @@ type Interpreter struct {
 	// session's end writes (WriteLogoutReport).
 	loggedOut  bool
 	logoutForm logoutForm
+
+	// SystemDebugger runs a multiuser system's SYSDEBUG session on process
+	// 1, the machine stopped, at operator's terminal (sysdebug.go): the
+	// console's, which has the debugger. sysDebug is the console
+	// session's request for it, waiting for the system loop.
+	SystemDebugger func(operator *corevms.Environment)
+	sysDebug       *sysDebugRequest
 }
 
 // Printf writes to the output of the DCL running now.

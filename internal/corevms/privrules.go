@@ -293,6 +293,11 @@ var (
 	// the security review's question).
 	ruleFConfig = newRule("F$CONFIG: read govax's configuration", "SYSPRV", "Phase 147, the security review")
 
+	// SYSDEBUG, govax's own verb, opens the machine debugger, which reads
+	// and writes any address in kernel mode, as XDELTA would: CMKRNL
+	// (docs/planning/PHASE-149 - debugger in any process.md, Decision 8).
+	ruleSysDebug = newRule("SYSDEBUG: the machine debugger", "CMKRNL", "Phase 149, Decision 8")
+
 	// SET PROMPT/PERMANENT, govax's own qualifier, which writes the
 	// prompt into govax's configuration, the host user's profile: SYSPRV,
 	// in a single-user session too (the author's request, Phase 148).

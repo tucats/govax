@@ -1,7 +1,7 @@
 # Phase 149 — Multiuser: the debugger in any process
 
-**Status:** started 2026-12-06. Subtasks 1–5 are done; next is
-subtask 6.
+**Status:** started 2026-12-06. Subtasks 1–6 are done; the author's
+hands-on check of subtasks 4 and 6 is next, then subtask 7.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -396,6 +396,7 @@ sees differs.
 6. **SYSDEBUG** (Decisions 8 and 9). The verb, the privilege and console
    checks, the system loop's stop and resume, the console's terminal as
    the session's I/O, and the run loop's polls in a multiuser system.
+   (done 2026-12-06)
 7. **DEBUG after Ctrl/Y** (Decision 11). The interrupted image's
    registers from beneath the AST, and CONTINUE or GO resuming it. The
    author wants it in this phase (the review, question 5).
@@ -485,7 +486,9 @@ control behind the target (Decision 5 revised: a coroutine of the
 process, not a state machine); the process target, so that RUN/DEBUG and
 an image linked /DEBUG run under the process's own debugger in a
 subprocess, a session, and a batch job; memory access with the
-process's protection. Next: subtask 6, SYSDEBUG.
+process's protection; SYSDEBUG. Next: the author's hands-on check of
+DEBUG in an SSH session and SYSDEBUG at the console, then subtask 7,
+DEBUG after Ctrl/Y.
 
 Follow-ups found in subtask 4, for later subtasks or a later phase:
 
@@ -505,6 +508,10 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   SYS$INPUT first; a read that has to wait on a mailbox isn't handled.
 - **CALL's "value returned" message** is missing in every session (the
   oracle's `reasonCall`), the process debugger's among them.
+- **SYSDEBUG's runs are untested by code.** GO, STEP, and CALL in a
+  multiuser SYSDEBUG (process 1 has no program, so GO and STEP need an
+  address), the polls made from its run loop, and Ctrl/C at the console
+  stopping such a run are left to the author's hands-on check.
 - **A label in EXAMINE's output.** EXAMINE/BYTE of a MACRO routine's
   label (HERE, in START) names it from the data psect before it
   (`PROTECT\NAME+24B`), in the machine debugger as in a process's, where
@@ -710,3 +717,43 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   at another is written through the first, the change seen through the
   second, and not written through the second; the image's code is
   patched; DEPOSIT PSL = 100 is refused. Every suite passes.
+- **2026-12-06** — Subtask 6, SYSDEBUG (Decisions 8 and 9).
+  - **The verb** is console.dcl's `SYSDEBUG`. `SysDebugAllowed` refuses
+    it with `%VAX-E-NOTSUBPROC` in a single-user subprocess,
+    `%VAX-E-NOTOPER` in a multiuser session other than the console's,
+    and `%SYSTEM-F-NOPRIV` without CMKRNL (the new `SYSDEBUG` command
+    rule, `ruleSysDebug`). In single-user process 1 it opens the machine
+    debugger, as DEBUG does.
+  - **At a multiuser console**, the console session's DCL asks the
+    system loop for it (`CLISysDebug`) and waits (`yieldOffload`, until
+    the session is done). The loop sees the request after the
+    instruction that made it, or at once when idle; it ends its run,
+    takes the CPU back for process 1 (`ReclaimCPU`), and runs the
+    session (`runSysDebug`, then the console's `runSystemDebugger`);
+    then it parks process 1 again and goes on, and the console's
+    SYSDEBUG completes.
+  - **The session's I/O** is the console session's terminal: its output
+    through the terminal's driver (`UseOutput`), and each DBG> line read
+    by `Environment.ReadLineFrozen`, which arms the read at the driver
+    itself and waits in the host for the line, the driver editing and
+    echoing it on the line's goroutine, no process scheduled
+    meanwhile. The loop's idle hook is asked while it waits, as when
+    the machine idles, so a test harness types there; multitest counts
+    a frozen read as idle (`System.FrozenRead`). A Ctrl/C typed at DBG>
+    is dropped.
+  - **Frozen**: no process runs at DBG>; another user's line typed
+    meanwhile is edited and echoed but runs only after EXIT. The idle
+    limit doesn't count the time (`System.RestartIdleClocks`).
+  - **The session's runs** make the loop's polls every 10,000
+    instructions (`Machine.RunPoll`, called from the machine target's
+    `StepMachine`), and Ctrl/C or Ctrl/Y at the console stops them
+    (`sessionAttention`, `sysDebugging`).
+  - Decision 9 needed nothing new: ASM stays refused in every session
+    (NOTMULTI) and is SYSDEBUG's at DBG>.
+  HELP SYSDEBUG is new, and USERS-GUIDE.md's operator's commands name
+  it (subtask 9 writes the rest). `TestSysDebug` (NOPRIV, then the
+  session: system space read, machine commands, SHOW PROCESS, EXIT;
+  BOB's NOTOPER, and his line held until EXIT) and
+  `TestSingleUserSysDebug` hold it; `TestSSHUnprivileged` now probes
+  SYSDEBUG (NOTOPER) and RUN/DEBUG of the CMKRNL program (its own
+  debugger, the program still refused). Every suite passes.

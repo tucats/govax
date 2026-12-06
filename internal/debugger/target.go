@@ -125,7 +125,11 @@ func (t machineTarget) FreezeForStep() func() { return t.m.Engine.FreezeScheduli
 
 func (t machineTarget) BeginStep() error { return t.m.BeginStep() }
 
-func (t machineTarget) StepMachine() error { return t.m.StepMachine() }
+func (t machineTarget) StepMachine() error {
+	t.m.PollRun()
+
+	return t.m.StepMachine()
+}
 
 // Mine: the machine debugger's eventpoints are process 1's
 // (Machine.RunningProcessOne).

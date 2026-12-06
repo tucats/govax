@@ -348,6 +348,11 @@ type subprocessCLI struct {
 	debugCommandSet           bool
 	debugInterrupt            bool
 	debugContext              machine.DebugContext
+
+	// sysDebugging is set while the console session's SYSDEBUG waits for
+	// its session to end (sysdebug.go): a Ctrl/C or Ctrl/Y typed at its
+	// terminal then interrupts the session's run.
+	sysDebugging bool
 }
 
 // cliOf returns env's CLI, made empty the first time.

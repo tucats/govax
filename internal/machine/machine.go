@@ -55,6 +55,13 @@ type Machine struct {
 	// debugger installs it with the machine debugger.
 	NewProcessDebugger func(host ProcessDebugHost) Debugger
 
+	// RunPoll, when set, is called every so often while the machine
+	// debugger runs the machine (PollRun): a multiuser system's SYSDEBUG
+	// makes the system loop's polls there (terminal events, host
+	// programs).
+	RunPoll  func()
+	runPolls int
+
 	// ProcessSteps is the command interpreters' side of the process
 	// debuggers: the checks at a debugged process's instruction
 	// boundaries (processdebug.go). debugged are the processes whose

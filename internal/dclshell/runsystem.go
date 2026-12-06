@@ -69,7 +69,8 @@ func (c *Interpreter) RunSystem(stop func() bool) error {
 		return stopped
 	}
 
-	sys.IdleHook = asked
+	// SYSDEBUG asked for while every process waits ends the idle too.
+	sys.IdleHook = func() bool { return asked() || c.sysDebug != nil }
 	defer func() { sys.IdleHook = nil }()
 
 	c.machine.Engine.BeginRun()
@@ -81,6 +82,15 @@ func (c *Interpreter) RunSystem(stop func() bool) error {
 		sys.PollEvents()
 		c.pollHostJobs()
 
+		// The console session's SYSDEBUG (sysdebug.go).
+		if c.sysDebug != nil {
+			if err := c.runSysDebug(asked); err != nil {
+				return err
+			}
+
+			continue
+		}
+
 		if asked() {
 			return nil
 		}
@@ -88,11 +98,11 @@ func (c *Interpreter) RunSystem(stop func() bool) error {
 		err := c.stepSystem(systemBurst)
 
 		switch {
-		case err == nil:
+		case err == nil, errors.Is(err, errSysDebug):
 		case errors.Is(err, corevms.ErrNoComputableProcess):
 			// The loop was asked to stop while idle, or no process but
 			// process 1 is left: wait for something to happen.
-			if !stopped {
+			if !stopped && c.sysDebug == nil {
 				sys.IdleWait()
 			}
 		default:
@@ -124,6 +134,10 @@ func (c *Interpreter) stepSystem(n int) error {
 		}
 
 		finish()
+
+		if c.sysDebug != nil {
+			return errSysDebug
+		}
 	}
 
 	return nil

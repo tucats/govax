@@ -1153,6 +1153,7 @@ belong to the operator, and only the console session can use them:
 | `PRINT` (`ECHO`) | Its expressions can read any address in kernel mode, including the memory of other users. |
 | `SET RADIX` | It sets the radix that `PRINT` uses. |
 | `SET EDITOR` | It changes the configuration, for everyone. |
+| `SYSDEBUG` | It stops the whole machine and debugs it in kernel mode. It also needs `CMKRNL`. |
 
 In any other session, each is refused with a message such as this one,
 and the session continues:

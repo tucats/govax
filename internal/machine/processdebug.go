@@ -144,6 +144,23 @@ func (m *Machine) holdDebugged() error {
 	}
 }
 
+// runPollInterval is how many instructions the machine debugger's runs
+// step between RunPoll's calls: the system loop's burst.
+const runPollInterval = 10_000
+
+// PollRun is the machine debugger's call at each instruction it steps:
+// every runPollInterval of them, RunPoll, if set.
+func (m *Machine) PollRun() {
+	if m.RunPoll == nil {
+		return
+	}
+
+	if m.runPolls++; m.runPolls >= runPollInterval {
+		m.runPolls = 0
+		m.RunPoll()
+	}
+}
+
 // AtUserBoundary reports whether the CPU is at an instruction boundary a
 // process's debugger stops at: in user mode, off the interrupt stack.
 func (m *Machine) AtUserBoundary() bool {

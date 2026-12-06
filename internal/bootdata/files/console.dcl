@@ -329,6 +329,13 @@ grammar console
     ! registers now that EXAMINE and SHOW REGISTERS are debugger commands.
     verb debug
 
+    ! SYSDEBUG is the machine debugger in every govax: DEBUG's session as
+    ! single-user process 1 has it, and a multiuser system's operator's
+    ! at the console, with the machine frozen at its prompt (docs/
+    ! planning/PHASE-149 - debugger in any process.md, Decision 8). It
+    ! needs CMKRNL.
+    verb sysdebug
+
     ! GO and CALL are the debugger's (debug.dcl); ASM is there too. CLEAR
     ! is gone from the console: the debugger's CANCEL (and its alias
     ! CLEAR) took breakpoints, interrupts, the translation buffer, the

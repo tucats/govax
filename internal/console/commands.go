@@ -1,6 +1,7 @@
 package console
 
 import (
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -138,6 +139,30 @@ func (c *Console) StartDebugger() error {
 		return err
 	}
 
+	return c.startMachineDebugger()
+}
+
+// StartSysDebug is SYSDEBUG (docs/planning/PHASE-149 - debugger in any
+// process.md, Decision 8): the machine debugger, as DEBUG starts it in
+// single-user process 1. It needs CMKRNL, and is given only where the
+// machine is the operator's (dclshell's SysDebugAllowed). At a multiuser
+// system's console, the system loop runs the session (dclshell's
+// CLISysDebug and runSysDebug), with the machine frozen at its prompt.
+func (c *Console) StartSysDebug() error {
+	if err := c.SysDebugAllowed(); err != nil {
+		return err
+	}
+
+	if handled, err := c.CLISysDebug(); handled {
+		return err
+	}
+
+	return c.startMachineDebugger()
+}
+
+// startMachineDebugger opens the machine debugger's session on the
+// machine as it stands.
+func (c *Console) startMachineDebugger() error {
 	if c.Debugger == nil {
 		return vmserrors.New(vmserrors.DBG_NOTAVAILABLE)
 	}
@@ -153,6 +178,53 @@ func (c *Console) StartDebugger() error {
 	}
 
 	return c.Debugger.Start(machine.Activation{Kind: machine.ActivateAttach})
+}
+
+// runSystemDebugger is the system loop's SYSDEBUG session
+// (dclshell.Interpreter.SystemDebugger), made on process 1 with the
+// machine stopped: the machine debugger, its output and its DBG> lines at
+// the operator's terminal, until EXIT or QUIT. Between its commands the
+// machine stands still; its GO, STEP, and CALL run it.
+func (c *Console) runSystemDebugger(operator *corevms.Environment) {
+	term := operator.Terminal()
+	if term == nil {
+		return
+	}
+
+	defer c.UseOutput(term.Output())()
+
+	if err := c.startMachineDebugger(); err != nil {
+		c.showFailure(err)
+
+		return
+	}
+
+	for c.Debugger.Active() {
+		line, ok := operator.ReadLineFrozen(sysDebugPrompt, maxSysDebugLine)
+		if !ok {
+			// The end of the input is the debugger's EXIT, as Ctrl/Z is.
+			line = "EXIT"
+		}
+
+		if err := c.Dispatcher.Dispatch(line); err != nil {
+			c.showFailure(err)
+		}
+	}
+}
+
+// sysDebugPrompt is SYSDEBUG's prompt, the debugger's.
+const sysDebugPrompt = "DBG> "
+
+// maxSysDebugLine is the longest DBG> line SYSDEBUG reads, a DCL
+// command line's length.
+const maxSysDebugLine = 1024
+
+// showFailure shows a command's failure as the console shows it at its
+// prompt, unless its message has been shown.
+func (c *Console) showFailure(err error) {
+	if !vmserrors.MessageInhibited(err) {
+		c.Printf("%%%s\n", err)
+	}
 }
 
 // The console is internal/debugger's Console: the machine it debugs, and

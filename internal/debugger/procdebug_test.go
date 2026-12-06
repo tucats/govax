@@ -230,3 +230,33 @@ EXIT
 		}
 	}
 }
+
+// TestSingleUserSysDebug: in single-user govax SYSDEBUG is process 1's
+// machine debugger, its machine commands there, and a subprocess's DCL
+// refuses it (Phase 149, subtask 6).
+func TestSingleUserSysDebug(t *testing.T) {
+	t.Parallel()
+
+	s := bootedSession(t)
+
+	if out, err := s.do(t, "SYSDEBUG"); err != nil {
+		t.Fatalf("SYSDEBUG: %v\n%s", err, out)
+	}
+
+	if !s.db.Active() {
+		t.Fatal("SYSDEBUG opened no session")
+	}
+
+	if out, err := s.do(t, "SHOW QUANTUM"); err != nil || strings.Contains(out, "SYSDEBUG") {
+		t.Errorf("SHOW QUANTUM: %v\n%s", err, out)
+	}
+
+	if out, err := s.do(t, "EXIT"); err != nil || s.db.Active() {
+		t.Fatalf("EXIT: %v\n%s", err, out)
+	}
+
+	out, _ := s.do(t, "SPAWN SYSDEBUG")
+	if !strings.Contains(out, "%VAX-E-NOTSUBPROC, SYSDEBUG ") {
+		t.Errorf("SPAWN SYSDEBUG:\n%s", out)
+	}
+}

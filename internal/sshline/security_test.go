@@ -73,14 +73,16 @@ func TestSSHUnprivileged(t *testing.T) {
 		// The operator's commands, and those that work the machine.
 		{`PRINT 1`, "%VAX-E-NOTOPER, PRINT is the operator's"},
 		{`SET EDITOR/COMMAND=vi`, "%VAX-E-NOTOPER, SET EDITOR is the operator's"},
-		{`DEBUG`, notMulti},
+		{`SYSDEBUG`, "%VAX-E-NOTOPER, SYSDEBUG is the operator's"},
 		{`ASM`, notMulti},
 
 		// Kernel mode, and privileges not authorized.
 		{`MACRO CMK`, ""},
 		{`LINK CMK`, ""},
 		{`RUN CMK`, noPriv},
-		{`RUN/DEBUG CMK`, notMulti},
+		// The user's own debugger runs the program, which still can't
+		// reach kernel mode (Phase 149).
+		{"RUN/DEBUG CMK\rGO\rEXIT", "%DEBUG-I-EXITSTATUS, is '%SYSTEM-F-NOPRIV"},
 		{`INSTALL ADD CMK.EXE/PRIVILEGED=CMKRNL`, "%SYSTEM-F-NOCMKRNL"},
 		{`SET PROCESS/PRIVILEGES=(SYSPRV,CMKRNL)`, "%SYSTEM-W-NOTALLPRIV"},
 		{`TYPE "/etc/hosts"`, rmsPriv},
