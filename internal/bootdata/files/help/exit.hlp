@@ -20,9 +20,13 @@
 
 2 Description
 
-   At the terminal (command level 0), EXIT ends govax.  In
-   a subprocess's DCL, EXIT at command level 0 logs the subprocess out,
-   as LOGOUT does.
+   At the console's terminal (command level 0), EXIT ends govax.  In
+   any other process reading a terminal (a subprocess spawned there, a
+   user's session, a multiuser system's console session), EXIT at
+   command level 0 does nothing but set $STATUS: only LOGOUT ends the
+   process, as on VMS.  In a process whose input isn't a terminal (a
+   batch job, SPAWN/INPUT=file), EXIT at command level 0 logs the
+   process out.
 
 2 Examples
 

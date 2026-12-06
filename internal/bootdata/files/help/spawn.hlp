@@ -14,7 +14,9 @@
 
    A command for the subprocess to run before it logs out.  Without
    one, the subprocess reads commands from its input until the end of
-   the input, LOGOUT, or EXIT.  With /HOST, a program on the host and
+   the input or LOGOUT.  When the input isn't a terminal, EXIT at its
+   command level 0 also ends it; at the terminal, EXIT there does
+   nothing.  With /HOST, a program on the host and
    its arguments, which /HOST requires.
 
 2 Description

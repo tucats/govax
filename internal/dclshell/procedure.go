@@ -949,6 +949,23 @@ func (c *Interpreter) Exit(status *uint32) error {
 			return nil
 		}
 
+		// In a subprocess's or a session's DCL reading a terminal, EXIT at
+		// command level 0 has no effect but $STATUS: only LOGOUT ends an
+		// interactive process. From a noninteractive one (input from a
+		// file, a batch job), it ends the process (the DCL Dictionary,
+		// EXIT).
+		if cli := c.subCLI; cli != nil {
+			if cli.input != nil && cli.input.Interactive() {
+				if status == nil {
+					c.keepStatus()
+				}
+
+				return nil
+			}
+
+			return c.Quit()
+		}
+
 		// Can EXIT be used to silently exit govax? IF the vax.console.exit setting is
 		// set to false, then EXIT will not exit the console. The default is true if the
 		// setting is not present.

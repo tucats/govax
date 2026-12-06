@@ -964,4 +964,18 @@ needs a tagged gopackages release.
   the test: in the harness the SYSTEM account's base priority is 0, so a
   computing batch job at 4 starves a console session there (the test's
   job lowers its own priority); a real SYSTEM account runs at 4.
+- **2026-12-06** — The author noticed that on VMS a spawned subprocess
+  isn't ended by EXIT at command level 0, only by LOGOUT. govax's EXIT
+  there quit any subprocess's CLI: a spawned subprocess, a user's
+  session, and a multiuser system's console session, whose EXIT would
+  have shut the system down without the question. The DCL Dictionary
+  (EXIT) says EXIT at command level 0 ends only a noninteractive process,
+  such as a batch job. A CLI reading a terminal now only sets `$STATUS`;
+  one whose input is a file still ends. Process 1's console keeps
+  `vax.console.exit`. `TestExitAtLevelZero` holds it (a session and a
+  subprocess spawned at its terminal); HELP EXIT and SPAWN and
+  USERS-GUIDE.md's SPAWN section say so. Also fixed: the subtask 9
+  test's check that the charged and null times add up to the uptime
+  read three values on the host's clock a moment apart; it now allows a
+  millisecond.
 

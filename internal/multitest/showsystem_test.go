@@ -75,7 +75,12 @@ func TestShowSystemSessions(t *testing.T) {
 		t.Errorf("the null process's time grew by %d units across a WAIT of 0.3 seconds:\n%s", grew, got)
 	}
 
-	if up := sys.Clock() - sys.BootTime; sys.ChargedTime()+sys.NullTime() != up {
-		t.Errorf("charged %d + null %d != uptime %d", sys.ChargedTime(), sys.NullTime(), up)
+	// On the host's clock each reading is a moment later than the last:
+	// they agree to within a millisecond (10,000 units).
+	charged, null := sys.ChargedTime(), sys.NullTime()
+	up := sys.Clock() - sys.BootTime
+
+	if diff := int64(up) - int64(charged+null); diff < 0 || diff > 10_000 {
+		t.Errorf("charged %d + null %d is not the uptime %d", charged, null, up)
 	}
 }

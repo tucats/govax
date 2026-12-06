@@ -3853,7 +3853,10 @@ the host and doesn't create a subprocess.
 waiting for it.
 
 `LOGOUT` (or `LO`) ends the DCL session of a subprocess. In the console
-process, it ends govax. At a terminal of its own, where a user has
+process, it ends govax. As on VMS, `EXIT` at command level 0 does not
+end a subprocess or a session that reads commands from a terminal; it
+only sets `$STATUS`. A subprocess whose input is a file ends at `EXIT`
+at command level 0, or at the end of the file. At a terminal of its own, where a user has
 logged in to a session, `LOGOUT` deletes the process of that session and
 its subprocesses, and then disconnects the terminal. The terminal is
 free for the next login at once. It displays a line that reports the
