@@ -618,6 +618,21 @@ func (d *Dispatcher) bindGrammar() {
 		})
 	})
 
+	// ALLOCATE and DEALLOCATE (Phase 148, Decision 8). /LOG is the
+	// default: only /NOLOG keeps the messages from being shown.
+	g.Bind("ALLOCATE", func(r *dcl.Result) error {
+		return d.Console.cmd().Allocate(dclcmd.AllocateRequest{
+			Devices:     r.List("DEVICE"),
+			LogicalName: r.String("LOGICAL_NAME"),
+			Generic:     r.Present("GENERIC") && !r.Negated("GENERIC"),
+			Log:         !r.Negated("LOG"),
+		})
+	})
+
+	g.Bind("DEALLOCATE", func(r *dcl.Result) error {
+		return d.Console.cmd().Deallocate(dclcmd.DeallocateRequest{Device: r.String("DEVICE"), All: r.Present("ALL")})
+	})
+
 	g.Bind("DISMOUNT", func(r *dcl.Result) error {
 		return d.Console.cmd().DismountCommand(r.String("DEVICE"))
 	})

@@ -65,19 +65,24 @@ func allocatedTo(t *testing.T, s *multitest.System, device string) uint32 {
 
 // wantAfter fails the test unless, for each pair, the transcript's
 // output after the command p[0] has p[1] in it, or, for an empty p[1],
-// no error or warning.
+// no error or warning. The commands are found in order, each after the
+// last.
 func wantAfter(t *testing.T, who, transcript string, pairs ...[2]string) {
 	t.Helper()
 
+	from := 0
+
 	for _, p := range pairs {
-		at := strings.Index(transcript, "$ "+p[0]+"\n")
+		at := strings.Index(transcript[from:], "$ "+p[0]+"\n")
 		if at < 0 {
 			t.Errorf("%s: no %s:\n%s", who, p[0], transcript)
 
 			continue
 		}
 
-		rest := transcript[at+len(p[0])+3:]
+		at += from
+		from = at + len(p[0]) + 3
+		rest := transcript[from:]
 		if next := strings.Index(rest, "$ "); next >= 0 {
 			rest = rest[:next]
 		}
@@ -658,5 +663,152 @@ func TestJobEndVolumes(t *testing.T) {
 
 	if o := ownership(t, s, "MDA4"); o.Kind != rms.MountGroup {
 		t.Errorf("the group volume: %+v", o)
+	}
+}
+
+// TestAllocate: ALLOCATE and DEALLOCATE (Decision 8), and how they meet
+// MOUNT. ALICE allocates MDA1 with a logical name, then MDA2 with the
+// same name (superseding it); BOB can't allocate or mount MDA1, and
+// ALLOCATE MD gives him the first free RAM disk. ALICE's private mount of
+// her own MDA1 leaves it allocated after DISMOUNT; DEALLOCATE of a
+// mounted device is refused; MOUNT/SHARE deallocates the device it
+// mounts. DEALLOCATE/ALL frees BOB's.
+func TestAllocate(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
+	defineRAMDisks(t, s, 3)
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("ALLOCATE MDA1: WORK", `WRITE SYS$OUTPUT "W1 ", F$TRNLNM("WORK","LNM$PROCESS")`,
+		"ALLOCATE MDA1:", `WRITE SYS$OUTPUT "S1 ", $STATUS`, "ALLOCATE MDA2: WORK")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	wantAfter(t, "ALICE", a.Transcript(),
+		[2]string{"ALLOCATE MDA1: WORK", "%DCL-I-ALLOC, _MDA1: allocated"},
+		[2]string{`WRITE SYS$OUTPUT "W1 ", F$TRNLNM("WORK","LNM$PROCESS")`, "W1 _MDA1:"},
+		[2]string{"ALLOCATE MDA1:", "%DCL-I-ALLOC, _MDA1: allocated"},
+		[2]string{`WRITE SYS$OUTPUT "S1 ", $STATUS`, "S1 %X00000641"},
+		[2]string{"ALLOCATE MDA2: WORK", "%DCL-I-ALLOC, _MDA2: allocated\n%DCL-I-SUPERSEDE, previous value of WORK has been superseded"})
+
+	b.Type("ALLOCATE MDA1:", "MOUNT MDA1: X", "DEALLOCATE MDA1:", "ALLOCATE MD,MDA2")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, b.Transcript())
+	}
+
+	wantAfter(t, "BOB", b.Transcript(),
+		[2]string{"ALLOCATE MDA1:", mountDevAlloc},
+		[2]string{"MOUNT MDA1: X", mountDevAlloc},
+		[2]string{"DEALLOCATE MDA1:", "%SYSTEM-W-DEVNOTALLOC"},
+		[2]string{"ALLOCATE MD,MDA2", "%DCL-I-ALLOC, _MDA3: allocated"})
+
+	a.Type("MOUNT MDA1: APRIV", "DEALLOCATE MDA1:", "DISMOUNT MDA1:")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	wantAfter(t, "ALICE", a.Transcript(),
+		[2]string{"MOUNT MDA1: APRIV", ""},
+		[2]string{"DEALLOCATE MDA1:", "%SYSTEM-F-DEVMOUNT"},
+		[2]string{"DISMOUNT MDA1:", ""})
+
+	if pid := allocatedTo(t, s, "MDA1"); pid != a.Env.Process.PID {
+		t.Errorf("MDA1, which ALICE allocated before mounting it, is allocated to %08X after DISMOUNT", pid)
+	}
+
+	a.Type("DEALLOCATE WORK", "MOUNT/SHARE MDA2: SHR", "DEALLOCATE MDA1:")
+	b.Type("DEALLOCATE/ALL")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s\n%s", err, a.Transcript(), b.Transcript())
+	}
+
+	wantAfter(t, "ALICE", a.Transcript(),
+		[2]string{"DEALLOCATE WORK", ""},
+		[2]string{"MOUNT/SHARE MDA2: SHR", ""},
+		[2]string{"DEALLOCATE MDA1:", ""})
+
+	for _, device := range []string{"MDA1", "MDA2", "MDA3"} {
+		if pid := allocatedTo(t, s, device); pid != 0 {
+			t.Errorf("%s is still allocated, to %08X", device, pid)
+		}
+	}
+}
+
+// TestSubprocessAllocatedVolume: a subprocess that allocates a device
+// and mounts it privately keeps it: the volume is the subprocess's
+// (Decision 2), its master can't reach it, and the subprocess's end
+// dismounts it (Decision 7).
+func TestSubprocessAllocatedVolume(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice}})
+	defineRAMDisks(t, s, 1)
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("SPAWN", "ALLOCATE MDA1:", "MOUNT MDA1: SUBV")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	var sub *corevms.Environment
+
+	for _, p := range s.C.RTL.System.Processes() {
+		if p.Process.Owner == a.Env.Process.PID {
+			sub = p
+		}
+	}
+
+	if sub == nil {
+		t.Fatalf("no subprocess:\n%s", a.Transcript())
+	}
+
+	if o := ownership(t, s, "MDA1"); o.Kind != rms.MountPrivate || o.Owner != sub.Process.PID || o.Job != a.Env.Process.PID {
+		t.Errorf("MDA1: %+v, want private, owned by the subprocess %08X in ALICE's job", o, sub.Process.PID)
+	}
+
+	if st := a.Env.VolumeReach("MDA1"); st == 0 {
+		t.Error("ALICE's master process reaches its subprocess's own volume")
+	}
+
+	if st := sub.VolumeReach("MDA1"); st != 0 {
+		t.Errorf("the subprocess doesn't reach its own volume: %08X", st)
+	}
+
+	a.Type("LOGOUT", `WRITE SYS$OUTPUT "BACK"`)
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	if _, mounted := s.C.RTL.Mounts.Ownership("MDA1"); mounted {
+		t.Errorf("MDA1 is still mounted after its subprocess's end:\n%s", a.Transcript())
+	}
+
+	if pid := allocatedTo(t, s, "MDA1"); pid != 0 {
+		t.Errorf("MDA1 is still allocated, to %08X", pid)
 	}
 }

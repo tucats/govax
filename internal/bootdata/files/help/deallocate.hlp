@@ -1,0 +1,39 @@
+1 DEALLOCATE
+
+   Gives back a device ALLOCATE reserved for your process, so that other
+   processes can use it.  The logical name ALLOCATE defined stays:
+   DEASSIGN deletes it.
+
+   Format
+
+     DEALLOCATE device-name[:]
+
+     DEALLOCATE/ALL
+
+2 Parameter
+
+ device-name[:]
+
+   The device, or a logical name for it.
+
+2 Description
+
+   A device you haven't allocated can't be deallocated
+   (%SYSTEM-W-DEVNOTALLOC), nor one still in use: one a program has a
+   channel to (%SYSTEM-W-DEVASSIGN), or one with a volume mounted on it
+   (%SYSTEM-F-DEVMOUNT).  Dismount the volume first.  When your process
+   ends, every device it allocated is deallocated.
+
+2 Qualifiers
+/ALL
+
+   Deallocates every device your process allocated that isn't in use.
+   It takes no device name.
+
+2 Examples
+
+   1.$ DEALLOCATE WORK
+
+     Deallocates the device the logical name WORK names.
+
+   2.$ DEALLOCATE/ALL

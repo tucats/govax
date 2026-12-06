@@ -2763,4 +2763,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     volume, `%SYSTEM-W-DEVALLOC`, the operator's too (all unconfirmed). A job leaving a
     shared volume others keep mounted is never refused for files open; VMS refuses it for
     the caller's own open files, which govax doesn't count by job.
+  - **ALLOCATE and DEALLOCATE.** ALLOCATE of a device the process has allocated already
+    shows `%DCL-I-ALLOC` again, `$STATUS` `SS$_DEVALRALLOC`; DEALLOCATE (and `$DALLOC`) of
+    a device with a volume mounted is `%SYSTEM-F-DEVMOUNT` (all unconfirmed). ALLOCATE of a
+    name with no unit takes the first free device, by name, whose name begins with it.
 - **Status**: open.

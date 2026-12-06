@@ -509,6 +509,22 @@ grammar console
         qualifier   share
         disallow    any2(system, group, share)
 
+    ! ALLOCATE and DEALLOCATE (Phase 148, Decision 8): a device reserved
+    ! for the process. DEVICE is a list of names to try in turn.
+    verb allocate
+        parameter   device               -
+                    /type=$any/list             -
+                    /prompt="Device"
+        parameter   logical_name         -
+                    /type=$any
+        qualifier   generic
+        qualifier   log
+
+    verb deallocate
+        parameter   device               -
+                    /type=$any
+        qualifier   all
+
     verb dismount
 
         parameter   device               -

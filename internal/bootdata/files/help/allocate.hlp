@@ -1,0 +1,68 @@
+1 ALLOCATE
+
+   Reserves a device for your process alone: no other process can use
+   it, or mount a volume on it, until you deallocate it (DEALLOCATE) or
+   your process ends.  Optionally gives it a logical name.
+
+   Format
+
+     ALLOCATE device-name[:][,...] [logical-name[:]]
+
+2 Parameters
+
+ device-name[:][,...]
+
+   The device, such as DUA2, or a logical name for one.  A name with no
+   unit number (DUA, MD) is any device whose name begins with it: the
+   first one free is allocated.  With a list, each name is tried in
+   turn, and the first device that can be allocated is.
+
+ logical-name[:]
+
+   A logical name to define in your process table, in supervisor mode,
+   as the device's name (_DUA2:).  It stays defined after DEALLOCATE;
+   DEASSIGN deletes it.
+
+2 Description
+
+   A device another process has allocated can't be allocated
+   (%SYSTEM-W-DEVALLOC), nor one with a volume mounted on it
+   (%SYSTEM-F-DEVMOUNT).  Allocating a device you have allocated already
+   succeeds, and reports it again.
+
+   A plain MOUNT in a multiuser govax allocates the device of the
+   private volume it mounts, and DISMOUNT deallocates it again.  A
+   device you allocated yourself before a plain MOUNT stays allocated
+   after DISMOUNT; MOUNT/SHARE, /GROUP, and /SYSTEM deallocate it, since
+   others are to use the volume.
+
+   No privilege is needed.
+
+2 Qualifiers
+/GENERIC
+
+      /[NO]GENERIC
+
+   /GENERIC takes the first parameter as a device type, such as RD53 or
+   RX50, and allocates the first free device of that type.
+
+/LOG
+
+      /[NO]LOG
+
+   /LOG (the default) names the device allocated, and says when the
+   logical name replaced another definition:
+
+     %DCL-I-ALLOC, _DUA2: allocated
+     %DCL-I-SUPERSEDE, previous value of WORK has been superseded
+
+2 Examples
+
+   1.$ ALLOCATE DUA2: WORK
+     %DCL-I-ALLOC, _DUA2: allocated
+
+     Allocates DUA2 and defines WORK as its name.
+
+   2.$ ALLOCATE/GENERIC RD53 SCRATCH
+
+     Allocates the first free RD53 drive.

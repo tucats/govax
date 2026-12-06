@@ -1,7 +1,7 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Subtasks 1 to 7 done 2026-12-06;
-subtask 8 next.
+**Status:** planned 2026-12-05. Subtasks 1 to 8 done 2026-12-06;
+subtask 9 next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -474,7 +474,7 @@ decision n. Each is one commit, tested, with the docs that it touches.
 7. **The end of a job** (D.7): logout, hang-up, STOP, and the idle
    timeout, with files open. (done 2026-12-06)
 8. **ALLOCATE and DEALLOCATE** (D.8), and `$DALLOC`'s refusal of a
-   mounted device.
+   mounted device. (done 2026-12-06)
 9. **SHOW DEVICE and `$GETDVI`** (D.9).
 10. **RAM disks for ordinary users** (D.10). `vax.ramdisk.user`, its
     audit entry and HELP.
@@ -520,11 +520,12 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 7 are done (2026-12-06). MOUNT makes each kind of
+Subtasks 1 to 8 are done (2026-12-06). MOUNT makes each kind of
 volume, allocates a private volume's device, and only the processes a
 volume is mounted for reach it, and see its DISK$label name. DISMOUNT
 follows the kinds, and a shared volume ends with its last job's
-DISMOUNT or its end. Next: subtask 8, ALLOCATE and DEALLOCATE.
+DISMOUNT or its end. ALLOCATE and DEALLOCATE reserve devices. Next:
+subtask 9, SHOW DEVICE and `$GETDVI`.
 
 ## Progress log
 
@@ -658,3 +659,20 @@ DISMOUNT or its end. Next: subtask 8, ALLOCATE and DEALLOCATE.
   (LOGOUT with a file open, a hang-up of a shared volume's last job,
   and the operator's STOP); the subprocess's case waits for ALLOCATE
   (subtask 8).
+- **2026-12-06** — Subtask 8 done. `$ALLOC`'s and `$DALLOC`'s work is
+  `allocateDevice` and `deallocateDevice` (`corevms/devices.go`), and
+  DCL reaches it through `AllocateDevice`, `DeallocateDevice`, and
+  `DeallocateAllDevices`, from supervisor mode. `$DALLOC` (and so
+  DEALLOCATE) refuses a device with a volume mounted, `SS$_DEVMOUNT`
+  (the book's 18.2.2; the status unconfirmed); `deallocateAll` skips
+  one too, but at process deletion. `dclcmd/allocate.go` is ALLOCATE
+  (a list of names tried in turn; a name with no unit is the first free
+  device whose name begins with it, `AllocatableDevices`; `/GENERIC`;
+  the logical name in the process table, supervisor mode, with
+  `%DCL-I-SUPERSEDE`; `%DCL-I-ALLOC` unless `/NOLOG`; a device already
+  the caller's reported again, `$STATUS` `SS$_DEVALRALLOC`) and
+  DEALLOCATE (a device, or `/ALL`). The grammar has both verbs, and
+  HELP has an entry for each. Tests: `TestAllocate` and
+  `TestSubprocessAllocatedVolume` (subtask 7's subprocess case) in
+  `internal/multitest/mount_test.go`; the multitest helper `wantAfter`
+  now finds the commands in order.

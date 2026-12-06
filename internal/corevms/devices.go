@@ -221,33 +221,9 @@ func serviceSysAlloc(env *Environment, argv []uint32) (uint32, error) {
 		return ssIvLogNam, nil
 	}
 
-	device, st := env.deviceName(name)
-	if st != 0 {
-		return st, nil
-	}
-
-	var dp *iodev.Device
-
-	if flags&allocGeneric != 0 {
-		if dp, st = env.genericDevice(device); st != 0 {
-			return st, nil
-		}
-	} else {
-		found := false
-		if dp, found = env.Devices.Find(device); !found {
-			return ssNoSuchDev, nil
-		}
-
-		if st := env.allocatable(dp); st != 0 && st != ssDevAlrAlloc {
-			return st, nil
-		}
-	}
-
-	status := uint32(ssNormal)
-	if dp.Allocated() {
-		status = ssDevAlrAlloc
-	} else {
-		dp.Allocate(env.Process.PID, max(acmode&3, uint32(env.cpu.PSL().CurMod())))
+	dp, status := env.allocateDevice(name, flags&allocGeneric != 0, max(acmode&3, uint32(env.cpu.PSL().CurMod())))
+	if dp == nil {
+		return status, nil
 	}
 
 	phyName := "_" + dp.Name + ":"
@@ -270,6 +246,78 @@ func serviceSysAlloc(env *Environment, argv []uint32) (uint32, error) {
 	}
 
 	return status, nil
+}
+
+// allocateDevice is $ALLOC's work: name (a logical name, translated, or
+// a device's name; with generic, a device type) allocated to the process
+// in access mode mode. It returns the device and SS$_NORMAL, or
+// SS$_DEVALRALLOC if the process had it already; or nil and the status
+// that refuses it.
+func (env *Environment) allocateDevice(name string, generic bool, mode uint32) (*iodev.Device, uint32) {
+	device, st := env.deviceName(name)
+	if st != 0 {
+		return nil, st
+	}
+
+	var dp *iodev.Device
+
+	if generic {
+		if dp, st = env.genericDevice(device); st != 0 {
+			return nil, st
+		}
+	} else {
+		found := false
+		if dp, found = env.Devices.Find(device); !found {
+			return nil, ssNoSuchDev
+		}
+
+		if st := env.allocatable(dp); st != 0 && st != ssDevAlrAlloc {
+			return nil, st
+		}
+	}
+
+	if dp.Allocated() {
+		return dp, ssDevAlrAlloc
+	}
+
+	dp.Allocate(env.Process.PID, mode)
+
+	return dp, ssNormal
+}
+
+// AllocateDevice is $ALLOC for DCL's ALLOCATE (internal/dclcmd), from
+// supervisor mode, so that the allocation outlasts the image: name is a
+// device's name, or a logical name for one, or with generic a device
+// type (RD53). It returns the device's physical name ("_DUA1:") and
+// SS$_NORMAL or SS$_DEVALRALLOC, or "" and the refusal's status.
+func (env *Environment) AllocateDevice(name string, generic bool) (string, uint32) {
+	dp, st := env.allocateDevice(name, generic, uint32(dclMode))
+	if dp == nil {
+		return "", st
+	}
+
+	return "_" + dp.Name + ":", st
+}
+
+// AllocatableDevices returns the names of the devices whose names begin
+// with prefix ("DUA", "MD"), in name order, that the process could
+// allocate now: DCL's ALLOCATE of a device name with no unit, which
+// takes the first of them (the DCL Dictionary: "any device that
+// satisfies the specified part of the name").
+func (env *Environment) AllocatableDevices(prefix string) []string {
+	var names []string
+
+	prefix = strings.ToUpper(strings.TrimPrefix(strings.TrimSuffix(prefix, ":"), "_"))
+
+	for _, d := range env.Devices.All() {
+		if strings.HasPrefix(d.Name, prefix) && env.allocatable(d) == 0 {
+			names = append(names, d.Name)
+		}
+	}
+
+	sort.Strings(names)
+
+	return names
 }
 
 // allocatable reports why the calling process can't allocate dp (0 if it
@@ -359,25 +407,64 @@ func serviceSysDalloc(env *Environment, argv []uint32) (uint32, error) {
 		return st, nil
 	}
 
+	return env.deallocateDevice(device, mode), nil
+}
+
+// deallocateDevice is $DALLOC of the device named device (translated
+// already) from access mode mode. A device with a volume mounted on it
+// stays allocated, as the Internals book requires (section 18.2.2: the
+// device must not be mounted), with SS$_DEVMOUNT (unconfirmed).
+func (env *Environment) deallocateDevice(device string, mode uint32) uint32 {
 	dp, found := env.Devices.Find(device)
 	if !found {
-		return ssNoSuchDev, nil
+		return ssNoSuchDev
 	}
 
 	switch {
 	case dp.DevChar&devMailbox != 0:
-		return ssNormal, nil
+		return ssNormal
 	case !dp.Allocated() || dp.PID != env.Process.PID:
-		return ssDevNotAlloc, nil
+		return ssDevNotAlloc
 	case dp.AllocMode < mode:
-		return ssNoPriv, nil
+		return ssNoPriv
 	case env.hasChannel(dp):
-		return ssDevAssign, nil
+		return ssDevAssign
+	case env.isMounted(dp):
+		return ssDevMount
 	}
 
 	dp.Deallocate()
 
-	return ssNormal, nil
+	return ssNormal
+}
+
+// DeallocateDevice is $DALLOC for DCL's DEALLOCATE, from supervisor
+// mode: name is a device's name or a logical name for one. It returns
+// SS$_NORMAL or the refusal's status.
+func (env *Environment) DeallocateDevice(name string) uint32 {
+	device, st := env.deviceName(name)
+	if st != 0 {
+		return st
+	}
+
+	return env.deallocateDevice(device, uint32(dclMode))
+}
+
+// DeallocateAllDevices is DEALLOCATE/ALL: $DALLOC with no device name,
+// from supervisor mode.
+func (env *Environment) DeallocateAllDevices() {
+	env.deallocateAll(uint32(dclMode))
+}
+
+// isMounted reports whether a volume is mounted on dp.
+func (env *Environment) isMounted(dp *iodev.Device) bool {
+	if env.Mounts == nil {
+		return false
+	}
+
+	_, mounted := env.Mounts.Lookup(dp.Name)
+
+	return mounted
 }
 
 // serviceSysDassgn is SYS$DASSGN: releases a channel $ASSIGN created.
@@ -461,10 +548,13 @@ func (env *Environment) deallocateUserDevices() {
 }
 
 // deallocateAll releases every device the process allocated in mode or a
-// less privileged one, except those it still has a channel to.
+// less privileged one, except those it still has a channel to, and,
+// but at the process's deletion (kernel mode), those with a volume
+// mounted on them.
 func (env *Environment) deallocateAll(mode uint32) {
 	for _, d := range env.Devices.All() {
-		if d.Allocated() && d.PID == env.Process.PID && d.AllocMode >= mode && !env.hasChannel(d) {
+		if d.Allocated() && d.PID == env.Process.PID && d.AllocMode >= mode && !env.hasChannel(d) &&
+			(mode == uint32(registers.Kernel) || !env.isMounted(d)) {
 			d.Deallocate()
 		}
 	}
