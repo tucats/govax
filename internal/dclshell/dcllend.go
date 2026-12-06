@@ -106,6 +106,27 @@ func (c *Interpreter) LendWhileIdle() {
 	}, c.machineDeadline(promptLendLimit))
 }
 
+// LendUntil is LendWhileIdle with no limit of the host's time: process 1
+// lends the CPU, waiting, until over reports true, or no other process
+// wants it, or an attention key is typed. A test harness that types at
+// several terminals (internal/multitest) lends this way between its
+// lines, holding itself to a budget of its own in over.
+func (c *Interpreter) LendUntil(over func() bool) {
+	c.pollHostJobs()
+
+	if !c.Running() || !c.canLend() {
+		return
+	}
+
+	s := c.RTL.Scheduler()
+
+	c.lendCPU(func() bool {
+		_, current := s.Current()
+
+		return (!current && len(s.Computable()) == 0) || over() || c.attentionPending()
+	}, 0)
+}
+
 // promptPoll is how long LendWhileReading waits in the host, when every
 // other process waits, before the scheduler looks at their waits again.
 const promptPoll = 10 * time.Millisecond

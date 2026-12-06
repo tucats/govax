@@ -1,0 +1,280 @@
+// Package multitest runs a govax system with several users logged in at
+// once, each at a terminal of their own, for tests
+// (docs/planning/PHASE-144 - interactive processes.md, Decision 15).
+//
+// A System is a console booted as cmd/govax boots one, with the
+// scheduler on and process 1 on the console terminal OPA0, so that the
+// terminal units TTA0 and up are free for logins. Login gives a user a
+// Line: a virtual terminal line (corevms.DrivenVirtualLine) with govax's
+// terminal driver on it, and a process logged in on it
+// (corevms.System.StartInteractive), whose DCL reads what the Line types.
+//
+// A test gives each Line a script, the lines its user types, and calls
+// Run, which runs the machine until every script is done and every
+// process waits. Run types a Line's next line only when the terminal has
+// a read waiting for it (corevms.Terminal.ReadArmed) and no process
+// wants the CPU, so a script runs the same way every time, however the
+// host schedules the test: a command's output is written before the next
+// command is typed, as when a user waits for the prompt. Each Line keeps
+// what its terminal wrote, its Transcript, for the test to compare.
+//
+// Tests that use a System change settings the whole process shares (the
+// scheduler's), so they isolate themselves (testproc.Isolate).
+package multitest
+
+import (
+	"bytes"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/tucats/gopackages/app-cli/settings"
+	"github.com/tucats/govax/internal/bootdata"
+	"github.com/tucats/govax/internal/console"
+	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/respath"
+	"github.com/tucats/govax/internal/vmserrors"
+)
+
+// ConsoleDevice is the console terminal's device, process 1's.
+const ConsoleDevice = "OPA0"
+
+// Options are a System's own settings.
+type Options struct {
+	// Accounts are added to the authorization file, after SYSTEM's.
+	Accounts []corevms.UserAccount
+
+	// Settings are configuration keys and their values, set for the
+	// test (and restored after it) before the console boots.
+	Settings map[string]string
+
+	// Budget is the most host time Run takes, for a script that never
+	// ends; 0 for a minute.
+	Budget time.Duration
+}
+
+// System is a booted console and its Lines.
+type System struct {
+	t testing.TB
+
+	// C is the console, and D its dispatcher: the console's own commands
+	// go through Dispatch.
+	C *console.Console
+	D *console.Dispatcher
+
+	// Out is what the console terminal has been written.
+	Out *bytes.Buffer
+
+	lines  []*Line
+	budget time.Duration
+}
+
+// New boots a System: settings applied, the console on OPA0 with the
+// scheduler on, STARTUP.COM run, and opts' accounts added.
+func New(t testing.TB, opts Options) *System {
+	t.Helper()
+
+	values := map[string]string{
+		"vax.process.scheduler": "true",
+		"vax.process.quantum":   "100000",
+	}
+
+	for k, v := range opts.Settings {
+		values[k] = v
+	}
+
+	for key, v := range values {
+		old, had := settings.Get(key), settings.Exists(key)
+
+		t.Cleanup(func() {
+			if had {
+				settings.Set(key, old)
+			} else {
+				_ = settings.Delete(key)
+			}
+		})
+
+		settings.Set(key, v)
+	}
+
+	var out bytes.Buffer
+
+	c := console.New(&out)
+	c.Paths = respath.New(nil, bootdata.FS)
+
+	if err := c.SetConsoleDevice(ConsoleDevice); err != nil {
+		t.Fatal(err)
+	}
+
+	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
+	consoletest.InstallDebugger(t, c, d)
+
+	if err := c.RunHostProcedure("startup.com", d.Dispatch); err != nil {
+		t.Fatalf("STARTUP.COM: %v\n%s", err, out.String())
+	}
+
+	if !c.RTL.ProcessSettings.Scheduler {
+		t.Fatal("the scheduler isn't on")
+	}
+
+	for _, u := range opts.Accounts {
+		if st := c.RTL.System.AddUser(u); st&1 == 0 {
+			t.Fatalf("AddUser %s: %s", u.Name, c.RTL.StatusText(st))
+		}
+	}
+
+	budget := opts.Budget
+	if budget == 0 {
+		budget = time.Minute
+	}
+
+	return &System{t: t, C: c, D: d, Out: &out, budget: budget}
+}
+
+// Dispatch runs line as a command at the console, process 1's DCL, and
+// returns what it wrote, a failure's message included.
+func (s *System) Dispatch(line string) string {
+	s.t.Helper()
+	s.Out.Reset()
+
+	if err := s.D.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
+		s.Out.WriteString("%" + err.Error() + "\n")
+	}
+
+	return strings.ReplaceAll(s.Out.String(), "\r", "")
+}
+
+// Line is a user's terminal: its line, the Terminal on it, the process
+// logged in there, and the script still to type.
+type Line struct {
+	sys  *System
+	line *corevms.DrivenVirtualLine
+	term *corevms.Terminal
+
+	// Env is the process logged in on the line.
+	Env *corevms.Environment
+
+	script []string
+}
+
+// Login logs username in at a new terminal, device (such as "TTA1"),
+// whose line is an 80 by 24 VT100: the account's login is checked and
+// noted (BeginLogin), and its process started on the terminal
+// (StartInteractive). Nothing runs until Run.
+func (s *System) Login(device, username string) (*Line, error) {
+	sys := s.C.RTL.System
+
+	login, err := sys.BeginLogin(username, true)
+	if err != nil {
+		return nil, err
+	}
+
+	vl := corevms.NewDrivenVirtualLine("VT100", 80, 24)
+	term := corevms.NewTerminalOn(device, vl)
+	sys.AddTerminal(term)
+
+	env, err := sys.StartInteractive(term, login)
+	if err != nil {
+		return nil, err
+	}
+
+	l := &Line{sys: s, line: vl, term: term, Env: env}
+	s.lines = append(s.lines, l)
+
+	return l, nil
+}
+
+// Type adds lines to l's script: each is typed, then Return, when the
+// terminal reads a line. A line may hold control characters ("\x1a" is
+// Ctrl/Z), which are typed as they are, with no Return after a line that
+// ends in one.
+func (l *Line) Type(lines ...string) { l.script = append(l.script, lines...) }
+
+// Transcript is everything l's terminal has written so far, with its
+// carriage returns taken out.
+func (l *Line) Transcript() string {
+	return strings.ReplaceAll(l.line.Output(), "\r", "")
+}
+
+// HangUp drops l's line, as a modem's carrier going.
+func (l *Line) HangUp() { l.line.HangUp() }
+
+// Terminal is l's Terminal.
+func (l *Line) Terminal() *corevms.Terminal { return l.term }
+
+// ready reports whether l has a line to type and its terminal reads one.
+func (l *Line) ready() bool { return len(l.script) > 0 && l.term.ReadArmed() }
+
+// typeNext types l's next line.
+func (l *Line) typeNext() {
+	next := l.script[0]
+	l.script = l.script[1:]
+
+	if n := len(next); n == 0 || next[n-1] >= ' ' {
+		next += "\r"
+	}
+
+	l.line.Feed(next)
+}
+
+// Run runs the machine until every script has been typed and no process
+// wants the CPU: process 1 lends the CPU to the others, and whenever a
+// Line with a script left has a read waiting and no process wants the
+// CPU, its next line is typed. It returns an error if the budget's time
+// passes first, or if a script is left that its terminal no longer
+// reads (its process gone, say).
+func (s *System) Run() error {
+	deadline := time.Now().Add(s.budget)
+	sched := s.C.RTL.Scheduler()
+
+	// Between lendings process 1 has the CPU back: the others are idle
+	// when none of them is computable.
+	idle := func() bool { return len(sched.Computable()) == 0 }
+
+	for {
+		if time.Now().After(deadline) {
+			return fmt.Errorf("multitest: the budget of %s passed with scripts left: %s", s.budget, s.left())
+		}
+
+		s.C.LendUntil(func() bool { return time.Now().After(deadline) })
+
+		if !idle() {
+			continue
+		}
+
+		typed := false
+
+		for _, l := range s.lines {
+			if l.ready() {
+				l.typeNext()
+
+				typed = true
+			}
+		}
+
+		if typed {
+			continue
+		}
+
+		if left := s.left(); left != "" {
+			return fmt.Errorf("multitest: every process waits, with scripts left: %s", left)
+		}
+
+		return nil
+	}
+}
+
+// left names the Lines with scripts left, and their next lines.
+func (s *System) left() string {
+	var parts []string
+
+	for _, l := range s.lines {
+		if len(l.script) > 0 {
+			parts = append(parts, fmt.Sprintf("%s %q", l.term.Device(), l.script[0]))
+		}
+	}
+
+	return strings.Join(parts, ", ")
+}

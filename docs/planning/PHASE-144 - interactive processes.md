@@ -744,7 +744,8 @@ hands-on checks.
    driven virtual lines, scripts fed when the machine is idle,
    `LendUntil`, an instruction budget, and a transcript per line. Its own
    tests drive a LOGINOUT process that a test hook creates on a line,
-   until subtask 4 gives `Line(username)`. `go test -race`.
+   until subtask 4 gives `Line(username)`. `go test -race`. (done
+   2026-12-05)
 4. **`StartInteractive`** (D.1, D.2, D.10). The terminal units and their
    device records; the detached LOGINOUT process on its Terminal, owned
    by its job; the path shared with batch jobs; the process name; the
@@ -838,9 +839,11 @@ it.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done: the survey is reviewed, and the probe has run
-on the author's VAX (A.12). Nothing else waits on the author but the
-hands-on checks. Next: subtask 3, the test harness.
+Subtasks 1 to 3 are done: the survey is reviewed, the probe has run on
+the author's VAX (A.12), and `internal/multitest` logs users in at
+terminals of their own. Nothing else waits on the author but the
+hands-on checks. Next: subtask 4, `StartInteractive`'s units, name, and
+job-controller path.
 
 ## Progress log
 
@@ -896,3 +899,19 @@ hands-on checks. Next: subtask 3, the test harness.
   (QUENOTSTOP), so `USR144_Q` may be left on the VAX. USR144.COM now
   waits for the queue to stop before deleting it, and finds an idle unit
   by its empty PID, for a later run.
+- **2026-12-05** — Subtask 3 done: `internal/multitest`. `New` boots a
+  console on OPA0 with the scheduler on and adds the test's accounts;
+  `Login(device, username)` makes a driven virtual line and its Terminal
+  and logs the user in on it; `Type` queues a script; `Run` lends the CPU
+  (`Interpreter.LendUntil`, a lending with no limit of the host's time)
+  and types a Line's next line only when its terminal has a read armed
+  (`Terminal.ReadArmed`, new) and no process is computable, under a
+  host-time budget (a minute by default) in place of an instruction
+  budget, which a lending has no count of. The test hook the plan named
+  became a bare `System.StartInteractive` (D.1's core: a detached
+  LOGINOUT process from the job controller, with PRC$M_INTER, on the
+  Terminal its job then owns, logged in, its CLI LOGINOUT's) and
+  `CreateRequest.terminal`; subtask 4 adds the units, the name, and the
+  limits' place. Its tests: two users at once, each terminal showing only
+  its own session and `F$GETJPI("","TERMINAL")` its unit; a script left
+  after LOGOUT named; a login refused. They pass under `-race`.

@@ -919,3 +919,21 @@ func (l *DrivenVirtualLine) HangUp() {
 		hangUp()
 	}
 }
+
+// ReadArmed reports whether a read waits for t's line: the line being
+// edited is a read's, with its prompt written, and nothing typed yet has
+// finished it. False for a terminal that isn't driven, or whose line has
+// hung up. A test that types at a terminal (internal/multitest) types
+// its next line when the terminal is ready for it.
+func (t *Terminal) ReadArmed() bool {
+	if t.drv == nil {
+		return false
+	}
+
+	d := t.drv
+
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	return d.armed != nil && !d.hung
+}

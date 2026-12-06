@@ -136,6 +136,12 @@ type CreateRequest struct {
 	// the process anything, so no privilege is asked of the creator and
 	// nothing asked for is held to the creator's.
 	jobController bool
+
+	// terminal is the terminal a detached process the job controller
+	// creates logs in on (interactive.go): the process's own, its job
+	// the terminal's owner. nil: the creator's terminal, as before, and a
+	// process with no terminal device of its own.
+	terminal *Terminal
 }
 
 // serviceSysCreprc is SYS$CREPRC. It reads the arguments (SS$_ACCVIO for
@@ -371,7 +377,7 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 	)
 
 	if detached {
-		child, err = env.newDetachedProcess()
+		child, err = env.newDetachedProcess(req.terminal)
 	} else {
 		child, err = newSubprocessOn(env, env.terminal)
 	}
@@ -408,8 +414,14 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 	p.CreateFlags = req.Flags
 
 	// A process $CREPRC makes has no terminal: VMS 7.1's SHOW PROCESS of
-	// one showed none (testdata/priv94's SEE sections).
+	// one showed none (testdata/priv94's SEE sections). A login's process
+	// is on its terminal, whose owner its job becomes.
 	p.Terminal = ""
+
+	if t := req.terminal; t != nil {
+		p.Terminal = t.device + ":"
+		t.owner = p.Job
+	}
 	p.TerminationMailbox = req.TerminationMailbox
 	p.ResourceWaitDisabled = req.Flags&prcSSRWAIT != 0
 	p.SwappingDisabled = req.Flags&prcPSWAPM != 0
@@ -512,9 +524,14 @@ func (env *Environment) checkCreatePrivileges(req CreateRequest, uic uint32, det
 // newDetachedProcess adds a new detached process to the process table:
 // the master process of a new job, with no owner, and env's user name
 // and account (it has no logical names yet; CreateProcess gives it its
-// view once its memory is built). SS$_NOSLOT if the table is full.
-func (env *Environment) newDetachedProcess() (*Environment, error) {
-	child := newEnvironment(env.System, nil, env.terminal)
+// view once its memory is built), on terminal, or on env's terminal if
+// nil. SS$_NOSLOT if the table is full.
+func (env *Environment) newDetachedProcess(terminal *Terminal) (*Environment, error) {
+	if terminal == nil {
+		terminal = env.terminal
+	}
+
+	child := newEnvironment(env.System, nil, terminal)
 	if err := env.addProcess(child); err != nil {
 		return nil, err
 	}

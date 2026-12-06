@@ -227,6 +227,8 @@ this is the map.
 
 - `internal/testproc` — tests in child processes (`Isolate`, `Parallel`, `Shared`).
 - `internal/console/consoletest` — helpers for packages that drive a console.
+- `internal/multitest` — several users logged in at once, each at a driven virtual
+  terminal, with scripts typed when the terminal reads (Phase 144).
 
 **Configuration.** Settings come from `tucats/gopackages`' `app-cli/settings`
 (`vax.hardware.clock`, `vax.quantum`, `vax.default.volume.*`, `vax.sysgen.*`,
