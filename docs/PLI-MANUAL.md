@@ -4,7 +4,7 @@ This is the user's manual for PL/I on govax. It describes the PLI
 command, the language that the command compiles (DIGITAL's VAX-11 PL/I),
 PLIGRTL (the PL/I run-time library), and how to build, run, and debug
 compiled programs. It is a companion to the [govax User's
-Manual](MANUAL.md), which describes the rest of the system (DCL, files
+Manual](USERS-GUIDE.md), which describes the rest of the system (DCL, files
 and volumes, MACRO-32, LINK, LIBRARY, RUN, and the debugger), and to
 [Inside govax's PL/I](PLI-INTERNALS.md), which describes how the
 compiler and PLIGRTL work.
@@ -6142,7 +6142,7 @@ callable interface, DECnet task-to-task files, and magnetic tape.
 ## 18. PCALC: a complete program
 
 PCALC is fcalc, the calculator described in
-[section 6.6](MANUAL.md#fcalc-a-calculator) of the user's manual,
+[section 6.6](USERS-GUIDE.md#fcalc-a-calculator) of the user's manual,
 rewritten in VAX-11 PL/I. It has the same commands, expressions,
 functions, matrices, numerical methods, tables and graphs, and saved
 files, and prints the same output lines, with its own prompt

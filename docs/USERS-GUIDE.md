@@ -262,7 +262,9 @@ charged to any process. As on VMS, that time belongs to the null
 process, which `SHOW SYSTEM` does not list; `govax --stats` reports it.
 
 The prompt has a line editor. The arrow keys move through the current
-line and recall earlier commands. govax saves the last 500 commands
+line and recall earlier commands, and the `RECALL` command lists and
+recalls them by number or by their first characters (see [section
+6.11](#611-recalling-commands)). govax saves the last 500 commands
 between sessions in `~/.govax/history.txt`. The debugger's `DBG>`
 prompt and the assembler's `ASM>` prompt each recall their own
 commands, which are saved in `debug_history.txt` and `asm_history.txt`
@@ -619,20 +621,59 @@ govax handles control keys the way VMS does:
 including how the keys are passed to a subprocess that `SPAWN` is
 waiting for. **Ctrl/T** is not currently supported.
 
-While a program reads a line, **Delete** or **Backspace** erases one
-character and **Ctrl/U** erases the whole line, on macOS, Linux, and
-Windows (Windows 10 version 1607 or later, in Windows Terminal, a
-`cmd.exe` window, or the VS Code terminal). On Windows, govax keeps the
-console in one mode for the whole session and edits a program's line
-itself, with VMS's line-editing keys: the left and right arrows, **Ctrl/A**
-(insert or overstrike), **Ctrl/E** (end of line), **Ctrl/H** (start of
-line: on Windows it moves rather than erases, as on VMS), **Ctrl/J**
-(erase a word), **Ctrl/R** (show the line again), and the up arrow or
-**Ctrl/B** to bring back the last line read. On macOS and Linux the
-host's own terminal driver edits a program's line. If keys misbehave on
-Windows, set the environment variable `GOVAX_KEYTRACE` to a file name
-before you start govax. The file records each key event that the console
-sent and the bytes that govax produced from it.
+The keys that edit a line are described in the next section.
+
+### Line editing
+
+Who edits the line that you type depends on what is reading it:
+
+- **At the `$` prompt**, the govax command-line editor edits the line.
+  The arrow keys move through the line and recall earlier commands, and
+  Home, End, and Delete work as in other command-line programs. The
+  `RECALL` command lists and recalls commands too (see [section
+  6.11](#611-recalling-commands)). The `DBG>` and `ASM>` prompts work
+  the same way.
+- **When a program reads a line on macOS or Linux**, the host's own
+  terminal driver edits it. **Delete** or **Backspace** erases one
+  character, and **Ctrl/U** erases the whole line.
+- **When a program reads a line on Windows** (Windows 10 version 1607
+  or later, in Windows Terminal, a `cmd.exe` window, or the VS Code
+  terminal), govax edits the line itself with the VMS line-editing keys
+  in the table below. govax keeps the console in one mode for the whole
+  session, so it acts as the terminal driver. Its recall brings back
+  only the last line read, as the VMS terminal driver's does.
+
+The VMS line-editing keys are the following. They are the keys of
+tables 2-1 to 2-5 of the *OpenVMS User's Manual*, and they apply when
+line editing is on (`SET TERMINAL/LINE_EDITING`, the default):
+
+| Key | Effect |
+| --- | --- |
+| **Delete** | Erase the character to the left of the cursor. |
+| **Ctrl/A**, F14 | Switch between overstrike mode (the default) and insert mode for the rest of the line. `SET TERMINAL/INSERT` makes insert mode the default. |
+| **Ctrl/B**, Up arrow | Recall the previous line. |
+| Down arrow | Recall the next line. Past the newest line, the line is empty. |
+| **Ctrl/D**, Left arrow | Move the cursor one character left. |
+| **Ctrl/F**, Right arrow | Move the cursor one character right. |
+| **Ctrl/E** | Move the cursor to the end of the line. |
+| **Ctrl/H**, F12 | Move the cursor to the start of the line. |
+| **Ctrl/J**, F13 | Erase the word to the left of the cursor. |
+| **Ctrl/R** | Display the prompt and the line again. |
+| **Ctrl/U** | Erase from the start of the line to the cursor. |
+| **Ctrl/V** | Take the next key as data, without its editing meaning. |
+| **Ctrl/X** | Discard what was typed ahead, and erase the line as Ctrl/U does. |
+| **Return**, **Ctrl/Z** | End the line. |
+
+With line editing on, other control keys are ignored, and an escape
+sequence that is not one of the keys above (PF1, for example) ends the
+line. F6 is the same as Ctrl/C, and F10 the same as Ctrl/Z. With
+`SET TERMINAL/NOLINE_EDITING`, only Delete, Ctrl/U, Ctrl/R, and Ctrl/X
+edit the line, and every other key is data.
+
+If keys misbehave on Windows, set the environment variable
+`GOVAX_KEYTRACE` to a file name before you start govax. The file records
+each key event that the console sent and the bytes that govax produced
+from it.
 
 ---
 
@@ -3690,6 +3731,23 @@ Changes the characteristics of the terminal as programs see them
 not change the host's terminal window. `/PERMANENT` requires LOG_IO or
 PHY_IO. `HELP SET TERMINAL` lists the characteristics.
 
+At the console, which the host's terminal driver and the govax prompt
+edit, most characteristics are recorded but have no effect. The
+exceptions are the following:
+
+- `/NOECHO` hides what you type in reply to a procedure's `READ` or
+  `INQUIRE` from the terminal, as for a password.
+- On Windows, where govax edits a program's line itself (see [Line
+  editing](#line-editing)), `/NOECHO` also hides a program's line and
+  turns its line editing off.
+
+A terminal that govax drives itself, as the terminals of the planned
+multiuser system will be, obeys these characteristics too:
+`/[NO]LINE_EDITING`, `/INSERT` and `/OVERSTRIKE`, `/[NO]TYPE_AHEAD`,
+`/WIDTH` and `/[NO]WRAP`, `/[NO]LOWERCASE`, `/[NO]TAB`, `/[NO]TTSYNC`
+(Ctrl/S and Ctrl/Q), `/[NO]ESCAPE`, and `/[NO]PASTHRU`. A change takes
+effect at the next read or write.
+
 #### WAIT
 
 ```text
@@ -3987,6 +4045,69 @@ to change how the machine is configured.
 
 The debugger provides the commands that display the console's string
 pool (`SHOW STRING_POOL`) and empty it (`CANCEL STRINGS`).
+
+### 6.11 Recalling commands
+
+```text
+RECALL [n | text]
+RECALL/ALL [text]      RECALL/PAGE
+RECALL/ERASE           RECALL/INPUT=file      RECALL/OUTPUT=file
+```
+
+DCL keeps the commands that you type at the terminal in a recall
+buffer of 254 commands, the newest numbered 1. The reply that you type
+to an `INQUIRE` is kept too. `RECALL` itself is never kept.
+
+`RECALL` does not run the command that it finds. It places the command
+after the next prompt, where you can edit it before you press Return.
+The up arrow and Ctrl/B recall commands one at a time instead.
+
+| Form | Effect |
+| --- | --- |
+| `RECALL n` | Recall command number `n`. A number past the end of the buffer recalls the oldest command. |
+| `RECALL text` | Recall the newest command that starts with `text`, in either case. |
+| `RECALL` | The same as `RECALL 1`. |
+| `/ALL [text]` | List the commands with their numbers, newest first: all of them, or those that start with `text`. |
+| `/PAGE` | List them as `/ALL` does, a screen at a time. |
+| `/ERASE` | Empty the buffer. Do this after you type a password where it could be recalled. |
+| `/OUTPUT=file` | Write the commands to a new file, oldest first. The default file type is `.LIS`. |
+| `/INPUT=file` | Add the lines of a file to the buffer, its last line becoming command 1. |
+
+For example:
+
+```text
+$ SHOW DEFAULT
+...
+$ DIRECTORY/SIZE
+...
+$ SHOW TIME
+   5-DEC-2026 21:40:52
+$ RECALL/ALL
+  1 SHOW TIME
+  2 DIRECTORY/SIZE
+  3 SHOW DEFAULT
+$ RECALL/ALL SH
+  1 SHOW TIME
+  3 SHOW DEFAULT
+$ RECALL 2
+$ DIRECTORY/SIZE
+```
+
+At the console, the recall buffer is the history of the `$` prompt,
+which govax keeps from one session to the next (see [Your first
+session](#your-first-session)). `RECALL` numbers the newest 254
+commands, but the up arrow reaches the whole history. `/ERASE` also
+empties the history file. In a subprocess at the console, the recalled
+command is displayed after the prompt and what you type is added to its
+end, because the host's terminal driver edits that line.
+
+When text matches no command, `RECALL` reports the following:
+
+```text
+%DCL-W-CMDNOTFND, command not found - use RECALL/ALL to display saved commands
+```
+
+When the buffer is empty, `RECALL n` does nothing.
 
 ---
 

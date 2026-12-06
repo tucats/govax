@@ -28,12 +28,13 @@ doc has the survey, decisions, and phase list; "PL/I" in prose, "PLI" in file na
 DEVIATIONS-RESOLVED.md). New phase docs go in `docs/planning/`; a doc in `docs/` names
 one as `planning/PHASE-nn - topic.md`.
 
-- `docs/MANUAL.md` — the user's manual: command line, configuration, every DCL
+- `docs/USERS-GUIDE.md` — the user's manual: command line, configuration, every DCL
   command, procedures, MACRO, LINK, LIBRARY, RUN, the debugger. Its examples were run
   on govax; when a change alters a command, a message, or an example's output, update
-  it too.
+  it too. It was MANUAL.md until December 2026: a finished phase doc's "MANUAL.md" is
+  this file (its chapter 14, FORTRAN-MANUAL.md), and PLI.md is PLI-MANUAL.md.
 - `docs/FORTRAN-MANUAL.md` and `docs/PLI-MANUAL.md` — the FORTRAN and PL/I user's manuals (a phase
-  doc's "MANUAL.md's 14.n" is FORTRAN-MANUAL.md's section n). Update them as MANUAL.md.
+  doc's "MANUAL.md's 14.n" is FORTRAN-MANUAL.md's section n). Update them as USERS-GUIDE.md.
   PLI-MANUAL.md's prose cites no phase numbers.
 - `docs/FORTRAN-INTERNALS.md` and `docs/PLI-INTERNALS.md` — guided tours of each
   compiler and its run-time library, a section per phase.

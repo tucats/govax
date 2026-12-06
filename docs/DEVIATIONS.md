@@ -272,11 +272,17 @@ changed as a result.
     which is line-buffered and already echoed by the host (or not echoed
     at all, when redirected). So `IO$M_NOECHO`/`TRMNOECHO` change
     nothing, there's no line editing, and a host newline stands for
-    RETURN. The end of the host's input is `SS$_ENDOFFILE`.
+    RETURN. The end of the host's input is `SS$_ENDOFFILE`. *(Resolved in Phase 143 for a driven
+    terminal, which edits and echoes each key as VMS's driver does; the
+    single-user console is still host-edited.)*
   - `IO$M_TIMED` with a zero time limit reads only characters already
-    buffered; a nonzero limit is ignored (the read waits indefinitely).
+    buffered; a nonzero limit is ignored (the read waits indefinitely). *(Resolved in Phase 143: a nonzero limit
+    is the time between keys on a driven terminal, and the whole read's on
+    the host-edited console.)*
   - `IO$M_NOFILTR`, `REFRESH`, `ESCAPE`, `DSABLMBX`, and the write
-    modifiers are accepted and have no effect. `IO$_SETMODE` with
+    modifiers are accepted and have no effect. *(Resolved in Phase 143 for a
+    driven terminal: `NOFILTR`, `REFRESH`, `ESCAPE`, `BREAKTHRU`,
+    `CANCTRLO`, and `NOFORMAT` act; `DSABLMBX` still doesn't.)* `IO$_SETMODE` with
     `IO$M_OUTBAND`, `HANGUP`, and the other modifiers succeeds without
     doing anything. (`IO$M_CTRLCAST` and `CTRLYAST` work since subtask
     27; see the CTRL/C entry below.)
@@ -2578,4 +2584,6 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     can't be moved back over the wrap. With SET TERMINAL/NOECHO the line isn't edited
     and a control key of the default terminator set ends it, given on with a newline.
     Checked on Windows by the author with FCALC (2026-12-05).
-- **Status**: open.
+- **Status**: open. The phase is done (2026-12-05); the rules above not marked
+  *confirmed* stay govax's choices until a probe settles them, and the four items "left
+  for DCL on a driven terminal" are Phase 145's, when DCL first reads one.

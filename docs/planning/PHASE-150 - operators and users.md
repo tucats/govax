@@ -92,7 +92,7 @@ a status line, and batch jobs' `/NOTIFY` reaches the user's terminal.
    an oracle test. REPLY's messages as another user's terminal displays
    them, and SHOW USERS with several users, rest on the manuals' examples,
    marked so and listed as unconfirmed in DEVIATIONS.md.
-10. **Documents.** MANUAL.md (REPLY, SET BROADCAST, SET LOGINS, SHOW
+10. **Documents.** USERS-GUIDE.md (REPLY, SET BROADCAST, SET LOGINS, SHOW
     TERMINAL, SHOW USERS/FULL, Ctrl/T), HELP, and DEVIATIONS.md. Each
     follows `docs/planning/STYLE-GUIDE.md`.
 

@@ -129,7 +129,7 @@ Phase 145 replaces that arrangement with the system loop.
 8. **Hang-up**, and STOP/ID hanging up the line.
 9. **The process's interactive attributes**, and the process name.
 10. **SHOW USERS.**
-11. **Documents.** VAX-VMS-INTERNALS.md (interactive jobs), MANUAL.md
+11. **Documents.** VAX-VMS-INTERNALS.md (interactive jobs), USERS-GUIDE.md
     (SHOW USERS, LOGOUT at a remote terminal), HELP, and DEVIATIONS.md for
     each unconfirmed rule. Each follows `docs/planning/STYLE-GUIDE.md`.
 

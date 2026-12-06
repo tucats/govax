@@ -17,7 +17,7 @@ a linker, a debugger, accounts, and batch jobs.
 
 These notes describe what to expect. The planning documents in
 `docs/planning/` record each piece in detail, and the user's manual,
-`docs/MANUAL.md`, tells you how to use it.
+`docs/USERS-GUIDE.md`, tells you how to use it.
 
 ## What it feels like now
 
@@ -168,7 +168,7 @@ debug them, and to learn how VMS worked underneath.
 ## Where to read more
 
 - `README.md`: installing and a first program.
-- `docs/MANUAL.md`: the user's manual, covering every command, MACRO,
+- `docs/USERS-GUIDE.md`: the user's manual, covering every command, MACRO,
   LINK, the debugger, and FORTRAN in chapter 14.
 - `docs/VAX-VMS-INTERNALS.md`: a tour of how govax implements a VAX and
   presents VMS to a program.

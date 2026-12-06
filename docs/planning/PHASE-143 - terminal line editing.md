@@ -1,7 +1,7 @@
 # Phase 143 — Multiuser: the terminal driver's line editing
 
-**Status:** in progress. Subtask 1, the survey, done and reviewed
-2026-12-05.
+**Status:** done 2026-12-05. Subtask 1, the survey, was reviewed by the
+author on 2026-12-05; subtasks 2 to 9 followed the same day.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -687,9 +687,10 @@ The author answered the five questions:
    one-login limit of the author's simh VAX (Phase 141, "Probes") does
    not affect it. (done 2026-12-05)
 9. **Documents.** VAX-VMS-INTERNALS.md (the terminal driver's editing and
-   output queue), MANUAL.md (the line-editing keys, RECALL, the SET
+   output queue), USERS-GUIDE.md (the line-editing keys, RECALL, the SET
    TERMINAL qualifiers that now take effect), and HELP, each following
    `docs/planning/STYLE-GUIDE.md`; the DEVIATIONS.md entries still open.
+   (done 2026-12-05)
 
 ## Probe cases (subtask 8)
 
@@ -764,7 +765,7 @@ from subtask 4 on 2026-12-05).
 
 ## Where things stand
 
-Subtasks 1 to 7 are done: the survey; `internal/ttline`, the editor;
+The phase is done. Its subtasks gave the survey; `internal/ttline`, the editor;
 recall, with RECALL in process 1's DCL over the console's history and in a
 subprocess's DCL over a buffer of its own; driven terminals
 (`internal/corevms/driven.go`), which edit each key as it comes and give
@@ -781,10 +782,24 @@ and `internal/corevms/probe143_test.go` replays it on driven lines, the
 editor now echoing as VMS does (subtask 8). Left for DCL on a driven
 terminal (Phase 145), from the probe: the re-prompt after an escape
 sequence that is no editing key, recall with line editing off, and
-RECALL's no-match message (DEVIATIONS.md). Next, subtask 9, the
-documents. DCL's SET CONTROL=T reaches a driven terminal's
+RECALL's no-match message (DEVIATIONS.md). The documents describe it
+(subtask 9). DCL's SET CONTROL=T reaches a driven terminal's
 Ctrl/T (`Terminal.SetControlT`) once DCL runs on one (Phase 145).
-MANUAL.md's RECALL waits for subtask 9.
+
+Carried forward:
+
+- **To Phase 145**: DCL on a driven terminal, and with it the four
+  probe findings DEVIATIONS.md lists as "left for DCL on a driven
+  terminal", and SET CONTROL=T reaching `Terminal.SetControlT`. When the
+  multiuser console is driven, USERS-GUIDE.md's "Line editing" and SET
+  TERMINAL, and HELP KEYS and SET TERMINAL, say that its terminals edit
+  as VMS does, in place of "the planned multiuser system".
+- **To Phase 147**: the output queue's water marks measured on a slow
+  line (SSH), as subtask 5 could not.
+- **To Phase 150**: Ctrl/T's status line (`System.TerminalStatus`),
+  broadcasts in the middle of a line, and SHOW TERMINAL.
+- **Unconfirmed rules** stay in DEVIATIONS.md's Phase 143 entry, for the
+  multiuser probe round (Phase 151).
 
 ## Progress log
 
@@ -1127,3 +1142,26 @@ The tests that held govax's old echoes (`ttline`, corevms's driven and
 output-queue tests, `cmd/govax`'s line discipline) now hold VMS's.
 DEVIATIONS.md's Phase 143 entry marks each rule the probe confirmed and
 lists the ones still govax's choice. Subtask 8 done.
+
+**2026-12-05 — subtask 9, the documents.** USERS-GUIDE.md: a new "Line
+editing" section in section 3 (who edits a line at the prompt, in a
+program's read on Unix, and on Windows; the VMS line-editing keys with
+line editing on and off), the control keys pointing to it; SET TERMINAL
+saying which characteristics take effect at the console (NOECHO) and
+which a driven terminal obeys; a new section 6.11, "Recalling commands",
+for RECALL, its example run on govax; and the prompt's paragraph in
+section 2 naming RECALL. HELP KEYS lists the line-editing keys, and HELP
+SET TERMINAL says which characteristics take effect (helplib.hlb
+regenerated). VAX-VMS-INTERNALS.md: 7.12's lines name `KeyLine`; 8.5's
+terminal driver describes the two kinds of terminal and gains "Driven
+terminals" (the editor, the active read, the keys that act at once, the
+output queue, the characteristics); a host-edited terminal's timed read
+is corrected (the whole read's limit since subtask 4b); 8.9's terminal
+bullet and 12.1's map follow. DEVIATIONS.md: the Phase 26 terminal
+entry's bullets that this phase resolved are marked in place, and the
+Phase 143 entry's status says what stays open and where. At the author's
+request, the live references to MANUAL.md now name USERS-GUIDE.md (and
+PLI.md, PLI-MANUAL.md), in CLAUDE.md, PLAN.md, STYLE-GUIDE.md, the
+unfinished multiuser phase docs, the user documents, HELP GOVAX, and code
+comments; finished phase docs keep the old name as history, and CLAUDE.md
+says how to read it. PLAN.md has the phase's summary. Phase done.

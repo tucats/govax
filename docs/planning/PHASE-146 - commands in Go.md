@@ -96,7 +96,7 @@ that an ordinary user cannot reach what only the operator should.
 8. **Settings per session**, and the operator's configuration.
 9. **SPAWN/HOST/NOWAIT in the system loop.**
 10. **The fairness test.**
-11. **Documents.** MANUAL.md (which commands an ordinary user may give in
+11. **Documents.** USERS-GUIDE.md (which commands an ordinary user may give in
     multiuser mode, and why), VAX-VMS-INTERNALS.md (yields and
     offloading), and DEVIATIONS.md. Each follows
     `docs/planning/STYLE-GUIDE.md`.

@@ -192,7 +192,7 @@ questions, and a progress log extended as that phase is worked.
 | 140 | [PHASE-140 - process accounting](PHASE-140%20-%20process%20accounting.md) | A process's CPU time is the time the machine ran it, read from a busy-time meter (instructions on the quantum clock, the host's time in a run on the hardware clock); the rest is a null process's, in slot 0; the hardware clock is the interactive console's default — planned and done 2026-12-03 |
 | 141 | [PHASE-141 - multiuser](PHASE-141%20-%20multiuser.md) | Multiuser govax (`--multiuser <port>`): the survey, the decisions (SSH, a system loop, the console as a session on `OPA0:`, terminals as objects, govax's own line editing), and the program's phases, 141 and 143 to 151; this phase's own work is terminals as objects (a Terminal per device, on a `Line`; reads, holders, names, and interrupt keys per terminal) — planned and reviewed 2026-12-03; done 2026-12-05 |
 | 142 | [PHASE-142 - DCL API support](PHASE-142%20-%20DCL%20API%20support.md) | A program's use of DCL's parser: the CLI$ routines (CLI$PRESENT, CLI$GET_VALUE, CLI$DCL_PARSE, CLI$DISPATCH), verbs that run images (`/image=`), SET COMMAND and `.CLD` files read into govax's grammar model, SET COMMAND/OBJECT tables, and the grammar's `/ID` values removed (now refused); the `.dcl` dialect takes the CLD features that fit govax — planned and reviewed 2026-12-03; done 2026-12-03 |
-| 143 | [PHASE-143 - terminal line editing](PHASE-143%20-%20terminal%20line%20editing.md) | The terminal driver's line editing: `internal/ttline`, the active read, the output queue and flow control, SET TERMINAL obeyed, RECALL, tested on virtual lines — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-05, in progress |
+| 143 | [PHASE-143 - terminal line editing](PHASE-143%20-%20terminal%20line%20editing.md) | The terminal driver's line editing: `internal/ttline`, the active read, the output queue and flow control, SET TERMINAL obeyed, RECALL, tested on virtual lines — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-05; done 2026-12-05 |
 | 144 | [PHASE-144 - interactive processes](PHASE-144%20-%20interactive%20processes.md) | Interactive processes: a login on a terminal by the job controller, the login procedures, limits, logout, hang-up, SHOW USERS, and the multiuser test harness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 145 | [PHASE-145 - the system loop](PHASE-145%20-%20the%20system%20loop.md) | The system loop: process 1 as `JOB_CONTROL`, the console as a session on `OPA0:`, wake-ups, `--multiuser` and its keys, shutdown; no listener yet — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 146 | [PHASE-146 - commands in Go](PHASE-146%20-%20commands%20in%20Go.md) | Commands in Go: measurements, yield points, offloading, the audit of machine and host commands, per-session settings, fairness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
@@ -608,7 +608,7 @@ survey, Part B the decisions, and Part C the phases; each phase's doc has its pr
   ran them, with no message from either: DUNGEON's game the same to the byte, and the rest but for a listed few
   (`testdata/ftn86`, `ftn86VMSDifferences`).
 
-MANUAL.md's chapter 14 is the user's side, and FORTRAN-INTERNALS.md a guided tour. What the program left,
+FORTRAN-MANUAL.md is the user's side, and FORTRAN-INTERNALS.md a guided tour. What the program left,
 RMS's indexed files first, is in PHASE-86's "Where things stand".
 
 ## The system volume (Phase 87)
@@ -631,7 +631,7 @@ the author's review, and its progress log the work.
 - **Units.** A device with no unit number (`DUA`, in MOUNT, `--mount`, and the settings) is that
   controller's next free unit, so the default volume moved to DUA1.
 
-MANUAL.md's section 5, "The system volume", is the user's side. What the phase left is its doc's
+USERS-GUIDE.md's section 5, "The system volume", is the user's side. What the phase left is its doc's
 "Where things stand".
 
 ## Keyed index files (Phase 88)
@@ -648,7 +648,7 @@ Part A is the survey and what each probe round settled, Part B the decisions wit
   (`testdata/vms88`, `testdata/ftn86`), which found the one fault no test of ours could: records past a bucket's RRVs,
   invisible to VMS's RMS in sequence.
 
-MANUAL.md has the commands (section 6) and the FORTRAN side (14.2), FORTRAN-INTERNALS.md's section 22 the run-time library's.
+USERS-GUIDE.md has the commands (section 6) and FORTRAN-MANUAL.md the FORTRAN side (section 2), FORTRAN-INTERNALS.md's section 22 the run-time library's.
 What the phase left is its doc's "Where things stand".
 
 ## Recursive and reentrant FORTRAN (Phase 89)
@@ -669,7 +669,7 @@ answers (every recommendation taken: recursion by request, the default still sta
   also `/RECURSIVE` on govax; and VMS 7.1 building and running all of it (`testdata/ftn86`'s fifth round),
   which also found an ods2 bug in the index file's growth.
 
-MANUAL.md's 14.12 is the user's side, FORTRAN-INTERNALS.md's section 23 the compiler's. What the phase left is
+FORTRAN-MANUAL.md's section 12 is the user's side, FORTRAN-INTERNALS.md's section 23 the compiler's. What the phase left is
 its doc's "Where things stand".
 
 ## VMS help (Phase 90)
@@ -690,7 +690,7 @@ settled" each round's answers (`testdata/help90`, five rounds on VMS 7.1), and i
 - **LBRSHR:** `internal/lbrrtl`, every documented routine on every kind of library, reading and writing in place
   (`lbr.Updater`), the history, binary keys, NAM blocks, and a library held open against other processes.
 
-MANUAL.md's section 10 is the user's side (help libraries, writing help modules) and Appendix B the routines.
+USERS-GUIDE.md's section 10 is the user's side (help libraries, writing help modules) and Appendix B the routines.
 What the phase left is its doc's "Where things stand".
 
 ## Concealed names and rooted directories (Phase 91)
@@ -708,7 +708,7 @@ Part A is the survey and the probe's answers (`testdata/lnm91`, two rounds on VM
 - **The system names:** `SYS$SYSROOT`, `SYS$COMMON`, and `SYS$SPECIFIC` are `_DUA0:[SYSTEM.]`, concealed, and `SYS$SYSTEM`
   and the others `SYS$SYSROOT:[dir]`. The volume's directories didn't change.
 
-MANUAL.md's "Logical names" and "The system volume" are the user's side. What the phase left is its doc's "Where things stand".
+USERS-GUIDE.md's "Logical names" and "The system volume" are the user's side. What the phase left is its doc's "Where things stand".
 
 ## Documentation (Phase 92)
 
@@ -749,7 +749,7 @@ on the VAX), Part B the decisions with the author's review, and its log the work
   `$FORMAT_ACL`, `$CHANGE_ACL`, and `$CHECK_ACCESS` (`internal/securertl`), with their macros; a table of accounts
   for `$CHECK_ACCESS` (no AUTHORIZE yet).
 
-MANUAL.md's "File protection" (section 5) is the user's side, and VAX-VMS-INTERNALS.md's 9.13 the developer's. What
+USERS-GUIDE.md's "File protection" (section 5) is the user's side, and VAX-VMS-INTERNALS.md's 9.13 the developer's. What
 the phase left is its doc's "Where things stand". The VMS round (`testdata/vms93`) found VMS reading govax's files and
 judging every access as govax does; it also found LINK naming SECURESHR with no pages, which VMS refused, and settled
 which user file opens RMS refuses, both fixed.
@@ -774,7 +774,7 @@ VAX), Part B the decisions with the author's review, and its log the work.
 - **Installed images:** INSTALL ADD, REMOVE, and LIST and the known file list; an image installed `/PRIVILEGED` runs
   with CURPRIV = PROCPRIV | IMAGPRIV.
 
-MANUAL.md's section 11, "Privileges", is the user's side, and VAX-VMS-INTERNALS.md's 7.14 the developer's. What the
+USERS-GUIDE.md's section 11, "Privileges", is the user's side, and VAX-VMS-INTERNALS.md's 7.14 the developer's. What the
 phase left is its doc's "Where things stand".
 
 ## Authentication (Phase 95)
@@ -795,7 +795,7 @@ review, and its log the work.
 - **The system volume:** every file and directory owned by `[1,4]`, readable by all and writable only by the system;
   SYLOGIN.COM seeded; SYS$MANAGER:ADDUSER.COM, which makes an account and its home.
 
-MANUAL.md's section 5, "Accounts and logging in", is the user's side, and VAX-VMS-INTERNALS.md's 7.15 the developer's.
+USERS-GUIDE.md's section 5, "Accounts and logging in", is the user's side, and VAX-VMS-INTERNALS.md's 7.15 the developer's.
 What the phase left is its doc's "Where things stand".
 Its doc's "Revisions" (2026-11-16) are two fixes after the close-out: a file name that is a logical name alone stands
 for its translation (`@SYS$SYLOGIN`), and a session's input given to `run` is shared a byte at a time by readline and
@@ -818,7 +818,7 @@ the behavior is govax's own, in DEVIATIONS.md), Part B the decisions with the au
   MDA0: as SCRATCH and SYLOGIN.COM gives each account MDA0:[username] as SYS$SCRATCH; both are marked so a user can
   comment them out.
 
-MANUAL.md's section 5, "RAM disks", is the user's side, and VAX-VMS-INTERNALS.md's 9.2 the developer's. What the
+USERS-GUIDE.md's section 5, "RAM disks", is the user's side, and VAX-VMS-INTERNALS.md's 9.2 the developer's. What the
 phase left is its doc's "Where things stand".
 
 ## Host file access (Phase 97)
@@ -841,7 +841,7 @@ is the survey of every way govax reaches the host, Part B the decisions with the
 - **Tests:** `TestNoUncheckedHostAccess`, every host open, create, or run under `internal` by function, each with
   its reason; `TestHostFileCommands` (28 commands) and `TestHostPathsNeedSYSPRV`, each three ways.
 
-MANUAL.md's section 5, "Who may use host files", is the user's side, and VAX-VMS-INTERNALS.md's 9.12 and 7.14 the
+USERS-GUIDE.md's section 5, "Who may use host files", is the user's side, and VAX-VMS-INTERNALS.md's 9.12 and 7.14 the
 developer's. What the phase left is its doc's "Where things stand".
 
 ## Batch queues (Phase 98)
@@ -866,7 +866,7 @@ with the author's review, and its log the work.
 - **Restart:** the manager starts with each session; a session's end requeues `/RESTART` jobs and ends the rest
   (asked first at a terminal), and the next session recovers what one that ended without asking left.
 
-MANUAL.md's section 6.7, "Batch queues", is the user's side, and VAX-VMS-INTERNALS.md's 7.16 the developer's. What
+USERS-GUIDE.md's section 6.7, "Batch queues", is the user's side, and VAX-VMS-INTERNALS.md's 7.16 the developer's. What
 the phase left is its doc's "Where things stand".
 
 ## Fortran 90 (Phases 99–111)
@@ -893,7 +893,7 @@ any more of it:
 - **The corpus** (`testdata/fortran90`, `TestFortran90Programs`, `TestFortran90Modules`), in every
   mode the old one runs, with gfortran as a witness; FORMAT statements' quotation marks under `/F90`.
 
-MANUAL.md's section 14.13 is the user's side, and FORTRAN-INTERNALS.md's section 24 the
+FORTRAN-MANUAL.md's section 13 is the user's side, and FORTRAN-INTERNALS.md's section 24 the
 developer's.
 
 Phase 100 (done 2026-11-17) is declarations and kinds:
@@ -915,7 +915,7 @@ Phase 100 (done 2026-11-17) is declarations and kinds:
 - **Programs:** `testdata/fortran90`'s `declare`, `kinds`, `bytes`, `inquire`, `cplx16`,
   `forms` (every declaration form), and `precise` (a portable program, the same on gfortran).
 
-MANUAL.md's 14.13 and FORTRAN-INTERNALS.md's section 25 describe it; the phase doc's "Where things
+FORTRAN-MANUAL.md's section 13 and FORTRAN-INTERNALS.md's section 25 describe it; the phase doc's "Where things
 stand" lists what it left. The next phase is 101, control constructs.
 
 Phase 101 (done 2026-11-17) is control constructs:
@@ -937,7 +937,7 @@ Phase 101 (done 2026-11-17) is control constructs:
 - **Programs:** `testdata/fortran90`'s `selects`, `tokens`, `loops`, `cases`, and `examples` (the
   standard's own examples of 8.1), the same on gfortran.
 
-MANUAL.md's 14.13 and FORTRAN-INTERNALS.md's section 26 describe it; the phase doc's "Where things
+FORTRAN-MANUAL.md's section 13 and FORTRAN-INTERNALS.md's section 26 describe it; the phase doc's "Where things
 stand" lists what it left. The next phase is 102, array expressions.
 
 Phase 102 (done 2026-11-17) is arrays as values, wherever a temporary's size is known when
@@ -965,7 +965,7 @@ compiling:
   `reduce`, `where`, `arrayio`, `matrix`, `stats`, and `smooth`, the same on gfortran. They found
   a CPU bug: CMP's N was the difference's sign, wrong when it overflows.
 
-MANUAL.md's 14.13 and FORTRAN-INTERNALS.md's section 27 describe it; the phase doc's "Where things
+FORTRAN-MANUAL.md's section 13 and FORTRAN-INTERNALS.md's section 27 describe it; the phase doc's "Where things
 stand" lists what it left. The next phase is 103, procedures and interfaces.
 
 Phase 103 (done 2026-11-18) is procedures and their interfaces:
@@ -992,7 +992,7 @@ Phase 103 (done 2026-11-18) is procedures and their interfaces:
   `optional`, `generics`, `operators`, `hostopt`, `numbers`, and `modules/shortlist`, all but the
   DEC ones the same on gfortran.
 
-MANUAL.md's 14.13 and FORTRAN-INTERNALS.md's section 28 describe it; the phase doc's "Where things
+FORTRAN-MANUAL.md's section 13 and FORTRAN-INTERNALS.md's section 28 describe it; the phase doc's "Where things
 stand" lists what it left. The next phase is 104, dynamic arrays.
 
 Phase 104 (done 2026-11-18) is dynamic arrays, on the Calling Standard's class NCA descriptor (class
@@ -1023,7 +1023,7 @@ A's layout, strides in bytes, an element at A0 plus each subscript times its str
 - **Programs:** nineteen in `testdata/fortran90`, from `allocs` to `solver`, `sieve`, and
   `sorter`, the portable ones the same on gfortran.
 
-MANUAL.md's 14.13 and FORTRAN-INTERNALS.md's section 29 describe it; the phase doc's "Where things
+FORTRAN-MANUAL.md's section 13 and FORTRAN-INTERNALS.md's section 29 describe it; the phase doc's "Where things
 stand" lists what it left. The next phase is 105, derived types.
 
 Phase 105 (done 2026-11-18) is derived types, on Phase 82's STRUCTURE machinery: a definition is
@@ -1054,7 +1054,7 @@ names it, so a record and an object are never one type.
   `accounts`, and `testdata/fortran`'s `recarrays` and `recdyn`, the portable ones the same on
   gfortran.
 
-MANUAL.md's 14.13 and FORTRAN-INTERNALS.md's section 30 describe it; the phase doc's "Where things
+FORTRAN-MANUAL.md's section 13 and FORTRAN-INTERNALS.md's section 30 describe it; the phase doc's "Where things
 stand" lists what it left. The next phase is 106, modules.
 
 Phase 106 (done 2026-11-19) is modules and separate compilation. Every USE reads a module's
@@ -1085,7 +1085,7 @@ compiled apart go down one path.
   (the standard's examples) and `modules/polys`, compiled in every order their `compiles.txt` allows,
   in every mode, the same on gfortran.
 
-MANUAL.md's 14.13 and FORTRAN-INTERNALS.md's section 31 describe it; the phase doc's "Where things
+FORTRAN-MANUAL.md's section 13 and FORTRAN-INTERNALS.md's section 31 describe it; the phase doc's "Where things
 stand" lists what it left. The next phase is 107, pointers.
 
 Phase 107 (done 2026-11-19) is pointers. A pointer is its target's address, and a reference to it
@@ -1113,7 +1113,7 @@ is its target everywhere but where the program means the pointer itself.
   `modules/concord`, in every mode, the same on gfortran; govax's own `ptrallocvms`, `ptrclear`,
   and `ptrequiv`.
 
-MANUAL.md's 14.13 and FORTRAN-INTERNALS.md's section 32 describe it; the phase doc's "Where things
+FORTRAN-MANUAL.md's section 13 and FORTRAN-INTERNALS.md's section 32 describe it; the phase doc's "Where things
 stand" lists what it left. The next phase is 108, intrinsic procedures.
 
 Phase 108 (done 2026-11-19) is the rest of the intrinsic procedures. Every one is a row of sema's
@@ -1145,7 +1145,7 @@ instructions in line, a call of FTNRTL, or a call of MTHRTL.
   `modelvms`, `transfervms`, and `clockvms`; FTNRTL's entries from MACRO by
   `TestFTNRTLIntrinsics`.
 
-MANUAL.md's 14.13 and FORTRAN-INTERNALS.md's section 33 describe it; the phase doc's "Where things
+FORTRAN-MANUAL.md's section 13 and FORTRAN-INTERNALS.md's section 33 describe it; the phase doc's "Where things
 stand" lists what it left. The next phase is 109, Fortran 90's I/O.
 
 Phase 109 (done 2026-11-20) is Fortran 90's I/O, in the compiler and FTNRTL, with VAX FORTRAN's
@@ -1174,7 +1174,7 @@ answer 1), since VMS's library, which the oracles hold FTNRTL to, refuses what F
   `nmlsect`, `ioitems`, `ioitemsvms`, and end to end `journal`, `wordcount`, and `gradebook`, every
   corpus program now also with paging on.
 
-MANUAL.md's 14.13 and FORTRAN-INTERNALS.md's section 34 describe it; the phase doc's "Where things
+FORTRAN-MANUAL.md's section 13 and FORTRAN-INTERNALS.md's section 34 describe it; the phase doc's "Where things
 stand" lists what it left. The next phase is 110, the compiler's usability for Fortran 90.
 
 Phase 110 (done 2026-11-20) is the compiler's tools taught Fortran 90: its survey found `/STANDARD`
@@ -1205,7 +1205,7 @@ covering sections and descriptors, and assumed-shape loops three times as long a
   instructions a trip, from 6), and adjacent array assignments and a WHERE's arms of one shape fused
   into one nest (`sema/fusion.go`, `ir/lowerfuse.go`); `optfuse.f90` and `optstride.f90` measure them.
 
-MANUAL.md's 14.3, 14.7, 14.9, 14.10, and 14.13 and FORTRAN-INTERNALS.md's section 35 describe it; the
+FORTRAN-MANUAL.md's sections 3, 7, 9, 10, and 13 and FORTRAN-INTERNALS.md's section 35 describe it; the
 phase doc's "Where things stand" lists what it left. The next phase is 111, the Fortran 90 milestone.
 
 Phase 111 (done 2026-11-22) is the milestone and the close-out. With no Fortran 90 program at hand
@@ -1233,7 +1233,7 @@ machines print the same digits.
 - **A tool**: SYS$SYSTEM:FCALC.EXE built into govax and committed (`go generate ./internal/fcalc`),
   its sources and BUILDFCALC.COM on the system volume, `FCALC` in SYLOGIN.COM, HELP FCALC read by
   fcalc's own HELP through LBR$OUTPUT_HELP.
-- **Documentation**: MANUAL.md's 14.13 finished, with "What Fortran 90 isn't here", and Appendix E,
+- **Documentation**: FORTRAN-MANUAL.md's section 13 finished, with "What Fortran 90 isn't here", and USERS-GUIDE.md's Appendix E,
   rebuilding the system's parts from source; FORTRAN-INTERNALS.md finished, with a contents list and
   section 36, fcalc as a whole program.
 
@@ -1277,7 +1277,7 @@ Fortran manual's additions whole, with nine probe programs built by gfortran `-s
 - **Programs end to end**: ten corpus programs, and `modules/colony`, Conway's Life using every
   addition together; gfortran prints the same.
 
-MANUAL.md's 14.13 (a "Fortran 95" part among the rest), HELP FORTRAN, and FORTRAN-INTERNALS.md's
+FORTRAN-MANUAL.md's section 13 (a "Fortran 95" part among the rest), HELP FORTRAN, and FORTRAN-INTERNALS.md's
 section 37 describe it; the phase doc's "Where things stand" lists what it left. The next phase is
 113, the errata. At the review of its refreshed survey (2026-11-23) the author took Phase 112's
 FORALL NOTIMPLs into it, and split the compiler's other remaining NOTIMPLs, which Phase 113 had
@@ -1316,7 +1316,7 @@ and the part the author chose done, each with a test.
   header; DCL's file parameters checked as VMS's; COPY/CONTIGUOUS and INITIALIZE/CONTAINER's
   `/MAXIMUM_FILES` and `/EXTENSION`.
 
-MANUAL.md, HELP, and FORTRAN-INTERNALS.md's section 38 (what a second look found) describe it; the
+USERS-GUIDE.md, HELP, and FORTRAN-INTERNALS.md's section 38 (what a second look found) describe it; the
 phase doc's "Where things stand" lists what it left: `CONVERT=` (Phase 114), the compiler's other
 NOTIMPLs (Phase 115), and the questions for a next VMS round.
 
@@ -1340,7 +1340,7 @@ formats and other machines', reading and writing, in sequential, direct, and key
   the same), run on VMS 7.1 in `testdata/ftn86`'s round 7 and `testdata/f90r`'s round 4, which
   printed govax's output in every build.
 
-MANUAL.md's 14.7 and Appendix B, HELP FORTRAN, and FORTRAN-INTERNALS.md's section 39 describe it;
+FORTRAN-MANUAL.md's section 7 and USERS-GUIDE.md's Appendix B, HELP FORTRAN, and FORTRAN-INTERNALS.md's section 39 describe it;
 the phase doc's "Where things stand" lists what it left (`/CONVERT` and `CVT$FTOF` by the author's
 choice, and the rules no case settled).
 
@@ -1363,7 +1363,7 @@ DIFFERENCES command, made to print what VMS 7.1 prints for the same files.
   `internal/console/dif116_test.go`'s oracles hold every section to VMS's run but two cases that
   show each volume's own directory records.
 
-MANUAL.md's 6.1 and HELP DIFFERENCES describe it; DEVIATIONS.md lists what stays a choice (the
+USERS-GUIDE.md's 6.1 and HELP DIFFERENCES describe it; DEVIATIONS.md lists what stays a choice (the
 paging qualifiers, left out by the author's choice, and what no case settled); the phase doc's
 "Where things stand" lists what it left.
 
@@ -1386,7 +1386,7 @@ VMS 7.1 writes for the same input and update files.
   `/OBJECT` positional too); `internal/asm/update.go` is the MACRO listing's audit trail. The
   oracles are `internal/console`'s `sum117*_test.go`.
 
-MANUAL.md's 6.1 (EDIT/SUM) and section 8 (MACRO's `/UPDATE`) and HELP describe it; DEVIATIONS.md
+USERS-GUIDE.md's 6.1 (EDIT/SUM) and section 8 (MACRO's `/UPDATE`) and HELP describe it; DEVIATIONS.md
 lists what differs by design (EDIT/SLP, the single reading of an update file) and what no case
 settled; the phase doc's "Where things stand" lists what it left.
 
@@ -1415,7 +1415,7 @@ taking the echo away from a read that went on in line mode.
   its login directory (`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT` and its siblings, the account's alone);
   otherwise, as before, host files in `~/.govax`.
 
-MANUAL.md (the control keys, the line editor, the configuration keys), HELP KEYS, HELP
+USERS-GUIDE.md (the control keys, the line editor, the configuration keys), HELP KEYS, HELP
 CONFIGURATION KEYS, and VAX-VMS-INTERNALS.md's 8.8 describe it; the phase doc's "Where things
 stand" lists what it left.
 
@@ -1446,7 +1446,7 @@ later phase has a skeletal doc.
   over 30 seconds, checked by `tools/testtimes`.
 
 `docs/PLI-MANUAL.md` is the user's manual and `docs/PLI-INTERNALS.md` the guided tour, each begun as a
-skeleton; MANUAL.md's 6.5 points to PLI-MANUAL.md.
+skeleton; USERS-GUIDE.md's 6.5 points to PLI-MANUAL.md.
 
 **Phase 119** (done 2026-11-30) is the groundwork. The PLI command (`/MACRO`, `/NOMACRO`, `/LIBRARY`,
 `+` and `,`; `govax pli`; HELP PLI) runs `internal/pli`'s driver, whose messages are `diag`'s
@@ -1674,7 +1674,7 @@ SUBMIT, and TYPE (PRINT, which govax lacks, waits for one).
   IVKEYW; DIRECTORY/DATE's keywords; the statuses, SEARCH's, APPEND's, and SET DIRECTORY's
   details; DCL's field assignments (`X[8,8] = 7`, `X[0,2] := OL`); SET FILE/VERSION_LIMIT.
 
-MANUAL.md's 6.1 ("Choosing files") and HELP describe it; DEVIATIONS.md's Phase 139 entry lists what
+USERS-GUIDE.md's 6.1 ("Choosing files") and HELP describe it; DEVIATIONS.md's Phase 139 entry lists what
 the probes found that govax still does otherwise (a directory file's revision count,
 APPEND/NEW_VERSION's, round 1's C07); the phase doc's "Where things stand" lists what it left.
 
@@ -1700,7 +1700,7 @@ time that passed while it was current: with the host's clock, the whole session.
 - **The interactive console's clock defaults to the host's** (`cmd/govax/clockdefault.go`);
   scripts, pipes, one-shot commands, and tests keep the instruction-count clock.
 
-MANUAL.md (LOGOUT/FULL, `--stats`, the clock's default) and VAX-VMS-INTERNALS.md (7.6) describe
+USERS-GUIDE.md (LOGOUT/FULL, `--stats`, the clock's default) and VAX-VMS-INTERNALS.md (7.6) describe
 it; DEVIATIONS.md's Phase 140 entry lists where govax's accounting differs from VMS's.
 
 ## DCL API support (Phase 142)
@@ -1729,7 +1729,7 @@ cases and 27 of round 2's 29 as VMS did, the rest listed with their reasons.
   the Utility Routines manual's Example 4-1 runs as printed. `SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]`
   holds LEDGER, a complete example in PL/I.
 
-MANUAL.md (SET COMMAND, 11's "Commands of your own"), PLI-MANUAL.md (12.6), FORTRAN.md, and
+USERS-GUIDE.md (SET COMMAND, 11's "Commands of your own"), PLI-MANUAL.md (12.6), FORTRAN.md, and
 VAX-VMS-INTERNALS.md (10.9) describe it; DEVIATIONS.md's Phase 142 entry lists where govax differs
 from VMS and the rules still unconfirmed.
 
@@ -1781,6 +1781,37 @@ govax does:
 VAX-VMS-INTERNALS.md (section 7.12) describes the terminal objects.
 DEVIATIONS.md's Phase 141 entry lists the rules that are still
 unconfirmed.
+
+### Phase 143: the terminal driver's line editing (done 2026-12-05)
+
+Phase 143 made govax the terminal driver for a terminal whose line pushes
+each key, without changing the single-user console:
+
+- **The editor** (`internal/ttline`), a leaf package: VMS's line-editing
+  keys with line editing on and off, insert and overstrike, Ctrl/V,
+  escape sequences, wrapping, and recall over a supplied list; its echo
+  bytes matched to VMS V7.1's by the probe.
+- **Driven terminals** (`corevms/driven.go`). A `KeyLine` makes a
+  Terminal driven: the head read is armed with the editor, the
+  type-ahead (4,096 keys) is taken first, and finished lines go to the
+  four read paths unchanged. The `$QIO` read modifiers, timed reads (on
+  every terminal), and the keys that act at once.
+- **The output queue** (`corevms/outq.go`): CR LF, tabs, wrap, writes
+  held during a started read, breakthrough, water marks, Ctrl/S, Ctrl/Q,
+  and Ctrl/O.
+- **Characteristics obeyed** (`corevms/termchars.go`), read at each arm
+  and write; a resized window's size.
+- **RECALL** and DCL's recall buffer, on the single-user console over the
+  prompt's history too; SET TERMINAL/OVERSTRIKE.
+- **The Windows console's** program reads edited by `ttline`.
+
+The probe (`testdata/tt143`) ran on the author's simh VAX and is replayed
+by `corevms/probe143_test.go`. The author checked the editing at real
+terminal emulators (`tools/ttdriven`) and on Windows. USERS-GUIDE.md
+(Line editing, SET TERMINAL, 6.11), HELP KEYS, RECALL, and SET TERMINAL,
+and VAX-VMS-INTERNALS.md (7.12, 8.5) describe it. DEVIATIONS.md's Phase
+143 entry lists what is unconfirmed, and what waits for DCL on a driven
+terminal (Phase 145).
 
 ### The remaining phases (planned 2026-12-05)
 

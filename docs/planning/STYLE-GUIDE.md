@@ -1,8 +1,8 @@
 # Writing style for govax's manuals
 
-This guide describes the style of govax's user documentation: MANUAL.md,
+This guide describes the style of govax's user documentation: USERS-GUIDE.md,
 PLI-MANUAL.md, FORTRAN-MANUAL.md, and the other documents in `docs/` that a user
-reads. It was drawn from two editing passes, MANUAL.md's (December 2026)
+reads. It was drawn from two editing passes, USERS-GUIDE.md's (December 2026)
 and PLI-MANUAL.md's (PLI-GUIDE.md, December 2026), which took prose written in a
 compressed, idiosyncratic voice and brought it to conventional
 technical-writing standards. The INTERNALS documents and the phase docs
@@ -52,7 +52,7 @@ the headings, and resolve every `](#anchor)` against the new headings.
   and semicolons ("A file that can't be read is fatal: the compiler
   stops, writing nothing; an `%INCLUDE` in skipped text is never read,
   so its file needn't exist"). Break such chains into separate
-  sentences. As a measure, MANUAL.md's rewrite cut its semicolons by
+  sentences. As a measure, USERS-GUIDE.md's rewrite cut its semicolons by
   about 60%.
 - **Keep "that" in relative clauses.** "The files that you change",
   "the routine that the verb names", not "the files you change", "the

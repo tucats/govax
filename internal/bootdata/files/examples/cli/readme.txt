@@ -26,7 +26,7 @@ the two ways a program uses DCL's parser:
      calls the routine the command's ROUTINE clause names.
 
 HELP SET COMMAND describes SET COMMAND, and the PL/I and FORTRAN manuals
-(PLI.md and FORTRAN-MANUAL.md) the CLI$ routines.
+(PLI-MANUAL.md and FORTRAN-MANUAL.md) the CLI$ routines.
 
 
 Building LEDGER

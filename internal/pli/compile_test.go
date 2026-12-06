@@ -347,7 +347,7 @@ func TestCompileInclude(t *testing.T) {
 }
 
 // TestCompileUserDiagnostics checks the user's own messages and /VARIANT
-// through the whole compiler (PLI.md's chapter 4 example): an %ERROR writes
+// through the whole compiler (PLI-MANUAL.md's chapter 4 example): an %ERROR writes
 // no MACRO file, a %WARN still writes one, and the preprocessor's record of
 // the source comes back with the result.
 func TestCompileUserDiagnostics(t *testing.T) {

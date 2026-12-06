@@ -17,7 +17,7 @@ from the bottom up.
 
 What it leaves out is the user's side of the system: DCL's commands,
 command procedures, the FORTRAN compiler, MACRO, LINK, LIBRARY, BACKUP,
-and the other utilities. Those are the user's manual's (`docs/MANUAL.md`),
+and the other utilities. Those are the user's manual's (`docs/USERS-GUIDE.md`),
 and the compiler has its own tour (`docs/FORTRAN-INTERNALS.md`). This
 document is about what a user-mode program stands on: the VAX it runs on
 and the VMS it calls.
@@ -2979,7 +2979,10 @@ end. In govax, a terminal (`corevms.Terminal`, in `termobj.go`) talks to a
 The wake-up lets a machine that is idle until someone types look again at
 once. The terminal that govax was started at is one kind of line
 (`hostLine`, in cmd/govax). The scripted `VirtualLine` that tests use is
-another.
+another. A line that also pushes each key as it is typed (`KeyLine`)
+makes its terminal *driven*: govax then edits and echoes the keys itself,
+as VMS's terminal driver does (8.5). The other lines deliver lines that
+the host has already edited.
 
 **Reads in turn** (`corevms/terminal.go`). Each terminal has a device
 name, an input buffer, and a queue of reads. The System keeps a table of
@@ -3691,10 +3694,20 @@ and the report follows the prompt on its line.)
 
 #### The terminal
 
-Every terminal is the console: the terminal driver
-(`corevms/ttdriver.go`) reads govax's standard input and writes its
-standard output, through the buffer and queue all processes share
-(7.12).
+The terminal driver (`corevms/ttdriver.go`) serves two kinds of
+terminal, and every read of either goes through the buffer and the queue
+of reads that the terminal's processes share (7.12):
+
+- A **host-edited** terminal receives whole lines that something else
+  has already edited and echoed. The single-user console is one: the
+  host's terminal driver, or on Windows govax's own line discipline
+  (8.8), edits each line before the driver sees it.
+- A **driven** terminal receives each key as it is typed, and govax is
+  its whole terminal driver: it echoes, edits, and recalls, as VMS's
+  driver does, and it sends the terminal's output through a queue of its
+  own. "Driven terminals" below describes it. Today the tests' driven
+  virtual lines and `tools/ttdriven` use it; the multiuser system's
+  terminals are to be driven ones.
 
 **Reads** (`IO$_READVBLK` and its logical, physical, and read-all forms;
 `IO$_READPROMPT`, which writes `p5`/`p6`'s prompt first) collect
@@ -3750,13 +3763,111 @@ VMS keeps them in the UCB, so `$GETDVI` and SHOW DEVICE see a change. With
 `IO$_SETMODE!IO$M_CTRLCAST` and `CTRLYAST` arm a one-shot Ctrl/C or Ctrl/Y
 AST (7.13).
 
-**What the host terminal can't do.** govax doesn't own the host's
+**What a host-edited terminal can't do.** govax doesn't own the host's
 terminal: in its ordinary mode the host has already edited and echoed a
-line before govax sees it. So `IO$M_NOECHO` can't hide what's typed,
-`IO$M_TIMED` with a limit of 0 seconds reads only what's typed ahead (the
-usual "anything there?" poll) while a longer limit waits without one, and
+line before govax sees it. So `IO$M_NOECHO` can't hide what's typed, and
 the modifiers for escape sequences, line editing, Ctrl/O, broadcast, and
-associated mailboxes succeed and do nothing.
+associated mailboxes succeed and do nothing. `IO$M_TIMED` with a limit
+of 0 seconds reads only what's typed ahead (the usual "anything there?"
+poll). A longer limit is the whole read's, not the time between keys as
+on VMS, since govax sees nothing until the host ends the line: at the
+deadline the read takes what has come, with `SS$_TIMEOUT`.
+
+#### Driven terminals
+
+A terminal is driven when its `Line` also has `SetKeys` (the `KeyLine`
+interface, `corevms/driven.go`): the line calls the function it is given
+with each run of keys, on the line's own goroutine. `NewTerminalOn` then
+gives the Terminal a driver (`drivenState`). Its lock covers what the
+line's goroutine and the machine both touch: the type-ahead, the editor
+of the read being typed, and the lines finished but not yet read. The
+queue of reads stays the machine's, served by the scheduler as for any
+terminal (7.12).
+
+**The editor** is `internal/ttline`, a leaf package that knows nothing of
+terminals, goroutines, or I/O. `ttline.New` starts a line from a read's
+parameters (`Params`): the prompt, the most characters the buffer holds,
+the terminators (the default set or the read's mask), echo, line
+editing, insert or overstrike, escape sequences, uppercase conversion,
+the width and the column the prompt starts in, and a recall list. Each
+`Key` returns the bytes to echo and whether the line has ended; `Result`
+is then the line, its terminator (a character, or a whole escape
+sequence), and why it ended. With line editing on, the editing keys are
+the User's Manual's (Ctrl/A, Ctrl/B, Ctrl/D, Ctrl/E, Ctrl/F, Ctrl/H,
+Ctrl/J, Ctrl/R, Ctrl/U, Ctrl/V, Ctrl/X, DEL, the arrows, F12 to F14);
+only Return, Ctrl/Z, and an escape sequence that is no editing key end
+the line, and other control keys are ignored. With it off (or in a read
+with `IO$M_NOECHO` or `IO$M_NOFILTR`), DEL, Ctrl/U, Ctrl/R, and Ctrl/X
+edit and every other key is data or a terminator. The editor keeps the
+screen's picture of the line, row by row, so that it can move the cursor
+with backspaces and redraw the rest of a row after an insert; as on VMS,
+once a line wraps onto a new row the cursor never goes back to the row
+above. Every byte the editor echoes comes from one table (`echo.go`),
+which was matched to what VMS V7.1 sent a VT100 in a probe of a real
+console session (`testdata/tt143`, replayed by `corevms/probe143_test.go`): DEL as BS
+SPACE BS, an insert as the rest of the row rewritten then `ESC [K` and
+backspaces back, Ctrl/U and Ctrl/R as a redraw in place, and ` Exit `
+in reverse video for Ctrl/Z.
+
+**A read on a driven terminal.** When a read reaches the head of its
+terminal's queue, where a host-edited terminal's read writes its prompt,
+the driver *arms* the editor with the read's parameters, cancels Ctrl/O,
+and gives the editor the type-ahead first. From then on, each key the
+line pushes goes to the editor; when the line ends, the finished line
+goes where the read paths already look for one. For a line read (RMS's
+`$GET`, LIB$GET_INPUT, DCL) that is the terminal's input bytes, the line
+and a newline, or Ctrl/Z, so those paths are unchanged. For a `$QIO`
+read it goes to the request itself, since its terminator may be a whole
+escape sequence: the IOSB has the terminator's first character and its
+size, or `SS$_BADESCAPE` or `SS$_PARTESCAPE`. The modifiers become the
+editor's parameters (`IO$M_NOECHO`, `TRMNOECHO`, `NOFILTR`, `ESCAPE`,
+`CVTLOW`, a terminator mask, `IO$_TTYREADALL`), `IO$M_PURGE` empties the
+type-ahead at the arm, and `IO$M_TIMED` limits the time between keys. A
+hang-up ends the line reads (the end of the input) and the `$QIO` reads
+(`SS$_ABORT`). DCL's reads give the editor the session's recall buffer
+(`internal/dclshell/recall.go`) and RECALL's text as the line's start;
+every other read recalls the terminal's last line, as VMS's driver does.
+
+**Keys that act at once**, whether a read is armed or not, never reach
+the editor. Ctrl/C and Ctrl/Y are offered as interrupts (7.13); one that
+is taken echoes Interrupt, empties the type-ahead, resets Ctrl/S and
+Ctrl/O, and completes the `$QIO` reads with `SS$_CONTROLC` or
+`SS$_CONTROLY`. Ctrl/O turns output off and on, Ctrl/S and Ctrl/Q hold
+and release it (with TTSYNC), Ctrl/T goes to the status hook when DCL
+has SET CONTROL=T, and Ctrl/X empties the type-ahead before the editor
+sees it. Any other key with no read armed goes into the type-ahead,
+4,096 characters, larger than VMS's; a key that finds it full is dropped
+with a bell, and the next `$QIO` read returns `SS$_DATAOVERUN`.
+
+**The output queue** (`corevms/outq.go`). Everything a driven terminal
+sends, echo and writes alike, goes into one queue that a goroutine
+drains to the line, outside the driver's lock, so a slow line never
+stops the machine. Writes are formatted as they are queued: a newline
+becomes CR LF, a tab becomes spaces to the next stop, and a character
+past the width starts a new row with WRAP, unless the write has
+`IO$M_NOFORMAT` or the terminal is PASTHRU. The cursor's column is kept
+across writes and echo, so that a read's prompt knows where it starts.
+Once a read has a key in its line, a write waits until the read ends, as
+the Internals book has it (section 19.4), unless it breaks through
+(`IO$M_BREAKTHRU`) or the read echoes nothing. Who waits depends on the
+writer: a `$QIO` write stays pending in the terminal's queue of writes;
+RMS's `$PUT`, LIB$PUT_OUTPUT, DECC$PRINTF, and EXE$WRITE wait in LEF; a
+writer that can't wait is held in the driver until the read ends. A
+writer also waits while the queue is above 4,096 bytes, until it drains
+below 1,024. Ctrl/S stops the drain, echo included, and Ctrl/Q starts it
+again. Ctrl/O throws away queued and later writes, but not the echo,
+until Ctrl/O again, the next read, a write with `IO$M_CANCTRLO`, or an
+interrupt.
+
+**Characteristics** (`corevms/termchars.go`). A driven terminal reads
+its device record when a read is armed and at each write, so a SET
+TERMINAL takes effect at the next one. It obeys NOECHO, LINE_EDITING,
+INSERT, NOTYPE_AHEAD, the width, WRAP, LOWERCASE, MECHTAB, TTSYNC,
+ESCAPE, and PASTHRU. A new driven terminal has the characteristics of
+the User's Manual's SHOW TERMINAL example, a VT100 of 80 by 24 unless its
+line reports a size, and a line that reports a new size (a resized
+window) sets the width and page length again, which VMS has no way to
+do.
 
 #### The null device
 
@@ -3992,10 +4103,12 @@ this, and SPAWN/HOST's host programs, to processes holding SYSPRV
   kept and not used).
 - **No I/O quotas** charged: BIOLM, DIOLM, BYTLM, and ASTLM never refuse a
   request.
-- **One terminal**, the host's, which edits and echoes lines itself:
-  `IO$M_NOECHO` and timed reads longer than 0 seconds don't do what they
-  ask, and terminal output is translated to the host's lines rather than
-  sent as VMS's line feeds and carriage returns.
+- **One terminal in use**, the host's, which edits and echoes lines
+  itself: `IO$M_NOECHO` doesn't hide what's typed, a timed read's limit
+  is the whole read's, and terminal output is translated to the host's
+  lines rather than sent as VMS's line feeds and carriage returns. A
+  driven terminal (8.5) does all of these as VMS does, but nothing a
+  user reaches is driven yet.
 - **The console terminal's receive interrupt is never raised**; the
   registers work, polled.
 
@@ -6184,6 +6297,7 @@ doesn't cover.
 | `io/device.go`, `corevms/devices.go` | the device table, and channels |
 | `corevms/qio.go` | `$QIO`: the request, its driver, and its completion |
 | `corevms/ttdriver.go`, `corevms/mbxdriver.go`, `corevms/nulldriver.go`, `corevms/diskdriver.go` | the drivers |
+| `corevms/driven.go`, `corevms/outq.go`, `corevms/termchars.go`, `ttline/` | driven terminals: the active read, the output queue, the characteristics obeyed, and the line editor |
 | `corevms/iocount.go` | the I/O counts |
 | `cpu/xfc.go`, `machine/services.go` | the console's own XFCs |
 | `lnm/ppf.go`, `rms/ppf.go`, `rms/ppfaccess.go`, `corevms/ppfstart.go` | process-permanent files |

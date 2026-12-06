@@ -1,4 +1,4 @@
-C     AVERAGE: the manual's first program (MANUAL.md, 14.1) and the
+C     AVERAGE: the manual's first program (FORTRAN-MANUAL.md, section 1) and the
 C     internals tour's (FORTRAN-INTERNALS.md), followed through every pass.
       PROGRAM AVERAGE
       REAL V(4), MEAN

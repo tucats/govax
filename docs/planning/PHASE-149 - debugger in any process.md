@@ -83,7 +83,7 @@ given at the console. In single-user govax, no debugger script breaks.
    the effect on other processes.
 6. **Multiuser tests**: two users debugging two images at once on
    virtual lines; a third user unaffected.
-7. **Documents.** MANUAL.md (DEBUG in multiuser mode, SYSDEBUG), HELP for
+7. **Documents.** USERS-GUIDE.md (DEBUG in multiuser mode, SYSDEBUG), HELP for
    both, and the debugger's section in VAX-VMS-INTERNALS.md. Each follows
    `docs/planning/STYLE-GUIDE.md`.
 

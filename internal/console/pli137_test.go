@@ -32,7 +32,7 @@ type pli137Difference struct {
 
 var (
 	// pli137Wide: SYSPRINT's line size is the terminal's width at a terminal (80
-	// columns, the test terminal's), and 132 writing a file (PLI.md's OPEN), so LIST's items
+	// columns, the test terminal's), and 132 writing a file (PLI-MANUAL.md's OPEN), so LIST's items
 	// fill longer lines, and an item longer than 80 columns isn't split. The text
 	// is the same, but for where its lines end and the blanks between items.
 	pli137Wide = pli137Difference{
@@ -531,7 +531,7 @@ func pli137Compared(text string) string {
 // procedure prints on govax, with why. A name without the N of a /NOOPTIMIZE build
 // stands for both of the program's runs.
 var pli137VMSDifferences = map[string]string{
-	"M_VMSINFO": "TIMER calls FTN$SECNDS, govax's FTNRTL's (PLI.md's 12.5), which VMS hasn't: LINK leaves it undefined, and the call faults",
+	"M_VMSINFO": "TIMER calls FTN$SECNDS, govax's FTNRTL's (PLI-MANUAL.md's 12.5), which VMS hasn't: LINK leaves it undefined, and the call faults",
 	"CTLERR":    "its ERROR's cause is GOVAX-I-NOGENERATION, govax's own message, which VMS's $PUTMSG doesn't know (NONAME-I-NOMSG)",
 	"BLKTRACE":  "a traceback's routine names: govax's MACRO takes the compiler's (BEGIN%12, OUTER), VMS's the MACRO labels (BLKTRACE.OUTER.BEGIN$12)",
 	"DEEPTRACE": "a traceback's routine names, as BLKTRACE's (B, VMS's DEEPTRACE.B)",

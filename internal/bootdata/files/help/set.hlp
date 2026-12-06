@@ -1217,6 +1217,17 @@
    characteristics, the TT$M_ or TT2$M_ bit its description names, and
    with NO clears it.
 
+   At the console, whose lines the host's terminal and govax's prompt
+   edit, /NOECHO hides the reply to a procedure's READ or INQUIRE from
+   the terminal (a password, say), and on Windows, where govax edits a
+   program's line itself, a program's line too, and turns its line
+   editing off.  The rest are recorded for programs to read.
+
+   A terminal govax drives itself, as the multiuser system's terminals
+   will be, obeys these too, from its next read or write:
+   LINE_EDITING, INSERT and OVERSTRIKE, TYPE_AHEAD, WIDTH, WRAP,
+   LOWERCASE, TAB, TTSYNC (Ctrl/S and Ctrl/Q), ESCAPE, and PASTHRU.
+
    Format
 
      SET TERMINAL [device-name[:]]

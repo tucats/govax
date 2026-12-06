@@ -272,7 +272,7 @@ func (a *analyzer) procedure(b *ast.Block) {
 
 	// RECURSIVE says a procedure may call itself, which every procedure
 	// may: each activation has its own frame on the stack. It is read and
-	// ignored, as PLI.md says.
+	// ignored, as PLI-MANUAL.md says.
 	for _, o := range b.Others {
 		if o.Name == "RECURSIVE" && o.Args == nil {
 			continue

@@ -286,7 +286,7 @@ var keywords = setOf(
 	"PRINT", "READONLY", "RECORD", "RETURNS", "SEQUENTIAL", "SEQ", "STATIC", "STREAM",
 	"UNION", "UPDATE", "VALUE", "VARIABLE", "VARYING", "VAR",
 
-	// IBM's words govax takes (PLI.md's extensions): attributes, a
+	// IBM's words govax takes (PLI-MANUAL.md's extensions): attributes, a
 	// statement, a clause, and DO's words.
 	"UNALIGNED", "UNAL", "NONVARYING", "NONVAR", "ITERATE", "OTHER", "UPTHRU", "DOWNTHRU",
 	"CONDITION", "COND", "COMPLEX", "CPLX", "REAL",

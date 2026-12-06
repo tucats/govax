@@ -53,7 +53,7 @@ DEVIATIONS.md.
    manuals' examples" unless a licensed system becomes available.
 3. **Load**: eight users, the response time of a short command while
    others compute, and what PERFORMANCE.md should say.
-4. **Documents**: MANUAL.md (the multiuser system as a whole),
+4. **Documents**: USERS-GUIDE.md (the multiuser system as a whole),
    VAX-VMS-INTERNALS.md (a section on terminals, sessions, and the system
    loop), and HELP, each following `docs/planning/STYLE-GUIDE.md`.
 5. **DEVIATIONS.md**: the program's entry, with every unconfirmed rule
@@ -76,7 +76,7 @@ DEVIATIONS.md.
 5. **Load measurements** and PERFORMANCE.md.
 6. **One footing for both modes**: the cost, the author's decision, and
    its record here and in PLAN.md.
-7. **Documents**: MANUAL.md, VAX-VMS-INTERNALS.md, and HELP.
+7. **Documents**: USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and HELP.
 8. **DEVIATIONS.md** and the follow-up list.
 9. **PLAN.md's section on the program**, finished.
 

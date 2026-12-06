@@ -532,7 +532,7 @@ Proposed; each is the author's to change.
 | 148 | Volumes and devices among users | MOUNT's four kinds; ALLOCATE; dismount at logout |
 | 149 | The debugger in any process | DEBUG per process; the privileged machine command |
 | 150 | Operators and users | REPLY, `$BRKTHRU` to each terminal, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, Ctrl/T |
-| 151 | Milestone and close-out | The milestone; the VMS probe round; MANUAL.md, VAX-VMS-INTERNALS.md, DEVIATIONS.md |
+| 151 | Milestone and close-out | The milestone; the VMS probe round; USERS-GUIDE.md, VAX-VMS-INTERNALS.md, DEVIATIONS.md |
 
 Each later phase has its own doc (planned 2026-12-05), which refines its
 entry below and begins with a survey of the code as it then is:
@@ -684,7 +684,7 @@ the editor ended when the connection hangs up or the process is deleted;
 the refusal without SYSPRV. Its first step is a spike that opens a
 pseudo-terminal and runs `vi` through it: if that or the relay proves too
 difficult, EDIT is refused on remote terminals instead, and the log says
-so. (9) MANUAL.md: a section on running a multiuser system, adding users,
+so. (9) USERS-GUIDE.md: a section on running a multiuser system, adding users,
 and connecting.
 
 **Phase 148 — volumes and devices.** (1) The mount's owner and kind in
@@ -720,7 +720,7 @@ terminal.
 **Phase 151 — milestone and close-out.** (1) The milestone, as a test
 over SSH and on virtual lines. (2) The VMS probe round and its oracles.
 (3) Load: eight users, the response time of a short command while others
-compute, and what `PERFORMANCE.md` should say. (4) MANUAL.md,
+compute, and what `PERFORMANCE.md` should say. (4) USERS-GUIDE.md,
 VAX-VMS-INTERNALS.md (a section on terminals, sessions, and the system
 loop), HELP. (5) DEVIATIONS.md's entry for the program. (6) Each phase's
 "Where things stand" gathered into the follow-up list.

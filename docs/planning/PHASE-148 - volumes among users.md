@@ -100,7 +100,7 @@ ordinary user may create RAM disks within a quota.
     access to each kind, and DISMOUNT by a user who did not mount the
     volume, rest on the DCL Dictionary's text and examples, marked "from
     the manuals' examples" and listed as unconfirmed in DEVIATIONS.md.
-11. **Documents.** MANUAL.md (MOUNT, DISMOUNT, ALLOCATE, DEALLOCATE),
+11. **Documents.** USERS-GUIDE.md (MOUNT, DISMOUNT, ALLOCATE, DEALLOCATE),
     HELP, and DEVIATIONS.md. Each follows `docs/planning/STYLE-GUIDE.md`.
 
 ## Tests
@@ -127,7 +127,7 @@ tested as far as code can test it, the author receives a short checklist
 progress log. A behavior is not marked verified until the author reports
 it.
 
-- Private, shared, group, and system mounts by two SSH sessions as different accounts, as the MANUAL.md examples describe them.
+- Private, shared, group, and system mounts by two SSH sessions as different accounts, as the USERS-GUIDE.md examples describe them.
 
 ## Out of scope
 

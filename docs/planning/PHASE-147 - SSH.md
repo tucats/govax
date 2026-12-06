@@ -22,7 +22,7 @@ terminal of their own. The listener resists password guessing, offers
 nothing but a shell, and closes the connection when the user logs out,
 when the process is stopped, or when the system shuts down. Accounts with
 SYSPRV may use EDIT on a remote terminal through a host pseudo-terminal.
-MANUAL.md describes how to run a multiuser system and how to connect to it.
+USERS-GUIDE.md describes how to run a multiuser system and how to connect to it.
 
 ## Starting point
 
@@ -116,7 +116,7 @@ MANUAL.md describes how to run a multiuser system and how to connect to it.
    EDIT is refused. If the spike or the relay proves too difficult, EDIT
    is refused on remote terminals, and the progress log says why.
 9. **The security review**, recorded in this doc.
-10. **Documents.** MANUAL.md: a section on running a multiuser system,
+10. **Documents.** USERS-GUIDE.md: a section on running a multiuser system,
     adding users with AUTHORIZE, connecting with an SSH client, and the
     limits. VAX-VMS-INTERNALS.md: connections as lines. HELP. Each
     follows `docs/planning/STYLE-GUIDE.md`.

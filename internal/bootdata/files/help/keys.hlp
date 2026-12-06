@@ -59,10 +59,31 @@
 
    The keys mean the same on macOS, Linux, and Windows.  On Windows,
    govax keeps the console in one mode for the whole session and edits
-   a program's line itself; if keys misbehave there, set the host
-   environment variable GOVAX_KEYTRACE to a file name before starting
-   govax, and the file records each key the console sent and what
-   govax made of it.
+   a program's line itself, as the VMS terminal driver does, with
+   line editing on (SET TERMINAL/LINE_EDITING):
+
+   DEL            Erases the character left of the cursor.
+   Ctrl/A, F14    Switches between overstrike (the default) and
+                  insert mode for the rest of the line.
+   Ctrl/B, Up     Recalls the previous line (the last line read).
+   Down           Recalls the next line; past the newest, an empty one.
+   Ctrl/D, Left   Moves the cursor left.
+   Ctrl/F, Right  Moves the cursor right.
+   Ctrl/E         Moves the cursor to the end of the line.
+   Ctrl/H, F12    Moves the cursor to the start of the line.
+   Ctrl/J, F13    Erases the word left of the cursor.
+   Ctrl/R         Shows the prompt and the line again.
+   Ctrl/U         Erases from the start of the line to the cursor.
+   Ctrl/V         Takes the next key as data.
+   Ctrl/X         Discards what was typed ahead, and erases as Ctrl/U.
+   Return, Ctrl/Z End the line.
+
+   Other control keys are ignored.  F6 is Ctrl/C and F10 is Ctrl/Z.
+   With SET TERMINAL/NOLINE_EDITING, only DEL, Ctrl/U, Ctrl/R, and
+   Ctrl/X edit.  If keys misbehave on Windows, set the host environment
+   variable GOVAX_KEYTRACE to a file name before starting govax, and
+   the file records each key the console sent and what govax made of
+   it.
 
    At a prompt the arrow keys move through the line (Left, Right, Home,
    End, Delete) and through earlier commands (Up, Down).  The console's

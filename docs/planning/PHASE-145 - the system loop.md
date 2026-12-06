@@ -118,7 +118,7 @@ question. There is no network listener yet (Phase 147).
 8. **Shutdown.**
 9. **`--stats` and SHOW SYSTEM** with many sessions.
 10. **Documents.** VAX-VMS-INTERNALS.md (the system loop, process 1's
-    role), MANUAL.md (`--multiuser` and its keys, the console in
+    role), USERS-GUIDE.md (`--multiuser` and its keys, the console in
     multiuser mode, shutting down), HELP CONFIGURATION KEYS. Each follows
     `docs/planning/STYLE-GUIDE.md`.
 

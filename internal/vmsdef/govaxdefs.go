@@ -69,7 +69,7 @@ package vmsdef
 //     TestPlannedModules ($SYIDEF's, say), which counts every name a
 //     FORTRAN module declares.
 //  5. Document it where users look: HELP (the lexical function's item
-//     list, internal/bootdata/files/help) and MANUAL.md, saying it is
+//     list, internal/bootdata/files/help) and USERS-GUIDE.md, saying it is
 //     govax's own and not in VMS.
 //
 // Never write the name into internal/vmsdef's *_generated.go files or a

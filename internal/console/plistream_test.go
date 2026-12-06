@@ -101,7 +101,7 @@ func TestPLIStream(t *testing.T) {
 
 		buf.Reset()
 
-		// PLI.md's section 14 shows this one.
+		// PLI-MANUAL.md's section 14 shows this one.
 		build("SQUARES", `SQUARES: PROCEDURE OPTIONS(MAIN);
     DECLARE I FIXED BINARY(31);
     DO I = 1 TO 3;

@@ -1,4 +1,4 @@
-/* PLI.md's chapter 11 example: a relative file of parts. DIRECT OUTPUT
+/* PLI-MANUAL.md's chapter 11 example: a relative file of parts. DIRECT OUTPUT
    makes the file (KEYED OUTPUT: relative), WRITE ... KEYFROM puts each
    record in its cell; DIRECT UPDATE reads one by KEY and REWRITEs it; a
    KEY ON-unit takes the READ of an empty cell (RMS$_RNF) and the program

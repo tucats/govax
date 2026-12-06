@@ -11,7 +11,7 @@ import (
 // appendix D of the language manual give the forms, the same on the FORTRAN command
 // and in an OPTIONS statement, and docs/planning/PHASE-85 - FORTRAN compiler usability.md the
 // rest). The zero value checks nothing, the default here: nothing to hand states VAX
-// FORTRAN's, as MANUAL.md's section 14.7 says.
+// FORTRAN's, as FORTRAN-MANUAL.md's section 7 says.
 type Checks struct {
 	// Bounds checks each array subscript against its dimension, each substring's
 	// bounds against the value's length, and an adjustable array's bounds when the
