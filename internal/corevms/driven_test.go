@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/sched"
+	"github.com/tucats/govax/internal/ttline"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -157,8 +158,8 @@ func TestDriven_ctrlZ(t *testing.T) {
 		t.Errorf("the read after: ok %v, %v; want the end of the input", ok, err)
 	}
 
-	if got := line.TakeOutput(); got != "> *Exit*\r\n" {
-		t.Errorf("echoed %q, want the prompt and *Exit*", got)
+	if got := line.TakeOutput(); got != "> "+ttline.Notice("Exit", true)+"\r\n" {
+		t.Errorf("echoed %q, want the prompt and Exit", got)
 	}
 }
 
@@ -388,7 +389,7 @@ func TestDriven_interrupt(t *testing.T) {
 		t.Errorf("the read's status %d, want SS$_CONTROLC", st)
 	}
 
-	if got := line.TakeOutput(); got != interruptEcho {
+	if got := line.TakeOutput(); got != env.terminal.drv.interruptEcho() {
 		t.Errorf("echoed %q, want *Interrupt*", got)
 	}
 }

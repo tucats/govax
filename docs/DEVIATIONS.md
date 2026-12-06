@@ -2451,31 +2451,57 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 - **Where**: `internal/ttline` (the editor; its echo table is `echo.go`). The phase's
   decisions and probe list are `docs/planning/PHASE-143 - terminal line editing.md`.
 - **What**: the editor follows the OpenVMS User's Manual (7.3-1), the DCL Dictionary,
-  and VSI's I/O User's Reference Manual (an 8.x edition). **Unconfirmed rules**, govax's
-  choices until the phase's probe (subtask 8):
-  - The bytes each edit echoes: a backspace to move left, the characters themselves to
-    move right, `ESC [ K` to erase to the end of the row, `ESC [ A` to go up a row. A
-    refused key echoes BEL.
+  and VSI's I/O User's Reference Manual (an 8.x edition), and what the phase's probe
+  (subtask 8, `testdata/tt143`) recorded VMS V7.1 sending a VT100, which
+  `internal/corevms/probe143_test.go` replays. **Unconfirmed rules**, govax's choices:
+  - The bytes each edit echoes are the probe's (*confirmed*, 2026-12-05): a backspace
+    to move left, the character to move right; DEL is BS SPACE BS; overstrike echoes the
+    new character alone; insert, DEL, and Ctrl/J in the middle rewrite the rest of the
+    line (a tab as spaces), then `ESC [ K`, then move back; Ctrl/H is CR and the prompt
+    again (CR alone on a wrapped row); with line editing on, Ctrl/U, Ctrl/X, and Ctrl/R
+    redraw in place (CR, `ESC [ K`, the prompt, the line, `ESC [ K`, back to the
+    cursor); a terminator other than Return is echoed as itself. Still unconfirmed: a
+    move back of 10 columns or more is written `CSI nnn D` (the probe saw 7 backspaces
+    and `CSI 010 D`); Ctrl/E's echo (not probed: simh's stop key); `ESC [ A` up a row
+    for DEL at a wrapped row's start; a refused key echoes BEL; Ctrl/U on a wrapped
+    row erases back to the row's start.
   - Ctrl/J erases the word terminators just before the cursor, then the word before
     them.
-  - Up past the oldest recalled line does nothing; Down past the newest gives an empty
-    line. Recalling over a line that has wrapped, or Ctrl/R, shows the prompt and line
-    again on a new row.
+  - Up past the oldest recalled line does nothing (unconfirmed: the probe's 25
+    commands didn't reach it); Down past the newest gives an empty line, and with DCL's
+    buffer gives it again at each press (*confirmed*). A recalled line is drawn in
+    place, from the cursor's row (*confirmed*): the driver's own recall as CR,
+    `ESC [ K`, the prompt, `ESC [ K`, the line; DCL's as CR, `ESC [ K`, the prompt, the
+    line, after Ctrl/B (0x02) for Ctrl/B and Up, which on VMS end DCL's read and are
+    echoed as terminators are.
   - DEL at the start of an empty row that the line wrapped onto erases the last
     character of the row above and moves there (the User's Manual, 2.8.1, says DEL is
     the way back; the echo is govax's).
-  - With line editing off, Ctrl/U and Ctrl/X in a read with a prompt write a new line
-    and the prompt again; with no prompt they erase the line from the screen.
+  - With line editing off, Ctrl/U and Ctrl/X in a read with a prompt write a new line,
+    the prompt again, and `ESC [ K` (*confirmed*); with no prompt they erase the line
+    from the screen. A read with no prompt at the left margin (the Windows console's)
+    moves with backspaces where VMS writes the prompt again.
   - With line editing on, a key in a read's own terminator mask that is not an editing
     key ends the line; Return and Ctrl/Z always do.
   - Ctrl/V: after it, a terminator ends the line; DEL, Ctrl/U, and Ctrl/X keep their
-    meanings; other control keys do nothing.
+    meanings; other control keys do nothing (*confirmed* for Ctrl/D, echoed as itself,
+    Ctrl/H, and Ctrl/U).
   - F6 (`CSI 17~`) is Ctrl/C and F10 (`CSI 21~`) Ctrl/Z, mapped by the editor, unless
     the read takes escape sequences as they come.
   - In a read with neither line editing nor escape sequences, an escape sequence is
-    dropped; a bad one is dropped and the byte that broke it is a key of its own.
-  - Ctrl/Z echoes `*Exit*` and a new line whenever it ends a line (confirmed on simh only
-    on an empty line).
+    dropped; a bad one is dropped and the byte that broke it is a key of its own. In
+    the middle of a sequence a control character is passed over, but Return, which
+    makes it bad and is its last byte (*confirmed* for Ctrl/A then Return in an
+    `IO$M_ESCAPE` read: SS$_BADESCAPE, the terminator `ESC [ CR`), and ESC.
+  - Ctrl/Z echoes Exit and a new line whenever it ends a line: on an ANSI terminal
+    (ANSI_CRT or DEC_CRT) ` Exit ` in reverse video between save-cursor and
+    restore-cursor (*confirmed* on a VT100, empty line and after text), otherwise
+    `*Exit*` (seen on simh's console with no terminal type). Ctrl/C's and Ctrl/Y's
+    Interrupt and Ctrl/O's Output off are written the same way (*confirmed* on a
+    VT100), each between new lines; Output on too (unconfirmed).
+  - An `IO$_TTYREADALL` read takes the control keys as data, but Ctrl/S and Ctrl/Q
+    (*confirmed* for Ctrl/Y, echoed as itself; unconfirmed for Ctrl/C, Ctrl/O, Ctrl/T,
+    and Ctrl/X). An `IO$M_NOFILTR` read ends at DEL, echoed as itself (*confirmed*).
   - A UTF-8 character is one character for the cursor and for DEL; a byte that starts
     no complete UTF-8 character is a character of its own (DEC's 8-bit set). Lowercase
     conversion (CVTLOW, NOLOWERCASE) applies to `a`-`z` only.
@@ -2490,12 +2516,22 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     recalled command is written after the prompt and what is typed is added to its end:
     the host's driver can't edit text it didn't read. On VMS the whole line can be
     edited.
+  - DCL's recall buffer holds 254 commands, the DCL Dictionary's number: the User's
+    Manual's 20 for a VAX is wrong for VMS V7.1, whose RECALL/ALL listed 25
+    (unconfirmed how many more it holds).
+  - Left for DCL on a driven terminal (Phase 145), from the probe: after a read ended
+    by an escape sequence that is no editing key (PF1, `CSI 31~`), VMS's DCL writes a
+    new line and prompts again with the line typed so far; Up and Down, with line
+    editing off, are still recalled by DCL; `RECALL ZZZ` with no match gave
+    `%DCL-W-UNDSYM` (`\ZZZ\`), not CMDNOTFND as `RECALL RECALL` did; and `W "z"`
+    then Ctrl/Z ran the command with no end of file after it, where a driven
+    terminal's next line read gets one (above).
   - Driven terminals (`internal/corevms/driven.go`): Ctrl/Z after text ends a line
     read, and the next line read is the end of the input, echoing its prompt and
-    `*Exit*`, as govax's console prompt does. A line read ended by a terminator other
+    Exit, as govax's console prompt does. A line read ended by a terminator other
     than Return or Ctrl/Z is given as a line. DECC$GETS and EXE$INPUT get a newline
     for Ctrl/Z. A Ctrl/C or Ctrl/Y that nothing takes, at a terminal no process is
-    attached to, is ignored; one left for DCL echoes `*Interrupt*` at once. A line
+    attached to, is ignored; one left for DCL echoes Interrupt at once. A line
     read being edited when one is taken starts again with its prompt.
   - Timed reads (`IO$M_TIMED`, subtask 4b): on a driven terminal the limit starts
     again after a key at the next service pass, not at the key itself, so it can run
@@ -2504,13 +2540,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     govax sees the line only when the host's driver ends it; there the read gets what
     the host has passed on. With the scheduler off, a timed read has no limit.
   - A driven terminal's output queue (`internal/corevms/outq.go`, subtask 5):
-    - Ctrl/O echoes `*Output off*` and `*Output on*`, each on a row of its own, as
-      `*Exit*` and `*Interrupt*` are shown on VMS 7.3 where the I/O manual says EXIT and
-      INTERRUPT (the manual says OUTPUT OFF and OUTPUT ON). Typed during a read, the
-      prompt and line are shown again after it.
+    - Ctrl/O echoes Output off and Output on, each on a row of its own (above). Typed
+      during a read, the prompt and line are shown again after it (unconfirmed).
     - A write that goes out while a read's line is shown (a breakthrough, or any write
       before the read has a key) is put on a row of its own, and the prompt and line
-      are shown again after it, with or without `IO$M_REFRESH`.
+      are not shown again after it (*confirmed*: the probe's R19 and R20), unless it
+      has `IO$M_REFRESH` (unconfirmed).
     - The water marks are 4,096 and 1,024 bytes of formatted output, govax's choice.
     - The writers that wait for a started read or the water mark are `$QIO` writes
       (left pending), RMS's `$PUT` to the terminal, `PutOutput` (LIB$PUT_OUTPUT, a

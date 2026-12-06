@@ -1,15 +1,16 @@
 package ttline
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 )
 
 // The echo table: the bytes the editor sends a terminal for each thing it
 // does to the screen. They are a VT100's (ANSI) controls, which every
-// terminal govax drives understands. Which of them VMS's own driver sends
-// for each key is the phase's probe to record (subtask 8); if it differs,
-// these change, not the editor.
+// terminal govax drives understands, used as VMS's driver uses them: the
+// phase's probe recorded what VMS V7.1 sent a VT100 for each key
+// (testdata/tt143, and the oracle test that replays it).
 var echoes = struct {
 	// newLine ends a row: Return's echo, and a wrap at the width (the I/O
 	// User's Reference Manual: "RET echoes a carriage-return/line-feed
@@ -29,9 +30,15 @@ var echoes = struct {
 	up     string
 	rightN func(n int) string
 
-	// exit is Ctrl/Z's echo when it ends a line (confirmed on simh,
-	// docs/DEVIATIONS.md, "The control keys"), followed by newLine.
-	exit string
+	// eraseChar erases the character left of the cursor, the cursor
+	// moving onto it: DEL's echo, the probe's "BS SPACE BS".
+	eraseChar string
+
+	// recallKey is echoed before a line DCL's recall buffer gives for
+	// Ctrl/B or Up. On VMS, DCL recalls: those keys end its read, the
+	// driver echoing them as it echoes any terminator but Return (the
+	// probe), and DCL then writes the line recalled.
+	recallKey string
 }{
 	newLine:    "\r\n",
 	bell:       "\a",
@@ -39,11 +46,39 @@ var echoes = struct {
 	eraseToEnd: "\x1b[K",
 	up:         "\x1b[A",
 	rightN:     func(n int) string { return "\x1b[" + strconv.Itoa(n) + "C" },
-	exit:       "*Exit*",
+	eraseChar:  "\b \b",
+	recallKey:  "\x02",
 }
 
+// leftsByCSI is how many columns left the cursor moves before the move is
+// written as one CSI sequence, its count three digits, not as backspaces:
+// the probe saw VMS write seven backspaces and "CSI 010 D" (govax's
+// choice between the two, unconfirmed).
+const leftsByCSI = 10
+
 // lefts is n columns left.
-func lefts(n int) string { return strings.Repeat(echoes.left, n) }
+func lefts(n int) string {
+	if n >= leftsByCSI {
+		return fmt.Sprintf("\x1b[%03dD", n)
+	}
+
+	return strings.Repeat(echoes.left, n)
+}
+
+// Notice is the echo of a word the driver writes for a control key:
+// Ctrl/Z's "Exit", Ctrl/C's and Ctrl/Y's "Interrupt", Ctrl/O's "Output
+// off" and "Output on". On an ANSI terminal VMS writes it in reverse
+// video, saving and restoring the cursor around it (the probe, on a
+// VT100); on another, between asterisks, as "*Exit*" (seen on simh's
+// console with no terminal type set, docs/DEVIATIONS.md, "The control
+// keys").
+func Notice(word string, ansi bool) string {
+	if ansi {
+		return "\x1b7\x1b[7m " + word + " \x1b[m\x1b8"
+	}
+
+	return "*" + word + "*"
+}
 
 // tabStop is the driver's tab spacing: "the terminal driver assumes tab
 // stops on MODULO 8 ... cursor positions" (the I/O User's Reference

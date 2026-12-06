@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/tucats/govax/internal/sched"
+	"github.com/tucats/govax/internal/ttline"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -43,9 +44,10 @@ import (
 // until it ends, a write waits, unless it is a breakthrough write
 // (IO$M_BREAKTHRU) or the read echoes nothing. A write that does go out
 // while a line is shown (before the read started, or breaking through)
-// is put on a row of its own, and the prompt and the line are shown again
-// after it (govax's rule: unconfirmed which of these VMS does without
-// IO$M_REFRESH); a timed read's time starts again (table 5.6).
+// is put on a row of its own; the prompt and the line are not shown again
+// after it (the probe: neither after a write before the read started nor
+// after a breakthrough write), unless the write has IO$M_REFRESH. A timed
+// read's time starts again (table 5.6).
 //
 // Who waits depends on the writer:
 //
@@ -74,18 +76,24 @@ const (
 	lowWater  = 1024
 )
 
-// The echo of Ctrl/O, which turns output off and on: unconfirmed. The I/O
-// User's Reference Manual says OUTPUT OFF and OUTPUT ON; govax writes them
-// as it writes *Exit* and *Interrupt*, which VMS 7.3 shows that way where
-// the manual says EXIT and INTERRUPT. The probe (subtask 8) records them.
-const (
-	outputOffEcho = "\r\n*Output off*\r\n"
-	outputOnEcho  = "\r\n*Output on*\r\n"
-)
+// outputEcho is the echo of Ctrl/O, which turns output off and on: "Output
+// off" or "Output on" (ttline.Notice) on a line of its own. The probe saw
+// "Output off" so, in reverse video on a VT100; "Output on" is written
+// the same way (unconfirmed: the probe's second Ctrl/O came after the
+// output had ended). d.mu is held.
+func (d *drivenState) outputEcho(off bool) string {
+	word := "Output on"
+	if off {
+		word = "Output off"
+	}
+
+	return "\r\n" + ttline.Notice(word, d.chars.ansi) + "\r\n"
+}
 
 // The write modifiers, from $IODEF.
 var (
 	ioModBreakthru = ioCode("IO$M_BREAKTHRU")
+	ioModRefresh   = ioCode("IO$M_REFRESH")
 	ioModCanCtrlO  = ioCode("IO$M_CANCTRLO")
 	ioModNoFormat  = ioCode("IO$M_NOFORMAT")
 	ioWritePBlk    = ioCode("IO$_WRITEPBLK")
@@ -98,7 +106,7 @@ var ssControlO = vmsdef.Symbols["SS$_CONTROLO"]
 // or the water mark; noFormat is sent as it is; canCtrlO turns Ctrl/O off
 // first.
 type writeOpts struct {
-	breakthru, noFormat, canCtrlO bool
+	breakthru, noFormat, canCtrlO, refresh bool
 }
 
 // outChunk is one piece of the output queue: bytes ready for the line,
@@ -402,7 +410,8 @@ func (d *drivenState) write(p []byte, w writeOpts, force bool) (uint32, bool) {
 
 // emit formats p and queues it. A write that goes out while a line is
 // shown is put on a row of its own, and the prompt and line are shown
-// again after it; a timed read's time starts again. d.mu is held.
+// again after it only for IO$M_REFRESH; a timed read's time starts again.
+// d.mu is held.
 func (d *drivenState) emit(p []byte, w writeOpts) {
 	over := d.editor != nil && !d.spec.noEcho
 
@@ -425,7 +434,7 @@ func (d *drivenState) emit(p []byte, w writeOpts) {
 	}
 
 	// Not in PASTHRU (the I/O User's Reference Manual, 5.3.1).
-	if !d.chars.passThru {
+	if w.refresh && !d.chars.passThru {
 		d.echoEditor(d.editor.Redisplay())
 	}
 
@@ -479,12 +488,7 @@ func (d *drivenState) setDiscard(on bool) {
 func (d *drivenState) ctrlO() {
 	d.setDiscard(!d.discard)
 
-	echo := outputOnEcho
-	if d.discard {
-		echo = outputOffEcho
-	}
-
-	d.echo([]byte(echo))
+	d.echo([]byte(d.outputEcho(d.discard)))
 
 	if d.editor != nil && !d.spec.noEcho {
 		d.echoEditor(d.editor.Redisplay())
@@ -508,6 +512,7 @@ func (env *Environment) drivenWrite(req *ioRequest, term *Terminal, text []byte,
 		breakthru: req.modified(ioModBreakthru),
 		noFormat:  req.modified(ioModNoFormat) || req.function == ioWritePBlk,
 		canCtrlO:  req.modified(ioModCanCtrlO),
+		refresh:   req.modified(ioModRefresh),
 	}
 
 	if env.engine == nil {

@@ -69,8 +69,15 @@ type Params struct {
 	MechTab bool
 
 	// Recall is the lines that Ctrl/B and the arrows recall, the oldest
-	// first; nil for none.
-	Recall []string
+	// first; nil for none. CLIRecall says they are a CLI's recall buffer
+	// (DCL's), not the driver's own last line: VMS shows the two
+	// differently (recallLine).
+	Recall    []string
+	CLIRecall bool
+
+	// ANSI is a terminal that takes ANSI controls (TT2$M_ANSICRT or
+	// TT2$M_DECCRT): Ctrl/Z's Exit is shown in reverse video (Notice).
+	ANSI bool
 
 	// Initial is text the line starts with, the cursor after it: a
 	// command that DCL's RECALL put back.
@@ -252,6 +259,16 @@ func (e *Editor) write(s string) {
 // continues, if any, then the key itself.
 func (e *Editor) key(b byte) {
 	if e.esc.active() {
+		// In the middle of an escape sequence a control character is
+		// passed over, but Return, which makes the sequence a bad one and
+		// is its last byte, and ESC, which starts another (the probe: ESC
+		// [ Ctrl/A, then Return, ended an IO$M_ESCAPE read with
+		// SS$_BADESCAPE, the terminator ESC [ CR; unconfirmed for other
+		// control characters).
+		if b < 0x20 && b != keyCR && b != keyEscape {
+			return
+		}
+
 		switch e.esc.add(b) {
 		case escMore:
 		case escComplete:
@@ -426,15 +443,28 @@ func (e *Editor) edit(b byte) {
 	case keyCtrlF:
 		e.moveRight()
 	case keyCtrlH:
-		e.moveTo(e.rowStart(e.layout(e.line)))
+		e.toRowStart()
 	case keyCtrlJ:
 		e.deleteWord()
 	case keyCtrlR:
-		e.write(echoes.newLine)
-		e.redisplay()
+		if e.hasPrompt() {
+			e.redrawInPlace(false, true)
+		} else {
+			e.write(echoes.newLine)
+			e.redisplay()
+		}
 	case keyCtrlU, keyCtrlX:
 		start := e.rowStart(e.layout(e.line))
-		if start < e.cursor {
+
+		switch {
+		case start >= e.cursor:
+		case e.promptRow():
+			// On the prompt's row VMS writes the prompt and what is left
+			// of the line again (the probe).
+			e.line = slices.Clone(e.line[e.cursor:])
+			e.cursor = 0
+			e.redrawInPlace(false, true)
+		default:
 			e.replace(start, e.cursor, nil)
 			e.cursor = start
 			e.placeCursor()
@@ -514,6 +544,10 @@ func (e *Editor) data(c []byte) {
 		c = []byte{c[0] - ('a' - 'A')}
 	}
 
+	if e.overstrike(c) {
+		return
+	}
+
 	end := e.cursor
 	if !e.insert && e.cursor < len(e.line) {
 		end += runeLength(e.line[e.cursor:])
@@ -539,6 +573,34 @@ func (e *Editor) data(c []byte) {
 	}
 }
 
+// overstrike puts c over the character at the cursor, in overstrike mode,
+// when both take one column on the cursor's row: only c is echoed (the
+// probe). It reports false, changing nothing, for any other case.
+func (e *Editor) overstrike(c []byte) bool {
+	if e.insert || e.cursor >= len(e.line) {
+		return false
+	}
+
+	ps := e.layout(e.line)
+	n := runeLength(e.line[e.cursor:])
+	col := ps[e.cursor].col
+
+	if e.charWidth(col, e.line[e.cursor:e.cursor+n]) != 1 || e.charWidth(col, c) != 1 ||
+		ps[e.cursor+n].row != ps[e.cursor].row {
+		return false
+	}
+
+	e.line = slices.Concat(e.line[:e.cursor], c, e.line[e.cursor+n:])
+	e.cursor += len(c)
+	e.write(string(c))
+
+	if e.p.MaxLen > 0 && len(e.line) >= e.p.MaxLen {
+		e.finish(nil, Full)
+	}
+
+	return true
+}
+
 // moveLeft moves the cursor one character left, not past the start of
 // its row.
 func (e *Editor) moveLeft() {
@@ -552,6 +614,50 @@ func (e *Editor) moveRight() {
 	if e.cursor < len(e.line) {
 		e.moveTo(e.cursor + runeLength(e.line[e.cursor:]))
 	}
+}
+
+// hasPrompt reports whether the read has a prompt that starts at the left
+// margin, so that the editor can write it again where VMS does. Without
+// one (a program that wrote its own prompt, a read that starts after
+// other output) it moves with backspaces instead.
+func (e *Editor) hasPrompt() bool {
+	return e.p.Column == 0 && len(e.p.Prompt) > 0
+}
+
+// promptRow reports whether the cursor is on the prompt's row (hasPrompt).
+func (e *Editor) promptRow() bool {
+	return e.hasPrompt() && e.rowStart(e.layout(e.line)) == 0
+}
+
+// promptTail is the part of the prompt on its last row: what follows its
+// last carriage return or line feed.
+func (e *Editor) promptTail() []byte {
+	p := e.p.Prompt
+	if i := bytes.LastIndexAny(p, "\r\n"); i >= 0 {
+		p = p[i+1:]
+	}
+
+	return p
+}
+
+// toRowStart moves the cursor to the start of its row (Ctrl/H): VMS
+// returns the carriage and, on the prompt's row, writes the prompt again
+// (the probe).
+func (e *Editor) toRowStart() {
+	start := e.rowStart(e.layout(e.line))
+
+	switch {
+	case e.promptRow():
+		e.write("\r" + string(e.promptTail()))
+	case start > 0:
+		e.write("\r")
+	default:
+		e.moveTo(start)
+
+		return
+	}
+
+	e.cursor = start
 }
 
 // moveTo moves the cursor to index i of the line, on its row.
@@ -572,7 +678,7 @@ func (e *Editor) motion(ps []pos, from, to int) []byte {
 	case to < from:
 		return []byte(lefts(ps[from].col - ps[to].col))
 	case to > from:
-		return e.render(e.line, ps, from, to)
+		return e.render(e.line, ps, from, to, false)
 	}
 
 	return nil
@@ -588,6 +694,22 @@ func (e *Editor) deleteLeft() {
 	start := e.rowStart(ps)
 
 	switch {
+	case e.cursor > start && ps[e.cursor].col-ps[e.cursor-lastRuneLength(e.line[:e.cursor])].col == 1:
+		// A character of one column: BS SPACE BS, then, in the middle of
+		// the line, the rest of it again (the probe).
+		n := lastRuneLength(e.line[:e.cursor])
+		e.write(echoes.eraseChar)
+		e.cursor -= n
+
+		if e.cursor+n == len(e.line) {
+			e.line = e.line[:e.cursor]
+
+			return
+		}
+
+		e.replace(e.cursor, e.cursor+n, nil)
+		e.placeCursor()
+
 	case e.cursor > start:
 		n := lastRuneLength(e.line[:e.cursor])
 		e.replace(e.cursor-n, e.cursor, nil)
@@ -642,6 +764,7 @@ func (e *Editor) cancelLine() {
 		e.write(echoes.newLine)
 		e.startCol = e.columnAfter(0, e.p.Prompt)
 		e.out = append(e.out, e.p.Prompt...)
+		e.write(echoes.eraseToEnd)
 
 		return
 	}
@@ -663,6 +786,15 @@ func (e *Editor) cancelLine() {
 // past the oldest, nothing changes.
 func (e *Editor) recall(step int) {
 	pos := e.recallPos + step
+
+	// Down past the newest line of DCL's buffer shows an empty line each
+	// time (the probe): on VMS, DCL draws it again.
+	if e.p.CLIRecall && step < 0 && e.recallPos == -1 {
+		e.recallLine(nil, false)
+
+		return
+	}
+
 	if pos >= len(e.p.Recall) || pos < -1 || (pos == -1 && e.recallPos == -1) {
 		return
 	}
@@ -674,12 +806,41 @@ func (e *Editor) recall(step int) {
 		text = e.fit([]byte(e.p.Recall[len(e.p.Recall)-1-pos]))
 	}
 
-	e.setLine(text)
+	e.recallLine(text, step > 0)
 }
 
-// setLine replaces the whole line with text, the cursor at its end. A
-// line on one row is rewritten in place; one that has wrapped is shown
-// again on a new row, since the rows it left can't be reached.
+// recallLine replaces the whole line with text, the cursor at its end. In
+// a read with a prompt (hasPrompt) it is rewritten from the start of the
+// cursor's row: the carriage returned,
+// the row erased, the prompt, and the text. A line from the driver's own
+// recall has the row erased again after the prompt; one from DCL's buffer
+// follows recallKey, for Ctrl/B and Up (back). Both as the probe saw.
+func (e *Editor) recallLine(text []byte, back bool) {
+	if !e.hasPrompt() {
+		e.setLine(text)
+
+		return
+	}
+
+	e.line = slices.Clone(text)
+	e.cursor = len(e.line)
+
+	if e.p.CLIRecall {
+		if back {
+			e.write(echoes.recallKey)
+		}
+
+		e.redrawInPlace(false, false)
+
+		return
+	}
+
+	e.redrawInPlace(true, false)
+}
+
+// setLine replaces the whole line with text, the cursor at its end, in a
+// read with no prompt to write again: a line on one row is rewritten in
+// place; one that has wrapped is shown again on a new row.
 func (e *Editor) setLine(text []byte) {
 	if e.rowStart(e.layout(e.line)) == 0 {
 		e.replace(0, len(e.line), text)
@@ -694,6 +855,39 @@ func (e *Editor) setLine(text []byte) {
 	e.redisplay()
 }
 
+// redrawInPlace writes the prompt and the line again on the cursor's row:
+// the carriage returned and the row erased, the prompt's last row, the
+// line (a tab as spaces), and the cursor put back. With afterPrompt the
+// row is erased again after the prompt; with afterLine, after the line.
+// VMS redraws so for Ctrl/R and Ctrl/U with line editing on, and for
+// recall (the probe); the rows a wrapped line left stay as they were.
+func (e *Editor) redrawInPlace(afterPrompt, afterLine bool) {
+	tail := e.promptTail()
+
+	e.write("\r" + echoes.eraseToEnd + string(tail))
+	e.startCol = e.columnAfter(0, tail)
+
+	if afterPrompt {
+		e.write(echoes.eraseToEnd)
+	}
+
+	ps := e.layout(e.line)
+
+	if !e.p.NoEcho {
+		e.out = append(e.out, e.render(e.line, ps, 0, len(e.line), true)...)
+	}
+
+	if afterLine {
+		e.write(echoes.eraseToEnd)
+	}
+
+	if ps[e.cursor].row != ps[len(e.line)].row {
+		e.cursor = len(e.line)
+	}
+
+	e.write(lefts(ps[len(e.line)].col - ps[e.cursor].col))
+}
+
 // redisplay writes the prompt and the line, the cursor where it was, from
 // the start of an empty row (Ctrl/R, after its new line). If the cursor's
 // character is no longer on the last row, the cursor goes to the end.
@@ -706,7 +900,7 @@ func (e *Editor) redisplay() {
 	}
 
 	ps := e.layout(e.line)
-	e.out = append(e.out, e.render(e.line, ps, 0, len(e.line))...)
+	e.out = append(e.out, e.render(e.line, ps, 0, len(e.line), false)...)
 
 	if ps[e.cursor].row != ps[len(e.line)].row {
 		e.cursor = len(e.line)
@@ -726,8 +920,9 @@ func (e *Editor) fit(text []byte) []byte {
 }
 
 // finish ends the line with terminator, for reason, and echoes the
-// terminator: Return as a new line, Ctrl/Z as *Exit* and a new line;
-// others, and escape sequences, not at all.
+// terminator: Return as a new line, Ctrl/Z as Exit (Notice) and a new
+// line, any other character as itself (the probe: Ctrl/A, Ctrl/D, and DEL
+// ending lines were echoed so), an escape sequence not at all.
 func (e *Editor) finish(terminator []byte, reason Reason) {
 	if reason == Terminated && len(terminator) > 1 && e.p.MaxLen > 0 {
 		if room := e.p.MaxLen - len(e.line); len(terminator) > room {
@@ -741,8 +936,10 @@ func (e *Editor) finish(terminator []byte, reason Reason) {
 			e.write(echoes.newLine)
 			e.newRow = true
 		case keyCtrlZ:
-			e.write(echoes.exit + echoes.newLine)
+			e.write(Notice("Exit", e.p.ANSI) + echoes.newLine)
 			e.newRow = true
+		default:
+			e.write(string(terminator))
 		}
 	}
 

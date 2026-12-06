@@ -279,8 +279,8 @@ func TestConsoleUnderDiscipline(t *testing.T) {
 	}
 
 	// Backspace is DEL (keyTranslator), which the editor erases with:
-	// back, then erase to the end of the row.
-	if want := "hi\b\x1b[Ko\r\n"; echo.String() != want {
+	// BS SPACE BS, as VMS does.
+	if want := "hi\b \bo\r\n"; echo.String() != want {
 		t.Errorf("echo %q, want %q", echo.String(), want)
 	}
 

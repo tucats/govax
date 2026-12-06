@@ -18,16 +18,16 @@
 
 2 Description
 
-   DCL keeps the last 20 commands typed at the terminal in a recall
-   buffer, as a VAX does.  An INQUIRE's reply is kept there too.  RECALL
-   itself never is, and has no number.
+   DCL keeps the last 254 commands typed at the terminal in a recall
+   buffer.  An INQUIRE's reply is kept there too.  RECALL itself never
+   is, and has no number.
 
    RECALL doesn't run the command it finds.  It shows it after the next
    prompt, where it can be changed before Return enters it.  The up
    arrow and Ctrl/B recall the commands one at a time instead.
 
    At govax's console the recall buffer is the prompt's history, which
-   is kept from one session to the next: RECALL numbers its last 20
+   is kept from one session to the next: RECALL numbers its last 254
    commands, but the up arrow reaches all of it.  /ERASE erases the
    history's file too.  In a subprocess on the console's terminal, the
    recalled command is shown after the prompt and what is typed is added

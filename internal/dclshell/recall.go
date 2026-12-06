@@ -17,9 +17,11 @@ import (
 //
 // Each DCL session keeps the commands typed at its terminal, newest last,
 // for the terminal's recall keys (Ctrl/B and the up arrow) and for RECALL.
-// On a VAX the buffer holds 20 commands (the OpenVMS User's Manual, 2.7);
-// an Alpha's holds more. RECALL itself is never stored, and an INQUIRE's
-// reply is (the DCL Dictionary's RECALL).
+// The OpenVMS User's Manual (2.7) says a VAX's buffer holds 20 commands,
+// but the author's VAX (VMS V7.1) listed 25 with RECALL/ALL (the Phase
+// 143 probe, testdata/tt143), so govax keeps the DCL Dictionary's 254
+// (unconfirmed for a VAX). RECALL itself is never stored, and an
+// INQUIRE's reply is (the DCL Dictionary's RECALL).
 //
 // RECALL doesn't run the command it finds: it puts it back, to be the
 // next command line's text, shown after the prompt where it can be edited
@@ -31,8 +33,9 @@ import (
 // command history, which also keeps the commands between sessions. Every
 // other session's is a memoryRecall.
 
-// RecallLimit is how many commands RECALL numbers: VMS's 20 on a VAX.
-const RecallLimit = 20
+// RecallLimit is how many commands RECALL numbers: the DCL Dictionary's
+// 254 (this file's opening comment).
+const RecallLimit = 254
 
 // CommandRecall is a DCL session's recall buffer.
 type CommandRecall interface {

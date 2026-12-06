@@ -2,7 +2,7 @@
 
 These fixtures are `docs/planning/PHASE-143 - terminal line editing.md`'s
 subtask 8 ("Probe cases (subtask 8)"). They record, byte for byte, what
-VMS 7.3's terminal driver sends a terminal while keys are typed at it:
+VMS's terminal driver (V7.1, the author's simh VAX) sends a terminal while keys are typed at it:
 each editing key's echo in overstrike and insert mode, line editing off,
 recall and RECALL, Ctrl/O, Ctrl/T, Ctrl/X, type-ahead, a subprocess's
 write in the middle of a typed line, and a program's `$QIO` reads with
@@ -137,6 +137,16 @@ oracle tests already quote.
 
 ## The oracle test
 
-Once `vax/tt143.raw` is here, the oracle test replays each case's keys
-on a driven virtual line and compares each key's echo, the bytes around
-a line end reduced to one convention (A.7).
+`internal/corevms/probe143_test.go` replays the log on driven virtual
+lines and compares the echo after each SEND, the bytes around a line end
+reduced to one convention (A.7): NUL bytes dropped, a run of CR and LF
+holding a LF one line end. `TestProbe143_dcl` replays the DCL cases whose
+echo is the terminal driver's own; `TestProbe143_qio` makes each of
+TTQIO's reads and compares its `#R`, `#T`, and `#X` lines too. Cases
+whose bytes are DCL's own work (the re-prompt after an escape sequence,
+RECALL's prompts, Ctrl/T, a TYPE, a subprocess) wait for DCL on a driven
+terminal.
+
+The log holds two runs, both on OpenVMS V7.1: the first, all cases until
+it stopped at R06 (TTQIO V1.0, before the leftover drain); the second,
+I00 to R20 with TTQIO V1.1. The test reads the last run of each case.

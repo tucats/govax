@@ -81,7 +81,7 @@ const drivenDevChar = 201588743
 // (Decision 13).
 type termChars struct {
 	noEcho, noTypeAhead, lower, mechTab, wrap, ttSync, escape bool
-	editing, insert, passThru                                 bool
+	editing, insert, passThru, ansi                           bool
 	width, page                                               int
 }
 
@@ -105,6 +105,7 @@ func decodeChars(d *iodev.Device) termChars {
 		editing:     tt2&tt2Editing != 0,
 		insert:      tt2&tt2Insert != 0,
 		passThru:    tt2&tt2PassThru != 0,
+		ansi:        tt2&(tt2AnsiCRT|tt2DecCRT) != 0,
 		width:       width,
 		page:        int(tt >> 24),
 	}

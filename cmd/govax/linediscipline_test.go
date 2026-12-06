@@ -90,7 +90,7 @@ func TestLineDiscipline_erase(t *testing.T) {
 	keys <- []byte("ab\x7fc\bd\r")
 
 	expectRead(t, d, "dc\n")
-	expectEcho(t, echo, "ab\b\x1b[Kc\b\bdc\b\r\n")
+	expectEcho(t, echo, "ab\b \bc\b\bd\r\n")
 }
 
 func TestLineDiscipline_eraseLine(t *testing.T) {
@@ -152,7 +152,7 @@ func TestLineDiscipline_controlCharacters(t *testing.T) {
 	keys <- []byte("a\x07\tb\x7f\x7f\x7fc\r")
 
 	expectRead(t, d, "c\n")
-	expectEcho(t, echo, "a\tb\b\x1b[K\b\b\b\b\b\b\b\x1b[K\b\x1b[Kc\r\n")
+	expectEcho(t, echo, "a\tb\b \b\b\b\b\b\b\b\b\x1b[K\b \bc\r\n")
 }
 
 func TestLineDiscipline_utf8(t *testing.T) {
@@ -162,7 +162,7 @@ func TestLineDiscipline_utf8(t *testing.T) {
 	keys <- []byte("\xa9!\x7f\x7fe\r")
 
 	expectRead(t, d, "cafe\n")
-	expectEcho(t, echo, "caf\xc3\xa9!\b\x1b[K\b\x1b[Ke\r\n")
+	expectEcho(t, echo, "caf\xc3\xa9!\b \b\b \be\r\n")
 }
 
 func TestLineDiscipline_noEcho(t *testing.T) {

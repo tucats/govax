@@ -139,7 +139,8 @@ func TestOutput_heldByRead(t *testing.T) {
 }
 
 // TestOutput_beforeStart: a write made before the read has a key goes out
-// at once, on a row of its own, and the prompt is shown again after it.
+// at once, on a row of its own; the prompt isn't shown again (the probe's
+// R20), unless the write has IO$M_REFRESH.
 func TestOutput_beforeStart(t *testing.T) {
 	f := newOutputFixture(t)
 
@@ -150,13 +151,20 @@ func TestOutput_beforeStart(t *testing.T) {
 		t.Fatalf("the write's status %d, want it done", f.written())
 	}
 
-	if got := f.line.TakeOutput(); got != "? \r\nhello\r\n? " {
-		t.Errorf("output %q, want the write on its own row, the prompt again", got)
+	if got := f.line.TakeOutput(); got != "? \r\nhello\r\n" {
+		t.Errorf("output %q, want the write on its own row", got)
+	}
+
+	f.write(t, vmsdef.Symbols["IO$M_REFRESH"], "again\n")
+
+	if got := f.line.TakeOutput(); got != "again\r\n? " {
+		t.Errorf("output %q, want the write, then the prompt again (IO$M_REFRESH)", got)
 	}
 }
 
 // TestOutput_breakthrough: a breakthrough write is not held by a started
-// read: it goes out at once, and the prompt and the line are shown again.
+// read: it goes out at once, on a row of its own, the line not shown
+// again (the probe's R19).
 func TestOutput_breakthrough(t *testing.T) {
 	f := newOutputFixture(t)
 
@@ -168,8 +176,8 @@ func TestOutput_breakthrough(t *testing.T) {
 		t.Fatalf("the write's status %d, want it done", f.written())
 	}
 
-	if got := f.line.TakeOutput(); got != "? ab\r\nnews\r\n? ab" {
-		t.Errorf("output %q, want the write, then the prompt and line again", got)
+	if got := f.line.TakeOutput(); got != "? ab\r\nnews\r\n" {
+		t.Errorf("output %q, want the write on a row of its own", got)
 	}
 }
 
@@ -203,7 +211,7 @@ func TestOutput_ctrlO(t *testing.T) {
 	f.write(t, 0, "queued\n")
 	f.line.Feed("\x0f\x11")
 
-	if got := f.line.TakeOutput(); got != outputOffEcho {
+	if got := f.line.TakeOutput(); got != f.env.terminal.drv.outputEcho(true) {
 		t.Errorf("output %q, want the echo alone, the queued write thrown away", got)
 	}
 
@@ -231,7 +239,7 @@ func TestOutput_ctrlO(t *testing.T) {
 	// Typed again, it turns output on.
 	f.line.Feed("\x0f\x0f")
 
-	if got := f.line.TakeOutput(); !strings.Contains(got, outputOnEcho) {
+	if got := f.line.TakeOutput(); !strings.Contains(got, f.env.terminal.drv.outputEcho(false)) {
 		t.Errorf("output %q, want Ctrl/O's second echo", got)
 	}
 }
@@ -363,7 +371,7 @@ func TestOutput_noFormatAndInterrupt(t *testing.T) {
 	f.line.Feed("\x03")
 	f.env.pollEvents()
 
-	if got := f.line.TakeOutput(); got != "c\r\n"+interruptEcho {
+	if got := f.line.TakeOutput(); got != "c\r\n"+f.env.terminal.drv.interruptEcho() {
 		t.Errorf("after Ctrl/C: %q, want Ctrl/S reset, the write and *Interrupt*", got)
 	}
 

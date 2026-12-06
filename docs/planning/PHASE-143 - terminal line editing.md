@@ -685,7 +685,7 @@ The author answered the five questions:
    cases below. Its output is replayed on a driven virtual line as an
    oracle test (Decision 16). One console session is enough, so the
    one-login limit of the author's simh VAX (Phase 141, "Probes") does
-   not affect it.
+   not affect it. (done 2026-12-05)
 9. **Documents.** VAX-VMS-INTERNALS.md (the terminal driver's editing and
    output queue), MANUAL.md (the line-editing keys, RECALL, the SET
    TERMINAL qualifiers that now take effect), and HELP, each following
@@ -776,8 +776,13 @@ author's hands-on checks at a real emulator, which the author ran with
 everything as a VMS terminal behaves (2026-12-05). The Windows
 console's programs' reads are edited by `ttline` too (subtask 7),
 checked by the author on Windows with FCALC (2026-12-05). The probe ran
-on the author's simh VAX (OpenVMS V7.1), its log `testdata/tt143/vax/tt143.raw`:
-next, the oracle test that replays it, and the fixes it calls for. DCL's SET CONTROL=T reaches a driven terminal's
+on the author's simh VAX (OpenVMS V7.1), its log `testdata/tt143/vax/tt143.raw`,
+and `internal/corevms/probe143_test.go` replays it on driven lines, the
+editor now echoing as VMS does (subtask 8). Left for DCL on a driven
+terminal (Phase 145), from the probe: the re-prompt after an escape
+sequence that is no editing key, recall with line editing off, and
+RECALL's no-match message (DEVIATIONS.md). Next, subtask 9, the
+documents. DCL's SET CONTROL=T reaches a driven terminal's
 Ctrl/T (`Terminal.SetControlT`) once DCL runs on one (Phase 145).
 MANUAL.md's RECALL waits for subtask 9.
 
@@ -1083,3 +1088,42 @@ on took Left as an editing key, and a bad sequence ended the read with
 `%X003C` (SS$_BADESCAPE), the sequence's bytes the terminator; a write
 during a started read waited for its end (E=0); a breakthrough write did
 not (E=1), and the line wasn't shown again after it.
+
+**2026-12-05 — subtask 8, the oracle test and the fixes.**
+`internal/corevms/probe143_test.go` reads `vax/tt143.raw` (NUL bytes
+dropped; a run of CR and LF with a LF in it is one line end; VMS's
+"CR `ESC [K` CR" is "CR `ESC [K`") and replays it on driven lines.
+`TestProbe143_dcl` types each DCL case's keys at a read with DCL's prompt
+and compares the echo after every SEND: 33 of the A, B, and C cases (the
+rest are DCL's own work: escape sequences that end DCL's read, the
+`_From:`/`_To:` prompts, Ctrl/T's status line, Ctrl/O during a TYPE, the
+subprocess). `TestProbe143_qio` makes each of TTQIO's reads with its
+function and modifiers, its leftover drain first, and compares the
+`#R`/`#T`/`#X` lines and the echo; `TestProbe143_readAllCtrlY` holds the
+first run's `^Y`. What govax changed to match:
+- DEL echoes BS SPACE BS; overstrike in the middle the character alone;
+  insert, DEL, and Ctrl/J in the middle rewrite the tail (a tab as
+  spaces), then `ESC [K`, then move back, 10 columns or more as
+  `CSI nnn D` (govax's threshold, unconfirmed).
+- Ctrl/H is CR and the prompt (CR alone on a wrapped row). With line
+  editing on, Ctrl/U, Ctrl/X, and Ctrl/R redraw in place; off, Ctrl/U
+  and Ctrl/X write CR LF, the prompt, and `ESC [K`.
+- Recall draws in place: the driver's own as CR `ESC [K` prompt
+  `ESC [K` line; DCL's as Ctrl/B (for Up and Ctrl/B), then CR `ESC [K`
+  prompt line, and Down past the newest redraws an empty line at each
+  press. DCL's buffer holds 254 commands (VMS V7.1 listed 25; the DCL
+  Dictionary says 254): answer 1's 20 is replaced, and HELP RECALL says so.
+- Exit, Interrupt, and Output off are ` word ` in reverse video between
+  save- and restore-cursor on an ANSI terminal (`ttline.Notice`),
+  `*word*` on others. A terminator other than Return and Ctrl/Z is
+  echoed as itself.
+- A write that interrupts a read isn't followed by the prompt and line
+  again, unless `IO$M_REFRESH`.
+- Inside an escape sequence, a control character is passed over, but
+  Return (the sequence's bad last byte) and ESC.
+- A `IO$_TTYREADALL` read takes every control key as data but Ctrl/S and
+  Ctrl/Q.
+The tests that held govax's old echoes (`ttline`, corevms's driven and
+output-queue tests, `cmd/govax`'s line discipline) now hold VMS's.
+DEVIATIONS.md's Phase 143 entry marks each rule the probe confirmed and
+lists the ones still govax's choice. Subtask 8 done.

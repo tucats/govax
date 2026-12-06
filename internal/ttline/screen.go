@@ -74,8 +74,10 @@ func (e *Editor) layout(line []byte) []pos {
 
 // render is the echo that shows line[k:j] from the place ps (line's
 // layout) gives index k: each character as it is, a tab as spaces
-// (unless MECHTAB), and a new line wherever the line wraps.
-func (e *Editor) render(line []byte, ps []pos, k, j int) []byte {
+// (unless MECHTAB, and spaces anyway with spaces: VMS rewrites the rest of
+// a line with its tabs as spaces), and a new line wherever the line
+// wraps.
+func (e *Editor) render(line []byte, ps []pos, k, j int, spaces bool) []byte {
 	var out []byte
 
 	for i := k; i < j; {
@@ -83,7 +85,7 @@ func (e *Editor) render(line []byte, ps []pos, k, j int) []byte {
 		c := line[i : i+n]
 		w := e.charWidth(ps[i].col, c)
 
-		if c[0] == keyTab && !e.p.MechTab {
+		if c[0] == keyTab && (!e.p.MechTab || spaces) {
 			out = append(out, strings.Repeat(" ", w)...)
 		} else {
 			out = append(out, c...)
@@ -115,9 +117,11 @@ func (e *Editor) rowStart(ps []pos) int {
 
 // replace puts ins in place of line[start:end], and echoes the change:
 // the cursor (at e.cursor) moves to start, the rest of the line is
-// written from there, and what is left of the old line beyond it is
-// erased. The screen's cursor is then at the line's end; the caller sets
-// e.cursor and calls placeCursor. start must be on the cursor's row.
+// written from there, and the row is erased after it whenever something
+// followed the change or the line got shorter (VMS erases after every
+// rewritten tail, the probe). The screen's cursor is then at the line's
+// end; the caller sets e.cursor and calls placeCursor. start must be on
+// the cursor's row.
 //
 // An edit that would push the characters after it onto a new row is
 // refused: replace reports false and changes nothing.
@@ -132,10 +136,12 @@ func (e *Editor) replace(start, end int, ins []byte) bool {
 	}
 
 	if !e.p.NoEcho {
-		e.out = append(e.out, e.motion(old, e.cursor, start)...)
-		e.out = append(e.out, e.render(line, ps, start, len(line))...)
+		tail := end < len(e.line)
 
-		if newEnd.row == oldEnd.row && newEnd.col < oldEnd.col {
+		e.out = append(e.out, e.motion(old, e.cursor, start)...)
+		e.out = append(e.out, e.render(line, ps, start, len(line), tail)...)
+
+		if tail || newEnd.row == oldEnd.row && newEnd.col < oldEnd.col {
 			e.write(echoes.eraseToEnd)
 		}
 	}

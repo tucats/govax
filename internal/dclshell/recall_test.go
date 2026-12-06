@@ -174,25 +174,25 @@ func TestRecall_notFound(t *testing.T) {
 	}
 }
 
-// TestRecall_limit: RECALL numbers the newest 20 commands, a VAX's
-// buffer.
+// TestRecall_limit: RECALL numbers the newest RecallLimit commands.
 func TestRecall_limit(t *testing.T) {
 	t.Parallel()
 
 	typeLine, c := newRecallDispatcher(t)
 
-	for i := 1; i <= 25; i++ {
+	for i := 1; i <= RecallLimit+5; i++ {
 		typeAll(t, typeLine, fmt.Sprintf("X%d = %d", i, i))
 	}
 
 	lines := c.RecallLines()
-	if len(lines) != RecallLimit || lines[0] != "X25 = 25" || lines[RecallLimit-1] != "X6 = 6" {
+	if len(lines) != RecallLimit || lines[0] != fmt.Sprintf("X%d = %d", RecallLimit+5, RecallLimit+5) ||
+		lines[RecallLimit-1] != "X6 = 6" {
 		t.Errorf("RecallLines: %d lines, %q ... %q", len(lines), lines[0], lines[len(lines)-1])
 	}
 
 	// The oldest RECALL numbers is the oldest it recalls.
-	if err := typeLine("RECALL 21"); err != nil || c.TakeRecalled() != "X6 = 6" {
-		t.Errorf("RECALL 21 didn't recall X6 = 6: %v", err)
+	if err := typeLine(fmt.Sprintf("RECALL %d", RecallLimit+1)); err != nil || c.TakeRecalled() != "X6 = 6" {
+		t.Errorf("RECALL past the limit didn't recall X6 = 6: %v", err)
 	}
 }
 
@@ -320,7 +320,7 @@ func (r *recallStub) Add(line string) { r.lines = append(r.lines, line) }
 func (r *recallStub) Erase()          { r.lines = nil }
 
 // TestRecall_console: process 1's buffer is the one the console gives it,
-// of which RECALL numbers the newest 20.
+// of which RECALL numbers the newest RecallLimit.
 func TestRecall_console(t *testing.T) {
 	t.Parallel()
 

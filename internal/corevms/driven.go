@@ -99,15 +99,19 @@ var (
 )
 
 // interruptEcho is what a driven terminal echoes for a Ctrl/C or Ctrl/Y
-// that something takes: *Interrupt* (confirmed on simh) on a line of its
-// own (the I/O User's Reference Manual, table 5.1: CR LF, the word, CR
-// LF).
-const interruptEcho = "\r\n*Interrupt*\r\n"
+// that something takes: Interrupt (ttline.Notice) on a line of its own
+// (the I/O User's Reference Manual, table 5.1: CR LF, the word, CR LF; the
+// probe saw the same, the word in reverse video on a VT100).
+func (d *drivenState) interruptEcho() string {
+	return "\r\n" + ttline.Notice("Interrupt", d.chars.ansi) + "\r\n"
+}
 
 // exitEcho is the echo of the end of file a line read gets after Ctrl/Z
 // ended the line before it with text in it: the prompt is followed by
-// *Exit*, as the console's prompt shows it.
-const exitEcho = "*Exit*\r\n"
+// Exit, as Ctrl/Z on an empty line shows it.
+func (d *drivenState) exitEcho() string {
+	return ttline.Notice("Exit", d.chars.ansi) + "\r\n"
+}
 
 // readSpec is a read's parameters, for the editor of a driven terminal.
 type readSpec struct {
@@ -276,6 +280,17 @@ func (d *drivenState) keys(p []byte) {
 	for _, b := range p {
 		if d.hung {
 			break
+		}
+
+		// An IO$_TTYREADALL read takes the control keys as data, but
+		// Ctrl/S and Ctrl/Q (the probe: Ctrl/Y typed during one was echoed
+		// and kept; unconfirmed for Ctrl/C, Ctrl/O, Ctrl/T, and Ctrl/X).
+		if d.editor != nil && d.spec.passAll && b != keyCtrlS && b != keyCtrlQ {
+			if d.key(b) {
+				finished = true
+			}
+
+			continue
 		}
 
 		switch b {
@@ -448,7 +463,7 @@ func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) boo
 	if !spec.qio && d.eofNext {
 		d.eofNext = false
 		d.emit([]byte(spec.prompt), writeOpts{})
-		d.echo([]byte(exitEcho))
+		d.echo([]byte(d.exitEcho()))
 		d.cooked = append(d.cooked, ctrlZ)
 		d.changed.Broadcast()
 
@@ -533,6 +548,8 @@ func (d *drivenState) params(spec readSpec) ttline.Params {
 		Wrap:        c.wrap,
 		MechTab:     c.mechTab,
 		Recall:      recall,
+		CLIRecall:   spec.ownRecall,
+		ANSI:        c.ansi,
 		Initial:     spec.initial,
 	}
 }
@@ -704,7 +721,7 @@ func (d *drivenState) typeAheadCount() (int, byte) {
 
 // interrupted is the driver's part of a Ctrl/C or Ctrl/Y that something
 // took: the type-ahead is emptied, the line being edited is dropped, and
-// *Interrupt* is echoed. It returns the read that was armed, if any. The
+// Interrupt is echoed (ttline.Notice). It returns the read that was armed, if any. The
 // machine's.
 func (d *drivenState) interrupted() *terminalRead {
 	d.mu.Lock()
@@ -715,7 +732,7 @@ func (d *drivenState) interrupted() *terminalRead {
 	// Ctrl/C and Ctrl/Y reset Ctrl/S and Ctrl/O (table 5.1).
 	d.setDiscard(false)
 	d.setStopped(false)
-	d.echo([]byte(interruptEcho))
+	d.echo([]byte(d.interruptEcho()))
 
 	armed := d.armed
 	d.endRead()
