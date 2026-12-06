@@ -76,7 +76,8 @@ DEVIATIONS.md.
 5. **Load measurements** and PERFORMANCE.md.
 6. **One footing for both modes**: the cost, the author's decision, and
    its record here and in PLAN.md.
-7. **Documents**: USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and HELP.
+7. **Documents**: USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and HELP. Also,
+   update README.md to explain single- vs multi-user modes.
 8. **DEVIATIONS.md** and the follow-up list.
 9. **PLAN.md's section on the program**, finished.
 
