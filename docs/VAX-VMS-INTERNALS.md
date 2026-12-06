@@ -1486,8 +1486,8 @@ recorded with the process it belongs to and what it's for, so that SHOW
 MEMORY can list them and a process's deletion can give them all back. A
 run handed out is cleared, and its pages' protection set back to URKW, so
 that a stack's guard page doesn't follow its page to the next owner. At these sizes a
-process needs 231 pages (a 192-page table area, 38 stack pages, and the
-PCB's), so 34 processes fit beside process 1. The microkernel's own pages
+process needs 215 pages (a 192-page table area, 22 stack pages, and the
+PCB's), so 36 processes fit beside process 1. The microkernel's own pages
 are claimed from the pool's bottom as ASM deposits them (`ClaimS0`).
 
 With paging on, INITIALIZE/MEMORY's regions cost virtual space, not

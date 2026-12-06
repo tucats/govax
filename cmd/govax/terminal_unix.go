@@ -284,3 +284,18 @@ func rawTerminal(fd int) (makeRaw, restore func() error) {
 func consoleInput(keys *terminalInput, fd int, _ io.Writer) consoleSetup {
 	return consoleSetup{input: keys, echo: terminalEcho(fd)}
 }
+
+// noOutputProcessing turns the terminal's output processing off, after
+// rawTerminal's makeRaw: a multiuser system's console is written by
+// govax's terminal driver, which sends each line's carriage return
+// itself, so the host's turning a newline into a return and a newline
+// would double the returns (hostKeyTerminal).
+func noOutputProcessing(fd int) {
+	t, err := unix.IoctlGetTermios(fd, ioctlGetTermios)
+	if err != nil {
+		return
+	}
+
+	t.Oflag &^= unix.OPOST
+	_ = unix.IoctlSetTermios(fd, ioctlSetTermios, t)
+}

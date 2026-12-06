@@ -608,6 +608,20 @@ func (env *Environment) newSpaceSizes() (p0, p1 uint32) {
 	return entries - p1, p1
 }
 
+// ProcessS0Pages is how many pages of the S0 pool a process env creates
+// takes (buildProcessMemory): its table area, its privileged stacks with
+// their guard pages, and its hardware PCB. A multiuser system checks its
+// user limit against the pool with it.
+func (env *Environment) ProcessS0Pages() uint32 {
+	if env.Space == nil {
+		return 0
+	}
+
+	p0, p1 := env.newSpaceSizes()
+
+	return tablePages(p0) + tablePages(p1) + newKernelStackPages + 1 + newModeStackPages + 1 + newModeStackPages + 1
+}
+
 // inheritDefaults gives child, a new process, its creator env's default
 // device and directory: env's SYS$DISK, if its process table has one, in
 // child's process table at the same access mode, and a copy of env's RMS

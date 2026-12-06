@@ -161,7 +161,18 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 	consoleOut := out
 
-	if in == nil {
+	// An option whose value was refused (optionError), and --multiuser
+	// with what it can't be used with, stop govax before anything is
+	// asked or made (multiuser.go).
+	if optionError != nil {
+		return optionError
+	}
+
+	if err := checkMultiuser(multiuser.set, instructionLimit, timeLimit, args, in == nil && term.IsTerminal(int(os.Stdin.Fd()))); err != nil {
+		return err
+	}
+
+	if in == nil && !multiuser.set {
 		output = newPromptOutput(out)
 		consoleOut = output
 	}
@@ -194,6 +205,16 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	c.Paths = resolver
 	c.Verbose = (console.CommandLineString == "")
 
+	// A multiuser system's console is OPA0:, and its clock is always the
+	// host's, whatever the configuration says (for this run only).
+	if multiuser.set {
+		if err := c.SetConsoleDevice(multiuserConsoleDevice); err != nil {
+			return err
+		}
+
+		settings.SetDefault(hardwareClockKey, "true")
+	}
+
 	// rlStdin is what readline.Config.Stdin gets below -- the same reader
 	// c.In uses, so there is only ever one real reader of the terminal
 	// (see attentionStdin's own doc comment). A test-injected in is used
@@ -205,7 +226,11 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		attn    *attentionStdin
 	)
 
-	if in != nil {
+	if multiuser.set {
+		// Nothing is read at process 1's terminal: the host terminal is
+		// the operator's session's once the system is up (runMultiuser).
+		c.In = strings.NewReader("")
+	} else if in != nil {
 		// A byte at a time, so that readline's buffered reader never
 		// takes more than the command line it's reading: the lines after
 		// it may be answers to a procedure's INQUIRE, which reads c.In.
@@ -398,6 +423,16 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// one-shot command doesn't start it.
 	if console.CommandLineString == "" {
 		c.ResumeQueueManager()
+	}
+
+	// A multiuser system runs from here as a system, not a console
+	// (multiuser.go), until the operator's session ends.
+	if multiuser.set {
+		err := runMultiuser(c, systemHome)
+
+		printStats(c, out, stats)
+
+		return err
 	}
 
 	// Then process 1 logs in as its account, SYSTEM unless --user names

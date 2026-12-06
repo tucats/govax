@@ -400,3 +400,7 @@ func rawTerminal(int) (makeRaw, restore func() error) {
 
 	return none, none
 }
+
+// noOutputProcessing is nothing to do on the Windows console, whose
+// output govax's VT processing carries out as it comes (vmsTerminalMode).
+func noOutputProcessing(int) {}

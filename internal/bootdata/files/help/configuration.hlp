@@ -138,6 +138,35 @@
                                      come back after a reboot, for
                                      SYSTARTUP_VMS.COM or you to start.
 
+   A multiuser system
+
+       "govax --multiuser [address:]port" runs a multiuser system: the
+       terminal you start it at is the operator's session, on OPA0:,
+       and users are to connect at the port (0 for the console alone;
+       the network listener is not there yet).  Its clock is always the
+       host's.  These settings are read by it:
+
+       vax.multiuser.maxusers        The most users logged in at once,
+                                     the console not counted: a number
+                                     from 1 to 254.  Default 8.  govax
+                                     checks at startup that S0 has room
+                                     for a process for each of them and
+                                     the console, and stops if not.
+
+       vax.multiuser.address         The address users connect at, when
+                                     --multiuser gives only a port: an
+                                     IP address or a host name.
+                                     Default 127.0.0.1, this computer
+                                     alone.
+
+       vax.multiuser.hostkey         The host file holding the system's
+                                     SSH host key.  Default
+                                     ~/.govax/ssh_host_ed25519_key.
+
+       vax.multiuser.idle            Minutes a user's session may sit
+                                     idle before it is logged out; 0
+                                     (the default) for no limit.
+
    The default volume
 
        When vax.default.volume.file is set, govax mounts that ODS-2

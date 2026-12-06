@@ -43,9 +43,10 @@ import (
 // moves with the microkernel's size). A process with VMINIT's sizes needs
 // a 192-page table area (24576 PTEs for P0's and P1's pages together, 4
 // bytes each, 128 to a page; with paging on its size is
-// vax.sysgen.virtualpagecnt's), 38 stack pages (20 kernel, 1 guard and 8
-// executive, 1 guard and 8 supervisor), and a page for its PCB: 231
-// pages, so 34 processes fit beside process 1. (With paging on that's
+// vax.sysgen.virtualpagecnt's), 22 stack pages (4 kernel, 1 guard and 8
+// executive, 1 guard and 8 supervisor: creprc.go's sizes, not VMINIT's
+// /KSP, which is process 1's alone), and a page for its PCB: 215 pages
+// (ProcessS0Pages), so 36 processes fit beside process 1. (With paging on that's
 // virtual space only: a process's frames are its stacks', its PCB's, and
 // those of the table pages its regions need.) With paging on, STARTUP.COM
 // leaves the regions to VMINIT's paging defaults (subtask 8: /P0=19456

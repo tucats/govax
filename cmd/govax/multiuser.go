@@ -1,0 +1,252 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/tucats/gopackages/app-cli/cli"
+	"github.com/tucats/gopackages/app-cli/settings"
+	"github.com/tucats/govax/internal/console"
+)
+
+// A multiuser system (docs/planning/PHASE-145 - the system loop.md).
+//
+// govax --multiuser [address:]port boots as govax always does, then
+// runs as a system rather than a console: process 1 becomes the job
+// controller, JOB_CONTROL; the operator's session is an interactive
+// process on OPA0:, the host terminal, logged in as --user's account;
+// and the main goroutine runs the system loop (RunSystem), which steps
+// the machine while any process is computable and otherwise waits. The
+// port is where users will connect (Phase 147's SSH listener); 0 is a
+// system with the console alone. Until Phase 147 any port is checked and
+// kept, and nothing listens.
+
+// The configuration keys of a multiuser system (Decision 5). Phase 147
+// reads the address, the host key, and the idle time; this phase checks
+// and documents them.
+const (
+	maxUsersKey = "vax.multiuser.maxusers"
+	addressKey  = "vax.multiuser.address"
+	hostKeyKey  = "vax.multiuser.hostkey"
+	idleKey     = "vax.multiuser.idle"
+)
+
+// defaultMaxUsers is vax.multiuser.maxusers's default: the users besides
+// the console.
+const defaultMaxUsers = 8
+
+// maxMaxUsers is the most users vax.multiuser.maxusers allows.
+const maxMaxUsers = 254
+
+// multiuserConsoleDevice is a multiuser system's console terminal.
+const multiuserConsoleDevice = "OPA0"
+
+// multiuser is --multiuser's value, when it was given.
+var multiuser struct {
+	set  bool
+	host string // the address to listen on, "" for vax.multiuser.address's
+	port int    // 0 for the console alone
+}
+
+// multiuserOption is --multiuser's entry in the grammar.
+var multiuserOption = cli.Option{
+	LongName:             "multiuser",
+	Description:          "Run a multiuser system, the console the operator's session; users connect at [address:]port, 0 for none",
+	ParameterDescription: "[address:]port",
+	OptionType:           cli.StringType,
+	Action: func(c *cli.Context) error {
+		text, _ := c.String("multiuser")
+
+		host, port, err := parseListenAddress(text)
+		if err != nil {
+			return noteOptionError(fmt.Errorf("--multiuser %s: %w", text, err))
+		}
+
+		multiuser.set, multiuser.host, multiuser.port = true, host, port
+
+		return nil
+	},
+}
+
+// parseListenAddress parses --multiuser's value: a port, from 0 to 65535,
+// alone or after an address and a colon ("127.0.0.1:2222", "[::1]:2222",
+// "vax.local:2222"). The address is "" when only a port is given.
+func parseListenAddress(text string) (host string, port int, err error) {
+	text = strings.TrimSpace(text)
+	portText := text
+
+	if strings.Contains(text, ":") {
+		if host, portText, err = net.SplitHostPort(text); err != nil {
+			return "", 0, errors.New("not [address:]port")
+		}
+
+		if err := checkHost(host); err != nil {
+			return "", 0, err
+		}
+	}
+
+	port, err = strconv.Atoi(portText)
+	if err != nil || port < 0 || port > 65535 {
+		return "", 0, errors.New("the port must be a number from 0 to 65535")
+	}
+
+	return host, port, nil
+}
+
+// checkHost reports whether host is an address to listen on: an IP
+// address, or a host name (letters, digits, hyphens, and dots, each part
+// 1 to 63 characters).
+func checkHost(host string) error {
+	if net.ParseIP(host) != nil {
+		return nil
+	}
+
+	bad := errors.New("the address must be an IP address or a host name")
+
+	if host == "" || len(host) > 253 {
+		return bad
+	}
+
+	for part := range strings.SplitSeq(host, ".") {
+		if part == "" || len(part) > 63 || part[0] == '-' || part[len(part)-1] == '-' {
+			return bad
+		}
+
+		for _, r := range part {
+			if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-') {
+				return bad
+			}
+		}
+	}
+
+	return nil
+}
+
+// multiuserKeys are the multiuser system's configuration keys, for
+// configKeys.
+func multiuserKeys() []settings.Key {
+	return []settings.Key{
+		{Name: maxUsersKey, Kind: settings.Int, Validate: func(value string) error {
+			if n, err := strconv.Atoi(strings.TrimSpace(value)); err != nil || n < 1 || n > maxMaxUsers {
+				return fmt.Errorf("must be a number from 1 to %d", maxMaxUsers)
+			}
+
+			return nil
+		}},
+		{Name: addressKey, Validate: func(value string) error { return checkHost(strings.TrimSpace(value)) }},
+		{Name: hostKeyKey},
+		{Name: idleKey, Kind: settings.Int, Validate: func(value string) error {
+			if n, err := strconv.Atoi(strings.TrimSpace(value)); err != nil || n < 0 {
+				return errors.New("must be a whole number of minutes, 0 for none")
+			}
+
+			return nil
+		}},
+	}
+}
+
+// maxUsers is vax.multiuser.maxusers, or its default.
+func maxUsers() int {
+	if n, err := strconv.Atoi(strings.TrimSpace(settings.Get(maxUsersKey))); err == nil && n >= 1 && n <= maxMaxUsers {
+		return n
+	}
+
+	return defaultMaxUsers
+}
+
+// checkMultiuser refuses --multiuser with what it can't be used with
+// (Decision 5): a run limit, a one-shot command (a subcommand's included),
+// or standard input that isn't a terminal. A headless system is Phase
+// 147's.
+func checkMultiuser(set bool, instructionLimit int, timeLimit time.Duration, args []string, terminal bool) error {
+	switch {
+	case !set:
+		return nil
+	case instructionLimit != 0:
+		return errors.New("--multiuser can't be used with --instruction-limit")
+	case timeLimit != 0:
+		return errors.New("--multiuser can't be used with --time-limit")
+	case len(args) > 0:
+		return errors.New("--multiuser can't be used with a command or a subcommand")
+	case !terminal:
+		return errors.New("--multiuser needs a terminal: standard input isn't one")
+	}
+
+	return nil
+}
+
+// sessionS0Pages is what each session takes of the S0 pool beyond its
+// process's structures: its CLI's page.
+const sessionS0Pages = 1
+
+// checkCapacity is the multiuser system's check that its users fit
+// (Decision 5): after STARTUP.COM, the S0 pool's free pages must hold a
+// session for each of vax.multiuser.maxusers and the console. Each takes
+// what a process takes of the pool, as the pool's sizes make it, and its
+// CLI's page. Subprocesses aren't counted; they meet NOSLOT as ever.
+func checkCapacity(c *console.Console) error {
+	if c.RTL == nil || c.RTL.S0Pool() == nil {
+		return errors.New("the machine has no S0 pool to make processes from")
+	}
+
+	process := c.RTL.ProcessS0Pages()
+	if process == 0 {
+		return errors.New("the machine has no address space to make processes from")
+	}
+
+	return capacityError(c.RTL.S0Pool().FreePages(), process+sessionS0Pages, maxUsers())
+}
+
+// capacityError is checkCapacity's rule: free pages hold sessions of per
+// pages each, and users and the console must fit; nil if they do.
+func capacityError(free, per uint32, users int) error {
+	fits := int(free / per)
+
+	if users+1 > fits {
+		return fmt.Errorf("%s is %d, but S0 has room for %d sessions of %d pages, the console's among them: "+
+			"lower it, or make room (USERS-GUIDE.md, \"Making room for users\")", maxUsersKey, users, fits, per)
+	}
+
+	return nil
+}
+
+// runMultiuser is run's part after boot for --multiuser (see this file's
+// opening comment): the capacity check, process 1 made the job
+// controller, the host terminal raw and given to the operator's session
+// on OPA0:, and the system loop, until the operator's session ends.
+func runMultiuser(c *console.Console, systemHome string) error {
+	c.RTL.System.SetInteractiveLimit(maxUsers())
+
+	if err := checkCapacity(c); err != nil {
+		return err
+	}
+
+	if err := c.BecomeJobController(); err != nil {
+		return err
+	}
+
+	line, lend, restore, ok := hostKeyTerminal(int(os.Stdin.Fd()))
+	if !ok {
+		return errors.New("--multiuser needs a terminal: standard input isn't one")
+	}
+
+	defer restore()
+
+	c.LendTerminal = lend
+
+	operator, err := c.StartConsoleSession(line, loginAccount(), systemHome)
+	if err != nil {
+		return err
+	}
+
+	if err := c.RunSystem(func() bool { return operator.Deleted }); err != nil {
+		return fmt.Errorf("the system has failed: %w", err)
+	}
+
+	return nil
+}

@@ -297,7 +297,8 @@ a govax killed through a pipe.
 - **The run limits** (`--instruction-limit`, `--time-limit`) apply to the
   one-shot command and the prompt (`ApplyRunLimits`).
 - **Capacity** (finding 19). A process costs 231 pages of S0. With
-  STARTUP.COM's sizes, 34 processes fit beside process 1. The default of
+  STARTUP.COM's sizes, 34 processes fit beside process 1. *(Subtask 6
+  found the figure stale: 215 pages, 36 processes; see the log.)* The default of
   8 users fits, and each user may still have three subprocesses. Nothing
   checks the limit against the room today: `SetInteractiveLimit` makes
   the units whatever the number.
@@ -465,7 +466,8 @@ counterpart to match.
      subcommands (`run`, `macro`, ...) do not have the option.
    - Capacity (finding 19): after STARTUP.COM, govax computes how many
      processes fit in the S0 pool's free pages (231 pages each, the
-     figure `s0pool.go` documents, read from the pool, not a constant).
+     figure `s0pool.go` documents, read from the pool, not a constant;
+     215 in fact, subtask 6 found).
      If `maxusers + 1` (the users and the console) do not fit, govax
      stops with a message that names the key and how many fit, and
      USERS-GUIDE.md says how to make room (paging on, a larger S0 in
@@ -615,7 +617,7 @@ is one commit, tested, with the docs it touches.
    harness's OPA0 line. (done 2026-12-06)
 6. **`--multiuser` and the configuration keys** (D.5). The option, the
    keys with validators and HELP, the forced clock, the refusals, the
-   capacity check.
+   capacity check. (done 2026-12-06)
 7. **What is refused once the system is up** (D.6). The message, the
    commands, RUN/DEBUG, and the /DEBUG image.
 8. **Shutdown** (D.7). The questions, the end of input, the signals in
@@ -673,8 +675,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 5 are done (2026-12-06). Next: subtask 6, `--multiuser`
-and the configuration keys.
+Subtasks 1 to 6 are done (2026-12-06). Next: subtask 7, what is refused
+once the system is up.
 
 ## Progress log
 
@@ -801,3 +803,33 @@ and the configuration keys.
   LOGOUT, and the limit passing over it; `hostKeyLine` has unit tests
   over a pipe. The real terminal's raw mode is the author's hands-on
   check, once subtask 6 lets `govax --multiuser` start.
+- **2026-12-06** — Subtask 6, `--multiuser` and the configuration keys
+  (`cmd/govax/multiuser.go`). `--multiuser [address:]port` is a string
+  option, checked as it is parsed (a port from 0 to 65535, alone or
+  after an IP address or host name). The four keys are in `configKeys`
+  with validators and under HELP CONFIGURATION KEYS (helplib.hlb
+  regenerated). `run` refuses `--multiuser` with a run limit, a command
+  or subcommand, or standard input that isn't a terminal, before
+  anything is asked; sets the console device to OPA0 before the machine
+  is made; forces the host's clock with `settings.SetDefault`, whose
+  value wins over the configuration's for the run and is never saved;
+  gives process 1 no terminal input; and after the queue manager calls
+  `runMultiuser`: the interactive limit, the capacity check, process 1
+  made JOB_CONTROL, `hostKeyTerminal`, the console session as `--user`,
+  and `RunSystem` until the operator's session is gone (subtask 8 adds
+  the question and the shutdown). Found: a process costs 215 pages of
+  the S0 pool, not the 231 `s0pool.go` and VAX-VMS-INTERNALS.md gave
+  (new processes have 4 kernel stack pages; VMINIT's 20 are process
+  1's), so 36 fit beside process 1, not 34; both corrected, and the
+  check reads the figure from the pool's sizes (`ProcessS0Pages`), as
+  D.5 asked. Found: gopackages v0.1.5 drops an option action's error
+  when the default verb follows, so `--time-limit xyz` was silently
+  ignored and a bad `--multiuser` value ran single-user govax; the two
+  actions note their error (`optionError`) and `run` reports it first.
+  The fix in gopackages itself is left for the author (it needs a tagged
+  release). Found: raw mode kept the host's output processing, which
+  doubled every line's return, since govax's driver sends it; the
+  console's raw mode now turns it off (`noOutputProcessing`). A smoke
+  run through a pseudo-terminal (`script`, with a scratch HOME so the
+  author's files were untouched): the boot, the welcome, SHOW SYSTEM
+  with JOB_CONTROL in HIB and SYSTEM on OPA0:, LOGOUT, exit status 0.

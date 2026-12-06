@@ -273,6 +273,7 @@ var grammar = []cli.Option{
 			return nil
 		},
 	},
+	multiuserOption,
 	{
 		LongName:             "system-file",
 		Description:          "The system volume's container, or none (default ~/.govax/govax-system.dsk)",
@@ -1279,12 +1280,28 @@ func setTimeLimit(c *cli.Context) error {
 	text, _ := c.String("time-limit")
 
 	if d, err := time.ParseDuration(text); err != nil {
-		return err
+		return noteOptionError(fmt.Errorf("--time-limit %s: %w", text, err))
 	} else {
 		timeLimit = d
 	}
 
 	return nil
+}
+
+// optionError is the first error an option's action returned. gopackages
+// (v0.1.5) drops such an error when the default verb (console) follows,
+// running the console as if the option hadn't been given; so the action
+// notes it here too, and run reports it before anything else.
+var optionError error
+
+// noteOptionError notes err as an option's error (optionError), and
+// returns it.
+func noteOptionError(err error) error {
+	if optionError == nil {
+		optionError = err
+	}
+
+	return err
 }
 
 func setPaths(c *cli.Context) error {

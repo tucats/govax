@@ -110,6 +110,9 @@ var configKeys = func() []settings.Key {
 		{Name: "vax.memory.isp"},
 	}
 
+	// A multiuser system's (multiuser.go).
+	keys = append(keys, multiuserKeys()...)
+
 	for _, key := range machine.SysgenCountKeys() {
 		keys = append(keys, settings.Key{Name: key, Validate: parsed(machine.ParseSysgenCount,
 			"must be a positive integer (decimal, or %X and hexadecimal)")})

@@ -197,8 +197,9 @@ func (l *hostKeyLine) wakeUp() {
 
 // hostKeyTerminal is the host terminal on fd set up for a multiuser
 // system's console: raw for the whole session (vmsTerminalMode, then
-// rawTerminal's mode, which keeps output processing on Unix; the Windows
-// console is raw already), read through a terminalInput that can stop for
+// rawTerminal's mode with output processing off, since govax's driver
+// sends each line's return; the Windows console is raw already), read
+// through a terminalInput that can stop for
 // a host program. It returns the line; lend, Console.LendTerminal's, which
 // gives a host program (EDIT, SPAWN/HOST) the terminal in the host's
 // ordinary mode and takes it back raw; and restore, which puts the
@@ -211,7 +212,20 @@ func hostKeyTerminal(fd int) (line *hostKeyLine, lend func(*exec.Cmd) error, res
 	}
 
 	makeRaw, restoreRaw := rawTerminal(fd)
-	if err := makeRaw(); err != nil {
+
+	// Raw, with no output processing: govax's driver sends each line's
+	// return itself.
+	enterRaw := func() error {
+		if err := makeRaw(); err != nil {
+			return err
+		}
+
+		noOutputProcessing(fd)
+
+		return nil
+	}
+
+	if err := enterRaw(); err != nil {
 		restoreMode()
 
 		return nil, nil, func() {}, false
@@ -246,7 +260,7 @@ func hostKeyTerminal(fd int) (line *hostKeyLine, lend func(*exec.Cmd) error, res
 
 		defer func() {
 			back()
-			_ = makeRaw()
+			_ = enterRaw()
 		}()
 
 		return cmd.Run()

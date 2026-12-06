@@ -85,3 +85,7 @@ func rawTerminal(fd int) (makeRaw, restore func() error) {
 func consoleInput(keys *terminalInput, fd int, _ io.Writer) consoleSetup {
 	return consoleSetup{input: keys, echo: terminalEcho(fd)}
 }
+
+// noOutputProcessing is nothing to do here: golang.org/x/term's raw mode
+// (rawTerminal) has turned output processing off already.
+func noOutputProcessing(int) {}

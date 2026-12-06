@@ -105,3 +105,23 @@ func TestConsoleSessionSingleUser(t *testing.T) {
 		t.Error("a console session started in single-user mode")
 	}
 }
+
+// TestProcessS0Pages: with STARTUP.COM's sizes a process takes 215 pages
+// of the S0 pool, the figure the pool's notes work out, and the pool has
+// room for the default eight users, the console, and their CLIs.
+func TestProcessS0Pages(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{})
+
+	per := s.C.RTL.ProcessS0Pages()
+	if per != 215 {
+		t.Errorf("a process takes %d S0 pages, want 215", per)
+	}
+
+	if free := s.C.RTL.S0Pool().FreePages(); free/(per+1) < 9 {
+		t.Errorf("the pool's %d free pages hold %d sessions, want at least 9", free, free/(per+1))
+	}
+}
