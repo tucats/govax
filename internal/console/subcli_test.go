@@ -239,7 +239,9 @@ func TestCLI_commandFile(t *testing.T) {
 
 // TestCLI_terminal: with no SYS$INPUT of its own, LOGINOUT's CLI reads
 // the terminal it shares with process 1, prompting with "$ ", until the
-// end of the input; EXIT's status becomes the final status.
+// end of the input. EXIT at command level 0 of a process reading a
+// terminal doesn't end it (the DCL Dictionary, EXIT): it sets $STATUS,
+// which becomes the final status when the input ends.
 func TestCLI_terminal(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -255,9 +257,9 @@ func TestCLI_terminal(t *testing.T) {
 	cli := loginout(t, c, "")
 
 	// An interactive job's LOGOUT writes one line (unconfirmed).
-	const want = "$ Hello from the child\n$   SYSTEM       logged out at "
+	const want = "$ Hello from the child\n$ $   SYSTEM       logged out at "
 	if got := strings.Join(programLines(out.String()), "\n"); !strings.HasPrefix(got, want) || strings.Count(got, "\n") != 1 {
-		t.Errorf("output %q, want the prompt, the child's line, the prompt for EXIT, and LOGOUT's line", got)
+		t.Errorf("output %q, want the prompt, the child's line, the prompts for EXIT and the next line, and LOGOUT's line", got)
 	}
 
 	if cli.Process.ExitStatus != 7 {
