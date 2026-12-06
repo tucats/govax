@@ -72,8 +72,9 @@ import (
 //
 // device may be a logical name ("DISK:") and is translated first; a
 // leading "_" suppresses that (docs/planning/PHASE-25.md). Once mounted, the
-// volume's label is defined as the logical name DISK$label in the system
-// table, as VMS's MOUNT does, so DISK$label:[DIR]FILE reaches it.
+// volume's label is defined as the logical name DISK$label, as VMS's
+// MOUNT does, so DISK$label:[DIR]FILE reaches it: in the system table for
+// a system volume, as Mount's are (volumeNameTable).
 func (c *Context) Mount(device, path string, write bool) error {
 	return c.mountAs(device, path, write, rms.Ownership{})
 }
@@ -102,15 +103,43 @@ func (c *Context) mountAs(device, path string, write bool, o rms.Ownership) erro
 	return nil
 }
 
-// defineVolumeName defines DISK$label in the system table for the volume
-// just mounted on device, as VMS's MOUNT does. A label that isn't a
-// usable name just goes without one; the mount itself has already
-// succeeded.
+// defineVolumeName defines DISK$label for the volume just mounted on
+// device, as VMS's MOUNT does, in the table its kind calls for
+// (volumeNameTable). A label that isn't a usable name just goes without
+// one; the mount itself has already succeeded.
 func (c *Context) defineVolumeName(device string) {
 	if name, ok := c.volumeLogicalName(device); ok {
 		eqv := []lnm.Equivalence{{Value: "_" + device + ":", Attrs: lnm.AttrConcealed | lnm.AttrTerminal}}
-		_, _ = c.Logicals.Define(lnm.SystemTableName, name, lnm.Executive, 0, eqv)
+		_, _ = c.Logicals.Define(c.volumeNameTable(device), name, lnm.Executive, 0, eqv)
 	}
+}
+
+// volumeNameTable is the logical name table of the DISK$label name of
+// the volume mounted on device (docs/planning/PHASE-148 - volumes among
+// users.md, Decision 5): the system table for a system volume, the
+// caller's group table for a group volume (the caller is of its group,
+// as MOUNT/GROUP made it and DISMOUNT requires), and the caller's job
+// table for a shared or private volume, so that every process of the
+// job finds it, and it goes when the job does. The Dictionary names the
+// process table for these; the job's is unconfirmed. A process without a
+// group or job table (a test's) uses the system table.
+func (c *Context) volumeNameTable(device string) string {
+	o, _ := c.Mounts.Ownership(device)
+
+	table := ""
+
+	switch o.Kind {
+	case rms.MountGroup:
+		table = c.Logicals.GroupTableName
+	case rms.MountShared, rms.MountPrivate:
+		table = c.Logicals.JobTableName
+	}
+
+	if table == "" {
+		return lnm.SystemTableName
+	}
+
+	return table
 }
 
 // MountCommand is the console's MOUNT command: Mount, then, when q.Log
@@ -387,6 +416,7 @@ func (c *Context) Dismount(device string) error {
 	}
 
 	name, labeled := c.volumeLogicalName(device)
+	table := c.volumeNameTable(device)
 
 	if err := c.Mounts.Dismount(device); err != nil {
 		var open *rms.FilesOpenError
@@ -398,7 +428,7 @@ func (c *Context) Dismount(device string) error {
 	}
 
 	if labeled {
-		c.deleteVolumeLogicalName(name, device)
+		c.deleteVolumeLogicalName(table, name, device)
 	}
 
 	return nil
@@ -430,14 +460,14 @@ func (c *Context) dismountRefusal(open *rms.FilesOpenError) error {
 	return vmserrors.InhibitMessage(errors.New(head))
 }
 
-// deleteVolumeLogicalName deletes name from the system table if it still
-// names device (another volume with the same label may have replaced
-// it since).
-func (c *Context) deleteVolumeLogicalName(name, device string) {
-	e, err := c.Logicals.Translate(lnm.SystemTableName, name, lnm.Executive, 0)
+// deleteVolumeLogicalName deletes name from table (volumeNameTable's) if
+// it still names device (another volume with the same label may have
+// replaced it since).
+func (c *Context) deleteVolumeLogicalName(table, name, device string) {
+	e, err := c.Logicals.Translate(table, name, lnm.Executive, 0)
 	if err != nil || e.Mode != lnm.Executive || e.Equivalences[0].Value != "_"+device+":" {
 		return
 	}
 
-	_, _ = c.Logicals.Delete(lnm.SystemTableName, name, lnm.Executive)
+	_, _ = c.Logicals.Delete(table, name, lnm.Executive)
 }

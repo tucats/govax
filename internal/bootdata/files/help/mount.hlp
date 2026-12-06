@@ -62,10 +62,13 @@
    needs the SYSPRV privilege too (%SYSTEM-F-NOPRIV), whatever the kind
    of volume; a user without it may mount a RAM disk.
 
-   As VMS's MOUNT does, MOUNT defines the logical name DISK$label in the
-   system table (DISK$USERDISK for a volume labeled USERDISK), so the
-   volume's files can be named by its label: DISK$USERDISK:[DIR]FILE.
-   DISMOUNT deletes it.
+   As VMS's MOUNT does, MOUNT defines the logical name DISK$label
+   (DISK$USERDISK for a volume labeled USERDISK), so the volume's files
+   can be named by its label: DISK$USERDISK:[DIR]FILE.  The name goes in
+   the system table for a /SYSTEM volume, your group's table for a
+   /GROUP volume, and your job's table for a shared or private volume,
+   so that only those who may use the volume see it.  DISMOUNT deletes
+   it.
 
    Several processes may use a volume's files at once, by VMS's rules
    for RMS's file sharing and record locking: an open whose access or

@@ -1,7 +1,7 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Subtasks 1 to 4 done 2026-12-06;
-subtask 5 next.
+**Status:** planned 2026-12-05. Subtasks 1 to 5 done 2026-12-06;
+subtask 6 next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -469,7 +469,7 @@ decision n. Each is one commit, tested, with the docs that it touches.
 4. **Who reaches a volume** (D.4). `VolumeReach`, the `Session`
    helper and its check, the ACP functions, and `$ASSIGN`'s subprocess
    exception. (done 2026-12-06)
-5. **The label's logical name by kind** (D.5).
+5. **The label's logical name by kind** (D.5). (done 2026-12-06)
 6. **DISMOUNT and shared counts** (D.6).
 7. **The end of a job** (D.7): logout, hang-up, STOP, and the idle
    timeout, with files open.
@@ -520,10 +520,11 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 4 are done (2026-12-06). MOUNT makes each kind of
+Subtasks 1 to 5 are done (2026-12-06). MOUNT makes each kind of
 volume, allocates a private volume's device, and only the processes a
-volume is mounted for reach it. Its logical name still goes in the
-system table. Next: subtask 5, the label's logical name by kind.
+volume is mounted for reach it, and see its DISK$label name. DISMOUNT
+still needs SYSNAM and ignores the kinds. Next: subtask 6, DISMOUNT and
+shared counts.
 
 ## Progress log
 
@@ -618,3 +619,13 @@ system table. Next: subtask 5, the label's logical name by kind.
   (DIRECTORY, OPEN, `$ASSIGN`, and `$OPEN`'s status and STV, by the
   owner, a subprocess, and another user, of private, shared, and group
   volumes).
+- **2026-12-06** — Subtask 5 done. `volumeNameTable` (dclcmd's
+  `mount.go`) chooses DISK$label's table from the volume's kind: the
+  system table, the caller's group table (`Database.GroupTableName`),
+  or the caller's job table (`JobTableName`), falling back to the
+  system table for a process with none. A job joining a shared volume
+  defines its own name in its job table. DISMOUNT deletes the name from
+  the same table. The job's table rather than the process table the
+  Dictionary names stays unconfirmed until the probe (D.5). HELP MOUNT
+  says where the name goes. Tests: `TestVolumeNames` in
+  `internal/multitest/mount_test.go`.

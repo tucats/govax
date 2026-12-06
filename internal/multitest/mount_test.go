@@ -379,3 +379,81 @@ func TestVolumeReach(t *testing.T) {
 		t.Errorf("BOB's DIRECTORY of the shared volume after joining:\n%s", got)
 	}
 }
+
+// TestVolumeNames: a volume's DISK$label goes in the system table for a
+// system volume, the group table for a group volume, and the job table
+// for a shared or private one, where each job that joins a shared volume
+// gets its own (Decision 5). Another user's job doesn't see a private or
+// shared volume's name until it joins, nor another group's.
+func TestVolumeNames(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
+	defineRAMDisks(t, s, 4)
+
+	for _, cmd := range []string{"MOUNT/GROUP MDA3: GRP", "MOUNT/SYSTEM MDA4: SYS"} {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-F-") || strings.Contains(out, "-E-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MOUNT MDA1: APRIV", "MOUNT/SHARE MDA2: SHR",
+		`WRITE SYS$OUTPUT "A1 ", F$TRNLNM("DISK$APRIV","LNM$JOB")`,
+		`WRITE SYS$OUTPUT "A2 ", F$TRNLNM("DISK$SHR","LNM$JOB")`,
+		`WRITE SYS$OUTPUT "A3 ", F$TRNLNM("DISK$GRP")`,
+		`WRITE SYS$OUTPUT "A4 ", F$TRNLNM("DISK$SYS","LNM$SYSTEM")`,
+		`SPAWN WRITE SYS$OUTPUT "A5 ", F$TRNLNM("DISK$APRIV")`,
+		`WRITE SYS$OUTPUT "A6 ", F$TRNLNM("DISK$APRIV","LNM$SYSTEM")`)
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	for _, want := range []string{"\nA1 _MDA1:\n", "\nA2 _MDA2:\n", "\nA3 \n", "\nA4 _MDA4:\n", "\nA5 _MDA1:\n", "\nA6 \n"} {
+		if !strings.Contains(a.Transcript(), want) {
+			t.Errorf("ALICE: no %q:\n%s", want, a.Transcript())
+		}
+	}
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b.Type(`WRITE SYS$OUTPUT "B1 ", F$TRNLNM("DISK$APRIV")`,
+		`WRITE SYS$OUTPUT "B2 ", F$TRNLNM("DISK$SHR")`,
+		"MOUNT/SHARE MDA2:",
+		`WRITE SYS$OUTPUT "B3 ", F$TRNLNM("DISK$SHR","LNM$JOB")`)
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, b.Transcript())
+	}
+
+	for _, want := range []string{"\nB1 \n", "\nB2 \n", "\nB3 _MDA2:\n"} {
+		if !strings.Contains(b.Transcript(), want) {
+			t.Errorf("BOB: no %q:\n%s", want, b.Transcript())
+		}
+	}
+
+	op, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	op.Type(`WRITE SYS$OUTPUT "O1 ", F$TRNLNM("DISK$GRP","LNM$GROUP")`)
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	if !strings.Contains(op.Transcript(), "\nO1 _MDA3:\n") {
+		t.Errorf("SYSTEM: the group volume's name isn't in its group table:\n%s", op.Transcript())
+	}
+}
