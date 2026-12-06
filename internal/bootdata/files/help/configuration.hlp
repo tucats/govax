@@ -613,6 +613,34 @@
                                      shows it) or %X, from 1 to 16383.
                                      Default 8 (octal 10).
 
+       vax.sysgen.lgi_brk_lim        LGI_BRK_LIM: in a multiuser system,
+                                     how many failed SSH logins a
+                                     source may have before the system
+                                     takes it for a break-in and
+                                     refuses it.  A source is a
+                                     client's address and a username;
+                                     failures for usernames that don't
+                                     exist count together, per address,
+                                     and refuse the whole address.
+                                     Default 5.
+
+       vax.sysgen.lgi_brk_tmo        LGI_BRK_TMO: seconds that a
+                                     source's failures are remembered,
+                                     from the first, each further
+                                     failure adding as many again.
+                                     Default 300.
+
+       vax.sysgen.lgi_hid_tim        LGI_HID_TIM: seconds, times a
+                                     random number from 1 to 1.5, that
+                                     a source taken for a break-in is
+                                     refused, even with the right
+                                     password.  Default 300.
+
+       vax.sysgen.lgi_retry_lim      LGI_RETRY_LIM: how many tries an
+                                     SSH connection has to give a
+                                     username and password before it
+                                     is closed.  Default 3.
+
        vax.sysgen.paging.file        With paging on, the page file: where
                                      pages with no file of their own go
                                      when their memory is needed.  A

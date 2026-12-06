@@ -43,6 +43,13 @@ const (
 	// 3), each with a rule of its own (ParseFileProt, ParseMaxSysGroup).
 	FileProtSetting    = "vax.sysgen.rms_fileprot"
 	MaxSysGroupSetting = "vax.sysgen.maxsysgroup"
+
+	// The break-in rules of the SSH listener (docs/planning/PHASE-147 -
+	// SSH.md, Decision 5): positive integers.
+	lgiBrkLimSetting   = "vax.sysgen.lgi_brk_lim"
+	lgiBrkTmoSetting   = "vax.sysgen.lgi_brk_tmo"
+	lgiHidTimSetting   = "vax.sysgen.lgi_hid_tim"
+	lgiRetryLimSetting = "vax.sysgen.lgi_retry_lim"
 )
 
 // pqlSettings are the PQL_Dxxx keys, by the quota each sets the default
@@ -63,6 +70,7 @@ func SysgenKeys() []string {
 		pageFileSetting, pageSizeSetting, pageDeferSetting, WriteClusterSetting,
 		gblSectSetting, gblPagesSetting, gblPagFilSetting, PFCDefaultSetting,
 		virtPageSetting, FileProtSetting, MaxSysGroupSetting,
+		lgiBrkLimSetting, lgiBrkTmoSetting, lgiHidTimSetting, lgiRetryLimSetting,
 	}
 
 	for key := range pqlSettings {
@@ -77,7 +85,7 @@ func SysgenKeys() []string {
 func SysgenCountKeys() []string {
 	keys := []string{
 		minWSCountSetting, pageSizeSetting, gblSectSetting, gblPagesSetting, gblPagFilSetting,
-		virtPageSetting,
+		virtPageSetting, lgiBrkLimSetting, lgiBrkTmoSetting, lgiHidTimSetting, lgiRetryLimSetting,
 	}
 
 	for key := range pqlSettings {
@@ -237,6 +245,15 @@ func sysgenSettings(paging bool) corevms.Sysgen {
 
 	if v, ok := ParseMaxSysGroup(settings.Get(MaxSysGroupSetting)); ok {
 		sg.MaxSysGroup = v
+	}
+
+	for key, field := range map[string]*uint32{
+		lgiBrkLimSetting: &sg.LGIBrkLim, lgiBrkTmoSetting: &sg.LGIBrkTmo,
+		lgiHidTimSetting: &sg.LGIHidTim, lgiRetryLimSetting: &sg.LGIRetryLim,
+	} {
+		if v, ok := ParseSysgenCount(settings.Get(key)); ok {
+			*field = v
+		}
 	}
 
 	sg.PageFileName = strings.TrimSpace(settings.Get(pageFileSetting))

@@ -213,6 +213,10 @@ var FlagNames = []string{
 // The flags govax looks at.
 var (
 	FlagDISUSER = flagNamed("DISUSER")
+
+	// FlagAUTOLOGIN restricts the account to automatic logins, which
+	// govax doesn't have: it may not log in over SSH with a password.
+	FlagAUTOLOGIN = flagNamed("AUTOLOGIN")
 )
 
 // flagNamed returns the flag called name, which must be in FlagNames.

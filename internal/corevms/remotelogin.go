@@ -1,0 +1,96 @@
+package corevms
+
+import (
+	"crypto/rand"
+	"sync"
+
+	"github.com/tucats/govax/internal/uaf"
+)
+
+// A remote login's password check (docs/planning/PHASE-147 - SSH.md,
+// Decision 4).
+//
+// An SSH client gives its username and password before any process
+// exists, and the listener checks them on the connection's own goroutine,
+// which may not touch the machine. So the check works on a copy of the
+// authorization file that the listener reads itself, and is LOGINOUT's,
+// as LoginRecord makes it, with what a remote login adds:
+//
+//   - an account with no password is refused: anyone could log in to it
+//     from the network;
+//   - an account with the AUTOLOGIN flag is refused: VMS lets it log in
+//     only by automatic login, never with a username and password.
+//
+// The check reports which kind of refusal it is, for break-in detection,
+// which counts a wrong password for an account against that account, and
+// an unknown username against the client's address. The client is told
+// none of this: every refusal looks the same to it.
+//
+// Every check costs the same: an unknown username's password, and a
+// refused account's, are checked against a hash of a random password, so
+// that the time a refusal takes doesn't tell a caller which usernames
+// exist, or which accounts are disabled.
+
+// RemoteCheck is CheckRemoteLogin's verdict.
+type RemoteCheck int
+
+const (
+	// RemoteOK lets the login in.
+	RemoteOK RemoteCheck = iota
+
+	// RemoteWrongPassword is an account that exists, with a password,
+	// given a wrong one.
+	RemoteWrongPassword
+
+	// RemoteUnknownUser is a username with no account.
+	RemoteUnknownUser
+
+	// RemoteRefused is an account that may not log in remotely whatever
+	// the password: DISUSER, a CLI other than DCL, AUTOLOGIN, or no
+	// password.
+	RemoteRefused
+)
+
+// decoy is the hash an unknown username's password is checked against
+// (see above), made when first needed.
+var decoy = sync.OnceValue(func() string {
+	hash, err := uaf.HashPassword(rand.Text()) // a password no one will give
+	if err != nil {
+		return ""
+	}
+
+	return hash
+})
+
+// CheckRemoteLogin checks username's password for a remote login, from
+// f, a copy of the authorization file (see above). username is as the
+// account has it (uppercased).
+func CheckRemoteLogin(f *uaf.File, username, password string) RemoteCheck {
+	r, err := LoginRecord(f, username)
+	if err != nil {
+		_, _ = uaf.CheckPassword(decoy(), password)
+
+		if _, ok := f.Find(username); !ok {
+			return RemoteUnknownUser
+		}
+
+		return RemoteRefused
+	}
+
+	if r.Password == "" || r.Flags&uaf.FlagAUTOLOGIN != 0 {
+		_, _ = uaf.CheckPassword(decoy(), password)
+
+		return RemoteRefused
+	}
+
+	ok, err := uaf.CheckPassword(r.Password, password)
+
+	switch {
+	case err != nil:
+		return RemoteRefused
+	case !ok:
+		return RemoteWrongPassword
+	}
+
+	return RemoteOK
+}

@@ -2699,3 +2699,27 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     in. VMS's LOGINOUT sets it with `$SETPRI` from the UAF; the exact moment, and whether
     the creation's boost applies, weren't probed.
 - **Status**: open.
+
+### [Phase 147] SSH logins (the multiuser program)
+
+- **Where**: `internal/sshline` (`server.go`, `breakin.go`, `hostkey.go`);
+  `internal/corevms/remotelogin.go`, `sysgen.go`, `getsyi.go`. The phase's decisions are
+  `docs/planning/PHASE-147 - SSH.md`.
+- **What**: VMS reaches its users through terminal lines and LOGINOUT's `Username:` and
+  `Password:` dialogue; govax reaches them through SSH, which VMS 7.x doesn't have. The
+  rules below follow the *Guide to System Security* (section 5.7) where it speaks, and are
+  govax's choices, or unconfirmed, where it doesn't.
+  - **Break-in evasion.** LGI_BRK_LIM, LGI_BRK_TMO, and LGI_RETRY_LIM have the guide's
+    defaults (5, 300 seconds, 3). LGI_HID_TIM's default, 300 seconds, is unconfirmed: the
+    guide gives none. A failure's source is the client's address and the username. VMS
+    counts failures for unknown usernames only for alarms; govax counts them per address
+    toward evasion as well, and their evasion refuses the whole address. LGI_BRK_TERM,
+    LGI_BRK_DISUSER, security alarms, and SHOW INTRUSION are not provided; the database is
+    lost at shutdown.
+  - **The account checks.** An account with no password, and one with AUTOLOGIN, may not
+    log in over SSH (AUTOLOGIN from AUTHORIZE's description of the flag, unconfirmed by a
+    run). PWD_EXPIRED is not enforced.
+  - **The listener's limits** are govax's: one try at a time, across the server; 2 seconds
+    before a failure's reply; 60 seconds from connection to login; 10 connections not yet
+    logged in, 3 from one address.
+- **Status**: open.

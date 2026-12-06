@@ -30,6 +30,7 @@ type testServer struct {
 	mu     sync.Mutex
 	lines  []*Line
 	hungUp int
+	tries  int
 }
 
 // startServer starts a Server with cfg's limits and the fakes, and stops
@@ -37,21 +38,26 @@ type testServer struct {
 func startServer(t *testing.T, cfg Config, refuse string) *testServer {
 	t.Helper()
 
-	_, key, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
+	_, key, _ := newKey(t)
 
 	ts := &testServer{t: t}
 
 	cfg.HostKey = key
-	cfg.Authenticate = func(username, password, address string) error {
-		if username == "ALICE" && password == "secret" && address == "127.0.0.1" {
-			return nil
+	cfg.Authenticate = func(username, password string) AuthResult {
+		ts.mu.Lock()
+		ts.tries++
+		ts.mu.Unlock()
+
+		switch {
+		case username != "ALICE":
+			return AuthUnknownUser
+		case password != "secret":
+			return AuthWrongPassword
 		}
 
-		return errors.New("no")
+		return AuthOK
 	}
+	cfg.FailureDelay = orDefault(cfg.FailureDelay, time.Millisecond)
 	cfg.Login = func(l *Line) error {
 		if refuse != "" {
 			return errors.New(refuse)
@@ -85,13 +91,33 @@ func startServer(t *testing.T, cfg Config, refuse string) *testServer {
 	}
 
 	ts.srv = srv
+	ts.address = serve(t, srv)
+
+	return ts
+}
+
+// newKey makes an Ed25519 host key.
+func newKey(t *testing.T) (ed25519.PublicKey, ed25519.PrivateKey, error) {
+	t.Helper()
+
+	pub, key, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return pub, key, nil
+}
+
+// serve runs srv on the loopback, at a port the system chooses, until the
+// test's end, and returns its address.
+func serve(t *testing.T, srv *Server) string {
+	t.Helper()
 
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ts.address = l.Addr().String()
 	done := make(chan struct{})
 
 	go func() {
@@ -107,7 +133,7 @@ func startServer(t *testing.T, cfg Config, refuse string) *testServer {
 		<-done
 	})
 
-	return ts
+	return l.Addr().String()
 }
 
 func (ts *testServer) addr() string { return ts.address }
@@ -546,7 +572,7 @@ func TestNewChecksConfig(t *testing.T) {
 	t.Parallel()
 
 	_, key, _ := ed25519.GenerateKey(rand.Reader)
-	ok := func(string, string, string) error { return nil }
+	ok := func(string, string) AuthResult { return AuthOK }
 	login := func(*Line) error { return nil }
 
 	for name, cfg := range map[string]Config{

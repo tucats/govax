@@ -567,7 +567,7 @@ touches.
 4. **Authentication and break-in evasion** (D.4, D.5). The two methods,
    the account checks, the fixed hash, one check at a time, the delay;
    the break-in database; the `vax.sysgen.lgi_*` keys, their HELP, and
-   F$GETSYI.
+   F$GETSYI. (done 2026-12-06)
 5. **Connection to login** (D.6, D.7). `System.PostLogin` served by the
    system loop; the refusals; the line, its size, window changes, and no
    pty; the SYS$ANNOUNCE banner; cmd/govax starting the listener with
@@ -613,8 +613,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done (2026-12-06). Next: subtask 4, authentication
-and break-in evasion.
+Subtasks 1 to 4 are done (2026-12-06). Next: subtask 5, connection to
+login.
 
 Found, for later: CLAUDE.md says `internal/rms` is ods2's only importer,
 but `dclcmd` (CREATE, BACKUP), `anl`, `librtl`, and `tools/odscheck`
@@ -673,3 +673,22 @@ import it too.
   key. Other key types that the package parses (ECDSA, RSA) are accepted.
   The listening lines that show the fingerprint come with the listener's
   start in subtask 5.
+- **2026-12-06** — Subtask 4 done. `corevms.CheckRemoteLogin(f, username,
+  password)` is LOGINOUT's check on a copy of the authorization file,
+  with no password and AUTOLOGIN (new `uaf.FlagAUTOLOGIN`) refused; its
+  verdict tells a wrong password from an unknown username from a refused
+  account, for break-in counting. Every path costs one Argon2id check:
+  unknown and refused accounts are checked against a decoy hash, so the
+  time does not reveal which accounts exist or are disabled. sshline's
+  `Config.Authenticate` now returns that verdict (`AuthResult`);
+  `Server.check` refuses a source in evasion without a check, runs one
+  check at a time, counts failures, and waits `FailureDelay` (2 s) before
+  any refusal. Keyboard-interactive asks one `Password: ` question, echo
+  off. The break-in database (`breakin.go`) follows the guide; its tests
+  replay the guide's example on a fake clock. An unknown-username
+  source's evasion refuses the whole address (D.5's intent: refusing only
+  unknown usernames would refuse nothing). The LGI_ parameters are
+  `corevms.Sysgen` fields with `vax.sysgen.lgi_*` keys (positive
+  integers), HELP CONFIGURATION KEYS, and F$GETSYI items; cmd/govax hands
+  them to the listener in subtask 5. The host key's file accesses are
+  named in `hostAccessReasons`. DEVIATIONS.md has the phase's entry.

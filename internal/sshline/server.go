@@ -30,6 +30,32 @@ const (
 	// DefaultMaxAuthTries is how many tries a connection has to
 	// authenticate: VMS's LGI_RETRY_LIM, 3.
 	DefaultMaxAuthTries = 3
+
+	// DefaultFailureDelay is how long a failed try waits before its reply
+	// (govax's choice).
+	DefaultFailureDelay = 2 * time.Second
+)
+
+// AuthResult is Config.Authenticate's verdict on a username and password.
+// The client is told only whether it may log in; the kind of refusal is
+// for break-in detection (breakin.go).
+type AuthResult int
+
+const (
+	// AuthOK lets the client in.
+	AuthOK AuthResult = iota
+
+	// AuthWrongPassword is a wrong password for an account that exists:
+	// a failure counted against the address and the username.
+	AuthWrongPassword
+
+	// AuthUnknownUser is a username with no account: a failure counted
+	// against the address.
+	AuthUnknownUser
+
+	// AuthRefused is an account that may not log in remotely whatever the
+	// password (disabled, or with none): not counted.
+	AuthRefused
 )
 
 // serverVersion is the server's identification string, which names no
@@ -42,10 +68,10 @@ type Config struct {
 	// key the ssh package can sign with).
 	HostKey crypto.Signer
 
-	// Authenticate checks a password for username (uppercased), from the
-	// client at address. A nil error lets the client in; any error refuses
-	// it, and the client is told no more than that.
-	Authenticate func(username, password, address string) error
+	// Authenticate checks a password for username (uppercased). It is
+	// called for one try at a time, across the server: each may take much
+	// memory and time (an Argon2id hash).
+	Authenticate func(username, password string) AuthResult
 
 	// Login logs in the terminal session on line: it returns once the
 	// session's process exists, or with the refusal, whose text the client
@@ -58,12 +84,24 @@ type Config struct {
 	MaxPending           int
 	MaxPendingPerAddress int
 	MaxAuthTries         int
+
+	// FailureDelay is how long a failed try waits before its reply; 0 for
+	// the default.
+	FailureDelay time.Duration
+
+	// BreakIn is the break-in rules' parameters (breakin.go).
+	BreakIn BreakIn
 }
 
 // Server is an SSH listener (doc.go).
 type Server struct {
 	cfg    Config
 	sshCfg *ssh.ServerConfig
+
+	// db is the break-in database; checking, the one Authenticate call
+	// allowed at a time.
+	db       *intrusions
+	checking chan struct{}
 
 	mu       sync.Mutex
 	listener net.Listener
@@ -97,18 +135,25 @@ func New(cfg Config) (*Server, error) {
 	cfg.MaxPending = orDefault(cfg.MaxPending, DefaultMaxPending)
 	cfg.MaxPendingPerAddress = orDefault(cfg.MaxPendingPerAddress, DefaultMaxPendingPerAddress)
 	cfg.MaxAuthTries = orDefault(cfg.MaxAuthTries, DefaultMaxAuthTries)
+	cfg.FailureDelay = orDefault(cfg.FailureDelay, DefaultFailureDelay)
 
 	signer, err := ssh.NewSignerFromSigner(cfg.HostKey)
 	if err != nil {
 		return nil, fmt.Errorf("sshline: the host key: %w", err)
 	}
 
-	s := &Server{cfg: cfg, pending: map[net.Conn]string{}, perAddress: map[string]int{}}
+	s := &Server{
+		cfg: cfg, pending: map[net.Conn]string{}, perAddress: map[string]int{},
+		db: newIntrusions(cfg.BreakIn), checking: make(chan struct{}, 1),
+	}
 
+	// Password and keyboard-interactive are the only methods offered:
+	// with no public key callback, no other is.
 	s.sshCfg = &ssh.ServerConfig{
-		ServerVersion:    serverVersion,
-		MaxAuthTries:     cfg.MaxAuthTries,
-		PasswordCallback: s.password,
+		ServerVersion:               serverVersion,
+		MaxAuthTries:                cfg.MaxAuthTries,
+		PasswordCallback:            s.password,
+		KeyboardInteractiveCallback: s.keyboardInteractive,
 	}
 	s.sshCfg.AddHostKey(signer)
 
@@ -128,15 +173,57 @@ func orDefault[T int | time.Duration](v, def T) T {
 // uppercased.
 func normalUsername(name string) string { return strings.ToUpper(strings.TrimSpace(name)) }
 
-// password is the ssh package's password callback: Config.Authenticate.
-func (s *Server) password(meta ssh.ConnMetadata, password []byte) (*ssh.Permissions, error) {
-	username := normalUsername(meta.User())
+// errAuthFailed is every refused try's error: the client learns nothing
+// of why.
+var errAuthFailed = errors.New("authentication failed")
 
-	if err := s.cfg.Authenticate(username, string(password), hostOf(meta.RemoteAddr())); err != nil {
-		return nil, errors.New("authentication failed")
+// password is the ssh package's password callback.
+func (s *Server) password(meta ssh.ConnMetadata, password []byte) (*ssh.Permissions, error) {
+	return s.check(meta, string(password))
+}
+
+// keyboardInteractive is the ssh package's keyboard-interactive callback:
+// one question, "Password:", its answer not echoed.
+func (s *Server) keyboardInteractive(meta ssh.ConnMetadata, client ssh.KeyboardInteractiveChallenge) (*ssh.Permissions, error) {
+	answers, err := client("", "", []string{"Password: "}, []bool{false})
+	if err != nil {
+		return nil, err
 	}
 
-	return &ssh.Permissions{Extensions: map[string]string{usernameKey: username}}, nil
+	if len(answers) != 1 {
+		return nil, errAuthFailed
+	}
+
+	return s.check(meta, answers[0])
+}
+
+// check is one try at logging in (Decisions 4 and 5): refused at once
+// while its source is in evasion; otherwise Config.Authenticate's verdict,
+// one try at a time, a failure counted against its source. A refusal
+// waits Config.FailureDelay before its reply.
+func (s *Server) check(meta ssh.ConnMetadata, password string) (*ssh.Permissions, error) {
+	username := normalUsername(meta.User())
+	address := hostOf(meta.RemoteAddr())
+
+	if !s.db.refused(address, username) {
+		s.checking <- struct{}{}
+		result := s.cfg.Authenticate(username, password)
+		<-s.checking
+
+		switch result {
+		case AuthOK:
+			return &ssh.Permissions{Extensions: map[string]string{usernameKey: username}}, nil
+		case AuthWrongPassword:
+			s.db.fail(source{address, username})
+		case AuthUnknownUser:
+			s.db.fail(source{address, ""})
+		case AuthRefused:
+		}
+	}
+
+	time.Sleep(s.cfg.FailureDelay)
+
+	return nil, errAuthFailed
 }
 
 // hostOf is addr's host, without its port.

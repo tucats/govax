@@ -69,7 +69,7 @@ func TestHostKeyMadeThenKept(t *testing.T) {
 	}
 
 	// And a server takes it.
-	if _, err := New(Config{HostKey: second.Signer, Authenticate: func(string, string, string) error { return nil },
+	if _, err := New(Config{HostKey: second.Signer, Authenticate: func(string, string) AuthResult { return AuthOK },
 		Login: func(*Line) error { return nil }}); err != nil {
 		t.Error(err)
 	}

@@ -143,7 +143,29 @@ type Sysgen struct {
 	// protection.md, Decision 3.
 	FileProtection uint16
 	MaxSysGroup    uint32
+
+	// LGIBrkLim is LGI_BRK_LIM, LGIBrkTmo LGI_BRK_TMO, LGIHidTim
+	// LGI_HID_TIM (both in seconds), and LGIRetryLim LGI_RETRY_LIM: the
+	// break-in rules of a multiuser system's SSH listener
+	// (docs/planning/PHASE-147 - SSH.md, Decision 5). A source of
+	// failed logins that fails more than LGIBrkLim times, each failure
+	// keeping its record LGIBrkTmo longer, is refused for LGIHidTim times
+	// 1 to 1.5; a connection has LGIRetryLim tries.
+	LGIBrkLim   uint32
+	LGIBrkTmo   uint32
+	LGIHidTim   uint32
+	LGIRetryLim uint32
 }
+
+// The LGI_ parameters' defaults: the Guide to System Security's
+// (section 5.7) for LGI_BRK_LIM, LGI_BRK_TMO, and LGI_RETRY_LIM.
+// LGI_HID_TIM's is unconfirmed: the guide gives none.
+const (
+	DefaultLGIBrkLim   = 5
+	DefaultLGIBrkTmo   = 300
+	DefaultLGIHidTim   = 300
+	DefaultLGIRetryLim = 3
+)
 
 // DefaultFileProtection is RMS_FILEPROT's default, %XFA00:
 // (S:RWED,O:RWED,G:RE,W), the default protection every account in Phase
@@ -160,6 +182,8 @@ func DefaultSysgen() Sysgen {
 		GlobalSections: DefaultGlobalSectionLimit, GlobalPages: DefaultGlobalPageLimit,
 		GlobalPageFile: DefaultGlobalPageFileLimit, PFCDefault: DefaultPFCDefault,
 		FileProtection: DefaultFileProtection, MaxSysGroup: security.DefaultMaxSysGroup,
+		LGIBrkLim: DefaultLGIBrkLim, LGIBrkTmo: DefaultLGIBrkTmo, LGIHidTim: DefaultLGIHidTim,
+		LGIRetryLim: DefaultLGIRetryLim,
 	}
 }
 
