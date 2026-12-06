@@ -2635,3 +2635,35 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     probe ran with one user, so it confirmed none of these.
 - **Status**: open.
 
+### [Phase 145] The system loop and shutdown (the multiuser program)
+
+- **Where**: `cmd/govax/multiuser.go`, `shutdownsignals.go`; `internal/corevms/shutdown.go`,
+  `termobj.go` (`BecomeJobController`), `lend.go` (`Park`); `internal/dclshell/runsystem.go`,
+  `shutdown.go`. The phase's decisions are `docs/planning/PHASE-145 - the system loop.md`.
+- **What**: the rules below are govax's choices. VMS's own shutdown is SHUTDOWN.COM, a
+  command procedure with timed warnings that govax doesn't imitate, and no probe could
+  run a multiuser system on the author's VAX.
+  - **JOB_CONTROL** is process 1 renamed, hibernating for good, with no terminal; the job
+    controller's work is Go code. VMS's JOB_CONTROL is a process of its own, which wakes
+    to create logins and run queues. Its priority and quotas are process 1's.
+  - **The console's LOGOUT** asks "This will shut down the system and log out n users.
+    Shut down? (Y or N) [N]:", counting every interactive job, the console's included,
+    then, with batch jobs executing, single-user govax's question about them. VMS's LOGOUT
+    at OPA0 logs the operator out and nothing more.
+  - **The notice** `%GOVAX-I-SHUTDOWN, the system is shutting down`, and the order: the
+    other sessions, the batch jobs, the other processes, SYS$MANAGER:SYSHUTDWN.COM run by
+    process 1 as SYSTEM, the console session last. The sessions are deleted with no
+    LOGOUT report and the final status they had. Each group has 10 seconds of the host's
+    time before what is left is deleted at once.
+  - **The end of the console's input** and **SIGTERM or SIGHUP** shut down without
+    asking; a second signal exits at once with status 1. In single-user govax a signal
+    stops a running program as Ctrl/Y does, even with SET NOCONTROL=Y, and a procedure
+    with ON CONTROL_Y goes on until its command ends. On Windows, Go reports a closed
+    console window as SIGTERM; that path isn't tested.
+  - **The refused commands** (`%VAX-E-NOTMULTI`): ASM, DEBUG, INITIALIZE/MEMORY,
+    INITIALIZE/VAX, SET QUANTUM, RUN/DEBUG, in every session until Phases 146 and 149
+    decide which belong to the operator. An image linked /DEBUG runs without the debugger.
+  - **The capacity check** counts a session as a new process's S0 pages and one more for
+    its CLI, and refuses to start when the users and the console don't fit.
+- **Status**: open.
+

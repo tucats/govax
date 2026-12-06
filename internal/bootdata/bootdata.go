@@ -17,6 +17,8 @@
 // and from here only when there is no system volume. Some only the volume
 // uses: systartup_vms.com, the user's site-specific startup, and
 // sylogin.com, the system's login procedure, each written once;
+// syshutdwn.com, the user's site-specific shutdown for a multiuser
+// system, updated only while the user hasn't changed it;
 // adduser.com, which adds a user account;
 // buildftn.com, buildpligrtl.com, and buildstarlet.com, which rebuild
 // FTNRTL.EXE, PLIGRTL.EXE, and

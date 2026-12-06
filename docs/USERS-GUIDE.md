@@ -571,6 +571,7 @@ Global options precede the subcommand or command.
 | `--system-file FILE` | Use `FILE` as the system volume's container for this run, instead of the one named by `vax.default.system.file` (by default, `~/.govax/govax-system.dsk`). The value `none` starts govax with no system volume, using its built-in files. |
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). If the account has a password, govax prompts for it at a terminal; otherwise it reads the password from the environment variable `GOVAX_PASSWORD`. |
+| `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). |
 | `--system-initialize` | Re-create the system volume from the current built-in files. |
 | `--path DIR,...` | Search these host directories for files that govax and its commands name (grammars, `@` procedures, MACRO sources, ...). The directories are searched after the name as given and before the copies on the system volume. |
 | `--profile NAME` | Use the configuration profile `NAME` instead of the default profile (section 4). |
@@ -607,6 +608,23 @@ A makefile or shell script can therefore use govax like any other tool:
 govax macro ./prog.mar && govax link ./prog.obj && govax run ./prog.exe
 ```
 
+On macOS and Linux, govax also ends when the host sends it SIGTERM or
+SIGHUP. The host sends SIGHUP, for example, when you close the terminal
+window that govax runs in. govax then ends as `EXIT` ends it, without
+asking any questions:
+
+- A program that is running stops, as it does for Ctrl/Y.
+- Any batch jobs that are executing are ended (see [Restarting jobs
+  when govax stops](#restarting-jobs-when-govax-stops)).
+- The volumes are dismounted, so that their pending writes reach their
+  containers.
+- The exit status is 0.
+
+A second signal, while govax is still ending, makes govax exit
+immediately with status 1. A multiuser system ends with status 0 when
+it shuts down as asked and with status 1 when the system fails (see
+[Shutting down](#shutting-down)).
+
 ### Control keys
 
 govax handles control keys the way VMS does:
@@ -620,6 +638,11 @@ govax handles control keys the way VMS does:
 `SET NOCONTROL=Y` disables Ctrl/Y. `HELP KEYS` has the details,
 including how the keys are passed to a subprocess that `SPAWN` is
 waiting for. **Ctrl/T** is not currently supported.
+
+At the console of a multiuser system, the keys act as they do in any
+VMS session: Ctrl/Y interrupts the command or program that is running
+and does not end govax, and Ctrl/Z at the `$` prompt displays `Exit`
+and prompts again (see [The console session](#the-console-session)).
 
 The keys that edit a line are described in the next section.
 
@@ -642,6 +665,11 @@ Who edits the line that you type depends on what is reading it:
   in the table below. govax keeps the console in one mode for the whole
   session, so it acts as the terminal driver. Its recall brings back
   only the last line read, as the VMS terminal driver's does.
+- **At the console of a multiuser system**, on every host, the govax
+  terminal driver edits every line, at the `$` prompt and in programs
+  alike, with the VMS line-editing keys in the table below. The host's
+  terminal stays in raw mode for the whole session, and its own editing
+  keys play no part.
 
 The VMS line-editing keys are the following. They are the keys of
 tables 2-1 to 2-5 of the *OpenVMS User's Manual*, and they apply when
@@ -674,6 +702,190 @@ If keys misbehave on Windows, set the environment variable
 `GOVAX_KEYTRACE` to a file name before you start govax. The file records
 each key event that the console sent and the bytes that govax produced
 from it.
+
+### A multiuser system
+
+```text
+govax [global-options] --multiuser [ADDRESS:]PORT
+```
+
+With `--multiuser`, govax runs as a system rather than as a console. It
+starts as usual: it mounts the system volume and the `--mount`
+containers, runs STARTUP.COM and SYSTARTUP_VMS.COM, and starts the queue
+manager. Then the following happens:
+
+- Process 1 becomes the job controller, `JOB_CONTROL`. It is a detached
+  process that hibernates, and it reads no commands.
+- The terminal that you started govax at becomes the console, `OPA0:`.
+  You are logged in there, as an interactive process, to the account
+  that `--user` names (SYSTEM by default). This is the console session.
+- The system runs by itself. govax runs whichever process can run, and
+  otherwise waits for a key, a timer, or a host program to end, so a
+  command that waits in one session doesn't stop the others.
+
+`PORT` is the TCP port where users will connect to log in, and
+`ADDRESS`, if you give one, is the network address that govax listens
+at (by default, `vax.multiuser.address`). The network listener is not
+yet supported, so for now the console is the only session; `--multiuser
+0` runs the system with the console alone.
+
+```text
+$ govax --multiuser 0
+govax 1.1-1349
+%SYSTEM-S-INIT, Kernel initialized
+
+	Welcome to GOVAX 1.1-1349 Emulating OpenVMS 7.1
+$ SHOW USERS
+      OpenVMS User Processes at  6-DEC-2026 01:31:35.76
+    Total number of users = 1,  number of processes = 1
+
+ Username     Interactive  Subprocess   Batch
+ SYSTEM            1
+$ LOGOUT
+This will shut down the system and log out 1 user. Shut down? (Y or N) [N]: Y
+```
+
+govax refuses `--multiuser` in the following cases:
+
+- with `--instruction-limit` or `--time-limit`;
+- with a DCL command or a subcommand on the command line;
+- when standard input is not a terminal.
+
+The configuration keys of a multiuser system are described in [A
+multiuser system](#a-multiuser-system-1) in section 4.
+
+#### The console session
+
+The console session is an interactive process like any other user's.
+`SHOW USERS` and `SHOW SYSTEM` list it, and its DCL runs the login
+procedures (`SYS$SYLOGIN` and the account's `LOGIN.COM`) as any
+interactive login does. Process 1 no longer reads commands, so the
+console's prompt is DCL's prompt in this session.
+
+govax drives the console itself: it edits each line with the VMS
+line-editing keys (see [Line editing](#line-editing)), and Ctrl/C and
+Ctrl/Y interrupt what the session is running, as in any VMS session.
+Neither key ends govax.
+
+Each session, the console session included, starts with a welcome
+message. By default it is govax's own line:
+
+```text
+	Welcome to GOVAX 1.1-1349 Emulating OpenVMS 7.1
+```
+
+To display your own text instead, define the logical name
+`SYS$WELCOME` in the system table, for example in SYSTARTUP_VMS.COM. If
+its value starts with `@`, the rest of the value is the name of a file,
+and the session displays the file's lines; if the file can't be read,
+the session displays the value itself:
+
+```text
+$ DEFINE/SYSTEM SYS$WELCOME "Welcome to the project VAX"
+$ DEFINE/SYSTEM SYS$WELCOME "@SYS$MANAGER:WELCOME.TXT"
+```
+
+#### Shutting down
+
+`LOGOUT` in the console session shuts the system down, after a
+question:
+
+```text
+$ LOGOUT
+This will shut down the system and log out 3 users. Shut down? (Y or N) [N]:
+```
+
+The count includes the console session. If batch jobs are executing,
+govax then asks the question that single-user govax asks before it
+ends them:
+
+```text
+%VAX-W-JOBSEXECUTING, 1 batch job executing; ending govax ends it
+End it and exit? (Y or N) [N]:
+```
+
+Any answer other than Y returns you to the prompt, with nothing changed.
+When you answer Y, the system shuts down in this order:
+
+1. Every other session displays the following message and is logged
+   out, without a logout message:
+
+   ```text
+   %GOVAX-I-SHUTDOWN, the system is shutting down
+   ```
+
+2. The batch jobs are ended, as when single-user govax ends (see
+   [Restarting jobs when govax stops](#restarting-jobs-when-govax-stops)),
+   and the console displays `%VAX-I-JOBSENDED`.
+3. Every other process is deleted.
+4. Process 1 runs the site's shutdown procedure,
+   `SYS$MANAGER:SYSHUTDWN.COM`, as SYSTEM, if the procedure exists. What
+   it displays appears at the console. Use it for commands of your own
+   that tidy up, such as a `PURGE` or a `DISMOUNT`. The shutdown waits
+   for it to end, so make sure that it never waits for input.
+5. The console session is logged out last, without a logout message.
+6. govax closes its files, dismounts the volumes, displays the
+   statistics if you gave `--stats`, and exits with status 0.
+
+The system also shuts down, without asking, in these cases:
+
+- the console's input ends;
+- the host sends govax SIGTERM or SIGHUP (for example, when you close
+  the terminal window);
+- another user stops the console session's process.
+
+A second signal while the system is shutting down makes govax exit
+immediately, with status 1. If the system fails (for example, a HALT
+in kernel mode), govax displays the reason and exits with status 1.
+
+#### Making room for users
+
+Each session needs room in the S0 region for its process: its page
+tables, its stacks, and its process header. With the default memory
+sizes, a session takes 216 pages, 215 for its process and 1 for its
+command interpreter. At startup, govax checks that the free pages of
+S0 can hold a session for each of `vax.multiuser.maxusers` users and
+for the console. If they can't, govax stops with a message such as
+this one:
+
+```text
+govax: vax.multiuser.maxusers is 40, but S0 has room for 36 sessions of 216 pages, the console's among them: lower it, or make room (USERS-GUIDE.md, "Making room for users")
+```
+
+To make room, do one or more of the following:
+
+- Lower `vax.multiuser.maxusers`.
+- Raise `vax.memory.s0`. Without paging, the S0 region must fit in
+  physical memory, so raise `vax.memory.size` too.
+- Lower `vax.memory.p0` or `vax.memory.p1`. The page tables of each
+  process grow with the size of its regions.
+
+The memory keys are described in [Memory](#memory). Only sessions are
+counted. Subprocesses and batch jobs use the room that is left, and
+one that finds no room fails to start.
+
+#### Commands not available
+
+Some commands work on the machine itself, or create the system again,
+which would stop or delete every other user. A multiuser system refuses
+them in every session, including the console session:
+
+- `ASM` (and its abbreviation `ASSEMBLE`)
+- `DEBUG`
+- `INITIALIZE/MEMORY` and `INITIALIZE/VAX`
+- `SET QUANTUM`
+- `RUN/DEBUG`
+
+Each is refused with a message such as this one, and the session
+continues:
+
+```text
+$ DEBUG
+%VAX-E-NOTMULTI, DEBUG is not available in multiuser mode
+```
+
+An image that was linked with `/DEBUG` runs without the debugger, as it
+does with `RUN/NODEBUG`.
 
 ---
 
@@ -845,6 +1057,23 @@ govax config set "vax.startup.procedure=DUA1:[WORK]LOGIN.COM"
 The `SYS$MANAGER:SYSTARTUP_VMS.COM` procedure on the system volume
 serves the same purpose and needs no configuration setting. See [The
 system volume](#the-system-volume).
+
+#### A multiuser system
+
+A multiuser system ([A multiuser system](#a-multiuser-system)) reads
+these keys. Its clock always follows the host's time, regardless of
+`vax.hardware.clock`.
+
+| Key | Meaning | Default |
+| --- | --- | --- |
+| `vax.multiuser.maxusers` | The largest number of users who can be logged in at once, not counting the console: a number from 1 to 254. At startup govax checks that the S0 region can hold a session for each of them and for the console (see [Making room for users](#making-room-for-users)). | 8 |
+| `vax.multiuser.address` | The network address where users connect, when `--multiuser` specifies only a port: an IP address or a host name. | 127.0.0.1 (this computer only) |
+| `vax.multiuser.hostkey` | The host file that holds the SSH host key of the system. | `~/.govax/ssh_host_ed25519_key` |
+| `vax.multiuser.idle` | The number of minutes that a session can be idle before it is logged out. 0 means no limit. | 0 |
+
+govax checks the values of the address, host key, and idle time, but it
+doesn't use them yet: they are for the network listener, which is not
+yet supported.
 
 #### The machine
 
@@ -1683,7 +1912,7 @@ sparse host file and occupies only the space that its files use.
 | Directory | Logical name | Files |
 | --- | --- | --- |
 | `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)), and `PCALC.EXE`, the same program written in PL/I. `PAGEFILE.SYS`, the page file, when paging is on. |
-| `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, and `ADDUSER.COM`. `CONSOLE.DCL` and `DEBUG.DCL`, the command grammars for the console and the debugger. |
+| `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `SYSHUTDWN.COM`, and `ADDUSER.COM`. `CONSOLE.DCL` and `DEBUG.DCL`, the command grammars for the console and the debugger. |
 | `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, the help libraries for DCL, the debugger, and AUTHORIZE. The help source files are in `[.SOURCES]` (the debugger's `DEBUG.HLP` in `[.SOURCES.DEBUG]`, and AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`). `[.EXAMPLES.FCALC]` holds the Fortran 90 sources for fcalc and `BUILDFCALC.COM`. `[.EXAMPLES.PCALC]` holds the PL/I sources and include files for PCALC and `BUILDPCALC.COM`. `[.EXAMPLES.CLI]` holds LEDGER, a PL/I example of SET COMMAND and the CLI$ routines, with its command definition files and a `README.TXT` that builds and runs it. |
 | `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. |
 | `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel. The FTNRTL sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`. The PLIGRTL sources (`PLIRTL_*.MAR`, `PLIGRTL.OPT`) and `BUILDPLIGRTL.COM`. `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`. `BUILDHELP.COM`, which rebuilds the help libraries. |
@@ -1751,6 +1980,13 @@ login procedure. STARTUP.COM defines the name `SYS$SYLOGIN` to point to
 it, as the VMS startup procedure does. Use it for commands that every
 account should run at login. The supplied version gives each account
 its scratch directory.
+
+`SYS$MANAGER:SYSHUTDWN.COM` is the site's shutdown procedure, as on
+VMS. A multiuser system runs it as SYSTEM while it shuts down (see
+[Shutting down](#shutting-down)). The supplied version contains only
+comments. Unlike SYSTARTUP_VMS.COM, it is updated like govax's other
+files: a new version of govax replaces it only if you haven't changed
+it (see [When govax is upgraded](#when-govax-is-upgraded)).
 
 #### Who owns the system's files
 
@@ -3820,8 +4056,9 @@ Changes the characteristics of the terminal as programs see them
 not change the host's terminal window. `/PERMANENT` requires LOG_IO or
 PHY_IO. `HELP SET TERMINAL` lists the characteristics.
 
-At the console, which the host's terminal driver and the govax prompt
-edit, most characteristics are recorded but have no effect. The
+At the console of single-user govax, which the host's terminal driver
+and the govax prompt edit, most characteristics are recorded but have
+no effect. The
 exceptions are the following:
 
 - `/NOECHO` hides what you type in reply to a procedure's `READ` or
@@ -3830,8 +4067,10 @@ exceptions are the following:
   editing](#line-editing)), `/NOECHO` also hides a program's line and
   turns its line editing off.
 
-A terminal that govax drives itself, as the terminals of the planned
-multiuser system will be, obeys these characteristics too:
+A terminal that govax drives itself obeys these characteristics too.
+govax drives the console of a multiuser system ([A multiuser
+system](#a-multiuser-system)) and every session's terminal in it. The
+characteristics are the following:
 `/[NO]LINE_EDITING`, `/INSERT` and `/OVERSTRIKE`, `/[NO]TYPE_AHEAD`,
 `/WIDTH` and `/[NO]WRAP`, `/[NO]LOWERCASE`, `/[NO]TAB`, `/[NO]TTSYNC`
 (Ctrl/S and Ctrl/Q), `/[NO]ESCAPE`, and `/[NO]PASTHRU`. A change takes

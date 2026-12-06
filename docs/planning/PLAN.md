@@ -194,7 +194,7 @@ questions, and a progress log extended as that phase is worked.
 | 142 | [PHASE-142 - DCL API support](PHASE-142%20-%20DCL%20API%20support.md) | A program's use of DCL's parser: the CLI$ routines (CLI$PRESENT, CLI$GET_VALUE, CLI$DCL_PARSE, CLI$DISPATCH), verbs that run images (`/image=`), SET COMMAND and `.CLD` files read into govax's grammar model, SET COMMAND/OBJECT tables, and the grammar's `/ID` values removed (now refused); the `.dcl` dialect takes the CLD features that fit govax — planned and reviewed 2026-12-03; done 2026-12-03 |
 | 143 | [PHASE-143 - terminal line editing](PHASE-143%20-%20terminal%20line%20editing.md) | The terminal driver's line editing: `internal/ttline`, the active read, the output queue and flow control, SET TERMINAL obeyed, RECALL, tested on virtual lines — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-05; done 2026-12-05 |
 | 144 | [PHASE-144 - interactive processes](PHASE-144%20-%20interactive%20processes.md) | Interactive processes: a login on a terminal by the job controller, the login procedures, limits, logout, hang-up, SHOW USERS, and the multiuser test harness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-05; done 2026-12-05 |
-| 145 | [PHASE-145 - the system loop](PHASE-145%20-%20the%20system%20loop.md) | The system loop: process 1 as `JOB_CONTROL`, the console as a session on `OPA0:`, wake-ups, `--multiuser` and its keys, shutdown; no listener yet — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06 |
+| 145 | [PHASE-145 - the system loop](PHASE-145%20-%20the%20system%20loop.md) | The system loop: process 1 as `JOB_CONTROL`, the console as a session on `OPA0:`, wake-ups, `--multiuser` and its keys, shutdown; no listener yet — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
 | 146 | [PHASE-146 - commands in Go](PHASE-146%20-%20commands%20in%20Go.md) | Commands in Go: measurements, yield points, offloading, the audit of machine and host commands, per-session settings, fairness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 147 | [PHASE-147 - SSH](PHASE-147%20-%20SSH.md) | SSH: `internal/sshline`, authentication and its limits, the host key, EDIT through a pseudo-terminal for SYSPRV, the manual's multiuser section — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 148 | [PHASE-148 - volumes among users](PHASE-148%20-%20volumes%20among%20users.md) | Volumes and devices among users: MOUNT's private, `/SHARE`, `/GROUP`, and `/SYSTEM` kinds, dismount at logout, ALLOCATE and DEALLOCATE — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
@@ -1846,6 +1846,42 @@ and SET PROCESS/NAME and the attributes by `multitest`'s tests.
 USERS-GUIDE.md (LOGOUT, SHOW PROCESS, SHOW USERS, SET PROCESS), HELP SET
 PROCESS, SHOW USERS, and F$GETSYI, and VAX-VMS-INTERNALS.md (7.17)
 describe it. DEVIATIONS.md's Phase 144 entry lists what is unconfirmed.
+
+### Phase 145: the system loop (done 2026-12-06)
+
+Phase 145 made `govax --multiuser [address:]port` a system that runs by
+itself, with single-user govax unchanged but for SIGTERM and SIGHUP:
+
+- **The idle wait** (`corevms/idle.go`): on the host's clock, one select
+  on the System's wake-up and the next timer, so an idle system retries
+  its waiters at most 20 times a second; host programs' ends and the
+  shutdown raise the wake-up too.
+- **The system loop** (`dclshell/runsystem.go`): `RunSystem` parks
+  process 1 and steps the engine while any process is computable,
+  otherwise waiting as the null process's time; every session's DCL runs
+  as the engine enters it.
+- **Process 1 as JOB_CONTROL**, detached and hibernating, and **the
+  console as a session on OPA0:**, the host terminal raw and driven by
+  govax's terminal driver (`cmd/govax/hostkeyline.go`).
+- **`--multiuser` and its keys** (`vax.multiuser.maxusers`, `.address`,
+  `.hostkey`, `.idle`), the forced host clock, the refusals at start, and
+  the S0 capacity check; `%VAX-E-NOTMULTI` for the commands that work the
+  machine.
+- **Shutdown** (`corevms/shutdown.go`, `dclshell/shutdown.go`): the
+  console's LOGOUT asks, the end of its input and SIGTERM or SIGHUP don't;
+  the other sessions are told and deleted, the batch jobs ended,
+  SYS$MANAGER:SYSHUTDWN.COM run as SYSTEM, and the console session
+  deleted last. In single-user govax, SIGTERM and SIGHUP end it as EXIT
+  does, so the volumes' writes are no longer lost.
+- **The harness's system mode** (`multitest.Options.System`,
+  `TestSystemMode`), and end-to-end tests at a pseudo-terminal on macOS
+  and Linux (`cmd/govax/shutdown_e2e_test.go`).
+
+USERS-GUIDE.md (A multiuser system, the configuration keys, the exit
+status, control keys, line editing, SET TERMINAL, the system volume),
+HELP CONFIGURATION, KEYS, LOGOUT, and SET TERMINAL, and
+VAX-VMS-INTERNALS.md (7.1, 7.6, 7.18, 11.9) describe it. DEVIATIONS.md's
+Phase 145 entry lists what is unconfirmed.
 
 ### The remaining phases (planned 2026-12-05)
 

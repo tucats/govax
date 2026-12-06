@@ -1,7 +1,8 @@
 1 LOGOUT
 
    Ends a process's DCL and the process: a subprocess's, a batch job's,
-   or, in the console's own process, govax.
+   or, in the console's own process, govax.  At the console of a
+   multiuser system it shuts the system down, after a question.
 
    Format
 
@@ -26,6 +27,21 @@
    volumes are dismounted, and the other processes deleted.  EXIT at the
    terminal ends govax with no report.  LO is LOGOUT, though other
    verbs begin with it.  See SPAWN.
+
+   At the console of a multiuser system (govax --multiuser), LOGOUT
+   asks first, counting every interactive user, the console's own
+   included:
+
+     This will shut down the system and log out 3 users. Shut down? (Y or N) [N]:
+
+   With batch jobs executing, a Y is followed by the question govax asks
+   before it ends them.  Any answer but Y returns to the prompt.  A Y
+   shuts the system down: every other session is sent
+   "%GOVAX-I-SHUTDOWN, the system is shutting down" and logged out, the
+   batch jobs are ended, SYSTEM runs SYS$MANAGER:SYSHUTDWN.COM (the
+   site's own shutdown commands), and the console's session is logged
+   out last, with no report.  The end of the console's input, and the
+   host's SIGTERM or SIGHUP, shut it down without asking.
 
 2 Qualifiers
 

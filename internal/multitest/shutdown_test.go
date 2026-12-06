@@ -230,3 +230,63 @@ func TestShutdownConsoleHangUp(t *testing.T) {
 		t.Errorf("deleted: the console %v, ALICE %v", op.Env.Deleted, a.Env.Deleted)
 	}
 }
+
+// TestShutdownSiteProcedure: the shutdown runs SYS$MANAGER:SYSHUTDWN.COM
+// as SYSTEM, once every user's session has gone and before the console
+// session goes, and what it displays appears at the console.
+func TestShutdownSiteProcedure(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	for _, cmd := range []string{"CREATE/DIRECTORY DUA1:[MGR145]", "DEFINE/SYSTEM/EXECUTIVE_MODE SYS$MANAGER DUA1:[MGR145]"} {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	s.WriteFile("DUA1:[MGR145]SYSHUTDWN.COM",
+		`$ WRITE SYS$OUTPUT "SITE SHUTDOWN AS ", F$GETJPI("","USERNAME")`,
+		`$ CTX = ""`,
+		`$ N = 0`,
+		`$ LOOP:`,
+		`$ PID = F$PID(CTX)`,
+		`$ IF PID .EQS. "" THEN GOTO DONE`,
+		`$ IF F$GETJPI(PID,"USERNAME") .EQS. "ALICE" THEN N = N + 1`,
+		`$ GOTO LOOP`,
+		`$ DONE:`,
+		`$ WRITE SYS$OUTPUT "ALICE PROCESSES: ", N`)
+
+	op, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	op.Type("LOGOUT", "Y")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	if err := s.ShutDown(op); err != nil {
+		t.Fatal(err)
+	}
+
+	got := op.Transcript()
+	for _, want := range []string{"\nSITE SHUTDOWN AS SYSTEM", "\nALICE PROCESSES: 0\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the console's transcript has no %q:\n%s", want, got)
+		}
+	}
+
+	if !a.Env.Deleted || !op.Env.Deleted {
+		t.Errorf("deleted: ALICE %v, the console %v", a.Env.Deleted, op.Env.Deleted)
+	}
+}

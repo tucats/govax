@@ -97,8 +97,9 @@ func (cli *subprocessCLI) holdForShutdown() {
 // nil or deleted if it has gone. In order: every other session is told
 // (corevms.ShutdownNotice) and deleted; the batch jobs are ended, as
 // single-user govax ends them, the console told how; every other process
-// is deleted; and the console session is deleted last, with no LOGOUT
-// report. Each group is deleted while the system loop steps the machine,
+// is deleted; process 1, which is SYSTEM, runs SYS$MANAGER:SYSHUTDWN.COM
+// (runSiteShutdown); and the console session is deleted last, with no
+// LOGOUT report. Each group is deleted while the system loop steps the machine,
 // so that each session's line hangs up after its output has gone out. An
 // error is the loop's, a system failure.
 func (c *Interpreter) ShutDown(operator *corevms.Environment) error {
@@ -130,6 +131,8 @@ func (c *Interpreter) ShutDown(operator *corevms.Environment) error {
 
 	sys.DeleteOthersNow(operator)
 
+	c.runSiteShutdown(operator)
+
 	if operator == nil {
 		return nil
 	}
@@ -143,6 +146,32 @@ func (c *Interpreter) ShutDown(operator *corevms.Environment) error {
 	sys.DeleteNow(operator)
 
 	return nil
+}
+
+// siteShutdown is the command that runs the site's shutdown procedure,
+// if the system volume has one (VMS's SYS$MANAGER:SYSHUTDWN.COM, which
+// its SHUTDOWN.COM runs at the same point; govax seeds a file holding
+// only comments).
+const siteShutdown = `if f$search("SYS$MANAGER:SYSHUTDWN.COM") .nes. "" then @sys$manager:syshutdwn`
+
+// runSiteShutdown runs SYSHUTDWN.COM in process 1, which is SYSTEM, with
+// what it displays going to the console session's terminal (or, with
+// none, process 1's output). A failure is reported, and the shutdown
+// goes on. Process 1 has the CPU back here: the system loop has
+// returned.
+func (c *Interpreter) runSiteShutdown(operator *corevms.Environment) {
+	if operator != nil {
+		if out := operator.SessionOutput(); out != nil {
+			saved := c.Out
+			c.Out = out
+
+			defer func() { c.Out = saved }()
+		}
+	}
+
+	if err := c.DispatchConsole(siteShutdown); err != nil && !vmserrors.MessageInhibited(err) {
+		c.Printf("%%%s\n", err)
+	}
 }
 
 // runUntil runs the system loop until done reports true, or for

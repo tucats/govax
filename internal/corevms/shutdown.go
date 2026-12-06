@@ -1,5 +1,7 @@
 package corevms
 
+import "io"
+
 // A multiuser system's shutdown (docs/planning/PHASE-145 - the system
 // loop.md, Decision 7).
 //
@@ -21,7 +23,10 @@ package corevms
 //     up after what was written to it has gone out;
 //  3. the batch jobs are ended, and every other process left but the
 //     console session's is deleted (EndOtherProcesses);
-//  4. the console session is deleted last, with no LOGOUT report.
+//  4. process 1, as SYSTEM, runs the site's shutdown procedure,
+//     SYS$MANAGER:SYSHUTDWN.COM, if there is one, its output going to
+//     the console (SessionOutput);
+//  5. the console session is deleted last, with no LOGOUT report.
 //
 // VMS's own shutdown is a command procedure (SHUTDOWN.COM) with
 // questions and timed warnings of its own, which govax doesn't imitate:
@@ -84,6 +89,18 @@ func (env *Environment) WriteSession(text string) {
 	if env.session != nil {
 		env.session.write(text + "\n")
 	}
+}
+
+// SessionOutput is env's session's terminal as an output stream, or nil
+// if env is no session's master: where the shutdown sends what
+// SYSHUTDWN.COM displays. Each line written goes out with a return and a
+// line feed, as the terminal's driver formats it.
+func (env *Environment) SessionOutput() io.Writer {
+	if env.session == nil {
+		return nil
+	}
+
+	return env.session.Output()
 }
 
 // EndSessions marks every session but except's for deletion (the

@@ -1,7 +1,8 @@
 # Phase 145 — Multiuser: the system loop
 
-**Status:** planned 2026-12-05. Subtask 1, the survey, reviewed by the
-author on 2026-12-06 ("The review").
+**Status:** done 2026-12-06. Planned 2026-12-05; subtask 1, the survey,
+reviewed by the author on 2026-12-06 ("The review"). The author's
+hands-on checks are pending (see that section).
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -511,7 +512,8 @@ counterpart to match.
      interactive process deleted with its subprocesses, the loop stepping
      until they are gone, so that their lines hang up after their output
      drains (Phase 144, D.12); the batch jobs ended as `confirmEnd` ends
-     them; the console session deleted last, with no LOGOUT report; then
+     them; process 1, as SYSTEM, running SYS$MANAGER:SYSHUTDWN.COM (added
+     at the author's request during subtask 10); the console session deleted last, with no LOGOUT report; then
      `run`'s deferred calls as today (files, volumes, RAM disks), `--stats`,
      and the exit.
    - **Exit status** (open question 4): 0 for a shutdown asked for (LOGOUT,
@@ -632,7 +634,7 @@ is one commit, tested, with the docs it touches.
     "multiuser system will be") and HELP SET TERMINAL ("as the
     multiuser system's terminals") say that the multiuser console and
     sessions are driven terminals, now that they are; so do "Line
-    editing" and HELP KEYS where they describe the console. Each follows `docs/planning/STYLE-GUIDE.md`.
+    editing" and HELP KEYS where they describe the console. Each follows `docs/planning/STYLE-GUIDE.md`. (done 2026-12-06)
 
 ## Tests
 
@@ -675,7 +677,13 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 9 are done (2026-12-06). Next: subtask 10, the documents.
+Every subtask is done (2026-12-06). Waiting on the author's hands-on
+checks (the section above), whose results go in the progress log. Carried
+forward: a session's EDIT and SPAWN/HOST lend the host terminal (Phase
+147), and SPAWN/HOST/NOWAIT's polling in the loop (Phase 146). The
+gopackages bug found in subtask 6 (an option action's error dropped
+when the default verb follows) is worked around in cmd/govax; its fix
+needs a tagged gopackages release.
 
 ## Progress log
 
@@ -912,3 +920,29 @@ Subtasks 1 to 9 are done (2026-12-06). Next: subtask 10, the documents.
   the harness took a script waiting behind a WAIT for a stuck session
   ("every process waits, with scripts left"); in system mode it now
   waits while a timer is pending (corevms's `TimerPending`).
+- **2026-12-06** — Subtask 10, the documents. USERS-GUIDE.md gained "A
+  multiuser system" at the end of section 3 (starting it, the console
+  session, shutting down, making room for users, the commands not
+  available), the four keys in section 4, `--multiuser` among the
+  global options, SIGTERM and SIGHUP under the exit status, the
+  multiuser console under the control keys and line editing, and SET
+  TERMINAL's driven terminals now that they exist. Its examples were run
+  on govax at a pseudo-terminal (the session's transcript, and the
+  capacity message with `vax.multiuser.maxusers` 40: 36 sessions of 216
+  pages). HELP SET TERMINAL, KEYS, and LOGOUT describe the multiuser
+  console; HELP CONFIGURATION had the keys from subtask 6.
+  VAX-VMS-INTERNALS.md has a new 7.18 (the old 7.18 is now 7.19), and
+  7.1, 11.9, and 7.19's JOB_CONTROL bullet mention it. DEVIATIONS.md has
+  a Phase 145 entry; PLAN.md the phase's summary. At the author's
+  request, the shutdown now runs SYS$MANAGER:SYSHUTDWN.COM in process 1,
+  as SYSTEM, once the other processes are gone and before the console
+  session goes, its output on the console (`runSiteShutdown`; VMS's
+  SHUTDOWN.COM runs a procedure of that name, which is why the name is
+  SYSHUTDWN, not SYSHUTDOWN as asked). The system volume ships one
+  holding only comments, as an ordinary file: a new govax replaces it
+  only while it is unchanged (`TestShutdownSiteProcedure`). The author
+  also asked for SYS$WELCOME (its text, or a file's with `@`, else
+  govax's line): Phase 144 had done it (`dclsession.go`'s `welcome`,
+  `TestWelcomeLogical`), and it applies to the console session too; the
+  manual now describes it under "The console session".
+

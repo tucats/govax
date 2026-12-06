@@ -94,6 +94,14 @@
    two siblings).  At the console's prompt, RECALL lists, recalls, or
    erases them too (see RECALL).
 
+   At the console of a multiuser system (govax --multiuser), the console
+   is a session's terminal, which govax drives on every host: the keys
+   above edit every line, at the $ prompt and in programs alike, the
+   host's terminal staying raw for the whole session.  Ctrl/Y interrupts
+   the session's command or program, as in any VMS session, and doesn't
+   end govax; Ctrl/Z at the $ prompt shows Exit and prompts again.  The
+   system shuts down at the console's LOGOUT (see LOGOUT).
+
    With the scheduler on (vax.process.scheduler), a process waiting for
    a line from the terminal lets the other processes run.  Processes
    reading the terminal get its lines in the order they asked, and each

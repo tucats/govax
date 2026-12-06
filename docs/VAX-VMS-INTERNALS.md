@@ -104,7 +104,8 @@ further than this document does.
    - [7.15 Accounts and logging in](#715-accounts-and-logging-in)
    - [7.16 Batch queues and jobs](#716-batch-queues-and-jobs)
    - [7.17 Interactive logins](#717-interactive-logins)
-   - [7.18 What's VMS's and what isn't](#718-whats-vmss-and-what-isnt)
+   - [7.18 A multiuser system](#718-a-multiuser-system)
+   - [7.19 What's VMS's and what isn't](#719-whats-vmss-and-what-isnt)
 - [8. I/O](#8-io)
    - [8.1 Devices](#81-devices)
    - [8.2 Channels](#82-channels)
@@ -2321,7 +2322,9 @@ its quotas are the SYSTEM account's (`corevms.SystemAccount`), with the
 and stacks are the ones INITIALIZE/MEMORY laid out (section 5.5), and its
 command interpreter is the console's DCL, which runs in Go between
 machine runs. Process 1 is never deleted: an image it runs ends, and its
-DCL goes on.
+DCL goes on. In a multiuser system, process 1 boots the system the same
+way and then becomes the job controller, `JOB_CONTROL`, which reads no
+commands (7.18).
 
 Every **other** process is made by a program or by DCL: `$CREPRC`,
 LIB$SPAWN, or DCL's SPAWN (which calls LIB$SPAWN). Each gets an address
@@ -3453,7 +3456,105 @@ virtual lines and types at each line from a script. A line is typed
 when its terminal has a read armed and every process waits, so a run is
 the same each time on the instruction-count clock.
 
-### 7.18 What's VMS's and what isn't
+### 7.18 A multiuser system
+
+`govax --multiuser` runs govax as a system rather than as a console
+(`cmd/govax/multiuser.go`). It boots as single-user govax does: process
+1 runs STARTUP.COM, and the queue manager starts. Then four things
+change.
+
+**Process 1 becomes the job controller** (`Console.BecomeJobController`,
+corevms's `BecomeJobController`). It takes the name `JOB_CONTROL`, gives
+up the console's terminal (the Terminal leaves the System's table, and
+its `JPI$_TERMINAL` is empty), and its job is marked as the controller's,
+so `$GETJPI` reports it as a detached process (`JPI$_MODE` OTHER) and
+SHOW USERS doesn't count it. On VMS, JOB_CONTROL is a detached process
+that hibernates until a terminal or a queue needs it (the book, section
+23.1). govax's job controller is Go code that the front ends call, so
+process 1 only hibernates, for good: `System.Park` puts it in HIB with a
+wait that only `ReclaimCPU` ends. The idle path's retries skip it.
+
+**The main goroutine runs the system loop** (`Interpreter.RunSystem`,
+`dclshell/runsystem.go`). In single-user govax, process 1's DCL drives
+the machine: it runs commands and lends the CPU to the others between
+them (7.12). A multiuser system has no such driver, because a session
+waiting at a prompt or an INQUIRE must not stop the others. The loop
+repeats these steps:
+
+1. It looks at what happened outside the machine: keys, hang-ups, host
+   programs (`PollEvents`, `pollHostJobs`).
+2. It asks its caller whether to stop: a shutdown request, or, in the
+   test harness, the end of the scripts.
+3. It steps the engine 10,000 instructions, whichever process the
+   scheduler chooses.
+4. When no process is computable, the scheduler's idle path calls the
+   loop's hook (`System.IdleHook`), which asks the caller again, and
+   then waits for the wake-up or the next timer (7.6).
+
+Nothing new hands the CPU over. Each session's DCL runs on a goroutine
+of its own and is entered from the engine through its CLI's shim (7.11),
+so whoever steps the engine runs every session's DCL too, one thing at a
+time. A failure inside the loop (a HALT in kernel mode, a machine check)
+is reported as a run's stop is, and govax exits with status 1.
+
+**The operator's session is an interactive process on OPA0**
+(`System.StartConsoleSession`). The host terminal becomes a driven line
+(`cmd/govax/hostkeyline.go`): it is raw for the whole session, with the
+host's output processing off, and every key goes to the govax terminal
+driver (8.5), which edits and echoes. The login is a local one, as
+`--user` names it, through the same steps as any other (7.17), but on
+the console's device rather than a unit, and the interactive limit
+doesn't count it. STARTUP.COM defines the console's device record by
+the name that `TT` translates to, so the record is `OPA0` here, and the
+record stays when the session ends. The machine's clock is always the
+host's.
+
+**Commands that work the machine are refused.** ASM, DEBUG,
+INITIALIZE/MEMORY, INITIALIZE/VAX, SET QUANTUM, and RUN/DEBUG would run
+the machine from one session's goroutine, which stops everyone else, or
+make the system again, which deletes everyone else. Every session,
+the operator's included, gets `%VAX-E-NOTMULTI` for them
+(`ProcessOneOnly` asks `Interpreter.Multiuser`, which asks whether
+process 1 is the job controller).
+
+**Room for the sessions.** Before the loop starts, `checkCapacity`
+checks that the free pages of the S0 pool (5.5) hold a session for each
+of `vax.multiuser.maxusers` users and the console. A session is what a
+new process takes of the pool (`ProcessS0Pages`: page tables, stacks,
+and PCB, 215 pages with STARTUP.COM's sizes) and a page for its CLI.
+
+**Shutting down** (`corevms/shutdown.go`, `dclshell/shutdown.go`). The
+console session's LOGOUT asks the operator first, and a Yes sets the
+System's shutdown request: an atomic flag that also raises the wake-up.
+So do the end of the console's input (its line hanging up, which for
+any other session deletes the session) and SIGTERM or SIGHUP, which
+arrive on goroutines of their own and touch nothing else of the
+machine. The console session's DCL then holds, with no prompt, in a
+wait that nothing ends (`holdForShutdown`). The loop sees the request
+and returns, and the main goroutine runs `Interpreter.ShutDown`:
+
+1. Every other session is sent `%GOVAX-I-SHUTDOWN` and marked for
+   deletion, and the loop runs again until they are gone, so that each
+   line hangs up after its output has drained.
+2. The batch jobs are ended, as single-user govax ends them (7.16), and
+   every other process is deleted the same way.
+3. Process 1, which is SYSTEM, runs the site's procedure
+   `SYS$MANAGER:SYSHUTDWN.COM`, its output going to the console. VMS's
+   SHUTDOWN.COM runs a procedure of that name at the same point.
+4. The console session is deleted last, with no LOGOUT report.
+
+Each group gets 10 seconds of the host's time, after which what is left
+is deleted at once (`DeleteNow`), so a process whose deletion never runs
+can't keep govax from ending. Then `run`'s deferred calls close the
+files and dismount the volumes, as for any session's end.
+
+**The test harness** runs this way too (`multitest.Options.System`, or
+the environment variable that `TestSystemMode` sets to run the whole
+package again): process 1 becomes JOB_CONTROL, `RunSystem` steps the
+machine, and its stop callback types each script's next line. The
+console session runs on a virtual line named OPA0.
+
+### 7.19 What's VMS's and what isn't
 
 - **The scheduler is Go**, called between instructions, not a software
   interrupt at IPL 3; ASTLVL and the AST delivery interrupt aren't used
@@ -3485,7 +3586,10 @@ the same each time on the instruction-count clock.
   controller and LOGINOUT are Go in process 1. A unit is free at once
   after a logout, where VMS keeps a dial-up line for 2 seconds.
   Out-of-band ASTs are accepted and never delivered.
-- **No QUEUE_MANAGER or JOB_CONTROL process** (7.16, 7.17): the batch system
+- **No QUEUE_MANAGER process, and JOB_CONTROL only in name** (7.16,
+  7.17, 7.18): in a multiuser system process 1 is named JOB_CONTROL and
+  hibernates, but the job controller's work is Go code that runs for it;
+  in single-user govax there is no such process. The batch system
   is Go code in the session that holds the queue database's lock, and its
   jobs end with the session that runs them, to be restarted by the next.
   Batch queues only: no print, server, terminal, or generic queues.
@@ -6119,6 +6223,11 @@ With the procedure done, `run` goes on in Go:
    with the prompt of whichever reader has it: DCL's `$ `, the debugger's
    `DBG> `, or the assembler's `ASM> `. While a line is typed, the other
    processes run (section 7.12).
+
+A multiuser system (`--multiuser`) leaves the login, the one-shot
+command, and the prompt out: after the queue manager starts, process 1
+becomes the job controller, the operator logs in on OPA0, and the system
+loop runs until the system shuts down (section 7.18).
 
 The `--instruction-limit` and `--time-limit` options apply only from step
 4, so a limit meant for a runaway program doesn't stop the system's own
