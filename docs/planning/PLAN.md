@@ -193,7 +193,7 @@ questions, and a progress log extended as that phase is worked.
 | 141 | [PHASE-141 - multiuser](PHASE-141%20-%20multiuser.md) | Multiuser govax (`--multiuser <port>`): the survey, the decisions (SSH, a system loop, the console as a session on `OPA0:`, terminals as objects, govax's own line editing), and the program's phases, 141 and 143 to 151; this phase's own work is terminals as objects (a Terminal per device, on a `Line`; reads, holders, names, and interrupt keys per terminal) — planned and reviewed 2026-12-03; done 2026-12-05 |
 | 142 | [PHASE-142 - DCL API support](PHASE-142%20-%20DCL%20API%20support.md) | A program's use of DCL's parser: the CLI$ routines (CLI$PRESENT, CLI$GET_VALUE, CLI$DCL_PARSE, CLI$DISPATCH), verbs that run images (`/image=`), SET COMMAND and `.CLD` files read into govax's grammar model, SET COMMAND/OBJECT tables, and the grammar's `/ID` values removed (now refused); the `.dcl` dialect takes the CLD features that fit govax — planned and reviewed 2026-12-03; done 2026-12-03 |
 | 143 | [PHASE-143 - terminal line editing](PHASE-143%20-%20terminal%20line%20editing.md) | The terminal driver's line editing: `internal/ttline`, the active read, the output queue and flow control, SET TERMINAL obeyed, RECALL, tested on virtual lines — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-05; done 2026-12-05 |
-| 144 | [PHASE-144 - interactive processes](PHASE-144%20-%20interactive%20processes.md) | Interactive processes: a login on a terminal by the job controller, the login procedures, limits, logout, hang-up, SHOW USERS, and the multiuser test harness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-05 |
+| 144 | [PHASE-144 - interactive processes](PHASE-144%20-%20interactive%20processes.md) | Interactive processes: a login on a terminal by the job controller, the login procedures, limits, logout, hang-up, SHOW USERS, and the multiuser test harness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-05; done 2026-12-05 |
 | 145 | [PHASE-145 - the system loop](PHASE-145%20-%20the%20system%20loop.md) | The system loop: process 1 as `JOB_CONTROL`, the console as a session on `OPA0:`, wake-ups, `--multiuser` and its keys, shutdown; no listener yet — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 146 | [PHASE-146 - commands in Go](PHASE-146%20-%20commands%20in%20Go.md) | Commands in Go: measurements, yield points, offloading, the audit of machine and host commands, per-session settings, fairness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 147 | [PHASE-147 - SSH](PHASE-147%20-%20SSH.md) | SSH: `internal/sshline`, authentication and its limits, the host key, EDIT through a pseudo-terminal for SYSPRV, the manual's multiuser section — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
@@ -1812,6 +1812,40 @@ terminal emulators (`tools/ttdriven`) and on Windows. USERS-GUIDE.md
 and VAX-VMS-INTERNALS.md (7.12, 8.5) describe it. DEVIATIONS.md's Phase
 143 entry lists what is unconfirmed, and what waits for DCL on a driven
 terminal (Phase 145).
+
+### Phase 144: interactive processes (done 2026-12-05)
+
+Phase 144 gave each user logged in at a terminal a process of their own,
+as the VMS job controller and LOGINOUT do, with the single-user console
+unchanged but for two new commands:
+
+- **The test harness** (`internal/multitest`): several users logged in at
+  once, each on a driven virtual line, with scripts typed when the
+  terminal reads, the same on every run.
+- **Logins** (`corevms/interactive.go`). `StartInteractive` checks the
+  interactive limit and the account's MAXJOBS and MAXACCTJOBS, takes a
+  terminal unit (TTA0 onward, idle records from the start, as VMS 7.1
+  showed), creates the process as the job controller with `PRC$M_INTER`,
+  names it, and starts its DCL.
+- **Sessions** (`dclshell/dclsession.go`): the welcome, the last-login
+  lines, the home, the login procedures, and commands read from the
+  terminal, with Ctrl/Y and Ctrl/C reaching the session's DCL, and four
+  driven-terminal details of DCL that the Phase 143 probe found.
+- **Logout and hang-up** (`corevms/hangup.go`): the unit freed and the line
+  hung up after LOGOUT's report; a line that hangs up deletes its session
+  with SS$_HANGUP, its ASTs and reads told.
+- **Classes and attributes.** A job is local, remote, batch, or detached,
+  which sets its rights, JPI$_MODE, and JPI$_JOBTYPE. A subprocess's
+  CREPRC_FLAGS are `PRC$M_CLISPEC`. SHOW PROCESS lists the devices
+  allocated.
+- **SET PROCESS/NAME** and **SHOW USERS**, with `/FULL`, in VMS 7.1's form.
+
+The probe (`testdata/usr144`) ran at the console of the author's simh VAX;
+SHOW USERS is held to its cases byte for byte by `TestShowUsersOracle`,
+and SET PROCESS/NAME and the attributes by `multitest`'s tests.
+USERS-GUIDE.md (LOGOUT, SHOW PROCESS, SHOW USERS, SET PROCESS), HELP SET
+PROCESS, SHOW USERS, and F$GETSYI, and VAX-VMS-INTERNALS.md (7.17)
+describe it. DEVIATIONS.md's Phase 144 entry lists what is unconfirmed.
 
 ### The remaining phases (planned 2026-12-05)
 

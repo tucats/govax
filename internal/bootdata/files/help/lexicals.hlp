@@ -379,7 +379,8 @@
    FREELIM, FREEGOAL, MPW_HILIMIT, PFCDEFAULT, ...), PAGEFILE_PAGE and
    PAGEFILE_FREE (the page file's size and free pages), and the global
    section limits GBLSECTIONS, GBLPAGES, and GBLPAGFIL with what's left,
-   FREE_GBLSECTS, FREE_GBLPAGES, and CONTIG_GBLPAGES.
+   FREE_GBLSECTS, FREE_GBLPAGES, and CONTIG_GBLPAGES, and IJOBLIM,
+   the most interactive logins the system accepts at once.
 
    One item is govax's own, not VMS's: BUILD_TIME, when this govax was
    built, as a local date and time ("27-NOV-2026 16:01:14"), or 14

@@ -103,7 +103,8 @@ further than this document does.
    - [7.14 Privileges](#714-privileges)
    - [7.15 Accounts and logging in](#715-accounts-and-logging-in)
    - [7.16 Batch queues and jobs](#716-batch-queues-and-jobs)
-   - [7.17 What's VMS's and what isn't](#717-whats-vmss-and-what-isnt)
+   - [7.17 Interactive logins](#717-interactive-logins)
+   - [7.18 What's VMS's and what isn't](#718-whats-vmss-and-what-isnt)
 - [8. I/O](#8-io)
    - [8.1 Devices](#81-devices)
    - [8.2 Channels](#82-channels)
@@ -2306,7 +2307,8 @@ moves between processes (7.4 to 7.6), then what a process can wait for
 and be interrupted by (7.7, 7.8), how processes talk (7.9), how they're
 made and ended (7.10, 7.11), and the console's place among them: the
 terminal they share, and the keys typed at it (7.12, 7.13); then
-privileges, accounts, and batch jobs (7.14 to 7.16).
+privileges, accounts, and batch jobs (7.14 to 7.16), and users logged
+in at terminals of their own (7.17).
 
 ### 7.1 Process 1 and the others
 
@@ -3358,7 +3360,92 @@ starts the manager again if the database says it was started. A restarted
 job begins with the file it was in, with `$RESTART` true and
 `BATCH$RESTART` its last `SET RESTART_VALUE`.
 
-### 7.17 What's VMS's and what isn't
+### 7.17 Interactive logins
+
+On VMS, a user who presses Return at an idle terminal gets a process.
+The terminal driver asks the job controller for one. The job controller
+creates a detached process on the terminal, running LOGINOUT.EXE, with
+the flag `PRC$M_INTER`. LOGINOUT asks for the username and password,
+logs the process in, names it, and starts DCL, which reads commands from
+the terminal until the user logs out (the book, section 23.2). govax
+follows the same steps. Its job controller is Go code in process 1, as
+for batch jobs (7.16), and a front end that has a line and a checked
+login calls it (`corevms/interactive.go`).
+
+**Terminal units.** A multiuser System has a set of terminal units,
+TTA0 to TTA7, then TTB0, eight to a controller, as a DZ11 has eight
+lines. There are as many units as the interactive limit
+(`SetInteractiveLimit`, `F$GETSYI("IJOBLIM")`). Each unit has a device
+record from the start, so SHOW DEVICE lists every unit, as VMS lists
+every line of its controllers. An idle unit has the record that VMS 7.1
+showed for an idle line: online, no owner, and device type 0. The
+console is `OPA0`, apart from the units. Single-user govax has no units.
+
+**A login** (`System.StartInteractive`) runs these steps:
+
+1. It checks the limits. With the interactive limit reached, the login
+   is refused with `LOGIN-F-EXQUOTA`. With the MAXJOBS or MAXACCTJOBS of
+   the account reached, it is refused with `USEREXC` or `ACNTEXC`.
+2. It takes the lowest free unit, makes a `Terminal` on the line, and
+   gives the device record the characteristics of a driven terminal.
+3. It creates the process as the job controller (`startLogin`, shared
+   with batch jobs): detached, on the terminal, with `SYS$INPUT`,
+   `SYS$OUTPUT`, and `SYS$ERROR` the terminal, the UIC of the account,
+   and `PRC$M_INTER`.
+4. It logs the process in (7.15) and names it with the username. If a
+   process in the same UIC group already has that name, it uses the
+   terminal name instead (`_TTA1:`), as step 10 of the book's
+   description does.
+5. It starts DCL as LOGINOUT's CLI. DCL writes the welcome (the logical
+   name `SYS$WELCOME`, or govax's own line), the last-login lines, sets
+   the home directory, runs the login procedures, and reads commands
+   from the terminal (`dclshell/dclsession.go`).
+
+**The class of a login.** A job records what kind of login made it
+(`Job.Class`): local, remote, batch, or none, for a detached process.
+The class decides what `$GETJPI` reports for every process of the job,
+a subprocess included:
+
+| Class | Rights | JPI$_JOBTYPE | JPI$_MODE |
+|---|---|---|---|
+| Local (the console) | INTERACTIVE, LOCAL | LOCAL (3) | INTERACTIVE |
+| Remote (a network line) | INTERACTIVE, REMOTE | REMOTE (5) | INTERACTIVE |
+| Batch | BATCH | BATCH (2) | BATCH |
+| None (a detached process) | none | DETACHED (0) | OTHER |
+
+The master process of an interactive job has CREPRC_FLAGS `%X400`
+(`PRC$M_INTER`). A spawned subprocess has `%X1000` (`PRC$M_CLISPEC`).
+SHOW USERS counts processes by these kinds, and never counts detached
+ones.
+
+**Interrupt keys at a terminal.** Ctrl/Y and Ctrl/C typed at a unit go
+to the ASTs enabled on channels to that unit, and otherwise to the DCL
+of the process that the terminal is attached to, which interrupts its
+command as process 1's DCL does (7.13). Ctrl/T is noted, and its status
+line is not yet supported.
+
+**Logout.** However the master process of a session ends (LOGOUT, a
+STOP, a hang-up), its deletion calls `completeInteractive`, after the
+process has left the table. The Terminal leaves the System's table, the
+unit gets the idle record again, and the line hangs up once its output
+queue has drained, so the LOGOUT report reaches the user first. The unit
+is free for the next login at once.
+
+**Hang-up** (`corevms/hangup.go`). When a line hangs up, the System
+notices at its next look at the terminals (`serviceHangUps`), before it
+serves their reads. Every Ctrl/Y AST enabled on a channel to the
+terminal is queued with SS$_HANGUP as its parameter. Every queued read
+completes with SS$_HANGUP. The master process of the job that owns the
+terminal is deleted with SS$_HANGUP as its final status, its
+subprocesses first, a suspended one too. A read or write after the
+hang-up also returns SS$_HANGUP.
+
+**The test harness** (`internal/multitest`) logs users in on driven
+virtual lines and types at each line from a script. A line is typed
+when its terminal has a read armed and every process waits, so a run is
+the same each time on the instruction-count clock.
+
+### 7.18 What's VMS's and what isn't
 
 - **The scheduler is Go**, called between instructions, not a software
   interrupt at IPL 3; ASTLVL and the AST delivery interrupt aren't used
@@ -3380,13 +3467,17 @@ job begins with the file it was in, with `$RESTART` true and
   own; there is no CLI image in P1, and LOGINOUT is a name, not an image.
 - **At most 255 processes**, and the PID's layout is govax's choice in
   VMS 7's form (7.2).
-- **Accounts without the rest of LOGINOUT** (7.15): no remote
-  logins, no password lifetimes, access times, or login failure counts,
+- **Accounts without the rest of LOGINOUT** (7.15, 7.17): no network
+  server that accepts remote logins yet, no password lifetimes, access times, or login failure counts,
   and of the flags only DISUSER does anything. The privilege checks are VMS 7.1's (7.14), but
   `$SETIME`, `$MOUNT`, `$DISMOU`, and the rights and UAF services aren't
   there to make theirs; the known file list lasts for the session, and of
   INSTALL's attributes only the privileges do anything.
-- **No QUEUE_MANAGER or JOB_CONTROL process** (7.16): the batch system
+- **Interactive logins without LOGINOUT's image** (7.17): the job
+  controller and LOGINOUT are Go in process 1. A unit is free at once
+  after a logout, where VMS keeps a dial-up line for 2 seconds.
+  Out-of-band ASTs are accepted and never delivered.
+- **No QUEUE_MANAGER or JOB_CONTROL process** (7.16, 7.17): the batch system
   is Go code in the session that holds the queue database's lock, and its
   jobs end with the session that runs them, to be restarted by the next.
   Batch queues only: no print, server, terminal, or generic queues.

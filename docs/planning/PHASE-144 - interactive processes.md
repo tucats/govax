@@ -782,7 +782,7 @@ hands-on checks.
 13. **Documents.** VAX-VMS-INTERNALS.md (interactive jobs), USERS-GUIDE.md
     (SHOW USERS, SET PROCESS/NAME, LOGOUT at a remote terminal), HELP, and
     DEVIATIONS.md for each unconfirmed rule. Each follows
-    `docs/planning/STYLE-GUIDE.md`.
+    `docs/planning/STYLE-GUIDE.md`. (done 2026-12-05)
 
 ## Tests
 
@@ -834,6 +834,27 @@ it.
 
 - The look of a login and LOGOUT on a virtual line's transcript, compared with what the author remembers of VMS, where the manuals' examples leave doubt.
 
+The checklist, given to the author at the phase's end (2026-12-05):
+
+1. **A session's transcript.** Run
+   `MULTITEST_TRANSCRIPT=1 go test ./internal/multitest -run TestShowTranscript -v`.
+   It prints ALICE's terminal: the welcome, SHOW USERS, SHOW PROCESS (with
+   "Devices allocated"), SHOW USERS/FULL, and LOGOUT/FULL. Compare its
+   look with a VMS session, where the probe could not show a second user.
+2. **At your own console** (single-user govax, a scratch volume):
+   `SHOW USERS`, `SHOW USERS/FULL`, `SHOW USERS SYS`, `SHOW USERS NOBODY`
+   (`%SHOW-I-NOSUCHUSER`), and the same with a `SPAWN/NOWAIT ... WAIT
+   00:01:00` running. The counts and columns should match VMS 7.1's.
+3. **SET PROCESS/NAME** at the console: a new name, a quoted mixed-case
+   one, one of 16 characters, and a LOGIN.COM that runs HELP SET PROCESS's
+   third example; then `SET PROCESS/NAME=SYSTEM` to restore it.
+4. **SHOW PROCESS** at the console: "Devices allocated" lists `OPA0:` (or
+   `TTA0:`). Its node is govax's node name, as in `F$GETDVI`'s
+   FULLDEVNAM, while the heading's node is the host's name, as before;
+   say whether that difference bothers you.
+5. **A subprocess's attributes**: `SPAWN WRITE SYS$OUTPUT
+   F$GETJPI("","CREPRC_FLAGS")` shows 4096 (%X1000).
+
 ## Out of scope
 
 - The SSH connection and the password check (Phase 147).
@@ -842,17 +863,16 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 12 are done: the survey is reviewed, the probe has run on
-the author's VAX (A.12), `internal/multitest` logs users in at terminals
-of their own, and `StartInteractive` takes a unit, names the process,
-and shares the job controller's path with batch jobs, and a session's DCL
-starts, reads its terminal, and takes its interrupt keys as VMS's does.
-Logins are held to the limits, and a session's end frees its unit and
-hangs up its line, and a line that hangs up ends its session. A login is
-local or remote, with the rights, mode, and job type that follow, and
-SET PROCESS/NAME renames a process, and SHOW USERS lists the users in
-VMS 7.1's form. Nothing else waits on the author but the hands-on checks.
-Next: subtask 13, the documents.
+The phase is done (2026-12-05): subtasks 1 to 13. A user logged in at a
+terminal of their own gets a process from the job controller, with the
+welcome, the login procedures, and DCL reading the terminal. Logins are
+held to the limits. A logout frees the unit and hangs up the line, and a
+hang-up ends the session. A login is local or remote, with the rights,
+mode, and job type that follow. SET PROCESS/NAME and SHOW USERS are
+VMS 7.1's. `internal/multitest` tests it all with several users at once.
+What waits: the author's hands-on checks (above), and what DEVIATIONS.md's
+Phase 144 entry lists as unconfirmed. The console as a session, and the
+system loop, are Phase 145's.
 
 ## Progress log
 
@@ -1084,3 +1104,13 @@ Next: subtask 13, the documents.
   U01 to U18 at process 1 (SYSTEM at `OPA0:`) with a subprocess and a
   batch job waiting, byte for byte but the time, the PIDs mapped; and
   `TestShowUsersSessions`, with users logged in at terminals.
+- **2026-12-05** — Subtask 13 done, and the phase. VAX-VMS-INTERNALS.md
+  has a new section 7.17, interactive logins (units, the steps of a
+  login, the classes, the keys, logout, hang-up, the harness), and its
+  "What's VMS's and what isn't" (now 7.18) a bullet for them.
+  USERS-GUIDE.md describes LOGOUT at a terminal of its own, SHOW
+  PROCESS's devices, the rights of a remote login, SHOW USERS, and SET
+  PROCESS/NAME, whose examples the tests run. HELP F$GETSYI names
+  IJOBLIM. DEVIATIONS.md has a Phase 144 entry for the unconfirmed rules.
+  PLAN.md has the phase's summary. `TestShowTranscript` prints a session
+  for the author's checks, when `MULTITEST_TRANSCRIPT` is set.

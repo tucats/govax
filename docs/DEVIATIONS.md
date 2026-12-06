@@ -2592,3 +2592,46 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 - **Status**: open. The phase is done (2026-12-05); the rules above not marked
   *confirmed* stay govax's choices until a probe settles them. The four items "left
   for DCL on a driven terminal" were done in Phase 144.
+
+### [Phase 144] Interactive logins (the multiuser program)
+
+- **Where**: `internal/corevms/interactive.go`, `hangup.go`, `showusers.go`;
+  `internal/dclshell/dclsession.go`, `recall.go`; `internal/dclcmd/setprocess.go`,
+  `showusers.go`, `showsys.go`. The phase's decisions and its probe are
+  `docs/planning/PHASE-144 - interactive processes.md` and `testdata/usr144`.
+- **What**: the rules below are govax's choices. No manual settles them, and the
+  author's VAX permits one login, so no probe could check them with several users.
+  - **The order of a login's checks**: `BeginLogin` notes the login's time in the
+    account's record before the job controller checks the limits and takes a unit, so a
+    refused login still updates the last-login time. VMS's LOGINOUT may note it later.
+  - **MAXJOBS and MAXACCTJOBS** count the masters of the username's (or the account
+    name's) jobs: interactive, batch, and detached, process 1's among them. This is the
+    AUTHORIZE description's reading; VMS's job controller may count otherwise.
+  - **The welcome**: SYS$WELCOME's translation is written as it is. One that begins
+    with `@` names a file whose lines are written. Without the logical name, govax
+    writes a tab and `Welcome to GOVAX <version> Emulating OpenVMS 7.1`, the author's
+    choice in place of VMS's own line.
+  - **RECALL with no match** reports CLI$_UNDSYM with its segment when the text names
+    no verb and no symbol, else CMDNOTFND (govax's reading of VMS 7.1's `RECALL ZZZ`
+    and `RECALL RECALL`).
+  - **Ctrl/Y at the left margin**: the echo of a Ctrl/Y typed with the cursor in column
+    0 is a blank line, then `Interrupt`, which no probe saw.
+  - **Out-of-band ASTs** (`IO$M_OUTBAND`) are accepted and never delivered.
+  - **A spawned subprocess's terminal** is its owner's. VMS 7.1 reported an empty
+    JPI$_TERMINAL for one spawned with `/INPUT=NL:` (the probe's S03); one spawned on the
+    terminal wasn't seen.
+  - **A suspended session** is deleted at a hang-up with the rest of its job (agreed on
+    review), not first resumed.
+  - **A unit after a logout** is free at once. VMS keeps a dial-up line unavailable for
+    2 seconds.
+  - **SET PROCESS/NAME**: SET's OWNPROC status value is govax's (the message text is
+    VMS 7.1's).
+  - **SHOW PROCESS** lists "Devices allocated" (the devices that the process has
+    allocated, and the terminals that it owns), but not VMS's "Devices mounted".
+  - **SHOW USERS**: several users are listed in username order, and `/FULL` sorts by
+    username, then process name. A count of two digits is right-aligned in its column.
+    In `/FULL`, a username over 8 characters or a process name over 13 keeps one space
+    after it. `/INTERACTIVE` counts only the subprocesses of interactive jobs. The
+    probe ran with one user, so it confirmed none of these.
+- **Status**: open.
+

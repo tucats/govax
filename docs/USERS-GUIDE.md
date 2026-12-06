@@ -3617,7 +3617,11 @@ the host and doesn't create a subprocess.
 waiting for it.
 
 `LOGOUT` (or `LO`) ends the DCL session of a subprocess. In the console
-process, it ends govax. It displays a line that reports the logout.
+process, it ends govax. At a terminal of its own, where a user has
+logged in to a session, `LOGOUT` deletes the process of that session and
+its subprocesses, and then disconnects the terminal. The terminal is
+free for the next login at once. It displays a line that reports the
+logout.
 With `/FULL`, it then displays the accounting information for the
 process (I/O counts, page faults, peak working set and page file sizes,
 and CPU and elapsed time). `/BRIEF`, which displays only the one line,
@@ -3648,7 +3652,9 @@ SHOW PROCESS [process-name] [/IDENTIFICATION=pid] [/PRIVILEGES] [/RIGHTS] [/QUOT
 ```
 
 `SHOW SYSTEM` lists the processes with their states, priorities, CPU
-time, and page use. `SHOW PROCESS` displays the details of one process.
+time, and page use. `SHOW PROCESS` displays the details of one process,
+ending with the devices that the process has allocated. Your terminal is
+always among them.
 As on VMS, `SHOW SYSTEM` lists every process for every user. Displaying
 another process with `SHOW PROCESS` requires GROUP or WORLD, as `STOP`
 does. `F$GETJPI` and `F$PID` follow the same rule; `F$PID` skips any
@@ -3658,7 +3664,9 @@ process that you aren't allowed to see.
 `/QUOTAS` each replace the body of the report that follows the heading:
 
 - `/RIGHTS` displays the identifiers that the process holds: those
-  granted at login (INTERACTIVE and LOCAL) and those that its UIC holds
+  granted at login (INTERACTIVE and LOCAL at the console, INTERACTIVE
+  and REMOTE at a terminal reached over the network, BATCH in a batch
+  job) and those that its UIC holds
   in the rights database (granted with AUTHORIZE's GRANT/IDENTIFIER).
 - `/QUOTAS` displays the account name and the remaining amount of each
   quota, in the VMS 7.1 format:
@@ -3687,10 +3695,69 @@ so the values shown are the full limits. VMS also lists "System rights"
 (its `SYS$NODE_` identifier) after the process rights. govax has no
 equivalent.
 
+#### SHOW USERS
+
+```text
+SHOW USERS [username] [/FULL] [/INTERACTIVE] [/SUBPROCESS] [/BATCH] [/NETWORK]
+           [/NOHEADING] [/OUTPUT[=file]] [/NODE] [/CLUSTER]
+```
+
+`SHOW USERS` lists the users who have processes, and counts the
+processes of each user by kind:
+
+- interactive processes, one for each login at a terminal (the console
+  process is one);
+- subprocesses;
+- batch jobs.
+
+A count of 0 is left blank. Detached processes, including the system
+processes, are not listed. The display has the same layout as on VMS
+7.1:
+
+```text
+$ SHOW USERS
+      OpenVMS User Processes at  5-DEC-2026 22:07:54.85
+    Total number of users = 2,  number of processes = 4
+
+ Username     Interactive  Subprocess   Batch
+ ALICE             1         1
+ SYSTEM            1                   1
+```
+
+A username selects the users whose names begin with it (`SHOW USERS
+SYS`), or, with the wildcards `*` and `%`, the users whose names match
+it. If no user matches, the command reports `%SHOW-I-NOSUCHUSER`.
+
+- `/INTERACTIVE`, `/SUBPROCESS`, `/BATCH`, and `/NETWORK` count only
+  the kinds that you name. A kind that you omit shows `-` in its column.
+  `/INTERACTIVE` also counts the subprocesses of interactive jobs.
+- `/NOINTERACTIVE`, `/NOSUBPROCESS`, and `/NOBATCH` omit a kind. The
+  column line then also names the Network and Detached kinds, which
+  govax doesn't have.
+- `/FULL` lists each process in place of the counts. Each line shows the
+  username, the process name and PID, and the terminal of the process,
+  `(Batch)`, or the PID of the process that owns a subprocess.
+- `/NOHEADING` omits the heading, the totals, and the column line.
+- `/OUTPUT` writes the display to a file. The default file name is
+  `SHOW.LIS`.
+- `/NODE` and `/CLUSTER` are accepted. On a single node they change
+  nothing.
+
+```text
+$ SHOW USERS/FULL ALICE
+      OpenVMS User Processes at  5-DEC-2026 22:08:02.10
+    Total number of users = 1,  number of processes = 2
+
+ Username Process Name    PID     Terminal
+ ALICE    ALICE         00000303  TTA0:
+ ALICE    ALICE_SUB     00000304  (subprocess of 00000303)
+```
+
 #### SET PROCESS
 
 ```text
 SET PROCESS/PRIVILEGES=(privilege[,...])     ! NOname turns one off
+SET PROCESS/NAME=name
 SET PROCESS [process-name] [/IDENTIFICATION=pid] [/PRIORITY=n] [/SUSPEND] [/RESUME]
 SHOW PROCESS/PRIVILEGES
 ```
@@ -3706,6 +3773,28 @@ process requires GROUP or WORLD (`%SET-E-NOTSET, error modifying
 00000130` and `-SYSTEM-F-NOPRIV`), and setting a priority above your
 base priority requires ALTPRI. See [Privileges](#privileges) in section
 11 for a complete description.
+
+`/NAME` renames your process. The name can be 1 to 15 characters long.
+A name without quotation marks is converted to uppercase. A name in
+quotation marks keeps its case and can contain spaces. The name must
+not belong to another process in your UIC group. Only your own process
+can be renamed. A login procedure often sets the name, so that `SHOW
+USERS` and `SHOW SYSTEM` distinguish one session from another:
+
+```text
+$ SET PROCESS/NAME='F$EDIT(F$GETJPI("","USERNAME"),"TRIM")'_'F$GETJPI("","TERMINAL")'
+$ SET PROCESS/NAME=BOB
+%SET-E-NOTSET, error modifying process name
+-SYSTEM-F-DUPLNAM, duplicate name
+$ SET PROCESS/NAME=ABCDEFGHIJKLMNOP
+%SET-E-NOTSET, error modifying process name
+-SYSTEM-F-IVLOGNAM, invalid logical name
+```
+
+The first command names the process for its user and terminal, for
+example `ALICE_TTA1:`. `F$EDIT` removes the spaces that pad the
+username to 12 characters. If the command also names another process,
+by name or with `/IDENTIFICATION`, it reports `%SET-F-OWNPROC`.
 
 #### INSTALL
 
