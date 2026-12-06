@@ -612,7 +612,7 @@ is one commit, tested, with the docs it touches.
 5. **The console session on `OPA0:`** (D.4). `StartConsoleSession`, the
    limits passing over it, SYSTEM's home; STARTUP.COM's record by TT's
    name; `hostKeyLine` and the raw terminal on Unix and Windows; the
-   harness's OPA0 line.
+   harness's OPA0 line. (done 2026-12-06)
 6. **`--multiuser` and the configuration keys** (D.5). The option, the
    keys with validators and HELP, the forced clock, the refusals, the
    capacity check.
@@ -673,8 +673,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 4 are done (2026-12-06). Next: subtask 5, the console
-session on `OPA0:`.
+Subtasks 1 to 5 are done (2026-12-06). Next: subtask 6, `--multiuser`
+and the configuration keys.
 
 ## Progress log
 
@@ -775,3 +775,29 @@ session on `OPA0:`.
   1's, is skipped there. `TestSystemModeLoop` checks JOB_CONTROL's name,
   mode, and terminal from a session, and SHOW SYSTEM's line for it in
   HIB.
+- **2026-12-06** — Subtask 5, the console session on `OPA0:`. corevms's
+  `StartConsoleSession(line, login, home)` shares `StartInteractive`'s
+  path (`startSession`): the console's device instead of a unit, a local
+  login, and no limit looked at, since the operator logs in first and
+  the interactive limit counts the users besides the console (govax's
+  own). `checkLimits` passes over the console's session, and a session's
+  end leaves the console's device record as STARTUP.COM made it, with no
+  owner, where a unit's goes back to an idle unit's. The Console's
+  `StartConsoleSession(line, username, systemHome)` chooses SYSTEM's home
+  as `Console.LogIn` does, passing an empty home (the default directory
+  left as it is) where single-user govax would leave the host's
+  directory. STARTUP.COM defines the console's record under the name TT
+  translates to, so single-user govax still gets TTA0's and the harness's
+  OPA0 has one. `hostKeyLine` (cmd/govax) is the host terminal as a
+  `KeyLine`: a pump pushes keys to the driver, holding those that come
+  before it, and the end of the input hangs the line up; output goes
+  straight to standard output. `hostKeyTerminal` sets the terminal raw for
+  the session (`vmsTerminalMode`, then `rawTerminal`'s mode, which keeps
+  output processing on Unix; the Windows console is raw already) and
+  makes the `LendTerminal` that gives EDIT and SPAWN/HOST the host's mode
+  and takes the terminal back raw. Subtask 6 wires it into `run`. The
+  harness's `LoginConsole` starts the console session on a driven virtual
+  line, and tests cover its welcome, its JPI items, SHOW USERS, its
+  LOGOUT, and the limit passing over it; `hostKeyLine` has unit tests
+  over a pipe. The real terminal's raw mode is the author's hands-on
+  check, once subtask 6 lets `govax --multiuser` start.

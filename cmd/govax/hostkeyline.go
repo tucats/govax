@@ -1,0 +1,256 @@
+package main
+
+import (
+	"bytes"
+	"io"
+	"os"
+	"os/exec"
+	"sync"
+	"sync/atomic"
+
+	"golang.org/x/term"
+)
+
+// hostKeyLine is the terminal govax was started at as a driven line
+// (corevms.KeyLine), for a multiuser system's console session
+// (docs/planning/PHASE-145 - the system loop.md, Decision 4). In
+// single-user govax the host terminal is edited by readline at a prompt
+// and by the host's terminal driver otherwise (hostLine). In a multiuser
+// system the operator's session is an interactive process like any
+// other, whose terminal govax's own driver edits and echoes (Phase 143):
+// so the terminal is raw for the whole session, on every host, and every
+// key, Ctrl/C and Ctrl/Y among them, goes as it is to the driver. What
+// the driver sends goes straight to the host's standard output.
+//
+// A pump goroutine reads the keys and pushes them to the driver (the
+// keys function SetKeys gives); when the input ends, the line hangs up.
+// readline, promptOutput, the history files, and the line discipline
+// play no part.
+type hostKeyLine struct {
+	in       io.Reader
+	out      io.Writer
+	outFd    int
+	termType string
+
+	// mu guards keys, hangUp, held, and ended: the driver's functions,
+	// the keys that came before them, and whether the input has ended.
+	mu     sync.Mutex
+	keys   func([]byte)
+	hangUp func()
+	held   []byte
+	ended  bool
+
+	// wake is the System's wake-up (SetWakeUp); hung, that the line has
+	// been hung up, after which output is thrown away.
+	wake atomic.Pointer[func()]
+	hung atomic.Bool
+}
+
+// newHostKeyLine returns the host terminal as a driven line whose keys
+// are read from in and whose output goes to out; outFd is out's file
+// descriptor, for the window's size, or -1. Its pump starts at once.
+func newHostKeyLine(in io.Reader, out io.Writer, outFd int) *hostKeyLine {
+	l := &hostKeyLine{in: in, out: out, outFd: outFd, termType: os.Getenv("TERM")}
+
+	go l.pump()
+
+	return l
+}
+
+// pump reads the keys until the input ends, pushing each run of them to
+// the driver.
+func (l *hostKeyLine) pump() {
+	buf := make([]byte, 4096)
+
+	for {
+		n, err := l.in.Read(buf)
+		if n > 0 {
+			l.deliver(bytes.Clone(buf[:n]))
+		}
+
+		if err != nil {
+			l.end()
+
+			return
+		}
+	}
+}
+
+// deliver gives keys to the driver, or holds them until it has a keys
+// function.
+func (l *hostKeyLine) deliver(keys []byte) {
+	l.mu.Lock()
+
+	push := l.keys
+	if push == nil {
+		l.held = append(l.held, keys...)
+	}
+
+	l.mu.Unlock()
+
+	if push != nil {
+		push(keys)
+	}
+
+	l.wakeUp()
+}
+
+// end is the end of the input: the line hangs up, and the driver is told.
+func (l *hostKeyLine) end() {
+	l.mu.Lock()
+	l.ended = true
+	hangUp := l.hangUp
+	l.mu.Unlock()
+
+	if hangUp != nil {
+		hangUp()
+	}
+
+	l.wakeUp()
+}
+
+// SetKeys gives the line its Terminal's key and hang-up handlers
+// (corevms.KeyLine), with the keys that came before, and the hang-up if
+// the input has already ended.
+func (l *hostKeyLine) SetKeys(keys func([]byte), hangUp func()) {
+	l.mu.Lock()
+	l.keys, l.hangUp = keys, hangUp
+	held, ended := l.held, l.ended
+	l.held = nil
+	l.mu.Unlock()
+
+	if len(held) > 0 && keys != nil {
+		keys(held)
+	}
+
+	if ended && hangUp != nil {
+		hangUp()
+	}
+}
+
+// Read is the end of the input: a driven terminal's keys come through
+// SetKeys's function, and nothing reads the line itself.
+func (l *hostKeyLine) Read([]byte) (int, error) { return 0, io.EOF }
+
+// Write sends p to the host's standard output, until the line hangs up.
+func (l *hostKeyLine) Write(p []byte) (int, error) {
+	if l.hung.Load() {
+		return len(p), nil
+	}
+
+	return l.out.Write(p)
+}
+
+// Size is the host terminal window's width and height, or 0, 0 when the
+// output isn't a terminal.
+func (l *hostKeyLine) Size() (columns, rows int) {
+	if l.outFd < 0 {
+		return 0, 0
+	}
+
+	w, h, err := term.GetSize(l.outFd)
+	if err != nil {
+		return 0, 0
+	}
+
+	return w, h
+}
+
+// Type is the host's TERM, or "".
+func (l *hostKeyLine) Type() string { return l.termType }
+
+// HangUp drops the line (the session that wrote it is over): output is
+// thrown away from now on, and the Terminal is told, as when the input
+// ends.
+func (l *hostKeyLine) HangUp() {
+	if l.hung.Swap(true) {
+		return
+	}
+
+	l.mu.Lock()
+	hangUp := l.hangUp
+	l.mu.Unlock()
+
+	if hangUp != nil {
+		hangUp()
+	}
+}
+
+// SetWakeUp gives the line the System's wake-up, called after keys come
+// and when the input ends.
+func (l *hostKeyLine) SetWakeUp(wake func()) {
+	if wake == nil {
+		l.wake.Store(nil)
+
+		return
+	}
+
+	l.wake.Store(&wake)
+}
+
+// wakeUp calls the wake-up, if there is one.
+func (l *hostKeyLine) wakeUp() {
+	if wake := l.wake.Load(); wake != nil {
+		(*wake)()
+	}
+}
+
+// hostKeyTerminal is the host terminal on fd set up for a multiuser
+// system's console: raw for the whole session (vmsTerminalMode, then
+// rawTerminal's mode, which keeps output processing on Unix; the Windows
+// console is raw already), read through a terminalInput that can stop for
+// a host program. It returns the line; lend, Console.LendTerminal's, which
+// gives a host program (EDIT, SPAWN/HOST) the terminal in the host's
+// ordinary mode and takes it back raw; and restore, which puts the
+// terminal back as govax found it. ok is false, with nothing changed,
+// when fd isn't a terminal.
+func hostKeyTerminal(fd int) (line *hostKeyLine, lend func(*exec.Cmd) error, restore func(), ok bool) {
+	restoreMode, hostMode, ok := vmsTerminalMode(fd)
+	if !ok {
+		return nil, nil, func() {}, false
+	}
+
+	makeRaw, restoreRaw := rawTerminal(fd)
+	if err := makeRaw(); err != nil {
+		restoreMode()
+
+		return nil, nil, func() {}, false
+	}
+
+	restore = func() {
+		_ = restoreRaw()
+		restoreMode()
+	}
+
+	keys := newTerminalInput(fd)
+	line = newHostKeyLine(keys, os.Stdout, int(os.Stdout.Fd()))
+
+	lend = func(cmd *exec.Cmd) error {
+		if cmd.Stdin == nil {
+			cmd.Stdin = os.Stdin
+		}
+
+		if cmd.Stdout == nil {
+			cmd.Stdout = os.Stdout
+		}
+
+		if cmd.Stderr == nil {
+			cmd.Stderr = os.Stderr
+		}
+
+		keys.pause()
+		defer keys.resume()
+
+		_ = restoreRaw()
+		back := hostMode()
+
+		defer func() {
+			back()
+			_ = makeRaw()
+		}()
+
+		return cmd.Run()
+	}
+
+	return line, lend, restore, true
+}

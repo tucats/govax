@@ -158,7 +158,8 @@ var (
 // (docs/planning/PHASE-144 - interactive processes.md, Decision 6):
 //
 //   - the interactive limit: the interactive jobs now, the console's not
-//     counted, at InteractiveLimit, is LOGIN-F-EXQUOTA;
+//     counted (process 1's in single-user govax, the operator's session
+//     in a multiuser system), at InteractiveLimit, is LOGIN-F-EXQUOTA;
 //   - the account's MAXJOBS, if not 0: its username's jobs (interactive,
 //     batch, and detached masters, process 1's among them) at it, is
 //     LOGIN-F-USEREXC;
@@ -182,7 +183,7 @@ func (sys *System) checkLimits(l *Login) error {
 			continue // not a job's master
 		}
 
-		if p.CreateFlags&prcINTER != 0 && env != sys.jobController() {
+		if p.CreateFlags&prcINTER != 0 && env != sys.jobController() && !sys.consoleSession(env) {
 			interactive++
 		}
 
@@ -215,9 +216,8 @@ func (sys *System) checkLimits(l *Login) error {
 // for a process table or S0 pool that is full). A refused login makes
 // nothing; the caller tells the line and hangs it up.
 func (sys *System) StartInteractive(line Line, l *Login, class JobClass) (*Environment, error) {
-	jc := sys.jobController()
-	if jc == nil {
-		return nil, vmserrors.ConditionError{Status: ssNoSlot, Text: "SYSTEM-F-NOSLOT, no PCB available"}
+	if sys.jobController() == nil {
+		return nil, errNoJobController
 	}
 
 	if err := sys.checkLimits(l); err != nil {
@@ -228,6 +228,52 @@ func (sys *System) StartInteractive(line Line, l *Login, class JobClass) (*Envir
 	if !ok {
 		return nil, errNoUnit
 	}
+
+	r := l.Record
+
+	return sys.startSession(line, l, class, unit, &InteractiveLogin{LGICMD: r.LGICMD, Device: r.Device, Directory: r.Directory})
+}
+
+// StartConsoleSession logs l in at the console's device (OPA0:) on line:
+// a multiuser system's operator's session (docs/planning/PHASE-145 - the
+// system loop.md, Decision 4), started at boot once process 1 has become
+// the job controller and given the console terminal up. It is
+// StartInteractive but for three things: the device is the console's,
+// not a unit; the login is local; and no limit is looked at, since the
+// operator logs in first and the interactive limit counts the users
+// besides the console (govax's own). home, when not nil, is the session's
+// home and login procedure in place of the account's: SYSTEM's, which the
+// console chooses as single-user govax's process 1 has it (a home with no
+// device or directory leaves the default directory as it is).
+func (sys *System) StartConsoleSession(line Line, l *Login, home *InteractiveLogin) (*Environment, error) {
+	if sys.jobController() == nil {
+		return nil, errNoJobController
+	}
+
+	console := sys.ConsoleDevice()
+	if _, taken := sys.terminals[console]; taken {
+		return nil, fmt.Errorf("the console, %s:, has a terminal already", console)
+	}
+
+	if home == nil {
+		r := l.Record
+		home = &InteractiveLogin{LGICMD: r.LGICMD, Device: r.Device, Directory: r.Directory}
+	}
+
+	return sys.startSession(line, l, JobLocal, console, home)
+}
+
+// errNoJobController is a login with no job controller to create its
+// process: a System whose process 1 is gone.
+var errNoJobController = vmserrors.ConditionError{Status: ssNoSlot, Text: "SYSTEM-F-NOSLOT, no PCB available"}
+
+// startSession is StartInteractive's and StartConsoleSession's common
+// part: the Terminal made for device on line, its device record given a
+// driven terminal's characteristics and the line's size, the process
+// created and logged in, and DCL given it as its CLI, with home its
+// SYS$LOGIN and login procedure.
+func (sys *System) startSession(line Line, l *Login, class JobClass, unit string, home *InteractiveLogin) (*Environment, error) {
+	jc := sys.jobController()
 
 	t := NewTerminalOn(unit, line)
 	sys.AddTerminal(t)
@@ -269,11 +315,7 @@ func (sys *System) StartInteractive(line Line, l *Login, class JobClass) (*Envir
 
 	child.session = t
 	child.Process.Job.Class = class
-
-	r := l.Record
-	child.Startup.CLI = &CLIStartup{Login: true, Interactive: &InteractiveLogin{
-		LGICMD: r.LGICMD, Device: r.Device, Directory: r.Directory,
-	}}
+	child.Startup.CLI = &CLIStartup{Login: true, Interactive: home}
 
 	return child, nil
 }
@@ -326,15 +368,31 @@ func (sys *System) completeInteractive(env *Environment) {
 	t.HangUp()
 }
 
+// consoleSession reports whether env is the operator's session, on the
+// console's device (StartConsoleSession).
+func (sys *System) consoleSession(env *Environment) bool {
+	return env.session != nil && env.session.device == sys.ConsoleDevice()
+}
+
 // removeTerminal takes t out of the System's table, and gives its unit's
-// record an idle unit's values again.
+// record an idle unit's values again. The console's record, STARTUP.COM's,
+// keeps its values, and only loses its owner.
 func (sys *System) removeTerminal(t *Terminal) {
 	if sys.terminals[t.device] != t {
 		return
 	}
 
 	delete(sys.terminals, t.device)
-	sys.idleUnit(t.device)
+
+	if t.device != sys.ConsoleDevice() {
+		sys.idleUnit(t.device)
+
+		return
+	}
+
+	if rec := t.record(); rec != nil {
+		rec.PID = 0
+	}
 }
 
 // statusError is st as an error whose text is its message, as env shows

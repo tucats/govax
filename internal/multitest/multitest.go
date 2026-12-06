@@ -317,6 +317,29 @@ func (s *System) Login(username string) (*Line, error) {
 	return l, nil
 }
 
+// LoginConsole logs username in at the console, OPA0, as a multiuser
+// govax logs its operator in (console.StartConsoleSession), on a driven
+// virtual line standing in for the host terminal: an 80 by 24 VT100. The
+// System must be in system mode, process 1 having given the console up.
+// Nothing runs until Run.
+func (s *System) LoginConsole(username string) (*Line, error) {
+	if !s.system {
+		return nil, fmt.Errorf("multitest: the console session is a system mode's (Options.System)")
+	}
+
+	vl := corevms.NewDrivenVirtualLine("VT100", 80, 24)
+
+	env, err := s.C.StartConsoleSession(vl, username, "")
+	if err != nil {
+		return nil, err
+	}
+
+	l := &Line{sys: s, line: vl, term: env.Terminal(), Env: env, since: s.C.Engine.InstructionCount()}
+	s.lines = append(s.lines, l)
+
+	return l, nil
+}
+
 // Type adds lines to l's script: each is typed, then Return, when the
 // terminal reads a line. A line may hold control characters ("\x1a" is
 // Ctrl/Z), which are typed as they are, with no Return after a line that

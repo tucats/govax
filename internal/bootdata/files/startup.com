@@ -139,17 +139,21 @@ $ print " "
 $!
 $! Create devices
 $!
+$! The console terminal, under the name TT translates to: TTA0 in
+$! single-user govax, OPA0 in a multiuser system.
 $! (201588743 is 0C040007 hex: REC, CCL, TRM, AVL, IDV, ODV, a terminal's
 $! DEVCHAR; 65540 is [1,4], SYSTEM's UIC, the owner VMS 7.1 showed TTA0:.)
-$ define/device tta0/devclass=term/devtype=vt100/devbufsiz=80/devchar=201588743/ownuic=65540
+$ console_device = f$trnlnm("TT") - "_" - ":"
+$ define/device 'console_device'/devclass=term/devtype=vt100/devbufsiz=80/devchar=201588743/ownuic=65540
+$ delete/symbol console_device
 $!
 $! The null device: writes are discarded and reads are at end of file.
 $!
 $! (202702849 is 0C150001 hex, the DEVCHAR VMS 7.1 gives NLA0:.)
 $ define/device nla0/devclass=mailbox/devtype=null/devchar=202702849/ownuic=65537/devbufsiz=512
 $!
-$! TT (TTA0:) and SYS$INPUT/OUTPUT/ERROR/COMMAND (the terminal as
-$! process-permanent files, _GOVAX$TTA0:) are predefined.
+$! TT (the console, TTA0: or OPA0:) and SYS$INPUT/OUTPUT/ERROR/COMMAND
+$! (the terminal as process-permanent files, _GOVAX$TTA0:) are predefined.
 $!
 $! Last, the site-specific startup: your own commands, in a file govax
 $! creates once and never replaces.

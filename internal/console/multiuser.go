@@ -1,0 +1,82 @@
+package console
+
+import (
+	"fmt"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/uaf"
+)
+
+// A multiuser system's console (docs/planning/PHASE-145 - the system
+// loop.md, Decisions 3 and 4). Once it has booted, process 1 becomes the
+// job controller, JOB_CONTROL, and gives up the console terminal; the
+// operator's session is then an interactive process on the console's
+// device, OPA0:, like any other user's, and the system loop (RunSystem)
+// steps the machine.
+
+// jobControllerName is process 1's name in a multiuser system, as VMS
+// names the job controller.
+const jobControllerName = "JOB_CONTROL"
+
+// BecomeJobController makes process 1 a multiuser system's job
+// controller, after boot (docs/planning/PHASE-145 - the system loop.md,
+// Decision 3): it is renamed JOB_CONTROL and gives up the console
+// terminal, which the operator's session takes. It keeps the identity
+// boot gave it, SYSTEM's, with no login recorded: a login would be
+// counted in SYSTEM's account, whose own last-login lines the operator
+// then reads. It still owns what is the system's (the batch jobs it
+// starts, the interactive processes it creates, the mounts, the page
+// file). The system loop (RunSystem) then parks it.
+func (c *Console) BecomeJobController() error {
+	if c.RTL == nil {
+		return fmt.Errorf("there is no system to control")
+	}
+
+	if st := c.RTL.BecomeJobController(jobControllerName); st&1 == 0 {
+		return fmt.Errorf("process 1 can't be named %s: %s", jobControllerName, c.RTL.StatusText(st))
+	}
+
+	return nil
+}
+
+// StartConsoleSession starts the operator's session on line, at the
+// console's device: username's login (BeginLogin; its password was
+// checked before boot), its home chosen as LogIn chooses process 1's in
+// single-user govax (systemHome, the configured default volume's
+// directory, for SYSTEM; else SYSTEM's own home when it is there, else
+// the default volume's directory, else none), and its process created
+// by the job controller (corevms's StartConsoleSession). Nothing runs
+// until the system loop does.
+func (c *Console) StartConsoleSession(line corevms.Line, username, systemHome string) (*corevms.Environment, error) {
+	if c.RTL == nil {
+		return nil, fmt.Errorf("there is no system to log in to")
+	}
+
+	sys := c.RTL.System
+
+	l, err := sys.BeginLogin(username, true)
+	if err != nil {
+		return nil, err
+	}
+
+	var home *corevms.InteractiveLogin
+
+	if l.Record.Username == uaf.SystemRecord().Username {
+		device, directory := l.Record.Device, l.Record.Directory
+
+		if systemHome != "" {
+			device, directory = splitHome(systemHome)
+		}
+
+		if !c.HomeExists(device, directory) {
+			var ok bool
+			if device, directory, ok = c.VolumeDefault(); !ok {
+				device, directory = "", "" // no home, as LogIn leaves the host's directory
+			}
+		}
+
+		home = &corevms.InteractiveLogin{LGICMD: l.Record.LGICMD, Device: device, Directory: directory}
+	}
+
+	return sys.StartConsoleSession(line, l, home)
+}
