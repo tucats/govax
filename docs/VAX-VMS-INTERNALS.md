@@ -2643,20 +2643,28 @@ choice: 3 for a wakeup or a resource, and 2, an I/O completion's, for an
 event flag.
 
 **Idling.** When no process is computable, VMS runs its null process
-until an interrupt makes one so. In govax the only thing that can end a
-wait without an instruction running is time, so `System.idle`
-(`corevms/idle.go`) moves time to the next timer due in any process
-(`Engine.IdleUntil`: a jump in quantum mode, a sleep in hardware-clock
-mode), expires it, tests the waiters, and repeats, up to 64 timers. With
-no timer pending, it waits a little in the host for a terminal line, or
-for a wait on the host's time (DCL's WAIT, and process 1 lending the CPU:
+until an interrupt makes one so. In govax a wait ends without an
+instruction running in two ways: time passes, or something outside the
+machine happens (a key typed, a line hung up, a terminal's output sent,
+a host program ending). Each of the latter raises the System's
+*wake-up* (`System.Wake`), a channel any goroutine may signal. What
+`System.idle` (`corevms/idle.go`) does with them depends on the clock.
+
+With the host's clock (the interactive console's), it waits in one
+place: a select on the wake-up and on a timer set for the next timer due
+in any process, for 50 milliseconds at most. After each wake it tests the
+waits; after the whole 50, every waiter is made to try its wait again
+(`retryWaiters`), spinning once on its XFC, which keeps Ctrl/C and the
+run's limits working. So an idle machine runs its waiters' tries at most
+20 times a second, and the waiting is nobody's CPU time.
+
+With the instruction-count clock, where time is counted in instructions,
+it moves time to the next timer due (`Engine.IdleUntil`'s jump), expires
+it, tests the waiters, and repeats, up to 64 timers. With no timer
+pending, it waits a little in the host for a terminal line, or for a
+wait on the host's time (DCL's WAIT, and process 1 lending the CPU:
 7.12), testing the waits every 2 milliseconds for up to 50; after that,
-every waiter is made to try again (`retryWaiters`), spinning on its XFC as
-a lone process would, which keeps Ctrl/C and the run's limits working.
-With the host's clock, and nothing at all due (a process hibernating
-with no other to wake it), the host sleeps 2 milliseconds before each
-round of tries (`idleNap`), so that the tries don't become the waiting
-process's CPU time.
+every waiter tries again at once.
 
 **CPU time and the null process.** On VMS the clock interrupt, every 10
 milliseconds, adds a tick to the CPU time of the process it interrupted,

@@ -332,6 +332,8 @@ func (s *attentionStdin) ctrlC() {
 		e.AttentionKey(cpu.AttentionCtrlC)
 	}
 
+	// A machine waiting idle on the host's clock looks at once.
+	s.wakeUp()
 	s.interruptRead()
 }
 
@@ -367,6 +369,7 @@ func (s *attentionStdin) ctrlY(echo bool) {
 		e.AttentionKey(cpu.AttentionCtrlY)
 	}
 
+	s.wakeUp()
 	s.interruptRead()
 }
 

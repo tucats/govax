@@ -272,9 +272,17 @@ type System struct {
 	// by the look that offers it (offerInterrupts).
 	interruptNoted atomic.Bool
 
-	// wakeup is signalled (Wake) when a line has keys or hangs up, or an
-	// interrupt key is typed, for the idle wait (waitForTerminalInput).
+	// wakeup is signalled (Wake) when something outside the machine may
+	// have ended a wait: a line has keys or hangs up, a driven terminal's
+	// output drains, an interrupt key is typed, a host program ends. The
+	// idle wait on the host's clock (idle.go's idleHost) and the wait for
+	// a key on the instruction-count clock (waitForTerminalInput) select
+	// on it.
 	wakeup chan struct{}
+
+	// idleRetries counts the idle loop's rounds of retryWaiters, for
+	// tests that hold an idle system to its rate (IdleRetries).
+	idleRetries atomic.Uint64
 
 	// TerminalAttention, if set, is offered an interrupt key typed at a
 	// terminal t (Terminal.Interrupt): it returns true if something took

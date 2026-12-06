@@ -267,6 +267,8 @@ func (sys *System) wakeWaiters() bool {
 // the scheduler, between instructions where CTRL/C and the run's limits
 // are checked.
 func (sys *System) retryWaiters() {
+	sys.idleRetries.Add(1)
+
 	for _, env := range sys.procs.slots {
 		if env != nil && env.waiting != nil && !env.suspended {
 			env.endWait(sched.ClassNull)

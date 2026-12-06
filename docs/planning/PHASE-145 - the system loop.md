@@ -602,7 +602,7 @@ is one commit, tested, with the docs it touches.
    the list of waits that only a retry ends, each given an `over` or a
    wake-up; a test on the instruction-count clock showing that nothing
    moves, and one on the host's clock counting the retries of an idle
-   system.
+   system. (done 2026-12-06)
 3. **`RunSystem`** (D.2, D.9). `System.Park`; the loop in dclshell; the
    harness's `Options.System` and its `Run` over the loop; Phase 144's
    harness tests run in both harness modes.
@@ -672,8 +672,7 @@ it.
 
 ## Where things stand
 
-Subtask 1, the survey, is done and reviewed (2026-12-06). Next: subtask 2,
-wake-ups and the idle wait.
+Subtasks 1 and 2 are done (2026-12-06). Next: subtask 3, `RunSystem`.
 
 ## Progress log
 
@@ -708,3 +707,31 @@ wake-ups and the idle wait.
   without a terminal is refused, a headless system carried forward to
   Phase 147; "log out n users" counts the operator; an image linked
   /DEBUG runs without the debugger until Phase 149. Subtask 1 done.
+- **2026-12-06** — Subtask 2, wake-ups and the idle wait. On the host's
+  clock `idle` now waits in one place (`idleHost`): a select on the
+  wake-up and a timer for the next timer due, 50 ms at most in all,
+  testing the waits after each wake, then one round of `retryWaiters`.
+  `idleNap` is gone; `hostWait` and `waitForTerminalInput` serve the
+  instruction-count clock alone, whose path is unchanged (a test runs it
+  100 times: one retry a call, no host wait, the clock standing). New
+  wake-ups: Ctrl/C and Ctrl/Y at the console (the engine's attention key
+  had none, so the wait would have run out its 50 ms), and a
+  SPAWN/HOST/NOWAIT program's end. The drain already raised the wake-up
+  when the queue fell below its low-water mark, and a write held by a
+  started read is released by a key, which raises it, so no drain change
+  was needed. The shutdown's wake-up comes with subtask 8. The waits that
+  only a retry ended, surveyed: every `waitOn` caller's test changes
+  either inside the machine (event flags, mailboxes, locks, $HIBER,
+  I/O completion, a subprocess's deletion, the job controller's
+  requests: tested at each choice), or by time (DCL's WAIT and
+  SYNCHRONIZE in a session, LBR$OPEN's retry, a timed read, a lock's
+  deadlock check: each has a deadline in `nextTimer`), or by the host
+  through a wake-up (keys, hang-ups, the drain). Process 1's lending in
+  single-user govax ends as soon as no other process is computable, so
+  its line's arrival needs no wake-up of its own. No wait was found that
+  only a retry ends, so none needed an `over` added. A test on the host's
+  clock holds a hibernating process to at most one retry per 50 ms, and
+  others show a wake-up and a timer each ending the wait at once.
+  Found on the way: Phase 143's rename of MANUAL.md changed a comment
+  in `testdata/fortran/average.for`, which moved `TestNoF90Unchanged`'s
+  digests; the baseline was refreshed in a commit of its own.

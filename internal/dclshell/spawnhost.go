@@ -399,7 +399,21 @@ func (c *Interpreter) startHost(cmd *exec.Cmd, command string, finish func() err
 		return vmserrors.New(vmserrors.VAX_HOSTCMD, command, err.Error())
 	}
 
-	go func() { job.done <- cmd.Wait() }()
+	// The program's end raises the System's wake-up, so that a machine
+	// waiting idle on the host's clock looks again (the system loop polls
+	// the host programs between its runs).
+	var wake func()
+	if c.RTL != nil {
+		wake = c.RTL.System.Wake
+	}
+
+	go func() {
+		job.done <- cmd.Wait()
+
+		if wake != nil {
+			wake()
+		}
+	}()
 
 	c.hostJobs = append(c.hostJobs, job)
 
