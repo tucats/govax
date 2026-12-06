@@ -374,6 +374,13 @@ func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Owners
 		if opts.Label == "" {
 			opts.Label = unit
 		}
+
+		// The label becomes the volume's and its DISK$label logical
+		// name, so it must be a name: a colon typed after it, as after
+		// a device, would make DISK$PROJECT:.
+		if !validVolumeLabel(opts.Label) {
+			return vmserrors.New(vmserrors.VAX_RAMLABEL, opts.Label)
+		}
 	}
 
 	if err := c.Mounts.MountMemoryAs(unit, write, opts, o); err != nil {
@@ -398,4 +405,26 @@ func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Owners
 	}
 
 	return nil
+}
+
+// validVolumeLabel reports whether label can be a new RAM disk volume's
+// label: 1 to 12 characters (a Files-11 disk's limit, the DCL
+// Dictionary's MOUNT), each a letter, a digit, a dollar sign, an
+// underscore, or a hyphen, so that DISK$label is a logical name that can
+// be typed. The character set is govax's choice: VMS's MOUNT doesn't make
+// volumes, and its INITIALIZE takes any ANSI character.
+func validVolumeLabel(label string) bool {
+	if label == "" || len(label) > 12 {
+		return false
+	}
+
+	for _, r := range label {
+		switch {
+		case r >= 'A' && r <= 'Z', r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '$', r == '_', r == '-':
+		default:
+			return false
+		}
+	}
+
+	return true
 }

@@ -101,6 +101,10 @@ func TestRAMDisk(t *testing.T) {
 		{"DEFINE/DEVICE MDA3 /MAXBLOCK=1000 /VOLNAME=THIRD", "%VAX-I-RAMDISK, _MDA3: defined, 1000 blocks"},
 		{"DEFINE/DEVICE MDA /MAXBLOCK=1000", "%VAX-I-RAMDISK, _MDA1: defined, 1000 blocks"},
 		{"MOUNT/NOWRITE MDA1:", "%VAX-W-RAMNOWRITE, _MDA1: has no volume yet; its first mount must be writable"},
+		// A new volume's label must be a name: a colon typed after it, as
+		// after a device, isn't part of one, nor is a thirteenth character.
+		{"MOUNT MDA1: PROJECT:", "%VAX-E-RAMLABEL, PROJECT: is not a volume label: give 1 to 12 letters, digits, $, _, or -"},
+		{"MOUNT MDA1: THIRTEENCHARS", "%VAX-E-RAMLABEL, THIRTEENCHARS is not a volume label: give 1 to 12 letters, digits, $, _, or -"},
 		{"MOUNT MDA", "%MOUNT-I-MOUNTED, MDA1 mounted on _MDA1:"},
 		{"MOUNT MDA", "%MOUNT-I-MOUNTED, THIRD mounted on _MDA3:"},
 		{"MOUNT MDA", "%SYSTEM-W-NOSUCHDEV, no such device available"},

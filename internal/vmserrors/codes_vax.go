@@ -171,6 +171,11 @@ const (
 	// internal/dclcmd: a user's RAM disks over the user's quota (docs/
 	// planning/PHASE-148 - volumes among users.md, Decision 10).
 	vaxRAMQuota
+
+	// internal/dclcmd: a RAM disk's first mount given a label that can't
+	// be one (docs/planning/PHASE-148 - volumes among users.md, the
+	// author's hands-on check).
+	vaxRAMLabel
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -413,6 +418,13 @@ const (
 	// DEFINE/DEVICE that would take the user's RAM disks past
 	// vax.ramdisk.user.
 	VAX_RAMQUOTA = VAXFacility<<FacilityPosition | vaxRAMQuota<<MessagePosition | StatusError
+
+	// VAX_RAMLABEL is a RAM disk's first MOUNT, which makes its volume,
+	// given a label that isn't 1 to 12 letters, digits, dollar signs,
+	// underscores, or hyphens: "PROJECT:", with a colon typed after it,
+	// say, which would make the volume PROJECT: and its logical name
+	// DISK$PROJECT:.
+	VAX_RAMLABEL = VAXFacility<<FacilityPosition | vaxRAMLabel<<MessagePosition | StatusError
 )
 
 func init() {
@@ -540,6 +552,7 @@ func init() {
 	DefineMessage(VAX_NOTMULTI, VAXFacility, "NOTMULTI", "!S is not available in multiuser mode")
 	DefineMessage(VAX_NOTOPER, VAXFacility, "NOTOPER", "!S is the operator's: give it at the console")
 	DefineMessage(VAX_NOTREMOTE, VAXFacility, "NOTREMOTE", "!S is not available on a remote terminal")
+	DefineMessage(VAX_RAMLABEL, VAXFacility, "RAMLABEL", "!S is not a volume label: give 1 to 12 letters, digits, $, _, or -")
 	DefineMessage(VAX_ALLOCVAX, VAXFacility, "ALLOCVAX", "Allocating initial VAX")
 	DefineMessage(VAX_READLINE, VAXFacility, "READLINE", "Initializing readline")
 }

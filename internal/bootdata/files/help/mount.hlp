@@ -37,7 +37,9 @@
 
    For a RAM disk, the second parameter is the volume's label, not a
    file.  Its first mount gives the disk a new, empty volume with this
-   label (or DEFINE/DEVICE's /VOLNAME, or the device's name).  A later
+   label (or DEFINE/DEVICE's /VOLNAME, or the device's name), which must
+   be 1 to 12 letters, digits, $, _, or - (%VAX-E-RAMLABEL): don't type
+   a colon after it, as you would after a device.  A later
    mount finds the volume as the last DISMOUNT left it, and a label
    given must be the volume's (%MOUNT-F-INCVOLLABEL); with none, the
    volume mounts whatever its label.
