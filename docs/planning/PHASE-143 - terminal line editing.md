@@ -796,6 +796,9 @@ Carried forward:
   multiuser console is driven, USERS-GUIDE.md's "Line editing" and SET
   TERMINAL, and HELP KEYS and SET TERMINAL, say that its terminals edit
   as VMS does, in place of "the planned multiuser system".
+  *(Resolved in Phase 144: DCL on a driven terminal, the four probe
+  findings (its D.8, subtask 6), and SET CONTROL=T (subtask 7). The
+  documents' wording is Phase 145's subtask 10.)*
 - **To Phase 147**: the output queue's water marks measured on a slow
   line (SSH), as subtask 5 could not.
 - **To Phase 150**: Ctrl/T's status line (`System.TerminalStatus`),

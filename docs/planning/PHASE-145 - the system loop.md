@@ -625,7 +625,11 @@ is one commit, tested, with the docs it touches.
     role), USERS-GUIDE.md (`--multiuser` and its keys, the console in
     multiuser mode, shutting down, making room for users), HELP
     CONFIGURATION KEYS, DEVIATIONS.md for what is unconfirmed, PLAN.md's
-    summary. Each follows `docs/planning/STYLE-GUIDE.md`.
+    summary. From Phase 143: USERS-GUIDE.md's SET TERMINAL (where it says
+    "multiuser system will be") and HELP SET TERMINAL ("as the
+    multiuser system's terminals") say that the multiuser console and
+    sessions are driven terminals, now that they are; so do "Line
+    editing" and HELP KEYS where they describe the console. Each follows `docs/planning/STYLE-GUIDE.md`.
 
 ## Tests
 
