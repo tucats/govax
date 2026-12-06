@@ -132,6 +132,12 @@ USERS-GUIDE.md describes how to run a multiuser system and how to connect to it.
    at the start of the session?
 4. On Windows, is EDIT on a remote terminal left out (Phase 141, Future
    work), and how is that reported?
+5. A headless system (carried forward from Phase 145, D.5 and its
+   review): `govax --multiuser port` with standard input that is not a
+   terminal, with no console session and ended only by a signal, for a
+   server started in the background. Phase 145 refuses it; this phase
+   decides how it starts, where its messages go, and how it is
+   documented.
 
 ## Hands-on checks by the author
 
