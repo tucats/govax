@@ -40,6 +40,11 @@ TTQIO's lines, after each read:
 
     #R id Q=qio-status ST=iosb-status N=count T=terminator S=its-size D=bytes [W=write-status E=0|1]
     #T id N=type-ahead-count C=first-character
+    #X id N=count T=terminator S=its-size D=bytes
+
+A `#X` line is keys left over from the case before, which TTQIO takes
+(unechoed, unedited) before each case's read, so that a key VMS treats
+otherwise than the script expects stays in its own case.
 
 ## Running it
 

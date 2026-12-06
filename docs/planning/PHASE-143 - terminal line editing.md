@@ -1050,3 +1050,16 @@ designed); govax's console isn't driven, so its echoes there mean nothing.
 It found `SET TERMINAL/OVERSTRIKE` missing: the DCL Dictionary's opposite
 of /INSERT, now in `dclcmd.TerminalSwitches`, the grammar, and HELP, and
 in the SET TERMINAL test.
+
+**2026-12-05 — the probe's first run** on the author's simh VAX, which
+runs OpenVMS V7.1 (not 7.3). Cases S00 to H02 and R01 to R05 ran clean
+(A06 skipped: Ctrl/E). In R05, an `IO$M_NOFILTR` read ended at DEL (its
+terminator DEL), so the rest of R05's keys went to R06's read, and each
+later case's keys to the read after its own, until the script stopped at
+R06. Two findings from it already: an `IO$M_ESCAPE` read with line
+editing on took Left as an editing key, not a terminator; and
+`IO$_TTYREADALL` took Ctrl/Y as data, echoed `^Y`. TTQIO (V1.1) now
+waits a second before each case and takes the keys left over, logged as
+`#X` lines, so a key taken otherwise than expected stays in its case;
+the program's cases are to be run again (`--start I00`), the log
+appended. The first run's log stays in `vax/tt143.raw` with the second.

@@ -1,5 +1,5 @@
 	.TITLE	TTQIO	Phase 143 probe: terminal $QIO reads
-	.IDENT	/V1.0/
+	.IDENT	/V1.1/
 
 ; TTQIO makes the terminal reads of the Phase 143 probe
 ; (docs/planning/PHASE-143 - terminal line editing.md, subtask 8): one
@@ -14,6 +14,14 @@
 ; writes the type-ahead count IO$M_TYPEAHDCNT gives:
 ;
 ;	#T id N=count C=first-character
+;
+; Before each case, TTQIO waits a second and takes what is left of the
+; keys typed for the case before, with a timed read of no time that
+; neither echoes nor edits, so that a key VMS takes otherwise than the
+; script expects stays in its own case. What it takes, if anything, it
+; writes as
+;
+;	#X id N=count T=terminator S=its-size D=bytes
 ;
 ; A read with F_ASYNCW is a $QIO with a prompt; TTQIO waits 3 seconds
 ; (the driver types part of a line, or nothing), starts a $QIO write of
@@ -109,6 +117,7 @@ MASKCD:	.LONG	0, ^X00002010		; Return and Ctrl/D
 
 TTNAME:	.ASCID	/TT:/
 DELTXT:	.ASCID	/0 00:00:03.00/
+DELTXT1: .ASCID	/0 00:00:01.00/
 WMSG:	.ASCII	/WRITTEN/
 WMSGLEN	= .-WMSG
 
@@ -118,6 +127,7 @@ FMTBYTE: .ASCID	/!XB /
 FMTTAH:	.ASCID	/#T !AC N=!UW C=!XB/
 FMTWRT:	.ASCID	/ W=!XW E=!UL/
 FMTDONE: .ASCID	/@@ DONE/
+FMTLEFT: .ASCID	/#X !AC N=!UW T=!XB S=!UB D=/
 
 	.ALIGN	LONG
 CHAN:	.BLKW	1
@@ -126,6 +136,7 @@ IOSB:	.BLKQ	1
 WIOSB:	.BLKQ	1
 OIOSB:	.BLKQ	1
 DELTA:	.BLKQ	1
+DELTA1:	.BLKQ	1
 TAH:	.BLKQ	1
 CHARS:	.BLKL	3			; IO$_SENSEMODE's 12 bytes
 SAVED2:	.BLKL	1			; the extended characteristics saved
@@ -150,6 +161,7 @@ OUTLEN:	.BLKW	1
 	.ALIGN	LONG
 REMD:	.BLKL	2			; the rest of OUT, a descriptor
 BUF:	.BLKB	BUFLEN+8
+XBUF:	.BLKB	BUFLEN+8
 OUT:	.BLKB	256
 OUTMAX	= 250
 
@@ -160,6 +172,7 @@ OUTMAX	= 250
 	BLBS	R0, 1$
 	BRW	EXIT
 1$:	$BINTIM_S TIMBUF=DELTXT, TIMADR=DELTA
+	$BINTIM_S TIMBUF=DELTXT1, TIMADR=DELTA1
 	MOVAL	CASES, R11
 
 NEXT:	TSTL	(R11)
@@ -180,6 +193,7 @@ NEXT:	TSTL	(R11)
 	CLRQ	WIOSB
 	CLRL	WEARLY
 	MOVC5	#0, (SP), #0, #BUFLEN+8, BUF
+	BSBW	LEFTOVER
 
 	BBC	#F_MARK, R10, 4$
 	CLRL	POS
@@ -246,13 +260,8 @@ REPORT:	BBC	#F_EDOFF, R10, 9$
 	BLEQ	10$
 	MOVL	#BUFLEN, R9
 10$:	MOVAB	BUF, R8
-11$:	SOBGEQ	R9, 12$
-	BRB	13$
-12$:	MOVZBL	(R8)+, ARG1
-	MOVAQ	FMTBYTE, R2
-	BSBW	APPEND
-	BRB	11$
-13$:	BBC	#F_ASYNCW, R10, 14$
+	BSBW	HEXBYTES
+	BBC	#F_ASYNCW, R10, 14$
 	MOVZWL	WIOSB, ARG1
 	MOVL	WEARLY, ARG2
 	MOVAQ	FMTWRT, R2
@@ -269,11 +278,20 @@ DONE:	CLRL	POS
 EXIT:	$EXIT_S	R0
 
 ; APPEND formats with the control string R2 describes, and ARG1 to ARG3,
-; onto the end of the line in OUT. APPEND6 takes ARG1 to ARG5 and NBYTES.
+; onto the end of the line in OUT. APPEND4 takes ARG1 to ARG4; APPEND6
+; takes ARG1 to ARG5 and NBYTES.
 APPEND:	SUBL3	POS, #OUTMAX, REMD
 	ADDL3	POS, #OUT, REMD+4
 	$FAO_S	CTRSTR=(R2), OUTLEN=OUTLEN, OUTBUF=REMD, -
 		P1=ARG1, P2=ARG2, P3=ARG3
+	MOVZWL	OUTLEN, R0
+	ADDL2	R0, POS
+	RSB
+
+APPEND4: SUBL3	POS, #OUTMAX, REMD
+	ADDL3	POS, #OUT, REMD+4
+	$FAO_S	CTRSTR=(R2), OUTLEN=OUTLEN, OUTBUF=REMD, -
+		P1=ARG1, P2=ARG2, P3=ARG3, P4=ARG4
 	MOVZWL	OUTLEN, R0
 	ADDL2	R0, POS
 	RSB
@@ -290,6 +308,46 @@ APPEND6: SUBL3	POS, #OUTMAX, REMD
 EMIT:	$QIOW_S	CHAN=CHAN, FUNC=#IO$_WRITEVBLK, IOSB=OIOSB, -
 		P1=OUT, P2=POS, P4=#^X20
 	RSB
+
+; HEXBYTES appends R9 bytes from R8, in hex.
+HEXBYTES:
+1$:	SOBGEQ	R9, 2$
+	RSB
+2$:	MOVZBL	(R8)+, ARG1
+	MOVAQ	FMTBYTE, R2
+	BSBW	APPEND
+	BRB	1$
+
+; LEFTOVER waits a second, then takes the keys left in the type-ahead
+; (this file's opening comment), at most 8 reads of them.
+LEFTOVER:
+	$SCHDWK_S DAYTIM=DELTA1
+	$HIBER_S
+	MOVL	#8, R6
+1$:	CLRQ	OIOSB
+	$QIOW_S	CHAN=CHAN, FUNC=#<IO$_TTYREADALL!IO$M_TIMED!IO$M_NOECHO>, -
+		IOSB=OIOSB, P1=XBUF, P2=#BUFLEN, P3=#0
+	MOVZWL	OIOSB+2, R9
+	MOVZWL	OIOSB+6, R0
+	ADDL2	R0, R9
+	BEQL	2$
+	CLRL	POS
+	MOVL	CURID, ARG1
+	MOVZWL	OIOSB+2, ARG2
+	MOVZBL	OIOSB+4, ARG3
+	MOVZWL	OIOSB+6, ARG4
+	MOVAQ	FMTLEFT, R2
+	BSBW	APPEND4
+	CMPL	R9, #BUFLEN
+	BLEQ	3$
+	MOVL	#BUFLEN, R9
+3$:	MOVAB	XBUF, R8
+	BSBW	HEXBYTES
+	BSBW	EMIT
+	DECL	R6
+	BEQL	2$
+	BRW	1$
+2$:	RSB
 
 ; WAIT3 waits 3 seconds.
 WAIT3:	$SCHDWK_S DAYTIM=DELTA
