@@ -2971,6 +2971,53 @@ LOGINOUT's CLI also echoes each command it reads from a file or a
 mailbox (DCL's verify, on for a job that isn't interactive) and writes
 LOGOUT's report when it ends, as VMS's did when a probe asked.
 
+**A long command gives the CPU up.** A DCL command is Go code that runs
+while the engine stands still in the shim, so nothing else runs until
+it returns. On VMS a long COPY is an image, and its quantum ends like
+any other's. govax gets the same effect from yield points: places in a
+long command's loops where it may stop for a while (`dclcmd.Context`'s
+`Yield`, which RMS's own loops reach through `rms.Session.Yielding`). At
+a yield point, `Interpreter.CommandYield` gives the CPU up if another
+process is computable and the command has run for a slice,
+`vax.command.slice` milliseconds of the host's time (on the
+instruction-count clock, every 64th yield point, so that a run is the
+same every time). A subprocess's DCL hands back the same `yieldCommand`
+it hands back after a command, and process 1 lends the CPU (7.12). The
+yield goes through the scheduler's ordinary choice, so a boosted
+process loses a priority each time, as at a quantum's end. Three rules
+keep a yield safe:
+
+- **What the command holds may change meanwhile.** Another process may
+  write the same directory, so a loop that holds an open directory
+  reads it again after a yield that gave the CPU up
+  (`reopenDirectory`). The volume's bitmaps are shared among all of its
+  users, so they need nothing.
+- **A deletion unwinds the command.** If the process is deleted while
+  it has given the CPU up, the hand-back unwinds the interpreter
+  (`errCLIAborted`) through the command's deferred calls, which release
+  its claims and close its files.
+- **A Ctrl/Y waits.** It is noted and acted on when the command ends,
+  as for any DCL command.
+
+**A compile runs beside the machine.** A compile is almost all
+computation that touches nothing of the machine's, and a yield point
+can't split it. So FORTRAN and PLI run the compiler and the MACRO
+assembler on a goroutine of their own, the *work*
+(`Interpreter.CommandOffload`, `dclshell/offload.go`), while the process
+waits in LEF and the machine runs the others. When the work needs a
+file (an `INCLUDE`, a module from a text library, the system macro
+library), it asks for the *baton*: the call is handed to the process's
+own DCL goroutine, which runs it when the process next has the CPU, so
+RMS only ever runs where it always has. A subprocess's DCL waits by
+handing back `yieldOffload`, whose shim waits with `WaitUntil` until
+the work is done or has a call; process 1 lends the CPU with the same
+test. The work's host time is charged to no process, as no DCL
+command's is. If the process is deleted meanwhile, its DCL unwinds and
+the work is abandoned: its next call for the baton fails without
+running anything. Offloading needs the host's clock, since the work's
+speed is the host's; on the instruction-count clock the compile runs
+inline, as any command does.
+
 ### 7.12 The terminal, and lending the CPU
 
 Every process reads a terminal. In single-user govax, every process
@@ -3517,6 +3564,25 @@ the operator's included, gets `%VAX-E-NOTMULTI` for them
 (`ProcessOneOnly` asks `Interpreter.Multiuser`, which asks whether
 process 1 is the job controller).
 
+**Some commands are the operator's.** SET DEBUG, PRINT, SET RADIX, and
+SET EDITOR change govax itself or read what is every user's (PRINT can
+read any address in kernel mode). DCL's dispatch refuses them with
+`%VAX-E-NOTOPER` in every session but the console session
+(`Interpreter.OperatorOnly`, `dclshell/operator.go`;
+`Environment.IsConsoleSession`). SET VERBOSE becomes each session's
+own, kept in its Shell rather than the Machine.
+
+**The host is the operator's too.** The system turns
+`System.HostRequiresSYSPRV` on as process 1 becomes the job controller,
+so a host file or program needs SYSPRV, whatever the configuration
+says. A host program runs at the host's terminal, so SPAWN/HOST and
+EDIT are refused with `%VAX-E-NOTREMOTE` at any terminal but the
+console (`Interpreter.Remote`). A SPAWN/HOST/NOWAIT program belongs to
+the DCL that started it (its Shell): only that DCL polls it and shows
+its output, and the program is killed when that process logs out or is
+deleted (`endShellHostJobs`). The system loop's own poll runs with
+process 1's Shell, and so finds only process 1's programs.
+
 **Room for the sessions.** Before the loop starts, `checkCapacity`
 checks that the free pages of the S0 pool (5.5) hold a session for each
 of `vax.multiuser.maxusers` users and the console. A session is what a
@@ -3567,6 +3633,10 @@ console session runs on a virtual line named OPA0.
   current process's.
 - **No automatic priority or quantum adjustment** beyond the boosts and
   their decay; no IOTA charge for each wait.
+- **DCL's commands are Go, not images** (7.11). A long one gives the
+  CPU up at yield points, each slice of `vax.command.slice` counting as
+  a quantum, and a compile runs on the host beside the machine. Neither
+  is charged to the process as CPU time.
 - **The process header, the PCB, the JIB, and the AST queue are in Go**
   (but for the hardware PCB, in a page of its own), so a privileged
   program reading VMS's structures directly finds nothing.

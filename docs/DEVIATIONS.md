@@ -2663,7 +2663,39 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **The refused commands** (`%VAX-E-NOTMULTI`): ASM, DEBUG, INITIALIZE/MEMORY,
     INITIALIZE/VAX, SET QUANTUM, RUN/DEBUG, in every session until Phases 146 and 149
     decide which belong to the operator. An image linked /DEBUG runs without the debugger.
+    *(Phase 146 decided the others, below; these stay refused until Phase 149.)*
   - **The capacity check** counts a session as a new process's S0 pages and one more for
     its CLI, and refuses to start when the users and the console don't fit.
 - **Status**: open.
 
+### [Phase 146] Commands in Go in a multiuser system
+
+- **Where**: `internal/dclshell/cmdyield.go`, `offload.go`, `operator.go`, `sessionio.go`,
+  `spawnhost.go`; `internal/rms/yield.go`; `internal/console/multiuser.go`;
+  `internal/corevms/interactive.go` (`startLogin`). The phase's decisions are
+  `docs/planning/PHASE-146 - commands in Go.md`.
+- **What**: the rules below are govax's choices. On VMS these commands are images, which
+  the scheduler shares the CPU among as it does any image; govax's are Go code, which runs
+  while the machine stands still. No probe could run several users on the author's VAX.
+  - **Yield points.** A long command gives the CPU up only at the points in its loops
+    where govax has put a yield point, after `vax.command.slice` milliseconds (on the
+    instruction-count clock, every 64th point), and only when another process is
+    computable. A slice counts as a quantum: the next choice of a boosted process lowers
+    its priority by one. Between yield points, the command holds the CPU however long a
+    single step takes.
+  - **Offloaded compiles.** FORTRAN and PLI compile on the host while the process waits in
+    LEF; the time is charged to no process. A Ctrl/Y is acted on after the compile, and a
+    deleted process's compile runs on in the background until it next needs a file.
+  - **The operator's commands** (`%VAX-E-NOTOPER, !AS is the operator's: give it at the
+    console`): SET DEBUG, PRINT, SET RADIX, and SET EDITOR, refused in every session but
+    the console's. The console session alone is the operator, not its subprocesses and
+    not a user who holds OPER. SET VERBOSE is each session's own.
+  - **The host** (`%VAX-E-NOTREMOTE, !AS is not available on a remote terminal`): a
+    multiuser system always requires SYSPRV for host files and programs, and refuses
+    SPAWN/HOST and EDIT at every terminal but the console. A SPAWN/HOST/NOWAIT program's
+    output appears only at its owner's commands and prompt, and the program is killed when
+    its owner's process ends.
+  - **A session's base priority** is its account's, set when the job controller logs it
+    in. VMS's LOGINOUT sets it with `$SETPRI` from the UAF; the exact moment, and whether
+    the creation's boost applies, weren't probed.
+- **Status**: open.

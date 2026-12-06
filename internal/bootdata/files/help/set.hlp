@@ -190,6 +190,9 @@
    Turns govax's own debugging switches on or off (SET DBG is the same).
    SHOW DEBUG shows them.
 
+   In a multiuser system (govax --multiuser) only the console session,
+   the operator's, may give it; another session gets %VAX-E-NOTOPER.
+
    Format
 
      SET DEBUG [NO]name[,...]
@@ -394,6 +397,9 @@
    are the configuration keys vax.editor.command and vax.editor.scratch,
    saved when govax exits, so later sessions keep them.  SHOW EDITOR
    shows them.
+
+   In a multiuser system (govax --multiuser) only the console session,
+   the operator's, may give it; another session gets %VAX-E-NOTOPER.
 
    Format
 
@@ -969,6 +975,9 @@
    Sets the console's radix: the base of numbers PRINT and the console's
    expressions read and write without a radix prefix (X^, D^, O^).  SHOW
    RADIX shows it.  The debugger has a radix of its own.
+
+   In a multiuser system (govax --multiuser) only the console session,
+   the operator's, may give it; another session gets %VAX-E-NOTOPER.
 
    Format
 
@@ -1550,6 +1559,10 @@
    Turns the console's verbose messages on or off: PRINT's output, and
    the message when a HALT stops the CPU.  It is on unless SET NOVERBOSE
    has turned it off.
+
+   In a multiuser system each session has its own: it turns that
+   session's PRINT output and MOUNT's reports on or off, and no one
+   else's.
 
    Format
 

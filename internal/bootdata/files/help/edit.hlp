@@ -52,6 +52,12 @@
 
    Every process waits while the editor runs.
 
+   When the configuration key vax.host.sysprv is true, EDIT needs the
+   SYSPRV privilege (%SYSTEM-F-NOPRIV without it), as SPAWN/HOST does.
+   A multiuser system (govax --multiuser) always acts as if it were
+   true, and runs the editor only at the console: at any other
+   terminal, EDIT gives %VAX-E-NOTREMOTE.
+
 2 Qualifiers
 /HOST
 

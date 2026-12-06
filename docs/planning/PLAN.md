@@ -195,7 +195,7 @@ questions, and a progress log extended as that phase is worked.
 | 143 | [PHASE-143 - terminal line editing](PHASE-143%20-%20terminal%20line%20editing.md) | The terminal driver's line editing: `internal/ttline`, the active read, the output queue and flow control, SET TERMINAL obeyed, RECALL, tested on virtual lines — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-05; done 2026-12-05 |
 | 144 | [PHASE-144 - interactive processes](PHASE-144%20-%20interactive%20processes.md) | Interactive processes: a login on a terminal by the job controller, the login procedures, limits, logout, hang-up, SHOW USERS, and the multiuser test harness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-05; done 2026-12-05 |
 | 145 | [PHASE-145 - the system loop](PHASE-145%20-%20the%20system%20loop.md) | The system loop: process 1 as `JOB_CONTROL`, the console as a session on `OPA0:`, wake-ups, `--multiuser` and its keys, shutdown; no listener yet — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
-| 146 | [PHASE-146 - commands in Go](PHASE-146%20-%20commands%20in%20Go.md) | Commands in Go: measurements, yield points, offloading, the audit of machine and host commands, per-session settings, fairness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06 |
+| 146 | [PHASE-146 - commands in Go](PHASE-146%20-%20commands%20in%20Go.md) | Commands in Go: measurements, yield points, offloading, the audit of machine and host commands, per-session settings, fairness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
 | 147 | [PHASE-147 - SSH](PHASE-147%20-%20SSH.md) | SSH: `internal/sshline`, authentication and its limits, the host key, EDIT through a pseudo-terminal for SYSPRV, the manual's multiuser section — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 148 | [PHASE-148 - volumes among users](PHASE-148%20-%20volumes%20among%20users.md) | Volumes and devices among users: MOUNT's private, `/SHARE`, `/GROUP`, and `/SYSTEM` kinds, dismount at logout, ALLOCATE and DEALLOCATE — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 149 | [PHASE-149 - debugger in any process](PHASE-149%20-%20debugger%20in%20any%20process.md) | The debugger in any process: DEBUG per process with the process's own access, and `SYSDEBUG` for the machine — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
@@ -1882,6 +1882,44 @@ status, control keys, line editing, SET TERMINAL, the system volume),
 HELP CONFIGURATION, KEYS, LOGOUT, and SET TERMINAL, and
 VAX-VMS-INTERNALS.md (7.1, 7.6, 7.18, 11.9) describe it. DEVIATIONS.md's
 Phase 145 entry lists what is unconfirmed.
+
+### Phase 146: commands in Go (done 2026-12-06)
+
+Phase 146 kept one user's long DCL command from stopping the others. A
+DCL command is Go code that runs while the machine stands still, so
+before it, a COPY of many files or a compile held every session until
+it ended.
+
+- **The measurements** (`TestCommandTimes`): nearly every command is
+  over 5 ms, and most of their time is the host's block I/O. On the
+  way, ods2 v0.1.35 writes only the directory block that changes, which
+  made RENAME, PURGE, DELETE, and COPY of many files 3 to 10 times
+  faster.
+- **Yield points** (`dclshell/cmdyield.go`, `rms/yield.go`): a long
+  command gives the CPU up in its loops once `vax.command.slice` (20 ms
+  by default; every 64th point on the instruction-count clock) has
+  passed and another process wants it. A loop that holds a directory
+  reads it again after a yield.
+- **Offloading** (`dclshell/offload.go`): FORTRAN and PLI compile on a
+  goroutine of their own while the process waits in LEF, their file
+  reads passed to the process's DCL goroutine (the baton).
+- **Session I/O** (`dclshell/sessionio.go`): a session's TYPE/PAGE reads
+  its replies at, and pages by, its own terminal.
+- **The audit's gates**: SET DEBUG, PRINT, SET RADIX, and SET EDITOR
+  are the operator's in a multiuser system (`%VAX-E-NOTOPER`); SET
+  VERBOSE is per session; the host's SYSPRV gate is forced on, EDIT
+  asks it, and SPAWN/HOST and EDIT are refused at every terminal but
+  the console (`%VAX-E-NOTREMOTE`). A SPAWN/HOST/NOWAIT program belongs
+  to its session, and ends with it.
+- **Fairness** (`multitest/fairness_test.go`): another user's short
+  command finishes within a bound during a long COPY and during a held
+  compile. On the way, a session's process was found scheduled at base
+  priority 0, not its account's 4, and fixed.
+
+USERS-GUIDE.md (A multiuser system: commands for the operator, host
+programs, long commands; `vax.command.slice`; EDIT), HELP CONFIGURATION,
+EDIT, PRINT, SET, and SPAWN, and VAX-VMS-INTERNALS.md (7.11, 7.18, 7.19)
+describe it. DEVIATIONS.md's Phase 146 entry lists what is unconfirmed.
 
 ### The remaining phases (planned 2026-12-05)
 

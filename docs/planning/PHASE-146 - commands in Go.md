@@ -1,6 +1,7 @@
 # Phase 146 — Multiuser: commands in Go
 
 **Status:** planned 2026-12-05. Survey done and reviewed 2026-12-06.
+Done 2026-12-06; the author's hands-on checks are pending.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -595,7 +596,7 @@ with the docs it touches.
     HELP CONFIGURATION KEYS,
     VAX-VMS-INTERNALS.md (yields and offloading), DEVIATIONS.md for what
     is unconfirmed, PLAN.md's summary. Each follows
-    `docs/planning/STYLE-GUIDE.md`.
+    `docs/planning/STYLE-GUIDE.md`. (done 2026-12-06)
 
 Phase 141's "settings per session" subtask is gone: SET PROMPT and the
 recall buffer were made per session by Phases 144 and 145 (A.6), and SET
@@ -633,7 +634,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 9 are done (2026-12-06). Next: subtask 10, the documents.
+Every subtask is done (2026-12-06). The author's hands-on checks (above) are
+pending; their results go in the progress log.
 
 Found in subtask 3, for later:
 
@@ -851,3 +853,18 @@ Follow-ups outside this phase, from A.8:
   session. `startLogin` now sets the scheduler's base to the account's, as
   batch.go already did for a queue's (`TestSessionBasePriority`). Every
   other test is unchanged.
+- **2026-12-06** — Subtask 10, the documents. USERS-GUIDE.md's "A multiuser
+  system" gained three sections: "Commands for the operator" (the four commands,
+  `%VAX-E-NOTOPER`, the SHOW commands open to everyone, SET VERBOSE per
+  session), "Host programs and the host's gate" (the forced gate,
+  `%VAX-E-NOTREMOTE`, SPAWN/HOST/NOWAIT's owner), and "Long commands" (yield
+  points, `vax.command.slice` on a slower host, compiles in the background,
+  Ctrl/Y). `vax.command.slice` is in the machine's key table, and EDIT and "Who
+  may use host files" name EDIT's gate. HELP: CONFIGURATION's slice entry no
+  longer names a compile among the commands it governs; PRINT, SET DEBUG, SET
+  EDITOR, and SET RADIX name the operator's rule; SET VERBOSE, its per-session
+  setting; EDIT and SPAWN /HOST, the gate, the remote refusal, and a /NOWAIT
+  program's owner. VAX-VMS-INTERNALS.md: 7.11 describes yield points and
+  offloading, 7.18 the operator's commands and the host, 7.19 the deviation.
+  DEVIATIONS.md has a Phase 146 entry, and the Phase 145 entry's refused
+  commands point to it. PLAN.md has the phase's summary. Phase 146 done.

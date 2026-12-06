@@ -887,6 +887,83 @@ $ DEBUG
 An image that was linked with `/DEBUG` runs without the debugger, as it
 does with `RUN/NODEBUG`.
 
+#### Commands for the operator
+
+A few commands change govax itself, or show what belongs to every user
+rather than to the user who gives them. In a multiuser system they
+belong to the operator, and only the console session can use them:
+
+| Command | Why only the operator can use it |
+| --- | --- |
+| `SET DEBUG` (`SET DBG`) | Its traces cover every process and are written to the console. |
+| `PRINT` (`ECHO`) | Its expressions can read any address in kernel mode, including the memory of other users. |
+| `SET RADIX` | It sets the radix that `PRINT` uses. |
+| `SET EDITOR` | It changes the configuration, for everyone. |
+
+In any other session, each is refused with a message such as this one,
+and the session continues:
+
+```text
+$ PRINT "HELLO"
+%VAX-E-NOTOPER, PRINT is the operator's: give it at the console
+```
+
+The commands that only display settings (`SHOW DEBUG`, `SHOW RADIX`,
+`SHOW EDITOR`, `SHOW MEMORY`, `SHOW VERSION`, `TIME`, and the `F$CONFIG`
+lexical function) remain available to every user. `SET VERBOSE` is
+also available to every user, and in a multiuser system each session
+has its own setting: a session's `SET NOVERBOSE` silences its own
+`MOUNT` reports and `PRINT` output, and no other session's.
+
+In single-user govax there is only one user, the operator, and none of
+these commands is refused.
+
+#### Host programs and the host's gate
+
+A host program runs at the terminal where you started govax, and it
+can read any of your host files. A multiuser system therefore always
+behaves as if `vax.host.sysprv` were true: a host file, a host program,
+or a container file requires the `SYSPRV` privilege (see [Who may use
+host files](#who-may-use-host-files)). The configuration key itself is
+not changed.
+
+`SPAWN/HOST` (with or without `/NOWAIT`) and `EDIT` run a host program
+at the host's terminal. A user at any other terminal can't see or type
+to that program, so these commands are refused at every terminal except
+the console, whatever the privileges of the user:
+
+```text
+$ EDIT NOTES.TXT
+%VAX-E-NOTREMOTE, EDIT is not available on a remote terminal
+```
+
+At the console, `SPAWN/HOST` without `/NOWAIT` and `EDIT` still stop
+the system while the program runs, as they do in single-user govax.
+
+A program started with `SPAWN/HOST/NOWAIT` belongs to the session that
+started it. Its output appears at that session's next command or
+prompt, and in no other session. When the session logs out, or its
+process is deleted, the program is stopped.
+
+#### Long commands
+
+Most DCL commands in govax are carried out by govax itself, not by a
+VAX image, so the system stops running other processes while one of
+them is working. Short commands are not noticed. A long command, such
+as a `COPY` of many files, a `BACKUP`, a `LINK`, or a large `DIRECTORY`,
+gives up the CPU at regular points while another process is waiting to
+run. The interval between these points is `vax.command.slice`, 20
+milliseconds by default (see [The machine](#the-machine)), which suits
+a fast host. On a slower host, lower it if other sessions respond too
+slowly while one of them runs a long command.
+
+`FORTRAN` and `PLI` compile on the host in the background: while a
+compile runs, its session waits as it would for I/O, and the other
+sessions run normally.
+
+A Ctrl/Y that you type during a long command takes effect when the
+command has finished, as it does for any DCL command.
+
 ---
 
 ## 4. Configuration
@@ -1081,6 +1158,7 @@ yet supported.
 | --- | --- | --- |
 | `vax.hardware.clock` | When true, the system time and clock follow the host's real time. When false, time advances with the number of instructions executed, so every run is exactly repeatable. If the key is not set, an interactive console (a terminal, with no command on the `govax` command line) uses the host's time; a script, a pipe, or a one-shot command uses instruction counts. | true at a terminal, otherwise false |
 | `vax.quantum` | In instruction-count mode, the number of instructions between clock ticks. (STARTUP.COM sets it to 1 with `SET QUANTUM 1`, so each instruction takes one emulated millisecond.) | 20 |
+| `vax.command.slice` | The number of milliseconds, from 1 to 1000, that a long DCL command (a `COPY` of many files, a `BACKUP`, a `LINK`) runs before it gives up the CPU to another process that is waiting (see [Long commands](#long-commands)). With instruction counts for time, the command gives up the CPU at every 64th point where it can, so every run is still exactly repeatable. | 20 |
 | `vax.runtime.random` | When true, `MTH$RANDOM` takes its numbers from the host's cryptographic generator, so they can't be predicted or repeated. The seed is still rewritten, but its previous value has no effect. When false, each number is computed from the seed by the formula in the VMS manual, so the same seed produces the same sequence on every run. | false |
 
 #### Memory
@@ -1294,7 +1372,7 @@ The restriction covers the following:
   and to utility output that would be written to the host.
 - A program's host file I/O (`EXE$OPEN`), its library I/O (`LBR$OPEN`),
   and the input and output of a process it creates.
-- `SPAWN/HOST`, which runs a host program.
+- `SPAWN/HOST` and `EDIT`, which run a host program.
 - The container file named by `INITIALIZE/CONTAINER` and `MOUNT`, in
   addition to the privileges those commands already require.
 - `ASM` and the debugger's log file.
@@ -2372,7 +2450,11 @@ format, record attributes, protection, and owner. If you name a file
 that doesn't exist, without a version number, `EDIT` creates a new text
 file if the editor writes one. With `/HOST`, or with a name that
 resolves to a host file, the host file is replaced under the same
-rules. All processes wait while the editor runs.
+rules. All processes wait while the editor runs. When `vax.host.sysprv`
+is true, `EDIT` requires the `SYSPRV` privilege, as `SPAWN/HOST` does
+(see [Who may use host files](#who-may-use-host-files)). In a multiuser
+system, `EDIT` is available only at the console (see [Host programs and
+the host's gate](#host-programs-and-the-hosts-gate)).
 
 ```text
 $ SET EDITOR/COMMAND="vim -n %file"

@@ -3,6 +3,9 @@
    Writes quoted strings and the values of the console's expressions on
    one line (ECHO is the same).  Nothing is written after SET NOVERBOSE.
 
+   In a multiuser system (govax --multiuser) only the console session,
+   the operator's, may give it; another session gets %VAX-E-NOTOPER.
+
    Format
 
      PRINT item[,...]

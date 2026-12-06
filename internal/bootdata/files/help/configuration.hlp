@@ -446,7 +446,7 @@
 
        vax.command.slice             The longest time, in milliseconds,
                                      that a long DCL command (COPY of
-                                     many files, a compile, DIFFERENCES)
+                                     many files, a LINK, DIFFERENCES)
                                      holds the machine before it lets
                                      the other processes run.  A DCL
                                      command runs in govax itself, not
