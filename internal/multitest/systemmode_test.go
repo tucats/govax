@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -47,8 +48,10 @@ func TestSystemMode(t *testing.T) {
 	}
 }
 
-// TestSystemModeLoop: in system mode, process 1 is parked in HIB while
-// the loop runs, and has the CPU back afterward.
+// TestSystemModeLoop: in system mode, process 1 is JOB_CONTROL, a
+// detached process with no terminal (JPI$_MODE OTHER), parked in HIB
+// while the loop runs, as SHOW SYSTEM shows it; it has the CPU back
+// afterward.
 func TestSystemModeLoop(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -65,14 +68,28 @@ func TestSystemModeLoop(t *testing.T) {
 	}
 
 	pid := fmt.Sprintf("%08X", s.C.ProcessOne().Process.PID)
-	l.Type("SET PROCESS/PRIVILEGES=WORLD", `WRITE SYS$OUTPUT F$GETJPI("`+pid+`","STATE")`, "LOGOUT")
+	l.Type("SET PROCESS/PRIVILEGES=WORLD",
+		`WRITE SYS$OUTPUT F$GETJPI("`+pid+`","STATE")`,
+		`WRITE SYS$OUTPUT "<"+F$GETJPI("`+pid+`","PRCNAM")+"|"+F$GETJPI("`+pid+`","MODE")+"|"+F$GETJPI("`+pid+`","TERMINAL")+">"`,
+		"SHOW SYSTEM",
+		"LOGOUT")
 
 	if err := s.Run(); err != nil {
 		t.Fatalf("%v\n%s", err, l.Transcript())
 	}
 
-	if got := l.Transcript(); !strings.Contains(got, "\nHIB\n") {
+	got := l.Transcript()
+
+	if !strings.Contains(got, "\nHIB\n") {
 		t.Errorf("process 1's state while the loop ran isn't HIB:\n%s", got)
+	}
+
+	if !strings.Contains(got, "\n<JOB_CONTROL|OTHER|>\n") {
+		t.Errorf("process 1 isn't JOB_CONTROL, detached, with no terminal:\n%s", got)
+	}
+
+	if !regexp.MustCompile(`(?m)^` + pid + ` JOB_CONTROL +HIB `).MatchString(got) {
+		t.Errorf("SHOW SYSTEM has no line for JOB_CONTROL in HIB:\n%s", got)
 	}
 
 	if s.C.RunningProcess() != s.C.ProcessOne() {

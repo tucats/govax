@@ -76,9 +76,11 @@ type Options struct {
 	// ends; 0 for a minute.
 	Budget time.Duration
 
-	// System makes Run step the machine with the system loop
-	// (dclshell's RunSystem), process 1 parked, as a multiuser govax
-	// does, instead of process 1 lending the CPU between its lines.
+	// System boots as a multiuser govax does: process 1 becomes the
+	// job controller, JOB_CONTROL, with no terminal
+	// (console.BecomeJobController), and Run steps the machine with the
+	// system loop (dclshell's RunSystem), process 1 parked, instead of
+	// process 1 lending the CPU between its lines.
 	System bool
 }
 
@@ -180,6 +182,14 @@ func New(t testing.TB, opts Options) *System {
 
 	sys.budget = budget
 	sys.system = opts.System || os.Getenv(SystemModeVariable) != ""
+
+	// A multiuser system's process 1 is its job controller, with no
+	// terminal (BecomeJobController).
+	if sys.system {
+		if err := c.BecomeJobController(); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	return sys
 }
@@ -488,6 +498,12 @@ func (s *System) runSystem() error {
 
 	return failed
 }
+
+// SystemMode reports whether s runs as a multiuser govax does
+// (Options.System, or SystemModeVariable): process 1 the job controller,
+// the system loop stepping the machine. A test whose expectations
+// include process 1 as the console's session says what differs.
+func (s *System) SystemMode() bool { return s.system }
 
 // left names the Lines with scripts left, and their next steps.
 func (s *System) left() string {

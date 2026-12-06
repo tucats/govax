@@ -66,13 +66,18 @@ type Job struct {
 	// processes' JPI$_MODE and JPI$_JOBTYPE say, a subprocess's being its
 	// master's.
 	Class JobClass
+
+	// controller marks process 1's job once process 1 is a multiuser
+	// system's job controller (BecomeJobController): a detached job, no
+	// longer the console's local login.
+	controller bool
 }
 
 // JobClass is the kind of login a job is (docs/planning/PHASE-144 -
 // interactive processes.md, Decision 9). The zero class is a job no
 // login made, a detached process's ($CREPRC's), which is OTHER and
 // DETACHED, but for process 1's job, the console's, which is a local
-// login.
+// login until process 1 becomes a multiuser system's job controller.
 type JobClass int
 
 // The job classes.

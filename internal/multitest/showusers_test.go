@@ -83,6 +83,13 @@ func TestShowUsersOracle(t *testing.T) {
 
 	s := multitest.New(t, multitest.Options{Homes: true})
 
+	// The probe's session is process 1's, at OPA0; in system mode process
+	// 1 is JOB_CONTROL, with no session (TestShowUsersSessions covers SHOW
+	// USERS there).
+	if s.SystemMode() {
+		t.Skip("the probe's session is process 1's, which system mode makes JOB_CONTROL")
+	}
+
 	queues := filepath.Join(t.TempDir(), "qman.json")
 	s.C.QueueFile = queues
 	s.C.RTL.System.SetQueueFile(queues)
@@ -204,6 +211,13 @@ func TestShowUsersSessions(t *testing.T) {
 		" BOB               1\n" +
 		" SYSTEM            1\n"
 
+	// In system mode process 1 is JOB_CONTROL, a detached process, which
+	// SHOW USERS doesn't list.
+	if s.SystemMode() {
+		want = strings.Replace(want, "users = 3,  number of processes = 4", "users = 2,  number of processes = 3", 1)
+		want = strings.TrimSuffix(want, " SYSTEM            1\n")
+	}
+
 	if got != want {
 		t.Errorf("SHOW USERS:\n%s\nwant\n%s", got, want)
 	}
@@ -215,6 +229,10 @@ func TestShowUsersSessions(t *testing.T) {
 		" BOB      BOB           %08X  TTA0:    \n"+
 		" SYSTEM   SYSTEM        %08X  OPA0:    \n",
 		a.Env.Process.PID, subprocessOf(s, a.Env.Process.PID), a.Env.Process.PID, b.Env.Process.PID, s.C.RTL.Process.PID)
+
+	if s.SystemMode() {
+		wantFull = wantFull[:strings.Index(wantFull, " SYSTEM ")]
+	}
 
 	if full != wantFull {
 		t.Errorf("SHOW USERS/FULL/NOHEADING:\n%q\nwant\n%q", full, wantFull)

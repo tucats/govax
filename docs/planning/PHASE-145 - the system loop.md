@@ -608,6 +608,7 @@ is one commit, tested, with the docs it touches.
    harness tests run in both harness modes. (done 2026-12-06)
 4. **Process 1 as `JOB_CONTROL`** (D.3). Its login as SYSTEM, its name,
    the console Terminal given up, parked; SHOW SYSTEM's line for it.
+   (done 2026-12-06)
 5. **The console session on `OPA0:`** (D.4). `StartConsoleSession`, the
    limits passing over it, SYSTEM's home; STARTUP.COM's record by TT's
    name; `hostKeyLine` and the raw terminal on Unix and Windows; the
@@ -672,8 +673,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done (2026-12-06). Next: subtask 4, process 1 as
-`JOB_CONTROL`.
+Subtasks 1 to 4 are done (2026-12-06). Next: subtask 5, the console
+session on `OPA0:`.
 
 ## Progress log
 
@@ -755,3 +756,22 @@ Subtasks 1 to 3 are done (2026-12-06). Next: subtask 4, process 1 as
   `TestSystemMode` runs the package's tests again in that mode (the
   test binary with `GOVAX_MULTITEST_SYSTEM` set); `TestSystemModeLoop`
   sees process 1 in HIB from a session and has the CPU back after.
+- **2026-12-06** — Subtask 4, process 1 as `JOB_CONTROL`.
+  `Console.BecomeJobController` calls corevms's
+  `Environment.BecomeJobController`: the name JOB_CONTROL, the console
+  Terminal given up (out of the System's table, no longer its job's,
+  JPI$_TERMINAL empty; the device record and the process-permanent names
+  left as they were), and its job marked the controller's, so that
+  `jobClass` no longer takes process 1's job for the console's local
+  login: JPI$_MODE is OTHER, JPI$_JOBTYPE DETACHED, and SHOW USERS
+  doesn't list it, as it lists no detached process. A change to D.3:
+  process 1 is not logged in again as SYSTEM. It keeps the SYSTEM
+  identity boot gave it, since `BeginLogin` would record a login on
+  SYSTEM's account, and an operator logged in as SYSTEM would then read
+  JOB_CONTROL's login in the welcome's last-login lines. In the harness,
+  `Options.System` makes process 1 JOB_CONTROL; `SystemMode` lets a test
+  say what differs. `TestShowUsersSessions` drops process 1's line in
+  system mode, and `TestShowUsersOracle`, whose probe session is process
+  1's, is skipped there. `TestSystemModeLoop` checks JOB_CONTROL's name,
+  mode, and terminal from a session, and SHOW SYSTEM's line for it in
+  HIB.

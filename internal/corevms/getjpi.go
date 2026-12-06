@@ -161,7 +161,7 @@ func (env *Environment) jobClass() JobClass {
 		return JobDetached
 	}
 
-	if j.Class == JobDetached && j.MasterPID&pidIndexMask == 1 {
+	if j.Class == JobDetached && j.MasterPID&pidIndexMask == 1 && !j.controller {
 		return JobLocal
 	}
 

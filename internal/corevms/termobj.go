@@ -399,6 +399,55 @@ func (t *Terminal) Attached(sys *System) *Environment {
 // has none.
 func (env *Environment) Terminal() *Terminal { return env.terminal }
 
+// BecomeJobController makes env, process 1, a multiuser system's job
+// controller (docs/planning/PHASE-145 - the system loop.md, Decision 3):
+// it takes name (JOB_CONTROL), gives up its terminal, which the
+// operator's session takes, and its job becomes a detached one, so that
+// JPI$_MODE is OTHER and SHOW USERS doesn't list it, as VMS's job
+// controller is a detached process with no terminal (the Internals book,
+// 23.1). It returns $SETPRN's status for the name, changing nothing when
+// that fails.
+func (env *Environment) BecomeJobController(name string) uint32 {
+	if st := env.SetProcessName(name); st != ssNormal {
+		return st
+	}
+
+	env.giveUpTerminal()
+
+	if j := env.Process.Job; j != nil {
+		j.controller = true
+	}
+
+	return ssNormal
+}
+
+// giveUpTerminal takes env's process off its terminal, for good
+// (BecomeJobController). The Terminal leaves the
+// System's table, its job no longer owns it, and the process's
+// JPI$_TERMINAL is empty; its device record and its process-permanent
+// names are left as they were. The console's session then makes a
+// Terminal of its own on the device. It returns the Terminal given up,
+// or nil if the process had none.
+func (env *Environment) giveUpTerminal() *Terminal {
+	t := env.terminal
+	if t == nil {
+		return nil
+	}
+
+	if t.owner == env.Process.Job {
+		t.owner = nil
+	}
+
+	if sys := env.System; t.device != "" && sys.terminals[t.device] == t {
+		delete(sys.terminals, t.device)
+	}
+
+	env.terminal = nil
+	env.Process.Terminal = ""
+
+	return t
+}
+
 // channelTerminal is the Terminal a $QIO on c, a channel to a terminal
 // device, reaches: that device's, from the System's table. A process on a
 // terminal in no table (one NewEnvironment or NewSubprocess made from
