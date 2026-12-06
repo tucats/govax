@@ -1,6 +1,7 @@
 # Phase 144 — Multiuser: interactive processes
 
-**Status:** planned 2026-12-05. Not started.
+**Status:** planned 2026-12-05. Subtask 1, the survey, drafted
+2026-12-05 and awaiting the author's review ("Questions for the review").
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -13,7 +14,8 @@ Subtask 1 is a survey. It takes the code as it stands when the phase
 begins, including what Phase 143 delivered, checks each requirement below
 against it and against the manuals, settles the open questions, and
 rewrites the requirements and subtasks as the phase's decisions before any
-other work starts.
+other work starts. Part A below is the survey; Part B, the decisions,
+replaces the proposed requirements.
 
 ## Goal
 
@@ -78,58 +80,598 @@ Phase 145 replaces that arrangement with the system loop.
   logout at the console. A login at another terminal is settled from the
   manuals' examples, since the author's simh VAX permits one login.
 
-## Requirements (proposed; subtask 1 settles them)
+Read for the survey:
 
-1. **Starting a session.** `System.StartInteractive` takes a Terminal and
-   a begun `Login`, and the job controller creates a detached process
-   running LOGINOUT on that terminal. The batch job's path and this one
-   share one function for what they have in common.
-2. **The CLI's interactive start.** The welcome and last-login lines,
-   SYS$LOGIN and the default directory, SYS$SYLOGIN and the account's
-   login procedure, then commands from the terminal. The prompt belongs to
-   the session (SET PROMPT changes it for that Shell only).
-3. **Interrupt keys.** A Ctrl/Y or Ctrl/C that no AST accepts reaches the
-   session's DCL, which acts on it as process 1's DCL does today.
-4. **Limits.** A login is refused, with a message, when the user limit,
-   the account's MAXJOBS or MAXACCTJOBS, the process table, or the S0
-   pool (finding 19) is full.
-5. **Logout.** LOGOUT's report, the process deleted, and the Terminal
-   freed for the next login.
-6. **Hang-up.** The line's end deletes the process tree with SS$_HANGUP.
-   Reads and output on the terminal end.
-7. **Attributes.** `PRC$M_INTER`, `JPI$_MODE`, `F$MODE()`, the rights
-   identifiers, `JPI$_TERMINAL`, and the process name come from the
-   process's own login and terminal (finding 23).
-8. **SHOW USERS**, in the form VMS 7.1 and 7.3 display it.
-9. **The test harness**, `internal/multitest`: a booted system with N
-   virtual lines and a script for each, each line fed when the machine is
-   idle, so that runs are deterministic.
+- *VAX/VMS Internals and Data Structures*, sections 23.1, 23.1.1, 23.2.1,
+  23.2.2, and 23.4 (the OCR text).
+- The OpenVMS 7.3-1 *DCL Dictionary*: SHOW USERS (DCLII–429) and LOGOUT
+  (DCLI–450).
+- The OpenVMS 7.3 *System Messages and Recovery Procedures Reference
+  Manual* (`OVMS_73_SYS_MES.PDF`): the LOGIN facility's messages.
+- The OpenVMS VAX 6.0 *Guide to System Security*, sections 3.4 (login
+  classes) and 5.4.1 (environmental identifiers).
+- VSI's *OpenVMS I/O User's Reference Manual*, section 5.1.3 (dialup
+  lines and hang-ups), with Phase 143's caveat that it describes VMS 8.x.
+- What earlier probes already captured at the console of the author's
+  VAX (OpenVMS V7.1): `testdata/uaf95/vax/terminal.log` (three logins and
+  two LOGOUTs), `testdata/uaf95/vax/round3/uaf95i_uaf95_interactive.log`
+  (an interactive user's F$MODE, SHOW PROCESS, and rights), and
+  `testdata/bat98/vax/terminal.log` (a login after a reboot).
+
+# Part A — The survey
+
+## A.1 What VMS does: the Internals book
+
+Chapter 23 of *VAX/VMS Internals and Data Structures* settles most of the
+shape of an interactive login.
+
+- **The job controller owns every unclaimed terminal** (23.1.1). Input at
+  a terminal that no process owns goes to the job controller, which
+  creates a process with these parameters (23.1.1): process name `_TTcu:`,
+  UIC [1,4], image `SYS$SYSTEM:LOGINOUT.EXE`, SYS$INPUT, SYS$OUTPUT, and
+  SYS$ERROR all `_TTcu:`, base priority DEFPRI, and all privileges.
+  "All interactive jobs begin with a name indicating their input/output
+  device and the image LOGINOUT."
+- **LOGINOUT for an interactive job** (23.2.1) prompts for the username
+  and password and checks the record. It then checks "the user or account
+  job limit, the hourly restrictions, and the terminal types". If those
+  pass "and the interactive job count has not been exceeded", the login
+  succeeds and the announcement is written. It opens the
+  process-permanent files, defines SYS$LOGIN and SYS$SCRATCH, maps the
+  CLI, and sets the process's attributes from the record.
+- **The process name** (23.2.1, step 10). "LOGINOUT attempts to change
+  the process name from _TTcu: to the username. This attempt will fail if
+  another process in the same group already has the same name. ... In the
+  case of failure, the process will retain its name (_TTcu:), guaranteed
+  to be unique for a given system." Phase 141's Decision 16 marked this
+  rule unconfirmed; the book settles it.
+- **The login procedures** (23.2.1, step 11). PROC0 is SYS$SYLOGIN's
+  translation. PROC1 is LGICMD, or `LOGIN` when LGICMD is empty; `NL:`
+  means none. DCL runs both before it reads its first command.
+  `dclloginproc.go` already does this for process 1 and batch jobs.
+- **A batch job is the same process with files** (23.2.2): no prompt, no
+  announcement, different SYS$INPUT and SYS$OUTPUT, and the quotas held
+  to the queue's values.
+- **Logout** (23.4). LOGINOUT writes the logout message to SYS$OUTPUT,
+  closes the process-permanent files, and calls `$EXIT`, which deletes
+  the process.
+
+## A.2 What VMS does: the probes already run
+
+Earlier probes logged in at the console of the author's VAX (OpenVMS
+V7.1), so the texts that Phase 141 listed as this phase's probe cases are
+already captured.
+
+- **The login text** (`testdata/uaf95/vax/terminal.log`). Before the
+  `Username:` prompt the console shows SYS$ANNOUNCE (a tab, then "Welcome
+  to OpenVMS (TM) VAX Operating System, Version V7.1", four trailing
+  spaces) and a blank line. After the password come SYS$WELCOME (a tab and
+  the same text, without the trailing spaces), the last-login lines (only
+  the kinds that have happened), and the prompt. On the unlicensed system,
+  `%LICENSE-I-NOLICENSE` and `%LOGIN-S-LOGOPRCON, login allowed from
+  OPA0:` come between the password and SYS$WELCOME, for an account whose
+  login would exceed the interactive limit.
+- **LOGOUT's text**: `  UAF95        logged out at 15-NOV-2026
+  17:21:19.70`, the username padded to 12. `corevms.LogoutReport` already
+  writes this form.
+- **The process** (`round3/uaf95i_uaf95_interactive.log`): `F$MODE()` is
+  INTERACTIVE; SHOW PROCESS shows `Process name: "UAF95"`, `Terminal:
+  OPA0:`, and `Devices allocated: SIMVAX$OPA0:`; the process rights are
+  INTERACTIVE, LOCAL, and the account's own identifier.
+- **The login process's name before the login**: an audit alarm for a
+  failed login names `Process name: _OPA0:` and `Terminal name: OPA0:,
+  _OPA0:`. This confirms 23.1.1's `_TTcu:`.
+
+Not yet captured: SHOW USERS, `F$GETJPI` of CREPRC_FLAGS and JOBTYPE, and
+SHOW DEVICE of an idle terminal unit (D.17).
+
+## A.3 What VMS does: the other manuals
+
+- **SHOW USERS** (DCL Dictionary 7.3-1). `SHOW USERS [username]`, with
+  `/BATCH`, `/CLUSTER`, `/FULL`, `/HEADING`, `/INTERACTIVE`, `/NETWORK`,
+  `/NODE`, `/OUTPUT`, `/PAGE`, `/SUBPROCESS`, and the paging qualifiers.
+  A username is a prefix ("MAR" lists every user whose name begins with
+  MAR) and takes `*` and `%`. With no match, "an informational message
+  tells you that no processes were found". The example:
+
+  ```
+  OpenVMS User Processes at 12-MAY-2001 10:37 AM
+  Total number of users = 4, number of processes = 14
+  Username Node Interactive Subprocess Batch
+  ```
+
+  The Node column is a cluster's. Which qualifiers VMS 7.1 has, its
+  heading's wording, and its column positions are the probe's to record
+  (D.17).
+- **LOGOUT** (DCL Dictionary). `/BRIEF` (the interactive default),
+  `/FULL` (the batch default), and `/HANGUP`, which is for dialup lines.
+  "If you turn the power off at your terminal or hang up your telephone
+  connection without using the LOGOUT command, you remain logged in": VMS
+  keeps the process of a terminal that is not a dialup line, or that has a
+  virtual terminal. Phase 141's Decision 14 chose to delete it instead.
+- **The LOGIN messages** (System Messages 7.3): `USEREXC, you are at
+  maximum allowed processes for your user name` (MAXJOBS); `ACNTEXC, you
+  are at maximum allowed processes for your account name` (MAXACCTJOBS);
+  `EXQUOTA, maximum number of users exceeded - try again later` ("the
+  installation-defined maximum number of users"); `LOGDISABL, logins are
+  currently disabled`; `EXLICENSE` for a license's limit. Every LGI$_
+  value is in `vmsdef`.
+- **Login classes** (*Guide to System Security*, 3.4.1 and 5.4.1). The
+  interactive classes are local, dialup, and remote, and each login gets
+  the environmental identifier of its class. A remote login is one made
+  over the network.
+- **A hang-up** (I/O User's Reference Manual, 5.1.3.1). When a line hangs
+  up, "all enabled Ctrl/Y and out-of-band ASTs are delivered; the Ctrl/Y
+  AST P2 argument is overwritten with SS$_HANGUP. The I/O operation in
+  progress is canceled, and the status value SS$_HANGUP is returned in the
+  I/O status block. DCL is responsible for process deletion after Ctrl/Y
+  is delivered. If the process is suspended, DCL cannot run, and therefore
+  deletion cannot occur, until the process is resumed." Phase 143's
+  Decision 8 completed a `$QIO` read at a hang-up with SS$_ABORT, for want
+  of this rule.
+
+## A.4 The batch job's path, and what an interactive login shares
+
+`System.settleJobs` starts a job through `startBatchJob`
+(`corevms/batch.go`), from process 1, the job controller:
+
+1. `BeginLogin(user, false)` checks the account (`LoginRecord`: there, not
+   DISUSER, CLI DCL), collects its identifiers, and notes the login's time
+   in the record. A refusal ends the job with the LoginError's status.
+2. `CreateProcess` with `jobController: true`: a detached process running
+   LOGINOUT, with its UIC, name `BATCH_n`, `PRC$M_BATCH`, and SYS$INPUT and
+   SYS$OUTPUT set. No privilege is asked of process 1, and the quotas are
+   what the request asks.
+3. `child.LogIn(l)` gives it the account's identity, privileges, quotas,
+   rights (BATCH and the held identifiers), and login time.
+4. The queue's priority and CPU limit are laid over the account's.
+5. `child.Startup.CLI` is a `CLIStartup{Login: true, Batch: ...}`, which
+   carries LGICMD and the home device and directory to DCL.
+
+Steps 1 to 3 and the CLI hand-off are what an interactive login needs as
+well. Step 4 and the `System.batch` bookkeeping are the batch job's own.
+
+**Findings.**
+
+- **The new process takes its creator's Terminal.** `newDetachedProcess`
+  passes `env.terminal`, so a batch job's process holds process 1's
+  console Terminal although its `Process.Terminal` is empty and its
+  SYS$INPUT is a file. Nothing reads through it today. An interactive
+  process needs a Terminal of its own, which it must own
+  (`Terminal.owner`), so `CreateProcess` needs a way to be given one.
+- **The rights.** `LogIn` gives an interactive login `interactiveRights`
+  (INTERACTIVE and LOCAL) and any other `batchRights`. A remote login
+  needs INTERACTIVE and REMOTE (Decision 16), so the login needs a class,
+  not a bit.
+- **The process name.** `LogIn` sets the name to the username without
+  asking whether that name is taken in the group (step 10 of A.1).
+  `startBatchJob` then overwrites it with `BATCH_n`.
+- **Nothing counts jobs.** MAXJOBS and MAXACCTJOBS are kept in the record
+  and reported by `$GETJPI`, but nothing enforces them. There is no
+  interactive limit at all (no IJOBLIM, no SET LOGINS).
+
+## A.5 The session's DCL
+
+A LOGINOUT process runs the whole DCL (`dclshell/subcli.go`) on a
+goroutine of its own. Most of what an interactive session needs is
+already there:
+
+- `OpenCommandInput` gives a LOGINOUT CLI whose SYS$INPUT is a terminal a
+  `terminalInput`. Its reads go through the Terminal (`ReadLineWith`, with
+  DCL's recall buffer), and so through a driven Terminal's editor (Phase
+  143). Command lines ending in a hyphen continue.
+- A login CLI that reads a terminal does not verify its commands, and its
+  LOGOUT writes the brief report (`subcli.go`'s cliCommand: `LogoutReport`
+  with interactive true).
+- `processOneCommands` (ASM, DEBUG, INITIALIZE/MEMORY, INITIALIZE/VAX, SET
+  QUANTUM) are refused in any DCL but process 1's, with VAX_NOTSUBPROC.
+
+What is missing:
+
+- **No banner, no home, no login procedures.** Only a batch CLI
+  (`runBatch`) sets the login directory and runs `RunLoginProcedures`. A
+  CLI that reads a terminal does neither, and writes no welcome or
+  last-login lines.
+- **The prompt.** `SET PROMPT` writes `vax.console.prompt`, govax's
+  configuration, whichever DCL gives it. In a subprocess's DCL it changes
+  process 1's prompt and later sessions', and not its own (`Prompt` returns
+  `cli.prompt` there). This is finding 12 of Phase 141.
+- **Single-console assumptions in DCL.** `attachedCLI` finds the process
+  the terminal is attached to through `ProcessOne().Attached()`, and
+  `HandleAttention` returns false for any terminal but the console's. Both
+  assume one job at a terminal.
+- **The four items "left for DCL on a driven terminal"** (DEVIATIONS.md,
+  Phase 143): the re-prompt after an escape sequence that is no editing
+  key, recall with line editing off, RECALL's message for no match, and
+  Ctrl/Z after text. Phase 143 gave them to Phase 145, when the console
+  becomes driven. A session on a driven virtual line is the first DCL to
+  read a driven terminal, in this phase.
+
+## A.6 Terminals and their units
+
+- A Terminal is made with its Line (`NewTerminalOn`) and entered in the
+  System's table by device name (`AddTerminal`). A channel to a terminal
+  device that has no Terminal is offline (Phase 141, subtask 4).
+- In single-user govax the console is TTA0, and STARTUP.COM defines its
+  device record (`define/device tta0`). `SetConsoleDevice` can name it
+  OPA0, as Phase 145 will; Phase 141's tests boot it so.
+- Phase 141's Decision 5 makes the user terminals `TTcu:`, eight units to
+  a controller, made at boot for the configured number of users. In this
+  phase the classic console is still process 1. If it is TTA0, the user
+  terminals cannot start at TTA0.
+- A process's `Terminal` field, which JPI$_TERMINAL and SHOW PROCESS
+  report, comes from its Terminal when the Environment is made. A process
+  that `$CREPRC` made has none.
+- The terminal is not allocated to the process: VMS's SHOW PROCESS listed
+  `Devices allocated: SIMVAX$OPA0:` (A.2).
+
+## A.7 Interrupt keys
+
+Phase 141 left a key that no AST takes pending on the Terminal
+(`TakeInterrupt`), for the session's command interpreter. Phase 143's
+`offerInterrupts` ignores such a key, unechoed, at a driven terminal with
+no attached process, and otherwise runs `drivenInterrupt`. What reaches
+process 1's DCL today is `Interpreter.HandleAttention`, through the
+machine's hook. Its tests of "the attached process" and "Ctrl/Y enabled"
+are made against process 1's job and the console's Shell (A.5). Ctrl/T's
+SET CONTROL=T reaches `Terminal.SetControlT` only from a driven terminal's
+DCL, which no DCL was until now.
+
+## A.8 Limits
+
+- **The process table** holds 255 processes (`proctable.go`); a full table
+  is SS$_NOSLOT from `CreateProcess`.
+- **The S0 pool**: with STARTUP.COM's sizes, 34 processes fit beside
+  process 1, or about 69 with paging on (`s0pool.go`). A process that does
+  not fit is SS$_NOSLOT too (`buildProcessMemory`). Phase 145 checks the
+  user limit against it at boot (finding 19).
+- **The user limit** has no home until Phase 145's
+  `vax.multiuser.maxusers`, and Phase 150's SET LOGINS/INTERACTIVE changes
+  it. On VMS the limit is the SYSGEN parameter IJOBLIM, which SET LOGINS
+  sets (the probe's log: "%SET-I-INTSET, login interactive limit = 64,
+  current interactive value = 0"). SYI$_IJOBLIM is in `vmsdef`.
+- **MAXJOBS and MAXACCTJOBS** (A.4). The AUTHORIZE utility's description
+  of MAXJOBS, which is not among the manuals at hand, is the most
+  interactive, batch, detached, and network processes the user may have
+  at once, 0 being no limit; MAXACCTJOBS is the same across every user
+  with the account name. Subprocesses count against PRCLM instead.
+
+## A.9 Logout and hang-up
+
+- **Logout.** LOGOUT in a LOGINOUT CLI already writes the report and ends
+  the process. `DeleteProcess` deletes its subprocesses first and then
+  clears `Terminal.owner` (`delete.go`). Nothing takes the Terminal out of
+  the table, and nothing tells the line that the session is over.
+- **Hang-up.** A line's hang-up ends the Terminal's reads: the line reads
+  end of file, and a driven Terminal's armed read ends (a `$QIO` read with
+  SS$_ABORT). Nothing deletes the process. A subprocess's DCL that reads
+  end of file logs out, so a session on a line that hangs up at its prompt
+  would log out with LOGOUT's report, not be deleted with SS$_HANGUP.
+- **The process tree.** `markForDeletion` of a job's master deletes its
+  subprocesses first (`awaitSubprocesses`), so deleting the tree needs no
+  new mechanism.
+
+## A.10 The process's attributes
+
+`jobMode` (JPI$_MODE, F$MODE) and `jobType` (JPI$_JOBTYPE) say
+INTERACTIVE and LOCAL only for process 1's job (`inConsoleJob`); every
+other job that is not batch is OTHER and DETACHED. `CreateFlags` has no
+`PRC$M_INTER`. The rights are A.4's. JPI$_TERMINAL is the process's
+`Terminal` field (A.6). All of these must follow the process's own login
+(finding 23 of Phase 141).
+
+## A.11 The test harness
+
+Phase 141's Decision 2 has multiuser tests run on virtual lines, on the
+instruction-count clock, each line fed when the machine is idle. In this
+phase process 1 is still the classic console, and the machine runs only
+while process 1 lends the CPU (`dclshell/dcllend.go`): between its
+commands, while its prompt waits (`LendWhileReading`), and in WAIT. A
+harness can therefore run the machine by having process 1 lend the CPU
+until the scripts are done, which is what Phase 145's system loop replaces.
+Phase 143 gave driven virtual lines (`DrivenVirtualLine`), whose keys are
+edited by the Terminal, and whose output can be taken as a transcript.
+
+# Part B — Decisions
+
+Proposed for the author's review. "D.n", here and in Part A, names
+decision n. "Unconfirmed" marks a rule that no
+manual or probe settles; each becomes an entry in DEVIATIONS.md when the
+subtask that implements it lands. "From the manuals' examples" marks a
+rule that rests on a manual's example and no probe.
+
+1. **`System.StartInteractive`** (A.1, A.4). It takes a Terminal, a begun
+   `Login`, and the login's class (D.9), and does what the job controller
+   and LOGINOUT do between them:
+
+   - checks the limits (D.6); a refusal is a `LoginError`, and no process
+     is made;
+   - creates, from the job controller (process 1), a detached process
+     running LOGINOUT, on the Terminal, with SYS$INPUT, SYS$OUTPUT, and
+     SYS$ERROR the terminal (`_TTcu:`), its UIC the account's, and
+     `PRC$M_INTER` (D.9);
+   - logs it in (`LogIn`), and names it (D.10);
+   - starts its CLI with `CLIStartup{Login: true, Interactive: ...}`,
+     which carries what the session's DCL does first (D.3);
+   - returns the process, or the refusal.
+
+   The batch job's path and this one share one function,
+   `jobController.startLogin(req, login)` (working name): `CreateProcess`
+   as the job controller, `LogIn`, and the name. `CreateRequest` gains an
+   unexported `terminal`, the Terminal the new process is on and its job
+   owns; nil keeps today's behavior, the creator's Terminal, so batch jobs
+   do not change (A.4's first finding is logged, not fixed: changing it
+   could move a batch oracle for no gain). The caller, the harness now and
+   the SSH listener in Phase 147, writes a refusal's message to the line
+   and hangs it up.
+
+2. **Terminal units** (open question 1, A.6). The System keeps a list of
+   terminal units, `TTcu`, eight to a controller, made when the user limit
+   is set (`System.SetInteractiveLimit`, D.6): a device record for each,
+   of class terminal and type VT100 as the console's, owner [1,4], so that
+   SHOW DEVICE and `$GETDVI` list them from the start, as VMS lists the
+   lines of a DZ11. The Terminal object is made at login, on the
+   connection's Line, and leaves the table when the session ends; a unit
+   without one is offline to `$ASSIGN`, as Phase 141 decided. A login takes
+   the lowest unit whose name has no Terminal and is not the console's.
+   While the classic console is TTA0, the harness boots it as OPA0, as
+   Phase 145 will, so the users' units start at TTA0. SHOW DEVICE's line
+   for an idle unit is the probe's to record (D.17); until then it shows
+   the unit "Online" with no owner (unconfirmed).
+
+3. **The session's DCL start** (A.1, A.2, A.5). A LOGINOUT CLI started
+   with `CLIStartup.Interactive` does, in order:
+
+   - writes SYS$WELCOME (D.4) and the last-login lines
+     (`LastLogin.LastLoginText`), as the probe's console showed them. No
+     SYS$ANNOUNCE: that text precedes the `Username:` prompt, which an SSH
+     login does not have (Phase 147 may show it as the SSH banner);
+   - sets SYS$LOGIN, SYS$LOGIN_DEVICE, SYS$SCRATCH, SYS$DISK, and the
+     default directory from the record (`setLoginDirectory`, as
+     `runBatch` does);
+   - leaves Ctrl/Y on and Ctrl/T off, as a LOGINOUT process's DCL starts
+     today;
+   - runs the login procedures (`RunLoginProcedures`: SYLOGIN, then LGICMD
+     or LOGIN.COM, with `NL:` for none);
+   - reads commands from the terminal, through the driven Terminal's
+     editor, with the session's recall buffer, as a subprocess's DCL
+     already does.
+
+   `runBatch`'s first steps and this start become one routine, so the two
+   kinds of login cannot drift apart.
+
+4. **The welcome text** (open question 2). If SYS$WELCOME translates, its
+   value is written (VMS also lets it name a file with `@`; govax takes
+   the file form too, unconfirmed). Otherwise govax writes a tab and
+   "Welcome to OpenVMS (TM) VAX Operating System, Version " followed by
+   F$GETSYI("VERSION"), trimmed, which is the probe's line with govax's
+   version (the review, question 1).
+
+5. **The session's prompt** (A.5). SET PROMPT in any DCL but process 1's
+   sets that Shell's prompt only, and writes no configuration. Process 1's
+   SET PROMPT is unchanged. This changes a subprocess's SET PROMPT in
+   single-user govax, which today changes the console's prompt instead of
+   its own: a defect, fixed and logged.
+
+6. **Limits** (A.8). `StartInteractive` refuses, in this order:
+
+   | Check | Message | Source |
+   |---|---|---|
+   | The interactive limit: interactive jobs, not counting the console's, at `System.InteractiveLimit` | `%LOGIN-F-EXQUOTA, maximum number of users exceeded - try again later` | System Messages; the limit is IJOBLIM's role |
+   | MAXJOBS: the account's jobs (interactive, batch, and detached masters of its username) at the record's MAXJOBS, if not 0 | `%LOGIN-F-USEREXC, you are at maximum allowed processes for your user name` | System Messages; what counts, unconfirmed (A.8) |
+   | MAXACCTJOBS: the same across the account name | `%LOGIN-F-ACNTEXC, you are at maximum allowed processes for your account name` | System Messages; unconfirmed (A.8) |
+   | No free unit | EXQUOTA, as for the limit | govax's choice |
+   | The process table or the S0 pool full (`CreateProcess`'s SS$_NOSLOT) | `%SYSTEM-F-NOSLOT, no PCB available` | govax's choice: VMS's job controller would fail the same `$CREPRC` |
+
+   The LOGIN messages' texts are the manual's, carried by `LoginError` as
+   DISUSER's is (`vmsdef` has their values but not their texts).
+   `System.SetInteractiveLimit(n)` holds the limit, 8 by default as Phase
+   141's review set it, until Phase 145 reads `vax.multiuser.maxusers` and
+   Phase 150's SET LOGINS/INTERACTIVE changes it; F$GETSYI("IJOBLIM")
+   reports it. The console's login is never refused by the limit (VMS's
+   LOGOPRCON, A.2). Batch jobs keep their own limits and are not refused by
+   MAXJOBS in this phase (unconfirmed whether VMS's job controller holds a
+   batch job for it).
+
+7. **Interrupt keys** (A.7). `HandleAttention` and the Ctrl/Y tests of
+   DCL work per terminal: the process a terminal is attached to is found
+   through that terminal's owner job (`Terminal.Attached`), and the Shell
+   asked is that process's. A key that no AST takes and that is left
+   pending on a session's Terminal is taken by that session's DCL
+   (`TakeInterrupt`) and acted on as process 1's DCL acts on one: the
+   Ctrl/Y level in a procedure, an interrupted image, a WAIT ended, and
+   nothing after SET NOCONTROL=Y. Ctrl/C is Ctrl/Y when no Ctrl/C AST
+   takes it. SET CONTROL=T in a session's DCL reaches its Terminal's
+   `SetControlT`, so Ctrl/T is routed (its status line stays Phase 150's).
+   Process 1's path does not change.
+
+8. **The four driven-terminal items** (A.5) are taken in this phase, as
+   subtask 5 (the review, question 3): the session's DCL is the first to
+   read a driven terminal. Phase 145 inherits the result for the console.
+
+9. **The login's class and the process's attributes** (A.3, A.10). A
+   `Login` gains a class: local, remote, batch (and, for completeness,
+   dialup and network, unused). It decides:
+
+   | Class | Rights | JPI$_JOBTYPE | JPI$_MODE, F$MODE |
+   |---|---|---|---|
+   | Local (process 1, the console) | INTERACTIVE, LOCAL | LOCAL | INTERACTIVE |
+   | Remote (a virtual line, SSH) | INTERACTIVE, REMOTE | REMOTE | INTERACTIVE |
+   | Batch | BATCH | BATCH | BATCH |
+
+   The class is the job's, so a subprocess of a session has its master's
+   mode and job type, as a subprocess of process 1's job has today. A
+   detached process that `$CREPRC` made keeps OTHER and DETACHED. An
+   interactive master's CREPRC_FLAGS include `PRC$M_INTER` (unconfirmed:
+   which other flags VMS's job controller sets; the probe reads the
+   console's, D.17). JPI$_TERMINAL and SHOW PROCESS's `Terminal:` are the
+   unit (`TTA0:`). The terminal is allocated to the session's process, so
+   SHOW PROCESS lists it under "Devices allocated", as VMS's did (A.2). A
+   virtual line is remote because SSH will be; the class is
+   `StartInteractive`'s parameter, so a test may log a local one in.
+
+10. **The process name** (A.1, step 10). The username, unless a process in
+    the account's UIC group already has that name; then `_TTcu:`, the
+    unit's name with its underscore and colon. From the Internals book,
+    no longer unconfirmed; Decision 16's "terminal's name" was this.
+
+11. **What only process 1 may do** (open question 4). A session's DCL
+    refuses `processOneCommands` with VAX_NOTSUBPROC, as a subprocess's
+    DCL does now. The rest of the console's machine and host commands
+    stay open to it until Phase 146's audit. Sessions in this phase run
+    only on test lines, so nothing is exposed.
+
+12. **Logout** (A.9). The session's LOGOUT writes the brief report
+    (`/FULL` the accounting too) and ends the process, as a LOGINOUT CLI
+    does now. When the job's master is deleted, however it ends, the job
+    controller's part (`completeInteractive`, as `completeBatchJob` is
+    batch's) takes the Terminal out of the table, deallocates the unit,
+    and hangs up the line, so the connection closes. The unit is free for
+    the next login at once (VMS keeps a dialup line unavailable for 2
+    seconds; govax does not).
+
+13. **Hang-up** (A.3, A.9). When a session's line hangs up:
+
+    - Ctrl/Y ASTs enabled on channels to the terminal are delivered with
+      SS$_HANGUP as their P2 argument, and out-of-band ASTs are delivered
+      (I/O manual 5.1.3.1);
+    - every `$QIO` in progress on the terminal completes with SS$_HANGUP,
+      in place of Phase 143's SS$_ABORT (Decision 8 there), and the
+      other read paths see the end of the input;
+    - the job's master is marked for deletion with final status SS$_HANGUP,
+      which deletes the tree (`awaitSubprocesses`). VMS has DCL do this
+      after the Ctrl/Y; govax's System does it at once, since govax's DCL
+      is its own. A suspended process is deleted too, where VMS waits for
+      a resume (govax's choice, logged);
+    - no LOGOUT report is written: the line has gone.
+
+    STOP/ID of a session's master, or a STOP of it by any means, is the
+    process's deletion, which hangs up the line by Decision 12. A hang-up
+    on the classic console (process 1's terminal) keeps today's behavior.
+
+14. **SHOW USERS** (A.3). `SHOW USERS [username]` with `/BATCH`,
+    `/INTERACTIVE`, `/SUBPROCESS`, `/NETWORK`, `/HEADING`, `/OUTPUT`, and
+    `/NODE` (accepted, the local node), in the form the probe records for
+    VMS 7.1 (D.17); `/FULL` and `/PAGE` are Phase 150's. A user's counts
+    are its jobs' processes by kind: interactive masters, subprocesses,
+    and batch masters. Detached processes that are none of these are not
+    listed (unconfirmed). The username is a prefix with `*` and `%`; none
+    matching gives the probe's informational message. Until the probe
+    runs, the Dictionary's 7.3-1 layout, without its Node column, is
+    used.
+
+15. **The test harness, `internal/multitest`** (A.11). A package whose
+    `New(t, Options)` boots a console with process 1 on OPA0, a
+    configurable interactive limit, and a set of accounts (a test's own
+    SYSUAF), and whose `Line(username)` logs a user in on a new driven
+    virtual line (`BeginLogin`, then `StartInteractive`). A line is given
+    a script: steps of keys to type, each sent when that line's terminal
+    has an armed read and every process waits, so runs are the same on
+    the instruction-count clock. `Run` has process 1 lend the CPU (an
+    exported `LendUntil(over)` over `lendCPU`) until every script is done
+    and its session has logged out or hung up, or an instruction budget
+    runs out (the test fails). Each line keeps its transcript, the bytes
+    it received. The harness's tests run under `go test -race`.
+
+16. **Single-user govax** keeps every oracle as it is. The changes that
+    reach it are D.5 (a subprocess's SET PROMPT) and D.7's restructuring
+    of HandleAttention, whose single-console behavior the existing Ctrl/Y
+    tests hold.
+
+17. **The probe** (A.2, D.2, D.9, D.14). One console session on the
+    author's VAX, as subtask 11, before SHOW USERS (the review,
+    question 2):
+    SHOW USERS, with `/INTERACTIVE`, `/SUBPROCESS` while a SPAWN/NOWAIT
+    runs, `/BATCH`, a username that matches and one that does not, and
+    `/FULL` for Phase 150; `F$GETJPI("","CREPRC_FLAGS")`, `"JOBTYPE"`,
+    `"TERMINAL"`, `"PRCNAM"`, and `"MODE"`, at the console and in a
+    spawned subprocess; `F$GETSYI("IJOBLIM")`; SHOW DEVICE TT and SHOW
+    DEVICE/FULL of an idle terminal unit, if the simh VAX has one (its DZ
+    lines). The login and logout texts need no new run (A.2).
+
+## Answers to the open questions
+
+1. **Terminal units.** Device records for every unit are made when the
+   user limit is set; the Terminal object is made at login and removed at
+   logout (D.2). SHOW DEVICE lists an idle unit from its record; the
+   probe records VMS's line for one.
+2. **The welcome text.** SYS$WELCOME if it is defined, otherwise VMS's
+   line with govax's version (D.4). SYS$ANNOUNCE belongs before the
+   `Username:` prompt, which an SSH login lacks.
+3. **LOGINOUT's part and DCL's.** LOGINOUT's: the limits, the process,
+   its identity, rights, class, and name (`StartInteractive`, D.1).
+   DCL's: SYS$WELCOME, SYS$LOGIN and the default directory,
+   the last-login lines, the login procedures, and LOGOUT's report (D.3).
+   The welcome and the last-login lines are written by the CLI at its
+   start, though VMS's LOGINOUT writes them, since the CLI writes the
+   process's first output; no program can tell the difference.
+4. **Process 1's commands.** Refused, as in a subprocess (D.11).
+
+## Questions for the review
+
+1. **The welcome line** (D.4). Should a govax session greet with VMS's
+   own line, "Welcome to OpenVMS (TM) VAX Operating System, Version
+   V7.3", with govax's version in place of V7.3, or with a line of
+   govax's own (for example, "Welcome to govax, Version 1.1-1338")? The
+   proposal is VMS's line, as the probe showed it, since everything else
+   a user sees is VMS's.
+2. **The probe** (D.17). Is a short probe at the console wanted now, for
+   SHOW USERS and the CREPRC_FLAGS and JOBTYPE items, or should SHOW
+   USERS follow the 7.3-1 Dictionary's example until the close-out's
+   round (Phase 151)? The proposal is now: SHOW USERS's layout is the
+   phase's most visible output.
+3. **The four driven-terminal items** (D.8). Take them here, as the
+   proposal has it, or leave them to Phase 145 as planned?
+4. **Hang-up of a suspended process** (D.13): delete it at once, as
+   proposed, or wait for its resume, as VMS does?
 
 ## Subtasks
+
+Rewritten by the survey (2026-12-05); "D.n" is Part B's decision n.
 
 1. **Survey.** Read the batch job's path, `login.go`, `subcli.go`, and
    what Phases 141 and 143 left. Decide where terminal units are made
    (at boot, or on demand) and where the user limit lives until Phase
    145's configuration keys exist. Settle the open questions. Rewrite the
    requirements as decisions, with unconfirmed rules marked. The author
-   reviews the result.
-2. **The test harness.** `internal/multitest`, first, so that every later
-   subtask is tested through it: N virtual lines, scripts, the machine
-   stepped while any process is computable, and a transcript per line.
-3. **`StartInteractive`.** The detached LOGINOUT process on a Terminal,
-   the terminal units, and the path shared with batch jobs.
-4. **The CLI's interactive start.** The login lines, the login
-   procedures, commands from the terminal through the line editor, and
-   the session's prompt.
-5. **Interrupt keys in the session.** The pending key of Phase 141,
-   subtask 6, taken by the session's DCL: the Ctrl/Y level, Ctrl/C, and
-   SET NOCONTROL.
-6. **Limits**, each with its message and a test.
-7. **Logout**, and the Terminal freed.
-8. **Hang-up**, and STOP/ID hanging up the line.
-9. **The process's interactive attributes**, and the process name.
-10. **SHOW USERS.**
-11. **Documents.** VAX-VMS-INTERNALS.md (interactive jobs), USERS-GUIDE.md
+   reviews the result. (Drafted 2026-12-05; done when reviewed.)
+2. **The test harness** (D.15). `internal/multitest`, first, so that
+   every later subtask is tested through it: process 1 on OPA0, driven
+   virtual lines, scripts fed when the machine is idle, `LendUntil`, an
+   instruction budget, and a transcript per line. Its own tests drive a
+   LOGINOUT process that a test hook creates on a line, until subtask 3
+   gives `Line(username)`. `go test -race`.
+3. **`StartInteractive`** (D.1, D.2, D.10). The terminal units and their
+   device records; the detached LOGINOUT process on its Terminal, owned
+   by its job; the path shared with batch jobs; the process name; the
+   harness's `Line(username)`.
+4. **The CLI's interactive start** (D.3, D.4, D.5). SYS$WELCOME and the
+   last-login lines, SYS$LOGIN and the default directory, the login
+   procedures, commands from the terminal through the line editor, one
+   routine with `runBatch`'s start; the session's prompt.
+5. **DCL on a driven terminal** (D.8). The four items DEVIATIONS.md left
+   for it: the re-prompt after an escape sequence that is no editing key,
+   recall with line editing off, RECALL's no-match message, and Ctrl/Z
+   after text, each checked against the probe of Phase 143.
+6. **Interrupt keys in the session** (D.7). HandleAttention per terminal;
+   the pending key taken by the session's DCL: the Ctrl/Y level, an
+   interrupted image, Ctrl/C, SET NOCONTROL; SET CONTROL=T reaching the
+   Terminal.
+7. **Limits** (D.6). `SetInteractiveLimit`, F$GETSYI("IJOBLIM"), and each
+   refusal with its message and a test.
+8. **Logout** (D.12). The job controller's part of the session's end: the
+   Terminal out of the table, the unit deallocated, the line hung up.
+9. **Hang-up** (D.13). The ASTs with SS$_HANGUP, `$QIO`s completed with
+   SS$_HANGUP, the tree deleted with SS$_HANGUP; STOP/ID hanging up the
+   line.
+10. **The login's class and the process's attributes** (D.9). The class
+    on `Login` and the job; rights, JPI$_MODE, F$MODE, JPI$_JOBTYPE,
+    `PRC$M_INTER`, JPI$_TERMINAL, and the terminal allocated.
+11. **Probe** (D.17). One console session on the author's VAX; its log in
+    `testdata/usr144` (working name) with a README, replayed by an oracle
+    test where govax has the commands. The author runs it.
+12. **SHOW USERS** (D.14), in the probe's form, in `console.dcl` and HELP.
+13. **Documents.** VAX-VMS-INTERNALS.md (interactive jobs), USERS-GUIDE.md
     (SHOW USERS, LOGOUT at a remote terminal), HELP, and DEVIATIONS.md for
     each unconfirmed rule. Each follows `docs/planning/STYLE-GUIDE.md`.
 
@@ -139,9 +681,12 @@ Phase 145 replaces that arrangement with the system loop.
   each logs in, runs commands, and logs out, in interleaved order.
 - A user who computes while another types: the typing user's prompt
   comes back within a bounded number of instructions.
-- Each refusal of requirement 4.
+- Each refusal of D.6.
 - A hang-up in the middle of a command, and in the middle of an image's
-  `$QIO` read; the process tree is gone afterward.
+  `$QIO` read; the process tree is gone afterward, and the read's IOSB
+  holds SS$_HANGUP.
+- A second login of one account: its process is named `_TTcu:`.
+- A logout followed by a new login on the same unit.
 - `go test -race` on the harness.
 
 ## Probes
@@ -151,7 +696,10 @@ so this phase's rules come from two places.
 
 **From one console session on VMS:** the text from a login to the first
 prompt, and LOGOUT's text; SHOW USERS with one user; `F$MODE()` and
-`F$GETJPI` of TERMINAL, MODE, and the rights at the console.
+`F$GETJPI` of TERMINAL, MODE, and the rights at the console. The survey
+found the login and logout texts, `F$MODE()`, SHOW PROCESS, and the
+rights already captured by earlier probes (A.2); subtask 11 runs the rest
+(D.17).
 
 **From the manuals' examples only:** a login at a terminal that is not the
 console; a second login of the same account and its process name
@@ -159,22 +707,11 @@ console; a second login of the same account and its process name
 `F$GETJPI`, and the identifiers of a remote, interactive login; what a
 process receives when its terminal hangs up. The survey (subtask 1) finds
 each example, cites it in this doc, and marks the rule "from the manuals'
-examples". Where no example settles a rule, govax makes a reasonable
+examples". It found more than examples: the Internals book settles the
+process name (A.1), and the I/O User's Reference Manual what a hang-up
+delivers (A.3). What rests on no source is marked unconfirmed in Part B. Where no example settles a rule, govax makes a reasonable
 choice and logs it as unconfirmed. Each such rule is listed in
 DEVIATIONS.md.
-
-## Open questions for the survey
-
-1. Is a terminal unit made when a user logs in, or are all units made at
-   boot (Decision 5 says at boot)? What does SHOW DEVICE list for an
-   unused unit?
-2. How is the welcome text chosen (SYS$WELCOME, if defined, and the
-   system's version line otherwise)?
-3. Which part of `LogIn` is LOGINOUT's and which is DCL's, now that a
-   process other than process 1 logs in interactively?
-4. What does the session's DCL do with the classic console's commands
-   that only process 1 may give (`processOneCommands`) until Phase 146's
-   audit? Proposed: refuse them, as a subprocess already does.
 
 ## Hands-on checks by the author
 
@@ -195,7 +732,9 @@ it.
 
 ## Where things stand
 
-Not started. Next: subtask 1, the survey.
+Subtask 1, the survey, is drafted: Part A, Part B's 17 decisions, and the
+subtasks rewritten. Next: the author's review of the four "Questions for
+the review", then subtask 2, the test harness.
 
 ## Progress log
 
@@ -210,3 +749,16 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — "Hands-on checks by the author" added: what the
   author, who offered to test as an end user, is to confirm where
   automated tests cannot.
+- **2026-12-05** — Subtask 1, the survey, drafted. The earlier probes had
+  already captured the login and logout texts, F$MODE, SHOW PROCESS, and
+  the rights of an interactive user at the console (A.2). The Internals
+  book (23.2.1) settles the process name, which Decision 16 of Phase 141
+  had left unconfirmed: the username, else `_TTcu:`. VSI's I/O manual
+  (5.1.3.1) gives a hang-up's effects, SS$_HANGUP to the Ctrl/Y ASTs and
+  the I/O in progress, which replaces Phase 143's SS$_ABORT (D.13). Found
+  on the way: a subprocess's SET PROMPT changes govax's configuration and
+  not its own prompt (D.5, a fix); a batch job's process holds process
+  1's Terminal (logged, kept, D.1). Two changes to the plan: the four
+  items Phase 143 left "for DCL on a driven terminal" come here (D.8,
+  subtask 5), and a short probe for SHOW USERS and two `$GETJPI` items
+  becomes subtask 11 (D.17), both subject to the review.
