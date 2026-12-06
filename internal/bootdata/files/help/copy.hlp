@@ -72,6 +72,11 @@
      -RMS-F-FUL, device full (insufficient space for allocation)
      %COPY-W-NOTCOPIED, DUA1:[ERR113]BIG.DAT;1 not copied
 
+   The null device, NL:, may be either side.  COPY NL: file makes an
+   empty file, of variable-length records with carriage-return carriage
+   control; COPY file NL: reads the input, which must be readable, and
+   throws it away.
+
    An object module (.OBJ) is always copied as records.  On the host it
    is kept as ODS-2 keeps variable-length records on disk (each record a
    2-byte length and its bytes, padded to an even length), so its

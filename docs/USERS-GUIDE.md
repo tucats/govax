@@ -2863,6 +2863,12 @@ single run of blocks and marks it contiguous. If no run of free blocks
 is long enough, the copy fails when the output file is opened, as it
 does on a full volume.
 
+**The null device.** `NL:` can be the source or the destination. `COPY
+NL: file` creates an empty file of variable-length records with
+carriage-return carriage control, as VMS users do to create an empty
+file. `COPY file NL:` reads the source and discards it, so it fails only
+if the source can't be found or read.
+
 **Other behavior.** An indexed file whose prolog RMS can't read is not
 copied (`%COPY-E-OPENIN`, followed by the RMS status). As with VMS
 COPY, nothing is displayed for a copied file unless you specify `/LOG`.

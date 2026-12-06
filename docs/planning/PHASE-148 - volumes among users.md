@@ -679,9 +679,6 @@ Open, for a later phase:
 - A DISK$ name's equivalence is `_DUA2:`, VMS's `SIMVAX$DUA2:`.
 - `SET VOLUME` is missing (the probe's first command, which VMS ran and
   govax refuses with `%DCL-W-IVKEYW`).
-- `COPY NL: file`, VMS's way to make an empty file, is
-  `%SYSTEM-F-DEVNOTMOUNT`: COPY takes NL: for a volume (found in the
-  hands-on check; not this phase's).
 - Unsettled: whether a device ALLOCATEd before a private MOUNT stays
   allocated after DISMOUNT; a plain DISMOUNT of a system or group
   volume without the privilege, by a job with no mount of it.
@@ -968,3 +965,13 @@ Open, for a later phase:
   group's user may look up names in it but not list it, as VMS's
   INITIALIZE leaves it; the checklist was wrong, not govax. The author
   restarts the check on a fresh system with the corrected checklist.
+- **2026-12-06** — `COPY NL: file`, found in the hands-on check
+  (`%SYSTEM-F-DEVNOTMOUNT`: COPY looked NL: up as a volume), fixed at
+  the author's request. COPY's input or output may be the null device:
+  `COPY NL: file` makes an empty file, variable-length records with
+  carriage-return carriage control (`rms.Session.CopyFromNull`), and
+  `COPY file NL:` reads its input, checking read access, and throws it
+  away (`CopyToNull`), with /LOG, /TEST, /CONFIRM, and /PROTECTION as
+  any copy has them. `TestCopyNull` (`internal/dclcmd`); HELP COPY,
+  USERS-GUIDE.md's COPY, and DEVIATIONS.md (the attributes unconfirmed).
+

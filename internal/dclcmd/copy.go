@@ -651,6 +651,22 @@ func destTakesNames(destText string) bool {
 // the default directory of a volume (docs/planning/PHASE-69 - backup save
 // sets.md, side finding 1).
 func (c *Context) copyFiles(sourceText string, sourceHost bool, destText string, destHost bool, opts rms.CopyOptions) ([]rms.CopyResult, error) {
+	// COPY NL: file is VMS's way to make an empty file: the null device
+	// holds no files, so it isn't looked up as a volume is.
+	if !sourceHost && nullDevice(sourceText) {
+		dest, err := c.ContainerSession.LocateOutput(destText, destHost)
+		if err != nil {
+			return nil, err
+		}
+
+		return c.ContainerSession.CopyFromNull(dest, opts)
+	}
+
+	// COPY input NL: reads the input and throws it away.
+	if !destHost && nullDevice(destText) {
+		return c.ContainerSession.CopyToNull(sourceText, sourceHost, opts)
+	}
+
 	source, err := c.ContainerSession.Locate(sourceText, sourceHost)
 	if err != nil {
 		return nil, err

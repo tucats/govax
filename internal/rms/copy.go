@@ -392,6 +392,127 @@ func (s *Session) Copy(sourceText string, sourceHost bool, destText string, dest
 	}
 }
 
+// nullSource is how COPY names the null device as its input.
+const nullSource = "_NLA0:"
+
+// CopyFromNull is COPY NL: dest: the null device's input is at its end
+// at once, so the copy is a new, empty file, dest (LocateOutput's), on a
+// volume or the host. The file is a text file, variable-length records
+// with carriage-return carriage control, as CREATE makes one: NL: has no
+// record attributes of its own to copy (govax's choice; unconfirmed).
+// COPY's /PROTECTION and /OWNER apply, and /TEST only reports.
+func (s *Session) CopyFromNull(dest FileLocation, opts CopyOptions) ([]CopyResult, error) {
+	if opts.Test {
+		return []CopyResult{{Kind: CopyTested, Source: nullSource, Dest: dest.Name}}, nil
+	}
+
+	if !opts.Selection.Confirm.Confirm("COPY " + nullSource + " to " + dest.Name) {
+		return nil, nil
+	}
+
+	created, err := s.CreateRecordFileAs(dest, TextRecords, nil, opts.explicit())
+	if err != nil {
+		return nil, fmt.Errorf("copy: %w", err)
+	}
+
+	r := CopyResult{Kind: CopyCopied, Source: nullSource, Dest: created.Name}
+	if !created.Host {
+		r.FullSource, r.FullDest = nullSource, created.Name
+	}
+
+	return opts.Selection.Confirm.reportCopy(r), nil
+}
+
+// CopyToNull is COPY input NL:: each file sourceText names (on a
+// volume, with wildcards as COPY's input may have, or a host file when
+// sourceHost) is read and thrown away, as the null device discards what
+// is written to it. A file the process may not read is OPENIN over
+// RMS$_PRV, as any COPY's input is, so the copy is a test of who may read
+// what. Directories are passed over.
+func (s *Session) CopyToNull(sourceText string, sourceHost bool, opts CopyOptions) ([]CopyResult, error) {
+	if sourceHost {
+		if err := s.hostSelected(sourceText, opts.Selection); err != nil {
+			return nil, fmt.Errorf("copy: %w", err)
+		}
+
+		if _, err := s.readHostFile(sourceText); err != nil {
+			return nil, fmt.Errorf("copy: %w", err)
+		}
+
+		if opts.Test {
+			return []CopyResult{{Kind: CopyTested, Source: sourceText, Dest: nullSource}}, nil
+		}
+
+		return opts.Selection.Confirm.reportCopy(CopyResult{Kind: CopyCopied, Source: sourceText, Dest: nullSource}), nil
+	}
+
+	srcFound, err := expandSpec(s.Logicals, sourceText, s.Default)
+	if err != nil {
+		return nil, fmt.Errorf("copy: %w", err)
+	}
+
+	srcVol, srcSpec, err := s.mounted(srcFound[0])
+	if err != nil {
+		return nil, fmt.Errorf("copy: %w", err)
+	}
+
+	matches, err := s.globChecked(srcVol, srcSpec)
+	if err != nil {
+		return nil, fmt.Errorf("copy: %w", err)
+	}
+
+	found := len(matches)
+
+	matches = selectMatches(srcVol, matches, opts.Selection)
+	if found > 0 && len(matches) == 0 {
+		return nil, fmt.Errorf("copy: %w", &NotFoundError{Spec: sourceText, LeftOut: true})
+	}
+
+	if err := requireMatchable(matches, true, sourceText); err != nil {
+		return nil, err
+	}
+
+	results := make([]CopyResult, 0, len(matches))
+
+	for _, m := range matches {
+		if strings.EqualFold(m.Type, "DIR") {
+			continue
+		}
+
+		shown := srcFound[0].shownFile(m)
+
+		if !opts.Selection.Confirm.Confirm("COPY " + shown + " to " + nullSource) {
+			continue
+		}
+
+		if opts.Test {
+			r := CopyResult{Kind: CopyTested, Source: matchDisplay(m), Dest: nullSource}
+			results = append(results, r)
+			opts.Selection.Confirm.acted(r)
+
+			continue
+		}
+
+		src, err := s.openChecked(srcVol, m, security.Read, shown)
+		if denied, ok := IsDenied(err); ok && denied != nil {
+			return results, &InputOpenError{Spec: denied.Name, Status: rmsPrivilegeViolation}
+		}
+
+		if err != nil {
+			return results, fmt.Errorf("copy: %w", err)
+		}
+
+		r := CopyResult{
+			Kind: CopyCopied, Source: matchDisplay(m), Dest: nullSource,
+			FullSource: shown, FullDest: nullSource, Blocks: lastUsedBlock(src),
+		}
+		results = append(results, r)
+		opts.Selection.Confirm.acted(r)
+	}
+
+	return results, nil
+}
+
 // requireMatchable enforces COPY's own "several matches only allowed onto
 // a directory destination" rule, shared by copyVolumeToVolume and
 // copyToHost (copyFromHost's source is never wildcarded in the first

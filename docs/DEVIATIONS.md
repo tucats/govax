@@ -2809,4 +2809,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     and its release, contents lost, when the job ends. So is `%VAX-E-RAMLABEL`, a RAM
     disk's first MOUNT given a label that isn't 1 to 12 letters, digits, `$`, `_`, or
     `-` (a colon typed after it, say).
+  - **COPY with NL:** `COPY NL: file` makes an empty file of variable-length records with
+    carriage-return carriage control, as CREATE does; whether VMS's COPY gives it those
+    attributes is unconfirmed. `COPY file NL:` reads and discards; its `/LOG` lines, and
+    `%COPY-S-NEWFILES` after a wildcard's, are COPY's usual ones (unconfirmed).
 - **Status**: open.
