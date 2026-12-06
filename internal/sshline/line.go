@@ -1,0 +1,296 @@
+package sshline
+
+import (
+	"bytes"
+	"io"
+	"sync"
+	"sync/atomic"
+
+	"golang.org/x/crypto/ssh"
+)
+
+// Line is an SSH session as a terminal line: the keys typed at the client
+// come in, and what is written goes out to it. It has the methods of
+// internal/corevms's KeyLine (a Line whose keys are pushed to the terminal
+// driver), so a Terminal made on it is driven by govax's own driver,
+// which echoes and edits.
+//
+// Three goroutines use a Line: the connection's, which reads the
+// channel's data and pushes the keys (pump) and serves the channel's
+// requests; the terminal driver's drain, which writes; and the machine's,
+// which hangs it up and asks its size. Everything they share is under mu
+// or atomic.
+type Line struct {
+	username, address string
+
+	ch   ssh.Channel
+	conn io.Closer
+
+	// pty is whether the client asked for a terminal (pty-req). A session
+	// without one is a script's: its LF ends a line, as the driver's CR does.
+	pty bool
+
+	mu       sync.Mutex
+	columns  int
+	rows     int
+	termType string
+
+	// keys and hangUp are the driver's functions (SetKeys); held, the keys
+	// that came before them; ended, that the connection has gone.
+	keys   func([]byte)
+	hangUp func()
+	held   []byte
+	ended  bool
+
+	// lastCR is the no-pty translation's state: the last key was a CR, so a
+	// LF just after it belongs to it. The pump's alone.
+	lastCR bool
+
+	// wake is the System's wake-up (SetWakeUp).
+	wake atomic.Pointer[func()]
+
+	// hung is set once the line has hung up, from either end. Output is
+	// thrown away from then on.
+	hung atomic.Bool
+
+	// status is the exit status the client is sent when govax hangs the
+	// line up: 0 for a logout, 1 for a refused login.
+	status atomic.Uint32
+
+	closeOnce sync.Once
+}
+
+// newLine returns the Line of a session on ch, for username from address,
+// with the terminal the client asked for (none if pty is false).
+func newLine(username, address string, ch ssh.Channel, conn io.Closer, pty bool, termType string, columns, rows int) *Line {
+	return &Line{
+		username: username, address: address, ch: ch, conn: conn,
+		pty: pty, termType: termType, columns: columns, rows: rows,
+	}
+}
+
+// Username is the account the client authenticated as, uppercased.
+func (l *Line) Username() string { return l.username }
+
+// Address is the client's address, without its port.
+func (l *Line) Address() string { return l.address }
+
+// Echo reports whether the terminal echoes what is typed: a session with
+// a pty does, and a script's session (ssh -T) doesn't.
+func (l *Line) Echo() bool { return l.pty }
+
+// Read is the end of the input: a driven terminal's keys come through
+// SetKeys's function, and nothing reads the line itself.
+func (l *Line) Read([]byte) (int, error) { return 0, io.EOF }
+
+// Write sends p to the client, until the line hangs up. A write that
+// fails (the connection has gone) is a hang-up, which the connection's
+// goroutine also sees.
+func (l *Line) Write(p []byte) (int, error) {
+	if l.hung.Load() {
+		return len(p), nil
+	}
+
+	// What is written to a dropped line is lost.
+	_, _ = l.ch.Write(p)
+
+	return len(p), nil
+}
+
+// Size is the client's window: its width and height, or 0, 0 when it
+// gave none.
+func (l *Line) Size() (columns, rows int) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.columns, l.rows
+}
+
+// resize is a window-change: the client's window is now columns by rows.
+func (l *Line) resize(columns, rows int) {
+	l.mu.Lock()
+	l.columns, l.rows = columns, rows
+	l.mu.Unlock()
+
+	l.wakeUp()
+}
+
+// Type is the client's TERM ("xterm-256color"), or "".
+func (l *Line) Type() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.termType
+}
+
+// SetWakeUp gives the line the System's wake-up, called after keys come,
+// when the window changes, and when the connection goes.
+func (l *Line) SetWakeUp(wake func()) {
+	if wake == nil {
+		l.wake.Store(nil)
+
+		return
+	}
+
+	l.wake.Store(&wake)
+}
+
+func (l *Line) wakeUp() {
+	if wake := l.wake.Load(); wake != nil {
+		(*wake)()
+	}
+}
+
+// SetKeys gives the line its Terminal's key and hang-up handlers, with
+// the keys that came before, and the hang-up if the connection has gone.
+func (l *Line) SetKeys(keys func([]byte), hangUp func()) {
+	l.mu.Lock()
+	l.keys, l.hangUp = keys, hangUp
+	held, ended := l.held, l.ended
+	l.held = nil
+	l.mu.Unlock()
+
+	if len(held) > 0 && keys != nil {
+		keys(held)
+	}
+
+	if ended && hangUp != nil {
+		hangUp()
+	}
+}
+
+// deliver gives keys to the driver, or holds them until it has a keys
+// function. The pump's.
+func (l *Line) deliver(keys []byte) {
+	if !l.pty {
+		keys = l.translate(keys)
+		if len(keys) == 0 {
+			return
+		}
+	}
+
+	l.mu.Lock()
+
+	push := l.keys
+	if push == nil {
+		l.held = append(l.held, keys...)
+	}
+
+	l.mu.Unlock()
+
+	if push != nil {
+		push(keys)
+	}
+
+	l.wakeUp()
+}
+
+// translate is a script's keys as a terminal's: each LF, or CR LF, is one
+// CR, the key that ends a line at a VMS terminal.
+func (l *Line) translate(keys []byte) []byte {
+	out := make([]byte, 0, len(keys))
+
+	for _, k := range keys {
+		switch {
+		case k == '\n' && l.lastCR:
+			// The LF of a CR LF: the CR has ended the line.
+		case k == '\n':
+			out = append(out, '\r')
+		default:
+			out = append(out, k)
+		}
+
+		l.lastCR = k == '\r'
+	}
+
+	return out
+}
+
+// pump reads the keys from the channel until the client sends no more,
+// pushing each run of them to the driver. The end of the client's input
+// (EOF) is not a hang-up: a script's session sends it after its last line,
+// and the commands typed before it still run. The connection's end is
+// (lost).
+func (l *Line) pump() {
+	buf := make([]byte, 4096)
+
+	for {
+		n, err := l.ch.Read(buf)
+		if n > 0 {
+			l.deliver(bytes.Clone(buf[:n]))
+		}
+
+		if err != nil {
+			return
+		}
+	}
+}
+
+// lost is the connection's end, seen by the connection's goroutine: the
+// line hangs up, and the driver is told.
+func (l *Line) lost() {
+	l.mu.Lock()
+	l.ended = true
+	hangUp := l.hangUp
+	l.mu.Unlock()
+
+	// govax's own hang-up came first: the driver has been told.
+	if l.hung.Swap(true) {
+		return
+	}
+
+	l.close()
+
+	if hangUp != nil {
+		hangUp()
+	}
+
+	l.wakeUp()
+}
+
+// HangUp drops the line from govax's end (the session on it is over, or
+// its login was refused): the client is sent the exit status, the channel
+// and the connection close, and the driver is told.
+func (l *Line) HangUp() {
+	if l.hung.Swap(true) {
+		return
+	}
+
+	l.close()
+
+	l.mu.Lock()
+	hangUp := l.hangUp
+	l.mu.Unlock()
+
+	if hangUp != nil {
+		hangUp()
+	}
+
+	l.wakeUp()
+}
+
+// HungUp reports whether the line has hung up, from either end.
+func (l *Line) HungUp() bool { return l.hung.Load() }
+
+// close sends the exit status and closes the channel and the connection,
+// once.
+func (l *Line) close() {
+	l.closeOnce.Do(func() {
+		status := struct{ Status uint32 }{l.status.Load()}
+		_, _ = l.ch.SendRequest("exit-status", false, ssh.Marshal(&status))
+		_ = l.ch.CloseWrite()
+		_ = l.ch.Close()
+
+		if l.conn != nil {
+			_ = l.conn.Close()
+		}
+	})
+}
+
+// refuse ends a session whose login was refused: text, on a line of its
+// own, then exit status 1 and the line hung up.
+func (l *Line) refuse(text string) {
+	_, _ = l.ch.Write([]byte(text + "\r\n"))
+	l.status.Store(1)
+	l.HangUp()
+}

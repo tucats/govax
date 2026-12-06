@@ -1,0 +1,561 @@
+package sshline
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"crypto/rand"
+	"errors"
+	"io"
+	"net"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"golang.org/x/crypto/ssh"
+)
+
+// The server's protocol, tested with the ssh package's own client over
+// the loopback, with a fake Authenticate (the password is "secret") and a
+// fake Login, which stands in for a terminal driver: it echoes each key
+// back, and hangs the line up at "q".
+
+// testServer is a Server listening on the loopback at a port the system
+// chose, and what its fakes saw.
+type testServer struct {
+	t       *testing.T
+	srv     *Server
+	address string
+
+	mu     sync.Mutex
+	lines  []*Line
+	hungUp int
+}
+
+// startServer starts a Server with cfg's limits and the fakes, and stops
+// it at the test's end. refuse, if not empty, is every login's refusal.
+func startServer(t *testing.T, cfg Config, refuse string) *testServer {
+	t.Helper()
+
+	_, key, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ts := &testServer{t: t}
+
+	cfg.HostKey = key
+	cfg.Authenticate = func(username, password, address string) error {
+		if username == "ALICE" && password == "secret" && address == "127.0.0.1" {
+			return nil
+		}
+
+		return errors.New("no")
+	}
+	cfg.Login = func(l *Line) error {
+		if refuse != "" {
+			return errors.New(refuse)
+		}
+
+		ts.mu.Lock()
+		ts.lines = append(ts.lines, l)
+		ts.mu.Unlock()
+
+		l.SetKeys(func(p []byte) {
+			if bytes.IndexByte(p, 'q') >= 0 {
+				_, _ = l.Write([]byte("bye\r\n"))
+				l.HangUp()
+
+				return
+			}
+
+			_, _ = l.Write(p)
+		}, func() {
+			ts.mu.Lock()
+			ts.hungUp++
+			ts.mu.Unlock()
+		})
+
+		return nil
+	}
+
+	srv, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ts.srv = srv
+
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ts.address = l.Addr().String()
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		if err := srv.Serve(l); err != nil {
+			t.Errorf("Serve: %v", err)
+		}
+	}()
+
+	t.Cleanup(func() {
+		_ = srv.Close()
+		<-done
+	})
+
+	return ts
+}
+
+func (ts *testServer) addr() string { return ts.address }
+
+// dial connects and authenticates as user with password.
+func (ts *testServer) dial(user, password string) (*ssh.Client, error) {
+	return ssh.Dial("tcp", ts.addr(), &ssh.ClientConfig{
+		User:            user,
+		Auth:            []ssh.AuthMethod{ssh.Password(password)},
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // a test's own server
+		Timeout:         5 * time.Second,
+	})
+}
+
+// waitFor waits up to 5 seconds for cond.
+func waitFor(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+
+	deadline := time.Now().Add(5 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// readUntil reads r until what it has read contains want.
+func readUntil(t *testing.T, r io.Reader, want string) string {
+	t.Helper()
+
+	var got []byte
+
+	buf := make([]byte, 256)
+	deadline := time.Now().Add(5 * time.Second)
+
+	for !strings.Contains(string(got), want) {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out reading %q; read %q", want, got)
+		}
+
+		n, err := r.Read(buf)
+		got = append(got, buf[:n]...)
+
+		if err != nil {
+			break
+		}
+	}
+
+	if !strings.Contains(string(got), want) {
+		t.Fatalf("read %q, want %q in it", got, want)
+	}
+
+	return string(got)
+}
+
+func TestLoginWithPTY(t *testing.T) {
+	t.Parallel()
+
+	ts := startServer(t, Config{}, "")
+
+	client, err := ts.dial("alice", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	sess, err := client.NewSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := sess.RequestPty("xterm-256color", 30, 100, ssh.TerminalModes{}); err != nil {
+		t.Fatal(err)
+	}
+
+	in, _ := sess.StdinPipe()
+	out, _ := sess.StdoutPipe()
+
+	if err := sess.Shell(); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "the login", func() bool {
+		ts.mu.Lock()
+		defer ts.mu.Unlock()
+
+		return len(ts.lines) == 1
+	})
+
+	l := ts.lines[0]
+
+	if l.Username() != "ALICE" || l.Address() != "127.0.0.1" || l.Type() != "xterm-256color" || !l.Echo() {
+		t.Errorf("line: %q %q %q echo %v", l.Username(), l.Address(), l.Type(), l.Echo())
+	}
+
+	if c, r := l.Size(); c != 100 || r != 30 {
+		t.Errorf("size %dx%d, want 100x30", c, r)
+	}
+
+	if err := sess.WindowChange(40, 132); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "the window change", func() bool { c, r := l.Size(); return c == 132 && r == 40 })
+
+	_, _ = in.Write([]byte("hello\r"))
+	readUntil(t, out, "hello\r")
+
+	_, _ = in.Write([]byte("q"))
+	readUntil(t, out, "bye\r\n")
+
+	if err := sess.Wait(); err != nil {
+		t.Errorf("the session's end: %v, want exit status 0", err)
+	}
+
+	if !l.HungUp() {
+		t.Error("the line hasn't hung up")
+	}
+}
+
+func TestWrongPassword(t *testing.T) {
+	t.Parallel()
+
+	ts := startServer(t, Config{}, "")
+
+	if _, err := ts.dial("alice", "wrong"); err == nil {
+		t.Fatal("logged in with a wrong password")
+	}
+
+	if _, err := ts.dial("bob", "secret"); err == nil {
+		t.Fatal("logged in as an unknown user")
+	}
+}
+
+func TestRefusedLogin(t *testing.T) {
+	t.Parallel()
+
+	const refusal = "%LOGIN-F-EXQUOTA, maximum number of users exceeded - try again later"
+
+	ts := startServer(t, Config{}, refusal)
+
+	client, err := ts.dial("alice", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	sess, err := client.NewSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out, _ := sess.StdoutPipe()
+
+	if err := sess.Shell(); err != nil {
+		t.Fatal(err)
+	}
+
+	readUntil(t, out, refusal+"\r\n")
+
+	var exit *ssh.ExitError
+	if err := sess.Wait(); !errors.As(err, &exit) || exit.ExitStatus() != 1 {
+		t.Errorf("the session's end: %v, want exit status 1", err)
+	}
+}
+
+func TestNoPTY(t *testing.T) {
+	t.Parallel()
+
+	ts := startServer(t, Config{}, "")
+
+	client, err := ts.dial("alice", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	sess, err := client.NewSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	in, _ := sess.StdinPipe()
+	out, _ := sess.StdoutPipe()
+
+	if err := sess.Shell(); err != nil {
+		t.Fatal(err)
+	}
+
+	// A script's LF, and CR LF, are each one CR; the end of its input is
+	// not a hang-up.
+	_, _ = in.Write([]byte("one\ntwo\r\nthree\n"))
+	_ = in.Close()
+
+	readUntil(t, out, "one\rtwo\rthree\r")
+
+	l := ts.lines[0]
+	if l.Echo() || l.Type() != "" {
+		t.Errorf("no pty: echo %v, type %q", l.Echo(), l.Type())
+	}
+
+	if c, r := l.Size(); c != 0 || r != 0 {
+		t.Errorf("no pty: size %dx%d", c, r)
+	}
+
+	time.Sleep(50 * time.Millisecond)
+
+	if l.HungUp() {
+		t.Error("the end of a script's input hung the line up")
+	}
+}
+
+func TestRefusedRequests(t *testing.T) {
+	t.Parallel()
+
+	ts := startServer(t, Config{}, "")
+
+	client, err := ts.dial("alice", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	// A command, a subsystem, an environment variable.
+	for name, try := range map[string]func(*ssh.Session) error{
+		"exec":      func(s *ssh.Session) error { return s.Start("ls") },
+		"subsystem": func(s *ssh.Session) error { return s.RequestSubsystem("sftp") },
+		"env":       func(s *ssh.Session) error { return s.Setenv("LANG", "C") },
+	} {
+		sess, err := client.NewSession()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if err := try(sess); err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+
+		_ = sess.Close()
+	}
+
+	// Port forwarding: a global request and a channel.
+	if ok, _, err := client.SendRequest("tcpip-forward", true, ssh.Marshal(&struct {
+		Addr string
+		Port uint32
+	}{"127.0.0.1", 0})); ok || err != nil {
+		t.Errorf("tcpip-forward: ok %v, err %v", ok, err)
+	}
+
+	if _, err := client.Dial("tcp", "127.0.0.1:22"); err == nil {
+		t.Error("direct-tcpip was accepted")
+	}
+
+	// A second session, once the first is logged in.
+	first, err := client.NewSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := first.Shell(); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "the login", func() bool {
+		ts.mu.Lock()
+		defer ts.mu.Unlock()
+
+		return len(ts.lines) == 1
+	})
+
+	if _, err := client.NewSession(); err == nil {
+		t.Error("a second session was accepted")
+	}
+}
+
+func TestLoginGrace(t *testing.T) {
+	t.Parallel()
+
+	ts := startServer(t, Config{LoginGrace: 100 * time.Millisecond}, "")
+
+	conn, err := net.Dial("tcp", ts.addr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	// The server's identification comes first; then nothing is sent, and
+	// the server closes the connection when its time is up.
+	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+
+	if _, err := io.ReadAll(conn); err != nil {
+		t.Fatalf("the connection wasn't closed by the server: %v", err)
+	}
+}
+
+func TestPendingLimits(t *testing.T) {
+	t.Parallel()
+
+	ts := startServer(t, Config{MaxPendingPerAddress: 1}, "")
+
+	// The first connection is pending, and stays so: it sends nothing.
+	first, err := net.Dial("tcp", ts.addr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+
+	readUntil(t, first, "SSH-2.0-govax")
+
+	// A second from the same address is closed at once, before the
+	// server says anything.
+	second, err := net.Dial("tcp", ts.addr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+
+	_ = second.SetReadDeadline(time.Now().Add(5 * time.Second))
+
+	if got, err := io.ReadAll(second); err != nil || len(got) != 0 {
+		t.Errorf("the second connection read %q, %v; want it closed at once", got, err)
+	}
+
+	// Once the first goes, another is let in.
+	first.Close()
+
+	waitFor(t, "the first connection's release", func() bool {
+		ts.srv.mu.Lock()
+		defer ts.srv.mu.Unlock()
+
+		return len(ts.srv.pending) == 0
+	})
+
+	client, err := ts.dial("alice", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client.Close()
+}
+
+func TestClientGoes(t *testing.T) {
+	t.Parallel()
+
+	ts := startServer(t, Config{}, "")
+
+	client, err := ts.dial("alice", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sess, err := client.NewSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := sess.Shell(); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "the login", func() bool {
+		ts.mu.Lock()
+		defer ts.mu.Unlock()
+
+		return len(ts.lines) == 1
+	})
+
+	client.Close()
+
+	waitFor(t, "the hang-up", func() bool {
+		ts.mu.Lock()
+		defer ts.mu.Unlock()
+
+		return ts.hungUp == 1 && ts.lines[0].HungUp()
+	})
+}
+
+func TestCloseLeavesSessions(t *testing.T) {
+	t.Parallel()
+
+	ts := startServer(t, Config{}, "")
+
+	client, err := ts.dial("alice", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	sess, err := client.NewSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	in, _ := sess.StdinPipe()
+	out, _ := sess.StdoutPipe()
+
+	if err := sess.Shell(); err != nil {
+		t.Fatal(err)
+	}
+
+	pending, err := net.Dial("tcp", ts.addr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pending.Close()
+
+	readUntil(t, pending, "SSH-2.0-govax")
+
+	if err := ts.srv.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	// The pending connection is closed, new ones are refused, and the
+	// session logged in goes on.
+	_ = pending.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if _, err := io.ReadAll(pending); err != nil {
+		t.Errorf("the pending connection: %v", err)
+	}
+
+	if _, err := ts.dial("alice", "secret"); err == nil {
+		t.Error("a connection after Close was accepted")
+	}
+
+	_, _ = in.Write([]byte("still here"))
+	readUntil(t, out, "still here")
+
+	_, _ = in.Write([]byte("q"))
+	_ = sess.Wait()
+
+	ts.srv.Wait()
+}
+
+func TestNewChecksConfig(t *testing.T) {
+	t.Parallel()
+
+	_, key, _ := ed25519.GenerateKey(rand.Reader)
+	ok := func(string, string, string) error { return nil }
+	login := func(*Line) error { return nil }
+
+	for name, cfg := range map[string]Config{
+		"no key":          {Authenticate: ok, Login: login},
+		"no Authenticate": {HostKey: key, Login: login},
+		"no Login":        {HostKey: key, Authenticate: ok},
+	} {
+		if _, err := New(cfg); err == nil {
+			t.Errorf("%s: New accepted it", name)
+		}
+	}
+}

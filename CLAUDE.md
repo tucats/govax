@@ -185,6 +185,8 @@ this is the map.
 - `internal/dclcmd` — the utility commands (DIRECTORY, COPY, MOUNT, MACRO, LINK,
   LIBRARY, FORTRAN, PLI, BACKUP, ...), each a method of `Context`; knows nothing of the
   console, DCL, or the machine.
+- `internal/sshline` — the SSH listener (Phase 147): connections as terminal
+  lines; the only importer of `golang.org/x/crypto/ssh` (`TestOnlyImporter`).
 - `internal/ttline` — the terminal driver's line editing, a leaf: keys in, the edited
   line and its echo out (insert and overstrike, recall, escape sequences, wrap).
 - `internal/dcl` — the grammar engine over `console.dcl` and `debug.dcl`

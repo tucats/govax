@@ -292,7 +292,9 @@ a rule that VMS has no counterpart for.
    machine, and its integration tests (D.12) with one. The import check
    is a test in `sshline` that reads the imports of every `.go` file in
    the module (`go/parser`, imports only) and fails on another importer.
-   The same test checks ods2's rule for `internal/rms`.
+   The same test checks ods2's rule for `internal/rms`. *(Dropped in
+   subtask 2: the rule is not true. `dclcmd`, `anl`, `librtl`, and
+   `tools/odscheck` import ods2 too.)*
 
 2. **Channels and requests** (requirement 1).
 
@@ -559,7 +561,7 @@ touches.
    decisions. The author reviews the result. (done 2026-12-06)
 2. **`internal/sshline`, the server** (D.1, D.2). The `Server`, its
    channels and requests, the deadline and the caps, and the import
-   check. Tests with fake `Authenticate` and `Login`.
+   check. Tests with fake `Authenticate` and `Login`. (done 2026-12-06)
 3. **The host key** (D.3). Made on first use, its mode checked, the
    fingerprint shown.
 4. **Authentication and break-in evasion** (D.4, D.5). The two methods,
@@ -611,8 +613,11 @@ it.
 
 ## Where things stand
 
-Subtask 1, the survey, is done and reviewed (2026-12-06). Next: subtask
-2, `internal/sshline`'s server.
+Subtasks 1 and 2 are done (2026-12-06). Next: subtask 3, the host key.
+
+Found, for later: CLAUDE.md says `internal/rms` is ods2's only importer,
+but `dclcmd` (CREATE, BACKUP), `anl`, `librtl`, and `tools/odscheck`
+import it too.
 
 ## Progress log
 
@@ -643,3 +648,18 @@ Subtask 1, the survey, is done and reviewed (2026-12-06). Next: subtask
   must not count toward the idle timeout. D.8 now runs the idle clock only
   while a read waits at the terminal with no key typed, which the System
   checks, not sshline. "The review" added. Subtask 1 is done.
+- **2026-12-06** — Subtask 2 done. `internal/sshline`: `Server` (`New`,
+  `Serve`, `Close`, which stops the listener and closes the connections
+  not yet logged in, and `Wait`) and `Line`, a `KeyLine` whose keys come
+  from the session channel. One session a connection; `pty-req` before
+  `shell`, `window-change` at any time; everything else refused, global
+  requests and other channel types included. A session closed before
+  `shell` leaves the connection free to open another within its grace.
+  The client's EOF is not a hang-up, so a script's commands still run
+  (`ssh -T host < script`); the connection's end is. A script's LF, and
+  CR LF, become one CR. govax's hang-up sends `exit-status` (0, or 1 for
+  a refused login, whose text is written first). The limits before login
+  (60 s grace, 10 pending, 3 an address) close a connection at accept.
+  `TestOnlyImporter` walks the module's files; the ods2 half of D.1's
+  check was dropped (the rule isn't true; "Where things stand"). Tests
+  over the loopback with the package's own client, under `-race`.
