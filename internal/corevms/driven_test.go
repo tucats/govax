@@ -352,8 +352,8 @@ func TestDriven_hangUp(t *testing.T) {
 	line.HangUp()
 	env.pollEvents()
 
-	if st, _, _ := readIOSB(a, iosb); st != uint16(ssAbort) {
-		t.Errorf("the $QIO read's status %d, want SS$_ABORT", st)
+	if st, _, _ := readIOSB(a, iosb); st != uint16(ssHangUp) {
+		t.Errorf("the $QIO read's status %d, want SS$_HANGUP", st)
 	}
 
 	wantState(t, p, sched.StateCOM, sched.ResourceNone)

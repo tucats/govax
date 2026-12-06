@@ -444,7 +444,7 @@ func timedLimit(req *ioRequest) uint64 {
 // the terminator's first character and its size, which is more than 1 for
 // an escape sequence (the I/O User's Reference Manual, 5.4). The status
 // is SS$_NORMAL, SS$_BADESCAPE or SS$_PARTESCAPE for an escape sequence
-// that ended the read, or the one the driver gave (SS$_ABORT after a
+// that ended the read, or the one the driver gave (SS$_HANGUP after a
 // hang-up, SS$_DATAOVERUN, SS$_TIMEOUT).
 func (env *Environment) drivenReadStatus(req *ioRequest, dr drivenResult) ioStatus {
 	buf, size := req.p[0], int(req.p[1]&0xFFFF)

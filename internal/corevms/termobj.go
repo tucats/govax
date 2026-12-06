@@ -89,8 +89,9 @@ type Terminal struct {
 	statusNoted atomic.Bool
 
 	// ignored says the interrupt key being offered is ignored
-	// (IgnoreInterrupt). The machine's.
-	ignored bool
+	// (IgnoreInterrupt); hangUpSeen, that the System has acted on its
+	// line's hang-up (hangup.go). The machine's.
+	ignored, hangUpSeen bool
 
 	// writes is a driven terminal's $QIO writes waiting to be queued, in
 	// the order they were made (outq.go). The machine's.

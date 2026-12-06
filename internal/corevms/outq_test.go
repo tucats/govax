@@ -386,8 +386,8 @@ func TestOutput_noFormatAndInterrupt(t *testing.T) {
 
 	f.write(t, 0, "late\n")
 
-	if f.written() != uint16(ssAbort) {
-		t.Errorf("a write after a hang-up: %d, want SS$_ABORT", f.written())
+	if f.written() != uint16(ssHangUp) {
+		t.Errorf("a write after a hang-up: %d, want SS$_HANGUP", f.written())
 	}
 }
 

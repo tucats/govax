@@ -799,6 +799,12 @@ func (cli *subprocessCLI) nextLine() (string, bool, error) {
 			continue
 		}
 
+		// A session whose line has hung up is deleted by the System, with
+		// no LOGOUT report (corevms's hangup.go): its DCL waits for that.
+		if err == nil && !ok && cli.interactive != nil && cli.env.SessionHungUp() {
+			return "", false, corevms.ErrWait
+		}
+
 		if err != nil || !ok {
 			return line, ok, err
 		}

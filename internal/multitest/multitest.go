@@ -248,6 +248,9 @@ type Line struct {
 type step struct {
 	keys  string
 	press bool
+
+	// hangUp, with press, drops the line instead of typing.
+	hangUp bool
 }
 
 // pressAfter is how many instructions the machine runs, after a press
@@ -297,6 +300,10 @@ func (l *Line) Type(lines ...string) {
 // a command is a press.
 func (l *Line) Press(keys string) { l.script = append(l.script, step{keys: keys, press: true}) }
 
+// PressHangUp adds a hang-up of l's line to its script, made as a press
+// is typed: while the session is busy.
+func (l *Line) PressHangUp() { l.script = append(l.script, step{press: true, hangUp: true}) }
+
 // Transcript is everything l's terminal has written so far, with its
 // carriage returns taken out.
 func (l *Line) Transcript() string {
@@ -334,6 +341,12 @@ func (l *Line) typeNext() {
 	next := l.script[0]
 	l.script = l.script[1:]
 	l.since = l.sys.C.Engine.InstructionCount()
+
+	if next.hangUp {
+		l.line.HangUp()
+
+		return
+	}
 
 	keys := next.keys
 	if n := len(keys); !next.press && (n == 0 || keys[n-1] >= ' ') {

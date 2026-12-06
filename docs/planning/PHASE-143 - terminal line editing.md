@@ -500,6 +500,8 @@ checks it where one console session can.
    the armed read: a `$QIO` read completes with SS$_ABORT, which is in the
    manual's list of terminal statuses, and the other paths see the end of
    the input (unconfirmed; Phase 144 deletes the process anyway).
+   *(Resolved in Phase 144: SS$_HANGUP, the I/O manual's 5.1.3.1, for
+   reads and writes.)*
 
 9. **The `$QIO` modifiers** (A.6, A.8), on a driven Terminal:
 

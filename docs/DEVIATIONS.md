@@ -2565,7 +2565,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       high-water mark. A synchronous writer under Ctrl/O gets its usual status; only a
       `$QIO` write gets SS$_CONTROLO.
     - A write after a hang-up completes with SS$_ABORT, as a read does; what was
-      queued is thrown away.
+      queued is thrown away. *(Resolved in Phase 144: both complete with SS$_HANGUP, as
+      the I/O manual's 5.1.3.1 says.)*
     - A newline becomes CR LF; a line feed after a carriage return stays a line feed.
       Form feeds are sent as they are (no line feeds to the page's end without
       MECHFORM). `IO$_WRITEPBLK` is not formatted, as `IO$M_NOFORMAT`.

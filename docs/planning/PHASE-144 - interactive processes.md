@@ -771,7 +771,7 @@ hands-on checks.
    Terminal out of the table, the unit deallocated, the line hung up. (done 2026-12-05)
 10. **Hang-up** (D.13). The ASTs with SS$_HANGUP, `$QIO`s completed with
     SS$_HANGUP, the tree deleted with SS$_HANGUP; STOP/ID hanging up the
-    line.
+    line. (done 2026-12-05)
 11. **The login's class, the process's attributes, and SET PROCESS/NAME**
     (D.9, D.10). The class on `Login` and the job; rights, JPI$_MODE,
     F$MODE, JPI$_JOBTYPE, `PRC$M_INTER`, JPI$_TERMINAL, and the terminal
@@ -842,14 +842,15 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 9 are done: the survey is reviewed, the probe has run on
+Subtasks 1 to 10 are done: the survey is reviewed, the probe has run on
 the author's VAX (A.12), `internal/multitest` logs users in at terminals
 of their own, and `StartInteractive` takes a unit, names the process,
 and shares the job controller's path with batch jobs, and a session's DCL
 starts, reads its terminal, and takes its interrupt keys as VMS's does.
 Logins are held to the limits, and a session's end frees its unit and
-hangs up its line. Nothing else waits on the author but the hands-on
-checks. Next: subtask 10, hang-up.
+hangs up its line, and a line that hangs up ends its session. Nothing
+else waits on the author but the hands-on checks. Next: subtask 11, the
+login's class, attributes, and SET PROCESS/NAME.
 
 ## Progress log
 
@@ -1023,3 +1024,21 @@ checks. Next: subtask 10, hang-up.
   console (STOP/IDENTIFICATION) takes its subprocess with it, frees the
   unit, and hangs up the line with no report. Tests: `TestLogout`,
   `TestStopSession`.
+- **2026-12-05** — Subtask 10 done (`corevms/hangup.go`). The System
+  looks for session terminals whose line has hung up at each poll,
+  before it serves the terminals' reads (`serviceHangUps`): each Ctrl/Y
+  AST enabled on a channel to the terminal is queued with SS$_HANGUP for
+  its parameter, each `$QIO` read in its queue completes with SS$_HANGUP,
+  and the owner job's master is marked for deletion with SS$_HANGUP for
+  its final status, its subprocesses first, a suspended one too. A read
+  or write after the hang-up gets SS$_HANGUP, in place of Phase 143's
+  SS$_ABORT (its two tests changed; DEVIATIONS.md and Phase 143's
+  Decision 8 marked). A session's DCL that reads the end of the input
+  from a hung-up line asks the System to act at once
+  (`SessionHungUp`) and waits for its deletion, so no LOGOUT report is
+  written. Out-of-band ASTs are not delivered: govax's driver accepts
+  IO$M_OUTBAND and keeps no such request (logged). The console's line
+  is left as it was. The harness gained `PressHangUp`. Tests: corevms's
+  `TestHangUp` (the AST's parameter, the IOSB, the master's status);
+  `multitest`'s hang-up at the prompt with a subprocess, in a looping
+  image, and of a suspended session.

@@ -141,7 +141,7 @@ type readSpec struct {
 }
 
 // drivenResult is a $QIO read's finished line: the editor's result, and
-// status, a status that overrides the one the result implies (SS$_ABORT
+// status, a status that overrides the one the result implies (SS$_HANGUP
 // for a hang-up, SS$_DATAOVERUN, SS$_TIMEOUT), or 0.
 type drivenResult struct {
 	res    ttline.Result
@@ -595,7 +595,8 @@ func (d *drivenState) disarm(r *terminalRead) {
 
 // take returns r's finished line, a $QIO read's, which it forgets: ok is
 // false while there is none. After a hang-up there is always one, with
-// SS$_ABORT (Decision 8).
+// SS$_HANGUP (Phase 144's Decision 13, from the I/O manual's 5.1.3.1, in
+// place of Phase 143's SS$_ABORT).
 func (d *drivenState) take(r *terminalRead) (drivenResult, bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -608,7 +609,7 @@ func (d *drivenState) take(r *terminalRead) (drivenResult, bool) {
 	}
 
 	if d.hung {
-		return drivenResult{status: ssAbort}, true
+		return drivenResult{status: ssHangUp}, true
 	}
 
 	return drivenResult{}, false
@@ -714,7 +715,7 @@ func (d *drivenState) Ready() bool {
 
 // hangUp is the line's goroutine's: the line has dropped. The line being
 // edited is dropped; reads find the end of the input, and $QIO reads
-// SS$_ABORT.
+// SS$_HANGUP.
 func (d *drivenState) hangUp() {
 	d.mu.Lock()
 	d.hung = true

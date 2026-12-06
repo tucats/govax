@@ -407,7 +407,7 @@ func (d *drivenState) write(p []byte, w writeOpts, force bool) (uint32, bool) {
 
 	switch {
 	case d.hung:
-		return ssAbort, true
+		return ssHangUp, true
 	case d.discard:
 		return ssControlO, true
 	case w.breakthru:
