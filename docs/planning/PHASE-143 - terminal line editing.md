@@ -774,8 +774,8 @@ characteristics obeyed (`internal/corevms/termchars.go`). No terminal in
 govax is driven yet but in tests and in `tools/ttdriven`, the hook for the
 author's hands-on checks at a real emulator, which the author ran with
 everything as a VMS terminal behaves (2026-12-05). The Windows
-console's programs' reads are edited by `ttline` too (subtask 7), to be
-checked by the author on Windows once pushed. Next: subtask 8, the probe
+console's programs' reads are edited by `ttline` too (subtask 7),
+checked by the author on Windows with FCALC (2026-12-05). Next: subtask 8, the probe
 on the author's VAX. DCL's SET CONTROL=T reaches a driven terminal's
 Ctrl/T (`Terminal.SetControlT`) once DCL runs on one (Phase 145).
 MANUAL.md's RECALL waits for subtask 9.
@@ -1019,6 +1019,10 @@ one sequence, dropped whole. The tests changed with it, and new ones
 cover the editing keys, recall, F6, and NOECHO's terminators; the
 Windows-only test's echo was updated, and the Windows build and its tests
 compile (`GOOS=windows go test -c`). USERS-GUIDE.md's control keys and
-VAX-VMS-INTERNALS.md's console paragraph say so. The author checks it on
-Windows once pushed.
+VAX-VMS-INTERNALS.md's console paragraph say so.
+
+**2026-12-05 — the author's check on Windows** of subtask 7: FCALC's
+reads at the Windows console, typing and editing within the line,
+"worked perfectly". Verified. Every hands-on check the phase listed is
+now done.
 

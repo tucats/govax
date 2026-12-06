@@ -2542,5 +2542,5 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     the cursor in, so it doesn't wrap; the console wraps a long line, and the cursor
     can't be moved back over the wrap. With SET TERMINAL/NOECHO the line isn't edited
     and a control key of the default terminator set ends it, given on with a newline.
-    Not yet run on Windows (checked there by the author once pushed).
+    Checked on Windows by the author with FCALC (2026-12-05).
 - **Status**: open.
