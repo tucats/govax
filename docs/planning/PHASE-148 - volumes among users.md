@@ -1,6 +1,7 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Survey drafted 2026-12-06, for review.
+**Status:** planned 2026-12-05. Survey reviewed 2026-12-06 (subtask 1
+done); subtask 2 next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -415,6 +416,8 @@ that VMS has no counterpart for.
 
 ## Questions for the review
 
+Answered at the review (2026-12-06); see "The review" below.
+
 1. **The logical name's table** (D.5): the job's, as Decision 10 says,
    rather than the process table that the Dictionary names, until the
    probe shows which. Agreed?
@@ -432,14 +435,30 @@ that VMS has no counterpart for.
 6. **Open files at DISMOUNT** (D.6): checked only when the dismount
    would end the volume. Agreed?
 
+## The review (2026-12-06)
+
+The author agreed to all six proposals: the job's table for a private
+or shared volume's name until the probe shows VMS's (D.5); an explicit
+`/NOSHARE` private in a single-user session (D.3); `vax.ramdisk.user`
+as proposed (D.10); joining a shared container volume without SYSPRV
+(D.3); and open files checked only at a dismount that ends the volume
+(D.6).
+
+For the probe (D.11), the simh VAX has a second account, `TESTER`, UIC
+`[200,201]` (another group from SYSTEM's), with its home directory
+`SYS$SYSDEVICE:[TESTER]`. The batch job submitted with `SUBMIT/USER=TESTER`
+is the other user in another group.
+
 ## Subtasks
 
-Rewritten by the survey (2026-12-06), for review. "D.n" is Part B's
+Rewritten by the survey (2026-12-06) and confirmed by the review
+(2026-12-06). "D.n" is Part B's
 decision n. Each is one commit, tested, with the docs that it touches.
 
 1. **Survey.** Read the mount table, MOUNT, DISMOUNT, and the RAM disk
    code, and what Phases 144 to 146 left. Settle the open questions.
    Rewrite the requirements as decisions. The author reviews the result.
+   (done 2026-12-06)
 2. **The kind and the owner in the mount table** (D.1). `MountKind`,
    the owner, the jobs, `Join`, `Leave`, `MountsOf`; tests in `rms`.
 3. **MOUNT's qualifiers and the private default** (D.2, D.3). The
@@ -500,9 +519,8 @@ it.
 
 ## Where things stand
 
-Subtask 1, the survey, is drafted (Parts A and B) and waits for the
-author's review: six questions under "Questions for the review". Next,
-after the review: subtask 2.
+Subtask 1, the survey, is done and reviewed (2026-12-06). Next:
+subtask 2, the kind and the owner in the mount table.
 
 ## Progress log
 
@@ -528,3 +546,7 @@ after the review: subtask 2.
   open questions are answered, the requirements are settled by
   Part B, and the subtasks are rewritten: SHOW DEVICE and `$GETDVI` are
   a subtask of their own (9), so there are twelve.
+- **2026-12-06** — Reviewed. The author agreed to every proposal, and
+  named the simh VAX's second account for the probe: `TESTER`,
+  `[200,201]`, home `SYS$SYSDEVICE:[TESTER]`. "The review" added.
+  Subtask 1 is done.
