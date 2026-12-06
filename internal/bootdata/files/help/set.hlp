@@ -1390,6 +1390,13 @@
 
    The terminal is on a modem line (TT$M_MODEM).
 
+/OVERSTRIKE
+
+      /OVERSTRIKE
+
+   Line editing starts in overstrike mode, the default: the opposite of
+   /INSERT.  It takes no NO.
+
 /PAGE
 
       /PAGE=n

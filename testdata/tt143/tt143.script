@@ -1,0 +1,469 @@
+# tt143.script - Phase 143's probe cases, typed by ttprobe.py.
+#
+# Before Ctrl/\ starts it: logged in at the console, TT143.COM run (it
+# sets the terminal, defines W, builds TTQIO.EXE, and writes LONG.TXT and
+# WRITER.COM in SYS$LOGIN), at the "$ " prompt. See README.md.
+#
+# Each DCL case types a WRITE (the symbol W) whose quoted text the keys
+# edit, so the line DCL got is in the output after the echo. No text
+# written contains "$ ", which every case waits for as the prompt.
+#
+# Keys: DEL \x7f; Ctrl/A \x01 B \x02 D \x04 E \x05 F \x06 H \x08 I \t
+# J \n K \x0b L \x0c O \x0f R \x12 T \x14 U \x15 V \x16 W \x17 X \x18
+# Y \x19 Z \x1a; Up \x1b[A Down \x1b[B Right \x1b[C Left \x1b[D; PF1
+# \x1bOP; F12 \x1b[24~ F13 \x1b[25~ F14 \x1b[26~.
+
+CASE S00 the starting point
+SEND "\r"
+WAIT "$ "
+SEND "SHOW TERMINAL\r"
+WAIT "$ "
+
+# --- A: the editing keys, line editing on, overstrike by default ---
+
+CASE A01 text and Return
+SEND "W \"abc\"\r"
+WAIT "$ "
+
+CASE A02 DEL at the end
+SEND "W \"abcX\x7f\"\r"
+WAIT "$ "
+
+CASE A03 Left twice, then overstrike
+SEND "W \"abcd\x1b[D\x1b[DXY\"\r"
+WAIT "$ "
+
+CASE A04 DEL in the middle
+SEND "W \"abcd\"\x1b[D\x1b[D\x7f\r"
+WAIT "$ "
+
+CASE A05 Ctrl/D and Ctrl/F, then Right past the end
+SEND "W \"abcd\"\x04\x04\x04\x06X\x1b[C\x1b[C\x1b[C\r"
+WAIT "$ "
+
+CASE A06 Ctrl/E to the end
+NEEDS ctrl-e
+SEND "W \"abcd\"\x04\x04\x04\x05\x7f\"\r"
+WAIT "$ "
+
+CASE A07 Ctrl/H to the start, Ctrl/A to insert
+SEND "bc\"\x08\x01W \"a\r"
+WAIT "$ "
+
+CASE A08 Ctrl/A in the middle, insert
+SEND "W \"ad\"\x1b[D\x1b[D\x01bc\r"
+WAIT "$ "
+
+CASE A09 the next line is overstrike again
+SEND "W \"xy\"\x1b[D\x1b[DZ\r"
+WAIT "$ "
+
+CASE A10 SET TERMINAL/INSERT, then the same keys
+SEND "SET TERMINAL/INSERT\r"
+WAIT "$ "
+SEND "W \"xy\"\x1b[D\x1b[DZ\r"
+WAIT "$ "
+SEND "W \"xy\"\x1b[D\x1b[D\x01Z\r"
+WAIT "$ "
+SEND "SET TERMINAL/OVERSTRIKE\r"
+WAIT "$ "
+
+CASE A11 Ctrl/J at the end, and in the middle
+SEND "W \"one two\nthree\"\r"
+WAIT "$ "
+SEND "W \"one two three\"\x1b[D\x1b[D\x1b[D\x1b[D\x1b[D\x1b[D\n\r"
+WAIT "$ "
+
+CASE A12 Ctrl/U at the end, and in the middle
+SEND "junk\x15W \"u\"\r"
+WAIT "$ "
+SEND "junkW \"m\"\x1b[D\x1b[D\x1b[D\x1b[D\x1b[D\x15\r"
+WAIT "$ "
+
+CASE A13 Ctrl/R at the end, and in the middle
+SEND "W \"rr\"\x12\x1b[D\x1b[D\x12s\r"
+WAIT "$ "
+
+CASE A14 Ctrl/X
+SEND "W \"gone\"\x18W \"x\"\r"
+WAIT "$ "
+
+CASE A15 Tab
+SEND "W \"a\tb\"\r"
+WAIT "$ "
+SEND "W \"abc\"\x1b[D\x1b[D\x01\t\r"
+WAIT "$ "
+
+CASE A16 Ctrl/K, Ctrl/L, Ctrl/W
+SEND "W \"k\x0bl\x0cw\x17\"\r"
+WAIT "$ "
+
+CASE A17 PF1, and an unknown CSI sequence
+SEND "W \"p\x1bOPq\x1b[31~r\"\r"
+WAIT "$ "
+
+CASE A18 SS3 arrows
+SEND "W \"abcd\x1bOD\x1bODX\x1bOC\"\r"
+WAIT "$ "
+
+CASE A19 F12, F13, F14
+SEND "bc\"\x1b[24~\x1b[26~W \"a\r"
+WAIT "$ "
+SEND "W \"one two\x1b[25~x\"\r"
+WAIT "$ "
+
+CASE A20 Ctrl/V before Ctrl/D, Ctrl/H, Ctrl/U, and Return
+SEND "W \"v\x16\x04w\"\r"
+WAIT "$ "
+SEND "W \"v\x16\x08w\"\r"
+WAIT "$ "
+SEND "W \"vv\x16\x15w\"\r"
+WAIT "$ "
+SEND "W \"v\x16\r"
+WAIT "$ "
+
+CASE A21 Ctrl/Z on an empty line, and after text
+SEND "\x1a"
+WAIT "$ "
+SEND "W \"z\"\x1a"
+WAIT "$ "
+
+CASE A22 Ctrl/C and Ctrl/Y at the prompt, with text
+SEND "W \"c\x03"
+WAIT "$ "
+SEND "W \"y\x19"
+WAIT "$ "
+
+CASE A23 a line longer than the width, and the cursor across the wrap
+SEND "SET TERMINAL/WIDTH=40\r"
+WAIT "$ "
+SEND "W \"0123456789012345678901234567890123456789abcdef\"\r"
+WAIT "$ "
+SEND "W \"0123456789012345678901234567890123456789abcdef\"\x1b[D\x1b[D\x1b[D\x1b[D\x1b[D\x1b[D\x1b[D\x1b[D\x1b[D\x1b[D\x01XY\r"
+WAIT "$ "
+SEND "W \"0123456789012345678901234567890123456789abcdef\"\x08\x1b[C\x1b[C\x1b[C\x1b[CQ\x12\r"
+WAIT "$ "
+SEND "SET TERMINAL/WIDTH=80\r"
+WAIT "$ "
+
+# --- B: line editing off ---
+
+CASE B01 SET TERMINAL/NOLINE_EDITING: DEL, Ctrl/U, Ctrl/R
+SEND "SET TERMINAL/NOLINE_EDITING\r"
+WAIT "$ "
+SEND "W \"abcX\x7f\"\r"
+WAIT "$ "
+SEND "junk\x15W \"u\"\r"
+WAIT "$ "
+SEND "W \"rr\x12\"\r"
+WAIT "$ "
+
+CASE B02 line editing off: Ctrl/A, Ctrl/D, Ctrl/H, Ctrl/J
+SEND "W \"a\x01b\x04c\x08d\ne\"\r"
+WAIT "$ "
+
+CASE B03 line editing off: Left, Up
+SEND "W \"ab\x1b[Dc\"\r"
+WAIT "$ "
+SEND "\x1b[A"
+WAIT "$ "
+
+CASE B04 line editing off: Ctrl/X, Tab, Ctrl/V
+SEND "W \"gone\x18W \"x\t\x16\x15y\"\r"
+WAIT "$ "
+SEND "SET TERMINAL/LINE_EDITING\r"
+WAIT "$ "
+
+# --- C: recall ---
+
+CASE C01 RECALL/ERASE, then 25 commands
+SEND "RECALL/ERASE\r"
+WAIT "$ "
+SEND "W \"c01\"\r"
+WAIT "$ "
+SEND "W \"c02\"\r"
+WAIT "$ "
+SEND "W \"c03\"\r"
+WAIT "$ "
+SEND "W \"c04\"\r"
+WAIT "$ "
+SEND "W \"c05\"\r"
+WAIT "$ "
+SEND "W \"c06\"\r"
+WAIT "$ "
+SEND "W \"c07\"\r"
+WAIT "$ "
+SEND "W \"c08\"\r"
+WAIT "$ "
+SEND "W \"c09\"\r"
+WAIT "$ "
+SEND "W \"c10\"\r"
+WAIT "$ "
+SEND "W \"c11\"\r"
+WAIT "$ "
+SEND "W \"c12\"\r"
+WAIT "$ "
+SEND "W \"c13\"\r"
+WAIT "$ "
+SEND "W \"c14\"\r"
+WAIT "$ "
+SEND "W \"c15\"\r"
+WAIT "$ "
+SEND "W \"c16\"\r"
+WAIT "$ "
+SEND "W \"c17\"\r"
+WAIT "$ "
+SEND "W \"c18\"\r"
+WAIT "$ "
+SEND "W \"c19\"\r"
+WAIT "$ "
+SEND "W \"c20\"\r"
+WAIT "$ "
+SEND "W \"c21\"\r"
+WAIT "$ "
+SEND "W \"c22\"\r"
+WAIT "$ "
+SEND "W \"c23\"\r"
+WAIT "$ "
+SEND "W \"c24\"\r"
+WAIT "$ "
+SEND "W \"c25\"\r"
+WAIT "$ "
+
+CASE C02 RECALL/ALL
+SEND "RECALL/ALL\r"
+WAIT "$ "
+
+CASE C03 Up past the oldest
+SEND "\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\x1b[A\r"
+WAIT "$ "
+
+CASE C04 Up, Ctrl/B, then Down past the newest
+SEND "\x1b[A\x02\x1b[B\x1b[B\x1b[BW \"d\"\r"
+WAIT "$ "
+
+CASE C05 an edited recalled line
+SEND "\x1b[A\x1b[D\x1b[D\x01X\r"
+WAIT "$ "
+
+CASE C06 RECALL n, and RECALL text
+SEND "RECALL 3\r"
+WAIT "$ "
+SEND "\r"
+WAIT "$ "
+SEND "RECALL RECALL\r"
+WAIT "$ "
+SEND "\x15\r"
+WAIT "$ "
+
+CASE C07 RECALL out of range, and with no match
+SEND "RECALL 30\r"
+WAIT "$ "
+SEND "RECALL ZZZ\r"
+WAIT "$ "
+
+CASE C08 RECALL/ERASE, then Up
+SEND "RECALL/ERASE\r"
+WAIT "$ "
+SEND "\x1b[A\r"
+WAIT "$ "
+
+# --- D: Ctrl/O ---
+
+CASE D01 Ctrl/O during a TYPE, and the next prompt
+SEND "TYPE LONG.TXT\r"
+WAIT "Line 0005"
+SEND "\x0f"
+WAIT "$ " 60
+SEND "W \"after\"\r"
+WAIT "$ "
+
+CASE D02 Ctrl/O off and on again
+SEND "TYPE LONG.TXT\r"
+WAIT "Line 0005"
+SEND "\x0f"
+SLEEP 1
+SEND "\x0f"
+WAIT "$ " 60
+
+# --- E: Ctrl/T ---
+
+CASE E01 Ctrl/T with SET CONTROL=T, and with SET NOCONTROL=T
+SEND "SET CONTROL=T\r"
+WAIT "$ "
+SEND "\x14"
+SLEEP 2
+SEND "W \"t1\"\r"
+WAIT "$ "
+SEND "SET NOCONTROL=T\r"
+WAIT "$ "
+SEND "W \"t\x142\"\r"
+WAIT "$ "
+
+# --- F: type-ahead ---
+
+CASE F01 keys typed ahead during a WAIT
+SEND "WAIT 00:00:05\r"
+SLEEP 1
+SEND "W \"ahead\"\r"
+WAIT "$ " 15
+WAIT "$ "
+
+CASE F02 Ctrl/X empties the type-ahead
+SEND "WAIT 00:00:05\r"
+SLEEP 1
+SEND "W \"lost\"\x18W \"kept\"\r"
+WAIT "$ " 15
+WAIT "$ "
+
+# --- G: a subprocess writes while a line is typed ---
+
+CASE G01 a write while a line is half typed
+SEND "SPAWN/NOWAIT/NOTIFY @WRITER\r"
+WAIT "$ "
+SEND "W \"half"
+SLEEP 8
+SEND " done\"\r"
+WAIT "$ "
+SLEEP 3
+
+CASE G02 a write at an empty prompt
+SEND "SPAWN/NOWAIT/NOTIFY @WRITER\r"
+WAIT "$ "
+SLEEP 8
+SEND "W \"g\"\r"
+WAIT "$ "
+SLEEP 3
+
+# --- H: the characteristics ---
+
+CASE H01 SYSGEN's TTY_DEFCHAR and TTY_DEFCHAR2
+SEND "MCR SYSGEN\r"
+WAIT "SYSGEN> "
+SEND "SHOW TTY_DEFCHAR\r"
+WAIT "SYSGEN> "
+SEND "SHOW TTY_DEFCHAR2\r"
+WAIT "SYSGEN> "
+SEND "EXIT\r"
+WAIT "$ "
+
+CASE H02 SHOW TERMINAL
+SEND "SHOW TERMINAL\r"
+WAIT "$ "
+
+# --- I: a program's $QIO reads (TTQIO.MAR) ---
+
+CASE I00 RUN TTQIO
+SEND "RUN TTQIO\r"
+WAIT "R01> "
+
+CASE R01 a plain read
+SEND "hello\r"
+WAIT "#R R01"
+WAIT "R02> "
+
+CASE R02 Up in a program's read
+SEND "\x1b[A\r"
+WAIT "#R R02"
+WAIT "R03> "
+
+CASE R03 IO$M_NOECHO
+SEND "secret\r"
+WAIT "#R R03"
+WAIT "R04> "
+
+CASE R04 IO$M_TRMNOECHO
+SEND "abc\r"
+WAIT "#R R04"
+WAIT "R05> "
+
+CASE R05 IO$M_NOFILTR with DEL and Ctrl/U
+SEND "ab\x7fc\x15d\r"
+WAIT "#R R05"
+WAIT "R06> "
+
+CASE R06 IO$M_ESCAPE, an arrow
+SEND "ab\x1b[D"
+WAITOR "#R R06" 3 "\r"
+WAIT "R07> "
+
+CASE R07 IO$M_ESCAPE, a bad sequence
+SEND "ab\x1b[\x01"
+WAITOR "#R R07" 3 "\r"
+WAIT "R08> "
+
+CASE R08 IO$M_TIMED, 5 seconds, part of a line typed
+SEND "ab"
+WAIT "#R R08" 20
+WAIT "@@ R09"
+
+CASE R09 IO$_TTYREADALL, Return the terminator
+SEND "a\x15b\x7f\x1b[Dc\r"
+WAIT "#R R09"
+WAIT "R10> "
+
+CASE R10 a mask with Ctrl/D, line editing on
+SEND "abc\x04"
+WAITOR "#R R10" 3 "x\r"
+WAIT "R11> "
+
+CASE R11 a mask with Ctrl/D, line editing off
+SEND "abc\x04"
+WAITOR "#R R11" 3 "x\r"
+WAIT "R12> "
+
+CASE R12 line editing off: Ctrl/U, Ctrl/R
+SEND "abc\x15de\x12f\r"
+WAIT "#R R12"
+WAIT "@@ R13"
+
+CASE R13 IO$M_PURGE, keys typed ahead
+SEND "junk"
+WAIT "R13> " 10
+SEND "ok\r"
+WAIT "#R R13"
+WAIT "@@ R14"
+
+CASE R14 the type-ahead count, and the read taking it
+SEND "ahead"
+WAIT "#T R14" 10
+WAIT "R14> "
+SEND "\r"
+WAIT "#R R14"
+WAIT "R15> "
+
+CASE R15 IO$M_CVTLOW
+SEND "MiXed\r"
+WAIT "#R R15"
+WAIT "R16> "
+
+CASE R16 Ctrl/V before Ctrl/U in a program's read
+SEND "ab\x16\x15c\r"
+WAIT "#R R16"
+WAIT "R17> "
+
+CASE R17 Ctrl/B in a program's read
+SEND "\x02\r"
+WAIT "#R R17"
+WAIT "R18> "
+
+CASE R18 a write while a read has a character
+SEND "half"
+SLEEP 8
+SEND "\r"
+WAIT "#R R18"
+WAIT "R19> "
+
+CASE R19 a breakthrough write while a read has a character
+SEND "half"
+SLEEP 8
+SEND "\r"
+WAIT "#R R19"
+WAIT "R20> "
+
+CASE R20 a write while a read has no character yet
+SLEEP 8
+SEND "x\r"
+WAIT "#R R20"
+WAIT "@@ DONE"
+WAIT "$ "

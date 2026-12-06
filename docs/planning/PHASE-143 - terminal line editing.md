@@ -775,8 +775,9 @@ govax is driven yet but in tests and in `tools/ttdriven`, the hook for the
 author's hands-on checks at a real emulator, which the author ran with
 everything as a VMS terminal behaves (2026-12-05). The Windows
 console's programs' reads are edited by `ttline` too (subtask 7),
-checked by the author on Windows with FCALC (2026-12-05). Next: subtask 8, the probe
-on the author's VAX. DCL's SET CONTROL=T reaches a driven terminal's
+checked by the author on Windows with FCALC (2026-12-05). Subtask 8's
+materials are ready (`testdata/tt143/`, its README the run instructions):
+next, the author runs the probe on the simh VAX, then the oracle test. DCL's SET CONTROL=T reaches a driven terminal's
 Ctrl/T (`Terminal.SetControlT`) once DCL runs on one (Phase 145).
 MANUAL.md's RECALL waits for subtask 9.
 
@@ -1026,3 +1027,26 @@ reads at the Windows console, typing and editing within the line,
 "worked perfectly". Verified. Every hands-on check the phase listed is
 now done.
 
+**2026-12-05 — subtask 8, the probe's materials.** `testdata/tt143/`.
+The author's simh VAX runs in a macOS Terminal window, with no telnet
+line, so the probe is a driver between the two: `ttprobe.py` runs the
+simh command on a pseudo-terminal, passes keys through for the boot, the
+login, and the setup, and on Ctrl/\ types `tt143.script`'s 66 cases, a key
+every 50 ms (an escape sequence as one key), waiting for each prompt, and
+logs every byte received with a marker before each case and each run of
+keys (`vax/tt143.raw`). A case whose wait times out stops the script and
+hands the keys back. Every case of "Probe cases (subtask 8)" is there
+but the hang-up, which the console can't be made to do. The DCL cases type
+a WRITE whose quoted text the keys edit, so the line DCL got follows its
+echo. `ttqio.mar` makes TTQIO's 20 `$QIO` reads (R01–R20), one per
+modifier case, each followed by a line with its statuses, terminator, and
+bytes; three of them also write during the read (held, breakthrough, and
+before a key). `tt143.com` sets the terminal up and builds TTQIO;
+`exchange.cmd` builds the exchange volume. Case A06 types Ctrl/E, simh's
+default stop key, so it is skipped unless the author moves that key
+(`--ctrl-e`). A dry run against govax's own console checked the driver,
+the script, the setup, and TTQIO (which assembles, links, and reads as
+designed); govax's console isn't driven, so its echoes there mean nothing.
+It found `SET TERMINAL/OVERSTRIKE` missing: the DCL Dictionary's opposite
+of /INSERT, now in `dclcmd.TerminalSwitches`, the grammar, and HELP, and
+in the SET TERMINAL test.

@@ -1,0 +1,311 @@
+	.TITLE	TTQIO	Phase 143 probe: terminal $QIO reads
+	.IDENT	/V1.0/
+
+; TTQIO makes the terminal reads of the Phase 143 probe
+; (docs/planning/PHASE-143 - terminal line editing.md, subtask 8): one
+; read for each entry of CASES, each with its own function code and
+; modifiers, prompt, time limit, terminator mask, and flags. The probe's
+; driver (ttprobe.py) types each read's keys when it sees the read's
+; prompt (or its "@@ id" marker line), and after each read TTQIO writes
+;
+;	#R id Q=qio-status ST=iosb-status N=count T=terminator S=its-size D=bytes
+;
+; the bytes being the buffer's first N+S, in hex. A read with F_TAH first
+; writes the type-ahead count IO$M_TYPEAHDCNT gives:
+;
+;	#T id N=count C=first-character
+;
+; A read with F_ASYNCW is a $QIO with a prompt; TTQIO waits 3 seconds
+; (the driver types part of a line, or nothing), starts a $QIO write of
+; WRITTEN (with IO$M_BREAKTHRU if F_BRK), waits 3 seconds more, notes
+; whether the write had completed (E=1), and waits for both. Its line
+; adds W=the write's status E=0 or 1.
+;
+; The function codes and modifiers are defined here with $IODEF's values,
+; so that it assembles alike with VMS's STARLET and govax's.
+
+IO$_READVBLK	= ^X31
+IO$_WRITEVBLK	= ^X30
+IO$_READPROMPT	= ^X37
+IO$_TTYREADALL	= ^X3A
+IO$_SENSEMODE	= ^X27
+IO$_SETMODE	= ^X23
+IO$M_NOECHO	= ^X40
+IO$M_TIMED	= ^X80
+IO$M_CVTLOW	= ^X100
+IO$M_NOFILTR	= ^X200
+IO$M_PURGE	= ^X800
+IO$M_TRMNOECHO	= ^X1000
+IO$M_ESCAPE	= ^X4000
+IO$M_TYPEAHDCNT	= ^X40
+IO$M_BREAKTHRU	= ^X200
+TT2$M_EDITING	= ^X1000
+
+; The flags of a case.
+F_MARK	= 0			; write "@@ id" first
+F_WAIT	= 1			; then wait 3 seconds (keys are typed ahead)
+F_TAH	= 2			; write the type-ahead count first
+F_EDOFF	= 3			; line editing off for the read
+F_ASYNCW = 4			; a write during the read (see above)
+F_BRK	= 5			; the write is a breakthrough write
+
+BUFLEN	= 40			; the read's buffer
+
+	.PSECT	DATA, WRT, NOEXE, QUAD
+
+; A case: its id (ASCIC), function code, prompt (ASCIC, or 0), time
+; limit (p3), terminator mask (p4: a quadword's address, or 0), flags.
+; The prompt is the id, ">", and a space, unless PROMPT is NO.
+	.MACRO	CASE ID, FUNC, PROMPT=YES, P3=0, MASK=0, FLAGS=0, ?L1, ?L2
+	.SAVE_PSECT
+	.PSECT	STRINGS, WRT, NOEXE
+L1:	.ASCIC	/ID/
+	.IF	IDN, PROMPT, YES
+L2:	.ASCIC	/ID> /
+	.ENDC
+	.RESTORE_PSECT
+	.ADDRESS L1
+	.LONG	FUNC
+	.IF	IDN, PROMPT, YES
+	.ADDRESS L2
+	.IFF
+	.LONG	0
+	.ENDC
+	.LONG	P3
+	.LONG	MASK
+	.LONG	FLAGS
+	.ENDM	CASE
+
+ENTRYLEN = 24
+
+CASES:
+	CASE	R01, IO$_READPROMPT
+	CASE	R02, IO$_READPROMPT
+	CASE	R03, IO$_READPROMPT!IO$M_NOECHO
+	CASE	R04, IO$_READPROMPT!IO$M_TRMNOECHO
+	CASE	R05, IO$_READPROMPT!IO$M_NOFILTR
+	CASE	R06, IO$_READPROMPT!IO$M_ESCAPE
+	CASE	R07, IO$_READPROMPT!IO$M_ESCAPE
+	CASE	R08, IO$_READPROMPT!IO$M_TIMED, P3=5
+	CASE	R09, IO$_TTYREADALL, PROMPT=NO, MASK=MASKCR, FLAGS=<1@F_MARK>
+	CASE	R10, IO$_READPROMPT, MASK=MASKCD
+	CASE	R11, IO$_READPROMPT, MASK=MASKCD, FLAGS=<1@F_EDOFF>
+	CASE	R12, IO$_READPROMPT, FLAGS=<1@F_EDOFF>
+	CASE	R13, IO$_READPROMPT!IO$M_PURGE, FLAGS=<<1@F_MARK>!<1@F_WAIT>>
+	CASE	R14, IO$_READPROMPT, FLAGS=<<1@F_MARK>!<1@F_WAIT>!<1@F_TAH>>
+	CASE	R15, IO$_READPROMPT!IO$M_CVTLOW
+	CASE	R16, IO$_READPROMPT
+	CASE	R17, IO$_READPROMPT
+	CASE	R18, IO$_READPROMPT, FLAGS=<1@F_ASYNCW>
+	CASE	R19, IO$_READPROMPT, FLAGS=<<1@F_ASYNCW>!<1@F_BRK>>
+	CASE	R20, IO$_READPROMPT, FLAGS=<1@F_ASYNCW>
+	.LONG	0
+
+; Terminator masks, the short form: a mask size of 0, then the mask of
+; the control characters, bit n for character n.
+	.ALIGN	QUAD
+MASKCR:	.LONG	0, ^X00002000		; Return
+MASKCD:	.LONG	0, ^X00002010		; Return and Ctrl/D
+
+TTNAME:	.ASCID	/TT:/
+DELTXT:	.ASCID	/0 00:00:03.00/
+WMSG:	.ASCII	/WRITTEN/
+WMSGLEN	= .-WMSG
+
+FMTMARK: .ASCID	/@@ !AC/
+FMTREAD: .ASCID	/#R !AC Q=!XL ST=!XW N=!UW T=!XB S=!UB D=/
+FMTBYTE: .ASCID	/!XB /
+FMTTAH:	.ASCID	/#T !AC N=!UW C=!XB/
+FMTWRT:	.ASCID	/ W=!XW E=!UL/
+FMTDONE: .ASCID	/@@ DONE/
+
+	.ALIGN	LONG
+CHAN:	.BLKW	1
+	.ALIGN	QUAD
+IOSB:	.BLKQ	1
+WIOSB:	.BLKQ	1
+OIOSB:	.BLKQ	1
+DELTA:	.BLKQ	1
+TAH:	.BLKQ	1
+CHARS:	.BLKL	3			; IO$_SENSEMODE's 12 bytes
+SAVED2:	.BLKL	1			; the extended characteristics saved
+CURID:	.BLKL	1
+CURFUNC: .BLKL	1
+CURPA:	.BLKL	1
+CURPL:	.BLKL	1
+CURP3:	.BLKL	1
+CURP4:	.BLKL	1
+WFUNC:	.BLKL	1
+QSTAT:	.BLKL	1
+WEARLY:	.BLKL	1
+EFSTATE: .BLKL	1
+NBYTES:	.BLKL	1
+ARG1:	.BLKL	1
+ARG2:	.BLKL	1
+ARG3:	.BLKL	1
+ARG4:	.BLKL	1
+ARG5:	.BLKL	1
+POS:	.BLKL	1			; the line's length so far
+OUTLEN:	.BLKW	1
+	.ALIGN	LONG
+REMD:	.BLKL	2			; the rest of OUT, a descriptor
+BUF:	.BLKB	BUFLEN+8
+OUT:	.BLKB	256
+OUTMAX	= 250
+
+	.PSECT	CODE, NOWRT, EXE, LONG
+
+	.ENTRY	TTQIO, ^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	$ASSIGN_S DEVNAM=TTNAME, CHAN=CHAN
+	BLBS	R0, 1$
+	BRW	EXIT
+1$:	$BINTIM_S TIMBUF=DELTXT, TIMADR=DELTA
+	MOVAL	CASES, R11
+
+NEXT:	TSTL	(R11)
+	BNEQ	2$
+	BRW	DONE
+2$:	MOVL	(R11), CURID
+	MOVL	4(R11), CURFUNC
+	CLRL	CURPA
+	CLRL	CURPL
+	MOVL	8(R11), R0
+	BEQL	3$
+	MOVZBL	(R0), CURPL
+	ADDL3	#1, R0, CURPA
+3$:	MOVL	12(R11), CURP3
+	MOVL	16(R11), CURP4
+	MOVL	20(R11), R10
+	CLRQ	IOSB
+	CLRQ	WIOSB
+	CLRL	WEARLY
+	MOVC5	#0, (SP), #0, #BUFLEN+8, BUF
+
+	BBC	#F_MARK, R10, 4$
+	CLRL	POS
+	MOVL	CURID, ARG1
+	MOVAQ	FMTMARK, R2
+	BSBW	APPEND
+	BSBW	EMIT
+	BBC	#F_WAIT, R10, 4$
+	BSBW	WAIT3
+
+4$:	BBC	#F_TAH, R10, 5$
+	CLRQ	TAH
+	$QIOW_S	CHAN=CHAN, FUNC=#<IO$_SENSEMODE!IO$M_TYPEAHDCNT>, -
+		IOSB=OIOSB, P1=TAH, P2=#8
+	CLRL	POS
+	MOVL	CURID, ARG1
+	MOVZWL	TAH, ARG2
+	MOVZBL	TAH+2, ARG3
+	MOVAQ	FMTTAH, R2
+	BSBW	APPEND
+	BSBW	EMIT
+
+5$:	BBC	#F_EDOFF, R10, 6$
+	BSBW	EDITOFF
+
+6$:	BBS	#F_ASYNCW, R10, ASYNC
+	$QIOW_S	EFN=#1, CHAN=CHAN, FUNC=CURFUNC, IOSB=IOSB, -
+		P1=BUF, P2=#BUFLEN, P3=CURP3, P4=CURP4, P5=CURPA, P6=CURPL
+	MOVL	R0, QSTAT
+	BRW	REPORT
+
+; A read with a write during it.
+ASYNC:	$QIO_S	EFN=#1, CHAN=CHAN, FUNC=CURFUNC, IOSB=IOSB, -
+		P1=BUF, P2=#BUFLEN, P3=CURP3, P4=CURP4, P5=CURPA, P6=CURPL
+	MOVL	R0, QSTAT
+	BSBW	WAIT3
+	MOVL	#IO$_WRITEVBLK, WFUNC
+	BBC	#F_BRK, R10, 7$
+	BISL2	#IO$M_BREAKTHRU, WFUNC
+7$:	$QIO_S	EFN=#2, CHAN=CHAN, FUNC=WFUNC, IOSB=WIOSB, -
+		P1=WMSG, P2=#WMSGLEN, P4=#^X20
+	BSBW	WAIT3
+	$READEF_S EFN=#2, STATE=EFSTATE
+	CMPL	R0, #9			; SS$_WASSET: the write is done
+	BNEQ	8$
+	MOVL	#1, WEARLY
+8$:	$WAITFR_S EFN=#1
+	$WAITFR_S EFN=#2
+
+; The read's line: its statuses, the terminator, the buffer in hex.
+REPORT:	BBC	#F_EDOFF, R10, 9$
+	BSBW	EDITON
+9$:	CLRL	POS
+	MOVL	CURID, ARG1
+	MOVL	QSTAT, ARG2
+	MOVZWL	IOSB, ARG3
+	MOVZWL	IOSB+2, ARG4
+	MOVZBL	IOSB+4, ARG5
+	MOVZWL	IOSB+6, NBYTES
+	MOVAQ	FMTREAD, R2
+	BSBW	APPEND6
+	ADDL3	ARG4, NBYTES, R9
+	CMPL	R9, #BUFLEN
+	BLEQ	10$
+	MOVL	#BUFLEN, R9
+10$:	MOVAB	BUF, R8
+11$:	SOBGEQ	R9, 12$
+	BRB	13$
+12$:	MOVZBL	(R8)+, ARG1
+	MOVAQ	FMTBYTE, R2
+	BSBW	APPEND
+	BRB	11$
+13$:	BBC	#F_ASYNCW, R10, 14$
+	MOVZWL	WIOSB, ARG1
+	MOVL	WEARLY, ARG2
+	MOVAQ	FMTWRT, R2
+	BSBW	APPEND
+14$:	BSBW	EMIT
+	ADDL2	#ENTRYLEN, R11
+	BRW	NEXT
+
+DONE:	CLRL	POS
+	MOVAQ	FMTDONE, R2
+	BSBW	APPEND
+	BSBW	EMIT
+	MOVL	#1, R0
+EXIT:	$EXIT_S	R0
+
+; APPEND formats with the control string R2 describes, and ARG1 to ARG3,
+; onto the end of the line in OUT. APPEND6 takes ARG1 to ARG5 and NBYTES.
+APPEND:	SUBL3	POS, #OUTMAX, REMD
+	ADDL3	POS, #OUT, REMD+4
+	$FAO_S	CTRSTR=(R2), OUTLEN=OUTLEN, OUTBUF=REMD, -
+		P1=ARG1, P2=ARG2, P3=ARG3
+	MOVZWL	OUTLEN, R0
+	ADDL2	R0, POS
+	RSB
+
+APPEND6: SUBL3	POS, #OUTMAX, REMD
+	ADDL3	POS, #OUT, REMD+4
+	$FAO_S	CTRSTR=(R2), OUTLEN=OUTLEN, OUTBUF=REMD, -
+		P1=ARG1, P2=ARG2, P3=ARG3, P4=ARG4, P5=ARG5, P6=NBYTES
+	MOVZWL	OUTLEN, R0
+	ADDL2	R0, POS
+	RSB
+
+; EMIT writes the line in OUT, with single-space carriage control.
+EMIT:	$QIOW_S	CHAN=CHAN, FUNC=#IO$_WRITEVBLK, IOSB=OIOSB, -
+		P1=OUT, P2=POS, P4=#^X20
+	RSB
+
+; WAIT3 waits 3 seconds.
+WAIT3:	$SCHDWK_S DAYTIM=DELTA
+	$HIBER_S
+	RSB
+
+; EDITOFF turns line editing off, saving the extended characteristics;
+; EDITON puts them back.
+EDITOFF: $QIOW_S CHAN=CHAN, FUNC=#IO$_SENSEMODE, IOSB=OIOSB, P1=CHARS, P2=#12
+	MOVL	CHARS+8, SAVED2
+	BICL2	#TT2$M_EDITING, CHARS+8
+	$QIOW_S	CHAN=CHAN, FUNC=#IO$_SETMODE, IOSB=OIOSB, P1=CHARS, P2=#12
+	RSB
+
+EDITON:	MOVL	SAVED2, CHARS+8
+	$QIOW_S	CHAN=CHAN, FUNC=#IO$_SETMODE, IOSB=OIOSB, P1=CHARS, P2=#12
+	RSB
+
+	.END	TTQIO

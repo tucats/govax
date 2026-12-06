@@ -52,8 +52,8 @@ type TerminalSwitch struct {
 
 // TerminalSwitches are SET TERMINAL's characteristics' qualifiers, each a
 // bit of the terminal's characteristics, as the DCL Dictionary describes
-// them. UPPERCASE and HARDCOPY are the opposites of LOWERCASE and SCOPE,
-// and take no NO. The grammar's qualifiers are these (TestTerminalSwitches).
+// them. UPPERCASE, HARDCOPY, and OVERSTRIKE are the opposites of
+// LOWERCASE, SCOPE, and INSERT, and take no NO. The grammar's qualifiers are these (TestTerminalSwitches).
 var TerminalSwitches = []TerminalSwitch{
 	{"ADVANCED_VIDEO", "TT2$M_AVO", false},
 	{"ALTYPEAHD", "TT2$M_ALTYPEAHD", false},
@@ -79,6 +79,7 @@ var TerminalSwitches = []TerminalSwitch{
 	{"LOCAL_ECHO", "TT2$M_LOCALECHO", false},
 	{"LOWERCASE", "TT$M_LOWER", false},
 	{"MODEM", "TT$M_MODEM", false},
+	{"OVERSTRIKE", "TT2$M_INSERT", true},
 	{"PASTHRU", "TT2$M_PASTHRU", false},
 	{"PRINTER_PORT", "TT2$M_PRINTER", false},
 	{"READSYNC", "TT$M_READSYNC", false},

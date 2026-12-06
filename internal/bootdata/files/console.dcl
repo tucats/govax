@@ -2369,8 +2369,8 @@ grammar console
     ! name, the rest unchanged (internal/dclcmd/terminal.go); the device is
     ! SYS$COMMAND's when none is given. /PERMANENT needs LOG_IO or PHY_IO.
     ! Each characteristic's qualifier is a bit of the terminal's
-    ! characteristics (dclcmd.TerminalSwitches); UPPERCASE and HARDCOPY are
-    ! LOWERCASE's and SCOPE's opposites.
+    ! characteristics (dclcmd.TerminalSwitches); UPPERCASE, HARDCOPY, and
+    ! OVERSTRIKE are LOWERCASE's, SCOPE's, and INSERT's opposites.
     syntax set_terminal
         parameter   device              -
                     /type=$string
@@ -2405,6 +2405,7 @@ grammar console
         qualifier   local_echo
         qualifier   lowercase
         qualifier   modem
+        qualifier   overstrike/nonegatable
         qualifier   pasthru
         qualifier   printer_port
         qualifier   readsync
