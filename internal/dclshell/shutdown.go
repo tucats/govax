@@ -24,6 +24,14 @@ import (
 // System's shutdown request, and the console session's DCL waits, with
 // no prompt, for the shutdown to delete its process (holdForShutdown).
 //
+// LOGOUT/SHUTDOWN, govax's own, is the operator saying Yes before being
+// asked: neither question is asked, and the console says instead
+//
+//	Shutting down VMS and logging out 3 users.
+//
+// (the batch jobs, if any, are ended as after a Yes, and the shutdown
+// reports them, VAX-I-JOBSENDED).
+//
 // The system loop sees the request and returns (RunSystem's stop), and
 // the main goroutine calls ShutDown, which notifies the other sessions,
 // deletes them, ends the batch jobs, and deletes the console session
@@ -36,13 +44,20 @@ import (
 const shutdownGrace = 10 * time.Second
 
 // consoleLogout is LOGOUT in a multiuser system's console session: the
-// questions (see above), and on Yes the shutdown request.
-func (c *Interpreter) consoleLogout(cli *subprocessCLI) {
+// questions (see above), and on Yes the shutdown request; with /SHUTDOWN
+// (now), the request at once, after the line that says so.
+func (c *Interpreter) consoleLogout(cli *subprocessCLI, now bool) {
 	sys := cli.env.System
 
 	users := "1 user"
 	if n := sys.InteractiveJobs(); n != 1 {
 		users = fmt.Sprintf("%d users", n)
+	}
+
+	if now {
+		c.Printf("Shutting down VMS and logging out %s.\n", users)
+		sys.RequestShutdown()
+		cli.holdForShutdown()
 	}
 
 	if !c.consoleAgrees(cli, "This will shut down the system and log out "+users+". Shut down? (Y or N) [N]: ") {

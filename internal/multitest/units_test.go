@@ -48,15 +48,15 @@ func TestIdleUnits(t *testing.T) {
 		}
 	}
 
-	out := s.Dispatch("SHOW DEVICE TT")
+	out := s.Dispatch("SHOW DEVICE TTA")
 	for _, unit := range []string{"TTA0:", "TTA1:", "TTA2:"} {
 		if !strings.Contains(out, unit) {
-			t.Errorf("SHOW DEVICE TT lacks %s:\n%s", unit, out)
+			t.Errorf("SHOW DEVICE TTA lacks %s:\n%s", unit, out)
 		}
 	}
 
 	if strings.Contains(out, "TTA3:") {
-		t.Errorf("SHOW DEVICE TT shows a unit past the limit:\n%s", out)
+		t.Errorf("SHOW DEVICE TTA shows a unit past the limit:\n%s", out)
 	}
 
 	// A device's full name finds it, and one that isn't there leaves

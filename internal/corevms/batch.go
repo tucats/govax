@@ -2,7 +2,6 @@ package corevms
 
 import (
 	"fmt"
-	"io"
 	"strings"
 
 	"github.com/tucats/govax/internal/jobqueue"
@@ -480,8 +479,8 @@ func (sys *System) ConsumeJobEnd(int) {
 
 // afterJob is what a job's end does beyond the database: /NOKEEP deletes
 // its log, /DELETE its files (each as the job's process could, by its
-// session), and /NOTIFY tells the user at the console's terminal, in VMS
-// 7.1's words (A.4):
+// session), and /NOTIFY tells the user (notifyJob), in VMS 7.1's words
+// (A.4):
 //
 //	Job BAT98R7 (queue BAT98_A, entry 52) completed
 //	Job BAT98X (queue BAT98_A, entry 53) terminated with error status
@@ -502,27 +501,42 @@ func (sys *System) afterJob(env *Environment, j *jobqueue.Job, status uint32) {
 	sys.notifyJob(j, status)
 }
 
-// notifyJob tells j's user, at the console's terminal, that j has ended
-// with status, if it was submitted /NOTIFY.
+// notifyJob tells j's user that j has ended with status, if it was
+// submitted /NOTIFY. $SNDJBC's SJC$_NOTIFY broadcasts the message "to
+// each logged-in terminal of the user who submitted the job" (VSI's
+// system services manual): in a multiuser system, each session logged in
+// as j's user, none if there is none; in single-user govax, the console's
+// terminal, the one user's.
 func (sys *System) notifyJob(j *jobqueue.Job, status uint32) {
-	var out io.Writer
-	if c := sys.jobController(); c != nil {
-		out = c.consoleOut()
-	}
-
-	if !j.Notify || out == nil {
+	if !j.Notify {
 		return
 	}
 
-	head := fmt.Sprintf("Job %s (queue %s, entry %d) ", j.Name, j.Queue, j.Entry)
-
+	text := fmt.Sprintf("Job %s (queue %s, entry %d) ", j.Name, j.Queue, j.Entry)
 	if status&1 != 0 {
-		fmt.Fprintf(out, "\r\n%scompleted\r\n", head)
+		text += "completed"
+	} else {
+		text += "terminated with error status\n%" + vmsdef.FormatMessage(status)
+	}
+
+	c := sys.jobController()
+	if c == nil {
+		return
+	}
+
+	if c.IsJobController() {
+		for _, env := range sys.sessions() {
+			if strings.EqualFold(env.Process.Username, j.User) {
+				env.session.write("\n" + text + "\n")
+			}
+		}
 
 		return
 	}
 
-	fmt.Fprintf(out, "\r\n%sterminated with error status\r\n%%%s\r\n", head, vmsdef.FormatMessage(status))
+	if out := c.consoleOut(); out != nil {
+		fmt.Fprintf(out, "\r\n%s\r\n", strings.ReplaceAll(text, "\n", "\r\n"))
+	}
 }
 
 // JobEnded reports, for SYNCHRONIZE, whether the job entry has ended

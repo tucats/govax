@@ -421,7 +421,7 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 			form = logoutFull
 		}
 
-		return c.logoutCommand(form)
+		return c.logoutCommand(form, r.Present("SHUTDOWN"))
 	})
 	g.Bind("MCR", func(r *dcl.Result) error {
 		return c.runSystemImage(r.String("IMAGE"), r.String("TEXT"))

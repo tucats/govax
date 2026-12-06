@@ -150,3 +150,73 @@ func TestProcessS0Pages(t *testing.T) {
 		t.Errorf("the pool's %d free pages hold %d sessions, want at least 9", free, free/(per+1))
 	}
 }
+
+// TestConsoleLogoutShutdown is LOGOUT/SHUTDOWN, govax's own: refused in
+// a user's session, which stays logged in; at the console, the shutdown
+// with no question, the console saying so. While the sessions last each
+// terminal's owner is its process and its UIC, OPA0's the operator's
+// (ALICE, here) as VMS shows it, and SHOW DEVICE TT shows the session's
+// own terminal alone; after the shutdown OPA0's owner UIC is SYSTEM's
+// again.
+func TestConsoleLogoutShutdown(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
+
+	op, err := s.LoginConsole("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	user, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	user.Type("SHOW DEVICE/FULL TT", "LOGOUT/SHUTDOWN", `WRITE SYS$OUTPUT "STILL HERE"`)
+	op.Type("SHOW DEVICE/FULL TT")
+	op.TypeWhen(func() bool { return strings.Contains(user.Transcript(), "\nSTILL HERE\n") }, "LOGOUT/SHUTDOWN")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s\n%s", err, op.Transcript(), user.Transcript())
+	}
+
+	if !s.C.RTL.System.ShutdownRequested() {
+		t.Fatalf("LOGOUT/SHUTDOWN asked for no shutdown:\n%s", op.Transcript())
+	}
+
+	if err := s.ShutDown(op); err != nil {
+		t.Fatal(err)
+	}
+
+	got, theirs := op.Transcript(), user.Transcript()
+
+	for _, want := range []string{
+		"Terminal OPA0:,", `"ALICE"`, "[ALICE]",
+		"$ LOGOUT/SHUTDOWN\nShutting down VMS and logging out 2 users.\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the console's transcript has no %q:\n%s", want, got)
+		}
+	}
+
+	if strings.Contains(got, "Shut down?") || strings.Contains(got, "TTA0") {
+		t.Errorf("the console asked, or showed another's terminal:\n%s", got)
+	}
+
+	for _, want := range []string{
+		"Terminal TTA0:,", `"BOB"`, "[BOB]",
+		"%VAX-E-NOTOPER, LOGOUT/SHUTDOWN is the operator's: give it at the console\n",
+		"\nSTILL HERE\n",
+	} {
+		if !strings.Contains(theirs, want) {
+			t.Errorf("the user's transcript has no %q:\n%s", want, theirs)
+		}
+	}
+
+	if d, ok := s.C.Devices.Find("OPA0"); !ok || d.PID != 0 || d.OwnUIC != 1<<16|4 {
+		t.Errorf("OPA0's owner after the shutdown: %+v", d)
+	}
+}

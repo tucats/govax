@@ -708,8 +708,10 @@ it.
 
 All eleven subtasks are done (2026-12-06). Open:
 
-- The author's hands-on checks ("Hands-on checks by the author"), none
-  reported yet.
+- The author's hands-on checks ("Hands-on checks by the author"):
+  reported 2026-12-06, "most everything worked perfectly"; the three
+  findings and LOGOUT/SHUTDOWN are done (progress log). Not reported
+  separately: Linux, and two people on different machines.
 
 For the author, from the security review: should F$CONFIG be refused,
 on a multiuser system, outside the console session (or without SYSPRV)?
@@ -977,3 +979,36 @@ import it too.
     is now the same request (`catchShutdownSignals`,
     `TestSameSignalTwice`; USERS-GUIDE.md says so).
   Phase 146's doc has its EDIT and console items marked resolved.
+- **2026-12-06** — The author's hands-on checks: "most everything worked
+  perfectly." Three findings, one request, all done:
+  - A terminal's owner. On VMS a terminal belongs to the account logged
+    in at it for the session (the owner process and its UIC, shown by
+    identifier: `"TOM"`, `[TOM]`), OPA0: too when the console's login is
+    another user's, and its owner UIC is [SYSTEM] again when the process
+    ends. govax set the owner PID at login but left the UIC SYSTEM's,
+    and SHOW DEVICE/FULL named UICs only by octal. The session's start
+    now sets the UIC too, the console's end puts SYSTEM's back (a unit's
+    is made idle, as before), and SHOW DEVICE/FULL names a UIC by its
+    rights identifier.
+  - SHOW DEVICE TT showed every TT unit: govax matched the name as a
+    prefix without translating it. VMS translates a logical name first,
+    so it shows the process's own terminal. govax now does
+    (`rms.PhysicalDevice`, as MOUNT does), and, by the DCL Dictionary's
+    defaults, a name that ends in a unit number is that device alone
+    (DUA1, not DUA10). `TestIdleUnits`'s "SHOW DEVICE TT" was govax's
+    own (the probe typed `SHOW DEVICE T`); it is now `SHOW DEVICE TTA`.
+  - SUBMIT/NOTIFY from an SSH session told no one: the notice went to
+    the job controller's terminal, which a multiuser system's process 1
+    has given up. SJC$_NOTIFY broadcasts "to each logged-in terminal of
+    the user who submitted the job" (VSI's system services manual), and
+    now does: each session logged in as the job's user, none if there
+    is none; single-user govax's console as before
+    (`TestSubmitNotifyMultiuser`).
+  - LOGOUT/SHUTDOWN, the author's request: govax's own qualifier. At a
+    multiuser system's console, the shutdown with neither question, the
+    console saying "Shutting down VMS and logging out n users." Batch
+    jobs executing are ended, as after a Y (my choice: the qualifier
+    says the operator knows what follows). Any other session gets
+    VAX-E-NOTOPER and stays logged in; in single-user govax it has no
+    effect (`TestConsoleLogoutShutdown`, which also checks the owners
+    and SHOW DEVICE TT). HELP LOGOUT and USERS-GUIDE.md have it.

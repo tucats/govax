@@ -3404,7 +3404,9 @@ at the end.
 However the process ends, its deletion calls `completeBatchJob` (after it
 has left the process table, so a requeued job's next run can take its
 name): the job is finished in the database with the process's status,
-`/NOKEEP`, `/DELETE`, and `/NOTIFY` are done, SYNCHRONIZE's waiters hear
+`/NOKEEP`, `/DELETE`, and `/NOTIFY` are done (`/NOTIFY` writes to every
+session logged in as the job's user, or in single-user govax to the
+console), SYNCHRONIZE's waiters hear
 (`dclshell/dclsync.go`), and the jobs settle again. An `/AFTER` time is a
 timer like any other: the idle loop's `nextTimer` counts it, and
 `pollQueueTimer`, from each scheduling call and from `HostIdle` (7.12),

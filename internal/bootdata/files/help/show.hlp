@@ -50,9 +50,14 @@
  name
 
    A device's name, or the start of one: SHOW DEVICES DU shows every
-   device whose name begins with DU (DUA0, DUA1, ...).  If no device's
-   does, the command says %SYSTEM-W-NOSUCHDEV.  Without a name, every
-   device is shown.
+   device whose name begins with DU (DUA0, DUA1, ...).  A name that
+   ends in a unit number is that device alone: DUA1 doesn't show DUA10.
+   A logical name is translated first, so SHOW DEVICES TT shows your
+   own terminal.  If no device's name matches, the command says
+   %SYSTEM-W-NOSUCHDEV.  Without a name, every device is shown.
+
+   For a terminal, /FULL's owner is the process logged in at it and
+   that user's UIC; an idle terminal's owner UIC is [SYSTEM].
 
 3 Qualifiers
 /FULL

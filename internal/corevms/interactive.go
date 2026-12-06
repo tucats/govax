@@ -316,8 +316,12 @@ func (sys *System) startSession(line Line, l *Login, class JobClass, unit string
 		return nil, sys.statusError(jc, st)
 	}
 
+	// The unit is the session's for as long as it lasts: its owner is the
+	// process and its UIC, the console's as well as a unit's, as VMS shows
+	// a terminal's owner (the author's VMS system, 2026-12-06).
 	if rec := t.record(); rec != nil {
 		rec.PID = child.Process.PID
+		rec.OwnUIC = child.Process.UIC
 	}
 
 	child.session = t
@@ -391,7 +395,8 @@ func (sys *System) consoleSession(env *Environment) bool {
 
 // removeTerminal takes t out of the System's table, and gives its unit's
 // record an idle unit's values again. The console's record, STARTUP.COM's,
-// keeps its values, and only loses its owner.
+// keeps its values, and only loses its owner: no process, and SYSTEM's
+// UIC again.
 func (sys *System) removeTerminal(t *Terminal) {
 	if sys.terminals[t.device] != t {
 		return
@@ -407,6 +412,7 @@ func (sys *System) removeTerminal(t *Terminal) {
 
 	if rec := t.record(); rec != nil {
 		rec.PID = 0
+		rec.OwnUIC = idleUnitOwnUIC
 	}
 }
 

@@ -1068,20 +1068,29 @@ func (f logoutForm) full(interactive bool) bool {
 }
 
 // logoutCommand is LOGOUT: in a multiuser system's console session, it
-// asks to shut the system down (consoleLogout); in a subprocess, it logs
+// asks to shut the system down (consoleLogout), or with /SHUTDOWN does so
+// without asking; /SHUTDOWN in any other session of a multiuser system is
+// refused (VAX-E-NOTOPER), the session not logged out, and in single-user
+// govax it changes nothing. In a subprocess, it logs
 // the process out, which says so (corevms's LogoutReport or
 // SubprocessLogout, in form); in process 1 it ends govax, the report written as the session ends
 // (WriteLogoutReport), once it's sure to (an end with batch jobs
 // executing may be taken back, Resume). It leaves $STATUS as it was, the
 // process's final status.
-func (c *Interpreter) logoutCommand(form logoutForm) error {
+func (c *Interpreter) logoutCommand(form logoutForm, shutdown bool) error {
+	if shutdown {
+		if err := c.OperatorOnly("LOGOUT/SHUTDOWN"); err != nil {
+			return err
+		}
+	}
+
 	c.keepStatus()
 
 	if cli := c.subCLI; cli != nil {
 		// The console session's LOGOUT is the system's shutdown, if the
 		// operator says so (shutdown.go).
 		if cli.env.IsConsoleSession() {
-			c.consoleLogout(cli)
+			c.consoleLogout(cli, shutdown)
 
 			return nil
 		}

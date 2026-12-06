@@ -838,8 +838,22 @@ When you answer Y, the system shuts down in this order:
 6. govax closes its files, dismounts the volumes, displays the
    statistics if you gave `--stats`, and exits with status 0.
 
+`LOGOUT/SHUTDOWN`, a govax qualifier, shuts the system down without
+asking either question (batch jobs executing are ended, as after a Y),
+and displays this instead:
+
+```text
+$ LOGOUT/SHUTDOWN
+Shutting down VMS and logging out 3 users.
+```
+
+Only the console session can give it: in any other session it is
+refused with `%VAX-E-NOTOPER`, and the session stays logged in. In
+single-user govax, `/SHUTDOWN` has no effect.
+
 The system also shuts down, without asking, in these cases:
 
+- `LOGOUT/SHUTDOWN` at the console;
 - the console's input ends;
 - the host sends govax SIGTERM or SIGHUP (for example, when you close
   the terminal window);
@@ -3739,6 +3753,11 @@ SHOW DEVICES [/FULL] [name]
 ```
 
 Lists all devices, or only the devices whose names begin with `name`.
+A name that ends in a unit number selects that device alone (`DUA1`
+doesn't show `DUA10`). A logical name is translated first, so
+`SHOW DEVICES TT` shows your own terminal. With `/FULL`, a terminal's
+owner is the process logged in at it, and its owner UIC is that user's
+UIC (`[SYSTEM]` again once the session ends).
 
 #### DEFINE/DEVICE
 
@@ -4549,7 +4568,9 @@ A job has the following characteristics:
   effect.
 - **Completion.** If a procedure ends with an error or severe error
   status, the job ends with that status. `/NOTIFY` displays a message
-  at your terminal when the job ends. `/RETAIN=ERROR` (or
+  at your terminal when the job ends: on a multiuser system, at every
+  terminal where you are logged in, and nowhere if you have logged
+  out. `/RETAIN=ERROR` (or
   `/RETAIN=ALWAYS`) keeps the job in the queue after it ends, where
   `SHOW QUEUE` displays its status, until you delete it with
   `DELETE/ENTRY`.

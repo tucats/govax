@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -31,11 +32,15 @@ func (c *Context) DefineDevice(name string, opts iodev.DeviceOptions) *iodev.Dev
 // F$GETDVI's FULLDEVNAM give it), names the device. A name that selects
 // nothing leaves $STATUS at SS$_NOSUCHDEV, as VMS's does.
 func (c *Context) ShowDevices(name string, full bool) (err error) {
-	prefix := strings.ToUpper(strings.TrimPrefix(strings.TrimSuffix(strings.TrimSpace(name), ":"), "_"))
+	prefix := c.showDeviceName(name)
 
 	if c.RTL != nil && c.RTL.NodeName != "" {
 		prefix = strings.TrimPrefix(prefix, strings.ToUpper(c.RTL.NodeName)+"$")
 	}
+
+	// A name with a unit number is that device alone (DUA1, not DUA10);
+	// one without is every device whose name begins with it.
+	exact := prefix != "" && prefix[len(prefix)-1] >= '0' && prefix[len(prefix)-1] <= '9'
 
 	shown := 0
 
@@ -49,7 +54,7 @@ func (c *Context) ShowDevices(name string, full bool) (err error) {
 	disks := -1 // the kind of device the last brief heading was for
 
 	for _, d := range c.Devices.Sorted() {
-		if !strings.HasPrefix(d.Name, prefix) {
+		if !strings.HasPrefix(d.Name, prefix) || exact && d.Name != prefix {
 			continue
 		}
 
@@ -96,6 +101,26 @@ func (c *Context) ShowDevices(name string, full bool) (err error) {
 	}
 
 	return nil
+}
+
+// showDeviceName is SHOW DEVICE's parameter as the device name it
+// selects by: a logical name translated first, as VMS's SHOW DEVICE TT
+// shows the process's own terminal (the author's VMS system, 2026-12-06),
+// its device field without "_" or ":", in capitals. A name that isn't a
+// logical name, or can't be translated, is taken as it was typed.
+func (c *Context) showDeviceName(name string) string {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return ""
+	}
+
+	if c.Logicals != nil {
+		if device, err := rms.PhysicalDevice(c.Logicals, name); err == nil {
+			name = device
+		}
+	}
+
+	return strings.ToUpper(strings.TrimPrefix(strings.TrimSuffix(name, ":"), "_"))
 }
 
 // The brief SHOW DEVICE, as VMS 7.3 laid it out for mailboxes
@@ -365,7 +390,7 @@ func (c *Context) showRecordDeviceFull(d *iodev.Device) {
 	}
 
 	c.vmsRow("Error count", d.ErrCnt, "Operations completed", d.OpCnt)
-	c.vmsRow("Owner process", owner, "Owner UIC", uicText(d.OwnUIC))
+	c.vmsRow("Owner process", owner, "Owner UIC", c.uicText(d.OwnUIC))
 	c.vmsRow("Owner process ID", fmt.Sprintf("%08X", d.PID), "Dev Prot", protectionText(protection))
 	c.vmsRow("Reference count", d.RefCnt, "Default buffer size", d.DevBufSize)
 }
@@ -400,10 +425,16 @@ func recordDeviceTypeName(d *iodev.Device) string {
 const systemUIC = 1<<16 | 4
 
 // uicText is a UIC as SHOW DEVICE/FULL shows it: by its identifier where
-// it has one, "[SYSTEM]" for [1,4] (govax has no rights database, and
-// SYSTEM is its one account), and otherwise "[group,member]" in octal,
-// as VMS 7.1 showed NLA0:'s [1,1].
-func uicText(uic uint32) string {
+// the rights database has one ("[TOM]" for TOM's terminal, the author's
+// VMS system, 2026-12-06), "[SYSTEM]" for [1,4] without a database, and
+// otherwise "[group,member]" in octal, as VMS 7.1 showed NLA0:'s [1,1].
+func (c *Context) uicText(uic uint32) string {
+	if c.RTL != nil {
+		if name, ok := c.RTL.IdentifierName(uic); ok && name != "" {
+			return "[" + name + "]"
+		}
+	}
+
 	if uic == systemUIC {
 		return "[SYSTEM]"
 	}

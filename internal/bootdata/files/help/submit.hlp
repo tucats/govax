@@ -183,7 +183,8 @@
 
 /NOTIFY
 
-   Tells you at your terminal when the job ends.
+   Tells you at your terminal when the job ends: on a multiuser
+   system, at each terminal you are logged in at, if any.
 
 /PARAMETERS
 

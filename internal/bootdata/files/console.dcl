@@ -274,10 +274,13 @@ grammar console
     ! /FULL the accounting report too; an interactive process's default
     ! is /BRIEF, a batch job's /FULL. The two are one setting, as in VMS's
     ! CLD: the last one given wins, so LO*GOUT := LOGOUT/FULL then LO/BRIEF
-    ! is brief, and /NOFULL is /BRIEF, /NOBRIEF /FULL.
+    ! is brief, and /NOFULL is /BRIEF, /NOBRIEF /FULL. /SHUTDOWN is
+    ! govax's own: at a multiuser system's console, the shutdown with no
+    ! question (dclshell/shutdown.go).
     verb logout
         qualifier   brief
         qualifier   full
+        qualifier   shutdown
         synonym     brief nofull
 
     ! LO is LOGOUT, as on VMS, though LOAD begins with it too.

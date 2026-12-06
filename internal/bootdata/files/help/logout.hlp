@@ -40,8 +40,8 @@
    "%GOVAX-I-SHUTDOWN, the system is shutting down" and logged out, the
    batch jobs are ended, SYSTEM runs SYS$MANAGER:SYSHUTDWN.COM (the
    site's own shutdown commands), and the console's session is logged
-   out last, with no report.  The end of the console's input, and the
-   host's SIGTERM or SIGHUP, shut it down without asking.
+   out last, with no report.  LOGOUT/SHUTDOWN, the end of the console's
+   input, and the host's SIGTERM or SIGHUP shut it down without asking.
 
 2 Qualifiers
 
@@ -61,6 +61,23 @@
    Writes the accounting information after that line.  The default for
    a process that isn't interactive, such as a batch job.  /NOFULL is
    /BRIEF.
+
+/SHUTDOWN
+
+      /SHUTDOWN
+
+   govax's own.  At the console of a multiuser system, shuts the system
+   down without asking either question, and says instead:
+
+     Shutting down VMS and logging out 3 users.
+
+   Batch jobs executing are ended, as after a Y.  In any other session
+   of a multiuser system /SHUTDOWN is refused, and the session isn't
+   logged out:
+
+     %VAX-E-NOTOPER, LOGOUT/SHUTDOWN is the operator's: give it at the console
+
+   In single-user govax it has no effect: LOGOUT ends govax as ever.
 
 2 Examples
 
