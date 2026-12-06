@@ -337,6 +337,8 @@ type subprocessCLI struct {
 	// ended, and with what status; debugCommand is RUN's status, once
 	// the session has set it (debugCommandSet). debugInterrupt is a
 	// Ctrl/C typed while the image ran, which ends the step.
+	// debugContext is what the session's command running now has set of
+	// the machine, kept across the interpreter's turns (run).
 	debug                     machine.Debugger
 	debugging                 bool
 	debugState                int
@@ -345,6 +347,7 @@ type subprocessCLI struct {
 	debugStatus, debugCommand uint32
 	debugCommandSet           bool
 	debugInterrupt            bool
+	debugContext              machine.DebugContext
 }
 
 // cliOf returns env's CLI, made empty the first time.
@@ -658,6 +661,11 @@ func (cli *subprocessCLI) run(kind resumeKind) *cliYield {
 	}
 
 	defer c.useShell(cli.shell)()
+
+	// What a debugger command of this process's set of the machine is
+	// this process's alone (machine.DebugContext).
+	prev := c.machine.SwapDebugContext(cli.debugContext)
+	defer func() { cli.debugContext = c.machine.SwapDebugContext(prev) }()
 
 	if !cli.started {
 		cli.started = true

@@ -55,6 +55,7 @@ const (
 	dbgNoNxtLin
 	dbgNotCurPC
 	dbgSysDebug
+	dbgNoAccessW
 )
 
 // DBG facility status codes.
@@ -224,6 +225,13 @@ const (
 	// (docs/planning/PHASE-149 - debugger in any process.md, Decision 3).
 	// VMS has no such message; this one is govax's.
 	DBG_SYSDEBUG = DBGFacility<<FacilityPosition | dbgSysDebug<<MessagePosition | StatusInfo
+	// DBG_NOACCESSW is a process debugger's DEPOSIT to an address its
+	// program can't write and the debugger won't patch: a page the
+	// program can't read, a page of system space, or a global section's
+	// (docs/planning/PHASE-149 - debugger in any process.md, Decision 7).
+	// Its argument is the address. The text follows NOACCESSR's
+	// (unconfirmed: no probe wrote to such a page).
+	DBG_NOACCESSW = DBGFacility<<FacilityPosition | dbgNoAccessW<<MessagePosition | StatusError
 )
 
 func init() {
@@ -275,6 +283,7 @@ func init() {
 	DefineMessage(DBG_NOSUCC, DBGFacility, "NOSUCC", "logical successor not defined")
 	DefineMessage(DBG_NONXTLIN, DBGFacility, "NONXTLIN", "next line for source display not defined")
 	DefineMessage(DBG_SYSDEBUG, DBGFacility, "SYSDEBUG", "'!S' is a SYSDEBUG command")
+	DefineMessage(DBG_NOACCESSW, DBGFacility, "NOACCESSW", "no write access to address !XL")
 	DefineMessage(DBG_NOTCURPC, DBGFacility, "NOTCURPC", "target of EXAMINE/OPERANDS is not the current PC \n\tresults may be unexpected")
 	DefineMessage(DBG_NOSOURCEDIR, DBGFacility, "NOSOURCEDIR", "no source directory search list is in effect")
 }

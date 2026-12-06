@@ -368,6 +368,15 @@ func (env *Environment) lockedPageCount() int {
 	return n
 }
 
+// GlobalSectionPage reports whether the page holding addr is mapped to a
+// global section, a page other processes may map too. A process's
+// debugger won't patch such a page as it patches the image's own
+// read-only pages (docs/planning/PHASE-149 - debugger in any process.md,
+// Decision 7).
+func (env *Environment) GlobalSectionPage(addr uint32) bool {
+	return env.sectionPages[addr&^pageMask]
+}
+
 // writableGlobalPage reports whether the page at addr, whose PTE is pte,
 // is a page of a writable global section, which $LKWSET refuses
 // (SS$_NOPRIV): the swapper drops such pages from a process's working set

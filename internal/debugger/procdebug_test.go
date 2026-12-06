@@ -1,6 +1,7 @@
 package debugger_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -143,6 +144,86 @@ EXIT
 		"CALLS\\START\\%R0:        0000002A",
 		"CALLS\\START\\%R2:        00000005",
 		"%DEBUG-I-EXITSTATUS",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+}
+
+// protectSource maps one page of a global section twice: writable at
+// R2's address, and read-only at R3's. HERE is after both.
+const protectSource = `	.title	protect
+	$secdef
+	.psect	data,wrt,noexe,long
+inadr:	.long	^x200,^x200
+range:	.long	0,0
+range2:	.long	0,0
+name:	.ascid	/DBG149_GBL/
+	.psect	code,exe,nowrt,long
+	.entry	start,^m<r2,r3>
+	$crmpsc_s inadr=inadr,retadr=range,gsdnam=name,pagcnt=#1,-
+		flags=#<sec$m_gbl!sec$m_wrt!sec$m_pagfil!sec$m_expreg>
+	$mgblsc_s inadr=inadr,retadr=range2,gsdnam=name,flags=#sec$m_expreg
+	movl	range,r2
+	movl	range2,r3
+here:	movl	#1,r0
+	ret
+	.end	start
+`
+
+// TestProcessMemoryProtection: a process's debugger reads and writes
+// with its program's protection (Phase 149, subtask 5; Decision 7).
+// System space can't be read or written; the global section's read-only
+// mapping is read but not written, while its writable mapping is
+// written, the change seen through both; the image's own code, read-only
+// but private, is patched; and a PSW with a must-be-zero bit set is
+// refused.
+func TestProcessMemoryProtection(t *testing.T) {
+	t.Parallel()
+
+	s := bootedSession(t)
+	exe := debugImage(t, s, "protect", protectSource)
+
+	// Process 1's hardware PCB, a kernel-only page of system space.
+	pcb := fmt.Sprintf("%08X", s.c.Machine.ProcessOne().Stacks.PCB)
+
+	proc := filepath.Join(t.TempDir(), "protect.com")
+	body := `$ RUN/DEBUG "` + exe + `"
+SET BREAK HERE
+GO
+EXAMINE ` + pcb + `
+DEPOSIT ` + pcb + ` = 0
+EXAMINE 80000000
+DEPOSIT 80000000 = 0
+DEPOSIT .R2 = 1234
+EXAMINE .R3
+DEPOSIT .R3 = 5678
+EXAMINE .R2
+DEPOSIT/BYTE HERE = 1
+EXAMINE/BYTE HERE
+DEPOSIT PSL = 100
+EXIT
+`
+
+	if err := os.WriteFile(proc, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := s.do(t, `SPAWN @"`+proc+`"`)
+	if err != nil {
+		t.Fatalf("SPAWN: %v\n%s", err, out)
+	}
+
+	for _, want := range []string{
+		"%DEBUG-E-NOACCESSR, no read access to address " + pcb + "\n",
+		"%DEBUG-E-NOACCESSW, no write access to address " + pcb + "\n",
+		"80000000:       ",
+		"%DEBUG-E-NOACCESSW, no write access to address 80000000\n",
+		":       00001234\n%DEBUG-E-NOACCESSW, no write access to address ",
+		":       00001234\n",
+		":       01\n",
+		"%DEBUG-E-IVALOUTBNDS, value assigned is out of bounds at or near '100'\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in:\n%s", want, out)

@@ -339,6 +339,15 @@ func (m *Machine) ReadBytes(addr, n uint32) ([]byte, error) {
 // frame went to another page (docs/planning/PHASE-66, question 3). A page that
 // isn't there at all still fails, but for process 1's P0, whose missing
 // pages are created first (ensureConsolePages).
+//
+// A process's debugger writes as its program does, in user mode
+// (withDebugMode), and patches only what is the program's alone: a page
+// it can read but not write is written as above if it is a private page
+// of the process's own (its image's code, a shareable image mapped
+// privately), and refused with %DEBUG-E-NOACCESSW if it is shared with
+// other processes, as system space and a global section's pages are
+// (docs/planning/PHASE-149 - debugger in any process.md, Decision 7), as
+// is a page it can't read.
 func (m *Machine) WriteBytes(addr uint32, data []byte) error {
 	if err := m.requireInit(); err != nil {
 		return err
@@ -348,7 +357,9 @@ func (m *Machine) WriteBytes(addr uint32, data []byte) error {
 		return err
 	}
 
-	return m.withKernelMode(func() error {
+	process := m.processDebugging()
+
+	return m.withDebugMode(func() error {
 		for i, b := range data {
 			at := addr + uint32(i)
 
@@ -358,7 +369,11 @@ func (m *Machine) WriteBytes(addr uint32, data []byte) error {
 			}
 
 			phys, readErr := m.Mem.ProbeTranslate(m.CPU, at, vm.AccessRead)
-			if readErr != nil {
+
+			switch {
+			case process && (readErr != nil || m.sharedPage(at)):
+				return vmserrors.New(vmserrors.DBG_NOACCESSW, at)
+			case readErr != nil:
 				return err
 			}
 
@@ -371,6 +386,21 @@ func (m *Machine) WriteBytes(addr uint32, data []byte) error {
 
 		return nil
 	})
+}
+
+// sharedPage reports whether the page holding addr, in the process the
+// CPU holds, may be mapped by other processes too: a page of system
+// space, which every process shares, or one of a global section.
+func (m *Machine) sharedPage(addr uint32) bool {
+	const systemSpace = 0x80000000
+
+	if addr >= systemSpace {
+		return true
+	}
+
+	env := m.RunningProcess()
+
+	return env != nil && env.GlobalSectionPage(addr)
 }
 
 // FormatPTE is a page table entry as EXAMINE/PTE shows it: the entry's

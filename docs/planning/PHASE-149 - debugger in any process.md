@@ -1,7 +1,7 @@
 # Phase 149 — Multiuser: the debugger in any process
 
-**Status:** started 2026-12-06. Subtasks 1–4 are done; next is
-subtask 5.
+**Status:** started 2026-12-06. Subtasks 1–5 are done; next is
+subtask 6.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -391,7 +391,8 @@ sees differs.
    and the refusals lifted. Tested first with a single-user subprocess
    and a batch job, then a multiuser session. (done 2026-12-06)
 5. **Memory access with the process's protection** (Decision 7). Reads,
-   writes, the code-patching rule, and the registers and PSL.
+   writes, the code-patching rule, and the registers and PSL. (done
+   2026-12-06)
 6. **SYSDEBUG** (Decisions 8 and 9). The verb, the privilege and console
    checks, the system loop's stop and resume, the console's terminal as
    the session's I/O, and the run loop's polls in a multiuser system.
@@ -483,8 +484,8 @@ with the machine's commands refused for a process target; the run
 control behind the target (Decision 5 revised: a coroutine of the
 process, not a state machine); the process target, so that RUN/DEBUG and
 an image linked /DEBUG run under the process's own debugger in a
-subprocess, a session, and a batch job. Next: subtask 5, memory access
-with the process's protection.
+subprocess, a session, and a batch job; memory access with the
+process's protection. Next: subtask 6, SYSDEBUG.
 
 Follow-ups found in subtask 4, for later subtasks or a later phase:
 
@@ -504,6 +505,11 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   SYS$INPUT first; a read that has to wait on a mailbox isn't handled.
 - **CALL's "value returned" message** is missing in every session (the
   oracle's `reasonCall`), the process debugger's among them.
+- **A label in EXAMINE's output.** EXAMINE/BYTE of a MACRO routine's
+  label (HERE, in START) names it from the data psect before it
+  (`PROTECT\NAME+24B`), in the machine debugger as in a process's, where
+  the break message names it `PROTECT\START\HERE`. Not this phase's;
+  found writing subtask 5's test.
 
 ## Progress log
 
@@ -669,3 +675,38 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   it; `TestSpawnDCL` and `TestMultiuserRefusals` changed with the
   refusals lifted. The oracle and every debugger, console, dclshell,
   multitest, corevms, cpu, and cmd/govax test pass.
+- **2026-12-06** — Subtask 5, memory access with the process's
+  protection (Decision 7).
+  - **Reads** of a process's debugger are made in user mode
+    (`Machine.withDebugMode`, used by `loadSized`, so by EXAMINE, the
+    evaluator, and `ReadBytes`): a page the program can't read is
+    `%DEBUG-E-NOACCESSR`, as it was for a page that isn't there. The
+    system service vectors at 80000000, which are user-readable on VMS
+    too, are read. The machine debugger's stay kernel mode.
+  - **Writes** (`WriteBytes`, `Deposit`) are made in user mode too. A
+    page the program can read but not write is patched, as the machine
+    debugger patches it, when it is the process's own (its image's code,
+    a shareable image, which govax maps privately); a page of system
+    space or of a global section (`Environment.GlobalSectionPage`) is
+    `%DEBUG-E-NOACCESSW, no write access to address !XL`, new, as is a
+    page the program can't read. Its text follows NOACCESSR's
+    (unconfirmed).
+  - **The PSL.** DEPOSIT PSL changes only the PSW, as VMS 7.1's did, so
+    the fields REI checks (the modes, IPL, IS) are SET PSL's, which is
+    SYSDEBUG's. A process's debugger refuses a PSW with a must-be-zero
+    bit (8 to 15) set: `%DEBUG-E-IVALOUTBNDS, value assigned is out of
+    bounds at or near '100'`, govax's choice of message (unconfirmed).
+  - **The focus is each process's own.** Subtask 4 left a fault: a
+    process session's command sets the machine's focus (whose names,
+    images, and now access mode) and puts it back at its end, but the
+    command spans many turns of the interpreter, between which other
+    processes run, another's session among them. Each interpreter now
+    keeps its own `machine.DebugContext`, swapped in for each turn
+    (`subprocessCLI.run`) and out after it, so the machine's focus
+    between turns is the machine debugger's, as before the phase.
+  `TestProcessMemoryProtection` holds it: process 1's hardware PCB
+  (kernel-only) can't be read or written; 80000000 is read but not
+  written; a global section mapped writable at one address and read-only
+  at another is written through the first, the change seen through the
+  second, and not written through the second; the image's code is
+  patched; DEPOSIT PSL = 100 is refused. Every suite passes.

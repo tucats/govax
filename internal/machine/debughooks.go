@@ -92,6 +92,34 @@ func (m *Machine) FocusDebugger(env *corevms.Environment) (restore func()) {
 	return func() { m.debugFocus = saved }
 }
 
+// DebugContext is what a debugger session's command has set of the
+// machine (FocusDebugger) on the goroutine that runs it. A process's
+// session runs its commands on its command interpreter's goroutine, a
+// turn at a time, other processes (and their sessions) running between
+// the turns; so each interpreter keeps its own context, swapped in for
+// each of its turns and out after it (SwapDebugContext), as a
+// goroutine's own variable would be. The zero value is no session's
+// command: the machine debugger's names, and the console's access.
+type DebugContext struct {
+	focus *corevms.Environment
+}
+
+// SwapDebugContext makes c the machine's debug context and returns the
+// one it replaces.
+func (m *Machine) SwapDebugContext(c DebugContext) DebugContext {
+	prev := DebugContext{focus: m.debugFocus}
+	m.debugFocus = c.focus
+
+	return prev
+}
+
+// processDebugging reports whether the command running now is a process
+// debugger's, whose reads and writes of memory are its program's
+// (debugAccessMode).
+func (m *Machine) processDebugging() bool {
+	return m.debugFocus != nil && m.debugFocus != m.processOne
+}
+
 // focusedHooks are the hooks of the session running a command now.
 func (m *Machine) focusedHooks() *DebugHooks { return m.hooksOf(m.debugFocus) }
 

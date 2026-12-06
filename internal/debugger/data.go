@@ -563,6 +563,9 @@ func (d *Debugger) registerBytes(view regView, reg registers.Reg, t dataType, ve
 	return data[:size], nil
 }
 
+// pswMBZ are the PSW's bits that must be zero: 8 to 15.
+const pswMBZ = 0xFF00
+
 // depositPSL is DEPOSIT to the PSL. Only its low word, the PSW, changes,
 // as with VMS 7.1's debugger: DEPOSIT PSL = 0 leaves the access modes and
 // the rest of the privileged half as they were (testdata/trace73's
@@ -621,6 +624,15 @@ func (d *Debugger) depositPSL(t dataType, typed bool, value string) error {
 
 	for b := range min(size, 2, uint32(len(data))) {
 		psl = psl&^(0xFF<<(8*b)) | uint32(data[b])<<(8*b)
+	}
+
+	// A process's debugger won't make a PSL that REI would refuse its
+	// program: the PSW's bits 8 to 15 must be zero (the rest of the
+	// privileged half is SET PSL's, SYSDEBUG's alone). The message is
+	// govax's choice (docs/planning/PHASE-149 - debugger in any
+	// process.md, Decision 7; unconfirmed).
+	if !d.system() && psl&pswMBZ != 0 {
+		return vmserrors.New(vmserrors.DBG_IVALOUTBNDS, strings.TrimSpace(value))
 	}
 
 	d.setCurrentValue(data)

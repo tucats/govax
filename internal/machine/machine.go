@@ -672,8 +672,27 @@ func (m *Machine) requireKernelMode() error {
 // then halted there (see kernel.asm's own EXE$INITIALIZE, which does
 // exactly that as its normal, designed completion).
 func (m *Machine) withKernelMode(fn func() error) error {
+	return m.withMode(registers.Kernel, fn)
+}
+
+// withDebugMode runs fn, a debugger's read or write of memory, in the
+// debugger's access mode: kernel for the machine debugger, the console's
+// own access (withKernelMode), and user for a process's debugger, which
+// reads and writes as its program does, with the program's protection
+// (docs/planning/PHASE-149 - debugger in any process.md, Decision 7).
+func (m *Machine) withDebugMode(fn func() error) error {
+	if m.processDebugging() {
+		return m.withMode(registers.User, fn)
+	}
+
+	return m.withMode(registers.Kernel, fn)
+}
+
+// withMode runs fn with the CPU's current mode (and its stack) mode, and
+// puts the mode it had back.
+func (m *Machine) withMode(mode registers.AccessMode, fn func() error) error {
 	saved := m.CPU.PSL().CurMod()
-	m.Engine.SetModeStack(registers.Kernel, false)
+	m.Engine.SetModeStack(mode, false)
 
 	defer m.Engine.SetModeStack(saved, false)
 

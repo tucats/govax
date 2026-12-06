@@ -89,8 +89,10 @@ func (m *Machine) Examine(reg string, addr uint32, count uint32, sz ExamSize) er
 // must not be gated by that program's own PSL (see kernel.asm's own
 // EXE$INITIALIZE, which legitimately drops to user mode and halts there as
 // its normal, designed completion).
+//
+// A process's debugger reads in user mode instead (withDebugMode).
 func (m *Machine) loadSized(addr uint32, sz ExamSize) (v uint32, err error) {
-	err = m.withKernelMode(func() error {
+	err = m.withDebugMode(func() error {
 		switch sz {
 		case SizeWord:
 			w, err := m.Mem.LoadWord(m.CPU, addr)
@@ -184,7 +186,7 @@ func (m *Machine) Deposit(reg string, addr uint32, sz ExamSize, value uint32) er
 
 	// See loadSized's doc comment: DEPOSIT is console-driven memory access
 	// and must not be gated by whatever mode the CPU was last running in.
-	err := m.withKernelMode(func() error {
+	err := m.withDebugMode(func() error {
 		switch sz {
 		case SizeWord:
 			return m.Mem.StoreWord(m.CPU, addr, uint16(value))
