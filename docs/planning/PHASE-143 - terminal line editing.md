@@ -775,9 +775,9 @@ govax is driven yet but in tests and in `tools/ttdriven`, the hook for the
 author's hands-on checks at a real emulator, which the author ran with
 everything as a VMS terminal behaves (2026-12-05). The Windows
 console's programs' reads are edited by `ttline` too (subtask 7),
-checked by the author on Windows with FCALC (2026-12-05). Subtask 8's
-materials are ready (`testdata/tt143/`, its README the run instructions):
-next, the author runs the probe on the simh VAX, then the oracle test. DCL's SET CONTROL=T reaches a driven terminal's
+checked by the author on Windows with FCALC (2026-12-05). The probe ran
+on the author's simh VAX (OpenVMS V7.1), its log `testdata/tt143/vax/tt143.raw`:
+next, the oracle test that replays it, and the fixes it calls for. DCL's SET CONTROL=T reaches a driven terminal's
 Ctrl/T (`Terminal.SetControlT`) once DCL runs on one (Phase 145).
 MANUAL.md's RECALL waits for subtask 9.
 
@@ -1063,3 +1063,19 @@ waits a second before each case and takes the keys left over, logged as
 `#X` lines, so a key taken otherwise than expected stays in its case;
 the program's cases are to be run again (`--start I00`), the log
 appended. The first run's log stays in `vax/tt143.raw` with the second.
+
+**2026-12-05 — the probe's second run**: the program's cases, I00 to
+R20, ran to the end with TTQIO V1.1. In R05 the keys after DEL came out
+as two `#X` lines (`c` ended by Ctrl/U, then `d` ended by Return: a
+`IO$_TTYREADALL` read with no mask ends at a control key), and every
+later case kept in step. The log, both runs, is
+`testdata/tt143/vax/tt143.raw`. A first look at its findings, to be
+settled by the oracle test: Ctrl/V before Ctrl/D ended the line with
+`^D` echoed; no key after an escape sequence that is no editing key (PF1,
+`CSI 31~`, F12) was echoed on that line, though the line DCL got had
+them; Ctrl/U and Ctrl/R redraw with CR and `ESC [K` and not the prompt;
+`IO$M_ESCAPE` with a bad sequence ended with status `%X003C`
+(SS$_BADESCAPE) and the sequence's bytes as the terminator; Ctrl/V
+before Ctrl/U in a program's read erased the line anyway; a write during
+a started read waited for its end (E=0), a breakthrough write did not
+(E=1) and the line wasn't redrawn after it.
