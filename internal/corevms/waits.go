@@ -58,6 +58,11 @@ type waitCondition struct {
 	// more of its own.
 	ignoreASTs bool
 
+	// parked is process 1's wait while the system loop runs (Park): no
+	// test ends it, the retries pass it over, and only ReclaimCPU ends
+	// it.
+	parked bool
+
 	// yield isn't a wait: the process gives up the CPU staying
 	// computable (Environment.Yield, lend.go).
 	yield bool
@@ -265,12 +270,12 @@ func (sys *System) wakeWaiters() bool {
 // to try its wait again: what the idle loop falls back on when no timer
 // can end a wait (idle.go). Each then spins on its XFC as it did before
 // the scheduler, between instructions where CTRL/C and the run's limits
-// are checked.
+// are checked. A parked process (Park) is passed over.
 func (sys *System) retryWaiters() {
 	sys.idleRetries.Add(1)
 
 	for _, env := range sys.procs.slots {
-		if env != nil && env.waiting != nil && !env.suspended {
+		if env != nil && env.waiting != nil && !env.suspended && !env.waiting.parked {
 			env.endWait(sched.ClassNull)
 		}
 	}

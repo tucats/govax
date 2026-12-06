@@ -105,6 +105,20 @@ func (sys *System) nextTimer() (uint64, bool) {
 func (sys *System) idle(e *cpu.Engine) (sched.Handle, bool) {
 	trace := sys.cpu.DebugEnabled(registers.DebugProcess)
 
+	// The system loop looks first: it may stop, or type a line that ends
+	// a wait.
+	if hook := sys.IdleHook; hook != nil {
+		if hook() {
+			return 0, false
+		}
+
+		sys.pollEvents()
+
+		if h, ok := sys.sched.Reschedule(); ok {
+			return h, true
+		}
+	}
+
 	// In quantum-clock mode a wait for the host's time is waited for in
 	// the host, the clock following the host's up to the next timer, not
 	// jumping to it: a timer comes due about when it would with the host's
@@ -262,6 +276,10 @@ func (sys *System) idleHost(e *cpu.Engine) (sched.Handle, bool) {
 			sys.idleWait(wait)
 		}
 
+		if hook := sys.IdleHook; hook != nil && hook() {
+			return 0, false
+		}
+
 		sys.pollEvents()
 
 		if h, ok := sys.sched.Reschedule(); ok {
@@ -294,6 +312,11 @@ func (sys *System) idleWait(d time.Duration) {
 	case <-timer.C:
 	}
 }
+
+// IdleWait waits in the host for the wake-up, up to idleWaitLimit, as
+// the null process's time: the system loop's wait when there is no
+// process to schedule at all.
+func (sys *System) IdleWait() { sys.idleWait(idleWaitLimit) }
 
 // IdleRetries is how many rounds of retries (retryWaiters) the idle loop
 // has made since the System began: a test holds an idle system to its

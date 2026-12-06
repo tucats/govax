@@ -605,7 +605,7 @@ is one commit, tested, with the docs it touches.
    system. (done 2026-12-06)
 3. **`RunSystem`** (D.2, D.9). `System.Park`; the loop in dclshell; the
    harness's `Options.System` and its `Run` over the loop; Phase 144's
-   harness tests run in both harness modes.
+   harness tests run in both harness modes. (done 2026-12-06)
 4. **Process 1 as `JOB_CONTROL`** (D.3). Its login as SYSTEM, its name,
    the console Terminal given up, parked; SHOW SYSTEM's line for it.
 5. **The console session on `OPA0:`** (D.4). `StartConsoleSession`, the
@@ -672,7 +672,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done (2026-12-06). Next: subtask 3, `RunSystem`.
+Subtasks 1 to 3 are done (2026-12-06). Next: subtask 4, process 1 as
+`JOB_CONTROL`.
 
 ## Progress log
 
@@ -735,3 +736,22 @@ Subtasks 1 and 2 are done (2026-12-06). Next: subtask 3, `RunSystem`.
   Found on the way: Phase 143's rename of MANUAL.md changed a comment
   in `testdata/fortran/average.for`, which moved `TestNoF90Unchanged`'s
   digests; the baseline was refreshed in a commit of its own.
+- **2026-12-06** — Subtask 3, `RunSystem`. `Interpreter.RunSystem(stop)`
+  (`dclshell/runsystem.go`) parks process 1 (`System.Park`: HIB, a wait
+  no test, AST, or retry ends, only `ReclaimCPU`), holds the engine, and
+  steps it in bursts of 10,000 instructions, polling the System's events
+  and the host programs and asking `stop` between bursts. Asking only
+  between bursts would not do for a harness that types when the machine
+  is idle, since the scheduler's idle waits inside the step; so the
+  System gained `IdleHook`, which `idle` calls before it waits (and on
+  the host's clock after each wake-up): the loop's hook asks `stop`, and
+  true makes `idle` return no process, which reaches the loop as
+  `ErrNoComputableProcess`. The same error with no process left but
+  process 1 has the loop wait on the wake-up (`System.IdleWait`). The
+  loop polls before it first asks `stop`, so a line hung up while
+  nothing ran is seen (two hang-up tests found it). Found: after a
+  scheduler error the engine charged the same instructions again at its
+  next call; it now charges none. The harness has `Options.System`, and
+  `TestSystemMode` runs the package's tests again in that mode (the
+  test binary with `GOVAX_MULTITEST_SYSTEM` set); `TestSystemModeLoop`
+  sees process 1 in HIB from a session and has the CPU back after.

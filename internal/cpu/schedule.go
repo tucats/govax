@@ -101,6 +101,10 @@ func (e *Engine) schedule() error {
 
 	next, err := e.scheduler.Schedule(e, ran, e.Preemptible())
 	if err != nil {
+		// The instructions are charged: the next call, which the count
+		// still due makes, charges none again.
+		e.schedBudget = e.schedLeft
+
 		return err
 	}
 

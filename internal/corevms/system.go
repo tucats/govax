@@ -280,6 +280,14 @@ type System struct {
 	// on it.
 	wakeup chan struct{}
 
+	// IdleHook, when set, is the system loop's (dclshell's RunSystem):
+	// idle calls it when no process is computable, before it waits, and
+	// on the host's clock after each wake-up. It may type at terminals (a
+	// test harness does), and it returns true when the loop is to stop:
+	// idle then returns no process, and the scheduler's caller gets
+	// ErrNoComputableProcess.
+	IdleHook func() bool
+
 	// idleRetries counts the idle loop's rounds of retryWaiters, for
 	// tests that hold an idle system to its rate (IdleRetries).
 	idleRetries atomic.Uint64

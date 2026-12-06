@@ -99,6 +99,29 @@ func (sys *System) LendCPU(env *Environment, over func() bool, deadline uint64) 
 	return true
 }
 
+// Park takes env, the scheduler's current process, out of the way for
+// good, while the system loop runs (docs/planning/PHASE-145 - the system
+// loop.md, Decision 3): process 1 hibernates, in HIB, in a wait that no
+// test ends, that the idle loop's retries pass over, and that ASTs don't
+// end, so the scheduler never chooses it; only ReclaimCPU ends it. The
+// wait isn't for the host's time. It reports false, changing nothing,
+// when there is no scheduler or env isn't current.
+func (sys *System) Park(env *Environment) bool {
+	if sys.engine == nil {
+		return false
+	}
+
+	if h, ok := sys.sched.Current(); !ok || h != handle(env) {
+		return false
+	}
+
+	env.waitDeadline = 0
+	env.pendingWait = &waitCondition{state: sched.StateHIB, class: hibernateBoost, over: func() bool { return false }, ignoreASTs: true, parked: true}
+	env.enterWait(true)
+
+	return true
+}
+
 // HostIdle is the console's idle time: wait blocks in the host, process
 // 1's DCL waiting for a terminal line while every other process waits
 // (docs/planning/PHASE-51, subtask 4). As with the scheduler's own idling

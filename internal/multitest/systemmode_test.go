@@ -1,0 +1,81 @@
+package multitest_test
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/testproc"
+)
+
+// TestSystemMode runs every other test of the package again with the
+// system loop (multitest.Options.System), process 1 parked, as a
+// multiuser govax steps the machine (docs/planning/PHASE-145 - the system
+// loop.md, Decision 9): Phase 144's tests hold in both modes. The run is
+// this test binary again, with SystemModeVariable set.
+func TestSystemMode(t *testing.T) {
+	if testproc.InChild() || os.Getenv(multitest.SystemModeVariable) != "" {
+		t.Skip("the run in system mode is made from the top-level test process")
+	}
+
+	t.Parallel()
+
+	args := []string{"-test.run=^Test", "-test.skip=^TestSystemMode$", "-test.count=1"}
+
+	if deadline, ok := t.Deadline(); ok {
+		if left := time.Until(deadline) - 5*time.Second; left > 0 {
+			args = append(args, "-test.timeout="+left.String())
+		}
+	}
+
+	cmd := exec.Command(os.Args[0], args...)
+	cmd.Env = append(os.Environ(), multitest.SystemModeVariable+"=1")
+
+	var out bytes.Buffer
+
+	cmd.Stdout = &out
+	cmd.Stderr = &out
+
+	if err := cmd.Run(); err != nil || !strings.Contains(out.String(), "PASS") {
+		t.Fatalf("in system mode (%v):\n%s", err, out.String())
+	}
+}
+
+// TestSystemModeLoop: in system mode, process 1 is parked in HIB while
+// the loop runs, and has the CPU back afterward.
+func TestSystemModeLoop(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	world, _ := corevms.PrivilegeMask("WORLD")
+	oper := corevms.UserAccount{Name: "ALICE", UIC: alice.UIC, Privileges: world}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{oper}})
+
+	l, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pid := fmt.Sprintf("%08X", s.C.ProcessOne().Process.PID)
+	l.Type("SET PROCESS/PRIVILEGES=WORLD", `WRITE SYS$OUTPUT F$GETJPI("`+pid+`","STATE")`, "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, l.Transcript())
+	}
+
+	if got := l.Transcript(); !strings.Contains(got, "\nHIB\n") {
+		t.Errorf("process 1's state while the loop ran isn't HIB:\n%s", got)
+	}
+
+	if s.C.RunningProcess() != s.C.ProcessOne() {
+		t.Error("process 1 doesn't have the CPU back after the loop")
+	}
+}

@@ -45,6 +45,11 @@ import (
 // ConsoleDevice is the console terminal's device, process 1's.
 const ConsoleDevice = "OPA0"
 
+// SystemModeVariable, set in the environment, makes every System use the
+// system loop (Options.System): the package's tests are run once more
+// that way (TestSystemMode), so that each holds in both modes.
+const SystemModeVariable = "GOVAX_MULTITEST_SYSTEM"
+
 // Options are a System's own settings.
 type Options struct {
 	// Limit is the interactive limit, and so the number of terminal
@@ -70,6 +75,11 @@ type Options struct {
 	// Budget is the most host time Run takes, for a script that never
 	// ends; 0 for a minute.
 	Budget time.Duration
+
+	// System makes Run step the machine with the system loop
+	// (dclshell's RunSystem), process 1 parked, as a multiuser govax
+	// does, instead of process 1 lending the CPU between its lines.
+	System bool
 }
 
 // System is a booted console and its Lines.
@@ -86,6 +96,7 @@ type System struct {
 
 	lines  []*Line
 	budget time.Duration
+	system bool
 
 	// class is the logins' class: remote, as a virtual line's is, unless
 	// Options.Local.
@@ -168,6 +179,7 @@ func New(t testing.TB, opts Options) *System {
 	}
 
 	sys.budget = budget
+	sys.system = opts.System || os.Getenv(SystemModeVariable) != ""
 
 	return sys
 }
@@ -373,6 +385,10 @@ func (l *Line) typeNext() {
 // error if the budget's time passes first, or if a script is left that
 // its terminal no longer reads (its process gone, say).
 func (s *System) Run() error {
+	if s.system {
+		return s.runSystem()
+	}
+
 	deadline := time.Now().Add(s.budget)
 	sched := s.C.RTL.Scheduler()
 
@@ -422,6 +438,55 @@ func (s *System) Run() error {
 
 		return nil
 	}
+}
+
+// runSystem is Run with the system loop (Options.System): RunSystem
+// steps the machine, and its stop callback, called between bursts and
+// whenever no process is computable, types each Line's next step when it
+// may and says when every script is done.
+func (s *System) runSystem() error {
+	deadline := time.Now().Add(s.budget)
+	sched := s.C.RTL.Scheduler()
+
+	var failed error
+
+	stop := func() bool {
+		if time.Now().After(deadline) {
+			failed = fmt.Errorf("multitest: the budget of %s passed with scripts left: %s", s.budget, s.left())
+
+			return true
+		}
+
+		// Process 1 is parked: the machine is idle when no process is
+		// current or computable.
+		_, current := sched.Current()
+		idle := !current && len(sched.Computable()) == 0
+		typed := false
+
+		for _, l := range s.lines {
+			if l.ready(idle) {
+				l.typeNext()
+
+				typed = true
+			}
+		}
+
+		if typed || !idle {
+			return false
+		}
+
+		if left := s.left(); left != "" {
+			failed = fmt.Errorf("multitest: every process waits, with scripts left: %s", left)
+		}
+
+		return true
+	}
+
+	if err := s.C.RunSystem(stop); err != nil {
+		return err
+	}
+
+	return failed
 }
 
 // left names the Lines with scripts left, and their next steps.
