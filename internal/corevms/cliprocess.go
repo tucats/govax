@@ -65,6 +65,20 @@ type CLIStartup struct {
 	// the login procedures, then the job's files, each at command level
 	// 0, and LOGOUT's report.
 	Batch *BatchJob
+
+	// Interactive, when set, is the interactive login a LOGINOUT CLI
+	// starts (interactive.go): the welcome and the last logins written,
+	// the home and the login procedures, then commands from the terminal.
+	Interactive *InteractiveLogin
+}
+
+// InteractiveLogin is what an interactive login's CLI does first
+// (CLIStartup.Interactive): the account's home and login procedure.
+type InteractiveLogin struct {
+	// LGICMD is the account's login procedure, "" for
+	// SYS$LOGIN:LOGIN.COM; Device and Directory its home, SYS$LOGIN.
+	LGICMD            string
+	Device, Directory string
 }
 
 // isLoginout reports whether image names LOGINOUT.EXE, the image

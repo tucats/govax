@@ -26,6 +26,8 @@ package multitest
 import (
 	"bytes"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -36,6 +38,7 @@ import (
 	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/respath"
+	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -50,6 +53,11 @@ type Options struct {
 
 	// Accounts are added to the authorization file, after SYSTEM's.
 	Accounts []corevms.UserAccount
+
+	// Homes, when set, mounts a scratch volume on DUA1 (label MULTI) and
+	// gives each of Accounts a home there, DUA1:[name], owned by the
+	// account; SYSTEM's stays as it is.
+	Homes bool
 
 	// Settings are configuration keys and their values, set for the
 	// test (and restored after it) before the console boots.
@@ -130,6 +138,12 @@ func New(t testing.TB, opts Options) *System {
 		}
 	}
 
+	sys := &System{t: t, C: c, D: d, Out: &out}
+
+	if opts.Homes {
+		sys.makeHomes(opts.Accounts)
+	}
+
 	limit := opts.Limit
 	if limit == 0 {
 		limit = 8
@@ -142,7 +156,61 @@ func New(t testing.TB, opts Options) *System {
 		budget = time.Minute
 	}
 
-	return &System{t: t, C: c, D: d, Out: &out, budget: budget}
+	sys.budget = budget
+
+	return sys
+}
+
+// makeHomes mounts the scratch volume and makes accounts' homes on it
+// (Options.Homes).
+func (s *System) makeHomes(accounts []corevms.UserAccount) {
+	s.t.Helper()
+
+	dsk := filepath.Join(s.t.TempDir(), "multi.dsk")
+
+	for _, cmd := range []string{
+		`INITIALIZE/CONTAINER "` + dsk + `" /DEVICE=RD53 MULTI`,
+		`MOUNT/WRITE DUA1 "` + dsk + `"`,
+	} {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			s.t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	for _, u := range accounts {
+		s.Dispatch("CREATE/DIRECTORY DUA1:[" + u.Name + "]")
+		s.Dispatch(fmt.Sprintf("SET SECURITY/OWNER=[%o,%o]/PROTECTION=(S:RWE,O:RWE,G:RE,W:RE) DUA1:[000000]%s.DIR",
+			u.UIC>>16, u.UIC&0xFFFF, u.Name))
+	}
+
+	if err := s.C.RTL.System.UpdateAuthorization(func(f *uaf.File) error {
+		for _, u := range accounts {
+			if r, ok := f.Find(u.Name); ok {
+				r.Device, r.Directory = "DUA1:", "["+u.Name+"]"
+			}
+		}
+
+		return nil
+	}); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+// WriteFile writes lines as the file spec on a mounted volume
+// ("DUA1:[ALICE]LOGIN.COM"), readable by all (W:RE).
+func (s *System) WriteFile(spec string, lines ...string) {
+	s.t.Helper()
+
+	host := filepath.Join(s.t.TempDir(), "file.txt")
+	if err := os.WriteFile(host, []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
+		s.t.Fatal(err)
+	}
+
+	if out := s.Dispatch(`COPY "` + host + `"/HOST ` + spec + "/QUIET"); out != "" {
+		s.t.Fatalf("COPY %s: %s", spec, out)
+	}
+
+	s.Dispatch("SET SECURITY/PROTECTION=(W:RE) " + spec)
 }
 
 // Dispatch runs line as a command at the console, process 1's DCL, and

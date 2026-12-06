@@ -38,7 +38,10 @@ import (
 //   - logs it in, and names it: the username, unless a process in the
 //     account's UIC group has that name already, and then the terminal's
 //     name, "_TTA1:" (the Internals book, 23.2.1, step 10);
-//   - gives it DCL as LOGINOUT's CLI, reading from the terminal.
+//   - gives it DCL as LOGINOUT's CLI (CLIStartup.Interactive), which
+//     writes the welcome and the last logins, sets the home, runs the
+//     login procedures, and reads commands from the terminal (internal/
+//     dclshell's dclsession.go).
 //
 // The units' device records are made when the limit is set, so that SHOW
 // DEVICE and $GETDVI list every unit from the start, as VMS lists every
@@ -192,7 +195,10 @@ func (sys *System) StartInteractive(line Line, l *Login) (*Environment, error) {
 		rec.PID = child.Process.PID
 	}
 
-	child.Startup.CLI = &CLIStartup{Login: true}
+	r := l.Record
+	child.Startup.CLI = &CLIStartup{Login: true, Interactive: &InteractiveLogin{
+		LGICMD: r.LGICMD, Device: r.Device, Directory: r.Directory,
+	}}
 
 	return child, nil
 }

@@ -29,7 +29,21 @@ func (c *Interpreter) Prompt() string {
 // prompt and the vax.console.prompt setting, which govax writes back to
 // its configuration when it exits, so later sessions keep it. An empty
 // text ("") returns to the default prompt.
+//
+// In any other process's DCL (a session's, a subprocess's, a batch
+// job's) it is that DCL's prompt alone, and no setting changes
+// (docs/planning/PHASE-144 - interactive processes.md, Decision 5).
 func (c *Interpreter) SetPrompt(text string) error {
+	if cli := c.subCLI; cli != nil {
+		if text == "" {
+			text = DefaultPrompt
+		}
+
+		cli.prompt = text
+
+		return nil
+	}
+
 	if text == "" {
 		_ = settings.Delete(PromptSetting)
 

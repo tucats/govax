@@ -247,6 +247,10 @@ type subprocessCLI struct {
 	// batch is the batch job a batch job's CLI runs (dclbatch.go).
 	batch *corevms.BatchJob
 
+	// interactive is the interactive login the CLI starts, nil for none
+	// (dclsession.go).
+	interactive *corevms.InteractiveLogin
+
 	// input is its SYS$INPUT, opened at the first read.
 	input corevms.CommandInput
 
@@ -387,6 +391,7 @@ func (h cliHost) Start(env *corevms.Environment, start *corevms.CLIStartup) (uin
 	cli.prompt = start.Prompt
 	cli.login = start.Login
 	cli.batch = start.Batch
+	cli.interactive = start.Interactive
 
 	if cli.prompt == "" {
 		cli.prompt = "$ "
@@ -672,6 +677,10 @@ func (cli *subprocessCLI) runInterpreter() {
 
 	if cli.batch != nil {
 		cli.runBatch()
+	}
+
+	if cli.interactive != nil {
+		cli.startInteractive()
 	}
 
 	for c.Running() && cli.batch == nil {

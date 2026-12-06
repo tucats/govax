@@ -234,8 +234,9 @@ type LastLogin struct {
 
 // LastLoginText is the login banner's lines about the last logins, as
 // VMS 7.1 writes them ("    Last interactive login on Sunday,
-// 15-NOV-2026 17:19", the probe's round 2): one for each kind that has
-// happened, none for a first login.
+// 15-NOV-2026 17:19", testdata/uaf95's round 2): one for each kind that
+// has happened, none for a first login. A day of one digit is padded with
+// a space ("Saturday,  5-DEC-2026 22:02", testdata/usr144's terminal).
 func (l LastLogin) LastLoginText() string {
 	var b strings.Builder
 
@@ -243,7 +244,7 @@ func (l LastLogin) LastLoginText() string {
 		if v != 0 {
 			t := vmsdef.GoTime(v)
 			b.WriteString("    Last " + kind + " login on " + t.Format("Monday, ") +
-				strings.ToUpper(t.Format("02-Jan-2006 15:04")) + "\n")
+				strings.ToUpper(t.Format("_2-Jan-2006 15:04")) + "\n")
 		}
 	}
 

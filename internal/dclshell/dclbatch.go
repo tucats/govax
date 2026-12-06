@@ -45,12 +45,6 @@ func (cli *subprocessCLI) runBatch() {
 	b := cli.batch
 	sh := cli.shell
 
-	if b.Device != "" || b.Directory != "" {
-		if err := sh.setLoginDirectory(b.Device, b.Directory); err != nil {
-			c.Printf("%%%s\n", err.Error())
-		}
-	}
-
 	globals := sh.dclSymbols.globals()
 
 	restart := "FALSE"
@@ -64,13 +58,9 @@ func (cli *subprocessCLI) runBatch() {
 	// No key reaches a batch job: Ctrl/T and Ctrl/Y are both disabled
 	// (F$ENVIRONMENT's CONTROL "" and NOCONTROL "T,Y", as VMS 7.1's
 	// job showed).
-	sh.control = controlKeys{noY: true}
+	cli.startSession(b.Device, b.Directory, b.LGICMD, controlKeys{noY: true})
 
 	dispatch := c.DispatchConsole
-
-	if err := c.RunLoginProcedures(b.LGICMD, dispatch); err != nil {
-		c.Printf("%%%s\n", err.Error())
-	}
 
 	status := uint32(ssNormal)
 

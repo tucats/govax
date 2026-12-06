@@ -753,7 +753,8 @@ hands-on checks.
 5. **The CLI's interactive start** (D.3, D.4, D.5). SYS$WELCOME and the
    last-login lines, SYS$LOGIN and the default directory, the login
    procedures, commands from the terminal through the line editor, one
-   routine with `runBatch`'s start; the session's prompt.
+   routine with `runBatch`'s start; the session's prompt. (done
+   2026-12-05)
 6. **DCL on a driven terminal** (D.8). The four items DEVIATIONS.md left
    for it: the re-prompt after an escape sequence that is no editing key,
    recall with line editing off, RECALL's no-match message, and Ctrl/Z
@@ -839,12 +840,12 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 4 are done: the survey is reviewed, the probe has run on
+Subtasks 1 to 5 are done: the survey is reviewed, the probe has run on
 the author's VAX (A.12), `internal/multitest` logs users in at terminals
 of their own, and `StartInteractive` takes a unit, names the process,
-and shares the job controller's path with batch jobs. Nothing else waits
-on the author but the hands-on checks. Next: subtask 5, the CLI's
-interactive start.
+and shares the job controller's path with batch jobs, and a session's DCL
+starts as VMS's does. Nothing else waits on the author but the hands-on
+checks. Next: subtask 6, DCL on a driven terminal.
 
 ## Progress log
 
@@ -941,3 +942,19 @@ interactive start.
   before the job controller's checks; subtask 8 revisits the order).
   Seen, not this phase's: `TestNoF90Unchanged` (internal/fortran) fails
   at the phase's starting commit too.
+- **2026-12-05** — Subtask 5 done. `CLIStartup.Interactive`
+  (`InteractiveLogin`: LGICMD, home) starts a session's DCL
+  (`dclshell/dclsession.go`): the welcome, SYS$WELCOME's text, or with
+  `@` a file's lines (unconfirmed), else a tab and `Welcome to GOVAX
+  <version> Emulating OpenVMS 7.1`; the last-login lines; then
+  `startSession`, which `runBatch` now shares: the home, the interrupt
+  keys (a session's Ctrl/Y on, Ctrl/T off; a batch job's both off), and
+  the login procedures. `LastLoginText`'s day is padded with a space,
+  as the probe's console showed, at process 1's banner too (no oracle
+  had a one-digit day). SET PROMPT outside process 1 sets that DCL's
+  prompt only and writes no setting (D.5). The harness gained
+  `Options.Homes` (a scratch volume on DUA1 with each account's home)
+  and `WriteFile`, named in `TestNoUncheckedHostAccess`'s reasons as
+  test support. Tests: the session's start byte for byte through its
+  LOGIN.COM's SET PROMPT, the next login's last-login line, and
+  SYS$WELCOME's two forms.
