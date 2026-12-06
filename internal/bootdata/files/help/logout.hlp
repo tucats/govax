@@ -71,7 +71,11 @@
 
      Shutting down VMS and logging out 3 users.
 
-   Batch jobs executing are ended, as after a Y.  In any other session
+   Batch jobs executing are ended, as after a Y, and the line counts
+   them too:
+
+     Shutting down VMS, logging out 3 users, and ending 2 batch jobs.
+  In any other session
    of a multiuser system /SHUTDOWN is refused, and the session isn't
    logged out:
 

@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -218,5 +219,56 @@ func TestConsoleLogoutShutdown(t *testing.T) {
 
 	if d, ok := s.C.Devices.Find("OPA0"); !ok || d.PID != 0 || d.OwnUIC != 1<<16|4 {
 		t.Errorf("OPA0's owner after the shutdown: %+v", d)
+	}
+}
+
+// TestConsoleLogoutShutdownJobs: LOGOUT/SHUTDOWN with a batch job
+// executing ends it without asking, and its line counts it.
+func TestConsoleLogoutShutdownJobs(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	queues := filepath.Join(t.TempDir(), "qman.json")
+	s.C.QueueFile = queues
+	s.C.RTL.System.SetQueueFile(queues)
+
+	s.WriteFile("DUA1:[ALICE]LONG.COM", "$ WAIT 00:10:00")
+
+	for _, cmd := range []string{
+		"START/QUEUE/MANAGER",
+		"INITIALIZE/QUEUE/BATCH/START SHUT147_Q",
+		"SUBMIT/QUEUE=SHUT147_Q/NOPRINTER/NOLOG DUA1:[ALICE]LONG.COM",
+	} {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	op, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sys := s.C.RTL.System
+	op.TypeWhen(func() bool { return sys.ExecutingJobs() == 1 }, "LOGOUT/SHUTDOWN")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	if err := s.ShutDown(op); err != nil {
+		t.Fatal(err)
+	}
+
+	got := op.Transcript()
+	if want := "$ LOGOUT/SHUTDOWN\nShutting down VMS, logging out 1 user, and ending 1 batch job.\n"; !strings.Contains(got, want) {
+		t.Errorf("the console's transcript has no %q:\n%s", want, got)
+	}
+
+	if strings.Contains(got, "(Y or N)") {
+		t.Errorf("LOGOUT/SHUTDOWN asked:\n%s", got)
 	}
 }

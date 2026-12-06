@@ -28,9 +28,10 @@ import (
 // asked: neither question is asked, and the console says instead
 //
 //	Shutting down VMS and logging out 3 users.
+//	Shutting down VMS, logging out 3 users, and ending 2 batch jobs.
 //
-// (the batch jobs, if any, are ended as after a Yes, and the shutdown
-// reports them, VAX-I-JOBSENDED).
+// the second with batch jobs executing, which are ended as after a Yes
+// (the shutdown reports them too, VAX-I-JOBSENDED).
 //
 // The system loop sees the request and returns (RunSystem's stop), and
 // the main goroutine calls ShutDown, which notifies the other sessions,
@@ -55,7 +56,7 @@ func (c *Interpreter) consoleLogout(cli *subprocessCLI, now bool) {
 	}
 
 	if now {
-		c.Printf("Shutting down VMS and logging out %s.\n", users)
+		c.Printf("%s.\n", shutdownNotice(users, sys.ExecutingJobs()))
 		sys.RequestShutdown()
 		cli.holdForShutdown()
 	}
@@ -79,6 +80,20 @@ func (c *Interpreter) consoleLogout(cli *subprocessCLI, now bool) {
 
 	sys.RequestShutdown()
 	cli.holdForShutdown()
+}
+
+// shutdownNotice is LOGOUT/SHUTDOWN's line, without its period: the
+// users it logs out ("3 users"), and the batch jobs executing, which it
+// ends, when there are any.
+func shutdownNotice(users string, jobs int) string {
+	switch jobs {
+	case 0:
+		return "Shutting down VMS and logging out " + users
+	case 1:
+		return "Shutting down VMS, logging out " + users + ", and ending 1 batch job"
+	}
+
+	return fmt.Sprintf("Shutting down VMS, logging out %s, and ending %d batch jobs", users, jobs)
 }
 
 // consoleAgrees asks the operator prompt, and reports whether the answer

@@ -1012,3 +1012,7 @@ import it too.
     VAX-E-NOTOPER and stays logged in; in single-user govax it has no
     effect (`TestConsoleLogoutShutdown`, which also checks the owners
     and SHOW DEVICE TT). HELP LOGOUT and USERS-GUIDE.md have it.
+- **2026-12-06** — The author agreed to /SHUTDOWN's ending the batch
+  jobs without asking, and asked that its line count them: with jobs
+  executing it reads "Shutting down VMS, logging out 3 users, and ending
+  2 batch jobs." (`shutdownNotice`, `TestConsoleLogoutShutdownJobs`).

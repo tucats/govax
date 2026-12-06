@@ -839,12 +839,18 @@ When you answer Y, the system shuts down in this order:
    statistics if you gave `--stats`, and exits with status 0.
 
 `LOGOUT/SHUTDOWN`, a govax qualifier, shuts the system down without
-asking either question (batch jobs executing are ended, as after a Y),
-and displays this instead:
+asking either question, and displays this instead:
 
 ```text
 $ LOGOUT/SHUTDOWN
 Shutting down VMS and logging out 3 users.
+```
+
+If batch jobs are executing, they are ended, as after a Y, and the
+message counts them too:
+
+```text
+Shutting down VMS, logging out 3 users, and ending 2 batch jobs.
 ```
 
 Only the console session can give it: in any other session it is
