@@ -526,9 +526,10 @@ func (s *System) Run() error {
 
 		left := s.left()
 
-		// A process waiting for the host (a command's offloaded work) goes
-		// on when the host is done: the harness waits a little.
-		if left != "" && s.C.RTL.System.HostWaitPending() {
+		// A process waiting for the host (a command's offloaded work, or a
+		// SPAWN/HOST/NOWAIT program a script waits on) goes on when the
+		// host is done: the harness waits a little.
+		if left != "" && s.hostBusy() {
 			s.C.RTL.HostIdle(s.C.Engine, func() { time.Sleep(time.Millisecond) })
 
 			continue
@@ -540,6 +541,13 @@ func (s *System) Run() error {
 
 		return nil
 	}
+}
+
+// hostBusy reports whether the host has work that a script may be
+// waiting on: a command's offloaded work, or a SPAWN/HOST/NOWAIT program
+// still running.
+func (s *System) hostBusy() bool {
+	return s.C.RTL.System.HostWaitPending() || s.C.HostJobsRunning()
 }
 
 // runSystem is Run with the system loop (Options.System): RunSystem
@@ -587,9 +595,9 @@ func (s *System) runSystem() error {
 		left := s.left()
 
 		// A script waiting behind a timer (a WAIT) goes on when it is
-		// due, and one behind the host (a command's offloaded work) when
-		// the host is done: the loop waits for it.
-		if left != "" && (s.C.RTL.System.TimerPending() || s.C.RTL.System.HostWaitPending()) {
+		// due, and one behind the host (hostBusy) when the host is done:
+		// the loop waits for it.
+		if left != "" && (s.C.RTL.System.TimerPending() || s.hostBusy()) {
 			return false
 		}
 

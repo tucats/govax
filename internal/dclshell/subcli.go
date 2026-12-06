@@ -700,6 +700,9 @@ func (cli *subprocessCLI) runInterpreter() {
 			panic(r)
 		}
 
+		// The host programs it started end with the process.
+		c.endShellHostJobs(cli.shell)
+
 		cli.finished = true
 		cli.yield <- cliYield{kind: yieldLogout, status: cli.status}
 	}()

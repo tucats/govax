@@ -26,8 +26,12 @@ import (
 // input but /INPUT, and DCL shows what it writes (without /OUTPUT) and
 // finishes up after it between commands and while the prompt waits, on
 // DCL's own goroutine (pollHostJobs), because neither DCL's output nor RMS
-// may be used from another. Like a subprocess, it ends when govax does
-// (EndHostJobs).
+// may be used from another. The program is its DCL's, the process's that
+// started it: only that DCL polls it, so what it writes goes to that
+// process's terminal, and it is killed when that process logs out or is
+// deleted (endShellHostJobs), as a process's subprocesses end with it
+// (docs/planning/PHASE-146 - commands in Go.md, Decision 9). Every one
+// left ends when govax does (EndHostJobs).
 //
 // The command is split into a program and its arguments as EDIT's editor
 // command is (dclcmd.SplitCommand). No shell is involved, so a host shell's
@@ -338,6 +342,9 @@ type hostJob struct {
 	cmd     *exec.Cmd
 	command string
 
+	// shell is the DCL that started it, its owner.
+	shell *Shell
+
 	// output holds what the program has written and DCL hasn't shown.
 	output *hostOutputQueue
 
@@ -388,7 +395,10 @@ const hostWaitDelay = 2 * time.Second
 
 // startHost is SPAWN/HOST/NOWAIT: it starts cmd and returns.
 func (c *Interpreter) startHost(cmd *exec.Cmd, command string, finish func() error) error {
-	job := &hostJob{cmd: cmd, command: command, output: &hostOutputQueue{}, finish: finish, done: make(chan error, 1)}
+	job := &hostJob{
+		cmd: cmd, command: command, shell: c.Shell,
+		output: &hostOutputQueue{}, finish: finish, done: make(chan error, 1),
+	}
 
 	if cmd.Stdout == nil {
 		cmd.Stdout = job.output
@@ -427,13 +437,20 @@ func (c *Interpreter) startHost(cmd *exec.Cmd, command string, finish func() err
 	return nil
 }
 
-// pollHostJobs shows what the /NOWAIT programs have written, in whole
-// lines, and finishes up after those that have ended, saying so only if
-// something went wrong. Only DCL's goroutine may call it.
+// pollHostJobs shows what the /NOWAIT programs of the DCL running now
+// have written, in whole lines, and finishes up after those that have
+// ended, saying so only if something went wrong. Another DCL's programs
+// are left for it. Only DCL's goroutine may call it.
 func (c *Interpreter) pollHostJobs() {
 	running := c.hostJobs[:0]
 
 	for _, job := range c.hostJobs {
+		if job.shell != c.Shell {
+			running = append(running, job)
+
+			continue
+		}
+
 		select {
 		case err := <-job.done:
 			c.endHostJob(job, err)
@@ -466,6 +483,63 @@ func (c *Interpreter) showHostOutput(text []byte) {
 	if len(text) > 0 && c.Out != nil {
 		_, _ = c.Out.Write(text)
 	}
+}
+
+// HostJobsRunning reports whether a /NOWAIT program, any DCL's, is still
+// running: one whose end its DCL can't yet have seen. A program that has
+// ended has written all it will (exec's Wait copies its output first).
+func (c *Interpreter) HostJobsRunning() bool {
+	for _, job := range c.hostJobs {
+		if len(job.done) == 0 {
+			return true
+		}
+	}
+
+	return false
+}
+
+// ownHostJobs reports whether the DCL running now has /NOWAIT programs
+// not yet finished up.
+func (c *Interpreter) ownHostJobs() bool {
+	for _, job := range c.hostJobs {
+		if job.shell == c.Shell {
+			return true
+		}
+	}
+
+	return false
+}
+
+// endShellHostJobs ends the /NOWAIT programs sh started, as its process
+// logs out or is deleted: each still running is killed, and each is
+// finished up (its /INPUT and /OUTPUT files completed), with nothing more
+// shown, its terminal being gone or done with. Only DCL's goroutine may
+// call it.
+func (c *Interpreter) endShellHostJobs(sh *Shell) {
+	left := c.hostJobs[:0]
+
+	for _, job := range c.hostJobs {
+		if job.shell != sh {
+			left = append(left, job)
+
+			continue
+		}
+
+		select {
+		case <-job.done:
+		default:
+			if job.cmd != nil && job.cmd.Process != nil {
+				_ = job.cmd.Process.Kill()
+			}
+
+			<-job.done
+		}
+
+		_ = job.finish()
+	}
+
+	clear(c.hostJobs[len(left):])
+	c.hostJobs = left
 }
 
 // EndHostJobs ends the /NOWAIT programs still running as govax ends, as a

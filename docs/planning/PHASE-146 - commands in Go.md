@@ -588,7 +588,7 @@ with the docs it touches.
    (done 2026-12-06)
 8. **SPAWN/HOST programs** (D.9). Jobs with owners, each DCL polling
    its own; no host output through process 1's Shell in the loop;
-   programs killed with their owner.
+   programs killed with their owner. (done 2026-12-06)
 9. **The fairness test** (D.10).
 10. **Documents.** USERS-GUIDE.md (which commands an ordinary user may
     give in multiuser mode, and why; `vax.command.slice` and slow hosts),
@@ -633,7 +633,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 7 are done (2026-12-06). Next: subtask 8, SPAWN/HOST programs.
+Subtasks 1 to 8 are done (2026-12-06). Next: subtask 9, the fairness test.
 
 Found in subtask 3, for later:
 
@@ -809,3 +809,22 @@ Follow-ups outside this phase, from A.8:
   without SYSPRV, is refused SPAWN/HOST and EDIT with SYSTEM-F-NOPRIV. With
   the refusal taken out, the first test hangs in a host editor that has no
   input, which is what the refusal prevents. Every other test is unchanged.
+- **2026-12-06** — Subtask 8, SPAWN/HOST programs (`dclshell/spawnhost.go`).
+  A `hostJob` records its owner, the Shell of the DCL that started it.
+  `pollHostJobs` looks only at the running DCL's own, so a program's output
+  goes out through its owner's output, at the owner's next command or prompt.
+  The system loop's poll, made with process 1's Shell, now sees only process
+  1's own, and so no longer writes a session's program's output to the host.
+  Process 1's wait at its prompt (`awaitLine`) waits on its own programs
+  only. When a CLI ends, by LOGOUT or by its process's deletion, its programs
+  are killed and finished up, their /INPUT and /OUTPUT files completed, with
+  nothing more shown (`endShellHostJobs`, from `runInterpreter`'s exit);
+  `EndHostJobs` still ends every one left as govax ends. In single-user govax
+  this changes one thing: a SPAWNed subprocess's program is polled by the
+  subprocess's DCL, not by whichever DCL runs. `Interpreter.HostJobsRunning`
+  lets the harness wait for a program as it waits for an offload. Tests
+  (`multitest/hostjob_test.go`): the operator's program's output is shown at
+  the operator's next command, not at ALICE's, though ALICE's comes first; a
+  program still running when the operator's session ends is killed (its
+  process id checked on the host). Both fail without the change. Every other
+  test is unchanged.

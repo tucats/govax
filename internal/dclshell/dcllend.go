@@ -190,10 +190,10 @@ func (c *Interpreter) LendWhileReading(line <-chan struct{}) {
 	c.awaitLine(line)
 }
 
-// awaitLine waits for line to close, showing meanwhile what any
-// SPAWN/HOST/NOWAIT program writes.
+// awaitLine waits for line to close, showing meanwhile what the DCL's
+// SPAWN/HOST/NOWAIT programs write.
 func (c *Interpreter) awaitLine(line <-chan struct{}) {
-	for len(c.hostJobs) > 0 {
+	for c.ownHostJobs() {
 		select {
 		case <-line:
 			return
