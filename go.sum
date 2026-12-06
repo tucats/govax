@@ -6,6 +6,8 @@ github.com/tucats/gopackages v0.1.5 h1:9mzfkNBQr8VXRIHxh5ckrKx9JhV0lL1MGz6IKpZx3
 github.com/tucats/gopackages v0.1.5/go.mod h1:2JMOh5RpwU0sgSGBJbVSyxaD20Ej67cc3xTs5sFtMBU=
 github.com/tucats/ods2 v0.1.34 h1:YuwN3LxFfYrHnfSRAqfLefDTByjMsGEsrYQ2irKdqqA=
 github.com/tucats/ods2 v0.1.34/go.mod h1:8gg/Z6UrtuxomU1KlQNam+nB47KGEdfy5QkizQWqUxU=
+github.com/tucats/ods2 v0.1.35 h1:prNC4QSc9Sj6YMQjrSgjWhZA5OVGLVEhWrop3xCKM84=
+github.com/tucats/ods2 v0.1.35/go.mod h1:8gg/Z6UrtuxomU1KlQNam+nB47KGEdfy5QkizQWqUxU=
 golang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=
 golang.org/x/crypto v0.59.0/go.mod h1:veDyUwATGs3c+vN3VfTbzViMGXeTBk3WyhBOkn+F/4U=
 golang.org/x/net v0.0.0-20181220203305-927f97764cc3/go.mod h1:mL1N/T3taQHkDXs73rZJwtUhF3w3ftmwwsq0BUmARs4=

@@ -227,6 +227,112 @@ need an owner, and the poll must write to the owner.
 SPAWN/HOST that waits (and EDIT) at the console still stops the machine
 while the host program runs (Phase 145, A.2).
 
+## A.8 The measurements (subtask 2)
+
+Measured on 2026-12-06 by `TestCommandTimes` (`internal/dclcmd/cmdtimes_test.go`),
+which runs only when asked:
+
+    GOVAX_CMDTIMES=1 go test ./internal/dclcmd -run TestCommandTimes -v -count=1
+
+Each command runs through `dclcmd` on a 400,000-block volume, five times; the
+figure is the median. A DCL command runs no VAX code, so its host time is the time
+it holds the machine. The inputs:
+
+- fcalc's 16 and pcalc's 15 modules.
+- BIG.TXT: 40,000 lines of 64 characters, about 5,200 blocks. BIG2.TXT is the
+  same file with one line in 500 changed.
+- [TREE.D1] to [TREE.D10]: 100 small files each, 1,000 in all.
+- [COPY]: one directory of 1,000 files.
+
+"After" is with ods2 v0.1.35 (below). ★ marks a command over the 5 ms bar (D.1).
+
+| Command | Before | After |
+|---|---:|---:|
+| FORTRAN/OPTIMIZE, each fcalc module | 2–200 ms, 13 of 16 ★ | the same |
+| PLI/OPTIMIZE, each pcalc module | 4–132 ms, 14 of 15 ★ | the same |
+| MACRO FCMATRIX.MAR, PCMATRIX.MAR | 33, 20 ms ★ | the same |
+| LINK fcalc, pcalc (/MAP/FULL) | 51, 45 ms ★ | the same |
+| LIBRARY/CREATE/OBJECT, 31 objects | 60 ms ★ | the same |
+| LIBRARY/LIST/FULL/NAMES | 0.8 ms | the same |
+| ANALYZE/OBJECT FCMATRIX (3.8 MB of output) | 23 ms ★ | the same |
+| ANALYZE/IMAGE FCALC.EXE | 0.4 ms | the same |
+| ANALYZE/RMS_FILE BIG.TXT | 0.0 ms | the same |
+| DIFFERENCES BIG.TXT BIG2.TXT, and /SLP | 85, 86 ms ★ | the same |
+| SUMSLP of BIG.TXT | 281 ms ★ | the same |
+| CONVERT BIG.TXT, sequential | 115 ms ★ | the same |
+| CONVERT/FDL BIG.TXT, indexed | 465 ms ★ | the same |
+| COPY BIG.TXT | 6.8 ms ★ | the same |
+| APPEND BIG2.TXT to a copy of BIG.TXT | 300 ms ★ | the same |
+| TYPE BIG.TXT (2.7 MB, to a buffer) | 4.9 ms | the same |
+| SEARCH BIG.TXT | 9.9 ms ★ | the same |
+| DUMP BIG.TXT (10 MB of output) | 113 ms ★ | the same |
+| SEARCH [TREE...], 1,000 files | 5.9 ms ★ | the same |
+| DIRECTORY [TREE...], and /FULL | 0.4, 3.1 ms | the same |
+| BACKUP [TREE...] to a save set | 8.6 ms ★ | the same |
+| BACKUP restore of that save set to [REST...] | 374 ms ★ | 263 ms ★ |
+| COPY [TREE...] into [COPY], 1,000 files | 942 ms ★ | 317 ms ★ |
+| RENAME [COPY]\*.\*;\*, 1,000 files | 2,881 ms ★ | 501 ms ★ |
+| PURGE [COPY], 1,000 of 2,000 files | 1,973 ms ★ | 192 ms ★ |
+| DELETE [COPY]\*.\*;\*, 1,000 files | 676 ms ★ | 76 ms ★ |
+| INITIALIZE/CONTAINER, 200,000 blocks | 0.4 ms | the same |
+| MOUNT of a 200,000-block volume | 0.0 ms | the same |
+
+SET FILE and SET SECURITY with wildcards were not timed. Each writes one header a
+file, as PURGE does, so they are treated like PURGE.
+
+Findings, from the table and from a CPU profile of the same run:
+
+- **Nearly every command is over the bar.** The exceptions are DIRECTORY,
+  LIBRARY/LIST, ANALYZE/IMAGE, ANALYZE/RMS_FILE, TYPE, INITIALIZE/CONTAINER (a
+  sparse host file), and MOUNT (which reads lazily). These need nothing.
+- **Most of the time is host I/O, not computation.** ods2 reads and writes one
+  512-byte block per host call, and file data is not cached. In a FORTRAN compile,
+  `fortran.CompileAll` is about 30% of the time; writing the MACRO, object, and
+  listing through RMS is most of the rest. In PL/I, `pli.Compile` is about 20%.
+  MACRO, LINK, and LIBRARY are almost all writes. DIFFERENCES, SUMSLP, CONVERT,
+  APPEND, and DUMP are reads and writes, with little computation.
+- **So offloading helps only the compilers.** An offload (D.3) frees the machine
+  for the compile itself, about a quarter of the command. The reads and writes
+  stay with the baton, and need yield points like any other command's. The table
+  names FORTRAN and PL/I for D.3's offload, with the assembly of their MACRO
+  inside it. MACRO, LINK, and LIBRARY get yield points between files and records
+  instead: offloading them would free almost nothing.
+- **Some single RMS calls are long.** A yield point between RMS calls cannot split
+  these:
+  - `rms.Session.Copy` of one file: 7 ms for BIG.TXT, growing with the file's size.
+  - `CreateRecordFile`, which writes a whole file in one call: SUMSLP's output,
+    and each compiler file through `writeCompilerFile`.
+  - `ReadRecordFile` and `readInput`, which read a whole file: DIFFERENCES' inputs.
+
+  D.2's last sentence covers them. Subtask 3 gives each one a form that yields
+  every so many blocks or records.
+- **Directories were quadratic.** ods2's `Directory.Insert` and `Remove` re-laid
+  out every entry of a directory and rewrote every block on each call. Making n
+  files in one directory therefore wrote about n²/30 blocks, and a single
+  operation in a 1,000-file directory wrote about 30 blocks. At the author's
+  request (2026-12-06), this was fixed in ods2 v0.1.35, which works as VMS
+  does:
+  - **Insert** writes only the one block where the entry sorts. A full block
+    splits into halves. When the entry was added at the block's end (files made
+    in order), the full block is kept as it was and the next block begins.
+  - **Remove** changes one block, and drops it only when it is empty.
+
+  The header is written only when the number of blocks in use changes. After the
+  fix, one operation in a 1,000-file directory costs 0.08 to 0.5 ms, so a yield
+  between files bounds these commands well. `tools/odscheck` found no problems
+  in a volume after 1,500 random creates, 700 deletes, and 1,600 renames, and
+  every govax test passes unchanged. A directory's blocks are no longer packed
+  full, so a directory's used size can differ from before. That is VMS's own
+  behavior, and no test or oracle depends on it.
+- **What is left in the directory commands** is not directory writes:
+  - Every lookup reads the whole directory, which a cache could avoid.
+  - A file grows one block at a time, and each extension rewrites its header:
+    about a third of all block writes in the run.
+
+  Neither is in this phase. A change to how files extend would change their
+  allocations, which DIRECTORY/SIZE=ALL shows and which oracles hold to VMS. Both
+  are listed under "Where things stand".
+
 # Part B — Decisions
 
 Proposed by the survey (2026-12-06) and reviewed by the author on
@@ -461,7 +567,7 @@ with the docs it touches.
    as decisions. The author reviews the result. (done 2026-12-06)
 2. **Measure** (D.1). Each command of Phase 141's A.5 table, first two
    rows, on large inputs, timed on this machine. The table goes in this
-   doc, with the commands over 5 ms marked.
+   doc, with the commands over 5 ms marked. (done 2026-12-06)
 3. **`vax.command.slice` and `Context.Yield`** (D.1, D.2). The key, its
    validator and HELP; the hook and its rules on both clocks; the yield
    points in the commands that subtask 2 names; the files closed on
@@ -526,8 +632,18 @@ it.
 
 ## Where things stand
 
-Subtask 1, the survey, is done and reviewed (2026-12-06). Next: subtask
-2, the measurements.
+Subtasks 1 and 2 are done (2026-12-06). Next: subtask 3,
+`vax.command.slice` and `Context.Yield`, with the yield points A.8 names. These
+include the long single RMS calls: `Copy` of one file, `CreateRecordFile`, and
+`ReadRecordFile`.
+
+Follow-ups outside this phase, from A.8:
+
+- ods2 extends a file one block at a time and rewrites its header each time.
+  Extending by more would change files' allocations, which oracles hold to VMS,
+  so it needs a probe of VMS's rule first.
+- ods2 reads a whole directory for every lookup. A per-directory cache would cut
+  the reads that remain in COPY, RENAME, and PURGE.
 
 ## Progress log
 
@@ -556,3 +672,18 @@ Subtask 1, the survey, is done and reviewed (2026-12-06). Next: subtask
   operator's. SPAWN/HOST/NOWAIT output keeps appearing at the owner's
   next command, each DCL polling only its own jobs. SPAWN/HOST and EDIT
   at the console are left for Phase 147. Subtask 1 done.
+- **2026-12-06** — Subtask 2, the measurements (A.8). Added `TestCommandTimes`,
+  which runs only with `GOVAX_CMDTIMES` set. Nearly every command is over the
+  5 ms bar. A profile shows that most of each command's time is host block I/O,
+  not computation: a compile's own work is 20–30% of it. So D.3's offload is for
+  FORTRAN and PL/I only, and MACRO, LINK, and LIBRARY get yield points. Three
+  kinds of single RMS call are long enough to need splitting: `Copy` of one file,
+  `CreateRecordFile`, and `ReadRecordFile`.
+- **2026-12-06** — In the same subtask, at the author's request, ods2's
+  directory writes were fixed (ods2 v0.1.35, which go.mod now pins). Insert and
+  Remove rewrote every block of a directory on each call. They now change the one
+  block involved, as VMS does, and split or drop a block only when they must.
+  RENAME of 1,000 files in one directory went from 2.9 s to 0.5 s, PURGE from
+  2.0 s to 0.19 s, DELETE from 0.68 s to 0.08 s, and COPY from 0.94 s to 0.32 s.
+  `tools/odscheck` passes a volume that went through 3,800 random operations;
+  every govax test passes.
