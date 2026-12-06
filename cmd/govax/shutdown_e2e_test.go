@@ -1,0 +1,273 @@
+//go:build darwin || linux
+
+package main
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"testing"
+	"time"
+)
+
+// ptyGovax is govax running at a pseudo-terminal: what it has written so
+// far, and the master to type at.
+type ptyGovax struct {
+	t      *testing.T
+	cmd    *exec.Cmd
+	master *os.File
+
+	mu     sync.Mutex
+	output bytes.Buffer
+	seen   int // how much of output expect has passed over
+
+	done chan struct{}
+	err  error
+}
+
+// startPTY runs this test binary as govax (asGovax) with args, its
+// standard files the slave of a new pseudo-terminal, which is its
+// controlling terminal. A host with no pseudo-terminals skips the test.
+func startPTY(t *testing.T, args ...string) *ptyGovax {
+	t.Helper()
+
+	master, name, err := openPTY()
+	if err != nil {
+		t.Skipf("no pseudo-terminal: %v", err)
+	}
+
+	slave, err := os.OpenFile(name, os.O_RDWR, 0)
+	if err != nil {
+		master.Close()
+		t.Skipf("no pseudo-terminal: %v", err)
+	}
+
+	cmd := asGovax(t, args...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = slave, slave, slave
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true, Ctty: 0}
+
+	if err := cmd.Start(); err != nil {
+		master.Close()
+		slave.Close()
+		t.Fatal(err)
+	}
+
+	slave.Close()
+
+	g := &ptyGovax{t: t, cmd: cmd, master: master, done: make(chan struct{})}
+
+	go func() {
+		buf := make([]byte, 4096)
+
+		for {
+			n, err := master.Read(buf)
+
+			g.mu.Lock()
+			g.output.Write(buf[:n])
+			g.mu.Unlock()
+
+			// readline asks where the cursor is, and waits for the
+			// answer, as a terminal gives it.
+			for range bytes.Count(buf[:n], []byte("\x1b[6n")) {
+				_, _ = master.WriteString("\x1b[1;1R")
+			}
+
+			if err != nil {
+				return
+			}
+		}
+	}()
+
+	go func() {
+		g.err = cmd.Wait()
+		close(g.done)
+	}()
+
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		<-g.done
+		master.Close()
+	})
+
+	return g
+}
+
+// text is everything govax has written, its carriage returns taken out.
+func (g *ptyGovax) text() string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+
+	return strings.ReplaceAll(g.output.String(), "\r", "")
+}
+
+// expect waits, 30 seconds at most, for want in what govax writes after
+// what the last expect found.
+func (g *ptyGovax) expect(want string) {
+	g.t.Helper()
+
+	deadline := time.Now().Add(30 * time.Second)
+
+	for time.Now().Before(deadline) {
+		g.mu.Lock()
+		out := strings.ReplaceAll(g.output.String(), "\r", "")
+		g.mu.Unlock()
+
+		if g.seen <= len(out) {
+			if i := strings.Index(out[g.seen:], want); i >= 0 {
+				g.seen += i + len(want)
+
+				return
+			}
+		}
+
+		select {
+		case <-g.done:
+			g.t.Fatalf("govax ended (%v) before writing %q:\n%s", g.err, want, out)
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+
+	g.t.Fatalf("govax never wrote %q:\n%s", want, g.text())
+}
+
+// typeLine types text and Return.
+func (g *ptyGovax) typeLine(text string) {
+	g.t.Helper()
+
+	if _, err := g.master.WriteString(text + "\r"); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+// signal sends govax sig.
+func (g *ptyGovax) signal(sig os.Signal) {
+	g.t.Helper()
+
+	if err := g.cmd.Process.Signal(sig); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+// exitStatus waits, 30 seconds at most, for govax to end, and returns
+// its exit status.
+func (g *ptyGovax) exitStatus() int {
+	g.t.Helper()
+
+	select {
+	case <-g.done:
+	case <-time.After(30 * time.Second):
+		g.t.Fatalf("govax didn't end:\n%s", g.text())
+	}
+
+	var exit *exec.ExitError
+	if errors.As(g.err, &exit) {
+		return exit.ExitCode()
+	}
+
+	if g.err != nil {
+		g.t.Fatal(g.err)
+	}
+
+	return 0
+}
+
+// TestMultiuserEndToEnd is govax --multiuser 0 at a terminal
+// (docs/planning/PHASE-145 - the system loop.md, Decision 7): it boots,
+// the operator's session runs a command, LOGOUT asks to shut down, No
+// goes back to the prompt, Yes shuts down, and govax ends with status 0.
+func TestMultiuserEndToEnd(t *testing.T) {
+	t.Parallel()
+
+	g := startPTY(t, "--multiuser", "0")
+
+	g.expect("Welcome to GOVAX")
+	g.expect("$ ")
+	g.typeLine("SHOW SYSTEM")
+	g.expect("JOB_CONTROL")
+	g.expect("$ ")
+	g.typeLine("LOGOUT")
+	g.expect("This will shut down the system and log out 1 user. Shut down? (Y or N) [N]: ")
+	g.typeLine("N")
+	g.expect("$ ")
+	g.typeLine("LOGOUT")
+	g.expect("Shut down? (Y or N) [N]: ")
+	g.typeLine("Y")
+
+	if status := g.exitStatus(); status != 0 {
+		t.Errorf("exit status %d:\n%s", status, g.text())
+	}
+
+	if text := g.text(); strings.Contains(text, "logged out at") {
+		t.Errorf("the console session wrote a LOGOUT report:\n%s", text)
+	}
+}
+
+// TestMultiuserSignals: SIGTERM and SIGHUP shut a multiuser govax down
+// without asking, with status 0.
+func TestMultiuserSignals(t *testing.T) {
+	t.Parallel()
+
+	for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGHUP} {
+		t.Run(sig.String(), func(t *testing.T) {
+			t.Parallel()
+
+			g := startPTY(t, "--multiuser", "0")
+
+			g.expect("Welcome to GOVAX")
+			g.expect("$ ")
+			g.signal(sig)
+
+			if status := g.exitStatus(); status != 0 {
+				t.Errorf("exit status %d:\n%s", status, g.text())
+			}
+
+			if text := g.text(); strings.Contains(text, "Shut down?") {
+				t.Errorf("the signal's shutdown asked:\n%s", text)
+			}
+		})
+	}
+}
+
+// TestSingleUserSignals: SIGTERM and SIGHUP end single-user govax as
+// EXIT does, without asking: the volumes are dismounted, so that what a
+// command wrote reaches its container, and the exit status is 0. Without
+// the signals caught, govax ended at once and the write was lost.
+func TestSingleUserSignals(t *testing.T) {
+	t.Parallel()
+
+	for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGHUP} {
+		t.Run(sig.String(), func(t *testing.T) {
+			t.Parallel()
+
+			container := filepath.Join(t.TempDir(), "sig.dsk")
+
+			made := asGovax(t, `INITIALIZE/CONTAINER "`+container+`" /DEVICE=RX50 SIGTEST`)
+			if out, err := made.CombinedOutput(); err != nil {
+				t.Fatalf("%v: %s", err, out)
+			}
+
+			g := startPTY(t, "--mount-write", "DUA1="+container)
+
+			g.expect("$ ")
+			g.typeLine("CREATE/DIRECTORY DUA1:[SIGDIR]")
+			g.expect("$ ")
+			g.signal(sig)
+
+			if status := g.exitStatus(); status != 0 {
+				t.Errorf("exit status %d:\n%s", status, g.text())
+			}
+
+			dir := asGovax(t, "--mount", "DUA1="+container, "DIRECTORY DUA1:[000000]")
+
+			out, err := dir.CombinedOutput()
+			if err != nil || !strings.Contains(string(out), "SIGDIR.DIR") {
+				t.Errorf("the directory didn't reach the container (%v):\n%s\n%s", err, out, g.text())
+			}
+		})
+	}
+}

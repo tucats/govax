@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,6 +29,22 @@ func TestMain(m *testing.M) {
 
 	authorizationFile = filepath.Join(dir, "sysuaf.json")
 	queueFile = filepath.Join(dir, "qman.json")
+
+	// Run as govax itself, for a test that needs govax in a process of
+	// its own (asGovax).
+	if args, ok := os.LookupEnv(asGovaxVariable); ok {
+		var list []string
+		if err := json.Unmarshal([]byte(args), &list); err != nil {
+			panic(err)
+		}
+
+		os.Args = append([]string{"govax"}, list...)
+
+		main()
+		_ = os.RemoveAll(dir)
+
+		os.Exit(0)
+	}
 
 	status := m.Run()
 

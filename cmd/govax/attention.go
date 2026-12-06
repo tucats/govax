@@ -118,6 +118,11 @@ type attentionStdin struct {
 	// aborting is true once CTRL/Y has asked govax to end.
 	aborting atomic.Bool
 
+	// terminating is true once SIGTERM or SIGHUP has asked govax to end
+	// (terminate): it ends without asking, whatever DCL does with the
+	// Ctrl/Y that stops the command running.
+	terminating atomic.Bool
+
 	// lent is true while a host program has the terminal (lendTerminal):
 	// the signals its keys make are for that program.
 	lent atomic.Bool
@@ -373,6 +378,26 @@ func (s *attentionStdin) ctrlY(echo bool) {
 	s.interruptRead()
 }
 
+// terminate is SIGTERM or SIGHUP in single-user govax
+// (catchShutdownSignals): govax is to end as EXIT ends it, without
+// asking. The program running, if any, is stopped as by a CTRL/Y (SET
+// NOCONTROL=Y doesn't stop this one), a read waiting for a line ends, and
+// the terminal's input ends for every reader, readline's prompt among
+// them; the command loop in run then ends (abortRequested), and the
+// batch jobs are ended as when there is no terminal to ask at.
+func (s *attentionStdin) terminate() {
+	s.terminating.Store(true)
+	s.aborting.Store(true)
+
+	if e := s.getEngine(); e != nil {
+		e.AttentionKey(cpu.AttentionCtrlY)
+	}
+
+	s.wakeUp()
+	s.interruptRead()
+	_ = s.Close()
+}
+
 // controlYEnabled reports whether CTRL/Y is enabled (SET CONTROL=Y).
 func (s *attentionStdin) controlYEnabled() bool {
 	return s.controlY == nil || s.controlY()
@@ -387,11 +412,16 @@ func (s *attentionStdin) interruptRead() {
 	s.mu.Unlock()
 }
 
-// abortRequested reports whether CTRL/Y has asked govax to end. The
+// abortRequested reports whether CTRL/Y, or a signal (terminate), has
+// asked govax to end. The
 // command loop asks after each command, on the goroutine that runs the
 // engine. A CTRL/Y a program's AST took (the key isn't pending, and it
 // didn't stop the run) doesn't end govax, and is forgotten.
 func (s *attentionStdin) abortRequested() bool {
+	if s.terminating.Load() {
+		return true
+	}
+
 	if !s.aborting.Load() {
 		return false
 	}

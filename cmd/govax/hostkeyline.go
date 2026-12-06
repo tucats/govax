@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"golang.org/x/term"
 )
@@ -173,6 +174,17 @@ func (l *hostKeyLine) HangUp() {
 
 	if hangUp != nil {
 		hangUp()
+	}
+}
+
+// awaitHangUp waits until the line has hung up (the console session's
+// deletion hangs it up once what it was sent has gone out), or for
+// limit at most.
+func (l *hostKeyLine) awaitHangUp(limit time.Duration) {
+	deadline := time.Now().Add(limit)
+
+	for !l.hung.Load() && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
 	}
 }
 

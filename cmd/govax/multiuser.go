@@ -218,9 +218,13 @@ func capacityError(free, per uint32, users int) error {
 // runMultiuser is run's part after boot for --multiuser (see this file's
 // opening comment): the capacity check, process 1 made the job
 // controller, the host terminal raw and given to the operator's session
-// on OPA0:, and the system loop, until the operator's session ends.
+// on OPA0:, and the system loop, until the system is to shut down (the
+// operator's LOGOUT, the end of the console's input, SIGTERM or SIGHUP);
+// then the shutdown (dclshell's ShutDown). An error is a system failure,
+// govax's exit status 1.
 func runMultiuser(c *console.Console, systemHome string) error {
-	c.RTL.System.SetInteractiveLimit(maxUsers())
+	sys := c.RTL.System
+	sys.SetInteractiveLimit(maxUsers())
 
 	if err := checkCapacity(c); err != nil {
 		return err
@@ -237,6 +241,12 @@ func runMultiuser(c *console.Console, systemHome string) error {
 
 	defer restore()
 
+	stopSignals := catchShutdownSignals(sys.RequestShutdown, func() {
+		restore()
+		os.Exit(1)
+	})
+	defer stopSignals()
+
 	c.LendTerminal = lend
 
 	operator, err := c.StartConsoleSession(line, loginAccount(), systemHome)
@@ -244,9 +254,19 @@ func runMultiuser(c *console.Console, systemHome string) error {
 		return err
 	}
 
-	if err := c.RunSystem(func() bool { return operator.Deleted }); err != nil {
+	// The operator's process going some other way (another user's STOP)
+	// leaves no one at the console: the system shuts down then too.
+	if err := c.RunSystem(func() bool { return sys.ShutdownRequested() || operator.Deleted }); err != nil {
 		return fmt.Errorf("the system has failed: %w", err)
 	}
+
+	if err := c.ShutDown(operator); err != nil {
+		return fmt.Errorf("the system has failed: %w", err)
+	}
+
+	// What the console was sent last goes out before the terminal is
+	// given back as govax found it.
+	line.awaitHangUp(time.Second)
 
 	return nil
 }

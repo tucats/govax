@@ -30,7 +30,9 @@ import "github.com/tucats/govax/internal/vmsdef"
 // The deletion then frees the unit (completeInteractive). Govax's own
 // close of a line after a logout (closeLine) is not a hang-up of a
 // session, and neither is the console's: the classic console's line
-// keeps what it did before.
+// keeps what it did before, and a multiuser system's console line
+// hanging up asks for the system's shutdown (shutdown.go), which deletes
+// the console session last.
 
 // ssHangUp is SS$_HANGUP, "data set hang-up".
 var ssHangUp = vmsdef.Symbols["SS$_HANGUP"]
@@ -39,13 +41,37 @@ var ssHangUp = vmsdef.Symbols["SS$_HANGUP"]
 // since the last look (see above). The machine's.
 func (sys *System) serviceHangUps() {
 	for _, t := range sys.terminals {
-		if t.drv == nil || t.hangUpSeen || t.device == sys.ConsoleDevice() || !t.HungUp() {
+		if t.drv == nil || t.hangUpSeen || !t.HungUp() {
+			continue
+		}
+
+		// The console's line ending is a multiuser system's shutdown,
+		// without the questions (shutdown.go): its session is deleted
+		// last, by the shutdown, not here.
+		if t.device == sys.ConsoleDevice() {
+			if sys.consoleLine(t) {
+				t.hangUpSeen = true
+				sys.RequestShutdown()
+			}
+
 			continue
 		}
 
 		t.hangUpSeen = true
 		sys.hangUp(t)
 	}
+}
+
+// consoleLine reports whether t, the console's terminal, is a multiuser
+// system's console session's: its owner's master is that session.
+func (sys *System) consoleLine(t *Terminal) bool {
+	if t.owner == nil {
+		return false
+	}
+
+	master, ok := sys.FindProcess(t.owner.MasterPID)
+
+	return ok && sys.consoleSession(master)
 }
 
 // hangUp is a hang-up of t's line (see above).
@@ -104,11 +130,16 @@ func (env *Environment) deliverHangUpASTs(t *Terminal) {
 
 // SessionHungUp reports whether env's terminal is a session's whose line
 // has hung up: its DCL is not to read the end of the input as a logout,
-// since the System deletes the process (see above). The CLI calls it at
+// since the System deletes the process (see above), or, for a multiuser
+// system's console session, shuts down (shutdown.go). The CLI calls it at
 // the end of its input; it has the System act on the hang-up at once.
 func (env *Environment) SessionHungUp() bool {
 	t := env.terminal
-	if t == nil || t.drv == nil || t.device == env.System.ConsoleDevice() || !t.HungUp() {
+	if t == nil || t.drv == nil || !t.HungUp() {
+		return false
+	}
+
+	if t.device == env.System.ConsoleDevice() && !env.System.consoleLine(t) {
 		return false
 	}
 

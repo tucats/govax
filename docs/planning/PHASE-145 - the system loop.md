@@ -622,7 +622,7 @@ is one commit, tested, with the docs it touches.
    commands, RUN/DEBUG, and the /DEBUG image. (done 2026-12-06)
 8. **Shutdown** (D.7). The questions, the end of input, the signals in
    both modes, the sequence, the exit status; tests with users logged in
-   and a batch job executing.
+   and a batch job executing. (done 2026-12-06)
 9. **`--stats` and SHOW SYSTEM** with many sessions (D.8).
 10. **Documents.** VAX-VMS-INTERNALS.md (the system loop, process 1's
     role), USERS-GUIDE.md (`--multiuser` and its keys, the console in
@@ -675,7 +675,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 7 are done (2026-12-06). Next: subtask 8, shutdown.
+Subtasks 1 to 8 are done (2026-12-06). Next: subtask 9, `--stats` and
+SHOW SYSTEM with many sessions.
 
 ## Progress log
 
@@ -849,3 +850,52 @@ Subtasks 1 to 7 are done (2026-12-06). Next: subtask 8, shutdown.
   image linked /DEBUG needed no change; a test holds it to running to
   its end with no DBG> prompt. The refusals are tested from the
   operator's session and a user's, each session going on after them.
+- **2026-12-06** — Subtask 8, shutdown. corevms's `shutdown.go` holds
+  the request (`RequestShutdown`, an atomic flag and the wake-up, safe
+  from any goroutine) and the sequence's parts: `NotifySessions`,
+  `EndSessions`, `EndOtherProcesses`, `EndSession`, and their counts.
+  The console session's LOGOUT (`consoleLogout`, dclshell's
+  `shutdown.go`) asks D.7's question through its terminal, counting
+  `InteractiveJobs`, then, with batch jobs executing, the existing
+  `JOBSEXECUTING` message and question. A Yes to both sets the request,
+  and the session's DCL holds (`holdForShutdown`, a new `yieldHold`:
+  the process waits in LEF with nothing to end the wait) until the
+  shutdown deletes it, so no prompt comes again and no LOGOUT report is
+  written. The end of the console's input is a request too: the
+  console's line, which `serviceHangUps` passed over, now asks for the
+  shutdown when it is a console session's, and the session's DCL holds
+  at the end of its input or in the middle of the question. The
+  sequence is `Interpreter.ShutDown`, run by the main goroutine when
+  `RunSystem` returns: the notice, each group deleted while `RunSystem`
+  steps the machine again (10 seconds of the host's time at most per
+  group, then `DeleteNow` for what is left: govax's choice, so that a
+  process whose deletion never runs can't keep govax from ending), the
+  batch jobs ended with `JOBSENDED` written on the console, and the
+  console session last. `runMultiuser` waits up to a second for the
+  console's line to hang up, so its last output is out before the
+  terminal is put back. `RunSystem`'s stop is the request or the
+  operator's process gone (another user's STOP leaves no one at the
+  console). SIGTERM and SIGHUP are caught in both modes
+  (`catchShutdownSignals`): in multiuser govax the first sets the
+  request; in single-user govax it is `attentionStdin.terminate`, which
+  stops a program as Ctrl/Y does (SET NOCONTROL=Y notwithstanding), ends
+  the terminal's input for every reader (readline's prompt returns the
+  end of the input), and makes the command loop end without asking, the
+  batch jobs ended as with no terminal. A second signal exits at once
+  with status 1, after the terminal is restored. A command procedure
+  that has `ON CONTROL_Y` goes on until its command ends; the second
+  signal is the way out (logged, not tested). Tests: the harness gains
+  `ShutDown` and stops its loop on the request; `TestConsoleSession`
+  answers No, then Yes; `TestShutdown` has two users and a batch job,
+  the jobs' question answered No, then Yes, and checks the notice, the
+  lines hung up, no LOGOUT reports, the job ended, and process 1 alone
+  after; `TestShutdownInCommand` asks from another goroutine while an
+  image loops; `TestShutdownConsoleHangUp`. In cmd/govax the test binary
+  can run as govax itself (`asGovax`), at a pseudo-terminal opened on
+  macOS and Linux (`openPTY`): `govax --multiuser 0` end to end (a
+  command, LOGOUT answered No, then Yes, exit status 0), SIGTERM and
+  SIGHUP in multiuser govax, and in single-user govax a directory made
+  on a mounted container before the signal, found there afterward
+  (without the signals caught the test fails, exit status -1). The
+  notice's text and the order are govax's own (unconfirmed, nothing in
+  VMS to hold them to).

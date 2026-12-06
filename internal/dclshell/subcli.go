@@ -199,6 +199,7 @@ const (
 	yieldTimer           // WAIT: wait until over, due by deadline (dclwait.go)
 	yieldContinue        // the Ctrl/Y AST returns: the image goes on
 	yieldEndImage        // the Ctrl/Y AST ends the image, with status
+	yieldHold            // the system shuts down: wait to be deleted (shutdown.go)
 )
 
 // The ways the shim hands the interpreter the CPU (its resume's kind).
@@ -557,6 +558,12 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 
 			return 0, cli.env.WaitUntil(y.over, y.deadline)
 
+		case yieldHold:
+			// Nothing ends this wait: the shutdown deletes the process.
+			cli.yielded = nil
+
+			return 0, cli.env.WaitFor(func() bool { return false }, 0)
+
 		case yieldImage:
 			cli.yielded = nil
 			cli.imageActive = true
@@ -819,7 +826,13 @@ func (cli *subprocessCLI) nextLine() (string, bool, error) {
 
 		// A session whose line has hung up is deleted by the System, with
 		// no LOGOUT report (corevms's hangup.go): its DCL waits for that.
+		// The console session's hang-up shuts the system down, which
+		// deletes it last (shutdown.go).
 		if err == nil && !ok && cli.interactive != nil && cli.env.SessionHungUp() {
+			if cli.env.IsConsoleSession() {
+				cli.holdForShutdown()
+			}
+
 			return "", false, corevms.ErrWait
 		}
 
@@ -1043,9 +1056,10 @@ func (f logoutForm) full(interactive bool) bool {
 	return f == logoutFull
 }
 
-// logoutCommand is LOGOUT: in a subprocess, it logs the process out,
-// which says so (corevms's LogoutReport or SubprocessLogout, in form);
-// in process 1 it ends govax, the report written as the session ends
+// logoutCommand is LOGOUT: in a multiuser system's console session, it
+// asks to shut the system down (consoleLogout); in a subprocess, it logs
+// the process out, which says so (corevms's LogoutReport or
+// SubprocessLogout, in form); in process 1 it ends govax, the report written as the session ends
 // (WriteLogoutReport), once it's sure to (an end with batch jobs
 // executing may be taken back, Resume). It leaves $STATUS as it was, the
 // process's final status.
@@ -1053,6 +1067,14 @@ func (c *Interpreter) logoutCommand(form logoutForm) error {
 	c.keepStatus()
 
 	if cli := c.subCLI; cli != nil {
+		// The console session's LOGOUT is the system's shutdown, if the
+		// operator says so (shutdown.go).
+		if cli.env.IsConsoleSession() {
+			c.consoleLogout(cli)
+
+			return nil
+		}
+
 		cli.logoutCommand = true
 		cli.logoutForm = form
 		c.quit = true

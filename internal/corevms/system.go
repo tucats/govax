@@ -292,6 +292,11 @@ type System struct {
 	// tests that hold an idle system to its rate (IdleRetries).
 	idleRetries atomic.Uint64
 
+	// shutdown is set once a multiuser system is to shut down
+	// (RequestShutdown, shutdown.go). Any goroutine may set it, a
+	// signal's among them; the system loop reads it.
+	shutdown atomic.Bool
+
 	// TerminalAttention, if set, is offered an interrupt key typed at a
 	// terminal t (Terminal.Interrupt): it returns true if something took
 	// it (a process's Ctrl/C or Ctrl/Y AST, or a command interpreter).

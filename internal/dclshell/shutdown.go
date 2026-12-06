@@ -1,0 +1,170 @@
+package dclshell
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/vmserrors"
+)
+
+// A multiuser system's shutdown (docs/planning/PHASE-145 - the system
+// loop.md, Decision 7; corevms's shutdown.go has the whole of it).
+//
+// The operator asks for it with LOGOUT at the console. The console
+// session's DCL asks first, at its terminal, as INQUIRE reads:
+//
+//	This will shut down the system and log out 3 users. Shut down? (Y or N) [N]:
+//
+// counting every interactive job, the operator's own included. With batch
+// jobs executing, a Yes is followed by the question single-user govax
+// asks before it ends them. A No to either, or anything but a Y, goes
+// back to the prompt with nothing changed. A Yes to both sets the
+// System's shutdown request, and the console session's DCL waits, with
+// no prompt, for the shutdown to delete its process (holdForShutdown).
+//
+// The system loop sees the request and returns (RunSystem's stop), and
+// the main goroutine calls ShutDown, which notifies the other sessions,
+// deletes them, ends the batch jobs, and deletes the console session
+// last, stepping the machine (RunSystem again) while each group goes.
+
+// shutdownGrace is how long, in the host's time, the shutdown waits for
+// a group of processes to be deleted before it deletes what is left at
+// once: a process whose deletion never runs mustn't keep govax from
+// ending.
+const shutdownGrace = 10 * time.Second
+
+// consoleLogout is LOGOUT in a multiuser system's console session: the
+// questions (see above), and on Yes the shutdown request.
+func (c *Interpreter) consoleLogout(cli *subprocessCLI) {
+	sys := cli.env.System
+
+	users := "1 user"
+	if n := sys.InteractiveJobs(); n != 1 {
+		users = fmt.Sprintf("%d users", n)
+	}
+
+	if !c.consoleAgrees(cli, "This will shut down the system and log out "+users+". Shut down? (Y or N) [N]: ") {
+		return
+	}
+
+	if n := sys.ExecutingJobs(); n > 0 {
+		what, them := "1 batch job", "it"
+		if n > 1 {
+			what, them = fmt.Sprintf("%d batch jobs", n), "them"
+		}
+
+		c.Printf("%%%s\n", vmserrors.New(vmserrors.VAX_JOBSEXECUTING, what, them).Error())
+
+		if !c.consoleAgrees(cli, "End "+them+" and exit? (Y or N) [N]: ") {
+			return
+		}
+	}
+
+	sys.RequestShutdown()
+	cli.holdForShutdown()
+}
+
+// consoleAgrees asks the operator prompt, and reports whether the answer
+// starts with a Y. A Ctrl/Z is No. The line hanging up instead is the end
+// of the console's input, a shutdown without questions: the CLI holds
+// there.
+func (c *Interpreter) consoleAgrees(cli *subprocessCLI, prompt string) bool {
+	reply, ok := c.readTerminal(prompt)
+
+	if !ok && cli.env.SessionHungUp() {
+		cli.holdForShutdown()
+	}
+
+	return ok && strings.HasPrefix(strings.ToUpper(strings.TrimSpace(reply)), "Y")
+}
+
+// holdForShutdown is the console session's DCL once the system is to shut
+// down: what it wrote goes out, and it hands the CPU back for good, its
+// process waiting until the shutdown deletes it, which unwinds the
+// interpreter (handBack's errCLIAborted). It never returns.
+func (cli *subprocessCLI) holdForShutdown() {
+	_ = cli.flush()
+
+	for {
+		cli.handBack(cliYield{kind: yieldHold})
+	}
+}
+
+// ShutDown is a multiuser system's shutdown, from process 1's DCL once
+// RunSystem has returned (see above); operator is the console session,
+// nil or deleted if it has gone. In order: every other session is told
+// (corevms.ShutdownNotice) and deleted; the batch jobs are ended, as
+// single-user govax ends them, the console told how; every other process
+// is deleted; and the console session is deleted last, with no LOGOUT
+// report. Each group is deleted while the system loop steps the machine,
+// so that each session's line hangs up after its output has gone out. An
+// error is the loop's, a system failure.
+func (c *Interpreter) ShutDown(operator *corevms.Environment) error {
+	sys := c.RTL.System
+	sys.RequestShutdown()
+
+	if operator != nil && operator.Deleted {
+		operator = nil
+	}
+
+	sys.NotifySessions(corevms.ShutdownNotice, operator)
+	sys.EndSessions(operator)
+
+	if err := c.runUntil(func() bool { return sys.SessionsLeft(operator) == 0 }); err != nil {
+		return err
+	}
+
+	if requeued, ended, err := sys.EndSessionJobs(); err != nil {
+		c.reportShutdown(operator, "%GOVAX-W-QUEUES, ending the batch jobs: "+err.Error())
+	} else if requeued+ended > 0 {
+		c.reportShutdown(operator, "%"+vmserrors.New(vmserrors.VAX_JOBSENDED, requeued, ended).Error())
+	}
+
+	sys.EndOtherProcesses(operator)
+
+	if err := c.runUntil(func() bool { return sys.ProcessesLeft(operator) == 0 }); err != nil {
+		return err
+	}
+
+	sys.DeleteOthersNow(operator)
+
+	if operator == nil {
+		return nil
+	}
+
+	sys.EndSession(operator)
+
+	if err := c.runUntil(func() bool { return operator.Deleted }); err != nil {
+		return err
+	}
+
+	sys.DeleteNow(operator)
+
+	return nil
+}
+
+// runUntil runs the system loop until done reports true, or for
+// shutdownGrace at most.
+func (c *Interpreter) runUntil(done func() bool) error {
+	if done() {
+		return nil
+	}
+
+	deadline := time.Now().Add(shutdownGrace)
+
+	return c.RunSystem(func() bool { return done() || time.Now().After(deadline) })
+}
+
+// reportShutdown writes text, a line, to the console session's terminal,
+// or, with none, to process 1's output.
+func (c *Interpreter) reportShutdown(operator *corevms.Environment, text string) {
+	if operator != nil {
+		operator.WriteSession(text)
+
+		return
+	}
+
+	c.Printf("%s\n", text)
+}

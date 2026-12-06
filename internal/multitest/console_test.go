@@ -14,7 +14,9 @@ import (
 // (docs/planning/PHASE-145 - the system loop.md, Decision 4): an
 // interactive process on OPA0, a local login, whose DCL starts as any
 // session's does; STARTUP.COM gave OPA0 its device record; it is listed
-// by SHOW USERS; and its LOGOUT ends it, the console's record staying.
+// by SHOW USERS; and its LOGOUT asks to shut the system down (Decision
+// 7): No goes back to the prompt, Yes shuts down, the console session
+// deleted last with no LOGOUT report, the console's record staying.
 func TestConsoleSession(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -33,20 +35,35 @@ func TestConsoleSession(t *testing.T) {
 		`WRITE SYS$OUTPUT F$GETJPI("","TERMINAL")+"|"+F$GETJPI("","MODE")+"|"+F$GETJPI("","PRCNAM")`,
 		`WRITE SYS$OUTPUT F$GETDVI("OPA0:","EXISTS")`,
 		"SHOW USERS/FULL/NOHEADING",
-		"LOGOUT")
+		"LOGOUT",
+		"N",
+		`WRITE SYS$OUTPUT "STILL UP"`,
+		"LOGOUT",
+		"Y")
 
 	if err := s.Run(); err != nil {
 		t.Fatalf("%v\n%s", err, op.Transcript())
 	}
 
+	if !s.C.RTL.System.ShutdownRequested() {
+		t.Fatalf("the operator's LOGOUT, answered Y, asked for no shutdown:\n%s", op.Transcript())
+	}
+
+	if err := s.ShutDown(op); err != nil {
+		t.Fatal(err)
+	}
+
 	got := op.Transcript()
+
+	const question = "$ LOGOUT\nThis will shut down the system and log out 1 user. Shut down? (Y or N) [N]: "
 
 	for _, want := range []string{
 		"\tWelcome to GOVAX 1.1-9999 Emulating OpenVMS 7.1\n",
 		"\nOPA0:|INTERACTIVE|SYSTEM\n",
 		"\nTRUE\n",
 		"SYSTEM   SYSTEM        ",
-		"  SYSTEM       logged out at ",
+		question + "N\n$ WRITE SYS$OUTPUT \"STILL UP\"\nSTILL UP\n",
+		question + "Y\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the console session's transcript has no %q:\n%s", want, got)
@@ -57,8 +74,16 @@ func TestConsoleSession(t *testing.T) {
 		t.Errorf("SHOW USERS listed JOB_CONTROL:\n%s", got)
 	}
 
+	if strings.Contains(got, "logged out at") || strings.HasSuffix(got, "$ ") {
+		t.Errorf("the console session wrote a LOGOUT report, or prompted again, as it shut down:\n%s", got)
+	}
+
+	if !op.Env.Deleted {
+		t.Error("the console session is still there after the shutdown")
+	}
+
 	if term := s.C.RTL.System.Terminal("OPA0"); term != nil {
-		t.Error("OPA0 still has a Terminal after the operator's LOGOUT")
+		t.Error("OPA0 still has a Terminal after the shutdown")
 	}
 
 	if _, ok := s.C.Devices.Find("OPA0"); !ok {

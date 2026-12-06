@@ -282,6 +282,9 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 		stopSignals := installKeySignals(attn)
 		defer stopSignals()
+
+		stopShutdownSignals := catchShutdownSignals(attn.terminate, forceExit)
+		defer stopShutdownSignals()
 	}
 
 	if err := c.Init(minimumVAXMemory); err != nil {
@@ -535,8 +538,9 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 		// endConfirmed is govax's end at a terminal with batch jobs
 		// executing: true unless the user, asked, says No (confirmEnd).
+		// A signal's end asks nothing (attentionStdin's terminate).
 		endConfirmed := func() bool {
-			return attn == nil || !attn.vmsMode || confirmEnd(c, rl, keys, out)
+			return attn == nil || !attn.vmsMode || attn.terminating.Load() || confirmEnd(c, rl, keys, out)
 		}
 
 	session:

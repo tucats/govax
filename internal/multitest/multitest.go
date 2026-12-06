@@ -490,6 +490,13 @@ func (s *System) runSystem() error {
 			return true
 		}
 
+		// A shutdown asked for (the console's LOGOUT, a hang-up of its
+		// line) ends the run, as it ends a multiuser govax's loop; the
+		// test calls ShutDown.
+		if s.C.RTL.System.ShutdownRequested() {
+			return true
+		}
+
 		// Process 1 is parked: the machine is idle when no process is
 		// current or computable.
 		_, current := sched.Current()
@@ -520,6 +527,24 @@ func (s *System) runSystem() error {
 	}
 
 	return failed
+}
+
+// ShutDown shuts the system down as a multiuser govax does once its loop
+// has stopped (dclshell's ShutDown): the other sessions told and
+// deleted, the batch jobs ended, every other process deleted, and the
+// console session, op's (nil for none), deleted last. The System must be
+// in system mode.
+func (s *System) ShutDown(op *Line) error {
+	if !s.system {
+		return fmt.Errorf("multitest: a shutdown is a system mode's (Options.System)")
+	}
+
+	var operator *corevms.Environment
+	if op != nil {
+		operator = op.Env
+	}
+
+	return s.C.ShutDown(operator)
 }
 
 // SystemMode reports whether s runs as a multiuser govax does
