@@ -1,7 +1,6 @@
 # Phase 146 — Multiuser: commands in Go
 
-**Status:** planned 2026-12-05. Survey drafted 2026-12-06, awaiting the
-author's review.
+**Status:** planned 2026-12-05. Survey done and reviewed 2026-12-06.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -230,7 +229,8 @@ while the host program runs (Phase 145, A.2).
 
 # Part B — Decisions
 
-Proposed by the survey (2026-12-06), for the author's review. "D.n" names
+Proposed by the survey (2026-12-06) and reviewed by the author on
+2026-12-06 (see "The review"). "D.n" names
 decision n. "Unconfirmed" marks a rule that no manual or probe settles;
 each becomes a DEVIATIONS.md entry when its subtask lands. "govax's own"
 marks a rule with no VMS counterpart.
@@ -269,10 +269,10 @@ marks a rule with no VMS counterpart.
      multiuser harness test yields on that clock.
 
    Otherwise a session hands back `yieldCommand` (the process stays
-   computable), and process 1 lends the CPU (`lendCPU`). When a Ctrl/Y
-   or Ctrl/C is pending for the process, `Yield` returns an interrupt
-   error instead. The command stops, closes what it opened, and DCL acts
-   on the key as after an interrupted image (D.4; review Question 2).
+   computable), and process 1 lends the CPU (`lendCPU`). A Ctrl/Y or
+   Ctrl/C typed during the command is handled as today: noted, and acted
+   on when the command is done (the review, Question 2). `Yield`'s error
+   result is for a failure of the hand-back itself.
    The yield points go in COPY, APPEND, BACKUP, DIRECTORY, DELETE,
    PURGE, RENAME, SEARCH, DUMP, TYPE, SET FILE and SET SECURITY with
    wildcards, CONVERT, DIFFERENCES, ANALYZE/RMS_FILE, and
@@ -303,16 +303,15 @@ marks a rule with no VMS counterpart.
      running at once. Package-level state that races is made per
      compile.
 
-4. **Ctrl/Y during an offload** (open question 2). Ctrl/Y or Ctrl/C ends
-   the process's wait at once. The command ends as interrupted, and its
-   output files are not written. The goroutine runs on, unobserved: its
-   next `Baton` call returns an error without running anything, so a
-   compile that still needs a file stops soon, and its result is
-   dropped. A compile that needs no more files finishes in the
-   background, using host time but nothing shared. There is no CONTINUE
-   into an interrupted command. On VMS, CONTINUE resumes an interrupted
-   compiler image (unconfirmed for govax; govax's own). The process's
-   deletion is handled the same way.
+4. **Ctrl/Y during an offload** (open question 2; the review). The
+   key does not end the wait. It is noted, as for any DCL command, and
+   acted on when the command is done. The offload's wait tests only the
+   work's end and its requests. The process's deletion is different: it
+   ends the wait. The goroutine then runs on, unobserved. Its next
+   `Baton` call returns an error without running anything, so a compile
+   that still needs a file stops soon, and its result is dropped. A
+   compile that needs no more files finishes in the background, using
+   host time but nothing shared. govax's own.
 
 5. **Session I/O** (A.4; subtask 5).
 
@@ -371,17 +370,18 @@ marks a rule with no VMS counterpart.
    itself, and because whoever sits at the console already controls the
    govax process. govax's own (Question 3).
 
-9. **SPAWN/HOST programs in the loop** (A.7; subtask 9). A `hostJob`
-   records the process that started it. The loop's poll writes a job's
-   whole lines to that process: to its terminal's output queue, as
-   unsolicited output that the line editor redraws a pending read
-   around, when the process is at a terminal; otherwise into its CLI's
-   output, flushed at its next turn. A session's command boundary polls
-   only its own jobs. When the owner is deleted, its programs are killed,
-   as `EndHostJobs` kills them at the end. Single-user govax polls as
-   today. SPAWN/HOST that waits, and EDIT, at the console in multiuser
-   mode run through D.3's offload, the work being the host program, so
-   the others run while the operator edits.
+9. **SPAWN/HOST programs** (A.7; subtask 8; the review). SPAWN/HOST is
+   govax's own, so the simplest behavior that is correct is the rule.
+   A `hostJob` records the process that started it. Each DCL polls only
+   its own jobs, at its command boundaries and before each prompt, as
+   today, so a program's output appears at the owner's next command,
+   through the owner's own output. The system loop no longer writes host
+   output through process 1's Shell; it raises nothing but the wake-up it
+   raises now. When the owner is deleted, its programs are killed, as
+   `EndHostJobs` kills them at the end. Single-user govax is unchanged.
+   SPAWN/HOST that waits, and EDIT, at the console still stop the
+   machine while the host program runs; that is left for Phase 147, with
+   EDIT's pseudo-terminal (the review, Question 6).
 
 10. **Fairness** (subtask 10). A harness test with two lines: user A
     runs a long COPY (yields, on the instruction-count clock) and then a
@@ -396,9 +396,10 @@ marks a rule with no VMS counterpart.
 1. **The threshold.** The slice, `vax.command.slice`, defaults to 20 ms
    and is adjustable for slow hosts. Measurement flags anything over
    5 ms on this machine (D.1).
-2. **Ctrl/Y in an offloaded compile.** It ends the command at once. The
-   computation is abandoned, and stops at its next file request or at
-   its end. There is no CONTINUE (D.4).
+2. **Ctrl/Y in an offloaded compile.** It waits for the command to
+   end, as Ctrl/Y does for every DCL command today. Only the process's
+   deletion abandons the computation, which stops at its next file
+   request or at its end (D.4).
 3. **Which machine commands are harmless.** The SHOW commands, TIME, and
    F$CONFIG are open. PRINT (which reads any memory), SET DEBUG,
    SET RADIX, and SET EDITOR are the operator's. SET VERBOSE becomes per
@@ -432,27 +433,44 @@ marks a rule with no VMS counterpart.
    rather than stopping the machine. Is this wanted in this phase, or
    left for Phase 147 with EDIT's pseudo-terminal?
 
+## The review (2026-12-06)
+
+The author's answers:
+
+1. **The slice**: `vax.command.slice`, 20 ms by default, and the 5 ms
+   bar, as proposed (D.1).
+2. **Ctrl/Y** waits for a long command to end, as today. Neither a
+   yield point nor an offload acts on it (D.2, D.4).
+3. **The operator** is the console session, and only it, to start with
+   (D.8).
+4. **PRINT and SET RADIX** are the operator's (D.7).
+5. **Host output** keeps today's behavior, appearing at the owner's
+   next command. SPAWN/HOST has no VMS counterpart, so the simplest
+   behavior to implement is the right one (D.9).
+6. **SPAWN/HOST and EDIT at the console** go on stopping the machine
+   until Phase 147 (D.9).
+
 ## Subtasks
 
-Rewritten by the survey (2026-12-06), for the author's review. "D.n" is
-Part B's decision n. Each is one commit, tested, with the docs it
-touches.
+Rewritten by the survey (2026-12-06) and confirmed by the review
+(2026-12-06). "D.n" is Part B's decision n. Each is one commit, tested,
+with the docs it touches.
 
 1. **Survey.** Read the command dispatch, the yields of `subcli.go`, and
    the system loop. Settle the open questions. Rewrite the requirements
-   as decisions. The author reviews the result.
+   as decisions. The author reviews the result. (done 2026-12-06)
 2. **Measure** (D.1). Each command of Phase 141's A.5 table, first two
    rows, on large inputs, timed on this machine. The table goes in this
    doc, with the commands over 5 ms marked.
 3. **`vax.command.slice` and `Context.Yield`** (D.1, D.2). The key, its
-   validator and HELP; the hook and its rules on both clocks; the
-   interrupt; the yield points in the commands that subtask 2 names; the
-   files closed on deletion during a yield. Tests: a yield in the middle
-   of a large COPY with another user's command completing meanwhile; a
-   Ctrl/Y at a yield; every oracle unchanged.
+   validator and HELP; the hook and its rules on both clocks; the yield
+   points in the commands that subtask 2 names; the files closed on
+   deletion during a yield. Tests: a yield in the middle of a large COPY
+   with another user's command completing meanwhile; a Ctrl/Y during a
+   long COPY acted on after it; every oracle unchanged.
 4. **Offloading** (D.3, D.4). `yieldOffload`, `Offload`, and `Baton`;
    PL/I first, then FORTRAN, then the others that subtask 2 names; Ctrl/Y
-   and deletion during an offload; `-race` with two compiles at once; an
+   (acted on after the compile) and deletion during an offload; `-race` with two compiles at once; an
    offloaded compile that INCLUDEs a file, read through the baton while
    another process runs.
 5. **Session I/O** (D.5). `ReadReply` and the screen size through the
@@ -461,13 +479,13 @@ touches.
    message; SET VERBOSE per session; a test of each gate for the
    operator and for an ordinary user.
 7. **The host** (D.6). The forced gate; EDIT's gate; the remote refusals.
-8. **SPAWN/HOST programs in the loop** (D.9). Jobs with owners; output to
-   the owner's terminal; killed with their owner; the waiting forms and
-   EDIT at the console through the offload.
+8. **SPAWN/HOST programs** (D.9). Jobs with owners, each DCL polling
+   its own; no host output through process 1's Shell in the loop;
+   programs killed with their owner.
 9. **The fairness test** (D.10).
 10. **Documents.** USERS-GUIDE.md (which commands an ordinary user may
-    give in multiuser mode, and why; `vax.command.slice` and slow hosts;
-    Ctrl/Y in a long command), HELP CONFIGURATION KEYS,
+    give in multiuser mode, and why; `vax.command.slice` and slow hosts),
+    HELP CONFIGURATION KEYS,
     VAX-VMS-INTERNALS.md (yields and offloading), DEVIATIONS.md for what
     is unconfirmed, PLAN.md's summary. Each follows
     `docs/planning/STYLE-GUIDE.md`.
@@ -482,7 +500,8 @@ EDITOR's gate is in subtask 6.
   command completing meanwhile.
 - An offloaded compile that INCLUDEs a file, with the file read through
   the baton while another process runs.
-- Ctrl/Y at a yield point and during an offload.
+- Ctrl/Y during a long COPY and during an offload, acted on after the
+  command; a process deleted during an offload.
 - Each gate of the audit, for the operator and for an ordinary user.
 - Every existing oracle unchanged on the instruction-count clock.
 - `go test -race` on every package that offloads.
@@ -497,8 +516,7 @@ progress log. A behavior is not marked verified until the author reports
 it.
 
 - Responsiveness as a person sees it: typing commands in one session while another runs a long compile or COPY.
-- Ctrl/Y at the console during a long COPY and during a compile.
-- EDIT and SPAWN/HOST at the console while another session runs (if D.9's waiting forms are kept).
+- The operator's commands refused in a second session, and accepted at the console.
 
 ## Out of scope
 
@@ -508,8 +526,8 @@ it.
 
 ## Where things stand
 
-Subtask 1, the survey, is drafted (2026-12-06) and awaits the author's
-review of Part B and the six questions. Next: the review, then subtask 2.
+Subtask 1, the survey, is done and reviewed (2026-12-06). Next: subtask
+2, the measurements.
 
 ## Progress log
 
@@ -531,3 +549,10 @@ review of Part B and the six questions. Next: the review, then subtask 2.
   request, the time slice is a configuration key (`vax.command.slice`),
   with a default that suits this fast machine and room for slower hosts
   (D.1).
+- **2026-12-06** — The author reviewed the survey. The slice and the
+  5 ms bar stand. Ctrl/Y waits for a long command to end, as today, so
+  D.2 and D.4 no longer act on it at a yield or in an offload. The
+  console session is the only operator. PRINT and SET RADIX are the
+  operator's. SPAWN/HOST/NOWAIT output keeps appearing at the owner's
+  next command, each DCL polling only its own jobs. SPAWN/HOST and EDIT
+  at the console are left for Phase 147. Subtask 1 done.
