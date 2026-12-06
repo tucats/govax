@@ -1,0 +1,28 @@
+$ show users
+      OpenVMS User Processes at  5-DEC-2026 22:08:01.92
+    Total number of users = 1,  number of processes = 1
+
+ Username     Interactive  Subprocess   Batch
+ SYSTEM            1
+$ dism dua1
+$ logout/full
+  SYSTEM       logged out at  5-DEC-2026 22:08:14.29
+
+  Accounting information:
+  Buffered I/O count:             737         Peak working set size:     509
+  Direct I/O count:               102         Peak page file size:      5190
+  Page faults:                   7422         Mounted volumes:             1
+  Charged CPU time:           0 00:00:00.24   Elapsed time:     0 00:06:05.93
+
+        Welcome to OpenVMS (TM) VAX Operating System, Version V7.1    
+
+Username: system
+Password: 
+%LICENSE-I-NOLICENSE, no license is active for this software product
+%LOGIN-S-LOGOPRCON, login allowed from OPA0:
+        Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+    Last interactive login on Saturday,  5-DEC-2026 22:02
+    Last non-interactive login on Saturday,  5-DEC-2026 22:07
+$ logout
+  SYSTEM       logged out at  5-DEC-2026 22:08:24.65
+

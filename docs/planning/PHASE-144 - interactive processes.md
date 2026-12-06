@@ -372,6 +372,76 @@ until the scripts are done, which is what Phase 145's system loop replaces.
 Phase 143 gave driven virtual lines (`DrivenVirtualLine`), whose keys are
 edited by the Terminal, and whose output can be taken as a transcript.
 
+## A.12 What the probe found (subtask 2)
+
+The probe (`testdata/usr144`, README.md) ran at the console of the
+author's VAX (OpenVMS V7.1) on 2026-12-05; its log is
+`vax/usr144.log`, and `vax/terminal.log` holds SHOW USERS, LOGOUT/FULL,
+and a fresh login. The status hex in the log is meaningless
+(`%X7FFEC964`; Phase 139 found why), but the message text after it is
+right. The SET PROCESS/NAME cases show `%CLI-S-NORMAL` for every status
+because the CALL that prints it resets `$STATUS`; their messages are
+what count.
+
+- **SHOW USERS** (cases U01–U18 and the terminal log). The heading is
+  `      OpenVMS User Processes at  5-DEC-2026 22:07:47.67`, then `    Total
+  number of users = 1,  number of processes = 1`, a blank line, and the
+  column line ` Username     Interactive  Subprocess   Batch`. A count of 0
+  is left blank, and a kind that a qualifier leaves out is `-`.
+  Detached processes, the system's, are never counted. `/INTERACTIVE`
+  counted the subprocess too (2 processes), while `/SUBPROCESS` and
+  `/BATCH` count only their own kind. `/NOINTERACTIVE/NOSUBPROCESS` adds
+  `Network` and `Detached` to the column line. `/NETWORK`, with no
+  network users, shows the two heading lines and nothing else.
+  `/NOHEADING` shows the user lines alone. A name, a prefix (`SYS`),
+  and wildcards (`S%S*`) all match. No match gives `%SHOW-I-NOSUCHUSER,
+  no processes found for user NOBODY` (status %X1078802B). `/NODE` and
+  `/CLUSTER` change nothing on a single node. `/FULL`'s column line is
+  ` Username Process Name    PID     Terminal`, one line per process,
+  sorted by process name, with `OPA0:`, `(Batch)`, or `(subprocess of
+  00000116)` in the terminal column. The exact spacing is in the log.
+- **The processes** (J01, S03, S04). The console's interactive process
+  has MODE INTERACTIVE, JOBTYPE 3 (LOCAL), CREPRC_FLAGS %X400
+  (`PRC$M_INTER` alone), and TERMINAL `OPA0:`. A subprocess has
+  INTERACTIVE and 3, its master's, and CREPRC_FLAGS %X1000
+  (`PRC$M_CLISPEC`); its rights are its owner's. A batch job's process
+  has BATCH, 2, and %X10. Every detached system process has OTHER and 0.
+  A subprocess spawned with `/INPUT=NL:` has an empty TERMINAL, and SHOW
+  PROCESS shows `Terminal:` with nothing after it; govax gives its
+  owner's terminal. SHOW SYSTEM marks a subprocess `S` and a batch
+  process `B` after the Pages column.
+- **The limit** (J02, J03). `F$GETSYI("IJOBLIM")` is 64, and SET LOGINS
+  with no qualifier writes `%SET-I-INTSET, login interactive limit = 64,
+  current interactive value = 1`.
+- **SET PROCESS/NAME** (N01–N13). An unquoted name is uppercased, and a
+  quoted one keeps its case and spaces. A name taken in the group
+  (another process's, or SWAPPER's) gives `%SET-E-NOTSET, error modifying
+  process name` and `-SYSTEM-F-DUPLNAM, duplicate name`. A name of 16
+  characters, or an empty one, gives NOTSET and `-SYSTEM-F-IVLOGNAM,
+  invalid logical name`. `/NAME` with no value is `%DCL-W-VALREQ`. With
+  a process named, or with `/IDENTIFICATION`, it is `%SET-F-OWNPROC, the
+  NAME qualifier is only valid for your own process`. The name `_OPA0:`
+  is accepted.
+- **The terminals** (D01–D04). The VAX has 32 units, TTA0 to TTD7, four
+  controllers of eight. SHOW DEVICE T lists each as `TTA0:  Online  0`.
+  An idle unit has no owner PID, a reference count of 0, AVL true, ALL
+  false, owner UIC [SYSTEM], DEVTYPE 0 (unknown) with a buffer size of
+  80, DEVCHAR %X0C040007, DEVDEPEND %X180012A0, and DEVDEPEND2
+  %X00001002. The console OPA0: has its process's PID, a reference count
+  of 2, and type VT100. It shows under SHOW PROCESS's "Devices allocated"
+  though its ALL is false: that list is the devices the process owns.
+  SHOW DEVICE/FULL OPA0:'s text is in the log. D04 found no idle unit,
+  because an idle unit's PID is "" and not 00000000, so no idle unit's
+  /FULL text was captured.
+- **The login and logout** (terminal log). As A.2, with one more rule:
+  the last-login line pads a one-digit day with a space (`Saturday,
+  5-DEC-2026 22:02`), where govax writes `05-DEC`. LOGOUT/FULL at a
+  terminal writes the accounting block as a batch job's does (`Peak page
+  file size`).
+- **The end of the run.** The run's DELETE/QUEUE failed (QUENOTSTOP),
+  because STOP/QUEUE/NEXT had not yet stopped the queue. `USR144_Q` may
+  be left on the VAX (README.md).
+
 # Part B — Decisions
 
 Reviewed by the author on 2026-12-05 (see "The review"). "D.n", here
@@ -415,16 +485,20 @@ rule that rests on a manual's example and no probe.
    without one is offline to `$ASSIGN`, as Phase 141 decided. A login takes
    the lowest unit whose name has no Terminal and is not the console's.
    While the classic console is TTA0, the harness boots it as OPA0, as
-   Phase 145 will, so the users' units start at TTA0. SHOW DEVICE's line
-   for an idle unit is the probe's to record (D.17); until then it shows
-   the unit "Online" with no owner (unconfirmed).
+   Phase 145 will, so the users' units start at TTA0. An idle unit's
+   record is the probe's (A.12): SHOW DEVICE shows it `Online`, with no
+   owner, a reference count of 0, DEVTYPE 0, a buffer size of 80, and
+   VMS's DEVCHAR, DEVDEPEND, and DEVDEPEND2. A session's unit takes its
+   Terminal's characteristics and type at login, its owner PID is the
+   session's master, and its reference count counts the channels.
 
 3. **The session's DCL start** (A.1, A.2, A.5). A LOGINOUT CLI started
    with `CLIStartup.Interactive` does, in order:
 
    - writes SYS$WELCOME (D.4) and the last-login lines
-     (`LastLogin.LastLoginText`), as the probe's console showed them. No
-     SYS$ANNOUNCE: that text precedes the `Username:` prompt, which an SSH
+     (`LastLogin.LastLoginText`), as the probe's console showed them,
+     with a one-digit day padded by a space (A.12), which fixes the line
+     process 1 writes today too. No SYS$ANNOUNCE: that text precedes the `Username:` prompt, which an SSH
      login does not have (Phase 147 may show it as the SSH banner);
    - sets SYS$LOGIN, SYS$LOGIN_DEVICE, SYS$SCRATCH, SYS$DISK, and the
      default directory from the record (`setLoginDirectory`, as
@@ -469,8 +543,9 @@ rule that rests on a manual's example and no probe.
    `System.SetInteractiveLimit(n)` holds the limit, 8 by default as Phase
    141's review set it, until Phase 145 reads `vax.multiuser.maxusers` and
    Phase 150's SET LOGINS/INTERACTIVE changes it; F$GETSYI("IJOBLIM")
-   reports it. The console's login is never refused by the limit (VMS's
-   LOGOPRCON, A.2). Batch jobs keep their own limits and are not refused by
+   reports it (VMS's default is 64, A.12; govax keeps the author's 8).
+   The console's login is never refused by the limit (VMS's LOGOPRCON,
+   A.2). Batch jobs keep their own limits and are not refused by
    MAXJOBS in this phase (unconfirmed whether VMS's job controller holds a
    batch job for it).
 
@@ -503,11 +578,15 @@ rule that rests on a manual's example and no probe.
    The class is the job's, so a subprocess of a session has its master's
    mode and job type, as a subprocess of process 1's job has today. A
    detached process that `$CREPRC` made keeps OTHER and DETACHED. An
-   interactive master's CREPRC_FLAGS include `PRC$M_INTER` (unconfirmed:
-   which other flags VMS's job controller sets; the probe reads the
-   console's, D.17). JPI$_TERMINAL and SHOW PROCESS's `Terminal:` are the
-   unit (`TTA0:`). The terminal is allocated to the session's process, so
-   SHOW PROCESS lists it under "Devices allocated", as VMS's did (A.2). A
+   interactive master's CREPRC_FLAGS are `PRC$M_INTER` alone, %X400
+   (confirmed, A.12). A subprocess's are `PRC$M_CLISPEC`, %X1000, where
+   govax gives 0 today: corrected in subtask 11, a single-user change
+   that the probe confirms. JPI$_TERMINAL and SHOW PROCESS's `Terminal:`
+   are the unit (`TTA0:`). The unit's owner is the session's master, so
+   SHOW PROCESS lists it under "Devices allocated", as VMS's did (A.12).
+   A subprocess's empty TERMINAL (A.12) was seen only for one spawned
+   with `/INPUT=NL:`; govax keeps its owner's terminal, logged as
+   unconfirmed. A
    virtual line is remote because SSH will be; the class is
    `StartInteractive`'s parameter, so a test may log a local one in.
 
@@ -524,8 +603,11 @@ rule that rests on a manual's example and no probe.
     can then name its process, as VMS users often do. govax's SET PROCESS
     has a process-name parameter, /IDENTIFICATION, /PRIVILEGES,
     /PRIORITY, /SUSPEND, and /RESUME, but no /NAME. It is added to
-    `console.dcl` for every DCL, process 1's too; its messages are the
-    probe's (D.17).
+    `console.dcl` for every DCL, process 1's too, with the probe's rules
+    and messages (A.12): an unquoted name uppercased; NOTSET with
+    DUPLNAM, or with IVLOGNAM for an empty name or one over 15
+    characters; VALREQ with no value; and `%SET-F-OWNPROC` with a process
+    name or `/IDENTIFICATION`.
 
 11. **What only process 1 may do** (open question 4). A session's DCL
     refuses `processOneCommands` with VAX_NOTSUBPROC, as a subprocess's
@@ -561,16 +643,18 @@ rule that rests on a manual's example and no probe.
     process's deletion, which hangs up the line by Decision 12. A hang-up
     on the classic console (process 1's terminal) keeps today's behavior.
 
-14. **SHOW USERS** (A.3). `SHOW USERS [username]` with `/BATCH`,
-    `/INTERACTIVE`, `/SUBPROCESS`, `/NETWORK`, `/HEADING`, `/OUTPUT`, and
-    `/NODE` (accepted, the local node), in the form the probe records for
-    VMS 7.1 (D.17); `/FULL` and `/PAGE` are Phase 150's. A user's counts
-    are its jobs' processes by kind: interactive masters, subprocesses,
-    and batch masters. Detached processes that are none of these are not
-    listed (unconfirmed). The username is a prefix with `*` and `%`; none
-    matching gives the probe's informational message. Until the probe
-    runs, the Dictionary's 7.3-1 layout, without its Node column, is
-    used.
+14. **SHOW USERS** (A.3, A.12). `SHOW USERS [username]` with `/BATCH`,
+    `/INTERACTIVE`, `/SUBPROCESS`, `/NETWORK`, `/HEADING`, `/OUTPUT`,
+    `/NODE` and `/CLUSTER` (accepted, the local node), and `/FULL`, in
+    the probe's form, byte for byte (A.12). `/FULL` moves here from Phase
+    150, since the probe captured it. `/PAGE` stays Phase 150's. A user's
+    counts are its processes by kind: interactive masters, subprocesses,
+    and batch masters. Detached processes are never listed (confirmed).
+    The rules for the qualifiers, a blank for 0 and `-` for a kind left
+    out, the extra columns of `/NOINTERACTIVE/NOSUBPROCESS`, and
+    `/INTERACTIVE` counting subprocesses, are the probe's. Whether
+    `/INTERACTIVE` counts every subprocess, or only those of interactive
+    jobs, is unconfirmed: govax counts those of interactive jobs.
 
 15. **The test harness, `internal/multitest`** (A.11). A package whose
     `New(t, Options)` boots a console with process 1 on OPA0, a
@@ -586,9 +670,10 @@ rule that rests on a manual's example and no probe.
     it received. The harness's tests run under `go test -race`.
 
 16. **Single-user govax** keeps every oracle as it is. The changes that
-    reach it are D.5 (a subprocess's SET PROMPT) and D.7's restructuring
-    of HandleAttention, whose single-console behavior the existing Ctrl/Y
-    tests hold.
+    reach it are D.5 (a subprocess's SET PROMPT), D.3's padded day in the
+    last-login line, D.9's subprocess CREPRC_FLAGS, SET PROCESS/NAME and
+    SHOW USERS (new commands), and D.7's restructuring of HandleAttention,
+    whose single-console behavior the existing Ctrl/Y tests hold.
 
 17. **The probe** (A.2, D.2, D.9, D.10, D.14). One console session on
     the author's VAX, early, as subtask 2, so that the phase can go on
@@ -650,9 +735,11 @@ hands-on checks.
    145's configuration keys exist. Settle the open questions. Rewrite the
    requirements as decisions, with unconfirmed rules marked. The author
    reviews the result. (done 2026-12-05)
-2. **Probe** (D.17). The procedure and README in `testdata/usr144`, for one console session on the author's VAX; the
+2. **Probe** (D.17). The procedure and README in `testdata/usr144`, for
+   one console session on the author's VAX; the
    author runs it and returns the log. Its findings are written into D.2,
-   D.9, D.10, and D.14 before the subtasks that use them.
+   D.9, D.10, and D.14 before the subtasks that use them. (done
+   2026-12-05)
 3. **The test harness** (D.15). `internal/multitest`: process 1 on OPA0,
    driven virtual lines, scripts fed when the machine is idle,
    `LendUntil`, an instruction budget, and a transcript per line. Its own
@@ -686,7 +773,8 @@ hands-on checks.
     F$MODE, JPI$_JOBTYPE, `PRC$M_INTER`, JPI$_TERMINAL, and the terminal
     allocated; SET PROCESS/NAME in `console.dcl`, HELP, and a test of a
     LOGIN.COM that renames its session.
-12. **SHOW USERS** (D.14), in the probe's form, in `console.dcl` and HELP.
+12. **SHOW USERS** (D.14), with `/FULL`, in the probe's form, in
+    `console.dcl` and HELP, held to the probe's log by an oracle test.
 13. **Documents.** VAX-VMS-INTERNALS.md (interactive jobs), USERS-GUIDE.md
     (SHOW USERS, SET PROCESS/NAME, LOGOUT at a remote terminal), HELP, and
     DEVIATIONS.md for each unconfirmed rule. Each follows
@@ -746,13 +834,13 @@ it.
 
 - The SSH connection and the password check (Phase 147).
 - The system loop and the console as a session (Phase 145).
-- SHOW USERS/FULL and broadcasts to a user's terminal (Phase 150).
+- SHOW USERS/PAGE and broadcasts to a user's terminal (Phase 150).
 
 ## Where things stand
 
-Subtask 1 is done and reviewed. Subtask 2's probe is written and
-rehearsed on govax (`testdata/usr144`, README.md); it waits for the
-author's run on the VAX. After it, the phase can go on unattended.
+Subtasks 1 and 2 are done: the survey is reviewed, and the probe has run
+on the author's VAX (A.12). Nothing else waits on the author but the
+hands-on checks. Next: subtask 3, the test harness.
 
 ## Progress log
 
@@ -798,3 +886,13 @@ author's run on the VAX. After it, the phase can go on unattended.
   `%SYSTEM-W-NOSUCHDEV` but leaves `$STATUS` at `%X00030001`; and it
   cannot find a terminal by the full name `F$DEVICE` returns
   (`_GOVAX$TTA0:`). The probe waits for the author's run.
+- **2026-12-05** — Subtask 2 done: the author ran the probe
+  (`testdata/usr144/vax`). What it settles is A.12, and D.2, D.6, D.9,
+  D.10, and D.14 now cite it. SHOW USERS/FULL comes into this phase
+  from Phase 150, since the probe captured it. Two single-user
+  corrections follow from it: the last-login line's day is padded with a
+  space, not a zero (D.3, subtask 5), and a subprocess's CREPRC_FLAGS
+  are %X1000 (D.9, subtask 11). The run's DELETE/QUEUE failed
+  (QUENOTSTOP), so `USR144_Q` may be left on the VAX. USR144.COM now
+  waits for the queue to stop before deleting it, and finds an idle unit
+  by its empty PID, for a later run.

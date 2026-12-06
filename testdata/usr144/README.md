@@ -29,7 +29,7 @@ a fresh login at the console.
 | `usr144s.com` | The subprocess case S03 spawns: its own view of itself |
 | `usr144b.com` | The batch job case S02 submits: a WAIT, so that SHOW USERS has a batch user |
 | `exchange.cmd`, `copyout.cmd` | The govax console scripts that build the exchange volume and bring the log back |
-| `vax/` | VMS 7.1's answers, once run: `usr144.log`, and `terminal.log` (the terminal's text, step 5) |
+| `vax/` | VMS 7.1's answers: `usr144.log`, and `terminal.log` (the terminal's text, step 5), from the run of 2026-12-05 |
 
 Each case in the log starts with a `#### CASE id: title` line, then its
 command (the procedure runs with SET VERIFY), what it wrote, and a
@@ -105,6 +105,26 @@ If a run stops partway, delete what it left before running it again:
 `USR144_J` if SHOW QUEUE USR144_Q lists it, then `STOP/QUEUE/NEXT
 USR144_Q` and `DELETE/QUEUE USR144_Q`. If the process's name is not
 SYSTEM, `SET PROCESS/NAME=SYSTEM`.
+
+## The run of 2026-12-05
+
+The author ran the probe on 2026-12-05. The phase doc's A.12 says what it
+settled. Two flaws in that run's USR144.COM have since been fixed, for
+any later run:
+
+- Its DELETE/QUEUE failed with QUENOTSTOP, because STOP/QUEUE/NEXT had
+  not yet stopped the queue, so `USR144_Q` was left on the VAX. Delete it
+  by hand: `STOP/QUEUE/NEXT USR144_Q`, wait until SHOW QUEUE USR144_Q
+  shows it stopped, then `DELETE/QUEUE USR144_Q`. USR144.COM now waits
+  for the queue to stop.
+- Case D04 found no idle unit, because an idle unit's `$GETDVI` PID is
+  "", not 00000000. It now looks for an empty PID.
+
+The status hex in the log is always `%X7FFEC964`, because `$STATUS` is a
+string symbol on VMS (Phase 139). The message text after it is right.
+The SET PROCESS/NAME cases print the status from a CALLed subroutine,
+which the CALL resets to `%CLI-S-NORMAL`, so their messages are what
+count.
 
 ## The rehearsal
 
