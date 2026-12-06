@@ -1070,12 +1070,16 @@ as two `#X` lines (`c` ended by Ctrl/U, then `d` ended by Return: a
 `IO$_TTYREADALL` read with no mask ends at a control key), and every
 later case kept in step. The log, both runs, is
 `testdata/tt143/vax/tt143.raw`. A first look at its findings, to be
-settled by the oracle test: Ctrl/V before Ctrl/D ended the line with
-`^D` echoed; no key after an escape sequence that is no editing key (PF1,
-`CSI 31~`, F12) was echoed on that line, though the line DCL got had
-them; Ctrl/U and Ctrl/R redraw with CR and `ESC [K` and not the prompt;
-`IO$M_ESCAPE` with a bad sequence ended with status `%X003C`
-(SS$_BADESCAPE) and the sequence's bytes as the terminator; Ctrl/V
-before Ctrl/U in a program's read erased the line anyway; a write during
-a started read waited for its end (E=0), a breakthrough write did not
-(E=1) and the line wasn't redrawn after it.
+settled by the oracle test (read with a tool that keeps NUL bytes: VMS
+writes one before DCL's `$ `, and awk cuts its lines there): Ctrl/V
+before Ctrl/D echoed the byte itself and ended the line without it
+(Decision 17's terminator); Ctrl/V before Ctrl/H was dropped, and before
+Ctrl/U still erased; an escape sequence that is no editing key (PF1,
+`CSI 31~`) was dropped and the line shown again on a new line (CR LF,
+prompt, line); Ctrl/U and Ctrl/R redraw in place with CR, `ESC [K`, CR,
+then the prompt and the line; insert mode rewrites the line's tail, then
+`ESC [K` and backspaces to the cursor; `IO$M_ESCAPE` with line editing
+on took Left as an editing key, and a bad sequence ended the read with
+`%X003C` (SS$_BADESCAPE), the sequence's bytes the terminator; a write
+during a started read waited for its end (E=0); a breakthrough write did
+not (E=1), and the line wasn't shown again after it.
