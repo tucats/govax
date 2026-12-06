@@ -191,8 +191,10 @@ type drivenState struct {
 	// next line read is end of file, as at the console's prompt.
 	eofNext bool
 
-	// hung is set when the line has hung up.
-	hung bool
+	// hung is set when the line has hung up; closing when the session on
+	// it is over, and the line is to hang up once its output has gone
+	// (closeLine).
+	hung, closing bool
 
 	// keyed is set when a key went to the editor of keyedFor, the armed
 	// read, or a write interrupted it: a timed read's time starts again

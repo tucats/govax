@@ -768,7 +768,7 @@ hands-on checks.
 8. **Limits** (D.6). `SetInteractiveLimit`, F$GETSYI("IJOBLIM"), and each
    refusal with its message and a test. (done 2026-12-05)
 9. **Logout** (D.12). The job controller's part of the session's end: the
-   Terminal out of the table, the unit deallocated, the line hung up.
+   Terminal out of the table, the unit deallocated, the line hung up. (done 2026-12-05)
 10. **Hang-up** (D.13). The ASTs with SS$_HANGUP, `$QIO`s completed with
     SS$_HANGUP, the tree deleted with SS$_HANGUP; STOP/ID hanging up the
     line.
@@ -842,13 +842,14 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 8 are done: the survey is reviewed, the probe has run on
+Subtasks 1 to 9 are done: the survey is reviewed, the probe has run on
 the author's VAX (A.12), `internal/multitest` logs users in at terminals
 of their own, and `StartInteractive` takes a unit, names the process,
 and shares the job controller's path with batch jobs, and a session's DCL
 starts, reads its terminal, and takes its interrupt keys as VMS's does.
-Logins are held to the limits. Nothing else waits on the author but the
-hands-on checks. Next: subtask 9, logout.
+Logins are held to the limits, and a session's end frees its unit and
+hangs up its line. Nothing else waits on the author but the hands-on
+checks. Next: subtask 10, hang-up.
 
 ## Progress log
 
@@ -1009,3 +1010,16 @@ hands-on checks. Next: subtask 9, logout.
   `F$GETSYI("IJOBLIM")` (SYI$_IJOBLIM) reports `InteractiveLimit`, 8 in
   single-user govax. Tests: each refusal, and a login after the S0 pool
   is full (NOSLOT, its unit idle again).
+- **2026-12-05** — Subtask 9 done. `StartInteractive` notes the session's
+  terminal on its master (`Environment.session`); when the master is
+  deleted, however it ends, `completeInteractive` (after
+  `completeBatchJob` in the deletion) takes the Terminal out of the
+  table, gives its unit the idle record again (no owner, type 0), and
+  closes the line (`drivenState.closeLine`): the hang-up waits for the
+  output queue to drain, so LOGOUT's report reaches the line first. The
+  unit is free for the next login at once. LOGOUT and LOGOUT/FULL write
+  the reports VMS 7.1's console showed (the layout held by a pattern,
+  the counts being govax's). A session's master stopped from the
+  console (STOP/IDENTIFICATION) takes its subprocess with it, frees the
+  unit, and hangs up the line with no report. Tests: `TestLogout`,
+  `TestStopSession`.

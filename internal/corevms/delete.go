@@ -97,6 +97,7 @@ func (sys *System) DeleteProcess(env *Environment) {
 	// table, so that a requeued job's next run (STOP/QUEUE/REQUEUE), which
 	// it may start at once, can take the name BATCH_n again.
 	sys.completeBatchJob(env)
+	sys.completeInteractive(env)
 
 	// Every service now finds the process gone. Its memory goes now, or,
 	// if the CPU is still running in it, once the CPU leaves it.

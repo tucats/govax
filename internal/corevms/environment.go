@@ -285,6 +285,12 @@ type Environment struct {
 	batch    *batchRun
 	batchLog string
 
+	// session is the terminal an interactive login's master logged in
+	// on (interactive.go), nil for any other process: when the process is
+	// deleted, the job controller frees the unit and hangs up the line
+	// (completeInteractive).
+	session *Terminal
+
 	// awaitingTerminal is set while the process has given its job's
 	// terminal away (a waiting SPAWN, or ATTACH) and waits for it to come
 	// back; attachWait while that wait is an ATTACH's (attach.go).

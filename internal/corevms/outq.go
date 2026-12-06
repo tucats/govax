@@ -323,11 +323,31 @@ func (d *drivenState) drain() {
 	d.changed.Broadcast()
 
 	wake := d.relieved()
+	hangUp := d.closing && len(d.pending) == 0 && !d.hung
 
 	d.mu.Unlock()
 
 	if wake != nil {
 		wake()
+	}
+
+	if hangUp {
+		d.t.line.HangUp()
+	}
+}
+
+// closeLine hangs up the line once the output queue has drained: at
+// once if it is empty, else when the drain empties it (a queue Ctrl/S
+// holds waits for Ctrl/Q). The session that wrote it is over
+// (completeInteractive). The machine's.
+func (d *drivenState) closeLine() {
+	d.mu.Lock()
+	d.closing = true
+	now := !d.draining && len(d.pending) == 0 && !d.hung
+	d.mu.Unlock()
+
+	if now {
+		d.t.line.HangUp()
 	}
 }
 

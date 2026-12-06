@@ -260,6 +260,8 @@ func (sys *System) StartInteractive(line Line, l *Login) (*Environment, error) {
 		rec.PID = child.Process.PID
 	}
 
+	child.session = t
+
 	r := l.Record
 	child.Startup.CLI = &CLIStartup{Login: true, Interactive: &InteractiveLogin{
 		LGICMD: r.LGICMD, Device: r.Device, Directory: r.Directory,
@@ -288,6 +290,32 @@ func (env *Environment) startLogin(req CreateRequest, l *Login) (*Environment, u
 	p.CreateFlags = req.Flags
 
 	return child, ssNormal
+}
+
+// completeInteractive is the job controller's part of an interactive
+// login's master's deletion, however it ends (its LOGOUT, a STOP, a
+// hang-up; docs/planning/PHASE-144 - interactive processes.md, Decision
+// 12): the terminal leaves the System's table, its unit is idle again,
+// free for the next login at once, and the line hangs up once what the
+// session wrote (LOGOUT's report) has gone out, so the connection
+// closes. VMS keeps a dial-up line unavailable for 2 seconds after a
+// logout; govax doesn't.
+func (sys *System) completeInteractive(env *Environment) {
+	t := env.session
+	if t == nil {
+		return
+	}
+
+	env.session = nil
+	sys.removeTerminal(t)
+
+	if t.drv != nil {
+		t.drv.closeLine()
+
+		return
+	}
+
+	t.HangUp()
 }
 
 // removeTerminal takes t out of the System's table, and gives its unit's
