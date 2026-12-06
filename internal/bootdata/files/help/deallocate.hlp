@@ -28,7 +28,7 @@
 /ALL
 
    Deallocates every device your process allocated that isn't in use.
-   It takes no device name.
+   It takes no device name (%DCL-W-MAXPARM).
 
 2 Examples
 

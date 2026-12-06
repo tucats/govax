@@ -88,7 +88,7 @@ func TestRAMDisk(t *testing.T) {
 
 		// Refusals: mounted already, an MD unit not defined, the wrong
 		// label on a later mount (and the volume left unmounted).
-		{"MOUNT MDA0:", "%SYSTEM-F-DEVMOUNT, Device MDA0 already mounted"},
+		{"MOUNT MDA0:", "%MOUNT-F-DEVMOUNT, device is already mounted"},
 		{"MOUNT MDA7: X", "%SYSTEM-W-NOSUCHDEV, no such device available"},
 		{"MOUNT MDA", "%SYSTEM-W-NOSUCHDEV, no such device available"},
 		{"DISMOUNT MDA0:", ""},

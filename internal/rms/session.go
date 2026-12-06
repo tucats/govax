@@ -29,8 +29,7 @@ type NotMountedError struct {
 	// Refused is 0 when nothing is mounted on Device, or the status that
 	// keeps the session's process off the volume mounted there
 	// (Session.VolumeReach): SS$_DEVALLOC for another job's private
-	// volume, SS$_DEVNOTMOUNT for a group or shared volume not mounted
-	// for it.
+	// volume.
 	Refused uint32
 }
 

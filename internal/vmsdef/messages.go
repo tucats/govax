@@ -263,6 +263,7 @@ var otherFacilities = map[uint32]string{
 	DIFFFacility: "DIFF",
 	CDUFacility:  "CDU",
 	103:          "COPY",
+	114:          "MOUNT",  // testdata/vol148: %MOUNT-F-DEVALLOC, %X10720844
 	113:          "APPEND", // testdata/sel139's round 2, C.5
 	119:          "SET",
 	120:          "SHOW",

@@ -47,15 +47,26 @@
    A device that already has a volume mounted must be dismounted before
    another can be mounted on it.
 
-   MOUNT says who the volume is for.  /SYSTEM makes it known to every
-   process, and needs the SYSNAM privilege.  /GROUP makes it known to
-   the processes of your UIC group, and needs GRPNAM.  /SHARE makes it
-   shareable: another user's MOUNT/SHARE of the same device mounts it
-   for that user's job too.  With none of them, a multiuser govax
-   mounts a private volume, for your job alone: its device is allocated
-   to the job, and another user's MOUNT of it fails with
-   %SYSTEM-W-DEVALLOC.  A single-user session's MOUNT is /SYSTEM unless
-   you say otherwise, and /NOSHARE makes a private volume there too.
+   MOUNT says how the volume is mounted.  /SYSTEM mounts it for the
+   system, and needs the SYSNAM privilege.  /GROUP mounts it for your
+   UIC group, and needs GRPNAM.  /SHARE makes it shareable: another
+   job's MOUNT/SHARE of the same device mounts it for that job too.
+   With none of them, a multiuser govax mounts a private volume, for
+   your job alone: its device is allocated to the job, and another
+   job's MOUNT of it fails with %MOUNT-F-DEVALLOC.  A single-user
+   session's MOUNT is /SYSTEM unless you say otherwise, and /NOSHARE
+   makes a private volume there too.
+
+   Only a private volume is kept from other jobs: a file on it is
+   "device not ready, not mounted, or unavailable" (RMS$_DNR) to them,
+   unless they have the SHARE privilege.  A volume of any other kind
+   can be used by any process its protection allows, whether that
+   process's job mounted it or not.
+
+   Each MOUNT is counted: SHOW DEVICE's mount count is the number of
+   mounts the volume has, the /SYSTEM or /GROUP mount and every job's
+   MOUNT/SHARE.  The volume stays mounted until the last of them is
+   dismounted.
 
    A container file is a host file, so when the configuration key
    vax.sysprv.host is true (as it is in a multiuser govax), MOUNT of one
@@ -118,11 +129,13 @@
       /[NO]SHARE
 
    /SHARE makes the volume shareable among jobs.  If the device already
-   has a shareable volume mounted, your job joins it instead, and the
-   other qualifiers are ignored; the second parameter, if given, must
-   be the volume's label or its container file
-   (%MOUNT-F-INCVOLLABEL).  The volume stays mounted until the last job
-   that mounted it dismounts it.
+   has a volume mounted that isn't private (shared, /GROUP, or
+   /SYSTEM), your job mounts it too instead, adding one to its mount
+   count, and the other qualifiers are ignored; the second parameter,
+   if given, must be the volume's label or its container file
+   (%MOUNT-F-DEVMOUNT otherwise).  Your job may mount it more than
+   once, and each mount needs its own DISMOUNT.  A shared volume stays
+   mounted until the last of its mounts is dismounted.
 
    /NOSHARE makes a private volume, the default in a multiuser govax.
 

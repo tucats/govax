@@ -61,7 +61,7 @@ var dviItemsByName = map[string]dviItemFunc{
 	// Ownership and use.
 	"DVI$_PID":       func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.deviceOwner(d).pid) },
 	"DVI$_OWNUIC":    func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.deviceOwner(d).uic) },
-	"DVI$_REFCNT":    dviLong(func(d *iodev.Device) uint32 { return d.RefCnt }),
+	"DVI$_REFCNT":    func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.refCount(d)) },
 	"DVI$_ERRCNT":    dviLong(func(d *iodev.Device) uint32 { return d.ErrCnt }),
 	"DVI$_OPCNT":     func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.operationCount(d)) },
 	"DVI$_ACPPID":    dviLong(func(d *iodev.Device) uint32 { return d.ACPPID }),
@@ -93,6 +93,8 @@ var dviItemsByName = map[string]dviItemFunc{
 	"DVI$_SECTORS":   dviLong(func(d *iodev.Device) uint32 { return d.Sectors }),
 	"DVI$_MOUNTCNT":  func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.mountCount(d)) },
 	"DVI$_VOLNAM":    func(env *Environment, d *iodev.Device) itemValue { return itemString(env.volumeInfo(d).label) },
+	"DVI$_LOGVOLNAM": func(env *Environment, d *iodev.Device) itemValue { return itemString(env.logicalVolumeName(d)) },
+	"DVI$_TRANSCNT":  func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.transactionCount(d)) },
 	"DVI$_MAXBLOCK":  func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.volumeInfo(d).maxBlock) },
 	"DVI$_FREEBLOCKS": func(env *Environment, d *iodev.Device) itemValue {
 		return itemLong(env.volumeInfo(d).freeBlocks)
@@ -221,24 +223,17 @@ func unitNumber(d *iodev.Device) uint32 {
 // devChar is d's DEVCHAR, with DEV$M_MNT set while a volume is mounted
 // on it and DEV$M_SWL (software write-locked) when that mount is read
 // only: MOUNT (internal/rms's MountTable) doesn't set them on the record.
-// A mounted volume's DEV$M_SHR follows its kind (docs/planning/PHASE-148
-// - volumes among users.md, Decision 9; unconfirmed): clear for a
-// private volume, whose device is one job's, and set for the others.
+// A mounted volume's device is shareable (DEV$M_SHR), whatever its kind:
+// VMS 7.1 set it for a private volume too (testdata/vol148's M01).
 func (env *Environment) devChar(d *iodev.Device) uint32 {
 	c := d.DevChar
 
 	if env.Mounts != nil {
-		if o, mounted := env.Mounts.Ownership(d.Name); mounted {
-			c |= devMounted
+		if _, mounted := env.Mounts.Ownership(d.Name); mounted {
+			c |= devMounted | devShareable
 
 			if !env.Mounts.Writable(d.Name) {
 				c |= vmsdef.Symbols["DEV$M_SWL"]
-			}
-
-			if o.Kind == rms.MountPrivate {
-				c &^= devShareable
-			} else {
-				c |= devShareable
 			}
 		}
 	}
@@ -246,9 +241,9 @@ func (env *Environment) devChar(d *iodev.Device) uint32 {
 	return c
 }
 
-// mountCount is d's DVI$_MOUNTCNT: the number of jobs that have a shared
-// volume on it mounted, 1 for any other volume, and the device record's
-// (0) with nothing mounted (Decision 9).
+// mountCount is d's DVI$_MOUNTCNT: the volume's mounts (every job's, and
+// a system or group volume's own), and the device record's (0) with
+// nothing mounted (Decision 9, as VMS 7.1 counted: the phase doc's A.9).
 func (env *Environment) mountCount(d *iodev.Device) uint32 {
 	if env.Mounts != nil {
 		if o, mounted := env.Mounts.Ownership(d.Name); mounted {
@@ -257,6 +252,74 @@ func (env *Environment) mountCount(d *iodev.Device) uint32 {
 	}
 
 	return d.MountCount
+}
+
+// refCount is d's DVI$_REFCNT: the channels assigned to it, and, for a
+// disk, one more for a volume mounted on it, one for each file open on
+// the volume (each a channel on VMS), and one for an allocation, as VMS
+// 7.1 counted (testdata/vol148: 2 for a private volume's device, 1 for
+// an allocated device with nothing mounted, 3 for the exchange volume
+// with two files open).
+func (env *Environment) refCount(d *iodev.Device) uint32 {
+	n := d.RefCnt
+	if d.DevClass != iodev.DeviceClassDisk {
+		return n
+	}
+
+	if env.Mounts != nil {
+		if _, mounted := env.Mounts.Lookup(d.Name); mounted {
+			n += 1 + uint32(env.Mounts.OpenFiles(d.Name))
+		}
+	}
+
+	if d.Allocated() {
+		n++
+	}
+
+	return n
+}
+
+// transactionCount is d's DVI$_TRANSCNT: for a mounted volume, one, and
+// one more for each file open on it; 0 with nothing mounted (VMS 7.1's
+// scratch volumes showed 1).
+func (env *Environment) transactionCount(d *iodev.Device) uint32 {
+	if env.Mounts == nil {
+		return 0
+	}
+
+	if _, mounted := env.Mounts.Lookup(d.Name); !mounted {
+		return 0
+	}
+
+	return uint32(1 + env.Mounts.OpenFiles(d.Name))
+}
+
+// logicalVolumeName is d's DVI$_LOGVOLNAM: the DISK$label name MOUNT
+// gave the volume, "" with nothing mounted. VMS 7.1 gave it for a system
+// or group volume to every process, and for a shared or private one only
+// to a job with one mount of it: "" to another job, and "" to a job that
+// had mounted it twice (testdata/vol148's M03, J12, J14, D01). govax
+// follows that rule; why VMS has it is unconfirmed.
+func (env *Environment) logicalVolumeName(d *iodev.Device) string {
+	if env.Mounts == nil {
+		return ""
+	}
+
+	o, mounted := env.Mounts.Ownership(d.Name)
+	if !mounted {
+		return ""
+	}
+
+	label, _ := env.Mounts.VolumeLabel(d.Name)
+	if label = strings.ToUpper(strings.TrimSpace(label)); label == "" {
+		return ""
+	}
+
+	if (o.Kind == rms.MountShared || o.Kind == rms.MountPrivate) && o.MountsBy(env.JobMaster()) != 1 {
+		return ""
+	}
+
+	return "DISK$" + label
 }
 
 // devDepend is d's DEVDEPEND: for a mailbox, the number of messages
@@ -289,6 +352,9 @@ func (env *Environment) acpType(d *iodev.Device) uint32 {
 // owner's UIC (DVI$_OWNUIC).
 type owner struct{ pid, uic uint32 }
 
+// systemUIC is [1,4], SYSTEM's UIC.
+const systemUIC = 0o1<<16 | 0o4
+
 // deviceOwner is d's owner: the device record's, unless it has none and
 // a volume is mounted on it. A volume mounted privately belongs to the
 // process that mounted it, so VMS 7.1 reported the mounting process's
@@ -297,7 +363,21 @@ type owner struct{ pid, uic uint32 }
 // table.
 func (env *Environment) deviceOwner(d *iodev.Device) owner {
 	o := owner{d.PID, d.OwnUIC}
-	if o.pid != 0 || o.uic != 0 || env.Mounts == nil {
+
+	// A disk's owner process is the one it is allocated to: VMS 7.1 gave
+	// none for a deallocated scratch volume's device, nor for a shared
+	// one's (testdata/vol148's M02, D02).
+	if d.DevClass == iodev.DeviceClassDisk && !d.Allocated() && env.Multiuser() {
+		o.pid = 0
+	}
+
+	// A disk with no owner UIC of its own is the system's, [1,4]: VMS
+	// 7.1 gave [SYSTEM] for its scratch volumes' devices, mounted or not.
+	if d.DevClass == iodev.DeviceClassDisk && o.uic == 0 && env.Multiuser() {
+		o.uic = systemUIC
+	}
+
+	if o.pid != 0 || o.uic != 0 || env.Mounts == nil || env.Multiuser() {
 		return o
 	}
 

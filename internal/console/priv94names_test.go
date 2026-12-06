@@ -153,7 +153,8 @@ func TestVolumeCommandPrivileges(t *testing.T) {
 		{"SET PROCESS/PRIVILEGES=SYSNAM", ""},
 		{`MOUNT/NOLOG DUA3 "` + dsk + `"`, ""},
 		{"SET PROCESS/PRIVILEGES=NOSYSNAM", ""},
-		{"DISMOUNT DUA3", nopriv},
+		// VMS 7.1's DISMOUNT/ABORT (testdata/vol148's K08).
+		{"DISMOUNT DUA3", "%SYSTEM-F-NOSYSNAM, operation requires SYSNAM privilege"},
 		{"SET PROCESS/PRIVILEGES=SYSNAM", ""},
 		{"DISMOUNT DUA3", ""},
 	} {

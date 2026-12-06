@@ -279,8 +279,13 @@ func TestServiceSysAllocErrors(t *testing.T) {
 		t.Errorf("other process's device PID = %#x, want it untouched", other.PID)
 	}
 
-	// $ASSIGN also refuses a device allocated to another process.
+	// $ASSIGN also refuses a device allocated to another process, but to
+	// a process with SHARE privilege.
+	env.Process.CurrentPrivileges &^= privilegeBit("SHARE")
 	wantR0(t, callLNM(t, env, serviceSysAssign, a.desc("TTA1"), a.alloc(2)), ssDevAlloc)
+
+	env.Process.CurrentPrivileges |= privilegeBit("SHARE")
+	wantR0(t, callLNM(t, env, serviceSysAssign, a.desc("TTA1"), a.alloc(2)), ssNormal)
 }
 
 func TestServiceSysAllocBufferOverflow(t *testing.T) {

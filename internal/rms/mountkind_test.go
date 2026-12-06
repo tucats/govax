@@ -113,10 +113,6 @@ func TestSharedJoinAndLeave(t *testing.T) {
 		t.Fatalf("Join: %v", err)
 	}
 
-	if err := mt.Join("DUA0", 0x90); !errors.Is(err, ErrJoined) {
-		t.Errorf("second Join by one job: %v, want ErrJoined", err)
-	}
-
 	if err := mt.Join("DUA0", 0); !errors.Is(err, ErrNoJob) {
 		t.Errorf("Join with no job: %v, want ErrNoJob", err)
 	}
@@ -157,27 +153,101 @@ func TestSharedJoinAndLeave(t *testing.T) {
 	}
 }
 
-// TestJoinRefusesOtherKinds checks that only a shared volume can be
-// joined, and that a system or group volume has no job to leave.
-func TestJoinRefusesOtherKinds(t *testing.T) {
-	for _, o := range []Ownership{{Kind: MountSystem}, {Kind: MountGroup, Group: 1}, {Kind: MountPrivate, Job: 0x84}} {
+// TestJoinCountsEachMount checks that a job's second MOUNT/SHARE is a
+// mount of its own (VMS 7.1: testdata/vol148's M03), that Leave takes
+// one away, and that LeaveAll, the end of the job, takes them all.
+func TestJoinCountsEachMount(t *testing.T) {
+	mt := NewMountTable()
+	if err := mt.MountAs("DUA0", newTestVolumeFile(t, "TWICE"), true, Ownership{Kind: MountShared, Job: 0x84}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, job := range []uint32{0x84, 0x90, 0x84} {
+		if err := mt.Join("DUA0", job); err != nil {
+			t.Fatalf("Join(%#x): %v", job, err)
+		}
+	}
+
+	o, _ := mt.Ownership("DUA0")
+	if o.MountCount() != 4 || o.MountsBy(0x84) != 3 || o.MountsBy(0x90) != 1 {
+		t.Fatalf("after the joins: %+v", o)
+	}
+
+	if gone, err := mt.Leave("DUA0", 0x84, false); err != nil || gone {
+		t.Fatalf("Leave = %v, %v", gone, err)
+	}
+
+	if o, _ := mt.Ownership("DUA0"); o.MountsBy(0x84) != 2 {
+		t.Errorf("after one Leave: %+v", o)
+	}
+
+	if gone, err := mt.LeaveAll("DUA0", 0x84, false); err != nil || gone {
+		t.Fatalf("LeaveAll = %v, %v", gone, err)
+	}
+
+	if o, _ := mt.Ownership("DUA0"); !reflect.DeepEqual(o.Jobs, []uint32{0x90}) {
+		t.Errorf("after LeaveAll: %+v", o)
+	}
+}
+
+// TestJoinSystemAndGroup checks a system or group volume's mounts: its
+// own /SYSTEM or /GROUP mount counts one, any job's MOUNT/SHARE joins it,
+// and the volume stays mounted until DropBase and every job's Leave have
+// taken all of them away, in either order (testdata/vol148's D11, A13).
+func TestJoinSystemAndGroup(t *testing.T) {
+	for _, o := range []Ownership{{Kind: MountSystem}, {Kind: MountGroup, Group: 1}} {
 		mt := NewMountTable()
 		if err := mt.MountAs("DUA0", newTestVolumeFile(t, "OTHER"), true, o); err != nil {
 			t.Fatal(err)
 		}
 
-		if err := mt.Join("DUA0", 0x90); !errors.Is(err, ErrNotShared) {
-			t.Errorf("%v: Join = %v, want ErrNotShared", o.Kind, err)
+		if got, _ := mt.Ownership("DUA0"); got.MountCount() != 1 {
+			t.Errorf("%v: count %d, want 1", o.Kind, got.MountCount())
 		}
 
-		if o.Kind != MountPrivate {
-			if _, err := mt.Leave("DUA0", 0x84, false); !errors.Is(err, ErrNotJoined) {
-				t.Errorf("%v: Leave = %v, want ErrNotJoined", o.Kind, err)
-			}
+		if _, err := mt.Leave("DUA0", 0x84, false); !errors.Is(err, ErrNotJoined) {
+			t.Errorf("%v: Leave before a Join = %v, want ErrNotJoined", o.Kind, err)
+		}
+
+		if err := mt.Join("DUA0", 0x90); err != nil {
+			t.Fatalf("%v: Join = %v", o.Kind, err)
+		}
+
+		if gone, err := mt.DropBase("DUA0", false); err != nil || gone {
+			t.Fatalf("%v: DropBase = %v, %v; want kept mounted", o.Kind, gone, err)
+		}
+
+		if _, err := mt.DropBase("DUA0", false); !errors.Is(err, ErrNoBase) {
+			t.Errorf("%v: second DropBase = %v, want ErrNoBase", o.Kind, err)
+		}
+
+		if got, _ := mt.Ownership("DUA0"); got.MountCount() != 1 || got.Kind != o.Kind {
+			t.Errorf("%v: after DropBase: %+v", o.Kind, got)
+		}
+
+		if gone, err := mt.Leave("DUA0", 0x90, false); err != nil || !gone {
+			t.Fatalf("%v: last Leave = %v, %v; want dismounted", o.Kind, gone, err)
 		}
 	}
+}
 
+// TestJoinRefusals checks that a private volume can't be joined, and that
+// nothing is joined or left where nothing is mounted.
+func TestJoinRefusals(t *testing.T) {
 	mt := NewMountTable()
+	if err := mt.MountAs("DUA0", newTestVolumeFile(t, "OTHER"), true, Ownership{Kind: MountPrivate, Job: 0x84}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := mt.Join("DUA0", 0x84); !errors.Is(err, ErrNotShared) {
+		t.Errorf("Join of a private volume = %v, want ErrNotShared", err)
+	}
+
+	if _, err := mt.DropBase("DUA0", false); !errors.Is(err, ErrNoBase) {
+		t.Errorf("DropBase of a private volume = %v, want ErrNoBase", err)
+	}
+
+	mt = NewMountTable()
 	if err := mt.Join("DUA0", 1); err == nil {
 		t.Error("Join of an unmounted device succeeded")
 	}
@@ -228,7 +298,7 @@ func TestLeaveWithFilesOpen(t *testing.T) {
 }
 
 // TestPrivateLeave checks that the owning job's Leave dismounts a private
-// volume, and that another job's is refused.
+// volume, that another job's is refused, and SetOwner.
 func TestPrivateLeave(t *testing.T) {
 	mt := NewMountTable()
 	if err := mt.MountAs("DUA0", newTestVolumeFile(t, "PRIV"), true, Ownership{Kind: MountPrivate, Job: 0x84}); err != nil {
@@ -237,6 +307,12 @@ func TestPrivateLeave(t *testing.T) {
 
 	if _, err := mt.Leave("DUA0", 0x90, false); !errors.Is(err, ErrNotJoined) {
 		t.Errorf("another job's Leave: %v, want ErrNotJoined", err)
+	}
+
+	mt.SetOwner("DUA0", 0x86)
+
+	if o, _ := mt.Ownership("DUA0"); o.Owner != 0x86 || o.Job != 0x84 {
+		t.Errorf("after SetOwner: %+v", o)
 	}
 
 	if gone, err := mt.Leave("DUA0", 0x84, false); err != nil || !gone {

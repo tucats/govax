@@ -2738,38 +2738,71 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 ### [Phase 148] Volumes among users (the multiuser program)
 
 - **Where**: `internal/rms/mountkind.go`; `internal/dclcmd/mount.go`, `mountkind.go`;
-  `internal/corevms/volumes.go`. The phase's decisions are
-  `docs/planning/PHASE-148 - volumes among users.md`.
-- **What**: MOUNT's four kinds of volume follow the DCL Dictionary and the Internals book;
-  these rules are unconfirmed until the phase's probe (subtask 11), or are govax's choices.
+  `internal/corevms/volumes.go`, `getdvi.go`. The phase's decisions are
+  `docs/planning/PHASE-148 - volumes among users.md`; its probe ran on VMS 7.1
+  (`testdata/vol148`), and `TestVol148Oracle` replays it.
+- **What**: MOUNT's four kinds of volume follow the DCL Dictionary, the Internals book,
+  and the probe; these rules differ from VMS, or are unconfirmed, or are govax's choices.
   - **MOUNT/SHARE of another job's private volume** is `%SYSTEM-W-DEVALLOC`, as is a plain
-    MOUNT of it: MOUNT allocated the device to that job (unconfirmed).
+    MOUNT of it: MOUNT allocated the device to that job (unconfirmed). *(Resolved in
+    subtask 11: it is `%MOUNT-F-DEVALLOC`, as on VMS 7.1.)*
   - **A second MOUNT/SHARE by a job** that has the shared volume mounted already is
     `%SYSTEM-F-DEVMOUNT` (unconfirmed). A job that joins a shared volume is told
-    `%MOUNT-I-MOUNTED`, as the first was (unconfirmed).
+    `%MOUNT-I-MOUNTED`, as the first was (unconfirmed). *(Resolved in subtask 11: a
+    second MOUNT/SHARE is one more mount, the mount count two, and each says
+    `%MOUNT-I-MOUNTED`, as on VMS 7.1; MOUNT/SHARE joins a group or system volume too.)*
   - **Two of /SYSTEM, /GROUP, and /SHARE** are refused by the grammar's DISALLOW, with
-    govax's `%DCL-E-BADQUALIFIERCOMBO`, as every DISALLOW is; VMS says `%CLI-W-CONFLICT`.
+    govax's `%DCL-E-BADQUALIFIERCOMBO`, as every DISALLOW is; VMS 7.1 says
+    `%DCL-W-CONFLICT` (the probe's M05).
   - **An explicit /NOSHARE** makes a private volume in a single-user session too, whose
     default is a system volume (govax's choice).
   - **A second volume with a label already mounted** in the same domain is not refused: its
     logical name supersedes the first's. VMS refuses it.
+  - **A DISK$ name's equivalence** is the device's physical name, `_DUA2:`, which govax's
+    file names take; VMS's is the name with the node's, `SIMVAX$DUA2:`.
+  - **A join of a system or group volume** defines no DISK$ name of its own: the volume's
+    name is there already (unconfirmed; the probe's joins were of shared volumes).
   - **Another's volume.** A use of another job's private volume is `%SYSTEM-W-DEVALLOC`
     (RMS: `RMS$_DEV`, STV `SS$_DEVALLOC`), and of a group or shared volume not mounted for
     the process `%SYSTEM-F-DEVNOTMOUNT` (RMS: `RMS$_DNR`, STV `SS$_DEVNOTMOUNT`): all
     unconfirmed. DCL's OPEN shows the bare status, without `%DCL-E-OPENIN`, as govax does
-    for any device with nothing mounted.
+    for any device with nothing mounted. *(Resolved in subtask 11: only a private volume
+    is kept from other jobs, and SHARE privilege reaches it; DIRECTORY and OPEN say
+    OPENIN and `-RMS-E-DNR`, as VMS 7.1 did. RMS's STV, `SS$_DEVALLOC`, is
+    unconfirmed: DCL doesn't show it.)*
   - **DISMOUNT** of another group's group volume is `%SYSTEM-F-NOPRIV`; of a shared volume
     the caller's job hasn't mounted, `%SYSTEM-F-DEVNOTMOUNT`; of another job's private
-    volume, `%SYSTEM-W-DEVALLOC`, the operator's too (all unconfirmed). A job leaving a
-    shared volume others keep mounted is never refused for files open; VMS refuses it for
-    the caller's own open files, which govax doesn't count by job.
+    volume, `%SYSTEM-W-DEVALLOC`, the operator's too (all unconfirmed). *(Resolved in
+    subtask 11: DISMOUNT takes one of the job's mounts, with no privilege; a shared
+    volume, or a private one to a process with SHARE, with none of the job's is
+    `%DISM-W-CANNOTDMT` and `-SYSTEM-F-DEVNOTMOUNT`; a private one without SHARE is
+    `%SYSTEM-W-DEVALLOC`, as on VMS 7.1.)* Still unconfirmed: a system or group volume's
+    own mount by a job without SYSNAM or GRPNAM is `%SYSTEM-F-NOSYSNAM` or `-NOGRPNAM`,
+    and another group's `%SYSTEM-F-NOPRIV`; `/ABORT` of a group or shared volume ends
+    every mount. A job leaving a shared volume others keep mounted is never refused for
+    files open; VMS refuses it for the caller's own open files, which govax doesn't count
+    by job.
   - **ALLOCATE and DEALLOCATE.** ALLOCATE of a device the process has allocated already
     shows `%DCL-I-ALLOC` again, `$STATUS` `SS$_DEVALRALLOC`; DEALLOCATE (and `$DALLOC`) of
     a device with a volume mounted is `%SYSTEM-F-DEVMOUNT` (all unconfirmed). ALLOCATE of a
     name with no unit takes the first free device, by name, whose name begins with it.
+    *(Resolved in subtask 11: ALLOCATE again shows `%DCL-I-ALLOC`, its `$STATUS` CLI's
+    NORMAL but where it defines a new logical name; ALLOCATE of a mounted device is
+    `%SYSTEM-F-DEVMOUNT`; a controller's name with no unit takes a free unit, as on VMS
+    7.1.)* Still unconfirmed: DEALLOCATE of a device a private MOUNT allocated; whether
+    a device ALLOCATEd before a private MOUNT stays allocated after its DISMOUNT (govax:
+    it does).
   - **SHOW DEVICE and `$GETDVI`.** The brief layout's "Mounted alloc" and "Online alloc",
     the owner lines of an allocated disk's /FULL (shown to every user), and DEV$M_SHR clear
     for a private volume and set for any other mounted volume are unconfirmed.
+    *(Resolved in subtask 11: "Mounted alloc", SHR set for every mounted volume, and the
+    owner lines then `%SYSTEM-W-DEVALLOC` to another job's process without SHARE, as on
+    VMS 7.1.)* SHOW DEVICE/FULL's layout is govax's own. LOGVOLNAM of a shared or private
+    volume is "" to a job with no mount of it or with two, as the probe's log showed, a
+    rule govax copies without an explanation. A disk's owner UIC is [1,4] unless it has
+    one.
+  - **SET VOLUME** is missing (`%DCL-W-IVKEYW`); the probe's first command was SET
+    VOLUME/PROTECTION.
   - **Users' RAM disks** are govax's own (VMS has no such quota): an ordinary user's
     DEFINE/DEVICE of an MD device, its `vax.ramdisk.user` quota and `%VAX-E-RAMQUOTA`, its
     device's kernel-mode allocation to the job, `%SYSTEM-W-DEVALLOC` for another job's disk,

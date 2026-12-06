@@ -477,6 +477,19 @@ func (c *Interpreter) openDCLFile(spec string, host bool, access rms.DCLAccess) 
 		return nil, openFailure(fe, access)
 	}
 
+	// Another job's private volume is OPENIN with RMS$_DNR, as VMS 7.1
+	// showed it (testdata/vol148's J04): the name as given, with the
+	// version's ";" its parse adds.
+	var notMounted *rms.NotMountedError
+	if errors.As(err, &notMounted) && notMounted.Refused != 0 {
+		name := strings.ToUpper(strings.TrimSpace(spec))
+		if !strings.Contains(name, ";") {
+			name += ";"
+		}
+
+		return nil, openFailure(&rms.DCLFileError{Name: name, Status: vmsdef.Symbols["RMS$_DNR"]}, access)
+	}
+
 	if err != nil {
 		return nil, dclcmd.FileFailure(err, spec)
 	}

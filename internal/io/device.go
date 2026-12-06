@@ -239,6 +239,22 @@ func DiskTypeOptions(typeName string) (DeviceOptions, bool) {
 	return opts, true
 }
 
+// DiskTypeForBlocks returns the name of the well-known disk type whose
+// volume has exactly blocks blocks (138672 is an RD53), and true, or ""
+// and false when no type in KnownDeviceOptions has that size. MOUNT
+// names a container's device by it, so that ALLOCATE/GENERIC RD53 finds
+// it as VMS's found its scratch volumes' (docs/planning/PHASE-148 -
+// volumes among users.md, A.9).
+func DiskTypeForBlocks(blocks uint32) (string, bool) {
+	for _, name := range diskTypeNames {
+		if opts, ok := KnownDeviceOptions[name]; ok && opts.MaxBlock == blocks {
+			return name, true
+		}
+	}
+
+	return "", false
+}
+
 // KnownDeviceOptions is the default-geometry dictionary Define falls back to for
 // well-known disk device types when a DEFINE/DEVICE qualifier didn't
 // specify Cylinders/Sectors/MaxBlock explicitly. Values come from

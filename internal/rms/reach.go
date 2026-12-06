@@ -5,9 +5,9 @@ import "github.com/tucats/ods2/volume"
 // Who reaches a mounted volume (docs/planning/PHASE-148 - volumes among
 // users.md, Decision 4).
 //
-// A volume mounted /SYSTEM is every process's, but one mounted /GROUP is
-// only its UIC group's, one mounted /SHARE only the jobs' that mounted
-// it, and a private volume only its owner's. internal/corevms decides
+// A private volume is its owner's (and its owner's subprocesses', and a
+// process's with SHARE privilege); every other kind is every process's,
+// as VMS 7.1 had it (the phase doc's A.9). internal/corevms decides
 // (Environment.VolumeReach) and gives each process's Session the rule as
 // a function, VolumeReach, as it gives it HostAccess. This package asks
 // it in one place: every lookup of a volume for a process goes through
@@ -18,11 +18,8 @@ import "github.com/tucats/ods2/volume"
 // it: a MountTable lookup anywhere else must be named there, with its
 // reason.
 
-// The statuses VolumeReach refuses with.
-var (
-	ssDevAlloc    = vmsConst("SS$_DEVALLOC")
-	ssDevNotMount = vmsConst("SS$_DEVNOTMOUNT")
-)
+// ssDevAlloc is the status VolumeReach refuses with.
+var ssDevAlloc = vmsConst("SS$_DEVALLOC")
 
 // reach is VolumeReach's answer for device: 0 if the session's process
 // may reach the volume mounted there (or nothing is), else the status
@@ -77,19 +74,15 @@ func (ctx *Context) lookupVolume(device string) (*volume.Volume, bool) {
 }
 
 // refusedStatus is the RMS status for a device lookupVolume didn't find:
-// for a volume the process may not reach, RMS$_DEV for another job's
-// private volume (whose device is allocated) and RMS$_DNR for a group or
-// shared volume not mounted for it (both unconfirmed); otherwise
-// fallback, the caller's own status for a device with nothing mounted.
+// RMS$_DNR for another job's private volume, which VMS 7.1's $OPEN and
+// $SEARCH gave (testdata/vol148's J01, J04, J05); otherwise fallback,
+// the caller's own status for a device with nothing mounted.
 func (ctx *Context) refusedStatus(fallback uint32) uint32 {
-	switch ctx.unreachable {
-	case ssDevAlloc:
-		return rmsDeviceError
-	case ssDevNotMount:
+	if ctx.unreachable == ssDevAlloc {
 		return rmsDeviceNotReady
-	default:
-		return fallback
 	}
+
+	return fallback
 }
 
 // refusedSTV is the STV for a device lookupVolume didn't find: the

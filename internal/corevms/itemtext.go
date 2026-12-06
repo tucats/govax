@@ -167,6 +167,7 @@ var dviForms = map[string]forms{
 	"DVI$_MEDIA_TYPE":   both(FormString),
 	"DVI$_TT_PHYDEVNAM": both(FormString),
 	"DVI$_VOLNAM":       both(FormString),
+	"DVI$_LOGVOLNAM":    both(FormString),
 	"DVI$_PID":          both(FormHex),
 	"DVI$_ACPPID":       both(FormHex),
 	"DVI$_OWNUIC":       both(FormUIC),

@@ -124,11 +124,14 @@ func TestConsoleMount_alreadyMounted(t *testing.T) {
 
 	err := c.cmd().Mount("DUA0", path, true)
 	if err == nil {
-		t.Fatal("second Mount of an already-mounted device = nil error, want SS_DEVMOUNT")
+		t.Fatal("second Mount of an already-mounted device = nil error, want MOUNT-F-DEVMOUNT")
 	}
 
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_DEVMOUNT)) {
-		t.Errorf("Mount error = %v, want SS_DEVMOUNT", err)
+	// VMS 7.1's status, with its message marked shown (testdata/vol148's
+	// M04).
+	var cond vmserrors.ConditionError
+	if !errors.As(err, &cond) || cond.Status != vmserrors.MOUNT_DEVMOUNT|0x10000000 {
+		t.Errorf("Mount error = %v, want MOUNT-F-DEVMOUNT", err)
 	}
 
 	if label, ok := c.Mounts.VolumeLabel("DUA0"); !ok || label != "TESTVOL" {

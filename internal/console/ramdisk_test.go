@@ -119,7 +119,7 @@ func TestDefineRAMDisk(t *testing.T) {
 		t.Fatalf("MountMemory: %v", err)
 	}
 
-	if got, want := dispatch("DEFINE/DEVICE MDA0"), "%SYSTEM-F-DEVMOUNT, Device MDA0 already mounted"; got != want {
+	if got, want := dispatch("DEFINE/DEVICE MDA0"), "%SYSTEM-F-DEVMOUNT, device is already mounted"; got != want {
 		t.Errorf("a mounted unit:\n got %q\nwant %q", got, want)
 	}
 

@@ -61,7 +61,24 @@ const (
 	// with SS$_INCVOLLABEL's text: a RAM disk mounted again under another
 	// label (docs/planning/PHASE-96 - RAM disk.md, Decision 6).
 	MOUNT_INCVOLLABEL = MOUNTFacility<<FacilityPosition | mountIncVolLabel<<MessagePosition | StatusSevere
+
+	// MOUNT_DEVALLOC and MOUNT_DEVMOUNT are VMS's own: MOUNT's refusals of
+	// a device another job has allocated, and of one with a volume mounted
+	// already. Each is a system message (SS$_DEVALLOC, SS$_DEVMOUNT) at
+	// severity F under MOUNT's facility number, 114, as VMS 7.1 gave them
+	// (%X10720844 and %X1072006C: testdata/vol148's J07 and M04).
+	//
+	// They are VMS's layout, the facility in bits 16 to 27, not govax's
+	// own (FacilityPosition), so that $STATUS and F$MESSAGE agree with
+	// VMS's.
+	MOUNT_DEVALLOC = vmsMountFacility<<16 | 0x0844
+	MOUNT_DEVMOUNT = vmsMountFacility<<16 | 0x006C
 )
+
+// vmsMountFacility is VMS's number for MOUNT's facility, which its
+// shared-message statuses carry; govax's own MOUNT messages use
+// MOUNTFacility.
+const vmsMountFacility = 114
 
 func init() {
 	DefineMessage(MOUNT_MOUNTED, MOUNTFacility, "MOUNTED", "!S mounted on !S")
@@ -76,5 +93,7 @@ func init() {
 	DefineMessage(MOUNT_SYSFILES, MOUNTFacility, "SYSFILES", "system volume !S could not be brought up to date")
 	DefineMessage(MOUNT_SYSKEPT, MOUNTFacility, "SYSKEPT", "!S was changed, govax's new version not installed")
 	DefineMessage(MOUNT_INCVOLLABEL, MOUNTFacility, "INCVOLLABEL", "incorrect volume label")
+	DefineMessage(MOUNT_DEVALLOC, MOUNTFacility, "DEVALLOC", "device already allocated to another user")
+	DefineMessage(MOUNT_DEVMOUNT, MOUNTFacility, "DEVMOUNT", "device is already mounted")
 	DefineMessage(MOUNT_SYSUPDATED, MOUNTFacility, "SYSUPDATED", "!S on system volume !S updated by this govax")
 }

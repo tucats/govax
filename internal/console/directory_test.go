@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -69,14 +70,24 @@ func TestConsoleDirectory_printsListing(t *testing.T) {
 	}
 }
 
-// TestConsoleDirectory_notMounted confirms a file spec naming an unmounted
-// device is reported as SS_DEVNOTMOUNT, matching Console.Dismount's own
-// status for the same underlying condition -- see internal/console/
-// directory.go's own doc comment for why this case is told apart from a
-// merely malformed file specification.
+// TestConsoleDirectory_notMounted confirms a file spec naming a device
+// with nothing mounted is reported as SS_DEVNOTMOUNT, matching
+// Console.Dismount's own status for the same underlying condition -- see
+// internal/console/directory.go's own doc comment for why this case is
+// told apart from a merely malformed file specification -- and that a
+// device that doesn't exist is DIRECTORY's OPENIN with RMS$_DEV, as VMS
+// 7.1 gave it (testdata/vol148's J02).
 func TestConsoleDirectory_notMounted(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
+
+	var cond vmserrors.ConditionError
+	if err := c.cmd().Directory("DUC0:*.*;*", rms.DirectoryOptions{}); !errors.As(err, &cond) ||
+		!strings.Contains(cond.Text, "-RMS-F-DEV, error in device name") {
+		t.Errorf("Directory of a device that doesn't exist = %v, want OPENIN and RMS-F-DEV", err)
+	}
+
+	c.Devices.Define("DUB0", iodev.DeviceOptions{DevClass: iodev.DeviceClassDisk})
 
 	err := c.cmd().Directory("DUB0:*.*;*", rms.DirectoryOptions{})
 	if err == nil {

@@ -328,7 +328,7 @@ func (c *Context) ramDiskRefusal(err error, unit string) error {
 //
 //   - a unit DEFINE/DEVICE hasn't made a RAM disk is %SYSTEM-W-NOSUCHDEV
 //     (MOUNT makes no MD device, as it would a DU one: it wouldn't know
-//     the size), and one mounted already %SYSTEM-F-DEVMOUNT;
+//     the size), and one mounted already %MOUNT-F-DEVMOUNT;
 //   - the first mount gives the disk a new, empty volume, labeled label,
 //     or the record's /VOLNAME, or the unit's name, with the record's
 //     /CLUSTER, owned by the mounting process's UIC, and with no volume
@@ -346,11 +346,11 @@ func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Owners
 	}
 
 	if have, _ := c.Mounts.MemoryOwnerOf(unit); have.Job != 0 && c.RTL != nil && have.Job != c.RTL.JobMaster() {
-		return vmserrors.New(vmserrors.SS_DEVALLOC)
+		return mountFailure(vmserrors.MOUNT_DEVALLOC)
 	}
 
 	if _, mounted := c.Mounts.Lookup(unit); mounted {
-		return vmserrors.New(vmserrors.SS_DEVMOUNT, unit)
+		return mountFailure(vmserrors.MOUNT_DEVMOUNT)
 	}
 
 	label = strings.ToUpper(strings.TrimSpace(label))

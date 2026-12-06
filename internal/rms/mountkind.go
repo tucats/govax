@@ -19,10 +19,15 @@ import (
 //   - MOUNT/GROUP makes it the volume of one UIC group: the processes
 //     whose UIC has that group number.
 //   - MOUNT/SHARE makes it shareable: each job that wants it mounts it
-//     too, and it stays mounted until the last of those jobs dismounts
-//     it or ends. The number of jobs is the volume's mount count.
+//     too, and it stays mounted until the last of those mounts is
+//     dismounted, or its job ends. The number of mounts is the volume's
+//     mount count.
 //   - Plain MOUNT makes it private: the device is allocated to one job,
 //     and only that job uses it.
+//
+// A system or group volume may be mounted again with MOUNT/SHARE, as a
+// shared one is: VMS 7.1 counted each such mount, and a job's own
+// DISMOUNT took its own away (testdata/vol148, the phase doc's A.9).
 //
 // A job is a tree of processes: a detached process (its master: an
 // interactive login's process, a batch job's, ...) and its
@@ -92,21 +97,48 @@ type Ownership struct {
 	// returns the first of Jobs here.
 	Job uint32
 
-	// Jobs is every job that has a MountShared volume mounted, in the
-	// order they mounted it, or the one job of a MountPrivate volume.
+	// Jobs has an entry for each mount a job made, in the order they were
+	// made: a MountShared volume's first MOUNT/SHARE and every later one,
+	// the one job of a MountPrivate volume, and a system or group
+	// volume's MOUNT/SHAREs. A job appears once for each of its mounts.
 	// Ownership (the method) fills it; MountAs ignores it.
 	Jobs []uint32
+
+	// BaseGone is set for a system or group volume whose own /SYSTEM or
+	// /GROUP mount has been dismounted while jobs' MOUNT/SHAREs keep it
+	// mounted. The zero value, false, is a mount that still counts.
+	BaseGone bool
+}
+
+// hasBase reports whether o's /SYSTEM or /GROUP mount is one of its
+// mounts: a system or group volume's, until DropBase.
+func (o Ownership) hasBase() bool {
+	return (o.Kind == MountSystem || o.Kind == MountGroup) && !o.BaseGone
 }
 
 // MountCount is the volume's mount count, as SHOW DEVICE and
-// DVI$_MOUNTCNT give it: the number of jobs that mounted a shared
-// volume, and 1 for any other.
+// DVI$_MOUNTCNT give it: every mount a job made (Jobs), and a system or
+// group volume's own mount while it counts.
 func (o Ownership) MountCount() int {
-	if o.Kind == MountShared {
-		return len(o.Jobs)
+	n := len(o.Jobs)
+	if o.hasBase() {
+		n++
 	}
 
-	return 1
+	return n
+}
+
+// MountsBy returns how many of the volume's mounts job made.
+func (o Ownership) MountsBy(job uint32) int {
+	n := 0
+
+	for _, j := range o.Jobs {
+		if j == job {
+			n++
+		}
+	}
+
+	return n
 }
 
 // Errors of the ownership methods.
@@ -114,15 +146,15 @@ var (
 	// ErrNoJob: a shared or private mount, or Join or Leave, with no job.
 	ErrNoJob = errors.New("a shared or private mount needs a job")
 
-	// ErrNotShared: Join of a volume that isn't MountShared.
+	// ErrNotShared: Join of a private volume, which can't be shared.
 	ErrNotShared = errors.New("volume is not mounted shareable")
 
-	// ErrJoined: Join by a job that has the volume mounted already.
-	ErrJoined = errors.New("job has the volume mounted already")
-
-	// ErrNotJoined: Leave by a job that doesn't have the volume mounted,
-	// or of a system or group volume, which no job has.
+	// ErrNotJoined: Leave by a job that has no mount of the volume.
 	ErrNotJoined = errors.New("job does not have the volume mounted")
+
+	// ErrNoBase: DropBase of a volume whose own /SYSTEM or /GROUP mount
+	// is gone, or that is shared or private.
+	ErrNoBase = errors.New("volume has no system or group mount")
 )
 
 // checkOwnership checks o for MountAs and returns it as it is to be
@@ -206,10 +238,11 @@ func (t *MountTable) Ownership(device string) (Ownership, bool) {
 	return o, true
 }
 
-// Join adds job to the jobs that have the shared volume on device
-// mounted: a second MOUNT/SHARE. It fails if nothing is mounted there,
-// if the volume isn't MountShared (ErrNotShared), or if job has it
-// mounted already (ErrJoined).
+// Join is a MOUNT/SHARE of the volume on device by job: one more mount,
+// job's. A shared, group, or system volume may be joined, by any job,
+// and by a job that has it mounted already (VMS 7.1 counted that one
+// too: testdata/vol148's M03). It fails if nothing is mounted there, or
+// if the volume is private (ErrNotShared).
 func (t *MountTable) Join(device string, job uint32) error {
 	key := normalizeDeviceName(device)
 
@@ -220,10 +253,8 @@ func (t *MountTable) Join(device string, job uint32) error {
 		return fmt.Errorf("rms: %s: not mounted", key)
 	case job == 0:
 		return fmt.Errorf("rms: %s: %w", key, ErrNoJob)
-	case entry.owner.Kind != MountShared:
+	case entry.owner.Kind == MountPrivate:
 		return fmt.Errorf("rms: %s: %w", key, ErrNotShared)
-	case slices.Contains(entry.owner.Jobs, job):
-		return fmt.Errorf("rms: %s: %w", key, ErrJoined)
 	}
 
 	entry.owner.Jobs = append(entry.owner.Jobs, job)
@@ -231,20 +262,30 @@ func (t *MountTable) Join(device string, job uint32) error {
 	return nil
 }
 
-// Leave takes job off the jobs that have the shared or private volume on
-// device mounted, and dismounts the volume if no job is left: DISMOUNT
-// of a shared or private volume, and the end of a job (Decisions 6 and
-// 7). It reports whether the volume was dismounted.
+// Leave takes one of job's mounts of the volume on device away, and
+// dismounts the volume if no mount is left: DISMOUNT by a job that has
+// the volume mounted (Decisions 6 and 7). It reports whether the volume
+// was dismounted.
 //
-// A volume that would be dismounted with files open isn't, and job stays
-// on it: the error is Dismount's *FilesOpenError. With force, it is
-// dismounted anyway, as DismountAll does. Leaving a shared volume that
-// other jobs keep mounted always succeeds, whatever is open (Decision 6).
+// A volume that would be dismounted with files open isn't, and the mount
+// stays: the error is Dismount's *FilesOpenError. With force, it is
+// dismounted anyway, as DismountAll does. Taking a mount away that leaves
+// others always succeeds, whatever is open (Decision 6).
 //
-// It fails if nothing is mounted on device, or if job doesn't have the
-// volume mounted (ErrNotJoined), which is always so of a system or group
-// volume.
+// It fails if nothing is mounted on device, or if job has no mount of
+// the volume (ErrNotJoined).
 func (t *MountTable) Leave(device string, job uint32, force bool) (bool, error) {
+	return t.leave(device, job, force, false)
+}
+
+// LeaveAll is Leave of every one of job's mounts of the volume on device
+// at once: the end of the job (Decision 7).
+func (t *MountTable) LeaveAll(device string, job uint32, force bool) (bool, error) {
+	return t.leave(device, job, force, true)
+}
+
+// leave is Leave, and with all LeaveAll.
+func (t *MountTable) leave(device string, job uint32, force, all bool) (bool, error) {
 	key := normalizeDeviceName(device)
 
 	entry, ok := t.mounts[key]
@@ -257,8 +298,45 @@ func (t *MountTable) Leave(device string, job uint32, force bool) (bool, error) 
 		return false, fmt.Errorf("rms: %s: %w", key, ErrNotJoined)
 	}
 
-	if len(entry.owner.Jobs) > 1 {
-		entry.owner.Jobs = slices.Delete(entry.owner.Jobs, i, i+1)
+	left := slices.Clone(entry.owner.Jobs)
+	if all {
+		left = slices.DeleteFunc(left, func(j uint32) bool { return j == job })
+	} else {
+		left = slices.Delete(left, i, i+1)
+	}
+
+	return t.settle(key, entry, left, entry.owner.BaseGone, force)
+}
+
+// DropBase takes a system or group volume's own /SYSTEM or /GROUP mount
+// away, and dismounts the volume if no mount is left: DISMOUNT by a
+// process with the privilege, when its job has no mount of its own. It
+// reports whether the volume was dismounted. It fails if nothing is
+// mounted on device, or if the volume has no such mount (ErrNoBase);
+// files open refuse it as they do Leave.
+func (t *MountTable) DropBase(device string, force bool) (bool, error) {
+	key := normalizeDeviceName(device)
+
+	entry, ok := t.mounts[key]
+	if !ok {
+		return false, fmt.Errorf("rms: %s: not mounted", key)
+	}
+
+	if !entry.owner.hasBase() {
+		return false, fmt.Errorf("rms: %s: %w", key, ErrNoBase)
+	}
+
+	return t.settle(key, entry, entry.owner.Jobs, true, force)
+}
+
+// settle gives the volume on key the mounts jobs and baseGone, or, if
+// that leaves none, dismounts it; nothing changes if the dismount fails.
+func (t *MountTable) settle(key string, entry *mountedVolume, jobs []uint32, baseGone, force bool) (bool, error) {
+	next := entry.owner
+	next.Jobs, next.BaseGone = jobs, baseGone
+
+	if next.MountCount() > 0 {
+		entry.owner = next
 
 		return false, nil
 	}
@@ -270,9 +348,19 @@ func (t *MountTable) Leave(device string, job uint32, force bool) (bool, error) 
 	return true, nil
 }
 
-// MountsOf returns the devices, without colons and in name order, whose
-// shared or private volumes job has mounted: what the end of the job
-// leaves (Decision 7).
+// SetOwner makes pid the owner of the private volume on device: a
+// subprocess's volume passes to its job's master when it ends (VMS 7.1:
+// testdata/vol148's S12). It does nothing to a volume that isn't
+// private.
+func (t *MountTable) SetOwner(device string, pid uint32) {
+	if entry, ok := t.mounts[normalizeDeviceName(device)]; ok && entry.owner.Kind == MountPrivate {
+		entry.owner.Owner = pid
+	}
+}
+
+// MountsOf returns the devices, without colons and in name order, of the
+// volumes job has a mount of: what the end of the job leaves (Decision
+// 7).
 func (t *MountTable) MountsOf(job uint32) []string {
 	var devices []string
 

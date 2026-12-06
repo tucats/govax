@@ -2,7 +2,6 @@ package corevms
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	iodev "github.com/tucats/govax/internal/io"
@@ -88,23 +87,20 @@ func (env *Environment) Multiuser() bool {
 	return jc != nil && jc.IsJobController()
 }
 
-// The statuses of VolumeReach's refusals.
-var (
-	ssDevAllocated  = vmsdef.Symbols["SS$_DEVALLOC"]
-	ssDevNotMounted = vmsdef.Symbols["SS$_DEVNOTMOUNT"]
-)
+// ssDevAllocated is the status of VolumeReach's refusal.
+var ssDevAllocated = vmsdef.Symbols["SS$_DEVALLOC"]
 
-// VolumeReach is the rule of who reaches a mounted volume (Decision 4):
-// 0 if env's process may use the volume on device, or the status that
-// refuses it. A system volume is every process's; a group volume, the
-// processes' of its UIC group; a shared volume, the processes' of the
-// jobs that mounted it; and a private volume, its owner's and its
-// owner's subprocesses', at any depth (the Internals book's exception
-// for a subprocess, section 18.1.1.1). Another's private volume is
-// SS$_DEVALLOC, as its device is allocated; another's group or shared
-// volume is SS$_DEVNOTMOUNT, as it isn't mounted for the caller (both
-// unconfirmed). A device with nothing mounted is 0: what the caller does
-// with an unmounted device is its own affair.
+// VolumeReach is the rule of who reaches a mounted volume (Decision 4,
+// as VMS 7.1 settled it: the phase doc's A.9): 0 if env's process may
+// use the volume on device, or the status that refuses it. Only a
+// private volume is kept from anyone: it is its owner's and its owner's
+// subprocesses', at any depth (the Internals book's exception for a
+// subprocess, section 18.1.1.1), and a process with SHARE privilege's.
+// Another's is SS$_DEVALLOC, as its device is allocated, which RMS
+// gives as RMS$_DNR. A shared volume the caller's job hasn't mounted,
+// and another group's group volume, are reached as a system volume is
+// (testdata/vol148's J03 and K01). A device with nothing mounted is 0:
+// what the caller does with an unmounted device is its own affair.
 //
 // Volume and file protection apply after this, to the processes it lets
 // through. Every RMS lookup of a volume asks it (internal/rms's
@@ -115,26 +111,22 @@ func (env *Environment) VolumeReach(device string) uint32 {
 	}
 
 	o, mounted := env.Mounts.Ownership(device)
-	if !mounted {
+	if !mounted || o.Kind != rms.MountPrivate || env.InTreeOf(o.Owner) {
 		return 0
 	}
 
-	switch o.Kind {
-	case rms.MountGroup:
-		if env.UICGroup() != o.Group {
-			return ssDevNotMounted
-		}
-	case rms.MountShared:
-		if !slices.Contains(o.Jobs, env.JobMaster()) {
-			return ssDevNotMounted
-		}
-	case rms.MountPrivate:
-		if !env.InTreeOf(o.Owner) {
-			return ssDevAllocated
-		}
+	if !env.holdsPrivilege(ruleShareDevice) {
+		return ssDevAllocated
 	}
 
 	return 0
+}
+
+// MayShareDevice reports whether the process holds SHARE privilege, asked
+// from supervisor mode, DCL's: DISMOUNT's answer for another job's
+// private volume turns on it (testdata/vol148's J09).
+func (env *Environment) MayShareDevice() bool {
+	return env.privilegeGranted(ruleShareDevice, dclMode)
 }
 
 // dismountJobVolumes is process deletion's step 7 (the Internals book,
@@ -142,18 +134,22 @@ func (env *Environment) VolumeReach(device string) uint32 {
 // keeps volumes by job (Decision 7). It runs after the process's files
 // are closed, and before its devices are deallocated.
 //
-// When the process is its job's master, the job ends: each private
-// volume the job owns is dismounted, and the job leaves each shared
-// volume it mounted, which is dismounted too if no job is left. A file
-// still open on a volume that ends (another process's) doesn't stop it:
-// the volume's headers are written first, as at govax's end. Group and
-// system volumes are left alone.
+// When the process is its job's master, the job ends, and every mount it
+// made goes: its private volumes, its shared volumes' mounts, and its
+// MOUNT/SHAREs of system and group volumes (VMS 7.1: testdata/vol148's
+// J15 and the terminal's LOGOUT). A volume with no mount left is
+// dismounted, and a private one's device deallocated. A file still open
+// on a volume that ends (another process's) doesn't stop it: the
+// volume's headers are written first, as at govax's end.
 //
-// A subprocess ends only the private volumes on devices it allocated
-// itself, which it owns; its job's other volumes stay the job's.
+// A subprocess's private volume, on a device it allocated itself, stays
+// mounted: it and its device pass to the job's master, the device to be
+// deallocated when the volume is dismounted (VMS 7.1: testdata/vol148's
+// S12). Its DISK$label name is in the job's table already.
 //
-// The volume's DISK$label name goes from the job's table, if it names
-// the device still. (A master's job table goes with its job anyway.)
+// A volume that ends loses its DISK$label name from the job's table, if
+// it names the device still. (A master's job table goes with its job
+// anyway.)
 func (env *Environment) dismountJobVolumes() {
 	if env.Mounts == nil {
 		return
@@ -161,22 +157,32 @@ func (env *Environment) dismountJobVolumes() {
 
 	p := env.Process
 	job := env.JobMaster()
-	master := p.Owner == 0 && job == p.PID
+
+	if p.Owner != 0 || job != p.PID {
+		env.passVolumesToMaster(job)
+
+		return
+	}
 
 	for _, device := range env.Mounts.MountsOf(job) {
 		o, _ := env.Mounts.Ownership(device)
-		if !master && (o.Kind != rms.MountPrivate || o.Owner != p.PID) {
-			continue
-		}
-
 		label, _ := env.Mounts.VolumeLabel(device)
 
-		dismounted, err := env.Mounts.Leave(device, job, true)
+		dismounted, err := env.Mounts.LeaveAll(device, job, true)
 		if err != nil {
 			continue
 		}
 
 		env.deleteVolumeName(label, device)
+
+		if dismounted {
+			switch o.Kind {
+			case rms.MountSystem:
+				env.deleteVolumeNameIn(lnm.SystemTableName, label, device)
+			case rms.MountGroup:
+				env.deleteVolumeNameIn(fmt.Sprintf("LNM$GROUP_%06o", o.Group), label, device)
+			}
+		}
 
 		if dismounted && o.Kind == rms.MountPrivate {
 			if d, found := env.Devices.Find(device); found && d.Allocated() && d.AllocMode == uint32(registers.Executive) {
@@ -190,8 +196,23 @@ func (env *Environment) dismountJobVolumes() {
 		}
 	}
 
-	if master {
-		env.releaseJobRAMDisks(job)
+	env.releaseJobRAMDisks(job)
+}
+
+// passVolumesToMaster gives the job's master, master, the private
+// volumes the ending subprocess owns, and their devices, allocated in
+// executive mode as MOUNT allocates one: DISMOUNT deallocates it.
+func (env *Environment) passVolumesToMaster(master uint32) {
+	for _, device := range env.Mounts.MountsOf(master) {
+		if o, _ := env.Mounts.Ownership(device); o.Kind != rms.MountPrivate || o.Owner != env.Process.PID {
+			continue
+		}
+
+		env.Mounts.SetOwner(device, master)
+
+		if d, found := env.Devices.Find(device); found {
+			d.Allocate(master, uint32(registers.Executive))
+		}
 	}
 }
 
@@ -250,10 +271,17 @@ func (env *Environment) deleteVolumeNameIn(table, label, device string) {
 
 	name := "DISK$" + label
 
-	e, err := env.Logicals.Translate(table, name, lnm.Executive, 0)
-	if err != nil || e.Mode != lnm.Executive || len(e.Equivalences) == 0 || e.Equivalences[0].Value != "_"+device+":" {
+	// MOUNT defines the name in executive mode in the system table, and
+	// in supervisor mode in a job's or group's (VMS 7.1's modes).
+	mode := lnm.Supervisor
+	if table == lnm.SystemTableName {
+		mode = lnm.Executive
+	}
+
+	e, err := env.Logicals.Translate(table, name, mode, 0)
+	if err != nil || e.Mode != mode || len(e.Equivalences) == 0 || e.Equivalences[0].Value != "_"+device+":" {
 		return
 	}
 
-	_, _ = env.Logicals.Delete(table, name, lnm.Executive)
+	_, _ = env.Logicals.Delete(table, name, mode)
 }

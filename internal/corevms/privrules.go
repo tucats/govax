@@ -254,8 +254,17 @@ var (
 	// new container needs nothing.
 	ruleMountSystem    = newRule("MOUNT/SYSTEM a volume for every process", "SYSNAM", "DCL Dictionary MOUNT/SYSTEM; the review, 4")
 	ruleMountGroup     = newRule("MOUNT/GROUP a volume for a UIC group", "GRPNAM", "DCL Dictionary MOUNT/GROUP; Phase 148, Decision 3")
-	ruleDismountSystem = newRule("DISMOUNT a volume every process knows", "SYSNAM", "DCL Dictionary DISMOUNT; the review, 4")
-	ruleDismountGroup  = newRule("DISMOUNT a UIC group's volume", "GRPNAM", "DCL Dictionary DISMOUNT; Phase 148, Decision 6")
+	ruleDismountSystem = newRule("DISMOUNT a volume every process knows", "SYSNAM",
+		"DCL Dictionary DISMOUNT; testdata/vol148's K08", refusedWith("SS$_NOSYSNAM"))
+	ruleDismountGroup = newRule("DISMOUNT a UIC group's volume", "GRPNAM",
+		"DCL Dictionary DISMOUNT; Phase 148, Decision 6 (status unconfirmed)", refusedWith("SS$_NOGRPNAM"))
+
+	// SHARE lets a process use a device another process has allocated:
+	// assign a channel to it, reach the private volume mounted on it.
+	// VMS 7.1's SYSTEM batch job, which has SHARE, read another job's
+	// private volume (testdata/vol148's J01).
+	ruleShareDevice = newRule("use a device another process has allocated", "SHARE",
+		"SSRM $ASSIGN; testdata/vol148's J01", refusedWith("SS$_DEVALLOC"))
 	ruleInitContainer  = newRule("INITIALIZE/CONTAINER an existing container", "VOLPRO",
 		"DCL Dictionary INITIALIZE; the review, 4")
 
@@ -367,6 +376,8 @@ var serviceRules = func() map[string][]*PrivilegeRule {
 
 		"SYS$QIO":  qio,
 		"SYS$QIOW": qio,
+
+		"SYS$ASSIGN": {ruleShareDevice},
 	}
 
 	for _, name := range affectingServices {
@@ -392,9 +403,11 @@ var affectingServices = []string{
 // privileges count through the protection rule, whose credentials carry
 // the ones that override protection (BYPASS, SYSPRV, GRPPRV, READALL):
 // RMS's services, $ASSIGN of a mailbox, $MGBLSC, $CHKPRO, and the
-// security services. $ALLOC has no spooled devices to need ALLSPOOL.
+// security services. $ALLOC has no spooled devices to need ALLSPOOL. RMS
+// reaches another's private volume by ruleShareDevice, through
+// VolumeReach.
 var unprivilegedServices = []string{
-	"SYS$ADJSTK", "SYS$ADJWSL", "SYS$ALLOC", "SYS$ASCTIM", "SYS$ASCTOID", "SYS$ASSIGN",
+	"SYS$ADJSTK", "SYS$ADJWSL", "SYS$ALLOC", "SYS$ASCTIM", "SYS$ASCTOID",
 	"SYS$BINTIM", "SYS$CANCEL", "SYS$CANEXH", "SYS$CANTIM", "SYS$CHKPRO", "SYS$CLI",
 	"SYS$CLOSE", "SYS$CLRAST", "SYS$CLREF", "SYS$CNTREG", "SYS$CONNECT", "SYS$CREATE",
 	"SYS$CRETVA", "SYS$DACEFC", "SYS$DALLOC", "SYS$DASSGN", "SYS$DCLAST", "SYS$DCLCMH",

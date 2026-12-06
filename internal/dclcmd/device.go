@@ -179,11 +179,15 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 	}
 
 	label, _ := c.Mounts.VolumeLabel(d.Name)
-	open := c.Mounts.OpenFiles(d.Name)
 	o, _ := c.Mounts.Ownership(d.Name)
 
+	// The transaction count is the volume's own, one, and each file open
+	// on it, as DVI$_TRANSCNT counts (VMS 7.1 showed 1 for a scratch
+	// volume with nothing open: testdata/vol148).
+	trans := 1 + c.Mounts.OpenFiles(d.Name)
+
 	c.Printf("%-24s%s  %-12s %9d %5d %3d\n", d.Name+":", statusAndCount("Mounted"+alloc, d.ErrCnt),
-		label, stats.FreeBlocks, open, o.MountCount())
+		label, stats.FreeBlocks, trans, o.MountCount())
 }
 
 // statusAndCount is the brief layout's status and error count, in the
@@ -259,6 +263,12 @@ func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 	allocClause := ""
 	if d.Allocated() {
 		allocClause = ", allocated"
+
+		// MOUNT's own allocation goes with the volume (VMS 7.1's
+		// wording: testdata/vol148's M01).
+		if d.AllocMode == mountAllocationMode {
+			allocClause += ", deallocate on dismount"
+		}
 	}
 
 	// A mounted volume's operations are ods2's count of its block reads
@@ -276,12 +286,38 @@ func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 	c.statRow("Volume label", fmt.Sprintf("%q", volLabel), "Cluster size", clusterSize)
 	c.statRow("Number of files", fileCount, "Maximum files allowed", maxFiles)
 
+	if o, ok := c.Mounts.Ownership(d.Name); ok {
+		c.statRow("Mount status", mountStatus(o.Kind), "Mount count", o.MountCount())
+	}
+
 	if d.Allocated() {
 		c.showDiskOwner(d)
 	}
 
+	// The volume's own details of a device another job has allocated are
+	// refused to a process without SHARE privilege, as VMS 7.1 refused
+	// TESTER's (testdata/vol148's J06): the message ends the display, and
+	// the command goes on.
+	if mounted && d.Allocated() && c.RTL != nil && !c.RTL.InTreeOf(d.PID) && !c.RTL.MayShareDevice() {
+		c.Printf("%%%s\n", vmserrors.New(vmserrors.SS_DEVALLOC))
+	}
+
 	if c.Mounts.IsMemory(d.Name) {
 		c.showRAMDiskMemory(d.Name)
+	}
+}
+
+// mountStatus is SHOW DEVICE/FULL's "Mount status" of a volume of kind
+// kind, VMS's words: Process for a private or shared volume, mounted for
+// the job, Group, or System (testdata/vol148's M01, M02, M11, M12).
+func mountStatus(kind rms.MountKind) string {
+	switch kind {
+	case rms.MountSystem:
+		return "System"
+	case rms.MountGroup:
+		return "Group"
+	default:
+		return "Process"
 	}
 }
 

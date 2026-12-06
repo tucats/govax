@@ -534,6 +534,8 @@ grammar console
         parameter   device               -
                     /type=$name                 -
                     /prompt="Device"
+        ! /ABORT ends every mount of the volume, not one (Phase 148, A.9).
+        qualifier   abort
 
     !
     ! govax-native extension (Phase 23, internal/console + internal/rms):

@@ -17,10 +17,16 @@ import (
 const (
 	mountNoPriv   = "%SYSTEM-F-NOPRIV, insufficient privilege or object protection violation"
 	mountDevAlloc = "%SYSTEM-W-DEVALLOC, device already allocated to another user"
-	mountDevMount = "%SYSTEM-F-DEVMOUNT, Device MDA2 already mounted"
+	mountRefused  = "%MOUNT-F-DEVALLOC, device already allocated to another user"
+	mountDevMount = "%MOUNT-F-DEVMOUNT, device is already mounted"
 	mountConflict = "%DCL-E-BADQUALIFIERCOMBO, Invalid combination of qualifiers SYSTEM and SHARE"
-	mountBadLabel = "%MOUNT-F-INCVOLLABEL, incorrect volume label"
 )
+
+// cannotDismount is DISMOUNT's answer for a volume the caller's job has
+// no mount of, as VMS 7.1 gave it (testdata/vol148's J09, J11).
+func cannotDismount(device string) string {
+	return "%DISM-W-CANNOTDMT, " + device + ": cannot be dismounted\n%SYSTEM-F-DEVNOTMOUNT, device is not mounted"
+}
 
 // defineRAMDisks has the operator define the RAM disks MDA1 to MDA(n),
 // which users may then mount.
@@ -100,10 +106,11 @@ func wantAfter(t *testing.T, who, transcript string, pairs ...[2]string) {
 
 // TestMountKinds: in a multiuser system, an ordinary user's plain MOUNT
 // makes a private volume, its device allocated to the user's job, and
-// MOUNT/SHARE a shareable one, which a second user joins; neither may
-// MOUNT/SYSTEM or /GROUP, nor two kinds at once. The second user can't
-// mount the first's private volume, plainly or /SHARE. The operator's
-// /GROUP and /SYSTEM volumes are the group's and everyone's.
+// MOUNT/SHARE a shareable one, which a second user joins, twice, each a
+// mount of its own (VMS 7.1's M03); neither may MOUNT/SYSTEM or /GROUP,
+// nor two kinds at once. The second user can't mount the first's private
+// volume, plainly or /SHARE, nor join with the wrong label. The
+// operator's /GROUP and /SYSTEM volumes are the group's and everyone's.
 func TestMountKinds(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -160,15 +167,15 @@ func TestMountKinds(t *testing.T) {
 	bobPID := b.Env.Process.PID
 
 	wantAfter(t, "BOB", b.Transcript(),
-		[2]string{"MOUNT MDA1: APRIV", mountDevAlloc},
-		[2]string{"MOUNT/SHARE MDA1: APRIV", mountDevAlloc},
-		[2]string{"MOUNT/SHARE MDA2: WRONG", mountBadLabel},
+		[2]string{"MOUNT MDA1: APRIV", mountRefused},
+		[2]string{"MOUNT/SHARE MDA1: APRIV", mountRefused},
+		[2]string{"MOUNT/SHARE MDA2: WRONG", mountDevMount},
 		[2]string{"MOUNT/SHARE MDA2: SHR", ""},
-		[2]string{"MOUNT/SHARE MDA2:", mountDevMount},
+		[2]string{"MOUNT/SHARE MDA2:", ""},
 		[2]string{"MOUNT MDA2:", mountDevMount})
 
-	if o := ownership(t, s, "MDA2"); o.Kind != rms.MountShared || !slices.Equal(o.Jobs, []uint32{alicePID, bobPID}) ||
-		o.MountCount() != 2 {
+	if o := ownership(t, s, "MDA2"); o.Kind != rms.MountShared || !slices.Equal(o.Jobs, []uint32{alicePID, bobPID, bobPID}) ||
+		o.MountCount() != 3 {
 		t.Errorf("MDA2: %+v, want shared by ALICE's and BOB's jobs", o)
 	}
 
@@ -274,12 +281,13 @@ func TestMountSingleUser(t *testing.T) {
 	}
 }
 
-// TestVolumeReach: who reaches each kind of volume (Decision 4). The
-// owner of a private volume, and a subprocess of the owner, reach it;
-// another user gets SS$_DEVALLOC from DIRECTORY, DCL's OPEN, and a
-// program's $ASSIGN. A shared volume is reached by a job that mounted it,
-// and a group volume by the group's processes; to another,
-// either is SS$_DEVNOTMOUNT. F$GETDVI reports any device.
+// TestVolumeReach: who reaches each kind of volume (Decision 4, as VMS
+// 7.1 settled it: the phase doc's A.9). The owner of a private volume,
+// and a subprocess of the owner, reach it; another user gets RMS$_DNR
+// from DIRECTORY, DCL's OPEN, and a program's $OPEN (its STV
+// SS$_DEVALLOC), and SS$_DEVALLOC from $ASSIGN. A shared volume the
+// job hasn't mounted, and another group's group volume, are reached as
+// any volume is: protection decides. F$GETDVI reports any device.
 func TestVolumeReach(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -345,7 +353,8 @@ func TestVolumeReach(t *testing.T) {
 		[2]string{`WRITE SYS$OUTPUT "OWNER ", $STATUS`, "OWNER %X00000001"},
 		[2]string{"SPAWN DIRECTORY MDA1:[000000]DATA.DIR", "DATA.DIR;1"},
 		[2]string{`WRITE SYS$OUTPUT "SUB ", $STATUS`, "SUB %X00000001"},
-		[2]string{"DIRECTORY MDA3:[000000]", "%SYSTEM-F-DEVNOTMOUNT"})
+		// The volume's reached; its MFD's protection refuses ALICE.
+		[2]string{"DIRECTORY MDA3:[000000]", "-RMS-E-PRV"})
 
 	b, err := s.Login("BOB")
 	if err != nil {
@@ -366,16 +375,19 @@ func TestVolumeReach(t *testing.T) {
 	}
 
 	wantAfter(t, "BOB", b.Transcript(),
-		[2]string{"DIRECTORY MDA1:[000000]", "%SYSTEM-W-DEVALLOC, device already allocated to another user"},
-		[2]string{"OPEN/READ F MDA1:[000000]DATA.DIR", "%SYSTEM-W-DEVALLOC, device already allocated to another user"},
+		[2]string{"DIRECTORY MDA1:[000000]", "%DIRECT-E-OPENIN, error opening MDA1:[000000]*.*;* as input\n" +
+			"-RMS-E-DNR, device not ready, not mounted, or unavailable"},
+		[2]string{"OPEN/READ F MDA1:[000000]DATA.DIR", "%DCL-E-OPENIN, error opening MDA1:[000000]DATA.DIR; as input\n" +
+			"-RMS-E-DNR, device not ready, not mounted, or unavailable"},
 		[2]string{`WRITE SYS$OUTPUT "OTHER ", $STATUS`, "OTHER %X00000840"},
-		[2]string{"DIRECTORY MDA2:[000000]", "%SYSTEM-F-DEVNOTMOUNT"},
-		// RMS$_DEV with SS$_DEVALLOC, RMS$_DNR with SS$_DEVNOTMOUNT, each
-		// with STS$M_INHIB_MSG set by the program.
-		[2]string{`WRITE SYS$OUTPUT "STS1 ", $STATUS`, "STS1 %X100184C4"},
+		[2]string{"DIRECTORY MDA2:[000000]", "Directory MDA2:[000000]"},
+		// RMS$_DNR with SS$_DEVALLOC for the private volume, and success
+		// on the shared one, each with STS$M_INHIB_MSG set by the
+		// program.
+		[2]string{`WRITE SYS$OUTPUT "STS1 ", $STATUS`, "STS1 %X10018272"},
 		[2]string{`WRITE SYS$OUTPUT "STV1 ", $STATUS`, "STV1 %X10000840"},
-		[2]string{`WRITE SYS$OUTPUT "STS2 ", $STATUS`, "STS2 %X10018272"},
-		[2]string{`WRITE SYS$OUTPUT "STV2 ", $STATUS`, "STV2 %X1000007C"},
+		[2]string{`WRITE SYS$OUTPUT "STS2 ", $STATUS`, "STS2 %X10010001"},
+		[2]string{`WRITE SYS$OUTPUT "STV2 ", $STATUS`, "STV2 %X10000000"},
 		[2]string{`WRITE SYS$OUTPUT F$GETDVI("MDA1","MNT")`, "TRUE"},
 		[2]string{"MOUNT/SHARE MDA2: SHR", ""})
 
@@ -464,13 +476,16 @@ func TestVolumeNames(t *testing.T) {
 	}
 }
 
-// TestDismountKinds: DISMOUNT by kind (Decision 6). Another user can't
-// dismount a private volume (not even the operator), nor a shared one its
-// job hasn't mounted; a job leaving a shared volume others keep loses
-// its name and the count drops, with no need to close files; the last
-// job's DISMOUNT ends the volume, refused while a file is open; a private
+// TestDismountKinds: DISMOUNT by kind (Decision 6, as VMS 7.1 settled
+// it: the phase doc's A.9). Another user can't dismount a private volume
+// (%SYSTEM-W-DEVALLOC; the operator, with SHARE, gets CANNOTDMT and
+// DEVNOTMOUNT), nor a shared one its job hasn't mounted (CANNOTDMT and
+// DEVNOTMOUNT); a job leaving a shared volume others keep loses its name
+// and the count drops, with no need to close files; the last job's
+// DISMOUNT ends the volume, refused while a file is open; a private
 // volume's DISMOUNT deallocates its device. A group volume needs GRPNAM
-// and the group, a system volume SYSNAM.
+// and the group (%SYSTEM-F-NOGRPNAM), a system volume SYSNAM
+// (%SYSTEM-F-NOSYSNAM).
 func TestDismountKinds(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -517,15 +532,15 @@ func TestDismountKinds(t *testing.T) {
 		[2]string{"MOUNT/SHARE MDA2:", ""},
 		[2]string{"OPEN/READ F MDA2:[000000]S.TXT", ""},
 		[2]string{"DISMOUNT MDA1:", mountDevAlloc},
-		[2]string{"DISMOUNT MDA3:", mountNoPriv},
-		[2]string{"DISMOUNT MDA4:", mountNoPriv},
+		[2]string{"DISMOUNT MDA3:", "%SYSTEM-F-NOGRPNAM, operation requires GRPNAM privilege"},
+		[2]string{"DISMOUNT MDA4:", "%SYSTEM-F-NOSYSNAM, operation requires SYSNAM privilege"},
 		[2]string{`WRITE SYS$OUTPUT "B1 ", F$TRNLNM("DISK$SHR","LNM$JOB")`, "B1 \n"})
 
-	if got := b.Transcript(); !strings.HasPrefix(got[strings.Index(got, "$ DISMOUNT MDA2:\n")+len("$ DISMOUNT MDA2:\n"):], "%SYSTEM-F-DEVNOTMOUNT") {
+	if got := b.Transcript(); !strings.HasPrefix(got[strings.Index(got, "$ DISMOUNT MDA2:\n")+len("$ DISMOUNT MDA2:\n"):], cannotDismount("MDA2")) {
 		t.Errorf("BOB's first DISMOUNT of the shared volume, before joining:\n%s", got)
 	}
 
-	if got := b.Transcript(); !strings.Contains(got[strings.LastIndex(got, "$ DISMOUNT MDA2:\n"):], "%SYSTEM-F-DEVNOTMOUNT") {
+	if got := b.Transcript(); !strings.Contains(got[strings.LastIndex(got, "$ DISMOUNT MDA2:\n"):], cannotDismount("MDA2")) {
 		t.Errorf("BOB's DISMOUNT of the shared volume after leaving it:\n%s", got)
 	}
 
@@ -545,7 +560,7 @@ func TestDismountKinds(t *testing.T) {
 	}
 
 	wantAfter(t, "SYSTEM", op.Transcript(),
-		[2]string{"DISMOUNT MDA1:", mountDevAlloc},
+		[2]string{"DISMOUNT MDA1:", cannotDismount("MDA1")},
 		[2]string{"DISMOUNT MDA3:", ""},
 		[2]string{"DISMOUNT MDA4:", ""})
 
@@ -703,7 +718,9 @@ func TestAllocate(t *testing.T) {
 		[2]string{"ALLOCATE MDA1: WORK", "%DCL-I-ALLOC, _MDA1: allocated"},
 		[2]string{`WRITE SYS$OUTPUT "W1 ", F$TRNLNM("WORK","LNM$PROCESS")`, "W1 _MDA1:"},
 		[2]string{"ALLOCATE MDA1:", "%DCL-I-ALLOC, _MDA1: allocated"},
-		[2]string{`WRITE SYS$OUTPUT "S1 ", $STATUS`, "S1 %X00000641"},
+		// VMS 7.1's $STATUS for a device the process had already
+		// (testdata/vol148's A04).
+		[2]string{`WRITE SYS$OUTPUT "S1 ", $STATUS`, "S1 %X00030001"},
 		[2]string{"ALLOCATE MDA2: WORK", "%DCL-I-ALLOC, _MDA2: allocated\n%DCL-I-SUPERSEDE, previous value of WORK has been superseded"})
 
 	b.Type("ALLOCATE MDA1:", "MOUNT MDA1: X", "DEALLOCATE MDA1:", "ALLOCATE MD,MDA2")
@@ -714,7 +731,7 @@ func TestAllocate(t *testing.T) {
 
 	wantAfter(t, "BOB", b.Transcript(),
 		[2]string{"ALLOCATE MDA1:", mountDevAlloc},
-		[2]string{"MOUNT MDA1: X", mountDevAlloc},
+		[2]string{"MOUNT MDA1: X", mountRefused},
 		[2]string{"DEALLOCATE MDA1:", "%SYSTEM-W-DEVNOTALLOC"},
 		[2]string{"ALLOCATE MD,MDA2", "%DCL-I-ALLOC, _MDA3: allocated"})
 
@@ -754,8 +771,10 @@ func TestAllocate(t *testing.T) {
 
 // TestSubprocessAllocatedVolume: a subprocess that allocates a device
 // and mounts it privately keeps it: the volume is the subprocess's
-// (Decision 2), its master can't reach it, and the subprocess's end
-// dismounts it (Decision 7).
+// (Decision 2), and its master can't reach it. When the subprocess ends
+// the volume stays mounted, and it and its device pass to the master,
+// the device to be deallocated by its DISMOUNT (VMS 7.1:
+// testdata/vol148's S12 and S13).
 func TestSubprocessAllocatedVolume(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -805,8 +824,32 @@ func TestSubprocessAllocatedVolume(t *testing.T) {
 		t.Fatalf("%v\n%s", err, a.Transcript())
 	}
 
+	alicePID := a.Env.Process.PID
+
+	if o := ownership(t, s, "MDA1"); o.Owner != alicePID || o.MountCount() != 1 {
+		t.Errorf("MDA1 after its subprocess's end: %+v, want ALICE's (%08X)\n%s", o, alicePID, a.Transcript())
+	}
+
+	if pid := allocatedTo(t, s, "MDA1"); pid != alicePID {
+		t.Errorf("MDA1 is allocated to %08X, want ALICE's %08X", pid, alicePID)
+	}
+
+	if st := a.Env.VolumeReach("MDA1"); st != 0 {
+		t.Errorf("ALICE doesn't reach the volume she was given: %08X", st)
+	}
+
+	a.Type("SHOW DEVICE/FULL MDA1:", "DISMOUNT MDA1:")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	if flat := strings.ReplaceAll(a.Transcript(), "\n", ""); !strings.Contains(flat, "allocated, deallocate on dismount") {
+		t.Errorf("SHOW DEVICE/FULL doesn't say MOUNT's allocation:\n%s", a.Transcript())
+	}
+
 	if _, mounted := s.C.RTL.Mounts.Ownership("MDA1"); mounted {
-		t.Errorf("MDA1 is still mounted after its subprocess's end:\n%s", a.Transcript())
+		t.Errorf("MDA1 is still mounted after ALICE's DISMOUNT:\n%s", a.Transcript())
 	}
 
 	if pid := allocatedTo(t, s, "MDA1"); pid != 0 {
@@ -816,9 +859,11 @@ func TestSubprocessAllocatedVolume(t *testing.T) {
 
 // TestShowDeviceKinds: SHOW DEVICE and F$GETDVI by kind (Decision 9). A
 // private volume is "Mounted alloc", an allocated device with nothing
-// mounted "Online alloc", and a shared volume's Mnt Cnt counts its jobs;
-// SHOW DEVICE/FULL shows another user an allocated disk's owner; and
-// F$GETDVI's MOUNTCNT, PID, ALL, and SHR follow the kind.
+// mounted "Online alloc", and a shared volume's Mnt Cnt counts its
+// mounts; SHOW DEVICE/FULL shows another user an allocated disk's owner,
+// then, to one without SHARE, %SYSTEM-W-DEVALLOC; F$GETDVI's MOUNTCNT,
+// PID, and ALL follow the kind, and SHR is set for every mounted volume
+// (VMS 7.1: the phase doc's A.9).
 func TestShowDeviceKinds(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -859,9 +904,13 @@ func TestShowDeviceKinds(t *testing.T) {
 	// The terminal wraps SHOW DEVICE/FULL's lines at 80 columns.
 	flat := strings.ReplaceAll(got, "\n", "")
 	for _, want := range []string{
-		"Disk MDA1:, device type RAM_DISK, is online, allocated, mounted (READ/WRITE), file-oriented device.",
+		"Disk MDA1:, device type RAM_DISK, is online, allocated, deallocate on dismount, " +
+			"mounted (READ/WRITE), file-oriented device.",
 		`Owner process                   "ALICE"    Owner UIC                       [ALICE]`,
 		"Owner process ID               " + alicePID,
+		"Mount status                    Process    Mount count",
+		// BOB has no SHARE privilege (VMS 7.1's TESTER: J06).
+		"%SYSTEM-W-DEVALLOC, device already allocated to another user",
 	} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("BOB's SHOW DEVICE/FULL: no %q:\n%s", want, got)
@@ -875,7 +924,7 @@ func TestShowDeviceKinds(t *testing.T) {
 		"\nC2 2 C1 1\n",
 		"\nP1 " + alicePID + "\n",
 		"\nA1 TRUE A2 FALSE A3 TRUE\n",
-		"\nS1 FALSE S2 TRUE\n",
+		"\nS1 TRUE S2 TRUE\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("BOB: no %q:\n%s", want, got)
@@ -957,7 +1006,7 @@ func TestUserRAMDisks(t *testing.T) {
 
 	wantAfter(t, "BOB", b.Transcript(),
 		[2]string{"DEFINE/DEVICE MDA5 /MAXBLOCK=1000", mountDevAlloc},
-		[2]string{"MOUNT MDA5: X", mountDevAlloc},
+		[2]string{"MOUNT MDA5: X", mountRefused},
 		[2]string{"DEFINE/DEVICE MDA1 /MAXBLOCK=1000", mountNoPriv},
 		[2]string{"DEFINE/DEVICE MDA7 /MAXBLOCK=40000", ""})
 

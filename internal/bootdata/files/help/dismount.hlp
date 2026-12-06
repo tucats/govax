@@ -23,16 +23,37 @@
    The system volume can't be dismounted, nor the page file's volume.
    When govax exits, every volume is dismounted.
 
-   Who may dismount a volume depends on how it was mounted (see MOUNT).
-   A /SYSTEM volume needs the SYSNAM privilege, and a /GROUP volume the
-   GRPNAM privilege and your being of its group; either is dismounted
-   for everyone.  A shared volume (MOUNT/SHARE) is dismounted for your
-   job only: its DISK$label name goes from your job's table, and the
-   volume stays mounted for the other jobs that mounted it, until the
-   last of them dismounts it.  A private volume can be dismounted only
-   by its own job (%SYSTEM-W-DEVALLOC otherwise), and its device is
-   deallocated.  Files open stop only a DISMOUNT that would end the
-   volume; leaving a shared volume others keep mounted needs none closed.
+   DISMOUNT takes away one mount of the volume (see MOUNT: each MOUNT,
+   and each MOUNT/SHARE, is counted), and the volume is dismounted when
+   none is left.  If your job has mounted the volume, DISMOUNT takes
+   away one of your job's mounts: a private volume, a shared one, or
+   your MOUNT/SHARE of a /GROUP or /SYSTEM volume, which needs no
+   privilege.  The volume's DISK$label name goes from your job's table
+   with your job's last mount of it.  A private volume's device is
+   deallocated when the volume is dismounted.
+
+   Otherwise, DISMOUNT of a /SYSTEM volume takes away its /SYSTEM
+   mount, and needs the SYSNAM privilege (%SYSTEM-F-NOSYSNAM); of a
+   /GROUP volume, its /GROUP mount, and needs the GRPNAM privilege
+   (%SYSTEM-F-NOGRPNAM) and your being of its group.  A shared volume
+   your job hasn't mounted, or another job's private volume when you
+   have the SHARE privilege, can't be dismounted:
+
+     %DISM-W-CANNOTDMT, DUA3: cannot be dismounted
+     %SYSTEM-F-DEVNOTMOUNT, device is not mounted
+
+   Another job's private volume without SHARE is %SYSTEM-W-DEVALLOC.
+   Files open stop only a DISMOUNT that would end the volume; taking
+   away one mount of several needs none closed.
+
+2 Qualifiers
+/ABORT
+
+   Dismounts the volume for every job at once, all of its mounts.  A
+   /SYSTEM volume needs the SYSNAM privilege, even when your job has
+   mounted it too, and a /GROUP volume the GRPNAM privilege; a shared
+   or private volume needs your job to have mounted it.  Files open
+   still stop it.
 
 2 Examples
 

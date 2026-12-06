@@ -93,6 +93,22 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 
 		var notMounted *rms.NotMountedError
 		if errors.As(err, &notMounted) {
+			// Another job's private volume, which VMS 7.1 showed as
+			// OPENIN and RMS$_DNR, with $STATUS RMS$_DNR
+			// (testdata/vol148's J01).
+			if notMounted.Refused != 0 {
+				return directoryDeviceFailure(c.ContainerSession.DirectoryName(specText), rmsDNR)
+			}
+
+			// A device that doesn't exist at all, a name no logical name
+			// translates (VMS 7.1's DIRECTORY DISK$V148A: of a name in
+			// another job's table: J02).
+			if c.Devices != nil {
+				if _, found := c.Devices.Find(notMounted.Device); !found {
+					return directoryDeviceFailure(c.ContainerSession.DirectoryName(specText), rmsDEV)
+				}
+			}
+
 			return notMountedFailure(notMounted)
 		}
 
@@ -173,6 +189,24 @@ func (c *Context) writeDirectoryListing(name, text string) error {
 	}
 
 	return nil
+}
+
+// rmsDNR is RMS$_DNR, "device not ready, not mounted, or unavailable":
+// with RMS$_DEV (rename.go's), the statuses of a device DIRECTORY can't
+// use.
+var rmsDNR = vmsdef.Symbols["RMS$_DNR"]
+
+// directoryDeviceFailure is DIRECTORY's OPENIN for name, on a device it
+// can't use, with the RMS status status, which is $STATUS too (with its
+// message marked shown), as VMS 7.1 left it (testdata/vol148's J01 and
+// J02):
+//
+//	%DIRECT-E-OPENIN, error opening DUA2:[000000]*.*;* as input
+//	-RMS-E-DNR, device not ready, not mounted, or unavailable
+func directoryDeviceFailure(name string, status uint32) error {
+	text := "DIRECT-E-OPENIN, error opening " + name + " as input\n" + ConditionLine(status)
+
+	return vmserrors.ConditionError{Status: status | stsInhibitMsg, Text: text}
 }
 
 // directOpenIn is DIRECTORY's OPENIN condition value, at severity E.

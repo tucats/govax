@@ -53,11 +53,11 @@ func TestSSMountCodesMatchRealSSDEF(t *testing.T) {
 // by internal/dclcmd/mount.go when the underlying internal/rms.MountTable
 // call itself fails).
 func TestErrorMountCodesFormatDeviceName(t *testing.T) {
-	if got, want := New(SS_DEVMOUNT, "DUA0").Error(), "SYSTEM-F-DEVMOUNT, Device DUA0 already mounted"; got != want {
+	if got, want := New(SS_DEVMOUNT, "DUA0").Error(), "SYSTEM-F-DEVMOUNT, device is already mounted"; got != want {
 		t.Errorf("SS_DEVMOUNT.Error() = %q, want %q", got, want)
 	}
 
-	if got, want := New(SS_DEVNOTMOUNT, "DUA0").Error(), "SYSTEM-F-DEVNOTMOUNT, Device DUA0 not mounted"; got != want {
+	if got, want := New(SS_DEVNOTMOUNT, "DUA0").Error(), "SYSTEM-F-DEVNOTMOUNT, device is not mounted"; got != want {
 		t.Errorf("SS_DEVNOTMOUNT.Error() = %q, want %q", got, want)
 	}
 

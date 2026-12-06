@@ -229,6 +229,93 @@ device and mounts it privately shows what its parent receives. Only a
 second *interactive* user, and what a terminal displays to them, remain
 for the manuals.
 
+## A.9 What the probe settled (2026-12-06)
+
+`testdata/vol148/vax/` holds VMS 7.1's answers (the console job as
+SYSTEM, a batch job as SYSTEM, which has every privilege, and a batch
+job as TESTER, [200,201], with none of SYSNAM, GRPNAM, CMKRNL). Where
+Part B guessed otherwise, the probe wins, and the decision is marked
+"(revised, A.9)".
+
+- **Reach.** Only a *private* volume is kept from other jobs. TESTER's
+  DIRECTORY of the console job's private volume is `%DIRECT-E-OPENIN`
+  and `-RMS-E-DNR` ($STATUS `%X10018272`), OPEN `%DCL-E-OPENIN` and
+  `-RMS-E-DNR`, F$SEARCH "" (J01, J04, J05). The SYSTEM batch job reads
+  it (J01, J04, J05): the SHARE privilege, which lets a process assign
+  a channel to a device another has allocated, lets it reach the
+  volume. A *shared* volume the job hasn't mounted (J03), and a *group*
+  volume of another group (TESTER's K01), are read by anyone: what they
+  keep to the jobs or the group is their DISK$ name, not the volume.
+- **The mount count counts mounts, not jobs.** A second MOUNT/SHARE by
+  the job that has the volume mounted succeeds, `%MOUNT-I-MOUNTED` again,
+  and the count goes to 2 (M03); each DISMOUNT takes one of the job's
+  mounts away (D01, then D04), and the DISK$ name stays until the job's
+  last. MOUNT/SHARE of a *group* or *system* volume, by any job, mounts
+  it again the same way (M13, K04, K05), and that job's DISMOUNT takes
+  its own away with no privilege (TESTER's K06, K07). A job's end takes
+  away every mount it made ("Mounted volumes: 0" in each batch job's
+  accounting; the counts after B20 and B60). The /GROUP or /SYSTEM mount
+  itself is one of the count (D11 left the group volume mounted once
+  more; A13 ended it).
+- **MOUNT's refusals are MOUNT's**: `%MOUNT-F-DEVALLOC, device already
+  allocated to another user` ($STATUS `%X10720844`, J07, J08) and
+  `%MOUNT-F-DEVMOUNT, device is already mounted` (`%X1072006C`, M04,
+  A11), facility MOUNT (114) over SYSTEM's message, severe. MOUNT/SHARE
+  of a mounted shareable volume with another label is DEVMOUNT, not a
+  label error (J13).
+- **DISMOUNT's refusals.** Of a shared volume the job hasn't mounted,
+  and of another job's private volume by a process with SHARE:
+  `%DISM-W-CANNOTDMT, DUA3: cannot be dismounted` then
+  `%SYSTEM-F-DEVNOTMOUNT, device is not mounted`, $STATUS `%X0000007C`
+  (J11, J09 as SYSTEM). Of another job's private volume without SHARE:
+  `%SYSTEM-W-DEVALLOC` (J09 as TESTER). Of a device with nothing
+  mounted: `%SYSTEM-F-DEVNOTMOUNT, device is not mounted` (D03; no
+  device name in the text). DISMOUNT/ABORT of a system volume without
+  SYSNAM: `%SYSTEM-F-NOSYSNAM` (K08).
+- **Statuses.** MOUNT, DISMOUNT, ALLOCATE, and DEALLOCATE leave $STATUS
+  `%X00000001` (SS$_NORMAL) when they succeed. ALLOCATE of a device the
+  process has already (A04), or after a name in its list doesn't exist
+  (A08), leaves `%X00030001`.
+- **The DISK$ names**: a private or shared volume's in the job table,
+  a group volume's in the group table, both in *supervisor* mode; a
+  system volume's in the system table in executive mode (M01, M02, M11,
+  M12). A subprocess's mount puts it in the job table too (T12).
+- **The subprocess's volume.** A subprocess's ALLOCATE and private
+  MOUNT make it the owner ("VOL148_S2", T12); when it ends, the volume
+  stays mounted, and the device passes to the job's master, "deallocate
+  on dismount" (S12); the master's DISMOUNT then deallocates it (S13).
+  A subprocess reaches its parent's private volume (T01).
+- **$GETDVI.** SHR is set for every disk, mounted or not, private too
+  (DEVCHAR `%X1CCD4108` for a private volume: ALL and SHR). MOUNTCNT is
+  the mount count; PID the allocating process, "" if none; REFCNT 2
+  for a private volume's device, 1 for another mounted one; TRANSCNT 1
+  while mounted (more for open files); LOGVOLNAM "DISK$label" while
+  mounted, "" otherwise. For a shared or private volume LOGVOLNAM was
+  "" to a job with no mount of it, and to the job that had mounted it
+  twice (M03, B30), "DISK$label" to a job with one (J12, D01); why is
+  unexplained, and govax follows that rule.
+- **SHOW DEVICE.** "Mounted alloc" for a private volume's device, Mnt
+  Cnt the mount count. /FULL says "allocated, deallocate on dismount"
+  for MOUNT's own allocation, "allocated" alone for ALLOCATE's, and
+  "Mount status Process", "Group", or "System". /FULL of a device
+  another process has allocated is `%SYSTEM-W-DEVALLOC` for TESTER
+  (J06), shown in full to SYSTEM (SHARE).
+- **ALLOCATE and DEALLOCATE.** ALLOCATE of a mounted volume's device is
+  `%SYSTEM-F-DEVMOUNT` (A01, A09); /GENERIC RD53 takes the first free
+  RD53 (A06); a controller's name the first free unit (A07); the
+  logical name is the process table's, supervisor mode, "_SIMVAX$DUA3:"
+  (A03). DEALLOCATE of a device not allocated is
+  `%SYSTEM-W-DEVNOTALLOC` (A12, A16); DEALLOCATE/ALL with a device is
+  `%DCL-W-MAXPARM`, the device the segment (A17).
+- **LOGOUT** dismounts the job's private and shared volumes and
+  deallocates the device; a new login finds them gone and DISMOUNT says
+  DEVNOTMOUNT (terminal.log).
+- Not settled: whether a private volume's device, allocated by ALLOCATE
+  before MOUNT, stays allocated after DISMOUNT (A13 found the group
+  volume still mounted, from D11), and what a plain DISMOUNT of a
+  system or group volume without SYSNAM or GRPNAM says when the job
+  has no mount of its own on it.
+
 # Part B — Decisions
 
 Proposed; each is the author's to change. "D.n" names decision n.
@@ -248,6 +335,13 @@ that VMS has no counterpart for.
    `Join`, `Leave` (returning the jobs left), and `MountsOf(job)`. The
    existing `Mount(device, path, writable)` still mounts a `System`
    volume, so govax's own mounts need no change.
+   *(Revised, A.9.)* The mount count counts mounts: `Jobs` has an entry
+   for each MOUNT a job made (the first, and each MOUNT/SHARE, of any
+   kind but private), and a system or group volume's own mount counts
+   one until DISMOUNT takes it (`BaseGone`, `DropBase`). `Join` takes
+   any volume but a private one, again by the same job; `Leave` takes
+   one mount, `LeaveAll` a job's every one; `SetOwner` passes a private
+   volume on.
 
 2. **The job** (A.7). A process's job is its master process's PID. A
    private mount by any process of a job belongs to the job: the device
@@ -272,11 +366,17 @@ that VMS has no counterpart for.
      must be the volume's label or the container file already mounted
      (`%MOUNT-F-INCVOLLABEL` otherwise). Other qualifiers are ignored.
      Joining opens no host file, so it does not ask the host gate
-     (govax's choice).
+     (govax's choice). *(Revised, A.9.)* MOUNT/SHARE joins a group or
+     system volume too, and a job may join a volume it has mounted
+     already: each is one more mount. A label that isn't the volume's is
+     `%MOUNT-F-DEVMOUNT`.
    - **Refusals.** A device allocated to another process, or privately
      mounted by another job, is `%SYSTEM-F-DEVALLOC` (unconfirmed;
      Answer 2). A device mounted any other way (system, group, or
      shared without `/SHARE`) is `%SYSTEM-F-DEVMOUNT`, as now.
+     *(Revised, A.9.)* They are MOUNT's own, `%MOUNT-F-DEVALLOC`
+     (`%X10720844`) and `%MOUNT-F-DEVMOUNT` (`%X1072006C`), shown with
+     their $STATUS's STS$M_INHIB_MSG set.
    - **An ALLOCATEd device.** A private mount of a device that the
      caller ALLOCATEd leaves it allocated after DISMOUNT. `/SHARE`,
      `/GROUP`, and `/SYSTEM` deallocate it.
@@ -306,13 +406,25 @@ that VMS has no counterpart for.
      refused: they report devices, not files.
    - In a single-user session every volume is `System` unless a command
      asks otherwise, so nothing that runs today is refused.
+   - *(Revised, A.9.)* Only a private volume is kept from anyone: a
+     process outside its owner's tree, without SHARE, gets
+     `SS$_DEVALLOC`, which RMS gives as `RMS$_DNR` (STV `SS$_DEVALLOC`,
+     unconfirmed), DIRECTORY as OPENIN with `-RMS-E-DNR`, OPEN the
+     same. A shared volume the job hasn't mounted, and another group's
+     group volume, are reached as a system volume is. `$ASSIGN` to a
+     device another process has allocated needs SHARE
+     (`ruleShareDevice`).
 
 5. **The label's logical name** (requirement 4). `DISK$label`,
    concealed and terminal, in executive mode, goes in the system table
    for `System`, the group's table for `Group`, and the job's table for
    `Shared` and `Private` (Decision 10; unconfirmed, A.7, until the
    probe shows the table). Each job that joins a shared volume receives
-   its own name. DISMOUNT deletes the caller's name.
+   its own name. DISMOUNT deletes the caller's name. *(Revised, A.9.)*
+   The job's and the group's names are in supervisor mode; the system
+   table's stays executive. A job's name goes with its last mount. A
+   join of a system or group volume defines no name of its own
+   (unconfirmed).
 
 6. **DISMOUNT** (requirement 5).
    - `System` needs SYSNAM; `Group` needs GRPNAM and the caller's group
@@ -330,6 +442,15 @@ that VMS has no counterpart for.
      own files, a rule govax cannot yet separate by job).
    - The system volume is refused, as now. `/ABORT`, `/OVERRIDE`, and
      `/UNIT` are out of scope.
+   - *(Revised, A.9.)* DISMOUNT takes one mount. If the caller's job has
+     one, it goes, with no privilege, whatever the kind. Otherwise a
+     system volume's own mount goes with SYSNAM (`%SYSTEM-F-NOSYSNAM`
+     without), a group volume's with GRPNAM and the group
+     (`%SYSTEM-F-NOGRPNAM`, unconfirmed); a shared volume, or another
+     job's private one to a process with SHARE, is `%DISM-W-CANNOTDMT`
+     and `%SYSTEM-F-DEVNOTMOUNT`; another job's private volume without
+     SHARE is `%SYSTEM-W-DEVALLOC`. `/ABORT` is in: every mount at
+     once, SYSNAM or GRPNAM needed even with a mount of the job's own.
 
 7. **The end of a job** (requirement 6; A.6). When a job's master is
    deleted (LOGOUT, a hang-up, STOP, the idle timeout), after its files
@@ -341,7 +462,11 @@ that VMS has no counterpart for.
      the same way if no job is left;
    - group and system volumes are not touched.
    A subprocess's deletion dismounts a private volume on a device that
-   it ALLOCATEd itself. The names in the job's table go with the table
+   it ALLOCATEd itself. *(Revised, A.9.)* The job's end takes every
+   mount it made, its joins of system and group volumes too. A
+   subprocess's own private volume isn't dismounted: it and its device
+   pass to the master, the device allocated in executive mode, so that
+   DISMOUNT deallocates it. The names in the job's table go with the table
    (`endJob`). In a single-user session nothing changes: the console's
    process ends with the session, and `DismountAll` follows.
 
@@ -371,6 +496,15 @@ that VMS has no counterpart for.
      unconfirmed).
    - `$GETDVI`: `DVI$_MOUNTCNT` is the mount count, `DVI$_PID` the
      owner, and DEVCHAR's ALL and SHR bits follow the kind.
+   - *(Revised, A.9.)* SHR is set for every mounted volume. A disk MOUNT
+     makes has VMS's DEVCHAR and its type by its container's size
+     (`DiskTypeForBlocks`; the media name too, for `/GENERIC`).
+     REFCNT counts the mount, each open file, and an allocation;
+     TRANSCNT and LOGVOLNAM are new (A.9). SHOW DEVICE/FULL says
+     "deallocate on dismount", the mount status, and the mount count,
+     and stops at `%SYSTEM-W-DEVALLOC` for a device another job has
+     allocated, to a process without SHARE. A disk's PID is "" unless
+     it is allocated, and its owner UIC [1,4] unless it has one.
 
 10. **RAM disks for ordinary users** (requirement 8; A.5). In multiuser
     mode, DEFINE/DEVICE of an MD device without CMKRNL defines a
@@ -411,9 +545,12 @@ that VMS has no counterpart for.
 2. **MOUNT/SHARE of another job's private volume** fails with
    `%SYSTEM-F-DEVALLOC`: MOUNT allocated the device to that job
    (unconfirmed until the probe's batch job tries it; D.3).
+   *(Revised, A.9: `%MOUNT-F-DEVALLOC`.)*
 3. **SHOW DEVICE of a device allocated to another user** shows it as it
    shows one's own, with the owner's process name, UIC, and PID
    (unconfirmed until the probe's batch job shows it; D.9).
+   *(Revised, A.9: the owner is shown, then `%SYSTEM-W-DEVALLOC` stops
+   the volume's details, to a process without SHARE.)*
 
 ## Questions for the review
 
@@ -481,7 +618,7 @@ decision n. Each is one commit, tested, with the docs that it touches.
     audit entry and HELP. (done 2026-12-06)
 11. **Probe** (D.11). Its output becomes an oracle test. What it does
     not settle is marked "from the manuals' examples" and listed in
-    DEVIATIONS.md.
+    DEVIATIONS.md. (done 2026-12-06)
 12. **Documents.** USERS-GUIDE.md (MOUNT, DISMOUNT, ALLOCATE,
     DEALLOCATE, SHOW DEVICE, RAM disks), VAX-VMS-INTERNALS.md (volumes
     among users), HELP, and DEVIATIONS.md. Each follows
@@ -498,6 +635,8 @@ decision n. Each is one commit, tested, with the docs that it touches.
   the subprocess ALLOCATEd.
 - A user's RAM disk over the quota, and freed at logout.
 - Single-user MOUNT unchanged: every existing oracle and procedure.
+- The probe's replay, `TestVol148Oracle` (`internal/multitest`): every
+  case's answers held to VMS 7.1's log, and the terminal's LOGOUT.
 
 ## Hands-on checks by the author
 
@@ -516,21 +655,32 @@ it.
   10).
 - Tape and other device classes govax does not have.
 - MOUNT's third parameter (a logical name of the user's choice), and
-  DISMOUNT's `/ABORT`, `/OVERRIDE`, and `/UNIT`.
+  DISMOUNT's `/OVERRIDE` and `/UNIT`.
 - Refusing a duplicate label within a domain (D.3).
 
 ## Where things stand
 
-Subtasks 1 to 10 are done (2026-12-06). MOUNT makes each kind of
-volume, allocates a private volume's device, and only the processes a
-volume is mounted for reach it, and see its DISK$label name. DISMOUNT
-follows the kinds, and a shared volume ends with its last job's
-DISMOUNT or its end. ALLOCATE and DEALLOCATE reserve devices, and
-SHOW DEVICE and `$GETDVI` show who has what. An ordinary user may
-define RAM disks of their own, within `vax.ramdisk.user`, which their
-job's end releases. Subtask 11's probe, `testdata/vol148`, is written
-and rehearsed on govax; next, its run on the VAX, then its replay and
-what it settles, then subtask 12, the documents.
+Subtasks 1 to 11 are done (2026-12-06). MOUNT makes each kind of
+volume, allocates a private volume's device, and counts each mount;
+MOUNT/SHARE joins any volume but a private one. Only a private volume
+is kept from other jobs. DISMOUNT takes one mount away, the volume
+ending with the last; a job's end takes all of its own. ALLOCATE and
+DEALLOCATE reserve devices, and SHOW DEVICE and `$GETDVI` show who has
+what, as VMS 7.1 showed it. An ordinary user may define RAM disks of
+their own, within `vax.ramdisk.user`, which their job's end releases.
+The probe's replay, `TestVol148Oracle`, holds govax to VMS's answers.
+Next: subtask 12, the documents, then the author's hands-on check.
+
+Open, for a later phase:
+
+- Two kinds at once (M05) is `%DCL-E-BADQUALIFIERCOMBO`, VMS's
+  `%DCL-W-CONFLICT`.
+- A DISK$ name's equivalence is `_DUA2:`, VMS's `SIMVAX$DUA2:`.
+- `SET VOLUME` is missing (the probe's first command, which VMS ran and
+  govax refuses with `%DCL-W-IVKEYW`).
+- Unsettled: whether a device ALLOCATEd before a private MOUNT stays
+  allocated after DISMOUNT; a plain DISMOUNT of a system or group
+  volume without the privilege, by a job with no mount of it.
 
 ## Progress log
 
@@ -751,3 +901,37 @@ what it settles, then subtask 12, the documents.
   a second MOUNT/SHARE by the job that has the volume mounted,
   *succeeded* on VMS (`%MOUNT-I-MOUNTED` again), where govax says
   `%SYSTEM-F-DEVMOUNT`: for the replay to settle with the full log.
+- **2026-12-06** — Subtask 11 done: the probe ran on the VAX (VMS 7.1,
+  `testdata/vol148/vax/`), and A.9 records what it settled. The replay
+  changed govax where VMS differed, marking each decision "(revised,
+  A.9)". The mount count counts mounts (`rms.Ownership.Jobs` an entry a
+  mount, `BaseGone` and `DropBase` for a system or group volume's own,
+  `LeaveAll`, `SetOwner`); MOUNT/SHARE joins any volume but a private
+  one. Only a private volume is kept from other jobs (`VolumeReach`),
+  and SHARE privilege reaches it (`ruleShareDevice`, also `$ASSIGN`'s);
+  RMS's refusal is `RMS$_DNR`, which DIRECTORY and OPEN show with
+  OPENIN, and DIRECTORY of a device that doesn't exist is OPENIN with
+  `RMS$_DEV`. MOUNT's refusals are VMS's `%MOUNT-F-DEVALLOC` and
+  `%MOUNT-F-DEVMOUNT` (`vmserrors.MOUNT_DEVALLOC`, `MOUNT_DEVMOUNT`,
+  facility 114, the `vmsdef` facility name added). DISMOUNT takes one
+  mount, as A.9 says, with `%DISM-W-CANNOTDMT`, `%SYSTEM-F-NOSYSNAM`
+  and `-NOGRPNAM` (the rules' statuses), and `/ABORT`. SYSTEM-F-DEVMOUNT
+  and -DEVNOTMOUNT have VMS's text, without a device name. MOUNT,
+  DISMOUNT, and DEALLOCATE leave SS$_NORMAL; ALLOCATE leaves CLI$_NORMAL
+  but where its logical name is new (DefineLogicalName's SS$_NORMAL),
+  as VMS 7.1 did. DISK$ names in the job and group tables are
+  supervisor mode. A job's end leaves every mount it made; a
+  subprocess's private volume passes to the master
+  (`passVolumesToMaster`). `$GETDVI`: SHR always, REFCNT, TRANSCNT,
+  LOGVOLNAM, a disk's PID and owner UIC; a disk MOUNT makes has VMS's
+  DEVCHAR, and its type and media name by its size (`DiskTypeForBlocks`),
+  so ALLOCATE/GENERIC RD53 finds it. SHOW DEVICE's transaction count is
+  one and the open files; /FULL adds "deallocate on dismount", the mount
+  status and count, and `%SYSTEM-W-DEVALLOC` for another job's device
+  without SHARE. DEALLOCATE/ALL with a device is `%DCL-W-MAXPARM`. HELP
+  MOUNT, DISMOUNT, DEALLOCATE, and SHOW DEVICES say so. The replay,
+  `TestVol148Oracle`, runs VOL148.COM on a multiuser govax (built from
+  the rehearsal) and compares every case's messages, statuses, CALL DVI
+  lines, and DISK$ names with the VAX's log, then LOGOUT with a private
+  and a shared volume mounted; one case differs, listed (M05). The
+  multiuser tests that held the old guesses now hold A.9's answers.

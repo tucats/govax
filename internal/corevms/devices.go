@@ -95,9 +95,11 @@ func serviceSysAssign(env *Environment, argv []uint32) (uint32, error) {
 
 	// A device allocated to another process is refused, unless env is a
 	// subprocess of that process, at any depth (the Internals book,
-	// section 18.1.1.1, step 1).
+	// section 18.1.1.1, step 1), or has SHARE privilege.
 	if dp.Allocated() && !env.InTreeOf(dp.PID) {
-		return ssDevAlloc, nil
+		if st := env.requirePrivilege(ruleShareDevice); st != 0 {
+			return st, nil
+		}
 	}
 
 	if !env.mayAssign(dp) {

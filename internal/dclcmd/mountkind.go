@@ -79,20 +79,22 @@ func (c *Context) mountPrivilege(kind rms.MountKind) error {
 }
 
 // mountRefusal says why the device physical can't be mounted now (nil if
-// it can): %SYSTEM-W-DEVALLOC if it is allocated to a process outside
-// the caller's process tree (a private volume's device is allocated to
-// its job's master), and %SYSTEM-F-DEVMOUNT if anything else is mounted
-// on it. A device allocated to the caller, or to a process the caller
-// descends from, may be mounted.
+// it can): %MOUNT-F-DEVALLOC if it is allocated to a process outside the
+// caller's process tree (a private volume's device is allocated to its
+// job's master), and %MOUNT-F-DEVMOUNT if anything else is mounted on it,
+// as VMS 7.1 refused them (testdata/vol148's J08 and M04). A device
+// allocated to the caller, or to a process the caller descends from, may
+// be mounted. SHARE privilege doesn't help: VMS's SYSTEM batch job was
+// refused too.
 func (c *Context) mountRefusal(physical string) error {
 	if c.RTL != nil && c.Devices != nil {
 		if d, found := c.Devices.Find(physical); found && d.Allocated() && !c.RTL.InTreeOf(d.PID) {
-			return vmserrors.New(vmserrors.SS_DEVALLOC)
+			return mountFailure(vmserrors.MOUNT_DEVALLOC)
 		}
 	}
 
 	if _, mounted := c.Mounts.Lookup(physical); mounted {
-		return vmserrors.New(vmserrors.SS_DEVMOUNT, physical)
+		return mountFailure(vmserrors.MOUNT_DEVMOUNT)
 	}
 
 	return nil
@@ -155,32 +157,40 @@ func (c *Context) settleAllocation(physical string, o rms.Ownership) {
 	}
 }
 
-// joinShared is a MOUNT/SHARE of physical, when a shareable volume is
-// mounted there already: the caller's job joins it, and the volume's
-// mount count goes up (Decision 3). It reports false, doing nothing, when
-// physical has no shareable volume, for MOUNT to go on as for any other
-// device.
+// joinShared is a MOUNT/SHARE of physical, when a volume that isn't
+// private is mounted there already: the caller's job mounts it too, and
+// the volume's mount count goes up (Decision 3, as VMS 7.1 settled it:
+// the phase doc's A.9). A shared volume, a group volume (of any group),
+// and a system volume may be joined, by any job, and again by a job
+// that has it mounted already (testdata/vol148's J12, K04, K05, M03).
+// It reports false, doing nothing, when physical has no such volume, for
+// MOUNT to go on as for any other device.
 //
 // file, if given, must name the volume: its label, or the container file
-// it is mounted from (%MOUNT-F-INCVOLLABEL otherwise). The other
-// qualifiers are ignored, as the Dictionary says. A job that has the
-// volume mounted already is %SYSTEM-F-DEVMOUNT (unconfirmed). Joining
-// opens no host file, so the host gate isn't asked.
+// it is mounted from; any other is %MOUNT-F-DEVMOUNT, as VMS 7.1 had it
+// (J13). The other qualifiers are ignored, as the Dictionary says.
+// Joining opens no host file, so the host gate isn't asked.
+//
+// A shared volume's DISK$label name goes in the job's table, as its
+// first MOUNT put it. A system or group volume's is in the system or
+// group table already, and a join defines none (unconfirmed).
 func (c *Context) joinShared(physical, file string, log bool) (bool, error) {
 	o, mounted := c.Mounts.Ownership(physical)
-	if !mounted || o.Kind != rms.MountShared || c.RTL == nil {
+	if !mounted || o.Kind == rms.MountPrivate || c.RTL == nil {
 		return false, nil
 	}
 
 	if file = strings.TrimSpace(file); file != "" && !c.namesVolume(physical, file) {
-		return true, vmserrors.New(vmserrors.MOUNT_INCVOLLABEL)
+		return true, mountFailure(vmserrors.MOUNT_DEVMOUNT)
 	}
 
 	if err := c.Mounts.Join(physical, c.RTL.JobMaster()); err != nil {
-		return true, vmserrors.New(vmserrors.SS_DEVMOUNT, physical)
+		return true, mountFailure(vmserrors.MOUNT_DEVMOUNT)
 	}
 
-	c.defineVolumeName(physical)
+	if o.Kind == rms.MountShared {
+		c.defineVolumeName(physical)
+	}
 
 	if log {
 		c.reportMounted(physical, false)
@@ -202,18 +212,24 @@ func (c *Context) namesVolume(physical, file string) bool {
 }
 
 // notMountedFailure is the error a command reports for nm, a file
-// specification's device with no volume the process may use: SS$_DEVALLOC
-// for another job's private volume (internal/rms's reach.go), and
-// SS$_DEVNOTMOUNT for anything else, a device with nothing mounted or a
-// group or shared volume not mounted for the process
-// (docs/planning/PHASE-148 - volumes among users.md, Decision 4).
+// specification's device with no volume the process may use:
+// SS$_DEVNOTMOUNT, both for a device with nothing mounted and for
+// another job's private volume (internal/rms's reach.go), which VMS
+// shows a process outside its job as not there for it
+// (docs/planning/PHASE-148 - volumes among users.md, A.9).
 //
-// Neither wraps err: a wrapped error's text would follow the message,
-// and RMS's own wording ("rms: DUA3: not mounted") is no part of VMS's.
-func notMountedFailure(nm *rms.NotMountedError) error {
-	if nm.Refused == vmserrors.SS_DEVALLOC {
-		return vmserrors.New(vmserrors.SS_DEVALLOC)
-	}
+// It doesn't wrap an error: a wrapped error's text would follow the
+// message, and RMS's own wording ("rms: DUA3: not mounted") is no part
+// of VMS's.
+func notMountedFailure(*rms.NotMountedError) error {
+	return vmserrors.New(vmserrors.SS_DEVNOTMOUNT)
+}
 
-	return vmserrors.New(vmserrors.SS_DEVNOTMOUNT, nm.Device)
+// mountFailure is MOUNT's refusal status, one of VMS's own
+// (vmserrors.MOUNT_DEVALLOC, MOUNT_DEVMOUNT), as the command's error: its
+// message shown, and $STATUS the status with STS$M_INHIB_MSG set, as
+// VMS 7.1's MOUNT left it, having shown the message itself
+// (%X10720844: testdata/vol148's J07).
+func mountFailure(status uint32) error {
+	return vmserrors.ConditionError{Status: status | stsInhibitMsg, Text: vmserrors.New(status).Error()}
 }

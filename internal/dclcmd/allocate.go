@@ -25,11 +25,9 @@ import (
 // commands do. A plain MOUNT allocates a private volume's device itself
 // (mountkind.go).
 
-// Statuses ALLOCATE reports.
-var (
-	ssDevAlrAlloc = vmsdef.Symbols["SS$_DEVALRALLOC"]
-	ssNoDevAvl    = vmsdef.Symbols["SS$_NODEVAVL"]
-)
+// ssNoDevAvl is the status ALLOCATE reports when no device of a name
+// without a unit is free.
+var ssNoDevAvl = vmsdef.Symbols["SS$_NODEVAVL"]
 
 // AllocateRequest is an ALLOCATE command.
 type AllocateRequest struct {
@@ -57,8 +55,10 @@ var unitless = regexp.MustCompile(`^_?[A-Z]{1,4}$`)
 //
 //	%DCL-I-ALLOC, _DUA1: allocated
 //
-// A device the process has allocated already is reported the same way,
-// with $STATUS SS$_DEVALRALLOC (unconfirmed). When none can be, the
+// A device the process has allocated already is reported the same way.
+// $STATUS is DCL's CLI$_NORMAL, or SS$_NORMAL when a logical name was
+// defined that wasn't there (DefineLogicalName's), as VMS 7.1 left it
+// (testdata/vol148's A03, A04, A08, T11). When none can be, the
 // last device's refusal is the command's: %SYSTEM-W-DEVALLOC for one
 // another process has, %SYSTEM-F-DEVMOUNT for one with a volume
 // mounted, %SYSTEM-W-NOSUCHDEV, or %SYSTEM-W-NODEVAVL when no device of
@@ -107,10 +107,6 @@ func (c *Context) Allocate(req AllocateRequest) error {
 		}
 	}
 
-	if status == ssDevAlrAlloc && c.SetStatus != nil {
-		c.SetStatus(status)
-	}
-
 	return nil
 }
 
@@ -145,11 +141,13 @@ func (c *Context) Deallocate(req DeallocateRequest) error {
 
 	switch {
 	case req.All && device != "":
-		return vmserrors.New(vmserrors.CLI_CONFLICT)
+		// VMS 7.1's DEALLOCATE/ALL takes no parameter (testdata/vol148's
+		// A17).
+		return vmserrors.NewSegment(vmserrors.CLI_MAXPARM, strings.ToUpper(strings.TrimSuffix(device, ":")))
 	case req.All:
 		c.RTL.DeallocateAllDevices()
 
-		return nil
+		return c.normalStatus(nil)
 	case device == "":
 		return vmserrors.New(vmserrors.CLI_INSFPRM)
 	}
@@ -158,7 +156,7 @@ func (c *Context) Deallocate(req DeallocateRequest) error {
 		return statusFailure(st)
 	}
 
-	return nil
+	return c.normalStatus(nil)
 }
 
 // statusFailure is a system service's failure status as a command's

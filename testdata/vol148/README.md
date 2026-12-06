@@ -185,6 +185,27 @@ RMS's own text after VMS's ("Device DUA3 not mounted: directory: rms:
 
 ## The replay
 
-Once the log is back, the phase's replay holds govax to it: the cases
-that govax can reproduce run on a multiuser system, as the rehearsal did,
-and are compared with `vax/vol148.log`; the rest are listed with why.
+The probe ran on VMS 7.1 on 2026-12-06 (`vax/vol148.log`, and
+`vax/terminal.log` for step 6), and the phase's design doc's A.9 records
+what it settled. `TestVol148Oracle` (`internal/multitest/vol148_test.go`)
+replays it: it builds the volumes as `exchange.cmd` does, sets up the
+rehearsal's system, runs VOL148.COM as SYSTEM at the console, and
+compares each case of govax's log with the VAX's. Then it runs step 6:
+SYSTEM, logged in at a line of its own (govax's console LOGOUT shuts the
+system down), mounts the scratch volumes privately and /SHARE and logs
+out. Both must be dismounted and the private one's device deallocated.
+
+Each case's answers are compared, not its layout: the messages, the
+STATUS lines, `CALL DVI`'s three lines, `F$SEARCH`'s line, SHOW
+LOGICAL/FULL's DISK$ lines, and the probe's own lines. Node names, PIDs,
+and job tables' names are normalized. A DISK$ name's equivalence is too:
+VMS's is the device's name with the node's (`SIMVAX$DUA2:`), govax's the
+physical name (`_DUA2:`). SHOW DEVICE's tables, SHOW DEVICE/FULL (whose
+layout is govax's own), and DIRECTORY's listings aren't compared.
+
+One case still differs, listed in the test's `vol148Differences`: M05,
+two kinds at once, is govax's `%DCL-E-BADQUALIFIERCOMBO` and VMS's
+`%DCL-W-CONFLICT`. The procedure's first command, `SET VOLUME`, is
+`%DCL-W-IVKEYW` on govax, which has no SET VOLUME; the probe runs on
+without it. Set `VOL148_LOG` to a file name to keep govax's log and the
+console's transcript from a run.

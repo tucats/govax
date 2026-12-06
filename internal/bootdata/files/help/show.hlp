@@ -38,11 +38,15 @@
 2 DEVICES
 
    Lists the devices: the terminal, the null device, mailboxes, and each
-   disk, with a mounted disk's volume label, free blocks, open files, and
-   mount count.  A device allocated to a process (with ALLOCATE, or by
-   a plain MOUNT of a private volume) shows "alloc" after its status:
-   "Mounted alloc" or "Online alloc".  A shared volume's mount count is
-   the number of jobs that have it mounted (MOUNT/SHARE).
+   disk, with a mounted disk's volume label, free blocks, transaction
+   count (one, and one for each file open on the volume), and mount
+   count.  A device allocated to a process (with ALLOCATE, or by a plain
+   MOUNT of a private volume) shows "alloc" after its status: "Mounted
+   alloc" or "Online alloc".  A volume's mount count is the number of
+   mounts it has: its /SYSTEM or /GROUP mount, and each MOUNT/SHARE.
+   SHOW DEVICES/FULL of a disk another job has allocated stops at
+   %SYSTEM-W-DEVALLOC before the volume's details, unless you have the
+   SHARE privilege.
 
    Format
 
