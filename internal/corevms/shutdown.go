@@ -184,3 +184,11 @@ func (sys *System) othersThan(except *Environment) []*Environment {
 // EndSession marks env, a session's master, for deletion: the console
 // session's end, last in a shutdown. No LOGOUT report is written.
 func (sys *System) EndSession(env *Environment) { sys.markForDeletion(env) }
+
+// MarkForDeletion is $DELPRC's part for a process other than the caller
+// (delete.go's markForDeletion): env is marked for deletion, its
+// subprocesses first, and the deletion runs when the scheduler next
+// gives it the CPU. A command in a session's DCL (STOP) uses it: that DCL
+// runs while the CPU is in the session's own process, so it can neither
+// delete another process at once nor move the CPU.
+func (sys *System) MarkForDeletion(env *Environment) { sys.markForDeletion(env) }

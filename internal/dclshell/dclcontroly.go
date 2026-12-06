@@ -913,7 +913,9 @@ func (c *Interpreter) stopProcess(name, pid string, exit stopExit) error {
 // The deleted process's files are closed, and its termination message
 // goes to its termination mailbox if it had one, with the final status
 // SS$_ABORT. If the CPU was in the process (a run stopped there), it is
-// returned to process 1.
+// returned to process 1. In a session's or a subprocess's DCL (a
+// multiuser system's every session), the process is only marked for
+// deletion, which the scheduler finishes; process 1 is refused there.
 func (c *Interpreter) StopProcess(name, pid string) error {
 	if err := c.machine.RequireInit(); err != nil {
 		return err
@@ -926,6 +928,20 @@ func (c *Interpreter) StopProcess(name, pid string) error {
 
 	if env == c.RTL {
 		return vmserrors.New(vmserrors.SS_NOPRIV)
+	}
+
+	// In a session's or a subprocess's DCL, the CPU is in that process,
+	// stopped in its CLI's shim: the process is marked for deletion, as
+	// $DELPRC marks it, and the scheduler deletes it when it next runs
+	// it. Process 1 (JOB_CONTROL in a multiuser system) isn't stopped.
+	if c.inSubprocess() {
+		if env == c.machine.ProcessOne() {
+			return vmserrors.New(vmserrors.SS_NOPRIV)
+		}
+
+		c.RTL.MarkForDeletion(env)
+
+		return nil
 	}
 
 	c.RTL.DeleteNow(env)

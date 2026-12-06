@@ -2,7 +2,8 @@
 
 **Status:** done 2026-12-06. Planned 2026-12-05; subtask 1, the survey,
 reviewed by the author on 2026-12-06 ("The review"). The author's
-hands-on checks are pending (see that section).
+hands-on checks went well (2026-12-06), and the one defect they found is
+fixed (the progress log's last entry).
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -677,8 +678,8 @@ it.
 
 ## Where things stand
 
-Every subtask is done (2026-12-06). Waiting on the author's hands-on
-checks (the section above), whose results go in the progress log. Carried
+Every subtask is done (2026-12-06), and the author's hands-on checks
+are recorded in the progress log. Carried
 forward: a session's EDIT and SPAWN/HOST lend the host terminal (Phase
 147), and SPAWN/HOST/NOWAIT's polling in the loop (Phase 146). The
 gopackages bug found in subtask 6 (an option action's error dropped
@@ -945,4 +946,22 @@ needs a tagged gopackages release.
   govax's line): Phase 144 had done it (`dclsession.go`'s `welcome`,
   `TestWelcomeLogical`), and it applies to the console session too; the
   manual now describes it under "The console session".
+- **2026-12-06** — The author's hands-on checks went well: the console
+  stayed responsive while a batch job ran PI.MAR in a loop. They found
+  one defect: `STOP/IDENTIFICATION=` of that batch job, typed at the
+  console, ended govax at once. A session's DCL runs while the CPU is in
+  the session's own process, stopped in its CLI's shim, but
+  `StopProcess` deleted the target at once (`DeleteNow`) and then moved
+  the CPU to process 1 (`ReturnToProcessOne`), here the parked
+  JOB_CONTROL. The console session was deleted, which the system loop
+  takes as a reason to shut down, so govax ended with status 0 and no
+  message. In a session's or a subprocess's DCL, STOP now marks the
+  process for deletion as `$DELPRC` does (corevms's `MarkForDeletion`),
+  and the scheduler finishes the deletion; STOP of process 1 there is
+  `SS$_NOPRIV`. The same flaw was in a spawned subprocess's STOP in
+  single-user govax, which this fixes too. Process 1's own STOP is
+  unchanged. `TestStopBatchJobFromConsole` holds it. Found while writing
+  the test: in the harness the SYSTEM account's base priority is 0, so a
+  computing batch job at 4 starves a console session there (the test's
+  job lowers its own priority); a real SYSTEM account runs at 4.
 
