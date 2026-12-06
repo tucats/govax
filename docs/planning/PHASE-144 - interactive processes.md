@@ -650,8 +650,7 @@ hands-on checks.
    145's configuration keys exist. Settle the open questions. Rewrite the
    requirements as decisions, with unconfirmed rules marked. The author
    reviews the result. (done 2026-12-05)
-2. **Probe** (D.17). The procedure and README in `testdata/usr144`
-   (working name), for one console session on the author's VAX; the
+2. **Probe** (D.17). The procedure and README in `testdata/usr144`, for one console session on the author's VAX; the
    author runs it and returns the log. Its findings are written into D.2,
    D.9, D.10, and D.14 before the subtasks that use them.
 3. **The test harness** (D.15). `internal/multitest`: process 1 on OPA0,
@@ -751,8 +750,9 @@ it.
 
 ## Where things stand
 
-Subtask 1, the survey, is done and reviewed. Next: subtask 2, the probe
-for the author to run; after it, the phase can go on unattended.
+Subtask 1 is done and reviewed. Subtask 2's probe is written and
+rehearsed on govax (`testdata/usr144`, README.md); it waits for the
+author's run on the VAX. After it, the phase can go on unattended.
 
 ## Progress log
 
@@ -789,3 +789,12 @@ for the author to run; after it, the phase can go on unattended.
   LOGIN.COM that names its session (D.10, subtask 11); govax's SET PROCESS
   lacked /NAME, though `$SETPRN` has its rules. Subtasks renumbered (13).
   Subtask 1 done.
+- **2026-12-05** — Subtask 2: the probe written, `testdata/usr144`
+  (USR144.COM, its subprocess's and batch job's procedures, the exchange
+  and copy-out scripts, README.md), and rehearsed on govax on a copy of
+  the exchange volume: every case ran to `USR144 FINISHED`. The
+  rehearsal showed two govax defects, for the subtask that touches SHOW
+  DEVICE (4): `SHOW DEVICE/FULL` of a device it cannot find writes
+  `%SYSTEM-W-NOSUCHDEV` but leaves `$STATUS` at `%X00030001`; and it
+  cannot find a terminal by the full name `F$DEVICE` returns
+  (`_GOVAX$TTA0:`). The probe waits for the author's run.
