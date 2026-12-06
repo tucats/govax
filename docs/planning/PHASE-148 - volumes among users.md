@@ -1,7 +1,7 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Subtasks 1 to 5 done 2026-12-06;
-subtask 6 next.
+**Status:** planned 2026-12-05. Subtasks 1 to 6 done 2026-12-06;
+subtask 7 next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -470,7 +470,7 @@ decision n. Each is one commit, tested, with the docs that it touches.
    helper and its check, the ACP functions, and `$ASSIGN`'s subprocess
    exception. (done 2026-12-06)
 5. **The label's logical name by kind** (D.5). (done 2026-12-06)
-6. **DISMOUNT and shared counts** (D.6).
+6. **DISMOUNT and shared counts** (D.6). (done 2026-12-06)
 7. **The end of a job** (D.7): logout, hang-up, STOP, and the idle
    timeout, with files open.
 8. **ALLOCATE and DEALLOCATE** (D.8), and `$DALLOC`'s refusal of a
@@ -520,11 +520,12 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 5 are done (2026-12-06). MOUNT makes each kind of
+Subtasks 1 to 6 are done (2026-12-06). MOUNT makes each kind of
 volume, allocates a private volume's device, and only the processes a
 volume is mounted for reach it, and see its DISK$label name. DISMOUNT
-still needs SYSNAM and ignores the kinds. Next: subtask 6, DISMOUNT and
-shared counts.
+follows the kinds, and a shared volume ends with its last job's
+DISMOUNT. Nothing yet dismounts a job's volumes when the job ends.
+Next: subtask 7, the end of a job.
 
 ## Progress log
 
@@ -628,4 +629,19 @@ shared counts.
   the same table. The job's table rather than the process table the
   Dictionary names stays unconfirmed until the probe (D.5). HELP MOUNT
   says where the name goes. Tests: `TestVolumeNames` in
+  `internal/multitest/mount_test.go`.
+- **2026-12-06** — Subtask 6 done. `DismountCommand` follows the kind:
+  a system volume asks the gate's `DISMOUNT/SYSTEM` (SYSNAM; the old
+  `DISMOUNT` rule renamed), a group volume `DISMOUNT/GROUP` (GRPNAM)
+  and the caller's group (`SS$_NOPRIV` otherwise), and either goes
+  through `Dismount` as before. A shared or private volume goes through
+  `leaveVolume`: another job's private volume is `SS$_DEVALLOC` (the
+  operator's DISMOUNT too), a shared volume the caller's job hasn't
+  mounted `SS$_DEVNOTMOUNT`; `MountTable.Leave` takes the job off and
+  dismounts the volume when none is left, a refusal for files open
+  coming only then; the caller's DISK$label name goes from its job's
+  table; and a private volume's device is deallocated if MOUNT's
+  allocation (executive mode) made it. A device with nothing mounted is
+  `SS$_DEVNOTMOUNT` before any privilege is asked. HELP DISMOUNT
+  describes the kinds. Tests: `TestDismountKinds` in
   `internal/multitest/mount_test.go`.

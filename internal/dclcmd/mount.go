@@ -3,6 +3,7 @@ package dclcmd
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	iodev "github.com/tucats/govax/internal/io"
@@ -364,14 +365,99 @@ func (c *Context) hostCommandPrivilege() error {
 	return nil
 }
 
-// DismountCommand is the console's DISMOUNT command: Dismount, if the
-// process holds SYSNAM, as MountCommand needs it.
+// DismountCommand is the console's DISMOUNT command: who may dismount a
+// volume, and what it does, follow the volume's kind
+// (docs/planning/PHASE-148 - volumes among users.md, Decision 6):
+//
+//   - a system volume needs SYSNAM, and a group volume GRPNAM and the
+//     caller's being of its group (another group's is %SYSTEM-F-NOPRIV);
+//     either is dismounted for everyone (Dismount);
+//   - a shared or private volume is left by the caller's job
+//     (leaveVolume), and dismounted when no job is left.
+//
+// Before INITIALIZE/MEMORY there is no process to ask about, and any
+// volume is dismounted.
 func (c *Context) DismountCommand(device string) error {
-	if err := c.commandPrivilege("DISMOUNT"); err != nil {
+	if c.RTL == nil {
+		return c.Dismount(device)
+	}
+
+	physical, err := c.mountDevice(device)
+	if err != nil {
 		return err
 	}
 
+	o, mounted := c.Mounts.Ownership(physical)
+	if !mounted {
+		return vmserrors.New(vmserrors.SS_DEVNOTMOUNT, physical)
+	}
+
+	switch o.Kind {
+	case rms.MountShared, rms.MountPrivate:
+		return c.leaveVolume(physical, o)
+	case rms.MountGroup:
+		if err := c.commandPrivilege("DISMOUNT/GROUP"); err != nil {
+			return err
+		}
+
+		if c.RTL.UICGroup() != o.Group {
+			return vmserrors.New(vmserrors.SS_NOPRIV)
+		}
+	default:
+		if err := c.commandPrivilege("DISMOUNT/SYSTEM"); err != nil {
+			return err
+		}
+	}
+
 	return c.Dismount(device)
+}
+
+// leaveVolume is DISMOUNT of the shared or private volume o on physical:
+// the caller's job leaves it, its DISK$label name goes from the job's
+// table, and the volume is dismounted if no job is left
+// (MountTable.Leave). A shared volume the caller's job hasn't mounted is
+// %SYSTEM-F-DEVNOTMOUNT, and another job's private volume
+// %SYSTEM-W-DEVALLOC (both unconfirmed). Files open refuse only the
+// dismount that ends the volume, with dismountRefusal's messages; a job
+// leaving a volume others keep needs none closed.
+//
+// A private volume's device, once dismounted, is deallocated if MOUNT
+// allocated it; one the owner had allocated itself (with ALLOCATE, in
+// supervisor mode) stays allocated, as the Dictionary says.
+func (c *Context) leaveVolume(physical string, o rms.Ownership) error {
+	if o.Kind == rms.MountPrivate && c.RTL.VolumeReach(physical) != 0 {
+		return vmserrors.New(vmserrors.SS_DEVALLOC)
+	}
+
+	job := c.RTL.JobMaster()
+	if !slices.Contains(o.Jobs, job) {
+		return vmserrors.New(vmserrors.SS_DEVNOTMOUNT, physical)
+	}
+
+	name, labeled := c.volumeLogicalName(physical)
+	table := c.volumeNameTable(physical)
+
+	dismounted, err := c.Mounts.Leave(physical, job, false)
+	if err != nil {
+		var open *rms.FilesOpenError
+		if errors.As(err, &open) {
+			return c.dismountRefusal(open)
+		}
+
+		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, err, physical)
+	}
+
+	if labeled {
+		c.deleteVolumeLogicalName(table, name, physical)
+	}
+
+	if dismounted && o.Kind == rms.MountPrivate && c.Devices != nil {
+		if d, found := c.Devices.Find(physical); found && d.Allocated() && d.AllocMode == mountAllocationMode {
+			d.Deallocate()
+		}
+	}
+
+	return nil
 }
 
 // Dismount detaches whatever container is currently mounted on device,

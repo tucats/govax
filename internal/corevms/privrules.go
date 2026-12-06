@@ -246,13 +246,16 @@ var (
 	// MOUNT/GROUP to a UIC group's, as on VMS; a shared or private mount
 	// (MOUNT/SHARE, plain MOUNT in a multiuser system) needs no privilege
 	// (docs/planning/PHASE-148 - volumes among users.md, Decision 3).
-	// DISMOUNT makes a volume unknown to every process.
+	// DISMOUNT of a system or group volume makes it unknown to every
+	// process, or the group's, and needs what mounting it did; leaving a
+	// shared or private volume needs nothing.
 	// INITIALIZE/CONTAINER of a container that exists writes over
 	// another's volume, as INITIALIZE does without VOLPRO on VMS. Making a
 	// new container needs nothing.
 	ruleMountSystem    = newRule("MOUNT/SYSTEM a volume for every process", "SYSNAM", "DCL Dictionary MOUNT/SYSTEM; the review, 4")
 	ruleMountGroup     = newRule("MOUNT/GROUP a volume for a UIC group", "GRPNAM", "DCL Dictionary MOUNT/GROUP; Phase 148, Decision 3")
-	ruleDismountVolume = newRule("DISMOUNT a volume every process knows", "SYSNAM", "DCL Dictionary MOUNT/SYSTEM; the review, 4")
+	ruleDismountSystem = newRule("DISMOUNT a volume every process knows", "SYSNAM", "DCL Dictionary DISMOUNT; the review, 4")
+	ruleDismountGroup  = newRule("DISMOUNT a UIC group's volume", "GRPNAM", "DCL Dictionary DISMOUNT; Phase 148, Decision 6")
 	ruleInitContainer  = newRule("INITIALIZE/CONTAINER an existing container", "VOLPRO",
 		"DCL Dictionary INITIALIZE; the review, 4")
 

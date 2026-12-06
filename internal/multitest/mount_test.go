@@ -457,3 +457,110 @@ func TestVolumeNames(t *testing.T) {
 		t.Errorf("SYSTEM: the group volume's name isn't in its group table:\n%s", op.Transcript())
 	}
 }
+
+// TestDismountKinds: DISMOUNT by kind (Decision 6). Another user can't
+// dismount a private volume (not even the operator), nor a shared one its
+// job hasn't mounted; a job leaving a shared volume others keep loses
+// its name and the count drops, with no need to close files; the last
+// job's DISMOUNT ends the volume, refused while a file is open; a private
+// volume's DISMOUNT deallocates its device. A group volume needs GRPNAM
+// and the group, a system volume SYSNAM.
+func TestDismountKinds(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
+	defineRAMDisks(t, s, 4)
+
+	for _, cmd := range []string{"MOUNT/GROUP MDA3: GRP", "MOUNT/SYSTEM MDA4: SYS"} {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-F-") || strings.Contains(out, "-E-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MOUNT MDA1: APRIV", "MOUNT/SHARE MDA2: SHR", "OPEN/WRITE G MDA2:[000000]S.TXT", "CLOSE G",
+		"SET SECURITY/PROTECTION=(W:RE) MDA2:[000000]S.TXT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	// BOB leaves the shared volume with a file on it open.
+	b.Type("DISMOUNT MDA2:", "MOUNT/SHARE MDA2:", "OPEN/READ F MDA2:[000000]S.TXT", "DISMOUNT MDA1:",
+		"DISMOUNT MDA3:", "DISMOUNT MDA4:", "DISMOUNT MDA2:",
+		`WRITE SYS$OUTPUT "B1 ", F$TRNLNM("DISK$SHR","LNM$JOB")`, "DISMOUNT MDA2:", "CLOSE F")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, b.Transcript())
+	}
+
+	alicePID := a.Env.Process.PID
+
+	wantAfter(t, "BOB", b.Transcript(),
+		[2]string{"MOUNT/SHARE MDA2:", ""},
+		[2]string{"OPEN/READ F MDA2:[000000]S.TXT", ""},
+		[2]string{"DISMOUNT MDA1:", mountDevAlloc},
+		[2]string{"DISMOUNT MDA3:", mountNoPriv},
+		[2]string{"DISMOUNT MDA4:", mountNoPriv},
+		[2]string{`WRITE SYS$OUTPUT "B1 ", F$TRNLNM("DISK$SHR","LNM$JOB")`, "B1 \n"})
+
+	if got := b.Transcript(); !strings.HasPrefix(got[strings.Index(got, "$ DISMOUNT MDA2:\n")+len("$ DISMOUNT MDA2:\n"):], "%SYSTEM-F-DEVNOTMOUNT") {
+		t.Errorf("BOB's first DISMOUNT of the shared volume, before joining:\n%s", got)
+	}
+
+	if got := b.Transcript(); !strings.Contains(got[strings.LastIndex(got, "$ DISMOUNT MDA2:\n"):], "%SYSTEM-F-DEVNOTMOUNT") {
+		t.Errorf("BOB's DISMOUNT of the shared volume after leaving it:\n%s", got)
+	}
+
+	if o := ownership(t, s, "MDA2"); !slices.Equal(o.Jobs, []uint32{alicePID}) {
+		t.Errorf("MDA2 after BOB left: %+v, want ALICE's job alone", o)
+	}
+
+	op, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	op.Type("DISMOUNT MDA1:", "DISMOUNT MDA3:", "DISMOUNT MDA4:")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	wantAfter(t, "SYSTEM", op.Transcript(),
+		[2]string{"DISMOUNT MDA1:", mountDevAlloc},
+		[2]string{"DISMOUNT MDA3:", ""},
+		[2]string{"DISMOUNT MDA4:", ""})
+
+	a.Type("OPEN/WRITE F MDA2:[000000]A.TXT", "DISMOUNT MDA2:", "CLOSE F", "DISMOUNT MDA2:", "DISMOUNT MDA1:")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	got := a.Transcript()
+	if !strings.Contains(got, "%DISM-W-CANNOTDMT, MDA2: cannot be dismounted\n%DISM-W-USERFILES, 1 user files open on volume") {
+		t.Errorf("ALICE's DISMOUNT with a file open:\n%s", got)
+	}
+
+	for _, device := range []string{"MDA1", "MDA2", "MDA3", "MDA4"} {
+		if _, mounted := s.C.RTL.Mounts.Ownership(device); mounted {
+			t.Errorf("%s is still mounted:\n%s", device, got)
+		}
+	}
+
+	if pid := allocatedTo(t, s, "MDA1"); pid != 0 {
+		t.Errorf("MDA1 is still allocated, to %08X", pid)
+	}
+}

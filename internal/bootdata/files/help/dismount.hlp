@@ -23,7 +23,16 @@
    The system volume can't be dismounted, nor the page file's volume.
    When govax exits, every volume is dismounted.
 
-   As MOUNT does, DISMOUNT needs the SYSNAM privilege.
+   Who may dismount a volume depends on how it was mounted (see MOUNT).
+   A /SYSTEM volume needs the SYSNAM privilege, and a /GROUP volume the
+   GRPNAM privilege and your being of its group; either is dismounted
+   for everyone.  A shared volume (MOUNT/SHARE) is dismounted for your
+   job only: its DISK$label name goes from your job's table, and the
+   volume stays mounted for the other jobs that mounted it, until the
+   last of them dismounts it.  A private volume can be dismounted only
+   by its own job (%SYSTEM-W-DEVALLOC otherwise), and its device is
+   deallocated.  Files open stop only a DISMOUNT that would end the
+   volume; leaving a shared volume others keep mounted needs none closed.
 
 2 Examples
 

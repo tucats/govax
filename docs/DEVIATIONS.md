@@ -2758,4 +2758,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     the process `%SYSTEM-F-DEVNOTMOUNT` (RMS: `RMS$_DNR`, STV `SS$_DEVNOTMOUNT`): all
     unconfirmed. DCL's OPEN shows the bare status, without `%DCL-E-OPENIN`, as govax does
     for any device with nothing mounted.
+  - **DISMOUNT** of another group's group volume is `%SYSTEM-F-NOPRIV`; of a shared volume
+    the caller's job hasn't mounted, `%SYSTEM-F-DEVNOTMOUNT`; of another job's private
+    volume, `%SYSTEM-W-DEVALLOC`, the operator's too (all unconfirmed). A job leaving a
+    shared volume others keep mounted is never refused for files open; VMS refuses it for
+    the caller's own open files, which govax doesn't count by job.
 - **Status**: open.
