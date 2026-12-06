@@ -623,7 +623,7 @@ is one commit, tested, with the docs it touches.
 8. **Shutdown** (D.7). The questions, the end of input, the signals in
    both modes, the sequence, the exit status; tests with users logged in
    and a batch job executing. (done 2026-12-06)
-9. **`--stats` and SHOW SYSTEM** with many sessions (D.8).
+9. **`--stats` and SHOW SYSTEM** with many sessions (D.8). (done 2026-12-06)
 10. **Documents.** VAX-VMS-INTERNALS.md (the system loop, process 1's
     role), USERS-GUIDE.md (`--multiuser` and its keys, the console in
     multiuser mode, shutting down, making room for users), HELP
@@ -675,8 +675,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 8 are done (2026-12-06). Next: subtask 9, `--stats` and
-SHOW SYSTEM with many sessions.
+Subtasks 1 to 9 are done (2026-12-06). Next: subtask 10, the documents.
 
 ## Progress log
 
@@ -899,3 +898,17 @@ SHOW SYSTEM with many sessions.
   (without the signals caught the test fails, exit status -1). The
   notice's text and the order are govax's own (unconfirmed, nothing in
   VMS to hold them to).
+- **2026-12-06** — Subtask 9, `--stats` and SHOW SYSTEM with many
+  sessions. As D.8 expected, neither needed a change. A harness test
+  (`TestShowSystemSessions`) logs the operator and three users in on the
+  host's clock: SHOW SYSTEM lists five processes, JOB_CONTROL in HIB,
+  the operator's CUR as it runs the command, and each user's LEF at its
+  prompt; a WAIT of 0.3 seconds adds at least that to the null
+  process's time, and the charged and null times add up to the uptime.
+  (SHOW SYSTEM doesn't list the null process, as an earlier phase
+  settled; its time is `--stats`'s.) The end-to-end test runs
+  `govax --multiuser 0 --stats`: the statistics come after the
+  shutdown, with the terminal's own output processing on again. Found:
+  the harness took a script waiting behind a WAIT for a stuck session
+  ("every process waits, with scripts left"); in system mode it now
+  waits while a timer is pending (corevms's `TimerPending`).

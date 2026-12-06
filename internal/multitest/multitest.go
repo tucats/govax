@@ -515,7 +515,15 @@ func (s *System) runSystem() error {
 			return false
 		}
 
-		if left := s.left(); left != "" {
+		left := s.left()
+
+		// A script waiting behind a timer (a WAIT) goes on when it is
+		// due: the loop waits for it.
+		if left != "" && s.C.RTL.System.TimerPending() {
+			return false
+		}
+
+		if left != "" {
 			failed = fmt.Errorf("multitest: every process waits, with scripts left: %s", left)
 		}
 

@@ -58,6 +58,16 @@ const idleWaitLimit = 50 * time.Millisecond
 // instruction-count clock's).
 const hostWaitPoll = 2 * time.Millisecond
 
+// TimerPending reports whether any process has a timer to come or a
+// wait with a time limit: an idle system will have something to do when
+// it is due. A test harness that types when the system is idle waits for
+// it rather than taking the system to be stuck.
+func (sys *System) TimerPending() bool {
+	_, ok := sys.nextTimer()
+
+	return ok
+}
+
 // nextTimer returns when the next timer of any process is due, or a
 // wait's time limit (Environment.waitDeadline) runs out, and false if
 // no process has either.

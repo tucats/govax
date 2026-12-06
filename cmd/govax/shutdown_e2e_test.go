@@ -176,14 +176,24 @@ func (g *ptyGovax) exitStatus() int {
 	return 0
 }
 
-// TestMultiuserEndToEnd is govax --multiuser 0 at a terminal
-// (docs/planning/PHASE-145 - the system loop.md, Decision 7): it boots,
-// the operator's session runs a command, LOGOUT asks to shut down, No
-// goes back to the prompt, Yes shuts down, and govax ends with status 0.
+// raw is everything govax has written, as it wrote it.
+func (g *ptyGovax) raw() string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+
+	return g.output.String()
+}
+
+// TestMultiuserEndToEnd is govax --multiuser 0 --stats at a terminal
+// (docs/planning/PHASE-145 - the system loop.md, Decisions 7 and 8): it
+// boots, the operator's session runs a command, LOGOUT asks to shut
+// down, No goes back to the prompt, Yes shuts down, the statistics are
+// written once the terminal is as govax found it (the host's own line
+// ends), and govax ends with status 0.
 func TestMultiuserEndToEnd(t *testing.T) {
 	t.Parallel()
 
-	g := startPTY(t, "--multiuser", "0")
+	g := startPTY(t, "--multiuser", "0", "--stats")
 
 	g.expect("Welcome to GOVAX")
 	g.expect("$ ")
@@ -204,6 +214,15 @@ func TestMultiuserEndToEnd(t *testing.T) {
 
 	if text := g.text(); strings.Contains(text, "logged out at") {
 		t.Errorf("the console session wrote a LOGOUT report:\n%s", text)
+	}
+
+	// The terminal's own output processing makes each line's end a
+	// return and a line feed: it is on again for the statistics.
+	raw := g.raw()
+	for _, want := range []string{"Emulation Statistics:\r\n", "    Null Process Time: "} {
+		if !strings.Contains(raw, want) {
+			t.Errorf("the statistics have no %q:\n%q", want, raw)
+		}
 	}
 }
 
