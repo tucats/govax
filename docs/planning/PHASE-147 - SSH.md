@@ -1,6 +1,6 @@
 # Phase 147 — Multiuser: SSH
 
-**Status:** planned 2026-12-05. Survey drafted 2026-12-06, for review.
+**Status:** planned 2026-12-05. Survey done and reviewed 2026-12-06.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -411,11 +411,16 @@ a rule that VMS has no counterpart for.
    - **Keep-alives**: once logged in, `keepalive@openssh.com` every 30
      seconds. After 3 go unanswered, the line hangs up (govax's choice,
      OpenSSH's ClientAliveInterval and ClientAliveCountMax).
-   - **Idle**: `vax.multiuser.idle` minutes with no key typed. The line
-     writes `%GOVAX-W-IDLE, no input for n minutes; the connection is
-     closed` and hangs up. Output does not count as activity. The console
-     is never closed for being idle. VMS has no counterpart (govax's
-     choice).
+   - **Idle**: a session is idle only while a read waits at its terminal
+     (`Terminal.ReadArmed`: DCL's prompt, or a program's read) and no key
+     has come. A running program, computing or writing output, is never
+     idle, however long it runs, and stops the idle clock (the review,
+     question 2). After `vax.multiuser.idle` minutes of idleness, the
+     terminal writes `%GOVAX-W-IDLE, no input for n minutes; the
+     connection is closed` and its line hangs up. The rule needs the
+     Terminal's state, so the System checks it when it looks at its
+     terminals, not sshline. The console is never closed for being idle.
+     VMS has no counterpart (govax's choice).
    - **Shutdown**: the listener is closed first, and connections not yet
      logged in are closed. The order of Phase 145's Decision 7 follows.
 
@@ -509,6 +514,8 @@ a rule that VMS has no counterpart for.
 
 ## Questions for the review
 
+Answered at the review (2026-12-06); see "The review" below.
+
 1. **Break-in evasion** (D.5): VMS's defaults, and counting unknown
    usernames per address toward evasion. Agreed?
 2. **The idle timeout** (D.8): keys only, so that a long program with
@@ -524,15 +531,32 @@ a rule that VMS has no counterpart for.
    phase, since the remote EDIT needs the same mechanism?
 6. **AUTOLOGIN accounts** (D.4): refused over SSH?
 
+## The review (2026-12-06)
+
+The author's answers:
+
+1. **Break-in evasion**: VMS's defaults, and unknown usernames counted
+   per address toward evasion, as proposed (D.5).
+2. **The idle timeout**: a long-running program must not count toward
+   it. Changed: the idle clock runs only while a read waits at the
+   terminal with no key typed (D.8).
+3. **`--headless`**: agreed, and the name kept (D.9).
+4. **The listener's events at the console**: left until Phase 150
+   (D.9).
+5. **The console's EDIT and SPAWN/HOST**: offloaded in this phase
+   (D.10).
+6. **AUTOLOGIN accounts**: refused over SSH, at least for now (D.4).
+
 ## Subtasks
 
-Rewritten by the survey (2026-12-06), for the author's review. "D.n" is
+Rewritten by the survey (2026-12-06) and confirmed by the review
+(2026-12-06). "D.n" is
 Part B's decision n. Each is one commit, tested, with the docs it
 touches.
 
 1. **Survey.** Read what Phases 144 to 146 left and the `ssh` package's
    server API. Settle the open questions. Rewrite the requirements as
-   decisions. The author reviews the result.
+   decisions. The author reviews the result. (done 2026-12-06)
 2. **`internal/sshline`, the server** (D.1, D.2). The `Server`, its
    channels and requests, the deadline and the caps, and the import
    check. Tests with fake `Authenticate` and `Login`.
@@ -550,7 +574,8 @@ touches.
    listener in the shutdown.
 7. **A headless system** (D.9). `--headless`, its log, and its signals.
 8. **Integration tests over the loopback** (D.12), under `-race`, each
-   case listed there.
+   case listed there, the idle timeout's among them: a long command is
+   not closed, a prompt left alone is.
 9. **EDIT on a remote terminal** (D.10). First the spike: `hostpty`, and
    `vi` run through it on macOS and Linux. Then the relay, the offload,
    the gate, and the console's EDIT and SPAWN/HOST offloaded. If the spike
@@ -586,8 +611,8 @@ it.
 
 ## Where things stand
 
-Subtask 1's survey is drafted (Parts A and B) and waits for the author's
-review of the six questions. Next: the review, then subtask 2.
+Subtask 1, the survey, is done and reviewed (2026-12-06). Next: subtask
+2, `internal/sshline`'s server.
 
 ## Progress log
 
@@ -613,3 +638,8 @@ review of the six questions. Next: the review, then subtask 2.
   requirements and open questions are replaced by Part B and its answers;
   the subtasks are rewritten (eleven, with headless and the integration
   tests their own).
+- **2026-12-06** — Reviewed. The author agreed to the proposals for
+  questions 1 and 3 to 6, and changed question 2: a long-running program
+  must not count toward the idle timeout. D.8 now runs the idle clock only
+  while a read waits at the terminal with no key typed, which the System
+  checks, not sshline. "The review" added. Subtask 1 is done.
