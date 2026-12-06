@@ -1,0 +1,143 @@
+$ !---- starting terminal session ------
+$ $
+$ $ MOUNT/NOASSIST DUA2: V148A
+%MOUNT-I-MOUNTED, V148A mounted on _SIMVAX$DUA2:
+$ $ MOUNT/NOASSIST/SHARE DUA3: V148B
+%MOUNT-I-MOUNTED, V148B mounted on _SIMVAX$DUA3:
+$ $ SHOW DEVICE D
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DBA0:            Online               0
+SIMVAX$DBA1:            Online               0
+SIMVAX$DBA2:            Online               0
+SIMVAX$DBA3:            Online               0
+SIMVAX$DBA4:            Online               0
+SIMVAX$DBA5:            Online               0
+SIMVAX$DBA6:            Online               0
+SIMVAX$DBA7:            Online               0
+SIMVAX$DLA0:            Online               0
+SIMVAX$DLA1:            Online               0
+SIMVAX$DLA2:            Online               0
+SIMVAX$DLA3:            Online               0
+SIMVAX$DMA0:            Online               0
+SIMVAX$DMA1:            Online               0
+SIMVAX$DMA2:            Online               0
+SIMVAX$DMA3:            Online               0
+SIMVAX$DMA4:            Online               0
+SIMVAX$DMA5:            Online               0
+SIMVAX$DMA6:            Online               0
+SIMVAX$DMA7:            Online               0
+SIMVAX$DUA0:            Mounted              0  OPENVMS071        5136   188   1
+SIMVAX$DUA1:            Mounted              0  VOL148          135624     1   1
+SIMVAX$DUA2:            Mounted alloc        0  V148A           138612     1   1
+SIMVAX$DUA3:            Mounted              0  V148B           138612     1   1
+SIMVAX$DYA0:            Online               0
+SIMVAX$DYA1:            Online               0
+$ $ SHOW LOGICAL DISK$*
+
+(LNM$PROCESS_TABLE)
+
+(LNM$JOB_81C6D700)
+
+  "DISK$V148A" = "SIMVAX$DUA2:"
+  "DISK$V148B" = "SIMVAX$DUA3:"
+
+(LNM$GROUP_000001)
+
+(LNM$SYSTEM_TABLE)
+
+  "DISK$OPENVMS071" = "SIMVAX$DUA0:"
+  "DISK$VOL148" = "SIMVAX$DUA1:"
+$ $ LOGOUT
+  SYSTEM       logged out at  6-DEC-2026 11:24:28.41
+
+        Welcome to OpenVMS (TM) VAX Operating System, Version V7.1    
+
+Username: system
+Password: 
+%LICENSE-I-NOLICENSE, no license is active for this software product
+%LOGIN-S-LOGOPRCON, login allowed from OPA0:
+        Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+    Last interactive login on Sunday,  6-DEC-2026 09:01
+    Last non-interactive login on Sunday,  6-DEC-2026 11:23
+$ $ SHOW DEVICE D
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DBA0:            Online               0
+SIMVAX$DBA1:            Online               0
+SIMVAX$DBA2:            Online               0
+SIMVAX$DBA3:            Online               0
+SIMVAX$DBA4:            Online               0
+SIMVAX$DBA5:            Online               0
+SIMVAX$DBA6:            Online               0
+SIMVAX$DBA7:            Online               0
+SIMVAX$DLA0:            Online               0
+SIMVAX$DLA1:            Online               0
+SIMVAX$DLA2:            Online               0
+SIMVAX$DLA3:            Online               0
+SIMVAX$DMA0:            Online               0
+SIMVAX$DMA1:            Online               0
+SIMVAX$DMA2:            Online               0
+SIMVAX$DMA3:            Online               0
+SIMVAX$DMA4:            Online               0
+SIMVAX$DMA5:            Online               0
+SIMVAX$DMA6:            Online               0
+SIMVAX$DMA7:            Online               0
+SIMVAX$DUA0:            Mounted              0  OPENVMS071        5136   188   1
+SIMVAX$DUA1:            Mounted              0  VOL148          135624     1   1
+SIMVAX$DUA2:            Online               0
+SIMVAX$DUA3:            Online               0
+SIMVAX$DYA0:            Online               0
+SIMVAX$DYA1:            Online               0
+$ $ SHOW LOGICAL DISK$*
+
+(LNM$PROCESS_TABLE)
+
+(LNM$JOB_81C7B080)
+
+(LNM$GROUP_000001)
+
+(LNM$SYSTEM_TABLE)
+
+  "DISK$OPENVMS071" = "SIMVAX$DUA0:"
+  "DISK$VOL148" = "SIMVAX$DUA1:"
+$ $ DISMOUNT DUA2:
+%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+$ $ DISMOUNT DUA3:
+%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+$ $ DEALLOCATE DUA2:
+%SYSTEM-W-DEVNOTALLOC, device not allocated
+$ $ SHOW DEVICE D
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DBA0:            Online               0
+SIMVAX$DBA1:            Online               0
+SIMVAX$DBA2:            Online               0
+SIMVAX$DBA3:            Online               0
+SIMVAX$DBA4:            Online               0
+SIMVAX$DBA5:            Online               0
+SIMVAX$DBA6:            Online               0
+SIMVAX$DBA7:            Online               0
+SIMVAX$DLA0:            Online               0
+SIMVAX$DLA1:            Online               0
+SIMVAX$DLA2:            Online               0
+SIMVAX$DLA3:            Online               0
+SIMVAX$DMA0:            Online               0
+SIMVAX$DMA1:            Online               0
+SIMVAX$DMA2:            Online               0
+SIMVAX$DMA3:            Online               0
+SIMVAX$DMA4:            Online               0
+SIMVAX$DMA5:            Online               0
+SIMVAX$DMA6:            Online               0
+SIMVAX$DMA7:            Online               0
+SIMVAX$DUA0:            Mounted              0  OPENVMS071        5136   188   1
+SIMVAX$DUA1:            Mounted              0  VOL148          135624     1   1
+SIMVAX$DUA2:            Online               0
+SIMVAX$DUA3:            Online               0
+SIMVAX$DYA0:            Online               0
+SIMVAX$DYA1:            Online               0
+$ $ DISMOUNT DUA1:
+$ 

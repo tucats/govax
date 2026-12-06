@@ -1,0 +1,2138 @@
+$ ! VOL148.COM - Phase 148's probe of volumes and devices among users
+$ ! (docs/planning/PHASE-148 - volumes among users.md, D.11): MOUNT's four
+$ ! kinds of volume, what another job (a batch job, as SYSTEM and as
+$ ! TESTER) reaches and may do with each, DISMOUNT of each, ALLOCATE and
+$ ! DEALLOCATE, and a subprocess's allocated, private volume. Run it as
+$ ! SYSTEM at the console, with SYS$BATCH started, the exchange volume
+$ ! mounted /SYSTEM, and the two scratch volumes attached but not mounted
+$ ! (README.md):
+$ !
+$ !     @DUA1:[000000]VOL148 "" DUA2: DUA3:
+$ !
+$ ! P2 and P3 are the scratch volumes'devices (DUA2: and DUA3: unless
+$ ! given), labeled V148A and V148B. Its log is [VOL148LOG]VOL148.LOG on
+$ ! the exchange volume. It submits four batch jobs (VOL148B.COM) and
+$ ! spawns two subprocesses (VOL148S.COM), and waits for each. It leaves
+$ ! the scratch volumes dismounted and their devices deallocated.
+$ !
+$ IF P1 .EQS. "LOGGED" THEN GOTO BEGIN
+$ BEGIN:
+$ SET NOON
+$ SET VERIFY
+$ TOP = F$PARSE(F$ENVIRONMENT("PROCEDURE"),,,"DEVICE")
+$ VA = P2
+$ IF VA .EQS. "" THEN VA = "DUA2:"
+$ VB = P3
+$ IF VB .EQS. "" THEN VB = "DUA3:"
+$ WRITE SYS$OUTPUT "######## ENVIRONMENT"
+######## ENVIRONMENT
+$ WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("HW_NAME"), " ", F$GETSYI("NODENAME")
+V7.1     VAX 8600 SIMVAX
+$ WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), " ", F$GETJPI("","UIC"), " ", F$MODE(), " PID ", F$GETJPI("","PID")
+SYSTEM       [SYSTEM] INTERACTIVE PID 00000124
+$ WRITE SYS$OUTPUT "VOLUMES ", TOP, " ", VA, " ", VB
+VOLUMES DUA1: DUA2: DUA3:
+$ SHOW DEVICE D
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DBA0:            Online               0
+SIMVAX$DBA1:            Online               0
+SIMVAX$DBA2:            Online               0
+SIMVAX$DBA3:            Online               0
+SIMVAX$DBA4:            Online               0
+SIMVAX$DBA5:            Online               0
+SIMVAX$DBA6:            Online               0
+SIMVAX$DBA7:            Online               0
+SIMVAX$DLA0:            Online               0
+SIMVAX$DLA1:            Online               0
+SIMVAX$DLA2:            Online               0
+SIMVAX$DLA3:            Online               0
+SIMVAX$DMA0:            Online               0
+SIMVAX$DMA1:            Online               0
+SIMVAX$DMA2:            Online               0
+SIMVAX$DMA3:            Online               0
+SIMVAX$DMA4:            Online               0
+SIMVAX$DMA5:            Online               0
+SIMVAX$DMA6:            Online               0
+SIMVAX$DMA7:            Online               0
+SIMVAX$DUA0:            Mounted              0  OPENVMS071        5229   186   1
+SIMVAX$DUA1:            Mounted              0  VOL148          138549     3   1
+SIMVAX$DUA2:            Online               0
+SIMVAX$DUA3:            Online               0
+SIMVAX$DYA0:            Online               0
+SIMVAX$DYA1:            Online               0
+$ ! TESTER's batch jobs write their logs to [VOL148LOG], and run
+$ ! VOL148B.COM, on this volume.
+$ SET VOLUME/PROTECTION=(S:RWCD,O:RWCD,G:RWCD,W:RWCD) DUA1:
+$ SET SECURITY/PROTECTION=(W:RE) DUA1:[000000]000000.DIR
+$ SET SECURITY/PROTECTION=(W:RWE) DUA1:[000000]VOL148LOG.DIR
+$ SET SECURITY/PROTECTION=(W:RE) DUA1:[000000]VOL148*.COM
+$ CALL DVI DUA1:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA1: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 3 TRANSCNT 3
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "VOL148" LOGVOLNAM "DISK$VOL148" DEVCHAR %X1C4D4108
+$ EXIT
+$ !
+$ WRITE SYS$OUTPUT "######## MOUNT: PRIVATE AND SHARED"
+######## MOUNT: PRIVATE AND SHARED
+$ WRITE SYS$OUTPUT "#### CASE M01: a plain MOUNT (private)"
+#### CASE M01: a plain MOUNT (private)
+$ MOUNT/NOASSIST DUA2: V148A
+%MOUNT-I-MOUNTED, V148A mounted on _SIMVAX$DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL TRUE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "00000124" OWNUIC [SYSTEM] REFCNT 2 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1CCD4108
+$ EXIT
+$ SHOW DEVICE DUA2:
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DUA2:            Mounted alloc        0  V148A           138612     1   1
+$ SHOW DEVICE/FULL DUA2:
+
+Disk SIMVAX$DUA2:, device type RD53, is online, allocated, deallocate on
+    dismount, mounted, file-oriented device, shareable, available to cluster,
+    error logging is enabled.
+
+    Error count                    0    Operations completed                 37
+    Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+    Owner process ID        00000124    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                2    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148A"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           1
+    Mount status             Process    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ SHOW LOGICAL/FULL DISK$V148A
+   "DISK$V148A" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81C6D700)
+$ WRITE SYS$OUTPUT "#### CASE M02: MOUNT/SHARE"
+#### CASE M02: MOUNT/SHARE
+$ MOUNT/NOASSIST/SHARE DUA3: V148B
+%MOUNT-I-MOUNTED, V148B mounted on _SIMVAX$DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ SHOW DEVICE DUA3:
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DUA3:            Mounted              0  V148B           138612     1   1
+$ SHOW DEVICE/FULL DUA3:
+
+Disk SIMVAX$DUA3:, device type RD53, is online, mounted, file-oriented device,
+    shareable, available to cluster, error logging is enabled.
+
+    Error count                    0    Operations completed                 96
+    Owner process                 ""    Owner UIC                      [SYSTEM]
+    Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                1    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148B"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           1
+    Mount status             Process    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ SHOW LOGICAL/FULL DISK$V148B
+   "DISK$V148B" [super] = "SIMVAX$DUA3:" [concealed,terminal] (LNM$JOB_81C6D700)
+$ WRITE SYS$OUTPUT "#### CASE M03: MOUNT/SHARE again, by the job that has it mounted"
+#### CASE M03: MOUNT/SHARE again, by the job that has it mounted
+$ MOUNT/NOASSIST/SHARE DUA3: V148B
+%MOUNT-I-MOUNTED, V148B mounted on _SIMVAX$DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 2 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "" DEVCHAR %X1C4D4108
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE M04: MOUNT of the private volume again"
+#### CASE M04: MOUNT of the private volume again
+$ MOUNT/NOASSIST DUA2: V148A
+%MOUNT-F-DEVMOUNT, device is already mounted
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X1072006C %MOUNT-F-DEVMOUNT, device is already mounted
+$ WRITE SYS$OUTPUT "#### CASE M05: MOUNT/SYSTEM/SHARE: two kinds at once"
+#### CASE M05: MOUNT/SYSTEM/SHARE: two kinds at once
+$ MOUNT/NOASSIST/SYSTEM/SHARE DUA2: V148A
+%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+ \SYSTEM\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038258 %CLI-W-CONFLICT, illegal combination of command elements - check documentation
+$ WRITE SYS$OUTPUT "#### CASE M06: SHOW DEVICE D, both mounted"
+#### CASE M06: SHOW DEVICE D, both mounted
+$ SHOW DEVICE D
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DBA0:            Online               0
+SIMVAX$DBA1:            Online               0
+SIMVAX$DBA2:            Online               0
+SIMVAX$DBA3:            Online               0
+SIMVAX$DBA4:            Online               0
+SIMVAX$DBA5:            Online               0
+SIMVAX$DBA6:            Online               0
+SIMVAX$DBA7:            Online               0
+SIMVAX$DLA0:            Online               0
+SIMVAX$DLA1:            Online               0
+SIMVAX$DLA2:            Online               0
+SIMVAX$DLA3:            Online               0
+SIMVAX$DMA0:            Online               0
+SIMVAX$DMA1:            Online               0
+SIMVAX$DMA2:            Online               0
+SIMVAX$DMA3:            Online               0
+SIMVAX$DMA4:            Online               0
+SIMVAX$DMA5:            Online               0
+SIMVAX$DMA6:            Online               0
+SIMVAX$DMA7:            Online               0
+SIMVAX$DUA0:            Mounted              0  OPENVMS071        5229   186   1
+SIMVAX$DUA1:            Mounted              0  VOL148          138531     3   1
+SIMVAX$DUA2:            Mounted alloc        0  V148A           138612     1   1
+SIMVAX$DUA3:            Mounted              0  V148B           138612     1   2
+SIMVAX$DYA0:            Online               0
+SIMVAX$DYA1:            Online               0
+$ SHOW LOGICAL/FULL DISK$*
+
+(LNM$PROCESS_TABLE)	[kernel]
+			[no protection information]
+
+(LNM$JOB_81C6D700)	[kernel]  [shareable]  [Quota=(3776,4096)]
+			[Protection=(RWCD,RWCD,,)]  [Owner=[SYSTEM]]
+
+  "DISK$V148A" [super] = "SIMVAX$DUA2:" [concealed,terminal]
+  "DISK$V148B" [super] = "SIMVAX$DUA3:" [concealed,terminal]
+
+(LNM$GROUP_000001)	[kernel]  [shareable,group]
+			[Protection=(RWCD,R,R,)]  [Owner=[1,*]]
+
+(LNM$SYSTEM_TABLE)	[kernel]  [shareable,system]
+			[Protection=(RWC,RWC,R,R)]  [Owner=[SYSTEM]]
+
+  "DISK$OPENVMS071" [exec] = "SIMVAX$DUA0:" [concealed,terminal]
+  "DISK$VOL148" [exec] = "SIMVAX$DUA1:" [concealed,terminal]
+$ !
+$ WRITE SYS$OUTPUT "######## OTHER JOBS: PRIVATE AND SHARED"
+######## OTHER JOBS: PRIVATE AND SHARED
+$ WRITE SYS$OUTPUT "#### CASE B10: a batch job as SYSTEM (the same user, another job)"
+#### CASE B10: a batch job as SYSTEM (the same user, another job)
+$ CALL BATCH 1 SYSTEM
+$ BATCH: SUBROUTINE
+$ JOBLOG = TOP + "[VOL148LOG]VOL148B" + P1 + F$EXTRACT(0,1,P2) + ".LOG"
+$ IF F$SEARCH(JOBLOG) .NES. "" THEN DELETE DUA1:[VOL148LOG]VOL148B1S.LOG;*
+$ IF P2 .EQS. "SYSTEM"
+$ THEN
+$   SUBMIT/NOPRINTER/LOG_FILE=DUA1:[VOL148LOG]VOL148B1S.LOG/NAME=VOL148_B1/PARAMETERS=(1,"DUA2:","DUA3:") DUA1:[000000]VOL148B.COM
+Job VOL148_B1 (queue SYS$BATCH, entry 2) started on SYS$BATCH
+$ ELSE
+$ ENDIF
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SYNCHRONIZE/ENTRY=2
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10010001 %RMS-S-NORMAL, normal successful completion
+$ TYPE DUA1:[VOL148LOG]VOL148B1S.LOG
+$ VA = P2
+$ VB = P3
+$ WRITE SYS$OUTPUT "######## BATCH ROUND ", P1
+######## BATCH ROUND 1
+$ WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), " ", F$GETJPI("","UIC"), " ", F$MODE(), " PID ", F$GETJPI("","PID"), " MASTER_PID ", F$GETJPI("","MASTER_PID")
+SYSTEM       [SYSTEM] BATCH PID 00000125 MASTER_PID 00000125
+$ WRITE SYS$OUTPUT "SYSNAM ", F$PRIVILEGE("SYSNAM"), " GRPNAM ", F$PRIVILEGE("GRPNAM"), " CMKRNL ", F$PRIVILEGE("CMKRNL")
+SYSNAM TRUE GRPNAM TRUE CMKRNL TRUE
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL TRUE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "00000124" OWNUIC [SYSTEM] REFCNT 2 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "" DEVCHAR %X1CCD4108
+$ EXIT
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 2 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "" DEVCHAR %X1C4D4108
+$ EXIT
+$ IF P1 .EQS. "2" THEN GOTO ROUND2
+$ !
+$ WRITE SYS$OUTPUT "#### CASE J01: DIRECTORY of the other job's private volume"
+#### CASE J01: DIRECTORY of the other job's private volume
+$ DIRECTORY/NOHEAD/NOTRAIL DUA2:[000000]
+DUA2:[000000]000000.DIR;1
+DUA2:[000000]BACKUP.SYS;1
+DUA2:[000000]BADBLK.SYS;1
+DUA2:[000000]BADLOG.SYS;1
+DUA2:[000000]BITMAP.SYS;1
+DUA2:[000000]CONTIN.SYS;1
+DUA2:[000000]CORIMG.SYS;1
+DUA2:[000000]INDEXF.SYS;1
+DUA2:[000000]SECURITY.SYS;1
+DUA2:[000000]V148.TXT;1
+DUA2:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE J02: DIRECTORY by its DISK$ name"
+#### CASE J02: DIRECTORY by its DISK$ name
+$ DIRECTORY/NOHEAD/NOTRAIL DISK$V148A:[000000]
+%DIRECT-E-OPENIN, error opening DISK$V148A:[000000]*.*;* as input
+-RMS-F-DEV, error in device name or inappropriate device type for operation
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X100184C4 %RMS-F-DEV, error in device name or inappropriate device type for operation
+$ SHOW LOGICAL/FULL DISK$V148A
+%SHOW-S-NOTRAN, no translation for logical name DISK$V148A
+$ WRITE SYS$OUTPUT "#### CASE J03: DIRECTORY of the other job's shared volume, not mounted here"
+#### CASE J03: DIRECTORY of the other job's shared volume, not mounted here
+$ DIRECTORY/NOHEAD/NOTRAIL DUA3:[000000]
+DUA3:[000000]000000.DIR;1
+DUA3:[000000]BACKUP.SYS;1
+DUA3:[000000]BADBLK.SYS;1
+DUA3:[000000]BADLOG.SYS;1
+DUA3:[000000]BITMAP.SYS;1
+DUA3:[000000]CONTIN.SYS;1
+DUA3:[000000]CORIMG.SYS;1
+DUA3:[000000]INDEXF.SYS;1
+DUA3:[000000]SECURITY.SYS;1
+DUA3:[000000]V148.TXT;1
+DUA3:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SHOW LOGICAL/FULL DISK$V148B
+%SHOW-S-NOTRAN, no translation for logical name DISK$V148B
+$ WRITE SYS$OUTPUT "#### CASE J04: OPEN/READ of a file on the private volume"
+#### CASE J04: OPEN/READ of a file on the private volume
+$ OPEN/READ F DUA2:[000000]V148.TXT
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ IF S THEN CLOSE F
+$ WRITE SYS$OUTPUT "#### CASE J05: F$SEARCH on the private volume"
+#### CASE J05: F$SEARCH on the private volume
+$ WRITE SYS$OUTPUT "SEARCH """, F$SEARCH(VA + "[000000]V148.TXT"), """"
+SEARCH "DUA2:[000000]V148.TXT;1"
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00010001 %RMS-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE J06: SHOW DEVICE and /FULL of the private volume"
+#### CASE J06: SHOW DEVICE and /FULL of the private volume
+$ SHOW DEVICE DUA2:
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DUA2:            Mounted alloc        0  V148A           138612     1   1
+$ SHOW DEVICE/FULL DUA2:
+
+Disk SIMVAX$DUA2:, device type RD53, is online, allocated, deallocate on
+    dismount, mounted, file-oriented device, shareable, available to cluster,
+    error logging is enabled.
+
+    Error count                    0    Operations completed                 39
+    Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+    Owner process ID        00000124    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                2    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148A"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           1
+    Mount status             Process    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ WRITE SYS$OUTPUT "#### CASE J07: MOUNT/SHARE of the private volume"
+#### CASE J07: MOUNT/SHARE of the private volume
+$ MOUNT/NOASSIST/SHARE DUA2: V148A
+%MOUNT-F-DEVALLOC, device already allocated to another user
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10720844 %MOUNT-F-DEVALLOC, device already allocated to another user
+$ WRITE SYS$OUTPUT "#### CASE J08: MOUNT of the private volume"
+#### CASE J08: MOUNT of the private volume
+$ MOUNT/NOASSIST DUA2: V148A
+%MOUNT-F-DEVALLOC, device already allocated to another user
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10720844 %MOUNT-F-DEVALLOC, device already allocated to another user
+$ WRITE SYS$OUTPUT "#### CASE J09: DISMOUNT of the private volume"
+#### CASE J09: DISMOUNT of the private volume
+$ DISMOUNT DUA2:
+%DISM-W-CANNOTDMT, DUA2: cannot be dismounted
+%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X0000007C %SYSTEM-F-DEVNOTMOUNT, device is not mounted
+$ WRITE SYS$OUTPUT "#### CASE J10: ALLOCATE of the private volume's device"
+#### CASE J10: ALLOCATE of the private volume's device
+$ ALLOCATE DUA2:
+%SYSTEM-W-DEVALLOC, device already allocated to another user
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000840 %SYSTEM-W-DEVALLOC, device already allocated to another user
+$ WRITE SYS$OUTPUT "#### CASE J11: DISMOUNT of the shared volume, not mounted here"
+#### CASE J11: DISMOUNT of the shared volume, not mounted here
+$ DISMOUNT DUA3:
+%DISM-W-CANNOTDMT, DUA3: cannot be dismounted
+%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X0000007C %SYSTEM-F-DEVNOTMOUNT, device is not mounted
+$ WRITE SYS$OUTPUT "#### CASE J12: MOUNT/SHARE of the shared volume: this job joins"
+#### CASE J12: MOUNT/SHARE of the shared volume: this job joins
+$ MOUNT/NOASSIST/SHARE DUA3: V148B
+%MOUNT-I-MOUNTED, V148B mounted on _SIMVAX$DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 3 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ SHOW DEVICE DUA3:
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DUA3:            Mounted              0  V148B           138612     1   3
+$ SHOW LOGICAL/FULL DISK$V148B
+   "DISK$V148B" [super] = "SIMVAX$DUA3:" [concealed,terminal] (LNM$JOB_81C75740)
+$ DIRECTORY/NOHEAD/NOTRAIL DUA3:[000000]
+DUA3:[000000]000000.DIR;1
+DUA3:[000000]BACKUP.SYS;1
+DUA3:[000000]BADBLK.SYS;1
+DUA3:[000000]BADLOG.SYS;1
+DUA3:[000000]BITMAP.SYS;1
+DUA3:[000000]CONTIN.SYS;1
+DUA3:[000000]CORIMG.SYS;1
+DUA3:[000000]INDEXF.SYS;1
+DUA3:[000000]SECURITY.SYS;1
+DUA3:[000000]V148.TXT;1
+DUA3:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE J13: MOUNT/SHARE with the wrong label"
+#### CASE J13: MOUNT/SHARE with the wrong label
+$ MOUNT/NOASSIST/SHARE DUA3: WRONG
+%MOUNT-F-DEVMOUNT, device is already mounted
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X1072006C %MOUNT-F-DEVMOUNT, device is already mounted
+$ WRITE SYS$OUTPUT "#### CASE J14: DISMOUNT of the shared volume: this job leaves"
+#### CASE J14: DISMOUNT of the shared volume: this job leaves
+$ DISMOUNT DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 2 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "" DEVCHAR %X1C4D4108
+$ EXIT
+$ SHOW LOGICAL/FULL DISK$V148B
+%SHOW-S-NOTRAN, no translation for logical name DISK$V148B
+$ WRITE SYS$OUTPUT "#### CASE J15: MOUNT/SHARE again, left mounted as the job ends"
+#### CASE J15: MOUNT/SHARE again, left mounted as the job ends
+$ MOUNT/NOASSIST/SHARE DUA3: V148B
+%MOUNT-I-MOUNTED, V148B mounted on _SIMVAX$DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 3 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ GOTO DONE
+$ DONE:
+$ WRITE SYS$OUTPUT "BATCH ROUND ", P1, " FINISHED"
+BATCH ROUND 1 FINISHED
+$ EXIT
+  SYSTEM       job terminated at  6-DEC-2026 11:23:44.66
+
+  Accounting information:
+  Buffered I/O count:             186         Peak working set size:     512
+  Direct I/O count:                50         Peak page file size:      6071
+  Page faults:                   3369         Mounted volumes:             0
+  Charged CPU time:           0 00:00:00.06   Elapsed time:     0 00:00:00.26
+$ EXIT
+$ CALL RESTORE 1
+$ RESTORE: SUBROUTINE
+$ IF P1 .EQS. "1" .AND. .NOT. F$GETDVI(VA,"MNT") THEN MOUNT/NOASSIST DUA2: V148A
+$ IF P1 .EQS. "1" .AND. .NOT. F$GETDVI(VB,"MNT") THEN MOUNT/NOASSIST/SHARE DUA3: V148B
+$ IF P1 .EQS. "2" .AND. .NOT. F$GETDVI(VA,"MNT") THEN MOUNT/NOASSIST/GROUP DUA2: V148A
+$ IF P1 .EQS. "2" .AND. .NOT. F$GETDVI(VB,"MNT") THEN MOUNT/NOASSIST/SYSTEM DUA3: V148B
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE B20: a batch job as TESTER (another user, another group)"
+#### CASE B20: a batch job as TESTER (another user, another group)
+$ CALL BATCH 1 TESTER
+$ BATCH: SUBROUTINE
+$ JOBLOG = TOP + "[VOL148LOG]VOL148B" + P1 + F$EXTRACT(0,1,P2) + ".LOG"
+$ IF F$SEARCH(JOBLOG) .NES. "" THEN DELETE DUA1:[VOL148LOG]VOL148B1T.LOG;*
+$ IF P2 .EQS. "SYSTEM"
+$ ELSE
+$   SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE=DUA1:[VOL148LOG]VOL148B1T.LOG/NAME=VOL148_B1/PARAMETERS=(1,"DUA2:","DUA3:") DUA1:[000000]VOL148B.COM
+Job VOL148_B1 (queue SYS$BATCH, entry 3) started on SYS$BATCH
+$ ENDIF
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SYNCHRONIZE/ENTRY=3
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10010001 %RMS-S-NORMAL, normal successful completion
+$ TYPE DUA1:[VOL148LOG]VOL148B1T.LOG
+$ VA = P2
+$ VB = P3
+$ WRITE SYS$OUTPUT "######## BATCH ROUND ", P1
+######## BATCH ROUND 1
+$ WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), " ", F$GETJPI("","UIC"), " ", F$MODE(), " PID ", F$GETJPI("","PID"), " MASTER_PID ", F$GETJPI("","MASTER_PID")
+TESTER       [PROT93,TESTER] BATCH PID 00000126 MASTER_PID 00000126
+$ WRITE SYS$OUTPUT "SYSNAM ", F$PRIVILEGE("SYSNAM"), " GRPNAM ", F$PRIVILEGE("GRPNAM"), " CMKRNL ", F$PRIVILEGE("CMKRNL")
+SYSNAM FALSE GRPNAM FALSE CMKRNL FALSE
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL TRUE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "00000124" OWNUIC [SYSTEM] REFCNT 2 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "" DEVCHAR %X1CCD4108
+$ EXIT
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 2 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "" DEVCHAR %X1C4D4108
+$ EXIT
+$ IF P1 .EQS. "2" THEN GOTO ROUND2
+$ !
+$ WRITE SYS$OUTPUT "#### CASE J01: DIRECTORY of the other job's private volume"
+#### CASE J01: DIRECTORY of the other job's private volume
+$ DIRECTORY/NOHEAD/NOTRAIL DUA2:[000000]
+%DIRECT-E-OPENIN, error opening DUA2:[000000]*.*;* as input
+-RMS-E-DNR, device not ready, not mounted, or unavailable
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10018272 %RMS-E-DNR, device not ready, not mounted, or unavailable
+$ WRITE SYS$OUTPUT "#### CASE J02: DIRECTORY by its DISK$ name"
+#### CASE J02: DIRECTORY by its DISK$ name
+$ DIRECTORY/NOHEAD/NOTRAIL DISK$V148A:[000000]
+%DIRECT-E-OPENIN, error opening DISK$V148A:[000000]*.*;* as input
+-RMS-F-DEV, error in device name or inappropriate device type for operation
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X100184C4 %RMS-F-DEV, error in device name or inappropriate device type for operation
+$ SHOW LOGICAL/FULL DISK$V148A
+%SHOW-S-NOTRAN, no translation for logical name DISK$V148A
+$ WRITE SYS$OUTPUT "#### CASE J03: DIRECTORY of the other job's shared volume, not mounted here"
+#### CASE J03: DIRECTORY of the other job's shared volume, not mounted here
+$ DIRECTORY/NOHEAD/NOTRAIL DUA3:[000000]
+DUA3:[000000]000000.DIR;1
+DUA3:[000000]BACKUP.SYS;1
+DUA3:[000000]BADBLK.SYS;1
+DUA3:[000000]BADLOG.SYS;1
+DUA3:[000000]BITMAP.SYS;1
+DUA3:[000000]CONTIN.SYS;1
+DUA3:[000000]CORIMG.SYS;1
+DUA3:[000000]INDEXF.SYS;1
+DUA3:[000000]SECURITY.SYS;1
+DUA3:[000000]V148.TXT;1
+DUA3:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SHOW LOGICAL/FULL DISK$V148B
+%SHOW-S-NOTRAN, no translation for logical name DISK$V148B
+$ WRITE SYS$OUTPUT "#### CASE J04: OPEN/READ of a file on the private volume"
+#### CASE J04: OPEN/READ of a file on the private volume
+$ OPEN/READ F DUA2:[000000]V148.TXT
+%DCL-E-OPENIN, error opening DUA2:[000000]V148.TXT; as input
+-RMS-E-DNR, device not ready, not mounted, or unavailable
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10018272 %RMS-E-DNR, device not ready, not mounted, or unavailable
+$ IF S THEN CLOSE F
+$ WRITE SYS$OUTPUT "#### CASE J05: F$SEARCH on the private volume"
+#### CASE J05: F$SEARCH on the private volume
+$ WRITE SYS$OUTPUT "SEARCH """, F$SEARCH(VA + "[000000]V148.TXT"), """"
+SEARCH ""
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00010001 %RMS-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE J06: SHOW DEVICE and /FULL of the private volume"
+#### CASE J06: SHOW DEVICE and /FULL of the private volume
+$ SHOW DEVICE DUA2:
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DUA2:            Mounted alloc        0  V148A           138612     1   1
+$ SHOW DEVICE/FULL DUA2:
+
+Disk SIMVAX$DUA2:, device type RD53, is online, allocated, deallocate on
+    dismount, mounted, file-oriented device, shareable, available to cluster,
+    error logging is enabled.
+
+    Error count                    0    Operations completed                 39
+    Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+    Owner process ID        00000124    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                2    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148A"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           1
+    Mount status             Process    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+%SYSTEM-W-DEVALLOC, device already allocated to another user
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ WRITE SYS$OUTPUT "#### CASE J07: MOUNT/SHARE of the private volume"
+#### CASE J07: MOUNT/SHARE of the private volume
+$ MOUNT/NOASSIST/SHARE DUA2: V148A
+%MOUNT-F-DEVALLOC, device already allocated to another user
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10720844 %MOUNT-F-DEVALLOC, device already allocated to another user
+$ WRITE SYS$OUTPUT "#### CASE J08: MOUNT of the private volume"
+#### CASE J08: MOUNT of the private volume
+$ MOUNT/NOASSIST DUA2: V148A
+%MOUNT-F-DEVALLOC, device already allocated to another user
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10720844 %MOUNT-F-DEVALLOC, device already allocated to another user
+$ WRITE SYS$OUTPUT "#### CASE J09: DISMOUNT of the private volume"
+#### CASE J09: DISMOUNT of the private volume
+$ DISMOUNT DUA2:
+%SYSTEM-W-DEVALLOC, device already allocated to another user
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000840 %SYSTEM-W-DEVALLOC, device already allocated to another user
+$ WRITE SYS$OUTPUT "#### CASE J10: ALLOCATE of the private volume's device"
+#### CASE J10: ALLOCATE of the private volume's device
+$ ALLOCATE DUA2:
+%SYSTEM-W-DEVALLOC, device already allocated to another user
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000840 %SYSTEM-W-DEVALLOC, device already allocated to another user
+$ WRITE SYS$OUTPUT "#### CASE J11: DISMOUNT of the shared volume, not mounted here"
+#### CASE J11: DISMOUNT of the shared volume, not mounted here
+$ DISMOUNT DUA3:
+%DISM-W-CANNOTDMT, DUA3: cannot be dismounted
+%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X0000007C %SYSTEM-F-DEVNOTMOUNT, device is not mounted
+$ WRITE SYS$OUTPUT "#### CASE J12: MOUNT/SHARE of the shared volume: this job joins"
+#### CASE J12: MOUNT/SHARE of the shared volume: this job joins
+$ MOUNT/NOASSIST/SHARE DUA3: V148B
+%MOUNT-I-MOUNTED, V148B mounted on _SIMVAX$DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 3 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ SHOW DEVICE DUA3:
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DUA3:            Mounted              0  V148B           138612     1   3
+$ SHOW LOGICAL/FULL DISK$V148B
+   "DISK$V148B" [super] = "SIMVAX$DUA3:" [concealed,terminal] (LNM$JOB_81C60200)
+$ DIRECTORY/NOHEAD/NOTRAIL DUA3:[000000]
+DUA3:[000000]000000.DIR;1
+DUA3:[000000]BACKUP.SYS;1
+DUA3:[000000]BADBLK.SYS;1
+DUA3:[000000]BADLOG.SYS;1
+DUA3:[000000]BITMAP.SYS;1
+DUA3:[000000]CONTIN.SYS;1
+DUA3:[000000]CORIMG.SYS;1
+DUA3:[000000]INDEXF.SYS;1
+DUA3:[000000]SECURITY.SYS;1
+DUA3:[000000]V148.TXT;1
+DUA3:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE J13: MOUNT/SHARE with the wrong label"
+#### CASE J13: MOUNT/SHARE with the wrong label
+$ MOUNT/NOASSIST/SHARE DUA3: WRONG
+%MOUNT-F-DEVMOUNT, device is already mounted
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X1072006C %MOUNT-F-DEVMOUNT, device is already mounted
+$ WRITE SYS$OUTPUT "#### CASE J14: DISMOUNT of the shared volume: this job leaves"
+#### CASE J14: DISMOUNT of the shared volume: this job leaves
+$ DISMOUNT DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 2 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "" DEVCHAR %X1C4D4108
+$ EXIT
+$ SHOW LOGICAL/FULL DISK$V148B
+%SHOW-S-NOTRAN, no translation for logical name DISK$V148B
+$ WRITE SYS$OUTPUT "#### CASE J15: MOUNT/SHARE again, left mounted as the job ends"
+#### CASE J15: MOUNT/SHARE again, left mounted as the job ends
+$ MOUNT/NOASSIST/SHARE DUA3: V148B
+%MOUNT-I-MOUNTED, V148B mounted on _SIMVAX$DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 3 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ GOTO DONE
+$ DONE:
+$ WRITE SYS$OUTPUT "BATCH ROUND ", P1, " FINISHED"
+BATCH ROUND 1 FINISHED
+$ EXIT
+  TESTER       job terminated at  6-DEC-2026 11:23:44.93
+
+  Accounting information:
+  Buffered I/O count:             179         Peak working set size:     528
+  Direct I/O count:                54         Peak page file size:      6071
+  Page faults:                   3339         Mounted volumes:             0
+  Charged CPU time:           0 00:00:00.10   Elapsed time:     0 00:00:00.24
+$ EXIT
+$ CALL RESTORE 1
+$ RESTORE: SUBROUTINE
+$ IF P1 .EQS. "1" .AND. .NOT. F$GETDVI(VA,"MNT") THEN MOUNT/NOASSIST DUA2: V148A
+$ IF P1 .EQS. "1" .AND. .NOT. F$GETDVI(VB,"MNT") THEN MOUNT/NOASSIST/SHARE DUA3: V148B
+$ IF P1 .EQS. "2" .AND. .NOT. F$GETDVI(VA,"MNT") THEN MOUNT/NOASSIST/GROUP DUA2: V148A
+$ IF P1 .EQS. "2" .AND. .NOT. F$GETDVI(VB,"MNT") THEN MOUNT/NOASSIST/SYSTEM DUA3: V148B
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE B30: after the batch jobs"
+#### CASE B30: after the batch jobs
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL TRUE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "00000124" OWNUIC [SYSTEM] REFCNT 2 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1CCD4108
+$ EXIT
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 2 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "" DEVCHAR %X1C4D4108
+$ EXIT
+$ SHOW DEVICE D
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DBA0:            Online               0
+SIMVAX$DBA1:            Online               0
+SIMVAX$DBA2:            Online               0
+SIMVAX$DBA3:            Online               0
+SIMVAX$DBA4:            Online               0
+SIMVAX$DBA5:            Online               0
+SIMVAX$DBA6:            Online               0
+SIMVAX$DBA7:            Online               0
+SIMVAX$DLA0:            Online               0
+SIMVAX$DLA1:            Online               0
+SIMVAX$DLA2:            Online               0
+SIMVAX$DLA3:            Online               0
+SIMVAX$DMA0:            Online               0
+SIMVAX$DMA1:            Online               0
+SIMVAX$DMA2:            Online               0
+SIMVAX$DMA3:            Online               0
+SIMVAX$DMA4:            Online               0
+SIMVAX$DMA5:            Online               0
+SIMVAX$DMA6:            Online               0
+SIMVAX$DMA7:            Online               0
+SIMVAX$DUA0:            Mounted              0  OPENVMS071        5184   188   1
+SIMVAX$DUA1:            Mounted              0  VOL148          135807     3   1
+SIMVAX$DUA2:            Mounted alloc        0  V148A           138612     1   1
+SIMVAX$DUA3:            Mounted              0  V148B           138612     1   2
+SIMVAX$DYA0:            Online               0
+SIMVAX$DYA1:            Online               0
+$ !
+$ WRITE SYS$OUTPUT "######## A SUBPROCESS"
+######## A SUBPROCESS
+$ WRITE SYS$OUTPUT "#### CASE S01: a subprocess reaches its parent's private volume"
+#### CASE S01: a subprocess reaches its parent's private volume
+$ SPAWN/OUTPUT=DUA1:[VOL148LOG]VOL148S1.LIS/INPUT=NL:/PROCESS=VOL148_S1 @DUA1:[000000]VOL148S.COM READ DUA2: DUA3:
+%DCL-S-SPAWNED, process VOL148_S1 spawned
+%DCL-S-ATTACHED, terminal now attached to process VOL148_S1
+%DCL-S-RETURNED, control returned to process SYSTEM
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10010001 %RMS-S-NORMAL, normal successful completion
+$ TYPE DUA1:[VOL148LOG]VOL148S1.LIS
+$ ! VOL148S.COM - the subprocesses of Phase 148's probe (VOL148.COM spawns
+$ ! it twice). P1 is READ: the parent has P2 mounted privately, and the
+$ ! subprocess reads it; or OWN: P2 is free, and the subprocess ALLOCATEs
+$ ! it and mounts it privately, and ends with it mounted. P2 and P3 are
+$ ! the scratch volumes'devices.
+$ SET NOON
+$ SET VERIFY
+$ VA = P2
+$ WRITE SYS$OUTPUT "######## SUBPROCESS ", P1
+######## SUBPROCESS READ
+$ WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), " PID ", F$GETJPI("","PID"), " OWNER ", F$GETJPI("","OWNER"), " MASTER_PID ", F$GETJPI("","MASTER_PID")
+SYSTEM       PID 00000127 OWNER 00000124 MASTER_PID 00000124
+$ IF P1 .EQS. "OWN" THEN GOTO OWN
+$ !
+$ WRITE SYS$OUTPUT "#### CASE T01: DIRECTORY of the parent's private volume"
+#### CASE T01: DIRECTORY of the parent's private volume
+$ DIRECTORY/NOHEAD/NOTRAIL DUA2:[000000]
+DUA2:[000000]000000.DIR;1
+DUA2:[000000]BACKUP.SYS;1
+DUA2:[000000]BADBLK.SYS;1
+DUA2:[000000]BADLOG.SYS;1
+DUA2:[000000]BITMAP.SYS;1
+DUA2:[000000]CONTIN.SYS;1
+DUA2:[000000]CORIMG.SYS;1
+DUA2:[000000]INDEXF.SYS;1
+DUA2:[000000]SECURITY.SYS;1
+DUA2:[000000]V148.TXT;1
+DUA2:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE T02: DISMOUNT of the parent's private volume"
+#### CASE T02: DISMOUNT of the parent's private volume
+$ ! Not tried: it would end the volume the parent goes on to use. The
+$ ! device's owner, by $GETDVI, says whose it is.
+$ WRITE SYS$OUTPUT "PID """, F$GETDVI(VA,"PID"), """ ALL ", F$GETDVI(VA,"ALL"), " MOUNTCNT ", F$GETDVI(VA,"MOUNTCNT")
+PID "00000124" ALL TRUE MOUNTCNT 1
+$ GOTO DONE
+$ DONE:
+$ WRITE SYS$OUTPUT "SUBPROCESS ", P1, " FINISHED"
+SUBPROCESS READ FINISHED
+$ EXIT
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL TRUE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "00000124" OWNUIC [SYSTEM] REFCNT 2 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1CCD4108
+$ EXIT
+$ !
+$ WRITE SYS$OUTPUT "######## DISMOUNT: PRIVATE AND SHARED"
+######## DISMOUNT: PRIVATE AND SHARED
+$ WRITE SYS$OUTPUT "#### CASE D01: DISMOUNT of the shared volume"
+#### CASE D01: DISMOUNT of the shared volume
+$ DISMOUNT DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ SHOW LOGICAL/FULL DISK$V148B
+   "DISK$V148B" [super] = "SIMVAX$DUA3:" [concealed,terminal] (LNM$JOB_81C6D700)
+$ WRITE SYS$OUTPUT "#### CASE D02: DISMOUNT of the private volume"
+#### CASE D02: DISMOUNT of the private volume
+$ DISMOUNT DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT FALSE MOUNTCNT 0 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 0 TRANSCNT 0
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "" LOGVOLNAM "" DEVCHAR %X1C454108
+$ EXIT
+$ SHOW LOGICAL/FULL DISK$V148A
+%SHOW-S-NOTRAN, no translation for logical name DISK$V148A
+$ WRITE SYS$OUTPUT "#### CASE D03: DISMOUNT of a device with nothing mounted"
+#### CASE D03: DISMOUNT of a device with nothing mounted
+$ DISMOUNT DUA2:
+%SYSTEM-F-DEVNOTMOUNT, device is not mounted
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X0000007C %SYSTEM-F-DEVNOTMOUNT, device is not mounted
+$ WRITE SYS$OUTPUT "#### CASE D04: DISMOUNT of the shared volume again, while it stays mounted"
+#### CASE D04: DISMOUNT of the shared volume again, while it stays mounted
+$ ! A batch job that ended with the volume mounted (J15) may have left
+$ ! its mount behind: what each DISMOUNT does then.
+$ N = 0
+$ D04_LOOP:
+$ IF .NOT. F$GETDVI(VB,"MNT") .OR. N .GE. 3 THEN GOTO D04_DONE
+$ DISMOUNT DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT FALSE MOUNTCNT 0 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 0 TRANSCNT 0
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "" LOGVOLNAM "" DEVCHAR %X1C454108
+$ EXIT
+$ N = N + 1
+$ GOTO D04_LOOP
+$ D04_LOOP:
+$ IF .NOT. F$GETDVI(VB,"MNT") .OR. N .GE. 3 THEN GOTO D04_DONE
+$ D04_DONE:
+$ WRITE SYS$OUTPUT "D04 DISMOUNTS ", N
+D04 DISMOUNTS 1
+$ !
+$ WRITE SYS$OUTPUT "######## MOUNT: GROUP AND SYSTEM"
+######## MOUNT: GROUP AND SYSTEM
+$ WRITE SYS$OUTPUT "#### CASE M11: MOUNT/GROUP"
+#### CASE M11: MOUNT/GROUP
+$ MOUNT/NOASSIST/GROUP DUA2: V148A
+%MOUNT-I-MOUNTED, V148A mounted on _SIMVAX$DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1C4D4108
+$ EXIT
+$ SHOW DEVICE/FULL DUA2:
+
+Disk SIMVAX$DUA2:, device type RD53, is online, mounted, file-oriented device,
+    shareable, available to cluster, error logging is enabled.
+
+    Error count                    0    Operations completed                 57
+    Owner process                 ""    Owner UIC                      [SYSTEM]
+    Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                1    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148A"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           1
+    Mount status               Group    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ SHOW LOGICAL/FULL DISK$V148A
+   "DISK$V148A" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$GROUP_000001)
+$ WRITE SYS$OUTPUT "#### CASE M12: MOUNT/SYSTEM"
+#### CASE M12: MOUNT/SYSTEM
+$ MOUNT/NOASSIST/SYSTEM DUA3: V148B
+%MOUNT-I-MOUNTED, V148B mounted on _SIMVAX$DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ SHOW DEVICE/FULL DUA3:
+
+Disk SIMVAX$DUA3:, device type RD53, is online, mounted, file-oriented device,
+    shareable, available to cluster, error logging is enabled.
+
+    Error count                    0    Operations completed                117
+    Owner process                 ""    Owner UIC                      [SYSTEM]
+    Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                1    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148B"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           1
+    Mount status              System    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ SHOW LOGICAL/FULL DISK$V148B
+   "DISK$V148B" [exec] = "SIMVAX$DUA3:" [concealed,terminal] (LNM$SYSTEM_TABLE)
+$ WRITE SYS$OUTPUT "#### CASE M13: MOUNT/SHARE of the group volume"
+#### CASE M13: MOUNT/SHARE of the group volume
+$ MOUNT/NOASSIST/SHARE DUA2: V148A
+%MOUNT-I-MOUNTED, V148A mounted on _SIMVAX$DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE M14: SHOW DEVICE D, both mounted"
+#### CASE M14: SHOW DEVICE D, both mounted
+$ SHOW DEVICE D
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DBA0:            Online               0
+SIMVAX$DBA1:            Online               0
+SIMVAX$DBA2:            Online               0
+SIMVAX$DBA3:            Online               0
+SIMVAX$DBA4:            Online               0
+SIMVAX$DBA5:            Online               0
+SIMVAX$DBA6:            Online               0
+SIMVAX$DBA7:            Online               0
+SIMVAX$DLA0:            Online               0
+SIMVAX$DLA1:            Online               0
+SIMVAX$DLA2:            Online               0
+SIMVAX$DLA3:            Online               0
+SIMVAX$DMA0:            Online               0
+SIMVAX$DMA1:            Online               0
+SIMVAX$DMA2:            Online               0
+SIMVAX$DMA3:            Online               0
+SIMVAX$DMA4:            Online               0
+SIMVAX$DMA5:            Online               0
+SIMVAX$DMA6:            Online               0
+SIMVAX$DMA7:            Online               0
+SIMVAX$DUA0:            Mounted              0  OPENVMS071        5184   188   1
+SIMVAX$DUA1:            Mounted              0  VOL148          135783     3   1
+SIMVAX$DUA2:            Mounted              0  V148A           138612     1   2
+SIMVAX$DUA3:            Mounted              0  V148B           138612     1   1
+SIMVAX$DYA0:            Online               0
+SIMVAX$DYA1:            Online               0
+$ !
+$ WRITE SYS$OUTPUT "######## OTHER JOBS: GROUP AND SYSTEM"
+######## OTHER JOBS: GROUP AND SYSTEM
+$ WRITE SYS$OUTPUT "#### CASE B40: a batch job as SYSTEM (the same group)"
+#### CASE B40: a batch job as SYSTEM (the same group)
+$ CALL BATCH 2 SYSTEM
+$ BATCH: SUBROUTINE
+$ JOBLOG = TOP + "[VOL148LOG]VOL148B" + P1 + F$EXTRACT(0,1,P2) + ".LOG"
+$ IF F$SEARCH(JOBLOG) .NES. "" THEN DELETE DUA1:[VOL148LOG]VOL148B2S.LOG;*
+$ IF P2 .EQS. "SYSTEM"
+$ THEN
+$   SUBMIT/NOPRINTER/LOG_FILE=DUA1:[VOL148LOG]VOL148B2S.LOG/NAME=VOL148_B2/PARAMETERS=(2,"DUA2:","DUA3:") DUA1:[000000]VOL148B.COM
+Job VOL148_B2 (queue SYS$BATCH, entry 4) started on SYS$BATCH
+$ ELSE
+$ ENDIF
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SYNCHRONIZE/ENTRY=4
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10010001 %RMS-S-NORMAL, normal successful completion
+$ TYPE DUA1:[VOL148LOG]VOL148B2S.LOG
+$ VA = P2
+$ VB = P3
+$ WRITE SYS$OUTPUT "######## BATCH ROUND ", P1
+######## BATCH ROUND 2
+$ WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), " ", F$GETJPI("","UIC"), " ", F$MODE(), " PID ", F$GETJPI("","PID"), " MASTER_PID ", F$GETJPI("","MASTER_PID")
+SYSTEM       [SYSTEM] BATCH PID 00000128 MASTER_PID 00000128
+$ WRITE SYS$OUTPUT "SYSNAM ", F$PRIVILEGE("SYSNAM"), " GRPNAM ", F$PRIVILEGE("GRPNAM"), " CMKRNL ", F$PRIVILEGE("CMKRNL")
+SYSNAM TRUE GRPNAM TRUE CMKRNL TRUE
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 2 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1C4D4108
+$ EXIT
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ IF P1 .EQS. "2" THEN GOTO ROUND2
+$ ROUND2:
+$ WRITE SYS$OUTPUT "#### CASE K01: DIRECTORY of the group volume"
+#### CASE K01: DIRECTORY of the group volume
+$ DIRECTORY/NOHEAD/NOTRAIL DUA2:[000000]
+DUA2:[000000]000000.DIR;1
+DUA2:[000000]BACKUP.SYS;1
+DUA2:[000000]BADBLK.SYS;1
+DUA2:[000000]BADLOG.SYS;1
+DUA2:[000000]BITMAP.SYS;1
+DUA2:[000000]CONTIN.SYS;1
+DUA2:[000000]CORIMG.SYS;1
+DUA2:[000000]INDEXF.SYS;1
+DUA2:[000000]SECURITY.SYS;1
+DUA2:[000000]V148.TXT;1
+DUA2:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SHOW LOGICAL/FULL DISK$V148A
+   "DISK$V148A" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$GROUP_000001)
+$ WRITE SYS$OUTPUT "#### CASE K02: DIRECTORY of the system volume"
+#### CASE K02: DIRECTORY of the system volume
+$ DIRECTORY/NOHEAD/NOTRAIL DUA3:[000000]
+DUA3:[000000]000000.DIR;1
+DUA3:[000000]BACKUP.SYS;1
+DUA3:[000000]BADBLK.SYS;1
+DUA3:[000000]BADLOG.SYS;1
+DUA3:[000000]BITMAP.SYS;1
+DUA3:[000000]CONTIN.SYS;1
+DUA3:[000000]CORIMG.SYS;1
+DUA3:[000000]INDEXF.SYS;1
+DUA3:[000000]SECURITY.SYS;1
+DUA3:[000000]V148.TXT;1
+DUA3:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SHOW LOGICAL/FULL DISK$V148B
+   "DISK$V148B" [exec] = "SIMVAX$DUA3:" [concealed,terminal] (LNM$SYSTEM_TABLE)
+$ WRITE SYS$OUTPUT "#### CASE K03: SHOW DEVICE/FULL of each"
+#### CASE K03: SHOW DEVICE/FULL of each
+$ SHOW DEVICE/FULL DUA2:
+
+Disk SIMVAX$DUA2:, device type RD53, is online, mounted, file-oriented device,
+    shareable, available to cluster, error logging is enabled.
+
+    Error count                    0    Operations completed                 58
+    Owner process                 ""    Owner UIC                      [SYSTEM]
+    Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                1    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148A"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           2
+    Mount status               Group    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ SHOW DEVICE/FULL DUA3:
+
+Disk SIMVAX$DUA3:, device type RD53, is online, mounted, file-oriented device,
+    shareable, available to cluster, error logging is enabled.
+
+    Error count                    0    Operations completed                118
+    Owner process                 ""    Owner UIC                      [SYSTEM]
+    Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                1    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148B"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           1
+    Mount status              System    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ WRITE SYS$OUTPUT "#### CASE K04: MOUNT/SHARE of the group volume"
+#### CASE K04: MOUNT/SHARE of the group volume
+$ MOUNT/NOASSIST/SHARE DUA2: V148A
+%MOUNT-I-MOUNTED, V148A mounted on _SIMVAX$DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE K05: MOUNT/SHARE of the system volume"
+#### CASE K05: MOUNT/SHARE of the system volume
+$ MOUNT/NOASSIST/SHARE DUA3: V148B
+%MOUNT-I-MOUNTED, V148B mounted on _SIMVAX$DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ ! A user with GRPNAM or SYSNAM would dismount the volumes for everyone,
+$ ! and the round's later jobs would find them gone: only a user without
+$ ! the privilege tries.
+$ WRITE SYS$OUTPUT "#### CASE K06: DISMOUNT of the group volume, without GRPNAM"
+#### CASE K06: DISMOUNT of the group volume, without GRPNAM
+$ IF .NOT. F$PRIVILEGE("GRPNAM") THEN DISMOUNT DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00010001 %RMS-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE K07: DISMOUNT of the system volume, without SYSNAM"
+#### CASE K07: DISMOUNT of the system volume, without SYSNAM
+$ IF .NOT. F$PRIVILEGE("SYSNAM") THEN DISMOUNT DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00010001 %RMS-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE K08: DISMOUNT/ABORT of the system volume, without SYSNAM"
+#### CASE K08: DISMOUNT/ABORT of the system volume, without SYSNAM
+$ IF .NOT. F$PRIVILEGE("SYSNAM") THEN DISMOUNT/ABORT DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00010001 %RMS-S-NORMAL, normal successful completion
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 3 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1C4D4108
+$ EXIT
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 2 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ !
+$ DONE:
+$ WRITE SYS$OUTPUT "BATCH ROUND ", P1, " FINISHED"
+BATCH ROUND 2 FINISHED
+$ EXIT
+  SYSTEM       job terminated at  6-DEC-2026 11:23:45.35
+
+  Accounting information:
+  Buffered I/O count:             110         Peak working set size:     512
+  Direct I/O count:                34         Peak page file size:      5872
+  Page faults:                   1769         Mounted volumes:             0
+  Charged CPU time:           0 00:00:00.04   Elapsed time:     0 00:00:00.15
+$ EXIT
+$ CALL RESTORE 2
+$ RESTORE: SUBROUTINE
+$ IF P1 .EQS. "1" .AND. .NOT. F$GETDVI(VA,"MNT") THEN MOUNT/NOASSIST DUA2: V148A
+$ IF P1 .EQS. "1" .AND. .NOT. F$GETDVI(VB,"MNT") THEN MOUNT/NOASSIST/SHARE DUA3: V148B
+$ IF P1 .EQS. "2" .AND. .NOT. F$GETDVI(VA,"MNT") THEN MOUNT/NOASSIST/GROUP DUA2: V148A
+$ IF P1 .EQS. "2" .AND. .NOT. F$GETDVI(VB,"MNT") THEN MOUNT/NOASSIST/SYSTEM DUA3: V148B
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE B50: a batch job as TESTER (another group)"
+#### CASE B50: a batch job as TESTER (another group)
+$ CALL BATCH 2 TESTER
+$ BATCH: SUBROUTINE
+$ JOBLOG = TOP + "[VOL148LOG]VOL148B" + P1 + F$EXTRACT(0,1,P2) + ".LOG"
+$ IF F$SEARCH(JOBLOG) .NES. "" THEN DELETE DUA1:[VOL148LOG]VOL148B2T.LOG;*
+$ IF P2 .EQS. "SYSTEM"
+$ ELSE
+$   SUBMIT/USER=TESTER/NOPRINTER/LOG_FILE=DUA1:[VOL148LOG]VOL148B2T.LOG/NAME=VOL148_B2/PARAMETERS=(2,"DUA2:","DUA3:") DUA1:[000000]VOL148B.COM
+Job VOL148_B2 (queue SYS$BATCH, entry 5) started on SYS$BATCH
+$ ENDIF
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SYNCHRONIZE/ENTRY=5
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10010001 %RMS-S-NORMAL, normal successful completion
+$ TYPE DUA1:[VOL148LOG]VOL148B2T.LOG
+$ VA = P2
+$ VB = P3
+$ WRITE SYS$OUTPUT "######## BATCH ROUND ", P1
+######## BATCH ROUND 2
+$ WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), " ", F$GETJPI("","UIC"), " ", F$MODE(), " PID ", F$GETJPI("","PID"), " MASTER_PID ", F$GETJPI("","MASTER_PID")
+TESTER       [PROT93,TESTER] BATCH PID 00000129 MASTER_PID 00000129
+$ WRITE SYS$OUTPUT "SYSNAM ", F$PRIVILEGE("SYSNAM"), " GRPNAM ", F$PRIVILEGE("GRPNAM"), " CMKRNL ", F$PRIVILEGE("CMKRNL")
+SYSNAM FALSE GRPNAM FALSE CMKRNL FALSE
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 2 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1C4D4108
+$ EXIT
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ IF P1 .EQS. "2" THEN GOTO ROUND2
+$ ROUND2:
+$ WRITE SYS$OUTPUT "#### CASE K01: DIRECTORY of the group volume"
+#### CASE K01: DIRECTORY of the group volume
+$ DIRECTORY/NOHEAD/NOTRAIL DUA2:[000000]
+DUA2:[000000]000000.DIR;1
+DUA2:[000000]BACKUP.SYS;1
+DUA2:[000000]BADBLK.SYS;1
+DUA2:[000000]BADLOG.SYS;1
+DUA2:[000000]BITMAP.SYS;1
+DUA2:[000000]CONTIN.SYS;1
+DUA2:[000000]CORIMG.SYS;1
+DUA2:[000000]INDEXF.SYS;1
+DUA2:[000000]SECURITY.SYS;1
+DUA2:[000000]V148.TXT;1
+DUA2:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SHOW LOGICAL/FULL DISK$V148A
+%SHOW-S-NOTRAN, no translation for logical name DISK$V148A
+$ WRITE SYS$OUTPUT "#### CASE K02: DIRECTORY of the system volume"
+#### CASE K02: DIRECTORY of the system volume
+$ DIRECTORY/NOHEAD/NOTRAIL DUA3:[000000]
+DUA3:[000000]000000.DIR;1
+DUA3:[000000]BACKUP.SYS;1
+DUA3:[000000]BADBLK.SYS;1
+DUA3:[000000]BADLOG.SYS;1
+DUA3:[000000]BITMAP.SYS;1
+DUA3:[000000]CONTIN.SYS;1
+DUA3:[000000]CORIMG.SYS;1
+DUA3:[000000]INDEXF.SYS;1
+DUA3:[000000]SECURITY.SYS;1
+DUA3:[000000]V148.TXT;1
+DUA3:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SHOW LOGICAL/FULL DISK$V148B
+   "DISK$V148B" [exec] = "SIMVAX$DUA3:" [concealed,terminal] (LNM$SYSTEM_TABLE)
+$ WRITE SYS$OUTPUT "#### CASE K03: SHOW DEVICE/FULL of each"
+#### CASE K03: SHOW DEVICE/FULL of each
+$ SHOW DEVICE/FULL DUA2:
+
+Disk SIMVAX$DUA2:, device type RD53, is online, mounted, file-oriented device,
+    shareable, available to cluster, error logging is enabled.
+
+    Error count                    0    Operations completed                 59
+    Owner process                 ""    Owner UIC                      [SYSTEM]
+    Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                1    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148A"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           2
+    Mount status               Group    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ SHOW DEVICE/FULL DUA3:
+
+Disk SIMVAX$DUA3:, device type RD53, is online, mounted, file-oriented device,
+    shareable, available to cluster, error logging is enabled.
+
+    Error count                    0    Operations completed                119
+    Owner process                 ""    Owner UIC                      [SYSTEM]
+    Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                1    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148B"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           1
+    Mount status              System    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ WRITE SYS$OUTPUT "#### CASE K04: MOUNT/SHARE of the group volume"
+#### CASE K04: MOUNT/SHARE of the group volume
+$ MOUNT/NOASSIST/SHARE DUA2: V148A
+%MOUNT-I-MOUNTED, V148A mounted on _SIMVAX$DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE K05: MOUNT/SHARE of the system volume"
+#### CASE K05: MOUNT/SHARE of the system volume
+$ MOUNT/NOASSIST/SHARE DUA3: V148B
+%MOUNT-I-MOUNTED, V148B mounted on _SIMVAX$DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ ! A user with GRPNAM or SYSNAM would dismount the volumes for everyone,
+$ ! and the round's later jobs would find them gone: only a user without
+$ ! the privilege tries.
+$ WRITE SYS$OUTPUT "#### CASE K06: DISMOUNT of the group volume, without GRPNAM"
+#### CASE K06: DISMOUNT of the group volume, without GRPNAM
+$ IF .NOT. F$PRIVILEGE("GRPNAM") THEN DISMOUNT DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE K07: DISMOUNT of the system volume, without SYSNAM"
+#### CASE K07: DISMOUNT of the system volume, without SYSNAM
+$ IF .NOT. F$PRIVILEGE("SYSNAM") THEN DISMOUNT DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE K08: DISMOUNT/ABORT of the system volume, without SYSNAM"
+#### CASE K08: DISMOUNT/ABORT of the system volume, without SYSNAM
+$ IF .NOT. F$PRIVILEGE("SYSNAM") THEN DISMOUNT/ABORT DUA3:
+%SYSTEM-F-NOSYSNAM, operation requires SYSNAM privilege
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00002814 %SYSTEM-F-NOSYSNAM, operation requires SYSNAM privilege
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 2 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1C4D4108
+$ EXIT
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ !
+$ DONE:
+$ WRITE SYS$OUTPUT "BATCH ROUND ", P1, " FINISHED"
+BATCH ROUND 2 FINISHED
+$ EXIT
+  TESTER       job terminated at  6-DEC-2026 11:23:45.55
+
+  Accounting information:
+  Buffered I/O count:             129         Peak working set size:     512
+  Direct I/O count:                35         Peak page file size:      6071
+  Page faults:                   1984         Mounted volumes:             0
+  Charged CPU time:           0 00:00:00.03   Elapsed time:     0 00:00:00.17
+$ EXIT
+$ CALL RESTORE 2
+$ RESTORE: SUBROUTINE
+$ IF P1 .EQS. "1" .AND. .NOT. F$GETDVI(VA,"MNT") THEN MOUNT/NOASSIST DUA2: V148A
+$ IF P1 .EQS. "1" .AND. .NOT. F$GETDVI(VB,"MNT") THEN MOUNT/NOASSIST/SHARE DUA3: V148B
+$ IF P1 .EQS. "2" .AND. .NOT. F$GETDVI(VA,"MNT") THEN MOUNT/NOASSIST/GROUP DUA2: V148A
+$ IF P1 .EQS. "2" .AND. .NOT. F$GETDVI(VB,"MNT") THEN MOUNT/NOASSIST/SYSTEM DUA3: V148B
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE B60: after the batch jobs"
+#### CASE B60: after the batch jobs
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 2 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1C4D4108
+$ EXIT
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148B" LOGVOLNAM "DISK$V148B" DEVCHAR %X1C4D4108
+$ EXIT
+$ !
+$ WRITE SYS$OUTPUT "######## DISMOUNT: GROUP AND SYSTEM"
+######## DISMOUNT: GROUP AND SYSTEM
+$ WRITE SYS$OUTPUT "#### CASE D11: DISMOUNT of the group volume"
+#### CASE D11: DISMOUNT of the group volume
+$ DISMOUNT DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1C4D4108
+$ EXIT
+$ SHOW LOGICAL/FULL DISK$V148A
+   "DISK$V148A" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$GROUP_000001)
+$ WRITE SYS$OUTPUT "#### CASE D12: DISMOUNT of the system volume"
+#### CASE D12: DISMOUNT of the system volume
+$ DISMOUNT DUA3:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT FALSE MOUNTCNT 0 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 0 TRANSCNT 0
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "" LOGVOLNAM "" DEVCHAR %X1C454108
+$ EXIT
+$ SHOW LOGICAL/FULL DISK$V148B
+%SHOW-S-NOTRAN, no translation for logical name DISK$V148B
+$ !
+$ WRITE SYS$OUTPUT "######## ALLOCATE AND DEALLOCATE"
+######## ALLOCATE AND DEALLOCATE
+$ WRITE SYS$OUTPUT "#### CASE A01: ALLOCATE of a device"
+#### CASE A01: ALLOCATE of a device
+$ ALLOCATE DUA2:
+%SYSTEM-F-DEVMOUNT, device is already mounted
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X0000006C %SYSTEM-F-DEVMOUNT, device is already mounted
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1C4D4108
+$ EXIT
+$ SHOW DEVICE DUA2:
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DUA2:            Mounted              0  V148A           138612     1   1
+$ SHOW DEVICE/FULL DUA2:
+
+Disk SIMVAX$DUA2:, device type RD53, is online, mounted, file-oriented device,
+    shareable, available to cluster, error logging is enabled.
+
+    Error count                    0    Operations completed                 59
+    Owner process                 ""    Owner UIC                      [SYSTEM]
+    Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                1    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148A"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           1
+    Mount status               Group    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ WRITE SYS$OUTPUT "#### CASE A02: ALLOCATE of it again"
+#### CASE A02: ALLOCATE of it again
+$ ALLOCATE DUA2:
+%SYSTEM-F-DEVMOUNT, device is already mounted
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X0000006C %SYSTEM-F-DEVMOUNT, device is already mounted
+$ WRITE SYS$OUTPUT "#### CASE A03: ALLOCATE with a logical name"
+#### CASE A03: ALLOCATE with a logical name
+$ ALLOCATE DUA3: VOL148_DEV
+%DCL-I-ALLOC, _SIMVAX$DUA3: allocated
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SHOW LOGICAL/FULL VOL148_DEV
+   "VOL148_DEV" [super] = "_SIMVAX$DUA3:" (LNM$PROCESS_TABLE)
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT FALSE MOUNTCNT 0 ALL TRUE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "00000124" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 0
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "" LOGVOLNAM "" DEVCHAR %X1CC54108
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE A04: ALLOCATE of it again, the logical name again"
+#### CASE A04: ALLOCATE of it again, the logical name again
+$ ALLOCATE DUA3: VOL148_DEV
+%DCL-I-ALLOC, _SIMVAX$DUA3: allocated
+%DCL-I-SUPERSEDE, previous value of VOL148_DEV has been superseded
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00030001 %CLI-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE A05: DEALLOCATE by the logical name"
+#### CASE A05: DEALLOCATE by the logical name
+$ DEALLOCATE VOL148_DEV
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SHOW LOGICAL/FULL VOL148_DEV
+   "VOL148_DEV" [super] = "_SIMVAX$DUA3:" (LNM$PROCESS_TABLE)
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT FALSE MOUNTCNT 0 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 0 TRANSCNT 0
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "" LOGVOLNAM "" DEVCHAR %X1C454108
+$ EXIT
+$ DEASSIGN VOL148_DEV
+$ WRITE SYS$OUTPUT "#### CASE A06: ALLOCATE/GENERIC of the scratch volumes' type"
+#### CASE A06: ALLOCATE/GENERIC of the scratch volumes' type
+$ TYPE_NAME = F$GETDVI(VB,"MEDIA_NAME")
+$ WRITE SYS$OUTPUT "MEDIA_NAME ", TYPE_NAME
+MEDIA_NAME RD53
+$ ALLOCATE/GENERIC RD53 VOL148_GEN
+%DCL-I-ALLOC, _SIMVAX$DUA3: allocated
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SHOW LOGICAL/FULL VOL148_GEN
+   "VOL148_GEN" [super] = "_SIMVAX$DUA3:" (LNM$PROCESS_TABLE)
+$ DEALLOCATE VOL148_GEN
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ DEASSIGN VOL148_GEN
+$ WRITE SYS$OUTPUT "#### CASE A07: ALLOCATE of a controller's name, no unit"
+#### CASE A07: ALLOCATE of a controller's name, no unit
+$ CTL = F$EXTRACT(0, F$LENGTH(F$GETDVI(VB,"DEVNAM")) - 2, F$GETDVI(VB,"DEVNAM"))
+$ WRITE SYS$OUTPUT "CONTROLLER ", CTL
+CONTROLLER _DUA
+$ ALLOCATE _DUA VOL148_CTL
+%DCL-I-ALLOC, _SIMVAX$DUA3: allocated
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ SHOW LOGICAL/FULL VOL148_CTL
+   "VOL148_CTL" [super] = "_SIMVAX$DUA3:" (LNM$PROCESS_TABLE)
+$ DEALLOCATE VOL148_CTL
+$ DEASSIGN VOL148_CTL
+$ WRITE SYS$OUTPUT "#### CASE A08: ALLOCATE of a list: the first doesn't exist, the second does"
+#### CASE A08: ALLOCATE of a list: the first doesn't exist, the second does
+$ ALLOCATE DUA97:,DUA3:
+%DCL-I-ALLOC, _SIMVAX$DUA3: allocated
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00030001 %CLI-S-NORMAL, normal successful completion
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT FALSE MOUNTCNT 0 ALL TRUE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "00000124" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 0
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "" LOGVOLNAM "" DEVCHAR %X1CC54108
+$ EXIT
+$ DEALLOCATE DUA3:
+$ WRITE SYS$OUTPUT "#### CASE A09: ALLOCATE of the exchange volume, mounted /SYSTEM"
+#### CASE A09: ALLOCATE of the exchange volume, mounted /SYSTEM
+$ ALLOCATE DUA1:
+%SYSTEM-F-DEVMOUNT, device is already mounted
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X0000006C %SYSTEM-F-DEVMOUNT, device is already mounted
+$ CALL DVI DUA1:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA1: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 3 TRANSCNT 3
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "VOL148" LOGVOLNAM "DISK$VOL148" DEVCHAR %X1C4D4108
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE A10: ALLOCATE of a device that doesn't exist"
+#### CASE A10: ALLOCATE of a device that doesn't exist
+$ ALLOCATE DUA97:
+%SYSTEM-W-NOSUCHDEV, no such device available
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000908 %SYSTEM-W-NOSUCHDEV, no such device available
+$ WRITE SYS$OUTPUT "#### CASE A11: MOUNT of the allocated device (private)"
+#### CASE A11: MOUNT of the allocated device (private)
+$ MOUNT/NOASSIST DUA2: V148A
+%MOUNT-F-DEVMOUNT, device is already mounted
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X1072006C %MOUNT-F-DEVMOUNT, device is already mounted
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1C4D4108
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE A12: DEALLOCATE of it, mounted"
+#### CASE A12: DEALLOCATE of it, mounted
+$ DEALLOCATE DUA2:
+%SYSTEM-W-DEVNOTALLOC, device not allocated
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000858 %SYSTEM-W-DEVNOTALLOC, device not allocated
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1C4D4108
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE A13: DISMOUNT of it: is it still allocated?"
+#### CASE A13: DISMOUNT of it: is it still allocated?
+$ DISMOUNT DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT FALSE MOUNTCNT 0 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 0 TRANSCNT 0
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "" LOGVOLNAM "" DEVCHAR %X1C454108
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE A14: MOUNT/SHARE of an allocated device"
+#### CASE A14: MOUNT/SHARE of an allocated device
+$ MOUNT/NOASSIST/SHARE DUA2: V148A
+%MOUNT-I-MOUNTED, V148A mounted on _SIMVAX$DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 1 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1C4D4108
+$ EXIT
+$ DISMOUNT DUA2:
+$ WRITE SYS$OUTPUT "#### CASE A15: DEALLOCATE/ALL"
+#### CASE A15: DEALLOCATE/ALL
+$ ALLOCATE DUA2:
+%DCL-I-ALLOC, _SIMVAX$DUA2: allocated
+$ ALLOCATE DUA3:
+%DCL-I-ALLOC, _SIMVAX$DUA3: allocated
+$ DEALLOCATE/ALL
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT FALSE MOUNTCNT 0 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 0 TRANSCNT 0
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "" LOGVOLNAM "" DEVCHAR %X1C454108
+$ EXIT
+$ CALL DVI DUA3:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA3: MNT FALSE MOUNTCNT 0 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 0 TRANSCNT 0
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "" LOGVOLNAM "" DEVCHAR %X1C454108
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE A16: DEALLOCATE of a device not allocated"
+#### CASE A16: DEALLOCATE of a device not allocated
+$ DEALLOCATE DUA2:
+%SYSTEM-W-DEVNOTALLOC, device not allocated
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000858 %SYSTEM-W-DEVNOTALLOC, device not allocated
+$ WRITE SYS$OUTPUT "#### CASE A17: DEALLOCATE with a device and /ALL"
+#### CASE A17: DEALLOCATE with a device and /ALL
+$ DEALLOCATE/ALL DUA2:
+%DCL-W-MAXPARM, too many parameters - reenter command with fewer parameters
+ \DUA2\
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00038098 %CLI-W-MAXPARM, too many parameters - reenter command with fewer parameters
+$ !
+$ WRITE SYS$OUTPUT "######## A SUBPROCESS'S OWN VOLUME"
+######## A SUBPROCESS'S OWN VOLUME
+$ WRITE SYS$OUTPUT "#### CASE S11: a subprocess ALLOCATEs a device and MOUNTs it"
+#### CASE S11: a subprocess ALLOCATEs a device and MOUNTs it
+$ SPAWN/OUTPUT=DUA1:[VOL148LOG]VOL148S2.LIS/INPUT=NL:/PROCESS=VOL148_S2 @DUA1:[000000]VOL148S.COM OWN DUA2: DUA3:
+%DCL-S-SPAWNED, process VOL148_S2 spawned
+%DCL-S-ATTACHED, terminal now attached to process VOL148_S2
+%DCL-S-RETURNED, control returned to process SYSTEM
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X10010001 %RMS-S-NORMAL, normal successful completion
+$ TYPE DUA1:[VOL148LOG]VOL148S2.LIS
+$ ! VOL148S.COM - the subprocesses of Phase 148's probe (VOL148.COM spawns
+$ ! it twice). P1 is READ: the parent has P2 mounted privately, and the
+$ ! subprocess reads it; or OWN: P2 is free, and the subprocess ALLOCATEs
+$ ! it and mounts it privately, and ends with it mounted. P2 and P3 are
+$ ! the scratch volumes'devices.
+$ SET NOON
+$ SET VERIFY
+$ VA = P2
+$ WRITE SYS$OUTPUT "######## SUBPROCESS ", P1
+######## SUBPROCESS OWN
+$ WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), " PID ", F$GETJPI("","PID"), " OWNER ", F$GETJPI("","OWNER"), " MASTER_PID ", F$GETJPI("","MASTER_PID")
+SYSTEM       PID 0000012A OWNER 00000124 MASTER_PID 00000124
+$ IF P1 .EQS. "OWN" THEN GOTO OWN
+$ OWN:
+$ WRITE SYS$OUTPUT "#### CASE T11: ALLOCATE"
+#### CASE T11: ALLOCATE
+$ ALLOCATE DUA2:
+%DCL-I-ALLOC, _SIMVAX$DUA2: allocated
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00030001 %CLI-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "PID """, F$GETDVI(VA,"PID"), """ ALL ", F$GETDVI(VA,"ALL")
+PID "0000012A" ALL TRUE
+$ WRITE SYS$OUTPUT "#### CASE T12: MOUNT (private)"
+#### CASE T12: MOUNT (private)
+$ MOUNT/NOASSIST DUA2: V148A
+%MOUNT-I-MOUNTED, V148A mounted on _SIMVAX$DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "PID """, F$GETDVI(VA,"PID"), """ ALL ", F$GETDVI(VA,"ALL"), " MNT ", F$GETDVI(VA,"MNT"), " MOUNTCNT ", F$GETDVI(VA,"MOUNTCNT"), " SHR ", F$GETDVI(VA,"SHR")
+PID "0000012A" ALL TRUE MNT TRUE MOUNTCNT 1 SHR TRUE
+$ SHOW DEVICE/FULL DUA2:
+
+Disk SIMVAX$DUA2:, device type RD53, is online, allocated, mounted, file-
+    oriented device, shareable, available to cluster, error logging is enabled.
+
+    Error count                    0    Operations completed                 93
+    Owner process        "VOL148_S2"    Owner UIC                      [SYSTEM]
+    Owner process ID        0000012A    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                2    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148A"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           1
+    Mount status             Process    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ SHOW LOGICAL/FULL DISK$V148A
+   "DISK$V148A" [super] = "SIMVAX$DUA2:" [concealed,terminal] (LNM$JOB_81C6D700)
+$ DIRECTORY/NOHEAD/NOTRAIL DUA2:[000000]
+DUA2:[000000]000000.DIR;1
+DUA2:[000000]BACKUP.SYS;1
+DUA2:[000000]BADBLK.SYS;1
+DUA2:[000000]BADLOG.SYS;1
+DUA2:[000000]BITMAP.SYS;1
+DUA2:[000000]CONTIN.SYS;1
+DUA2:[000000]CORIMG.SYS;1
+DUA2:[000000]INDEXF.SYS;1
+DUA2:[000000]SECURITY.SYS;1
+DUA2:[000000]V148.TXT;1
+DUA2:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ !
+$ DONE:
+$ WRITE SYS$OUTPUT "SUBPROCESS ", P1, " FINISHED"
+SUBPROCESS OWN FINISHED
+$ EXIT
+$ WRITE SYS$OUTPUT "#### CASE S12: the parent, after the subprocess ended"
+#### CASE S12: the parent, after the subprocess ended
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT TRUE MOUNTCNT 1 ALL TRUE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "00000124" OWNUIC [SYSTEM] REFCNT 2 TRANSCNT 1
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "V148A" LOGVOLNAM "DISK$V148A" DEVCHAR %X1CCD4108
+$ EXIT
+$ SHOW DEVICE/FULL DUA2:
+
+Disk SIMVAX$DUA2:, device type RD53, is online, allocated, deallocate on
+    dismount, mounted, file-oriented device, shareable, available to cluster,
+    error logging is enabled.
+
+    Error count                    0    Operations completed                 94
+    Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+    Owner process ID        00000124    Dev Prot            S:RWPL,O:RWPL,G:R,W
+    Reference count                2    Default buffer size                 512
+    Total blocks              138672    Sectors per track                    17
+    Total cylinders             1020    Tracks per cylinder                   8
+
+    Volume label             "V148A"    Relative volume number                0
+    Cluster size                   3    Transaction count                     1
+    Free blocks               138612    Maximum files allowed             17334
+    Extend quantity                5    Mount count                           1
+    Mount status             Process    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+    Extent cache size             64    Maximum blocks in extent cache    13861
+    File ID cache size            64    Blocks currently in extent cache      0
+    Quota cache size               0    Maximum buffers in FCP cache        605
+    Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+
+  Volume Status:  subject to mount verification, file high-water marking, write-
+      back caching enabled.
+
+$ DIRECTORY/NOHEAD/NOTRAIL DUA2:[000000]
+DUA2:[000000]000000.DIR;1
+DUA2:[000000]BACKUP.SYS;1
+DUA2:[000000]BADBLK.SYS;1
+DUA2:[000000]BADLOG.SYS;1
+DUA2:[000000]BITMAP.SYS;1
+DUA2:[000000]CONTIN.SYS;1
+DUA2:[000000]CORIMG.SYS;1
+DUA2:[000000]INDEXF.SYS;1
+DUA2:[000000]SECURITY.SYS;1
+DUA2:[000000]V148.TXT;1
+DUA2:[000000]VOLSET.SYS;1
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ WRITE SYS$OUTPUT "#### CASE S13: the parent's DISMOUNT and DEALLOCATE, if need be"
+#### CASE S13: the parent's DISMOUNT and DEALLOCATE, if need be
+$ IF F$GETDVI(VA,"MNT") THEN DISMOUNT DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+$ IF F$GETDVI(VA,"ALL") THEN DEALLOCATE DUA2:
+$ S = $STATUS
+$ WRITE SYS$OUTPUT "STATUS ", S, " ", F$MESSAGE(S)
+STATUS %X00010001 %RMS-S-NORMAL, normal successful completion
+$ CALL DVI DUA2:
+$ DVI: SUBROUTINE
+$ D = P1
+$ WRITE SYS$OUTPUT "DEVICE ", D, " MNT ", F$GETDVI(D,"MNT"), " MOUNTCNT ", F$GETDVI(D,"MOUNTCNT"), " ALL ", F$GETDVI(D,"ALL"), " SHR ", F$GETDVI(D,"SHR")
+DEVICE DUA2: MNT FALSE MOUNTCNT 0 ALL FALSE SHR TRUE
+$ WRITE SYS$OUTPUT "  PID """, F$GETDVI(D,"PID"), """ OWNUIC ", F$GETDVI(D,"OWNUIC"), " REFCNT ", F$GETDVI(D,"REFCNT"), " TRANSCNT ", F$GETDVI(D,"TRANSCNT")
+  PID "" OWNUIC [SYSTEM] REFCNT 0 TRANSCNT 0
+$ WRITE SYS$OUTPUT "  VOLNAM """, F$GETDVI(D,"VOLNAM"), """ LOGVOLNAM """, F$GETDVI(D,"LOGVOLNAM"), """ DEVCHAR ", F$FAO("%X!XL", F$GETDVI(D,"DEVCHAR"))
+  VOLNAM "" LOGVOLNAM "" DEVCHAR %X1C454108
+$ EXIT
+$ !
+$ WRITE SYS$OUTPUT "######## THE END"
+######## THE END
+$ SHOW DEVICE D
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+SIMVAX$DBA0:            Online               0
+SIMVAX$DBA1:            Online               0
+SIMVAX$DBA2:            Online               0
+SIMVAX$DBA3:            Online               0
+SIMVAX$DBA4:            Online               0
+SIMVAX$DBA5:            Online               0
+SIMVAX$DBA6:            Online               0
+SIMVAX$DBA7:            Online               0
+SIMVAX$DLA0:            Online               0
+SIMVAX$DLA1:            Online               0
+SIMVAX$DLA2:            Online               0
+SIMVAX$DLA3:            Online               0
+SIMVAX$DMA0:            Online               0
+SIMVAX$DMA1:            Online               0
+SIMVAX$DMA2:            Online               0
+SIMVAX$DMA3:            Online               0
+SIMVAX$DMA4:            Online               0
+SIMVAX$DMA5:            Online               0
+SIMVAX$DMA6:            Online               0
+SIMVAX$DMA7:            Online               0
+SIMVAX$DUA0:            Mounted              0  OPENVMS071        5139   188   1
+SIMVAX$DUA1:            Mounted              0  VOL148          135624     3   1
+SIMVAX$DUA2:            Online               0
+SIMVAX$DUA3:            Online               0
+SIMVAX$DYA0:            Online               0
+SIMVAX$DYA1:            Online               0
+$ SHOW LOGICAL DISK$*
+
+(LNM$PROCESS_TABLE)
+
+(LNM$JOB_81C6D700)
+
+(LNM$GROUP_000001)
+
+(LNM$SYSTEM_TABLE)
+
+  "DISK$OPENVMS071" = "SIMVAX$DUA0:"
+  "DISK$VOL148" = "SIMVAX$DUA1:"
+$ WRITE SYS$OUTPUT "VOL148 FINISHED"
+VOL148 FINISHED
+$ EXIT
