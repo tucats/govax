@@ -1,7 +1,7 @@
 # Phase 144 — Multiuser: interactive processes
 
-**Status:** planned 2026-12-05. Subtask 1, the survey, drafted
-2026-12-05 and awaiting the author's review ("Questions for the review").
+**Status:** planned 2026-12-05. Subtask 1, the survey, reviewed by the
+author on 2026-12-05 ("The review").
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -374,8 +374,8 @@ edited by the Terminal, and whose output can be taken as a transcript.
 
 # Part B — Decisions
 
-Proposed for the author's review. "D.n", here and in Part A, names
-decision n. "Unconfirmed" marks a rule that no
+Reviewed by the author on 2026-12-05 (see "The review"). "D.n", here
+and in Part A, names decision n. "Unconfirmed" marks a rule that no
 manual or probe settles; each becomes an entry in DEVIATIONS.md when the
 subtask that implements it lands. "From the manuals' examples" marks a
 rule that rests on a manual's example and no probe.
@@ -443,9 +443,10 @@ rule that rests on a manual's example and no probe.
 4. **The welcome text** (open question 2). If SYS$WELCOME translates, its
    value is written (VMS also lets it name a file with `@`; govax takes
    the file form too, unconfirmed). Otherwise govax writes a tab and
-   "Welcome to OpenVMS (TM) VAX Operating System, Version " followed by
-   F$GETSYI("VERSION"), trimmed, which is the probe's line with govax's
-   version (the review, question 1).
+   `Welcome to GOVAX 1.1-1338 Emulating OpenVMS 7.1`, the version being
+   govax's build version (`cmd/govax/tools/buildver.txt`), which names no
+   trademark (the author's choice, the review, question 1). The tab and
+   the line's place follow the probe's console (A.2).
 
 5. **The session's prompt** (A.5). SET PROMPT in any DCL but process 1's
    sets that Shell's prompt only, and writes no configuration. Process 1's
@@ -486,7 +487,7 @@ rule that rests on a manual's example and no probe.
    Process 1's path does not change.
 
 8. **The four driven-terminal items** (A.5) are taken in this phase, as
-   subtask 5 (the review, question 3): the session's DCL is the first to
+   subtask 6 (agreed on review, question 3): the session's DCL is the first to
    read a driven terminal. Phase 145 inherits the result for the console.
 
 9. **The login's class and the process's attributes** (A.3, A.10). A
@@ -515,6 +516,17 @@ rule that rests on a manual's example and no probe.
     unit's name with its underscore and colon. From the Internals book,
     no longer unconfirmed; Decision 16's "terminal's name" was this.
 
+    **SET PROCESS/NAME=string** (added on review): "Changes the name of
+    the current process to a string of 1 to 15 characters" (DCL
+    Dictionary, SET PROCESS), through `$SETPRN`'s code, which already
+    refuses a name another process in the group has (SS$_DUPLNAM) and one
+    of 0 or more than 15 characters (SS$_IVLOGNAM). A session's LOGIN.COM
+    can then name its process, as VMS users often do. govax's SET PROCESS
+    has a process-name parameter, /IDENTIFICATION, /PRIVILEGES,
+    /PRIORITY, /SUSPEND, and /RESUME, but no /NAME. It is added to
+    `console.dcl` for every DCL, process 1's too; its messages are the
+    probe's (D.17).
+
 11. **What only process 1 may do** (open question 4). A session's DCL
     refuses `processOneCommands` with VAX_NOTSUBPROC, as a subprocess's
     DCL does now. The rest of the console's machine and host commands
@@ -542,7 +554,7 @@ rule that rests on a manual's example and no probe.
       which deletes the tree (`awaitSubprocesses`). VMS has DCL do this
       after the Ctrl/Y; govax's System does it at once, since govax's DCL
       is its own. A suspended process is deleted too, where VMS waits for
-      a resume (govax's choice, logged);
+      a resume (govax's choice, agreed on review, question 4; logged);
     - no LOGOUT report is written: the line has gone.
 
     STOP/ID of a session's master, or a STOP of it by any means, is the
@@ -578,16 +590,20 @@ rule that rests on a manual's example and no probe.
     of HandleAttention, whose single-console behavior the existing Ctrl/Y
     tests hold.
 
-17. **The probe** (A.2, D.2, D.9, D.14). One console session on the
-    author's VAX, as subtask 11, before SHOW USERS (the review,
-    question 2):
+17. **The probe** (A.2, D.2, D.9, D.10, D.14). One console session on
+    the author's VAX, early, as subtask 2, so that the phase can go on
+    unattended after it (the review, question 2):
     SHOW USERS, with `/INTERACTIVE`, `/SUBPROCESS` while a SPAWN/NOWAIT
     runs, `/BATCH`, a username that matches and one that does not, and
     `/FULL` for Phase 150; `F$GETJPI("","CREPRC_FLAGS")`, `"JOBTYPE"`,
     `"TERMINAL"`, `"PRCNAM"`, and `"MODE"`, at the console and in a
     spawned subprocess; `F$GETSYI("IJOBLIM")`; SHOW DEVICE TT and SHOW
     DEVICE/FULL of an idle terminal unit, if the simh VAX has one (its DZ
-    lines). The login and logout texts need no new run (A.2).
+    lines); SET PROCESS/NAME to a new name, to the name of a subprocess
+    that SPAWN/NOWAIT/PROCESS= made, to a 16-character name, and to "",
+    each followed by `F$GETJPI("","PRCNAM")` and `$STATUS`, and SHOW
+    PROCESS after the rename. The login and logout texts need no new run
+    (A.2).
 
 ## Answers to the open questions
 
@@ -607,73 +623,75 @@ rule that rests on a manual's example and no probe.
    process's first output; no program can tell the difference.
 4. **Process 1's commands.** Refused, as in a subprocess (D.11).
 
-## Questions for the review
+## The review (2026-12-05)
 
-1. **The welcome line** (D.4). Should a govax session greet with VMS's
-   own line, "Welcome to OpenVMS (TM) VAX Operating System, Version
-   V7.3", with govax's version in place of V7.3, or with a line of
-   govax's own (for example, "Welcome to govax, Version 1.1-1338")? The
-   proposal is VMS's line, as the probe showed it, since everything else
-   a user sees is VMS's.
-2. **The probe** (D.17). Is a short probe at the console wanted now, for
-   SHOW USERS and the CREPRC_FLAGS and JOBTYPE items, or should SHOW
-   USERS follow the 7.3-1 Dictionary's example until the close-out's
-   round (Phase 151)? The proposal is now: SHOW USERS's layout is the
-   phase's most visible output.
-3. **The four driven-terminal items** (D.8). Take them here, as the
-   proposal has it, or leave them to Phase 145 as planned?
-4. **Hang-up of a suspended process** (D.13): delete it at once, as
-   proposed, or wait for its resume, as VMS does?
+The author answered the four questions and added one item:
+
+1. **The welcome line**: not VMS's, which names a trademark, but
+   `Welcome to GOVAX <version> Emulating OpenVMS 7.1` (D.4).
+2. **The probe**: yes, early in the phase, so that the author can then
+   direct the rest of the phase to be finished unattended. It is subtask
+   2 (D.17).
+3. **The four driven-terminal items**: taken here (D.8, subtask 6).
+4. **A suspended process at a hang-up**: deleted at once (D.13).
+5. **SET PROCESS/NAME** (added): an interactive user names the process in
+   LOGIN.COM, which is common practice. Added to D.10, subtask 11, and the
+   probe.
 
 ## Subtasks
 
-Rewritten by the survey (2026-12-05); "D.n" is Part B's decision n.
+Rewritten by the survey and the review (2026-12-05); "D.n" is Part B's
+decision n. After subtask 2 nothing waits on the author but the
+hands-on checks.
 
 1. **Survey.** Read the batch job's path, `login.go`, `subcli.go`, and
    what Phases 141 and 143 left. Decide where terminal units are made
    (at boot, or on demand) and where the user limit lives until Phase
    145's configuration keys exist. Settle the open questions. Rewrite the
    requirements as decisions, with unconfirmed rules marked. The author
-   reviews the result. (Drafted 2026-12-05; done when reviewed.)
-2. **The test harness** (D.15). `internal/multitest`, first, so that
-   every later subtask is tested through it: process 1 on OPA0, driven
-   virtual lines, scripts fed when the machine is idle, `LendUntil`, an
-   instruction budget, and a transcript per line. Its own tests drive a
-   LOGINOUT process that a test hook creates on a line, until subtask 3
-   gives `Line(username)`. `go test -race`.
-3. **`StartInteractive`** (D.1, D.2, D.10). The terminal units and their
+   reviews the result. (done 2026-12-05)
+2. **Probe** (D.17). The procedure and README in `testdata/usr144`
+   (working name), for one console session on the author's VAX; the
+   author runs it and returns the log. Its findings are written into D.2,
+   D.9, D.10, and D.14 before the subtasks that use them.
+3. **The test harness** (D.15). `internal/multitest`: process 1 on OPA0,
+   driven virtual lines, scripts fed when the machine is idle,
+   `LendUntil`, an instruction budget, and a transcript per line. Its own
+   tests drive a LOGINOUT process that a test hook creates on a line,
+   until subtask 4 gives `Line(username)`. `go test -race`.
+4. **`StartInteractive`** (D.1, D.2, D.10). The terminal units and their
    device records; the detached LOGINOUT process on its Terminal, owned
    by its job; the path shared with batch jobs; the process name; the
    harness's `Line(username)`.
-4. **The CLI's interactive start** (D.3, D.4, D.5). SYS$WELCOME and the
+5. **The CLI's interactive start** (D.3, D.4, D.5). SYS$WELCOME and the
    last-login lines, SYS$LOGIN and the default directory, the login
    procedures, commands from the terminal through the line editor, one
    routine with `runBatch`'s start; the session's prompt.
-5. **DCL on a driven terminal** (D.8). The four items DEVIATIONS.md left
+6. **DCL on a driven terminal** (D.8). The four items DEVIATIONS.md left
    for it: the re-prompt after an escape sequence that is no editing key,
    recall with line editing off, RECALL's no-match message, and Ctrl/Z
    after text, each checked against the probe of Phase 143.
-6. **Interrupt keys in the session** (D.7). HandleAttention per terminal;
+7. **Interrupt keys in the session** (D.7). HandleAttention per terminal;
    the pending key taken by the session's DCL: the Ctrl/Y level, an
    interrupted image, Ctrl/C, SET NOCONTROL; SET CONTROL=T reaching the
    Terminal.
-7. **Limits** (D.6). `SetInteractiveLimit`, F$GETSYI("IJOBLIM"), and each
+8. **Limits** (D.6). `SetInteractiveLimit`, F$GETSYI("IJOBLIM"), and each
    refusal with its message and a test.
-8. **Logout** (D.12). The job controller's part of the session's end: the
+9. **Logout** (D.12). The job controller's part of the session's end: the
    Terminal out of the table, the unit deallocated, the line hung up.
-9. **Hang-up** (D.13). The ASTs with SS$_HANGUP, `$QIO`s completed with
-   SS$_HANGUP, the tree deleted with SS$_HANGUP; STOP/ID hanging up the
-   line.
-10. **The login's class and the process's attributes** (D.9). The class
-    on `Login` and the job; rights, JPI$_MODE, F$MODE, JPI$_JOBTYPE,
-    `PRC$M_INTER`, JPI$_TERMINAL, and the terminal allocated.
-11. **Probe** (D.17). One console session on the author's VAX; its log in
-    `testdata/usr144` (working name) with a README, replayed by an oracle
-    test where govax has the commands. The author runs it.
+10. **Hang-up** (D.13). The ASTs with SS$_HANGUP, `$QIO`s completed with
+    SS$_HANGUP, the tree deleted with SS$_HANGUP; STOP/ID hanging up the
+    line.
+11. **The login's class, the process's attributes, and SET PROCESS/NAME**
+    (D.9, D.10). The class on `Login` and the job; rights, JPI$_MODE,
+    F$MODE, JPI$_JOBTYPE, `PRC$M_INTER`, JPI$_TERMINAL, and the terminal
+    allocated; SET PROCESS/NAME in `console.dcl`, HELP, and a test of a
+    LOGIN.COM that renames its session.
 12. **SHOW USERS** (D.14), in the probe's form, in `console.dcl` and HELP.
 13. **Documents.** VAX-VMS-INTERNALS.md (interactive jobs), USERS-GUIDE.md
-    (SHOW USERS, LOGOUT at a remote terminal), HELP, and DEVIATIONS.md for
-    each unconfirmed rule. Each follows `docs/planning/STYLE-GUIDE.md`.
+    (SHOW USERS, SET PROCESS/NAME, LOGOUT at a remote terminal), HELP, and
+    DEVIATIONS.md for each unconfirmed rule. Each follows
+    `docs/planning/STYLE-GUIDE.md`.
 
 ## Tests
 
@@ -687,6 +705,7 @@ Rewritten by the survey (2026-12-05); "D.n" is Part B's decision n.
   holds SS$_HANGUP.
 - A second login of one account: its process is named `_TTcu:`.
 - A logout followed by a new login on the same unit.
+- A LOGIN.COM that gives SET PROCESS/NAME, and one whose name is taken.
 - `go test -race` on the harness.
 
 ## Probes
@@ -698,7 +717,7 @@ so this phase's rules come from two places.
 prompt, and LOGOUT's text; SHOW USERS with one user; `F$MODE()` and
 `F$GETJPI` of TERMINAL, MODE, and the rights at the console. The survey
 found the login and logout texts, `F$MODE()`, SHOW PROCESS, and the
-rights already captured by earlier probes (A.2); subtask 11 runs the rest
+rights already captured by earlier probes (A.2); subtask 2 runs the rest
 (D.17).
 
 **From the manuals' examples only:** a login at a terminal that is not the
@@ -732,9 +751,8 @@ it.
 
 ## Where things stand
 
-Subtask 1, the survey, is drafted: Part A, Part B's 17 decisions, and the
-subtasks rewritten. Next: the author's review of the four "Questions for
-the review", then subtask 2, the test harness.
+Subtask 1, the survey, is done and reviewed. Next: subtask 2, the probe
+for the author to run; after it, the phase can go on unattended.
 
 ## Progress log
 
@@ -762,3 +780,12 @@ the review", then subtask 2, the test harness.
   items Phase 143 left "for DCL on a driven terminal" come here (D.8,
   subtask 5), and a short probe for SHOW USERS and two `$GETJPI` items
   becomes subtask 11 (D.17), both subject to the review.
+- **2026-12-05** — The author reviewed the survey. The welcome line is
+  govax's own, `Welcome to GOVAX <version> Emulating OpenVMS 7.1`, which
+  names no trademark (D.4). The probe moves early, to subtask 2, so that
+  the rest of the phase can run unattended. The four driven-terminal items
+  come here (D.8), and a suspended process is deleted at a hang-up
+  (D.13), both as proposed. The author added SET PROCESS/NAME, for a
+  LOGIN.COM that names its session (D.10, subtask 11); govax's SET PROCESS
+  lacked /NAME, though `$SETPRN` has its rules. Subtasks renumbered (13).
+  Subtask 1 done.
