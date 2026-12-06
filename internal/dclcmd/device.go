@@ -134,7 +134,12 @@ func (c *Context) showDeviceName(name string) string {
 // kind. A disk has four more columns, its volume's label, free blocks,
 // transaction count (files open), and mount count, laid out as VMS's
 // SHOW DEVICE D is remembered (unconfirmed: no run has shown a disk),
-// and its status is "Mounted" when a volume is.
+// and its status is "Mounted" when a volume is. "alloc" follows the
+// status of an allocated device ("Mounted alloc", a private volume's;
+// "Online alloc"), the status and the error count sharing their 22
+// columns, and Mnt Cnt is the volume's mount count: the jobs that have a
+// shared volume mounted, 1 for any other (docs/planning/PHASE-148 -
+// volumes among users.md, Decision 9; the layout unconfirmed).
 const (
 	deviceHeading1 = "Device                  Device           Error"
 	deviceHeading2 = " Name                   Status           Count"
@@ -155,23 +160,36 @@ func (c *Context) showDeviceHeading(disk bool) {
 
 // showDeviceLine prints d's line of the brief layout.
 func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
+	alloc := ""
+	if d.Allocated() {
+		alloc = " alloc"
+	}
+
 	if !disk {
-		c.Printf("%-24s%-12s%10d\n", d.Name+":", "Online", d.ErrCnt)
+		c.Printf("%-24s%s\n", d.Name+":", statusAndCount("Online"+alloc, d.ErrCnt))
 
 		return
 	}
 
 	stats, mounted, err := c.Mounts.VolumeStats(d.Name)
 	if !mounted || err != nil {
-		c.Printf("%-24s%-12s%10d\n", d.Name+":", "Online", d.ErrCnt)
+		c.Printf("%-24s%s\n", d.Name+":", statusAndCount("Online"+alloc, d.ErrCnt))
 
 		return
 	}
 
 	label, _ := c.Mounts.VolumeLabel(d.Name)
 	open := c.Mounts.OpenFiles(d.Name)
+	o, _ := c.Mounts.Ownership(d.Name)
 
-	c.Printf("%-24s%-12s%10d  %-12s %9d %5d %3d\n", d.Name+":", "Mounted", d.ErrCnt, label, stats.FreeBlocks, open, 1)
+	c.Printf("%-24s%s  %-12s %9d %5d %3d\n", d.Name+":", statusAndCount("Mounted"+alloc, d.ErrCnt),
+		label, stats.FreeBlocks, open, o.MountCount())
+}
+
+// statusAndCount is the brief layout's status and error count, in the
+// 22 columns they share: the status on the left, the count on the right.
+func statusAndCount(status string, count uint32) string {
+	return fmt.Sprintf("%s%*d", status, max(22-len(status), 2), count)
 }
 
 // showDiskDeviceFull prints SHOW DEVICE/FULL's disk-class output in the
@@ -258,9 +276,32 @@ func (c *Context) showDiskDeviceFull(d *iodev.Device) {
 	c.statRow("Volume label", fmt.Sprintf("%q", volLabel), "Cluster size", clusterSize)
 	c.statRow("Number of files", fileCount, "Maximum files allowed", maxFiles)
 
+	if d.Allocated() {
+		c.showDiskOwner(d)
+	}
+
 	if c.Mounts.IsMemory(d.Name) {
 		c.showRAMDiskMemory(d.Name)
 	}
+}
+
+// showDiskOwner adds an allocated disk's owner to its SHOW DEVICE/FULL,
+// as a record device's shows it: the process the device is allocated to,
+// its UIC, and its PID (Decision 9). Every user is shown the owner, as
+// one's own device is (unconfirmed).
+func (c *Context) showDiskOwner(d *iodev.Device) {
+	owner, uic := `""`, d.OwnUIC
+
+	if c.RTL != nil {
+		if env, found := c.RTL.FindProcess(d.PID); found {
+			owner = fmt.Sprintf("%q", env.Process.Name)
+			uic = env.Process.UIC
+		}
+	}
+
+	c.Printf("\n")
+	c.statRow("Owner process", owner, "Owner UIC", c.uicText(uic))
+	c.Printf("    %-27s%12s\n", "Owner process ID", fmt.Sprintf("%08X", d.PID))
 }
 
 // showRAMDiskMemory adds govax's own lines to a RAM disk's SHOW

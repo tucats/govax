@@ -7,6 +7,7 @@ import (
 
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/registers"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/sched"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -90,7 +91,7 @@ var dviItemsByName = map[string]dviItemFunc{
 	// Disk geometry and the mounted volume (volumeInfo).
 	"DVI$_CYLINDERS": dviLong(func(d *iodev.Device) uint32 { return d.Cylinders }),
 	"DVI$_SECTORS":   dviLong(func(d *iodev.Device) uint32 { return d.Sectors }),
-	"DVI$_MOUNTCNT":  dviLong(func(d *iodev.Device) uint32 { return d.MountCount }),
+	"DVI$_MOUNTCNT":  func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.mountCount(d)) },
 	"DVI$_VOLNAM":    func(env *Environment, d *iodev.Device) itemValue { return itemString(env.volumeInfo(d).label) },
 	"DVI$_MAXBLOCK":  func(env *Environment, d *iodev.Device) itemValue { return itemLong(env.volumeInfo(d).maxBlock) },
 	"DVI$_FREEBLOCKS": func(env *Environment, d *iodev.Device) itemValue {
@@ -220,20 +221,42 @@ func unitNumber(d *iodev.Device) uint32 {
 // devChar is d's DEVCHAR, with DEV$M_MNT set while a volume is mounted
 // on it and DEV$M_SWL (software write-locked) when that mount is read
 // only: MOUNT (internal/rms's MountTable) doesn't set them on the record.
+// A mounted volume's DEV$M_SHR follows its kind (docs/planning/PHASE-148
+// - volumes among users.md, Decision 9; unconfirmed): clear for a
+// private volume, whose device is one job's, and set for the others.
 func (env *Environment) devChar(d *iodev.Device) uint32 {
 	c := d.DevChar
 
 	if env.Mounts != nil {
-		if _, mounted := env.Mounts.Lookup(d.Name); mounted {
+		if o, mounted := env.Mounts.Ownership(d.Name); mounted {
 			c |= devMounted
 
 			if !env.Mounts.Writable(d.Name) {
 				c |= vmsdef.Symbols["DEV$M_SWL"]
 			}
+
+			if o.Kind == rms.MountPrivate {
+				c &^= devShareable
+			} else {
+				c |= devShareable
+			}
 		}
 	}
 
 	return c
+}
+
+// mountCount is d's DVI$_MOUNTCNT: the number of jobs that have a shared
+// volume on it mounted, 1 for any other volume, and the device record's
+// (0) with nothing mounted (Decision 9).
+func (env *Environment) mountCount(d *iodev.Device) uint32 {
+	if env.Mounts != nil {
+		if o, mounted := env.Mounts.Ownership(d.Name); mounted {
+			return uint32(o.MountCount())
+		}
+	}
+
+	return d.MountCount
 }
 
 // devDepend is d's DEVDEPEND: for a mailbox, the number of messages

@@ -1,7 +1,7 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Subtasks 1 to 8 done 2026-12-06;
-subtask 9 next.
+**Status:** planned 2026-12-05. Subtasks 1 to 9 done 2026-12-06;
+subtask 10 next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -475,7 +475,7 @@ decision n. Each is one commit, tested, with the docs that it touches.
    timeout, with files open. (done 2026-12-06)
 8. **ALLOCATE and DEALLOCATE** (D.8), and `$DALLOC`'s refusal of a
    mounted device. (done 2026-12-06)
-9. **SHOW DEVICE and `$GETDVI`** (D.9).
+9. **SHOW DEVICE and `$GETDVI`** (D.9). (done 2026-12-06)
 10. **RAM disks for ordinary users** (D.10). `vax.ramdisk.user`, its
     audit entry and HELP.
 11. **Probe** (D.11). Its output becomes an oracle test. What it does
@@ -520,12 +520,13 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 8 are done (2026-12-06). MOUNT makes each kind of
+Subtasks 1 to 9 are done (2026-12-06). MOUNT makes each kind of
 volume, allocates a private volume's device, and only the processes a
 volume is mounted for reach it, and see its DISK$label name. DISMOUNT
 follows the kinds, and a shared volume ends with its last job's
-DISMOUNT or its end. ALLOCATE and DEALLOCATE reserve devices. Next:
-subtask 9, SHOW DEVICE and `$GETDVI`.
+DISMOUNT or its end. ALLOCATE and DEALLOCATE reserve devices, and
+SHOW DEVICE and `$GETDVI` show who has what. Next: subtask 10, RAM
+disks for ordinary users.
 
 ## Progress log
 
@@ -676,3 +677,16 @@ subtask 9, SHOW DEVICE and `$GETDVI`.
   `TestSubprocessAllocatedVolume` (subtask 7's subprocess case) in
   `internal/multitest/mount_test.go`; the multitest helper `wantAfter`
   now finds the commands in order.
+- **2026-12-06** — Subtask 9 done. SHOW DEVICE's brief line puts
+  " alloc" after an allocated device's status ("Mounted alloc",
+  "Online alloc"), the status and the error count sharing their 22
+  columns as before, and Mnt Cnt is `Ownership.MountCount`. /FULL of an
+  allocated disk adds its owner (`showDiskOwner`: process name, UIC,
+  PID), shown to any user. `$GETDVI`'s `DVI$_MOUNTCNT` is the mount
+  count (`mountCount`), and DEVCHAR's `DEV$M_SHR` is clear for a
+  private volume and set for any other mounted volume (`devChar`);
+  `DVI$_PID` and DEV$M_ALL already followed the allocation. HELP SHOW
+  DEVICES describes them. Tests: `TestShowDeviceKinds` in
+  `internal/multitest/mount_test.go`. A full run of the suites once
+  timed out in `internal/sshline` (a host-editor relay, Phase 147's,
+  left waiting under load); it passed alone five times running.

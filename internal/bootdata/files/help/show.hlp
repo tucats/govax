@@ -39,7 +39,10 @@
 
    Lists the devices: the terminal, the null device, mailboxes, and each
    disk, with a mounted disk's volume label, free blocks, open files, and
-   mount count.
+   mount count.  A device allocated to a process (with ALLOCATE, or by
+   a plain MOUNT of a private volume) shows "alloc" after its status:
+   "Mounted alloc" or "Online alloc".  A shared volume's mount count is
+   the number of jobs that have it mounted (MOUNT/SHARE).
 
    Format
 
@@ -57,7 +60,9 @@
    %SYSTEM-W-NOSUCHDEV.  Without a name, every device is shown.
 
    For a terminal, /FULL's owner is the process logged in at it and
-   that user's UIC; an idle terminal's owner UIC is [SYSTEM].
+   that user's UIC; an idle terminal's owner UIC is [SYSTEM].  For an
+   allocated disk, /FULL shows the process it is allocated to, its UIC,
+   and its process ID.
 
 3 Qualifiers
 /FULL

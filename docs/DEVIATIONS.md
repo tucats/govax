@@ -2767,4 +2767,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     shows `%DCL-I-ALLOC` again, `$STATUS` `SS$_DEVALRALLOC`; DEALLOCATE (and `$DALLOC`) of
     a device with a volume mounted is `%SYSTEM-F-DEVMOUNT` (all unconfirmed). ALLOCATE of a
     name with no unit takes the first free device, by name, whose name begins with it.
+  - **SHOW DEVICE and `$GETDVI`.** The brief layout's "Mounted alloc" and "Online alloc",
+    the owner lines of an allocated disk's /FULL (shown to every user), and DEV$M_SHR clear
+    for a private volume and set for any other mounted volume are unconfirmed.
 - **Status**: open.

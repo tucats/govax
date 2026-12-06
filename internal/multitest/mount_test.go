@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -810,5 +811,78 @@ func TestSubprocessAllocatedVolume(t *testing.T) {
 
 	if pid := allocatedTo(t, s, "MDA1"); pid != 0 {
 		t.Errorf("MDA1 is still allocated, to %08X", pid)
+	}
+}
+
+// TestShowDeviceKinds: SHOW DEVICE and F$GETDVI by kind (Decision 9). A
+// private volume is "Mounted alloc", an allocated device with nothing
+// mounted "Online alloc", and a shared volume's Mnt Cnt counts its jobs;
+// SHOW DEVICE/FULL shows another user an allocated disk's owner; and
+// F$GETDVI's MOUNTCNT, PID, ALL, and SHR follow the kind.
+func TestShowDeviceKinds(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
+	defineRAMDisks(t, s, 3)
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MOUNT MDA1: APRIV", "MOUNT/SHARE MDA2: SHR", "ALLOCATE MDA3:")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	b.Type("MOUNT/SHARE MDA2: SHR", "SHOW DEVICE MDA", "SHOW DEVICE/FULL MDA1:",
+		`WRITE SYS$OUTPUT "C2 ", F$GETDVI("MDA2","MOUNTCNT"), " C1 ", F$GETDVI("MDA1","MOUNTCNT")`,
+		`WRITE SYS$OUTPUT "P1 ", F$GETDVI("MDA1","PID")`,
+		`WRITE SYS$OUTPUT "A1 ", F$GETDVI("MDA1","ALL"), " A2 ", F$GETDVI("MDA2","ALL"), " A3 ", F$GETDVI("MDA3","ALL")`,
+		`WRITE SYS$OUTPUT "S1 ", F$GETDVI("MDA1","SHR"), " S2 ", F$GETDVI("MDA2","SHR")`)
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, b.Transcript())
+	}
+
+	got := b.Transcript()
+	alicePID := hex8(a.Env.Process.PID)
+
+	// The terminal wraps SHOW DEVICE/FULL's lines at 80 columns.
+	flat := strings.ReplaceAll(got, "\n", "")
+	for _, want := range []string{
+		"Disk MDA1:, device type RAM_DISK, is online, allocated, mounted (READ/WRITE), file-oriented device.",
+		`Owner process                   "ALICE"    Owner UIC                       [ALICE]`,
+		"Owner process ID               " + alicePID,
+	} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("BOB's SHOW DEVICE/FULL: no %q:\n%s", want, got)
+		}
+	}
+
+	for _, want := range []string{
+		"\nMDA1:                   Mounted alloc        0  APRIV",
+		"\nMDA2:                   Mounted              0  SHR",
+		"\nMDA3:                   Online alloc         0\n",
+		"\nC2 2 C1 1\n",
+		"\nP1 " + alicePID + "\n",
+		"\nA1 TRUE A2 FALSE A3 TRUE\n",
+		"\nS1 FALSE S2 TRUE\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("BOB: no %q:\n%s", want, got)
+		}
+	}
+
+	if !regexp.MustCompile(`MDA2:\s+Mounted\s+0\s+SHR\s+\d+\s+\d+\s+2\n`).MatchString(got) {
+		t.Errorf("the shared volume's Mnt Cnt isn't 2:\n%s", got)
 	}
 }
