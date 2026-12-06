@@ -1,7 +1,7 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Subtasks 1 to 9 done 2026-12-06;
-subtask 10 next.
+**Status:** planned 2026-12-05. Subtasks 1 to 10 done 2026-12-06;
+subtask 11, the probe, next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -477,7 +477,7 @@ decision n. Each is one commit, tested, with the docs that it touches.
    mounted device. (done 2026-12-06)
 9. **SHOW DEVICE and `$GETDVI`** (D.9). (done 2026-12-06)
 10. **RAM disks for ordinary users** (D.10). `vax.ramdisk.user`, its
-    audit entry and HELP.
+    audit entry and HELP. (done 2026-12-06)
 11. **Probe** (D.11). Its output becomes an oracle test. What it does
     not settle is marked "from the manuals' examples" and listed in
     DEVIATIONS.md.
@@ -520,13 +520,14 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 9 are done (2026-12-06). MOUNT makes each kind of
+Subtasks 1 to 10 are done (2026-12-06). MOUNT makes each kind of
 volume, allocates a private volume's device, and only the processes a
 volume is mounted for reach it, and see its DISK$label name. DISMOUNT
 follows the kinds, and a shared volume ends with its last job's
 DISMOUNT or its end. ALLOCATE and DEALLOCATE reserve devices, and
-SHOW DEVICE and `$GETDVI` show who has what. Next: subtask 10, RAM
-disks for ordinary users.
+SHOW DEVICE and `$GETDVI` show who has what. An ordinary user may
+define RAM disks of their own, within `vax.ramdisk.user`, which their
+job's end releases. Next: subtask 11, the probe.
 
 ## Progress log
 
@@ -690,3 +691,29 @@ disks for ordinary users.
   `internal/multitest/mount_test.go`. A full run of the suites once
   timed out in `internal/sshline` (a host-editor relay, Phase 147's,
   left waiting under load); it passed alone five times running.
+- **2026-12-06** — Subtask 10 done. A RAM disk has an owner
+  (`rms.MemoryOwner`: the username and the job), zero for a system
+  disk. `DefineMemoryFor` holds a user's disks to a quota as well as the
+  limit, counting every disk of the username, in any job, the disk
+  being defined at its new size (`*MemoryQuotaError`); `MemoryOwnerOf`
+  and `ReleaseMemoryOf` (the job's disks, dismounted if need be and
+  freed) are new. In a multiuser system, DEFINE/DEVICE of an MD device
+  without CMKRNL defines the user's disk (`dclcmd/ramdisk.go`): another
+  job's disk, or a device allocated outside the caller's tree, is
+  `%SYSTEM-W-DEVALLOC`, and redefining a system disk still needs CMKRNL.
+  The disk's device is allocated to the job's master in *kernel* mode
+  (`ramDiskAllocationMode`), so neither DEALLOCATE nor DISMOUNT (which
+  undoes only MOUNT's executive-mode allocation) gives it up; a
+  `/SHARE`, `/GROUP`, or `/SYSTEM` mount gives it up, as for any
+  device, and the disk stays the job's: MOUNT of another job's disk is
+  `%SYSTEM-W-DEVALLOC` (`mountRAMDisk`). Over the quota is
+  `%VAX-E-RAMQUOTA` with `-VAX-I-RAMKEY` naming `vax.ramdisk.user`
+  (default 65,536 blocks, `RAMDiskKeys`, so cmd/govax's audit checks
+  it). The master's rundown releases the job's disks
+  (`releaseJobRAMDisks` in `corevms/volumes.go`, after the job's
+  volumes): one still mounted is dismounted for everyone, a system or
+  group DISK$ name is deleted (a joining job's own name stays, naming
+  an unmounted device), and the device record goes, so the unit can be
+  defined again. HELP DEFINE /DEVICE and HELP CONFIGURATION KEYS
+  describe it. Tests: `TestRAMDiskUserQuota` and `TestRAMDiskReleaseOf`
+  (`internal/rms`), `TestUserRAMDisks` (`internal/multitest`).

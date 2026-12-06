@@ -131,6 +131,19 @@
    govax supplies (SYSTARTUP_VMS.COM) defines MDA0, 40000 blocks, and
    mounts it as SCRATCH, the volume of each account's SYS$SCRATCH.
 
+   On a multiuser system, a user without CMKRNL may define a RAM disk of
+   their own.  It is allocated to their job, which alone may mount it
+   (another job gets %SYSTEM-W-DEVALLOC), and it is released when the job
+   ends: whatever it holds is lost.  One username's RAM disks may total
+   no more than vax.ramdisk.user blocks (65536 unless it's set), over all
+   its jobs:
+
+     %VAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
+     -VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
+
+   A RAM disk the system defined, such as MDA0, still needs CMKRNL to
+   define again.
+
    Format
 
      DEFINE/DEVICE device-name

@@ -2770,4 +2770,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **SHOW DEVICE and `$GETDVI`.** The brief layout's "Mounted alloc" and "Online alloc",
     the owner lines of an allocated disk's /FULL (shown to every user), and DEV$M_SHR clear
     for a private volume and set for any other mounted volume are unconfirmed.
+  - **Users' RAM disks** are govax's own (VMS has no such quota): an ordinary user's
+    DEFINE/DEVICE of an MD device, its `vax.ramdisk.user` quota and `%VAX-E-RAMQUOTA`, its
+    device's kernel-mode allocation to the job, `%SYSTEM-W-DEVALLOC` for another job's disk,
+    and its release, contents lost, when the job ends.
 - **Status**: open.

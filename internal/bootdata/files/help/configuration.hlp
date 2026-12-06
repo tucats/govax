@@ -358,6 +358,13 @@
                                      would go past it is refused.
                                      Default 512000 (250 MB).
 
+       vax.ramdisk.user              On a multiuser system, the most
+                                     blocks the RAM disks of one
+                                     username may total, over all its
+                                     jobs, when a user without CMKRNL
+                                     defines them.  Default 65536 (one
+                                     disk of the default size).
+
    The machine
 
        vax.hardware.clock            true or false: drive the interval

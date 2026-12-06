@@ -886,3 +886,130 @@ func TestShowDeviceKinds(t *testing.T) {
 		t.Errorf("the shared volume's Mnt Cnt isn't 2:\n%s", got)
 	}
 }
+
+// TestUserRAMDisks: on a multiuser system an ordinary user's
+// DEFINE/DEVICE makes a RAM disk of the user's own (Decision 10),
+// allocated to the job, which no other job may define again or mount;
+// one username's disks, over all its jobs, may total no more than
+// vax.ramdisk.user (65,536 blocks by default); a system disk still needs
+// CMKRNL; and the job's end releases its disks, and no other job's.
+func TestUserRAMDisks(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	const quota = "%VAX-E-RAMQUOTA, your RAM disks would total 80000 blocks; your quota is 65536"
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
+	defineRAMDisks(t, s, 1)
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("DEFINE/DEVICE MDA5 /MAXBLOCK=40000", "MOUNT MDA5: AWORK",
+		"DEFINE/DEVICE MDA6 /MAXBLOCK=40000", "DISMOUNT MDA5")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	alicePID := a.Env.Process.PID
+
+	wantAfter(t, "ALICE", a.Transcript(),
+		[2]string{"DEFINE/DEVICE MDA5 /MAXBLOCK=40000", ""},
+		[2]string{"MOUNT MDA5: AWORK", ""},
+		[2]string{"DEFINE/DEVICE MDA6 /MAXBLOCK=40000", quota},
+		[2]string{"DISMOUNT MDA5", ""})
+
+	if !strings.Contains(a.Transcript(), "-VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user") {
+		t.Errorf("ALICE: no RAMKEY naming vax.ramdisk.user:\n%s", a.Transcript())
+	}
+
+	if s.C.RTL.Mounts.IsMemory("MDA6") {
+		t.Error("the refused MDA6 was defined")
+	}
+
+	if pid := allocatedTo(t, s, "MDA5"); pid != alicePID {
+		t.Errorf("MDA5 after its DISMOUNT is allocated to %08X, want ALICE's job, %08X", pid, alicePID)
+	}
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b.Type("DEFINE/DEVICE MDA5 /MAXBLOCK=1000", "MOUNT MDA5: X", "DEFINE/DEVICE MDA1 /MAXBLOCK=1000",
+		"DEFINE/DEVICE MDA7 /MAXBLOCK=40000")
+
+	// A second job of ALICE's counts against the same quota.
+	a2, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a2.Type("DEFINE/DEVICE MDA8 /MAXBLOCK=40000", "DEFINE/DEVICE MDA8 /MAXBLOCK=20000")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s\n%s", err, b.Transcript(), a2.Transcript())
+	}
+
+	wantAfter(t, "BOB", b.Transcript(),
+		[2]string{"DEFINE/DEVICE MDA5 /MAXBLOCK=1000", mountDevAlloc},
+		[2]string{"MOUNT MDA5: X", mountDevAlloc},
+		[2]string{"DEFINE/DEVICE MDA1 /MAXBLOCK=1000", mountNoPriv},
+		[2]string{"DEFINE/DEVICE MDA7 /MAXBLOCK=40000", ""})
+
+	wantAfter(t, "ALICE's second job", a2.Transcript(),
+		[2]string{"DEFINE/DEVICE MDA8 /MAXBLOCK=40000", quota},
+		[2]string{"DEFINE/DEVICE MDA8 /MAXBLOCK=20000", ""})
+
+	a.Type("MOUNT MDA5: AWORK", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	if s.C.RTL.Mounts.IsMemory("MDA5") {
+		t.Error("ALICE's MDA5 outlived her job")
+	}
+
+	if _, found := s.C.RTL.Devices.Find("MDA5"); found {
+		t.Error("MDA5's device record outlived ALICE's job")
+	}
+
+	for _, device := range []string{"MDA1", "MDA7", "MDA8"} {
+		if !s.C.RTL.Mounts.IsMemory(device) {
+			t.Errorf("%s went with ALICE's first job", device)
+		}
+	}
+
+	// A user's disk mounted /SHARE may be joined, and its owner's job's
+	// end dismounts it for the jobs that joined, too.
+	a2.Type("MOUNT/SHARE MDA8: ASHR")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a2.Transcript())
+	}
+
+	b.Type("MOUNT/SHARE MDA8: ASHR", "DIRECTORY/NOHEAD/NOTRAIL MDA8:[000000]000000.DIR")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, b.Transcript())
+	}
+
+	wantAfter(t, "BOB", b.Transcript(),
+		[2]string{"MOUNT/SHARE MDA8: ASHR", ""},
+		[2]string{"DIRECTORY/NOHEAD/NOTRAIL MDA8:[000000]000000.DIR", "000000.DIR;1"})
+
+	a2.Type("LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a2.Transcript())
+	}
+
+	if _, mounted := s.C.RTL.Mounts.Ownership("MDA8"); mounted || s.C.RTL.Mounts.IsMemory("MDA8") {
+		t.Error("ALICE's shared MDA8 outlived her second job")
+	}
+}

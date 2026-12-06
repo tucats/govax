@@ -315,3 +315,93 @@ func TestRAMDiskSessionEnd(t *testing.T) {
 		t.Errorf("MemoryTotal after ReleaseMemory = %d, %d; want 0, 0", defined, resident)
 	}
 }
+
+// TestRAMDiskUserQuota checks a user's RAM disks (docs/planning/PHASE-148
+// - volumes among users.md, Decision 10): they count against the user's
+// quota over all the user's jobs, a disk defined again counts once, at
+// its new size, and a system disk or another user's counts against no
+// one's.
+func TestRAMDiskUserQuota(t *testing.T) {
+	mounts := NewMountTable()
+	alice1 := MemoryOwner{User: "ALICE", Job: 0x81}
+	alice2 := MemoryOwner{User: "ALICE", Job: 0x82}
+	bob := MemoryOwner{User: "BOB", Job: 0x83}
+
+	defineRAM(t, mounts, "MDA9", 5000)
+
+	if err := mounts.DefineMemoryFor("MDA0", 3000, ramLimit, alice1, 5000); err != nil {
+		t.Fatalf("first disk: %v", err)
+	}
+
+	if err := mounts.DefineMemoryFor("MDA2", 4000, ramLimit, bob, 5000); err != nil {
+		t.Fatalf("Bob's disk: %v", err)
+	}
+
+	var over *MemoryQuotaError
+
+	err := mounts.DefineMemoryFor("MDA1", 2500, ramLimit, alice2, 5000)
+	if !errors.As(err, &over) || over.User != "ALICE" || over.Total != 5500 || over.Quota != 5000 {
+		t.Fatalf("over the quota in a second job: err %v, want a MemoryQuotaError of 5500", err)
+	}
+
+	if mounts.IsMemory("MDA1") {
+		t.Error("a refused disk was defined")
+	}
+
+	if err := mounts.DefineMemoryFor("MDA1", 2000, ramLimit, alice2, 5000); err != nil {
+		t.Fatalf("at the quota: %v", err)
+	}
+
+	// MDA0 defined again counts in place of its old size, not beside it.
+	if err := mounts.DefineMemoryFor("MDA0", 3000, ramLimit, alice1, 5000); err != nil {
+		t.Fatalf("redefined at the same size: %v", err)
+	}
+
+	if o, ok := mounts.MemoryOwnerOf("MDA1"); !ok || o != alice2 {
+		t.Errorf("MemoryOwnerOf(MDA1) = %v, %t; want %v", o, ok, alice2)
+	}
+
+	if o, ok := mounts.MemoryOwnerOf("MDA9"); !ok || o != (MemoryOwner{}) {
+		t.Errorf("MemoryOwnerOf(MDA9) = %v, %t; want a system disk", o, ok)
+	}
+}
+
+// TestRAMDiskReleaseOf checks that a job's end releases its own RAM
+// disks, mounted or not, and no others.
+func TestRAMDiskReleaseOf(t *testing.T) {
+	mounts := NewMountTable()
+	job := MemoryOwner{User: "ALICE", Job: 0x81}
+
+	defineRAM(t, mounts, "MDA9", 1000)
+
+	for _, device := range []string{"MDA0", "MDA1"} {
+		if err := mounts.DefineMemoryFor(device, 1000, ramLimit, job, 5000); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := mounts.DefineMemoryFor("MDA2", 1000, ramLimit, MemoryOwner{User: "ALICE", Job: 0x82}, 5000); err != nil {
+		t.Fatal(err)
+	}
+
+	mountRAM(t, mounts, "MDA0", MemoryVolume{Label: "MINE"})
+	writeRAMFile(t, mounts, "MDA0:[000000]A.TXT", []string{"a"})
+
+	if got := mounts.ReleaseMemoryOf(0x81); !reflect.DeepEqual(got, []string{"MDA0", "MDA1"}) {
+		t.Errorf("ReleaseMemoryOf = %v, want MDA0 and MDA1", got)
+	}
+
+	if _, mounted := mounts.Lookup("MDA0"); mounted {
+		t.Error("a released disk is still mounted")
+	}
+
+	for device, want := range map[string]bool{"MDA0": false, "MDA1": false, "MDA2": true, "MDA9": true} {
+		if mounts.IsMemory(device) != want {
+			t.Errorf("IsMemory(%s) = %t after the job's end, want %t", device, !want, want)
+		}
+	}
+
+	if got := mounts.ReleaseMemoryOf(0); got != nil {
+		t.Errorf("ReleaseMemoryOf(0) = %v, want nothing: job 0 is the system's", got)
+	}
+}

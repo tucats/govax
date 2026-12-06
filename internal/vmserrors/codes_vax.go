@@ -167,6 +167,10 @@ const (
 	// Decisions 6 and 7).
 	vaxNotOper
 	vaxNotRemote
+
+	// internal/dclcmd: a user's RAM disks over the user's quota (docs/
+	// planning/PHASE-148 - volumes among users.md, Decision 10).
+	vaxRAMQuota
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -404,6 +408,11 @@ const (
 	// VAX_NOTREMOTE is a command that runs a host program at the host's
 	// terminal, typed at a terminal that isn't the console.
 	VAX_NOTREMOTE = VAXFacility<<FacilityPosition | vaxNotRemote<<MessagePosition | StatusError
+
+	// VAX_RAMQUOTA, followed by VAX_RAMKEY, is an ordinary user's
+	// DEFINE/DEVICE that would take the user's RAM disks past
+	// vax.ramdisk.user.
+	VAX_RAMQUOTA = VAXFacility<<FacilityPosition | vaxRAMQuota<<MessagePosition | StatusError
 )
 
 func init() {
@@ -521,6 +530,7 @@ func init() {
 	DefineMessage(VAX_RAMDISK, VAXFacility, "RAMDISK", "!S defined, !UL blocks!S")
 	DefineMessage(VAX_RAMLIMIT, VAXFacility, "RAMLIMIT", "RAM disks would total !UL blocks, over the limit of !UL")
 	DefineMessage(VAX_RAMKEY, VAXFacility, "RAMKEY", "the limit is configuration key !S")
+	DefineMessage(VAX_RAMQUOTA, VAXFacility, "RAMQUOTA", "your RAM disks would total !UL blocks; your quota is !UL")
 	DefineMessage(VAX_RAMSIZE, VAXFacility, "RAMSIZE", "a RAM disk must have at least !UL blocks, not !UL")
 	DefineMessage(VAX_RAMNOWRITE, VAXFacility, "RAMNOWRITE", "!S has no volume yet; its first mount must be writable")
 	DefineMessage(VAX_JOBSEXECUTING, VAXFacility, "JOBSEXECUTING", "!S executing; ending govax ends !S")

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
@@ -188,13 +189,60 @@ func (env *Environment) dismountJobVolumes() {
 				p.PID, o.Kind, device, dismounted)
 		}
 	}
+
+	if master {
+		env.releaseJobRAMDisks(job)
+	}
+}
+
+// releaseJobRAMDisks frees the RAM disks an ordinary user's DEFINE/DEVICE
+// made for the job job, which has ended (Decision 10): a disk still
+// mounted (as a shared volume other jobs keep, or a group or system one)
+// is dismounted for everyone, and the DISK$label name its kind put in
+// the system or group table is deleted; its memory is released, its
+// contents lost; and its device record goes, so that the unit can be
+// defined again. A name a joining job has in its own job table stays
+// (govax's choice): it names a device with nothing mounted.
+func (env *Environment) releaseJobRAMDisks(job uint32) {
+	var released []*iodev.Device
+
+	for _, d := range env.Devices.All() {
+		if owner, ok := env.Mounts.MemoryOwnerOf(d.Name); !ok || owner.Job != job {
+			continue
+		}
+
+		released = append(released, d)
+
+		if o, mounted := env.Mounts.Ownership(d.Name); mounted {
+			label, _ := env.Mounts.VolumeLabel(d.Name)
+
+			switch o.Kind {
+			case rms.MountSystem:
+				env.deleteVolumeNameIn(lnm.SystemTableName, label, d.Name)
+			case rms.MountGroup:
+				env.deleteVolumeNameIn(fmt.Sprintf("LNM$GROUP_%06o", o.Group), label, d.Name)
+			}
+		}
+	}
+
+	env.Mounts.ReleaseMemoryOf(job)
+
+	for _, d := range released {
+		if d.RefCnt == 0 {
+			env.Devices.Remove(d)
+		}
+	}
 }
 
 // deleteVolumeName deletes DISK$label from the process's job table if it
 // names device: what DISMOUNT of a shared or private volume deletes.
 func (env *Environment) deleteVolumeName(label, device string) {
+	env.deleteVolumeNameIn(env.Logicals.JobTableName, label, device)
+}
+
+// deleteVolumeNameIn deletes DISK$label from table if it names device.
+func (env *Environment) deleteVolumeNameIn(table, label, device string) {
 	label = strings.ToUpper(strings.TrimSpace(label))
-	table := env.Logicals.JobTableName
 
 	if label == "" || table == "" {
 		return

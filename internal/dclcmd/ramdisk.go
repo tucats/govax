@@ -10,6 +10,7 @@ import (
 	"github.com/tucats/gopackages/app-cli/settings"
 
 	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -38,19 +39,25 @@ const (
 
 	// RAMDiskLimitSetting is the most blocks all RAM disks may total.
 	RAMDiskLimitSetting = "vax.ramdisk.limit"
+
+	// RAMDiskUserSetting is the most blocks one username's RAM disks may
+	// total, over all of its jobs, on a multiuser system (docs/planning/
+	// PHASE-148 - volumes among users.md, Decision 10).
+	RAMDiskUserSetting = "vax.ramdisk.user"
 )
 
-// The keys' defaults: a disk of 65,536 blocks (32 MB), and a total of
-// 512,000 blocks (250 MB).
+// The keys' defaults: a disk of 65,536 blocks (32 MB), a total of 512,000
+// blocks (250 MB), and one disk of the default size for each user.
 const (
 	DefaultRAMDiskSize  = 65536
 	DefaultRAMDiskLimit = 512000
+	DefaultRAMDiskUser  = 65536
 )
 
 // RAMDiskKeys returns the RAM disk keys, for cmd/govax's validConfigs and
 // its audit, which checks each with ParseRAMDiskBlocks.
 func RAMDiskKeys() []string {
-	return []string{RAMDiskSizeSetting, RAMDiskLimitSetting}
+	return []string{RAMDiskSizeSetting, RAMDiskLimitSetting, RAMDiskUserSetting}
 }
 
 // ParseRAMDiskBlocks reads a RAM disk key's value: a number of blocks, in
@@ -131,7 +138,11 @@ func (c *Context) DefineDeviceCommand(name string, opts iodev.DeviceOptions, log
 // defineRAMDisk defines the MD device name (MDA, the controller's lowest
 // unit not defined yet; MDA3, that unit) as a RAM disk:
 //
-//   - the process needs CMKRNL (%SYSTEM-F-NOPRIV);
+//   - the process needs CMKRNL (%SYSTEM-F-NOPRIV), except that on a
+//     multiuser system a process without it defines a user's RAM disk
+//     (userRAMDisk);
+//   - a unit another job's user disk, or allocated to a process outside
+//     the caller's tree, is %SYSTEM-W-DEVALLOC;
 //   - a /DEVCLASS or /DEVTYPE other than a disk and RAM_DISK conflicts
 //     (%CLI-W-CONFLICT);
 //   - its size is /MAXBLOCK, or vax.ramdisk.size, or 65,536 blocks, and
@@ -148,8 +159,15 @@ func (c *Context) DefineDeviceCommand(name string, opts iodev.DeviceOptions, log
 //
 //	%VAX-I-RAMDISK, _MDA0: defined, 20000 blocks
 func (c *Context) defineRAMDisk(name string, opts iodev.DeviceOptions, log bool) error {
-	if err := c.commandPrivilege("DEFINE_DEVICE_MD"); err != nil {
-		return err
+	var owner rms.MemoryOwner
+
+	privileged := c.commandPrivilege("DEFINE_DEVICE_MD")
+	if privileged != nil {
+		if c.RTL == nil || !c.RTL.Multiuser() {
+			return privileged
+		}
+
+		owner = rms.MemoryOwner{User: c.RTL.Process.Username, Job: c.RTL.JobMaster()}
 	}
 
 	if (opts.DevClass != 0 && opts.DevClass != iodev.DeviceClassDisk) ||
@@ -168,14 +186,20 @@ func (c *Context) defineRAMDisk(name string, opts iodev.DeviceOptions, log bool)
 		return vmserrors.New(vmserrors.VAX_RAMSIZE, uint32(rms.MinimumMemoryBlocks), size)
 	}
 
+	if err := c.ramDiskTaken(unit, owner, privileged); err != nil {
+		return err
+	}
+
 	if _, mounted := c.Mounts.Lookup(unit); mounted {
 		return vmserrors.New(vmserrors.SS_DEVMOUNT, unit)
 	}
 
 	discarded := c.Mounts.MemoryHasVolume(unit)
+	before, _ := c.Mounts.MemoryOwnerOf(unit)
 	limit := ramDiskSetting(RAMDiskLimitSetting, DefaultRAMDiskLimit)
+	quota := ramDiskSetting(RAMDiskUserSetting, DefaultRAMDiskUser)
 
-	if err := c.Mounts.DefineMemory(unit, size, limit); err != nil {
+	if err := c.Mounts.DefineMemoryFor(unit, size, limit, owner, quota); err != nil {
 		return c.ramDiskRefusal(err, unit)
 	}
 
@@ -188,7 +212,16 @@ func (c *Context) defineRAMDisk(name string, opts iodev.DeviceOptions, log bool)
 	if opts.DevBufSize == 0 {
 		opts.DevBufSize = 512
 	}
-	c.Devices.Redefine(unit, opts)
+	d := c.Devices.Redefine(unit, opts)
+
+	// A user's disk is allocated to its job; one that was a user's and is
+	// now the system's is given back.
+	switch {
+	case owner.Job != 0 && !d.Allocated():
+		d.Allocate(owner.Job, ramDiskAllocationMode)
+	case owner.Job == 0 && before.Job != 0 && d.Allocated() && d.AllocMode == ramDiskAllocationMode:
+		d.Deallocate()
+	}
 
 	if log {
 		tail := ""
@@ -197,6 +230,38 @@ func (c *Context) defineRAMDisk(name string, opts iodev.DeviceOptions, log bool)
 		}
 
 		c.info(vmserrors.New(vmserrors.VAX_RAMDISK, "_"+unit+":", size, tail))
+	}
+
+	return nil
+}
+
+// ramDiskAllocationMode is the access mode a user's RAM disk is
+// allocated to its job in: kernel, so that neither DEALLOCATE (supervisor
+// mode) nor a DISMOUNT, which undoes only MOUNT's own executive-mode
+// allocation, gives it up while the job lives (govax's choice).
+const ramDiskAllocationMode = uint32(registers.Kernel)
+
+// ramDiskTaken says why the process may not define unit as a RAM disk
+// (nil if it may): %SYSTEM-W-DEVALLOC if it is a user's disk of another
+// job, or its device is allocated to a process outside the caller's
+// tree; and privileged, the gate's refusal, if the caller (who lacks
+// CMKRNL when privileged isn't nil) would redefine a system disk.
+func (c *Context) ramDiskTaken(unit string, owner rms.MemoryOwner, privileged error) error {
+	if c.RTL == nil {
+		return nil
+	}
+
+	if have, ok := c.Mounts.MemoryOwnerOf(unit); ok {
+		switch {
+		case have.Job != 0 && have.Job != c.RTL.JobMaster():
+			return vmserrors.New(vmserrors.SS_DEVALLOC)
+		case have.Job == 0 && owner.Job != 0:
+			return privileged
+		}
+	}
+
+	if d, found := c.Devices.Find(unit); found && d.Allocated() && !c.RTL.InTreeOf(d.PID) {
+		return vmserrors.New(vmserrors.SS_DEVALLOC)
 	}
 
 	return nil
@@ -226,14 +291,28 @@ func (c *Context) ramDiskUnit(name string) string {
 //
 //	%VAX-E-RAMLIMIT, RAM disks would total 540000 blocks, over the limit of 512000
 //	-VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.limit
+//
+// Over a user's quota, the same, naming vax.ramdisk.user:
+//
+//	%VAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
+//	-VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
 func (c *Context) ramDiskRefusal(err error, unit string) error {
-	var over *rms.MemoryLimitError
+	var (
+		over  *rms.MemoryLimitError
+		quota *rms.MemoryQuotaError
+	)
 
 	switch {
 	case errors.As(err, &over):
 		first := vmserrors.New(vmserrors.VAX_RAMLIMIT, over.Total, over.Limit)
 		c.Printf("%%%s\n", first)
 		c.Printf("-%s\n", vmserrors.New(vmserrors.VAX_RAMKEY, RAMDiskLimitSetting))
+
+		return vmserrors.InhibitMessage(first)
+	case errors.As(err, &quota):
+		first := vmserrors.New(vmserrors.VAX_RAMQUOTA, quota.Total, quota.Quota)
+		c.Printf("%%%s\n", first)
+		c.Printf("-%s\n", vmserrors.New(vmserrors.VAX_RAMKEY, RAMDiskUserSetting))
 
 		return vmserrors.InhibitMessage(first)
 	case errors.Is(err, rms.ErrMounted):
@@ -264,6 +343,10 @@ func (c *Context) ramDiskRefusal(err error, unit string) error {
 func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Ownership) error {
 	if !c.Mounts.IsMemory(unit) {
 		return vmserrors.New(vmserrors.SS_NOSUCHDEV)
+	}
+
+	if have, _ := c.Mounts.MemoryOwnerOf(unit); have.Job != 0 && c.RTL != nil && have.Job != c.RTL.JobMaster() {
+		return vmserrors.New(vmserrors.SS_DEVALLOC)
 	}
 
 	if _, mounted := c.Mounts.Lookup(unit); mounted {
