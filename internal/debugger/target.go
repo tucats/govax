@@ -74,6 +74,31 @@ type Target interface {
 	// a frame whose RET ends the run (cpu.ErrConsoleCallReturned): CALL,
 	// an image's start, and EXIT's exit handlers.
 	CallEntry(addr uint32, args ...uint32) error
+
+	// ReportStop deals with a run's end that StepMachine returned (a
+	// call's return, the image's, a HALT, a limit), as
+	// machine.Machine.ReportStop does, returning only a real error.
+	ReportStop(err error) error
+
+	// ImageActive reports whether the image the session debugs is
+	// running, and a call's return now would be its end, not a CALL's.
+	ImageActive() bool
+
+	// ImageStatus is the status the image ended with, and whether it
+	// ended, once it has.
+	ImageStatus() (status uint32, ended bool)
+
+	// EndImage ends the image when the session ends: one still running
+	// (running) is ended where it stopped; one that ended is run down.
+	EndImage(running bool) error
+
+	// CommandStatus makes status the status of the command that ran the
+	// image (RUN's).
+	CommandStatus(status uint32) error
+
+	// ExitRoutine is SYS$EXIT's address in the debugged process, which
+	// EXIT calls to run the image's exit handlers.
+	ExitRoutine() (uint32, error)
 }
 
 // machineTarget is the machine debugger's target, on m.
@@ -109,6 +134,29 @@ func (t machineTarget) Mine() bool { return t.m.RunningProcessOne() }
 func (t machineTarget) CallEntry(addr uint32, args ...uint32) error {
 	return t.m.Engine.CallEntry(addr, args...)
 }
+
+func (t machineTarget) ReportStop(err error) error { return t.m.ReportStop(err) }
+
+func (t machineTarget) ImageActive() bool { return t.m.ImageActive() }
+
+func (t machineTarget) ImageStatus() (uint32, bool) { return t.m.DebuggedImageStatus() }
+
+// EndImage: an image still running is run down; one that exited left its
+// memory, and the sections that hold its file, for the session to
+// examine (corevms's KeepP0), which can go now.
+func (t machineTarget) EndImage(running bool) error {
+	if running {
+		t.m.EndAbandonedImage()
+	} else {
+		t.m.ResetICBList()
+	}
+
+	return nil
+}
+
+func (t machineTarget) CommandStatus(status uint32) error { return t.m.Hooks.CommandStatus(status) }
+
+func (t machineTarget) ExitRoutine() (uint32, error) { return t.m.EvalWholeIn(16, "SYS$EXIT") }
 
 // MachineTarget is the machine debugger's target on m, the one New's
 // session works on.

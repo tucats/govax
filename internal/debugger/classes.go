@@ -105,7 +105,9 @@ func machineOnly(r *dcl.Result, line string) (word, command string, ok bool) {
 
 	case quals != nil:
 		for _, q := range quals {
-			if r.Present(q) {
+			// A qualifier with a default is present when it isn't given
+			// (CANCEL BREAK's /FAULT): only one typed counts.
+			if r.Present(q) && !r.Defaulted(q) {
 				typed := typedQualifier(line, q)
 
 				return typed, verbAndKeyword(r, words) + "/" + typed, true

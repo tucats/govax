@@ -23,7 +23,7 @@ import (
 // DCL's file I/O; the
 // subprocess has a copy of process 1's symbols, and process 1's own
 // symbols and command level are as they were. A command that works the
-// machine itself is process 1's.
+// machine itself is process 1's; DEBUG is the subprocess's own.
 func TestSpawnDCL(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -91,8 +91,14 @@ func TestSpawnDCL(t *testing.T) {
 		t.Errorf("SPAWN @:\n%q\nwant\n%q", got, want)
 	}
 
-	if got := dispatch("SPAWN DEBUG"); !strings.Contains(got, "%VAX-E-NOTSUBPROC, DEBUG is not available in a subprocess") {
+	// DEBUG in a subprocess is its own debugger's: with no image
+	// interrupted, nothing happens (Phase 149, Decision 11).
+	if got := dispatch("SPAWN DEBUG"); got != attached+returned {
 		t.Errorf("SPAWN DEBUG: %q", got)
+	}
+
+	if got := dispatch("SPAWN ASM"); !strings.Contains(got, "%VAX-E-NOTSUBPROC, ASM is not available in a subprocess") {
+		t.Errorf("SPAWN ASM: %q", got)
 	}
 
 	// Process 1's DCL is as it was.

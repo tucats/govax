@@ -1360,7 +1360,7 @@ func (m *Machine) ShowImages(full bool) error {
 		return err
 	}
 
-	if len(m.images().ICBList) == 0 {
+	if len(m.debugImages().ICBList) == 0 {
 		m.Printf("No VMS images loaded in memory.\n")
 
 		return nil
@@ -1368,7 +1368,7 @@ func (m *Machine) ShowImages(full bool) error {
 
 	m.Printf("ACTIVE IMAGES IN MEMORY:\n")
 
-	for _, icb := range m.images().ICBList {
+	for _, icb := range m.debugImages().ICBList {
 		m.Printf("    %-39s  %08X  %08X%s\n", icb.Name, icb.Base, icb.End, debugKind(icb))
 
 		if !full {

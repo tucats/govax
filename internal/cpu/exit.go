@@ -108,3 +108,10 @@ func (e *Engine) exitImage() error {
 
 	return ErrHalted
 }
+
+// EndImage ends the running program where it stopped, as $EXIT ends it
+// once its exit handlers have run: the stack is unwound to the frame that
+// started it, and that frame's RET is executed (exitImage). It returns
+// ErrConsoleCallReturned when it did so. A process's debugger uses it for
+// the image its EXIT or QUIT ends.
+func (e *Engine) EndImage() error { return e.exitImage() }

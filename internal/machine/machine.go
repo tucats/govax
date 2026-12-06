@@ -50,6 +50,18 @@ type Machine struct {
 	// where the DEBUG command reports that it isn't available.
 	Debugger Debugger
 
+	// NewProcessDebugger, when set, makes a debugger session for a
+	// process with a command interpreter, on host (processdebug.go). The
+	// debugger installs it with the machine debugger.
+	NewProcessDebugger func(host ProcessDebugHost) Debugger
+
+	// ProcessSteps is the command interpreters' side of the process
+	// debuggers: the checks at a debugged process's instruction
+	// boundaries (processdebug.go). debugged are the processes whose
+	// sessions run their images now (SetDebugged).
+	ProcessSteps ProcessStepper
+	debugged     map[*corevms.Environment]bool
+
 	Engine *cpu.Engine
 	CPU    *registers.CPU
 	Mem    *vm.Memory

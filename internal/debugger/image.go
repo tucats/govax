@@ -174,7 +174,7 @@ func (d *Debugger) confromexc() {
 func (d *Debugger) imageExit(err error) (ok bool) {
 	c := d.Machine
 
-	if !d.imageDebug || d.running != 1 || !c.ImageActive() || !errors.Is(err, cpu.ErrConsoleCallReturned) {
+	if !d.imageDebug || d.running != 1 || !d.target.ImageActive() || !errors.Is(err, cpu.ErrConsoleCallReturned) {
 		return false
 	}
 

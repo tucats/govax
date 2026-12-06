@@ -1,7 +1,7 @@
 # Phase 149 — Multiuser: the debugger in any process
 
-**Status:** started 2026-12-06. Subtasks 1–3 are done; next is
-subtask 4.
+**Status:** started 2026-12-06. Subtasks 1–4 are done; next is
+subtask 5.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -389,7 +389,7 @@ sees differs.
    CLI's goroutine (Decision 5, revised), the hand-off to the CLI, DBG> at the
    process's terminal or DBG$INPUT, Ctrl/C, the process's own symbols,
    and the refusals lifted. Tested first with a single-user subprocess
-   and a batch job, then a multiuser session.
+   and a batch job, then a multiuser session. (done 2026-12-06)
 5. **Memory access with the process's protection** (Decision 7). Reads,
    writes, the code-patching rule, and the registers and PSL.
 6. **SYSDEBUG** (Decisions 8 and 9). The verb, the privilege and console
@@ -477,11 +477,33 @@ it.
 
 ## Where things stand
 
-Subtasks 1–3 are done: the command classification and twelve
+Subtasks 1–4 are done: the command classification and twelve
 decisions, accepted in the author's review; a session and its target,
 with the machine's commands refused for a process target; the run
 control behind the target (Decision 5 revised: a coroutine of the
-process, not a state machine). Next: subtask 4, the process target.
+process, not a state machine); the process target, so that RUN/DEBUG and
+an image linked /DEBUG run under the process's own debugger in a
+subprocess, a session, and a batch job. Next: subtask 5, memory access
+with the process's protection.
+
+Follow-ups found in subtask 4, for later subtasks or a later phase:
+
+- **No echo of DBG> commands read from a file.** A procedure's data
+  lines and a batch job's file give the session its commands, but the
+  output doesn't show `DBG> ` and the command, as a terminal's does.
+  Unconfirmed what VMS's log shows; a probe could settle it.
+- **Ctrl/C's message** is the machine debugger's: `%VAX-I-ATTENTION,
+  execution interrupted at PC = ... in process ...`. VMS's debugger
+  says something else (unconfirmed what).
+- **A GO's speed.** Each instruction is a hand-off between the
+  interpreter's goroutine and the engine's: a GO runs about 2.6 million
+  instructions a second, against the machine debugger's 17 million. A
+  fast path (the eventpoints checked on the engine's side, the
+  interpreter's turn only at a stop) would close most of the gap.
+- **SYS$INPUT a mailbox.** `readDebugLine` tries the process's
+  SYS$INPUT first; a read that has to wait on a mailbox isn't handled.
+- **CALL's "value returned" message** is missing in every session (the
+  oracle's `reasonCall`), the process debugger's among them.
 
 ## Progress log
 
@@ -589,3 +611,61 @@ process, not a state machine). Next: subtask 4, the process target.
   what a process needs of it. The oracle (45 sessions) and every
   debugger, console, dclshell, multitest, and cmd/govax test pass
   unchanged.
+- **2026-12-06** — Subtask 4, the process target. RUN/DEBUG, and RUN of
+  an image linked /DEBUG, in a process with a command interpreter (a
+  subprocess, a session, a batch job) run the image under a session of
+  the process's own, which `machine.NewProcessDebugger` makes the first
+  time (`dclshell`'s `debugSession`). The VAX-E-NOTMULTI refusal of
+  RUN/DEBUG and the NOTSUBPROC refusal of DEBUG are gone; DEBUG at a
+  process's DCL prompt does nothing, as DEBUG/RESUME with no image
+  interrupted does (Decision 11; subtask 7 gives it an image).
+  - **The coroutine** (Decision 5, revised). The session runs on the
+    interpreter's goroutine, inside the RUN command. To run the image's
+    next instruction it hands the CPU back (`yieldDebugStep`); the
+    engine runs it when the scheduler gives the process the CPU, the
+    other processes running meanwhile, and hands the CPU back to the
+    interpreter once the process is at an instruction boundary in user
+    mode (`ProcessStepper.AfterInstruction`, called by
+    `Machine.StepMachine`; Decision 4's boundary). Waiting for a DBG>
+    line, the interpreter hands the CPU back to wait, as at its own
+    prompt, the process held with the image stopped where it was
+    (`Environment.WaitAt`); `ProcessStepper.BeforeInstruction`, called
+    by `Machine.BeginStep` for a debugged process, gives the interpreter
+    its turn again when the process next runs.
+  - **The target** (`debugger/process_target.go`) takes from the
+    interpreter (`machine.ProcessDebugHost`) what the machine target
+    takes from the machine: the image's start (the first GO hands the
+    CPU back with the image's call, as RUN does), its steps, whether it
+    is active, its status, its end (an image still running is unwound
+    to its outermost frame, `Engine.EndImage`, and run down as any
+    image a command ran), and RUN's status. `Target` gained
+    `ReportStop`, `ImageActive`, `ImageStatus`, `EndImage`,
+    `CommandStatus`, and `ExitRoutine` for this; the machine target's
+    do what the code did. CALL with the image stopped saves the
+    process's registers and puts them back when the routine returns.
+  - **The program the session sees** is its process's: symbols, lines,
+    and images come from the image state of the process whose session
+    is running a command (`Machine.debugImages`, set with
+    `FocusDebugger`).
+  - **DBG>** is read as an image reads SYS$INPUT (a procedure's data
+    lines, a batch job's file) or else at the process's terminal after
+    the prompt; the end of the input is EXIT. Ctrl/C or Ctrl/Y typed
+    during a run stops it at the next user-mode boundary, at DBG>.
+  - **Held with nothing else to run.** In the system loop, a held
+    process whose wait leaves no process computable is chosen again by
+    the scheduler when its line comes (the scheduler idles inline, then
+    picks it), so `holdDebugged` checks the process again rather than
+    reporting it held alone; only with no scheduler, or scheduling
+    frozen (`Engine.Scheduling`), is it an error. `TestSystemMode`'s run
+    of `TestMultiuserDebugSessions` found it, BOB having logged out.
+  - **The documents** that said DEBUG and RUN/DEBUG are refused in a
+    session or a subprocess (USERS-GUIDE.md, HELP SPAWN,
+    VAX-VMS-INTERNALS.md, DEVIATIONS.md's Phase 145 entry) now say what
+    they do; subtask 9 writes the full text.
+  `TestSubprocessRunDebug`, `TestSubprocessCall` (a CALL at a break, the
+  image's registers put back), `TestMultiuserDebugImage`,
+  `TestMultiuserDebugSessions` (ALICE at a breakpoint while BOB's run of
+  the same program ends; Ctrl/C of a GO), and `TestBatchJobDebug` hold
+  it; `TestSpawnDCL` and `TestMultiuserRefusals` changed with the
+  refusals lifted. The oracle and every debugger, console, dclshell,
+  multitest, corevms, cpu, and cmd/govax test pass.

@@ -312,9 +312,17 @@ func (d *Debugger) system() bool { return d.target.System() }
 // Install creates a debugger for front, as New does, and makes it the one
 // the console starts. cmd/govax calls it once at start-up. The debugger
 // is returned for the caller that wants it (a test).
+//
+// It also makes the machine's maker of process debuggers
+// (machine.Machine.NewProcessDebugger): each process with a command
+// interpreter gets a session of its own on a process target, bound to
+// the same grammar.
 func Install(front Console, g *dcl.Grammar) *Debugger {
 	d := New(front, g)
 	d.Machine.Debugger = d
+	d.Machine.NewProcessDebugger = func(host machine.ProcessDebugHost) machine.Debugger {
+		return NewSession(front, g, ProcessTarget(d.Machine, host))
+	}
 
 	return d
 }
@@ -337,6 +345,10 @@ func (d *Debugger) Active() bool { return d.active }
 //     prompt comes back. A session that was open when the run started
 //     stays open either way, until EXIT.
 func (d *Debugger) Start(a machine.Activation) error {
+	// The names its expressions know, and the images it reports, are this
+	// session's.
+	defer d.Machine.FocusDebugger(d.target.Process())()
+
 	err := d.start(a)
 
 	// An image's session reads DBG$INPUT's commands, if it names a file,
@@ -462,7 +474,11 @@ func (d *Debugger) NewImage() {
 	d.Tracepoints = nil
 	d.Watchpoints = nil
 	d.InstructionBreakpoints = nil
-	d.Machine.Engine.ClearFaultBreakpoints()
+
+	// SET BREAK/FAULT's are the engine's, the machine debugger's alone.
+	if d.system() {
+		d.Machine.Engine.ClearFaultBreakpoints()
+	}
 
 	d.StepMode = StepOver
 	d.stepDefaults = stepSettings{}

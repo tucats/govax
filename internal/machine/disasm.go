@@ -381,7 +381,7 @@ func (m *Machine) entryAt(pc uint32) (string, bool) {
 		return name, true
 	}
 
-	for _, icb := range m.images().ICBList {
+	for _, icb := range m.debugImages().ICBList {
 		if icb.Debug == nil {
 			continue
 		}

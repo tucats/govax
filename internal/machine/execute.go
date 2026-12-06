@@ -125,8 +125,15 @@ func (m *Machine) RunPlain() error {
 // instruction (its PC, for a breakpoint or the trace) is the process
 // that will run it (cpu.Engine.SwitchIfDue). Run loops call it before
 // those checks, then StepMachine.
+//
+// A process whose debugger session runs its image is held here while
+// the session waits (processdebug.go).
 func (m *Machine) BeginStep() error {
-	return m.Engine.SwitchIfDue()
+	if err := m.Engine.SwitchIfDue(); err != nil {
+		return err
+	}
+
+	return m.holdDebugged()
 }
 
 // StepMachine executes one instruction of whichever process the CPU is
@@ -141,7 +148,16 @@ func (m *Machine) BeginStep() error {
 // error, a HALT in another process included (HALT stops the machine,
 // whoever runs it), is returned as Step returned it.
 func (m *Machine) StepMachine() error {
+	debugged := m.debuggedRunning()
+
 	err := m.Engine.Step()
+
+	// A debugged process's session hears of each instruction it runs
+	// (processdebug.go).
+	if debugged != nil && m.ProcessSteps.AfterInstruction(debugged, err) {
+		return nil
+	}
+
 	if err == nil {
 		return nil
 	}

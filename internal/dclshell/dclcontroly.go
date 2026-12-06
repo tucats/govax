@@ -282,6 +282,9 @@ func (c *Interpreter) sessionAttention(t *corevms.Terminal, key byte) bool {
 	}
 
 	switch {
+	case cli.debugging:
+		cli.debuggerAttention()
+
 	case cli.controlYAST == astQueued:
 		return false
 
@@ -306,6 +309,9 @@ func (c *Interpreter) sessionAttention(t *corevms.Terminal, key byte) bool {
 // taken: the machine stops, as it would for a key no DCL takes.
 func (c *Interpreter) subprocessAttention(cli *subprocessCLI) bool {
 	switch {
+	case cli.debugging:
+		cli.debuggerAttention()
+
 	case cli.controlYAST == astQueued:
 		return false
 
@@ -947,4 +953,14 @@ func (c *Interpreter) StopProcess(name, pid string) error {
 	c.RTL.DeleteNow(env)
 
 	return c.machine.ReturnToProcessOne()
+}
+
+// debuggerAttention is Ctrl/C or Ctrl/Y typed while cli's process
+// debugger has an image: while the image runs, it stops at its next
+// instruction boundary and the session's prompt comes back, as the VMS
+// debugger's Ctrl/C does (Decision 6); at the prompt, it does nothing.
+func (cli *subprocessCLI) debuggerAttention() {
+	if cli.debugState == debugStep {
+		cli.debugInterrupt = true
+	}
 }

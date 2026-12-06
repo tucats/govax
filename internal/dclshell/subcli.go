@@ -143,10 +143,11 @@ var (
 // itself or process 1's own session: a subprocess's DCL refuses them
 // (VAX_NOTSUBPROC), and so does every session of a multiuser system
 // (VAX_NOTMULTI). (SPAWN was among them until a subprocess's DCL
-// could wait for its own subprocess: Phase 51's subtask 2.)
+// could wait for its own subprocess: Phase 51's subtask 2; DEBUG until
+// every process had a debugger of its own: Phase 149's subtask 4.)
 var processOneCommands = map[string]bool{
 	"ASM": true, "ASSEMBLE": true,
-	"DEBUG": true, "INITIALIZE_MEMORY": true, "INITIALIZE_VAX": true,
+	"INITIALIZE_MEMORY": true, "INITIALIZE_VAX": true,
 	"SET_QUANTUM": true,
 }
 
@@ -201,6 +202,7 @@ const (
 	yieldEndImage        // the Ctrl/Y AST ends the image, with status
 	yieldHold            // the system shuts down: wait to be deleted (shutdown.go)
 	yieldOffload         // a command's work runs offloaded: wait until over (offload.go)
+	yieldDebugStep       // a debugger session runs the image's next instruction (dbgprocess.go)
 )
 
 // The ways the shim hands the interpreter the CPU (its resume's kind).
@@ -326,6 +328,23 @@ type subprocessCLI struct {
 	// once the image it forced to exit has ended, the CLI logs out, its
 	// procedures ended, with the final status SS$_ABORT.
 	stopAfterImage bool
+
+	// The process's debugger (dbgprocess.go). debug is its session, made
+	// the first time; debugging is set while an image runs under it, and
+	// debugState says what the session wants at the process's next
+	// instruction boundary. stepResult is a step's result, handed to the
+	// session with its turn; debugEnded and debugStatus say the image has
+	// ended, and with what status; debugCommand is RUN's status, once
+	// the session has set it (debugCommandSet). debugInterrupt is a
+	// Ctrl/C typed while the image ran, which ends the step.
+	debug                     machine.Debugger
+	debugging                 bool
+	debugState                int
+	stepResult                error
+	debugEnded                bool
+	debugStatus, debugCommand uint32
+	debugCommandSet           bool
+	debugInterrupt            bool
 }
 
 // cliOf returns env's CLI, made empty the first time.
@@ -1012,12 +1031,20 @@ func (cli *subprocessCLI) flush() error {
 // back when the image has ended (endCLIImage). The image's status is the
 // command's; a failure's message is shown unless the image showed it
 // (STS$M_INHIB_MSG).
-func (c *Interpreter) subprocessRun(cli *subprocessCLI, image, commandLine string) error {
+//
+// An image RUN/DEBUG names, or one linked /DEBUG, runs under the
+// process's debugger (dbgprocess.go), as process 1's runs under the
+// machine's.
+func (c *Interpreter) subprocessRun(cli *subprocessCLI, image, commandLine string, debug machine.RunDebug) error {
 	driver, status := c.cliActivate(cli, image, commandLine)
 	if driver == 0 {
 		c.SetCommandStatus(status, nil)
 
 		return vmserrors.InhibitMessage(c.statusFailure(status))
+	}
+
+	if a, ok := c.machine.ProcessImageDebug(cli.env, driver, debug); ok {
+		return c.debugCLIImage(cli, a)
 	}
 
 	cli.handBack(cliYield{kind: yieldImage, driver: driver})

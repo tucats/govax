@@ -1125,21 +1125,21 @@ which would stop or delete every other user. A multiuser system refuses
 them in every session, including the console session:
 
 - `ASM` (and its abbreviation `ASSEMBLE`)
-- `DEBUG`
 - `INITIALIZE/MEMORY` and `INITIALIZE/VAX`
 - `SET QUANTUM`
-- `RUN/DEBUG`
 
 Each is refused with a message such as this one, and the session
 continues:
 
 ```text
-$ DEBUG
-%VAX-E-NOTMULTI, DEBUG is not available in multiuser mode
+$ ASM
+%VAX-E-NOTMULTI, ASM is not available in multiuser mode
 ```
 
-An image that was linked with `/DEBUG` runs without the debugger, as it
-does with `RUN/NODEBUG`.
+`RUN/DEBUG`, and `RUN` of an image linked with `/DEBUG`, work in every
+session. The image runs under a debugger of the session's own, which
+stops only that session's program and has the program's commands, not
+the machine's. `DEBUG` at the `$` prompt does nothing.
 
 #### Commands for the operator
 
@@ -4446,9 +4446,11 @@ $ SPAWN/NOWAIT @NIGHTLY
 A subprocess created with `/NOWAIT` runs concurrently with your
 process: between your commands, while you type, and while your programs
 run. Its output appears above the line you are typing. Commands that
-operate on the machine itself (`DEBUG`, `INITIALIZE/MEMORY`,
+operate on the machine itself (`ASM`, `INITIALIZE/MEMORY`,
 `INITIALIZE/VAX`, `SAVE`, `LOAD`, ...) are not available in a
-subprocess (`%VAX-E-NOTSUBPROC`).
+subprocess (`%VAX-E-NOTSUBPROC`). `RUN/DEBUG` in a subprocess debugs the
+image with the subprocess's own debugger, and `DEBUG` there does
+nothing.
 
 `SPAWN/HOST` is unique to govax. It runs the command as a program on
 the host and doesn't create a subprocess.

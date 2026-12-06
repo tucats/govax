@@ -140,6 +140,13 @@ func (e *Engine) SchedulingFrozen() bool {
 	return e.schedFrozen > 0
 }
 
+// Scheduling reports whether the engine calls a scheduler now: one is
+// installed and scheduling isn't frozen. Without one, the process the CPU
+// holds keeps it, whether it waits or not.
+func (e *Engine) Scheduling() bool {
+	return e.scheduler != nil && e.schedFrozen == 0
+}
+
 // SwitchIfDue gives the scheduler its turn now, if it is due at the
 // coming instruction boundary (and scheduling isn't frozen), instead of
 // at the start of the next Step: so a run loop that looks at the next

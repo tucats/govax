@@ -18,11 +18,9 @@ import (
 var refusedCommands = []struct{ command, name string }{
 	{"ASM", "ASM"},
 	{"ASSEMBLE X.MAR", "ASM"},
-	{"DEBUG", "DEBUG"},
 	{"INITIALIZE/MEMORY", "INITIALIZE"},
 	{"INITIALIZE/VAX", "INITIALIZE"},
 	{"SET QUANTUM 1000", "SET"},
-	{"RUN/DEBUG X", "RUN/DEBUG"},
 }
 
 // TestMultiuserRefusals: each command that works the machine itself, or
@@ -50,7 +48,9 @@ func TestMultiuserRefusals(t *testing.T) {
 			l.Type(rc.command)
 		}
 
-		l.Type(`WRITE SYS$OUTPUT "STILL HERE"`, "LOGOUT")
+		// DEBUG is the session's own debugger's: with no image
+		// interrupted, nothing happens (Phase 149, Decision 11).
+		l.Type("DEBUG", `WRITE SYS$OUTPUT "STILL HERE"`, "LOGOUT")
 	}
 
 	if err := s.Run(); err != nil {
@@ -67,14 +67,20 @@ func TestMultiuserRefusals(t *testing.T) {
 			}
 		}
 
+		if !strings.Contains(got, "$ DEBUG\n$ WRITE") {
+			t.Errorf("%s: DEBUG did something:\n%s", l.Terminal().Device(), got)
+		}
+
 		if !strings.Contains(got, "\nSTILL HERE\n") {
 			t.Errorf("%s: the session didn't go on after the refusals:\n%s", l.Terminal().Device(), got)
 		}
 	}
 }
 
-// TestMultiuserDebugImage: an image linked /DEBUG runs without the
-// debugger in a multiuser system, as with RUN/NODEBUG.
+// TestMultiuserDebugImage: an image linked /DEBUG runs under the
+// session's own debugger in a multiuser system (Phase 149, subtask 4):
+// DBG> at the session's terminal, GO running the image to its end, and
+// EXIT back to DCL, RUN's status the image's.
 func TestMultiuserDebugImage(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -94,7 +100,7 @@ func TestMultiuserDebugImage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	a.Type("MACRO/DEBUG QUIET", "LINK/DEBUG QUIET", "RUN QUIET", `WRITE SYS$OUTPUT "RAN ", $STATUS`, "LOGOUT")
+	a.Type("MACRO/DEBUG QUIET", "LINK/DEBUG QUIET", "RUN QUIET", "GO", "EXIT", `WRITE SYS$OUTPUT "RAN ", $STATUS`, "LOGOUT")
 
 	if err := s.Run(); err != nil {
 		t.Fatalf("%v\n%s", err, a.Transcript())
@@ -102,11 +108,14 @@ func TestMultiuserDebugImage(t *testing.T) {
 
 	got := a.Transcript()
 
-	if strings.Contains(got, "DBG>") || strings.Contains(got, "-E-") || strings.Contains(got, "-F-") {
-		t.Errorf("RUN of an image linked /DEBUG:\n%s", got)
-	}
-
-	if !strings.Contains(got, "\nRAN %X00000001\n") {
-		t.Errorf("the image didn't run to its end:\n%s", got)
+	for _, want := range []string{
+		"%DEBUG-I-INITIAL, Language: MACRO, Module: QUIET\n",
+		"DBG> GO\n%DEBUG-I-EXITSTATUS, is '%SYSTEM-S-NORMAL, normal successful completion'\n",
+		"DBG> EXIT\n",
+		"\nRAN %X10000001\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in:\n%s", want, got)
+		}
 	}
 }

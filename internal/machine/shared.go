@@ -48,7 +48,7 @@ func (icb *ICB) addCell(addr uint32, image string, offset uint32) {
 // from what the cell now holds, so it's the same whether a real shareable
 // image or a shim answers the call.
 func (m *Machine) Cell(addr uint32) (string, bool) {
-	for _, icb := range m.images().ICBList {
+	for _, icb := range m.debugImages().ICBList {
 		if cell, ok := icb.Cells[addr]; ok {
 			return sharedName(cell.Image, cell.Offset)
 		}
@@ -73,9 +73,9 @@ type sharedSymbolizer struct {
 // Symbolize returns the universal symbol at addr in a loaded shareable
 // image, if there is one, else the image's name and addr's offset in it.
 func (s sharedSymbolizer) Symbolize(addr uint32) (string, bool) {
-	main := s.m.FindMainICB()
+	main := s.m.debugImages().FindMainICB()
 
-	for _, icb := range s.m.images().ICBList {
+	for _, icb := range s.m.debugImages().ICBList {
 		if icb == main || addr < icb.Base || addr > icb.End {
 			continue
 		}

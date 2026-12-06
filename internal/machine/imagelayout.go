@@ -113,7 +113,7 @@ func (m *Machine) ImageSections(img ImageInfo) []ImageSection {
 		return nil
 	}
 
-	env := m.images().process()
+	env := m.debugImages().process()
 
 	out := make([]ImageSection, 0, len(icb.ISDList))
 

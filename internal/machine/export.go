@@ -291,7 +291,7 @@ func (m *Machine) DebugProgramAt(addr uint32) *dbgsym.Program { return m.debugIm
 func (m *Machine) DebugPrograms() []*dbgsym.Program {
 	var out []*dbgsym.Program
 
-	for _, icb := range m.images().ICBList {
+	for _, icb := range m.debugImages().ICBList {
 		if icb.Debug != nil {
 			out = append(out, icb.Debug)
 		}
@@ -436,7 +436,7 @@ type ImageInfo struct {
 func (m *Machine) Images() []ImageInfo {
 	out := make([]ImageInfo, 0)
 
-	for _, icb := range m.images().ICBList {
+	for _, icb := range m.debugImages().ICBList {
 		// The image's first address is its lowest section's: the load
 		// offset alone would include the unused page 0 below it.
 		base := icb.Base

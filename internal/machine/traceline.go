@@ -152,7 +152,7 @@ func (m *Machine) numberFortranLines(prog *dbgsym.Program) {
 // numberAllFortranLines is numberFortranLines for every image the current process
 // has loaded.
 func (m *Machine) numberAllFortranLines() {
-	for _, icb := range m.images().ICBList {
+	for _, icb := range m.debugImages().ICBList {
 		m.numberFortranLines(icb.Debug)
 	}
 }

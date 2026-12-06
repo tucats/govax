@@ -1,6 +1,8 @@
 package corevms
 
 import (
+	"errors"
+
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/sched"
@@ -261,7 +263,7 @@ func (sys *System) wakeWaiters() bool {
 		w := env.waiting
 		if w.over == nil || w.over() || (!w.ignoreASTs && env.astDeliverable()) {
 			env.endWait(w.class)
-			
+
 			woke = true
 		}
 	}
@@ -322,4 +324,17 @@ func (env *Environment) astDeliverable() bool {
 	_, i := env.Process.deliverableAST(psl)
 
 	return i >= 0
+}
+
+// WaitAt makes env, the current process, wait for what err's service
+// said it waits for (waitOn), between two of its instructions rather than
+// in a service: a debugger session waiting for a DBG> line holds its
+// process this way, its PC where the image stopped. An err that isn't a
+// wait yields instead, the process staying computable.
+func (env *Environment) WaitAt(err error) {
+	if !errors.Is(err, ErrWait) {
+		_ = env.Yield()
+	}
+
+	env.enterWait(true)
 }

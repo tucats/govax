@@ -207,20 +207,12 @@ func (c *Interpreter) Run(fn string, opts machine.RunOptions) error {
 		return c.Authorize(opts.CommandLine)
 	}
 
-	// RUN/DEBUG would start the debugger on the session's goroutine,
-	// stopping every other user: a multiuser system refuses it until it
-	// has a debugger of its own (Phase 149). An image linked /DEBUG runs
-	// without the debugger there, as a session's RUN runs every image.
-	if opts.Debug == machine.DebugOn && c.Multiuser() {
-		return vmserrors.New(vmserrors.VAX_NOTMULTI, "RUN/DEBUG")
-	}
-
 	// Whatever an earlier image left to chain and nobody ran (one run
 	// outside DCL's command loop) is forgotten (dclchain.go).
 	c.chained = nil
 
 	if cli := c.subCLI; cli != nil {
-		return c.subprocessRun(cli, fn, opts.CommandLine)
+		return c.subprocessRun(cli, fn, opts.CommandLine, opts.Debug)
 	}
 
 	err := c.machine.Run(fn, opts)

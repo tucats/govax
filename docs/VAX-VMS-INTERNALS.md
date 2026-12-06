@@ -3560,13 +3560,16 @@ the name that `TT` translates to, so the record is `OPA0` here, and the
 record stays when the session ends. The machine's clock is always the
 host's.
 
-**Commands that work the machine are refused.** ASM, DEBUG,
-INITIALIZE/MEMORY, INITIALIZE/VAX, SET QUANTUM, and RUN/DEBUG would run
-the machine from one session's goroutine, which stops everyone else, or
-make the system again, which deletes everyone else. Every session,
-the operator's included, gets `%VAX-E-NOTMULTI` for them
-(`ProcessOneOnly` asks `Interpreter.Multiuser`, which asks whether
-process 1 is the job controller).
+**Commands that work the machine are refused.** ASM,
+INITIALIZE/MEMORY, INITIALIZE/VAX, and SET QUANTUM would run the machine
+from one session's goroutine, which stops everyone else, or make the
+system again, which deletes everyone else. Every session, the
+operator's included, gets `%VAX-E-NOTMULTI` for them (`ProcessOneOnly`
+asks `Interpreter.Multiuser`, which asks whether process 1 is the job
+controller). RUN/DEBUG is not refused: the image runs under a debugger
+session of the process's own, which runs on the process's command
+interpreter and hands the CPU to the image an instruction at a time, so
+that the other processes run while it waits at DBG>.
 
 **Some commands are the operator's.** SET DEBUG, PRINT, SET RADIX, and
 SET EDITOR change govax itself or read what is every user's (PRINT can

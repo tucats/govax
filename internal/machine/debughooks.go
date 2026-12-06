@@ -114,3 +114,9 @@ func (m *Machine) routeConditions(env, key *corevms.Environment) {
 		})
 	}
 }
+
+// debugImages is the image state of the process whose session is running
+// a command (FocusDebugger): process 1's for the machine debugger, and
+// when no session is. What the debugger shows of a program (its symbols,
+// its lines, its images) comes from here.
+func (m *Machine) debugImages() *ImageProcess { return m.ImageState(m.debugFocus) }

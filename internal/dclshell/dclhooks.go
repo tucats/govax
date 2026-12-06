@@ -34,6 +34,10 @@ func NewInterpreter(m *machine.Machine, out io.Writer) *Interpreter {
 
 	c.home = c.Shell
 	c.route = c.DispatchConsole
+
+	// The checks at a debugged process's instruction boundaries are the
+	// command interpreters' (dbgprocess.go).
+	m.ProcessSteps = c
 	m.Hooks = machine.Hooks{
 		Output:         func() io.Writer { return c.Out },
 		Session:        func() *rms.Session { return c.ContainerSession },
@@ -230,6 +234,7 @@ func (c *Interpreter) processDeleted(env *corevms.Environment) {
 		cli.abort()
 	}
 
+	c.machine.SetDebugged(env, false)
 	delete(c.clis, env)
 	c.noteControlKeys()
 }

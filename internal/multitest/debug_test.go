@@ -1,0 +1,161 @@
+package multitest_test
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/testproc"
+)
+
+// countLines is a program that counts R2 down from 5, adding 1 to R3 each
+// time round LOOP, and exits with SS$_NORMAL.
+var countLines = []string{
+	"        .TITLE  COUNT",
+	"        .ENTRY  START,^M<>",
+	"        MOVL    #5,R2",
+	"        CLRL    R3",
+	"LOOP:   INCL    R3",
+	"        SOBGTR  R2,LOOP",
+	"        MOVL    #1,R0",
+	"        RET",
+	"        .END    START",
+}
+
+// TestMultiuserDebugSessions is the debugger in two sessions at once
+// (docs/planning/PHASE-149 - debugger in any process.md, subtask 4):
+// ALICE's breakpoint stops her image, at DBG>, while BOB's run of the
+// same program, not debugged, runs to its end; Ctrl/C during ALICE's GO
+// of an image that loops brings her back to DBG>, and EXIT ends it.
+func TestMultiuserDebugSessions(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice, bob}})
+
+	s.WriteFile("DUA1:[ALICE]COUNT.MAR", countLines...)
+	s.WriteFile("DUA1:[BOB]COUNT.MAR", countLines...)
+	s.WriteFile("DUA1:[ALICE]LOOP.MAR",
+		"        .TITLE  LOOP",
+		"        .ENTRY  START,^M<>",
+		"10$:    BRB     10$",
+		"        .END    START")
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MACRO/DEBUG COUNT", "LINK/DEBUG COUNT", "RUN COUNT",
+		"SET BREAK LOOP", "GO", "EXAMINE R2", "GO", "EXAMINE R2", "EXAMINE R3")
+
+	// BOB runs his while ALICE's image waits at her breakpoint.
+	b.Type("MACRO COUNT", "LINK COUNT", "RUN COUNT", `WRITE SYS$OUTPUT "BOB RAN ", $STATUS`, "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s\n%s", err, a.Transcript(), b.Transcript())
+	}
+
+	a.Type("CANCEL BREAK/ALL", "GO", "EXIT", `WRITE SYS$OUTPUT "ALICE RAN ", $STATUS`,
+		"MACRO LOOP", "LINK LOOP", "RUN/DEBUG LOOP", "GO")
+	a.Press("\x03")
+	a.Type("EXIT", `WRITE SYS$OUTPUT "LOOP ENDED ", $STATUS`, "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	got := a.Transcript()
+
+	for _, want := range []string{
+		"break at COUNT\\START\\LOOP",
+		"DBG> EXAMINE R2\nCOUNT\\START\\%R2:        00000005\n",
+		"DBG> EXAMINE R2\nCOUNT\\START\\%R2:        00000004\n",
+		"DBG> EXAMINE R3\nCOUNT\\START\\%R3:        00000001\n",
+		"%DEBUG-I-EXITSTATUS, is '%SYSTEM-S-NORMAL, normal successful completion'\n",
+		"\nALICE RAN %X10000001\n",
+		"DBG> GO\n\n" + interrupt + "%VAX-I-ATTENTION, execution interrupted at PC = 00000202",
+		"\nLOOP ENDED %X10028009\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("ALICE's transcript lacks %q", want)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("ALICE:\n%s", got)
+	}
+
+	if got := b.Transcript(); !strings.Contains(got, "\nBOB RAN %X00000001\n") || strings.Contains(got, "DBG>") {
+		t.Errorf("BOB's transcript:\n%s", got)
+	}
+}
+
+// TestBatchJobDebug is the debugger in a batch job: RUN of an image linked
+// /DEBUG runs it under the job's own session, which reads its commands
+// from the job's file as an image reads SYS$INPUT, and the job's log has
+// the session (Phase 149, subtask 4).
+func TestBatchJobDebug(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	queues := filepath.Join(t.TempDir(), "qman.json")
+	s.C.QueueFile = queues
+	s.C.RTL.System.SetQueueFile(queues)
+
+	s.WriteFile("DUA1:[ALICE]COUNT.MAR", countLines...)
+	s.WriteFile("DUA1:[ALICE]JOB.COM",
+		"$ SET DEFAULT DUA1:[ALICE]",
+		"$ MACRO/DEBUG COUNT",
+		"$ LINK/DEBUG COUNT",
+		"$ RUN COUNT",
+		"SET BREAK LOOP",
+		"GO",
+		"EXAMINE R2",
+		"EXIT",
+		`$ WRITE SYS$OUTPUT "JOB RAN ", $STATUS`)
+
+	for _, cmd := range []string{
+		"START/QUEUE/MANAGER",
+		"INITIALIZE/QUEUE/BATCH/START DBG149_Q",
+		"SUBMIT/QUEUE=DBG149_Q/NOPRINTER/USER=ALICE/LOG=DUA1:[ALICE]JOB.LOG DUA1:[ALICE]JOB.COM",
+	} {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	// The job has run when no process but process 1 is left, after a
+	// moment for the queue manager to start it.
+	sys := s.C.RTL.System
+	settle := time.Now().Add(500 * time.Millisecond)
+
+	if err := s.RunUntil(func() bool { return time.Now().After(settle) && sys.ProcessesLeft(nil) == 0 }); err != nil {
+		t.Fatal(err)
+	}
+
+	log := s.Dispatch("TYPE DUA1:[ALICE]JOB.LOG")
+
+	for _, want := range []string{
+		"%DEBUG-I-INITIAL, Language: MACRO, Module: COUNT",
+		"break at COUNT\\START\\LOOP",
+		"COUNT\\START\\%R2:",
+		"JOB RAN %X10028009",
+	} {
+		if !strings.Contains(log, want) {
+			t.Errorf("the job's log lacks %q:\n%s", want, log)
+		}
+	}
+}

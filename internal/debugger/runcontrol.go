@@ -429,7 +429,7 @@ func (d *Debugger) reportStop(err error) (runOutcome, error) {
 	// the user may still look at the program's data.
 	exited := d.imageExit(err)
 
-	if err := d.Machine.ReportStop(err); err != nil {
+	if err := d.target.ReportStop(err); err != nil {
 		return runEnded, err
 	}
 

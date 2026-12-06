@@ -2664,6 +2664,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     INITIALIZE/VAX, SET QUANTUM, RUN/DEBUG, in every session until Phases 146 and 149
     decide which belong to the operator. An image linked /DEBUG runs without the debugger.
     *(Phase 146 decided the others, below; these stay refused until Phase 149.)*
+    *(Resolved in Phase 149 for DEBUG and RUN/DEBUG: a process's own debugger runs the
+    image, an image linked /DEBUG among them.)*
   - **The capacity check** counts a session as a new process's S0 pages and one more for
     its CLI, and refuses to start when the users and the console don't fit.
 - **Status**: open.

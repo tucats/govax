@@ -218,37 +218,34 @@ func (d *Debugger) exitSession(quit bool) error {
 		return nil
 	}
 
-	c := d.Machine
+	t := d.target
 	image := d.imageDebug || d.imageExited
-	stopped := d.imageDebug && c.ImageActive()
+	stopped := d.imageDebug && t.ImageActive()
 
 	if stopped && !quit {
 		d.runExitHandlers()
 	}
 
-	status, exited := c.DebuggedImageStatus()
+	status, exited := t.ImageStatus()
 
 	d.End()
 	d.closeLog()
 	d.output.logging = false
 
 	if !image {
-		return c.ReturnToProcessOne()
+		return t.TakeCPU()
 	}
 
-	// An image still running is run down; one that exited left its
-	// memory, and the sections that hold its file, for the session to
-	// examine (corevms's KeepP0), which can go now.
-	running := c.ImageActive()
-	if running {
-		c.EndAbandonedImage()
-	} else {
-		c.ResetICBList()
+	// An image still running is ended where it stopped; one that exited
+	// is run down now (Target.EndImage).
+	running := t.ImageActive()
+	if err := t.EndImage(running); err != nil {
+		return err
 	}
 
 	d.imageDebug, d.imageExited = false, false
 
-	if err := c.ReturnToProcessOne(); err != nil {
+	if err := t.TakeCPU(); err != nil {
 		return err
 	}
 
@@ -261,7 +258,7 @@ func (d *Debugger) exitSession(quit bool) error {
 		return nil
 	}
 
-	return c.Hooks.CommandStatus(status)
+	return t.CommandStatus(status)
 }
 
 // notEchoed are the messages of a command VMS's debugger refuses as it
@@ -307,9 +304,7 @@ func refusedAsRead(line string, err error) bool {
 // said of the exit (the session is ending). The status the handlers are
 // given is SS$_NORMAL (unconfirmed: VMS's handler didn't show it).
 func (d *Debugger) runExitHandlers() {
-	c := d.Machine
-
-	addr, err := c.EvalWholeIn(16, "SYS$EXIT")
+	addr, err := d.target.ExitRoutine()
 	if err != nil {
 		return
 	}

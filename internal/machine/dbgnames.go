@@ -23,7 +23,7 @@ type imageNames struct {
 // whose debug symbol table has it: a routine, label, data symbol, or
 // constant in a module's DST, else a global in its GST.
 func (n imageNames) Lookup(path string) (uint32, bool) {
-	for _, icb := range n.m.images().ICBList {
+	for _, icb := range n.m.debugImages().ICBList {
 		if icb.Debug == nil {
 			continue
 		}
@@ -48,7 +48,7 @@ func (n imageNames) Lookup(path string) (uint32, bool) {
 // string or an array of bytes reads as a byte, the type of its first
 // item. ok is false where no image's debug symbols have the name as data.
 func (n imageNames) DataSize(path string) (uint32, bool) {
-	for _, icb := range n.m.images().ICBList {
+	for _, icb := range n.m.debugImages().ICBList {
 		d, ok := icb.Debug.DatumPath(path)
 		if !ok {
 			// A name only the image's global symbol table has (an image
@@ -84,7 +84,7 @@ func (n imageNames) DataSize(path string) (uint32, bool) {
 // symbols have that is neither a routine's entry nor data, and size is the
 // length of the instruction at addr.
 func (n imageNames) CodeLabel(path string, addr uint32) (size uint32, ok bool) {
-	for _, icb := range n.m.images().ICBList {
+	for _, icb := range n.m.debugImages().ICBList {
 		if icb.Debug == nil {
 			continue
 		}
@@ -117,7 +117,7 @@ func (n imageNames) CodeLabel(path string, addr uint32) (size uint32, ok bool) {
 // element. Subscripts count from the array's lower bound, and one outside
 // the bounds is an error (ok false), as it is in the debugger.
 func (n imageNames) Element(path string, index int32) (addr, size uint32, ok bool) {
-	for _, icb := range n.m.images().ICBList {
+	for _, icb := range n.m.debugImages().ICBList {
 		d, found := icb.Debug.DatumPath(path)
 		if !found || !d.IsArray() || len(d.Descriptor.Bounds) != 1 {
 			continue
@@ -147,7 +147,7 @@ func (n imageNames) Line(scope string, line int) (uint32, bool) {
 	if scope != "" {
 		module, _, _ := strings.Cut(scope, `\`)
 
-		for _, icb := range n.m.images().ICBList {
+		for _, icb := range n.m.debugImages().ICBList {
 			if icb.Debug == nil {
 				continue
 			}
@@ -162,7 +162,7 @@ func (n imageNames) Line(scope string, line int) (uint32, bool) {
 
 	pc := n.m.CPU.GPR(registers.PC)
 
-	for _, icb := range n.m.images().ICBList {
+	for _, icb := range n.m.debugImages().ICBList {
 		if icb.Debug == nil {
 			continue
 		}
@@ -174,7 +174,7 @@ func (n imageNames) Line(scope string, line int) (uint32, bool) {
 		}
 	}
 
-	for _, icb := range n.m.images().ICBList {
+	for _, icb := range n.m.debugImages().ICBList {
 		if icb.Debug == nil {
 			continue
 		}
@@ -227,7 +227,7 @@ func (s consoleSymbolizer) Symbolize(addr uint32) (string, bool) {
 		return p.Symbolize(addr, s.radix)
 	}
 
-	for _, icb := range s.m.images().ICBList {
+	for _, icb := range s.m.debugImages().ICBList {
 		if icb.Debug == nil || icb.Debug.Globals == nil {
 			continue
 		}

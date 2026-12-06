@@ -132,7 +132,9 @@ func (c *Console) ShowRegions() error {
 // EXIT, command lines go to the debugger's grammar, not the console's
 // (Dispatcher.Dispatch routes them).
 func (c *Console) StartDebugger() error {
-	if err := c.ProcessOneOnly("DEBUG"); err != nil {
+	// In a process with a command interpreter, DEBUG is the process's
+	// (dclshell's CLIDebug).
+	if handled, err := c.CLIDebug(); handled {
 		return err
 	}
 
