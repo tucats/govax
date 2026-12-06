@@ -156,7 +156,7 @@ func (s *Session) readRecords(loc FileLocation, kind RecordKind, run bool) ([][]
 			return err
 		}
 
-		if records, err = readVolumeRecords(f, kind); err != nil {
+		if records, err = readVolumeRecords(f, kind, s.blocks()); err != nil {
 			return err
 		}
 
@@ -439,7 +439,9 @@ func splitLines(data []byte) [][]byte {
 // Variable records in a file with no record structure (one copied in
 // with an older COPY/BINARY, as raw blocks) are read from its bytes in
 // the host layout, which is the same as the on-disk one.
-func readVolumeRecords(f *volume.File, kind RecordKind) ([][]byte, error) {
+//
+// y, if not nil, counts the records read (yield.go).
+func readVolumeRecords(f *volume.File, kind RecordKind, y *blockYields) ([][]byte, error) {
 	attr := f.Header.RecordAttributes
 
 	if kind == VariableRecords && attr.Format == ondisk.RecordFormatUndefined {
@@ -473,6 +475,7 @@ func readVolumeRecords(f *volume.File, kind RecordKind) ([][]byte, error) {
 		}
 
 		out = append(out, rec)
+		y.tick()
 	}
 }
 
@@ -919,10 +922,22 @@ func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr,
 		return FileLocation{}, err
 	}
 
+	// Writing the records gives the machine up now and then (yield.go),
+	// and the directory is opened again after.
+	y := s.blocks()
+
 	// A volume that fills as the records are written leaves the file made,
 	// as VMS 7.1's CREATE left it (testdata/err113's FULL): a
 	// *DeviceFullError naming it with its version.
-	if err := putRecords(f, records); err != nil {
+	err = putRecords(f, records, y)
+
+	if y.gaveUp() {
+		if rerr := reopenDirectory(vol, &dir); rerr != nil && err == nil {
+			err = rerr
+		}
+	}
+
+	if err != nil {
 		if DeviceFull(err) {
 			made := version
 			if made == 0 {
@@ -997,7 +1012,7 @@ func newRecordAttributes(kind RecordKind, records [][]byte) ondisk.RecAttr {
 }
 
 // putRecords writes records to a file just created, and closes it.
-func putRecords(f *volume.File, records [][]byte) error {
+func putRecords(f *volume.File, records [][]byte, y *blockYields) error {
 	w, err := odsrms.NewWriter(f)
 	if err != nil {
 		return err
@@ -1007,6 +1022,8 @@ func putRecords(f *volume.File, records [][]byte) error {
 		if err := w.Put(rec); err != nil {
 			return err
 		}
+
+		y.tick()
 	}
 
 	return w.Close()

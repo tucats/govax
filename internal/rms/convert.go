@@ -216,7 +216,13 @@ func (s *Session) readInput(spec, dna string, krf int, share bool) (*ConvertInpu
 		return nil, err
 	}
 
+	// A large file's records give the machine up now and then (yield.go);
+	// the file is open, so its sharing keeps a writer out.
+	y := s.blocks()
+
 	for {
+		y.tick()
+
 		if _, err := SysGet(ctx, []uint32{convRABAddr}); err != nil {
 			return nil, err
 		}

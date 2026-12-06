@@ -210,6 +210,12 @@ func (s *Session) Directory(specText string, opts DirectoryOptions) (string, boo
 					continue
 				}
 
+				// Between two directories the machine may be given up
+				// (yield.go).
+				if l.files > 0 {
+					s.yieldPoint()
+				}
+
 				if err := l.list(vol, r.shownDir(group.dirs), listed); err != nil {
 					return err
 				}

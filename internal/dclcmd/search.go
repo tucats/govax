@@ -80,6 +80,9 @@ const (
 // Search is SEARCH: each file the specifications find and the selection
 // takes, read, and its matching records shown.
 func (c *Context) Search(o SearchOptions) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	sel, err := c.FileSelection(o.Selection)
 	if err != nil {
 		return err

@@ -55,6 +55,9 @@ func (c *Context) Rename(inputs []string, output string, log, newVersion bool) e
 // docs/planning/PHASE-139 - file selection qualifiers.md's probe). A time
 // or UIC sel can't read ends the command before any file is renamed.
 func (c *Context) RenameSelected(inputs []string, output string, log, newVersion bool, sel SelectionQualifiers) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	selection, err := c.FileSelection(sel)
 	if err != nil {
 		return err

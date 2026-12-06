@@ -227,6 +227,9 @@ func macroAssemblies(list []MacroSource) [][]MacroSource {
 // command ends with the last failure's status, not shown again. FORTRAN's list
 // works the same way (Context.Fortran).
 func (c *Context) MacroList(sources []MacroSource, opts MacroOptions) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	groups := macroAssemblies(sources)
 
 	libraries := opts.Libraries
@@ -308,6 +311,9 @@ func (c *Context) MacroList(sources []MacroSource, opts MacroOptions) error {
 // Macro assembles one MACRO-32 source file and, unless opts.NoObject,
 // writes its object module; with opts.List, it writes the listing too.
 func (c *Context) Macro(opts MacroOptions) (err error) {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	// A file its process's protection refused is MACRO-E-OPENIN or
 	// OPENOUT, VMS 7.1's (openFailure).
 	defer func() { err = openFailure(err, "MACRO-E", false) }()
@@ -440,7 +446,13 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 
 	commandProcessing := commandStart.Elapsed()
 
+	// Between reading, assembling, and writing, the machine may be given up
+	// (context.go).
+	c.yieldPoint()
+
 	_, asmErr := a.Assemble(JoinLines(lines))
+
+	c.yieldPoint()
 
 	// The .PRINT messages, warnings, and errors are shown in the order of
 	// their lines, as VMS's MACRO shows them (testdata/err113's MAC113B); the
@@ -480,6 +492,8 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 	}
 
 	if opts.List {
+		c.yieldPoint()
+
 		if err := c.writeListing(a, opts, files, commandProcessing); err != nil && status == nil {
 			status = err
 		}

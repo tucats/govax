@@ -343,6 +343,14 @@ func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText st
 		dirAllowed := needChange.allows(creds, vol, dir)
 
 		for _, m := range group.matches {
+			// Between two files the machine may be given up (yield.go),
+			// after which the directory is opened again.
+			if len(deleted)+len(refused) > 0 && s.yieldPoint() {
+				if err := reopenDirectory(vol, &dir); err != nil {
+					return deleted, err
+				}
+			}
+
 			fullName := m.Name + "." + m.Type
 
 			var blocks uint32

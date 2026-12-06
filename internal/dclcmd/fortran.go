@@ -362,6 +362,9 @@ const (
 // opts.NoObject, and its MACRO file, if opts.MacroGiven or /DEBUG asks
 // for the debugger's symbols.
 func (c *Context) Fortran(opts FortranOptions) (err error) {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	// A file its process's protection refused is FORT-F-OPENIN or
 	// OPENOUT, the compiler's (unconfirmed: govax has no VAX FORTRAN to ask) (openFailure).
 	defer func() { err = openFailure(err, "FORT-F", false) }()

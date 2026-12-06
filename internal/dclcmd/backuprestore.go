@@ -91,6 +91,9 @@ func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 			continue
 		}
 
+		// Between two files the machine may be given up (context.go).
+		c.yieldPoint()
+
 		r.restore(f, target.location(parseSavedName(f.Name), carried), opts)
 	}
 

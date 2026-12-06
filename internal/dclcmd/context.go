@@ -104,6 +104,43 @@ type Context struct {
 	// the keys while it does (EDIT). Without one, a program has the DCL's
 	// output and no input.
 	LendTerminal func(cmd *exec.Cmd) error
+
+	// Yield is a yield point of a long command (dclshell's cmdyield.go):
+	// called between two whole RMS operations, it may give the machine up
+	// to the other processes, reporting whether it did. Nil, as in tests,
+	// it never does.
+	Yield func() bool
+}
+
+// yielding makes the command's RMS session take the command's yield point
+// (Yield) in its own loops over files and blocks (rms's yield.go), until
+// the call it returns. A long command starts with
+//
+//	defer c.yielding()()
+func (c *Context) yielding() (restore func()) {
+	if c.Yield == nil || c.ContainerSession == nil {
+		return func() {}
+	}
+
+	return c.ContainerSession.Yielding(c.Yield)
+}
+
+// yieldPoint is a yield point of the command's own loop (Yield): it
+// reports whether the machine was given up.
+func (c *Context) yieldPoint() bool {
+	return c.Yield != nil && c.Yield()
+}
+
+// yieldRecords is how many records, lines, or blocks a command's loop
+// handles between two of its yield points.
+const yieldRecords = 128
+
+// recordYield is a yield point every yieldRecords iterations of a loop: n
+// counts them from 0.
+func (c *Context) recordYield(n int) {
+	if n > 0 && n%yieldRecords == 0 {
+		c.yieldPoint()
+	}
 }
 
 // Printf writes to the DCL's output.

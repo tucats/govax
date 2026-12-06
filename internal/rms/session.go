@@ -112,6 +112,10 @@ type Session struct {
 	// vax.host.sysprv is on and the process doesn't hold SYSPRV. nil
 	// allows every access, as before the key existed. Locate asks it.
 	HostAccess func() bool
+
+	// yield is a long DCL command's yield point while the command runs
+	// (Yielding; yield.go), nil otherwise.
+	yield func() bool
 }
 
 // Identity returns the credentials of the session's process: the

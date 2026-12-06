@@ -61,6 +61,9 @@ func (c *Context) Delete(specs []string, log bool) error {
 // with nothing found is still SEARCHFAIL. A time or UIC sel can't read
 // ends the command before any file is deleted.
 func (c *Context) DeleteSelected(specs []string, log bool, sel SelectionQualifiers) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	selection, err := c.FileSelection(sel)
 	if err != nil {
 		return err

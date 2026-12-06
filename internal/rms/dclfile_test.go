@@ -55,7 +55,7 @@ func TestOpenDCLFile(t *testing.T) {
 
 	// Variable records keep any fixed control (readVolumeRecords drops it
 	// for text only).
-	raw, err := readVolumeRecords(file, VariableRecords)
+	raw, err := readVolumeRecords(file, VariableRecords, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

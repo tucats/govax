@@ -284,6 +284,10 @@ type step struct {
 
 	// hangUp, with press, drops the line instead of typing.
 	hangUp bool
+
+	// when, with press, is the step's condition: it is typed, the session
+	// busy or not, once when reports true (TypeWhen).
+	when func() bool
 }
 
 // pressAfter is how many instructions the machine runs, after a press
@@ -356,6 +360,28 @@ func (l *Line) Type(lines ...string) {
 // a command is a press.
 func (l *Line) Press(keys string) { l.script = append(l.script, step{keys: keys, press: true}) }
 
+// TypeWhen adds keys to l's script that are typed once when reports true,
+// whether the session is busy or not, then Return, as Type types a line. A
+// test types in the middle of a long DCL command this way. when is asked
+// whenever Run looks at the scripts: without the system loop, each time the
+// scheduler tests process 1's lending, which is at each yield point of a
+// command that gives the CPU up; with it, only between bursts of
+// instructions. when may not run DCL commands: it is asked from inside the
+// scheduler.
+func (l *Line) TypeWhen(when func() bool, keys string) {
+	if n := len(keys); n == 0 || keys[n-1] >= ' ' {
+		keys += "\r"
+	}
+
+	l.script = append(l.script, step{keys: keys, press: true, when: when})
+}
+
+// HangUpWhen adds a hang-up of l's line to its script, made once when
+// reports true, as TypeWhen types: in the middle of a long command.
+func (l *Line) HangUpWhen(when func() bool) {
+	l.script = append(l.script, step{press: true, hangUp: true, when: when})
+}
+
 // PressHangUp adds a hang-up of l's line to its script, made as a press
 // is typed: while the session is busy.
 func (l *Line) PressHangUp() { l.script = append(l.script, step{press: true, hangUp: true}) }
@@ -380,6 +406,10 @@ func (l *Line) ready(idle bool) bool {
 		return false
 	}
 
+	if l.script[0].when != nil {
+		return l.script[0].when()
+	}
+
 	if l.script[0].press {
 		return idle || l.pressDue()
 	}
@@ -389,7 +419,17 @@ func (l *Line) ready(idle bool) bool {
 
 // pressDue reports whether l's next step is a press whose time has come.
 func (l *Line) pressDue() bool {
+	if len(l.script) > 0 && l.script[0].when != nil {
+		return false
+	}
+
 	return len(l.script) > 0 && l.script[0].press && l.sys.C.Engine.InstructionCount()-l.since >= pressAfter
+}
+
+// whenDue reports whether l's next step is a TypeWhen step whose condition
+// holds.
+func (l *Line) whenDue() bool {
+	return len(l.script) > 0 && l.script[0].when != nil && l.script[0].when()
 }
 
 // typeNext types l's next step.
@@ -429,8 +469,20 @@ func (s *System) Run() error {
 	// when none of them is computable.
 	idle := func() bool { return len(sched.Computable()) == 0 }
 
+	// pressDue is asked by the scheduler while process 1 lends the CPU. A
+	// TypeWhen step whose time has come is typed at once, from there, so
+	// that it comes in the middle of the command it is meant for: process
+	// 1 might have the CPU back only after it (a session boosted by its
+	// terminal read runs first). The key is offered at the System's next
+	// look.
 	pressDue := func() bool {
 		for _, l := range s.lines {
+			if l.whenDue() {
+				l.typeNext()
+
+				continue
+			}
+
 			if l.pressDue() {
 				return true
 			}
@@ -459,6 +511,13 @@ func (s *System) Run() error {
 
 				typed = true
 			}
+		}
+
+		// An interrupt key typed in the middle of a command (TypeWhen) is
+		// offered before the command goes on, as a key typed while the
+		// machine runs is seen at its next look.
+		if typed {
+			s.C.RTL.System.PollEvents()
 		}
 
 		if typed || !now {

@@ -573,7 +573,7 @@ with the docs it touches.
    points in the commands that subtask 2 names; the files closed on
    deletion during a yield. Tests: a yield in the middle of a large COPY
    with another user's command completing meanwhile; a Ctrl/Y during a
-   long COPY acted on after it; every oracle unchanged.
+   long COPY acted on after it; every oracle unchanged. (done 2026-12-06)
 4. **Offloading** (D.3, D.4). `yieldOffload`, `Offload`, and `Baton`;
    PL/I first, then FORTRAN, then the others that subtask 2 names; Ctrl/Y
    (acted on after the compile) and deletion during an offload; `-race` with two compiles at once; an
@@ -632,10 +632,19 @@ it.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done (2026-12-06). Next: subtask 3,
-`vax.command.slice` and `Context.Yield`, with the yield points A.8 names. These
-include the long single RMS calls: `Copy` of one file, `CreateRecordFile`, and
-`ReadRecordFile`.
+Subtasks 1 to 3 are done (2026-12-06). Next: subtask 4, offloading.
+
+Found in subtask 3, for later:
+
+- A command that reads a whole file, changes it in memory, and writes it back
+  (LIBRARY's update of a library) holds its copy across its yield points.
+  LIBRARY takes no claim on the library, so a second LIBRARY of the same
+  library by another user in between would be lost. On VMS, LIBRARIAN has the
+  library open throughout. The fix is a claim on the library for the command.
+- DCL yields use no quantum, so a session boosted by its terminal read keeps
+  its boost through a long command's yields: two such sessions take turns
+  ahead of a process of lower priority. Subtask 9's fairness test is the place
+  to look at it.
 
 Follow-ups outside this phase, from A.8:
 
@@ -687,3 +696,34 @@ Follow-ups outside this phase, from A.8:
   2.0 s to 0.19 s, DELETE from 0.68 s to 0.08 s, and COPY from 0.94 s to 0.32 s.
   `tools/odscheck` passes a volume that went through 3,800 random operations;
   every govax test passes.
+- **2026-12-06** — Subtask 3, `vax.command.slice` and the yield points.
+  `dclshell/cmdyield.go` is the rule (`CommandYield`): nothing unless another
+  process is computable and the command may give the CPU up, then on the host's
+  clock once the slice has passed, and on the instruction-count clock every 64th
+  yield point. A session hands back `yieldCommand`; process 1 lends the CPU.
+  `dclcmd.Context.Yield` is it, as `func() bool` rather than D.2's
+  `func() error`: a loop that holds a directory needs to know whether the CPU
+  was given up, and the hand-back has no failure of its own. A long command
+  starts with `defer c.yielding()()`, which lends the yield point to its RMS
+  session (`rms.Session.Yielding`, `rms/yield.go`) for RMS's own loops: COPY,
+  DELETE, PURGE, and RENAME between files, DIRECTORY between directories,
+  SEARCH and APPEND between files, and every 128 blocks or records of one file
+  in the volume-to-volume `Copy`, `CreateRecordFile`, `ReadRecordFile`,
+  SEARCH's reads, and CONVERT's input. The commands' own loops yield between
+  files (SET FILE and SET SECURITY, BACKUP's save, restore, and compare,
+  LIBRARY's inserts, LINK's inputs), every 128 records (APPEND, CONVERT's
+  output, DUMP), and between reading, working, and writing (MACRO, LINK,
+  DIFFERENCES, SUMSLP, ANALYZE). ods2 shares a volume's bitmaps among all its
+  users, but a directory's header is read when the directory is opened, so a
+  loop that holds a directory opens it again after a yield point that gave the
+  CPU up (`reopenDirectory`; `TestNoUncheckedAccess` names it). A deletion
+  during a yield unwinds the command through its defers (`errCLIAborted`), which
+  release RMS's claims and close the files it opened through RMS's services.
+  The multitest harness gained `TypeWhen` and `HangUpWhen`, typed from inside
+  process 1's lending test so that they land in the middle of a command, and
+  `Run` offers a typed interrupt key at once. Tests (`multitest/yield_test.go`):
+  BOB's DIRECTORY, typed with ALICE's COPY of 300 files, finds some of them;
+  a Ctrl/Y typed during a procedure's COPY is acted on after the COPY, the
+  procedure's next line not run; a session whose line drops mid-COPY is deleted,
+  and BOB copies into the same directory after. Each fails with the yields
+  disabled. Every other test is unchanged.

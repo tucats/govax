@@ -241,6 +241,9 @@ func (s *backupSave) search(input string) {
 
 // file saves f if the selection takes it.
 func (s *backupSave) file(f *rms.SaveFile) error {
+	// Between two files the machine may be given up (context.go).
+	s.c.yieldPoint()
+
 	a := f.Attributes
 
 	if !f.Walked && !s.filter.takes(a) {

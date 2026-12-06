@@ -238,7 +238,7 @@ func readForEdit(f *volume.File, spec string) (*EditFile, error) {
 		return refuse("its fixed records have no size")
 	}
 
-	records, err := readVolumeRecords(f, VariableRecords)
+	records, err := readVolumeRecords(f, VariableRecords, nil)
 	if err != nil {
 		return nil, err
 	}

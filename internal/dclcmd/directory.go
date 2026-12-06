@@ -62,6 +62,9 @@ func (c *Context) Directory(specText string, opts rms.DirectoryOptions) error {
 // listed. Nothing selected is NOFILES, as nothing found is (unconfirmed:
 // the phase's probe).
 func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output string, sel SelectionQualifiers) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	selection, err := c.FileSelection(sel)
 	if err != nil {
 		return err

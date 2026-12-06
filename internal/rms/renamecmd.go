@@ -139,7 +139,13 @@ func (s *Session) Rename(inputs []string, output string, opts RenameOptions) []R
 			continue
 		}
 
-		for _, src := range sources {
+		for i, src := range sources {
+			// Between two files the machine may be given up (yield.go):
+			// each rename opens what it needs afresh.
+			if i > 0 || len(results) > 0 {
+				s.yieldPoint()
+			}
+
 			r, taken := s.renameOne(ctx, src, output, opts)
 			if !taken {
 				continue

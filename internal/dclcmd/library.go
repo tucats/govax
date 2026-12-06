@@ -159,6 +159,9 @@ type library struct {
 
 // Library runs one LIBRARY command.
 func (c *Context) Library(opts LibraryOptions) (err error) {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	// A file its process's protection refused is LIBRAR-F-OPENIN or
 	// OPENOUT, VMS 7.1's, an input named without its version (openFailure).
 	defer func() { err = openFailure(err, "LIBRAR-F", true) }()
@@ -722,6 +725,9 @@ func (l *library) insert() error {
 		}
 
 		for _, file := range files {
+			// Between two files the machine may be given up (context.go).
+			l.c.yieldPoint()
+
 			found, err := l.insertFile(file, module, replace)
 			if err != nil {
 				return err

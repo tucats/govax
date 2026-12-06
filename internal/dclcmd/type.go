@@ -97,6 +97,9 @@ func (c *Context) TypeSelected(specText string, host, paged bool, sel SelectionQ
 // and the next is typed; the last one's failure is the command's, as
 // DELETE's is. /CONFIRM's ALL and QUIT hold across the list.
 func (c *Context) TypeList(specs []string, host, paged bool, sel SelectionQualifiers) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	selection, err := c.FileSelection(sel)
 	if err != nil {
 		return err

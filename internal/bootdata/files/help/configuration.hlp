@@ -444,6 +444,25 @@
                                      all; govax warns at startup about
                                      any other value.
 
+       vax.command.slice             The longest time, in milliseconds,
+                                     that a long DCL command (COPY of
+                                     many files, a compile, DIFFERENCES)
+                                     holds the machine before it lets
+                                     the other processes run.  A DCL
+                                     command runs in govax itself, not
+                                     as VAX code, so nothing else runs
+                                     while it does until it gives the
+                                     machine up.  From 1 to 1000.
+                                     Default 20, which suits a fast
+                                     host; on a slower host, lower it
+                                     so that other users' commands
+                                     answer sooner.  With the
+                                     instruction-count clock
+                                     (vax.hardware.clock false) the
+                                     slice is counted in the command's
+                                     own steps, not in time, so that a
+                                     run is the same each time.
+
    System parameters
 
    The vax.sysgen.* keys are govax's SYSGEN parameters: each is named

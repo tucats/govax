@@ -487,9 +487,17 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 	// VMS 7.1, A.4's answer 9).
 	who := s.creator(opts.explicit())
 
-	for _, m := range matches {
+	for i, m := range matches {
 		if strings.EqualFold(m.Type, "DIR") {
 			continue
+		}
+
+		// Between two files the machine may be given up (yield.go), after
+		// which the output directory is opened again.
+		if i > 0 && s.yieldPoint() && destDir != nil {
+			if err := reopenDirectory(destVol, &destDir); err != nil {
+				return results, fmt.Errorf("copy: %w", err)
+			}
 		}
 
 		name, typ := destNameType(destSpec, ExplicitNullType(destText), m.Name, m.Type)
@@ -572,7 +580,16 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 
 		wanted := version
 
-		version, err = createBinaryFile(who, destVol, destDir, destBm, destIb, name, typ, version, src, opts.Contiguous)
+		y := s.blocks()
+		version, err = createBinaryFile(who, destVol, destDir, destBm, destIb, name, typ, version, src, opts.Contiguous, y)
+
+		// The copy gave the machine up (yield.go): the directory is opened
+		// again for the next file.
+		if y.gaveUp() {
+			if rerr := reopenDirectory(destVol, &destDir); rerr != nil && err == nil {
+				err = rerr
+			}
+		}
 
 		var exists *OutputExistsError
 		if err != nil && errors.As(err, &exists) {
@@ -888,7 +905,7 @@ func copyOneFileToHost(src *volume.File, typ, outPath, sourceDisplay string, opt
 // cmdCopy/copyOneFile.
 func copyToHostFile(out *os.File, src *volume.File, typ string, opts CopyOptions, lineEnding []byte) error {
 	if kind, ok := hostRecordTypes[strings.ToUpper(typ)]; ok && !opts.Binary && src.Header.RecordAttributes.Format == ondisk.RecordFormatVariable {
-		records, err := readVolumeRecords(src, kind)
+		records, err := readVolumeRecords(src, kind, nil)
 		if err != nil {
 			return err
 		}
@@ -1165,7 +1182,10 @@ func createTextFile(who creator, destVol *volume.Volume, destDir *volume.Directo
 // createTextFile, sharing its same "look the assigned version back up
 // via Directory.Lookup" convention. Functionally matches ods2's own
 // copyOneFileToVolume(binary: true).
-func createBinaryFile(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, src *volume.File, contig bool) (uint16, error) {
+//
+// y, if not nil, counts the blocks copied (yield.go); when the copy gave the
+// machine up, destDir is opened again before the new version is looked up.
+func createBinaryFile(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, src *volume.File, contig bool, y *blockYields) (uint16, error) {
 	fullName := name + "." + typ
 	need := uint32((rawByteLength(src) + ondisk.BlockSize - 1) / ondisk.BlockSize)
 
@@ -1202,8 +1222,14 @@ func createBinaryFile(who creator, destVol *volume.Volume, destDir *volume.Direc
 		}
 	}
 
-	if err := copyRawToVolume(dst, src); err != nil {
+	if err := copyRawToVolume(dst, src, y); err != nil {
 		return 0, fmt.Errorf("writing %s: %w", fullName, err)
+	}
+
+	if y.gaveUp() {
+		if err := reopenDirectory(destVol, &destDir); err != nil {
+			return 0, fmt.Errorf("writing %s: %w", fullName, err)
+		}
 	}
 
 	// A copy asks for the contiguity its input has (testdata/vms88's S64 and
@@ -1264,7 +1290,7 @@ func createRecordFileFromHost(who creator, destVol *volume.Volume, destDir *volu
 		return 0, err
 	}
 
-	if err := putRecords(dst, records); err != nil {
+	if err := putRecords(dst, records, nil); err != nil {
 		return 0, fmt.Errorf("writing %s: %w", fullName, err)
 	}
 
@@ -1491,7 +1517,9 @@ func rawByteLength(f *volume.File) int64 {
 // length -- which may end partway through its last block -- via
 // CloseWithFinalByte rather than Close's own whole-block-only rounding.
 // Functionally matches ods2's own same-named function.
-func copyRawToVolume(dst, src *volume.File) error {
+//
+// y, if not nil, counts the blocks copied (yield.go).
+func copyRawToVolume(dst, src *volume.File, y *blockYields) error {
 	total := rawByteLength(src)
 	remaining := total
 
@@ -1506,6 +1534,8 @@ func copyRawToVolume(dst, src *volume.File) error {
 		}
 
 		remaining -= int64(len(buf))
+
+		y.tick()
 	}
 
 	return dst.CloseWithFinalByte(uint16(total % ondisk.BlockSize))

@@ -68,6 +68,9 @@ func (c *Context) InitializeContainer(path string, blocks uint32, label string, 
 func (c *Context) InitializeContainerCommand(path string, blocks uint32, label string, clusterSize uint16, devType string,
 	space rms.ContainerSpace,
 ) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	if err := c.hostCommandPrivilege(); err != nil {
 		return err
 	}

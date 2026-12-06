@@ -55,13 +55,18 @@ func (s *Session) ReadSelectedFiles(specText string, sel FileSelection, question
 			return err
 		}
 
-		for _, m := range matches {
+		for i, m := range matches {
 			if sel.Confirm.Quit() {
 				return nil
 			}
 
 			if strings.EqualFold(m.Type, "DIR") {
 				continue
+			}
+
+			// Between two files the machine may be given up (yield.go).
+			if i > 0 {
+				s.yieldPoint()
 			}
 
 			name := r.shownFile(m)
@@ -125,6 +130,10 @@ func (s *Session) searchRecords(vol *volume.Volume, r resolvedSpec, m filespec.M
 		}
 	}
 
+	// A large file's records give the machine up now and then (yield.go);
+	// the claim keeps a writer out meanwhile.
+	y := s.blocks()
+
 	for {
 		rec, err := reader.Next()
 		if errors.Is(err, io.EOF) {
@@ -136,6 +145,7 @@ func (s *Session) searchRecords(vol *volume.Volume, r resolvedSpec, m filespec.M
 		}
 
 		records = append(records, append([]byte(nil), rec[min(skip, len(rec)):]...))
+		y.tick()
 	}
 }
 

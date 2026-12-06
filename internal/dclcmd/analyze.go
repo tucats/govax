@@ -66,6 +66,9 @@ type AnalyzeOptions struct {
 // and the command then ends with CLI_ANALYZEERRORS once every file's
 // report is written.
 func (c *Context) AnalyzeObject(opts AnalyzeOptions) (err error) {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	// A file its process's protection refused is ANALYZE-E-OPENIN or
 	// OPENOUT, ANALYZE/OBJECT's (unconfirmed: the probe ran ANALYZE/RMS_FILE) (openFailure).
 	defer func() { err = openFailure(err, "ANALYZE-E", false) }()
@@ -147,10 +150,16 @@ func (c *Context) analyzeFiles(opts AnalyzeOptions, inputType, outputType, title
 
 		loc = loc.WithDefaultType(inputType)
 
+		// Between reading, analyzing, and writing, the machine may be given
+		// up (context.go).
+		c.yieldPoint()
+
 		lines, count, found, err := analyze(loc)
 		if err != nil {
 			return err
 		}
+
+		c.yieldPoint()
 
 		if i == 0 {
 			first = found

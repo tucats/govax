@@ -131,6 +131,9 @@ type linkInputs struct {
 
 // Link links object modules into an executable image.
 func (c *Context) Link(opts LinkOptions) (err error) {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	// A file its process's protection refused is LINK-F-OPENIN or
 	// OPENOUT, VMS 7.1's (openFailure).
 	defer func() { err = openFailure(err, "LINK-F", false) }()
@@ -170,6 +173,9 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 	in := &linkInputs{shareable: opts.Shareable}
 
 	for _, f := range files {
+		// Between two files the machine may be given up (context.go).
+		c.yieldPoint()
+
 		if err := c.linkInput(in, f, opts.Host, true); err != nil {
 			return err
 		}
@@ -220,6 +226,8 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 
 	o := &in.options
 
+	c.yieldPoint()
+
 	img, err := link.Link(in.modules, link.Options{
 		ImageName:  name,
 		LinkerID:   linkerID(),
@@ -245,6 +253,8 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 	}
 
 	var imageFile string
+
+	c.yieldPoint()
 
 	if !opts.NoExecutable {
 		blocks := make([][]byte, 0, len(img.Bytes)/512)
@@ -286,6 +296,8 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 	}
 
 	if opts.SymbolTable {
+		c.yieldPoint()
+
 		if err := c.writeSymbolTable(img, opts.SymbolFile, in.first); err != nil {
 			return err
 		}

@@ -57,6 +57,9 @@ func (c *Context) Purge(specText string, keep uint16, log bool) error {
 // time or UIC sel can't read ends the command before any file is
 // looked for.
 func (c *Context) PurgeSelected(specText string, keep uint16, log bool, sel SelectionQualifiers) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	selection, err := c.FileSelection(sel)
 	if err != nil {
 		return err

@@ -69,6 +69,9 @@ const (
 
 // EditSum runs EDIT/SUM.
 func (c *Context) EditSum(req EditSumRequest) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	s := c.ContainerSession
 
 	// No file is DCL's INSFPRM: SUMSLP's parameter has no prompt (the
@@ -99,6 +102,10 @@ func (c *Context) EditSum(req EditSumRequest) error {
 		input[i] = r.Data
 	}
 
+	// Between reading, editing, and writing, the machine may be given up
+	// (context.go).
+	c.yieldPoint()
+
 	parsed, _, _ := s.Parse(in.Name, "", "", true, false)
 
 	var updates []sumslp.Update
@@ -111,6 +118,8 @@ func (c *Context) EditSum(req EditSumRequest) error {
 	}
 
 	r := sumslp.Apply(input, updates)
+
+	c.yieldPoint()
 
 	// The warnings are the listing's lines; with no listing they go to
 	// SYS$OUTPUT (the probe's terminal session, Y08).

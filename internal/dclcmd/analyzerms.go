@@ -40,6 +40,9 @@ type AnalyzeRMSOptions struct {
 
 // AnalyzeRMSFile runs one ANALYZE/RMS_FILE command.
 func (c *Context) AnalyzeRMSFile(opts AnalyzeRMSOptions) (err error) {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	// A file its process's protection refused is ANALYZE-E-OPENIN or
 	// OPENOUT, VMS 7.1's (openFailure).
 	defer func() { err = openFailure(err, "ANALYZE-E", false) }()

@@ -64,6 +64,9 @@ type CreateFDLRequest struct {
 
 // CreateFDL implements CREATE/FDL.
 func (c *Context) CreateFDL(req CreateFDLRequest) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	s := c.ContainerSession
 
 	text, failure := c.readFDLFile(req.FDL)

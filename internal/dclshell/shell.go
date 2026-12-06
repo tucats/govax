@@ -2,6 +2,7 @@ package dclshell
 
 import (
 	"io"
+	"time"
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dcl"
@@ -72,6 +73,12 @@ type Shell struct {
 
 	// subCLI is the process's CLI, nil in process 1's DCL.
 	subCLI *subprocessCLI
+
+	// sliceStart is when the command running now started or last gave the
+	// CPU up at a yield point, and yieldPoints the yield points it has
+	// passed since (cmdyield.go).
+	sliceStart  time.Time
+	yieldPoints int
 
 	// recall is the session's recall buffer (recall.go): nil until first
 	// used, unless the console gave process 1 its own. recalled is the

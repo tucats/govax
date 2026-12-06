@@ -44,6 +44,9 @@ func (c *Interpreter) DispatchConsole(line string) error {
 		return nil
 	}
 
+	// A long command's slice starts here (cmdyield.go).
+	c.commandStarted()
+
 	// The line is one command, whose status becomes $STATUS
 	// (dclstatus.go). An image it ran may have left a command for DCL to
 	// run next (dclchain.go), a line of its own.

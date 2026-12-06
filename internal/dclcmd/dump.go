@@ -97,6 +97,9 @@ func ParseDumpRange(value string) (DumpRange, error) {
 // time with records, over the range span (see this file's opening
 // comment).
 func (c *Context) Dump(spec string, records bool, span DumpRange) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	loc, err := c.ContainerSession.Side(spec, false) // only a volume file is dumped
 	if err != nil {
 		return FileFailure(err, spec)
@@ -151,6 +154,8 @@ func (c *Context) dumpBlocks(file *rms.DumpFile, span DumpRange) error {
 	}
 
 	for vbn := span.Start; vbn <= last && vbn <= file.Allocated; vbn++ {
+		c.recordYield(int(vbn - span.Start))
+
 		block, err := file.Block(vbn)
 		if err != nil {
 			return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, file.Name)
@@ -175,6 +180,8 @@ func (c *Context) dumpRecords(file *rms.DumpFile, span DumpRange) error {
 		if n < span.Start || (span.End != 0 && n > span.End) {
 			continue
 		}
+
+		c.recordYield(i)
 
 		bytesWord := "bytes"
 		if len(rec.Data) == 1 {

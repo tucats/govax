@@ -54,6 +54,9 @@ const (
 
 // Append is APPEND.
 func (c *Context) Append(o AppendOptions) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	sel, err := c.FileSelection(o.Selection)
 	if err != nil {
 		return err
@@ -127,7 +130,9 @@ func (c *Context) Append(o AppendOptions) error {
 				worst = vmserrors.InhibitMessage(vmserrors.ConditionError{Status: appendIncompatStatus, Text: text})
 			}
 
-			for _, r := range f.Records {
+			for i, r := range f.Records {
+				c.recordYield(i)
+
 				if sts := out.Put(r); sts&1 == 0 {
 					return appendOutputError{vmserrors.ConditionError{Status: sts, Text: "APPEND-E-WRITEERR, error writing " + outName + "\n" + ConditionLine(sts)}}
 				}

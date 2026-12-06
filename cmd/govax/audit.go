@@ -9,6 +9,7 @@ import (
 
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/dclshell"
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/rms"
 )
@@ -82,6 +83,11 @@ var configKeys = func() []settings.Key {
 		{Name: "vax.process.quantum", Kind: settings.Int, Validate: positive},
 		// corevms.ParsePreemptMode's modes.
 		{Name: "vax.process.preempt", Kind: settings.Enum, Values: []string{"all", "user", "none"}},
+
+		// The time slice of a long DCL command (docs/planning/PHASE-146 -
+		// commands in Go.md, Decision 1): internal/dclshell reads it.
+		{Name: dclshell.CommandSliceSetting, Kind: settings.Int, Validate: parsed(dclshell.ParseCommandSlice,
+			fmt.Sprintf("must be a number of milliseconds from %d to %d", dclshell.MinCommandSlice, dclshell.MaxCommandSlice))},
 
 		// The system parameters (docs/planning/PHASE-62 - VMS paging.md,
 		// Decision 11) that aren't numbers: internal/machine's sysgen.go

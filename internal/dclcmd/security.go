@@ -250,6 +250,9 @@ type securityChange struct {
 // command can't read stops it before any file is changed; a file it may
 // not change (or can't find) is reported, and the others are changed.
 func (c *Context) SetSecurity(opts SecurityOptions) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	if isQueueClass(opts.Class) {
 		return c.setQueueSecurity(opts)
 	}
@@ -288,9 +291,14 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 		// The file selection qualifiers choose among the files found; a
 		// specification with none selected says nothing, as VMS 7.1's
 		// SET FILE and SET SECURITY (testdata/sel139's F02, F07).
-		for _, o := range objects {
+		for i, o := range objects {
 			if !ch.selected(o) {
 				continue
+			}
+
+			// Between two files the machine may be given up (context.go).
+			if i > 0 {
+				c.yieldPoint()
 			}
 
 			// /CONFIRM, asked before the file's access is checked, in

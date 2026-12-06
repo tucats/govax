@@ -84,6 +84,9 @@ type differences struct {
 
 // Differences runs DIFFERENCES.
 func (c *Context) Differences(req DifferencesRequest) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	d := &differences{c: c, req: req, match: 3, merged: 1, width: 132}
 
 	if err := d.qualifiers(); err != nil {
@@ -99,6 +102,10 @@ func (c *Context) Differences(req DifferencesRequest) error {
 		return err
 	}
 
+	// Between reading, comparing, and writing, the machine may be given up
+	// (context.go).
+	c.yieldPoint()
+
 	d.typeDelimiters(master.Name)
 
 	masterKeys, master := d.ign.Prepare(master)
@@ -108,6 +115,8 @@ func (c *Context) Differences(req DifferencesRequest) error {
 		Match: d.match, Window: int(d.window), MaxDifferences: int(d.maxDifferences),
 		BothSides: on(req.SLP),
 	})
+
+	c.yieldPoint()
 
 	outName, err := d.output(master.Name)
 	if err != nil {
@@ -148,6 +157,8 @@ func (c *Context) Differences(req DifferencesRequest) error {
 			revision.Name + changeBarEcho(req.RevisionBar, req.RevisionBarList),
 		})
 	}
+
+	c.yieldPoint()
 
 	if err := d.write(file, l); err != nil {
 		return err

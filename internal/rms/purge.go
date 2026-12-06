@@ -173,6 +173,14 @@ func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16,
 				})
 				m := group.matches[i]
 
+				// Between two files the machine may be given up
+				// (yield.go), after which the directory is opened again.
+				if len(purged)+len(refused) > 0 && s.yieldPoint() {
+					if err := reopenDirectory(vol, &dir); err != nil {
+						return purged, err
+					}
+				}
+
 				d := DeletedFile{Name: m.Name, Type: m.Type, Version: m.Version, Full: r.shownFile(m)}
 
 				// /CONFIRM: a version passed over is kept (it was

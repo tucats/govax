@@ -262,6 +262,9 @@ const defaultPLIType = "PLI"
 // PLI compiles each compilation of the command's list and, unless
 // opts.NoMacro, writes its MACRO file.
 func (c *Context) PLI(opts PLIOptions) (err error) {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	// A file its process's protection refused is PLIG-F-OPENIN or OPENOUT,
 	// the compiler's facility (openFailure).
 	defer func() { err = openFailure(err, "PLIG-F", false) }()

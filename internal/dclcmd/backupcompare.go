@@ -60,6 +60,9 @@ func (c *Context) compareSaveSet(cmd BackupCommand) error {
 			continue
 		}
 
+		// Between two files the machine may be given up (context.go).
+		c.yieldPoint()
+
 		r.compare(f, target.location(parseSavedName(f.Name), carried))
 	}
 

@@ -106,6 +106,9 @@ type BackupCommand struct {
 
 // Backup runs a BACKUP command.
 func (c *Context) Backup(cmd BackupCommand) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	if cmd.Output == nil && !cmd.List {
 		// VMS's DCL asks for "_To:" at a terminal, as govax's would for a
 		// parameter with a prompt; from a procedure it's INSFPRM.

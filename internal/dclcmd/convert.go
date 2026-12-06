@@ -100,6 +100,9 @@ type conversion struct {
 
 // Convert implements CONVERT.
 func (c *Context) Convert(req ConvertRequest) error {
+	// A long command gives the machine up now and then (context.go).
+	defer c.yielding()()
+
 	started := time.Now()
 
 	switch {
@@ -387,7 +390,11 @@ func (conv *conversion) run(inputs []*rms.ConvertInput) error {
 
 	var last []byte
 
-	for _, r := range records {
+	for i, r := range records {
+		// The output is open, so its sharing keeps others out while the
+		// machine is given up (context.go).
+		conv.c.recordYield(i)
+
 		data, control, why := conv.fit(r)
 		if why == "" && out.Indexed && !req.Merge && !fast && req.NoSort {
 			why = conv.inOrder(data, &last)

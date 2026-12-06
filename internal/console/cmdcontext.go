@@ -31,6 +31,7 @@ func (c *Console) cmd() *dclcmd.Context {
 		VerifyImage:      c.VerifyImage,
 		ParseTime:        c.ParseTime,
 		LendTerminal:     c.LendTerminal,
+		Yield:            c.CommandYield,
 	}
 }
 
