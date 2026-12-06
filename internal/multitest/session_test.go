@@ -64,6 +64,27 @@ func TestSessionStart(t *testing.T) {
 		t.Errorf("the session's SET PROMPT set %s to %q", dclshell.PromptSetting, p)
 	}
 
+	// /PERMANENT would change the configuration, which needs SYSPRV, as
+	// it does at the console: ALICE hasn't it.
+	perm, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	perm.Type(`SET PROMPT="P> "/PERMANENT`, "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, perm.Transcript())
+	}
+
+	if got := perm.Transcript(); !strings.Contains(got, "%SYSTEM-F-NOPRIV") || strings.Contains(got, "\nP> ") {
+		t.Errorf("ALICE's SET PROMPT/PERMANENT:\n%s", got)
+	}
+
+	if p := settings.Get(dclshell.PromptSetting); p != "" {
+		t.Errorf("a refused SET PROMPT/PERMANENT set %s to %q", dclshell.PromptSetting, p)
+	}
+
 	// The next login is told of the first.
 	next, err := s.Login("ALICE")
 	if err != nil {

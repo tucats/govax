@@ -989,4 +989,15 @@ Open, for a later phase:
   then (`MountTable.ReleaseEndedMemory`). `TestRAMDiskReleaseOf` and
   `TestUserRAMDisks` hold the new rule; HELP DEFINE, USERS-GUIDE.md,
   VAX-VMS-INTERNALS.md 9.14, PLAN.md, and DEVIATIONS.md say so.
+- **2026-12-06** — Found by the author on the way: SET PROMPT in a
+  single-user session, a LOGIN.COM's say, changed the configuration's
+  `vax.console.prompt`, where a multiuser session's changed its own
+  prompt alone. At the author's request, SET PROMPT now changes the
+  process's prompt alone everywhere (process 1's kept in
+  `Interpreter.homePrompt`), and govax's own `/PERMANENT` writes the
+  configuration too, with SYSPRV in either mode (`rulePermanentPrompt`,
+  `CommandPrivilege("SET PROMPT/PERMANENT")`). `TestSetPrompt`
+  (console) and `TestSessionStart` (a session's refusal) hold it; HELP
+  SET PROMPT and CONFIGURATION, USERS-GUIDE.md, and CLAUDE.md's note on
+  tests that change shared settings say so.
 

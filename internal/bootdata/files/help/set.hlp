@@ -721,24 +721,44 @@
 
 2 PROMPT
 
-   Changes the prompt the console shows when it reads a command.  The
-   new prompt is also stored as the configuration value
-   vax.console.prompt, so it stays in effect in later sessions.  The
-   assembler's ASM> and the debugger's DBG> prompts don't change.
+   Changes the prompt your process shows when it reads a command, and
+   no other process's.  The assembler's ASM> and the debugger's DBG>
+   prompts don't change.
 
    Format
 
-     SET PROMPT="text"
+     SET PROMPT="text" [/[NO]PERMANENT]
 
    Quote the text, so that its case and any blanks (such as a trailing
-   one) are kept.  An empty string ("") returns to the default prompt,
-   "$ ".
+   one) are kept.  An empty string ("") returns to the prompt the
+   process started with: the configured one at the console, "$ "
+   elsewhere.
+
+3 Qualifiers
+/PERMANENT
+
+      /[NO]PERMANENT
+
+   govax's own.  /PERMANENT also stores the prompt as the configuration
+   value vax.console.prompt (an empty string deletes it), so that the
+   console starts with it in later sessions.  Changing the configuration
+   needs the SYSPRV privilege, in a single-user session as in a
+   multiuser one (%SYSTEM-F-NOPRIV otherwise, and nothing changes).
+   /NOPERMANENT, the default, changes only your process's prompt, as a
+   SET PROMPT in a LOGIN.COM should.
+
+   Put the qualifier after the text, or give the text without "=":
+   in SET PROMPT/PERMANENT="x", the value would be the qualifier's.
 
 3 Examples
 
    1.$ SET PROMPT="vax$ "
 
-     Makes the prompt vax$.
+     Makes this process's prompt vax$.
+
+   2.$ SET PROMPT="vax$ "/PERMANENT
+
+     Makes it the console's prompt in later sessions too.
 
 2 PROTECTION
 

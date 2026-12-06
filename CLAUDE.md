@@ -98,7 +98,7 @@ one as `planning/PHASE-nn - topic.md`.
 - `internal/console`'s tests run in parallel. Every top-level test starts with
   `t.Parallel()`, or, if it (or a helper it calls) changes what the whole process
   shares (`t.Chdir`, `t.Setenv`, gopackages' `settings.Set`/`Delete`,
-  `withSettings`, `setSetting`, SET PROMPT or SET EDITOR in a procedure), with
+  `withSettings`, `setSetting`, SET PROMPT/PERMANENT or SET EDITOR in a procedure), with
   `if testproc.Isolate(t) { return }`, which runs it in a child process of its own
   (`internal/testproc`). A long test is split into subtests that isolate themselves,
   its top level calling `testproc.Parallel(t)` (the corpora run in shards of 16). A

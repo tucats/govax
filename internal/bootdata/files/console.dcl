@@ -2538,6 +2538,9 @@ grammar console
         parameter   text                -
                     /type=$string               -
                     /prompt="Prompt"
+        ! /PERMANENT, govax's own: the configuration's vax.console.prompt
+        ! too, with SYSPRV (dclshell/prompt.go).
+        qualifier   permanent
 
     ! SET COMMAND [file[,...]] (docs/planning/PHASE-142 - DCL API
     ! support.md): adds the verbs of command definition files to the

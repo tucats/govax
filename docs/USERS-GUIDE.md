@@ -1369,7 +1369,7 @@ written is mounted read-only.
 | Key | Meaning | Default |
 | --- | --- | --- |
 | `vax.startup.procedure` | A DCL procedure to run after STARTUP.COM each time govax starts. It can be a volume file (`DUA1:[WORK]LOGIN.COM`) or a host file. If the file doesn't exist, govax continues without it. | none |
-| `vax.console.prompt` | The prompt string. `SET PROMPT` changes the prompt and saves it in this key. | `$ ` |
+| `vax.console.prompt` | The console's prompt string. `SET PROMPT/PERMANENT` changes the prompt and saves it in this key; it requires `SYSPRV`. | `$ ` |
 | `vax.console.lines` | The screen height that `TYPE/PAGE` uses when it can't get the height from the terminal. | 24 |
 | `vax.console.exit` | Whether `EXIT` at the console prompt, with no procedure running, ends govax. When false, only `LOGOUT` and Ctrl/Y end govax. | true |
 | `vax.console.history` | Whether the command histories for the prompts are kept in each account's login directory (`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, `_DEBUG.DAT`, `_ASM.DAT`, readable only by the account) instead of in host files in `~/.govax`. See [Your first session](#your-first-session) for details. | false |
@@ -4953,7 +4953,7 @@ to change how the machine is configured.
 | `SET WORKING_SET [/LIMIT=n] [/QUOTA=n] [/EXTENT=n]` | Change the working set values of your process. |
 | `SET QUANTUM n` | Set the number of instructions between clock ticks in instruction-count mode. |
 | `SET RADIX DECIMAL\|HEXADECIMAL` | Set the console radix for `PRINT` and machine expressions (the default is hexadecimal). |
-| `SET PROMPT="text"` | Change the prompt and save it in the configuration. |
+| `SET PROMPT="text" [/PERMANENT]` | Change the prompt of your process. With `/PERMANENT`, a govax qualifier that requires `SYSPRV`, also save it in the configuration (`vax.console.prompt`), so that the console starts with it later. |
 | `SET DEBUG [NO]switch` | Set the internal tracing switches. |
 | `PRINT item[,...]` | Display quoted text and machine expressions, with numbers in the console radix (`PRINT "Base: ", 200+10`). A name is first looked up as a DCL symbol, and its value is used if it is an integer or a string that contains a number (`COUNT = 5`, then `PRINT COUNT+1`). Otherwise the name is looked up as a machine symbol. To display DCL string values, use `WRITE SYS$OUTPUT`. |
 | `TIME command` | Run a command and report how long it took. |
@@ -5672,7 +5672,9 @@ it behaves as VMS does in most cases. Be aware of the following
 differences:
 
 - The default prompt is `$`. You can change it with `SET PROMPT` or
-  `vax.console.prompt`. The prompt of a subprocess is also `$`.
+  `vax.console.prompt`. `SET PROMPT` changes only your process's prompt
+  unless you specify `/PERMANENT`. The prompt of a subprocess is also
+  `$`.
 - At the terminal, `EXIT` ends govax, in the same way that `LOGOUT`
   ends a VMS session. `LOGOUT` also ends govax. To prevent `EXIT` from
   ending govax, set the configuration key `vax.console.exit` to

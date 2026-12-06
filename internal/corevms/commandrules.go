@@ -18,6 +18,7 @@ var commandRules = map[string]*PrivilegeRule{
 	"DEFINE_DEVICE_MD":     ruleDefineRAMDisk,
 	"HOST_FILE":            ruleHostFile,
 	"F$CONFIG":             ruleFConfig,
+	"SET PROMPT/PERMANENT": rulePermanentPrompt,
 }
 
 // CommandPrivilege is the gate for one of govax's own DCL commands (a

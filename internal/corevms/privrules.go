@@ -293,6 +293,11 @@ var (
 	// the security review's question).
 	ruleFConfig = newRule("F$CONFIG: read govax's configuration", "SYSPRV", "Phase 147, the security review")
 
+	// SET PROMPT/PERMANENT, govax's own qualifier, which writes the
+	// prompt into govax's configuration, the host user's profile: SYSPRV,
+	// in a single-user session too (the author's request, Phase 148).
+	rulePermanentPrompt = newRule("SET PROMPT/PERMANENT: change govax's configuration", "SYSPRV", "Phase 148, the author's request")
+
 	// Queues (docs/planning/PHASE-98 - batch queues.md, Decision 8): an
 	// operator has every access to every queue and every job, over its
 	// protection (the Guide to System Security, 4.6.3; the probe's

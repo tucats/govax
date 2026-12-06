@@ -52,6 +52,11 @@ type Interpreter struct {
 	OffloadAlways bool
 	OffloadGate   func()
 
+	// homePrompt is process 1's own prompt, set by SET PROMPT without
+	// /PERMANENT (prompt.go); "" for the configured one. A subprocess's
+	// or a session's DCL keeps its own on its CLI.
+	homePrompt string
+
 	// hostJobs are the SPAWN/HOST/NOWAIT programs not yet finished up
 	// (spawnhost.go), whichever process's DCL started them.
 	hostJobs []*hostJob

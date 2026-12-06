@@ -473,8 +473,11 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 	// SET RESTART_VALUE=string: BATCH$RESTART for a batch job's restart
 	// (docs/planning/PHASE-98 - batch queues.md, subtask 10).
 	g.Bind("SET_RESTART_VALUE", func(r *dcl.Result) error { return c.setRestartValue(r.String("TEXT")) })
-	// SET PROMPT="text" changes the console's prompt.
-	g.Bind("SET_PROMPT", func(r *dcl.Result) error { return c.SetPrompt(r.String("TEXT")) })
+	// SET PROMPT="text" changes the process's prompt; /PERMANENT, the
+	// configuration's too.
+	g.Bind("SET_PROMPT", func(r *dcl.Result) error {
+		return c.SetPromptCommand(r.String("TEXT"), r.Present("PERMANENT") && !r.Negated("PERMANENT"))
+	})
 }
 
 // isDecimalDigit reports whether ch is a decimal digit.

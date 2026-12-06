@@ -247,8 +247,9 @@
                                      is no error.
 
        vax.console.prompt            The console's prompt.  The default
-                                     is "$". The DCL command SET PROMPT
-                                     also changes this configuration value.
+                                     is "$". The DCL command SET
+                                     PROMPT/PERMANENT, with SYSPRV, also
+                                     changes this configuration value.
 
        vax.console.lines             The screen's height in lines for
                                      TYPE/PAGE, used when the terminal's
