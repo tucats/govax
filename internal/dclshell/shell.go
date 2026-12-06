@@ -80,6 +80,12 @@ type Shell struct {
 	sliceStart  time.Time
 	yieldPoints int
 
+	// verbose is SET VERBOSE's for a session of a multiuser system, its
+	// own (operator.go); verboseSet says it has one yet. Process 1's DCL,
+	// and every DCL of a single-user govax, use the Machine's.
+	verbose    bool
+	verboseSet bool
+
 	// recall is the session's recall buffer (recall.go): nil until first
 	// used, unless the console gave process 1 its own. recalled is the
 	// command RECALL put back to be the next command line ("" for none),

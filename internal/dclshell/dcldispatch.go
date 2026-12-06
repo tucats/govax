@@ -213,6 +213,13 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 		}
 	}
 
+	// In a multiuser system a few commands are the operator's (operator.go).
+	if name, ok := operatorCommands[r.Active]; system && ok {
+		if err := c.OperatorOnly(name); err != nil {
+			return err
+		}
+	}
+
 	// At the Ctrl/Y level, a command that runs an image ends the
 	// interrupted procedure first (dclcontroly.go).
 	if err := c.leaveControlY(dclOwn); err != nil {

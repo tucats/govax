@@ -27,8 +27,14 @@ func (d *Dispatcher) bindConsoleCommands() {
 		return d.Console.Time(r.String("COMMAND"), d.Dispatch)
 	})
 
+	// PRINT is silent with SET NOVERBOSE: the machine's, or in a session
+	// of a multiuser system, the session's own.
 	g.Bind(printTOKEN, func(r *dcl.Result) error {
-		return d.Console.Print(r.List("ITEMS"))
+		if !d.Console.CommandVerbose() {
+			return nil
+		}
+
+		return d.Console.PrintItems(r.List("ITEMS"))
 	})
 
 	g.Bind(helpTOKEN, func(r *dcl.Result) error {

@@ -20,7 +20,7 @@ func (c *Console) cmd() *dclcmd.Context {
 		SharePrefix:      c.SharePrefix,
 		ShimLinks:        machine.ShimTable,
 		ScreenSize:       c.screenSize(),
-		Verbose:          c.Verbose,
+		Verbose:          c.CommandVerbose(),
 		Running:          c.Running,
 		SetStatus:        func(status uint32) { c.SetCommandStatus(status, nil) },
 		ReadReply:        c.ReadReply,

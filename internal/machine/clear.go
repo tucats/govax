@@ -21,6 +21,12 @@ func (m *Machine) Print(items []string) error {
 		return nil
 	}
 
+	return m.PrintItems(items)
+}
+
+// PrintItems is PRINT's output, whatever the machine's SET VERBOSE: the
+// console asks a session's own first (dclshell's CommandVerbose).
+func (m *Machine) PrintItems(items []string) error {
 	ev := m.Evaluator()
 	ev.Names = m.Hooks.DCLSymbol
 

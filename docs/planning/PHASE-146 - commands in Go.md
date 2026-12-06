@@ -583,7 +583,7 @@ with the docs it touches.
    session's terminal; `LendTerminal` only at the console. (done 2026-12-06)
 6. **The audit's gates** (D.7, D.8). The operator's commands and their
    message; SET VERBOSE per session; a test of each gate for the
-   operator and for an ordinary user.
+   operator and for an ordinary user. (done 2026-12-06)
 7. **The host** (D.6). The forced gate; EDIT's gate; the remote refusals.
 8. **SPAWN/HOST programs** (D.9). Jobs with owners, each DCL polling
    its own; no host output through process 1's Shell in the loop;
@@ -632,7 +632,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 5 are done (2026-12-06). Next: subtask 6, the audit's gates.
+Subtasks 1 to 6 are done (2026-12-06). Next: subtask 7, the host.
 
 Found in subtask 3, for later:
 
@@ -773,3 +773,23 @@ Follow-ups outside this phase, from A.8:
   SET TERMINAL/PAGE=5 sees four lines and the prompt per screen and the whole
   file after two Returns; a Ctrl/Z at the first prompt ends the display. Both
   fail without the change. Every other test is unchanged.
+- **2026-12-06** — Subtask 6, the audit's gates (`dclshell/operator.go`). In a
+  multiuser system SET DEBUG (and SET DBG), PRINT (and ECHO), SET RADIX, and
+  SET EDITOR are the operator's: DCL's dispatch refuses them, after the parse,
+  in every session but the console session (`Environment.IsConsoleSession`;
+  only it, per the review, not its subprocesses), with
+  `%VAX-E-NOTOPER, !AS is the operator's: give it at the console`
+  (`VAX_NOTOPER`, govax's own). Process 1's DCL and every DCL of a
+  single-user govax are the operator's. `VAX_NOTREMOTE`, subtask 7's, was
+  added with it. SET VERBOSE is each session's own in a multiuser system
+  (`Shell.verbose`, starting as the machine's): `CommandVerbose` gives
+  MOUNT's `Context.Verbose` and PRINT its setting, PRINT now asking it before
+  `Machine.PrintItems` (the old `Print`, ungated) rather than reading
+  `Machine.Verbose` itself. The machine's flag stays for what is the
+  machine's (a HALT's message, the assembler's), which the operator's session
+  no longer changes in a multiuser system. Tests
+  (`multitest/operator_test.go`): each operator's command is refused for
+  ALICE with its name and allowed to the operator, the open commands working
+  for both; ALICE's SET NOVERBOSE leaves the operator's PRINT printing and the
+  operator's own silences it. Both fail without the gate. Every other test is
+  unchanged.

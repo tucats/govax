@@ -28,6 +28,11 @@ func (d *Dispatcher) bindSetCommands() {
 	g.Bind("SET_DEBUG", func(r *dcl.Result) error { return c.SetDebug(r.List("FLAGS")) })
 
 	g.Bind("SET_VERBOSE", func(r *dcl.Result) error {
+		// A session of a multiuser system has its own.
+		if c.SetSessionVerbose(!r.Negated("WHAT")) {
+			return nil
+		}
+
 		if r.Negated("WHAT") {
 			return c.SetNoVerbose()
 		}

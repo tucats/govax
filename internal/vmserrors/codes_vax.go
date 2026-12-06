@@ -161,6 +161,12 @@ const (
 	// The console: a command a multiuser system refuses (docs/planning/
 	// PHASE-145 - the system loop.md, Decision 6).
 	vaxNotMulti
+
+	// The console: a command only the operator may give, and one a remote
+	// terminal can't run (docs/planning/PHASE-146 - commands in Go.md,
+	// Decisions 6 and 7).
+	vaxNotOper
+	vaxNotRemote
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -389,6 +395,15 @@ const (
 	// the system again, typed in any session of a multiuser system: it
 	// would stop every other user, or delete them.
 	VAX_NOTMULTI = VAXFacility<<FacilityPosition | vaxNotMulti<<MessagePosition | StatusError
+
+	// VAX_NOTOPER is a command only the operator, at the console, may give
+	// in a multiuser system, typed in another session: it changes govax
+	// itself, or shows what is every user's.
+	VAX_NOTOPER = VAXFacility<<FacilityPosition | vaxNotOper<<MessagePosition | StatusError
+
+	// VAX_NOTREMOTE is a command that runs a host program at the host's
+	// terminal, typed at a terminal that isn't the console.
+	VAX_NOTREMOTE = VAXFacility<<FacilityPosition | vaxNotRemote<<MessagePosition | StatusError
 )
 
 func init() {
@@ -513,6 +528,8 @@ func init() {
 	DefineMessage(VAX_DATALSTSYN, VAXFacility, "DATALSTSYN", "Data list syntax error")
 	DefineMessage(VAX_ADRLSTSYNX, VAXFacility, "ADRLSTSYNX", "Address list syntax error")
 	DefineMessage(VAX_NOTMULTI, VAXFacility, "NOTMULTI", "!S is not available in multiuser mode")
+	DefineMessage(VAX_NOTOPER, VAXFacility, "NOTOPER", "!S is the operator's: give it at the console")
+	DefineMessage(VAX_NOTREMOTE, VAXFacility, "NOTREMOTE", "!S is not available on a remote terminal")
 	DefineMessage(VAX_ALLOCVAX, VAXFacility, "ALLOCVAX", "Allocating initial VAX")
 	DefineMessage(VAX_READLINE, VAXFacility, "READLINE", "Initializing readline")
 }
