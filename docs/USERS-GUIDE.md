@@ -1761,9 +1761,11 @@ $ COPY BIG.DAT MDA1:[TEMP]
   the volume, and it has no volume protection, so the protection of
   each directory controls access. Who can reach the volume depends on
   how it is mounted ([MOUNT and DISMOUNT](#mount-and-dismount)): on a
-  multiuser system, a plain `MOUNT` makes it private to your job. The label comes from the `MOUNT`
-  command, or from the `/VOLNAME` qualifier of `DEFINE/DEVICE`, or
-  defaults to the device name. The `/CLUSTER` qualifier of
+  multiuser system, a plain `MOUNT` makes it private to your job. The
+  label comes from the `MOUNT` command, or from the `/VOLNAME` qualifier
+  of `DEFINE/DEVICE`, or defaults to the device name. It must be 1 to 12
+  letters, digits, dollar signs, underscores, or hyphens
+  (`%VAX-E-RAMLABEL`), so don't type a colon after it. The `/CLUSTER` qualifier of
   `DEFINE/DEVICE` sets the cluster size. The first mount can't specify
   `/NOWRITE`.
 - `DISMOUNT` preserves the contents of the disk, and the next `MOUNT`

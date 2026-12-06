@@ -952,3 +952,16 @@ Open, for a later phase:
   example found a user's RAM disk's DEALLOCATE refused with
   `%SYSTEM-F-NOPRIV` (its allocation is in kernel mode, Decision 10),
   which the guide states as "remains allocated after DISMOUNT".
+- **2026-12-06** — The author's hands-on check, first pass, two
+  findings. JONES's `MOUNT/SHARE MDA2: project:` was `%MOUNT-F-DEVMOUNT`:
+  the colon makes `PROJECT:` another label (the Dictionary's format
+  gives the label no colon, and VMS 7.1 answered a wrong label so,
+  J13); right as it is. But a RAM disk's first mount took `OTHER:` as a
+  new volume's label, and defined `DISK$OTHER:`: now such a label is
+  `%VAX-E-RAMLABEL`, which asks for 1 to 12 letters, digits, `$`, `_`, or
+  `-` (govax's choice; `validVolumeLabel`, `TestRAMDisk`). And JONES
+  [300,301] listing `MDA5:[000000]` of SMITH's group volume was
+  `-RMS-E-PRV`: a new volume's MFD is (RWED,RWED,RE,E), so another
+  group's user may look up names in it but not list it, as VMS's
+  INITIALIZE leaves it; the checklist was wrong, not govax. The author
+  restarts the check on a fresh system with the corrected checklist.
