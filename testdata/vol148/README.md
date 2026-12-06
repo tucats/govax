@@ -112,8 +112,8 @@ of the group and system volumes (it would dismount them for everyone).
 
 6. **At the terminal**, after the run, type each command:
 
-       $ MOUNT DUA2: V148A
-       $ MOUNT/SHARE DUA3: V148B
+       $ MOUNT/NOASSIST DUA2: V148A
+       $ MOUNT/NOASSIST/SHARE DUA3: V148B
        $ SHOW DEVICE D
        $ SHOW LOGICAL DISK$*
        $ LOGOUT
@@ -144,11 +144,18 @@ of the group and system volumes (it would dismount them for everyone).
        mkdir -p testdata/vol148/vax
        go run ./cmd/govax --profile tbprobe --system-file none console < testdata/vol148/copyout.cmd
 
+Every MOUNT in the probe is `/NOASSIST`. VMS's default, `/ASSIST`, makes
+a mount that fails ask the operator (an OPCOM request, `%MOUNT-I-OPRQST`)
+and wait for a reply, and the console, the only operator terminal, is the
+one running the probe: the first run of 2026-12-06 stopped that way at
+case M04. Ctrl/Y ends such a wait, and the procedure with it.
+
 If a run stops partway, put things back before running it again: `STOP
 VOL148_S1` and `STOP VOL148_S2` if SHOW SYSTEM lists them; `DELETE/ENTRY`
 any job named `VOL148_B1` or `VOL148_B2` that SHOW QUEUE SYS$BATCH lists;
-then `DISMOUNT DUA2:` and `DISMOUNT DUA3:` if SHOW DEVICE shows them
-mounted, and `DEALLOCATE/ALL`. The run deletes the batch logs it finds
+then `DISMOUNT DUA2:` and `DISMOUNT DUA3:` while SHOW DEVICE shows them
+mounted (a shared volume mounted twice by the job needs two), and
+`DEALLOCATE/ALL`. The run deletes the batch logs it finds
 before it submits each job again.
 
 ## The rehearsal

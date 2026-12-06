@@ -84,6 +84,16 @@
    volume.  See DEFINE /DEVICE.
 
 2 Qualifiers
+/ASSIST
+
+   /ASSIST (the default)
+   /NOASSIST
+
+   On VMS, /ASSIST has a mount that fails ask an operator for help, and
+   wait for the reply.  govax never asks: a mount that fails reports its
+   error at once, and both forms are accepted, to change nothing.  Use
+   /NOASSIST in a procedure meant for VMS too, so that VMS doesn't wait.
+
 /GROUP
 
    Makes the volume known to every process of your UIC group.  Needs

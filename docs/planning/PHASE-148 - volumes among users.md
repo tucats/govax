@@ -740,3 +740,14 @@ what it settles, then subtask 12, the documents.
   `%SYSTEM-F-DEVNOTMOUNT` (a defect since Phase 23). The README lists
   what govax lacks for the replay: `F$GETDVI`'s TRANSCNT and LOGVOLNAM,
   DISMOUNT/ABORT, and `F$MESSAGE` of two govax-own statuses.
+- **2026-12-06** — The probe's first VAX run stopped at case M04: VMS's
+  MOUNT defaults to `/ASSIST`, so the refused second mount of the
+  private volume sent an OPCOM request (`%MOUNT-I-OPRQST, device
+  _SIMVAX$DUA2: is not available for mounting`) and waited for the
+  operator, who was the console running the probe. Every MOUNT in the
+  probe is now `/NOASSIST`, and govax's MOUNT accepts `/ASSIST` and
+  `/NOASSIST`, changing nothing (it never asks an operator; HELP MOUNT
+  says so). Before it stopped, the run answered M01 to M03: case M03,
+  a second MOUNT/SHARE by the job that has the volume mounted,
+  *succeeded* on VMS (`%MOUNT-I-MOUNTED` again), where govax says
+  `%SYSTEM-F-DEVMOUNT`: for the replay to settle with the full log.

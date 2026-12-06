@@ -508,6 +508,10 @@ grammar console
         qualifier   group
         qualifier   share
         disallow    any2(system, group, share)
+        ! /ASSIST (VMS's default) asks an operator to help a mount that
+        ! fails; govax never does, so /ASSIST and /NOASSIST are accepted
+        ! and change nothing: a failed mount always returns its error.
+        qualifier   assist
 
     ! ALLOCATE and DEALLOCATE (Phase 148, Decision 8): a device reserved
     ! for the process. DEVICE is a list of names to try in turn.
