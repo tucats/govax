@@ -69,6 +69,14 @@ var interactiveRights = []security.Identifier{
 	{Value: vmsdef.Symbols["KGB$K_LOCAL_ID"]},
 }
 
+// remoteRights are the rights an interactive login over the network
+// holds: INTERACTIVE and REMOTE (the Guide to System Security's
+// environmental identifiers).
+var remoteRights = []security.Identifier{
+	{Value: vmsdef.Symbols["KGB$K_INTERACTIVE_ID"]},
+	{Value: vmsdef.Symbols["KGB$K_REMOTE_ID"]},
+}
+
 // batchRights are the rights a batch job's login holds: BATCH alone (the
 // probe's batch jobs, docs/planning/PHASE-95 - authentication.md, A.5).
 var batchRights = []security.Identifier{

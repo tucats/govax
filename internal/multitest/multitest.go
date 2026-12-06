@@ -59,6 +59,10 @@ type Options struct {
 	// account; SYSTEM's stays as it is.
 	Homes bool
 
+	// Local makes the logins local ones, as at a terminal of the
+	// machine's own; by default they are remote, as an SSH login's.
+	Local bool
+
 	// Settings are configuration keys and their values, set for the
 	// test (and restored after it) before the console boots.
 	Settings map[string]string
@@ -82,6 +86,10 @@ type System struct {
 
 	lines  []*Line
 	budget time.Duration
+
+	// class is the logins' class: remote, as a virtual line's is, unless
+	// Options.Local.
+	class corevms.JobClass
 }
 
 // New boots a System: settings applied, the console on OPA0 with the
@@ -138,7 +146,10 @@ func New(t testing.TB, opts Options) *System {
 		}
 	}
 
-	sys := &System{t: t, C: c, D: d, Out: &out}
+	sys := &System{t: t, C: c, D: d, Out: &out, class: corevms.JobRemote}
+	if opts.Local {
+		sys.class = corevms.JobLocal
+	}
 
 	if opts.Homes {
 		sys.makeHomes(opts.Accounts)
@@ -273,7 +284,7 @@ func (s *System) Login(username string) (*Line, error) {
 
 	vl := corevms.NewDrivenVirtualLine("VT100", 80, 24)
 
-	env, err := sys.StartInteractive(vl, login)
+	env, err := sys.StartInteractive(vl, login, s.class)
 	if err != nil {
 		return nil, err
 	}

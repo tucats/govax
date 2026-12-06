@@ -24,6 +24,7 @@ var (
 	jpiDetached    = vmsdef.Symbols["JPI$K_DETACHED"]
 	jpiOther       = vmsdef.Symbols["JPI$K_OTHER"]
 	jpiBatch       = vmsdef.Symbols["JPI$K_BATCH"]
+	jpiRemote      = vmsdef.Symbols["JPI$K_REMOTE"]
 )
 
 // Wildcard $GETJPI contexts, the longword at pidadr. VMS starts a
@@ -151,36 +152,46 @@ func (env *Environment) SetImageName(name string) {
 	env.Process.ImageName = name
 }
 
-// inConsoleJob reports whether the process belongs to process 1's job,
-// the console's: the only job that is a login (a local interactive one).
-// A job $CREPRC made is detached, and so are its subprocesses.
-func (env *Environment) inConsoleJob() bool {
-	return env.Process.Job.MasterPID&pidIndexMask == 1
-}
-
-// jobType is JPI$_JOBTYPE: LOCAL for the console's job, DETACHED for
-// any other (unconfirmed against VMS for subprocesses).
-func (env *Environment) jobType() uint32 {
-	if env.Process.CreateFlags&prcBATCH != 0 {
-		return jpiBatch
+// jobClass is the class of the process's job (JobClass): its own, or,
+// for a job no login made, local for process 1's job, the console's,
+// and detached for any other.
+func (env *Environment) jobClass() JobClass {
+	j := env.Process.Job
+	if j == nil {
+		return JobDetached
 	}
 
-	if env.inConsoleJob() {
+	if j.Class == JobDetached && j.MasterPID&pidIndexMask == 1 {
+		return JobLocal
+	}
+
+	return j.Class
+}
+
+// jobType is JPI$_JOBTYPE, by the job's class: LOCAL (3), REMOTE (5),
+// BATCH (2), or DETACHED (0), as VMS 7.1 reported them (testdata/usr144's
+// cases J01, S03, S04). A subprocess's is its master's.
+func (env *Environment) jobType() uint32 {
+	switch env.jobClass() {
+	case JobLocal:
 		return jpiLocal
+	case JobRemote:
+		return jpiRemote
+	case JobBatch:
+		return jpiBatch
 	}
 
 	return jpiDetached
 }
 
-// jobMode is JPI$_MODE: INTERACTIVE for the console's job, OTHER for
-// any other.
+// jobMode is JPI$_MODE, by the job's class: INTERACTIVE for a local or
+// remote login, BATCH for a batch job, OTHER for any other.
 func (env *Environment) jobMode() uint32 {
-	if env.Process.CreateFlags&prcBATCH != 0 {
-		return jpiBatch
-	}
-
-	if env.inConsoleJob() {
+	switch env.jobClass() {
+	case JobLocal, JobRemote:
 		return jpiInteractive
+	case JobBatch:
+		return jpiBatch
 	}
 
 	return jpiOther

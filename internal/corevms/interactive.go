@@ -208,11 +208,13 @@ func (sys *System) checkLimits(l *Login) error {
 }
 
 // StartInteractive logs l in at a terminal on line (see this file's
-// opening comment). It returns the new process, or the refusal: a
+// opening comment), as a login of class, JobLocal or JobRemote: its
+// rights are INTERACTIVE and LOCAL or REMOTE, and its job's mode and
+// type follow (Decision 9). It returns the new process, or the refusal: a
 // LoginError, or $CREPRC's status as a vmserrors.VMSError (SS$_NOSLOT
 // for a process table or S0 pool that is full). A refused login makes
 // nothing; the caller tells the line and hangs it up.
-func (sys *System) StartInteractive(line Line, l *Login) (*Environment, error) {
+func (sys *System) StartInteractive(line Line, l *Login, class JobClass) (*Environment, error) {
 	jc := sys.jobController()
 	if jc == nil {
 		return nil, vmserrors.ConditionError{Status: ssNoSlot, Text: "SYSTEM-F-NOSLOT, no PCB available"}
@@ -245,6 +247,11 @@ func (sys *System) StartInteractive(line Line, l *Login) (*Environment, error) {
 		name = device
 	}
 
+	// The login's class decides its rights (LogIn) and its job's mode.
+	login := *l
+	login.Interactive, login.Remote = true, class == JobRemote
+	l = &login
+
 	child, st := jc.startLogin(CreateRequest{
 		Image: "LOGINOUT", Input: device, Output: device, Error: device,
 		Name: name, UIC: uint32(l.Record.UIC), Flags: prcINTER,
@@ -261,6 +268,7 @@ func (sys *System) StartInteractive(line Line, l *Login) (*Environment, error) {
 	}
 
 	child.session = t
+	child.Process.Job.Class = class
 
 	r := l.Record
 	child.Startup.CLI = &CLIStartup{Login: true, Interactive: &InteractiveLogin{

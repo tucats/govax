@@ -159,6 +159,10 @@ func (env *Environment) Spawn(req SpawnRequest) (*Environment, uint32) {
 
 	child.Startup.CLI = &CLIStartup{Command: req.Command, Prompt: req.Prompt}
 
+	// A spawned subprocess's CREPRC_FLAGS are PRC$M_CLISPEC, as VMS 7.1
+	// reported (testdata/usr144's case S03).
+	child.Process.CreateFlags = prcCLISPEC
+
 	// A spawned subprocess shares its creator's terminal, where a process
 	// $CREPRC makes has none (unconfirmed: VMS 7.1's SHOW PROCESS of a
 	// spawned one wasn't probed).

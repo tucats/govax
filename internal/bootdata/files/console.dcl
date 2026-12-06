@@ -2351,7 +2351,9 @@ grammar console
     ! [/IDENTIFICATION=pid] /PRIORITY=n, /SUSPEND, /RESUME: another
     ! process changed as $SETPRI, $SUSPND, and $RESUME change it, by their
     ! rule, GROUP or WORLD (internal/dclcmd/setprocess.go,
-    ! docs/planning/PHASE-94 - privileges.md, subtask 8).
+    ! docs/planning/PHASE-94 - privileges.md, subtask 8). SET
+    ! PROCESS/NAME=name: the process's own name, as $SETPRN gives it
+    ! (docs/planning/PHASE-144 - interactive processes.md, Decision 10).
     syntax set_process
         parameter   process_name            -
                     /type=$string
@@ -2363,6 +2365,8 @@ grammar console
                     /type=$integer
         qualifier   suspend/nonegatable
         qualifier   resume/nonegatable
+        qualifier   name/nonegatable        -
+                    /type=$string
         disallow    suspend and resume
 
     ! SET TERMINAL [device]: the terminal's characteristics the qualifiers

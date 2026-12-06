@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/corevms"
+	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -54,6 +55,10 @@ func (c *Context) ShowProcess(name, pid string, show ProcessSections) error {
 	}
 
 	lines := env.ProcessReport(hostNode(), env != c.RTL)
+	if !show.Privileges && !show.Rights && !show.Quotas {
+		lines = append(lines, c.allocatedDevices(env)...)
+	}
+
 	if show.Privileges || show.Rights || show.Quotas {
 		lines = lines[:processHeadingLines:processHeadingLines]
 
@@ -74,6 +79,49 @@ func (c *Context) ShowProcess(name, pid string, show ProcessSections) error {
 	}
 
 	return nil
+}
+
+// allocatedDevices are SHOW PROCESS's "Devices allocated" lines for env,
+// after a blank line, or none: each device env owns, allocated to it or a
+// terminal whose owner it is (a session's unit, the console), by its full
+// name, as VMS 7.1 listed its console and a mounted disk
+// (testdata/usr144):
+//
+//	Devices allocated:  SIMVAX$DUA1:
+//	                    SIMVAX$OPA0:
+//
+// VMS went on to list the process's mounted volumes ("Devices mounted:");
+// govax doesn't (unconfirmed which mounts VMS counts).
+func (c *Context) allocatedDevices(env *corevms.Environment) []string {
+	if c.Devices == nil {
+		return nil
+	}
+
+	node := strings.ToUpper(c.RTL.NodeName)
+	if node == "" {
+		node = strings.ToUpper(hostNode())
+	}
+
+	var lines []string
+
+	for _, d := range c.Devices.Sorted() {
+		if d.PID != env.Process.PID || (!d.Allocated() && d.DevClass != iodev.DeviceClassTT) {
+			continue
+		}
+
+		label := "Devices allocated:  "
+		if len(lines) > 0 {
+			label = strings.Repeat(" ", len(label))
+		}
+
+		lines = append(lines, label+node+"$"+d.Name+":")
+	}
+
+	if lines == nil {
+		return nil
+	}
+
+	return append([]string{""}, lines...)
 }
 
 // ProcessSections are SHOW PROCESS's qualifiers that choose its report's

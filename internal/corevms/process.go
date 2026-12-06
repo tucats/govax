@@ -562,17 +562,29 @@ func serviceSysSetprn(env *Environment, argv []uint32) (uint32, error) {
 		return ssAccVio, nil
 	}
 
-	if !ok || name == "" {
+	if !ok {
 		return ssIvLogNam, nil
 	}
 
+	return env.SetProcessName(name), nil
+}
+
+// SetProcessName gives the process the name name, $SETPRN's rule: 1 to 15
+// characters (SS$_IVLOGNAM otherwise), not another process's in its UIC
+// group (SS$_DUPLNAM). SET PROCESS/NAME is this, and so is $SETPRN with
+// a name. It returns SS$_NORMAL or the refusal, the name unchanged.
+func (env *Environment) SetProcessName(name string) uint32 {
+	if name == "" || len(name) > maxProcessNameLength {
+		return ssIvLogNam
+	}
+
 	if other, found := env.FindProcessName(env.Process.UICGroup(), name); found && other != env {
-		return ssDuplNam, nil
+		return ssDuplNam
 	}
 
 	env.Process.Name = name
 
-	return ssNormal, nil
+	return ssNormal
 }
 
 // serviceSysSetpri is SYS$SETPRI:

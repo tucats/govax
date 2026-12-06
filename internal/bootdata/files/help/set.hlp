@@ -607,7 +607,7 @@
 
 2 PROCESS
 
-   Changes a process: the current process's privileges, or the
+   Changes a process: the current process's privileges or name, or the
    priority of a process, the current one or another, or suspends or
    resumes another process.
 
@@ -648,6 +648,27 @@
    The process to change, by its PID, in hexadecimal, as SHOW SYSTEM
    shows it.  It overrides the process-name parameter.
 
+/NAME
+
+      /NAME=string
+
+   Gives the current process a new name, of 1 to 15 characters, which
+   SHOW SYSTEM, SHOW USERS, and F$GETJPI's PRCNAM then show.  A name not
+   in quotation marks is made upper case; one in quotation marks keeps
+   its case and may hold spaces.  No other process in the current
+   process's UIC group may have the name already:
+
+     %SET-E-NOTSET, error modifying process name
+     -SYSTEM-F-DUPLNAM, duplicate name
+
+   An empty name, or one over 15 characters, is refused with
+   -SYSTEM-F-IVLOGNAM.  Only the current process may be renamed: with a
+   process-name or /IDENTIFICATION, the command says
+
+     %SET-F-OWNPROC, the NAME qualifier is only valid for your own process
+
+   A login procedure often names its process, as in the third example.
+
 /PRIORITY
 
       /PRIORITY=n
@@ -684,6 +705,13 @@
    2.$ SET PROCESS/PRIORITY=3/IDENTIFICATION=00000302
 
      Lowers process 00000302's base priority to 3.
+
+   3.$ SET PROCESS/NAME='F$EDIT(F$GETJPI("","USERNAME"),"TRIM")'_'F$GETJPI("","TERMINAL")'
+
+     In a LOGIN.COM, names the process for its user and terminal (ALICE
+     at TTA1: becomes "ALICE_TTA1:"; F$EDIT trims the spaces that pad
+     the username to 12 characters), so that SHOW USERS and SHOW SYSTEM
+     tell one session from another.
 
 2 PROMPT
 

@@ -61,7 +61,27 @@ type Job struct {
 	// processes. A Terminal finds it through the job that owns it
 	// (Terminal.Attached).
 	holder *Environment
+
+	// Class is the kind of login the job is (JobClass): what its
+	// processes' JPI$_MODE and JPI$_JOBTYPE say, a subprocess's being its
+	// master's.
+	Class JobClass
 }
+
+// JobClass is the kind of login a job is (docs/planning/PHASE-144 -
+// interactive processes.md, Decision 9). The zero class is a job no
+// login made, a detached process's ($CREPRC's), which is OTHER and
+// DETACHED, but for process 1's job, the console's, which is a local
+// login.
+type JobClass int
+
+// The job classes.
+const (
+	JobDetached JobClass = iota
+	JobLocal             // at a local terminal: the console's
+	JobRemote            // at a terminal over the network: a virtual line, SSH
+	JobBatch             // a batch job
+)
 
 // PooledQuotas are the limits a job's processes share, as $CREPRC's
 // quota list names them (the PQL$_ codes). Each is a count of the

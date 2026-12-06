@@ -776,7 +776,7 @@ hands-on checks.
     (D.9, D.10). The class on `Login` and the job; rights, JPI$_MODE,
     F$MODE, JPI$_JOBTYPE, `PRC$M_INTER`, JPI$_TERMINAL, and the terminal
     allocated; SET PROCESS/NAME in `console.dcl`, HELP, and a test of a
-    LOGIN.COM that renames its session.
+    LOGIN.COM that renames its session. (done 2026-12-05)
 12. **SHOW USERS** (D.14), with `/FULL`, in the probe's form, in
     `console.dcl` and HELP, held to the probe's log by an oracle test.
 13. **Documents.** VAX-VMS-INTERNALS.md (interactive jobs), USERS-GUIDE.md
@@ -842,15 +842,16 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 10 are done: the survey is reviewed, the probe has run on
+Subtasks 1 to 11 are done: the survey is reviewed, the probe has run on
 the author's VAX (A.12), `internal/multitest` logs users in at terminals
 of their own, and `StartInteractive` takes a unit, names the process,
 and shares the job controller's path with batch jobs, and a session's DCL
 starts, reads its terminal, and takes its interrupt keys as VMS's does.
 Logins are held to the limits, and a session's end frees its unit and
-hangs up its line, and a line that hangs up ends its session. Nothing
-else waits on the author but the hands-on checks. Next: subtask 11, the
-login's class, attributes, and SET PROCESS/NAME.
+hangs up its line, and a line that hangs up ends its session. A login is
+local or remote, with the rights, mode, and job type that follow, and
+SET PROCESS/NAME renames a process. Nothing else waits on the author but
+the hands-on checks. Next: subtask 12, SHOW USERS.
 
 ## Progress log
 
@@ -1042,3 +1043,22 @@ login's class, attributes, and SET PROCESS/NAME.
   `TestHangUp` (the AST's parameter, the IOSB, the master's status);
   `multitest`'s hang-up at the prompt with a subprocess, in a looping
   image, and of a suspended session.
+- **2026-12-05** — Subtask 11 done. A job has a class (`Job.Class`:
+  detached, local, remote, batch; process 1's job is local), set by
+  `StartInteractive`'s new parameter and by the batch job's start. It
+  decides JPI$_JOBTYPE (LOCAL 3, REMOTE 5, BATCH 2, DETACHED 0) and
+  JPI$_MODE, a subprocess's being its master's, and a login's rights
+  (`Login.Remote`: INTERACTIVE and REMOTE). The harness logs in remote
+  logins, or local ones with `Options.Local`. A spawned subprocess's
+  CREPRC_FLAGS are now PRC$M_CLISPEC, %X1000, as the probe's S03 found.
+  SHOW PROCESS lists "Devices allocated", each device the process owns,
+  allocated or a terminal (a session's unit, the console), by its full
+  name, as the probe's did; VMS's "Devices mounted" list is not shown
+  (logged as unconfirmed). SET PROCESS/NAME is in `console.dcl` for every
+  DCL, through `$SETPRN`'s rule, now `Environment.SetProcessName`, with
+  the probe's N cases' messages: NOTSET with DUPLNAM or IVLOGNAM, VALREQ,
+  OWNPROC with a process named; an unquoted name upper case. SET's
+  OWNPROC status value is govax's (unconfirmed; the message is VMS's).
+  HELP SET PROCESS describes /NAME, with a LOGIN.COM's example, which the
+  test runs. Tests: `multitest`'s `TestLoginClass` (remote and local,
+  with a subprocess), `TestLoginShowProcess`, `TestSetProcessName`.

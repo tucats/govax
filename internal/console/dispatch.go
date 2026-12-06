@@ -270,6 +270,8 @@ func (d *Dispatcher) bindGrammar() {
 			Priority:       int(r.Int("PRIORITY")),
 			Suspend:        r.Present("SUSPEND"),
 			Resume:         r.Present("RESUME"),
+			HasNewName:     r.Present("NAME"),
+			NewName:        r.String("NAME"),
 		}
 		if r.Present("PRIVILEGES") {
 			opts.Privileges = append([]string{}, r.List("PRIVILEGES")...)

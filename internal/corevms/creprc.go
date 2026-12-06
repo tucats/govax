@@ -68,6 +68,7 @@ var (
 	prcBATCH   = vmsdef.Symbols["PRC$M_BATCH"]
 	prcNETWRK  = vmsdef.Symbols["PRC$M_NETWRK"]
 	prcDETACH  = vmsdef.Symbols["PRC$M_DETACH"]
+	prcCLISPEC = vmsdef.Symbols["PRC$M_CLISPEC"]
 )
 
 // validCreateFlags are the stsflg bits $PRCDEF defines: bits 0 through

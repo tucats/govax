@@ -24,6 +24,19 @@ import (
 //
 // (testdata/priv94's SEE sections, and round 2's PRIORITY sections).
 // /PRIVILEGES is privileges.go's, and changes only the process itself.
+//
+// /NAME=name renames the process itself, $SETPRN's rule (corevms's
+// SetProcessName): an unquoted name is upper case, a quoted one as typed.
+// VMS 7.1 said (testdata/usr144's N cases)
+//
+//	%SET-E-NOTSET, error modifying process name
+//	-SYSTEM-F-DUPLNAM, duplicate name
+//
+// for a name another process of the group has, IVLOGNAM for an empty name
+// or one over 15 characters, and of /NAME with another process named,
+// by its name or /IDENTIFICATION,
+//
+//	%SET-F-OWNPROC, the NAME qualifier is only valid for your own process
 
 // ProcessOptions are SET PROCESS's parameter and qualifiers.
 type ProcessOptions struct {
@@ -34,11 +47,17 @@ type ProcessOptions struct {
 	Priority       int      // /PRIORITY's value
 	Suspend        bool     // /SUSPEND
 	Resume         bool     // /RESUME
+	HasNewName     bool     // /NAME given
+	NewName        string   // /NAME's value
 }
 
 // setProcNotSet is SET's NOTSET condition as SET PROCESS shows it, an
 // error (unconfirmed: the value; the logs show the message).
 var setProcNotSet = setStatus("", 6, 2)
+
+// setProcOwnProc is SET's OWNPROC condition, a severe error (unconfirmed:
+// the value; the log shows the message).
+var setProcOwnProc = setStatus("", 7, 4)
 
 // SetProcess is SET PROCESS: the privileges of the process itself, then
 // the priority, suspension, or resumption of the process opts names.
@@ -49,6 +68,12 @@ func (c *Context) SetProcess(opts ProcessOptions) error {
 
 	if opts.Privileges != nil {
 		if err := c.SetProcessPrivileges(opts.Privileges); err != nil {
+			return err
+		}
+	}
+
+	if opts.HasNewName {
+		if err := c.setProcessName(opts); err != nil {
 			return err
 		}
 	}
@@ -91,6 +116,23 @@ func (c *Context) SetProcess(opts ProcessOptions) error {
 
 			return vmserrors.ConditionError{Status: setProcNotSet, Text: text}
 		}
+	}
+
+	return nil
+}
+
+// setProcessName is SET PROCESS/NAME: the process's own new name, or the
+// refusal (see this file's opening comment).
+func (c *Context) setProcessName(opts ProcessOptions) error {
+	if opts.Name != "" || opts.Identification != "" {
+		return vmserrors.ConditionError{Status: setProcOwnProc,
+			Text: "SET-F-OWNPROC, the NAME qualifier is only valid for your own process"}
+	}
+
+	if st := c.RTL.SetProcessName(opts.NewName); st&1 == 0 {
+		text := "SET-E-NOTSET, error modifying process name\n" + ConditionLine(st)
+
+		return vmserrors.ConditionError{Status: setProcNotSet, Text: text}
 	}
 
 	return nil

@@ -73,8 +73,9 @@ type Login struct {
 	Record uaf.Record
 
 	// Interactive is whether this is an interactive login (at a
-	// terminal) rather than a batch or other non-interactive one.
-	Interactive bool
+	// terminal) rather than a batch or other non-interactive one; Remote,
+	// for an interactive one, that its terminal is over the network.
+	Interactive, Remote bool
 
 	// Time is the login's time, in VMS time.
 	Time uint64
@@ -180,8 +181,12 @@ func (env *Environment) LogIn(l *Login) {
 	env.System.Sysgen.LoginQuotas(p, r.Quotas)
 
 	rights := interactiveRights
-	if !l.Interactive {
+
+	switch {
+	case !l.Interactive:
 		rights = batchRights
+	case l.Remote:
+		rights = remoteRights
 	}
 
 	p.Rights = slices.Clone(rights)
