@@ -578,7 +578,7 @@ touches.
    (done 2026-12-06)
 8. **Integration tests over the loopback** (D.12), under `-race`, each
    case listed there, the idle timeout's among them: a long command is
-   not closed, a prompt left alone is.
+   not closed, a prompt left alone is. (done 2026-12-06)
 9. **EDIT on a remote terminal** (D.10). First the spike: `hostpty`, and
    `vi` run through it on macOS and Linux. Then the relay, the offload,
    the gate, and the console's EDIT and SPAWN/HOST offloaded. If the spike
@@ -614,8 +614,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 7 are done (2026-12-06). Next: subtask 8, the integration
-tests over the loopback.
+Subtasks 1 to 8 are done (2026-12-06). Next: subtask 9, EDIT on a
+remote terminal, starting with the pseudo-terminal spike.
 
 Found, for later: CLAUDE.md says `internal/rms` is ods2's only importer,
 but `dclcmd` (CREATE, BACKUP), `anl`, `librtl`, and `tools/odscheck`
@@ -772,3 +772,19 @@ import it too.
   `TestHeadlessNeedsPort`, plus checkMultiuser's cases. USERS-GUIDE.md:
   `--headless` in the options table, "A system with no console", and the
   refusals.
+- **2026-12-06** — Subtask 8 done. `internal/sshline/integration_test.go`:
+  real clients over the loopback, logged in to a multitest system (the
+  harness keeps the console's Line, for the shutdown's operator). A wrong
+  password and an unknown user refused before any session, then a login;
+  a full system (`Limit: 1`; the console's session isn't counted, as
+  `vax.multiuser.maxusers` says) writing `%LOGIN-F-EXQUOTA` and exit
+  status 1; a connection closed during a 30-second WAIT, its session gone
+  at once; two users, BOB's command answered while ALICE's waits, neither
+  seeing the other's output; STOP/ID from the console, exit status 0;
+  keep-alives every 20 ms answered while a prompt sits, then the idle
+  timeout closing it; a shutdown with two users, one in a WAIT, each told
+  `%GOVAX-I-SHUTDOWN` and ended with status 0, with no login after; no
+  pty, a script's LF lines run without echo and LOGOUT's report sent.
+  Lines' login and welcome were TestSSHLogin's (subtask 5). Each test is
+  isolated in a process of its own; the package passes under `-race`,
+  four times over. Nothing in govax needed changing.

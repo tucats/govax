@@ -35,10 +35,11 @@ const password = "secret"
 
 // sshSystem is a booted system with an SSH server in front of it.
 type sshSystem struct {
-	t    *testing.T
-	sys  *multitest.System
-	srv  *sshline.Server
-	addr string
+	t       *testing.T
+	sys     *multitest.System
+	console *multitest.Line
+	srv     *sshline.Server
+	addr    string
 }
 
 // newSSHSystem boots a system with opts (in system mode, with alice and
@@ -54,7 +55,8 @@ func newSSHSystem(t *testing.T, opts multitest.Options, cfg sshline.Config) *ssh
 
 	// The operator's session, at the console, as a multiuser govax always
 	// has: it waits at its prompt throughout.
-	if _, err := s.LoginConsole("SYSTEM"); err != nil {
+	console, err := s.LoginConsole("SYSTEM")
+	if err != nil {
 		t.Fatal(err)
 	}
 
@@ -122,7 +124,7 @@ func newSSHSystem(t *testing.T, opts multitest.Options, cfg sshline.Config) *ssh
 		sys.CloseLogins()
 	})
 
-	return &sshSystem{t: t, sys: s, srv: srv, addr: l.Addr().String()}
+	return &sshSystem{t: t, sys: s, console: console, srv: srv, addr: l.Addr().String()}
 }
 
 // client is an SSH user: their connection, session, and what the
