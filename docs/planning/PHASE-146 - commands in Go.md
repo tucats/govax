@@ -1,7 +1,7 @@
 # Phase 146 — Multiuser: commands in Go
 
 **Status:** planned 2026-12-05. Survey done and reviewed 2026-12-06.
-Done 2026-12-06; the author's hands-on checks are pending.
+Done 2026-12-06, the author's hands-on checks passed.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -634,9 +634,8 @@ it.
 
 ## Where things stand
 
-Every subtask is done (2026-12-06). The author's check of the operator's
-commands passed; the responsiveness check found a defect, fixed the same day,
-and is to be run again (progress log).
+Every subtask is done (2026-12-06), and both of the author's hands-on checks
+have passed (progress log).
 
 Found in subtask 3, for later:
 
@@ -885,3 +884,6 @@ Follow-ups outside this phase, from A.8:
   scheduler does before each choice. `TestTypingDuringLoneCopy` (BOB types
   during ALICE's COPY, nothing else running) fails without the fix. The
   responsiveness check is to be run again.
+- **2026-12-06** — The author ran the responsiveness check again with the fix:
+  `SHOW TIME` typed during the `SPAWN/NOWAIT COPY` of 3,600 files answered at
+  once. Both hands-on checks have passed.
