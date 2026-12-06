@@ -563,7 +563,7 @@ touches.
    channels and requests, the deadline and the caps, and the import
    check. Tests with fake `Authenticate` and `Login`. (done 2026-12-06)
 3. **The host key** (D.3). Made on first use, its mode checked, the
-   fingerprint shown.
+   fingerprint shown. (done 2026-12-06)
 4. **Authentication and break-in evasion** (D.4, D.5). The two methods,
    the account checks, the fixed hash, one check at a time, the delay;
    the break-in database; the `vax.sysgen.lgi_*` keys, their HELP, and
@@ -613,7 +613,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done (2026-12-06). Next: subtask 3, the host key.
+Subtasks 1 to 3 are done (2026-12-06). Next: subtask 4, authentication
+and break-in evasion.
 
 Found, for later: CLAUDE.md says `internal/rms` is ods2's only importer,
 but `dclcmd` (CREATE, BACKUP), `anl`, `librtl`, and `tools/odscheck`
@@ -663,3 +664,12 @@ import it too.
   `TestOnlyImporter` walks the module's files; the ods2 half of D.1's
   check was dropped (the rule isn't true; "Where things stand"). Tests
   over the loopback with the package's own client, under `-race`.
+- **2026-12-06** — Subtask 3 done. `sshline.LoadHostKey(path)` reads the
+  key, or makes an Ed25519 key in OpenSSH's format (mode 0600, its
+  directory 0700 if new, with `.pub` beside it, 0644, the comment
+  `govax host key`). It returns the signer and the SHA-256 fingerprint.
+  It refuses a key file its group or others may read or write (not
+  checked on Windows), a key with a passphrase, and a file that is not a
+  key. Other key types that the package parses (ECDSA, RSA) are accepted.
+  The listening lines that show the fingerprint come with the listener's
+  start in subtask 5.
