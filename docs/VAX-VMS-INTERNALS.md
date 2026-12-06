@@ -5343,7 +5343,9 @@ program linked on VMS holds.
   name's value is the device's physical name, `_DUA2:`, where VMS's
   includes the node's (`SIMVAX$DUA2:`), and there is no SET VOLUME. An
   ordinary user's RAM disks, allocated to the job and released when it
-  ends, within a quota of blocks, are govax's own.
+  ends (or, if another job still has one mounted, with its last mount:
+  `MountTable.ReleaseEndedMemory`), within a quota of blocks, are
+  govax's own.
 
 ## 10. From VAX code to Go and back
 

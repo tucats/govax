@@ -1978,7 +1978,8 @@ of a multiuser system can keep volumes to themselves or share them.
   controller, `/ALL`), and SHOW DEVICE and `$GETDVI` (`MOUNTCNT`, `PID`,
   `REFCNT`, `TRANSCNT`, `LOGVOLNAM`, `SHR`) as VMS reports them.
 - **Users' RAM disks**: an ordinary user may define RAM disks within
-  `vax.ramdisk.user`, allocated to the job and released when it ends.
+  `vax.ramdisk.user`, allocated to the job and released when it ends,
+  or with its last mount if other jobs still have it mounted.
 - **The probe** (`testdata/vol148`), run on VMS 7.1 with batch jobs as
   the second job and user, settled the rules; `TestVol148Oracle`
   replays it.

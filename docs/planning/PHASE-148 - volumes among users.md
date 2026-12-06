@@ -1,8 +1,8 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
 **Status:** planned 2026-12-05. Done 2026-12-06: subtasks 1 to 12,
-the probe run on VMS 7.1 and replayed. The author's hands-on check is
-outstanding.
+the probe run on VMS 7.1 and replayed, and the author's hands-on check
+passed (progress log).
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -513,7 +513,10 @@ that VMS has no counterpart for.
     may hold over all of its jobs (default 65,536, one disk of the
     default size; at least 100), and against `vax.ramdisk.limit` as
     every disk does. When the job ends, the disk is dismounted (D.7) and
-    its memory released: its contents are lost. A disk that another job
+    its memory released: its contents are lost. *(Revised after the
+    author's hands-on check: a disk another job still has mounted stays
+    until its last mount goes, counting against its owner's quota until
+    then; `MountTable.ReleaseEndedMemory`.)* A disk that another job
     owns cannot be defined again (`%SYSTEM-F-DEVALLOC`). With CMKRNL,
     DEFINE/DEVICE works as now: a system RAM disk that lasts until govax
     ends. A single-user session is unchanged. All of this is govax's
@@ -647,7 +650,7 @@ tested as far as code can test it, the author receives a short checklist
 progress log. A behavior is not marked verified until the author reports
 it.
 
-- Private, shared, group, and system mounts by two SSH sessions as different accounts, as the USERS-GUIDE.md examples describe them.
+- Private, shared, group, and system mounts by two SSH sessions as different accounts, as the USERS-GUIDE.md examples describe them. *(Verified 2026-12-06.)*
 
 ## Out of scope
 
@@ -660,7 +663,7 @@ it.
 
 ## Where things stand
 
-The phase is done (2026-12-06), but for the author's hands-on check. MOUNT makes each kind of
+The phase is done (2026-12-06), the author's hands-on check passed. MOUNT makes each kind of
 volume, allocates a private volume's device, and counts each mount;
 MOUNT/SHARE joins any volume but a private one. Only a private volume
 is kept from other jobs. DISMOUNT takes one mount away, the volume
@@ -669,8 +672,7 @@ DEALLOCATE reserve devices, and SHOW DEVICE and `$GETDVI` show who has
 what, as VMS 7.1 showed it. An ordinary user may define RAM disks of
 their own, within `vax.ramdisk.user`, which their job's end releases.
 The probe's replay, `TestVol148Oracle`, holds govax to VMS's answers.
-USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and HELP describe it. Next: the
-author's hands-on check ("Hands-on checks by the author").
+USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and HELP describe it.
 
 Open, for a later phase:
 
@@ -974,4 +976,17 @@ Open, for a later phase:
   away (`CopyToNull`), with /LOG, /TEST, /CONFIRM, and /PROTECTION as
   any copy has them. `TestCopyNull` (`internal/dclcmd`); HELP COPY,
   USERS-GUIDE.md's COPY, and DEVIATIONS.md (the attributes unconfirmed).
+- **2026-12-06** — The author's hands-on check, second pass, on a fresh
+  system with the corrected checklist: "everything worked as expected"
+  (private, shared, group, and system mounts by SMITH [200,201] and
+  JONES [300,301] over SSH, and LOGOUT). Its one rough edge, by design
+  until now: SMITH's logout released his RAM disk MDA2 while JONES had
+  it mounted, leaving her DISK$PROJECT naming nothing. At the author's
+  decision, Decision 10 is revised: a user's RAM disk still mounted when
+  its owner's job ends stays (`rms` marks it ended) until its last mount
+  goes, by DISMOUNT (`volumeGone`) or another job's end
+  (`dismountJobVolumes`), counting against the owner's quota until
+  then (`MountTable.ReleaseEndedMemory`). `TestRAMDiskReleaseOf` and
+  `TestUserRAMDisks` hold the new rule; HELP DEFINE, USERS-GUIDE.md,
+  VAX-VMS-INTERNALS.md 9.14, PLAN.md, and DEVIATIONS.md say so.
 

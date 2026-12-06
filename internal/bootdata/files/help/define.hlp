@@ -132,9 +132,11 @@
    mounts it as SCRATCH, the volume of each account's SYS$SCRATCH.
 
    On a multiuser system, a user without CMKRNL may define a RAM disk of
-   their own.  It is allocated to their job, which alone may mount it
-   (another job gets %SYSTEM-W-DEVALLOC), and it is released when the job
-   ends: whatever it holds is lost.  One username's RAM disks may total
+   their own.  It is allocated to their job, which alone may define it
+   again or mount it first (another job gets %SYSTEM-W-DEVALLOC); mounted
+   /SHARE, other jobs may mount it too.  It is released when the job
+   ends, whatever it holds lost, or, if another job has it mounted then,
+   when the last mount goes.  One username's RAM disks may total
    no more than vax.ramdisk.user blocks (65536 unless it's set), over all
    its jobs:
 

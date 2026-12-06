@@ -367,7 +367,9 @@ func TestRAMDiskUserQuota(t *testing.T) {
 }
 
 // TestRAMDiskReleaseOf checks that a job's end releases its own RAM
-// disks, mounted or not, and no others.
+// disks with nothing mounted, and no others; that one still mounted
+// stays, counting against its owner's quota, until its last mount goes
+// (ReleaseEndedMemory).
 func TestRAMDiskReleaseOf(t *testing.T) {
 	mounts := NewMountTable()
 	job := MemoryOwner{User: "ALICE", Job: 0x81}
@@ -387,18 +389,41 @@ func TestRAMDiskReleaseOf(t *testing.T) {
 	mountRAM(t, mounts, "MDA0", MemoryVolume{Label: "MINE"})
 	writeRAMFile(t, mounts, "MDA0:[000000]A.TXT", []string{"a"})
 
-	if got := mounts.ReleaseMemoryOf(0x81); !reflect.DeepEqual(got, []string{"MDA0", "MDA1"}) {
-		t.Errorf("ReleaseMemoryOf = %v, want MDA0 and MDA1", got)
+	if got := mounts.ReleaseMemoryOf(0x81); !reflect.DeepEqual(got, []string{"MDA1"}) {
+		t.Errorf("ReleaseMemoryOf = %v, want MDA1 alone: MDA0 is mounted", got)
 	}
 
-	if _, mounted := mounts.Lookup("MDA0"); mounted {
-		t.Error("a released disk is still mounted")
+	if _, mounted := mounts.Lookup("MDA0"); !mounted {
+		t.Error("the job's end dismounted MDA0, which another job may still use")
 	}
 
-	for device, want := range map[string]bool{"MDA0": false, "MDA1": false, "MDA2": true, "MDA9": true} {
+	for device, want := range map[string]bool{"MDA0": true, "MDA1": false, "MDA2": true, "MDA9": true} {
 		if mounts.IsMemory(device) != want {
 			t.Errorf("IsMemory(%s) = %t after the job's end, want %t", device, !want, want)
 		}
+	}
+
+	// MDA0 still counts against ALICE's quota: 1000 of it and MDA2's
+	// 1000, so 3001 more is over 5000.
+	var quota *MemoryQuotaError
+	if err := mounts.DefineMemoryFor("MDA3", 3001, ramLimit, MemoryOwner{User: "ALICE", Job: 0x83}, 5000); !errors.As(err, &quota) {
+		t.Errorf("a definition past the quota, with MDA0 kept: %v, want a quota error", err)
+	}
+
+	if mounts.ReleaseEndedMemory("MDA0") {
+		t.Error("ReleaseEndedMemory freed MDA0 while it is mounted")
+	}
+
+	if mounts.ReleaseEndedMemory("MDA2") || mounts.ReleaseEndedMemory("MDA9") {
+		t.Error("ReleaseEndedMemory freed a disk whose job hasn't ended")
+	}
+
+	if err := mounts.Dismount("MDA0"); err != nil {
+		t.Fatal(err)
+	}
+
+	if !mounts.ReleaseEndedMemory("MDA0") || mounts.IsMemory("MDA0") {
+		t.Error("MDA0 wasn't freed with its last mount")
 	}
 
 	if got := mounts.ReleaseMemoryOf(0); got != nil {

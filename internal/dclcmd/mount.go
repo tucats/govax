@@ -662,6 +662,14 @@ func (c *Context) volumeGone(physical string, o rms.Ownership, name string, labe
 			d.Deallocate()
 		}
 	}
+
+	// A user's RAM disk whose owner's job has ended goes with its last
+	// mount (rms.MountTable.ReleaseEndedMemory), and so does its record.
+	if c.Mounts.ReleaseEndedMemory(physical) && c.Devices != nil {
+		if d, found := c.Devices.Find(physical); found && d.RefCnt == 0 {
+			c.Devices.Remove(d)
+		}
+	}
 }
 
 // Dismount detaches whatever container is currently mounted on device,

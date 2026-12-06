@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
@@ -184,6 +183,10 @@ func (env *Environment) dismountJobVolumes() {
 			}
 		}
 
+		if dismounted {
+			env.releaseEndedRAMDisk(device)
+		}
+
 		if dismounted && o.Kind == rms.MountPrivate {
 			if d, found := env.Devices.Find(device); found && d.Allocated() && d.AllocMode == uint32(registers.Executive) {
 				d.Deallocate()
@@ -217,41 +220,31 @@ func (env *Environment) passVolumesToMaster(master uint32) {
 }
 
 // releaseJobRAMDisks frees the RAM disks an ordinary user's DEFINE/DEVICE
-// made for the job job, which has ended (Decision 10): a disk still
-// mounted (as a shared volume other jobs keep, or a group or system one)
-// is dismounted for everyone, and the DISK$label name its kind put in
-// the system or group table is deleted; its memory is released, its
-// contents lost; and its device record goes, so that the unit can be
-// defined again. A name a joining job has in its own job table stays
-// (govax's choice): it names a device with nothing mounted.
+// made for the job job, which has ended (Decision 10, as the author's
+// hands-on check revised it): a disk with nothing mounted is released,
+// its contents lost, and its device record goes, so that the unit can be
+// defined again. A disk still mounted (by another job that joined it, or
+// as a group or system volume) stays until its last mount goes
+// (releaseEndedRAMDisk), counting against its owner's quota until then.
 func (env *Environment) releaseJobRAMDisks(job uint32) {
-	var released []*iodev.Device
-
-	for _, d := range env.Devices.All() {
-		if owner, ok := env.Mounts.MemoryOwnerOf(d.Name); !ok || owner.Job != job {
-			continue
-		}
-
-		released = append(released, d)
-
-		if o, mounted := env.Mounts.Ownership(d.Name); mounted {
-			label, _ := env.Mounts.VolumeLabel(d.Name)
-
-			switch o.Kind {
-			case rms.MountSystem:
-				env.deleteVolumeNameIn(lnm.SystemTableName, label, d.Name)
-			case rms.MountGroup:
-				env.deleteVolumeNameIn(fmt.Sprintf("LNM$GROUP_%06o", o.Group), label, d.Name)
-			}
-		}
+	for _, device := range env.Mounts.ReleaseMemoryOf(job) {
+		env.removeRAMDiskDevice(device)
 	}
+}
 
-	env.Mounts.ReleaseMemoryOf(job)
+// releaseEndedRAMDisk frees device's RAM disk, and removes its record, if
+// its owner's job has ended and its last mount has just gone.
+func (env *Environment) releaseEndedRAMDisk(device string) {
+	if env.Mounts.ReleaseEndedMemory(device) {
+		env.removeRAMDiskDevice(device)
+	}
+}
 
-	for _, d := range released {
-		if d.RefCnt == 0 {
-			env.Devices.Remove(d)
-		}
+// removeRAMDiskDevice removes a released RAM disk's device record, unless
+// a channel is still assigned to it.
+func (env *Environment) removeRAMDiskDevice(device string) {
+	if d, found := env.Devices.Find(device); found && d.RefCnt == 0 {
+		env.Devices.Remove(d)
 	}
 }
 

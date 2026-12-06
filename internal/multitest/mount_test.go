@@ -1034,8 +1034,10 @@ func TestUserRAMDisks(t *testing.T) {
 		}
 	}
 
-	// A user's disk mounted /SHARE may be joined, and its owner's job's
-	// end dismounts it for the jobs that joined, too.
+	// A user's disk mounted /SHARE may be joined, and it outlives its
+	// owner's job while another job has it mounted, counting against the
+	// owner's quota, until the last mount goes (the author's hands-on
+	// check of Phase 148).
 	a2.Type("MOUNT/SHARE MDA8: ASHR")
 
 	if err := s.Run(); err != nil {
@@ -1058,7 +1060,48 @@ func TestUserRAMDisks(t *testing.T) {
 		t.Fatalf("%v\n%s", err, a2.Transcript())
 	}
 
-	if _, mounted := s.C.RTL.Mounts.Ownership("MDA8"); mounted || s.C.RTL.Mounts.IsMemory("MDA8") {
-		t.Error("ALICE's shared MDA8 outlived her second job")
+	if o, mounted := s.C.RTL.Mounts.Ownership("MDA8"); !mounted || o.MountCount() != 1 {
+		t.Fatalf("ALICE's shared MDA8 after her job's end: %+v, %t; want BOB's mount", o, mounted)
 	}
+
+	// ALICE's quota still counts MDA8's 20000 blocks.
+	a3, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a3.Type("DEFINE/DEVICE MDA9 /MAXBLOCK=50000")
+
+	b.Type("DIRECTORY/NOHEAD/NOTRAIL MDA8:[000000]000000.DIR", "DISMOUNT MDA8:")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s\n%s", err, a3.Transcript(), b.Transcript())
+	}
+
+	wantAfter(t, "ALICE's third job", a3.Transcript(),
+		[2]string{"DEFINE/DEVICE MDA9 /MAXBLOCK=50000", "%VAX-E-RAMQUOTA, your RAM disks would total 70000 blocks"})
+
+	wantAfter(t, "BOB", b.Transcript(),
+		[2]string{"MOUNT/SHARE MDA8: ASHR", ""},
+		[2]string{"DIRECTORY/NOHEAD/NOTRAIL MDA8:[000000]000000.DIR", "000000.DIR;1"},
+		[2]string{"DIRECTORY/NOHEAD/NOTRAIL MDA8:[000000]000000.DIR", "000000.DIR;1"},
+		[2]string{"DISMOUNT MDA8:", ""})
+
+	if _, mounted := s.C.RTL.Mounts.Ownership("MDA8"); mounted || s.C.RTL.Mounts.IsMemory("MDA8") {
+		t.Error("ALICE's MDA8 outlived its last mount")
+	}
+
+	if _, found := s.C.RTL.Devices.Find("MDA8"); found {
+		t.Error("MDA8's device record outlived its last mount")
+	}
+
+	a3.Type("DEFINE/DEVICE MDA9 /MAXBLOCK=50000")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a3.Transcript())
+	}
+
+	wantAfter(t, "ALICE's third job", a3.Transcript(),
+		[2]string{"DEFINE/DEVICE MDA9 /MAXBLOCK=50000", "%VAX-E-RAMQUOTA"},
+		[2]string{"DEFINE/DEVICE MDA9 /MAXBLOCK=50000", ""})
 }

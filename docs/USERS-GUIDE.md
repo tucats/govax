@@ -1822,8 +1822,11 @@ On a multiuser system, an ordinary user can't mount a container file
   -VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
   ```
 
-- When the job ends, the disk is dismounted and its memory released, so
-  its contents are lost.
+- When the job ends, the disk's memory is released, so its contents are
+  lost. If another job still has the disk mounted then (it was mounted
+  `/SHARE`, `/GROUP`, or `/SYSTEM`), the disk remains until its last
+  mount is dismounted, and it counts toward the owner's quota until
+  then.
 
 The disk also counts toward `vax.ramdisk.limit`, as every RAM disk does.
 To let other jobs use the disk, mount it `/SHARE`. A RAM disk defined with

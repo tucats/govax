@@ -94,11 +94,15 @@ type MemoryOwner struct {
 
 // ramDisk is one RAM disk: its image, its size, whether a first mount
 // has put a volume on it yet, and its owner (zero for a system disk).
+// ended is set for a user's disk whose job has ended while the disk was
+// still mounted: it is released when its last mount goes
+// (ReleaseEndedMemory), and counts against its owner's quota until then.
 type ramDisk struct {
 	image     *diskimage.MemoryImage
 	blocks    uint32
 	formatted bool
 	owner     MemoryOwner
+	ended     bool
 }
 
 // MemoryVolume is what a RAM disk's first mount makes its new volume with
@@ -291,31 +295,64 @@ func (t *MountTable) MemoryOwnerOf(device string) (MemoryOwner, bool) {
 	return disk.owner, true
 }
 
-// ReleaseMemoryOf frees every RAM disk the job job owns, when the job
-// ends: each still mounted is dismounted first, whatever is open on it,
-// and its contents are lost. It returns the devices released, in order,
+// ReleaseMemoryOf frees the RAM disks the job job owns, when the job
+// ends: their memory is released and their contents are lost. A disk
+// that is still mounted, by another job that joined it or as a group or
+// system volume, isn't freed yet: it is marked ended, and goes when its
+// last mount does (ReleaseEndedMemory), its blocks counting against its
+// owner's quota until then. It returns the devices released, in order,
 // so that the caller can remove their records.
 func (t *MountTable) ReleaseMemoryOf(job uint32) []string {
 	var devices []string
 
 	for key, disk := range t.ramDisks {
-		if job != 0 && disk.owner.Job == job {
-			devices = append(devices, key)
+		if job == 0 || disk.owner.Job != job {
+			continue
 		}
+
+		if _, mounted := t.mounts[key]; mounted {
+			disk.ended = true
+
+			continue
+		}
+
+		devices = append(devices, key)
 	}
 
 	sort.Strings(devices)
 
 	for _, key := range devices {
-		if _, mounted := t.mounts[key]; mounted {
-			_ = t.dismount(key, true)
-		}
-
-		t.ramDisks[key].image.Release()
-		delete(t.ramDisks, key)
+		t.release(key)
 	}
 
 	return devices
+}
+
+// ReleaseEndedMemory frees device's RAM disk if its owner's job has ended
+// (ReleaseMemoryOf marked it) and nothing is mounted on it now: what the
+// dismount of its last mount calls. It reports whether the disk was
+// freed, so that the caller can remove the device's record.
+func (t *MountTable) ReleaseEndedMemory(device string) bool {
+	key := normalizeDeviceName(device)
+
+	disk, ok := t.ramDisks[key]
+	if !ok || !disk.ended {
+		return false
+	}
+
+	if _, mounted := t.mounts[key]; mounted {
+		return false
+	}
+
+	t.release(key)
+
+	return true
+}
+
+// release frees key's RAM disk, which has nothing mounted on it.
+func (t *MountTable) release(key string) {
+	t.ramDisks[key].image.Release()
+	delete(t.ramDisks, key)
 }
 
 // MemoryHasVolume reports whether device is a RAM disk a first mount has

@@ -2806,7 +2806,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **Users' RAM disks** are govax's own (VMS has no such quota): an ordinary user's
     DEFINE/DEVICE of an MD device, its `vax.ramdisk.user` quota and `%VAX-E-RAMQUOTA`, its
     device's kernel-mode allocation to the job, `%SYSTEM-W-DEVALLOC` for another job's disk,
-    and its release, contents lost, when the job ends. So is `%VAX-E-RAMLABEL`, a RAM
+    and its release, contents lost, when the job ends (or with its last mount, if other
+    jobs still have it mounted). So is `%VAX-E-RAMLABEL`, a RAM
     disk's first MOUNT given a label that isn't 1 to 12 letters, digits, `$`, `_`, or
     `-` (a colon typed after it, say).
   - **COPY with NL:** `COPY NL: file` makes an empty file of variable-length records with
