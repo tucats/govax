@@ -539,31 +539,37 @@ func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) err
 	standard, _ := opts.standard()                 // checked by Fortran
 	debug, _ := opts.debug()                       // checked by Fortran
 
-	result := fortran.CompileAll(fortran.Options{
-		ExtendSource:   opts.ExtendSource,
-		DLines:         opts.DLines,
-		NoI4:           opts.NoI4,
-		NoF77:          opts.NoF77,
-		F90:            opts.F90,
-		F90Given:       opts.F90Given,
-		Recursive:      opts.Recursive,
-		GFloating:      opts.GFloating,
-		Align:          align,
-		Optimize:       opts.Optimize,
-		List:           opts.List,
-		Show:           show,
-		CrossReference: opts.CrossReference,
-		Checks:         checks,
-		Warnings:       warnings,
-		Standard:       standard,
-		Debug:          debug,
-		Continuations:  continuations,
-		Includes:       includes,
-		Modules:        &fortranModules{c: c, source: found, opts: opts},
-		Version:        BuildVersion,
-		Compiled:       time.Now(),
-		CommandLine:    opts.CommandLine,
-	}, files)
+	// The compile runs offloaded, the machine going on meanwhile
+	// (context.go); what it says is shown after.
+	var result fortran.Result
+
+	c.offload(func() {
+		result = fortran.CompileAll(fortran.Options{
+			ExtendSource:   opts.ExtendSource,
+			DLines:         opts.DLines,
+			NoI4:           opts.NoI4,
+			NoF77:          opts.NoF77,
+			F90:            opts.F90,
+			F90Given:       opts.F90Given,
+			Recursive:      opts.Recursive,
+			GFloating:      opts.GFloating,
+			Align:          align,
+			Optimize:       opts.Optimize,
+			List:           opts.List,
+			Show:           show,
+			CrossReference: opts.CrossReference,
+			Checks:         checks,
+			Warnings:       warnings,
+			Standard:       standard,
+			Debug:          debug,
+			Continuations:  continuations,
+			Includes:       includes,
+			Modules:        &fortranModules{c: c, source: found, opts: opts},
+			Version:        BuildVersion,
+			Compiled:       time.Now(),
+			CommandLine:    opts.CommandLine,
+		}, files)
+	})
 
 	for _, m := range result.Messages {
 		c.Printf("%s\n", m)
@@ -656,7 +662,16 @@ func newFortranIncludes(c *Context) *fortranIncludes {
 }
 
 // OpenModule reads a text library's module (source.Opener).
-func (fi *fortranIncludes) OpenModule(library, module string, from *source.File) (*source.File, error) {
+func (fi *fortranIncludes) OpenModule(library, module string, from *source.File) (f *source.File, err error) {
+	if berr := fi.c.withBaton(func() { f, err = fi.openModule(library, module, from) }); berr != nil {
+		return nil, berr
+	}
+
+	return f, err
+}
+
+// openModule is OpenModule, run where RMS may be used (withBaton).
+func (fi *fortranIncludes) openModule(library, module string, from *source.File) (*source.File, error) {
 	if library != "" {
 		loc, err := fi.related(library, from)
 		if err != nil {
@@ -699,7 +714,16 @@ func (fi *fortranIncludes) OpenModule(library, module string, from *source.File)
 
 // OpenInclude reads the file named name, which the file from includes:
 // name is resolved relative to from, with the default type FOR.
-func (fi *fortranIncludes) OpenInclude(name string, from *source.File) (*source.File, error) {
+func (fi *fortranIncludes) OpenInclude(name string, from *source.File) (f *source.File, err error) {
+	if berr := fi.c.withBaton(func() { f, err = fi.openInclude(name, from) }); berr != nil {
+		return nil, berr
+	}
+
+	return f, err
+}
+
+// openInclude is OpenInclude, run where RMS may be used (withBaton).
+func (fi *fortranIncludes) openInclude(name string, from *source.File) (*source.File, error) {
 	s := fi.c.ContainerSession
 
 	loc, err := fi.related(name, from)

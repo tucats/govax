@@ -524,7 +524,17 @@ func (s *System) Run() error {
 			continue
 		}
 
-		if left := s.left(); left != "" {
+		left := s.left()
+
+		// A process waiting for the host (a command's offloaded work) goes
+		// on when the host is done: the harness waits a little.
+		if left != "" && s.C.RTL.System.HostWaitPending() {
+			s.C.RTL.HostIdle(s.C.Engine, func() { time.Sleep(time.Millisecond) })
+
+			continue
+		}
+
+		if left != "" {
 			return fmt.Errorf("multitest: every process waits, with scripts left: %s", left)
 		}
 
@@ -577,8 +587,9 @@ func (s *System) runSystem() error {
 		left := s.left()
 
 		// A script waiting behind a timer (a WAIT) goes on when it is
-		// due: the loop waits for it.
-		if left != "" && s.C.RTL.System.TimerPending() {
+		// due, and one behind the host (a command's offloaded work) when
+		// the host is done: the loop waits for it.
+		if left != "" && (s.C.RTL.System.TimerPending() || s.C.RTL.System.HostWaitPending()) {
 			return false
 		}
 

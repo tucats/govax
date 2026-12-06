@@ -110,6 +110,58 @@ type Context struct {
 	// to the other processes, reporting whether it did. Nil, as in tests,
 	// it never does.
 	Yield func() bool
+
+	// Offload runs work, a command's computation, on a goroutine of its own
+	// while the command's process waits and the machine runs the others
+	// (dclshell's offload.go), and returns when work has. work is given its
+	// baton, which runs a call of its own where RMS may be used. Nil, as in
+	// tests, work runs at once.
+	Offload func(work func(baton func(call func()) error))
+
+	// inWork is the baton of the offloaded work running now, nil when none
+	// is; batonHeld is set while a call of the work's runs with it
+	// (withBaton).
+	inWork    func(call func()) error
+	batonHeld bool
+}
+
+// offload runs work as an offloaded computation (Offload): what it reads
+// through RMS it reads by withBaton. Nothing that work does may write to
+// the command's output.
+func (c *Context) offload(work func()) {
+	if c.Offload == nil {
+		work()
+
+		return
+	}
+
+	c.Offload(func(baton func(call func()) error) {
+		c.inWork = baton
+
+		defer func() { c.inWork = nil }()
+
+		work()
+	})
+}
+
+// withBaton runs call, which uses RMS, where RMS may run: at once, on the
+// command's own goroutine; from offloaded work, by its baton (offload). Its
+// error is the baton's: the command's process has been deleted, and call
+// didn't run.
+func (c *Context) withBaton(call func()) error {
+	if c.inWork == nil || c.batonHeld {
+		call()
+
+		return nil
+	}
+
+	return c.inWork(func() {
+		c.batonHeld = true
+
+		defer func() { c.batonHeld = false }()
+
+		call()
+	})
 }
 
 // yielding makes the command's RMS session take the command's yield point

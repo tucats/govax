@@ -10,7 +10,6 @@ import (
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/obj"
-	"github.com/tucats/govax/internal/pli"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -615,9 +614,8 @@ func TestPLICompilerBug(t *testing.T) {
 
 	c, out := newFortranContext(t, nil)
 	first := rms.FileLocation{Name: "DUA0:[000000]BAD.PLI"}
-	result := pli.Result{MACRO: []string{"\t.TITLE\tBAD", "\tNOSUCHOP\tR0", "\t.END"}}
-
-	_, err := c.assemblePLI(result, first, false)
+	_, problems := c.assembleCompiled([]string{"\t.TITLE\tBAD", "\tNOSUCHOP\tR0", "\t.END"}, false)
+	err := c.assemblyProblems(problems, first)
 
 	var vmsErr vmserrors.VMSError
 	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIERRORS {

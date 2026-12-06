@@ -578,7 +578,7 @@ with the docs it touches.
    PL/I first, then FORTRAN, then the others that subtask 2 names; Ctrl/Y
    (acted on after the compile) and deletion during an offload; `-race` with two compiles at once; an
    offloaded compile that INCLUDEs a file, read through the baton while
-   another process runs.
+   another process runs. (done 2026-12-06)
 5. **Session I/O** (D.5). `ReadReply` and the screen size through the
    session's terminal; `LendTerminal` only at the console.
 6. **The audit's gates** (D.7, D.8). The operator's commands and their
@@ -632,7 +632,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done (2026-12-06). Next: subtask 4, offloading.
+Subtasks 1 to 4 are done (2026-12-06). Next: subtask 5, session I/O.
 
 Found in subtask 3, for later:
 
@@ -727,3 +727,32 @@ Follow-ups outside this phase, from A.8:
   procedure's next line not run; a session whose line drops mid-COPY is deleted,
   and BOB copies into the same directory after. Each fails with the yields
   disabled. Every other test is unchanged.
+- **2026-12-06** — Subtask 4, offloading (`dclshell/offload.go`). FORTRAN's
+  and PL/I's compiles, with the assembly of their MACRO, run on a goroutine of
+  their own, the work, while the command's process waits in LEF: a session's
+  DCL hands back `yieldOffload`, whose shim waits (`WaitUntil`) until the work
+  is done or has a call for the baton, and process 1's DCL lends the CPU with
+  the same test, or, with nothing to lend it to, waits in the host. The shape
+  differs from D.3's: `Context.Offload` hands its work the baton as an argument
+  (`func(work func(baton func(call func()) error))`), so there is no separate
+  `Baton` field, and dclcmd's `withBaton` routes the openers through it: PL/I's
+  and FORTRAN's include and module openers, FORTRAN's module search, and the
+  system macro library MACRO's assembly reads. Outside an offload `withBaton`
+  calls directly. A baton call after the process's deletion returns an error
+  without running anything; the compile reports the file it couldn't read and
+  stops, its result dropped. MACRO, LINK, and LIBRARY are not offloaded:
+  subtask 2 found their time mostly RMS's, so they have yield points (A.8).
+  Offloading needs the hardware clock; `Interpreter.OffloadAlways` turns it on
+  for tests on the instruction-count clock, and `OffloadGate` holds the work so
+  that a test can act while it waits. The multitest harness waits for host work
+  (`System.HostWaitPending`) rather than calling a run with every process
+  waiting a deadlock. Both compilers pass `go test -race` with two compiles
+  and assemblies at once (`TestConcurrentCompiles` in `internal/pli` and
+  `internal/fortran`); neither needed a change. Tests
+  (`multitest/offload_test.go`): BOB's command runs to its end while ALICE's
+  compile is held, and her compile then reads its `%INCLUDE` through the baton,
+  links, and runs; a Ctrl/Y during a procedure's offloaded compile is acted on
+  after it, the object made and the procedure's next line not run; a session
+  whose line drops during the offload is deleted, the work writes nothing, and
+  BOB's session goes on. Each fails with offloading off. Every other test is
+  unchanged.

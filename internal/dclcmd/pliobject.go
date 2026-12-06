@@ -2,7 +2,6 @@ package dclcmd
 
 import (
 	"github.com/tucats/govax/internal/asm"
-	"github.com/tucats/govax/internal/pli"
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -25,20 +24,18 @@ func pliCompilerName() string {
 	return "GOVAX PL/I V" + BuildVersion
 }
 
-// assemblePLI assembles a compilation's MACRO in memory, before anything
-// is written, so that a COMPILERBUG leaves no file, as any failed
-// compilation leaves none. first is the first source, which the message
-// names. listed asks for /MACHINE_CODE's listing: each line's offset and
-// bytes, which the assembler records only for a listing.
-func (c *Context) assemblePLI(result pli.Result, first rms.FileLocation, listed bool) (*asm.Assembler, error) {
-	a, problems := c.assembleCompiled(result.MACRO, listed)
-	if len(problems) > 0 {
-		c.Printf("%s\n", diag.Make("COMPILERBUG", diag.Position{}, "MACRO: "+problems[0].Error()))
-
-		return nil, vmserrors.New(vmserrors.CLI_PLIERRORS, 1, first.Name)
+// assemblyProblems reports what MACRO found wrong with a compilation's
+// assembly (assembleCompiled's problems): the first, as a COMPILERBUG, and
+// the compilation's failure. found is the first source, which the failure
+// names.
+func (c *Context) assemblyProblems(problems []error, first rms.FileLocation) error {
+	if len(problems) == 0 {
+		return nil
 	}
 
-	return a, nil
+	c.Printf("%s\n", diag.Make("COMPILERBUG", diag.Position{}, "MACRO: "+problems[0].Error()))
+
+	return vmserrors.New(vmserrors.CLI_PLIERRORS, 1, first.Name)
 }
 
 // writePLIObject writes the object of a's assembly to objLoc. written is

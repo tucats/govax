@@ -29,7 +29,15 @@ func fortranCompilerName() string {
 // compilation leaves none. found is the first source, which the message
 // names.
 func (c *Context) assembleFortran(lines []string, found rms.FileLocation) (*asm.Assembler, error) {
-	a, problems := c.assembleCompiled(lines, false)
+	// The assembly runs offloaded, the machine going on meanwhile
+	// (context.go).
+	var (
+		a        *asm.Assembler
+		problems []error
+	)
+
+	c.offload(func() { a, problems = c.assembleCompiled(lines, false) })
+
 	if len(problems) > 0 {
 		var messages diag.List
 

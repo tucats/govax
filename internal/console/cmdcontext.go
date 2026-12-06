@@ -32,6 +32,7 @@ func (c *Console) cmd() *dclcmd.Context {
 		ParseTime:        c.ParseTime,
 		LendTerminal:     c.LendTerminal,
 		Yield:            c.CommandYield,
+		Offload:          c.CommandOffload,
 	}
 }
 

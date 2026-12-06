@@ -58,6 +58,12 @@ const idleWaitLimit = 50 * time.Millisecond
 // instruction-count clock's).
 const hostWaitPoll = 2 * time.Millisecond
 
+// HostWaitPending reports whether a process waits for something of the
+// host's (hostTimedWaiter): its time, a terminal, or a command's offloaded
+// work. A test harness that sees every process waiting waits a little
+// then, rather than taking the machine to be idle for good.
+func (sys *System) HostWaitPending() bool { return sys.hostTimedWaiter() }
+
 // TimerPending reports whether any process has a timer to come or a
 // wait with a time limit: an idle system will have something to do when
 // it is due. A test harness that types when the system is idle waits for

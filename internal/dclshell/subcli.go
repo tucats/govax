@@ -200,6 +200,7 @@ const (
 	yieldContinue        // the Ctrl/Y AST returns: the image goes on
 	yieldEndImage        // the Ctrl/Y AST ends the image, with status
 	yieldHold            // the system shuts down: wait to be deleted (shutdown.go)
+	yieldOffload         // a command's work runs offloaded: wait until over (offload.go)
 )
 
 // The ways the shim hands the interpreter the CPU (its resume's kind).
@@ -563,6 +564,13 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 			cli.yielded = nil
 
 			return 0, cli.env.WaitFor(func() bool { return false }, 0)
+
+		case yieldOffload:
+			// The work's end and its calls for the baton are the host's
+			// doing: the wait is for the host, which raises the wake-up.
+			cli.yielded = nil
+
+			return 0, cli.env.WaitUntil(y.over, 0)
 
 		case yieldImage:
 			cli.yielded = nil

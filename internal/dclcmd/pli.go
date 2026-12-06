@@ -439,23 +439,39 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		files[i].Revised = c.revisionDate(files[i].Handle)
 	}
 
-	result := pli.Compile(pli.Options{
-		Libraries:      libraries,
-		Version:        BuildVersion,
-		Compiled:       time.Now(),
-		CommandLine:    opts.CommandLine,
-		Opener:         includes,
-		Variant:        opts.Variant,
-		GFloat:         opts.GFloat,
-		Optimize:       opts.Optimize,
-		List:           list,
-		Show:           show,
-		CrossReference: opts.CrossReference,
-		CheckBounds:    bounds,
-		ErrorLimit:     limit,
-		MachineCode:    machine,
-		Debug:          debug,
-	}, files)
+	// The compile and its assembly run offloaded, the machine going on
+	// meanwhile (context.go); what they say is shown after.
+	var (
+		result    pli.Result
+		assembled *asm.Assembler
+		problems  []error
+	)
+
+	assemble := func() bool { return result.Errors == 0 && (!opts.NoObject || machine != "" && list) }
+
+	c.offload(func() {
+		result = pli.Compile(pli.Options{
+			Libraries:      libraries,
+			Version:        BuildVersion,
+			Compiled:       time.Now(),
+			CommandLine:    opts.CommandLine,
+			Opener:         includes,
+			Variant:        opts.Variant,
+			GFloat:         opts.GFloat,
+			Optimize:       opts.Optimize,
+			List:           list,
+			Show:           show,
+			CrossReference: opts.CrossReference,
+			CheckBounds:    bounds,
+			ErrorLimit:     limit,
+			MachineCode:    machine,
+			Debug:          debug,
+		}, files)
+
+		if assemble() {
+			assembled, problems = c.assembleCompiled(result.MACRO, machine != "" && list)
+		}
+	})
 
 	// /SHOW=NOTERMINAL leaves the messages to the listing, and
 	// /NOWARNINGS the warnings.
@@ -472,15 +488,10 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	// The MACRO is assembled before anything is written (pliobject.go),
 	// then the listing (which shows the object's psects), the MACRO file,
 	// so that the object's records can describe it, and the object.
-	var assembled *asm.Assembler
-
-	if result.Errors == 0 && (!opts.NoObject || machine != "" && list) {
-		a, err := c.assemblePLI(result, first, machine != "" && list)
-		if err != nil {
+	if assemble() {
+		if err := c.assemblyProblems(problems, first); err != nil {
 			return err
 		}
-
-		assembled = a
 	}
 
 	// The listing is written after errors too. A failure to write it is
@@ -603,7 +614,16 @@ type pliIncludes struct {
 
 // OpenModule reads the text library module named module, from the first
 // library in the search that has it; one in none wraps source.ErrNoModule.
-func (pi *pliIncludes) OpenModule(module string, from *source.File) (*source.File, error) {
+func (pi *pliIncludes) OpenModule(module string, from *source.File) (f *source.File, err error) {
+	if berr := pi.c.withBaton(func() { f, err = pi.openModule(module, from) }); berr != nil {
+		return nil, berr
+	}
+
+	return f, err
+}
+
+// openModule is OpenModule, run where RMS may be used (withBaton).
+func (pi *pliIncludes) openModule(module string, from *source.File) (*source.File, error) {
 	found, err := pi.libraries.find(module)
 
 	switch {
@@ -622,7 +642,16 @@ func (pi *pliIncludes) OpenModule(module string, from *source.File) (*source.Fil
 }
 
 // OpenInclude reads the file named name, which the file from includes.
-func (pi *pliIncludes) OpenInclude(name string, from *source.File) (*source.File, error) {
+func (pi *pliIncludes) OpenInclude(name string, from *source.File) (f *source.File, err error) {
+	if berr := pi.c.withBaton(func() { f, err = pi.openInclude(name, from) }); berr != nil {
+		return nil, berr
+	}
+
+	return f, err
+}
+
+// openInclude is OpenInclude, run where RMS may be used (withBaton).
+func (pi *pliIncludes) openInclude(name string, from *source.File) (*source.File, error) {
 	s := pi.c.ContainerSession
 	related, _ := from.Handle.(rms.FileLocation)
 

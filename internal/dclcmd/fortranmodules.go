@@ -236,7 +236,16 @@ func (c *Context) translations(name string) []string {
 // (sema.ModuleFinder), returning its lines and its specification; or ok false
 // and every name it looked for. A file that is there but can't be read is
 // named among them with the reason.
-func (fm *fortranModules) Find(name string) ([]string, string, bool, []string) {
+func (fm *fortranModules) Find(name string) (lines []string, spec string, ok bool, looked []string) {
+	if berr := fm.c.withBaton(func() { lines, spec, ok, looked = fm.find(name) }); berr != nil {
+		return nil, "", false, []string{berr.Error()}
+	}
+
+	return lines, spec, ok, looked
+}
+
+// find is Find, run where RMS may be used (withBaton).
+func (fm *fortranModules) find(name string) ([]string, string, bool, []string) {
 	s := fm.c.ContainerSession
 
 	dirs, err := fm.directories()

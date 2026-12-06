@@ -46,6 +46,12 @@ type Interpreter struct {
 	// copy. Nil, as in DCL's own tests, AUTHORIZE has no HELP.
 	AuthorizeHelp func() (help.Library, error)
 
+	// OffloadAlways offloads a command's work with the instruction-count
+	// clock too (offload.go), for a test that holds the work at
+	// OffloadGate, which, when set, the work's goroutine calls first.
+	OffloadAlways bool
+	OffloadGate   func()
+
 	// hostJobs are the SPAWN/HOST/NOWAIT programs not yet finished up
 	// (spawnhost.go), whichever process's DCL started them.
 	hostJobs []*hostJob

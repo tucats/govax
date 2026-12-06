@@ -767,9 +767,7 @@ type starletMacros struct {
 
 // Macro implements asm.MacroLibrary.
 func (s *starletMacros) Macro(name string) ([]string, bool, error) {
-	if s.lib == nil && s.err == nil {
-		s.lib, s.err = s.c.openStarlet()
-	}
+	s.open()
 
 	if s.err != nil {
 		return nil, false, s.err
@@ -782,15 +780,25 @@ func (s *starletMacros) Macro(name string) ([]string, bool, error) {
 // library statistics, which name the library even when no macro came
 // from it, as real MACRO's do. So a listing opens it if nothing has yet.
 func (s *starletMacros) LibraryName() string {
-	if s.lib == nil && s.err == nil {
-		s.lib, s.err = s.c.openStarlet()
-	}
+	s.open()
 
 	if n, ok := s.lib.(asm.NamedLibrary); ok {
 		return n.LibraryName()
 	}
 
 	return "SYS$LIBRARY:STARLET.MLB"
+}
+
+// open reads the library the first time it is needed, where RMS may be
+// used (withBaton): a compiler's assembly runs offloaded.
+func (s *starletMacros) open() {
+	if s.lib != nil || s.err != nil {
+		return
+	}
+
+	if err := s.c.withBaton(func() { s.lib, s.err = s.c.openStarlet() }); err != nil {
+		s.err = err
+	}
 }
 
 // openStarlet reads STARLET.MLB: SYS$LIBRARY's, the host library
