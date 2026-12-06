@@ -710,9 +710,9 @@ All eleven subtasks are done (2026-12-06). Open:
 
 - The author's hands-on checks ("Hands-on checks by the author"):
   reported 2026-12-06, "most everything worked perfectly"; the three
-  findings and LOGOUT/SHUTDOWN are done (progress log). Linux reported
-  the same day: it worked. Not reported separately: two people logged in
-  at once from different machines.
+  findings and LOGOUT/SHUTDOWN are done (progress log). Linux, and two
+  clients at once, reported the same day: they worked. Nothing is left
+  to check.
 
 From the security review, F$CONFIG: answered 2026-12-06, the site
 decides with vax.sysprv.fconfig (progress log).
@@ -720,9 +720,10 @@ decides with vax.sysprv.fconfig (progress log).
 Found, for later: a run that ends on a forced exit (a second signal)
 leaves its volumes' bitmaps unwritten, as any crash does; a volume
 damaged that way needs a repair that govax doesn't have yet (tools/
-odscheck finds the damage). CLAUDE.md says `internal/rms` is ods2's only importer,
-but `dclcmd` (CREATE, BACKUP), `anl`, `librtl`, and `tools/odscheck`
-import it too.
+odscheck finds the damage). *(Resolved 2026-12-06: CLAUDE.md and
+VAX-VMS-INTERNALS.md said `internal/rms` was ods2's only importer; they
+now say it is the only one that reads or writes a volume, the others
+importing leaf types.)*
 
 ## Progress log
 
@@ -1034,3 +1035,10 @@ import it too.
 - **2026-12-06** — The author's Linux checks: govax on Linux as the
   server, with a macOS client and with a Linux client. "All worked
   great": hostpty's Linux half, untested here until now, is confirmed.
+- **2026-12-06** — The author's last check: two clients logged in at
+  once, from different machines, both working, one of them in EDIT. All
+  of "Hands-on checks by the author" is confirmed. CLAUDE.md and
+  VAX-VMS-INTERNALS.md corrected on ods2's importers (rms alone touches a
+  volume; `dclcmd`, `librtl`, and `anl` import `ondisk.Uic`,
+  `volume.ErrDirectoryName`, and `vmstime`; `tools/odscheck` is a module
+  of its own).

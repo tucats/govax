@@ -401,7 +401,7 @@ section 10 how a call crosses them.
 | `paging` | The page frame number database (one entry per physical page, with the free and modified lists), working set lists, and the page file's block map. |
 | `lck` | The lock manager: resources and locks, the six lock modes, conversions, deadlock detection. |
 | `lnm` | The logical name database: tables, directories, access modes, translation. |
-| `rms` | RMS: the FAB, RAB, NAM, and XAB in VAX memory, name processing, sharing and record locks, and sequential, relative, and indexed files, over ODS-2 volumes (and host files). The only package that imports `ods2`. |
+| `rms` | RMS: the FAB, RAB, NAM, and XAB in VAX memory, name processing, sharing and record locks, and sequential, relative, and indexed files, over ODS-2 volumes (and host files). The only package that reads or writes a volume through `ods2`. |
 | `isam` | The structure of indexed files on disk: buckets, keys, splits. |
 | `ods2` | A separate Go module, `github.com/tucats/ods2`: ODS-2 volumes in host files ("containers"), with real index files, bitmaps, directories, and file headers. |
 | `vmsdef` | VMS's own constants and tables: the symbols (`SS$_`, `RMS$_`, `IO$_`, ...), message texts, control block layouts, the system service vector's addresses, the run-time libraries' transfer vectors. |
@@ -4515,10 +4515,14 @@ govax keeps the same two layers and moves both into Go:
    the host ............... a container file, the disk's blocks in order
 ```
 
-`internal/rms` is the only package that imports `ods2`. Everything else in
-govax that touches a volume, DCL's DIRECTORY and COPY, LINK's libraries,
-the image activator, the page file, goes through `rms` too, so there is one
-idea of what a volume holds and who has a file open.
+`internal/rms` is the only package that reads or writes a volume through
+`ods2`. Everything else in govax that touches a volume, DCL's DIRECTORY
+and COPY, LINK's libraries, the image activator, the page file, goes
+through `rms` too, so there is one idea of what a volume holds and who
+has a file open. A few packages import small pieces of `ods2` that hold
+no volume: the on-disk UIC type, which a caller hands `rms` as a new
+directory's owner; the error `rms` passes back for a bad directory name;
+and the conversion of a VMS date to a time.
 
 ### 9.1 The `ods2` module
 

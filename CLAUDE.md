@@ -111,8 +111,12 @@ one as `planning/PHASE-nn - topic.md`.
   `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/bootdata`
   (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
   minor id with each new entry.
-- `internal/rms` is the only importer of the sibling module `github.com/tucats/ods2`.
-  `go.mod` pins a tagged release; a local, gitignored `go.work` overrides it. When
+- `internal/rms` is the only package that reads or writes a volume through the
+  sibling module `github.com/tucats/ods2`. A few others import its leaf types
+  only: `ondisk.Uic` and `volume.ErrDirectoryName` (`dclcmd`'s CREATE/DIRECTORY
+  and BACKUP, `librtl`'s LIB$CREATE_DIR), and `vmstime` (`anl`).
+  `tools/odscheck`, the ODS-2 checker, is a module of its own that reads
+  volumes with `ods2` directly. `go.mod` pins a tagged release; a local, gitignored `go.work` overrides it. When
   govax starts using new `ods2` API, tag and push `ods2`, then
   `GOWORK=off go get github.com/tucats/ods2@vX.Y.Z` and check
   `GOWORK=off go build ./...` before pushing govax.
