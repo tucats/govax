@@ -1,0 +1,78 @@
+package dclshell
+
+import "os/exec"
+
+// A command's terminal I/O in a session (docs/planning/PHASE-146 -
+// commands in Go.md, Decision 5). Process 1's DCL reads the host's input
+// and asks the host's terminal its size, as it always has. A session's DCL,
+// or a subprocess's, has a terminal of its own, and a command it runs reads
+// that terminal and pages by that terminal's size: each of these returns
+// nil for process 1, leaving the command its usual way.
+
+// ReplyPrompter returns what writes a prompt and reads the reply a command
+// waits for at the terminal (TYPE/PAGE's "Press RETURN to continue";
+// dclcmd.Context.AskReply): for a session's DCL, its terminal, Ctrl/Z its
+// end of file, as INQUIRE reads it. A process that isn't interactive (a
+// batch job) reads the end of file at once, so a paged display ends after
+// its first screen. Nil for process 1's DCL.
+func (c *Interpreter) ReplyPrompter() func(prompt string) (string, bool) {
+	cli := c.subCLI
+	if cli == nil {
+		return nil
+	}
+
+	if c.RTL != nil && c.RTL.JobModeName() != "INTERACTIVE" {
+		return func(string) (string, bool) { return "", false }
+	}
+
+	return cli.readTerminal
+}
+
+// SessionScreen returns what gives the height and width of the screen a
+// session's DCL writes to (dclcmd.Context.ScreenSize): its terminal's page
+// length and width, as SET TERMINAL leaves them. Nil for process 1's DCL,
+// and for a process with no terminal.
+func (c *Interpreter) SessionScreen() func() (height, width int) {
+	cli := c.subCLI
+	if cli == nil {
+		return nil
+	}
+
+	t := cli.env.Terminal()
+	if t == nil {
+		return nil
+	}
+
+	return func() (height, width int) {
+		width, height = t.ScreenSize()
+
+		return height, width
+	}
+}
+
+// atConsole reports whether the DCL running now is at the console's line:
+// process 1's, or a process's whose terminal is the console (the
+// operator's session, or a subprocess in single-user govax), or one with
+// no terminal of its own.
+func (c *Interpreter) atConsole() bool {
+	cli := c.subCLI
+	if cli == nil || c.RTL == nil {
+		return true
+	}
+
+	t := cli.env.Terminal()
+
+	return t == nil || t.IsConsole(c.RTL.System)
+}
+
+// TerminalLender returns how a command runs a host program at the
+// terminal (dclcmd.Context.LendTerminal): the Interpreter's LendTerminal
+// at the console's line, and nil elsewhere, whose terminal the host's
+// isn't.
+func (c *Interpreter) TerminalLender() func(cmd *exec.Cmd) error {
+	if !c.atConsole() {
+		return nil
+	}
+
+	return c.LendTerminal
+}

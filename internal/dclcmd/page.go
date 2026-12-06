@@ -110,6 +110,13 @@ func screenRows(line string, width int) int {
 // another screen (RETURN alone), false to stop (any text, or no more
 // input).
 func (c *Context) continuePaging() bool {
+	// A session's terminal writes the prompt and echoes the reply's end.
+	if c.AskReply != nil {
+		reply, ok := c.AskReply(PagePrompt)
+
+		return ok && strings.TrimSpace(reply) == ""
+	}
+
 	c.Printf("%s", PagePrompt)
 
 	reply, ok := c.ReadReply()

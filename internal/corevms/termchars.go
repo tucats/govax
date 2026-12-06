@@ -197,3 +197,30 @@ func (t *Terminal) refreshChars() {
 
 	d.mu.Unlock()
 }
+
+// ScreenSize is t's width and page length as SET TERMINAL/WIDTH and /PAGE
+// leave them: its device record's, or, for a terminal with none, its
+// line's size. A page under 2 lines (SET TERMINAL/PAGE=0) gives the line's
+// length, or a new driven terminal's. The machine's.
+func (t *Terminal) ScreenSize() (columns, rows int) {
+	t.refreshChars()
+
+	if rec := t.record(); rec != nil {
+		chars := decodeChars(rec)
+		columns, rows = chars.width, chars.page
+	} else {
+		columns, rows = t.lineSize()
+	}
+
+	if rows < 2 {
+		_, rows = t.lineSize()
+	}
+
+	return columns, rows
+}
+
+// IsConsole reports whether t is sys's console terminal, the operator's
+// (ConsoleDevice).
+func (t *Terminal) IsConsole(sys *System) bool {
+	return terminalName(t.device) == terminalName(sys.ConsoleDevice())
+}

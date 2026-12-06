@@ -580,7 +580,7 @@ with the docs it touches.
    offloaded compile that INCLUDEs a file, read through the baton while
    another process runs. (done 2026-12-06)
 5. **Session I/O** (D.5). `ReadReply` and the screen size through the
-   session's terminal; `LendTerminal` only at the console.
+   session's terminal; `LendTerminal` only at the console. (done 2026-12-06)
 6. **The audit's gates** (D.7, D.8). The operator's commands and their
    message; SET VERBOSE per session; a test of each gate for the
    operator and for an ordinary user.
@@ -632,7 +632,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 4 are done (2026-12-06). Next: subtask 5, session I/O.
+Subtasks 1 to 5 are done (2026-12-06). Next: subtask 6, the audit's gates.
 
 Found in subtask 3, for later:
 
@@ -756,3 +756,20 @@ Follow-ups outside this phase, from A.8:
   whose line drops during the offload is deleted, the work writes nothing, and
   BOB's session goes on. Each fails with offloading off. Every other test is
   unchanged.
+- **2026-12-06** — Subtask 5, session I/O (`dclshell/sessionio.go`). A
+  session's or a subprocess's DCL gives its commands three things of its own
+  terminal's. `ReplyPrompter` is the new `Context.AskReply`, which paging uses
+  in place of `ReadReply`: it writes "Press RETURN to continue" and reads the
+  reply at the terminal, as INQUIRE does (`readTerminal`), Ctrl/Z its end of
+  file; a batch job's reads the end of file at once. `SessionScreen` is the
+  screen size, the terminal's page length and width as SET TERMINAL/PAGE and
+  /WIDTH leave them (`corevms.Terminal.ScreenSize`; a page under 2 lines takes
+  the line's). `TerminalLender` is `LendTerminal` only at the console's line
+  (`Terminal.IsConsole`): process 1, the operator's session, or a subprocess
+  in single-user govax. Process 1's DCL is unchanged in all three. The one
+  single-user change: a SPAWNed subprocess's TYPE/PAGE now reads its replies
+  as INQUIRE in a subprocess does, from the shared terminal, not straight from
+  process 1's input. Tests (`multitest/sessionio_test.go`): a session with
+  SET TERMINAL/PAGE=5 sees four lines and the prompt per screen and the whole
+  file after two Returns; a Ctrl/Z at the first prompt ends the display. Both
+  fail without the change. Every other test is unchanged.

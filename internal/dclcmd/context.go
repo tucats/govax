@@ -65,6 +65,11 @@ type Context struct {
 	// RETURN"); ok is false at its end.
 	ReadReply func() (line string, ok bool)
 
+	// AskReply, when set, is used instead of ReadReply: it writes prompt
+	// at a session's terminal and reads the reply there, the terminal
+	// echoing its end; ok is false at its end of file (Ctrl/Z).
+	AskReply func(prompt string) (line string, ok bool)
+
 	// AskParameter asks at the terminal for a parameter a command was
 	// given without, as DCL asks for a required one: it shows prompt and
 	// reads the reply, ok false at the terminal's end of file (Ctrl/Z). It
@@ -101,8 +106,9 @@ type Context struct {
 	VerifyImage func() bool
 
 	// LendTerminal runs a host program at the terminal, nothing else reading
-	// the keys while it does (EDIT). Without one, a program has the DCL's
-	// output and no input.
+	// the keys while it does (EDIT). Without one (a session not at the
+	// console's line, whose terminal the host's isn't), a program has the
+	// DCL's output and no input.
 	LendTerminal func(cmd *exec.Cmd) error
 
 	// Yield is a yield point of a long command (dclshell's cmdyield.go):

@@ -19,18 +19,19 @@ func (c *Console) cmd() *dclcmd.Context {
 		HostLibrary:      c.HostLibrary,
 		SharePrefix:      c.SharePrefix,
 		ShimLinks:        machine.ShimTable,
-		ScreenSize:       c.ScreenSize,
+		ScreenSize:       c.screenSize(),
 		Verbose:          c.Verbose,
 		Running:          c.Running,
 		SetStatus:        func(status uint32) { c.SetCommandStatus(status, nil) },
 		ReadReply:        c.ReadReply,
+		AskReply:         c.ReplyPrompter(),
 		AskParameter:     c.ParameterPrompter(),
 		AskConfirm:       c.ConfirmPrompter(),
 		TypeDCL:          c.TypeDCL,
 		InputStream:      c.IsInputStream,
 		VerifyImage:      c.VerifyImage,
 		ParseTime:        c.ParseTime,
-		LendTerminal:     c.LendTerminal,
+		LendTerminal:     c.TerminalLender(),
 		Yield:            c.CommandYield,
 		Offload:          c.CommandOffload,
 	}
@@ -39,3 +40,14 @@ func (c *Console) cmd() *dclcmd.Context {
 // Commands returns the context the utility commands work on, for the DCL
 // running now: tests call the commands through it.
 func (c *Console) Commands() *dclcmd.Context { return c.cmd() }
+
+// screenSize is the screen size a command pages by: the one a test set
+// (ScreenSize), or a session's terminal's, or nil, which asks the host's
+// terminal (dclcmd.Context.TerminalSize).
+func (c *Console) screenSize() func() (height, width int) {
+	if c.ScreenSize != nil {
+		return c.ScreenSize
+	}
+
+	return c.SessionScreen()
+}
