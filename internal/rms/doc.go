@@ -18,7 +18,9 @@
 // # Where the files are
 //
 // Files are on ODS-2 volumes, container files mounted on device names
-// (mount.go's MountTable), read and written through the sibling module
+// (mount.go's MountTable; mountkind.go records each mount's kind, system,
+// group, shared, or private, and the jobs that mounted it), read and
+// written through the sibling module
 // github.com/tucats/ods2, which this is the only package to import. A
 // program's RMS reaches only volumes, the terminal, mailboxes, and NL:;
 // the DCL utilities and the tools reach host files too, through Session

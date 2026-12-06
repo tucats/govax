@@ -49,6 +49,10 @@ type mountedVolume struct {
 	// is a view of an image the device keeps, which DISMOUNT closes
 	// without freeing.
 	memory bool
+
+	// owner is how the volume was mounted and by whom (mountkind.go): its
+	// zero value is a system volume, which Mount and MountMemory make.
+	owner Ownership
 }
 
 // MountTable tracks which VAX device names currently have an ODS-2 volume

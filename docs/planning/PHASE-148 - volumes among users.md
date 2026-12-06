@@ -1,7 +1,7 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Survey reviewed 2026-12-06 (subtask 1
-done); subtask 2 next.
+**Status:** planned 2026-12-05. Subtasks 1 and 2 done 2026-12-06;
+subtask 3 next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -461,6 +461,7 @@ decision n. Each is one commit, tested, with the docs that it touches.
    (done 2026-12-06)
 2. **The kind and the owner in the mount table** (D.1). `MountKind`,
    the owner, the jobs, `Join`, `Leave`, `MountsOf`; tests in `rms`.
+   (done 2026-12-06)
 3. **MOUNT's qualifiers and the private default** (D.2, D.3). The
    grammar, a gate rule for each kind, the mode in dclcmd, the device's
    allocation, joining, and the refusals. Tests in dclcmd and
@@ -519,8 +520,9 @@ it.
 
 ## Where things stand
 
-Subtask 1, the survey, is done and reviewed (2026-12-06). Next:
-subtask 2, the kind and the owner in the mount table.
+Subtasks 1 and 2 are done (2026-12-06). The mount table records each
+volume's kind and owner, but nothing yet mounts any volume but a system
+one. Next: subtask 3, MOUNT's qualifiers and the private default.
 
 ## Progress log
 
@@ -550,3 +552,19 @@ subtask 2, the kind and the owner in the mount table.
   named the simh VAX's second account for the probe: `TESTER`,
   `[200,201]`, home `SYS$SYSDEVICE:[TESTER]`. "The review" added.
   Subtask 1 is done.
+- **2026-12-06** — Subtask 2 done. `internal/rms/mountkind.go`:
+  `MountKind` (`MountSystem`, the zero value, `MountGroup`,
+  `MountShared`, `MountPrivate`) and `Ownership` (the kind, a group's
+  number, a private volume's owner PID, defaulting to its job's master,
+  and the jobs, each named by its master's PID), kept in each
+  `mountedVolume`. `MountAs` and `MountMemoryAs` mount with an
+  `Ownership`; `Mount` and `MountMemory` still make a system volume, so
+  nothing that calls them changes. `Ownership` (the method) returns it,
+  with `MountCount`. `Join` adds a job to a shared volume. `Leave` takes
+  a job off a shared or private volume and dismounts it when no job is
+  left: a last `Leave` with files open is refused unless forced, and one
+  that leaves other jobs on the volume always succeeds (D.6).
+  `MountsOf(job)` lists a job's shared and private volumes, for D.7.
+  `Leave` does the dismount itself, so that a refused final dismount
+  leaves the job on the volume rather than a volume with no job.
+  Tests: `internal/rms/mountkind_test.go`.
