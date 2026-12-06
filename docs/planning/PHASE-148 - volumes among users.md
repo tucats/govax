@@ -1,6 +1,6 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Not started.
+**Status:** planned 2026-12-05. Survey drafted 2026-12-06, for review.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -64,7 +64,7 @@ ordinary user may create RAM disks within a quota.
   allocation.
 - Phase 141, section A.1, which quotes the Dictionary's rules.
 
-## Requirements (proposed; subtask 1 settles them)
+## Requirements (Part B settles each)
 
 1. **The mount's owner and kind** in `rms.MountTable`.
 2. **The qualifiers** `/SYSTEM`, `/GROUP`, and `/SHARE`, and the private
@@ -80,43 +80,403 @@ ordinary user may create RAM disks within a quota.
    and mounted devices.
 8. **RAM disks for ordinary users**, within a quota.
 
+# Part A — The survey
+
+Taken 2026-12-06, at commit `dd1994a5`.
+
+## A.1 The mount table
+
+`rms.MountTable` (`internal/rms/mount.go`) maps a normalized device name
+to a `mountedVolume`: the ods2 volume, `Writable`, the open files'
+bookkeeping (`openers`, `doomed`, `pageFiles`), the host lock (`hold`),
+and `memory` for a RAM disk. It also records which device holds the
+system volume (`SetSystem`), and the RAM disks (`ramDisks`). Nothing
+records who mounted a volume, how, or how many have. The table has no
+lock and needs none: the engine and the system loop are one goroutine.
+
+## A.2 MOUNT and DISMOUNT
+
+- **The grammar** (`console.dcl`, `verb mount`): a device, a `file`
+  parameter, `/WRITE`, and `/LOG`. The second parameter is the container
+  file, or, for an MD device, the volume label. VMS's second parameter is
+  always the label, and its third is a logical name. govax has no third
+  parameter.
+- **The command** (`dclcmd/mount.go`): `MountCommand` asks the gate for
+  `MOUNT` (`corevms/commandrules.go`; SYSNAM, `ruleMountVolume`), then,
+  for a container file, the host gate (`hostCommandPrivilege`; SYSPRV in
+  multiuser mode, Decision 11). `Mount` defines `DISK$label`, concealed
+  and terminal, in executive mode, in the system table.
+- **DISMOUNT** asks the gate for `DISMOUNT` (SYSNAM). It refuses the
+  system volume, and a volume with files open, with VMS's
+  `CANNOTDMT`/`INSWPGFIL`/`USERFILES` messages. It deletes `DISK$label`
+  if the name still names the device.
+- **govax's own mounts:** the system volume (`dclcmd/sysvolume.go`), the
+  default volume (`dclcmd/defvolume.go`), `--mount`, and STARTUP.COM's
+  MOUNTs, which run before INITIALIZE/MEMORY creates process 1, so the
+  gate is not asked.
+- **The end of a session:** `cmd/govax` calls `Mounts.DismountAll` and
+  then `Mounts.ReleaseMemory`.
+
+## A.3 Device allocation already exists
+
+- `io.Device` has `Allocated()` (DEV$M_ALL in DEVCHAR), `PID`, and
+  `AllocMode` (`internal/io/device.go`).
+- `$ALLOC` and `$DALLOC` (`corevms/devices.go`) are complete: the
+  generic flag, `SS$_DEVALRALLOC`, `SS$_DEVALLOC`, `SS$_DEVMOUNT` for a
+  mounted device, and the access-mode rule. Image rundown deallocates
+  user-mode allocations, and process rundown deallocates all of them
+  (`processRundown`).
+- `$ASSIGN` refuses a device that another PID has allocated, with
+  `SS$_DEVALLOC`. The Internals book (18.1.1.1, step 1) excepts a
+  subprocess of the process that allocated it. govax does not.
+- `$DALLOC` does not refuse a mounted device. The book (18.2.2) requires
+  DEV$V_MNT clear.
+- `DVI$_MOUNTCNT` reads `Device.MountCount`, which nothing sets.
+- There is no DCL ALLOCATE or DEALLOCATE.
+
+## A.4 Where volumes are reached
+
+There are 46 calls of `Mounts.Lookup` (or a `MountTable` method that
+looks a device up), most of them in `internal/rms`, on a `Session`.
+Others are in `corevms` (the disk driver's ACP functions, reached
+through a channel; `$GETDVI`; the page file) and `dclcmd` (MOUNT, SHOW
+DEVICE, units). A `Session` carries the process's `Credentials`
+(Phase 93) and `HostAccess` (Phase 97), but nothing that names the
+process's job or UIC group for a volume check. The ACP path goes through
+a channel, so `$ASSIGN`'s allocation check already applies to it.
+
+## A.5 RAM disks
+
+DEFINE/DEVICE of an MD device (`dclcmd/ramdisk.go`) needs CMKRNL
+(`ruleDefineRAMDisk`). Its size is `/MAXBLOCK`, `vax.ramdisk.size`, or
+65,536 blocks. All RAM disks together may not exceed `vax.ramdisk.limit`
+(512,000 blocks). A disk keeps its contents across DISMOUNT and lasts
+until govax ends (`ReleaseMemory`). Nothing owns a RAM disk.
+
+## A.6 The end of a process
+
+- `processRundown` (`corevms/delete.go`) closes the process-permanent
+  files, releases every channel, deallocates every device, and releases
+  locks. Image rundown has already closed the image's RMS files.
+- `endJob` deletes the job's logical name table when its master ends.
+- A hang-up deletes the process (Phase 144, `corevms/hangup.go`), so
+  whatever process deletion does, a hang-up does too.
+- The Internals book (chapter 22, process deletion) dismounts "all
+  process private volumes" in step 7, before step 8 deallocates the
+  devices.
+- dclcmd does not know whether the system is multiuser. DCL asks
+  `ProcessOne().IsJobController()` (`dclshell/subcli.go`).
+
+## A.7 What the manuals say
+
+From the DCL Dictionary (MOUNT, DISMOUNT, ALLOCATE, DEALLOCATE) and the
+Internals book (3.3, 18.1, 18.2, 22):
+
+- **MOUNT allocates the device** for a private volume. `/SHARE`,
+  `/GROUP`, and `/SYSTEM` deallocate it, "because the purpose of these
+  qualifiers is to make the volume shareable". If the user had
+  ALLOCATEd the device, a private mount leaves it allocated after
+  DISMOUNT. An implicit allocation by MOUNT is undone by DISMOUNT.
+- **The job.** "Any subprocess in the process tree can mount or dismount
+  a volume for the job." A private mount by a subprocess makes the
+  job's master process the device's owner, unless the subprocess had
+  ALLOCATEd the device itself. Then the subprocess keeps it, and "only
+  subprocesses with SHARE privilege have access to the device".
+- **Privileges.** `/GROUP` needs GRPNAM. `/SYSTEM` needs SYSNAM.
+  Mounting needs read or control access to the device. `/SHARE`,
+  `/GROUP`, and `/SYSTEM` are mutually exclusive.
+- **Joining.** "If another user has already mounted the volume
+  shareable, and you request it to be mounted with the /SHARE
+  qualifier, any other qualifiers you enter are ignored."
+- **The logical name.** MOUNT "places the name in the process logical
+  name table, unless you specify /GROUP or /SYSTEM". Decision 10 says
+  the job's table. The job reading fits the rest of the text: a
+  subprocess mounts for the job, and a name in its process table would
+  go when it does. The Dictionary also says a name in a process-private
+  table is not deleted at dismount, which DISMOUNT's own description
+  contradicts. Only a probe settles both.
+- **Labels** must be unique within a domain (the system, a group, a
+  job).
+- **DISMOUNT** of a shared volume decrements the mount count, deletes
+  the issuer's logical name, and denies the issuer access. At zero, the
+  volume is dismounted. A group or system volume "is dismounted even if
+  other users are currently accessing it", with GRPNAM or SYSNAM.
+  `/ABORT` needs ownership or VOLPRO, and SHARE for another process's
+  private volume.
+- **ALLOCATE** `device-name[,...] [logical-name]`, `/GENERIC`,
+  `/[NO]LOG`. It reports `%DCL-I-ALLOC, _MTB2: allocated`, defines the
+  logical name in the process table, and reports
+  `%DCL-I-SUPERSEDE, previous value of WORK has been superseded`. A
+  device name without a controller or unit is generic. In a list, the
+  first available device is allocated.
+- **DEALLOCATE** `device-name` or `/ALL`. It does not deallocate a
+  device in use, and it does not deassign the logical name.
+- **Process deletion** dismounts private volumes (step 7), then
+  deallocates devices (step 8). Private volumes' mount list entries are
+  in the process allocation region; shared ones are in paged pool.
+
+## A.8 What one login can probe
+
+Phase 141 put every rule between users on the manuals, because the
+author's simh VAX permits one login. A batch job is a second job,
+though, and `bat98` ran batch jobs on that system. A job submitted by the
+console's user (and, with `SUBMIT/USER`, as another account in another
+UIC group) can try another job's private and shared volumes, DISMOUNT
+them, and MOUNT/SHARE a private one. A subprocess that ALLOCATEs a
+device and mounts it privately shows what its parent receives. Only a
+second *interactive* user, and what a terminal displays to them, remain
+for the manuals.
+
+# Part B — Decisions
+
+Proposed; each is the author's to change. "D.n" names decision n.
+"Unconfirmed" marks a rule that no manual or probe settles yet; each
+becomes an entry in DEVIATIONS.md when its subtask lands, and the probe
+(D.10) is to settle as many as it can. "govax's choice" marks a rule
+that VMS has no counterpart for.
+
+1. **The kind and the owner** (requirement 1; A.1). `rms` gains
+   `MountKind`: `System`, `Group`, `Shared`, and `Private`. A
+   `mountedVolume` records its kind, the UIC group (for `Group`), the
+   owning PID (for `Private`), and the jobs that mounted it, each named
+   by its master's PID (one for `Private`, one or more for `Shared`, none
+   for the others). The mount count is the number of jobs for `Shared`,
+   and 1 otherwise. `rms` stores plain numbers and decides nothing about
+   processes: `corevms` and `dclcmd` do. The table gains `Kind`,
+   `Join`, `Leave` (returning the jobs left), and `MountsOf(job)`. The
+   existing `Mount(device, path, writable)` still mounts a `System`
+   volume, so govax's own mounts need no change.
+
+2. **The job** (A.7). A process's job is its master process's PID. A
+   private mount by any process of a job belongs to the job: the device
+   is allocated to the master, in executive mode, as MOUNT's own
+   allocation. The exception is a process that had ALLOCATEd the device
+   itself: it keeps the device, and the volume is its own (the
+   Dictionary).
+
+3. **MOUNT's qualifiers** (requirement 2).
+   - `/SYSTEM` needs SYSNAM. `/GROUP` needs GRPNAM. `/SHARE` and a
+     private mount need no privilege. Two of them together are
+     `%CLI-F-CONFLICT`. The gate's single `MOUNT` rule becomes one rule
+     for each kind.
+   - **The default** is a private volume in multiuser mode. In a
+     single-user session it stays system-wide, with SYSNAM, as now
+     (Decision 10). An explicit `/NOSHARE` is private in both modes
+     (govax's choice: nothing uses it today).
+   - **The host gate** still applies to a container file, so an ordinary
+     user's private volumes are RAM disks (Decision 10).
+   - **Joining.** MOUNT/SHARE of a device already mounted `/SHARE` adds
+     the caller's job. The `file` parameter is optional; if present, it
+     must be the volume's label or the container file already mounted
+     (`%MOUNT-F-INCVOLLABEL` otherwise). Other qualifiers are ignored.
+     Joining opens no host file, so it does not ask the host gate
+     (govax's choice).
+   - **Refusals.** A device allocated to another process, or privately
+     mounted by another job, is `%SYSTEM-F-DEVALLOC` (unconfirmed;
+     Answer 2). A device mounted any other way (system, group, or
+     shared without `/SHARE`) is `%SYSTEM-F-DEVMOUNT`, as now.
+   - **An ALLOCATEd device.** A private mount of a device that the
+     caller ALLOCATEd leaves it allocated after DISMOUNT. `/SHARE`,
+     `/GROUP`, and `/SYSTEM` deallocate it.
+   - **Labels.** A second volume with the same label in one domain is
+     not refused: as now, the later mount's logical name supersedes the
+     earlier one's. VMS refuses it; the message is unconfirmed, and
+     DEVIATIONS.md lists the difference.
+   - dclcmd learns the mode from its `RTL` interface (process 1 is the
+     job controller), as DCL does.
+
+4. **Who reaches a volume** (requirement 3; A.4).
+   - `System`: every process. `Group`: every process whose UIC group is
+     the volume's. `Shared`: every process of a job that mounted it.
+     `Private`: the owning process and its subprocesses, at any depth
+     (the Internals book's exception for a subprocess, 18.1.1.1).
+     Volume and file protection then apply, as now.
+   - **Refusals.** A private volume: `SS$_DEVALLOC`. A group or shared
+     volume that is not the caller's: `SS$_DEVNOTMOUNT`. RMS reports
+     these as `RMS$_DEV` with `SS$_DEVALLOC`, and `RMS$_DNR` with
+     `SS$_DEVNOTMOUNT`, in the STV (both unconfirmed until the probe).
+   - **One check.** `corevms` decides (`Environment.VolumeReach`); a
+     `Session` is given it as a function, as it is given `HostAccess`.
+     Every `Session` lookup goes through one helper, and a test like
+     `TestNoUncheckedAccess` keeps it that way. The disk driver's ACP
+     functions ask the same rule. `$ASSIGN` gains the subprocess
+     exception. `$GETDVI`, SHOW DEVICE, and MOUNT itself are not
+     refused: they report devices, not files.
+   - In a single-user session every volume is `System` unless a command
+     asks otherwise, so nothing that runs today is refused.
+
+5. **The label's logical name** (requirement 4). `DISK$label`,
+   concealed and terminal, in executive mode, goes in the system table
+   for `System`, the group's table for `Group`, and the job's table for
+   `Shared` and `Private` (Decision 10; unconfirmed, A.7, until the
+   probe shows the table). Each job that joins a shared volume receives
+   its own name. DISMOUNT deletes the caller's name.
+
+6. **DISMOUNT** (requirement 5).
+   - `System` needs SYSNAM; `Group` needs GRPNAM and the caller's group
+     (another group's volume: `SS$_NOPRIV`, unconfirmed). Either is
+     dismounted for everyone.
+   - `Shared`: the caller's job must have mounted it
+     (`SS$_DEVNOTMOUNT` otherwise; unconfirmed). Its job leaves, and its
+     name goes. When no job is left, the volume is dismounted.
+   - `Private`: only the owning job (`SS$_DEVALLOC` otherwise;
+     unconfirmed). DISMOUNT deallocates the device unless the owner had
+     ALLOCATEd it.
+   - **Open files** refuse only a dismount that would end the volume,
+     with today's messages. Leaving a shared volume that others keep
+     mounted always succeeds (govax's choice; VMS checks the caller's
+     own files, a rule govax cannot yet separate by job).
+   - The system volume is refused, as now. `/ABORT`, `/OVERRIDE`, and
+     `/UNIT` are out of scope.
+
+7. **The end of a job** (requirement 6; A.6). When a job's master is
+   deleted (LOGOUT, a hang-up, STOP, the idle timeout), after its files
+   are closed and before its devices are deallocated (the book's steps 7
+   and 8):
+   - each private volume that the job owns is dismounted, past any file
+     still open (ods2 writes the headers first, as `DismountAll` does);
+   - the job leaves each shared volume it mounted, which is dismounted
+     the same way if no job is left;
+   - group and system volumes are not touched.
+   A subprocess's deletion dismounts a private volume on a device that
+   it ALLOCATEd itself. The names in the job's table go with the table
+   (`endJob`). In a single-user session nothing changes: the console's
+   process ends with the session, and `DismountAll` follows.
+
+8. **ALLOCATE and DEALLOCATE** (requirement 7).
+   - Commands in dclcmd over `$ALLOC`'s and `$DALLOC`'s logic, in
+     supervisor mode, so image rundown keeps the allocation. No
+     privilege.
+   - ALLOCATE `device[,...] [logical-name]`, `/GENERIC`, `/[NO]LOG`:
+     `%DCL-I-ALLOC, _DUA1: allocated`; the logical name in the process
+     table, in supervisor mode, and `%DCL-I-SUPERSEDE` when it replaces
+     one. A name without a unit (`DUA`, `MD`) is generic: the lowest
+     available unit.
+   - DEALLOCATE `device` or `/ALL`. Refusals are the services' statuses.
+   - `$DALLOC` refuses a mounted device (the book, 18.2.2); the status
+     is unconfirmed until the probe.
+
+9. **SHOW DEVICE and `$GETDVI`** (requirement 7).
+   - The brief display's status reads `Mounted alloc` for a private
+     volume, `Online alloc` for an allocated device with nothing
+     mounted, and `Mounted` otherwise (the layout is unconfirmed until
+     the probe). The Mnt Cnt column is the mount count (D.1).
+   - SHOW DEVICE/FULL of a disk adds the owner lines that record
+     devices already show (owner process, UIC, and PID), and "allocated"
+     where it applies.
+   - A device allocated to another user looks the same as one's own: the
+     owner's process name, UIC, and PID are shown to anyone (Answer 3;
+     unconfirmed).
+   - `$GETDVI`: `DVI$_MOUNTCNT` is the mount count, `DVI$_PID` the
+     owner, and DEVCHAR's ALL and SHR bits follow the kind.
+
+10. **RAM disks for ordinary users** (requirement 8; A.5). In multiuser
+    mode, DEFINE/DEVICE of an MD device without CMKRNL defines a
+    *user's* RAM disk. It is allocated to the job, as a private mount
+    is. It counts against `vax.ramdisk.user`, the blocks one username
+    may hold over all of its jobs (default 65,536, one disk of the
+    default size; at least 100), and against `vax.ramdisk.limit` as
+    every disk does. When the job ends, the disk is dismounted (D.7) and
+    its memory released: its contents are lost. A disk that another job
+    owns cannot be defined again (`%SYSTEM-F-DEVALLOC`). With CMKRNL,
+    DEFINE/DEVICE works as now: a system RAM disk that lasts until govax
+    ends. A single-user session is unchanged. All of this is govax's
+    choice: VMS has no such quota.
+
+11. **The probe** (subtask 11; A.8). One login, plus batch jobs as the
+    second job: the console user's own jobs, and one submitted with
+    `SUBMIT/USER` as an account in another UIC group. Steps:
+    - a private, `/SHARE`, `/GROUP`, and `/SYSTEM` mount: the messages,
+      SHOW DEVICE and SHOW DEVICE/FULL, `SHOW LOGICAL/FULL DISK$*`,
+      `F$GETDVI` of MOUNTCNT, PID, ALL, and SHR;
+    - a batch job's DIRECTORY of each, its MOUNT/SHARE of the private
+      one (Answer 2), its DISMOUNT of each, and its SHOW DEVICE of the
+      private one (Answer 3);
+    - a subprocess that ALLOCATEs a device and mounts it privately, and
+      its parent's DIRECTORY of it;
+    - ALLOCATE (generic and with a logical name), DEALLOCATE of a mounted
+      device, DEALLOCATE/ALL;
+    - DISMOUNT of each kind, then LOGOUT with each mounted, and a new
+      login's SHOW DEVICE.
+    What still needs a second interactive user rests on the manuals,
+    marked "from the manuals' examples" and listed in DEVIATIONS.md.
+
+## Answers to the open questions
+
+1. **The RAM disk quota** is `vax.ramdisk.user`, a configuration key,
+   counted by username over all of that user's jobs (D.10). VMS has no
+   such account field, and a key keeps AUTHORIZE unchanged.
+2. **MOUNT/SHARE of another job's private volume** fails with
+   `%SYSTEM-F-DEVALLOC`: MOUNT allocated the device to that job
+   (unconfirmed until the probe's batch job tries it; D.3).
+3. **SHOW DEVICE of a device allocated to another user** shows it as it
+   shows one's own, with the owner's process name, UIC, and PID
+   (unconfirmed until the probe's batch job shows it; D.9).
+
+## Questions for the review
+
+1. **The logical name's table** (D.5): the job's, as Decision 10 says,
+   rather than the process table that the Dictionary names, until the
+   probe shows which. Agreed?
+2. **An explicit `/NOSHARE` in a single-user session** (D.3) makes a
+   private volume, while the default stays system-wide. Agreed, or
+   should a single-user session ignore it?
+3. **Users' RAM disks** (D.10): `vax.ramdisk.user`, 65,536 blocks by
+   default, per username, and the disk freed (its contents lost) when
+   its job ends. Agreed?
+4. **Batch jobs in the probe** (D.11) as the second job, so that more
+   rules rest on VMS than Phase 141 expected. Does the simh VAX have a
+   second account in another UIC group for `SUBMIT/USER`?
+5. **Joining a shared container volume** (D.3) without SYSPRV, since
+   joining opens no host file. Agreed?
+6. **Open files at DISMOUNT** (D.6): checked only when the dismount
+   would end the volume. Agreed?
+
 ## Subtasks
+
+Rewritten by the survey (2026-12-06), for review. "D.n" is Part B's
+decision n. Each is one commit, tested, with the docs that it touches.
 
 1. **Survey.** Read the mount table, MOUNT, DISMOUNT, and the RAM disk
    code, and what Phases 144 to 146 left. Settle the open questions.
    Rewrite the requirements as decisions. The author reviews the result.
-2. **The owner and kind in the mount table.**
-3. **MOUNT's qualifiers and the private default.**
-4. **Access to a private volume.**
-5. **The label's logical name by kind.**
-6. **DISMOUNT and shared counts.**
-7. **Dismount at process deletion and at hang-up.**
-8. **ALLOCATE, DEALLOCATE, and SHOW DEVICE.**
-9. **RAM disks for ordinary users.**
-10. **Probe**, by one user at the console (the author's simh VAX permits
-    one login; Phase 141, "Probes"): the messages and SHOW DEVICE lines for
-    each kind of mount, DISMOUNT, and, by logging out and in again, what
-    logout does to each. Its output becomes an oracle test. Another user's
-    access to each kind, and DISMOUNT by a user who did not mount the
-    volume, rest on the DCL Dictionary's text and examples, marked "from
-    the manuals' examples" and listed as unconfirmed in DEVIATIONS.md.
-11. **Documents.** USERS-GUIDE.md (MOUNT, DISMOUNT, ALLOCATE, DEALLOCATE),
-    HELP, and DEVIATIONS.md. Each follows `docs/planning/STYLE-GUIDE.md`.
+2. **The kind and the owner in the mount table** (D.1). `MountKind`,
+   the owner, the jobs, `Join`, `Leave`, `MountsOf`; tests in `rms`.
+3. **MOUNT's qualifiers and the private default** (D.2, D.3). The
+   grammar, a gate rule for each kind, the mode in dclcmd, the device's
+   allocation, joining, and the refusals. Tests in dclcmd and
+   `multitest`.
+4. **Who reaches a volume** (D.4). `VolumeReach`, the `Session`
+   helper and its check, the ACP functions, and `$ASSIGN`'s subprocess
+   exception.
+5. **The label's logical name by kind** (D.5).
+6. **DISMOUNT and shared counts** (D.6).
+7. **The end of a job** (D.7): logout, hang-up, STOP, and the idle
+   timeout, with files open.
+8. **ALLOCATE and DEALLOCATE** (D.8), and `$DALLOC`'s refusal of a
+   mounted device.
+9. **SHOW DEVICE and `$GETDVI`** (D.9).
+10. **RAM disks for ordinary users** (D.10). `vax.ramdisk.user`, its
+    audit entry and HELP.
+11. **Probe** (D.11). Its output becomes an oracle test. What it does
+    not settle is marked "from the manuals' examples" and listed in
+    DEVIATIONS.md.
+12. **Documents.** USERS-GUIDE.md (MOUNT, DISMOUNT, ALLOCATE,
+    DEALLOCATE, SHOW DEVICE, RAM disks), VAX-VMS-INTERNALS.md (volumes
+    among users), HELP, and DEVIATIONS.md. Each follows
+    `docs/planning/STYLE-GUIDE.md`.
 
 ## Tests
 
-- Each kind of mount, by two users on virtual lines, with the access and
-  DISMOUNT rules of each.
+- Each kind of mount, by two users on virtual lines (`multitest`), with
+  the access and DISMOUNT rules of each.
+- A shared volume joined by two jobs, left by one, and dismounted when
+  the other leaves or logs out.
 - A private volume with an open file when its owner's line hangs up.
+- A subprocess's private mount owned by its job, and one on a device
+  the subprocess ALLOCATEd.
+- A user's RAM disk over the quota, and freed at logout.
 - Single-user MOUNT unchanged: every existing oracle and procedure.
-
-## Open questions for the survey
-
-1. What quota limits an ordinary user's RAM disks, and where is it set
-   (a configuration key, or an account field)?
-2. Does `/SHARE` of a volume that another user mounted privately fail,
-   and with what status?
-3. How does SHOW DEVICE display a device allocated to another user?
 
 ## Hands-on checks by the author
 
@@ -134,19 +494,37 @@ it.
 - Mounting host container files by ordinary users (refused by Decision
   10).
 - Tape and other device classes govax does not have.
+- MOUNT's third parameter (a logical name of the user's choice), and
+  DISMOUNT's `/ABORT`, `/OVERRIDE`, and `/UNIT`.
+- Refusing a duplicate label within a domain (D.3).
 
 ## Where things stand
 
-Not started. Next: subtask 1, the survey.
+Subtask 1, the survey, is drafted (Parts A and B) and waits for the
+author's review: six questions under "Questions for the review". Next,
+after the review: subtask 2.
 
 ## Progress log
 
 - **2026-12-05** — Planned from Phase 141's entry for this phase, at the
   author's request, with subtask 1 a survey that brings the plan up to
   date and settles its requirements.
-- **2026-12-05** — The probe (subtask 10) limited to one user at the
+- **2026-12-05** — The probe (subtask 10, now 11) limited to one user at the
   console, since the author's simh VAX permits one login; the rules
   between users rest on the manuals.
 - **2026-12-05** — "Hands-on checks by the author" added: what the
   author, who offered to test as an end user, is to confirm where
   automated tests cannot.
+- **2026-12-06** — Subtask 1, the survey, drafted (Parts A and B).
+  Device allocation already exists (`$ALLOC`, `$DALLOC`, DEV$M_ALL, and
+  rundown's deallocation; A.3), so a private mount is an allocation that
+  MOUNT makes. What is missing is a kind and an owner for each mount,
+  one check of who reaches a volume (46 lookups today; A.4), and the
+  job's end dismounting what it owns. The Dictionary puts a private
+  volume's logical name in the process table, against Decision 10's job
+  table (A.7); the probe is to settle it. A batch job is a second job
+  even with one login (A.8), so the probe (D.11) can settle on VMS most
+  of the rules between jobs that Phase 141 left to the manuals. The
+  open questions are answered, the requirements are settled by
+  Part B, and the subtasks are rewritten: SHOW DEVICE and `$GETDVI` are
+  a subtask of their own (9), so there are twelve.
