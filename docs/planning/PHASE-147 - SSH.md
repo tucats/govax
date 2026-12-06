@@ -549,6 +549,93 @@ The author's answers:
    (D.10).
 6. **AUTOLOGIN accounts**: refused over SSH, at least for now (D.4).
 
+## The security review (2026-12-06)
+
+Subtask 10, D.11's list. Read from the code and probed: an account with
+no privileges (BOB) logged in over SSH typed each command, and
+`TestSSHUnprivileged` (sshline) keeps the probe. Two gaps were fixed,
+and the rest are logged or left to the author.
+
+**The listener.**
+
+- Before login: 60 seconds to authenticate, 10 connections pending, 3
+  from one address, 3 tries a connection; break-in evasion (D.5).
+  Tested (subtasks 2 and 4).
+- Passwords: Argon2id, one check at a time (64 MiB each), the same
+  reply and a 2-second delay for every refusal, and a decoy hash for an
+  unknown or refused account, so neither the reply nor the time tells
+  which accounts exist.
+- Requests: one session a connection; `pty-req`, `window-change`, and
+  `shell` only; every other request and channel type is refused.
+  `TestRefusedRequests` tries `exec`, `subsystem`, `env`, `tcpip-forward`,
+  `direct-tcpip`, and a second session.
+- **Fixed: the algorithms.** The package's defaults offered two it
+  calls insecure: the `diffie-hellman-group14-sha1` key exchange and the
+  `hmac-sha1-96` MAC. The server now offers `ssh.SupportedAlgorithms()`'s
+  key exchanges, ciphers, and MACs (ML-KEM and Curve25519 first;
+  AES-GCM, ChaCha20-Poly1305, AES-CTR; SHA-2 MACs and `hmac-sha1`).
+  `TestNoInsecureAlgorithms` dials with each insecure set and is refused.
+- The identification is `SSH-2.0-govax`, with no version. The banner is
+  SYS$ANNOUNCE from the system table in executive mode only.
+
+**The host key and the authorization file.** The key is Ed25519, made
+with `O_EXCL` at mode 0600 in a 0700 directory, and refused if its
+group or others may use it; its fingerprint is shown at every start.
+The authorization file is 0600 in a 0700 directory, written by an
+atomic rename, and read afresh for each try.
+
+**What an unprivileged remote account reaches.** Refused, as the probe
+shows:
+
+- host files, by any name, before and after a SET PROCESS/PRIVILEGES
+  that isn't authorized (NOTALLPRIV); a host default directory;
+- SPAWN/HOST (NOTREMOTE), EDIT (NOPRIV; with SYSPRV it runs: Decision
+  10), MOUNT of a container, and INITIALIZE/CONTAINER;
+- the operator's commands (PRINT and SET EDITOR probed, NOTOPER; SET
+  DEBUG and SET RADIX are in the same table); DEBUG, RUN/DEBUG, ASM
+  (NOTMULTI);
+- kernel mode: the user's own image calling $CMKRNL gets NOPRIV, and
+  INSTALL needs CMKRNL;
+- other users: their directories (protection), STOP/ID of their
+  processes (NOPRIV), AUTHORIZE (the file's protection: NAOFIL).
+
+**Fixed: the console's terminal lent to a batch job.** A DCL with no
+terminal, a batch job's, counted as being at the console, so on a
+multiuser system its SPAWN/HOST or EDIT ran on the operator's host
+terminal, taking its keys and screen. It took SYSPRV, but SYSPRV is
+not the console. `TerminalLender` now lends no terminal to a DCL with
+none on a multiuser system, and SPAWN/HOST asks `TerminalLender` rather
+than taking the console's lender itself. The program runs with the
+job's log as its output and no input. `TestBatchJobLendsNoTerminal`
+(multitest) fails without the fix.
+
+**SYSPRV over SSH is a host shell.** EDIT's editor is a host program,
+and editors have shell escapes (vi's `:!sh`). An account allowed EDIT
+over SSH can therefore run any host command as the user govax runs as.
+That is what the host gate already means (SYSPRV is host access, as at
+the console), but the user's guide must say so plainly (subtask 11).
+
+**Resources.**
+
+- Bounded by the quotas the account has: PRCLM (subprocesses, 1 by
+  default), the page file quota (32,768 pages a process), CPU time if
+  the account has a limit.
+- MAXJOBS is 0 (unlimited) for a new account, as on VMS, so one account
+  can take every unit up to `vax.multiuser.maxusers`. The operator's
+  remedy is AUTHORIZE's /MAXJOBS (subtask 11 documents it).
+- **Logged:** govax has no disk quotas, so a user can fill a volume
+  others write to (DEVIATIONS.md).
+
+**Left to the author.** F$CONFIG reads any configuration key in any
+session (Phase 146 kept it available to everyone, as a display). Over
+SSH that shows a remote user the host's paths (the system volume, the
+authorization file, the host key, the editor) and anything else the
+host user put in govax's profile. None of govax's own keys is a
+secret. The question is in "Where things stand".
+
+Also seen, and accepted: SHOW SYSTEM and SHOW PROCESS name the node
+after the host's own name, which a user who connected to it knows.
+
 ## Subtasks
 
 Rewritten by the survey (2026-12-06) and confirmed by the review
@@ -584,7 +671,8 @@ touches.
    the gate, and the console's EDIT and SPAWN/HOST offloaded. If the spike
    or the relay proves too difficult, EDIT stays refused on remote
    terminals, and the progress log says why. (done 2026-12-06)
-10. **The security review** (D.11), recorded in this doc.
+10. **The security review** (D.11), recorded in this doc. (done
+    2026-12-06)
 11. **Documents.** USERS-GUIDE.md: running a multiuser system, headless
     too; adding users with AUTHORIZE; connecting with an SSH client and
     checking the host key's fingerprint; break-in evasion and the limits;
@@ -616,8 +704,13 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 9 are done (2026-12-06). Next: subtask 10, the security
-review.
+Subtasks 1 to 10 are done (2026-12-06). Next: subtask 11, the documents.
+
+For the author, from the security review: should F$CONFIG be refused,
+on a multiuser system, outside the console session (or without SYSPRV)?
+Phase 146 left it to everyone as a display, before there were remote
+users; it shows a remote user the host's paths and whatever the host
+user's govax profile holds. Unchanged until the author decides.
 
 Found, for later: CLAUDE.md says `internal/rms` is ods2's only importer,
 but `dclcmd` (CREATE, BACKUP), `anl`, `librtl`, and `tools/odscheck`
@@ -832,3 +925,16 @@ import it too.
   session gone, the editor's process gone, nothing saved. The host-access
   audit names `HostCommand`, `hostpty.Start`, and `Open`. HELP EDIT and
   SPAWN, USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and CLAUDE.md updated.
+- **2026-12-06** — Subtask 10 done: "The security review (2026-12-06)"
+  above. Probed as an unprivileged SSH user (`TestSSHUnprivileged`
+  keeps it). Fixed: the server offered the ssh package's default
+  algorithms, two of which it calls insecure (now its supported lists;
+  `TestNoInsecureAlgorithms`); and a DCL with no terminal, a batch
+  job's, was lent the console's host terminal on a multiuser system
+  (`TerminalLender` now lends none, and SPAWN/HOST asks it;
+  `TestBatchJobLendsNoTerminal`). Logged: no disk quotas (DEVIATIONS.md,
+  with EDIT at an SSH terminal). For subtask 11: SYSPRV over SSH is a
+  host shell through the editor, and MAXJOBS is the remedy for one
+  account taking every unit. For the author: F$CONFIG. Also fixed, found
+  by running multitest under `-race`: subtask 5's `postLogin` test
+  helper read `s.C.RTL` from its goroutine.

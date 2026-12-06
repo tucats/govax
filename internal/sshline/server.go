@@ -173,7 +173,18 @@ func New(cfg Config) (*Server, error) {
 
 	// Password and keyboard-interactive are the only methods offered:
 	// with no public key callback, no other is.
+	// The algorithms are the package's supported ones, which leave out
+	// those it calls insecure; its defaults would offer two of them, a
+	// SHA-1 key exchange and a 96-bit MAC (the security review, Phase 147
+	// subtask 10).
+	supported := ssh.SupportedAlgorithms()
+
 	s.sshCfg = &ssh.ServerConfig{
+		Config: ssh.Config{
+			KeyExchanges: supported.KeyExchanges,
+			Ciphers:      supported.Ciphers,
+			MACs:         supported.MACs,
+		},
 		ServerVersion:               serverVersion,
 		MaxAuthTries:                cfg.MaxAuthTries,
 		PasswordCallback:            s.password,

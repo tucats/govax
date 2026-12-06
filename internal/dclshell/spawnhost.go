@@ -146,8 +146,10 @@ func hostCommandText(line, command string) string {
 // At the terminal, the program runs offloaded (dclcmd's hostprogram.go):
 // the machine runs the other processes while it does.
 func (c *Interpreter) runHost(cmd *exec.Cmd, hangUp func()) error {
-	if c.LendTerminal != nil && !c.outputElsewhere() {
-		return dclcmd.OffloadHostProgram(c.CommandOffload, c.LendTerminal, cmd, hangUp)
+	lend := c.TerminalLender()
+
+	if lend != nil && !c.outputElsewhere() {
+		return dclcmd.OffloadHostProgram(c.CommandOffload, lend, cmd, hangUp)
 	}
 
 	if cmd.Stdout == nil {
@@ -158,8 +160,8 @@ func (c *Interpreter) runHost(cmd *exec.Cmd, hangUp func()) error {
 		cmd.Stderr = c.Out
 	}
 
-	if c.LendTerminal != nil {
-		return c.LendTerminal(cmd)
+	if lend != nil {
+		return lend(cmd)
 	}
 
 	return cmd.Run()

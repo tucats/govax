@@ -2727,4 +2727,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     `vax.multiuser.idle` closes a session that has had a read waiting at its terminal,
     with no key typed, for that many minutes, with `%GOVAX-W-IDLE` and a hang-up. VMS
     has no idle timeout of its own.
+  - **EDIT at an SSH terminal** runs the host editor on a host pseudo-terminal the
+    session relays, for an account the host's gate lets through (SYSPRV), and not on
+    Windows. VMS's EDIT is EDT or TPU, at the terminal itself.
+  - **No disk quotas** (the phase's security review). VMS limits each user's blocks on a
+    volume with quota files (DISKQUOTA); govax has none, so any user may fill a volume
+    others write to.
 - **Status**: open.

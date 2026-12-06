@@ -19,7 +19,10 @@ import (
 func postLogin(s *multitest.System, line corevms.Line, username string) <-chan error {
 	answer := make(chan error, 1)
 
-	go func() { answer <- s.C.RTL.System.PostLogin(line, username) }()
+	// The System is taken here: s.C.RTL is whichever process's DCL runs.
+	sys := s.C.RTL.System
+
+	go func() { answer <- sys.PostLogin(line, username) }()
 
 	return answer
 }

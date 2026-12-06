@@ -74,15 +74,24 @@ func (c *Interpreter) Remote() bool { return !c.atConsole() }
 // terminal (dclcmd.Context.LendTerminal): the Interpreter's LendTerminal
 // at the console's line; at another terminal, its line's, if the line can
 // run one (an SSH session with a pty: docs/planning/PHASE-147 - SSH.md,
-// Decision 10); and otherwise nil.
+// Decision 10); and otherwise nil. A DCL with no terminal (a batch job's)
+// is lent none on a multiuser system, where the console's terminal is the
+// operator's (the phase's security review); in single-user govax it is
+// the console's, the one user's.
 func (c *Interpreter) TerminalLender() func(cmd *exec.Cmd) error {
-	if c.atConsole() {
+	cli := c.subCLI
+	if cli == nil || c.RTL == nil {
 		return c.LendTerminal
 	}
 
-	if t := c.subCLI.env.Terminal(); t != nil {
-		return t.HostProgramRunner()
+	t := cli.env.Terminal()
+
+	switch {
+	case t == nil && c.Multiuser():
+		return nil
+	case t == nil || t.IsConsole(c.RTL.System):
+		return c.LendTerminal
 	}
 
-	return nil
+	return t.HostProgramRunner()
 }

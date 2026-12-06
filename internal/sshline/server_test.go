@@ -703,3 +703,30 @@ func TestKeepAlive(t *testing.T) {
 		return ts.hungUp == 1
 	})
 }
+
+// TestNoInsecureAlgorithms: a client that offers only an algorithm the
+// package calls insecure is refused at the key exchange (the security
+// review).
+func TestNoInsecureAlgorithms(t *testing.T) {
+	t.Parallel()
+
+	ts := startServer(t, Config{}, "")
+
+	insecure := ssh.InsecureAlgorithms()
+
+	for _, c := range []ssh.Config{
+		{KeyExchanges: insecure.KeyExchanges},
+		{MACs: insecure.MACs, Ciphers: []string{ssh.CipherAES128CTR}},
+		{Ciphers: insecure.Ciphers},
+	} {
+		_, err := ssh.Dial("tcp", ts.addr(), &ssh.ClientConfig{
+			Config: c,
+			User:   "alice", Auth: []ssh.AuthMethod{ssh.Password("secret")},
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // a test's own server
+			Timeout:         5 * time.Second,
+		})
+		if err == nil || !strings.Contains(err.Error(), "no common algorithm") {
+			t.Errorf("%+v: %v", c, err)
+		}
+	}
+}
