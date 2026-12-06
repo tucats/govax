@@ -157,6 +157,10 @@ const (
 	// subtask 13c).
 	vaxDataListSyntax
 	vaxAddressListSyntax
+
+	// The console: a command a multiuser system refuses (docs/planning/
+	// PHASE-145 - the system loop.md, Decision 6).
+	vaxNotMulti
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -380,6 +384,11 @@ const (
 	// .ADDRESS (testdata/err113's MAC113A, VMS 7.1).
 	VAX_DATALSTSYN = VAXFacility<<FacilityPosition | vaxDataListSyntax<<MessagePosition | StatusError
 	VAX_ADRLSTSYNX = VAXFacility<<FacilityPosition | vaxAddressListSyntax<<MessagePosition | StatusError
+
+	// VAX_NOTMULTI is a command that works the machine itself, or makes
+	// the system again, typed in any session of a multiuser system: it
+	// would stop every other user, or delete them.
+	VAX_NOTMULTI = VAXFacility<<FacilityPosition | vaxNotMulti<<MessagePosition | StatusError
 )
 
 func init() {
@@ -503,6 +512,7 @@ func init() {
 	DefineMessage(VAX_JOBSENDED, VAXFacility, "JOBSENDED", "batch jobs requeued to restart: !UL; ended (queue reset): !UL")
 	DefineMessage(VAX_DATALSTSYN, VAXFacility, "DATALSTSYN", "Data list syntax error")
 	DefineMessage(VAX_ADRLSTSYNX, VAXFacility, "ADRLSTSYNX", "Address list syntax error")
+	DefineMessage(VAX_NOTMULTI, VAXFacility, "NOTMULTI", "!S is not available in multiuser mode")
 	DefineMessage(VAX_ALLOCVAX, VAXFacility, "ALLOCVAX", "Allocating initial VAX")
 	DefineMessage(VAX_READLINE, VAXFacility, "READLINE", "Initializing readline")
 }

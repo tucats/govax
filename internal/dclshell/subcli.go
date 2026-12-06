@@ -141,7 +141,8 @@ var (
 // processOneCommands are the console commands, by the grammar's name for
 // the syntax that runs them (dcl.Result.Active), that work the machine
 // itself or process 1's own session: a subprocess's DCL refuses them
-// (VAX_NOTSUBPROC). (SPAWN was among them until a subprocess's DCL
+// (VAX_NOTSUBPROC), and so does every session of a multiuser system
+// (VAX_NOTMULTI). (SPAWN was among them until a subprocess's DCL
 // could wait for its own subprocess: Phase 51's subtask 2.)
 var processOneCommands = map[string]bool{
 	"ASM": true, "ASSEMBLE": true,
@@ -162,13 +163,30 @@ func (c *Interpreter) useShell(s *Shell) (restore func()) {
 func (c *Interpreter) inSubprocess() bool { return c.subCLI != nil }
 
 // ProcessOneOnly is VAX_NOTSUBPROC for what (a command, or a way of
-// running the machine) in a subprocess's DCL, and nil in process 1's.
+// running the machine) in a subprocess's DCL, and nil in process 1's. In
+// a multiuser system it is VAX_NOTMULTI in every session, the operator's
+// included (docs/planning/PHASE-145 - the system loop.md, Decision 6):
+// each of these works the machine from a session's goroutine, which
+// would stop every other user, or makes the system again, which would
+// delete them.
 func (c *Interpreter) ProcessOneOnly(what string) error {
+	if c.Multiuser() {
+		return vmserrors.New(vmserrors.VAX_NOTMULTI, what)
+	}
+
 	if c.inSubprocess() {
 		return vmserrors.New(vmserrors.VAX_NOTSUBPROC, what)
 	}
 
 	return nil
+}
+
+// Multiuser reports whether the system is a multiuser one: process 1 is
+// its job controller (console.BecomeJobController).
+func (c *Interpreter) Multiuser() bool {
+	p1 := c.machine.ProcessOne()
+
+	return p1 != nil && p1.IsJobController()
 }
 
 // The ways the interpreter hands the CPU back to the shim (cliYield's

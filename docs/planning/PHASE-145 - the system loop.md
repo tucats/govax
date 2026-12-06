@@ -619,7 +619,7 @@ is one commit, tested, with the docs it touches.
    keys with validators and HELP, the forced clock, the refusals, the
    capacity check. (done 2026-12-06)
 7. **What is refused once the system is up** (D.6). The message, the
-   commands, RUN/DEBUG, and the /DEBUG image.
+   commands, RUN/DEBUG, and the /DEBUG image. (done 2026-12-06)
 8. **Shutdown** (D.7). The questions, the end of input, the signals in
    both modes, the sequence, the exit status; tests with users logged in
    and a batch job executing.
@@ -675,8 +675,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 6 are done (2026-12-06). Next: subtask 7, what is refused
-once the system is up.
+Subtasks 1 to 7 are done (2026-12-06). Next: subtask 8, shutdown.
 
 ## Progress log
 
@@ -833,3 +832,20 @@ once the system is up.
   run through a pseudo-terminal (`script`, with a scratch HOME so the
   author's files were untouched): the boot, the welcome, SHOW SYSTEM
   with JOB_CONTROL in HIB and SYSTEM on OPA0:, LOGOUT, exit status 0.
+- **2026-12-06** — Subtask 7, what is refused once the system is up.
+  `%VAX-E-NOTMULTI, !S is not available in multiuser mode` is the new
+  message (appended to the VAX facility's codes, so none moves).
+  `Interpreter.Multiuser` asks whether process 1 is the job controller
+  (corevms's `IsJobController`), and `ProcessOneOnly` gives NOTMULTI
+  then, before NOTSUBPROC, so every session, the operator's included,
+  gets it for ASM (and ASSEMBLE, its abbreviation), DEBUG,
+  INITIALIZE/MEMORY, INITIALIZE/VAX, and SET QUANTUM, and the machine's
+  GO and CALL would get it through the machine's hook. In a session's
+  DCL those two are never reached, since GO is GOTO's and GOSUB's
+  abbreviation and CALL is DCL's subroutine call, and VMINIT isn't a
+  verb there at all: VMINIT, GO, and CALL are process 1's console's
+  alone. RUN/DEBUG is refused in `Interpreter.Run`. A session's RUN
+  already ran every image through its CLI without the debugger, so an
+  image linked /DEBUG needed no change; a test holds it to running to
+  its end with no DBG> prompt. The refusals are tested from the
+  operator's session and a user's, each session going on after them.

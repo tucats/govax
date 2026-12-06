@@ -421,6 +421,13 @@ func (env *Environment) BecomeJobController(name string) uint32 {
 	return ssNormal
 }
 
+// IsJobController reports whether env is a multiuser system's job
+// controller (BecomeJobController): whether the system is a multiuser
+// one.
+func (env *Environment) IsJobController() bool {
+	return env.Process.Job != nil && env.Process.Job.controller
+}
+
 // giveUpTerminal takes env's process off its terminal, for good
 // (BecomeJobController). The Terminal leaves the
 // System's table, its job no longer owns it, and the process's
