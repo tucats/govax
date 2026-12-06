@@ -58,7 +58,7 @@ func (c *Context) ResolveUnit(device string) string {
 
 	for unit := 0; ; unit++ {
 		candidate := fmt.Sprintf("%s%d", bare, unit)
-		if _, mounted := c.Mounts.Lookup(candidate); !mounted {
+		if _, mounted := c.Mounts.Lookup(candidate); !mounted && !c.allocatedElsewhere(candidate) {
 			return candidate
 		}
 	}
@@ -90,4 +90,17 @@ func (c *Context) freeRAMDisk(controller string) (string, bool) {
 	}
 
 	return fmt.Sprintf("%s%d", controller, best), found
+}
+
+// allocatedElsewhere reports whether device is allocated to a process
+// outside the caller's process tree, which MOUNT would refuse
+// (mountRefusal).
+func (c *Context) allocatedElsewhere(device string) bool {
+	if c.RTL == nil || c.Devices == nil {
+		return false
+	}
+
+	d, found := c.Devices.Find(device)
+
+	return found && d.Allocated() && !c.RTL.InTreeOf(d.PID)
 }

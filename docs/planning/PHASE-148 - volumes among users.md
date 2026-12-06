@@ -1,7 +1,7 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Subtasks 1 and 2 done 2026-12-06;
-subtask 3 next.
+**Status:** planned 2026-12-05. Subtasks 1 to 3 done 2026-12-06;
+subtask 4 next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -465,7 +465,7 @@ decision n. Each is one commit, tested, with the docs that it touches.
 3. **MOUNT's qualifiers and the private default** (D.2, D.3). The
    grammar, a gate rule for each kind, the mode in dclcmd, the device's
    allocation, joining, and the refusals. Tests in dclcmd and
-   `multitest`.
+   `multitest`. (done 2026-12-06)
 4. **Who reaches a volume** (D.4). `VolumeReach`, the `Session`
    helper and its check, the ACP functions, and `$ASSIGN`'s subprocess
    exception.
@@ -520,9 +520,10 @@ it.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done (2026-12-06). The mount table records each
-volume's kind and owner, but nothing yet mounts any volume but a system
-one. Next: subtask 3, MOUNT's qualifiers and the private default.
+Subtasks 1 to 3 are done (2026-12-06). MOUNT makes each kind of
+volume and allocates a private volume's device, but nothing yet keeps
+other users off a volume they can name. Next: subtask 4, who reaches a
+volume.
 
 ## Progress log
 
@@ -568,3 +569,28 @@ one. Next: subtask 3, MOUNT's qualifiers and the private default.
   `Leave` does the dismount itself, so that a refused final dismount
   leaves the job on the volume rather than a volume with no job.
   Tests: `internal/rms/mountkind_test.go`.
+- **2026-12-06** — Subtask 3 done. The grammar's MOUNT has `/SYSTEM`,
+  `/GROUP`, and `/[NO]SHARE`, two of the three refused by a DISALLOW
+  (`%DCL-E-BADQUALIFIERCOMBO`, the grammar's message for every DISALLOW;
+  VMS's `%CLI-W-CONFLICT` is listed in DEVIATIONS.md). The gate's `MOUNT`
+  rule became `MOUNT/SYSTEM` (SYSNAM) and `MOUNT/GROUP` (GRPNAM); a
+  shared or private mount asks no rule, so "a rule for each kind" is
+  two. `dclcmd/mountkind.go` chooses the kind (`MountQualifiers`; private
+  by default when `Environment.Multiuser`, system otherwise, and always
+  system before INITIALIZE/MEMORY), refuses a device allocated outside
+  the caller's process tree (`SS$_DEVALLOC`, new in vmserrors) or
+  mounted (`SS$_DEVMOUNT`), records the `Ownership`, and settles the
+  device's allocation: a private volume's device is allocated to its
+  owner in executive mode unless the caller's tree had allocated it,
+  and any other kind's is deallocated if the caller's tree had. A
+  MOUNT/SHARE of a shareable volume joins it (`joinShared`); its second
+  parameter must name the volume's label or its container
+  (`MountTable.ContainerPath`, `SameContainer`, new). A controller alone
+  skips units allocated elsewhere (`ResolveUnit`). `corevms/volumes.go`
+  gives dclcmd `JobMaster`, `UICGroup`, `InTreeOf`, and `Multiuser`.
+  The logical name still goes in the system table (subtask 5), and
+  DISMOUNT is unchanged (subtask 6). HELP MOUNT describes the kinds.
+  Tests: `internal/multitest/mount_test.go` (each kind by two users and
+  the operator, a subprocess's private mount, and a single-user
+  session's default and `/NOSHARE`). The unconfirmed rules are in
+  DEVIATIONS.md's Phase 148 entry.

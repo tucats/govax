@@ -500,6 +500,14 @@ grammar console
                     /type=$string
         qualifier   write
         qualifier   log
+        ! The kind of volume (Phase 148, Decision 3): every process's,
+        ! the UIC group's, or the jobs' that mount it shareable. With
+        ! none, a multiuser system's volume is private, a single-user
+        ! session's system-wide; /NOSHARE is private in both.
+        qualifier   system
+        qualifier   group
+        qualifier   share
+        disallow    any2(system, group, share)
 
     verb dismount
 

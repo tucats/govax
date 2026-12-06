@@ -3,6 +3,7 @@ package rms
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"sort"
 )
@@ -288,4 +289,31 @@ func (t *MountTable) MountsOf(job uint32) []string {
 	sort.Strings(devices)
 
 	return devices
+}
+
+// ContainerPath returns the host path of the container file mounted on
+// device, as Mount was given it, and whether a container is mounted
+// there: false for a RAM disk's volume, or nothing mounted.
+func (t *MountTable) ContainerPath(device string) (string, bool) {
+	entry, ok := t.mounts[normalizeDeviceName(device)]
+	if !ok || entry.path == "" {
+		return "", false
+	}
+
+	return entry.path, true
+}
+
+// SameContainer reports whether path names the container file mounted on
+// device: the same file once both are made absolute and clean. A second
+// MOUNT/SHARE may name the volume by its container (Decision 3).
+func (t *MountTable) SameContainer(device, path string) bool {
+	have, ok := t.ContainerPath(device)
+	if !ok || path == "" {
+		return false
+	}
+
+	a, errA := filepath.Abs(have)
+	b, errB := filepath.Abs(path)
+
+	return errA == nil && errB == nil && a == b
 }

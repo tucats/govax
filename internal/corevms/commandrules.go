@@ -9,7 +9,8 @@ package corevms
 // commands do, with no service of their own: each command asks the gate
 // through CommandPrivilege with its name here.
 var commandRules = map[string]*PrivilegeRule{
-	"MOUNT":                ruleMountVolume,
+	"MOUNT/SYSTEM":         ruleMountSystem,
+	"MOUNT/GROUP":          ruleMountGroup,
 	"DISMOUNT":             ruleDismountVolume,
 	"INITIALIZE/CONTAINER": ruleInitContainer,
 	"INSTALL":              ruleInstall,

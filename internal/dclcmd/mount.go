@@ -75,6 +75,11 @@ import (
 // volume's label is defined as the logical name DISK$label in the system
 // table, as VMS's MOUNT does, so DISK$label:[DIR]FILE reaches it.
 func (c *Context) Mount(device, path string, write bool) error {
+	return c.mountAs(device, path, write, rms.Ownership{})
+}
+
+// mountAs is Mount, for a volume of the kind and owner o (mountkind.go).
+func (c *Context) mountAs(device, path string, write bool, o rms.Ownership) error {
 	device, err := c.mountDevice(device)
 	if err != nil {
 		return err
@@ -84,7 +89,7 @@ func (c *Context) Mount(device, path string, write bool) error {
 		return vmserrors.New(vmserrors.SS_DEVMOUNT, device)
 	}
 
-	if err := c.Mounts.Mount(device, path, write); err != nil {
+	if err := c.Mounts.MountAs(device, path, write, o); err != nil {
 		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, err, device)
 	}
 
@@ -108,25 +113,40 @@ func (c *Context) defineVolumeName(device string) {
 	}
 }
 
-// MountCommand is the console's MOUNT command: Mount, then, when log is
-// true (no /NOLOG) and the console is verbose, VMS's message saying what
-// was mounted where:
+// MountCommand is the console's MOUNT command: Mount, then, when q.Log
+// is true (no /NOLOG) and the console is verbose, VMS's message saying
+// what was mounted where:
 //
 //	%MOUNT-I-MOUNTED, WORK mounted on _DUA0:
 //
 // /NOLOG silences only that message; a failed mount is still reported.
 //
 // A device given as a controller alone (MOUNT DUA "foo.dsk") is that
-// controller's lowest unit with nothing mounted on it (ResolveUnit), and
-// the message names the unit chosen.
+// controller's lowest unit with nothing mounted on it, and allocated to
+// no other process (ResolveUnit), and the message names the unit chosen.
 //
-// A volume mounted is known to every process, as VMS's MOUNT/SYSTEM makes
-// it, so the command needs SYSNAM (docs/planning/PHASE-94 -
-// privileges.md, Decision 10); without it MOUNT says %SYSTEM-F-NOPRIV
-// (govax's choice of message). A container file is a host file, so with
-// vax.sysprv.host on it needs SYSPRV too (hostCommandPrivilege); a RAM
-// disk has none. STARTUP.COM's mounts, before
-// INITIALIZE/MEMORY makes process 1, aren't checked.
+// # Kinds of volume
+//
+// q chooses the volume's kind (mountkind.go; docs/planning/PHASE-148 -
+// volumes among users.md, Decision 3): /SYSTEM, a volume every process
+// knows, needs SYSNAM; /GROUP, the caller's UIC group's, needs GRPNAM;
+// /SHARE, and a private volume, need nothing. With none of them, a
+// multiuser system's MOUNT makes a private volume, and a single-user
+// session's a system one, needing SYSNAM, as it always has; /NOSHARE is
+// private in both. Without SYSNAM or GRPNAM, MOUNT says
+// %SYSTEM-F-NOPRIV. A private volume's device is allocated to the job
+// (settleAllocation).
+//
+// MOUNT/SHARE of a device with a shareable volume on it already joins it
+// (joinShared). Otherwise a device allocated to another process, as
+// another job's private volume's is, is %SYSTEM-F-DEVALLOC, and one with
+// a volume mounted %SYSTEM-F-DEVMOUNT.
+//
+// A container file is a host file, so with vax.sysprv.host on it needs
+// SYSPRV too (hostCommandPrivilege), of every kind: an ordinary user's
+// private volumes are RAM disks. STARTUP.COM's mounts, before
+// INITIALIZE/MEMORY makes process 1, aren't checked, and make system
+// volumes.
 //
 // For an MD device, a RAM disk, file is the volume label, and there is no
 // container file (mountRAMDisk; docs/planning/PHASE-96 - RAM disk.md,
@@ -134,8 +154,10 @@ func (c *Context) defineVolumeName(device string) {
 // terminal ("_Container file: "), as DCL asked for it when the grammar
 // required it; a command not typed at the terminal gets DCL's
 // %DCL-W-INSFPRM instead, and Ctrl/Z at the prompt drops the command.
-func (c *Context) MountCommand(device, file string, write, log bool) error {
-	if err := c.commandPrivilege("MOUNT"); err != nil {
+func (c *Context) MountCommand(device, file string, q MountQualifiers) error {
+	kind := c.mountKind(q)
+
+	if err := c.mountPrivilege(kind); err != nil {
 		return err
 	}
 
@@ -146,8 +168,26 @@ func (c *Context) MountCommand(device, file string, write, log bool) error {
 		return err
 	}
 
+	if q.Share {
+		if joined, err := c.joinShared(physical, file, q.Log); joined {
+			return err
+		}
+	}
+
+	if err := c.mountRefusal(physical); err != nil {
+		return err
+	}
+
+	o := c.mountOwnership(kind, physical)
+
 	if unit, ok := RAMDiskName(physical); ok {
-		return c.mountRAMDisk(unit, file, write, log)
+		if err := c.mountRAMDisk(unit, file, q.Write, q.Log, o); err != nil {
+			return err
+		}
+
+		c.settleAllocation(physical, o)
+
+		return nil
 	}
 
 	if err := c.hostCommandPrivilege(); err != nil {
@@ -163,11 +203,13 @@ func (c *Context) MountCommand(device, file string, write, log bool) error {
 		file = reply
 	}
 
-	if err := c.Mount(device, file, write); err != nil {
+	if err := c.mountAs(device, file, q.Write, o); err != nil {
 		return err
 	}
 
-	if log {
+	c.settleAllocation(physical, o)
+
+	if q.Log {
 		c.reportMounted(device, false)
 	}
 

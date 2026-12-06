@@ -53,6 +53,10 @@ type mountedVolume struct {
 	// owner is how the volume was mounted and by whom (mountkind.go): its
 	// zero value is a system volume, which Mount and MountMemory make.
 	owner Ownership
+
+	// path is the container file's host path as Mount was given it, ""
+	// for a RAM disk (ContainerPath).
+	path string
 }
 
 // MountTable tracks which VAX device names currently have an ODS-2 volume
@@ -195,6 +199,8 @@ func (t *MountTable) Mount(device, path string, writable bool) error {
 	if err := t.mountContainer(key, container, writable); err != nil {
 		return fmt.Errorf("rms: mounting %s on %s: %w", path, key, err)
 	}
+
+	t.mounts[key].path = path
 
 	return nil
 }

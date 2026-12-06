@@ -242,11 +242,16 @@ var (
 	ruleDiskPhysical = newRule("disk physical block I/O", "PHY_IO", "I/O User's Reference; probe 274 to 276")
 
 	// govax's own volume commands (Decision 10, the review's question 4):
-	// MOUNT and DISMOUNT make a volume known to, or unknown to, every
-	// process, as VMS's MOUNT/SYSTEM does; INITIALIZE/CONTAINER of a
-	// container that exists writes over another's volume, as INITIALIZE
-	// does without VOLPRO on VMS. Making a new container needs nothing.
-	ruleMountVolume    = newRule("MOUNT a volume for every process", "SYSNAM", "DCL Dictionary MOUNT/SYSTEM; the review, 4")
+	// MOUNT/SYSTEM makes a volume known to every process, and
+	// MOUNT/GROUP to a UIC group's, as on VMS; a shared or private mount
+	// (MOUNT/SHARE, plain MOUNT in a multiuser system) needs no privilege
+	// (docs/planning/PHASE-148 - volumes among users.md, Decision 3).
+	// DISMOUNT makes a volume unknown to every process.
+	// INITIALIZE/CONTAINER of a container that exists writes over
+	// another's volume, as INITIALIZE does without VOLPRO on VMS. Making a
+	// new container needs nothing.
+	ruleMountSystem    = newRule("MOUNT/SYSTEM a volume for every process", "SYSNAM", "DCL Dictionary MOUNT/SYSTEM; the review, 4")
+	ruleMountGroup     = newRule("MOUNT/GROUP a volume for a UIC group", "GRPNAM", "DCL Dictionary MOUNT/GROUP; Phase 148, Decision 3")
 	ruleDismountVolume = newRule("DISMOUNT a volume every process knows", "SYSNAM", "DCL Dictionary MOUNT/SYSTEM; the review, 4")
 	ruleInitContainer  = newRule("INITIALIZE/CONTAINER an existing container", "VOLPRO",
 		"DCL Dictionary INITIALIZE; the review, 4")

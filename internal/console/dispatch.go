@@ -604,7 +604,18 @@ func (d *Dispatcher) bindGrammar() {
 		// MOUNT's MOUNTED message from being shown.
 		log := !r.Negated("LOG")
 
-		return d.Console.cmd().MountCommand(r.String("DEVICE"), r.String("FILE"), write, log)
+		// The kind of volume (Phase 148, Decision 3): Present is true of
+		// a negated qualifier too, so each asks that it isn't.
+		asserted := func(name string) bool { return r.Present(name) && !r.Negated(name) }
+
+		return d.Console.cmd().MountCommand(r.String("DEVICE"), r.String("FILE"), dclcmd.MountQualifiers{
+			Write:   write,
+			Log:     log,
+			System:  asserted("SYSTEM"),
+			Group:   asserted("GROUP"),
+			Share:   asserted("SHARE"),
+			NoShare: r.Negated("SHARE"),
+		})
 	})
 
 	g.Bind("DISMOUNT", func(r *dcl.Result) error {

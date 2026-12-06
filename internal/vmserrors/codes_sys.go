@@ -26,6 +26,7 @@ const (
 	sysNoMount     uint32 = 1297 // real SS$_NOMOUNT's message field: 10380 >> 3
 	sysNoSuchFile  uint32 = 290  // real SS$_NOSUCHFILE's message field: 2320 >> 3
 	sysNoSuchDev   uint32 = 289  // real SS$_NOSUCHDEV's message field: 2312 >> 3
+	sysDevAlloc    uint32 = 264  // real SS$_DEVALLOC's message field: 2112 >> 3
 
 	// Logical-name service codes (docs/planning/PHASE-25.md). Values and message
 	// texts are from the real VMS 7.3 SYSMSG source listing
@@ -102,6 +103,12 @@ const (
 	// disk.md, Decision 6).
 	SS_NOSUCHDEV = SYSFacility<<FacilityPosition | sysNoSuchDev<<MessagePosition | StatusWarning
 
+	// SS_DEVALLOC is SS$_DEVALLOC, "device already allocated to another
+	// user": MOUNT of a device allocated to another process, as another
+	// job's private volume's is (docs/planning/PHASE-148 - volumes among
+	// users.md, Decision 3).
+	SS_DEVALLOC = SYSFacility<<FacilityPosition | sysDevAlloc<<MessagePosition | StatusSevere
+
 	// Logical-name service codes (internal/lnm, docs/planning/PHASE-25.md). The two
 	// success codes are returned by $CRELNM/$CRELNT rather than as errors,
 	// but are defined here so their messages are registered too.
@@ -134,6 +141,7 @@ func init() {
 	DefineMessage(SS_NOMOUNT, SYSFacility, "NOMOUNT", "Unable to complete MOUNT/DISMOUNT operation on device !S")
 	DefineMessage(SS_NOSUCHFILE, SYSFacility, "NOSUCHFILE", "File !S not found")
 	DefineMessage(SS_NOSUCHDEV, SYSFacility, "NOSUCHDEV", "no such device available")
+	DefineMessage(SS_DEVALLOC, SYSFacility, "DEVALLOC", "device already allocated to another user")
 	DefineMessage(SS_NOPRIV, SYSFacility, "NOPRIV", "insufficient privilege or object protection violation")
 	DefineMessage(SS_DUPLNAM, SYSFacility, "DUPLNAM", "duplicate name")
 	DefineMessage(SS_IVLOGNAM, SYSFacility, "IVLOGNAM", "invalid logical name")

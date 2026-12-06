@@ -1,0 +1,269 @@
+package multitest_test
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/testproc"
+)
+
+// The refusals MOUNT's kinds give (docs/planning/PHASE-148 - volumes
+// among users.md, Decision 3).
+const (
+	mountNoPriv   = "%SYSTEM-F-NOPRIV, insufficient privilege or object protection violation"
+	mountDevAlloc = "%SYSTEM-F-DEVALLOC, device already allocated to another user"
+	mountDevMount = "%SYSTEM-F-DEVMOUNT, Device MDA2 already mounted"
+	mountConflict = "%DCL-E-BADQUALIFIERCOMBO, Invalid combination of qualifiers SYSTEM and SHARE"
+	mountBadLabel = "%MOUNT-F-INCVOLLABEL, incorrect volume label"
+)
+
+// defineRAMDisks has the operator define the RAM disks MDA1 to MDA(n),
+// which users may then mount.
+func defineRAMDisks(t *testing.T, s *multitest.System, n int) {
+	t.Helper()
+
+	for unit := 1; unit <= n; unit++ {
+		cmd := "DEFINE/DEVICE MDA" + string(rune('0'+unit)) + " /MAXBLOCK=1000"
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+}
+
+// ownership is how the volume on device was mounted, failing the test
+// if nothing is.
+func ownership(t *testing.T, s *multitest.System, device string) rms.Ownership {
+	t.Helper()
+
+	o, ok := s.C.RTL.Mounts.Ownership(device)
+	if !ok {
+		t.Fatalf("nothing is mounted on %s", device)
+	}
+
+	return o
+}
+
+// allocatedTo is the PID device is allocated to, 0 if it isn't.
+func allocatedTo(t *testing.T, s *multitest.System, device string) uint32 {
+	t.Helper()
+
+	d, ok := s.C.RTL.Devices.Find(device)
+	if !ok {
+		t.Fatalf("no device %s", device)
+	}
+
+	if !d.Allocated() {
+		return 0
+	}
+
+	return d.PID
+}
+
+// wantAfter fails the test unless, for each pair, the transcript's
+// output after the command p[0] has p[1] in it, or, for an empty p[1],
+// no error or warning.
+func wantAfter(t *testing.T, who, transcript string, pairs ...[2]string) {
+	t.Helper()
+
+	for _, p := range pairs {
+		at := strings.Index(transcript, "$ "+p[0]+"\n")
+		if at < 0 {
+			t.Errorf("%s: no %s:\n%s", who, p[0], transcript)
+
+			continue
+		}
+
+		rest := transcript[at+len(p[0])+3:]
+		if next := strings.Index(rest, "$ "); next >= 0 {
+			rest = rest[:next]
+		}
+
+		if p[1] == "" {
+			if strings.Contains(rest, "-E-") || strings.Contains(rest, "-F-") || strings.Contains(rest, "-W-") {
+				t.Errorf("%s: %s failed:\n%s", who, p[0], rest)
+			}
+		} else if !strings.Contains(rest, p[1]) {
+			t.Errorf("%s: %s: no %q:\n%s", who, p[0], p[1], rest)
+		}
+	}
+}
+
+// TestMountKinds: in a multiuser system, an ordinary user's plain MOUNT
+// makes a private volume, its device allocated to the user's job, and
+// MOUNT/SHARE a shareable one, which a second user joins; neither may
+// MOUNT/SYSTEM or /GROUP, nor two kinds at once. The second user can't
+// mount the first's private volume, plainly or /SHARE. The operator's
+// /GROUP and /SYSTEM volumes are the group's and everyone's.
+func TestMountKinds(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
+	defineRAMDisks(t, s, 4)
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MOUNT MDA1: APRIV", "MOUNT/SHARE MDA2: SHR",
+		"MOUNT/SYSTEM MDA3: X", "MOUNT/GROUP MDA3: X", "MOUNT/SYSTEM/SHARE MDA3: X")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	alicePID := a.Env.Process.PID
+
+	wantAfter(t, "ALICE", a.Transcript(),
+		[2]string{"MOUNT MDA1: APRIV", ""},
+		[2]string{"MOUNT/SHARE MDA2: SHR", ""},
+		[2]string{"MOUNT/SYSTEM MDA3: X", mountNoPriv},
+		[2]string{"MOUNT/GROUP MDA3: X", mountNoPriv},
+		[2]string{"MOUNT/SYSTEM/SHARE MDA3: X", mountConflict})
+
+	if o := ownership(t, s, "MDA1"); o.Kind != rms.MountPrivate || o.Owner != alicePID || o.Job != alicePID {
+		t.Errorf("MDA1: %+v, want private, ALICE's (%08X)", o, alicePID)
+	}
+
+	if pid := allocatedTo(t, s, "MDA1"); pid != alicePID {
+		t.Errorf("MDA1 is allocated to %08X, want ALICE's %08X", pid, alicePID)
+	}
+
+	if pid := allocatedTo(t, s, "MDA2"); pid != 0 {
+		t.Errorf("the shared MDA2 is allocated to %08X", pid)
+	}
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b.Type("MOUNT MDA1: APRIV", "MOUNT/SHARE MDA1: APRIV", "MOUNT/SHARE MDA2: WRONG",
+		"MOUNT/SHARE MDA2: SHR", "MOUNT/SHARE MDA2:", "MOUNT MDA2:")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, b.Transcript())
+	}
+
+	bobPID := b.Env.Process.PID
+
+	wantAfter(t, "BOB", b.Transcript(),
+		[2]string{"MOUNT MDA1: APRIV", mountDevAlloc},
+		[2]string{"MOUNT/SHARE MDA1: APRIV", mountDevAlloc},
+		[2]string{"MOUNT/SHARE MDA2: WRONG", mountBadLabel},
+		[2]string{"MOUNT/SHARE MDA2: SHR", ""},
+		[2]string{"MOUNT/SHARE MDA2:", mountDevMount},
+		[2]string{"MOUNT MDA2:", mountDevMount})
+
+	if o := ownership(t, s, "MDA2"); o.Kind != rms.MountShared || !slices.Equal(o.Jobs, []uint32{alicePID, bobPID}) ||
+		o.MountCount() != 2 {
+		t.Errorf("MDA2: %+v, want shared by ALICE's and BOB's jobs", o)
+	}
+
+	op, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	op.Type("MOUNT/GROUP MDA3: GRP", "MOUNT/SYSTEM MDA4: SYS")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	wantAfter(t, "SYSTEM", op.Transcript(),
+		[2]string{"MOUNT/GROUP MDA3: GRP", ""},
+		[2]string{"MOUNT/SYSTEM MDA4: SYS", ""})
+
+	if o := ownership(t, s, "MDA3"); o.Kind != rms.MountGroup || o.Group != uint16(op.Env.Process.UICGroup()) {
+		t.Errorf("MDA3: %+v, want the operator's group's", o)
+	}
+
+	if o := ownership(t, s, "MDA4"); o.Kind != rms.MountSystem {
+		t.Errorf("MDA4: %+v, want a system volume", o)
+	}
+}
+
+// TestMountBySubprocess: a subprocess's private mount is its job's: the
+// volume's job, its owner, and the device's allocation are the master
+// process's (Decision 2).
+func TestMountBySubprocess(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice}})
+	defineRAMDisks(t, s, 1)
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("SPAWN MOUNT MDA1: SUB")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	if strings.Contains(a.Transcript(), "-F-") || strings.Contains(a.Transcript(), "-E-") {
+		t.Fatalf("SPAWN MOUNT:\n%s", a.Transcript())
+	}
+
+	alicePID := a.Env.Process.PID
+
+	if o := ownership(t, s, "MDA1"); o.Kind != rms.MountPrivate || o.Owner != alicePID || o.Job != alicePID {
+		t.Errorf("MDA1: %+v, want private, ALICE's job's (%08X)", o, alicePID)
+	}
+
+	if pid := allocatedTo(t, s, "MDA1"); pid != alicePID {
+		t.Errorf("MDA1 is allocated to %08X, want ALICE's %08X", pid, alicePID)
+	}
+}
+
+// TestMountSingleUser: in a single-user session MOUNT's default is a
+// system volume, needing SYSNAM, as it always was, and /NOSHARE makes a
+// private one (Decision 3).
+func TestMountSingleUser(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Accounts: []corevms.UserAccount{alice}})
+	if s.SystemMode() {
+		t.Skip("a single-user session's rule: TestMountKinds is system mode's")
+	}
+
+	defineRAMDisks(t, s, 1)
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MOUNT MDA1: X", "MOUNT/NOSHARE MDA1: X")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	wantAfter(t, "ALICE", a.Transcript(),
+		[2]string{"MOUNT MDA1: X", mountNoPriv},
+		[2]string{"MOUNT/NOSHARE MDA1: X", ""})
+
+	if o := ownership(t, s, "MDA1"); o.Kind != rms.MountPrivate || o.Owner != a.Env.Process.PID {
+		t.Errorf("MDA1: %+v, want private, ALICE's", o)
+	}
+
+	if out := s.Dispatch("MOUNT MDA2: Y"); !strings.Contains(out, "NOSUCHDEV") {
+		// The console's own MOUNT (process 1, with SYSNAM) still makes a
+		// system volume; MDA2 isn't a RAM disk, so it says so.
+		t.Errorf("console MOUNT MDA2: %q", out)
+	}
+}

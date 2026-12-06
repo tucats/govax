@@ -259,9 +259,9 @@ func (c *Context) ramDiskRefusal(err error, unit string) error {
 //     given must be the volume's (%MOUNT-F-INCVOLLABEL), and with none any
 //     volume mounts.
 //
-// The rest is any volume's: DISK$label, and the MOUNTED message unless
-// log is false.
-func (c *Context) mountRAMDisk(unit, label string, write, log bool) error {
+// The rest is any volume's: the kind and owner o, DISK$label, and the
+// MOUNTED message unless log is false.
+func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Ownership) error {
 	if !c.Mounts.IsMemory(unit) {
 		return vmserrors.New(vmserrors.SS_NOSUCHDEV)
 	}
@@ -293,7 +293,7 @@ func (c *Context) mountRAMDisk(unit, label string, write, log bool) error {
 		}
 	}
 
-	if err := c.Mounts.MountMemory(unit, write, opts); err != nil {
+	if err := c.Mounts.MountMemoryAs(unit, write, opts, o); err != nil {
 		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, err, unit)
 	}
 

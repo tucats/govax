@@ -2734,3 +2734,23 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     volume with quota files (DISKQUOTA); govax has none, so any user may fill a volume
     others write to.
 - **Status**: open.
+
+### [Phase 148] Volumes among users (the multiuser program)
+
+- **Where**: `internal/rms/mountkind.go`; `internal/dclcmd/mount.go`, `mountkind.go`;
+  `internal/corevms/volumes.go`. The phase's decisions are
+  `docs/planning/PHASE-148 - volumes among users.md`.
+- **What**: MOUNT's four kinds of volume follow the DCL Dictionary and the Internals book;
+  these rules are unconfirmed until the phase's probe (subtask 11), or are govax's choices.
+  - **MOUNT/SHARE of another job's private volume** is `%SYSTEM-F-DEVALLOC`, as is a plain
+    MOUNT of it: MOUNT allocated the device to that job (unconfirmed).
+  - **A second MOUNT/SHARE by a job** that has the shared volume mounted already is
+    `%SYSTEM-F-DEVMOUNT` (unconfirmed). A job that joins a shared volume is told
+    `%MOUNT-I-MOUNTED`, as the first was (unconfirmed).
+  - **Two of /SYSTEM, /GROUP, and /SHARE** are refused by the grammar's DISALLOW, with
+    govax's `%DCL-E-BADQUALIFIERCOMBO`, as every DISALLOW is; VMS says `%CLI-W-CONFLICT`.
+  - **An explicit /NOSHARE** makes a private volume in a single-user session too, whose
+    default is a system volume (govax's choice).
+  - **A second volume with a label already mounted** in the same domain is not refused: its
+    logical name supersedes the first's. VMS refuses it.
+- **Status**: open.

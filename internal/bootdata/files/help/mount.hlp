@@ -47,10 +47,20 @@
    A device that already has a volume mounted must be dismounted before
    another can be mounted on it.
 
-   A volume mounted is known to every process, as VMS's MOUNT/SYSTEM
-   makes it, so MOUNT needs the SYSNAM privilege.  A container file is a
-   host file, so when the configuration key vax.sysprv.host is true,
-   MOUNT of one needs the SYSPRV privilege too (%SYSTEM-F-NOPRIV).
+   MOUNT says who the volume is for.  /SYSTEM makes it known to every
+   process, and needs the SYSNAM privilege.  /GROUP makes it known to
+   the processes of your UIC group, and needs GRPNAM.  /SHARE makes it
+   shareable: another user's MOUNT/SHARE of the same device mounts it
+   for that user's job too.  With none of them, a multiuser govax
+   mounts a private volume, for your job alone: its device is allocated
+   to the job, and another user's MOUNT of it fails with
+   %SYSTEM-F-DEVALLOC.  A single-user session's MOUNT is /SYSTEM unless
+   you say otherwise, and /NOSHARE makes a private volume there too.
+
+   A container file is a host file, so when the configuration key
+   vax.sysprv.host is true (as it is in a multiuser govax), MOUNT of one
+   needs the SYSPRV privilege too (%SYSTEM-F-NOPRIV), whatever the kind
+   of volume; a user without it may mount a RAM disk.
 
    As VMS's MOUNT does, MOUNT defines the logical name DISK$label in the
    system table (DISK$USERDISK for a volume labeled USERDISK), so the
@@ -71,6 +81,12 @@
    volume.  See DEFINE /DEVICE.
 
 2 Qualifiers
+/GROUP
+
+   Makes the volume known to every process of your UIC group.  Needs
+   the GRPNAM privilege.  /GROUP, /SHARE, and /SYSTEM may not be given
+   together.
+
 /LOG
 
       /[NO]LOG
@@ -83,6 +99,25 @@
    /NOLOG leaves the message out, as in a startup procedure that runs
    each time govax starts; errors are still shown.  SET NOVERBOSE
    leaves it out too.
+
+/SHARE
+
+      /[NO]SHARE
+
+   /SHARE makes the volume shareable among jobs.  If the device already
+   has a shareable volume mounted, your job joins it instead, and the
+   other qualifiers are ignored; the second parameter, if given, must
+   be the volume's label or its container file
+   (%MOUNT-F-INCVOLLABEL).  The volume stays mounted until the last job
+   that mounted it dismounts it.
+
+   /NOSHARE makes a private volume, the default in a multiuser govax.
+
+/SYSTEM
+
+   Makes the volume known to every process.  Needs the SYSNAM
+   privilege.  What govax mounts itself (the system volume, the startup
+   procedure's volumes) is mounted /SYSTEM.
 
 /WRITE
 
