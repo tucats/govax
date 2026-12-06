@@ -85,6 +85,11 @@ type Config struct {
 	MaxPendingPerAddress int
 	MaxAuthTries         int
 
+	// Banner, if not nil, is the text shown to a client before it gives
+	// its password (SYS$ANNOUNCE's); "" for none. It may be called on any
+	// connection's goroutine.
+	Banner func() string
+
 	// FailureDelay is how long a failed try waits before its reply; 0 for
 	// the default.
 	FailureDelay time.Duration
@@ -154,6 +159,10 @@ func New(cfg Config) (*Server, error) {
 		MaxAuthTries:                cfg.MaxAuthTries,
 		PasswordCallback:            s.password,
 		KeyboardInteractiveCallback: s.keyboardInteractive,
+	}
+
+	if cfg.Banner != nil {
+		s.sshCfg.BannerCallback = func(ssh.ConnMetadata) string { return cfg.Banner() }
 	}
 	s.sshCfg.AddHostKey(signer)
 

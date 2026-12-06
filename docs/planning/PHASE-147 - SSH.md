@@ -571,7 +571,7 @@ touches.
 5. **Connection to login** (D.6, D.7). `System.PostLogin` served by the
    system loop; the refusals; the line, its size, window changes, and no
    pty; the SYS$ANNOUNCE banner; cmd/govax starting the listener with
-   `--multiuser`'s address and the listening lines.
+   `--multiuser`'s address and the listening lines. (done 2026-12-06)
 6. **Closing** (D.8). Exit status, keep-alives, the idle timeout, and the
    listener in the shutdown.
 7. **A headless system** (D.9). `--headless`, its log, and its signals.
@@ -613,8 +613,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 4 are done (2026-12-06). Next: subtask 5, connection to
-login.
+Subtasks 1 to 5 are done (2026-12-06). Next: subtask 6, closing.
 
 Found, for later: CLAUDE.md says `internal/rms` is ods2's only importer,
 but `dclcmd` (CREATE, BACKUP), `anl`, `librtl`, and `tools/odscheck`
@@ -692,3 +691,35 @@ import it too.
   integers), HELP CONFIGURATION KEYS, and F$GETSYI items; cmd/govax hands
   them to the listener in subtask 5. The host key's file accesses are
   named in `hostAccessReasons`. DEVIATIONS.md has the phase's entry.
+- **2026-12-06** — Subtask 5 done. `System.PostLogin(line, username)`
+  (`corevms/postlogin.go`) queues a login from any goroutine and waits;
+  `pollEvents` serves the queue (`serviceLogins`, an atomic flag keeping
+  the empty case lock-free), as it already starts batch jobs: refused
+  during a shutdown, else `BeginLogin` and `StartInteractive(...,
+  JobRemote)`, a refusal returned as a `*LoginRefusal` with the message's
+  `%`. `CloseLogins` refuses what waits and what comes after, so no
+  connection waits forever. A line with `Echo() false` (an SSH session
+  without a pty) gets TT$M_NOECHO at login. A line that reports a window
+  change (`TakeResize`) has its unit's size refreshed when the System
+  polls its events (`serviceResizes`), since a session at its prompt has
+  its read armed already, and refreshes only at the next read.
+  SYS$ANNOUNCE: the system loop (`dclshell/announce.go`) translates it in
+  the system table, in executive mode, at most once a second (a user's
+  own SYS$ANNOUNCE is not the banner), reads the `@file` form as process 1
+  when the value changes, and keeps the text in the System
+  (`SetAnnouncement`, `Announcement`) for `sshline.Config.Banner`.
+  cmd/govax (`listener.go`) loads the host key, listens at `--multiuser`'s
+  address or `vax.multiuser.address` (default `127.0.0.1`), writes
+  `%GOVAX-I-HOSTKEYMADE` (the first time), `%GOVAX-I-LISTENING`, and
+  `-GOVAX-I-HOSTKEY` before the terminal goes raw, checks passwords
+  against the authorization file read at each try, hands the LGI_
+  parameters to the server, and at shutdown closes the listener and the
+  logins before the sessions are ended. `multitest.RunUntil` runs the
+  system loop until a condition, for clients on their own goroutines.
+  Tests: PostLogin's login, refusals, CloseLogins, and no echo
+  (multitest); a real SSH login, command, and LOGOUT, the banner, and the
+  window's size and its change (sshline, against a multitest system with
+  a console session); the authenticator and the listen address; and an
+  end-to-end run at a pseudo-terminal that listens, answers as an SSH
+  server, and stops listening at shutdown (cmd/govax). USERS-GUIDE.md's
+  paragraph on `PORT` no longer says nothing listens.

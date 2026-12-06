@@ -1,0 +1,178 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"net"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/tucats/gopackages/app-cli/settings"
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/sshline"
+	"github.com/tucats/govax/internal/uaf"
+)
+
+// The SSH listener of a multiuser system (docs/planning/PHASE-147 -
+// SSH.md). runMultiuser starts it once the system is up, when
+// --multiuser names a port other than 0, and closes it first thing at
+// shutdown. The listener is internal/sshline's; this file supplies what it
+// is given: the host key, the password check (against the authorization
+// file, read afresh at each try), the logins (posted to the machine), the
+// announcement, and the break-in rules (the System's LGI_ parameters).
+
+// defaultHostKeyFile is vax.multiuser.hostkey's default.
+const defaultHostKeyFile = "~/.govax/ssh_host_ed25519_key"
+
+// defaultListenAddress is vax.multiuser.address's default: the loopback,
+// so that only this computer's own users can connect until the operator
+// opens it (Phase 141's review, question 1).
+const defaultListenAddress = "127.0.0.1"
+
+// hostKeyFile is the host key's file: vax.multiuser.hostkey, or its
+// default, with ~ expanded.
+func hostKeyFile() (string, error) {
+	path := strings.TrimSpace(settings.Get(hostKeyKey))
+	if path == "" {
+		path = defaultHostKeyFile
+	}
+
+	return uaf.ExpandHome(path)
+}
+
+// listenAddress is where the listener listens: --multiuser's address if
+// it named one, else vax.multiuser.address, else the loopback; and its
+// port.
+func listenAddress(host string, port int) string {
+	if host == "" {
+		host = strings.TrimSpace(settings.Get(addressKey))
+	}
+
+	if host == "" {
+		host = defaultListenAddress
+	}
+
+	return net.JoinHostPort(host, strconv.Itoa(port))
+}
+
+// listener is a running SSH listener.
+type listener struct {
+	srv  *sshline.Server
+	done chan struct{}
+}
+
+// startListener starts the SSH listener of sys at address, and writes to
+// out where it listens and the host key's fingerprint (and that the key
+// was made, the first time).
+func startListener(sys *corevms.System, address string, out io.Writer) (*listener, error) {
+	path, err := hostKeyFile()
+	if err != nil {
+		return nil, err
+	}
+
+	key, err := sshline.LoadHostKey(path)
+	if err != nil {
+		return nil, err
+	}
+
+	sg := sys.Sysgen
+
+	srv, err := sshline.New(sshline.Config{
+		HostKey:      key.Signer,
+		Authenticate: authenticator(sys.AuthorizationFile()),
+		Login:        func(l *sshline.Line) error { return sys.PostLogin(l, l.Username()) },
+		Banner:       sys.Announcement,
+		MaxAuthTries: int(sg.LGIRetryLim),
+		BreakIn: sshline.BreakIn{
+			Limit:  int(sg.LGIBrkLim),
+			Window: time.Duration(sg.LGIBrkTmo) * time.Second,
+			Hide:   time.Duration(sg.LGIHidTim) * time.Second,
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	l, err := net.Listen("tcp", address)
+	if err != nil {
+		return nil, fmt.Errorf("can't listen for SSH logins at %s: %w", address, err)
+	}
+
+	if key.Made {
+		fmt.Fprintf(out, "%%GOVAX-I-HOSTKEYMADE, a new SSH host key was made in %s\n", path)
+	}
+
+	fmt.Fprintf(out, "%%GOVAX-I-LISTENING, listening for SSH logins at %s\n", l.Addr())
+	fmt.Fprintf(out, "-GOVAX-I-HOSTKEY, host key %s\n", key.Fingerprint)
+
+	ls := &listener{srv: srv, done: make(chan struct{})}
+
+	go func() {
+		defer close(ls.done)
+
+		_ = srv.Serve(l)
+	}()
+
+	return ls, nil
+}
+
+// close stops the listener: no new connections, and those not yet
+// logged in closed (a shutdown's first step).
+func (ls *listener) close() {
+	if ls == nil {
+		return
+	}
+
+	_ = ls.srv.Close()
+	<-ls.done
+}
+
+// wait waits, up to limit, for every connection to have ended, once the
+// sessions are gone.
+func (ls *listener) wait(limit time.Duration) {
+	if ls == nil {
+		return
+	}
+
+	done := make(chan struct{})
+
+	go func() {
+		ls.srv.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(limit):
+	}
+}
+
+// authenticator is the listener's password check against the
+// authorization file at path, read at each try (its writes are whole-file
+// renames, so a read never sees half of one): corevms's CheckRemoteLogin,
+// its verdict as sshline's. A file that can't be read refuses everyone,
+// as an unknown user.
+func authenticator(path string) func(username, password string) sshline.AuthResult {
+	return func(username, password string) sshline.AuthResult {
+		if path == "" {
+			return sshline.AuthRefused
+		}
+
+		f, err := uaf.Load(path)
+		if err != nil {
+			return sshline.AuthRefused
+		}
+
+		switch corevms.CheckRemoteLogin(f, username, password) {
+		case corevms.RemoteOK:
+			return sshline.AuthOK
+		case corevms.RemoteWrongPassword:
+			return sshline.AuthWrongPassword
+		case corevms.RemoteUnknownUser:
+			return sshline.AuthUnknownUser
+		}
+
+		return sshline.AuthRefused
+	}
+}

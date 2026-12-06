@@ -283,6 +283,13 @@ func (sys *System) startSession(line Line, l *Login, class JobClass, unit string
 		columns, rows := t.lineSize()
 		defaultChars(rec, columns, rows)
 		rec.DevChar = drivenDevChar
+
+		// A line whose far end has no terminal (an SSH session with no
+		// pty, a script's) isn't echoed.
+		if e, ok := line.(echoLine); ok && !e.Echo() {
+			rec.DevDepend |= ttNoEcho
+		}
+
 		t.refreshChars()
 	}
 

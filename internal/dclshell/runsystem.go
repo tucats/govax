@@ -58,8 +58,12 @@ func (c *Interpreter) RunSystem(stop func() bool) error {
 		}
 	}()
 
+	var announce announceState
+
 	stopped := false
 	asked := func() bool {
+		c.refreshAnnouncement(&announce)
+
 		stopped = stopped || stop()
 
 		return stopped

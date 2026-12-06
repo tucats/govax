@@ -723,11 +723,18 @@ manager. Then the following happens:
   otherwise waits for a key, a timer, or a host program to end, so a
   command that waits in one session doesn't stop the others.
 
-`PORT` is the TCP port where users will connect to log in, and
-`ADDRESS`, if you give one, is the network address that govax listens
-at (by default, `vax.multiuser.address`). The network listener is not
-yet supported, so for now the console is the only session; `--multiuser
-0` runs the system with the console alone.
+`PORT` is the TCP port where users connect to log in with an SSH
+client, and `ADDRESS`, if you give one, is the network address that
+govax listens at (by default, `vax.multiuser.address`, which is the
+loopback, `127.0.0.1`). When the listener starts, govax displays where it
+listens and the fingerprint of its host key:
+
+```text
+%GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
+-GOVAX-I-HOSTKEY, host key SHA256:...
+```
+
+`--multiuser 0` runs the system with the console alone.
 
 ```text
 $ govax --multiuser 0

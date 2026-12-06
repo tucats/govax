@@ -263,6 +263,12 @@ type System struct {
 	// (interactive.go).
 	logins loginTable
 
+	// loginQueue is the logins a network listener asked for (PostLogin).
+	loginQueue loginQueue
+
+	// announcement is SYS$ANNOUNCE's text, for the listener (announce.go).
+	announcement atomic.Pointer[string]
+
 	// consoleName is the console terminal's device name, "" for the
 	// default, TTA0 (SetConsoleDevice, termobj.go).
 	consoleName string

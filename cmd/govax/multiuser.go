@@ -22,13 +22,11 @@ import (
 // process on OPA0:, the host terminal, logged in as --user's account;
 // and the main goroutine runs the system loop (RunSystem), which steps
 // the machine while any process is computable and otherwise waits. The
-// port is where users will connect (Phase 147's SSH listener); 0 is a
-// system with the console alone. Until Phase 147 any port is checked and
-// kept, and nothing listens.
+// port is where users connect, by SSH (listener.go); 0 is a system with
+// the console alone.
 
-// The configuration keys of a multiuser system (Decision 5). Phase 147
-// reads the address, the host key, and the idle time; this phase checks
-// and documents them.
+// The configuration keys of a multiuser system (Decision 5). The address
+// and the host key are the listener's (listener.go).
 const (
 	maxUsersKey = "vax.multiuser.maxusers"
 	addressKey  = "vax.multiuser.address"
@@ -234,6 +232,19 @@ func runMultiuser(c *console.Console, systemHome string) error {
 		return err
 	}
 
+	// The listener starts before the terminal goes raw, so that its lines
+	// are written as the host terminal writes any.
+	var ls *listener
+
+	if multiuser.port != 0 {
+		var err error
+		if ls, err = startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout); err != nil {
+			return err
+		}
+	}
+
+	defer ls.close()
+
 	line, lend, restore, ok := hostKeyTerminal(int(os.Stdin.Fd()))
 	if !ok {
 		return errors.New("--multiuser needs a terminal: standard input isn't one")
@@ -260,9 +271,16 @@ func runMultiuser(c *console.Console, systemHome string) error {
 		return fmt.Errorf("the system has failed: %w", err)
 	}
 
+	// No new users: the listener closes, and a login asked for and not
+	// yet served is refused.
+	ls.close()
+	sys.CloseLogins()
+
 	if err := c.ShutDown(operator); err != nil {
 		return fmt.Errorf("the system has failed: %w", err)
 	}
+
+	ls.wait(2 * time.Second)
 
 	// What the console was sent last goes out before the terminal is
 	// given back as govax found it.

@@ -615,6 +615,38 @@ func (s *System) runSystem() error {
 	return failed
 }
 
+// RunUntil runs the system loop until done reports true, or the budget
+// passes (an error). It is for tests whose users act from goroutines of
+// their own, as an SSH client does, rather than from Lines' scripts:
+// done is asked between bursts and whenever no process is computable,
+// and the loop waits for the System's wake-up meanwhile. The System must
+// be in system mode.
+func (s *System) RunUntil(done func() bool) error {
+	if !s.system {
+		return fmt.Errorf("multitest: RunUntil is a system mode's (Options.System)")
+	}
+
+	deadline := time.Now().Add(s.budget)
+
+	var failed error
+
+	stop := func() bool {
+		if time.Now().After(deadline) {
+			failed = fmt.Errorf("multitest: the budget of %s passed", s.budget)
+
+			return true
+		}
+
+		return done()
+	}
+
+	if err := s.C.RunSystem(stop); err != nil {
+		return err
+	}
+
+	return failed
+}
+
 // ShutDown shuts the system down as a multiuser govax does once its loop
 // has stopped (dclshell's ShutDown): the other sessions told and
 // deleted, the batch jobs ended, every other process deleted, and the

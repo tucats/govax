@@ -49,6 +49,10 @@ type Line struct {
 	// wake is the System's wake-up (SetWakeUp).
 	wake atomic.Pointer[func()]
 
+	// resized is set by a window-change, until the machine takes it
+	// (TakeResize).
+	resized atomic.Bool
+
 	// hung is set once the line has hung up, from either end. Output is
 	// thrown away from then on.
 	hung atomic.Bool
@@ -112,8 +116,13 @@ func (l *Line) resize(columns, rows int) {
 	l.columns, l.rows = columns, rows
 	l.mu.Unlock()
 
+	l.resized.Store(true)
 	l.wakeUp()
 }
+
+// TakeResize reports whether the window has changed size since the last
+// call: the machine gives the terminal its new size when it does.
+func (l *Line) TakeResize() bool { return l.resized.Swap(false) }
 
 // Type is the client's TERM ("xterm-256color"), or "".
 func (l *Line) Type() string {

@@ -198,6 +198,24 @@ func (t *Terminal) refreshChars() {
 	d.mu.Unlock()
 }
 
+// resizeLine is a Line that says when its far end's window has changed
+// size (an SSH session's window-change): TakeResize reports whether it
+// has since the last call. Any goroutine may call it.
+type resizeLine interface {
+	TakeResize() bool
+}
+
+// serviceResizes gives each terminal whose line's window has changed its
+// new size at once, rather than at its next read: a session waiting at
+// its prompt has armed its read already. The machine's.
+func (sys *System) serviceResizes() {
+	for _, t := range sys.terminals {
+		if r, ok := t.line.(resizeLine); ok && r.TakeResize() {
+			t.refreshChars()
+		}
+	}
+}
+
 // ScreenSize is t's width and page length as SET TERMINAL/WIDTH and /PAGE
 // leave them: its device record's, or, for a terminal with none, its
 // line's size. A page under 2 lines (SET TERMINAL/PAGE=0) gives the line's

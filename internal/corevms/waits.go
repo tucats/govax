@@ -223,10 +223,12 @@ func (sys *System) pollEvents() {
 
 	sys.checkDeadlocks()
 	sys.serviceHangUps()
+	sys.serviceResizes()
 	sys.serviceTerminals()
 	sys.offerInterrupts()
 	sys.pollQueueTimer()
 	sys.pollSyncWaits()
+	sys.serviceLogins()
 
 	if sys.wakeWaiters() {
 		sys.idleSpinning = false

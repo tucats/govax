@@ -54,6 +54,14 @@ type Line interface {
 	SetWakeUp(wake func())
 }
 
+// echoLine is a Line that can say whether its far end is a terminal that
+// wants what is typed echoed: an SSH session without a pty isn't
+// (docs/planning/PHASE-147 - SSH.md, Decision 7). A Line that can't say
+// is echoed.
+type echoLine interface {
+	Echo() bool
+}
+
 // streamLine is the Line a Terminal made from two host streams has
 // (NewTerminal): its input and its output, either of which may be nil,
 // with no size, type, or wake-up. Hanging it up ends its reads.
