@@ -32,7 +32,7 @@ import (
 // utility that names it too (COPY's NOTCOPIED).
 //
 // Host says it was a host file, refused because the process doesn't
-// hold SYSPRV while the configuration key vax.host.sysprv is on
+// hold SYSPRV while the configuration key vax.sysprv.host is on
 // (Session.Locate; docs/planning/PHASE-97 - host file access.md).
 type DeniedError struct {
 	Name   string

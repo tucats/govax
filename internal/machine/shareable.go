@@ -76,25 +76,18 @@ var runtimeLibraries = map[string]bool{
 	"SECURESHRP": true,
 }
 
-// Settings naming the host library directory (dclcmd's LibrarySetting
-// and LegacyLibrarySetting).
-const (
-	librarySetting       = "vax.library"
-	legacyLibrarySetting = "vax.link.library"
-)
+// librarySetting is the setting naming the host library directory
+// (dclcmd's LibrarySetting).
+const librarySetting = "vax.library"
 
 // libraryDir is the host directory of VMS's library files: the hook's,
-// or else the vax.library setting's, or the older vax.link.library's.
+// or else the vax.library setting's.
 func (m *Machine) libraryDir() string {
 	if m.Hooks.LibraryDir != nil {
 		return m.Hooks.LibraryDir()
 	}
 
-	if dir := settings.Get(librarySetting); dir != "" {
-		return dir
-	}
-
-	return settings.Get(legacyLibrarySetting)
+	return settings.Get(librarySetting)
 }
 
 // session is the session p's process finds files through: its own, or

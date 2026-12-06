@@ -95,7 +95,7 @@ func readResolved(paths *respath.Resolver, name string) (consoleFile, error) {
 }
 
 // readConfigured is readResolved for a process that may not use a host
-// file (vax.host.sysprv: docs/planning/PHASE-97 - host file access.md,
+// file (vax.sysprv.host: docs/planning/PHASE-97 - host file access.md,
 // Decision 2): a bare name is still looked for in the places the
 // configuration named (the --path directories, the system volume, and
 // govax's built-in files), but not in the host's current directory, and

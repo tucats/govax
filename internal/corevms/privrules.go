@@ -263,11 +263,18 @@ var (
 	// (docs/planning/PHASE-96 - RAM disk.md, Decision 5; unconfirmed).
 	ruleDefineRAMDisk = newRule("DEFINE/DEVICE a RAM disk (MD device)", "CMKRNL", "Phase 96, Decision 5; the review, 3")
 
-	// Host files, when the configuration key vax.host.sysprv is on
+	// Host files, when the configuration key vax.sysprv.host is on
 	// (hostaccess.go; docs/planning/PHASE-97 - host file access.md,
 	// Decision 3): govax's own rule, VMS having no host. No mode is
 	// exempt.
 	ruleHostFile = newRule("host file: open, create, or run", "SYSPRV", "Phase 97, Decision 3; the review, 1 and 2")
+
+	// F$CONFIG, govax's own lexical function, when the configuration key
+	// vax.sysprv.fconfig is on (hostaccess.go): the configuration names
+	// host paths and whatever else the host user's profile holds, which
+	// a site may keep from its users (Phase 147, the author's answer to
+	// the security review's question).
+	ruleFConfig = newRule("F$CONFIG: read govax's configuration", "SYSPRV", "Phase 147, the security review")
 
 	// Queues (docs/planning/PHASE-98 - batch queues.md, Decision 8): an
 	// operator has every access to every queue and every job, over its

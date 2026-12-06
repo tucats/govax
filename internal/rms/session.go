@@ -109,7 +109,7 @@ type Session struct {
 	// a host file now (docs/planning/PHASE-97 - host file access.md,
 	// Decision 3): corevms sets it with Credentials (UseSession), asking
 	// its privilege gate, which says yes unless the configuration key
-	// vax.host.sysprv is on and the process doesn't hold SYSPRV. nil
+	// vax.sysprv.host is on and the process doesn't hold SYSPRV. nil
 	// allows every access, as before the key existed. Locate asks it.
 	HostAccess func() bool
 

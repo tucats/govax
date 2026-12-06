@@ -37,7 +37,7 @@ import (
 // goes there too.
 //
 // An output that ends up on the host, by any of these rules, is one the
-// process must be allowed to make there (vax.host.sysprv): a refusal is
+// process must be allowed to make there (vax.sysprv.host): a refusal is
 // an *rms.DeniedError with Host and Output set.
 func outputLocation(s *rms.Session, name string, input rms.FileLocation, typ string) (rms.FileLocation, error) {
 	loc, err := placeOutput(s, name, input, typ)
@@ -210,7 +210,7 @@ func (c *Context) expandedName(specText string) string {
 }
 
 // hostDenied is err's *rms.DeniedError if err is a refusal of a host file
-// (vax.host.sysprv: docs/planning/PHASE-97 - host file access.md), nil
+// (vax.sysprv.host: docs/planning/PHASE-97 - host file access.md), nil
 // otherwise: for a command that shows that refusal in its own words.
 func hostDenied(err error) *rms.DeniedError {
 	if denied, ok := rms.IsDenied(err); ok && denied != nil && denied.Host {

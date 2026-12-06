@@ -59,7 +59,7 @@ func (c *Context) InitializeContainer(path string, blocks uint32, label string, 
 // it writes over, needs VOLPRO, as INITIALIZE of another's volume does
 // on VMS (docs/planning/PHASE-94 - privileges.md, Decision 10; the
 // message, %SYSTEM-F-NOPRIV, is govax's choice). Making a new one needs
-// nothing. The container is a host file, so with vax.host.sysprv on
+// nothing. The container is a host file, so with vax.sysprv.host on
 // either needs SYSPRV first (hostCommandPrivilege; docs/planning/PHASE-97
 // - host file access.md, Decision 2).
 //

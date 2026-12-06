@@ -551,7 +551,7 @@ func (c *Interpreter) physicalDevice(device string) string {
 	return "_" + c.RTL.NodeName + "$" + device
 }
 
-// hostDeniedFile is err, a refusal of a host file (vax.host.sysprv:
+// hostDeniedFile is err, a refusal of a host file (vax.sysprv.host:
 // docs/planning/PHASE-97 - host file access.md), as a file RMS$_PRV
 // refused, so that @, its /OUTPUT, and OPEN show it as they show a volume
 // file the process's protection refuses; nil for any other err.

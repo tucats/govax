@@ -193,7 +193,7 @@ func (r *Resolver) ReadFileFrom(name string) ([]byte, Origin, error) {
 // only in the places govax's configuration named (the search
 // directories, the system volume, and the fallback), never as given, in
 // the host's current directory. It is how a process that may not use a
-// host file (vax.host.sysprv: docs/planning/PHASE-97 - host file
+// host file (vax.sysprv.host: docs/planning/PHASE-97 - host file
 // access.md) still finds govax's own files and the configured ones.
 func (r *Resolver) ReadConfigured(name string) ([]byte, error) {
 	if r == nil {

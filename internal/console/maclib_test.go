@@ -286,36 +286,34 @@ func TestMacro_realStarlet(t *testing.T) {
 }
 
 // TestHostLibraryDir checks where the host library directory comes from:
-// the console's own, then vax.library, then vax.link.library.
+// the console's own, then vax.library.
 func TestHostLibraryDir(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
-	for _, key := range []string{dclcmd.LibrarySetting, dclcmd.LegacyLibrarySetting} {
-		old, had := settings.Get(key), settings.Exists(key)
+	key := dclcmd.LibrarySetting
+	old, had := settings.Get(key), settings.Exists(key)
 
-		t.Cleanup(func() {
-			if had {
-				settings.Set(key, old)
-			} else {
-				_ = settings.Delete(key)
-			}
-		})
-	}
+	t.Cleanup(func() {
+		if had {
+			settings.Set(key, old)
+		} else {
+			_ = settings.Delete(key)
+		}
+	})
 
 	c, _ := newTestConsole(t)
 
-	settings.Set(dclcmd.LegacyLibrarySetting, "/old")
-	_ = settings.Delete(dclcmd.LibrarySetting)
+	_ = settings.Delete(key)
 
-	if got := c.cmd().HostLibraryDir(); got != "/old" {
-		t.Errorf("with only vax.link.library: %q", got)
+	if got := c.cmd().HostLibraryDir(); got != "" {
+		t.Errorf("with no vax.library: %q", got)
 	}
 
-	settings.Set(dclcmd.LibrarySetting, "/new")
+	settings.Set(key, "/new")
 
 	if got := c.cmd().HostLibraryDir(); got != "/new" {
-		t.Errorf("with vax.library too: %q", got)
+		t.Errorf("with vax.library: %q", got)
 	}
 
 	c.HostLibrary = "/mine"

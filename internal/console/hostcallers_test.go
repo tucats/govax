@@ -65,7 +65,7 @@ var hostCommands = []hostCommand{
 }
 
 // TestHostFileCommands runs each of hostCommands three ways (the phase
-// doc's subtask 3): with vax.host.sysprv on, as PRIV94, which doesn't
+// doc's subtask 3): with vax.sysprv.host on, as PRIV94, which doesn't
 // hold SYSPRV, refused with the message given and nothing made on the
 // host; again after SET PROCESS/PRIVILEGES=SYSPRV, refused by nothing;
 // and with the key off, without SYSPRV, as before.

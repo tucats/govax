@@ -153,7 +153,7 @@ func hasBracketDirectory(name string) bool {
 // A name placed on the host is one the session's process is about to
 // use, so Locate asks the session's HostAccess whether the process may
 // (docs/planning/PHASE-97 - host file access.md, Decision 4): with the
-// configuration key vax.host.sysprv on, only a process holding SYSPRV
+// configuration key vax.sysprv.host on, only a process holding SYSPRV
 // may. A refusal is a *DeniedError with Host set, so every command that
 // shows a protection refusal shows this one the same way. A caller that
 // only asks which side a name is on, and opens nothing, uses Side.

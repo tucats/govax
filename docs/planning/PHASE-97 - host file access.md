@@ -2,7 +2,9 @@
 
 **Status:** planned 2026-11-16 (subtask 1, the survey and this plan);
 done 2026-11-16 (subtasks 2 to 5). "Where things stand", at the end, is
-what it left.
+what it left. *(The key this phase made, vax.host.sysprv, was renamed
+vax.sysprv.host in Phase 147, beside vax.sysprv.fconfig; this record
+keeps the old name.)*
 The author reviewed it and accepted it the same day, with the answers
 recorded in "The review". This document is the development plan; as
 the work goes on it becomes the implementation record: the progress log,

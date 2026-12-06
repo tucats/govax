@@ -33,6 +33,10 @@
      BOOLEAN    1 if its value is TRUE, T, YES, Y, or 1 (any case),
                 else 0.
 
+   When the configuration key vax.sysprv.fconfig is true, F$CONFIG
+   requires SYSPRV, and a process without it is refused with
+   %SYSTEM-F-NOPRIV.
+
    Example:
 
      $ IF F$CONFIG("vax.library", "EXISTS") THEN -

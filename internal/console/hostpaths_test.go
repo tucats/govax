@@ -16,7 +16,7 @@ const hostNOPRIV = "%SYSTEM-F-NOPRIV, insufficient privilege or object protectio
 
 // TestHostPathsNeedSYSPRV runs the host paths that don't go through
 // rms.Session.Locate (the phase doc's A.3, subtask 4) three ways, as
-// TestHostFileCommands runs Locate's: with vax.host.sysprv on, as PRIV94
+// TestHostFileCommands runs Locate's: with vax.sysprv.host on, as PRIV94
 // without SYSPRV, each refused with SS$_NOPRIV and nothing made on the
 // host; with SYSPRV turned on, and with the key off, each allowed.
 // PRIV94 turns on SYSNAM and VOLPRO first, so MOUNT and

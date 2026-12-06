@@ -7,7 +7,7 @@ package corevms
 // host, a name with govax's /HOST qualifier, a program's EXE$OPEN, and a
 // few more. VMS has no such thing, so no VMS rule says who may. A site
 // that wants to keep unprivileged users and their programs inside the
-// emulated system turns on the configuration key vax.host.sysprv: then
+// emulated system turns on the configuration key vax.sysprv.host: then
 // only a process whose current privileges include SYSPRV may use a host
 // file. With the key off, the default, every process may, as before,
 // and the gate isn't even asked, so SET DEBUG PRIVILEGES shows nothing.
@@ -19,7 +19,7 @@ package corevms
 
 // HostSYSPRVSetting is the configuration key that makes host files need
 // SYSPRV. The machine reads it into System.HostRequiresSYSPRV.
-const HostSYSPRVSetting = "vax.host.sysprv"
+const HostSYSPRVSetting = "vax.sysprv.host"
 
 // HostAllowed is the gate for a host file: 0 if the process may use one
 // now, SS$_NOPRIV if not. With System.HostRequiresSYSPRV off it is
@@ -46,4 +46,21 @@ func (env *Environment) HostCommandAllowed() uint32 {
 	}
 
 	return env.CommandPrivilege("HOST_FILE")
+}
+
+// FConfigSYSPRVSetting is the configuration key that makes F$CONFIG need
+// SYSPRV. The machine reads it into System.FConfigRequiresSYSPRV.
+const FConfigSYSPRVSetting = "vax.sysprv.fconfig"
+
+// ConfigAllowed is the gate for F$CONFIG, govax's lexical function that
+// reads its configuration: 0 if the process may call it now, SS$_NOPRIV
+// if not. With System.FConfigRequiresSYSPRV off (the default) it is
+// always 0, and nothing is traced; on, the process's current privileges
+// must include SYSPRV, asked from supervisor mode, DCL's.
+func (env *Environment) ConfigAllowed() uint32 {
+	if env.System == nil || !env.FConfigRequiresSYSPRV {
+		return 0
+	}
+
+	return env.CommandPrivilege("F$CONFIG")
 }

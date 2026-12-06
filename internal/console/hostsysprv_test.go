@@ -14,7 +14,7 @@ import (
 )
 
 // TestHostFileNeedsSYSPRV runs the key end to end (docs/planning/PHASE-97
-// - host file access.md, subtask 2): with vax.host.sysprv on, TYPE of a
+// - host file access.md, subtask 2): with vax.sysprv.host on, TYPE of a
 // host file, by its path and by /HOST, is refused to PRIV94, who doesn't
 // hold SYSPRV, and allowed once it turns SYSPRV on; with the key off, as
 // before, it is allowed without it.

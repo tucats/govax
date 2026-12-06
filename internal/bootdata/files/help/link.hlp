@@ -49,7 +49,7 @@
    govax doesn't include.  LINK looks for them as
    SYS$LIBRARY:IMAGELIB.OLB, SYS$LIBRARY:STARLET.OLB, and
    SYS$SHARE:image.EXE on a mounted volume, then in the host directory
-   the vax.library setting names (or the older vax.link.library).
+   the vax.library setting names.
    Without them, govax's own tables, which were captured from those
    files, give the same image for everything they define.
 

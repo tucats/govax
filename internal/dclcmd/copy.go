@@ -534,7 +534,7 @@ func (c *Context) copyFailure(err error, sourceText string) error {
 
 			return vmserrors.ConditionError{Status: rmsPRV, Text: text}
 		case denied.Host:
-			// A host input the process may not use (vax.host.sysprv),
+			// A host input the process may not use (vax.sysprv.host),
 			// shown as a volume file it may not read is.
 			text := "COPY-E-OPENIN, error opening " + denied.Name + " as input\n" + ConditionLine(rmsPRV)
 
@@ -658,7 +658,7 @@ func (c *Context) copyFiles(sourceText string, sourceHost bool, destText string,
 
 	dest, err := c.ContainerSession.LocateOutput(destText, destHost)
 	if err != nil {
-		// A host output the process may not make (vax.host.sysprv) is
+		// A host output the process may not make (vax.sysprv.host) is
 		// shown as a volume one it may not make is, with the input not
 		// copied.
 		if denied, ok := rms.IsDenied(err); ok && denied != nil && denied.Host {

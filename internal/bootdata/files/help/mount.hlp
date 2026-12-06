@@ -49,7 +49,7 @@
 
    A volume mounted is known to every process, as VMS's MOUNT/SYSTEM
    makes it, so MOUNT needs the SYSNAM privilege.  A container file is a
-   host file, so when the configuration key vax.host.sysprv is true,
+   host file, so when the configuration key vax.sysprv.host is true,
    MOUNT of one needs the SYSPRV privilege too (%SYSTEM-F-NOPRIV).
 
    As VMS's MOUNT does, MOUNT defines the logical name DISK$label in the

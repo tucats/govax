@@ -46,8 +46,7 @@ type Console struct {
 	// HostLibrary is the host directory LINK and MACRO look in for
 	// IMAGELIB.OLB, STARLET.OLB, shareable images, and STARLET.MLB when
 	// SYS$LIBRARY and SYS$SHARE don't lead to them (internal/console/
-	// syslib.go). Empty means the vax.library setting's (or the older
-	// vax.link.library's).
+	// syslib.go). Empty means the vax.library setting's.
 	HostLibrary string
 
 	// runCommandLine is RunCommandLine, taken when govax's one-shot

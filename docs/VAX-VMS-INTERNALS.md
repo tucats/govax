@@ -3283,7 +3283,7 @@ copies PROCPRIV back to CURPRIV and clears IMAGPRIV, which also takes away
 whatever the image enabled temporarily with `$SETPRV`.
 
 **The host.** One rule is govax's alone: `ruleHostFile`, "host file:
-open, create, or run", SYSPRV, asked only while `vax.host.sysprv` is on
+open, create, or run", SYSPRV, asked only while `vax.sysprv.host` is on
 (`System.HostRequiresSYSPRV`; `corevms/hostaccess.go`). A program's access
 asks it from the program's mode through `HostAllowed`, DCL's commands
 from supervisor mode through `HostCommandAllowed` (`commandRules`'
@@ -4457,7 +4457,7 @@ file name in quotes, or one with no volume to go to, names a host file
 directly, read and written as a VMS file of its own record format; a
 program's RMS reaches only volumes (section 9.12). A site can keep all of
 this, and SPAWN/HOST's host programs, to processes holding SYSPRV
-(`vax.host.sysprv`; 7.14, 9.12).
+(`vax.sysprv.host`; 7.14, 9.12).
 
 ### 8.9 What's VMS's and what isn't
 
@@ -5164,7 +5164,7 @@ RMS's sharing rule, by host file identity: `rms/hostshare.go`), and RUN of
 an image, which may be a host file.
 
 **Who may.** VMS has no host, so no VMS rule says who may reach it; with
-the configuration key `vax.host.sysprv` true, govax's own rule is that
+the configuration key `vax.sysprv.host` true, govax's own rule is that
 only a process holding SYSPRV may. It is one privilege rule (7.14), and
 RMS reaches it as it reaches the process's credentials: `Environment.UseSession`
 sets the session's `HostAccess`, a function over `Environment.HostAllowed`.

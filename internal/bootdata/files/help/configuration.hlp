@@ -236,9 +236,6 @@
                                      images, when SYS$LIBRARY and
                                      SYS$SHARE don't lead to them.
 
-       vax.link.library              The older name for vax.library,
-                                     read when vax.library isn't set.
-
    The console
 
        vax.startup.procedure         If specified, the name of a DCL
@@ -318,7 +315,7 @@
                                      the VMS manual's formula, so a seed
                                      repeats its sequence.  Default false.
 
-       vax.host.sysprv               When true, only a process whose
+       vax.sysprv.host               When true, only a process whose
                                      current privileges include SYSPRV
                                      may use a host file: a name with a
                                      "/" in it, a bare name when the
@@ -333,6 +330,17 @@
                                      (vax.path, vax.library) and EDIT's
                                      editor are not checked.  When false,
                                      any process may.  Default false.
+
+       vax.sysprv.fconfig            When true, only a process whose
+                                     current privileges include SYSPRV
+                                     may call F$CONFIG; others are
+                                     refused with insufficient
+                                     privilege.  The configuration names
+                                     host paths and whatever else the
+                                     govax profile holds, which a
+                                     multiuser system's site may keep
+                                     from its users.  When false, any
+                                     process may.  Default false.
 
    RAM disks
 

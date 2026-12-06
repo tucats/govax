@@ -174,7 +174,7 @@ func TestBootFromEditedKernel(t *testing.T) {
 }
 
 // TestASMHostRefused checks ASM for a process that may not use a host
-// file (vax.host.sysprv: docs/planning/PHASE-97 - host file access.md,
+// file (vax.sysprv.host: docs/planning/PHASE-97 - host file access.md,
 // Decision 2): a host path is SS$_NOPRIV, and so is a bare name found
 // only in the host's current directory, but a bare name the configured
 // places hold (govax's built-in ssdef.asm) is still read.

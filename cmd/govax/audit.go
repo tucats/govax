@@ -41,7 +41,6 @@ var configKeys = func() []settings.Key {
 
 		{Name: "vax.hardware.clock", Kind: settings.Bool},
 		{Name: "vax.library"},
-		{Name: "vax.link.library"},
 		{Name: "vax.path"},
 		{Name: "vax.quantum", Kind: settings.Int, Validate: positive},
 		{Name: "vax.console.prompt"},
@@ -55,7 +54,11 @@ var configKeys = func() []settings.Key {
 
 		// Host files need SYSPRV (docs/planning/PHASE-97 - host file
 		// access.md): internal/machine reads it into the System.
-		{Name: "vax.host.sysprv", Kind: settings.Bool},
+		{Name: "vax.sysprv.host", Kind: settings.Bool},
+
+		// F$CONFIG needs SYSPRV (Phase 147's security review):
+		// internal/machine reads it into the System.
+		{Name: "vax.sysprv.fconfig", Kind: settings.Bool},
 
 		{Name: "vax.default.system.file"},
 		{Name: "vax.default.system.device"},

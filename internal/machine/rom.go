@@ -265,7 +265,7 @@ func readBE32(r io.Reader) (uint32, error) {
 
 // mayCreateHostFile asks whether the running process may create a host
 // file, SAVE/ROM's and SAVE/NVRAM's (docs/planning/PHASE-97 - host file
-// access.md, Decision 2): nil, or %SYSTEM-F-NOPRIV when vax.host.sysprv
+// access.md, Decision 2): nil, or %SYSTEM-F-NOPRIV when vax.sysprv.host
 // is on and it lacks SYSPRV. LOAD reads through readConsoleFile, which
 // asks too.
 func (m *Machine) mayCreateHostFile() error {

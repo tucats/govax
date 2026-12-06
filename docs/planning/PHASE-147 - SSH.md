@@ -1,8 +1,8 @@
 # Phase 147 — Multiuser: SSH
 
 **Status:** planned 2026-12-05. Survey done and reviewed 2026-12-06.
-Done 2026-12-06, with the author's hands-on checks and one question
-(F$CONFIG, "Where things stand") open.
+Done 2026-12-06. The author's hands-on checks and the F$CONFIG question
+were answered the same day (progress log).
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -713,11 +713,8 @@ All eleven subtasks are done (2026-12-06). Open:
   findings and LOGOUT/SHUTDOWN are done (progress log). Not reported
   separately: Linux, and two people on different machines.
 
-For the author, from the security review: should F$CONFIG be refused,
-on a multiuser system, outside the console session (or without SYSPRV)?
-Phase 146 left it to everyone as a display, before there were remote
-users; it shows a remote user the host's paths and whatever the host
-user's govax profile holds. Unchanged until the author decides.
+From the security review, F$CONFIG: answered 2026-12-06, the site
+decides with vax.sysprv.fconfig (progress log).
 
 Found, for later: a run that ends on a forced exit (a second signal)
 leaves its volumes' bitmaps unwritten, as any crash does; a volume
@@ -1016,3 +1013,20 @@ import it too.
   jobs without asking, and asked that its line count them: with jobs
   executing it reads "Shutting down VMS, logging out 3 users, and ending
   2 batch jobs." (`shutdownNotice`, `TestConsoleLogoutShutdownJobs`).
+- **2026-12-06** — F$CONFIG, the security review's question: the
+  author chose a key, the site's decision. `vax.sysprv.fconfig` true
+  makes F$CONFIG need SYSPRV (SS$_NOPRIV without it; `ruleFConfig`,
+  `ConfigAllowed`); false, the default, leaves it to everyone. It isn't
+  forced on in a multiuser system, as host access is. STARTUP.COM's
+  F$CONFIG calls run as SYSTEM, which holds SYSPRV, so the key doesn't
+  stop them (`TestFConfigNeedsSYSPRV`'s startup case, which fails when
+  process 1 lacks SYSPRV). The author also renamed Phase 97's key for a
+  common prefix: `vax.host.sysprv` is now `vax.sysprv.host`, with no
+  support for the old name (govax has no outside users yet). Code, HELP,
+  USERS-GUIDE.md, and VAX-VMS-INTERNALS.md use the new names; the phase
+  docs keep the old one as written, Phase 97's with a note.
+- **2026-12-06** — At the author's request, `vax.link.library`, the old
+  name `vax.library` replaced, is gone: from configKeys, HELP, the
+  user's guide, and the two places that still read it as a fallback
+  (`dclcmd.HostLibraryDir`, `machine.libraryDir`). No deployment uses
+  it.

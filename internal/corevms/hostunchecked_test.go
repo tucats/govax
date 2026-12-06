@@ -11,7 +11,7 @@ import (
 )
 
 // TestNoUncheckedHostAccess holds govax to Decision 8 of
-// docs/planning/PHASE-97 - host file access.md: with vax.host.sysprv on,
+// docs/planning/PHASE-97 - host file access.md: with vax.sysprv.host on,
 // only a process holding SYSPRV may use a host file, so every place that
 // opens, creates, or runs one on the host must either ask the gate
 // (rms.Session.Locate and LocateOutput, Session.MayUseHost,

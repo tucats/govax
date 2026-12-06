@@ -124,7 +124,7 @@ func (c *Context) defineVolumeName(device string) {
 // it, so the command needs SYSNAM (docs/planning/PHASE-94 -
 // privileges.md, Decision 10); without it MOUNT says %SYSTEM-F-NOPRIV
 // (govax's choice of message). A container file is a host file, so with
-// vax.host.sysprv on it needs SYSPRV too (hostCommandPrivilege); a RAM
+// vax.sysprv.host on it needs SYSPRV too (hostCommandPrivilege); a RAM
 // disk has none. STARTUP.COM's mounts, before
 // INITIALIZE/MEMORY makes process 1, aren't checked.
 //
@@ -279,7 +279,7 @@ func (c *Context) commandPrivilege(command string) error {
 // hostCommandPrivilege asks the gate about a command that reaches a host
 // file of its own, a container file (corevms.Environment.HostCommandAllowed;
 // docs/planning/PHASE-97 - host file access.md, Decision 2): nil, or
-// %SYSTEM-F-NOPRIV when vax.host.sysprv is on and the process lacks
+// %SYSTEM-F-NOPRIV when vax.sysprv.host is on and the process lacks
 // SYSPRV. Without a process nothing is refused.
 func (c *Context) hostCommandPrivilege() error {
 	if c.RTL == nil {

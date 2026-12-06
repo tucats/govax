@@ -335,7 +335,7 @@ func open(env *corevms.Environment, argv []uint32) (uint32, error) {
 	if readErr != nil {
 		delete(st.controls, n)
 
-		// A host file the process may not use (vax.host.sysprv) is
+		// A host file the process may not use (vax.sysprv.host) is
 		// RMS$_PRV, as a program's RMS sees it.
 		if hostRefused(readErr) {
 			st.stv = 0
@@ -711,7 +711,7 @@ func retRMSSTV(env *corevms.Environment, _ []uint32) (uint32, error) {
 }
 
 // hostRefused reports whether err is a refusal of a host file: with
-// vax.host.sysprv on, a process without SYSPRV may use none
+// vax.sysprv.host on, a process without SYSPRV may use none
 // (docs/planning/PHASE-97 - host file access.md).
 func hostRefused(err error) bool {
 	denied, ok := rms.IsDenied(err)

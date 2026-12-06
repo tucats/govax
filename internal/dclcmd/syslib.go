@@ -17,15 +17,10 @@ import (
 // as RUN finds them (linksource.go's openSharedImage, rms.ImageLocator),
 // the host library directory among the places. Each library is looked
 // for through its logical name on a mounted volume first, then in the host
-// library directory: Context.HostLibrary, or else the vax.library setting,
-// or else the older vax.link.library, which named LINK's directory before
-// MACRO shared it.
+// library directory: Context.HostLibrary, or else the vax.library setting.
 
-// Settings naming the host library directory.
-const (
-	LibrarySetting       = "vax.library"
-	LegacyLibrarySetting = "vax.link.library"
-)
+// LibrarySetting is the setting naming the host library directory.
+const LibrarySetting = "vax.library"
 
 // HostLibraryDir is the host directory to look in for VMS library files,
 // or "" for none.
@@ -34,11 +29,7 @@ func (c *Context) HostLibraryDir() string {
 		return c.HostLibrary
 	}
 
-	if dir := settings.Get(LibrarySetting); dir != "" {
-		return dir
-	}
-
-	return settings.Get(LegacyLibrarySetting)
+	return settings.Get(LibrarySetting)
 }
 
 // readLibraryFile reads a VMS library file: logical:file on a mounted

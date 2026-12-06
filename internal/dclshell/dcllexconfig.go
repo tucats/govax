@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/tucats/gopackages/app-cli/settings"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // F$CONFIG is govax's own lexical function, not one of VMS's: it reads
@@ -12,6 +13,11 @@ import (
 // set up. Configuration keys are lowercase ("vax.startup.procedure"); the
 // key is lowercased before it is looked up, so DCL's habit of uppercasing
 // doesn't matter.
+//
+// With the configuration key vax.sysprv.fconfig on, F$CONFIG needs SYSPRV
+// (corevms's ConfigAllowed): a process without it is refused with
+// %SYSTEM-F-NOPRIV, whatever the key and operation. Off, the default,
+// any process may call it.
 
 // configOperations are F$CONFIG's operation keywords: what each returns
 // about the configuration item key.
@@ -44,7 +50,13 @@ var configOperations = map[string]func(key string) dclValue{
 // lexConfig is F$CONFIG(key [,operation]): the configuration item key's
 // value, or what operation (VALUE if not given; configOperations) asks
 // about it. An operation the table doesn't have is CLI_IVKEYW.
-func lexConfig(_ *dclExpression, args []lexicalArg) (dclValue, error) {
+func lexConfig(e *dclExpression, args []lexicalArg) (dclValue, error) {
+	if c := e.console; c != nil && c.RTL != nil {
+		if st := c.RTL.ConfigAllowed(); st != 0 {
+			return dclValue{}, vmserrors.New(st)
+		}
+	}
+
 	key := strings.ToLower(strings.TrimSpace(args[0].str()))
 
 	operation := configOperations["VALUE"]

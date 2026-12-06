@@ -1121,7 +1121,8 @@ $ PRINT "HELLO"
 
 The commands that only display settings (`SHOW DEBUG`, `SHOW RADIX`,
 `SHOW EDITOR`, `SHOW MEMORY`, `SHOW VERSION`, `TIME`, and the `F$CONFIG`
-lexical function) remain available to every user. `SET VERBOSE` is
+lexical function) remain available to every user, except that
+`vax.sysprv.fconfig` can limit `F$CONFIG` to users with `SYSPRV`. `SET VERBOSE` is
 also available to every user, and in a multiuser system each session
 has its own setting: a session's `SET NOVERBOSE` silences its own
 `MOUNT` reports and `PRINT` output, and no other session's.
@@ -1133,7 +1134,7 @@ these commands is refused.
 
 A host program runs at the terminal where you started govax, and it
 can read any of your host files. A multiuser system therefore always
-behaves as if `vax.host.sysprv` were true: a host file, a host program,
+behaves as if `vax.sysprv.host` were true: a host file, a host program,
 or a container file requires the `SYSPRV` privilege (see [Who may use
 host files](#who-may-use-host-files)). The configuration key itself is
 not changed.
@@ -1194,7 +1195,8 @@ Before you let other people log in, consider the following:
   govax has no disk quotas, so any user can fill a volume that others
   write to.
 - **The configuration.** Every user can read the configuration with
-  `F$CONFIG`, including its host file names.
+  `F$CONFIG`, including its host file names, unless you set
+  `vax.sysprv.fconfig` to true: then only users with `SYSPRV` can.
 
 #### Long commands
 
@@ -1310,6 +1312,14 @@ The second argument is one of the following:
 
 STARTUP.COM uses `F$CONFIG` to read the memory sizes.
 
+If `vax.sysprv.fconfig` is true, `F$CONFIG` requires the `SYSPRV`
+privilege, and a process without it is refused:
+
+```text
+$ WRITE SYS$OUTPUT F$CONFIG("vax.library")
+%SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
+```
+
 ### Configuration keys
 
 #### System volume
@@ -1346,13 +1356,13 @@ written is mounted read-only.
 | --- | --- |
 | `vax.path` | Host directories to search for files, separated by commas. This key has the same effect as `--path`. |
 | `vax.library` | A host directory that holds the VMS versions of `STARLET.MLB`, `STARLET.OLB`, `IMAGELIB.OLB`, and the shareable images, if you have them. `MACRO` and `LINK` look in this directory when `SYS$LIBRARY` and `SYS$SHARE` don't lead to the files. With a system volume, `SYS$LIBRARY` holds the govax macro library, which is searched first (see [Using the VMS libraries](#using-the-vms-libraries)). |
-| `vax.link.library` | The older name for `vax.library`. |
 
 #### Host files
 
 | Key | Meaning | Default |
 | --- | --- | --- |
-| `vax.host.sysprv` | When true, only a process that holds the `SYSPRV` privilege can use host files, run host programs, or name a container file ([Who may use host files](#who-may-use-host-files)). When false, any process can. | false |
+| `vax.sysprv.host` | When true, only a process that holds the `SYSPRV` privilege can use host files, run host programs, or name a container file ([Who may use host files](#who-may-use-host-files)). When false, any process can. | false |
+| `vax.sysprv.fconfig` | When true, only a process that holds the `SYSPRV` privilege can call `F$CONFIG` ([Reading the configuration from DCL](#reading-the-configuration-from-dcl)); others are refused with `%SYSTEM-F-NOPRIV`. When false, any process can. | false |
 
 #### The console
 
@@ -1614,7 +1624,7 @@ writes `hello.obj` to the current directory, as a Unix compiler does.
 Host files are outside the protection of the emulated system. An
 account that can't read a volume file might still be able to read any
 file on your host through govax. If you give govax accounts to other
-people, you can prevent this by setting `vax.host.sysprv` to true. A
+people, you can prevent this by setting `vax.sysprv.host` to true. A
 process can then use a host file only while its current privileges
 include `SYSPRV`, the VMS privilege for accessing objects as the system.
 The restriction covers the following:
@@ -2709,7 +2719,7 @@ resolves to a host file, the host file is replaced under the same
 rules. With the host's clock (`vax.hardware.clock`, the default at a
 terminal), the other processes go on running while the editor runs;
 with the instruction-count clock, all processes wait. When
-`vax.host.sysprv` is true, `EDIT` requires the `SYSPRV` privilege, as
+`vax.sysprv.host` is true, `EDIT` requires the `SYSPRV` privilege, as
 `SPAWN/HOST` does (see [Who may use host files](#who-may-use-host-files)).
 In a multiuser system, `EDIT` is available at the console and to a user
 logged in with an SSH client that gave the session a terminal (see
@@ -3714,7 +3724,7 @@ this can happen long before the volume is full. If a volume will hold
 many files, allocate headers for them when you create it.
 
 Overwriting an existing container requires the `VOLPRO` privilege.
-When `vax.host.sysprv` is true, creating any container requires
+When `vax.sysprv.host` is true, creating any container requires
 `SYSPRV` ([Who may use host files](#who-may-use-host-files)).
 
 #### MOUNT and DISMOUNT
@@ -3738,7 +3748,7 @@ was selected.
 
 A mounted volume is available to every process, as with `MOUNT/SYSTEM`
 on VMS. For that reason `MOUNT` and `DISMOUNT` require the `SYSNAM`
-privilege. When `vax.host.sysprv` is true, mounting a container file
+privilege. When `vax.sysprv.host` is true, mounting a container file
 also requires `SYSPRV`.
 
 `DISMOUNT` writes any pending changes to the container and detaches
@@ -4192,7 +4202,7 @@ the host and doesn't create a subprocess.
   name (`GOVAX_LOG_name`). A `$` in the name becomes `_`, so
   `PARTS$DATA` becomes `GOVAX_LOG_PARTS_DATA`.
 - A failure is reported as `%VAX-E-HOSTCMD`.
-- When `vax.host.sysprv` is true, `SPAWN/HOST` requires `SYSPRV` ([Who
+- When `vax.sysprv.host` is true, `SPAWN/HOST` requires `SYSPRV` ([Who
   may use host files](#who-may-use-host-files)).
 
 `ATTACH` transfers the terminal to another process in your job that is

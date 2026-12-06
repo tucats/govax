@@ -38,7 +38,7 @@ func (c *Console) BecomeJobController() error {
 	}
 
 	// With several users, the host is the operator's: a host program, an
-	// editor, or a host file needs SYSPRV, whatever vax.host.sysprv says
+	// editor, or a host file needs SYSPRV, whatever vax.sysprv.host says
 	// (docs/planning/PHASE-146 - commands in Go.md, Decision 6). The
 	// configuration itself is left as it is.
 	c.RTL.System.HostRequiresSYSPRV = true
