@@ -16,7 +16,8 @@ const sshPackage = "golang.org/x/crypto/ssh"
 
 // TestOnlyImporter checks that no Go file of the module outside this
 // package imports the ssh package: the network's protocol stays in one
-// place, which a security review can read whole.
+// place, which a security review can read whole. A test elsewhere may:
+// it is a client, testing govax from outside, and is not in govax.
 func TestOnlyImporter(t *testing.T) {
 	t.Parallel()
 
@@ -50,7 +51,7 @@ func TestOnlyImporter(t *testing.T) {
 			return nil
 		}
 
-		if !strings.HasSuffix(path, ".go") || filepath.Dir(path) == own {
+		if !strings.HasSuffix(path, ".go") || filepath.Dir(path) == own || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
 

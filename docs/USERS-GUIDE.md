@@ -572,6 +572,7 @@ Global options precede the subcommand or command.
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). If the account has a password, govax prompts for it at a terminal; otherwise it reads the password from the environment variable `GOVAX_PASSWORD`. |
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). |
+| `--headless` | With `--multiuser`, run the system with no console session, for a server started in the background. See [A system with no console](#a-system-with-no-console). |
 | `--system-initialize` | Re-create the system volume from the current built-in files. |
 | `--path DIR,...` | Search these host directories for files that govax and its commands name (grammars, `@` procedures, MACRO sources, ...). The directories are searched after the name as given and before the copies on the system volume. |
 | `--profile NAME` | Use the configuration profile `NAME` instead of the default profile (section 4). |
@@ -706,7 +707,7 @@ from it.
 ### A multiuser system
 
 ```text
-govax [global-options] --multiuser [ADDRESS:]PORT
+govax [global-options] --multiuser [ADDRESS:]PORT [--headless]
 ```
 
 With `--multiuser`, govax runs as a system rather than as a console. It
@@ -756,7 +757,8 @@ govax refuses `--multiuser` in the following cases:
 
 - with `--instruction-limit` or `--time-limit`;
 - with a DCL command or a subcommand on the command line;
-- when standard input is not a terminal.
+- when standard input is not a terminal, unless you give `--headless`;
+- with `--headless` and port 0, since no one could log in.
 
 The configuration keys of a multiuser system are described in [A
 multiuser system](#a-multiuser-system-1) in section 4.
@@ -844,6 +846,49 @@ The system also shuts down, without asking, in these cases:
 A second signal while the system is shutting down makes govax exit
 immediately, with status 1. If the system fails (for example, a HALT
 in kernel mode), govax displays the reason and exits with status 1.
+
+#### A system with no console
+
+```text
+govax [global-options] --multiuser [ADDRESS:]PORT --headless
+```
+
+With `--headless`, the system has no console session, so you can start
+govax in the background, from a service manager or with `nohup`, and
+users log in only over SSH. govax doesn't read its standard input and
+doesn't ask for a password at startup. Its standard output is a log:
+the startup messages, where the listener listens, and then one line,
+with the time, for each of the following:
+
+- a login, and the end of each connection;
+- a login that is refused, with the reason;
+- a password that fails, and why, when the user doesn't exist or the
+  account may not log in (the client is told only that the password
+  failed);
+- the start of break-in evasion for a user or an address.
+
+```text
+$ nohup govax --multiuser 0.0.0.0:2222 --headless > govax.log &
+$ cat govax.log
+govax 1.1-1368
+%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
+%SYSTEM-S-INIT, Kernel initialized
+
+%GOVAX-I-LISTENING, listening for SSH logins at 0.0.0.0:2222
+-GOVAX-I-HOSTKEY, host key SHA256:nfOmwwkwhX5n6POGniljI4K8HuPU5Rxa9xWZS9RpHYk
+ 6-DEC-2026 09:47:07 the system is up, with no console; a signal (SIGTERM, SIGHUP, SIGINT) shuts it down
+ 6-DEC-2026 09:52:40 login ALICE from 192.168.1.20
+ 6-DEC-2026 09:58:02 connection closed for ALICE from 192.168.1.20
+```
+
+To shut the system down, send govax SIGTERM, SIGHUP, or SIGINT. The
+shutdown is the one that `LOGOUT` at the console starts, without the
+question: each session displays `%GOVAX-I-SHUTDOWN` and is logged out,
+the batch jobs are ended, SYSHUTDWN.COM runs, and govax exits with
+status 0. A second signal makes govax exit immediately, with status 1.
+
+What the shutdown would display at the console, such as
+`%VAX-I-JOBSENDED` and the output of SYSHUTDWN.COM, appears in the log.
 
 #### Making room for users
 

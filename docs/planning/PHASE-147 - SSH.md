@@ -575,6 +575,7 @@ touches.
 6. **Closing** (D.8). Exit status, keep-alives, the idle timeout, and the
    listener in the shutdown. (done 2026-12-06)
 7. **A headless system** (D.9). `--headless`, its log, and its signals.
+   (done 2026-12-06)
 8. **Integration tests over the loopback** (D.12), under `-race`, each
    case listed there, the idle timeout's among them: a long command is
    not closed, a prompt left alone is.
@@ -613,8 +614,8 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 6 are done (2026-12-06). Next: subtask 7, a headless
-system.
+Subtasks 1 to 7 are done (2026-12-06). Next: subtask 8, the integration
+tests over the loopback.
 
 Found, for later: CLAUDE.md says `internal/rms` is ods2's only importer,
 but `dclcmd` (CREATE, BACKUP), `anl`, `librtl`, and `tools/odscheck`
@@ -743,3 +744,31 @@ import it too.
   `Line.Feed` types at once. Tests: a session at its prompt closed while
   another runs a longer WAIT untouched, then closed at its prompt, the
   console never; keys typed more often than the limit keep a session.
+- **2026-12-06** — Subtask 7 done. `--headless` (cmd/govax `headless.go`)
+  needs `--multiuser` and a port other than 0; without it, standard
+  input that isn't a terminal is still refused, and the message now names
+  `--headless`. No login is asked for. `runHeadless` starts the listener
+  with `sshline.Config.Event` writing to standard output, each line after
+  the time (`_6-DEC-2026 09:47:07`, VMS's absolute time to the second),
+  catches SIGINT as well as SIGTERM and SIGHUP (`catchShutdownSignals`
+  takes extra signals), runs the system loop until a shutdown is
+  requested, and shuts down with no operator: the listener and the logins
+  closed, `ShutDown(nil)`, whose console messages go to process 1's
+  output, the log. sshline's events: a login, its refusal and why, a
+  connection's end (not after a refusal, which said so), a failed
+  password with why when the user is unknown or the account refused, and
+  evasion's start. In a system with a console, `Event` is nil (D.9).
+  **A scheduler bug found and fixed**: with process 1 parked and no other
+  process, a reschedule that found no one cleared the scheduler's
+  request, and the next `Schedule` took the "nothing asked" path and left
+  process 1 on the CPU, which the system loop reports as a failure
+  ("chose process 1, which is parked"). A console session hid it. Now
+  `Schedule` chooses whenever there is no current process, asked or not.
+  An idle headless system costs the host nothing (0.06 s of CPU in 6 s).
+  `TestOnlyImporter` now skips test files: a test that is an SSH client
+  tests govax from outside. Tests: `TestHeadless` (no terminal; the
+  listening lines and the log; the identification; a wrong password
+  logged; SIGTERM, status 0, "the system is down") and
+  `TestHeadlessNeedsPort`, plus checkMultiuser's cases. USERS-GUIDE.md:
+  `--headless` in the options table, "A system with no console", and the
+  refusals.

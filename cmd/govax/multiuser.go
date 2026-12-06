@@ -44,11 +44,25 @@ const maxMaxUsers = 254
 // multiuserConsoleDevice is a multiuser system's console terminal.
 const multiuserConsoleDevice = "OPA0"
 
-// multiuser is --multiuser's value, when it was given.
+// multiuser is --multiuser's value, when it was given, and --headless.
 var multiuser struct {
 	set  bool
 	host string // the address to listen on, "" for vax.multiuser.address's
 	port int    // 0 for the console alone
+
+	headless bool // no console session (headless.go)
+}
+
+// headlessOption is --headless's entry in the grammar.
+var headlessOption = cli.Option{
+	LongName:    "headless",
+	Description: "With --multiuser, run the system with no console session, for a server started in the background",
+	OptionType:  cli.BooleanType,
+	Action: func(c *cli.Context) error {
+		multiuser.headless = c.Boolean("headless")
+
+		return nil
+	},
 }
 
 // multiuserOption is --multiuser's entry in the grammar.
@@ -169,10 +183,14 @@ func maxUsers() int {
 
 // checkMultiuser refuses --multiuser with what it can't be used with
 // (Decision 5): a run limit, a one-shot command (a subcommand's included),
-// or standard input that isn't a terminal. A headless system is Phase
-// 147's.
-func checkMultiuser(set bool, instructionLimit int, timeLimit time.Duration, args []string, terminal bool) error {
+// or standard input that isn't a terminal unless the system is headless
+// (headless.go). --headless needs --multiuser and a port to listen at.
+func checkMultiuser(set, headless bool, port int, instructionLimit int, timeLimit time.Duration, args []string, terminal bool) error {
 	switch {
+	case headless && !set:
+		return errors.New("--headless is for a multiuser system: give --multiuser too")
+	case headless && port == 0:
+		return errors.New("--headless needs a port to listen at: --multiuser 0 would have no users")
 	case !set:
 		return nil
 	case instructionLimit != 0:
@@ -181,8 +199,8 @@ func checkMultiuser(set bool, instructionLimit int, timeLimit time.Duration, arg
 		return errors.New("--multiuser can't be used with --time-limit")
 	case len(args) > 0:
 		return errors.New("--multiuser can't be used with a command or a subcommand")
-	case !terminal:
-		return errors.New("--multiuser needs a terminal: standard input isn't one")
+	case !terminal && !headless:
+		return errors.New("--multiuser needs a terminal: standard input isn't one (for a system with no console, give --headless)")
 	}
 
 	return nil
@@ -243,13 +261,17 @@ func runMultiuser(c *console.Console, systemHome string) error {
 		return err
 	}
 
+	if multiuser.headless {
+		return runHeadless(c)
+	}
+
 	// The listener starts before the terminal goes raw, so that its lines
 	// are written as the host terminal writes any.
 	var ls *listener
 
 	if multiuser.port != 0 {
 		var err error
-		if ls, err = startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout); err != nil {
+		if ls, err = startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout, nil); err != nil {
 			return err
 		}
 	}

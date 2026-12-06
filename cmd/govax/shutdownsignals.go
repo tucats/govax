@@ -18,10 +18,11 @@ import (
 // down (corevms's RequestShutdown); it must only ask, since it runs on
 // the signal's goroutine, not the machine's. A second signal, while govax
 // is still ending, calls force, which exits at once. The returned func
-// stops catching them.
-func catchShutdownSignals(request, force func()) func() {
+// stops catching them. extra are further signals caught the same way (a
+// headless system's SIGINT, there being no console for Ctrl/C).
+func catchShutdownSignals(request, force func(), extra ...os.Signal) func() {
 	ch := make(chan os.Signal, 2)
-	signal.Notify(ch, syscall.SIGTERM, syscall.SIGHUP)
+	signal.Notify(ch, append([]os.Signal{syscall.SIGTERM, syscall.SIGHUP}, extra...)...)
 
 	go func() {
 		asked := false

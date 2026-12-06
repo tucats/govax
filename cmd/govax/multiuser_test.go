@@ -45,13 +45,16 @@ func TestParseListenAddress(t *testing.T) {
 }
 
 // TestCheckMultiuser: --multiuser is refused with a run limit, a command,
-// or no terminal, and is nothing to check when not given.
+// or no terminal unless headless, and is nothing to check when not given;
+// --headless needs --multiuser and a port.
 func TestCheckMultiuser(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
 		name     string
 		set      bool
+		headless bool
+		port     int
 		limit    int
 		time     time.Duration
 		args     []string
@@ -63,9 +66,13 @@ func TestCheckMultiuser(t *testing.T) {
 		{name: "instruction limit", set: true, limit: 5, terminal: true, want: "--instruction-limit"},
 		{name: "time limit", set: true, time: time.Second, terminal: true, want: "--time-limit"},
 		{name: "command", set: true, args: []string{"SHOW TIME"}, terminal: true, want: "a command or a subcommand"},
-		{name: "no terminal", set: true, want: "needs a terminal"},
+		{name: "no terminal", set: true, want: "give --headless"},
+		{name: "headless", set: true, headless: true, port: 2222},
+		{name: "headless at a terminal", set: true, headless: true, port: 2222, terminal: true},
+		{name: "headless alone", headless: true, want: "give --multiuser too"},
+		{name: "headless, no port", set: true, headless: true, want: "needs a port"},
 	} {
-		err := checkMultiuser(tc.set, tc.limit, tc.time, tc.args, tc.terminal)
+		err := checkMultiuser(tc.set, tc.headless, tc.port, tc.limit, tc.time, tc.args, tc.terminal)
 
 		switch {
 		case tc.want == "" && err != nil:

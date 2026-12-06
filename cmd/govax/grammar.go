@@ -274,6 +274,7 @@ var grammar = []cli.Option{
 		},
 	},
 	multiuserOption,
+	headlessOption,
 	{
 		LongName:             "system-file",
 		Description:          "The system volume's container, or none (default ~/.govax/govax-system.dsk)",

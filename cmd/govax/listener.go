@@ -64,8 +64,9 @@ type listener struct {
 
 // startListener starts the SSH listener of sys at address, and writes to
 // out where it listens and the host key's fingerprint (and that the key
-// was made, the first time).
-func startListener(sys *corevms.System, address string, out io.Writer) (*listener, error) {
+// was made, the first time). event, if not nil, is told of the
+// listener's events (sshline.Config.Event).
+func startListener(sys *corevms.System, address string, out io.Writer, event func(string)) (*listener, error) {
 	path, err := hostKeyFile()
 	if err != nil {
 		return nil, err
@@ -89,6 +90,7 @@ func startListener(sys *corevms.System, address string, out io.Writer) (*listene
 			Window: time.Duration(sg.LGIBrkTmo) * time.Second,
 			Hide:   time.Duration(sg.LGIHidTim) * time.Second,
 		},
+		Event: event,
 	})
 	if err != nil {
 		return nil, err

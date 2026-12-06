@@ -168,7 +168,8 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return optionError
 	}
 
-	if err := checkMultiuser(multiuser.set, instructionLimit, timeLimit, args, in == nil && term.IsTerminal(int(os.Stdin.Fd()))); err != nil {
+	if err := checkMultiuser(multiuser.set, multiuser.headless, multiuser.port, instructionLimit, timeLimit, args,
+		in == nil && term.IsTerminal(int(os.Stdin.Fd()))); err != nil {
 		return err
 	}
 
@@ -186,9 +187,12 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return err
 	}
 
-	// The account --user names must be one that may log in.
-	if err := checkLogin(uafPath, out, in == nil); err != nil {
-		return err
+	// The account --user names must be one that may log in. A headless
+	// system has no one logging in at the console (headless.go).
+	if !multiuser.headless {
+		if err := checkLogin(uafPath, out, in == nil); err != nil {
+			return err
+		}
 	}
 
 	// The queue database (docs/planning/PHASE-98 - batch queues.md,

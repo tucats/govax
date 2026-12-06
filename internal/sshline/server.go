@@ -108,6 +108,11 @@ type Config struct {
 	// 0 for each one's default.
 	KeepAliveInterval time.Duration
 	KeepAliveMax      int
+
+	// Event, if not nil, is told of what happens, a line of text each:
+	// logins, their refusals and ends, failed tries, and evasions. It is
+	// called on connections' goroutines, and must be safe for that.
+	Event func(text string)
 }
 
 // Server is an SSH listener (doc.go).
@@ -183,6 +188,13 @@ func New(cfg Config) (*Server, error) {
 	return s, nil
 }
 
+// event tells Config.Event of what happened.
+func (s *Server) event(format string, args ...any) {
+	if s.cfg.Event != nil {
+		s.cfg.Event(fmt.Sprintf(format, args...))
+	}
+}
+
 // orDefault is v, or def when v is 0.
 func orDefault[T int | time.Duration](v, def T) T {
 	if v == 0 {
@@ -228,7 +240,9 @@ func (s *Server) check(meta ssh.ConnMetadata, password string) (*ssh.Permissions
 	username := normalUsername(meta.User())
 	address := hostOf(meta.RemoteAddr())
 
-	if !s.db.refused(address, username) {
+	if s.db.refused(address, username) {
+		s.event("login refused for %s from %s: break-in evasion", username, address)
+	} else {
 		s.checking <- struct{}{}
 		result := s.cfg.Authenticate(username, password)
 		<-s.checking
@@ -237,10 +251,19 @@ func (s *Server) check(meta ssh.ConnMetadata, password string) (*ssh.Permissions
 		case AuthOK:
 			return &ssh.Permissions{Extensions: map[string]string{usernameKey: username}}, nil
 		case AuthWrongPassword:
-			s.db.fail(source{address, username})
+			s.event("authentication failed for %s from %s", username, address)
+
+			if s.db.fail(source{address, username}) {
+				s.event("break-in evasion begins for %s from %s", username, address)
+			}
 		case AuthUnknownUser:
-			s.db.fail(source{address, ""})
+			s.event("authentication failed for %s from %s: no such user", username, address)
+
+			if s.db.fail(source{address, ""}) {
+				s.event("break-in evasion begins for every user from %s", address)
+			}
 		case AuthRefused:
+			s.event("authentication failed for %s from %s: the account may not log in", username, address)
 		}
 	}
 
@@ -432,6 +455,11 @@ func (s *Server) serve(conn net.Conn) {
 
 	if line != nil {
 		line.lost()
+
+		// A refused login's end was told with its refusal.
+		if line.status.Load() != 1 {
+			s.event("connection closed for %s from %s", line.username, line.address)
+		}
 	}
 }
 
@@ -541,10 +569,13 @@ func (s *Server) session(conn net.Conn, sc *ssh.ServerConn, username string, ch 
 				s.release(conn)
 
 				if err := s.cfg.Login(line); err != nil {
+					s.event("login refused for %s from %s: %s", line.username, line.address, err)
 					line.refuse(err.Error())
 
 					return
 				}
+
+				s.event("login %s from %s", line.username, line.address)
 
 				go line.pump()
 				report(line)

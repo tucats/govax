@@ -79,14 +79,17 @@ func (sys *System) Schedule(e *cpu.Engine, ran int, preemptible bool) (int, erro
 	// current one (waits.go).
 	sys.pollEvents()
 
-	if !s.RescheduleRequested() {
+	// No current process in the scheduler means the last one waited (or
+	// none has been chosen yet, or the last choice found no one): a
+	// choice must be made, preemptible or not, and whether or not one is
+	// asked for, since a choice that found no one has taken the request.
+	_, running := s.Current()
+
+	if running && !s.RescheduleRequested() {
 		return sys.budget(e), nil
 	}
 
-	// No current process in the scheduler means the last one waited (or
-	// none has been chosen yet): a choice must be made, preemptible or
-	// not.
-	if _, running := s.Current(); running && !preemptible {
+	if running && !preemptible {
 		return 1, nil
 	}
 

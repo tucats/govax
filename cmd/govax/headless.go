@@ -1,0 +1,79 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/tucats/govax/internal/console"
+)
+
+// A headless system (docs/planning/PHASE-147 - SSH.md, Decision 9).
+//
+// govax --multiuser [address:]port --headless runs a multiuser system
+// with no console session, for a server started in the background: its
+// standard input is not read, no password is asked (no one logs in at the
+// console), and its standard output is a log. The log has the boot's
+// messages, where the listener listens, and the listener's events
+// (logins, their refusals and ends, failed tries, break-in evasion), each
+// with the time. SIGTERM, SIGHUP, or SIGINT shuts the system down, as the
+// operator's LOGOUT would, without asking; a second signal ends govax at
+// once. With no console there is no operator: the operator's commands
+// are no one's.
+
+// logTimeLayout is a log line's time: VMS's absolute time, to the second.
+const logTimeLayout = "_2-Jan-2006 15:04:05"
+
+// eventLog returns a function that writes one event to out, on a line
+// of its own after the time. Safe for any goroutine.
+func eventLog(out io.Writer) func(string) {
+	var mu sync.Mutex
+
+	return func(text string) {
+		mu.Lock()
+		defer mu.Unlock()
+
+		fmt.Fprintf(out, "%s %s\n", strings.ToUpper(time.Now().Format(logTimeLayout)), text)
+	}
+}
+
+// runHeadless is runMultiuser's part for a headless system, once process
+// 1 is the job controller: the listener started, the system loop until a
+// signal asks for the shutdown, and the shutdown.
+func runHeadless(c *console.Console) error {
+	sys := c.RTL.System
+	log := eventLog(os.Stdout)
+
+	ls, err := startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout, log)
+	if err != nil {
+		return err
+	}
+
+	defer ls.close()
+
+	stopSignals := catchShutdownSignals(sys.RequestShutdown, func() { os.Exit(1) }, os.Interrupt)
+	defer stopSignals()
+
+	log("the system is up, with no console; a signal (SIGTERM, SIGHUP, SIGINT) shuts it down")
+
+	if err := c.RunSystem(sys.ShutdownRequested); err != nil {
+		return fmt.Errorf("the system has failed: %w", err)
+	}
+
+	log("the system is shutting down")
+
+	ls.close()
+	sys.CloseLogins()
+
+	if err := c.ShutDown(nil); err != nil {
+		return fmt.Errorf("the system has failed: %w", err)
+	}
+
+	ls.wait(2 * time.Second)
+	log("the system is down")
+
+	return nil
+}
