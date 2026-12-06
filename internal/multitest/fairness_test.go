@@ -229,3 +229,68 @@ func TestSessionBasePriority(t *testing.T) {
 		t.Errorf("ALICE's process is scheduled at base %d; its base priority is %d, want 4", info.Base, want)
 	}
 }
+
+// TestTypingDuringLoneCopy: a line typed at an idle prompt while another
+// user's COPY is the only work is answered during the COPY. Nothing else
+// is computable then, so the COPY's yield points must look at what was
+// typed themselves (the System's PollEvents): the scheduler, which would,
+// isn't asked while the COPY holds the CPU. (The author's case: a SPAWN/
+// NOWAIT COPY of 3,600 files, and SHOW TIME typed at the console, answered
+// only when the COPY was done.)
+func TestTypingDuringLoneCopy(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice, bob}})
+	if s.SystemMode() {
+		t.Skip("the system loop doesn't look at the scripts in the middle of a command")
+	}
+
+	makeYieldSources(t, s)
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	copied := func() int { return countFiles(s, "DUA1:[ALICE.COPY]*.*;*") }
+
+	a.Type("CREATE/DIRECTORY/PROTECTION=(W:RE) [.COPY]", "COPY [.SRC]*.TXT [.COPY]", "LOGOUT")
+	b.Type("SHOW DEFAULT")
+
+	typedAt, doneAt := -1, -1
+
+	b.TypeWhen(func() bool {
+		if n := copied(); n > 10 {
+			typedAt = n
+
+			return true
+		}
+
+		return false
+	}, "SHOW TIME")
+	b.TypeWhen(func() bool {
+		_, after, ok := strings.Cut(b.Transcript(), "$ SHOW TIME\n")
+		if !ok || !strings.Contains(after, "\n") {
+			return false
+		}
+
+		doneAt = copied()
+
+		return true
+	}, "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s\n%s", err, a.Transcript(), b.Transcript())
+	}
+
+	if typedAt < 0 || doneAt < 0 || doneAt >= yieldFiles || doneAt-typedAt > fairCopyBound {
+		t.Errorf("BOB's SHOW TIME, typed with %d files copied, was done with %d (of %d)\n%s", typedAt, doneAt, yieldFiles, b.Transcript())
+	}
+}

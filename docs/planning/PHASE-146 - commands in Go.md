@@ -634,8 +634,9 @@ it.
 
 ## Where things stand
 
-Every subtask is done (2026-12-06). The author's hands-on checks (above) are
-pending; their results go in the progress log.
+Every subtask is done (2026-12-06). The author's check of the operator's
+commands passed; the responsiveness check found a defect, fixed the same day,
+and is to be run again (progress log).
 
 Found in subtask 3, for later:
 
@@ -868,3 +869,19 @@ Follow-ups outside this phase, from A.8:
   offloading, 7.18 the operator's commands and the host, 7.19 the deviation.
   DEVIATIONS.md has a Phase 146 entry, and the Phase 145 entry's refused
   commands point to it. PLAN.md has the phase's summary. Phase 146 done.
+- **2026-12-06** — The author's hands-on checks. The operator's commands
+  (PRINT, SET RADIX, SHOW RADIX) worked at the console of `govax --multiuser 0`
+  as expected. Responsiveness did not: with a `SPAWN/NOWAIT COPY` of 3,600
+  files running, `SHOW TIME` typed at the console echoed at once but answered
+  only when the COPY was done, a second or two later. The cause: a yield point
+  gave the CPU up only if another process was already computable, and process
+  1, lending the CPU while it waits for the console's line, is in a wait that
+  only the scheduler's look before a choice tests. With the COPY alone,
+  nothing chose, so the typed line was never seen. A multiuser session typing
+  while another's COPY ran alone would have waited the same way. Subtask 9's
+  fairness test missed it because CAROL's loop was always computable. Fixed:
+  when the slice is up and nothing is computable, `CommandYield` has the System
+  look first (`PollEvents`: typed lines, waits that are over, timers), as the
+  scheduler does before each choice. `TestTypingDuringLoneCopy` (BOB types
+  during ALICE's COPY, nothing else running) fails without the fix. The
+  responsiveness check is to be run again.

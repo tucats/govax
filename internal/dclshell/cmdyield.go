@@ -23,7 +23,8 @@ import (
 //
 // A yield point does nothing, at no cost, unless all of these hold:
 //
-//   - another process is computable;
+//   - another process is computable, once the System has looked at what
+//     has happened (PollEvents: a line typed, a wait over);
 //   - the command runs at its DCL's own level: a session's command on its
 //     interpreter goroutine, or process 1's where it may lend the CPU
 //     (canLend), not inside a machine run (an image's XFC$CONSOLE_CMD);
@@ -125,8 +126,17 @@ func (c *Interpreter) CommandYield() bool {
 		}
 	}
 
+	// A wait may be over that the scheduler hasn't looked at yet: it tests
+	// the waits only before it chooses, and nothing chooses while the
+	// command holds the CPU. A line typed at another terminal, or at the
+	// console while process 1 lends the CPU waiting for it, ends a wait
+	// that only this look sees.
 	if len(s.Computable()) == 0 {
-		return false
+		c.RTL.System.PollEvents()
+
+		if len(s.Computable()) == 0 {
+			return false
+		}
 	}
 
 	switch cli := sh.subCLI; {
