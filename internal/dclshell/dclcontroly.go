@@ -154,8 +154,48 @@ func (c *Interpreter) dclTakesAttention(key byte) bool {
 func (c *Interpreter) dclTakesControlY() bool {
 	level := c.currentLevel()
 
-	return level != nil && !level.source.plain && c.attachedCLI() == c.subCLI &&
+	return level != nil && !level.source.plain && c.terminalCLI() == c.subCLI &&
 		!c.machine.InDebugger() && !c.control.noY && c.controlYLevelActive == nil && !c.stopping
+}
+
+// terminalCLI is the CLI of the process the terminal of the DCL running
+// now is attached to: for a session's DCL, or a subprocess of a
+// session's, its own terminal's (attachedCLIAt); otherwise the console's
+// (attachedCLI). Nil for process 1.
+func (c *Interpreter) terminalCLI() *subprocessCLI {
+	if cli := c.subCLI; cli != nil {
+		if t := cli.env.Terminal(); t != nil && !c.isConsoleTerminal(t) {
+			return c.attachedCLIAt(t)
+		}
+	}
+
+	return c.attachedCLI()
+}
+
+// isConsoleTerminal reports whether t is the console's terminal, which
+// process 1's DCL reads.
+func (c *Interpreter) isConsoleTerminal(t *corevms.Terminal) bool {
+	one := c.machine.ProcessOne()
+
+	return one == nil || t == one.System.ConsoleTerminal() || t == one.Terminal()
+}
+
+// attachedCLIAt is the CLI of the process t, a session's terminal, is
+// attached to (corevms's Terminal.Attached): its master's, or the
+// subprocess's a SPAWN or ATTACH gave it to. Nil when it is attached to
+// no process with a CLI.
+func (c *Interpreter) attachedCLIAt(t *corevms.Terminal) *subprocessCLI {
+	one := c.machine.ProcessOne()
+	if one == nil || t == nil {
+		return nil
+	}
+
+	env := t.Attached(one.System)
+	if env == nil || env == one {
+		return nil
+	}
+
+	return c.clis[env]
 }
 
 // attachedCLI is the CLI of the subprocess the terminal is attached to,
@@ -177,10 +217,9 @@ func (c *Interpreter) attachedCLI() *subprocessCLI {
 // key typed at the terminal t. One typed at the console while a program
 // runs is offered first to the Ctrl/C and Ctrl/Y ASTs enabled on
 // channels to the console, the running process's first
-// (docs/planning/PHASE-26.md, subtask 27). One typed at another terminal
-// goes only to its ASTs: no DCL reads another terminal yet
-// (docs/planning/PHASE-141 - multiuser.md, subtask 6), so one they don't
-// take is left pending on the terminal.
+// (docs/planning/PHASE-26.md, subtask 27). One typed at a session's
+// terminal goes to its ASTs, then to the DCL of the process the terminal
+// is attached to (sessionAttention).
 // Otherwise, with SET NOCONTROL=Y in effect, the key is ignored; in a
 // command procedure, it is DCL's Ctrl/Y: with no ON CONTROL_Y at any
 // level, the Ctrl/Y level is read now, with the image paused, and
@@ -192,8 +231,8 @@ func (c *Interpreter) HandleAttention(t *corevms.Terminal, key byte) bool {
 		return true
 	}
 
-	if one := c.machine.ProcessOne(); t != nil && one != nil && t != one.System.ConsoleTerminal() {
-		return false
+	if t != nil && !c.isConsoleTerminal(t) {
+		return c.sessionAttention(t, key)
 	}
 
 	if !c.terminalControlY() {
@@ -222,6 +261,39 @@ func (c *Interpreter) HandleAttention(t *corevms.Terminal, key byte) bool {
 	c.controlYTaken = true
 
 	return false
+}
+
+// sessionAttention is HandleAttention for key typed at t, a session's
+// terminal (docs/planning/PHASE-144 - interactive processes.md, Decision
+// 7), that no AST took: the DCL of the process t is attached to takes it,
+// as a subprocess's takes the console's (subprocessAttention), unless
+// that DCL has Ctrl/Y disabled, when the key is ignored. One no DCL can
+// take (a process attached that runs no CLI) is left pending on t.
+func (c *Interpreter) sessionAttention(t *corevms.Terminal, key byte) bool {
+	cli := c.attachedCLIAt(t)
+	if cli == nil || !isAttentionKey(key) {
+		return false
+	}
+
+	if cli.shell.control.noY {
+		t.IgnoreInterrupt()
+
+		return true
+	}
+
+	switch {
+	case cli.controlYAST == astQueued:
+		return false
+
+	case cli.imageActive && cli.controlYAST == astNone:
+		cli.controlYAST = astQueued
+		cli.env.QueueCLIAST(cli.stub + cliStubControlY)
+
+	default:
+		cli.interrupted = true
+	}
+
+	return true
 }
 
 // subprocessAttention is HandleAttention for cli, the subprocess the
@@ -626,8 +698,24 @@ func (c *Interpreter) setControlCommand(r *dcl.Result) error {
 
 	c.setControl(slices.Contains(keys, "T"), slices.Contains(keys, "Y"), !negated)
 	c.noteControlKeys()
+	c.noteSessionControlT()
 
 	return nil
+}
+
+// noteSessionControlT gives a session's terminal its DCL's Ctrl/T
+// setting (corevms's Terminal.SetControlT), so that the driver routes
+// Ctrl/T to the status line only after SET CONTROL=T. Process 1's
+// terminal is the console's, whose keys cmd/govax reads.
+func (c *Interpreter) noteSessionControlT() {
+	cli := c.subCLI
+	if cli == nil {
+		return
+	}
+
+	if t := cli.env.Terminal(); t != nil && !c.isConsoleTerminal(t) {
+		t.SetControlT(c.control.t)
+	}
 }
 
 // splitKeywordList splits a keyword list parameter's items, "(A,B)" or

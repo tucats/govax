@@ -763,7 +763,8 @@ hands-on checks.
 7. **Interrupt keys in the session** (D.7). HandleAttention per terminal;
    the pending key taken by the session's DCL: the Ctrl/Y level, an
    interrupted image, Ctrl/C, SET NOCONTROL; SET CONTROL=T reaching the
-   Terminal.
+   Terminal. (done
+   2026-12-05)
 8. **Limits** (D.6). `SetInteractiveLimit`, F$GETSYI("IJOBLIM"), and each
    refusal with its message and a test.
 9. **Logout** (D.12). The job controller's part of the session's end: the
@@ -841,12 +842,13 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 6 are done: the survey is reviewed, the probe has run on
+Subtasks 1 to 7 are done: the survey is reviewed, the probe has run on
 the author's VAX (A.12), `internal/multitest` logs users in at terminals
 of their own, and `StartInteractive` takes a unit, names the process,
 and shares the job controller's path with batch jobs, and a session's DCL
-starts and reads its terminal as VMS's does. Nothing else waits on the
-author but the hands-on checks. Next: subtask 7, the interrupt keys.
+starts, reads its terminal, and takes its interrupt keys as VMS's does.
+Nothing else waits on the author but the hands-on checks. Next: subtask
+8, the limits.
 
 ## Progress log
 
@@ -975,3 +977,24 @@ author but the hands-on checks. Next: subtask 7, the interrupt keys.
   symbol, else CMDNOTFND, govax's reading of VMS 7.1's RECALL ZZZ and
   RECALL RECALL, unconfirmed; `TestRecall_notFound` changed with it.
   DEVIATIONS.md's item is marked resolved.
+- **2026-12-05** — Subtask 7 done. `HandleAttention` sends a key typed
+  at a session's terminal, that no AST took, to the DCL of the process
+  the terminal is attached to (`sessionAttention`, through
+  `Terminal.Attached`): an image it runs is interrupted by its Ctrl/Y
+  AST and ends, a command of DCL's own is noted (`interrupted`) and
+  acted on after it, so a procedure's WAIT gives the Ctrl/Y level. A
+  Ctrl/Y at the prompt drops the line and, as VMS 7.1 did (A22), the
+  prompt comes again after a blank line, which the driver writes for a
+  CLI's command read. After SET NOCONTROL=Y the key is ignored, neither
+  echoed nor left pending (`Terminal.IgnoreInterrupt`, new). The DCL
+  checks of "the attached process" (`dclTakesControlY`) ask the DCL's
+  own terminal (`terminalCLI`), the console's for process 1 and its
+  subprocesses as before. SET CONTROL=T and a session's start set the
+  terminal's `SetControlT` (`ControlT`, new, reports it). The harness
+  gained `Press`, keys typed while the session is busy (once every
+  process waits, or after 200,000 instructions), and `System.PollEvents`
+  so that what was typed is seen before the machine is taken to be idle.
+  Unconfirmed: the echo of a Ctrl/Y typed with the cursor at the left
+  margin (a blank line, then Interrupt), which no probe saw. Seen once,
+  not this phase's: `TestFortranDungeonBothWays/opt` failed under the
+  whole console suite and passed when run again.

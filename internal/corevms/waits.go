@@ -227,6 +227,13 @@ func (sys *System) pollEvents() {
 	}
 }
 
+// PollEvents is pollEvents, for a front end that runs the machine itself
+// between lendings: a test harness that types at terminals
+// (internal/multitest) has the System look at what was typed, the
+// interrupt keys among it, before it asks whether any process wants the
+// CPU. The machine's.
+func (sys *System) PollEvents() { sys.pollEvents() }
+
 // wakeWaiters tests every waiting process (see this file's opening
 // comment): one whose wait is over, or that has an AST it could take,
 // becomes computable. It reports whether any did.

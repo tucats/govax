@@ -805,6 +805,10 @@ func (cli *subprocessCLI) nextLine() (string, bool, error) {
 
 		cli.shell.recalled = ""
 
+		// A Ctrl/Y typed at the prompt has done what it does there (the
+		// line started again); it isn't the next command's.
+		cli.interrupted = false
+
 		text, complete := JoinContinued(cli.continued, line)
 		if complete {
 			cli.continued = ""

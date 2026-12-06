@@ -236,8 +236,25 @@ type Line struct {
 	// Env is the process logged in on the line.
 	Env *corevms.Environment
 
-	script []string
+	script []step
+
+	// since is the engine's instruction count when the script's first
+	// step became the next one (a press waits for pressAfter more).
+	since int
 }
+
+// step is one step of a Line's script: keys typed when the terminal
+// reads a line, or, for a press, keys typed while the session is busy.
+type step struct {
+	keys  string
+	press bool
+}
+
+// pressAfter is how many instructions the machine runs, after a press
+// becomes its line's next step, before the press is typed, unless every
+// process waits first: long enough for a command typed just before it to
+// be well under way.
+const pressAfter = 200_000
 
 // Login logs username in at a new line, an 80 by 24 VT100: the
 // account's login is checked and noted (BeginLogin), and its process
@@ -258,7 +275,7 @@ func (s *System) Login(username string) (*Line, error) {
 		return nil, err
 	}
 
-	l := &Line{sys: s, line: vl, term: env.Terminal(), Env: env}
+	l := &Line{sys: s, line: vl, term: env.Terminal(), Env: env, since: s.C.Engine.InstructionCount()}
 	s.lines = append(s.lines, l)
 
 	return l, nil
@@ -268,7 +285,17 @@ func (s *System) Login(username string) (*Line, error) {
 // terminal reads a line. A line may hold control characters ("\x1a" is
 // Ctrl/Z), which are typed as they are, with no Return after a line that
 // ends in one.
-func (l *Line) Type(lines ...string) { l.script = append(l.script, lines...) }
+func (l *Line) Type(lines ...string) {
+	for _, line := range lines {
+		l.script = append(l.script, step{keys: line})
+	}
+}
+
+// Press adds keys to l's script that are typed while the session is
+// busy, not at a prompt: once every process waits (a WAIT), or once the
+// machine has run a while (an image that loops). Ctrl/Y ("\x19") during
+// a command is a press.
+func (l *Line) Press(keys string) { l.script = append(l.script, step{keys: keys, press: true}) }
 
 // Transcript is everything l's terminal has written so far, with its
 // carriage returns taken out.
@@ -282,27 +309,45 @@ func (l *Line) HangUp() { l.line.HangUp() }
 // Terminal is l's Terminal.
 func (l *Line) Terminal() *corevms.Terminal { return l.term }
 
-// ready reports whether l has a line to type and its terminal reads one.
-func (l *Line) ready() bool { return len(l.script) > 0 && l.term.ReadArmed() }
+// ready reports whether l's next step may be typed now: a line when its
+// terminal reads one and the machine is idle; a press when the machine is
+// idle or has run pressAfter instructions since the press came up.
+func (l *Line) ready(idle bool) bool {
+	if len(l.script) == 0 {
+		return false
+	}
 
-// typeNext types l's next line.
+	if l.script[0].press {
+		return idle || l.pressDue()
+	}
+
+	return idle && l.term.ReadArmed()
+}
+
+// pressDue reports whether l's next step is a press whose time has come.
+func (l *Line) pressDue() bool {
+	return len(l.script) > 0 && l.script[0].press && l.sys.C.Engine.InstructionCount()-l.since >= pressAfter
+}
+
+// typeNext types l's next step.
 func (l *Line) typeNext() {
 	next := l.script[0]
 	l.script = l.script[1:]
+	l.since = l.sys.C.Engine.InstructionCount()
 
-	if n := len(next); n == 0 || next[n-1] >= ' ' {
-		next += "\r"
+	keys := next.keys
+	if n := len(keys); !next.press && (n == 0 || keys[n-1] >= ' ') {
+		keys += "\r"
 	}
 
-	l.line.Feed(next)
+	l.line.Feed(keys)
 }
 
 // Run runs the machine until every script has been typed and no process
-// wants the CPU: process 1 lends the CPU to the others, and whenever a
-// Line with a script left has a read waiting and no process wants the
-// CPU, its next line is typed. It returns an error if the budget's time
-// passes first, or if a script is left that its terminal no longer
-// reads (its process gone, say).
+// wants the CPU: process 1 lends the CPU to the others, and types each
+// Line's next step when it may (Line.Type, Line.Press). It returns an
+// error if the budget's time passes first, or if a script is left that
+// its terminal no longer reads (its process gone, say).
 func (s *System) Run() error {
 	deadline := time.Now().Add(s.budget)
 	sched := s.C.RTL.Scheduler()
@@ -311,28 +356,39 @@ func (s *System) Run() error {
 	// when none of them is computable.
 	idle := func() bool { return len(sched.Computable()) == 0 }
 
+	pressDue := func() bool {
+		for _, l := range s.lines {
+			if l.pressDue() {
+				return true
+			}
+		}
+
+		return false
+	}
+
 	for {
 		if time.Now().After(deadline) {
 			return fmt.Errorf("multitest: the budget of %s passed with scripts left: %s", s.budget, s.left())
 		}
 
-		s.C.LendUntil(func() bool { return time.Now().After(deadline) })
+		s.C.LendUntil(func() bool { return time.Now().After(deadline) || pressDue() })
 
-		if !idle() {
-			continue
-		}
+		// What was typed (an interrupt key, a line finished) is looked at
+		// before the machine is taken to be idle.
+		s.C.RTL.System.PollEvents()
 
+		now := idle()
 		typed := false
 
 		for _, l := range s.lines {
-			if l.ready() {
+			if l.ready(now) {
 				l.typeNext()
 
 				typed = true
 			}
 		}
 
-		if typed {
+		if typed || !now {
 			continue
 		}
 
@@ -344,13 +400,13 @@ func (s *System) Run() error {
 	}
 }
 
-// left names the Lines with scripts left, and their next lines.
+// left names the Lines with scripts left, and their next steps.
 func (s *System) left() string {
 	var parts []string
 
 	for _, l := range s.lines {
 		if len(l.script) > 0 {
-			parts = append(parts, fmt.Sprintf("%s %q", l.term.Device(), l.script[0]))
+			parts = append(parts, fmt.Sprintf("%s %q", l.term.Device(), l.script[0].keys))
 		}
 	}
 

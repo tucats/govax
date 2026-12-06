@@ -263,6 +263,10 @@ func (t *Terminal) Driven() bool { return t.drv != nil }
 // from any goroutine.
 func (t *Terminal) SetControlT(on bool) { t.controlT.Store(on) }
 
+// ControlT reports whether Ctrl/T typed at t is the status line's key
+// (SetControlT).
+func (t *Terminal) ControlT() bool { return t.controlT.Load() }
+
 // setWake gives the driver the System's wake-up.
 func (d *drivenState) setWake(wake func()) {
 	d.mu.Lock()
@@ -750,6 +754,12 @@ func (d *drivenState) interrupted() *terminalRead {
 	d.setDiscard(false)
 	d.setStopped(false)
 	d.echo([]byte(d.interruptEcho()))
+
+	// A CLI's command read starts again after a blank line, as VMS's DCL
+	// prompted again after Ctrl/Y (testdata/tt143's case A22).
+	if d.armed != nil && d.spec.ownRecall && !d.spec.qio {
+		d.echo([]byte("\r\n"))
+	}
 
 	armed := d.armed
 	d.endRead()

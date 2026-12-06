@@ -90,6 +90,7 @@ func (cli *subprocessCLI) startSession(device, directory, lgicmd string, control
 	}
 
 	sh.control = control
+	cli.c.noteSessionControlT()
 
 	if err := c.RunLoginProcedures(lgicmd, c.DispatchConsole); err != nil {
 		c.Printf("%%%s\n", err.Error())

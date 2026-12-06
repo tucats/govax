@@ -88,6 +88,10 @@ type Terminal struct {
 	controlT    atomic.Bool
 	statusNoted atomic.Bool
 
+	// ignored says the interrupt key being offered is ignored
+	// (IgnoreInterrupt). The machine's.
+	ignored bool
+
 	// writes is a driven terminal's $QIO writes waiting to be queued, in
 	// the order they were made (outq.go). The machine's.
 	writes []*terminalWrite
@@ -328,10 +332,18 @@ func (sys *System) offerInterrupts() {
 		}
 
 		taken := false
+		t.ignored = false
+
 		if sys.TerminalAttention != nil {
 			taken = sys.TerminalAttention(t, key)
 		} else {
 			taken = sys.AttentionAt(t, nil, key)
+		}
+
+		if t.ignored {
+			t.ignored = false
+
+			continue
 		}
 
 		if !taken {
@@ -347,6 +359,12 @@ func (sys *System) offerInterrupts() {
 		}
 	}
 }
+
+// IgnoreInterrupt says the interrupt key being offered at t
+// (System.TerminalAttention) is ignored: neither echoed nor left
+// pending, as DCL ignores Ctrl/Y after SET NOCONTROL=Y when no AST takes
+// it. The machine's, during the offer.
+func (t *Terminal) IgnoreInterrupt() { t.ignored = true }
 
 // ConsoleTerminal is the console's Terminal, the one in sys's table under
 // its console's device name (ConsoleDevice), or nil before process 1's
