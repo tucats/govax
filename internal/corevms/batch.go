@@ -281,20 +281,15 @@ func (env *Environment) startBatchJob(q *jobqueue.Queue, j *jobqueue.Job) uint32
 		input = strings.TrimPrefix(j.Files[0].Spec, "_"+sys.NodeName+"$")
 	}
 
-	child, st := env.CreateProcess(CreateRequest{
+	child, st := env.startLogin(CreateRequest{
 		Image: "LOGINOUT", Input: input, Output: log, Error: log,
 		Name: fmt.Sprintf("BATCH_%d", j.Entry), UIC: uint32(r.UIC), Flags: prcBATCH,
-		jobController: true,
-	})
+	}, l)
 	if st != ssNormal {
 		return st
 	}
 
-	child.LogIn(l)
-
 	p := child.Process
-	p.Name = fmt.Sprintf("BATCH_%d", j.Entry)
-	p.CreateFlags = prcBATCH
 
 	pri := uint32(q.BasePriority) & maxPriority
 	p.BasePriority, p.Priority, p.AuthorizedPriority = pri, pri, pri

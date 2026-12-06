@@ -22,12 +22,12 @@ func TestTwoLines(t *testing.T) {
 		{Name: "BOB", UIC: 0o200<<16 | 0o2},
 	}})
 
-	alice, err := s.Login("TTA1", "ALICE")
+	alice, err := s.Login("ALICE")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	bob, err := s.Login("TTA2", "BOB")
+	bob, err := s.Login("BOB")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestTwoLines(t *testing.T) {
 	a, b := alice.Transcript(), bob.Transcript()
 	t.Logf("ALICE:\n%s\nBOB:\n%s", a, b)
 
-	for _, want := range []string{"ALICE IS ALICE", "TTA1:", "ALICE", "logged out at"} {
+	for _, want := range []string{"ALICE IS ALICE", "TTA0:", "ALICE", "logged out at"} {
 		if !strings.Contains(a, want) {
 			t.Errorf("ALICE's terminal lacks %q", want)
 		}
@@ -66,7 +66,7 @@ func TestScriptLeft(t *testing.T) {
 
 	s := multitest.New(t, multitest.Options{Accounts: []corevms.UserAccount{{Name: "ALICE", UIC: 0o200<<16 | 0o1}}})
 
-	alice, err := s.Login("TTA1", "ALICE")
+	alice, err := s.Login("ALICE")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestScriptLeft(t *testing.T) {
 	alice.Type("LOGOUT", "SHOW TIME")
 
 	err = s.Run()
-	if err == nil || !strings.Contains(err.Error(), `TTA1 "SHOW TIME"`) {
+	if err == nil || !strings.Contains(err.Error(), `TTA0 "SHOW TIME"`) {
 		t.Fatalf("Run: %v, want SHOW TIME left", err)
 	}
 }
@@ -87,7 +87,7 @@ func TestLoginRefused(t *testing.T) {
 
 	s := multitest.New(t, multitest.Options{})
 
-	if _, err := s.Login("TTA1", "NOBODY"); err == nil {
+	if _, err := s.Login("NOBODY"); err == nil {
 		t.Fatal("NOBODY logged in")
 	}
 }

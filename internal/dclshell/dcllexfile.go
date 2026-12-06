@@ -554,5 +554,11 @@ func lexGetDVI(e *dclExpression, args []lexicalArg) (dclValue, error) {
 		return dclValue{}, e.console.statusFailure(status)
 	}
 
+	// A device no process owns has an empty PID, as VMS 7.1's idle
+	// terminal units had (testdata/usr144's case D04), not 00000000.
+	if key == "PID" && data == "\x00\x00\x00\x00" {
+		return dclString(""), nil
+	}
+
 	return value(data, env), nil
 }

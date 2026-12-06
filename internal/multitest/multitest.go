@@ -5,8 +5,9 @@
 // A System is a console booted as cmd/govax boots one, with the
 // scheduler on and process 1 on the console terminal OPA0, so that the
 // terminal units TTA0 and up are free for logins. Login gives a user a
-// Line: a virtual terminal line (corevms.DrivenVirtualLine) with govax's
-// terminal driver on it, and a process logged in on it
+// Line: a virtual terminal line (corevms.DrivenVirtualLine) on the
+// lowest free unit, with govax's terminal driver, and a process logged
+// in on it
 // (corevms.System.StartInteractive), whose DCL reads what the Line types.
 //
 // A test gives each Line a script, the lines its user types, and calls
@@ -43,6 +44,10 @@ const ConsoleDevice = "OPA0"
 
 // Options are a System's own settings.
 type Options struct {
+	// Limit is the interactive limit, and so the number of terminal
+	// units (corevms.System.SetInteractiveLimit); 0 for 8.
+	Limit int
+
 	// Accounts are added to the authorization file, after SYSTEM's.
 	Accounts []corevms.UserAccount
 
@@ -125,6 +130,13 @@ func New(t testing.TB, opts Options) *System {
 		}
 	}
 
+	limit := opts.Limit
+	if limit == 0 {
+		limit = 8
+	}
+
+	c.RTL.System.SetInteractiveLimit(limit)
+
 	budget := opts.Budget
 	if budget == 0 {
 		budget = time.Minute
@@ -159,11 +171,11 @@ type Line struct {
 	script []string
 }
 
-// Login logs username in at a new terminal, device (such as "TTA1"),
-// whose line is an 80 by 24 VT100: the account's login is checked and
-// noted (BeginLogin), and its process started on the terminal
-// (StartInteractive). Nothing runs until Run.
-func (s *System) Login(device, username string) (*Line, error) {
+// Login logs username in at a new line, an 80 by 24 VT100: the
+// account's login is checked and noted (BeginLogin), and its process
+// started on the System's lowest free terminal unit (StartInteractive).
+// Nothing runs until Run.
+func (s *System) Login(username string) (*Line, error) {
 	sys := s.C.RTL.System
 
 	login, err := sys.BeginLogin(username, true)
@@ -172,15 +184,13 @@ func (s *System) Login(device, username string) (*Line, error) {
 	}
 
 	vl := corevms.NewDrivenVirtualLine("VT100", 80, 24)
-	term := corevms.NewTerminalOn(device, vl)
-	sys.AddTerminal(term)
 
-	env, err := sys.StartInteractive(term, login)
+	env, err := sys.StartInteractive(vl, login)
 	if err != nil {
 		return nil, err
 	}
 
-	l := &Line{sys: s, line: vl, term: term, Env: env}
+	l := &Line{sys: s, line: vl, term: env.Terminal(), Env: env}
 	s.lines = append(s.lines, l)
 
 	return l, nil

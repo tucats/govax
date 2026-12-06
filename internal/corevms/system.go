@@ -259,6 +259,10 @@ type System struct {
 	// name ("TTA0"; termobj.go).
 	terminals map[string]*Terminal
 
+	// logins are the interactive logins' limit and terminal units
+	// (interactive.go).
+	logins loginTable
+
 	// consoleName is the console terminal's device name, "" for the
 	// default, TTA0 (SetConsoleDevice, termobj.go).
 	consoleName string

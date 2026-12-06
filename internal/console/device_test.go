@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 func TestConsoleDefineAndShowDevices(t *testing.T) {
@@ -43,8 +44,10 @@ func TestConsoleDefineAndShowDevices(t *testing.T) {
 
 	buf.Reset()
 
-	if err := c.cmd().ShowDevices("NOSUCH", false); err != nil {
-		t.Fatalf("ShowDevices NOSUCH: %v", err)
+	// The message is written, and the failure, its message inhibited,
+	// sets $STATUS.
+	if err := c.cmd().ShowDevices("NOSUCH", false); err == nil || !vmserrors.MessageInhibited(err) {
+		t.Fatalf("ShowDevices NOSUCH: %v, want SS$_NOSUCHDEV, inhibited", err)
 	}
 
 	if want := "%SYSTEM-W-NOSUCHDEV, no such device available\n"; buf.String() != want {
@@ -133,8 +136,8 @@ func TestShowDevices_prefix(t *testing.T) {
 
 	buf.Reset()
 
-	if err := c.cmd().ShowDevices("MUA:", false); err != nil {
-		t.Fatal(err)
+	if err := c.cmd().ShowDevices("MUA:", false); err == nil {
+		t.Fatal("SHOW DEVICE MUA: succeeded")
 	}
 
 	if out := buf.String(); out != "%SYSTEM-W-NOSUCHDEV, no such device available\n" {

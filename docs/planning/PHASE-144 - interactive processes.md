@@ -749,7 +749,7 @@ hands-on checks.
 4. **`StartInteractive`** (D.1, D.2, D.10). The terminal units and their
    device records; the detached LOGINOUT process on its Terminal, owned
    by its job; the path shared with batch jobs; the process name; the
-   harness's `Line(username)`.
+   harness's `Line(username)`. (done 2026-12-05)
 5. **The CLI's interactive start** (D.3, D.4, D.5). SYS$WELCOME and the
    last-login lines, SYS$LOGIN and the default directory, the login
    procedures, commands from the terminal through the line editor, one
@@ -839,11 +839,12 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done: the survey is reviewed, the probe has run on
-the author's VAX (A.12), and `internal/multitest` logs users in at
-terminals of their own. Nothing else waits on the author but the
-hands-on checks. Next: subtask 4, `StartInteractive`'s units, name, and
-job-controller path.
+Subtasks 1 to 4 are done: the survey is reviewed, the probe has run on
+the author's VAX (A.12), `internal/multitest` logs users in at terminals
+of their own, and `StartInteractive` takes a unit, names the process,
+and shares the job controller's path with batch jobs. Nothing else waits
+on the author but the hands-on checks. Next: subtask 5, the CLI's
+interactive start.
 
 ## Progress log
 
@@ -915,3 +916,28 @@ job-controller path.
   limits' place. Its tests: two users at once, each terminal showing only
   its own session and `F$GETJPI("","TERMINAL")` its unit; a script left
   after LOGOUT named; a login refused. They pass under `-race`.
+- **2026-12-05** — Subtask 4 done. `System.SetInteractiveLimit(n)` makes
+  n units, TTA0 to TTA7 and then TTB0, each with the probe's idle record
+  (online, type 0, buffer 80, DEVCHAR %X0C040007, DEVDEPEND %X180012A0,
+  DEVDEPEND2 %X00001002, owner [1,4]), the console's device left alone;
+  single-user govax sets no limit and has no units, so no SHOW DEVICE
+  oracle moved. `InteractiveLimit` is 8 until a limit is set.
+  `StartInteractive(line, login)` now takes the line, not a Terminal: it
+  takes the lowest free unit (none free is LOGIN-F-EXQUOTA), makes the
+  unit's Terminal, gives the record a driven terminal's characteristics
+  and the master's PID, and names the process the username or, taken in
+  the group, `_TTcu:`. `startLogin` is the job controller's part that
+  batch jobs now share (CreateProcess as the job controller, LogIn, the
+  name and flags); the batch tests are unchanged. The harness's
+  `Login(username)` (D.15's `Line`) takes the System's unit, and
+  `Options.Limit` sets the limit. The class parameter of D.1 waits for
+  subtask 11. Fixed on the way, from subtask 2's rehearsal and the probe:
+  SHOW DEVICE of no device now leaves `$STATUS` at SS$_NOSUCHDEV; SHOW
+  DEVICE finds a device by its full name, `_GOVAX$TTA1:`; and
+  `F$GETDVI(...,"PID")` of a device no process owns is "", as VMS 7.1's
+  idle unit was, not 00000000. A login refused for want of a unit has
+  already noted its time in the account's record, since the harness
+  calls `BeginLogin` first (unconfirmed whether VMS's LOGINOUT notes it
+  before the job controller's checks; subtask 8 revisits the order).
+  Seen, not this phase's: `TestNoF90Unchanged` (internal/fortran) fails
+  at the phase's starting commit too.

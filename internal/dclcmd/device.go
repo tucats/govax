@@ -6,6 +6,7 @@ import (
 
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // DefineDevice implements the DEFINE/DEVICE console command, registering
@@ -25,13 +26,23 @@ func (c *Context) DefineDevice(name string, opts iodev.DeviceOptions) *iodev.Dev
 //
 // A disk-class device's /FULL output (showDiskDeviceFull) is a from-scratch,
 // VMS-realistic reformat.
-func (c *Context) ShowDevices(name string, full bool) error {
+//
+// A full device name, with its node ("_GOVAX$TTA0:", as F$DEVICE and
+// F$GETDVI's FULLDEVNAM give it), names the device. A name that selects
+// nothing leaves $STATUS at SS$_NOSUCHDEV, as VMS's does.
+func (c *Context) ShowDevices(name string, full bool) (err error) {
 	prefix := strings.ToUpper(strings.TrimPrefix(strings.TrimSuffix(strings.TrimSpace(name), ":"), "_"))
+
+	if c.RTL != nil && c.RTL.NodeName != "" {
+		prefix = strings.TrimPrefix(prefix, strings.ToUpper(c.RTL.NodeName)+"$")
+	}
+
 	shown := 0
 
 	defer func() {
-		if shown == 0 && prefix != "" {
+		if shown == 0 && prefix != "" && err == nil {
 			c.Printf("%%%s\n", strings.TrimPrefix(ConditionLine(ssNOSUCHDEV), "-"))
+			err = vmserrors.InhibitMessage(vmserrors.New(ssNOSUCHDEV))
 		}
 	}()
 

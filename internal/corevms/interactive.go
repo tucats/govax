@@ -1,59 +1,231 @@
 package corevms
 
 import (
+	"fmt"
+
+	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // Interactive logins (docs/planning/PHASE-144 - interactive processes.md,
-// Decision 1).
+// Decisions 1, 2, and 10).
 //
 // On VMS, a user who presses Return at an idle terminal gets a process:
 // the terminal driver asks the job controller for one, and the job
 // controller creates a detached process on the terminal running
 // LOGINOUT.EXE, with PRC$M_INTER. LOGINOUT asks for the username and
-// password, logs the process in to the account, and starts DCL, which
-// reads its commands from the terminal until the user logs out
-// (*VAX/VMS Internals and Data Structures*, section 23.2).
+// password, logs the process in to the account, names it, and starts
+// DCL, which reads its commands from the terminal until the user logs
+// out (*VAX/VMS Internals and Data Structures*, section 23.2).
 //
 // govax's job controller is Go code in process 1 (batch.go), and so is
 // this. A front end that has a terminal line and a Login (BeginLogin's,
 // the username and password having been checked) calls StartInteractive,
-// which creates the process from the job controller, on the terminal,
-// logged in, with DCL as its CLI. The terminal is the process's own:
-// its job owns it, so the terminal's interrupt keys go to the job, and
-// the process's SYS$INPUT, SYS$OUTPUT, and SYS$ERROR are the terminal.
+// which:
+//
+//   - takes a terminal unit: the lowest of the System's units (TTA0 to
+//     TTA7, then TTB0, eight to a controller, as many as the interactive
+//     limit, SetInteractiveLimit) that has no Terminal and isn't the
+//     console's; with none free, the login is refused with
+//     LOGIN-F-EXQUOTA, as for too many users;
+//   - makes the unit's Terminal on the line, and gives its device record
+//     a driven terminal's characteristics, the line's size;
+//   - creates the process from the job controller, detached, on the
+//     Terminal, which its job then owns, with SYS$INPUT, SYS$OUTPUT, and
+//     SYS$ERROR the terminal, the account's UIC, and PRC$M_INTER
+//     (startLogin, which batch jobs share);
+//   - logs it in, and names it: the username, unless a process in the
+//     account's UIC group has that name already, and then the terminal's
+//     name, "_TTA1:" (the Internals book, 23.2.1, step 10);
+//   - gives it DCL as LOGINOUT's CLI, reading from the terminal.
+//
+// The units' device records are made when the limit is set, so that SHOW
+// DEVICE and $GETDVI list every unit from the start, as VMS lists every
+// line of its terminal controllers. An idle unit's record is what VMS
+// 7.1 showed of an idle DZ line (testdata/usr144's case D04): online, no
+// owner, device type 0 (unknown), an 80-column buffer, and its DEVCHAR,
+// DEVDEPEND, and DEVDEPEND2. Single-user govax sets no limit, and has no
+// units: its console is its only terminal.
 
 // prcINTER is PRC$M_INTER, the flag the job controller creates an
 // interactive login's process with (CREPRC_FLAGS %X400, VMS 7.1's,
 // testdata/usr144).
 var prcINTER = vmsdef.Symbols["PRC$M_INTER"]
 
-// StartInteractive logs l in on t: a detached process on t, made by the
-// job controller, logged in to l's account, whose CLI is DCL reading
-// from t. t must be in the System's table (AddTerminal) and owned by no
-// job. It returns the new process, or an error: $CREPRC's status as a
-// vmserrors.VMSError, or SS$_NOSLOT with no job controller.
-func (sys *System) StartInteractive(t *Terminal, l *Login) (*Environment, error) {
+// defaultInteractiveLimit is the interactive limit until one is set: the
+// author's choice for govax (VMS's IJOBLIM defaults to 64).
+const defaultInteractiveLimit = 8
+
+// unitsPerController is how many units each terminal controller has, as
+// a DZ11 has eight lines: TTA0 to TTA7, then TTB0.
+const unitsPerController = 8
+
+// An idle unit's device record (testdata/usr144's case D04).
+const (
+	idleUnitDevChar    = 0x0C040007
+	idleUnitDevDepend  = 0x180012A0
+	idleUnitDevDepend2 = 0x00001002
+	idleUnitBufSize    = 80
+	idleUnitOwnUIC     = 1<<16 | 4 // [1,4], SYSTEM's
+)
+
+// loginTable is the System's interactive logins' limit and units.
+type loginTable struct {
+	// limit is the interactive limit, 0 until it is set.
+	limit int
+
+	// units are the terminal units, in order ("TTA0", "TTA1", ...).
+	units []string
+}
+
+// InteractiveLimit is the most interactive logins the System takes at
+// once, the console's not counted: F$GETSYI("IJOBLIM").
+func (sys *System) InteractiveLimit() int {
+	if sys.logins.limit == 0 {
+		return defaultInteractiveLimit
+	}
+
+	return sys.logins.limit
+}
+
+// SetInteractiveLimit sets the interactive limit to n, at least 1, and
+// makes the terminal units for it: n of them, each with an idle unit's
+// device record (see this file's opening comment), the console's device
+// left as it is. Units already made are kept, a lower limit leaving them
+// in place.
+func (sys *System) SetInteractiveLimit(n int) {
+	n = max(n, 1)
+	sys.logins.limit = n
+
+	for i := len(sys.logins.units); i < n; i++ {
+		unit := fmt.Sprintf("TT%c%d", 'A'+i/unitsPerController, i%unitsPerController)
+		sys.logins.units = append(sys.logins.units, unit)
+
+		if unit != sys.ConsoleDevice() {
+			sys.idleUnit(unit)
+		}
+	}
+}
+
+// Units are the System's terminal units, in order.
+func (sys *System) Units() []string { return append([]string(nil), sys.logins.units...) }
+
+// idleUnit gives unit's device record an idle unit's values, making it if
+// the table hasn't one.
+func (sys *System) idleUnit(unit string) {
+	if sys.Devices == nil {
+		return
+	}
+
+	d := sys.Devices.Redefine(unit, iodev.DeviceOptions{
+		DevClass: iodev.DeviceClassTT, DevBufSize: idleUnitBufSize, DevChar: idleUnitDevChar,
+		DevDepend: idleUnitDevDepend, DevDepend2: idleUnitDevDepend2, OwnUIC: idleUnitOwnUIC,
+	})
+	d.PID = 0
+}
+
+// freeUnit is the lowest unit with no Terminal that isn't the console's.
+func (sys *System) freeUnit() (string, bool) {
+	for _, unit := range sys.logins.units {
+		if unit == sys.ConsoleDevice() {
+			continue
+		}
+
+		if _, taken := sys.terminals[unit]; !taken {
+			return unit, true
+		}
+	}
+
+	return "", false
+}
+
+// The logins StartInteractive refuses (System Messages).
+var errNoUnit = loginError("EXQUOTA", "maximum number of users exceeded - try again later")
+
+// StartInteractive logs l in at a terminal on line (see this file's
+// opening comment). It returns the new process, or the refusal: a
+// LoginError, or $CREPRC's status as a vmserrors.VMSError (SS$_NOSLOT
+// for a process table or S0 pool that is full). A refused login makes
+// nothing; the caller tells the line and hangs it up.
+func (sys *System) StartInteractive(line Line, l *Login) (*Environment, error) {
 	jc := sys.jobController()
 	if jc == nil {
 		return nil, vmserrors.New(ssNoSlot)
 	}
 
-	device := "_" + t.device + ":"
+	unit, ok := sys.freeUnit()
+	if !ok {
+		return nil, errNoUnit
+	}
 
-	child, st := jc.CreateProcess(CreateRequest{
+	t := NewTerminalOn(unit, line)
+	sys.AddTerminal(t)
+
+	// The unit takes the line's characteristics.
+	if rec := t.record(); rec != nil {
+		columns, rows := t.lineSize()
+		defaultChars(rec, columns, rows)
+		rec.DevChar = drivenDevChar
+		t.refreshChars()
+	}
+
+	device := "_" + unit + ":"
+
+	name := l.Record.Username
+	if _, taken := sys.FindProcessName(uint32(l.Record.UIC)>>16, name); taken {
+		name = device
+	}
+
+	child, st := jc.startLogin(CreateRequest{
 		Image: "LOGINOUT", Input: device, Output: device, Error: device,
-		UIC: uint32(l.Record.UIC), Flags: prcINTER,
-		jobController: true, terminal: t,
-	})
+		Name: name, UIC: uint32(l.Record.UIC), Flags: prcINTER,
+		terminal: t,
+	}, l)
 	if st != ssNormal {
+		sys.removeTerminal(t)
+
 		return nil, vmserrors.New(st)
 	}
 
-	child.LogIn(l)
-	child.Process.CreateFlags = prcINTER
+	if rec := t.record(); rec != nil {
+		rec.PID = child.Process.PID
+	}
+
 	child.Startup.CLI = &CLIStartup{Login: true}
 
 	return child, nil
+}
+
+// startLogin is the job controller's part of starting a login, an
+// interactive one's or a batch job's: req's process created, by the job
+// controller, which may give it anything, then logged in to l's account,
+// with req's name and flags. It returns the process and SS$_NORMAL, or
+// nil and $CREPRC's status.
+func (env *Environment) startLogin(req CreateRequest, l *Login) (*Environment, uint32) {
+	req.jobController = true
+
+	child, st := env.CreateProcess(req)
+	if st != ssNormal {
+		return nil, st
+	}
+
+	child.LogIn(l)
+
+	p := child.Process
+	p.Name = req.Name
+	p.CreateFlags = req.Flags
+
+	return child, ssNormal
+}
+
+// removeTerminal takes t out of the System's table, and gives its unit's
+// record an idle unit's values again.
+func (sys *System) removeTerminal(t *Terminal) {
+	if sys.terminals[t.device] != t {
+		return
+	}
+
+	delete(sys.terminals, t.device)
+	sys.idleUnit(t.device)
 }
