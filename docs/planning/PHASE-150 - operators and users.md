@@ -36,7 +36,7 @@ a status line, and batch jobs' `/NOTIFY` reaches the user's terminal.
   Phase 94.
 - **There is no REPLY, SET LOGINS, SET BROADCAST, or SHOW TERMINAL.** SET
   TERMINAL has `/BROADCAST` among its characteristics.
-- **SHOW USERS** exists from Phase 144, without `/FULL`.
+- **SHOW USERS** exists from Phase 144, without `/FULL`. *(Resolved in Phase 144: SHOW USERS has `/FULL`, held to VMS 7.1's output.)*
 - **OPCOM's terminal** follows the console's name (Phase 141).
 - **The line editor** (Phase 143) can redisplay the line being typed.
 - **Ctrl/T** acts at once and calls a hook (Phase 143), with no status
@@ -68,7 +68,7 @@ a status line, and batch jobs' `/NOTIFY` reaches the user's terminal.
 3. **OPCOM's messages** on `OPA0:` and on terminals that REPLY/ENABLE
    names.
 4. **SET LOGINS/INTERACTIVE**, and the message for a refused login.
-5. **SHOW TERMINAL** of any terminal, and **SHOW USERS/FULL**.
+5. **SHOW TERMINAL** of any terminal, and **SHOW USERS/FULL**. *(SHOW USERS/FULL resolved in Phase 144.)*
 6. **Ctrl/T's status line.**
 7. **`/NOTIFY`** for batch jobs, to the submitting user's terminal.
 
@@ -81,7 +81,7 @@ a status line, and batch jobs' `/NOTIFY` reaches the user's terminal.
 3. **REPLY.**
 4. **OPCOM on `OPA0:` and on enabled terminals.**
 5. **SET LOGINS/INTERACTIVE.**
-6. **SHOW TERMINAL and SHOW USERS/FULL.**
+6. **SHOW TERMINAL and SHOW USERS/FULL.** *(SHOW USERS/FULL resolved in Phase 144.)*
 7. **Ctrl/T's status line.**
 8. **Batch jobs' `/NOTIFY`.**
 9. **Probe**, by one user at the console (the author's simh VAX permits

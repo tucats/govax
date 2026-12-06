@@ -351,6 +351,9 @@ grammar console
         ! table and one process, as VMS's DCL shows them.
         keyword         system          /syntax=show_system
         keyword         process         /syntax=show_process
+        ! USERS (docs/planning/PHASE-144 - interactive processes.md,
+        ! subtask 12): the users and their processes.
+        keyword         users           /syntax=show_users
         ! WORKING_SET (docs/PHASE-63, subtask 9): the process's working
         ! set values.
         keyword         working_set     /syntax=show_working_set
@@ -419,6 +422,24 @@ grammar console
             qualifier   privileges
             qualifier   rights
             qualifier   quotas
+        ! SHOW USERS [username] (docs/planning/PHASE-144 - interactive
+        ! processes.md, Decision 14): each user's processes by kind, or
+        ! with /FULL each process; internal/dclcmd/showusers.go. /NODE
+        ! and /CLUSTER are accepted and change nothing on one node.
+        syntax          show_users
+            parameter   username            -
+                        /type=$string
+            qualifier   batch
+            qualifier   interactive
+            qualifier   subprocess
+            qualifier   network
+            qualifier   full
+            qualifier   heading
+            qualifier   output              -
+                        /type=$string/default=""
+            qualifier   node                -
+                        /type=$any/list/default=""
+            qualifier   cluster
         syntax          show_protection
         ! SHOW SECURITY file [/CLASS=FILE|VOLUME] and SHOW ACL file: one
         ! specification (wildcards allowed; a list is DCL's NOLIST, as on

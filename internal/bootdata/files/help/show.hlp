@@ -191,8 +191,9 @@
 2 PROCESS
 
    Shows a process's details: its user, process ID and name, terminal,
-   user identification code (UIC), base priority, and default device and
-   directory.  With no name or /IDENTIFICATION, it shows the current
+   user identification code (UIC), base priority, default device and
+   directory, and the devices it has allocated (its terminal among
+   them).  With no name or /IDENTIFICATION, it shows the current
    process.  Another process is shown, without its default directory,
    only to a process that may see it: one with its UIC, GROUP for a
    process in the UIC group, WORLD for any other; others are told
@@ -260,8 +261,9 @@
       /RIGHTS
 
    Shows the rights identifiers the process holds, in place of its
-   details: the environmental ones a login gives (INTERACTIVE and LOCAL,
-   or BATCH) and those the account's UIC holds in the rights database
+   details: the environmental ones a login gives (INTERACTIVE and LOCAL
+   at the console, INTERACTIVE and REMOTE at a terminal reached over the
+   network, BATCH in a batch job) and those the account's UIC holds in the rights database
    (AUTHORIZE's GRANT/IDENTIFIER).  VMS also lists "System rights", its
    SYS$NODE_ identifier, which govax doesn't have.
 
@@ -610,6 +612,119 @@
    The table to search, or a logical name that translates to a list of
    tables.  The default is LNM$DCL_LOGICAL (the process, job, group, and
    system tables).
+
+2 USERS
+
+   Lists the users who have processes, with how many each has of each
+   kind: interactive (a login at a terminal, the console's among them),
+   subprocess, and batch.  A count of 0 is left blank.  Detached
+   processes, the system's own among them, are not listed.
+
+   Format
+
+     SHOW USERS [username]
+
+3 Parameter
+
+ username
+
+   The users to list: those whose username begins with it ("SYS" lists
+   SYSTEM), or, with the wildcards * and %, those it matches.  With no
+   user matching, the command says
+
+     %SHOW-I-NOSUCHUSER, no processes found for user NOBODY
+
+3 Qualifiers
+/BATCH
+
+      /BATCH
+      /NOBATCH
+
+   Counts batch jobs only, with any other kind's qualifier given.  A
+   kind left out shows "-" in its column.  /NOBATCH leaves batch jobs
+   out, and then the columns name the network and detached kinds too.
+
+/CLUSTER
+
+      /CLUSTER
+
+   Lists the users on every node of the cluster: on govax, a single
+   node, the same as without it.
+
+/FULL
+
+      /FULL
+
+   Lists each process in place of the counts, by username and process
+   name: its process ID, and its terminal, "(Batch)", or the process it
+   is a subprocess of.
+
+/HEADING
+
+      /HEADING (default)
+      /NOHEADING
+
+   /NOHEADING leaves out the heading, the totals, and the column line.
+
+/INTERACTIVE
+
+      /INTERACTIVE
+      /NOINTERACTIVE
+
+   Counts interactive processes, and the subprocesses of interactive
+   jobs.  /NOINTERACTIVE leaves them out.
+
+/NETWORK
+
+      /NETWORK
+      /NONETWORK
+
+   Counts network processes, which DECnet makes for a remote node's
+   requests.  govax has none, so SHOW USERS/NETWORK shows its heading
+   and totals alone.
+
+/NODE
+
+      /NODE[=(node[,...])]
+
+   Lists the users on the nodes named, or on this node: on govax, the
+   same as without it.
+
+/OUTPUT
+
+      /OUTPUT[=filespec]
+      /NOOUTPUT
+
+   Writes the list to a file in place of SYS$OUTPUT.  The default file
+   name is SHOW, and the default type .LIS.  /NOOUTPUT writes nothing.
+
+/SUBPROCESS
+
+      /SUBPROCESS
+      /NOSUBPROCESS
+
+   Counts subprocesses.  /NOSUBPROCESS leaves them out.
+
+3 Examples
+
+   1.$ SHOW USERS
+           OpenVMS User Processes at  5-DEC-2026 22:07:54.85
+         Total number of users = 2,  number of processes = 4
+
+      Username     Interactive  Subprocess   Batch
+      ALICE             1         1
+      SYSTEM            1                   1
+
+     Two users: ALICE, logged in with a subprocess, and SYSTEM, at the
+     console, with a batch job running.
+
+   2.$ SHOW USERS/FULL ALICE
+           OpenVMS User Processes at  5-DEC-2026 22:08:02.10
+         Total number of users = 1,  number of processes = 2
+
+      Username Process Name    PID     Terminal
+      ALICE    ALICE         00000303  TTA0:
+      ALICE    ALICE_SUB     00000304  (subprocess of 00000303)
 
 2 VERSION
 

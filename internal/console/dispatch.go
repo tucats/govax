@@ -175,6 +175,28 @@ func (d *Dispatcher) bindGrammar() {
 
 	// SHOW SYSTEM and SHOW PROCESS (docs/planning/PHASE-44.md, subtask 10).
 	g.Bind("SHOW_SYSTEM", func(r *dcl.Result) error { return d.Console.cmd().ShowSystem() })
+	g.Bind("SHOW_USERS", func(r *dcl.Result) error {
+		opts := dclcmd.UsersOptions{
+			Username:       r.String("USERNAME"),
+			HasInteractive: r.Present("INTERACTIVE"), Interactive: !r.Negated("INTERACTIVE"),
+			HasSubprocess: r.Present("SUBPROCESS"), Subprocess: !r.Negated("SUBPROCESS"),
+			HasBatch: r.Present("BATCH"), Batch: !r.Negated("BATCH"),
+			HasNetwork: r.Present("NETWORK"), Network: !r.Negated("NETWORK"),
+			Full:      r.Present("FULL") && !r.Negated("FULL"),
+			NoHeading: r.Negated("HEADING"),
+			NoOutput:  r.Negated("OUTPUT"),
+		}
+
+		// /OUTPUT with no file is SHOW.LIS (the DCL Dictionary).
+		if r.Present("OUTPUT") && !r.Negated("OUTPUT") && !r.Defaulted("OUTPUT") {
+			opts.Output = r.String("OUTPUT")
+			if opts.Output == "" {
+				opts.Output = "SHOW.LIS"
+			}
+		}
+
+		return d.Console.cmd().ShowUsers(opts)
+	})
 	g.Bind("SHOW_PROCESS", func(r *dcl.Result) error {
 		return d.Console.cmd().ShowProcess(r.String("PROCESS_NAME"), r.String("IDENTIFICATION"), dclcmd.ProcessSections{
 			Privileges: r.Present("PRIVILEGES"),

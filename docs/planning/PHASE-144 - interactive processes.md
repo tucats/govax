@@ -778,7 +778,7 @@ hands-on checks.
     allocated; SET PROCESS/NAME in `console.dcl`, HELP, and a test of a
     LOGIN.COM that renames its session. (done 2026-12-05)
 12. **SHOW USERS** (D.14), with `/FULL`, in the probe's form, in
-    `console.dcl` and HELP, held to the probe's log by an oracle test.
+    `console.dcl` and HELP, held to the probe's log by an oracle test. (done 2026-12-05)
 13. **Documents.** VAX-VMS-INTERNALS.md (interactive jobs), USERS-GUIDE.md
     (SHOW USERS, SET PROCESS/NAME, LOGOUT at a remote terminal), HELP, and
     DEVIATIONS.md for each unconfirmed rule. Each follows
@@ -842,7 +842,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 11 are done: the survey is reviewed, the probe has run on
+Subtasks 1 to 12 are done: the survey is reviewed, the probe has run on
 the author's VAX (A.12), `internal/multitest` logs users in at terminals
 of their own, and `StartInteractive` takes a unit, names the process,
 and shares the job controller's path with batch jobs, and a session's DCL
@@ -850,8 +850,9 @@ starts, reads its terminal, and takes its interrupt keys as VMS's does.
 Logins are held to the limits, and a session's end frees its unit and
 hangs up its line, and a line that hangs up ends its session. A login is
 local or remote, with the rights, mode, and job type that follow, and
-SET PROCESS/NAME renames a process. Nothing else waits on the author but
-the hands-on checks. Next: subtask 12, SHOW USERS.
+SET PROCESS/NAME renames a process, and SHOW USERS lists the users in
+VMS 7.1's form. Nothing else waits on the author but the hands-on checks.
+Next: subtask 13, the documents.
 
 ## Progress log
 
@@ -1062,3 +1063,24 @@ the hands-on checks. Next: subtask 12, SHOW USERS.
   HELP SET PROCESS describes /NAME, with a LOGIN.COM's example, which the
   test runs. Tests: `multitest`'s `TestLoginClass` (remote and local,
   with a subprocess), `TestLoginShowProcess`, `TestSetProcessName`.
+- **2026-12-05** — Subtask 12 done. SHOW USERS (`dclcmd/showusers.go`,
+  over corevms's `UserProcesses`, which says what kind each process is:
+  an interactive job's master, a subprocess, a batch job's master;
+  detached jobs' processes left out) with every qualifier D.14 names.
+  Its rules are the probe's: the heading, a count right-aligned at the
+  end of its column, 0 a blank, "-" for a kind left out, the blanks and
+  "-"s at a line's end dropped; `/INTERACTIVE` counting interactive
+  jobs' subprocesses; kinds only turned off widening the column line
+  with Network and Detached; `/FULL` a line per process, by username and
+  process name, an interactive master's terminal padded to 9; a prefix
+  or a pattern for the username, NOSUCHUSER (%X1078802B) for no match;
+  `/NODE` and `/CLUSTER` accepted; `/OUTPUT` with SHOW.LIS's defaults
+  (DCL Dictionary). Unconfirmed, and govax's choices: several users'
+  order (by username), a username or process name longer than its /FULL
+  column (a space kept after it), and a count of two digits
+  (right-aligned). HELP SHOW USERS, and SHOW PROCESS's HELP updated.
+  The Phase 150 doc's SHOW USERS/FULL items are marked resolved. Tests:
+  `multitest`'s `TestShowUsersOracle`, which replays the probe's cases
+  U01 to U18 at process 1 (SYSTEM at `OPA0:`) with a subprocess and a
+  batch job waiting, byte for byte but the time, the PIDs mapped; and
+  `TestShowUsersSessions`, with users logged in at terminals.
