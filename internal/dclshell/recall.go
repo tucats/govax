@@ -232,7 +232,7 @@ func (c *Interpreter) Recall(opts RecallOptions, page func(string)) error {
 
 	line, found, ok := recallFind(s.RecallLines(), opts.Specifier)
 	if !ok {
-		return vmserrors.New(vmserrors.CLI_CMDNOTFND)
+		return c.recallNotFound(opts.Specifier)
 	}
 
 	if found {
@@ -240,6 +240,26 @@ func (c *Interpreter) Recall(opts RecallOptions, page func(string)) error {
 	}
 
 	return nil
+}
+
+// recallNotFound is RECALL's failure for spec, which named no command:
+// CLI$_CMDNOTFND, but for text that names no verb and no symbol, which
+// is CLI$_UNDSYM with the text as its segment. VMS 7.1 gave UNDSYM for
+// RECALL ZZZ and CMDNOTFND for RECALL RECALL (testdata/tt143's case C07
+// and C06), and VMS 7.3 CMDNOTFND for the author's text; that the verb
+// or symbol makes the difference is govax's reading, unconfirmed.
+func (c *Interpreter) recallNotFound(spec string) error {
+	text := strings.ToUpper(strings.TrimSpace(spec))
+
+	if _, err := strconv.Atoi(text); err == nil || text == "" || c.Grammar == nil {
+		return vmserrors.New(vmserrors.CLI_CMDNOTFND)
+	}
+
+	if _, defined := c.Symbol(text); defined || c.Grammar.HasVerb(text) {
+		return vmserrors.New(vmserrors.CLI_CMDNOTFND)
+	}
+
+	return vmserrors.NewSegment(vmserrors.CLI_UNDSYM, text)
 }
 
 // recallFind is the command spec names in lines (newest first), as VMS

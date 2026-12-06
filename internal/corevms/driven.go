@@ -391,6 +391,18 @@ func (d *drivenState) finish(res ttline.Result) bool {
 		return false
 	}
 
+	// A CLI's command read ended by an escape sequence that is no editing
+	// key (PF1, CSI 31~, or Left with line editing off) starts again on a
+	// new line, its prompt and the line typed so far written again, as
+	// VMS's DCL does (testdata/tt143's cases A17 and B03).
+	if !spec.qio && spec.ownRecall && res.Reason == ttline.Terminated && isEscapeSequence(res.Terminator) {
+		spec.initial = string(res.Line)
+		d.echo([]byte("\r\n"))
+		d.start(r, spec, true)
+
+		return false
+	}
+
 	if len(res.Line) > 0 && !spec.noEcho {
 		d.last = string(res.Line)
 	}
@@ -424,6 +436,11 @@ func (d *drivenState) lineBytes(res ttline.Result, spec readSpec) []byte {
 	case spec.gets:
 		out = append(out, '\n')
 	case res.Reason == ttline.Full:
+	case len(res.Terminator) == 1 && res.Terminator[0] == ctrlZ && spec.ownRecall && len(res.Line) > 0:
+		// A CLI's command ended by Ctrl/Z runs, with no end of file
+		// after it, as VMS's DCL ran W "z" then Ctrl/Z (testdata/tt143's
+		// case A21).
+		out = append(out, '\n')
 	case len(res.Terminator) == 1 && res.Terminator[0] == ctrlZ:
 		out = append(out, ctrlZ)
 		d.eofNext = len(res.Line) > 0
@@ -936,4 +953,23 @@ func (t *Terminal) ReadArmed() bool {
 	defer d.mu.Unlock()
 
 	return d.armed != nil && !d.hung
+}
+
+// isEscapeSequence reports whether a line's terminator is an escape
+// sequence (ESC, or the 8-bit CSI or SS3, and what follows).
+func isEscapeSequence(t []byte) bool {
+	return len(t) > 1 && (t[0] == 0x1B || t[0] == 0x9B || t[0] == 0x8F)
+}
+
+// HungUp reports whether t's line has hung up: a driven terminal's
+// (Line has no such question; a terminal the host edits says false).
+func (t *Terminal) HungUp() bool {
+	if t.drv == nil {
+		return false
+	}
+
+	t.drv.mu.Lock()
+	defer t.drv.mu.Unlock()
+
+	return t.drv.hung
 }

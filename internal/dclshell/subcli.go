@@ -789,6 +789,16 @@ func (cli *subprocessCLI) nextLine() (string, bool, error) {
 		// command RECALL put back, which is kept until a line comes
 		// (corevms.TerminalReadOptions).
 		line, ok, err := cli.readCommand(prompt)
+
+		// Ctrl/Z at a session's prompt is DCL's EXIT, which at command
+		// level 0 does nothing: the prompt comes again (testdata/tt143's
+		// case A21). Only a hang-up ends a session's input.
+		if err == nil && !ok && cli.interactive != nil && !cli.hungUp() {
+			cli.continued = ""
+
+			continue
+		}
+
 		if err != nil || !ok {
 			return line, ok, err
 		}
@@ -804,6 +814,13 @@ func (cli *subprocessCLI) nextLine() (string, bool, error) {
 
 		cli.continued = text
 	}
+}
+
+// hungUp reports whether the CLI's terminal has hung up.
+func (cli *subprocessCLI) hungUp() bool {
+	t := cli.env.Terminal()
+
+	return t != nil && t.HungUp()
 }
 
 // readTerminal is the CLI's read of a line from its terminal

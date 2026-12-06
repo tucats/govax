@@ -163,7 +163,14 @@ func TestRecall_notFound(t *testing.T) {
 	typeAll(t, typeLine, `X = 1`, `Y = 2`)
 
 	notFound("RECALL 0")
-	notFound("RECALL Z")
+	notFound("RECALL RECALL")
+
+	// Text that names no verb and no symbol is an undefined symbol, as
+	// VMS 7.1's RECALL ZZZ was (testdata/tt143's case C07).
+	if err := typeLine("RECALL ZZZ"); !errors.Is(err, vmserrors.New(vmserrors.CLI_UNDSYM)) ||
+		!strings.Contains(err.Error(), "DCL-W-UNDSYM, undefined symbol - check validity and spelling\n \\ZZZ\\") {
+		t.Errorf("RECALL ZZZ: %v, want UNDSYM", err)
+	}
 
 	if err := typeLine("RECALL 55"); err != nil {
 		t.Errorf("RECALL 55: %v", err)

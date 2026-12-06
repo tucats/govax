@@ -758,7 +758,8 @@ hands-on checks.
 6. **DCL on a driven terminal** (D.8). The four items DEVIATIONS.md left
    for it: the re-prompt after an escape sequence that is no editing key,
    recall with line editing off, RECALL's no-match message, and Ctrl/Z
-   after text, each checked against the probe of Phase 143.
+   after text, each checked against the probe of Phase 143. (done
+   2026-12-05)
 7. **Interrupt keys in the session** (D.7). HandleAttention per terminal;
    the pending key taken by the session's DCL: the Ctrl/Y level, an
    interrupted image, Ctrl/C, SET NOCONTROL; SET CONTROL=T reaching the
@@ -840,12 +841,12 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 5 are done: the survey is reviewed, the probe has run on
+Subtasks 1 to 6 are done: the survey is reviewed, the probe has run on
 the author's VAX (A.12), `internal/multitest` logs users in at terminals
 of their own, and `StartInteractive` takes a unit, names the process,
 and shares the job controller's path with batch jobs, and a session's DCL
-starts as VMS's does. Nothing else waits on the author but the hands-on
-checks. Next: subtask 6, DCL on a driven terminal.
+starts and reads its terminal as VMS's does. Nothing else waits on the
+author but the hands-on checks. Next: subtask 7, the interrupt keys.
 
 ## Progress log
 
@@ -958,3 +959,19 @@ checks. Next: subtask 6, DCL on a driven terminal.
   test support. Tests: the session's start byte for byte through its
   LOGIN.COM's SET PROMPT, the next login's last-login line, and
   SYS$WELCOME's two forms.
+- **2026-12-05** — Subtask 6 done, the four items from Phase 143's probe
+  (`testdata/tt143`), each held to VMS's bytes by `multitest`'s
+  `TestDCLOnDrivenTerminal`. A CLI's read (the editor's `CLIRecall`)
+  takes escape sequences with line editing off as well as on: Up and
+  Down recall from DCL's buffer (with no Ctrl/B echo when editing is
+  off, as VMS wrote none), and any other sequence ends the line. The
+  driver then starts a CLI's command read again on a new line, its
+  prompt and the line so far written (A17, B03). A CLI's command ended
+  by Ctrl/Z after text is given as a line, with no end of file after it
+  (A21); Ctrl/Z on an empty line at a session's prompt writes Exit and
+  prompts again, as DCL's EXIT at level 0, and only a hang-up ends a
+  session's input (`Terminal.HungUp`, new). RECALL text that matches
+  nothing is CLI$_UNDSYM with its segment when it names no verb and no
+  symbol, else CMDNOTFND, govax's reading of VMS 7.1's RECALL ZZZ and
+  RECALL RECALL, unconfirmed; `TestRecall_notFound` changed with it.
+  DEVIATIONS.md's item is marked resolved.

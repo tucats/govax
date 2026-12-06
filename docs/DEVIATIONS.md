@@ -2531,7 +2531,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     editing off, are still recalled by DCL; `RECALL ZZZ` with no match gave
     `%DCL-W-UNDSYM` (`\ZZZ\`), not CMDNOTFND as `RECALL RECALL` did; and `W "z"`
     then Ctrl/Z ran the command with no end of file after it, where a driven
-    terminal's next line read gets one (above).
+    terminal's next line read gets one (above). *(Resolved in Phase 144: a session's DCL
+    does all four, `internal/multitest`'s `TestDCLOnDrivenTerminal` holding it to the
+    probe's bytes. Govax's reading of the RECALL rule, unconfirmed: text that names no
+    verb and no symbol is UNDSYM, else CMDNOTFND. Ctrl/Z on an empty line at a
+    session's prompt writes Exit and prompts again.)*
   - Driven terminals (`internal/corevms/driven.go`): Ctrl/Z after text ends a line
     read, and the next line read is the end of the input, echoing its prompt and
     Exit, as govax's console prompt does. A line read ended by a terminator other
@@ -2585,5 +2589,5 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     and a control key of the default terminator set ends it, given on with a newline.
     Checked on Windows by the author with FCALC (2026-12-05).
 - **Status**: open. The phase is done (2026-12-05); the rules above not marked
-  *confirmed* stay govax's choices until a probe settles them, and the four items "left
-  for DCL on a driven terminal" are Phase 145's, when DCL first reads one.
+  *confirmed* stay govax's choices until a probe settles them. The four items "left
+  for DCL on a driven terminal" were done in Phase 144.

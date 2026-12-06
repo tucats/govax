@@ -528,7 +528,24 @@ func (e *Editor) sequence(seq []byte) {
 		}
 	}
 
-	if e.editing && !e.p.DropSequences || e.p.Escape {
+	// A CLI's read takes escape sequences whether line editing is on or
+	// off, as VMS's DCL reads: with it off, Up and Down still recall from
+	// the CLI's buffer, and any other sequence ends the line (the CLI
+	// prompts again with it; testdata/tt143's case B03).
+	if known && !e.editing && e.p.CLIRecall {
+		switch body {
+		case seqUp:
+			e.recall(1)
+
+			return
+		case seqDown:
+			e.recall(-1)
+
+			return
+		}
+	}
+
+	if e.editing && !e.p.DropSequences || e.p.Escape || e.p.CLIRecall && !e.p.DropSequences {
 		e.finish(seq, Terminated)
 	}
 
@@ -826,7 +843,10 @@ func (e *Editor) recallLine(text []byte, back bool) {
 	e.cursor = len(e.line)
 
 	if e.p.CLIRecall {
-		if back {
+		// Ctrl/B and Up end DCL's read, and are echoed as a terminator
+		// is, with line editing on; with it off VMS wrote nothing for Up
+		// (testdata/tt143's case B03).
+		if back && e.editing {
 			e.write(echoes.recallKey)
 		}
 
