@@ -197,7 +197,7 @@ questions, and a progress log extended as that phase is worked.
 | 145 | [PHASE-145 - the system loop](PHASE-145%20-%20the%20system%20loop.md) | The system loop: process 1 as `JOB_CONTROL`, the console as a session on `OPA0:`, wake-ups, `--multiuser` and its keys, shutdown; no listener yet — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
 | 146 | [PHASE-146 - commands in Go](PHASE-146%20-%20commands%20in%20Go.md) | Commands in Go: measurements, yield points, offloading, the audit of machine and host commands, per-session settings, fairness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
 | 147 | [PHASE-147 - SSH](PHASE-147%20-%20SSH.md) | SSH: `internal/sshline`, authentication and its limits, the host key, EDIT through a pseudo-terminal for SYSPRV, the manual's multiuser section — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
-| 148 | [PHASE-148 - volumes among users](PHASE-148%20-%20volumes%20among%20users.md) | Volumes and devices among users: MOUNT's private, `/SHARE`, `/GROUP`, and `/SYSTEM` kinds, dismount at logout, ALLOCATE and DEALLOCATE — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
+| 148 | [PHASE-148 - volumes among users](PHASE-148%20-%20volumes%20among%20users.md) | Volumes and devices among users: MOUNT's private, `/SHARE`, `/GROUP`, and `/SYSTEM` kinds, dismount at logout, ALLOCATE and DEALLOCATE — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-06 |
 | 149 | [PHASE-149 - debugger in any process](PHASE-149%20-%20debugger%20in%20any%20process.md) | The debugger in any process: DEBUG per process with the process's own access, and `SYSDEBUG` for the machine — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 150 | [PHASE-150 - operators and users](PHASE-150%20-%20operators%20and%20users.md) | Operators and users: `$BRKTHRU` to each terminal, REPLY, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, SHOW USERS/FULL, Ctrl/T — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 151 | [PHASE-151 - multiuser close-out](PHASE-151%20-%20multiuser%20close-out.md) | The multiuser milestone and close-out: the milestone test, the VMS probe round, load, the documents — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
@@ -1956,6 +1956,37 @@ accounts, break-in evasion, security, a system with no console), HELP
 GOVAX MULTIUSER, EDIT, SPAWN, and CONFIGURATION, and
 VAX-VMS-INTERNALS.md (7.18, 7.19) describe it. DEVIATIONS.md's Phase
 147 entry lists what is unconfirmed.
+
+### Phase 148: volumes among users (done 2026-12-06)
+
+Phase 148 gave each mounted volume an owner, as VMS does, so that users
+of a multiuser system can keep volumes to themselves or share them.
+
+- **Four kinds** (`rms.Ownership`): system (`/SYSTEM`, SYSNAM), group
+  (`/GROUP`, GRPNAM), shared (`/SHARE`), and private, the multiuser
+  default, whose device MOUNT allocates to the job. Each MOUNT and
+  MOUNT/SHARE counts, and the volume lasts until the last is
+  dismounted. `DISK$label` goes in the system, group, or job table.
+- **Reach**: only a private volume is kept from other jobs
+  (`RMS$_DNR`), unless they hold SHARE, which also lets `$ASSIGN`
+  reach another's allocated device.
+- **DISMOUNT** takes one mount: the job's own, or with SYSNAM or GRPNAM
+  the system or group mount; `/ABORT` takes them all. A job's end takes
+  every mount it made; a subprocess's private volume passes to its
+  master.
+- **ALLOCATE and DEALLOCATE** (`/GENERIC`, lists, a unit chosen by
+  controller, `/ALL`), and SHOW DEVICE and `$GETDVI` (`MOUNTCNT`, `PID`,
+  `REFCNT`, `TRANSCNT`, `LOGVOLNAM`, `SHR`) as VMS reports them.
+- **Users' RAM disks**: an ordinary user may define RAM disks within
+  `vax.ramdisk.user`, allocated to the job and released when it ends.
+- **The probe** (`testdata/vol148`), run on VMS 7.1 with batch jobs as
+  the second job and user, settled the rules; `TestVol148Oracle`
+  replays it.
+
+USERS-GUIDE.md (MOUNT and DISMOUNT, ALLOCATE and DEALLOCATE, SHOW
+DEVICES, RAM disks on a multiuser system), HELP, and
+VAX-VMS-INTERNALS.md (8.1, 9.2, 9.14) describe it. DEVIATIONS.md's
+Phase 148 entry lists what is unconfirmed.
 
 ### The remaining phases (planned 2026-12-05)
 

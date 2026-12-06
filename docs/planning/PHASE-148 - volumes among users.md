@@ -1,8 +1,8 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Subtasks 1 to 10 done 2026-12-06;
-subtask 11's probe (`testdata/vol148`) written and rehearsed, waiting
-for its run on the VAX.
+**Status:** planned 2026-12-05. Done 2026-12-06: subtasks 1 to 12,
+the probe run on VMS 7.1 and replayed. The author's hands-on check is
+outstanding.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -622,7 +622,7 @@ decision n. Each is one commit, tested, with the docs that it touches.
 12. **Documents.** USERS-GUIDE.md (MOUNT, DISMOUNT, ALLOCATE,
     DEALLOCATE, SHOW DEVICE, RAM disks), VAX-VMS-INTERNALS.md (volumes
     among users), HELP, and DEVIATIONS.md. Each follows
-    `docs/planning/STYLE-GUIDE.md`.
+    `docs/planning/STYLE-GUIDE.md`. (done 2026-12-06)
 
 ## Tests
 
@@ -660,7 +660,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 11 are done (2026-12-06). MOUNT makes each kind of
+The phase is done (2026-12-06), but for the author's hands-on check. MOUNT makes each kind of
 volume, allocates a private volume's device, and counts each mount;
 MOUNT/SHARE joins any volume but a private one. Only a private volume
 is kept from other jobs. DISMOUNT takes one mount away, the volume
@@ -669,7 +669,8 @@ DEALLOCATE reserve devices, and SHOW DEVICE and `$GETDVI` show who has
 what, as VMS 7.1 showed it. An ordinary user may define RAM disks of
 their own, within `vax.ramdisk.user`, which their job's end releases.
 The probe's replay, `TestVol148Oracle`, holds govax to VMS's answers.
-Next: subtask 12, the documents, then the author's hands-on check.
+USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and HELP describe it. Next: the
+author's hands-on check ("Hands-on checks by the author").
 
 Open, for a later phase:
 
@@ -935,3 +936,19 @@ Open, for a later phase:
   lines, and DISK$ names with the VAX's log, then LOGOUT with a private
   and a shared volume mounted; one case differs, listed (M05). The
   multiuser tests that held the old guesses now hold A.9's answers.
+- **2026-12-06** — Subtask 12 done, and with it the phase.
+  USERS-GUIDE.md: MOUNT and DISMOUNT rewritten for the four kinds
+  (a table of them, mounting again, dismounting, a job's end, and an
+  example of two users sharing a RAM disk, run on govax), a new
+  "ALLOCATE and DEALLOCATE", SHOW DEVICES' columns and /FULL, "RAM disks
+  on a multiuser system", and `vax.ramdisk.user` in the RAM disk
+  settings. VAX-VMS-INTERNALS.md: 9.2's "Volumes among users"
+  (`rms.Ownership`, reach, allocation, refusals, DISMOUNT, the job's
+  end), 8.1's MOUNT-made disks, `$GETDVI`'s new items, and SHARE's
+  `$ASSIGN`, and 9.14's differences. HELP GOVAX MULTIUSER names the
+  kinds; HELP MOUNT, DISMOUNT, ALLOCATE, DEALLOCATE, SHOW DEVICES, and
+  DEFINE /DEVICE were brought up to date with the replay (subtask 11).
+  DEVIATIONS.md's Phase 148 entry lists what remains. Writing the
+  example found a user's RAM disk's DEALLOCATE refused with
+  `%SYSTEM-F-NOPRIV` (its allocation is in kernel mode, Decision 10),
+  which the guide states as "remains allocated after DISMOUNT".

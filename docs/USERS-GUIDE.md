@@ -1454,6 +1454,7 @@ displays a warning at startup and uses the default.
 | --- | --- | --- |
 | `vax.ramdisk.size` | The size of a RAM disk when `DEFINE/DEVICE` doesn't specify `/MAXBLOCK`. | 65536 (32 MB) |
 | `vax.ramdisk.limit` | The maximum total number of blocks for all RAM disks combined. Lowering the limit affects only disks defined afterward. | 512000 (250 MB) |
+| `vax.ramdisk.user` | On a multiuser system, the maximum total number of blocks for the RAM disks of one username, over all its jobs, when a user without `CMKRNL` defines them ([RAM disks on a multiuser system](#ram-disks-on-a-multiuser-system)). | 65536 (32 MB) |
 
 #### Process settings
 
@@ -1751,12 +1752,16 @@ $ COPY BIG.DAT MDA1:[TEMP]
 
 - `MDA` alone selects the lowest unit on the controller that is not yet
   defined. `MDA3` names a specific unit. Defining a RAM disk requires
-  the `CMKRNL` privilege, because the disk consumes host memory.
+  the `CMKRNL` privilege, because the disk consumes host memory. On a
+  multiuser system, a user without `CMKRNL` can define RAM disks of
+  their own ([RAM disks on a multiuser system](#ram-disks-on-a-multiuser-system)).
 - Without `/MAXBLOCK`, the disk has `vax.ramdisk.size` blocks; the
   default is 65,536 (32 MB). The minimum size is 100 blocks.
 - The first `MOUNT` creates a new, empty volume on the disk. You own
-  the volume, and every account can use it; the protection of each
-  directory then controls access. The label comes from the `MOUNT`
+  the volume, and it has no volume protection, so the protection of
+  each directory controls access. Who can reach the volume depends on
+  how it is mounted ([MOUNT and DISMOUNT](#mount-and-dismount)): on a
+  multiuser system, a plain `MOUNT` makes it private to your job. The label comes from the `MOUNT`
   command, or from the `/VOLNAME` qualifier of `DEFINE/DEVICE`, or
   defaults to the device name. The `/CLUSTER` qualifier of
   `DEFINE/DEVICE` sets the cluster size. The first mount can't specify
@@ -1795,6 +1800,33 @@ The device type of a RAM disk is `RAM_DISK` (the `DEVTYPE` item of
 `F$GETDVI` is 58). Nothing on a RAM disk is ever written to the host.
 Before you leave govax, copy anything you want to keep to another
 volume.
+
+#### RAM disks on a multiuser system
+
+On a multiuser system, an ordinary user can't mount a container file
+(it is a host file), but can define and mount RAM disks. A
+`DEFINE/DEVICE` of an `MD` device by a user without `CMKRNL` defines a
+*user's RAM disk*, which differs from the others in these ways:
+
+- Its device is allocated to the user's job, and remains allocated
+  after `DISMOUNT`. Another job can't define the unit again
+  (`%SYSTEM-W-DEVALLOC`) or mount it (`%MOUNT-F-DEVALLOC`).
+- The RAM disks of one username, over all of its jobs, can total no more
+  than `vax.ramdisk.user` blocks (65,536 unless set). A definition that
+  would exceed that quota is rejected:
+
+  ```text
+  %VAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
+  -VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
+  ```
+
+- When the job ends, the disk is dismounted and its memory released, so
+  its contents are lost.
+
+The disk also counts toward `vax.ramdisk.limit`, as every RAM disk does.
+To let other jobs use the disk, mount it `/SHARE`. A RAM disk defined with
+`CMKRNL` lasts until govax ends, as in a single-user session. VMS has no
+counterpart to the user's RAM disk or its quota.
 
 #### The scratch volume
 
@@ -2228,8 +2260,9 @@ command line, as in `govax console show logical`.
 
 `SHOW DEVICES` lists the devices: the terminal `TTA0:`, the null device
 `NLA0:` (data written to it is discarded, and a read returns end of
-file), and each disk you have mounted, including RAM disks ([RAM
-disks](#ram-disks)). `MOUNT` creates a disk device the first time the
+file), and each disk that has been mounted, including RAM disks ([RAM
+disks](#ram-disks)). `ALLOCATE` reserves a device for your process
+([ALLOCATE and DEALLOCATE](#allocate-and-deallocate)). `MOUNT` creates a disk device the first time the
 device is named. Any disk name is accepted (`DUA0`, `DUA1`, `DKA0`),
 except that a name beginning with `MD` is a RAM disk, which you must
 first create with `DEFINE/DEVICE`. Programs can also create mailboxes
@@ -3730,9 +3763,9 @@ When `vax.sysprv.host` is true, creating any container requires
 #### MOUNT and DISMOUNT
 
 ```text
-MOUNT [/NOWRITE] [/NOLOG] device "file"
-MOUNT [/NOWRITE] [/NOLOG] MDcu: [label]
-DISMOUNT device
+MOUNT [/SYSTEM | /GROUP | /SHARE | /NOSHARE] [/NOWRITE] [/NOLOG] [/NOASSIST] device "file"
+MOUNT [same qualifiers] MDcu: [label]
+DISMOUNT [/ABORT] device
 ```
 
 `MOUNT` attaches a container to a device and creates the device if it
@@ -3746,21 +3779,190 @@ If you specify a controller without a unit number, as in `MOUNT DUA
 nothing mounted on it. The `%MOUNT-I-MOUNTED` message shows which unit
 was selected.
 
-A mounted volume is available to every process, as with `MOUNT/SYSTEM`
-on VMS. For that reason `MOUNT` and `DISMOUNT` require the `SYSNAM`
-privilege. When `vax.sysprv.host` is true, mounting a container file
-also requires `SYSPRV`.
+When `vax.sysprv.host` is true, as it is on a multiuser system, mounting
+a container file requires `SYSPRV`, regardless of the kind of volume. A
+user without `SYSPRV` can mount a RAM disk. `/ASSIST` and `/NOASSIST` are
+accepted and have no effect: govax never asks an operator for help, so a
+mount that fails reports its error at once.
 
-`DISMOUNT` writes any pending changes to the container and detaches
-the volume. It doesn't dismount a volume that has open files (for
-example, files that a process is still using), and it doesn't dismount
-the system volume:
+**Kinds of volume.** As on VMS, a volume is mounted in one of four ways,
+which decide who can use it and where its logical name goes:
+
+| Kind | Qualifier | Privilege | Who can use it | `DISK$label` is defined in |
+| --- | --- | --- | --- | --- |
+| System | `/SYSTEM` | `SYSNAM` | Every process | The system table |
+| Group | `/GROUP` | `GRPNAM` | Every process | The group table |
+| Shared | `/SHARE` | None | Every process | The job table of each job that mounts it |
+| Private | none, or `/NOSHARE` | None | The job that mounted it | The job table |
+
+On a multiuser system, a `MOUNT` without a qualifier mounts a private
+volume. In a single-user session, it mounts a system volume, which
+requires `SYSNAM`, and `/NOSHARE` mounts a private volume. You can
+specify only one of `/SYSTEM`, `/GROUP`, and `/SHARE`. The volumes that
+govax mounts itself (the system volume and the volumes of the startup
+procedure) are system volumes.
+
+A private volume belongs to your job: your process and its
+subprocesses. `MOUNT` allocates its device to the job, and other jobs
+can't use the volume. A file on it is "device not ready" (`RMS$_DNR`)
+to them unless they hold the `SHARE` privilege, and their `MOUNT` of the
+device fails with `%MOUNT-F-DEVALLOC`. A volume of any other kind can be
+used by every process that the protection of the volume's files allows,
+whether or not that process's job mounted it. The logical name only
+makes the volume easier to name.
+
+**Mounting a volume again.** `MOUNT/SHARE` of a device that already has
+a shared, group, or system volume adds a mount for your job, and the
+other qualifiers are ignored. If you specify the second parameter, it
+must be the label of the volume or its container file
+(`%MOUNT-F-DEVMOUNT` otherwise). Every mount is counted: the
+`Mnt Cnt` column of `SHOW DEVICES` is the number of mounts that the
+volume has, and the volume remains mounted until the last one is
+dismounted. Your job can mount a volume more than once, and each mount
+needs its own `DISMOUNT`. Any other `MOUNT` of a device that has a
+volume mounted fails with `%MOUNT-F-DEVMOUNT`.
+
+**Dismounting.** `DISMOUNT` writes any pending changes to the container
+and removes one mount of the volume:
+
+- If your job has mounted the volume, `DISMOUNT` removes one of your
+  job's mounts, and requires no privilege. When your job's last mount
+  goes, so does the `DISK$label` name in your job table. When a private
+  volume is dismounted, its device is deallocated.
+- Otherwise, `DISMOUNT` of a system volume removes the `/SYSTEM` mount
+  and requires `SYSNAM` (`%SYSTEM-F-NOSYSNAM`). `DISMOUNT` of a group
+  volume removes the `/GROUP` mount and requires `GRPNAM`
+  (`%SYSTEM-F-NOGRPNAM`) and membership in the volume's group.
+- A shared volume that your job hasn't mounted can't be dismounted, and
+  neither can another job's private volume if you hold `SHARE`:
+
+  ```text
+  %DISM-W-CANNOTDMT, MDA2: cannot be dismounted
+  %SYSTEM-F-DEVNOTMOUNT, device is not mounted
+  ```
+
+- Another job's private volume, without `SHARE`, is
+  `%SYSTEM-W-DEVALLOC`.
+
+`DISMOUNT/ABORT` removes every mount of the volume at once. A system
+volume requires `SYSNAM` and a group volume `GRPNAM`, even if your job
+has also mounted it. A shared or private volume requires a mount by your
+job.
+
+Open files stop only a `DISMOUNT` that would end the volume. Removing
+one of several mounts doesn't require any files to be closed. The system
+volume can't be dismounted:
 
 ```text
 $ DISMOUNT DUA0:
 %DISM-W-CANNOTDMT, DUA0: cannot be dismounted
 %DISM-W-SYSDISK, device is the system volume
 ```
+
+**The end of a job.** When a job ends (at `LOGOUT`, or when a batch job
+finishes), each of its mounts is dismounted, and the volumes that have
+no other mounts are dismounted with them. A private volume of a
+subprocess isn't dismounted when the subprocess ends. The volume and
+its device pass to the process that created the subprocess, and its
+`DISMOUNT` deallocates the device. When govax exits, every volume is
+dismounted.
+
+In the following example, two users in the same group, ALICE and BOB,
+share a RAM disk. ALICE defines two RAM disks of her own and mounts one
+privately and the other shared:
+
+```text
+$ DEFINE/DEVICE MDA /MAXBLOCK=2000
+%VAX-I-RAMDISK, _MDA1: defined, 2000 blocks
+$ MOUNT MDA1: NOTES
+%MOUNT-I-MOUNTED, NOTES mounted on _MDA1:
+$ DEFINE/DEVICE MDA /MAXBLOCK=2000
+%VAX-I-RAMDISK, _MDA2: defined, 2000 blocks
+$ MOUNT/SHARE MDA2: PROJECT
+%MOUNT-I-MOUNTED, PROJECT mounted on _MDA2:
+$ SHOW DEVICES MD
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+MDA0:                   Mounted              0  SCRATCH           3969     1   1
+MDA1:                   Mounted alloc        0  NOTES             1969     1   1
+MDA2:                   Mounted              0  PROJECT           1968     1   1
+```
+
+BOB can't reach the private volume, but he can mount the shared one:
+
+```text
+$ DIRECTORY MDA1:[000000]
+%DIRECT-E-OPENIN, error opening MDA1:[000000]*.*;* as input
+-RMS-E-DNR, device not ready, not mounted, or unavailable
+$ MOUNT/SHARE MDA1:
+%MOUNT-F-DEVALLOC, device already allocated to another user
+$ MOUNT/SHARE MDA2: PROJECT
+%MOUNT-I-MOUNTED, PROJECT mounted on _MDA2:
+$ SHOW DEVICES MDA2
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+MDA2:                   Mounted              0  PROJECT           1968     1   2
+$ SHOW LOGICAL DISK$*
+
+(LNM$PROCESS_TABLE)
+
+(LNM$JOB_80000300)
+
+  "DISK$PROJECT" = "_MDA2:"
+
+(LNM$GROUP_000200)
+
+(LNM$SYSTEM_TABLE)
+
+  "DISK$SCRATCH" = "_MDA0:"
+$ DISMOUNT MDA0:
+%SYSTEM-F-NOSYSNAM, operation requires SYSNAM privilege
+```
+
+When ALICE dismounts `MDA2:`, the volume remains mounted for BOB, with a
+mount count of 1.
+
+#### ALLOCATE and DEALLOCATE
+
+```text
+ALLOCATE [/GENERIC] [/NOLOG] device[,...] [logical-name]
+DEALLOCATE device
+DEALLOCATE/ALL
+```
+
+`ALLOCATE` reserves a device for your process. No other process can use
+it or mount a volume on it until you deallocate it or your process
+ends. `ALLOCATE` requires no privilege.
+
+- A name without a unit number (`DUA`) selects the first free device
+  whose name begins with it. With a list, each name is tried in turn,
+  and the first device that can be allocated is allocated.
+- `/GENERIC` treats the first parameter as a device type, such as
+  `RD53`, and allocates the first free device of that type.
+- The logical name, if you specify one, is defined in your process table
+  in supervisor mode, with the device name as its value. It remains
+  defined after `DEALLOCATE`.
+- A device that another process has allocated can't be allocated
+  (`%SYSTEM-W-DEVALLOC`), and neither can a device with a volume mounted
+  (`%SYSTEM-F-DEVMOUNT`). Allocating a device that you have already
+  allocated succeeds and reports it again.
+
+`DEALLOCATE` releases a device, and `DEALLOCATE/ALL` releases every
+device that your process has allocated. `DEALLOCATE` of a device that
+isn't allocated is `%SYSTEM-W-DEVNOTALLOC`.
+
+```text
+$ ALLOCATE DUA2: WORK
+%DCL-I-ALLOC, _DUA2: allocated
+$ DEALLOCATE WORK
+```
+
+A plain `MOUNT` on a multiuser system allocates the device of the
+private volume that it mounts, and `DISMOUNT` deallocates it. If you
+allocated the device yourself before the `MOUNT`, it remains allocated
+after the `DISMOUNT`.
 
 #### SHOW DEVICES
 
@@ -3775,6 +3977,18 @@ doesn't show `DUA10`). A logical name is translated first, so
 owner is the process logged in at it, and its owner UIC is that user's
 UIC (`[SYSTEM]` again once the session ends).
 
+The `Device Status` column reports `Mounted` or `Online`, followed by
+`alloc` when a process has allocated the device. `Trans Count` is 1 for
+a mounted volume, plus 1 for each file open on it, and `Mnt Cnt` is the
+number of mounts ([MOUNT and DISMOUNT](#mount-and-dismount)).
+
+For a disk, `/FULL` adds the volume's mount status (`System`, `Group`,
+or `Process`) and mount count, and the process that has the device
+allocated, if any. A device that `MOUNT` allocated is reported as
+"deallocate on dismount". If another job has allocated the device and
+you don't hold the `SHARE` privilege, the display stops after the owner
+lines with `%SYSTEM-W-DEVALLOC`.
+
 #### DEFINE/DEVICE
 
 ```text
@@ -3785,8 +3999,9 @@ Defines a pseudodevice and its characteristics (`/DEVCLASS`,
 `/DEVTYPE`, `/DEVCHAR`, ...). STARTUP.COM uses this command to define
 the terminal and the null device. A device name that begins with `MD`
 creates a RAM disk ([RAM disks](#ram-disks)), which requires the
-`CMKRNL` privilege. The console reports which unit was created unless
-you specify `/NOLOG`.
+`CMKRNL` privilege, except for a user's own RAM disk on a multiuser
+system. The console reports which unit was created unless you specify
+`/NOLOG`.
 
 ### 6.3 Logical names
 

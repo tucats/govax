@@ -3833,7 +3833,9 @@ Three things make devices:
   defined so, and why `$QIO` picks its driver by its type (8.3).
 - **MOUNT** defines the disk it mounts on (DUA0, DUA1, ...) if it isn't
   defined yet, of class disk, and the volume's label as the logical name
-  `DISK$label`.
+  `DISK$label`. The disk gets the characteristics VMS 7.1 gave a mounted
+  RD53, and its type and media name follow the container's size
+  (`io.DiskTypeForBlocks`), so that ALLOCATE/GENERIC RD53 finds it.
 - **`$CREMBX`** defines a mailbox, `MBAn`, the next unit number free after
   the last one used, and removes it again when the mailbox is deleted
   (`corevms/mailbox.go`).
@@ -3854,18 +3856,26 @@ SYS$ names lead to process-permanent files (8.7), whose equivalence
 strings end in the device's name, which is what `$ASSIGN` finds.
 
 **`$GETDVI`** (`corevms/getdvi.go`) answers its item list from the record,
-a table of items by `DVI$_` name, with two things added: a mounted disk's
-characteristics get `DEV$M_MNT` (and `DEV$M_SWL` if the volume is
-read-only), and its label, size, and free blocks come from the volume; a
-mailbox's `DVI$_DEVDEPEND` holds its count of waiting messages. Like
+a table of items by `DVI$_` name, with a few things added. A mounted
+disk's characteristics get `DEV$M_MNT` and `DEV$M_SHR` (and `DEV$M_SWL`
+if the volume is read-only), and its label, size, and free blocks come
+from the volume. Its mount count is the number of mounts (9.2). Its
+reference count is its channels, plus 1 for the mount and 1 for each
+open file, plus 1 if it is allocated; its transaction count is 1 and the
+open files. `DVI$_LOGVOLNAM`, the `DISK$label` name, is reported as VMS
+7.1 reported it: always for a system or group volume, but for a shared
+or private one only to a job with exactly one mount of it. A mailbox's
+`DVI$_DEVDEPEND` holds its count of waiting messages. Like
 `$GETJPI`, it completes during the call, so `$GETDVI` and `$GETDVIW` are
 the same service.
 
 **`$ALLOC` and `$DALLOC`** mark a device for one process's use: `DEV$M_ALL`
 in its characteristics, its PID and the access mode of the allocation.
-Another process's `$ASSIGN` is then `SS$_DEVALLOC`. A mounted disk or a
-mailbox can't be allocated (`SS$_DEVMOUNT`). Image rundown deallocates
-what the image allocated in user mode.
+Another process's `$ASSIGN` is then `SS$_DEVALLOC`, unless that process
+holds the SHARE privilege. A mounted disk or a mailbox can't be
+allocated (`SS$_DEVMOUNT`). Image rundown deallocates what the image
+allocated in user mode, and a process's deletion everything it
+allocated. A private MOUNT's allocation is in executive mode (9.2).
 
 ### 8.2 Channels
 
@@ -4648,6 +4658,56 @@ altogether; the page file's volume says so in its refusal.
 A volume mounted read-only takes `$OPEN`s that only read; a `$CREATE`, or
 an `$OPEN` asking to write, is `RMS$_PRV`.
 
+**Volumes among users.** VMS mounts a volume in one of four ways, and
+the way decides who may use it and where its `DISK$label` name goes: for
+the system (MOUNT/SYSTEM, the system table), for a UIC group (/GROUP, the
+group table), shareable (/SHARE, the job table of each job that mounts
+it), or private to one job (no qualifier, the job table). Each mounted
+volume carries an `rms.Ownership` (`rms/mountkind.go`), plain numbers that
+`rms` keeps and doesn't interpret: the `MountKind`, the UIC group of a
+group volume, the owning PID of a private one, and `Jobs`, one entry, the
+job's master PID, for each MOUNT a job made. The mount count VMS reports,
+UCB$L_MOUNTCNT, counts mounts, not jobs: a job that mounts a shared
+volume twice counts twice. A system or group volume's own MOUNT counts
+one more until a DISMOUNT takes it (`BaseGone`), so `MountCount` is
+`len(Jobs)`, plus that one. `Join` adds a mount (MOUNT/SHARE, of any
+volume but a private one), `Leave` removes one, `DropBase` the system or
+group mount, and `LeaveAll` every mount a job made. The volume is
+dismounted when its count reaches 0.
+
+The decisions are corevms's and dclcmd's, which know about processes:
+
+- **Reach.** Only a private volume is kept from anyone.
+  `Environment.VolumeReach` (`corevms/volumes.go`) refuses a process
+  outside the owner's process tree unless it holds SHARE, and RMS turns
+  the refusal into `RMS$_DNR`, "device not ready, not mounted, or
+  unavailable", with `SS$_DEVALLOC` as its STV (`rms/reach.go`). A
+  shared volume that the caller's job hasn't mounted is reached as a
+  system volume is: the job table's `DISK$` name is a convenience, not a
+  key, and the files' protection decides the rest (9.13).
+- **Allocation.** A private MOUNT allocates the device to the job's
+  master, in executive mode, so that image rundown leaves it, and the
+  DISMOUNT that ends the volume deallocates it. SHOW DEVICE/FULL reports such a device as "deallocate
+  on dismount".
+- **Refusals.** MOUNT of a device another job's private volume holds is
+  MOUNT's own `%MOUNT-F-DEVALLOC`, and of a device with any other volume,
+  but for MOUNT/SHARE, `%MOUNT-F-DEVMOUNT`: facility 114, the layout VMS
+  uses, not govax's.
+- **DISMOUNT** removes one mount. If the caller's job has one, that goes,
+  whatever the kind; otherwise the system or group mount goes, with
+  SYSNAM or GRPNAM, which the privilege rules check
+  (`ruleDismountSystem`, `ruleDismountGroup` in `corevms/privrules.go`).
+  A shared volume with no mount of the caller's is `%DISM-W-CANNOTDMT`
+  over `SS$_DEVNOTMOUNT`.
+- **The job's end.** `dismountJobVolumes` runs when a process is
+  deleted. For a job's master, it is `LeaveAll`, and the job's `DISK$`
+  names go. A subprocess's own private volume isn't dismounted: it and
+  its device pass to the master (`passVolumesToMaster`), as VMS 7.1 left
+  them.
+
+These rules were held to what VMS 7.1 did, case by case, by a probe of
+two jobs and two users on a real VAX, which a test replays.
+
 **RAM disks**, VMS's DECram names, `MDA0` and up, are volumes with a
 `MemoryImage` for a container (`rms/ramdisk.go`). Their memory belongs to
 the device, not to a mount, so the mount table keeps a second map, from
@@ -5279,6 +5339,11 @@ program linked on VMS holds.
 - **The bitmaps are written at DISMOUNT**, not as each allocation is made
   (9.1).
 - **A program's RMS never reaches host files**; govax's commands do (9.12).
+- **Volumes among users** follow VMS 7.1 (9.2), but a `DISK$label`
+  name's value is the device's physical name, `_DUA2:`, where VMS's
+  includes the node's (`SIMVAX$DUA2:`), and there is no SET VOLUME. An
+  ordinary user's RAM disks, allocated to the job and released when it
+  ends, within a quota of blocks, are govax's own.
 
 ## 10. From VAX code to Go and back
 

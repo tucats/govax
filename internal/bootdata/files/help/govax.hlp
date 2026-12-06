@@ -34,6 +34,12 @@
    settings: HELP CONFIGURATION KEYS).  vax.multiuser.idle closes a
    session left at its prompt.
 
+   A plain MOUNT mounts a volume private to your job; MOUNT/SHARE,
+   /GROUP, and /SYSTEM mount it for others too, and LOGOUT dismounts
+   what your job mounted (HELP MOUNT).  Users without SYSPRV mount RAM
+   disks, their own within vax.ramdisk.user blocks (HELP DEFINE
+   /DEVICE).
+
    "govax --multiuser port --headless" runs the system with no console,
    in the background: standard output is a log of logins and failures,
    and SIGTERM shuts the system down.  LOGOUT at the console shuts down
