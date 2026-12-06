@@ -1,6 +1,7 @@
 # Phase 149 — Multiuser: the debugger in any process
 
-**Status:** planned 2026-12-05. Not started.
+**Status:** started 2026-12-06. Subtask 1, the survey, is written and
+awaits the author's review.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -53,55 +54,345 @@ given at the console. In single-user govax, no debugger script breaks.
   given at the console (the review, question 3).
 - **The review, question 10**: SSH (Phase 147) comes before this phase.
 
-## Requirements (proposed; subtask 1 settles them)
+## The survey (subtask 1, 2026-12-06)
 
-1. **A classification** of every debugger command as the program's or the
-   machine's.
-2. **A debugger session per process**, in that process's DCL, its state
-   moved off the one `Debugger`.
-3. **Running under the debugger** by the process's own trace and
-   breakpoint faults, with the scheduler not frozen.
-4. **Memory access with the process's protection**: an EXAMINE of memory
-   that the image cannot read fails as it would in the image.
-5. **`SYSDEBUG`**: the machine's commands, CMKRNL, the console only, and
-   a stated effect on the other processes while it holds the machine.
-6. **Compatibility**: `TestDebuggerSessionOracle` holds throughout, and
-   single-user DEBUG keeps the machine's commands, through an alias or a
-   mode that subtask 1 chooses.
+### How the debugger works now
+
+- **One `Debugger`, installed once** (`debugger.Install`, from
+  cmd/govax) as the machine's `machine.Debugger`. Its state (about 50
+  fields: eventpoints, step defaults, display modes, radix, scope, the
+  examined location, SET LOG and SET OUTPUT, the inputs being read) is
+  the one session's. `New` also sets six of the machine's hooks to it:
+  `OnUnhandled`, `OnSignal`, `DebugBuiltins`, `DebugRegister`,
+  `DebugScoped`, and `DebugNames`. A second debugger would replace the
+  first one's hooks.
+- **The debugger drives the machine itself.** GO, STEP, and CALL call
+  `runLoop` (`runcontrol.go`), which steps the whole machine one
+  instruction at a time (`Machine.BeginStep`, `StepMachine`), with every
+  process scheduled, and checks the eventpoints between instructions.
+  The checks are made only when the CPU holds process 1 (`mine`). STEP is
+  a synchronous sequence of these runs (`step.go`: `stepOnce`,
+  `stepUnit`, `stepToClass`, `stepReturn`), with one-shot breakpoints for
+  STEP/OVER and STEP/RETURN, and the traced-program handling of
+  `traced.go` around them.
+- **Four loops step the engine**, all through `BeginStep` and
+  `StepMachine`: the debugger's `runLoop`, `stepOne` in `step.go`, the
+  system loop (`dclshell/runsystem.go`'s `stepSystem`), and process 1's
+  lending between commands (`dclshell/dcllend.go`). A per-process check
+  placed in `BeginStep` and `StepMachine` reaches all four.
+- **Memory** is read and written by `Machine.loadSized` and its
+  companions inside `withKernelMode`: in kernel mode, through the current
+  process's page tables. A page that can't be read is
+  `%DEBUG-E-NOACCESSR`. `vm.Memory.ProbeAccess` already answers whether a
+  mode may read or write a page.
+- **Symbols** come from process 1's images only: `DebugPrograms`,
+  `DebugProgramAt`, `LineStart`, and the symbolizer all use
+  `Machine.images()`. Another process's images are in
+  `Machine.ImageState(env)`, with their debug tables read the same way
+  when the image is activated (`ActivateCreatedImage`).
+- **Output** goes through `Machine.Printf` to `Hooks.Output()`, the
+  output of the DCL running now. In a session, that is already the
+  session's terminal.
+- **A process with a CLI** (a multiuser session, a subprocess, a batch
+  job) runs its DCL on a goroutine of its own, entered from the engine
+  through the CLI shim's XFC (`subcli.go`). The engine is stopped in the
+  shim while the DCL runs, so the DCL sees its own process as the
+  current one: its registers in the CPU and its P0 and P1 space mapped.
+  When the DCL must wait for input, the shim returns `ErrWait`, the
+  process waits in the scheduler, and the others run. Ctrl/Y already
+  uses this path: an AST enters the DCL in the middle of the command that
+  ran the image, with the image paused beneath it (`resumeControlY`).
+- **The refusals.** `processOneCommands` (ASM, DEBUG, INITIALIZE/MEMORY,
+  INITIALIZE/VAX, SET QUANTUM) are `%VAX-E-NOTSUBPROC` in a subprocess
+  and `%VAX-E-NOTMULTI` in every multiuser session. RUN/DEBUG is
+  `%VAX-E-NOTMULTI` in a multiuser session (`Interpreter.Run`), and an
+  image linked /DEBUG runs there without the debugger.
+- **The oracle.** `TestDebuggerSessionOracle` replays 45 sessions from
+  VMS 7.1 and 7.3 (`testdata/dbg`, `dbg85`, `dbg89`, `dbg113`, `dbgcmd`,
+  `trace73`), each a VMS user process debugging its own image, so they
+  are as much the process debugger's oracle as the machine debugger's.
+  None of the listed differences (`expectedDifferences`) comes from the
+  kernel-mode memory access.
+
+### The commands, classed
+
+Every verb, keyword, and qualifier of `debug.dcl`, classed as the
+program's (in DEBUG and in SYSDEBUG) or the machine's (in SYSDEBUG, and in
+single-user govax's DEBUG at the console). "VMS" marks the VMS debugger's
+own commands; the rest are govax's own.
+
+#### The program's commands
+
+| Command | Forms and qualifiers | Notes |
+|---|---|---|
+| EXIT, QUIT | | VMS |
+| HELP | topic | VMS |
+| @file (INCLUDE) | | VMS |
+| GO | [address] | VMS. In DEBUG the address is the process's own, in user mode. |
+| CALL | routine [(args)]; /STEP (/BREAK, /DEBUG, /DBG) | VMS; /STEP is govax's own and harmless in a process. |
+| STEP | /INSTRUCTION, /LINE, /INTO (/IN), /OVER, /RETURN, /BRANCH, /CALL, /[NO]SILENT, /[NO]SOURCE, count | VMS |
+| SET BREAK | /AFTER, /TEMPORARY, /CALL, /BRANCH, /LINE, /EXCEPTION, /RETURN, /INSTRUCTION[=(opcodes)], WHEN, DO | VMS; **/FAULT is the machine's** |
+| SET TRACE | /AFTER, /TEMPORARY, /CALL, /BRANCH, /LINE, /RETURN, /INSTRUCTION, WHEN, DO | VMS |
+| SET WATCH | /AFTER, /TEMPORARY, WHEN, DO | VMS |
+| SET STEP, SET LOG, SET OUTPUT | | VMS |
+| SET SOURCE | /MODULE | VMS |
+| SET MODE, SET RADIX (/INPUT, /OUTPUT), SET LANGUAGE, SET TYPE (/OVERRIDE) | | VMS |
+| SET MODULE (/ALL), SET SCOPE (/MODULE, /CURRENT), SET IMAGE | | VMS |
+| SHOW BREAK, TRACE, WATCH, STEP, LOG, OUTPUT, SOURCE | | VMS |
+| SHOW IMAGE (/FULL), MODULE (/SHARE), SCOPE, TYPE (/OVERRIDE), LANGUAGE, MODE, RADIX | | VMS |
+| SHOW SYMBOL | /ADDRESS, /TYPE, pattern [IN modules] | VMS; **/ALL and /SYSTEM are the machine's** (the machine's symbol table) |
+| SHOW CALLS, SHOW STACK | count | VMS |
+| SHOW REGISTERS, SHOW PSL | | govax's own; the process's R0–PC and PSL |
+| SHOW R0 … R15, AP, FP, PC | | govax's own; the process's register |
+| SHOW SP, SHOW USP | count, /ALL | govax's own; in DEBUG both are the user stack |
+| CANCEL (CLEAR) BREAK | /ALL, /CALL, /BRANCH, /LINE, /EXCEPTION, /RETURN, /INSTRUCTION | VMS; **/FAULT is the machine's** |
+| CANCEL TRACE, WATCH, SOURCE (/MODULE), RADIX, MODE, SCOPE, TYPE (/OVERRIDE) | | VMS |
+| EXAMINE | every qualifier but /PTE: /SOURCE, /INSTRUCTION, /OPERANDS, the types, the radixes, /[NO]SYMBOLIC, /PSL, /PSW; /CONSTANTS and /SHAREABLE (govax's own) | VMS; **/PTE is the machine's** |
+| DEPOSIT | every qualifier, /INSTRUCTION included | VMS |
+| EVALUATE (/ADDRESS, /CONDITION_VALUE, the radixes), SYMBOLIZE, TYPE | | VMS |
+
+#### The machine's commands
+
+| Command | Forms and qualifiers | What it works |
+|---|---|---|
+| ASM (ASSEMBLE) | [file]; the interactive assembler | writes anywhere, the kernel too |
+| SET PSL | field=value, … | the whole PSL: mode, IPL, IS |
+| SET PTE (SET PAGE) | address [TO address] field=value, … | page table entries |
+| SET FAULT HISTORY | count | the engine's fault history |
+| SET VM, SET NOVM, SET MAPEN | | memory management on or off |
+| SET BASE | address | the console's EXAMINE cursor |
+| SET PROCESS | /VISIBLE, [pid or name] | another process's context |
+| SET QUANTUM | count | the scheduler |
+| SET BREAK/FAULT, CANCEL BREAK/FAULT | code | the engine's fault delivery, every process |
+| SHOW CPU_STATUS, CLOCK, BASE | | the CPU, the privileged registers, the clock |
+| SHOW MEMORY (VM) | /STATISTICS, /RUNTIME, /FULL | physical memory and the pools |
+| SHOW STRING_POOL (STRINGS), SHIM | | the kernel's tables |
+| SHOW TB (TRANSLATION_BUFFER), REGIONS, PAGE (PTE) | /READ, /WRITE | translation and page tables |
+| SHOW SCB | /ALL | the system control block |
+| SHOW EXCEPTIONS (FAULTS), INSTRUCTIONS | /MODES, /PROFILE, /UNIMPLEMENTED, /ALL | the engine's counters |
+| SHOW QUANTUM, SHOW PROCESS (PROCESSES) | | the scheduler, every process |
+| SHOW ISP, KSP, ESP, SSP | count, /ALL | the inner modes' stacks |
+| SHOW P0BR … TBCHK | | each privileged register |
+| SHOW SYMBOL/ALL, SHOW SYMBOL/SYSTEM | | the machine's symbol table |
+| CANCEL INTERRUPT | /ALL, code | pending interrupts |
+| CANCEL TB, CANCEL STRINGS, CANCEL SYMBOLS | /ALL, /TEMPORARY | the TB, the kernel's pool, the machine's symbols |
+| EXAMINE/PTE | | page table entries |
+
+Two of Decision 12's items aren't commands of their own. "GO and CALL of
+bare addresses" is GO and CALL with no image beneath them, code that ASM
+put in memory: only the machine debugger runs without an image, so it is
+the machine's by that alone. "Another process's context" is SET PROCESS.
+
+## Decisions
+
+These settle the proposed requirements and the open questions. They
+await the author's review (see "Questions for the author's review").
+
+1. **One debugger, two targets.** The commands and their state become a
+   session (`Session`), and what the commands work on becomes a target:
+   - **The machine target** is the present debugger: the CPU and memory
+     in kernel mode, process 1's images, the run loop over the whole
+     machine. Single-user DEBUG and SYSDEBUG use it.
+   - **The process target** is one process with a CLI (a multiuser
+     session, a subprocess, a batch job): its image's registers, its
+     memory in user mode, its own images' symbols
+     (`ImageState(env)`), and run control by resuming the process.
+     DEBUG, RUN/DEBUG, and an image linked /DEBUG use it in every such
+     process.
+
+   Every command is one piece of code for both. The machine's commands
+   (the second table) are bound only for the machine target. The six
+   machine hooks that `New` sets are kept per target, and the machine
+   calls the hooks of the process the CPU holds.
+
+2. **Single-user govax keeps today's DEBUG (question 1).** Process 1's
+   DEBUG, RUN/DEBUG, and image linked /DEBUG stay the machine debugger,
+   both halves, unchanged, so no script breaks and the oracle needs no
+   change. SYSDEBUG is accepted there too, as the same session, so the new
+   verb works everywhere. In a single-user subprocess, DEBUG becomes the
+   process debugger rather than `%VAX-E-NOTSUBPROC`.
+
+3. **A machine command in DEBUG** is refused as the VMS debugger refuses
+   a command that it doesn't have: `%DEBUG-E-SYNTAX` naming the word. A
+   second line, govax's own, names the way in, as
+   `%DEBUG-I-CONSOLECOMMAND` does for a console verb: a new
+   `%DEBUG-I-SYSDEBUG, 'SHOW TB' is a SYSDEBUG command`.
+
+4. **Eventpoints stay checks at the instruction boundary**, made for the
+   process that set them. This changes requirement 3, which proposed the
+   process's own trace and breakpoint faults, for these reasons:
+   - Every eventpoint kind but the address breakpoint (/LINE, /CALL,
+     /BRANCH, /INSTRUCTION, /RETURN, watchpoints, STEP/RETURN's wait, the
+     traced-program handling) is already a boundary check, held to VMS
+     by the oracle. Breakpoint instructions would replace only one kind,
+     and the rest would stay checks anyway.
+   - A BPT written into a shareable image's page, or into any shared
+     page, would stop every process that runs it. A check stops only the
+     process that set it.
+   - Nothing that a user sees would differ.
+
+   The check is one test per instruction when no process is being
+   debugged. The process target stops only in user mode, as the VMS
+   debugger does. Code in the inner modes (a system service, a shim) is
+   stepped over as one instruction.
+
+5. **The run control becomes a monitor.** GO, STEP (every unit, mode,
+   and class), STEP/RETURN's pending returns, the traced-program
+   handling, watchpoints, the signal and unhandled-condition breaks, and
+   CALL's return become a state machine that is consulted before and
+   after each instruction of its process. It returns "go on" or "stop
+   here, and why". The machine debugger's run loop drives the same
+   monitor ("step the machine until process 1's monitor stops"), so the
+   oracle holds the one implementation. The monitor itself does no I/O.
+   A tracepoint is a stop whose report the session prints, after which
+   the program goes on.
+
+6. **A stop is a hand-off to the process's CLI.** When the monitor of
+   process P says stop, the stepping code (the system loop, process 1's
+   lending, or the machine debugger's run loop) doesn't run P's
+   instruction. It enters P's CLI with a "debugger" reason, the hand-off
+   that Ctrl/Y's AST already makes, and leaves the image's registers in
+   the CPU. The session reports the stop and reads DBG> commands from P's
+   terminal, or from DBG$INPUT (in a batch job, SYS$INPUT, as on VMS).
+   While it waits for a line, P waits in the scheduler with its PC where
+   it stopped, and the others run. When P runs again, the check at that
+   boundary enters the CLI again. GO and STEP arm the monitor and hand the
+   CPU back. Ctrl/C while the program runs stops it at P's next boundary
+   and returns to DBG>, as an open session's run does today (the VMS
+   debugger's rule; not probed). Ctrl/Y goes to DCL as for any image.
+
+7. **Memory access with the process's protection (requirement 4).** The
+   process target reads in user mode, through P's page tables: a page that
+   the image can't read is `%DEBUG-E-NOACCESSR`, as now. DEPOSIT writes a
+   page that the image can write. It also writes the image's own private
+   read-only pages (its code), as the VMS debugger does when it changes a
+   page's protection to patch a program; a shared page (a global section,
+   an installed image) that the image can't write is `%DEBUG-E-NOACCESSW`.
+   The registers are the image's own. A DEPOSIT to the PSL that REI would
+   refuse (a mode, an IPL, IS, or a reserved bit) is refused. Which
+   message is used for that refusal is unconfirmed, and subtask 5 chooses
+   it.
+
+8. **SYSDEBUG (question 2).** It is a verb of console.dcl that needs CMKRNL
+   (`%SYSTEM-F-NOPRIV`). In a multiuser system it is given only at the
+   console (`%VAX-E-NOTOPER`, as for the other operator commands). In
+   single-user govax it is process 1's (`%VAX-E-NOTSUBPROC` in a
+   subprocess). In a multiuser system:
+   - The console's SYSDEBUG asks the system loop to stop, as a shutdown
+     does, and its process waits. The loop returns, process 1 takes the
+     CPU back, and the machine debugger runs on process 1, as in
+     single-user govax, with the console's terminal as its input and
+     output.
+   - **At its prompt, the machine is frozen.** No process runs, the
+     terminals' input is queued, timers fall due late, and the idle limit
+     (`vax.multiuser.idle`) doesn't count the time. This is a debugger
+     that holds the machine, as XDELTA holds a VMS system. The other
+     proposal, letting the system run between its commands, would change
+     the state between one EXAMINE and the next.
+   - **Its GO, STEP, and CALL run the machine** as single-user govax's
+     do: every process is scheduled, the sessions' DCLs run, and the
+     system loop's polls (terminal input, SSH logins, hang-ups) are made
+     from the run loop. Its eventpoints are process 1's, as in
+     single-user govax. SET PROCESS chooses the process to look at.
+   - EXIT resumes the system loop, and the console's SYSDEBUG command
+     completes.
+
+9. **ASM is wholly SYSDEBUG's (question 3).** It writes anywhere, the
+   kernel included, and the interactive assembler is the machine's. A
+   program's code is patched with DEPOSIT/INSTRUCTION, the VMS debugger's
+   way, which the process debugger has.
+
+10. **GO address and CALL routine are the program's.** This refines
+    Decision 12. The VMS debugger has both. In a process, they move the
+    image's own PC, or call its own routine, in user mode, and need no
+    privilege.
+
+11. **DEBUG at the DCL prompt of a process** works as DEBUG/RESUME in the
+    DCL Dictionary: after a Ctrl/Y has interrupted an image, it brings
+    that image under the debugger, its registers read from beneath the
+    Ctrl/Y AST. With no image interrupted, "no action occurs". Single-user
+    process 1's DEBUG, which opens the machine debugger on the machine as
+    it stands, is unchanged (Decision 2).
+
+12. **The session's files are the process's.** @file, DBG$INPUT,
+    DBG$HELP, SET LOG, and SET SOURCE's directories are found with the
+    process's default directory and logical names (the `Console`
+    interface's file functions, answered by the DCL of the session's
+    process).
 
 ## Subtasks
 
 1. **Survey.** Read `internal/debugger`, `debug.dcl`, and
    `machine/export.go`. Class every command and qualifier in a table in
    this doc. Choose how single-user DEBUG keeps the machine's commands.
-   Settle the open questions. The author reviews the result.
-2. **A session per process**, with the existing single-user behavior
-   kept.
-3. **Running under the debugger** with the scheduler running.
-4. **Memory access with the process's protection.**
-5. **`SYSDEBUG`**: the verb, the privilege check, the commands moved, and
-   the effect on other processes.
-6. **Multiuser tests**: two users debugging two images at once on
-   virtual lines; a third user unaffected.
-7. **Documents.** USERS-GUIDE.md (DEBUG in multiuser mode, SYSDEBUG), HELP for
-   both, and the debugger's section in VAX-VMS-INTERNALS.md. Each follows
-   `docs/planning/STYLE-GUIDE.md`.
+   Settle the open questions. The author reviews the result. (Survey
+   written 2026-12-06; the review is pending.)
+2. **A session and its target** (Decisions 1–3). `Debugger` split into
+   the session's state and a target interface, with the machine target as
+   today's. Each machine command marked by its class and refused for a
+   process target with the SYSDEBUG hint. The six machine hooks kept per
+   target. Single-user behavior unchanged; the oracle held.
+3. **The monitor** (Decision 5). The run control as a per-instruction
+   state machine, driven by the machine debugger's run loop. Single-user
+   behavior unchanged; the oracle and every run-control test held. This is
+   the phase's largest and riskiest step, so it is done before any
+   process can use the monitor.
+4. **The process target** (Decisions 4, 6, 11 in part, 12). DEBUG,
+   RUN/DEBUG, and an image linked /DEBUG in a CLI process. The check in
+   `BeginStep` and `StepMachine`, the hand-off to the CLI, DBG> at the
+   process's terminal or DBG$INPUT, Ctrl/C, the process's own symbols,
+   and the refusals lifted. Tested first with a single-user subprocess
+   and a batch job, then a multiuser session.
+5. **Memory access with the process's protection** (Decision 7). Reads,
+   writes, the code-patching rule, and the registers and PSL.
+6. **SYSDEBUG** (Decisions 8 and 9). The verb, the privilege and console
+   checks, the system loop's stop and resume, the console's terminal as
+   the session's I/O, and the run loop's polls in a multiuser system.
+7. **DEBUG after Ctrl/Y** (Decision 11). The interrupted image's
+   registers from beneath the AST, and CONTINUE or GO resuming it. If
+   this proves large, it moves to future work, and the doc says so.
+8. **Multiuser tests.** Two users debugging two images at once on
+   virtual lines, with a third user unaffected. Every oracle session
+   replayed in a session's process debugger. Protection: an ordinary
+   user's EXAMINE of system space fails, and the operator's SYSDEBUG
+   EXAMINE of the same address succeeds.
+9. **Documents.** USERS-GUIDE.md (DEBUG in multiuser mode, SYSDEBUG),
+   HELP for both, and the debugger's section in VAX-VMS-INTERNALS.md.
+   Each follows `docs/planning/STYLE-GUIDE.md`.
 
 ## Tests
 
-- `TestDebuggerSessionOracle` and every debugger test unchanged.
-- An ordinary user's EXAMINE of system space fails; the operator's
-  SYSDEBUG EXAMINE of the same address succeeds.
-- A breakpoint in one user's image stops only that process.
+- `TestDebuggerSessionOracle` and every debugger test unchanged, through
+  every subtask.
+- The oracle's sessions replayed in a process debugger (a subprocess or
+  a session), with the same expected differences, or fewer.
+- An ordinary user's EXAMINE of system space fails with
+  `%DEBUG-E-NOACCESSR`; the operator's SYSDEBUG EXAMINE of the same
+  address succeeds.
+- A breakpoint in one user's image stops only that process: another
+  user's commands complete meanwhile, within the fairness bounds of
+  `multitest/fairness_test.go`.
+- A breakpoint in a shareable image that two users run stops only the
+  user who set it.
+- A machine command in DEBUG gives `%DEBUG-E-SYNTAX` and the SYSDEBUG
+  hint.
+- SYSDEBUG without CMKRNL, at a remote terminal, and in a subprocess is
+  refused; at the console it freezes the system until EXIT.
 
-## Open questions for the survey
+## Questions for the author's review
 
-1. In single-user govax, is the machine's half reached through DEBUG as
-   today, through SYSDEBUG as an alias, or both? Proposed: both, so that
-   no script breaks and the new verb works everywhere.
-2. What does SYSDEBUG do to the other processes while it holds the
-   machine: freeze them, or let them run between its commands?
-3. Does the interactive assembler (ASM) belong wholly to SYSDEBUG?
+1. **Eventpoints as boundary checks** (Decision 4), not the process's own
+   BPT and trace faults as requirement 3 proposed. Agreed?
+2. **SYSDEBUG freezes the system at its prompt** (Decision 8), and runs
+   it during its GO, STEP, and CALL. Agreed, or should the system run
+   between its commands?
+3. **GO address and CALL routine stay in DEBUG** (Decision 10), confined
+   to the process, refining Decision 12's "GO and CALL of bare
+   addresses". Agreed?
+4. **A single-user subprocess's DEBUG becomes the process debugger**
+   (Decision 2), rather than staying refused. Agreed?
+5. **DEBUG after Ctrl/Y** (Decision 11, subtask 7): in this phase, or
+   future work?
 
 ## Hands-on checks by the author
 
@@ -117,11 +408,19 @@ it.
 ## Out of scope
 
 - A debugger for another user's process (VMS's SET PROCESS in the
-  debugger), unless the survey finds it small.
+  debugger), unless the survey finds it small. The survey found that it
+  isn't small: it needs a session to drive a monitor in a process other
+  than its own.
+- The kept debugger (DEBUG/KEEP, and the debugger's RUN and RERUN).
+- SYSDEBUG's eventpoints in a process other than process 1 (SET PROCESS
+  moving them).
 
 ## Where things stand
 
-Not started. Next: subtask 1, the survey.
+Subtask 1's survey is written: the command classification, twelve
+decisions, and the subtasks rewritten from them. Next: the author's
+review of the decisions and of the five questions above, then subtask
+2.
 
 ## Progress log
 
@@ -131,3 +430,16 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — "Hands-on checks by the author" added: what the
   author, who offered to test as an end user, is to confirm where
   automated tests cannot.
+- **2026-12-06** — Subtask 1, the survey. Read the debugger (its state,
+  dispatch, run control, and machine commands), `debug.dcl`,
+  `machine/export.go` and the machine's stepping and memory access, and
+  the CLI processes' hand-off (`subcli.go`, `runsystem.go`). Classed
+  every command and qualifier; wrote Decisions 1–12 and rewrote the
+  subtasks from them (seven became nine: the monitor is a step of its
+  own, before any process uses it, and DEBUG after Ctrl/Y is new). Where
+  this doc now differs from Phase 141's entry: requirement 3's "the
+  process's own trace and breakpoint faults" became boundary checks
+  (Decision 4), and Decision 12's "GO and CALL of bare addresses" is read
+  as code without an image, leaving GO address and CALL routine to the
+  process debugger as on VMS (Decision 10). Both are among the
+  questions for the author's review.
