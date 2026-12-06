@@ -297,16 +297,16 @@ func (d *Debugger) runLoop(skipFirstCheck bool, trace func(pc uint32) func()) (r
 	for {
 		// A process switch due at this boundary happens first, so the
 		// checks below see the process that will run the instruction.
-		if err := c.BeginStep(); err != nil {
+		if err := d.target.BeginStep(); err != nil {
 			return d.reportStop(err)
 		}
 
 		pc := c.CPU.GPR(registers.PC)
 		d.shown.ok = false
 
-		// The eventpoints are process 1's (Console.RunningProcessOne):
+		// The eventpoints are the debugged process's (Target.Mine):
 		// another process at the same address doesn't reach them.
-		mine := c.RunningProcessOne()
+		mine := d.target.Mine()
 
 		// Back from the program's handler for the pending trace: a STEP
 		// delivering it is done, and any other run is at its first
@@ -357,7 +357,7 @@ func (d *Debugger) runLoop(skipFirstCheck bool, trace func(pc uint32) func()) (r
 
 		finish := trace(pc)
 
-		if err := c.StepMachine(); err != nil {
+		if err := d.target.StepMachine(); err != nil {
 			return d.reportStop(err)
 		}
 
@@ -374,7 +374,7 @@ func (d *Debugger) runLoop(skipFirstCheck bool, trace func(pc uint32) func()) (r
 		// instruction that raised it. Watchpoints are checked after
 		// process 1's instructions only (a change another process makes
 		// to a shared S0 location is seen after process 1's next one).
-		if c.RunningProcessOne() && d.watchHit(pc) {
+		if d.target.Mine() && d.watchHit(pc) {
 			// A tracepoint where the program stopped is reported now, after
 			// the break, and not again as it goes on (VMS 7.1's trace at
 			// LOOPADD after a watchpoint's break there, testdata/dbg113's
@@ -463,8 +463,7 @@ func (d *Debugger) goRun(startAddr *uint32) (runOutcome, error) {
 		return runEnded, err
 	}
 
-	c.Engine.BeginRun()
-	defer c.Engine.EndRun()
+	defer d.target.BeginRun()()
 	d.confromexc()
 	d.resumeScope()
 
@@ -490,12 +489,11 @@ func (d *Debugger) goRun(startAddr *uint32) (runOutcome, error) {
 func (d *Debugger) callRun(addr uint32, step bool, args []uint32) (runOutcome, error) {
 	c := d.Machine
 
-	if err := c.Engine.CallEntry(addr, args...); err != nil {
+	if err := d.target.CallEntry(addr, args...); err != nil {
 		return runEnded, err
 	}
 
-	c.Engine.BeginRun()
-	defer c.Engine.EndRun()
+	defer d.target.BeginRun()()
 	d.resumeScope()
 
 	if step {

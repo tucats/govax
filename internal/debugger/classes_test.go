@@ -13,9 +13,9 @@ import (
 )
 
 // programOnly is a target without the machine's commands, standing in for
-// a process target: its process is process 1, so the program's commands
-// work as the machine debugger's do.
-type programOnly struct{}
+// a process target: it is the machine target otherwise, so the program's
+// commands work as the machine debugger's do.
+type programOnly struct{ debugger.Target }
 
 func (programOnly) Process() *corevms.Environment { return nil }
 
@@ -29,7 +29,7 @@ func newProgramSession(t *testing.T) (*console.Dispatcher, *bytes.Buffer) {
 	c, out := consoletest.New(t)
 	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
 	c.Dispatcher = d
-	c.Debugger = debugger.NewSession(c, consoletest.DebugGrammar(t), programOnly{})
+	c.Debugger = debugger.NewSession(c, consoletest.DebugGrammar(t), programOnly{debugger.MachineTarget(c.Machine)})
 
 	if err := d.Dispatch("DEBUG"); err != nil {
 		t.Fatalf("DEBUG: %v", err)
@@ -122,7 +122,7 @@ func TestSessionsHaveTheirOwnBindings(t *testing.T) {
 	g := consoletest.DebugGrammar(t)
 
 	first := debugger.New(c, g)
-	second := debugger.NewSession(c, g, programOnly{})
+	second := debugger.NewSession(c, g, programOnly{debugger.MachineTarget(c.Machine)})
 
 	if first.Dispatcher.Grammar == second.Dispatcher.Grammar || first.Dispatcher.Grammar == g {
 		t.Fatal("the sessions share a grammar")

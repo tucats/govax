@@ -273,7 +273,7 @@ type Console interface {
 // New returns the machine debugger for the console c's machine, with its
 // commands bound to grammar g (parsed from debug.dcl).
 func New(front Console, g *dcl.Grammar) *Debugger {
-	return NewSession(front, g, MachineTarget())
+	return NewSession(front, g, MachineTarget(front.DebugMachine()))
 }
 
 // NewSession returns a debugger session on target t, with its commands
@@ -365,11 +365,11 @@ func (d *Debugger) start(a machine.Activation) error {
 
 	nested := d.running > 0
 
-	// A run stopped in another process left the CPU there; the debugger
-	// runs process 1 (docs/planning/PHASE-44.md, subtask 9). A nested run is in
-	// whatever process its outer run is.
+	// A run stopped in another process left the CPU there; the session
+	// runs its own (Target.TakeCPU). A nested run is in whatever process
+	// its outer run is.
 	if !nested {
-		if err := d.Machine.ReturnToProcessOne(); err != nil {
+		if err := d.target.TakeCPU(); err != nil {
 			return err
 		}
 	}

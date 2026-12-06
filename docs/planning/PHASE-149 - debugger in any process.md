@@ -1,7 +1,7 @@
 # Phase 149 — Multiuser: the debugger in any process
 
-**Status:** started 2026-12-06. Subtasks 1 and 2 are done; next is
-subtask 3.
+**Status:** started 2026-12-06. Subtasks 1–3 are done; next is
+subtask 4.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -247,6 +247,10 @@ author accepted them on 2026-12-06 (see "The review").
    A tracepoint is a stop whose report the session prints, after which
    the program goes on.
 
+   *(Revised in subtask 3, 2026-12-06: the run control stays the
+   synchronous code it is, and runs as a coroutine of its process. See
+   "Decision 5, revised" below.)*
+
 6. **A stop is a hand-off to the process's CLI.** When the monitor of
    process P says stop, the stepping code (the system loop, process 1's
    lending, or the machine debugger's run loop) doesn't run P's
@@ -320,6 +324,46 @@ author accepted them on 2026-12-06 (see "The review").
     interface's file functions, answered by the DCL of the session's
     process).
 
+### Decision 5, revised (subtask 3, 2026-12-06)
+
+The run control is not rewritten as a state machine. It stays the
+synchronous code it is (`runLoop`, `stepUnit`, `stepOne`, STEP/OVER's
+nested run, `deliverPendingTrace`'s), and the target supplies the few
+things it asks of the machine (`Target`: take the CPU, begin and end a
+run, freeze the others for a STEP, let a switch happen, execute the
+next instruction, whose process the CPU holds, call a routine). The
+machine target does what the code did. A process target runs the same
+code on its process's command interpreter's goroutine, where the
+session's commands run anyway, as a coroutine of the process:
+
+- Its "execute the next instruction" hands the CPU back to the engine
+  with a request that the process's next instruction run, and waits.
+  The engine runs the process's instruction when the scheduler gives it
+  the CPU, the other processes running meanwhile. Right after it, at
+  the process's next boundary in user mode, the check in
+  `Machine.StepMachine` hands the result back to the session, which
+  goes on where it was (Decision 4: code in the inner modes is one
+  step).
+- A stop is the session going on to read DBG> commands, as now.
+  Waiting for a line, it hands the CPU back with a wait; the process
+  waits in the scheduler with its PC where it stopped, and the check at
+  that boundary enters the session again when the process next runs
+  (Decision 6).
+
+Why: Decision 5's purpose was a run control that one process can drive
+while the others run, and that the oracle holds as one implementation.
+The coroutine gives both without rewriting about 1,500 lines that the
+oracle and the run-control tests hold exactly (the step's nested runs,
+the traced-program handling, STEP/OVER's ends that a break leaves set).
+The run control isn't changed at all, so the risk that made subtask 3
+"the phase's largest and riskiest step" goes. The cost is a hand-off
+between two goroutines for each instruction a debugged process runs
+under GO or STEP: a program under a process debugger runs slower than
+the machine debugger's. If that matters, a later step can let the
+engine side run the process freely while only address breakpoints are
+set (the common case), handing off only at one of them. Nothing a user
+sees differs.
+
 ## Subtasks
 
 1. **Survey.** Read `internal/debugger`, `debug.dcl`, and
@@ -333,14 +377,16 @@ author accepted them on 2026-12-06 (see "The review").
    process target with the SYSDEBUG hint. The six machine hooks kept per
    target. Single-user behavior unchanged; the oracle held. (done
    2026-12-06)
-3. **The monitor** (Decision 5). The run control as a per-instruction
-   state machine, driven by the machine debugger's run loop. Single-user
-   behavior unchanged; the oracle and every run-control test held. This is
-   the phase's largest and riskiest step, so it is done before any
-   process can use the monitor.
+3. **The run control behind the target** (Decision 5, revised). The run
+   control's uses of the machine (take the CPU, begin and end a run,
+   freeze the others for a STEP, a switch, the next instruction, whose
+   process the CPU holds, a call) made the target's, the machine target
+   doing what the code did. Single-user behavior unchanged; the oracle
+   and every run-control test held. (done 2026-12-06)
 4. **The process target** (Decisions 4, 6, 11 in part, 12). DEBUG,
    RUN/DEBUG, and an image linked /DEBUG in a CLI process. The check in
-   `BeginStep` and `StepMachine`, the hand-off to the CLI, DBG> at the
+   `BeginStep` and `StepMachine`, the run control's coroutine on the
+   CLI's goroutine (Decision 5, revised), the hand-off to the CLI, DBG> at the
    process's terminal or DBG$INPUT, Ctrl/C, the process's own symbols,
    and the refusals lifted. Tested first with a single-user subprocess
    and a batch job, then a multiuser session.
@@ -431,10 +477,11 @@ it.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done: the command classification and twelve
+Subtasks 1–3 are done: the command classification and twelve
 decisions, accepted in the author's review; a session and its target,
-with the machine's commands refused for a process target. Next: subtask
-3, the run control.
+with the machine's commands refused for a process target; the run
+control behind the target (Decision 5 revised: a coroutine of the
+process, not a state machine). Next: subtask 4, the process target.
 
 ## Progress log
 
@@ -527,3 +574,18 @@ with the machine's commands refused for a process target. Next: subtask
   `TestSessionsHaveTheirOwnBindings`, `TestCommandsClassed`, and
   `TestWithOwnHandlers` hold it; the oracle and every debugger, console,
   and cmd/govax test pass unchanged.
+- **2026-12-06** — Subtask 3, the run control behind the target, with
+  Decision 5 revised (see "Decision 5, revised"): the run control isn't
+  rewritten as a state machine, but runs, unchanged, as a coroutine of
+  the process it debugs, the target supplying what it asks of the
+  machine. `Target` gained `TakeCPU` (was `ReturnToProcessOne` in
+  `start`), `BeginRun` (the engine's `BeginRun`/`EndRun` in `goRun`,
+  `callRun`, `stepRun`), `FreezeForStep` (`stepRun`'s
+  `FreezeScheduling`), `BeginStep` and `StepMachine` (`runLoop`'s and
+  `stepOne`'s), `Mine` (`RunningProcessOne`), and `CallEntry`
+  (`callRun`'s). `MachineTarget` takes the machine now. The image's
+  life cycle (`ImageActive`, `ReportStop`, the exit status, rundown)
+  stays the machine's in this subtask; subtask 4 moves to the target
+  what a process needs of it. The oracle (45 sessions) and every
+  debugger, console, dclshell, multitest, and cmd/govax test pass
+  unchanged.

@@ -1,6 +1,9 @@
 package debugger
 
-import "github.com/tucats/govax/internal/corevms"
+import (
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/machine"
+)
 
 // A debugger is a session and a target (docs/planning/PHASE-149 -
 // debugger in any process.md, Decision 1). The session is the Debugger
@@ -21,6 +24,15 @@ import "github.com/tucats/govax/internal/corevms"
 // command asks the target.
 
 // Target is what a debugger session works on.
+//
+// Its run-control methods are the session's only ways of making the
+// program run (runcontrol.go, step.go): the run loop and STEP are one
+// piece of code for every target, and the target says what "one
+// instruction" is and whose it is. The machine target steps the whole
+// machine, every process scheduled; a process target hands its process's
+// next instruction to the engine, which runs it when the scheduler gives
+// the process the CPU, the other processes running meanwhile
+// (docs/planning/PHASE-149 - debugger in any process.md, subtask 3).
 type Target interface {
 	// Process is the process debugged, or nil for the machine target,
 	// whose process is process 1 (whichever Environment that is after a
@@ -30,15 +42,74 @@ type Target interface {
 	// System reports whether the target is the machine: the machine's
 	// commands (SHOW TB, SET PSL, ASM, ...) work on it.
 	System() bool
+
+	// TakeCPU gives the CPU to the debugged process before a run that
+	// isn't nested in another, if a stop left it in another process.
+	TakeCPU() error
+
+	// BeginRun starts a run of the program, for the CPU-time meter (every
+	// cpu.Engine.BeginRun has its EndRun), and returns the call that ends
+	// it.
+	BeginRun() (end func())
+
+	// FreezeForStep keeps the other processes from running while a STEP
+	// runs, where the target does that, and returns the call that lets
+	// them run again.
+	FreezeForStep() (thaw func())
+
+	// BeginStep lets a process switch due at this instruction boundary
+	// happen, so that what the run loop looks at next (its PC, for a
+	// breakpoint) is the process that will run the next instruction.
+	BeginStep() error
+
+	// StepMachine executes the next instruction.
+	StepMachine() error
+
+	// Mine reports whether the CPU holds the debugged process, whose
+	// eventpoints these are: another process at the same address doesn't
+	// reach them.
+	Mine() bool
+
+	// CallEntry calls the routine at addr with args, as a CALLS would, in
+	// a frame whose RET ends the run (cpu.ErrConsoleCallReturned): CALL,
+	// an image's start, and EXIT's exit handlers.
+	CallEntry(addr uint32, args ...uint32) error
 }
 
-// machineTarget is the machine debugger's target.
-type machineTarget struct{}
+// machineTarget is the machine debugger's target, on m.
+type machineTarget struct{ m *machine.Machine }
 
 func (machineTarget) Process() *corevms.Environment { return nil }
 
 func (machineTarget) System() bool { return true }
 
-// MachineTarget is the machine debugger's target, the one New's session
-// works on.
-func MachineTarget() Target { return machineTarget{} }
+// TakeCPU: a run stopped in another process left the CPU there, and the
+// machine debugger runs process 1 (docs/planning/PHASE-44.md, subtask 9).
+func (t machineTarget) TakeCPU() error { return t.m.ReturnToProcessOne() }
+
+func (t machineTarget) BeginRun() func() {
+	t.m.Engine.BeginRun()
+
+	return t.m.Engine.EndRun
+}
+
+// FreezeForStep: a step is of the debugged process alone, no other
+// process running while it does (docs/planning/PHASE-43.md, Decision 11;
+// docs/planning/PHASE-44.md, subtask 8). GO lets them run again.
+func (t machineTarget) FreezeForStep() func() { return t.m.Engine.FreezeScheduling() }
+
+func (t machineTarget) BeginStep() error { return t.m.BeginStep() }
+
+func (t machineTarget) StepMachine() error { return t.m.StepMachine() }
+
+// Mine: the machine debugger's eventpoints are process 1's
+// (Machine.RunningProcessOne).
+func (t machineTarget) Mine() bool { return t.m.RunningProcessOne() }
+
+func (t machineTarget) CallEntry(addr uint32, args ...uint32) error {
+	return t.m.Engine.CallEntry(addr, args...)
+}
+
+// MachineTarget is the machine debugger's target on m, the one New's
+// session works on.
+func MachineTarget(m *machine.Machine) Target { return machineTarget{m: m} }

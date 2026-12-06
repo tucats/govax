@@ -15,7 +15,7 @@ func TestCommandsClassed(t *testing.T) {
 	t.Parallel()
 
 	g := debugGrammarForTest(t)
-	d := &Debugger{target: MachineTarget()}
+	d := &Debugger{target: MachineTarget(nil)}
 	disp := newDispatcher(d, g.WithOwnHandlers())
 
 	bound := map[string]bool{}

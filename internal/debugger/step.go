@@ -303,15 +303,14 @@ func (d *Debugger) stepRun(startAddr *uint32, req stepRequest) (runOutcome, erro
 		return runEnded, err
 	}
 
-	c.Engine.BeginRun()
-	defer c.Engine.EndRun()
+	defer d.target.BeginRun()()
 	d.confromexc()
 	d.resumeScope()
 
-	// A step is of the debugged process alone: no other process runs
-	// while it does (docs/planning/PHASE-43.md, Decision 11; docs/planning/PHASE-44.md,
-	// subtask 8). GO lets them run again.
-	defer c.Engine.FreezeScheduling()()
+	// A step of the machine debugger is of process 1 alone: no other
+	// process runs while it does (Target.FreezeForStep). GO lets them
+	// run again.
+	defer d.target.FreezeForStep()()
 
 	var (
 		outcome runOutcome
@@ -481,7 +480,7 @@ func (d *Debugger) stepOne() (outcome runOutcome, done bool, err error) {
 	userStep := c.Engine.CPU().DebugEnabled(registers.DebugUserStep)
 
 	for {
-		if stepErr := c.StepMachine(); stepErr != nil {
+		if stepErr := d.target.StepMachine(); stepErr != nil {
 			outcome, err = d.reportStop(stepErr)
 
 			return outcome, true, err
