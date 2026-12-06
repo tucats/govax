@@ -48,3 +48,47 @@ func TestCheckRemoteLogin(t *testing.T) {
 		}
 	}
 }
+
+// TestRemoteLoginPossible: a file is reachable remotely only once an
+// account that may log in has a password; one with a password but
+// DISUSER, AUTOLOGIN, or another CLI doesn't count.
+func TestRemoteLoginPossible(t *testing.T) {
+	t.Parallel()
+
+	hash, err := uaf.HashPassword("secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f := uaf.Default()
+	if RemoteLoginPossible(f) {
+		t.Fatal("a new file, whose accounts have no passwords, allows a remote login")
+	}
+
+	for i, c := range []struct {
+		flags uaf.Flags
+		cli   string
+	}{
+		{uaf.FlagDISUSER, "DCL"},
+		{uaf.FlagAUTOLOGIN, "DCL"},
+		{0, "MCR"},
+	} {
+		r := uaf.SystemRecord()
+		r.Username, r.Flags, r.Password, r.CLI = "NOTREMOTE"+string(rune('A'+i)), c.flags, hash, c.cli
+		r.UIC = uaf.NewUIC(200, uint32(len(f.Accounts)+1))
+		f.Put(r)
+
+		if RemoteLoginPossible(f) {
+			t.Errorf("%+v allows a remote login", c)
+		}
+	}
+
+	r := uaf.SystemRecord()
+	r.Username, r.Flags, r.Password, r.CLI = "ALICE", 0, hash, "DCL"
+	r.UIC = uaf.NewUIC(200, uint32(len(f.Accounts)+1))
+	f.Put(r)
+
+	if !RemoteLoginPossible(f) {
+		t.Error("an account with a password doesn't allow a remote login")
+	}
+}

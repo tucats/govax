@@ -3324,8 +3324,9 @@ priority, the quotas govax's processes have (`LoginQuotas`, the
 LOCAL, or BATCH, then the identifiers held), and LOGINTIM. The machine
 keeps the `Login`, so the process 1 an INITIALIZE/MEMORY makes is the same
 account. Process 1 logs in once, after STARTUP.COM, as SYSTEM or the
-account `--user` names; `cmd/govax` checks the account (and asks for its
-password) before anything else runs.
+account `--user` names; `cmd/govax` checks the account before anything
+else runs. It asks for no password: whoever starts govax at the host may
+be any account, and a password guards only remote logins.
 
 DCL's half is `dclshell`'s. `SetLoginDirectory` defines `SYS$LOGIN`,
 `SYS$LOGIN_DEVICE`, and `SYS$SCRATCH` in the job table at executive mode,
@@ -3602,8 +3603,11 @@ new process takes of the pool (`ProcessS0Pages`: page tables, stacks,
 and PCB, 215 pages with STARTUP.COM's sizes) and a page for its CLI.
 
 **Shutting down** (`corevms/shutdown.go`, `dclshell/shutdown.go`). The
-console session's LOGOUT asks the operator first, and a Yes sets the
-System's shutdown request: an atomic flag that also raises the wake-up.
+console session's LOGOUT needs SYSPRV among its current privileges (a
+privilege rule, `CommandPrivilege("SHUTDOWN")`; `%VAX-E-SHUTPRIV`
+otherwise), which is why govax starts a multiuser system only for a
+console account authorized SYSPRV or SETPRV. It asks the operator
+first, and a Yes sets the System's shutdown request: an atomic flag that also raises the wake-up.
 So do the end of the console's input (its line hanging up, which for
 any other session deletes the session) and SIGTERM or SIGHUP, which
 arrive on goroutines of their own and touch nothing else of the
@@ -3672,7 +3676,9 @@ later one, so no connection waits forever.
 **The password check** (`corevms.CheckRemoteLogin`) reads the
 authorization file afresh for each try (its writes are whole-file
 renames). It refuses an account that is DISUSER, has no password, is
-AUTOLOGIN, or has a CLI other than DCL. Every path costs one Argon2id
+AUTOLOGIN, or has a CLI other than DCL. When the listener starts and no
+account would pass (`RemoteLoginPossible`), it warns
+`%GOVAX-W-NOREMOTE`. Every path costs one Argon2id
 check: an unknown or refused account is checked against a decoy hash,
 so the time doesn't reveal which accounts exist. Checks run one at a
 time across the server, and every refusal waits 2 seconds before its

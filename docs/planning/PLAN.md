@@ -787,7 +787,8 @@ review, and its log the work.
 - **The authorization file:** `internal/uaf`, govax's SYSUAF and rights database as one JSON host file
   (`~/.govax/sysuaf.json`, `vax.authorization.file`), made with SYSTEM and DEFAULT, read and written whole under a host
   lock; passwords as Argon2id hashes.
-- **Logging in:** `--user`/`-u`, the password asked at a terminal or taken from `GOVAX_PASSWORD`;
+- **Logging in:** `--user`/`-u`, the password asked at a terminal or taken from `GOVAX_PASSWORD` (*no password asked
+  at the console since 2026-12-06, the author's request, logged in Phase 149*);
   `Environment.LogIn` gives process 1 the account's UIC, privileges, quotas, and rights; SYS$LOGIN and its kin and the
   default directory; in a session, SYS$SYLOGIN and then the LGICMD or SYS$LOGIN:LOGIN.COM, nested as VMS 7.1's.
 - **AUTHORIZE:** `internal/authorize`, a grammar of its own, the account and identifier commands, SHOW's and LIST's

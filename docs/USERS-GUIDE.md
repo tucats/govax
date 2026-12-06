@@ -425,9 +425,9 @@ Each time govax starts, it performs these steps:
    Like STARTUP.COM, it runs as SYSTEM with every privilege.
 7. Logs process 1 in to its account. The account is SYSTEM unless the
    `--user` command line option names another. From this point on the
-   process uses that account's UIC, privileges, and quotas. If the
-   account has a password, govax prompts for it before creating the
-   process. The account's home directory becomes `SYS$LOGIN` and the
+   process uses that account's UIC, privileges, and quotas. govax
+   doesn't ask for the account's password, even if it has one. The
+   account's home directory becomes `SYS$LOGIN` and the
    default directory. At a terminal, govax reports when the account
    last logged in.
 8. In a session (but not for a one-shot command), runs the login
@@ -570,7 +570,7 @@ Global options precede the subcommand or command.
 | `--mount-write DEV=FILE` | Mount the container for reading and writing. This option can be repeated. |
 | `--system-file FILE` | Use `FILE` as the system volume's container for this run, instead of the one named by `vax.default.system.file` (by default, `~/.govax/govax-system.dsk`). The value `none` starts govax with no system volume, using its built-in files. |
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
-| `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). If the account has a password, govax prompts for it at a terminal; otherwise it reads the password from the environment variable `GOVAX_PASSWORD`. |
+| `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, the account must be authorized SYSPRV or SETPRV. |
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). |
 | `--headless` | With `--multiuser`, run the system with no console session, for a server started in the background. See [A system with no console](#a-system-with-no-console). |
 | `--system-initialize` | Re-create the system volume from the current built-in files. |
@@ -721,7 +721,10 @@ manager. Then the following happens:
   process that hibernates, and it reads no commands.
 - The terminal that you started govax at becomes the console, `OPA0:`.
   You are logged in there, as an interactive process, to the account
-  that `--user` names (SYSTEM by default). This is the console session.
+  that `--user` names (SYSTEM by default), without a password. This is
+  the console session. The account must be authorized SYSPRV or SETPRV,
+  so that it can shut the system down (see [Shutting
+  down](#shutting-down)).
 - The system runs by itself. govax runs whichever process can run, and
   otherwise waits for a key, a timer, or a host program to end, so a
   command that waits in one session doesn't stop the others.
@@ -735,6 +738,15 @@ listens and the fingerprint of its host key:
 ```text
 %GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
 -GOVAX-I-HOSTKEY, host key SHA256:...
+```
+
+Only an account with a password can log in over SSH (see [Accounts for
+SSH users](#accounts-for-ssh-users)). The SYSTEM and DEFAULT accounts
+that govax creates have none, so until you give an account a password,
+govax adds this warning:
+
+```text
+%GOVAX-W-NOREMOTE, no remote logins are permitted until remote accounts have passwords
 ```
 
 `--multiuser 0` runs the system with the console alone.
@@ -760,7 +772,13 @@ govax refuses `--multiuser` in the following cases:
 - with `--instruction-limit` or `--time-limit`;
 - with a DCL command or a subcommand on the command line;
 - when standard input is not a terminal, unless you give `--headless`;
-- with `--headless` and port 0, since no one could log in.
+- with `--headless` and port 0, since no one could log in;
+- when the console's account is authorized neither SYSPRV nor SETPRV,
+  since it couldn't shut the system down:
+
+  ```text
+  govax: --multiuser needs a console account that can shut the system down: SMITH is authorized neither SYSPRV nor SETPRV (give --user such an account, or AUTHORIZE MODIFY SMITH/PRIVILEGES=SYSPRV)
+  ```
 
 The configuration keys of a multiuser system are described in [A
 multiuser system](#a-multiuser-system-1) in section 4.
@@ -856,6 +874,28 @@ Shutting down VMS, logging out 3 users, and ending 2 batch jobs.
 Only the console session can give it: in any other session it is
 refused with `%VAX-E-NOTOPER`, and the session stays logged in. In
 single-user govax, `/SHUTDOWN` has no effect.
+
+**SYSPRV.** At the console, `LOGOUT` and `LOGOUT/SHUTDOWN` need SYSPRV
+among the process's current privileges. Without it, govax asks no
+question, the session stays logged in, and the console displays:
+
+```text
+%VAX-E-SHUTPRIV, a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first
+```
+
+SYSTEM has SYSPRV from the start. An account that is authorized SYSPRV
+but doesn't have it by default can run the console without being able
+to end everyone's sessions by mistake; to shut down, enable it first:
+
+```text
+$ SET PROCESS/PRIVILEGES=SYSPRV
+$ LOGOUT
+```
+
+An account authorized SETPRV but not SYSPRV enables both:
+`SET PROCESS/PRIVILEGES=(SETPRV,SYSPRV)`. This is why govax doesn't
+start a multiuser system for a console account that is authorized
+neither. In single-user govax, LOGOUT needs no privilege.
 
 The system also shuts down, without asking, in these cases:
 
@@ -1011,6 +1051,9 @@ can't log in over SSH:
 - an account flagged DISUSER;
 - an account flagged AUTOLOGIN;
 - an account whose CLI is not DCL.
+
+When no account can log in over SSH, govax says so as it starts
+(`%GOVAX-W-NOREMOTE`; see [A multiuser system](#a-multiuser-system)).
 
 The client is told only that the password was refused, for these
 accounts as for a wrong password or a username that doesn't exist. Each
@@ -2042,17 +2085,15 @@ file, govax stops before running anything (`%LOGIN-F-DISUSER, account
 is disabled`) and exits with status 1. The one-shot subcommands log in
 the same way, so `govax --user smith run PROG` runs a program as SMITH.
 
-**Passwords.** An account with no password (as SYSTEM is initially)
-logs in without a prompt. For an account with a password, govax prompts
-`Password:` at a terminal with echo turned off. You have three
-attempts, and each incorrect password is answered with `User
-authorization failure`. When standard input isn't a terminal (in a
-script or a pipe), govax never reads the password from standard input,
-because doing so would consume the session's commands. Instead, it
-reads the environment variable `GOVAX_PASSWORD`. If the variable isn't
-set, govax stops and reports that the account requires a password.
-Passwords are stored only as Argon2id hashes and, as on VMS, are not
-case-sensitive.
+**Passwords.** govax never asks for a password when you start it:
+whoever runs govax at the host can log in to any account, with or
+without a password, in single-user govax and as the console of a
+multiuser system. So you can create accounts just to keep your work in
+separate directories, or to test protection and privileges, and switch
+between them with `--user`. A password matters only for logging in
+over SSH to a multiuser system, which an account without one can't do
+(see [Accounts for SSH users](#accounts-for-ssh-users)). Passwords are
+stored only as Argon2id hashes and, as on VMS, are not case-sensitive.
 
 **The login procedures.** In a session, after the login, DCL runs
 `SYS$SYLOGIN` and then the account's login procedure. STARTUP.COM

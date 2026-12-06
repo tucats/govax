@@ -92,11 +92,12 @@
 2 Accounts
 
    An account is logged into with govax's --user option (-u): govax
-   --user SMITH.  Without it, process 1 defaults SYSTEM.  An account
-   with a password prompts for that password to start govax. If 
-   govax is invoked and there is no terminal, it reads the
-   GOVAX_PASSWORD environment variable. An account with the DISUSER
-   flag set refuses login with %LOGIN-F-DISUSER.
+   --user SMITH.  Without it, process 1 defaults SYSTEM.  govax never
+   asks for a password when it starts: whoever runs it may use any
+   account.  A password guards only SSH logins to a multiuser system,
+   which an account without one can't make.  An account with the
+   DISUSER flag set refuses login with %LOGIN-F-DISUSER.  A multiuser
+   system's console account must be authorized SYSPRV or SETPRV.
 
    At the login the account's DEVICE and DIRECTORY become SYS$LOGIN,
    SYS$LOGIN_DEVICE, SYS$SCRATCH, and the default directory, and in a

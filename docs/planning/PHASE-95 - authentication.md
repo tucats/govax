@@ -404,7 +404,9 @@ the `GOVAX_PASSWORD` environment variable if that is set, and otherwise
 fails at once with a message saying the account needs a password. The
 one-shot subcommands follow the same rule. An account with no password
 logs in as before, asked for nothing. No `--password-file` option (not
-yet needed).
+yet needed). *(Reversed 2026-12-06 at the author's request, logged in Phase 149:
+govax asks no password at the console, single-user or multiuser, and
+`GOVAX_PASSWORD` is gone; a password guards only remote logins.)*
 
 **Decision 7 — logging in, one routine** (held to A.5's answers). `corevms.Environment.LogIn(rec
 uaf.Record)` does what LOGINOUT does for a process, and is the one place

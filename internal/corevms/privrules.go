@@ -298,6 +298,15 @@ var (
 	// in a single-user session too (the author's request, Phase 148).
 	rulePermanentPrompt = newRule("SET PROMPT/PERMANENT: change govax's configuration", "SYSPRV", "Phase 148, the author's request")
 
+	// LOGOUT at a multiuser system's console, with or without /SHUTDOWN,
+	// shuts the system down: SYSPRV, so that an operator who logs in
+	// without it can't end every user's session by accident, and must
+	// SET PROCESS/PRIVILEGES=SYSPRV first (the author's request,
+	// 2026-12-06; govax refuses --multiuser for a console account
+	// authorized neither SYSPRV nor SETPRV, cmd/govax's
+	// checkConsoleAccount).
+	ruleShutdown = newRule("LOGOUT at a multiuser system's console: shut the system down", "SYSPRV", "the author's request, 2026-12-06")
+
 	// Queues (docs/planning/PHASE-98 - batch queues.md, Decision 8): an
 	// operator has every access to every queue and every job, over its
 	// protection (the Guide to System Security, 4.6.3; the probe's

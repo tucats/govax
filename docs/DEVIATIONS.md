@@ -2008,8 +2008,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **Not kept**: password lifetimes, minimums, expiration and pre-expired passwords, generated passwords, access
     times and primary days, login failure counts, proxies; their qualifiers are IVQUAL. Of the flags only DISUSER
     does anything. ADD without `/PASSWORD` leaves no password rather than a pre-expired one.
-  - **Passwords**: Argon2id hashes, not VMS's Purdy polynomial; asked only at govax's start, three times, or taken from
-    `GOVAX_PASSWORD`, govax's own rule.
+  - **Passwords**: Argon2id hashes, not VMS's Purdy polynomial. Never asked at govax's start, govax's own rule since
+    2026-12-06 (whoever starts govax may be any account); only an SSH login to a multiuser system gives one.
   - **Logins**: process 1's, interactive, and since Phase 98 a batch job's; no detached or remote logins, and no security alarm on a
     refused one. NOSUCHUSER's and CLIFAIL's texts, and a day under 10 in the last-login banner written with its zero,
     are unconfirmed. `$GETJPI` by code refuses the new account items (LAST_LOGIN_I and the rest), which F$GETJPI

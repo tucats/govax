@@ -176,6 +176,10 @@ const (
 	// be one (docs/planning/PHASE-148 - volumes among users.md, the
 	// author's hands-on check).
 	vaxRAMLabel
+
+	// The console: a multiuser system's LOGOUT at the console by an
+	// operator without SYSPRV (the author's request, 2026-12-06).
+	vaxShutPriv
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -425,6 +429,12 @@ const (
 	// say, which would make the volume PROJECT: and its logical name
 	// DISK$PROJECT:.
 	VAX_RAMLABEL = VAXFacility<<FacilityPosition | vaxRAMLabel<<MessagePosition | StatusError
+
+	// VAX_SHUTPRIV is LOGOUT, with or without /SHUTDOWN, at a multiuser
+	// system's console, which would shut the system down, by a process
+	// whose current privileges don't include SYSPRV. The session stays
+	// logged in.
+	VAX_SHUTPRIV = VAXFacility<<FacilityPosition | vaxShutPriv<<MessagePosition | StatusError
 )
 
 func init() {
@@ -552,6 +562,7 @@ func init() {
 	DefineMessage(VAX_NOTMULTI, VAXFacility, "NOTMULTI", "!S is not available in multiuser mode")
 	DefineMessage(VAX_NOTOPER, VAXFacility, "NOTOPER", "!S is the operator's: give it at the console")
 	DefineMessage(VAX_NOTREMOTE, VAXFacility, "NOTREMOTE", "!S is not available on a remote terminal")
+	DefineMessage(VAX_SHUTPRIV, VAXFacility, "SHUTPRIV", "a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first")
 	DefineMessage(VAX_RAMLABEL, VAXFacility, "RAMLABEL", "!S is not a volume label: give 1 to 12 letters, digits, $, _, or -")
 	DefineMessage(VAX_ALLOCVAX, VAXFacility, "ALLOCVAX", "Allocating initial VAX")
 	DefineMessage(VAX_READLINE, VAXFacility, "READLINE", "Initializing readline")

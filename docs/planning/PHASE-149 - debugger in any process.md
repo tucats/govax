@@ -458,3 +458,32 @@ Next: subtask 2, a session and its target.
 - **2026-12-06** — The author's review: every proposed answer agreed,
   and DEBUG after Ctrl/Y (subtask 7) kept in this phase. Subtask 1 is
   done.
+- **2026-12-06** — On the way, at the author's request from real-world
+  use (not part of this phase's subtasks): logins and the multiuser
+  console's account.
+  1. A remote login to an account with no password was already refused
+     (`corevms.CheckRemoteLogin`, `TestCheckRemoteLogin`'s NOPASS); no
+     change.
+  2. No password is asked at the console, single-user or multiuser:
+     whoever starts govax may be any account (`checkLogin` keeps only
+     LOGINOUT's account checks; `checkPassword` and `GOVAX_PASSWORD` are
+     gone). This reverses Phase 95's Decision 6, "The password".
+  3. A multiuser system's listener warns `%GOVAX-W-NOREMOTE, no remote
+     logins are permitted until remote accounts have passwords` when no
+     account could pass the remote check (`RemoteLoginPossible`). Only
+     when it listens: `--multiuser 0` has no remote logins to warn of.
+  4. `--multiuser` (not `--headless`, which has no console account)
+     refuses a `--user` account authorized neither SYSPRV nor SETPRV
+     (`checkConsoleAccount`), since it couldn't shut the system down.
+  5. LOGOUT and LOGOUT/SHUTDOWN at a multiuser console need SYSPRV
+     current (`ruleShutdown`, `CommandPrivilege("SHUTDOWN")`), else
+     `%VAX-E-SHUTPRIV`, no question asked and the session kept. Read as
+     the multiuser console's alone: single-user LOGOUT needs no
+     privilege, so that any account can end its own govax; the end of
+     the console's input and SIGTERM/SIGHUP shut down as before.
+  `TestRemoteLoginPossible`, `TestCheckConsoleAccount`, `TestRun_password`
+  (now: no password asked), `TestConsoleLogoutShutdown` (refused, then
+  SET PROCESS/PRIVILEGES=SYSPRV), and the listener and headless
+  end-to-end tests (the warning) hold it; checked by hand with a built
+  govax as well. USERS-GUIDE.md, HELP LOGOUT, AUTHORIZE, and STARTUP,
+  UAFHELP, VAX-VMS-INTERNALS.md, DEVIATIONS.md, and PLAN.md say so.

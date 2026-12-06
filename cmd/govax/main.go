@@ -187,11 +187,20 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return err
 	}
 
-	// The account --user names must be one that may log in. A headless
-	// system has no one logging in at the console (headless.go).
+	// The account --user names must be one that may log in, and a
+	// multiuser system's console account one that can shut the system
+	// down. A headless system has no one logging in at the console
+	// (headless.go).
 	if !multiuser.headless {
-		if err := checkLogin(uafPath, out, in == nil); err != nil {
+		r, err := checkLogin(uafPath, out)
+		if err != nil {
 			return err
+		}
+
+		if multiuser.set {
+			if err := checkConsoleAccount(r); err != nil {
+				return err
+			}
 		}
 	}
 

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -11,7 +10,6 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmserrors"
-	"golang.org/x/term"
 )
 
 // loginUser is --user's account, "" for SYSTEM (docs/planning/PHASE-95 -
@@ -44,119 +42,54 @@ func loginAccount() string {
 	return uaf.SystemRecord().Username
 }
 
-// checkLogin is LOGINOUT's check of the account before anything runs:
-// one the file doesn't have, or one with DISUSER, is its message on out
-// ("%LOGIN-F-DISUSER, account is disabled") and an error already shown,
-// which makes govax exit with status 1. An account with a password must
-// be given it (checkPassword); realStdin says whether standard input is
-// govax's own, which may be a terminal, rather than a test's.
-func checkLogin(path string, out io.Writer, realStdin bool) error {
+// checkLogin is LOGINOUT's check of the account before anything runs,
+// and returns its record: one the file doesn't have, or one with
+// DISUSER, is its message on out ("%LOGIN-F-DISUSER, account is
+// disabled") and an error already shown, which makes govax exit with
+// status 1. No password is asked, whether the account has one or not:
+// whoever starts govax at the host is trusted to be any account, in a
+// multiuser system as in single-user govax (the author's request,
+// 2026-12-06, which reversed docs/planning/PHASE-95 - authentication.md,
+// Decision 6's "The password"). A password guards remote logins alone
+// (corevms's CheckRemoteLogin).
+func checkLogin(path string, out io.Writer) (uaf.Record, error) {
 	f, err := uaf.Load(path)
 	if err != nil {
-		return err
+		return uaf.Record{}, err
 	}
 
 	r, err := corevms.LoginRecord(f, loginAccount())
 	if err != nil {
 		fmt.Fprintln(out, "%"+err.Error())
 
-		return vmserrors.InhibitMessage(err)
+		return uaf.Record{}, vmserrors.InhibitMessage(err)
 	}
 
-	return checkPassword(r, out, realStdin)
+	return r, nil
 }
 
-// The password (docs/planning/PHASE-95 - authentication.md, Decision 6's
-// "The password"). An account with a password must be given it before it
-// logs in: at a terminal govax asks, with echo off, three times at most;
-// otherwise it takes GOVAX_PASSWORD, never reading standard input, whose
-// lines are the session's commands.
+// checkConsoleAccount is a multiuser system's check of the account
+// logged in at the console: it must be authorized SYSPRV or SETPRV, so
+// that its process can be given SYSPRV, which shutting the system down
+// takes (LOGOUT at the console; corevms's ruleShutdown). An account that
+// can't shut the system down can't start it (the author's request,
+// 2026-12-06).
+func checkConsoleAccount(r uaf.Record) error {
+	var mask uaf.Privileges
 
-// passwordVariable is the environment variable that gives the password
-// when standard input isn't a terminal.
-const passwordVariable = "GOVAX_PASSWORD"
-
-// passwordTries is how many times govax asks at a terminal.
-const passwordTries = 3
-
-// authorizationFailure is LOGINOUT's one message for a login it refuses
-// for its username or password, which never says which was wrong.
-const authorizationFailure = "User authorization failure"
-
-// passwordReader reads one password typed at the terminal, echo off.
-type passwordReader func() (string, error)
-
-// passwordInput returns the reader for a password typed at the terminal,
-// and false when standard input isn't a terminal. The tests replace it.
-var passwordInput = func(out io.Writer) (passwordReader, bool) {
-	fd := int(os.Stdin.Fd())
-	if !term.IsTerminal(fd) {
-		return nil, false
-	}
-
-	return func() (string, error) {
-		typed, err := term.ReadPassword(fd)
-
-		// The Return typed wasn't echoed either.
-		fmt.Fprintln(out)
-
-		return string(typed), err
-	}, true
-}
-
-// checkPassword asks for r's password when it has one, and returns an
-// error already shown when it isn't given: three wrong answers at a
-// terminal, a wrong GOVAX_PASSWORD, or neither a terminal nor the
-// variable. An account with no password logs in asked for nothing.
-func checkPassword(r uaf.Record, out io.Writer, realStdin bool) error {
-	if r.Password == "" {
-		return nil
-	}
-
-	refused := errors.New(authorizationFailure)
-
-	matches := func(typed string) bool {
-		ok, err := uaf.CheckPassword(r.Password, typed)
-
-		return err == nil && ok
-	}
-
-	if realStdin {
-		if read, ok := passwordInput(out); ok {
-			for range passwordTries {
-				fmt.Fprint(out, "Password: ")
-
-				typed, err := read()
-				if err != nil {
-					break
-				}
-
-				if matches(typed) {
-					return nil
-				}
-
-				fmt.Fprintln(out, authorizationFailure)
-			}
-
-			return vmserrors.InhibitMessage(refused)
+	for _, name := range []string{"SYSPRV", "SETPRV"} {
+		if bit, ok := uaf.PrivilegeBit(name); ok {
+			mask |= 1 << bit
 		}
 	}
 
-	typed, ok := os.LookupEnv(passwordVariable)
-	if !ok {
-		fmt.Fprintf(out, "%%GOVAX-F-PASSWORD, account %s has a password; standard input isn't a terminal, so set %s to it\n",
-			r.Username, passwordVariable)
-
-		return vmserrors.InhibitMessage(refused)
+	if r.Privileges&mask != 0 {
+		return nil
 	}
 
-	if !matches(typed) {
-		fmt.Fprintln(out, authorizationFailure)
-
-		return vmserrors.InhibitMessage(refused)
-	}
-
-	return nil
+	return fmt.Errorf("--multiuser needs a console account that can shut the system down: "+
+		"%s is authorized neither SYSPRV nor SETPRV (give --user such an account, or AUTHORIZE MODIFY %s/PRIVILEGES=SYSPRV)",
+		r.Username, r.Username)
 }
 
 // authorizationFile, when set, is the authorization file's path in place

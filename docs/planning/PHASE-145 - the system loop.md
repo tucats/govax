@@ -213,7 +213,7 @@ the host's ordinary mode and takes it back, still applies.
 
 `run` boots in this order: the authorization file and `checkLogin` (the
 password, asked at the terminal or taken from `GOVAX_PASSWORD`, before
-the machine exists); the queue file; `console.New` and `Init`; the system
+the machine exists; *no password since 2026-12-06, Phase 149's log*); the queue file; `console.New` and `Init`; the system
 volume, the grammars, `--mount`, and the default volume; the run limits;
 STARTUP.COM (INITIALIZE/VAX, INITIALIZE/MEMORY, the device records); the
 page file; `vax.startup.procedure`; the queue manager (not for a one-shot

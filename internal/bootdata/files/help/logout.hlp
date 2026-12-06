@@ -43,6 +43,19 @@
    out last, with no report.  LOGOUT/SHUTDOWN, the end of the console's
    input, and the host's SIGTERM or SIGHUP shut it down without asking.
 
+   At the console of a multiuser system, LOGOUT and LOGOUT/SHUTDOWN
+   need SYSPRV among the process's current privileges.  Without it no
+   question is asked, the session stays logged in, and LOGOUT says:
+
+     %VAX-E-SHUTPRIV, a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first
+
+   So an operator logged in to an account authorized SYSPRV, but not
+   given it by default, can't shut the system down by mistake.  An
+   account authorized SETPRV instead gives SET PROCESS/PRIVILEGES=
+   (SETPRV,SYSPRV).  govax won't start a multiuser system for a console
+   account authorized neither.  In single-user govax LOGOUT needs no
+   privilege.
+
 2 Qualifiers
 
 /BRIEF
@@ -80,6 +93,8 @@
    logged out:
 
      %VAX-E-NOTOPER, LOGOUT/SHUTDOWN is the operator's: give it at the console
+
+   At the console it needs SYSPRV, as LOGOUT does (see Description).
 
    In single-user govax it has no effect: LOGOUT ends govax as ever.
 

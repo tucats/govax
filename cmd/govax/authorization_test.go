@@ -266,10 +266,9 @@ func TestRun_loginProcedures(t *testing.T) {
 	}
 }
 
-// TestRun_password: an account with a password logs in only when it is
-// given: GOVAX_PASSWORD when standard input isn't a terminal, refused
-// with LOGINOUT's message when wrong, and a message saying what to do
-// when it isn't set. Its case doesn't matter, as on VMS.
+// TestRun_password: an account with a password logs in at the console
+// with nothing asked and nothing read, GOVAX_PASSWORD or not: a password
+// guards remote logins alone.
 func TestRun_password(t *testing.T) {
 	dir := t.TempDir()
 	withAuthorizationFile(t, filepath.Join(dir, "sysuaf.json"))
@@ -291,83 +290,38 @@ func TestRun_password(t *testing.T) {
 	}
 
 	withUser(t, "smith")
+	t.Setenv("GOVAX_PASSWORD", "wrong")
 
-	for _, tc := range []struct {
-		set, value, want string
-	}{
-		{"", "", "%GOVAX-F-PASSWORD, account SMITH has a password"},
-		{"set", "wrong", "User authorization failure"},
-	} {
-		if tc.set != "" {
-			t.Setenv(passwordVariable, tc.value)
-		}
-
-		var buf bytes.Buffer
-
-		err := run(nil, 0, 0, &buf, emptyStdin(), []string{"SHOW DEFAULT"})
-		if err == nil || !strings.Contains(buf.String(), tc.want) || reportFailure(&buf, err) != 1 {
-			t.Errorf("%q: %v\n%s", tc.value, err, buf.String())
-		}
-	}
-
-	t.Setenv(passwordVariable, "SECRET")
-
-	if out := oneShot(t, `WRITE SYS$OUTPUT F$GETJPI("","USERNAME")`); !strings.Contains(out, "SMITH") {
-		t.Errorf("with the password:\n%s", out)
+	out := oneShot(t, `WRITE SYS$OUTPUT F$GETJPI("","USERNAME")`)
+	if !strings.Contains(out, "SMITH") || strings.Contains(out, "Password") || strings.Contains(out, "authorization failure") {
+		t.Errorf("an account with a password:\n%s", out)
 	}
 }
 
-// TestCheckPassword_terminal: at a terminal govax asks three times, each
-// wrong answer LOGINOUT's message, and never looks at GOVAX_PASSWORD.
-func TestCheckPassword_terminal(t *testing.T) {
-	hash, err := uaf.HashPassword("SECRET")
-	if err != nil {
-		t.Fatal(err)
-	}
-
+// TestCheckConsoleAccount: a multiuser system's console account must be
+// authorized SYSPRV or SETPRV, either one, whatever it has by default.
+func TestCheckConsoleAccount(t *testing.T) {
 	r := uaf.DefaultRecord()
-	r.Username, r.Password = "SMITH", hash
+	r.Username = "SMITH"
 
-	t.Setenv(passwordVariable, "SECRET")
+	if err := checkConsoleAccount(r); err == nil || !strings.Contains(err.Error(), "SMITH is authorized neither SYSPRV nor SETPRV") {
+		t.Errorf("an account without SYSPRV or SETPRV: %v", err)
+	}
 
-	for _, tc := range []struct {
-		typed    []string
-		failures int
-		ok       bool
-	}{
-		{[]string{"secret"}, 0, true},
-		{[]string{"no", "nope", "secret"}, 2, true},
-		{[]string{"no", "nope", "never", "secret"}, 3, false},
-	} {
-		typed := tc.typed
-
-		saved := passwordInput
-		passwordInput = func(io.Writer) (passwordReader, bool) {
-			return func() (string, error) {
-				next := typed[0]
-				typed = typed[1:]
-
-				return next, nil
-			}, true
+	for _, names := range [][]string{{"SYSPRV"}, {"SETPRV"}, {"ALL"}} {
+		privs, err := uaf.ParsePrivileges(names)
+		if err != nil {
+			t.Fatal(err)
 		}
 
-		var buf bytes.Buffer
+		r.Privileges = privs
 
-		err := checkPassword(r, &buf, true)
-		passwordInput = saved
-
-		out := buf.String()
-		if (err == nil) != tc.ok || strings.Count(out, "User authorization failure") != tc.failures ||
-			strings.Count(out, "Password: ") != min(len(tc.typed), passwordTries) {
-			t.Errorf("%v: %v\n%s", tc.typed, err, out)
+		if err := checkConsoleAccount(r); err != nil {
+			t.Errorf("%v: %v", names, err)
 		}
 	}
 
-	// An account with no password is asked for nothing.
-	r.Password = ""
-
-	var buf bytes.Buffer
-	if err := checkPassword(r, &buf, true); err != nil || buf.Len() != 0 {
-		t.Errorf("no password: %v, %q", err, buf.String())
+	if err := checkConsoleAccount(uaf.SystemRecord()); err != nil {
+		t.Errorf("SYSTEM: %v", err)
 	}
 }

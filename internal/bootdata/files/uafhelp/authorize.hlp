@@ -162,9 +162,9 @@
 
    The account's password, which govax keeps only as an Argon2id hash.
    Case doesn't matter.  /NOPASSWORD removes it.  An account with a
-   password must give it at login (govax asks, or reads GOVAX_PASSWORD
-   when standard input isn't a terminal); one without logs in asked for
-   nothing.
+   password can log in over SSH to a multiuser system; one without
+   can't.  govax never asks for a password when it starts: whoever
+   runs it may use any account.
 
 /PBYTLM
 
@@ -442,9 +442,9 @@
 
    The account's password, which govax keeps only as an Argon2id hash.
    Case doesn't matter.  /NOPASSWORD removes it.  An account with a
-   password must give it at login (govax asks, or reads GOVAX_PASSWORD
-   when standard input isn't a terminal); one without logs in asked for
-   nothing.
+   password can log in over SSH to a multiuser system; one without
+   can't.  govax never asks for a password when it starts: whoever
+   runs it may use any account.
 
 /PBYTLM
 
@@ -685,9 +685,9 @@
 
    The account's password, which govax keeps only as an Argon2id hash.
    Case doesn't matter.  /NOPASSWORD removes it.  An account with a
-   password must give it at login (govax asks, or reads GOVAX_PASSWORD
-   when standard input isn't a terminal); one without logs in asked for
-   nothing.
+   password can log in over SSH to a multiuser system; one without
+   can't.  govax never asks for a password when it starts: whoever
+   runs it may use any account.
 
 /PBYTLM
 
@@ -1022,9 +1022,9 @@
 
    The account's password, which govax keeps only as an Argon2id hash.
    Case doesn't matter.  /NOPASSWORD removes it.  An account with a
-   password must give it at login (govax asks, or reads GOVAX_PASSWORD
-   when standard input isn't a terminal); one without logs in asked for
-   nothing.
+   password can log in over SSH to a multiuser system; one without
+   can't.  govax never asks for a password when it starts: whoever
+   runs it may use any account.
 
 /PBYTLM
 

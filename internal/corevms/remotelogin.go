@@ -77,7 +77,7 @@ func CheckRemoteLogin(f *uaf.File, username, password string) RemoteCheck {
 		return RemoteRefused
 	}
 
-	if r.Password == "" || r.Flags&uaf.FlagAUTOLOGIN != 0 {
+	if !remoteAccount(r) {
 		_, _ = uaf.CheckPassword(decoy(), password)
 
 		return RemoteRefused
@@ -93,4 +93,25 @@ func CheckRemoteLogin(f *uaf.File, username, password string) RemoteCheck {
 	}
 
 	return RemoteOK
+}
+
+// remoteAccount reports whether r, an account LoginRecord lets log in,
+// may log in remotely given its password: it must have one, and not be
+// AUTOLOGIN (see above).
+func remoteAccount(r uaf.Record) bool {
+	return r.Password != "" && r.Flags&uaf.FlagAUTOLOGIN == 0
+}
+
+// RemoteLoginPossible reports whether any account in f could log in
+// remotely, given its password. A multiuser system whose file has none
+// can't be reached from the network until an account is given a
+// password, which its startup says (the author's request, 2026-12-06).
+func RemoteLoginPossible(f *uaf.File) bool {
+	for _, a := range f.Accounts {
+		if r, err := LoginRecord(f, a.Username); err == nil && remoteAccount(r) {
+			return true
+		}
+	}
+
+	return false
 }

@@ -56,6 +56,13 @@ func listenAddress(host string, port int) string {
 	return net.JoinHostPort(host, strconv.Itoa(port))
 }
 
+// noRemoteWarning is the listener's warning, after where it listens,
+// that no account may log in over SSH: none that may log in has a
+// password (corevms's RemoteLoginPossible). A new authorization file's
+// accounts have none, so a first multiuser system says so (the author's
+// request, 2026-12-06).
+const noRemoteWarning = "%GOVAX-W-NOREMOTE, no remote logins are permitted until remote accounts have passwords"
+
 // listener is a running SSH listener.
 type listener struct {
 	srv  *sshline.Server
@@ -107,6 +114,10 @@ func startListener(sys *corevms.System, address string, out io.Writer, event fun
 
 	fmt.Fprintf(out, "%%GOVAX-I-LISTENING, listening for SSH logins at %s\n", l.Addr())
 	fmt.Fprintf(out, "-GOVAX-I-HOSTKEY, host key %s\n", key.Fingerprint)
+
+	if f, err := uaf.Load(sys.AuthorizationFile()); err == nil && !corevms.RemoteLoginPossible(f) {
+		_, _ = io.WriteString(out, noRemoteWarning+"\n")
+	}
 
 	ls := &listener{srv: srv, done: make(chan struct{})}
 

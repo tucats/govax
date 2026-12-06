@@ -19,6 +19,7 @@ var commandRules = map[string]*PrivilegeRule{
 	"HOST_FILE":            ruleHostFile,
 	"F$CONFIG":             ruleFConfig,
 	"SET PROMPT/PERMANENT": rulePermanentPrompt,
+	"SHUTDOWN":             ruleShutdown,
 }
 
 // CommandPrivilege is the gate for one of govax's own DCL commands (a

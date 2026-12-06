@@ -153,18 +153,24 @@ func TestProcessS0Pages(t *testing.T) {
 }
 
 // TestConsoleLogoutShutdown is LOGOUT/SHUTDOWN, govax's own: refused in
-// a user's session, which stays logged in; at the console, the shutdown
+// a user's session, which stays logged in; at the console, refused while
+// the operator's process hasn't SYSPRV enabled, LOGOUT as well as
+// LOGOUT/SHUTDOWN, with no question asked, and once it has, the shutdown
 // with no question, the console saying so. While the sessions last each
 // terminal's owner is its process and its UIC, OPA0's the operator's
-// (ALICE, here) as VMS shows it, and SHOW DEVICE TT shows the session's
-// own terminal alone; after the shutdown OPA0's owner UIC is SYSTEM's
-// again.
+// (ALICE, here, authorized SYSPRV but not given it by default) as VMS
+// shows it, and SHOW DEVICE TT shows the session's own terminal alone;
+// after the shutdown OPA0's owner UIC is SYSTEM's again.
 func TestConsoleLogoutShutdown(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
 
-	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
+	sysprv, _ := corevms.PrivilegeMask("SYSPRV")
+	oper := alice
+	oper.Privileges = sysprv
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{oper, bob}})
 
 	op, err := s.LoginConsole("ALICE")
 	if err != nil {
@@ -179,6 +185,7 @@ func TestConsoleLogoutShutdown(t *testing.T) {
 	user.Type("SHOW DEVICE/FULL TT", "LOGOUT/SHUTDOWN", `WRITE SYS$OUTPUT "STILL HERE"`)
 	op.Type("SHOW DEVICE/FULL TT")
 	op.TypeWhen(func() bool { return strings.Contains(user.Transcript(), "\nSTILL HERE\n") }, "LOGOUT/SHUTDOWN")
+	op.Type("LOGOUT", `WRITE SYS$OUTPUT "OPERATOR HERE ", $STATUS`, "SET PROCESS/PRIVILEGES=SYSPRV", "LOGOUT/SHUTDOWN")
 
 	if err := s.Run(); err != nil {
 		t.Fatalf("%v\n%s\n%s", err, op.Transcript(), user.Transcript())
@@ -196,7 +203,10 @@ func TestConsoleLogoutShutdown(t *testing.T) {
 
 	for _, want := range []string{
 		"Terminal OPA0:,", `"ALICE"`, "[ALICE]",
-		"$ LOGOUT/SHUTDOWN\nShutting down VMS and logging out 2 users.\n",
+		"$ LOGOUT/SHUTDOWN\n%VAX-E-SHUTPRIV, a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first\n" +
+			"$ LOGOUT\n%VAX-E-SHUTPRIV,",
+		"\nOPERATOR HERE %X",
+		"$ SET PROCESS/PRIVILEGES=SYSPRV\n$ LOGOUT/SHUTDOWN\nShutting down VMS and logging out 2 users.\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the console's transcript has no %q:\n%s", want, got)

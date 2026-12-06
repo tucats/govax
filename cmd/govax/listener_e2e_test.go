@@ -43,6 +43,7 @@ func TestMultiuserListens(t *testing.T) {
 	g.expect("ssh_host_ed25519_key")
 	g.expect("%GOVAX-I-LISTENING, listening for SSH logins at " + address)
 	g.expect("-GOVAX-I-HOSTKEY, host key SHA256:")
+	g.expect(noRemoteWarning) // a new authorization file's accounts have no passwords
 	g.expect("$ ")
 
 	conn, err := net.DialTimeout("tcp", address, 5*time.Second)

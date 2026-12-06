@@ -63,6 +63,7 @@ func TestHeadless(t *testing.T) {
 	}
 
 	expect("%GOVAX-I-LISTENING, listening for SSH logins at " + address)
+	expect(noRemoteWarning) // a new authorization file's accounts have no passwords
 	expect("the system is up, with no console")
 
 	conn, err := net.DialTimeout("tcp", address, 5*time.Second)

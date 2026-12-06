@@ -19,10 +19,9 @@
         STARTUP.COM, it runs as SYSTEM, with every privilege.
      6. Logs process 1 in as its account: SYSTEM, or the account the
         --user option names, whose UIC, privileges, and quotas it takes
-        from here on.  An account with a password must give it: govax
-        asks at a terminal, and otherwise reads the GOVAX_PASSWORD
-        environment variable.  The home directory becomes SYS$LOGIN and
-        the default directory.
+        from here on.  No password is asked, even if the account has
+        one.  The home directory becomes SYS$LOGIN and the default
+        directory.
      7. In a session (not for a command on govax's command line), runs
         the login procedures: SYS$SYLOGIN (SYS$MANAGER:SYLOGIN.COM),
         then the account's LGICMD, or SYS$LOGIN:LOGIN.COM when it has
