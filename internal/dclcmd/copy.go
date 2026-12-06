@@ -484,7 +484,7 @@ func (c *Context) copyFailure(err error, sourceText string) error {
 
 	var notMounted *rms.NotMountedError
 	if errors.As(err, &notMounted) {
-		return vmserrors.Wrap(vmserrors.SS_DEVNOTMOUNT, err, notMounted.Device)
+		return notMountedFailure(err, notMounted)
 	}
 
 	// An input that isn't there is SEARCHFAIL with the name expanded,

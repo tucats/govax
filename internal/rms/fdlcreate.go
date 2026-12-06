@@ -347,7 +347,7 @@ func (s *Session) fdlProtection(ctx *Context, b *fdlBlocks, file *fdl.Section, n
 			return
 		}
 
-		vol, ok := s.Mounts.Lookup(names[0].spec().Device)
+		vol, ok := s.lookupVolume(names[0].spec().Device)
 		if !ok {
 			return
 		}

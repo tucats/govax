@@ -25,9 +25,20 @@ import (
 // comment for the full reasoning.
 type NotMountedError struct {
 	Device string
+
+	// Refused is 0 when nothing is mounted on Device, or the status that
+	// keeps the session's process off the volume mounted there
+	// (Session.VolumeReach): SS$_DEVALLOC for another job's private
+	// volume, SS$_DEVNOTMOUNT for a group or shared volume not mounted
+	// for it.
+	Refused uint32
 }
 
 func (e *NotMountedError) Error() string {
+	if e.Refused != 0 {
+		return fmt.Sprintf("rms: %s: not mounted for this process", e.Device)
+	}
+
 	return fmt.Sprintf("rms: %s: not mounted", e.Device)
 }
 
@@ -112,6 +123,15 @@ type Session struct {
 	// vax.sysprv.host is on and the process doesn't hold SYSPRV. nil
 	// allows every access, as before the key existed. Locate asks it.
 	HostAccess func() bool
+
+	// VolumeReach, if set, says whether the session's process may reach
+	// the volume mounted on a device (docs/planning/PHASE-148 - volumes
+	// among users.md, Decision 4): 0, or the status that refuses it,
+	// SS$_DEVALLOC or SS$_DEVNOTMOUNT. corevms sets it with Credentials
+	// (UseSession), to Environment.VolumeReach. nil reaches every volume,
+	// as before volumes had owners. Every lookup of a volume asks it
+	// (reach.go).
+	VolumeReach func(device string) uint32
 
 	// yield is a long DCL command's yield point while the command runs
 	// (Yielding; yield.go), nil otherwise.
@@ -415,9 +435,9 @@ func (s *Session) resolveVolume(specText string) (*volume.Volume, filespec.Spec,
 
 // mounted returns r's mounted volume, or a *NotMountedError.
 func (s *Session) mounted(r resolvedSpec) (*volume.Volume, filespec.Spec, error) {
-	vol, ok := s.Mounts.Lookup(r.Spec.Device)
+	vol, ok := s.lookupVolume(r.Spec.Device)
 	if !ok {
-		return nil, filespec.Spec{}, &NotMountedError{Device: r.Spec.Device}
+		return nil, filespec.Spec{}, s.notMounted(r.Spec.Device)
 	}
 
 	return vol, r.Spec, nil

@@ -187,9 +187,9 @@ func (ctx *Context) parseInto(fab, nam uint32) (sts, stv uint32, err error) {
 // oracle's PARSE case 4, SEARCH case 9), and when there's none, zero. On
 // failure it returns the status and STV to report.
 func (ctx *Context) checkParsed(p parsedName) (did ondisk.Fid, sts, stv uint32) {
-	vol, ok := ctx.Mounts.Lookup(p.Lookup)
+	vol, ok := ctx.lookupVolume(p.Lookup)
 	if !ok {
-		return did, rmsDeviceError, ssNoSuchDevice
+		return did, ctx.refusedStatus(rmsDeviceError), ctx.refusedSTV(ssNoSuchDevice)
 	}
 
 	if p.FNB&fnbWildDir != 0 {

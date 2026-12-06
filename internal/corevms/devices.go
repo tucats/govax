@@ -93,7 +93,10 @@ func serviceSysAssign(env *Environment, argv []uint32) (uint32, error) {
 		return ssNoSuchDev, nil // VMS 7.1's for XYZ7: (testdata/lib55)
 	}
 
-	if dp.Allocated() && dp.PID != env.Process.PID {
+	// A device allocated to another process is refused, unless env is a
+	// subprocess of that process, at any depth (the Internals book,
+	// section 18.1.1.1, step 1).
+	if dp.Allocated() && !env.InTreeOf(dp.PID) {
 		return ssDevAlloc, nil
 	}
 

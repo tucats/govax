@@ -359,9 +359,9 @@ func SysCreate(ctx *Context, argv []uint32) (uint32, error) {
 func createOnVolume(ctx *Context, fabAddr uint32, fac byte, p parsedName, cif bool, who creator) (ifi uint16, found foundFile, opened bool, plan *indexedPlan, failStatus, failSTV uint32, err error) {
 	spec := p.spec()
 
-	vol, ok := ctx.Mounts.Lookup(spec.Device)
+	vol, ok := ctx.lookupVolume(spec.Device)
 	if !ok {
-		return 0, found, false, nil, rmsDeviceNotReady, 0, nil
+		return 0, found, false, nil, ctx.refusedStatus(rmsDeviceNotReady), 0, nil
 	}
 
 	// The device's block size is the FAB's once the device is found,

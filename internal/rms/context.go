@@ -32,6 +32,11 @@ type Context struct {
 	// an access (access.go's denied), whose STV is SS$_NOPRIV.
 	noPrivilege bool
 
+	// unreachable is the status that kept the process off the volume of
+	// the last lookupVolume (reach.go), 0 if none did: the STV of the
+	// service's failure.
+	unreachable uint32
+
 	// Mem/CPU are how a handler reads and writes VAX memory directly —
 	// FAB/RAB fields, file-specification strings, and record buffers all
 	// live in emulated VAX memory, addressed exactly the same way every

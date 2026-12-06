@@ -497,9 +497,9 @@ func (ctx *Context) searchPlain(nam, wcc uint32) (sts, stv uint32, err error) {
 
 	p := names[0]
 
-	vol, ok := ctx.Mounts.Lookup(p.Lookup)
+	vol, ok := ctx.lookupVolume(p.Lookup)
 	if !ok {
-		return rmsDeviceError, ssNoSuchDevice, nil
+		return ctx.refusedStatus(rmsDeviceError), ctx.refusedSTV(ssNoSuchDevice), nil
 	}
 
 	did, err := ctx.loadFid(nam + namDID)
@@ -641,7 +641,7 @@ func (ctx *Context) searchContext(nam uint32, st *searchState) (sts, stv uint32,
 		p := st.Names[st.Elem]
 
 		if st.Dirs == nil {
-			vol, ok := ctx.Mounts.Lookup(p.Lookup)
+			vol, ok := ctx.lookupVolume(p.Lookup)
 			if ok {
 				st.Dirs = searchDirs(ctx.Identity(), vol, p)
 
@@ -840,7 +840,7 @@ func (ctx *Context) endAtTop(nam uint32, p parsedName, top []string, st *searchS
 		return err
 	}
 
-	if vol, ok := ctx.Mounts.Lookup(p.Lookup); ok {
+	if vol, ok := ctx.lookupVolume(p.Lookup); ok {
 		path := append(p.RootSpec.names(), dirSpec{Elems: top}.names()...)
 		if d, err := filespec.ResolveDirectory(vol, path); err == nil {
 			if err := ctx.storeFid(nam+namDID, d.Header.Fid); err != nil {
@@ -946,7 +946,7 @@ func (ctx *Context) nextDir(st *searchState, p parsedName) {
 	st.Visited[cur] = true
 	st.Dir++
 
-	if vol, ok := ctx.Mounts.Lookup(p.Lookup); ok {
+	if vol, ok := ctx.lookupVolume(p.Lookup); ok {
 		fresh := searchDirs(ctx.Identity(), vol, p)
 
 		for i, d := range fresh {

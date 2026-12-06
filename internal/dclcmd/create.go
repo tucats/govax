@@ -199,6 +199,10 @@ func (c *Context) createDirectoryStatus(err error) uint32 {
 	case errors.Is(err, rms.ErrNoPrivilege):
 		return ssNOPRIV
 	case errors.As(err, &notMounted):
+		if notMounted.Refused != 0 {
+			return notMounted.Refused
+		}
+
 		if _, known := c.Devices.Find(notMounted.Device); known {
 			return ssDEVNOTMOUNT
 		}

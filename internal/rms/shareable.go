@@ -298,7 +298,7 @@ func (s *Session) findFile(name, defaultSpec string) (FileLocation, string, stri
 // findVersion is the file p (spec, for the volume layer) names, if it's
 // there: its location, and true.
 func (s *Session) findVersion(p parsedName, spec filespec.Spec) (FileLocation, bool) {
-	vol, ok := s.Mounts.Lookup(spec.Device)
+	vol, ok := s.lookupVolume(spec.Device)
 	if !ok {
 		return FileLocation{}, false
 	}

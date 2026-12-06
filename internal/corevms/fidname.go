@@ -64,6 +64,10 @@ func (env *Environment) FileSpecByID(name string, fid rms.FileID, did *rms.FileI
 		return FileName{}, false, acpStatus(rms.ErrACPNotMounted)
 	}
 
+	if st := env.VolumeReach(d.Name); st != 0 {
+		return FileName{}, false, st
+	}
+
 	prefix := "DISK$" + strings.TrimSpace(label) + ":"
 
 	spec, broken, err := env.Mounts.ACPFileSpec(d.Name, fid, did)

@@ -402,7 +402,7 @@ func (s *Session) checkMounted(text string) error {
 	}
 
 	for _, r := range specs {
-		if _, ok := s.Mounts.Lookup(r.Spec.Device); ok {
+		if _, ok := s.lookupVolume(r.Spec.Device); ok {
 			return nil
 		}
 	}
@@ -411,5 +411,5 @@ func (s *Session) checkMounted(text string) error {
 		return fmt.Errorf("rms: %s: no device given, and no default device", text)
 	}
 
-	return &NotMountedError{Device: specs[0].Spec.Device}
+	return s.notMounted(specs[0].Spec.Device)
 }

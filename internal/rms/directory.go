@@ -254,7 +254,7 @@ func (s *Session) DirectoryMissing(specText string) *DCLFileError {
 
 	full := names[0].spec()
 
-	vol, ok := s.Mounts.Lookup(full.Device)
+	vol, ok := s.lookupVolume(full.Device)
 	if !ok || full.Recursive || strings.ContainsAny(strings.Join(full.Dirs, "."), "*%") {
 		return nil
 	}

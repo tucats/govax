@@ -94,7 +94,7 @@ func (c *Context) PurgeSelected(specText string, keep uint16, log bool, sel Sele
 
 		var notMounted *rms.NotMountedError
 		if errors.As(err, &notMounted) {
-			return vmserrors.Wrap(vmserrors.SS_DEVNOTMOUNT, err, notMounted.Device)
+			return notMountedFailure(err, notMounted)
 		}
 
 		var badLimit *rms.InvalidLimitError

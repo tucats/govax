@@ -1,7 +1,7 @@
 # Phase 148 — Multiuser: volumes and devices among users
 
-**Status:** planned 2026-12-05. Subtasks 1 to 3 done 2026-12-06;
-subtask 4 next.
+**Status:** planned 2026-12-05. Subtasks 1 to 4 done 2026-12-06;
+subtask 5 next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -468,7 +468,7 @@ decision n. Each is one commit, tested, with the docs that it touches.
    `multitest`. (done 2026-12-06)
 4. **Who reaches a volume** (D.4). `VolumeReach`, the `Session`
    helper and its check, the ACP functions, and `$ASSIGN`'s subprocess
-   exception.
+   exception. (done 2026-12-06)
 5. **The label's logical name by kind** (D.5).
 6. **DISMOUNT and shared counts** (D.6).
 7. **The end of a job** (D.7): logout, hang-up, STOP, and the idle
@@ -520,10 +520,10 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done (2026-12-06). MOUNT makes each kind of
-volume and allocates a private volume's device, but nothing yet keeps
-other users off a volume they can name. Next: subtask 4, who reaches a
-volume.
+Subtasks 1 to 4 are done (2026-12-06). MOUNT makes each kind of
+volume, allocates a private volume's device, and only the processes a
+volume is mounted for reach it. Its logical name still goes in the
+system table. Next: subtask 5, the label's logical name by kind.
 
 ## Progress log
 
@@ -594,3 +594,27 @@ volume.
   the operator, a subprocess's private mount, and a single-user
   session's default and `/NOSHARE`). The unconfirmed rules are in
   DEVIATIONS.md's Phase 148 entry.
+- **2026-12-06** — Subtask 4 done. `Environment.VolumeReach`
+  (`corevms/volumes.go`) is the rule: 0, `SS$_DEVALLOC` for another
+  job's private volume (outside its owner's process tree), or
+  `SS$_DEVNOTMOUNT` for a group volume of another group or a shared
+  volume the caller's job hasn't mounted. `UseSession` gives it to the
+  process's `rms.Session` as `VolumeReach`. In `rms`, every lookup of a
+  volume for a process is `lookupVolume` (`reach.go`), `Session`'s or
+  `Context`'s, which finds a refused volume not mounted: a Session's
+  `NotMountedError` carries the refusal (`Refused`), and dclcmd's
+  `notMountedFailure` shows `%SYSTEM-W-DEVALLOC` (a warning, as $SSDEF
+  has it; subtask 3's severe was corrected) or `%SYSTEM-F-DEVNOTMOUNT`.
+  An RMS service's status is `RMS$_DEV` with STV `SS$_DEVALLOC`, or
+  `RMS$_DNR` with STV `SS$_DEVNOTMOUNT` (`refusedStatus`,
+  `refusedSTV`, `failureSTV`). `TestNoUncheckedVolumes` holds every
+  `Mounts.Lookup` in `rms` to `lookupVolume`, but for
+  `DefaultOnVolume` (a host-or-volume decision). The disk driver's
+  functions but IO$_DEACCESS ask the rule (`reachable`), as does
+  LIB$FID_TO_NAME's lookup; `$ASSIGN` lets a subprocess, at any depth,
+  assign a device its ancestor allocated. DCL's OPEN of a refused
+  volume shows the bare status, as it does for an unmounted device.
+  Tests: `TestVolumeReach` in `internal/multitest/mount_test.go`
+  (DIRECTORY, OPEN, `$ASSIGN`, and `$OPEN`'s status and STV, by the
+  owner, a subprocess, and another user, of private, shared, and group
+  volumes).

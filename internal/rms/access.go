@@ -236,7 +236,8 @@ func (ctx *Context) denied() uint32 {
 
 // failureSTV is the STV a service reports with the failure sts: stvFor's,
 // SS$_NOPRIV for a refusal denied noted, nothing for RMS$_FLK from another
-// RMS opener's sharing.
+// RMS opener's sharing, and the refusal's status for a volume the process
+// may not reach (lookupVolume).
 func (ctx *Context) failureSTV(sts uint32) uint32 {
 	stv := stvFor(sts)
 
@@ -250,6 +251,11 @@ func (ctx *Context) failureSTV(sts uint32) uint32 {
 		if sts == rmsPrivilegeViolation {
 			stv = ssNoPriv
 		}
+	}
+
+	// A volume the process may not reach (reach.go).
+	if ctx.unreachable != 0 && (sts == rmsDeviceError || sts == rmsDeviceNotReady) {
+		stv, ctx.unreachable = ctx.unreachable, 0
 	}
 
 	return stv

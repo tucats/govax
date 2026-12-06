@@ -75,7 +75,7 @@ func (ctx *Context) deleteAtClose(h *FileHandle, fop uint32) error {
 		return nil
 	}
 
-	vol, ok := ctx.Mounts.Lookup(h.Found.Device)
+	vol, ok := ctx.lookupVolume(h.Found.Device)
 	if !ok {
 		return nil
 	}

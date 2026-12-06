@@ -256,7 +256,7 @@ func (s *Session) expandRenameInput(input string, sticky *defaultName) ([]resolv
 // RMS$_FNF, which is also the status when sel selects none of the files
 // found, leftOut then set.
 func searchRenameElement(s *Session, r resolvedSpec, sel FileSelection) (matches []filespec.Match, sts uint32, leftOut bool) {
-	vol, ok := s.Mounts.Lookup(r.Spec.Device)
+	vol, ok := s.lookupVolume(r.Spec.Device)
 	if !ok {
 		return nil, rmsDeviceNotReady, false
 	}
@@ -427,7 +427,7 @@ func (s *Session) RenameTarget(old, output, inputVersion string, newVersion bool
 		return name, sts, 0
 	}
 
-	if vol, ok := s.Mounts.Lookup(target.Device); ok {
+	if vol, ok := s.lookupVolume(target.Device); ok {
 		if _, err := filespec.ResolveDirectory(vol, target.Dirs); err != nil {
 			return name, rmsDirNotFound, ssNoSuchFile
 		}
@@ -464,7 +464,7 @@ func (s *Session) nextVersion(ctx *Context, target filespec.Spec) uint16 {
 		return 1
 	}
 
-	vol, ok := s.Mounts.Lookup(specs[0].Spec.Device)
+	vol, ok := s.lookupVolume(specs[0].Spec.Device)
 	if !ok {
 		return 1
 	}

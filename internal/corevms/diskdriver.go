@@ -52,19 +52,38 @@ import (
 // device must be mounted (the console's MOUNT command). Every request
 // completes during the call.
 
-// The disk driver's function table.
+// The disk driver's function table. Each function is first refused, in
+// the I/O status block, to a process that may not reach the volume on the
+// channel's device (reachable).
 var diskFunctions = map[uint32]ioFunc{
-	ioCode("IO$_ACCESS"):    diskAccess,
-	ioCode("IO$_CREATE"):    diskCreate,
-	ioCode("IO$_DELETE"):    diskDelete,
-	ioCode("IO$_READLBLK"):  diskReadLogical,
-	ioCode("IO$_WRITELBLK"): diskWriteLogical,
-	ioCode("IO$_READPBLK"):  diskReadPhysical,
-	ioCode("IO$_WRITEPBLK"): diskWritePhysical,
+	ioCode("IO$_ACCESS"):    reachable(diskAccess),
+	ioCode("IO$_CREATE"):    reachable(diskCreate),
+	ioCode("IO$_DELETE"):    reachable(diskDelete),
+	ioCode("IO$_READLBLK"):  reachable(diskReadLogical),
+	ioCode("IO$_WRITELBLK"): reachable(diskWriteLogical),
+	ioCode("IO$_READPBLK"):  reachable(diskReadPhysical),
+	ioCode("IO$_WRITEPBLK"): reachable(diskWritePhysical),
 	ioCode("IO$_DEACCESS"):  diskDeaccess,
-	ioCode("IO$_MODIFY"):    diskModify,
-	ioCode("IO$_READVBLK"):  diskReadVirtual,
-	ioCode("IO$_WRITEVBLK"): diskWriteVirtual,
+	ioCode("IO$_MODIFY"):    reachable(diskModify),
+	ioCode("IO$_READVBLK"):  reachable(diskReadVirtual),
+	ioCode("IO$_WRITEVBLK"): reachable(diskWriteVirtual),
+}
+
+// reachable is fn, refused when the process may not reach the volume
+// mounted on the channel's device (Environment.VolumeReach; Phase 148,
+// Decision 4): another job's private volume, or a group or shared volume
+// not mounted for it. A private volume's channel was already refused by
+// $ASSIGN, its device being allocated; a group's or shared one's is
+// refused here. IO$_DEACCESS isn't refused, so that a file accessed may
+// always be let go.
+func reachable(fn ioFunc) ioFunc {
+	return func(env *Environment, req *ioRequest) (ioStatus, uint32) {
+		if st := env.VolumeReach(diskDevice(req)); st != 0 {
+			return ioStatus{status: st}, 0
+		}
+
+		return fn(env, req)
+	}
 }
 
 var (

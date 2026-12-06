@@ -102,9 +102,9 @@ func eraseOnVolume(ctx *Context, p parsedName) (foundFile, uint32, error) {
 
 	spec := p.spec()
 
-	vol, ok := ctx.Mounts.Lookup(spec.Device)
+	vol, ok := ctx.lookupVolume(spec.Device)
 	if !ok {
-		return found, rmsFileNotFound, nil
+		return found, ctx.refusedStatus(rmsFileNotFound), nil
 	}
 
 	if !ctx.Mounts.Writable(spec.Device) {

@@ -253,7 +253,7 @@ func renameSpecs(ctx *Context, oldSpecs, newSpecs []resolvedSpec) (r renameDone,
 	// Step 5: the same device. Two device names mounted to one volume
 	// are the same device; anything else -- including a new device that
 	// isn't mounted at all -- isn't.
-	newSide.vol, _ = ctx.Mounts.Lookup(newSide.spec.Device)
+	newSide.vol, _ = ctx.lookupVolume(newSide.spec.Device)
 	if newSide.vol != oldSide.vol {
 		// No status value (VMS 7.1: testdata/lib58's RF other device).
 		return r, rmsDeviceError, 0
@@ -348,9 +348,9 @@ func findRenameSource(ctx *Context, specs []resolvedSpec) (renameSide, *volume.D
 			return renameSide{}, nil, 0, rmsInvalidVersion
 		}
 
-		vol, ok := ctx.Mounts.Lookup(r.Spec.Device)
+		vol, ok := ctx.lookupVolume(r.Spec.Device)
 		if !ok {
-			sts = rmsDeviceNotReady
+			sts = ctx.refusedStatus(rmsDeviceNotReady)
 
 			continue
 		}

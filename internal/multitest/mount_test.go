@@ -15,7 +15,7 @@ import (
 // among users.md, Decision 3).
 const (
 	mountNoPriv   = "%SYSTEM-F-NOPRIV, insufficient privilege or object protection violation"
-	mountDevAlloc = "%SYSTEM-F-DEVALLOC, device already allocated to another user"
+	mountDevAlloc = "%SYSTEM-W-DEVALLOC, device already allocated to another user"
 	mountDevMount = "%SYSTEM-F-DEVMOUNT, Device MDA2 already mounted"
 	mountConflict = "%DCL-E-BADQUALIFIERCOMBO, Invalid combination of qualifiers SYSTEM and SHARE"
 	mountBadLabel = "%MOUNT-F-INCVOLLABEL, incorrect volume label"
@@ -265,5 +265,117 @@ func TestMountSingleUser(t *testing.T) {
 		// The console's own MOUNT (process 1, with SYSNAM) still makes a
 		// system volume; MDA2 isn't a RAM disk, so it says so.
 		t.Errorf("console MOUNT MDA2: %q", out)
+	}
+}
+
+// TestVolumeReach: who reaches each kind of volume (Decision 4). The
+// owner of a private volume, and a subprocess of the owner, reach it;
+// another user gets SS$_DEVALLOC from DIRECTORY, DCL's OPEN, and a
+// program's $ASSIGN. A shared volume is reached by a job that mounted it,
+// and a group volume by the group's processes; to another,
+// either is SS$_DEVNOTMOUNT. F$GETDVI reports any device.
+func TestVolumeReach(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice, bob}})
+	defineRAMDisks(t, s, 3)
+
+	// A program that assigns a channel to MDA1 and exits with $ASSIGN's
+	// status.
+	for _, home := range []string{"ALICE", "BOB"} {
+		s.WriteFile("DUA1:["+home+"]ASG.MAR",
+			"        .TITLE  ASG",
+			"DEV:    .ASCID  /MDA1:/",
+			"CHAN:   .WORD   0",
+			"        .ENTRY  START,^M<>",
+			"        $ASSIGN_S DEVNAM=DEV,CHAN=CHAN",
+			"        RET",
+			"        .END    START")
+	}
+
+	// A program that opens a file on MDA1 or MDA2 and exits with $OPEN's
+	// status, or the FAB's STV.
+	for name, exit := range map[string]string{"OPN": "MOVL    FAB+FAB$L_STS,R0", "STV": "MOVL    FAB+FAB$L_STV,R0"} {
+		for unit, file := range map[string]string{"1": "DATA.DIR", "2": "DATA.DIR"} {
+			s.WriteFile("DUA1:[BOB]"+name+unit+".MAR",
+				"        .TITLE  "+name+unit,
+				"        $FABDEF",
+				"FAB:    $FAB    FNM=<MDA"+unit+":[000000]"+file+">",
+				"        .ENTRY  START,^M<>",
+				"        $OPEN   FAB=FAB",
+				"        "+exit,
+				"        BISL2   #^X10000000,R0",
+				"        RET",
+				"        .END    START")
+		}
+	}
+
+	// The operator's group volume: group 1's, SYSTEM's, not the users'.
+	if out := s.Dispatch("MOUNT/GROUP MDA3: GRP"); strings.Contains(out, "-F-") || strings.Contains(out, "-E-") {
+		t.Fatalf("MOUNT/GROUP: %s", out)
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MOUNT MDA1: APRIV", "CREATE/DIRECTORY MDA1:[DATA]", "MOUNT/SHARE MDA2: SHR",
+		"CREATE/DIRECTORY MDA2:[DATA]",
+		"MACRO ASG", "LINK ASG", "RUN ASG", `WRITE SYS$OUTPUT "OWNER ", $STATUS`,
+		`SPAWN DIRECTORY MDA1:[000000]DATA.DIR`,
+		`SPAWN RUN ASG`, `WRITE SYS$OUTPUT "SUB ", $STATUS`,
+		"DIRECTORY MDA3:[000000]")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	wantAfter(t, "ALICE", a.Transcript(),
+		[2]string{"MOUNT MDA1: APRIV", ""},
+		[2]string{"CREATE/DIRECTORY MDA1:[DATA]", ""},
+		[2]string{`WRITE SYS$OUTPUT "OWNER ", $STATUS`, "OWNER %X00000001"},
+		[2]string{"SPAWN DIRECTORY MDA1:[000000]DATA.DIR", "DATA.DIR;1"},
+		[2]string{`WRITE SYS$OUTPUT "SUB ", $STATUS`, "SUB %X00000001"},
+		[2]string{"DIRECTORY MDA3:[000000]", "%SYSTEM-F-DEVNOTMOUNT"})
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b.Type("DIRECTORY MDA1:[000000]", "OPEN/READ F MDA1:[000000]DATA.DIR",
+		"MACRO ASG", "LINK ASG", "RUN ASG", `WRITE SYS$OUTPUT "OTHER ", $STATUS`,
+		"DIRECTORY MDA2:[000000]",
+		"MACRO OPN1", "LINK OPN1", "MACRO STV1", "LINK STV1", "MACRO OPN2", "LINK OPN2", "MACRO STV2", "LINK STV2",
+		"RUN OPN1", `WRITE SYS$OUTPUT "STS1 ", $STATUS`, "RUN STV1", `WRITE SYS$OUTPUT "STV1 ", $STATUS`,
+		"RUN OPN2", `WRITE SYS$OUTPUT "STS2 ", $STATUS`, "RUN STV2", `WRITE SYS$OUTPUT "STV2 ", $STATUS`,
+		`WRITE SYS$OUTPUT F$GETDVI("MDA1","MNT")`,
+		"MOUNT/SHARE MDA2: SHR", "DIRECTORY MDA2:[000000]")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, b.Transcript())
+	}
+
+	wantAfter(t, "BOB", b.Transcript(),
+		[2]string{"DIRECTORY MDA1:[000000]", "%SYSTEM-W-DEVALLOC, device already allocated to another user"},
+		[2]string{"OPEN/READ F MDA1:[000000]DATA.DIR", "%SYSTEM-W-DEVALLOC, device already allocated to another user"},
+		[2]string{`WRITE SYS$OUTPUT "OTHER ", $STATUS`, "OTHER %X00000840"},
+		[2]string{"DIRECTORY MDA2:[000000]", "%SYSTEM-F-DEVNOTMOUNT"},
+		// RMS$_DEV with SS$_DEVALLOC, RMS$_DNR with SS$_DEVNOTMOUNT, each
+		// with STS$M_INHIB_MSG set by the program.
+		[2]string{`WRITE SYS$OUTPUT "STS1 ", $STATUS`, "STS1 %X100184C4"},
+		[2]string{`WRITE SYS$OUTPUT "STV1 ", $STATUS`, "STV1 %X10000840"},
+		[2]string{`WRITE SYS$OUTPUT "STS2 ", $STATUS`, "STS2 %X10018272"},
+		[2]string{`WRITE SYS$OUTPUT "STV2 ", $STATUS`, "STV2 %X1000007C"},
+		[2]string{`WRITE SYS$OUTPUT F$GETDVI("MDA1","MNT")`, "TRUE"},
+		[2]string{"MOUNT/SHARE MDA2: SHR", ""})
+
+	// After joining, the shared volume's directory lists.
+	got := b.Transcript()
+	if i := strings.LastIndex(got, "$ DIRECTORY MDA2:[000000]\n"); i < 0 || !strings.Contains(got[i:], "DATA.DIR;1") {
+		t.Errorf("BOB's DIRECTORY of the shared volume after joining:\n%s", got)
 	}
 }

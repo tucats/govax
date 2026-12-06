@@ -2742,7 +2742,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   `docs/planning/PHASE-148 - volumes among users.md`.
 - **What**: MOUNT's four kinds of volume follow the DCL Dictionary and the Internals book;
   these rules are unconfirmed until the phase's probe (subtask 11), or are govax's choices.
-  - **MOUNT/SHARE of another job's private volume** is `%SYSTEM-F-DEVALLOC`, as is a plain
+  - **MOUNT/SHARE of another job's private volume** is `%SYSTEM-W-DEVALLOC`, as is a plain
     MOUNT of it: MOUNT allocated the device to that job (unconfirmed).
   - **A second MOUNT/SHARE by a job** that has the shared volume mounted already is
     `%SYSTEM-F-DEVMOUNT` (unconfirmed). A job that joins a shared volume is told
@@ -2753,4 +2753,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     default is a system volume (govax's choice).
   - **A second volume with a label already mounted** in the same domain is not refused: its
     logical name supersedes the first's. VMS refuses it.
+  - **Another's volume.** A use of another job's private volume is `%SYSTEM-W-DEVALLOC`
+    (RMS: `RMS$_DEV`, STV `SS$_DEVALLOC`), and of a group or shared volume not mounted for
+    the process `%SYSTEM-F-DEVNOTMOUNT` (RMS: `RMS$_DNR`, STV `SS$_DEVNOTMOUNT`): all
+    unconfirmed. DCL's OPEN shows the bare status, without `%DCL-E-OPENIN`, as govax does
+    for any device with nothing mounted.
 - **Status**: open.

@@ -339,9 +339,9 @@ func createDCLFile(ctx *Context, fac, shr byte, attr ondisk.RecAttr, p parsedNam
 
 	spec := p.spec()
 
-	vol, ok := ctx.Mounts.Lookup(spec.Device)
+	vol, ok := ctx.lookupVolume(spec.Device)
 	if !ok {
-		return nil, found, rmsDeviceNotReady
+		return nil, found, ctx.refusedStatus(rmsDeviceNotReady)
 	}
 
 	if !ctx.Mounts.Writable(spec.Device) {

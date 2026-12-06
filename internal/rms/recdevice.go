@@ -73,6 +73,10 @@ type DeviceFinder interface {
 // stvFor) for a name no device has, as VMS 7.1's $OPEN of _SYS$OUTPUT:
 // was (testdata/ppf71's O10). Without a device table to ask, RMS$_DNR.
 func (ctx *Context) unmountedStatus(device string) uint32 {
+	if ctx.unreachable != 0 {
+		return ctx.refusedStatus(rmsDeviceNotReady)
+	}
+
 	if finder, ok := ctx.Devices.(DeviceFinder); ok && !finder.DeviceExists(normalizeDeviceName(device)) {
 		return rmsDeviceError
 	}

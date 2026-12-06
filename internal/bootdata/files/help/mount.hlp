@@ -54,7 +54,7 @@
    for that user's job too.  With none of them, a multiuser govax
    mounts a private volume, for your job alone: its device is allocated
    to the job, and another user's MOUNT of it fails with
-   %SYSTEM-F-DEVALLOC.  A single-user session's MOUNT is /SYSTEM unless
+   %SYSTEM-W-DEVALLOC.  A single-user session's MOUNT is /SYSTEM unless
    you say otherwise, and /NOSHARE makes a private volume there too.
 
    A container file is a host file, so when the configuration key

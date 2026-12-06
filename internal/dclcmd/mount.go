@@ -139,7 +139,7 @@ func (c *Context) defineVolumeName(device string) {
 //
 // MOUNT/SHARE of a device with a shareable volume on it already joins it
 // (joinShared). Otherwise a device allocated to another process, as
-// another job's private volume's is, is %SYSTEM-F-DEVALLOC, and one with
+// another job's private volume's is, is %SYSTEM-W-DEVALLOC, and one with
 // a volume mounted %SYSTEM-F-DEVMOUNT.
 //
 // A container file is a host file, so with vax.sysprv.host on it needs

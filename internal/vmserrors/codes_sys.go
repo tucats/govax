@@ -104,10 +104,11 @@ const (
 	SS_NOSUCHDEV = SYSFacility<<FacilityPosition | sysNoSuchDev<<MessagePosition | StatusWarning
 
 	// SS_DEVALLOC is SS$_DEVALLOC, "device already allocated to another
-	// user": MOUNT of a device allocated to another process, as another
-	// job's private volume's is (docs/planning/PHASE-148 - volumes among
-	// users.md, Decision 3).
-	SS_DEVALLOC = SYSFacility<<FacilityPosition | sysDevAlloc<<MessagePosition | StatusSevere
+	// user", a warning as $SSDEF has it: MOUNT of a device allocated to
+	// another process, as another job's private volume's is, and a use of
+	// another job's private volume (docs/planning/PHASE-148 - volumes
+	// among users.md, Decisions 3 and 4).
+	SS_DEVALLOC = SYSFacility<<FacilityPosition | sysDevAlloc<<MessagePosition | StatusWarning
 
 	// Logical-name service codes (internal/lnm, docs/planning/PHASE-25.md). The two
 	// success codes are returned by $CRELNM/$CRELNT rather than as errors,

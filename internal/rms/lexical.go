@@ -69,7 +69,7 @@ func (s *Session) Parse(spec, def, related string, syntaxOnly, noConceal bool) (
 
 	full := n.spec()
 
-	vol, ok := s.Mounts.Lookup(full.Device)
+	vol, ok := s.lookupVolume(full.Device)
 	if !ok {
 		// A device with no volume, a terminal, has nothing to check: VMS
 		// 7.1's F$PARSE("TT") was "TT:[000000].;" (testdata/ppf71).

@@ -79,7 +79,7 @@ func (c *Context) mountPrivilege(kind rms.MountKind) error {
 }
 
 // mountRefusal says why the device physical can't be mounted now (nil if
-// it can): %SYSTEM-F-DEVALLOC if it is allocated to a process outside
+// it can): %SYSTEM-W-DEVALLOC if it is allocated to a process outside
 // the caller's process tree (a private volume's device is allocated to
 // its job's master), and %SYSTEM-F-DEVMOUNT if anything else is mounted
 // on it. A device allocated to the caller, or to a process the caller
@@ -199,4 +199,20 @@ func (c *Context) namesVolume(physical, file string) bool {
 	}
 
 	return c.Mounts.SameContainer(physical, file)
+}
+
+// notMountedFailure is the error a command reports for nm, a file
+// specification's device with no volume the process may use: SS$_DEVALLOC
+// for another job's private volume (internal/rms's reach.go), and
+// SS$_DEVNOTMOUNT for anything else, a device with nothing mounted or a
+// group or shared volume not mounted for the process
+// (docs/planning/PHASE-148 - volumes among users.md, Decision 4).
+func notMountedFailure(err error, nm *rms.NotMountedError) error {
+	// SS$_DEVALLOC's message takes no argument; one wrapping err would
+	// show err's text after it.
+	if nm.Refused == vmserrors.SS_DEVALLOC {
+		return vmserrors.New(vmserrors.SS_DEVALLOC)
+	}
+
+	return vmserrors.Wrap(vmserrors.SS_DEVNOTMOUNT, err, nm.Device)
 }
