@@ -47,10 +47,13 @@
      LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
      OPER11, OPER12
 
-   When OPCOM refuses one (you lack OPER, say), the command itself
+   When OPCOM refuses one (you lack OPER, say, or ask for /STATUS at a
+   terminal that isn't an operator terminal), the command itself
    reports no error; OPCOM answers "An illegal operator request was
-   made".  In a batch job, which has no terminal, the operator
-   qualifiers do nothing.
+   made".  /TO, /PENDING, or /ABORT of a request that isn't waiting is
+   answered "No such request".  /DISABLE without the SECURITY privilege
+   leaves SECURITY enabled.  In a batch job, which has no terminal, the
+   operator qualifiers do nothing.
 
    The console is an operator terminal from the start, enabled for
    every class but REPLY and SOFTWARE, and stays one across logins.

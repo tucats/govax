@@ -1612,9 +1612,10 @@
 
       /[NO]PERMANENT
 
-   Changes the terminal's permanent characteristics as well as its
-   current ones: the qualifiers change each set, the rest of each left as
-   it is.  A terminal keeps its permanent characteristics across
+   Changes the terminal's permanent characteristics, then makes the
+   current ones a copy of them, as VMS does: on a console whose
+   permanent type is LA36, SET TERMINAL/PERMANENT/WIDTH=100 leaves the
+   current type LA36 too, 100 columns wide.  A terminal keeps its permanent characteristics across
    sessions, and returns to them when a session ends; the next session
    on it starts from them, its type and size those of the user's own
    terminal.  SHOW TERMINAL/PERMANENT shows them.  This needs LOG_IO or

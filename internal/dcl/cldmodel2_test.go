@@ -288,6 +288,31 @@ func TestCLDDisallowConflict(t *testing.T) {
 	wantStatus(t, err, vmserrors.CLI_CONFLICT, "a CLD table's DISALLOW")
 }
 
+// TestDisallowConflictSwitch: "disallow expr /conflict" in the grammar's
+// dialect refuses as a CLD's DISALLOW does, CLI$_CONFLICT naming the
+// expression's first true entity (REPLY's /SHUTDOWN with /URGENT, as VMS
+// V7.1 named \SHUTDOWN\: testdata/mu151, case O08); an unknown switch is
+// a grammar error.
+func TestDisallowConflictSwitch(t *testing.T) {
+	t.Parallel()
+
+	g, err := ParseGrammar("grammar g\nverb say\nqualifier urgent\nqualifier shutdown\ndisallow shutdown and urgent /conflict\n")
+	if err != nil {
+		t.Fatalf("ParseGrammar: %v", err)
+	}
+
+	_, err = g.Parse("SAY/URGENT/SHUTDOWN")
+	wantStatus(t, err, vmserrors.CLI_CONFLICT, "SAY/URGENT/SHUTDOWN")
+
+	if err == nil || !strings.Contains(err.Error(), "\\SHUTDOWN\\") {
+		t.Errorf("SAY/URGENT/SHUTDOWN: %v; want the segment \\SHUTDOWN\\", err)
+	}
+
+	if _, err := ParseGrammar("grammar g\nverb say\nqualifier a\nqualifier b\ndisallow a and b /other\n"); err == nil {
+		t.Error("disallow /OTHER: no error")
+	}
+}
+
 func TestCLDDisallowGrammarErrors(t *testing.T) {
 	t.Parallel()
 

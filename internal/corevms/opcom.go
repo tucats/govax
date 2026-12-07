@@ -74,6 +74,10 @@ const operatorLogSpec = "SYS$MANAGER:OPERATOR.LOG"
 // may not use (no OPER, or SECURITY for the class): the probe's O04.
 const illegalRequest = "An illegal operator request was made"
 
+// noSuchRequest is OPCOM's answer to REPLY/TO, /PENDING, or /ABORT of a
+// request that isn't outstanding (testdata/mu151, case O04).
+const noSuchRequest = "No such request"
+
 // operatorState is OPCOM's state: the classes each operator terminal is
 // enabled for, the outstanding requests, and the log. It's system state,
 // so INIT, VMINIT, and ZERO start afresh.

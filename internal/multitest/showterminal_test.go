@@ -14,8 +14,10 @@ import (
 // operators and users.md, Decisions 10 and 15).
 //
 // DAVE, with LOG_IO, sets the unit's permanent characteristics
-// (NOBROADCAST, 100 columns) and its current ones (NOWRAP, for the
-// session alone). ALICE may not see the permanent set, sees DAVE's
+// (NOBROADCAST, 100 columns), which makes the current set a copy of the
+// permanent one, the idle unit's type and all, as VMS V7.1's SET
+// TERMINAL/PERMANENT did (testdata/mu151, case O09); then the current
+// ones alone (NOWRAP, for the session). ALICE may not see the permanent set, sees DAVE's
 // terminal without its speeds or size, and an idle unit as VMS 7.1 showed
 // one. When DAVE logs out, the unit's characteristics are its permanent
 // set, owned by no one; DAVE's next login there starts from it: No
@@ -99,11 +101,11 @@ func TestShowTerminal(t *testing.T) {
 	name := "_" + unit + ":"
 
 	for _, want := range []string{
-		// The current set: the session's VT100, 80 columns, NOWRAP, and
-		// /PERMANENT's NOBROADCAST.
-		"$ SHOW TERMINAL/BRIEF\nTerminal: " + name + "      Device_Type: VT100         Owner: DAVE\n\n" +
+		// The current set: the permanent one /PERMANENT made, with
+		// NOWRAP.
+		"$ SHOW TERMINAL/BRIEF\nTerminal: " + name + "      Device_Type: Unknown       Owner: DAVE\n\n" +
 			"Terminal Characteristics:\n   Speed:   9600      Page:  24          Width:100\n" +
-			"   No Remote          Hostsync           TTsync\n   No Modem           No Broadcast       No Wrap\n",
+			"   No Remote          No Hostsync        TTsync\n   No Modem           No Broadcast       No Wrap\n",
 		// The permanent set: the idle unit's, with NOBROADCAST and 100.
 		"$ SHOW TERMINAL/PERMANENT/BRIEF\nTerminal: " + name + "      Device_Type: Unknown       Owner: DAVE\n\n" +
 			"Terminal Characteristics:\n   Speed:   9600      Page:  24          Width:100\n" +
@@ -116,7 +118,7 @@ func TestShowTerminal(t *testing.T) {
 
 	for _, want := range []string{
 		"$ SHOW TERMINAL/PERMANENT\n%SYSTEM-F-NOPRIV, insufficient privilege or object protection violation\n",
-		"Terminal: " + name + "      Device_Type: VT100         Owner: DAVE\n\nTerminal Characteristics:\n",
+		"Terminal: " + name + "      Device_Type: Unknown       Owner: DAVE\n\nTerminal Characteristics:\n",
 		"Terminal: _TTA5:      Device_Type: Unknown       Owner: No Owner\n\n   Input:    9600     LFfill:  0      Width:  80      Parity: None\n",
 		"   No Modem           No Local_echo      Autobaud           No Hangup\n",
 		"$ SHOW TERMINAL NLA0:\n%SYSTEM-F-IVDEVNAM, invalid device name\n",

@@ -79,8 +79,8 @@ func settingsOf(d *iodev.Device, c iodev.TerminalChars) TerminalSettings {
 // SetTerminalSettings sets the current characteristics of the terminal
 // s.Device names to s's, as IO$_SETMODE would, or with permanent its
 // permanent ones alone: that needs LOG_IO or PHY_IO (SS$_NOPRIV, nothing
-// changed). SET TERMINAL/PERMANENT sets each set from its own, so that a
-// session's type and size aren't the permanent set's. The status is 0,
+// changed). SET TERMINAL/PERMANENT sets the permanent set, then the
+// current set from it (dclcmd's SetTerminal). The status is 0,
 // TerminalSettings' for the name, or the privilege's.
 //
 // Whether VMS 7.1's SET TERMINAL/PERMANENT changed the current

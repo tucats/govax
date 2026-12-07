@@ -4932,9 +4932,11 @@ one that programs see. The *permanent* set is the one that the terminal
 returns to when a session ends, and the one that the next session at
 that terminal starts from. `SET TERMINAL` changes the current set.
 `SET TERMINAL/PERMANENT` changes the characteristics that you name in
-both sets, and leaves the others alone. A session that starts at the
-terminal still gets the type VT100 and the size of the client's
-window.
+the permanent set, and then makes the current set a copy of the
+permanent one, as VMS does: on a console whose permanent type is LA36,
+`SET TERMINAL/PERMANENT/WIDTH=100` leaves the current set an LA36 that
+is 100 columns wide. A session that starts at the terminal still gets
+the type VT100 and the size of the client's window.
 
 #### SHOW TERMINAL
 
@@ -5110,15 +5112,20 @@ TAPES
   CLUSTER, SECURITY, REPLY, SOFTWARE, LICENSE, and OPER1 to OPER12.
   SECURITY also requires the SECURITY privilege.
 - `/DISABLE=class` turns classes off, and `/DISABLE` without a class
-  makes the terminal an ordinary terminal again.
+  makes the terminal an ordinary terminal again. Without the SECURITY
+  privilege, `/DISABLE` leaves SECURITY enabled, and OPCOM answers with
+  the status message.
 - `/STATUS` displays the classes that your terminal is enabled for, and
-  the requests that are waiting for an answer.
+  the requests that are waiting for an answer. At a terminal that isn't
+  an operator terminal, OPCOM answers
+  `An illegal operator request was made`.
 - `/LOG` closes the operator log file, `SYS$MANAGER:OPERATOR.LOG`, and
   starts a new version. `/NOLOG` closes it and starts none, so that
   nothing is logged until the next `REPLY/LOG`.
 - `/TO=n` answers request `n` with the text and completes the request.
   `/PENDING=n` sends the text and leaves the request waiting.
-  `/ABORT=n` refuses the request.
+  `/ABORT=n` refuses the request. If no request `n` is waiting, OPCOM
+  answers `No such request`.
 
 The console is an operator terminal from the start, for every class
 except REPLY and SOFTWARE, and it stays one when you log in again. Any

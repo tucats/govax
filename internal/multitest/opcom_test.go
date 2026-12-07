@@ -29,7 +29,7 @@ func operAccount(t *testing.T) corevms.UserAccount {
 // was made". ALICE's REQUEST/TO=TAPES reaches CAROL's terminal and the
 // console's, under VMS 7.1's banner, and not ALICE's own; ALICE's REQUEST
 // to CENTRAL reaches the console's only. CAROL's enablement ends with the
-// session: CAROL's next login's REPLY/STATUS lists no class.
+// session: CAROL's next login's REPLY/STATUS is an illegal request.
 func TestOpcomPerTerminal(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -119,7 +119,9 @@ func TestOpcomPerTerminal(t *testing.T) {
 		}
 	}
 
-	if got := again.Transcript(); !strings.Contains(got, "\nOperator status for operator _GOVAX$") ||
+	// REPLY/STATUS at a terminal that isn't an operator's is an illegal
+	// request, as VMS V7.1 answered it (testdata/mu151, case O03).
+	if got := again.Transcript(); !strings.Contains(got, "\nAn illegal operator request was made\n") ||
 		strings.Contains(got, "\nTAPES\n") {
 		t.Errorf("CAROL's next session is still an operator:\n%s", got)
 	}

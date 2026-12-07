@@ -19,11 +19,15 @@ import (
 // An operator function OPCOM refuses gets no error from the command:
 // OPCOM answers at the terminal with "An illegal operator request was
 // made" (the probe's O04). That is its answer to REPLY/ENABLE without
-// OPER, to /ENABLE=SECURITY without SECURITY, and (unconfirmed) to /TO,
-// /ABORT, /PENDING, /LOG, and /NOLOG without OPER or from a terminal not
-// enabled as an operator, and to a request number that isn't
-// outstanding. REPLY/STATUS needs no privilege (O03). In a batch job,
-// which has no terminal, each of them does nothing.
+// OPER, to /ENABLE=SECURITY without SECURITY, to REPLY/STATUS at a
+// terminal that isn't enabled as an operator (Phase 151's probe,
+// testdata/mu151, O03), and (unconfirmed) to /TO, /ABORT, /PENDING,
+// /LOG, and /NOLOG without OPER or from a terminal not enabled as an
+// operator. A request number that isn't outstanding is "No such request"
+// (mu151's O04). REPLY/STATUS needs no privilege (O03). REPLY/DISABLE
+// with no classes, without the SECURITY privilege, leaves SECURITY
+// enabled, OPCOM answering with the status message (mu151's O06). In a
+// batch job, which has no terminal, each of them does nothing.
 //
 // REPLY/TO=n, REPLY/ABORT=n, and REPLY/PENDING=n answer request n: /TO
 // completes it, /ABORT refuses it, and /PENDING tells the requester to
@@ -247,6 +251,8 @@ func (env *Environment) ReplyEnable(enable bool, mask uint32) {
 	noSecurity := env.CommandPrivilege("REPLY/ENABLE=SECURITY") != 0
 
 	switch {
+	case mask == 0 && !enable && noSecurity:
+		mask = allOperatorClasses &^ opcClassSecurity
 	case mask == 0 && !enable:
 		mask = allOperatorClasses
 	case mask == 0 && noSecurity:
@@ -272,6 +278,12 @@ func (env *Environment) ReplyStatus() {
 	}
 
 	mask := env.System.operatorClassesAt(env.ownTerminalDevice())
+	if mask == 0 {
+		env.opcomSend(0, t, illegalRequest)
+
+		return
+	}
+
 	env.opcomSend(0, t, operatorStatusLines(env.operatorName(), mask)...)
 
 	for _, r := range env.System.Operator.requests {
@@ -306,9 +318,15 @@ func (env *Environment) ReplyAnswer(kind OperatorReplyKind, number uint32, text 
 		return nil
 	}
 
-	r := env.System.findRequest(number)
-	if !env.operatorMay() || r == nil {
+	if !env.operatorMay() {
 		env.opcomSend(0, t, illegalRequest)
+
+		return nil
+	}
+
+	r := env.System.findRequest(number)
+	if r == nil {
+		env.opcomSend(0, t, noSuchRequest)
 
 		return nil
 	}

@@ -1839,6 +1839,8 @@ grammar console
     ! users' terminals (internal/corevms/reply.go); /BELL, /URGENT, and
     ! /SHUTDOWN mark it; /NOTIFY, the default, tells the sender who was
     ! reached. /WAIT and /NODE are accepted and change nothing on one node.
+    ! /URGENT and /SHUTDOWN together are DCL-W-CONFLICT, naming SHUTDOWN, as
+    ! VMS V7.1's REPLY/ALL/URGENT/SHUTDOWN was (testdata/mu151, case O08).
     verb reply
         parameter   text                -
                     /type=$string
@@ -1868,6 +1870,7 @@ grammar console
         disallow any2(all, username, terminal)
         disallow any2(to, abort, pending)
         disallow any2(enable, disable)
+        disallow shutdown and urgent /conflict
 
     verb request
         parameter   text                -

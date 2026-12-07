@@ -18,7 +18,8 @@ import (
 // files "console.dcl" and "help.dcl".
 //
 // The dialect supports "grammar", "verb", "syntax",
-// "type", "keyword", "qualifier, "parameter", "disallow", and
+// "type", "keyword", "qualifier, "parameter", "disallow" (with
+// "/conflict" after its expression for VMS's CLI$_CONFLICT), and
 // "synonym" statements, and in a verb or syntax "noparameters",
 // "noqualifiers", and "nodisallows" (CLD's NOPARAMETERS, NOQUALIFIERS,
 // NODISALLOWS, which matter to a syntax with /inherit). It supports "!"
@@ -327,6 +328,17 @@ func ParseGrammar(text string) (*Grammar, error) {
 				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
 			}
 
+			// "disallow expr /conflict" refuses the command as VMS's CLDs
+			// do, with CLI$_CONFLICT naming the expression's first true
+			// entity, not the grammar's BADQUALIFIERCOMBO.
+			for sw := range switches {
+				if sw != "CONFLICT" {
+					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, fmt.Errorf("unknown disallow switch /%s", sw), lineNo+1)
+				}
+
+				d.Conflict = true
+			}
+
 			cur.Disallows = append(cur.Disallows, d)
 
 		case noParametersTOKEN, noQualifiersTOKEN, noDisallowsTOKEN:
@@ -450,7 +462,15 @@ func tokenizeStatement(stmt string) (directive, name string, switches map[string
 			return "", "", nil, vmserrors.New(vmserrors.CLI_DISALLOWEXPR)
 		}
 
-		return directive, strings.TrimSpace(fields[1]), nil, nil
+		// A disallow's one switch, /CONFLICT, follows its expression.
+		switches = map[string]string{}
+		for _, seg := range segments[1:] {
+			if seg = strings.TrimSpace(seg); seg != "" {
+				switches[upcase(seg)] = ""
+			}
+		}
+
+		return directive, strings.TrimSpace(fields[1]), switches, nil
 	}
 
 	if len(fields) == 2 {

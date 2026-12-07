@@ -70,9 +70,9 @@ type replyTarget struct {
 
 // Reply sends r's message (see this file's opening comment), and the
 // notice to the sender unless !r.Notify. It returns nil, ErrReplyNoOper
-// without OPER, or a status as a vmserrors condition for a terminal that
-// doesn't exist (SS$_NOSUCHDEV) or isn't a terminal (SS$_IVDEVNAM),
-// sending nothing.
+// without OPER, or, for /TERMINAL naming a device that doesn't exist,
+// SS$_NOSUCHDEV as a fatal error (%SYSTEM-F-NOSUCHDEV, as VMS V7.1's
+// REPLY showed it: testdata/mu151, case O01), sending nothing.
 func (env *Environment) Reply(r ReplyRequest) error {
 	if st := env.CommandPrivilege("REPLY"); st != 0 {
 		return ErrReplyNoOper
@@ -111,10 +111,12 @@ func (env *Environment) Reply(r ReplyRequest) error {
 		for _, name := range r.Terminals {
 			tg, st := env.replyTerminal(name)
 			if st != 0 {
-				return sys.statusError(env, st)
+				return sys.statusError(env, st&^vmserrors.Severity|vmserrors.StatusSevere)
 			}
 
-			targets = append(targets, tg)
+			if tg.device != "" {
+				targets = append(targets, tg)
+			}
 		}
 
 		for _, tg := range targets {
@@ -213,8 +215,9 @@ func (env *Environment) senderTerminal() string {
 // replyTerminal is the terminal REPLY/TERMINAL's name gives: a device or a
 // logical name for one, with or without its colon. A terminal device
 // with no line is an idle unit, with no Terminal. The status is
-// SS$_NOSUCHDEV for no such device, SS$_IVDEVNAM for one that isn't a
-// terminal (unconfirmed: VMS's REPLY's messages for either).
+// SS$_NOSUCHDEV for no such device (O01). A device that isn't a terminal
+// is no target (an empty device name): nothing is sent there and nothing
+// said, as VMS V7.1's REPLY/TERMINAL=NLA0 said nothing (O01).
 func (env *Environment) replyTerminal(name string) (replyTarget, uint32) {
 	physical, st := env.deviceName(strings.TrimSpace(name))
 	if st != 0 {
@@ -238,7 +241,7 @@ func (env *Environment) replyTerminal(name string) (replyTarget, uint32) {
 	case !found:
 		return replyTarget{}, ssNoSuchDev
 	case d.DevClass != iodev.DeviceClassTT:
-		return replyTarget{}, ssIvDevNam
+		return replyTarget{}, 0
 	}
 
 	return replyTarget{device: device}, 0

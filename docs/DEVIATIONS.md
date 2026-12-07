@@ -2915,6 +2915,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     (OPCOM's facility, message 9, fatal) is govax's choice.
   - **REPLY/TERMINAL** naming no device is SS$_NOSUCHDEV, and naming a device that isn't a
     terminal SS$_IVDEVNAM, nothing sent (unconfirmed: VMS's REPLY's messages for either).
+    *(Resolved in Phase 151, step 6e, from the probe's O01: no such device is
+    `%SYSTEM-F-NOSUCHDEV`, fatal; NLA0:, not a terminal, says nothing, nothing sent.)*
   - **REPLY's message over 511 characters** is cut to 511 (unconfirmed what VMS's REPLY
     does).
   - **REPLY from a process with no terminal** names its process, not a terminal, in the
@@ -2949,13 +2951,19 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     terminal alone, not to the other operators (unconfirmed).
   - **"An illegal operator request was made"** is OPCOM's answer, too, to REPLY/TO, /PENDING,
     /ABORT, /LOG, and /NOLOG without OPER or from a terminal not enabled as an operator, and
-    to a request number not outstanding (unconfirmed: the probe saw it for /ENABLE).
+    to a request number not outstanding (unconfirmed: the probe saw it for /ENABLE). *(Phase
+    151's probe, O03 and O04: it is the answer to REPLY/STATUS at a terminal not enabled; a
+    request number not outstanding is "No such request" (resolved in step 6e). The rest stay
+    unconfirmed.)*
   - **REPLY/ENABLE with no keyword** without the SECURITY privilege enables every class but
     SECURITY, and **REPLY/DISABLE with no keyword** disables every class, SECURITY too,
-    without it (unconfirmed).
+    without it (unconfirmed). *(Phase 151's probe, O06: REPLY/DISABLE without SECURITY
+    leaves SECURITY enabled, OPCOM answering with the status message (resolved in step 6e);
+    /ENABLE's rule, with SECURITY already off, stays unconfirmed.)*
   - **REPLY/STATUS** at a terminal enabled for no class shows the status line alone, and the
     outstanding requests for its classes are shown again in their own messages (unconfirmed:
-    VMS's form for them). An outstanding request is not repeated every five minutes.
+    VMS's form for them). *(The first resolved in Phase 151, step 6e: VMS answered "An
+    illegal operator request was made" (O03). O05 confirmed the requests' repeat.)* An outstanding request is not repeated every five minutes.
   - **REPLY/TO, /PENDING, and /ABORT statuses** in a `$SNDOPR` requester's mailbox are OPCOM
     values of govax's choosing; so is REQUEST's error status after /ABORT, which has no
     message (VMS 7.1's batch job ended there with none shown).
@@ -2981,7 +2989,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     are CLI$_NUMBER).
   - **Permanent terminal characteristics**: IO$_SETCHAR sets the current set with the
     permanent one, from the same buffer, and SET TERMINAL/PERMANENT changes the qualifiers'
-    characteristics in each set from its own values (unconfirmed for both). A login on a unit
+    characteristics in each set from its own values (unconfirmed for both). *(The second
+    resolved in Phase 151, step 6e: VMS V7.1's SET TERMINAL/PERMANENT/WIDTH=100 made the
+    current set a copy of the permanent one, an LA36 100 wide (O09), and govax's does so
+    now.)* A login on a unit
     whose permanent set has been changed starts from it, with a VT100's type and display
     characteristics and the line's size laid over it, standing in for SET TERMINAL/INQUIRE
     (govax's choice); a unit never changed starts from a new driven terminal's. The console's

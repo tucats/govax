@@ -333,7 +333,7 @@ host is doing.
      Ctrl/C during GO, CALL's value returned. (done 2026-12-07)
    - 6e. The operator and the terminal: REPLY to NLA0:, REPLY/TO with no
      such request, REPLY/DISABLE without SECURITY, /URGENT with
-     /SHUTDOWN; SET TERMINAL/PERMANENT.
+     /SHUTDOWN; SET TERMINAL/PERMANENT. (done 2026-12-07)
    - 6f. The oracle test, replaying the log's keys at a multiuser
      console; DEVIATIONS.md.
 7. **Load measurements** (D.4) and PERFORMANCE.md's study.
@@ -672,3 +672,20 @@ can go on meanwhile; subtask 8 needs the author's decision.
   `TestDebuggerAsVMS151` (the probe's CALLME and a spinning image), and
   `TestMultiuserDebugSessions`' Ctrl/C expectation. DEVIATIONS.md's Phase
   149 bullets and USERS-GUIDE.md follow.
+- **2026-12-07** — Step 6e. REPLY/TERMINAL to a device that doesn't exist
+  is `%SYSTEM-F-NOSUCHDEV`, the status made fatal as VMS's REPLY showed
+  it, and to a device that isn't a terminal (NLA0:) says nothing (O01).
+  OPCOM answers REPLY/STATUS at a terminal not enabled with "An illegal
+  operator request was made" (O03), and REPLY/TO, /PENDING, or /ABORT of
+  a request that isn't outstanding with "No such request" (O04).
+  REPLY/DISABLE with no classes, without the SECURITY privilege, leaves
+  SECURITY enabled, and OPCOM answers with the status message (O06).
+  REPLY/URGENT/SHUTDOWN is `%DCL-W-CONFLICT` with `\SHUTDOWN\` (O08):
+  the grammar's dialect gains `disallow expr /conflict`, which refuses
+  as a CLD's DISALLOW does, and REPLY's is `shutdown and urgent`, so the
+  segment is SHUTDOWN. SET TERMINAL/PERMANENT changes the permanent set,
+  then makes the current set a copy of it (O09); the login's inquiry
+  still sets the session's type and size. Tests: multitest's
+  `TestOperatorAsVMS151`, dcl's `TestDisallowConflictSwitch`. HELP REPLY
+  and SET TERMINAL, USERS-GUIDE.md, and DEVIATIONS.md's Phase 150 entry
+  follow.

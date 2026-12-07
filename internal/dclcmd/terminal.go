@@ -100,9 +100,12 @@ var TerminalSwitches = []TerminalSwitch{
 var setNotSet = setStatus("", 6, 0)
 
 // SetTerminal is SET TERMINAL: the terminal's characteristics, as opts
-// change them. With /PERMANENT the qualifiers change the permanent set
-// too, each set from its own values (corevms's termchars.go), so that a
-// session's type and size are left as they are. A device that isn't a
+// change them. With /PERMANENT the qualifiers change the permanent set,
+// and the current set becomes the permanent one, as VMS V7.1's SET
+// TERMINAL/PERMANENT/WIDTH=100 made the console's current
+// characteristics its permanent LA36's, width 100 (testdata/mu151, case
+// O09); the next login's terminal inquiry sets the current type and size
+// again, leaving the permanent set as it is. A device that isn't a
 // terminal, or a /PERMANENT change without LOG_IO or PHY_IO, is
 // %SET-W-NOTSET with the status on the next line, and nothing is changed.
 func (c *Context) SetTerminal(opts TerminalOptions) error {
@@ -131,6 +134,9 @@ func (c *Context) SetTerminal(opts TerminalOptions) error {
 		if st := c.RTL.SetTerminalSettings(p, true); st != 0 {
 			return notSet(s.Device, st)
 		}
+
+		p.Device = s.Device
+		s = p
 	}
 
 	if st := c.RTL.SetTerminalSettings(s, false); st != 0 {
