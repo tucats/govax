@@ -1,0 +1,245 @@
+package corevms
+
+import (
+	"fmt"
+	"strings"
+
+	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/vmserrors"
+)
+
+// REPLY's messages (docs/planning/PHASE-150 - operators and users.md,
+// Decision 6).
+//
+// REPLY/ALL, REPLY/USERNAME, and REPLY/TERMINAL send a message from the
+// operator to users' terminals. Each is a broadcast (broadcast.go) of
+// class GENERAL, or URGENT with /URGENT, or SHUTDOWN with /SHUTDOWN, so a
+// terminal can refuse it with SET BROADCAST or SET TERMINAL/NOBROADCAST.
+// The terminal shows it under a header that names the node, the sender,
+// and the sender's terminal, as VMS 7.1 wrote it (the probe's B01 to
+// B04):
+//
+//	Reply received on SIMVAX from user SYSTEM at _SIMVAX$OPA0:   22:21:43
+//	b01 to my user
+//
+// /URGENT's header begins "*URGENT* message on", and /SHUTDOWN's
+// "SHUTDOWN message on". /BELL rings the terminal's bell before the
+// header; with /URGENT once more after it, and with /SHUTDOWN once after
+// it and twice after the text.
+//
+// Unless /NONOTIFY, the sender is then told, by a broadcast to its own
+// terminal, who was reached: "User SYSTEM has been notified on SIMVAX."
+// for each user named, "Terminal _SIMVAX$TTA1: has been notified." for
+// each terminal, or "1 terminal has been notified on SIMVAX." for /ALL and
+// /USERNAME without a name. A REPLY that reaches no terminal says nothing
+// at all (B07, B08, B14), and a terminal device with no line, an idle
+// unit, counts as reached (B14). Every REPLY broadcast needs OPER, to the
+// sender's own user and terminal too (B06): without it the command fails
+// with %OPCOM-F-NOOPER.
+
+// ReplyRequest is the broadcast a REPLY command asks for.
+type ReplyRequest struct {
+	// Text is the message.
+	Text string
+
+	// All is /ALL: every terminal with a line. AllUsers is /USERNAME with
+	// no name: every interactive job's terminal. Users is /USERNAME's
+	// names, Terminals /TERMINAL's.
+	All, AllUsers bool
+	Users         []string
+	Terminals     []string
+
+	// Bell, Urgent, and Shutdown are the qualifiers of those names.
+	Bell, Urgent, Shutdown bool
+
+	// Notify is /NOTIFY, the default: the sender is told who was reached.
+	Notify bool
+}
+
+// ErrReplyNoOper is REPLY's refusal without OPER: OPCOM's NOOPER, a
+// fatal error, whose text the probe showed (B06) but not its value
+// (OPCOM's facility, 5, with a message number of govax's choosing).
+var ErrReplyNoOper = vmserrors.ConditionError{Status: 5<<16 | 0x8000 | 9<<3 | 4, Text: "OPCOM-F-NOOPER, operation requires OPER privilege"}
+
+// replyTarget is one terminal REPLY's message is for: its Terminal (nil
+// for one with no line), its device name, and the notice it gives.
+type replyTarget struct {
+	t      *Terminal
+	device string
+}
+
+// Reply sends r's message (see this file's opening comment), and the
+// notice to the sender unless !r.Notify. It returns nil, ErrReplyNoOper
+// without OPER, or a status as a vmserrors condition for a terminal that
+// doesn't exist (SS$_NOSUCHDEV) or isn't a terminal (SS$_IVDEVNAM),
+// sending nothing.
+func (env *Environment) Reply(r ReplyRequest) error {
+	if st := env.CommandPrivilege("REPLY"); st != 0 {
+		return ErrReplyNoOper
+	}
+
+	sys := env.System
+	class := BroadcastGeneral
+
+	switch {
+	case r.Shutdown:
+		class = BroadcastShutdown
+	case r.Urgent:
+		class = BroadcastUrgent
+	}
+
+	text := env.replyText(r)
+
+	var notices []string
+
+	sendTo := func(targets []replyTarget) int {
+		sent := 0
+
+		for _, tg := range targets {
+			if tg.t == nil || sys.breakThrough(tg.t, []byte("\n"+text+"\n"), class, true) {
+				sent++
+			}
+		}
+
+		return sent
+	}
+
+	switch {
+	case len(r.Terminals) > 0:
+		var targets []replyTarget
+
+		for _, name := range r.Terminals {
+			tg, st := env.replyTerminal(name)
+			if st != 0 {
+				return sys.statusError(env, st)
+			}
+
+			targets = append(targets, tg)
+		}
+
+		for _, tg := range targets {
+			if sendTo([]replyTarget{tg}) > 0 {
+				notices = append(notices, fmt.Sprintf("Terminal _%s$%s: has been notified.", env.NodeName, tg.device))
+			}
+		}
+
+	case len(r.Users) > 0:
+		for _, user := range r.Users {
+			user = strings.ToUpper(strings.TrimSpace(user))
+
+			var targets []replyTarget
+			for _, t := range sys.UserTerminals(user) {
+				targets = append(targets, replyTarget{t: t, device: t.device})
+			}
+
+			if sendTo(targets) > 0 {
+				notices = append(notices, fmt.Sprintf("User %s has been notified on %s.", user, env.NodeName))
+			}
+		}
+
+	default: // /ALL, or /USERNAME with no name
+		var targets []replyTarget
+
+		if r.All {
+			for _, t := range env.allTerminals().terminals {
+				targets = append(targets, replyTarget{t: t, device: t.device})
+			}
+		} else {
+			for _, ut := range sys.interactiveTerminals() {
+				targets = append(targets, replyTarget{t: ut.t, device: ut.t.device})
+			}
+		}
+
+		if n := sendTo(targets); n == 1 {
+			notices = append(notices, fmt.Sprintf("1 terminal has been notified on %s.", env.NodeName))
+		} else if n > 1 {
+			notices = append(notices, fmt.Sprintf("%d terminals have been notified on %s.", n, env.NodeName))
+		}
+	}
+
+	if r.Notify && env.terminal != nil {
+		for _, notice := range notices {
+			sys.breakThrough(env.terminal, []byte("\n"+notice+"\n"), BroadcastGeneral, true)
+		}
+	}
+
+	return nil
+}
+
+// replyText is the message as a terminal shows it: the header, the bells
+// /BELL asks for, and the text.
+func (env *Environment) replyText(r ReplyRequest) string {
+	kind := "Reply received"
+
+	switch {
+	case r.Shutdown:
+		kind = "SHUTDOWN message"
+	case r.Urgent:
+		kind = "*URGENT* message"
+	}
+
+	stamp, _ := formatVMSTime(env.Clock(), true)
+	stamp, _, _ = strings.Cut(stamp, ".")
+
+	header := fmt.Sprintf("%s on %s from user %s at %s   %s", kind, env.NodeName, env.Process.Username, env.senderTerminal(), stamp)
+	text := r.Text
+
+	if r.Bell {
+		header = "\a" + header
+
+		switch {
+		case r.Shutdown:
+			header += "\a"
+			text += "\a\a"
+		case r.Urgent:
+			header += "\a"
+		}
+	}
+
+	return header + "\n" + text
+}
+
+// senderTerminal is the sender's terminal as REPLY's header names it,
+// _NODE$OPA0:, or, for a process with no terminal (a batch job's), its
+// process name (govax's choice).
+func (env *Environment) senderTerminal() string {
+	if env.terminal == nil {
+		return env.Process.Name
+	}
+
+	return "_" + env.NodeName + "$" + env.ownTerminalDevice() + ":"
+}
+
+// replyTerminal is the terminal REPLY/TERMINAL's name gives: a device or a
+// logical name for one, with or without its colon. A terminal device
+// with no line is an idle unit, with no Terminal. The status is
+// SS$_NOSUCHDEV for no such device, SS$_IVDEVNAM for one that isn't a
+// terminal (unconfirmed: VMS's REPLY's messages for either).
+func (env *Environment) replyTerminal(name string) (replyTarget, uint32) {
+	physical, st := env.deviceName(strings.TrimSpace(name))
+	if st != 0 {
+		return replyTarget{}, ssNoSuchDev
+	}
+
+	device := terminalName(physical)
+
+	t := env.System.Terminal(device)
+	if t == nil && env.terminal != nil && device == env.ownTerminalDevice() {
+		t = env.terminal
+	}
+
+	if t != nil {
+		return replyTarget{t: t, device: device}, 0
+	}
+
+	d, found := env.Devices.Find(device)
+
+	switch {
+	case !found:
+		return replyTarget{}, ssNoSuchDev
+	case d.DevClass != iodev.DeviceClassTT:
+		return replyTarget{}, ssIvDevNam
+	}
+
+	return replyTarget{device: device}, 0
+}

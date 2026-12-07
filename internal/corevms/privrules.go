@@ -234,6 +234,11 @@ var (
 		refusedWith("SS$_NOOPER"))
 	ruleBrkthruAll = newRule("$BRKTHRU to every terminal or user", "OPER", "SSRM $BRKTHRU; probe 253 to 256, 261",
 		refusedWith("SS$_NOOPER"))
+	// REPLY's broadcast: OPER, for every target, the sender's own user
+	// and terminal too (docs/planning/PHASE-150 - operators and users.md,
+	// the probe's B06).
+	ruleReplyBroadcast = newRule("REPLY's broadcast", "OPER", "testdata/opr150's B06",
+		refusedWith("SS$_NOOPER"))
 	ruleTerminalSetChar = newRule("terminal IO$_SETCHAR", "LOG_IO PHY_IO", "I/O User's Reference; probe 278 to 283",
 		anyOf)
 

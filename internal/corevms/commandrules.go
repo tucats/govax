@@ -21,6 +21,7 @@ var commandRules = map[string]*PrivilegeRule{
 	"SET PROMPT/PERMANENT": rulePermanentPrompt,
 	"SHUTDOWN":             ruleShutdown,
 	"SYSDEBUG":             ruleSysDebug,
+	"REPLY":                ruleReplyBroadcast,
 }
 
 // CommandPrivilege is the gate for one of govax's own DCL commands (a

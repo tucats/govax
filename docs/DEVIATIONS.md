@@ -2877,4 +2877,19 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **`$BRKTHRU`'s screen flags** (BRK$M_SCREEN, BRK$M_BOTTOM, the erase lines) are ignored:
     every terminal gets the carriage-control form, as one without DEC_CRT does. Broadcast
     mailboxes (BRDCSTMBX) are not supported.
+  - **REPLY's refusal without OPER**, `%OPCOM-F-NOOPER`, has the probe's text; its value
+    (OPCOM's facility, message 9, fatal) is govax's choice.
+  - **REPLY/TERMINAL** naming no device is SS$_NOSUCHDEV, and naming a device that isn't a
+    terminal SS$_IVDEVNAM, nothing sent (unconfirmed: VMS's REPLY's messages for either).
+  - **REPLY's message over 511 characters** is cut to 511 (unconfirmed what VMS's REPLY
+    does).
+  - **REPLY from a process with no terminal** names its process, not a terminal, in the
+    header, and has no notice (unconfirmed).
+  - **REPLY's notice for several terminals** reads "n terminals have been notified on
+    NODE." (unconfirmed: the probe saw only "1 terminal has been notified"); /USERNAME with
+    several names gives one "User NAME has been notified" line each (unconfirmed).
+  - **/URGENT with /SHUTDOWN** gives SHUTDOWN's header and bells (unconfirmed).
+  - **REPLY's exclusive qualifiers** (/ALL, /USERNAME, /TERMINAL together) are govax's
+    `%DCL-E-BADQUALIFIERCOMBO`, the grammar's usual refusal, where VMS's DCL gives
+    `%DCL-W-CONFLICT`.
 - **Status**: open.

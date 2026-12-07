@@ -134,9 +134,9 @@ func TestLoadEvaxGrammar_verbCount(t *testing.T) {
 	// Phase 98 START (START/QUEUE), SUBMIT, and SYNCHRONIZE; LO, an alias
 	// of LOGOUT, is VMS's (2026-11-16). Phase 116 adds DIFFERENCES, Phase 119 PLI,
 	// Phase 139 SEARCH and APPEND, Phase 143 RECALL, Phase 148
-	// ALLOCATE and DEALLOCATE, and Phase 149 SYSDEBUG.
-	if len(g.verbOrder) != 73 {
-		t.Errorf("got %d verbs, want 73: %v", len(g.verbOrder), verbNames(g))
+	// ALLOCATE and DEALLOCATE, Phase 149 SYSDEBUG, and Phase 150 REPLY.
+	if len(g.verbOrder) != 74 {
+		t.Errorf("got %d verbs, want 74: %v", len(g.verbOrder), verbNames(g))
 	}
 }
 

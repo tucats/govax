@@ -73,6 +73,35 @@
 
      Lets SMITH read LEDGER.DAT.
 
+2 BROADCAST
+
+   Chooses the classes of broadcast message that your terminal shows.
+   Each broadcast has a class: REPLY's messages are GENERAL (or URGENT
+   or SHUTDOWN), a batch job's /NOTIFY message is QUEUE, Ctrl/T's
+   status line and SPAWN/NOTIFY's message are DCL, and the operator's
+   messages are OPCOM.  SET BROADCAST=NOMAIL keeps one class from your
+   terminal; SET BROADCAST=ALL lets every class through again.  The
+   setting lasts until you log out; each login starts with every class
+   enabled.
+
+   Format
+
+     SET BROADCAST=(class[,...])
+
+   The classes are GENERAL, PHONE, MAIL, QUEUE, SHUTDOWN, URGENT, DCL,
+   OPCOM, and USER1 to USER16.  NO before a class disables it.  ALL
+   enables every class and NONE disables every class; neither takes NO.
+
+   SYS$COMMAND must be a terminal: in a batch job the command fails with
+   %SET-W-READERR and -SET-W-NOTTERM.  SET TERMINAL/NOBROADCAST keeps
+   every broadcast from the terminal, whatever its classes.
+
+3 Examples
+
+   1.$ SET BROADCAST=(NOMAIL,NOQUEUE)
+
+     Keeps MAIL's and the batch jobs' messages from the terminal.
+
 2 COMMAND
 
    Adds commands to the process's command table from command definition

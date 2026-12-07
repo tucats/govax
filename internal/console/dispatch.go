@@ -476,6 +476,30 @@ func (d *Dispatcher) bindGrammar() {
 	g.Bind("SET_BROADCAST", func(r *dcl.Result) error { return d.Console.cmd().SetBroadcast(r.List("CLASSES")) })
 	g.Bind("SHOW_BROADCAST", func(r *dcl.Result) error { return d.Console.cmd().ShowBroadcast() })
 
+	// REPLY (docs/planning/PHASE-150 - operators and users.md, Decision
+	// 6): the operator's messages to users' terminals.
+	g.Bind("REPLY", func(r *dcl.Result) error {
+		on := func(name string) bool { return r.Present(name) && !r.Negated(name) }
+
+		var users []string
+
+		for _, u := range r.List("USERNAME") {
+			users = append(users, splitValueList(u)...)
+		}
+
+		var terminals []string
+
+		for _, t := range r.List("TERMINAL") {
+			terminals = append(terminals, splitValueList(t)...)
+		}
+
+		return d.Console.cmd().Reply(dclcmd.ReplyOptions{
+			Text: r.String("TEXT"), All: on("ALL"), Username: on("USERNAME"), Users: users,
+			Terminals: terminals, Bell: on("BELL"), Urgent: on("URGENT"), Shutdown: on("SHUTDOWN"),
+			Notify: !r.Negated("NOTIFY"),
+		})
+	})
+
 	// SET WORKING_SET and SHOW WORKING_SET (docs/planning/PHASE-63, subtask 9):
 	// the values of the process whose DCL runs the command.
 	g.Bind("SET_WORKING_SET", func(r *dcl.Result) error {
@@ -1480,4 +1504,18 @@ func (d *Dispatcher) utilityStatus(err error, normal uint32) error {
 	}
 
 	return err
+}
+
+// splitValueList is a qualifier's value, "(A,B)" or "A", as its items:
+// a list given in parentheses reaches a handler as one item.
+func splitValueList(value string) []string {
+	var items []string
+
+	for _, item := range strings.Split(strings.Trim(value, "()"), ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			items = append(items, item)
+		}
+	}
+
+	return items
 }

@@ -11,6 +11,22 @@
    console's string pool are the debugger's: type DEBUG, then HELP
    SHOW.
 
+2 BROADCAST
+
+   Shows the classes of broadcast message that SET BROADCAST disabled at
+   your terminal, and whether the terminal is set NOBROADCAST.
+
+   Format
+
+     SHOW BROADCAST
+
+3 Examples
+
+   1.$ SET BROADCAST=NOMAIL
+     $ SHOW BROADCAST
+     Broadcasts are currently disabled for:
+         MAIL
+
 2 DEBUG
 
    Shows govax's debugging switches, each on (its name) or off (NO and

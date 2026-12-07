@@ -1,8 +1,8 @@
 # Phase 150 — Multiuser: operators and users
 
 **Status:** in progress. The survey (subtask 1) done and reviewed
-2026-12-06; the probe (subtask 2) and the broadcast path (subtask 3)
-done 2026-12-06.
+2026-12-06; the probe (subtask 2), the broadcast path (subtask 3), and
+REPLY's messages (subtask 4) done 2026-12-06.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -771,7 +771,7 @@ The author's answers:
 3. **The broadcast path and `$BRKTHRU`** (D.1–D.5): the targets, the
    IOSB's words, NOBROADCAST and the classes, the breakthrough write and
    the redisplay, SET BROADCAST and SHOW BROADCAST. (done 2026-12-06)
-4. **REPLY's messages** (D.6).
+4. **REPLY's messages** (D.6). (done 2026-12-06)
 5. **OPCOM per terminal, REPLY's operator qualifiers, and REQUEST** (D.7,
    D.8, D.13): the banner, the operator log file and REPLY/LOG and
    /NOLOG, the listener's events, the headless log.
@@ -865,9 +865,10 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done (2026-12-06), and the author has answered every
+Subtasks 1 to 4 are done (2026-12-06), and the author has answered every
 question: the operator log file and permanent terminal characteristics
-are in the phase (D.7, D.15). Next: subtask 4, REPLY's messages.
+are in the phase (D.7, D.15). Next: subtask 5, OPCOM per terminal,
+REPLY's operator qualifiers, and REQUEST.
 
 ## Progress log
 
@@ -955,3 +956,21 @@ are in the phase (D.7, D.15). Next: subtask 4, REPLY's messages.
   BROADCAST, a new login's classes, a broadcast mid-line on virtual
   lines), `dclcmd/broadcast_test.go`. The unconfirmed rules are in
   DEVIATIONS.md's Phase 150 entry.
+- **2026-12-06** — Subtask 4 done: REPLY's messages
+  (`corevms/reply.go`, `dclcmd/reply.go`, the REPLY verb in
+  `console.dcl`). `/ALL` (every terminal with a line), `/USERNAME` with
+  or without names, and `/TERMINAL` (an idle unit counts as notified),
+  each a broadcast of class GENERAL, URGENT, or SHUTDOWN through
+  `breakThrough`, under A.11's header, with A.11's bells; the notice to
+  the sender is a GENERAL broadcast to its own terminal, and silence when
+  nothing is reached. OPER is needed for every broadcast
+  (`ruleReplyBroadcast`; `%OPCOM-F-NOOPER`). No qualifier is VALREQ.
+  `/WAIT` and `/NODE` are accepted. HELP REPLY is new, and HELP SET
+  BROADCAST and SHOW BROADCAST (subtask 3's) are written now, since every
+  verb and qualifier must have help (`TestEveryVerbHasHelp`); subtask 11
+  reviews them. The grammar's dialect has no CLD-style CONFLICT, so
+  REPLY's exclusive qualifiers are govax's BADQUALIFIERCOMBO (in
+  DEVIATIONS.md with the other unconfirmed rules). Test:
+  `multitest/reply_test.go` (REPLY/USERNAME and /TERMINAL reaching other
+  sessions, one mid-line, /ALL/URGENT/BELL, a class refused, NOOPER for a
+  user's own terminal, the operator's notices).

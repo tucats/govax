@@ -1,0 +1,100 @@
+1 REPLY
+
+   Sends a message from the operator to users' terminals.  The message
+   breaks through whatever the terminal is doing: a line being typed is
+   written again below it, so that the user can go on typing.
+
+   Format
+
+     REPLY [message-text]
+
+   REPLY needs one of /ALL, /USERNAME, or /TERMINAL; without one it is
+   %DCL-W-VALREQ.
+
+2 Parameter
+
+ message-text
+
+   The text of the message, 1 to 511 characters.  Enclose it in
+   quotation marks if it contains spaces or lowercase letters.
+
+2 Description
+
+   Every broadcast REPLY makes requires the OPER privilege, to your own
+   user and terminal too.  Without it the command fails with
+   %OPCOM-F-NOOPER, operation requires OPER privilege.
+
+   The receiving terminal shows the message under a header that names
+   the node, the sender, and the sender's terminal:
+
+     Reply received on GOVAX from user SYSTEM at _GOVAX$OPA0:   10:21:43
+     The system goes down at noon.
+
+   The message is a broadcast of class GENERAL (URGENT with /URGENT,
+   SHUTDOWN with /SHUTDOWN).  A terminal set NOBROADCAST, or one whose
+   user disabled the class with SET BROADCAST, doesn't show it.  A
+   REPLY that reaches no terminal reports nothing.
+
+2 Qualifiers
+/ALL
+
+   Sends the message to every terminal that has a session.  /ALL,
+   /USERNAME, and /TERMINAL can't be combined.
+
+/BELL
+
+   Rings the bell at each terminal that receives the message: once, or
+   twice with /URGENT, or three times with /SHUTDOWN.
+
+/NODE
+
+   /NODE[=(node-name[,...])]
+
+   Accepted, and changes nothing: govax is one node.
+
+/NOTIFY
+
+   /NOTIFY (default)
+   /NONOTIFY
+
+   Tells you, with a message at your own terminal, who received the
+   message: "User ALICE has been notified on GOVAX." for each user
+   named, "Terminal _GOVAX$TTA1: has been notified." for each terminal,
+   or "2 terminals have been notified on GOVAX." for /ALL and for
+   /USERNAME without a name.
+
+/SHUTDOWN
+
+   Begins the header with "SHUTDOWN message on".
+
+/TERMINAL
+
+   /TERMINAL=(terminal-name[,...])
+
+   Sends the message to each terminal named.  A terminal unit with no
+   session counts as notified.
+
+/URGENT
+
+   Begins the header with "*URGENT* message on".
+
+/USERNAME
+
+   /USERNAME[=(username[,...])]
+
+   Sends the message to each terminal where one of the users named is
+   logged in, or, with no name, to every user's terminal.
+
+/WAIT
+
+   Accepted, and changes nothing.
+
+2 Examples
+
+   1.$ REPLY/ALL/BELL "The system goes down at noon."
+
+     Rings the bell and shows the message at every user's terminal.
+
+   2.$ REPLY/USERNAME=ALICE "Your job has finished."
+
+     Shows the message at each terminal where ALICE is logged in.

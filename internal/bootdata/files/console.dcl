@@ -1820,6 +1820,29 @@ grammar console
     ! SYNCHRONIZE [job-name] [/ENTRY=n] [/QUEUE=name] (Phase 98, subtask 8;
     ! internal/dclshell/dclsync.go): wait for a job to end, its status the
     ! command's.
+    ! REPLY [message] (docs/planning/PHASE-150 - operators and users.md,
+    ! Decision 6): /ALL, /USERNAME, and /TERMINAL broadcast the message to
+    ! users' terminals (internal/corevms/reply.go); /BELL, /URGENT, and
+    ! /SHUTDOWN mark it; /NOTIFY, the default, tells the sender who was
+    ! reached. /WAIT and /NODE are accepted and change nothing on one node.
+    verb reply
+        parameter   text                -
+                    /type=$string
+        qualifier   all
+        qualifier   username            -
+                    /type=$any/list/optional_value
+        qualifier   terminal            -
+                    /type=$any/list
+        qualifier   bell
+        qualifier   urgent
+        qualifier   shutdown
+        qualifier   notify              -
+                    /present
+        qualifier   wait
+        qualifier   node                -
+                    /type=$any/list/default=""
+        disallow any2(all, username, terminal)
+
     verb synchronize
         parameter   job_name            -
                     /type=$string
