@@ -12,13 +12,19 @@
                other process (by PID) that did.  govax echoes
                *Interrupt*.
 
-   Ctrl/Y      Ends govax, returning to the host's shell: the command
-               running stops, mounted volumes are dismounted, and the
-               terminal is put back as it was.  If govax doesn't end (a
-               command that doesn't finish), a second Ctrl/Y exits at
-               once.  A program that has enabled a CTRL/Y AST gets the
-               AST instead, chosen among processes as for Ctrl/C.  govax
-               echoes *Interrupt*.
+   Ctrl/Y      Interrupts what is running, as at a VMS terminal.  At a
+               prompt it cancels the line being typed.  A program running
+               at the $ prompt is paused, and DCL prompts: DCL's own
+               commands run while it waits, CONTINUE resumes it, DEBUG
+               resumes it under the debugger (from a GO or STEP of the
+               debugger's, DEBUG returns to DBG>), EXIT or STOP ends it
+               ($STATUS %X00000611), and a command that runs an image
+               ends it first.  A command of DCL's own is interrupted, as
+               by Ctrl/C.  Ctrl/Y doesn't end govax (LOGOUT does); if
+               govax is stuck (a command that doesn't finish), a second
+               Ctrl/Y exits at once.  A program that has enabled a CTRL/Y
+               AST gets the AST instead, chosen among processes as for
+               Ctrl/C.  govax echoes *Interrupt*.
 
                In a command procedure, Ctrl/Y (and Ctrl/C, when no
                program takes it) is DCL's instead.  With an ON
@@ -39,13 +45,9 @@
                command procedures (its own prompt at the Ctrl/Y level).
                Outside a procedure, they interrupt the image the
                subprocess is running, and its DCL prompts with the
-               image paused, as at a VMS terminal: DCL's own commands
-               run while it waits, CONTINUE resumes it, DEBUG resumes
-               it under the debugger, EXIT or STOP ends it, and a
-               command that runs an image ends it first.  They don't
-               end govax.  A multiuser session's keys work the same
-               way.  Down a chain of SPAWNs, the keys go to the last
-               subprocess.
+               image paused, as Ctrl/Y does at the console.  A
+               multiuser session's keys work the same way.  Down a
+               chain of SPAWNs, the keys go to the last subprocess.
 
    Ctrl/Z      End of file.  On an empty line, the read waiting gets
                the end of file, and govax echoes *Exit*.  Typed after
@@ -54,8 +56,8 @@
                file (RMS$_EOF from $GET).  At the debugger's DBG> it is
                EXIT, ending the session; in the interactive assembler
                (ASM>) it is .END.  At the console's prompt it only
-               echoes *Exit*, as at DCL's: govax ends with EXIT,
-               LOGOUT, or Ctrl/Y.
+               echoes *Exit*, as at DCL's: govax ends with EXIT or
+               LOGOUT.
 
    The other control keys keep their editing meanings: the line
    editor's at a prompt, and while a program reads a line, DEL or

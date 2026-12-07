@@ -20,7 +20,7 @@ import (
 //
 //   - CTRL/C is the interrupt character (SIGINT), as before.
 //   - CTRL/Y is the quit character (SIGQUIT), which govax takes as VMS's
-//     CTRL/Y: it ends govax.
+//     CTRL/Y: it interrupts the program running (attention.go).
 //   - CTRL/Z is the end-of-file character. Typed at the start of a line, a
 //     read returns nothing, which attentionStdin turns into VMS's CTRL/Z.
 //   - Nothing suspends govax: the host's suspend (CTRL/Z) and delayed

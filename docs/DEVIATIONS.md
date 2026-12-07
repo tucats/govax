@@ -465,8 +465,10 @@ changed as a result.
   after text ends the line with the end of file left for the next read.
   Chosen without a check:
   - CTRL/C at a prompt echoes `*Interrupt*` too, and cancels the line.
-  - CTRL/Y ends govax itself (there is no DCL to return to). At the
-    console's prompt CTRL/Z only echoes `*Exit*`, as at DCL's (the
+  - CTRL/Y ends govax itself (there is no DCL to return to).
+    *(Resolved in Phase 149: Ctrl/Y interrupts to DCL's prompt with the
+    program paused, as on VMS, and cancels the line at a prompt; only
+    LOGOUT, or EXIT, ends govax.)* At the console's prompt CTRL/Z only echoes `*Exit*`, as at DCL's (the
     author's call, 2026-10-06); Ctrl-D on an empty line does nothing
     (readline would take it as the end of input and end govax).
   - A Ctrl-C stopping a run the console started returns to the console,
@@ -1575,7 +1577,9 @@ choices no fixture has confirmed yet.
   - Ctrl/C in a procedure, where no AST takes it, acts as Ctrl/Y (VMS
     does this for an image with no Ctrl/C AST); at the terminal, both
     keys keep govax's meanings (Ctrl/C interrupts, Ctrl/Y ends govax),
-    not VMS's (interrupt, with CONTINUE).
+    not VMS's (interrupt, with CONTINUE). *(Ctrl/Y resolved in Phase
+    149: it interrupts with the image paused, for CONTINUE, DEBUG, EXIT,
+    or STOP.)*
   - Ctrl/Y typed at the Ctrl/Y level prompts again.
   - Exit handlers: govax's image rundown runs none, so EXIT and STOP at
     the Ctrl/Y level run down an interrupted image alike.
@@ -1725,7 +1729,8 @@ choices no fixture has confirmed yet.
     interrupted while it runs with user-mode ASTs disabled or in an
     inner mode for good. A second key while that AST hasn't been taken
     stops the machine, as a key no DCL takes does (at process 1's level
-    0, Ctrl/Y then ends govax).
+    0, Ctrl/Y then ends govax). *(Since Phase 149 that returns to process
+    1's prompt; govax doesn't end.)*
   - An image the Ctrl/Y ends (ON CONTROL_Y, EXIT, STOP, a command that
     runs an image at the Ctrl/Y level) is run down with no exit handlers
     called, as process 1's abandoned images are.
@@ -1733,7 +1738,8 @@ choices no fixture has confirmed yet.
     it runs, the command's status SS$_CONTROLY, and its DCL goes on with
     its next command (a SPAWN of one command logs out). VMS's DCL would
     show its prompt with the image paused, for CONTINUE. Neither key
-    ends govax from a subprocess.
+    ends govax from a subprocess. *(Resolved in Phase 149: the image is
+    paused and its DCL prompts, for CONTINUE, DEBUG, EXIT, or STOP.)*
   - A subprocess made with /NOWAIT shares the terminal but isn't
     attached: the keys don't reach it (VMS's Ctrl/Y "interrupts all
     such subprocesses").

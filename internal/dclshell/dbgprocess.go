@@ -365,10 +365,21 @@ func (cli *subprocessCLI) readDebugLine() (string, bool) {
 // goes on under the process's debugger, as CONTINUE would let it go on
 // (armResumedImage); with no image interrupted, no action occurs.
 // $STATUS is left as it was. handled is false in process 1's DCL, whose
-// DEBUG is the machine debugger's.
+// DEBUG is the machine debugger's, but at its Ctrl/Y level at command
+// level 0, where the machine debugger takes the interrupted image.
 func (c *Interpreter) CLIDebug() (handled bool, err error) {
 	cli := c.subCLI
 	if cli == nil {
+		// Process 1's Ctrl/Y level at command level 0: the machine
+		// debugger takes the image (interruptProcessOne).
+		if prompt := c.controlYLevelActive; prompt != nil && prompt.attention {
+			c.interruptEnd = interruptDebug
+			prompt.resume = true
+			c.keepStatus()
+
+			return true, nil
+		}
+
 		return false, nil
 	}
 

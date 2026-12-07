@@ -145,6 +145,11 @@ type Shell struct {
 	// command typed at the Ctrl/Y level that runs once they have.
 	controlYLevelActive *controlYPrompt
 	controlYTaken       bool
+
+	// interruptEnd is what process 1's Ctrl/Y level at command level 0
+	// decided for the image it interrupted, once the run it stopped is
+	// over (FinishInterrupt): the debugger, or the image's end.
+	interruptEnd interruptAction
 	stopping            bool
 	stopExit            procedureExit
 	controlYUnwind      *commandLevel

@@ -10,6 +10,7 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/dcl"
+	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -74,6 +75,10 @@ var errLeaveControlY = errors.New("command ends the interrupted procedure")
 // LIB$PAUSE reads it (dclpause.go). pause is set for LIB$PAUSE's.
 type controlYPrompt struct {
 	resume, end, pause bool
+
+	// attention is set for process 1's Ctrl/Y at command level 0, whose
+	// image DEBUG may take (interruptProcessOne).
+	attention bool
 
 	// depth is the number of command levels when the Ctrl/Y level began:
 	// a command at that depth was typed at the terminal.
@@ -249,6 +254,10 @@ func (c *Interpreter) HandleAttention(t *corevms.Terminal, key byte) bool {
 		return c.subprocessAttention(cli)
 	}
 
+	if key == cpu.AttentionCtrlY && c.interruptsProcessOne() {
+		return c.interruptProcessOne()
+	}
+
 	if !c.dclTakesAttention(key) {
 		return false
 	}
@@ -388,6 +397,87 @@ func (c *Interpreter) imageInterrupted(cli *subprocessCLI) cliYield {
 	return ended
 }
 
+// The actions process 1's Ctrl/Y level at command level 0 leaves for
+// when the run it stopped is over (Shell.interruptEnd).
+type interruptAction int
+
+const (
+	interruptNone  interruptAction = iota
+	interruptDebug                 // DEBUG: the debugger takes the image
+	interruptEnd                   // EXIT, STOP, or a command that runs an image: the image ends
+)
+
+// interruptsProcessOne reports whether a Ctrl/Y at the console is process
+// 1's Ctrl/Y at command level 0: no procedure runs, process 1's image
+// does, and holds the CPU, and DCL isn't already reading the Ctrl/Y level.
+func (c *Interpreter) interruptsProcessOne() bool {
+	return c.subCLI == nil && c.currentLevel() == nil && c.controlYLevelActive == nil &&
+		!c.stopping && c.machine.ImageActive() && c.machine.RunningProcessOne()
+}
+
+// interruptProcessOne is process 1's Ctrl/Y at command level 0, while an
+// image runs (the debugger's GO, STEP, or CALL among them): DCL reads the
+// Ctrl/Y level with the image paused, as VMS's DCL does and as a
+// session's does (imageInterrupted), here and now, on the engine's
+// goroutine, the machine standing still. CONTINUE lets the image go on
+// (true). DEBUG, and EXIT, STOP, or a command that runs an image, stop
+// the run quietly (false, with controlYTaken), and what they decided is
+// done once it is over (FinishInterrupt).
+func (c *Interpreter) interruptProcessOne() bool {
+	c.forgetAttention()
+
+	prompt := &controlYPrompt{pause: true, attention: true}
+	if c.readControlY(prompt, nil) {
+		if c.interruptEnd == interruptNone {
+			return true
+		}
+	} else {
+		c.interruptEnd = interruptEnd
+	}
+
+	c.controlYTaken = true
+
+	return false
+}
+
+// FinishInterrupt does what process 1's Ctrl/Y level at command level 0
+// decided (interruptProcessOne), once the run it stopped is over: the
+// console calls it after each line. DEBUG opens the machine debugger on
+// the image where it stopped (machine.ActivateResume), unless a session
+// is open, whose DBG> prompt comes back. The image's end ends a session
+// too, runs the image down, and makes $STATUS SS$_CONTROLY.
+func (c *Interpreter) FinishInterrupt() {
+	// A command typed at the Ctrl/Y level is done, not the run.
+	action := c.interruptEnd
+	if action == interruptNone || c.controlYLevelActive != nil {
+		return
+	}
+
+	c.interruptEnd = interruptNone
+	c.controlYTaken = false
+	c.forgetAttention()
+
+	dbg := c.machine.Debugger
+
+	if action == interruptDebug {
+		if dbg != nil && !dbg.Active() {
+			if err := dbg.Start(machine.Activation{Kind: machine.ActivateResume}); err != nil {
+				fmt.Fprintln(c.Out, "%"+err.Error())
+			}
+		}
+
+		return
+	}
+
+	if dbg != nil && dbg.Active() {
+		_ = dbg.Dispatch("QUIT")
+	}
+
+	// The line's own status has been set: this one is set after it.
+	c.RunDownAbandonedImage()
+	c.setStatus(ssControlY, nil)
+}
+
 // forgetAttention forgets the attention key typed, and the one that
 // stopped the last run: DCL has dealt with it, so cmd/govax doesn't take
 // it for its own (a Ctrl/Y that ends govax).
@@ -498,7 +588,12 @@ func (c *Interpreter) controlYLevel(level *commandLevel) bool {
 // image isn't run down here: LIB$PAUSE's shim ends it, as the Ctrl/Y
 // AST's does in a subprocess.
 func (c *Interpreter) readControlYLevel(level *commandLevel, pause bool) bool {
-	prompt := &controlYPrompt{pause: pause, depth: len(c.levels)}
+	return c.readControlY(&controlYPrompt{pause: pause, depth: len(c.levels)}, level)
+}
+
+// readControlY is readControlYLevel with its prompt made.
+func (c *Interpreter) readControlY(prompt *controlYPrompt, level *commandLevel) bool {
+	pause := prompt.pause
 	c.controlYLevelActive = prompt
 
 	defer func() { c.controlYLevelActive = nil }()

@@ -1,8 +1,9 @@
 # Phase 149 — Multiuser: the debugger in any process
 
 **Status:** started 2026-12-06. Subtasks 1–7 are done, and the author's
-hands-on check of subtasks 4 and 6 has been made, its two faults fixed;
-subtask 8 is next.
+hands-on checks of subtasks 4, 6, and 7 have been made, the first's two
+faults fixed. Single-user Ctrl/Y now interrupts as VMS's does (the
+author's call, 2026-12-06). Subtask 8 is next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -845,3 +846,47 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   check, under the full suite's load (2,865,726 units across a WAIT of
   0.3 seconds, the test wanting 3,000,000), the timing flake seen
   earlier today.
+- **2026-12-06** — The author's hands-on check of subtask 7, in a
+  multiuser session over SSH: RUN/NODEBUG of a counting loop, Ctrl/Y,
+  SHOW TIME with the image paused, CONTINUE; Ctrl/Y, DEBUG
+  (`%DEBUG-I-INITIAL`, module `.MAIN.`), EXAMINE R0, SHOW CALLS, GO;
+  Ctrl/Y during GO (`%VAX-I-ATTENTION` in the session's process), and
+  EXIT back to `$`. All as expected: verified.
+- **2026-12-06** — Single-user Ctrl/Y as VMS's (the author's call: "I'd
+  like single-user mode to act like VMS with respect to control-Y, and
+  not bail out of govax"). Until now a Ctrl/Y at process 1's command
+  level 0 ended govax, a choice logged in DEVIATIONS.md since
+  2026-10-06; no external user depends on it.
+  - **The keys** (`cmd/govax/attention.go`). At a prompt, Ctrl/Y cancels
+    the line, as Ctrl/C does (readline gets a Ctrl/C). While a program
+    runs, it is the engine's attention key and nothing more; a second
+    Ctrl/Y while the first is still pending (govax stuck in its own code)
+    exits at once, the one way out left for a hang. `abortRequested` is
+    now only a signal's. The command loop forgets a key left from the
+    last command (`forgetKeys`, `Engine.ForgetAttention`).
+  - **Process 1's Ctrl/Y level at level 0** (`interruptsProcessOne`,
+    `interruptProcessOne`). Process 1's DCL runs on the engine's
+    goroutine, so the level is read inline from `HandleAttention`, the
+    image paused where the key stopped it, by `readControlY`'s rules
+    (the body `readControlYLevel` had). DCL's own commands run;
+    CONTINUE returns and the run goes on. DEBUG, EXIT, STOP, or a
+    command that runs an image stop the run (`cpu.ErrAttention`,
+    reported quietly), noting what follows in `Shell.interruptEnd`; once
+    the line that ran the image is over, `FinishInterrupt` acts: DEBUG
+    starts the debugger on the paused image (`ActivateResume`), or, from
+    a GO or STEP of the debugger's, is simply back at DBG>; the others
+    end any debugger session, run the image down, and set `$STATUS` to
+    SS$_CONTROLY. The console calls `FinishInterrupt` after a DBG> line
+    too.
+  - **Unconfirmed:** after a Ctrl/Y during the debugger's GO, DEBUG at
+    the level returns to DBG> with the image where the key stopped it,
+    and EXIT ends the session and the image; VMS would have the debugger
+    take the Ctrl/Y itself (its own DBG> prompt). govax's choice.
+  - **Docs.** USERS-GUIDE.md (control keys, leaving govax,
+    `vax.console.exit`), HELP KEYS, VAX-VMS-INTERNALS.md's 7.13, and the
+    four DEVIATIONS.md bullets that said Ctrl/Y ends govax, or ends a
+    subprocess's image, marked resolved in place.
+  `TestControlY_levelZero` (STOP, CONTINUE, a RUN at the level, DEBUG
+  and then Ctrl/Y during GO with DEBUG and EXIT) and the cmd/govax key
+  tests hold it; a pty run of single-user govax checked the same by
+  hand.

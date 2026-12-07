@@ -236,7 +236,7 @@ this guide cover the same material. Use the help text to look up a
 qualifier quickly, and use this guide for fuller explanations and more
 examples.
 
-To leave govax, type `LOGOUT` at the `$` prompt or press **Ctrl/Y**.
+To leave govax, type `LOGOUT` at the `$` prompt.
 Unless the configuration key `vax.console.exit` is explicitly set to
 false, you can also type `EXIT` to leave govax silently. As on VMS,
 `LOGOUT` reports the logout, and `LOGOUT/FULL` adds the accounting
@@ -614,7 +614,7 @@ SIGHUP. The host sends SIGHUP, for example, when you close the terminal
 window that govax runs in. govax then ends as `EXIT` ends it, without
 asking any questions:
 
-- A program that is running stops, as it does for Ctrl/Y.
+- A program that is running stops, as it does for Ctrl/C.
 - Any batch jobs that are executing are ended (see [Restarting jobs
   when govax stops](#restarting-jobs-when-govax-stops)).
 - The volumes are dismounted, so that their pending writes reach their
@@ -635,7 +635,7 @@ govax handles control keys the way VMS does:
 | Key | At the `$` prompt | While a program or command runs |
 | --- | --- | --- |
 | **Ctrl/C** | Cancels the line being typed. | Interrupts the program or command and returns to the prompt it was started from (`$` or `DBG>`). If the program has enabled a Ctrl/C AST, the AST is delivered instead. |
-| **Ctrl/Y** | Ends govax. | Ends govax. A second Ctrl/Y exits immediately if the first one doesn't. If the program has enabled a Ctrl/Y AST, the AST is delivered instead. In a command procedure, DCL handles Ctrl/Y; see [Ctrl/Y in procedures](#ctrly-in-procedures). |
+| **Ctrl/Y** | Cancels the line being typed. | Interrupts the program, and DCL displays its prompt with the program paused (see below). A command that DCL runs itself is interrupted, as by Ctrl/C. Ctrl/Y doesn't end govax, but a second Ctrl/Y exits govax immediately if the first one has had no effect. If the program has enabled a Ctrl/Y AST, the AST is delivered instead. In a command procedure, DCL handles Ctrl/Y; see [Ctrl/Y in procedures](#ctrly-in-procedures). |
 | **Ctrl/Z** | Echoes `*Exit*`, as DCL does. At `DBG>` it is the same as `EXIT`. | Signals end of file to the program's read operation (`RMS$_EOF`). |
 
 `SET NOCONTROL=Y` disables Ctrl/Y. `HELP KEYS` has the details,
@@ -647,17 +647,21 @@ VMS session: Ctrl/Y interrupts the command or program that is running
 and does not end govax, and Ctrl/Z at the `$` prompt displays `Exit`
 and prompts again (see [The console session](#the-console-session)).
 
-In a multiuser session or a subprocess, Ctrl/Y interrupts a running
-program, and DCL displays its prompt with the program paused:
+Outside a command procedure, Ctrl/Y interrupts a running program, and
+DCL displays its prompt with the program paused, at the console and in
+a multiuser session or a subprocess alike:
 
 - Commands that DCL runs itself, such as `SHOW SYMBOL` or `WRITE`, run
   while the program waits.
 - `CONTINUE` resumes the program.
 - `DEBUG` resumes the program under the debugger, stopped where it was,
-  at the `DBG>` prompt.
+  at the `DBG>` prompt. A Ctrl/Y during the debugger's `GO` or `STEP`
+  displays the `$` prompt too, and `DEBUG` there returns to `DBG>`.
 - `EXIT` or `STOP` ends the program.
 - A command that runs a program, such as `RUN`, ends the paused program
   first and then runs.
+
+After `EXIT` or `STOP`, `$STATUS` is `%X00000611` (SS$_CONTROLY).
 
 The keys that edit a line are described in the next section.
 
@@ -1429,7 +1433,7 @@ written is mounted read-only.
 | `vax.startup.procedure` | A DCL procedure to run after STARTUP.COM each time govax starts. It can be a volume file (`DUA1:[WORK]LOGIN.COM`) or a host file. If the file doesn't exist, govax continues without it. | none |
 | `vax.console.prompt` | The console's prompt string. `SET PROMPT/PERMANENT` changes the prompt and saves it in this key; it requires `SYSPRV`. | `$ ` |
 | `vax.console.lines` | The screen height that `TYPE/PAGE` uses when it can't get the height from the terminal. | 24 |
-| `vax.console.exit` | Whether `EXIT` at the console prompt, with no procedure running, ends govax. When false, only `LOGOUT` and Ctrl/Y end govax. | true |
+| `vax.console.exit` | Whether `EXIT` at the console prompt, with no procedure running, ends govax. When false, only `LOGOUT` ends govax. | true |
 | `vax.console.history` | Whether the command histories for the prompts are kept in each account's login directory (`SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`, `_DEBUG.DAT`, `_ASM.DAT`, readable only by the account) instead of in host files in `~/.govax`. See [Your first session](#your-first-session) for details. | false |
 | `vax.disassemble.symbolic` | Whether the debugger displays instructions with symbolic names by default. | true |
 | `vax.language` | The user's language, as returned by `LIB$GET_USERS_LANGUAGE` when `SYS$LANGUAGE` isn't defined. | the host's locale |

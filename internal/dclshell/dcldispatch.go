@@ -110,7 +110,21 @@ func (c *Interpreter) DispatchConsole(line string) error {
 		return c.dispatchCommand(line)
 	})
 
+	// Process 1's Ctrl/Y level, read while the command's image ran, may
+	// have left the image's end, or the debugger, for now; then what it
+	// chained runs.
+	c.FinishInterrupt()
+
 	return c.runChained(err)
+}
+
+// debugTakesImage reports whether DEBUG at the Ctrl/Y level being read
+// hands the interrupted image to a debugger (CLIDebug): a process's, or
+// process 1's at command level 0.
+func (c *Interpreter) debugTakesImage() bool {
+	prompt := c.controlYLevelActive
+
+	return c.subCLI != nil || (prompt != nil && prompt.attention)
 }
 
 // dispatchCommand executes a console command line that has been through
@@ -221,10 +235,10 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 	}
 
 	// At the Ctrl/Y level, a command that runs an image ends the
-	// interrupted procedure first (dclcontroly.go). A process's DEBUG
-	// there is DCL's own: it hands the interrupted image to the process's
-	// debugger (dbgprocess.go's CLIDebug).
-	if err := c.leaveControlY(dclOwn || (system && r.Active == "DEBUG" && c.subCLI != nil)); err != nil {
+	// interrupted procedure first (dclcontroly.go). DEBUG there is DCL's
+	// own where it hands the interrupted image to a debugger
+	// (debugTakesImage).
+	if err := c.leaveControlY(dclOwn || (system && r.Active == "DEBUG" && c.debugTakesImage())); err != nil {
 		return err
 	}
 

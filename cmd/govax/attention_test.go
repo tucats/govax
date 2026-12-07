@@ -161,8 +161,9 @@ func TestAttentionStdin_ctrlZNotInVMSMode(t *testing.T) {
 	}
 }
 
-// TestAttentionStdin_ctrlYAtPrompt: CTRL/Y typed at a prompt asks govax to
-// end, and reaches readline as the CTRL/C that ends its read.
+// TestAttentionStdin_ctrlYAtPrompt: CTRL/Y typed at a prompt cancels the
+// line, reaching readline as the CTRL/C that ends its read, and neither
+// ends govax nor leaves a key for the next run.
 func TestAttentionStdin_ctrlYAtPrompt(t *testing.T) {
 	e := testAttentionEngine()
 	s, _, _ := newTestStdin(strings.NewReader("\x19"), true, e)
@@ -172,8 +173,8 @@ func TestAttentionStdin_ctrlYAtPrompt(t *testing.T) {
 		t.Errorf("readline read %q, %v; want CTRL/C", got, err)
 	}
 
-	if !s.abortRequested() {
-		t.Error("abortRequested() = false after CTRL/Y")
+	if s.abortRequested() || e.PendingAttention() != 0 {
+		t.Errorf("after CTRL/Y at a prompt: abortRequested() = %v, pending %#x; want false, none", s.abortRequested(), e.PendingAttention())
 	}
 }
 
@@ -249,27 +250,18 @@ func TestAttentionStdin_ctrlYTwice(t *testing.T) {
 	}
 }
 
-// TestAttentionStdin_ctrlYTakenByAST: a CTRL/Y a program's AST took (the
-// key no longer pending, and the run not stopped by it) doesn't end govax.
-func TestAttentionStdin_ctrlYTakenByAST(t *testing.T) {
+// TestAttentionStdin_ctrlYInterrupts: CTRL/Y typed while something runs
+// is the engine's attention key, for DCL to take (dclshell's
+// dclcontroly.go), and doesn't end govax.
+func TestAttentionStdin_ctrlYInterrupts(t *testing.T) {
 	e := testAttentionEngine()
-	s, _, _ := newTestStdin(strings.NewReader(""), true, e)
+	s, _, exits := newTestStdin(strings.NewReader(""), true, e)
 
 	s.ctrlY(true)
-	e.BeginRun() // keeps the CTRL/Y
 
-	if !s.abortRequested() {
-		t.Fatal("abortRequested() = false with the CTRL/Y still pending")
-	}
-
-	e.AttentionKey(0) // as the AST handler's taking it does
-
-	if s.abortRequested() {
-		t.Error("abortRequested() = true for a CTRL/Y the program took")
-	}
-
-	if s.aborting.Load() {
-		t.Error("the CTRL/Y the program took wasn't forgotten")
+	if e.PendingAttention() != cpu.AttentionCtrlY || s.abortRequested() || *exits != 0 {
+		t.Errorf("after CTRL/Y: pending %#x, abortRequested() = %v, exits %d; want CTRL/Y, false, 0",
+			e.PendingAttention(), s.abortRequested(), *exits)
 	}
 }
 
@@ -378,8 +370,8 @@ func TestAttentionStdin_nilEngineIsSafe(t *testing.T) {
 
 	s.ctrlY(true)
 
-	if !s.abortRequested() {
-		t.Error("abortRequested() = false after CTRL/Y with no engine")
+	if s.abortRequested() {
+		t.Error("abortRequested() = true after CTRL/Y with no engine")
 	}
 }
 
@@ -556,8 +548,8 @@ func TestAttentionStdin_ctrlYAsKey(t *testing.T) {
 		t.Errorf("read %q, want %q (the CTRL/Y isn't data)", got, "AB\n")
 	}
 
-	if !s.abortRequested() {
-		t.Error("abortRequested() = false after CTRL/Y")
+	if e.PendingAttention() != cpu.AttentionCtrlY {
+		t.Errorf("pending %#x after CTRL/Y, want CTRL/Y", e.PendingAttention())
 	}
 
 	if !strings.HasPrefix(echoes.String(), echoInterrupt+"\r\n") {
@@ -638,24 +630,19 @@ func TestAttentionStdin_keyReadIsNoCtrlZ(t *testing.T) {
 	}
 }
 
-// TestAttentionStdin_forgetCtrlC: a CTRL/C left from the last command is
-// forgotten before the next (or a WAIT would end at once), and a CTRL/Y,
-// which ends govax, isn't.
-func TestAttentionStdin_forgetCtrlC(t *testing.T) {
+// TestAttentionStdin_forgetKeys: a CTRL/C or CTRL/Y left from the last
+// command is forgotten before the next (or a WAIT would end at once, or
+// the next run stop at once).
+func TestAttentionStdin_forgetKeys(t *testing.T) {
 	e := testAttentionEngine()
 	s, _, _ := newTestStdin(strings.NewReader(""), true, e)
 
-	e.AttentionKey(cpu.AttentionCtrlC)
-	s.forgetCtrlC()
+	for _, key := range []byte{cpu.AttentionCtrlC, cpu.AttentionCtrlY} {
+		e.AttentionKey(key)
+		s.forgetKeys()
 
-	if e.PendingAttention() != 0 {
-		t.Errorf("after forgetCtrlC, CTRL/C still pending (%#x)", e.PendingAttention())
-	}
-
-	e.AttentionKey(cpu.AttentionCtrlY)
-	s.forgetCtrlC()
-
-	if e.PendingAttention() != cpu.AttentionCtrlY {
-		t.Errorf("forgetCtrlC forgot a CTRL/Y (pending %#x)", e.PendingAttention())
+		if e.PendingAttention() != 0 {
+			t.Errorf("after forgetKeys, %#x still pending", e.PendingAttention())
+		}
 	}
 }

@@ -3190,17 +3190,32 @@ order:
    user-mode AST to the CLI stub's `ctrly` routine; when the process
    takes it, the interpreter acts on the Ctrl/Y in the middle of the
    command that ran the image, the image paused beneath the AST. CONTINUE
-   returns from the AST; anything else ends the image.
+   returns from the AST; DEBUG returns from it too, with the debugger
+   armed to take the image at its next instruction (`ActivateResume`);
+   EXIT, STOP, or a command that runs an image ends the image.
 4. **To process 1's DCL**, in a command procedure: its ON CONTROL_Y, or
    the Ctrl/Y level, with the image paused.
-5. **Otherwise the machine stops** (`cpu.ErrAttention`). For Ctrl/C,
-   process 1's DCL prompts again; if the CPU was in another process, it
-   stays there until the next run, or the debugger's EXIT, gives it back
-   to process 1. Ctrl/Y ends govax, dismounting its volumes first: govax's
-   choice for a key nothing in the machine wanted, where VMS's DCL would
-   interrupt to its prompt.
+5. **To process 1's DCL at its prompt**, for a Ctrl/Y while process 1
+   runs an image of its own (`interruptsProcessOne`). Process 1's DCL
+   runs on the engine's own goroutine, so it reads the Ctrl/Y level's
+   lines inline, from the attention handler, with the image paused where
+   the key stopped it (`interruptProcessOne`). DCL's own commands run and
+   the level prompts again; CONTINUE returns, and the run goes on. DEBUG,
+   EXIT, STOP, or a command that runs an image stops the run instead,
+   noting what to do once the line that ran the image is over
+   (`FinishInterrupt`): DEBUG starts the debugger on the paused image (or,
+   if the Ctrl/Y came during the debugger's GO or STEP, is just back at
+   DBG>); the others run the image down, ending any debugger session, and
+   set `$STATUS` to `SS$_CONTROLY`.
+6. **Otherwise the machine stops** (`cpu.ErrAttention`), and process 1's
+   DCL prompts again; if the CPU was in another process, it stays there
+   until the next run, or the debugger's EXIT, gives it back to process
+   1. A Ctrl/Y never ends govax; only LOGOUT (or EXIT, with
+   `vax.console.exit` on) does. If govax is stuck in its own code, so the
+   first Ctrl/Y is never taken, a second one exits at once.
 
-At govax's own `$ ` prompt, Ctrl/C cancels the line and Ctrl/Y ends govax.
+At govax's own `$ ` prompt, Ctrl/C and Ctrl/Y both cancel the line, as at
+VMS's.
 
 ### 7.14 Privileges
 

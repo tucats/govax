@@ -319,6 +319,12 @@ func (e *Engine) ClearAttention() {
 // from any goroutine.
 func (e *Engine) ForgetCtrlC() { e.attentionKey.CompareAndSwap(uint32(AttentionCtrlC), 0) }
 
+// ForgetAttention forgets the attention key typed and not yet dealt with,
+// CTRL/C or CTRL/Y: the command it was typed during is over, and it
+// mustn't stop the next. Unlike ClearAttention it leaves StoppedBy alone,
+// and is safe to call from any goroutine.
+func (e *Engine) ForgetAttention() { e.attentionKey.Store(0) }
+
 // StoppedBy returns the attention key that stopped the current run (the
 // last BeginRun's) with ErrAttention, or 0 if none did: a key a program's
 // CTRL/C or CTRL/Y AST took didn't stop it. Call it on the goroutine that

@@ -22,11 +22,14 @@ import (
 //     that started it: the console's "$ " or the debugger's "DBG> ". At a
 //     prompt it cancels the line being typed. (A program that enabled a
 //     CTRL/C AST gets the AST instead; internal/cpu/attention.go.)
-//   - CTRL/Y ends govax, returning to the host's shell, as cleanly as it
-//     can: the command running is stopped, mounted volumes are dismounted,
-//     and the terminal is put back. A second CTRL/Y, while govax is still
-//     ending, exits at once. (A program that enabled a CTRL/Y AST gets the
-//     AST instead.)
+//   - CTRL/Y interrupts what is running, as at a VMS terminal: DCL takes
+//     it (internal/dclshell/dclcontroly.go). A program running at the $
+//     prompt is paused, and DCL prompts: CONTINUE resumes it, DEBUG
+//     resumes it under the debugger, EXIT or STOP ends it. At a prompt
+//     the key cancels the line, as CTRL/C does. It doesn't end govax
+//     (LOGOUT does): a second CTRL/Y, typed before the first has been
+//     taken (govax is stuck in its own code), exits at once. (A program
+//     that enabled a CTRL/Y AST gets the AST instead.)
 //   - CTRL/Z is end of file. On an empty line, the read that's waiting
 //     gets the end of file, and *Exit* is echoed. After some text, it ends
 //     the line, as RETURN does, and the end of file is the next read's.
@@ -91,8 +94,8 @@ type attentionStdin struct {
 	// read is CTRL/Z, not the end of the input.
 	vmsMode bool
 
-	// forceExit is called for a second CTRL/Y while govax is still
-	// ending after the first.
+	// forceExit is called for a second CTRL/Y while the first is still
+	// waiting to be taken: govax is stuck in its own code.
 	forceExit func()
 
 	// controlY reports whether CTRL/Y is enabled: SET NOCONTROL=Y turns
@@ -115,8 +118,6 @@ type attentionStdin struct {
 	// that keys typed ahead during the last command aren't taken first.
 	lineRead atomic.Bool
 
-	// aborting is true once CTRL/Y has asked govax to end.
-	aborting atomic.Bool
 
 	// terminating is true once SIGTERM or SIGHUP has asked govax to end
 	// (terminate): it ends without asking, whatever DCL does with the
@@ -256,10 +257,9 @@ func (s *attentionStdin) key(b byte, prompt bool) bool {
 			return true
 		}
 
-		// readline echoes *Interrupt* for the CTRL/C that ends its read
-		// (promptKeys.filter), so ctrlY doesn't.
-		s.ctrlY(false)
-
+		// At a prompt it cancels the line, as CTRL/C does: readline
+		// echoes *Interrupt* for the CTRL/C that ends its read
+		// (promptKeys.filter).
 		return s.send(charCtrlC)
 
 	case b == charCtrlC && !prompt:
@@ -342,13 +342,13 @@ func (s *attentionStdin) ctrlC() {
 	s.interruptRead()
 }
 
-// ctrlY is CTRL/Y: govax is to end. The program running, if any, is asked
-// to stop, and a read waiting for a line ends; the command loop in run
-// then ends (abortRequested). A second CTRL/Y before the first was dealt
-// with exits at once. In a command procedure the console takes the key
-// for DCL's Ctrl/Y (internal/dclshell/dclcontroly.go), and govax goes on.
-// After SET NOCONTROL=Y the key is echoed and does nothing else, as the
-// DCL Dictionary describes (SET CONTROL).
+// ctrlY is CTRL/Y typed while no command line is being read: the engine
+// is told (Engine.AttentionKey), and the DCL running takes it at the next
+// instruction boundary (internal/dclshell/dclcontroly.go), and a read
+// waiting for a line ends. A second CTRL/Y while the first is still
+// waiting to be taken means govax is stuck in its own code: it exits at
+// once. After SET NOCONTROL=Y the key is echoed and does nothing else, as
+// the DCL Dictionary describes (SET CONTROL).
 func (s *attentionStdin) ctrlY(echo bool) {
 	if !s.controlYEnabled() {
 		if echo {
@@ -360,7 +360,7 @@ func (s *attentionStdin) ctrlY(echo bool) {
 
 	e := s.getEngine()
 
-	if s.aborting.Swap(true) && (e == nil || e.PendingAttention() == cpu.AttentionCtrlY) {
+	if e != nil && e.PendingAttention() == cpu.AttentionCtrlY {
 		s.forceExit()
 
 		return
@@ -387,7 +387,6 @@ func (s *attentionStdin) ctrlY(echo bool) {
 // batch jobs are ended as when there is no terminal to ask at.
 func (s *attentionStdin) terminate() {
 	s.terminating.Store(true)
-	s.aborting.Store(true)
 
 	if e := s.getEngine(); e != nil {
 		e.AttentionKey(cpu.AttentionCtrlY)
@@ -412,49 +411,29 @@ func (s *attentionStdin) interruptRead() {
 	s.mu.Unlock()
 }
 
-// abortRequested reports whether CTRL/Y, or a signal (terminate), has
-// asked govax to end. The
-// command loop asks after each command, on the goroutine that runs the
-// engine. A CTRL/Y a program's AST took (the key isn't pending, and it
-// didn't stop the run) doesn't end govax, and is forgotten.
+// abortRequested reports whether a signal (terminate) has asked govax to
+// end. The command loop asks after each command, on the goroutine that
+// runs the engine. (CTRL/Y doesn't end govax: DCL takes it.)
 func (s *attentionStdin) abortRequested() bool {
-	if s.terminating.Load() {
-		return true
-	}
-
-	if !s.aborting.Load() {
-		return false
-	}
-
-	e := s.getEngine()
-	if e == nil || e.PendingAttention() == cpu.AttentionCtrlY || e.StoppedBy() == cpu.AttentionCtrlY {
-		return true
-	}
-
-	s.aborting.Store(false)
-
-	return false
+	return s.terminating.Load()
 }
 
-// forgetAbort takes back a CTRL/Y's end of govax, when the user, asked
-// whether to end the batch jobs it would end, says No (main.go's
-// confirmEnd): the key is forgotten, here and in the engine.
+// forgetAbort takes back an end of govax, when the user, asked whether to
+// end the batch jobs it would end, says No (main.go's confirmEnd): a key
+// still pending in the engine is forgotten.
 func (s *attentionStdin) forgetAbort() {
-	s.aborting.Store(false)
-
 	if e := s.getEngine(); e != nil {
 		e.ClearAttention()
 	}
 }
 
-// forgetCtrlC forgets a CTRL/C that interrupted the last command, before
-// the next starts: a command that ran no machine (WAIT with nothing else
-// to run) left it pending, where the next machine run would have forgotten
-// it (Engine.BeginRun), and the next WAIT ended at once. A CTRL/Y is
-// kept: it ends govax (abortRequested).
-func (s *attentionStdin) forgetCtrlC() {
+// forgetKeys forgets a CTRL/C or CTRL/Y that interrupted the last
+// command, before the next starts: a command that ran no machine (WAIT
+// with nothing else to run) left it pending, and the next run would have
+// stopped at once, or the next WAIT ended at once.
+func (s *attentionStdin) forgetKeys() {
 	if e := s.getEngine(); e != nil {
-		e.ForgetCtrlC()
+		e.ForgetAttention()
 	}
 }
 
@@ -716,8 +695,8 @@ type consoleSetup struct {
 // VMS keys: CTRL/C cancels the line, echoing *Interrupt*; CTRL/Z on an
 // empty line is end of file, echoing *Exit*; CTRL/Z after some text ends
 // the line, and the next read is end of file. (CTRL/Y never reaches the
-// editor: attentionStdin turns it into a CTRL/C, having asked govax to
-// end.) It does this through readline's hooks, on readline's goroutine;
+// editor: attentionStdin turns it into a CTRL/C, which cancels the line
+// as CTRL/Y does at VMS's prompt.) It does this through readline's hooks, on readline's goroutine;
 // the command loop reads the results after Readline returns.
 type promptKeys struct {
 	cfg *readline.Config

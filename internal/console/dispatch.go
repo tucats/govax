@@ -73,6 +73,10 @@ func (d *Dispatcher) Dispatch(line string) error {
 	if d.Console.InDebugger() {
 		err := d.Console.Debugger.Dispatch(line)
 
+		// A Ctrl/Y during its GO, STEP, or CALL may have left the image's
+		// end, or the session, for now (dclshell's FinishInterrupt).
+		d.Console.FinishInterrupt()
+
 		// An image the session ran may have chained a command, which
 		// DCL runs once the session has ended (dclshell's dclchain.go).
 		if err == nil && !d.Console.InDebugger() {

@@ -632,9 +632,9 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 				histories.add(line)
 			}
 
-			// A CTRL/C left from the last command isn't this one's.
+			// A CTRL/C or CTRL/Y left from the last command isn't this one's.
 			if attn != nil {
-				attn.forgetCtrlC()
+				attn.forgetKeys()
 			}
 
 			// A command that has shown its own messages (RENAME)
