@@ -198,7 +198,7 @@ questions, and a progress log extended as that phase is worked.
 | 146 | [PHASE-146 - commands in Go](PHASE-146%20-%20commands%20in%20Go.md) | Commands in Go: measurements, yield points, offloading, the audit of machine and host commands, per-session settings, fairness — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
 | 147 | [PHASE-147 - SSH](PHASE-147%20-%20SSH.md) | SSH: `internal/sshline`, authentication and its limits, the host key, EDIT through a pseudo-terminal for SYSPRV, the manual's multiuser section — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
 | 148 | [PHASE-148 - volumes among users](PHASE-148%20-%20volumes%20among%20users.md) | Volumes and devices among users: MOUNT's private, `/SHARE`, `/GROUP`, and `/SYSTEM` kinds, dismount at logout, ALLOCATE and DEALLOCATE — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-06 |
-| 149 | [PHASE-149 - debugger in any process](PHASE-149%20-%20debugger%20in%20any%20process.md) | The debugger in any process: DEBUG per process with the process's own access, and `SYSDEBUG` for the machine — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; started 2026-12-06 |
+| 149 | [PHASE-149 - debugger in any process](PHASE-149%20-%20debugger%20in%20any%20process.md) | The debugger in any process: DEBUG per process with the process's own access, and `SYSDEBUG` for the machine — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-06 |
 | 150 | [PHASE-150 - operators and users](PHASE-150%20-%20operators%20and%20users.md) | Operators and users: `$BRKTHRU` to each terminal, REPLY, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, SHOW USERS/FULL, Ctrl/T — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 | 151 | [PHASE-151 - multiuser close-out](PHASE-151%20-%20multiuser%20close-out.md) | The multiuser milestone and close-out: the milestone test, the VMS probe round, load, the documents — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 
@@ -1989,6 +1989,46 @@ USERS-GUIDE.md (MOUNT and DISMOUNT, ALLOCATE and DEALLOCATE, SHOW
 DEVICES, RAM disks on a multiuser system), HELP, and
 VAX-VMS-INTERNALS.md (8.1, 9.2, 9.14) describe it. DEVIATIONS.md's
 Phase 148 entry lists what is unconfirmed.
+
+### Phase 149: the debugger in any process (done 2026-12-06)
+
+Phase 149 gave each process with a command interpreter a debugger of its
+own, as VMS does, and made the machine debugger a separate, privileged
+command, so that users of a multiuser system can debug their programs
+side by side.
+
+- **A session and a target** (`internal/debugger`): every command is one
+  piece of code over either the machine target (the whole machine in
+  kernel mode) or a process target (one process's image, registers, and
+  memory as the image reaches it).
+- **The process debugger** runs on the process's command interpreter as a
+  coroutine of the process: each instruction is run when the scheduler
+  gives the process the CPU, and the other processes run while it waits
+  at `DBG>`. Eventpoints are checks at the process's own instruction
+  boundaries, not BPTs, so a breakpoint in a shareable image stops only
+  its process. RUN/DEBUG and images linked /DEBUG work in a session, a
+  subprocess, and a batch job.
+- **Protection**: memory is read and written in user mode; system space
+  is `NOACCESSR`, a shared page `NOACCESSW`; DEPOSIT PSL reaches only the
+  PSW.
+- **SYSDEBUG** (and `DEBUG/SYSTEM`), with CMKRNL, is the machine
+  debugger, with the `SYSDBG>` prompt, govax's machine commands, and
+  DBG$HELP.HLB's SYSDEBUG module; DEBUG, in single-user govax too, is the
+  VMS debugger, with the DEBUG module, generated from SYSDEBUG's. In a
+  multiuser system SYSDEBUG is the operator's, at the console, and
+  freezes the machine at its prompt.
+- **Ctrl/Y** interrupts a program to DCL's prompt in every process, as on
+  VMS, and DEBUG there takes the image under the debugger. Single-user
+  Ctrl/Y no longer ends govax.
+- **Tests**: `TestDebuggersSideBySide` (three users and the operator),
+  and `TestProcessDebuggerSessionOracle`, which replays every debugger
+  probe session in a session's debugger and found two bugs (lost output
+  under load, R0 at an image's start).
+
+USERS-GUIDE.md (chapter 12, Debugging in a multiuser system; control
+keys), HELP DEBUG, SYSDEBUG, and KEYS, and VAX-VMS-INTERNALS.md (7.13,
+7.20) describe it. DEVIATIONS.md's Phase 149 entry lists what is
+unconfirmed.
 
 ### The remaining phases (planned 2026-12-05)
 

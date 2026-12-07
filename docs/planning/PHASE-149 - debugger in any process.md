@@ -1,12 +1,11 @@
 # Phase 149 — Multiuser: the debugger in any process
 
-**Status:** started 2026-12-06. Subtasks 1–7 are done, and the author's
+**Status:** done 2026-12-06. Every subtask is done, and the author's
 hands-on checks of subtasks 4, 6, and 7 have been made, the first's two
 faults fixed. Single-user Ctrl/Y now interrupts as VMS's does (the
 author's call, 2026-12-06), checked by hand too. DEBUG and SYSDEBUG now
 have their own prompts, help, and commands in every mode (the author's
-request, the same day), checked by hand. Subtask 8 is done; subtask 9,
-the documents, is next.
+request, the same day), checked by hand.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -417,7 +416,7 @@ sees differs.
    EXAMINE of the same address succeeds. (done 2026-12-06)
 9. **Documents.** USERS-GUIDE.md (DEBUG in multiuser mode, SYSDEBUG),
    HELP for both, and the debugger's section in VAX-VMS-INTERNALS.md.
-   Each follows `docs/planning/STYLE-GUIDE.md`.
+   Each follows `docs/planning/STYLE-GUIDE.md`. (done 2026-12-06)
 
 ## Tests
 
@@ -488,6 +487,12 @@ it.
   moving them).
 
 ## Where things stand
+
+The phase is done. Subtasks 5–9 added DEBUG after Ctrl/Y, the
+multiuser tests (and the process oracle, which found two bugs), DEBUG
+and SYSDEBUG told apart in every mode (the SYSDBG> prompt, DBG$HELP's
+two modules, DEBUG/SYSTEM), and the documents. The list of follow-ups
+below is what is left for a later phase.
 
 Subtasks 1–4 are done: the command classification and twelve
 decisions, accepted in the author's review; a session and its target,
@@ -999,4 +1004,30 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
     were held by earlier subtasks' tests (`TestSysDebug`,
     `TestProcessMemoryProtection`, `TestMachineDebuggerHasMachineCommands`,
     `TestMultiuserDebugSessions`).
+  Every suite passes.
+
+- **2026-12-06 — subtask 9, the documents.**
+  - **VAX-VMS-INTERNALS.md** has a new section 7.20, "The debugger in a
+    process": the two targets, the two kinds of session (what SYSDEBUG's
+    alone has, and DBG$HELP's two modules), the process debugger as a
+    coroutine of its process, eventpoints as checks rather than BPTs,
+    memory with the process's protection and DEPOSIT's rules, how a
+    session's output reaches its terminal, multiuser SYSDEBUG freezing
+    the machine, and DEBUG after Ctrl/Y (pointing to 7.13). The old 7.20
+    is 7.21, and the package table's `debugger` row names both kinds.
+  - **USERS-GUIDE.md**: a new "Debugging in a multiuser system" in
+    chapter 12, its examples taken from `TestDebuggersSideBySide`'s
+    transcript (a breakpoint in a shareable image, NOACCESSR for system
+    space, and the operator's SYSDEBUG reading the same address); the
+    multiuser chapter's DEBUG paragraph links to it; "three ways" to
+    start the debugger is four; the console command table names
+    DEBUG/SYSTEM; the system volume's table names SYSDEBUG.HLP. Most of
+    chapter 12's DEBUG and SYSDEBUG text was written when the two were
+    told apart, above.
+  - **HELP**: DCL's DEBUG and SYSDEBUG were rewritten then too; the
+    System_Volume topic and BUILDHELP.COM's header now name both of the
+    debugger's help files, BUILDHELP.COM saying that a topic both have
+    is changed in both.
+  - internal/debugger's target.go comment no longer says only the
+    machine target has the machine's commands.
   Every suite passes.

@@ -1155,7 +1155,8 @@ $ ASM
 `RUN/DEBUG`, and `RUN` of an image linked with `/DEBUG`, work in every
 session. The image runs under a debugger of the session's own, which
 stops only that session's program and has the program's commands, not
-the machine's. After Ctrl/Y has interrupted a program, `DEBUG` resumes
+the machine's (see [Debugging in a multiuser
+system](#debugging-in-a-multiuser-system)). After Ctrl/Y has interrupted a program, `DEBUG` resumes
 it under that debugger (see [Control keys](#control-keys));
 otherwise `DEBUG` at the `$` prompt does nothing.
 
@@ -2355,7 +2356,7 @@ sparse host file and occupies only the space that its files use.
 | --- | --- | --- |
 | `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)), and `PCALC.EXE`, the same program written in PL/I. `PAGEFILE.SYS`, the page file, when paging is on. |
 | `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `SYSHUTDWN.COM`, and `ADDUSER.COM`. `CONSOLE.DCL` and `DEBUG.DCL`, the command grammars for the console and the debugger. |
-| `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, the help libraries for DCL, the debugger, and AUTHORIZE. The help source files are in `[.SOURCES]` (the debugger's `DEBUG.HLP` in `[.SOURCES.DEBUG]`, and AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`). `[.EXAMPLES.FCALC]` holds the Fortran 90 sources for fcalc and `BUILDFCALC.COM`. `[.EXAMPLES.PCALC]` holds the PL/I sources and include files for PCALC and `BUILDPCALC.COM`. `[.EXAMPLES.CLI]` holds LEDGER, a PL/I example of SET COMMAND and the CLI$ routines, with its command definition files and a `README.TXT` that builds and runs it. |
+| `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, the help libraries for DCL, the debugger, and AUTHORIZE. The help source files are in `[.SOURCES]` (the debugger's `DEBUG.HLP` and `SYSDEBUG.HLP` in `[.SOURCES.DEBUG]`, and AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`). `[.EXAMPLES.FCALC]` holds the Fortran 90 sources for fcalc and `BUILDFCALC.COM`. `[.EXAMPLES.PCALC]` holds the PL/I sources and include files for PCALC and `BUILDPCALC.COM`. `[.EXAMPLES.CLI]` holds LEDGER, a PL/I example of SET COMMAND and the CLI$ routines, with its command definition files and a `README.TXT` that builds and runs it. |
 | `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. |
 | `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel. The FTNRTL sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`. The PLIGRTL sources (`PLIRTL_*.MAR`, `PLIGRTL.OPT`) and `BUILDPLIGRTL.COM`. `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`. `BUILDHELP.COM`, which rebuilds the help libraries. |
 | `[SYSTEM]` | `SYS$SYSROOT:[000000]` | `GOVAX$FILES.DAT`, the list of files that govax supplied. `GOVAX$UPDATE.LOG`, the log of the updates made at each start. |
@@ -5011,7 +5012,7 @@ to change how the machine is configured.
 | --- | --- |
 | `INITIALIZE/VAX pages` | Set the size of physical memory to `pages` 512-byte pages and clear the machine. The count is interpreted in the console radix, which is hexadecimal by default; write `^D16384` for a decimal value. |
 | `INITIALIZE/MEMORY [/P0=n] [/P1=n] [/S0=n] [/KSP=n] [/ESP=n] [/SSP=n] [/ISP=n] [/[NO]PAGING]` | Build the page tables for the address regions and turn memory management on (section 13). |
-| `DEBUG` | Start the debugger on the machine in its current state (section 12). |
+| `DEBUG` | Start the debugger on the machine in its current state (section 12). `DEBUG/SYSTEM`, or `SYSDEBUG`, starts the machine debugger. |
 | `SET WORKING_SET [/LIMIT=n] [/QUOTA=n] [/EXTENT=n]` | Change the working set values of your process. |
 | `SET QUANTUM n` | Set the number of instructions between clock ticks in instruction-count mode. |
 | `SET RADIX DECIMAL\|HEXADECIMAL` | Set the console radix for `PRINT` and machine expressions (the default is hexadecimal). |
@@ -7911,7 +7912,7 @@ returns to the `$` prompt.
 
 ### Starting the debugger
 
-You can enter the debugger in three ways:
+You can enter the debugger in four ways:
 
 - **`RUN/DEBUG image`**, or `RUN` for an image that was linked with
   `/DEBUG`. The image is loaded and stopped at the first instruction of
@@ -8212,6 +8213,67 @@ Sum 15, 1 instruction traced
 %DEBUG-I-EXITSTATUS, is '%SYSTEM-S-NORMAL, normal successful completion'
 DBG> EXIT
 ```
+
+### Debugging in a multiuser system
+
+In a multiuser system (see [A multiuser system](#a-multiuser-system)), each
+user debugs their own program, as on VMS. `RUN/DEBUG` in a session, or
+in a subprocess, starts a debugger that belongs to that process alone.
+Its `DBG>` prompt is displayed at the user's own terminal.
+
+A process's debugger works as follows:
+
+- It stops only its own program. While one user's program waits at the
+  `DBG>` prompt, the other users' programs keep running.
+- Its breakpoints stop only its own process, even in a shareable image
+  that other users are running at the same time.
+- It reads memory as the program sees it. An address that the program
+  cannot read, such as one in system space, gives `NOACCESSR`.
+  `DEPOSIT` can change the program's own code, but not a page that it
+  shares with other processes, which gives `NOACCESSW`.
+- It has the VMS debugger's commands only. The machine commands are
+  refused, as they are in single-user `DEBUG`.
+
+In this session, a user stops in `BUMP`, a routine in a shareable image
+named `SHR`, and then tries to read an address in system space:
+
+```text
+$ RUN/DEBUG DUA1:[SHR]MAIN
+
+         GOVAX DEBUG
+
+%DEBUG-I-INITIAL, Language: MACRO, Module: MAIN
+DBG> SET IMAGE SHR
+DBG> SET BREAK BUMP
+DBG> GO
+%DEBUG-I-DYNMODSET, setting module SHR
+break at routine SHR\BUMP
+     4:         ADDL3   #1,4(AP),R0
+DBG> EXAMINE 80043600
+%DEBUG-E-NOACCESSR, no read access to address 80043600
+DBG> GO
+%DEBUG-I-EXITSTATUS, is '%SYSTEM-S-NORMAL, normal successful completion'
+DBG> EXIT
+$
+```
+
+The operator can read the same address with the machine debugger.
+`SYSDEBUG` can be used only at the console session, and needs the
+`CMKRNL` privilege:
+
+```text
+$ SET PROCESS/PRIVILEGES=CMKRNL
+$ SYSDEBUG
+SYSDBG> EXAMINE 80043600
+80043600:       800411FC
+SYSDBG> EXIT
+$
+```
+
+While the `SYSDBG>` prompt is displayed, the whole machine is stopped:
+no user's program runs, and any input typed at other terminals waits.
+`GO`, `STEP`, and `CALL` run every process until the debugger stops
+again, and `EXIT` lets the system continue.
 
 ### Machine commands unique to govax
 

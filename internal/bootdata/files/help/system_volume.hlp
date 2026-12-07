@@ -14,7 +14,8 @@
                                       DEBUG.DCL
      [SYSTEM.SYSHLP]   SYS$HELP       HELPLIB.HLB, DBG$HELP.HLB
      [.SOURCES]                       the help libraries' .HLP files
-     [.SOURCES.DEBUG]                 the debugger's DEBUG.HLP
+     [.SOURCES.DEBUG]                 the debugger's DEBUG.HLP and
+                                      SYSDEBUG.HLP
      [.EXAMPLES.FCALC]                fcalc's sources, BUILDFCALC.COM
      [SYSTEM.SYSLIB]   SYS$LIBRARY,   STARLET.MLB, FORSYSDEF.TLB,
                        SYS$SHARE      PLIGSYSDEF.TLB, FTNRTL.EXE,

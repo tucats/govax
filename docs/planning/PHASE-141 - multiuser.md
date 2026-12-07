@@ -485,7 +485,7 @@ Proposed; each is the author's to change.
     addresses, SET QUANTUM, freezing the scheduler) moves to a separate
     command that needs CMKRNL and is given at the console, a verb of
     govax's own, `SYSDEBUG`. Until Phase 149 does this, DEBUG is not
-    available in multiuser mode.
+    available in multiuser mode. *(Resolved in Phase 149.)*
 
 13. **Shutting down.** LOGOUT or the end of input at the console asks:
     "This will shut down the system and log out *n* users. Shut down? (Y

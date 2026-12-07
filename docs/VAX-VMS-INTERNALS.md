@@ -106,7 +106,8 @@ further than this document does.
    - [7.17 Interactive logins](#717-interactive-logins)
    - [7.18 A multiuser system](#718-a-multiuser-system)
    - [7.19 Logins over SSH](#719-logins-over-ssh)
-   - [7.20 What's VMS's and what isn't](#720-whats-vmss-and-what-isnt)
+   - [7.20 The debugger in a process](#720-the-debugger-in-a-process)
+   - [7.21 What's VMS's and what isn't](#721-whats-vmss-and-what-isnt)
 - [8. I/O](#8-io)
    - [8.1 Devices](#81-devices)
    - [8.2 Channels](#82-channels)
@@ -430,7 +431,7 @@ there a twelve-byte stub that hands the call to Go (section 10).
 | --- | --- |
 | `machine` | The machine as its operator sees it: the engine, CPU, and memory together, INIT and INITIALIZE/MEMORY (which lays out the address space; the code still calls it VMINIT, its old name), the ROM, the shim stubs, the image activator (`activate.go`, `image.go`, `imagemap.go`), RUN, the run loop, the console's symbol table and expression evaluator, the interactive assembler's session. |
 | `console` | The front end: a `Console` holds a `machine.Machine` and DCL's interpreter, and routes each line typed to DCL, the debugger, or the assembler. |
-| `debugger` | The machine debugger, modeled on VMS's. |
+| `debugger` | The debugger, modeled on VMS's: the machine debugger (SYSDEBUG), and a debugger for each process with a command interpreter (section 7.20). |
 | `asm` | The assembler, both the console's ASM (which assembles the microkernel into memory) and MACRO-32. |
 | `bootdata` | Files built into govax: the microkernel's source (`files/kernel.asm`), STARTUP.COM, the grammars, govax's system macros, the help libraries. |
 | `sysvol` | What the system volume holds, and how it's made and refreshed. |
@@ -3736,7 +3737,100 @@ session. The system loop runs until a signal requests the shutdown, and
 the listener's events (logins, refusals, failures, evasion) are logged
 to standard output with the time.
 
-### 7.20 What's VMS's and what isn't
+### 7.20 The debugger in a process
+
+The debugger (`internal/debugger`) is one set of commands, modeled on
+the VMS debugger, that works on one of two *targets* (`target.go`):
+
+- **The machine target** is the emulated VAX as a whole: the CPU and
+  memory in kernel mode, process 1's images, and a run loop that steps
+  the whole machine, every process scheduled. Single-user govax's DEBUG
+  and RUN/DEBUG use it, and so does SYSDEBUG.
+- **A process target** is one process that has a command interpreter
+  (a multiuser session, a subprocess, a batch job): its image's
+  registers, its memory as the image can reach it, and its own images'
+  symbols. RUN/DEBUG, or RUN of an image linked `/DEBUG`, in such a
+  process gives it a debugger session of its own.
+
+Every command is one piece of code for both targets. Where they differ,
+the command asks the target: what one instruction is, whose CPU it is,
+and how memory is read.
+
+**Two kinds of session.** A session is the VMS debugger's or the
+machine debugger's, whichever target it has. SYSDEBUG (or DEBUG/SYSTEM)
+opens the machine debugger's, with the `SYSDBG>` prompt. Its session alone
+has govax's commands about the machine itself (SHOW TB, SET PTE, SET
+PROCESS, ASM, ...), which `classes.go` lists. Every other session,
+single-user DEBUG's included, refuses them with `%DEBUG-E-SYNTAX` and a
+second line naming SYSDEBUG. HELP follows suit: `DBG$HELP.HLB` has a
+SYSDEBUG module with every command and a DEBUG module without the
+machine's, which `go generate` derives from it (`internal/bootdata`'s
+`dbghelp.go`), and each session reads its own.
+
+**Running the image.** The machine target's run loop owns the engine:
+GO calls `Step` until a breakpoint or the program's end. A process
+target can't do that, because the scheduler runs every process. Its
+session runs instead on the process's command interpreter, inside the
+RUN command, and drives the image as a coroutine of the process
+(`dclshell`'s `dbgprocess.go`, `machine`'s `processdebug.go`):
+
+1. To run the image's next instruction, the session hands the CPU back
+   to the engine. The engine runs the instruction when the scheduler
+   gives the process the CPU, the other processes running meanwhile.
+2. When the process is again at an instruction boundary in user mode
+   (`AfterInstruction`), the engine hands the CPU back to the session,
+   which checks its eventpoints and decides whether to go on.
+3. At the `DBG>` prompt the session reads the terminal as DCL does at
+   its own prompt. The process waits in the scheduler, its image
+   stopped where it was, and other users' programs run.
+
+Code in the inner modes (a system service, a shim) runs as part of the
+instruction that called it, so STEP steps over a service as one
+instruction, as the VMS debugger does.
+
+**Eventpoints are checks, not patches.** A breakpoint isn't a BPT
+instruction written into the program. Every kind of eventpoint
+(breakpoints, tracepoints, watchpoints, STEP's stopping points) is a
+check that the session makes at each instruction boundary of its own
+process. A BPT written into a shareable image's page would stop every
+process that runs that page. A check stops only the process whose
+session set it, so two users can debug programs that share an image
+without stopping each other.
+
+**Memory with the process's protection.** A process target reads memory
+in user mode, through the process's own page tables, so a page that the
+image can't read (system space, for example) is `%DEBUG-E-NOACCESSR`.
+DEPOSIT writes a page that the image can write. It also writes the
+image's own private read-only pages, its code, as the VMS debugger does
+when it patches a program. A shared page that the image can't write is
+`%DEBUG-E-NOACCESSW`. The registers are the image's own. A DEPOSIT to the
+PSL reaches only its low word, the PSW, which the program may change
+itself, and a PSW that REI would refuse (any of bits 8 to 15 set) is
+refused.
+
+**The session's output** is the process's SYS$OUTPUT, written through its
+command interpreter a line at a time. If the terminal can't take a line
+yet, the process waits before it reads its next `DBG>` line, so the
+output always precedes the prompt.
+
+**SYSDEBUG in a multiuser system.** Only the operator, at the console
+session and with CMKRNL, can give SYSDEBUG. The console session asks the
+system loop for it (`dclshell`'s `sysdebug.go`). The loop stops stepping
+the machine, takes the CPU back for process 1, which it had parked, and
+runs the machine debugger there, its input and output at the operator's
+terminal. While its `SYSDBG>` prompt waits, the whole machine stands
+still: no process runs, and keys typed at other terminals wait. GO, STEP,
+and CALL run the machine, every process scheduled, until the run stops.
+At EXIT the console session's SYSDEBUG command completes, and the system
+runs again.
+
+**DEBUG after Ctrl/Y.** A program that Ctrl/Y interrupted at DCL's prompt
+can be handed to a debugger with DEBUG (section 7.13). In a session or a
+subprocess, DCL arms the process's debugger to take the image when the
+Ctrl/Y AST returns to it. In single-user process 1, the debugger starts
+on the paused image once the command that ran it has stopped.
+
+### 7.21 What's VMS's and what isn't
 
 - **The scheduler is Go**, called between instructions, not a software
   interrupt at IPL 3; ASTLVL and the AST delivery interrupt aren't used

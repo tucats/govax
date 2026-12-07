@@ -3,8 +3,10 @@ $!  and installs them in SYS$HELP (docs/PHASE-90 - VMS help.md).
 $!
 $!  SYS$HELP:HELPLIB.HLB, DCL's HELP, is built from the help files in
 $!  SYS$SYSROOT:[SYSHLP.SOURCES], a file for each topic. SYS$HELP:DBG$HELP.HLB, the
-$!  debugger's HELP, is built from SYS$SYSROOT:[SYSHLP.SOURCES.DEBUG]DEBUG.HLP, one
-$!  module, DEBUG, with each debugger command a topic below it.
+$!  debugger's HELP, is built from SYS$SYSROOT:[SYSHLP.SOURCES.DEBUG]: SYSDEBUG.HLP,
+$!  the module SYSDEBUG, every debugger command a topic below it, and DEBUG.HLP,
+$!  the module DEBUG, the same text without the machine's commands. A change
+$!  to a topic that both have is made in both files.
 $!  SYS$HELP:UAFHELP.HLB, AUTHORIZE's HELP, is built from
 $!  SYS$SYSROOT:[SYSHLP.SOURCES.AUTHORIZE]AUTHORIZE.HLP, a module for each of its
 $!  commands. Each build is a new version of the library.

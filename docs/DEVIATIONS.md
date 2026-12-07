@@ -2823,3 +2823,35 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     attributes is unconfirmed. `COPY file NL:` reads and discards; its `/LOG` lines, and
     `%COPY-S-NEWFILES` after a wildcard's, are COPY's usual ones (unconfirmed).
 - **Status**: open.
+
+### [Phase 149] The debugger in any process (the multiuser program)
+
+- **Where**: `internal/debugger` (`target.go`, `process_target.go`, `classes.go`, `help.go`);
+  `internal/machine/processdebug.go`, `export.go`; `internal/dclshell/dbgprocess.go`,
+  `dbginput.go`, `sysdebug.go`, `dclcontroly.go`; `internal/bootdata/dbghelp.go`. The phase's
+  decisions are `docs/planning/PHASE-149 - debugger in any process.md`.
+- **What**: a process's own debugger follows the VMS debugger's manual and the debugger
+  probes' logs (the process oracle, `TestProcessDebuggerSessionOracle`, replays them in a
+  session); these rules differ from VMS, or are unconfirmed, or are govax's choices.
+  - **SYSDEBUG and DEBUG/SYSTEM** are govax's own: the machine debugger, with the
+    `SYSDBG>` prompt and DBG$HELP.HLB's SYSDEBUG module. VMS's DEBUG has no /SYSTEM.
+  - **A machine command in DEBUG's session** is `%DEBUG-E-SYNTAX` followed by govax's
+    `%DEBUG-I-SYSDEBUG` naming SYSDEBUG (govax's choice).
+  - **DEPOSIT to a page the program can't write**, when it is shared (system space, a
+    global section) or can't be read, is `%DEBUG-E-NOACCESSW, no write access to address
+    !XL`, its text following NOACCESSR's (unconfirmed).
+  - **DEPOSIT PSL** in a process's debugger refuses a PSW with any of bits 8 to 15 set:
+    `%DEBUG-E-IVALOUTBNDS`, govax's choice of message (unconfirmed).
+  - **Recall at a session's DBG>** starts empty with each session (unconfirmed); the
+    single-user console's DBG> keeps its history between sessions and runs of govax.
+  - **Ctrl/Y during the debugger's GO**, then DEBUG at DCL's prompt, returns to DBG> with the
+    image where the key stopped it; VMS's debugger would take the Ctrl/Y itself (govax's
+    choice).
+  - **$STATUS after Ctrl/Y and EXIT or STOP** at command level 0 is SS$_CONTROLY
+    (unconfirmed; VMS's LIB$PAUSE gives SS$_NORMAL in process 1).
+  - **Commands read from a file** (a procedure's data lines, a batch job's file) aren't
+    echoed after `DBG> ` in the output (unconfirmed what VMS's log shows).
+  - **Ctrl/C in a process's debugger** says `%VAX-I-ATTENTION, execution interrupted at PC
+    = ...`, the machine debugger's message (unconfirmed what VMS's says).
+  - **CALL's "value returned" message** is missing in every session.
+- **Status**: open.

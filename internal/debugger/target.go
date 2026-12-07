@@ -13,8 +13,9 @@ import (
 //
 //   - The machine target is the machine debugger: the CPU and memory in
 //     kernel mode, process 1's images, and the run loop over the whole
-//     machine. Single-user govax's DEBUG and the operator's SYSDEBUG use
-//     it, and only it has the machine's commands (machineCommands).
+//     machine. Single-user govax's DEBUG and every SYSDEBUG use it. Only
+//     SYSDEBUG's session has the machine's commands (machineCommands);
+//     single-user DEBUG's refuses them, as a process's does.
 //   - A process target is one process with a command interpreter: its
 //     image's registers, its memory as the image reaches it, its own
 //     images' symbols, and run control by resuming the process. DEBUG
