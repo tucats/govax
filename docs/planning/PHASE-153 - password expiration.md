@@ -2,8 +2,8 @@
 
 **Status:** planned 2026-12-07, from Phase 151's subtask 8; the plan
 reviewed by the author the same day ("The review"). The survey (subtask
-1) done 2026-12-07; its questions await the author ("Questions after the
-survey").
+1) done 2026-12-07, and its questions answered the same day ("The
+survey's review").
 
 The author's decision ([Phase 151](PHASE-151%20-%20multiuser%20close-out.md),
 subtask 8, 2026-12-07): "I'd like to add the password expiration
@@ -149,8 +149,8 @@ The "Starting point" list stands. The survey adds:
   starts govax at the host is trusted to be any account (the author's
   request, 2026-12-06). Only SSH asks for a password. VMS's forced
   change asks for no old password, so a forced change at the console
-  needs none either. A headless system has no console login. See
-  question 2.
+  needs none either. A headless system has no console login. The
+  console forces the change too (the survey's review, 2).
 - **A session's start** (`dclshell`'s `startInteractive`) writes the
   welcome, then the last logins' lines, then runs the login procedures.
   The warnings and the forced change go between the last logins' lines
@@ -187,7 +187,8 @@ answers are kept.
   PASSWORD has enforced so far), no expiration, and not pre-expired
   (review 1). A new file's DEFAULT is VMS 7.1's: 90 days, minimum 6,
   pre-expired. SYSTEM has minimum 8, is not pre-expired (review 4), and
-  its lifetime is question 1. The history list is in the record, not a
+  has no lifetime (the survey's review, 1; VMS's has 30 days, a
+  difference for DEVIATIONS.md). The history list is in the record, not a
   file of its own. No program can tell the difference: govax has no
   service that reads either. Removing an account removes its history,
   as on VMS. The limits are 60 entries and 365 days, unless
@@ -219,8 +220,10 @@ answers are kept.
        login does now.
   4. A password within five days of expiry: the warning, with the bell.
 
-  An account with no password has nothing to expire. The console's
-  part is question 2.
+  An account with no password has nothing to expire. The console
+  applies all of it, the forced change included (the survey's review,
+  2): it asks no old password, as VMS's forced change doesn't, and an
+  abandoned change exits govax with status 1.
 - **D.4 SSH** (review 3): `CheckRemoteLogin` refuses an expired account
   and the PWD_EXPIRED flag as `RemoteRefused`, with the same delay as
   any refusal. It accepts an expired password, and the change is made at
@@ -316,6 +319,12 @@ on P153Q.
    The other choice: the console warns only, since no password was used
    to log in there.
 
+## The survey's review (2026-12-07)
+
+1. **SYSTEM's lifetime** in a new file: none.
+2. **The console** forces the change of an expired password, as VMS's
+   does.
+
 ## Subtasks (as now seen)
 
 1. **Survey.** The manuals, the earlier probes, and what govax has (S.1
@@ -359,9 +368,8 @@ expired account refused; SET PASSWORD's minimum and history.
 
 ## Where things stand
 
-The survey is done (2026-12-07). Next: the author reviews it
-("Questions after the survey") and runs the probe (subtask 2; the
-README's steps). Subtasks 3 to 5 don't need the probe's answers to
+The survey is done and reviewed (2026-12-07). Next: the author runs
+the probe (subtask 2; the README's steps). Subtasks 3 to 5 don't need the probe's answers to
 start; the login's messages and order do.
 
 ## Progress log
@@ -384,3 +392,6 @@ start; the login's messages and order do.
   rewritten (D.1 to D.8) and the probe is written, `testdata/pwd153`:
   23 cases on 14 accounts, run from SYSTEM's console without typing
   SYSTEM's password. Two questions for the author.
+- 2026-12-07: the author's review of the survey ("The survey's
+  review"): SYSTEM has no lifetime in a new file; the console forces the
+  change of an expired password. D.1 and D.3 updated.
