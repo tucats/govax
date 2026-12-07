@@ -46,6 +46,10 @@ a status line, and batch jobs' `/NOTIFY` reaches the user's terminal.
   (`corevms/consolemsg.go`) put a message on a row of its own, ahead of
   whatever holds the output, and redisplay a line being typed below it;
   `drivenState.onMessage` keeps the next write from writing over it.
+  The author checked it at a real terminal (2026-12-06): a FORTRAN
+  program's RMS trace readable, its output between the trace lines, and a
+  command line partly typed at the console shown again below a burst of
+  trace lines, the cursor where typing left off.
   `$BRKTHRU` and OPCOM's messages still go through `writeConsole`, an
   ordinary (forced) write to the writer's own terminal, held while a line
   is being typed; subtasks 2 and 4 may build on this path.
