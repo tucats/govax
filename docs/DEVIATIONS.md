@@ -3164,7 +3164,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     dropped, where the security guide says VMS then requires generated passwords; a
     change under DISPWDHIS is still recorded. Unconfirmed.
   - **Existing records** (a version 1 file) never expire, with a minimum of 8, where an
-    upgraded VMS would apply DEFAULT's lifetime. By design (the author's review).
+    upgraded VMS would apply DEFAULT's lifetime. DEFAULT itself, the template, takes a
+    new file's rules (90 days, minimum 6, pre-expired), so accounts added later expire as
+    VMS's do. By design (the author's reviews).
   - **At the console**, where govax asks no password, the login still applies the
     forced change and the warnings, as VMS's console does. A one-shot command
     (`govax "command"`) skips them, as it skips the login procedures. govax's choice.

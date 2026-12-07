@@ -367,13 +367,29 @@ const systemPasswordMinimum = 8
 // expiration, a password not pre-expired, and the minimum SET PASSWORD
 // enforced before, 8. They have no history: their passwords were set
 // before it was kept.
+//
+// DEFAULT is the exception: it is the template ADD copies, and never
+// logs in, so it takes a new file's rules (90 days, minimum 6,
+// pre-expired), and the accounts added from now on expire as VMS's do
+// (the author's decision after the phase's hands-on test, 2026-12-07).
 func (f *File) upgrade() {
 	if f.Version != 1 {
 		return
 	}
 
+	def := DefaultRecord()
+
 	for i := range f.Accounts {
-		f.Accounts[i].PasswordMinimum = systemPasswordMinimum
+		r := &f.Accounts[i]
+
+		if r.Username == def.Username {
+			r.PasswordLifetime, r.PasswordMinimum, r.PasswordPreExpired =
+				def.PasswordLifetime, def.PasswordMinimum, def.PasswordPreExpired
+
+			continue
+		}
+
+		r.PasswordMinimum = systemPasswordMinimum
 	}
 
 	f.Version = Version

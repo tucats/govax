@@ -187,7 +187,8 @@ answers are kept.
 
   A version 1 record reads as: no lifetime, minimum 8 (what SET
   PASSWORD has enforced so far), no expiration, and not pre-expired
-  (review 1). A new file's DEFAULT is VMS 7.1's: 90 days, minimum 6,
+  (review 1). DEFAULT, the template, which never logs in, takes a new
+  file's values instead (the hands-on test's review, 2026-12-07). A new file's DEFAULT is VMS 7.1's: 90 days, minimum 6,
   pre-expired. SYSTEM has minimum 8, is not pre-expired (review 4), and
   has no lifetime (the survey's review, 1; VMS's has 30 days, a
   difference for DEVIATIONS.md). The history list is in the record, not a
@@ -442,7 +443,8 @@ expired account refused; SET PASSWORD's minimum and history.
 
 ## Where things stand
 
-The phase is done (2026-12-07): every subtask, 1 to 9. Left for later:
+The phase is done (2026-12-07): every subtask, 1 to 9, and the fixes the
+author's first hands-on test found. Left for later:
 
 - The author's hands-on checks (above): over SSH from a real client and
   at the console, a pre-expired account's first login and its forced
@@ -654,3 +656,18 @@ The phase is done (2026-12-07): every subtask, 1 to 9. Left for later:
   record, "A password's life", the login's refusals, "An expired
   password at login", 7.19's check, the differences, the file map.
   PLAN.md: the index and a summary. Phase done.
+- 2026-12-07: the author's hands-on test, first findings. (1) ADDUSER's
+  password prompts ran together on one row: since Phase 152 the console
+  is a driven terminal, which echoes nothing of a no-echo read, its
+  Return included, as VMS's driver does; ADDUSER.COM now ends each row
+  itself (`write sys$output ""`), as a VMS procedure must. multitest's
+  `TestAddUserPasswordRows` holds it at a driven console (it fails on
+  the old procedure). (2) An account ADDUSER added on the author's
+  system wasn't made to change its pre-expired password over SSH: the
+  file was version 1, so its DEFAULT had been read as "no lifetime,
+  minimum 8", and a pre-expired password with no lifetime doesn't
+  expire (H01). The author's decision: a version 1 file's DEFAULT takes
+  a new file's rules (90 days, minimum 6, pre-expired); the other
+  records still never expire (`upgrade`, `TestUpgrade`). A file already
+  upgraded keeps its DEFAULT: `AUTHORIZE MODIFY
+  DEFAULT/PWDLIFETIME=90-/PWDMINIMUM=6/PWDEXPIRED` gives it VMS's.

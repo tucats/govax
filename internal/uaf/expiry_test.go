@@ -48,7 +48,8 @@ func TestLifetime(t *testing.T) {
 
 // TestUpgrade reads a version 1 file: its accounts keep working as they
 // did, with no lifetime, expiration, or pre-expiry, and a minimum of 8,
-// and it is written as version 2.
+// and it is written as version 2. DEFAULT, the template, takes a new
+// file's rules, so the accounts added after expire as VMS's do.
 func TestUpgrade(t *testing.T) {
 	t.Parallel()
 
@@ -81,7 +82,18 @@ func TestUpgrade(t *testing.T) {
 		t.Errorf("version %d", back.Version)
 	}
 
+	def := DefaultRecord()
+
 	for _, r := range back.Accounts {
+		if r.Username == def.Username {
+			if r.PasswordMinimum != 6 || r.PasswordLifetime != def.PasswordLifetime || !r.PasswordPreExpired {
+				t.Errorf("DEFAULT = minimum %d, lifetime %s, pre-expired %v; want a new file's",
+					r.PasswordMinimum, r.PasswordLifetime, r.PasswordPreExpired)
+			}
+
+			continue
+		}
+
 		if r.PasswordMinimum != 8 || r.PasswordLifetime != 0 || r.PasswordPreExpired || !r.Expiration.IsZero() {
 			t.Errorf("%s = minimum %d, lifetime %s, pre-expired %v, expiration %v", r.Username,
 				r.PasswordMinimum, r.PasswordLifetime, r.PasswordPreExpired, r.Expiration)

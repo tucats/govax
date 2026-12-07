@@ -2306,6 +2306,11 @@ and so can an account. AUTHORIZE sets the rules for each account:
   for a new account, 8 for SYSTEM.
 - `/EXPIRATION` is when the account itself stops working.
 
+An authorization file written before govax kept these rules keeps its
+accounts working as they did: their passwords never expire, and their
+minimum is 8. Its DEFAULT account takes the rules above, so accounts
+that you add later expire as on VMS.
+
 At an interactive login, at the console or in a session, after the
 welcome and the last logins' lines:
 

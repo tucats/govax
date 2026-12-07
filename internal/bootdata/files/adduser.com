@@ -104,9 +104,14 @@ $!  The password, typed twice and not shown. None at all is allowed: the
 $!  account then logs in asking for nothing.
 $!
 $ ask_password:
+$!  A terminal that doesn't echo doesn't echo the Return either, so each
+$!  read's row is ended here, as a VMS procedure must.
+$!
 $ set terminal/noecho
 $ read/prompt="Password (Return for none): "/end_of_file=stopped sys$command password
+$ write sys$output ""
 $ read/prompt="Password again: "/end_of_file=stopped sys$command again
+$ write sys$output ""
 $ set terminal/echo
 $ if password .nes. again
 $ then
