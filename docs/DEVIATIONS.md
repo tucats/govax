@@ -2453,12 +2453,25 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     - A read or write `$QIO` on a terminal device that has no line (a device DEFINE/DEVICE
       made, with no Terminal behind it) is refused with SS$_DEVOFFLINE as the service's
       status; IO$_SENSEMODE and IO$_SETMODE still work on the device record. Before Phase
-      141 every terminal device was the console.
+      141 every terminal device was the console. *(Resolved in Phase 151, step 6c: as
+      VMS V7.1 did in the probe's T01, a write to such an idle unit completes with
+      SS$_NORMAL and its count, the bytes going nowhere, and a read waits, a timed one
+      ending with SS$_TIMEOUT. govax's choice, unconfirmed: a read still waiting when a
+      login takes the unit ends with SS$_ABORT.)*
     - RMS's `$OPEN` and `$CREATE` bind a file to the terminal only when its device is the
       process's own terminal; another terminal device is opened as a disk would be, and
       fails as one with nothing mounted. On VMS another terminal can be opened if it isn't
       allocated to someone else. `$RENAME` refuses any terminal device (RMS$_IOP), where
-      it used to refuse only TTA0.
+      it used to refuse only TTA0. *(Resolved in Phase 151, step 6c, from the probe's
+      T02: RMS and DCL's OPEN open an idle unit, a `$PUT` or WRITE going nowhere; DCL's
+      OPEN of the process's own terminal by name (TT:) reads and writes the terminal, as
+      it hadn't before; RENAME of a terminal, as the old name, is
+      `%RENAME-E-OPENIN, error opening TTA2:[dir].; as input` with `-RMS-E-FNF`, the
+      device as typed (TT:, not the unit). govax's choices, unconfirmed: a terminal
+      someone else is at, or one allocated to another process, is SS$_DEVALLOC; DCL's
+      READ of an idle unit is at its end at once, where VMS's would wait for a line
+      nobody types (an image's `$GET` does wait); a terminal as `$RENAME`'s new name
+      stays RMS$_IOP.)*
 - **Status**: open.
 
 ### [Phase 143] The terminal driver's line editing (the multiuser program)

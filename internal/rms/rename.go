@@ -339,7 +339,7 @@ func findRenameSource(ctx *Context, specs []resolvedSpec) (renameSide, *volume.D
 	creds := ctx.Identity()
 
 	for i, r := range specs {
-		if sts = checkRenameSpec(ctx, r.Spec); sts != 0 {
+		if sts = checkRenameSpec(ctx, r.Spec, rmsFileNotFound); sts != 0 {
 			return renameSide{}, nil, 0, sts
 		}
 
@@ -393,7 +393,7 @@ func findRenameSource(ctx *Context, specs []resolvedSpec) (renameSide, *volume.D
 func parseRenameTarget(ctx *Context, specs []resolvedSpec) (renameSide, uint32) {
 	spec := specs[0].Spec
 
-	if sts := checkRenameSpec(ctx, spec); sts != 0 {
+	if sts := checkRenameSpec(ctx, spec, rmsInvalidOperation); sts != 0 {
 		return renameSide{}, sts
 	}
 
@@ -405,14 +405,17 @@ func parseRenameTarget(ctx *Context, specs []resolvedSpec) (renameSide, uint32) 
 }
 
 // checkRenameSpec applies RMS's CHECK_PARSE to one of $RENAME's names:
-// no wildcards (RMS$_WLD), and not a terminal (RMS$_IOP).
-func checkRenameSpec(ctx *Context, spec filespec.Spec) uint32 {
+// no wildcards (RMS$_WLD), and not a terminal, which is onTerminal. A
+// terminal as the old name has no file to find: RMS$_FNF, as VMS's
+// RENAME of TTA2: and of TT: said (testdata/mu151, case T02). As the new
+// name it is RMS$_IOP (govax's choice, unconfirmed).
+func checkRenameSpec(ctx *Context, spec filespec.Spec, onTerminal uint32) uint32 {
 	if hasWildcard(spec) {
 		return rmsWildcardError
 	}
 
 	if terminal, _ := ctx.terminalDevice(spec.Device); terminal {
-		return rmsInvalidOperation
+		return onTerminal
 	}
 
 	return 0

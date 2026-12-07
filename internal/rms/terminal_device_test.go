@@ -30,7 +30,9 @@ func (opa0Devices) TerminalDevice(device string) (terminal, own bool) {
 // terminal is the system's to say (PHASE-141, subtask 5). With OPA0 the
 // process's terminal, SYS$OPEN of OPA0: binds the console and SYS$OPEN
 // of TTA0:, another terminal, doesn't; $RENAME refuses either name, as it
-// refuses any terminal. With nothing to ask, the terminal is TTA0.
+// refuses any terminal: no file to find as the old name (RMS$_FNF, as on
+// VMS, PHASE-151's probe), RMS$_IOP as the new one. With nothing to ask,
+// the terminal is TTA0.
 func TestTerminalDevice_fromTheSystem(t *testing.T) {
 	open := func(name string) (uint32, bool) {
 		t.Helper()
@@ -63,12 +65,16 @@ func TestTerminalDevice_fromTheSystem(t *testing.T) {
 	f.ctx.Devices = opa0Devices{}
 
 	for _, device := range []string{"OPA0", "TTA0"} {
-		if st := checkRenameSpec(f.ctx, filespec.Spec{Device: device, Name: "X"}); st != rmsInvalidOperation {
-			t.Errorf("$RENAME on %s: %#x; want RMS$_IOP", device, st)
+		if st := checkRenameSpec(f.ctx, filespec.Spec{Device: device, Name: "X"}, rmsFileNotFound); st != rmsFileNotFound {
+			t.Errorf("$RENAME from %s: %#x; want RMS$_FNF", device, st)
+		}
+
+		if st := checkRenameSpec(f.ctx, filespec.Spec{Device: device, Name: "X"}, rmsInvalidOperation); st != rmsInvalidOperation {
+			t.Errorf("$RENAME to %s: %#x; want RMS$_IOP", device, st)
 		}
 	}
 
-	if st := checkRenameSpec(f.ctx, filespec.Spec{Device: "DUA0", Name: "X"}); st != 0 {
+	if st := checkRenameSpec(f.ctx, filespec.Spec{Device: "DUA0", Name: "X"}, rmsFileNotFound); st != 0 {
 		t.Errorf("$RENAME on DUA0: %#x; want 0", st)
 	}
 

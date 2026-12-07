@@ -108,6 +108,11 @@ type Session struct {
 	// its device table's.
 	DeviceExists func(device string) bool
 
+	// Terminals, when set, says which devices are terminals, and which is
+	// the process's own, for the DCL utilities (RENAME of a terminal:
+	// renamecmd.go). corevms sets it to the process's Environment.
+	Terminals TerminalFinder
+
 	// Credentials, if set, are the credentials of the process whose
 	// session this is, which the DCL utilities' accesses are checked
 	// against (docs/planning/PHASE-93 - file protection.md, Decision 2):

@@ -42,6 +42,10 @@ func (ctx *Context) terminalDevice(device string) (terminal, own bool) {
 		return finder.TerminalDevice(device)
 	}
 
+	if s := ctx.Session; s != nil && s.Terminals != nil {
+		return s.Terminals.TerminalDevice(device)
+	}
+
 	own = device == defaultTerminalDevice
 
 	return own, own

@@ -273,6 +273,11 @@ type System struct {
 	// name ("TTA0"; termobj.go).
 	terminals map[string]*Terminal
 
+	// idleUnits are the Terminals standing for terminal devices with no
+	// line, made at a channel's first read or write (idleTerminal,
+	// termobj.go), by device name.
+	idleUnits map[string]*Terminal
+
 	// logins are the interactive logins' limit and terminal units
 	// (interactive.go).
 	logins loginTable

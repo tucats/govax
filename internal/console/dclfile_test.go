@@ -548,3 +548,22 @@ func TestDCLFile_ownCommand(t *testing.T) {
 		t.Errorf("the procedure wrote %q, want %q", out, want)
 	}
 }
+
+// TestDCLFile_ownTerminal: OPEN of the terminal by name (TT:) at the
+// single-user console: WRITE writes to it, and READ reads what is typed
+// there, as of SYS$COMMAND (docs/planning/PHASE-151 - multiuser
+// close-out.md, step 6c).
+func TestDCLFile_ownTerminal(t *testing.T) {
+	t.Parallel()
+
+	out, _ := runFileProcedure(t, false, "typed line\n",
+		`$ OPEN/READ/WRITE T TT:`,
+		`$ WRITE T "to the terminal"`,
+		`$ READ T LINE`,
+		`$ CLOSE T`,
+		`$ WRITE SYS$OUTPUT "[", LINE, "]"`)
+
+	if !strings.Contains(out, "to the terminal\n") || !strings.Contains(out, "[typed line]\n") {
+		t.Errorf("output:\n%s", out)
+	}
+}

@@ -186,6 +186,21 @@ func (s *Session) findRenameInputs(input string, sticky *defaultName, sel FileSe
 	next := specs[0].name.defaults()
 	next.Recursive, next.Name, next.Type = false, "", ""
 
+	// A terminal has no files: its search passes the name through, and
+	// the $RENAME finds no file there, as VMS 7.1's RENAME of TTA2: and
+	// of TT: said (testdata/mu151, case T02), the name shown with its
+	// device as typed (TT:, not the terminal it stands for) and the
+	// default directory.
+	ctx := &Context{Logicals: s.Logicals, Session: s}
+	if terminal, _ := ctx.terminalDevice(specs[0].Spec.Device); terminal {
+		shown := specs[0].name
+		if typed, sts := scanName(input); sts == 0 && typed.Dev != "" {
+			shown.Dev = strings.ToUpper(typed.Dev)
+		}
+
+		return nil, &RenamedFile{Old: shown.String(), Status: rmsFileNotFound, STV: rmsFileNotFound, Stage: RenameRenaming}, next
+	}
+
 	var sources []renameSource
 
 	sts := rmsFileNotFound

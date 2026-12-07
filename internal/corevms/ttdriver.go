@@ -16,10 +16,10 @@ import (
 // reaches its device's Terminal (termobj.go, channelTerminal): reads come
 // from that terminal's input stream (the console's is the same one
 // DECC$GETS reads, input.go) and writes go to its output stream. A
-// terminal device with no Terminal has no line: a read or write of it is
-// SS$_DEVOFFLINE (docs/planning/PHASE-141 - multiuser.md, subtask 4;
-// unconfirmed), while its characteristics, kept on the device record, can
-// still be sensed and set.
+// terminal device with no Terminal has no line, nobody at it: a write of
+// it completes, the output going nowhere, and a read waits, as VMS's did
+// (testdata/mu151, case T01; termobj.go's idleTerminal), while its
+// characteristics, kept on the device record, can be sensed and set.
 //
 // # Reading
 //
@@ -256,9 +256,6 @@ func (env *Environment) terminalRead(req *ioRequest, prompt string) (ioStatus, u
 	buf, size := req.p[0], req.p[1]&0xFFFF
 
 	term := env.channelTerminal(req.channel)
-	if term == nil {
-		return ioStatus{}, ssDevOffline
-	}
 
 	if !env.accessible(buf, size, vm.AccessWrite) {
 		return ioStatus{}, ssAccVio
@@ -522,9 +519,6 @@ func ttWrite(env *Environment, req *ioRequest) (ioStatus, uint32) {
 	size := req.p[1] & 0xFFFF
 
 	term := env.channelTerminal(req.channel)
-	if term == nil {
-		return ioStatus{}, ssDevOffline
-	}
 
 	if !env.accessible(req.p[0], size, vm.AccessRead) {
 		return ioStatus{}, ssAccVio

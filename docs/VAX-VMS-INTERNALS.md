@@ -3100,9 +3100,13 @@ to through that job (`Terminal.Attached`).
 **Channels.** A `$QIO` on a channel to a terminal device goes to the
 Terminal for that device, which the System finds in its table. The `$QIO`
 does not go to the terminal of the caller. A terminal device that has no
-Terminal, such as one that DEFINE/DEVICE created, has no line. A read or
-write of that device returns SS$_DEVOFFLINE, but you can still sense and
-set its characteristics.
+Terminal, such as a TTA unit that no one has logged in on, has no line:
+nobody is at it. The System gives such an *idle unit* a Terminal of its
+own (`idleTerminal`) that nobody can type at and whose output goes
+nowhere. So a write to it completes, a read waits for keys that never
+come, and a timed read ends with SS$_TIMEOUT, as VMS's do. RMS and DCL's
+OPEN can open an idle unit, and a WRITE to it goes nowhere. A terminal
+that someone else is at can't be opened (SS$_DEVALLOC).
 
 **Terminal names.** The terminal name of a process is the device name of
 its Terminal. JPI$_TERMINAL and SHOW PROCESS report that name, and the

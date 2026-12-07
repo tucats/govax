@@ -104,10 +104,13 @@ func TestTerminal_none(t *testing.T) {
 // TestTerminal_channels: a channel reaches its device's Terminal
 // (PHASE-141, subtask 4). A write to TTA1 goes to TTA1's output and a
 // read takes TTA1's input, not the caller's console's; a pending read of
-// TTA1 waits in TTA1's queue. A terminal device with no Terminal is
-// offline: a read or write is SS$_DEVOFFLINE, while its characteristics
-// can still be sensed. The console's device, TTA0, is still the caller's
-// own terminal.
+// TTA1 waits in TTA1's queue. A terminal device with no Terminal is an
+// idle unit, as VMS's was in Phase 151's probe (testdata/mu151, T01): a
+// write completes, its bytes going nowhere; a timed read ends with
+// SS$_TIMEOUT when its time runs out; an untimed one waits until a
+// Terminal is added for the device, when it ends with SS$_ABORT. Its
+// characteristics can still be sensed. The console's device, TTA0, is
+// still the caller's own terminal.
 func TestTerminal_channels(t *testing.T) {
 	env, console, a, ch0 := qioFixture(t, "")
 	withScheduler(env)
@@ -150,13 +153,52 @@ func TestTerminal_channels(t *testing.T) {
 		t.Errorf("TTA1's read: %d, %d, %q; want SS$_NORMAL, 5, typed", st, n, a.readString(buf, 5))
 	}
 
-	// TTA2 has no line.
-	wantR0(t, write(ch2, "lost"), ssDevOffline)
-	wantR0(t, callQIO(t, env, qioArgs{channel: ch2, function: fnReadVBlk, p: [6]uint32{buf, 20}}), ssDevOffline)
+	// TTA2 has no line: the write completes with its count.
+	text := "mu151 t01 written to tta1"
+	wantR0(t, callQIO(t, env, qioArgs{channel: ch2, function: fnWriteVBlk, iosb: iosb, p: [6]uint32{a.str(text), uint32(len(text))}}), ssNormal)
+
+	if st, n, _ := readIOSB(a, iosb); st != ssNormal || n != 25 {
+		t.Errorf("TTA2's write: IOSB %d, %d; want SS$_NORMAL, 25", st, n)
+	}
+
 	wantR0(t, callQIO(t, env, qioArgs{channel: ch2, function: fnSenseMode, iosb: iosb, p: [6]uint32{buf, 8}}), ssNormal)
 
 	if st, _, _ := readIOSB(a, iosb); st != ssNormal {
 		t.Errorf("TTA2's sense mode: IOSB %d, want SS$_NORMAL", st)
+	}
+
+	// A timed read waits its 5 seconds, then times out with nothing.
+	now := uint64(1_000_000_000)
+	env.Clock = func() uint64 { return now }
+
+	wantR0(t, callQIO(t, env, qioArgs{efn: 5, channel: ch2, function: fnReadVBlk | modTimed, iosb: iosb, p: [6]uint32{buf, 20, 5}}), ssNormal)
+
+	now += seconds(4)
+	env.pollEvents()
+
+	if env.PendingIO() != 1 {
+		t.Fatal("TTA2's timed read ended before its time")
+	}
+
+	now += seconds(2)
+	env.pollEvents()
+
+	if st, n, _ := readIOSB(a, iosb); st != uint16(ssTimeout) || n != 0 {
+		t.Errorf("TTA2's timed read: IOSB %d, %d; want SS$_TIMEOUT, 0", st, n)
+	}
+
+	// An untimed read waits until a line comes to TTA2.
+	wantR0(t, callQIO(t, env, qioArgs{efn: 6, channel: ch2, function: fnReadVBlk, iosb: iosb, p: [6]uint32{buf, 20}}), ssNormal)
+	env.pollEvents()
+
+	if env.PendingIO() != 1 {
+		t.Fatal("TTA2's untimed read ended with nobody at the unit")
+	}
+
+	env.AddTerminal(NewTerminal("TTA2", &scriptedTerminal{}, &bytes.Buffer{}))
+
+	if st, _, _ := readIOSB(a, iosb); st != uint16(ssAbort) || env.PendingIO() != 0 {
+		t.Errorf("TTA2's read when a line came: IOSB %d, pending %d; want SS$_ABORT, none", st, env.PendingIO())
 	}
 }
 

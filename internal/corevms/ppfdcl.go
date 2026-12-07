@@ -109,3 +109,52 @@ func (env *Environment) GetPermanent(e *rms.PermanentEntry) ([]byte, uint32) {
 
 	return record, sts
 }
+
+// OpenTerminalFile is DCL OPEN's step for a name that may lead to a
+// terminal device. terminal is false if spec's device (through its logical
+// names: TT is the process's terminal) isn't a terminal, and nothing is
+// opened: DCL goes on to open a file. For a terminal, the entry is a
+// process-permanent file on it, with access fac: the process's own
+// terminal (own) is opened as its SYS$ names' terminal is, and a unit
+// nobody is at as a stream whose records go nowhere (recdevice.go), as
+// VMS's OPEN/WRITE of an idle TTA unit worked (testdata/mu151, case T02).
+// status is SS$_NORMAL, or SS$_DEVALLOC for a terminal someone else is
+// at or that is allocated to another process (govax's choice,
+// unconfirmed).
+func (env *Environment) OpenTerminalFile(spec string, fac byte) (e *rms.PermanentEntry, own, terminal bool, status uint32) {
+	device, st := env.deviceName(spec)
+	if st != 0 {
+		return nil, false, false, 0
+	}
+
+	isTerminal, own := env.TerminalDevice(device)
+	if !isTerminal {
+		return nil, false, false, 0
+	}
+
+	if own {
+		e := env.openTerminalEntry(env.ownTerminalDevice(), fac)
+		if e == nil {
+			return nil, true, true, ssExQuota
+		}
+
+		return e, true, true, ssNormal
+	}
+
+	device = terminalName(device)
+
+	dev, _, st := env.OpenRecordDevice(device, fac)
+	if st != ssNormal {
+		return nil, false, true, st
+	}
+
+	e, err := env.files.AddPermanent(&rms.FileHandle{Device: dev, Access: fac},
+		rms.PermanentOptions{Device: env.PermanentDevice(device), RAT: fabRATPRN, SQO: true})
+	if err != nil {
+		dev.Close()
+
+		return nil, false, true, ssExQuota
+	}
+
+	return e, false, true, ssNormal
+}

@@ -30,6 +30,16 @@ import (
 // with resource wait mode off, gets SS$_MBFULL. The write completes
 // without setting an event flag. A $GET takes the oldest message, or,
 // with none, waits (LEF) for one.
+//
+// A terminal unit nobody is at (an idle unit: a terminal device with no
+// Terminal in the System's table) is a record device too, as VMS's
+// OPEN/WRITE of one worked (testdata/mu151, case T02): a $PUT completes,
+// the record going nowhere, as a $QIO write to the unit does
+// (ttdriver.go), and a $GET waits for a line nobody will type. A
+// terminal someone is at, not the process's own, is refused with
+// SS$_DEVALLOC, as its owner's (govax's choice, unconfirmed). The
+// process's own terminal isn't one of these: RMS binds it as the
+// console.
 
 // fabFACGet and fabFACPut are FAB$B_FAC's read and write bits.
 var (
@@ -41,7 +51,10 @@ var (
 type recordDevice struct {
 	env *Environment
 	ch  *channel
-	mbx *Mailbox // nil for NL:
+	mbx *Mailbox // nil for NL: and an idle terminal unit
+
+	// idleUnit is set for a terminal unit nobody is at.
+	idleUnit bool
 
 	// A $PUT not yet finished: putting is set from its start; putRecord
 	// is its record, and putWrite its write, once sent, until a reader
@@ -52,13 +65,18 @@ type recordDevice struct {
 }
 
 // OpenRecordDevice is rms.DeviceOpener's one method: device (a physical
-// name, or NL) is opened if it's a mailbox or the null device.
+// name, or NL) is opened if it's a mailbox, the null device, or a
+// terminal unit nobody is at.
 func (env *Environment) OpenRecordDevice(device string, fac byte) (rms.RecordDevice, bool, uint32) {
 	if device == "NL" {
 		device = nullDeviceName
 	}
 
 	d, ok := env.Devices.Find(device)
+	if ok && d.DevClass == iodev.DeviceClassTT {
+		return env.openTerminalUnit(device, d)
+	}
+
 	if !ok || d.DevClass != iodev.DeviceClassMailbox {
 		return nil, false, 0
 	}
@@ -85,6 +103,24 @@ func (env *Environment) OpenRecordDevice(device string, fac byte) (rms.RecordDev
 	return &recordDevice{env: env, ch: c, mbx: mbx}, true, ssNormal
 }
 
+// openTerminalUnit is OpenRecordDevice for d, a terminal device (see
+// this file's opening comment): not a record device if it is the
+// process's own terminal; SS$_DEVALLOC if it is allocated to another
+// process or someone is at it; otherwise a stream to the idle unit.
+func (env *Environment) openTerminalUnit(device string, d *iodev.Device) (rms.RecordDevice, bool, uint32) {
+	if _, own := env.TerminalDevice(device); own {
+		return nil, false, 0
+	}
+
+	if d.Allocated() && d.PID != env.Process.PID || env.System.Terminal(device) != nil {
+		return nil, true, ssDevAlloc
+	}
+
+	c := env.newChannel(device, d, uint32(registers.Executive))
+
+	return &recordDevice{env: env, ch: c, idleUnit: true}, true, ssNormal
+}
+
 // DeviceExists reports whether the system has device (a physical name,
 // without its underscore and colon), for RMS (rms.DeviceFinder).
 func (env *Environment) DeviceExists(device string) bool {
@@ -106,6 +142,12 @@ func (r *recordDevice) Characteristics() uint32 { return r.env.devChar(r.ch.Devi
 // the record it started with. An asynchronous one reports pending
 // instead.
 func (r *recordDevice) Put(record []byte, async bool) (uint32, bool, error) {
+	if r.idleUnit {
+		r.env.countIO(false) // a terminal write, buffered I/O (iocount.go)
+
+		return ssNormal, false, nil
+	}
+
 	if r.mbx == nil {
 		r.env.countIO(true) // NL:, direct I/O (iocount.go)
 
@@ -203,6 +245,13 @@ func (r *recordDevice) waitPut() error {
 // returns ErrWait while the mailbox is empty.
 func (r *recordDevice) Get() ([]byte, uint32, error) {
 	m, env := r.mbx, r.env
+
+	if r.idleUnit {
+		// Nobody will type a line: the wait lasts until the process is
+		// interrupted or deleted.
+		return nil, 0, env.waitOn(sched.StateLEF, sched.ResourceNone, eventFlagBoost, func() bool { return false })
+	}
+
 	if m == nil {
 		env.countIO(true) // NL:, direct I/O (iocount.go)
 

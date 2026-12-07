@@ -220,6 +220,11 @@ type dclOpenFile struct {
 
 	// concealed is rms.DCLFile's, which OPEN's logical name follows.
 	concealed bool
+
+	// terminal is set for the process's own terminal, opened by name
+	// (OPEN/READ X TT:): READ and WRITE of it are the terminal's, as of
+	// SYS$COMMAND.
+	terminal bool
 }
 
 // dclFileName is a logical name as OPEN, READ, WRITE, and CLOSE take it:
@@ -472,6 +477,12 @@ func (c *Interpreter) openDCLFile(spec string, host bool, access rms.DCLAccess) 
 		return c.openEntry(&dclOpenFile{name: "_NLA0:", stream: nullStream{}}, nil, access)
 	}
 
+	if !host {
+		if file, terminal, err := c.openTerminalFile(spec, access); terminal {
+			return file, err
+		}
+	}
+
 	loc, err := c.ContainerSession.Locate(spec, host)
 	if fe := hostDeniedFile(err); fe != nil {
 		return nil, openFailure(fe, access)
@@ -506,6 +517,30 @@ func (c *Interpreter) openDCLFile(spec string, host bool, access rms.DCLAccess) 
 	}
 
 	return c.openEntry(&dclOpenFile{name: f.Name, stream: f, concealed: f.Concealed}, f, access)
+}
+
+// openTerminalFile is OPEN of spec if it leads to a terminal device
+// (terminal true; corevms's OpenTerminalFile): the process's own
+// terminal, which READ and WRITE then read and write as the terminal, or
+// a unit nobody is at, whose records go nowhere and whose READ is at its
+// end at once (govax's choice, unconfirmed: VMS's would wait for a line
+// nobody types). A name that is one of the process's process-permanent
+// files (SYS$OUTPUT) isn't taken here.
+func (c *Interpreter) openTerminalFile(spec string, access rms.DCLAccess) (*dclOpenFile, bool, error) {
+	if _, permanent := c.permanentFile(spec); permanent {
+		return nil, false, nil
+	}
+
+	e, own, terminal, status := c.RTL.OpenTerminalFile(spec, access.FAC())
+	if !terminal {
+		return nil, false, nil
+	}
+
+	if status&1 == 0 {
+		return nil, true, vmserrors.New(status)
+	}
+
+	return &dclOpenFile{name: e.EquivalenceString(), stream: nullStream{}, entry: e, env: c.RTL, terminal: own}, true, nil
 }
 
 // openEntry makes file, which OPEN opened (f; nil for the null device), a
@@ -726,6 +761,8 @@ func (c *Interpreter) readDCLRecord(logical, prompt string, keyed rms.DCLRead) (
 	)
 
 	switch f, e := c.dclTarget(logical); {
+	case f != nil && f.terminal:
+		return c.readTerminalRecord(prompt)
 	case f != nil:
 		var data []byte
 
@@ -873,6 +910,8 @@ func (c *Interpreter) writeCommand(r *dcl.Result) error {
 	sts := rmsNormalStatus
 
 	switch f, e := c.dclTarget(r.String("LOGICAL_NAME")); {
+	case f != nil && f.terminal:
+		fmt.Fprintf(c.terminalOut(), "%s\n", record)
 	case f != nil && r.Present("UPDATE"):
 		sts = f.stream.Update([]byte(record))
 	case f != nil:

@@ -328,7 +328,7 @@ host is doing.
      Up past the oldest command, Ctrl/Y at the left margin; and
      `F$GETJPI`'s TERMINAL in a subprocess. (done 2026-12-07)
    - 6c. Idle terminal units: `$QIO` and RMS's OPEN of one; RENAME of a
-     terminal.
+     terminal. (done 2026-12-07)
    - 6d. The debugger: its commands from the terminal in a procedure,
      Ctrl/C during GO, CALL's value returned.
    - 6e. The operator and the terminal: REPLY to NLA0:, REPLY/TO with no
@@ -626,3 +626,27 @@ can go on meanwhile; subtask 8 needs the author's decision.
   `TestDriven_interruptAtMargin`; multitest's expectations for the
   Interrupt echo, the debugger's empty recall, and a subprocess's
   terminal changed with them.
+- **2026-12-07** — Step 6c. A terminal device with no Terminal behind it
+  (an idle unit) is no longer offline: its channel reaches an idle
+  Terminal of its own (termobj.go's `idleTerminal`), never ready, with
+  no output, so a `$QIO` write completes with its count and a read waits
+  in the unit's queue, a timed one ending with SS$_TIMEOUT, as T01's did.
+  A read still waiting when a login takes the unit ends with SS$_ABORT
+  (unconfirmed). RMS opens an idle unit as a record device (recdevice.go:
+  `$PUT` goes nowhere, `$GET` waits), and refuses a terminal someone else
+  is at, or one allocated to another process, with SS$_DEVALLOC
+  (unconfirmed). DCL's OPEN takes a terminal before it looks for a volume
+  (corevms's `OpenTerminalFile`): an idle unit as T02's OPEN/WRITE TTA2:,
+  and the process's own terminal by name, OPEN/READ X TT:, which READ
+  and WRITE then read and write as SYS$COMMAND, a gap the survey hadn't
+  listed; DCL's READ of an idle unit is at its end at once
+  (unconfirmed). RENAME of a terminal passes its search and is
+  `%RENAME-E-OPENIN, error opening TT:[dir].; as input` with
+  `-RMS-E-FNF`, the device as typed, as T02's; `$RENAME` itself says
+  RMS$_FNF for a terminal as the old name (RMS$_IOP still as the new).
+  A Session knows the terminals now (`Session.Terminals`, the process's
+  Environment). Tests: `TestTerminal_channels` (the idle unit's write,
+  timed read, and read aborted by a login), multitest's
+  `TestTerminalFiles`, console's `TestDCLFile_ownTerminal`, and rms's
+  rename cases. DEVIATIONS.md's Phase 141 entry marks its two rules
+  resolved.

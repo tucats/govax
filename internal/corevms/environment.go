@@ -449,6 +449,7 @@ func (env *Environment) UseSession(s *rms.Session) {
 		s.Credentials = env.Credentials
 		s.HostAccess = func() bool { return env.HostAllowed() == 0 }
 		s.VolumeReach = env.VolumeReach
+		s.Terminals = env
 	}
 }
 

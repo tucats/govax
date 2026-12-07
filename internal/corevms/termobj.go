@@ -262,6 +262,7 @@ func (sys *System) AddTerminal(t *Terminal) {
 
 	t.sys = sys
 	sys.terminals[t.device] = t
+	sys.retireIdleUnit(t.device)
 	t.line.SetWakeUp(sys.Wake)
 
 	if t.drv != nil {
@@ -476,8 +477,9 @@ func (env *Environment) giveUpTerminal() *Terminal {
 // device, reaches: that device's, from the System's table. A process on a
 // terminal in no table (one NewEnvironment or NewSubprocess made from
 // streams of its own) has that terminal stand for the console's device,
-// as every terminal was the console before terminals were objects. Nil
-// when the device has no Terminal: no line, so the device is offline.
+// as every terminal was the console before terminals were objects. A
+// terminal device with no Terminal has nobody at it, an idle unit: its
+// idle Terminal stands for it (idleTerminal).
 func (env *Environment) channelTerminal(c *channel) *Terminal {
 	if c.Device == nil {
 		return env.terminal
@@ -489,7 +491,63 @@ func (env *Environment) channelTerminal(c *channel) *Terminal {
 		return own
 	}
 
-	return env.System.Terminal(device)
+	if t := env.System.Terminal(device); t != nil {
+		return t
+	}
+
+	return env.System.idleTerminal(device)
+}
+
+// idleInput is an idle unit's input: nothing is ever typed at it. It is
+// never ready (a TerminalSource), so a read of it waits in the unit's
+// queue until its time runs out or it is cancelled.
+type idleInput struct{}
+
+func (idleInput) Read([]byte) (int, error) { return 0, io.EOF }
+func (idleInput) Ready() bool              { return false }
+
+// idleTerminal is the Terminal of device, a terminal device with no line,
+// nobody at it (an idle unit, such as a TTA unit no login has taken). As
+// on VMS (testdata/mu151, case T01), a write to it completes, what was
+// written going nowhere, and a read waits for keys that never come: a
+// timed read ends with SS$_TIMEOUT. The Terminal is in no table, so no
+// login, broadcast, or interrupt finds it; it is kept, with its queue of
+// reads, until a Terminal is added for the device (retireIdleUnit).
+func (sys *System) idleTerminal(device string) *Terminal {
+	if t, ok := sys.idleUnits[device]; ok {
+		return t
+	}
+
+	if sys.idleUnits == nil {
+		sys.idleUnits = map[string]*Terminal{}
+	}
+
+	t := NewTerminal(device, idleInput{}, nil)
+	sys.idleUnits[device] = t
+
+	return t
+}
+
+// retireIdleUnit forgets device's idle Terminal, now that a Terminal with
+// a line has been added for it: the reads still waiting at the idle unit
+// end with SS$_ABORT (govax's choice, unconfirmed: on VMS a read made
+// before anyone was at the line would read what is then typed).
+func (sys *System) retireIdleUnit(device string) {
+	t, ok := sys.idleUnits[device]
+	if !ok {
+		return
+	}
+
+	delete(sys.idleUnits, device)
+
+	for len(t.queue) > 0 {
+		r := t.queue[0]
+		sys.removeRead(t, 0)
+
+		if r.req != nil && !r.req.done {
+			r.env.completeIO(r.req, ioStatus{status: ssAbort})
+		}
+	}
 }
 
 // ownTerminalDevice is the device name of env's own terminal, without an

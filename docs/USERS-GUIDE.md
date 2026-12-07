@@ -5921,6 +5921,13 @@ position, as `READ` and `WRITE` do.
 be opened. `READ SYS$COMMAND` and `INQUIRE` read from the terminal,
 even inside a procedure.
 
+The file can also be a terminal. `OPEN/READ/WRITE T TT:` opens your own
+terminal: `READ T` reads a line typed there, and `WRITE T` writes to it.
+On a multiuser system, `OPEN/WRITE X TTA5:` opens a terminal unit that
+nobody is logged in on, and what you write to it goes nowhere, as on
+VMS. A terminal that another user is logged in on can't be opened
+(`%SYSTEM-W-DEVALLOC`).
+
 ```text
 $ OPEN IN NAMES.DAT
 $ LOOP:
