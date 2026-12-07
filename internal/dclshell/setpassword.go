@@ -214,6 +214,15 @@ func (c *Interpreter) readSecret(prompt string) (string, bool) {
 		return line, ok
 	}
 
+	// A driven console echoes nothing of a no-echo read, as a session's
+	// terminal doesn't (drivenread.go).
+	if c.consoleDriven() {
+		line, ok, _ := c.readDriven(prompt, corevms.TerminalReadOptions{NoEcho: true}, false)
+		fmt.Fprintln(c.terminalOut())
+
+		return line, ok
+	}
+
 	if out := c.terminalOut(); out != nil {
 		fmt.Fprint(out, prompt)
 	}

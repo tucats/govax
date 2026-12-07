@@ -289,7 +289,7 @@ change. `internal/console`'s suite uses `Dispatch` and doesn't change.
    questions. The author reviews the result. (done 2026-12-07)
 2. **Process 1 reads `OPA0:` through the driver.** A driver read for
    process 1's DCL in single-user, during which the machine runs the
-   other processes; `$`, `_$`, `DBG>`, `ASM>`, INQUIRE, and READ use it.
+   other processes; `$`, `_$`, `DBG>`, `ASM>`, INQUIRE, and READ use it. (done 2026-12-07)
 3. **The host terminal as a driven line in single-user** (D.1, D.6).
    `hostKeyLine` at an interactive single-user console; raw mode for the
    session; the pump's keys to the driver.
@@ -323,7 +323,8 @@ being typed. Then the same at a multiuser console, to compare.
 ## Where things stand
 
 Planned and reviewed 2026-12-07; the survey (subtask 1) written the
-same day. The survey reviewed the same day. Next: subtask 2.
+same day. The survey reviewed the same day; subtask 2 done. Next: subtask 3, the
+host terminal as a driven line in `cmd/govax`.
 
 ## Progress log
 
@@ -347,3 +348,33 @@ same day. The survey reviewed the same day. Next: subtask 2.
   single-user only. D.8 and D.9 added: the console's keys keep the
   engine's path in single-user, and the reading loop moves into
   `internal/console`, for tests.
+- 2026-12-07: subtask 2, process 1 reads a driven console. A host line
+  that pushes its keys (`corevms.KeyLine`) given as the Interpreter's
+  `HostLine` makes process 1's terminal driven (`newProcessOne`).
+  `dclshell`'s `drivenread.go` has process 1's driven read: the read
+  begun as any process's (`ReadCommandLineWith`), and, while it waits,
+  the CPU lent to the other processes, or the host's idle wait for the
+  System's wake-up, the System polled each time round
+  (`corevms.Environment.TerminalReadReady`, `ClearPendingWait`).
+  `ReadPrompt` is the prompts' read; INQUIRE, READ SYS$COMMAND, SET
+  PASSWORD's no-echo reads, and the pager's reply (`ReplyPrompter`,
+  `SessionScreen`) read the same way. The console's keys (D.8) go
+  through a route on the terminal (`Terminal.SetInterruptRoute`,
+  `consoleKeyRoute`): at the prompt, its read armed, the driver alone
+  acts (Interrupt, the line started again); otherwise the engine gets
+  the key at once (`AttentionKey`), and the driver echoes it as it is
+  typed, ending the read armed then; the System's next look completes
+  the `$QIO` reads it ends. Whether a read was armed is decided when the
+  key is typed (`Terminal.KeyAtRead`), under the driver's lock: a test
+  run twelve at a time found a Ctrl/Y typed just after RUN's Return
+  forgotten by a loop that cleared the engine's key after reading the
+  line, and the image never stopped. A key left from the last command is
+  forgotten when the prompt's read is armed instead. The reading loop is
+  `console.RunDriven` (D.9), with `PromptHistory` for DBG> and ASM>, and
+  the console's output `console.TerminalOutput`, which writes through
+  the terminal's driver once process 1 has one. `multitest`'s
+  `Options.DrivenConsole` and `RunConsole` type at it from the line's
+  goroutine; `TestDrivenConsole` and `TestDrivenConsoleKeys` hold
+  recall, INQUIRE, Ctrl/Y at the prompt and in an image, STOP's
+  `$STATUS`, Ctrl/C in WAIT, and Ctrl/Z's Exit. `cmd/govax` doesn't use
+  any of it yet (subtask 3).

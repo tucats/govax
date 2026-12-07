@@ -79,6 +79,16 @@ type Terminal struct {
 	noted   atomic.Uint32
 	pending atomic.Uint32
 
+	// route, when set, is how the terminal's interrupt keys reach its
+	// processes (SetInterruptRoute); routed, that the key noted went that
+	// way, so that the System's look only does the driver's part.
+	route  atomic.Pointer[InterruptRoute]
+	routed atomic.Bool
+
+	// keyAtRead says a read was armed when the interrupt key being given
+	// to the route was typed (KeyAtRead).
+	keyAtRead atomic.Bool
+
 	// drv is the terminal's driver when govax is its terminal driver: its
 	// line pushes keys (driven.go). Nil for a host-edited terminal.
 	drv *drivenState
@@ -290,12 +300,50 @@ func (sys *System) Wake() {
 // keys in single-user govax go to the engine instead
 // (cpu.Engine.AttentionKey), which offers them through the machine.
 func (t *Terminal) Interrupt(key byte) {
+	if r := t.route.Load(); r != nil {
+		if !(*r)(key) {
+			return
+		}
+
+		t.routed.Store(true)
+	}
+
 	t.noted.Store(uint32(key))
 
 	if t.sys != nil {
 		t.sys.interruptNoted.Store(true)
 		t.sys.Wake()
 	}
+}
+
+// InterruptRoute is the way a terminal's interrupt keys reach its
+// processes when the machine offers them, not the System: single-user
+// govax's console, whose Ctrl/C and Ctrl/Y go to the engine the moment
+// they are typed (cpu.Engine.AttentionKey), so that a running image and
+// DCL's own commands see them at once, and the machine offers them to the
+// ASTs and DCL as it always has (docs/planning/PHASE-152 - one
+// footing.md, D.8). It is called on the line's goroutine, under the
+// driver's lock, with each Ctrl/C or Ctrl/Y typed, and must neither block
+// nor call into the System. It reports whether the driver acts on the
+// key: echoes Interrupt and ends the reads the key ends, at the System's
+// next look. False ignores the key (SET NOCONTROL=Y's Ctrl/Y).
+type InterruptRoute func(key byte) bool
+
+// KeyAtRead reports whether a read of t was armed when the interrupt key
+// its route is being given was typed: for the route, which runs while
+// the key is handled (InterruptRoute).
+func (t *Terminal) KeyAtRead() bool { return t.keyAtRead.Load() }
+
+// SetInterruptRoute gives t's interrupt keys route (nil for the System's
+// own way, Interrupt's offer to TerminalAttention).
+func (t *Terminal) SetInterruptRoute(route InterruptRoute) {
+	if route == nil {
+		t.route.Store(nil)
+
+		return
+	}
+
+	t.route.Store(&route)
 }
 
 // noteStatus notes that Ctrl/T, the status line's key, was typed at t,
@@ -348,6 +396,16 @@ func (sys *System) offerInterrupts() {
 
 		key := byte(t.noted.Swap(0))
 		if key == 0 {
+			continue
+		}
+
+		// A key the terminal's route took (SetInterruptRoute) has been
+		// offered by the machine: the driver's part is all that is left.
+		if t.routed.Swap(false) {
+			if t.drv != nil {
+				sys.drivenInterrupt(t, key, false)
+			}
+
 			continue
 		}
 

@@ -83,6 +83,14 @@ type Options struct {
 	// system loop (dclshell's RunSystem), process 1 parked, instead of
 	// process 1 lending the CPU between its lines.
 	System bool
+
+	// DrivenConsole gives the console (process 1, in single-user's way)
+	// a driven virtual line, as cmd/govax gives it the host terminal
+	// (docs/planning/PHASE-152 - one footing.md): its reads and output go
+	// through the terminal driver, and RunConsole reads its lines there.
+	// What it writes goes to the line, not Out, once process 1 has its
+	// terminal.
+	DrivenConsole bool
 }
 
 // System is a booted console and its Lines.
@@ -100,6 +108,10 @@ type System struct {
 	lines  []*Line
 	budget time.Duration
 	system bool
+
+	// consoleLine is the console's driven virtual line
+	// (Options.DrivenConsole), nil for none.
+	consoleLine *corevms.DrivenVirtualLine
 
 	// class is the logins' class: remote, as a virtual line's is, unless
 	// Options.Local.
@@ -136,7 +148,22 @@ func New(t testing.TB, opts Options) *System {
 
 	var out bytes.Buffer
 
-	c := console.New(&out)
+	var (
+		c        *console.Console
+		termOut  *console.TerminalOutput
+		consLine *corevms.DrivenVirtualLine
+	)
+
+	if opts.DrivenConsole {
+		termOut = console.NewTerminalOutput(&out)
+		consLine = corevms.NewDrivenVirtualLine("vt100", 80, 24)
+		c = console.New(termOut)
+		c.HostLine = consLine
+		termOut.Bind(c)
+	} else {
+		c = console.New(&out)
+	}
+
 	c.Paths = respath.New(nil, bootdata.FS)
 
 	if err := c.SetConsoleDevice(ConsoleDevice); err != nil {
@@ -160,7 +187,7 @@ func New(t testing.TB, opts Options) *System {
 		}
 	}
 
-	sys := &System{t: t, C: c, D: d, Out: &out, class: corevms.JobRemote}
+	sys := &System{t: t, C: c, D: d, Out: &out, class: corevms.JobRemote, consoleLine: consLine}
 	if opts.Local {
 		sys.class = corevms.JobLocal
 	}
@@ -182,7 +209,9 @@ func New(t testing.TB, opts Options) *System {
 	}
 
 	sys.budget = budget
-	sys.system = opts.System || os.Getenv(SystemModeVariable) != ""
+	// A driven console is single-user govax's: process 1 reads it, so
+	// the system mode's run of every test leaves it as it is.
+	sys.system = opts.System || os.Getenv(SystemModeVariable) != "" && !opts.DrivenConsole
 
 	// A multiuser system's process 1 is its job controller, with no
 	// terminal (BecomeJobController).

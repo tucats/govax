@@ -1,6 +1,10 @@
 package dclshell
 
-import "os/exec"
+import (
+	"os/exec"
+
+	"github.com/tucats/govax/internal/corevms"
+)
 
 // A command's terminal I/O in a session (docs/planning/PHASE-146 -
 // commands in Go.md, Decision 5). Process 1's DCL reads the host's input
@@ -14,10 +18,21 @@ import "os/exec"
 // dclcmd.Context.AskReply): for a session's DCL, its terminal, Ctrl/Z its
 // end of file, as INQUIRE reads it. A process that isn't interactive (a
 // batch job) reads the end of file at once, so a paged display ends after
-// its first screen. Nil for process 1's DCL.
+// its first screen. Nil for process 1's DCL, but at a driven console,
+// where it reads as a session's does.
 func (c *Interpreter) ReplyPrompter() func(prompt string) (string, bool) {
 	cli := c.subCLI
 	if cli == nil {
+		// Process 1 at a driven console reads its terminal as a session
+		// does (drivenread.go).
+		if c.consoleDriven() {
+			return func(prompt string) (string, bool) {
+				line, ok, _ := c.readDriven(prompt, corevms.TerminalReadOptions{}, false)
+
+				return line, ok
+			}
+		}
+
 		return nil
 	}
 
@@ -30,15 +45,21 @@ func (c *Interpreter) ReplyPrompter() func(prompt string) (string, bool) {
 
 // SessionScreen returns what gives the height and width of the screen a
 // session's DCL writes to (dclcmd.Context.ScreenSize): its terminal's page
-// length and width, as SET TERMINAL leaves them. Nil for process 1's DCL,
-// and for a process with no terminal.
+// length and width, as SET TERMINAL leaves them: process 1's too at a
+// driven console. Nil for process 1's DCL otherwise, and for a process
+// with no terminal.
 func (c *Interpreter) SessionScreen() func() (height, width int) {
 	cli := c.subCLI
-	if cli == nil {
+	if cli == nil && !c.consoleDriven() {
 		return nil
 	}
 
-	t := cli.env.Terminal()
+	env := c.RTL
+	if cli != nil {
+		env = cli.env
+	}
+
+	t := env.Terminal()
 	if t == nil {
 		return nil
 	}

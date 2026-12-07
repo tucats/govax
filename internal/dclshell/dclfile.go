@@ -339,6 +339,15 @@ func (c *Interpreter) readTerminal(prompt string) (string, bool) {
 		return cli.readTerminal(prompt)
 	}
 
+	// A driven console's driver writes the prompt and edits the line,
+	// with no recall but the reply's own line (drivenread.go). SET
+	// TERMINAL/NOECHO is the terminal's own characteristic there.
+	if c.consoleDriven() {
+		line, ok, _ := c.readDriven(prompt, corevms.TerminalReadOptions{}, false)
+
+		return line, ok
+	}
+
 	if out := c.terminalOut(); out != nil && prompt != "" {
 		fmt.Fprint(out, prompt)
 	}

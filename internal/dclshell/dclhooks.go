@@ -209,7 +209,16 @@ func (c *Interpreter) newProcessOne(sys *corevms.System) *corevms.Environment {
 	// Process 1 is the first process on a new System, whose process table
 	// is empty, so adding it can't fail. Its terminal is the console's,
 	// in the System's table of terminals.
-	term := sys.NewConsoleTerminalOn(consoleLine{c})
+	// A host line that pushes its keys makes the console's terminal
+	// driven (drivenread.go), its Ctrl/C and Ctrl/Y going to the engine.
+	var term *corevms.Terminal
+
+	if keys, ok := c.HostLine.(corevms.KeyLine); ok {
+		term = sys.NewConsoleTerminalOn(keys)
+		term.SetInterruptRoute(c.consoleKeyRoute)
+	} else {
+		term = sys.NewConsoleTerminalOn(consoleLine{c})
+	}
 
 	env, err := corevms.NewEnvironmentOn(sys, c.home.Logicals, term)
 	if err != nil {

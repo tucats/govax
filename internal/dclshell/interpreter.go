@@ -130,6 +130,12 @@ type Interpreter struct {
 	// session's request for it, waiting for the system loop.
 	SystemDebugger func(operator *corevms.Environment)
 	sysDebug       *sysDebugRequest
+
+	// driven is process 1's part in reading a driven console terminal,
+	// and forceExit the front end's way out for a second Ctrl/Y there
+	// (drivenread.go).
+	driven    drivenConsole
+	forceExit func()
 }
 
 // Printf writes to the output of the DCL running now.

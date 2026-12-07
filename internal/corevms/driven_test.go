@@ -383,7 +383,7 @@ func TestDriven_interrupt(t *testing.T) {
 	enableAST(t, env, ch, fnCtrlCAST, 0x4000, 0, 0)
 
 	// The echo as it is with the cursor after "ab", not at the margin.
-	want := env.terminal.drv.interruptEcho()
+	want := env.terminal.drv.interruptNotice()
 
 	line.Feed("\x03")
 	env.pollEvents()

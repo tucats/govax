@@ -99,7 +99,7 @@ var (
 	ssPartEscape = vmsdef.Symbols["SS$_PARTESCAPE"]
 )
 
-// interruptEcho is what a driven terminal echoes for a Ctrl/C or Ctrl/Y
+// interruptNotice is what a driven terminal echoes for a Ctrl/C or Ctrl/Y
 // that something takes: Interrupt (ttline.Notice) on a line of its own
 // (the I/O User's Reference Manual, table 5.1: CR LF, the word, CR LF; the
 // probe saw the same, the word in reverse video on a VT100). With the
@@ -108,7 +108,7 @@ var (
 // before it, as VMS V7.1's did (testdata/mu151's cases T08 and D04).
 //
 // A blank row follows it (noticeEnd).
-func (d *drivenState) interruptEcho() string {
+func (d *drivenState) interruptNotice() string {
 	return d.notice("Interrupt")
 }
 
@@ -261,6 +261,12 @@ type drivenState struct {
 	// lastKey is when the last key came, for the idle timeout
 	// (idlelogout.go).
 	lastKey time.Time
+
+	// echoedKey says an interrupt key the terminal's route took has been
+	// echoed already, and keyEnded the read it ended then (keys), so that
+	// interrupted neither echoes it again nor ends a read armed since.
+	echoedKey bool
+	keyEnded  *terminalRead
 }
 
 // drive makes t a driven terminal on line: its input is the finished
@@ -341,7 +347,18 @@ func (d *drivenState) keys(p []byte) {
 
 		switch b {
 		case AttentionCtrlC, AttentionCtrlY:
+			d.t.keyAtRead.Store(d.editor != nil)
 			d.t.Interrupt(b)
+
+			// A key the terminal's route took (single-user's console)
+			// goes to the machine at once, which may write before the
+			// System next looks at the terminal: the echo goes now, so
+			// that it comes before what the machine writes.
+			if d.t.routed.Load() && !d.echoedKey {
+				d.interruptEcho(false)
+				d.echoedKey, d.keyEnded = true, d.armed
+				d.endRead()
+			}
 
 			continue
 
@@ -794,6 +811,28 @@ func (d *drivenState) interrupted(quiet bool) *terminalRead {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
+	// A key the terminal's route took was echoed, and the read armed
+	// then ended, as it was typed (keys): a read armed since is another's,
+	// and stays.
+	if d.echoedKey {
+		armed := d.keyEnded
+		d.echoedKey, d.keyEnded = false, nil
+
+		return armed
+	}
+
+	d.interruptEcho(quiet)
+
+	armed := d.armed
+	d.endRead()
+
+	return armed
+}
+
+// interruptEcho is the echo part of interrupted: the type-ahead emptied,
+// Ctrl/S and Ctrl/O reset, and Interrupt echoed, or, quiet, a new line.
+// d.mu is held.
+func (d *drivenState) interruptEcho(quiet bool) {
 	d.typeAhead, d.overrun = d.typeAhead[:0], false
 
 	// Ctrl/C and Ctrl/Y reset Ctrl/S and Ctrl/O (table 5.1).
@@ -807,15 +846,10 @@ func (d *drivenState) interrupted(quiet bool) *terminalRead {
 	// (testdata/tt143's case A22).
 	switch {
 	case !quiet:
-		d.echo([]byte(d.interruptEcho()))
+		d.echo([]byte(d.interruptNotice()))
 	case d.cursor.col != 0:
 		d.echo([]byte("\r\n"))
 	}
-
-	armed := d.armed
-	d.endRead()
-
-	return armed
 }
 
 // drivenInterrupt is what a Ctrl/C or Ctrl/Y (key) that something took

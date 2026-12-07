@@ -130,6 +130,20 @@ func (s *Shell) takeRecalled() string {
 	return text
 }
 
+// PromptRecall is process 1's recall buffer for its driven terminal's
+// editor: its commands, oldest first, the newest RecallLimit
+// (drivenread.go).
+func (c *Interpreter) PromptRecall() []string {
+	lines := c.home.RecallLines()
+	out := make([]string, len(lines))
+
+	for i, line := range lines {
+		out[len(lines)-1-i] = line
+	}
+
+	return out
+}
+
 // SetCommandRecall makes r process 1's recall buffer: the console's
 // prompt history (cmd/govax).
 func (c *Interpreter) SetCommandRecall(r CommandRecall) { c.home.recall = r }

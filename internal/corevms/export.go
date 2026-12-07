@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vm"
@@ -313,6 +314,39 @@ func (env *Environment) AwaitTerminal(maxLen int, prompt string) error {
 }
 
 func (env *Environment) TerminalDone() { env.terminalDone() }
+
+// TerminalReadReady reports whether env's line read of its terminal, one
+// that readTerminalInput began and that returned ErrWait, may be read
+// now: its turn has come and its line is there, or the terminal's input
+// has ended. It is true too when env has no such read waiting, so that
+// the read is begun again. For process 1's DCL in single-user govax,
+// which runs no instructions of its own and so waits for its read itself
+// (dclshell's readDriven), where another process's shim waits in the
+// scheduler.
+func (env *Environment) TerminalReadReady() bool {
+	term := env.terminal
+	if term == nil {
+		return true
+	}
+
+	src, ok := env.consoleIn().(TerminalSource)
+	if !ok {
+		return true
+	}
+
+	i := slices.IndexFunc(term.queue, env.isSynchronousRead)
+	if i < 0 {
+		return true
+	}
+
+	return i == 0 && lineReady(env.consoleReader(), src, term.queue[0].spec.maxLen, lineEnd)
+}
+
+// ClearPendingWait forgets the wait a read that returned ErrWait began,
+// for a caller that waits for it itself and runs no instructions (process
+// 1's DCL: TerminalReadReady), so that no later return to the machine
+// takes the stale wait for its own.
+func (env *Environment) ClearPendingWait() { env.pendingWait = nil }
 
 // StatusText is the message line for a status value as the system shows
 // it, such as "%SYSTEM-S-NORMAL, normal successful completion". A status
