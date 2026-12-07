@@ -36,7 +36,17 @@ The script, a line at a time ('#' starts a comment):
     WAITOR "text" secs "keys"
                         wait for text; if it hasn't come in secs, type
                         keys and wait for it again
+    WAITRE "regex" [secs]
+                        wait for a match of a Python regular expression
+                        (over the bytes as Latin-1), and keep its groups
+                        for SENDF (Phase 150's probe: OPCOM's request
+                        number)
+    SENDF "keys"        SEND, with {1} to {9} replaced by the groups of
+                        the last WAITRE's match
     SLEEP secs          wait
+
+Phase 150's probe (testdata/opr150) runs this driver with its own
+--script and --log.
 """
 
 import argparse
@@ -70,6 +80,7 @@ class Driver:
         self.ctrl_e = ctrl_e
         self.seen = b""       # received since the last WAIT's match
         self.done = False     # the VAX's command has ended
+        self.groups = ()      # the last WAITRE's groups, for SENDF
 
     # --- moving bytes ---
 
@@ -145,6 +156,26 @@ class Driver:
             return True
         return False
 
+    def wait_re(self, pattern, seconds):
+        want = re.compile(pattern)
+        end = time.time() + seconds
+        while True:
+            m = want.search(self.seen.decode("latin-1"))
+            if m:
+                self.groups = m.groups()
+                self.seen = self.seen[m.end():]
+                return True
+            if time.time() >= end or self.done:
+                return False
+            if self.pump(0.05):
+                raise Stop("Ctrl/\\")
+
+    def fill(self, keys):
+        """keys with {1} to {9} replaced by the last WAITRE's groups."""
+        for i, g in enumerate(self.groups, 1):
+            keys = keys.replace("{%d}" % i, g or "")
+        return keys
+
 
 def split_keys(keys):
     """Splits keys into what a key sends: an escape sequence (ESC [ or
@@ -184,7 +215,7 @@ def parse(path):
                 sys.exit(f"{path}:{number}: a statement before the first CASE")
             if word == "NEEDS":
                 cases[-1][2].add(rest.lower())
-            elif word in ("SEND", "WAIT", "WAITOR", "SLEEP"):
+            elif word in ("SEND", "SENDF", "WAIT", "WAITRE", "WAITOR", "SLEEP"):
                 cases[-1][3].append((number, word, args(path, number, word, rest)))
             else:
                 sys.exit(f"{path}:{number}: not a statement: {word}")
@@ -199,11 +230,11 @@ def args(path, number, word, rest):
         values = [ast.literal_eval(t) for t in TOKEN.findall(rest)]
     except (ValueError, SyntaxError) as e:
         sys.exit(f"{path}:{number}: {word}: {e}")
-    if word == "SEND" and len(values) == 1 and isinstance(values[0], str):
+    if word in ("SEND", "SENDF") and len(values) == 1 and isinstance(values[0], str):
         return values
     if any(not isinstance(v, (str, int, float)) for v in values):
         sys.exit(f"{path}:{number}: {word}: wrong arguments")
-    if word == "WAIT" and 1 <= len(values) <= 2 and isinstance(values[0], str):
+    if word in ("WAIT", "WAITRE") and 1 <= len(values) <= 2 and isinstance(values[0], str):
         return values if len(values) == 2 else values + [20]
     if word == "WAITOR" and len(values) == 3 and isinstance(values[0], str) and isinstance(values[2], str):
         return values
@@ -223,6 +254,8 @@ def run_cases(drv, cases, first):
             for number, word, a in statements:
                 if word == "SEND":
                     drv.send(a[0])
+                elif word == "SENDF":
+                    drv.send(drv.fill(a[0]))
                 elif word == "SLEEP":
                     if drv.pump(a[0]):
                         raise Stop("Ctrl/\\")
@@ -230,6 +263,10 @@ def run_cases(drv, cases, first):
                     if not drv.wait(a[0], a[1]):
                         drv.mark("TIMEOUT " + repr(a[0]))
                         raise Stop(f"line {number}: no {a[0]!r} in {a[1]} seconds")
+                elif word == "WAITRE":
+                    if not drv.wait_re(a[0], a[1]):
+                        drv.mark("TIMEOUT " + repr(a[0]))
+                        raise Stop(f"line {number}: no match of {a[0]!r} in {a[1]} seconds")
                 elif word == "WAITOR":
                     if not drv.wait(a[0], a[1]):
                         drv.send(a[2])

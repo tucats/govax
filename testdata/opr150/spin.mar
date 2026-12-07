@@ -1,0 +1,22 @@
+	.TITLE	SPIN - Phase 150's probe: an image that runs five seconds
+;
+; Ctrl/T's status line names the image a process is running (cases C03
+; and C04 of testdata/opr150/opr150.script). SPIN schedules its own
+; wake-up five seconds ahead, hibernates until then, and exits with
+; SS$_NORMAL. OPR150.COM links it twice, as S.EXE and as
+; SPINNINGFORAVERYLONGTIME.EXE, to show how the line fits a short and a
+; long image name.
+;
+	.PSECT	SPIN_DATA,NOEXE,WRT,LONG
+DELTA:	.ASCID	/0 00:00:05.00/		; five seconds, a delta time
+WAKE:	.QUAD	0			; DELTA in binary
+
+	.PSECT	SPIN_CODE,EXE,NOWRT,LONG
+	.ENTRY	SPIN,^M<>
+	$BINTIM_S TIMBUF=DELTA, TIMADR=WAKE
+	BLBC	R0,DONE
+	$SCHDWK_S DAYTIM=WAKE
+	BLBC	R0,DONE
+	$HIBER_S
+DONE:	RET
+	.END	SPIN

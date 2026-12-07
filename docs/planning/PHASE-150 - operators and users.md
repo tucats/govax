@@ -546,7 +546,8 @@ The author's answers:
    the decisions before subtask 3. REPLY's messages as another user's
    terminal displays them, and SHOW USERS with several users, rest on the
    manuals' examples, marked so and listed as unconfirmed in
-   DEVIATIONS.md.
+   DEVIATIONS.md. (Materials written 2026-12-06; the run is the
+   author's.)
 3. **The broadcast path and `$BRKTHRU`** (D.1–D.5): the targets, the
    IOSB's words, NOBROADCAST and the classes, the breakthrough write and
    the redisplay, SET BROADCAST and SHOW BROADCAST.
@@ -568,41 +569,34 @@ The author's answers:
 
 ### Probe cases (subtask 2)
 
-SYSTEM at `OPA0:`, behind `ttprobe.py`, with SET CONTROL=T. A batch
-queue runs the jobs that act as a second user (SUBMIT/USER, as Phase 98's
-probe did). The probe restores everything it changes.
+`testdata/opr150/README.md` lists the cases and says how to run them;
+`opr150.script` types them. SYSTEM at `OPA0:`, behind tt143's
+`ttprobe.py` (with two statements added, `WAITRE` and `SENDF`, to answer
+OPCOM's request by its number). Batch jobs, also SYSTEM's, are the
+second job. The cases restore the console's settings as they go.
 
-- **B, broadcasts.** B01 REPLY/USERNAME=SYSTEM at an empty prompt (the
-  header, and REPLY's own notice). B02 REPLY/TERMINAL=OPA0/BELL. B03
-  REPLY/ALL/URGENT/BELL. B04 REPLY/ALL/SHUTDOWN/BELL. B05 REPLY with no
-  qualifier. B06 with SET PROCESS/PRIVILEGE=NOOPER: REPLY/USERNAME=SYSTEM,
-  /TERMINAL=OPA0, /ALL, /ENABLE, /STATUS, and SET LOGINS/INTERACTIVE=64.
-  B07 SET BROADCAST=NOGENERAL, then a REPLY to oneself, and SHOW
-  BROADCAST. B08 SET TERMINAL/NOBROADCAST, the same. B09 a subprocess's
-  REPLY arriving while half a line is typed, then the line finished.
-  B10 SHOW BROADCAST after NONE, (NOALL,USER1), and NOMAIL. B11 SET
-  BROADCAST in a batch job (SYS$COMMAND not a terminal).
-- **O, OPCOM.** O01 REPLY/ENABLE. O02 REPLY/DISABLE=(PRINTER,TAPES). O03
-  REPLY/STATUS. O04 REPLY/ENABLE=SECURITY without SECURITY. O05 REQUEST
-  "text". O06 REQUEST/TO=TAPES with TAPES disabled. O07 SET
-  BROADCAST=NOOPCOM, then REQUEST. O08 a batch job's REQUEST/REPLY,
-  answered by REPLY/PENDING and then REPLY/TO with text (its log shows
-  the requester's side). O09 another answered by REPLY/ABORT. O10
-  REPLY/LOG.
-- **L, logins.** L01 SET LOGINS/INTERACTIVE=5. L02 SET LOGINS/INTERACTIVE.
-  L03 restore 64.
-- **T, SHOW TERMINAL.** T01 /BRIEF. T02 an idle unit, TTA1:. T03 a disk,
-  DUA0:. T04 /PERMANENT.
-- **C, Ctrl/T.** C01 in the middle of a typed line. C02 during WAIT. C03
-  while an image runs, one with a short name and one with a long name.
-  C04 in a subprocess. C05 after SET BROADCAST=NODCL. C06 after SET
-  TERMINAL/NOBROADCAST.
-- **N, notices.** N01 SUBMIT/NOTIFY of a job that succeeds, at an empty
-  prompt. N02 one that fails. N03 SPAWN/NOWAIT/NOTIFY after SET
-  BROADCAST=NODCL.
-- **G, optional.** G01 LOGOUT and a new login at the console, then SHOW
-  BROADCAST and REPLY/STATUS: whether the console keeps its classes and
-  its operator enablement across a login.
+- **B** (B01–B14): REPLY to one's own user and terminal, `/BELL`,
+  `/URGENT`, `/SHUTDOWN`, `/NONOTIFY`, no qualifier, without OPER; SET
+  BROADCAST=NOGENERAL and SET TERMINAL/NOBROADCAST against it; a
+  subprocess's REPLY arriving mid-line, at the end and in the middle of
+  the line; SHOW BROADCAST's forms; SET BROADCAST in a batch job; REPLY
+  to an idle unit and to a user not logged in.
+- **O** (O01–O12): REPLY/ENABLE, /DISABLE, /STATUS, SECURITY without the
+  privilege; REQUEST, to a disabled class, under NOOPCOM; a batch job's
+  REQUEST/REPLY answered by /PENDING and /TO, and by /ABORT; Ctrl/C and
+  Ctrl/Z during the console's own REQUEST/REPLY; OPCOM's message
+  mid-line; REPLY/LOG.
+- **L** (L01–L03): SET LOGINS with a value, without, 0, and
+  `F$GETSYI("IJOBLIM")`.
+- **T** (T01–T04): SHOW TERMINAL/BRIEF, of an idle unit, of a disk and of
+  no device, /PERMANENT.
+- **C** (C01–C06): Ctrl/T mid-line, during WAIT, during two images (a
+  short name and a long one), in a subprocess, under NODCL and
+  NOBROADCAST.
+- **N** (N01–N06): SUBMIT/NOTIFY at an empty prompt, mid-line, of a
+  failure, under NOQUEUE; SPAWN/NOTIFY under NODCL and without /NOWAIT.
+- **By hand** after the script: a logout and a new login, then SHOW
+  BROADCAST and REPLY/STATUS (whether the console keeps its classes).
 
 ## Tests
 
@@ -648,9 +642,10 @@ it.
 
 ## Where things stand
 
-The survey is done and reviewed (2026-12-06). Next: the probe (subtask
-2): its procedures and README in `testdata/opr150/`, for the author to
-run on the simh VAX behind tt143's `ttprobe.py`.
+The survey is done and reviewed (2026-12-06). The probe's materials are
+in `testdata/opr150/` (subtask 2). Next: the author's run on the simh
+VAX, by its README; then what it settles goes into Part A as A.11 and
+into the decisions, and subtask 3 begins.
 
 ## Progress log
 
@@ -679,3 +674,14 @@ run on the simh VAX behind tt143's `ttprobe.py`.
   six proposals agreed, question 2 decided for VMS's count, with the rule
   that govax matches VMS wherever it differs with no clear reason to.
   Subtask 1 done.
+- **2026-12-06** — Subtask 2's materials: `testdata/opr150/` (README,
+  the script of 47 cases, the setup procedure, SPIN, the subprocess and
+  batch procedures, the exchange volume's script). tt143's `ttprobe.py`
+  gained `WAITRE` and `SENDF`, so a case can answer an OPCOM request by
+  the number OPCOM gives it; tt143's script still parses unchanged.
+  Checked on the host: the script parses, `WAITRE`/`SENDF` against a fake
+  VAX, the exchange volume builds, and SPIN assembles, links under both
+  names, and runs five seconds under govax. The run on VMS is the
+  author's. The case list differs from the survey's draft: SUBMIT/USER
+  isn't needed (the batch jobs are SYSTEM's), and B10, B13, B14, O10's
+  Ctrl/C dialogue, O11, and N02's mid-line notice were added.

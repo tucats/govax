@@ -1,0 +1,475 @@
+# opr150.script - Phase 150's probe cases, typed by tt143's ttprobe.py
+# (testdata/opr150/README.md).
+#
+# Before Ctrl/\ starts it: logged in as SYSTEM at the console, OPR150.COM
+# run, at the "$ " prompt, SYS$BATCH started.
+#
+# Every case waits for the "$ " prompt after each command. No text the
+# cases write contains "$ ", except the batch logs, which are TYPEd
+# followed by W "END"+"MARK": the cases wait for ENDMARK, which only
+# that WRITE's output holds, before the next prompt. A message that may
+# come after the prompt (OPCOM's, REPLY's notice) is given a SLEEP.
+#
+# Keys: Ctrl/C \x03, Ctrl/T \x14, Ctrl/Z \x1a, Left \x1b[D.
+
+CASE S00 the starting point
+SEND "\r"
+WAIT "$ "
+SEND "SHOW BROADCAST\r"
+WAIT "$ "
+SEND "REPLY/STATUS\r"
+WAIT "$ "
+SLEEP 3
+
+# --- B: REPLY's messages, and the broadcast classes ---
+
+CASE B01 REPLY/USERNAME to one's own user, at an empty prompt
+SEND "REPLY/USERNAME=SYSTEM \"b01 to my user\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+
+CASE B02 REPLY/TERMINAL to one's own terminal, with a bell
+SEND "REPLY/TERMINAL=OPA0/BELL \"b02 to my terminal\"\r"
+WAIT "$ "
+SLEEP 3
+
+CASE B03 REPLY/ALL/URGENT/BELL
+SEND "REPLY/ALL/URGENT/BELL \"b03 urgent\"\r"
+WAIT "$ "
+SLEEP 3
+
+CASE B04 REPLY/ALL/SHUTDOWN/BELL
+SEND "REPLY/ALL/SHUTDOWN/BELL \"b04 shutdown\"\r"
+WAIT "$ "
+SLEEP 3
+
+CASE B05 REPLY with no qualifier, and REPLY/USERNAME with no name
+SEND "REPLY \"b05 no qualifier\"\r"
+WAIT "$ "
+SLEEP 2
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "REPLY/USERNAME \"b05 every user\"\r"
+WAIT "$ "
+SLEEP 3
+
+CASE B06 without OPER: REPLY to oneself, REPLY/ALL, the operator, SET LOGINS
+SEND "SET PROCESS/PRIVILEGE=NOOPER\r"
+WAIT "$ "
+SEND "REPLY/USERNAME=SYSTEM \"b06 user\"\r"
+WAIT "$ "
+SLEEP 2
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "REPLY/TERMINAL=OPA0 \"b06 terminal\"\r"
+WAIT "$ "
+SLEEP 2
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "REPLY/ALL \"b06 all\"\r"
+WAIT "$ "
+SLEEP 2
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "REPLY/ENABLE\r"
+WAIT "$ "
+SLEEP 2
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "REPLY/STATUS\r"
+WAIT "$ "
+SLEEP 2
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "SET LOGINS/INTERACTIVE=64\r"
+WAIT "$ "
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "SET LOGINS/INTERACTIVE\r"
+WAIT "$ "
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "SET PROCESS/PRIVILEGE=OPER\r"
+WAIT "$ "
+
+CASE B07 SET BROADCAST=NOGENERAL, then REPLY to oneself
+SEND "SET BROADCAST=NOGENERAL\r"
+WAIT "$ "
+SEND "SHOW BROADCAST\r"
+WAIT "$ "
+SEND "REPLY/USERNAME=SYSTEM \"b07 general is off\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "SET BROADCAST=GENERAL\r"
+WAIT "$ "
+
+CASE B08 SET TERMINAL/NOBROADCAST, then REPLY to oneself
+SEND "SET TERMINAL/NOBROADCAST\r"
+WAIT "$ "
+SEND "SHOW BROADCAST\r"
+WAIT "$ "
+SEND "REPLY/USERNAME=SYSTEM \"b08 terminal nobroadcast\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "SET TERMINAL/BROADCAST\r"
+WAIT "$ "
+
+CASE B09 a subprocess's REPLY arriving while half a line is typed
+SEND "SPAWN/NOWAIT @REPLIER\r"
+WAIT "$ "
+SEND "W \"half"
+WAIT "b09 from the subprocess" 20
+SLEEP 2
+SEND " done\"\r"
+WAIT "$ "
+SLEEP 4
+
+CASE B10 the same, the cursor in the middle of the line
+SEND "SPAWN/NOWAIT @REPLIER\r"
+WAIT "$ "
+SEND "W \"abcdef\x1b[D\x1b[D\x1b[D"
+WAIT "b09 from the subprocess" 20
+SLEEP 2
+SEND "X\"\r"
+WAIT "$ "
+SLEEP 4
+
+CASE B11 SHOW BROADCAST's forms
+SEND "SET BROADCAST=NONE\r"
+WAIT "$ "
+SEND "SHOW BROADCAST\r"
+WAIT "$ "
+SEND "SET BROADCAST=(NOALL,USER1)\r"
+WAIT "$ "
+SEND "SHOW BROADCAST\r"
+WAIT "$ "
+SEND "SET BROADCAST=ALL\r"
+WAIT "$ "
+SEND "SET BROADCAST=NOMAIL\r"
+WAIT "$ "
+SEND "SHOW BROADCAST\r"
+WAIT "$ "
+SEND "SET BROADCAST=ALL\r"
+WAIT "$ "
+SEND "SHOW BROADCAST\r"
+WAIT "$ "
+
+CASE B12 SET BROADCAST and SHOW TERMINAL in a batch job
+SEND "SUBMIT/NOPRINTER/LOG_FILE=SYS$LOGIN:OPR150BB.LOG OPR150BB\r"
+WAIT "$ "
+SEND "SYNCHRONIZE/ENTRY='$ENTRY'\r"
+WAIT "$ " 120
+SEND "TYPE OPR150BB.LOG\r"
+SEND "W \"END\"+\"MARK\"\r"
+WAIT "ENDMARK" 30
+WAIT "$ "
+
+CASE B13 REPLY/NONOTIFY to oneself
+SEND "REPLY/USERNAME=SYSTEM/NONOTIFY \"b13 no notify\"\r"
+WAIT "$ "
+SLEEP 3
+
+CASE B14 REPLY to an idle terminal, and to a user not logged in
+SEND "REPLY/TERMINAL=TTA1 \"b14 idle unit\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "REPLY/USERNAME=NOBODY \"b14 nobody\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+
+# --- O: OPCOM and REQUEST ---
+
+CASE O01 REPLY/ENABLE
+SEND "REPLY/ENABLE\r"
+WAIT "$ "
+SLEEP 3
+
+CASE O02 REPLY/DISABLE=(PRINTER,TAPES)
+SEND "REPLY/DISABLE=(PRINTER,TAPES)\r"
+WAIT "$ "
+SLEEP 3
+
+CASE O03 REPLY/STATUS
+SEND "REPLY/STATUS\r"
+WAIT "$ "
+SLEEP 3
+
+CASE O04 REPLY/ENABLE=SECURITY without SECURITY
+SEND "SET PROCESS/PRIVILEGE=NOSECURITY\r"
+WAIT "$ "
+SEND "REPLY/ENABLE=SECURITY\r"
+WAIT "$ "
+SLEEP 3
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "SET PROCESS/PRIVILEGE=SECURITY\r"
+WAIT "$ "
+
+CASE O05 REQUEST, no reply asked
+SEND "REQUEST \"o05 a message for the operator\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+
+CASE O06 REQUEST/TO=TAPES, with TAPES disabled
+SEND "REQUEST/TO=TAPES \"o06 tapes are disabled\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+
+CASE O07 SET BROADCAST=NOOPCOM, then REQUEST
+SEND "SET BROADCAST=NOOPCOM\r"
+WAIT "$ "
+SEND "REQUEST \"o07 opcom class off\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "SET BROADCAST=ALL\r"
+WAIT "$ "
+
+CASE O08 a batch job's REQUEST/REPLY, answered by REPLY/PENDING and REPLY/TO
+SEND "SUBMIT/NOPRINTER/LOG_FILE=SYS$LOGIN:OPR150R8.LOG/PARAMETERS=O08 OPR150R\r"
+WAIT "$ "
+WAITRE "[Rr]equest +(\\d+)" 120
+SLEEP 2
+SENDF "REPLY/PENDING={1} \"o08 wait a moment\"\r"
+WAIT "$ "
+SLEEP 3
+SENDF "REPLY/TO={1} \"o08 done\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "SYNCHRONIZE/ENTRY='$ENTRY'\r"
+WAIT "$ " 120
+SEND "TYPE OPR150R8.LOG\r"
+SEND "W \"END\"+\"MARK\"\r"
+WAIT "ENDMARK" 30
+WAIT "$ "
+
+CASE O09 a batch job's REQUEST/REPLY, answered by REPLY/ABORT
+SEND "SUBMIT/NOPRINTER/LOG_FILE=SYS$LOGIN:OPR150R9.LOG/PARAMETERS=O09 OPR150R\r"
+WAIT "$ "
+WAITRE "[Rr]equest +(\\d+)" 120
+SLEEP 2
+SENDF "REPLY/ABORT={1} \"o09 no\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "SYNCHRONIZE/ENTRY='$ENTRY'\r"
+WAIT "$ " 120
+SEND "TYPE OPR150R9.LOG\r"
+SEND "W \"END\"+\"MARK\"\r"
+WAIT "ENDMARK" 30
+WAIT "$ "
+
+CASE O10 REQUEST/REPLY at the console, Ctrl/C, then Ctrl/Z to cancel
+SEND "REQUEST/REPLY \"o10 cancel me\"\r"
+WAIT "waiting" 20
+SLEEP 3
+SEND "\x03"
+WAIT "?" 20
+SLEEP 1
+SEND "\x1a"
+WAIT "$ "
+SLEEP 3
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+
+CASE O11 OPCOM's message arriving while half a line is typed
+SEND "SPAWN/NOWAIT @REQUESTER\r"
+WAIT "$ "
+SEND "W \"half"
+WAIT "o11 from the subprocess" 20
+SLEEP 2
+SEND " done\"\r"
+WAIT "$ "
+SLEEP 4
+
+CASE O12 REPLY/LOG, then the operator classes restored
+SEND "REPLY/LOG\r"
+WAIT "$ "
+SLEEP 3
+SEND "REPLY/ENABLE\r"
+WAIT "$ "
+SLEEP 3
+SEND "REPLY/ENABLE=SECURITY\r"
+WAIT "$ "
+SLEEP 3
+SEND "REPLY/STATUS\r"
+WAIT "$ "
+SLEEP 3
+
+# --- L: SET LOGINS ---
+
+CASE L01 SET LOGINS/INTERACTIVE=5
+SEND "SET LOGINS/INTERACTIVE=5\r"
+WAIT "$ "
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "W F$GETSYI(\"IJOBLIM\")\r"
+WAIT "$ "
+
+CASE L02 SET LOGINS/INTERACTIVE, and SET LOGINS
+SEND "SET LOGINS/INTERACTIVE\r"
+WAIT "$ "
+SEND "SET LOGINS\r"
+WAIT "$ "
+
+CASE L03 SET LOGINS/INTERACTIVE=0, then 64 again
+SEND "SET LOGINS/INTERACTIVE=0\r"
+WAIT "$ "
+SLEEP 2
+SEND "SET LOGINS/INTERACTIVE=64\r"
+WAIT "$ "
+SLEEP 2
+SEND "W F$GETSYI(\"IJOBLIM\")\r"
+WAIT "$ "
+
+# --- T: SHOW TERMINAL ---
+
+CASE T01 SHOW TERMINAL/BRIEF
+SEND "SHOW TERMINAL/BRIEF\r"
+WAIT "$ "
+
+CASE T02 SHOW TERMINAL of an idle unit
+SEND "SHOW TERMINAL TTA1:\r"
+WAIT "$ "
+
+CASE T03 SHOW TERMINAL of a disk, and of no device
+SEND "SHOW TERMINAL DUA0:\r"
+WAIT "$ "
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "SHOW TERMINAL NOSUCH:\r"
+WAIT "$ "
+SEND "W F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+
+CASE T04 SHOW TERMINAL/PERMANENT
+SEND "SHOW TERMINAL/PERMANENT\r"
+WAIT "$ "
+
+# --- C: Ctrl/T ---
+
+CASE C01 Ctrl/T in the middle of a typed line
+SEND "SET CONTROL=T\r"
+WAIT "$ "
+SEND "W \"ctrl"
+SEND "\x14"
+SLEEP 2
+SEND " t\"\r"
+WAIT "$ "
+
+CASE C02 Ctrl/T during WAIT
+SEND "WAIT 00:00:04\r"
+SLEEP 1
+SEND "\x14"
+WAIT "$ " 20
+
+CASE C03 Ctrl/T while an image runs, a short name and a long one
+SEND "RUN S\r"
+SLEEP 2
+SEND "\x14"
+WAIT "$ " 20
+SEND "RUN SPINNINGFORAVERYLONGTIME\r"
+SLEEP 2
+SEND "\x14"
+WAIT "$ " 20
+
+CASE C04 Ctrl/T in a subprocess, before and after its SET CONTROL=T
+SEND "SPAWN/PROMPT=\"SUB> \"\r"
+# Past the echo, which holds the prompt's text too.
+WAIT "ATTACHED" 30
+WAIT "SUB> " 30
+SEND "\x14"
+SLEEP 2
+SEND "SET CONTROL=T\r"
+WAIT "SUB> "
+SEND "\x14"
+SLEEP 2
+SEND "RUN S\r"
+SLEEP 2
+SEND "\x14"
+WAIT "SUB> " 20
+SEND "LOGOUT\r"
+WAIT "$ " 30
+
+CASE C05 Ctrl/T after SET BROADCAST=NODCL
+SEND "SET BROADCAST=NODCL\r"
+WAIT "$ "
+SEND "\x14"
+SLEEP 2
+SEND "SET BROADCAST=ALL\r"
+WAIT "$ "
+
+CASE C06 Ctrl/T after SET TERMINAL/NOBROADCAST
+SEND "SET TERMINAL/NOBROADCAST\r"
+WAIT "$ "
+SEND "\x14"
+SLEEP 2
+SEND "SET TERMINAL/BROADCAST\r"
+WAIT "$ "
+SEND "SET NOCONTROL=T\r"
+WAIT "$ "
+
+# --- N: notices ---
+
+CASE N01 SUBMIT/NOTIFY of a job that succeeds, at an empty prompt
+SEND "SUBMIT/NOTIFY/NOPRINTER/LOG_FILE=SYS$LOGIN:OPR150OK.LOG/PARAMETERS=\"00:00:02\" OPR150OK\r"
+WAIT "$ "
+WAIT "completed" 120
+SLEEP 2
+
+CASE N02 SUBMIT/NOTIFY's notice arriving while half a line is typed
+SEND "SUBMIT/NOTIFY/NOPRINTER/LOG_FILE=SYS$LOGIN:OPR150OK.LOG/PARAMETERS=\"00:00:05\" OPR150OK\r"
+WAIT "$ "
+SEND "W \"half"
+WAIT "completed" 120
+SLEEP 2
+SEND " done\"\r"
+WAIT "$ "
+
+CASE N03 SUBMIT/NOTIFY of a job that fails
+SEND "SUBMIT/NOTIFY/NOPRINTER/LOG_FILE=SYS$LOGIN:OPR150ER.LOG OPR150ER\r"
+WAIT "$ "
+WAIT "terminated" 120
+SLEEP 2
+
+CASE N04 SUBMIT/NOTIFY after SET BROADCAST=NOQUEUE
+SEND "SET BROADCAST=NOQUEUE\r"
+WAIT "$ "
+SEND "SUBMIT/NOTIFY/NOPRINTER/LOG_FILE=SYS$LOGIN:OPR150OK.LOG/PARAMETERS=\"00:00:02\" OPR150OK\r"
+WAIT "$ "
+SEND "SYNCHRONIZE/ENTRY='$ENTRY'\r"
+WAIT "$ " 120
+SLEEP 3
+SEND "SET BROADCAST=ALL\r"
+WAIT "$ "
+
+CASE N05 SPAWN/NOWAIT/NOTIFY after SET BROADCAST=NODCL
+SEND "SET BROADCAST=NODCL\r"
+WAIT "$ "
+SEND "SPAWN/NOWAIT/NOTIFY WAIT 00:00:02\r"
+WAIT "$ "
+SLEEP 6
+SEND "SET BROADCAST=ALL\r"
+WAIT "$ "
+
+CASE N06 SPAWN/NOTIFY without /NOWAIT
+SEND "SPAWN/NOTIFY WAIT 00:00:02\r"
+WAIT "$ " 30
+SLEEP 3
+
+CASE Z99 the end: the settings as they were
+SEND "SHOW BROADCAST\r"
+WAIT "$ "
+SEND "REPLY/STATUS\r"
+WAIT "$ "
+SLEEP 3
+SEND "SET LOGINS\r"
+WAIT "$ "
