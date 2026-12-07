@@ -1,7 +1,8 @@
 # Phase 149 — Multiuser: the debugger in any process
 
-**Status:** started 2026-12-06. Subtasks 1–6 are done; the author's
-hands-on check of subtasks 4 and 6 is next, then subtask 7.
+**Status:** started 2026-12-06. Subtasks 1–6 are done, and the author's
+hands-on check of subtasks 4 and 6 has been made, its two faults fixed;
+subtask 7 is next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -486,8 +487,8 @@ control behind the target (Decision 5 revised: a coroutine of the
 process, not a state machine); the process target, so that RUN/DEBUG and
 an image linked /DEBUG run under the process's own debugger in a
 subprocess, a session, and a batch job; memory access with the
-process's protection; SYSDEBUG. Next: the author's hands-on check of
-DEBUG in an SSH session and SYSDEBUG at the console, then subtask 7,
+process's protection; SYSDEBUG. The author's hands-on check found two
+faults, both fixed (the progress log's last entry). Next: subtask 7,
 DEBUG after Ctrl/Y.
 
 Follow-ups found in subtask 4, for later subtasks or a later phase:
@@ -511,7 +512,10 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
 - **SYSDEBUG's runs are untested by code.** GO, STEP, and CALL in a
   multiuser SYSDEBUG (process 1 has no program, so GO and STEP need an
   address), the polls made from its run loop, and Ctrl/C at the console
-  stopping such a run are left to the author's hands-on check.
+  stopping such a run were left to the author's hands-on check, which
+  didn't report on them.
+- **The single-user console's DBG> recall** is cmd/govax's prompt
+  history, shared with the `$` prompt's. Not changed in this phase.
 - **A label in EXAMINE's output.** EXAMINE/BYTE of a MACRO routine's
   label (HERE, in START) names it from the data psect before it
   (`PROTECT\NAME+24B`), in the machine debugger as in a process's, where
@@ -757,3 +761,31 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   `TestSingleUserSysDebug` hold it; `TestSSHUnprivileged` now probes
   SYSDEBUG (NOTOPER) and RUN/DEBUG of the CMKRNL program (its own
   debugger, the program still refused). Every suite passes.
+- **2026-12-06** — The author's hands-on check of subtasks 4 and 6, at
+  an SSH session and the multiuser console. Verified: SYSDEBUG stops
+  every other process's activity while at DBG>, and is refused without
+  CMKRNL. Two faults, both fixed:
+  - **Recall at a session's DBG> recalled DCL's commands.** The
+    session's terminal reads went through the CLI's `readTerminal`,
+    which gives the read DCL's recall buffer. A session now keeps its
+    own (`subprocessCLI.debugRecall`, made empty as each session starts,
+    as VMS's debugger, mapped for each image, starts with none;
+    unconfirmed), and while `inDebugSession` is set every terminal read
+    of the CLI's (its DBG> lines, HELP's responses) recalls it.
+    `readDebugLine` adds each non-blank line typed.
+  - **HELP in SYSDEBUG ended at its first prompt.** The debugger read
+    HELP's responses through the console's DCL (`ReadHelpResponse`),
+    which can't read a driven terminal with the machine frozen: the read
+    failed at once, HELP ended, and the line typed for "Subtopic?" went
+    to DBG>. While SYSDEBUG runs, the console's `ReadDebuggerReply` now
+    reads at the operator's terminal as the DBG> lines are
+    (`ReadLineFrozen`, which takes a recall list now). SYSDEBUG's DBG>
+    lines recall the session's own lines (`Console.sysDebugRecall`);
+    before, only the terminal's last line.
+  `TestDebugRecall` and `TestSysDebugHelpAndRecall` hold them. Every
+  suite passes; once, under the full suite's load,
+  `TestShowSystemSessions`'s null-process time check failed, which
+  passes alone with and without these changes (a timing flake, not
+  investigated). The checklist's other items (EXAMINE of system space
+  in a session, Ctrl/C during a session's GO, SYSDEBUG's GO, CALL, and
+  Ctrl/C) weren't reported on.

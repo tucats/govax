@@ -339,6 +339,9 @@ type subprocessCLI struct {
 	// Ctrl/C typed while the image ran, which ends the step.
 	// debugContext is what the session's command running now has set of
 	// the machine, kept across the interpreter's turns (run).
+	// inDebugSession is set while a session reads its commands
+	// (debugCLIImage), whose terminal reads recall debugRecall, the
+	// session's own commands, not DCL's.
 	debug                     machine.Debugger
 	debugging                 bool
 	debugState                int
@@ -348,6 +351,8 @@ type subprocessCLI struct {
 	debugCommandSet           bool
 	debugInterrupt            bool
 	debugContext              machine.DebugContext
+	inDebugSession            bool
+	debugRecall               memoryRecall
 
 	// sysDebugging is set while the console session's SYSDEBUG waits for
 	// its session to end (sysdebug.go): a Ctrl/C or Ctrl/Y typed at its
@@ -942,8 +947,15 @@ func (cli *subprocessCLI) readCommand(prompt string) (string, bool, error) {
 
 // terminalOptions are a read of the terminal's options: DCL's recall
 // buffer, oldest first, and for a command line (command), the command
-// RECALL put back.
+// RECALL put back. While a debugger session reads the terminal (its DBG>
+// lines, HELP's responses), the recall buffer is the session's own.
 func (cli *subprocessCLI) terminalOptions(command bool) corevms.TerminalReadOptions {
+	if cli.inDebugSession {
+		// A slice that isn't nil, even empty: the read recalls these
+		// lines and no others (corevms.TerminalReadOptions).
+		return corevms.TerminalReadOptions{Recall: append([]string{}, cli.debugRecall.Lines()...)}
+	}
+
 	lines := cli.shell.RecallLines()
 	recall := make([]string, len(lines))
 

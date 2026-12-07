@@ -20,10 +20,12 @@ import "time"
 // queued behind the terminal's other reads; it waits for the line in the
 // host, letting the system loop's idle hook look meanwhile (a test
 // harness types there). A Ctrl/C or Ctrl/Y typed meanwhile is dropped,
-// since no image runs for it to interrupt. ok is false at the input's
-// end: Ctrl/Z, a hang-up, or a stop the idle hook asked for. The
-// machine's.
-func (env *Environment) ReadLineFrozen(prompt string, maxLen int) (line string, ok bool) {
+// since no image runs for it to interrupt. recall is the lines the
+// terminal's recall keys go through, oldest first, as a CLI's command
+// read's (TerminalReadOptions); nil recalls only the terminal's last
+// line. ok is false at the input's end: Ctrl/Z, a hang-up, or a stop the
+// idle hook asked for. The machine's.
+func (env *Environment) ReadLineFrozen(prompt string, maxLen int, recall []string) (line string, ok bool) {
 	t, sys := env.terminal, env.System
 
 	// A terminal govax doesn't drive (a host-edited one) is read as the
@@ -35,7 +37,8 @@ func (env *Environment) ReadLineFrozen(prompt string, maxLen int) (line string, 
 	}
 
 	d := t.drv
-	d.arm(&terminalRead{env: env, prompt: prompt, maxLen: maxLen, spec: readSpec{prompt: prompt, maxLen: maxLen}})
+	spec := readSpec{prompt: prompt, maxLen: maxLen, recall: recall, ownRecall: recall != nil}
+	d.arm(&terminalRead{env: env, prompt: prompt, maxLen: maxLen, spec: spec})
 
 	src := drivenInput{d}
 

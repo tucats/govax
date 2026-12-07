@@ -190,8 +190,14 @@ func (c *Console) DebuggerHelp() (help.Library, error) {
 
 // ReadDebuggerReply reads a response to the debugger's HELP as DCL's HELP
 // reads one: from SYS$INPUT, a procedure's data lines when the debugger
-// runs in one, else the terminal after the prompt.
+// runs in one, else the terminal after the prompt. In a multiuser
+// system's SYSDEBUG it is read as the session's DBG> lines are, at the
+// operator's terminal with the machine frozen (runSystemDebugger).
 func (c *Console) ReadDebuggerReply(prompt string) (string, bool) {
+	if op := c.sysDebugTerminal; op != nil {
+		return op.ReadLineFrozen(prompt, maxSysDebugLine, c.sysDebugRecall)
+	}
+
 	return c.ReadHelpResponse(prompt)
 }
 

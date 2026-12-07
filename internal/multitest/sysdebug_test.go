@@ -104,3 +104,56 @@ func TestSysDebug(t *testing.T) {
 		}
 	}
 }
+
+// TestSysDebugHelpAndRecall: SYSDEBUG's HELP reads its responses at the
+// console's terminal as its DBG> lines are read, the machine frozen
+// (until the author's hands-on check, the response's read failed at once
+// and the next line went to DBG>), and its recall keys go through its own
+// DBG> lines, not DCL's.
+func TestSysDebugHelpAndRecall(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	cmkrnl, _ := corevms.PrivilegeMask("CMKRNL")
+	oper := alice
+	oper.Privileges = cmkrnl
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{oper}})
+
+	op, err := s.LoginConsole("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const up = "\x1b[A"
+
+	op.Type("SET PROCESS/PRIVILEGES=CMKRNL", "SYSDEBUG", up, "HELP GO", "PARAMETER", "", "", "",
+		"SHOW QUANTUM", up, "EXIT", `WRITE SYS$OUTPUT "BACK"`)
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%q", err, op.Transcript())
+	}
+
+	if err := s.ShutDown(op); err != nil {
+		t.Fatal(err)
+	}
+
+	got := strings.ReplaceAll(op.Transcript(), "\x00", "")
+
+	for _, want := range []struct{ what, text string }{
+		{"nothing to recall", "$ SYSDEBUG\nDBG> \nDBG> HELP GO\n"},
+		{"a subtopic", "DEBUG GO Subtopic? PARAMETER\n"},
+		{"HELP climbing out", "DEBUG GO Subtopic? \nDEBUG Subtopic? \nTopic? \nDBG> SHOW QUANTUM\n"},
+		{"the debugger's command", "\x1b[KDBG> SHOW QUANTUM\n"},
+		{"the system running on", "\nBACK\n"},
+	} {
+		if !strings.Contains(got, want.text) {
+			t.Errorf("%s: no %q in:\n%q", want.what, want.text, got)
+		}
+	}
+
+	if strings.Contains(got, "SYNTAX") {
+		t.Errorf("a line went to the wrong reader:\n%q", got)
+	}
+}

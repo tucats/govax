@@ -3,6 +3,7 @@ package dclshell
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
@@ -235,6 +236,12 @@ func (c *Interpreter) debugCLIImage(cli *subprocessCLI, a machine.Activation) er
 
 	cli.debugCommand, cli.debugCommandSet = 0, false
 
+	// The session's terminal reads recall its own commands (readDebugLine).
+	cli.debugRecall.Erase()
+	cli.inDebugSession = true
+
+	defer func() { cli.inDebugSession = false }()
+
 	if err := s.Start(a); err != nil {
 		c.showError(err)
 	}
@@ -294,12 +301,23 @@ const debuggerPrompt = "DBG> "
 // as an image reads it, else from the terminal after the prompt, waiting
 // for it as the interpreter waits for its own commands. ok is false at
 // the end of the input.
+//
+// A line typed at the terminal joins the session's recall buffer, which
+// the terminal's recall keys (Ctrl/B, the up arrow) go through at DBG>:
+// the debugger's commands, not DCL's. The buffer is the session's, made
+// empty when the session starts, as VMS's debugger, mapped again for
+// each image it runs, starts with none (unconfirmed).
 func (cli *subprocessCLI) readDebugLine() (string, bool) {
 	if line, ok, handled := cli.env.ReadInputRecord(maxTerminalLine); handled {
 		return line, ok
 	}
 
-	return cli.readTerminal(debuggerPrompt)
+	line, ok := cli.readTerminal(debuggerPrompt)
+	if ok && strings.TrimSpace(line) != "" {
+		cli.debugRecall.Add(line)
+	}
+
+	return line, ok
 }
 
 // CLIDebug is DEBUG at the prompt of a process with a command

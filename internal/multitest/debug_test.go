@@ -159,3 +159,44 @@ func TestBatchJobDebug(t *testing.T) {
 		}
 	}
 }
+
+// TestDebugRecall: at a session's DBG>, the terminal's recall keys go
+// through the debugger's commands, not DCL's (Phase 149, the author's
+// hands-on check of subtask 4). The first DBG> has nothing to recall; the
+// up arrow after EXAMINE R2 recalls EXAMINE R2; and back at DCL's prompt
+// it recalls DCL's last command, RUN, which no DBG> line displaced.
+func TestDebugRecall(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	s.WriteFile("DUA1:[ALICE]COUNT.MAR", countLines...)
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const up = "\x1b[A"
+
+	a.Type("MACRO/DEBUG COUNT", "LINK/DEBUG COUNT", "RUN COUNT",
+		up, "EXAMINE R2", up, "EXIT", up, "EXIT", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%q", err, a.Transcript())
+	}
+
+	got := strings.ReplaceAll(a.Transcript(), "\x00", "")
+
+	for _, want := range []struct{ what, text string }{
+		{"nothing to recall", "%DEBUG-I-INITIAL, Language: MACRO, Module: COUNT\nDBG> \nDBG> EXAMINE R2\n"},
+		{"the debugger's command", "\x1b[KDBG> EXAMINE R2\nCOUNT\\START\\%R2:"},
+		{"DCL's command", "\x1b[K$ RUN COUNT\n"},
+	} {
+		if !strings.Contains(got, want.text) {
+			t.Errorf("%s: no %q in:\n%q", want.what, want.text, got)
+		}
+	}
+}

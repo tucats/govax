@@ -1,8 +1,11 @@
 package console
 
 import (
+	"strings"
+
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dcl"
+	"github.com/tucats/govax/internal/dclshell"
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -193,6 +196,13 @@ func (c *Console) runSystemDebugger(operator *corevms.Environment) {
 
 	defer c.UseOutput(term.Output())()
 
+	// The debugger's other reads (HELP's responses) are the operator's
+	// terminal's too (ReadDebuggerReply); its recall keys recall the
+	// session's own lines, made empty as it starts.
+	c.sysDebugTerminal, c.sysDebugRecall = operator, []string{}
+
+	defer func() { c.sysDebugTerminal, c.sysDebugRecall = nil, nil }()
+
 	if err := c.startMachineDebugger(); err != nil {
 		c.showFailure(err)
 
@@ -200,10 +210,17 @@ func (c *Console) runSystemDebugger(operator *corevms.Environment) {
 	}
 
 	for c.Debugger.Active() {
-		line, ok := operator.ReadLineFrozen(sysDebugPrompt, maxSysDebugLine)
+		line, ok := operator.ReadLineFrozen(sysDebugPrompt, maxSysDebugLine, c.sysDebugRecall)
 		if !ok {
 			// The end of the input is the debugger's EXIT, as Ctrl/Z is.
 			line = "EXIT"
+		}
+
+		if strings.TrimSpace(line) != "" {
+			c.sysDebugRecall = append(c.sysDebugRecall, line)
+			if n := len(c.sysDebugRecall); n > dclshell.RecallLimit {
+				c.sysDebugRecall = c.sysDebugRecall[n-dclshell.RecallLimit:]
+			}
 		}
 
 		if err := c.Dispatcher.Dispatch(line); err != nil {

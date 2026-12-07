@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/bootdata"
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dclshell"
 	"github.com/tucats/govax/internal/help"
 	"github.com/tucats/govax/internal/machine"
@@ -55,6 +56,14 @@ type Console struct {
 
 	// InitTime is the initialization time for the console.
 	InitTime time.Duration
+
+	// sysDebugTerminal is the operator's process while a multiuser
+	// system's SYSDEBUG runs (runSystemDebugger): the debugger's terminal
+	// reads, HELP's responses among them, are made there, the machine
+	// frozen. sysDebugRecall is the session's DBG> lines, which the
+	// terminal's recall keys go through.
+	sysDebugTerminal *corevms.Environment
+	sysDebugRecall   []string
 }
 
 // New returns a Console with no machine allocated yet: INIT/VAX
