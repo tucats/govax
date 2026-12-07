@@ -90,7 +90,9 @@ func TestLoginClass(t *testing.T) {
 				"\nJOBTYPE " + tc.jobType + "\n",
 				"\nFLAGS %X00000400\n",
 				"\nTERMINAL TTA0:\n",
-				"\nSUB INTERACTIVE " + tc.jobType + " %X00001000 TTA0:\n",
+				// A subprocess has no terminal of its own to report, even one
+				// spawned on its owner's (VMS V7.1, testdata/mu151's T09).
+				"\nSUB INTERACTIVE " + tc.jobType + " %X00001000 \n",
 			} {
 				if !strings.Contains(got, want) {
 					t.Errorf("the session lacks %q:\n%s", strings.TrimSpace(want), got)

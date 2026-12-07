@@ -726,7 +726,7 @@ line editing is on (`SET TERMINAL/LINE_EDITING`, the default):
 | --- | --- |
 | **Delete** | Erase the character to the left of the cursor. |
 | **Ctrl/A**, F14 | Switch between overstrike mode (the default) and insert mode for the rest of the line. `SET TERMINAL/INSERT` makes insert mode the default. |
-| **Ctrl/B**, Up arrow | Recall the previous line. |
+| **Ctrl/B**, Up arrow | Recall the previous line. Past the oldest line of DCL's recall buffer, the line is empty. |
 | Down arrow | Recall the next line. Past the newest line, the line is empty. |
 | **Ctrl/D**, Left arrow | Move the cursor one character left. |
 | **Ctrl/F**, Right arrow | Move the cursor one character right. |

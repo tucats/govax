@@ -326,7 +326,7 @@ host is doing.
      read; a batch job's data lines. (done 2026-12-07)
    - 6b. The line editor and DCL's recall: `CSI nnn D` from 8 columns,
      Up past the oldest command, Ctrl/Y at the left margin; and
-     `F$GETJPI`'s TERMINAL in a subprocess.
+     `F$GETJPI`'s TERMINAL in a subprocess. (done 2026-12-07)
    - 6c. Idle terminal units: `$QIO` and RMS's OPEN of one; RENAME of a
      terminal.
    - 6d. The debugger: its commands from the terminal in a procedure,
@@ -613,3 +613,16 @@ can go on meanwhile; subtask 8 needs the author's decision.
   passwords (with none, nothing happens), shown as image verification
   shows data. The tests, HELP SET PASSWORD, USERS-GUIDE.md, and
   DEVIATIONS.md follow.
+- **2026-12-07** — Step 6b. `ttline` writes a move back of 8 columns or
+  more as `CSI nnn D` (VMS: 9 and 11 so, 7 as backspaces; 8 is govax's
+  choice, where the sequence is the shorter). Up past the oldest line of
+  a CLI's recall buffer draws an empty line, again at each Up, as DCL's
+  did in T05 and in tt143's C08 with the buffer erased; Down then
+  recalls the oldest. The debugger's DBG> and SYSDBG> buffers do the same
+  (unconfirmed). A Ctrl/C or Ctrl/Y taken with the cursor at the left
+  margin echoes Interrupt on that row after a carriage return, no blank
+  row before it (T08, D04). `JPI$_TERMINAL` is empty for a subprocess
+  (T09). Tests: `ttline`'s recall cases and `TestLefts`,
+  `TestDriven_interruptAtMargin`; multitest's expectations for the
+  Interrupt echo, the debugger's empty recall, and a subprocess's
+  terminal changed with them.

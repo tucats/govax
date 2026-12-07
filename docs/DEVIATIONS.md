@@ -2477,13 +2477,16 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     redraw in place (CR, `ESC [ K`, the prompt, the line, `ESC [ K`, back to the
     cursor); a terminator other than Return is echoed as itself. Still unconfirmed: a
     move back of 10 columns or more is written `CSI nnn D` (the probe saw 7 backspaces
-    and `CSI 010 D`); Ctrl/E's echo (not probed: simh's stop key); `ESC [ A` up a row
+    and `CSI 010 D`) *(Resolved in Phase 151, step 6b: VMS V7.1 wrote `CSI 009 D` and
+    `CSI 011 D`; govax writes the sequence from 8 columns, unconfirmed for 8)*; Ctrl/E's echo (not probed: simh's stop key); `ESC [ A` up a row
     for DEL at a wrapped row's start; a refused key echoes BEL; Ctrl/U on a wrapped
-    row erases back to the row's start.
+    row erases back to the row's start *(confirmed by Phase 151's probe, T04)*.
   - Ctrl/J erases the word terminators just before the cursor, then the word before
     them.
   - Up past the oldest recalled line does nothing (unconfirmed: the probe's 25
-    commands didn't reach it); Down past the newest gives an empty line, and with DCL's
+    commands didn't reach it) *(Resolved in Phase 151, step 6b: in DCL's buffer VMS V7.1
+    drew an empty line, and again at each Up, as with the buffer erased (C08); govax does,
+    and treats the debugger's buffer alike, unconfirmed)*; Down past the newest gives an empty line, and with DCL's
     buffer gives it again at each press (*confirmed*). A recalled line is drawn in
     place, from the cursor's row (*confirmed*): the driver's own recall as CR,
     `ESC [ K`, the prompt, `ESC [ K`, the line; DCL's as CR, `ESC [ K`, the prompt, the
@@ -2533,7 +2536,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     edited.
   - DCL's recall buffer holds 254 commands, the DCL Dictionary's number: the User's
     Manual's 20 for a VAX is wrong for VMS V7.1, whose RECALL/ALL listed 25
-    (unconfirmed how many more it holds).
+    (unconfirmed how many more it holds) *(confirmed by Phase 151's probe, T06: 254)*.
   - Left for DCL on a driven terminal (Phase 145), from the probe: after a read ended
     by an escape sequence that is no editing key (PF1, `CSI 31~`), VMS's DCL writes a
     new line and prompts again with the line typed so far; Up and Down, with line
@@ -2624,11 +2627,15 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     no verb and no symbol, else CMDNOTFND (govax's reading of VMS 7.1's `RECALL ZZZ`
     and `RECALL RECALL`).
   - **Ctrl/Y at the left margin**: the echo of a Ctrl/Y typed with the cursor in column
-    0 is a blank line, then `Interrupt`, which no probe saw.
+    0 is a blank line, then `Interrupt`, which no probe saw. *(Resolved in Phase 151, step
+    6b: VMS V7.1 wrote `Interrupt` on that row, after a carriage return, with no blank row;
+    govax does.)*
   - **Out-of-band ASTs** (`IO$M_OUTBAND`) are accepted and never delivered.
   - **A spawned subprocess's terminal** is its owner's. VMS 7.1 reported an empty
     JPI$_TERMINAL for one spawned with `/INPUT=NL:` (the probe's S03); one spawned on the
-    terminal wasn't seen.
+    terminal wasn't seen. *(Resolved in Phase 151, step 6b: VMS V7.1 reported it empty for
+    one spawned on the terminal too, and so does govax's JPI$_TERMINAL for any subprocess;
+    its I/O still goes to the owner's terminal.)*
   - **A suspended session** is deleted at a hang-up with the rest of its job (agreed on
     review), not first resumed.
   - **A unit after a logout** is free at once. VMS keeps a dial-up line unavailable for

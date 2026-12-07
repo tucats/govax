@@ -55,8 +55,8 @@ func TestSessionControlY(t *testing.T) {
 
 	for _, want := range []string{
 		"$ W \"y\n" + interrupt + "\n$ @W\n",
-		"@W\n\n" + interrupt + "$ EXIT\n",
-		"$ RUN LOOP\n\n" + interrupt + "$ WRITE",
+		"@W\n" + interrupt + "$ EXIT\n",
+		"$ RUN LOOP\n" + interrupt + "$ WRITE",
 		"BACK AT THE PROMPT\n",
 		"logged out at",
 	} {
@@ -153,7 +153,7 @@ func TestSessionControlYLevel(t *testing.T) {
 	got := l.Transcript()
 
 	for _, want := range []string{
-		"$ RUN LOOP\n\n" + interrupt + "$ X = 7\n$ RUN QUIET\n$ WRITE",
+		"$ RUN LOOP\n" + interrupt + "$ X = 7\n$ RUN QUIET\n$ WRITE",
 		"\nQUIET RAN %X00000001 X 7\n",
 		"$ STOP\n$ WRITE SYS$OUTPUT \"STOPPED \", $STATUS\nSTOPPED %X00000611\n",
 	} {

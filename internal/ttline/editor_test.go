@@ -251,6 +251,13 @@ func TestRecall(t *testing.T) {
 			echo: "\r\x1b[K$ two"},
 		{name: "DCL's buffer: Down past the newest, twice", p: cli, setup: "\x1b[A", keys: "\x1b[B\x1b[B",
 			line: "", cursor: 0, echo: "\r\x1b[K$ \r\x1b[K$ "},
+		// Up past the oldest line of DCL's buffer: an empty line, again at
+		// each Up, as VMS V7.1's (testdata/mu151's T05); Down then
+		// recalls the oldest.
+		{name: "DCL's buffer: Up past the oldest", p: cli, setup: "\x1b[A\x1b[A", keys: "\x1b[A\x1b[A",
+			line: "", cursor: 0, echo: "\x02\r\x1b[K$ \x02\r\x1b[K$ "},
+		{name: "DCL's buffer: Down after Up past the oldest", p: cli, setup: "\x1b[A\x1b[A\x1b[A",
+			keys: "\x1b[B", line: "one", cursor: 3, echo: "\r\x1b[K$ one"},
 		// A read that doesn't echo (a password's) ends at Up and Down, as
 		// VMS's SET PASSWORD did (testdata/mu151's P06), and recalls nothing.
 		{name: "no echo: Up ends the read", p: noEcho, setup: "pw", keys: "\x1b[A", result: ended("pw", "\x1b[A")},
@@ -523,6 +530,21 @@ func TestColumn(t *testing.T) {
 
 		if got := e.Column(); got != c.want {
 			t.Errorf("%s: column %d, want %d", c.name, got, c.want)
+		}
+	}
+}
+
+// TestLefts: a move of the cursor left is backspaces up to 7 columns and
+// one CSI sequence from 8 (VMS V7.1 wrote 7 backspaces, and CSI 009 D and
+// CSI 011 D: testdata/tt143 and testdata/mu151's T03).
+func TestLefts(t *testing.T) {
+	t.Parallel()
+
+	for n, want := range map[int]string{
+		1: "\b", 7: "\b\b\b\b\b\b\b", 8: "\x1b[008D", 9: "\x1b[009D", 11: "\x1b[011D", 120: "\x1b[120D",
+	} {
+		if got := lefts(n); got != want {
+			t.Errorf("lefts(%d) = %q, want %q", n, got, want)
 		}
 	}
 }

@@ -809,7 +809,7 @@ func (e *Editor) cancelLine() {
 
 // recall shows the line step lines further back in the recall list (1
 // for Ctrl/B and Up, -1 for Down). Past the newest line is an empty line;
-// past the oldest, nothing changes.
+// past the oldest, nothing changes, but in DCL's buffer.
 func (e *Editor) recall(step int) {
 	pos := e.recallPos + step
 
@@ -817,6 +817,16 @@ func (e *Editor) recall(step int) {
 	// time (the probe): on VMS, DCL draws it again.
 	if e.p.CLIRecall && step < 0 && e.recallPos == -1 {
 		e.recallLine(nil, false)
+
+		return
+	}
+
+	// Up past the oldest line of DCL's buffer shows an empty line too,
+	// and again at each Up; Down from there recalls the oldest (VMS
+	// V7.1, testdata/mu151's case T05; Down there is govax's choice).
+	if e.p.CLIRecall && step > 0 && pos >= len(e.p.Recall) {
+		e.recallPos = len(e.p.Recall)
+		e.recallLine(nil, true)
 
 		return
 	}

@@ -142,7 +142,7 @@ func TestSysDebugHelpAndRecall(t *testing.T) {
 	got := strings.ReplaceAll(op.Transcript(), "\x00", "")
 
 	for _, want := range []struct{ what, text string }{
-		{"nothing to recall", "$ SYSDEBUG\nSYSDBG> \nSYSDBG> HELP GO\n"},
+		{"nothing to recall", "$ SYSDEBUG\nSYSDBG> \x02\x1b[KSYSDBG> \nSYSDBG> HELP GO\n"},
 		{"a subtopic", "SYSDEBUG GO Subtopic? PARAMETER\n"},
 		{"HELP climbing out", "SYSDEBUG GO Subtopic? \nSYSDEBUG Subtopic? \nTopic? \nSYSDBG> SHOW QUANTUM\n"},
 		{"the debugger's command", "\x1b[KSYSDBG> SHOW QUANTUM\n"},

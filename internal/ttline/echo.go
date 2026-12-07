@@ -52,9 +52,11 @@ var echoes = struct {
 
 // leftsByCSI is how many columns left the cursor moves before the move is
 // written as one CSI sequence, its count three digits, not as backspaces:
-// the probe saw VMS write seven backspaces and "CSI 010 D" (govax's
-// choice between the two, unconfirmed).
-const leftsByCSI = 10
+// VMS V7.1 wrote seven backspaces, and "CSI 009 D", "CSI 010 D", and "CSI
+// 011 D" (testdata/tt143, and testdata/mu151's case T03). Eight, where the
+// sequence's seven bytes are fewer than the backspaces, is govax's choice
+// (unconfirmed: the probes saw neither form for 8).
+const leftsByCSI = 8
 
 // lefts is n columns left.
 func lefts(n int) string {

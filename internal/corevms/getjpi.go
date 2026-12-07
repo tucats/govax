@@ -97,7 +97,7 @@ var jpiItemsByName = map[string]func(env *Environment) itemValue{
 	"JPI$_ENQCNT":       func(env *Environment) itemValue { return itemLong(env.remainingLocks()) },
 	"JPI$_PID":          func(env *Environment) itemValue { return itemLong(env.Process.PID) },
 	"JPI$_PRCNAM":       func(env *Environment) itemValue { return itemString(env.Process.Name) },
-	"JPI$_TERMINAL":     func(env *Environment) itemValue { return itemString(env.Process.Terminal) },
+	"JPI$_TERMINAL":     jpiTerminal,
 	"JPI$_UIC":          func(env *Environment) itemValue { return itemLong(env.Process.UIC) },
 	"JPI$_USERNAME":     func(env *Environment) itemValue { return itemPadded(env.Process.Username, 12) },
 	"JPI$_WSAUTH":       func(env *Environment) itemValue { return itemLong(env.Process.WSAuth) },
@@ -513,4 +513,17 @@ func (env *Environment) currentPriority() uint32 {
 	}
 
 	return env.Process.Priority
+}
+
+// jpiTerminal is JPI$_TERMINAL: the terminal of an interactive job's
+// master process. A subprocess has none to report, even one spawned on
+// its owner's terminal, whose I/O goes there: VMS V7.1 gave it an empty
+// string (testdata/mu151's case T09, and testdata/usr144's S03 for one
+// spawned with /INPUT=NL:).
+func jpiTerminal(env *Environment) itemValue {
+	if env.Process.Owner != 0 {
+		return itemString("")
+	}
+
+	return itemString(env.Process.Terminal)
 }

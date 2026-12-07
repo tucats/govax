@@ -292,7 +292,7 @@ func TestDriven_qioModifiers(t *testing.T) {
 	line.Feed("old")
 	qio(fnSenseMode|modTypeahead, buf, 8)
 
-	if n := a.readLong(buf)&0xFFFF; n != 3 || a.readString(buf+2, 1) != "o" {
+	if n := a.readLong(buf) & 0xFFFF; n != 3 || a.readString(buf+2, 1) != "o" {
 		t.Errorf("TYPEAHDCNT: %d, want 3 keys, the first o", n)
 	}
 
@@ -382,6 +382,9 @@ func TestDriven_interrupt(t *testing.T) {
 
 	enableAST(t, env, ch, fnCtrlCAST, 0x4000, 0, 0)
 
+	// The echo as it is with the cursor after "ab", not at the margin.
+	want := env.terminal.drv.interruptEcho()
+
 	line.Feed("\x03")
 	env.pollEvents()
 
@@ -389,8 +392,34 @@ func TestDriven_interrupt(t *testing.T) {
 		t.Errorf("the read's status %d, want SS$_CONTROLC", st)
 	}
 
-	if got := line.TakeOutput(); got != env.terminal.drv.interruptEcho() {
+	if got := line.TakeOutput(); got != want || !strings.HasPrefix(got, "\r\n") {
 		t.Errorf("echoed %q, want *Interrupt*", got)
+	}
+}
+
+// TestDriven_interruptAtMargin: with the cursor at the left margin (a
+// program's line ended its row), Ctrl/C's Interrupt goes on that row,
+// after a carriage return, with no blank row before it, as VMS V7.1's
+// Ctrl/Y did (testdata/mu151's cases T08 and D04).
+func TestDriven_interruptAtMargin(t *testing.T) {
+	env, line, a, ch := drivenFixture(t)
+	iosb, buf := a.alloc(8), a.alloc(20)
+
+	wantR0(t, callQIO(t, env, qioArgs{efn: 1, channel: ch, function: fnReadVBlk, iosb: iosb, p: [6]uint32{buf, 20}}), ssNormal)
+	enableAST(t, env, ch, fnCtrlCAST, 0x4000, 0, 0)
+
+	d := env.terminal.drv
+	d.mu.Lock()
+	d.echo([]byte("LSPIN STARTED\r\n"))
+	d.mu.Unlock()
+	line.TakeOutput()
+
+	line.Feed("\x03")
+	env.pollEvents()
+
+	want := "\r" + ttline.Notice("Interrupt", d.chars.ansi) + "\r\n"
+	if got := line.TakeOutput(); got != want {
+		t.Errorf("echoed %q, want %q", got, want)
 	}
 }
 
@@ -406,7 +435,7 @@ func TestDriven_ctrlXAndT(t *testing.T) {
 
 	wantR0(t, callQIO(t, env, qioArgs{channel: ch, function: fnSenseMode | modTypeahead, p: [6]uint32{buf, 8}}), ssNormal)
 
-	if n := a.readLong(buf)&0xFFFF; n != 1 {
+	if n := a.readLong(buf) & 0xFFFF; n != 1 {
 		t.Errorf("after Ctrl/X, %d keys typed ahead; want d alone", n)
 	}
 

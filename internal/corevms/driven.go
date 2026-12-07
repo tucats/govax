@@ -102,8 +102,15 @@ var (
 // interruptEcho is what a driven terminal echoes for a Ctrl/C or Ctrl/Y
 // that something takes: Interrupt (ttline.Notice) on a line of its own
 // (the I/O User's Reference Manual, table 5.1: CR LF, the word, CR LF; the
-// probe saw the same, the word in reverse video on a VT100).
+// probe saw the same, the word in reverse video on a VT100). With the
+// cursor at the left margin already (a program's output ended its row)
+// the word goes on that row, after a carriage return, with no blank row
+// before it, as VMS V7.1's did (testdata/mu151's cases T08 and D04).
 func (d *drivenState) interruptEcho() string {
+	if d.cursor.col == 0 {
+		return "\r" + ttline.Notice("Interrupt", d.chars.ansi) + "\r\n"
+	}
+
 	return "\r\n" + ttline.Notice("Interrupt", d.chars.ansi) + "\r\n"
 }
 
