@@ -4457,7 +4457,7 @@ $ PCALC 2^10 + 1
 #### SPAWN, ATTACH, and LOGOUT
 
 ```text
-SPAWN [/NOWAIT] [/INPUT=file] [/OUTPUT=file] [/PROCESS=name]
+SPAWN [/NOWAIT [/NOTIFY]] [/INPUT=file] [/OUTPUT=file] [/PROCESS=name]
       [/PROMPT=string] [/NOSYMBOLS] [/NOLOGICAL_NAMES] [/NOLOG] [command]
 SPAWN/HOST [/NOWAIT] [/INPUT=file] [/OUTPUT=file] [/SYMBOLS]
       [/LOGICAL_NAMES] command
@@ -4496,7 +4496,20 @@ $ SPAWN/NOWAIT @NIGHTLY
 
 A subprocess created with `/NOWAIT` runs concurrently with your
 process: between your commands, while you type, and while your programs
-run. Its output appears above the line you are typing. Commands that
+run. Its output appears above the line you are typing. With `/NOTIFY`,
+its end is reported at your terminal, with two bells, as a broadcast of
+class DCL (`SET BROADCAST=NODCL` turns it off):
+
+```text
+$ SPAWN/NOWAIT/NOTIFY WAIT 00:00:00.20
+%DCL-S-SPAWNED, process ALICE_1 spawned
+$
+Subprocess ALICE_1 has completed
+$
+```
+
+`/NOTIFY` is refused without `/NOWAIT` and in a batch job
+(`%DCL-W-NOTIFY`). Commands that
 operate on the machine itself (`ASM`, `INITIALIZE/MEMORY`,
 `INITIALIZE/VAX`, `SAVE`, `LOAD`, ...) are not available in a
 subprocess (`%VAX-E-NOTSUBPROC`). `RUN/DEBUG` in a subprocess debugs the
@@ -4904,9 +4917,11 @@ A job has the following characteristics:
   effect.
 - **Completion.** If a procedure ends with an error or severe error
   status, the job ends with that status. `/NOTIFY` displays a message
-  at your terminal when the job ends: on a multiuser system, at every
+  at your terminal when the job ends (`Job NAME (queue SYS$BATCH, entry
+  n) completed`, with two bells): on a multiuser system, at every
   terminal where you are logged in, and nowhere if you have logged
-  out. `/RETAIN=ERROR` (or
+  out. It is a broadcast of class QUEUE, which `SET BROADCAST=NOQUEUE`
+  turns off. `/RETAIN=ERROR` (or
   `/RETAIN=ALWAYS`) keeps the job in the queue after it ends, where
   `SHOW QUEUE` displays its status, until you delete it with
   `DELETE/ENTRY`.

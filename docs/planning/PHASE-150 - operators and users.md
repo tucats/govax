@@ -4,7 +4,8 @@
 2026-12-06; the probe (subtask 2), the broadcast path (subtask 3),
 REPLY's messages (subtask 4), OPCOM per terminal with REQUEST
 (subtask 5), SET LOGINS (subtask 6), SHOW TERMINAL with permanent
-characteristics (subtask 7), and Ctrl/T (subtask 8) done 2026-12-06.
+characteristics (subtask 7), Ctrl/T (subtask 8), and the notices as
+broadcasts (subtask 9) done 2026-12-06.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -784,7 +785,7 @@ The author's answers:
    end, and SHOW TERMINAL with `/BRIEF` and `/PERMANENT`. (done 2026-12-06)
 8. **Ctrl/T's status line** (D.11). (done 2026-12-06)
 9. **Notices as broadcasts** (D.12): SUBMIT/NOTIFY, SPAWN/NOTIFY, the
-   shutdown notice.
+   shutdown notice. (done 2026-12-06)
 10. **The oracle**: tt143's E01, G01, G02, and H02 and the new probe's
     cases replayed on driven virtual lines (`internal/multitest`), each
     difference listed with its reason.
@@ -867,9 +868,9 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 8 are done (2026-12-06), and the author has answered every
+Subtasks 1 to 9 are done (2026-12-06), and the author has answered every
 question: the operator log file and permanent terminal characteristics
-are in the phase (D.7, D.15). Next: subtask 9, notices as broadcasts.
+are in the phase (D.7, D.15). Next: subtask 10, the oracle.
 Found on the way, for subtask 10: govax takes `W` as an ambiguous verb,
 where VMS 7.1 took it for WRITE, and the probe types `W` throughout
 (DEVIATIONS.md).
@@ -1087,3 +1088,21 @@ where VMS 7.1 took it for WRITE, and the probe types `W` throughout
   expected the null process to get all of a 0.3-second WAIT; DCL's own
   instructions as the wait begins are SYSTEM's, and a host stall
   stretches them, so it now allows 10 ms.
+- **2026-12-06** — Subtask 9 done: the notices are broadcasts. A new
+  `System.notice` (`corevms/broadcast.go`) is a breakthrough write of a
+  class on a row of its own (`writeOpts.ownRow`), the typed line written
+  again after it; Ctrl/T's line uses it too. SUBMIT/NOTIFY's message
+  (`batch.go`'s `notifyJob`) goes to `UserTerminals(user)` as class
+  QUEUE in the probe's N01 bytes, `\r\n` and two bells before it. SPAWN
+  gains `/NOTIFY` (grammar, `SpawnOptions.Notify`, CLI$M_NOTIFY);
+  without `/NOWAIT`, or in a batch job, DCL refuses it with
+  `%DCL-W-NOTIFY` (CLI$_NOTIFY's text, N06). LIB$SPAWN keeps CLI$M_NOTIFY
+  with CLI$M_NOWAIT, and `completeSpawn` sends "Subprocess NAME has
+  completed" with two bells to the spawner's terminal, class DCL
+  (tt143's G02). The shutdown notice (`NotifySessions`) is a SHUTDOWN
+  broadcast. Single-user govax's console gets them as before. HELP SPAWN
+  /NOTIFY is new, HELP SUBMIT /NOTIFY and USERS-GUIDE.md's SPAWN and
+  SUBMIT say what the notices look like and which class silences them.
+  Tests: `multitest/spawnnotify_test.go` (the bytes at an empty prompt,
+  DCL-W-NOTIFY, NODCL), `multitest/notify_test.go` (the bytes, and a
+  NOQUEUE terminal of the same user not told).

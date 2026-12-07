@@ -184,7 +184,14 @@
 /NOTIFY
 
    Tells you at your terminal when the job ends: on a multiuser
-   system, at each terminal you are logged in at, if any.
+   system, at each terminal you are logged in at, if any, with two
+   bells:
+
+     Job QUICK (queue SYS$BATCH, entry 12) completed
+
+   or "terminated with error status" and the job's final status.  It
+   breaks through a line being typed, which is shown again after it.
+   SET BROADCAST=NOQUEUE and SET TERMINAL/NOBROADCAST silence it.
 
 /PARAMETERS
 

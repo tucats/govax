@@ -47,9 +47,22 @@ import (
 // Unconfirmed against VMS: the default name's form when the user name is
 // long (it's shortened to fit 15 characters); that the event flag is
 // cleared when the subprocess is created; the copied logical names'
-// modes (the parent's); and that CLI$M_NOTIFY, NOCONTROL, NOKEYPAD,
-// TRUSTED, AUTHPRIV, and SUBSYSTEM, the cli argument, and table-name
-// change nothing govax does.
+// modes (the parent's); and that CLI$M_NOCONTROL, NOKEYPAD, TRUSTED,
+// AUTHPRIV, and SUBSYSTEM, the cli argument, and table-name change
+// nothing govax does.
+//
+// # CLI$M_NOTIFY
+//
+// With CLI$M_NOTIFY and CLI$M_NOWAIT, the subprocess's end is told at the
+// spawner's terminal, as a broadcast of class DCL with two bells
+// (docs/planning/PHASE-150 - operators and users.md, Decision 12; tt143's
+// G01 and G02):
+//
+//	Subprocess ALICE_1 has completed
+//
+// A SPAWN that waits has nothing to tell; DCL refuses /NOTIFY with it,
+// and LIB$SPAWN ignores the flag then (unconfirmed what VMS's LIB$SPAWN
+// does).
 
 // The LIB$SPAWN flags (CLI$M_ in $CLIDEF) govax acts on, and the bits
 // LIB$SPAWN accepts at all.
@@ -57,6 +70,7 @@ var (
 	cliNoWait     = vmsdef.LibrarySymbols["CLI$M_NOWAIT"]
 	cliNoCLISym   = vmsdef.LibrarySymbols["CLI$M_NOCLISYM"]
 	cliNoLogNam   = vmsdef.LibrarySymbols["CLI$M_NOLOGNAM"]
+	cliNotify     = vmsdef.LibrarySymbols["CLI$M_NOTIFY"]
 	validSpawnSet = vmsdef.LibrarySymbols["CLI$M_SUBSYSTEM"]<<1 - 1
 )
 
@@ -101,6 +115,10 @@ type spawnCompletion struct {
 	// astMode is the access mode LIB$SPAWN was called from, which the
 	// AST is delivered in.
 	astMode uint32
+
+	// notify is CLI$M_NOTIFY with CLI$M_NOWAIT: the end is told at the
+	// parent's terminal.
+	notify bool
 }
 
 // Spawn creates the subprocess req asks for (see this file's opening
@@ -188,6 +206,7 @@ func (env *Environment) Spawn(req SpawnRequest) (*Environment, uint32) {
 		ast:           req.AST,
 		astParam:      req.ASTParameter,
 		astMode:       uint32(env.cpu.PSL().CurMod()),
+		notify:        req.Flags&cliNotify != 0 && req.Flags&cliNoWait != 0,
 	}
 
 	if req.HasEventFlag {
@@ -267,6 +286,10 @@ func (sys *System) completeSpawn(env *Environment) {
 
 	if s.ast != 0 {
 		parent.queueAST(s.ast, s.astParam, s.astMode)
+	}
+
+	if t := parent.Terminal(); s.notify && t != nil {
+		sys.notice(t, "\a\aSubprocess "+strings.TrimSpace(env.Process.Name)+" has completed\r\n", BroadcastDCL)
 	}
 
 	parent.reportEvent(eventFlagBoost)

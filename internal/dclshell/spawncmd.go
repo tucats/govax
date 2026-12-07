@@ -43,6 +43,10 @@ type SpawnOptions struct {
 	NoWait, NoSymbols, NoLogicalNames       bool
 	NoLog                                   bool
 
+	// Notify is /NOTIFY: the end of a /NOWAIT subprocess is told at the
+	// terminal (CLI$M_NOTIFY).
+	Notify bool
+
 	// Host is /HOST: the command is a program on the host (spawnhost.go).
 	// HostSymbols and HostLogicals say that /SYMBOLS and /LOGICAL_NAMES
 	// were given, which is what passes them to it. They are not the same
@@ -73,6 +77,13 @@ const (
 func (c *Interpreter) Spawn(o SpawnOptions) error {
 	if o.Host {
 		return c.spawnHost(o)
+	}
+
+	// /NOTIFY needs /NOWAIT, and an interactive process to tell (the DCL
+	// Dictionary; VMS 7.1's message, the opr150 probe's N06).
+	if o.Notify && (!o.NoWait || c.RTL != nil && c.RTL.JobModeName() != "INTERACTIVE") {
+		return vmserrors.ConditionError{Status: cliNotify,
+			Text: "DCL-W-NOTIFY, /NOTIFY not allowed - do not use with /WAIT or in batch jobs"}
 	}
 
 	if err := c.machine.RequireInit(); err != nil {
@@ -179,6 +190,9 @@ func (c *Interpreter) Spawn(o SpawnOptions) error {
 	return c.spawnReturned(child)
 }
 
+// cliNotify is CLI$_NOTIFY, SPAWN/NOTIFY refused, a warning.
+var cliNotify = vmsdef.LibrarySymbols["CLI$_NOTIFY"]
+
 // spawnFlags are the LIB$SPAWN flags SPAWN's qualifiers o ask for.
 func spawnFlags(o SpawnOptions) uint32 {
 	var flags uint32
@@ -186,7 +200,10 @@ func spawnFlags(o SpawnOptions) uint32 {
 	for _, f := range []struct {
 		set  bool
 		name string
-	}{{o.NoWait, "CLI$M_NOWAIT"}, {o.NoSymbols, "CLI$M_NOCLISYM"}, {o.NoLogicalNames, "CLI$M_NOLOGNAM"}} {
+	}{
+		{o.NoWait, "CLI$M_NOWAIT"}, {o.NoSymbols, "CLI$M_NOCLISYM"}, {o.NoLogicalNames, "CLI$M_NOLOGNAM"},
+		{o.Notify, "CLI$M_NOTIFY"},
+	} {
 		if f.set {
 			flags |= vmsdef.LibrarySymbols[f.name]
 		}

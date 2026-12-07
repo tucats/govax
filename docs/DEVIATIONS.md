@@ -2962,4 +2962,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **`W` is ABVERB** in govax (WAIT, WRITE, ...), where VMS 7.1 took it for WRITE (the
     opr150 probe's C01 and its `W F$GETSYI` lines): DCL's abbreviation of a verb to fewer
     than four letters by the table's order, which govax's grammar doesn't have. Open.
+  - **The notices**: SUBMIT/NOTIFY's and SPAWN/NOTIFY's are broadcasts of class QUEUE and
+    DCL, the shutdown notice of class SHUTDOWN. A notice at a terminal where nothing is being
+    typed starts on a row of its own, with a carriage return at the start of a row (VMS 7.1's
+    bytes at a prompt; unconfirmed while a program's output is mid-row). LIB$SPAWN ignores
+    CLI$M_NOTIFY without CLI$M_NOWAIT (unconfirmed); DCL refuses it, as VMS 7.1 did. The
+    shutdown notice keeps its text and form (a line of its own, no bells). In single-user
+    govax the notices go to the console as before, SPAWN/NOTIFY's with its bells.
 - **Status**: open.

@@ -524,11 +524,12 @@ func (sys *System) notifyJob(j *jobqueue.Job, status uint32) {
 		return
 	}
 
+	// In a multiuser system the message is a broadcast of class QUEUE,
+	// with two bells and a blank line before it (the opr150 probe's N01
+	// to N04).
 	if c.IsJobController() {
-		for _, env := range sys.sessions() {
-			if strings.EqualFold(env.Process.Username, j.User) {
-				env.session.write("\n" + text + "\n")
-			}
+		for _, t := range sys.UserTerminals(j.User) {
+			sys.notice(t, "\r\n\a\a"+strings.ReplaceAll(text, "\n", "\r\n")+"\r\n", BroadcastQueue)
 		}
 
 		return

@@ -13,13 +13,15 @@ import (
 // TestSubmitNotifyMultiuser: a job submitted /NOTIFY in a multiuser
 // system tells its user, at each terminal the user is logged in at, that
 // it has ended ($SNDJBC's SJC$_NOTIFY), and no one else: not another
-// user, nor the console.
+// user, nor the console. The notice is a broadcast of class QUEUE, in
+// VMS 7.1's bytes (the opr150 probe's N01: a blank line, two bells), so
+// a terminal with SET BROADCAST=NOQUEUE isn't told (N04).
 func TestSubmitNotifyMultiuser(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
 
-	s := multitest.New(t, multitest.Options{System: true, Homes: true, Limit: 3, Accounts: []corevms.UserAccount{alice, bob}})
+	s := multitest.New(t, multitest.Options{System: true, Homes: true, Limit: 4, Accounts: []corevms.UserAccount{alice, bob}})
 
 	queues := filepath.Join(t.TempDir(), "qman.json")
 	s.C.QueueFile = queues
@@ -40,13 +42,19 @@ func TestSubmitNotifyMultiuser(t *testing.T) {
 
 	var lines []*multitest.Line
 
-	for _, user := range []string{"ALICE", "ALICE", "BOB"} {
+	for _, user := range []string{"ALICE", "ALICE", "BOB", "ALICE"} {
 		l, err := s.Login(user)
 		if err != nil {
 			t.Fatalf("login %s: %v", user, err)
 		}
 
 		lines = append(lines, l)
+	}
+
+	lines[3].Type("SET BROADCAST=NOQUEUE")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, lines[3].Transcript())
 	}
 
 	lines[0].Type("SUBMIT/NOTIFY/NOPRINTER/QUEUE=NOTIFY147_Q DUA1:[ALICE]QUICK.COM")
@@ -61,5 +69,13 @@ func TestSubmitNotifyMultiuser(t *testing.T) {
 
 	if strings.Contains(lines[2].Transcript(), notice) || strings.Contains(op.Transcript(), notice) {
 		t.Errorf("another user, or the console, was told:\n%s\n%s", lines[2].Transcript(), op.Transcript())
+	}
+
+	if strings.Contains(lines[3].Transcript(), notice) {
+		t.Errorf("a terminal with SET BROADCAST=NOQUEUE was told:\n%s", lines[3].Transcript())
+	}
+
+	if raw := lines[1].RawOutput(); !strings.Contains(raw, "$ \r\n\r\n\a\aJob QUICK "+notice+"\r\n$ ") {
+		t.Errorf("the notice at an empty prompt: %q", raw)
 	}
 }

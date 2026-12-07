@@ -142,6 +142,30 @@ func (sys *System) breakThrough(t *Terminal, text []byte, class uint32, refresh 
 	return true
 }
 
+// notice writes text, which ends its own line ("...\r\n"), to t as a
+// broadcast of class from the system itself: a batch job's or a
+// subprocess's end, Ctrl/T's line. Unlike breakThrough's, it starts on a
+// row of its own even when no line is being typed: after a new line if
+// the cursor is mid-row, after a carriage return if not, as VMS 7.1's
+// notices did (the opr150 probe's N01 and C02, tt143's G02); a line being
+// typed is written again after it. It reports whether t took it. A
+// terminal that isn't driven gets text as it is.
+func (sys *System) notice(t *Terminal, text string, class uint32) bool {
+	if t.refusesBroadcast(sys, class) {
+		return false
+	}
+
+	if t.drv != nil {
+		_, _ = t.drv.write([]byte(text), writeOpts{breakthru: true, canCtrlO: true, refresh: true, ownRow: true}, true)
+
+		return true
+	}
+
+	t.write(text)
+
+	return true
+}
+
 // userTerminal is the terminal of an interactive job, and its user.
 type userTerminal struct {
 	t    *Terminal

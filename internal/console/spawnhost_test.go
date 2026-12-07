@@ -112,7 +112,9 @@ func TestSpawnHostRefusals(t *testing.T) {
 		}
 	}
 
-	if got := spawnHostError(t, d, `SPAWN/HOST /no/such/program`); !strings.Contains(got, "NO") {
+	// An unquoted path is read as qualifiers, refused before any program
+	// runs: /NO abbreviates /NOTIFY, and /SUCH is no qualifier.
+	if got := spawnHostError(t, d, `SPAWN/HOST /no/such/program`); !strings.Contains(got, "IVQUAL") || !strings.Contains(got, `\SUCH\`) {
 		t.Errorf("a path unquoted is a qualifier: %q", got)
 	}
 

@@ -89,15 +89,14 @@ func (env *Environment) StatusLine() string {
 		statusCPU(sys.CPUTime(env)), p.PageFaults, p.DirectIO+p.BufferedIO, process+global)
 }
 
-// showStatus writes Ctrl/T's line to t, about the process t is attached
-// to, unless t refuses DCL's broadcasts, or nothing is attached to it.
-// The machine's.
+// showStatus writes Ctrl/T's line to t, a driven terminal, about the
+// process t is attached to, unless t refuses DCL's broadcasts, or nothing
+// is attached to it. The machine's.
 func (sys *System) showStatus(t *Terminal) {
 	env := t.Attached(sys)
-	if env == nil || env.Deleted || t.drv == nil || t.refusesBroadcast(sys, BroadcastDCL) {
+	if env == nil || env.Deleted || t.drv == nil {
 		return
 	}
 
-	_, _ = t.drv.write([]byte(env.StatusLine()+"\r\n"),
-		writeOpts{breakthru: true, canCtrlO: true, refresh: true, ownRow: true}, true)
+	sys.notice(t, env.StatusLine()+"\r\n", BroadcastDCL)
 }

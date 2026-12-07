@@ -2205,9 +2205,11 @@ grammar console
 
     ! SPAWN [command] makes a subprocess running the subprocess CLI, as
     ! LIB$SPAWN does, and waits for it unless /NOWAIT. SPAWN/HOST runs the
-    ! command as a program on the host instead (spawnhost.go).
+    ! command as a program on the host instead (spawnhost.go). /NOTIFY
+    ! (Phase 150, Decision 12) tells a /NOWAIT subprocess's end.
     verb spawn
         qualifier   wait
+        qualifier   notify
         qualifier   input               -
                     /type=$string
         qualifier   output              -

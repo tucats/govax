@@ -71,15 +71,22 @@ func (sys *System) sessions() []*Environment {
 // console's session among them: the users a shutdown logs out.
 func (sys *System) InteractiveJobs() int { return len(sys.sessions()) }
 
-// NotifySessions writes text, on a line of its own, to the terminal of
-// every session but except's (which may be nil). The write never waits:
-// it goes into each terminal's output queue, behind what is there.
+// NotifySessions sends text, on a line of its own, to the terminal of
+// every session but except's (which may be nil), as a broadcast of class
+// SHUTDOWN (docs/planning/PHASE-150 - operators and users.md, Decision
+// 12): through a line being typed, which is written again after it, and
+// not to a terminal set NOBROADCAST or with SET BROADCAST=NOSHUTDOWN. The
+// write never waits.
 func (sys *System) NotifySessions(text string, except *Environment) {
+	var terminals []*Terminal
+
 	for _, env := range sys.sessions() {
 		if env != except {
-			env.session.write("\n" + text + "\n")
+			terminals = append(terminals, env.session)
 		}
 	}
+
+	sys.Broadcast(terminals, text, BroadcastShutdown)
 }
 
 // WriteSession writes text, a line, to env's session's terminal, if env

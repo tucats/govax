@@ -102,6 +102,20 @@
    Copies the current process's process logical names to the
    subprocess (the default, /LOGICAL_NAMES).
 
+/NOTIFY
+
+      /[NO]NOTIFY
+
+   With /NOWAIT, tells you at your terminal when the subprocess ends,
+   with two bells:
+
+     Subprocess ALICE_1 has completed
+
+   It breaks through a line being typed, which is shown again after it.
+   SET BROADCAST=NODCL and SET TERMINAL/NOBROADCAST silence it.  Without
+   /NOWAIT, or in a batch job, it is refused: %DCL-W-NOTIFY, /NOTIFY not
+   allowed - do not use with /WAIT or in batch jobs.
+
 /OUTPUT
 
       /OUTPUT=filespec
