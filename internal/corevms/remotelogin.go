@@ -3,6 +3,7 @@ package corevms
 import (
 	"crypto/rand"
 	"sync"
+	"time"
 
 	"github.com/tucats/govax/internal/uaf"
 )
@@ -63,10 +64,13 @@ var decoy = sync.OnceValue(func() string {
 })
 
 // CheckRemoteLogin checks username's password for a remote login, from
-// f, a copy of the authorization file (see above). username is as the
-// account has it (uppercased).
-func CheckRemoteLogin(f *uaf.File, username, password string) RemoteCheck {
-	r, err := LoginRecord(f, username)
+// f, a copy of the authorization file (see above), at now. username is
+// as the account has it (uppercased). An expired account and one with
+// PWD_EXPIRED are refused (LoginRecord); an expired password is let in,
+// and changed at the session's terminal (docs/planning/PHASE-153 -
+// password expiration.md, Decision 4).
+func CheckRemoteLogin(f *uaf.File, username, password string, now time.Time) RemoteCheck {
+	r, err := LoginRecord(f, username, now)
 	if err != nil {
 		_, _ = uaf.CheckPassword(decoy(), password)
 
@@ -103,12 +107,12 @@ func remoteAccount(r uaf.Record) bool {
 }
 
 // RemoteLoginPossible reports whether any account in f could log in
-// remotely, given its password. A multiuser system whose file has none
+// remotely at now, given its password. A multiuser system whose file has none
 // can't be reached from the network until an account is given a
 // password, which its startup says (the author's request, 2026-12-06).
-func RemoteLoginPossible(f *uaf.File) bool {
+func RemoteLoginPossible(f *uaf.File, now time.Time) bool {
 	for _, a := range f.Accounts {
-		if r, err := LoginRecord(f, a.Username); err == nil && remoteAccount(r) {
+		if r, err := LoginRecord(f, a.Username, now); err == nil && remoteAccount(r) {
 			return true
 		}
 	}

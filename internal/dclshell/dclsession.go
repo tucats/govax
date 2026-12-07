@@ -1,8 +1,10 @@
 package dclshell
 
 import (
+	"errors"
 	"fmt"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/rms"
@@ -36,8 +38,12 @@ const welcomeName = "SYS$WELCOME"
 const emulatedVersion = "OpenVMS 7.1"
 
 // startInteractive is an interactive login's CLI's start (see above), on
-// the interpreter's goroutine, with the process's Shell current.
-func (cli *subprocessCLI) startInteractive() {
+// the interpreter's goroutine, with the process's Shell current. Between
+// the last logins' lines and the login procedures come the password's
+// warnings, or the change of an expired one (loginpassword.go). It
+// reports false when the login ended there: the process goes, with no
+// logout report.
+func (cli *subprocessCLI) startInteractive() bool {
 	c := cli.c
 	in := cli.interactive
 
@@ -47,7 +53,81 @@ func (cli *subprocessCLI) startInteractive() {
 
 	c.Printf("%s", cli.env.Process.LastLogin.LastLoginText())
 
+	if err := c.loginPassword(cli.env, cli.readLoginSecret); err != nil {
+		if errors.Is(err, errLoginAbandoned) {
+			cli.drain()
+
+			return false
+		}
+
+		c.Printf("%%%s\n", err.Error())
+	}
+
 	cli.startSession(in.Device, in.Directory, in.LGICMD, controlKeys{})
+
+	return true
+}
+
+// readLoginSecret reads a password at the session's terminal for the
+// login (loginpassword.go): unechoed, recalling nothing, its row ended.
+// Unlike DCL's other reads, a Ctrl/Y ends it (secretInterrupted): DCL
+// takes the key (sessionAttention), the read is dropped, the driver ends
+// the row, and the login writes VMS's "*INTERRUPT*" itself.
+func (cli *subprocessCLI) readLoginSecret(prompt string) (string, secretRead) {
+	cli.drain()
+
+	cli.interrupted, cli.loginRead = false, true
+	defer func() { cli.loginRead = false }()
+
+	env := cli.env
+	opts := corevms.TerminalReadOptions{NoEcho: true}
+
+	for {
+		line, ok, err := env.ReadCommandLineWith(prompt, maxTerminalLine, opts)
+
+		switch {
+		case err == nil && ok:
+			cli.c.Printf("\n")
+
+			return line, secretLine
+		case err == nil && cli.hungUp():
+			return "", secretGone
+		case err == nil:
+			cli.c.Printf("\n")
+
+			return "", secretEnd
+		case !errors.Is(err, corevms.ErrWait):
+			return "", secretGone
+		}
+
+		// The read waits for its line, or for a Ctrl/Y, which leaves the
+		// read where it is: it is dropped.
+		env.ClearPendingWait()
+
+		over := func() bool { return env.TerminalReadReady() || cli.interrupted || cli.hungUp() }
+		for !over() {
+			cli.handBack(cliYield{kind: yieldTimer, over: over})
+		}
+
+		if cli.interrupted {
+			cli.interrupted = false
+
+			return "", secretInterrupted
+		}
+	}
+}
+
+// drain sends what the CLI has written to its terminal, the process
+// waiting while the terminal can't take it yet.
+func (cli *subprocessCLI) drain() {
+	for {
+		err := cli.flush()
+		if err == nil {
+			return
+		}
+
+		cli.handBack(cliYield{kind: yieldWait, err: err})
+	}
 }
 
 // welcome is the welcome's lines (see above).

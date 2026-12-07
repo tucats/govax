@@ -76,6 +76,9 @@ type Environment struct {
 	// gets a new view of its owner's (NewSubprocess, docs/planning/PHASE-45.md).
 	Logicals *lnm.Database
 
+	// loginUndone says the process's login was taken back (UndoLogin).
+	loginUndone bool
+
 	// Session is the console's rms.Session, whose default directory
 	// SYS$CREATE/SYS$OPEN resolve a spec in (docs/planning/PHASE-25.md); nil means
 	// the master file directory.

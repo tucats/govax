@@ -12,6 +12,7 @@ import (
 	"github.com/tucats/gopackages/app-cli/cli"
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/console"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // A multiuser system (docs/planning/PHASE-145 - the system loop.md).
@@ -328,6 +329,13 @@ func runMultiuser(c *console.Console, systemHome string) error {
 	// What the console was sent last goes out before the terminal is
 	// given back as govax found it.
 	line.awaitHangUp(time.Second)
+
+	// A console login abandoned at the change of an expired password
+	// (docs/planning/PHASE-153 - password expiration.md, Decision 3)
+	// ends govax with status 1, as a refused login does.
+	if operator.LoginUndone() {
+		return vmserrors.InhibitMessage(errors.New("the console's login was abandoned"))
+	}
 
 	return nil
 }

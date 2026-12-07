@@ -66,9 +66,11 @@ func newSSHSystem(t *testing.T, opts multitest.Options, cfg sshline.Config) *ssh
 	}
 
 	if err := sys.UpdateAuthorization(func(f *uaf.File) error {
+		// As AUTHORIZE's /PASSWORD/NOPWDEXPIRED: dated now, not
+		// pre-expired, so no login asks for a new one.
 		for _, a := range opts.Accounts {
 			r, _ := f.Find(a.Name)
-			r.Password = hash
+			r.SetPasswordHash(hash, sys.Now(), uaf.PasswordChange{})
 		}
 
 		return nil
@@ -89,7 +91,7 @@ func newSSHSystem(t *testing.T, opts multitest.Options, cfg sshline.Config) *ssh
 
 	cfg.HostKey = key
 	cfg.Authenticate = func(username, password string) sshline.AuthResult {
-		switch corevms.CheckRemoteLogin(f, username, password) {
+		switch corevms.CheckRemoteLogin(f, username, password, time.Now()) {
 		case corevms.RemoteOK:
 			return sshline.AuthOK
 		case corevms.RemoteWrongPassword:

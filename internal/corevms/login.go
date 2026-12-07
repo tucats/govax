@@ -34,9 +34,25 @@ import (
 type LoginError struct {
 	Status      uint32
 	Ident, Text string
+
+	// Says is what a user logging in at a terminal is told, when VMS
+	// tells them something other than the message: "Your account has
+	// expired; contact your system manager" (docs/planning/PHASE-153 -
+	// password expiration.md, the probe's C01); "" for the message.
+	Says string
 }
 
 func (e *LoginError) Error() string { return "LOGIN-F-" + e.Ident + ", " + e.Text }
+
+// Shown is the line a terminal shows for the refusal: Says, or the
+// message ("%LOGIN-F-DISUSER, account is disabled").
+func (e *LoginError) Shown() string {
+	if e.Says != "" {
+		return e.Says
+	}
+
+	return "%" + e.Error()
+}
 
 // The logins LOGINOUT refuses. DISUSER's text is VMS 7.1's; NOSUCHUSER's
 // and CLIFAIL's are unconfirmed (a terminal login with a bad username
@@ -46,10 +62,17 @@ func loginError(ident, text string) *LoginError {
 	return &LoginError{Status: vmsdef.LibrarySymbols["LGI$_"+ident], Ident: ident, Text: text}
 }
 
-// LoginRecord returns the account username may log in as from f: its
-// record, or a LoginError for an account f doesn't have, one with
-// DISUSER, or one whose CLI isn't DCL, the only one govax has.
-func LoginRecord(f *uaf.File, username string) (uaf.Record, error) {
+// LoginRecord returns the account username may log in as from f at now:
+// its record, or a LoginError for an account f doesn't have, one with
+// DISUSER, one whose CLI isn't DCL, the only one govax has, one that has
+// expired (AUTHORIZE's /EXPIRATION), or one with the PWD_EXPIRED flag,
+// whose user let an expired password's last warning pass
+// (docs/planning/PHASE-153 - password expiration.md, Decision 3). Those
+// two are refused at every login, a batch job's too (the probe's J01),
+// with what VMS 7.1 told the user at the terminal (C01, D01, B02); the
+// messages' own texts are *System Messages*' ACNTEXPIR and PWDEXPIR.
+// Which refusal wins when more than one applies is govax's choice.
+func LoginRecord(f *uaf.File, username string, now time.Time) (uaf.Record, error) {
 	r, ok := f.Find(username)
 
 	switch {
@@ -59,10 +82,25 @@ func LoginRecord(f *uaf.File, username string) (uaf.Record, error) {
 		return uaf.Record{}, loginError("DISUSER", "account is disabled")
 	case r.CLI != "" && !strings.EqualFold(r.CLI, "DCL"):
 		return uaf.Record{}, loginError("CLIFAIL", "error activating command interpreter "+r.CLI)
+	case r.AccountExpired(now):
+		e := loginError("ACNTEXPIR", "your account has expired - contact your system manager")
+		e.Says = "Your account has expired; contact your system manager"
+
+		return uaf.Record{}, e
+	case r.Flags&uaf.FlagPWD_EXPIRED != 0:
+		e := loginError("PWDEXPIR", "your password has expired - contact your system manager")
+		e.Says = PasswordExpiredRefusal
+
+		return uaf.Record{}, e
 	}
 
 	return *r, nil
 }
+
+// PasswordExpiredRefusal is what VMS 7.1 told a user whose expired
+// password could not be changed at login: refused for PWD_EXPIRED (the
+// probe's B02), and ended after the welcome for LOCKPWD (L01).
+const PasswordExpiredRefusal = "Your password has expired; contact your system manager"
 
 // Login is what a process logging in is to get: the account's record as
 // it was before this login, whether the login is interactive, its time,
@@ -95,12 +133,14 @@ func (s *System) BeginLogin(username string, interactive bool) (*Login, error) {
 		return nil, err
 	}
 
-	r, err := LoginRecord(f, username)
+	now := s.now()
+
+	r, err := LoginRecord(f, username, goTime(now))
 	if err != nil {
 		return nil, err
 	}
 
-	l := &Login{Record: r, Interactive: interactive, Time: s.now()}
+	l := &Login{Record: r, Interactive: interactive, Time: now}
 
 	l.Rights = heldRights(f, r.UIC)
 
@@ -263,3 +303,27 @@ func (l LastLogin) LastLoginText() string {
 
 	return b.String()
 }
+
+// UndoLogin takes back the note BeginLogin made of env's interactive
+// login, its time as the account's last: a login abandoned at the change
+// of an expired password, or ended by its LOCKPWD, isn't recorded as one
+// (docs/planning/PHASE-153 - password expiration.md, the probe's X01 and
+// L01). The last login's time goes back to the one before.
+func (env *Environment) UndoLogin() {
+	env.loginUndone = true
+
+	username, previous := env.Process.Username, goTime(env.Process.LastLogin.Interactive)
+
+	_ = env.System.UpdateAuthorization(func(f *uaf.File) error {
+		if r, ok := f.Find(username); ok {
+			r.LastInteractive = previous
+		}
+
+		return nil
+	})
+}
+
+// LoginUndone reports whether env's login was taken back (UndoLogin): a
+// multiuser govax whose console session's login was abandoned exits with
+// status 1, as a refused one does.
+func (env *Environment) LoginUndone() bool { return env.loginUndone }

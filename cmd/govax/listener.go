@@ -132,7 +132,7 @@ func startListener(sys *corevms.System, address string, out io.Writer, event fun
 	fmt.Fprintf(out, "%%GOVAX-I-LISTENING, listening for SSH logins at %s\n", l.Addr())
 	fmt.Fprintf(out, "-GOVAX-I-HOSTKEY, host key %s\n", key.Fingerprint)
 
-	if f, err := uaf.Load(sys.AuthorizationFile()); err == nil && !corevms.RemoteLoginPossible(f) {
+	if f, err := uaf.Load(sys.AuthorizationFile()); err == nil && !corevms.RemoteLoginPossible(f, time.Now()) {
 		_, _ = io.WriteString(out, noRemoteWarning+"\n")
 	}
 
@@ -194,7 +194,7 @@ func authenticator(path string) func(username, password string) sshline.AuthResu
 			return sshline.AuthRefused
 		}
 
-		switch corevms.CheckRemoteLogin(f, username, password) {
+		switch corevms.CheckRemoteLogin(f, username, password, time.Now()) {
 		case corevms.RemoteOK:
 			return sshline.AuthOK
 		case corevms.RemoteWrongPassword:

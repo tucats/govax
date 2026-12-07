@@ -144,6 +144,11 @@ func (sys *System) serveLogin(req *loginRequest) error {
 		return refusal
 	}
 
+	var le *LoginError
+	if errors.As(err, &le) {
+		return &LoginRefusal{Text: le.Shown()}
+	}
+
 	// LoginError's text, and $CREPRC's status as statusError makes it,
 	// lack the "%" that a message shows.
 	return &LoginRefusal{Text: "%" + err.Error()}

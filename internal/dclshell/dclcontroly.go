@@ -319,6 +319,15 @@ func (c *Interpreter) sessionAttention(t *corevms.Terminal, key byte) bool {
 
 		cli.debuggerAttention()
 
+	case cli.loginRead:
+		// The login's read of a password ends, dropped now so that the
+		// driver doesn't prompt for it again; the driver ends the row,
+		// and the login says *INTERRUPT* (readLoginSecret).
+		cli.env.TerminalDone()
+		t.InterruptQuietly()
+
+		cli.interrupted = true
+
 	case cli.controlYAST == astQueued:
 		return false
 

@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/uaf"
 )
@@ -43,7 +44,7 @@ func TestCheckRemoteLogin(t *testing.T) {
 		{"AUTO", "secret", RemoteRefused},
 		{"OTHERCLI", "secret", RemoteRefused},
 	} {
-		if got := CheckRemoteLogin(f, c.user, c.password); got != c.want {
+		if got := CheckRemoteLogin(f, c.user, c.password, time.Now()); got != c.want {
 			t.Errorf("%s/%s: %d, want %d", c.user, c.password, got, c.want)
 		}
 	}
@@ -61,7 +62,7 @@ func TestRemoteLoginPossible(t *testing.T) {
 	}
 
 	f := uaf.Default()
-	if RemoteLoginPossible(f) {
+	if RemoteLoginPossible(f, time.Now()) {
 		t.Fatal("a new file, whose accounts have no passwords, allows a remote login")
 	}
 
@@ -78,7 +79,7 @@ func TestRemoteLoginPossible(t *testing.T) {
 		r.UIC = uaf.NewUIC(200, uint32(len(f.Accounts)+1))
 		f.Put(r)
 
-		if RemoteLoginPossible(f) {
+		if RemoteLoginPossible(f, time.Now()) {
 			t.Errorf("%+v allows a remote login", c)
 		}
 	}
@@ -88,7 +89,7 @@ func TestRemoteLoginPossible(t *testing.T) {
 	r.UIC = uaf.NewUIC(200, uint32(len(f.Accounts)+1))
 	f.Put(r)
 
-	if !RemoteLoginPossible(f) {
+	if !RemoteLoginPossible(f, time.Now()) {
 		t.Error("an account with a password doesn't allow a remote login")
 	}
 }

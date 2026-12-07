@@ -16,7 +16,8 @@ import (
 // none of what is typed.
 
 // setPasswords gives each named account the password, as AUTHORIZE's
-// /PASSWORD does; "" leaves it with none.
+// /PASSWORD/NOPWDEXPIRED does, so that no login asks for a new one; ""
+// leaves it with none.
 func setPasswords(t *testing.T, s *multitest.System, passwords map[string]string) {
 	t.Helper()
 
@@ -27,7 +28,7 @@ func setPasswords(t *testing.T, s *multitest.System, passwords map[string]string
 				t.Fatalf("no account %s", name)
 			}
 
-			r.Password = ""
+			r.Password, r.PasswordPreExpired = "", false
 
 			if pw != "" {
 				hash, err := uaf.HashPassword(pw)
@@ -35,7 +36,7 @@ func setPasswords(t *testing.T, s *multitest.System, passwords map[string]string
 					return err
 				}
 
-				r.Password = hash
+				r.Password, r.PasswordChanged = hash, s.C.RTL.System.Now()
 			}
 		}
 
@@ -273,8 +274,8 @@ func TestSetPasswordBatch(t *testing.T) {
 // (testdata/pwd153): ALICE's minimum of 10 (case M01); her history list
 // refusing a password she chose before (K01), but not one AUTHORIZE gave
 // (A07); BOB's DISPWDHIS taking one back; and SYS$PASSWORD_HISTORY_LIMIT
-// keeping only CAROL's last one. A change clears the password's pre-expiry
-// and the PWD_EXPIRED flag.
+// keeping only CAROL's last one. A change clears the password's
+// pre-expiry.
 func TestSetPasswordRules(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -287,7 +288,6 @@ func TestSetPasswordRules(t *testing.T) {
 		for _, name := range []string{"ALICE", "BOB", "CAROL"} {
 			r, _ := f.Find(name)
 			r.PasswordLifetime, r.PasswordPreExpired = 0, true
-			r.Flags |= uaf.FlagPWD_EXPIRED
 		}
 
 		a, _ := f.Find("ALICE")
@@ -388,8 +388,8 @@ func TestSetPasswordRules(t *testing.T) {
 
 	for _, name := range []string{"ALICE", "BOB", "CAROL"} {
 		r, _ := f.Find(name)
-		if r.PasswordPreExpired || r.Flags&uaf.FlagPWD_EXPIRED != 0 {
-			t.Errorf("%s: pre-expired %v, flags %#x; a change clears both", name, r.PasswordPreExpired, r.Flags)
+		if r.PasswordPreExpired {
+			t.Errorf("%s is still pre-expired; a change clears it", name)
 		}
 	}
 }

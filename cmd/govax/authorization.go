@@ -1,10 +1,12 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/corevms"
@@ -58,9 +60,14 @@ func checkLogin(path string, out io.Writer) (uaf.Record, error) {
 		return uaf.Record{}, err
 	}
 
-	r, err := corevms.LoginRecord(f, loginAccount())
+	r, err := corevms.LoginRecord(f, loginAccount(), time.Now())
 	if err != nil {
-		fmt.Fprintln(out, "%"+err.Error())
+		var le *corevms.LoginError
+		if errors.As(err, &le) {
+			fmt.Fprintln(out, le.Shown())
+		} else {
+			fmt.Fprintln(out, "%"+err.Error())
+		}
 
 		return uaf.Record{}, vmserrors.InhibitMessage(err)
 	}

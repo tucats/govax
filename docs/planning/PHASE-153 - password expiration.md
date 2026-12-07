@@ -412,7 +412,7 @@ holds both; the second START is the run.
    the clearing of PWD_EXPIRED; the check the forced change shares.
    (done 2026-12-07)
 6. **Login** at the console and in a session (D.3): the refusals, the
-   warnings, the forced change.
+   warnings, the forced change. (done 2026-12-07)
 7. **SSH** (D.4), and batch jobs (D.7).
 8. **The oracle** for `pwd153`, and DEVIATIONS.md (the dictionary,
    SYSTEM's new record, the history's place, what the probe leaves
@@ -442,10 +442,9 @@ expired account refused; SET PASSWORD's minimum and history.
 ## Where things stand
 
 The survey is done and reviewed; the probe (subtask 2), both rounds,
-the record (subtask 3), AUTHORIZE (subtask 4), and SET PASSWORD's rules
-(subtask 5) are done (2026-12-07). Next: subtask 6, the login. UAFHELP's new qualifiers'
-help already describes the logins subtasks 6 and 7 make; until then
-nothing refuses an expired password or account.
+the record (subtask 3), AUTHORIZE (subtask 4), SET PASSWORD's rules
+(subtask 5), and the login (subtask 6) are done (2026-12-07). Next:
+subtask 7, SSH and batch jobs.
 
 ## Progress log
 
@@ -563,3 +562,37 @@ nothing refuses an expired password or account.
   minimum of 0 (INVPWDLEN). Tests: `uaf/newpassword_test.go`, multitest's
   `TestSetPasswordRules` (M01, K01, A07, DISPWDHIS, a limit of 1, the
   marks cleared).
+- 2026-12-07: subtask 6, the login. `corevms.LoginRecord` takes the time
+  and refuses an expired account (ACNTEXPIR) and PWD_EXPIRED (PWDEXPIR);
+  a `LoginError`'s `Says` is what the terminal shows, VMS 7.1's "Your
+  account has expired; contact your system manager" (C01) and "Your
+  password has expired; ..." (B02), which the console's `checkLogin` and
+  a refused remote login (`serveLogin`) now write; `CheckRemoteLogin` and
+  `RemoteLoginPossible` take the time too. Every login path goes through
+  it, batch jobs included. `dclshell`'s `loginpassword.go` is D.3's
+  steps 3 and 4, after the last logins' lines: LOCKPWD ends the login
+  (L01), DISFORCE_PWD_CHANGE gives the last warning and sets PWD_EXPIRED
+  (B01), an expired password is changed (A01 to A06, K03, G01: the
+  texts and blank lines as the probe logged them, each refusal
+  capitalized from SET PASSWORD's, the bells), and the five days'
+  warning (E01, with the day blank-padded as the last logins' lines
+  are, unconfirmed). A session reads the passwords with
+  `readLoginSecret`: Ctrl/Y, which DCL takes while `loginRead` is set,
+  drops the read so the driver doesn't prompt again, and the login
+  writes `*INTERRUPT*`. An abandoned login, or LOCKPWD's, is taken back
+  (`Environment.UndoLogin`: the last login's time restored, X01) and the
+  session's process goes with no logout report. Single-user govax's
+  console calls `ConsoleLoginPassword` before the login procedures: an
+  abandoned login exits with status 1; a multiuser console's abandoned
+  session shuts the system down (its process deleted) and exits with
+  status 1 (`LoginUndone`). govax's choices, unconfirmed: a one-shot
+  command (`govax "command"`) skips steps 3 and 4 as it skips the login
+  procedures; LOCKPWD is checked before DISFORCE_PWD_CHANGE; Ctrl/Z at
+  "Verification:" starts again at "New password:"; at the host's input
+  read a line at a time, its end abandons the login; no blank line after
+  a change made (VMS's log has audit lines there). Test helpers that
+  gave a password with no date (multitest's `setPasswords`, sshline's
+  system) now give it as `/NOPWDEXPIRED` does, dated now: DEFAULT's
+  lifetime made an undated password long expired. Tests: multitest's
+  `TestForcedPasswordChange` and `TestLoginPasswordRules`, cmd/govax's
+  `TestRun_expiredPassword`.

@@ -470,6 +470,18 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// authentication.md, Decision 8). A one-shot command runs without them,
 	// so its output stays predictable.
 	if console.CommandLineString == "" && c.Running() {
+		// First the password's warnings, or the change of an expired one
+		// (docs/planning/PHASE-153 - password expiration.md, Decision 3),
+		// which a one-shot command skips as it skips the procedures. A
+		// login abandoned there ends govax with status 1.
+		if err := c.ConsoleLoginPassword(); err != nil {
+			if vmserrors.MessageInhibited(err) {
+				return err
+			}
+
+			fmt.Fprintln(out, "%"+err.Error())
+		}
+
 		if err := c.RunLoginProcedures(login.Record.LGICMD, d.Dispatch); err != nil {
 			fmt.Fprintln(out, "%"+err.Error())
 		}

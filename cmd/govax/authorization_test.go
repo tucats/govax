@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/uaf"
 )
@@ -324,4 +325,106 @@ func TestCheckConsoleAccount(t *testing.T) {
 	if err := checkConsoleAccount(uaf.SystemRecord()); err != nil {
 		t.Errorf("SYSTEM: %v", err)
 	}
+}
+
+// TestRun_expiredPassword (docs/planning/PHASE-153 - password
+// expiration.md, Decision 3): at the console, an account's expired
+// password is changed before the login procedures, with no old password
+// asked; an input that ends first abandons the login, which exits with
+// status 1 and isn't recorded; a one-shot command asks nothing; and an
+// expired account is refused with what VMS told its user.
+func TestRun_expiredPassword(t *testing.T) {
+	dir := t.TempDir()
+	withAuthorizationFile(t, filepath.Join(dir, "sysuaf.json"))
+
+	err := uaf.Update(authorizationFile, func(f *uaf.File) error {
+		smith := uaf.DefaultRecord()
+		smith.Username, smith.Flags, smith.UIC = "SMITH", 0, uaf.NewUIC(0o300, 1)
+		smith.SetPasswordHash(mustHashPassword(t, "oldpass01"), time.Now(), uaf.PasswordChange{PreExpired: true})
+		f.Put(smith)
+
+		gone := uaf.DefaultRecord()
+		gone.Username, gone.Flags, gone.UIC = "GONE", 0, uaf.NewUIC(0o300, 2)
+		gone.Expiration = time.Now().Add(-time.Hour)
+		f.Put(gone)
+
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	withUser(t, "smith")
+
+	// A one-shot command: nothing asked.
+	if out := oneShot(t, `WRITE SYS$OUTPUT F$GETJPI("","USERNAME")`); strings.Contains(out, "expired") {
+		t.Errorf("a one-shot command asked for a new password:\n%s", out)
+	}
+
+	smith := func() uaf.Record {
+		f, err := uaf.Load(authorizationFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		r, _ := f.Find("SMITH")
+
+		return *r
+	}
+
+	before := smith()
+
+	// The input ends at "Verification:": the login is abandoned.
+	var buf bytes.Buffer
+
+	err = run(nil, 0, 0, &buf, io.NopCloser(strings.NewReader("newpass01\n")), nil)
+	if reportFailure(&buf, err) != 1 || !strings.Contains(buf.String(), "you must set a new password to log in") {
+		t.Errorf("the abandoned login: %v\n%s", err, buf.String())
+	}
+
+	if after := smith(); !after.LastInteractive.Equal(before.LastInteractive) || !after.PasswordPreExpired {
+		t.Errorf("the abandoned login changed the record: last login %v (was %v)", after.LastInteractive, before.LastInteractive)
+	}
+
+	// Too short, then the change, then a command.
+	buf.Reset()
+
+	typed := "abc\nabc\nnewpass01\nnewpass01\nWRITE SYS$OUTPUT \"IN AS \", F$GETJPI(\"\",\"USERNAME\")\n"
+	if err := run(nil, 0, 0, &buf, io.NopCloser(strings.NewReader(typed)), nil); err != nil {
+		t.Fatalf("%v\n%s", err, buf.String())
+	}
+
+	for _, want := range []string{
+		"Password length must be between 6 and 32 characters; password not changed\nPlease try again or press <CTRL/Y> to abort login",
+		"IN AS SMITH",
+	} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("the change has no %q:\n%s", want, buf.String())
+		}
+	}
+
+	if r := smith(); r.PasswordPreExpired {
+		t.Error("SMITH's password is still pre-expired")
+	} else if ok, _ := uaf.CheckPassword(r.Password, "NEWPASS01"); !ok {
+		t.Error("SMITH's password isn't NEWPASS01")
+	}
+
+	withUser(t, "gone")
+	buf.Reset()
+
+	err = run(nil, 0, 0, &buf, emptyStdin(), []string{"SHOW DEFAULT"})
+	if reportFailure(&buf, err) != 1 || !strings.Contains(buf.String(), "Your account has expired; contact your system manager") {
+		t.Errorf("an expired account: %v\n%s", err, buf.String())
+	}
+}
+
+func mustHashPassword(t *testing.T, pw string) string {
+	t.Helper()
+
+	h, err := uaf.HashPassword(pw)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return h
 }

@@ -313,6 +313,10 @@ type subprocessCLI struct {
 	abandoned   bool
 	interrupted bool
 
+	// loginRead says the login reads a password (readLoginSecret), which
+	// a Ctrl/Y ends, quietly (sessionAttention).
+	loginRead bool
+
 	// pausing is set by LIB$PAUSE (dclpause.go): the Ctrl/Y routine its
 	// shim calls is a pause, not a Ctrl/Y typed.
 	pausing bool
@@ -768,8 +772,8 @@ func (cli *subprocessCLI) runInterpreter() {
 		cli.runBatch()
 	}
 
-	if cli.interactive != nil {
-		cli.startInteractive()
+	if cli.interactive != nil && !cli.startInteractive() {
+		return
 	}
 
 	for c.Running() && cli.batch == nil {
