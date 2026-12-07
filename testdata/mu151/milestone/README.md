@@ -4,9 +4,12 @@ These files are the programs and procedures of the multiuser program's
 milestone (`docs/planning/PHASE-151 - multiuser close-out.md`, subtasks
 2 and 3). Four users log in at once, as different accounts in group
 [200]: ALICE, BOB, CAROL, and DAVE. The operator is SYSTEM, at the
-console. `internal/multitest/milestone_test.go` runs the milestone on
-virtual lines, and copies each file to the home directory of the users
-named below, on the scratch volume DUA1.
+console. Two tests run it: `internal/multitest/milestone_test.go` on
+virtual lines, and `internal/sshline/milestone_test.go` with each user
+an SSH client on the loopback. Both take the users, their scripts, and
+the checks from `internal/multitest/milestone.go`, which copies each
+file to the home directory of the users named below, on the scratch
+volume DUA1.
 
 | File | User | What it does |
 | ---- | ---- | ------------ |

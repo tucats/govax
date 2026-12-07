@@ -314,7 +314,8 @@ host is doing.
    (done 2026-12-07; reviewed the same day)
 2. **The milestone test** on virtual lines (D.1 to D.3), with its
    programs in `testdata/mu151/milestone/`. (done 2026-12-07)
-3. **The milestone over SSH** on the loopback, with `-race`.
+3. **The milestone over SSH** on the loopback, with `-race`. (done
+   2026-12-07)
 4. **SET PASSWORD** (Requirement 2), with HELP SET PASSWORD.
 5. **The probe**, `testdata/mu151`, written for the author to run on the
    simh VAX.
@@ -389,8 +390,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done (2026-12-07). Next: subtask 3, the milestone
-over SSH.
+Subtasks 1 to 3 are done (2026-12-07). Next: subtask 4, SET PASSWORD.
 
 ## Progress log
 
@@ -455,3 +455,22 @@ over SSH.
   quantum of 100,000; before them it took exactly 200,000, which D.3's
   bound of two quanta let pass. D.3 is now "before the quantum ends".
   The full suite passes.
+- **2026-12-07** — Subtask 3: the milestone over SSH, `TestSSHMilestone`
+  (`internal/sshline/milestone_test.go`). The users, their scripts, the
+  operator's commands, and the checks moved from subtask 2's test into
+  `internal/multitest/milestone.go`, exported, so that both tests hold
+  the same milestone. Here each user is a client of the ssh package's
+  own, logged in to sshline's server on the loopback, one at a time (the
+  listener lets three connections from one address wait for a login);
+  each script's next line is sent when the session shows a new prompt,
+  from the system loop's look between bursts, and DAVE's SHOW TIME when
+  CAROL's SPIN has started. The operator is the console session, as in
+  the package's other tests. After the operator's LOGOUT/SHUTDOWN the
+  test shuts down as cmd/govax does (the listener, the logins, the
+  sessions), and each client's connection ends with exit status 0.
+  DAVE's command came back while SPIN ran, in 20,000 instructions, as on
+  virtual lines; over SSH the count is logged rather than bounded, since
+  the keys cross the host's goroutines while the machine runs. It passed
+  five runs under `-race` (about 7 seconds each, 1 second without), and
+  the virtual-line test ten runs; sshline's tests pass with `-race`, and
+  multitest's in both modes. Nothing in govax needed a change.
