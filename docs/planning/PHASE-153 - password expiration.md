@@ -1,7 +1,7 @@
 # Phase 153 — Password expiration
 
-**Status:** planned 2026-12-07, from Phase 151's subtask 8; the plan is
-to be reviewed by the author.
+**Status:** planned 2026-12-07, from Phase 151's subtask 8; the plan
+reviewed by the author the same day ("The review").
 
 The author's decision ([Phase 151](PHASE-151%20-%20multiuser%20close-out.md),
 subtask 8, 2026-12-07): "I'd like to add the password expiration
@@ -127,6 +127,16 @@ The probe's passwords are made up, never the author's.
    the first login. Is that wanted at the console of a new govax, where
    it is the only account?
 
+## The review (2026-12-07)
+
+1. **Existing records** never expire. Few govax systems exist, so the
+   risk is narrow.
+2. **ADD** gives a pre-expired password, as VMS's does through DEFAULT.
+3. **SSH**: the forced change is at the session's terminal.
+4. **SYSTEM's password** is not pre-expired in a new file, a courtesy
+   to the person starting a new govax (VMS's is; a deliberate
+   difference, for DEVIATIONS.md).
+
 ## Subtasks (as now seen)
 
 1. **Survey.** The manuals: AUTHORIZE's qualifiers and their values;
@@ -162,11 +172,14 @@ expired account refused; SET PASSWORD's minimum and history.
 
 ## Where things stand
 
-Planned 2026-12-07. Next: the author's review of the questions above,
-then the survey.
+Planned and reviewed 2026-12-07. Next: Phase 152; then this phase's
+survey.
 
 ## Progress log
 
 - 2026-12-07: planned, from Phase 151's subtask 8 and the author's
   decision there. A search of the VMS manuals for LOGINOUT's messages was
   not allowed in this session; the survey reads them.
+- 2026-12-07: the author's review ("The review"): existing records
+  never expire; ADD's password pre-expired; the forced change at the
+  session's terminal; SYSTEM's password not pre-expired.

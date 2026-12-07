@@ -1,7 +1,7 @@
 # Phase 152 — One footing for both modes
 
-**Status:** planned 2026-12-07, from Phase 151's subtask 8; the plan is
-to be reviewed by the author.
+**Status:** planned 2026-12-07, from Phase 151's subtask 8; the plan
+reviewed by the author the same day ("The review").
 
 This phase follows the multiuser program (Phases 141 and 143–151). It
 settles the program's question 7 ([Phase 141](PHASE-141%20-%20multiuser.md),
@@ -125,6 +125,18 @@ what changes.
    single-user as it stands, and this phase updates them. Or should this
    phase come before them, so that the documents are written once?
 
+## The review (2026-12-07)
+
+1. **D.2's scope**: the terminal alone. Process 1's relationship to
+   process management doesn't change in single-user.
+2. **D.3's histories**: no answer given; the proposal stands (the files
+   seed the console's buffers in both modes; an SSH session's recall
+   stays in memory, as VMS's).
+3. **D.5: readline's extra keys** are removed, and every reference to
+   them with them: govax's console has VMS's keys alone.
+4. **Order**: Phases 152 and 153 come before Phase 151's documents
+   (its subtasks 9 to 11), so that the documents are written once.
+
 ## Subtasks (as now seen)
 
 1. **Survey.** Check the first look against the code: every reader of
@@ -168,11 +180,13 @@ being typed. Then the same at a multiuser console, to compare.
 
 ## Where things stand
 
-Planned 2026-12-07. Next: the author's review of the questions above,
-then the survey.
+Planned and reviewed 2026-12-07. Next: the survey.
 
 ## Progress log
 
 - 2026-12-07: planned, from Phase 151's subtask 8 and the author's
   decision there. The first look is a reading of `cmd/govax`'s terminal
   code against the multiuser console's.
+- 2026-12-07: the author's review ("The review"): the terminal alone,
+  readline's extra keys removed with every reference to them, and this
+  phase and 153 before Phase 151's documents.

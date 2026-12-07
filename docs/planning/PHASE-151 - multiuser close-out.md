@@ -482,8 +482,9 @@ Subtasks 1 to 8 are done (2026-12-07): the probe's fixes, its oracle
 (`TestMu151Oracle`), OPERATOR.LOG's first and last records, and the
 load measurements (`TestLoad`, PERFORMANCE.md's study). Subtask 8 is
 done: the author's decision is planned as Phases 152 (one footing) and
-153 (password expiration), each awaiting the author's review. Next:
-subtask 9, the documents.
+153 (password expiration), both reviewed by the author the same day.
+Phases 152 and 153 come next, then this phase's documents (subtasks 9
+to 11), so that they are written once.
 
 ## Progress log
 
@@ -797,3 +798,6 @@ subtask 9, the documents.
   account expiration, AUTHORIZE's qualifiers, the login's checks and
   forced change, SET PASSWORD's rules, with a probe. PLAN.md's index
   has both.
+- 2026-12-07: the author reviewed Phases 152 and 153 and put them before
+  this phase's documents. This phase waits at subtask 9 until they are
+  done.
