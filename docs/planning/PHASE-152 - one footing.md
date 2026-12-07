@@ -192,6 +192,12 @@ change. `internal/console`'s suite uses `Dispatch` and doesn't change.
    command reads), so that a stray key never enters a half-typed
    command. A govax difference, for DEVIATIONS.md. A program's read
    keeps VMS's rule (the sequence ends the line).
+   *(Reversed 2026-12-07, after subtask 6: the answer rested on S.4's
+   premise that Home enters the line typed so far, which subtask 6
+   found wrong. VMS's DCL writes the prompt and the line again on a new
+   line (tt143's A17), so a stray key never enters a half-typed command
+   already. The author's decision: keep VMS's behavior. No sequence is
+   dropped, and nothing goes to DEVIATIONS.md.)*
 6. **The second Ctrl/Y** exits govax at once in single-user only, as
    now, when the first hasn't been taken. A multiuser console has no
    such key; signals stay the way out there.
@@ -347,14 +353,11 @@ subtask 7, the documents.
 
 Open, for the subtasks named:
 
-- **For the author: the review's question 5 again.** It was answered on
-  S.4's premise that Home at DCL's prompt enters the line typed so far.
-  It doesn't: VMS's DCL, and govax's, write the prompt and the line again
-  on a new line (tt143's A17), so a stray key never enters a half-typed
-  command already. Dropping the sequences (`ttline`'s `DropSequences`,
-  which nothing sets) would make a deviation of a behavior that matches
-  VMS. It isn't done. Proposed: keep VMS's behavior, and the guide
-  describes it (subtask 7).
+- **The guide** (subtask 7) describes Home, End, and the other escape
+  sequences that are no editing key as VMS's DCL takes them (the
+  review's question 5, settled again): the prompt and the line typed so
+  far written again on a new line, at DCL's prompt; the read ended, at a
+  program's.
 
 - **The documents** (subtask 7) still say single-user's console has no
   Ctrl/T, describe readline's keys (Ctrl/K, Ctrl/W, Ctrl/R search, Tab,
@@ -520,3 +523,7 @@ Open, for the subtasks named:
   the keys' validators (`reserveConfigKeys`). The survey's S.4 was wrong
   about Home at DCL's prompt (A17), which reopens the review's question
   5 ("Where things stand").
+- 2026-12-07: the author's decision on the review's question 5, put
+  back after subtask 6: VMS's behavior stays. An escape sequence that is
+  no editing key makes DCL write its prompt and the line again (A17); no
+  sequence is dropped at DCL's prompt.
