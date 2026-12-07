@@ -1988,7 +1988,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     rounded to 16); CREATE/NAME_TABLE's `/PROTECTION` gives a category not named no access, and without it the mask
     is 0.
   - **The terminal**: govax keeps one set of characteristics, so SET TERMINAL/PERMANENT changes the current ones too,
-    and a refused one changes nothing; a device that isn't a terminal is NOTSET with SS$_IVDEVNAM.
+    and a refused one changes nothing; a device that isn't a terminal is NOTSET with SS$_IVDEVNAM. *(The second set
+    resolved in Phase 150: a terminal keeps permanent characteristics apart from its current ones.)*
   - **Other processes**: SET PROCESS/SUSPEND of the process itself does nothing; SHOW PROCESS of the process itself
     shows its default directory.
   - **Messages**: SET's NOTSET and INSTALL's messages have govax's facility and message numbers; MOUNT's,
@@ -2933,4 +2934,22 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     privileges (unconfirmed whether VMS looks at the authorized or the default privileges).
     SET LOGINS/INTERACTIVE's value is read as a decimal number only (DCL's %X and %O forms
     are CLI$_NUMBER).
+  - **Permanent terminal characteristics**: IO$_SETCHAR sets the current set with the
+    permanent one, from the same buffer, and SET TERMINAL/PERMANENT changes the qualifiers'
+    characteristics in each set from its own values (unconfirmed for both). A login on a unit
+    whose permanent set has been changed starts from it, with a VT100's type and display
+    characteristics and the line's size laid over it, standing in for SET TERMINAL/INQUIRE
+    (govax's choice); a unit never changed starts from a new driven terminal's. The console's
+    session ending returns it to its permanent set too (unconfirmed). The permanent set lasts
+    until govax stops.
+  - **SHOW TERMINAL** shows 9600 for every speed (the simh console's 300 is the hardware's), no
+    fill, no parity. The console's characteristics are govax's driven VT100's (Hostsync,
+    Eightbit, Edit_mode, and DEC_CRT2 on, where the simh console had them off), and its
+    permanent set the same VT100 where the simh console's was an LA36. An owner process not
+    named for its user is followed by a line `Username: name` (the DCL Dictionary's example;
+    its layout unconfirmed). Another user's terminal is the owner's username differing from
+    the caller's. The off names Passall, Uppercase, Halfdup, and the on names Insert editing
+    and Application keypad are unconfirmed (the manual's example has "Application keypad");
+    DEC_CRT5 and Ansi_Color, in VMS's third set, are always off. $STATUS after a refused SHOW
+    TERMINAL is the refusal's, where VMS 7.1's string `$STATUS` leaves the probe no reading.
 - **Status**: open.

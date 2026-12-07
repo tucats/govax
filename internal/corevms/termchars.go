@@ -27,6 +27,28 @@ import (
 // DEC_CRT, DEC_CRT2, and Edit_mode, 80 columns by 24 lines unless its line
 // reports a size.
 //
+// # Two sets
+//
+// VMS keeps two sets of a terminal's characteristics (docs/planning/
+// PHASE-150 - operators and users.md, Decision 15): the current ones,
+// which IO$_SETMODE and SET TERMINAL change and the driver obeys, and the
+// permanent ones, which IO$_SETCHAR and SET TERMINAL/PERMANENT change,
+// with the current ones (LOG_IO or PHY_IO). IO$_SENSEMODE, SHOW TERMINAL,
+// and $GETDVI read the current set; IO$_SENSECHAR and SHOW
+// TERMINAL/PERMANENT the permanent one. The current set is the record's
+// own fields; the permanent set is its Permanent, taken from the current
+// one before that first changes (keepPermanent), so that it is what the
+// record was made with: an idle unit's values (interactive.go), or a
+// terminal's first characteristics.
+//
+// When a session ends, its unit's current set returns to the permanent
+// one, so that what a user changed for a session is gone at the next
+// login. A login starts from a new driven terminal's characteristics, as
+// if SET TERMINAL/INQUIRE had asked the terminal what it is; on a unit
+// whose permanent set has been changed, it starts from that set instead,
+// with the inquiry's answer laid over it: the type, the line's size, and
+// the display's characteristics (govax's choice, unconfirmed).
+//
 // # A resized window
 //
 // VMS's terminals don't change size by themselves; a window does. When a
@@ -125,6 +147,74 @@ func defaultChars(d *iodev.Device, columns, rows int) {
 	}
 }
 
+// inquiredTT2Chars are the TT2$M_ bits an inquiry sets at a login on a
+// unit whose permanent set has been changed (this file's opening
+// comment): a VT100's display.
+var inquiredTT2Chars = tt2AnsiCRT | tt2AVO | tt2DecCRT | tt2DecCRT2 | tt2Edit
+
+// loginChars gives d, the device record of a unit a session is starting
+// on, the characteristics the session starts with (this file's opening
+// comment), columns by rows.
+func loginChars(d *iodev.Device, columns, rows int) {
+	keepPermanent(d)
+
+	if !d.Permanent.Changed {
+		defaultChars(d, columns, rows)
+
+		return
+	}
+
+	setCurrentChars(d, d.Permanent)
+	d.DevClass = iodev.DeviceClassTT
+	d.DevType = ttTypeVT100
+	d.DevBufSize = uint32(columns)
+	d.DevDepend = d.DevDepend&0xFFFFFF | ttScope | uint32(rows&0xFF)<<24
+	d.DevDepend2 |= inquiredTT2Chars
+}
+
+// currentChars is d's current set of characteristics.
+func currentChars(d *iodev.Device) iodev.TerminalChars {
+	return iodev.TerminalChars{Type: d.DevType, BufSize: d.DevBufSize, Depend: d.DevDepend, Depend2: d.DevDepend2}
+}
+
+// setCurrentChars makes c d's current set of characteristics.
+func setCurrentChars(d *iodev.Device, c iodev.TerminalChars) {
+	d.DevType, d.DevBufSize, d.DevDepend, d.DevDepend2 = c.Type, c.BufSize, c.Depend, c.Depend2
+}
+
+// keepPermanent takes d's permanent set from its current one, if it has
+// none yet (this file's opening comment): called before the current set
+// changes.
+func keepPermanent(d *iodev.Device) {
+	if !d.Permanent.Kept {
+		d.Permanent = currentChars(d)
+		d.Permanent.Kept = true
+	}
+}
+
+// permanentChars is d's permanent set of characteristics.
+func permanentChars(d *iodev.Device) iodev.TerminalChars {
+	keepPermanent(d)
+
+	return d.Permanent
+}
+
+// setPermanentChars makes c d's permanent set of characteristics, as
+// IO$_SETCHAR and SET TERMINAL/PERMANENT do.
+func setPermanentChars(d *iodev.Device, c iodev.TerminalChars) {
+	c.Kept, c.Changed = true, true
+	d.Permanent = c
+}
+
+// restorePermanent returns d's current set to its permanent one, as at
+// the end of a session: a record with no permanent set kept has had no
+// other.
+func restorePermanent(d *iodev.Device) {
+	if d.Permanent.Kept {
+		setCurrentChars(d, d.Permanent)
+	}
+}
+
 // lineSize is the size t's line reports, or the default size where it
 // reports none.
 func (t *Terminal) lineSize() (columns, rows int) {
@@ -175,6 +265,7 @@ func (t *Terminal) refreshChars() {
 
 	if rec := t.record(); rec != nil {
 		if resized && d.lineColumns != 0 {
+			keepPermanent(rec)
 			rec.DevBufSize = uint32(columns)
 			rec.DevDepend = rec.DevDepend&0xFFFFFF | uint32(rows&0xFF)<<24
 		}

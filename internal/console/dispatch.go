@@ -477,6 +477,27 @@ func (d *Dispatcher) bindGrammar() {
 	g.Bind("SET_BROADCAST", func(r *dcl.Result) error { return d.Console.cmd().SetBroadcast(r.List("CLASSES")) })
 	g.Bind("SHOW_BROADCAST", func(r *dcl.Result) error { return d.Console.cmd().ShowBroadcast() })
 
+	// SHOW TERMINAL (docs/planning/PHASE-150 - operators and users.md,
+	// Decision 10).
+	g.Bind("SHOW_TERMINAL", func(r *dcl.Result) error {
+		opts := dclcmd.TerminalShowOptions{
+			Device:    r.String("DEVICE"),
+			Brief:     r.Present("BRIEF") && !r.Negated("BRIEF"),
+			Permanent: r.Present("PERMANENT") && !r.Negated("PERMANENT"),
+			NoOutput:  r.Negated("OUTPUT"),
+		}
+
+		// /OUTPUT with no file is SHOW.LIS (the DCL Dictionary).
+		if r.Present("OUTPUT") && !r.Negated("OUTPUT") && !r.Defaulted("OUTPUT") {
+			opts.Output = r.String("OUTPUT")
+			if opts.Output == "" {
+				opts.Output = "SHOW.LIS"
+			}
+		}
+
+		return d.Console.cmd().ShowTerminal(opts)
+	})
+
 	// REPLY (docs/planning/PHASE-150 - operators and users.md, Decision
 	// 6): the operator's messages to users' terminals.
 	g.Bind("REPLY", func(r *dcl.Result) error {

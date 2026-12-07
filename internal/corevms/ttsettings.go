@@ -1,6 +1,8 @@
 package corevms
 
 import (
+	"strings"
+
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/registers"
 )
@@ -34,34 +36,53 @@ type TerminalSettings struct {
 	Extended        uint32
 }
 
-// TerminalSettings returns the characteristics of the terminal device
-// names (a device or a logical name for one, as $ASSIGN takes it). The
-// status is 0, the name's translation status, SS$_NOSUCHDEV for no such
-// device, or SS$_IVDEVNAM for a device that isn't a terminal
-// (unconfirmed: what VMS's SET TERMINAL says of a disk).
+// TerminalSettings returns the current characteristics of the terminal
+// device names (a device or a logical name for one, as $ASSIGN takes it).
+// The status is 0, the name's translation status, SS$_NOSUCHDEV for no
+// such device, or SS$_IVDEVNAM for a device that isn't a terminal (the
+// probe's T03, for SHOW TERMINAL of a disk).
 func (env *Environment) TerminalSettings(device string) (TerminalSettings, uint32) {
 	d, st := env.terminalDevice(device)
 	if st != 0 {
 		return TerminalSettings{}, st
 	}
 
-	return TerminalSettings{
-		Device:          d.Name + ":",
-		Type:            uint8(d.DevType),
-		Width:           uint16(d.DevBufSize),
-		Page:            uint8(d.DevDepend >> 24),
-		Characteristics: d.DevDepend & 0xFFFFFF,
-		Extended:        d.DevDepend2,
-	}, 0
+	return settingsOf(d, currentChars(d)), 0
 }
 
-// SetTerminalSettings sets the characteristics of the terminal s.Device
-// names to s's, as IO$_SETMODE would, or with permanent as IO$_SETCHAR
-// would: that needs LOG_IO or PHY_IO (SS$_NOPRIV, nothing changed). The
-// status is 0, TerminalSettings' for the name, or the privilege's.
+// PermanentTerminalSettings returns the permanent characteristics of the
+// terminal device names (termchars.go), as TerminalSettings returns the
+// current ones. Reading them needs no privilege here; SHOW
+// TERMINAL/PERMANENT asks for LOG_IO or PHY_IO itself (CommandPrivilege),
+// by IO$_SETCHAR's rule (the DCL Dictionary).
+func (env *Environment) PermanentTerminalSettings(device string) (TerminalSettings, uint32) {
+	d, st := env.terminalDevice(device)
+	if st != 0 {
+		return TerminalSettings{}, st
+	}
+
+	return settingsOf(d, permanentChars(d)), 0
+}
+
+// settingsOf is set c of d's characteristics as TerminalSettings.
+func settingsOf(d *iodev.Device, c iodev.TerminalChars) TerminalSettings {
+	return TerminalSettings{
+		Device:          d.Name + ":",
+		Type:            uint8(c.Type),
+		Width:           uint16(c.BufSize),
+		Page:            uint8(c.Depend >> 24),
+		Characteristics: c.Depend & 0xFFFFFF,
+		Extended:        c.Depend2,
+	}
+}
+
+// SetTerminalSettings sets the current characteristics of the terminal
+// s.Device names to s's, as IO$_SETMODE would, or with permanent its
+// permanent ones alone: that needs LOG_IO or PHY_IO (SS$_NOPRIV, nothing
+// changed). SET TERMINAL/PERMANENT sets each set from its own, so that a
+// session's type and size aren't the permanent set's. The status is 0,
+// TerminalSettings' for the name, or the privilege's.
 //
-// VMS keeps a terminal's permanent characteristics apart from its current
-// ones; govax keeps one set, so a permanent change is a current one too.
 // Whether VMS 7.1's SET TERMINAL/PERMANENT changed the current
 // characteristics before IO$_SETCHAR refused it is unconfirmed: govax
 // changes nothing.
@@ -77,15 +98,46 @@ func (env *Environment) SetTerminalSettings(s TerminalSettings, permanent bool) 
 		}
 	}
 
-	depend := s.Characteristics&0xFFFFFF | uint32(s.Page)<<24
+	c := iodev.TerminalChars{
+		Type:    uint32(s.Type),
+		BufSize: uint32(s.Width),
+		Depend:  s.Characteristics&0xFFFFFF | uint32(s.Page)<<24,
+		Depend2: s.Extended,
+	}
 
-	setTerminalCharacteristics(d, []byte{
-		byte(d.DevClass), s.Type, byte(s.Width), byte(s.Width >> 8),
-		byte(depend), byte(depend >> 8), byte(depend >> 16), byte(depend >> 24),
-		byte(s.Extended), byte(s.Extended >> 8), byte(s.Extended >> 16), byte(s.Extended >> 24),
-	})
+	if permanent {
+		setPermanentChars(d, c)
+
+		return 0
+	}
+
+	keepPermanent(d)
+	setCurrentChars(d, c)
 
 	return 0
+}
+
+// TerminalOwner names the owner of the terminal device names, as SHOW
+// TERMINAL shows it: the process at the head of the job whose terminal it
+// is (its master), by its process name and its username; both "" for a
+// terminal no job owns, or a name that isn't a terminal's.
+func (env *Environment) TerminalOwner(device string) (process, username string) {
+	d, st := env.terminalDevice(device)
+	if st != 0 {
+		return "", ""
+	}
+
+	t := env.System.Terminal(d.Name)
+	if t == nil || t.owner == nil {
+		return "", ""
+	}
+
+	master, found := env.System.FindProcess(t.owner.MasterPID)
+	if !found || master.Deleted {
+		return "", ""
+	}
+
+	return master.Process.Name, strings.TrimSpace(master.Process.Username)
 }
 
 // terminalDevice is the terminal device names, or the status that says

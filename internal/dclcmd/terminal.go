@@ -3,6 +3,7 @@ package dclcmd
 import (
 	"strings"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -10,9 +11,9 @@ import (
 // SET TERMINAL (docs/planning/PHASE-94 - privileges.md, subtask 6): a
 // terminal's characteristics changed, the ones its qualifiers name, the
 // rest left as they are. /PERMANENT changes the permanent characteristics,
-// which needs LOG_IO or PHY_IO, as the terminal driver's IO$_SETCHAR does;
-// without the privilege nothing changes, and SET says so as VMS 7.1 did
-// (testdata/priv94/vax's TERMINAL sections):
+// with the current ones, which needs LOG_IO or PHY_IO, as the terminal
+// driver's IO$_SETCHAR does; without the privilege nothing changes, and
+// SET says so as VMS 7.1 did (testdata/priv94/vax's TERMINAL sections):
 //
 //	%SET-W-NOTSET, error modifying OPA0:
 //	-SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
@@ -99,9 +100,11 @@ var TerminalSwitches = []TerminalSwitch{
 var setNotSet = setStatus("", 6, 0)
 
 // SetTerminal is SET TERMINAL: the terminal's characteristics, as opts
-// change them. A device that isn't a terminal, or a /PERMANENT change
-// without LOG_IO or PHY_IO, is %SET-W-NOTSET with the status on the next
-// line, and nothing is changed.
+// change them. With /PERMANENT the qualifiers change the permanent set
+// too, each set from its own values (corevms's termchars.go), so that a
+// session's type and size are left as they are. A device that isn't a
+// terminal, or a /PERMANENT change without LOG_IO or PHY_IO, is
+// %SET-W-NOTSET with the status on the next line, and nothing is changed.
 func (c *Context) SetTerminal(opts TerminalOptions) error {
 	if c.RTL == nil {
 		return vmserrors.New(vmserrors.CLI_NOVAX)
@@ -117,6 +120,29 @@ func (c *Context) SetTerminal(opts TerminalOptions) error {
 		return notSet(strings.ToUpper(strings.TrimSuffix(device, ":"))+":", st)
 	}
 
+	if err := opts.apply(&s); err != nil {
+		return err
+	}
+
+	if opts.Permanent {
+		p, _ := c.RTL.PermanentTerminalSettings(device)
+		_ = opts.apply(&p)
+
+		if st := c.RTL.SetTerminalSettings(p, true); st != 0 {
+			return notSet(s.Device, st)
+		}
+	}
+
+	if st := c.RTL.SetTerminalSettings(s, false); st != 0 {
+		return notSet(s.Device, st)
+	}
+
+	return nil
+}
+
+// apply changes s as opts' qualifiers say. A width or page out of range,
+// or a type VMS hasn't, is an error, and s is then partly changed.
+func (opts TerminalOptions) apply(s *corevms.TerminalSettings) error {
 	if opts.Width != nil {
 		if *opts.Width < 1 || *opts.Width > 511 {
 			return vmserrors.NewSegment(vmserrors.CLI_IVVALU, "WIDTH")
@@ -158,10 +184,6 @@ func (c *Context) SetTerminal(opts TerminalOptions) error {
 		} else {
 			*bits &^= vmsdef.Symbols[sw.Bit]
 		}
-	}
-
-	if st := c.RTL.SetTerminalSettings(s, opts.Permanent); st != 0 {
-		return notSet(s.Device, st)
 	}
 
 	return nil

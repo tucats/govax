@@ -122,7 +122,7 @@ func (c *Context) ShowUsers(opts UsersOptions) error {
 	case opts.NoOutput:
 		return nil
 	case opts.Output != "":
-		return c.writeUsersListing(opts.Output, lines)
+		return c.writeShowListing(opts.Output, lines)
 	}
 
 	for _, line := range lines {
@@ -334,10 +334,10 @@ func usersFullLine(p corevms.UserProcess) string {
 		max(8, len(p.Username)), p.Username, max(14, len(p.Name)+1), p.Name, p.PID, terminal)
 }
 
-// writeUsersListing writes lines to the file /OUTPUT names, whose
+// writeShowListing writes lines to the file /OUTPUT names, whose
 // defaults are SHOW.LIS (the DCL Dictionary): a device or directory
 // alone is its SHOW.LIS, a name without a type its .LIS.
-func (c *Context) writeUsersListing(name string, lines []string) error {
+func (c *Context) writeShowListing(name string, lines []string) error {
 	s := c.ContainerSession
 
 	if strings.HasSuffix(name, "]") || strings.HasSuffix(name, ">") || strings.HasSuffix(name, ":") {

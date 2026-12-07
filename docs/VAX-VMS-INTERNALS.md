@@ -3470,7 +3470,8 @@ console is `OPA0`, apart from the units. Single-user govax has no units.
    privileges. With the MAXJOBS or MAXACCTJOBS of the account reached,
    it is refused with `USEREXC` or `ACNTEXC`.
 2. It takes the lowest free unit, makes a `Terminal` on the line, and
-   gives the device record the characteristics of a driven terminal.
+   gives the device record the characteristics of a driven terminal (or
+   the unit's changed permanent ones).
 3. It creates the process as the job controller (`startLogin`, shared
    with batch jobs): detached, on the terminal, with `SYS$INPUT`,
    `SYS$OUTPUT`, and `SYS$ERROR` the terminal, the UIC of the account,
@@ -3962,13 +3963,16 @@ Three things make devices:
   DEFINE/DEVICE, with the values VMS 7.1 reported for its own:
 
   ```text
-  $ define/device tta0/devclass=term/devtype=vt100/devbufsiz=80/devchar=201588743/ownuic=65540
+  $ define/device tta0/devclass=term/devtype=vt100/devbufsiz=80/devchar=201588743/ownuic=65540 -
+          /devdepend=402690992/devdepend2=2030047232
   $ define/device nla0/devclass=mailbox/devtype=null/devchar=202702849/ownuic=65537/devbufsiz=512
   ```
 
   `201588743` is `^X0C040007`, a terminal's characteristics
   (record-oriented, carriage control, terminal, available, input,
-  output), and `65540` is `[1,4]`, SYSTEM's UIC. The null device really
+  output), and `65540` is `[1,4]`, SYSTEM's UIC; the two DEVDEPEND
+  values are a new driven terminal's characteristics, a VT100 of 24 lines
+  (`^X180093B0`, `^X79001000`). The null device really
   is of class mailbox (160) and type 3 on VMS 7.1, which is why it's
   defined so, and why `$QIO` picks its driver by its type (8.3).
 - **MOUNT** defines the disk it mounts on (DUA0, DUA1, ...) if it isn't
@@ -4277,8 +4281,15 @@ unless it ends in a line feed.
 page width, characteristics (`TT$M_` bits), and page length in an 8- or
 12-byte buffer, and `IO$_SETMODE` sets them; they live in the device
 record's `DevType`, `DevBufSize`, `DevDepend`, and `DevDepend2`, where
-VMS keeps them in the UCB, so `$GETDVI` and SHOW DEVICE see a change. With
-`IO$M_TYPEAHDCNT`, sense mode returns how many characters are typed ahead.
+VMS keeps them in the UCB, so `$GETDVI` and SHOW DEVICE see a change.
+Those are the terminal's *current* characteristics. VMS keeps a second,
+*permanent* set, which `IO$_SENSECHAR` returns and `IO$_SETCHAR` sets
+(with the current set, and only with LOG_IO or PHY_IO); govax keeps it in
+the record's `Permanent`, taken from the current set before that first
+changes. When a session ends, its terminal's current set returns to the
+permanent one, so what a user set for a session is gone at the next
+login. With `IO$M_TYPEAHDCNT`, sense mode returns how many characters
+are typed ahead.
 `IO$_SETMODE!IO$M_CTRLCAST` and `CTRLYAST` arm a one-shot Ctrl/C or Ctrl/Y
 AST (7.13).
 
@@ -4386,7 +4397,11 @@ ESCAPE, and PASTHRU. A new driven terminal has the characteristics of
 the User's Manual's SHOW TERMINAL example, a VT100 of 80 by 24 unless its
 line reports a size, and a line that reports a new size (a resized
 window) sets the width and page length again, which VMS has no way to
-do.
+do. A login starts from those characteristics, as if SET
+TERMINAL/INQUIRE had asked the terminal what it is, unless the unit's
+permanent set has been changed (SET TERMINAL/PERMANENT): then from that
+set, with the type, the size, and the display's characteristics of the
+inquiry laid over it.
 
 #### The null device
 

@@ -611,6 +611,67 @@
 
      SHOW SYSTEM
 
+2 TERMINAL
+
+   Shows a terminal's characteristics, as SET TERMINAL sets them: its
+   type, its owner, its width and page length, and whether it has each
+   characteristic, those of SET TERMINAL's qualifiers and some only
+   programs set.
+
+   govax's terminals have no line speed: each shows 9600, with no fill
+   and no parity.  A terminal another user's process owns is shown
+   without its speeds, width, and page length.  A terminal unit no one
+   is logged in at shows "Owner: No Owner".
+
+   Format
+
+     SHOW TERMINAL [device-name[:]]
+
+3 Parameter
+
+   device-name[:]
+
+   The terminal.  The default is your own (SYS$COMMAND).  A device that
+   isn't a terminal is %SYSTEM-F-IVDEVNAM, invalid device name, as is
+   SHOW TERMINAL in a batch job; one that doesn't exist is
+   %SYSTEM-W-NOSUCHDEV.
+
+3 Qualifiers
+/BRIEF
+
+   Shows the speed, page length, and width on one line, and twelve of
+   the characteristics.  /FULL, the default, shows all of them.
+
+/FULL
+
+   Shows every characteristic.  The default.
+
+/OUTPUT
+
+      /OUTPUT[=filespec]
+      /NOOUTPUT
+
+   Writes the display to a file, SHOW.LIS by default, instead of
+   SYS$OUTPUT.  /NOOUTPUT shows nothing.
+
+/PERMANENT
+
+   Shows the terminal's permanent characteristics, the ones it returns
+   to when a session ends (SET TERMINAL/PERMANENT), rather than its
+   current ones.  Requires LOG_IO or PHY_IO.
+
+3 Examples
+
+     $ SHOW TERMINAL/BRIEF
+     Terminal: _TTA1:      Device_Type: VT100         Owner: ALICE
+
+     Terminal Characteristics:
+        Speed:   9600      Page:  24          Width: 80
+        No Remote          Hostsync           TTsync
+        No Modem           Broadcast          Wrap
+        No Hangup          No Disconnect      Overstrike editing
+        No Dialup          Numeric Keypad     Line Editing
+
 2 TIME
 
    Shows the system's date and time, to the second, as F$TIME() gives

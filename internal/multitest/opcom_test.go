@@ -9,8 +9,8 @@ import (
 	"github.com/tucats/govax/internal/testproc"
 )
 
-// operAccount is CAROL, who may be an operator: OPER among her authorized
-// privileges, which she turns on with SET PROCESS/PRIVILEGE.
+// operAccount is CAROL, an account that may be an operator: OPER among
+// its authorized privileges, turned on with SET PROCESS/PRIVILEGE.
 func operAccount(t *testing.T) corevms.UserAccount {
 	t.Helper()
 
@@ -24,12 +24,12 @@ func operAccount(t *testing.T) corevms.UserAccount {
 
 // TestOpcomPerTerminal: OPCOM per terminal (docs/planning/PHASE-150 -
 // operators and users.md, Decision 7). CAROL's REPLY/ENABLE=TAPES makes
-// her terminal an operator terminal for TAPES, and OPCOM says so there;
-// ALICE, without OPER, is answered "An illegal operator request was
-// made". ALICE's REQUEST/TO=TAPES reaches CAROL's terminal and the
-// console's, under VMS 7.1's banner, and not ALICE's own; her REQUEST to
-// CENTRAL reaches the console's only. CAROL's enablement ends with her
-// session: her next login's REPLY/STATUS lists no class.
+// CAROL's terminal an operator terminal for TAPES, and OPCOM says so
+// there; ALICE, without OPER, is answered "An illegal operator request
+// was made". ALICE's REQUEST/TO=TAPES reaches CAROL's terminal and the
+// console's, under VMS 7.1's banner, and not ALICE's own; ALICE's REQUEST
+// to CENTRAL reaches the console's only. CAROL's enablement ends with the
+// session: CAROL's next login's REPLY/STATUS lists no class.
 func TestOpcomPerTerminal(t *testing.T) {
 	if testproc.Isolate(t) {
 		return

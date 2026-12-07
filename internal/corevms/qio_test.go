@@ -382,6 +382,99 @@ func TestQIO_senseAndSetMode(t *testing.T) {
 	wantR0(t, callQIO(t, env, qioArgs{channel: ch, function: fnSetMode, p: [6]uint32{badAddr, 8}}), ssAccVio)
 }
 
+// TestQIO_permanentCharacteristics: IO$_SETMODE changes the current
+// characteristics alone, IO$_SETCHAR the permanent ones and the current
+// ones with them, and IO$_SENSECHAR reads the permanent ones
+// (docs/planning/PHASE-150 - operators and users.md, Decision 15). The
+// permanent set is the record's characteristics before they first
+// changed. A session's end (restorePermanent) brings them back.
+func TestQIO_permanentCharacteristics(t *testing.T) {
+	env, _, a, ch := qioFixture(t, "")
+	dp, _ := env.Devices.Find("TTA0")
+	dp.DevType, dp.DevBufSize, dp.DevDepend, dp.DevDepend2 = 96, 80, 0x18000000, 0x1234
+
+	fnSenseChar, fnSetChar := vmsdef.Symbols["IO$_SENSECHAR"], vmsdef.Symbols["IO$_SETCHAR"]
+	buf, set := a.alloc(12), a.alloc(12)
+
+	sense := func(fn uint32) []byte {
+		t.Helper()
+		wantR0(t, callQIO(t, env, qioArgs{channel: ch, function: fn, p: [6]uint32{buf, 12}}), ssNormal)
+
+		return readBytes(t, env, buf, 12)
+	}
+
+	// IO$_SETMODE: the current set changes, the permanent one doesn't.
+	putBytes(t, env, set, []byte{0, 0x20, 132, 0, 0x10, 0, 0, 48, 5, 0, 0, 0})
+	wantR0(t, callQIO(t, env, qioArgs{channel: ch, function: fnSetMode, p: [6]uint32{set, 12}}), ssNormal)
+
+	if got, want := sense(fnSenseMode), []byte{66, 0x20, 132, 0, 0x10, 0, 0, 48, 5, 0, 0, 0}; !bytes.Equal(got, want) {
+		t.Errorf("SENSEMODE after SETMODE = % x, want % x", got, want)
+	}
+
+	if got, want := sense(fnSenseChar), []byte{66, 96, 80, 0, 0, 0, 0, 0x18, 0x34, 0x12, 0, 0}; !bytes.Equal(got, want) {
+		t.Errorf("SENSECHAR after SETMODE = % x, want % x", got, want)
+	}
+
+	// IO$_SETCHAR (the fixture's process has every privilege): both sets.
+	putBytes(t, env, set, []byte{0, 0x60, 100, 0, 0x80, 0, 0, 24, 7, 0, 0, 0})
+	wantR0(t, callQIO(t, env, qioArgs{channel: ch, function: fnSetChar, p: [6]uint32{set, 12}}), ssNormal)
+
+	want := []byte{66, 0x60, 100, 0, 0x80, 0, 0, 24, 7, 0, 0, 0}
+	if got := sense(fnSenseChar); !bytes.Equal(got, want) {
+		t.Errorf("SENSECHAR after SETCHAR = % x, want % x", got, want)
+	}
+
+	if got := sense(fnSenseMode); !bytes.Equal(got, want) {
+		t.Errorf("SENSEMODE after SETCHAR = % x, want % x", got, want)
+	}
+
+	if !dp.Permanent.Changed {
+		t.Error("SETCHAR didn't mark the permanent set changed")
+	}
+
+	// A session's changes go at its end.
+	putBytes(t, env, set, []byte{0, 0x40, 40, 0, 0, 0, 0, 12, 0, 0, 0, 0})
+	wantR0(t, callQIO(t, env, qioArgs{channel: ch, function: fnSetMode, p: [6]uint32{set, 12}}), ssNormal)
+	restorePermanent(dp)
+
+	if got := sense(fnSenseMode); !bytes.Equal(got, want) {
+		t.Errorf("SENSEMODE after the session's end = % x, want % x", got, want)
+	}
+}
+
+// TestLoginChars: a login on a unit starts from a new driven terminal's
+// characteristics, its line's size, unless the unit's permanent set has
+// been changed: then from that set, with the inquiry's type, size, and
+// display laid over it (termchars.go).
+func TestLoginChars(t *testing.T) {
+	var d iodev.Device
+
+	d.DevType, d.DevBufSize, d.DevDepend, d.DevDepend2 = 0, 80, idleUnitDevDepend, idleUnitDevDepend2
+	loginChars(&d, 120, 40)
+
+	if d.DevType != ttTypeVT100 || d.DevBufSize != 120 || d.DevDepend != defaultTTChars|40<<24 || d.DevDepend2 != defaultTT2Chars {
+		t.Errorf("an unchanged unit's login: type %d width %d %#x %#x", d.DevType, d.DevBufSize, d.DevDepend, d.DevDepend2)
+	}
+
+	if d.Permanent.Depend != idleUnitDevDepend || d.Permanent.Type != 0 {
+		t.Errorf("the permanent set isn't the idle unit's: %+v", d.Permanent)
+	}
+
+	restorePermanent(&d)
+	setPermanentChars(&d, iodev.TerminalChars{Type: 0, BufSize: 80, Depend: idleUnitDevDepend | ttNoBrdcst, Depend2: idleUnitDevDepend2})
+	restorePermanent(&d)
+	loginChars(&d, 120, 40)
+
+	switch {
+	case d.DevType != ttTypeVT100 || d.DevBufSize != 120 || d.DevDepend>>24 != 40:
+		t.Errorf("a changed unit's login: type %d width %d page %d", d.DevType, d.DevBufSize, d.DevDepend>>24)
+	case d.DevDepend&ttNoBrdcst == 0:
+		t.Error("a changed unit's login lost its NOBROADCAST")
+	case d.DevDepend2&inquiredTT2Chars != inquiredTT2Chars || d.DevDepend2&idleUnitDevDepend2 != idleUnitDevDepend2:
+		t.Errorf("a changed unit's login: TT2 %#x", d.DevDepend2)
+	}
+}
+
 func TestQIO_typeaheadCount(t *testing.T) {
 	env, _, a, ch := qioFixture(t, "x\nyz\n")
 	buf := a.alloc(80)

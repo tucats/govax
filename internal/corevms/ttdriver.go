@@ -57,8 +57,9 @@ import (
 //
 // # Characteristics
 //
-// IO$_SENSEMODE returns the terminal's characteristics in the 8- or
-// 12-byte buffer at p1, and IO$_SETMODE changes them:
+// IO$_SENSEMODE returns the terminal's current characteristics in the 8-
+// or 12-byte buffer at p1, and IO$_SETMODE changes them; IO$_SENSECHAR
+// and IO$_SETCHAR do the same for its permanent ones (termchars.go):
 //
 //	byte 0    device class (DC$_TERM, 66)
 //	byte 1    terminal type (TT$_VT100, ...)
@@ -71,7 +72,8 @@ import (
 // the page width in DevBufSize, bytes 4-7 in DevDepend, and the extended
 // characteristics in DevDepend2 — the fields DEFINE/DEVICE sets and SHOW
 // DEVICE shows, which are where VMS keeps them too (UCB$B_DEVTYPE,
-// UCB$W_DEVBUFSIZ, UCB$L_DEVDEPEND, UCB$L_DEVDEPND2).
+// UCB$W_DEVBUFSIZ, UCB$L_DEVDEPEND, UCB$L_DEVDEPND2). The permanent set
+// is the record's Permanent.
 //
 // # What the host terminal can't do
 //
@@ -590,9 +592,10 @@ func (env *Environment) terminalText(data []byte, p4 uint32) []byte {
 }
 
 // ttSenseMode is IO$_SENSEMODE (and IO$_SENSECHAR): the terminal's
-// characteristics (this file's opening comment has the layout) go to the
-// buffer at p1, 12 bytes if p2 is at least 12 and 8 otherwise. p1 of 0
-// returns nothing but still completes.
+// current characteristics (its permanent ones for IO$_SENSECHAR; this
+// file's opening comment has the layout) go to the buffer at p1, 12 bytes
+// if p2 is at least 12 and 8 otherwise. p1 of 0 returns nothing but still
+// completes.
 //
 // With IO$M_TYPEAHDCNT, p1 instead gets the type-ahead count: a word
 // holding how many characters are waiting to be read, then the first of
@@ -630,14 +633,18 @@ func ttSenseMode(env *Environment, req *ioRequest) (ioStatus, uint32) {
 
 		data = []byte{byte(n), byte(n >> 8), first, 0, 0, 0, 0, 0}
 	} else {
-		width := d.DevBufSize
+		c := currentChars(d)
+		if req.function == ioSenseChar {
+			c = permanentChars(d)
+		}
+
 		data = []byte{
-			byte(d.DevClass), byte(d.DevType), byte(width), byte(width >> 8),
-			byte(d.DevDepend), byte(d.DevDepend >> 8), byte(d.DevDepend >> 16), byte(d.DevDepend >> 24),
+			byte(d.DevClass), byte(c.Type), byte(c.BufSize), byte(c.BufSize >> 8),
+			byte(c.Depend), byte(c.Depend >> 8), byte(c.Depend >> 16), byte(c.Depend >> 24),
 		}
 
 		if req.p[1] >= 12 {
-			data = append(data, byte(d.DevDepend2), byte(d.DevDepend2>>8), byte(d.DevDepend2>>16), byte(d.DevDepend2>>24))
+			data = append(data, byte(c.Depend2), byte(c.Depend2>>8), byte(c.Depend2>>16), byte(c.Depend2>>24))
 		}
 	}
 
@@ -661,12 +668,13 @@ func ttSenseMode(env *Environment, req *ioRequest) (ioStatus, uint32) {
 // returns them (12 bytes if p2 is at least 12, else 8). The device class
 // in byte 0 can't be changed and is ignored. p1 of 0 changes nothing.
 //
-// IO$_SETCHAR sets the terminal's permanent characteristics, which needs
-// LOG_IO or PHY_IO, from every access mode (the phase 94 probe's cases 278
-// to 283); IO$_SETMODE, the current ones, needs nothing. The privilege is
-// checked before the request is queued, so a refusal is $QIO's R0,
-// SS$_NOPRIV, with the IOSB untouched, as VMS 7.1 gave it. govax keeps one
-// set of characteristics, so both functions change the same ones.
+// IO$_SETCHAR sets the terminal's permanent characteristics, and its
+// current ones with them (unconfirmed: the I/O User's Reference Manual's
+// "set characteristics" sets both), which needs LOG_IO or PHY_IO, from
+// every access mode (the phase 94 probe's cases 278 to 283); IO$_SETMODE,
+// the current ones alone, needs nothing. The privilege is checked before
+// the request is queued, so a refusal is $QIO's R0, SS$_NOPRIV, with the
+// IOSB untouched, as VMS 7.1 gave it.
 //
 // With a modifier, p1 means something else. IO$M_CTRLCAST and
 // IO$M_CTRLYAST enable a CTRL/C or CTRL/Y AST (ttAttentionAST); other
@@ -705,29 +713,42 @@ func ttSetMode(env *Environment, req *ioRequest) (ioStatus, uint32) {
 		return ioStatus{}, ssAccVio
 	}
 
-	setTerminalCharacteristics(req.channel.Device, data)
+	d := req.channel.Device
+
+	if req.function == ioSetChar {
+		setPermanentChars(d, charsFrom(permanentChars(d), data))
+	}
+
+	keepPermanent(d)
+	setCurrentChars(d, charsFrom(currentChars(d), data))
 
 	return ioStatus{status: ssNormal}, 0
 }
 
-// ioSetChar is IO$_SETCHAR's function code.
-var ioSetChar = ioCode("IO$_SETCHAR")
+// IO$_SETCHAR's and IO$_SENSECHAR's function codes.
+var (
+	ioSetChar   = ioCode("IO$_SETCHAR")
+	ioSenseChar = ioCode("IO$_SENSECHAR")
+)
 
-// setTerminalCharacteristics stores data, a characteristics buffer in
-// IO$_SENSEMODE's layout of 8 or 12 bytes (this file's opening comment),
-// in the terminal's device record. Byte 0, the device class, is ignored.
-func setTerminalCharacteristics(d *iodev.Device, data []byte) {
+// charsFrom is set c with data laid over it: data is a characteristics
+// buffer in IO$_SENSEMODE's layout of 8 or 12 bytes (this file's opening
+// comment), whose byte 0, the device class, is ignored; the 8-byte form
+// leaves c's TT2$M_ bits as they are.
+func charsFrom(c iodev.TerminalChars, data []byte) iodev.TerminalChars {
 	long := func(i int) uint32 {
 		return uint32(data[i]) | uint32(data[i+1])<<8 | uint32(data[i+2])<<16 | uint32(data[i+3])<<24
 	}
 
-	d.DevType = uint32(data[1])
-	d.DevBufSize = uint32(data[2]) | uint32(data[3])<<8
-	d.DevDepend = long(4)
+	c.Type = uint32(data[1])
+	c.BufSize = uint32(data[2]) | uint32(data[3])<<8
+	c.Depend = long(4)
 
 	if len(data) >= 12 {
-		d.DevDepend2 = long(8)
+		c.Depend2 = long(8)
 	}
+
+	return c
 }
 
 // ttAttentionAST is IO$_SETMODE with IO$M_CTRLCAST or IO$M_CTRLYAST:

@@ -955,7 +955,8 @@ The answers:
   each identity (`priv94dcl_test.go`'s `replayPriv94DCL`, for subtask 7's
   sections too), and `TestSetTerminal` the qualifiers. HELP SET TERMINAL
   has every qualifier. Choices, unconfirmed: govax keeps one set of
-  characteristics, so a permanent change is a current one too, and a
+  characteristics, so a permanent change is a current one too *(Resolved
+  in Phase 150: a terminal keeps a permanent set apart.)*, and a
   refused `/PERMANENT` changes nothing (whether VMS's SETMODE went first
   isn't in the logs); SET's NOTSET is a warning of SET's facility with a
   number of govax's (`setNotSet`); a device that isn't a terminal is

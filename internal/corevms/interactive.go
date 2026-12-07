@@ -189,7 +189,9 @@ func (sys *System) InteractiveCount() int {
 func (sys *System) Units() []string { return append([]string(nil), sys.logins.units...) }
 
 // idleUnit gives unit's device record an idle unit's values, making it if
-// the table hasn't one.
+// the table hasn't one. Its characteristics are its permanent set, where
+// that has been changed (termchars.go), and otherwise an idle unit's,
+// which become its permanent set.
 func (sys *System) idleUnit(unit string) {
 	if sys.Devices == nil {
 		return
@@ -200,6 +202,13 @@ func (sys *System) idleUnit(unit string) {
 		DevDepend: idleUnitDevDepend, DevDepend2: idleUnitDevDepend2, OwnUIC: idleUnitOwnUIC,
 	})
 	d.PID = 0
+
+	if d.Permanent.Changed {
+		restorePermanent(d)
+	} else {
+		d.Permanent = iodev.TerminalChars{}
+		keepPermanent(d)
+	}
 }
 
 // freeUnit is the lowest unit with no Terminal that isn't the console's.
@@ -354,10 +363,11 @@ func (sys *System) startSession(line Line, l *Login, class JobClass, unit string
 	t := NewTerminalOn(unit, line)
 	sys.AddTerminal(t)
 
-	// The unit takes the line's characteristics.
+	// The unit takes the line's characteristics, or its changed
+	// permanent ones (termchars.go).
 	if rec := t.record(); rec != nil {
 		columns, rows := t.lineSize()
-		defaultChars(rec, columns, rows)
+		loginChars(rec, columns, rows)
 		rec.DevChar = drivenDevChar
 
 		// A line whose far end has no terminal (an SSH session with no
@@ -472,8 +482,9 @@ func (sys *System) consoleSession(env *Environment) bool {
 
 // removeTerminal takes t out of the System's table, and gives its unit's
 // record an idle unit's values again. The console's record, STARTUP.COM's,
-// keeps its values, and only loses its owner: no process, and SYSTEM's
-// UIC again.
+// keeps its values but its characteristics, which return to its permanent
+// set (termchars.go), and loses its owner: no process, and SYSTEM's UIC
+// again.
 func (sys *System) removeTerminal(t *Terminal) {
 	if sys.terminals[t.device] != t {
 		return
@@ -490,6 +501,7 @@ func (sys *System) removeTerminal(t *Terminal) {
 	if rec := t.record(); rec != nil {
 		rec.PID = 0
 		rec.OwnUIC = idleUnitOwnUIC
+		restorePermanent(rec)
 	}
 }
 

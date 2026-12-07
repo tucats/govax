@@ -163,6 +163,25 @@ type Device struct {
 	// deallocate the device, and image rundown deallocates user-mode
 	// allocations. Meaningful only while Allocated().
 	AllocMode uint32
+
+	// Permanent is a terminal's permanent characteristics, which VMS
+	// keeps in the UCB apart from the current ones (DevType, DevBufSize,
+	// DevDepend, DevDepend2 above): the set IO$_SETCHAR and SET
+	// TERMINAL/PERMANENT change, and a terminal returns to when its
+	// session ends. internal/corevms's termchars.go keeps it.
+	Permanent TerminalChars
+}
+
+// TerminalChars is a terminal's set of characteristics, laid out as the
+// device record's own: the terminal type, the page width, the TT$M_ bits
+// with the page length in the high byte, and the TT2$M_ bits.
+type TerminalChars struct {
+	Type, BufSize, Depend, Depend2 uint32
+
+	// Kept says the set has been taken from the current one: until then
+	// the permanent characteristics are the current ones. Changed says
+	// IO$_SETCHAR or SET TERMINAL/PERMANENT has set them since.
+	Kept, Changed bool
 }
 
 // devAllocated is DEV$M_ALL, the DEVCHAR bit VMS sets on an allocated

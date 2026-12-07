@@ -142,9 +142,12 @@ $!
 $! The console terminal, under the name TT translates to: TTA0 in
 $! single-user govax, OPA0 in a multiuser system.
 $! (201588743 is 0C040007 hex: REC, CCL, TRM, AVL, IDV, ODV, a terminal's
-$! DEVCHAR; 65540 is [1,4], SYSTEM's UIC, the owner VMS 7.1 showed TTA0:.)
+$! DEVCHAR; 65540 is [1,4], SYSTEM's UIC, the owner VMS 7.1 showed TTA0:.
+$! 402690992 and 2030047232 are DEVDEPEND and DEVDEPEND2: a VT100's
+$! characteristics with 24 lines, as a new terminal has them.)
 $ console_device = f$trnlnm("TT") - "_" - ":"
-$ define/device 'console_device'/devclass=term/devtype=vt100/devbufsiz=80/devchar=201588743/ownuic=65540
+$ define/device 'console_device'/devclass=term/devtype=vt100/devbufsiz=80/devchar=201588743/ownuic=65540 -
+	/devdepend=402690992/devdepend2=2030047232
 $ delete/symbol console_device
 $!
 $! The null device: writes are discarded and reads are at end of file.

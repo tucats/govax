@@ -1547,15 +1547,18 @@
 
       /[NO]PERMANENT
 
-   Changes the terminal's permanent characteristics, those it has when a
-   process logs in on it, as well as its current ones.  This needs
-   LOG_IO or PHY_IO; without one, the command changes nothing and says
+   Changes the terminal's permanent characteristics as well as its
+   current ones: the qualifiers change each set, the rest of each left as
+   it is.  A terminal keeps its permanent characteristics across
+   sessions, and returns to them when a session ends; the next session
+   on it starts from them, its type and size those of the user's own
+   terminal.  SHOW TERMINAL/PERMANENT shows them.  This needs LOG_IO or
+   PHY_IO; without one, the command changes nothing and says
 
      %SET-W-NOTSET, error modifying TTA0:
      -SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
 
-   govax keeps one set of characteristics for a terminal, so the
-   permanent and current ones are the same.
+   The permanent characteristics last until govax stops.
 
 /PRINTER_PORT
 

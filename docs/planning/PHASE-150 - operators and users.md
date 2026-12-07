@@ -3,7 +3,8 @@
 **Status:** in progress. The survey (subtask 1) done and reviewed
 2026-12-06; the probe (subtask 2), the broadcast path (subtask 3),
 REPLY's messages (subtask 4), OPCOM per terminal with REQUEST
-(subtask 5), and SET LOGINS (subtask 6) done 2026-12-06.
+(subtask 5), SET LOGINS (subtask 6), and SHOW TERMINAL with permanent
+characteristics (subtask 7) done 2026-12-06.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -780,7 +781,7 @@ The author's answers:
 7. **SHOW TERMINAL and permanent characteristics** (D.10, D.15): the two
    sets in the device record, IO$_SETCHAR and IO$_SENSECHAR, SET
    TERMINAL/PERMANENT, the return to the permanent set at a session's
-   end, and SHOW TERMINAL with `/BRIEF` and `/PERMANENT`.
+   end, and SHOW TERMINAL with `/BRIEF` and `/PERMANENT`. (done 2026-12-06)
 8. **Ctrl/T's status line** (D.11).
 9. **Notices as broadcasts** (D.12): SUBMIT/NOTIFY, SPAWN/NOTIFY, the
    shutdown notice.
@@ -866,10 +867,9 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 6 are done (2026-12-06), and the author has answered every
+Subtasks 1 to 7 are done (2026-12-06), and the author has answered every
 question: the operator log file and permanent terminal characteristics
-are in the phase (D.7, D.15). Next: subtask 7, SHOW TERMINAL and
-permanent characteristics.
+are in the phase (D.7, D.15). Next: subtask 8, Ctrl/T's status line.
 
 ## Progress log
 
@@ -1031,3 +1031,32 @@ permanent characteristics.
   `multitest/limits_test.go` (TestSetLogins: the forms, NOOPER, $STATUS,
   IJOBLIM, LOGDISABL, EXQUOTA, OPER's exemption; IJOBLIM's defaults
   updated).
+- **2026-12-06** — Subtask 7 done: SHOW TERMINAL and permanent
+  characteristics. The device record keeps a second set, `Permanent`
+  (`iodev.TerminalChars`), taken from the current one before that first
+  changes (`corevms/termchars.go`'s `keepPermanent`). IO$_SETCHAR sets
+  both sets, IO$_SENSECHAR reads the permanent one; SET
+  TERMINAL/PERMANENT changes the qualifiers' characteristics in each set
+  from its own values, so a session's type and size stay. A session's end
+  returns its unit (and the console) to the permanent set; a login on a
+  unit whose permanent set was changed starts from it, a VT100's type,
+  display bits, and the line's size laid over it (`loginChars`), and
+  otherwise from the driven defaults. SHOW TERMINAL (`dclcmd/
+  showterminal.go`) shows the current or, with LOG_IO or PHY_IO,
+  `/PERMANENT` set, in VMS 7.1's layout, `/BRIEF`'s twelve, `/OUTPUT`;
+  another user's terminal without speeds or size; a disk IVDEVNAM, no
+  device NOSUCHDEV. The single-user console's STARTUP.COM record gains a
+  new driven terminal's DEVDEPEND and DEVDEPEND2, so that SHOW TERMINAL
+  and F$GETDVI describe a VT100 of 24 lines rather than a record of
+  zeros. Three TT2$ bits and TT$_VT300_SERIES are only in vmsdef's
+  library symbols, which the command reads too. HELP SHOW TERMINAL is
+  new, HELP SET TERMINAL/PERMANENT and VAX-VMS-INTERNALS.md say what the
+  two sets are. Tests: `dclcmd/showterminal_test.go` (the formatter held
+  character for character to the probe's T01, T02, T04 and tt143's H02;
+  owners; type names), `corevms/qio_test.go` (SETMODE, SETCHAR,
+  SENSECHAR, the session's end; the login's characteristics),
+  `multitest/showterminal_test.go` (a unit's permanent set across two
+  sessions, NOPRIV, another user's terminal, an idle unit, NLA0:).
+  Subtask 6's commit also fixed `sshline`'s TestRunHostProgram, which
+  hung under load: one read could bring both of its first two lines,
+  and `readUntil` keeps nothing past what it waits for.

@@ -390,6 +390,9 @@ grammar console
         ! BROADCAST (docs/planning/PHASE-150 - operators and users.md,
         ! Decision 5): the broadcast classes disabled at the terminal.
         keyword         broadcast       /syntax=show_broadcast
+        ! TERMINAL (Phase 150, Decision 10): a terminal's
+        ! characteristics, current or permanent.
+        keyword         terminal        /syntax=show_terminal
                 
 
     ! SHOW (docs/PHASE-42.md): the console's keywords. The machine's
@@ -418,6 +421,17 @@ grammar console
         syntax          show_radix
         syntax          show_debug
         syntax          show_broadcast
+        ! SHOW TERMINAL [device] [/BRIEF | /FULL] [/PERMANENT] [/OUTPUT]:
+        ! internal/dclcmd/showterminal.go.
+        syntax          show_terminal
+            parameter   device              -
+                        /type=$string
+            qualifier   brief
+            qualifier   full
+            qualifier   permanent
+            qualifier   output              -
+                        /type=$string/default=""
+            disallow    brief and full
         syntax          show_version
         syntax          show_share
 
