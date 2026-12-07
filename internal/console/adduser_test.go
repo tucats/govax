@@ -74,6 +74,7 @@ func TestAddUser(t *testing.T) {
 		"%UAF-I-ADDMSG, user record successfully added",
 		"Added SMITH, [200,1], at home in DUA1:[SMITH].",
 		"govax --user smith",
+		"Its password is pre-expired: the first login asks for a new one.",
 		"SMITH.DIR;1          [SMITH]                          (RWE,RWE,,)",
 		"LOGIN.COM;1          [SMITH]                          (RWED,RWED,,)",
 	} {
@@ -97,8 +98,8 @@ func TestAddUser(t *testing.T) {
 		t.Fatalf("SMITH's record: %+v", rec)
 	}
 
-	if ok, err := uaf.CheckPassword(rec.Password, "secret"); !ok || err != nil {
-		t.Errorf("SMITH's password: %v, %v", ok, err)
+	if ok, err := uaf.CheckPassword(rec.Password, "secret"); !ok || err != nil || !rec.PasswordPreExpired {
+		t.Errorf("SMITH's password: %v, %v, pre-expired %v", ok, err, rec.PasswordPreExpired)
 	}
 
 	// SMITH's own LOGIN.COM, a new version of the starter, still SMITH's.

@@ -102,6 +102,15 @@
    DISUSER flag set refuses login with %LOGIN-F-DISUSER.  A multiuser
    system's console account must be authorized SYSPRV or SETPRV.
 
+   A password's expiry applies at every interactive login, the
+   console's too.  Within five days of it the login warns.  Once it has
+   expired (or, with a lifetime, when it was pre-expired), the user
+   must choose a new one, under SET PASSWORD's rules, before the login
+   goes on; Ctrl/Y abandons the login.  With the DISFORCE_PWD_CHANGE
+   flag the login warns once instead and sets PWD_EXPIRED; with LOCKPWD
+   it ends.  An account that has expired (/EXPIRATION), or has the
+   PWD_EXPIRED flag, can't log in, nor run a batch job.
+
    At the login the account's DEVICE and DIRECTORY become SYS$LOGIN,
    SYS$LOGIN_DEVICE, SYS$SCRATCH, and the default directory, and in a
    session DCL runs SYS$SYLOGIN and then the account's LGICMD, or

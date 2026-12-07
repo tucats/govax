@@ -159,6 +159,7 @@ $ command = command + "/PRIVILEGES=(NOALL," + privileges + ")/DEFPRIVILEGES=(NOA
 $ command = command + "/FLAGS=NODISUSER"
 $ if owner .nes. "" then command = command + "/OWNER=""" + owner + """"
 $ if password .nes. "" then command = command + "/PASSWORD=""" + password + """"
+$ gave_password = password .nes. ""
 $ authorize 'command'
 $ status = $status
 $ if .not. status then goto done
@@ -223,6 +224,11 @@ $!
 $ write sys$output ""
 $ write sys$output "Added ", user, ", ", uic, ", at home in ", home, "."
 $ write sys$output "To log in as ", user, ", start govax with:  govax --user ", f$edit(user, "lowercase")
+$!
+$!  AUTHORIZE's /PASSWORD makes the password pre-expired, as VMS's does:
+$!  the account's first login asks its user to choose a new one.
+$!
+$ if gave_password then write sys$output "Its password is pre-expired: the first login asks for a new one."
 $ status = 1
 $ goto done
 $!

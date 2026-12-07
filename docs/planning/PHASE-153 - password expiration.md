@@ -1,6 +1,6 @@
 # Phase 153 — Password expiration
 
-**Status:** planned 2026-12-07, from Phase 151's subtask 8; the plan
+**Status:** done 2026-12-07. Planned 2026-12-07, from Phase 151's subtask 8; the plan
 reviewed by the author the same day ("The review"). The survey (subtask
 1) done 2026-12-07, and its questions answered the same day ("The
 survey's review").
@@ -419,7 +419,8 @@ holds both; the second START is the run.
    unconfirmed). (done 2026-12-07)
 9. **Documents**: USERS-GUIDE.md (accounts, logging in, SET PASSWORD,
    the administrator's walkthrough and its AUTHORIZE `/PASSWORD`), HELP
-   for AUTHORIZE and SET PASSWORD, VAX-VMS-INTERNALS.md, PLAN.md.
+   for AUTHORIZE and SET PASSWORD, VAX-VMS-INTERNALS.md, PLAN.md. (done
+   2026-12-07)
 
 ## Hands-on checks by the author
 
@@ -441,11 +442,20 @@ expired account refused; SET PASSWORD's minimum and history.
 
 ## Where things stand
 
-The survey is done and reviewed; the probe (subtask 2), both rounds,
-the record (subtask 3), AUTHORIZE (subtask 4), SET PASSWORD's rules
-(subtask 5), the login (subtask 6), SSH and batch jobs (subtask 7), and
-the oracle and DEVIATIONS.md (subtask 8) are done (2026-12-07). Next:
-subtask 9, the documents.
+The phase is done (2026-12-07): every subtask, 1 to 9. Left for later:
+
+- The author's hands-on checks (above): over SSH from a real client and
+  at the console, a pre-expired account's first login and its forced
+  change, the warning before expiry, an expired account refused, and
+  SET PASSWORD's minimum and history. In particular Ctrl/Y at the
+  single-user console's forced change, which no automated test types:
+  the driven console's driver may echo its own `Interrupt` there before
+  govax's `*INTERRUPT*` (unverified; a session's echo is quiet).
+- DEVIATIONS.md's Phase 153 entry: the dictionary, and the choices the
+  probe left unconfirmed.
+- The out-of-scope items above, should they be wanted: generated and
+  secondary passwords, access times, `$GETUAI`/`$SETUAI`,
+  `/NEW_PASSWORD`.
 
 ## Progress log
 
@@ -629,3 +639,18 @@ subtask 9, the documents.
   place and pruning, version 1 records, the console, the unconfirmed
   choices, what isn't provided), and Phase 95's, 147's, and 151's items
   this phase did, marked resolved where they were written.
+- 2026-12-07: subtask 9, the documents. USERS-GUIDE.md: startup's
+  login step, the refusals, "Password and account expiration" in
+  Accounts and logging in (the rules, the warning, the forced change,
+  DISFORCE_PWD_CHANGE, LOCKPWD, batch jobs, the history and its logical
+  names), AUTHORIZE's flags, the walkthrough's pre-expired password,
+  ADDUSER's new line, SSH accounts, SET PASSWORD's minimum and messages,
+  and the differences list. The examples were run on govax (a scratch
+  authorization file under a throwaway profile, removed after).
+  ADDUSER.COM says its account's password is pre-expired
+  (`TestAddUser` holds it). HELP SET PASSWORD and HELP AUTHORIZE
+  (DCL's), and UAFHELP's `/FLAGS` (which said only DISUSER did
+  anything); the libraries regenerated. VAX-VMS-INTERNALS.md: 7.15's
+  record, "A password's life", the login's refusals, "An expired
+  password at login", 7.19's check, the differences, the file map.
+  PLAN.md: the index and a summary. Phase done.

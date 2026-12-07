@@ -125,8 +125,13 @@
    DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
    DISNEWMAIL, DISMAIL, GENPWD, PWD_EXPIRED, PWD2_EXPIRED, AUDIT,
    DISREPORT, DISRECONNECT, AUTOLOGIN, DISFORCE_PWD_CHANGE, CAPTIVE,
-   DISIMAGE, DISPWDDIC, and DISPWDHIS.  Only DISUSER does anything in
-   govax: it refuses the account's login.  The rest are kept and shown.
+   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, DISUSER refuses the
+   account's login; AUTOLOGIN refuses an SSH login; LOCKPWD keeps the
+   user from changing the password, and ends a login whose password has
+   expired; DISFORCE_PWD_CHANGE warns of an expired password at login
+   instead of asking for a new one, and sets PWD_EXPIRED, which refuses
+   every login until the password is changed; DISPWDHIS lets a password
+   from the history be chosen again.  The rest are kept and shown.
 
 /JTQUOTA
 
@@ -443,8 +448,13 @@
    DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
    DISNEWMAIL, DISMAIL, GENPWD, PWD_EXPIRED, PWD2_EXPIRED, AUDIT,
    DISREPORT, DISRECONNECT, AUTOLOGIN, DISFORCE_PWD_CHANGE, CAPTIVE,
-   DISIMAGE, DISPWDDIC, and DISPWDHIS.  Only DISUSER does anything in
-   govax: it refuses the account's login.  The rest are kept and shown.
+   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, DISUSER refuses the
+   account's login; AUTOLOGIN refuses an SSH login; LOCKPWD keeps the
+   user from changing the password, and ends a login whose password has
+   expired; DISFORCE_PWD_CHANGE warns of an expired password at login
+   instead of asking for a new one, and sets PWD_EXPIRED, which refuses
+   every login until the password is changed; DISPWDHIS lets a password
+   from the history be chosen again.  The rest are kept and shown.
 
 /JTQUOTA
 
@@ -724,8 +734,13 @@
    DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
    DISNEWMAIL, DISMAIL, GENPWD, PWD_EXPIRED, PWD2_EXPIRED, AUDIT,
    DISREPORT, DISRECONNECT, AUTOLOGIN, DISFORCE_PWD_CHANGE, CAPTIVE,
-   DISIMAGE, DISPWDDIC, and DISPWDHIS.  Only DISUSER does anything in
-   govax: it refuses the account's login.  The rest are kept and shown.
+   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, DISUSER refuses the
+   account's login; AUTOLOGIN refuses an SSH login; LOCKPWD keeps the
+   user from changing the password, and ends a login whose password has
+   expired; DISFORCE_PWD_CHANGE warns of an expired password at login
+   instead of asking for a new one, and sets PWD_EXPIRED, which refuses
+   every login until the password is changed; DISPWDHIS lets a password
+   from the history be chosen again.  The rest are kept and shown.
 
 /JTQUOTA
 
@@ -1099,8 +1114,13 @@
    DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
    DISNEWMAIL, DISMAIL, GENPWD, PWD_EXPIRED, PWD2_EXPIRED, AUDIT,
    DISREPORT, DISRECONNECT, AUTOLOGIN, DISFORCE_PWD_CHANGE, CAPTIVE,
-   DISIMAGE, DISPWDDIC, and DISPWDHIS.  Only DISUSER does anything in
-   govax: it refuses the account's login.  The rest are kept and shown.
+   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, DISUSER refuses the
+   account's login; AUTOLOGIN refuses an SSH login; LOCKPWD keeps the
+   user from changing the password, and ends a login whose password has
+   expired; DISFORCE_PWD_CHANGE warns of an expired password at login
+   instead of asking for a new one, and sets PWD_EXPIRED, which refuses
+   every login until the password is changed; DISPWDHIS lets a password
+   from the history be chosen again.  The rest are kept and shown.
 
 /JTQUOTA
 

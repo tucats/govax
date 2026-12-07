@@ -3327,7 +3327,9 @@ installed image's IMAGPRIV count at once.
 An account is a `uaf.Record` (`internal/uaf`, a leaf package): a
 username, owner, account name, UIC, device and directory, LGICMD, flags,
 the authorized and default privilege masks, priority, every AUTHORIZE
-quota, a password hash, and the last logins. The records and the rights
+quota, a password hash, the password's rules (lifetime, minimum,
+pre-expiry, history), the account's expiration, and the last logins. The
+records and the rights
 identifiers (each a `uaf.Identifier` with its holders, by UIC, as VMS's
 rights database keeps them) are a `uaf.File`, kept on the host as JSON
 (`~/.govax/sysuaf.json`, or `vax.authorization.file`). `uaf.Load` reads it
@@ -3337,14 +3339,36 @@ sessions sharing the file don't lose each other's changes. A password is an
 Argon2id hash in its PHC string (`uaf.HashPassword`, `CheckPassword`), of
 the password in capitals, since VMS's passwords ignore case.
 
+**A password's life** (`uaf/expiry.go`, `newpassword.go`). A password
+expires when its lifetime (`PasswordLifetime`, a VMS delta time) has
+passed since `PasswordChanged`, or at once when it is pre-expired, which
+AUTHORIZE's `/PASSWORD` makes it unless `/NOPWDEXPIRED` goes with it; a
+pre-expired password with no lifetime never expires, as VMS 7.1 showed.
+The account itself stops at `Expiration`. A new password the user
+chooses is held to two checks, which SET PASSWORD and the change a
+login forces share: `CheckPasswordForm` (the account's minimum, at most
+32, the characters) and `CheckPasswordReuse` (not the password in use,
+nor one in the history). VMS keeps the history list in a file of its
+own; govax keeps it in the record, which no program can tell, since no
+service reads either. Every entry of one account is a hash with the
+same salt, so one Argon2id hash of a proposed password checks the whole
+list, where a salt each would cost a hash an entry. `ChangePassword`
+installs a chosen password: its entry added, the one it replaces dated,
+the list held to `SYS$PASSWORD_HISTORY_LIMIT` and `_LIFETIME`
+(`Environment.PasswordHistoryLimits`, 60 and 365 days by default), the
+pre-expiry and the PWD_EXPIRED flag cleared. A password AUTHORIZE gives
+has no entry: VMS 7.1 let the user choose it again.
+
 The System holds the file (`corevms/authorization.go`): read again only
 when its size or time changes, or kept in memory when there is no file, as
 in the tests. `$CHECK_ACCESS`, `$CHKPRO`'s items, `F$IDENTIFIER`, and the
 logins read it there.
 
 **A login** is two steps. `System.BeginLogin` is LOGINOUT's check and
-bookkeeping: the record (`LoginRecord` refuses one missing, DISUSER, or
-with a CLI other than DCL, as `%LOGIN-F-...`), the identifiers its UIC
+bookkeeping: the record (`LoginRecord` refuses one missing, DISUSER,
+with a CLI other than DCL, expired, or flagged PWD_EXPIRED, as
+`%LOGIN-F-...`, with the line VMS shows a terminal user for the last
+two), the identifiers its UIC
 holds, the time, written back as the last interactive or non-interactive
 login, and a `Login` holding the record as it was before. Then
 `Environment.LogIn` makes the process the account's: username and process
@@ -3358,6 +3382,19 @@ account. Process 1 logs in once, after STARTUP.COM, as SYSTEM or the
 account `--user` names; `cmd/govax` checks the account before anything
 else runs. It asks for no password: whoever starts govax at the host may
 be any account, and a password guards only remote logins.
+
+**An expired password at login** (`dclshell/loginpassword.go`) is dealt
+with after the welcome and the last logins' lines, before the login
+procedures, as VMS's LOGINOUT does: within five days of expiry, a
+warning; once expired, the user chooses a new one, with no old one
+asked, each refusal asked again, and Ctrl/Y abandoning the login; with
+DISFORCE_PWD_CHANGE, a last warning and PWD_EXPIRED set instead; with
+LOCKPWD, the login ends. An abandoned login is taken back
+(`Environment.UndoLogin`): its time isn't left as the last login. In a
+session, DCL reads the passwords with a read that a Ctrl/Y ends
+(`readLoginSecret`), unlike its other reads, which a Ctrl/Y starts
+again. A batch job asks no password, so only `LoginRecord`'s refusals
+touch it.
 
 DCL's half is `dclshell`'s. `SetLoginDirectory` defines `SYS$LOGIN`,
 `SYS$LOGIN_DEVICE`, and `SYS$SCRATCH` in the job table at executive mode,
@@ -3733,7 +3770,9 @@ later one, so no connection waits forever.
 **The password check** (`corevms.CheckRemoteLogin`) reads the
 authorization file afresh for each try (its writes are whole-file
 renames). It refuses an account that is DISUSER, has no password, is
-AUTOLOGIN, or has a CLI other than DCL. When the listener starts and no
+AUTOLOGIN, has a CLI other than DCL, has expired, or is flagged
+PWD_EXPIRED; an expired password passes, to be changed at the session's
+terminal. When the listener starts and no
 account would pass (`RemoteLoginPossible`), it warns
 `%GOVAX-W-NOREMOTE`. Every path costs one Argon2id
 check: an unknown or refused account is checked against a decoy hash,
@@ -4009,9 +4048,10 @@ on the paused image once the command that ran it has stopped.
   own; there is no CLI image in P1, and LOGINOUT is a name, not an image.
 - **At most 255 processes**, and the PID's layout is govax's choice in
   VMS 7's form (7.2).
-- **Accounts without the rest of LOGINOUT** (7.15, 7.17): no password
-  lifetimes, access times, or login failure counts in the UAF, and of
-  the flags only DISUSER and AUTOLOGIN do anything. The privilege checks are VMS 7.1's (7.14), but
+- **Accounts without the rest of LOGINOUT** (7.15, 7.17): no access
+  times, login failure counts, generated or secondary passwords, or
+  password dictionary; the history list in the record, not a file of
+  its own. The privilege checks are VMS 7.1's (7.14), but
   `$SETIME`, `$MOUNT`, `$DISMOU`, and the rights and UAF services aren't
   there to make theirs; the known file list lasts for the session, and of
   INSTALL's attributes only the privileges do anything.
@@ -7042,7 +7082,7 @@ doesn't cover.
 | `corevms/mailbox.go`, `lck/`, `corevms/enq.go` | mailboxes and the lock manager |
 | `corevms/creprc.go`, `corevms/startup.go`, `corevms/delete.go`, `corevms/termmsg.go` | a process made, started, and deleted |
 | `corevms/spawn.go`, `corevms/cliprocess.go` | subprocesses, and processes that run DCL |
-| `uaf/`, `corevms/authorization.go`, `corevms/login.go`, `dclshell/dcllogin.go`, `dclshell/dclloginproc.go` | accounts, the authorization file, and a login, with its home and login procedures |
+| `uaf/`, `corevms/authorization.go`, `corevms/login.go`, `dclshell/dcllogin.go`, `dclshell/dclloginproc.go`, `dclshell/loginpassword.go` | accounts, the authorization file, and a login, with its home, its password's expiry, and login procedures |
 | `authorize/`, `dclshell/authorize.go` | AUTHORIZE |
 | `jobqueue/`, `corevms/queues.go`, `corevms/queueops.go`, `corevms/jobops.go`, `security/queue.go` | the queue database, the queue manager, and queue protection |
 | `corevms/batch.go`, `corevms/sndjbc.go`, `corevms/getqui.go`, `dclshell/dclbatch.go`, `dclshell/dclsync.go` | batch jobs started and ended, `$SNDJBC`, `$GETQUI`, DCL in a batch job, SYNCHRONIZE |

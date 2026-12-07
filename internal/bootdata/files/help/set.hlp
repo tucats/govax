@@ -673,19 +673,31 @@
 
      %SET-I-PWDNOTVER, new password verification error; please try again
 
-   A password is 8 to 32 letters, digits, dollar signs ($), and
-   underscores (_).  Case doesn't matter, and blanks typed in it are
-   dropped: "my pass 1" is MYPASS1.  The new password must differ from
-   the old one.  All three are asked for before any is checked: the new
-   password first, then the old one.  When the password is changed,
-   nothing is shown; otherwise it stays as it was, and SET PASSWORD
-   shows why:
+   A password is letters, digits, dollar signs ($), and underscores
+   (_): at least the account's minimum (AUTHORIZE's /PWDMINIMUM, 6 for
+   a new account and 8 for SYSTEM), and at most 32.  Case doesn't
+   matter, and blanks typed in it are dropped: "my pass 1" is MYPASS1.
+   The new password must differ from the old one, and from the
+   passwords you chose before (the account's password history, unless
+   its DISPWDHIS flag is set).  All three are asked for before any is
+   checked: the new password first, then the old one.  When the
+   password is changed, nothing is shown, and a password that had
+   expired, or was pre-expired, is good again; otherwise it stays as it
+   was, and SET PASSWORD shows why:
 
-     %SET-F-INVPWDLEN, password length must be between 8 and 32 characters; password not changed
+     %SET-F-INVPWDLEN, password length must be between 6 and 32 characters; password not changed
      %SET-F-PWDSYNTAX, illegal password syntax; password not changed
      %SET-F-PWDNOTVAL, old password validation error; password not changed
-     %SET-F-PWDNOTDIF, new password must be different from current password; password not changed
+     %SET-F-PWDNOTDIF, new password must be different from current password
+     %SYSTEM-F-PWDINHIS, password found in history list; please choose a new password
      %SET-F-PWDLOCKED, password was locked to prevent change
+
+   INVPWDLEN names the account's own minimum.  The history keeps the
+   passwords replaced in the last 365 days, at most 60; the system
+   logical names SYS$PASSWORD_HISTORY_LIFETIME (days) and
+   SYS$PASSWORD_HISTORY_LIMIT (passwords), defined at executive mode,
+   change these.  A password AUTHORIZE gave is not kept in it.  govax
+   has no password dictionary.
 
    An account whose authorization record has the LOCKPWD flag
    (AUTHORIZE's MODIFY/FLAGS=LOCKPWD) can't change its password; its

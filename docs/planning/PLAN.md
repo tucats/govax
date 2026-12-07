@@ -202,7 +202,7 @@ questions, and a progress log extended as that phase is worked.
 | 150 | [PHASE-150 - operators and users](PHASE-150%20-%20operators%20and%20users.md) | Operators and users: `$BRKTHRU` to each terminal, REPLY, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, SHOW USERS/FULL, Ctrl/T — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-07 |
 | 151 | [PHASE-151 - multiuser close-out](PHASE-151%20-%20multiuser%20close-out.md) | The multiuser milestone and close-out: the milestone test, the VMS probe round, load, the documents — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; begun 2026-12-07 |
 | 152 | [PHASE-152 - one footing](PHASE-152%20-%20one%20footing.md) | One footing for both modes: the single-user console's terminal on govax's driver and `ttline`, as the multiuser console's, readline removed (Phase 141's question 7, decided at Phase 151's subtask 8) — planned and reviewed 2026-12-07; done 2026-12-07 |
-| 153 | [PHASE-153 - password expiration](PHASE-153%20-%20password%20expiration.md) | Password and account expiration as on VMS: AUTHORIZE's `/PWDLIFETIME`, `/PWDMINIMUM`, `/PWDEXPIRED`, `/EXPIRATION`; the login's warnings and forced change, at the console and over SSH; SET PASSWORD's rules; a probe — planned and reviewed 2026-12-07; survey done 2026-12-07 |
+| 153 | [PHASE-153 - password expiration](PHASE-153%20-%20password%20expiration.md) | Password and account expiration as on VMS: AUTHORIZE's `/PWDLIFETIME`, `/PWDMINIMUM`, `/PWDEXPIRED`, `/EXPIRATION`; the login's warnings and forced change, at the console and over SSH; SET PASSWORD's rules; a probe — planned and reviewed 2026-12-07; done 2026-12-07 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2135,3 +2135,40 @@ USERS-GUIDE.md (Control keys, Ctrl/T, Line editing, the histories, SET
 TERMINAL), HELP KEYS and HELP SET, VAX-VMS-INTERNALS.md (8.5, 8.8, 8.9),
 and DEVIATIONS.md's key entries describe it. What it left is its doc's
 "Where things stand".
+
+## Password expiration (Phase 153)
+
+Phase 153 (planned, reviewed, and done 2026-12-07) added VMS's password
+and account expiration, by the author's decision at Phase 151's subtask
+8, now that passwords guard SSH logins. Its doc,
+[PHASE-153 - password expiration](PHASE-153%20-%20password%20expiration.md),
+has the survey, the decisions (D.1 to D.8), the probe's two rounds on
+VMS 7.1 (`testdata/pwd153`), and the log.
+
+- **The record** (`internal/uaf`, file version 2): a password's lifetime,
+  minimum, and pre-expiry, the account's expiration, and the password
+  history, one salt for each account so that one hash checks the list.
+  A version 1 record never expires. A new file's DEFAULT has VMS's 90
+  days, minimum 6, pre-expired; SYSTEM has minimum 8 only.
+- **AUTHORIZE** takes `/PWDLIFETIME`, `/PWDMINIMUM`, `/[NO]PWDEXPIRED`,
+  and `/[NO]EXPIRATION`; `/PASSWORD` pre-expires, clears PWD_EXPIRED,
+  and enters no history; PWDLESSMIN; the full report's fields, which the
+  uaf95 oracle now compares whole.
+- **SET PASSWORD** holds a new password to the account's minimum and its
+  history (DISPWDHIS), with VMS's messages; the change a login forces
+  shares the rules.
+- **The login**, at the console (both modes) and in a session: an
+  expired account and PWD_EXPIRED refused, with VMS's lines; the five
+  days' warning; the forced change, Ctrl/Y abandoning the login
+  unrecorded; DISFORCE_PWD_CHANGE's last warning; LOCKPWD's end. SSH
+  lets an expired password in to be changed at the terminal; a batch
+  job is refused only for an expired account or PWD_EXPIRED.
+- **Tests**: `uaf`'s, `authorize`'s, multitest's `expiry_test.go` and
+  `TestPwd153Oracle` (both rounds' 21 login cases, held to VMS's bytes),
+  sshline's `TestSSHExpiredPassword`, cmd/govax's
+  `TestRun_expiredPassword`.
+
+USERS-GUIDE.md (Accounts and logging in, SSH accounts, SET PASSWORD),
+HELP AUTHORIZE, HELP SET PASSWORD, UAFHELP, VAX-VMS-INTERNALS.md (7.15,
+7.19), and DEVIATIONS.md's Phase 153 entry describe it. What it left is
+its doc's "Where things stand".

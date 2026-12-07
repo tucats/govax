@@ -432,7 +432,10 @@ Each time govax starts, it performs these steps:
    doesn't ask for the account's password, even if it has one. The
    account's home directory becomes `SYS$LOGIN` and the
    default directory. At a terminal, govax reports when the account
-   last logged in.
+   last logged in. In a session, if the account's password has expired,
+   you must choose a new one before the login continues (see "Password
+   and account expiration" in [Accounts and logging
+   in](#accounts-and-logging-in)).
 8. In a session (but not for a one-shot command), runs the login
    procedures: first `SYS$SYLOGIN`, then the account's login procedure,
    which is `SYS$LOGIN:LOGIN.COM` unless the account names a different
@@ -1118,7 +1121,12 @@ can't log in over SSH:
 - an account with no password;
 - an account flagged DISUSER;
 - an account flagged AUTOLOGIN;
-- an account whose CLI is not DCL.
+- an account whose CLI is not DCL;
+- an account that has expired, or that is flagged PWD_EXPIRED (see
+  "Password and account expiration" in [Accounts and logging in](#accounts-and-logging-in)).
+
+A user whose password has expired can log in with it, and then must
+choose a new one at the session's terminal before the login continues.
 
 When no account can log in over SSH, govax says so as it starts
 (`%GOVAX-W-NOREMOTE`; see [A multiuser system](#a-multiuser-system)).
@@ -2263,8 +2271,12 @@ the directory in which govax started.
 
 If the account is flagged DISUSER, or if it is not in the authorization
 file, govax stops before running anything (`%LOGIN-F-DISUSER, account
-is disabled`) and exits with status 1. The one-shot subcommands log in
-the same way, so `govax --user smith run PROG` runs a program as SMITH.
+is disabled`) and exits with status 1. govax also stops, with the
+message that VMS gives, for an account that has expired (`Your account
+has expired; contact your system manager`) and for one whose user
+ignored the last warning about an expired password (`Your password has
+expired; contact your system manager`; see **Password and account
+expiration**, below). The one-shot subcommands log in the same way, so `govax --user smith run PROG` runs a program as SMITH.
 
 **Passwords.** govax never asks for a password when you start it:
 whoever runs govax at the host can log in to any account, with or
@@ -2275,6 +2287,90 @@ between them with `--user`. A password matters only for logging in
 over SSH to a multiuser system, which an account without one can't do
 (see [Accounts for SSH users](#accounts-for-ssh-users)). Passwords are
 stored only as Argon2id hashes and, as on VMS, are not case-sensitive.
+A password's expiration still applies at the console: a login there
+asks for a new password when the account's password has expired, even
+though it didn't ask for the old one.
+
+**Password and account expiration.** As on VMS, a password can expire,
+and so can an account. AUTHORIZE sets the rules for each account:
+
+- `/PWDLIFETIME` is how long a password lasts after it is changed: 90
+  days for a new account (DEFAULT's), and none for SYSTEM.
+- `/PWDEXPIRED` makes the password **pre-expired**: it is good for one
+  login, at which the user must choose a new one. A password that
+  AUTHORIZE sets with `/PASSWORD` is pre-expired unless you also
+  specify `/NOPWDEXPIRED`, so that only the account's user knows the
+  password they use. A pre-expired password expires only if the account
+  also has a lifetime.
+- `/PWDMINIMUM` is the shortest password that the user can choose: 6
+  for a new account, 8 for SYSTEM.
+- `/EXPIRATION` is when the account itself stops working.
+
+At an interactive login, at the console or in a session, after the
+welcome and the last logins' lines:
+
+- Within five days of the password's expiration, govax warns at each
+  login:
+
+  ```text
+  WARNING - Your password expires on Saturday, 12-DEC-2026 03:18
+  ```
+
+- When the password has expired, the user must choose a new one before
+  the login continues. No old password is asked for. The new password
+  must meet SET PASSWORD's rules (see [SET PASSWORD](#set-password)),
+  and each refusal asks again:
+
+  ```text
+  Your password has expired; you must set a new password to log in
+
+
+  New password:
+  Verification:
+  Password length must be between 6 and 32 characters; password not changed
+  Please try again or press <CTRL/Y> to abort login
+
+
+  New password:
+  Verification:
+
+  $
+  ```
+
+  Ctrl/Y abandons the login, which then changes nothing: the password
+  stays expired, and the login isn't recorded as the last one. At the
+  console, govax then exits with status 1. A one-shot command
+  (`govax "command"`) skips the change and the warning, as it skips
+  the login procedures.
+- An account flagged DISFORCE_PWD_CHANGE isn't made to change an
+  expired password. Instead, the login warns once (`WARNING - Your
+  password has expired; update immediately with SET PASSWORD!`) and
+  continues, and the account is flagged PWD_EXPIRED. Until the user
+  changes the password, every later login is refused. AUTHORIZE's
+  `/PASSWORD` clears the flag.
+- An account flagged LOCKPWD can't change its password, so an expired
+  one ends the login: `Your password has expired; contact your system
+  manager`.
+
+An expired account, and an account flagged PWD_EXPIRED, can't log in
+at all, over SSH or in a batch job either. A batch job is not asked for
+a password, so an expired password doesn't stop one.
+
+SET PASSWORD, and the change at login, refuse a password that the user
+chose before, from the account's **password history**. The history
+keeps the passwords that the user replaced in the last 365 days, at
+most 60 of them. Passwords that AUTHORIZE gave are not kept. To change
+these limits, define `SYS$PASSWORD_HISTORY_LIFETIME` (days, 1 to 28000)
+or `SYS$PASSWORD_HISTORY_LIMIT` (passwords, 1 to 2000) in the system
+table at executive mode, for example in SYSTARTUP_VMS.COM:
+
+```text
+$ DEFINE/SYSTEM/EXECUTIVE_MODE SYS$PASSWORD_HISTORY_LIMIT 100
+```
+
+An account flagged DISPWDHIS has no history check. Unlike VMS, govax
+has no password dictionary, so it doesn't refuse a password for being
+a word, and it doesn't generate passwords (`/GENERATE_PASSWORD`).
 
 **The login procedures.** In a session, after the login, DCL runs
 `SYS$SYLOGIN` and then the account's login procedure. STARTUP.COM
@@ -2302,10 +2398,13 @@ a system-group UIC, or a process with SYSPRV. AUTHORIZE keeps a
 password's lifetime and minimum length and an account's expiration
 date (`/PWDLIFETIME`, `/PWDMINIMUM`, `/EXPIRATION`). A password that
 `/PASSWORD` sets is pre-expired unless you also specify
-`/NOPWDEXPIRED`. govax doesn't keep access times, so `/ACCESS` and
-`/PRIMEDAYS` are not accepted. Of the login flags, only DISUSER
-and AUTOLOGIN have an effect. An account flagged AUTOLOGIN can't log in
-over SSH (see [Accounts for SSH users](#accounts-for-ssh-users)).
+`/NOPWDEXPIRED` (see **Password and account expiration**, above).
+govax doesn't keep
+access times, so `/ACCESS` and `/PRIMEDAYS` are not accepted. The login
+flags that have an effect are DISUSER, AUTOLOGIN, LOCKPWD,
+DISFORCE_PWD_CHANGE, PWD_EXPIRED, and DISPWDHIS. An account flagged
+AUTOLOGIN can't log in over SSH (see [Accounts for SSH
+users](#accounts-for-ssh-users)).
 
 ```text
 $ AUTHORIZE ADD SMITH/UIC=[200,1]/DEVICE=DUA1:/DIRECTORY=[SMITH] -
@@ -2316,7 +2415,9 @@ $ AUTHORIZE ADD SMITH/UIC=[200,1]/DEVICE=DUA1:/DIRECTORY=[SMITH] -
 ```
 
 A new account is copied from DEFAULT, which is flagged DISUSER, so you
-must specify `/FLAGS=NODISUSER` before the account can log in.
+must specify `/FLAGS=NODISUSER` before the account can log in. SMITH's
+password is pre-expired, so SMITH chooses a new one at the first login.
+Add `/NOPWDEXPIRED` to give a password that the user keeps.
 AUTHORIZE adds the privileges you name to those of DEFAULT, so specify
 `NOALL` first to grant exactly the privileges listed. AUTHORIZE doesn't
 create the home directory.
@@ -2354,6 +2455,7 @@ Which [1]:
 
 Added SMITH, [200,1], at home in DUA1:[SMITH].
 To log in as SMITH, start govax with:  govax --user smith
+Its password is pre-expired: the first login asks for a new one.
 ```
 
 When you are logged in as SMITH, you can read the files on the system
@@ -4867,15 +4969,23 @@ at any prompt leaves the password unchanged. When the verification
 differs from the new password, the command displays
 `%SET-I-PWDNOTVER` and asks for the verification again.
 
-A password has 8 to 32 characters: letters, digits, dollar signs, and
-underscores. Case does not matter, and govax drops any blanks that you
-type in it. The new password must be different from the old one. The
-command asks for all three passwords before it checks any, as VMS does.
-When the password is changed, it displays nothing. Otherwise it leaves
-the password unchanged and displays why, with `; password not changed`
-at the end of the message: `%SET-F-INVPWDLEN` for a password that is too
-short or too long, `%SET-F-PWDSYNTAX` for a character that a password
-cannot have, and `%SET-F-PWDNOTVAL` for a wrong old password. An account
+A password has at least the account's minimum number of characters
+(AUTHORIZE's `/PWDMINIMUM`: 6 for a new account, 8 for SYSTEM) and at
+most 32: letters, digits, dollar signs, and underscores. Case does not
+matter, and govax drops any blanks that you type in it. The new
+password must be different from the old one, and from the passwords
+in the account's history (see "Password and account expiration" in [Accounts and logging in](#accounts-and-logging-in)). The command asks for
+all three passwords before it checks any, as VMS does. When the
+password is changed, it displays nothing; the change also ends the
+password's pre-expiration and clears the PWD_EXPIRED flag. Otherwise it
+leaves the password unchanged and displays why:
+`%SET-F-INVPWDLEN, password length must be between 6 and 32
+characters; password not changed` (with the account's minimum),
+`%SET-F-PWDSYNTAX` for a character that a password cannot have,
+`%SET-F-PWDNOTVAL` for a wrong old password, `%SET-F-PWDNOTDIF, new
+password must be different from current password`, and
+`%SYSTEM-F-PWDINHIS, password found in history list; please choose a
+new password`. An account
 that has the LOCKPWD flag cannot change its password
 (`%SET-F-PWDLOCKED`); its administrator changes it with AUTHORIZE's
 `MODIFY/PASSWORD`. In a batch job, the command reads the three passwords
@@ -9886,8 +9996,9 @@ elsewhere in this guide:
   compilers that are unique to govax (section 1).
 - Process 1 logs in as SYSTEM, with all privileges, or to the account
   that `--user` names (section 5).
-- AUTHORIZE doesn't keep password lifetimes, access times, or
-  expiration dates. Of the login flags, only DISUSER has an effect.
+- AUTHORIZE doesn't keep access times or primary days, and doesn't
+  generate passwords. govax has no password dictionary and no
+  secondary passwords.
 - Only batch queues are supported. There are no print, server, or
   generic queues, and the queue manager is internal to govax and is
   not a process.
