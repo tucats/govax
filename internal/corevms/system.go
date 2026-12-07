@@ -331,8 +331,8 @@ type System struct {
 	TerminalAttention func(t *Terminal, key byte) bool
 
 	// TerminalStatus, if set, is called when Ctrl/T is typed at a driven
-	// terminal whose DCL has SET CONTROL=T (Terminal.SetControlT): the
-	// status line's hook, which Phase 150 fills.
+	// terminal whose DCL has SET CONTROL=T (Terminal.SetControlT), in
+	// place of the status line (ctrlt.go): a test's hook.
 	TerminalStatus func(t *Terminal)
 }
 

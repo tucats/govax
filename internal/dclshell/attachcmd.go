@@ -96,6 +96,7 @@ func (c *Interpreter) Attach(name, id string) error {
 		return c.statusFailure(status)
 	}
 
+	c.noteSessionControlT()
 	c.returnedMessage()
 
 	return nil

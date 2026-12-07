@@ -326,7 +326,8 @@ func (t *Terminal) TakeInterrupt() byte { return byte(t.pending.Swap(0)) }
 // At a driven terminal (driven.go) a key nobody takes, with no process
 // attached to the terminal to take it later, is ignored, unechoed; one
 // taken, or left pending, does what Ctrl/C and Ctrl/Y do to the driver
-// (drivenInterrupt). A Ctrl/T noted goes to System.TerminalStatus.
+// (drivenInterrupt). A Ctrl/T noted shows the status line (ctrlt.go), or
+// goes to System.TerminalStatus where that is set.
 func (sys *System) offerInterrupts() {
 	if !sys.interruptNoted.Swap(false) {
 		return
@@ -335,8 +336,12 @@ func (sys *System) offerInterrupts() {
 	for _, name := range slices.Sorted(maps.Keys(sys.terminals)) {
 		t := sys.terminals[name]
 
-		if t.statusNoted.Swap(false) && sys.TerminalStatus != nil {
-			sys.TerminalStatus(t)
+		if t.statusNoted.Swap(false) {
+			if sys.TerminalStatus != nil {
+				sys.TerminalStatus(t)
+			} else {
+				sys.showStatus(t)
+			}
 		}
 
 		key := byte(t.noted.Swap(0))

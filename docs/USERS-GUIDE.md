@@ -640,7 +640,11 @@ govax handles control keys the way VMS does:
 
 `SET NOCONTROL=Y` disables Ctrl/Y. `HELP KEYS` has the details,
 including how the keys are passed to a subprocess that `SPAWN` is
-waiting for. **Ctrl/T** is not currently supported.
+waiting for. **Ctrl/T**, after `SET CONTROL=T`, shows a line about the
+process the terminal is attached to (see [Ctrl/T](#ctrlt)); it works at
+a terminal govax drives, a multiuser system's console and its sessions,
+and does nothing at single-user govax's console, whose keys the host
+reads.
 
 At the console of a multiuser system, the keys act as they do in any
 VMS session: Ctrl/Y interrupts the command or program that is running
@@ -664,6 +668,30 @@ a multiuser session or a subprocess alike:
 After `EXIT` or `STOP`, `$STATUS` is `%X00000611` (SS$_CONTROLY).
 
 The keys that edit a line are described in the next section.
+
+### Ctrl/T
+
+After `SET CONTROL=T`, Ctrl/T shows one line about the process the
+terminal is attached to (a subprocess, while `SPAWN` waits for one):
+
+```text
+$ SET CONTROL=T
+$ WAIT 00:00:10
+GOVAX::ALICE 23:48:25   (DCL)   CPU=00:00:00.00 PF=1 IO=5 MEM=7
+```
+
+The fields are the node and the process name, the time, the image that
+is running (its file name, cut to nine characters, or `(DCL)` at DCL),
+the CPU time the process has used, its page faults, its direct and
+buffered I/O operations added together, and the pages of its working set.
+A line being typed is shown again below it, so you can go on typing.
+The line is a broadcast of class DCL: `SET BROADCAST=NODCL` or `SET
+TERMINAL/NOBROADCAST` silences it. `SET NOCONTROL=T` turns Ctrl/T off
+again, and a new login starts with it off.
+
+Ctrl/T works at every terminal that govax drives itself: a multiuser
+system's console and the sessions that users log in to. At the console
+of single-user govax, the host reads the keys, and Ctrl/T does nothing.
 
 ### Line editing
 

@@ -49,6 +49,19 @@
                multiuser session's keys work the same way.  Down a
                chain of SPAWNs, the keys go to the last subprocess.
 
+   Ctrl/T      After SET CONTROL=T, shows a line about the process the
+               terminal is attached to: the node and process name, the
+               time, the image running (or (DCL)), its CPU time, page
+               faults, I/O count, and working set pages:
+
+                 GOVAX::ALICE 23:48:25   (DCL)   CPU=00:00:00.00 PF=1 IO=5 MEM=7
+
+               A line being typed is shown again after it.  SET
+               BROADCAST=NODCL and SET TERMINAL/NOBROADCAST silence it.
+               Only at a terminal govax drives: a multiuser system's
+               console and its sessions.  In single-user govax the host
+               reads the console's keys, and Ctrl/T does nothing.
+
    Ctrl/Z      End of file.  On an empty line, the read waiting gets
                the end of file, and govax echoes *Exit*.  Typed after
                some text, it ends the line as RETURN does, and the next

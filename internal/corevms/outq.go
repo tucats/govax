@@ -108,6 +108,11 @@ var ssControlO = vmsdef.Symbols["SS$_CONTROLO"]
 // first.
 type writeOpts struct {
 	breakthru, noFormat, canCtrlO, refresh bool
+
+	// ownRow puts the write on a row of its own even when no line is
+	// being typed: a new line first if the cursor isn't at the start of a
+	// row, a carriage return if it is (Ctrl/T's line, ctrlt.go).
+	ownRow bool
 }
 
 // outChunk is one piece of the output queue: bytes ready for the line,
@@ -446,9 +451,13 @@ func (d *drivenState) write(p []byte, w writeOpts, force bool) (uint32, bool) {
 func (d *drivenState) emit(p []byte, w writeOpts) {
 	over := d.editor != nil && !d.spec.noEcho
 
-	if over && d.cursor.col != 0 {
+	switch {
+	case (over || w.ownRow) && d.cursor.col != 0:
 		d.queue([]byte("\r\n"), false)
 		d.cursor = cursorState{}
+	case w.ownRow:
+		d.queue([]byte("\r"), false)
+		d.cursor = cursorState{afterCR: true}
 	}
 
 	out, cursor := format(p, d.cursor, d.outFormat(w.noFormat))

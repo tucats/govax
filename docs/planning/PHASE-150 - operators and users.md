@@ -3,8 +3,8 @@
 **Status:** in progress. The survey (subtask 1) done and reviewed
 2026-12-06; the probe (subtask 2), the broadcast path (subtask 3),
 REPLY's messages (subtask 4), OPCOM per terminal with REQUEST
-(subtask 5), SET LOGINS (subtask 6), and SHOW TERMINAL with permanent
-characteristics (subtask 7) done 2026-12-06.
+(subtask 5), SET LOGINS (subtask 6), SHOW TERMINAL with permanent
+characteristics (subtask 7), and Ctrl/T (subtask 8) done 2026-12-06.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -782,7 +782,7 @@ The author's answers:
    sets in the device record, IO$_SETCHAR and IO$_SENSECHAR, SET
    TERMINAL/PERMANENT, the return to the permanent set at a session's
    end, and SHOW TERMINAL with `/BRIEF` and `/PERMANENT`. (done 2026-12-06)
-8. **Ctrl/T's status line** (D.11).
+8. **Ctrl/T's status line** (D.11). (done 2026-12-06)
 9. **Notices as broadcasts** (D.12): SUBMIT/NOTIFY, SPAWN/NOTIFY, the
    shutdown notice.
 10. **The oracle**: tt143's E01, G01, G02, and H02 and the new probe's
@@ -867,9 +867,12 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 7 are done (2026-12-06), and the author has answered every
+Subtasks 1 to 8 are done (2026-12-06), and the author has answered every
 question: the operator log file and permanent terminal characteristics
-are in the phase (D.7, D.15). Next: subtask 8, Ctrl/T's status line.
+are in the phase (D.7, D.15). Next: subtask 9, notices as broadcasts.
+Found on the way, for subtask 10: govax takes `W` as an ambiguous verb,
+where VMS 7.1 took it for WRITE, and the probe types `W` throughout
+(DEVIATIONS.md).
 
 ## Progress log
 
@@ -1060,3 +1063,27 @@ are in the phase (D.7, D.15). Next: subtask 8, Ctrl/T's status line.
   Subtask 6's commit also fixed `sshline`'s TestRunHostProgram, which
   hung under load: one read could bring both of its first two lines,
   and `readUntil` keeps nothing past what it waits for.
+- **2026-12-06** — Subtask 8 done: Ctrl/T's status line
+  (`corevms/ctrlt.go`). `offerInterrupts` shows it when the hook
+  `TerminalStatus` is unset (a test's now): the process the terminal is
+  attached to, in the probe's layout, `NODE::name hh:mm:ss image
+  CPU=hh:mm:ss.cc PF= IO= MEM=`, the image column the file name in nine
+  columns or `  (DCL)  `, MEM the resident pages SHOW SYSTEM counts. It
+  is a DCL-class breakthrough write with refresh, refused at NOBROADCAST
+  or NODCL, and a new `writeOpts.ownRow` puts it on a row of its own when
+  no line is being typed (a new line if the cursor is mid-row, a carriage
+  return if not), so its bytes are the probe's C01, C02, and C04's.
+  `noteSessionControlT` no longer skips the multiuser console, and is
+  asked again when the terminal comes back from a subprocess (SPAWN's
+  return, ATTACH). HELP KEYS gains Ctrl/T, HELP SET CONTROL and
+  USERS-GUIDE.md's control keys say what it does (a new "Ctrl/T"
+  section). Tests: `corevms/ctrlt_test.go` (the image and CPU columns),
+  `multitest/ctrlt_test.go` (mid-line, during WAIT, in a subprocess
+  before its own SET CONTROL=T, NODCL and NOBROADCAST, another user's
+  terminal without SET CONTROL=T, the console). The probe's `W "..."`
+  lines are ABVERB in govax: the test types WRITE SYS$OUTPUT, and the
+  difference is logged for subtask 10. `multitest`'s
+  TestShowSystemSessions, which failed once under the full suite's load,
+  expected the null process to get all of a 0.3-second WAIT; DCL's own
+  instructions as the wait begins are SYSTEM's, and a host stall
+  stretches them, so it now allows 10 ms.

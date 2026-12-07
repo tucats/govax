@@ -2952,4 +2952,14 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     and Application keypad are unconfirmed (the manual's example has "Application keypad");
     DEC_CRT5 and Ansi_Color, in VMS's third set, are always off. $STATUS after a refused SHOW
     TERMINAL is the refusal's, where VMS 7.1's string `$STATUS` leaves the probe no reading.
+  - **Ctrl/T's MEM=** is the working set's pages, the process's own and global (SHOW SYSTEM's
+    Pages; unconfirmed which of VMS's counts it is). Its time is cut to the second, its image
+    the file name upper-cased. The line's redisplay of a typed line has no NUL fill after its
+    carriage return (VMS 7.1 wrote `\r\0$ `). Ctrl/T at a multiuser console works as at any
+    session's terminal; in single-user govax it does nothing (the host reads the keys).
+    A subprocess's SET NOCONTROL=T stays with the terminal until control returns to its
+    parent, whose own setting is then the terminal's (unconfirmed).
+  - **`W` is ABVERB** in govax (WAIT, WRITE, ...), where VMS 7.1 took it for WRITE (the
+    opr150 probe's C01 and its `W F$GETSYI` lines): DCL's abbreviation of a verb to fewer
+    than four letters by the table's order, which govax's grammar doesn't have. Open.
 - **Status**: open.

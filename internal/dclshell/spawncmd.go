@@ -268,6 +268,8 @@ func (c *Interpreter) spawnInSubprocess(cli *subprocessCLI, o SpawnOptions) erro
 // SS$_NORMAL when the terminal came back by an ATTACH, the subprocess
 // still there (attachcmd.go; unconfirmed).
 func (c *Interpreter) spawnReturned(child *corevms.Environment) error {
+	c.noteSessionControlT()
+
 	if !c.spawnNoLog {
 		c.returnedMessage()
 	}

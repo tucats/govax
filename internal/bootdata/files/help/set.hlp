@@ -198,9 +198,11 @@
    *Interrupt* and do nothing more, makes Ctrl/C do nothing to a program
    that hasn't enabled a Ctrl/C AST, and cancels the current command
    level's ON CONTROL_Y.  SET CONTROL=Y turns Ctrl/Y back on, with its
-   default action.  The setting applies at every command level.  T
-   (Ctrl/T) is accepted and remembered, as F$ENVIRONMENT("CONTROL")
-   reports it, but govax shows no statistics for it.
+   default action.  The setting applies at every command level.
+   SET CONTROL=T makes Ctrl/T show a line about the process (HELP KEYS),
+   at a terminal govax drives: a multiuser system's console and its
+   sessions, and a subprocess attached to one.  SET NOCONTROL=T turns it
+   off.  F$ENVIRONMENT("CONTROL") reports both settings.
 
    Format
 

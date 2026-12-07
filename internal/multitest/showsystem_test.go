@@ -16,8 +16,8 @@ import (
 // current one as it runs the command, and each user's waits at its
 // prompt in LEF, a line apiece. On the host's clock, as a multiuser
 // govax runs, the time the system waits idle is the null process's, not
-// charged to anyone: a WAIT of 0.3 seconds adds at least that much to
-// it, and the charged time and the null process's time add up to the
+// charged to anyone: a WAIT of 0.3 seconds adds nearly that much to it
+// (all but what DCL runs as the wait begins), and the charged time and the null process's time add up to the
 // uptime.
 func TestShowSystemSessions(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -70,8 +70,12 @@ func TestShowSystemSessions(t *testing.T) {
 		t.Errorf("SHOW SYSTEM lists %d processes, want 5:\n%s", n, got)
 	}
 
-	// A VMS time unit is 100 ns: 0.3 seconds is 3,000,000.
-	if grew := sys.NullTime() - nullBefore; grew < 3_000_000 {
+	// A VMS time unit is 100 ns: 0.3 seconds is 3,000,000. The wait's
+	// first moments are DCL's, charged to SYSTEM: what it runs between
+	// setting the WAIT's timer and waiting for it, which a stall of the
+	// host can stretch (by half a millisecond once, under the full
+	// suite's load). So the null process may get up to 10 ms less.
+	if grew := sys.NullTime() - nullBefore; grew < 3_000_000-100_000 {
 		t.Errorf("the null process's time grew by %d units across a WAIT of 0.3 seconds:\n%s", grew, got)
 	}
 
