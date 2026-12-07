@@ -3,7 +3,7 @@
 **Status:** started 2026-12-06. Subtasks 1–7 are done, and the author's
 hands-on checks of subtasks 4, 6, and 7 have been made, the first's two
 faults fixed. Single-user Ctrl/Y now interrupts as VMS's does (the
-author's call, 2026-12-06). Subtask 8 is next.
+author's call, 2026-12-06), checked by hand too. Subtask 8 is next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -890,3 +890,7 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   and then Ctrl/Y during GO with DEBUG and EXIT) and the cmd/govax key
   tests hold it; a pty run of single-user govax checked the same by
   hand.
+- **2026-12-06** — The author's hands-on check of single-user Ctrl/Y, at
+  the console: CONTINUE, DEBUG and DEBUG again after a Ctrl/Y during GO,
+  EXIT with `$STATUS` `%X00000611`, and a typed line cancelled at the
+  prompt. All as expected: verified.
