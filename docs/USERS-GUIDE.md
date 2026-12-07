@@ -647,6 +647,18 @@ VMS session: Ctrl/Y interrupts the command or program that is running
 and does not end govax, and Ctrl/Z at the `$` prompt displays `Exit`
 and prompts again (see [The console session](#the-console-session)).
 
+In a multiuser session or a subprocess, Ctrl/Y interrupts a running
+program, and DCL displays its prompt with the program paused:
+
+- Commands that DCL runs itself, such as `SHOW SYMBOL` or `WRITE`, run
+  while the program waits.
+- `CONTINUE` resumes the program.
+- `DEBUG` resumes the program under the debugger, stopped where it was,
+  at the `DBG>` prompt.
+- `EXIT` or `STOP` ends the program.
+- A command that runs a program, such as `RUN`, ends the paused program
+  first and then runs.
+
 The keys that edit a line are described in the next section.
 
 ### Line editing
@@ -1139,7 +1151,9 @@ $ ASM
 `RUN/DEBUG`, and `RUN` of an image linked with `/DEBUG`, work in every
 session. The image runs under a debugger of the session's own, which
 stops only that session's program and has the program's commands, not
-the machine's. `DEBUG` at the `$` prompt does nothing.
+the machine's. After Ctrl/Y has interrupted a program, `DEBUG` resumes
+it under that debugger (see [Control keys](#control-keys));
+otherwise `DEBUG` at the `$` prompt does nothing.
 
 #### Commands for the operator
 

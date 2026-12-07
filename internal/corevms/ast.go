@@ -218,6 +218,11 @@ func (env *Environment) QueueCLIAST(routine uint32) {
 	env.requestReschedule()
 }
 
+// UserASTActive reports whether a user-mode AST routine is running in the
+// process: its frame is on the stack, and the image beneath it waits for
+// its return.
+func (env *Environment) UserASTActive() bool { return env.Process.ast.active[registers.User] }
+
 // PendingASTs reports how many ASTs are queued, in every mode.
 func (env *Environment) PendingASTs() int { return len(env.Process.ast.queue) }
 

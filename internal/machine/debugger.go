@@ -40,6 +40,13 @@ const (
 	// routine, before any of it runs. It is RUN/DEBUG, and RUN of an image
 	// linked /DEBUG.
 	ActivateImage
+
+	// ActivateResume brings an image already running under the session:
+	// a process's image that a Ctrl/Y interrupted, which DEBUG at the
+	// Ctrl/Y level hands to the process's debugger (DEBUG/RESUME in the
+	// DCL Dictionary). Nothing runs; the session opens with the image
+	// stopped where it was, at its PC.
+	ActivateResume
 )
 
 // Activation describes what is starting a debugger session. Later

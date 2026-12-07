@@ -37,10 +37,15 @@
                the terminal is attached to the subprocess, and Ctrl/Y
                and Ctrl/C are its DCL's, by the same rules in its
                command procedures (its own prompt at the Ctrl/Y level).
-               Outside a procedure, they end the image the subprocess
-               is running, and its DCL goes on with its next command;
-               they don't end govax.  Down a chain of SPAWNs, the keys
-               go to the last subprocess.
+               Outside a procedure, they interrupt the image the
+               subprocess is running, and its DCL prompts with the
+               image paused, as at a VMS terminal: DCL's own commands
+               run while it waits, CONTINUE resumes it, DEBUG resumes
+               it under the debugger, EXIT or STOP ends it, and a
+               command that runs an image ends it first.  They don't
+               end govax.  A multiuser session's keys work the same
+               way.  Down a chain of SPAWNs, the keys go to the last
+               subprocess.
 
    Ctrl/Z      End of file.  On an empty line, the read waiting gets
                the end of file, and govax echoes *Exit*.  Typed after

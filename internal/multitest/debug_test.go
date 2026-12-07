@@ -200,3 +200,62 @@ func TestDebugRecall(t *testing.T) {
 		}
 	}
 }
+
+// spinLines is a program that counts in R3 forever, round LOOP.
+var spinLines = []string{
+	"        .TITLE  SPIN",
+	"        .ENTRY  START,^M<>",
+	"        CLRL    R3",
+	"LOOP:   INCL    R3",
+	"        BRB     LOOP",
+	"        .END    START",
+}
+
+// TestDebugAfterControlY is DEBUG at the Ctrl/Y level (Phase 149, subtask
+// 7; the DCL Dictionary's DEBUG/RESUME): a Ctrl/Y interrupts ALICE's
+// image, which waits, paused, while DCL reads commands at command level
+// 0; CONTINUE lets it go on; after a second Ctrl/Y, DEBUG brings it under
+// her debugger, stopped where it was, its registers its own, and a
+// breakpoint stops it again; EXIT ends it. The image isn't linked /DEBUG:
+// its traceback names its routine, not its labels.
+func TestDebugAfterControlY(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	s.WriteFile("DUA1:[ALICE]SPIN.MAR", spinLines...)
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MACRO/DEBUG SPIN", "LINK SPIN", "RUN SPIN")
+	a.Press("\x19")
+	a.Type(`WRITE SYS$OUTPUT "PAUSED"`, "CONTINUE")
+	a.Press("\x19")
+	a.Type("DEBUG", "SHOW CALLS", "SET BREAK START+4", "GO", "EXAMINE R3", "EXIT",
+		`WRITE SYS$OUTPUT "ENDED ", $STATUS`, "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	got := a.Transcript()
+
+	for _, want := range []string{
+		"\n$ WRITE SYS$OUTPUT \"PAUSED\"\nPAUSED\n$ CONTINUE\n",
+		"$ DEBUG\n\n         GOVAX DEBUG\n\n%DEBUG-I-INITIAL, Language: MACRO, Module: SPIN\nDBG> SHOW CALLS\n",
+		"SPIN\\START",
+		"DBG> GO\nbreak at SPIN\\START+4\n",
+		"DBG> EXAMINE R3\nSPIN\\START\\%R3:",
+		"DBG> EXIT\n$ WRITE SYS$OUTPUT \"ENDED \", $STATUS\nENDED %X1",
+		"logged out at",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in:\n%s", want, got)
+		}
+	}
+}

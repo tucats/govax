@@ -369,8 +369,14 @@ func (d *Debugger) start(a machine.Activation) error {
 	// so the echo precedes the program's own output.
 	d.flushEcho()
 
-	if a.Kind == machine.ActivateAttach {
+	switch a.Kind {
+	case machine.ActivateAttach:
 		d.active = true
+
+		return nil
+
+	case machine.ActivateResume:
+		d.resumeImage()
 
 		return nil
 	}

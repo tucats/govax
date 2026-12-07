@@ -1,8 +1,8 @@
 # Phase 149 — Multiuser: the debugger in any process
 
-**Status:** started 2026-12-06. Subtasks 1–6 are done, and the author's
+**Status:** started 2026-12-06. Subtasks 1–7 are done, and the author's
 hands-on check of subtasks 4 and 6 has been made, its two faults fixed;
-subtask 7 is next.
+subtask 8 is next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -400,7 +400,8 @@ sees differs.
    (done 2026-12-06)
 7. **DEBUG after Ctrl/Y** (Decision 11). The interrupted image's
    registers from beneath the AST, and CONTINUE or GO resuming it. The
-   author wants it in this phase (the review, question 5).
+   author wants it in this phase (the review, question 5). (done
+   2026-12-06)
 8. **Multiuser tests.** Two users debugging two images at once on
    virtual lines, with a third user unaffected. Every oracle session
    replayed in a session's process debugger. Protection: an ordinary
@@ -487,9 +488,10 @@ control behind the target (Decision 5 revised: a coroutine of the
 process, not a state machine); the process target, so that RUN/DEBUG and
 an image linked /DEBUG run under the process's own debugger in a
 subprocess, a session, and a batch job; memory access with the
-process's protection; SYSDEBUG. The author's hands-on check found two
-faults, both fixed (the progress log's last entry). Next: subtask 7,
-DEBUG after Ctrl/Y.
+process's protection; SYSDEBUG; DEBUG after Ctrl/Y, with Ctrl/Y at a
+session's or subprocess's command level 0 now pausing the image, as on
+VMS. The author's hands-on check found two faults, both fixed. Next:
+subtask 8, the multiuser tests.
 
 Follow-ups found in subtask 4, for later subtasks or a later phase:
 
@@ -514,6 +516,16 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   address), the polls made from its run loop, and Ctrl/C at the console
   stopping such a run were left to the author's hands-on check, which
   didn't report on them.
+- **$STATUS after Ctrl/Y and EXIT or STOP at command level 0** is
+  SS$_CONTROLY (`%X00000611`), as when Ctrl/Y ended the image there
+  before subtask 7. Unconfirmed: VMS's LIB$PAUSE gives SS$_NORMAL in
+  process 1 (testdata/lib57), and a probe of Ctrl/Y would settle it.
+- **DEBUG after LIB$PAUSE** takes the same path as after Ctrl/Y (the
+  pause is a tail call of the Ctrl/Y AST's routine), but no test makes
+  it.
+- **DEBUG at the Ctrl/Y level of a procedure** brings the image under
+  the debugger too, which then reads its commands from SYS$INPUT, the
+  procedure, as RUN/DEBUG in a procedure does. Untested.
 - **The two kinds of DBG> recall differ in what they keep.** The
   single-user console's DBG> recalls the debugger's own history (cmd/govax's
   "debug" mode, `debug_history.txt` or `GOVAX$HISTORY_DEBUG.DAT`), kept
@@ -794,3 +806,42 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   investigated). The checklist's other items (EXAMINE of system space
   in a session, Ctrl/C during a session's GO, SYSDEBUG's GO, CALL, and
   Ctrl/C) weren't reported on.
+- **2026-12-06** — Subtask 7, DEBUG after Ctrl/Y (Decision 11).
+  - **Ctrl/Y at command level 0.** Until now a session's or
+    subprocess's Ctrl/Y outside a procedure ended the image
+    (SS$_CONTROLY), govax's choice, so there was never an interrupted
+    image for DEBUG to take. It now does what VMS's DCL does: the Ctrl/Y
+    AST's turn reads the Ctrl/Y level at command level 0, the image
+    paused beneath the AST, by the rules LIB$PAUSE's level already had
+    (`readControlYLevel(nil, true)` from `imageInterrupted`). DCL's own
+    commands run with the image paused; CONTINUE resumes it; EXIT and
+    STOP end it (SS$_CONTROLY); a command that runs an image ends it
+    first, then runs; LOGOUT ends it with the session. Single-user
+    process 1's keys at the console keep govax's meanings.
+  - **DEBUG there** (`CLIDebug`) is DCL's own, not a command that runs
+    an image (`leaveControlY`'s exception for a process's DEBUG). It
+    marks the image for the debugger (`debugResume`) and ends the level
+    as CONTINUE does. When the AST returns, `armResumedImage` makes the
+    process debugged, its state `debugResumed`; `BeforeInstruction`
+    waits until the process is back in the image (`backInImage`: user
+    mode, no user-mode AST active, the PC below system space, where the
+    CLI's stub is), then gives the session its turn. That turn resumes
+    the RUN command that ran the image, which opens the session there
+    (`debugCLIImage` with the new `machine.ActivateResume`): the banner,
+    `%DEBUG-I-INITIAL` with the module the PC is in, if the image has
+    debug symbols for it, and the DBG> prompt, nothing run. The
+    registers are the image's own, put back from beneath the AST as it
+    returned. GO, STEP, and breakpoints work as in any session; EXIT
+    ends the image, RUN's status `%X10028009`.
+  - **Docs.** USERS-GUIDE.md's control keys and multiuser DEBUG
+    paragraphs, HELP KEYS, and HELP CONTINUE describe the Ctrl/Y level
+    at the prompt and DEBUG there.
+  `TestDebugAfterControlY` (Ctrl/Y, a WRITE with the image paused,
+  CONTINUE; Ctrl/Y, DEBUG, SHOW CALLS, a breakpoint, R3 the image's
+  count, EXIT) and `TestSessionControlYLevel` (a RUN at the Ctrl/Y level
+  ends the paused image first; STOP) hold it;
+  `TestSubprocessControlY_levelZero` now expects the Ctrl/Y level's
+  prompt. Every suite passes but `TestShowSystemSessions`'s null-process
+  check, under the full suite's load (2,865,726 units across a WAIT of
+  0.3 seconds, the test wanting 3,000,000), the timing flake seen
+  earlier today.

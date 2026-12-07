@@ -154,16 +154,19 @@ func TestSubprocessControlY_wait(t *testing.T) {
 }
 
 // TestSubprocessControlY_levelZero: outside a procedure, a subprocess's
-// Ctrl/Y ends the image it runs, with SS$_CONTROLY, and its DCL goes on:
-// SPAWN of one command logs out, and SPAWN's status is SS$_CONTROLY.
+// Ctrl/Y interrupts the image it runs, and its DCL reads the Ctrl/Y level
+// at command level 0, as VMS's DCL prompts with the image paused (Phase
+// 149, subtask 7). The input's end there is EXIT, which ends the image
+// with SS$_CONTROLY, and the DCL goes on: SPAWN of one command logs out,
+// and SPAWN's status is SS$_CONTROLY.
 func TestSubprocessControlY_levelZero(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
 	got, c, _ := subControlY(t, "", `SPAWN RUN "FOREVER"`, nil)
 
-	if got != spawnedOne+returnedOne || c.Status() != ssControlY {
-		t.Errorf("output %q, $STATUS %08X; want %q, %08X", got, c.Status(), spawnedOne+returnedOne, ssControlY)
+	if want := spawnedOne + "$ " + returnedOne; got != want || c.Status() != ssControlY {
+		t.Errorf("output %q, $STATUS %08X; want %q, %08X", got, c.Status(), want, ssControlY)
 	}
 }
 

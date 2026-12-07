@@ -55,9 +55,13 @@ import (
 // its procedures. An image it runs is interrupted by an AST of DCL's
 // (subcli.go's "Ctrl/Y"), with the image paused while DCL acts:
 // CONTINUE at the Ctrl/Y level lets it go on. Outside a procedure, a
-// subprocess's Ctrl/Y or Ctrl/C ends the image it runs (SS$_CONTROLY),
-// and its DCL goes on with its next command; it doesn't end govax
-// (govax's choice: VMS's DCL would prompt, with the image paused).
+// subprocess's or a session's Ctrl/Y or Ctrl/C interrupts the image it
+// runs, and its DCL reads the Ctrl/Y level at command level 0, as VMS's
+// DCL prompts with the image paused (and as for LIB$PAUSE, dclpause.go):
+// CONTINUE lets the image go on; EXIT and STOP end it (SS$_CONTROLY); a
+// command that runs an image ends it first; DEBUG brings it under the
+// process's debugger (dbgprocess.go). It doesn't end govax. Process 1's
+// keys at the console, outside a procedure, keep govax's meanings.
 
 // errLeaveControlY is what a command typed at the Ctrl/Y level returns
 // instead of running when it would run an image or a command procedure:
@@ -339,8 +343,9 @@ func (c *Interpreter) subprocessAttention(cli *subprocessCLI) bool {
 // the Ctrl/Y level read while the image is paused, and CONTINUE letting
 // it go on (yieldContinue); otherwise the image ends (yieldEndImage),
 // and the procedure acts when the command that ran it has returned
-// (takeControlY). Outside a procedure, the image ends. Called on the
-// interpreter's goroutine, with its Shell the console's.
+// (takeControlY). Outside a procedure, the Ctrl/Y level is read at
+// command level 0, as for LIB$PAUSE. Called on the interpreter's
+// goroutine, with its Shell the console's.
 func (c *Interpreter) imageInterrupted(cli *subprocessCLI) cliYield {
 	ended := cliYield{kind: yieldEndImage, status: ssControlY}
 
@@ -350,6 +355,20 @@ func (c *Interpreter) imageInterrupted(cli *subprocessCLI) cliYield {
 		cli.pausing = false
 
 		if c.readControlYLevel(c.currentLevel(), true) {
+			return cliYield{kind: yieldContinue}
+		}
+
+		return ended
+	}
+
+	// Outside a procedure, DCL reads the Ctrl/Y level at command level
+	// 0, the image paused beneath the AST, as LIB$PAUSE's is read: VMS's
+	// DCL prompts, and CONTINUE resumes the image, EXIT and STOP end it, a
+	// command that runs an image ends it first, and DEBUG brings it under
+	// the process's debugger (docs/planning/PHASE-149 - debugger in any
+	// process.md, subtask 7).
+	if c.currentLevel() == nil && c.controlYLevelActive == nil && !c.stopping {
+		if c.readControlYLevel(nil, true) {
 			return cliYield{kind: yieldContinue}
 		}
 

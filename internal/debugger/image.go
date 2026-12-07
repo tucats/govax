@@ -41,30 +41,7 @@ import (
 // shareable image's initialization routines) until the program is about to
 // execute its main routine's first instruction, and stops there.
 func (d *Debugger) startImage(a machine.Activation) (runOutcome, error) {
-	d.Machine.ForgetSources()
-	d.fortranTables = nil
-	d.pliTables = nil
-
-	c := d.Machine
-
-	// VMS shows its version banner, a blank line, and then the language
-	// and module of the main routine. govax shows its own banner, since
-	// the debugger isn't VMS's.
-	c.Printf("\n         GOVAX DEBUG\n\n")
-	c.Printf("%%%s\n", vmserrors.New(vmserrors.DBG_INITIAL, a.Language, a.Module))
-
-	// The language sets the radix numbers are typed and shown in, and how
-	// a name with a period reads.
-	// It is the session's language from then on, wherever the PC goes,
-	// until SET LANGUAGE (VMS 7.1's SHOW LANGUAGE at an exception break,
-	// testdata/dbg113's DBG113X).
-	d.language = strings.ToUpper(a.Language)
-	d.useLanguage(a.Language)
-
-	d.imageDebug = true
-	d.imageExited = false
-	d.pendingReturns = nil
-	d.symbolsSet = nil
+	d.openImage(a.Language, a.Module)
 
 	// The program stops at its first instruction without a message: this
 	// breakpoint is the debugger's own, not one the user set.
@@ -85,6 +62,56 @@ func (d *Debugger) startImage(a machine.Activation) (runOutcome, error) {
 	}
 
 	return outcome, err
+}
+
+// openImage begins a session on an image: the banner, the language and
+// module it starts in, and the session's image state.
+func (d *Debugger) openImage(language, module string) {
+	d.Machine.ForgetSources()
+	d.fortranTables = nil
+	d.pliTables = nil
+
+	c := d.Machine
+
+	// VMS shows its version banner, a blank line, and then the language
+	// and module of the main routine. govax shows its own banner, since
+	// the debugger isn't VMS's.
+	c.Printf("\n         GOVAX DEBUG\n\n")
+	c.Printf("%%%s\n", vmserrors.New(vmserrors.DBG_INITIAL, language, module))
+
+	// The language sets the radix numbers are typed and shown in, and how
+	// a name with a period reads.
+	// It is the session's language from then on, wherever the PC goes,
+	// until SET LANGUAGE (VMS 7.1's SHOW LANGUAGE at an exception break,
+	// testdata/dbg113's DBG113X).
+	d.language = strings.ToUpper(language)
+	d.useLanguage(language)
+
+	d.imageDebug = true
+	d.imageExited = false
+	d.pendingReturns = nil
+	d.symbolsSet = nil
+}
+
+// resumeImage opens the session on an image already running, stopped
+// where a Ctrl/Y interrupted it (ActivateResume, DEBUG after Ctrl/Y):
+// nothing runs, and the language and module are those of the module the
+// PC is in, if the image has debug symbols for it, else MACRO and no
+// module (unconfirmed: what VMS's debugger shows when it is brought in
+// this way). The session's symbols are that module's.
+func (d *Debugger) resumeImage() {
+	pc := d.Machine.CPU.GPR(registers.PC)
+	language, module := "MACRO", ""
+
+	if p := d.Machine.DebugProgramAt(pc); p != nil {
+		if m, ok := p.ModuleAt(pc); ok {
+			language, module = machine.LanguageName(m.Language), m.Name
+		}
+	}
+
+	d.openImage(language, module)
+	d.seedModules()
+	d.active = true
 }
 
 // languageRadixOf is the radix the debugger starts in for a program in

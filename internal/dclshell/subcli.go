@@ -85,10 +85,11 @@ import (
 // procedure in process 1 follows (imageInterrupted), the image paused
 // beneath the AST meanwhile; it may hand the CPU back to wait, as at any
 // other time. CONTINUE returns from the AST, and the image goes on
-// (yieldContinue); otherwise the shim ends the image at once
-// (yieldEndImage: ErrExit, as $EXIT ends one, but with no exit handlers
-// called), and the command that ran it goes on as for any image that
-// ended. A Ctrl/Y typed while the interpreter runs one of DCL's own
+// (yieldContinue); DEBUG returns from it too, the image going on under
+// the process's debugger (dbgprocess.go's armResumedImage); otherwise the
+// shim ends the image at once (yieldEndImage: ErrExit, as $EXIT ends one,
+// but with no exit handlers called), and the command that ran it goes on
+// as for any image that ended. A Ctrl/Y typed while the interpreter runs one of DCL's own
 // commands (WAIT, say) is noted (interrupted), and acted on when the
 // command is done.
 //
@@ -353,6 +354,11 @@ type subprocessCLI struct {
 	debugContext              machine.DebugContext
 	inDebugSession            bool
 	debugRecall               memoryRecall
+
+	// debugResume is set by DEBUG at the Ctrl/Y level: when the Ctrl/Y
+	// AST returns, the image it interrupted is brought under the
+	// process's debugger (armResumedImage).
+	debugResume bool
 
 	// sysDebugging is set while the console session's SYSDEBUG waits for
 	// its session to end (sysdebug.go): a Ctrl/C or Ctrl/Y typed at its
@@ -708,6 +714,12 @@ func (cli *subprocessCLI) handBack(y cliYield) {
 
 		case resumeControlY:
 			y = cli.c.imageInterrupted(cli)
+
+			// DEBUG at the Ctrl/Y level: the image goes on under the
+			// process's debugger (dbgprocess.go).
+			if y.kind == yieldContinue && cli.debugResume {
+				cli.c.armResumedImage(cli)
+			}
 
 			continue
 		}
@@ -1073,6 +1085,13 @@ func (c *Interpreter) subprocessRun(cli *subprocessCLI, image, commandLine strin
 	}
 
 	cli.handBack(cliYield{kind: yieldImage, driver: driver})
+
+	// DEBUG at the Ctrl/Y level: the image runs on under the process's
+	// debugger, whose session this command's turn is now
+	// (armResumedImage).
+	if cli.debugging {
+		return c.debugCLIImage(cli, machine.Activation{Kind: machine.ActivateResume})
+	}
 
 	// A Ctrl/Y ended the image (imageInterrupted): in a procedure, the
 	// procedure acts on it, $STATUS as it was, as for process 1's

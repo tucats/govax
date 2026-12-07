@@ -17,7 +17,8 @@ const interrupt = "\x1b7\x1b[7m Interrupt \x1b[m\x1b8\n"
 // session's DCL: at the prompt, the line typed so far is dropped and the
 // prompt comes again (VMS 7.1's echo, testdata/tt143's case A22); in a
 // procedure's WAIT, the Ctrl/Y level, whose EXIT ends the procedure; and
-// in an image that loops, the image ends and DCL goes on.
+// in an image that loops, the Ctrl/Y level at command level 0, the image
+// paused while a command of DCL's own runs, and LOGOUT ending it.
 func TestSessionControlY(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -108,5 +109,60 @@ func TestSessionNoControlY(t *testing.T) {
 
 	if !a.Terminal().ControlT() || b.Terminal().ControlT() {
 		t.Errorf("Ctrl/T at ALICE's terminal %v, BOB's %v; want true, false", a.Terminal().ControlT(), b.Terminal().ControlT())
+	}
+}
+
+// TestSessionControlYLevel is the Ctrl/Y level at a session's command
+// level 0 (Phase 149, subtask 7): the image a Ctrl/Y interrupted waits,
+// paused, while DCL's own commands run; a command that runs an image
+// ends it first, then runs; and STOP ends it, $STATUS SS$_CONTROLY.
+func TestSessionControlYLevel(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	s.WriteFile("DUA1:[ALICE]LOOP.MAR",
+		"        .TITLE  LOOP",
+		"        .ENTRY  START,^M<>",
+		"10$:    BRB     10$",
+		"        .END    START")
+	s.WriteFile("DUA1:[ALICE]QUIET.MAR",
+		"        .TITLE  QUIET",
+		"        .ENTRY  START,^M<>",
+		"        MOVL    #1,R0",
+		"        RET",
+		"        .END    START")
+
+	l, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	l.Type("MACRO LOOP", "LINK LOOP", "MACRO QUIET", "LINK QUIET", "RUN LOOP")
+	l.Press("\x19")
+	l.Type(`X = 7`, "RUN QUIET", `WRITE SYS$OUTPUT "QUIET RAN ", $STATUS, " X ", X`, "RUN LOOP")
+	l.Press("\x19")
+	l.Type("STOP", `WRITE SYS$OUTPUT "STOPPED ", $STATUS`, "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%q", err, l.Transcript())
+	}
+
+	got := l.Transcript()
+
+	for _, want := range []string{
+		"$ RUN LOOP\n\n" + interrupt + "$ X = 7\n$ RUN QUIET\n$ WRITE",
+		"\nQUIET RAN %X00000001 X 7\n",
+		"$ STOP\n$ WRITE SYS$OUTPUT \"STOPPED \", $STATUS\nSTOPPED %X00000611\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the transcript lacks %q", want)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("transcript:\n%q", got)
 	}
 }

@@ -1,7 +1,9 @@
 1 CONTINUE
 
    Resumes a command procedure that Ctrl/Y (or Ctrl/C) interrupted, and
-   the image it was running, if one was (see KEYS).
+   the image it was running, if one was; or, in a multiuser session or a
+   subprocess, the image a Ctrl/Y interrupted at the $ prompt (see
+   KEYS).
 
    Format
 

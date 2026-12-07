@@ -8,6 +8,7 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/machine"
+	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -47,6 +48,7 @@ const (
 	debugNone     = iota // no session runs the image
 	debugBoundary        // a turn before the next instruction
 	debugStep            // the instruction run, then a turn
+	debugResumed         // a turn once the image runs again (armResumedImage)
 )
 
 // cliDebugHost is a process's command interpreter as the process's
@@ -139,8 +141,45 @@ func (c *Interpreter) BeforeInstruction(env *corevms.Environment) (bool, error) 
 		return false, nil
 	}
 
+	if cli.debugState == debugResumed {
+		if !c.backInImage(env) {
+			return false, nil
+		}
+
+		cli.debugState = debugBoundary
+	}
+
 	return c.debugTurn(cli, nil), nil
 }
+
+// armResumedImage is DEBUG at the Ctrl/Y level (CLIDebug), once the
+// Ctrl/Y level has ended with it: the image the Ctrl/Y interrupted goes
+// on under the process's debugger. The Ctrl/Y AST returns first; at the
+// image's next instruction boundary (backInImage), the session's turn
+// comes, in the RUN command that ran the image (subprocessRun), which
+// opens the session there with the image stopped where it was
+// (machine.ActivateResume). The image's registers are then its own, put
+// back from beneath the AST as it returned.
+func (c *Interpreter) armResumedImage(cli *subprocessCLI) {
+	cli.debugResume = false
+	cli.debugging = true
+	cli.debugEnded = false
+	cli.debugState = debugResumed
+	c.machine.SetDebugged(cli.env, true)
+}
+
+// backInImage reports whether env, whose image a Ctrl/Y interrupted, is
+// back in the image: at a boundary in user mode, out of the Ctrl/Y AST
+// (no user-mode AST active: the AST's own came while none ran, as only
+// one runs at a time) and out of the CLI's stub, in system space, which
+// a LIB$PAUSE's tail call returns through.
+func (c *Interpreter) backInImage(env *corevms.Environment) bool {
+	return c.machine.AtUserBoundary() && !env.UserASTActive() &&
+		c.machine.CPU.GPR(registers.PC) < systemSpace
+}
+
+// systemSpace is S0's first address: the CLI's stub is there.
+const systemSpace = 0x80000000
 
 // AfterInstruction is machine.ProcessStepper's notice that env ran an
 // instruction: a step the session asked for is over once env is back at
@@ -321,13 +360,25 @@ func (cli *subprocessCLI) readDebugLine() (string, bool) {
 }
 
 // CLIDebug is DEBUG at the prompt of a process with a command
-// interpreter (Decision 11): as the DCL Dictionary's DEBUG/RESUME says,
-// with no image interrupted no action occurs. handled is false in
-// process 1's DCL, whose DEBUG is the machine debugger's.
+// interpreter (Decision 11), the DCL Dictionary's DEBUG/RESUME: at the
+// Ctrl/Y level of an image a Ctrl/Y (or LIB$PAUSE) interrupted, the image
+// goes on under the process's debugger, as CONTINUE would let it go on
+// (armResumedImage); with no image interrupted, no action occurs.
+// $STATUS is left as it was. handled is false in process 1's DCL, whose
+// DEBUG is the machine debugger's.
 func (c *Interpreter) CLIDebug() (handled bool, err error) {
-	if c.subCLI == nil {
+	cli := c.subCLI
+	if cli == nil {
 		return false, nil
 	}
+
+	prompt := c.controlYLevelActive
+	if prompt != nil && cli.imageActive && cli.controlYAST == astRunning && !cli.debugging {
+		cli.debugResume = true
+		prompt.resume = true
+	}
+
+	c.keepStatus()
 
 	return true, nil
 }

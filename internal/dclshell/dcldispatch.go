@@ -221,8 +221,10 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 	}
 
 	// At the Ctrl/Y level, a command that runs an image ends the
-	// interrupted procedure first (dclcontroly.go).
-	if err := c.leaveControlY(dclOwn); err != nil {
+	// interrupted procedure first (dclcontroly.go). A process's DEBUG
+	// there is DCL's own: it hands the interrupted image to the process's
+	// debugger (dbgprocess.go's CLIDebug).
+	if err := c.leaveControlY(dclOwn || (system && r.Active == "DEBUG" && c.subCLI != nil)); err != nil {
 		return err
 	}
 
