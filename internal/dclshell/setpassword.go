@@ -180,9 +180,15 @@ func setPasswordError(symbol, text string) error {
 }
 
 // readSecret shows prompt at the process's terminal and reads a line
-// without echoing it, as a password is read; then it ends the row, since
-// nothing echoed the Return. ok is false at the terminal's end of file
-// (Ctrl/Z).
+// without echoing it, as a password is read, so that the next prompt or
+// message starts on the next row, as VMS's do. ok is false at the
+// terminal's end of file (Ctrl/Z).
+//
+// Who ends the row differs. A session's terminal echoes nothing of a
+// no-echo read, its Return included, so SET PASSWORD writes the new line
+// itself. Process 1's host terminal, with its echo turned off, still
+// echoes the Return (the Unix terminal driver's ECHONL, the Windows
+// console's line discipline), so nothing more is written there.
 func (c *Interpreter) readSecret(prompt string) (string, bool) {
 	if cli := c.subCLI; cli != nil {
 		line, ok := cli.readSecret(prompt)
@@ -191,8 +197,7 @@ func (c *Interpreter) readSecret(prompt string) (string, bool) {
 		return line, ok
 	}
 
-	out := c.terminalOut()
-	if out != nil {
+	if out := c.terminalOut(); out != nil {
 		fmt.Fprint(out, prompt)
 	}
 
@@ -200,13 +205,7 @@ func (c *Interpreter) readSecret(prompt string) (string, bool) {
 		defer c.TerminalEcho(false)()
 	}
 
-	line, ok := c.ReadReply()
-
-	if out != nil && c.TerminalEcho != nil {
-		fmt.Fprintln(out)
-	}
-
-	return line, ok
+	return c.ReadReply()
 }
 
 // readSecret is the subprocess CLI's half of Interpreter.readSecret: a

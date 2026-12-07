@@ -502,3 +502,11 @@ Subtasks 1 to 4 are done (2026-12-07). Next: subtask 5, the probe.
   Also: corevms's `TestNoUncheckedHostAccess` now names
   `multitest/milestone.go`'s `SetUpMilestone`, test support that copies
   the milestone's programs in, which subtask 2's commit left out.
+- **2026-12-07** — The author, trying SET PASSWORD at the single-user
+  console, saw a blank row after each prompt, where VMS's (on simh)
+  shows the next prompt on the next row. At process 1's console the
+  host terminal, its echo off, still echoes the Return (the Unix
+  driver's ECHONL, the Windows line discipline), and SET PASSWORD added
+  a new line of its own. Fixed: there it adds none; a session's terminal,
+  which echoes nothing of a no-echo read, still gets SET PASSWORD's.
+  `TestSetPasswordProcessOne` now stands in for the host's echo switch.

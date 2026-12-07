@@ -24,6 +24,18 @@ func TestSetPasswordProcessOne(t *testing.T) {
 		"wrong1",     // the second SET PASSWORD's old password
 	}, "\n") + "\n")
 
+	// The host terminal's echo, as cmd/govax's: off for each password,
+	// its Return still echoed by the host's driver, so SET PASSWORD
+	// writes no line end of its own.
+	offs := 0
+	c.TerminalEcho = func(on bool) func() {
+		if !on {
+			offs++
+		}
+
+		return func() {}
+	}
+
 	buf.Reset()
 
 	for _, line := range []string{"SET PASSWORD", "SET PASSWORD"} {
@@ -38,6 +50,10 @@ func TestSetPasswordProcessOne(t *testing.T) {
 
 	if out != want {
 		t.Errorf("SET PASSWORD's output:\n%q\nwant\n%q", out, want)
+	}
+
+	if offs != 4 {
+		t.Errorf("the echo was turned off %d times, not 4", offs)
 	}
 
 	f, err := c.RTL.System.Authorization()
