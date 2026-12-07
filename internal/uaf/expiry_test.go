@@ -160,6 +160,12 @@ func TestExpiry(t *testing.T) {
 	if r.PasswordExpired(now.Add(1000 * time.Hour)) {
 		t.Error("no lifetime, expired")
 	}
+
+	// Pre-expired with no lifetime: not expired (VMS 7.1, H01).
+	r.PasswordPreExpired = true
+	if r.PasswordExpired(now) {
+		t.Error("pre-expired with no lifetime, expired")
+	}
 }
 
 // TestPasswordHistory sets passwords one after another and checks the
@@ -177,7 +183,7 @@ func TestPasswordHistory(t *testing.T) {
 	set := func(password string, at time.Time, preExpired bool) {
 		t.Helper()
 
-		if err := r.SetPassword(password, at, preExpired, limits); err != nil {
+		if err := r.SetPassword(password, at, PasswordChange{PreExpired: preExpired, Remember: true, Limits: limits}); err != nil {
 			t.Fatal(err)
 		}
 
@@ -244,6 +250,24 @@ func TestPasswordHistory(t *testing.T) {
 
 	if len(r.History) != 2 || r.InHistory("SECONDPW", later, limits) || !r.InHistory("FOURTHPW", later, limits) {
 		t.Errorf("after none, history %+v", r.History)
+	}
+
+	// A password AUTHORIZE gives isn't remembered, but the one it
+	// replaces still is.
+	set("FIFTHPW5", later, false)
+
+	if err := r.SetPassword("ADMINPW6", later.Add(time.Minute), PasswordChange{Limits: limits}); err != nil {
+		t.Fatal(err)
+	}
+
+	if !r.InHistory("FIFTHPW5", later.Add(2*time.Minute), limits) {
+		t.Error("the password AUTHORIZE replaced isn't in the history")
+	}
+
+	set("SIXTHPW6", later.Add(2*time.Minute), false)
+
+	if r.InHistory("ADMINPW6", later.Add(3*time.Minute), limits) {
+		t.Error("AUTHORIZE's password is in the history")
 	}
 
 	r.ForgetPassword()

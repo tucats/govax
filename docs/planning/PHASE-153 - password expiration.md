@@ -181,7 +181,9 @@ answers are kept.
   - the account's expiration (none, or a time);
   - whether the password is pre-expired;
   - the password history: one salt, and the hashes of the passwords
-    replaced, each with its date (S.3).
+    the user chose, each with the date it was replaced (S.3). A
+    password AUTHORIZE gives has no entry (round 1's A07, round 2's
+    K01).
 
   A version 1 record reads as: no lifetime, minimum 8 (what SET
   PASSWORD has enforced so far), no expiration, and not pre-expired
@@ -234,14 +236,19 @@ answers are kept.
   any refusal. It accepts an expired password, and the change is made at
   the session's terminal (D.3).
 - **D.5 SET PASSWORD and the forced change** share one check of a new
-  password, in this order: the account's minimum (INVPWDLEN with that
-  minimum), the syntax, different from the current password (PWDNOTDIF),
-  and not in the history list (PWDINHIS) unless DISPWDHIS is set. A
-  change adds the password it replaces to the history, clears
-  pre-expiry and PWD_EXPIRED, and sets the date. LOCKPWD is as now. The
-  dictionary (DISPWDDIC) is not checked: govax ships no dictionary.
-  DEVIATIONS.md records this. Where the history check comes among the
-  others is for the probe (A03, A07). `/GENERATE`, GENPWD, and
+  password, after the verification: the account's minimum (INVPWDLEN
+  with that minimum), the syntax, different from the current password
+  (PWDNOTDIF), and not in the history list (PWDINHIS) unless DISPWDHIS
+  is set. SET PASSWORD's messages are `%SET-F-INVPWDLEN, password length
+  must be between 10 and 32 characters; password not changed`,
+  `%SET-F-PWDNOTDIF, new password must be different from current
+  password` (no "; password not changed", which govax's adds today), and
+  `%SYSTEM-F-PWDINHIS, password found in history list; please choose a
+  new password`. The forced change writes the same texts capitalized,
+  with no prefix. A change remembers the new password in the history,
+  clears pre-expiry and PWD_EXPIRED, and sets the date. LOCKPWD is as
+  now. The dictionary (DISPWDDIC) is not checked: govax ships no
+  dictionary. DEVIATIONS.md records this. `/GENERATE`, GENPWD, and
   `/SECONDARY` stay out.
 - **D.6 `$GETUAI` and `$SETUAI`**: govax has neither (S.3). Out of scope.
 - **D.7 Batch jobs** ask no password, so a password's expiry doesn't
@@ -320,6 +327,24 @@ PASSWORD and at the forced change, AUTHORIZE's `/PWDEXPIRED` and
 `/NOPWDEXPIRED` without `/PASSWORD`, whether AUTHORIZE's `/PASSWORD`
 clears PWD_EXPIRED, and SHOW INTRUSION.
 
+## The probe's run, round 2 (2026-12-07)
+
+`testdata/pwd153/vax/pwd153r2.raw`. The author stopped a first attempt
+in K02, removed its accounts, and ran the whole round again. The log
+holds both; the second START is the run.
+
+| Case | VMS 7.1 did | For govax |
+| ---- | ----------- | --------- |
+| H01 | Pre-expired with no lifetime: the login goes on, with no change asked and no warning. | Not expired (D.3; `uaf`'s `PasswordExpired`, fixed). |
+| K01 | SET PASSWORD to KA, to KB, then back to KA: `%SYSTEM-F-PWDINHIS, password found in history list; please choose a new password`. KB to KB: `%SET-F-PWDNOTDIF, new password must be different from current password`. Both after the verification. | D.5. |
+| K02 | AUTHORIZE's `/PWDEXPIRED` with no `/PASSWORD`: `(pre-expired)`. | D.2. |
+| K03 | The forced change, at a login with a last login: the welcome line, `    Last interactive login on Monday,  7-DEC-2026 14:33`, a blank line, the bells and the message. KA, in the history: `Password found in history list; please choose a new password`, `Please try again or press <CTRL/Y> to abort login`; KC taken. | D.3, D.5. |
+| K04 | `/PWDEXPIRED` and then `/NOPWDEXPIRED`, with no `/PASSWORD`: the date of the last change is shown again. Pre-expiry is a mark over the date, not a date of its own. | D.2: `/NOPWDEXPIRED` clears the mark only (the record's separate field). |
+| P01 | DISFORCE_PWD_CHANGE's last warning, as B01. | Confirmed. |
+| P02 | `Pwd_Expired DisForce_Pwd_Change`; AUTHORIZE's `/PASSWORD=.../NOPWDEXPIRED` clears PWD_EXPIRED. | D.2. |
+| G01 | A lifetime run out by the clock: the same forced change as a pre-expired password. `Pwdlifetime:          0 00:02`. | D.3. |
+| Z98 | SHOW INTRUSION: no records. The refusals of expired accounts and passwords made none. | D.3: no break-in records. |
+
 ## Questions for the review
 
 1. **D.1: existing records.** Should a record written before this phase
@@ -375,8 +400,8 @@ clears PWD_EXPIRED, and SHOW INTRUSION.
 1. **Survey.** The manuals, the earlier probes, and what govax has (S.1
    to S.3); the decisions and subtasks rewritten; the probe written
    (`testdata/pwd153`). The author reviews the result. (done 2026-12-07)
-2. **The probe** run by the author on the simh VAX. Round 1 run
-   2026-12-07 ("The probe's run, round 1"); round 2 to run.
+2. **The probe** run by the author on the simh VAX: rounds 1 and 2
+   ("The probe's run"). (done 2026-12-07)
 3. **The record** (D.1): version 2, the new fields, the history list and
    its limits, the new file's values, a version 1 file's reading. (done
    2026-12-07)
@@ -416,9 +441,8 @@ expired account refused; SET PASSWORD's minimum and history.
 ## Where things stand
 
 The survey is done and reviewed, and the record (subtask 3) is done
-(2026-12-07). The probe's round 1 is run and recorded; round 2 is
-written. Next: the author runs round 2 (the README's "Round 2"), and
-subtask 4, AUTHORIZE, which round 1 settled enough to start. Subtasks 3 to 5 don't need the probe's answers to
+(2026-12-07). The probe (subtask 2) is run, both rounds, and recorded. Next:
+subtask 4, AUTHORIZE. Subtasks 3 to 5 don't need the probe's answers to
 start; the login's messages and order do.
 
 ## Progress log
@@ -479,3 +503,13 @@ start; the login's messages and order do.
   in PWD153.COM, now fixed). Round 2 written, `pwd153r2`, for those two,
   the history's refusal, AUTHORIZE's `/[NO]PWDEXPIRED` alone, whether
   AUTHORIZE clears PWD_EXPIRED, and SHOW INTRUSION.
+- 2026-12-07: subtask 2's round 2, run by the author
+  (`vax/pwd153r2.raw`) and recorded ("The probe's run, round 2"). Both
+  logs are trimmed at `#### END`: what followed was the author's own
+  session. Settled: a pre-expired password with no lifetime isn't
+  expired; the history refusal's texts, at SET PASSWORD and at the forced
+  change; `/PWDEXPIRED` and `/NOPWDEXPIRED` alone; AUTHORIZE's
+  `/PASSWORD` clears PWD_EXPIRED; a lifetime run out by the clock forces
+  the change; no intrusion records. `uaf` follows: `PasswordExpired`
+  needs a lifetime, and `SetPassword` takes a `PasswordChange` whose
+  `Remember` is false for AUTHORIZE's passwords. Subtask 2 done.

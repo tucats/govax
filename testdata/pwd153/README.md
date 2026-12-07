@@ -22,7 +22,7 @@ removes the accounts at the end.
 | `pwd153r2.com`, `pwd153r2.script` | Round 2's setup and cases (below) |
 | `exchange.cmd` | The govax console script that builds the exchange volume |
 | `vax/pwd153.raw` | VMS's bytes, round 1's log, PWD153.COM's output ahead of the first case |
-| `vax/pwd153r2.raw` | Round 2's log (once run) |
+| `vax/pwd153r2.raw` | Round 2's log: a first attempt, stopped in K02, then the run (the second `#### START`) |
 
 ## The accounts
 

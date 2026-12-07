@@ -36,9 +36,10 @@ import (
 // but every entry of one account has the same salt. One hash of a
 // proposed password, made with that salt, can then be compared with every
 // entry: with a salt each, checking 60 entries would take 60 hashes, over
-// a second. An entry is made when a password is set, while the password
-// itself is at hand (SetPassword), and becomes part of the history when
-// the password is replaced.
+// a second. An entry is made when the user chooses a password, while the
+// password itself is at hand (SetPassword), and becomes part of the
+// history when the password is replaced. A password AUTHORIZE gives an
+// account has no entry: VMS 7.1 let the user go back to one.
 
 // Lifetime is a password's lifetime, a VMS delta time; 0 is none.
 type Lifetime time.Duration
@@ -202,8 +203,8 @@ func (r *Record) AccountExpired(now time.Time) bool {
 
 // PasswordExpires is when the password expires by its lifetime, and
 // whether it does: an account with no password, or no lifetime, has
-// nothing to expire. A pre-expired password is expired whatever this
-// says (PasswordExpired).
+// nothing to expire. A pre-expired password with a lifetime is expired
+// whatever this says (PasswordExpired).
 func (r *Record) PasswordExpires() (time.Time, bool) {
 	if r.Password == "" || r.PasswordLifetime == 0 {
 		return time.Time{}, false
@@ -213,10 +214,13 @@ func (r *Record) PasswordExpires() (time.Time, bool) {
 }
 
 // PasswordExpired reports whether the password has expired by now:
-// pre-expired, or past its lifetime. An account with no password has
-// nothing to expire.
+// pre-expired, or past its lifetime. An account with no password, or no
+// lifetime, has nothing to expire: VMS 7.1 let a pre-expired password
+// with no lifetime log in with no change asked and no warning (the
+// phase's probe, round 2, H01), as the security guide says ("valid only
+// when a password expiration date is specified with /PWDLIFETIME").
 func (r *Record) PasswordExpired(now time.Time) bool {
-	if r.Password == "" {
+	if r.Password == "" || r.PasswordLifetime == 0 {
 		return false
 	}
 
@@ -229,12 +233,24 @@ func (r *Record) PasswordExpired(now time.Time) bool {
 	return ok && !now.Before(when)
 }
 
-// SetPassword makes password the account's, changed at now, and
-// pre-expired or not: its hash, and its history entry, the password it
-// replaces becoming part of the history, which is then held to limits.
-// An empty password leaves the account with none. The PWD_EXPIRED flag
-// is the caller's: SET PASSWORD clears it, and AUTHORIZE leaves it.
-func (r *Record) SetPassword(password string, now time.Time, preExpired bool, limits HistoryLimits) error {
+// PasswordChange says how SetPassword sets a password: pre-expired or
+// not; whether the password goes into the history list (Remember), which
+// is so for a password the user chose (SET PASSWORD, the forced change at
+// login) and not for one AUTHORIZE gave (VMS 7.1 let SET PASSWORD go
+// back to an AUTHORIZE password, the phase's probe, A07, and refused one
+// the user had chosen, K01); and the history's limits.
+type PasswordChange struct {
+	PreExpired bool
+	Remember   bool
+	Limits     HistoryLimits
+}
+
+// SetPassword makes password the account's, changed at now, as how
+// says: its hash, and, if it is to be remembered, its history entry. The
+// password it replaces becomes part of the history, if its entry was
+// made, and the history is held to the limits. An empty password leaves
+// the account with none. The PWD_EXPIRED flag is the caller's to clear.
+func (r *Record) SetPassword(password string, now time.Time, how PasswordChange) error {
 	var hash, entry string
 
 	if normalPassword(password) != "" {
@@ -244,12 +260,14 @@ func (r *Record) SetPassword(password string, now time.Time, preExpired bool, li
 			return err
 		}
 
-		salt, err := r.historySalt()
-		if err != nil {
-			return err
-		}
+		if how.Remember {
+			salt, err := r.historySalt()
+			if err != nil {
+				return err
+			}
 
-		entry = hashWith(password, salt, defaultParams)
+			entry = hashWith(password, salt, defaultParams)
+		}
 	}
 
 	r.retireHistory(now)
@@ -258,9 +276,9 @@ func (r *Record) SetPassword(password string, now time.Time, preExpired bool, li
 		r.History = append(r.History, HistoryEntry{Hash: entry})
 	}
 
-	r.pruneHistory(now, limits)
+	r.pruneHistory(now, how.Limits)
 
-	r.Password, r.PasswordChanged, r.PasswordPreExpired = hash, now, preExpired && hash != ""
+	r.Password, r.PasswordChanged, r.PasswordPreExpired = hash, now, how.PreExpired && hash != ""
 	if hash == "" {
 		r.PasswordChanged = time.Time{}
 	}
