@@ -19,7 +19,7 @@ import (
 // console), and its standard output is a log. The log has the boot's
 // messages, where the listener listens, and the listener's events
 // (logins, their refusals and ends, failed tries, break-in evasion), each
-// with the time. SIGTERM, SIGHUP, or SIGINT shuts the system down, as the
+// with the time, and OPCOM's messages for the console. SIGTERM, SIGHUP, or SIGINT shuts the system down, as the
 // operator's LOGOUT would, without asking; a second signal, a second or
 // more after the first, ends govax at once (catchShutdownSignals). With no console there is no operator: the operator's commands
 // are no one's.
@@ -47,7 +47,13 @@ func runHeadless(c *console.Console) error {
 	sys := c.RTL.System
 	log := eventLog(os.Stdout)
 
-	ls, err := startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout, log)
+	// OPCOM's messages for the console are logged too: there is no console
+	// terminal (docs/planning/PHASE-150 - operators and users.md, Decision
+	// 7). The listener's events are logged as they are, no security alarm
+	// besides (Decision 13).
+	sys.ConsoleLog = log
+
+	ls, err := startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout, log, false)
 	if err != nil {
 		return err
 	}

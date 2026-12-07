@@ -113,7 +113,24 @@ type Config struct {
 	// logins, their refusals and ends, failed tries, and evasions. It is
 	// called on connections' goroutines, and must be safe for that.
 	Event func(text string)
+
+	// Alarm, if not nil, is told of the events a security alarm is
+	// raised for: a break-in evasion beginning (AlarmEvasion) and a
+	// login refused under one (AlarmRefused), with the username ("" for
+	// an evasion of every user from address) and the client's address.
+	// It is called on connections' goroutines, and must be safe for
+	// that.
+	Alarm func(kind AlarmKind, username, address string)
 }
+
+// AlarmKind is the kind of event Config.Alarm is told of.
+type AlarmKind int
+
+// The events an alarm is raised for.
+const (
+	AlarmEvasion AlarmKind = iota
+	AlarmRefused
+)
 
 // Server is an SSH listener (doc.go).
 type Server struct {
@@ -206,6 +223,13 @@ func (s *Server) event(format string, args ...any) {
 	}
 }
 
+// alarm tells Config.Alarm of an event.
+func (s *Server) alarm(kind AlarmKind, username, address string) {
+	if s.cfg.Alarm != nil {
+		s.cfg.Alarm(kind, username, address)
+	}
+}
+
 // orDefault is v, or def when v is 0.
 func orDefault[T int | time.Duration](v, def T) T {
 	if v == 0 {
@@ -253,6 +277,7 @@ func (s *Server) check(meta ssh.ConnMetadata, password string) (*ssh.Permissions
 
 	if s.db.refused(address, username) {
 		s.event("login refused for %s from %s: break-in evasion", username, address)
+		s.alarm(AlarmRefused, username, address)
 	} else {
 		s.checking <- struct{}{}
 		result := s.cfg.Authenticate(username, password)
@@ -266,12 +291,14 @@ func (s *Server) check(meta ssh.ConnMetadata, password string) (*ssh.Permissions
 
 			if s.db.fail(source{address, username}) {
 				s.event("break-in evasion begins for %s from %s", username, address)
+				s.alarm(AlarmEvasion, username, address)
 			}
 		case AuthUnknownUser:
 			s.event("authentication failed for %s from %s: no such user", username, address)
 
 			if s.db.fail(source{address, ""}) {
 				s.event("break-in evasion begins for every user from %s", address)
+				s.alarm(AlarmEvasion, "", address)
 			}
 		case AuthRefused:
 			s.event("authentication failed for %s from %s: the account may not log in", username, address)

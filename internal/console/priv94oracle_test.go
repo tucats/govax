@@ -183,7 +183,7 @@ var priv94Varying = []struct {
 // is the operator's console) or a broadcast, which on the VAX went to the
 // terminal and not the log.
 func priv94Shown(line string) bool {
-	return line == "" || strings.HasPrefix(line, "%%%%%%%%%%% OPCOM") ||
+	return line == "" || strings.Contains(line, "%%%%%%%%%%%  OPCOM  ") ||
 		strings.HasPrefix(line, "Message from user ") || strings.HasPrefix(line, "PRIV94 PROBE ")
 }
 

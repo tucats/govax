@@ -239,6 +239,9 @@ var (
 	// the probe's B06).
 	ruleReplyBroadcast = newRule("REPLY's broadcast", "OPER", "testdata/opr150's B06",
 		refusedWith("SS$_NOOPER"))
+	ruleReplyOperator = newRule("REPLY's operator functions", "OPER", "DCL Dictionary REPLY; testdata/opr150's B06",
+		refusedWith("SS$_NOOPER"))
+	ruleReplySecurity   = newRule("REPLY/ENABLE=SECURITY", "SECURITY", "DCL Dictionary REPLY; testdata/opr150's O04")
 	ruleTerminalSetChar = newRule("terminal IO$_SETCHAR", "LOG_IO PHY_IO", "I/O User's Reference; probe 278 to 283",
 		anyOf)
 
@@ -270,7 +273,7 @@ var (
 	// private volume (testdata/vol148's J01).
 	ruleShareDevice = newRule("use a device another process has allocated", "SHARE",
 		"SSRM $ASSIGN; testdata/vol148's J01", refusedWith("SS$_DEVALLOC"))
-	ruleInitContainer  = newRule("INITIALIZE/CONTAINER an existing container", "VOLPRO",
+	ruleInitContainer = newRule("INITIALIZE/CONTAINER an existing container", "VOLPRO",
 		"DCL Dictionary INITIALIZE; the review, 4")
 
 	// INSTALL's ADD and REMOVE change the known file list every process's

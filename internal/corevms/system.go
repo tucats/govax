@@ -124,9 +124,18 @@ type System struct {
 	// resource and lock $ENQ and RMS have made, system state too.
 	Locks *lck.Manager
 
-	// Operator is OPCOM's state: the console's operator classes and the
-	// outstanding operator requests (operator.go).
+	// Operator is OPCOM's state: each operator terminal's classes, the
+	// outstanding operator requests, and the operator log (opcom.go).
 	Operator *operatorState
+
+	// alarmQueue is the security alarms the SSH listener posted
+	// (alarm.go).
+	alarmQueue alarmQueue
+
+	// ConsoleLog, if not nil, is given OPCOM's messages for the console
+	// when the system has no console terminal: a headless system's
+	// standard output (opcom.go).
+	ConsoleLog func(text string)
 
 	// KnownFiles is the known file list INSTALL keeps and the image
 	// activator reads (knownfiles.go; docs/planning/PHASE-94 -

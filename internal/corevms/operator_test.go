@@ -48,7 +48,7 @@ func TestSndopr_request(t *testing.T) {
 	// A message: no reply wanted.
 	wantR0(t, callLNM(t, env, serviceSysSndopr, a.desc(opcBuf(opcRqRqst, 1, 7, "Hello, operator"))), ssNormal)
 
-	if s := out.String(); !strings.HasPrefix(s, "\n%%%%%%%%%%% OPCOM    ") ||
+	if s := out.String(); !strings.HasPrefix(s, "\n\a%%%%%%%%%%%  OPCOM  ") ||
 		!strings.HasSuffix(s, "\nMessage from user SYSTEM on GOVAX\nHello, operator\n") {
 		t.Errorf("message output %q", s)
 	}
@@ -97,7 +97,7 @@ func TestSndopr_replyAndNoOperator(t *testing.T) {
 	}
 
 	// No class enabled: OPC$_NOPERATOR in the mailbox, nothing shown.
-	env.Operator.enabled = 0
+	env.Operator.console = 0
 
 	out.Reset()
 	wantR0(t, callLNM(t, env, serviceSysSndopr, a.desc(opcBuf(opcRqRqst, 1, 43, "Hello?")), mch), ssNormal)
@@ -114,12 +114,12 @@ func TestSndopr_replyAndNoOperator(t *testing.T) {
 func TestSndopr_operatorFunctions(t *testing.T) {
 	env, out, a, _, _ := operatorFixture(t)
 
-	// Disable TAPES and DISKS, then look.
+	// Disable TAPES and DISKS: OPCOM answers with the status.
 	wantR0(t, callLNM(t, env, serviceSysSndopr, a.desc(opcBuf(opcRqTerme, 0, 0xC, ""))), ssNormal)
 
-	if env.Operator.enabled != allOperatorClasses&^0xC ||
-		!strings.Contains(out.String(), "Operator _GOVAX$TTA0: has been disabled, username SYSTEM") {
-		t.Errorf("enabled %#x, output %q", env.Operator.enabled, out.String())
+	if s := out.String(); env.Operator.console != defaultOperatorClasses&^0xC ||
+		!strings.Contains(s, "Operator status for operator _GOVAX$TTA0:\nCENTRAL, PRINTER, DEVICES,") || strings.Contains(s, "TAPES") {
+		t.Errorf("enabled %#x, output %q", env.Operator.console, s)
 	}
 
 	out.Reset()
@@ -131,14 +131,31 @@ func TestSndopr_operatorFunctions(t *testing.T) {
 
 	wantR0(t, callLNM(t, env, serviceSysSndopr, a.desc(opcBuf(opcRqTerme, 1, 0x4, ""))), ssNormal)
 
-	if env.Operator.enabled&0x4 == 0 {
+	if env.Operator.console&0x4 == 0 {
 		t.Error("TAPES should be enabled again")
 	}
 
+	// Disabled for every class: OPCOM says so, and no more.
+	out.Reset()
+	wantR0(t, callLNM(t, env, serviceSysSndopr, a.desc(opcBuf(opcRqTerme, 0, allOperatorClasses, ""))), ssNormal)
+
+	if s := out.String(); !strings.Contains(s, "Operator _GOVAX$TTA0: has been disabled, username SYSTEM\n") || strings.Contains(s, "status") {
+		t.Errorf("disabled output %q", s)
+	}
+
+	// Enabled again: OPCOM says so, then the status.
+	out.Reset()
+	wantR0(t, callLNM(t, env, serviceSysSndopr, a.desc(opcBuf(opcRqTerme, 1, defaultOperatorClasses, ""))), ssNormal)
+
+	if s := out.String(); !strings.Contains(s, "has been enabled, username SYSTEM\n") || !strings.Contains(s, "Operator status for operator") {
+		t.Errorf("enabled output %q", s)
+	}
+
+	// No system volume, so no log can be begun.
 	out.Reset()
 	wantR0(t, callLNM(t, env, serviceSysSndopr, a.desc(opcBuf(opcRqLogi, 0, 0, ""))), ssNormal)
 
-	if !strings.Contains(out.String(), "Logfile has been initialized by operator _GOVAX$TTA0:") {
+	if !strings.Contains(out.String(), "Logfile could not be initialized by operator _GOVAX$TTA0:") {
 		t.Errorf("log file output %q", out.String())
 	}
 
@@ -235,4 +252,40 @@ func TestBrkthru_errors(t *testing.T) {
 	// (testdata/priv94's cases 257 to 259).
 	wantR0(t, callLNM(t, env, serviceSysBrkthru, 0, msg, a.desc("SYSTEM"), brkUsername), ssNormal)
 	wantR0(t, callLNM(t, env, serviceSysBrkthru, 0, msg, a.desc("OTHER"), brkUsername), ssNoOper)
+}
+
+// TestSecurityAlarm: an alarm the SSH listener posts is sent, at the
+// machine's next look, as AUDIT$SERVER's OPCOM message to the operators
+// enabled for SECURITY (docs/planning/PHASE-150 - operators and
+// users.md, Decision 13); none are enabled for it, none sees it.
+func TestSecurityAlarm(t *testing.T) {
+	env, out, _, _, _ := operatorFixture(t)
+	sys := env.System
+
+	sys.PostSecurityAlarm("Network breakin detection", "alice", "192.0.2.7")
+	sys.serviceLogins()
+
+	s := out.String()
+
+	for _, want := range []string{
+		"  %%%%%%%%%%%\nMessage from user AUDIT$SERVER on GOVAX\n",
+		"\nSecurity alarm (SECURITY) and security audit (SECURITY) on GOVAX, system id: 0\n",
+		"\nAuditable event:          Network breakin detection\n",
+		"\nEvent time:               ",
+		"\nUsername:                 ALICE\n",
+		"\nRemote address:           192.0.2.7\n",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("want %q in %q", want, s)
+		}
+	}
+
+	out.Reset()
+	env.Operator.console &^= opcClassSecurity
+	sys.PostSecurityAlarm("Network breakin detection", "", "192.0.2.7")
+	sys.serviceLogins()
+
+	if out.Len() != 0 {
+		t.Errorf("SECURITY disabled: %q", out.String())
+	}
 }

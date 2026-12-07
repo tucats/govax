@@ -1,0 +1,462 @@
+package corevms
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/tucats/govax/internal/rms"
+)
+
+// OPCOM per terminal (docs/planning/PHASE-150 - operators and users.md,
+// Decision 7).
+//
+// # Operator terminals
+//
+// Any terminal can be an operator terminal: REPLY/ENABLE, typed at it by a
+// user with OPER, makes it one for some operator classes (CENTRAL, TAPES,
+// DISKS, ...), and REPLY/DISABLE takes classes away again. OPCOM keeps
+// the classes each terminal is enabled for. The console starts enabled
+// for every class but REPLY and SOFTWARE (the classes VMS 7.1's status
+// message listed for it), and keeps what it has across a login, as it
+// did on VMS 7.1 (the probe's A.11); any other terminal starts with none,
+// and loses what it has when its session ends, since every one of them
+// is a remote (SSH) line and the manual disables a remote operator at
+// logout. A batch job has no terminal, so its REPLY/ENABLE does nothing.
+//
+// # OPCOM's messages
+//
+// A message from OPCOM names the classes it is for; it goes to every
+// terminal enabled for any of them, as a broadcast of class OPCOM
+// (broadcast.go), so a terminal's SET BROADCAST=NOOPCOM keeps it off that
+// terminal. An answer to one terminal (REPLY/STATUS's, say) goes to that
+// terminal alone. Each message is written under OPCOM's banner, as VMS 7.1
+// wrote it:
+//
+//	%%%%%%%%%%%  OPCOM   6-DEC-2026 22:26:01.53  %%%%%%%%%%%
+//	Message from user SYSTEM on SIMVAX
+//	_SIMVAX$OPA0:, o05 a message for the operator
+//
+// with a BEL before the banner. A system with no console terminal (a
+// headless one) gives the console's messages to System.ConsoleLog
+// instead, its standard output.
+//
+// # The operator log
+//
+// OPCOM also writes every message it sends, banner and all, to
+// SYS$MANAGER:OPERATOR.LOG on the system volume (operatorLog). The log is
+// begun, as a new version, by the first message after the system starts,
+// and REPLY/LOG closes it and begins another; REPLY/NOLOG closes it and
+// begins none. A message is written, and the file closed, as it is sent,
+// so a crash loses none. A system with no system volume has no log.
+
+// Operator classes by bit (OPC$M_NM_).
+const (
+	opcClassCentral  uint32 = 1 << 0
+	opcClassSecurity uint32 = 1 << 8
+	opcClassReply    uint32 = 1 << 9
+	opcClassSoftware uint32 = 1 << 10
+)
+
+// defaultOperatorClasses are the classes the console starts enabled for,
+// and those REPLY/ENABLE enables with no keyword: every class but REPLY
+// and SOFTWARE, which VMS 7.1's status message never listed.
+const defaultOperatorClasses = allOperatorClasses &^ (opcClassReply | opcClassSoftware)
+
+// operatorLogSpec is the operator log's file.
+const operatorLogSpec = "SYS$MANAGER:OPERATOR.LOG"
+
+// illegalRequest is OPCOM's answer to an operator function the operator
+// may not use (no OPER, or SECURITY for the class): the probe's O04.
+const illegalRequest = "An illegal operator request was made"
+
+// operatorState is OPCOM's state: the classes each operator terminal is
+// enabled for, the outstanding requests, and the log. It's system state,
+// so INIT, VMINIT, and ZERO start afresh.
+type operatorState struct {
+	// console is the console's classes; units the other terminals', by
+	// device name ("TTA1"), each one enabled for some class.
+	console uint32
+	units   map[string]uint32
+
+	requests    []*operatorRequest
+	nextRequest uint32
+
+	log operatorLog
+}
+
+// operatorLog is the operator log file's state.
+type operatorLog struct {
+	// off is REPLY/NOLOG's: no log until a REPLY/LOG.
+	off bool
+
+	// name is the version being written, as rms names it, or "" when
+	// none is begun.
+	name string
+
+	// classes are the log's own operator classes, which its status
+	// message lists.
+	classes uint32
+}
+
+// newOperatorState returns OPCOM as it starts: the console enabled for
+// the default classes, no other operator terminal, no requests, the log
+// not yet begun.
+func newOperatorState() *operatorState {
+	return &operatorState{
+		console: defaultOperatorClasses, units: map[string]uint32{}, nextRequest: 1,
+		log: operatorLog{classes: defaultOperatorClasses},
+	}
+}
+
+// OperatorClassMask is the mask of the operator classes names (keywords
+// of REPLY/ENABLE or REQUEST/TO, any case, each a class's name or a
+// unique beginning of one). bad is the first that names no class, "" if
+// none.
+func OperatorClassMask(names []string) (mask uint32, bad string) {
+	for _, name := range names {
+		w := strings.ToUpper(strings.TrimSpace(name))
+		if w == "" {
+			continue
+		}
+
+		bit := -1
+
+		for i, class := range operatorClasses {
+			if class == w {
+				bit = i
+
+				break
+			}
+
+			if strings.HasPrefix(class, w) {
+				if bit >= 0 {
+					return 0, w // ambiguous
+				}
+
+				bit = i
+			}
+		}
+
+		if bit < 0 {
+			return 0, w
+		}
+
+		mask |= 1 << bit
+	}
+
+	return mask, ""
+}
+
+// operatorClassesAt are the classes the terminal device (a device name
+// with no underscore or colon) is enabled for.
+func (sys *System) operatorClassesAt(device string) uint32 {
+	if device == sys.ConsoleDevice() {
+		return sys.Operator.console
+	}
+
+	return sys.Operator.units[device]
+}
+
+// setOperatorClassesAt makes mask the classes device is enabled for.
+func (sys *System) setOperatorClassesAt(device string, mask uint32) {
+	opr := sys.Operator
+
+	switch {
+	case device == sys.ConsoleDevice():
+		opr.console = mask
+	case mask == 0:
+		delete(opr.units, device)
+	default:
+		opr.units[device] = mask
+	}
+}
+
+// endOperator disables t's terminal as an operator terminal at its
+// session's end (this file's opening comment), unless it is the console.
+func (sys *System) endOperator(t *Terminal) {
+	if t != nil && t.device != sys.ConsoleDevice() {
+		delete(sys.Operator.units, t.device)
+	}
+}
+
+// operatorCovered reports whether some operator terminal is enabled for
+// any of classes.
+func (sys *System) operatorCovered(classes uint32) bool {
+	opr := sys.Operator
+	if opr.console&classes != 0 {
+		return true
+	}
+
+	for _, m := range opr.units {
+		if m&classes != 0 {
+			return true
+		}
+	}
+
+	return false
+}
+
+// operatorConsoleTerminal is the console's Terminal: the one in the
+// System's table under the console's device, or else process 1's own when
+// process 1 isn't a multiuser job controller (single-user govax's
+// console). Nil for a multiuser system with no console session: a
+// headless one.
+func (sys *System) operatorConsoleTerminal() *Terminal {
+	if t := sys.ConsoleTerminal(); t != nil {
+		return t
+	}
+
+	if jc := sys.jobController(); jc != nil && !jc.IsJobController() {
+		return jc.terminal
+	}
+
+	return nil
+}
+
+// operatorName is env's terminal as OPCOM names an operator,
+// "_NODE$OPA0:".
+func (env *Environment) operatorName() string {
+	return "_" + env.NodeName + "$" + env.ownTerminalDevice() + ":"
+}
+
+// opcomBanner is OPCOM's banner, stamped with the time now.
+func (env *Environment) opcomBanner() string {
+	stamp, _ := formatVMSTime(env.Clock(), false)
+
+	return "%%%%%%%%%%%  OPCOM  " + stamp + "  %%%%%%%%%%%"
+}
+
+// opcomTimeOfDay is the time now as OPCOM's replies give it,
+// "hh:mm:ss.cc".
+func (env *Environment) opcomTimeOfDay() string {
+	stamp, _ := formatVMSTime(env.Clock(), true)
+
+	return stamp
+}
+
+// opcomSend sends an OPCOM message, lines under the banner, to every
+// operator terminal enabled for any of classes, and to also, when not
+// nil (an answer to that terminal), each once; and writes it to the
+// operator log. It reports whether some operator terminal was enabled
+// for the classes.
+func (env *Environment) opcomSend(classes uint32, also *Terminal, lines ...string) (covered bool) {
+	sys := env.System
+	opr := sys.Operator
+	banner := env.opcomBanner()
+	text := []byte("\n\a" + banner + "\n" + strings.Join(lines, "\n") + "\n")
+	sent := map[*Terminal]bool{}
+
+	send := func(t *Terminal) {
+		if t != nil && !sent[t] {
+			sent[t] = true
+			sys.breakThrough(t, text, BroadcastOPCOM, true)
+		}
+	}
+
+	if opr.console&classes != 0 {
+		covered = true
+
+		if t := sys.operatorConsoleTerminal(); t != nil {
+			send(t)
+		} else if sys.ConsoleLog != nil {
+			sys.ConsoleLog("OPCOM " + strings.Join(lines, "\n    "))
+		}
+	}
+
+	for _, device := range slices.Sorted(maps.Keys(opr.units)) {
+		if opr.units[device]&classes != 0 {
+			covered = true
+
+			send(sys.Terminal(device))
+		}
+	}
+
+	send(also)
+	env.writeOperatorLog(banner, lines)
+
+	return covered
+}
+
+// operatorStatusLines are the status message for the operator called
+// name, enabled for mask: the classes' names, separated by ", " and
+// wrapped so that no line passes 79 columns, as VMS 7.1 wrapped them.
+func operatorStatusLines(name string, mask uint32) []string {
+	lines := []string{"Operator status for operator " + name}
+
+	var names []string
+
+	for i, class := range operatorClasses {
+		if mask&(1<<i) != 0 {
+			names = append(names, class)
+		}
+	}
+
+	line := ""
+
+	for i, class := range names {
+		word := class
+		if i < len(names)-1 {
+			word += ","
+		}
+
+		switch {
+		case line == "":
+			line = word
+		case len(line)+1+len(word) <= 79:
+			line += " " + word
+		default:
+			lines = append(lines, line)
+			line = word
+		}
+	}
+
+	if line != "" {
+		lines = append(lines, line)
+	}
+
+	return lines
+}
+
+// operatorLogSession is the rms session the operator log is written
+// through: process 1's. Nil when it has none.
+func (sys *System) operatorLogSession() *rms.Session {
+	if jc := sys.jobController(); jc != nil {
+		return jc.Session
+	}
+
+	return nil
+}
+
+// writeOperatorLog writes a message, the banner and its lines, to the
+// operator log: beginning a new version first if none is begun, unless
+// REPLY/NOLOG turned the log off. A log that can't be written (no system
+// volume) is left unwritten.
+func (env *Environment) writeOperatorLog(banner string, lines []string) {
+	lg := &env.System.Operator.log
+	if lg.off {
+		return
+	}
+
+	if lg.name == "" && !env.beginOperatorLog() {
+		return
+	}
+
+	s := env.System.operatorLogSession()
+	if s == nil {
+		return
+	}
+
+	loc, err := s.Locate(lg.name, false)
+	if err != nil || loc.Host {
+		return
+	}
+
+	f, err := s.OpenDCLFile(loc, rms.DCLAccess{Append: true, ShareRead: true})
+	if err != nil {
+		return
+	}
+
+	f.Put([]byte(banner))
+
+	for _, line := range lines {
+		f.Put([]byte(line))
+	}
+
+	_ = f.Close()
+}
+
+// beginOperatorLog begins a new version of the operator log, and reports
+// whether it could: not for a system whose SYS$MANAGER is no directory of
+// a volume.
+func (env *Environment) beginOperatorLog() bool {
+	lg := &env.System.Operator.log
+
+	s := env.System.operatorLogSession()
+	if s == nil {
+		return false
+	}
+
+	loc, err := s.Locate(operatorLogSpec, false)
+	if err != nil || loc.Host {
+		return false
+	}
+
+	f, err := s.OpenDCLFile(loc, rms.DCLAccess{Write: true, ShareRead: true, Variable: true})
+	if err != nil {
+		return false
+	}
+
+	lg.name = f.Name
+	_ = f.Close()
+
+	return true
+}
+
+// newOperatorLog is REPLY/LOG (begin) or REPLY/NOLOG (!begin), and
+// $SNDOPR's OPC$_RQ_LOGI, by the operator at env's terminal: the log
+// being written is closed, with OPCOM's two lines about it, and, for
+// REPLY/LOG, a new version begun, with A.11's two messages, the second
+// the log's status. The messages go to the operators enabled for CENTRAL
+// and to the operator's own terminal (to, nil for none).
+func (env *Environment) newOperatorLog(begin bool, to *Terminal) {
+	lg := &env.System.Operator.log
+	operator := env.operatorName()
+	node := env.NodeName + "::"
+
+	if lg.name != "" {
+		env.opcomSend(opcClassCentral, to, "Logfile was closed by operator "+operator, "Logfile was "+node+lg.name)
+	}
+
+	lg.name = ""
+	lg.off = !begin
+
+	if !begin {
+		return
+	}
+
+	if !env.beginOperatorLog() {
+		// No log can be kept: the system has no system volume (govax's
+		// message; VMS has no such case).
+		lg.off = true
+		env.opcomSend(opcClassCentral, to, "Logfile could not be initialized by operator "+operator)
+
+		return
+	}
+
+	env.opcomSend(opcClassCentral, to, "Logfile has been initialized by operator "+operator, "Logfile is "+node+lg.name)
+	env.opcomSend(opcClassCentral, to, operatorStatusLines(node+lg.name, lg.classes)...)
+}
+
+// operatorEnable enables (or, !enable, disables) the terminal device for
+// the classes mask, and answers at the terminal t (nil for none): with
+// the status message, the classes it now has; when it becomes an
+// operator terminal, "Operator ... has been enabled" first; and when it
+// stops being one, "Operator ... has been disabled" alone (the manual's
+// REPLY/DISABLE, in the words VMS 7.1 used when the console became an
+// operator at boot; unconfirmed for REPLY/DISABLE).
+func (env *Environment) operatorEnable(device string, t *Terminal, enable bool, mask uint32) {
+	sys := env.System
+	old := sys.operatorClassesAt(device)
+
+	now := old &^ mask
+	if enable {
+		now = old | mask
+	}
+
+	sys.setOperatorClassesAt(device, now)
+
+	name := "_" + env.NodeName + "$" + device + ":"
+
+	switch {
+	case now == 0 && old != 0:
+		env.opcomSend(0, t, fmt.Sprintf("Operator %s has been disabled, username %s", name, env.Process.Username))
+	case now != 0 && old == 0:
+		env.opcomSend(0, t, fmt.Sprintf("Operator %s has been enabled, username %s", name, env.Process.Username))
+
+		fallthrough
+	default:
+		env.opcomSend(0, t, operatorStatusLines(name, now)...)
+	}
+}

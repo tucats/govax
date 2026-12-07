@@ -434,6 +434,7 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 	g.Bind("INQUIRE", c.inquireCommand)
 	g.Bind("WAIT", c.waitCommand)
 	g.Bind("SYNCHRONIZE", c.synchronizeCommand)
+	g.Bind("REQUEST", c.requestCommand)
 	g.Bind("CONTINUE", func(r *dcl.Result) error { return c.continueCommand() })
 	g.Bind("LOGOUT", func(r *dcl.Result) error {
 		form := logoutDefault

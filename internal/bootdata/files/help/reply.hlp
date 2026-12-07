@@ -1,6 +1,7 @@
 1 REPLY
 
-   Sends a message from the operator to users' terminals.  The message
+   Sends a message from the operator to users' terminals, answers a
+   user's REQUEST, and makes a terminal an operator terminal.  A message
    breaks through whatever the terminal is doing: a line being typed is
    written again below it, so that the user can go on typing.
 
@@ -8,8 +9,9 @@
 
      REPLY [message-text]
 
-   REPLY needs one of /ALL, /USERNAME, or /TERMINAL; without one it is
-   %DCL-W-VALREQ.
+   REPLY needs one of /ALL, /USERNAME, /TERMINAL, or an operator
+   qualifier (/ENABLE, /DISABLE, /STATUS, /LOG, /NOLOG, /TO, /PENDING,
+   /ABORT); without one it is %DCL-W-VALREQ.
 
 2 Parameter
 
@@ -35,7 +37,36 @@
    user disabled the class with SET BROADCAST, doesn't show it.  A
    REPLY that reaches no terminal reports nothing.
 
+   The operator qualifiers ask OPCOM, the operator communication
+   process, for something.  OPCOM answers at your terminal under its
+   banner:
+
+     %%%%%%%%%%%  OPCOM   6-DEC-2026 10:22:19.75  %%%%%%%%%%%
+     Operator status for operator _GOVAX$OPA0:
+     CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+     LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+     OPER11, OPER12
+
+   When OPCOM refuses one (you lack OPER, say), the command itself
+   reports no error; OPCOM answers "An illegal operator request was
+   made".  In a batch job, which has no terminal, the operator
+   qualifiers do nothing.
+
+   The console is an operator terminal from the start, enabled for
+   every class but REPLY and SOFTWARE, and stays one across logins.
+   Another terminal is one only from its REPLY/ENABLE to the end of its
+   session.  OPCOM writes every message it sends to the operator log,
+   SYS$MANAGER:OPERATOR.LOG.
+
 2 Qualifiers
+/ABORT
+
+   /ABORT=identification-number
+
+   Refuses the request with that number, sending the message text to
+   the user, whose REQUEST/REPLY ends with an error.  Requires OPER,
+   and your terminal must be an operator terminal.
+
 /ALL
 
    Sends the message to every terminal that has a session.  /ALL,
@@ -45,6 +76,35 @@
 
    Rings the bell at each terminal that receives the message: once, or
    twice with /URGENT, or three times with /SHUTDOWN.
+
+/DISABLE
+
+   /DISABLE[=(keyword[,...])]
+
+   Takes the operator classes named away from your terminal, or, with no
+   keyword, makes it an ordinary terminal again.  The keywords are those
+   of /ENABLE.  Requires OPER, and SECURITY for SECURITY.
+
+/ENABLE
+
+   /ENABLE[=(keyword[,...])]
+
+   Makes your terminal an operator terminal for the classes named, or,
+   with no keyword, for every class (but SECURITY without the SECURITY
+   privilege).  The keywords are CENTRAL, PRINTER, TAPES, DISKS,
+   DEVICES, CARDS, NETWORK, CLUSTER, SECURITY, REPLY, SOFTWARE,
+   LICENSE, and OPER1 to OPER12.  Requires OPER, and SECURITY for
+   SECURITY.
+
+/LOG
+
+   /LOG
+   /NOLOG
+
+   /LOG closes the operator log and begins a new version of it;
+   /NOLOG closes it and begins none, so that nothing is logged until
+   the next REPLY/LOG.  Requires OPER, and your terminal must be an
+   operator terminal.
 
 /NODE
 
@@ -63,9 +123,28 @@
    or "2 terminals have been notified on GOVAX." for /ALL and for
    /USERNAME without a name.
 
+/PENDING
+
+   /PENDING=identification-number
+
+   Sends the message text to the user whose request has that number,
+   and leaves the request waiting.  Requires OPER, and your terminal
+   must be an operator terminal.
+
 /SHUTDOWN
 
    Begins the header with "SHUTDOWN message on".
+
+/STATUS
+
+   Shows the operator classes your terminal is enabled for, and the
+   requests outstanding for them.
+
+/TEMPORARY
+
+   Accepted with /ENABLE, and changes nothing: a terminal other than the
+   console stops being an operator terminal when its session ends
+   anyway.
 
 /TERMINAL
 
@@ -73,6 +152,14 @@
 
    Sends the message to each terminal named.  A terminal unit with no
    session counts as notified.
+
+/TO
+
+   /TO=identification-number
+
+   Completes the request with that number, sending the message text to
+   the user.  Requires OPER, and your terminal must be an operator
+   terminal.
 
 /URGENT
 
@@ -98,3 +185,11 @@
    2.$ REPLY/USERNAME=ALICE "Your job has finished."
 
      Shows the message at each terminal where ALICE is logged in.
+
+   3.$ REPLY/ENABLE=(TAPES,DISKS)
+
+     Makes your terminal an operator terminal for TAPES and DISKS.
+
+   4.$ REPLY/TO=3 "Tape 17 is mounted."
+
+     Completes request 3, and tells its user.

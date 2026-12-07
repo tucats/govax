@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/anl"
+	"github.com/tucats/govax/internal/corevms"
 
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/dclcmd"
@@ -493,11 +494,28 @@ func (d *Dispatcher) bindGrammar() {
 			terminals = append(terminals, splitValueList(t)...)
 		}
 
-		return d.Console.cmd().Reply(dclcmd.ReplyOptions{
+		opts := dclcmd.ReplyOptions{
 			Text: r.String("TEXT"), All: on("ALL"), Username: on("USERNAME"), Users: users,
 			Terminals: terminals, Bell: on("BELL"), Urgent: on("URGENT"), Shutdown: on("SHUTDOWN"),
-			Notify: !r.Negated("NOTIFY"),
-		})
+			Notify: !r.Negated("NOTIFY"), Enable: on("ENABLE"), Disable: on("DISABLE"),
+			Status: on("STATUS"), Log: on("LOG"), NoLog: r.Present("LOG") && r.Negated("LOG"),
+		}
+
+		for _, name := range []string{"ENABLE", "DISABLE"} {
+			for _, v := range r.List(name) {
+				opts.Classes = append(opts.Classes, splitValueList(v)...)
+			}
+		}
+
+		for name, kind := range map[string]corevms.OperatorReplyKind{
+			"TO": corevms.OperatorComplete, "PENDING": corevms.OperatorPending, "ABORT": corevms.OperatorAbort,
+		} {
+			if r.Present(name) {
+				opts.Answer, opts.Request = kind, uint32(r.Int(name))
+			}
+		}
+
+		return d.Console.cmd().Reply(opts)
 	})
 
 	// SET WORKING_SET and SHOW WORKING_SET (docs/planning/PHASE-63, subtask 9):

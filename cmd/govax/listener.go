@@ -63,6 +63,14 @@ func listenAddress(host string, port int) string {
 // request, 2026-12-06).
 const noRemoteWarning = "%GOVAX-W-NOREMOTE, no remote logins are permitted until remote accounts have passwords"
 
+// alarmEvents are the "Auditable event" names of the listener's security
+// alarms (docs/planning/PHASE-150 - operators and users.md, Decision 13;
+// the names are govax's, unconfirmed).
+var alarmEvents = map[sshline.AlarmKind]string{
+	sshline.AlarmEvasion: "Network breakin detection",
+	sshline.AlarmRefused: "Network login failure, break-in evasion",
+}
+
 // listener is a running SSH listener.
 type listener struct {
 	srv  *sshline.Server
@@ -72,8 +80,9 @@ type listener struct {
 // startListener starts the SSH listener of sys at address, and writes to
 // out where it listens and the host key's fingerprint (and that the key
 // was made, the first time). event, if not nil, is told of the
-// listener's events (sshline.Config.Event).
-func startListener(sys *corevms.System, address string, out io.Writer, event func(string)) (*listener, error) {
+// listener's events (sshline.Config.Event); with alarms, its break-in
+// alarms are OPCOM's security alarms (listenerAlarm).
+func startListener(sys *corevms.System, address string, out io.Writer, event func(string), alarms bool) (*listener, error) {
 	path, err := hostKeyFile()
 	if err != nil {
 		return nil, err
@@ -85,6 +94,13 @@ func startListener(sys *corevms.System, address string, out io.Writer, event fun
 	}
 
 	sg := sys.Sysgen
+
+	var alarm func(sshline.AlarmKind, string, string)
+	if alarms {
+		alarm = func(kind sshline.AlarmKind, username, address string) {
+			sys.PostSecurityAlarm(alarmEvents[kind], username, address)
+		}
+	}
 
 	srv, err := sshline.New(sshline.Config{
 		HostKey:      key.Signer,
@@ -98,6 +114,7 @@ func startListener(sys *corevms.System, address string, out io.Writer, event fun
 			Hide:   time.Duration(sg.LGIHidTim) * time.Second,
 		},
 		Event: event,
+		Alarm: alarm,
 	})
 	if err != nil {
 		return nil, err

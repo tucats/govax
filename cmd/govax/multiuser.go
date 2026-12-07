@@ -271,7 +271,7 @@ func runMultiuser(c *console.Console, systemHome string) error {
 
 	if multiuser.port != 0 {
 		var err error
-		if ls, err = startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout, nil); err != nil {
+		if ls, err = startListener(sys, listenAddress(multiuser.host, multiuser.port), os.Stdout, nil, true); err != nil {
 			return err
 		}
 	}

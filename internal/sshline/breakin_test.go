@@ -2,6 +2,7 @@ package sshline
 
 import (
 	"errors"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -284,5 +285,51 @@ func TestEvasionRefusesTheRightPassword(t *testing.T) {
 
 	if ts.tries != before {
 		t.Errorf("the password was checked during evasion (%d checks, %d before)", ts.tries, before)
+	}
+}
+
+// TestEvasionAlarms: Config.Alarm hears of an evasion's start and of each
+// login refused under it (docs/planning/PHASE-150 - operators and
+// users.md, Decision 13), and of nothing else: not a failed password.
+func TestEvasionAlarms(t *testing.T) {
+	t.Parallel()
+
+	var (
+		mu     sync.Mutex
+		alarms []string
+	)
+
+	alarm := func(kind AlarmKind, username, address string) {
+		mu.Lock()
+		defer mu.Unlock()
+
+		alarms = append(alarms, fmt.Sprintf("%d %s %s", kind, username, address))
+	}
+
+	ts := startServer(t, Config{BreakIn: BreakIn{Limit: 1}, Alarm: alarm}, "")
+
+	for range 2 {
+		if _, err := ts.dial("alice", "wrong"); err == nil {
+			t.Fatal("logged in with a wrong password")
+		}
+	}
+
+	if _, err := ts.dial("alice", "secret"); err == nil {
+		t.Fatal("logged in during evasion")
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	// Each dial makes up to three tries: the evasion begins at the second
+	// failure; every try after it is refused.
+	if len(alarms) < 2 || alarms[0] != fmt.Sprintf("%d ALICE 127.0.0.1", AlarmEvasion) {
+		t.Fatalf("alarms %q", alarms)
+	}
+
+	for _, a := range alarms[1:] {
+		if a != fmt.Sprintf("%d ALICE 127.0.0.1", AlarmRefused) {
+			t.Errorf("alarms %q: want only refusals after the first", alarms)
+		}
 	}
 }

@@ -1841,7 +1841,27 @@ grammar console
         qualifier   wait
         qualifier   node                -
                     /type=$any/list/default=""
+        qualifier   enable              -
+                    /type=$any/list/optional_value
+        qualifier   disable             -
+                    /type=$any/list/optional_value
+        qualifier   temporary
+        qualifier   status
+        qualifier   to/type=$integer
+        qualifier   abort/type=$integer
+        qualifier   pending/type=$integer
+        qualifier   log
         disallow any2(all, username, terminal)
+        disallow any2(to, abort, pending)
+        disallow any2(enable, disable)
+
+    verb request
+        parameter   text                -
+                    /type=$string       -
+                    /prompt="Message"
+        qualifier   reply
+        qualifier   to                  -
+                    /type=$any/list
 
     verb synchronize
         parameter   job_name            -

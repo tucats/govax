@@ -1,8 +1,9 @@
 # Phase 150 — Multiuser: operators and users
 
 **Status:** in progress. The survey (subtask 1) done and reviewed
-2026-12-06; the probe (subtask 2), the broadcast path (subtask 3), and
-REPLY's messages (subtask 4) done 2026-12-06.
+2026-12-06; the probe (subtask 2), the broadcast path (subtask 3),
+REPLY's messages (subtask 4), and OPCOM per terminal with REQUEST
+(subtask 5) done 2026-12-06.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -774,7 +775,7 @@ The author's answers:
 4. **REPLY's messages** (D.6). (done 2026-12-06)
 5. **OPCOM per terminal, REPLY's operator qualifiers, and REQUEST** (D.7,
    D.8, D.13): the banner, the operator log file and REPLY/LOG and
-   /NOLOG, the listener's events, the headless log.
+   /NOLOG, the listener's events, the headless log. (done 2026-12-06)
 6. **SET LOGINS/INTERACTIVE** (D.9).
 7. **SHOW TERMINAL and permanent characteristics** (D.10, D.15): the two
    sets in the device record, IO$_SETCHAR and IO$_SENSECHAR, SET
@@ -865,10 +866,9 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 4 are done (2026-12-06), and the author has answered every
+Subtasks 1 to 5 are done (2026-12-06), and the author has answered every
 question: the operator log file and permanent terminal characteristics
-are in the phase (D.7, D.15). Next: subtask 5, OPCOM per terminal,
-REPLY's operator qualifiers, and REQUEST.
+are in the phase (D.7, D.15). Next: subtask 6, SET LOGINS/INTERACTIVE.
 
 ## Progress log
 
@@ -974,3 +974,41 @@ REPLY's operator qualifiers, and REQUEST.
   `multitest/reply_test.go` (REPLY/USERNAME and /TERMINAL reaching other
   sessions, one mid-line, /ALL/URGENT/BELL, a class refused, NOOPER for a
   user's own terminal, the operator's notices).
+- **2026-12-06** — Subtask 5 done: OPCOM per terminal
+  (`corevms/opcom.go`). OPCOM keeps each operator terminal's classes:
+  the console's, every class but REPLY and SOFTWARE at first and kept
+  across logins, and each other terminal's from its REPLY/ENABLE to its
+  session's end (`endOperator`, from `completeInteractive`). A message is
+  sent (`opcomSend`) to every terminal enabled for one of its classes,
+  as a broadcast of class OPCOM under VMS 7.1's banner with its BEL, and
+  to the terminal an answer is for; with no console terminal (a headless
+  system) the console's messages go to `System.ConsoleLog`, which
+  `cmd/govax/headless.go` sets to its log. Every message is written to
+  `SYS$MANAGER:OPERATOR.LOG` through process 1's rms session, the file
+  opened, appended to, and closed each time; the first message after
+  boot begins a new version. `$SNDOPR`'s functions now act on the
+  terminal their buffer names, and answer as REPLY's do. REPLY's
+  operator qualifiers (`corevms/opcomreply.go`; the grammar, the
+  dispatcher, `dclcmd/reply.go`): /ENABLE and /DISABLE with their
+  keywords, /TEMPORARY (accepted), /STATUS, /LOG and /NOLOG with A.11's
+  three messages, /TO, /PENDING, and /ABORT; a refused one is OPCOM's
+  "An illegal operator request was made" at the terminal
+  (`ruleReplyOperator`, `ruleReplySecurity`); in a batch job they do
+  nothing. REQUEST (`dclshell/dclrequest.go`), /TO and /REPLY: the
+  message names the requester's terminal or process; /REPLY makes a
+  numbered request and waits as SYNCHRONIZE does, showing OPRNOTIF and
+  each OPREPLY in A.11's words, and a Ctrl/C there gives the
+  `REQUEST - Message?` dialogue, Ctrl/Z cancelling. The SSH listener's
+  break-in events (`sshline.Config.Alarm`) are posted to the machine
+  (`System.PostSecurityAlarm`, `corevms/alarm.go`) and sent, when it
+  next serves logins, as AUDIT$SERVER's SECURITY alarms; a headless
+  system logs them as before, with no alarm. HELP REPLY gains the
+  operator qualifiers, HELP REQUEST is new. The OPCOM banner tests in
+  `internal/console` (`operator_test.go`, `priv94oracle_test.go`) follow
+  the new banner. Tests: `corevms/operator_test.go` (the functions, the
+  answers, the alarm), `sshline/breakin_test.go` (TestEvasionAlarms),
+  `multitest/opcom_test.go` (an operator at a user's terminal, ALICE's
+  illegal request, REQUEST/TO reaching the right terminals, the
+  enablement ending with the session, REQUEST/REPLY answered by
+  /PENDING and /TO, the Ctrl/C dialogue and Ctrl/Z, the operator log and
+  REPLY/LOG and /NOLOG). The unconfirmed rules are in DEVIATIONS.md.

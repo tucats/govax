@@ -275,7 +275,7 @@ func TestTerminal_consoleName(t *testing.T) {
 		t.Errorf("SYS$OUTPUT = %+v, %v; want the process-permanent file on _GOVAX$OPA0:", e, err)
 	}
 
-	if got := env.operatorTerminal(); got != "_GOVAX$OPA0:" {
+	if got := env.operatorName(); got != "_GOVAX$OPA0:" {
 		t.Errorf("operator terminal %q; want _GOVAX$OPA0:", got)
 	}
 

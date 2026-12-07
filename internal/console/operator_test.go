@@ -23,7 +23,7 @@ func TestOperator_assembledProgram(t *testing.T) {
 	out := c.Out.(*bytes.Buffer).String()
 
 	for _, want := range []string{
-		"%%%%%%%%%%% OPCOM    ",
+		"\a%%%%%%%%%%%  OPCOM  ",
 		"\nRequest 1, from user SYSTEM on GOVAX\nPlease mount tape 17\n",
 		"\nShutting down\n",
 	} {

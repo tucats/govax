@@ -377,6 +377,7 @@ func (sys *System) completeInteractive(env *Environment) {
 
 	env.session = nil
 	sys.removeTerminal(t)
+	sys.endOperator(t)
 
 	if t.drv != nil {
 		t.drv.closeLine()

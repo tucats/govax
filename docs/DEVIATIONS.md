@@ -2858,8 +2858,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 
 ### [Phase 150] Operators and users (the multiuser program)
 
-- **Where**: `internal/corevms` (`broadcast.go`, `operator.go`); `internal/dclcmd`
-  (`broadcast.go`). The phase's decisions are `docs/planning/PHASE-150 - operators and
+- **Where**: `internal/corevms` (`broadcast.go`, `operator.go`, `opcom.go`,
+  `opcomreply.go`, `alarm.go`); `internal/dclcmd` (`broadcast.go`, `reply.go`);
+  `internal/dclshell` (`dclrequest.go`). The phase's decisions are `docs/planning/PHASE-150 - operators and
   users.md`; its probe is `testdata/opr150`.
 - **What**: broadcasts, REPLY, OPCOM, and the commands around them follow the DCL
   Dictionary, VSI's `$BRKTHRU` page, and the probe of VMS 7.1; these rules differ from VMS,
@@ -2892,4 +2893,40 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **REPLY's exclusive qualifiers** (/ALL, /USERNAME, /TERMINAL together) are govax's
     `%DCL-E-BADQUALIFIERCOMBO`, the grammar's usual refusal, where VMS's DCL gives
     `%DCL-W-CONFLICT`.
+  - **OPCOM's messages end differently**: VMS 7.1 ended each message's last line with a bare
+    LF before the broadcast's CR LF; govax ends it with CR LF, as every line.
+  - **"Operator ... has been enabled"** comes before the status message when a terminal that
+    was no operator's becomes one, and **"... has been disabled"** alone when it stops being
+    one (VMS 7.1's words at boot, the manual's REPLY/DISABLE; unconfirmed for REPLY/ENABLE
+    and /DISABLE).
+  - **OPCOM's answers to one terminal** (the status message, an illegal request) go to that
+    terminal alone, not to the other operators (unconfirmed).
+  - **"An illegal operator request was made"** is OPCOM's answer, too, to REPLY/TO, /PENDING,
+    /ABORT, /LOG, and /NOLOG without OPER or from a terminal not enabled as an operator, and
+    to a request number not outstanding (unconfirmed: the probe saw it for /ENABLE).
+  - **REPLY/ENABLE with no keyword** without the SECURITY privilege enables every class but
+    SECURITY, and **REPLY/DISABLE with no keyword** disables every class, SECURITY too,
+    without it (unconfirmed).
+  - **REPLY/STATUS** at a terminal enabled for no class shows the status line alone, and the
+    outstanding requests for its classes are shown again in their own messages (unconfirmed:
+    VMS's form for them). An outstanding request is not repeated every five minutes.
+  - **REPLY/TO, /PENDING, and /ABORT statuses** in a `$SNDOPR` requester's mailbox are OPCOM
+    values of govax's choosing; so is REQUEST's error status after /ABORT, which has no
+    message (VMS 7.1's batch job ended there with none shown).
+  - **REQUEST's Ctrl/C** echoes Interrupt, where VMS 7.1 echoed Cancel (REQUEST takes Ctrl/C
+    with an AST on VMS); a Ctrl/Y does the same as Ctrl/C there. A message typed at
+    `REQUEST - Message?` is sent as "Request n, from user ..." and OPRNOTIF shown again
+    (unconfirmed). A message over 128 characters is cut.
+  - **REQUEST/REPLY with no operator enabled** for its classes is answered at once,
+    "%OPCOM-S-OPREPLY," and OPCOM's message "No operator coverage" (the manual's words, in
+    VMS 7.1's form; unconfirmed), and REQUEST succeeds.
+  - **The operator log** is begun by OPCOM's first message after the system starts, not at
+    boot, so a system that sends none makes no new version. Its records are the banner (no
+    BEL) and the message's lines. REPLY/LOG names it `NODE::` and govax's full file name
+    (VMS: `SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;38`). A system whose SYS$MANAGER is not
+    on a mounted volume has no log, and REPLY/LOG says "Logfile could not be initialized by
+    operator ..." (govax's message).
+  - **The listener's security alarms** name their events "Network breakin detection" and
+    "Network login failure, break-in evasion", give the client's address as "Remote
+    address:", and give "system id: 0" (govax has no SCSSYSTEMID): all govax's choices.
 - **Status**: open.

@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	iodev "github.com/tucats/govax/internal/io"
@@ -34,15 +35,13 @@ import (
 // stays outstanding, numbered, and OPCOM puts the operator's reply in the
 // mailbox. A message on an operator terminal looks like
 //
-//	%%%%%%%%%%% OPCOM    30-DEC-1988 12:57:32.25
-//	Request 1285, from user ROSS on NODE_NAME
-//	Please mount device _NODE$DMA0:
+//	%%%%%%%%%%%  OPCOM   6-DEC-2026 22:26:24.28  %%%%%%%%%%%
+//	Request 1, from user SYSTEM on SIMVAX
+//	BATCH_2, O08 please answer
 //
-// govax has one terminal, the console, and it is the operator terminal,
-// enabled for every class at first (as a VMS console is). There is no
-// REPLY command, so the only replies a request gets are one a program
-// sends itself with OPC$_RQ_REPLY, and OPC$_NOPERATOR when no class the
-// request names is enabled.
+// Which terminals are operator terminals, for which classes, how the
+// messages reach them, and the operator log are opcom.go's; the
+// operator's REPLY and the user's REQUEST are opcomreply.go's.
 //
 // # Broadcasts
 //
@@ -90,40 +89,17 @@ var operatorClasses = []string{
 // allOperatorClasses is every class bit: the 24-bit target mask.
 const allOperatorClasses = 1<<24 - 1
 
-// operatorRequest is an outstanding OPC$_RQ_RQST, waiting for a reply.
+// operatorRequest is an outstanding request, waiting for a reply: a
+// program's OPC$_RQ_RQST with a reply mailbox, or a REQUEST/REPLY.
 type operatorRequest struct {
 	number  uint32   // OPCOM's request number, shown to the operator
 	rqstid  uint32   // the requester's own code, OPC$L_MS_RQSTID
-	channel *channel // the mailbox channel the reply goes to
-}
+	channel *channel // the mailbox channel the reply goes to ($SNDOPR's)
+	classes uint32   // the operator classes it is for
+	lines   []string // its message, as the operators were shown it
 
-// operatorState is OPCOM's state: the classes the console is enabled
-// for, and the outstanding requests. It's system state, so INIT, VMINIT,
-// and ZERO start afresh.
-type operatorState struct {
-	enabled     uint32
-	requests    []*operatorRequest
-	nextRequest uint32
-}
-
-// newOperatorState returns OPCOM as it starts: the console enabled for
-// every class, no requests.
-func newOperatorState() *operatorState {
-	return &operatorState{enabled: allOperatorClasses, nextRequest: 1}
-}
-
-// operatorTerminal is the operator terminal's full name, as OPCOM shows
-// it: _NODE$TTA0:, the console's terminal (System.ConsoleDevice),
-// whichever process asks.
-func (env *Environment) operatorTerminal() string {
-	return "_" + env.NodeName + "$" + env.System.ConsoleDevice() + ":"
-}
-
-// opcomMessage writes lines to the operator terminal under OPCOM's
-// banner, stamped with the current time.
-func (env *Environment) opcomMessage(lines ...string) {
-	stamp, _ := formatVMSTime(env.Clock(), false)
-	env.writeConsole("\n%%%%%%%%%%% OPCOM    " + stamp + "\n" + strings.Join(lines, "\n") + "\n")
+	// dcl is REQUEST's, which its DCL waits on; nil for $SNDOPR's.
+	dcl *OperatorRequest
 }
 
 // serviceSysSndopr is SYS$SNDOPR:
@@ -187,13 +163,14 @@ func serviceSysSndopr(env *Environment, argv []uint32) (uint32, error) {
 	case opcRqReply:
 		return env.operatorReply(b), nil
 	case opcRqTerme:
-		return env.operatorEnable(b), nil
+		return env.operatorTerme(b), nil
 	case opcRqStatus:
-		env.operatorStatus()
+		device, t := env.operatorBufferTerminal(b)
+		env.opcomSend(0, t, operatorStatusLines("_"+env.NodeName+"$"+device+":", env.System.operatorClassesAt(device))...)
 
 		return ssNormal, nil
 	case opcRqLogi:
-		env.opcomMessage("Logfile has been initialized by operator " + env.operatorTerminal())
+		env.newOperatorLog(true, env.terminal)
 
 		return ssNormal, nil
 	}
@@ -213,40 +190,52 @@ func le32(b []byte, i int) uint32 {
 //	+4  OPC$L_MS_RQSTID  the requester's code for it
 //	+8  OPC$L_MS_TEXT    the text
 //
-// Shown on the console if it's enabled for any of the classes, as
-// "Request n, from user ..." if a reply mailbox was given (the request
-// is then outstanding, numbered n) or "Message from user ..." if not.
-// With a mailbox and no class enabled, the reply is OPC$_NOPERATOR.
+// Sent to the operator terminals enabled for any of the classes
+// (opcom.go), as "Request n, from user ..." if a reply mailbox was given
+// (the request is then outstanding, numbered n) or "Message from user ..."
+// if not. With a mailbox and no terminal enabled for the classes, the
+// reply is OPC$_NOPERATOR at once.
 func (env *Environment) operatorRequest(b []byte, mbx *channel) uint32 {
 	if len(b) < 8 {
 		return ssBadParam
 	}
 
 	target, rqstid, text := le32(b, 0)>>8, le32(b, 4), string(b[8:])
-	opr := env.Operator
-	from := fmt.Sprintf("from user %s on %s", env.Process.Username, env.NodeName)
-
-	if target&opr.enabled == 0 {
-		if mbx != nil {
-			env.operatorReplyTo(mbx, opcNoOperator, rqstid, "")
-		}
-
-		return ssNormal
-	}
 
 	if mbx == nil {
-		env.opcomMessage("Message "+from, text)
+		env.opcomSend(target, nil, "Message "+env.requesterLine(), text)
 
 		return ssNormal
 	}
 
-	r := &operatorRequest{number: opr.nextRequest, rqstid: rqstid, channel: mbx}
+	if !env.System.operatorCovered(target) {
+		env.operatorReplyTo(mbx, opcNoOperator, rqstid, "")
+
+		return ssNormal
+	}
+
+	env.newOperatorRequest(target, text, &operatorRequest{rqstid: rqstid, channel: mbx})
+
+	return ssNormal
+}
+
+// requesterLine is a request's "from user NAME on NODE".
+func (env *Environment) requesterLine() string {
+	return fmt.Sprintf("from user %s on %s", env.Process.Username, env.NodeName)
+}
+
+// newOperatorRequest numbers r, a request for the classes with text,
+// makes it outstanding, and sends it to the operators.
+func (env *Environment) newOperatorRequest(classes uint32, text string, r *operatorRequest) {
+	opr := env.System.Operator
+
+	r.number = opr.nextRequest
+	r.classes = classes
+	r.lines = []string{fmt.Sprintf("Request %d, %s", r.number, env.requesterLine()), text}
 	opr.nextRequest++
 	opr.requests = append(opr.requests, r)
 
-	env.opcomMessage(fmt.Sprintf("Request %d, %s", r.number, from), text)
-
-	return ssNormal
+	env.opcomSend(classes, nil, r.lines...)
 }
 
 // operatorCancel is OPC$_RQ_CANCEL:
@@ -256,7 +245,7 @@ func (env *Environment) operatorRequest(b []byte, mbx *channel) uint32 {
 //	+4  OPC$L_MS_RQSTID  the code of the request to cancel
 //
 // It needs the mailbox the requests were made with: each outstanding
-// request with that code and mailbox is withdrawn, and the operator is
+// request with that code and mailbox is withdrawn, and the operators are
 // told.
 func (env *Environment) operatorCancel(b []byte, mbx *channel) uint32 {
 	if len(b) < 8 || mbx == nil {
@@ -264,22 +253,32 @@ func (env *Environment) operatorCancel(b []byte, mbx *channel) uint32 {
 	}
 
 	rqstid := le32(b, 4)
-	opr := env.Operator
-	kept := opr.requests[:0]
 
-	for _, r := range opr.requests {
+	for _, r := range slices.Clone(env.System.Operator.requests) {
 		if r.channel == mbx && r.rqstid == rqstid {
-			env.opcomMessage(fmt.Sprintf("Request %d was canceled", r.number))
-
-			continue
+			env.withdrawRequest(r)
+			env.opcomSend(r.classes, nil, fmt.Sprintf("Request %d was canceled", r.number))
 		}
-
-		kept = append(kept, r)
 	}
 
-	opr.requests = kept
-
 	return ssNormal
+}
+
+// withdrawRequest takes r from the outstanding requests.
+func (env *Environment) withdrawRequest(r *operatorRequest) {
+	opr := env.System.Operator
+	opr.requests = slices.DeleteFunc(opr.requests, func(x *operatorRequest) bool { return x == r })
+}
+
+// findRequest is the outstanding request numbered number, or nil.
+func (sys *System) findRequest(number uint32) *operatorRequest {
+	for _, r := range sys.Operator.requests {
+		if r.number == number {
+			return r
+		}
+	}
+
+	return nil
 }
 
 // operatorReply is OPC$_RQ_REPLY, an operator's answer:
@@ -290,9 +289,9 @@ func (env *Environment) operatorCancel(b []byte, mbx *channel) uint32 {
 //	+8  OPC$W_MS_OUNIT, OPC$T_MS_ONAME, OPC$L_MS_OTEXT: the terminal, and
 //	    the operator's text
 //
-// The request is answered: its mailbox gets the reply (see
-// operatorReplyTo) with the status, whose facility and severity come
-// from OPCOM's (the high word of OPC$_NOPERATOR's), and the text. A
+// The request is answered (answerRequest), as REPLY/TO answers it: its
+// mailbox gets the reply with the status, whose facility and severity
+// come from OPCOM's (the high word of OPC$_NOPERATOR's), and the text. A
 // number with no outstanding request is ignored, as OPCOM would.
 func (env *Environment) operatorReply(b []byte) uint32 {
 	if len(b) < 10 {
@@ -311,16 +310,8 @@ func (env *Environment) operatorReply(b []byte) uint32 {
 		}
 	}
 
-	opr := env.Operator
-
-	for i, r := range opr.requests {
-		if r.number == number {
-			opr.requests = append(opr.requests[:i], opr.requests[i+1:]...)
-
-			env.operatorReplyTo(r.channel, status, r.rqstid, text)
-
-			break
-		}
+	if r := env.System.findRequest(number); r != nil {
+		env.answerRequest(r, OperatorComplete, status, text)
 	}
 
 	return ssNormal
@@ -337,7 +328,7 @@ func (env *Environment) operatorReplyTo(c *channel, status, rqstid uint32, text 
 		return
 	}
 
-	name := strings.TrimPrefix(env.operatorTerminal(), "_")
+	name := strings.TrimPrefix(env.operatorName(), "_")
 
 	var b []byte
 	b = append(b, opcRqReply, 0, byte(status), byte(status>>8))
@@ -349,45 +340,45 @@ func (env *Environment) operatorReplyTo(c *channel, status, rqstid uint32, text 
 	env.postMailboxMessage(m, string(b))
 }
 
-// operatorEnable is OPC$_RQ_TERME:
+// operatorTerme is OPC$_RQ_TERME:
 //
 //	+0  OPC$B_MS_TYPE   OPC$_RQ_TERME
 //	+1  OPC$B_MS_ENAB   nonzero to enable, 0 to disable (3 bytes)
 //	+4  OPC$L_MS_MASK   the classes
-//	+8  OPC$W_MS_OUNIT, OPC$T_MS_ONAME: the terminal (the console, the
-//	    only one govax has, whatever is named)
-func (env *Environment) operatorEnable(b []byte) uint32 {
+//	+8  OPC$W_MS_OUNIT, OPC$T_MS_ONAME: the terminal, a counted name;
+//	    the caller's own when none is named
+//
+// The terminal is enabled or disabled for the classes, and OPCOM answers
+// there as it answers REPLY/ENABLE (operatorEnable).
+func (env *Environment) operatorTerme(b []byte) uint32 {
 	if len(b) < 8 {
 		return ssBadParam
 	}
 
-	enable, mask := le32(b, 0)>>8 != 0, le32(b, 4)&allOperatorClasses
-	opr := env.Operator
-	verb := "enabled"
-
-	if enable {
-		opr.enabled |= mask
-	} else {
-		opr.enabled &^= mask
-		verb = "disabled"
-	}
-
-	env.opcomMessage(fmt.Sprintf("Operator %s has been %s, username %s", env.operatorTerminal(), verb, env.Process.Username))
+	device, t := env.operatorBufferTerminal(b)
+	env.operatorEnable(device, t, le32(b, 0)>>8 != 0, le32(b, 4)&allOperatorClasses)
 
 	return ssNormal
 }
 
-// operatorStatus is OPC$_RQ_STATUS: the console's classes, listed.
-func (env *Environment) operatorStatus() {
-	var names []string
+// operatorBufferTerminal is the terminal an operator function's buffer
+// names at +8 (OPC$W_MS_OUNIT, then OPC$T_MS_ONAME, a counted name), by
+// device name and Terminal (nil for one with no line); the caller's own
+// when the buffer names none, or names no device.
+func (env *Environment) operatorBufferTerminal(b []byte) (string, *Terminal) {
+	if len(b) > 10 {
+		if end := 11 + int(b[10]); b[10] > 0 && end <= len(b) {
+			if physical, st := env.deviceName(string(b[11:end])); st == 0 {
+				device := terminalName(physical)
 
-	for i, name := range operatorClasses {
-		if env.Operator.enabled&(1<<i) != 0 {
-			names = append(names, name)
+				if device != env.ownTerminalDevice() || env.terminal == nil {
+					return device, env.System.Terminal(device)
+				}
+			}
 		}
 	}
 
-	env.opcomMessage("Operator status for operator "+env.operatorTerminal(), strings.Join(names, ", "))
+	return env.ownTerminalDevice(), env.terminal
 }
 
 // postMailboxMessage puts a message from the system (OPCOM's reply) in
