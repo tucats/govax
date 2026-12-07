@@ -1,0 +1,23 @@
+	.TITLE	CALLME - Phase 151's probe: a routine for the debugger's CALL
+;
+; Cases D01 and D03 of testdata/mu151/mu151.script. MU151.COM assembles
+; it with /DEBUG and links it with /DEBUG, so RUN CALLME starts the
+; debugger. CALL TWELVE at DBG> calls the routine TWELVE, which returns
+; 12 in R0: does the debugger say "value returned is 12"? govax's
+; doesn't yet (DEVIATIONS.md, Phase 149). The main program writes one
+; line and exits with SS$_NORMAL.
+
+	.PSECT	CALLME_DATA,NOWRT,NOEXE,LONG
+TEXT:	.ASCID	/CALLME RAN/
+
+	.PSECT	CALLME_CODE,EXE,NOWRT,LONG
+	.ENTRY	CALLME,^M<>
+	PUSHAQ	TEXT
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	MOVL	#1,R0
+	RET
+
+	.ENTRY	TWELVE,^M<>
+	MOVL	#12,R0
+	RET
+	.END	CALLME

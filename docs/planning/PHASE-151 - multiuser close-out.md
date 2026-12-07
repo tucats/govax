@@ -319,7 +319,7 @@ host is doing.
 4. **SET PASSWORD** (Requirement 2), with HELP SET PASSWORD. (done
    2026-12-07)
 5. **The probe**, `testdata/mu151`, written for the author to run on the
-   simh VAX.
+   simh VAX. (done 2026-12-07)
 6. **The probe's oracle** and DEVIATIONS.md's updates from it.
 7. **Load measurements** (D.4) and PERFORMANCE.md's study.
 8. **One footing for both modes**: the cost, the author's decision, and
@@ -391,7 +391,10 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 4 are done (2026-12-07). Next: subtask 5, the probe.
+Subtasks 1 to 5 are done (2026-12-07). Next: the author's run of the
+probe `mu151` on the simh VAX (`testdata/mu151/README.md`, "Running
+it"), which subtask 6, its oracle, waits for. Subtasks 7, 9, 10, and 11
+can go on meanwhile; subtask 8 needs the author's decision.
 
 ## Progress log
 
@@ -510,3 +513,19 @@ Subtasks 1 to 4 are done (2026-12-07). Next: subtask 5, the probe.
   a new line of its own. Fixed: there it adds none; a session's terminal,
   which echoes nothing of a no-echo read, still gets SET PASSWORD's.
   `TestSetPasswordProcessOne` now stands in for the host's echo switch.
+- **2026-12-07** — Subtask 5: the probe `testdata/mu151`, 36 cases for
+  `tt143/ttprobe.py` at the console, as SYSTEM, with batch jobs as the
+  second job. They ask what S.3 listed, the phases' unconfirmed rules
+  that one console can settle (terminals, volumes, the debugger, the
+  operator), and SET PASSWORD's (P01 to P07). The P cases give only old
+  passwords SYSTEM's can't be, so they can't change it: they ask in what
+  order SET PASSWORD asks and checks (a "New password:" prompt after a
+  wrong old one is answered by the driver's WAITOR), its messages, Ctrl/Z
+  and Up at its prompt, and a batch job's. New programs: TTIDLE (a
+  `$QIO` write and timed read to TTA1:), CALLME (a routine returning 12,
+  for the debugger's CALL), LSPIN (computes until stopped). MU151.COM,
+  the setup, ran on govax as a check, and the three programs assemble
+  with govax's MACRO; `ttprobe.py` parses the script. The README says
+  how to run it, what might stop and what to type then, and a logout
+  and login by hand at the end (the permanent width, a login's
+  priorities). For the author to run.

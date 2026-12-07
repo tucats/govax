@@ -1,0 +1,22 @@
+	.TITLE	LSPIN - Phase 151's probe: an image that computes until stopped
+;
+; Cases D02 and D04 of testdata/mu151/mu151.script. LSPIN writes
+; "LSPIN STARTED", then counts down ten thousand million times, far
+; longer than any case waits: each case stops it with Ctrl/C or Ctrl/Y
+; a few seconds in. MU151.COM links it twice: LSPIN.EXE, and LSPIND.EXE
+; with /DEBUG (Ctrl/C during the debugger's GO).
+
+	.PSECT	LSPIN_DATA,NOWRT,NOEXE,LONG
+TEXT:	.ASCID	/LSPIN STARTED/
+
+	.PSECT	LSPIN_CODE,EXE,NOWRT,LONG
+	.ENTRY	LSPIN,^M<R2,R3>
+	PUSHAQ	TEXT
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	MOVL	#1000,R3
+OUTER:	MOVL	#10000000,R2
+INNER:	SOBGTR	R2,INNER
+	SOBGTR	R3,OUTER
+	MOVL	#1,R0
+	RET
+	.END	LSPIN

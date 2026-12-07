@@ -1,0 +1,87 @@
+	.TITLE	TTIDLE - Phase 151's probe: $QIO to an idle terminal
+;
+; Case T01 of testdata/mu151/mu151.script: a write and a read $QIO on
+; TTA1:, a terminal unit no one is logged in at. TTIDLE assigns a
+; channel to it, writes a line with $QIOW, then reads with $QIOW and a
+; time limit of 3 seconds, and after each writes
+;
+;	#A Q=assign-status
+;	#W Q=qio-status ST=iosb-status N=count
+;	#R Q=qio-status ST=iosb-status N=count
+;
+; govax refuses a read or write $QIO on a terminal device with no line
+; behind it with SS$_DEVOFFLINE as the service's status (DEVIATIONS.md,
+; Phase 141); this asks what VMS does.
+;
+; The function codes and modifier are $IODEF's values, defined here so
+; that it assembles alike with VMS's STARLET and govax's.
+
+IO$_WRITEVBLK	= ^X30
+IO$_READVBLK	= ^X31
+IO$M_TIMED	= ^X80
+
+	.PSECT	TTIDLE_DATA,WRT,NOEXE,LONG
+DEVNAM:	.ASCID	/TTA1:/
+CHAN:	.WORD	0
+IOSB:	.QUAD	0
+TEXT:	.ASCII	/mu151 t01 to an idle unit/
+TEXTLEN = .-TEXT
+BUF:	.BLKB	20
+CTL_A:	.ASCID	/#A Q=!XL/
+CTL_W:	.ASCID	/#W Q=!XL ST=!XW N=!UW/
+CTL_R:	.ASCID	/#R Q=!XL ST=!XW N=!UW/
+PRM:	.LONG	0, 0, 0			; $FAOL's arguments
+OUTBUF:	.BLKB	80
+OUTDSC:	.LONG	80			; $FAOL's buffer
+	.ADDRESS OUTBUF
+LINE:	.LONG	0			; the line made, for LIB$PUT_OUTPUT
+	.ADDRESS OUTBUF
+
+	.PSECT	TTIDLE_CODE,EXE,NOWRT,LONG
+
+; SHOW writes a line: CTL's directives (4(AP), by reference) with PRM's
+; arguments.
+	.ENTRY	SHOW,^M<>
+	$FAOL_S	CTRSTR=@4(AP), OUTLEN=LINE, OUTBUF=OUTDSC, PRMLST=PRM
+	PUSHAQ	LINE
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+; REPORT puts a $QIOW's status (R0) and its IOSB in PRM.
+	.ENTRY	REPORT,^M<>
+	MOVL	4(AP),PRM
+	MOVZWL	IOSB,PRM+4
+	MOVZWL	IOSB+2,PRM+8
+	RET
+
+	.ENTRY	TTIDLE,^M<>
+	$ASSIGN_S DEVNAM=DEVNAM, CHAN=CHAN
+	MOVL	R0,PRM
+	PUSHL	R0
+	PUSHAQ	CTL_A
+	CALLS	#1,SHOW
+	POPL	R0
+	BLBS	R0,WRITE
+	RET				; no channel: R0 is $ASSIGN's status
+
+WRITE:
+	CLRQ	IOSB
+	$QIOW_S	CHAN=CHAN, FUNC=#IO$_WRITEVBLK, IOSB=IOSB, -
+		P1=TEXT, P2=#TEXTLEN
+	PUSHL	R0
+	CALLS	#1,REPORT
+	PUSHAQ	CTL_W
+	CALLS	#1,SHOW
+
+	CLRQ	IOSB
+	$QIOW_S	CHAN=CHAN, FUNC=#<IO$_READVBLK!IO$M_TIMED>, IOSB=IOSB, -
+		P1=BUF, P2=#20, P3=#3
+	PUSHL	R0
+	CALLS	#1,REPORT
+	PUSHAQ	CTL_R
+	CALLS	#1,SHOW
+
+	$DASSGN_S CHAN=CHAN
+	MOVL	#1,R0
+	RET
+	.END	TTIDLE
