@@ -2283,6 +2283,7 @@ grammar console
         ! Decision 5): SET BROADCAST=(class[,...]), the classes of broadcast
         ! the terminal shows.
         keyword     broadcast           /syntax=set_broadcast/nonegatable/value
+        keyword     logins              /syntax=set_logins/nonegatable
 
 
     verb set
@@ -2299,6 +2300,10 @@ grammar console
     ! SET WORKING_SET [/LIMIT=n] [/QUOTA=n] [/EXTENT=n] [/[NO]ADJUST]
     ! [/[NO]LOG]: the process's own working set values, within what it
     ! was authorized (docs/PHASE-63, subtask 9).
+    syntax set_logins
+        qualifier   interactive/nonegatable -
+                    /type=$any/optional_value
+
     syntax set_working_set
         qualifier   limit/nonegatable   -
                     /type=$integer

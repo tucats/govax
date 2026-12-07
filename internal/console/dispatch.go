@@ -518,6 +518,24 @@ func (d *Dispatcher) bindGrammar() {
 		return d.Console.cmd().Reply(opts)
 	})
 
+	// SET LOGINS (docs/planning/PHASE-150 - operators and users.md,
+	// Decision 9): /INTERACTIVE=n sets the interactive limit.
+	// The value is text, so that /INTERACTIVE with none (a look) is told
+	// from /INTERACTIVE=0: a number, decimal, or CLI$_NUMBER.
+	g.Bind("SET_LOGINS", func(r *dcl.Result) error {
+		value := strings.TrimSpace(r.String("INTERACTIVE"))
+		if value == "" {
+			return d.Console.cmd().SetLogins(0, false)
+		}
+
+		n, err := strconv.Atoi(value)
+		if err != nil || n < 0 {
+			return vmserrors.NewSegment(vmserrors.CLI_NUMBER, strings.ToUpper(value))
+		}
+
+		return d.Console.cmd().SetLogins(n, true)
+	})
+
 	// SET WORKING_SET and SHOW WORKING_SET (docs/planning/PHASE-63, subtask 9):
 	// the values of the process whose DCL runs the command.
 	g.Bind("SET_WORKING_SET", func(r *dcl.Result) error {

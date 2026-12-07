@@ -24,6 +24,7 @@ var commandRules = map[string]*PrivilegeRule{
 	"REPLY":                 ruleReplyBroadcast,
 	"REPLY/ENABLE":          ruleReplyOperator,
 	"REPLY/ENABLE=SECURITY": ruleReplySecurity,
+	"SET LOGINS":            ruleSetLogins,
 }
 
 // CommandPrivilege is the gate for one of govax's own DCL commands (a

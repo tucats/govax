@@ -601,6 +601,41 @@
 
      Lets the world read NOTES.TXT.
 
+2 LOGINS
+
+   Sets or shows the interactive limit: the most interactive users
+   logged in at once, the console's login counted.  Until it is set the
+   limit is one more than vax.multiuser.maxusers, the terminal units.
+
+   Format
+
+     SET LOGINS[/INTERACTIVE[=n]]
+
+   Each form shows the limit as it then is, and the interactive users
+   logged in now:
+
+     %SET-I-INTSET, login interactive limit = 9, current interactive value = 1
+
+   A login at the limit is refused with %LOGIN-F-EXQUOTA, and every login
+   with %LOGIN-F-LOGDISABL when the limit is 0, except for an account
+   with the OPER privilege among its authorized privileges.  A login is
+   still refused when every terminal unit is in use.
+
+3 Qualifiers
+/INTERACTIVE
+
+   /INTERACTIVE[=n]
+
+   Sets the limit to n, 0 or more.  Setting it requires the OPER
+   privilege; without it the command fails with %SYSTEM-F-NOOPER.  With
+   no value the limit is shown and not changed.
+
+3 Examples
+
+   1.$ SET LOGINS/INTERACTIVE=0
+
+     Turns away every login but an operator's, as before a shutdown.
+
 2 ON
 
    Turns a command procedure's checking of statuses on or off.  SET NOON

@@ -1036,8 +1036,11 @@ refuses file transfers (`scp`, `sftp`) and port forwarding.
 **Refused logins.** A client whose password is accepted can still be
 refused, with a message and exit status 1:
 
-- when `vax.multiuser.maxusers` users are logged in
-  (`%LOGIN-F-EXQUOTA`);
+- when `vax.multiuser.maxusers` users are logged in, or the interactive
+  limit that SET LOGINS/INTERACTIVE sets is reached
+  (`%LOGIN-F-EXQUOTA`), or that limit is 0 (`%LOGIN-F-LOGDISABL`); an
+  account with the OPER privilege among its authorized privileges is
+  let past the limit;
 - when the account already has as many jobs as its MAXJOBS quota allows
   (`%LOGIN-F-USEREXC`), or its account name has as many as MAXACCTJOBS
   allows (`%LOGIN-F-ACNTEXC`);

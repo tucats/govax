@@ -2,8 +2,8 @@
 
 **Status:** in progress. The survey (subtask 1) done and reviewed
 2026-12-06; the probe (subtask 2), the broadcast path (subtask 3),
-REPLY's messages (subtask 4), and OPCOM per terminal with REQUEST
-(subtask 5) done 2026-12-06.
+REPLY's messages (subtask 4), OPCOM per terminal with REQUEST
+(subtask 5), and SET LOGINS (subtask 6) done 2026-12-06.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -776,7 +776,7 @@ The author's answers:
 5. **OPCOM per terminal, REPLY's operator qualifiers, and REQUEST** (D.7,
    D.8, D.13): the banner, the operator log file and REPLY/LOG and
    /NOLOG, the listener's events, the headless log. (done 2026-12-06)
-6. **SET LOGINS/INTERACTIVE** (D.9).
+6. **SET LOGINS/INTERACTIVE** (D.9). (done 2026-12-06)
 7. **SHOW TERMINAL and permanent characteristics** (D.10, D.15): the two
    sets in the device record, IO$_SETCHAR and IO$_SENSECHAR, SET
    TERMINAL/PERMANENT, the return to the permanent set at a session's
@@ -866,9 +866,10 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 5 are done (2026-12-06), and the author has answered every
+Subtasks 1 to 6 are done (2026-12-06), and the author has answered every
 question: the operator log file and permanent terminal characteristics
-are in the phase (D.7, D.15). Next: subtask 6, SET LOGINS/INTERACTIVE.
+are in the phase (D.7, D.15). Next: subtask 7, SHOW TERMINAL and
+permanent characteristics.
 
 ## Progress log
 
@@ -1012,3 +1013,21 @@ are in the phase (D.7, D.15). Next: subtask 6, SET LOGINS/INTERACTIVE.
   enablement ending with the session, REQUEST/REPLY answered by
   /PENDING and /TO, the Ctrl/C dialogue and Ctrl/Z, the operator log and
   REPLY/LOG and /NOLOG). The unconfirmed rules are in DEVIATIONS.md.
+- **2026-12-06** — Subtask 6 done: SET LOGINS
+  (`corevms/interactive.go`, `dclcmd/logins.go`). The interactive limit
+  is apart from the units: `SetTerminalUnits` (vax.multiuser.maxusers)
+  makes the units, and the limit is one more until SET
+  LOGINS/INTERACTIVE=n sets it (`SetInteractiveLimit`, 0 or more), so a
+  default system's IJOBLIM is 9. `InteractiveCount` counts every
+  interactive job's master, the console's session (or single-user
+  govax's process 1) among them; at the limit a login is EXQUOTA, at 0
+  LOGDISABL, and an account with OPER authorized passes. Every form
+  writes INTSET with the limit and the count, $STATUS %X107781BB;
+  setting the limit without OPER is SYSTEM-F-NOOPER (`ruleSetLogins`).
+  The grammar's `$integer` can't tell `/INTERACTIVE` from
+  `/INTERACTIVE=0`, so the value is read as text. HELP SET LOGINS is
+  new; HELP CONFIGURATION KEYS, USERS-GUIDE.md's refused logins, and
+  VAX-VMS-INTERNALS.md's terminal units say how the limit counts. Tests:
+  `multitest/limits_test.go` (TestSetLogins: the forms, NOOPER, $STATUS,
+  IJOBLIM, LOGDISABL, EXQUOTA, OPER's exemption; IJOBLIM's defaults
+  updated).

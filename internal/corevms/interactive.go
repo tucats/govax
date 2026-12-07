@@ -28,9 +28,9 @@ import (
 //   - checks the limits (checkLimits): the interactive limit, then the
 //     account's MAXJOBS and MAXACCTJOBS;
 //   - takes a terminal unit: the lowest of the System's units (TTA0 to
-//     TTA7, then TTB0, eight to a controller, as many as the interactive
-//     limit, SetInteractiveLimit) that has no Terminal and isn't the
-//     console's; with none free, the login is refused with
+//     TTA7, then TTB0, eight to a controller, as many as
+//     vax.multiuser.maxusers, SetTerminalUnits) that has no Terminal and
+//     isn't the console's; with none free, the login is refused with
 //     LOGIN-F-EXQUOTA, as for too many users;
 //   - makes the unit's Terminal on the line, and gives its device record
 //     a driven terminal's characteristics, the line's size;
@@ -46,22 +46,38 @@ import (
 //     login procedures, and reads commands from the terminal (internal/
 //     dclshell's dclsession.go).
 //
-// The units' device records are made when the limit is set, so that SHOW
+// The units' device records are made when the units are, so that SHOW
 // DEVICE and $GETDVI list every unit from the start, as VMS lists every
 // line of its terminal controllers. An idle unit's record is what VMS
 // 7.1 showed of an idle DZ line (testdata/usr144's case D04): online, no
 // owner, device type 0 (unknown), an 80-column buffer, and its DEVCHAR,
-// DEVDEPEND, and DEVDEPEND2. Single-user govax sets no limit, and has no
-// units: its console is its only terminal.
+// DEVDEPEND, and DEVDEPEND2. Single-user govax makes no units: its
+// console is its only terminal.
+//
+// # The interactive limit
+//
+// The interactive limit (IJOBLIM) is apart from the units
+// (docs/planning/PHASE-150 - operators and users.md, Decision 9). It
+// counts every interactive job, the console's login among them, as VMS
+// counts it (testdata/usr144: 1 with SYSTEM alone at the console), so it
+// is one more than the units, maxusers + 1, until SET LOGINS/INTERACTIVE
+// sets it, to 0 or more. At the limit a login is refused with
+// LOGIN-F-EXQUOTA, and with LOGIN-F-LOGDISABL when the limit is 0,
+// unless the account has OPER among its authorized privileges (the DCL
+// Dictionary's SET LOGINS; unconfirmed whether VMS looks at the
+// authorized or the default privileges). A login can still find every
+// unit taken.
 
 // prcINTER is PRC$M_INTER, the flag the job controller creates an
 // interactive login's process with (CREPRC_FLAGS %X400, VMS 7.1's,
 // testdata/usr144).
 var prcINTER = vmsdef.Symbols["PRC$M_INTER"]
 
-// defaultInteractiveLimit is the interactive limit until one is set: the
-// author's choice for govax (VMS's IJOBLIM defaults to 64).
-const defaultInteractiveLimit = 8
+// defaultMaxUsers is the number of terminal units until SetTerminalUnits
+// makes them, which the interactive limit's default counts: the author's
+// choice for govax's vax.multiuser.maxusers (VMS's IJOBLIM defaults to
+// 64).
+const defaultMaxUsers = 8
 
 // unitsPerController is how many units each terminal controller has, as
 // a DZ11 has eight lines: TTA0 to TTA7, then TTB0.
@@ -76,33 +92,62 @@ const (
 	idleUnitOwnUIC     = 1<<16 | 4 // [1,4], SYSTEM's
 )
 
-// loginTable is the System's interactive logins' limit and units.
+// loginTable is the System's interactive limit and terminal units.
 type loginTable struct {
-	// limit is the interactive limit, 0 until it is set.
-	limit int
+	// limit is the interactive limit SET LOGINS gave, when limitSet.
+	limit    int
+	limitSet bool
 
 	// units are the terminal units, in order ("TTA0", "TTA1", ...).
 	units []string
 }
 
-// InteractiveLimit is the most interactive logins the System takes at
-// once, the console's not counted: F$GETSYI("IJOBLIM").
+// InteractiveLimit is the most interactive jobs the System takes at
+// once, the console's counted: F$GETSYI("IJOBLIM"). Until SET LOGINS sets
+// it, it is one more than the terminal units (defaultMaxUsers' before
+// they are made).
 func (sys *System) InteractiveLimit() int {
-	if sys.logins.limit == 0 {
-		return defaultInteractiveLimit
+	switch {
+	case sys.logins.limitSet:
+		return sys.logins.limit
+	case len(sys.logins.units) > 0:
+		return len(sys.logins.units) + 1
 	}
 
-	return sys.logins.limit
+	return defaultMaxUsers + 1
 }
 
-// SetInteractiveLimit sets the interactive limit to n, at least 1, and
-// makes the terminal units for it: n of them, each with an idle unit's
-// device record (see this file's opening comment), the console's device
-// left as it is. Units already made are kept, a lower limit leaving them
-// in place.
+// SetInteractiveLimit is SET LOGINS/INTERACTIVE=n's change: the limit
+// becomes n, 0 or more, the units as they are.
 func (sys *System) SetInteractiveLimit(n int) {
+	sys.logins.limit, sys.logins.limitSet = max(n, 0), true
+}
+
+// SetLogins is SET LOGINS: with set, the interactive limit becomes n,
+// which needs OPER (SS$_NOOPER, as a vmserrors condition, nothing
+// changed). It returns the limit as it now is and the interactive jobs
+// counted against it, which SET LOGINS shows.
+func (env *Environment) SetLogins(n int, set bool) (limit, current int, err error) {
+	sys := env.System
+
+	if set {
+		if st := env.CommandPrivilege("SET LOGINS"); st != 0 {
+			return 0, 0, sys.statusError(env, st)
+		}
+
+		sys.SetInteractiveLimit(n)
+	}
+
+	return sys.InteractiveLimit(), sys.InteractiveCount(), nil
+}
+
+// SetTerminalUnits makes the terminal units for n users, at least 1
+// (vax.multiuser.maxusers): n of them, each with an idle unit's device
+// record (see this file's opening comment), the console's device left as
+// it is. Units already made are kept, a lower number leaving them in
+// place.
+func (sys *System) SetTerminalUnits(n int) {
 	n = max(n, 1)
-	sys.logins.limit = n
 
 	for i := len(sys.logins.units); i < n; i++ {
 		unit := fmt.Sprintf("TT%c%d", 'A'+i/unitsPerController, i%unitsPerController)
@@ -112,6 +157,32 @@ func (sys *System) SetInteractiveLimit(n int) {
 			sys.idleUnit(unit)
 		}
 	}
+}
+
+// InteractiveCount is how many interactive jobs are logged in, the
+// console's among them: the masters created as interactive logins, and,
+// in a system whose process 1 isn't a multiuser job controller, process
+// 1, single-user govax's console login. SET LOGINS's "current
+// interactive value".
+func (sys *System) InteractiveCount() int {
+	n := 0
+
+	for _, env := range sys.procs.slots {
+		if env == nil || env.Deleted {
+			continue
+		}
+
+		p := env.Process
+		if p.Owner != 0 || p.Job == nil || p.Job.MasterPID != p.PID {
+			continue // not a job's master
+		}
+
+		if p.CreateFlags&prcINTER != 0 || env == sys.jobController() && !env.IsJobController() {
+			n++
+		}
+	}
+
+	return n
 }
 
 // Units are the System's terminal units, in order.
@@ -149,17 +220,20 @@ func (sys *System) freeUnit() (string, bool) {
 // The logins StartInteractive refuses, with System Messages' texts.
 var (
 	errTooManyUsers = loginError("EXQUOTA", "maximum number of users exceeded - try again later")
+	errLoginsOff    = loginError("LOGDISABL", "logins are currently disabled - try again later")
 	errUserJobs     = loginError("USEREXC", "you are at maximum allowed processes for your user name")
 	errAccountJobs  = loginError("ACNTEXC", "you are at maximum allowed processes for your account name")
 	errNoUnit       = errTooManyUsers
 )
 
 // checkLimits is StartInteractive's look at the limits, in order
-// (docs/planning/PHASE-144 - interactive processes.md, Decision 6):
+// (docs/planning/PHASE-144 - interactive processes.md, Decision 6;
+// PHASE-150, Decision 9):
 //
-//   - the interactive limit: the interactive jobs now, the console's not
-//     counted (process 1's in single-user govax, the operator's session
-//     in a multiuser system), at InteractiveLimit, is LOGIN-F-EXQUOTA;
+//   - the interactive limit: the interactive jobs now, the console's
+//     counted (InteractiveCount), at InteractiveLimit, is LOGIN-F-EXQUOTA,
+//     or LOGIN-F-LOGDISABL when the limit is 0; an account with OPER
+//     among its authorized privileges is let past it;
 //   - the account's MAXJOBS, if not 0: its username's jobs (interactive,
 //     batch, and detached masters, process 1's among them) at it, is
 //     LOGIN-F-USEREXC;
@@ -171,7 +245,15 @@ var (
 func (sys *System) checkLimits(l *Login) error {
 	r := l.Record
 
-	interactive, userJobs, accountJobs := 0, 0, 0
+	if limit := sys.InteractiveLimit(); sys.InteractiveCount() >= limit && uint64(r.Privileges)&privilegeBit("OPER") == 0 {
+		if limit == 0 {
+			return errLoginsOff
+		}
+
+		return errTooManyUsers
+	}
+
+	userJobs, accountJobs := 0, 0
 
 	for _, env := range sys.procs.slots {
 		if env == nil {
@@ -181,10 +263,6 @@ func (sys *System) checkLimits(l *Login) error {
 		p := env.Process
 		if p.Owner != 0 || p.Job == nil || p.Job.MasterPID != p.PID {
 			continue // not a job's master
-		}
-
-		if p.CreateFlags&prcINTER != 0 && env != sys.jobController() && !sys.consoleSession(env) {
-			interactive++
 		}
 
 		if p.Username == r.Username {
@@ -197,8 +275,6 @@ func (sys *System) checkLimits(l *Login) error {
 	}
 
 	switch q := r.Quotas; {
-	case interactive >= sys.InteractiveLimit():
-		return errTooManyUsers
 	case q.MAXJOBS != 0 && userJobs >= int(q.MAXJOBS):
 		return errUserJobs
 	case q.MAXACCTJOBS != 0 && accountJobs >= int(q.MAXACCTJOBS):

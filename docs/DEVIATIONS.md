@@ -2929,4 +2929,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **The listener's security alarms** name their events "Network breakin detection" and
     "Network login failure, break-in evasion", give the client's address as "Remote
     address:", and give "system id: 0" (govax has no SCSSYSTEMID): all govax's choices.
+  - **The interactive limit's exemption** lets in an account with OPER among its authorized
+    privileges (unconfirmed whether VMS looks at the authorized or the default privileges).
+    SET LOGINS/INTERACTIVE's value is read as a decimal number only (DCL's %X and %O forms
+    are CLI$_NUMBER).
 - **Status**: open.

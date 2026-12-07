@@ -241,6 +241,8 @@ var (
 		refusedWith("SS$_NOOPER"))
 	ruleReplyOperator = newRule("REPLY's operator functions", "OPER", "DCL Dictionary REPLY; testdata/opr150's B06",
 		refusedWith("SS$_NOOPER"))
+	ruleSetLogins = newRule("SET LOGINS/INTERACTIVE=n", "OPER", "DCL Dictionary SET LOGINS; testdata/opr150's B06",
+		refusedWith("SS$_NOOPER"))
 	ruleReplySecurity   = newRule("REPLY/ENABLE=SECURITY", "SECURITY", "DCL Dictionary REPLY; testdata/opr150's O04")
 	ruleTerminalSetChar = newRule("terminal IO$_SETCHAR", "LOG_IO PHY_IO", "I/O User's Reference; probe 278 to 283",
 		anyOf)

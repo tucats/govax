@@ -52,8 +52,9 @@ const SystemModeVariable = "GOVAX_MULTITEST_SYSTEM"
 
 // Options are a System's own settings.
 type Options struct {
-	// Limit is the interactive limit, and so the number of terminal
-	// units (corevms.System.SetInteractiveLimit); 0 for 8.
+	// Limit is the number of terminal units
+	// (corevms.System.SetTerminalUnits), as vax.multiuser.maxusers is,
+	// the interactive limit one more; 0 for 8.
 	Limit int
 
 	// Accounts are added to the authorization file, after SYSTEM's.
@@ -173,7 +174,7 @@ func New(t testing.TB, opts Options) *System {
 		limit = 8
 	}
 
-	c.RTL.System.SetInteractiveLimit(limit)
+	c.RTL.System.SetTerminalUnits(limit)
 
 	budget := opts.Budget
 	if budget == 0 {

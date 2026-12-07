@@ -250,7 +250,7 @@ func capacityError(free, per uint32, users int) error {
 // govax's exit status 1.
 func runMultiuser(c *console.Console, systemHome string) error {
 	sys := c.RTL.System
-	sys.SetInteractiveLimit(maxUsers())
+	sys.SetTerminalUnits(maxUsers())
 	sys.SetIdleLimit(idleLimit())
 
 	if err := checkCapacity(c); err != nil {

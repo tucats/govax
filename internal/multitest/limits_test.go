@@ -24,8 +24,9 @@ func loginRefusal(t *testing.T, err error) string {
 }
 
 // TestInteractiveLimit is the interactive limit: F$GETSYI("IJOBLIM")
-// reports it, and a login past it is refused with LOGIN-F-EXQUOTA, the
-// console's process not counted.
+// reports it, one more than the units, since it counts the console's
+// login (docs/planning/PHASE-150 - operators and users.md, Decision 9),
+// and a login past it is refused with LOGIN-F-EXQUOTA.
 func TestInteractiveLimit(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -33,8 +34,8 @@ func TestInteractiveLimit(t *testing.T) {
 
 	s := multitest.New(t, multitest.Options{Limit: 2, Accounts: []corevms.UserAccount{alice, bob}})
 
-	if got := s.Dispatch(`WRITE SYS$OUTPUT F$GETSYI("IJOBLIM")`); got != "2\n" {
-		t.Errorf("IJOBLIM %q, want 2", got)
+	if got := s.Dispatch(`WRITE SYS$OUTPUT F$GETSYI("IJOBLIM")`); got != "3\n" {
+		t.Errorf("IJOBLIM %q, want 3", got)
 	}
 
 	for _, user := range []string{"ALICE", "BOB"} {
@@ -126,8 +127,8 @@ func TestNoSlot(t *testing.T) {
 	}
 }
 
-// TestSingleUserIJOBLIM is F$GETSYI("IJOBLIM") with no limit set, as in
-// single-user govax: the default, 8.
+// TestSingleUserIJOBLIM is F$GETSYI("IJOBLIM") with no limit set: one
+// more than the default units, 9.
 func TestSingleUserIJOBLIM(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -135,7 +136,103 @@ func TestSingleUserIJOBLIM(t *testing.T) {
 
 	s := multitest.New(t, multitest.Options{})
 
-	if got := s.Dispatch(`WRITE SYS$OUTPUT F$GETSYI("IJOBLIM")`); got != "8\n" {
-		t.Errorf("IJOBLIM %q, want 8", got)
+	if got := s.Dispatch(`WRITE SYS$OUTPUT F$GETSYI("IJOBLIM")`); got != "9\n" {
+		t.Errorf("IJOBLIM %q, want 9", got)
+	}
+}
+
+// TestSetLogins: SET LOGINS (docs/planning/PHASE-150 - operators and
+// users.md, Decision 9). Each form writes INTSET with the limit and the
+// interactive jobs, the console's counted; setting the limit needs OPER
+// (SYSTEM-F-NOOPER); at 0 a login is LOGIN-F-LOGDISABL, at the count
+// LOGIN-F-EXQUOTA, and an account with OPER authorized is let in either
+// way. F$GETSYI("IJOBLIM") follows the limit, and $STATUS is the
+// message's condition, inhibited.
+func TestSetLogins(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	carol := operAccount(t)
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob, carol}})
+
+	op, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	op.Type("SET LOGINS", `WRITE SYS$OUTPUT F$FAO("!XL", $STATUS)`)
+	a.Type("SET LOGINS/INTERACTIVE=5", "SET LOGINS/INTERACTIVE")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s\n%s", err, op.Transcript(), a.Transcript())
+	}
+
+	op.Type("SET LOGINS/INTERACTIVE=0", `WRITE SYS$OUTPUT F$GETSYI("IJOBLIM")`)
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	_, err = s.Login("BOB")
+	if err == nil {
+		t.Fatalf("BOB logged in at 0:\n%s", op.Transcript())
+	}
+
+	if got := loginRefusal(t, err); got != "LOGIN-F-LOGDISABL, logins are currently disabled - try again later" {
+		t.Errorf("BOB's login at 0: %s", got)
+	}
+
+	if _, err := s.Login("CAROL"); err != nil {
+		t.Errorf("CAROL, with OPER, at 0: %v", err)
+	}
+
+	op.Type("SET LOGINS/INTERACTIVE=3")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	_, err = s.Login("BOB")
+	if got := loginRefusal(t, err); got != "LOGIN-F-EXQUOTA, maximum number of users exceeded - try again later" {
+		t.Errorf("BOB's login at 3 of 3: %s", got)
+	}
+
+	op.Type("SET LOGINS/INTERACTIVE=4")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	if _, err := s.Login("BOB"); err != nil {
+		t.Errorf("BOB's login at 3 of 4: %v", err)
+	}
+
+	ops, as := op.Transcript(), a.Transcript()
+
+	for _, want := range []string{
+		"$ SET LOGINS\n%SET-I-INTSET, login interactive limit = 9, current interactive value = 2\n",
+		"\n107781BB\n",
+		"$ SET LOGINS/INTERACTIVE=0\n%SET-I-INTSET, login interactive limit = 0, current interactive value = 2\n",
+		"IJOBLIM\")\n0\n",
+		"$ SET LOGINS/INTERACTIVE=3\n%SET-I-INTSET, login interactive limit = 3, current interactive value = 3\n",
+	} {
+		if !strings.Contains(ops, want) {
+			t.Errorf("the console: want %q in\n%s", want, ops)
+		}
+	}
+
+	for _, want := range []string{
+		"$ SET LOGINS/INTERACTIVE=5\n%SYSTEM-F-NOOPER, operation requires OPER privilege\n",
+		"$ SET LOGINS/INTERACTIVE\n%SET-I-INTSET, login interactive limit = 9, current interactive value = 2\n",
+	} {
+		if !strings.Contains(as, want) {
+			t.Errorf("ALICE's terminal: want %q in\n%s", want, as)
+		}
 	}
 }

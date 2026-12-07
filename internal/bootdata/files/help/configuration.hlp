@@ -152,7 +152,10 @@
                                      from 1 to 254.  Default 8.  govax
                                      checks at startup that S0 has room
                                      for a process for each of them and
-                                     the console, and stops if not.
+                                     the console, and stops if not.  The
+                                     interactive limit, which counts the
+                                     console, is one more, until SET
+                                     LOGINS/INTERACTIVE changes it.
 
        vax.multiuser.address         The address users connect at, when
                                      --multiuser gives only a port: an

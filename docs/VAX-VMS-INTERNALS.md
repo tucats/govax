@@ -3452,8 +3452,11 @@ login calls it (`corevms/interactive.go`).
 
 **Terminal units.** A multiuser System has a set of terminal units,
 TTA0 to TTA7, then TTB0, eight to a controller, as a DZ11 has eight
-lines. There are as many units as the interactive limit
-(`SetInteractiveLimit`, `F$GETSYI("IJOBLIM")`). Each unit has a device
+lines. There are as many units as `vax.multiuser.maxusers`
+(`SetTerminalUnits`). The interactive limit, `F$GETSYI("IJOBLIM")`, is
+apart from the units: it counts every interactive job, the console's
+login among them, as VMS counts it, so it is one more than the units
+until SET LOGINS/INTERACTIVE sets it. Each unit has a device
 record from the start, so SHOW DEVICE lists every unit, as VMS lists
 every line of its controllers. An idle unit has the record that VMS 7.1
 showed for an idle line: online, no owner, and device type 0. The
@@ -3462,8 +3465,10 @@ console is `OPA0`, apart from the units. Single-user govax has no units.
 **A login** (`System.StartInteractive`) runs these steps:
 
 1. It checks the limits. With the interactive limit reached, the login
-   is refused with `LOGIN-F-EXQUOTA`. With the MAXJOBS or MAXACCTJOBS of
-   the account reached, it is refused with `USEREXC` or `ACNTEXC`.
+   is refused with `LOGIN-F-EXQUOTA`, or with `LOGIN-F-LOGDISABL` when
+   the limit is 0, unless the account has OPER among its authorized
+   privileges. With the MAXJOBS or MAXACCTJOBS of the account reached,
+   it is refused with `USEREXC` or `ACNTEXC`.
 2. It takes the lowest free unit, makes a `Terminal` on the line, and
    gives the device record the characteristics of a driven terminal.
 3. It creates the process as the job controller (`startLogin`, shared
@@ -3571,7 +3576,7 @@ host's output processing off, and every key goes to the govax terminal
 driver (8.5), which edits and echoes. The login is a local one, as
 `--user` names it, through the same steps as any other (7.17), but on
 the console's device rather than a unit, and the interactive limit
-doesn't count it. STARTUP.COM defines the console's device record by
+counts it, as it counts every interactive job. STARTUP.COM defines the console's device record by
 the name that `TT` translates to, so the record is `OPA0` here, and the
 record stays when the session ends. The machine's clock is always the
 host's.

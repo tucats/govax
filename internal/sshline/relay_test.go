@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os/exec"
+	"strings"
 	"testing"
 	"time"
 
@@ -73,8 +74,12 @@ func TestRunHostProgram(t *testing.T) {
 
 	ended := running(l, exec.Command("/bin/sh", "-c", `echo "TERM=$TERM"; stty size; read x; echo "got $x"; read y; stty size`))
 
-	readUntil(t, out, "TERM=xterm-256color")
-	readUntil(t, out, "24 80")
+	// One read can bring both lines, and readUntil keeps nothing past
+	// what it waits for: so both are looked for in what it reads up to
+	// the second.
+	if got := readUntil(t, out, "24 80"); !strings.Contains(got, "TERM=xterm-256color") {
+		t.Fatalf("read %q, want TERM=xterm-256color before the size", got)
+	}
 
 	// The keys are the program's: the line's own handler (which echoes
 	// them once) doesn't see them; the program's terminal echoes them.
