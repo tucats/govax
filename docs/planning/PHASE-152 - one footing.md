@@ -181,6 +181,31 @@ change. `internal/console`'s suite uses `Dispatch` and doesn't change.
    (`testdata/tt143/vax/tt143.raw`), as the multiuser console does.
    Single-user's `*Exit*` goes.
 
+## The review of the survey (2026-12-07)
+
+5. **Home, End, and other unknown escape sequences** are dropped at
+   DCL's prompt, in both modes (`ttline`'s `DropSequences` for DCL's
+   command reads), so that a stray key never enters a half-typed
+   command. A govax difference, for DEVIATIONS.md. A program's read
+   keeps VMS's rule (the sequence ends the line).
+6. **The second Ctrl/Y** exits govax at once in single-user only, as
+   now, when the first hasn't been taken. A multiuser console has no
+   such key; signals stay the way out there.
+
+## Decisions after the survey
+
+- **D.8 The console's keys in single-user** go to the engine at once
+  (`cpu.Engine.AttentionKey`), as they do today, so that the machine and
+  DCL's own commands (TYPE, WAIT, DIRECTORY) see a Ctrl/C or Ctrl/Y the
+  moment it is typed, and the machine offers it (Hooks.HandleAttention)
+  as it does now. The driver does the rest of what a driven terminal
+  does with the key: the echo, and the end of the reads it ends. A
+  multiuser terminal's keys keep their path (`Terminal.Interrupt`,
+  `offerInterrupts`).
+- **D.9 The reading loop moves into `internal/console`** from
+  `cmd/govax/main.go`, so that tests drive it on a driven virtual line
+  (corevms's `DrivenVirtualLine`) without a host terminal.
+
 ## Proposed decisions
 
 - **D.1 The console terminal is a driven line in both modes.** An
@@ -261,7 +286,7 @@ change. `internal/console`'s suite uses `Dispatch` and doesn't change.
    guide documents, the tests that type at a console, the Windows path,
    and what process 1's wait at the prompt must keep (batch jobs and
    subprocesses running, the Ctrl/Y level, SYSDEBUG). Settle the
-   questions. The author reviews the result. (written 2026-12-07)
+   questions. The author reviews the result. (done 2026-12-07)
 2. **Process 1 reads `OPA0:` through the driver.** A driver read for
    process 1's DCL in single-user, during which the machine runs the
    other processes; `$`, `_$`, `DBG>`, `ASM>`, INQUIRE, and READ use it.
@@ -298,7 +323,7 @@ being typed. Then the same at a multiuser console, to compare.
 ## Where things stand
 
 Planned and reviewed 2026-12-07; the survey (subtask 1) written the
-same day. Next: the author's review of its questions 5 and 6.
+same day. The survey reviewed the same day. Next: subtask 2.
 
 ## Progress log
 
@@ -317,3 +342,8 @@ same day. Next: the author's review of its questions 5 and 6.
   interrupts from the terminal in place of the engine. Two questions
   for the author (5 and 6): Home and End, and the second Ctrl/Y; the
   third, Ctrl/Z's echo, settled by tt143's log (VMS's `Exit`).
+- 2026-12-07: the author's review of the survey: unknown escape
+  sequences dropped at DCL's prompt in both modes; the second Ctrl/Y in
+  single-user only. D.8 and D.9 added: the console's keys keep the
+  engine's path in single-user, and the reading loop moves into
+  `internal/console`, for tests.
