@@ -213,9 +213,14 @@ answers are kept.
   3. An expired password (pre-expired, or its lifetime has passed, as
      H01 and G01 settle):
      - with DISFORCE_PWD_CHANGE: the last warning, and PWD_EXPIRED set;
+     - with LOCKPWD: `Your password has expired; contact your system
+       manager`, and the login ends (L01);
      - otherwise the forced change, with SET PASSWORD's rules for the
-       new password (D.5) and the refusals A01–A05 show. Ctrl/Y (and
-       Ctrl/Z, per A04) abandons the login. In a session the connection
+       new password (D.5), checked after the verification, each refusal
+       followed by `Please try again or press <CTRL/Y> to abort login`
+       and the question again (A01–A04). Ctrl/Z asks again; Ctrl/Y
+       abandons the login, which then changes nothing in the record
+       (A05, X01). In a session the connection
        ends; at the console govax exits with status 1, as a refused
        login does now.
   4. A password within five days of expiry: the warning, with the bell.
@@ -240,9 +245,9 @@ answers are kept.
   `/SECONDARY` stay out.
 - **D.6 `$GETUAI` and `$SETUAI`**: govax has neither (S.3). Out of scope.
 - **D.7 Batch jobs** ask no password, so a password's expiry doesn't
-  apply to them. An expired account, and PWD_EXPIRED, act on them as
-  J01 shows. Until the probe is run, an expired account's job is
-  refused and PWD_EXPIRED is ignored.
+  apply to them. An expired account's job, and a PWD_EXPIRED account's,
+  are refused at the job's login (J01: started, no log, no login
+  recorded).
 - **D.8 Unconfirmed until the probe** (subtask 2): the five days'
   warning period (E01, E02), the message texts and the lines' order,
   and what follows each refusal at the forced change. These are logged
@@ -274,6 +279,46 @@ each account in turn, and never types SYSTEM's password. The cases:
 
 PWD153.COM also tries AUTHORIZE's new qualifiers' values, good and bad,
 on P153Q.
+
+## The probe's run, round 1 (2026-12-07)
+
+The author ran `pwd153` on the simh VAX (VMS V7.1);
+`testdata/pwd153/vax/pwd153.raw`. Every login was at the console, OPA0.
+SYSLOGIN's terminal inquiry follows each login's last line, and
+AUDIT$SERVER's OPCOM messages are interleaved with the output, as
+on that system. Three cases stopped: G01 and H01 because their accounts
+were never made (PWD153.COM's UICs `[153,8]` and `[153,9]` aren't octal;
+AUTHORIZE said `%UAF-E-UICERR`), and L01 because VMS refused the login
+(below).
+
+| Case | VMS 7.1 did | For govax |
+| ---- | ----------- | --------- |
+| setup | `/PWDMINIMUM=12` taken (no limit of 10). `/PWDLIFETIME=0` shows `(none)`. `/PWDLIFETIME=FROB` and `/EXPIRATION=FROB`: `%CLI-W-IVVALU, invalid value syntax - see command documentation`, nothing else. `/PASSWORD` shorter than the minimum: `%UAF-I-PWDLESSMIN`. `/PASSWORD` alone: `(pre-expired)`; with `/NOPWDEXPIRED`: the date. SHOW/BRIEF's directory column says `Expired` for an expired account, as it says `Disuser`. | AUTHORIZE (subtask 4). |
+| S00 | The report: `Expiration:  1-JAN-2001 00:00` (or `(none)`), `Pwdlifetime:          4 23:00` (days, then hh:mm, right-aligned in 16), `Pwdchange:   7-DEC-2026 14:14` or `(pre-expired)`; the flags `DisForce_Pwd_Change`, `LockPwd`, `DisPwdHis`, `Pwd_Expired` (shown before DisForce_Pwd_Change, Z98). | Subtask 4. |
+| E01 | 4 days 23 hours before expiry: after the welcome line, `\a\aWARNING - Your password expires on Saturday, 12-DEC-2026 13:14` (one hyphen, a comma after the day, two bells; the time to the minute). | Confirmed (D.3). |
+| E02 | 5 days 1 hour before: no warning. The period is five days. | Confirmed. |
+| A01 | The forced change: after the welcome line a blank line, `\a\a\aYour password has expired; you must set a new password to log in`, two blank lines, `New password: `, then `Verification: `. A verification that differs: `New password verification error; please try again` and `Verification: ` again. | D.3. |
+| A02 | Too short: the verification is asked first, then `Password length must be between 6 and 32 characters; password not changed`, `Please try again or press <CTRL/Y> to abort login`, two blank lines, `New password: `. No `%SET-` prefix. | D.3, D.5. |
+| A03 | The same as the current one: `New password must be different from current password`, then as A02. | D.3. |
+| A04 | Ctrl/Z at `New password:`: `Please try again or press <CTRL/Y> to abort login`, and asked again. | D.3: Ctrl/Z doesn't abandon. |
+| A05 | Ctrl/Y: `*INTERRUPT*`, and the login ends. | D.3. |
+| X01 | After A01–A05: no login recorded, Login Fails 0, still pre-expired. | An abandoned change changes nothing. |
+| A06 | The change made: nothing is written; the login goes on. The password's date is the change's. | D.3. |
+| A07 | The next login: no forced change. SET PASSWORD back to the first password (set by AUTHORIZE) was **taken**. | A password AUTHORIZE sets doesn't enter the history (D.1, D.5). |
+| B01 | DISFORCE_PWD_CHANGE: after the welcome line, `\a\a\aWARNING - Your password has expired; update immediately with SET PASSWORD!`, and the login goes on. PWD_EXPIRED is set (Z98). | D.3. |
+| B02 | The next login: after `Password:`, before the welcome, `Your password has expired; contact your system manager`; refused. Login Fails stays 0. | D.3. |
+| C01, D01 | An expired account: `Your account has expired; contact your system manager`, before the welcome; refused. D01 expired three minutes after setup. Login Fails 0. | D.3. |
+| L01 | Pre-expired with LOCKPWD: after the welcome line, `Your password has expired; contact your system manager` (no bells), and the login ends. No login recorded. | D.3: no forced change for LOCKPWD; refused. |
+| M01 | Minimum 10: `%SET-F-INVPWDLEN, password length must be between 10 and 32 characters; password not changed`. | Confirmed (D.5). |
+| N01 | DISPWDHIS: SET PASSWORD back to the first was taken, but the first had been set by AUTHORIZE (A07), so this says nothing. | Round 2. |
+| J01 | Batch: a pre-expired password's job ran (its non-interactive login recorded, the password still pre-expired). An expired account's job and a PWD_EXPIRED account's job were started, left no log, and recorded no login. | D.7: both refused. |
+| Z98 | As above. SHOW INTRUSION needed SECURITY (`%SYSTEM-F-NOSECURITY`), which P153ADM lacked. | Round 2. |
+
+Round 2 (`pwd153r2`, the README's "Round 2"), for the author to run,
+asks what round 1 missed: H01 and G01, the history list's refusal at SET
+PASSWORD and at the forced change, AUTHORIZE's `/PWDEXPIRED` and
+`/NOPWDEXPIRED` without `/PASSWORD`, whether AUTHORIZE's `/PASSWORD`
+clears PWD_EXPIRED, and SHOW INTRUSION.
 
 ## Questions for the review
 
@@ -330,7 +375,8 @@ on P153Q.
 1. **Survey.** The manuals, the earlier probes, and what govax has (S.1
    to S.3); the decisions and subtasks rewritten; the probe written
    (`testdata/pwd153`). The author reviews the result. (done 2026-12-07)
-2. **The probe** run by the author on the simh VAX.
+2. **The probe** run by the author on the simh VAX. Round 1 run
+   2026-12-07 ("The probe's run, round 1"); round 2 to run.
 3. **The record** (D.1): version 2, the new fields, the history list and
    its limits, the new file's values, a version 1 file's reading. (done
    2026-12-07)
@@ -370,8 +416,9 @@ expired account refused; SET PASSWORD's minimum and history.
 ## Where things stand
 
 The survey is done and reviewed, and the record (subtask 3) is done
-(2026-12-07). Next: the author runs the probe (subtask 2; the README's
-steps), and subtask 4, AUTHORIZE. Subtasks 3 to 5 don't need the probe's answers to
+(2026-12-07). The probe's round 1 is run and recorded; round 2 is
+written. Next: the author runs round 2 (the README's "Round 2"), and
+subtask 4, AUTHORIZE, which round 1 settled enough to start. Subtasks 3 to 5 don't need the probe's answers to
 start; the login's messages and order do.
 
 ## Progress log
@@ -420,3 +467,15 @@ start; the login's messages and order do.
   unconfirmed: past the count limit the oldest entry is dropped (the
   security guide says VMS then requires generated passwords), and the
   history is recorded under DISPWDHIS too.
+- 2026-12-07: subtask 2, the probe's round 1, run by the author
+  (`vax/pwd153.raw`) and recorded ("The probe's run, round 1"). Settled:
+  the five days' warning and its text, the forced change's text and
+  each refusal (checked after the verification; asked again until
+  Ctrl/Y), the refusals' texts for an expired account and for
+  PWD_EXPIRED, LOCKPWD's refusal at an expired password, the minimum's
+  INVPWDLEN, and batch jobs (an expired password runs; an expired
+  account and PWD_EXPIRED don't). Found: a password AUTHORIZE sets
+  doesn't enter the history. My error lost G01 and H01 (non-octal UICs
+  in PWD153.COM, now fixed). Round 2 written, `pwd153r2`, for those two,
+  the history's refusal, AUTHORIZE's `/[NO]PWDEXPIRED` alone, whether
+  AUTHORIZE clears PWD_EXPIRED, and SHOW INTRUSION.

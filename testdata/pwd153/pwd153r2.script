@@ -1,0 +1,208 @@
+# pwd153r2.script - Phase 153's probe, round 2, typed by tt143's
+# ttprobe.py (testdata/pwd153/README.md, "Round 2"). Written by hand.
+#
+# Before Ctrl/\ starts it: logged in as SYSTEM at the console,
+# PWD153R2.COM run, at the "$ " prompt.
+#
+# As round 1: S00 logs SYSTEM out, every other case logs in as one of
+# the probe's accounts and ends logged out, and the script never types
+# SYSTEM's password. Where VMS's answer isn't known, the keys are chosen
+# so that every answer ends at "$ ": a password typed where none is asked
+# for is a DCL command (%DCL-W-IVVERB).
+#
+# Every password typed is made up for the probe (PWD153R2.COM).
+
+CASE S00 SYSTEM logs out
+SEND "\r"
+WAIT "$ "
+SEND "SHOW TIME\r"
+WAIT "$ "
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE H01 pre-expired with no lifetime: is the change forced?
+SEND "\r"
+WAIT "Username:"
+SEND "P153H\r"
+WAIT "Password:"
+SEND "HQ7ZK3WX9P\r"
+WAITRE "(New password:|\\$ )" 30
+SLEEP 2
+SEND "HN4VJ8QZ2T\r"
+SLEEP 3
+SEND "HN4VJ8QZ2T\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE K01 the history: SET PASSWORD to KA, to KB, back to KA, then KB again
+SEND "\r"
+WAIT "Username:"
+SEND "P153K\r"
+WAIT "Password:"
+SEND "KQ7ZK3WX9P\r"
+WAIT "$ " 30
+SEND "SET PASSWORD\r"
+WAIT "Old password:"
+SEND "KQ7ZK3WX9P\r"
+WAIT "New password:"
+SEND "KA4VJ8QZ2T\r"
+WAITOR "$ " 8 "KA4VJ8QZ2T\r"
+SEND "SET PASSWORD\r"
+WAIT "Old password:"
+SEND "KA4VJ8QZ2T\r"
+WAIT "New password:"
+SEND "KB4VJ8QZ2T\r"
+WAITOR "$ " 8 "KB4VJ8QZ2T\r"
+SEND "SET PASSWORD\r"
+WAIT "Old password:"
+SEND "KB4VJ8QZ2T\r"
+WAIT "New password:"
+SEND "KA4VJ8QZ2T\r"
+WAITOR "$ " 8 "KA4VJ8QZ2T\r"
+SEND "SET PASSWORD\r"
+WAIT "Old password:"
+SEND "KB4VJ8QZ2T\r"
+WAIT "New password:"
+SEND "KB4VJ8QZ2T\r"
+WAITOR "$ " 8 "KB4VJ8QZ2T\r"
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE K02 the administrator: AUTHORIZE's /PWDEXPIRED alone
+SEND "\r"
+WAIT "Username:"
+SEND "P153ADM\r"
+WAIT "Password:"
+SEND "ADMQ7XK2VW\r"
+WAIT "$ " 30
+SEND "SET DEFAULT SYS$SYSTEM\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE SHOW P153K/FULL\r"
+WAIT "$ " 30
+SEND "MCR AUTHORIZE MODIFY P153K/PWDEXPIRED\r"
+WAIT "$ " 30
+SEND "MCR AUTHORIZE SHOW P153K/FULL\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE K03 the history at the forced change: KA (in the history), then KC
+SEND "\r"
+WAIT "Username:"
+SEND "P153K\r"
+WAIT "Password:"
+SEND "KB4VJ8QZ2T\r"
+WAITRE "(New password:|\\$ )" 30
+SLEEP 2
+SEND "KA4VJ8QZ2T\r"
+SLEEP 3
+SEND "KA4VJ8QZ2T\r"
+WAITRE "(New password:|\\$ )" 30
+SLEEP 2
+SEND "KC4VJ8QZ2T\r"
+SLEEP 3
+SEND "KC4VJ8QZ2T\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE K04 the administrator: AUTHORIZE's /NOPWDEXPIRED alone
+SEND "\r"
+WAIT "Username:"
+SEND "P153ADM\r"
+WAIT "Password:"
+SEND "ADMQ7XK2VW\r"
+WAIT "$ " 30
+SEND "SET DEFAULT SYS$SYSTEM\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE SHOW P153K/FULL\r"
+WAIT "$ " 30
+SEND "MCR AUTHORIZE MODIFY P153K/PWDEXPIRED\r"
+WAIT "$ " 30
+SEND "MCR AUTHORIZE MODIFY P153K/NOPWDEXPIRED\r"
+WAIT "$ " 30
+SEND "MCR AUTHORIZE SHOW P153K/FULL\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE P01 DISFORCE_PWD_CHANGE: the last warning sets PWD_EXPIRED
+SEND "\r"
+WAIT "Username:"
+SEND "P153P\r"
+WAIT "Password:"
+SEND "PQ7ZK3WX9P\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE P02 the administrator: does AUTHORIZE's new password clear PWD_EXPIRED?
+SEND "\r"
+WAIT "Username:"
+SEND "P153ADM\r"
+WAIT "Password:"
+SEND "ADMQ7XK2VW\r"
+WAIT "$ " 30
+SEND "SET DEFAULT SYS$SYSTEM\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE SHOW P153P/FULL\r"
+WAIT "$ " 30
+SEND "MCR AUTHORIZE MODIFY P153P/PASSWORD=PR7ZK3WX9P/NOPWDEXPIRED\r"
+WAIT "$ " 30
+SEND "MCR AUTHORIZE SHOW P153P/FULL\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE G01 a password whose two-minute lifetime has passed: forced?
+# A minute's wait, so that the lifetime has surely run out.
+SLEEP 60
+SEND "\r"
+WAIT "Username:"
+SEND "P153G\r"
+WAIT "Password:"
+SEND "GQ7ZK3WX9P\r"
+WAITRE "(New password:|\\$ )" 30
+SLEEP 2
+SEND "GN4VJ8QZ2T\r"
+SLEEP 3
+SEND "GN4VJ8QZ2T\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE Z98 the administrator: the accounts afterward, and the intrusion records
+SEND "\r"
+WAIT "Username:"
+SEND "P153ADM\r"
+WAIT "Password:"
+SEND "ADMQ7XK2VW\r"
+WAIT "$ " 30
+SEND "SHOW TIME\r"
+WAIT "$ "
+SEND "SET DEFAULT SYS$SYSTEM\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE SHOW P153*/FULL\r"
+WAIT "$ " 60
+SEND "SHOW INTRUSION\r"
+WAIT "$ " 30
+SEND "MCR AUTHORIZE REMOVE P153G\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153H\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153K\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153P\r"
+WAIT "$ "
+SEND "LOGOUT\r"
+WAIT "logged out"

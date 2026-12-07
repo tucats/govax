@@ -19,8 +19,10 @@ removes the accounts at the end.
 | `pwd153.com` | The VMS side's setup, run as SYSTEM: the directory `SYS$SYSDEVICE:[P153]`, the accounts, and AUTHORIZE's answers to the new qualifiers' values (account P153Q, which no case logs in to) |
 | `pwd153b.com` | The batch job J01 submits for three accounts: it writes whose job it is |
 | `pwd153.script` | The cases, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
+| `pwd153r2.com`, `pwd153r2.script` | Round 2's setup and cases (below) |
 | `exchange.cmd` | The govax console script that builds the exchange volume |
-| `vax/pwd153.raw` | VMS's bytes, the log of the run (once run), PWD153.COM's output ahead of the first case |
+| `vax/pwd153.raw` | VMS's bytes, round 1's log, PWD153.COM's output ahead of the first case |
+| `vax/pwd153r2.raw` | Round 2's log (once run) |
 
 ## The accounts
 
@@ -157,6 +159,40 @@ On the Mac, from the repository root:
         $ SHOW INTRUSION
 
    and `DISMOUNT DUA1:`.
+
+## Round 2
+
+Round 1 ran on 2026-12-07. Its PWD153.COM gave P153G and P153H the UICs
+`[153,8]` and `[153,9]`, which aren't octal, so AUTHORIZE refused them
+(UICERR) and G01 and H01 found no account. (PWD153.COM now uses
+`[153,15]` and `[153,16]`.) Round 1 also never reached the history
+list's refusal: A07's first password had been set by AUTHORIZE, and VMS
+let SET PASSWORD go back to it. Round 2 asks those questions, and two
+about AUTHORIZE:
+
+| Case | Asks |
+| ---- | ---- |
+| H01 | Pre-expired with no lifetime: is the change forced? |
+| K01 | SET PASSWORD to KA, to KB, back to KA (the history list), then KB again (not different) |
+| K02 | AUTHORIZE's `/PWDEXPIRED` with no `/PASSWORD` |
+| K03 | The forced change to KA, in the history, then to KC |
+| K04 | AUTHORIZE's `/NOPWDEXPIRED` with no `/PASSWORD` |
+| P01, P02 | DISFORCE_PWD_CHANGE's last warning sets PWD_EXPIRED; does AUTHORIZE's `/PASSWORD` clear it? |
+| G01 | A password whose two-minute lifetime has run out |
+| Z98 | The accounts afterward, SHOW INTRUSION (P153ADM now has SECURITY), and the cleanup |
+
+To run it, rebuild the exchange volume (step 1; it now holds
+PWD153R2.COM too), then as steps 2 to 5 with round 2's files:
+
+    python3 testdata/tt143/ttprobe.py --script testdata/pwd153/pwd153r2.script --log testdata/pwd153/vax/pwd153r2.raw -- vax <your simh .ini>
+
+    $ MOUNT DUA1: PWD153
+    $ @DUA1:[000000]PWD153R2
+
+and `Ctrl+\`, within a minute. PWD153R2.COM adds P153ADM again if it
+was removed, and gives it SECURITY either way. Z98 removes round 2's
+accounts; P153ADM and `[P153]` are removed by hand, as in step 5. About
+five minutes.
 
 ## The oracle test
 

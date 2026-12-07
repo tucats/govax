@@ -7,5 +7,6 @@ INITIALIZE/CONTAINER "testdata/disks/pwd153-exchange.dsk" /DEVICE=RD53 PWD153
 MOUNT/WRITE DUA5 "testdata/disks/pwd153-exchange.dsk"
 COPY "testdata/pwd153/pwd153.com"/HOST DUA5:[000000]PWD153.COM
 COPY "testdata/pwd153/pwd153b.com"/HOST DUA5:[000000]PWD153B.COM
+COPY "testdata/pwd153/pwd153r2.com"/HOST DUA5:[000000]PWD153R2.COM
 DIRECTORY DUA5:[000000]
 DISMOUNT DUA5
