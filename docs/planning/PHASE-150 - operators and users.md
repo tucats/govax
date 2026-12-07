@@ -554,7 +554,18 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
      the operator's reply, extended with abort and pending, each in
      A.11's words to the operator and to the requester; each needs OPER
      and an enabled terminal.
-   - REPLY/LOG and /NOLOG: question 7.
+   - **The operator log** (question 7, agreed 2026-12-06). OPCOM writes
+     every message it sends, banner and all, to `SYS$MANAGER:OPERATOR.LOG`
+     on the system volume, whichever terminals are enabled. The log is an
+     operator of its own, enabled for every class at first; A.11's
+     REPLY/LOG status message names it (`NODE::SYS$SYSROOT:[SYSMGR]
+     OPERATOR.LOG;n`). A new version is begun when the system starts.
+     REPLY/LOG closes the log and begins a new version, with A.11's three
+     messages; REPLY/NOLOG closes it and begins none, until a REPLY/LOG.
+     Both need OPER and an enabled terminal (the manual). Each message is
+     written and the file flushed as it is sent, so that a crash loses
+     none. A system with no system volume (`--system-file none`) has no
+     log, and REPLY/LOG says so (its message unconfirmed).
    - On a headless system, where there is no `OPA0:`, OPCOM's messages
      for the console go to standard output, the listener's log
      (govax's choice; agreed on review, question 5). govax's own
@@ -594,8 +605,7 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
     page, and parity (the manual). `/BRIEF` and an idle unit's display
     (`Owner: No Owner`, `Device_Type: Unknown`) are A.11's. A disk is
     IVDEVNAM, a device that doesn't exist NOSUCHDEV. `/PERMANENT` needs
-    LOG_IO or PHY_IO; VMS keeps permanent characteristics apart from the
-    current ones (A.11), which govax doesn't: question 8.
+    LOG_IO or PHY_IO and shows the permanent set (D.15).
 
 11. **Ctrl/T** (requirement 6; A.5, A.9). The status line is tt143 E01's:
     `NODE::process hh:mm:ss image CPU=hh:mm:ss.cc PF=n IO=n MEM=n`: the
@@ -642,6 +652,28 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
     and the console, SET BROADCAST, SHOW TERMINAL, SET LOGINS (which has
     no logins to limit).
 
+15. **Permanent terminal characteristics** (question 8, agreed
+    2026-12-06; A.11's T04). Each terminal's device record keeps two
+    sets, as VMS's UCB does: the current one (DEVTYPE, DEVBUFSIZ,
+    DEVDEPEND, DEVDEPEND2, as now) and a permanent one.
+
+    - IO$_SETMODE and SET TERMINAL change the current set. IO$_SETCHAR
+      and SET TERMINAL/PERMANENT (LOG_IO or PHY_IO) change the permanent
+      set, and the current one with it (unconfirmed: the I/O User's
+      Reference Manual's SET CHARACTERISTICS sets both).
+    - IO$_SENSEMODE and SHOW TERMINAL read the current set;
+      IO$_SENSECHAR and SHOW TERMINAL/PERMANENT the permanent one.
+      `$GETDVI` reports the current set.
+    - The permanent set starts as the terminal's characteristics when its
+      record is made: a driven terminal's defaults (termchars.go's VT100,
+      the line's size), an idle unit's record (usr144's D04). The simh
+      console's permanent LA36 is its boot default, not govax's
+      (an oracle difference).
+    - When a session ends, its terminal's current set returns to the
+      permanent one (VMS restores a terminal's characteristics at logout;
+      unconfirmed for the console). A unit's next login starts from it.
+    - The driver goes on reading the current set (refreshChars).
+
 ## Answers to the open questions
 
 1. **Ctrl/T's status line on VMS 7.1**: tt143 E01 has it at DCL level
@@ -684,7 +716,8 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
    with no other use; out of scope?
 
 Raised by the probe (A.11), each a difference with VMS that the rule of
-the review (question 2) would remove:
+the review (question 2) would remove (answered 2026-12-06, "The review of
+questions 7 and 8"):
 
 7. **The operator log file.** VMS's OPCOM writes every message to
    `SYS$MANAGER:OPERATOR.LOG`, and REPLY/LOG closes it and starts a new
@@ -715,6 +748,11 @@ The author's answers:
 5. **A headless system**: agreed (D.7).
 6. **SHOW USERS/PAGE**: out of scope.
 
+## The review of questions 7 and 8 (2026-12-06)
+
+7. **The operator log file**: govax keeps one (D.7).
+8. **Permanent terminal characteristics**: in this phase (D.15).
+
 ## Subtasks
 
 1. **Survey.** Read `operator.go`, the Phase 94 probes of `$BRKTHRU`,
@@ -734,9 +772,13 @@ The author's answers:
    the redisplay, SET BROADCAST and SHOW BROADCAST.
 4. **REPLY's messages** (D.6).
 5. **OPCOM per terminal, REPLY's operator qualifiers, and REQUEST** (D.7,
-   D.8, D.13): the banner, the listener's events, the headless log.
+   D.8, D.13): the banner, the operator log file and REPLY/LOG and
+   /NOLOG, the listener's events, the headless log.
 6. **SET LOGINS/INTERACTIVE** (D.9).
-7. **SHOW TERMINAL** (D.10).
+7. **SHOW TERMINAL and permanent characteristics** (D.10, D.15): the two
+   sets in the device record, IO$_SETCHAR and IO$_SENSECHAR, SET
+   TERMINAL/PERMANENT, the return to the permanent set at a session's
+   end, and SHOW TERMINAL with `/BRIEF` and `/PERMANENT`.
 8. **Ctrl/T's status line** (D.11).
 9. **Notices as broadcasts** (D.12): SUBMIT/NOTIFY, SPAWN/NOTIFY, the
    shutdown notice.
@@ -815,8 +857,6 @@ it.
 
 - MAIL and PHONE (Phase 141, Future work).
 - The magnetic tape file system's requests and REPLY's tape qualifiers.
-- An operator log file (`OPERATOR.LOG`), unless question 7 brings it
-  in.
 - Broadcast mailboxes (BRDCSTMBX) and `$BRKTHRU`'s screen formatting
   (D.4).
 - SHOW USERS/PAGE (the review, question 6).
@@ -824,10 +864,10 @@ it.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done (2026-12-06): the survey is reviewed, and the
-probe has run, its answers in A.11 and the decisions revised by them.
-Next: the author's answers to questions 7 and 8 (the operator log file,
-permanent terminal characteristics), then subtask 3.
+Subtasks 1 and 2 are done (2026-12-06), and the author has answered every
+question: the operator log file and permanent terminal characteristics
+are in the phase (D.7, D.15). Next: subtask 3, the broadcast path and
+`$BRKTHRU`.
 
 ## Progress log
 
@@ -885,3 +925,7 @@ permanent terminal characteristics), then subtask 3.
   `F$TYPE($STATUS)` would settle it); and VMS's SET TERMINAL writes
   `ESC >` (keypad numeric) each time. Both go to DEVIATIONS.md in
   subtask 11.
+- **2026-12-06** — The author answered questions 7 and 8: govax keeps an
+  operator log file, and permanent terminal characteristics are taken in
+  this phase. D.7 gains the log, and D.15 is new; subtasks 5 and 7 carry
+  them; the log leaves "Out of scope".
