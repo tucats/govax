@@ -82,7 +82,9 @@ On the Mac, from the repository root:
         $ @DUA1:[000000]OPR150
 
    SYS$BATCH must exist and be started (`START/QUEUE SYS$BATCH`, with the
-   queue manager running). OPR150.COM ends with SHOW QUEUE and a
+   queue manager running) before you press `Ctrl+\`: SHOW QUEUE must not
+   say "stopped". In the first run it was stopped, and case B12 waited
+   until it was started by hand. OPR150.COM ends with SHOW QUEUE and a
    DIRECTORY of what it built, and you're at a `$ ` prompt in SYS$LOGIN.
 
 4. Press `Ctrl+\`. The script runs on its own, about 10 minutes, typing
@@ -119,7 +121,11 @@ On the Mac, from the repository root:
         $ DELETE SYS$LOGIN:OPR150*.*;*, REPLIER.COM;*, REQUESTER.COM;*, -
           SPIN.OBJ;*, S.EXE;*, SPINNINGFORAVERYLONGTIME.EXE;*
 
-The log is `testdata/opr150/vax/opr150.raw`. Each run is added to its end
+The log is `testdata/opr150/vax/opr150.raw`. The run of 2026-12-06 is its
+only one: every case, B12's job log TYPEd after the steps by hand (the
+queue had been stopped when B12 ran), and the steps by hand. The
+`STATUS %X7FFEC964` lines carry no status (see the phase doc's A.11).
+Each run is added to its end
 (each starts with a `#### START` line); delete it first for a clean run.
 
 Nothing the log holds comes from VMS's files: it is what the terminal was

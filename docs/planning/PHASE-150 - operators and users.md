@@ -304,6 +304,164 @@ The oracle excuses it today ("govax's one terminal takes it").
 - Phase 147 (D.9 and the review's question 4): the SSH listener's events
   at a console, and the operator of a headless system, who has none.
 
+## A.11 What the probe settled (2026-12-06)
+
+`testdata/opr150/vax/opr150.raw`, VMS 7.1 on the author's simh VAX, every
+case run (B12 stopped while SYS$BATCH was stopped; its job ran once the
+queue was started, and its log is TYPEd at the end). The bytes are in the
+log; this is what they say. The `STATUS %X7FFEC964` lines are no
+statuses: on VMS, F$FAO's `!XL` of `$STATUS` printed the same value
+after every command, which suggests `$STATUS` is a string symbol there
+(govax's is an INTEGER; see "Found, for later" in the progress log).
+
+**REPLY's messages** (B01–B05, B13, B14).
+
+- The header is `Reply received on NODE from user USER at
+  _NODE$TERM:   hh:mm:ss` (three spaces before the time), then the text
+  on its own line. `/URGENT`: `*URGENT* message on NODE from user ...`;
+  `/SHUTDOWN`: `SHUTDOWN message on NODE from user ...`.
+- `/BELL` puts one BEL before the header; with `/URGENT` a second after
+  the header's time; with `/SHUTDOWN` one after the header and two after
+  the text.
+- A message is `\r\n`, the header, `\r\n`, the text, `\r\n`, at the
+  terminal's cursor.
+- REPLY's notice to the sender (`/NOTIFY`, the default) is a broadcast of
+  its own (it broke through a typed line in B09): `User SYSTEM has been
+  notified on SIMVAX.` for `/USERNAME=name`, `Terminal _SIMVAX$OPA0: has
+  been notified.` for `/TERMINAL`, `1 terminal has been notified on
+  SIMVAX.` for `/ALL` and for `/USERNAME` with no name. `/NONOTIFY` has
+  none.
+- A REPLY that reaches no terminal says nothing at all, with no error:
+  NOGENERAL (B07), NOBROADCAST (B08), a user not logged in (B14). An idle
+  unit counts as notified (B14: `Terminal _SIMVAX$TTA1: has been
+  notified.`).
+- REPLY with no qualifier is `%DCL-W-VALREQ, missing qualifier or keyword
+  value - supply all required values`.
+
+**Privileges** (B06, O04).
+
+- Without OPER, every REPLY broadcast fails, to one's own user and
+  terminal too: `%OPCOM-F-NOOPER, operation requires OPER privilege`.
+- REPLY/ENABLE without OPER, and REPLY/ENABLE=SECURITY without SECURITY,
+  give no error to the command; OPCOM answers with a message whose body is
+  `An illegal operator request was made`.
+- REPLY/STATUS works without OPER.
+- SET LOGINS/INTERACTIVE=n without OPER is `%SYSTEM-F-NOOPER, operation
+  requires OPER privilege`; the display needs nothing.
+
+**A message while a line is typed** (B09, B10, O11, C01, N02). The
+message goes out on a new row (`\r\n` first), and then the prompt and the
+line are written again (`\r\0$ W "half`). With the cursor in the middle of
+the line, backspaces then put the cursor back where it was. That is D.1's
+breakthrough write with refresh, as Phase 143's driver does it.
+
+**SET BROADCAST and SHOW BROADCAST** (S00, B07, B08, B11, B12, the steps
+by hand).
+
+- SHOW BROADCAST writes `Broadcasts are enabled for all classes`, or
+  `Broadcasts are disabled for all classes`, or `Broadcasts are currently
+  disabled for:` followed by each class on its own line, indented four
+  spaces.
+- NOBROADCAST adds `Terminal is set "No Broadcast"; no broadcast messages
+  will be displayed.`
+- `SET BROADCAST=(NOALL,USER1)`, the manual's example, is an error on VMS
+  7.1: `%DCL-W-NOTNEG, qualifier or keyword not negatable - remove "NO" or
+  omit`, then ` \NOALL\`.
+- In a batch job, SET BROADCAST gives `%SET-W-READERR, error reading
+  broadcast classes` and `-SET-W-NOTTERM, input device is not a
+  terminal`; SHOW BROADCAST gives the same with SHOW-W-.
+- SHOW TERMINAL in a batch job is `%SYSTEM-F-IVDEVNAM, invalid device
+  name`. REPLY/ENABLE in a batch job says nothing.
+- **A login resets the classes**: SET BROADCAST=NOMAIL, LOGOUT, a new
+  login at the console, and SHOW BROADCAST says all are enabled.
+- Every SET TERMINAL writes `ESC >` (keypad numeric mode) to the terminal.
+
+**OPCOM** (S00, B06, O01–O12, the steps by hand).
+
+- A message is `\r\n`, then `BEL%%%%%%%%%%%  OPCOM  dd-MMM-yyyy
+  hh:mm:ss.cc  %%%%%%%%%%%`, then its lines. The day has a leading space
+  when it is one digit (`OPCOM   6-DEC-2026`). The last line ends with a
+  bare LF, then `\r\n`.
+- REPLY/ENABLE, /DISABLE, and /STATUS are each answered with one message,
+  `Operator status for operator _SIMVAX$OPA0:`, then the enabled classes,
+  separated by `, ` and wrapped so that no line passes 79 columns. There
+  is no separate "operator enabled" message.
+- **The console's operator classes survive a login**: REPLY/DISABLE=
+  PRINTER, LOGOUT, a new login, and REPLY/STATUS still lacks PRINTER.
+- REQUEST with no reply asked: `Message from user SYSTEM on SIMVAX`, then
+  `_SIMVAX$OPA0:, text`, with the requester's terminal before the comma.
+  With `/REPLY`: `Request n, from user SYSTEM on SIMVAX`. A batch job's
+  request names its process instead of a terminal (`BATCH_2, O08 please
+  answer`). Request numbers start at 1.
+- REQUEST/TO a class no terminal is enabled for, with no reply asked,
+  says nothing, with no error (O06). Under SET BROADCAST=NOOPCOM the
+  console shows no OPCOM message (O07).
+- The requester waiting for a reply sees `%OPCOM-S-OPRNOTIF, operator has
+  been notified, waiting... hh:mm:ss.cc`. (The manual's text is
+  `operator notified, waiting...`.)
+- REPLY/TO: the operator sees BEL, the text, and `hh:mm:ss.cc, request n
+  was completed by operator _SIMVAX$OPA0:`; the requester sees
+  `%OPCOM-S-OPREPLY, ` then the same two lines, and the REQUEST ends.
+- REPLY/PENDING: the operator sees nothing; the requester sees the
+  OPREPLY form ending `request n is pending by operator ...`, then a new
+  OPRNOTIF line, and waits on.
+- REPLY/ABORT: `... was aborted by operator ...`, to both, and the
+  REQUEST ends.
+- Ctrl/C during REQUEST/REPLY echoes the Cancel notice, then
+  `%OPCOM-I-RQST_PROMPT, REQUEST - Enter message or cancel request with
+  control/Z.` and `REQUEST - Message? `. Ctrl/Z there echoes Exit; OPCOM
+  tells the operators `Request 3 was canceled`; the requester sees
+  `%OPCOM-S-OPREPLY, ` and the same OPCOM message, without its BEL.
+- REPLY/LOG writes three OPCOM messages: `Logfile was closed by operator
+  _SIMVAX$OPA0:` with `Logfile was SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;37`;
+  `Logfile has been initialized by operator _SIMVAX$OPA0:` with `Logfile
+  is ...;38`; and `Operator status for operator
+  SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;38` with the log's classes.
+
+**SET LOGINS** (B06, L01–L03, Z99). Each form writes `%SET-I-INTSET,
+login interactive limit = n, current interactive value = 1`, the new
+limit when one is given. `=0` is accepted. `F$GETSYI("IJOBLIM")` follows
+the limit.
+
+**SHOW TERMINAL** (T01–T04).
+
+- `/BRIEF`: the `Terminal:` line, then `Terminal Characteristics:` with
+  `Speed:`, `Page:`, `Width:` and twelve characteristics in three
+  columns.
+- An idle unit shows `Device_Type: Unknown       Owner: No Owner`, speeds
+  9600, and its own characteristics (Autobaud, No Tab, No ANSI_CRT, ...).
+- A disk is `%SYSTEM-F-IVDEVNAM, invalid device name`. A device that
+  doesn't exist is `%SYSTEM-W-NOSUCHDEV, no such device available`.
+- **`/PERMANENT` shows a different set**: the console's permanent
+  characteristics are an LA36, 132 columns, Hardcopy, No ANSI_CRT. VMS
+  keeps a terminal's permanent characteristics apart from its current
+  ones.
+
+**Ctrl/T** (C01–C06).
+
+- The line is `NODE::process hh:mm:ss image CPU=hh:mm:ss.cc PF=n IO=n
+  MEM=n`. It names the process (`SIMVAX::SYSTEM_1` in a subprocess), not
+  the user.
+- The image field is nine characters, left-justified and cut to nine
+  (`S        `, `SPINNINGF`); at DCL level it is `  (DCL)  `, so the line
+  reads `hh:mm:ss   (DCL)   CPU=`.
+- At a read, `\r\n`, the line, `\r\n`, and the line being typed is
+  redisplayed. During WAIT or an image, `\r`, the line, `\r\n`.
+- In a subprocess Ctrl/T worked before its own SET CONTROL=T, so the
+  setting comes from the parent or from the terminal.
+- After SET BROADCAST=NODCL, and after SET TERMINAL/NOBROADCAST, the key
+  shows nothing.
+
+**Notices** (N01–N06).
+
+- SUBMIT/NOTIFY's notice is `\r\n\r\n BEL BEL Job NAME (queue
+  SYS$BATCH, entry n) completed\r\n`, or `terminated with error status`
+  and then the message (`%SYSTEM-F-ABORT, abort`). It breaks through a
+  typed line, which is then redisplayed.
+- SET BROADCAST=NOQUEUE silences it, and NODCL silences SPAWN/NOTIFY's.
+- SPAWN/NOTIFY without `/NOWAIT` is `%DCL-W-NOTIFY, /NOTIFY not allowed -
+  do not use with /WAIT or in batch jobs`.
+
 # Part B — Decisions
 
 Proposed; each is the author's to change. "D.n" names decision n.
@@ -353,21 +511,20 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
 
 5. **SET BROADCAST and SHOW BROADCAST** (A.8). The class mask belongs to
    the terminal (`corevms.Terminal`), as NOBROADCAST does, so a sender
-   checks the target's own setting. A unit's Terminal is made at each
-   login, so each login starts with every class enabled; the console's
-   mask lasts as long as the system (unconfirmed: the probe's optional
-   case G01 can settle whether VMS keeps the console's across a login).
-   SYS$COMMAND not a terminal is an error (its message from the probe).
-   SHOW BROADCAST's lines are the manual's examples, checked by the probe.
+   checks the target's own setting. Every login starts with every class
+   enabled, the console's too (A.11: VMS resets them at a login). With
+   SYS$COMMAND not a terminal, SET and SHOW BROADCAST give READERR and
+   NOTTERM (A.11). SHOW BROADCAST's lines are the probe's, not the
+   manual's; `(NOALL,...)` is NOTNEG, as on VMS 7.1.
 
 6. **REPLY's messages** (requirement 2; A.8). A command in Go in
    `internal/dclcmd`, sending through D.1 with class GENERAL, URGENT
-   (`/URGENT`), or SHUTDOWN (`/SHUTDOWN`). The header that precedes the
-   text, the bells' placement, the `/NOTIFY` message back to the sender,
-   and the error for no qualifier come from the probe. Privileges: OPER
-   for `/ALL`, and for `/USERNAME` or `/TERMINAL` naming anyone or
-   anything but the sender's own user and terminal; the probe checks the
-   exception (A.8 is ambiguous). `/WAIT` and `/NODE` are accepted and
+   (`/URGENT`), or SHUTDOWN (`/SHUTDOWN`). The header, the bells, the
+   notice back to the sender (itself a GENERAL broadcast to the sender's
+   terminal), the silence when no terminal is reached, and VALREQ for no
+   qualifier are A.11's. Every broadcast needs OPER, to one's own user
+   and terminal too (`%OPCOM-F-NOOPER`; A.11 settles A.8's ambiguity). An
+   idle unit counts as notified. `/WAIT` and `/NODE` are accepted and
    change nothing. The tape qualifiers are out of scope.
 
 7. **OPCOM per terminal** (requirement 3; A.3).
@@ -379,19 +536,25 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
      terminal. A request is answered OPC$_NOPERATOR only when no
      terminal at all is enabled for its classes.
    - The banner becomes VMS 7.1's (A.3).
-   - REPLY/ENABLE and /DISABLE act on the terminal REPLY is typed at
-     (OPER; SECURITY for SECURITY; refused in a batch job). OPCOM
-     answers with "operator enabled" / "operator disabled" and the
-     status, in the probe's form. `$SNDOPR`'s OPC$_RQ_TERME acts on the
-     terminal its buffer names instead of on the console.
+   - REPLY/ENABLE and /DISABLE act on the terminal REPLY is typed at.
+     OPCOM answers each with one status message (A.11). Without OPER, or
+     SECURITY for that class, the answer is OPCOM's `An illegal operator
+     request was made`, and the command itself reports no error. In a
+     batch job they do nothing, silently. `$SNDOPR`'s OPC$_RQ_TERME acts
+     on the terminal its buffer names instead of on the console.
+   - A message names the requester's terminal before the text, or its
+     process name when it has none (A.11). Request numbers start at 1.
+     REQUEST/TO a class nobody is enabled for, with no reply asked, is
+     silent.
    - An enablement on a unit ends with its session, since every unit is
      remote (SSH) and the manual disables a remote operator at logout.
-     `/TEMPORARY` is accepted, the same thing. The console's lasts.
-   - REPLY/STATUS, /TO, /ABORT, and /PENDING are the operator functions
-     `operator.go` already has (status, reply), extended with abort and
-     pending; each needs OPER and an enabled terminal.
-   - REPLY/LOG and /NOLOG announce as `OPC$_RQ_LOGI` does today; govax
-     keeps no operator log file (out of scope).
+     `/TEMPORARY` is accepted, the same thing. The console's lasts, across
+     a login too (A.11).
+   - REPLY/STATUS needs no privilege (A.11). /TO, /ABORT, and /PENDING are
+     the operator's reply, extended with abort and pending, each in
+     A.11's words to the operator and to the requester; each needs OPER
+     and an enabled terminal.
+   - REPLY/LOG and /NOLOG: question 7.
    - On a headless system, where there is no `OPA0:`, OPCOM's messages
      for the console go to standard output, the listener's log
      (govax's choice; agreed on review, question 5). govax's own
@@ -402,8 +565,8 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
    have a requester at DCL level: `/TO` (CENTRAL by default) and
    `/REPLY`, the OPRNOTIF and OPREPLY messages, and the Ctrl/C dialogue.
    It makes an OPCOM request with a reply mailbox, as `$SNDOPR` does, and
-   waits in the scheduler for the reply. The probe gives its messages
-   (a batch job makes the request, answered at the console).
+   waits in the scheduler for the reply. Its messages, `/PENDING`'s
+   second wait, and the Ctrl/C dialogue are A.11's.
 
 9. **SET LOGINS** (requirement 4; A.6). The limit (IJOBLIM) is separated
    from the units: `vax.multiuser.maxusers` makes the units at boot, and
@@ -418,10 +581,9 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
    count has reached it, unless the account has OPER among its
    authorized privileges (the manual; whether VMS checks authorized or
    default privileges is unconfirmed). A login also finds no free unit,
-   as now, when every unit is taken. SET LOGINS with or without
-   `/INTERACTIVE` and no value writes the usr144 message; with a value
-   the manual's example says the same message follows. `$STATUS` is
-   `%X107781BB`.
+   as now, when every unit is taken. Every form of SET LOGINS writes the
+   INTSET message with the limit as it now is (A.11). Setting it without
+   OPER is `%SYSTEM-F-NOOPER`. `$STATUS` is `%X107781BB`.
 
 10. **SHOW TERMINAL** (requirement 5; A.7). From the device record, in
     tt143 H02's layout, with `/BRIEF` in the manual's. `Owner:` is the
@@ -429,21 +591,23 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
     every terminal (govax's choice: its lines have no speed; the console's
     300 on the simh VAX is an oracle difference, as Phase 94's is). A
     terminal another user's job owns omits the speeds, fills, width,
-    page, and parity (the manual). `/PERMANENT` needs LOG_IO or PHY_IO
-    and shows the same characteristics, since govax keeps no separate
-    permanent set (as SET TERMINAL/PERMANENT does today). A device that
-    isn't a terminal gets the probe's message.
+    page, and parity (the manual). `/BRIEF` and an idle unit's display
+    (`Owner: No Owner`, `Device_Type: Unknown`) are A.11's. A disk is
+    IVDEVNAM, a device that doesn't exist NOSUCHDEV. `/PERMANENT` needs
+    LOG_IO or PHY_IO; VMS keeps permanent characteristics apart from the
+    current ones (A.11), which govax doesn't: question 8.
 
 11. **Ctrl/T** (requirement 6; A.5, A.9). The status line is tt143 E01's:
-    `NODE::name hh:mm:ss image CPU=hh:mm:ss.cc PF=n IO=n MEM=n`, with
-    `   (DCL)   ` at DCL level. Which name (user or process) and the image
-    field's width come from the probe (a subprocess, a short and a long
-    image name). PF is the page faults, IO the direct and buffered I/O
+    `NODE::process hh:mm:ss image CPU=hh:mm:ss.cc PF=n IO=n MEM=n`: the
+    process name, and the image's name in nine columns, left-justified
+    and cut to nine, `  (DCL)  ` at DCL level (A.11). PF is the page faults, IO the direct and buffered I/O
     counts added, MEM the working set's pages in use (unconfirmed which
     count). It is a DCL-class broadcast to the terminal, so NOBROADCAST
     and SET BROADCAST=NODCL silence it (the User's Manual), and a line
     being typed is redisplayed after it. The process described is the
-    one the terminal is attached to (`Terminal.Attached`). It works at
+    one the terminal is attached to (`Terminal.Attached`); a subprocess
+    shows it without its own SET CONTROL=T (A.11), so the setting is the
+    terminal's for as long as a process attached to it has it on. It works at
     every driven terminal whose DCL has SET CONTROL=T, the multiuser
     console's included (`noteSessionControlT` no longer skips it). In
     single-user govax Ctrl/T does nothing (question 3): the console's
@@ -452,10 +616,11 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
 12. **Notices as broadcasts** (requirement 7; A.4).
 
     - SUBMIT/NOTIFY's message: class QUEUE, to each terminal of the
-      job's user (D.2's BRK$C_USERNAME), its bytes from the probe.
+      job's user (D.2's BRK$C_USERNAME), two bells, in A.11's bytes.
     - SPAWN/NOTIFY: added to the grammar and to LIB$SPAWN's
       `CLI$M_NOTIFY`; only with `/NOWAIT` and in an interactive process
-      (the manual); class DCL; tt143 G01's bytes, two bells.
+      (the manual; `%DCL-W-NOTIFY` otherwise, A.11); class DCL; tt143
+      G01's bytes, two bells.
     - The shutdown notice: class SHUTDOWN, to every interactive job's
       terminal but the operator's (Decision 13).
     - In single-user govax each goes to the console as now.
@@ -518,6 +683,23 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
 6. **SHOW USERS/PAGE** (Phase 144 left it here). It is a screen pager
    with no other use; out of scope?
 
+Raised by the probe (A.11), each a difference with VMS that the rule of
+the review (question 2) would remove:
+
+7. **The operator log file.** VMS's OPCOM writes every message to
+   `SYS$MANAGER:OPERATOR.LOG`, and REPLY/LOG closes it and starts a new
+   version, with three OPCOM messages (A.11). Proposed: govax writes it
+   too, on the system volume, and REPLY/LOG and /NOLOG act as VMS's do.
+   It was out of scope in the survey. In, or left out (REPLY/LOG then
+   only announcing)?
+8. **Permanent terminal characteristics.** VMS keeps a terminal's
+   permanent characteristics apart from its current ones (A.11's T04).
+   govax has one set, and SET TERMINAL/PERMANENT changes it. Proposed:
+   keep a permanent set in each terminal's device record, which SET
+   TERMINAL/PERMANENT changes and SHOW TERMINAL/PERMANENT shows, and to
+   which a terminal returns when its session ends. In this phase, or
+   logged as a deviation for later?
+
 ## The review (2026-12-06)
 
 The author's answers:
@@ -546,8 +728,7 @@ The author's answers:
    the decisions before subtask 3. REPLY's messages as another user's
    terminal displays them, and SHOW USERS with several users, rest on the
    manuals' examples, marked so and listed as unconfirmed in
-   DEVIATIONS.md. (Materials written 2026-12-06; the run is the
-   author's.)
+   DEVIATIONS.md. (done 2026-12-06)
 3. **The broadcast path and `$BRKTHRU`** (D.1–D.5): the targets, the
    IOSB's words, NOBROADCAST and the classes, the breakthrough write and
    the redisplay, SET BROADCAST and SHOW BROADCAST.
@@ -634,7 +815,8 @@ it.
 
 - MAIL and PHONE (Phase 141, Future work).
 - The magnetic tape file system's requests and REPLY's tape qualifiers.
-- An operator log file (`OPERATOR.LOG`).
+- An operator log file (`OPERATOR.LOG`), unless question 7 brings it
+  in.
 - Broadcast mailboxes (BRDCSTMBX) and `$BRKTHRU`'s screen formatting
   (D.4).
 - SHOW USERS/PAGE (the review, question 6).
@@ -642,10 +824,10 @@ it.
 
 ## Where things stand
 
-The survey is done and reviewed (2026-12-06). The probe's materials are
-in `testdata/opr150/` (subtask 2). Next: the author's run on the simh
-VAX, by its README; then what it settles goes into Part A as A.11 and
-into the decisions, and subtask 3 begins.
+Subtasks 1 and 2 are done (2026-12-06): the survey is reviewed, and the
+probe has run, its answers in A.11 and the decisions revised by them.
+Next: the author's answers to questions 7 and 8 (the operator log file,
+permanent terminal characteristics), then subtask 3.
 
 ## Progress log
 
@@ -685,3 +867,21 @@ into the decisions, and subtask 3 begins.
   author's. The case list differs from the survey's draft: SUBMIT/USER
   isn't needed (the batch jobs are SYSTEM's), and B10, B13, B14, O10's
   Ctrl/C dialogue, O11, and N02's mid-line notice were added.
+- **2026-12-06** — Subtask 2 done: the author ran the probe on the simh
+  VAX (`testdata/opr150/vax/opr150.raw`), every case and the steps by
+  hand. B12 waited because SYS$BATCH had not been started; the job ran
+  once it was, and its log was TYPEd at the end, so nothing is lost.
+  A.11 records the answers. The decisions changed by them: D.5 (a login
+  resets the broadcast classes), D.6 (OPER for every REPLY broadcast;
+  the notice is a broadcast; silence when nothing is reached), D.7
+  (OPCOM's one status answer, "An illegal operator request was made",
+  REPLY/STATUS unprivileged, the console's classes kept across a
+  login), D.8, D.9, D.10, D.11 (the process name; a nine-column image
+  field), D.12. Questions 7 and 8 added (the operator log file,
+  permanent terminal characteristics). Found, for later, outside this
+  phase: F$FAO's `!XL` of `$STATUS` printed the same value after every
+  command on VMS, which suggests VMS's `$STATUS` is a string symbol
+  where govax's is an INTEGER (unconfirmed; a probe of
+  `F$TYPE($STATUS)` would settle it); and VMS's SET TERMINAL writes
+  `ESC >` (keypad numeric) each time. Both go to DEVIATIONS.md in
+  subtask 11.
