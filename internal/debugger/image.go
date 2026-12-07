@@ -50,7 +50,7 @@ func (d *Debugger) startImage(a machine.Activation) (runOutcome, error) {
 
 	defer d.removeBreakpointPtr(start)
 
-	outcome, err := d.callRun(*a.Addr, false, nil)
+	outcome, err := d.callRun(*a.Addr, false, nil, false)
 	if outcome == runEnded {
 		// The image ended before it reached its main routine (or stopped
 		// being a program the debugger can follow): nothing to debug.

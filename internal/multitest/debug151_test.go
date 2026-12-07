@@ -1,0 +1,90 @@
+package multitest_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/testproc"
+)
+
+// callmeLines is the probe's CALLME (testdata/mu151/callme.mar): a main
+// program that writes a line, and a routine TWELVE that returns 12.
+var callmeLines = []string{
+	"        .TITLE  CALLME",
+	"        .PSECT  CALLME_DATA,NOWRT,NOEXE,LONG",
+	"TEXT:   .ASCID  /CALLME RAN/",
+	"        .PSECT  CALLME_CODE,EXE,NOWRT,LONG",
+	"        .ENTRY  CALLME,^M<>",
+	"        PUSHAQ  TEXT",
+	"        CALLS   #1,G^LIB$PUT_OUTPUT",
+	"        MOVL    #1,R0",
+	"        RET",
+	"        .ENTRY  TWELVE,^M<>",
+	"        MOVL    #12,R0",
+	"        RET",
+	"        .END    CALLME",
+}
+
+// TestDebuggerAsVMS151 is a session's debugger as VMS V7.1's was in Phase
+// 151's probe (testdata/mu151; docs/planning/PHASE-151 - multiuser
+// close-out.md, step 6d):
+//
+//   - D01: in a procedure run at a terminal, the debugger reads its
+//     commands from the terminal, not the procedure's data lines, which
+//     DCL then skips with one SKPDAT;
+//   - D03: CALL says what the routine returned;
+//   - D02: Ctrl/C during GO echoes a new line, not Interrupt, and the
+//     prompt comes back with no message.
+func TestDebuggerAsVMS151(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	s.WriteFile("DUA1:[ALICE]CALLME.MAR", callmeLines...)
+	s.WriteFile("DUA1:[ALICE]SPIN.MAR", spinLines...)
+	s.WriteFile("DUA1:[ALICE]DBG151.COM",
+		"$ RUN CALLME",
+		"EXAMINE/DECIMAL R0",
+		"CALL TWELVE",
+		"GO",
+		"EXIT",
+		`$ WRITE SYS$OUTPUT "END"+"MARK"`,
+		"$ EXIT")
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MACRO/DEBUG CALLME", "LINK/DEBUG CALLME", "MACRO/DEBUG SPIN", "LINK/DEBUG SPIN",
+		"@DBG151", "CALL TWELVE", "EXIT",
+		"RUN SPIN", "GO")
+	a.Press("\x03")
+	a.Type("EXIT", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	got := strings.ReplaceAll(a.Transcript(), "\x00", "")
+
+	for _, want := range []string{
+		"DBG> CALL TWELVE\nvalue returned is 0000000C\nDBG> EXIT\n" +
+			"%DCL-W-SKPDAT, image data (records not beginning with \"$\") ignored\nENDMARK\n",
+		"DBG> GO\n\nDBG> EXIT\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in:\n%s", want, got)
+		}
+	}
+
+	for _, unwanted := range []string{"CALLME RAN", "ATTENTION", "Interrupt"} {
+		if strings.Contains(got, unwanted) {
+			t.Errorf("%q in:\n%s", unwanted, got)
+		}
+	}
+}

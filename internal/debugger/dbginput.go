@@ -315,5 +315,5 @@ func (d *Debugger) runExitHandlers() {
 
 	defer func() { d.quietExit = false }()
 
-	_, _ = d.callRun(addr, false, []uint32{1})
+	_, _ = d.callRun(addr, false, []uint32{1}, false)
 }

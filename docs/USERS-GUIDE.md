@@ -5863,7 +5863,9 @@ the data lines as its input (`SYS$INPUT`), whether it uses
 program receives end of file at the next line that begins with `$`.
 `TYPE SYS$INPUT` and `CREATE` read data lines in the same way, as do
 the debugger and the interactive assembler when a procedure starts
-them:
+them. (In a multiuser session the debugger reads the terminal instead,
+as VMS's does: see [Debugging in a multiuser
+system](#debugging-in-a-multiuser-system).) For example:
 
 ```text
 $ RUN GREET
@@ -8693,6 +8695,19 @@ A process's debugger works as follows:
   shares with other processes, which gives `NOACCESSW`.
 - It has the VMS debugger's commands only. The machine commands are
   refused, as they are in single-user `DEBUG`.
+- It reads its commands from the user's terminal, even when a command
+  procedure runs the program, as VMS's debugger does. DCL then skips the
+  procedure's data lines that follow the `RUN` and displays
+  `%DCL-W-SKPDAT`. In a batch job, which has no terminal, the debugger
+  reads its commands from the job's file.
+- Ctrl/C during `GO` stops the program and returns to the `DBG>` prompt
+  on a new line, with no message.
+- `CALL` displays the value that the routine returned, in R0:
+
+  ```text
+  DBG> CALL TWELVE
+  value returned is 0000000C
+  ```
 
 In this session, a user stops in `BUMP`, a routine in a shareable image
 named `SHR`, and then tries to read an address in system space:

@@ -85,8 +85,15 @@ func (t *processTarget) CallEntry(addr uint32, args ...uint32) error {
 
 // ReportStop: a call's return is a CALL's, which puts the image's
 // registers back, or else the image's own end, which the host records;
-// anything else is reported as the machine reports it.
+// an interrupt key (Ctrl/C, Ctrl/Y) says nothing, the prompt coming back
+// alone, as VMS V7.1's debugger did for Ctrl/C during GO (testdata/mu151,
+// case D02; Ctrl/Y's unconfirmed); anything else is reported as the
+// machine reports it.
 func (t *processTarget) ReportStop(err error) error {
+	if errors.Is(err, cpu.ErrAttention) {
+		return nil
+	}
+
 	if !errors.Is(err, cpu.ErrConsoleCallReturned) {
 		return t.m.ReportStop(err)
 	}
@@ -108,6 +115,9 @@ func (t *processTarget) ReportStop(err error) error {
 
 	return nil
 }
+
+// InCall: a routine's return is a CALL's while one is open.
+func (t *processTarget) InCall() bool { return len(t.calls) > 0 }
 
 // ImageActive is false while a CALL runs: its return isn't the image's.
 func (t *processTarget) ImageActive() bool { return t.host.ImageActive() && len(t.calls) == 0 }

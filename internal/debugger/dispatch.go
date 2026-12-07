@@ -76,7 +76,7 @@ func (d *Dispatcher) bind() {
 		}
 
 		return d.Debugger.Start(machine.Activation{
-			Kind: machine.ActivateCall, Addr: &addr, Step: r.Present("STEP"), Args: args,
+			Kind: machine.ActivateCall, Addr: &addr, Step: r.Present("STEP"), Args: args, Command: true,
 		})
 	})
 

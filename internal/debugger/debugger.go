@@ -118,6 +118,10 @@ type Debugger struct {
 	// that EXIT is running the image's exit handlers (dbginput.go).
 	leaving, quietExit bool
 
+	// openCalls is how many CALLs have started and not yet returned: a
+	// routine returning while one is open is a CALL's (reportStop).
+	openCalls int
+
 	// stepTrace is set for a run that gives the program the trace pending
 	// before a STEP's instruction, and traceDone when that run has done so;
 	// ownsNext says the program is stopped at a breakpoint or a step, so
@@ -446,7 +450,7 @@ func (d *Debugger) start(a machine.Activation) error {
 		outcome, err = d.goRun(a.Addr)
 
 	case machine.ActivateCall:
-		outcome, err = d.callRun(*a.Addr, a.Step, a.Args)
+		outcome, err = d.callRun(*a.Addr, a.Step, a.Args, a.Command)
 
 	case machine.ActivateImage:
 		outcome, err = d.startImage(a)
@@ -512,6 +516,7 @@ func (d *Debugger) NewImage() {
 	d.Tracepoints = nil
 	d.Watchpoints = nil
 	d.InstructionBreakpoints = nil
+	d.openCalls = 0
 
 	// SET BREAK/FAULT's are the engine's, the machine debugger's alone.
 	if d.system() {

@@ -84,7 +84,8 @@ func TestMultiuserDebugSessions(t *testing.T) {
 		"DBG> EXAMINE R3\nCOUNT\\START\\%R3:        00000001\n",
 		"%DEBUG-I-EXITSTATUS, is '%SYSTEM-S-NORMAL, normal successful completion'\n",
 		"\nALICE RAN %X10000001\n",
-		"DBG> GO\n" + interrupt + "%VAX-I-ATTENTION, execution interrupted at PC = 00000202",
+		// Ctrl/C during GO: a new line and the prompt (VMS V7.1, testdata/mu151's D02).
+		"DBG> GO\n\nDBG> EXIT\n",
 		"\nLOOP ENDED %X10028009\n",
 	} {
 		if !strings.Contains(got, want) {

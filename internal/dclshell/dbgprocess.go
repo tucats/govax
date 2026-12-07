@@ -335,11 +335,13 @@ func (c *Interpreter) showError(err error) {
 // debuggerPrompt is the session's prompt, the VMS debugger's.
 const debuggerPrompt = "DBG> "
 
-// readDebugLine reads the session's next command: from SYS$INPUT when
-// that isn't the terminal (a procedure's data lines, a batch job's file),
-// as an image reads it, else from the terminal after the prompt, waiting
-// for it as the interpreter waits for its own commands. ok is false at
-// the end of the input.
+// readDebugLine reads the session's next command. In a process at a
+// terminal it is read from the terminal after the prompt, waiting for it
+// as the interpreter waits for its own commands, even in a procedure: VMS
+// V7.1's debugger read the terminal there, not the procedure's data
+// lines, which DCL then skipped (SKPDAT; testdata/mu151, case D01). With
+// no terminal (a batch job) it is read from SYS$INPUT, the job's file, as
+// an image reads it. ok is false at the end of the input.
 //
 // A line typed at the terminal joins the session's recall buffer, which
 // the terminal's recall keys (Ctrl/B, the up arrow) go through at DBG>:
@@ -347,8 +349,10 @@ const debuggerPrompt = "DBG> "
 // empty when the session starts, as VMS's debugger, mapped again for
 // each image it runs, starts with none (unconfirmed).
 func (cli *subprocessCLI) readDebugLine() (string, bool) {
-	if line, ok, handled := cli.env.ReadInputRecord(maxTerminalLine); handled {
-		return line, ok
+	if cli.input == nil || !cli.input.Interactive() {
+		if line, ok, handled := cli.env.ReadInputRecord(maxTerminalLine); handled {
+			return line, ok
+		}
 	}
 
 	line, ok := cli.readTerminal(debuggerPrompt)

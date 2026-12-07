@@ -2873,10 +2873,20 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **$STATUS after Ctrl/Y and EXIT or STOP** at command level 0 is SS$_CONTROLY
     (unconfirmed; VMS's LIB$PAUSE gives SS$_NORMAL in process 1).
   - **Commands read from a file** (a procedure's data lines, a batch job's file) aren't
-    echoed after `DBG> ` in the output (unconfirmed what VMS's log shows).
+    echoed after `DBG> ` in the output (unconfirmed what VMS's log shows). *(Phase 151's
+    probe, D01: in a procedure at a terminal VMS V7.1's debugger read the terminal, not
+    the data lines, which DCL then skipped with SKPDAT; a session's debugger does so since
+    step 6d. A batch job's file, and the single-user console's procedures, which still
+    give the machine debugger their data lines, stay unconfirmed: the latter is for
+    subtask 8, one footing for both modes.)*
   - **Ctrl/C in a process's debugger** says `%VAX-I-ATTENTION, execution interrupted at PC
-    = ...`, the machine debugger's message (unconfirmed what VMS's says).
-  - **CALL's "value returned" message** is missing in every session.
+    = ...`, the machine debugger's message (unconfirmed what VMS's says). *(Resolved in
+    Phase 151, step 6d: as VMS V7.1's did in the probe's D02, the terminal echoes a new
+    line, not Interrupt, and the prompt comes back with no message. govax's choice,
+    unconfirmed: Ctrl/Y during GO also says nothing, after its Interrupt echo.)*
+  - **CALL's "value returned" message** is missing in every session. *(Resolved in Phase
+    151, step 6d: `value returned is 0000000C`, R0 in hex, as the probe's D03; the
+    single-user console's CALL with no image says it too.)*
 - **Status**: open.
 
 ### [Phase 150] Operators and users (the multiuser program)

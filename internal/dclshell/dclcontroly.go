@@ -310,6 +310,13 @@ func (c *Interpreter) sessionAttention(t *corevms.Terminal, key byte) bool {
 		c.machine.Engine.Attention()
 
 	case cli.debugging:
+		// A Ctrl/C during GO is the debugger's own: the terminal echoes a
+		// new line, not Interrupt, and the prompt comes back (VMS V7.1,
+		// testdata/mu151's D02).
+		if key == corevms.AttentionCtrlC && cli.debugState == debugStep {
+			t.InterruptQuietly()
+		}
+
 		cli.debuggerAttention()
 
 	case cli.controlYAST == astQueued:

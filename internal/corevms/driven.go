@@ -768,9 +768,10 @@ func (d *drivenState) typeAheadCount() (int, byte) {
 
 // interrupted is the driver's part of a Ctrl/C or Ctrl/Y that something
 // took: the type-ahead is emptied, the line being edited is dropped, and
-// Interrupt is echoed (ttline.Notice). It returns the read that was armed, if any. The
-// machine's.
-func (d *drivenState) interrupted() *terminalRead {
+// Interrupt is echoed (ttline.Notice), or, quiet, a new line only
+// (Terminal.InterruptQuietly). It returns the read that was armed, if
+// any. The machine's.
+func (d *drivenState) interrupted(quiet bool) *terminalRead {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
@@ -779,7 +780,12 @@ func (d *drivenState) interrupted() *terminalRead {
 	// Ctrl/C and Ctrl/Y reset Ctrl/S and Ctrl/O (table 5.1).
 	d.setDiscard(false)
 	d.setStopped(false)
-	d.echo([]byte(d.interruptEcho()))
+
+	if quiet {
+		d.echo([]byte("\r\n"))
+	} else {
+		d.echo([]byte(d.interruptEcho()))
+	}
 
 	// A CLI's command read starts again after a blank line, as VMS's DCL
 	// prompted again after Ctrl/Y (testdata/tt143's case A22).
@@ -798,8 +804,8 @@ func (d *drivenState) interrupted() *terminalRead {
 // (interrupted), then every $QIO read in t's queue completes with
 // SS$_CONTROLC or SS$_CONTROLY, and a line read at the head whose line
 // was being edited starts again, its prompt written again. The machine's.
-func (sys *System) drivenInterrupt(t *Terminal, key byte) {
-	armed := t.drv.interrupted()
+func (sys *System) drivenInterrupt(t *Terminal, key byte, quiet bool) {
+	armed := t.drv.interrupted(quiet)
 
 	status := ssControlY
 	if key == AttentionCtrlC {

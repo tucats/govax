@@ -73,6 +73,11 @@ type Activation struct {
 	// (CALL/STEP).
 	Step bool
 
+	// Command, on a CALL, says it is the debugger's CALL command, which
+	// says what the routine returned (not RUN's driver, a condition
+	// handler, or the call SPAWN and ATTACH make).
+	Command bool
+
 	// StepMode is a STEP's mode word (INTO, OVER, or RETURN); empty means
 	// the debugger's own default (SET STEP).
 	StepMode string

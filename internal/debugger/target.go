@@ -100,6 +100,10 @@ type Target interface {
 	// ExitRoutine is SYS$EXIT's address in the debugged process, which
 	// EXIT calls to run the image's exit handlers.
 	ExitRoutine() (uint32, error)
+
+	// InCall reports whether a routine returning to the debugger now
+	// (cpu.ErrConsoleCallReturned) is a CALL's, not the image's own end.
+	InCall() bool
 }
 
 // machineTarget is the machine debugger's target, on m.
@@ -141,6 +145,9 @@ func (t machineTarget) CallEntry(addr uint32, args ...uint32) error {
 }
 
 func (t machineTarget) ReportStop(err error) error { return t.m.ReportStop(err) }
+
+// InCall: with no image active, a routine's return is a CALL's.
+func (t machineTarget) InCall() bool { return !t.m.ImageActive() }
 
 func (t machineTarget) ImageActive() bool { return t.m.ImageActive() }
 

@@ -90,9 +90,10 @@ type Terminal struct {
 	statusNoted atomic.Bool
 
 	// ignored says the interrupt key being offered is ignored
-	// (IgnoreInterrupt); hangUpSeen, that the System has acted on its
-	// line's hang-up (hangup.go). The machine's.
-	ignored, hangUpSeen bool
+	// (IgnoreInterrupt); quiet, that it is taken without the Interrupt
+	// echo (InterruptQuietly); hangUpSeen, that the System has acted on
+	// its line's hang-up (hangup.go). The machine's.
+	ignored, quiet, hangUpSeen bool
 
 	// idleSince is when the System first saw a read waiting at the
 	// terminal, zero while none waits; idleClosed, that the idle timeout
@@ -351,7 +352,7 @@ func (sys *System) offerInterrupts() {
 		}
 
 		taken := false
-		t.ignored = false
+		t.ignored, t.quiet = false, false
 
 		if sys.TerminalAttention != nil {
 			taken = sys.TerminalAttention(t, key)
@@ -374,10 +375,19 @@ func (sys *System) offerInterrupts() {
 		}
 
 		if t.drv != nil {
-			sys.drivenInterrupt(t, key)
+			sys.drivenInterrupt(t, key, t.quiet)
 		}
+
+		t.quiet = false
 	}
 }
+
+// InterruptQuietly says the interrupt key being offered at t
+// (System.TerminalAttention) is taken by a program's own handler, which
+// writes what it wants: the driver echoes a new line, not Interrupt, as
+// VMS V7.1's did for a Ctrl/C its debugger took during GO
+// (testdata/mu151, case D02). The machine's, during the offer.
+func (t *Terminal) InterruptQuietly() { t.quiet = true }
 
 // IgnoreInterrupt says the interrupt key being offered at t
 // (System.TerminalAttention) is ignored: neither echoed nor left

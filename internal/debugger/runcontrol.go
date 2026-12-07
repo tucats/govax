@@ -429,8 +429,23 @@ func (d *Debugger) reportStop(err error) (runOutcome, error) {
 	// the user may still look at the program's data.
 	exited := d.imageExit(err)
 
+	// The CALL command's return says what the routine returned, R0, as
+	// VMS V7.1's debugger did (testdata/mu151, case D03); the calls the
+	// debugger and the machine make for themselves (RUN's driver, EXIT's
+	// SYS$EXIT, a condition handler, SPAWN's) say nothing.
+	called := false
+
+	if errors.Is(err, cpu.ErrConsoleCallReturned) && d.openCalls > 0 {
+		called = d.target.InCall()
+		d.openCalls--
+	}
+
 	if err := d.target.ReportStop(err); err != nil {
 		return runEnded, err
+	}
+
+	if called {
+		d.Machine.Printf("value returned is %08X\n", d.Machine.CPU.GPR(registers.R0))
 	}
 
 	if exited {
@@ -485,12 +500,19 @@ func (d *Debugger) goRun(startAddr *uint32) (runOutcome, error) {
 // (docs/planning/PHASE-42.md, bug 1). The first instruction is checked too
 // (skipFirstCheck false): it's the called routine's, not a place the
 // debugger was already stopped at, so a breakpoint there fires at once, as
-// one does for STEP/OVER's callee.
-func (d *Debugger) callRun(addr uint32, step bool, args []uint32) (runOutcome, error) {
+// one does for STEP/OVER's callee. command says the call is the CALL
+// command's, whose return says what the routine returned (reportStop).
+func (d *Debugger) callRun(addr uint32, step bool, args []uint32, command bool) (runOutcome, error) {
 	c := d.Machine
 
 	if err := d.target.CallEntry(addr, args...); err != nil {
 		return runEnded, err
+	}
+
+	// The CALL command's routine says what it returned when it does
+	// (reportStop); the calls the debugger makes for itself don't.
+	if command {
+		d.openCalls++
 	}
 
 	defer d.target.BeginRun()()

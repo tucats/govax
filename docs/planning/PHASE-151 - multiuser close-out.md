@@ -330,7 +330,7 @@ host is doing.
    - 6c. Idle terminal units: `$QIO` and RMS's OPEN of one; RENAME of a
      terminal. (done 2026-12-07)
    - 6d. The debugger: its commands from the terminal in a procedure,
-     Ctrl/C during GO, CALL's value returned.
+     Ctrl/C during GO, CALL's value returned. (done 2026-12-07)
    - 6e. The operator and the terminal: REPLY to NLA0:, REPLY/TO with no
      such request, REPLY/DISABLE without SECURITY, /URGENT with
      /SHUTDOWN; SET TERMINAL/PERMANENT.
@@ -338,7 +338,13 @@ host is doing.
      console; DEVIATIONS.md.
 7. **Load measurements** (D.4) and PERFORMANCE.md's study.
 8. **One footing for both modes**: the cost, the author's decision, and
-   its record here and in PLAN.md.
+   its record here and in PLAN.md. **AUTHOR INPUT** with regard to "one footing"
+   for the CLI readline, I would like the single-user mode to use the same
+   command line editing mechanisms as multi-user; single-user shouldn't feel
+   different from multi-user except in the ways directly related to the added
+   multi-user functionality. Additonally, I'd like to add the password
+   expiration mechanisms used by VMS now that passwords have a meaningful
+   purpose in govax.
 9. **Documents**: USERS-GUIDE.md's administrator's walkthrough (D.6) and
    the read through section 3's multiuser reference; VAX-VMS-INTERNALS.md;
    HELP; README.md, which explains the single-user and multiuser modes.
@@ -650,3 +656,19 @@ can go on meanwhile; subtask 8 needs the author's decision.
   `TestTerminalFiles`, console's `TestDCLFile_ownTerminal`, and rms's
   rename cases. DEVIATIONS.md's Phase 141 entry marks its two rules
   resolved.
+- **2026-12-07** — Step 6d. A session's debugger reads DBG> lines from
+  the terminal whenever the process has one, in a procedure too, as D01's
+  did; DCL then skips the procedure's data lines with SKPDAT. A batch
+  job's debugger still reads the job's file. The single-user console's
+  machine debugger still takes a procedure's data lines (`readingInput`):
+  left for subtask 8, as its procedures and tests are built on it. Ctrl/C
+  during a session's GO is taken quietly (`Terminal.InterruptQuietly`):
+  the driver echoes a new line, not Interrupt, and the process target
+  reports no `%VAX-I-ATTENTION` (D02); Ctrl/Y's echo is still Interrupt,
+  with no message after it (unconfirmed). CALL says `value returned is
+  0000000C`, R0, when the routine returns (D03): the debugger counts its
+  open CALLs, and a target says whether a return is a CALL's (`InCall`);
+  EXIT's own call of SYS$EXIT says nothing. Tests: multitest's
+  `TestDebuggerAsVMS151` (the probe's CALLME and a spinning image), and
+  `TestMultiuserDebugSessions`' Ctrl/C expectation. DEVIATIONS.md's Phase
+  149 bullets and USERS-GUIDE.md follow.
