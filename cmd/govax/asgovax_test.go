@@ -19,7 +19,14 @@ const asGovaxVariable = "GOVAX_TEST_AS_GOVAX"
 func asGovax(t *testing.T, args ...string) *exec.Cmd {
 	t.Helper()
 
-	home := t.TempDir()
+	return asGovaxAt(t, t.TempDir(), "", args...)
+}
+
+// asGovaxAt is asGovax with the home directory given, so that two runs
+// share their history files, and dir, if not "", as the working
+// directory, where host files named without a directory are.
+func asGovaxAt(t *testing.T, home, dir string, args ...string) *exec.Cmd {
+	t.Helper()
 
 	cmd := exec.Command(os.Args[0])
 	encoded, err := json.Marshal(append([]string{}, args...))
@@ -28,6 +35,7 @@ func asGovax(t *testing.T, args ...string) *exec.Cmd {
 	}
 
 	cmd.Env = append(os.Environ(), "HOME="+home, "TMPDIR="+home, asGovaxVariable+"="+string(encoded))
+	cmd.Dir = dir
 
 	return cmd
 }

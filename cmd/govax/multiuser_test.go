@@ -88,6 +88,10 @@ func TestCheckMultiuser(t *testing.T) {
 func TestMultiuserKeys(t *testing.T) {
 	t.Parallel()
 
+	// The keys' validators are registered by reserveConfigKeys, as main
+	// does; this test mustn't rely on another having done it first.
+	reserveConfigKeys()
+
 	for _, tc := range []struct {
 		key, value string
 		ok         bool

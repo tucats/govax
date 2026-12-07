@@ -28,7 +28,10 @@ type ptyGovax struct {
 	output bytes.Buffer
 	seen   int // how much of output expect has passed over
 
+	// done is closed when govax has ended, read when its output has all
+	// been read.
 	done chan struct{}
+	read chan struct{}
 	err  error
 }
 
@@ -36,6 +39,14 @@ type ptyGovax struct {
 // standard files the slave of a new pseudo-terminal, which is its
 // controlling terminal. A host with no pseudo-terminals skips the test.
 func startPTY(t *testing.T, args ...string) *ptyGovax {
+	t.Helper()
+
+	return startPTYCommand(t, asGovax(t, args...))
+}
+
+// startPTYCommand runs cmd, a command asGovax or asGovaxAt made, at a new
+// pseudo-terminal, as startPTY does.
+func startPTYCommand(t *testing.T, cmd *exec.Cmd) *ptyGovax {
 	t.Helper()
 
 	master, name, err := hostpty.Open()
@@ -49,7 +60,6 @@ func startPTY(t *testing.T, args ...string) *ptyGovax {
 		t.Skipf("no pseudo-terminal: %v", err)
 	}
 
-	cmd := asGovax(t, args...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = slave, slave, slave
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true, Ctty: 0}
 
@@ -61,9 +71,11 @@ func startPTY(t *testing.T, args ...string) *ptyGovax {
 
 	slave.Close()
 
-	g := &ptyGovax{t: t, cmd: cmd, master: master, done: make(chan struct{})}
+	g := &ptyGovax{t: t, cmd: cmd, master: master, done: make(chan struct{}), read: make(chan struct{})}
 
 	go func() {
+		defer close(g.read)
+
 		buf := make([]byte, 4096)
 
 		for {
@@ -123,12 +135,42 @@ func (g *ptyGovax) expect(want string) {
 
 		select {
 		case <-g.done:
-			g.t.Fatalf("govax ended (%v) before writing %q:\n%s", g.err, want, out)
+			// What govax wrote last may not have been read yet: once it
+			// has, look once more.
+			if g.drained(want) {
+				return
+			}
+
+			g.t.Fatalf("govax ended (%v) before writing %q:\n%s", g.err, want, g.text())
 		case <-time.After(20 * time.Millisecond):
 		}
 	}
 
 	g.t.Fatalf("govax never wrote %q:\n%s", want, g.text())
+}
+
+// drained waits, a few seconds at most, for govax's output to have all
+// been read, once it has ended, and reports whether want is in it after
+// what the last expect found.
+func (g *ptyGovax) drained(want string) bool {
+	select {
+	case <-g.read:
+	case <-time.After(5 * time.Second):
+	}
+
+	out := g.text()
+	if g.seen > len(out) {
+		return false
+	}
+
+	i := strings.Index(out[g.seen:], want)
+	if i < 0 {
+		return false
+	}
+
+	g.seen += i + len(want)
+
+	return true
 }
 
 // typeLine types text and Return.

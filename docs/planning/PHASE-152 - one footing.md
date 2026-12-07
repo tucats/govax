@@ -127,7 +127,11 @@ These follow from using the multiuser console's driver as it is:
   programs" at the `$` prompt. Those were readline's. At a driven
   terminal an escape sequence that isn't an editing key ends the line,
   as on VMS. So Home at the `$` prompt would enter the line typed so far.
-  This is what the multiuser console does today.
+  This is what the multiuser console does today. *(Corrected in subtask
+  6: at DCL's prompt such a sequence doesn't enter the line. DCL writes
+  the prompt again on a new line, the line typed so far with it, as VMS
+  7.1's did, testdata/tt143's case A17, which `TestDCLOnDrivenTerminal`
+  replays. Only a program's read is ended by one.)*
 - **SET TERMINAL** takes effect: /WIDTH wraps, /NOLINE_EDITING,
   /INSERT, /NOECHO.
 - **No second Ctrl/Y exit.** In single-user, a second Ctrl/Y "exits govax
@@ -315,7 +319,8 @@ change. `internal/console`'s suite uses `Dispatch` and doesn't change.
    echo; an end-to-end test of single-user at a pseudo-terminal
    (`internal/hostpty`), typing the editing keys, recall across the three
    prompts, Ctrl/C and Ctrl/Y at the prompt and in an image, a
-   broadcast while a line is typed, and SET TERMINAL/WIDTH.
+   broadcast while a line is typed, and SET TERMINAL/WIDTH. (done
+   2026-12-07)
 7. **Documents**: USERS-GUIDE.md's chapters on the console and its keys
    (one description for both modes), HELP's keys, VAX-VMS-INTERNALS.md,
    DEVIATIONS.md, PLAN.md.
@@ -337,10 +342,19 @@ being typed. Then the same at a multiuser console, to compare.
 ## Where things stand
 
 Planned and reviewed 2026-12-07; the survey (subtask 1) written the
-same day. The survey reviewed the same day; subtasks 2 to 5 done. Next:
-subtask 6, the tests.
+same day. The survey reviewed the same day; subtasks 2 to 6 done. Next:
+subtask 7, the documents.
 
 Open, for the subtasks named:
+
+- **For the author: the review's question 5 again.** It was answered on
+  S.4's premise that Home at DCL's prompt enters the line typed so far.
+  It doesn't: VMS's DCL, and govax's, write the prompt and the line again
+  on a new line (tt143's A17), so a stray key never enters a half-typed
+  command already. Dropping the sequences (`ttline`'s `DropSequences`,
+  which nothing sets) would make a deviation of a behavior that matches
+  VMS. It isn't done. Proposed: keep VMS's behavior, and the guide
+  describes it (subtask 7).
 
 - **The documents** (subtask 7) still say single-user's console has no
   Ctrl/T, describe readline's keys (Ctrl/K, Ctrl/W, Ctrl/R search, Tab,
@@ -486,3 +500,23 @@ Open, for the subtasks named:
   session's recall, Ctrl/C, and LOGOUT. `TestLineReader` holds the plain
   loop's keys. In the full suite `TestSSHIdleAndKeepAlive` failed once
   and passed three runs alone, a full-suite flake.
+- 2026-12-07: subtask 6, the tests. `console_e2e_test.go` runs govax at
+  a pseudo-terminal, its terminal raw and driven as an operator's:
+  `TestConsoleTerminalKeys` types Left and overstrike, Ctrl/U, DEL, Up
+  and Ctrl/B at `$`, recall at `SYSDBG>` and `ASM>`, Ctrl/C and Ctrl/Y at
+  the prompt and in a looping image (DCL's Ctrl/Y level, STOP), a
+  program's read (LIB$GET_INPUT: recall of its last line, Ctrl/Z's Exit),
+  SPAWN/NOWAIT/NOTIFY's notice while a line is typed (the prompt and the
+  line written again after it, the line then finished), and SET
+  TERMINAL/WIDTH=20's wrap of the echo and of the output;
+  `TestConsoleRecallAcrossRuns` is two runs with one home, the second
+  recalling the first's lines at each prompt and listing them with
+  RECALL/ALL; `TestConsoleOneShotAtTerminal` is D.10's driven one-shot
+  INQUIRE. `cmd/govax`'s other console tests were rewritten with
+  subtask 5 (the readline tests removed, the pipe's kept). Two test
+  fixes on the way: the pseudo-terminal harness's `expect` gave up when
+  govax ended before its last output had been read (`drained`), and
+  `TestMultiuserKeys` passed only after the audit tests had registered
+  the keys' validators (`reserveConfigKeys`). The survey's S.4 was wrong
+  about Home at DCL's prompt (A17), which reopens the review's question
+  5 ("Where things stand").
