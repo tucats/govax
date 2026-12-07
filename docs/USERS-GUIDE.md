@@ -188,7 +188,7 @@ time you do this, govax creates its system volume:
 
 ```text
 $ govax
-govax 1.1-1075
+govax 1.2-1075
 %MOUNT-I-CREATED, container /Users/me/.govax/govax-system.dsk created as an RD54 volume labeled GOVAXSYS
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 %SYSTEM-S-INIT, Kernel initialized
@@ -200,7 +200,7 @@ On later runs, it mounts the existing volume:
 
 ```text
 $ govax
-govax 1.1-1075
+govax 1.2-1075
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 %SYSTEM-S-INIT, Kernel initialized
 
@@ -370,7 +370,7 @@ and sets your default directory to `DUA1:[WORK]`:
 
 ```text
 $ govax
-govax 1.1-1075
+govax 1.2-1075
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 %MOUNT-I-CREATED, container /Users/me/vax/work.dsk created as an RD54 volume labeled WORK
 %MOUNT-I-MOUNTED, WORK mounted on _DUA1:
@@ -475,7 +475,7 @@ The port is where users' SSH clients connect:
 
 ```text
 $ govax --multiuser 2222
-govax 1.1-1439
+govax 1.2-1439
 %MOUNT-I-CREATED, container /Users/me/.govax/govax-system.dsk created as an RD54 volume labeled GOVAXSYS
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 %SYSTEM-S-INIT, Kernel initialized
@@ -484,7 +484,7 @@ govax 1.1-1439
 %GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
 -GOVAX-I-HOSTKEY, host key SHA256:ITB5tl8Q72izaUdUhALdRyeg3XRQmF5dAqF/dDuB6M8
 %GOVAX-W-NOREMOTE, no remote logins are permitted until remote accounts have passwords
-	Welcome to GOVAX 1.1-1439 Emulating OpenVMS 7.1
+	Welcome to GOVAX 1.2-1439 Emulating OpenVMS 7.1
 $
 ```
 
@@ -604,7 +604,7 @@ user chooses a new password:
 ```text
 $ ssh -p 2222 smith@vaxhost
 (smith@vaxhost) Password:
-	Welcome to GOVAX 1.1-1439 Emulating OpenVMS 7.1
+	Welcome to GOVAX 1.2-1439 Emulating OpenVMS 7.1
 
 Your password has expired; you must set a new password to log in
 
@@ -668,7 +668,7 @@ $ SHOW USERS/FULL
  SMITH    SMITH         00000303  TTA0:
  SYSTEM   SYSTEM        00000302  OPA0:
 $ SHOW SYSTEM
-GOVAX 1.1-1439  on node mymac   7-DEC-2026 15:35:00.88  Uptime  0 00:00:00
+GOVAX 1.2-1439  on node mymac   7-DEC-2026 15:35:00.88  Uptime  0 00:00:00
   Pid    Process Name    State  Pri      I/O       CPU       Page flts  Pages
 00000301 JOB_CONTROL     HIB      4        0   0 00:00:00.00         7      7
 00000302 SYSTEM          CUR      9       37   0 00:00:00.00         1      7
@@ -826,7 +826,7 @@ FTNRTL.
 
 ```text
 $ govax show system
-GOVAX 1.1-1075  on node mymac  20-OCT-2026 10:10:37.70  Uptime  0 00:00:00
+GOVAX 1.2-1075  on node mymac  20-OCT-2026 10:10:37.70  Uptime  0 00:00:00
   Pid    Process Name    State  Pri      I/O       CPU       Page flts  Pages
 00000301 SYSTEM          CUR      4        0   0 00:00:00.01         6      6
 $ govax console 'write sys$output f$getsyi("HW_NAME")'
@@ -1171,10 +1171,10 @@ warning:
 
 ```text
 $ govax --multiuser 0
-govax 1.1-1349
+govax 1.2-1349
 %SYSTEM-S-INIT, Kernel initialized
 
-	Welcome to GOVAX 1.1-1349 Emulating OpenVMS 7.1
+	Welcome to GOVAX 1.2-1349 Emulating OpenVMS 7.1
 $ SHOW USERS
       OpenVMS User Processes at  6-DEC-2026 01:31:35.76
     Total number of users = 1,  number of processes = 1
@@ -1218,7 +1218,7 @@ Each session, the console session included, starts with a welcome
 message. By default it is govax's own line:
 
 ```text
-	Welcome to GOVAX 1.1-1349 Emulating OpenVMS 7.1
+	Welcome to GOVAX 1.2-1349 Emulating OpenVMS 7.1
 ```
 
 To display your own text instead, define the logical name
@@ -1353,7 +1353,7 @@ with the time, for each of the following:
 ```text
 $ nohup govax --multiuser 0.0.0.0:2222 --headless > govax.log &
 $ cat govax.log
-govax 1.1-1368
+govax 1.2-1368
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 %SYSTEM-S-INIT, Kernel initialized
 
@@ -1388,7 +1388,7 @@ For a system started with `--multiuser 2222`:
 ```text
 $ ssh -p 2222 smith@vaxhost
 (smith@vaxhost) Password:
-	Welcome to GOVAX 1.1-1372 Emulating OpenVMS 7.1
+	Welcome to GOVAX 1.2-1372 Emulating OpenVMS 7.1
     Last interactive login on Sunday,  6-DEC-2026 10:17
 $
 ```

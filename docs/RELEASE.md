@@ -4,6 +4,267 @@ Releases are listed newest first.
 
 ---
 
+# govax v1.2 — "My God. It's full of STARs"
+
+Version 1.1 put one STAR on your desk: a VAX that ran VMS for one person
+at one terminal. Version 1.2 fills the sky. govax is now a **timesharing
+system**. Start it with `--multiuser`, and other people log in with any
+SSH client, each to a VMS account of their own. Each user has a process
+and a terminal, and all of their programs run at once. The terminal that
+you started govax at becomes the operator console, and you have the
+operator tools that you remember from VMS.
+
+This release also adds a second compiler, **VAX-11 PL/I**, and a long
+list of smaller features: new DCL commands, the file selection
+qualifiers, FORTRAN `CONVERT=`, SUMSLP, and the CLI$ routines with
+`SET COMMAND`.
+
+These notes describe what is new since v1.1. The planning documents in
+`docs/planning/` record each piece in detail, and the user's manual,
+`docs/USERS-GUIDE.md`, describes how to use it.
+
+## A multiuser system
+
+### Starting the system
+
+Start govax with `--multiuser` and a TCP port:
+
+```text
+$ govax --multiuser 2222
+...
+%GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
+-GOVAX-I-HOSTKEY, host key SHA256:ITB5tl8Q72izaUdUhALdRyeg3XRQmF5dAqF/dDuB6M8
+%GOVAX-W-NOREMOTE, no remote logins are permitted until remote accounts have passwords
+	Welcome to GOVAX 1.2-1440 Emulating OpenVMS 7.1
+$
+```
+
+The terminal window is now the system console, `OPA0:`, and you are
+logged in there as SYSTEM. Give SYSTEM a password with `SET PASSWORD`,
+create accounts with `@SYS$MANAGER:ADDUSER` or `AUTHORIZE`, and your
+users can connect:
+
+```text
+alice@laptop % ssh -p 2222 smith@vaxhost
+```
+
+Without `--multiuser`, govax is the single-user system that it was in
+v1.1. The section "Running a multiuser system" in the user's manual walks
+an administrator through setting up a system and running it, in ten
+steps.
+
+### Users and their processes
+
+- **Interactive processes.** Each login receives an interactive process,
+  created as the VMS job controller and LOGINOUT create one, with a
+  terminal of its own (`TTA0:`, `TTA1:`, and so on). The login runs the
+  welcome message, the last-login lines, and the login procedures.
+- **Fair scheduling.** All users' programs run under the VMS scheduling
+  rules. A user who is typing receives a response promptly while other
+  users compute. A long DCL command, such as a large COPY or a compile,
+  yields the CPU so that it doesn't stop the other sessions. Under a test
+  load of eight SSH users, four of them computing, the median response
+  time of a short command was under 1 ms.
+- **A terminal driver.** govax is now the terminal driver for every
+  terminal. The line editing, recall, type-ahead, Ctrl/S and Ctrl/Q,
+  Ctrl/O, and broadcast messages that break through a line being typed
+  all behave as the VMS 7.1 driver does.
+- **Logout and hang-up.** `LOGOUT` ends a session. A connection that
+  drops deletes its session, as a hang-up does on VMS.
+- **No console.** `--headless` runs a system with no console at all. Its
+  log goes to standard output, and a signal shuts it down.
+
+### Tools for the operator
+
+The operator console has the commands that a VMS operator uses:
+
+- `SHOW USERS` and `SHOW SYSTEM`, to see who is logged in and what is
+  running.
+- `REPLY`, `REPLY/ALL`, and `REQUEST`, with OPCOM, numbered requests, and
+  the operator log file, `SYS$MANAGER:OPERATOR.LOG`.
+- `SET LOGINS/INTERACTIVE`, to limit the number of users.
+- `STOP/ID`, to end a process.
+- `LOGOUT` at the console, which asks for confirmation, warns every
+  user, ends the batch jobs, runs `SYS$MANAGER:SYSHUTDWN.COM`, and shuts
+  the system down.
+
+Users have `SET BROADCAST`, `SHOW BROADCAST`, `SHOW TERMINAL`,
+`SET PROCESS/NAME`, and the Ctrl/T status line.
+
+### Security
+
+- **SSH logins** are checked against the authorization file. Passwords
+  are hashed with Argon2id. A failed login takes the same time whether
+  or not the account exists, so a client can't use it to discover
+  account names. Break-in evasion follows the rules in the VMS *Guide to
+  System Security*, and break-in attempts are reported to the operator
+  as security alarms.
+- **The host key** is an Ed25519 key that govax generates the first time
+  it starts a multiuser system. Its fingerprint is displayed at every
+  start.
+- **Password and account expiration** follow the VMS rules. AUTHORIZE
+  accepts `/PWDLIFETIME`, `/PWDMINIMUM`, `/PWDEXPIRED`, and
+  `/EXPIRATION`. `SET PASSWORD` enforces the minimum length and refuses
+  a password from the account's history. A login warns you when your
+  password is about to expire, and requires you to change it when it has
+  expired.
+- **Operator-only commands.** Commands that operate on the emulated
+  machine or the host, such as `SET DEBUG` and `SET RADIX`, are reserved
+  for the operator. On a multiuser system, access to host files and host
+  programs, including `EDIT` and `SPAWN/HOST`, always requires the
+  SYSPRV privilege. `SPAWN/HOST` works only at the console. `EDIT` runs
+  your editor at your own terminal, even over SSH.
+
+### Devices and volumes among users
+
+Each mounted volume now has an owner, as on VMS. `MOUNT` accepts
+`/SYSTEM`, `/GROUP`, and `/SHARE`. On a multiuser system, a volume that
+you mount without them is private to your job, and it is dismounted
+when you log out. `ALLOCATE` and `DEALLOCATE` are new, and an ordinary
+user can create RAM disks within a limit that the configuration sets.
+
+### Debugging side by side
+
+Every process now has a VMS debugger of its own. Several users can debug
+their programs at the same time, each at a `DBG>` prompt, while the
+other processes continue to run. A breakpoint in a shareable image stops
+only the process that set it. The debugger reads and writes memory in
+user mode, so it can't reach system space.
+
+The machine debugger, which stops the whole machine and works in kernel
+mode, is now a separate command, `SYSDEBUG` (or `DEBUG/SYSTEM`), and it
+requires the CMKRNL privilege.
+
+## PL/I
+
+govax has a second compiler. The `PLI` command compiles DIGITAL's
+**VAX-11 PL/I**, the ANSI General-Purpose Subset with DIGITAL's
+extensions, as described in the 1983 *Programming in VAX-11 PL/I* and the
+*VAX-11 PL/I User's Guide*. The compiler supports:
+
+- The preprocessor: `%REPLACE`, `%INCLUDE` from files and text
+  libraries, `%IF`, `%DO`, preprocessor procedures, and `/VARIANT`.
+- FIXED BINARY and FIXED DECIMAL of any precision and scale, and FLOAT in
+  the F, D, G, and H formats.
+- CHARACTER and BIT strings, VARYING strings, and PICTURE data.
+- Every DO form, SELECT, nested procedures and begin blocks, recursion,
+  ENTRY statements, and LABEL and ENTRY values.
+- BASED, CONTROLLED, DEFINED, and AREA storage, with ALLOCATE and FREE.
+- ON-units for every condition, SIGNAL, REVERT, and non-local GOTO.
+- Stream I/O (LIST, EDIT, and DATA) and record I/O on sequential,
+  relative, and indexed files.
+- Calls to and from MACRO-32, FORTRAN, and the VMS system services and
+  run-time libraries.
+
+govax also accepts several IBM PL/I features as extensions, among them
+COMPLEX data, GET and PUT DATA, ITERATE, compound assignment, and array
+expressions. Chapter 19 of the PL/I manual lists them.
+
+As with FORTRAN, the compiler produces annotated MACRO-32, which govax
+assembles directly into an object module. Use `/MACRO` to keep the MACRO
+file and read it. The run-time library, PLIGRTL, is written in MACRO-32
+and built by the govax MACRO assembler and linker. It also runs on a
+real VAX. Every test program was compiled to MACRO-32 by govax, then
+assembled, linked with PLIGRTL, and run on VMS 7.1 with the VMS MACRO
+assembler and linker. Its output there was compared with its output on
+govax.
+
+The milestone program is **PCALC**, the FCALC calculator rewritten in
+PL/I. It is on the system disk. Type `PCALC` at the prompt to try it.
+`docs/PLI-MANUAL.md` is the user's manual, and `docs/PLI-INTERNALS.md` is
+a guided tour of the compiler and its run-time library.
+
+## Other new features
+
+- **File selection qualifiers.** The file commands accept `/BEFORE`,
+  `/SINCE`, `/CREATED`, `/MODIFIED`, `/BACKUP`, `/EXPIRED`, `/BY_OWNER`,
+  `/EXCLUDE`, and `/CONFIRM`, as VMS does.
+- **New DCL commands.** `SEARCH`, `APPEND`, `SET DIRECTORY`, `RECALL`,
+  `SET PASSWORD`, `SHOW USERS`, `SHOW TERMINAL`, `ALLOCATE`,
+  `DEALLOCATE`, `REPLY`, `REQUEST`, and `SET LOGINS`. COPY can now
+  concatenate several input files into one output file.
+- **SUMSLP.** `EDIT/SUM` applies SUMSLP update files, and
+  `MACRO/UPDATE` assembles a source file with its updates applied. Their
+  output matches that of VMS 7.1.
+- **Commands of your own.** `SET COMMAND` adds verbs from a command
+  definition (CLD) file, and a program can parse its own commands with
+  the `CLI$` routines (`CLI$PRESENT`, `CLI$GET_VALUE`, `CLI$DCL_PARSE`,
+  and `CLI$DISPATCH`). `SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]` holds LEDGER,
+  a complete example written in PL/I.
+- **FORTRAN `CONVERT=`.** OPEN accepts the `CONVERT=` keyword, so a
+  FORTRAN program can read and write unformatted files of IEEE, IBM, and
+  CRAY numbers. LIBRTL gains `CVT$CONVERT_FLOAT`, which matches VMS on
+  every one of 1,321 test cases.
+- **Process accounting.** A process is now charged only for the CPU time
+  that the emulated machine spends running it. SHOW SYSTEM, `LOGOUT/FULL`,
+  and `--stats` report the time accordingly.
+- **The Windows console** now echoes and edits a line as macOS and Linux
+  terminals do.
+
+## Changes that might affect you
+
+- **FORTRAN produces an object module by default**, as VAX FORTRAN does.
+  It no longer writes a `.MAR` file unless you specify `/MACRO` or
+  `/DEBUG`. You no longer need a separate MACRO step.
+- **`DEBUG` debugs your own process.** It is the VMS debugger, in
+  single-user govax too. The machine debugger is now `SYSDEBUG`.
+- **The console line editor is the VMS one.** govax no longer uses a
+  host line-editing library. Every read at the console, including `$`,
+  `DBG>`, INQUIRE, and a program's reads, is edited by the govax terminal
+  driver, with the VMS editing keys. The keys from the old library
+  (Ctrl/K, Ctrl/W, Ctrl/R search, and Tab) are gone. Ctrl/R now
+  redisplays the line, as on VMS. Ctrl/T, Ctrl/O, and `SET TERMINAL` now
+  work at the single-user console.
+- **Ctrl/Y interrupts a program** and returns you to the DCL prompt, as
+  on VMS. It no longer ends govax. At the single-user console, a second
+  Ctrl/Y still exits govax immediately. Ctrl/C and Ctrl/Y at the prompt
+  display `Interrupt`, and Ctrl/Z displays `Exit`.
+- **The interactive console uses the host clock by default.** Scripts,
+  pipes, one-shot commands, and tests continue to use the
+  instruction-count clock.
+- **SIGTERM and SIGHUP end govax cleanly**, as `EXIT` does, so writes to
+  mounted volumes are no longer lost.
+- **The authorization file is now version 2**, to hold the password
+  expiration fields. An account in an older file never expires.
+
+## Fidelity and testing
+
+As in v1.1, each new subsystem was checked against real VMS 7.1 under
+SIMH, and the test suite replays those runs. The multiuser program had
+its own probes for the terminal driver, SHOW USERS, volumes, messages
+between the operator and users, and password expiration. Its milestone test has
+four users log in over SSH; compile, link, and run FORTRAN, PL/I, and
+MACRO programs; exchange messages through mailboxes; append to one
+shared file under record locks; and watch the operator shut the system
+down.
+
+The project remains clean room. govax contains no DIGITAL, Compaq, HP,
+or VSI code or files, and needs none to run.
+
+## Known limitations
+
+govax still doesn't boot VMS or emulate disk controllers or terminal
+hardware. Users log in over SSH, not through terminal lines or DECnet.
+VAX programs have no network to use, and there are no print queues and
+no clusters. The languages that you can build with are MACRO-32,
+FORTRAN, and PL/I.
+
+## Where to read more
+
+- `README.md`: installation, a first program, and the two modes.
+- `docs/USERS-GUIDE.md`: the user's manual, including "Running a
+  multiuser system".
+- `docs/PLI-MANUAL.md` and `docs/FORTRAN-MANUAL.md`: the language
+  manuals.
+- `docs/PLI-INTERNALS.md` and `docs/FORTRAN-INTERNALS.md`: tours of the
+  compilers and their run-time libraries.
+- `docs/VAX-VMS-INTERNALS.md`: how govax implements a VAX and presents
+  VMS to a program, now including terminals, sessions, and the system
+  loop.
+- `docs/planning/PLAN.md`: the phase-by-phase history.
+
+---
+
 # govax v1.1 — "A STAR Is Born"
 
 DIGITAL's engineers called the first VAX, the VAX-11/780, "STAR" while
