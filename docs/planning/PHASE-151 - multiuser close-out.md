@@ -1,6 +1,7 @@
 # Phase 151 — Multiuser: the milestone and close-out
 
-**Status:** planned 2026-12-05. Not started.
+**Status:** planned 2026-12-05; begun 2026-12-07. Subtask 1, the survey,
+is written and awaits the author's review ("Questions for the review").
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -42,27 +43,259 @@ DEVIATIONS.md.
   here, when the cost is known.
 - **Every decision of Part B**, which the milestone exercises.
 
-## Requirements (proposed; subtask 1 settles them)
+## Survey (subtask 1, 2026-12-07)
+
+### S.1 Where the program stands
+
+Every phase from 141 to 150 is done. What each left, in brief (the full
+lists are gathered in subtask 8):
+
+| Phase | Left open |
+| --- | --- |
+| 141 | Two unconfirmed rules: a `$QIO` to a terminal unit with no line (SS$_DEVOFFLINE), and RMS's open of a terminal that isn't the process's own. |
+| 143 | The output queue's water marks on a slow line; a dozen unconfirmed echo rules (DEVIATIONS.md). |
+| 144 | Unconfirmed rules for several users: the order of a login's checks, MAXJOBS counting, SHOW USERS's order with several users. The author's hands-on checks are logged. |
+| 145 | The gopackages bug (an option action's error dropped before the default verb), worked around; its fix needs a tagged gopackages release. |
+| 146 | LIBRARY takes no claim on the library it rewrites; ods2 extends a file a block at a time and reads a whole directory for each lookup. |
+| 147 | Nothing to check. A forced exit leaves bitmaps unwritten (a repair is future work: tools/odscheck). |
+| 148 | `%DCL-W-CONFLICT` vs `BADQUALIFIERCOMBO`; `SIMVAX$DUA2:` vs `_DUA2:`; SET VOLUME missing; two unsettled DISMOUNT/ALLOCATE rules. |
+| 149 | Ten follow-ups: DBG> echo from a file, Ctrl/C's message, a GO's speed (2.6M vs 17M instructions a second), SYS$INPUT a mailbox, CALL's "value returned", SYSDEBUG's runs untested by code, `$STATUS` after Ctrl/Y, and three untested paths. |
+| 150 | Three oracle differences that are govax's own (ESC >, a line's end, tt143's G01); its five hands-on checks are not yet reported. |
+
+### S.2 The milestone against the system as it stands
+
+Each part of the milestone, and what the test has to build on:
+
+1. **Four users log in over SSH as different accounts.** Done in
+   pieces: `internal/sshline/system_test.go` boots a multitest system in
+   system mode behind a real server, with two accounts that have
+   passwords (`TestSSHTwoUsers`). The milestone adds two accounts.
+2. **Each compiles, links, and runs a program.** Each part works in a
+   session: FORTRAN and PLI are offloaded to the host (Phase 146),
+   MACRO and LINK yield. `Options.Homes` gives each account a home
+   directory on a scratch volume. The milestone uses one FORTRAN, one
+   PL/I, and two MACRO programs, so that both offloaded compilers and
+   the yielding commands run at once. A compile must not take the test
+   past the 30-second rule for PL/I subtests.
+3. **Two exchange messages through a mailbox.** No DCL verb creates a
+   mailbox (CREATE/MAILBOX is not in govax's grammar), so this takes a
+   program. `$CREMBX` puts a temporary mailbox's logical name in
+   LNM$TEMPORARY_MAILBOX, which is LNM$JOB, so another user can't see
+   it. Proposed: the creator writes the mailbox's device name
+   (`F$GETDVI` or the program itself) to a file the other user reads,
+   and the other user's program assigns the device by that name. A
+   temporary mailbox made with a zero protection mask is open to every
+   user on VMS, so neither account needs a privilege. If govax's
+   mailbox protection refuses this, the test finds a fidelity question
+   for DEVIATIONS.md, not a reason to grant a privilege.
+4. **All append to one shared file under record locks.** DCL's
+   `OPEN/APPEND/SHARE=WRITE` gives SHRGET, SHRPUT, SHRUPD, and SHRDEL
+   (`rms/dclfile.go`), and RMS's sharing and record locks have stood
+   since Phase 47. Each user appends lines with their name and a count,
+   in a loop that interleaves with the others; the test checks that
+   every line is there once and intact.
+5. **A CPU-bound image while another user types.** The harness can type
+   in the middle of a command in system mode: `TypeWhen` is asked
+   between bursts (`runSystem`). `TestFairness` skips system mode
+   because a DCL command's yields aren't bursts; a VAX image's quantum
+   ends are, so this part runs in both modes. "Promptly" is measured in
+   instructions (D.3).
+6. **A private volume, gone at logout.** An ordinary user can define a
+   RAM disk within `vax.ramdisk.user` (Phase 148), and a plain MOUNT
+   makes a private volume. The test checks, from another session, that
+   the device is neither mounted nor defined after the owner logs out.
+7. **The operator broadcasts, lists the users, and shuts down.**
+   `REPLY/ALL`, `SHOW USERS`, and `LOGOUT/SHUTDOWN` at the console
+   session (`LoginConsole`), with `System.ShutDown` after the loop
+   stops, as `TestSSHShutdownWithUsers` does.
+8. **The checks.** Each session's transcript; the shared file's
+   records; the scratch volume's structure through
+   `rms.MountTable.VerifyVolume` (ods2's ANALYZE/DISK pass, used since
+   Phase 47's stress tests).
+
+Nothing in the milestone needs a new feature. The test may still find
+bugs, which are fixed in the subtask that finds them.
+
+### S.3 The probes
+
+Every probe that Phase 141's list gave to one console session has run:
+`tt143` (the editing keys' echo), `usr144` (the login and LOGOUT text,
+SHOW USERS, `F$GETJPI`), `vol148` (MOUNT's kinds), and `opr150` (REPLY,
+OPCOM, SHOW TERMINAL, Ctrl/T, a broadcast in the middle of a line).
+Each has its oracle test.
+
+What one console session could still settle is the set of rules that
+the phases marked unconfirmed after their probes ran. A last probe,
+`testdata/mu151`, typed by `tt143/ttprobe.py` as the earlier ones were,
+would ask these:
+
+- **Terminals (141, 143, 144)**: a `$QIO` read and write to an idle
+  terminal unit; `OPEN/WRITE` of another, idle terminal and RENAME of
+  a terminal; a cursor move back of 9 and of 11 columns; Ctrl/U on a
+  wrapped row; Up past the oldest recalled command, and how many
+  commands RECALL/ALL lists after 300; Ctrl/O twice (Output on); Ctrl/Y
+  at the left margin; `F$GETJPI("","TERMINAL")` in a subprocess spawned
+  on the terminal; a login's base and current priority, from LOGIN.COM.
+- **Volumes (148)**: ALLOCATE, a plain MOUNT, DISMOUNT, then SHOW
+  DEVICE (is it still allocated?); DEALLOCATE of a device that a plain
+  MOUNT allocated; `COPY NL: X.DAT` and DIRECTORY/FULL of it; `COPY
+  X.DAT NL:/LOG`.
+- **The debugger (149)**: DBG> commands from a procedure's data lines,
+  as the log shows them; Ctrl/C during GO; CALL's "value returned";
+  `$STATUS` after Ctrl/Y and EXIT at command level 0.
+- **The operator (150)**: REPLY/TERMINAL to a device that doesn't exist
+  and to NLA0:; a REPLY of over 511 characters; REPLY/DISABLE then
+  REPLY/ENABLE at the console; REPLY/TO with no request outstanding;
+  REPLY/STATUS with a request outstanding; REPLY/ENABLE with no
+  keyword without the SECURITY privilege; REQUEST/REPLY from a batch
+  job with no operator enabled; REPLY/URGENT/SHUTDOWN; SET
+  TERMINAL/PERMANENT/WIDTH=100, then a logout and login.
+
+The rules that need two logins at once stay "from the manuals'
+examples" (Requirement 5).
+
+### S.4 Load
+
+Nothing measures several users on the host's clock yet. `TestFairness`
+(Phase 146) bounds one user's delay in instructions, on the
+instruction-count clock. A measurement of response time as people see
+it needs the host's clock and real connections, so it can't run in the
+normal suite: its numbers depend on the machine and on what else the
+host is doing.
+
+### S.5 The open questions
+
+1. **Can the SSH milestone run in the normal suite?** Yes. Phase 147
+   settled the pattern: `internal/sshline`'s tests boot a multitest
+   system in system mode behind a server on the loopback, on a port the
+   system picks, with the ssh package's own clients on goroutines. The
+   SSH half goes there (`internal/sshline/milestone_test.go`), the
+   virtual-line half in `internal/multitest`. (cmd/govax's
+   `TestMultiuserListens` and `TestMultiuserEndToEnd` listen too, since
+   Phase 147: the rule "only sshline's tests listen" now reads "only
+   sshline's and cmd/govax's end-to-end tests".)
+2. **What counts as prompt?** In the tests, on the instruction-count
+   clock: the typing user's short command ends within two quanta of the
+   computing users' instructions after its line is typed. That is the
+   scheduler's promise. The typing user's process is boosted by the
+   terminal read, so it preempts at once or at the current quantum's
+   end. Under load, on the host's clock: proposed, a median of 100 ms
+   and a worst case of 250 ms for SHOW TIME with eight users, four of
+   them running CPU-bound images, on the development machine. A person
+   sees 100 ms as immediate.
+3. **Which probes are outstanding?** None from Phase 141's list (S.3).
+   Proposed: the one round, `mu151`, above.
+
+### S.6 Found in the survey
+
+- **No SET PASSWORD.** A user can't change their own password. Only
+  AUTHORIZE can set one, which needs SYSPRV, and puts the password on
+  the command line, where RECALL keeps it. For a system that others log
+  in to, this is the first thing an administrator's guide would tell a
+  user to do. VMS's SET PASSWORD prompts for the old password and the
+  new one twice, without echo, and checks the minimum length (Phase 141
+  "Future work" names SET PASSWORD's expiry rules, not the command).
+  Proposed: a subtask here, before the documents (Question 2).
+- **README.md** says nothing of the multiuser mode.
+- **VAX-VMS-INTERNALS.md** has the sections Requirement 4 asked for
+  already: 7.12 (the terminal), 7.17 (interactive logins), 7.18 (a
+  multiuser system, with the system loop), 7.19 (SSH), and 7.20
+  (broadcasts and the operator). What's left is a read through them for
+  consistency, now that the program is done, and an overview at 7.18's
+  start that ties them together.
+- **USERS-GUIDE.md**'s multiuser material is a reference, in section 3
+  ("A multiuser system", 13 subsections). It has no walkthrough: what to
+  do first, in order, to run a system for others. The author asked
+  (2026-12-07) for one: "how to get started in multiuser", covering how
+  to make sure that SYSTEM has a password, creating accounts for remote
+  users, monitoring the system, and startup and shutdown; "basically
+  'How to be a govax admin'".
+
+## Decisions
+
+- **D.1 The milestone test, twice.** On virtual lines in
+  `internal/multitest/milestone_test.go`, run in both modes as every
+  multitest test is; over SSH in `internal/sshline/milestone_test.go`,
+  in system mode, with `-race`. Both share the programs and the checks.
+  The programs live in `testdata/mu151/milestone/`, with a README.
+- **D.2 The milestone's mailbox** is a temporary one, passed by device
+  name through a file (S.2, item 3). No account in the milestone holds
+  a privilege but the console's SYSTEM.
+- **D.3 Prompt, in the tests**: the short command ends within two
+  quanta of other users' instructions after it is typed (S.5, 2).
+- **D.4 The load measurement** is an env-gated test,
+  `GOVAX_LOAD=1 go test ./internal/sshline -run TestLoad -v`, on the
+  host's clock with real SSH clients on the loopback: eight users, four
+  of them computing, four typing a short command at random intervals;
+  it reports the median, 95th percentile, and worst response times, and
+  fails only past five times D.3's host-clock targets, so that a busy
+  host doesn't fail it. The numbers and the method go to PERFORMANCE.md
+  as a study.
+- **D.5 The probe round** is one probe, `mu151`, scripted for
+  `ttprobe.py` (S.3). Writing it is one subtask; the author runs it on
+  the simh VAX; the oracle and DEVIATIONS.md's updates are the next.
+- **D.6 The administrator's guide** is a new subsection of
+  USERS-GUIDE.md's chapter 2, "Getting started", after "What happens at
+  startup": a walkthrough, in order, that links to section 3's
+  reference rather than repeating it. A new chapter would renumber
+  chapters 6 to 14, whose section numbers other documents cite. Its
+  outline:
+  1. The first start: `govax --multiuser 0` at a terminal, and what you
+     see.
+  2. Give SYSTEM a password (SET PASSWORD, or AUTHORIZE), and check that
+     `%GOVAX-W-NOREMOTE` is gone.
+  3. Open the listener: the port, the address (loopback or all
+     interfaces), and the host key's fingerprint for your users.
+  4. Create accounts for remote users: `@SYS$MANAGER:ADDUSER` or
+     AUTHORIZE ADD, the home directory, the UIC and group, the
+     privileges an ordinary user gets, MAXJOBS.
+  5. Site startup and shutdown files: SYSTARTUP_VMS.COM (SYS$WELCOME,
+     SYS$ANNOUNCE, the volumes everyone uses, mounted /SYSTEM) and
+     SYSHUTDWN.COM.
+  6. Watch the system: SHOW USERS, SHOW SYSTEM, SHOW TERMINAL, Ctrl/T,
+     the operator's messages (REPLY/ENABLE) and the operator log, and a
+     headless system's log.
+  7. Talk to users and manage them: REPLY/ALL and /USERNAME, SET LOGINS
+     to keep new logins out, STOP/ID, break-in evasion and what an
+     administrator does about it.
+  8. Shut down: LOGOUT at the console, LOGOUT/SHUTDOWN, signals, and a
+     headless system run as a service.
+  9. Look after the data: BACKUP of the volumes, and what a forced exit
+     costs.
+  10. A security checklist: the loopback default, passwords, SYSPRV and
+     the host's gate, `vax.multiuser.idle`, no disk quotas.
+
+  Each example is run on govax, as the guide's are. The author's
+  hands-on check follows it step by step from a fresh install.
+- **D.7 One footing for both modes** stays subtask 6's: the cost first,
+  then the author's decision. A first look: the single-user console
+  reads its lines through `ergochat/readline` with three histories
+  ($, DBG>, ASM>) kept in files, and every console oracle replays
+  process 1's DCL. Moving it would touch the console suite's
+  expectations of echo, and the Windows console's path. The survey
+  expects a cost of a phase of its own.
+
+## Requirements
 
 1. **The milestone as a test**, over SSH on the loopback and on virtual
-   lines.
-2. **The VMS probe round**: every probe of Phase 141's list that one
-   console session can run and that an earlier phase did not, with oracle
-   tests from their output. The author's simh VAX permits one login, so
-   the rules that need several logins are not probed. They stay "from the
-   manuals' examples" unless a licensed system becomes available.
-3. **Load**: eight users, the response time of a short command while
-   others compute, and what PERFORMANCE.md should say.
-4. **Documents**: USERS-GUIDE.md (the multiuser system as a whole),
-   VAX-VMS-INTERNALS.md (a section on terminals, sessions, and the system
-   loop), and HELP, each following `docs/planning/STYLE-GUIDE.md`.
-5. **DEVIATIONS.md**: the program's entry, with every unconfirmed rule
-   either confirmed by the probes or kept with its reason. The rules from
-   the manuals' examples are listed together, so that a later round on a
-   licensed system can check them all.
-6. **The follow-up list**: each phase's "Where things stand" gathered into
-   one list in this doc.
-7. **One footing for both modes**: the decision, and if it is yes, a
+   lines (D.1 to D.3).
+2. **SET PASSWORD** (if the review agrees, Question 2): the command, its
+   prompts without echo, the old password's check, the minimum length,
+   and the change written to the authorization file.
+3. **The VMS probe round**: `mu151`, with its oracle test (D.5). The
+   rules that need several logins stay "from the manuals' examples".
+4. **Load**: D.4, and what PERFORMANCE.md should say.
+5. **Documents**, each following `docs/planning/STYLE-GUIDE.md`:
+   USERS-GUIDE.md (the administrator's walkthrough, D.6, and a read
+   through section 3's multiuser reference); VAX-VMS-INTERNALS.md
+   (S.6); HELP; README.md (single-user and multiuser modes).
+6. **DEVIATIONS.md**: the program's entries, with every unconfirmed
+   rule either confirmed by the probe or kept with its reason. The rules
+   from the manuals' examples are listed together, so that a later
+   round on a licensed system can check them all.
+7. **The follow-up list**: each phase's "Where things stand" gathered
+   into one list in this doc.
+8. **One footing for both modes**: the decision, and if it is yes, a
    phase planned for it.
 
 ## Subtasks
@@ -70,25 +303,43 @@ DEVIATIONS.md.
 1. **Survey.** Read each phase's "Where things stand" and DEVIATIONS.md's
    entries for the program. Check that the milestone can be scripted as
    it stands. Settle the open questions. The author reviews the result.
-2. **The milestone test** on virtual lines.
-3. **The milestone over SSH** on the loopback.
-4. **The VMS probe round** and its oracle tests.
-5. **Load measurements** and PERFORMANCE.md.
-6. **One footing for both modes**: the cost, the author's decision, and
+   (done 2026-12-07; the review is pending)
+2. **The milestone test** on virtual lines (D.1 to D.3), with its
+   programs in `testdata/mu151/milestone/`.
+3. **The milestone over SSH** on the loopback, with `-race`.
+4. **SET PASSWORD** (Requirement 2), with HELP SET PASSWORD.
+5. **The probe**, `testdata/mu151`, written for the author to run on the
+   simh VAX.
+6. **The probe's oracle** and DEVIATIONS.md's updates from it.
+7. **Load measurements** (D.4) and PERFORMANCE.md's study.
+8. **One footing for both modes**: the cost, the author's decision, and
    its record here and in PLAN.md.
-7. **Documents**: USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and HELP. Also,
-   update README.md to explain single- vs multi-user modes.
-8. **DEVIATIONS.md** and the follow-up list.
-9. **PLAN.md's section on the program**, finished.
+9. **Documents**: USERS-GUIDE.md's administrator's walkthrough (D.6) and
+   the read through section 3's multiuser reference; VAX-VMS-INTERNALS.md;
+   HELP; README.md, which explains the single-user and multiuser modes.
+10. **DEVIATIONS.md** and the follow-up list.
+11. **PLAN.md's section on the program**, finished.
 
-## Open questions for the survey
+Subtasks 5 and 6 depend on the author's run of the probe; the others
+can go on meanwhile.
 
-1. Can the milestone's SSH test run in the normal test suite, given that
-   only `internal/sshline`'s tests may listen (Phase 141, Part C)?
-   Proposed: the SSH half lives in `internal/sshline`, the rest in the
-   multiuser harness.
-2. What response time for a short command counts as prompt under load?
-3. Which probes are still outstanding when this phase begins?
+## Questions for the review
+
+1. **The probe round** (S.3, D.5): is a last probe, `mu151`, wanted,
+   with the cases above? Proposed: yes; any of its cases can be dropped.
+2. **SET PASSWORD** (S.6): add it in this phase, before the documents?
+   Proposed: yes. The walkthrough's first step would otherwise tell an
+   administrator to type SYSTEM's password on AUTHORIZE's command line,
+   and users could never change the password they were given.
+3. **Where the walkthrough goes** (D.6): chapter 2, after "What happens
+   at startup", as "Running a multiuser system"? Or a separate document,
+   `docs/ADMIN-GUIDE.md`, linked from chapter 2 and README.md?
+   Proposed: chapter 2.
+4. **The load targets** (S.5, 2): a median of 100 ms and a worst case
+   of 250 ms for a short command, eight users, four computing.
+5. **Phase 150's hands-on checks**, not yet reported: fold them into
+   this phase's milestone check (below), so that you run one session
+   for both? Proposed: yes.
 
 ## Hands-on checks by the author
 
@@ -100,14 +351,26 @@ progress log. A behavior is not marked verified until the author reports
 it.
 
 - The milestone, run by hand over SSH: the scripted sessions repeated interactively where the author can, and the manual's multiuser section followed step by step from a fresh install.
+- The administrator's walkthrough (D.6), followed step by step from a
+  fresh install.
+- SET PASSWORD at a real SSH client: no echo, and the new password
+  works at the next login.
+- If the review agrees (Question 5), Phase 150's five checks, carried
+  in: a broadcast or REPLY arriving mid-line at a real terminal; Ctrl/T's
+  status line; an OPCOM message at an SSH user's terminal after
+  REPLY/ENABLE there; SHOW TERMINAL/PERMANENT after SET
+  TERMINAL/PERMANENT, across a logout and login at the same unit; and
+  SPAWN/NOWAIT/NOTIFY's notice, mid-line and at an empty prompt.
 
 ## Out of scope
 
-- The items in Phase 141's "Future work", unless subtask 6 plans one.
+- The items in Phase 141's "Future work", unless subtask 8 plans one.
 
 ## Where things stand
 
-Not started. Next: subtask 1, the survey.
+Subtask 1, the survey, is written (2026-12-07) and awaits the author's
+review: "Questions for the review". Next, once it is reviewed: subtask
+2, the milestone on virtual lines.
 
 ## Progress log
 
@@ -121,3 +384,19 @@ Not started. Next: subtask 1, the survey.
 - **2026-12-05** — "Hands-on checks by the author" added: what the
   author, who offered to test as an end user, is to confirm where
   automated tests cannot.
+- **2026-12-07** — Work begins. The author asked that the documents
+  subtask include a section of USERS-GUIDE.md on getting started with a
+  multiuser system ("How to be a govax admin"): making sure SYSTEM has a
+  password, creating accounts for remote users, monitoring the system,
+  startup and shutdown. It is D.6.
+- **2026-12-07** — Subtask 1, the survey (S.1 to S.6). Every phase of
+  the program is done. The milestone needs no new feature: each of its
+  parts already works in a session, and the harnesses of Phases 144 and
+  147 can script it on virtual lines and over SSH (S.2). Every probe of
+  Phase 141's list has run; a last one, `mu151`, would ask what the
+  phases left unconfirmed that one console can settle (S.3). Found:
+  govax has no SET PASSWORD, so a remote user can't change their
+  password (S.6). The requirements and subtasks are rewritten as the
+  decisions D.1 to D.7: SET PASSWORD and the probe each become a
+  subtask, the probe's oracle another, so the phase has eleven. Five
+  questions for the author's review.
