@@ -347,17 +347,12 @@ being typed. Then the same at a multiuser console, to compare.
 
 ## Where things stand
 
-Done 2026-12-07: subtasks 1 to 7. The single-user console at a terminal
-is a driven line, as the multiuser console is, on every host, and
-readline is gone.
+Done 2026-12-07: subtasks 1 to 7, and the author's hands-on checks on
+macOS and Windows. The single-user console at a terminal is a driven
+line, as the multiuser console is, on every host, and readline is gone.
 
 Open:
 
-- **The author's hands-on checks** ("Hands-on checks by the author"),
-  with subtask 5's added: a one-shot command at a terminal (`govax 'RUN
-  PROG'` with a program that reads), the same with its output redirected
-  (`govax 'RUN PROG' > out.txt`, typing blind), and `govax < script`,
-  on macOS and on Windows.
 - **The single-user console as a session** (D.2), the deeper "one kind
   of DCL process" of Phase 141's question 7: future work.
 - **Phase 151's documents** (its subtasks 9 to 11) follow Phase 153.
@@ -539,3 +534,7 @@ Open:
   terminal, the output through the driver. DEVIATIONS.md's key items
   marked resolved in place where the driver did them. PLAN.md's index,
   a note on Phase 118's summary, and a summary of this phase.
+- 2026-12-07: the author's hands-on checks ("Hands-on checks by the
+  author", with subtask 5's one-shot command at a terminal, the same with
+  its output redirected, and `govax < script`) ran as expected on macOS
+  and Windows.
