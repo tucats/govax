@@ -97,8 +97,15 @@ func (l *hostKeyLine) deliver(keys []byte) {
 }
 
 // end is the end of the input: the line hangs up, and the driver is told.
+// Once only.
 func (l *hostKeyLine) end() {
 	l.mu.Lock()
+	if l.ended { // a signal's end (drivenConsole.terminate), then the pump's
+		l.mu.Unlock()
+
+		return
+	}
+
 	l.ended = true
 	hangUp := l.hangUp
 	l.mu.Unlock()

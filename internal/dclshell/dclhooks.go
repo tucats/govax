@@ -216,6 +216,10 @@ func (c *Interpreter) newProcessOne(sys *corevms.System) *corevms.Environment {
 	if keys, ok := c.HostLine.(corevms.KeyLine); ok {
 		term = sys.NewConsoleTerminalOn(keys)
 		term.SetInterruptRoute(c.consoleKeyRoute)
+
+		// A new process 1 (INITIALIZE/MEMORY's) keeps DCL's SET
+		// CONTROL=T.
+		term.SetControlT(c.control.t)
 	} else {
 		term = sys.NewConsoleTerminalOn(consoleLine{c})
 	}

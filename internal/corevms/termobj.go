@@ -401,9 +401,11 @@ func (sys *System) offerInterrupts() {
 
 		// A key the terminal's route took (SetInterruptRoute) has been
 		// offered by the machine: the driver's part is all that is left.
+		// While the engine still holds the key, the image it is about to
+		// stop has its line read left unarmed (drivenInterruptRouted).
 		if t.routed.Swap(false) {
 			if t.drv != nil {
-				sys.drivenInterrupt(t, key, false)
+				sys.drivenInterruptRouted(t, key)
 			}
 
 			continue

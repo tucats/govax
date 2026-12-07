@@ -858,6 +858,28 @@ func (d *drivenState) interruptEcho(quiet bool) {
 // SS$_CONTROLC or SS$_CONTROLY, and a line read at the head whose line
 // was being edited starts again, its prompt written again. The machine's.
 func (sys *System) drivenInterrupt(t *Terminal, key byte, quiet bool) {
+	sys.interruptReads(t, key, quiet, true)
+}
+
+// drivenInterruptRouted is drivenInterrupt for a key t's route gave the
+// engine (Terminal.SetInterruptRoute): single-user govax's console. If
+// the engine still holds the key, the image running is about to be
+// offered it, and most likely stopped (DCL's Ctrl/Y level): the line
+// read at the head, which may be that image's (LIB$GET_INPUT, RMS's
+// $GET), isn't armed again, so that its prompt isn't written for a read
+// that won't be made. If an AST takes the key instead, the image's read,
+// tried again, arms it then (awaitTerminal). A key the engine has already
+// taken, or a key at process 1's own prompt, which the route kept from
+// the engine, starts the line again, as drivenInterrupt does.
+func (sys *System) drivenInterruptRouted(t *Terminal, key byte) {
+	rearm := sys.engine == nil || sys.engine.PendingAttention() != key
+
+	sys.interruptReads(t, key, false, rearm)
+}
+
+// interruptReads is drivenInterrupt's work; rearm false leaves a line
+// read at the head unarmed (drivenInterruptRouted).
+func (sys *System) interruptReads(t *Terminal, key byte, quiet, rearm bool) {
 	armed := t.drv.interrupted(quiet)
 
 	status := ssControlY
@@ -882,7 +904,9 @@ func (sys *System) drivenInterrupt(t *Terminal, key byte, quiet bool) {
 		armed.prompted = false
 	}
 
-	t.promptHead()
+	if rearm {
+		t.promptHead()
+	}
 }
 
 // drivenInput is a driven terminal's input stream: the finished lines of

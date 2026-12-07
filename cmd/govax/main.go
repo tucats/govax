@@ -172,7 +172,27 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return err
 	}
 
-	if in == nil && !multiuser.set {
+	// An interactive console's terminal is a driven line
+	// (drivenconsole.go): the console's output, and govax's own, goes
+	// through the driver, each line ended as a raw terminal needs.
+	// Otherwise, at a terminal, through a promptOutput.
+	interactive := interactiveTerminal(in, args, int(os.Stdin.Fd()))
+
+	var driven *drivenConsole
+
+	switch {
+	case interactive:
+		var ok bool
+		if driven, ok = startDrivenConsole(int(os.Stdin.Fd()), out); !ok {
+			return errors.New("the terminal can't be set up for the console")
+		}
+
+		defer driven.restore()
+
+		out = driven.out
+		consoleOut = out
+
+	case in == nil && !multiuser.set:
 		output = newPromptOutput(out)
 		consoleOut = output
 	}
@@ -242,6 +262,16 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		// Nothing is read at process 1's terminal: the host terminal is
 		// the operator's session's once the system is up (runMultiuser).
 		c.In = strings.NewReader("")
+	} else if driven != nil {
+		// Someone at a terminal with no command given: an interactive
+		// console, whose clock is the host's by default (clockdefault.go),
+		// and whose terminal is driven. Its keys come to the driver: c.In
+		// is left nil.
+		defaultHardwareClock(true)
+		driven.bind(c)
+
+		stopShutdownSignals := catchShutdownSignals(func() { driven.terminate(c) }, driven.forceExit)
+		defer stopShutdownSignals()
 	} else if in != nil {
 		// A byte at a time, so that readline's buffered reader never
 		// takes more than the command line it's reading: the lines after
@@ -479,8 +509,18 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		c.RunCommandLine(d.Dispatch)
 	}
 
+	// At an interactive console, the reading loop is the driven
+	// terminal's (drivenconsole.go).
+	if c.Running() && driven != nil {
+		c.ApplyRunLimits()
+
+		c.Verbose = true
+
+		c.RunDriven(d, nil, func() bool { return driven.confirmEnd(c, out) })
+	}
+
 	// After that, if we're still running, do a console loop.
-	if c.Running() {
+	if c.Running() && driven == nil {
 		// Applied only from here on, not during STARTUP.COM's own boot sequence
 		// above -- see this function's own doc comment.
 		c.ApplyRunLimits()
@@ -552,7 +592,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		// executing: true unless the user, asked, says No (confirmEnd).
 		// A signal's end asks nothing (attentionStdin's terminate).
 		endConfirmed := func() bool {
-			return attn == nil || !attn.vmsMode || attn.terminating.Load() || confirmEnd(c, rl, keys, out)
+			return attn == nil || !attn.vmsMode || attn.terminating.Load() || confirmEnd(c, readlineAsk(rl, keys), out)
 		}
 
 	session:
@@ -656,7 +696,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// Ending with batch jobs still executing, and no terminal to ask at
 	// (a one-shot command, input from a pipe), says so and ends them.
 	if c.ExecutingJobs() > 0 {
-		confirmEnd(c, nil, nil, out)
+		confirmEnd(c, nil, out)
 	}
 
 	// See if we have trailing stats to print out here.
@@ -703,11 +743,11 @@ func readCommandLine(rl *readline.Instance, c *console.Console, attn *attentionS
 
 // confirmEnd is govax's end with batch jobs executing (docs/planning/
 // PHASE-98 - batch queues.md, Decision 11): it says how many, and, with
-// rl (a terminal, keys its prompt's keys), asks whether to end them; on No it returns false, and
-// govax goes on. Otherwise the jobs are ended as a VMS system's stop ends
+// ask (a terminal's question), asks whether to end them; on No it returns
+// false, and govax goes on. Otherwise the jobs are ended as a VMS system's stop ends
 // them (requeued to restart if /RESTART, else ended with JBC$_QUERESET),
 // it says so, and it returns true. With none executing it returns true.
-func confirmEnd(c *console.Console, rl *readline.Instance, keys *promptKeys, out io.Writer) bool {
+func confirmEnd(c *console.Console, ask func(question string) (string, bool), out io.Writer) bool {
 	n := c.ExecutingJobs()
 	if n == 0 {
 		return true
@@ -720,11 +760,9 @@ func confirmEnd(c *console.Console, rl *readline.Instance, keys *promptKeys, out
 
 	fmt.Fprintln(out, "%"+vmserrors.New(vmserrors.VAX_JOBSEXECUTING, what, them).Error())
 
-	if rl != nil {
-		keys.setPrompt(rl, "End "+them+" and exit? (Y or N) [N]: ")
-
-		answer, err := rl.Readline()
-		if err == nil && !strings.HasPrefix(strings.ToUpper(strings.TrimSpace(answer)), "Y") {
+	if ask != nil {
+		answer, ok := ask("End " + them + " and exit? (Y or N) [N]: ")
+		if ok && !strings.HasPrefix(strings.ToUpper(strings.TrimSpace(answer)), "Y") {
 			return false
 		}
 	}
@@ -739,6 +777,18 @@ func confirmEnd(c *console.Console, rl *readline.Instance, keys *promptKeys, out
 	fmt.Fprintln(out, "%"+vmserrors.New(vmserrors.VAX_JOBSENDED, requeued, ended).Error())
 
 	return true
+}
+
+// readlineAsk is confirmEnd's question asked with rl, keys its prompt's
+// keys; ok is false when the read fails (Ctrl/Z, the input's end).
+func readlineAsk(rl *readline.Instance, keys *promptKeys) func(string) (string, bool) {
+	return func(question string) (string, bool) {
+		keys.setPrompt(rl, question)
+
+		answer, err := rl.Readline()
+
+		return answer, err == nil
+	}
 }
 
 // endOfFile is CTRL/Z at a prompt. In the debugger it is EXIT, ending the

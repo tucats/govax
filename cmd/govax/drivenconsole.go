@@ -1,0 +1,112 @@
+package main
+
+import (
+	"io"
+	"os"
+	"os/exec"
+	"sync/atomic"
+
+	"github.com/tucats/govax/internal/console"
+	"github.com/tucats/govax/internal/cpu"
+	"golang.org/x/term"
+)
+
+// The interactive single-user console on a driven line (docs/planning/
+// PHASE-152 - one footing.md, D.1). Someone at a terminal with no command
+// given gets the console as a multiuser system's operator does: the host
+// terminal is raw for the whole session and is OPA0:'s line
+// (hostKeyLine), so every read of it goes through govax's own terminal
+// driver (internal/ttline's editing and echo). Process 1 stays the
+// console's DCL (D.2): its reading loop is console.RunDriven, and its
+// output goes through the driver (console.TerminalOutput), so that what
+// other processes write while a line is typed is the driver's to fit
+// around the line.
+//
+// Input that isn't a terminal, and a one-shot command at a terminal, are
+// read as before (attention.go).
+
+// drivenConsole is the host terminal set up as the console's driven line.
+type drivenConsole struct {
+	// line is the host terminal as a driven line; out the console's
+	// output, through the driver once process 1 has its terminal.
+	line *hostKeyLine
+	out  *console.TerminalOutput
+
+	// lend is Console.LendTerminal's (hostKeyTerminal); restore puts the
+	// terminal back as govax found it.
+	lend    func(*exec.Cmd) error
+	restore func()
+
+	// terminating says a signal has asked govax to end (terminate): it
+	// ends without asking about batch jobs.
+	terminating atomic.Bool
+}
+
+// interactiveTerminal reports whether govax runs as an interactive
+// single-user console on fd: nothing given in place of the terminal
+// (in), no command, not --multiuser, and fd a terminal.
+func interactiveTerminal(in io.Reader, args []string, fd int) bool {
+	return in == nil && len(args) == 0 && !multiuser.set && term.IsTerminal(fd)
+}
+
+// startDrivenConsole makes the host terminal on fd the console's driven
+// line, raw from now until restore. Its output goes to out, with each line
+// ended by a carriage return and a line feed, as a raw terminal needs.
+// ok is false, nothing changed, if fd's terminal can't be set up.
+func startDrivenConsole(fd int, out io.Writer) (d *drivenConsole, ok bool) {
+	line, lend, restore, ok := hostKeyTerminal(fd)
+	if !ok {
+		return nil, false
+	}
+
+	return &drivenConsole{
+		line:    line,
+		out:     console.NewTerminalOutput(out),
+		lend:    lend,
+		restore: restore,
+	}, true
+}
+
+// bind gives c the terminal: its line as process 1's (HostLine), its
+// output, the host programs' lend, and the second Ctrl/Y's exit.
+func (d *drivenConsole) bind(c *console.Console) {
+	c.HostLine = d.line
+	c.LendTerminal = d.lend
+	c.SetForceExit(d.forceExit)
+	d.out.Bind(c)
+}
+
+// forceExit is govax's end at once: a second Ctrl/Y while the first
+// waits to be taken (govax stuck in its own code), or a second shutdown
+// signal. The terminal is put back first.
+func (d *drivenConsole) forceExit() {
+	d.restore()
+	os.Exit(1)
+}
+
+// terminate is SIGTERM or SIGHUP (catchShutdownSignals): govax is to end
+// as EXIT ends it, without asking. The program running, if any, is
+// stopped as by a Ctrl/Y (SET NOCONTROL=Y doesn't stop this one), and the
+// terminal's input ends, which ends the reading loop; the batch jobs are
+// then ended as when there is no terminal to ask at. It only asks: it
+// runs on the signal's goroutine.
+func (d *drivenConsole) terminate(c *console.Console) {
+	d.terminating.Store(true)
+
+	if e := c.Engine; e != nil {
+		e.AttentionKey(cpu.AttentionCtrlY)
+	}
+
+	d.line.end()
+}
+
+// confirmEnd is RunDriven's question at govax's end with batch jobs
+// executing (main.go's confirmEnd), asked at the driven terminal, unless
+// a signal is ending govax.
+func (d *drivenConsole) confirmEnd(c *console.Console, out io.Writer) bool {
+	if d.terminating.Load() {
+		return true
+	}
+
+	return confirmEnd(c, c.AskDriven, out)
+}

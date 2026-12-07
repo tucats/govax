@@ -128,6 +128,13 @@ func (c *Interpreter) readDriven(text string, opts corevms.TerminalReadOptions, 
 	env := c.RTL
 	armed := false
 
+	// A read of process 1's already in the terminal's queue isn't this
+	// one's, which is begun below: it is an image's (LIB$GET_INPUT, RMS's
+	// $GET), left there when a Ctrl/Y or Ctrl/C stopped the image as it
+	// waited. Left, this read would take its place, the image's prompt
+	// and all. CONTINUE's image begins its read again.
+	env.TerminalDone()
+
 	for {
 		line, ok, err := env.ReadCommandLineWith(text, maxTerminalLine, opts)
 		if err == nil {

@@ -292,7 +292,7 @@ change. `internal/console`'s suite uses `Dispatch` and doesn't change.
    other processes; `$`, `_$`, `DBG>`, `ASM>`, INQUIRE, and READ use it. (done 2026-12-07)
 3. **The host terminal as a driven line in single-user** (D.1, D.6).
    `hostKeyLine` at an interactive single-user console; raw mode for the
-   session; the pump's keys to the driver.
+   session; the pump's keys to the driver. (done 2026-12-07)
 4. **Recall and the history files** (D.3).
 5. **Removing readline** and the code only it needed: `attentionStdin`'s
    prompt parts, `promptKeys`, `promptOutput`, `linediscipline`, the
@@ -323,8 +323,25 @@ being typed. Then the same at a multiuser console, to compare.
 ## Where things stand
 
 Planned and reviewed 2026-12-07; the survey (subtask 1) written the
-same day. The survey reviewed the same day; subtask 2 done. Next: subtask 3, the
-host terminal as a driven line in `cmd/govax`.
+same day. The survey reviewed the same day; subtasks 2 and 3 done. Next:
+subtask 4, recall and the history files.
+
+Open, for the subtasks named:
+
+- **The history files** (subtask 4). The interactive console keeps none
+  since subtask 3: DCL's recall is the driver's buffer, in memory, and
+  `DBG>` and `ASM>` recall nothing (`RunDriven`'s `PromptHistory` is nil).
+- **A one-shot command at a terminal** (`govax 'RUN PROG'`) is still read
+  by `attentionStdin`, the host's cooked mode: its output may go to a
+  pipe, where the driver's carriage returns don't belong. Subtask 5
+  decides whether it stays so (then `attentionStdin` stays, for it and
+  for input that isn't a terminal) or gets the driver when its output
+  is a terminal too.
+- **XFC$CONSOLE_READ** (`Machine.ConsoleReadByte`) reads the console's
+  `In`, which the driven console leaves nil: it reads nothing there.
+  Subtask 5 gives it the driver's read or retires it.
+- **The documents** (subtask 7) still say single-user's console has no
+  Ctrl/T.
 
 ## Progress log
 
@@ -378,3 +395,37 @@ host terminal as a driven line in `cmd/govax`.
   recall, INQUIRE, Ctrl/Y at the prompt and in an image, STOP's
   `$STATUS`, Ctrl/C in WAIT, and Ctrl/Z's Exit. `cmd/govax` doesn't use
   any of it yet (subtask 3).
+- 2026-12-07: subtask 3, the host terminal as a driven line. At an
+  interactive single-user console (a terminal, no command, not
+  `--multiuser`: `interactiveTerminal`), `cmd/govax`'s `drivenconsole.go`
+  makes the host terminal raw for the session through `hostKeyTerminal`,
+  as the multiuser console does, and gives its line to process 1
+  (`HostLine`), its lend to host programs, and the second Ctrl/Y's exit
+  (`SetForceExit`). The console's output and govax's own go through
+  `console.TerminalOutput`, so each line ends as a raw terminal needs.
+  The reading loop is `RunDriven`, and `confirmEnd` asks its question
+  through `AskDriven` (it takes a question function now, readline's or
+  the driver's). SIGTERM and SIGHUP stop the image as a Ctrl/Y would and
+  end the line's input (`drivenConsole.terminate`), which ends the loop;
+  the batch jobs are then ended without asking. Input that isn't a
+  terminal, and a one-shot command, are read as before. Checked at a
+  pseudo-terminal: editing and recall at the prompt, INQUIRE, DCL's
+  prompt for a missing parameter, Ctrl/C and Ctrl/Y at the prompt and in
+  WAIT, Ctrl/Z's Exit, SET TERMINAL/WIDTH=20 wrapping, Ctrl/T, and a
+  FORTRAN program's reads (overstrike by default, recall of the last
+  line, Ctrl/Z's END=, Ctrl/Y then CONTINUE, Ctrl/C). Four things the
+  check found, fixed: DCL asked for a missing parameter, and /CONFIRM's
+  question, only with a console `In`, which a driven console leaves nil
+  (`hasTerminalInput`); SET CONTROL=T reached only a session's terminal,
+  not process 1's (`noteSessionControlT`, and a new process 1 keeps it);
+  process 1's WAIT never had the System look at its terminals, so a
+  Ctrl/T waited for the next prompt (`waitCommand` polls); and a Ctrl/Y
+  typed while an image waited in LIB$GET_INPUT left the image's read in
+  the terminal's queue once the image stopped, so DCL's `$` read waited
+  on it, the image's prompt and all. Process 1's driven read now drops a
+  read of its own it finds queued (`readDriven`), and a routed key the
+  engine still holds leaves the line read at the head unarmed
+  (`drivenInterruptRouted`), so that the image's prompt isn't written
+  again before DCL's; an image whose AST takes the key arms it again when
+  it tries its read again (`awaitTerminal`). `TestDrivenConsoleReadKeys`
+  holds it.

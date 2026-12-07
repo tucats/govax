@@ -75,6 +75,13 @@ func (c *Interpreter) waitCommand(r *dcl.Result) error {
 	for {
 		c.pollHostJobs()
 
+		// The System looks at its terminals: a Ctrl/T typed at a driven
+		// console shows its status line while process 1 waits, and an
+		// interrupt key is echoed now, not at the next prompt.
+		if c.RTL != nil {
+			c.RTL.System.PollEvents()
+		}
+
 		left := time.Until(deadline)
 		if left <= 0 || attention() {
 			return nil

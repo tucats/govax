@@ -849,16 +849,19 @@ func (c *Interpreter) setControlCommand(r *dcl.Result) error {
 // Ctrl/T to the status line only after SET CONTROL=T: at a session's
 // start, at SET [NO]CONTROL, and when the terminal comes back from a
 // subprocess. A multiuser console is a session's terminal like any other
-// (docs/planning/PHASE-150 - operators and users.md, Decision 11).
-// Single-user govax's console has no session, and its keys are read by
-// the host: Ctrl/T does nothing there.
+// (docs/planning/PHASE-150 - operators and users.md, Decision 11). So
+// is single-user govax's console when its terminal is driven
+// (drivenread.go): process 1's terminal gets the setting too. A console
+// whose keys the host reads has no Ctrl/T.
 func (c *Interpreter) noteSessionControlT() {
-	cli := c.subCLI
-	if cli == nil {
+	env := c.RTL
+	if cli := c.subCLI; cli != nil {
+		env = cli.env
+	} else if !c.consoleDriven() {
 		return
 	}
 
-	if t := cli.env.Terminal(); t != nil {
+	if t := env.Terminal(); t != nil {
 		t.SetControlT(c.control.t)
 	}
 }

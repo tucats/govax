@@ -316,7 +316,7 @@ func (c *Interpreter) parseCommand(line string) (*dcl.Result, *dcl.Grammar, erro
 		},
 	}
 
-	if c.readingTerminal() && (c.subCLI != nil || c.In != nil) {
+	if c.readingTerminal() && c.hasTerminalInput() {
 		opts.Ask = c.readTerminal
 	}
 
@@ -341,7 +341,7 @@ func (c *Interpreter) parseCommand(line string) (*dcl.Result, *dcl.Grammar, erro
 // rule parseCommand prompts by: nil for a command not read from the
 // terminal, or with no terminal input to read.
 func (c *Interpreter) ParameterPrompter() func(prompt string) (string, bool) {
-	if !c.readingTerminal() || (c.subCLI == nil && c.In == nil) {
+	if !c.readingTerminal() || !c.hasTerminalInput() {
 		return nil
 	}
 
@@ -356,7 +356,7 @@ func (c *Interpreter) ParameterPrompter() func(prompt string) (string, bool) {
 // asked and no file taken, without an error (VMS 7.3: DELETE/CONFIRM in a
 // batch job deleted nothing and said nothing, the author's session).
 func (c *Interpreter) ConfirmPrompter() func(prompt string) (string, bool) {
-	if c.subCLI == nil && c.In == nil {
+	if !c.hasTerminalInput() {
 		return nil
 	}
 
@@ -365,6 +365,14 @@ func (c *Interpreter) ConfirmPrompter() func(prompt string) (string, bool) {
 	}
 
 	return c.readTerminal
+}
+
+// hasTerminalInput says whether this DCL has a terminal to ask at: a
+// session's DCL its terminal, process 1's the console's input, or its
+// driven terminal (drivenread.go), whose keys come to the driver and not
+// through In.
+func (c *Interpreter) hasTerminalInput() bool {
+	return c.subCLI != nil || c.In != nil || c.consoleDriven()
 }
 
 // readingTerminal says whether the command being run was read from the

@@ -101,3 +101,67 @@ func TestDrivenConsoleKeys(t *testing.T) {
 		t.Logf("transcript:\n%q", got)
 	}
 }
+
+// TestDrivenConsoleReadKeys is Ctrl/Y and Ctrl/C typed while an image
+// waits in a read of the driven console (LIB$GET_INPUT): Ctrl/Y gives
+// DCL's Ctrl/Y level, its prompt on a line of its own, not after the
+// image's, and STOP ends the image; Ctrl/C ends it.
+func TestDrivenConsoleReadKeys(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true, Homes: true})
+
+	s.WriteFile("DUA1:[000000]ASK.MAR",
+		"        .TITLE  ASK",
+		"        .PSECT  DATA,WRT,NOEXE",
+		"BUF:    .BLKB   80",
+		"DESC:   .WORD   80",
+		"        .BYTE   14,1",
+		"        .ADDRESS BUF",
+		"PRM:    .ASCID  /Line? /",
+		"        .PSECT  CODE,NOWRT,EXE",
+		"        .ENTRY  START,^M<>",
+		"10$:    PUSHAQ  PRM",
+		"        PUSHAQ  DESC",
+		"        CALLS   #2,G^LIB$GET_INPUT",
+		"        BLBS    R0,10$",
+		"        RET",
+		"        .END    START")
+
+	ok := s.RunConsole([]multitest.ConsoleStep{
+		{After: "$ ", Keys: "SET DEFAULT DUA1:[000000]\r"},
+		{After: "$ ", Keys: "MACRO ASK\r"},
+		{After: "$ ", Keys: "LINK ASK\r"},
+		{After: "$ ", Keys: "RUN ASK\r"},
+		{After: "Line? ", Keys: "ONE\r"},
+		{After: "Line? ", Keys: "\x19"},
+		{After: "$ ", Keys: "STOP\r"},
+		{After: "$ ", Keys: "RUN ASK\r"},
+		{After: "Line? ", Keys: "\x03"},
+		{After: "$ ", Keys: "LOGOUT\r"},
+	}, nil, nil)
+
+	got := s.ConsoleTranscript()
+	if !ok {
+		t.Fatalf("the script stalled:\n%s", got)
+	}
+
+	const interrupt = "\x1b7\x1b[7m Interrupt \x1b[m\x1b8\n\n"
+
+	// Ctrl/C, which no AST takes, ends the image, as single-user govax's
+	// Ctrl/C always has.
+	for _, want := range []string{
+		"Line? ONE\nLine? \n" + interrupt + "$ STOP\n",
+		"$ RUN ASK\nLine? \n" + interrupt + "%VAX-I-ATTENTION, execution interrupted",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the console's transcript lacks %q", want)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("transcript:\n%q", got)
+	}
+}

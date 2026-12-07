@@ -148,6 +148,10 @@ func (env *Environment) awaitTerminal(spec readSpec, ends func(byte) bool) error
 		i = len(term.queue) - 1
 	}
 
+	// A read at the head that an interrupt key left unarmed
+	// (drivenInterruptRouted) is armed again now that it is tried again.
+	term.promptHead()
+
 	entry := term.queue[i]
 	r := env.consoleReader()
 	ready := func() bool {
