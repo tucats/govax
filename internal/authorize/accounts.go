@@ -122,7 +122,7 @@ func (u *Utility) add(r *dcl.Result) error {
 		}
 
 		rec.Username = name
-		rec.Password, rec.PasswordChanged = "", time.Time{}
+		rec.ForgetPassword()
 		rec.LastInteractive, rec.LastNonInteractive = time.Time{}, time.Time{}
 		e.apply(&rec)
 		f.Accounts = append(f.Accounts, rec)
@@ -238,7 +238,7 @@ func (u *Utility) copyAccount(r *dcl.Result) error {
 
 		rec, oldUIC := *old, old.UIC
 		rec.Username = newName
-		rec.Password, rec.PasswordChanged = "", time.Time{}
+		rec.ForgetPassword()
 		rec.LastInteractive, rec.LastNonInteractive = time.Time{}, time.Time{}
 		e.apply(&rec)
 		f.Accounts = append(f.Accounts, rec)
@@ -435,7 +435,7 @@ func (u *Utility) rename(r *dcl.Result) error {
 		}
 
 		rec.Username = newName
-		rec.Password, rec.PasswordChanged = "", time.Time{}
+		rec.ForgetPassword()
 
 		say.message("RENMSG", "")
 		say.message("DEFPWD", "")

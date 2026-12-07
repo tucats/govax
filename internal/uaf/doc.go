@@ -32,9 +32,12 @@
 // Default's two accounts.
 //
 // The fields govax keeps are those it has a use for, or will have
-// (the phase doc's A.3): no access times, password lifetimes, expiration
-// dates, or login failure counts yet. Passwords are hashed with Argon2id
-// (HashPassword, CheckPassword); an empty hash means no password.
+// (the phase doc's A.3): no access times or login failure counts yet.
+// Passwords are hashed with Argon2id (HashPassword, CheckPassword); an
+// empty hash means no password. Since version 2 of the file (Phase 153),
+// a record also keeps its password's lifetime, minimum length, and
+// pre-expiry, the account's expiration, and the password history list
+// (expiry.go); a version 1 file is read as version 2.
 //
 // The package knows nothing of processes, RMS, or DCL: corevms reads it
 // when a process logs in and when a service asks about an account.

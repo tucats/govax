@@ -332,7 +332,8 @@ on P153Q.
    (`testdata/pwd153`). The author reviews the result. (done 2026-12-07)
 2. **The probe** run by the author on the simh VAX.
 3. **The record** (D.1): version 2, the new fields, the history list and
-   its limits, the new file's values, a version 1 file's reading.
+   its limits, the new file's values, a version 1 file's reading. (done
+   2026-12-07)
 4. **AUTHORIZE** (D.2): the qualifiers, their default pre-expiry,
    PWDLESSMIN, the full report, the uaf95 oracle's fields restored; HELP
    AUTHORIZE.
@@ -368,8 +369,9 @@ expired account refused; SET PASSWORD's minimum and history.
 
 ## Where things stand
 
-The survey is done and reviewed (2026-12-07). Next: the author runs
-the probe (subtask 2; the README's steps). Subtasks 3 to 5 don't need the probe's answers to
+The survey is done and reviewed, and the record (subtask 3) is done
+(2026-12-07). Next: the author runs the probe (subtask 2; the README's
+steps), and subtask 4, AUTHORIZE. Subtasks 3 to 5 don't need the probe's answers to
 start; the login's messages and order do.
 
 ## Progress log
@@ -395,3 +397,26 @@ start; the login's messages and order do.
 - 2026-12-07: the author's review of the survey ("The survey's
   review"): SYSTEM has no lifetime in a new file; the console forces the
   change of an expired password. D.1 and D.3 updated.
+- 2026-12-07: subtask 3, the record. `internal/uaf`'s file is version 2:
+  a record has `password_lifetime` (a VMS delta time,
+  `"90-00:00:00.00"`; `uaf.Lifetime`, `ParseLifetime`, which AUTHORIZE
+  will use), `password_minimum` (always written, since 0 is a value),
+  `password_pre_expired`, `expiration`, and `password_history`. A
+  version 1 file is read as version 2 (`upgrade`): minimum 8, nothing
+  else set. A new file's DEFAULT has 90 days, minimum 6, pre-expired;
+  SYSTEM minimum 8 only. `Record.SetPassword` sets a password with its
+  history entry, retires the one it replaces, and holds the list to
+  `HistoryLimits` (VMS's 60 and 365 days by default; the logical names
+  are read by the callers, subtasks 5 and 6). `InHistory` checks a
+  proposed password with one hash per salt (one, normally).
+  `AccountExpired`, `PasswordExpires`, and `PasswordExpired` are the
+  login's tests. A pre-expired password counts as expired whatever the
+  lifetime, until H01 says otherwise. With no password, nothing
+  expires. AUTHORIZE's ADD, COPY, and RENAME now `ForgetPassword`, so a
+  copied account doesn't inherit the source's history. A record's field
+  error now names the field's line, not the username's (`valueError`'s
+  `field`). Not yet: AUTHORIZE and SET PASSWORD still set the password
+  directly, without a history entry (subtasks 4 and 5). Choices left
+  unconfirmed: past the count limit the oldest entry is dropped (the
+  security guide says VMS then requires generated passwords), and the
+  history is recorded under DISPWDHIS too.

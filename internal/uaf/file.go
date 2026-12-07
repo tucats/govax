@@ -95,6 +95,8 @@ func Parse(data []byte) (*File, error) {
 		f.Identifiers = []Identifier{}
 	}
 
+	f.upgrade()
+
 	if err := f.migrate(); err != nil {
 		return nil, err
 	}
@@ -125,6 +127,12 @@ func errorLine(data []byte, err error) int {
 	case errors.As(err, &value):
 		if i := bytes.Index(data, []byte(`"`+value.text+`"`)); i >= 0 {
 			offset = int64(i) + 1
+
+			if value.field != "" {
+				if j := bytes.Index(data[i:], []byte(`"`+value.field+`"`)); j >= 0 {
+					offset += int64(j)
+				}
+			}
 		}
 	default:
 		// "json: unknown field \"name\"" names the field.

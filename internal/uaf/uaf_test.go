@@ -69,7 +69,7 @@ func TestRoundTrip(t *testing.T) {
 	}
 
 	text := string(data)
-	for _, want := range []string{`"holders"`, `"uic": "[300,10]"`, `"ALL"`, `"value": "%X80010000"`, `"RESOURCE"`, `"DISUSER"`, `"TMPMBX"`, `"version": 1`} {
+	for _, want := range []string{`"holders"`, `"uic": "[300,10]"`, `"ALL"`, `"value": "%X80010000"`, `"RESOURCE"`, `"DISUSER"`, `"TMPMBX"`, `"version": 2`, `"password_lifetime": "90-00:00:00.00"`, `"password_minimum": 6`, `"password_pre_expired": true`} {
 		if !strings.Contains(text, want) {
 			t.Errorf("file lacks %s:\n%s", want, text)
 		}
@@ -182,7 +182,7 @@ func TestParseErrors(t *testing.T) {
 	cases := []struct {
 		name, from, to, want string
 	}{
-		{"syntax", `"version": 1,`, `"version": 1`, "invalid character"},
+		{"syntax", `"version": 2,`, `"version": 2`, "invalid character"},
 		{"unknown field", `"astlm": 50`, `"astlmx": 50`, "unknown field"},
 		{"octal UIC", `"uic": "[200,200]"`, `"uic": "[200,8]"`, "not a UIC"},
 		{"big group", `"uic": "[200,200]"`, `"uic": "[400000,1]"`, "not a UIC"},
@@ -191,7 +191,10 @@ func TestParseErrors(t *testing.T) {
 		{"type", `"priority": 4,`, `"priority": "four",`, "cannot unmarshal"},
 		{"username", `"username": "DEFAULT"`, `"username": "BAD-NAME"`, "can't be a username"},
 		{"twice", `"username": "DEFAULT"`, `"username": "SYSTEM"`, "twice"},
-		{"version", `"version": 1`, `"version": 2`, "version 2"},
+		{"version", `"version": 2`, `"version": 3`, "version 3"},
+		{"lifetime", `"password_lifetime": "90-00:00:00.00"`, `"password_lifetime": "90 days"`, "not a delta time"},
+		{"minimum", `"password_minimum": 6`, `"password_minimum": 33`, "minimum is over 32"},
+		{"history", `"password_minimum": 6`, `"password_minimum": 6, "password_history": [{"hash": "secret"}]`, "history entry"},
 		{"held", `"password": ""`, `"password": "", "identifiers": [{"name": "NOSUCHID"}]`, "no identifier"},
 		{"holder", `"value": "%X00010004"`, `"value": "%X00010004", "holders": [{"uic": "[1,4]"}, {"uic": "[1,4]"}]`, "twice"},
 	}

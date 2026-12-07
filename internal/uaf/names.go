@@ -393,10 +393,13 @@ func (a *Attributes) UnmarshalJSON(data []byte) error {
 }
 
 // valueError is a value in the file a type couldn't read: its text, so
-// Load can find the line it's on, and why.
+// Load can find the line it's on, and why. field, when it isn't "", is
+// the key of the field at fault, the first after text: an account's
+// field is found after its username.
 type valueError struct {
-	text string
-	err  error
+	text  string
+	field string
+	err   error
 }
 
 func (e *valueError) Error() string { return e.err.Error() }

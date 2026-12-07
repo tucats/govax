@@ -10,8 +10,11 @@ import (
 )
 
 // Version is the file format's version, the "version" key every file
-// has, so that a later format can tell an old file.
-const Version = 1
+// has, so that a later format can tell an old file. Version 2 (Phase 153)
+// added the password's lifetime, minimum, pre-expiry, and history, and
+// the account's expiration; Parse reads a version 1 file as version 2
+// (upgrade).
+const Version = 2
 
 // File is the whole authorization file: the accounts and the rights
 // identifiers.
@@ -90,6 +93,21 @@ type Record struct {
 	LastInteractive    time.Time `json:"last_interactive_login,omitzero"`
 	LastNonInteractive time.Time `json:"last_noninteractive_login,omitzero"`
 	PasswordChanged    time.Time `json:"password_changed,omitzero"`
+
+	// PasswordLifetime is how long a password lasts after it is changed
+	// (/PWDLIFETIME), 0 for no limit; PasswordMinimum the shortest new
+	// password SET PASSWORD takes (/PWDMINIMUM); PasswordPreExpired that
+	// the password is good for one login only (/PWDEXPIRED, AUTHORIZE's
+	// "(pre-expired)"); Expiration when the account stops working
+	// (/EXPIRATION), the zero time for never (expiry.go).
+	PasswordLifetime   Lifetime  `json:"password_lifetime,omitzero"`
+	PasswordMinimum    uint32    `json:"password_minimum"`
+	PasswordPreExpired bool      `json:"password_pre_expired,omitempty"`
+	Expiration         time.Time `json:"expiration,omitzero"`
+
+	// History is the password history list (expiry.go): the passwords
+	// the account has had, as SET PASSWORD checks a new one against.
+	History []HistoryEntry `json:"password_history,omitempty"`
 }
 
 // Quotas are an account's limits, each AUTHORIZE's qualifier of the same
@@ -173,21 +191,27 @@ func systemQuotas() Quotas {
 
 // SystemRecord is the SYSTEM account a new file has: owner SYSTEM
 // MANAGER, account SYSTEM, UIC [1,4], every privilege, priority 4, home
-// SYS$SYSROOT:[SYSMGR] (SYS$MANAGER, as on VMS), DCL, no password.
+// SYS$SYSROOT:[SYSMGR] (SYS$MANAGER, as on VMS), DCL, no password, and
+// a password minimum of 8. VMS 7.1's new SYSTEM also has a lifetime of 30
+// days and a pre-expired password (Phase 95's probe, case 2); govax's has
+// neither, a courtesy to the person starting a new govax at its console
+// (docs/planning/PHASE-153 - password expiration.md, the reviews).
 func SystemRecord() Record {
 	return Record{
 		Username: "SYSTEM", Owner: "SYSTEM MANAGER", Account: "SYSTEM",
 		UIC: NewUIC(1, 4), CLI: "DCL", CLITables: "DCLTABLES",
 		Device: "SYS$SYSROOT:", Directory: "[SYSMGR]",
 		Priority: 4, Privileges: AllPrivileges, DefaultPrivileges: AllPrivileges,
-		Quotas: systemQuotas(),
+		Quotas: systemQuotas(), PasswordMinimum: systemPasswordMinimum,
 	}
 }
 
 // DefaultRecord is the DEFAULT account a new file has, the record ADD
-// copies: VMS 7.1's new file's (the probe's case 1), but for its password
-// lifetime and minimum, which govax doesn't keep: UIC [200,200], DISUSER,
-// directory [USER], TMPMBX and NETMBX, priority and queue priority 4.
+// copies: VMS 7.1's new file's (the probe's case 1): UIC [200,200],
+// DISUSER, directory [USER], TMPMBX and NETMBX, priority and queue
+// priority 4, a password lifetime of 90 days, a minimum of 6, and a
+// pre-expired password, so that an account ADD makes must choose its
+// own password at its first login.
 func DefaultRecord() Record {
 	tmpmbx, _ := PrivilegeBit("TMPMBX")
 	netmbx, _ := PrivilegeBit("NETMBX")
@@ -197,6 +221,7 @@ func DefaultRecord() Record {
 		Username: "DEFAULT", UIC: NewUIC(0o200, 0o200), CLI: "DCL", CLITables: "DCLTABLES",
 		Directory: "[USER]", Flags: FlagDISUSER,
 		Priority: 4, QueuePriority: 4, Privileges: privs, DefaultPrivileges: privs,
+		PasswordLifetime: Lifetime(90 * 24 * time.Hour), PasswordMinimum: 6, PasswordPreExpired: true,
 		Quotas: Quotas{
 			ASTLM: 40, BIOLM: 40, DIOLM: 40, BYTLM: 32768, FILLM: 300, JTQUOTA: 4096,
 			PGFLQUOTA: 32768, PRCLM: 2, TQELM: 40, ENQLM: 200,
@@ -332,6 +357,28 @@ func (f *File) MoveHolder(from, to UIC) {
 	}
 }
 
+// systemPasswordMinimum is SYSTEM's password minimum in a new file, VMS
+// 7.1's, and what a version 1 file's accounts are given (upgrade): the
+// minimum SET PASSWORD enforced for every account before version 2.
+const systemPasswordMinimum = 8
+
+// upgrade makes a version 1 file a version 2 one. Its accounts keep
+// working as they did (the phase's review, 1): no lifetime, no
+// expiration, a password not pre-expired, and the minimum SET PASSWORD
+// enforced before, 8. They have no history: their passwords were set
+// before it was kept.
+func (f *File) upgrade() {
+	if f.Version != 1 {
+		return
+	}
+
+	for i := range f.Accounts {
+		f.Accounts[i].PasswordMinimum = systemPasswordMinimum
+	}
+
+	f.Version = Version
+}
+
 // migrate moves what records of an older file held (Legacy) to their
 // identifiers' holders, and reports an identifier the file doesn't have.
 func (f *File) migrate() error {
@@ -367,6 +414,7 @@ func (f *File) Clone() *File {
 
 	for i := range c.Accounts {
 		c.Accounts[i].Legacy = slices.Clone(c.Accounts[i].Legacy)
+		c.Accounts[i].History = slices.Clone(c.Accounts[i].History)
 	}
 
 	for i := range c.Identifiers {

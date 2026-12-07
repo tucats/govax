@@ -7,12 +7,14 @@ import (
 
 // The longest names a record's fields may have, AUTHORIZE's limits:
 // a username 12 characters (longer was NAMETOOBIG on VMS 7.1, the
-// probe's case 13), an owner 31, an account 8, an identifier's name 31.
+// probe's case 13), an owner 31, an account 8, an identifier's name 31;
+// and the longest password, 32, which no minimum may pass.
 const (
 	MaxUsername   = 12
 	MaxOwner      = 31
 	MaxAccount    = 8
 	MaxIdentifier = 31
+	MaxPassword   = 32
 )
 
 // ValidUsername reports whether name has a username's form: 1 to 12
@@ -130,6 +132,13 @@ func (r *Record) Check() error {
 		return &valueError{text: r.Username, err: fmt.Errorf("account %s: "+format, append([]any{r.Username}, args...)...)}
 	}
 
+	badField := func(field, format string, args ...any) error {
+		err := bad(format, args...).(*valueError)
+		err.field = field
+
+		return err
+	}
+
 	switch {
 	case !ValidUsername(r.Username):
 		return &valueError{text: r.Username, err: fmt.Errorf("%q can't be a username: 1 to %d capital letters, digits, $, and _", r.Username, MaxUsername)}
@@ -143,6 +152,14 @@ func (r *Record) Check() error {
 		return bad("a priority is out of range")
 	case r.Password != "" && !strings.HasPrefix(r.Password, "$argon2id$"):
 		return bad("the password is not an Argon2id hash govax made")
+	case r.PasswordMinimum > MaxPassword:
+		return badField("password_minimum", "the password minimum is over %d", MaxPassword)
+	case r.PasswordLifetime < 0:
+		return badField("password_lifetime", "the password lifetime is negative")
+	}
+
+	if err := r.checkHistory(); err != nil {
+		return badField("password_history", "%v", err)
 	}
 
 	return nil
