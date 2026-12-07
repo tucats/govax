@@ -31,10 +31,28 @@ type edit struct {
 	// identifier of it).
 	account string
 
-	// password says /PASSWORD or /NOPASSWORD was given; noPassword that
-	// the account is left with none (PWDLESSMIN).
-	password   bool
-	noPassword bool
+	// password says /PASSWORD or /NOPASSWORD was given, and
+	// passwordLength the new password's length, 0 for none (PWDLESSMIN).
+	password       bool
+	passwordLength int
+
+	// minimum is /PWDMINIMUM's, if given, and preExpired /PWDEXPIRED's or
+	// /NOPWDEXPIRED's.
+	minimum    *uint32
+	preExpired *bool
+}
+
+// shortPassword reports whether the edit gives rec a password shorter
+// than its minimum, the one the edit leaves: VMS 7.1 said PWDLESSMIN for
+// /NOPASSWORD (Phase 95's case 45) and for a password under the minimum
+// (Phase 153's probe, P153Q), and took the password all the same.
+func (e *edit) shortPassword(rec *uaf.Record) bool {
+	minimum := rec.PasswordMinimum
+	if e.minimum != nil {
+		minimum = *e.minimum
+	}
+
+	return e.password && e.passwordLength < int(minimum)
 }
 
 // empty reports whether the edit changes nothing (MODIFY with no
@@ -191,11 +209,98 @@ func (u *Utility) readEdit(r *dcl.Result) (e *edit, ok bool) {
 		e.changes = append(e.changes, func(rec *uaf.Record) { rec.Quotas.CPUTIME = ticks })
 	}
 
+	if !u.readExpiry(r, e) {
+		return nil, false
+	}
+
 	if !u.readPassword(r, e) {
 		return nil, false
 	}
 
 	return e, true
+}
+
+// readExpiry reads the password and account expiration qualifiers
+// (docs/planning/PHASE-153 - password expiration.md, Decision 2):
+//
+//   - /PWDLIFETIME=delta, or NONE or /NOPWDLIFETIME for none (a lifetime
+//     of 0 is none too, as VMS 7.1 showed it);
+//   - /PWDMINIMUM=n, a byte's worth (VMS 7.1 took 12);
+//   - /EXPIRATION=time, an absolute time, and /NOEXPIRATION;
+//   - /PWDEXPIRED and /NOPWDEXPIRED, which mark the password pre-expired
+//     or not, leaving its date: /NOPWDEXPIRED after /PWDEXPIRED showed the
+//     date of the last change again (the probe's K04).
+//
+// A lifetime or time that can't be read is CLI's IVVALU, with no
+// segment, as VMS 7.1's command line parser refused "FROB" for both.
+func (u *Utility) readExpiry(r *dcl.Result, e *edit) bool {
+	if r.Present("PWDLIFETIME") {
+		var lifetime uaf.Lifetime
+
+		if !r.Negated("PWDLIFETIME") {
+			text := unquote(r.String("PWDLIFETIME"))
+
+			if !strings.EqualFold(text, "NONE") {
+				l, err := uaf.ParseLifetime(text)
+				if err != nil {
+					u.status = u.cliError("IVVALU", "")
+
+					return false
+				}
+
+				lifetime = l
+			}
+		}
+
+		e.changes = append(e.changes, func(rec *uaf.Record) { rec.PasswordLifetime = lifetime })
+	}
+
+	if r.Present("PWDMINIMUM") {
+		n, ok := u.number(r.String("PWDMINIMUM"), uaf.MaxPasswordMinimum)
+		if !ok {
+			return false
+		}
+
+		e.minimum = &n
+		e.changes = append(e.changes, func(rec *uaf.Record) { rec.PasswordMinimum = n })
+	}
+
+	if r.Present("EXPIRATION") {
+		var when time.Time
+
+		if !r.Negated("EXPIRATION") {
+			t, ok := u.parseTime(unquote(r.String("EXPIRATION")))
+			if !ok {
+				u.status = u.cliError("IVVALU", "")
+
+				return false
+			}
+
+			when = t
+		}
+
+		e.changes = append(e.changes, func(rec *uaf.Record) { rec.Expiration = when })
+	}
+
+	if r.Present("PWDEXPIRED") {
+		preExpired := !r.Negated("PWDEXPIRED")
+
+		e.preExpired = &preExpired
+		e.changes = append(e.changes, func(rec *uaf.Record) { rec.PasswordPreExpired = preExpired })
+	}
+
+	return true
+}
+
+// unquote is a value without the quotation marks around it, which a time
+// with a blank in it needs on the command line ("7-DEC-2026 14:17").
+func unquote(text string) string {
+	text = strings.TrimSpace(text)
+	if len(text) >= 2 && text[0] == '"' && text[len(text)-1] == '"' {
+		text = strings.ReplaceAll(text[1:len(text)-1], `""`, `"`)
+	}
+
+	return text
 }
 
 // readKeywords reads /FLAGS, /PRIVILEGES, and /DEFPRIVILEGES: lists of
@@ -292,9 +397,13 @@ func (u *Utility) keywordBits(names []string, maskOf func(string) (uint64, bool)
 }
 
 // readPassword reads /PASSWORD and /NOPASSWORD. A password is kept as
-// uaf's hash; none (/NOPASSWORD, or an empty one) is shorter than any
-// minimum, which VMS 7.1 said with PWDLESSMIN (case 45), and leaves the
-// account with no password.
+// uaf's hash; none (/NOPASSWORD, or an empty one) leaves the account with
+// no password. A new password is pre-expired unless /NOPWDEXPIRED is
+// given: /PWDEXPIRED is "the default whenever a password is set" (the
+// System Management Utilities manual; Phase 153's probe, P153Q). It goes
+// into no history list: VMS 7.1 let SET PASSWORD go back to a password
+// AUTHORIZE gave (the probe's A07). And it clears PWD_EXPIRED, as VMS
+// 7.1's did (P02; for /NOPASSWORD too, unconfirmed).
 func (u *Utility) readPassword(r *dcl.Result, e *edit) bool {
 	if !r.Present("PASSWORD") {
 		return true
@@ -307,25 +416,30 @@ func (u *Utility) readPassword(r *dcl.Result, e *edit) bool {
 		text = r.String("PASSWORD")
 	}
 
-	if strings.TrimSpace(text) == "" {
-		e.noPassword = true
-		e.changes = append(e.changes, func(rec *uaf.Record) {
-			rec.Password, rec.PasswordChanged = "", time.Time{}
-		})
+	hash := ""
 
-		return true
+	if strings.TrimSpace(text) != "" {
+		h, err := uaf.HashPassword(text)
+		if err != nil {
+			u.message("BADVALUE", "")
+
+			return false
+		}
+
+		hash, e.passwordLength = h, uaf.PasswordLength(text)
 	}
 
-	hash, err := uaf.HashPassword(text)
-	if err != nil {
-		u.message("BADVALUE", "")
-
-		return false
+	how := uaf.PasswordChange{PreExpired: true, Limits: u.historyLimits()}
+	if e.preExpired != nil {
+		how.PreExpired = *e.preExpired
 	}
 
-	now := time.Now().UTC().Truncate(time.Second)
-	
-	e.changes = append(e.changes, func(rec *uaf.Record) { rec.Password, rec.PasswordChanged = hash, now })
+	now := u.now()
+
+	e.changes = append(e.changes, func(rec *uaf.Record) {
+		rec.SetPasswordHash(hash, now, how)
+		rec.Flags &^= uaf.FlagPWD_EXPIRED
+	})
 
 	return true
 }

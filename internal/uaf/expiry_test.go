@@ -244,7 +244,9 @@ func TestPasswordHistory(t *testing.T) {
 
 	set("", later, true)
 
-	if r.Password != "" || !r.PasswordChanged.IsZero() || r.PasswordPreExpired {
+	// The pre-expired mark stays, as VMS's SHOW showed it after
+	// /NOPASSWORD; with no password, it expires nothing.
+	if r.Password != "" || !r.PasswordChanged.IsZero() || !r.PasswordPreExpired || r.PasswordExpired(later) {
 		t.Errorf("no password: %+v", r)
 	}
 

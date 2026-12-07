@@ -193,7 +193,7 @@ func TestParseErrors(t *testing.T) {
 		{"twice", `"username": "DEFAULT"`, `"username": "SYSTEM"`, "twice"},
 		{"version", `"version": 2`, `"version": 3`, "version 3"},
 		{"lifetime", `"password_lifetime": "90-00:00:00.00"`, `"password_lifetime": "90 days"`, "not a delta time"},
-		{"minimum", `"password_minimum": 6`, `"password_minimum": 33`, "minimum is over 32"},
+		{"minimum", `"password_minimum": 6`, `"password_minimum": 256`, "minimum is over 255"},
 		{"history", `"password_minimum": 6`, `"password_minimum": 6, "password_history": [{"hash": "secret"}]`, "history entry"},
 		{"held", `"password": ""`, `"password": "", "identifiers": [{"name": "NOSUCHID"}]`, "no identifier"},
 		{"holder", `"value": "%X00010004"`, `"value": "%X00010004", "holders": [{"uic": "[1,4]"}, {"uic": "[1,4]"}]`, "twice"},

@@ -270,6 +270,22 @@ func (r *Record) SetPassword(password string, now time.Time, how PasswordChange)
 		}
 	}
 
+	r.install(hash, entry, now, how)
+
+	return nil
+}
+
+// SetPasswordHash is SetPassword for a password already hashed
+// (HashPassword), "" for none: AUTHORIZE's, which hashes a password once
+// for every account a command changes. It is never remembered in the
+// history, which needs the password itself; how.Remember is ignored.
+func (r *Record) SetPasswordHash(hash string, now time.Time, how PasswordChange) {
+	r.install(hash, "", now, how)
+}
+
+// install makes hash the password, with entry its history entry ("" for
+// none), as SetPassword describes.
+func (r *Record) install(hash, entry string, now time.Time, how PasswordChange) {
 	r.retireHistory(now)
 
 	if entry != "" {
@@ -278,13 +294,17 @@ func (r *Record) SetPassword(password string, now time.Time, how PasswordChange)
 
 	r.pruneHistory(now, how.Limits)
 
-	r.Password, r.PasswordChanged, r.PasswordPreExpired = hash, now, how.PreExpired && hash != ""
+	// The mark is kept with no password too: VMS 7.1's SHOW said
+	// "(pre-expired)" after /NOPASSWORD (Phase 95's probe, case 46).
+	r.Password, r.PasswordChanged, r.PasswordPreExpired = hash, now, how.PreExpired
 	if hash == "" {
 		r.PasswordChanged = time.Time{}
 	}
-
-	return nil
 }
+
+// PasswordLength is a password's length as it is kept (case and blanks
+// ignored), which a minimum is held against.
+func PasswordLength(password string) int { return len(normalPassword(password)) }
 
 // ForgetPassword takes the password and its history away, as AUTHORIZE's
 // ADD, COPY, and RENAME do before they give the account its own: a new

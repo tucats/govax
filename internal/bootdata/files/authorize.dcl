@@ -8,9 +8,10 @@
 !   command "AUTHORIZE command" and "MCR AUTHORIZE command" run.
 !
 !   The account qualifiers are the fields of a record govax keeps
-!   (the phase doc's A.3); the ones it doesn't (/ACCESS, /PRIMEDAYS,
-!   /PWDLIFETIME, /PWDMINIMUM, /PWDEXPIRED, /EXPIRATION, /GENERATE_PASSWORD,
-!   and the access time qualifiers) are left out, so they are IVQUAL.
+!   (the phase doc's A.3; /PWDLIFETIME, /PWDMINIMUM, /PWDEXPIRED, and
+!   /EXPIRATION since Phase 153); the ones it doesn't (/ACCESS,
+!   /PRIMEDAYS, /GENERATE_PASSWORD, and the access time qualifiers) are
+!   left out, so they are IVQUAL.
 !   Every value is $any: internal/authorize reads each as AUTHORIZE does,
 !   with its own messages (UICERR, BADVALUE, VALTOOBIG), and checks the
 !   flag and privilege names, an unknown one CLI's IVKEYW as on VMS 7.1.
@@ -175,6 +176,8 @@ grammar authorize
                     /type=$any
         qualifier   enqlm/nonegatable     -
                     /type=$any
+        qualifier   expiration            -
+                    /type=$any
         qualifier   fillm/nonegatable     -
                     /type=$any
         qualifier   flags/nonegatable     -
@@ -203,6 +206,11 @@ grammar authorize
                     /type=$any
         qualifier   privileges/nonegatable -
                     /type=$any/list
+        qualifier   pwdexpired
+        qualifier   pwdlifetime           -
+                    /type=$any
+        qualifier   pwdminimum/nonegatable -
+                    /type=$any
         qualifier   queprio/nonegatable   -
                     /type=$any
         qualifier   shrfillm/nonegatable  -
@@ -251,6 +259,8 @@ grammar authorize
                     /type=$any
         qualifier   enqlm/nonegatable     -
                     /type=$any
+        qualifier   expiration            -
+                    /type=$any
         qualifier   fillm/nonegatable     -
                     /type=$any
         qualifier   flags/nonegatable     -
@@ -279,6 +289,11 @@ grammar authorize
                     /type=$any
         qualifier   privileges/nonegatable -
                     /type=$any/list
+        qualifier   pwdexpired
+        qualifier   pwdlifetime           -
+                    /type=$any
+        qualifier   pwdminimum/nonegatable -
+                    /type=$any
         qualifier   queprio/nonegatable   -
                     /type=$any
         qualifier   shrfillm/nonegatable  -
@@ -324,6 +339,8 @@ grammar authorize
                     /type=$any
         qualifier   enqlm/nonegatable     -
                     /type=$any
+        qualifier   expiration            -
+                    /type=$any
         qualifier   fillm/nonegatable     -
                     /type=$any
         qualifier   flags/nonegatable     -
@@ -352,6 +369,11 @@ grammar authorize
                     /type=$any
         qualifier   privileges/nonegatable -
                     /type=$any/list
+        qualifier   pwdexpired
+        qualifier   pwdlifetime           -
+                    /type=$any
+        qualifier   pwdminimum/nonegatable -
+                    /type=$any
         qualifier   queprio/nonegatable   -
                     /type=$any
         qualifier   shrfillm/nonegatable  -
@@ -394,6 +416,8 @@ grammar authorize
                     /type=$any
         qualifier   enqlm/nonegatable     -
                     /type=$any
+        qualifier   expiration            -
+                    /type=$any
         qualifier   fillm/nonegatable     -
                     /type=$any
         qualifier   flags/nonegatable     -
@@ -422,6 +446,11 @@ grammar authorize
                     /type=$any
         qualifier   privileges/nonegatable -
                     /type=$any/list
+        qualifier   pwdexpired
+        qualifier   pwdlifetime           -
+                    /type=$any
+        qualifier   pwdminimum/nonegatable -
+                    /type=$any
         qualifier   queprio/nonegatable   -
                     /type=$any
         qualifier   shrfillm/nonegatable  -

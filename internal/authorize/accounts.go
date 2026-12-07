@@ -127,6 +127,12 @@ func (u *Utility) add(r *dcl.Result) error {
 		e.apply(&rec)
 		f.Accounts = append(f.Accounts, rec)
 
+		// A password under the minimum is taken, with a word ahead of
+		// ADDMSG (unconfirmed; MODIFY's place for it).
+		if e.shortPassword(&rec) {
+			say.message("PWDLESSMIN", "")
+		}
+
 		say.message("ADDMSG", "")
 
 		u.changedAccounts = true
@@ -243,6 +249,10 @@ func (u *Utility) copyAccount(r *dcl.Result) error {
 		e.apply(&rec)
 		f.Accounts = append(f.Accounts, rec)
 
+		if e.shortPassword(&rec) {
+			say.message("PWDLESSMIN", "")
+		}
+
 		say.message("COPMSG", "")
 
 		u.changedAccounts = true
@@ -308,8 +318,12 @@ func (u *Utility) modify(r *dcl.Result, pattern string) error {
 			return errNoChange
 		}
 
-		if e.noPassword {
-			say.message("PWDLESSMIN", "")
+		for _, i := range matched {
+			if e.shortPassword(&f.Accounts[i]) {
+				say.message("PWDLESSMIN", "")
+
+				break
+			}
 		}
 
 		for _, i := range matched {

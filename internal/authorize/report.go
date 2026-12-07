@@ -31,8 +31,9 @@ var briefHeading = []string{
 // first 20 characters, unconfirmed: no probe case had a longer one), the
 // username, the UIC with its comma in column 41, the account, the
 // privilege category, the priority, and the home, or "Disuser" for a
-// disabled account.
-func briefLine(r *uaf.Record) string {
+// disabled account and "Expired" for an expired one (Phase 153's probe,
+// P153C; which a disabled, expired account shows is unconfirmed).
+func briefLine(r *uaf.Record, now time.Time) string {
 	owner := r.Owner
 	if len(owner) > 20 {
 		owner = owner[:20]
@@ -41,6 +42,8 @@ func briefLine(r *uaf.Record) string {
 	home := r.Device + r.Directory
 	if r.Flags&uaf.FlagDISUSER != 0 {
 		home = "Disuser"
+	} else if r.AccountExpired(now) {
+		home = "Expired"
 	}
 
 	return fmt.Sprintf("%-20s %-12s%8s%-9s%-8s %-6s %2d %s", owner, r.Username,
@@ -106,8 +109,8 @@ func fullReport(f *uaf.File, r *uaf.Record, held bool) []string {
 		"Primary days:   Mon Tue Wed Thu Fri        ",
 		"Secondary days:                     Sat Sun",
 		"No access restrictions",
-		fmt.Sprintf("Expiration:  %16s    Pwdminimum: %2d   Login Fails: %5d", "(none)", 0, 0),
-		fmt.Sprintf("Pwdlifetime: %16s    Pwdchange:%19s ", "(none)", loginTime(r.PasswordChanged)),
+		fmt.Sprintf("Expiration: %17s    Pwdminimum: %2d   Login Fails: %5d", loginTime(r.Expiration), r.PasswordMinimum, 0),
+		fmt.Sprintf("Pwdlifetime: %16s    Pwdchange:%19s ", lifetimeText(r.PasswordLifetime), passwordChange(r)),
 		fmt.Sprintf("Last Login: %17s (interactive), %17s (non-interactive)", loginTime(r.LastInteractive), loginTime(r.LastNonInteractive)),
 	}
 
@@ -189,14 +192,38 @@ func flagWords(f uaf.Flags) string {
 	return b.String()
 }
 
-// loginTime is a time as SHOW writes a login or a password change,
-// "15-NOV-2026 17:19" in local time, or "(none)".
+// lifetimeText is a password's lifetime as SHOW writes it, days, hours,
+// and minutes ("90 00:00", "0 00:02"), or "(none)" (Phase 153's probe).
+func lifetimeText(l uaf.Lifetime) string {
+	if l == 0 {
+		return "(none)"
+	}
+
+	m := time.Duration(l) / time.Minute
+
+	return fmt.Sprintf("%d %02d:%02d", m/(24*60), m/60%24, m%60)
+}
+
+// passwordChange is the Pwdchange field: when the password was set, or
+// "(pre-expired)" (Phase 153's probe, P153A and P153K), with a password
+// or without one (Phase 95's probe: ADD's without /PASSWORD).
+func passwordChange(r *uaf.Record) string {
+	if r.PasswordPreExpired {
+		return "(pre-expired)"
+	}
+
+	return loginTime(r.PasswordChanged)
+}
+
+// loginTime is a time as SHOW writes a login, a password change, or an
+// account's expiration, " 7-DEC-2026 14:14" in local time (the day's
+// tens a blank), or "(none)".
 func loginTime(t time.Time) string {
 	if t.IsZero() {
 		return "(none)"
 	}
 
-	return strings.ToUpper(t.Local().Format("02-Jan-2006 15:04"))
+	return strings.ToUpper(t.Local().Format("_2-Jan-2006 15:04"))
 }
 
 // cpuText is /CPUTIME's limit as SHOW writes it, "0 00:10:00" (case 26),

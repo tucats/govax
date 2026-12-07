@@ -8,13 +8,19 @@ import (
 // The longest names a record's fields may have, AUTHORIZE's limits:
 // a username 12 characters (longer was NAMETOOBIG on VMS 7.1, the
 // probe's case 13), an owner 31, an account 8, an identifier's name 31;
-// and the longest password, 32, which no minimum may pass.
+// and the longest password, 32.
 const (
 	MaxUsername   = 12
 	MaxOwner      = 31
 	MaxAccount    = 8
 	MaxIdentifier = 31
 	MaxPassword   = 32
+
+	// MaxPasswordMinimum is the largest minimum a record may have: VMS's
+	// field is a byte, and AUTHORIZE took /PWDMINIMUM=12, past the 10 the
+	// security guide gives generated passwords (the Phase 153 probe). A
+	// minimum over MaxPassword lets no password be chosen.
+	MaxPasswordMinimum = 255
 )
 
 // ValidUsername reports whether name has a username's form: 1 to 12
@@ -152,8 +158,8 @@ func (r *Record) Check() error {
 		return bad("a priority is out of range")
 	case r.Password != "" && !strings.HasPrefix(r.Password, "$argon2id$"):
 		return bad("the password is not an Argon2id hash govax made")
-	case r.PasswordMinimum > MaxPassword:
-		return badField("password_minimum", "the password minimum is over %d", MaxPassword)
+	case r.PasswordMinimum > MaxPasswordMinimum:
+		return badField("password_minimum", "the password minimum is over %d", MaxPasswordMinimum)
 	case r.PasswordLifetime < 0:
 		return badField("password_lifetime", "the password lifetime is negative")
 	}

@@ -2298,9 +2298,12 @@ commands (ADD/IDENTIFIER, GRANT/IDENTIFIER, SHOW/RIGHTS, ...). HELP
 inside AUTHORIZE reads a separate help library,
 `SYS$HELP:UAFHELP.HLB`. Only a process that is allowed to write
 SYSUAF.DAT can change the authorization file: SYSTEM, any process with
-a system-group UIC, or a process with SYSPRV. govax doesn't keep
-password lifetimes, access times, or expiration dates, so the
-qualifiers for those are not accepted. Of the login flags, only DISUSER
+a system-group UIC, or a process with SYSPRV. AUTHORIZE keeps a
+password's lifetime and minimum length and an account's expiration
+date (`/PWDLIFETIME`, `/PWDMINIMUM`, `/EXPIRATION`). A password that
+`/PASSWORD` sets is pre-expired unless you also specify
+`/NOPWDEXPIRED`. govax doesn't keep access times, so `/ACCESS` and
+`/PRIMEDAYS` are not accepted. Of the login flags, only DISUSER
 and AUTOLOGIN have an effect. An account flagged AUTOLOGIN can't log in
 over SSH (see [Accounts for SSH users](#accounts-for-ssh-users)).
 

@@ -199,10 +199,11 @@ type Flags uint32
 // FlagNames are the flags by bit, as $GETUAI's UAI$_FLAGS numbers them
 // (the System Services Reference Manual's $GETUAI entry). SHOW lists the
 // set ones in this order (VMS 7.1's "DisCtlY DefCLI LockPwd DisUser
-// DisWelcome DisNewMail Captive", the probe's case 26). DISUSER refuses
-// a login, AUTOLOGIN a login over SSH, and LOCKPWD SET PASSWORD; the
-// rest are kept and shown. PWD_EXPIRED and PWD2_EXPIRED are AUTHORIZE's flags too, though
-// govax has no password expiration.
+// DisWelcome DisNewMail Captive", the probe's case 26; "Pwd_Expired
+// DisForce_Pwd_Change", Phase 153's). DISUSER refuses a login, AUTOLOGIN
+// a login over SSH, and LOCKPWD SET PASSWORD; PWD_EXPIRED,
+// DISFORCE_PWD_CHANGE, and DISPWDHIS bear on password expiration
+// (expiry.go); the rest are kept and shown.
 var FlagNames = []string{
 	"DISCTLY", "DEFCLI", "LOCKPWD", "RESTRICTED", "DISUSER", "DISWELCOME",
 	"DISNEWMAIL", "DISMAIL", "GENPWD", "PWD_EXPIRED", "PWD2_EXPIRED", "AUDIT",
@@ -221,6 +222,19 @@ var (
 	// FlagAUTOLOGIN restricts the account to automatic logins, which
 	// govax doesn't have: it may not log in over SSH with a password.
 	FlagAUTOLOGIN = flagNamed("AUTOLOGIN")
+
+	// FlagPWD_EXPIRED marks an account whose expired password the user
+	// was warned of and didn't change (DISFORCE_PWD_CHANGE's last
+	// chance): it may not log in until a new password is set.
+	FlagPWD_EXPIRED = flagNamed("PWD_EXPIRED")
+
+	// FlagDISFORCE_PWD_CHANGE has an expired password warned of at
+	// login, once, rather than changed there.
+	FlagDISFORCE_PWD_CHANGE = flagNamed("DISFORCE_PWD_CHANGE")
+
+	// FlagDISPWDHIS has SET PASSWORD take a password from the history
+	// list.
+	FlagDISPWDHIS = flagNamed("DISPWDHIS")
 )
 
 // flagNamed returns the flag called name, which must be in FlagNames.

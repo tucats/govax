@@ -73,21 +73,24 @@
      /BYTLM=n            /CLI=name           /CLITABLES=name
      /CPUTIME=delta      /DEFPRIVILEGES=(..) /DEVICE=device
      /DIOLM=n            /DIRECTORY=[dir]    /ENQLM=n
-     /FILLM=n            /FLAGS=(..)         /JTQUOTA=n
-     /LGICMD=file        /MAXACCTJOBS=n      /MAXDETACH=n
-     /MAXJOBS=n          /OWNER="name"       /[NO]PASSWORD=text
-     /PBYTLM=n           /PGFLQUOTA=n        /PRCLM=n
-     /PRIORITY=n         /PRIVILEGES=(..)    /QUEPRIO=n
+     /[NO]EXPIRATION=time                    /FILLM=n
+     /FLAGS=(..)         /JTQUOTA=n          /LGICMD=file
+     /MAXACCTJOBS=n      /MAXDETACH=n        /MAXJOBS=n
+     /OWNER="name"       /[NO]PASSWORD=text  /PBYTLM=n
+     /PGFLQUOTA=n        /PRCLM=n            /PRIORITY=n
+     /PRIVILEGES=(..)    /[NO]PWDEXPIRED     /PWDMINIMUM=n
+     /[NO]PWDLIFETIME=delta                  /QUEPRIO=n
      /SHRFILLM=n         /TQELM=n            /UIC=[group,member]
      /WSDEFAULT=n        /WSEXTENT=n         /WSQUOTA=n
 
    A UIC's numbers are octal.  /FLAGS and the privilege lists name what
    they set, and NO before a name clears it (/FLAGS=NODISUSER,
-   /PRIVILEGES=(NOALL,TMPMBX)).  Of the flags only DISUSER does anything
-   yet: it refuses a login.  govax keeps no login times, password
-   lifetimes, or expiration dates, so /ACCESS, /PRIMEDAYS,
-   /PWDLIFETIME, /PWDMINIMUM, /PWDEXPIRED, /EXPIRATION, and
-   /GENERATE_PASSWORD are not accepted.
+   /PRIVILEGES=(NOALL,TMPMBX)).  /PWDLIFETIME is how long a password
+   lasts (DEFAULT's, 90 days), /PWDMINIMUM its fewest characters, and
+   /EXPIRATION when the account stops working.  A password /PASSWORD
+   gives is pre-expired, to be changed at its first login, unless
+   /NOPWDEXPIRED goes with it.  govax keeps no login times, so /ACCESS
+   and /PRIMEDAYS are not accepted, nor is /GENERATE_PASSWORD.
 
 2 Accounts
 

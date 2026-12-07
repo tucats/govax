@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/tucats/govax/internal/authorize"
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/help"
 	"github.com/tucats/govax/internal/rms"
 )
@@ -39,6 +41,12 @@ func (c *Interpreter) Authorize(command string) error {
 		Out:          c.Out,
 		Read:         c.ReadHelpResponse,
 		WriteListing: c.writeListing,
+		Now:          env.System.Now,
+		ParseTime: func(text string) (time.Time, bool) {
+			v, ok := c.ParseTime(text)
+
+			return corevms.LocalTime(v), ok
+		},
 	}
 
 	if c.AuthorizeHelp != nil {

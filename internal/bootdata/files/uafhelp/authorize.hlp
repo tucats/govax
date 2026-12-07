@@ -102,6 +102,15 @@
 
    The most locks the process may hold.
 
+/EXPIRATION
+
+      /[NO]EXPIRATION=time
+
+   When the account expires, an absolute or combination time
+   ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on its
+   logins and its batch jobs are refused: "Your account has expired;
+   contact your system manager".  /NOEXPIRATION, the default, is never.
+
 /FILLM
 
       /FILLM=n
@@ -161,7 +170,8 @@
       /[NO]PASSWORD=text
 
    The account's password, which govax keeps only as an Argon2id hash.
-   Case doesn't matter.  /NOPASSWORD removes it.  An account with a
+   Case doesn't matter.  It is pre-expired unless /NOPWDEXPIRED goes
+   with it, and it clears the PWD_EXPIRED flag.  /NOPASSWORD removes it.  An account with a
    password can log in over SSH to a multiuser system; one without
    can't.  govax never asks for a password when it starts: whoever
    runs it may use any account.
@@ -197,6 +207,34 @@
    The privileges the account is authorized to hold.  A privilege's name
    sets it, NO and its name clears it, and ALL and NOALL set or clear
    every one; the others are left as they are.
+
+/PWDEXPIRED
+
+      /[NO]PWDEXPIRED
+
+   Whether the password is pre-expired: good for one login, at which its
+   user must choose a new one, so that only the user knows it.  A
+   password /PASSWORD gives is pre-expired unless /NOPWDEXPIRED goes
+   with it.  /NOPWDEXPIRED alone takes the mark away, and the password
+   counts from when it was set.  A password with no lifetime never
+   expires, pre-expired or not.
+
+/PWDLIFETIME
+
+      /[NO]PWDLIFETIME=delta-time
+
+   How long a password may be used before its user must choose a new
+   one, a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
+   is forever.  DEFAULT's is 90 days.  The login warns for five days
+   before the password expires.
+
+/PWDMINIMUM
+
+      /PWDMINIMUM=n
+
+   The fewest characters a password the user chooses may have, 0 to
+   255 (SET PASSWORD's longest is 32).  DEFAULT's is 6.  AUTHORIZE takes
+   a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
 
 /QUEPRIO
 
@@ -382,6 +420,15 @@
 
    The most locks the process may hold.
 
+/EXPIRATION
+
+      /[NO]EXPIRATION=time
+
+   When the account expires, an absolute or combination time
+   ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on its
+   logins and its batch jobs are refused: "Your account has expired;
+   contact your system manager".  /NOEXPIRATION, the default, is never.
+
 /FILLM
 
       /FILLM=n
@@ -441,7 +488,8 @@
       /[NO]PASSWORD=text
 
    The account's password, which govax keeps only as an Argon2id hash.
-   Case doesn't matter.  /NOPASSWORD removes it.  An account with a
+   Case doesn't matter.  It is pre-expired unless /NOPWDEXPIRED goes
+   with it, and it clears the PWD_EXPIRED flag.  /NOPASSWORD removes it.  An account with a
    password can log in over SSH to a multiuser system; one without
    can't.  govax never asks for a password when it starts: whoever
    runs it may use any account.
@@ -477,6 +525,34 @@
    The privileges the account is authorized to hold.  A privilege's name
    sets it, NO and its name clears it, and ALL and NOALL set or clear
    every one; the others are left as they are.
+
+/PWDEXPIRED
+
+      /[NO]PWDEXPIRED
+
+   Whether the password is pre-expired: good for one login, at which its
+   user must choose a new one, so that only the user knows it.  A
+   password /PASSWORD gives is pre-expired unless /NOPWDEXPIRED goes
+   with it.  /NOPWDEXPIRED alone takes the mark away, and the password
+   counts from when it was set.  A password with no lifetime never
+   expires, pre-expired or not.
+
+/PWDLIFETIME
+
+      /[NO]PWDLIFETIME=delta-time
+
+   How long a password may be used before its user must choose a new
+   one, a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
+   is forever.  DEFAULT's is 90 days.  The login warns for five days
+   before the password expires.
+
+/PWDMINIMUM
+
+      /PWDMINIMUM=n
+
+   The fewest characters a password the user chooses may have, 0 to
+   255 (SET PASSWORD's longest is 32).  DEFAULT's is 6.  AUTHORIZE takes
+   a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
 
 /QUEPRIO
 
@@ -625,6 +701,15 @@
 
    The most locks the process may hold.
 
+/EXPIRATION
+
+      /[NO]EXPIRATION=time
+
+   When the account expires, an absolute or combination time
+   ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on its
+   logins and its batch jobs are refused: "Your account has expired;
+   contact your system manager".  /NOEXPIRATION, the default, is never.
+
 /FILLM
 
       /FILLM=n
@@ -684,7 +769,8 @@
       /[NO]PASSWORD=text
 
    The account's password, which govax keeps only as an Argon2id hash.
-   Case doesn't matter.  /NOPASSWORD removes it.  An account with a
+   Case doesn't matter.  It is pre-expired unless /NOPWDEXPIRED goes
+   with it, and it clears the PWD_EXPIRED flag.  /NOPASSWORD removes it.  An account with a
    password can log in over SSH to a multiuser system; one without
    can't.  govax never asks for a password when it starts: whoever
    runs it may use any account.
@@ -720,6 +806,34 @@
    The privileges the account is authorized to hold.  A privilege's name
    sets it, NO and its name clears it, and ALL and NOALL set or clear
    every one; the others are left as they are.
+
+/PWDEXPIRED
+
+      /[NO]PWDEXPIRED
+
+   Whether the password is pre-expired: good for one login, at which its
+   user must choose a new one, so that only the user knows it.  A
+   password /PASSWORD gives is pre-expired unless /NOPWDEXPIRED goes
+   with it.  /NOPWDEXPIRED alone takes the mark away, and the password
+   counts from when it was set.  A password with no lifetime never
+   expires, pre-expired or not.
+
+/PWDLIFETIME
+
+      /[NO]PWDLIFETIME=delta-time
+
+   How long a password may be used before its user must choose a new
+   one, a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
+   is forever.  DEFAULT's is 90 days.  The login warns for five days
+   before the password expires.
+
+/PWDMINIMUM
+
+      /PWDMINIMUM=n
+
+   The fewest characters a password the user chooses may have, 0 to
+   255 (SET PASSWORD's longest is 32).  DEFAULT's is 6.  AUTHORIZE takes
+   a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
 
 /QUEPRIO
 
@@ -962,6 +1076,15 @@
 
    The most locks the process may hold.
 
+/EXPIRATION
+
+      /[NO]EXPIRATION=time
+
+   When the account expires, an absolute or combination time
+   ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on its
+   logins and its batch jobs are refused: "Your account has expired;
+   contact your system manager".  /NOEXPIRATION, the default, is never.
+
 /FILLM
 
       /FILLM=n
@@ -1021,7 +1144,8 @@
       /[NO]PASSWORD=text
 
    The account's password, which govax keeps only as an Argon2id hash.
-   Case doesn't matter.  /NOPASSWORD removes it.  An account with a
+   Case doesn't matter.  It is pre-expired unless /NOPWDEXPIRED goes
+   with it, and it clears the PWD_EXPIRED flag.  /NOPASSWORD removes it.  An account with a
    password can log in over SSH to a multiuser system; one without
    can't.  govax never asks for a password when it starts: whoever
    runs it may use any account.
@@ -1057,6 +1181,34 @@
    The privileges the account is authorized to hold.  A privilege's name
    sets it, NO and its name clears it, and ALL and NOALL set or clear
    every one; the others are left as they are.
+
+/PWDEXPIRED
+
+      /[NO]PWDEXPIRED
+
+   Whether the password is pre-expired: good for one login, at which its
+   user must choose a new one, so that only the user knows it.  A
+   password /PASSWORD gives is pre-expired unless /NOPWDEXPIRED goes
+   with it.  /NOPWDEXPIRED alone takes the mark away, and the password
+   counts from when it was set.  A password with no lifetime never
+   expires, pre-expired or not.
+
+/PWDLIFETIME
+
+      /[NO]PWDLIFETIME=delta-time
+
+   How long a password may be used before its user must choose a new
+   one, a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
+   is forever.  DEFAULT's is 90 days.  The login warns for five days
+   before the password expires.
+
+/PWDMINIMUM
+
+      /PWDMINIMUM=n
+
+   The fewest characters a password the user chooses may have, 0 to
+   255 (SET PASSWORD's longest is 32).  DEFAULT's is 6.  AUTHORIZE takes
+   a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
 
 /QUEPRIO
 

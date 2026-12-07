@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"strings"
+	"time"
 
 	"github.com/tucats/govax/internal/bootdata"
 	"github.com/tucats/govax/internal/dcl"
@@ -51,6 +52,19 @@ type Utility struct {
 	// help library (SYS$HELP:UAFHELP.HLB, or govax's own copy), prompting
 	// for more as HELP does. Without it HELP says there is no help.
 	Help func(topic string) error
+
+	// Now is the system's time, which a password's change is dated with;
+	// the host's without it.
+	Now func() time.Time
+
+	// ParseTime reads /EXPIRATION's value as DCL reads an absolute or
+	// combination time ("31-DEC-2030", "TOMORROW", "+30-"). Without it
+	// only an absolute time is read (parseAbsolute).
+	ParseTime func(text string) (time.Time, bool)
+
+	// HistoryLimits are the password history list's limits, which a new
+	// password holds the list to (uaf.DefaultHistoryLimits without them).
+	HistoryLimits uaf.HistoryLimits
 
 	grammar *dcl.Grammar
 
@@ -141,6 +155,49 @@ func (u *Utility) session() uint32 {
 	}
 
 	return ssNormal
+}
+
+// now is the time a change is dated with, to the second.
+func (u *Utility) now() time.Time {
+	t := time.Now()
+	if u.Now != nil {
+		t = u.Now()
+	}
+
+	return t.Truncate(time.Second)
+}
+
+// historyLimits are the history list's limits.
+func (u *Utility) historyLimits() uaf.HistoryLimits {
+	if u.HistoryLimits.Count == 0 {
+		return uaf.DefaultHistoryLimits
+	}
+
+	return u.HistoryLimits
+}
+
+// parseTime reads an absolute time, by ParseTime if there is one.
+func (u *Utility) parseTime(text string) (time.Time, bool) {
+	if u.ParseTime != nil {
+		return u.ParseTime(text)
+	}
+
+	return parseAbsolute(text)
+}
+
+// parseAbsolute reads "dd-mmm-yyyy[ hh:mm[:ss[.cc]]]" in the host's
+// zone, the times AUTHORIZE takes when no DCL is there to read them
+// (its tests).
+func parseAbsolute(text string) (time.Time, bool) {
+	text = strings.TrimSpace(text)
+
+	for _, layout := range []string{"2-Jan-2006 15:04:05.00", "2-Jan-2006 15:04:05", "2-Jan-2006 15:04", "2-Jan-2006"} {
+		if t, err := time.ParseInLocation(layout, text, time.Local); err == nil {
+			return t, true
+		}
+	}
+
+	return time.Time{}, false
 }
 
 // isExit reports whether line is EXIT, abbreviated or not, which ends a

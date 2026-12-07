@@ -119,7 +119,7 @@ func readProbeCases(t *testing.T, log string) []probeCase {
 var expectedProbeDifferences = map[string]string{
 	"2":   "SYSTEM's record is process 1's (Decision 3), not 7.1's new file's, and its UIC has its identifier",
 	"4":   "the same, SHOW SYSTEM/FULL",
-	"123": "govax keeps no access times, password lifetimes, or expirations: /ACCESS is IVQUAL (A.3)",
+	"123": "govax keeps no access times: /ACCESS is IVQUAL (A.3)",
 	"124": "UAFO was never added (case 123)",
 	"125": "the same: /NOACCESS is IVQUAL, and UAFO was never added",
 	"126": "UAFO was never added (case 123)",
@@ -222,18 +222,6 @@ func (l listingFiles) write(name string, lines []string) error {
 	return nil
 }
 
-// unkeptLines are report lines about what govax doesn't keep (the phase
-// doc's A.3), made the same on both sides: VMS 7.1's password minimum
-// and lifetime, which govax has none of, and the password change, which
-// VMS's ADD left pre-expired and govax gives a time.
-var unkeptLines = []struct {
-	match *regexp.Regexp
-	with  string
-}{
-	{regexp.MustCompile(`Pwdminimum: +\d+`), "Pwdminimum:  0"},
-	{regexp.MustCompile(`^Pwdlifetime: .*$`), "Pwdlifetime: (not kept)"},
-}
-
 // comparableLines is lines with unkeptLines' changes, and without UAFO's full
 // report, which VMS's case 134 has (govax never added UAFO, case 123).
 func comparableLines(lines []string) []string {
@@ -247,12 +235,7 @@ func comparableLines(lines []string) []string {
 			continue
 		}
 
-		line := lines[i]
-		for _, u := range unkeptLines {
-			line = u.match.ReplaceAllString(line, u.with)
-		}
-
-		out = append(out, line)
+		out = append(out, lines[i])
 	}
 
 	return out

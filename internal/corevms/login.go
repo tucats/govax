@@ -133,6 +133,11 @@ func (s *System) now() uint64 {
 	return vmsdef.Time(time.Now())
 }
 
+// Now is the system's time, as the authorization file keeps times (a
+// moment; see goTime): the clock VMS's own time is read from, which a
+// test, or SET TIME, may have set apart from the host's.
+func (s *System) Now() time.Time { return goTime(s.now()) }
+
 // goTime is the VMS time v as a Go time: VMS keeps local time, and the
 // file keeps a moment, so v's wall-clock reading is taken in the host's
 // zone. The zero time is VMS's 0.

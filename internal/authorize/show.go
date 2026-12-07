@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/uaf"
@@ -69,7 +70,8 @@ func matching(f *uaf.File, pattern string) []*uaf.Record {
 
 // accountReport is the report of the accounts pattern matches: brief, or
 // full with the identifiers held when full. ok is false when none match.
-func accountReport(f *uaf.File, pattern string, brief, full bool) (lines []string, ok bool) {
+// now says which accounts have expired.
+func accountReport(f *uaf.File, pattern string, brief, full bool, now time.Time) (lines []string, ok bool) {
 	found := matching(f, pattern)
 	if len(found) == 0 {
 		return nil, false
@@ -79,7 +81,7 @@ func accountReport(f *uaf.File, pattern string, brief, full bool) (lines []strin
 		lines = slices.Clone(briefHeading)
 
 		for _, r := range found {
-			lines = append(lines, briefLine(r))
+			lines = append(lines, briefLine(r, now))
 		}
 
 		return lines, true
@@ -101,7 +103,7 @@ func (u *Utility) show(r *dcl.Result) error {
 		return nil
 	}
 
-	lines, ok := accountReport(f, r.String("USERNAME"), r.Present("BRIEF"), r.Present("FULL"))
+	lines, ok := accountReport(f, r.String("USERNAME"), r.Present("BRIEF"), r.Present("FULL"), u.now())
 	if !ok {
 		u.message("BADSPC", "")
 		u.status = showNoMatch
@@ -129,7 +131,7 @@ func (u *Utility) list(r *dcl.Result) error {
 		pattern = r.String("USERNAME")
 	}
 
-	lines, _ := accountReport(f, pattern, !r.Present("FULL"), r.Present("FULL"))
+	lines, _ := accountReport(f, pattern, !r.Present("FULL"), r.Present("FULL"), u.now())
 
 	u.message("LSTMSG1", "")
 

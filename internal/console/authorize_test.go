@@ -3,6 +3,7 @@ package console
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -77,6 +78,51 @@ done
 
 	if id, ok := f.IdentifierNamed("BROWN"); !ok || id.Value != uaf.IdentifierValue(uaf.NewUIC(0o200, 2)) {
 		t.Errorf("identifier BROWN: %v", id)
+	}
+}
+
+// TestAuthorizeExpirationTimes: DCL reads /EXPIRATION's time as it reads
+// /SINCE's (dclshell's ParseTime: a day word, a combination with a
+// delta), and AUTHORIZE dates a password by the system's clock.
+func TestAuthorizeExpirationTimes(t *testing.T) {
+	t.Parallel()
+	d, c, buf := newCommandDispatcher(t)
+
+	mustDispatch(t, d, "AUTHORIZE ADD SMITH/UIC=[200,1]/PASSWORD=SECRET1/PWDLIFETIME=30-/EXPIRATION=TOMORROW")
+	mustDispatch(t, d, `AUTHORIZE ADD JONES/UIC=[200,2]/EXPIRATION="31-DEC-2030 17:00"`)
+	mustDispatch(t, d, "AUTHORIZE ADD BROWN/UIC=[200,3]/EXPIRATION=NEVER")
+
+	if got := buf.String(); !strings.Contains(got, "%CLI-W-IVVALU, invalid value syntax - see command documentation\n") {
+		t.Errorf("BROWN's /EXPIRATION=NEVER said\n%s", got)
+	}
+
+	f, err := c.RTL.System.Authorization()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	now := c.RTL.System.Now()
+	y, m, day := now.AddDate(0, 0, 1).Date()
+
+	smith, ok := f.Find("SMITH")
+	if !ok {
+		t.Fatalf("no SMITH; AUTHORIZE said\n%s", buf.String())
+	}
+
+	if want := time.Date(y, m, day, 0, 0, 0, 0, time.Local); !smith.Expiration.Equal(want) {
+		t.Errorf("SMITH expires %v, want %v", smith.Expiration, want)
+	}
+
+	if d := now.Sub(smith.PasswordChanged); d < 0 || d > time.Minute || smith.PasswordLifetime != uaf.Lifetime(30*24*time.Hour) {
+		t.Errorf("SMITH's password changed %v (now %v), lifetime %v", smith.PasswordChanged, now, smith.PasswordLifetime)
+	}
+
+	if jones, _ := f.Find("JONES"); !jones.Expiration.Equal(time.Date(2030, 12, 31, 17, 0, 0, 0, time.Local)) {
+		t.Errorf("JONES expires %v", jones.Expiration)
+	}
+
+	if _, ok := f.Find("BROWN"); ok {
+		t.Error("BROWN was added")
 	}
 }
 

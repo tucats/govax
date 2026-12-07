@@ -407,7 +407,7 @@ holds both; the second START is the run.
    2026-12-07)
 4. **AUTHORIZE** (D.2): the qualifiers, their default pre-expiry,
    PWDLESSMIN, the full report, the uaf95 oracle's fields restored; HELP
-   AUTHORIZE.
+   AUTHORIZE. (done 2026-12-07)
 5. **SET PASSWORD's rules** (D.5): the account's minimum, the history,
    the clearing of PWD_EXPIRED; the check the forced change shares.
 6. **Login** at the console and in a session (D.3): the refusals, the
@@ -440,10 +440,11 @@ expired account refused; SET PASSWORD's minimum and history.
 
 ## Where things stand
 
-The survey is done and reviewed, and the record (subtask 3) is done
-(2026-12-07). The probe (subtask 2) is run, both rounds, and recorded. Next:
-subtask 4, AUTHORIZE. Subtasks 3 to 5 don't need the probe's answers to
-start; the login's messages and order do.
+The survey is done and reviewed; the probe (subtask 2), both rounds,
+the record (subtask 3), and AUTHORIZE (subtask 4) are done (2026-12-07).
+Next: subtask 5, SET PASSWORD's rules. UAFHELP's new qualifiers'
+help already describes the logins subtasks 6 and 7 make; until then
+nothing refuses an expired password or account.
 
 ## Progress log
 
@@ -513,3 +514,32 @@ start; the login's messages and order do.
   the change; no intrusion records. `uaf` follows: `PasswordExpired`
   needs a lifetime, and `SetPassword` takes a `PasswordChange` whose
   `Remember` is false for AUTHORIZE's passwords. Subtask 2 done.
+- 2026-12-07: subtask 4, AUTHORIZE. ADD, COPY, MODIFY, and DEFAULT take
+  `/[NO]PWDLIFETIME` (NONE and 0 are none), `/PWDMINIMUM` (0 to 255),
+  `/[NO]PWDEXPIRED`, and `/[NO]EXPIRATION` (`authorize.dcl`). A bad
+  lifetime or time is `%CLI-W-IVVALU` with no segment line, and changes
+  nothing (P153Q). `/PASSWORD` pre-expires unless `/NOPWDEXPIRED` goes
+  with it, clears PWD_EXPIRED (P02), and enters no history (round 1's
+  A07; `Record.SetPasswordHash`). `/PWDEXPIRED` and `/NOPWDEXPIRED` alone
+  set the mark only, so the change's date comes back (K04). A password
+  under the minimum is taken, PWDLESSMIN ahead of MDFYMSG (P153Q); ADD
+  and COPY say it ahead of ADDMSG and COPMSG (unconfirmed: the probe
+  asked MODIFY). The pre-expired mark is kept with no password, which
+  `/NOPASSWORD` gives too: VMS 7.1's SHOW said "(pre-expired)" after
+  `/NOPASSWORD` (Phase 95's case 46); `PasswordExpired` already says no
+  password never expires. The full report's Expiration, Pwdminimum,
+  Pwdlifetime (`90 00:00`, `0 00:02`), and Pwdchange (`(pre-expired)`)
+  are the record's; a date's day is blank-padded (` 7-DEC-2026 14:14`),
+  the last logins' too. The brief report shows "Expired" for an expired
+  account; a disabled one still says "Disuser" (which wins is
+  unconfirmed). The `Utility` takes `Now` (the system's clock, now
+  `corevms.System.Now`), `ParseTime` (DCL's, so `/EXPIRATION=TOMORROW`
+  and `"+30-"` work as `/SINCE`'s do), and `HistoryLimits`. The uaf95
+  oracle compares every field now (`unkeptLines` gone); case 123's
+  reason is only `/ACCESS`. HELP: UAFHELP's qualifiers, and DCL's HELP
+  AUTHORIZE and USERS-GUIDE.md no longer say the qualifiers are refused
+  (subtask 9 finishes the documents). Tests: `authorize/expiry_test.go`
+  (P153Q's MODIFYs replayed, the report's lines, PWDLESSMIN on ADD and
+  COPY) and console's `TestAuthorizeExpirationTimes`. Round 2's log had
+  grown past its trim (the driver kept writing after `#### END`): put
+  back as committed.
