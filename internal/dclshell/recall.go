@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/rms"
@@ -147,6 +148,15 @@ func (c *Interpreter) PromptRecall() []string {
 // SetCommandRecall makes r process 1's recall buffer: the console's
 // prompt history (cmd/govax).
 func (c *Interpreter) SetCommandRecall(r CommandRecall) { c.home.recall = r }
+
+// SetSessionRecall makes r the recall buffer of env's DCL, a session's:
+// the multiuser console's operator's, whose commands are kept between
+// runs as single-user's are (cmd/govax; docs/planning/PHASE-152 - one
+// footing.md, D.3). Given before the session's DCL starts, its first
+// prompt recalls them.
+func (c *Interpreter) SetSessionRecall(env *corevms.Environment, r CommandRecall) {
+	c.cliOf(env).shell.recall = r
+}
 
 // RecordCommand stores line, a command typed at process 1's terminal and
 // just run, in process 1's recall buffer, unless it was RECALL.

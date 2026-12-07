@@ -298,6 +298,16 @@ func runMultiuser(c *console.Console, systemHome string) error {
 		return err
 	}
 
+	// The operator's commands are kept between runs, as single-user's
+	// are (docs/planning/PHASE-152 - one footing.md, D.3): the same
+	// files, chosen at the first prompt, once the session's DCL has
+	// defined its SYS$LOGIN. An SSH user's recall stays in memory, as
+	// VMS's does.
+	operatorHistory := &lazyHistory{make: func() historyStore {
+		return historyStoreFor(operator.Session, loginAccount(), historyFilePath(), settings.GetBool("vax.console.history"))
+	}}
+	c.SetSessionRecall(operator, historyRecall{newModeHistories(operatorHistory)})
+
 	// The operator's process going some other way (another user's STOP)
 	// leaves no one at the console: the system shuts down then too.
 	if err := c.RunSystem(func() bool { return sys.ShutdownRequested() || operator.Deleted }); err != nil {

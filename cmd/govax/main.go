@@ -516,7 +516,13 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 		c.Verbose = true
 
-		c.RunDriven(d, nil, func() bool { return driven.confirmEnd(c, out) })
+		// The histories, read from their files and added to as lines are
+		// read: DCL's recall buffer, and DBG>'s and ASM>'s
+		// (docs/planning/PHASE-152 - one footing.md, D.3).
+		histories := newModeHistories(consoleHistoryStore(c, login.Record.Username, in))
+		c.SetCommandRecall(historyRecall{histories})
+
+		c.RunDriven(d, promptHistories{histories}, func() bool { return driven.confirmEnd(c, out) })
 	}
 
 	// After that, if we're still running, do a console loop.
@@ -525,27 +531,9 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		// above -- see this function's own doc comment.
 		c.ApplyRunLimits()
 
-		// The host's history files, where the history is kept when the
-		// account's login directory isn't on a volume: ~/.govax at a
-		// terminal; a test's own (historyHostFile), or none, with a script.
-		historyFile := historyHostFile
-		if in == nil { // real interactive use, not a test with an injected reader
-			historyFile = historyFilePath()
-		}
-
 		// The history files are the prompt modes' own (history.go), so
-		// readline keeps its history in memory only. They are the host's,
-		// or, with vax.console.history true, on the account's volume if
-		// its login directory is on one (historyvol.go). A script keeps
-		// none, unless a test asks (historyHostFile): its files mustn't
-		// change a test's volume.
-		var store historyStore
-		if in == nil || historyHostFile != "" {
-			store = historyStoreFor(c.ContainerSession, login.Record.Username, historyFile,
-				settings.GetBool("vax.console.history"))
-		}
-
-		histories := newModeHistories(store)
+		// readline keeps its history in memory only.
+		histories := newModeHistories(consoleHistoryStore(c, login.Record.Username, in))
 
 		// What goes into readline's history is what is recorded: DCL's
 		// commands by DCL, which leaves out RECALL and adds INQUIRE's
@@ -703,6 +691,25 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	printStats(c, out, stats)
 
 	return c.CommandLineErr()
+}
+
+// consoleHistoryStore is where process 1's prompt histories are kept for
+// username (history.go): the host's files, or, with vax.console.history
+// true, the account's volume if its login directory is on one
+// (historyvol.go). The host's files are ~/.govax's in real use (in nil),
+// a test's own (historyHostFile) when it asks; a test's script otherwise
+// keeps none, so that its files never change a test's volume.
+func consoleHistoryStore(c *console.Console, username string, in io.Reader) historyStore {
+	historyFile := historyHostFile
+	if in == nil {
+		historyFile = historyFilePath()
+	}
+
+	if in != nil && historyHostFile == "" {
+		return nil
+	}
+
+	return historyStoreFor(c.ContainerSession, username, historyFile, settings.GetBool("vax.console.history"))
 }
 
 // readCommandLine reads a command line with rl. At a terminal, it is

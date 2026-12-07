@@ -293,7 +293,7 @@ change. `internal/console`'s suite uses `Dispatch` and doesn't change.
 3. **The host terminal as a driven line in single-user** (D.1, D.6).
    `hostKeyLine` at an interactive single-user console; raw mode for the
    session; the pump's keys to the driver. (done 2026-12-07)
-4. **Recall and the history files** (D.3).
+4. **Recall and the history files** (D.3). (done 2026-12-07)
 5. **Removing readline** and the code only it needed: `attentionStdin`'s
    prompt parts, `promptKeys`, `promptOutput`, `linediscipline`, the
    module's dependency. `go mod tidy`.
@@ -323,14 +323,11 @@ being typed. Then the same at a multiuser console, to compare.
 ## Where things stand
 
 Planned and reviewed 2026-12-07; the survey (subtask 1) written the
-same day. The survey reviewed the same day; subtasks 2 and 3 done. Next:
-subtask 4, recall and the history files.
+same day. The survey reviewed the same day; subtasks 2 to 4 done. Next:
+subtask 5, removing readline.
 
 Open, for the subtasks named:
 
-- **The history files** (subtask 4). The interactive console keeps none
-  since subtask 3: DCL's recall is the driver's buffer, in memory, and
-  `DBG>` and `ASM>` recall nothing (`RunDriven`'s `PromptHistory` is nil).
 - **A one-shot command at a terminal** (`govax 'RUN PROG'`) is still read
   by `attentionStdin`, the host's cooked mode: its output may go to a
   pipe, where the driver's carriage returns don't belong. Subtask 5
@@ -433,3 +430,23 @@ Open, for the subtasks named:
   file from the single-user console (the terminal lent to a host
   program and taken back), and commands at the Windows console, worked
   as expected.
+- 2026-12-07: subtask 4, recall and the history files (D.3). The
+  histories (`cmd/govax`'s `history.go`) no longer need readline: at a
+  driven single-user console they are process 1's DCL recall buffer
+  (`historyRecall`, given by `SetCommandRecall`) and `RunDriven`'s
+  `PromptHistory` for `DBG>` and `ASM>` (`promptHistories`), each prompt
+  its own file, read at first use and added to as lines are read, in
+  the host's files or, with `vax.console.history`, on the account's
+  volume, as before (`consoleHistoryStore`, shared with the readline
+  loop until subtask 5). At a multiuser system's console the operator's
+  session gets the same files for its DCL recall
+  (`Interpreter.SetSessionRecall`), the store chosen at the first prompt
+  (`lazyHistory`), since the session's SYS$LOGIN, where a volume's files
+  are, is defined only when its DCL logs in. An SSH user's recall stays
+  in memory, as VMS's does; so does the debugger's in a session, which
+  starts empty with each debug session, as before. Checked at a
+  pseudo-terminal with a scratch home: two single-user runs, the second
+  recalling the first's lines at `$`, `SYSDBG>`, and `ASM>`, with
+  RECALL/ALL numbering both runs' commands; and two `--multiuser 0` runs,
+  the operator recalling the first's. `TestHistoryRecall` and
+  `TestLazyHistory` hold the pieces.

@@ -107,21 +107,25 @@ func (h *modeHistories) load(mode string) []string {
 
 // add records line, just read at the current mode's prompt (its caller
 // adds it to readline's history), and adds it to the mode's file.
-func (h *modeHistories) add(line string) {
+func (h *modeHistories) add(line string) { h.addTo(h.current, line) }
+
+// addTo records line, just read at mode's prompt, and adds it to the
+// mode's file.
+func (h *modeHistories) addTo(mode, line string) {
 	line = strings.TrimSpace(line)
 	if line == "" {
 		return
 	}
 
-	lines := append(h.load(h.current), line)
+	lines := append(h.load(mode), line)
 	if len(lines) > historyLimit {
 		lines = lines[len(lines)-historyLimit:]
 	}
 
-	h.lines[h.current] = lines
+	h.lines[mode] = lines
 
 	if h.store != nil {
-		h.store.add(h.current, line)
+		h.store.add(mode, line)
 	}
 }
 
@@ -198,4 +202,66 @@ func (h hostHistory) add(mode, line string) {
 // replace writes mode's file anew.
 func (h hostHistory) replace(mode string, lines []string) {
 	_ = os.WriteFile(modeHistory(h.console, mode), []byte(strings.Join(lines, "\n")+"\n"), 0o600)
+}
+
+// historyRecall is a DCL session's recall buffer kept in the histories
+// (docs/planning/PHASE-152 - one footing.md, D.3): the console mode's,
+// read from its file at first use and added to as commands are typed, so
+// that the up arrow and RECALL reach commands typed in earlier runs.
+// RECALL/ERASE empties it and its file, as consoleRecall does. It is
+// process 1's at a driven single-user console, and the operator's
+// session's at a multiuser system's console.
+type historyRecall struct{ h *modeHistories }
+
+func (r historyRecall) Lines() []string { return r.h.load("") }
+
+func (r historyRecall) Add(line string) { r.h.addTo("", line) }
+
+func (r historyRecall) Erase() { r.h.erase("") }
+
+// promptHistories are the debugger's and the assembler's histories as
+// the driven console's reading loop recalls them (console.PromptHistory).
+type promptHistories struct{ h *modeHistories }
+
+func (p promptHistories) Lines(mode string) []string { return p.h.load(mode) }
+
+func (p promptHistories) Add(mode, line string) { p.h.addTo(mode, line) }
+
+// lazyHistory is a historyStore chosen at its first use, by make: for a
+// session whose login directory (SYS$LOGIN), where the store may be,
+// isn't defined until its DCL has logged it in. make may return nil, for
+// none.
+type lazyHistory struct {
+	make  func() historyStore
+	store historyStore
+	made  bool
+}
+
+// get is the store, made the first time.
+func (l *lazyHistory) get() historyStore {
+	if !l.made {
+		l.made, l.store = true, l.make()
+	}
+
+	return l.store
+}
+
+func (l *lazyHistory) load(mode string) []string {
+	if s := l.get(); s != nil {
+		return s.load(mode)
+	}
+
+	return nil
+}
+
+func (l *lazyHistory) add(mode, line string) {
+	if s := l.get(); s != nil {
+		s.add(mode, line)
+	}
+}
+
+func (l *lazyHistory) replace(mode string, lines []string) {
+	if s := l.get(); s != nil {
+		s.replace(mode, lines)
+	}
 }
