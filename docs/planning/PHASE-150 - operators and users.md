@@ -1,7 +1,7 @@
 # Phase 150 — Multiuser: operators and users
 
-**Status:** planned 2026-12-05. The survey (subtask 1) was written
-2026-12-06; the author's review is next.
+**Status:** planned 2026-12-05. The survey (subtask 1) done and
+reviewed 2026-12-06; the probe (subtask 2) is next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -394,7 +394,9 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
      keeps no operator log file (out of scope).
    - On a headless system, where there is no `OPA0:`, OPCOM's messages
      for the console go to standard output, the listener's log
-     (govax's choice; question 5).
+     (govax's choice; agreed on review, question 5). govax's own
+     operator commands stay the console's (Phase 146, Decision 8), so a
+     headless system still has no one to give them.
 
 8. **REQUEST** (A.3, A.8). New, so that REPLY/TO, /PENDING, and /ABORT
    have a requester at DCL level: `/TO` (CENTRAL by default) and
@@ -410,7 +412,8 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
    counts it (usr144: 1 with SYSTEM alone). So that a fresh system
    still admits `maxusers` users besides the console, the default
    limit becomes `maxusers` + 1, and `F$GETSYI("IJOBLIM")` reports 9
-   instead of 8 (question 2). A login is refused with
+   instead of 8 (agreed on review, question 2: match VMS wherever there
+   is no clear reason to differ). A login is refused with
    LOGIN-F-LOGDISABL when the limit is 0 and LOGIN-F-EXQUOTA when the
    count has reached it, unless the account has OPER among its
    authorized privileges (the manual; whether VMS checks authorized or
@@ -442,8 +445,9 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
     being typed is redisplayed after it. The process described is the
     one the terminal is attached to (`Terminal.Attached`). It works at
     every driven terminal whose DCL has SET CONTROL=T, the multiuser
-    console's included (`noteSessionControlT` no longer skips it). Single
-    user: question 3.
+    console's included (`noteSessionControlT` no longer skips it). In
+    single-user govax Ctrl/T does nothing (question 3): the console's
+    prompt is readline's, and USERS-GUIDE.md says so.
 
 12. **Notices as broadcasts** (requirement 7; A.4).
 
@@ -464,7 +468,8 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
     event's name unconfirmed. Logins, logouts, and failed passwords
     aren't shown at the console, as VMS shows them only when its audit
     alarms are set for them (govax has no SET AUDIT). A headless system
-    logs all of them to standard output as now. (Question 4.)
+    logs all of them to standard output as now. (Question 4: only
+    alarm-style messages at the console, agreed on review.)
 
 14. **Single-user govax** (Tests). `$BRKTHRU` still writes to the console
     as today, and every command of this phase works there with the one
@@ -513,12 +518,27 @@ a rule that VMS has no counterpart for. "The probe" is subtask 2's.
 6. **SHOW USERS/PAGE** (Phase 144 left it here). It is a screen pager
    with no other use; out of scope?
 
+## The review (2026-12-06)
+
+The author's answers:
+
+1. **The probe first**: agreed; it is subtask 2.
+2. **IJOBLIM**: count the console's login and raise the default limit to
+   `maxusers` + 1 (D.9). As a rule for the phase: where govax differs
+   from VMS with no clear reason to, it matches VMS.
+3. **Ctrl/T in single-user govax**: it does nothing there, and the
+   documents say so (D.11).
+4. **The listener's events**: only alarm-style messages at the console
+   (D.13).
+5. **A headless system**: agreed (D.7).
+6. **SHOW USERS/PAGE**: out of scope.
+
 ## Subtasks
 
 1. **Survey.** Read `operator.go`, the Phase 94 probes of `$BRKTHRU`,
    and what Phases 143 to 145 left. Settle the open questions. Rewrite
    the requirements as decisions. The author reviews the result.
-   (Written 2026-12-06; review pending.)
+   (done 2026-12-06)
 2. **Probe**, by one user at the console (the author's simh VAX permits
    one login; Phase 141, "Probes"), byte for byte with tt143's
    `ttprobe.py`. Its cases are listed below. A README and the log in
@@ -623,12 +643,14 @@ it.
 - An operator log file (`OPERATOR.LOG`).
 - Broadcast mailboxes (BRDCSTMBX) and `$BRKTHRU`'s screen formatting
   (D.4).
-- SHOW USERS/PAGE, unless the review keeps it (question 6).
+- SHOW USERS/PAGE (the review, question 6).
+- Ctrl/T in single-user govax (the review, question 3).
 
 ## Where things stand
 
-The survey is written (2026-12-06). Next: the author's review of Part B
-and the six questions, then the probe (subtask 2).
+The survey is done and reviewed (2026-12-06). Next: the probe (subtask
+2): its procedures and README in `testdata/opr150/`, for the author to
+run on the simh VAX behind tt143's `ttprobe.py`.
 
 ## Progress log
 
@@ -653,3 +675,7 @@ and the six questions, then the probe (subtask 2).
   REQUEST (so that REPLY/TO has a DCL requester), SPAWN/NOTIFY, SHOW
   BROADCAST, and the listener's events from Phase 147. The probe moved
   from subtask 9 to subtask 2 (question 1).
+- **2026-12-06** — The author's review ("The review (2026-12-06)"): all
+  six proposals agreed, question 2 decided for VMS's count, with the rule
+  that govax matches VMS wherever it differs with no clear reason to.
+  Subtask 1 done.
