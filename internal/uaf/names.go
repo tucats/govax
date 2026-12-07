@@ -199,9 +199,9 @@ type Flags uint32
 // FlagNames are the flags by bit, as $GETUAI's UAI$_FLAGS numbers them
 // (the System Services Reference Manual's $GETUAI entry). SHOW lists the
 // set ones in this order (VMS 7.1's "DisCtlY DefCLI LockPwd DisUser
-// DisWelcome DisNewMail Captive", the probe's case 26). Only DISUSER
-// does anything in govax yet (it refuses a login); the rest are kept and
-// shown. PWD_EXPIRED and PWD2_EXPIRED are AUTHORIZE's flags too, though
+// DisWelcome DisNewMail Captive", the probe's case 26). DISUSER refuses
+// a login, AUTOLOGIN a login over SSH, and LOCKPWD SET PASSWORD; the
+// rest are kept and shown. PWD_EXPIRED and PWD2_EXPIRED are AUTHORIZE's flags too, though
 // govax has no password expiration.
 var FlagNames = []string{
 	"DISCTLY", "DEFCLI", "LOCKPWD", "RESTRICTED", "DISUSER", "DISWELCOME",
@@ -213,6 +213,10 @@ var FlagNames = []string{
 // The flags govax looks at.
 var (
 	FlagDISUSER = flagNamed("DISUSER")
+
+	// FlagLOCKPWD keeps the account's user from changing its password
+	// with SET PASSWORD.
+	FlagLOCKPWD = flagNamed("LOCKPWD")
 
 	// FlagAUTOLOGIN restricts the account to automatic logins, which
 	// govax doesn't have: it may not log in over SSH with a password.

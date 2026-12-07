@@ -316,7 +316,8 @@ host is doing.
    programs in `testdata/mu151/milestone/`. (done 2026-12-07)
 3. **The milestone over SSH** on the loopback, with `-race`. (done
    2026-12-07)
-4. **SET PASSWORD** (Requirement 2), with HELP SET PASSWORD.
+4. **SET PASSWORD** (Requirement 2), with HELP SET PASSWORD. (done
+   2026-12-07)
 5. **The probe**, `testdata/mu151`, written for the author to run on the
    simh VAX.
 6. **The probe's oracle** and DEVIATIONS.md's updates from it.
@@ -390,7 +391,7 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 3 are done (2026-12-07). Next: subtask 4, SET PASSWORD.
+Subtasks 1 to 4 are done (2026-12-07). Next: subtask 5, the probe.
 
 ## Progress log
 
@@ -474,3 +475,30 @@ Subtasks 1 to 3 are done (2026-12-07). Next: subtask 4, SET PASSWORD.
   five runs under `-race` (about 7 seconds each, 1 second without), and
   the virtual-line test ten runs; sshline's tests pass with `-race`, and
   multitest's in both modes. Nothing in govax needed a change.
+- **2026-12-07** — Subtask 4: SET PASSWORD
+  (`internal/dclshell/setpassword.go`), from the DCL Dictionary. It asks
+  for the old password, the new one, and the new one again ("Old
+  password:", "New password:", "Verification:"), none of them echoed or
+  kept for recall, and writes the new password's hash to the
+  authorization file. At a session's terminal the read is a no-echo
+  read with an empty recall list (`TerminalReadOptions.NoEcho`, new);
+  at process 1's console, the host terminal's echo is turned off as
+  INQUIRE's /NOECHO does. Refusals, each leaving the password as it
+  was: a wrong old password (`%SET-E-PWDNOTVAL`, at once, before the new
+  one is asked for), the two new ones differing (`PWDNOTVER`), a
+  character other than a letter, digit, `$`, or `_` (`PWDSYNTAX`), a
+  length outside 6 to 32 (`%SYSTEM-F-INVPWDLEN`), the old password again
+  (`PWDNOTDIF`), an account with the LOCKPWD flag (`PWDLOCKED`, new in
+  `uaf`'s flags), and a batch job (`%SET-F-NOTTERM`). An account with no
+  password takes an empty old one, which is how SYSTEM gets its first.
+  Blanks typed in a password are dropped, as the Dictionary says, now in
+  logins too (`uaf.normalPassword` had trimmed only the ends). Tests:
+  multitest's `TestSetPassword` (three users at once: each refusal, a
+  change, a first password, a locked one; no password in a transcript;
+  Up recalls the command before) and `TestSetPasswordBatch`, and the
+  console's `TestSetPasswordProcessOne`. HELP SET PASSWORD and
+  USERS-GUIDE.md's entry are written. The choices no manual
+  settles are listed in DEVIATIONS.md for the probe to check.
+  Also: corevms's `TestNoUncheckedHostAccess` now names
+  `multitest/milestone.go`'s `SetUpMilestone`, test support that copies
+  the milestone's programs in, which subtask 2's commit left out.

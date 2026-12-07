@@ -247,6 +247,12 @@ type TerminalReadOptions struct {
 	// after the prompt, and what is typed is added to its end (govax's
 	// choice: the host's driver can't edit text it didn't read).
 	Initial string
+
+	// NoEcho reads without echoing what is typed, as IO$M_NOECHO does:
+	// a password (SET PASSWORD). On a driven terminal the line isn't
+	// kept for the terminal's own recall either. A terminal the host
+	// edits echoes as the host's driver does.
+	NoEcho bool
 }
 
 // readPermanentLine is ReadInputLine for name, SYS$INPUT or SYS$COMMAND,
@@ -275,7 +281,10 @@ func (env *Environment) readPermanentLine(name, prompt string, maxLen int, opts 
 func (env *Environment) readTerminalInput(prompt string, maxLen int, opts TerminalReadOptions) (line string, ok bool, err error) {
 	driven := env.terminal != nil && env.terminal.drv != nil
 
-	spec := readSpec{prompt: prompt, maxLen: maxLen, recall: opts.Recall, ownRecall: opts.Recall != nil, initial: opts.Initial}
+	spec := readSpec{
+		prompt: prompt, maxLen: maxLen, recall: opts.Recall, ownRecall: opts.Recall != nil,
+		initial: opts.Initial, noEcho: opts.NoEcho,
+	}
 	if !driven {
 		spec.prompt, spec.initial = prompt+opts.Initial, ""
 	}

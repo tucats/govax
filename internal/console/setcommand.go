@@ -42,6 +42,10 @@ func (d *Dispatcher) bindSetCommands() {
 
 	g.Bind("SET_QUANTUM", func(r *dcl.Result) error { return c.SetQuantum(int(r.Int("COUNT"))) })
 
+	// SET PASSWORD (docs/planning/PHASE-151 - multiuser close-out.md,
+	// subtask 4): the user's own password (dclshell's setpassword.go).
+	g.Bind("SET_PASSWORD", func(*dcl.Result) error { return c.SetPassword() })
+
 	// SET DEFAULT (docs/planning/PHASE-23.md, subtask 3) establishes the
 	// operator's default device and directory for DIRECTORY, DELETE,
 	// PURGE, COPY, and TYPE; Session.SetDefault checks its syntax.

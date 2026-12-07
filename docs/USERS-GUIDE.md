@@ -4787,6 +4787,43 @@ limit is 0, every login is refused with `%LOGIN-F-LOGDISABL`. An
 account that is authorized the OPER privilege can log in past the
 limit. The users who are logged in already are not affected.
 
+#### SET PASSWORD
+
+```text
+SET PASSWORD
+```
+
+`SET PASSWORD` changes the password of the account you are logged in
+to. It asks for your old password and then for the new one twice. It
+does not show what you type at these prompts, and the Up arrow does not
+recall it:
+
+```text
+$ SET PASSWORD
+Old password:
+New password:
+Verification:
+$
+```
+
+An account that has no password, such as SYSTEM's on a new system,
+takes an empty old password: press Return at the first prompt. Ctrl/Z
+at any prompt leaves the password unchanged.
+
+A password has 6 to 32 characters: letters, digits, dollar signs, and
+underscores. Case does not matter, and govax drops any blanks that you
+type in it. The new password must be different from the old one. When
+the password is changed, the command displays nothing. Otherwise it
+leaves the password unchanged and displays why: for example,
+`%SET-E-PWDNOTVAL` for a wrong old password, which it rejects before it
+asks for the new one, `%SET-E-PWDNOTVER` when the two new passwords
+differ, and `%SYSTEM-F-INVPWDLEN` for a password that is too short or
+too long. An account that has the LOCKPWD flag cannot change its
+password (`%SET-E-PWDLOCKED`); its administrator changes it with
+AUTHORIZE's `MODIFY/PASSWORD`. A batch job cannot use the command
+(`%SET-F-NOTTERM`). `HELP SET PASSWORD` lists every message. VMS's
+`/GENERATE`, `/SECONDARY`, and `/SYSTEM` qualifiers are not provided.
+
 #### SET PROCESS
 
 ```text

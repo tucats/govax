@@ -651,6 +651,57 @@
 
      SET [NO]ON
 
+2 PASSWORD
+
+   Changes the password of the account you are logged in to.  It is
+   typed at your terminal, so a batch job can't use it.
+
+   Format
+
+     SET PASSWORD
+
+   SET PASSWORD asks for your old password, then the new one twice:
+
+     Old password:
+     New password:
+     Verification:
+
+   Nothing you type at these prompts is shown, and none of it is kept
+   for the Up arrow to recall.  An account with no password (SYSTEM's,
+   until it is given one) takes an empty old password: press Return.
+   Ctrl/Z at any prompt leaves the password as it was.
+
+   A password is 6 to 32 letters, digits, dollar signs ($), and
+   underscores (_).  Case doesn't matter, and blanks typed in it are
+   dropped: "my pass 1" is MYPASS1.  The new password must differ from
+   the old one.  When it is changed, nothing is shown; otherwise the
+   password stays as it was, and SET PASSWORD shows why:
+
+     %SET-E-PWDNOTVAL, old password validation error - password unchanged
+     %SET-E-PWDNOTVER, new password verification error - password unchanged
+     %SET-E-PWDSYNTAX, illegal password syntax
+     %SYSTEM-F-INVPWDLEN, password length must be between 6 and 32 characters
+     %SYSTEM-F-PWDNOTDIF, new password must be different from current password
+     %SET-E-PWDLOCKED, password was locked to prevent change
+
+   A wrong old password is refused at once, before the new one is asked
+   for.  An account whose authorization record has the LOCKPWD flag
+   (AUTHORIZE's MODIFY/FLAGS=LOCKPWD) can't change its password; its
+   administrator changes it with AUTHORIZE's MODIFY/PASSWORD.  VMS's
+   /GENERATE, /SECONDARY, and /SYSTEM are not provided.
+
+3 Examples
+
+   1.$ SET PASSWORD
+     Old password:
+     New password:
+     Verification:
+     $
+
+     Changes the password.  At the console of a new system, SYSTEM gives
+     itself its first password this way, answering the first prompt
+     with Return.
+
 2 PREFIX
 
    Puts a prefix before each verified command line (see SET VERIFY),

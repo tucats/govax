@@ -1,0 +1,56 @@
+package console
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/uaf"
+)
+
+// TestSetPasswordProcessOne is SET PASSWORD typed at process 1's console
+// (docs/planning/PHASE-151 - multiuser close-out.md, subtask 4): SYSTEM,
+// with no password yet, gives itself one, as the administrator's first
+// step does, and then a second SET PASSWORD with the wrong old password
+// is refused. The multiuser cases are internal/multitest's
+// TestSetPassword.
+func TestSetPasswordProcessOne(t *testing.T) {
+	t.Parallel()
+	c, d, buf := addUserConsole(t)
+
+	c.In = strings.NewReader(strings.Join([]string{
+		"",           // no old password
+		"First Pw 1", // the new one, blanks dropped
+		"firstpw1",   // again
+		"wrong1",     // the second SET PASSWORD's old password
+	}, "\n") + "\n")
+
+	buf.Reset()
+
+	for _, line := range []string{"SET PASSWORD", "SET PASSWORD"} {
+		if err := d.Dispatch(line); err != nil {
+			buf.WriteString("%" + err.Error() + "\n")
+		}
+	}
+
+	out := buf.String()
+	want := "Old password: New password: Verification: Old password: " +
+		"%SET-E-PWDNOTVAL, old password validation error - password unchanged\n"
+
+	if out != want {
+		t.Errorf("SET PASSWORD's output:\n%q\nwant\n%q", out, want)
+	}
+
+	f, err := c.RTL.System.Authorization()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rec, ok := f.Find("SYSTEM")
+	if !ok {
+		t.Fatal("no SYSTEM")
+	}
+
+	if ok, err := uaf.CheckPassword(rec.Password, "FIRSTPW1"); !ok || err != nil {
+		t.Errorf("SYSTEM's password: %v, %v", ok, err)
+	}
+}

@@ -2300,6 +2300,9 @@ grammar console
         ! the terminal shows.
         keyword     broadcast           /syntax=set_broadcast/nonegatable/value
         keyword     logins              /syntax=set_logins/nonegatable
+        ! PASSWORD (docs/planning/PHASE-151 - multiuser close-out.md,
+        ! subtask 4): the user's own password, asked for at the terminal.
+        keyword     password            /syntax=set_password/nonegatable
 
 
     verb set
@@ -2586,6 +2589,10 @@ grammar console
                     /type=$any/list
 
     syntax set_verbose
+
+    ! SET PASSWORD: no parameters or qualifiers; /GENERATE, /SECONDARY,
+    ! and /SYSTEM are not provided.
+    syntax set_password
 
     ! SET ON and SET NOON: whether a command procedure acts on its
     ! commands' statuses (docs/PHASE-50, subtask 10).

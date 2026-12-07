@@ -184,6 +184,7 @@ var hostAccessReasons = map[string]string{
 	"hostpty/pty_linux.go:Open":                    "a pseudo-terminal's master, /dev/ptmx",
 
 	// Test support, which nothing in a govax build imports.
-	"testproc/testproc.go:Isolate": "tests only: runs the test binary again as a child process",
-	"testproc/testproc.go:Shared":  "tests only: a result shared by a go test run's processes",
+	"testproc/testproc.go:Isolate":                 "tests only: runs the test binary again as a child process",
+	"testproc/testproc.go:Shared":                  "tests only: a result shared by a go test run's processes",
+	"multitest/milestone.go:System.SetUpMilestone": "tests only: the milestone's programs, from testdata/mu151/milestone",
 }

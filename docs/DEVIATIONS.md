@@ -3008,4 +3008,14 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     of another user's image. Now the wake-up asks the engine to reschedule, as an I/O
     completion's does, and a session's DCL at an interactive terminal's command level 0 goes
     straight to its next read, as VMS's does: the command comes back within a burst.
+  - **SET PASSWORD's unconfirmed choices** (`internal/dclshell/setpassword.go`, subtask 4),
+    each made from the DCL Dictionary and the message manuals alone, to be checked by the
+    probe mu151: the old password is checked as soon as it is typed, before the new one is
+    asked for; the minimum length is 6, VMS's default PWDMINIMUM, which govax's accounts
+    don't record per account; a password's blanks are dropped (the Dictionary's rule), now in
+    every login as well (`uaf.normalPassword`); the messages from CLI's facility show as
+    SET-, and those from the system services' (INVPWDLEN, PWDNOTDIF) as SYSTEM-; a batch job
+    gets `%SET-F-NOTTERM`; success sets $STATUS to govax's usual `%X00030001`; there is no
+    password dictionary, history, or expiry; and `/GENERATE`, `/SECONDARY`, and `/SYSTEM` are
+    not provided. Open.
 - **Status**: open.

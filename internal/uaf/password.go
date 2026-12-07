@@ -46,7 +46,7 @@ var ErrBadHash = errors.New("the stored password hash is not an Argon2id PHC str
 // HashPassword returns password's hash, as a Record's Password field
 // keeps it. VMS's passwords aren't case-sensitive (AUTHORIZE and LOGINOUT
 // uppercase them), so neither are govax's: the hash is of the uppercased
-// password, with blanks around it removed.
+// password, with its blanks removed (normalPassword).
 func HashPassword(password string) (string, error) {
 	salt := make([]byte, saltLength)
 	if _, err := rand.Read(salt); err != nil {
@@ -100,8 +100,9 @@ func CheckPassword(hash, password string) (bool, error) {
 	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }
 
-// normalPassword is the password as it's hashed: uppercased, without
-// blanks around it.
+// normalPassword is the password as it's hashed: uppercased, with every
+// blank taken out. The DCL Dictionary's SET PASSWORD says that VMS ignores
+// blanks typed in a password ("MY PASSWORD" is MYPASSWORD).
 func normalPassword(password string) string {
-	return strings.ToUpper(strings.TrimSpace(password))
+	return strings.ToUpper(strings.Join(strings.Fields(password), ""))
 }
