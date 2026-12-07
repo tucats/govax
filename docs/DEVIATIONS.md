@@ -3008,14 +3008,19 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     of another user's image. Now the wake-up asks the engine to reschedule, as an I/O
     completion's does, and a session's DCL at an interactive terminal's command level 0 goes
     straight to its next read, as VMS's does: the command comes back within a burst.
-  - **SET PASSWORD's unconfirmed choices** (`internal/dclshell/setpassword.go`, subtask 4),
-    each made from the DCL Dictionary and the message manuals alone, to be checked by the
-    probe mu151: the old password is checked as soon as it is typed, before the new one is
-    asked for; the minimum length is 6, VMS's default PWDMINIMUM, which govax's accounts
-    don't record per account; a password's blanks are dropped (the Dictionary's rule), now in
-    every login as well (`uaf.normalPassword`); the messages from CLI's facility show as
-    SET-, and those from the system services' (INVPWDLEN, PWDNOTDIF) as SYSTEM-; a batch job
-    gets `%SET-F-NOTTERM`; success sets $STATUS to govax's usual `%X00030001`; there is no
-    password dictionary, history, or expiry; and `/GENERATE`, `/SECONDARY`, and `/SYSTEM` are
-    not provided. Open.
+  - **SET PASSWORD** (`internal/dclshell/setpassword.go`, subtasks 4 and 6a). The probe
+    `mu151` settled most of its rules (VMS V7.1): all three passwords are asked for before any
+    is checked; a verification that differs is `%SET-I-PWDNOTVER` and asked for again; the
+    length is checked before the old password; the refusals are SET's fatal errors ending
+    "; password not changed"; Up ends a prompt as Return does; Ctrl/Z leaves quietly; a batch
+    job's data lines are its passwords, and with none it does nothing. *(Resolved in subtask
+    6a.)* Still govax's choices: where the characters' check (`PWDSYNTAX`) and the "not
+    different" check (`PWDNOTDIF`) come, and their messages' text, made like the ones seen;
+    `PWDLOCKED`'s severity and text; the minimum 8 for every account, which VMS showed for
+    SYSTEM's (govax's accounts don't record a minimum); the condition values, since no status
+    was seen; no time limit on the reads, where VMS's verification read timed out
+    (`%RMS-F-TMO`, after an unmeasured time); a password's blanks dropped, in logins too
+    (`uaf.normalPassword`); no password dictionary, history, or expiry; no `/GENERATE`,
+    `/SECONDARY`, or `/SYSTEM`. Up and Down end any read that doesn't echo, a `$QIO` one too
+    (`ttline`), as SET PASSWORD's did: unconfirmed for a program's read. Open.
 - **Status**: open.

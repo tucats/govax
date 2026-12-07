@@ -653,8 +653,7 @@
 
 2 PASSWORD
 
-   Changes the password of the account you are logged in to.  It is
-   typed at your terminal, so a batch job can't use it.
+   Changes the password of the account you are logged in to.
 
    Format
 
@@ -667,27 +666,35 @@
      Verification:
 
    Nothing you type at these prompts is shown, and none of it is kept
-   for the Up arrow to recall.  An account with no password (SYSTEM's,
-   until it is given one) takes an empty old password: press Return.
-   Ctrl/Z at any prompt leaves the password as it was.
+   for the Up arrow to recall; Up at a prompt ends it, as Return does.
+   An account with no password (SYSTEM's, until it is given one) takes
+   an empty old password: press Return. Ctrl/Z at any prompt leaves the
+   password as it was. If the verification differs from the new
+   password, SET PASSWORD says so and asks for the verification again:
 
-   A password is 6 to 32 letters, digits, dollar signs ($), and
+     %SET-I-PWDNOTVER, new password verification error; please try again
+
+   A password is 8 to 32 letters, digits, dollar signs ($), and
    underscores (_).  Case doesn't matter, and blanks typed in it are
    dropped: "my pass 1" is MYPASS1.  The new password must differ from
-   the old one.  When it is changed, nothing is shown; otherwise the
-   password stays as it was, and SET PASSWORD shows why:
+   the old one.  All three are asked for before any is checked: the new
+   password first, then the old one.  When the password is changed,
+   nothing is shown; otherwise it stays as it was, and SET PASSWORD
+   shows why:
 
-     %SET-E-PWDNOTVAL, old password validation error - password unchanged
-     %SET-E-PWDNOTVER, new password verification error - password unchanged
-     %SET-E-PWDSYNTAX, illegal password syntax
-     %SYSTEM-F-INVPWDLEN, password length must be between 6 and 32 characters
-     %SYSTEM-F-PWDNOTDIF, new password must be different from current password
-     %SET-E-PWDLOCKED, password was locked to prevent change
+     %SET-F-INVPWDLEN, password length must be between 8 and 32 characters; password not changed
+     %SET-F-PWDSYNTAX, illegal password syntax; password not changed
+     %SET-F-PWDNOTVAL, old password validation error; password not changed
+     %SET-F-PWDNOTDIF, new password must be different from current password; password not changed
+     %SET-F-PWDLOCKED, password was locked to prevent change
 
-   A wrong old password is refused at once, before the new one is asked
-   for.  An account whose authorization record has the LOCKPWD flag
+   An account whose authorization record has the LOCKPWD flag
    (AUTHORIZE's MODIFY/FLAGS=LOCKPWD) can't change its password; its
-   administrator changes it with AUTHORIZE's MODIFY/PASSWORD.  VMS's
+   administrator changes it with AUTHORIZE's MODIFY/PASSWORD.
+
+   In a batch job, which has no terminal, SET PASSWORD reads the three
+   passwords from the lines that follow it in the procedure (lines that
+   don't begin with "$"); with none there, it does nothing.  VMS's
    /GENERATE, /SECONDARY, and /SYSTEM are not provided.
 
 3 Examples

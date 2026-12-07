@@ -11,8 +11,8 @@ import (
 // (docs/planning/PHASE-151 - multiuser close-out.md, subtask 4): SYSTEM,
 // with no password yet, gives itself one, as the administrator's first
 // step does, and then a second SET PASSWORD with the wrong old password
-// is refused. The multiuser cases are internal/multitest's
-// TestSetPassword.
+// is refused, after all three passwords are asked for. The multiuser
+// cases are internal/multitest's TestSetPassword.
 func TestSetPasswordProcessOne(t *testing.T) {
 	t.Parallel()
 	c, d, buf := addUserConsole(t)
@@ -21,7 +21,9 @@ func TestSetPasswordProcessOne(t *testing.T) {
 		"",           // no old password
 		"First Pw 1", // the new one, blanks dropped
 		"firstpw1",   // again
-		"wrong1",     // the second SET PASSWORD's old password
+		"wrongpw1",   // the second SET PASSWORD's old password
+		"anypass1",   // its new one
+		"anypass1",   // again
 	}, "\n") + "\n")
 
 	// The host terminal's echo, as cmd/govax's: off for each password,
@@ -45,15 +47,16 @@ func TestSetPasswordProcessOne(t *testing.T) {
 	}
 
 	out := buf.String()
-	want := "Old password: New password: Verification: Old password: " +
-		"%SET-E-PWDNOTVAL, old password validation error - password unchanged\n"
+	want := "Old password: New password: Verification: " +
+		"Old password: New password: Verification: " +
+		"%SET-F-PWDNOTVAL, old password validation error; password not changed\n"
 
 	if out != want {
 		t.Errorf("SET PASSWORD's output:\n%q\nwant\n%q", out, want)
 	}
 
-	if offs != 4 {
-		t.Errorf("the echo was turned off %d times, not 4", offs)
+	if offs != 6 {
+		t.Errorf("the echo was turned off %d times, not 6", offs)
 	}
 
 	f, err := c.RTL.System.Authorization()

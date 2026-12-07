@@ -495,6 +495,15 @@ func (e *Editor) sequence(seq []byte) {
 		}
 	}
 
+	// Up and Down end a read that doesn't echo, as Return does: VMS's
+	// SET PASSWORD went on to its next prompt at Up (testdata/mu151's
+	// case P06). Nothing is recalled into a line no one can see.
+	if known && e.p.NoEcho && (body == seqUp || body == seqDown) {
+		e.finish(seq, Terminated)
+
+		return
+	}
+
 	if known && e.editing {
 		switch body {
 		case seqUp:

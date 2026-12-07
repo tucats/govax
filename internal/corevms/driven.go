@@ -560,11 +560,13 @@ func (d *drivenState) params(spec readSpec) ttline.Params {
 		maxLen--
 	}
 
+	// A read that doesn't echo recalls nothing of its own: the last line
+	// may be a command, not to be put into a password unseen.
 	recall := spec.recall
 	if !spec.ownRecall {
 		recall = nil
 
-		if d.last != "" {
+		if d.last != "" && !spec.noEcho {
 			recall = []string{d.last}
 		}
 	}

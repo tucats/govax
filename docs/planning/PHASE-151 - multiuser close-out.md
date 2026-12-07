@@ -320,7 +320,22 @@ host is doing.
    2026-12-07)
 5. **The probe**, `testdata/mu151`, written for the author to run on the
    simh VAX. (done 2026-12-07)
-6. **The probe's oracle** and DEVIATIONS.md's updates from it.
+6. **The probe's oracle** and DEVIATIONS.md's updates from it. The run
+   ("The probe's run") asks for these fixes, each a step:
+   - 6a. SET PASSWORD in VMS's order, with its messages; Up ends its
+     read; a batch job's data lines. (done 2026-12-07)
+   - 6b. The line editor and DCL's recall: `CSI nnn D` from 8 columns,
+     Up past the oldest command, Ctrl/Y at the left margin; and
+     `F$GETJPI`'s TERMINAL in a subprocess.
+   - 6c. Idle terminal units: `$QIO` and RMS's OPEN of one; RENAME of a
+     terminal.
+   - 6d. The debugger: its commands from the terminal in a procedure,
+     Ctrl/C during GO, CALL's value returned.
+   - 6e. The operator and the terminal: REPLY to NLA0:, REPLY/TO with no
+     such request, REPLY/DISABLE without SECURITY, /URGENT with
+     /SHUTDOWN; SET TERMINAL/PERMANENT.
+   - 6f. The oracle test, replaying the log's keys at a multiuser
+     console; DEVIATIONS.md.
 7. **Load measurements** (D.4) and PERFORMANCE.md's study.
 8. **One footing for both modes**: the cost, the author's decision, and
    its record here and in PLAN.md.
@@ -363,6 +378,59 @@ The author agreed to every proposed answer:
 4. **The load targets**: a median of 100 ms and a worst case of 250 ms
    for a short command, eight users, four computing.
 5. **Phase 150's hands-on checks**: folded into this phase's (below).
+
+## The probe's run (2026-12-07)
+
+The author ran `mu151` on the simh VAX (VMS V7.1) on 2026-12-07; the
+log is `testdata/mu151/vax/mu151.raw`. Every case ran. Four stopped
+and were continued by hand: P04 (VMS asked for the verification again,
+below), and T04, T05, and T06, whose waits were the script's mistakes
+(T04's left the terminal at width 40 for the rest of the run, which
+wraps the log's lines there; T05's and T06's missed the carriage return
+VMS writes before an output line). One mistake runs through the whole
+log: the `STATUS` lines used `F$FAO("!XL", $STATUS)`, which formats
+`$STATUS`'s string's address, so no case shows a status (opr150's log
+has the same lines, its A.11).
+
+What the run settled, case by case. "Fix" means govax is to do as VMS
+did (the author's rule, VMS's behavior by default); "confirmed" that
+govax already did; "kept" that govax keeps its own rule, with the
+reason.
+
+| Case | What VMS did | govax |
+| ---- | ------------ | ----- |
+| P01–P04 | SET PASSWORD asks for all three passwords before it checks any. A verification that differs is `%SET-I-PWDNOTVER, new password verification error; please try again`, and "Verification:" is asked again. Then the new password's length, before the old password: `%SET-F-INVPWDLEN, password length must be between 8 and 32 characters; password not changed` (P02, and P03's 7 characters). Last the old password: `%SET-F-PWDNOTVAL, old password validation error; password not changed`. The verification asked again timed out after a while, `%RMS-F-TMO, timeout period expired`. | Fix (asked and checked in VMS's order, the messages' text and severity, the minimum 8). Unconfirmed: where the syntax and "not different" checks come, their text (by the pattern, `...; password not changed`), the read's time limit. |
+| P05 | Ctrl/Z at "Old password:": a new line, and DCL's prompt; no message, no Exit. | Confirmed. |
+| P06 | Up at "Old password:" ends the read, as Return does: "New password:" is asked. | Fix. |
+| P07 | In a batch job SET PASSWORD reads the job's data lines as the passwords (PWDNOTVAL for the wrong ones). With no data lines it says nothing. | Fix (govax refused it, `%SET-F-NOTTERM`). |
+| T01 | `$QIO` to TTA1:, a unit with no one at it: the write completes (SS$_NORMAL, 25 bytes), the timed read times out (SS$_TIMEOUT). | Fix (govax: SS$_DEVOFFLINE). |
+| T02 | OPEN/WRITE of TTA2:, another idle unit, and a WRITE to it succeed. RENAME of TTA2: and of TT: is `%RENAME-E-OPENIN, error opening TTA2:[SYSMGR].; as input` and `-RMS-E-FNF`. | Fix (govax opened it as a disk, and RENAME gave RMS$_IOP). |
+| T03 | A move back of 9 columns is `CSI 009 D`, of 11 `CSI 011 D` (Phase 143's probe: 7 backspaces). | Fix: the threshold is 8 or 9; govax takes 8, where `CSI nnn D` (7 bytes) is shorter than the backspaces (unconfirmed for 8). |
+| T04 | Ctrl/U at the end of a line wrapped onto a second row erases that row only (CR, `ESC [K`, `ESC [K`); the first row's characters stay in the line. | Confirmed (govax's rule); the oracle holds the echo. |
+| T05 | Up past the oldest recalled command gives an empty line, and Up again the same. | Fix (govax: Up did nothing there). |
+| T06 | RECALL/ALL after 300 commands lists 254; RECALL 254 recalls the oldest. | Confirmed. |
+| T07 | Ctrl/O during the TYPE: "Output off", and TYPE ended at once; the two Ctrl/O typed at the prompt after it echoed nothing. "Output on" wasn't seen. | Output on stays unconfirmed. |
+| T08, D04 | Ctrl/Y with the cursor at the left margin: `Interrupt` on that row, no blank line before it. | Fix. |
+| T09 | `F$GETJPI("","TERMINAL")` in a subprocess spawned on the terminal is empty. | Fix (govax gave the owner's terminal). |
+| T10 | Base priority 4; current 9 at the prompt, 8 in a procedure, 7 in a new subprocess, 9 at a login's first prompt. | Recorded; govax's boosts follow the Internals book, and the oracle masks priorities. |
+| V01 | A device ALLOCATEd before a plain MOUNT is still allocated after its DISMOUNT ("Online alloc"). | Confirmed. |
+| V02 | DEALLOCATE of a device a plain MOUNT allocated, while mounted: `%SYSTEM-F-DEVMOUNT`. After DISMOUNT it isn't allocated, and DEALLOCATE is `%SYSTEM-W-DEVNOTALLOC, device not allocated`. | Confirmed as far as govax had a rule; the oracle holds the rest. |
+| V03 | COPY NL: makes an empty file of variable-length records, carriage-return carriage control. | Confirmed. |
+| V04 | `%COPY-S-COPIED, ...X151.DAT;1 copied to NL: (0 records)`; a wildcard's lines, then `%COPY-S-NEWFILES, 2 files created`. | The oracle holds them. |
+| D01 | In a procedure at a terminal the debugger read its commands from the terminal, not the procedure's data lines, which DCL then skipped: `%DCL-W-SKPDAT, image data (records not beginning with "$") ignored`. | Fix (govax read the data lines). |
+| D02 | Ctrl/C during GO: a new `DBG>` prompt, nothing else. | Fix (govax: `%VAX-I-ATTENTION, execution interrupted at PC = ...`). |
+| D03 | CALL TWELVE: `value returned is 0000000C`. | Fix (missing in govax). |
+| D04 | `$STATUS` after Ctrl/Y and EXIT or STOP: not shown (the STATUS mistake). | Still unconfirmed. |
+| O01 | REPLY/TERMINAL=TTA99 (no such device): `%SYSTEM-F-NOSUCHDEV`. To NLA0:, nothing at all. | Confirmed for TTA99; fix for NLA0: (govax: SS$_IVDEVNAM). |
+| O02 | A 600-character quoted string: `%DCL-W-TKNOVF, command element is too long - shorten`, DCL's 255-character limit on a token in V7.1. | Kept: a limit later VMS versions raised, which would break longer strings that govax's procedures may use. REPLY's cut at 511 can't be reached from DCL on V7.1; it stays for `$SNDOPR`. |
+| O03 | REPLY/DISABLE: "Operator _SIMVAX$OPA0: has been disabled, username SYSTEM"; REPLY/STATUS then: "An illegal operator request was made"; REPLY/ENABLE: "has been enabled, username SYSTEM", then the status message. | The oracle holds the text. |
+| O04 | REPLY/TO a request that isn't outstanding: OPCOM's "No such request". | Fix (govax: "An illegal operator request was made"). |
+| O05 | REPLY/STATUS with a request outstanding: the status message, then the request again in its own message, with its own time. | Confirmed. |
+| O06 | Without SECURITY, REPLY/DISABLE with no keyword leaves SECURITY enabled (the status message lists it; no "has been disabled"). REPLY/ENABLE enabled the rest. | Fix (govax disabled SECURITY too). |
+| O07 | A batch job's REQUEST/REPLY with no operator enabled: `%OPCOM-S-OPRNOTIF, operator has been notified, waiting...`, then at once `%OPCOM-S-OPREPLY,`, OPCOM's banner, and "No operator coverage for request 2". | The oracle holds the text. |
+| O08 | REPLY/URGENT/SHUTDOWN: `%DCL-W-CONFLICT`, `\SHUTDOWN\`. | Fix: the two exclude each other (govax's grammar refuses with its usual BADQUALIFIERCOMBO, DEVIATIONS.md's standing difference). |
+| O09 | SET TERMINAL/PERMANENT/WIDTH=100 made the current set the permanent one, whole: an LA36, Hardcopy, width 100. After a logout and login the current set came from the login's inquiry (a VT100, the window's 158 by 42); the permanent width stayed 100. | Fix: SET TERMINAL/PERMANENT sets both from the permanent set's values. The login's part is confirmed. |
+| Z99 | SHOW INTRUSION: no records; the wrong passwords at SET PASSWORD made none. | Recorded. |
 
 ## Hands-on checks by the author
 
@@ -529,3 +597,19 @@ can go on meanwhile; subtask 8 needs the author's decision.
   how to run it, what might stop and what to type then, and a logout
   and login by hand at the end (the permanent width, a login's
   priorities). For the author to run.
+- **2026-12-07** — The author ran `mu151` on the simh VAX. Every case
+  ran; P04 stopped where VMS asked for the verification again, and T04,
+  T05, and T06 on the script's own waits. "The probe's run" lists what
+  each case settled: SET PASSWORD's order and messages, and some twenty
+  rules of the program, half confirmed and half to fix. Subtask 6 is
+  split into steps 6a to 6f for the fixes and the oracle.
+- **2026-12-07** — Step 6a: SET PASSWORD as VMS's. It asks for all three
+  passwords, then checks the new one's length and characters, then the
+  old one, then that they differ; a verification that differs is
+  `%SET-I-PWDNOTVER` and asked again. Its refusals are `%SET-F-` with
+  "; password not changed". The minimum is 8 (VMS's for SYSTEM). Up and
+  Down end a read that doesn't echo (`ttline`), and such a read recalls
+  nothing on a driven terminal. A batch job's data lines are its
+  passwords (with none, nothing happens), shown as image verification
+  shows data. The tests, HELP SET PASSWORD, USERS-GUIDE.md, and
+  DEVIATIONS.md follow.

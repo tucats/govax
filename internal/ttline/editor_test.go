@@ -226,6 +226,7 @@ func TestRecall(t *testing.T) {
 
 	p := with(func(p *Params) { p.Recall = []string{"one", "two"} })
 	cli := with(func(p *Params) { p.Recall, p.CLIRecall = []string{"one", "two"}, true })
+	noEcho := with(func(p *Params) { p.Recall, p.NoEcho = []string{"one"}, true })
 
 	cases := []keyCase{
 		{name: "Up", p: p, keys: "\x1b[A", line: "two", cursor: 3, echo: "\r\x1b[K$ \x1b[Ktwo"},
@@ -250,6 +251,10 @@ func TestRecall(t *testing.T) {
 			echo: "\r\x1b[K$ two"},
 		{name: "DCL's buffer: Down past the newest, twice", p: cli, setup: "\x1b[A", keys: "\x1b[B\x1b[B",
 			line: "", cursor: 0, echo: "\r\x1b[K$ \r\x1b[K$ "},
+		// A read that doesn't echo (a password's) ends at Up and Down, as
+		// VMS's SET PASSWORD did (testdata/mu151's P06), and recalls nothing.
+		{name: "no echo: Up ends the read", p: noEcho, setup: "pw", keys: "\x1b[A", result: ended("pw", "\x1b[A")},
+		{name: "no echo: Down ends the read", p: noEcho, keys: "\x1b[B", result: ended("", "\x1b[B")},
 	}
 
 	for _, c := range cases {

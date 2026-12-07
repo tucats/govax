@@ -250,8 +250,9 @@ type TerminalReadOptions struct {
 
 	// NoEcho reads without echoing what is typed, as IO$M_NOECHO does:
 	// a password (SET PASSWORD). On a driven terminal the line isn't
-	// kept for the terminal's own recall either. A terminal the host
-	// edits echoes as the host's driver does.
+	// kept for the terminal's own recall, and with no Recall the read
+	// recalls nothing; Up and Down end it, as Return does (ttline). A
+	// terminal the host edits echoes as the host's driver does.
 	NoEcho bool
 }
 
