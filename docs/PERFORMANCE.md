@@ -863,6 +863,81 @@ instructions, which a different interface (one call per statement) would
 be needed to cut. `planning/PHASE-131 - PLI optimizer.md` has the
 measurements.
 
+## Study: response time with eight users (Phase 151, 2026-12-07)
+
+A multiuser govax should feel like VMS to the person at a terminal while
+other users compute: Phase 151 set a target of a 100 ms median and a
+250 ms worst case for a short command, with eight users logged in and
+four of them running CPU-bound images (`planning/PHASE-151 - multiuser
+close-out.md`, Decision D.4).
+
+**Method.** `internal/sshline/load_test.go`'s `TestLoad`, which runs only
+when asked, because its numbers belong to the host:
+
+```text
+GOVAX_LOAD=1    go test -count=1 ./internal/sshline -run 'TestLoad$' -v
+GOVAX_LOAD=idle go test -count=1 ./internal/sshline -run 'TestLoad$' -v
+```
+
+The test boots a multiuser system, with the host's clock driving the
+interval timer (`vax.hardware.clock` true, as at an interactive
+govax), and starts the SSH listener on the loopback. Eight users log in
+over SSH, each a real client of Go's `x/crypto/ssh` with an 80 by 24
+VT100 terminal:
+
+- Four users assemble and link LSPIN, then run it. The image is a
+  single SOBGTR loop of a billion instructions, longer than the
+  measurement.
+- Four users assemble and link HELLO, then type `SHOW TIME`,
+  `DIRECTORY`, and `RUN HELLO` in turn, 30 commands each. Before each
+  command they pause for a random 200 to 1200 ms (the seed is fixed).
+
+Each command is timed on the host's clock, from the moment the client
+sends its Return to the moment the client has received the next
+prompt. That is the delay a person sees, network stack included. The
+test fails only past five times either target, so that a busy host
+doesn't fail it. With `GOVAX_LOAD=idle`, the four computing users build
+their image but don't run it: the baseline.
+
+**Environment.** Commit 1a6aaf13 plus the test; Apple M5 Max, 18 cores,
+macOS; Go 1.26.0, darwin/arm64.
+
+**Results** (120 commands a run, about 23 s; times to 0.1 ms):
+
+| Run | Computing | SHOW TIME median / worst | DIRECTORY median / worst | RUN HELLO median / worst | All: median, 95th, worst | VAX instr/s meanwhile |
+|---|---|---|---|---|---|---|
+| idle | 0 | 0.6 / 6.4 ms | 0.6 / 0.9 ms | 2.0 / 2.9 ms | 0.7, 2.7, 6.4 ms | 0 |
+| 1 | 4 | 0.5 / 1.2 ms | 0.7 / 1.0 ms | 1.1 / 1.2 ms | 0.7, 1.2, 1.2 ms | 29.5 M |
+| 2 | 4 | 0.5 / 0.8 ms | 0.5 / 0.8 ms | 1.1 / 1.4 ms | 0.5, 1.2, 1.4 ms | 29.4 M |
+| 3 | 4 | 0.5 / 0.7 ms | 0.7 / 0.7 ms | 1.1 / 1.4 ms | 0.7, 1.2, 1.4 ms | 29.0 M |
+
+**Observations.**
+
+- **O1.** The targets are met by two orders of magnitude. Under load the
+  median is 0.5 to 0.7 ms, against 100 ms, and the worst is 1.4 ms,
+  against 250 ms.
+- **O2.** Four computing users don't slow a typing user's command. The
+  key that ends a terminal read gives the reader's process a priority
+  boost, as VMS's terminal driver does. The boosted process preempts the
+  computing images at their base priority at once, so the command runs
+  before the next quantum's end (the Internals book's chapter 10, which
+  Phase 146's scheduler follows). Meanwhile the machine kept running
+  about 29 million instructions a second for the four images.
+- **O3.** RUN HELLO, which needs image activation and the CPU, costs
+  about 0.5 ms more than DCL's own commands. That is the activation's
+  file work and the image's few hundred instructions.
+- **O4.** The idle baseline is no faster, and RUN HELLO and the worst
+  case are slower there: 2.0 ms against 1.1 ms, and a single 6.4 ms
+  SHOW TIME. An idle system waits in the host for its wake-up channel
+  (`System.IdleWait`), which a key raises at once, so govax doesn't
+  poll. The difference is most likely the host waking an idle core and
+  the Go scheduler's goroutine. This is unconfirmed; it wasn't profiled.
+
+**Recommendations.** None needed for response time. If the idle case's
+extra millisecond ever matters, profile the idle wake-up first (O4).
+`TestFairness` and `TestMilestone` (multitest) continue to bound the
+scheduler's part on the instruction-count clock, in the normal suite.
+
 ## Deferred design issues
 
 **Clock, console output, and context switching (from Study 1, 2026-10-06).**

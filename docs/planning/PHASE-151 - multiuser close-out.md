@@ -342,7 +342,8 @@ host is doing.
      the system starts, and at shutdown the shutdown's message and
      "Logfile was closed by operator ..." (the author's note,
      2026-12-07). (done 2026-12-07)
-7. **Load measurements** (D.4) and PERFORMANCE.md's study.
+7. **Load measurements** (D.4) and PERFORMANCE.md's study. (done
+   2026-12-07)
 8. **One footing for both modes**: the cost, the author's decision, and
    its record here and in PLAN.md. **AUTHOR INPUT** with regard to "one footing"
    for the CLI readline, I would like the single-user mode to use the same
@@ -471,11 +472,12 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 6 are done (2026-12-07): the probe's fixes, its oracle
-(`TestMu151Oracle`), and OPERATOR.LOG's first and last records. Next:
-subtask 7, the load measurements, and subtask 8, one footing for both modes, which the
-author has decided (single-user gets the multiuser line editing, and
-VMS's password expiration is added).
+Subtasks 1 to 7 are done (2026-12-07): the probe's fixes, its oracle
+(`TestMu151Oracle`), OPERATOR.LOG's first and last records, and the
+load measurements (`TestLoad`, PERFORMANCE.md's study). Next: subtask
+8, one footing for both modes, which the author has decided
+(single-user gets the multiuser line editing, and VMS's password
+expiration is added).
 
 ## Progress log
 
@@ -756,3 +758,19 @@ VMS's password expiration is added).
   unconfirmed. Tests: multitest's `TestShutdownOperatorLog` and
   `TestEndSessionOperatorLog`. USERS-GUIDE.md, REPLY's help,
   VAX-VMS-INTERNALS.md, and DEVIATIONS.md follow.
+
+- 2026-12-07: subtask 7, the load measurements (D.4). `TestLoad`
+  (`internal/sshline/load_test.go`), run with `GOVAX_LOAD=1` (or `idle`
+  for the baseline): eight SSH clients on the loopback, the host's clock
+  driving the timer; four users run LSPIN, a billion-instruction loop,
+  and four type SHOW TIME, DIRECTORY, and RUN HELLO in turn, 30 commands
+  each after a random pause of 200 to 1200 ms, each timed from Return
+  sent to the next prompt received. On the author's M5 Max, three runs
+  under load gave a median of 0.5 to 0.7 ms and a worst of 1.4 ms (the
+  targets: 100 ms and 250 ms), with the machine running about 29 million
+  instructions a second for the computing users; the idle baseline was
+  no faster (RUN HELLO 2.0 ms against 1.1 ms, a single 6.4 ms outlier),
+  most likely the host waking an idle core (unconfirmed). The terminal
+  read's priority boost has the typing user's process preempt the
+  computing images at once. The test fails only past five times either
+  target. PERFORMANCE.md has the study.
