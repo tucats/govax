@@ -429,3 +429,7 @@ Open, for the subtasks named:
   again before DCL's; an image whose AST takes the key arms it again when
   it tries its read again (`awaitTerminal`). `TestDrivenConsoleReadKeys`
   holds it.
+- 2026-12-07: the author's hands-on check of subtask 3: EDIT of a host
+  file from the single-user console (the terminal lent to a host
+  program and taken back), and commands at the Windows console, worked
+  as expected.
