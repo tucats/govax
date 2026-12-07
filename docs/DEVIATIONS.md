@@ -274,7 +274,10 @@ changed as a result.
     nothing, there's no line editing, and a host newline stands for
     RETURN. The end of the host's input is `SS$_ENDOFFILE`. *(Resolved in Phase 143 for a driven
     terminal, which edits and echoes each key as VMS's driver does; the
-    single-user console is still host-edited.)*
+    single-user console is still host-edited.)* *(Resolved in Phase 152
+    for the single-user console at a terminal, which is driven; it
+    stands only for input that isn't a terminal, and a one-shot command
+    whose output isn't one.)*
   - `IO$M_TIMED` with a zero time limit reads only characters already
     buffered; a nonzero limit is ignored (the read waits indefinitely). *(Resolved in Phase 143: a nonzero limit
     is the time between keys on a driven terminal, and the whole read's on
@@ -465,12 +468,18 @@ changed as a result.
   after text ends the line with the end of file left for the next read.
   Chosen without a check:
   - CTRL/C at a prompt echoes `*Interrupt*` too, and cancels the line.
+    *(Resolved in Phase 152: at a terminal govax's driver edits the
+    prompt's line and echoes `Interrupt` in reverse video, VMS 7.1's echo
+    (testdata/tt143's A22), for Ctrl/C and Ctrl/Y alike.)*
   - CTRL/Y ends govax itself (there is no DCL to return to).
     *(Resolved in Phase 149: Ctrl/Y interrupts to DCL's prompt with the
     program paused, as on VMS, and cancels the line at a prompt; only
     LOGOUT, or EXIT, ends govax.)* At the console's prompt CTRL/Z only echoes `*Exit*`, as at DCL's (the
     author's call, 2026-10-06); Ctrl-D on an empty line does nothing
     (readline would take it as the end of input and end govax).
+    *(Resolved in Phase 152: at a terminal, Ctrl/Z at the `$` prompt
+    echoes `Exit` in reverse video and DCL prompts again, as VMS 7.1 did
+    (tt143); Ctrl/D is the driver's Left, and readline is gone.)*
   - A Ctrl-C stopping a run the console started returns to the console,
     not DBG> (Phase 42's Decision 2 opened a session): VMS's DCL takes
     the CTRL/C. DEBUG then examines the stopped program. A new RUN
@@ -479,9 +488,15 @@ changed as a result.
     the next `$GET`'s. A `$QIO` read gets CTRL/Z as its terminator in
     both reads (the default terminator set has it).
   - The echoes go where the cursor is, followed by a new line.
+    *(Resolved in Phase 152 for a terminal, whose driver echoes as VMS
+    7.1's did; this stands for a one-shot command whose output isn't the
+    terminal, which the host edits.)*
   - Without vmsTerminalMode (not macOS or Linux, or input that isn't a
     terminal), only Ctrl-C works, and Ctrl-Y and Ctrl-Z keep the host's
-    meanings while a program runs.
+    meanings while a program runs. *(Since Phase 152 this is only a
+    one-shot command whose output isn't the terminal, on Windows or a
+    host other than macOS and Linux: every other terminal is driven,
+    with VMS's keys on every host.)*
 - **Status**: open; check the unconfirmed items on simh.
 
 
@@ -3047,6 +3062,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     the file name upper-cased. The line's redisplay of a typed line has no NUL fill after its
     carriage return (VMS 7.1 wrote `\r\0$ `). Ctrl/T at a multiuser console works as at any
     session's terminal; in single-user govax it does nothing (the host reads the keys).
+    *(Resolved in Phase 152: the single-user console is driven, and Ctrl/T works there
+    too.)*
     A subprocess's SET NOCONTROL=T stays with the terminal until control returns to its
     parent, whose own setting is then the terminal's (unconfirmed).
   - **The notices**: SUBMIT/NOTIFY's and SPAWN/NOTIFY's are broadcasts of class QUEUE and

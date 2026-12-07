@@ -201,7 +201,7 @@ questions, and a progress log extended as that phase is worked.
 | 149 | [PHASE-149 - debugger in any process](PHASE-149%20-%20debugger%20in%20any%20process.md) | The debugger in any process: DEBUG per process with the process's own access, and `SYSDEBUG` for the machine — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-06 |
 | 150 | [PHASE-150 - operators and users](PHASE-150%20-%20operators%20and%20users.md) | Operators and users: `$BRKTHRU` to each terminal, REPLY, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, SHOW USERS/FULL, Ctrl/T — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-07 |
 | 151 | [PHASE-151 - multiuser close-out](PHASE-151%20-%20multiuser%20close-out.md) | The multiuser milestone and close-out: the milestone test, the VMS probe round, load, the documents — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; begun 2026-12-07 |
-| 152 | [PHASE-152 - one footing](PHASE-152%20-%20one%20footing.md) | One footing for both modes: the single-user console's terminal on govax's driver and `ttline`, as the multiuser console's, readline removed (Phase 141's question 7, decided at Phase 151's subtask 8) — planned and reviewed 2026-12-07 |
+| 152 | [PHASE-152 - one footing](PHASE-152%20-%20one%20footing.md) | One footing for both modes: the single-user console's terminal on govax's driver and `ttline`, as the multiuser console's, readline removed (Phase 141's question 7, decided at Phase 151's subtask 8) — planned and reviewed 2026-12-07; done 2026-12-07 |
 | 153 | [PHASE-153 - password expiration](PHASE-153%20-%20password%20expiration.md) | Password and account expiration as on VMS: AUTHORIZE's `/PWDLIFETIME`, `/PWDMINIMUM`, `/PWDEXPIRED`, `/EXPIRATION`; the login's warnings and forced change, at the console and over SSH; SET PASSWORD's rules; a probe — planned and reviewed 2026-12-07 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
@@ -1422,6 +1422,10 @@ USERS-GUIDE.md (the control keys, the line editor, the configuration keys), HELP
 CONFIGURATION KEYS, and VAX-VMS-INTERNALS.md's 8.8 describe it; the phase doc's "Where things
 stand" lists what it left.
 
+*(Resolved in Phase 152: readline and `linediscipline.go` are gone. The Windows console is a
+driven line, edited by govax's terminal driver, as every host's terminal is; its reader and
+`consolekeys.go` stay, under it.)*
+
 ## The PL/I program (Phases 119–137, done 2026-12-03)
 
 Phase 119 (planned 2026-11-29, accepted by the author the same day) lays out a second compiler, built as the
@@ -2085,3 +2089,49 @@ detailed requirements before any other work.
 - Phase 149, [PHASE-149 - debugger in any process](PHASE-149%20-%20debugger%20in%20any%20process.md): DEBUG per process with the process's own access, and `SYSDEBUG` for the machine.
 - Phase 150, [PHASE-150 - operators and users](PHASE-150%20-%20operators%20and%20users.md): `$BRKTHRU` to each terminal, REPLY, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, SHOW USERS/FULL, Ctrl/T.
 - Phase 151, [PHASE-151 - multiuser close-out](PHASE-151%20-%20multiuser%20close-out.md): the milestone test, the VMS probe round, load, the documents.
+
+## One footing (Phase 152)
+
+Phase 152 (planned, reviewed, and done 2026-12-07) settled the multiuser
+program's question 7, by the author's decision at Phase 151's subtask 8:
+single-user govax shouldn't feel different from multiuser except in what
+belongs to multiuser itself. Its doc,
+[PHASE-152 - one footing](PHASE-152%20-%20one%20footing.md), has the
+survey, the decisions (D.1 to D.11), and the log.
+
+- **The console at a terminal is a driven line** in both modes
+  (`cmd/govax/drivenconsole.go`, over `hostKeyLine`): raw for the whole
+  session, on every host, every read edited and echoed by govax's
+  terminal driver and `internal/ttline`. That covers `$` and `_$`, `DBG>`
+  and `ASM>`, INQUIRE and READ, a program's `$QIO` and RMS reads, and SET
+  PASSWORD's no-echo reads. Ctrl/T, Ctrl/O, broadcasts that break
+  through a line, and SET TERMINAL's characteristics now work at the
+  single-user console.
+- **Process 1 stays the console's DCL** (D.2). Its reads are a
+  session's driver reads (`dclshell`'s `drivenread.go`), during which it
+  lends the CPU to the other processes or waits on the host for the
+  System's wake-up. Its keys reach the engine at once when its prompt
+  isn't being read (D.8). The reading loop is `console.RunDriven` (D.9).
+- **Recall** (D.3): DCL's recall buffer, `DBG>`'s, and `ASM>`'s are
+  seeded from the history files and added to as lines are read, at the
+  single-user console and at a multiuser system's.
+- **readline is gone**, with `promptOutput`, the Windows line
+  discipline, and readline's keys (Ctrl/K, Ctrl/W, Ctrl/R search, Tab).
+  Input that isn't a terminal is read by `console.RunLines`, a line at a
+  time with no prompt or echo, as before. A one-shot command at a
+  terminal is driven when its output is the terminal too (D.10).
+  XFC$CONSOLE_READ is retired at a driven console (D.11).
+- **The keys are VMS's**: Ctrl/C and Ctrl/Y at the prompt echo
+  `Interrupt`, and Ctrl/Z at `$` echoes `Exit`, as VMS 7.1's driver did.
+  An escape sequence that is no editing key makes DCL write its prompt
+  and line again (tt143's A17); the review's proposal to drop such
+  sequences rested on a wrong premise and was reversed. The second
+  Ctrl/Y's exit stays, in single-user only.
+- **Tests**: `internal/multitest`'s driven-console tests, and
+  `cmd/govax`'s `console_e2e_test.go`, which types at govax on a
+  pseudo-terminal.
+
+USERS-GUIDE.md (Control keys, Ctrl/T, Line editing, the histories, SET
+TERMINAL), HELP KEYS and HELP SET, VAX-VMS-INTERNALS.md (8.5, 8.8, 8.9),
+and DEVIATIONS.md's key entries describe it. What it left is its doc's
+"Where things stand".

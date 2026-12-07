@@ -195,14 +195,13 @@
 2 CONTROL
 
    Turns Ctrl/Y on or off.  SET NOCONTROL=Y makes Ctrl/Y echo
-   *Interrupt* and do nothing more, makes Ctrl/C do nothing to a program
+   Interrupt and do nothing more, makes Ctrl/C do nothing to a program
    that hasn't enabled a Ctrl/C AST, and cancels the current command
    level's ON CONTROL_Y.  SET CONTROL=Y turns Ctrl/Y back on, with its
    default action.  The setting applies at every command level.
    SET CONTROL=T makes Ctrl/T show a line about the process (HELP KEYS),
-   at a terminal govax drives: a multiuser system's console and its
-   sessions, and a subprocess attached to one.  SET NOCONTROL=T turns it
-   off.  F$ENVIRONMENT("CONTROL") reports both settings.
+   at the console, in both modes, at a multiuser session's terminal,
+   and in a subprocess attached to one.  SET NOCONTROL=T turns it off.  F$ENVIRONMENT("CONTROL") reports both settings.
 
    Format
 
@@ -1398,17 +1397,13 @@
    characteristics, the TT$M_ or TT2$M_ bit its description names, and
    with NO clears it.
 
-   At the console of single-user govax, whose lines the host's terminal
-   and govax's prompt edit, /NOECHO hides the reply to a procedure's READ or INQUIRE from
-   the terminal (a password, say), and on Windows, where govax edits a
-   program's line itself, a program's line too, and turns its line
-   editing off.  The rest are recorded for programs to read.
-
-   A terminal govax drives itself obeys these too, from its next read
-   or write.  govax drives the console of a multiuser system (govax
-   --multiuser; HELP CONFIGURATION) and every session's terminal in it:
+   govax drives its terminals itself, as VMS's terminal driver does:
+   the console, in single-user govax and in a multiuser system (govax
+   --multiuser; HELP CONFIGURATION), and every session's terminal.  They
+   obey these characteristics from their next read or write: ECHO,
    LINE_EDITING, INSERT and OVERSTRIKE, TYPE_AHEAD, WIDTH, WRAP,
-   LOWERCASE, TAB, TTSYNC (Ctrl/S and Ctrl/Q), ESCAPE, and PASTHRU.
+   LOWERCASE, TAB, TTSYNC (Ctrl/S and Ctrl/Q), ESCAPE, and PASTHRU.  The
+   rest are recorded for programs to read.
 
    Format
 

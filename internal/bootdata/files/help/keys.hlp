@@ -1,5 +1,7 @@
 1 KEYS
-   govax gives the control keys the meanings VMS gives them:
+   govax is the terminal driver of the terminal it was started at, and
+   of every session's terminal in a multiuser system, and gives the
+   keys the meanings VMS gives them, on macOS, Linux, and Windows alike:
 
    Ctrl/C      Stops the command running, such as a RUN or GO, and
                returns to the prompt of the command line that started it:
@@ -10,7 +12,7 @@
                only that).  With several processes, the AST goes to the
                running process if it enabled one, else to the first
                other process (by PID) that did.  govax echoes
-               *Interrupt*.
+               Interrupt.
 
    Ctrl/Y      Interrupts what is running, as at a VMS terminal.  At a
                prompt it cancels the line being typed.  A program running
@@ -20,11 +22,12 @@
                debugger's, DEBUG returns to DBG>), EXIT or STOP ends it
                ($STATUS %X00000611), and a command that runs an image
                ends it first.  A command of DCL's own is interrupted, as
-               by Ctrl/C.  Ctrl/Y doesn't end govax (LOGOUT does); if
-               govax is stuck (a command that doesn't finish), a second
-               Ctrl/Y exits at once.  A program that has enabled a CTRL/Y
-               AST gets the AST instead, chosen among processes as for
-               Ctrl/C.  govax echoes *Interrupt*.
+               by Ctrl/C.  Ctrl/Y doesn't end govax (LOGOUT does).  At
+               the console of single-user govax, if govax is stuck (a
+               command that doesn't finish), a second Ctrl/Y exits at
+               once.  A program that has enabled a CTRL/Y AST gets the
+               AST instead, chosen among processes as for Ctrl/C.  govax
+               echoes Interrupt.
 
                In a command procedure, Ctrl/Y (and Ctrl/C, when no
                program takes it) is DCL's instead.  With an ON
@@ -58,34 +61,29 @@
 
                A line being typed is shown again after it.  SET
                BROADCAST=NODCL and SET TERMINAL/NOBROADCAST silence it.
-               Only at a terminal govax drives: a multiuser system's
-               console and its sessions.  In single-user govax the host
-               reads the console's keys, and Ctrl/T does nothing.
 
    Ctrl/Z      End of file.  On an empty line, the read waiting gets
-               the end of file, and govax echoes *Exit*.  Typed after
-               some text, it ends the line as RETURN does, and the next
-               read is the end of file.  A program's read sees end of
-               file (RMS$_EOF from $GET).  At the debugger's DBG> it is
-               EXIT, ending the session; in the interactive assembler
-               (ASM>) it is .END.  At the console's prompt it only
-               echoes *Exit*, as at DCL's: govax ends with EXIT or
-               LOGOUT.
+               the end of file, and govax echoes Exit.  Typed after some
+               text, it ends the line as RETURN does, and the next read
+               is the end of file.  A program's read sees end of file
+               (RMS$_EOF from $GET).  At the debugger's DBG> it is EXIT,
+               ending the session; in the interactive assembler (ASM>)
+               it is .END.  At DCL's $ prompt it echoes Exit and prompts
+               again: govax ends with LOGOUT.
 
-   The other control keys keep their editing meanings: the line
-   editor's at a prompt, and while a program reads a line, DEL or
-   Backspace to erase a character and Ctrl/U to erase the line.
+   govax echoes Interrupt and Exit in reverse video, as VMS does.
    Nothing suspends govax.
 
-   The keys mean the same on macOS, Linux, and Windows.  On Windows,
-   govax keeps the console in one mode for the whole session and edits
-   a program's line itself, as the VMS terminal driver does, with
-   line editing on (SET TERMINAL/LINE_EDITING):
+   govax edits every line read at its terminal: at the $ prompt, at
+   DBG> and ASM>, a reply to INQUIRE, and a program's line.  The host's
+   terminal stays raw for the whole session.  With line editing on
+   (SET TERMINAL/LINE_EDITING, the default), the keys are VMS's:
 
-   DEL            Erases the character left of the cursor.
+   DEL            Erases the character left of the cursor (Backspace
+                  on most keyboards).
    Ctrl/A, F14    Switches between overstrike (the default) and
                   insert mode for the rest of the line.
-   Ctrl/B, Up     Recalls the previous line (the last line read).
+   Ctrl/B, Up     Recalls the previous line.
    Down           Recalls the next line; past the newest, an empty one.
    Ctrl/D, Left   Moves the cursor left.
    Ctrl/F, Right  Moves the cursor right.
@@ -98,29 +96,37 @@
    Ctrl/X         Discards what was typed ahead, and erases as Ctrl/U.
    Return, Ctrl/Z End the line.
 
-   Other control keys are ignored.  F6 is Ctrl/C and F10 is Ctrl/Z.
-   With SET TERMINAL/NOLINE_EDITING, only DEL, Ctrl/U, Ctrl/R, and
-   Ctrl/X edit.  If keys misbehave on Windows, set the host environment
+   Other control keys are ignored.  F6 is Ctrl/C and F10 is Ctrl/Z.  A
+   key that sends some other escape sequence (Home, End, a PC
+   keyboard's Delete, PF1) shows the prompt and the line again on a new
+   line at the $, DBG>, and ASM> prompts, where typing goes on, and ends
+   a program's line.  With SET TERMINAL/NOLINE_EDITING, only DEL,
+   Ctrl/U, Ctrl/R, and Ctrl/X edit, though Up and Down still recall at
+   the $ prompt.  If keys misbehave on Windows, set the host environment
    variable GOVAX_KEYTRACE to a file name before starting govax, and
    the file records each key the console sent and what govax made of
    it.
 
-   At a prompt the arrow keys move through the line (Left, Right, Home,
-   End, Delete) and through earlier commands (Up, Down).  The console's
-   prompt, the debugger's DBG>, and the assembler's ASM> each recall
-   their own commands, kept between sessions: in host files in ~/.govax,
-   or, with the configuration key vax.console.history true, in the
-   account's login directory (SYS$LOGIN:GOVAX$HISTORY_DCL.DAT and its
-   two siblings).  At the console's prompt, RECALL lists, recalls, or
-   erases them too (see RECALL).
+   Each read recalls its own lines.  DCL's $ prompt recalls its
+   commands, the debugger's DBG> and the assembler's ASM> theirs, and a
+   program's read the last line it read.  At the console the prompts'
+   lines are kept between sessions: in host files in ~/.govax, or, with
+   the configuration key vax.console.history true, in the account's
+   login directory (SYS$LOGIN:GOVAX$HISTORY_DCL.DAT and its two
+   siblings).  At the $ prompt, RECALL lists, recalls, or erases them
+   too (see RECALL).  A session that logs in over SSH keeps its
+   commands for the session only, as VMS does.
 
    At the console of a multiuser system (govax --multiuser), the console
-   is a session's terminal, which govax drives on every host: the keys
-   above edit every line, at the $ prompt and in programs alike, the
-   host's terminal staying raw for the whole session.  Ctrl/Y interrupts
-   the session's command or program, as in any VMS session, and doesn't
-   end govax; Ctrl/Z at the $ prompt shows Exit and prompts again.  The
-   system shuts down at the console's LOGOUT (see LOGOUT).
+   is a session's terminal.  Ctrl/Y interrupts the session's command or
+   program, as in any VMS session, and doesn't end govax.  The system
+   shuts down at the console's LOGOUT (see LOGOUT).
+
+   Input that isn't a terminal (a pipe, a file) is read a line at a
+   time, without a prompt, editing, or echo.  A one-shot command (govax
+   'RUN PROG') whose output goes to a file or a pipe reads the terminal
+   as the host edits it: with VMS's Ctrl/C, Ctrl/Y, and Ctrl/Z on macOS
+   and Linux, and as the console does on Windows.
 
    With the scheduler on (vax.process.scheduler), a process waiting for
    a line from the terminal lets the other processes run.  Processes

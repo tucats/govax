@@ -4355,16 +4355,17 @@ The terminal driver (`corevms/ttdriver.go`) serves two kinds of
 terminal, and every read of either goes through the buffer and the queue
 of reads that the terminal's processes share (7.12):
 
-- A **host-edited** terminal receives whole lines that something else
-  has already edited and echoed. The single-user console is one: the
-  host's terminal driver, or on Windows govax's own line discipline
-  (8.8), edits each line before the driver sees it.
 - A **driven** terminal receives each key as it is typed, and govax is
   its whole terminal driver: it echoes, edits, and recalls, as VMS's
   driver does, and it sends the terminal's output through a queue of its
-  own. "Driven terminals" below describes it. Today the tests' driven
-  virtual lines and `tools/ttdriven` use it; the multiuser system's
-  terminals are to be driven ones.
+  own. "Driven terminals" below describes it. The console is one, at a
+  host terminal, in single-user govax as in a multiuser system (8.8), and
+  so is every terminal a user logs in at.
+- A **host-edited** terminal receives whole lines that something else
+  has already edited, or that no one edits. The console is one when its
+  input isn't a terminal (a pipe, a file), and for a one-shot command
+  whose output isn't the terminal, whose lines the host's terminal
+  driver edits (8.8).
 
 **Reads** (`IO$_READVBLK` and its logical, physical, and read-all forms;
 `IO$_READPROMPT`, which writes `p5`/`p6`'s prompt first) collect
@@ -4716,43 +4717,61 @@ procedure's own data lines.
 
 Everything a govax session shows and reads passes through `cmd/govax`.
 
-**Input.** One goroutine, the *pump* (`cmd/govax/attention.go`'s
-`attentionStdin`), reads the host's terminal for govax's whole life and
-hands each byte on through a channel, so that a key is seen even while
-nothing is reading, a program computing, say. Everything that reads the
-terminal reads the pump: the command line's editor at a prompt
-(`github.com/ergochat/readline`, which puts the terminal in raw mode,
-through govax's own switch, `rawTerminal`, while it reads a line), and, the rest of the time, the processes, with the
-terminal in its ordinary mode set up for VMS's keys
-(`cmd/govax/terminal_unix.go`'s `vmsTerminalMode`): Ctrl/C raises SIGINT
-and Ctrl/Y SIGQUIT, which govax catches (7.13); Ctrl/Z is the end of file,
-which the pump turns into VMS's Ctrl/Z character, echoing `*Exit*`; the
-host's suspend keys are off. A Windows console is handled another way
-(`cmd/govax/terminal_windows.go`), because a console read already waiting
-keeps the mode it began in, so readline's switch to raw mode under the
-pump's read would lose the echo. govax sets the console's mode once for
-the whole session, raw, and never changes it under a read. The reader
-waits for keys without taking any (`WaitForMultipleObjects`, as select(2)
-on Unix), then reads key events and turns them into a Unix terminal's
-bytes (`consolekeys.go`). Since the console is never cooked,
-`linediscipline.go` does for a program's read what a terminal driver
-does, editing each line with govax's own line editor (`internal/ttline`,
-VMS's editing keys, the one-line recall of VMS's driver) and handing on
-what a Unix terminal driver would (the line and a newline, Ctrl/Z's two
-forms), giving the pump the same reads either way; Ctrl/C and Ctrl/Y come as keys, not
-signals. The pump is the corevms terminal's
-`TerminalSource` (through the console's input): `Ready` says whether bytes
-are waiting, which is how a process's read knows whether its line has come
-without blocking the CPU (7.12). Input from a pipe or a file has no
-terminal modes and no keys; govax reads it as it comes.
+**Input at a terminal.** The host's terminal is the console's line, a
+driven one (8.5; `cmd/govax/hostkeyline.go`'s `hostKeyLine`), whenever
+govax is started at a terminal: as a multiuser system's console, as
+single-user govax's, and for a one-shot command whose output is the
+terminal too. The terminal is raw for the whole session, its output
+processing off as well, since the driver sends each line's carriage
+return itself; its control characters are first set to VMS's
+(`cmd/govax/terminal_unix.go`'s `vmsTerminalMode`), so that a host
+program the terminal is lent to (EDIT, SPAWN/HOST) gets the host's
+ordinary mode with VMS's Ctrl/C, Ctrl/Y, and Ctrl/Z, and nothing
+suspends govax. One goroutine, the line's pump, reads the keys for
+govax's whole life, waiting with select(2), which takes nothing, so that
+it can stop while a host program has the terminal, and hands each run
+of keys to the driver, which edits and echoes them at once under the
+terminal's lock, whether or not the machine is running. A Windows
+console is set once to raw input with VT processing
+(`cmd/govax/terminal_windows.go`), because a console read already
+waiting keeps the mode it began in; its reader waits with
+`WaitForMultipleObjects`, then reads key events and turns them into a
+Unix terminal's bytes (`consolekeys.go`), so that the driver sees one
+kind of terminal.
+
+Single-user govax's process 1 stays the console's DCL, as it always
+was. Its reads of the terminal are the same driver reads a session's
+DCL makes; while one waits, process 1 lends the CPU to the other
+processes, or, with none to run, waits on the host until the terminal's
+pump or a timer wakes the System (`dclshell`'s `drivenread.go`). Its
+keys reach the engine at once (`cpu.Engine.AttentionKey`) when no read
+of the prompt is armed, so that a Ctrl/C stops a govax command such as
+WAIT or DIRECTORY the moment it is typed, and the driver echoes them.
+The prompts' recall buffers (DCL's `$`, the debugger's `DBG>`, the
+assembler's `ASM>`) are read from history files at their first use and
+added to as lines are read (`cmd/govax/history.go`).
+
+**Input that isn't a terminal.** A pipe or a file, and a one-shot
+command whose output isn't the terminal, are read by the pump in
+`cmd/govax/attention.go` (`attentionStdin`), a byte at a time, so that
+the lines after a command are left for what the command reads (a
+procedure's INQUIRE). The console's reading loop (`console.RunLines`)
+takes each line as it stands, with no prompt, editing, or echo. At a
+terminal (the one-shot command's case), the host's terminal driver
+edits the line, with VMS's keys: Ctrl/C raises SIGINT and Ctrl/Y
+SIGQUIT, which govax catches (7.13), and Ctrl/Z is the end of file,
+which the pump turns into VMS's Ctrl/Z character, echoing `*Exit*`. On
+Windows the console's own line mode edits it. The pump is the corevms
+terminal's `TerminalSource`: `Ready` says whether bytes are waiting,
+which is how a process's read knows whether its line has come without
+blocking the CPU (7.12).
 
 **Output.** Every process's terminal output (the drivers', RMS's,
 LIB$PUT_OUTPUT's, DCL's) goes to one writer, the console's output. At a
-terminal, that's `cmd/govax/promptout.go`'s `promptOutput`: it writes
-straight to the terminal, except while a command line is being read with
-the other processes running (7.12), when it passes whole lines through the
-line editor's own writer, which takes the prompt and the half-typed line
-off the screen, writes, and puts them back below.
+driven console that writer is the driver's (`console.TerminalOutput`):
+what a process writes while a line is being typed breaks through it,
+and the driver writes the prompt and the line again below. Otherwise it
+writes straight to govax's standard output.
 
 **Volumes** are host files too, the *containers* MOUNT names, holding an
 ODS-2 volume block for block (section 9), except a RAM disk's, which is
@@ -4776,12 +4795,12 @@ this, and SPAWN/HOST's host programs, to processes holding SYSPRV
   kept and not used).
 - **No I/O quotas** charged: BIOLM, DIOLM, BYTLM, and ASTLM never refuse a
   request.
-- **One terminal in use**, the host's, which edits and echoes lines
-  itself: `IO$M_NOECHO` doesn't hide what's typed, a timed read's limit
-  is the whole read's, and terminal output is translated to the host's
-  lines rather than sent as VMS's line feeds and carriage returns. A
-  driven terminal (8.5) does all of these as VMS does, but nothing a
-  user reaches is driven yet.
+- **A host-edited console** (8.5), when govax's input isn't a terminal
+  or a one-shot command's output isn't: `IO$M_NOECHO` doesn't hide
+  what's typed, a timed read's limit is the whole read's, and terminal
+  output is the host's lines rather than VMS's line feeds and carriage
+  returns. A driven terminal, the console at a terminal and every
+  session's, does all of these as VMS does.
 - **The console terminal's receive interrupt is never raised**; the
   registers work, polled.
 

@@ -1,7 +1,7 @@
 # Phase 152 — One footing for both modes
 
-**Status:** planned 2026-12-07, from Phase 151's subtask 8; the plan
-reviewed by the author the same day ("The review").
+**Status:** done 2026-12-07. Planned 2026-12-07, from Phase 151's
+subtask 8; the plan reviewed by the author the same day ("The review").
 
 This phase follows the multiuser program (Phases 141 and 143–151). It
 settles the program's question 7 ([Phase 141](PHASE-141%20-%20multiuser.md),
@@ -329,7 +329,7 @@ change. `internal/console`'s suite uses `Dispatch` and doesn't change.
    2026-12-07)
 7. **Documents**: USERS-GUIDE.md's chapters on the console and its keys
    (one description for both modes), HELP's keys, VAX-VMS-INTERNALS.md,
-   DEVIATIONS.md, PLAN.md.
+   DEVIATIONS.md, PLAN.md. (done 2026-12-07)
 
 ## Hands-on checks by the author
 
@@ -347,26 +347,23 @@ being typed. Then the same at a multiuser console, to compare.
 
 ## Where things stand
 
-Planned and reviewed 2026-12-07; the survey (subtask 1) written the
-same day. The survey reviewed the same day; subtasks 2 to 6 done. Next:
-subtask 7, the documents.
+Done 2026-12-07: subtasks 1 to 7. The single-user console at a terminal
+is a driven line, as the multiuser console is, on every host, and
+readline is gone.
 
-Open, for the subtasks named:
+Open:
 
-- **The guide** (subtask 7) describes Home, End, and the other escape
-  sequences that are no editing key as VMS's DCL takes them (the
-  review's question 5, settled again): the prompt and the line typed so
-  far written again on a new line, at DCL's prompt; the read ended, at a
-  program's.
-
-- **The documents** (subtask 7) still say single-user's console has no
-  Ctrl/T, describe readline's keys (Ctrl/K, Ctrl/W, Ctrl/R search, Tab,
-  Home and End), and don't say that a one-shot command at a terminal is
-  now driven (D.10).
-- **The author's hands-on check of subtask 5**: a one-shot command at a
-  terminal (`govax 'RUN PROG'` with a program that reads), the same with
-  its output redirected (`govax 'RUN PROG' > out.txt`, typing blind), and
-  `govax < script`, on macOS and on Windows.
+- **The author's hands-on checks** ("Hands-on checks by the author"),
+  with subtask 5's added: a one-shot command at a terminal (`govax 'RUN
+  PROG'` with a program that reads), the same with its output redirected
+  (`govax 'RUN PROG' > out.txt`, typing blind), and `govax < script`,
+  on macOS and on Windows.
+- **The single-user console as a session** (D.2), the deeper "one kind
+  of DCL process" of Phase 141's question 7: future work.
+- **Phase 151's documents** (its subtasks 9 to 11) follow Phase 153.
+  VAX-VMS-INTERNALS.md's 8.5 and 8.8 now describe the console as
+  driven in both modes, but the rest of its multiuser description is
+  theirs.
 
 ## Progress log
 
@@ -527,3 +524,18 @@ Open, for the subtasks named:
   back after subtask 6: VMS's behavior stays. An escape sequence that is
   no editing key makes DCL write its prompt and the line again (A17); no
   sequence is dropped at DCL's prompt.
+- 2026-12-07: subtask 7, the documents, and the phase closed.
+  USERS-GUIDE.md's Control keys, Ctrl/T, and Line editing describe one
+  terminal for both modes: the keys' echoes (`Interrupt`, `Exit`),
+  Ctrl/Z at `$`, the second Ctrl/Y in single-user only, recall at each
+  prompt and in a program's read, Home and End as VMS's DCL takes them
+  (A17), SET TERMINAL's characteristics, and input that isn't a terminal
+  and the one-shot command (D.10); the first session's histories, SET
+  TERMINAL's section, and RECALL's subprocess note (a subprocess's
+  recalled command is editable now, checked at a pseudo-terminal) with
+  them. HELP KEYS and HELP SET CONTROL and SET TERMINAL likewise, the
+  help library rebuilt. VAX-VMS-INTERNALS.md's 8.5, 8.8, and 8.9: the
+  console driven, process 1's driven reads, the input that isn't a
+  terminal, the output through the driver. DEVIATIONS.md's key items
+  marked resolved in place where the driver did them. PLAN.md's index,
+  a note on Phase 118's summary, and a summary of this phase.
