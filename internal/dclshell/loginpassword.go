@@ -177,6 +177,10 @@ func (c *Interpreter) forcedPasswordChange(env *corevms.Environment, rec *uaf.Re
 			continue
 		}
 
+		// A blank line follows the change made (the probe's A06, K03,
+		// and G01).
+		c.Printf("\n")
+
 		return env.System.UpdateAuthorization(func(f *uaf.File) error {
 			r, ok := f.Find(env.Process.Username)
 			if !ok {

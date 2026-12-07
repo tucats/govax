@@ -2029,7 +2029,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     none.
   - **Not kept**: password lifetimes, minimums, expiration and pre-expired passwords, generated passwords, access
     times and primary days, login failure counts, proxies; their qualifiers are IVQUAL. Of the flags only DISUSER
-    does anything. ADD without `/PASSWORD` leaves no password rather than a pre-expired one.
+    does anything. ADD without `/PASSWORD` leaves no password rather than a pre-expired one. *(Resolved in Phase
+    153: lifetimes, minimums, expiration, and pre-expired passwords are kept and enforced, with LOCKPWD,
+    DISFORCE_PWD_CHANGE, PWD_EXPIRED, and DISPWDHIS; generated passwords, access times, and the rest stay out.)*
   - **Passwords**: Argon2id hashes, not VMS's Purdy polynomial. Never asked at govax's start, govax's own rule since
     2026-12-06 (whoever starts govax may be any account); only an SSH login to a multiuser system gives one.
   - **Logins**: process 1's, interactive, and since Phase 98 a batch job's; no detached or remote logins, and no security alarm on a
@@ -2774,7 +2776,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     lost at shutdown.
   - **The account checks.** An account with no password, and one with AUTOLOGIN, may not
     log in over SSH (AUTOLOGIN from AUTHORIZE's description of the flag, unconfirmed by a
-    run). PWD_EXPIRED is not enforced.
+    run). PWD_EXPIRED is not enforced. *(Resolved in Phase 153: an expired account and
+    PWD_EXPIRED are refused; an expired password is changed at the session's terminal.)*
   - **The listener's limits** are govax's: one try at a time, across the server; 2 seconds
     before a failure's reply; 60 seconds from connection to login; 10 connections not yet
     logged in, 3 from one address.
@@ -3103,10 +3106,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     6a.)* Still govax's choices: where the characters' check (`PWDSYNTAX`) and the "not
     different" check (`PWDNOTDIF`) come, and their messages' text, made like the ones seen;
     `PWDLOCKED`'s severity and text; the minimum 8 for every account, which VMS showed for
-    SYSTEM's (govax's accounts don't record a minimum); the condition values, since no status
+    SYSTEM's (govax's accounts don't record a minimum) *(resolved in Phase 153: the account's
+    own minimum; PWDNOTDIF's text, without "; password not changed", confirmed there)*; the condition values, since no status
     was seen; no time limit on the reads, where VMS's verification read timed out
     (`%RMS-F-TMO`, after an unmeasured time); a password's blanks dropped, in logins too
-    (`uaf.normalPassword`); no password dictionary, history, or expiry; no `/GENERATE`,
+    (`uaf.normalPassword`); no password dictionary, history, or expiry *(history and expiry
+    resolved in Phase 153; the dictionary is that phase's entry)*; no `/GENERATE`,
     `/SECONDARY`, or `/SYSTEM`. Up and Down end any read that doesn't echo, a `$QIO` one too
     (`ttline`), as SET PASSWORD's did: unconfirmed for a program's read. Open.
   - **The probe's oracle** (`internal/multitest/mu151oracle_test.go`, step 6f) replays
@@ -3133,4 +3138,50 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       member's form), a batch job VMS had forgotten before SYNCHRONIZE looked, DECdtss's
       OPCOM events, and where the Ctrl/O in TYPE's output came. The test lists each piece
       with its reason.
+- **Status**: open.
+
+### [Phase 153] Password expiration
+
+- **Where**: `internal/uaf` (`expiry.go`, `newpassword.go`), `internal/authorize`,
+  `internal/corevms/login.go` and `authorization.go`, `internal/dclshell/loginpassword.go`
+  and `setpassword.go`, `cmd/govax/authorization.go`. The phase's decisions are
+  `docs/planning/PHASE-153 - password expiration.md`; the probe is `testdata/pwd153`, its
+  login cases replayed by `internal/multitest/pwd153oracle_test.go`.
+- **What**: password lifetimes, minimums, pre-expired passwords, account expiration, the
+  history list, and the flags that bear on them, held to VMS 7.1's run of the probe. What
+  differs, by design or unconfirmed:
+  - **No password dictionary.** VMS refuses a new password found in its dictionary
+    (PWDINDIC) unless the account has DISPWDDIC; govax ships no dictionary and checks
+    none. DISPWDDIC is kept and shown, and does nothing. Open.
+  - **SYSTEM's record in a new file** has a minimum of 8, no lifetime, and a password
+    that isn't pre-expired. VMS 7.1's had a 30-day lifetime and a pre-expired password.
+    A courtesy to the person starting a new govax, at whose console SYSTEM logs in with
+    no password asked (the author's review, 2026-12-07). By design.
+  - **The history list** is kept in each account's record, not in a file of its own
+    (`SYS$SYSTEM:VMS$PASSWORD_HISTORY.DATA`, which the security guide names). govax has no
+    service that reads either, so no program can tell. Its entries share one salt for each
+    account, so that one Argon2id hash checks the list. Past the count limit the oldest entry is
+    dropped, where the security guide says VMS then requires generated passwords; a
+    change under DISPWDHIS is still recorded. Unconfirmed.
+  - **Existing records** (a version 1 file) never expire, with a minimum of 8, where an
+    upgraded VMS would apply DEFAULT's lifetime. By design (the author's review).
+  - **At the console**, where govax asks no password, the login still applies the
+    forced change and the warnings, as VMS's console does. A one-shot command
+    (`govax "command"`) skips them, as it skips the login procedures. govax's choice.
+  - **Unconfirmed by the probe**: which refusal wins when an account is both expired and
+    PWD_EXPIRED, or both LOCKPWD and DISFORCE_PWD_CHANGE (govax checks LOCKPWD first); Ctrl/Z
+    at the forced change's `Verification:`, which starts again at `New password:`;
+    the forced change's `PWDSYNTAX` text, capitalized from SET PASSWORD's; the warning's day
+    of one digit, padded with a blank as the last login's line is; the warning at exactly
+    five days; an empty new password with a minimum of 0, refused (INVPWDLEN);
+    `%SYSTEM-F-PWDINHIS`'s status; a value of `SYS$PASSWORD_HISTORY_LIMIT` or `_LIFETIME`
+    out of range, taken as undefined; AUTHORIZE's PWDLESSMIN on ADD and COPY; the brief
+    report's "Expired" against "Disuser".
+  - **Not provided**: generated passwords (`/GENERATE_PASSWORD`, GENPWD), secondary
+    passwords (`PWD2_EXPIRED`), `Username: NAME/NEW_PASSWORD`, access times and primary
+    days, and `$GETUAI`/`$SETUAI`. The security audit's OPCOM messages at a login failure
+    and a password change, which AUDIT$SERVER sent VMS's console in the probe, are not
+    sent (govax has no security auditing).
+  - **The oracle's own differences** are the run's: the VAX's console was 132 columns
+    wide, the replay's session 80 (M01#5).
 - **Status**: open.

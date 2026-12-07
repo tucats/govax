@@ -132,7 +132,7 @@ func TestForcedPasswordChange(t *testing.T) {
 		t.Fatalf("%v\n%s", err, a2.Transcript())
 	}
 
-	if want := forcedNotice + "Verification: \n$ LOGOUT"; !strings.Contains(a2.Transcript(), want) {
+	if want := forcedNotice + "Verification: \n\n$ LOGOUT"; !strings.Contains(a2.Transcript(), want) {
 		t.Errorf("the change's transcript has no %q:\n%q", want, a2.Transcript())
 	}
 

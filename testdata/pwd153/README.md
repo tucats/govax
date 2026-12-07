@@ -199,3 +199,15 @@ five minutes.
 Subtask 8's test replays `vax/pwd153.raw`'s cases at govax and compares
 what govax writes with what VMS wrote, case by case, the clock's values
 and node names normalized.
+
+## The oracle test
+
+`internal/multitest/pwd153oracle_test.go` (`TestPwd153Oracle`) replays
+both rounds' login cases at govax, each at a session of its own, since
+govax's console asks no username or password: a case's first three SENDs
+are the login, and the rest are typed as the driver typed them. What
+govax sends is held to `vax/pwd153.raw` and `vax/pwd153r2.raw`, one SEND
+at a time, after masks for what a session's login has no counterpart of
+(the license and console messages, SYSLOGIN's terminal inquiry, the
+security audit's OPCOM messages). The administrator's cases are held by
+the phase's other tests. `PWD153_LOG=file` writes govax's pieces there.

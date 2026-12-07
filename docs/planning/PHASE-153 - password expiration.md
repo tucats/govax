@@ -416,7 +416,7 @@ holds both; the second START is the run.
 7. **SSH** (D.4), and batch jobs (D.7). (done 2026-12-07)
 8. **The oracle** for `pwd153`, and DEVIATIONS.md (the dictionary,
    SYSTEM's new record, the history's place, what the probe leaves
-   unconfirmed).
+   unconfirmed). (done 2026-12-07)
 9. **Documents**: USERS-GUIDE.md (accounts, logging in, SET PASSWORD,
    the administrator's walkthrough and its AUTHORIZE `/PASSWORD`), HELP
    for AUTHORIZE and SET PASSWORD, VAX-VMS-INTERNALS.md, PLAN.md.
@@ -443,8 +443,9 @@ expired account refused; SET PASSWORD's minimum and history.
 
 The survey is done and reviewed; the probe (subtask 2), both rounds,
 the record (subtask 3), AUTHORIZE (subtask 4), SET PASSWORD's rules
-(subtask 5), the login (subtask 6), and SSH and batch jobs (subtask 7)
-are done (2026-12-07). Next: subtask 8, the oracle and DEVIATIONS.md.
+(subtask 5), the login (subtask 6), SSH and batch jobs (subtask 7), and
+the oracle and DEVIATIONS.md (subtask 8) are done (2026-12-07). Next:
+subtask 9, the documents.
 
 ## Progress log
 
@@ -608,3 +609,23 @@ are done (2026-12-07). Next: subtask 8, the oracle and DEVIATIONS.md.
   `TestBatchExpiry` (J01): a pre-expired password's job runs and leaves
   it pre-expired; an expired account's job and a PWD_EXPIRED account's
   leave no log and record no login.
+- 2026-12-07: subtask 8, the oracle and DEVIATIONS.md. `TestPwd153Oracle`
+  (`internal/multitest/pwd153oracle_test.go`) replays both rounds' 21
+  login cases, each at a session of its own: the first three SENDs are
+  the login, VMS's password piece is held to the session's first output
+  (with the Return's line feed), and the rest go through Phase 150's
+  `oracleReplay`. The accounts are made with govax's AUTHORIZE as the
+  probe's procedures made them; G01's lifetime and D01's expiration are
+  run out by setting the record just before. Masks: the console login's
+  license and LOGOPRCON lines, the welcome, SYSLOGIN's terminal inquiry,
+  AUDIT$SERVER's OPCOM messages and their stray lines, a day and time to
+  the minute, and the logout line's final line feed (VMS ends a record
+  with CR). Found and fixed: VMS writes a blank line after a forced
+  change made (A06, K03, G01); govax now does. The one difference left
+  is the run's: M01#5's INVPWDLEN wraps at the session's 80 columns,
+  where the VAX's console had 132. The administrator's cases (AUTHORIZE's
+  reports, J01's jobs) are left to the other tests. DEVIATIONS.md: a
+  Phase 153 entry (no dictionary, SYSTEM's new record, the history's
+  place and pruning, version 1 records, the console, the unconfirmed
+  choices, what isn't provided), and Phase 95's, 147's, and 151's items
+  this phase did, marked resolved where they were written.
