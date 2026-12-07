@@ -2,6 +2,7 @@ package multitest_test
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -26,7 +27,7 @@ var (
 func expirySystem(t *testing.T, change func(now time.Time, f *uaf.File)) *multitest.System {
 	t.Helper()
 
-	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob, carol, dave, erin}})
+	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice, bob, carol, dave, erin}})
 	setPasswords(t, s, map[string]string{
 		"ALICE": "alicepw01", "BOB": "bobpass01", "CAROL": "carolpw01", "DAVE": "davepw001", "ERIN": "erinpw001",
 	})
@@ -232,6 +233,66 @@ func TestLoginPasswordRules(t *testing.T) {
 		var le *corevms.LoginError
 		if _, err := s.Login(name); !errors.As(err, &le) || le.Shown() != says {
 			t.Errorf("%s's login: %v, want refused with %q", name, err, says)
+		}
+	}
+}
+
+// TestBatchExpiry (docs/planning/PHASE-153 - password expiration.md,
+// Decision 7; the probe's J01): a batch job asks no password, so ALICE's
+// pre-expired one doesn't stop her job, which runs and leaves it
+// pre-expired; BOB's expired account and CAROL's PWD_EXPIRED refuse
+// theirs, which leave no log and record no login.
+func TestBatchExpiry(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := expirySystem(t, func(now time.Time, f *uaf.File) {
+		a, _ := f.Find("ALICE")
+		a.PasswordPreExpired, a.PasswordLifetime = true, uaf.Lifetime(90*24*time.Hour)
+
+		b, _ := f.Find("BOB")
+		b.Expiration = now.Add(-time.Minute)
+
+		c, _ := f.Find("CAROL")
+		c.Flags |= uaf.FlagPWD_EXPIRED
+	})
+
+	queues := filepath.Join(t.TempDir(), "qman.json")
+	s.C.QueueFile = queues
+	s.C.RTL.System.SetQueueFile(queues)
+
+	cmds := []string{"START/QUEUE/MANAGER", "INITIALIZE/QUEUE/BATCH/START J153_Q"}
+	for _, name := range []string{"ALICE", "BOB", "CAROL"} {
+		s.WriteFile("DUA1:["+name+"]J153.COM", `$ WRITE SYS$OUTPUT "J153 RAN AS ", F$GETJPI("","USERNAME")`)
+		cmds = append(cmds, "SUBMIT/QUEUE=J153_Q/NOPRINTER/USER="+name+"/LOG=DUA1:["+name+"]J153.LOG DUA1:["+name+"]J153.COM")
+	}
+
+	for _, cmd := range cmds {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	if err := s.RunUntil(func() bool { return s.C.RTL.System.ExecutingJobs() == 0 }); err != nil {
+		t.Fatal(err)
+	}
+
+	if log := s.Dispatch("TYPE DUA1:[ALICE]J153.LOG"); !strings.Contains(log, "J153 RAN AS ALICE") {
+		t.Errorf("ALICE's job didn't run:\n%s", log)
+	}
+
+	if r := record(t, s, "ALICE"); !r.PasswordPreExpired || r.LastNonInteractive.IsZero() {
+		t.Errorf("ALICE: pre-expired %v, last batch login %v", r.PasswordPreExpired, r.LastNonInteractive)
+	}
+
+	for _, name := range []string{"BOB", "CAROL"} {
+		if out := s.Dispatch("DIRECTORY DUA1:[" + name + "]J153.LOG"); !strings.Contains(out, "NOFILES") {
+			t.Errorf("%s's refused job left a log:\n%s", name, out)
+		}
+
+		if r := record(t, s, name); !r.LastNonInteractive.IsZero() {
+			t.Errorf("%s's refused job recorded a login: %v", name, r.LastNonInteractive)
 		}
 	}
 }

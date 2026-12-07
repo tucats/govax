@@ -30,6 +30,21 @@ func TestCheckRemoteLogin(t *testing.T) {
 	account("AUTO", uaf.FlagAUTOLOGIN, hash, "DCL")
 	account("OTHERCLI", 0, hash, "MCR")
 
+	// An expired account and PWD_EXPIRED are refused; an expired password
+	// is let in, to be changed at the session's terminal
+	// (docs/planning/PHASE-153 - password expiration.md, Decision 4).
+	now := time.Now()
+
+	account("GONE", 0, hash, "DCL")
+	account("PWDEXP", uaf.FlagPWD_EXPIRED, hash, "DCL")
+	account("PREEXP", 0, hash, "DCL")
+
+	gone, _ := f.Find("GONE")
+	gone.Expiration = now.Add(-time.Minute)
+
+	pre, _ := f.Find("PREEXP")
+	pre.PasswordLifetime, pre.PasswordPreExpired = uaf.Lifetime(90 * 24 * time.Hour), true
+
 	for _, c := range []struct {
 		user, password string
 		want           RemoteCheck
@@ -43,8 +58,12 @@ func TestCheckRemoteLogin(t *testing.T) {
 		{"OFF", "secret", RemoteRefused},
 		{"AUTO", "secret", RemoteRefused},
 		{"OTHERCLI", "secret", RemoteRefused},
+		{"GONE", "secret", RemoteRefused},
+		{"PWDEXP", "secret", RemoteRefused},
+		{"PREEXP", "secret", RemoteOK},
+		{"PREEXP", "wrong", RemoteWrongPassword},
 	} {
-		if got := CheckRemoteLogin(f, c.user, c.password, time.Now()); got != c.want {
+		if got := CheckRemoteLogin(f, c.user, c.password, now); got != c.want {
 			t.Errorf("%s/%s: %d, want %d", c.user, c.password, got, c.want)
 		}
 	}

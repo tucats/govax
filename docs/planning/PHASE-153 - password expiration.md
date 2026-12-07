@@ -413,7 +413,7 @@ holds both; the second START is the run.
    (done 2026-12-07)
 6. **Login** at the console and in a session (D.3): the refusals, the
    warnings, the forced change. (done 2026-12-07)
-7. **SSH** (D.4), and batch jobs (D.7).
+7. **SSH** (D.4), and batch jobs (D.7). (done 2026-12-07)
 8. **The oracle** for `pwd153`, and DEVIATIONS.md (the dictionary,
    SYSTEM's new record, the history's place, what the probe leaves
    unconfirmed).
@@ -443,8 +443,8 @@ expired account refused; SET PASSWORD's minimum and history.
 
 The survey is done and reviewed; the probe (subtask 2), both rounds,
 the record (subtask 3), AUTHORIZE (subtask 4), SET PASSWORD's rules
-(subtask 5), and the login (subtask 6) are done (2026-12-07). Next:
-subtask 7, SSH and batch jobs.
+(subtask 5), the login (subtask 6), and SSH and batch jobs (subtask 7)
+are done (2026-12-07). Next: subtask 8, the oracle and DEVIATIONS.md.
 
 ## Progress log
 
@@ -596,3 +596,15 @@ subtask 7, SSH and batch jobs.
   lifetime made an undated password long expired. Tests: multitest's
   `TestForcedPasswordChange` and `TestLoginPasswordRules`, cmd/govax's
   `TestRun_expiredPassword`.
+- 2026-12-07: subtask 7, SSH and batch jobs. Subtask 6's `LoginRecord`
+  did the work; this subtask tests it. `CheckRemoteLogin` refuses an
+  expired account and PWD_EXPIRED as `RemoteRefused` (with the decoy's
+  hash, so the time is any refusal's, and no break-in record, as round
+  2's Z98 found), and lets an expired password in. sshline's
+  `TestSSHExpiredPassword`: a pre-expired password is changed at the
+  session's terminal over SSH, and an account that expired after the
+  listener's look is refused when the login is served, the session
+  showing VMS's text and ending with status 1. multitest's
+  `TestBatchExpiry` (J01): a pre-expired password's job runs and leaves
+  it pre-expired; an expired account's job and a PWD_EXPIRED account's
+  leave no log and record no login.
