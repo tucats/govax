@@ -278,8 +278,21 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 			s.refused = true
 
 			return nil
+		// Any other failure to read the file: READERR with the reason,
+		// and the save goes on to the next file, rather than ending the
+		// search. BADBLK.SYS is one such file on a volume whose size isn't
+		// a multiple of its cluster: as VMS's INIT does, it maps the
+		// partial last cluster, whose blocks past the end of the device
+		// can't be read (unconfirmed: what VMS's BACKUP does with it).
 		case err != nil:
-			return err
+			if causes := fileErrorCauses(err); len(causes) > 0 {
+				s.messageWith(vmsdef.BackupReadErr, causes, f.Name)
+			} else {
+				s.message(vmsdef.BackupReadErr, f.Name)
+				s.c.Printf("-%s\n", strings.TrimPrefix(FileFailure(err, f.Name).Error(), "%"))
+			}
+
+			return nil
 		case conflict:
 			s.message(vmsdef.BackupAccConflict, f.Name)
 		}

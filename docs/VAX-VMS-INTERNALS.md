@@ -3583,6 +3583,35 @@ the same each time on the instruction-count clock.
 
 ### 7.18 A multiuser system
 
+A multiuser govax is single-user govax with four pieces added, each
+described in its own section. Follow one user's session through them:
+
+- **A line** (7.19). The SSH listener accepts a connection, checks the
+  password against the authorization file and the break-in rules, and
+  gives the connection one of the system's terminal units, TTA0 and
+  up. The console's terminal, OPA0, is a line of the same kind, read
+  from the host's keyboard (8.8).
+- **A driver** (7.12, 8.5). Each unit's terminal driver edits and
+  echoes what is typed, queues output, and turns Ctrl/C, Ctrl/Y, Ctrl/T,
+  and Ctrl/O into what VMS makes of them. The single-user console uses
+  the same driver, so a line is edited the same way in either mode.
+- **A login** (7.17). The job controller creates an interactive process
+  at the unit and runs LOGINOUT's steps in it: the account's checks,
+  the password's expiration (7.15), the welcome, the login procedures,
+  and DCL at the terminal (7.11).
+- **The system around them** (this section). Process 1 gives up the
+  console and becomes the job controller, a loop steps the machine for
+  every process, the operator's console is a session like the users',
+  and the operator, alone, can shut the system down. Messages pass
+  between the operator and users as broadcasts and through OPCOM
+  (7.20); a user's debugger stops only that user's program (7.21); and
+  a user's plain MOUNT makes a volume private to their job (9.2).
+
+What a session's process then does, it does as any process does: the
+scheduler (7.5) shares the CPU among every session's images and DCL,
+and the privileges and protection of 7.14 and 9.13 keep users' files
+apart.
+
 `govax --multiuser` runs govax as a system rather than as a console
 (`cmd/govax/multiuser.go`). It boots as single-user govax does: process
 1 runs STARTUP.COM, and the queue manager starts. Then four things

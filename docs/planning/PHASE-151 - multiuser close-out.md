@@ -361,6 +361,7 @@ host is doing.
 9. **Documents**: USERS-GUIDE.md's administrator's walkthrough (D.6) and
    the read through section 3's multiuser reference; VAX-VMS-INTERNALS.md;
    HELP; README.md, which explains the single-user and multiuser modes.
+   (done 2026-12-07)
 10. **DEVIATIONS.md** and the follow-up list.
 11. **PLAN.md's section on the program**, finished.
 
@@ -483,8 +484,11 @@ Subtasks 1 to 8 are done (2026-12-07): the probe's fixes, its oracle
 load measurements (`TestLoad`, PERFORMANCE.md's study). Subtask 8 is
 done: the author's decision is planned as Phases 152 (one footing) and
 153 (password expiration), both reviewed by the author the same day.
-Phases 152 and 153 come next, then this phase's documents (subtasks 9
-to 11), so that they are written once.
+Phases 152 and 153 are done (2026-12-07). Subtask 9, the documents, is
+done; subtasks 10 (DEVIATIONS.md and the follow-up list) and 11
+(PLAN.md) remain. The administrator's walkthrough waits for the
+author's hands-on check from a fresh install ("Hands-on checks by the
+author").
 
 ## Progress log
 
@@ -801,3 +805,42 @@ to 11), so that they are written once.
 - 2026-12-07: the author reviewed Phases 152 and 153 and put them before
   this phase's documents. This phase waits at subtask 9 until they are
   done.
+- 2026-12-07: subtask 9, the documents. USERS-GUIDE.md's chapter 2 has a
+  new section, "Running a multiuser system" (D.6): ten steps, from the
+  first start to a security checklist, each linking to section 3's
+  reference rather than repeating it. Its examples were run on govax in
+  a scratch HOME, the console at a pseudo-terminal and the users with
+  OpenSSH's client, both driven by `expect`: the first start and the
+  NOREMOTE warning, SET PASSWORD for SYSTEM, ADDUSER, the first SSH
+  login's forced change, SHOW USERS and SHOW SYSTEM, SET LOGINS,
+  STOP/ID, REPLY, SYSTARTUP_VMS.COM's banner, welcome, and MOUNT/SYSTEM,
+  a BACKUP to the host, and the shutdown. Section 3's reference now
+  points to the walkthrough and names SET PASSWORD where it says where
+  passwords come from. VAX-VMS-INTERNALS.md's 7.18 opens with an overview
+  that follows a session through the line, the driver, the login, and
+  the system (7.12, 7.17 to 7.21, 8.5, 9.2); the rest of the program's
+  sections, read through, were already current, since the step 6 fixes
+  and Phase 152 had updated them. HELP GOVAX MULTIUSER names SET
+  PASSWORD, the first login's change, and the walkthrough. README.md has
+  a new section, "Share it", on the two modes, and no longer calls govax
+  single-user; three slips there are fixed too (a broken link, "10 to 20
+  million MIPS", two typos).
+
+  Found and fixed while writing the walkthrough:
+  - **BACKUP from `[000000...]` stopped at BADBLK.SYS.** On a volume
+    whose size isn't a multiple of its cluster (the default volume, an
+    RD54 of 311,200 blocks, cluster 3), BADBLK.SYS maps the partial last
+    cluster, as VMS's INIT does (a probe's RD54 made on the simh VAX has
+    the same 3-block file), and its last block is past the end of the
+    container. The save's read of it failed, and the failure ended the
+    search: `%BACKUP-E-SEARCHFAIL`, and nothing after BADBLK.SYS saved,
+    SMITH's files among them. Now a file that a save can't read is
+    `%BACKUP-E-READERR` with the reason, and the save goes on; a block
+    past the device's end is `-SYSTEM-F-IVADDR` (`rms.SaveFile.blocks`).
+    The choices are unconfirmed (DEVIATIONS.md, Phase 151). Test:
+    console's `TestBackupSaveUnreadableFile`. USERS-GUIDE.md's BACKUP
+    entry says so.
+  - **ADDUSER told only how to log in to single-user govax** (`govax
+    --user`). With a password given, it now adds that the user can also
+    log in with an SSH client to a multiuser system
+    (`TestAddUser`).

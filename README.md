@@ -17,8 +17,9 @@ a single file from DIGITAL.**
 
 A VAX-11/780 executed about half a million instructions per second (MIPS), and it
 was typically shared by a whole department. On a modern computer, govax
-can execute 10 to 20 million MIPS, all at your disposal. You're logged in as
-`SYSTEM`, with every privilege, and nobody from operations is going to call.
+can execute 10 to 20 MIPS, all at your disposal. You're logged in as
+`SYSTEM`, with every privilege, and nobody from operations is going to call
+(unless you invite them: see [Share it](#share-it)).
 When you want to see how your code runs as a user with different identity, 
 privileges or quotas, you can use the `@SYS$MANAGER:ADDUSER` command file to make
 an account, and `govax --user NAME` to log in as that user: file protection,
@@ -195,15 +196,53 @@ save sets govax writes are built the way VMS's own tools build them, and
 VMS reads them. Its behavior has been checked against VMS 7.1, and the
 test suite replays those runs to keep any changes honest.
 
+## Share it
+
+A VAX was never meant for one person. By default govax is a single-user
+system: you start it, you're SYSTEM, and it ends when you log out. Start
+it with `--multiuser` instead and it becomes a timesharing system. The
+terminal you started it at is the operator's console, and other people
+log in with any SSH client, each to an account of their own, with their
+own processes, files, quotas, and privileges:
+
+```text
+bob@mac % govax --multiuser 2222
+...
+%GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
+-GOVAX-I-HOSTKEY, host key SHA256:ITB5tl8Q72izaUdUhALdRyeg3XRQmF5dAqF/dDuB6M8
+%GOVAX-W-NOREMOTE, no remote logins are permitted until remote accounts have passwords
+	Welcome to GOVAX 1.1-1439 Emulating OpenVMS 7.1
+$ SET PASSWORD
+Old password:
+New password:
+Verification:
+$ @SYS$MANAGER:ADDUSER
+Username: smith
+...
+```
+
+Then your users connect, change the password you gave them, and they're
+in:
+
+```text
+alice@laptop % ssh -p 2222 smith@vaxhost
+```
+
+Everyone's programs run at once, the scheduler keeps the typing users
+responsive while others compute, and the operator has the tools you
+remember: `SHOW USERS`, `REPLY/ALL`, `SET LOGINS`, `STOP/ID`, OPCOM and
+the operator log, and `LOGOUT` to shut it all down. The [user's
+manual](docs/USERS-GUIDE.md#running-a-multiuser-system) walks you
+through running one, step by step.
+
 ## What govax isn't
 
 govax is not a full simulated VAX/VMS system. It doesn't emulate disk
 controllers or a console boot ROM, and it can't boot VMS. Its operating
 system is a small microkernel plus Go code that behaves, from a program's
-point of view, just like VMS does. It's a single-user system that only supports
-multiple processess via batch queues or process creation via LIB$SPAWN,
-SYS$CREPRC, and so on. There's no DECnet or TCP/IP, and no clusters.
-FORTRAN, PL/I, and MACRO-32 are the only languages you can build with using
+point of view, just like VMS does. Users log in over SSH rather than through
+terminal lines or DECnet. VAX programs have no TCP/IP to use, and there are no
+clusters. FORTRAN, PL/I, and MACRO-32 are the only languages you can build with using
 the GOVAX-supplied tools.
 
 If you want the real operating system, booted on a simulated VAX, Bob
@@ -219,9 +258,9 @@ works inside. There are also manuals for [FORTRAN](docs/FORTRAN-MANUAL.md) and
 [PL/I](docs/PLI-MANUAL.md). The examples were run on govax. At the `$` prompt, `HELP`
 works the way you remember, and if you've ever wanted to write a compiler
 for the VAX, [FORTRAN-INTERNALS](docs/FORTRAN-INTERNALS.md) and
-(PLI-INTERNALS](docs/PLI-INTERNALS.md) document how
-the FORTRAN and PL/I compilers supplied with govax was built, through
-every step of thier development.
+[PLI-INTERNALS](docs/PLI-INTERNALS.md) document how
+the FORTRAN and PL/I compilers supplied with govax were built, through
+every step of their development.
 
 ## Tell us what you find
 

@@ -70,6 +70,11 @@ var (
 	// /RECORD's (docs/planning/PHASE-139 - file selection qualifiers.md,
 	// subtask 9d): VMS 7.1's text (testdata/sel139), govax's code.
 	BackupStartRecord = backupCode(0x1FF0, 3)
+
+	// A file a save can't read (docs/planning/PHASE-151 - multiuser
+	// close-out.md, subtask 9): VMS's shared READERR text, govax's code
+	// and severity, unconfirmed.
+	BackupReadErr = backupCode(0x1FEF, 2)
 )
 
 // backupMessages are BACKUP's messages, keyed as Messages is.
@@ -104,6 +109,7 @@ func init() {
 		BackupBlockSize:   {"BLOCKSIZE", "block size must be from 2048 to 65535 bytes"},
 		BackupGroupSize:   {"GROUPSIZE", "group size must be from 0 to 100"},
 		BackupStartRecord: {"STARTRECORD", "starting backup date recording pass"},
+		BackupReadErr:     {"READERR", "error reading !AS"},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),

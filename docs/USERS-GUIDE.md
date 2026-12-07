@@ -457,6 +457,354 @@ no system logical names. In this mode, a `startup.com` file in the
 current directory or in a `--path` directory runs in place of the
 built-in copy.
 
+### Running a multiuser system
+
+govax usually runs as a single-user console: you start it, you are
+SYSTEM, and it ends when you log out. With the `--multiuser` option it
+runs instead as a system that other people log in to with an SSH
+client, each as their own VMS account, while you watch over it at the
+console. This section walks through setting up such a system and
+running it from day to day, in the order in which you need each step.
+Each step links to the reference sections that describe its commands
+in full, chiefly [A multiuser system](#a-multiuser-system) in section 3.
+
+#### 1. The first start
+
+Start govax with `--multiuser` and a TCP port at a terminal window.
+The port is where users' SSH clients connect:
+
+```text
+$ govax --multiuser 2222
+govax 1.1-1439
+%MOUNT-I-CREATED, container /Users/me/.govax/govax-system.dsk created as an RD54 volume labeled GOVAXSYS
+%MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
+%SYSTEM-S-INIT, Kernel initialized
+
+%GOVAX-I-HOSTKEYMADE, a new SSH host key was made in /Users/me/.govax/ssh_host_ed25519_key
+%GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
+-GOVAX-I-HOSTKEY, host key SHA256:ITB5tl8Q72izaUdUhALdRyeg3XRQmF5dAqF/dDuB6M8
+%GOVAX-W-NOREMOTE, no remote logins are permitted until remote accounts have passwords
+	Welcome to GOVAX 1.1-1439 Emulating OpenVMS 7.1
+$
+```
+
+The terminal window is now the system's console, `OPA0:`, and you are
+logged in there as SYSTEM, without a password. govax runs its startup
+procedures as it does for a single-user console, makes a host key for
+the SSH listener the first time, and starts listening. The warning
+`%GOVAX-W-NOREMOTE` means that no one can log in yet: only an account
+with a password can log in over SSH, and SYSTEM has none.
+
+To try the system with nobody else able to log in, use port 0
+(`govax --multiuser 0`): the system runs with the console alone. To
+leave, type `LOGOUT` at the console and answer Y (see step 8).
+
+#### 2. A password for SYSTEM
+
+Give SYSTEM a password with `SET PASSWORD`. Because SYSTEM has no
+password yet, press Return at the "Old password:" prompt. None of the
+three passwords is displayed as you type it:
+
+```text
+$ SET PASSWORD
+Old password:
+New password:
+Verification:
+$
+```
+
+The new password must be 8 to 32 characters long: letters, digits,
+`$`, and `_`. Case doesn't matter. The rules are described in [SET
+PASSWORD](#set-password).
+
+The console always logs in without a password, so SYSTEM's password
+matters only for an SSH login. Set one anyway: anyone who knows the
+password of an account that has SYSPRV can read and write your host
+files (step 10). The next time govax starts, the NOREMOTE warning is
+gone, because an account now has a password.
+
+#### 3. The listener
+
+By default govax listens only at the loopback address, `127.0.0.1`, so
+only people logged in to this computer can connect. To accept
+connections from the network, name the address with the port, or set
+the `vax.multiuser.address` configuration key:
+
+```text
+$ govax --multiuser 0.0.0.0:2222
+```
+
+`0.0.0.0` means every network interface of the computer. Your host's
+firewall must also let connections in to the port.
+
+Send your users the host key's fingerprint, the `SHA256:...` line that
+govax displays when it starts. The first time a user connects, the SSH
+client displays the fingerprint and asks whether to trust it. A user
+who checks it against yours knows that they reached your system. The
+key is kept in `~/.govax/ssh_host_ed25519_key`; keep the file private,
+and keep it when you upgrade or move govax, or every client warns its
+user that the key has changed. [Logging in with an SSH
+client](#logging-in-with-an-ssh-client) describes what users see.
+
+#### 4. Accounts for users
+
+Create an account for each user with `@SYS$MANAGER:ADDUSER`. The
+procedure asks for each detail and offers a default for most of them.
+Give the account a password, which is not displayed as you type it:
+
+```text
+$ @SYS$MANAGER:ADDUSER
+Username: smith
+Owner (the user's full name): Jane Smith
+UIC group number, octal [200]:
+UIC member number, octal [1]:
+Password (Return for none):
+Password again:
+Home device [DUA1:]:
+Home directory [[SMITH]]:
+Privileges:
+  1  a plain user: TMPMBX and NETMBX
+  2  a list of your own
+Which [1]:
+%UAF-I-ADDMSG, user record successfully added
+%UAF-I-RDBADDMSGU, identifier SMITH value [000200,000001] added to rights database
+
+Added SMITH, [200,1], at home in DUA1:[SMITH].
+To log in as SMITH, start govax with:  govax --user smith
+On a multiuser system, SMITH can also log in with an SSH client.
+Its password is pre-expired: the first login asks for a new one.
+```
+
+Consider the following as you create accounts:
+
+- **The home device.** ADDUSER offers the default volume, which govax
+  mounts at startup when `vax.default.volume.file` names a container
+  (see [Working on a VAX disk](#working-on-a-vax-disk)). Users' files
+  belong on a volume of their own like this one, not on the system
+  volume.
+- **The UIC.** Users who share files should share a UIC group. Users who
+  shouldn't see each other's files belong in different groups.
+- **The privileges.** A plain user needs only TMPMBX and NETMBX. Don't
+  grant SYSPRV to anyone whom you wouldn't trust with your own host
+  account (step 10). Grant OPER to a user who is to help you run the
+  system: it lets them use REPLY and SET LOGINS.
+- **The password.** Tell the user the password by a private route. It
+  is *pre-expired*: at the first login, the user must choose a new one,
+  which only they know. After that, a password expires after 90 days,
+  and the user must choose another (see "Password and account
+  expiration" in [Accounts and logging in](#accounts-and-logging-in)).
+- **Limits.** `AUTHORIZE MODIFY SMITH/MAXJOBS=2` keeps one account from
+  taking every terminal. `vax.multiuser.maxusers`, 8 by default, limits
+  the number of users in all (see [Making room for
+  users](#making-room-for-users)).
+
+The user then logs in with an SSH client. At the first login, the
+user chooses a new password:
+
+```text
+$ ssh -p 2222 smith@vaxhost
+(smith@vaxhost) Password:
+	Welcome to GOVAX 1.1-1439 Emulating OpenVMS 7.1
+
+Your password has expired; you must set a new password to log in
+
+
+New password:
+Verification:
+
+$
+```
+
+Users change their passwords themselves with `SET PASSWORD`. To set a
+password that a user has forgotten, use `AUTHORIZE MODIFY
+SMITH/PASSWORD=...`, which pre-expires it again. To remove an account,
+use `AUTHORIZE REMOVE`. [Accounts and logging
+in](#accounts-and-logging-in) describes AUTHORIZE, and [Accounts for SSH
+users](#accounts-for-ssh-users) lists the accounts that can't log in
+over SSH.
+
+#### 5. Site startup and shutdown procedures
+
+Put the commands that set up the system for its users in
+`SYS$MANAGER:SYSTARTUP_VMS.COM`, which govax runs at every start
+([STARTUP.COM and SYSTARTUP_VMS.COM](#startupcom-and-systartup_vmscom)).
+Add your commands before the procedure's last line, `$ exit`. For
+example:
+
+```text
+$ DEFINE/SYSTEM/EXECUTIVE_MODE SYS$ANNOUNCE "Authorized users only"
+$ DEFINE/SYSTEM SYS$WELCOME "Welcome to the project VAX"
+$ MOUNT/SYSTEM DUA2: "/Users/me/vax/project.dsk"
+$ exit
+```
+
+- `SYS$ANNOUNCE` is the banner that an SSH client displays before it
+  asks for the password: a good place for a notice of who may use the
+  system.
+- `SYS$WELCOME` replaces govax's welcome line at the start of each
+  session.
+- `MOUNT/SYSTEM` mounts a volume that every user can reach, as the
+  volumes that govax mounts itself are. Its files are protected by
+  their own protection codes, as on VMS. A new volume's master
+  directory, `[000000]`, can't be listed by ordinary users, so create
+  a directory for them in it, owned by their group: `CREATE/DIRECTORY
+  DISK$PROJECT:[SHARED]/OWNER=[200,1]/PROTECTION=(G:RWE)`.
+
+Put the commands that tidy up at the end in
+`SYS$MANAGER:SYSHUTDWN.COM`, which govax runs as SYSTEM while the system
+shuts down, after every user has been logged out (see [Shutting
+down](#shutting-down)). Make sure that it never waits for input.
+
+#### 6. Watching the system
+
+The console is where you see what the system is doing:
+
+```text
+$ SHOW USERS/FULL
+      OpenVMS User Processes at  7-DEC-2026 15:35:00.88
+    Total number of users = 2,  number of processes = 2
+
+ Username Process Name    PID     Terminal
+ SMITH    SMITH         00000303  TTA0:
+ SYSTEM   SYSTEM        00000302  OPA0:
+$ SHOW SYSTEM
+GOVAX 1.1-1439  on node mymac   7-DEC-2026 15:35:00.88  Uptime  0 00:00:00
+  Pid    Process Name    State  Pri      I/O       CPU       Page flts  Pages
+00000301 JOB_CONTROL     HIB      4        0   0 00:00:00.00         7      7
+00000302 SYSTEM          CUR      9       37   0 00:00:00.00         1      7
+00000303 SMITH           LEF      9       30   0 00:00:00.00         1      7
+```
+
+- `SHOW USERS` lists who is logged in, and `SHOW SYSTEM` lists every
+  process, including subprocesses and batch jobs. `JOB_CONTROL` is
+  process 1, which has no terminal in a multiuser system.
+- `SHOW TERMINAL TTA0:` shows a user's terminal, and its size, which
+  follows the user's window.
+- `SET CONTROL=T` lets Ctrl/T display a status line for the process
+  at your terminal (see [Ctrl/T](#ctrlt)).
+- The console is an *operator terminal*: OPCOM displays operator
+  messages there, such as a user's `REQUEST` and the security alarms of
+  break-in evasion. Another user who holds OPER can make their terminal
+  an operator terminal too, with `REPLY/ENABLE`. OPCOM also writes each
+  message to `SYS$MANAGER:OPERATOR.LOG` (see [Messages between the
+  operator and users](#messages-between-the-operator-and-users)).
+
+A system with no console (`--headless`) writes a line to its standard
+output for each login, each refused login, and each operator message
+(see [A system with no console](#a-system-with-no-console)).
+
+#### 7. Users and their sessions
+
+You can reach users at their terminals and manage their sessions from
+the console:
+
+- `REPLY/ALL "text"` sends a message to every terminal, and
+  `REPLY/USERNAME=SMITH "text"` to one user's terminals. `REPLY/TO`
+  answers a request that a user made with `REQUEST/REPLY` (see
+  [REPLY](#reply)).
+- `SET LOGINS/INTERACTIVE=0` keeps new users from logging in, for
+  example before maintenance. An account with OPER can still log in.
+  `SET LOGINS/INTERACTIVE=8` lets them in again:
+
+  ```text
+  $ SET LOGINS/INTERACTIVE=0
+  %SET-I-INTSET, login interactive limit = 0, current interactive value = 1
+  ```
+
+  A user who then tries to log in sees `%LOGIN-F-LOGDISABL, logins are
+  currently disabled - try again later`.
+- `STOP/IDENTIFICATION=00000303` ends a session, using the PID that
+  `SHOW USERS/FULL` displays. The user's SSH client is disconnected.
+- After too many failed passwords from one address, govax refuses
+  every login from it for a few minutes, even with the right password
+  (*break-in evasion*). Each case is a security alarm at the console.
+  A user who is caught by it must wait, or you can restart govax, which
+  forgets every failure. govax has no `SHOW INTRUSION` command. [Failed
+  logins and break-in evasion](#failed-logins-and-break-in-evasion)
+  gives the rules and the settings that change them.
+- `vax.multiuser.idle`, a number of minutes, closes a session that
+  waits for input for that long.
+
+#### 8. Shutting down
+
+Type `LOGOUT` at the console, and answer Y. Warn the users first:
+
+```text
+$ REPLY/ALL/SHUTDOWN/BELL "The system goes down in 10 minutes. Please log off."
+...
+$ LOGOUT
+This will shut down the system and log out 3 users. Shut down? (Y or N) [N]: Y
+```
+
+Each user's session displays `%GOVAX-I-SHUTDOWN` and is logged out,
+SYSHUTDWN.COM runs, the operator log is closed, and govax exits.
+`LOGOUT/SHUTDOWN` does the same without the question. Shutting down
+requires SYSPRV ([Shutting down](#shutting-down)).
+
+To run the system as a service, with no terminal, start it with
+`--headless`: for example, from your host's service manager, or with
+`nohup govax --multiuser 0.0.0.0:2222 --headless > govax.log &`. Stop
+it with a single SIGTERM, which shuts it down in the same way. govax
+also shuts down cleanly when the console's terminal window is closed
+(SIGHUP).
+
+#### 9. Looking after the data
+
+Everything that the system keeps is in host files:
+
+- the containers of the volumes: the system volume,
+  `~/.govax/govax-system.dsk`, and those of the default volume and of
+  the volumes that you mount;
+- the authorization file, `~/.govax/sysuaf.json`, which holds the
+  accounts and their passwords' hashes;
+- the queue file, `~/.govax/qman.json`, and the host key.
+
+The simplest backup is a copy of these files while govax isn't
+running. To back up users' files while the system runs, use BACKUP at
+the console to write a save set to the host:
+
+```text
+$ BACKUP DUA1:[*...]*.*;* "/Users/me/backups/users.bck"/SAVE_SET
+```
+
+`[*...]` names every directory below the master directory. A save that
+starts at `[000000...]` also tries to save the volume's reserved files,
+and BADBLK.SYS can't be read when the volume's size isn't a multiple of
+its cluster size; BACKUP reports `%BACKUP-E-READERR` for it and saves
+the rest. Restore files from the save set with BACKUP (see
+[BACKUP](#backup)).
+
+Shut govax down cleanly rather than killing it. govax writes a volume's
+allocation bitmaps when it dismounts the volume, so a volume of a govax
+that was killed, or forced to exit by a second signal, can be left with
+files that its bitmap marks free, as a VMS disk is after a crash. govax
+can't repair such a volume yet. Restore it from your backup.
+
+#### 10. A security checklist
+
+Before you let other people log in, check the following (see [Security
+of a multiuser system](#security-of-a-multiuser-system)):
+
+- **The address.** govax listens only at the loopback address unless
+  you name another. Open it to the network only if you mean to, and
+  only through your host's firewall.
+- **Passwords.** Every account that can log in over SSH has a password
+  that only its user knows. Accounts that you don't use are flagged
+  DISUSER (`AUTHORIZE MODIFY name/FLAGS=DISUSER`).
+- **SYSPRV.** An account that holds SYSPRV can read and write your host
+  files, as the host user who runs govax, and can run a host editor.
+  Grant it only to people whom you trust with your own host account. In
+  a multiuser system, host files always require SYSPRV, whatever
+  `vax.sysprv.host` is set to.
+- **Idle sessions.** Set `vax.multiuser.idle`, so that a session left
+  open doesn't stay logged in.
+- **Disk space.** govax has no disk quotas. Any user can fill a volume
+  that others write to, so give users their own volumes, or a volume
+  that is large enough.
+- **The configuration.** Set `vax.sysprv.fconfig` to true to keep
+  users without SYSPRV from reading the configuration, which names your
+  host files.
+
 ---
 
 ## 3. The govax command line
@@ -778,8 +1126,11 @@ from it.
 govax [global-options] --multiuser [ADDRESS:]PORT [--headless]
 ```
 
-With `--multiuser`, govax runs as a system rather than as a console. It
-starts as usual: it mounts the system volume and the `--mount`
+With `--multiuser`, govax runs as a system rather than as a console.
+This section is the reference for such a system. To set one up for the
+first time, follow [Running a multiuser
+system](#running-a-multiuser-system) in section 2, which takes you
+through the steps in order. A multiuser govax starts as usual: it mounts the system volume and the `--mount`
 containers, runs STARTUP.COM and SYSTARTUP_VMS.COM, and starts the queue
 manager. Then the following happens:
 
@@ -808,8 +1159,9 @@ listens and the fingerprint of its host key:
 
 Only an account with a password can log in over SSH (see [Accounts for
 SSH users](#accounts-for-ssh-users)). The SYSTEM and DEFAULT accounts
-that govax creates have none, so until you give an account a password,
-govax adds this warning:
+that govax creates have none, so until you give an account a password
+(with `SET PASSWORD` at the console, for SYSTEM), govax adds this
+warning:
 
 ```text
 %GOVAX-W-NOREMOTE, no remote logins are permitted until remote accounts have passwords
@@ -1027,7 +1379,10 @@ What the shutdown would display at the console, such as
 Users log in to a multiuser system with any SSH client, such as
 OpenSSH's `ssh` on macOS, Linux, or Windows, or PuTTY. The username is
 the VMS username, in any case, and the password is the one that
-AUTHORIZE set (see [Accounts for SSH users](#accounts-for-ssh-users)).
+AUTHORIZE set, or the one that the user has since chosen with `SET
+PASSWORD` (see [Accounts for SSH users](#accounts-for-ssh-users)).
+A password that AUTHORIZE set is pre-expired, so at the first login the
+user must choose a new one.
 For a system started with `--multiuser 2222`:
 
 ```text
@@ -2460,6 +2815,7 @@ Which [1]:
 
 Added SMITH, [200,1], at home in DUA1:[SMITH].
 To log in as SMITH, start govax with:  govax --user smith
+On a multiuser system, SMITH can also log in with an SSH client.
 Its password is pre-expired: the first login asks for a new one.
 ```
 
@@ -3800,6 +4156,22 @@ block, and `;0` saves only the newest version of each file:
 ```text
 $ BACKUP/LOG [.PROJ...]*.TXT;0 "./proj.bck"/SAVE_SET/CRC/BLOCK_SIZE=8192
 ```
+
+A file that can't be read is reported with `%BACKUP-E-READERR` and the
+reason, and the save continues with the next file. On a volume whose
+size isn't a multiple of its cluster size, the reserved file
+BADBLK.SYS is such a file: as on VMS, it maps the partial cluster at
+the end of the volume, and the blocks past the end can't be read. A
+save from `[000000...]` reports it:
+
+```text
+$ BACKUP DUA1:[000000...]*.*;* "/Users/me/backups/users.bck"/SAVE_SET
+%BACKUP-E-READERR, error reading DUA1:[000000]BADBLK.SYS;1
+-SYSTEM-F-IVADDR, invalid media address
+```
+
+To save every user's files without the reserved files, start from
+`[*...]` instead.
 
 **Listing.** `/LIST` displays the summary of the save set and its
 files, with the size in blocks and the creation date of each file.

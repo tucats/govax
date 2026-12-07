@@ -19,9 +19,13 @@
        $ ssh -p 2222 smith@vaxhost
 
    The username is the VMS username, and the password is the one that
-   AUTHORIZE set.  An account needs a password, and may not be DISUSER
-   or AUTOLOGIN.  Each user's session is an interactive process at a
-   terminal unit (TTA0:, TTA1:, ...), sized to the client's window.
+   AUTHORIZE or ADDUSER set, which the user must change at the first
+   login, or one the user chose since with SET PASSWORD.  An account
+   needs a password, and may not be DISUSER or AUTOLOGIN.  SYSTEM has
+   none at first: give it one with SET PASSWORD at the console, pressing
+   Return for the old password.  Each user's session is an interactive
+   process at a terminal unit (TTA0:, TTA1:, ...), sized to the client's
+   window.
    A user whose client gives the session a terminal can EDIT, with
    SYSPRV; SPAWN/HOST runs only at the console.
 
@@ -43,7 +47,12 @@
    "govax --multiuser port --headless" runs the system with no console,
    in the background: standard output is a log of logins and failures,
    and SIGTERM shuts the system down.  LOGOUT at the console shuts down
-   a system with one.  See docs/USERS-GUIDE.md, "A multiuser system".
+   a system with one.
+
+   To set up a system for others, step by step (SYSTEM's password, the
+   listener, accounts, startup and shutdown, watching and managing
+   users, backups, security), see docs/USERS-GUIDE.md, "Running a
+   multiuser system"; the reference is "A multiuser system".
 
 2 Credits
 

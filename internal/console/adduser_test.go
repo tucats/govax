@@ -74,6 +74,7 @@ func TestAddUser(t *testing.T) {
 		"%UAF-I-ADDMSG, user record successfully added",
 		"Added SMITH, [200,1], at home in DUA1:[SMITH].",
 		"govax --user smith",
+		"On a multiuser system, SMITH can also log in with an SSH client.",
 		"Its password is pre-expired: the first login asks for a new one.",
 		"SMITH.DIR;1          [SMITH]                          (RWE,RWE,,)",
 		"LOGIN.COM;1          [SMITH]                          (RWED,RWED,,)",

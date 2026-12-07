@@ -290,3 +290,58 @@ func TestBackupSaveMessages(t *testing.T) {
 		}
 	}
 }
+
+// TestBackupSaveUnreadableFile saves a volume from its MFD down. Its size,
+// 20,000 blocks, isn't a multiple of its cluster of 3, so BADBLK.SYS maps
+// the partial last cluster, as VMS's INIT does, and its blocks past the
+// end of the device can't be read. The save reports READERR for that file
+// and saves the rest, rather than ending the search there.
+func TestBackupSaveUnreadableFile(t *testing.T) {
+	t.Parallel()
+	d, c, buf := newCommandDispatcher(t)
+
+	path := t.TempDir() + "/odd.dsk"
+	if err := c.cmd().InitializeContainer(path, 20000, "ODD", 3, "RD54"); err != nil {
+		t.Fatalf("InitializeContainer: %v", err)
+	}
+
+	if err := c.cmd().Mount("DUA1", path, true); err != nil {
+		t.Fatalf("Mount: %v", err)
+	}
+
+	host := t.TempDir() + "/odd.bck"
+
+	for _, line := range []string{
+		"CREATE/DIRECTORY DUA1:[U]",
+		`OPEN/WRITE F DUA1:[U]A.TXT`,
+		`WRITE F "saved"`,
+		"CLOSE F",
+	} {
+		if err := d.Dispatch(line); err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+	}
+
+	buf.Reset()
+
+	err := d.Dispatch(`BACKUP/LOG DUA1:[000000...]*.*;* "` + host + `"/SAVE_SET`)
+	out := buf.String()
+
+	if err != nil && !vmserrors.MessageInhibited(err) {
+		t.Fatalf("BACKUP: %v\n%s", err, out)
+	}
+
+	for _, want := range []string{
+		"%BACKUP-E-READERR, error reading DUA1:[000000]BADBLK.SYS;1\n-SYSTEM-F-IVADDR, invalid media address\n",
+		"%BACKUP-S-COPIED, copied DUA1:[U]A.TXT;1",
+		"%BACKUP-S-COPIED, copied DUA1:[000000]BITMAP.SYS;1",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("BACKUP's output lacks %q:\n%s", want, out)
+		}
+	}
+
+	if strings.Contains(out, "SEARCHFAIL") {
+		t.Errorf("the search ended at BADBLK.SYS:\n%s", out)
+	}
+}

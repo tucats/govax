@@ -230,6 +230,11 @@ $ write sys$output ""
 $ write sys$output "Added ", user, ", ", uic, ", at home in ", home, "."
 $ write sys$output "To log in as ", user, ", start govax with:  govax --user ", f$edit(user, "lowercase")
 $!
+$!  Only an account with a password can log in over SSH to a multiuser
+$!  system, so the SSH way in is offered only when one was given.
+$!
+$ if gave_password then write sys$output "On a multiuser system, ", user, " can also log in with an SSH client."
+$!
 $!  AUTHORIZE's /PASSWORD makes the password pre-expired, as VMS's does:
 $!  the account's first login asks its user to choose a new one.
 $!

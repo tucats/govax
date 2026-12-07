@@ -3138,6 +3138,17 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       member's form), a batch job VMS had forgotten before SYNCHRONIZE looked, DECdtss's
       OPCOM events, and where the Ctrl/O in TYPE's output came. The test lists each piece
       with its reason.
+  - **BACKUP of a file it can't read** (`internal/dclcmd/backupsave.go`, `internal/rms/save.go`;
+    found writing the administrator's walkthrough, subtask 9). A save from `[000000...]` on a
+    volume whose size isn't a multiple of its cluster stopped at BADBLK.SYS with
+    `%BACKUP-E-SEARCHFAIL`, and saved nothing after it: BADBLK.SYS maps the partial last
+    cluster, as VMS's INIT made it on a probe's RD54 (3 blocks, 311,200 on the volume), and its
+    blocks past the end can't be read. Now any file that a save can't read is
+    `%BACKUP-E-READERR, error reading file` with the reason, and the save goes on; a block past
+    the device's end is `-SYSTEM-F-IVADDR, invalid media address`. govax's choices, all
+    unconfirmed: READERR's severity and condition value; IVADDR as the reason; and whether
+    VMS's BACKUP reads BADBLK.SYS's blocks at all, or saves only the reserved files' headers.
+    A probe would save `[000000...]` of such a volume on the simh VAX. Open.
 - **Status**: open.
 
 ### [Phase 153] Password expiration

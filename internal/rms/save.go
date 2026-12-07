@@ -9,6 +9,8 @@ import (
 
 	"github.com/tucats/govax/internal/backup"
 	"github.com/tucats/govax/internal/security"
+	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/ods2/diskimage"
 	"github.com/tucats/ods2/filespec"
 	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/volume"
@@ -136,6 +138,14 @@ func (f *SaveFile) blocks(file *volume.File) ([]byte, error) {
 	for vbn := uint32(1); vbn <= used; vbn++ {
 		start := int(vbn-1) * ondisk.BlockSize
 		if err := file.ReadBlock(vbn, data[start:start+ondisk.BlockSize]); err != nil {
+			// A block mapped past the end of the device, as BADBLK.SYS's
+			// partial last cluster is, is SS$_IVADDR, "invalid media
+			// address", the status of a transfer to a block that isn't
+			// there (unconfirmed for BACKUP).
+			if errors.Is(err, diskimage.ErrBlockOutOfRange) {
+				return nil, &DCLFileError{Name: f.Name, Status: vmsdef.Symbols["SS$_IVADDR"]}
+			}
+
 			return nil, fmt.Errorf("rms: reading block %d of %s: %w", vbn, f.Name, err)
 		}
 	}
