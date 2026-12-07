@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -257,5 +258,156 @@ func TestDebugAfterControlY(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in:\n%s", want, got)
 		}
+	}
+}
+
+// TestDebuggersSideBySide is the phase's multiuser test (docs/planning/
+// PHASE-149 - debugger in any process.md, subtask 8). ALICE and BOB debug
+// two images at once, each stopped at a breakpoint of their own while the
+// other's stops and goes on, and CAROL's commands and an undebugged run
+// meanwhile are unaffected. ALICE's breakpoint is in a shareable image
+// all three run, SHR's BUMP: it stops ALICE alone, as CAROL's run of the
+// same image goes through it to its end. ALICE's EXAMINE of the
+// operator's hardware PCB, a kernel-only page of system space, is
+// refused, and the operator's SYSDEBUG EXAMINE of the same address reads
+// it.
+func TestDebuggersSideBySide(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	cmkrnl, _ := corevms.PrivilegeMask("CMKRNL")
+	oper := corevms.UserAccount{Name: "OPER", UIC: 0o1<<16 | 0o4, Privileges: cmkrnl}
+
+	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{oper, alice, bob, carol}})
+
+	// The shareable image SHR, whose BUMP returns its argument plus 1,
+	// and MAIN, which returns BUMP(%X10000000) as its status: %X10000001,
+	// SS$_NORMAL with its message inhibited. Built at the console, in a
+	// directory all may read.
+	s.Dispatch("CREATE/DIRECTORY DUA1:[SHR]")
+	s.Dispatch("SET SECURITY/PROTECTION=(W:RE) DUA1:[000000]SHR.DIR")
+	s.WriteFile("DUA1:[SHR]SHR.MAR",
+		"        .TITLE  SHR",
+		"        .PSECT  $CODE,PIC,SHR,NOWRT,EXE",
+		"        .ENTRY  BUMP,^M<>",
+		"        ADDL3   #1,4(AP),R0",
+		"        RET",
+		"        .END")
+	s.WriteFile("DUA1:[SHR]SHR.OPT", "UNIVERSAL=BUMP")
+	s.WriteFile("DUA1:[SHR]MAIN.MAR",
+		"        .TITLE  MAIN",
+		"        .ENTRY  START,^M<>",
+		"        PUSHL   #^X10000000",
+		"        CALLS   #1,G^BUMP",
+		"        RET",
+		"        .END    START")
+	s.WriteFile("DUA1:[SHR]MAIN.OPT", "DUA1:[SHR]SHR/SHAREABLE")
+
+	for _, cmd := range []string{
+		"SET DEFAULT DUA1:[SHR]",
+		"MACRO/DEBUG SHR", "LINK/SHAREABLE/DEBUG SHR,SHR/OPTIONS",
+		"MACRO/DEBUG MAIN", "LINK/DEBUG MAIN,MAIN/OPTIONS",
+		"SET SECURITY/PROTECTION=(W:RE) DUA1:[SHR]*.EXE;*",
+		"DEFINE/SYSTEM SHR DUA1:[SHR]SHR.EXE",
+	} {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	s.WriteFile("DUA1:[BOB]COUNT.MAR", countLines...)
+
+	op, err := s.LoginConsole("OPER")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	c, err := s.Login("CAROL")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pcb := fmt.Sprintf("%08X", op.Env.Stacks.PCB)
+
+	stopped := func(l *multitest.Line, at string) func() bool {
+		return func() bool { return strings.Contains(l.Transcript(), at) }
+	}
+
+	aliceAtBump := stopped(a, "break at routine SHR\\BUMP")
+	bobAtLoop := stopped(b, "break at COUNT\\START\\LOOP")
+
+	// ALICE stops in BUMP and waits there until BOB has stopped too, and
+	// CAROL has run MAIN through BUMP; BOB waits at LOOP until ALICE has
+	// stopped.
+	a.Type("RUN/DEBUG DUA1:[SHR]MAIN", "SET IMAGE SHR", "SET BREAK BUMP", "GO")
+	a.TypeWhen(func() bool {
+		return bobAtLoop() && strings.Contains(c.Transcript(), "CAROL RAN")
+	}, "EXAMINE R0")
+	a.Type("EXAMINE "+pcb, "GO", "EXIT", `WRITE SYS$OUTPUT "ALICE RAN ", $STATUS`, "LOGOUT")
+
+	b.Type("MACRO/DEBUG COUNT", "LINK/DEBUG COUNT", "RUN COUNT", "SET BREAK LOOP", "GO")
+	b.TypeWhen(aliceAtBump, "EXAMINE R2")
+	b.Type("CANCEL BREAK/ALL", "GO", "EXIT", `WRITE SYS$OUTPUT "BOB RAN ", $STATUS`, "LOGOUT")
+
+	c.TypeWhen(aliceAtBump, "SHOW TIME")
+	c.Type("RUN DUA1:[SHR]MAIN/NODEBUG", `WRITE SYS$OUTPUT "CAROL RAN ", $STATUS`, "LOGOUT")
+
+	op.Type("SET PROCESS/PRIVILEGES=CMKRNL")
+	op.TypeWhen(func() bool {
+		return strings.Contains(a.Transcript(), "ALICE RAN") && strings.Contains(b.Transcript(), "BOB RAN")
+	}, "SYSDEBUG")
+	op.Type("EXAMINE "+pcb, "EXIT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\nALICE:\n%s\nBOB:\n%s\nCAROL:\n%s", err, a.Transcript(), b.Transcript(), c.Transcript())
+	}
+
+	if err := s.ShutDown(op); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, check := range []struct {
+		who   string
+		l     *multitest.Line
+		wants []string
+	}{
+		{"ALICE", a, []string{
+			"break at routine SHR\\BUMP",
+			"DBG> EXAMINE " + pcb + "\n%DEBUG-E-NOACCESSR, no read access to address " + pcb + "\n",
+			"DBG> EXAMINE R0\nSHR\\BUMP\\%R0:   00000000\n",
+			"%DEBUG-I-EXITSTATUS, is '%SYSTEM-S-NORMAL, normal successful completion'\n",
+			"\nALICE RAN %X10000001\n",
+		}},
+		{"BOB", b, []string{
+			"break at COUNT\\START\\LOOP",
+			"DBG> EXAMINE R2\nCOUNT\\START\\%R2:        00000005\n",
+			"%DEBUG-I-EXITSTATUS, is '%SYSTEM-S-NORMAL, normal successful completion'\n",
+			"\nBOB RAN %X10000001\n",
+		}},
+		{"CAROL", c, []string{"$ RUN DUA1:[SHR]MAIN/NODEBUG\n$ WRITE SYS$OUTPUT \"CAROL RAN \", $STATUS\nCAROL RAN %X10000001\n"}},
+		{"the operator", op, []string{"SYSDBG> EXAMINE " + pcb + "\n" + pcb + ":"}},
+	} {
+		got := check.l.Transcript()
+
+		for _, want := range check.wants {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s's transcript lacks %q:\n%s", check.who, want, got)
+			}
+		}
+	}
+
+	if got := c.Transcript(); strings.Contains(got, "DBG>") || strings.Contains(got, "break at") {
+		t.Errorf("CAROL's run stopped:\n%s", got)
 	}
 }

@@ -254,13 +254,31 @@ func replaySession(t *testing.T, sc sessionCase) []sessionDiff {
 	t.Helper()
 
 	script := readScriptIn(t, sc.dir, sc.script)
-	lines := logLines(t, sc.dir, sc.log)
-	echoes := alignScript(lines, script)
-	groups, want := expectedOutput(lines, echoes)
 
 	c, _ := runImageDefining(t, consoletest.RepoPath(t, filepath.FromSlash(sc.image)), "TRACE73_PART", sc.part)
 	noUserStep(c)
 	say(t, c, `SET SOURCE "`+consoletest.RepoPath(t, filepath.FromSlash(sc.source))+`"`)
+
+	outputs := make([][]string, len(script))
+	for i, command := range script {
+		outputs[i] = govaxOutput(c, command)
+	}
+
+	return diffSession(t, sc, script, outputs)
+}
+
+// diffSession compares what govax printed for each of a session's script
+// commands (outputs, by command) with the VMS log, and returns the commands
+// whose output differed. A command the log has no echo for is part of the
+// group of the command before it; the commands before the first echoed one
+// (the probe's set-up) are run for their effect, their output not
+// compared.
+func diffSession(t *testing.T, sc sessionCase, script []string, outputs [][]string) []sessionDiff {
+	t.Helper()
+
+	lines := logLines(t, sc.dir, sc.log)
+	echoes := alignScript(lines, script)
+	groups, want := expectedOutput(lines, echoes)
 
 	var diffs []sessionDiff
 
@@ -270,18 +288,10 @@ func replaySession(t *testing.T, sc sessionCase) []sessionDiff {
 			last = groups[g+1]
 		}
 
-		// Commands before the first echoed one (the probe's set-up) run
-		// for their effect.
-		if g == 0 {
-			for i := 0; i < first; i++ {
-				govaxOutput(c, script[i])
-			}
-		}
-
 		var got []string
 
 		for i := first; i < last; i++ {
-			got = append(got, govaxOutput(c, script[i])...)
+			got = append(got, outputs[i]...)
 		}
 
 		if !sameLines(normalize(script[first], got), normalize(script[first], want[g])) {
@@ -298,9 +308,10 @@ func replaySession(t *testing.T, sc sessionCase) []sessionDiff {
 var vmsOnlyImages = map[string]bool{"DEBUG": true, "DBGSSISHR": true, "DBGTBKMSG": true, "LIBRTL": true}
 
 // Patterns for the numbers that differ for a reason that isn't about the
-// debugger: where VMS put its stack, and where its heap put a descriptor.
+// debugger: where VMS put its stack (and govax's, 7FExxxxx in process 1,
+// 7FDxxxxx in a session's process), and where its heap put a descriptor.
 var (
-	stackAddress             = regexp.MustCompile(`\b(7FE[0-9A-F]|800[0-9A-F])[0-9A-F]{4}\b`)
+	stackAddress             = regexp.MustCompile(`\b(7F[DE][0-9A-F]|800[0-9A-F])[0-9A-F]{4}\b`)
 	sessionDescriptorAddress = regexp.MustCompile(`descriptor address: [0-9A-F]{8}`)
 	moduleSize               = regexp.MustCompile(`(\s)\d+\.?\s*$`)
 	bytesAllocated           = regexp.MustCompile(`bytes allocated: \d+`)

@@ -345,6 +345,9 @@ func initTransfers(icb *ICB, shareable bool) []uint32 {
 	return p0
 }
 
+// clearR0 is CLRL R0.
+var clearR0 = []byte{0xD4, 0x50}
+
 // BuildImageInitDriver writes a small procedure in p's driver page (for
 // process 1, at CONSOLE$SCRATCH+8; see ImageProcess.driver) (an
 // empty entry mask, a MOVL of the traceback handler into its frame for
@@ -471,7 +474,7 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 	}
 
 	if !callsMain {
-		afterCode += len(EncodeCalls(0, addr))
+		afterCode += len(clearR0) + len(EncodeCalls(0, addr))
 	}
 
 	if _, ok := p.p1Stub("SYS$EXIT"); ok {
@@ -491,7 +494,12 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 		}
 	}
 
+	// The main program starts with R0 clear, as VMS's log of a session
+	// shows it at the main routine's first instruction (testdata/dbgcmd's
+	// call.dlg), whatever called the driver left there: in a process
+	// with a CLI, the CLI's own code.
 	if !callsMain {
+		code = append(code, clearR0...)
 		code = append(code, EncodeCalls(0, addr)...)
 	}
 

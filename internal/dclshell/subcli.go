@@ -934,8 +934,19 @@ func (cli *subprocessCLI) hungUp() bool {
 // terminal, handing the CPU back while no line has come; prompt is
 // written first. ok is false at its end of file.
 func (cli *subprocessCLI) readTerminal(prompt string) (string, bool) {
-	// What the CLI wrote before goes out first, where it can.
-	_ = cli.flush()
+	// What the CLI wrote before goes out first, the process waiting
+	// while the terminal can't take it yet. A read loop that never goes
+	// back to the shim (a debugger session's DBG> lines) must wait here:
+	// left queued, the output would stay queued behind the wait the
+	// failed write began, and every later line with it.
+	for {
+		err := cli.flush()
+		if err == nil {
+			break
+		}
+
+		cli.handBack(cliYield{kind: yieldWait, err: err})
+	}
 
 	for {
 		line, ok, err := cli.env.ReadCommandLineWith(prompt, maxTerminalLine, cli.terminalOptions(false))

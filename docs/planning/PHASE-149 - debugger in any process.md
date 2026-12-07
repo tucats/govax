@@ -5,7 +5,8 @@ hands-on checks of subtasks 4, 6, and 7 have been made, the first's two
 faults fixed. Single-user Ctrl/Y now interrupts as VMS's does (the
 author's call, 2026-12-06), checked by hand too. DEBUG and SYSDEBUG now
 have their own prompts, help, and commands in every mode (the author's
-request, the same day), checked by hand. Subtask 8 is next.
+request, the same day), checked by hand. Subtask 8 is done; subtask 9,
+the documents, is next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -413,7 +414,7 @@ sees differs.
    virtual lines, with a third user unaffected. Every oracle session
    replayed in a session's process debugger. Protection: an ordinary
    user's EXAMINE of system space fails, and the operator's SYSDEBUG
-   EXAMINE of the same address succeeds.
+   EXAMINE of the same address succeeds. (done 2026-12-06)
 9. **Documents.** USERS-GUIDE.md (DEBUG in multiuser mode, SYSDEBUG),
    HELP for both, and the debugger's section in VAX-VMS-INTERNALS.md.
    Each follows `docs/planning/STYLE-GUIDE.md`.
@@ -955,3 +956,47 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   HELP, SYSDEBUG's and DEBUG/SYSTEM's SYSDBG> prompt, machine commands,
   and full HELP, and DEBUG/SYSTEM refused outside the console session.
   All as expected: verified.
+- **2026-12-06** — Subtask 8, the multiuser tests.
+  - **The oracle in a process debugger.** `TestProcessDebuggerSessionOracle`
+    (internal/debugger's process_oracle_test.go) replays every session
+    of `TestDebuggerSessionOracle` in a multiuser session's own debugger:
+    SYSTEM logged in on a driven line (so the probes' host images and
+    sources can be read), RUN/DEBUG of the image, the script typed at
+    the session's terminal, and the transcript cut at each `DBG> `
+    echo into each command's output, compared with the same alignment
+    and normalizing (`diffSession`, split out of `replaySession`). The
+    terminal is SET TERMINAL/WIDTH=511, since VMS's logs are files with
+    lines unbroken, and paging is on, as on VMS. The differences are
+    the console oracle's, with one more: errors.dlg's #7, govax's
+    CONSOLECOMMAND hint after a DCL verb at DBG>, which the console
+    oracle's harness, with no DCL grammar, never gives. The harness's
+    stack pattern takes 7FDxxxxx too, a session process's stack.
+    Eight shards, each a child process.
+  - **Two bugs it found.**
+    - *A session's debugger output lost under load.* When the
+      terminal couldn't take a line at once, the CLI's `flush` left it
+      queued with the process marked waiting, and the debugger's read
+      loop (`readTerminal`) ignored that and read on, never going back
+      to the CLI's shim, which is where the wait is taken. The wait
+      never ended, so every later line queued behind it and the session
+      showed only its prompts and echoes. `readTerminal` now waits out
+      a pending write (handing the CPU back, as its read does) before
+      it reads. Seen only with several test binaries at once; with the
+      fix, 12 such runs were clean.
+    - *R0 at a session image's start.* The main program started with
+      whatever the code that called the driver left in R0: 0 in process
+      1, %X00000040 from a session's CLI; VMS's log (call.dlg) has 0.
+      The image driver now clears R0 before it calls the main program
+      (`clearR0`, internal/machine's run.go), in every process.
+  - **Side by side.** `TestDebuggersSideBySide` (internal/multitest): in
+    a multiuser system, ALICE and BOB each debug an image, each stopped
+    at a breakpoint while the other stops and goes on; ALICE's is in a
+    shareable image, SHR's BUMP (UNIVERSAL=, SET IMAGE SHR), which
+    CAROL's undebugged run of the same main image goes through to its
+    end, with her other commands, while ALICE waits there. ALICE's
+    EXAMINE of the operator's hardware PCB is NOACCESSR, and the
+    operator's SYSDEBUG EXAMINE of it reads it. The other Tests items
+    were held by earlier subtasks' tests (`TestSysDebug`,
+    `TestProcessMemoryProtection`, `TestMachineDebuggerHasMachineCommands`,
+    `TestMultiuserDebugSessions`).
+  Every suite passes.
