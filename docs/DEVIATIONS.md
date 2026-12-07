@@ -2224,7 +2224,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 - **What**: DIF116.COM printed `F$FAO("!XL",$STATUS)`. `$STATUS` is a string symbol, and VMS's F$FAO
   passed the string by descriptor, so `!XL` printed its address (round 1's log); govax's F$FAO
   converted the string to its value and printed the status. The probe's second round wrote the
-  string itself.
+  string itself. The opr150 probe (Phase 150) shows the same: its `F$FAO("!XL",$STATUS)` after
+  each command printed one value throughout, the string's address, so its status lines are
+  masked in the oracle (`$STATUS` itself is a string symbol in govax too, since Phase 50).
 - **Status**: open; a procedure that depends on VMS's answer is unlikely.
 
 ### [Phase 117] EDIT/SUM and MACRO/UPDATE beside VMS 7.1's

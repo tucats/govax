@@ -972,7 +972,9 @@ with the time, for each of the following:
 - a password that fails, and why, when the user doesn't exist or the
   account may not log in (the client is told only that the password
   failed);
-- the start of break-in evasion for a user or an address.
+- the start of break-in evasion for a user or an address;
+- a message that OPCOM sends to the console, such as a user's `REQUEST`
+  (the line begins with `OPCOM`).
 
 ```text
 $ nohup govax --multiuser 0.0.0.0:2222 --headless > govax.log &
@@ -1135,9 +1137,12 @@ govax applies the VMS rules for break-in detection to SSH logins. A
 - Failures for usernames that don't exist are counted for the address
   alone, and evasion then refuses every username from that address.
 
-The client can't tell evasion from a wrong password. A headless system
-logs the start of each evasion. Failures are forgotten when govax
-stops.
+The client can't tell evasion from a wrong password. The start of each
+evasion, and each login that evasion refuses, is a security alarm: an
+OPCOM message of class SECURITY from `AUDIT$SERVER`, at each operator
+terminal that is enabled for SECURITY (the console is). A headless
+system logs the start of each evasion instead. Failures are forgotten
+when govax stops.
 
 #### Making room for users
 
@@ -1223,6 +1228,79 @@ has its own setting: a session's `SET NOVERBOSE` silences its own
 
 In single-user govax there is only one user, the operator, and none of
 these commands is refused.
+
+The commands that VMS gives its operators work as on VMS. They require
+the OPER privilege, not the console:
+
+- `REPLY` sends a message to users' terminals, and answers a request.
+  Its operator qualifiers make a terminal an operator terminal (see
+  [REPLY](#reply)).
+- `SET LOGINS/INTERACTIVE` limits the number of users who can log in
+  (see [SET LOGINS](#set-logins)).
+
+#### Messages between the operator and users
+
+A message from the operator, or from the system, is a *broadcast*. It
+appears at a terminal whatever the terminal is doing. If a line is
+being typed there, the message appears above it, and the line is
+displayed again below the message, so that the user can go on typing.
+Here BOB has typed half a line when the operator's message arrives:
+
+```text
+$ WRITE SYS$OUTPUT "half
+
+Reply received on GOVAX from user SYSTEM at _GOVAX$OPA0:   00:29:19
+for bob
+
+$ WRITE SYS$OUTPUT "half
+```
+
+Each broadcast has a class. A user can turn classes off with `SET
+BROADCAST`, or turn every broadcast off with `SET
+TERMINAL/NOBROADCAST` (see [SET BROADCAST and SHOW
+BROADCAST](#set-broadcast-and-show-broadcast)). The following messages
+are broadcasts:
+
+- the messages that `REPLY` sends (class GENERAL, URGENT, or SHUTDOWN);
+- the messages of OPCOM, the operator communication process (class
+  OPCOM);
+- the notice that a batch job submitted with `/NOTIFY` has ended
+  (class QUEUE; see [Submitting a job](#submitting-a-job));
+- the notice that a subprocess spawned with `/NOTIFY` has ended, and
+  the status line of Ctrl/T (class DCL; see [SPAWN, ATTACH, and
+  LOGOUT](#spawn-attach-and-logout) and [Ctrl/T](#ctrlt));
+- the notice that the system is shutting down (class SHUTDOWN).
+
+Users reach the operator with `REQUEST` (see [REQUEST](#request)). OPCOM
+sends the message to each *operator terminal* that is enabled for the
+message's class. The console is an operator terminal from the start,
+for every class except REPLY and SOFTWARE. A user with the OPER
+privilege can make a terminal an operator terminal with
+`REPLY/ENABLE`, until the session ends. `REQUEST/REPLY` waits until an
+operator answers with `REPLY/TO`, `REPLY/PENDING`, or `REPLY/ABORT`.
+
+OPCOM also writes each message to the operator log file,
+`SYS$MANAGER:OPERATOR.LOG`. The first message after govax starts
+creates a new version of the file. `REPLY/LOG` closes the file and
+starts a new version, and `REPLY/NOLOG` closes it and stops the log.
+
+A system with no console has no terminal for the console's OPCOM
+messages. govax writes them to its log instead (see [A system with no
+console](#a-system-with-no-console)).
+
+Before you shut the system down, you can keep new users from logging in
+and warn the users who are logged in:
+
+```text
+$ SET LOGINS/INTERACTIVE=0
+%SET-I-INTSET, login interactive limit = 0, current interactive value = 3
+$ REPLY/ALL/SHUTDOWN/BELL "The system goes down in 10 minutes. Please log off."
+
+SHUTDOWN message on GOVAX from user SYSTEM at _GOVAX$OPA0:   00:31:36
+The system goes down in 10 minutes. Please log off.
+
+3 terminals have been notified on GOVAX.
+```
 
 #### Host programs and the host's gate
 
@@ -4681,6 +4759,34 @@ $ SHOW USERS/FULL ALICE
  ALICE    ALICE_SUB     00000304  (subprocess of 00000303)
 ```
 
+#### SET LOGINS
+
+```text
+SET LOGINS [/INTERACTIVE[=n]]
+```
+
+`SET LOGINS` displays the interactive limit, which is the largest
+number of users who can be logged in at once. The console's session is
+counted. The command also displays the number of interactive users who
+are logged in now. `/INTERACTIVE=n` sets the limit, and requires the
+OPER privilege:
+
+```text
+$ SET LOGINS
+%SET-I-INTSET, login interactive limit = 9, current interactive value = 3
+$ SET LOGINS/INTERACTIVE=10
+%SET-I-INTSET, login interactive limit = 10, current interactive value = 3
+```
+
+Until you set it, the limit is one more than `vax.multiuser.maxusers`,
+so that each terminal unit and the console can have a session.
+`F$GETSYI("IJOBLIM")` returns the limit.
+
+A login at the limit is refused with `%LOGIN-F-EXQUOTA`. When the
+limit is 0, every login is refused with `%LOGIN-F-LOGDISABL`. An
+account that is authorized the OPER privilege can log in past the
+limit. The users who are logged in already are not affected.
+
 #### SET PROCESS
 
 ```text
@@ -4774,6 +4880,259 @@ VT100's default characteristics, as on VMS. These include 80 columns,
 24 lines, ANSI_CRT, and no EIGHT_BIT or HOSTSYNC. Qualifiers that you
 give in the same command override these defaults. For any other type,
 only the type changes.
+
+`/NOBROADCAST` keeps every broadcast message from the terminal, such as
+the messages of `REPLY` and OPCOM. `/BROADCAST` lets them through again
+(see [SET BROADCAST and SHOW
+BROADCAST](#set-broadcast-and-show-broadcast)).
+
+A terminal has two sets of characteristics. The *current* set is the
+one that programs see. The *permanent* set is the one that the terminal
+returns to when a session ends, and the one that the next session at
+that terminal starts from. `SET TERMINAL` changes the current set.
+`SET TERMINAL/PERMANENT` changes the characteristics that you name in
+both sets, and leaves the others alone. A session that starts at the
+terminal still gets the type VT100 and the size of the client's
+window.
+
+#### SHOW TERMINAL
+
+```text
+SHOW TERMINAL [device] [/BRIEF] [/FULL] [/PERMANENT] [/OUTPUT[=file]]
+```
+
+`SHOW TERMINAL` displays the characteristics of your terminal, or of
+the terminal that you name, in the layout of VMS 7.1:
+
+```text
+$ SHOW TERMINAL
+Terminal: _TTA0:      Device_Type: VT100         Owner: SYSTEM
+
+   Input:    9600     LFfill:  0      Width:  80      Parity: None
+   Output:   9600     CRfill:  0      Page:   24      
+
+Terminal Characteristics:
+   Interactive        Echo               Type_ahead         No Escape
+   Hostsync           TTsync             Lowercase          Tab
+   Wrap               Scope              No Remote          Eightbit
+   Broadcast          No Readsync        No Form            Fulldup
+   No Modem           No Local_echo      No Autobaud        No Hangup
+   No Brdcstmbx       No DMA             No Altypeahd       Set_speed
+   No Commsync        Line Editing       Overstrike editing No Fallback
+   No Dialup          No Secure server   No Disconnect      No Pasthru
+   No Syspassword     No SIXEL Graphics  No Soft Characters No Printer Port
+   Numeric Keypad     ANSI_CRT           No Regis           No Block_mode
+   Advanced_video     Edit_mode          DEC_CRT            DEC_CRT2
+   No DEC_CRT3        No DEC_CRT4        No DEC_CRT5        No Ansi_Color
+   VMS Style Input
+```
+
+govax's terminals have no line speed. Each terminal shows 9600, with
+no fill characters and no parity. The display of a terminal that
+another user owns omits the speeds, the width, and the page length. A
+terminal unit where no one is logged in shows `Owner: No Owner`.
+
+- `/BRIEF` displays the speed, page length, and width on one line, and
+  12 of the characteristics:
+
+  ```text
+  $ SHOW TERMINAL/BRIEF
+  Terminal: _TTA0:      Device_Type: VT100         Owner: ALICE
+
+  Terminal Characteristics:
+     Speed:   9600      Page:  24          Width: 80
+     No Remote          Hostsync           TTsync
+     No Modem           Broadcast          Wrap
+     No Hangup          No Disconnect      Overstrike editing
+     No Dialup          Numeric Keypad     Line Editing
+  ```
+
+- `/PERMANENT` displays the permanent characteristics instead of the
+  current ones (see [SET TERMINAL](#set-terminal)). It requires LOG_IO
+  or PHY_IO.
+- `/OUTPUT` writes the display to a file. The default file name is
+  `SHOW.LIS`.
+
+A device that is not a terminal is reported as
+`%SYSTEM-F-IVDEVNAM`, and a device that doesn't exist as
+`%SYSTEM-W-NOSUCHDEV`.
+
+#### SET BROADCAST and SHOW BROADCAST
+
+```text
+SET BROADCAST=(class[,...])
+SHOW BROADCAST
+```
+
+A broadcast message has a class, which tells what sent it (see
+[Messages between the operator and
+users](#messages-between-the-operator-and-users)). `SET BROADCAST`
+chooses the classes that your terminal displays. Put `NO` before a
+class to turn it off. `ALL` turns every class on, and `NONE` turns every
+class off. The classes are GENERAL, PHONE, MAIL, QUEUE, SHUTDOWN,
+URGENT, DCL, OPCOM, and USER1 to USER16. `SHOW BROADCAST` displays the
+classes that are off:
+
+```text
+$ SHOW BROADCAST
+Broadcasts are enabled for all classes
+$ SET BROADCAST=(NOQUEUE,NODCL)
+$ SHOW BROADCAST
+Broadcasts are currently disabled for:
+    QUEUE
+    DCL
+$ SET BROADCAST=ALL
+```
+
+The setting lasts until you log out. Each login starts with every
+class on. `SET TERMINAL/NOBROADCAST` keeps every class from the
+terminal, whatever the setting of `SET BROADCAST`. In a batch job, which
+has no terminal, both commands fail with `%SET-W-READERR` (or
+`%SHOW-W-READERR`) and `NOTTERM`.
+
+#### REPLY
+
+```text
+REPLY "text" {/ALL | /USERNAME[=(name[,...])] | /TERMINAL=(terminal[,...])}
+      [/BELL] [/URGENT | /SHUTDOWN] [/[NO]NOTIFY]
+REPLY [/ENABLE[=(class[,...])] | /DISABLE[=(class[,...])] | /STATUS]
+REPLY [/LOG | /NOLOG]
+REPLY "text" {/TO=n | /PENDING=n | /ABORT=n}
+```
+
+`REPLY` sends a message to the terminals of users. Every message that
+`REPLY` sends requires the OPER privilege, even a message to your own
+terminal. Without OPER, the command reports `%OPCOM-F-NOOPER`.
+
+- `/ALL` sends the message to every terminal that has a session.
+- `/USERNAME=name` sends it to each terminal where that user is logged
+  in. `/USERNAME` without a name sends it to every user's terminal.
+- `/TERMINAL=name` sends it to the terminal that you name.
+- `/BELL` rings the bell at each terminal: once, twice with
+  `/URGENT`, and three times with `/SHUTDOWN`.
+- `/URGENT` and `/SHUTDOWN` change the header of the message, and its
+  class.
+- `/NONOTIFY` omits the notice of who received the message.
+
+```text
+$ REPLY/USERNAME=ALICE "The system goes down at noon."
+User ALICE has been notified on GOVAX.
+$ REPLY/ALL/URGENT/BELL "Log off now, please."
+
+*URGENT* message on GOVAX from user SYSTEM at _GOVAX$OPA0:   00:29:19
+Log off now, please.
+
+3 terminals have been notified on GOVAX.
+```
+
+ALICE's terminal displays the first message under a header that names
+the sender:
+
+```text
+$
+
+Reply received on GOVAX from user SYSTEM at _GOVAX$OPA0:   00:29:19
+The system goes down at noon.
+
+$
+```
+
+The message is a broadcast of class GENERAL (URGENT with `/URGENT`, and
+SHUTDOWN with `/SHUTDOWN`). A terminal that turned the class off, or
+that is set `/NOBROADCAST`, does not display it and is not counted as
+notified. A `REPLY` that reaches no terminal displays nothing.
+
+**Operator terminals.** The other qualifiers make requests of OPCOM,
+the operator communication process, and OPCOM answers at your terminal.
+Each requires OPER, except `/STATUS`. If OPCOM refuses a request,
+it answers `An illegal operator request was made`:
+
+```text
+$ REPLY/ENABLE=TAPES
+%%%%%%%%%%%  OPCOM   7-DEC-2026 00:29:50.48  %%%%%%%%%%%
+An illegal operator request was made
+
+$ SET PROCESS/PRIVILEGE=OPER
+$ REPLY/ENABLE=TAPES
+%%%%%%%%%%%  OPCOM   7-DEC-2026 00:29:50.49  %%%%%%%%%%%
+Operator _GOVAX$TTA1: has been enabled, username CAROL
+
+%%%%%%%%%%%  OPCOM   7-DEC-2026 00:29:50.49  %%%%%%%%%%%
+Operator status for operator _GOVAX$TTA1:
+TAPES
+
+```
+
+- `/ENABLE=class` makes your terminal an operator terminal for the
+  classes that you name, or, without a class, for every class. The
+  classes are CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK,
+  CLUSTER, SECURITY, REPLY, SOFTWARE, LICENSE, and OPER1 to OPER12.
+  SECURITY also requires the SECURITY privilege.
+- `/DISABLE=class` turns classes off, and `/DISABLE` without a class
+  makes the terminal an ordinary terminal again.
+- `/STATUS` displays the classes that your terminal is enabled for, and
+  the requests that are waiting for an answer.
+- `/LOG` closes the operator log file, `SYS$MANAGER:OPERATOR.LOG`, and
+  starts a new version. `/NOLOG` closes it and starts none, so that
+  nothing is logged until the next `REPLY/LOG`.
+- `/TO=n` answers request `n` with the text and completes the request.
+  `/PENDING=n` sends the text and leaves the request waiting.
+  `/ABORT=n` refuses the request.
+
+The console is an operator terminal from the start, for every class
+except REPLY and SOFTWARE, and it stays one when you log in again. Any
+other terminal is an operator terminal only until its session ends. In
+a batch job, the operator qualifiers do nothing. `/TEMPORARY`, `/WAIT`,
+and `/NODE` are accepted and change nothing.
+
+#### REQUEST
+
+```text
+REQUEST "text" [/TO=(class[,...])] [/REPLY]
+```
+
+`REQUEST` sends a message to the operators: to each operator terminal
+that is enabled for a class that `/TO` names (CENTRAL by default). The
+message names your terminal, or, in a batch job, your process:
+
+```text
+%%%%%%%%%%%  OPCOM   7-DEC-2026 00:29:50.49  %%%%%%%%%%%
+Message from user ALICE on GOVAX
+_GOVAX$TTA0:, Tape BACK01 is ready.
+
+```
+
+With `/REPLY`, the message is a numbered request, and `REQUEST` waits
+for an operator's answer. It displays each answer as it arrives, and
+ends when the operator completes or refuses the request:
+
+```text
+$ REQUEST/REPLY/TO=TAPES "Please mount tape BACK01."
+%OPCOM-S-OPRNOTIF, operator has been notified, waiting... 00:29:19.41
+%OPCOM-S-OPREPLY,
+In a few minutes.
+00:29:19.41, request 1 is pending by operator _GOVAX$OPA0:
+
+%OPCOM-S-OPRNOTIF, operator has been notified, waiting... 00:29:19.41
+%OPCOM-S-OPREPLY,
+Mounted.
+00:29:19.41, request 1 was completed by operator _GOVAX$OPA0:
+
+$
+```
+
+The operator's terminal displays `Request 1, from user ALICE on GOVAX`,
+and the operator answered with `REPLY/PENDING=1 "In a few minutes."`
+and `REPLY/TO=1 "Mounted."`.
+
+While `REQUEST/REPLY` waits, press Ctrl/C to send the operators another
+message. At the prompt `REQUEST - Message?`, type the message, or press
+Ctrl/Z to cancel the request.
+
+A message that no operator terminal is enabled for is displayed
+nowhere, but it is still written to the operator log file. A request
+that no operator terminal is enabled for ends at once, with the answer
+`No operator coverage`.
 
 #### WAIT
 

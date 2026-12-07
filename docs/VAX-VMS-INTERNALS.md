@@ -106,8 +106,9 @@ further than this document does.
    - [7.17 Interactive logins](#717-interactive-logins)
    - [7.18 A multiuser system](#718-a-multiuser-system)
    - [7.19 Logins over SSH](#719-logins-over-ssh)
-   - [7.20 The debugger in a process](#720-the-debugger-in-a-process)
-   - [7.21 What's VMS's and what isn't](#721-whats-vmss-and-what-isnt)
+   - [7.20 Broadcasts and the operator](#720-broadcasts-and-the-operator)
+   - [7.21 The debugger in a process](#721-the-debugger-in-a-process)
+   - [7.22 What's VMS's and what isn't](#722-whats-vmss-and-what-isnt)
 - [8. I/O](#8-io)
    - [8.1 Devices](#81-devices)
    - [8.2 Channels](#82-channels)
@@ -431,7 +432,7 @@ there a twelve-byte stub that hands the call to Go (section 10).
 | --- | --- |
 | `machine` | The machine as its operator sees it: the engine, CPU, and memory together, INIT and INITIALIZE/MEMORY (which lays out the address space; the code still calls it VMINIT, its old name), the ROM, the shim stubs, the image activator (`activate.go`, `image.go`, `imagemap.go`), RUN, the run loop, the console's symbol table and expression evaluator, the interactive assembler's session. |
 | `console` | The front end: a `Console` holds a `machine.Machine` and DCL's interpreter, and routes each line typed to DCL, the debugger, or the assembler. |
-| `debugger` | The debugger, modeled on VMS's: the machine debugger (SYSDEBUG), and a debugger for each process with a command interpreter (section 7.20). |
+| `debugger` | The debugger, modeled on VMS's: the machine debugger (SYSDEBUG), and a debugger for each process with a command interpreter (section 7.21). |
 | `asm` | The assembler, both the console's ASM (which assembles the microkernel into memory) and MACRO-32. |
 | `bootdata` | Files built into govax: the microkernel's source (`files/kernel.asm`), STARTUP.COM, the grammars, govax's system macros, the help libraries. |
 | `sysvol` | What the system volume holds, and how it's made and refreshed. |
@@ -3099,8 +3100,8 @@ process-permanent files are opened on that device (`_GOVAX$TTA0:`). The
 console is TTA0 unless the machine names it otherwise
 (`Machine.SetConsoleDevice`). The console of a multiuser system is OPA0.
 The logical names TT, SYS$INPUT, SYS$OUTPUT, SYS$ERROR, and SYS$COMMAND
-follow the name of the console, and so does the operator terminal that
-OPCOM writes to.
+follow the name of the console, and so does the name by which OPCOM
+knows the console as an operator terminal (7.20).
 
 RMS has no device classes of its own. It asks the process whether a
 device is a terminal, and whether that terminal belongs to the process
@@ -3760,7 +3761,114 @@ session. The system loop runs until a signal requests the shutdown, and
 the listener's events (logins, refusals, failures, evasion) are logged
 to standard output with the time.
 
-### 7.20 The debugger in a process
+### 7.20 Broadcasts and the operator
+
+A user at a terminal hears from the rest of the system through
+*broadcasts*: the operator's REPLY, OPCOM's messages to an operator
+terminal, the notice that a batch job or a subprocess has ended, the
+shutdown warning, and Ctrl/T's status line. Each arrives whatever the
+terminal is doing, including in the middle of a line that the user is
+typing. This section follows a broadcast from its sender to the screen,
+and then describes OPCOM, which carries messages the other way, from
+users to the operators.
+
+**A broadcast is a write that breaks through** (`corevms/broadcast.go`).
+On VMS, the `$BRKTHRU` service writes the message to each terminal with
+`IO$_WRITEVBLK` and three modifiers:
+
+- `IO$M_BREAKTHRU`: a read in progress doesn't hold the write back;
+- `IO$M_CANCTRLO`: Ctrl/O, if the user turned output off, is turned
+  back on first, so that the message is seen;
+- `IO$M_REFRESH`: after the message, the prompt and what has been typed
+  of the line are written again, so that the user can go on typing.
+
+The driver of a driven terminal (8.5) has all three, so
+`System.breakThrough` is a driver write with the three options. An
+ordinary write waits while a read has a key in its line. A breakthrough
+write goes out at once, on a row of its own. Then the driver asks the
+line editor (`ttline`) to redisplay the prompt and the line, and the
+read goes on. The console of single-user govax isn't driven: the host
+edits its lines, so a broadcast there is an ordinary write.
+
+**Who sends to whom.** `$BRKTHRU`'s SNDTYP argument chooses the targets
+(`breakthroughTargets`, `corevms/operator.go`): the caller's own
+terminal, one named terminal, the terminals of one user's interactive
+jobs, every interactive job's terminal, or every terminal. A target
+that belongs to another user needs OPER, and so do the last two kinds.
+A terminal unit with no session counts as reached. The I/O status block
+counts the terminals reached in its first longword's high word, and the
+terminals that refused the message in its second longword's high word.
+
+**Who refuses a broadcast.** Each broadcast has a class: $BRKTHRU's
+REQID, a BRK$C_ value such as GENERAL, QUEUE, or OPCOM. A terminal
+refuses a broadcast when it is set NOBROADCAST (`TT$M_NOBRDCST` in its
+device record), whatever the class, or when SET BROADCAST turned the
+class off there. The classes that are off belong to the `Terminal`, as
+NOBROADCAST does, so the sender checks each target's own setting. Each
+session gets a new `Terminal`, so each login starts with every class
+on, as on VMS.
+
+**govax's own notices** (`System.notice`). The messages that govax
+itself sends are breakthrough writes with one more rule: each starts on
+a row of its own even when no line is being typed (`writeOpts.ownRow`).
+If the cursor is in the middle of a row, such as after the prompt, the
+driver writes CR LF first, and otherwise CR. This is how VMS 7.1's
+messages looked in the probes. The notices and their classes are the
+following:
+
+| Notice | Class | Sent by |
+| --- | --- | --- |
+| REPLY's message | GENERAL, URGENT, or SHUTDOWN | `corevms/reply.go` |
+| REPLY's notice to its sender | GENERAL | `corevms/reply.go` |
+| OPCOM's message | OPCOM | `corevms/opcom.go` |
+| SUBMIT/NOTIFY's job completion | QUEUE | `notifyJob`, `corevms/batch.go` |
+| SPAWN/NOTIFY's subprocess completion | DCL | `completeSpawn`, `corevms/spawn.go` |
+| Ctrl/T's status line | DCL | `corevms/ctrlt.go` |
+| The shutdown warning | SHUTDOWN | `NotifySessions`, `corevms/shutdown.go` |
+
+REPLY's message and OPCOM's message each end with a blank row, as VMS's
+did.
+
+**OPCOM** (`corevms/opcom.go`). On VMS, OPCOM is a process. `$SNDOPR`
+sends it a message through a mailbox, and OPCOM writes the message to
+the operator terminals with `$BRKTHRU`. govax has no OPCOM process.
+`$SNDOPR`, REPLY's operator qualifiers, and REQUEST call Go code in the
+caller's process, which keeps OPCOM's state in the System
+(`System.Operator`):
+
+- the classes the console is enabled for (every class but REPLY and
+  SOFTWARE at first, kept across logins);
+- the classes each other terminal is enabled for, from its
+  REPLY/ENABLE until its session ends (`endOperator`);
+- the requests that wait for an answer, each with its number;
+- the state of the operator log file.
+
+`opcomSend` writes a message, under OPCOM's banner and a bell, to every
+terminal that is enabled for one of the message's classes, as a notice
+of class OPCOM. A system with no console session (`--headless`) has no
+terminal for the console's classes, so those messages go to
+`System.ConsoleLog`, which is govax's standard output. Every message is
+also written to `SYS$MANAGER:OPERATOR.LOG`, through process 1's RMS
+session. The file is opened, appended to, and closed for each message,
+so that a crash loses nothing. The first message after the system
+starts creates a new version, and REPLY/LOG and /NOLOG close it.
+
+**Requests.** REQUEST/REPLY creates a numbered request
+(`Environment.Request`) and then waits as SYNCHRONIZE does, while the
+other processes run. The operator's
+REPLY/PENDING, /TO, or /ABORT (`corevms/opcomreply.go`) puts an answer
+on the request, and REQUEST displays each answer as it arrives. REPLY/TO
+and /ABORT end the wait. A Ctrl/C during the wait asks for another
+message, and a Ctrl/Z there cancels the request. A request that no
+operator terminal is enabled for is answered at once, "No operator
+coverage".
+
+**The interactive limit.** SET LOGINS/INTERACTIVE sets the limit that
+the job controller checks at each login (7.17), apart from the number
+of terminal units (`SetInteractiveLimit`, `corevms/interactive.go`). An
+account that is authorized OPER passes it.
+
+### 7.21 The debugger in a process
 
 The debugger (`internal/debugger`) is one set of commands, modeled on
 the VMS debugger, that works on one of two *targets* (`target.go`):
@@ -3853,7 +3961,7 @@ subprocess, DCL arms the process's debugger to take the image when the
 Ctrl/Y AST returns to it. In single-user process 1, the debugger starts
 on the paused image once the command that ran it has stopped.
 
-### 7.21 What's VMS's and what isn't
+### 7.22 What's VMS's and what isn't
 
 - **The scheduler is Go**, called between instructions, not a software
   interrupt at IPL 3; ASTLVL and the AST delivery interrupt aren't used
@@ -3887,12 +3995,16 @@ on the paused image once the command that ran it has stopped.
   INSTALL's attributes only the privileges do anything.
 - **SSH, not terminal lines** (7.19): remote users log in with an SSH
   client, and the password is asked by the SSH protocol, not by
-  LOGINOUT's `Username:` prompt. Break-in evasion has VMS's rules, but
-  no security alarms, SHOW INTRUSION, or LGI_BRK_DISUSER.
+  LOGINOUT's `Username:` prompt. Break-in evasion has VMS's rules, and
+  its events are security alarms (`corevms/alarm.go`), but there is no
+  SHOW INTRUSION or LGI_BRK_DISUSER.
 - **Interactive logins without LOGINOUT's image** (7.17): the job
   controller and LOGINOUT are Go in process 1. A unit is free at once
   after a logout, where VMS keeps a dial-up line for 2 seconds.
   Out-of-band ASTs are accepted and never delivered.
+- **No OPCOM process** (7.20): OPCOM's work is Go code in the process
+  that asks for it, not a process that reads a mailbox. `$BRKTHRU` has
+  no broadcast mailboxes (BRDCSTMBX) and none of its screen formatting.
 - **No QUEUE_MANAGER process, and JOB_CONTROL only in name** (7.16,
   7.17, 7.18): in a multiuser system process 1 is named JOB_CONTROL and
   hibernates, but the job controller's work is Go code that runs for it;

@@ -199,7 +199,7 @@ questions, and a progress log extended as that phase is worked.
 | 147 | [PHASE-147 - SSH](PHASE-147%20-%20SSH.md) | SSH: `internal/sshline`, authentication and its limits, the host key, EDIT through a pseudo-terminal for SYSPRV, the manual's multiuser section — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; survey done and reviewed 2026-12-06; done 2026-12-06 |
 | 148 | [PHASE-148 - volumes among users](PHASE-148%20-%20volumes%20among%20users.md) | Volumes and devices among users: MOUNT's private, `/SHARE`, `/GROUP`, and `/SYSTEM` kinds, dismount at logout, ALLOCATE and DEALLOCATE — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-06 |
 | 149 | [PHASE-149 - debugger in any process](PHASE-149%20-%20debugger%20in%20any%20process.md) | The debugger in any process: DEBUG per process with the process's own access, and `SYSDEBUG` for the machine — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-06 |
-| 150 | [PHASE-150 - operators and users](PHASE-150%20-%20operators%20and%20users.md) | Operators and users: `$BRKTHRU` to each terminal, REPLY, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, SHOW USERS/FULL, Ctrl/T — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
+| 150 | [PHASE-150 - operators and users](PHASE-150%20-%20operators%20and%20users.md) | Operators and users: `$BRKTHRU` to each terminal, REPLY, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, SHOW USERS/FULL, Ctrl/T — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-07 |
 | 151 | [PHASE-151 - multiuser close-out](PHASE-151%20-%20multiuser%20close-out.md) | The multiuser milestone and close-out: the milestone test, the VMS probe round, load, the documents — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
@@ -2027,8 +2027,46 @@ side by side.
 
 USERS-GUIDE.md (chapter 12, Debugging in a multiuser system; control
 keys), HELP DEBUG, SYSDEBUG, and KEYS, and VAX-VMS-INTERNALS.md (7.13,
-7.20) describe it. DEVIATIONS.md's Phase 149 entry lists what is
+7.21) describe it. DEVIATIONS.md's Phase 149 entry lists what is
 unconfirmed.
+
+### Phase 150: operators and users (done 2026-12-07)
+
+Phase 150 let the operator and the users of a multiuser system reach
+each other, as on VMS 7.1, whose bytes a probe of one console session
+(`testdata/opr150`) recorded.
+
+- **Broadcasts** (`corevms/broadcast.go`): `$BRKTHRU` reaches the
+  caller's terminal, a named one, a user's, every user's, or every
+  terminal, as a driver write that breaks through a line being typed and
+  writes it again after the message. NOBROADCAST and SET BROADCAST's
+  classes refuse it, counted in the IOSB. govax's own notices (REPLY's
+  and OPCOM's messages, SUBMIT/NOTIFY, SPAWN/NOTIFY, the shutdown
+  warning, Ctrl/T) are broadcasts of VMS's classes, each on a row of its
+  own.
+- **REPLY and OPCOM**: REPLY's messages with OPER; OPCOM per terminal,
+  the console enabled from the start and any terminal by REPLY/ENABLE
+  for its session; REQUEST, with /REPLY's numbered requests answered by
+  REPLY/TO, /PENDING, and /ABORT, and the Ctrl/C dialogue; the operator
+  log file, `SYS$MANAGER:OPERATOR.LOG`, with REPLY/LOG and /NOLOG; the
+  SSH listener's break-in events as security alarms.
+- **SET LOGINS/INTERACTIVE**, the limit apart from the terminal units,
+  OPER's accounts past it.
+- **SHOW TERMINAL**, with `/BRIEF` and `/PERMANENT`, and each terminal's
+  permanent characteristics (SET TERMINAL/PERMANENT, IO$_SETCHAR), which
+  a session's end returns to; SET TERMINAL/DEVICE_TYPE's VT100 defaults.
+- **Ctrl/T's status line** at every driven terminal.
+- **Tests**: `internal/multitest`'s tests of each, and
+  `TestOpr150Oracle`, which types the probe's script and tt143's E01,
+  G01, G02, and H02 at a multiuser console and holds every piece of
+  output to VMS's, 16 differences listed with their reasons.
+
+USERS-GUIDE.md (Messages between the operator and users, SET LOGINS,
+SHOW TERMINAL, SET BROADCAST and SHOW BROADCAST, REPLY, REQUEST, Ctrl/T),
+HELP REPLY, REQUEST, SET BROADCAST, SET LOGINS, SHOW BROADCAST, and SHOW
+TERMINAL, and VAX-VMS-INTERNALS.md (7.20) describe it. DEVIATIONS.md's
+Phase 150 entry lists what is unconfirmed, and three differences that
+are open.
 
 ### The remaining phases (planned 2026-12-05)
 

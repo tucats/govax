@@ -1,12 +1,13 @@
 # Phase 150 — Multiuser: operators and users
 
-**Status:** in progress. The survey (subtask 1) done and reviewed
+**Status:** done 2026-12-07. The survey (subtask 1) done and reviewed
 2026-12-06; the probe (subtask 2), the broadcast path (subtask 3),
 REPLY's messages (subtask 4), OPCOM per terminal with REQUEST
 (subtask 5), SET LOGINS (subtask 6), SHOW TERMINAL with permanent
 characteristics (subtask 7), Ctrl/T (subtask 8), and the notices as
-broadcasts (subtask 9) done 2026-12-06; the oracle (subtask 10) done
-2026-12-07.
+broadcasts (subtask 9) done 2026-12-06; the oracle (subtask 10) and the
+documents (subtask 11) done 2026-12-07. The author's hands-on checks
+are to come.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -794,6 +795,7 @@ The author's answers:
     BROADCAST, SET LOGINS, SHOW TERMINAL, SPAWN/NOTIFY, Ctrl/T, the
     operator), HELP, VAX-VMS-INTERNALS.md (broadcasts and OPCOM), and
     DEVIATIONS.md. Each follows `docs/planning/STYLE-GUIDE.md`.
+    (done 2026-12-07)
 
 ### Probe cases (subtask 2)
 
@@ -857,6 +859,8 @@ it.
 - A broadcast or REPLY arriving while the user is typing a line in a real terminal: the message above the line, the line redisplayed.
 - Ctrl/T's status line at a real terminal.
 - An OPCOM message reaching an SSH user's terminal after REPLY/ENABLE there.
+- SHOW TERMINAL/PERMANENT after SET TERMINAL/PERMANENT, across a logout and a new login at the same unit.
+- SPAWN/NOWAIT/NOTIFY's notice arriving at a real terminal, mid-line and at an empty prompt.
 
 ## Out of scope
 
@@ -869,12 +873,19 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 10 are done (2026-12-06 and 07), and the author has
-answered every question: the operator log file and permanent terminal
-characteristics are in the phase (D.7, D.15). Next: subtask 11, the
-documents. The oracle's differences that are govax's own are open in
-DEVIATIONS.md: SET TERMINAL's ESC >, a line's end (LF before or CR LF
-after), and a subprocess's write held while its parent's line is typed.
+The phase is done (2026-12-07): every subtask, and the author has
+answered every question. What follows from it:
+
+- The author's hands-on checks ("Hands-on checks by the author"), with
+  two added in subtask 11: SET TERMINAL/PERMANENT across logins, and
+  SPAWN/NOWAIT/NOTIFY at a real terminal. None is yet reported.
+- The oracle's differences that are govax's own, open in DEVIATIONS.md:
+  SET TERMINAL's ESC >, a line's end (LF before or CR LF after), and a
+  subprocess's write held while its parent's line is typed (tt143's
+  G01).
+- The rules marked unconfirmed in DEVIATIONS.md's Phase 150 entry, for
+  a probe with two logins (Phase 151's probe round, or a VMS that allows
+  them).
 
 ## Progress log
 
@@ -931,7 +942,9 @@ after), and a subprocess's write held while its parent's line is typed.
   where govax's is an INTEGER (unconfirmed; a probe of
   `F$TYPE($STATUS)` would settle it); and VMS's SET TERMINAL writes
   `ESC >` (keypad numeric) each time. Both go to DEVIATIONS.md in
-  subtask 11.
+  subtask 11. *(Settled in subtask 11: govax's `$STATUS` is a string
+  symbol too, since Phase 50, and the value is VMS's F$FAO printing the
+  string's address, DEVIATIONS.md's Phase 116 entry.)*
 - **2026-12-06** — The author answered questions 7 and 8: govax keeps an
   operator log file, and permanent terminal characteristics are taken in
   this phase. D.7 gains the log, and D.15 is new; subtasks 5 and 7 carry
@@ -1144,3 +1157,30 @@ after), and a subprocess's write held while its parent's line is typed.
   and a type-ahead (C04). Subtask 8's DEVIATIONS bullet saying `W` was
   ABVERB is withdrawn: the probe's set-up procedure defines `W :== WRITE
   SYS$OUTPUT`, and the replay types `W` as the probe did.
+- **2026-12-07** — Subtask 11 done: the documents. USERS-GUIDE.md gains
+  "Messages between the operator and users" in the multiuser chapter
+  (broadcasts and their classes, a message arriving mid-line, operator
+  terminals and REQUEST, the operator log, getting ready for a
+  shutdown), a paragraph on the commands that need OPER rather than the
+  console, OPCOM's line in a headless system's log, the break-in
+  events as security alarms, and, in 6.6, SET LOGINS, SHOW TERMINAL,
+  SET BROADCAST and SHOW BROADCAST, REPLY, and REQUEST, with SET
+  TERMINAL's /NOBROADCAST and permanent set. Every example is govax's
+  output, taken from scenarios on driven virtual lines and a
+  single-user run. HELP REPLY, REQUEST, SET BROADCAST, SET LOGINS, SHOW
+  BROADCAST, and SHOW TERMINAL, written in subtasks 3 to 7, were checked
+  against the code and needed no change. VAX-VMS-INTERNALS.md gains
+  7.20, "Broadcasts and the operator" (`$BRKTHRU`'s modifiers and the
+  driven terminal, targets and the IOSB, refusals, govax's notices and
+  their classes, OPCOM as Go code with its state, requests, the
+  interactive limit), the old 7.20 and 7.21 renumbered, a "No OPCOM
+  process" item among what isn't VMS's, and two older sentences
+  corrected (OPCOM writes to every operator terminal; break-in events
+  are security alarms). The `$STATUS` finding of 2026-12-06 is not a new
+  deviation: govax's `$STATUS` has been a string symbol since Phase 50,
+  and the repeated value is VMS's F$FAO printing the string's address,
+  which DEVIATIONS.md's Phase 116 entry records (a sentence added
+  there). The ESC > bullet was added in subtask 10. PLAN.md has the
+  phase's summary, and Phase 141's table marks its row 16 resolved. Two
+  hands-on checks are added for the author: SET TERMINAL/PERMANENT
+  across logins and SPAWN/NOWAIT/NOTIFY.
