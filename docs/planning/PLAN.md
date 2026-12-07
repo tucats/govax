@@ -200,7 +200,7 @@ questions, and a progress log extended as that phase is worked.
 | 148 | [PHASE-148 - volumes among users](PHASE-148%20-%20volumes%20among%20users.md) | Volumes and devices among users: MOUNT's private, `/SHARE`, `/GROUP`, and `/SYSTEM` kinds, dismount at logout, ALLOCATE and DEALLOCATE — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-06 |
 | 149 | [PHASE-149 - debugger in any process](PHASE-149%20-%20debugger%20in%20any%20process.md) | The debugger in any process: DEBUG per process with the process's own access, and `SYSDEBUG` for the machine — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-06 |
 | 150 | [PHASE-150 - operators and users](PHASE-150%20-%20operators%20and%20users.md) | Operators and users: `$BRKTHRU` to each terminal, REPLY, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, SHOW USERS/FULL, Ctrl/T — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-07 |
-| 151 | [PHASE-151 - multiuser close-out](PHASE-151%20-%20multiuser%20close-out.md) | The multiuser milestone and close-out: the milestone test, the VMS probe round, load, the documents — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; begun 2026-12-07 |
+| 151 | [PHASE-151 - multiuser close-out](PHASE-151%20-%20multiuser%20close-out.md) | The multiuser milestone and close-out: the milestone test, the VMS probe round, load, the documents — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-07 |
 | 152 | [PHASE-152 - one footing](PHASE-152%20-%20one%20footing.md) | One footing for both modes: the single-user console's terminal on govax's driver and `ttline`, as the multiuser console's, readline removed (Phase 141's question 7, decided at Phase 151's subtask 8) — planned and reviewed 2026-12-07; done 2026-12-07 |
 | 153 | [PHASE-153 - password expiration](PHASE-153%20-%20password%20expiration.md) | Password and account expiration as on VMS: AUTHORIZE's `/PWDLIFETIME`, `/PWDMINIMUM`, `/PWDEXPIRED`, `/EXPIRATION`; the login's warnings and forced change, at the console and over SSH; SET PASSWORD's rules; a probe — planned and reviewed 2026-12-07; done 2026-12-07 |
 
@@ -1740,7 +1740,7 @@ USERS-GUIDE.md (SET COMMAND, 11's "Commands of your own"), PLI-MANUAL.md (12.6),
 VAX-VMS-INTERNALS.md (10.9) describe it; DEVIATIONS.md's Phase 142 entry lists where govax differs
 from VMS and the rules still unconfirmed.
 
-## The multiuser program (Phases 141, 143–151)
+## The multiuser program (Phases 141, 143–151, done 2026-12-07)
 
 The multiuser program makes govax a VMS system that several people use at
 once. With `govax --multiuser <port>`, each user connects over SSH, is
@@ -2074,21 +2074,54 @@ TERMINAL, and VAX-VMS-INTERNALS.md (7.20) describe it. DEVIATIONS.md's
 Phase 150 entry lists what is unconfirmed, and three differences that
 are open.
 
-### The remaining phases (planned 2026-12-05)
+### Phase 151: the milestone and close-out (done 2026-12-07)
 
-Each phase begins with a survey (its subtask 1), which brings the plan of
-Phase 141 up to date with the code as it then stands and settles the
-detailed requirements before any other work.
+Phase 151 met the program's milestone, ran its last probe, measured it
+under load, and finished its documents.
 
-- Phase 143, [PHASE-143 - terminal line editing](PHASE-143%20-%20terminal%20line%20editing.md): `internal/ttline`, the active read, the output queue and flow control, SET TERMINAL obeyed, RECALL, tested on virtual lines.
-- Phase 144, [PHASE-144 - interactive processes](PHASE-144%20-%20interactive%20processes.md): a login on a terminal by the job controller, the login procedures, limits, logout, hang-up, SHOW USERS, and the multiuser test harness.
-- Phase 145, [PHASE-145 - the system loop](PHASE-145%20-%20the%20system%20loop.md): process 1 as `JOB_CONTROL`, the console as a session on `OPA0:`, wake-ups, `--multiuser` and its keys, shutdown; no listener yet.
-- Phase 146, [PHASE-146 - commands in Go](PHASE-146%20-%20commands%20in%20Go.md): measurements, yield points, offloading, the audit of machine and host commands, per-session settings, fairness.
-- Phase 147, [PHASE-147 - SSH](PHASE-147%20-%20SSH.md): `internal/sshline`, authentication and its limits, the host key, EDIT through a pseudo-terminal for SYSPRV, the manual's multiuser section.
-- Phase 148, [PHASE-148 - volumes among users](PHASE-148%20-%20volumes%20among%20users.md): MOUNT's private, `/SHARE`, `/GROUP`, and `/SYSTEM` kinds, dismount at logout, ALLOCATE and DEALLOCATE.
-- Phase 149, [PHASE-149 - debugger in any process](PHASE-149%20-%20debugger%20in%20any%20process.md): DEBUG per process with the process's own access, and `SYSDEBUG` for the machine.
-- Phase 150, [PHASE-150 - operators and users](PHASE-150%20-%20operators%20and%20users.md): `$BRKTHRU` to each terminal, REPLY, OPCOM on `OPA0:`, SET LOGINS, SHOW TERMINAL, SHOW USERS/FULL, Ctrl/T.
-- Phase 151, [PHASE-151 - multiuser close-out](PHASE-151%20-%20multiuser%20close-out.md): the milestone test, the VMS probe round, load, the documents.
+- **The milestone**, twice: `TestMilestone` on virtual lines
+  (`internal/multitest`) and `TestSSHMilestone` over SSH on the loopback
+  (`internal/sshline`, with `-race`), sharing one script
+  (`multitest/milestone.go`, programs in `testdata/mu151/milestone/`).
+  Four users log in as different accounts; each compiles, links, and
+  runs a FORTRAN, PL/I, or MACRO program; two exchange messages through
+  mailboxes; all append to one shared file under record locks; one
+  computes while another types, whose command comes back within the
+  computing process's quantum; one mounts a private volume, gone at
+  logout; and the operator broadcasts, lists the users, and shuts down.
+  It found two faults, fixed: a woken session didn't preempt between the
+  system loop's bursts, and a session's DCL yielded after each command
+  at its terminal.
+- **SET PASSWORD**, the command a remote user needed, in VMS's order and
+  messages.
+- **The probe** `testdata/mu151`, 36 cases at the simh VAX's console,
+  run by the author: some twenty of the program's unconfirmed rules
+  settled, half confirmed and half fixed (an idle terminal unit's
+  `$QIO` and OPEN, the line editor's echo, the debugger's CALL and
+  Ctrl/C, REPLY's answers, SET TERMINAL/PERMANENT, OPERATOR.LOG's first
+  and last records), held by `TestMu151Oracle`.
+- **Load** (`TestLoad`, `GOVAX_LOAD=1`): eight SSH users, four
+  computing, a short command's median 0.5 to 0.7 ms and worst 1.4 ms on
+  the author's machine, against targets of 100 and 250 ms;
+  PERFORMANCE.md has the study.
+- **One footing** (the program's question 7): decided by the author and
+  planned as Phases 152 and 153, done before this phase's documents.
+- **The documents**: USERS-GUIDE.md's "Running a multiuser system", an
+  administrator's walkthrough in ten steps; an overview at the start of
+  VAX-VMS-INTERNALS.md's 7.18; HELP GOVAX MULTIUSER; README.md's two
+  modes. Writing the walkthrough found that BACKUP from `[000000...]`
+  stopped at BADBLK.SYS; a file a save can't read is now READERR, and
+  the save goes on.
+- **DEVIATIONS.md**: each of the program's entries says what it keeps
+  and why, and the Phase 151 entry lists the rules that need several
+  logins, for a probe round on a VMS that permits them.
+
+What the program left is the phase doc's "The program's follow-up
+list": a few fidelity gaps (DCL's OPEN of a mailbox, CONFLICT for the
+grammar's DISALLOWs, SET VOLUME), robustness and speed (LIBRARY's claim,
+a volume repair, the process debugger's GO), untested debugger paths,
+Phase 141's future work, and the author's hands-on checks of the
+milestone and the walkthrough.
 
 ## One footing (Phase 152)
 

@@ -20,8 +20,11 @@ progress log; its "Where things stand" is the follow-up list). Read the relevant
 doc before starting work on a subsystem, extend its progress log as you go, and mark
 each finished subtask "(done DATE)" in its subtask list. An item an old phase doc or
 DEVIATIONS.md lists that a later phase did is marked where it was written,
-"*(Resolved in Phase N.)*". The latest program is PL/I (Phases 119–137, done 2026-12-03; Phase 119's
-doc has the survey, decisions, and phase list; "PL/I" in prose, "PLI" in file names).
+"*(Resolved in Phase N.)*". The latest program is multiuser (Phases 141 and 143–151, done
+2026-12-07; Phase 141's doc has the plan, Phase 151's the follow-up list), followed by
+Phases 152 (one footing) and 153 (password expiration). Before it came PL/I (Phases
+119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
+"PL/I" in prose, "PLI" in file names).
 
 **Docs.** `docs/` holds what a user or a developer learning govax reads;
 `docs/planning/` holds the planning record (PLAN.md, every phase doc,

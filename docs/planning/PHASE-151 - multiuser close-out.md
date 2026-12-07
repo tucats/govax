@@ -1,8 +1,8 @@
 # Phase 151 — Multiuser: the milestone and close-out
 
-**Status:** planned 2026-12-05; begun 2026-12-07. Subtask 1, the survey,
-is done and reviewed: the author agreed to every proposed answer ("The
-review").
+**Status:** done 2026-12-07. Planned 2026-12-05; begun 2026-12-07. The
+author's hands-on checks of the milestone and the walkthrough are not
+yet reported ("Hands-on checks by the author").
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -363,7 +363,7 @@ host is doing.
    HELP; README.md, which explains the single-user and multiuser modes.
    (done 2026-12-07)
 10. **DEVIATIONS.md** and the follow-up list. (done 2026-12-07)
-11. **PLAN.md's section on the program**, finished.
+11. **PLAN.md's section on the program**, finished. (done 2026-12-07)
 
 Subtasks 5 and 6 depend on the author's run of the probe; the others
 can go on meanwhile.
@@ -543,9 +543,10 @@ Subtasks 1 to 8 are done (2026-12-07): the probe's fixes, its oracle
 load measurements (`TestLoad`, PERFORMANCE.md's study). Subtask 8 is
 done: the author's decision is planned as Phases 152 (one footing) and
 153 (password expiration), both reviewed by the author the same day.
-Phases 152 and 153 are done (2026-12-07). Subtasks 9 (the documents)
-and 10 (DEVIATIONS.md and the follow-up list) are done; subtask 11
-(PLAN.md) remains. The administrator's walkthrough waits for the
+Phases 152 and 153 are done (2026-12-07), and so are subtasks 9 to 11:
+the documents, DEVIATIONS.md and the follow-up list, and PLAN.md. The
+phase, and with it the multiuser program, is done. What it left is "The
+program's follow-up list", above. The administrator's walkthrough waits for the
 author's hands-on check from a fresh install ("Hands-on checks by the
 author").
 
@@ -916,3 +917,7 @@ author").
   (kept, with the reason). "The program's follow-up list", above,
   gathers each phase's "Where things stand"; the items later phases did
   are marked where they were written (Phases 141, 148, 149, 150).
+- 2026-12-07: subtask 11, PLAN.md. The program's section is marked done,
+  and "The remaining phases" gives way to this phase's summary; the
+  index's row says done. The phase is done, the author's hands-on checks
+  of the milestone and the walkthrough waiting to be reported.
