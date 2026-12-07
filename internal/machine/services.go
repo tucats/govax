@@ -41,10 +41,12 @@ func (m *Machine) ConsoleWrite(p []byte) {
 }
 
 // ConsoleReadByte is XFC$CONSOLE_READ. Reads one byte from the terminal's
-// input (Hooks.Input), or reports 0
-// if no input source is configured or it's exhausted — matching a real
-// getchar() at EOF returning a sentinel the C source doesn't itself check
-// for either.
+// input (Hooks.Input), or reports 0 if no input source is configured or
+// it's exhausted, as getchar() at its end returns a value its caller
+// doesn't check. A console on a driven terminal (cmd/govax at a terminal)
+// has no such input, its keys going to the terminal driver: there it
+// reads nothing, and the microkernel's console read with it
+// (docs/planning/PHASE-152 - one footing.md).
 func (m *Machine) ConsoleReadByte() byte {
 	var buf [1]byte
 

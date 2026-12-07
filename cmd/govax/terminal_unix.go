@@ -11,12 +11,12 @@ import (
 )
 
 // vmsTerminalMode gives the host terminal on fd VMS's control keys for
-// the time it is in its ordinary ("cooked") mode, which is whenever a
-// program, not the command line's editor, is reading or running (the
-// editor, github.com/ergochat/readline, switches to raw mode only while it
-// reads a command line, and back to this mode after). The terminal driver
-// still edits lines, echoes, and turns keys into signals, but with VMS's
-// keys:
+// the time it is in its ordinary ("cooked") mode: for a one-shot command
+// whose output isn't the terminal (cookedVMSMode), and beneath the raw
+// mode of a driven console (hostKeyTerminal), so that the host's keys
+// come back only for a host program it lends the terminal to. The
+// terminal driver still edits lines, echoes, and turns keys into signals,
+// but with VMS's keys:
 //
 //   - CTRL/C is the interrupt character (SIGINT), as before.
 //   - CTRL/Y is the quit character (SIGQUIT), which govax takes as VMS's
@@ -69,7 +69,8 @@ func vmsTerminalMode(fd int) (restore func(), hostMode func() (back func()), ok 
 	return restore, hostMode, true
 }
 
-// terminalInput reads the terminal for attentionStdin's pump, in a way that can
+// terminalInput reads the terminal for a pump (hostKeyLine's, or
+// attentionStdin's), in a way that can
 // stop so that a host program gets the keys. A plain read would not do: the pump
 // is nearly always waiting in one, and that read would take a key from the
 // program as readily as any other reader on the terminal, and only a key typed
@@ -218,13 +219,10 @@ func terminalEcho(fd int) func(on bool) (restore func()) {
 	}
 }
 
-// rawTerminal is the command line's raw mode on the terminal at fd:
+// rawTerminal is a driven console's raw mode on the terminal at fd:
 // makeRaw switches it, keeping what it was, and restore puts that back.
-// It is cfmakeraw(3)'s mode but for output processing, which stays on as
-// readline's own raw mode leaves it, so that what the other processes
-// write while a line is typed (promptOutput) still has each newline
-// turned into a return and a newline. golang.org/x/term's MakeRaw turns
-// that off, so it isn't used here.
+// It is cfmakeraw(3)'s mode but for output processing, which
+// noOutputProcessing turns off as a step of its own (hostKeyTerminal).
 func rawTerminal(fd int) (makeRaw, restore func() error) {
 	var (
 		mu    sync.Mutex
@@ -277,12 +275,11 @@ func rawTerminal(fd int) (makeRaw, restore func() error) {
 	return makeRaw, restore
 }
 
-// consoleInput is how the pump reads the terminal on fd once
-// vmsTerminalMode has set it up: through keys alone, since the terminal
-// driver edits and echoes a program's line itself, with terminalEcho for
-// SET TERMINAL/NOECHO.
-func consoleInput(keys *terminalInput, fd int, _ io.Writer) consoleSetup {
-	return consoleSetup{input: keys, echo: terminalEcho(fd)}
+// cookedVMSMode is the terminal on fd for a one-shot command whose output
+// isn't the terminal (main.go): its ordinary mode, with VMS's control
+// keys (vmsTerminalMode).
+func cookedVMSMode(fd int) (restore func(), hostMode func() (back func()), ok bool) {
+	return vmsTerminalMode(fd)
 }
 
 // noOutputProcessing turns the terminal's output processing off, after

@@ -5,7 +5,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"sync/atomic"
 	"testing"
 	"time"
 	"unsafe"
@@ -175,30 +174,6 @@ func TestConsoleKeys(t *testing.T) {
 	}
 }
 
-// TestConsoleWake: wake ends a wait with no key, and the next Read waits
-// for keys again.
-func TestConsoleWake(t *testing.T) {
-	h := openConsole(t)
-	in := newTerminalInput(int(h))
-
-	go func() {
-		time.Sleep(100 * time.Millisecond)
-		in.wake()
-	}()
-
-	if s, err := readWithin(t, in, 5*time.Second); s != "" || err != nil {
-		t.Fatalf("woken Read = %q, %v; want nothing, no error", s, err)
-	}
-
-	if err := writeConsoleKeys(h, keysOf("x")...); err != nil {
-		t.Fatal(err)
-	}
-
-	if s, err := readWithin(t, in, 5*time.Second); s != "x" || err != nil {
-		t.Fatalf("Read = %q, %v; want %q", s, err, "x")
-	}
-}
-
 // TestConsolePause is why the reader waits before it reads: while paused,
 // a Read waiting takes nothing from the console, so a host program gets
 // the keys; after resume it reads again.
@@ -248,65 +223,5 @@ func TestConsolePause(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("Read after resume gave nothing")
-	}
-}
-
-// TestConsoleUnderDiscipline: the console reader under the line
-// discipline gives the pump a cooked terminal's reads, and a line half
-// typed goes to the prompt as soon as wake is called, with no further key.
-func TestConsoleUnderDiscipline(t *testing.T) {
-	h := openConsole(t)
-	in := newTerminalInput(int(h))
-
-	var atPrompt atomic.Bool
-
-	echo := &lockedBuffer{}
-	d := newLineDiscipline(in, atPrompt.Load, echo)
-
-	keys := keysOf("hi")
-	keys = append(keys, typed(vkBack, 0x08)...)
-	keys = append(keys, keysOf("o\r")...)
-
-	if err := writeConsoleKeys(h, keys...); err != nil {
-		t.Fatal(err)
-	}
-
-	buf := make([]byte, 256)
-
-	n, err := d.Read(buf)
-	if err != nil || string(buf[:n]) != "ho\n" {
-		t.Fatalf("read %q, %v; want %q", buf[:n], err, "ho\n")
-	}
-
-	// Backspace is DEL (keyTranslator), which the editor erases with:
-	// BS SPACE BS, as VMS does.
-	if want := "hi\b \bo\r\n"; echo.String() != want {
-		t.Errorf("echo %q, want %q", echo.String(), want)
-	}
-
-	// Type-ahead: half a line, then the prompt begins.
-	got := make(chan string, 1)
-
-	go func() {
-		b := make([]byte, 256)
-		n, _ := d.Read(b)
-		got <- string(b[:n])
-	}()
-
-	if err := writeConsoleKeys(h, keysOf("SH")...); err != nil {
-		t.Fatal(err)
-	}
-
-	time.Sleep(200 * time.Millisecond)
-	atPrompt.Store(true)
-	in.wake()
-
-	select {
-	case s := <-got:
-		if s != "SH" {
-			t.Errorf("at the prompt, read %q, want %q", s, "SH")
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("the half-typed line didn't reach the prompt on wake")
 	}
 }

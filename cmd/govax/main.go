@@ -21,7 +21,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ergochat/readline"
 	"github.com/tucats/gopackages/app-cli/app"
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/gopackages/i18n"
@@ -124,8 +123,8 @@ func isLimitStop(err error) bool {
 	return errors.Is(err, cpu.ErrInstructionLimitExceeded) || errors.Is(err, cpu.ErrTimeLimitExceeded)
 }
 
-// run drives startup and the command loop. in, when non-nil, is used as
-// readline's input source instead of the real os.Stdin — tests pass a
+// run drives startup and the command loop. in, when non-nil, is read
+// in place of the real os.Stdin, as a pipe is — tests pass a
 // controlled reader so startup can be exercised deterministically without
 // depending on the test process's own stdin. instructionLimit/timeLimit are
 // -instruction-limit/-time-limit (docs/planning/PHASE-15.md's sub-phase 2), applied
@@ -153,11 +152,6 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// default bootdata embedded file system.
 	resolver := respath.New(paths, bootdata.FS)
 
-	// Read from the real terminal, the console writes through a
-	// promptOutput (promptout.go), so that what the other processes
-	// write while a command line is typed doesn't garble the line.
-	var output *promptOutput
-
 	consoleOut := out
 
 	// An option whose value was refused (optionError), and --multiuser
@@ -172,16 +166,12 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return err
 	}
 
-	// An interactive console's terminal is a driven line
-	// (drivenconsole.go): the console's output, and govax's own, goes
-	// through the driver, each line ended as a raw terminal needs.
-	// Otherwise, at a terminal, through a promptOutput.
-	interactive := interactiveTerminal(in, args, int(os.Stdin.Fd()))
-
+	// A console at a terminal is a driven line (drivenconsole.go): the
+	// console's output, and govax's own, goes through the driver, each
+	// line ended as a raw terminal needs.
 	var driven *drivenConsole
 
-	switch {
-	case interactive:
+	if drivenTerminal(in, args, int(os.Stdin.Fd()), int(os.Stdout.Fd())) {
 		var ok bool
 		if driven, ok = startDrivenConsole(int(os.Stdin.Fd()), out); !ok {
 			return errors.New("the terminal can't be set up for the console")
@@ -191,10 +181,6 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 		out = driven.out
 		consoleOut = out
-
-	case in == nil && !multiuser.set:
-		output = newPromptOutput(out)
-		consoleOut = output
 	}
 
 	// The authorization file, made the first time with the SYSTEM and
@@ -247,44 +233,36 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		settings.SetDefault(hardwareClockKey, "true")
 	}
 
-	// rlStdin is what readline.Config.Stdin gets below -- the same reader
-	// c.In uses, so there is only ever one real reader of the terminal
-	// (see attentionStdin's own doc comment). A test-injected in is used
-	// as-is; real use gets an attentionStdin wrapping the real os.Stdin,
-	// which gives the control keys VMS's meanings (attention.go): CTRL/C
-	// interrupts, CTRL/Y ends govax, CTRL/Z is end of file.
-	var (
-		rlStdin io.ReadCloser
-		attn    *attentionStdin
-	)
+	// The console's input, when it isn't a driven terminal, is c.In:
+	// read a line at a time, without editing or echo (console.RunLines),
+	// and by DCL's and the programs' reads. A test's in is used as it is;
+	// otherwise an attentionStdin over the real os.Stdin, which gives the
+	// control keys VMS's meanings (attention.go).
+	var attn *attentionStdin
 
 	if multiuser.set {
 		// Nothing is read at process 1's terminal: the host terminal is
 		// the operator's session's once the system is up (runMultiuser).
 		c.In = strings.NewReader("")
 	} else if driven != nil {
-		// Someone at a terminal with no command given: an interactive
-		// console, whose clock is the host's by default (clockdefault.go),
-		// and whose terminal is driven. Its keys come to the driver: c.In
-		// is left nil.
-		defaultHardwareClock(true)
+		// Someone at a terminal: its keys come to the driver, and c.In is
+		// left nil. With no command given, an interactive console, whose
+		// clock is the host's by default (clockdefault.go).
+		defaultHardwareClock(len(args) == 0)
 		driven.bind(c)
 
 		stopShutdownSignals := catchShutdownSignals(func() { driven.terminate(c) }, driven.forceExit)
 		defer stopShutdownSignals()
 	} else if in != nil {
-		// A byte at a time, so that readline's buffered reader never
-		// takes more than the command line it's reading: the lines after
-		// it may be answers to a procedure's INQUIRE, which reads c.In.
-		shared := &byteReader{r: in}
-		c.In = shared
-		rlStdin = shared
+		// A byte at a time, as a pipe is read below, so that a test's
+		// script reads as a pipe does.
+		c.In = &byteReader{r: in}
 	} else {
-		// Someone at a terminal with no command given: an interactive
-		// console, whose clock is the host's by default (clockdefault.go).
-		defaultHardwareClock(len(args) == 0 && term.IsTerminal(int(os.Stdin.Fd())))
-
-		restoreTerminal, hostMode, vmsMode := vmsTerminalMode(int(os.Stdin.Fd()))
+		// A pipe or a file, or a one-shot command at a terminal whose
+		// output goes elsewhere (drivenTerminal): the host's terminal
+		// driver edits and echoes a program's line, with VMS's control
+		// keys where the host has them (cookedVMSMode).
+		restoreTerminal, hostMode, vmsMode := cookedVMSMode(int(os.Stdin.Fd()))
 		defer restoreTerminal()
 
 		// A second CTRL/Y while govax is still ending after the first
@@ -295,32 +273,27 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		}
 
 		// At a terminal the pump reads through terminalInput, which can stop
-		// so that a host program started by a command gets the keys (on
-		// Windows with the line discipline over it: consoleInput).
+		// so that a host program started by a command gets the keys.
 		var (
 			input io.Reader = os.Stdin
 			keys  *terminalInput
 		)
 
-		var console consoleSetup
-
 		if vmsMode {
 			keys = newTerminalInput(int(os.Stdin.Fd()))
-			console = consoleInput(keys, int(os.Stdin.Fd()), out)
-			input = console.input
-			c.TerminalEcho = console.echo
+			input = keys
+			c.TerminalEcho = terminalEcho(int(os.Stdin.Fd()))
 		}
 
 		attn = newAttentionStdin(input, out, vmsMode, func() *cpu.Engine { return c.Engine }, forceExit)
 		attn.controlY = c.ControlYEnabled
 
-		if console.bind != nil {
-			console.bind(attn)
-		}
 		c.LendTerminal = lendTerminal(attn, keys, hostMode)
 		c.In = attn
-		c.HostLine = newHostLine(attn, output)
-		rlStdin = attn.promptReader()
+		c.HostLine = newHostLine(attn, out, int(os.Stdout.Fd()))
+
+		// The reads end as govax does.
+		defer attn.Close()
 
 		stopSignals := installKeySignals(attn)
 		defer stopSignals()
@@ -525,160 +498,25 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		c.RunDriven(d, promptHistories{histories}, func() bool { return driven.confirmEnd(c, out) })
 	}
 
-	// After that, if we're still running, do a console loop.
+	// Otherwise the input is read a line at a time (console.RunLines),
+	// as it stands.
 	if c.Running() && driven == nil {
 		// Applied only from here on, not during STARTUP.COM's own boot sequence
 		// above -- see this function's own doc comment.
 		c.ApplyRunLimits()
 
-		// The history files are the prompt modes' own (history.go), so
-		// readline keeps its history in memory only.
-		histories := newModeHistories(consoleHistoryStore(c, login.Record.Username, in))
-
-		// What goes into readline's history is what is recorded: DCL's
-		// commands by DCL, which leaves out RECALL and adds INQUIRE's
-		// replies (consoleRecall), and the other modes' lines here.
-		rlConfig := &readline.Config{
-			Prompt:                 c.Prompt(),
-			Stdin:                  rlStdin,
-			DisableAutoSaveHistory: true,
-		}
-
-		keys := newPromptKeys(rlConfig)
-
-		if attn != nil {
-			rlConfig.FuncMakeRaw, rlConfig.FuncExitRaw = attn.rawMode(int(os.Stdin.Fd()))
-		} else {
-			// A test's script is never a terminal, whatever the test
-			// process's own standard files are: readline then reads it
-			// line by line, with no raw mode and no cursor query.
-			rlConfig.FuncIsTerminal = func() bool { return false }
-		}
-
-		rl, err := readline.NewFromConfig(rlConfig)
-		if err != nil {
-			return vmserrors.Wrap(vmserrors.VAX_READLINE, err)
-		}
-
 		c.Verbose = true
 
-		c.SetCommandRecall(consoleRecall{rl: rl, h: histories})
+		histories := newModeHistories(consoleHistoryStore(c, login.Record.Username, in))
+		c.SetCommandRecall(historyRecall{histories})
 
-		defer rl.Close()
-
-		// readline's Close waits for its goroutine, which may be waiting
-		// to read; closing attn first (deferred calls run last first) ends
-		// that read.
+		var hooks console.LineHooks
 		if attn != nil {
-			defer attn.Close()
+			hooks.Stop = attn.abortRequested
+			hooks.BeforeCommand = attn.forgetKeys
 		}
 
-		// aborted is CTRL/Y's check (attentionStdin.abortRequested).
-		aborted := func() bool { return attn != nil && attn.abortRequested() }
-
-		// endConfirmed is govax's end at a terminal with batch jobs
-		// executing: true unless the user, asked, says No (confirmEnd).
-		// A signal's end asks nothing (attentionStdin's terminate).
-		endConfirmed := func() bool {
-			return attn == nil || !attn.vmsMode || attn.terminating.Load() || confirmEnd(c, readlineAsk(rl, keys), out)
-		}
-
-	session:
-		for c.Running() && !aborted() {
-			// Switches between console, debugger, and mini-assembler prompts.
-			// The console prompt can be set via a SET PROMPT command.
-			prompt := c.Prompt()
-			mode := ""
-
-			if c.InAssemblerMode() {
-				prompt, mode = "ASM> ", "asm"
-			} else if c.InDebugger() {
-				prompt, mode = c.DebuggerPrompt(), "debug"
-			} else if d.Continuing() {
-				prompt = "_" + prompt
-			}
-
-			keys.setPrompt(rl, prompt)
-
-			// The history recalled is the mode's own (history.go), so
-			// leaving the debugger doesn't bring its commands back at the
-			// console's prompt.
-			histories.use(rl, mode)
-
-			// CTRL/Z typed after the last line's text makes this read end
-			// of file, with nothing typed.
-			if keys.eofPending() {
-				fmt.Fprint(out, prompt+echoExit+"\n")
-				d.CancelContinuation()
-				endOfFile(c, d, out)
-
-				continue
-			}
-
-			// A command RECALL put back is the line's starting text,
-			// to be edited or entered.
-			if mode == "" {
-				if text := c.TakeRecalled(); text != "" {
-					rl.SetDefault(text)
-				}
-			}
-
-			line, err := readCommandLine(rl, c, attn, output)
-
-			if aborted() {
-				if !endConfirmed() {
-					attn.forgetAbort()
-
-					continue
-				}
-
-				break
-			}
-
-			if err != nil {
-				switch {
-				case keys.endOfFile(err):
-					d.CancelContinuation()
-					endOfFile(c, d, out)
-
-					continue
-
-				case errors.Is(err, readline.ErrInterrupt): // CTRL/C
-					d.CancelContinuation()
-
-					continue
-				}
-
-				break // the end of the input (io.EOF)
-			}
-
-			// The debugger's and the assembler's lines are kept here;
-			// DCL's commands are kept by DCL (consoleRecall).
-			if mode != "" && strings.TrimSpace(line) != "" {
-				_ = rl.SaveToHistory(line)
-				histories.add(line)
-			}
-
-			// A CTRL/C or CTRL/Y left from the last command isn't this one's.
-			if attn != nil {
-				attn.forgetKeys()
-			}
-
-			// A command that has shown its own messages (RENAME)
-			// returns its failure with the message inhibited.
-			if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
-				fmt.Fprintln(out, "%"+err.Error())
-			}
-
-			// EXIT, LOGOUT, or CTRL/Y with batch jobs executing asks
-			// first, at a terminal; No goes back to the prompt.
-			if (!c.Running() || aborted()) && !endConfirmed() {
-				c.Resume()
-				attn.forgetAbort()
-
-				continue session
-			}
-		}
+		c.RunLines(d, c.In, promptHistories{histories}, hooks)
 	}
 
 	// Ending with batch jobs still executing, and no terminal to ask at
@@ -710,42 +548,6 @@ func consoleHistoryStore(c *console.Console, username string, in io.Reader) hist
 	}
 
 	return historyStoreFor(c.ContainerSession, username, historyFile, settings.GetBool("vax.console.history"))
-}
-
-// readCommandLine reads a command line with rl. At a terminal, it is
-// read on a goroutine of its own while the console lets the other
-// processes run (docs/planning/PHASE-51, subtask 4; Console.LendWhileReading),
-// their output going through the line editor (promptOutput). Otherwise
-// (input from a pipe or a test's reader), the read is all that happens,
-// as before: the other processes ran after the last command until they
-// were idle (Console.LendWhileIdle), and run again after the next.
-func readCommandLine(rl *readline.Instance, c *console.Console, attn *attentionStdin, output *promptOutput) (string, error) {
-	if attn == nil || !attn.vmsMode || output == nil {
-		return rl.Readline()
-	}
-
-	var (
-		line string
-		err  error
-	)
-
-	done := make(chan struct{})
-
-	attn.lineRead.Store(true)
-	output.begin(rl.Stdout())
-
-	go func() {
-		defer close(done)
-
-		line, err = rl.Readline()
-	}()
-
-	c.LendWhileReading(done)
-
-	output.end()
-	attn.lineRead.Store(false)
-
-	return line, err
 }
 
 // confirmEnd is govax's end with batch jobs executing (docs/planning/
@@ -784,39 +586,6 @@ func confirmEnd(c *console.Console, ask func(question string) (string, bool), ou
 	fmt.Fprintln(out, "%"+vmserrors.New(vmserrors.VAX_JOBSENDED, requeued, ended).Error())
 
 	return true
-}
-
-// readlineAsk is confirmEnd's question asked with rl, keys its prompt's
-// keys; ok is false when the read fails (Ctrl/Z, the input's end).
-func readlineAsk(rl *readline.Instance, keys *promptKeys) func(string) (string, bool) {
-	return func(question string) (string, bool) {
-		keys.setPrompt(rl, question)
-
-		answer, err := rl.Readline()
-
-		return answer, err == nil
-	}
-}
-
-// endOfFile is CTRL/Z at a prompt. In the debugger it is EXIT, ending the
-// session, and in the interactive assembler .END. At the console's prompt
-// it does nothing more than echo *Exit*, as at DCL's: govax ends only by
-// EXIT, LOGOUT, or CTRL/Y.
-func endOfFile(c *console.Console, d *console.Dispatcher, out io.Writer) {
-	var command string
-
-	switch {
-	case c.InAssemblerMode():
-		command = ".END"
-	case c.InDebugger():
-		command = "EXIT"
-	default:
-		return
-	}
-
-	if err := d.Dispatch(command); err != nil && !vmserrors.MessageInhibited(err) {
-		fmt.Fprintln(out, "%"+err.Error())
-	}
 }
 
 // modeHistory is the history file of a prompt's mode, beside console,

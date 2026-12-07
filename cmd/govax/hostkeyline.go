@@ -13,20 +13,16 @@ import (
 )
 
 // hostKeyLine is the terminal govax was started at as a driven line
-// (corevms.KeyLine), for a multiuser system's console session
-// (docs/planning/PHASE-145 - the system loop.md, Decision 4). In
-// single-user govax the host terminal is edited by readline at a prompt
-// and by the host's terminal driver otherwise (hostLine). In a multiuser
-// system the operator's session is an interactive process like any
-// other, whose terminal govax's own driver edits and echoes (Phase 143):
-// so the terminal is raw for the whole session, on every host, and every
-// key, Ctrl/C and Ctrl/Y among them, goes as it is to the driver. What
-// the driver sends goes straight to the host's standard output.
+// (corevms.KeyLine): the single-user console's (drivenconsole.go,
+// docs/planning/PHASE-152 - one footing.md) and a multiuser system's
+// console session's (docs/planning/PHASE-145 - the system loop.md,
+// Decision 4). govax's own terminal driver edits and echoes it (Phase
+// 143), so the terminal is raw for the whole session, on every host, and
+// every key, Ctrl/C and Ctrl/Y among them, goes as it is to the driver.
+// What the driver sends goes straight to the host's standard output.
 //
 // A pump goroutine reads the keys and pushes them to the driver (the
 // keys function SetKeys gives); when the input ends, the line hangs up.
-// readline, promptOutput, the history files, and the line discipline
-// play no part.
 type hostKeyLine struct {
 	in       io.Reader
 	out      io.Writer
@@ -214,8 +210,7 @@ func (l *hostKeyLine) wakeUp() {
 	}
 }
 
-// hostKeyTerminal is the host terminal on fd set up for a multiuser
-// system's console: raw for the whole session (vmsTerminalMode, then
+// hostKeyTerminal is the host terminal on fd set up as a driven console: raw for the whole session (vmsTerminalMode, then
 // rawTerminal's mode with output processing off, since govax's driver
 // sends each line's return; the Windows console is raw already), read
 // through a terminalInput that can stop for

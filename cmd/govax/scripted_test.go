@@ -90,7 +90,7 @@ func checkScripted(t *testing.T, authorization, out string) {
 // TestRun_scriptedAnswers: a session's input given to run (a test's
 // reader) is shared by the command lines and a procedure's INQUIREs, so
 // ADDUSER's questions take the lines that follow @ADDUSER, not end of file
-// (readline's buffered reader once took the whole script).
+// (a line editor's buffered reader once took the whole script).
 func TestRun_scriptedAnswers(t *testing.T) {
 	authorization := scriptedSystem(t)
 

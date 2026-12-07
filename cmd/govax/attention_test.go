@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ergochat/readline"
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vm"
@@ -161,25 +160,8 @@ func TestAttentionStdin_ctrlZNotInVMSMode(t *testing.T) {
 	}
 }
 
-// TestAttentionStdin_ctrlYAtPrompt: CTRL/Y typed at a prompt cancels the
-// line, reaching readline as the CTRL/C that ends its read, and neither
-// ends govax nor leaves a key for the next run.
-func TestAttentionStdin_ctrlYAtPrompt(t *testing.T) {
-	e := testAttentionEngine()
-	s, _, _ := newTestStdin(strings.NewReader("\x19"), true, e)
-	s.setPrompt(true)
-
-	if got, err := io.ReadAll(s.promptReader()); err != nil || string(got) != "\x03" {
-		t.Errorf("readline read %q, %v; want CTRL/C", got, err)
-	}
-
-	if s.abortRequested() || e.PendingAttention() != 0 {
-		t.Errorf("after CTRL/Y at a prompt: abortRequested() = %v, pending %#x; want false, none", s.abortRequested(), e.PendingAttention())
-	}
-}
-
-// TestAttentionStdin_interruptsWaitingRead: CTRL/C ends a program's read
-// that is waiting for a line, but not readline's at a prompt.
+// TestAttentionStdin_interruptsWaitingRead: CTRL/C ends a read that is
+// waiting for a line.
 func TestAttentionStdin_interruptsWaitingRead(t *testing.T) {
 	e := testAttentionEngine()
 	pr, pw := io.Pipe()
@@ -205,29 +187,6 @@ func TestAttentionStdin_interruptsWaitingRead(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("CTRL/C didn't end the waiting read")
-	}
-
-	// At a prompt, readline's read waits on.
-	s.setPrompt(true)
-
-	go func() {
-		_, err := s.promptReader().Read(make([]byte, 1))
-		result <- err
-	}()
-
-	time.Sleep(20 * time.Millisecond)
-	s.ctrlC()
-
-	select {
-	case err := <-result:
-		t.Errorf("CTRL/C ended readline's read (%v)", err)
-	case <-time.After(50 * time.Millisecond):
-	}
-
-	_, _ = pw.Write([]byte("x"))
-
-	if err := <-result; err != nil {
-		t.Errorf("Read at the prompt = %v", err)
 	}
 }
 
@@ -262,71 +221,6 @@ func TestAttentionStdin_ctrlYInterrupts(t *testing.T) {
 	if e.PendingAttention() != cpu.AttentionCtrlY || s.abortRequested() || *exits != 0 {
 		t.Errorf("after CTRL/Y: pending %#x, abortRequested() = %v, exits %d; want CTRL/Y, false, 0",
 			e.PendingAttention(), s.abortRequested(), *exits)
-	}
-}
-
-// TestPromptReader_onlyAtPrompt: readline's reads take bytes only while it
-// reads a command line; a read waiting meanwhile leaves the input to a
-// program's read, and Close ends it.
-func TestPromptReader_onlyAtPrompt(t *testing.T) {
-	pr, pw := io.Pipe()
-
-	defer pw.Close()
-
-	s, _, _ := newTestStdin(pr, false, testAttentionEngine())
-
-	got := make(chan byte, 2)
-	ended := make(chan error, 1)
-
-	go func() {
-		buf := make([]byte, 1)
-
-		for {
-			if _, err := s.promptReader().Read(buf); err != nil {
-				ended <- err
-
-				return
-			}
-
-			got <- buf[0]
-		}
-	}()
-
-	// Not at a prompt: the program's read gets the byte.
-	go func() { _, _ = pw.Write([]byte("p")) }()
-
-	buf := make([]byte, 1)
-	if _, err := s.Read(buf); err != nil || buf[0] != 'p' {
-		t.Fatalf("program's Read = %q, %v; want 'p'", buf[0], err)
-	}
-
-	// At a prompt, readline's read does.
-	s.setPrompt(true)
-
-	go func() { _, _ = pw.Write([]byte("r")) }()
-
-	select {
-	case b := <-got:
-		if b != 'r' {
-			t.Errorf("readline read %q, want 'r'", b)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("readline's read didn't get the byte at the prompt")
-	}
-
-	s.setPrompt(false)
-
-	if err := s.Close(); err != nil {
-		t.Fatalf("Close: %v", err)
-	}
-
-	select {
-	case err := <-ended:
-		if !errors.Is(err, io.EOF) {
-			t.Errorf("readline's read after Close = %v, want io.EOF", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("Close didn't end readline's waiting read")
 	}
 }
 
@@ -375,58 +269,6 @@ func TestAttentionStdin_nilEngineIsSafe(t *testing.T) {
 	}
 }
 
-// TestPromptKeys: at a prompt, CTRL/Z on an empty line ends the read as end
-// of file, echoing *Exit*; after some text it ends the line, and the next
-// read is end of file; CTRL/C cancels the line, echoing *Interrupt*.
-func TestPromptKeys(t *testing.T) {
-	cfg := &readline.Config{}
-	k := newPromptKeys(cfg)
-
-	if r, ok := k.filter(charCtrlZ); r != readline.CharInterrupt || !ok {
-		t.Errorf("CTRL/Z on an empty line = %q, %v; want CharInterrupt", r, ok)
-	}
-
-	if cfg.InterruptPrompt != echoExit || !k.endOfFile(readline.ErrInterrupt) {
-		t.Errorf("CTRL/Z on an empty line: echo %q, endOfFile false", cfg.InterruptPrompt)
-	}
-
-	if k.endOfFile(readline.ErrInterrupt) {
-		t.Error("endOfFile reported the same CTRL/Z twice")
-	}
-
-	k.lineLength.Store(4)
-
-	if r, _ := k.filter(charCtrlZ); r != readline.CharEnter {
-		t.Errorf("CTRL/Z after text = %q, want CharEnter", r)
-	}
-
-	if !k.eofPending() || k.eofPending() {
-		t.Error("CTRL/Z after text: the next read (only) should be end of file")
-	}
-
-	if r, _ := k.filter(charCtrlC); r != charCtrlC || cfg.InterruptPrompt != echoInterrupt {
-		t.Errorf("CTRL/C = %q, echo %q; want CTRL/C, %q", r, cfg.InterruptPrompt, echoInterrupt)
-	}
-
-	if k.endOfFile(readline.ErrInterrupt) {
-		t.Error("CTRL/C taken as end of file")
-	}
-
-	// CTRL/D on an empty line is ignored, not readline's end of input;
-	// with text on the line it is readline's delete.
-	k.lineLength.Store(0)
-
-	if _, ok := k.filter(readline.CharEOT); ok {
-		t.Error("CTRL/D on an empty line reached readline")
-	}
-
-	k.lineLength.Store(2)
-
-	if r, ok := k.filter(readline.CharEOT); !ok || r != readline.CharEOT {
-		t.Error("CTRL/D after text didn't reach readline")
-	}
-}
-
 // TestModeHistory: the console's history file, and the debugger's and the
 // assembler's beside it; none without the console's.
 func TestModeHistory(t *testing.T) {
@@ -447,17 +289,6 @@ func TestModeHistory(t *testing.T) {
 	}
 }
 
-// fakeRecall is readline's in-memory history, for TestModeHistories.
-type fakeRecall struct{ lines []string }
-
-func (f *fakeRecall) ResetHistory() { f.lines = nil }
-
-func (f *fakeRecall) SaveToHistory(line string) error {
-	f.lines = append(f.lines, line)
-
-	return nil
-}
-
 // TestModeHistories: each mode recalls its own lines, which survive a
 // switch to another mode and back, and are kept in its own file.
 func TestModeHistories(t *testing.T) {
@@ -467,27 +298,22 @@ func TestModeHistories(t *testing.T) {
 	}
 
 	h := newModeHistories(hostHistory{console: console})
-	rl := &fakeRecall{}
 
-	h.use(rl, "")
-	h.add("RUN/DEBUG PROG")
+	h.addTo("", "RUN/DEBUG PROG")
 
-	h.use(rl, "debug")
-	if len(rl.lines) != 0 {
-		t.Errorf("the debugger's first history %q, want none", rl.lines)
+	if lines := h.load("debug"); len(lines) != 0 {
+		t.Errorf("the debugger's first history %q, want none", lines)
 	}
 
-	h.add("GO")
-	h.add("EXIT")
+	h.addTo("debug", "GO")
+	h.addTo("debug", "EXIT")
 
-	h.use(rl, "")
-	if got := strings.Join(rl.lines, "|"); got != "DIRECTORY|SHOW TIME|RUN/DEBUG PROG" {
-		t.Errorf("the console's history back %q", got)
+	if got := strings.Join(h.load(""), "|"); got != "DIRECTORY|SHOW TIME|RUN/DEBUG PROG" {
+		t.Errorf("the console's history %q", got)
 	}
 
-	h.use(rl, "debug")
-	if got := strings.Join(rl.lines, "|"); got != "GO|EXIT" {
-		t.Errorf("the debugger's history back %q", got)
+	if got := strings.Join(h.load("debug"), "|"); got != "GO|EXIT" {
+		t.Errorf("the debugger's history %q", got)
 	}
 
 	data, err := os.ReadFile(modeHistory(console, "debug"))
@@ -497,136 +323,6 @@ func TestModeHistories(t *testing.T) {
 
 	if data, _ := os.ReadFile(console); string(data) != "DIRECTORY\nSHOW TIME\nRUN/DEBUG PROG\n" {
 		t.Errorf("the console's file %q", data)
-	}
-}
-
-// TestPromptKeysFollowSetPrompt: readline installs a copy of its
-// configuration whenever the prompt changes, so the echo filter sets
-// (CTRL/Z's *Exit*) must land in the copy readline reads, not in the
-// configuration the keys were made with (Phase 118, subtask 2).
-func TestPromptKeysFollowSetPrompt(t *testing.T) {
-	cfg := &readline.Config{
-		Stdin:          io.NopCloser(strings.NewReader("")),
-		FuncIsTerminal: func() bool { return false },
-	}
-	k := newPromptKeys(cfg)
-
-	rl, err := readline.NewFromConfig(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rl.Close()
-
-	k.setPrompt(rl, "VAX> ")
-
-	if r, ok := k.filter(charCtrlZ); r != readline.CharInterrupt || !ok {
-		t.Fatalf("CTRL/Z on an empty line = %q, %v", r, ok)
-	}
-
-	got := rl.GetConfig()
-	if got.Prompt != "VAX> " || got.InterruptPrompt != echoExit {
-		t.Errorf("readline's configuration: prompt %q, interrupt echo %q; want %q, %q",
-			got.Prompt, got.InterruptPrompt, "VAX> ", echoExit)
-	}
-}
-
-// TestAttentionStdin_ctrlYAsKey: where the terminal's keys come as bytes
-// outside a prompt (the Windows console, keysAsBytes), CTRL/Y is the key,
-// as SIGQUIT is on Unix; from a pipe it is data (Phase 118, subtask 5).
-func TestAttentionStdin_ctrlYAsKey(t *testing.T) {
-	e := testAttentionEngine()
-	pr, pw := io.Pipe()
-	s, echoes, _ := newTestStdin(pr, false, e) // not VMS mode: the pipe's end isn't a CTRL/Z
-	s.keysAsBytes.Store(true)
-
-	go func() {
-		_, _ = pw.Write([]byte("A\x19B\n"))
-		_ = pw.Close()
-	}()
-
-	if got := readAll(t, s); got != "AB\n" {
-		t.Errorf("read %q, want %q (the CTRL/Y isn't data)", got, "AB\n")
-	}
-
-	if e.PendingAttention() != cpu.AttentionCtrlY {
-		t.Errorf("pending %#x after CTRL/Y, want CTRL/Y", e.PendingAttention())
-	}
-
-	if !strings.HasPrefix(echoes.String(), echoInterrupt+"\r\n") {
-		t.Errorf("echoed %q, want %q first", echoes.String(), echoInterrupt+"\r\n")
-	}
-
-	p, _, _ := newTestStdin(strings.NewReader("A\x19B"), false, testAttentionEngine())
-
-	if got := readAll(t, p); got != "A\x19B" {
-		t.Errorf("from a pipe, read %q, want %q", got, "A\x19B")
-	}
-
-	if p.abortRequested() {
-		t.Error("from a pipe, a CTRL/Y byte asked govax to end")
-	}
-}
-
-// TestAttentionStdin_onPrompt: the start of a prompt calls onPrompt (the
-// Windows reader's wake), after atPrompt is set, and its end doesn't.
-func TestAttentionStdin_onPrompt(t *testing.T) {
-	s, _, _ := newTestStdin(strings.NewReader(""), true, testAttentionEngine())
-
-	var calls, atPromptThen int
-
-	s.onPrompt = func() {
-		calls++
-
-		if s.atPrompt.Load() {
-			atPromptThen++
-		}
-	}
-
-	s.setPrompt(true)
-	s.setPrompt(true) // no change: no call
-	s.setPrompt(false)
-
-	if calls != 1 || atPromptThen != 1 {
-		t.Errorf("onPrompt called %d times, %d with atPrompt set; want once, with it set", calls, atPromptThen)
-	}
-}
-
-// gatedReader holds its reads until open is closed: a test sets the pump
-// up before the pump sees any input.
-type gatedReader struct {
-	open chan struct{}
-	r    io.Reader
-}
-
-func (g *gatedReader) Read(p []byte) (int, error) {
-	<-g.open
-
-	return g.r.Read(p)
-}
-
-// TestAttentionStdin_keyReadIsNoCtrlZ: on the Windows console, where the
-// line discipline hands the pump CTRL/C and CTRL/Y each as a read of its
-// own, such a read isn't a line ended by CTRL/Z, as a cooked Unix read
-// without a newline is (Phase 118, subtask 5: two *Exit*s after a CTRL/C
-// during WAIT).
-func TestAttentionStdin_keyReadIsNoCtrlZ(t *testing.T) {
-	for _, key := range []string{"\x03", "\x19"} {
-		gate := &gatedReader{open: make(chan struct{}), r: &chunkReader{chunks: []string{key, "ab\n"}}}
-		s, echoes, _ := newTestStdin(gate, true, testAttentionEngine())
-		s.keysAsBytes.Store(true)
-		close(gate.open)
-
-		got := readAll(t, s)
-
-		// The input's end is a CTRL/Z in VMS mode, echoing *Exit*: that's
-		// the one CTRL/Z, after the line.
-		if want := "ab\n\x1a"; got != want {
-			t.Errorf("after %q: read %q, want %q", key, got, want)
-		}
-
-		if want := echoInterrupt + "\r\n" + echoExit + "\r\n"; echoes.String() != want {
-			t.Errorf("after %q: echoed %q, want %q", key, echoes.String(), want)
-		}
 	}
 }
 
@@ -644,5 +340,19 @@ func TestAttentionStdin_forgetKeys(t *testing.T) {
 		if e.PendingAttention() != 0 {
 			t.Errorf("after forgetKeys, %#x still pending", e.PendingAttention())
 		}
+	}
+}
+
+// TestAttentionStdin_ctrlYFromAPipe: a CTRL/Y byte from a pipe is data,
+// and doesn't ask govax to end (a terminal's CTRL/Y is SIGQUIT).
+func TestAttentionStdin_ctrlYFromAPipe(t *testing.T) {
+	p, _, _ := newTestStdin(strings.NewReader("A\x19B"), false, testAttentionEngine())
+
+	if got := readAll(t, p); got != "A\x19B" {
+		t.Errorf("from a pipe, read %q, want %q", got, "A\x19B")
+	}
+
+	if p.abortRequested() {
+		t.Error("from a pipe, a CTRL/Y byte asked govax to end")
 	}
 }

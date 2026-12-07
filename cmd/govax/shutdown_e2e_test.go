@@ -73,12 +73,6 @@ func startPTY(t *testing.T, args ...string) *ptyGovax {
 			g.output.Write(buf[:n])
 			g.mu.Unlock()
 
-			// readline asks where the cursor is, and waits for the
-			// answer, as a terminal gives it.
-			for range bytes.Count(buf[:n], []byte("\x1b[6n")) {
-				_, _ = master.WriteString("\x1b[1;1R")
-			}
-
 			if err != nil {
 				return
 			}

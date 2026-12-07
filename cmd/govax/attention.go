@@ -12,38 +12,34 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ergochat/readline"
+	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/cpu"
 )
 
-// The control keys, with the meanings VMS gives them:
+// The console's input when it isn't a driven terminal (drivenconsole.go):
+// a pipe or a file, or a one-shot command at a terminal whose output goes
+// elsewhere. Its lines are read as they stand (console.RunLines), and the
+// control keys have the meanings VMS gives them:
 //
 //   - CTRL/C interrupts what is running and returns to the command line
-//     that started it: the console's "$ " or the debugger's "DBG> ". At a
-//     prompt it cancels the line being typed. (A program that enabled a
-//     CTRL/C AST gets the AST instead; internal/cpu/attention.go.)
+//     that started it. (A program that enabled a CTRL/C AST gets the AST
+//     instead; internal/cpu/attention.go.)
 //   - CTRL/Y interrupts what is running, as at a VMS terminal: DCL takes
-//     it (internal/dclshell/dclcontroly.go). A program running at the $
-//     prompt is paused, and DCL prompts: CONTINUE resumes it, DEBUG
-//     resumes it under the debugger, EXIT or STOP ends it. At a prompt
-//     the key cancels the line, as CTRL/C does. It doesn't end govax
-//     (LOGOUT does): a second CTRL/Y, typed before the first has been
-//     taken (govax is stuck in its own code), exits at once. (A program
-//     that enabled a CTRL/Y AST gets the AST instead.)
+//     it (internal/dclshell/dclcontroly.go). It doesn't end govax: a
+//     second CTRL/Y, typed before the first has been taken (govax is
+//     stuck in its own code), exits at once. (A program that enabled a
+//     CTRL/Y AST gets the AST instead.)
 //   - CTRL/Z is end of file. On an empty line, the read that's waiting
 //     gets the end of file, and *Exit* is echoed. After some text, it ends
 //     the line, as RETURN does, and the end of file is the next read's.
 //
-// Both CTRL/C and CTRL/Y echo *Interrupt*, as VMS's terminal driver does.
+// Both CTRL/C and CTRL/Y echo *Interrupt*.
 //
-// Keys reach govax two ways, depending on the terminal's mode. While the
-// command line's editor (github.com/ergochat/readline) reads a line, the
-// terminal is in raw mode and every key arrives as a byte (attentionStdin
-// below sees them first). The rest of the time, while a program runs or
-// reads, it is in its ordinary mode, which vmsTerminalMode
+// At a terminal the keys come in its ordinary mode, which vmsTerminalMode
 // (terminal_unix.go) has set up so that the terminal driver turns CTRL/C
 // into SIGINT, CTRL/Y into SIGQUIT (installKeySignals catches both), and
-// CTRL/Z into an end of file on the read.
+// CTRL/Z into an end of file on the read. From a pipe, a CTRL/C byte is
+// the key.
 const (
 	charCtrlC = 0x03
 	charCtrlY = 0x19
@@ -56,27 +52,21 @@ const (
 	echoExit      = "*Exit*"
 )
 
-// errReadInterrupted is what a program's read of the terminal gets when
+// errReadInterrupted is what a read of the console's input gets when
 // CTRL/C or CTRL/Y ends it before a line is typed. The readers in
 // internal/rms and internal/corevms take it as the end of the input; the
 // program is stopped before its next instruction anyway (unless its AST
-// took the key).
-var errReadInterrupted = errors.New("terminal read interrupted")
+// took the key). console.RunLines drops the line it was reading.
+var errReadInterrupted = console.ErrReadInterrupted
 
 // attentionStdin is the terminal as govax's readers see it. A single
 // goroutine (pump) reads the real terminal for the life of the process
 // and hands the bytes on through a channel, handling the control keys on
 // the way, so that a key is noticed even while nothing reads: while a
-// program computes, Engine.Step's loop never reads the terminal. Both
-// readers, readline's line editor at a prompt and a program's terminal
-// reads (Console.In: RMS's $GET, the terminal driver's $QIO, the console
-// device), read this, so there is only ever one real reader of the
-// terminal. readline reads through promptReader, which takes bytes only
-// while readline is reading a command line, so that no keystroke goes to
-// the wrong one: readline's own goroutine may still be waiting to read
-// after a line ends (promptKeys.filter can end a line on a key readline
-// didn't expect to), and must not take what a program's read is waiting
-// for.
+// program computes, Engine.Step's loop never reads the terminal. Every
+// reader, the console's reading loop and a program's terminal reads
+// (Console.In: RMS's $GET, the terminal driver's $QIO, DCL's INQUIRE),
+// reads this, so there is only ever one real reader of the input.
 //
 // getEngine is a func, not a *cpu.Engine, because Console.Engine is
 // replaced wholesale by INIT/ZERO/VMINIT (see internal/console/init.go/
@@ -102,23 +92,6 @@ type attentionStdin struct {
 	// it off (Console.ControlYEnabled). nil means always.
 	controlY func() bool
 
-	// atPrompt is true while readline has the terminal in raw mode to
-	// read a command line (rawMode). promptOn is closed when it becomes
-	// true, and promptOff when it becomes false; each is replaced by a
-	// fresh one when the other is closed. mu guards them.
-	atPrompt  atomic.Bool
-	promptOn  chan struct{}
-	promptOff chan struct{}
-
-	// lineRead is true while the command loop reads a command line on a
-	// goroutine of its own, the other processes running meanwhile
-	// (readCommandLine): the keys typed are the command line's, so a
-	// program's read waits until the line has been read (Ready). It is
-	// set before readline puts the terminal in raw mode (atPrompt), so
-	// that keys typed ahead during the last command aren't taken first.
-	lineRead atomic.Bool
-
-
 	// terminating is true once SIGTERM or SIGHUP has asked govax to end
 	// (terminate): it ends without asking, whatever DCL does with the
 	// Ctrl/Y that stops the command running.
@@ -127,19 +100,6 @@ type attentionStdin struct {
 	// lent is true while a host program has the terminal (lendTerminal):
 	// the signals its keys make are for that program.
 	lent atomic.Bool
-
-	// keysAsBytes is set where the terminal's keys reach the pump as
-	// bytes even while no prompt is reading, the Windows console, which
-	// govax keeps raw (terminal_windows.go): CTRL/Y outside a prompt is
-	// then the key here, where a Unix terminal makes it SIGQUIT. (CTRL/C
-	// is the key here in either case.) Not set for input from a pipe,
-	// where a CTRL/Y byte is just data.
-	keysAsBytes atomic.Bool
-
-	// onPrompt, if set, is called when readline begins to read a command
-	// line: the Windows console reader's wake, so that a line half typed
-	// is handed to readline at once (lineDiscipline).
-	onPrompt func()
 
 	// pumpEnded is set when the pump has stopped: the input has ended.
 	pumpEnded atomic.Bool
@@ -169,11 +129,7 @@ func newAttentionStdin(r io.Reader, out io.Writer, vmsMode bool, getEngine func(
 		vmsMode:   vmsMode,
 		forceExit: forceExit,
 		interrupt: make(chan struct{}),
-		promptOn:  make(chan struct{}),
-		promptOff: make(chan struct{}),
 	}
-
-	close(s.promptOff) // not at a prompt
 
 	go s.pump(r)
 
@@ -182,9 +138,8 @@ func newAttentionStdin(r io.Reader, out io.Writer, vmsMode bool, getEngine func(
 
 // pump reads the terminal until its input ends.
 //
-// In raw mode (at a prompt) each read returns the keys typed so far. In
-// the terminal's ordinary mode, each returns a whole line, ending in a
-// newline, except when CTRL/Z, the end-of-file character, ended it: then
+// In the terminal's ordinary mode, each read returns a whole line, ending
+// in a newline, except when CTRL/Z, the end-of-file character, ended it: then
 // the line has no newline, and a CTRL/Z typed on an empty line returns
 // nothing at all. pump turns each of those into VMS's CTRL/Z for the
 // readers: the line's text and a CTRL/Z that ends it, then a CTRL/Z that
@@ -202,18 +157,16 @@ func (s *attentionStdin) pump(r io.Reader) {
 
 	for {
 		n, err := r.Read(buf)
-		prompt := s.atPrompt.Load()
 
 		for _, b := range buf[:n] {
-			if !s.key(b, prompt) {
+			if !s.key(b) {
 				return
 			}
 		}
 
-		// A read that ends with a key the pump took (CTRL/C, or on the
-		// Windows console CTRL/Y, each its own read there) wasn't ended
+		// A read that ends with a key the pump took (CTRL/C) wasn't ended
 		// by CTRL/Z.
-		if n > 0 && s.vmsMode && !prompt && buf[n-1] != '\n' && n < len(buf) && !s.keyOutsidePrompt(buf[n-1]) {
+		if n > 0 && s.vmsMode && buf[n-1] != '\n' && n < len(buf) && buf[n-1] != charCtrlC {
 			s.echo("")
 
 			// One CTRL/Z ends the line; the other is the next read's.
@@ -228,7 +181,7 @@ func (s *attentionStdin) pump(r io.Reader) {
 			continue
 		}
 
-		if !s.vmsMode || prompt || !errors.Is(err, io.EOF) {
+		if !s.vmsMode || !errors.Is(err, io.EOF) {
 			return
 		}
 
@@ -248,41 +201,16 @@ func (s *attentionStdin) pump(r io.Reader) {
 	}
 }
 
-// key handles one byte typed, and reports whether the pump goes on.
-func (s *attentionStdin) key(b byte, prompt bool) bool {
-	switch {
-	case b == charCtrlY && prompt:
-		// After SET NOCONTROL=Y the key does nothing.
-		if !s.controlYEnabled() {
-			return true
-		}
-
-		// At a prompt it cancels the line, as CTRL/C does: readline
-		// echoes *Interrupt* for the CTRL/C that ends its read
-		// (promptKeys.filter).
-		return s.send(charCtrlC)
-
-	case b == charCtrlC && !prompt:
+// key handles one byte typed, and reports whether the pump goes on. A
+// CTRL/C byte (from a pipe; a terminal makes it SIGINT) is the key.
+func (s *attentionStdin) key(b byte) bool {
+	if b == charCtrlC {
 		s.ctrlC()
-
-		return true
-
-	case b == charCtrlY && !prompt && s.keysAsBytes.Load():
-		s.ctrlY(true)
 
 		return true
 	}
 
 	return s.send(b)
-}
-
-// keyOutsidePrompt reports whether b, read while no prompt is reading, is
-// a key the pump takes rather than data: CTRL/C, where it comes as a byte
-// at all (input from a pipe, or the Windows console; a Unix terminal in
-// vmsTerminalMode makes it SIGINT), and CTRL/Y on the Windows console
-// (keysAsBytes), which has no signal for it.
-func (s *attentionStdin) keyOutsidePrompt(b byte) bool {
-	return b == charCtrlC || (b == charCtrlY && s.keysAsBytes.Load())
 }
 
 // send hands b to the readers, and reports false if the reader is closed.
@@ -327,9 +255,8 @@ func (s *attentionStdin) echo(text string) {
 	}
 }
 
-// ctrlC is CTRL/C typed while no command line is being read: the program
-// running, if any, is asked to stop (Engine.AttentionKey), and a read
-// waiting for a line ends.
+// ctrlC is CTRL/C: the program running, if any, is asked to stop
+// (Engine.AttentionKey), and a read waiting for a line ends.
 func (s *attentionStdin) ctrlC() {
 	s.echo(echoInterrupt)
 
@@ -342,8 +269,7 @@ func (s *attentionStdin) ctrlC() {
 	s.interruptRead()
 }
 
-// ctrlY is CTRL/Y typed while no command line is being read: the engine
-// is told (Engine.AttentionKey), and the DCL running takes it at the next
+// ctrlY is CTRL/Y: the engine is told (Engine.AttentionKey), and the DCL running takes it at the next
 // instruction boundary (internal/dclshell/dclcontroly.go), and a read
 // waiting for a line ends. A second CTRL/Y while the first is still
 // waiting to be taken means govax is stuck in its own code: it exits at
@@ -382,9 +308,9 @@ func (s *attentionStdin) ctrlY(echo bool) {
 // (catchShutdownSignals): govax is to end as EXIT ends it, without
 // asking. The program running, if any, is stopped as by a CTRL/Y (SET
 // NOCONTROL=Y doesn't stop this one), a read waiting for a line ends, and
-// the terminal's input ends for every reader, readline's prompt among
-// them; the command loop in run then ends (abortRequested), and the
-// batch jobs are ended as when there is no terminal to ask at.
+// the input ends for every reader; the reading loop then ends
+// (abortRequested), and the batch jobs are ended as when there is no
+// terminal to ask at.
 func (s *attentionStdin) terminate() {
 	s.terminating.Store(true)
 
@@ -418,15 +344,6 @@ func (s *attentionStdin) abortRequested() bool {
 	return s.terminating.Load()
 }
 
-// forgetAbort takes back an end of govax, when the user, asked whether to
-// end the batch jobs it would end, says No (main.go's confirmEnd): a key
-// still pending in the engine is forgotten.
-func (s *attentionStdin) forgetAbort() {
-	if e := s.getEngine(); e != nil {
-		e.ClearAttention()
-	}
-}
-
 // forgetKeys forgets a CTRL/C or CTRL/Y that interrupted the last
 // command, before the next starts: a command that ran no machine (WAIT
 // with nothing else to run) left it pending, and the next run would have
@@ -437,23 +354,18 @@ func (s *attentionStdin) forgetKeys() {
 	}
 }
 
-// Read is the programs' read of the terminal (Console.In), delivering one
-// byte per call regardless of len(p), as Console.ConsoleReadByte reads
-// them. A read waiting for input ends with errReadInterrupted when CTRL/C
-// or CTRL/Y is typed (but not at a prompt, where the terminal is
-// readline's).
+// Read is the reading loop's and the programs' read of the input
+// (Console.In), delivering one byte per call regardless of len(p). A read
+// waiting for input ends with errReadInterrupted when CTRL/C or CTRL/Y is
+// typed.
 func (s *attentionStdin) Read(p []byte) (int, error) {
 	if len(p) == 0 {
 		return 0, nil
 	}
 
-	var interrupt chan struct{}
-
-	if !s.atPrompt.Load() {
-		s.mu.Lock()
-		interrupt = s.interrupt
-		s.mu.Unlock()
-	}
+	s.mu.Lock()
+	interrupt := s.interrupt
+	s.mu.Unlock()
 
 	select {
 	case b, ok := <-s.bytes:
@@ -465,7 +377,7 @@ func (s *attentionStdin) Read(p []byte) (int, error) {
 
 		return 1, nil
 
-	case <-interrupt: // nil at a prompt: never ready
+	case <-interrupt:
 		return 0, errReadInterrupted
 
 	case <-s.done:
@@ -476,15 +388,13 @@ func (s *attentionStdin) Read(p []byte) (int, error) {
 // Ready reports whether a program's Read would return at once: a key is
 // waiting, or the input has ended. It makes the terminal a
 // corevms.TerminalSource, so a process reading it waits in the
-// scheduler, not in Read, until its line has been typed. While the
-// command loop reads a command line (lineRead), the keys waiting are
-// the command line's: a program's read waits for the next.
+// scheduler, not in Read, until its line has been typed.
 func (s *attentionStdin) Ready() bool {
 	if s.pumpEnded.Load() {
 		return true
 	}
 
-	if len(s.bytes) > 0 && !s.lineRead.Load() {
+	if len(s.bytes) > 0 {
 		return true
 	}
 
@@ -498,113 +408,13 @@ func (s *attentionStdin) Ready() bool {
 
 // Close ends the readers' reads: a read waiting, or any later one, returns
 // io.EOF, and the pump stops when it next has a byte to deliver. run calls
-// it as govax ends, before readline's Close, which waits for readline's
-// goroutine to finish a read it may be waiting in. The real terminal is
-// left open: the pump's own read of it returns only with input, or at
-// exit.
+// it as govax ends. The real input is left open: the pump's own read of
+// it returns only with input, or at exit.
 func (s *attentionStdin) Close() error {
 	s.closeOnce.Do(func() { close(s.done) })
 
 	return nil
 }
-
-// setPrompt records whether readline is reading a command line.
-func (s *attentionStdin) setPrompt(on bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if s.atPrompt.Load() == on {
-		return
-	}
-
-	s.atPrompt.Store(on)
-
-	if on {
-		close(s.promptOn)
-		s.promptOff = make(chan struct{})
-
-		if s.onPrompt != nil {
-			s.onPrompt()
-		}
-	} else {
-		close(s.promptOff)
-		s.promptOn = make(chan struct{})
-	}
-}
-
-// rawMode is readline's raw-mode switch (Config.FuncMakeRaw and
-// FuncExitRaw), wrapped to keep atPrompt: true from just before the
-// terminal goes raw until just after it is back in its ordinary mode.
-// The switch itself is the host's (rawTerminal, in terminal_unix.go and
-// terminal_other.go), on the terminal at fd.
-func (s *attentionStdin) rawMode(fd int) (enter, exit func() error) {
-	makeRaw, restore := rawTerminal(fd)
-
-	enter = func() error {
-		s.setPrompt(true)
-
-		return makeRaw()
-	}
-
-	exit = func() error {
-		err := restore()
-
-		s.setPrompt(false)
-
-		return err
-	}
-
-	return enter, exit
-}
-
-// promptReader is readline's side of attentionStdin (Config.Stdin): its
-// reads take bytes only while readline is reading a command line, and
-// wait otherwise, until the next one or Close.
-type promptReader struct{ s *attentionStdin }
-
-// promptReader returns readline's reader.
-func (s *attentionStdin) promptReader() io.ReadCloser { return promptReader{s} }
-
-func (r promptReader) Read(p []byte) (int, error) {
-	s := r.s
-
-	if len(p) == 0 {
-		return 0, nil
-	}
-
-	for {
-		s.mu.Lock()
-		on, off, at := s.promptOn, s.promptOff, s.atPrompt.Load()
-		s.mu.Unlock()
-
-		if !at {
-			select {
-			case <-on:
-				continue
-			case <-s.done:
-				return 0, io.EOF
-			}
-		}
-
-		select {
-		case b, ok := <-s.bytes:
-			if !ok {
-				return 0, io.EOF
-			}
-
-			p[0] = b
-
-			return 1, nil
-
-		case <-off:
-		case <-s.done:
-			return 0, io.EOF
-		}
-	}
-}
-
-// Close is attentionStdin's: readline's Close doesn't call it (see run).
-func (r promptReader) Close() error { return nil }
 
 // installKeySignals catches the signals the terminal driver makes of
 // CTRL/C (SIGINT) and CTRL/Y (SIGQUIT) in its ordinary mode (see
@@ -672,120 +482,12 @@ func lendTerminal(s *attentionStdin, keys *terminalInput, hostMode func() (back 
 	}
 }
 
-// consoleSetup is how a host's terminal is read once govax has set it up
-// (vmsTerminalMode), from consoleInput (terminal_unix.go,
-// terminal_windows.go, terminal_other.go):
-//
-//   - input is what the pump reads: terminalInput itself on Unix, whose
-//     terminal driver edits and echoes a program's line, and on Windows
-//     the line discipline over it, which does that work for the raw
-//     console;
-//   - echo is DCL's Interpreter.TerminalEcho (SET TERMINAL/NOECHO), or
-//     nil;
-//   - bind, if set, is called with the pump's attentionStdin as soon as
-//     it is made, to tie the two together (the discipline's prompt, the
-//     reader's wake, keysAsBytes).
-type consoleSetup struct {
-	input io.Reader
-	echo  func(on bool) (restore func())
-	bind  func(*attentionStdin)
-}
-
-// promptKeys gives the command line's editor (readline, in raw mode) the
-// VMS keys: CTRL/C cancels the line, echoing *Interrupt*; CTRL/Z on an
-// empty line is end of file, echoing *Exit*; CTRL/Z after some text ends
-// the line, and the next read is end of file. (CTRL/Y never reaches the
-// editor: attentionStdin turns it into a CTRL/C, which cancels the line
-// as CTRL/Y does at VMS's prompt.) It does this through readline's hooks, on readline's goroutine;
-// the command loop reads the results after Readline returns.
-type promptKeys struct {
-	cfg *readline.Config
-
-	// lineLength is the length of the line being typed, as of the last
-	// key (Listener).
-	lineLength atomic.Int32
-
-	// eof is set when CTRL/Z ended the read on an empty line; eofNext,
-	// when it ended a line of text.
-	eof, eofNext atomic.Bool
-}
-
-// newPromptKeys installs the keys' handling in cfg, which must be the
-// Config that is passed to readline.NewFromConfig.
-func newPromptKeys(cfg *readline.Config) *promptKeys {
-	k := &promptKeys{cfg: cfg}
-
-	cfg.InterruptPrompt = echoInterrupt
-	cfg.FuncFilterInputRune = k.filter
-	cfg.Listener = func(line []rune, _ int, _ rune) ([]rune, int, bool) {
-		k.lineLength.Store(int32(len(line)))
-
-		return nil, 0, false
-	}
-
-	return k
-}
-
-// filter is readline's FuncFilterInputRune: it sees each key before
-// readline does. readline ends a read with ErrInterrupt for CTRL/C, after
-// echoing cfg.InterruptPrompt, which filter sets to the key's echo.
-func (k *promptKeys) filter(r rune) (rune, bool) {
-	switch r {
-	case charCtrlC:
-		k.cfg.InterruptPrompt = echoInterrupt
-
-	case readline.CharEOT:
-		// CTRL/D on an empty line would be readline's end of input,
-		// ending govax; VMS gives it no meaning.
-		if k.lineLength.Load() == 0 {
-			return r, false
-		}
-
-	case charCtrlZ:
-		if k.lineLength.Load() > 0 {
-			k.eofNext.Store(true)
-
-			return readline.CharEnter, true
-		}
-
-		k.eof.Store(true)
-		k.cfg.InterruptPrompt = echoExit
-
-		return readline.CharInterrupt, true
-	}
-
-	return r, true
-}
-
-// setPrompt sets the prompt rl shows at its next read. readline's own
-// SetPrompt installs a copy of its configuration, and filter changes the
-// configuration it holds (InterruptPrompt), which must be the one readline
-// reads when the key ends the line. So the copy is made here, and kept.
-func (k *promptKeys) setPrompt(rl *readline.Instance, prompt string) {
-	cfg := rl.GetConfig()
-	cfg.Prompt = prompt
-	k.cfg = cfg
-
-	_ = rl.SetConfig(cfg)
-}
-
-// endOfFile reports whether CTRL/Z ended the read that just returned err.
-func (k *promptKeys) endOfFile(err error) bool {
-	return errors.Is(err, readline.ErrInterrupt) && k.eof.Swap(false)
-}
-
-// eofPending reports, once, whether the read about to start is end of
-// file because CTRL/Z ended the last line.
-func (k *promptKeys) eofPending() bool { return k.eofNext.Swap(false) }
-
 // byteReader is the input a caller of run gives it in place of the
-// terminal (a test's script), shared by readline and the programs' reads
-// (Console.In) as attentionStdin is: each Read delivers one byte. readline
-// reads through a bufio.Reader, which would otherwise take the whole
-// script in its first read, leaving nothing for a procedure's INQUIRE or
-// READ SYS$COMMAND; a byte at a time, readline takes only the command line
-// it's reading, since it stops reading at the line's end until the next
-// prompt.
+// terminal (a test's script), shared by the reading loop and the
+// programs' reads (Console.In) as attentionStdin is: each Read delivers
+// one byte, so that a reader with a buffer of its own can't take more of
+// the script than the line it reads, leaving the lines after it for a
+// procedure's INQUIRE or READ SYS$COMMAND.
 type byteReader struct {
 	mu sync.Mutex
 	r  io.Reader

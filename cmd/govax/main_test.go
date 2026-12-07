@@ -13,7 +13,7 @@ import (
 )
 
 // emptyStdin lets tests pass a deterministic, immediately-EOF input source
-// to run's readline loop instead of relying on the test process's real
+// to run's reading loop instead of relying on the test process's real
 // stdin.
 func emptyStdin() io.ReadCloser { return io.NopCloser(strings.NewReader("")) }
 
@@ -219,9 +219,9 @@ func TestRun_asGivenPathWinsOverPathFlag(t *testing.T) {
 }
 
 // TestRun_interactiveAsmRepl exercises docs/planning/PHASE-19.md's own interactive
-// "ASM" mode (a debugger command once the microkernel is in place) end to end through the real readline loop: a bare ASM enters
+// "ASM" mode (a debugger command once the microkernel is in place) end to end through the real reading loop: a bare ASM enters
 // assembler mode, several lines are typed one at a time (matching what a
-// real terminal session would feed the readline loop), and "END <entry>"
+// real terminal session would feed the reading loop), and "END <entry>"
 // both exits the mode and auto-CALLs the routine just typed -- confirmed by
 // EXAMINE-ing the register it set afterward from the debugger.
 func TestRun_interactiveAsmRepl(t *testing.T) {

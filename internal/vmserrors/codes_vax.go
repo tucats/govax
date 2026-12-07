@@ -67,7 +67,7 @@ const (
 	// main.go's top-level startup diagnostics.
 	vaxGrammar
 	vaxAllocVAX
-	vaxReadline
+	_ // READLINE, retired with the command-line editor: the slot keeps the later codes' numbers
 
 	// Clean exit from emulation.
 	vaxQuit
@@ -267,7 +267,6 @@ const (
 	// each one aborts startup entirely.
 	VAX_GRAMMAR  = VAXFacility<<FacilityPosition | vaxGrammar<<MessagePosition | StatusSevere
 	VAX_ALLOCVAX = VAXFacility<<FacilityPosition | vaxAllocVAX<<MessagePosition | StatusSevere
-	VAX_READLINE = VAXFacility<<FacilityPosition | vaxReadline<<MessagePosition | StatusSevere
 
 	// Return code to exit the emulation engine entirely.
 	VAX_QUIT = VAXFacility<<FacilityPosition | vaxQuit<<MessagePosition | StatusSuccess
@@ -565,5 +564,4 @@ func init() {
 	DefineMessage(VAX_SHUTPRIV, VAXFacility, "SHUTPRIV", "a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first")
 	DefineMessage(VAX_RAMLABEL, VAXFacility, "RAMLABEL", "!S is not a volume label: give 1 to 12 letters, digits, $, _, or -")
 	DefineMessage(VAX_ALLOCVAX, VAXFacility, "ALLOCVAX", "Allocating initial VAX")
-	DefineMessage(VAX_READLINE, VAXFacility, "READLINE", "Initializing readline")
 }

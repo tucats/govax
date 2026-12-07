@@ -7,32 +7,27 @@ import (
 	"io"
 	"os"
 	"sync"
-	"sync/atomic"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
 
-// The Windows console, made to behave for govax as a Unix terminal does
-// (docs/planning/PHASE-118 - Windows terminal.md). The rule that makes it
-// work: nothing ever waits in a read of the console while its mode
-// changes. A console read (ReadConsoleW, what os.Stdin's Read becomes) is
-// started under one mode and goes on under it, line input and all, even
-// after the mode changes; govax's pump starts its next read as soon as
-// the last one ends, so readline's switches to raw mode and back came
-// under a waiting read, and the keys typed at a prompt weren't echoed
-// until Return.
+// The Windows console as a driven console's line (docs/planning/PHASE-118
+// - Windows terminal.md; docs/planning/PHASE-152 - one footing.md). The
+// rule that makes it work: nothing ever waits in a read of the console
+// while its mode changes. A console read (ReadConsoleW, what os.Stdin's
+// Read becomes) is started under one mode and goes on under it, line input
+// and all, even after the mode changes.
 //
 // So the console's mode is set once, when govax starts (vmsTerminalMode),
 // and left alone until govax ends or a host program borrows the terminal
 // (hostMode). It is raw the whole time: no line input, no echo, no
-// CTRL/C processing. What a cooked terminal would do for a program's read
-// (echo, editing, Return) is govax's line discipline (linediscipline.go),
-// over the reader here. And the reader (terminalInput) reads key events
-// (ReadConsoleInputW) only after a wait that takes nothing
-// (WaitForMultipleObjects on the console's input handle, which is
-// signaled while input is waiting), as select(2) is used on Unix, so it
-// can stop for a host program and be woken without a key.
+// CTRL/C processing. What a cooked terminal would do for a read (echo,
+// editing, Return) is govax's terminal driver's (hostKeyLine). And the
+// reader (terminalInput) reads key events (ReadConsoleInputW) only after a
+// wait that takes nothing (WaitForMultipleObjects on the console's input
+// handle, which is signaled while input is waiting), as select(2) is used
+// on Unix, so it can stop for a host program.
 
 // The console functions golang.org/x/sys/windows doesn't have.
 var (
@@ -76,10 +71,10 @@ func (r *inputRecord) key() consoleKey {
 }
 
 // govaxInputMode is the console input mode govax runs with, from the mode
-// it found: no line input, echo, or CTRL/C processing (the line discipline
-// and the pump do those), no mouse or window events (dropped anyway), and
-// the VT input govax's readline turns on itself (vtInput: false where the
-// console refuses it, a Windows older than 10's 1607).
+// it found: no line input, echo, or CTRL/C processing (the driver does
+// those), no mouse or window events (dropped anyway), and VT input
+// (vtInput: false where the console refuses it, a Windows older than 10's
+// 1607).
 func govaxInputMode(found uint32, vtInput bool) uint32 {
 	mode := found &^ (windows.ENABLE_LINE_INPUT | windows.ENABLE_ECHO_INPUT | windows.ENABLE_PROCESSED_INPUT |
 		windows.ENABLE_MOUSE_INPUT | windows.ENABLE_WINDOW_INPUT)
@@ -93,7 +88,7 @@ func govaxInputMode(found uint32, vtInput bool) uint32 {
 
 // vmsTerminalMode sets the console on fd (os.Stdin's handle) to govax's
 // mode for the session: raw input (govaxInputMode), and the output's VT
-// processing, so the escape sequences readline writes are carried out. It
+// processing, so the escape sequences the driver writes are carried out. It
 // returns a func that puts both back as they were (safe to call more than
 // once), and false, with nothing changed, if fd isn't a console. hostMode
 // gives a host program the console as govax found it, until the func it
@@ -154,17 +149,12 @@ func vmsTerminalMode(fd int) (restore func(), hostMode func() (back func()), ok 
 	return restore, hostMode, true
 }
 
-// terminalInput reads the console's keys for the pump (through the line
-// discipline), as bytes a Unix terminal would send (keyTranslator). It
+// terminalInput reads the console's keys for the driven line's pump
+// (hostKeyLine), as bytes a Unix terminal would send (keyTranslator). It
 // waits for keys without taking any, so that it can stop while a host
-// program has the console (pause), and so that wake can end a wait with
-// no key, which the line discipline takes as a sign to look at the
-// prompt again.
+// program has the console (pause).
 type terminalInput struct {
 	console windows.Handle
-
-	// woken is an event wake sets, ending a wait for keys.
-	woken windows.Handle
 
 	// mu is held for each read of the console, and paused is changed
 	// under it, so that when pause has returned no read is going on and
@@ -189,11 +179,6 @@ type terminalInput struct {
 func newTerminalInput(fd int) *terminalInput {
 	t := &terminalInput{console: windows.Handle(fd)}
 
-	// An auto-reset event: each wake ends one wait.
-	if ev, err := windows.CreateEvent(nil, 0, 0, nil); err == nil {
-		t.woken = ev
-	}
-
 	if path := os.Getenv("GOVAX_KEYTRACE"); path != "" {
 		if f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
 			t.trace = f
@@ -204,20 +189,15 @@ func newTerminalInput(fd int) *terminalInput {
 }
 
 // Read returns the bytes of the next keys that make any, waiting for
-// them. It returns nothing, and no error, when wake ended the wait.
+// them.
 func (t *terminalInput) Read(p []byte) (int, error) {
 	if len(p) == 0 {
 		return 0, nil
 	}
 
 	for {
-		woken, err := t.wait()
-		if err != nil {
+		if err := t.wait(); err != nil {
 			return 0, err
-		}
-
-		if woken {
-			return 0, nil
 		}
 
 		n, read, err := t.readIfAllowed(p)
@@ -227,27 +207,21 @@ func (t *terminalInput) Read(p []byte) (int, error) {
 	}
 }
 
-// wait waits until the console has input, or wake is called (woken).
-func (t *terminalInput) wait() (woken bool, err error) {
+// wait waits until the console has input.
+func (t *terminalInput) wait() error {
 	t.mu.Lock()
 	ready := len(t.pending) > 0
 	t.mu.Unlock()
 
 	if ready {
-		return false, nil
+		return nil
 	}
 
-	handles := []windows.Handle{t.console}
-	if t.woken != 0 {
-		handles = append(handles, t.woken)
+	if _, err := windows.WaitForMultipleObjects([]windows.Handle{t.console}, false, windows.INFINITE); err != nil {
+		return fmt.Errorf("waiting for the console: %w", err)
 	}
 
-	ev, err := windows.WaitForMultipleObjects(handles, false, windows.INFINITE)
-	if err != nil {
-		return false, fmt.Errorf("waiting for the console: %w", err)
-	}
-
-	return ev == windows.WAIT_OBJECT_0+1, nil
+	return nil
 }
 
 // readIfAllowed reads the events waiting, if the console isn't lent, and
@@ -305,8 +279,8 @@ func (t *terminalInput) readEvents() error {
 	}
 
 	// The console's VT input decides whether keys with no character are
-	// translated here (keyTranslator); readline turns it on after govax
-	// starts, so it is asked each time.
+	// translated here (keyTranslator); a host program may change it, so
+	// it is asked each time.
 	var mode uint32
 	if windows.GetConsoleMode(t.console, &mode) == nil {
 		t.keys.vtInput = mode&windows.ENABLE_VIRTUAL_TERMINAL_INPUT != 0
@@ -328,15 +302,6 @@ func (t *terminalInput) readEvents() error {
 	}
 
 	return nil
-}
-
-// wake ends a wait for keys, if one is going on, or the next one: Read
-// then returns nothing. The line discipline is woken so when the prompt
-// begins, to hand a line half typed to readline at once.
-func (t *terminalInput) wake() {
-	if t.woken != 0 {
-		_ = windows.SetEvent(t.woken)
-	}
 }
 
 // pause stops the reads. When it returns, the console's keys are left for
@@ -361,40 +326,21 @@ func (t *terminalInput) resume() {
 	}
 }
 
-// consoleInput is how the pump reads the console once vmsTerminalMode has
-// made it raw for the session: through the line discipline over keys,
-// which edits and echoes a program's line on out as a Unix terminal
-// driver would, its echo SET TERMINAL/NOECHO's switch. bind ties the
-// discipline to the pump: it reads the prompt from it, the pump wakes the
-// reader when a prompt begins (so a line half typed goes to readline at
-// once), and CTRL/Y outside a prompt is a key (keysAsBytes), there being
-// no signal for it.
-func consoleInput(keys *terminalInput, _ int, out io.Writer) consoleSetup {
-	var pump atomic.Pointer[attentionStdin]
-
-	atPrompt := func() bool {
-		s := pump.Load()
-
-		return s != nil && s.atPrompt.Load()
-	}
-
-	d := newLineDiscipline(keys, atPrompt, out)
-
-	return consoleSetup{
-		input: d,
-		echo:  d.setEcho,
-		bind: func(s *attentionStdin) {
-			s.keysAsBytes.Store(true)
-			s.onPrompt = keys.wake
-			pump.Store(s)
-		},
-	}
+// cookedVMSMode is the console for a one-shot command whose output isn't
+// the console (main.go): left in the mode govax found it, whose line input
+// edits and echoes a program's line, and whose Ctrl/C is the interrupt
+// signal. ok is false: the console has no VMS control keys to set, and
+// raw input, govax's own mode, needs the driver over it.
+func cookedVMSMode(int) (restore func(), hostMode func() (back func()), ok bool) {
+	return func() {}, func() (back func()) { return func() {} }, false
 }
 
-// rawTerminal is the command line's raw mode, which on the console is
-// nothing to do: the console is raw for the whole session
-// (vmsTerminalMode), since changing its mode under a waiting read is what
-// lost the echo.
+// terminalEcho is never used on Windows (cookedVMSMode is never ok
+// there): a driven console's echo is the driver's.
+func terminalEcho(int) func(on bool) (restore func()) { return nil }
+
+// rawTerminal is a driven console's raw mode, which on the console is
+// nothing to do: vmsTerminalMode has made it raw already.
 func rawTerminal(int) (makeRaw, restore func() error) {
 	none := func() error { return nil }
 

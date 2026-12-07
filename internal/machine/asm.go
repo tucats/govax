@@ -207,9 +207,9 @@ func (m *Machine) mergeAsmSymbols(a *asm.Assembler) {
 
 // InAssemblerMode reports whether a bare "ASM" command has put the console
 // into interactive assembler-mode (docs/planning/PHASE-19.md) -- Dispatcher.Dispatch
-// consults this ahead of normal verb-table lookup, and main.go's own
-// readline prompt consults it to switch to "ASM> ", both matching the
-// reference tool.
+// consults this ahead of normal verb-table lookup, and the console's
+// reading loop (console.PromptMode) consults it to switch to "ASM> ",
+// both matching the reference tool.
 func (m *Machine) InAssemblerMode() bool { return m.assemblerMode }
 
 // AssembleBegin implements the bare "ASM" (no filename) command: puts the

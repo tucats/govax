@@ -3,7 +3,6 @@
 package main
 
 import (
-	"io"
 	"os"
 	"sync"
 
@@ -80,10 +79,9 @@ func rawTerminal(fd int) (makeRaw, restore func() error) {
 	return makeRaw, restore
 }
 
-// consoleInput is never called where vmsTerminalMode doesn't set the
-// terminal up; it reads keys alone.
-func consoleInput(keys *terminalInput, fd int, _ io.Writer) consoleSetup {
-	return consoleSetup{input: keys, echo: terminalEcho(fd)}
+// cookedVMSMode is vmsTerminalMode, which here leaves the terminal alone.
+func cookedVMSMode(fd int) (restore func(), hostMode func() (back func()), ok bool) {
+	return vmsTerminalMode(fd)
 }
 
 // noOutputProcessing is nothing to do here: golang.org/x/term's raw mode

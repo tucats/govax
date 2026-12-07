@@ -11,9 +11,9 @@ import (
 	"golang.org/x/term"
 )
 
-// The interactive single-user console on a driven line (docs/planning/
-// PHASE-152 - one footing.md, D.1). Someone at a terminal with no command
-// given gets the console as a multiuser system's operator does: the host
+// The single-user console on a driven line (docs/planning/PHASE-152 - one
+// footing.md, D.1). Someone at a terminal gets the console as a multiuser
+// system's operator does: the host
 // terminal is raw for the whole session and is OPA0:'s line
 // (hostKeyLine), so every read of it goes through govax's own terminal
 // driver (internal/ttline's editing and echo). Process 1 stays the
@@ -22,8 +22,9 @@ import (
 // other processes write while a line is typed is the driver's to fit
 // around the line.
 //
-// Input that isn't a terminal, and a one-shot command at a terminal, are
-// read as before (attention.go).
+// Input that isn't a terminal, and a one-shot command whose output isn't
+// the terminal, are read a line at a time as they stand
+// (console.RunLines, attention.go).
 
 // drivenConsole is the host terminal set up as the console's driven line.
 type drivenConsole struct {
@@ -42,11 +43,19 @@ type drivenConsole struct {
 	terminating atomic.Bool
 }
 
-// interactiveTerminal reports whether govax runs as an interactive
-// single-user console on fd: nothing given in place of the terminal
-// (in), no command, not --multiuser, and fd a terminal.
-func interactiveTerminal(in io.Reader, args []string, fd int) bool {
-	return in == nil && len(args) == 0 && !multiuser.set && term.IsTerminal(fd)
+// drivenTerminal reports whether govax's console is a driven line on the
+// terminal at inFd: nothing given in place of the terminal (in), not
+// --multiuser (whose console is a session's, multiuser.go), and inFd a
+// terminal. A one-shot command (args) is driven only when its output,
+// outFd, is the terminal too: output sent to a file or a pipe keeps its
+// plain line ends, and the command's reads are the host's
+// (cookedVMSMode).
+func drivenTerminal(in io.Reader, args []string, inFd, outFd int) bool {
+	if in != nil || multiuser.set || !term.IsTerminal(inFd) {
+		return false
+	}
+
+	return len(args) == 0 || term.IsTerminal(outFd)
 }
 
 // startDrivenConsole makes the host terminal on fd the console's driven

@@ -206,6 +206,20 @@ change. `internal/console`'s suite uses `Dispatch` and doesn't change.
   `cmd/govax/main.go`, so that tests drive it on a driven virtual line
   (corevms's `DrivenVirtualLine`) without a host terminal.
 
+- **D.10 A one-shot command at a terminal** (subtask 5) is driven, as an
+  interactive console is, when its output is the terminal too: a
+  program's read then has VMS's editing. With its output sent to a file
+  or a pipe, where the driver's carriage returns and echoes don't belong,
+  it is read as input that isn't a terminal (D.4), by `attentionStdin`
+  in the host's ordinary mode with VMS's control keys (`cookedVMSMode`).
+  On Windows that is the console's own line mode, not govax's raw mode:
+  the line discipline that did the cooked mode's work there (Phase 118)
+  is gone with readline.
+- **D.11 XFC$CONSOLE_READ** at a driven console reads nothing (0), as
+  with no input: its keys go to the driver, and nothing in govax reads
+  it there (the microkernel's CHMK 2 alone). It is retired there, not
+  given a driver read.
+
 ## Proposed decisions
 
 - **D.1 The console terminal is a driven line in both modes.** An
@@ -296,7 +310,7 @@ change. `internal/console`'s suite uses `Dispatch` and doesn't change.
 4. **Recall and the history files** (D.3). (done 2026-12-07)
 5. **Removing readline** and the code only it needed: `attentionStdin`'s
    prompt parts, `promptKeys`, `promptOutput`, `linediscipline`, the
-   module's dependency. `go mod tidy`.
+   module's dependency. `go mod tidy`. (done 2026-12-07)
 6. **Tests**: `cmd/govax`'s console tests rewritten to the driver's
    echo; an end-to-end test of single-user at a pseudo-terminal
    (`internal/hostpty`), typing the editing keys, recall across the three
@@ -323,22 +337,19 @@ being typed. Then the same at a multiuser console, to compare.
 ## Where things stand
 
 Planned and reviewed 2026-12-07; the survey (subtask 1) written the
-same day. The survey reviewed the same day; subtasks 2 to 4 done. Next:
-subtask 5, removing readline.
+same day. The survey reviewed the same day; subtasks 2 to 5 done. Next:
+subtask 6, the tests.
 
 Open, for the subtasks named:
 
-- **A one-shot command at a terminal** (`govax 'RUN PROG'`) is still read
-  by `attentionStdin`, the host's cooked mode: its output may go to a
-  pipe, where the driver's carriage returns don't belong. Subtask 5
-  decides whether it stays so (then `attentionStdin` stays, for it and
-  for input that isn't a terminal) or gets the driver when its output
-  is a terminal too.
-- **XFC$CONSOLE_READ** (`Machine.ConsoleReadByte`) reads the console's
-  `In`, which the driven console leaves nil: it reads nothing there.
-  Subtask 5 gives it the driver's read or retires it.
 - **The documents** (subtask 7) still say single-user's console has no
-  Ctrl/T.
+  Ctrl/T, describe readline's keys (Ctrl/K, Ctrl/W, Ctrl/R search, Tab,
+  Home and End), and don't say that a one-shot command at a terminal is
+  now driven (D.10).
+- **The author's hands-on check of subtask 5**: a one-shot command at a
+  terminal (`govax 'RUN PROG'` with a program that reads), the same with
+  its output redirected (`govax 'RUN PROG' > out.txt`, typing blind), and
+  `govax < script`, on macOS and on Windows.
 
 ## Progress log
 
@@ -450,3 +461,28 @@ Open, for the subtasks named:
   RECALL/ALL numbering both runs' commands; and two `--multiuser 0` runs,
   the operator recalling the first's. `TestHistoryRecall` and
   `TestLazyHistory` hold the pieces.
+- 2026-12-07: subtask 5, readline removed. Input that isn't a terminal
+  (a pipe, a file, a test's script) is read by `console.RunLines`, a
+  line at a time as it stands, with no prompt and no echo, as readline
+  read it when it found no terminal: a Ctrl/C byte drops the line, a
+  Ctrl/Z ends it or is the end of file, and a command RECALL put back is
+  the next line's start. DCL's recall there is the history files'
+  (`historyRecall`), as at a driven console, and the prompt and its mode
+  come from one place (`Console.PromptMode`) for both loops. A one-shot
+  command at a terminal is driven when its output is the terminal too
+  (D.10, `drivenTerminal`); otherwise it keeps `attentionStdin`, in the
+  host's ordinary mode, on Windows the console's own (`cookedVMSMode`).
+  XFC$CONSOLE_READ is retired at a driven console (D.11). Gone:
+  readline's loop in `main.go` (`readCommandLine`, `readlineAsk`,
+  `endOfFile`), `promptKeys`, `attentionStdin`'s prompt parts
+  (`promptReader`, `rawMode`, `atPrompt`, `lineRead`, `onPrompt`,
+  `keysAsBytes`), `promptout.go`, `linediscipline.go`, the Windows
+  reader's wake, `consoleInput`, `history.go`'s readline glue
+  (`recaller`, `use`, `consoleRecall`), VAX_READLINE (its slot kept, so
+  the later codes keep their numbers), and the module's
+  `ergochat/readline`. `hostLine` stays, over a plain writer, for input
+  that isn't a terminal. Checked at a pseudo-terminal: a one-shot
+  INQUIRE edited by the driver, a one-shot SHOW TIME, and an interactive
+  session's recall, Ctrl/C, and LOGOUT. `TestLineReader` holds the plain
+  loop's keys. In the full suite `TestSSHIdleAndKeepAlive` failed once
+  and passed three runs alone, a full-suite flake.

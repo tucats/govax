@@ -13,9 +13,10 @@ import (
 // Driven terminals (docs/planning/PHASE-143 - terminal line editing.md,
 // Decisions 1 and 8 to 11).
 //
-// govax's single-user console is *host-edited*: the host's terminal
-// driver (or readline) edits a line, and the Terminal pulls finished
-// lines from it (line.go). A *driven* terminal is one govax is the
+// A *host-edited* terminal is one whose lines something else edits (the
+// host's terminal driver, for a one-shot command whose output isn't the
+// terminal, or nothing at all, for a pipe), and the Terminal pulls
+// finished lines from it (line.go). A *driven* terminal is one govax is the
 // terminal driver for: its Line pushes each key as it is typed, on the
 // line's own goroutine, and the Terminal edits it at once with the line
 // editor (internal/ttline), echoing as VMS's driver echoes, whether or

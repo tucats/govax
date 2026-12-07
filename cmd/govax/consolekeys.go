@@ -31,6 +31,14 @@ type consoleKey struct {
 	State uint32
 }
 
+// The bytes the translation makes of keys that make no character of
+// their own.
+const (
+	charBackspace = 0x08
+	charEscape    = 0x1B
+	charDEL       = 0x7F
+)
+
 // Virtual key codes the translation needs.
 const (
 	vkBack   = 0x08
@@ -56,8 +64,9 @@ const (
 )
 
 // vtKeys are the escape sequences a VT terminal (and a Unix terminal
-// emulator) sends for the keys that make no character, the ones readline
-// knows.
+// emulator) sends for the keys that make no character, the ones govax's
+// terminal driver knows (internal/ttline) and a few it doesn't, which it
+// drops or takes as a line's end.
 var vtKeys = map[uint16]string{
 	vkUp:     "\x1b[A",
 	vkDown:   "\x1b[B",
@@ -73,7 +82,8 @@ var vtKeys = map[uint16]string{
 
 // keyTranslator turns a console's key events into the bytes a Unix
 // terminal sends for the same keys, so that everything above the console
-// reader (the line discipline, readline) sees one kind of terminal:
+// reader (hostKeyLine, and the terminal driver over it) sees one kind of
+// terminal:
 //
 //   - A key's character, as UTF-8, a surrogate pair joined into one
 //     character, as many times as the key repeated. Backspace's is DEL
@@ -88,10 +98,6 @@ var vtKeys = map[uint16]string{
 //     with no character is dropped, not translated a second time.
 //   - Releases make nothing, but the release of Alt that ends an
 //     Alt+number-pad code, which carries the character the code made.
-//
-// The cursor position report ergochat/readline asks for at each prompt
-// comes back as characters (ESC [ row ; col R), and passes through like
-// any others.
 type keyTranslator struct {
 	// vtInput says the console's VT input is on.
 	vtInput bool

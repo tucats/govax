@@ -9,8 +9,8 @@ import (
 // TestRun_debugSession drives the console loop with a script that enters
 // the debugger, uses its HELP, leaves it, and quits: the wiring cmd/govax
 // adds (the second grammar and help file, and the installed debugger)
-// reaches every part. The prompt itself is readline's and isn't captured
-// here; internal/debugger's tests cover which one is chosen.
+// reaches every part. A script's prompts aren't written
+// (console.RunLines); internal/debugger's tests cover which one is chosen.
 func TestRun_debugSession(t *testing.T) {
 	script := strings.Join([]string{
 		"DEBUG",

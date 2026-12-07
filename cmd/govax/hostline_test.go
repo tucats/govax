@@ -10,7 +10,7 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 )
 
-// The host terminal's line is a Line that can say whether a read waits.
+// The host's line is a Line that can say whether a read waits.
 var (
 	_ corevms.Line           = (*hostLine)(nil)
 	_ corevms.TerminalSource = (*hostLine)(nil)
@@ -18,7 +18,7 @@ var (
 
 // TestHostLine: the host terminal as a corevms.Line (PHASE-141, subtask
 // 7). Its keys are attentionStdin's, and the pump calls the wake-up for
-// each it delivers and when the input ends; its output is promptOutput's;
+// each it delivers and when the input ends; its output goes to its writer;
 // output that isn't a terminal has no size; its type is TERM's; hanging
 // it up ends its reads.
 func TestHostLine(t *testing.T) {
@@ -29,7 +29,7 @@ func TestHostLine(t *testing.T) {
 
 	var out bytes.Buffer
 
-	l := newHostLine(in, newPromptOutput(&out))
+	l := newHostLine(in, &out, -1)
 
 	var wakes atomic.Int32
 

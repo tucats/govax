@@ -31,16 +31,7 @@ type PromptHistory interface {
 // keeps none.
 func (c *Console) RunDriven(d *Dispatcher, h PromptHistory, confirmEnd func() bool) {
 	for c.Running() {
-		prompt, mode := c.Prompt(), ""
-
-		switch {
-		case c.InAssemblerMode():
-			prompt, mode = "ASM> ", "asm"
-		case c.InDebugger():
-			prompt, mode = c.DebuggerPrompt(), "debug"
-		case d.Continuing():
-			prompt = "_" + prompt
-		}
+		prompt, mode := c.PromptMode(d)
 
 		// Each prompt recalls its own lines; DCL's line starts with a
 		// command RECALL put back.
@@ -88,6 +79,24 @@ func (c *Console) RunDriven(d *Dispatcher, h PromptHistory, confirmEnd func() bo
 			c.Resume()
 		}
 	}
+}
+
+// PromptMode is the prompt the console reads its next line at, and that
+// prompt's mode: DCL's own ("$ ", or "_$ " for a continued line), the
+// debugger's DBG> ("debug"), or the interactive assembler's ASM> ("asm").
+// A mode keeps its own recall: DCL's is its recall buffer, the others' a
+// PromptHistory's.
+func (c *Console) PromptMode(d *Dispatcher) (prompt, mode string) {
+	switch {
+	case c.InAssemblerMode():
+		return "ASM> ", "asm"
+	case c.InDebugger():
+		return c.DebuggerPrompt(), "debug"
+	case d.Continuing():
+		return "_" + c.Prompt(), ""
+	}
+
+	return c.Prompt(), ""
 }
 
 // EndOfFile is Ctrl/Z at a prompt. In the debugger it is EXIT, ending the
