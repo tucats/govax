@@ -351,7 +351,13 @@ host is doing.
    different from multi-user except in the ways directly related to the added
    multi-user functionality. Additonally, I'd like to add the password
    expiration mechanisms used by VMS now that passwords have a meaningful
-   purpose in govax.
+   purpose in govax. The cost, a first look: a phase of its own for
+   each. The decision is recorded, and planned as [Phase
+   152](PHASE-152%20-%20one%20footing.md), one footing (the single-user
+   console's terminal on the driver and `ttline`, readline removed; the
+   console as a session left as future work), and [Phase
+   153](PHASE-153%20-%20password%20expiration.md), password expiration.
+   Each plan has questions for the author's review. (done 2026-12-07)
 9. **Documents**: USERS-GUIDE.md's administrator's walkthrough (D.6) and
    the read through section 3's multiuser reference; VAX-VMS-INTERNALS.md;
    HELP; README.md, which explains the single-user and multiuser modes.
@@ -472,12 +478,12 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 7 are done (2026-12-07): the probe's fixes, its oracle
+Subtasks 1 to 8 are done (2026-12-07): the probe's fixes, its oracle
 (`TestMu151Oracle`), OPERATOR.LOG's first and last records, and the
-load measurements (`TestLoad`, PERFORMANCE.md's study). Next: subtask
-8, one footing for both modes, which the author has decided
-(single-user gets the multiuser line editing, and VMS's password
-expiration is added).
+load measurements (`TestLoad`, PERFORMANCE.md's study). Subtask 8 is
+done: the author's decision is planned as Phases 152 (one footing) and
+153 (password expiration), each awaiting the author's review. Next:
+subtask 9, the documents.
 
 ## Progress log
 
@@ -774,3 +780,20 @@ expiration is added).
   read's priority boost has the typing user's process preempt the
   computing images at once. The test fails only past five times either
   target. PERFORMANCE.md has the study.
+
+- 2026-12-07: subtask 8, one footing for both modes. The cost, a first
+  look at `cmd/govax`: single-user reads its prompt with readline and a
+  program's reads in the host's cooked mode (or `linediscipline` on
+  Windows), with `attentionStdin`, `promptKeys`, `promptOutput`, and the
+  history files around them, about 2,000 lines with their tests; the
+  multiuser console is `hostKeyLine` and the driver on every host. The
+  console suite drives DCL through `Dispatch`, so its oracles don't see
+  the change. The author's decision (subtask 8's note) is planned as two
+  phases: [Phase 152](PHASE-152%20-%20one%20footing.md), the single-user
+  console's terminal on the driver, readline removed, process 1 still
+  the console's DCL (the console as a session is a larger change, left
+  as future work unless the review asks for it); and [Phase
+  153](PHASE-153%20-%20password%20expiration.md), VMS's password and
+  account expiration, AUTHORIZE's qualifiers, the login's checks and
+  forced change, SET PASSWORD's rules, with a probe. PLAN.md's index
+  has both.

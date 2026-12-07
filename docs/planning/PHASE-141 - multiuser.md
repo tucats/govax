@@ -783,11 +783,14 @@ What only the manuals' examples can settle:
 - **Disconnected terminals**: a lost connection's process kept, and
   reconnected at the next login (VMS's virtual terminals).
 - **Public-key logins**, and SET PASSWORD's rules for expiry and
-  lifetimes that Phase 95 left.
+  lifetimes that Phase 95 left. *(SET PASSWORD was done in Phase 151; expiry
+  and lifetimes are planned as Phase 153.)*
 - **MAIL and PHONE.**
 - **The single console on the same footing**: readline replaced by
   `ttline` there, and the classic console's DCL made a session, so that
-  govax has one kind of DCL process in both modes (Question 7).
+  govax has one kind of DCL process in both modes (Question 7). *(Decided in Phase 151,
+  subtask 8: the terminal is planned as Phase 152; the console's DCL as a
+  session stays future work.)*
 
 ## Questions for the review
 

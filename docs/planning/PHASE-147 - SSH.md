@@ -201,7 +201,7 @@ remote login:
   SSH.
 - **PWD_EXPIRED**: VMS makes the user set a new password at login. govax
   does not enforce it at the console either (Phase 95 left expiry and
-  lifetimes; Phase 141, "Future work").
+  lifetimes; Phase 141, "Future work"). *(Planned as Phase 153.)*
 - **CAPTIVE**, **RESTRICTED**, **DISCTLY**: not enforced anywhere yet.
 
 The record has no access restrictions (VMS's /NOREMOTE, the primary and
