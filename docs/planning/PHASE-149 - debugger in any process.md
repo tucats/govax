@@ -5,7 +5,7 @@ hands-on checks of subtasks 4, 6, and 7 have been made, the first's two
 faults fixed. Single-user Ctrl/Y now interrupts as VMS's does (the
 author's call, 2026-12-06), checked by hand too. DEBUG and SYSDEBUG now
 have their own prompts, help, and commands in every mode (the author's
-request, the same day). Subtask 8 is next.
+request, the same day), checked by hand. Subtask 8 is next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -950,3 +950,8 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
     relay test waiting on its child (`RunHostProgram`); 19 runs since,
     alone and four at once, all passed. Not related to the debugger;
     not investigated further.
+- **2026-12-06** — The author's hands-on check of DEBUG and SYSDEBUG told
+  apart, in single-user and multiuser govax: DEBUG's refusals and its
+  HELP, SYSDEBUG's and DEBUG/SYSTEM's SYSDBG> prompt, machine commands,
+  and full HELP, and DEBUG/SYSTEM refused outside the console session.
+  All as expected: verified.
