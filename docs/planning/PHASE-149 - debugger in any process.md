@@ -514,8 +514,13 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   address), the polls made from its run loop, and Ctrl/C at the console
   stopping such a run were left to the author's hands-on check, which
   didn't report on them.
-- **The single-user console's DBG> recall** is cmd/govax's prompt
-  history, shared with the `$` prompt's. Not changed in this phase.
+- **The two kinds of DBG> recall differ in what they keep.** The
+  single-user console's DBG> recalls the debugger's own history (cmd/govax's
+  "debug" mode, `debug_history.txt` or `GOVAX$HISTORY_DEBUG.DAT`), kept
+  between sessions and between runs of govax, as its `$` and ASM> keep
+  theirs. A session's or a subprocess's debugger starts each session with
+  none (`debugRecall`). (Checked 2026-12-06 at a pseudo-terminal, after an
+  entry here wrongly said the console's was shared with `$`.)
 - **A label in EXAMINE's output.** EXAMINE/BYTE of a MACRO routine's
   label (HERE, in START) names it from the data psect before it
   (`PROTECT\NAME+24B`), in the machine debugger as in a process's, where
