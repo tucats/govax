@@ -410,6 +410,7 @@ holds both; the second START is the run.
    AUTHORIZE. (done 2026-12-07)
 5. **SET PASSWORD's rules** (D.5): the account's minimum, the history,
    the clearing of PWD_EXPIRED; the check the forced change shares.
+   (done 2026-12-07)
 6. **Login** at the console and in a session (D.3): the refusals, the
    warnings, the forced change.
 7. **SSH** (D.4), and batch jobs (D.7).
@@ -441,8 +442,8 @@ expired account refused; SET PASSWORD's minimum and history.
 ## Where things stand
 
 The survey is done and reviewed; the probe (subtask 2), both rounds,
-the record (subtask 3), and AUTHORIZE (subtask 4) are done (2026-12-07).
-Next: subtask 5, SET PASSWORD's rules. UAFHELP's new qualifiers'
+the record (subtask 3), AUTHORIZE (subtask 4), and SET PASSWORD's rules
+(subtask 5) are done (2026-12-07). Next: subtask 6, the login. UAFHELP's new qualifiers'
 help already describes the logins subtasks 6 and 7 make; until then
 nothing refuses an expired password or account.
 
@@ -543,3 +544,22 @@ nothing refuses an expired password or account.
   COPY) and console's `TestAuthorizeExpirationTimes`. Round 2's log had
   grown past its trim (the driver kept writing after `#### END`): put
   back as committed.
+- 2026-12-07: subtask 5, SET PASSWORD's rules. `uaf`'s
+  `CheckPasswordForm` (the account's minimum, at most 32, then the
+  characters) and `CheckPasswordReuse` (not the current password, then
+  not in the history unless DISPWDHIS) return a `Refusal`, the reason
+  only; SET PASSWORD checks the old password between them, as before.
+  `ChangePassword` sets a password the user chose: remembered, not
+  pre-expired, PWD_EXPIRED cleared. `dclshell`'s `passwordRefusal` has
+  the words, which the forced change will capitalize: PWDNOTDIF without
+  "; password not changed" (K01), and the history's refusal
+  `%SYSTEM-F-PWDINHIS`, SS's condition with the fatal severity shown
+  (its status unconfirmed). `corevms`'s `PasswordHistoryLimits` reads
+  `SYS$PASSWORD_HISTORY_LIMIT` and `_LIFETIME` from the system table at
+  executive mode (the guide's `DEFINE/SYSTEM/EXEC`); a value not a number
+  in range counts as undefined (unconfirmed). AUTHORIZE now gets them too.
+  The fixed minimum of 8 is gone: the multitest accounts copy DEFAULT's 6.
+  Choices left unconfirmed: an empty new password is refused even with a
+  minimum of 0 (INVPWDLEN). Tests: `uaf/newpassword_test.go`, multitest's
+  `TestSetPasswordRules` (M01, K01, A07, DISPWDHIS, a limit of 1, the
+  marks cleared).

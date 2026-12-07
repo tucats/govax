@@ -36,12 +36,13 @@ func (c *Interpreter) Authorize(command string) error {
 	defer c.EndHelpInput()
 
 	u := &authorize.Utility{
-		Store:        env.System,
-		Credentials:  env.Credentials(),
-		Out:          c.Out,
-		Read:         c.ReadHelpResponse,
-		WriteListing: c.writeListing,
-		Now:          env.System.Now,
+		Store:         env.System,
+		Credentials:   env.Credentials(),
+		Out:           c.Out,
+		Read:          c.ReadHelpResponse,
+		WriteListing:  c.writeListing,
+		Now:           env.System.Now,
+		HistoryLimits: env.PasswordHistoryLimits(),
 		ParseTime: func(text string) (time.Time, bool) {
 			v, ok := c.ParseTime(text)
 

@@ -3,7 +3,6 @@ package dclshell
 import (
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/uaf"
@@ -35,22 +34,23 @@ import (
 // job's data lines, the lines after it that don't start with "$", and
 // with none there it does nothing, as VMS's did.
 //
-// govax's choices, unconfirmed by the probe (DEVIATIONS.md, Phase 151):
-// where the characters' check and the "not different" check come, and
-// their messages' text, made like the ones the probe saw; the minimum
-// length 8 for every account, which VMS showed for SYSTEM's (govax's
-// accounts don't record a minimum); no time limit on the reads, which
-// VMS's had (%RMS-F-TMO); no password dictionary or history; and no
-// /GENERATE, /SECONDARY, or /SYSTEM.
+// The new password must meet the account's rules (uaf's newpassword.go;
+// docs/planning/PHASE-153 - password expiration.md, Decision 5): at least
+// the account's minimum length (AUTHORIZE's /PWDMINIMUM) and at most 32,
+// only those characters, not the password the account has now, and not
+// one in its history list, unless the account has DISPWDHIS. The change
+// a login forces on an expired password applies the same rules, and says
+// a refusal in the same words (passwordRefusal). A change made clears the
+// password's pre-expiry and the PWD_EXPIRED flag, and remembers the new
+// password in the history list.
+//
+// govax's choices, unconfirmed by the probes (DEVIATIONS.md, Phases 151
+// and 153): where the characters' check comes, and its message's text,
+// made like the ones the probe saw; no time limit on the reads, which
+// VMS's had (%RMS-F-TMO); no password dictionary, which govax doesn't
+// ship; and no /GENERATE, /SECONDARY, or /SYSTEM.
 
-// passwordMinimum and passwordMaximum are the shortest and longest
-// passwords SET PASSWORD takes.
-const (
-	passwordMinimum = 8
-	passwordMaximum = 32
-)
-
-// notChanged ends each refusal's message, as VMS's do.
+// notChanged ends most refusals' messages, as VMS's do.
 const notChanged = "; password not changed"
 
 // SetPassword is SET PASSWORD for the account of the process whose DCL
@@ -105,7 +105,7 @@ func (c *Interpreter) SetPassword() error {
 		fmt.Fprintln(c.terminalOut(), "%SET-I-PWDNOTVER, new password verification error; please try again")
 	}
 
-	if err := checkNewPassword(newPassword); err != nil {
+	if err := setPasswordRefusal(rec, rec.CheckPasswordForm(newPassword)); err != nil {
 		return err
 	}
 
@@ -113,12 +113,9 @@ func (c *Interpreter) SetPassword() error {
 		return setPasswordError("CLI$_PWDNOTVAL", "PWDNOTVAL, old password validation error"+notChanged)
 	}
 
-	if rec.Password != "" && passwordText(old) == passwordText(newPassword) {
-		return setPasswordError("SS$_PWDNOTDIF", "PWDNOTDIF, new password must be different from current password"+notChanged)
-	}
+	now, limits := env.System.Now(), env.PasswordHistoryLimits()
 
-	hash, err := uaf.HashPassword(passwordText(newPassword))
-	if err != nil {
+	if err := setPasswordRefusal(rec, rec.CheckPasswordReuse(newPassword, now, limits)); err != nil {
 		return err
 	}
 
@@ -128,9 +125,7 @@ func (c *Interpreter) SetPassword() error {
 			return setPasswordError("CLI$_PWDNOTVAL", "PWDNOTVAL, old password validation error"+notChanged)
 		}
 
-		r.Password, r.PasswordChanged = hash, time.Now()
-
-		return nil
+		return r.ChangePassword(passwordText(newPassword), now, limits)
 	})
 }
 
@@ -152,25 +147,46 @@ func oldPasswordValid(hash, typed string) bool {
 	return err == nil && valid
 }
 
-// checkNewPassword checks a new password against the rules, its length
-// first (VMS checked it before the old password, the probe's P02), then
-// its characters: only letters, digits, "$", and "_".
-func checkNewPassword(typed string) error {
-	text := passwordText(typed)
-
-	if n := len(text); n < passwordMinimum || n > passwordMaximum {
-		return setPasswordError("SS$_INVPWDLEN",
-			fmt.Sprintf("INVPWDLEN, password length must be between %d and %d characters%s",
-				passwordMinimum, passwordMaximum, notChanged))
+// passwordRefusal is how a refusal of a new password reads, as VMS 7.1
+// wrote it (testdata/pwd153): the condition's symbol, and its message's
+// text after the "%FACILITY-F-" prefix, in lowercase as SET PASSWORD shows
+// it; the forced change at login shows it capitalized, with no prefix.
+// ok is false for uaf.RefusedNone.
+func passwordRefusal(rec *uaf.Record, why uaf.Refusal) (symbol, text string, ok bool) {
+	switch why {
+	case uaf.RefusedLength:
+		return "SS$_INVPWDLEN", fmt.Sprintf("password length must be between %d and %d characters%s",
+			rec.PasswordMinimum, uaf.MaxPasswordLength, notChanged), true
+	case uaf.RefusedSyntax:
+		return "CLI$_PWDSYNTAX", "illegal password syntax" + notChanged, true
+	case uaf.RefusedNotDifferent:
+		// No "; password not changed" (the probe's K01).
+		return "SS$_PWDNOTDIF", "new password must be different from current password", true
+	case uaf.RefusedInHistory:
+		return "SS$_PWDINHIS", "password found in history list; please choose a new password", true
 	}
 
-	for _, r := range text {
-		if (r < 'A' || r > 'Z') && (r < '0' || r > '9') && r != '$' && r != '_' {
-			return setPasswordError("CLI$_PWDSYNTAX", "PWDSYNTAX, illegal password syntax"+notChanged)
-		}
+	return "", "", false
+}
+
+// setPasswordRefusal is SET PASSWORD's error for a refusal, nil for none.
+// The history list's is the system service's own condition,
+// %SYSTEM-F-PWDINHIS, not SET's (VMS 7.1, the probe's K01); its status is
+// govax's choice (none was seen).
+func setPasswordRefusal(rec *uaf.Record, why uaf.Refusal) error {
+	symbol, text, ok := passwordRefusal(rec, why)
+	if !ok {
+		return nil
 	}
 
-	return nil
+	name := strings.TrimPrefix(strings.TrimPrefix(symbol, "SS$_"), "CLI$_")
+
+	if why == uaf.RefusedInHistory {
+		// The severity shown, fatal, not the symbol's own (error).
+		return vmserrors.ConditionError{Status: vmsdef.Symbols[symbol]&^7 | severityFatal, Text: "SYSTEM-F-" + name + ", " + text}
+	}
+
+	return setPasswordError(symbol, name+", "+text)
 }
 
 // setFacility is the SET utility's facility number, and severityFatal a

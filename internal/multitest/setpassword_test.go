@@ -79,12 +79,13 @@ func prompts(again ...string) string {
 	return text
 }
 
-// The refusals' messages, as VMS V7.1 showed them (testdata/mu151).
+// The refusals' messages, as VMS V7.1 showed them (testdata/mu151 and
+// testdata/pwd153). The accounts' minimum is DEFAULT's, 6.
 const (
 	notValid  = "%SET-F-PWDNOTVAL, old password validation error; password not changed"
-	badLength = "%SET-F-INVPWDLEN, password length must be between 8 and 32 characters; password not changed"
+	badLength = "%SET-F-INVPWDLEN, password length must be between 6 and 32 characters; password not changed"
 	badSyntax = "%SET-F-PWDSYNTAX, illegal password syntax; password not changed"
-	notDiff   = "%SET-F-PWDNOTDIF, new password must be different from current password; password not changed"
+	notDiff   = "%SET-F-PWDNOTDIF, new password must be different from current password"
 	notVer    = "%SET-I-PWDNOTVER, new password verification error; please try again"
 )
 
@@ -264,5 +265,131 @@ func TestSetPasswordBatch(t *testing.T) {
 
 	if !passwordIs(t, s, "ALICE", "BATCHPW01") {
 		t.Error("ALICE's password isn't BATCHPW01")
+	}
+}
+
+// TestSetPasswordRules: the account's own rules (docs/planning/PHASE-153 -
+// password expiration.md, Decision 5), as VMS 7.1 showed them
+// (testdata/pwd153): ALICE's minimum of 10 (case M01); her history list
+// refusing a password she chose before (K01), but not one AUTHORIZE gave
+// (A07); BOB's DISPWDHIS taking one back; and SYS$PASSWORD_HISTORY_LIMIT
+// keeping only CAROL's last one. A change clears the password's pre-expiry
+// and the PWD_EXPIRED flag.
+func TestSetPasswordRules(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob, carol}})
+	setPasswords(t, s, map[string]string{"ALICE": "given00001", "BOB": "bobpass01", "CAROL": "carol0001"})
+
+	if err := s.C.RTL.System.UpdateAuthorization(func(f *uaf.File) error {
+		for _, name := range []string{"ALICE", "BOB", "CAROL"} {
+			r, _ := f.Find(name)
+			r.PasswordLifetime, r.PasswordPreExpired = 0, true
+			r.Flags |= uaf.FlagPWD_EXPIRED
+		}
+
+		a, _ := f.Find("ALICE")
+		a.PasswordMinimum = 10
+
+		b, _ := f.Find("BOB")
+		b.Flags |= uaf.FlagDISPWDHIS
+
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if out := s.Dispatch("DEFINE/SYSTEM/EXECUTIVE SYS$PASSWORD_HISTORY_LIMIT 1"); out != "" {
+		t.Fatal(out)
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type(
+		"SET PASSWORD", "given00001", "short0001", "short0001",
+		"SET PASSWORD", "given00001", "alicepw0KA", "alicepw0KA",
+		"SET PASSWORD", "alicepw0KA", "alicepw0KB", "alicepw0KB",
+		"SET PASSWORD", "alicepw0KB", "alicepw0KB", "alicepw0KB",
+		"SET PASSWORD", "alicepw0KB", "alicepw0KA", "alicepw0KA",
+		`WRITE SYS$OUTPUT "STATUS ", $STATUS`,
+		"SET PASSWORD", "alicepw0KB", "given00001", "given00001",
+		"LOGOUT",
+	)
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b.Type(
+		"SET PASSWORD", "bobpass01", "bobpass02", "bobpass02",
+		"SET PASSWORD", "bobpass02", "bobpass01", "bobpass01",
+		"LOGOUT",
+	)
+
+	c, err := s.Login("CAROL")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	c.Type(
+		"SET PASSWORD", "carol0001", "carolA01", "carolA01",
+		"SET PASSWORD", "carolA01", "carolB01", "carolB01",
+		"SET PASSWORD", "carolB01", "carolC01", "carolC01",
+		"SET PASSWORD", "carolC01", "carolB01", "carolB01",
+		"SET PASSWORD", "carolC01", "carolA01", "carolA01",
+		"LOGOUT",
+	)
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	// PWDINHIS's line is exactly 80 columns, which unwrapped would join to
+	// the next row: it is looked for in the transcript as written.
+	if want := prompts() + "%SYSTEM-F-PWDINHIS, password found in history list; please choose a new password\n$ "; !strings.Contains(a.Transcript(), want) {
+		t.Errorf("ALICE's transcript has no %q:\n%s", want, a.Transcript())
+	}
+
+	got := unwrapped(a.Transcript())
+
+	for _, want := range []string{
+		prompts() + "%SET-F-INVPWDLEN, password length must be between 10 and 32 characters; password not changed\n$ ",
+		prompts() + notDiff + "\n$ ",
+		"STATUS %X00000E74\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("ALICE's transcript has no %q:\n%s", want, got)
+		}
+	}
+
+	if !passwordIs(t, s, "ALICE", "GIVEN00001") {
+		t.Errorf("ALICE's password isn't GIVEN00001 again:\n%s", got)
+	}
+
+	if strings.Contains(b.Transcript(), "-F-") || !passwordIs(t, s, "BOB", "BOBPASS01") {
+		t.Errorf("BOB's DISPWDHIS didn't take his old password back:\n%s", b.Transcript())
+	}
+
+	// With a limit of 1, B is remembered after C, but A isn't.
+	if got := c.Transcript(); strings.Count(got, "PWDINHIS") != 1 || !passwordIs(t, s, "CAROL", "CAROLA01") {
+		t.Errorf("CAROL's history wasn't held to 1:\n%s", got)
+	}
+
+	f, err := s.C.RTL.System.Authorization()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"ALICE", "BOB", "CAROL"} {
+		r, _ := f.Find(name)
+		if r.PasswordPreExpired || r.Flags&uaf.FlagPWD_EXPIRED != 0 {
+			t.Errorf("%s: pre-expired %v, flags %#x; a change clears both", name, r.PasswordPreExpired, r.Flags)
+		}
 	}
 }

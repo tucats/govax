@@ -2,8 +2,11 @@ package corevms
 
 import (
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/uaf"
 )
 
@@ -108,4 +111,53 @@ func (s *System) UpdateAuthorization(change func(*uaf.File) error) error {
 	a.mem = f
 
 	return nil
+}
+
+// The system logical names that change how much of an account's password
+// history is kept (the security guide's Table 5-2), which the system
+// manager defines in the system table at executive mode ("DEFINE/SYSTEM/
+// EXEC SYS$PASSWORD_HISTORY_LIMIT 100").
+const (
+	passwordHistoryLimitName    = "SYS$PASSWORD_HISTORY_LIMIT"
+	passwordHistoryLifetimeName = "SYS$PASSWORD_HISTORY_LIFETIME"
+)
+
+// PasswordHistoryLimits are the password history list's limits as the
+// system's logical names set them: SYS$PASSWORD_HISTORY_LIMIT, a count of
+// passwords (1 to 2000), and SYS$PASSWORD_HISTORY_LIFETIME, a number of
+// days (1 to 28000), each VMS's default (60, 365) when it isn't defined.
+// A value that isn't a number in range is taken as undefined (govax's
+// choice, unconfirmed).
+func (env *Environment) PasswordHistoryLimits() uaf.HistoryLimits {
+	limits := uaf.DefaultHistoryLimits
+
+	if n, ok := env.systemNumber(passwordHistoryLimitName, uaf.MaxHistoryCount); ok {
+		limits.Count = n
+	}
+
+	if n, ok := env.systemNumber(passwordHistoryLifetimeName, uaf.MaxHistoryDays); ok {
+		limits.Age = time.Duration(n) * 24 * time.Hour
+	}
+
+	return limits
+}
+
+// systemNumber is the decimal number name translates to in the system
+// table at executive mode or inner, from 1 to limit.
+func (env *Environment) systemNumber(name string, limit int) (int, bool) {
+	if env == nil || env.Logicals == nil {
+		return 0, false
+	}
+
+	e, err := env.Logicals.Translate(lnm.SystemTableName, name, lnm.Executive, lnm.AttrCaseBlind)
+	if err != nil || len(e.Equivalences) == 0 {
+		return 0, false
+	}
+
+	n, err := strconv.Atoi(strings.TrimSpace(e.Equivalences[0].Value))
+	if err != nil || n < 1 || n > limit {
+		return 0, false
+	}
+
+	return n, true
 }
