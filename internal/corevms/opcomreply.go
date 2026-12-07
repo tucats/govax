@@ -80,8 +80,10 @@ type OperatorRequest struct {
 }
 
 // OperatorAnswer is an answer to a REQUEST/REPLY: Text, the lines to
-// show; whether it ends the request (Final, all but /PENDING's); and,
-// when it does, REQUEST's status.
+// show, the last of them empty (VMS 7.1 ended an answer's last line with
+// a bare LF, then the record's CR LF: a blank line on the screen);
+// whether it ends the request (Final, all but /PENDING's); and, when it
+// does, REQUEST's status.
 type OperatorAnswer struct {
 	Text   string
 	Final  bool
@@ -123,7 +125,7 @@ func (env *Environment) Request(text string, classes uint32, reply bool) *Operat
 
 	if !env.System.operatorCovered(classes) {
 		q.answers = []OperatorAnswer{{
-			Text:  opReplyPrefix + "\n" + env.opcomBanner() + "\nNo operator coverage",
+			Text:  opReplyPrefix + "\n" + env.opcomBanner() + "\nNo operator coverage\n",
 			Final: true, Status: ssNormal,
 		}}
 
@@ -165,7 +167,7 @@ func (env *Environment) CancelRequest(q *OperatorRequest) {
 	env.opcomSend(r.classes, nil, line)
 
 	q.answers = append(q.answers, OperatorAnswer{
-		Text:  opReplyPrefix + "\n" + env.opcomBanner() + "\n" + line,
+		Text:  opReplyPrefix + "\n" + env.opcomBanner() + "\n" + line + "\n",
 		Final: true, Status: ssNormal,
 	})
 }
@@ -174,8 +176,8 @@ func (env *Environment) CancelRequest(q *OperatorRequest) {
 // the requester is told (a REQUEST's DCL by an answer, a $SNDOPR's
 // mailbox by a reply with status), the answer is logged, and r is
 // withdrawn unless the answer is /PENDING's. It returns what the
-// operator is shown: BEL and the text, and the line saying what was
-// done, or nothing for /PENDING.
+// operator is shown: BEL and the text, the line saying what was done, and
+// a blank line, or nothing for /PENDING.
 func (env *Environment) answerRequest(r *operatorRequest, kind OperatorReplyKind, status uint32, text string) []string {
 	verb := "was completed by"
 
@@ -194,7 +196,7 @@ func (env *Environment) answerRequest(r *operatorRequest, kind OperatorReplyKind
 
 	switch {
 	case r.dcl != nil:
-		a := OperatorAnswer{Text: opReplyPrefix + "\n" + text + "\n" + line, Final: kind != OperatorPending, Status: ssNormal}
+		a := OperatorAnswer{Text: opReplyPrefix + "\n" + text + "\n" + line + "\n", Final: kind != OperatorPending, Status: ssNormal}
 
 		switch kind {
 		case OperatorPending:
@@ -217,7 +219,7 @@ func (env *Environment) answerRequest(r *operatorRequest, kind OperatorReplyKind
 		return nil
 	}
 
-	return []string{"\a" + text, line}
+	return []string{"\a" + text, line, ""}
 }
 
 // operatorMay reports whether env's process may use the operator

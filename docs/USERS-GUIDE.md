@@ -4768,6 +4768,13 @@ characteristics are the following:
 (Ctrl/S and Ctrl/Q), `/[NO]ESCAPE`, and `/[NO]PASTHRU`. A change takes
 effect at the next read or write.
 
+`/DEVICE_TYPE` sets the terminal type. A type of the VT100 series
+(VT100, VT101, VT102, VT105, VT125, VT131, or VT132) also gets the
+VT100's default characteristics, as on VMS. These include 80 columns,
+24 lines, ANSI_CRT, and no EIGHT_BIT or HOSTSYNC. Qualifiers that you
+give in the same command override these defaults. For any other type,
+only the type changes.
+
 #### WAIT
 
 ```text

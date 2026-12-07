@@ -5,7 +5,8 @@
 REPLY's messages (subtask 4), OPCOM per terminal with REQUEST
 (subtask 5), SET LOGINS (subtask 6), SHOW TERMINAL with permanent
 characteristics (subtask 7), Ctrl/T (subtask 8), and the notices as
-broadcasts (subtask 9) done 2026-12-06.
+broadcasts (subtask 9) done 2026-12-06; the oracle (subtask 10) done
+2026-12-07.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -788,7 +789,7 @@ The author's answers:
    shutdown notice. (done 2026-12-06)
 10. **The oracle**: tt143's E01, G01, G02, and H02 and the new probe's
     cases replayed on driven virtual lines (`internal/multitest`), each
-    difference listed with its reason.
+    difference listed with its reason. (done 2026-12-07)
 11. **Documents.** USERS-GUIDE.md (REPLY, REQUEST, SET BROADCAST, SHOW
     BROADCAST, SET LOGINS, SHOW TERMINAL, SPAWN/NOTIFY, Ctrl/T, the
     operator), HELP, VAX-VMS-INTERNALS.md (broadcasts and OPCOM), and
@@ -868,12 +869,12 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 9 are done (2026-12-06), and the author has answered every
-question: the operator log file and permanent terminal characteristics
-are in the phase (D.7, D.15). Next: subtask 10, the oracle.
-Found on the way, for subtask 10: govax takes `W` as an ambiguous verb,
-where VMS 7.1 took it for WRITE, and the probe types `W` throughout
-(DEVIATIONS.md).
+Subtasks 1 to 10 are done (2026-12-06 and 07), and the author has
+answered every question: the operator log file and permanent terminal
+characteristics are in the phase (D.7, D.15). Next: subtask 11, the
+documents. The oracle's differences that are govax's own are open in
+DEVIATIONS.md: SET TERMINAL's ESC >, a line's end (LF before or CR LF
+after), and a subprocess's write held while its parent's line is typed.
 
 ## Progress log
 
@@ -1082,8 +1083,10 @@ where VMS 7.1 took it for WRITE, and the probe types `W` throughout
   `multitest/ctrlt_test.go` (mid-line, during WAIT, in a subprocess
   before its own SET CONTROL=T, NODCL and NOBROADCAST, another user's
   terminal without SET CONTROL=T, the console). The probe's `W "..."`
-  lines are ABVERB in govax: the test types WRITE SYS$OUTPUT, and the
-  difference is logged for subtask 10. `multitest`'s
+  lines were ABVERB in the test, which typed WRITE SYS$OUTPUT instead,
+  and a difference was logged; wrongly, since the probe's set-up
+  procedure defines `W :== WRITE SYS$OUTPUT` (corrected in subtask 10).
+  `multitest`'s
   TestShowSystemSessions, which failed once under the full suite's load,
   expected the null process to get all of a 0.3-second WAIT; DCL's own
   instructions as the wait begins are SYSTEM's, and a host stall
@@ -1106,3 +1109,38 @@ where VMS 7.1 took it for WRITE, and the probe types `W` throughout
   Tests: `multitest/spawnnotify_test.go` (the bytes at an empty prompt,
   DCL-W-NOTIFY, NODCL), `multitest/notify_test.go` (the bytes, and a
   NOQUEUE terminal of the same user not told).
+- **2026-12-07** — Subtask 10 done: the oracle.
+  `multitest/opr150oracle_test.go` types the opr150 probe's script, and
+  tt143's E01, G01, G02, and H02, at a multiuser govax's console as the
+  probe's driver typed them (SYSTEM's home on the scratch volume, the
+  procedures and SPIN built there, SYS$BATCH started, 63 units for VMS's
+  interactive limit of 64), and holds what govax sends from each SEND to
+  the next to VMS's bytes, both brought to one convention (no NULs or
+  carriage returns, the node, times, Ctrl/T's counts, the jobs'
+  accounting, the STATUS lines masked). A SEND is typed with
+  `Line.KeysWhen` (new: keys as they are, chosen when typed) once the
+  machine is idle and its WAITs have seen their text; a SLEEP waits only
+  while a host wait is pending, since the system loop moves the clock to
+  the next timer at once. `oracleDifferences` lists the 16 pieces that
+  differ, each with its reason; B12's job log, which the author TYPEd by
+  hand, is held to the replay's. The replay found, and the subtask fixed:
+  the multiuser console's Ctrl/C and Ctrl/Y went down process 1's path,
+  so REQUEST's Ctrl/C dialogue never came (`isConsoleTerminal` is false
+  once process 1 is the job controller); OPCOM's messages and REPLY's
+  started with a blank row and ended without one, where VMS's start on a
+  row of their own and end with a blank row, and REPLY's notice to the
+  sender had a blank row before it (all now `System.notice`'s); OPCOM's
+  answers to a requester and to the operator end with a blank row;
+  REQUEST's failure after /ABORT showed a bare "%" in a batch log (now
+  inhibited, as VMS showed nothing); and SET TERMINAL/DEVICE_TYPE set the
+  type alone, where VMS 7.1 sets the VT100 series' default
+  characteristics (the DCL Dictionary's list: No Hostsync, No Eightbit,
+  ANSI_CRT, Advanced_video, DEC_CRT, 80 by 24, and the rest; tt143's
+  H02 now matches). Three differences are govax's own and open in
+  DEVIATIONS.md: SET TERMINAL's ESC >, a line's end, and the order of a
+  write held during a read (tt143's G01). The rest are the run's: the
+  queue stopped at B12, SYNCHRONIZE's timing (O08, O09), no operator log
+  volume (O12), no DUA0 (T03), the simh console's permanent LA36 (T04),
+  and a type-ahead (C04). Subtask 8's DEVIATIONS bullet saying `W` was
+  ABVERB is withdrawn: the probe's set-up procedure defines `W :== WRITE
+  SYS$OUTPUT`, and the replay types `W` as the probe did.

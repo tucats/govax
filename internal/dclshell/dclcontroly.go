@@ -182,11 +182,20 @@ func (c *Interpreter) terminalCLI() *subprocessCLI {
 }
 
 // isConsoleTerminal reports whether t is the console's terminal, which
-// process 1's DCL reads.
+// process 1's DCL reads. A multiuser system's console is not: process 1,
+// its job controller, has given it up, and the console's session is a
+// session like any other.
 func (c *Interpreter) isConsoleTerminal(t *corevms.Terminal) bool {
 	one := c.machine.ProcessOne()
+	if one == nil {
+		return true
+	}
 
-	return one == nil || t == one.System.ConsoleTerminal() || t == one.Terminal()
+	if one.IsJobController() {
+		return false
+	}
+
+	return t == one.System.ConsoleTerminal() || t == one.Terminal()
 }
 
 // attachedCLIAt is the CLI of the process t, a session's terminal, is

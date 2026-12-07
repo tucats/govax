@@ -143,6 +143,29 @@ func (c *Context) SetTerminal(opts TerminalOptions) error {
 // apply changes s as opts' qualifiers say. A width or page out of range,
 // or a type VMS hasn't, is an error, and s is then partly changed.
 func (opts TerminalOptions) apply(s *corevms.TerminalSettings) error {
+	// The type comes first: its defaults are changed by the qualifiers
+	// given with it.
+	if opts.DeviceType != "" {
+		name := strings.ToUpper(opts.DeviceType)
+
+		code, ok := vmsdef.Symbols["TT$_"+name]
+		if !ok {
+			return vmserrors.NewSegment(vmserrors.CLI_IVKEYW, name)
+		}
+
+		s.Type = uint8(code)
+
+		if vt100Series[name] {
+			s.Width, s.Page = 80, 24
+
+			for _, sw := range TerminalSwitches {
+				if on, listed := vt100Defaults[sw.Qualifier]; listed {
+					sw.set(s, on)
+				}
+			}
+		}
+	}
+
 	if opts.Width != nil {
 		if *opts.Width < 1 || *opts.Width > 511 {
 			return vmserrors.NewSegment(vmserrors.CLI_IVVALU, "WIDTH")
@@ -159,34 +182,51 @@ func (opts TerminalOptions) apply(s *corevms.TerminalSettings) error {
 		s.Page = uint8(*opts.Page)
 	}
 
-	if opts.DeviceType != "" {
-		code, ok := vmsdef.Symbols["TT$_"+strings.ToUpper(opts.DeviceType)]
-		if !ok {
-			return vmserrors.NewSegment(vmserrors.CLI_IVKEYW, strings.ToUpper(opts.DeviceType))
-		}
-
-		s.Type = uint8(code)
-	}
-
 	for _, sw := range TerminalSwitches {
-		on, given := opts.Switches[sw.Qualifier]
-		if !given {
-			continue
-		}
-
-		bits := &s.Characteristics
-		if strings.HasPrefix(sw.Bit, "TT2$") {
-			bits = &s.Extended
-		}
-
-		if on != sw.Inverted {
-			*bits |= vmsdef.Symbols[sw.Bit]
-		} else {
-			*bits &^= vmsdef.Symbols[sw.Bit]
+		if on, given := opts.Switches[sw.Qualifier]; given {
+			sw.set(s, on)
 		}
 	}
 
 	return nil
+}
+
+// set sets sw's characteristic in s (on) or clears it.
+func (sw TerminalSwitch) set(s *corevms.TerminalSettings, on bool) {
+	bits := &s.Characteristics
+	if strings.HasPrefix(sw.Bit, "TT2$") {
+		bits = &s.Extended
+	}
+
+	if on != sw.Inverted {
+		*bits |= vmsdef.Symbols[sw.Bit]
+	} else {
+		*bits &^= vmsdef.Symbols[sw.Bit]
+	}
+}
+
+// vt100Series are the terminal types /DEVICE_TYPE gives the VT100's
+// default characteristics: the DCL Dictionary lists them for "the VT100-,
+// VT102-, and VT125-series terminals" (SET TERMINAL's /DEVICE_TYPE). For
+// the other types /DEVICE_TYPE sets the type alone (unconfirmed;
+// DEVIATIONS.md).
+var vt100Series = map[string]bool{
+	"VT100": true, "VT101": true, "VT102": true, "VT105": true, "VT125": true, "VT131": true, "VT132": true,
+}
+
+// vt100Defaults are the VT100 series' default characteristics, as SET
+// TERMINAL's qualifiers: the DCL Dictionary's list (with its /PAGE=24 and
+// /WIDTH=80; its speed, fill, parity, /AUTOBAUD, and /FULLDUP aren't
+// qualifiers govax's SET TERMINAL takes), and DEC_CRT on, DEC_CRT2 and
+// EDIT_MODE off, as VMS 7.1 showed them after SET
+// TERMINAL/DEVICE_TYPE=VT100 (the opr150 probe's T01, tt143's H02).
+var vt100Defaults = map[string]bool{
+	"ADVANCED_VIDEO": true, "ALTYPEAHD": false, "ANSI_CRT": true, "BLOCK_MODE": false,
+	"BRDCSTMBX": false, "BROADCAST": true, "DEC_CRT": true, "DEC_CRT2": false,
+	"DMA": false, "ECHO": true, "EDIT_MODE": false, "EIGHT_BIT": false,
+	"ESCAPE": false, "FORM": false, "HOSTSYNC": false, "LOWERCASE": true,
+	"PASTHRU": false, "READSYNC": false, "TAB": true, "TTSYNC": true,
+	"TYPE_AHEAD": true, "WRAP": true,
 }
 
 // notSet is SET's NOTSET message for device, with status's on the line

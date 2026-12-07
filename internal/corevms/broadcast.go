@@ -144,12 +144,13 @@ func (sys *System) breakThrough(t *Terminal, text []byte, class uint32, refresh 
 
 // notice writes text, which ends its own line ("...\r\n"), to t as a
 // broadcast of class from the system itself: a batch job's or a
-// subprocess's end, Ctrl/T's line. Unlike breakThrough's, it starts on a
-// row of its own even when no line is being typed: after a new line if
-// the cursor is mid-row, after a carriage return if not, as VMS 7.1's
-// notices did (the opr150 probe's N01 and C02, tt143's G02); a line being
-// typed is written again after it. It reports whether t took it. A
-// terminal that isn't driven gets text as it is.
+// subprocess's end, Ctrl/T's line, OPCOM's messages, REPLY's message and
+// its notice to the sender. Unlike breakThrough's, it starts on a row of
+// its own even when no line is being typed: after a new line if the
+// cursor is mid-row, after a carriage return if not, as VMS 7.1's
+// broadcasts did (the opr150 probe's N01, C02, S00, B09, and B14, tt143's
+// G02); a line being typed is written again after it. It reports whether
+// t took it. A terminal that isn't driven gets text as it is.
 func (sys *System) notice(t *Terminal, text string, class uint32) bool {
 	if t.refusesBroadcast(sys, class) {
 		return false

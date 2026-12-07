@@ -38,7 +38,10 @@ import (
 //	Message from user SYSTEM on SIMVAX
 //	_SIMVAX$OPA0:, o05 a message for the operator
 //
-// with a BEL before the banner. A system with no console terminal (a
+// with a BEL before the banner, on a row of its own, and a blank line
+// after the last line (VMS 7.1 ended that line with a bare LF, then the
+// broadcast's CR LF; govax's CR LF, CR LF looks the same). A system with
+// no console terminal (a
 // headless one) gives the console's messages to System.ConsoleLog
 // instead, its standard output.
 //
@@ -245,13 +248,13 @@ func (env *Environment) opcomSend(classes uint32, also *Terminal, lines ...strin
 	sys := env.System
 	opr := sys.Operator
 	banner := env.opcomBanner()
-	text := []byte("\n\a" + banner + "\n" + strings.Join(lines, "\n") + "\n")
+	text := "\a" + banner + "\n" + strings.Join(lines, "\n") + "\n\n"
 	sent := map[*Terminal]bool{}
 
 	send := func(t *Terminal) {
 		if t != nil && !sent[t] {
 			sent[t] = true
-			sys.breakThrough(t, text, BroadcastOPCOM, true)
+			sys.notice(t, text, BroadcastOPCOM)
 		}
 	}
 

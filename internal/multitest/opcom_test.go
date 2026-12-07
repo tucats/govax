@@ -179,7 +179,7 @@ func TestRequestReply(t *testing.T) {
 	for _, want := range []string{
 		"\n%OPCOM-S-OPRNOTIF, operator has been notified, waiting... ",
 		"\n%OPCOM-S-OPREPLY, \nwait a moment\n",
-		", request 1 is pending by operator " + carolDev + "\n%OPCOM-S-OPRNOTIF, ",
+		", request 1 is pending by operator " + carolDev + "\n\n%OPCOM-S-OPRNOTIF, ",
 		"\n%OPCOM-S-OPREPLY, \ndone\n",
 		", request 1 was completed by operator " + carolDev + "\n",
 		"\nafter\n",

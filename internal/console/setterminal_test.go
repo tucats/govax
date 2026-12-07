@@ -53,7 +53,12 @@ func TestSetTerminal(t *testing.T) {
 		{"SET TERMINAL/ANSI_CRT", "TT_ANSICRT", "TRUE"},
 		{"SET TERMINAL/NOANSI_CRT TT:", "TT_ANSICRT", "FALSE"},
 		{"SET TERMINAL/DEVICE_TYPE=VT52", "DEVTYPE", "64"},
+		{"SET TERMINAL/DEVICE_TYPE=VT52", "TT_PAGE", "48"},
 		{"SET TERMINAL/DEVICE_TYPE=VT100/PERMANENT", "DEVTYPE", "96"},
+		// A VT100 gets the VT100's default characteristics, 24 lines
+		// among them, as VMS 7.1's SET TERMINAL gave them.
+		{"SET TERMINAL/DEVICE_TYPE=VT100/PERMANENT", "TT_PAGE", "24"},
+		{"SET TERMINAL/DEVICE_TYPE=VT100/PAGE=48", "TT_PAGE", "48"},
 		{"SET TERMINAL/WIDTH=80 SYS$COMMAND", "DEVBUFSIZ", "80"},
 	}
 
@@ -67,7 +72,7 @@ func TestSetTerminal(t *testing.T) {
 		}
 	}
 
-	// The page length and width survived the other changes.
+	// The page length survived the changes after the last /DEVICE_TYPE.
 	if got := dvi("TT_PAGE"); got != "48" {
 		t.Errorf("TT_PAGE %s, want 48", got)
 	}

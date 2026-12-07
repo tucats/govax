@@ -83,7 +83,8 @@ func TestReply(t *testing.T) {
 		t.Errorf("BOB's terminal, the urgent message:\n%q", bs)
 	}
 
-	if raw := b.RawOutput(); !strings.Contains(raw, "for bob\r\n$ WRITE SYS$OUTPUT \"half") {
+	// A blank row after the message, as VMS 7.1's (the opr150 probe's B09).
+	if raw := b.RawOutput(); !strings.Contains(raw, "for bob\r\n\r\n$ WRITE SYS$OUTPUT \"half") {
 		t.Errorf("BOB's half-typed line wasn't written again after the message:\n%q", raw)
 	}
 

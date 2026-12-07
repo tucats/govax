@@ -2894,8 +2894,21 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **REPLY's exclusive qualifiers** (/ALL, /USERNAME, /TERMINAL together) are govax's
     `%DCL-E-BADQUALIFIERCOMBO`, the grammar's usual refusal, where VMS's DCL gives
     `%DCL-W-CONFLICT`.
-  - **OPCOM's messages end differently**: VMS 7.1 ended each message's last line with a bare
-    LF before the broadcast's CR LF; govax ends it with CR LF, as every line.
+  - **OPCOM's messages, REPLY's, and OPCOM's answers to a requester end with a blank row**,
+    as VMS 7.1's did: VMS ended the last line with a bare LF, then the broadcast's (or the
+    record's) CR LF; govax ends it with CR LF twice, which looks the same. Each broadcast
+    starts on a row of its own (a carriage return at the start of a row, a new line
+    mid-row), as VMS 7.1's did.
+  - **SET TERMINAL sends the terminal nothing**: VMS 7.1's sent ESC > (the keypad's numeric
+    mode) after every SET TERMINAL at the VT100 console (the probe's B08 and C06). Open.
+  - **A line's end**: VMS's DCL writes a line as LF, the text, CR, so a line's LF goes out
+    with whatever follows it; govax ends each line with CR LF. Where what follows starts a
+    row of its own, govax shows a blank row VMS doesn't: Ctrl/C's echo after REQUEST's
+    OPRNOTIF line (the probe's O10). Open.
+  - **A write held while a line is typed**: a subprocess's WRITE to the terminal its parent
+    is typing a line at waits until the line is done, and then until the subprocess runs
+    again, after the parent's own output for the line; VMS's write, queued in the terminal
+    driver, went out as the read ended, before the parent's (tt143's G01). Open.
   - **"Operator ... has been enabled"** comes before the status message when a terminal that
     was no operator's becomes one, and **"... has been disabled"** alone when it stops being
     one (VMS 7.1's words at boot, the manual's REPLY/DISABLE; unconfirmed for REPLY/ENABLE
@@ -2943,9 +2956,15 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     session ending returns it to its permanent set too (unconfirmed). The permanent set lasts
     until govax stops.
   - **SHOW TERMINAL** shows 9600 for every speed (the simh console's 300 is the hardware's), no
-    fill, no parity. The console's characteristics are govax's driven VT100's (Hostsync,
-    Eightbit, Edit_mode, and DEC_CRT2 on, where the simh console had them off), and its
-    permanent set the same VT100 where the simh console's was an LA36. An owner process not
+    fill, no parity. A driven terminal's characteristics at login are govax's VT100's
+    (Hostsync, Eightbit, Edit_mode, and DEC_CRT2 on), until SET TERMINAL/DEVICE_TYPE=VT100
+    gives it the VT100's defaults, as the simh console's were; the console's permanent set is
+    a VT100 where the simh console's was an LA36.
+  - **SET TERMINAL/DEVICE_TYPE** gives a type of the VT100 series (VT100, VT101, VT102, VT105,
+    VT125, VT131, VT132) the DCL Dictionary's default characteristics for it, 80 columns and
+    24 lines among them, with DEC_CRT on and DEC_CRT2 and Edit_mode off (VMS 7.1's after
+    /DEVICE_TYPE=VT100); qualifiers given with it change them. Any other type sets the type
+    alone (unconfirmed: the manual lists no other type's defaults). An owner process not
     named for its user is followed by a line `Username: name` (the DCL Dictionary's example;
     its layout unconfirmed). Another user's terminal is the owner's username differing from
     the caller's. The off names Passall, Uppercase, Halfdup, and the on names Insert editing
@@ -2959,9 +2978,6 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     session's terminal; in single-user govax it does nothing (the host reads the keys).
     A subprocess's SET NOCONTROL=T stays with the terminal until control returns to its
     parent, whose own setting is then the terminal's (unconfirmed).
-  - **`W` is ABVERB** in govax (WAIT, WRITE, ...), where VMS 7.1 took it for WRITE (the
-    opr150 probe's C01 and its `W F$GETSYI` lines): DCL's abbreviation of a verb to fewer
-    than four letters by the table's order, which govax's grammar doesn't have. Open.
   - **The notices**: SUBMIT/NOTIFY's and SPAWN/NOTIFY's are broadcasts of class QUEUE and
     DCL, the shutdown notice of class SHUTDOWN. A notice at a terminal where nothing is being
     typed starts on a row of its own, with a carriage return at the start of a row (VMS 7.1's

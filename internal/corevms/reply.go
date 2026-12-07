@@ -96,7 +96,7 @@ func (env *Environment) Reply(r ReplyRequest) error {
 		sent := 0
 
 		for _, tg := range targets {
-			if tg.t == nil || sys.breakThrough(tg.t, []byte("\n"+text+"\n"), class, true) {
+			if tg.t == nil || sys.notice(tg.t, "\n"+text+"\n\n", class) {
 				sent++
 			}
 		}
@@ -159,7 +159,7 @@ func (env *Environment) Reply(r ReplyRequest) error {
 
 	if r.Notify && env.terminal != nil {
 		for _, notice := range notices {
-			sys.breakThrough(env.terminal, []byte("\n"+notice+"\n"), BroadcastGeneral, true)
+			sys.notice(env.terminal, notice+"\n", BroadcastGeneral)
 		}
 	}
 

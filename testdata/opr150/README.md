@@ -182,6 +182,16 @@ qualifier (H02); this probe doesn't repeat them.
 
 ## The oracle test
 
-Subtask 10 of the phase replays the log on driven virtual lines
-(`internal/multitest`), as `internal/corevms/probe143_test.go` replays
-Phase 143's, and lists each difference with its reason.
+`internal/multitest/opr150oracle_test.go`'s TestOpr150Oracle (the
+phase's subtask 10) types `opr150.script` at a multiuser govax's
+console, as the driver typed it, SYSTEM there with the procedures and
+SPIN built in its home, SYS$BATCH started. What govax sends from each
+SEND to the next is held to what VMS sent, once both are brought to one
+convention (no NULs or carriage returns, GOVAX for SIMVAX, the times,
+Ctrl/T's counts, the batch jobs' accounting, and the STATUS lines
+masked). `oracleDifferences` lists each piece that still differs, with
+its reason; B12's job log is held to the one TYPEd by hand after the
+run. The same test replays tt143's E01, G01, G02, and H02.
+
+To see govax's bytes, set `OPR150_LOG` to a file name when running the
+test.

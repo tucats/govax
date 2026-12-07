@@ -48,8 +48,8 @@ func TestSndopr_request(t *testing.T) {
 	// A message: no reply wanted.
 	wantR0(t, callLNM(t, env, serviceSysSndopr, a.desc(opcBuf(opcRqRqst, 1, 7, "Hello, operator"))), ssNormal)
 
-	if s := out.String(); !strings.HasPrefix(s, "\n\a%%%%%%%%%%%  OPCOM  ") ||
-		!strings.HasSuffix(s, "\nMessage from user SYSTEM on GOVAX\nHello, operator\n") {
+	if s := out.String(); !strings.HasPrefix(s, "\a%%%%%%%%%%%  OPCOM  ") ||
+		!strings.HasSuffix(s, "\nMessage from user SYSTEM on GOVAX\nHello, operator\n\n") {
 		t.Errorf("message output %q", s)
 	}
 

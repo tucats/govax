@@ -1428,8 +1428,13 @@
       /DEVICE_TYPE=type
 
    The terminal type, by its name in $TTDEF without TT$_: VT52, VT100,
-   VT200_SERIES, LA120, and the rest.  Only the type is set; the
-   characteristics that go with it on VMS are left as they are.
+   VT200_SERIES, LA120, and the rest.  A type of the VT100 series
+   (VT100, VT101, VT102, VT105, VT125, VT131, VT132) also gets the
+   VT100's characteristics: 80 columns, 24 lines, ANSI_CRT,
+   ADVANCED_VIDEO, DEC_CRT, BROADCAST, ECHO, LOWERCASE, TAB, TTSYNC,
+   TYPE_AHEAD, and WRAP on, and DEC_CRT2, EDIT_MODE, EIGHT_BIT,
+   HOSTSYNC, and the rest off.  Qualifiers given with /DEVICE_TYPE
+   change them.  For any other type only the type is set.
 
 /DISCONNECT
 

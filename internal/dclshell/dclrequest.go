@@ -78,8 +78,10 @@ func (c *Interpreter) requestCommand(r *dcl.Result) error {
 				continue
 			}
 
+			// The failure has no message: its status carries
+			// STS$M_INHIB_MSG, and DCL shows nothing.
 			if a.Status&1 == 0 {
-				return vmserrors.ConditionError{Status: a.Status}
+				return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: a.Status | stsInhibitMsg})
 			}
 
 			c.SetCommandStatus(a.Status, nil)

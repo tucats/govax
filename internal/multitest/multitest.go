@@ -289,6 +289,9 @@ type step struct {
 	// when, with press, is the step's condition: it is typed, the session
 	// busy or not, once when reports true (TypeWhen).
 	when func() bool
+
+	// keysOf, when set, gives the keys as they are typed (KeysWhen).
+	keysOf func() string
 }
 
 // pressAfter is how many instructions the machine runs, after a press
@@ -377,6 +380,15 @@ func (l *Line) TypeWhen(when func() bool, keys string) {
 	l.script = append(l.script, step{keys: keys, press: true, when: when})
 }
 
+// KeysWhen is TypeWhen for keys typed as they are, with no Return after
+// them: part of a line, or a control key. keys is asked for them once when
+// has reported true, so that they may depend on what the session has
+// written (a request's number, say). A replay of a probe's script types
+// each of its SENDs this way.
+func (l *Line) KeysWhen(when func() bool, keys func() string) {
+	l.script = append(l.script, step{press: true, when: when, keysOf: keys})
+}
+
 // HangUpWhen adds a hang-up of l's line to its script, made once when
 // reports true, as TypeWhen types: in the middle of a long command.
 func (l *Line) HangUpWhen(when func() bool) {
@@ -453,6 +465,10 @@ func (l *Line) typeNext() {
 	}
 
 	keys := next.keys
+	if next.keysOf != nil {
+		keys = next.keysOf()
+	}
+
 	if n := len(keys); !next.press && (n == 0 || keys[n-1] >= ' ') {
 		keys += "\r"
 	}

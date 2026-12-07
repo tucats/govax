@@ -145,7 +145,8 @@ echo is the terminal driver's own; `TestProbe143_qio` makes each of
 TTQIO's reads and compares its `#R`, `#T`, and `#X` lines too. Cases
 whose bytes are DCL's own work (the re-prompt after an escape sequence,
 RECALL's prompts, Ctrl/T, a TYPE, a subprocess) wait for DCL on a driven
-terminal.
+terminal; Phase 150's oracle (`internal/multitest/opr150oracle_test.go`)
+replays E01, G01, G02, and H02 at a multiuser govax's console.
 
 The log holds two runs, both on OpenVMS V7.1: the first, all cases until
 it stopped at R06 (TTQIO V1.0, before the leftover drain); the second,
