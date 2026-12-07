@@ -392,6 +392,10 @@ func (l *Line) Transcript() string {
 	return strings.ReplaceAll(l.line.Output(), "\r", "")
 }
 
+// RawOutput is everything l's terminal has written so far, as it was
+// written, carriage returns and all.
+func (l *Line) RawOutput() string { return l.line.Output() }
+
 // Feed types keys at l at once, whatever its terminal is doing.
 func (l *Line) Feed(keys string) { l.line.Feed(keys) }
 

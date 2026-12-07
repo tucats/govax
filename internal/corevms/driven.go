@@ -221,6 +221,11 @@ type drivenState struct {
 	held         []heldWrite
 	cursor       cursorState
 
+	// onMessage says the cursor is at the start of a console message's
+	// last row (consolemsg.go): the next output that doesn't start with a
+	// line feed gets one first, rather than writing over the message.
+	onMessage bool
+
 	// chars are the terminal's characteristics, as refreshChars last read
 	// them from its device record; lineColumns and lineRows the size its
 	// line reported then (termchars.go).

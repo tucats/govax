@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"bytes"
 	"slices"
 
 	"github.com/tucats/govax/internal/sched"
@@ -256,6 +257,16 @@ func (d *drivenState) outFormat(raw bool) outFormat {
 func (d *drivenState) queue(data []byte, echo bool) {
 	if len(data) == 0 || d.hung {
 		return
+	}
+
+	// The cursor is at the start of a console message's row: output that
+	// would write over it moves down a row first (consolemsg.go).
+	if d.onMessage {
+		d.onMessage = false
+
+		if !bytes.HasPrefix(data, []byte("\n")) && !bytes.HasPrefix(data, []byte("\r\n")) {
+			data = append([]byte("\n"), data...)
+		}
 	}
 
 	d.pending = append(d.pending, outChunk{data: data, echo: echo})

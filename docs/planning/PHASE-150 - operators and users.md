@@ -39,6 +39,16 @@ a status line, and batch jobs' `/NOTIFY` reaches the user's terminal.
 - **SHOW USERS** exists from Phase 144, without `/FULL`. *(Resolved in Phase 144: SHOW USERS has `/FULL`, held to VMS 7.1's output.)*
 - **OPCOM's terminal** follows the console's name (Phase 141).
 - **The line editor** (Phase 143) can redisplay the line being typed.
+- **SET DEBUG's trace reaches `OPA0:` through its driver** (fixed
+  2026-12-06, before this phase began: the raw host terminal showed its
+  lines with no carriage return, written over a program's output).
+  `System.ConsoleMessages` and `drivenState.message`
+  (`corevms/consolemsg.go`) put a message on a row of its own, ahead of
+  whatever holds the output, and redisplay a line being typed below it;
+  `drivenState.onMessage` keeps the next write from writing over it.
+  `$BRKTHRU` and OPCOM's messages still go through `writeConsole`, an
+  ordinary (forced) write to the writer's own terminal, held while a line
+  is being typed; subtasks 2 and 4 may build on this path.
 - **Ctrl/T** acts at once and calls a hook (Phase 143), with no status
   line yet.
 

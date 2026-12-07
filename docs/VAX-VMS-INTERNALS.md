@@ -3576,6 +3576,23 @@ the name that `TT` translates to, so the record is `OPA0` here, and the
 record stays when the session ends. The machine's clock is always the
 host's.
 
+**SET DEBUG's trace goes through the console's driver**
+(`System.ConsoleMessages`, `corevms/consolemsg.go`). With the host's
+output processing off, a trace line written straight to the host
+terminal would end in a line feed with no carriage return. It would also
+be written over a program's output, because a program's terminal write
+("line feed, text, carriage return") leaves the cursor at the start of
+the row its text is on. So once the operator's session starts, the CPU's
+debug writer hands each complete line to OPA0's driver. The driver puts
+the line on a new row unless the cursor is at the start of an empty one,
+ends it with a carriage return and a line feed (a carriage return alone
+after the last line), and shows a line being typed again below it. Until
+something else is written, the driver remembers that the cursor is on
+the message's row, and output that does not start with a line feed of
+its own gets one first. So the next line is written below the message,
+whether it is a program's write or DCL's ("text, carriage return, line
+feed"), with no blank row between.
+
 **Commands that work the machine are refused.** ASM,
 INITIALIZE/MEMORY, INITIALIZE/VAX, and SET QUANTUM would run the machine
 from one session's goroutine, which stops everyone else, or make the

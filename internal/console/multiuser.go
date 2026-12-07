@@ -53,7 +53,9 @@ func (c *Console) BecomeJobController() error {
 // directory, for SYSTEM; else SYSTEM's own home when it is there, else
 // the default volume's directory, else none), and its process created
 // by the job controller (corevms's StartConsoleSession). Nothing runs
-// until the system loop does.
+// until the system loop does. SET DEBUG's trace then goes to the
+// console through its terminal's driver (corevms's ConsoleMessages), on
+// rows of its own, as the raw host terminal needs.
 func (c *Console) StartConsoleSession(line corevms.Line, username, systemHome string) (*corevms.Environment, error) {
 	if c.RTL == nil {
 		return nil, fmt.Errorf("there is no system to log in to")
@@ -85,5 +87,12 @@ func (c *Console) StartConsoleSession(line corevms.Line, username, systemHome st
 		home = &corevms.InteractiveLogin{LGICMD: l.Record.LGICMD, Device: device, Directory: directory}
 	}
 
-	return sys.StartConsoleSession(line, l, home)
+	env, err := sys.StartConsoleSession(line, l, home)
+	if err != nil {
+		return nil, err
+	}
+
+	c.CPU.SetDebugWriter(sys.ConsoleMessages(c.CPU.DebugWriter()))
+
+	return env, nil
 }
