@@ -362,7 +362,7 @@ host is doing.
    the read through section 3's multiuser reference; VAX-VMS-INTERNALS.md;
    HELP; README.md, which explains the single-user and multiuser modes.
    (done 2026-12-07)
-10. **DEVIATIONS.md** and the follow-up list.
+10. **DEVIATIONS.md** and the follow-up list. (done 2026-12-07)
 11. **PLAN.md's section on the program**, finished.
 
 Subtasks 5 and 6 depend on the author's run of the probe; the others
@@ -477,6 +477,65 @@ it.
 
 - The items in Phase 141's "Future work", unless subtask 8 plans one.
 
+## The program's follow-up list
+
+Each phase's "Where things stand" (141, 143 to 150), and what this phase
+and Phases 152 and 153 left, gathered in one place (Requirement 7).
+Items that a later phase did are marked where they were written. The
+rules that only a probe can settle are DEVIATIONS.md's, its Phase 151
+entry listing those that need several logins.
+
+**Fidelity, for a later phase**
+
+- DCL's OPEN of a mailbox (`%SYSTEM-F-DEVNOTMOUNT`); VMS's DCL opens one
+  as a record device (151).
+- `%DCL-W-CONFLICT` where govax says `BADQUALIFIERCOMBO`: MOUNT's two
+  kinds at once (148, M05) and REPLY's /ALL, /USERNAME, and /TERMINAL
+  together (150). The grammar can say CONFLICT since step 6e
+  (`disallow ... /conflict`, used by REPLY/URGENT/SHUTDOWN); the rest of
+  the grammar's DISALLOWs could use it where VMS's CLD does.
+- SET VOLUME is missing (148).
+- A DISK$ name's equivalence is `_DUA2:`, VMS's `SIMVAX$DUA2:` (148).
+- SET TERMINAL's ESC >, a line's end (CR LF after where VMS writes LF
+  before), and a subprocess's write held while its parent's line is
+  typed (tt143's G01) (150).
+- The debugger's terminal modes (ESC =, ESC ) 0), DIRECTORY/FULL laid out
+  for a narrow terminal, and the order of an expression's checks (151,
+  the oracle's differences).
+- The operator log begun at the first message, not at boot (150).
+
+**Robustness and speed**
+
+- LIBRARY takes no claim on the library it rewrites, so another user's
+  LIBRARY in between is lost (146).
+- ods2 extends a file a block at a time, and reads a whole directory for
+  each lookup (146).
+- A forced exit leaves volumes' bitmaps unwritten, and govax can't
+  repair such a volume; `tools/odscheck` finds the damage, and is to
+  seed an ANALYZE/DISK_STRUCTURE/REPAIR phase (147).
+- A process debugger's GO runs about 2.6 million instructions a second,
+  against the machine debugger's 17 million (149).
+- The output queue's water marks, never measured on a slow line (143).
+- The gopackages bug (an option action's error dropped before the
+  default verb), worked around in `cmd/govax/grammar.go`; its fix needs
+  a tagged gopackages release (145).
+
+**Untested paths** (149): SYS$INPUT a mailbox in the debugger; SYSDEBUG's
+GO, STEP, and CALL in a multiuser system; DEBUG after LIB$PAUSE; DEBUG at
+the Ctrl/Y level of a procedure. And one display slip: EXAMINE names a
+label from the data psect before it.
+
+**Future work** (Phase 141's list, not planned): TELNET; an editor in Go;
+EDIT through a pseudo-terminal on Windows; disconnected terminals;
+public-key logins; MAIL and PHONE; the single-user console's DCL as a
+session (Phase 152's D.2). Phase 153's out-of-scope items (generated and
+secondary passwords, access times, `$GETUAI` and `$SETUAI`,
+`/NEW_PASSWORD`) and its password dictionary are its own doc's.
+
+**The author's hands-on checks** ("Hands-on checks by the author",
+above): the milestone by hand over SSH, the walkthrough from a fresh
+install, SET PASSWORD at a real client, and Phase 150's five.
+
 ## Where things stand
 
 Subtasks 1 to 8 are done (2026-12-07): the probe's fixes, its oracle
@@ -484,9 +543,9 @@ Subtasks 1 to 8 are done (2026-12-07): the probe's fixes, its oracle
 load measurements (`TestLoad`, PERFORMANCE.md's study). Subtask 8 is
 done: the author's decision is planned as Phases 152 (one footing) and
 153 (password expiration), both reviewed by the author the same day.
-Phases 152 and 153 are done (2026-12-07). Subtask 9, the documents, is
-done; subtasks 10 (DEVIATIONS.md and the follow-up list) and 11
-(PLAN.md) remain. The administrator's walkthrough waits for the
+Phases 152 and 153 are done (2026-12-07). Subtasks 9 (the documents)
+and 10 (DEVIATIONS.md and the follow-up list) are done; subtask 11
+(PLAN.md) remains. The administrator's walkthrough waits for the
 author's hands-on check from a fresh install ("Hands-on checks by the
 author").
 
@@ -844,3 +903,16 @@ author").
     --user`). With a password given, it now adds that the user can also
     log in with an SSH client to a multiuser system
     (`TestAddUser`).
+- 2026-12-07: subtask 10, DEVIATIONS.md and the follow-up list. Each of
+  the program's entries (Phases 141 and 143 to 151) now ends with what
+  it keeps and why: govax's own design (the job controller in Go, SSH,
+  commands in Go), an oracle difference left open, or a rule that needs
+  several logins. Those rules, from the manuals' examples or govax's
+  reading of them, are gathered in one list in the Phase 151 entry,
+  by subject, for a probe round on a VMS that permits a second login,
+  with the few that one console could still settle. Two items were
+  stale: Phase 147's "no security alarms" (Phase 150 added them) and
+  Phase 149's console data lines, which Phase 152 left as they were
+  (kept, with the reason). "The program's follow-up list", above,
+  gathers each phase's "Where things stand"; the items later phases did
+  are marked where they were written (Phases 141, 148, 149, 150).

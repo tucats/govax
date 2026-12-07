@@ -2489,7 +2489,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       READ of an idle unit is at its end at once, where VMS's would wait for a line
       nobody types (an image's `$GET` does wait); a terminal as `$RENAME`'s new name
       stays RMS$_IOP.)*
-- **Status**: open.
+- **Status**: open. Both rules were settled by Phase 151's probe; what each left (an aborted
+  read, SS$_DEVALLOC, an idle unit's READ) is kept as govax's choice until a probe with a
+  second login reaches another's terminal (the Phase 151 entry's list).
 
 ### [Phase 143] The terminal driver's line editing (the multiuser program)
 
@@ -2689,7 +2691,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     In `/FULL`, a username over 8 characters or a process name over 13 keeps one space
     after it. `/INTERACTIVE` counts only the subprocesses of interactive jobs. The
     probe ran with one user, so it confirmed none of these.
-- **Status**: open.
+- **Status**: open. Kept as govax's choices: each rule needs several users logged in at
+  once, which the author's VAX doesn't permit. They are in the Phase 151 entry's list for a
+  probe round on a VMS that does.
 
 ### [Phase 145] The system loop and shutdown (the multiuser program)
 
@@ -2724,7 +2728,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     image, an image linked /DEBUG among them.)*
   - **The capacity check** counts a session as a new process's S0 pages and one more for
     its CLI, and refuses to start when the users and the console don't fit.
-- **Status**: open.
+- **Status**: open. Kept: govax's own design, not VMS's (JOB_CONTROL in Go, a shutdown in
+  place of SHUTDOWN.COM's), which no probe would change.
 
 ### [Phase 146] Commands in Go in a multiuser system
 
@@ -2756,7 +2761,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **A session's base priority** is its account's, set when the job controller logs it
     in. VMS's LOGINOUT sets it with `$SETPRI` from the UAF; the exact moment, and whether
     the creation's boost applies, weren't probed.
-- **Status**: open.
+- **Status**: open. Kept: what follows from govax's commands being Go code rather than
+  images; a session's base priority is in the Phase 151 entry's list.
 
 ### [Phase 147] SSH logins (the multiuser program)
 
@@ -2773,7 +2779,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     counts failures for unknown usernames only for alarms; govax counts them per address
     toward evasion as well, and their evasion refuses the whole address. LGI_BRK_TERM,
     LGI_BRK_DISUSER, security alarms, and SHOW INTRUSION are not provided; the database is
-    lost at shutdown.
+    lost at shutdown. *(Security alarms resolved in Phase 150: the start of an evasion, and
+    each login it refuses, is a SECURITY alarm from AUDIT$SERVER at the operator terminals.
+    The rest stay govax's choices.)*
   - **The account checks.** An account with no password, and one with AUTOLOGIN, may not
     log in over SSH (AUTOLOGIN from AUTHORIZE's description of the flag, unconfirmed by a
     run). PWD_EXPIRED is not enforced. *(Resolved in Phase 153: an expired account and
@@ -2792,7 +2800,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **No disk quotas** (the phase's security review). VMS limits each user's blocks on a
     volume with quota files (DISKQUOTA); govax has none, so any user may fill a volume
     others write to.
-- **Status**: open.
+- **Status**: open. Kept: SSH is govax's own way in, with no VMS rule to probe;
+  LGI_HID_TIM's default and the counting of unknown usernames are in the Phase 151 entry's
+  list.
 
 ### [Phase 148] Volumes among users (the multiuser program)
 
@@ -2880,7 +2890,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     *(Resolved in Phase 151, from the probe's V03 and V04: VMS V7.1's COPY NL: made that
     file; COPY/LOG to NL: names the output as given and counts records, `copied to NL:
     (12 records)`, as govax's does since step 6f; NEWFILES follows a wildcard's.)*
-- **Status**: open.
+- **Status**: open. The probe settled most of it. Kept: the BADQUALIFIERCOMBO and DISK$ name
+  differences (the follow-up list in Phase 151's doc), SET VOLUME (missing), and the rules
+  that need a second job, in the Phase 151 entry's list.
 
 ### [Phase 149] The debugger in any process (the multiuser program)
 
@@ -2912,8 +2924,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     probe, D01: in a procedure at a terminal VMS V7.1's debugger read the terminal, not
     the data lines, which DCL then skipped with SKPDAT; a session's debugger does so since
     step 6d. A batch job's file, and the single-user console's procedures, which still
-    give the machine debugger their data lines, stay unconfirmed: the latter is for
-    subtask 8, one footing for both modes.)*
+    give the machine debugger their data lines, stay unconfirmed. Phase 152, one footing,
+    moved the console's terminal onto the driver and left its procedures' debugger as it
+    was, since the console suite's debugger tests are built on it: kept, until the
+    console's DCL becomes a session (future work).)*
   - **Ctrl/C in a process's debugger** says `%VAX-I-ATTENTION, execution interrupted at PC
     = ...`, the machine debugger's message (unconfirmed what VMS's says). *(Resolved in
     Phase 151, step 6d: as VMS V7.1's did in the probe's D02, the terminal echoes no
@@ -2923,7 +2937,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **CALL's "value returned" message** is missing in every session. *(Resolved in Phase
     151, step 6d: `value returned is 0000000C`, R0 in hex, as the probe's D03; the
     single-user console's CALL with no image says it too.)*
-- **Status**: open.
+- **Status**: open. Kept: SYSDEBUG and govax's debugger messages, govax's own; the rest (a
+  batch job's DBG> echo, $STATUS after Ctrl/Y, Ctrl/Y during GO) for a probe, in the Phase
+  151 entry's list.
 
 ### [Phase 150] Operators and users (the multiuser program)
 
@@ -3076,7 +3092,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     CLI$M_NOTIFY without CLI$M_NOWAIT (unconfirmed); DCL refuses it, as VMS 7.1 did. The
     shutdown notice keeps its text and form (a line of its own, no bells). In single-user
     govax the notices go to the console as before, SPAWN/NOTIFY's with its bells.
-- **Status**: open.
+- **Status**: open. Two probes settled what one console could. Kept: the oracle differences
+  marked Open above, and the rules that need a second login, in the Phase 151 entry's list.
 
 ### [Phase 151] The multiuser close-out
 
@@ -3149,7 +3166,41 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     unconfirmed: READERR's severity and condition value; IVADDR as the reason; and whether
     VMS's BACKUP reads BADBLK.SYS's blocks at all, or saves only the reserved files' headers.
     A probe would save `[000000...]` of such a volume on the simh VAX. Open.
-- **Status**: open.
+  - **For a probe round with several logins.** The author's VAX permits one login, so the
+    program's probes (tt143, usr144, vol148, opr150, mu151) ran at one console, with batch
+    jobs as a second job. These rules, from the manuals' examples or govax's reading of
+    them, need two users logged in at once, and are listed together so that a later round
+    on a VMS that allows it can check them all (each phase's entry above has the detail):
+    - *Logins* (Phase 144): whether a refused login still notes the last-login time;
+      what MAXJOBS and MAXACCTJOBS count; SHOW USERS's order and columns with several
+      users; a unit free at once after a logout. (Phase 150) The interactive limit's
+      exemption, by authorized or default OPER.
+    - *Priorities* (Phase 146): when a session's base priority is set, and whether the
+      creation's boost applies. (Phase 151's T10 recorded one login's.)
+    - *Break-ins* (Phase 147): LGI_HID_TIM's default; failures for unknown usernames
+      counted toward evasion by address.
+    - *Terminals* (Phase 141): another's terminal opened or allocated (SS$_DEVALLOC); a
+      read waiting at an idle unit when a login takes it. (Phase 150) A subprocess's
+      SET NOCONTROL=T; a notice while a program's output is mid-row.
+    - *Volumes* (Phase 148): a system or group volume's DISMOUNT by a job without
+      SYSNAM or GRPNAM; `/ABORT` of a group or shared volume; a job leaving a shared
+      volume with its own files open; a join of a system or group volume defining no
+      DISK$ name.
+    - *The operator* (Phase 150): `$BRKTHRU`'s counts for a disabled class and for idle
+      units; REPLY's notice for several terminals, and /USERNAME with several names;
+      REPLY from a process with no terminal; OPCOM's answers to one terminal alone;
+      "has been enabled" before the status message; REPLY/ENABLE with no keyword
+      without SECURITY; the console's permanent set at its session's end.
+    - *The debugger* (Phase 149): DBG> commands from a batch job's file in its log;
+      Ctrl/Y during GO; `$STATUS` after Ctrl/Y and EXIT or STOP (mu151's D04 lost it to
+      the probe's STATUS mistake).
+    - *One console could still settle* (Phase 151): SET PASSWORD's read time limit and
+      the order of its syntax and "not different" checks; Ctrl/O's Output on; BACKUP of
+      the reserved files. A probe with `$STATUS` shown by `SHOW SYMBOL $STATUS`, not
+      `F$FAO("!XL", $STATUS)`, would recover the statuses mu151 lost.
+- **Status**: open. The program is done (2026-12-07). Its open items are the ones marked
+  Open above and in the program's other entries, and the list for a probe round with
+  several logins; the phase doc's "The program's follow-up list" gathers the rest.
 
 ### [Phase 153] Password expiration
 

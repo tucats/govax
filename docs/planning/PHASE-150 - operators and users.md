@@ -879,13 +879,15 @@ answered every question. What follows from it:
 - The author's hands-on checks ("Hands-on checks by the author"), with
   two added in subtask 11: SET TERMINAL/PERMANENT across logins, and
   SPAWN/NOWAIT/NOTIFY at a real terminal. None is yet reported.
+  *(Folded into Phase 151's hands-on checks.)*
 - The oracle's differences that are govax's own, open in DEVIATIONS.md:
   SET TERMINAL's ESC >, a line's end (LF before or CR LF after), and a
   subprocess's write held while its parent's line is typed (tt143's
   G01).
 - The rules marked unconfirmed in DEVIATIONS.md's Phase 150 entry, for
   a probe with two logins (Phase 151's probe round, or a VMS that allows
-  them).
+  them). *(Phase 151's probe settled what one console could; the rest
+  are in DEVIATIONS.md's Phase 151 list for several logins.)*
 
 ## Progress log
 

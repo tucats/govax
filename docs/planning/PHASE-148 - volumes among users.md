@@ -683,7 +683,10 @@ Open, for a later phase:
   govax refuses with `%DCL-W-IVKEYW`).
 - Unsettled: whether a device ALLOCATEd before a private MOUNT stays
   allocated after DISMOUNT; a plain DISMOUNT of a system or group
-  volume without the privilege, by a job with no mount of it.
+  volume without the privilege, by a job with no mount of it. *(The
+  first resolved in Phase 151, from the probe's V01: it stays
+  allocated. The second needs a second job: DEVIATIONS.md's Phase 151
+  list.)*
 
 ## Progress log
 

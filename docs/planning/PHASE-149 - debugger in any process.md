@@ -511,10 +511,13 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
 - **No echo of DBG> commands read from a file.** A procedure's data
   lines and a batch job's file give the session its commands, but the
   output doesn't show `DBG> ` and the command, as a terminal's does.
-  Unconfirmed what VMS's log shows; a probe could settle it.
+  Unconfirmed what VMS's log shows; a probe could settle it. *(Resolved
+  in Phase 151 for a procedure at a terminal: VMS's debugger reads the
+  terminal, not the data lines. A batch job's file stays open.)*
 - **Ctrl/C's message** is the machine debugger's: `%VAX-I-ATTENTION,
   execution interrupted at PC = ... in process ...`. VMS's debugger
-  says something else (unconfirmed what).
+  says something else (unconfirmed what). *(Resolved in Phase 151: it
+  says nothing, and DBG> comes back.)*
 - **A GO's speed.** Each instruction is a hand-off between the
   interpreter's goroutine and the engine's: a GO runs about 2.6 million
   instructions a second, against the machine debugger's 17 million. A
@@ -523,7 +526,8 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
 - **SYS$INPUT a mailbox.** `readDebugLine` tries the process's
   SYS$INPUT first; a read that has to wait on a mailbox isn't handled.
 - **CALL's "value returned" message** is missing in every session (the
-  oracle's `reasonCall`), the process debugger's among them.
+  oracle's `reasonCall`), the process debugger's among them. *(Resolved
+  in Phase 151.)*
 - **SYSDEBUG's runs are untested by code.** GO, STEP, and CALL in a
   multiuser SYSDEBUG (process 1 has no program, so GO and STEP need an
   address), the polls made from its run loop, and Ctrl/C at the console
