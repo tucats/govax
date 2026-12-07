@@ -1,0 +1,128 @@
+package corevms
+
+import (
+	"strings"
+	"testing"
+
+	iodev "github.com/tucats/govax/internal/io"
+)
+
+// brkthruIOSB is a $BRKTHRU I/O status block: its status, the terminals
+// sent to, the terminals timed out, and the terminals that refused it.
+func brkthruIOSB(a *arena, iosb uint32) (status, sent, timedOut, refused uint16) {
+	first, second := a.readLong(iosb), a.readLong(iosb+4)
+
+	return uint16(first), uint16(first >> 16), uint16(second), uint16(second >> 16)
+}
+
+// TestBroadcast_midLine: a broadcast that comes while a line is being
+// typed at a driven terminal goes out at once, on a row of its own, and
+// the prompt and the line are written again after it (IO$M_REFRESH), as
+// the probe's B09 showed; with BRK$M_NOREFRESH the line isn't.
+func TestBroadcast_midLine(t *testing.T) {
+	f := newOutputFixture(t)
+	iosb := f.a.alloc(8)
+
+	f.read(t, "$ ")
+	f.line.Feed(`W "half`)
+	f.line.TakeOutput()
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, f.a.desc("news"), 0, 0, iosb), ssNormal)
+
+	if got := f.line.TakeOutput(); got != "\r\nnews\r\n$ W \"half" {
+		t.Errorf("output %q, want the message on its own row and the line again", got)
+	}
+
+	if st, sent, _, refused := brkthruIOSB(f.a, iosb); st != uint16(ssNormal) || sent != 1 || refused != 0 {
+		t.Errorf("IOSB %d, sent %d, refused %d", st, sent, refused)
+	}
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, f.a.desc("quiet"), 0, 0, iosb, 0, brkNoRefresh), ssNormal)
+
+	if got := f.line.TakeOutput(); got != "\r\nquiet\r\n" {
+		t.Errorf("BRK$M_NOREFRESH: output %q, want no line again", got)
+	}
+}
+
+// TestBroadcast_refused: a terminal set NOBROADCAST refuses every
+// broadcast, and one whose class SET BROADCAST disabled refuses that
+// class; each is counted in the IOSB's fourth word and nothing is
+// written. Other classes still go out.
+func TestBroadcast_refused(t *testing.T) {
+	f := newOutputFixture(t)
+	iosb := f.a.alloc(8)
+	msg := f.a.desc("news")
+
+	if !f.env.SetBroadcastDisabled(1 << BroadcastMail) {
+		t.Fatal("the terminal's classes can't be set")
+	}
+
+	// reqid BRK$C_MAIL is refused; BRK$C_GENERAL is not.
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, 0, 0, iosb, 0, 0, BroadcastMail), ssNormal)
+
+	if _, sent, _, refused := brkthruIOSB(f.a, iosb); sent != 0 || refused != 1 {
+		t.Errorf("MAIL disabled: sent %d, refused %d", sent, refused)
+	}
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, 0, 0, iosb), ssNormal)
+
+	if _, sent, _, refused := brkthruIOSB(f.a, iosb); sent != 1 || refused != 0 {
+		t.Errorf("GENERAL: sent %d, refused %d", sent, refused)
+	}
+
+	if got := f.line.TakeOutput(); strings.Count(got, "news") != 1 {
+		t.Errorf("output %q, want one message", got)
+	}
+
+	// SET TERMINAL/NOBROADCAST: every class refused.
+	d, _ := f.env.Devices.Find("TTA0")
+	d.DevDepend |= ttNoBrdcst
+
+	if disabled, nobrd, ok := f.env.BroadcastSettings(); !ok || !nobrd || disabled != 1<<BroadcastMail {
+		t.Errorf("BroadcastSettings %#x, %v, %v", disabled, nobrd, ok)
+	}
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, 0, 0, iosb), ssNormal)
+
+	if _, sent, _, refused := brkthruIOSB(f.a, iosb); sent != 0 || refused != 1 {
+		t.Errorf("NOBROADCAST: sent %d, refused %d", sent, refused)
+	}
+
+	if got := f.line.TakeOutput(); got != "" {
+		t.Errorf("NOBROADCAST: output %q", got)
+	}
+}
+
+// TestBroadcast_targets: BRK$C_DEVICE to a terminal device with no line
+// (an idle unit) counts it as sent; BRK$C_ALLTERMS counts it as refusing,
+// as VMS 7.1 counted its idle lines; BRK$C_USERNAME reaches only the
+// user's terminals, and finding none is SS$_DEVOFFLINE in the IOSB.
+func TestBroadcast_targets(t *testing.T) {
+	f := newOutputFixture(t)
+	iosb := f.a.alloc(8)
+	msg := f.a.desc("news")
+
+	defineTestDevice(f.env, "TTA1", iodev.DeviceClassTT)
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, f.a.desc("TTA1:"), brkDevice, iosb), ssNormal)
+
+	if _, sent, _, refused := brkthruIOSB(f.a, iosb); sent != 1 || refused != 0 {
+		t.Errorf("an idle unit: sent %d, refused %d", sent, refused)
+	}
+
+	if got := f.line.TakeOutput(); got != "" {
+		t.Errorf("an idle unit's message reached TTA0: %q", got)
+	}
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, 0, brkAllTerms, iosb), ssNormal)
+
+	if _, sent, _, refused := brkthruIOSB(f.a, iosb); sent != 1 || refused != 1 {
+		t.Errorf("every terminal: sent %d, refused %d; want TTA0 sent, TTA1 refused", sent, refused)
+	}
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, f.a.desc("NOBODY"), brkUsername, iosb), ssNormal)
+
+	if st, sent, _, _ := brkthruIOSB(f.a, iosb); uint32(st) != ssDevOffline&0xFFFF || sent != 0 {
+		t.Errorf("a user not logged in: status %#x, sent %d", st, sent)
+	}
+}

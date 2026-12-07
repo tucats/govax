@@ -2855,3 +2855,26 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     = ...`, the machine debugger's message (unconfirmed what VMS's says).
   - **CALL's "value returned" message** is missing in every session.
 - **Status**: open.
+
+### [Phase 150] Operators and users (the multiuser program)
+
+- **Where**: `internal/corevms` (`broadcast.go`, `operator.go`); `internal/dclcmd`
+  (`broadcast.go`). The phase's decisions are `docs/planning/PHASE-150 - operators and
+  users.md`; its probe is `testdata/opr150`.
+- **What**: broadcasts, REPLY, OPCOM, and the commands around them follow the DCL
+  Dictionary, VSI's `$BRKTHRU` page, and the probe of VMS 7.1; these rules differ from VMS,
+  or are unconfirmed, or are govax's choices.
+  - **A disabled broadcast class** (SET BROADCAST=NOMAIL) is counted in `$BRKTHRU`'s fourth
+    IOSB word, as a terminal set NOBROADCAST is (unconfirmed: the manual names only
+    NOBROADCAST).
+  - **BRK$C_ALLTERMS** counts each terminal device with no line (an idle unit) in the fourth
+    IOSB word, as VMS 7.1 counted its 32 idle lines (unconfirmed why VMS counts them there);
+    BRK$C_DEVICE naming one counts it as sent, as REPLY/TERMINAL to an idle unit was
+    "notified".
+  - **A terminal stopped by Ctrl/S** gets a broadcast when Ctrl/Q starts it again, however long
+    that is: `$BRKTHRU`'s `timout` is checked and has no other effect, and the IOSB's third
+    word is always 0. VMS gives up on the terminal after `timout` seconds.
+  - **`$BRKTHRU`'s screen flags** (BRK$M_SCREEN, BRK$M_BOTTOM, the erase lines) are ignored:
+    every terminal gets the carriage-control form, as one without DEC_CRT does. Broadcast
+    mailboxes (BRDCSTMBX) are not supported.
+- **Status**: open.

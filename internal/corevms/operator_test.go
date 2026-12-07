@@ -202,12 +202,13 @@ func TestBrkthru(t *testing.T) {
 		t.Errorf("GUEST: %d terminals, output %q", n, out.String())
 	}
 
-	// Every terminal: the fixture has one terminal device.
+	// Every terminal: the console takes it, and TTA1, a terminal device
+	// with no line, is counted as refusing it (the IOSB's fourth word).
 	defineTestDevice(env, "TTA1", iodev.DeviceClassTT)
 	wantR0(t, callLNM(t, env, serviceSysBrkthru, 0, msg, 0, brkAllTerms, iosb), ssNormal)
 
-	if _, n, _ := readIOSB(a, iosb); n != 2 {
-		t.Errorf("all terminals: %d, want 2", n)
+	if _, n, info := readIOSB(a, iosb); n != 1 || info>>16 != 1 {
+		t.Errorf("all terminals: %d sent, %d refused; want 1 and 1", n, info>>16)
 	}
 }
 

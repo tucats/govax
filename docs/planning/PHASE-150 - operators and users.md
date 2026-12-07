@@ -1,7 +1,8 @@
 # Phase 150 — Multiuser: operators and users
 
-**Status:** planned 2026-12-05. The survey (subtask 1) done and
-reviewed 2026-12-06; the probe (subtask 2) is next.
+**Status:** in progress. The survey (subtask 1) done and reviewed
+2026-12-06; the probe (subtask 2) and the broadcast path (subtask 3)
+done 2026-12-06.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -769,7 +770,7 @@ The author's answers:
    DEVIATIONS.md. (done 2026-12-06)
 3. **The broadcast path and `$BRKTHRU`** (D.1–D.5): the targets, the
    IOSB's words, NOBROADCAST and the classes, the breakthrough write and
-   the redisplay, SET BROADCAST and SHOW BROADCAST.
+   the redisplay, SET BROADCAST and SHOW BROADCAST. (done 2026-12-06)
 4. **REPLY's messages** (D.6).
 5. **OPCOM per terminal, REPLY's operator qualifiers, and REQUEST** (D.7,
    D.8, D.13): the banner, the operator log file and REPLY/LOG and
@@ -864,10 +865,9 @@ it.
 
 ## Where things stand
 
-Subtasks 1 and 2 are done (2026-12-06), and the author has answered every
+Subtasks 1 to 3 are done (2026-12-06), and the author has answered every
 question: the operator log file and permanent terminal characteristics
-are in the phase (D.7, D.15). Next: subtask 3, the broadcast path and
-`$BRKTHRU`.
+are in the phase (D.7, D.15). Next: subtask 4, REPLY's messages.
 
 ## Progress log
 
@@ -929,3 +929,29 @@ are in the phase (D.7, D.15). Next: subtask 3, the broadcast path and
   operator log file, and permanent terminal characteristics are taken in
   this phase. D.7 gains the log, and D.15 is new; subtasks 5 and 7 carry
   them; the log leaves "Out of scope".
+- **2026-12-06** — Subtask 3 done: the broadcast path
+  (`corevms/broadcast.go`). `System.breakThrough` writes a message to one
+  terminal as a driver write with breakthru, canCtrlO, and refresh, or an
+  ordinary write at a terminal that isn't driven, after checking
+  NOBROADCAST (the device record's TT$M_NOBRDCST) and the classes SET
+  BROADCAST disabled, which are the Terminal's (`brkOff`), so each new
+  session starts with all enabled. `$BRKTHRU` now finds its targets
+  (`breakthroughTargets`): the caller's terminal, a named terminal (OPER
+  for one another user's job owns; a terminal device with no line is an
+  idle unit, counted as sent), each terminal of a user
+  (`System.UserTerminals`), every interactive job's terminal
+  (`interactiveTerminals`: the sessions', and process 1's when it isn't a
+  multiuser job controller, which is single-user govax's console), and
+  every terminal, the idle units counted in the fourth IOSB word.
+  `BRK$M_NOREFRESH` is honored. `System.Broadcast` is the path govax's own
+  senders will use. SET BROADCAST and SHOW BROADCAST
+  (`dclcmd/broadcast.go`), in the probe's words, with NOTNEG for
+  `(NOALL,...)` and READERR/NOTTERM without a terminal. In single-user
+  govax `$BRKTHRU` writes to the console as before; its IOSB for
+  BRK$C_ALLTERMS now counts a terminal device with no line as refusing
+  the message (priv94 case 254 was already excused). Tests:
+  `corevms/broadcast_test.go` (mid-line with and without refresh,
+  refusals, targets), `multitest/broadcast_test.go` (SET and SHOW
+  BROADCAST, a new login's classes, a broadcast mid-line on virtual
+  lines), `dclcmd/broadcast_test.go`. The unconfirmed rules are in
+  DEVIATIONS.md's Phase 150 entry.

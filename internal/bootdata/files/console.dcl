@@ -387,6 +387,9 @@ grammar console
         ! TIME: the system's date and time, as VMS's DCL shows it.
         keyword         time            /syntax=show_time
         keyword         daytime         /syntax=show_time
+        ! BROADCAST (docs/planning/PHASE-150 - operators and users.md,
+        ! Decision 5): the broadcast classes disabled at the terminal.
+        keyword         broadcast       /syntax=show_broadcast
                 
 
     ! SHOW (docs/PHASE-42.md): the console's keywords. The machine's
@@ -414,6 +417,7 @@ grammar console
             disallow    local and global
         syntax          show_radix
         syntax          show_debug
+        syntax          show_broadcast
         syntax          show_version
         syntax          show_share
 
@@ -2232,6 +2236,10 @@ grammar console
         ! RESTART_VALUE (subtask 10): SET RESTART_VALUE=string, the label
         ! a batch job's restart goes on from.
         keyword     restart_value       /syntax=set_restart_value/nonegatable/value
+        ! BROADCAST (docs/planning/PHASE-150 - operators and users.md,
+        ! Decision 5): SET BROADCAST=(class[,...]), the classes of broadcast
+        ! the terminal shows.
+        keyword     broadcast           /syntax=set_broadcast/nonegatable/value
 
 
     verb set
@@ -2485,6 +2493,13 @@ grammar console
         qualifier   type_ahead
         qualifier   uppercase/nonegatable
         qualifier   wrap
+
+    ! SET BROADCAST=(class[,...]): each class enabled, or with NO before
+    ! it disabled, at the terminal; ALL and NONE all of them, which take
+    ! no NO (internal/dclcmd/broadcast.go).
+    syntax set_broadcast
+        parameter   classes             -
+                    /type=$any/list
 
     ! SET EDITOR [/COMMAND="host command"] [/SCRATCH="host directory"]: the
     ! editor EDIT runs, and where it works (internal/dclcmd/edit.go).

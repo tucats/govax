@@ -470,6 +470,12 @@ func (d *Dispatcher) bindGrammar() {
 		return d.Console.cmd().SetTerminal(opts)
 	})
 
+	// SET BROADCAST and SHOW BROADCAST (docs/planning/PHASE-150 -
+	// operators and users.md, Decision 5): the broadcast classes the
+	// terminal shows.
+	g.Bind("SET_BROADCAST", func(r *dcl.Result) error { return d.Console.cmd().SetBroadcast(r.List("CLASSES")) })
+	g.Bind("SHOW_BROADCAST", func(r *dcl.Result) error { return d.Console.cmd().ShowBroadcast() })
+
 	// SET WORKING_SET and SHOW WORKING_SET (docs/planning/PHASE-63, subtask 9):
 	// the values of the process whose DCL runs the command.
 	g.Bind("SET_WORKING_SET", func(r *dcl.Result) error {

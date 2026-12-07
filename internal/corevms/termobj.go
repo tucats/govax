@@ -100,6 +100,11 @@ type Terminal struct {
 	idleSince  time.Time
 	idleClosed bool
 
+	// brkOff is the broadcast classes SET BROADCAST has disabled at the
+	// terminal, bit n for class n (broadcast.go). A new Terminal, a new
+	// session's, has every class enabled.
+	brkOff uint64
+
 	// writes is a driven terminal's $QIO writes waiting to be queued, in
 	// the order they were made (outq.go). The machine's.
 	writes []*terminalWrite

@@ -51,9 +51,9 @@ import (
 // notice, and REPLY/ALL reach users. The message goes to one terminal,
 // one user's terminals, all users' terminals, or every terminal (sndtyp,
 // $BRKDEF), with carriage control like a terminal write's, and completes
-// like a $QIO: event flag, I/O status block, AST. In govax every
-// terminal is the console, so the message is written there once; the
-// I/O status block counts the terminals it was sent to.
+// like a $QIO: event flag, I/O status block, AST. Each terminal gets the
+// message as a breakthrough write (broadcast.go); the I/O status block
+// counts the terminals it was sent to and those that refused it.
 
 // $OPCMSG request codes: the first byte of a $SNDOPR message buffer.
 // Only OPC$_RQ_RQST's value (3) appears in the VMS 7.3 source archive's
@@ -439,10 +439,13 @@ var (
 //	BRK$C_ALLTERMS  every terminal; needs OPER
 //
 // carcon is carriage control, as for a terminal $QIO's p4 (default 32: a
-// new line, the message, a return). flags (screen formatting) are
-// accepted and ignored. The request completes at once: efn (cleared
-// first) is set, iosb gets SS$_NORMAL and the number of terminals sent to,
-// and astadr's AST is queued with astprm.
+// new line, the message, a return). reqid is the broadcast's class
+// (BRK$C_GENERAL by default), which a terminal may refuse (SET
+// BROADCAST). flags' BRK$M_NOREFRESH leaves the line being typed
+// unwritten after the message; the screen flags are accepted and
+// ignored. The request completes at once: efn (cleared first) is set,
+// iosb gets SS$_NORMAL, the terminals sent to, 0 timed out, and the
+// terminals that refused it, and astadr's AST is queued with astprm.
 //
 // It returns SS$_NORMAL; SS$_BADPARAM for a message over 16,350 bytes, a
 // timout of 1-4, a reqid over 63, or an unknown sndtyp; SS$_ACCVIO for a
@@ -462,7 +465,7 @@ func serviceSysBrkthruw(env *Environment, argv []uint32) (uint32, error) {
 // breakthrough is the body of $BRKTHRU and $BRKTHRUW (see serviceSysBrkthru).
 func (env *Environment) breakthrough(argv []uint32) (uint32, error) {
 	efn, msgbuf, sendto, sndtyp := optArg(argv, 0), optArg(argv, 1), optArg(argv, 2), optArg(argv, 3)
-	iosb, carcon, reqid, timout := optArg(argv, 4), optArg(argv, 5), optArg(argv, 7), optArg(argv, 8)
+	iosb, carcon, flags, reqid, timout := optArg(argv, 4), optArg(argv, 5), optArg(argv, 6), optArg(argv, 7), optArg(argv, 8)
 	astadr, astprm := optArg(argv, 9), optArg(argv, 10)
 
 	if msgbuf == 0 {
@@ -478,45 +481,72 @@ func (env *Environment) breakthrough(argv []uint32) (uint32, error) {
 		return ssBadParam, nil
 	}
 
-	terminals, st := env.breakthroughTerminals(sndtyp, sendto)
+	targets, st := env.breakthroughTargets(sndtyp, sendto)
 	if st != 0 {
 		return st, nil
 	}
 
 	// Complete it as a $QIO would: clear the flag and the IOSB, write,
 	// then set the flag, fill in the IOSB, and queue the AST.
-	flags, bit, st := env.eventFlagWord(efn)
+	word, bit, st := env.eventFlagWord(efn)
 	if st != 0 {
 		return st, nil
 	}
 
-	*flags &^= 1 << bit
+	*word &^= 1 << bit
 
 	if iosb != 0 && !env.storeQuad(iosb, 0) {
 		return ssAccVio, nil
 	}
 
-	if terminals > 0 {
-		if carcon == 0 {
-			carcon = defaultBreakthroughCC
+	if carcon == 0 {
+		carcon = defaultBreakthroughCC
+	}
+
+	// Each terminal is written once; an idle unit, which has no line,
+	// takes the message unseen (as the probe's REPLY to TTA1 counted it).
+	// BRK$C_ALLTERMS counts the idle units as refusing it instead, as VMS
+	// 7.1 counted its 32 idle lines in the fourth word (testdata/priv94's
+	// case 254; unconfirmed why). The screen flags (BRK$M_SCREEN,
+	// BRK$M_BOTTOM, the erase lines) are ignored: every terminal gets the
+	// carcon form, as one without DEC_CRT does (Decision 4).
+	refresh := flags&brkNoRefresh == 0
+	sent, refused := 0, 0
+
+	for _, t := range targets.terminals {
+		text := broadcastText([]byte(msg), carcon)
+		if t == env.terminal && t.drv == nil {
+			text = env.terminalText([]byte(msg), carcon)
 		}
 
-		env.writeConsole(string(env.terminalText([]byte(msg), carcon)))
+		if env.System.breakThrough(t, text, reqid, refresh) {
+			sent++
+		} else {
+			refused++
+		}
+	}
+
+	if sndtyp == brkAllTerms {
+		refused += len(targets.idle)
+	} else {
+		sent += len(targets.idle)
 	}
 
 	env.postFlag(efn, sched.ClassIOCompletion)
 
 	if iosb != 0 {
-		// Status, terminals sent to, timed out (0), set NOBROADCAST (0).
-		// A user with no terminal is SS$_DEVOFFLINE in the IOSB, as VMS
-		// 7.1 gave it (testdata/priv94's case 259, as PRIV94).
+		// Status, terminals sent to; terminals timed out (none: a
+		// terminal Ctrl/S stops gets the message at Ctrl/Q, Decision 3),
+		// terminals that refused it. A user with no terminal is
+		// SS$_DEVOFFLINE in the IOSB, as VMS 7.1 gave it
+		// (testdata/priv94's case 259, as PRIV94).
 		status := uint32(ssNormal)
-		if terminals == 0 && sndtyp == brkUsername {
+		if sndtyp == brkUsername && len(targets.terminals) == 0 {
 			status = ssDevOffline
 		}
 
-		_ = env.mem.StoreLongword(env.cpu, iosb, status|uint32(terminals)<<16)
-		_ = env.mem.StoreLongword(env.cpu, iosb+4, 0)
+		_ = env.mem.StoreLongword(env.cpu, iosb, status|uint32(sent)<<16)
+		_ = env.mem.StoreLongword(env.cpu, iosb+4, uint32(refused)<<16)
 	}
 
 	if astadr != 0 {
@@ -526,76 +556,120 @@ func (env *Environment) breakthrough(argv []uint32) (uint32, error) {
 	return ssNormal, nil
 }
 
-// breakthroughTerminals counts the terminals a broadcast of type sndtyp
+// breakthroughTargets are the terminals a broadcast of type sndtyp
 // reaches (sendto naming the device or user where the type needs one),
-// checking the privileges the type needs. Every terminal is the console,
-// so the count is all the caller learns (in the IOSB).
-func (env *Environment) breakthroughTerminals(sndtyp, sendto uint32) (int, uint32) {
-	p := env.Process
+// after the privileges the type needs are checked (Decision 2):
+//
+//   - 0, the caller's own terminal: none for a process without one;
+//   - BRK$C_DEVICE, the terminal sendto names: one another user's job
+//     owns needs OPER; a terminal device with no line is an idle unit;
+//   - BRK$C_USERNAME, the terminal of each interactive job of the user
+//     sendto names: another user's need OPER (not WORLD; testdata/
+//     priv94's cases 257 to 259);
+//   - BRK$C_ALLUSERS, every interactive job's terminal; needs OPER;
+//   - BRK$C_ALLTERMS, every terminal, and every terminal device with no
+//     line; needs OPER.
+func (env *Environment) breakthroughTargets(sndtyp, sendto uint32) (broadcastTargets, uint32) {
+	sys := env.System
+
+	var b broadcastTargets
 
 	switch sndtyp {
-	case 0: // the caller's own terminal
-		return 1, 0
+	case 0:
+		if env.terminal != nil {
+			b.terminals = []*Terminal{env.terminal}
+		}
+
+		return b, 0
 
 	case brkDevice:
 		name, st := env.breakthroughName(sendto)
 		if st != 0 {
-			return 0, st
+			return b, st
 		}
 
 		device, st := env.deviceName(name)
 		if st != 0 {
-			return 0, ssNoSuchDev
+			return b, ssNoSuchDev
 		}
 
-		if d, found := env.Devices.Find(device); !found || d.DevClass != iodev.DeviceClassTT {
-			return 0, ssNoSuchDev
+		device = terminalName(device)
+
+		t := sys.Terminal(device)
+		if t == nil && env.terminal != nil && device == env.ownTerminalDevice() {
+			t = env.terminal
 		}
 
-		return 1, 0
+		if t == nil {
+			if d, found := env.Devices.Find(device); !found || d.DevClass != iodev.DeviceClassTT {
+				return b, ssNoSuchDev
+			}
+
+			b.idle = []string{device}
+
+			return b, 0
+		}
+
+		if owner := t.ownerName(sys); owner != "" && !strings.EqualFold(owner, env.Process.Username) {
+			if st := env.requirePrivilege(ruleBrkthruUser); st != 0 {
+				return b, st
+			}
+		}
+
+		b.terminals = []*Terminal{t}
+
+		return b, 0
 
 	case brkUsername:
 		name, st := env.breakthroughName(sendto)
 		if st != 0 {
-			return 0, st
+			return b, st
 		}
 
-		// The caller's own user needs nothing; another needs OPER, not
-		// WORLD (testdata/priv94's cases 257 to 259). Only this process's
-		// user is logged in, at one terminal.
-		if strings.EqualFold(strings.TrimSpace(name), p.Username) {
-			return 1, 0
-		}
-
-		if st := env.requirePrivilege(ruleBrkthruUser); st != 0 {
-			return 0, st
-		}
-
-		return 0, 0
-
-	case brkAllUsers, brkAllTerms:
-		if st := env.requirePrivilege(ruleBrkthruAll); st != 0 {
-			return 0, st
-		}
-
-		if sndtyp == brkAllUsers {
-			return 1, 0 // this process's user's terminal
-		}
-
-		// The terminal devices; at least the one this process is logged
-		// in at, even if the device table doesn't list it.
-		n := 0
-
-		for _, d := range env.Devices.All() {
-			if d.DevClass == iodev.DeviceClassTT {
-				n++
+		if !strings.EqualFold(strings.TrimSpace(name), env.Process.Username) {
+			if st := env.requirePrivilege(ruleBrkthruUser); st != 0 {
+				return b, st
 			}
 		}
 
-		return max(n, 1), 0
+		b.terminals = sys.UserTerminals(name)
+
+		return b, 0
+
+	case brkAllUsers:
+		if st := env.requirePrivilege(ruleBrkthruAll); st != 0 {
+			return b, st
+		}
+
+		for _, ut := range sys.interactiveTerminals() {
+			b.terminals = append(b.terminals, ut.t)
+		}
+
+		return b, 0
+
+	case brkAllTerms:
+		if st := env.requirePrivilege(ruleBrkthruAll); st != 0 {
+			return b, st
+		}
+
+		return env.allTerminals(), 0
 	}
 
-	return 0, ssBadParam
+	return b, ssBadParam
+}
+
+// ownerName is the username of the job that owns t, or "" for a terminal
+// no job owns.
+func (t *Terminal) ownerName(sys *System) string {
+	if t.owner == nil {
+		return ""
+	}
+
+	if master, ok := sys.FindProcess(t.owner.MasterPID); ok {
+		return master.Process.Username
+	}
+
+	return ""
 }
 
 // breakthroughName reads $BRKTHRU's sendto descriptor: SS$_ACCVIO if it's
