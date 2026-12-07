@@ -206,6 +206,14 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 		return dcl.CommandError(err)
 	}
 
+	// DEBUG/SYSTEM is SYSDEBUG by another name: from here on it is
+	// SYSDEBUG, its rules (the operator's, CMKRNL) and its session.
+	if g == c.Grammar && r.Active == "DEBUG" && r.Present("SYSTEM") {
+		if r, err = g.Parse("SYSDEBUG"); err != nil {
+			return dcl.CommandError(err)
+		}
+	}
+
 	// The parse is kept for the image the command runs, which asks about
 	// it with CLI$PRESENT and CLI$GET_VALUE; in a batch job, a qualifier
 	// with CLD's BATCH clause is present by default (B01).

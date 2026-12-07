@@ -22,8 +22,9 @@
 //
 // # Commands
 //
-// The grammar is debug.dcl, and the help is DBG$HELP.HLB's DEBUG module
-// (internal/bootdata's files/dbghelp, help.go). The VMS debugger's
+// The grammar is debug.dcl, and the help is DBG$HELP.HLB's DEBUG module,
+// or in SYSDEBUG's session its SYSDEBUG module, which adds the machine's
+// commands (internal/bootdata's files/dbghelp and dbghelp.go, help.go). The VMS debugger's
 // commands (EXAMINE, DEPOSIT, EVALUATE, SYMBOLIZE, STEP, GO, CALL, SET and
 // CANCEL BREAK/TRACE/WATCH, SHOW CALLS/IMAGE/MODULE/SYMBOL/SCOPE, SET
 // MODE/RADIX/SOURCE, ...) follow it, and govax's own for the machine

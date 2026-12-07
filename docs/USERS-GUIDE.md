@@ -1171,7 +1171,7 @@ belong to the operator, and only the console session can use them:
 | `PRINT` (`ECHO`) | Its expressions can read any address in kernel mode, including the memory of other users. |
 | `SET RADIX` | It sets the radix that `PRINT` uses. |
 | `SET EDITOR` | It changes the configuration, for everyone. |
-| `SYSDEBUG` | It stops the whole machine and debugs it in kernel mode. It also needs `CMKRNL`. |
+| `SYSDEBUG` (`DEBUG/SYSTEM`) | It stops the whole machine and debugs it in kernel mode. It also needs `CMKRNL`. |
 
 In any other session, each is refused with a message such as this one,
 and the session continues:
@@ -7893,9 +7893,21 @@ against debugger sessions recorded on VMS 7.3. It also has additional
 commands, unique to govax, for examining the underlying machine
 (registers, page tables, and the translation buffer).
 
-The debugger has its own prompt, `DBG>`, and its own command set. DCL
-commands are not available at the `DBG>` prompt. `EXIT` returns to the
-`$` prompt.
+The debugger comes in two forms:
+
+- **The VMS debugger**, started by `DEBUG` or `RUN/DEBUG`, has the
+  VMS debugger's commands only, and the `DBG>` prompt.
+- **The machine debugger**, started by `SYSDEBUG` (or `DEBUG/SYSTEM`),
+  has govax's machine commands as well (see [Machine commands unique to
+  govax](#machine-commands-unique-to-govax)), and the `SYSDBG>` prompt.
+  It needs the `CMKRNL` privilege.
+
+The two forms are kept apart in single-user govax too, so that `DEBUG`
+behaves as the VMS debugger does. `HELP` in each describes only its
+own commands.
+
+DCL commands are not available at the debugger's prompt. `EXIT`
+returns to the `$` prompt.
 
 ### Starting the debugger
 
@@ -7907,7 +7919,12 @@ You can enter the debugger in three ways:
   without the debugger.)
 - **`DEBUG`** at the `$` prompt. This starts a session on the machine
   in its current state, with no program running. Use it to examine
-  memory, set breakpoints, or assemble code.
+  memory or set breakpoints. After Ctrl/Y has interrupted a program,
+  `DEBUG` takes that program under the debugger instead (see [Control
+  keys](#control-keys)).
+- **`SYSDEBUG`**, or `DEBUG/SYSTEM`, at the `$` prompt. This starts the
+  machine debugger on the machine in its current state. Use it to work
+  with the machine itself, or to assemble code.
 - **A breakpoint** that is reached while a program runs under the
   debugger.
 
@@ -8199,7 +8216,17 @@ DBG> EXIT
 ### Machine commands unique to govax
 
 These commands are not part of the VMS debugger. They operate on the
-emulated machine itself:
+emulated machine itself, so only the machine debugger (`SYSDEBUG`, at
+the `SYSDBG>` prompt) has them. `DEBUG` refuses each one and names
+`SYSDEBUG`:
+
+```text
+DBG> SHOW TB
+%DEBUG-E-SYNTAX, command syntax error at or near 'TB'
+%DEBUG-I-SYSDEBUG, 'SHOW TB' is a SYSDEBUG command
+```
+
+The machine commands are:
 
 | Command | Action |
 | --- | --- |
@@ -8222,17 +8249,17 @@ emulated machine itself:
 
 ### The interactive assembler
 
-`ASM` at the `DBG>` prompt assembles VAX instructions directly into
+`ASM` at the `SYSDBG>` prompt assembles VAX instructions directly into
 memory, either one line at a time (the prompt changes to `ASM>`) or
 from a file. It accepts MACRO syntax and has some additional
 directives, such as `.BASE`, which sets the address at which code is
-assembled. `.END` returns to the `DBG>` prompt, and `.END name` also
+assembled. `.END` returns to the `SYSDBG>` prompt, and `.END name` also
 calls the routine `name`. With the assembler, you can use the debugger
 to experiment with instructions:
 
 ```text
-$ DEBUG
-DBG> ASM
+$ SYSDEBUG
+SYSDBG> ASM
 ASM> .BASE ^X1000
 ASM> START:: MOVL #5, R1
 ASM>  CLRL R0
@@ -8240,31 +8267,31 @@ ASM> LOOP: ADDL2 R1, R0
 ASM>  SOBGTR R1, LOOP
 ASM> DONE:: NOP
 ASM> .END
-DBG> EXAMINE/INSTRUCTION START:DONE
+SYSDBG> EXAMINE/INSTRUCTION START:DONE
 START:  MOVL     S^#05,R1
 00001003:       CLRL     R0
 LOOP:   ADDL2    R1,R0
 00001008:       SOBGTR   R1,LOOP
 DONE:   NOP
-DBG> SET BREAK DONE
-DBG> DEPOSIT PC = START
-DBG> STEP/INSTRUCTION 3
+SYSDBG> SET BREAK DONE
+SYSDBG> DEPOSIT PC = START
+SYSDBG> STEP/INSTRUCTION 3
 stepped to 00001008: SOBGTR R1,^X00001005
-DBG> EXAMINE R0,R1
+SYSDBG> EXAMINE R0,R1
 %R0:    00000005
 %R1:    00000005
-DBG> GO
+SYSDBG> GO
 break at 0000100B
-DBG> EVALUATE/DECIMAL R0
+SYSDBG> EVALUATE/DECIMAL R0
 15
-DBG> EXIT
+SYSDBG> EXIT
 ```
 
 As in MACRO, numbers in the assembler are decimal unless they have a
 radix prefix (`^X1000`). Code that is assembled in this way runs in
 user mode. Privileged instructions such as `HALT` cause a fault in user
 mode, as they do on a real VAX (`%SYSTEM-F-OPCDEC`), so end a test with
-a breakpoint, as in the example. `HELP ASM DIRECTIVES` at the `DBG>`
+a breakpoint, as in the example. `HELP ASM DIRECTIVES` at the `SYSDBG>`
 prompt describes the assembler directives.
 
 `ASM file` locates its file in the same way that `RUN` does:
@@ -8281,10 +8308,13 @@ prompt describes the assembler directives.
 A `.INCLUDE` directive with a bare name looks first in the location of
 the including file, on the same volume or in the same host directory.
 
-The debugger's `HELP` command covers every command: `HELP SET BREAK`,
-`HELP EXAMINE /INSTRUCTION`, `HELP EXPRESSIONS`, and so on. Like HELP
+The debugger's `HELP` command covers each of its commands: `HELP SET
+BREAK`, `HELP EXAMINE /INSTRUCTION`, `HELP EXPRESSIONS`, and so on.
+`HELP` at `DBG>` reads the `DEBUG` module of `SYS$HELP:DBG$HELP.HLB`,
+which describes the VMS debugger's commands, and `HELP` at `SYSDBG>`
+reads its `SYSDEBUG` module, which adds the machine commands. Like HELP
 in the VMS debugger, it then prompts for a subtopic (`DEBUG SET
-Subtopic?`). Pressing Return moves up one level until the `Topic?`
+Subtopic?`, or `SYSDEBUG SET Subtopic?`). Pressing Return moves up one level until the `Topic?`
 prompt, where Return ends HELP. When the debugger is reading its
 commands from a file (`DBG$INPUT` or `@`), the next lines of the file
 are used as the responses to the prompts, so the file needs an empty

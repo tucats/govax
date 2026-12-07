@@ -15,8 +15,12 @@ import (
 )
 
 // Prompt is what the front end shows while a debugger session is active,
-// as the VMS debugger shows "DBG> ".
-const Prompt = "DBG> "
+// as the VMS debugger shows "DBG> ". SysDebugPrompt is SYSDEBUG's, so
+// that the operator can see that the machine's commands are there.
+const (
+	Prompt         = "DBG> "
+	SysDebugPrompt = "SYSDBG> "
+)
 
 // Debugger is one debugger session: the state of a session and the
 // commands that act on it, working on its target (target.go). It works on
@@ -227,6 +231,12 @@ type Debugger struct {
 	// active is true while a session is in progress, which is whether
 	// the prompt is "DBG> " and command lines come here.
 	active bool
+
+	// sysDebug is true while the session is SYSDEBUG's, the machine
+	// debugger's: its machine commands are taken, its HELP is the
+	// library's SYSDEBUG module, and its prompt is SYSDBG>. Set as a
+	// session opens (start), from the activation.
+	sysDebug bool
 }
 
 // Console is what the debugger needs of the console it is installed in
@@ -330,6 +340,19 @@ func Install(front Console, g *dcl.Grammar) *Debugger {
 // Active reports whether a session is in progress.
 func (d *Debugger) Active() bool { return d.active }
 
+// SysDebug reports whether the session is SYSDEBUG's, the machine
+// debugger's, with the machine's commands (classes.go).
+func (d *Debugger) SysDebug() bool { return d.sysDebug }
+
+// Prompt is the session's prompt: SYSDBG> for SYSDEBUG's, else DBG>.
+func (d *Debugger) Prompt() string {
+	if d.sysDebug {
+		return SysDebugPrompt
+	}
+
+	return Prompt
+}
+
 // Start begins a session, or runs what the activation names under the
 // debugger (docs/planning/PHASE-42.md, Decision 2).
 //
@@ -368,6 +391,15 @@ func (d *Debugger) start(a machine.Activation) error {
 	// A procedure's GO, STEP, or CALL is echoed before the program runs,
 	// so the echo precedes the program's own output.
 	d.flushEcho()
+
+	// A session that DEBUG, RUN/DEBUG, or DEBUG after Ctrl/Y opens is
+	// the VMS debugger's, and one SYSDEBUG opens the machine debugger's.
+	// A session a run's stop opens is the VMS debugger's too: End made it
+	// so when the last session ended.
+	if !d.active && (a.Kind == machine.ActivateAttach || a.Kind == machine.ActivateImage ||
+		a.Kind == machine.ActivateResume) {
+		d.sysDebug = a.SysDebug
+	}
 
 	switch a.Kind {
 	case machine.ActivateAttach:
@@ -458,7 +490,7 @@ func (d *Debugger) Dispatch(line string) error {
 
 // End ends the session: the prompt and the command lines go back to the
 // console. EXIT and QUIT call it.
-func (d *Debugger) End() { d.active = false }
+func (d *Debugger) End() { d.active, d.sysDebug = false, false }
 
 // NewImage forgets what the debugger kept from the image before, when RUN
 // starts another (machine.Debugger). A VMS image gets a debugger of its

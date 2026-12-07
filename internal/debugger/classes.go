@@ -13,10 +13,13 @@ import (
 // debugger's do, and both targets have them. The machine's work on the
 // machine as a whole (its page tables, its privileged registers, the
 // scheduler, another process's context, the interactive assembler): only
-// the machine target has them, which single-user govax's DEBUG and the
-// operator's SYSDEBUG use.
+// SYSDEBUG's session has them (Debugger.sysDebug), on the machine target.
+// Single-user govax's DEBUG works on the machine target too, but is the
+// VMS debugger, its commands the program's alone (the author's call,
+// 2026-12-06: DEBUG is kept "pure", and SYSDEBUG, or DEBUG/SYSTEM, is
+// how to work with the machine in either mode).
 //
-// A machine command given to a process's debugger is refused as the VMS
+// A machine command given to any other session is refused as the VMS
 // debugger refuses a command it doesn't have, %DEBUG-E-SYNTAX naming the
 // word, followed by govax's hint that SYSDEBUG has it (Decision 3).
 

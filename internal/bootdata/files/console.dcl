@@ -327,11 +327,14 @@ grammar console
     ! DEBUG starts a debugger session on the machine as it stands, with
     ! nothing running (docs/PHASE-42.md). It is how to look at memory and
     ! registers now that EXAMINE and SHOW REGISTERS are debugger commands.
+    ! DEBUG/SYSTEM is SYSDEBUG by another name (dclshell's dcldispatch.go).
     verb debug
+        qualifier   system/nonegatable
 
-    ! SYSDEBUG is the machine debugger in every govax: DEBUG's session as
-    ! single-user process 1 has it, and a multiuser system's operator's
-    ! at the console, with the machine frozen at its prompt (docs/
+    ! SYSDEBUG is the machine debugger in every govax, with the machine's
+    ! commands that DEBUG's session refuses: on process 1 in single-user
+    ! govax, and a multiuser system's operator's at the console, with the
+    ! machine frozen at its prompt (docs/
     ! planning/PHASE-149 - debugger in any process.md, Decision 8). It
     ! needs CMKRNL.
     verb sysdebug

@@ -12,8 +12,10 @@ import (
 // Decision 8).
 //
 // SYSDEBUG is the machine debugger: kernel mode, any address, the
-// machine's commands. In single-user govax it is process 1's DCL's DEBUG
-// by another name. In a multiuser system it is the operator's, given at
+// machine's commands, at the SYSDBG> prompt; DEBUG/SYSTEM is the same
+// command (dcldispatch.go). In single-user govax it opens on the machine
+// as it stands, as DEBUG does, but with the machine's commands, which
+// DEBUG's session refuses. In a multiuser system it is the operator's, given at
 // the console session, and the machine debugger runs where it always
 // has, on process 1, which the system loop has parked:
 //

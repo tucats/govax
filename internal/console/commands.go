@@ -142,7 +142,7 @@ func (c *Console) StartDebugger() error {
 		return err
 	}
 
-	return c.startMachineDebugger()
+	return c.startMachineDebugger(false)
 }
 
 // StartSysDebug is SYSDEBUG (docs/planning/PHASE-149 - debugger in any
@@ -160,12 +160,13 @@ func (c *Console) StartSysDebug() error {
 		return err
 	}
 
-	return c.startMachineDebugger()
+	return c.startMachineDebugger(true)
 }
 
-// startMachineDebugger opens the machine debugger's session on the
-// machine as it stands.
-func (c *Console) startMachineDebugger() error {
+// startMachineDebugger opens a debugger session on the machine as it
+// stands: SYSDEBUG's, with the machine's commands, if sysDebug is set,
+// else DEBUG's.
+func (c *Console) startMachineDebugger(sysDebug bool) error {
 	if c.Debugger == nil {
 		return vmserrors.New(vmserrors.DBG_NOTAVAILABLE)
 	}
@@ -180,7 +181,7 @@ func (c *Console) startMachineDebugger() error {
 		return nil
 	}
 
-	return c.Debugger.Start(machine.Activation{Kind: machine.ActivateAttach})
+	return c.Debugger.Start(machine.Activation{Kind: machine.ActivateAttach, SysDebug: sysDebug})
 }
 
 // runSystemDebugger is the system loop's SYSDEBUG session
@@ -203,14 +204,14 @@ func (c *Console) runSystemDebugger(operator *corevms.Environment) {
 
 	defer func() { c.sysDebugTerminal, c.sysDebugRecall = nil, nil }()
 
-	if err := c.startMachineDebugger(); err != nil {
+	if err := c.startMachineDebugger(true); err != nil {
 		c.showFailure(err)
 
 		return
 	}
 
 	for c.Debugger.Active() {
-		line, ok := operator.ReadLineFrozen(sysDebugPrompt, maxSysDebugLine, c.sysDebugRecall)
+		line, ok := operator.ReadLineFrozen(c.DebuggerPrompt(), maxSysDebugLine, c.sysDebugRecall)
 		if !ok {
 			// The end of the input is the debugger's EXIT, as Ctrl/Z is.
 			line = "EXIT"
@@ -228,9 +229,6 @@ func (c *Console) runSystemDebugger(operator *corevms.Environment) {
 		}
 	}
 }
-
-// sysDebugPrompt is SYSDEBUG's prompt, the debugger's.
-const sysDebugPrompt = "DBG> "
 
 // maxSysDebugLine is the longest DBG> line SYSDEBUG reads, a DCL
 // command line's length.

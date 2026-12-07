@@ -30,7 +30,9 @@ func newPagedConsole(t *testing.T) *console.Console {
 		t.Fatalf("VMInit: %v", err)
 	}
 
-	debugger.Install(c, consoletest.DebugGrammar(t))
+	// The machine's commands, given to the debugger directly, are
+	// SYSDEBUG's.
+	debugger.UseSysDebug(debugger.Install(c, consoletest.DebugGrammar(t)))
 
 	return c
 }

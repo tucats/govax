@@ -13,14 +13,15 @@ import (
 )
 
 // debugModeConsole is a console with the real debugger installed and the
-// command processor in debugger mode, where ASM, GO, and CALL are.
+// command processor in the machine debugger's mode (SYSDEBUG), where ASM,
+// GO, and CALL are.
 func debugModeConsole(t *testing.T) (*console.Console, *console.Dispatcher) {
 	t.Helper()
 
 	c, _ := consoletest.New(t)
 	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
 	consoletest.InstallDebugger(t, c, d)
-	consoletest.DebugMode(t, d)
+	consoletest.SysDebugMode(t, d)
 
 	return c, d
 }

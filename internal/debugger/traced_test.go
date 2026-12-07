@@ -9,6 +9,7 @@ import (
 
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/debugger"
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/registers"
 )
@@ -215,6 +216,9 @@ func TestTracedBreakException(t *testing.T) {
 // it to the program and goes on to the next.
 func TestTracedFaultBreak(t *testing.T) {
 	c := tracedSession(t, tracedSource)
+
+	// SET BREAK/FAULT is the machine debugger's.
+	debugger.UseSysDebug(dbgOf(c))
 
 	say(t, c, "SET BREAK/FAULT=28")
 

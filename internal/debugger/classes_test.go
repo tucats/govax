@@ -95,20 +95,35 @@ func TestMachineCommandRefused(t *testing.T) {
 	}
 }
 
-// TestMachineDebuggerHasMachineCommands: the machine debugger refuses none
-// of them.
+// TestMachineDebuggerHasMachineCommands: the machine debugger, SYSDEBUG's
+// session (DEBUG/SYSTEM's too), refuses none of them, and single-user
+// DEBUG's, the VMS debugger's, refuses them as a process's debugger does.
+// Each prompts as it should: SYSDBG> and DBG>.
 func TestMachineDebuggerHasMachineCommands(t *testing.T) {
 	t.Parallel()
 
 	s := newSession(t)
 
-	if _, err := s.do(t, "DEBUG"); err != nil {
-		t.Fatal(err)
-	}
+	for _, verb := range []string{"SYSDEBUG", "DEBUG", "DEBUG/SYSTEM"} {
+		if _, err := s.do(t, verb); err != nil {
+			t.Fatal(err)
+		}
 
-	for _, line := range []string{"SHOW TB", "SHOW QUANTUM", "SHOW P0BR"} {
-		if out, err := s.do(t, line); err != nil || strings.Contains(out, "SYSDEBUG") {
-			t.Errorf("%s: %q, %v", line, out, err)
+		for _, line := range []string{"SHOW TB", "SHOW QUANTUM", "SHOW P0BR"} {
+			out, err := s.do(t, line)
+			refused := err != nil && strings.Contains(out, "is a SYSDEBUG command")
+
+			if refused != (verb == "DEBUG") {
+				t.Errorf("%s: %s: %q, %v", verb, line, out, err)
+			}
+		}
+
+		if want := map[bool]string{true: "DBG> ", false: "SYSDBG> "}[verb == "DEBUG"]; s.c.DebuggerPrompt() != want {
+			t.Errorf("%s: prompt %q, want %q", verb, s.c.DebuggerPrompt(), want)
+		}
+
+		if _, err := s.do(t, "EXIT"); err != nil {
+			t.Fatal(err)
 		}
 	}
 }

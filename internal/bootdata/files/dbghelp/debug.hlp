@@ -1,9 +1,13 @@
 1 DEBUG
 
-   The govax debugger examines and controls the emulated VAX and the
-   program running on it.  It is modeled on the VMS debugger, and its
-   commands follow that debugger's syntax; the commands about the
-   machine itself (SHOW TB, SET PTE, ASM, ...) are govax's own.
+   The govax debugger is modeled on the VMS debugger, and its commands
+   follow that debugger's syntax.  It comes in two forms.  DEBUG and
+   RUN/DEBUG start the VMS debugger, at the DBG> prompt, with the VMS
+   debugger's commands.  SYSDEBUG (or DEBUG/SYSTEM) starts the machine
+   debugger, at the SYSDBG> prompt, which works on the emulated VAX as a
+   whole and has govax's own commands about the machine itself as well
+   (SHOW TB, SET PTE, ASM, ...).  Each form's HELP describes the commands
+   it has.
 
    Type HELP and a command for its description, and a subtopic for more
    (HELP SET BREAK, HELP EXAMINE /INSTRUCTION).  At a Topic? or
@@ -11,8 +15,7 @@
    go up a level.
 
    The VMS command line (DIRECTORY, MACRO, LINK, RUN, ...) isn't
-   available at the DBG> prompt: EXIT returns to the console, where it
-   is.
+   available at the debugger's prompt: EXIT returns to DCL, where it is.
 
 2 Built_in_Symbols
 
@@ -48,8 +51,8 @@
                     BREAK): at an address, at each instruction of a
                     class (/CALL, /BRANCH, /RETURN, /LINE,
                     /INSTRUCTION), when a condition is signaled
-                    (/EXCEPTION), or, govax's own, when a machine fault
-                    is about to be delivered (/FAULT).
+                    (/EXCEPTION), or, govax's own in SYSDEBUG, when a
+                    machine fault is about to be delivered (/FAULT).
      Tracepoints    Report where the program is, and let it go on (SET
                     TRACE).
      Watchpoints    Stop after the instruction that changes a location
@@ -193,7 +196,7 @@
 
    The processor status longword: the CPU's condition codes, trap
    enables, and state.  SHOW PSL and SHOW REGISTERS show it as a value
-   and as its fields, and SET PSL changes them:
+   and as its fields, and SYSDEBUG's SET PSL changes them:
 
      C      Carry.
      V      Overflow.
@@ -230,13 +233,14 @@
                     The general registers.
      PSL            The processor status longword (see PSL).
 
-   and the privileged registers: P0BR, P0LR, P1BR, P1LR, SBR, SLR, PCBB,
-   SCBB, IPL, ASTLVL, SIRR, SISR, ICCS, NICR, ICR, TODR, RXCS, RXDB,
-   TXCS, TXDB, TBDR, SAVISP, SAVPC, SAVPSL, WCSA, WCSB, MAPEN, TBIA,
-   TBIS, PMR, SID, and TBCHK.  EXAMINE and DEPOSIT reach the general
-   registers and the PSL; SHOW and a register's name (SHOW R3, SHOW
-   P0BR) shows any of them.  The registers are the visible process's
-   (SET PROCESS), as the scope gives them (SET SCOPE).
+   and, in SYSDEBUG, the privileged registers: P0BR, P0LR, P1BR, P1LR,
+   SBR, SLR, PCBB, SCBB, IPL, ASTLVL, SIRR, SISR, ICCS, NICR, ICR, TODR,
+   RXCS, RXDB, TXCS, TXDB, TBDR, SAVISP, SAVPC, SAVPSL, WCSA, WCSB,
+   MAPEN, TBIA, TBIS, PMR, SID, and TBCHK.  EXAMINE and DEPOSIT reach
+   the general registers and the PSL; SHOW and a register's name (SHOW
+   R3) shows it, and in SYSDEBUG a privileged one too (SHOW P0BR).  The
+   registers are the program's, as the scope gives them (SET SCOPE); in
+   SYSDEBUG, the visible process's (SET PROCESS).
 
 2 @_(Execute_Procedure)
 
@@ -279,708 +283,6 @@
    1.DBG> @SETUP
 
      Runs the commands in SETUP.COM.
-
-2 ASM
-
-   Assembles VAX source into the machine's memory, from a file or, with
-   no file, one statement at a time at the ASM> prompt.  ASSEMBLE is the
-   same command.
-
-   Format
-
-     ASM [filespec]
-
-3 Parameter
-
- filespec
-
-   The file to assemble.  A VMS file specification
-   (SYS$SOURCES:KERNEL.ASM) is a file on a mounted volume, a host path
-   ("./my.asm") a host file, and a bare name (MY.ASM) a file in the
-   default directory when SET DEFAULT is on a volume.  A bare name that
-   isn't there, or any name when the default is on the host, is looked
-   for in the host's current directory, the --path directories, and
-   govax's built-in files (kernel.asm, ssdef.asm).  Quote a host file's
-   name to keep its case.
-
-   With no file, the prompt becomes ASM> and statements are typed, one
-   a line, until .END.
-
-3 Description
-
-   The assembler takes VAX MACRO's syntax for instructions, operands,
-   labels, and expressions, and a set of directives, some MACRO's and
-   some its own.  It writes what it assembles straight into memory, at
-   the current location (see Directives BASE and REGION), and keeps its
-   symbols in the machine's symbol table, where the debugger's
-   expressions find them.  Forward references are allowed, and are
-   filled in when the symbol is defined.
-
-   A statement whose last character before any comment is a hyphen
-   continues on the next line.  Assembly ends at the file's end or at
-   .END; an .END that names an entry address calls it at once.  A
-   .INCLUDE of a bare name looks beside the file being assembled first.
-
-   This is not the MACRO command, which makes object modules for LINK.
-
-3 Addressing
-
-   Operands use VAX MACRO's addressing mode syntax:
-
-     Rn                  Register
-     (Rn)                Register deferred
-     (Rn)+  -(Rn)        Autoincrement, autodecrement
-     @(Rn)+              Autoincrement deferred
-     #value              Short literal, or immediate if it won't fit
-     S^#value  I^#value  Short literal, immediate
-     disp(Rn)  @disp(Rn) Displacement [deferred]
-     B^ W^ L^disp(Rn)    Displacement of a given size
-     address   @address  Relative [deferred]: PC plus a displacement
-     B^ W^ L^address     Relative, with a displacement of a given size
-     @#address           Absolute
-     operand[Rx]         Indexed
-
-   With no B^, W^, or L^, a displacement or relative address whose value
-   is already known takes the smallest displacement that holds it; a
-   forward reference takes a longword.  A relative operand is stored as
-   the distance from the end of the operand to the address, so code that
-   uses one must run where it was assembled, or be moved as a whole.
-
-3 Expressions
-
-   Expressions follow VAX MACRO.  A number is decimal unless a radix
-   operator says otherwise, and every binary operator has the same
-   priority, applied left to right: 1+2*3 is 9, and 1+<2*3> is 7.
-
-     <expression>        Grouping; ( ) also works
-     + - * /             Arithmetic
-     A@B                 A shifted left B bits (right if B is negative)
-     A&B  A!B  A\B       AND, inclusive OR, exclusive OR
-     -A  +A              Negation
-     ^C A                One's complement
-     ^D ^X ^O ^B         Decimal, hexadecimal, octal, binary: ^X1F, or
-                         ^X<10+20> for a whole expression
-     ^A/text/  'text'    ASCII: up to four characters
-     ^M<R2,R3>           A register mask
-     .                   The current location
-
-   A number must be all digits of its radix: 0FF is an error, where
-   ^X0FF is 255.  The debugger's SET RADIX doesn't affect the
-   assembler.
-
-   An expression may use a symbol defined later (a forward reference)
-   where it adds or subtracts it, or multiplies it by a constant: SYM+8,
-   B-A, 2*SYM.  Anything else done to a forward reference is an error.
-
-3 Labels
-
-   A statement may start with a label, which defines a symbol whose value
-   is the current location:
-
-     NAME:        An ordinary label.
-     NAME::       A label that survives .CLEAR.
-     10$:         A local label: decimal digits followed by "$".
-
-   A local label is known only within its local label block, the code
-   between two ordinary labels (.ENTRY, .SCOPE, .SHIM, .REGION, and .END
-   end a block too), so 10$ can be used again in each block.  Local
-   labels aren't kept in the machine's symbol table.
-
-   A symbol can also be given a value by a direct assignment, whose
-   expression may not hold forward references:
-
-     NAME = expression
-     NAME == expression
-     . = expression       Sets the current location.
-
-3 Directives
-
-   A directive is a statement whose name starts with a period.  HELP ASM
-   DIRECTIVES and a directive's name, without the period, describes it
-   (HELP ASM DIRECTIVES ALIGN).  ASM also takes VAX MACRO's listing
-   directives (.TITLE, .IDENT, .SUBTITLE, .SHOW, .LIST, .PAGE, ...),
-   which store nothing.  MACRO's directives for object modules (.PSECT,
-   .GLOBAL, .TRANSFER, ...) are the MACRO command's alone.
-
-4 ADDRESS
-
-   Stores each address of a list as a longword.
-
-     .ADDRESS  address[,address...]
-
-4 ALIGN
-
-   Advances the current location, if need be, to a multiple of the value
-   given: 2, 4, or 8 for a word, longword, or quadword.  The bytes passed
-   over aren't written.  (In the MACRO command .ALIGN takes a power of
-   two, or BYTE, WORD, LONG, QUAD, or PAGE, as VAX MACRO does.)
-
-     .ALIGN  value
-
-4 ASCIC
-
-   Stores a counted string: a byte holding its length (at most 255),
-   then its characters.  See ASCII for how a string is written.
-
-     .ASCIC  "string"
-
-4 ASCID
-
-   Stores a string descriptor (class S, type T), then the string's
-   characters, the descriptor holding their length and address.  See
-   ASCII for how a string is written.
-
-     .ASCID  "string"
-
-4 ASCII
-
-   Stores a string's characters.
-
-     .ASCII  "string"
-
-   As in VAX MACRO, the string may be delimited by any printing character
-   but a blank, "=", ";", or "<" that doesn't appear in it, and lowercase
-   is kept.  Between or after delimited strings, an expression in angle
-   brackets stores one byte:
-
-     .ASCII  /Line one/<13><10>
-
-   A backslash is an ordinary character; there are no escapes like \n.
-
-4 ASCIZ
-
-   Stores a string's characters and a zero byte after them.  See ASCII
-   for how a string is written.
-
-     .ASCIZ  "string"
-
-4 BASE
-
-   Sets the current location of the current region (see REGION), where
-   the next statement is stored: a virtual or physical address, as
-   MAPEN says.  The debugger's SET BASE does the same.
-
-     .BASE  address
-
-4 BLKA
-
-   Reserves longwords, each zero.  See BLKB.
-
-     .BLKA  count
-
-4 BLKB
-
-   Reserves bytes, each zero.  .BLKW, .BLKL, .BLKQ, and .BLKO reserve
-   words, longwords, quadwords, and octawords; .BLKF and .BLKA are
-   longwords, .BLKD and .BLKG quadwords, and .BLKH octawords.
-
-     .BLKB  count
-
-4 BLKD
-
-   Reserves quadwords, each zero.  See BLKB.
-
-     .BLKD  count
-
-4 BLKF
-
-   Reserves longwords, each zero.  See BLKB.
-
-     .BLKF  count
-
-4 BLKG
-
-   Reserves quadwords, each zero.  See BLKB.
-
-     .BLKG  count
-
-4 BLKH
-
-   Reserves octawords, each zero.  See BLKB.
-
-     .BLKH  count
-
-4 BLKL
-
-   Reserves longwords, each zero.  See BLKB.
-
-     .BLKL  count
-
-4 BLKO
-
-   Reserves octawords, each zero.  See BLKB.
-
-     .BLKO  count
-
-4 BLKQ
-
-   Reserves quadwords, each zero.  See BLKB.
-
-     .BLKQ  count
-
-4 BLKW
-
-   Reserves words, each zero.  See BLKB.
-
-     .BLKW  count
-
-4 BYTE
-
-   Stores each value of a list as a byte.  A value may be signed (-1) or
-   unsigned (255).  .WORD, .LONG, .QUAD, and .OCTA store words,
-   longwords, quadwords, and octawords the same way.  A .QUAD or .OCTA
-   value that is a single number (^X0123456789ABCDEF) is stored whole;
-   any other expression is computed as a longword and sign-extended.
-
-     .BYTE  value[,value...]
-
-4 CASE
-
-   Stores a CASEB, CASEW, or CASEL instruction's table of displacements,
-   which must follow the instruction: each destination's distance from
-   the table's start, as a word.  Destinations may be forward
-   references.  The table must have exactly limit+1 entries, which
-   nothing checks.
-
-     .CASE  destination[,destination...]
-
-   For example, a selector of 0 to 2 in R0:
-
-     CASEB   R0, #0, #2
-     .CASE   RED, BLUE, GREEN
-     MOVL    #ERR, R0          ; out of range
-
-4 CLEAR
-
-   Removes a symbol from the machine's symbol table, or with no name
-   every symbol but those defined by a NAME:: label.
-
-     .CLEAR  [name]
-
-4 CONSOLE
-
-   Accepted, and ignored: the rest of the line was a console command in
-   the assembler govax's came from.
-
-     .CONSOLE  command
-
-4 D_FLOAT
-
-   Stores each value of a list as a D_floating number (8 bytes).
-   .D_FLOATING and .DOUBLE are the same.  See F_FLOAT.
-
-     .D_FLOAT  value[,value...]
-
-4 D_FLOATING
-
-   The same as .D_FLOAT.  See F_FLOAT.
-
-     .D_FLOATING  value[,value...]
-
-4 DOUBLE
-
-   The same as .D_FLOAT.  See F_FLOAT.
-
-     .DOUBLE  value[,value...]
-
-4 END
-
-   Ends the assembly.  At the ASM> prompt, it returns to DBG>.  An entry
-   address, if one is given, is recorded as the symbol __ENTRY and called
-   (as CALL does) once the assembly ends.
-
-     .END  [entry]
-
-4 ENDC
-
-   Ends an .IF block.  See IF.
-
-     .ENDC
-
-4 ENDM
-
-   Ends a macro definition.  See MACRO.
-
-     .ENDM  [name]
-
-4 ENDR
-
-   Ends a repeat block.  See IRP.
-
-     .ENDR
-
-4 ENTRY
-
-   Defines a procedure's entry point: a label, flagged as an entry, and
-   the entry mask word (zero if no mask is given).  CALL and CALLS reach
-   it by its name.
-
-     .ENTRY  name[,mask]
-
-   The mask is usually written ^M<R2,R3>.
-
-4 ERROR
-
-   Reports an error of the program's own: the value of the expression,
-   if there is one and it isn't zero, then the statement's comment.
-   .WARN reports a warning the same way.  They're for checking a
-   macro's arguments, in a conditional block.
-
-     .ERROR  [expression] ;comment
-     .IIF    BLANK <ARG>, .ERROR ; ARG is required
-
-4 F_FLOAT
-
-   Stores each value of a list as an F_floating number (4 bytes).
-   .F_FLOATING and .FLOAT are the same; .D_FLOAT, .G_FLOATING, and
-   .H_FLOATING store 8, 8, and 16 bytes.  A value is a decimal number
-   (1.5, -0.1, 6.02E23), rounded once to the format, half away from
-   zero, as the VAX rounds.  One too large for the format is an error,
-   and one too small is stored as zero.
-
-     .F_FLOAT  value[,value...]
-
-4 F_FLOATING
-
-   The same as .F_FLOAT.  See F_FLOAT.
-
-     .F_FLOATING  value[,value...]
-
-4 FAB
-
-   Builds an RMS file access block (80 bytes) at the current location,
-   as VAX MACRO's $FAB macro does, its fields from keywords: .FAB
-   FNM=<NAME.DAT>, FAC=GET, ...  .RAB builds a record access block (68
-   bytes) the same way, as $RAB does.  .RMSDEF defines the FAB$, RAB$,
-   and RMS$ symbols.
-
-     .FAB  [keyword=value[,keyword=value...]]
-
-4 FLOAT
-
-   The same as .F_FLOAT.  See F_FLOAT.
-
-     .FLOAT  value[,value...]
-
-4 G_FLOATING
-
-   Stores each value of a list as a G_floating number (8 bytes).  See
-   F_FLOAT.
-
-     .G_FLOATING  value[,value...]
-
-4 H_FLOATING
-
-   Stores each value of a list as an H_floating number (16 bytes).  See
-   F_FLOAT.
-
-     .H_FLOATING  value[,value...]
-
-4 IF
-
-   Conditional assembly, as in VAX MACRO: the statements up to the
-   matching .ENDC are assembled only if the condition is met.  Blocks
-   nest up to 31 deep.  Statements left out, their labels too, aren't
-   assembled at all.
-
-     .IF    condition argument
-     ...
-     .ENDC
-
-   Within a block, .IF_FALSE (.IFF), .IF_TRUE (.IFT), and
-   .IF_TRUE_FALSE (.IFTF) assemble what follows if the condition wasn't
-   met, was met, or either way.  The conditions, each with a short form:
-
-     EQUAL EQ, NOT_EQUAL NE          The expression is 0, or isn't.
-     GREATER GT, LESS_EQUAL LE       It's above 0, or isn't.
-     LESS_THAN LT, GREATER_EQUAL GE  It's below 0, or isn't.
-     DEFINED DF, NOT_DEFINED NDF     The symbol is defined, or isn't
-                                     (A&B needs both, A!B either).
-     BLANK B, NOT_BLANK NB           The text is blank, or isn't.
-     IDENTICAL IDN, DIFFERENT DIF    Two texts are the same, or differ.
-
-   An expression may not use a symbol defined later.
-
-     .IF     DF DEBUG
-     MOVL    #1, R0
-     .IF_FALSE
-     CLRL    R0
-     .ENDC
-
-4 IF_FALSE
-
-   In an .IF block, assembles what follows if the condition wasn't met.
-   .IFF is the same.  See IF.
-
-     .IF_FALSE
-
-4 IF_TRUE
-
-   In an .IF block, assembles what follows if the condition was met.  .IFT
-   is the same.  See IF.
-
-     .IF_TRUE
-
-4 IF_TRUE_FALSE
-
-   In an .IF block, assembles what follows either way.  .IFTF is the same.
-   See IF.
-
-     .IF_TRUE_FALSE
-
-4 IIF
-
-   Assembles one statement if a condition is met: .IF's conditions.
-
-     .IIF  condition argument, statement
-     .IIF  NOT_DEFINED SS$_NORMAL, .INCLUDE "ssdef.asm"
-
-4 INCLUDE
-
-   Assembles another file's statements in place of this one, then goes
-   on.  A bare name is looked for beside the file being assembled first.
-
-     .INCLUDE  "filespec"
-
-4 IRP
-
-   Repeat blocks, as in VAX MACRO: the statements up to .ENDR are
-   assembled several times.
-
-     .REPEAT  count            count times (.REPT is the same)
-     .IRP     symbol,<a,b,...> once for each argument, symbol replaced
-                               by it
-     .IRPC    symbol,<text>    once for each character
-     ...
-     .ENDR
-
-   .MEXIT in a repeat block ends it, skipping the repetitions left.
-
-     .IRP    REG, <R2, R3, R4>
-     CLRL    REG
-     .ENDR
-
-4 IRPC
-
-   Repeats a block once for each character of a text.  See IRP.
-
-     .IRPC  symbol,<text>
-
-4 JEQL
-
-   A conditional jump of any distance: an inverted short branch around a
-   JMP.  .JEQLU is the same, and .JNEQ and .JNEQU jump when not equal.
-
-     .JEQL  destination
-
-4 LONG
-
-   Stores each value of a list as a longword.  See BYTE.
-
-     .LONG  value[,value...]
-
-4 MACRO
-
-   Macros, as in VAX MACRO.  A definition is a named block of source; a
-   statement naming the macro assembles the block with the call's
-   arguments in place of the formal ones.  Macros are tried before
-   instructions, so a macro can replace one.
-
-     .MACRO  name [formal[=default],...]
-     ...
-     .ENDM   [name]
-
-     name    [argument,...]
-
-   A formal argument named ?NAME gets a created local label (30000$,
-   ...) when the call gives it no argument.  A call's arguments are
-   positional, or formal=value in any order; <...> or ^x...x encloses one
-   holding commas or blanks, and \symbol passes a symbol's value in
-   decimal.  An argument goes in everywhere in the block, strings and
-   comments too; an apostrophe next to a formal's name joins it to the
-   text around it (PREFIX'_'N).  In a macro's lines %LENGTH(text),
-   %LOCATE(text1,text2[,start]), and %EXTRACT(start,length,text) are
-   replaced by their results.  The other macro directives:
-
-     .MEXIT                   Ends the expansion early.
-     .MDELETE name,...        Deletes definitions.
-     .NARG    symbol          The number of positional arguments given.
-     .NCHR    symbol,text     The number of characters in the text.
-     .NTYPE   symbol,operand  The operand's addressing mode.
-
-   ASM uses only the macros its source defines; the MACRO command also
-   finds them in macro libraries.
-
-4 MASK
-
-   Stores a register mask as a word.
-
-     .MASK  ^M<R2,R3>
-
-4 MDELETE
-
-   Deletes macro definitions.  See MACRO.
-
-     .MDELETE  name[,name...]
-
-4 MEXIT
-
-   Ends a macro's expansion, or a repeat block, early.  See MACRO.
-
-     .MEXIT
-
-4 NARG
-
-   Sets a symbol to the number of positional arguments a macro call gave.
-   See MACRO.
-
-     .NARG  symbol
-
-4 NCHR
-
-   Sets a symbol to the number of characters in a text.  See MACRO.
-
-     .NCHR  symbol,text
-
-4 NTYPE
-
-   Sets a symbol to an operand's addressing mode.  See MACRO.
-
-     .NTYPE  symbol,operand
-
-4 OCTA
-
-   Stores each value of a list as an octaword.  See BYTE.
-
-     .OCTA  value[,value...]
-
-4 PACKED
-
-   Stores a packed decimal string: two digits a byte, most significant
-   first, the sign in the last byte's low half (^XC plus, ^XD minus).
-   An even number of digits gets a zero first half byte.
-
-     .PACKED  number[,symbol]
-
-   The number has 0 to 31 digits and an optional sign.  The symbol, if
-   given, is set to the number of digits, the length the decimal
-   instructions take.
-
-4 PRINT
-
-   Shows quoted strings and the values of expressions, in decimal, while
-   assembling (nothing after SET NOVERBOSE at the console).
-
-     .PRINT  item[,item...]
-
-4 QUAD
-
-   Stores each value of a list as a quadword.  See BYTE.
-
-     .QUAD  value[,value...]
-
-4 RAB
-
-   Builds an RMS record access block.  See FAB.
-
-     .RAB  [keyword=value[,keyword=value...]]
-
-4 REGION
-
-   Chooses the region statements are stored in: P0 (also 0 or PROCESS)
-   or S0 (2 or SYSTEM).  The assembler keeps a current location for
-   each, which .BASE sets.  After INITIALIZE/MEMORY, P0's starts at ^X200 and S0's
-   at the first page after the system's tables.
-
-     .REGION  region
-
-4 REPEAT
-
-   Repeats a block a number of times.  .REPT is the same.  See IRP.
-
-     .REPEAT  count
-
-4 RMSDEF
-
-   Defines the FAB$, RAB$, and RMS$ symbols.  See FAB.
-
-     .RMSDEF
-
-4 SCB
-
-   Puts a handler's address in a vector of the system control block, the
-   one SCBB points to.
-
-     .SCB  vector,address[,stack]
-
-   The vector is the slot's offset, a multiple of 4, usually a symbol
-   such as EXC$ACCVIO.  The handler must be at a longword boundary.  The
-   stack is KSP (the default) or ISP.  (.VECTOR, which did this for the
-   code after it, isn't available: it reports NOTLIVE.)
-
-4 SCOPE
-
-   Starts a new local label block at a new name, as .ENTRY does, but
-   with no mask and no code of its own.
-
-     .SCOPE  name
-
-4 SET
-
-   Gives a symbol a value.  /PERMANENT keeps it across .CLEAR, and
-   /ENTRY and /LABEL flag it as an entry point or a label.
-
-     .SET  [/PERMANENT] [/ENTRY] [/LABEL] name value
-
-4 SHIM
-
-   Makes a shim: the routine a shareable image's entry point leads to
-   when an image is activated.  The microkernel's sources are mostly
-   these.
-
-     .SHIM  name,[code],image,offset
-
-   An image's reference to image+offset (LIBRTL+^X0478) is bound to the
-   routine name.  With a code other than 0, the assembler also makes a
-   stub named name that hands the call to govax's own routine with that
-   code (an XFC instruction); with 0, name must be a routine in VAX code.
-   The image is named without .EXE, and the offset must be the image's
-   transfer vector entry exactly.
-
-     .SHIM  LIB$PUT_OUTPUT, 0, LIBRTL, ^X0478
-
-4 SPACE
-
-   Reserves bytes, each set to the fill value (0 if none is given).
-
-     .SPACE  count[,fill]
-
-4 VERSION
-
-   Sets the permanent symbol SYS$MK_VERSION, the microkernel's version,
-   to a decimal number.  Nothing is stored.
-
-     .VERSION  number
-
-4 WARN
-
-   Reports a warning of the program's own.  See ERROR.
-
-     .WARN  [expression] ;comment
-
-4 WORD
-
-   Stores each value of a list as a word.  See BYTE.
-
-     .WORD  value[,value...]
-
-2 ASSEMBLE
-
-   The same as ASM.
-
-   Format
-
-     ASSEMBLE [filespec]
 
 2 CALL
 
@@ -1072,13 +374,6 @@
 
    The breakpoint on exceptions.
 
-/FAULT
-
-      /FAULT[=code]
-
-   govax's breakpoints on machine faults: the one for the fault code, or
-   all of them.
-
 /INSTRUCTION
 
       /INSTRUCTION[=(opcode[,opcode...])]
@@ -1103,26 +398,6 @@
    1.DBG> CANCEL BREAK/ALL
 
      Takes away every breakpoint.
-
-3 INTERRUPT
-
-   Takes away an interrupt that is waiting to be delivered (govax's
-   own).
-
-   Format
-
-     CANCEL INTERRUPT [/ALL] [vector]
-
-4 Parameter
-
- vector
-
-   The interrupt's offset in the system control block, in hexadecimal.
-
-4 Qualifier
-/ALL
-
-   Every interrupt waiting.
 
 3 MODE
 
@@ -1166,51 +441,6 @@
 
    Forgets only the directories SET SOURCE/MODULE named for that
    module, which then uses the list for all modules.
-
-3 STRINGS
-
-   Empties the console's string pool (govax's own; see SHOW
-   STRING_POOL).  The descriptors already made from it are no longer
-   good, so empty it only when the programs that use them are gone from
-   memory.
-
-   Format
-
-     CANCEL STRINGS
-
-3 SYMBOLS
-
-   Removes symbols from the machine's symbol table (govax's own): the
-   one ASM defines symbols in, and SHOW SYMBOL/ALL lists.  System symbols
-   are never removed.  The console's DELETE/SYMBOL deletes DCL symbols,
-   which are another table.
-
-   Format
-
-     CANCEL SYMBOLS name
-     CANCEL SYMBOLS/ALL
-     CANCEL SYMBOLS/TEMPORARY
-
-4 Qualifiers
-/ALL
-
-   Every symbol of the user's.
-
-/TEMPORARY
-
-   Every symbol of the user's not made permanent (a NAME:: label, or
-   .SET/PERMANENT).
-
-3 TB
-
-   Empties the translation buffer (govax's own), the cache of recent
-   virtual to physical address translations.  The next access to each
-   page walks the page tables again.  TRANSLATION_BUFFER is the same
-   keyword.
-
-   Format
-
-     CANCEL TB
 
 3 TRACE
 
@@ -1423,7 +653,8 @@
    sets R0 and R1.
 
    DEPOSIT PSL changes only the processor status longword's low word,
-   the PSW (DEPOSIT/BYTE only its low byte); SET PSL changes the rest.
+   the PSW (DEPOSIT/BYTE only its low byte); SYSDEBUG's SET PSL changes
+   the rest.
    Setting T (^X10) asks for tracing, but going on from the stop clears
    it again (see STEP).
 
@@ -1657,11 +888,6 @@
    A word as a processor status word: the PSL's trap enables and
    condition codes.
 
-/PTE
-
-   govax's own: a longword as a page table entry (its valid bit,
-   protection, modify bit, owner, and page frame number).
-
 /QUADWORD
 
    Each item a quadword.
@@ -1780,13 +1006,16 @@
 
    The library is the file the logical name DBG$HELP names, or
    SYS$HELP:DBG$HELP.HLB on the system volume, or govax's own copy of it.
-   Its one module, DEBUG, holds the commands, so HELP SET BREAK shows
-   the library's DEBUG SET BREAK.
+   It has two modules: DEBUG, the VMS debugger's commands, and
+   SYSDEBUG, the machine debugger's, which are DEBUG's and the
+   machine's.  HELP reads the session's own module, so at DBG> HELP SET
+   BREAK shows the library's DEBUG SET BREAK, and at SYSDBG> its
+   SYSDEBUG SET BREAK.
 
    After a topic with subtopics HELP prompts for one, naming the topic
    (DEBUG SET Subtopic?); Return goes up a level, to Topic?, and Return
    there ends HELP.  At Topic? the words are the library's own topics
-   (DEBUG).  ? shows the topic again, and Ctrl/Z ends HELP at once.
+   (DEBUG and SYSDEBUG).  ? shows the topic again, and Ctrl/Z ends HELP at once.
    When the debugger reads its commands from a file (DBG$INPUT, or @),
    its next lines answer the prompts, so a file must answer them, with
    empty lines to end HELP.
@@ -1812,7 +1041,8 @@
 
 2 SET
 
-   Changes what the debugger does or shows, or the machine's state.
+   Changes what the debugger does or shows, and in SYSDEBUG the
+   machine's state.
 
    Format
 
@@ -1820,15 +1050,6 @@
 
    BREAKPOINT, TRACEPOINT, and WATCHPOINT are the same keywords as
    BREAK, TRACE, and WATCH.
-
-3 BASE
-
-   Sets the current location, where the assembler stores the next
-   statement (govax's own; .BASE does the same).
-
-   Format
-
-     SET BASE address
 
 3 BREAK
 
@@ -1845,7 +1066,7 @@
 
    Where to stop: an expression.  A routine's name stands for its first
    instruction, after the entry mask.  None is given with /CALL,
-   /BRANCH, /LINE, /INSTRUCTION, /EXCEPTION, or /FAULT.
+   /BRANCH, /LINE, /INSTRUCTION, or /EXCEPTION (or SYSDEBUG's /FAULT).
 
  condition
 
@@ -1874,13 +1095,6 @@
 /EXCEPTION
 
    Stops when a condition is signaled, before any handler sees it.
-
-/FAULT
-
-      /FAULT=code
-
-   govax's own: stops when the machine fault with that code
-   (hexadecimal, an SCB offset) is about to be delivered.
 
 /INSTRUCTION
 
@@ -1919,15 +1133,6 @@
    3.DBG> SET BREAK SUB2 WHEN (R0 EQL 5) DO (EXAMINE R0)
 
      Stops at SUB2 when R0 is 5, and shows R0.
-
-3 FAULT
-
-   Sets how many machine faults SHOW EXCEPTIONS remembers (govax's
-   own).  HISTORY is the same keyword.
-
-   Format
-
-     SET FAULT count
 
 3 IMAGE
 
@@ -2028,86 +1233,6 @@
      [NO]SCREEN_LOG       Accepted; govax has no screen mode.
 
    SHOW OUTPUT shows the settings.
-
-3 PAGE
-
-   The same as SET PTE.
-
-   Format
-
-     SET PAGE address [TO address] field=value[,field=value...]
-
-3 PROCESS
-
-   Makes a process the visible one: whose registers and memory EXAMINE,
-   DEPOSIT, SHOW REGISTERS, and the rest show.
-
-   Format
-
-     SET PROCESS [/VISIBLE] [pid | name]
-
-4 Parameters
-
- pid
-
-   A process ID in hexadecimal (302 or 00000302).
-
- name
-
-   A process name, as SHOW PROCESS lists it.
-
-   With neither, the console's own process (process 1) is visible again.
-
-4 Qualifier
-/VISIBLE
-
-   The default, and the only kind: the process is made visible.
-
-4 Description
-
-   The CPU moves to the process, as when a run stops in it.  Running is
-   unchanged: STEP and breakpoints belong to process 1, and GO, STEP,
-   and CALL give the CPU back to process 1 first.  A process that isn't
-   there is %SYSTEM-W-NONEXPR.
-
-3 PSL
-
-   Changes fields of the processor status longword (govax's own).
-
-   Format
-
-     SET PSL field=value[,field=value...]
-
-   The fields are C, V, Z, N, T, IV, FU, DV, IPL, and MOD (or CUR_MOD).
-   The values are in the input radix.
-
-     DBG> SET PSL IPL=1F, N=1
-
-3 PTE
-
-   Changes page table entries (govax's own).  PAGE is the same keyword.
-
-   Format
-
-     SET PTE address [TO address] field=value[,field=value...]
-
-   The fields are VALID (V), PROT, MODIFY (M), OWNER (OWN), SOFT (S),
-   and PFN (PAGE), the page frame number.  PROT is a number or the name
-   SHOW PTE gives (PTE$K_KW).  With TO, each page from the first address
-   through the second is changed.
-
-     DBG> SET PTE 200 TO 400 VALID=1,PFN=10
-
-3 QUANTUM
-
-   Sets how many instructions the machine runs between the times it
-   looks for interrupts to deliver (govax's own).  0 stops interrupt
-   delivery until a quantum is set again.  A fixed quantum makes a run's
-   interrupts, and so its timing, the same each time.
-
-   Format
-
-     SET QUANTUM count
 
 3 RADIX
 
@@ -2274,15 +1399,6 @@
 
    The type is for every location, whatever the program's symbols say.
 
-3 VM
-
-   Turns address translation on (SET VM) or off (SET NOVM), by the
-   privileged register MAPEN (govax's own).  MAPEN is the same keyword.
-
-   Format
-
-     SET [NO]VM
-
 3 WATCH
 
    Sets watchpoints: the program stops after an instruction that
@@ -2316,24 +1432,15 @@
 
 2 SHOW
 
-   Shows what the debugger knows, its settings, and the machine's
-   state.
+   Shows what the debugger knows and its settings, and in SYSDEBUG the
+   machine's state.
 
    Format
 
      SHOW keyword [qualifiers] [parameters]
 
-   A register's name as the keyword shows that register, general or
-   privileged: SHOW R3, SHOW PC, SHOW P0BR (see Registers).
-
-3 BASE
-
-   Shows the next storage address, where the assembler stores the next
-   statement (govax's own).
-
-   Format
-
-     SHOW BASE
+   A register's name as the keyword shows that register: SHOW R3, SHOW
+   PC, and in SYSDEBUG a privileged one, SHOW P0BR (see Registers).
 
 3 BREAK
 
@@ -2357,42 +1464,6 @@
 
    With a count, only that many frames.  In a JSB subroutine, which has
    no frame of its own, the row is the routine that holds it.
-
-3 CLOCK
-
-   Shows the interval clock and the time-of-day register (govax's own).
-
-   Format
-
-     SHOW CLOCK
-
-3 CPU_STATUS
-
-   Shows the registers and the PSL, each mode's stack pointer, the
-   privileged registers, and the next storage address (govax's own).
-
-   Format
-
-     SHOW CPU_STATUS
-
-3 ESP
-
-   Shows the longwords on the executive mode stack (govax's own).  See
-   SP.
-
-   Format
-
-     SHOW ESP [count] [/ALL]
-
-3 EXCEPTIONS
-
-   Shows the machine faults and exceptions recently taken, and the
-   interrupts waiting (govax's own).  SET FAULT says how many faults are
-   kept.  FAULTS is the same keyword.
-
-   Format
-
-     SHOW EXCEPTIONS
 
 3 IMAGE
 
@@ -2419,57 +1490,6 @@
    reused.  With paging on an image is mapped from its file, so these
    change as the program runs.
 
-3 INSTRUCTIONS
-
-   Lists the VAX instructions and their opcodes (govax's own).  govax
-   implements every one.
-
-   Format
-
-     SHOW INSTRUCTIONS [/qualifier] [opcode]
-
-4 Parameter
-
- opcode
-
-   One instruction's opcode, in hexadecimal: that instruction alone,
-   with its operands.
-
-4 Qualifiers
-/ALL
-
-   Every instruction with its operands' access and size.
-
-/MODES
-
-   Not available: reports NOMODES.
-
-/PROFILE
-
-   Not available: reports NOPROFILE (govax keeps no count of each
-   instruction's executions).
-
-/UNIMPLEMENTED
-
-   The instructions govax doesn't implement, which would be reserved
-   instruction faults: none ("0 Instructions.").
-
-3 ISP
-
-   Shows the longwords on the interrupt stack (govax's own).  See SP.
-
-   Format
-
-     SHOW ISP [count] [/ALL]
-
-3 KSP
-
-   Shows the longwords on the kernel mode stack (govax's own).  See SP.
-
-   Format
-
-     SHOW KSP [count] [/ALL]
-
 3 LANGUAGE
 
    Shows the language commands are read in (see SET LANGUAGE).
@@ -2485,38 +1505,6 @@
    Format
 
      SHOW LOG
-
-3 MEMORY
-
-   Shows the size of physical memory and, once INITIALIZE/MEMORY has
-   made page tables, how much of each region (P0, P1, S0) is in use
-   (govax's own).  With paging on (INITIALIZE/MEMORY/PAGING), the page
-   frames on the free and
-   modified lists and in use, the page faults by kind, the modified page
-   writer's work, and the page file's use.  VM is the same keyword.
-
-   Format
-
-     SHOW MEMORY
-
-4 Qualifiers
-/FULL
-
-      /[NO]FULL
-
-   Accepted, and changes nothing.
-
-/RUNTIME
-
-      /[NO]RUNTIME
-
-   Accepted, and changes nothing.
-
-/STATISTICS
-
-      /[NO]STATISTICS
-
-   Accepted, and changes nothing.
 
 3 MODE
 
@@ -2557,48 +1545,6 @@
 
      SHOW OUTPUT
 
-3 PAGE
-
-   Shows the page table entry of an address (govax's own).  PTE is the
-   same keyword.
-
-   Format
-
-     SHOW PAGE [/READ | /WRITE] address
-
-4 Parameter
-
- address
-
-   An address in the page: an expression.
-
-4 Qualifiers
-/READ
-
-   Checks the entry for a read.
-
-/WRITE
-
-   Checks the entry for a write.
-
-4 Description
-
-   The entry's fields are shown, its protection by name (PTE$K_KW), and
-   its form: valid; or, when not valid, a process section page (its
-   PSTX), a global page (its GPTX), a page in the page file (its block),
-   a page in transition on the free or modified list (its frame), or
-   demand zero.
-
-3 PROCESS
-
-   Lists the processes: each one's PID, name, scheduling state (as SHOW
-   SYSTEM shows it), and PC, the visible one (see SET PROCESS) marked
-   with "*".  PROCESSES is the same keyword.
-
-   Format
-
-     SHOW PROCESS
-
 3 PSL
 
    Shows the processor status longword, as a number and as its fields
@@ -2608,16 +1554,6 @@
 
      SHOW PSL
 
-3 QUANTUM
-
-   Shows the quantum (SET QUANTUM) the machine started with and its
-   current count, and whether the host's clock drives the time (govax's
-   own).
-
-   Format
-
-     SHOW QUANTUM
-
 3 RADIX
 
    Shows the input and output radix.
@@ -2625,15 +1561,6 @@
    Format
 
      SHOW RADIX
-
-3 REGIONS
-
-   Shows the limits of the P0, P1, and S0 regions image activation uses
-   (govax's own).
-
-   Format
-
-     SHOW REGIONS
 
 3 REGISTERS
 
@@ -2643,22 +1570,6 @@
    Format
 
      SHOW REGISTERS
-
-3 SCB
-
-   Shows the system control block, which holds the address of each
-   exception's and interrupt's routine (govax's own).
-
-   Format
-
-     SHOW SCB [/ALL]
-
-4 Qualifier
-/ALL
-
-      /[NO]ALL
-
-   Every vector, not only those in use.
 
 3 SCOPE
 
@@ -2670,16 +1581,6 @@
    Format
 
      SHOW SCOPE
-
-3 SHIM
-
-   Shows the shims: the stubs that stand for shareable images' routines,
-   and what each reaches, govax's own code or a microkernel routine
-   (govax's own).
-
-   Format
-
-     SHOW SHIM
 
 3 SOURCE
 
@@ -2712,15 +1613,6 @@
 
    The whole stack.
 
-3 SSP
-
-   Shows the longwords on the supervisor mode stack (govax's own).  See
-   SP.
-
-   Format
-
-     SHOW SSP [count] [/ALL]
-
 3 STACK
 
    Describes each call frame in full: the saved registers, the argument
@@ -2739,19 +1631,6 @@
 
      SHOW STEP
 
-3 STRING_POOL
-
-   Shows the console's string pool: its base, size, and the next free
-   place (govax's own).  The pool is the S0 memory where the interactive
-   assembler (ASM) keeps the string constants its statements use: a
-   quoted string where an address belongs becomes a descriptor in the
-   pool, and its address is the operand's value.  STRINGS is the same
-   keyword, and CANCEL STRINGS empties the pool.
-
-   Format
-
-     SHOW STRING_POOL
-
 3 SYMBOLS
 
    Lists the symbols matching a pattern.
@@ -2759,8 +1638,6 @@
    Format
 
      SHOW SYMBOLS [/ADDRESS] [/TYPE] pattern [IN module[,module...]]
-     SHOW SYMBOLS/ALL [pattern]
-     SHOW SYMBOLS/SYSTEM [pattern]
 
 4 Parameter
 
@@ -2776,15 +1653,6 @@
 
    Shows each symbol's address.
 
-/ALL
-
-   govax's own: lists the machine's symbol table alone, every symbol.
-
-/SYSTEM
-
-   govax's own: lists the machine's symbol table's system symbols alone
-   (SHOW SYMBOLS/SYSTEM CONSOLE$*).
-
 /TYPE
 
       /[NO]TYPE
@@ -2799,18 +1667,6 @@
    symbols ASM defines, and the system's, such as PTE$K_UR), and then is
    %DEBUG-E-NOSYMBOL.  The console's SHOW SYMBOL shows DCL symbols, which
    are another table.
-
-3 TB
-
-   Shows the translation buffer: its hit and miss counts, and each entry
-   in use (govax's own).  Flushes counts the times the whole buffer was
-   emptied (MTPR to TBIA), and PFlushes the times only its process
-   entries were, as LDPCTX does.  TRANSLATION_BUFFER is the same
-   keyword.
-
-   Format
-
-     SHOW TB
 
 3 TRACE
 

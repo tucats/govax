@@ -47,7 +47,7 @@ func TestSysDebug(t *testing.T) {
 	var ranWhileFrozen, typed bool
 
 	user.Type("SYSDEBUG")
-	user.TypeWhen(func() bool { return strings.Contains(op.Transcript(), "DBG> EXAMINE") }, `WRITE SYS$OUTPUT "BOB RAN"`)
+	user.TypeWhen(func() bool { return strings.Contains(op.Transcript(), "SYSDBG> EXAMINE") }, `WRITE SYS$OUTPUT "BOB RAN"`)
 	user.Type("LOGOUT")
 
 	op.Type("SYSDEBUG", "SET PROCESS/PRIVILEGES=CMKRNL", "SYSDEBUG", "EXAMINE "+pcb)
@@ -78,9 +78,9 @@ func TestSysDebug(t *testing.T) {
 
 	for _, want := range []string{
 		"$ SYSDEBUG\n%SYSTEM-F-NOPRIV, ",
-		"DBG> EXAMINE " + pcb + "\n" + pcb + ":",
-		"DBG> SHOW QUANTUM\n",
-		"DBG> EXIT\n$ WRITE SYS$OUTPUT \"BACK \", $STATUS\nBACK %X",
+		"SYSDBG> EXAMINE " + pcb + "\n" + pcb + ":",
+		"SYSDBG> SHOW QUANTUM\n",
+		"SYSDBG> EXIT\n$ WRITE SYS$OUTPUT \"BACK \", $STATUS\nBACK %X",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the console's transcript has no %q", want)
@@ -142,10 +142,10 @@ func TestSysDebugHelpAndRecall(t *testing.T) {
 	got := strings.ReplaceAll(op.Transcript(), "\x00", "")
 
 	for _, want := range []struct{ what, text string }{
-		{"nothing to recall", "$ SYSDEBUG\nDBG> \nDBG> HELP GO\n"},
-		{"a subtopic", "DEBUG GO Subtopic? PARAMETER\n"},
-		{"HELP climbing out", "DEBUG GO Subtopic? \nDEBUG Subtopic? \nTopic? \nDBG> SHOW QUANTUM\n"},
-		{"the debugger's command", "\x1b[KDBG> SHOW QUANTUM\n"},
+		{"nothing to recall", "$ SYSDEBUG\nSYSDBG> \nSYSDBG> HELP GO\n"},
+		{"a subtopic", "SYSDEBUG GO Subtopic? PARAMETER\n"},
+		{"HELP climbing out", "SYSDEBUG GO Subtopic? \nSYSDEBUG Subtopic? \nTopic? \nSYSDBG> SHOW QUANTUM\n"},
+		{"the debugger's command", "\x1b[KSYSDBG> SHOW QUANTUM\n"},
 		{"the system running on", "\nBACK\n"},
 	} {
 		if !strings.Contains(got, want.text) {

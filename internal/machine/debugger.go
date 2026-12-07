@@ -55,6 +55,13 @@ const (
 type Activation struct {
 	Kind ActivationKind
 
+	// SysDebug, on an ActivateAttach, opens the machine debugger's
+	// session, SYSDEBUG's (docs/planning/PHASE-149 - debugger in any
+	// process.md): the machine's commands, their help, and the SYSDBG>
+	// prompt. Every other session is DEBUG's, the VMS debugger's
+	// commands alone, in single-user govax too.
+	SysDebug bool
+
 	// Addr is where a GO or STEP starts (nil: at the current PC), or the
 	// routine a CALL invokes.
 	Addr *uint32
@@ -141,6 +148,16 @@ type Debugger interface {
 	// defaults, a STEP or exception it was waiting on) may change how
 	// the new image runs; the debugger forgets it all here.
 	NewImage()
+}
+
+// DebuggerPrompt is the prompt of the debugger session in progress:
+// "SYSDBG> " for SYSDEBUG's, else the VMS debugger's "DBG> ".
+func (m *Machine) DebuggerPrompt() string {
+	if p, ok := m.Debugger.(interface{ Prompt() string }); ok {
+		return p.Prompt()
+	}
+
+	return "DBG> "
 }
 
 // InDebugger reports whether a debugger session is in progress, for the

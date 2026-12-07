@@ -3,6 +3,7 @@ package bootdata
 import (
 	"bytes"
 	"io/fs"
+	"path"
 	"strings"
 	"testing"
 
@@ -155,24 +156,66 @@ func bareQualifier(key string) bool {
 	return true
 }
 
-// TestDebugHelpLibraryShape: the debugger's library is VMS's shape, one
-// DEBUG module (Decision 2).
+// TestDebugHelpLibraryShape: the debugger's library has VMS's DEBUG
+// module, the VMS debugger's commands, and SYSDEBUG beside it, the
+// machine debugger's (dbghelp.go).
 func TestDebugHelpLibraryShape(t *testing.T) {
 	entries, err := HelpModules(FS, DebugHelpSourceDir)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if len(entries) != 1 || entries[0].Name != "DEBUG" {
-		var names []string
-		for _, e := range entries {
-			names = append(names, e.Name)
-		}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name)
+	}
 
-		t.Fatalf("modules %v, want DEBUG alone", names)
+	if strings.Join(names, " ") != "DEBUG SYSDEBUG" {
+		t.Fatalf("modules %v, want DEBUG and SYSDEBUG", names)
 	}
 
 	if got := HelpLibraryName(DebugHelpLibrary); got != "DBG$HELP.HLB" {
 		t.Errorf("name %s", got)
+	}
+}
+
+// TestDebugHelpFile: the committed debug.hlp is what "go generate" makes
+// of sysdebug.hlp (DebugHelpFromSysDebug).
+func TestDebugHelpFile(t *testing.T) {
+	read := func(name string) string {
+		data, err := fs.ReadFile(FS, path.Join(DebugHelpSourceDir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return string(data)
+	}
+
+	lines := strings.Split(strings.TrimSuffix(read(SysDebugHelpFile), "\n"), "\n")
+	want := strings.Join(DebugHelpFromSysDebug(lines), "\n") + "\n"
+
+	if read(DebugHelpFile) != want {
+		t.Error(`debug.hlp isn't what sysdebug.hlp makes: run "go generate ./internal/bootdata"`)
+	}
+}
+
+// TestDebugHelpFromSysDebug: a topic taken out goes with everything below
+// it, up to the next topic at its level or above; a qualifier's paragraph
+// goes up to the next qualifier.
+func TestDebugHelpFromSysDebug(t *testing.T) {
+	in := []string{
+		"1 SYSDEBUG", "", "   Intro.", "",
+		"2 ASM", "", "   Assembles.", "3 Parameter", " file",
+		"2 EXAMINE", "3 Qualifiers", "/ASCII", "", "   Text.", "", "/PTE", "", "   A PTE.", "", "/TYPE", "   Typed.",
+		"2 SET", "3 PSL", "   Sets it.", "3 RADIX", "   Radix.",
+	}
+	want := []string{
+		"1 DEBUG", "", "   Intro.", "",
+		"2 EXAMINE", "3 Qualifiers", "/ASCII", "", "   Text.", "", "/TYPE", "   Typed.",
+		"2 SET", "3 RADIX", "   Radix.",
+	}
+
+	if got := DebugHelpFromSysDebug(in); strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

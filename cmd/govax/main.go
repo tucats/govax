@@ -30,7 +30,6 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/dclcmd"
-	"github.com/tucats/govax/internal/debugger"
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -566,7 +565,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 			if c.InAssemblerMode() {
 				prompt, mode = "ASM> ", "asm"
 			} else if c.InDebugger() {
-				prompt, mode = debugger.Prompt, "debug"
+				prompt, mode = c.DebuggerPrompt(), "debug"
 			} else if d.Continuing() {
 				prompt = "_" + prompt
 			}

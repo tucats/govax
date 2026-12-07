@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/govax/internal/bootdata"
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/debugger"
 	"github.com/tucats/govax/internal/help"
 )
 
@@ -15,19 +16,26 @@ func debugHelp(t *testing.T) help.Library {
 	return consoletest.HelpLibrary(t, bootdata.DebugHelpLibrary)
 }
 
-// found reports whether the debugger's HELP of words finds a topic: the
-// words looked up below the library's DEBUG module, as the debugger looks
-// them up.
+// found reports whether the machine debugger's HELP of words finds a
+// topic: the words looked up below the library's SYSDEBUG module, which
+// has every command, as SYSDEBUG's session looks them up.
 func found(t *testing.T, lib help.Library, words ...string) bool {
 	t.Helper()
 
-	_, ok := consoletest.HelpText(t, lib, append([]string{"DEBUG"}, words...)...)
+	return foundIn(t, lib, "SYSDEBUG", words...)
+}
+
+// foundIn is found below the library's module named module.
+func foundIn(t *testing.T, lib help.Library, module string, words ...string) bool {
+	t.Helper()
+
+	_, ok := consoletest.HelpText(t, lib, append([]string{module}, words...)...)
 
 	return ok
 }
 
 // TestEveryVerbHasHelp: each verb of the debugger's grammar has a topic
-// under DBG$HELP.HLB's DEBUG module (docs/planning/PHASE-90 - VMS help.md, Decision
+// under DBG$HELP.HLB's SYSDEBUG module (docs/planning/PHASE-90 - VMS help.md, Decision
 // 10; the console's are internal/console's help_test.go). An alias, such
 // as S for STEP, shares its verb's topic.
 func TestEveryVerbHasHelp(t *testing.T) {
@@ -48,13 +56,13 @@ func TestEveryVerbHasHelp(t *testing.T) {
 // TestEveryQualifierHasHelp: each qualifier a debugger verb's grammar
 // takes (its syntaxes' too) has a qualifier line ("/NAME" in column 1,
 // under a Qualifiers topic) or a "/NAME" key somewhere in the verb's
-// topic under DEBUG (Decision 10, as the console's test in
+// topic under SYSDEBUG (Decision 10, as the console's test in
 // internal/console's help_test.go holds DCL's verbs; subtask 9 rewrote the
 // debugger's help so).
 func TestEveryQualifierHasHelp(t *testing.T) {
 	lib := debugHelp(t)
 	g := consoletest.DebugGrammar(t)
-	debug := lib.Module("DEBUG")
+	debug := lib.Module("SYSDEBUG")
 
 	names, alias := g.Verbs()
 
@@ -150,7 +158,82 @@ func TestDebuggerHelpTopics(t *testing.T) {
 		}
 	}
 
-	if got, _ := consoletest.HelpText(t, lib, "DEBUG"); !strings.Contains(got, "SYMBOLIZE") {
+	if got, _ := consoletest.HelpText(t, lib, "SYSDEBUG"); !strings.Contains(got, "SYMBOLIZE") {
 		t.Errorf("HELP alone doesn't list the commands:\n%s", got)
+	}
+}
+
+// TestHelpModules: DBG$HELP.HLB's DEBUG module is SYSDEBUG's without the
+// machine's commands (internal/bootdata's dbghelp.go). The topics it takes
+// out are the debugger's own list of the machine's commands, no more and
+// no fewer; each is in SYSDEBUG and not in DEBUG; and every other verb is
+// in both.
+func TestHelpModules(t *testing.T) {
+	lib := debugHelp(t)
+
+	// What the help takes out, as the debugger's list has it: a syntax
+	// with no qualifiers is the machine's whole.
+	listed := map[string][]string{}
+
+	for _, topic := range bootdata.SysDebugTopics {
+		if _, ok := listed[topic.Syntax]; !ok {
+			listed[topic.Syntax] = nil
+		}
+
+		if topic.Qualifier != "" {
+			listed[topic.Syntax] = append(listed[topic.Syntax], topic.Qualifier)
+		}
+
+		for _, path := range topic.Topics {
+			words := path
+			if topic.Qualifier != "" {
+				// A qualifier is looked up by its name after the
+				// command's words, as HELP EXAMINE /PTE is.
+				words = append(append([]string{}, path[:len(path)-1]...), "/"+topic.Qualifier)
+			}
+
+			if !foundIn(t, lib, "SYSDEBUG", words...) {
+				t.Errorf("SYSDEBUG has no %v", words)
+			}
+
+			if foundIn(t, lib, "DEBUG", words...) {
+				t.Errorf("DEBUG has %v, the machine's", words)
+			}
+		}
+	}
+
+	for syntax, quals := range debugger.MachineCommands() {
+		got, ok := listed[syntax]
+		if !ok {
+			t.Errorf("%s is the machine's, but its help is in DEBUG", syntax)
+
+			continue
+		}
+
+		sort.Strings(got)
+
+		want := append([]string{}, quals...)
+		sort.Strings(want)
+
+		if strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Errorf("%s: help takes out qualifiers %v, the machine's are %v", syntax, got, want)
+		}
+	}
+
+	for syntax := range listed {
+		if _, ok := debugger.MachineCommands()[syntax]; !ok {
+			t.Errorf("%s's help is taken out of DEBUG, but it's the program's", syntax)
+		}
+	}
+
+	names, alias := consoletest.DebugGrammar(t).Verbs()
+	for i, verb := range names {
+		if _, machine := debugger.MachineCommands()[verb]; alias[i] || machine || verb == "ASSEMBLE" {
+			continue
+		}
+
+		if !foundIn(t, lib, "DEBUG", verb) {
+			t.Errorf("DEBUG has no topic for the verb %s", verb)
+		}
 	}
 }

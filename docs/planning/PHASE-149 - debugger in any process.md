@@ -3,7 +3,9 @@
 **Status:** started 2026-12-06. Subtasks 1–7 are done, and the author's
 hands-on checks of subtasks 4, 6, and 7 have been made, the first's two
 faults fixed. Single-user Ctrl/Y now interrupts as VMS's does (the
-author's call, 2026-12-06), checked by hand too. Subtask 8 is next.
+author's call, 2026-12-06), checked by hand too. DEBUG and SYSDEBUG now
+have their own prompts, help, and commands in every mode (the author's
+request, the same day). Subtask 8 is next.
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -212,7 +214,11 @@ author accepted them on 2026-12-06 (see "The review").
    both halves, unchanged, so no script breaks and the oracle needs no
    change. SYSDEBUG is accepted there too, as the same session, so the new
    verb works everywhere. In a single-user subprocess, DEBUG becomes the
-   process debugger rather than `%VAX-E-NOTSUBPROC`.
+   process debugger rather than `%VAX-E-NOTSUBPROC`. *(Revised
+   2026-12-06, the author's call: single-user DEBUG keeps the machine
+   target but is the VMS debugger, "pure", its machine commands refused
+   as a process debugger's are; only SYSDEBUG, or DEBUG/SYSTEM, has
+   them, at a SYSDBG> prompt. See the log.)*
 
 3. **A machine command in DEBUG** is refused as the VMS debugger refuses
    a command that it doesn't have: `%DEBUG-E-SYNTAX` naming the word. A
@@ -894,3 +900,53 @@ Follow-ups found in subtask 4, for later subtasks or a later phase:
   the console: CONTINUE, DEBUG and DEBUG again after a Ctrl/Y during GO,
   EXIT with `$STATUS` `%X00000611`, and a typed line cancelled at the
   prompt. All as expected: verified.
+- **2026-12-06** — DEBUG and SYSDEBUG told apart (the author's request:
+  SYSDEBUG's prompt SYSDBG>, and HELP in DEBUG only the commands DEBUG
+  has, from two modules of the one DBG$HELP.HLB; then, "Keeping DEBUG
+  relatively 'pure' even in single-user mode is fine ... even
+  single-user mode should use SYSDEBUG"; and DEBUG/SYSTEM as SYSDEBUG's
+  synonym).
+  - **Which session is which.** `machine.Activation.SysDebug`, set by
+    SYSDEBUG's ActivateAttach (`startMachineDebugger(true)`), makes the
+    session SYSDEBUG's (`Debugger.sysDebug`); End clears it, and DEBUG,
+    RUN/DEBUG, DEBUG after Ctrl/Y, or a run's stop opens the VMS
+    debugger's. The machine's commands are refused unless the session is
+    SYSDEBUG's (Decision 2 revised): single-user DEBUG, though still on
+    the machine target, refuses SHOW TB as a process's debugger does.
+  - **The prompt.** `Debugger.Prompt` (`Machine.DebuggerPrompt` for the
+    front ends): SYSDBG> for SYSDEBUG's session, DBG> otherwise; at the
+    single-user terminal (cmd/govax) and the multiuser console's
+    SYSDEBUG loop alike. DBG> and SYSDBG> share one recall history.
+  - **The help.** DBG$HELP.HLB has two modules. SYSDEBUG's help,
+    `files/dbghelp/sysdebug.hlp`, is the old DEBUG module, every command,
+    written by hand; DEBUG's, `debug.hlp`, is generated from it by
+    `go generate` (`bootdata.DebugHelpFromSysDebug`): the module renamed,
+    and `bootdata.SysDebugTopics`' topics and qualifier paragraphs taken
+    out. `TestHelpModules` holds that list to the debugger's own
+    `machineCommands`, both ways, and every other verb to a topic in
+    DEBUG; `TestDebugHelpFile` holds the committed debug.hlp to the
+    generator. HELP reads SYSDEBUG's module in SYSDEBUG's session and
+    DEBUG's otherwise, so its prompts name the module ("SYSDEBUG SET
+    Subtopic?"). Shared text that named a machine command now says it
+    is SYSDEBUG's. At `Topic?` both modules are listed, as any
+    library's level-1 keys are.
+  - **DEBUG/SYSTEM** (console.dcl's DEBUG, a /SYSTEM qualifier) is
+    re-parsed as SYSDEBUG by DCL right after the parse, so it has
+    SYSDEBUG's rules (CMKRNL, the operator's, not in a single-user
+    subprocess) and session; the console's DEBUG binding checks /SYSTEM
+    too.
+  - **Tests.** The debugger's tests that give the machine's commands
+    now use SYSDEBUG (`consoletest.SysDebugMode`, or `UseSysDebug` from
+    the package's export_test.go where a test dispatches to the debugger
+    directly); `TestMachineDebuggerHasMachineCommands` checks SYSDEBUG,
+    DEBUG/SYSTEM, and DEBUG's refusals and prompts; the multiuser
+    SYSDEBUG tests expect SYSDBG> and "SYSDEBUG GO Subtopic?".
+  - **Docs.** HELP DEBUG (DEBUG/SYSTEM) and HELP SYSDEBUG,
+    USERS-GUIDE.md's chapter 12 (the two forms, the machine commands
+    SYSDEBUG's, the assembler's example at SYSDBG>, run on govax) and the
+    operator's table, VAX-VMS-INTERNALS.md's prompt list.
+  - **A flake.** `internal/sshline` once hit the test timeout in the
+    full suite and once alone, the goroutine dump in a host-program
+    relay test waiting on its child (`RunHostProgram`); 19 runs since,
+    alone and four at once, all passed. Not related to the debugger;
+    not investigated further.

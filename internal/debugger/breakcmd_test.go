@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/console"
+	"github.com/tucats/govax/internal/debugger"
 	"github.com/tucats/govax/internal/machine"
 )
 
@@ -292,6 +293,9 @@ func TestBreakException(t *testing.T) {
 // cancelling where none is set is the NOBREAKS message.
 func TestCancelBreakAll(t *testing.T) {
 	c := probeSession(t)
+
+	// SET BREAK/FAULT is the machine debugger's.
+	debugger.UseSysDebug(dbgOf(c))
 
 	say(t, c, "SET BREAK LOOP")
 	say(t, c, "SET BREAK/CALL")

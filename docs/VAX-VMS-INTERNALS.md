@@ -6482,7 +6482,8 @@ With the procedure done, `run` goes on in Go:
    no kernel message.
 5. **The prompt.** Otherwise govax reads the terminal, one line at a time,
    with the prompt of whichever reader has it: DCL's `$ `, the debugger's
-   `DBG> `, or the assembler's `ASM> `. While a line is typed, the other
+   `DBG> ` (`SYSDBG> ` in SYSDEBUG's session, the machine debugger's), or
+   the assembler's `ASM> `. While a line is typed, the other
    processes run (section 7.12).
 
 A multiuser system (`--multiuser`) leaves the login, the one-shot

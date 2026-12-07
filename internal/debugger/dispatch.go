@@ -119,8 +119,8 @@ func (d *Dispatcher) Dispatch(line string) error {
 		return d.parseError(line, err)
 	}
 
-	// The machine's commands are the machine target's alone (classes.go).
-	if !d.Debugger.system() {
+	// The machine's commands are SYSDEBUG's alone (classes.go).
+	if !d.Debugger.sysDebug {
 		if word, command, ok := machineOnly(r, line); ok {
 			return d.refuseMachineCommand(word, command)
 		}

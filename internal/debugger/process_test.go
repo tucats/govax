@@ -61,7 +61,7 @@ func TestSetProcess(t *testing.T) {
 		t.Fatal("SPAWN made no process OTHER")
 	}
 
-	if _, err := s.do(t, "DEBUG"); err != nil {
+	if _, err := s.do(t, "SYSDEBUG"); err != nil {
 		t.Fatal(err)
 	}
 

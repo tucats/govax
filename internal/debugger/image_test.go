@@ -223,6 +223,9 @@ func TestUnhandledOutsideImageDebug(t *testing.T) {
 func TestRunForgetsEarlierSession(t *testing.T) {
 	c, _ := runImage(t, dbgImagePath(t, "dbgdis.exe"), machine.RunOptions{Debug: machine.DebugOn})
 
+	// SET BREAK/FAULT is the machine debugger's.
+	debugger.UseSysDebug(dbgOf(c))
+
 	for _, cmd := range []string{
 		"SET BREAK 410",
 		"SET TRACE/INSTRUCTION",

@@ -29,3 +29,13 @@ func DebugMode(t testing.TB, d *console.Dispatcher) {
 		t.Fatalf("DEBUG: %v", err)
 	}
 }
+
+// SysDebugMode is DebugMode for the machine debugger: SYSDEBUG's session,
+// where the machine's commands (ASM, SHOW TB, ...) are.
+func SysDebugMode(t testing.TB, d *console.Dispatcher) {
+	t.Helper()
+
+	if err := d.Dispatch("SYSDEBUG"); err != nil {
+		t.Fatalf("SYSDEBUG: %v", err)
+	}
+}

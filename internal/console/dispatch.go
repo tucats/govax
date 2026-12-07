@@ -138,7 +138,14 @@ func (d *Dispatcher) bindGrammar() {
 	d.bindConsoleCommands()
 	d.Console.BindDCL(g)
 
-	g.Bind("DEBUG", func(r *dcl.Result) error { return d.Console.StartDebugger() })
+	g.Bind("DEBUG", func(r *dcl.Result) error {
+		// DEBUG/SYSTEM is SYSDEBUG (DCL makes it so before it gets here).
+		if r.Present("SYSTEM") {
+			return d.Console.StartSysDebug()
+		}
+
+		return d.Console.StartDebugger()
+	})
 	g.Bind("SYSDEBUG", func(r *dcl.Result) error { return d.Console.StartSysDebug() })
 
 	// RECALL (dclshell's recall.go): /PAGE pages as TYPE/PAGE does.

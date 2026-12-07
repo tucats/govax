@@ -1,31 +1,44 @@
 1 DEBUG
 
-   Starts the debugger on the virtual VAX as it stands, with nothing
-   running: the way to examine memory and the registers, or set a
-   breakpoint, before running a program (as Ctrl/Y and then DEBUG does
-   for a VMS process).
+   Starts the debugger, with the VMS debugger's commands.  At the $
+   prompt of single-user govax it starts on the virtual VAX as it
+   stands, with nothing running: the way to examine memory and the
+   registers, or set a breakpoint, before running a program.  After
+   Ctrl/Y has interrupted a program, DEBUG takes that program under the
+   debugger, stopped where it was.  DEBUG/SYSTEM starts the machine
+   debugger instead, as SYSDEBUG does.
 
    Format
 
-     DEBUG
+     DEBUG [/SYSTEM]
+
+2 Qualifiers
+/SYSTEM
+
+      /SYSTEM
+
+   Starts the machine debugger, with govax's own commands about the
+   machine (SHOW TB, SET PSL, ASM, ...) and the SYSDBG> prompt: the same
+   as SYSDEBUG, with its rules (see SYSDEBUG).
 
 2 Description
 
    The prompt changes to DBG>.  The debugger is a command set of its
    own, modeled on the VMS debugger: EXAMINE, DEPOSIT, STEP, GO, SET
-   BREAK, SHOW CALLS, and so on, with HELP at DBG> for each.  The
-   console's own commands (DIRECTORY, MACRO, LINK, RUN, ...) aren't
-   available there.  EXIT returns to the console, leaving the machine as
-   it is.
+   BREAK, SHOW CALLS, and so on, with HELP at DBG> for each.  DCL's own
+   commands (DIRECTORY, MACRO, LINK, RUN, ...) aren't available there.
+   EXIT returns to DCL, leaving the machine as it is.
 
-   GO, CALL, and ASM (the assembler that puts code into memory) are the
-   debugger's commands, for working with live code.  The console's ASM
-   is accepted only until the microkernel is in place, which is how
-   STARTUP.COM loads it.
+   govax's commands about the machine itself (SHOW TB, SET PSL, SET
+   PROCESS, ASM, ...) are the machine debugger's, SYSDEBUG's, in
+   single-user govax too.  DEBUG refuses them, naming SYSDEBUG:
+
+     %DEBUG-E-SYNTAX, command syntax error at or near 'TB'
+     %DEBUG-I-SYSDEBUG, 'SHOW TB' is a SYSDEBUG command
 
    The debugger also starts by itself when a program stops: a GO or
    CALL that reaches a breakpoint, RUN/DEBUG, or an image linked /DEBUG.
-   A program that runs to its end returns to the console prompt.
+   A program that runs to its end returns to the $ prompt.
 
 2 Examples
 

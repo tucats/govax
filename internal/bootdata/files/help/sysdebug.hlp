@@ -3,7 +3,8 @@
    Starts the machine debugger: the debugger that works on the virtual
    VAX itself, in kernel mode, with every address readable and the
    machine's own commands (SHOW TB, SET PSL, SET PROCESS, ASM, ...).
-   SYSDEBUG needs the CMKRNL privilege.
+   SYSDEBUG needs the CMKRNL privilege.  DEBUG/SYSTEM is the same
+   command.
 
    Format
 
@@ -11,11 +12,17 @@
 
 2 Description
 
-   In single-user govax, SYSDEBUG is the same session as DEBUG at the
-   console's prompt.  A subprocess can't use it (%VAX-E-NOTSUBPROC).
+   The prompt is SYSDBG>, and HELP there describes every command,
+   the machine's with the VMS debugger's (the SYSDEBUG module of
+   SYS$HELP:DBG$HELP.HLB).  DEBUG's session, at DBG>, has the VMS
+   debugger's commands only, in single-user govax too, and its HELP
+   describes only those (the library's DEBUG module).
+
+   In single-user govax, SYSDEBUG works on the machine as it stands, as
+   DEBUG does.  A subprocess can't use it (%VAX-E-NOTSUBPROC).
 
    In a multiuser system, only the operator can use SYSDEBUG, at the
-   console (%VAX-E-NOTOPER in any other session).  While its DBG> prompt
+   console (%VAX-E-NOTOPER in any other session).  While its SYSDBG> prompt
    waits, the whole machine stands still: no process runs, keys typed at
    other terminals wait, and the idle limit doesn't count the time.
    GO, STEP, and CALL run the machine, every process with it, until the
@@ -33,7 +40,7 @@
 
    1.$ SET PROCESS/PRIVILEGES=CMKRNL
      $ SYSDEBUG
-     DBG> SHOW PROCESS
-     DBG> EXIT
+     SYSDBG> SHOW PROCESS
+     SYSDBG> EXIT
 
      Looks at the processes with the machine stopped.

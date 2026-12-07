@@ -226,7 +226,7 @@ func TestRun_asGivenPathWinsOverPathFlag(t *testing.T) {
 // EXAMINE-ing the register it set afterward from the debugger.
 func TestRun_interactiveAsmRepl(t *testing.T) {
 	script := strings.Join([]string{
-		"DEBUG",
+		"SYSDEBUG",
 		"ASM",
 		".ENTRY MYTEST,^M<>",
 		"MOVL #42,R0",
@@ -255,7 +255,7 @@ func TestRun_interactiveAsmRepl(t *testing.T) {
 // EXAMINE/INSTRUCTION then shows.
 func TestRun_bareAsmStartsAtX200(t *testing.T) {
 	script := strings.Join([]string{
-		"DEBUG",
+		"SYSDEBUG",
 		"ASM",
 		"MOVL #42,R0",
 		"HALT",
