@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -41,11 +42,13 @@ import (
 var oracleProbe = filepath.Join("..", "..", "testdata", "opr150")
 
 // oracleStep is one statement of a probe's script: SEND, SENDF, WAIT,
-// WAITRE, or SLEEP, with its string or its seconds.
+// WAITRE, WAITOR, or SLEEP, with its string or its time (in
+// milliseconds), and a WAITOR's keys.
 type oracleStep struct {
 	op   string
 	text string
-	secs int
+	ms   int
+	keys string
 }
 
 // oracleCase is one CASE of a script: its id and its statements.
@@ -86,18 +89,50 @@ func oracleScript(t *testing.T, path string) []oracleCase {
 
 			c := &cases[len(cases)-1]
 			c.steps = append(c.steps, oracleStep{op: op, text: text})
+		case "WAITOR":
+			// WAITOR "text" secs "keys": the keys are typed if the text
+			// hasn't come in secs.
+			c := &cases[len(cases)-1]
+			c.steps = append(c.steps, oracleWaitOr(t, path, line, rest))
 		case "SLEEP":
-			secs, err := strconv.Atoi(rest)
+			secs, err := strconv.ParseFloat(rest, 64)
 			if err != nil {
 				t.Fatalf("%s: %q: %v", path, line, err)
 			}
 
+			// The step's time is in milliseconds (a SLEEP may be 0.5).
 			c := &cases[len(cases)-1]
-			c.steps = append(c.steps, oracleStep{op: op, secs: secs})
+			c.steps = append(c.steps, oracleStep{op: op, ms: int(secs * 1000)})
 		}
 	}
 
 	return cases
+}
+
+// oracleWaitOr is a WAITOR statement's step, from the rest of its line:
+// a quoted text, seconds, and quoted keys.
+func oracleWaitOr(t *testing.T, path, line, rest string) oracleStep {
+	t.Helper()
+
+	unquote := func(rest string) (string, string) {
+		quoted, err := strconv.QuotedPrefix(rest)
+		if err != nil {
+			t.Fatalf("%s: %q: %v", path, line, err)
+		}
+
+		text, err := strconv.Unquote(quoted)
+		if err != nil {
+			t.Fatalf("%s: %q: %v", path, line, err)
+		}
+
+		return text, strings.TrimSpace(rest[len(quoted):])
+	}
+
+	text, rest := unquote(rest)
+	_, rest, _ = strings.Cut(rest, " ")
+	keys, _ := unquote(strings.TrimSpace(rest))
+
+	return oracleStep{op: "WAITOR", text: text, keys: keys}
 }
 
 // oracleLog reads a probe's log: each case's pieces, one for each SEND,
@@ -152,6 +187,11 @@ type oracleReplay struct {
 	// case's last ones the next case's first SEND's.
 	waits []oracleStep
 	sleep time.Duration
+
+	// busyKeys lets an interrupt key that a WAIT comes before (Ctrl/C
+	// after "LSPIN STARTED") be typed while a program computes, when
+	// the machine is never idle: the mu151 replay's.
+	busyKeys bool
 }
 
 // newOracleReplay starts a replay at l, after what l has written so far.
@@ -178,30 +218,73 @@ func (r *oracleReplay) pending() bool {
 }
 
 // add adds c's SENDs to l's script.
-func (r *oracleReplay) add(c oracleCase) {
+func (r *oracleReplay) add(c oracleCase) { r.addSome(c, -1) }
+
+// addSome adds c's first n SENDs to l's script, or all of them if n is
+// negative. A WAITOR is a SEND of its keys, then a WAIT: the replay's
+// keys go only when the machine is idle, waiting for them, and the
+// probe's every WAITOR timed out and typed its keys.
+func (r *oracleReplay) addSome(c oracleCase, n int) {
 	for _, step := range c.steps {
+		if n == 0 {
+			break
+		}
+
 		switch step.op {
 		case "WAIT", "WAITRE":
 			r.waits = append(r.waits, step)
 		case "SLEEP":
-			r.sleep += time.Duration(step.secs) * time.Second
-		case "SEND", "SENDF":
+			r.sleep += time.Duration(step.ms) * time.Millisecond
+		case "SEND", "SENDF", "WAITOR":
 			r.ids = append(r.ids, c.id)
-			r.l.KeysWhen(r.due(len(r.ids)-1, r.waits, r.sleep), r.keys(step))
+
+			send := step
+			if step.op == "WAITOR" {
+				send = oracleStep{op: "SEND", text: step.keys}
+			}
+
+			r.l.KeysWhen(r.due(len(r.ids)-1, r.waits, r.sleep, r.busy(send)), r.keys(send))
 			r.waits, r.sleep = nil, 0
+			n--
+
+			if step.op == "WAITOR" {
+				r.waits = append(r.waits, oracleStep{op: "WAIT", text: step.text})
+			}
 		}
 	}
 }
 
-// due is when SEND k may be typed: the machine idle, the WAITs' texts
+// addKeys types keys that aren't the script's, a run's own (an id ""
+// that no comparison asks for), once the machine is idle and the waits'
+// texts have come: what the author typed by hand after a stop. The
+// WAITs the stop left, whose texts never came, go.
+func (r *oracleReplay) addKeys(keys string, waits ...string) {
+	r.waits, r.sleep = nil, 0
+
+	for _, w := range waits {
+		r.waits = append(r.waits, oracleStep{op: "WAIT", text: w})
+	}
+
+	r.ids = append(r.ids, "")
+	r.l.KeysWhen(r.due(len(r.ids)-1, r.waits, r.sleep, false), r.keys(oracleStep{op: "SEND", text: keys}))
+	r.waits, r.sleep = nil, 0
+}
+
+// busy reports whether send may go while a program computes
+// (busyKeys): one interrupt key, after a WAIT.
+func (r *oracleReplay) busy(send oracleStep) bool {
+	return r.busyKeys && len(r.waits) > 0 && len(send.text) == 1 && strings.ContainsAny(send.text, "\x03\x0f\x19")
+}
+
+// due is when SEND k may be typed: the machine idle (unless busy), the WAITs' texts
 // written since SEND k-1, one after the other, and its SLEEPs passed, or
 // nothing pending. The driver's WAIT looked from the last WAIT's match,
 // so a text left over from before could let keys go while a command still
 // ran (C04's LOGOUT); the replay's keys never go before the machine is
 // idle, so each WAIT looks at what is new.
-func (r *oracleReplay) due(k int, waits []oracleStep, sleep time.Duration) func() bool {
+func (r *oracleReplay) due(k int, waits []oracleStep, sleep time.Duration, busy bool) func() bool {
 	return func() bool {
-		if !r.idle() {
+		if !busy && !r.idle() {
 			return false
 		}
 
@@ -274,34 +357,55 @@ func (r *oracleReplay) pieces() map[string][]string {
 	return got
 }
 
-// oracleMasks bring a piece of either side to one convention (this
-// file's opening comment).
-var oracleMasks = []struct {
+// oracleMask is a regular expression and what its matches become, or a
+// function that rewrites a piece.
+type oracleMask struct {
 	re   *regexp.Regexp
 	with string
-}{
-	{regexp.MustCompile(`[\x00\r]`), ""},
-	{regexp.MustCompile(`SIMVAX`), "GOVAX"},
+	fn   func(string) string
+}
+
+// apply is the piece masked.
+func (m oracleMask) apply(piece string) string {
+	if m.fn != nil {
+		return m.fn(piece)
+	}
+
+	return m.re.ReplaceAllString(piece, m.with)
+}
+
+// oracleMasks bring a piece of either side to one convention (this
+// file's opening comment).
+var oracleMasks = []oracleMask{
+	{re: regexp.MustCompile(`[\x00\r]`), with: ""},
+	{re: regexp.MustCompile(`SIMVAX`), with: "GOVAX"},
 	// Ctrl/T's counts, then dates and times of day.
-	{regexp.MustCompile(`CPU=\S+ PF=\d+ IO=\d+ MEM=\d+`), "CPU=c PF=p IO=i MEM=m"},
-	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), "dd-mmm-yyyy hh:mm:ss.cc"},
-	{regexp.MustCompile(`\d\d:\d\d:\d\d(\.\d\d)?`), "hh:mm:ss"},
+	{re: regexp.MustCompile(`CPU=\S+ PF=\d+ IO=\d+ MEM=\d+`), with: "CPU=c PF=p IO=i MEM=m"},
+	{re: regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), with: "dd-mmm-yyyy hh:mm:ss.cc"},
+	{re: regexp.MustCompile(`\d\d:\d\d:\d\d(\.\d\d)?`), with: "hh:mm:ss"},
 	// F$FAO's !XL of $STATUS: VMS 7.1's printed 7FFEC964 after every
 	// command (the phase doc's A.11).
-	{regexp.MustCompile(`STATUS %X[0-9A-F]{8}`), "STATUS %Xssssssss"},
+	{re: regexp.MustCompile(`STATUS %X[0-9A-F]{8}`), with: "STATUS %Xssssssss"},
 	// The speed of the simh VAX's console, 300; govax's is 9600.
-	{regexp.MustCompile(`(Speed|Input|Output):( *) 300 `), "$1:${2}9600 "},
+	{re: regexp.MustCompile(`(Speed|Input|Output):( *) 300 `), with: "$1:${2}9600 "},
 	// A batch job's accounting, whose counts are the run's (VMS 7.1
 	// wrapped a long elapsed time onto a line of its own).
-	{regexp.MustCompile(`(?m)^  Accounting information:\n(?:  .*\n)*?  Charged CPU time:.*(?:\n[0-9.]+$)?`), "  Accounting information: ..."},
+	{re: regexp.MustCompile(`(?m)^  Accounting information:\n(?:  .*\n)*?  Charged CPU time:.*(?:\n[0-9.]+$)?`), with: "  Accounting information: ..."},
 	// The operator log's version.
-	{regexp.MustCompile(`OPERATOR\.LOG;\d+`), "OPERATOR.LOG;v"},
+	{re: regexp.MustCompile(`OPERATOR\.LOG;\d+`), with: "OPERATOR.LOG;v"},
 }
 
 // oracleCanon is a piece brought to the comparison's convention.
-func oracleCanon(piece string) string {
-	for _, m := range oracleMasks {
-		piece = m.re.ReplaceAllString(piece, m.with)
+func oracleCanon(piece string) string { return oracleRules{}.canon(piece) }
+
+// canon is a piece brought to the convention by the rules' masks: pre's
+// once NULs and carriage returns are gone (oracleMasks' first), then
+// oracleMasks, then masks.
+func (rules oracleRules) canon(piece string) string {
+	masks := slices.Concat(oracleMasks[:1], rules.pre, oracleMasks[1:], rules.masks)
+
+	for _, m := range masks {
+		piece = m.apply(piece)
 	}
 
 	return piece
@@ -337,21 +441,60 @@ var oracleDifferences = map[string]string{
 // stop there: only those VMS's log has are compared.
 var oracleStopped = map[string]bool{"B12": true}
 
+// oracleRules are a probe's own part of the comparison: its masks (pre's
+// before oracleMasks, masks' after them); the pieces that differ, and
+// why; the cases its run stopped in; and moveLF, the pieces ("D02#2")
+// whose next piece of VMS's gives them the line feed it starts with.
+//
+// VMS writes a record as a line feed, the text, and a carriage return:
+// a key typed while a program runs, after the record "LSPIN STARTED",
+// comes before the next record's line feed. govax ends each line with
+// CR LF, so its line feed comes before the key. moveLF names the pieces
+// that end where such a key was typed.
+type oracleRules struct {
+	pre, masks  []oracleMask
+	differences map[string]string
+	stopped     map[string]bool
+	moveLF      map[string]bool
+}
+
 // oracleCompare holds got's pieces to want's, case by case for ids.
 func oracleCompare(t *testing.T, ids []string, want, got map[string][]string) {
 	t.Helper()
 
+	oracleCompareWith(t, oracleRules{differences: oracleDifferences, stopped: oracleStopped}, ids, want, got)
+}
+
+// oracleCompareWith is oracleCompare by a probe's rules.
+func oracleCompareWith(t *testing.T, rules oracleRules, ids []string, want, got map[string][]string) {
+	t.Helper()
+
+	canon := func(pieces []string) []string {
+		out := make([]string, len(pieces))
+		for i, p := range pieces {
+			out[i] = rules.canon(p)
+		}
+
+		return out
+	}
+
 	for _, id := range ids {
-		w, g := want[id], got[id]
-		if len(g) != len(w) && !oracleStopped[id] {
+		w, g := canon(want[id]), canon(got[id])
+		if len(g) != len(w) && !rules.stopped[id] {
 			t.Errorf("%s: govax's run has %d pieces, VMS's %d", id, len(g), len(w))
+		}
+
+		for i := 1; i < len(w); i++ {
+			if rules.moveLF[fmt.Sprintf("%s#%d", id, i)] && strings.HasPrefix(w[i], "\n") {
+				w[i-1], w[i] = w[i-1]+"\n", w[i][1:]
+			}
 		}
 
 		for i := range min(len(w), len(g)) {
 			key := fmt.Sprintf("%s#%d", id, i+1)
-			wc, gc := oracleCanon(w[i]), oracleCanon(g[i])
+			wc, gc := w[i], g[i]
 
-			if why, known := oracleDifferences[key]; known {
+			if why, known := rules.differences[key]; known {
 				if wc == gc {
 					t.Errorf("%s is listed as a difference (%s), but govax's is VMS's now", key, why)
 				}

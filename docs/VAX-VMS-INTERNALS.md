@@ -4488,7 +4488,12 @@ every other read recalls the terminal's last line, as VMS's driver does.
 the editor. Ctrl/C and Ctrl/Y are offered as interrupts (7.13); one that
 is taken echoes Interrupt, empties the type-ahead, resets Ctrl/S and
 Ctrl/O, and completes the `$QIO` reads with `SS$_CONTROLC` or
-`SS$_CONTROLY`. Ctrl/O turns output off and on, Ctrl/S and Ctrl/Q hold
+`SS$_CONTROLY`. The notice, Interrupt, has a row of its own and a blank
+row after it: VMS writes a record as a line feed, the text, and a
+carriage return, so the next record or prompt after a notice starts one
+row down, and govax, which ends its lines with CR LF instead, writes that
+blank row with the notice. Ctrl/O turns output off and on (doing nothing
+while a read waits, which has turned it off already), Ctrl/S and Ctrl/Q hold
 and release it (with TTSYNC), Ctrl/T goes to the status hook when DCL
 has SET CONTROL=T, and Ctrl/X empties the type-ahead before the editor
 sees it. Any other key with no read armed goes into the type-ahead,

@@ -10,8 +10,10 @@ import (
 )
 
 // interrupt is the driver's echo of Ctrl/C and Ctrl/Y on a VT100, with
-// the transcript's carriage returns taken out.
-const interrupt = "\x1b7\x1b[7m Interrupt \x1b[m\x1b8\n"
+// the transcript's carriage returns taken out: a blank row follows it, as
+// on VMS V7.1, whose prompt after it started with a line feed
+// (testdata/mu151's T08).
+const interrupt = "\x1b7\x1b[7m Interrupt \x1b[m\x1b8\n\n"
 
 // TestSessionControlY is Ctrl/Y at a session's terminal, taken by the
 // session's DCL: at the prompt, the line typed so far is dropped and the
@@ -54,7 +56,7 @@ func TestSessionControlY(t *testing.T) {
 	got := l.Transcript()
 
 	for _, want := range []string{
-		"$ W \"y\n" + interrupt + "\n$ @W\n",
+		"$ W \"y\n" + interrupt + "$ @W\n",
 		"@W\n" + interrupt + "$ EXIT\n",
 		"$ RUN LOOP\n" + interrupt + "$ WRITE",
 		"BACK AT THE PROMPT\n",

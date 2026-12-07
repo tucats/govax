@@ -93,6 +93,16 @@ type operatorState struct {
 	log operatorLog
 }
 
+// takeNumber is the next request's number, taken: a request no operator
+// covers takes one too, as VMS 7.1's did (testdata/mu151's cases O05 and
+// O07: requests 1 and 2).
+func (o *operatorState) takeNumber() uint32 {
+	n := o.nextRequest
+	o.nextRequest++
+
+	return n
+}
+
 // operatorLog is the operator log file's state.
 type operatorLog struct {
 	// off is REPLY/NOLOG's: no log until a REPLY/LOG.

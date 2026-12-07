@@ -35,8 +35,8 @@ var callmeLines = []string{
 //     commands from the terminal, not the procedure's data lines, which
 //     DCL then skips with one SKPDAT;
 //   - D03: CALL says what the routine returned;
-//   - D02: Ctrl/C during GO echoes a new line, not Interrupt, and the
-//     prompt comes back with no message.
+//   - D02: Ctrl/C during GO echoes no Interrupt, and the prompt comes
+//     back on the next row, with no message.
 func TestDebuggerAsVMS151(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -75,7 +75,8 @@ func TestDebuggerAsVMS151(t *testing.T) {
 	for _, want := range []string{
 		"DBG> CALL TWELVE\nvalue returned is 0000000C\nDBG> EXIT\n" +
 			"%DCL-W-SKPDAT, image data (records not beginning with \"$\") ignored\nENDMARK\n",
-		"DBG> GO\n\nDBG> EXIT\n",
+		// Ctrl/C during GO: the prompt again, on the next row (D02).
+		"DBG> GO\nDBG> EXIT\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in:\n%s", want, got)

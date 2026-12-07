@@ -291,6 +291,13 @@ type CopyResult struct {
 	FullSource, FullDest string
 	Blocks               uint32
 
+	// Records, set for a copy to a record device (NL:), is how many
+	// records it copied, which COPY/LOG counts in place of blocks:
+	// "copied to NL: (12 records)", as VMS 7.1's did (testdata/mu151's
+	// case V04).
+	Records    int
+	RecordCopy bool
+
 	// HigherVersion is set for a copy made at a version below one of
 	// its name already there: COPY says HIGHVER before COPIED, as VMS
 	// 7.1's did (testdata/sel139's Y04, Y06).
@@ -429,7 +436,12 @@ func (s *Session) CopyFromNull(dest FileLocation, opts CopyOptions) ([]CopyResul
 // is written to it. A file the process may not read is OPENIN over
 // RMS$_PRV, as any COPY's input is, so the copy is a test of who may read
 // what. Directories are passed over.
-func (s *Session) CopyToNull(sourceText string, sourceHost bool, opts CopyOptions) ([]CopyResult, error) {
+//
+// A volume file is copied record by record, as to any record device:
+// COPY/LOG names the output as destText gave it ("NL:"), and counts the
+// records (VMS 7.1, testdata/mu151's case V04; the name for another
+// spelling of the device, NLA0: or a logical name, is unconfirmed).
+func (s *Session) CopyToNull(sourceText string, sourceHost bool, destText string, opts CopyOptions) ([]CopyResult, error) {
 	if sourceHost {
 		if err := s.hostSelected(sourceText, opts.Selection); err != nil {
 			return nil, fmt.Errorf("copy: %w", err)
@@ -502,9 +514,15 @@ func (s *Session) CopyToNull(sourceText string, sourceHost bool, opts CopyOption
 			return results, fmt.Errorf("copy: %w", err)
 		}
 
+		records, err := readVolumeRecords(src, VariableRecords, s.blocks())
+		if err != nil {
+			return results, fmt.Errorf("copy: %w", err)
+		}
+
 		r := CopyResult{
 			Kind: CopyCopied, Source: matchDisplay(m), Dest: nullSource,
-			FullSource: shown, FullDest: nullSource, Blocks: lastUsedBlock(src),
+			FullSource: shown, FullDest: strings.ToUpper(destText), Blocks: lastUsedBlock(src),
+			Records: len(records), RecordCopy: true,
 		}
 		results = append(results, r)
 		opts.Selection.Confirm.acted(r)

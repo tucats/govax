@@ -5179,8 +5179,9 @@ Ctrl/Z to cancel the request.
 
 A message that no operator terminal is enabled for is displayed
 nowhere, but it is still written to the operator log file. A request
-that no operator terminal is enabled for ends at once, with the answer
-`No operator coverage`.
+that no operator terminal is enabled for still takes the next request
+number, and ends at once, with the answer `No operator coverage for
+request n`.
 
 #### WAIT
 

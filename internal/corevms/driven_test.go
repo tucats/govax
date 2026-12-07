@@ -399,8 +399,9 @@ func TestDriven_interrupt(t *testing.T) {
 
 // TestDriven_interruptAtMargin: with the cursor at the left margin (a
 // program's line ended its row), Ctrl/C's Interrupt goes on that row,
-// after a carriage return, with no blank row before it, as VMS V7.1's
-// Ctrl/Y did (testdata/mu151's cases T08 and D04).
+// after a carriage return, with no blank row before it, and a blank row
+// after it, as VMS V7.1's Ctrl/Y did (testdata/mu151's cases T08 and
+// D04).
 func TestDriven_interruptAtMargin(t *testing.T) {
 	env, line, a, ch := drivenFixture(t)
 	iosb, buf := a.alloc(8), a.alloc(20)
@@ -417,7 +418,7 @@ func TestDriven_interruptAtMargin(t *testing.T) {
 	line.Feed("\x03")
 	env.pollEvents()
 
-	want := "\r" + ttline.Notice("Interrupt", d.chars.ansi) + "\r\n"
+	want := "\r" + ttline.Notice("Interrupt", d.chars.ansi) + "\r\n\r\n"
 	if got := line.TakeOutput(); got != want {
 		t.Errorf("echoed %q, want %q", got, want)
 	}

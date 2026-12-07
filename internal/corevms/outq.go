@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/tucats/govax/internal/sched"
-	"github.com/tucats/govax/internal/ttline"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -78,17 +77,18 @@ const (
 )
 
 // outputEcho is the echo of Ctrl/O, which turns output off and on: "Output
-// off" or "Output on" (ttline.Notice) on a line of its own. The probe saw
-// "Output off" so, in reverse video on a VT100; "Output on" is written
-// the same way (unconfirmed: the probe's second Ctrl/O came after the
-// output had ended). d.mu is held.
+// off" or "Output on" (ttline.Notice) on a line of its own, as
+// interruptEcho writes Interrupt, a blank row after it. The probe saw
+// "Output off" so, in reverse video on a VT100, and DCL's prompt after
+// the blank row (testdata/mu151's case T07); "Output on" is written the
+// same way (unconfirmed: neither probe saw one). d.mu is held.
 func (d *drivenState) outputEcho(off bool) string {
 	word := "Output on"
 	if off {
 		word = "Output off"
 	}
 
-	return "\r\n" + ttline.Notice(word, d.chars.ansi) + "\r\n"
+	return d.notice(word)
 }
 
 // The write modifiers, from $IODEF.
@@ -523,16 +523,19 @@ func (d *drivenState) setDiscard(on bool) {
 	d.pending = kept
 }
 
-// ctrlO is Ctrl/O typed: output off, or on again, echoed, the line being
-// edited shown again after the echo. d.mu is held.
+// ctrlO is Ctrl/O typed while no read waits: output off, or on again,
+// echoed. d.mu is held.
 func (d *drivenState) ctrlO() {
+	// A read turns Ctrl/O off, and Ctrl/O typed while one waits does
+	// nothing: VMS V7.1 echoed nothing, and the command's output after it
+	// was shown (testdata/mu151's case T07).
+	if d.editor != nil {
+		return
+	}
+
 	d.setDiscard(!d.discard)
 
 	d.echo([]byte(d.outputEcho(d.discard)))
-
-	if d.editor != nil && !d.spec.noEcho {
-		d.echoEditor(d.editor.Redisplay())
-	}
 }
 
 // setStopped is Ctrl/S (on) and Ctrl/Q (off): the drain stops, or starts

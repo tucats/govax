@@ -529,7 +529,14 @@ func ttWrite(env *Environment, req *ioRequest) (ioStatus, uint32) {
 		return ioStatus{}, ssAccVio
 	}
 
-	text := env.terminalText([]byte(data), req.p[3])
+	// The process's record of an open line is its own terminal's: a
+	// write to another unit (a channel to TTA1:) leaves it alone.
+	var text []byte
+	if term == env.terminal {
+		text = env.terminalText([]byte(data), req.p[3])
+	} else {
+		text = otherTerminalText([]byte(data), req.p[3])
+	}
 
 	if term.drv != nil {
 		return env.drivenWrite(req, term, text, uint16(size))
@@ -581,6 +588,24 @@ func (env *Environment) terminalText(data []byte, p4 uint32) []byte {
 
 	text, open := rms.PrintTerminalText(data, prefix, postfix, env.files.LineOpen())
 	env.files.SetLineOpen(open)
+
+	return text
+}
+
+// otherTerminalText is terminalText for a terminal not the process's
+// own, whose open line the process doesn't keep: a line is taken to
+// start at the left margin.
+func otherTerminalText(data []byte, p4 uint32) []byte {
+	if p4 == 0 {
+		return data
+	}
+
+	prefix, postfix := byte(p4>>16), byte(p4>>24)
+	if c := byte(p4); c != 0 {
+		prefix, postfix = rms.FortranPrintControl(c)
+	}
+
+	text, _ := rms.PrintTerminalText(data, prefix, postfix, false)
 
 	return text
 }

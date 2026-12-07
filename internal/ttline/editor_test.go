@@ -360,8 +360,13 @@ func TestWrap(t *testing.T) {
 			cursor: 8, echo: "\b\r"},
 		{name: "DEL back across the wrap", p: narrow, setup: "abcdefgh", keys: "\x7f", line: "abcdefg",
 			cursor: 7, echo: "\x1b[A\r\x1b[9C\x1b[K"},
+		// The row drawn again in place (VMS V7.1, testdata/mu151's T04).
 		{name: "Ctrl/U on the new row", p: narrow, setup: "abcdefghij", keys: "\x15", line: "abcdefgh",
-			cursor: 8, echo: "\b\b\x1b[K"},
+			cursor: 8, echo: "\r\x1b[K\x1b[K"},
+		{name: "Ctrl/U in the middle of the new row", p: narrow, setup: "abcdefghijkl\x04\x04", keys: "\x15",
+			line: "abcdefghkl", cursor: 8, echo: "\r\x1b[Kkl\x1b[K\b\b"},
+		{name: "Ctrl/U with no echo", p: with(func(p *Params) { p.NoEcho = true }), setup: "abc", keys: "\x15",
+			line: "", cursor: 0, echo: ""},
 		{name: "insert that would wrap", p: narrowInsert, setup: "abcdefg\x04", keys: "X", line: "abcdefg",
 			cursor: 6, echo: "\a"},
 		{name: "recall over a wrapped line", p: with(func(p *Params) {

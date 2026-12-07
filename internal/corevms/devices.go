@@ -415,7 +415,11 @@ func serviceSysDalloc(env *Environment, argv []uint32) (uint32, error) {
 // deallocateDevice is $DALLOC of the device named device (translated
 // already) from access mode mode. A device with a volume mounted on it
 // stays allocated, as the Internals book requires (section 18.2.2: the
-// device must not be mounted), with SS$_DEVMOUNT (unconfirmed).
+// device must not be mounted), with SS$_DEVMOUNT. That comes before the
+// access mode's check: a plain MOUNT allocates the device from a more
+// privileged mode than DCL's, and VMS V7.1's DEALLOCATE of the device
+// it mounted was DEVMOUNT, not NOPRIV (testdata/mu151's case V02). Where
+// SS$_DEVASSIGN comes among them is unconfirmed.
 func (env *Environment) deallocateDevice(device string, mode uint32) uint32 {
 	dp, found := env.Devices.Find(device)
 	if !found {
@@ -427,12 +431,12 @@ func (env *Environment) deallocateDevice(device string, mode uint32) uint32 {
 		return ssNormal
 	case !dp.Allocated() || dp.PID != env.Process.PID:
 		return ssDevNotAlloc
+	case env.isMounted(dp):
+		return ssDevMount
 	case dp.AllocMode < mode:
 		return ssNoPriv
 	case env.hasChannel(dp):
 		return ssDevAssign
-	case env.isMounted(dp):
-		return ssDevMount
 	}
 
 	dp.Deallocate()

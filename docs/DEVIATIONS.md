@@ -2493,7 +2493,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     and `CSI 010 D`) *(Resolved in Phase 151, step 6b: VMS V7.1 wrote `CSI 009 D` and
     `CSI 011 D`; govax writes the sequence from 8 columns, unconfirmed for 8)*; Ctrl/E's echo (not probed: simh's stop key); `ESC [ A` up a row
     for DEL at a wrapped row's start; a refused key echoes BEL; Ctrl/U on a wrapped
-    row erases back to the row's start *(confirmed by Phase 151's probe, T04)*.
+    row erases back to the row's start *(confirmed by Phase 151's probe, T04; its echo,
+    which govax wrote as a move back, was VMS V7.1's in-place redraw of that row, CR,
+    `ESC [ K`, the rest of the line, `ESC [ K`, as govax writes it since step 6f)*. In a
+    read with no echo (a password's), Ctrl/U and Ctrl/X write the prompt again
+    *(Resolved in Phase 151, step 6f: VMS V7.1 wrote nothing at SET PASSWORD's prompt,
+    P06, and govax doesn't either)*.
   - Ctrl/J erases the word terminators just before the cursor, then the word before
     them.
   - Up past the oldest recalled line does nothing (unconfirmed: the probe's 25
@@ -2529,7 +2534,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     restore-cursor (*confirmed* on a VT100, empty line and after text), otherwise
     `*Exit*` (seen on simh's console with no terminal type). Ctrl/C's and Ctrl/Y's
     Interrupt and Ctrl/O's Output off are written the same way (*confirmed* on a
-    VT100), each between new lines; Output on too (unconfirmed).
+    VT100), each between new lines; Output on too (unconfirmed). *(Phase 151's probe,
+    T07, T08, and D04: a blank row follows each, VMS's next record or prompt starting
+    with its line feed; govax writes the blank row with the notice since step 6f.)*
   - An `IO$_TTYREADALL` read takes the control keys as data, but Ctrl/S and Ctrl/Q
     (*confirmed* for Ctrl/Y, echoed as itself; unconfirmed for Ctrl/C, Ctrl/O, Ctrl/T,
     and Ctrl/X). An `IO$M_NOFILTR` read ends at DEL, echoed as itself (*confirmed*).
@@ -2577,6 +2584,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - A driven terminal's output queue (`internal/corevms/outq.go`, subtask 5):
     - Ctrl/O echoes Output off and Output on, each on a row of its own (above). Typed
       during a read, the prompt and line are shown again after it (unconfirmed).
+      *(Resolved in Phase 151, step 6f: at DCL's prompt VMS V7.1 echoed nothing for
+      Ctrl/O, and the command's output after it was shown (T07): Ctrl/O typed while a
+      read waits does nothing.)*
     - A write that goes out while a read's line is shown (a breakthrough, or any write
       before the read has a key) is put on a row of its own, and the prompt and line
       are not shown again after it (*confirmed*: the probe's R19 and R20), unless it
@@ -2822,7 +2832,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     `%SYSTEM-F-DEVMOUNT`; a controller's name with no unit takes a free unit, as on VMS
     7.1.)* Still unconfirmed: DEALLOCATE of a device a private MOUNT allocated; whether
     a device ALLOCATEd before a private MOUNT stays allocated after its DISMOUNT (govax:
-    it does).
+    it does). *(Resolved in Phase 151, from the probe's V01 and V02: the device ALLOCATEd
+    first stays allocated, "Online alloc"; DEALLOCATE of the device a plain MOUNT allocated
+    is `%SYSTEM-F-DEVMOUNT` while mounted and `%SYSTEM-W-DEVNOTALLOC` after DISMOUNT.
+    govax's said NOPRIV while mounted, checking the access mode first; since step 6f it
+    checks the mount first.)*
   - **SHOW DEVICE and `$GETDVI`.** The brief layout's "Mounted alloc" and "Online alloc",
     the owner lines of an allocated disk's /FULL (shown to every user), and DEV$M_SHR clear
     for a private volume and set for any other mounted volume are unconfirmed.
@@ -2845,6 +2859,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     carriage-return carriage control, as CREATE does; whether VMS's COPY gives it those
     attributes is unconfirmed. `COPY file NL:` reads and discards; its `/LOG` lines, and
     `%COPY-S-NEWFILES` after a wildcard's, are COPY's usual ones (unconfirmed).
+    *(Resolved in Phase 151, from the probe's V03 and V04: VMS V7.1's COPY NL: made that
+    file; COPY/LOG to NL: names the output as given and counts records, `copied to NL:
+    (12 records)`, as govax's does since step 6f; NEWFILES follows a wildcard's.)*
 - **Status**: open.
 
 ### [Phase 149] The debugger in any process (the multiuser program)
@@ -2881,8 +2898,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     subtask 8, one footing for both modes.)*
   - **Ctrl/C in a process's debugger** says `%VAX-I-ATTENTION, execution interrupted at PC
     = ...`, the machine debugger's message (unconfirmed what VMS's says). *(Resolved in
-    Phase 151, step 6d: as VMS V7.1's did in the probe's D02, the terminal echoes a new
-    line, not Interrupt, and the prompt comes back with no message. govax's choice,
+    Phase 151, step 6d: as VMS V7.1's did in the probe's D02, the terminal echoes no
+    Interrupt, and the prompt comes back on the next row with no message (since step 6f
+    with no blank row when the program's output ended its row). govax's choice,
     unconfirmed: Ctrl/Y during GO also says nothing, after its Interrupt echo.)*
   - **CALL's "value returned" message** is missing in every session. *(Resolved in Phase
     151, step 6d: `value returned is 0000000C`, R0 in hex, as the probe's D03; the
@@ -2935,6 +2953,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     mid-row), as VMS 7.1's did.
   - **SET TERMINAL sends the terminal nothing**: VMS 7.1's sent ESC > (the keypad's numeric
     mode) after every SET TERMINAL at the VT100 console (the probe's B08 and C06). Open.
+    (Phase 151's probe, T04: SET TERMINAL/WIDTH=40 sent `CSI ? 3 l`, 80-column mode, before
+    it.)
   - **A line's end**: VMS's DCL writes a line as LF, the text, CR, so a line's LF goes out
     with whatever follows it; govax ends each line with CR LF. Where what follows starts a
     row of its own, govax shows a blank row VMS doesn't: Ctrl/C's echo after REQUEST's
@@ -2973,7 +2993,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     (unconfirmed). A message over 128 characters is cut.
   - **REQUEST/REPLY with no operator enabled** for its classes is answered at once,
     "%OPCOM-S-OPREPLY," and OPCOM's message "No operator coverage" (the manual's words, in
-    VMS 7.1's form; unconfirmed), and REQUEST succeeds.
+    VMS 7.1's form; unconfirmed), and REQUEST succeeds. *(Resolved in Phase 151: VMS V7.1
+    answered "No operator coverage for request 2", the request numbered as any is;
+    testdata/mu151's O07.)*
   - **The operator log** is begun by OPCOM's first message after the system starts, not at
     boot, so a system that sends none makes no new version. Its records are the banner (no
     BEL) and the message's lines. REPLY/LOG names it `NODE::` and govax's full file name
@@ -3064,4 +3086,28 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     (`uaf.normalPassword`); no password dictionary, history, or expiry; no `/GENERATE`,
     `/SECONDARY`, or `/SYSTEM`. Up and Down end any read that doesn't echo, a `$QIO` one too
     (`ttline`), as SET PASSWORD's did: unconfirmed for a program's read. Open.
+  - **The probe's oracle** (`internal/multitest/mu151oracle_test.go`, step 6f) replays
+    `mu151` at a multiuser console. What it holds govax to, govax's own choices beside:
+    - **The debugger's terminal modes**: VMS's debugger put a VT100's keypad in application
+      mode (ESC =) and made the line drawing set G1 (ESC ) 0) at its start, and put the
+      keypad back (ESC >) at its EXIT (D01-D03). govax's debugger has no keypad commands
+      and sends neither. Open.
+    - **DIRECTORY/FULL on a narrow terminal**: at 40 columns VMS's laid its lines out for
+      the width (Size and Owner on rows of their own, File attributes' items one to a row,
+      V03); govax's lays them out for 80 columns whatever the width. Open.
+    - **An expression's checks**: `W "...W "t04 after"` (a quoted string, a word, and an
+      unterminated quote) was `%DCL-W-UNDSYM \AFTER\` on VMS, which looked the symbol up
+      before it found the syntax wrong; govax's is EXPSYN. Which comes first in VMS's
+      expressions in general is unconfirmed (Phase 50's file I/O entry: two items with no comma
+      are EXPSYN). Open.
+    - **REQUEST's number** *(fixed in step 6f)*: a request no operator covered still took
+      a number on VMS, "No operator coverage for request 2" (O07); govax's took none.
+    - **A $QIO write to another terminal** *(fixed in step 6f)*: TTIDLE's write to the idle
+      TTA1: left the process's own line marked open, so its next line began with a blank
+      row (T01).
+    - The rest that differs is the run's: the simh console's permanent characteristics
+      (an LA36's), the VAX's disk names with the node's (`SIMVAX$DUA1:`, a VAXcluster
+      member's form), a batch job VMS had forgotten before SYNCHRONIZE looked, DECdtss's
+      OPCOM events, and where the Ctrl/O in TYPE's output came. The test lists each piece
+      with its reason.
 - **Status**: open.

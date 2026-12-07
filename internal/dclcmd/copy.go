@@ -664,7 +664,7 @@ func (c *Context) copyFiles(sourceText string, sourceHost bool, destText string,
 
 	// COPY input NL: reads the input and throws it away.
 	if !destHost && nullDevice(destText) {
-		return c.ContainerSession.CopyToNull(sourceText, sourceHost, opts)
+		return c.ContainerSession.CopyToNull(sourceText, sourceHost, destText, opts)
 	}
 
 	source, err := c.ContainerSession.Locate(sourceText, sourceHost)
@@ -740,6 +740,12 @@ func (c *Context) printCopyResult(r rms.CopyResult, opts rms.CopyOptions) {
 		}
 
 	default: // rms.CopyCopied
+		if opts.Log && !opts.Quiet && r.RecordCopy {
+			c.Printf("%%COPY-S-COPIED, %s copied to %s (%d record%s)\n", r.FullSource, r.FullDest, r.Records, plural(uint32(r.Records)))
+
+			return
+		}
+
 		if opts.Log && !opts.Quiet && r.FullSource != "" {
 			c.Printf("%%COPY-S-COPIED, %s copied to %s (%d block%s)\n", r.FullSource, r.FullDest, r.Blocks, plural(r.Blocks))
 

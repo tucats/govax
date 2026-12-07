@@ -106,13 +106,32 @@ var (
 // cursor at the left margin already (a program's output ended its row)
 // the word goes on that row, after a carriage return, with no blank row
 // before it, as VMS V7.1's did (testdata/mu151's cases T08 and D04).
+//
+// A blank row follows it (noticeEnd).
 func (d *drivenState) interruptEcho() string {
+	return d.notice("Interrupt")
+}
+
+// notice is word (ttline.Notice) on a row of its own, as interruptEcho
+// and outputEcho write it, and then noticeEnd.
+func (d *drivenState) notice(word string) string {
+	start := "\r\n"
 	if d.cursor.col == 0 {
-		return "\r" + ttline.Notice("Interrupt", d.chars.ansi) + "\r\n"
+		start = "\r"
 	}
 
-	return "\r\n" + ttline.Notice("Interrupt", d.chars.ansi) + "\r\n"
+	return start + ttline.Notice(word, d.chars.ansi) + noticeEnd
 }
+
+// noticeEnd ends a notice's row, and leaves a blank row after it. VMS
+// writes a record as a line feed, the text, and a carriage return, its
+// prompts the same way (DCL's is CR LF and "$ "): the cursor rests on
+// the row just written, and the next record's line feed moves it down.
+// A notice ends with CR LF, so the record or prompt that follows it
+// (DCL's, after Ctrl/Y) comes after a blank row (VMS V7.1, testdata/
+// mu151's cases T07, T08, and D04; tt143's A22). govax ends each line it
+// writes with CR LF instead, so the blank row is the notice's.
+const noticeEnd = "\r\n\r\n"
 
 // exitEcho is the echo of the end of file a line read gets after Ctrl/Z
 // ended the line before it with text in it: the prompt is followed by
@@ -781,15 +800,15 @@ func (d *drivenState) interrupted(quiet bool) *terminalRead {
 	d.setDiscard(false)
 	d.setStopped(false)
 
-	if quiet {
-		d.echo([]byte("\r\n"))
-	} else {
+	// Quiet, the debugger's prompt comes on a row of its own, with no
+	// blank row before it (VMS V7.1, testdata/mu151's case D02). Else a
+	// CLI's command read, as any record, starts again after the blank
+	// row noticeEnd leaves, as VMS's DCL prompted again after Ctrl/Y
+	// (testdata/tt143's case A22).
+	switch {
+	case !quiet:
 		d.echo([]byte(d.interruptEcho()))
-	}
-
-	// A CLI's command read starts again after a blank line, as VMS's DCL
-	// prompted again after Ctrl/Y (testdata/tt143's case A22).
-	if d.armed != nil && d.spec.ownRecall && !d.spec.qio {
+	case d.cursor.col != 0:
 		d.echo([]byte("\r\n"))
 	}
 

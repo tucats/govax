@@ -114,8 +114,9 @@ func (env *Environment) notifyLine() string {
 // Request is REQUEST: text, from env's process, to the operators enabled
 // for classes. Without reply it is a message, and Request returns nil.
 // With reply it is a request, which the caller waits on; a request no
-// operator terminal is enabled for is answered at once, "No operator
-// coverage" (the manual's words, in VMS 7.1's form; unconfirmed).
+// operator terminal is enabled for is numbered as any request is, and
+// answered at once, "No operator coverage for request n" (VMS 7.1,
+// testdata/mu151's case O07).
 func (env *Environment) Request(text string, classes uint32, reply bool) *OperatorRequest {
 	body := env.senderTerminal() + ", " + text
 
@@ -128,8 +129,10 @@ func (env *Environment) Request(text string, classes uint32, reply bool) *Operat
 	q := &OperatorRequest{Notice: env.notifyLine()}
 
 	if !env.System.operatorCovered(classes) {
+		number := env.System.Operator.takeNumber()
+
 		q.answers = []OperatorAnswer{{
-			Text:  opReplyPrefix + "\n" + env.opcomBanner() + "\nNo operator coverage\n",
+			Text:  fmt.Sprintf("%s\n%s\nNo operator coverage for request %d\n", opReplyPrefix, env.opcomBanner(), number),
 			Final: true, Status: ssNormal,
 		}}
 

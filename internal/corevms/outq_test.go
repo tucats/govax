@@ -203,7 +203,8 @@ func TestOutput_ctrlSQ(t *testing.T) {
 
 // TestOutput_ctrlO: Ctrl/O throws away the writes queued and those made
 // after it, which complete with SS$_CONTROLO, but not the echo; a write
-// with IO$M_CANCTRLO turns it off, as does the next read.
+// with IO$M_CANCTRLO turns it off, as does the next read. Typed while a
+// read waits it does nothing (VMS V7.1, testdata/mu151's case T07).
 func TestOutput_ctrlO(t *testing.T) {
 	f := newOutputFixture(t)
 
@@ -236,7 +237,23 @@ func TestOutput_ctrlO(t *testing.T) {
 		t.Errorf("output %q: the read didn't turn Ctrl/O off", got)
 	}
 
-	// Typed again, it turns output on.
+	// At the read, which still waits, it does nothing.
+	f.line.Feed("\x0f")
+
+	if got := f.line.TakeOutput(); got != "" {
+		t.Errorf("output %q: Ctrl/O at a read echoed", got)
+	}
+
+	f.write(t, 0, "still\n")
+
+	if got := f.line.TakeOutput(); !strings.Contains(got, "still") {
+		t.Errorf("output %q: Ctrl/O at a read turned output off", got)
+	}
+
+	// With no read, typed twice, it turns output off and on again.
+	f.line.Feed("x\r")
+	f.env.pollEvents()
+	f.line.TakeOutput()
 	f.line.Feed("\x0f\x0f")
 
 	if got := f.line.TakeOutput(); !strings.Contains(got, f.env.terminal.drv.outputEcho(false)) {

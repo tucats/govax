@@ -335,7 +335,12 @@ host is doing.
      such request, REPLY/DISABLE without SECURITY, /URGENT with
      /SHUTDOWN; SET TERMINAL/PERMANENT. (done 2026-12-07)
    - 6f. The oracle test, replaying the log's keys at a multiuser
-     console; DEVIATIONS.md.
+     console; DEVIATIONS.md. (done 2026-12-07)
+   - 6g. OPERATOR.LOG's first and last records, as the author saw them on
+     the simh VAX: "Logfile has been initialized by operator ..." when
+     the system starts, and at shutdown the shutdown's message and
+     "Logfile was closed by operator ..." (the author's note,
+     2026-12-07).
 7. **Load measurements** (D.4) and PERFORMANCE.md's study.
 8. **One footing for both modes**: the cost, the author's decision, and
    its record here and in PLAN.md. **AUTHOR INPUT** with regard to "one footing"
@@ -465,10 +470,12 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 5 are done (2026-12-07). Next: the author's run of the
-probe `mu151` on the simh VAX (`testdata/mu151/README.md`, "Running
-it"), which subtask 6, its oracle, waits for. Subtasks 7, 9, 10, and 11
-can go on meanwhile; subtask 8 needs the author's decision.
+Subtasks 1 to 5 are done (2026-12-07), and subtask 6's steps 6a to 6f:
+the probe's fixes and its oracle, `TestMu151Oracle`. Next: step 6g,
+OPERATOR.LOG's first and last records; then subtask 7, the load
+measurements, and subtask 8, one footing for both modes, which the
+author has decided (single-user gets the multiuser line editing, and
+VMS's password expiration is added).
 
 ## Progress log
 
@@ -689,3 +696,39 @@ can go on meanwhile; subtask 8 needs the author's decision.
   `TestOperatorAsVMS151`, dcl's `TestDisallowConflictSwitch`. HELP REPLY
   and SET TERMINAL, USERS-GUIDE.md, and DEVIATIONS.md's Phase 150 entry
   follow.
+- **2026-12-07** — Step 6f. `TestMu151Oracle` (multitest) replays
+  `mu151` at a multiuser console set up as the VAX was: SYSTEM's home
+  `[SYSMGR]`, the probe's files on a volume MU151 mounted /SYSTEM (a RAM
+  disk, MDA1, which MOUNT finds again by its label; the V cases' keys
+  name it and the output's name is masked to DUA1), MU151.COM run there.
+  The replay (opr150's, made general) types a WAITOR's keys, as the
+  VAX's driver did each time; only the SENDs VMS's log has for the four
+  cases the run stopped in, Ctrl/Z ending P04's second verification,
+  which VMS's timed out; and an interrupt key after a WAIT while a
+  program computes (LSPIN). Its masks: rows wrapped at 40 columns are
+  joined (T04 left the terminal so), DECdtss's OPCOM events, the VAX's
+  device names and SYS$LOGIN, ids, priorities, the debugger's banner,
+  and the terminal modes VMS set and govax doesn't (kept, DEVIATIONS.md).
+  A key typed while a program runs is moved past the line feed VMS's
+  next record starts with. Thirteen pieces still differ, each listed
+  with its reason (the simh console's LA36, a batch job VMS forgot before
+  SYNCHRONIZE, TYPE's Ctrl/O coming after govax's TYPE ends; and govax's
+  kept choices: TKNOVF, DIRECTORY/FULL at 40 columns, an expression's
+  checks, SHOW INTRUSION). The replay takes 11 seconds.
+
+  The oracle found these, fixed as VMS's: Interrupt and Output off are
+  followed by a blank row (VMS's next record or prompt starts with its
+  line feed; T07, T08, D04), and the debugger's quiet Ctrl/C writes its
+  new line only off the margin (D02); Ctrl/O typed while a read waits
+  does nothing (T07); Ctrl/U and Ctrl/X in a read with no echo write
+  nothing (P06); Ctrl/U on a wrapped line's later row redraws that row in
+  place, CR, `ESC [ K`, the rest, `ESC [ K` (T04); a `$QIO` write to
+  another terminal no longer marks the process's own line open (T01);
+  COPY/LOG to NL: names the output as given and counts records (V04);
+  `$DALLOC` of a mounted device is DEVMOUNT before the access mode's
+  check (V02); and a request no operator covers takes a number, "No
+  operator coverage for request n" (O07). Tests updated to the VMS
+  forms: ttline's wrap cases, corevms's `TestOutput_ctrlO` and
+  `TestDriven_interruptAtMargin`, dclcmd's `TestCopyNull`, multitest's
+  attention and debugger tests. DEVIATIONS.md (Phases 143, 148, 150,
+  151), VAX-VMS-INTERNALS.md, and USERS-GUIDE.md follow.

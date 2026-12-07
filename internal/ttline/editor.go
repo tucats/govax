@@ -457,6 +457,8 @@ func (e *Editor) edit(b byte) {
 		start := e.rowStart(e.layout(e.line))
 
 		switch {
+		case e.p.NoEcho:
+			e.dropQuietly()
 		case start >= e.cursor:
 		case e.promptRow():
 			// On the prompt's row VMS writes the prompt and what is left
@@ -464,6 +466,8 @@ func (e *Editor) edit(b byte) {
 			e.line = slices.Clone(e.line[e.cursor:])
 			e.cursor = 0
 			e.redrawInPlace(false, true)
+		case e.layout(e.line)[start].row > 0:
+			e.eraseRowStart(start)
 		default:
 			e.replace(start, e.cursor, nil)
 			e.cursor = start
@@ -785,6 +789,12 @@ func (e *Editor) deleteWord() {
 // User's Reference Manual, 5.3.1); otherwise the line is erased from the
 // screen.
 func (e *Editor) cancelLine() {
+	if e.p.NoEcho {
+		e.dropQuietly()
+
+		return
+	}
+
 	if len(e.p.Prompt) > 0 {
 		e.line, e.cursor = nil, 0
 		e.write(echoes.newLine)
@@ -805,6 +815,33 @@ func (e *Editor) cancelLine() {
 	e.line, e.cursor = nil, 0
 	e.write(echoes.newLine)
 	e.startCol = 0
+}
+
+// eraseRowStart is Ctrl/U on a row a wrapped line continues on: the
+// row's characters before the cursor, from start, go, and the row is
+// drawn again in place, as the prompt's row is (redrawInPlace) with no
+// prompt on it: the carriage returned, the row erased, the rest of the
+// line, the row erased after it, and the cursor put back. VMS V7.1 wrote
+// CR, ESC [K, ESC [K at the end of a line (testdata/mu151's case T04);
+// the characters on the rows before stay in the line.
+func (e *Editor) eraseRowStart(start int) {
+	e.line = slices.Concat(e.line[:start], e.line[e.cursor:])
+	e.cursor = start
+
+	e.write("\r" + echoes.eraseToEnd)
+
+	ps := e.layout(e.line)
+	e.out = append(e.out, e.render(e.line, ps, start, len(e.line), true)...)
+	e.write(echoes.eraseToEnd)
+	e.placeCursor()
+}
+
+// dropQuietly is Ctrl/U and Ctrl/X in a read with no echo (a password's):
+// the line typed so far is dropped, and nothing is written, the prompt
+// not again (VMS V7.1 at SET PASSWORD's prompt, testdata/mu151's case
+// P06).
+func (e *Editor) dropQuietly() {
+	e.line, e.cursor = nil, 0
 }
 
 // recall shows the line step lines further back in the recall list (1

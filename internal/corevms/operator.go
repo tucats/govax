@@ -209,6 +209,7 @@ func (env *Environment) operatorRequest(b []byte, mbx *channel) uint32 {
 	}
 
 	if !env.System.operatorCovered(target) {
+		env.System.Operator.takeNumber()
 		env.operatorReplyTo(mbx, opcNoOperator, rqstid, "")
 
 		return ssNormal
@@ -229,10 +230,9 @@ func (env *Environment) requesterLine() string {
 func (env *Environment) newOperatorRequest(classes uint32, text string, r *operatorRequest) {
 	opr := env.System.Operator
 
-	r.number = opr.nextRequest
+	r.number = opr.takeNumber()
 	r.classes = classes
 	r.lines = []string{fmt.Sprintf("Request %d, %s", r.number, env.requesterLine()), text}
-	opr.nextRequest++
 	opr.requests = append(opr.requests, r)
 
 	env.opcomSend(classes, nil, r.lines...)

@@ -46,7 +46,9 @@ func TestCopyNull(t *testing.T) {
 		t.Fatalf("COPY A.TXT NL:: %v", err)
 	}
 
-	if got := out.String(); !strings.Contains(got, "%COPY-S-COPIED, DUA0:[000000]A.TXT;1 copied to _NLA0:") {
+	// The output as given, and the records copied (VMS 7.1, testdata/
+	// mu151's case V04).
+	if got := out.String(); !strings.Contains(got, "%COPY-S-COPIED, DUA0:[000000]A.TXT;1 copied to NL: (2 records)") {
 		t.Errorf("COPY/LOG A.TXT NL: said %q", got)
 	}
 
