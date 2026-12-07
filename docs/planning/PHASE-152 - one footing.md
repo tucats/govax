@@ -64,6 +64,123 @@ console (`scripted_test.go`, `attention_test.go`, `consolekeys_test.go`,
 `linediscipline_test.go`, `promptout_test.go`, the terminal tests) are
 what changes.
 
+## Survey (subtask 1, 2026-12-07)
+
+### S.1 Who reads the single-user console
+
+| Read | How today | Through the driver |
+|---|---|---|
+| `$`, `_$`, `DBG>`, `ASM>`, and the end's "End them and exit?" | readline, on a goroutine of its own, while process 1 lends the CPU (`main.go`'s `readCommandLine`, `LendWhileReading`) | an armed read of `OPA0:` with the mode's recall buffer |
+| INQUIRE and READ SYS$COMMAND in process 1's DCL; the console's own commands (TYPE SYS$INPUT) | `Environment.ReadLine`, `readTerminalLine` on `c.In`, the `attentionStdin`: the host's cooked mode | the same read as a session's DCL makes (`ReadCommandLineWith`) |
+| A program's reads (`$QIO`, RMS `$GET`, LIB$GET_INPUT, EXE$INPUT) | `readTerminalInput` on the console Terminal's stream line (`dclshell`'s `consoleLine`, over `c.In`) | `readTerminalInput`'s driven branch, already there: prompt, recall, starting text, no echo |
+| SET PASSWORD's no-echo reads | the host's echo switched off (`TerminalEcho` on Windows) | the driver's `NoEcho` read, as in a session |
+| A host program (EDIT) | `LendTerminal` from `lendTerminal(attn, keys, hostMode)` | `hostKeyTerminal`'s lend, as the multiuser console's |
+
+### S.2 What the driver path already has
+
+- **A driven terminal from a line.** `corevms.NewTerminalOn` makes a
+  terminal driven when its line pushes its keys (`KeyLine`).
+  `hostKeyLine` is one on every host, Windows included, and serves the
+  multiuser console today (`hostKeyTerminal`). The single-user console's
+  terminal is `dclshell`'s `consoleLine` over `c.In`. Making it
+  `hostKeyLine` makes every read in S.1's right column the driver's.
+- **Interrupts.** A driven terminal's Ctrl/C and Ctrl/Y go through
+  `Terminal.Interrupt`, `offerInterrupts`, and, untaken, the CLI's
+  `TakeInterrupt`, as a session's DCL takes them. Single-user's go
+  through `attentionStdin` to the engine (`cpu.Engine.AttentionKey`).
+  Process 1's DCL must take them from the terminal instead.
+- **Echo while the machine runs.** The driver edits and echoes on the
+  line's pump goroutine, under the terminal's lock, so typing echoes at
+  once while other processes run. That is what `promptOutput` does for
+  readline today, and the driver's breakthrough already redraws a line
+  that output interrupts (Phase 150).
+- **Ctrl/T, Ctrl/O, Ctrl/S, and Ctrl/Q** work at a driven terminal.
+  Single-user's console has none of them today (the guide says Ctrl/T
+  does nothing there).
+
+### S.3 Process 1's wait for a line
+
+Today process 1 reads on a goroutine and lends the CPU until the line
+comes (`LendWhileReading`). Through the driver, a read is armed (the
+prompt written), and `readTerminalInput` returns `ErrWait` until the
+line is finished. Process 1 can lend the CPU until the terminal has a
+finished line or an interrupt (`LendUntil` with that test), then read
+again. A session's DCL waits the same way in the scheduler. No
+goroutine is needed. With no other process, the lending returns at
+once, so the wait must be the System's idle wait, which the terminal's
+wake-up ends (`System.IdleWait`), not a busy loop.
+
+### S.4 What a user sees change
+
+These follow from using the multiuser console's driver as it is:
+
+- **Ctrl/C and Ctrl/Y at the prompt** echo `Interrupt` and give a new
+  prompt (VMS's A22), where readline dropped the line silently.
+- **Ctrl/Z at the `$` prompt** displays `Exit` and prompts again, as at
+  the multiuser console, where single-user displays `*Exit*`.
+- **Ctrl/T** shows the status line after SET CONTROL=T.
+- **A program's read** on macOS and Linux gets VMS's editing keys, recall
+  of the last line, insert and overstrike, where the host's cooked mode
+  gave Delete and Ctrl/U only.
+- **Home, End, and other keys that VMS's editing doesn't have.** The
+  guide says Home, End, and Delete "work as in other command-line
+  programs" at the `$` prompt. Those were readline's. At a driven
+  terminal an escape sequence that isn't an editing key ends the line,
+  as on VMS. So Home at the `$` prompt would enter the line typed so far.
+  This is what the multiuser console does today.
+- **SET TERMINAL** takes effect: /WIDTH wraps, /NOLINE_EDITING,
+  /INSERT, /NOECHO.
+- **No second Ctrl/Y exit.** In single-user, a second Ctrl/Y "exits govax
+  immediately if the first one has had no effect" (the guide's Control
+  keys), a way out of a Go command that never returns. The driver has no
+  such rule; the multiuser console relies on host signals instead.
+
+### S.5 Code that goes
+
+- From `main.go`'s reading loop: readline, `rlConfig`, `promptKeys`,
+  `keys.eofPending` and `endOfFile`'s `*Exit*`, `readCommandLine`, and
+  `confirmEnd`'s readline prompt.
+- `promptout.go` (`promptOutput`), `linediscipline.go`, and the readline
+  parts of `attention.go` (`promptReader`, `rawMode`, `lineRead`).
+  `attentionStdin` itself goes if nothing else needs it.
+- `hostline.go` (`hostLine`), replaced by `hostKeyLine`.
+- `history.go`'s readline glue (`recaller`, `use`). The history files
+  (`historyStore`, `historyvol.go`) stay; they seed the driver's recall
+  buffers.
+- The module's `ergochat/readline` dependency.
+- The references: USERS-GUIDE.md's Line editing and Control keys,
+  HELP KEYS, VAX-VMS-INTERNALS.md's readline section (around line
+  4724), DEVIATIONS.md's readline note (around line 473).
+
+The input that isn't a terminal (D.4) keeps a plain line reader. The
+`attentionStdin` path for it is checked in subtask 3.
+
+### S.6 Tests that change
+
+In `cmd/govax`: `attention_test.go`, `consolekeys_test.go`,
+`linediscipline_test.go`, `promptout_test.go`, the terminal tests, and
+the tests of `historyvol.go` and `history.go` that drive readline. The
+scripted tests (`scripted_test.go`) read a pipe (D.4) and shouldn't
+change. `internal/console`'s suite uses `Dispatch` and doesn't change.
+
+## Questions from the survey
+
+5. **Home and End** (S.4). Accept that they end the line, as on VMS and
+   at the multiuser console today? Or should the driver drop an escape
+   sequence it doesn't know at DCL's prompt (`ttline`'s `DropSequences`,
+   which the Windows line discipline uses), in both modes? Proposed:
+   drop them at DCL's prompt in both modes, so that a stray key never
+   enters a half-typed command. This would be a govax difference, logged
+   in DEVIATIONS.md.
+6. **The second Ctrl/Y** (S.4). Keep single-user's way out of a hung
+   command, on the driver's key path, in both modes? Proposed: yes. At a
+   multiuser console it would shut the system down at once, so there
+   proposed: no, signals stay the way out.
+7. **Ctrl/Z at the `$` prompt** (S.4): settled by the survey. VMS 7.1
+   displayed `Exit` in reverse video, the driver's echo
+   (`testdata/tt143/vax/tt143.raw`), as the multiuser console does.
+   Single-user's `*Exit*` goes.
+
 ## Proposed decisions
 
 - **D.1 The console terminal is a driven line in both modes.** An
@@ -144,7 +261,7 @@ what changes.
    guide documents, the tests that type at a console, the Windows path,
    and what process 1's wait at the prompt must keep (batch jobs and
    subprocesses running, the Ctrl/Y level, SYSDEBUG). Settle the
-   questions. The author reviews the result.
+   questions. The author reviews the result. (written 2026-12-07)
 2. **Process 1 reads `OPA0:` through the driver.** A driver read for
    process 1's DCL in single-user, during which the machine runs the
    other processes; `$`, `_$`, `DBG>`, `ASM>`, INQUIRE, and READ use it.
@@ -180,7 +297,8 @@ being typed. Then the same at a multiuser console, to compare.
 
 ## Where things stand
 
-Planned and reviewed 2026-12-07. Next: the survey.
+Planned and reviewed 2026-12-07; the survey (subtask 1) written the
+same day. Next: the author's review of its questions 5 and 6.
 
 ## Progress log
 
@@ -190,3 +308,12 @@ Planned and reviewed 2026-12-07. Next: the survey.
 - 2026-12-07: the author's review ("The review"): the terminal alone,
   readline's extra keys removed with every reference to them, and this
   phase and 153 before Phase 151's documents.
+
+- 2026-12-07: subtask 1, the survey ("Survey"). The driver path is
+  already there for every read but process 1's prompts and its own
+  INQUIRE; the change is the console terminal's line (`hostKeyLine` in
+  place of `consoleLine` over `attentionStdin`), process 1's wait for a
+  driven read (lend until the line or an interrupt is there), and its
+  interrupts from the terminal in place of the engine. Two questions
+  for the author (5 and 6): Home and End, and the second Ctrl/Y; the
+  third, Ctrl/Z's echo, settled by tt143's log (VMS's `Exit`).
