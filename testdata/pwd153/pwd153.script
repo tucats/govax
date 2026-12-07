@@ -1,0 +1,432 @@
+# pwd153.script - Phase 153's probe cases, typed by tt143's ttprobe.py
+# (testdata/pwd153/README.md). Written by hand; edit it as text.
+#
+# Before Ctrl/\ starts it: logged in as SYSTEM at the console, PWD153.COM
+# run, at the "$ " prompt, SYS$BATCH started.
+#
+# S00 shows the accounts as SYSTEM and logs SYSTEM out. Every other
+# case starts at an idle console, logged out, logs in as one of the
+# probe's accounts, and ends logged out again. The script never types
+# SYSTEM's password: at the end the console is left logged out, and you
+# log in as SYSTEM yourself (README step 5).
+#
+# Where VMS's answer isn't known, a case waits for any of the answers it
+# could give (WAITRE), then types Ctrl/Y, which ends a login that is
+# still asking for something, and does nothing at an idle console. If a
+# case is left logged in where it expected not to be, the next case
+# stops at its "Username:" wait: log out by hand and press Ctrl/\.
+#
+# Every password typed is made up for the probe (PWD153.COM).
+#
+# Keys: Ctrl/Y \x19, Ctrl/Z \x1a.
+
+CASE S00 the accounts as PWD153.COM left them, and SYSTEM logs out
+SEND "\r"
+WAIT "$ "
+SEND "SHOW TIME\r"
+WAIT "$ "
+SEND "SET DEFAULT SYS$SYSTEM\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE SHOW P153*/FULL\r"
+WAIT "$ " 60
+SEND "SET DEFAULT SYS$LOGIN\r"
+WAIT "$ "
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+# --- E: the warning before a password expires ---
+
+CASE E01 a password that expires in 4 days 23 hours: the warning?
+SEND "\r"
+WAIT "Username:"
+SEND "P153E\r"
+WAIT "Password:"
+SEND "EQ7ZK3WX9P\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE E02 a password that expires in 5 days 1 hour: no warning?
+SEND "\r"
+WAIT "Username:"
+SEND "P153F\r"
+WAIT "Password:"
+SEND "FQ7ZK3WX9P\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+# --- A: the forced change of a pre-expired password ---
+
+CASE A01 pre-expired: new passwords that differ
+SEND "\r"
+WAIT "Username:"
+SEND "P153A\r"
+WAIT "Password:"
+SEND "AQ7ZK3WX9P\r"
+WAIT "New password:" 30
+SEND "AN4VJ8QZ2T\r"
+WAIT "Verification:"
+SEND "AN4VJ8QZ2X\r"
+WAITRE "(New password:|Verification:|failure|Username:)" 15
+SLEEP 2
+SEND "\x19"
+SLEEP 4
+
+CASE A02 pre-expired: a new password too short
+SEND "\r"
+WAIT "Username:"
+SEND "P153A\r"
+WAIT "Password:"
+SEND "AQ7ZK3WX9P\r"
+WAIT "New password:" 30
+SEND "QZ7\r"
+WAITOR "New password:" 6 "QZ7\r"
+SLEEP 2
+SEND "\x19"
+SLEEP 4
+
+CASE A03 pre-expired: the new password the same as the old
+SEND "\r"
+WAIT "Username:"
+SEND "P153A\r"
+WAIT "Password:"
+SEND "AQ7ZK3WX9P\r"
+WAIT "New password:" 30
+SEND "AQ7ZK3WX9P\r"
+WAITOR "New password:" 6 "AQ7ZK3WX9P\r"
+SLEEP 2
+SEND "\x19"
+SLEEP 4
+
+CASE A04 pre-expired: Ctrl/Z at "New password:"
+SEND "\r"
+WAIT "Username:"
+SEND "P153A\r"
+WAIT "Password:"
+SEND "AQ7ZK3WX9P\r"
+WAIT "New password:" 30
+SEND "\x1a"
+WAITRE "(New password:|failure|Username:|logged out|\\$ )" 15
+SLEEP 2
+SEND "\x19"
+SLEEP 4
+
+CASE A05 pre-expired: Ctrl/Y at "New password:"
+SEND "\r"
+WAIT "Username:"
+SEND "P153A\r"
+WAIT "Password:"
+SEND "AQ7ZK3WX9P\r"
+WAIT "New password:" 30
+SEND "\x19"
+SLEEP 5
+
+CASE X01 the administrator: P153A after the abandoned changes
+SEND "\r"
+WAIT "Username:"
+SEND "P153ADM\r"
+WAIT "Password:"
+SEND "ADMQ7XK2VW\r"
+WAIT "$ " 30
+SEND "SET DEFAULT SYS$SYSTEM\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE SHOW P153A/FULL\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE A06 pre-expired: the change made
+SEND "\r"
+WAIT "Username:"
+SEND "P153A\r"
+WAIT "Password:"
+SEND "AQ7ZK3WX9P\r"
+WAIT "New password:" 30
+SEND "AN4VJ8QZ2T\r"
+WAIT "Verification:"
+SEND "AN4VJ8QZ2T\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE A07 the new password; SET PASSWORD back to the first (history), then to a third
+SEND "\r"
+WAIT "Username:"
+SEND "P153A\r"
+WAIT "Password:"
+SEND "AN4VJ8QZ2T\r"
+WAIT "$ " 30
+SEND "SET PASSWORD\r"
+WAIT "Old password:"
+SEND "AN4VJ8QZ2T\r"
+WAIT "New password:"
+SEND "AQ7ZK3WX9P\r"
+WAITOR "$ " 8 "AQ7ZK3WX9P\r"
+SEND "WRITE SYS$OUTPUT F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "SET PASSWORD\r"
+WAIT "Old password:"
+SEND "AN4VJ8QZ2T\r"
+WAIT "New password:"
+SEND "AW2RT6YH5K\r"
+WAITOR "$ " 8 "AW2RT6YH5K\r"
+SEND "WRITE SYS$OUTPUT F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+# --- B: DISFORCE_PWD_CHANGE ---
+
+CASE B01 pre-expired with DISFORCE_PWD_CHANGE: the last warning?
+SEND "\r"
+WAIT "Username:"
+SEND "P153B\r"
+WAIT "Password:"
+SEND "BQ7ZK3WX9P\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE B02 DISFORCE_PWD_CHANGE, the next login: refused?
+SEND "\r"
+WAIT "Username:"
+SEND "P153B\r"
+WAIT "Password:"
+SEND "BQ7ZK3WX9P\r"
+WAITRE "(failure|expired|\\$ )" 30
+SLEEP 4
+
+# --- C: an expired account ---
+
+CASE C01 an account that expired in 2001: refused, with which message?
+SEND "\r"
+WAIT "Username:"
+SEND "P153C\r"
+WAIT "Password:"
+SEND "CQ7ZK3WX9P\r"
+WAITRE "(failure|expired|\\$ )" 30
+SLEEP 4
+
+# --- H, L, M, N: the rules' corners ---
+
+CASE H01 pre-expired with no lifetime: is the change forced?
+# Both answers end at "$ ": if a change is asked for, the password is
+# typed twice; if not, it is typed as two DCL commands (%DCL-W-IVVERB).
+SEND "\r"
+WAIT "Username:"
+SEND "P153H\r"
+WAIT "Password:"
+SEND "HQ7ZK3WX9P\r"
+WAITRE "(New password:|\\$ )" 30
+SLEEP 2
+SEND "HN4VJ8QZ2T\r"
+SLEEP 3
+SEND "HN4VJ8QZ2T\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE L01 pre-expired with LOCKPWD: the login, then SET PASSWORD
+# If a change is asked for, it is made, so that both answers end at
+# "$ " (as H01).
+SEND "\r"
+WAIT "Username:"
+SEND "P153L\r"
+WAIT "Password:"
+SEND "LQ7ZK3WX9P\r"
+WAITRE "(New password:|failure|\\$ )" 30
+SLEEP 2
+SEND "LN4VJ8QZ2T\r"
+SLEEP 3
+SEND "LN4VJ8QZ2T\r"
+WAIT "$ " 30
+SEND "SET PASSWORD\r"
+WAITOR "$ " 8 "LN4VJ8QZ2T\rLW2RT6YH5K\rLW2RT6YH5K\r"
+SEND "WRITE SYS$OUTPUT F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE M01 a minimum of 10: SET PASSWORD with 9 characters, then 10
+SEND "\r"
+WAIT "Username:"
+SEND "P153M\r"
+WAIT "Password:"
+SEND "MQ7ZK3WX9P\r"
+WAIT "$ " 30
+SEND "SET PASSWORD\r"
+WAIT "Old password:"
+SEND "MQ7ZK3WX9P\r"
+WAIT "New password:"
+SEND "MN4VJ8QZ2\r"
+WAITOR "$ " 8 "MN4VJ8QZ2\r"
+SEND "WRITE SYS$OUTPUT F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "SET PASSWORD\r"
+WAIT "Old password:"
+SEND "MQ7ZK3WX9P\r"
+WAIT "New password:"
+SEND "MN4VJ8QZ2T\r"
+WAITOR "$ " 8 "MN4VJ8QZ2T\r"
+SEND "WRITE SYS$OUTPUT F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE N01 DISPWDHIS: SET PASSWORD to a new one, then back to the first
+SEND "\r"
+WAIT "Username:"
+SEND "P153N\r"
+WAIT "Password:"
+SEND "NQ7ZK3WX9P\r"
+WAIT "$ " 30
+SEND "SET PASSWORD\r"
+WAIT "Old password:"
+SEND "NQ7ZK3WX9P\r"
+WAIT "New password:"
+SEND "NN4VJ8QZ2T\r"
+WAITOR "$ " 8 "NN4VJ8QZ2T\r"
+SEND "WRITE SYS$OUTPUT F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "SET PASSWORD\r"
+WAIT "Old password:"
+SEND "NN4VJ8QZ2T\r"
+WAIT "New password:"
+SEND "NQ7ZK3WX9P\r"
+WAITOR "$ " 8 "NQ7ZK3WX9P\r"
+SEND "WRITE SYS$OUTPUT F$FAO(\"STATUS %X!XL\", $STATUS)\r"
+WAIT "$ "
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+# --- J: batch jobs ---
+
+CASE J01 batch jobs: a pre-expired password, an expired account, PWD_EXPIRED
+SEND "\r"
+WAIT "Username:"
+SEND "P153ADM\r"
+WAIT "Password:"
+SEND "ADMQ7XK2VW\r"
+WAIT "$ " 30
+SEND "SET DEFAULT SYS$SYSDEVICE:[P153]\r"
+WAIT "$ "
+SEND "SUBMIT/USER=P153J/NOPRINT/LOG=J153J.LOG PWD153B.COM\r"
+WAIT "$ "
+SEND "SYNCHRONIZE/ENTRY='$ENTRY'\r"
+WAIT "$ " 90
+SEND "SUBMIT/USER=P153C/NOPRINT/LOG=J153C.LOG PWD153B.COM\r"
+WAIT "$ "
+SEND "SYNCHRONIZE/ENTRY='$ENTRY'\r"
+WAIT "$ " 90
+SEND "SUBMIT/USER=P153B/NOPRINT/LOG=J153B.LOG PWD153B.COM\r"
+WAIT "$ "
+SEND "SYNCHRONIZE/ENTRY='$ENTRY'\r"
+WAIT "$ " 90
+SEND "DIRECTORY/DATE J153*.LOG\r"
+WAIT "$ "
+SEND "TYPE J153*.LOG\r"
+SEND "WRITE SYS$OUTPUT \"END\"+\"MARK\"\r"
+WAIT "ENDMARK" 30
+WAIT "$ "
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+# --- G, D: expiry by the clock ---
+
+CASE G01 a password whose two-minute lifetime has passed: forced?
+# As H01, both answers end at "$ ".
+SEND "\r"
+WAIT "Username:"
+SEND "P153G\r"
+WAIT "Password:"
+SEND "GQ7ZK3WX9P\r"
+WAITRE "(New password:|\\$ )" 30
+SLEEP 2
+SEND "GN4VJ8QZ2T\r"
+SLEEP 3
+SEND "GN4VJ8QZ2T\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE D01 an account whose expiration has just passed: refused?
+SEND "\r"
+WAIT "Username:"
+SEND "P153D\r"
+WAIT "Password:"
+SEND "DQ7ZK3WX9P\r"
+WAITRE "(failure|expired|\\$ )" 30
+SLEEP 4
+
+# --- Z: the accounts afterward, and the cleanup ---
+
+CASE Z98 the administrator: every account afterward, and the intrusion records
+SEND "\r"
+WAIT "Username:"
+SEND "P153ADM\r"
+WAIT "Password:"
+SEND "ADMQ7XK2VW\r"
+WAIT "$ " 30
+SEND "SHOW TIME\r"
+WAIT "$ "
+SEND "SET DEFAULT SYS$SYSTEM\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE SHOW P153*/FULL\r"
+WAIT "$ " 60
+SEND "SHOW INTRUSION\r"
+WAIT "$ " 30
+SEND "LOGOUT\r"
+WAIT "logged out"
+SLEEP 3
+
+CASE Z99 the administrator removes the probe's other accounts
+SEND "\r"
+WAIT "Username:"
+SEND "P153ADM\r"
+WAIT "Password:"
+SEND "ADMQ7XK2VW\r"
+WAIT "$ " 30
+SEND "SET DEFAULT SYS$SYSTEM\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153A\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153B\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153C\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153D\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153E\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153F\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153G\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153H\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153J\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153L\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153M\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153N\r"
+WAIT "$ "
+SEND "MCR AUTHORIZE REMOVE P153Q\r"
+WAIT "$ "
+SEND "LOGOUT\r"
+WAIT "logged out"
