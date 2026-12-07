@@ -810,7 +810,20 @@ func (cli *subprocessCLI) runInterpreter() {
 		// done what it does: ended a WAIT (dclwait.go).
 		cli.interrupted = false
 
-		// The command is done: the other processes have their turn.
+		// The command is done: the other processes have their turn. At a
+		// terminal they have it while DCL reads the next command, which
+		// waits for the user, as VMS's DCL goes straight on to its read.
+		// Yielding first would count as a quantum's end: a user whose
+		// read had just raised their priority would lose it, and go
+		// behind a computing process of the same priority before even
+		// seeing the prompt (docs/planning/PHASE-151 - multiuser
+		// close-out.md, subtask 2).
+		if cli.input != nil && cli.input.Interactive() {
+			c.pollHostJobs()
+
+			continue
+		}
+
 		c.commandBoundary()
 	}
 

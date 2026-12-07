@@ -248,12 +248,23 @@ func (sys *System) PollEvents() { sys.pollEvents() }
 // wakeWaiters tests every waiting process (see this file's opening
 // comment): one whose wait is over, or that has an AST it could take,
 // becomes computable. It reports whether any did.
+//
+// When a process it wakes may preempt the current one (its boosted
+// priority is at least the current process's), the engine is asked to
+// reschedule at the next instruction boundary, as reportEvent asks. The
+// scheduler calls this itself before each choice, where the request
+// changes nothing; but the system loop and a command's yield points
+// call it between the scheduler's calls too (PollEvents), and without
+// the request a user whose terminal read had just completed would wait
+// for the computing process's quantum to end before running, where VMS
+// would preempt at once (VAX/VMS Internals and Data Structures, section
+// 10.2.4).
 func (sys *System) wakeWaiters() bool {
 	if sys.waiters == 0 {
 		return false
 	}
 
-	woke := false
+	woke, preempts := false, false
 
 	for _, env := range sys.procs.slots {
 		if env == nil || env.waiting == nil || env.suspended {
@@ -262,10 +273,16 @@ func (sys *System) wakeWaiters() bool {
 
 		w := env.waiting
 		if w.over == nil || w.over() || (!w.ignoreASTs && env.astDeliverable()) {
-			env.endWait(w.class)
+			if env.endWait(w.class) {
+				preempts = true
+			}
 
 			woke = true
 		}
+	}
+
+	if preempts {
+		sys.requestReschedule()
 	}
 
 	return woke

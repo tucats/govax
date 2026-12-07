@@ -2988,3 +2988,24 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     shutdown notice keeps its text and form (a line of its own, no bells). In single-user
     govax the notices go to the console as before, SPAWN/NOTIFY's with its bells.
 - **Status**: open.
+
+### [Phase 151] The multiuser close-out
+
+- **Where**: `internal/dclshell/dclfile.go` (OPEN), `internal/dclshell/subcli.go` (a session's
+  command loop), `internal/corevms/waits.go` (`wakeWaiters`). The phase's decisions are
+  `docs/planning/PHASE-151 - multiuser close-out.md`.
+- **What**:
+  - **DCL's OPEN of a mailbox** is refused: `OPEN/READ IN MBA5:` is `%SYSTEM-F-DEVNOTMOUNT`,
+    since OPEN takes any name but NL: as a file on a volume. VMS's DCL opens a mailbox as a
+    record device, so a procedure can read and write one; govax's RMS already does for a
+    program (`rms/recdevice.go`). Found by the milestone (subtask 2), whose mailbox
+    exchange is two FORTRAN programs instead. Open.
+  - **Preemption by a completed terminal read** *(fixed in subtask 2)*: a session whose read
+    completed between the system loop's bursts became computable, boosted, but ran only when
+    the computing process's quantum ended, since nothing asked the engine to reschedule; and
+    its DCL then yielded after the command, which counts as a quantum's end, so it went
+    behind that process again before its next prompt. A short command took up to two quanta
+    of another user's image. Now the wake-up asks the engine to reschedule, as an I/O
+    completion's does, and a session's DCL at an interactive terminal's command level 0 goes
+    straight to its next read, as VMS's does: the command comes back within a burst.
+- **Status**: open.

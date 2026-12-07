@@ -1,0 +1,9 @@
+/* HELLO: BOB's program in the milestone, compiled by PLI. */
+HELLO: PROCEDURE OPTIONS(MAIN);
+    DECLARE I FIXED BINARY(31);
+    DECLARE SUM FIXED BINARY(31) INITIAL(0);
+    DO I = 1 TO 10;
+        SUM = SUM + I * I;
+    END;
+    PUT SKIP LIST('BOB''S PROGRAM: SUM OF SQUARES', SUM);
+END HELLO;

@@ -215,15 +215,22 @@ host is doing.
 ## Decisions
 
 - **D.1 The milestone test, twice.** On virtual lines in
-  `internal/multitest/milestone_test.go`, run in both modes as every
-  multitest test is; over SSH in `internal/sshline/milestone_test.go`,
-  in system mode, with `-race`. Both share the programs and the checks.
-  The programs live in `testdata/mu151/milestone/`, with a README.
+  `internal/multitest/milestone_test.go`; over SSH in
+  `internal/sshline/milestone_test.go`, with `-race`. Both run in system
+  mode, as a multiuser govax runs: only there is the operator a console
+  session (`LoginConsole`) that can REPLY and shut down. Both share the
+  programs and the checks. The programs live in
+  `testdata/mu151/milestone/`, with a README. *(Revised in subtask 2:
+  the plan had the virtual-line test run in both modes.)*
 - **D.2 The milestone's mailbox** is a temporary one, passed by device
   name through a file (S.2, item 3). No account in the milestone holds
-  a privilege but the console's SYSTEM.
+  a privilege but the console's SYSTEM. *(Revised in subtask 2: two
+  mailboxes, one each way, and both halves FORTRAN programs, since
+  govax's DCL can't OPEN a mailbox; DEVIATIONS.md, Phase 151.)*
 - **D.3 Prompt, in the tests**: the short command ends within two
   quanta of other users' instructions after it is typed (S.5, 2).
+  *(Revised in subtask 2: before the computing process's quantum ends.
+  Two quanta was what govax then gave, and it hid two faults.)*
 - **D.4 The load measurement** is an env-gated test,
   `GOVAX_LOAD=1 go test ./internal/sshline -run TestLoad -v`, on the
   host's clock with real SSH clients on the loopback: eight users, four
@@ -306,7 +313,7 @@ host is doing.
    it stands. Settle the open questions. The author reviews the result.
    (done 2026-12-07; reviewed the same day)
 2. **The milestone test** on virtual lines (D.1 to D.3), with its
-   programs in `testdata/mu151/milestone/`.
+   programs in `testdata/mu151/milestone/`. (done 2026-12-07)
 3. **The milestone over SSH** on the loopback, with `-race`.
 4. **SET PASSWORD** (Requirement 2), with HELP SET PASSWORD.
 5. **The probe**, `testdata/mu151`, written for the author to run on the
@@ -382,8 +389,8 @@ it.
 
 ## Where things stand
 
-Subtask 1, the survey, is done and reviewed (2026-12-07). Next: subtask
-2, the milestone on virtual lines.
+Subtasks 1 and 2 are done (2026-12-07). Next: subtask 3, the milestone
+over SSH.
 
 ## Progress log
 
@@ -417,3 +424,34 @@ Subtask 1, the survey, is done and reviewed (2026-12-07). Next: subtask
   ("The review"): the probe `mu151`, SET PASSWORD in this phase, the
   walkthrough in chapter 2, the load targets, and Phase 150's hands-on
   checks folded into this phase's. Subtask 1 is done.
+- **2026-12-07** — Subtask 2: the milestone on virtual lines,
+  `TestMilestone` (`internal/multitest/milestone_test.go`), with its
+  programs in `testdata/mu151/milestone/` (FORTRAN, PL/I, and MACRO;
+  the README says what each user does). Four users and the operator
+  run it in system mode in under half a second. It found three things:
+  - **DCL's OPEN of a mailbox** is refused (`%SYSTEM-F-DEVNOTMOUNT`):
+    OPEN takes any name but NL: as a file on a volume. VMS's DCL opens a
+    mailbox as a record device. The exchange became two FORTRAN
+    programs (D.2), and the gap is listed in DEVIATIONS.md's new Phase
+    151 entry for a later phase.
+  - **A woken process didn't preempt between the system loop's bursts.**
+    The loop's `PollEvents` completes a terminal read, and `wakeWaiters`
+    made the reader computable, boosted, but didn't ask the engine to
+    reschedule (`reportEvent` does): the engine calls the scheduler only
+    when its budget, the rest of the quantum, runs out. DAVE's SHOW TIME
+    waited for CAROL's quantum to end. Fixed: `wakeWaiters` asks the
+    engine when a process it wakes may preempt.
+  - **A session's DCL yielded after each command at its terminal.**
+    `commandBoundary` hands the CPU back after every command, which is
+    how procedures interleave; a yield counts as a quantum's end, so
+    DAVE, at priority 9 after his read's boost, went behind CAROL at 9,
+    and his prompt waited for her next quantum to end. VMS's DCL goes
+    straight on to its read. Fixed: at an interactive terminal's command
+    level 0, a session's or subprocess's DCL polls the host programs and
+    reads the next command; procedures and batch jobs still yield after
+    each command, and process 1's DCL lends the CPU as before.
+  With both, DAVE's command comes back in 20,000 instructions (two of
+  the loop's 10,000-instruction bursts, its granularity), against a
+  quantum of 100,000; before them it took exactly 200,000, which D.3's
+  bound of two quanta let pass. D.3 is now "before the quantum ends".
+  The full suite passes.

@@ -1,0 +1,11 @@
+; GREET: DAVE's program in the milestone, assembled by MACRO.
+        .TITLE  GREET
+        .PSECT  DATA,NOEXE,WRT
+TEXT:   .ASCID  /DAVE'S PROGRAM RAN/
+        .PSECT  CODE,EXE,NOWRT
+        .ENTRY  START,^M<>
+        PUSHAQ  TEXT
+        CALLS   #1,G^LIB$PUT_OUTPUT
+        MOVL    #1,R0
+        RET
+        .END    START

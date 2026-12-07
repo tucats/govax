@@ -2635,7 +2635,11 @@ one of two ways:
 - **Noticed.** Before every choice, `wakeWaiters` runs every waiting
   process's test. This catches whatever isn't reported, at the cost of a
   call per waiter per choice, which with a handful of processes is
-  nothing.
+  nothing. The multiuser system loop also calls it between its bursts of
+  instructions, when it looks at the terminals (7.18). A process it
+  wakes there may preempt, as a reported event's may: it asks the engine
+  to call the scheduler at the next instruction boundary, rather than
+  when the current process's quantum ends.
 
 Either way, when the process next runs, its XFC runs again, and this time
 the service completes. A waiting process that has an AST it could take
@@ -2958,7 +2962,13 @@ CPU back:
 - **after each command**, yielding (`Environment.Yield`): the process
   stays computable and goes to the back of its queue, and its XFC runs
   again, with the next command, when the scheduler next chooses it. So a
-  SPAWN/NOWAIT procedure's commands interleave with process 1's;
+  SPAWN/NOWAIT procedure's commands interleave with process 1's. The
+  exception is a command typed at a terminal, at command level 0: there
+  the interpreter goes straight on to read the next command, as VMS's
+  DCL does, and the read waits for the user. A yield counts as a
+  quantum's end, so yielding there would cost a user the priority boost
+  that the terminal read had just given them, and put them behind a
+  computing process before they saw their prompt;
 - **to wait**: for a command line from a terminal or mailbox not there
   yet, or for a WAIT's time. The shim returns `ErrWait`, and the process
   waits in the scheduler like any service;

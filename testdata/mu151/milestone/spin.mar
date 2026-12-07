@@ -1,0 +1,19 @@
+; SPIN: CAROL's CPU-bound image in the milestone. It says it has
+; started, counts down from five million without a wait, and says it
+; is done: about five million instructions, many quanta.
+        .TITLE  SPIN
+        .PSECT  DATA,NOEXE,WRT
+STARTED:
+        .ASCID  /SPIN STARTED/
+DONE:   .ASCID  /SPIN DONE/
+        .PSECT  CODE,EXE,NOWRT
+        .ENTRY  START,^M<R2>
+        PUSHAQ  STARTED
+        CALLS   #1,G^LIB$PUT_OUTPUT
+        MOVL    #5000000,R2
+10$:    SOBGTR  R2,10$
+        PUSHAQ  DONE
+        CALLS   #1,G^LIB$PUT_OUTPUT
+        MOVL    #1,R0
+        RET
+        .END    START
