@@ -321,7 +321,8 @@ host is doing.
 5. **The probe**, `testdata/mu151`, written for the author to run on the
    simh VAX. (done 2026-12-07)
 6. **The probe's oracle** and DEVIATIONS.md's updates from it. The run
-   ("The probe's run") asks for these fixes, each a step:
+   ("The probe's run") asks for these fixes, each a step (done
+   2026-12-07):
    - 6a. SET PASSWORD in VMS's order, with its messages; Up ends its
      read; a batch job's data lines. (done 2026-12-07)
    - 6b. The line editor and DCL's recall: `CSI nnn D` from 8 columns,
@@ -340,7 +341,7 @@ host is doing.
      the simh VAX: "Logfile has been initialized by operator ..." when
      the system starts, and at shutdown the shutdown's message and
      "Logfile was closed by operator ..." (the author's note,
-     2026-12-07).
+     2026-12-07). (done 2026-12-07)
 7. **Load measurements** (D.4) and PERFORMANCE.md's study.
 8. **One footing for both modes**: the cost, the author's decision, and
    its record here and in PLAN.md. **AUTHOR INPUT** with regard to "one footing"
@@ -470,10 +471,9 @@ it.
 
 ## Where things stand
 
-Subtasks 1 to 5 are done (2026-12-07), and subtask 6's steps 6a to 6f:
-the probe's fixes and its oracle, `TestMu151Oracle`. Next: step 6g,
-OPERATOR.LOG's first and last records; then subtask 7, the load
-measurements, and subtask 8, one footing for both modes, which the
+Subtasks 1 to 6 are done (2026-12-07): the probe's fixes, its oracle
+(`TestMu151Oracle`), and OPERATOR.LOG's first and last records. Next:
+subtask 7, the load measurements, and subtask 8, one footing for both modes, which the
 author has decided (single-user gets the multiuser line editing, and
 VMS's password expiration is added).
 
@@ -732,3 +732,27 @@ VMS's password expiration is added).
   `TestDriven_interruptAtMargin`, dclcmd's `TestCopyNull`, multitest's
   attention and debugger tests. DEVIATIONS.md (Phases 143, 148, 150,
   151), VAX-VMS-INTERNALS.md, and USERS-GUIDE.md follow.
+
+- 2026-12-07: step 6g, OPERATOR.LOG's first and last records, from the
+  author's look at the simh VAX's log. A new version of the log now
+  opens with OPCOM's "Logfile has been initialized by operator
+  _GOVAX$OPA0:" and "Logfile is name", then the log's "Operator
+  status" (as REPLY/LOG's new version did on VMS: opr150), written to the
+  file only, before the message that began it. A multiuser shutdown,
+  after SYSHUTDWN.COM, sends OPCOM's "Message from user SYSTEM on GOVAX /
+  _GOVAX$OPA0:, GOVAX shutdown was requested by the operator.", then
+  "Logfile was closed by operator _GOVAX$OPA0: / Logfile was ...", and
+  disables the console ("has been disabled", at the console alone, the
+  log closed). Single-user govax's end writes the closing record to the
+  file only (`CloseOperatorLog`, from `EndSession`). VMS begins its log
+  at boot; govax still begins it at the first message, so a system that
+  sends none makes no version (kept, DEVIATIONS.md's Phase 150 entry).
+  At the author's word, the log's file name, in its records and in
+  REPLY/LOG's messages, no longer starts with VMS's `GOVAX::`: govax's
+  RMS doesn't parse a node, and a name in the log should be one that can
+  be opened as written.
+  Who VMS names in the shutdown's "Message from user" was SYSTEM, as
+  govax does; at which point in VMS's shutdown the record is written is
+  unconfirmed. Tests: multitest's `TestShutdownOperatorLog` and
+  `TestEndSessionOperatorLog`. USERS-GUIDE.md, REPLY's help,
+  VAX-VMS-INTERNALS.md, and DEVIATIONS.md follow.

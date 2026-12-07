@@ -242,7 +242,8 @@ func (c *Console) ResumeQueueManager() {
 // process 1's that never exited is run down, the other processes are
 // deleted (their files closed), SPAWN/HOST/NOWAIT programs are ended, and
 // every file process 1 and DCL's OPEN have open is closed, so that what
-// they wrote reaches the volumes before they're dismounted; so is the
+// they wrote reaches the volumes before they're dismounted; so are the
+// operator log, if one was begun (corevms.CloseOperatorLog), and the
 // page file.
 func (c *Console) EndSession() {
 	c.WriteLogoutReport()
@@ -257,6 +258,7 @@ func (c *Console) EndSession() {
 	c.CloseDCLFiles()
 
 	if c.RTL != nil {
+		c.RTL.System.CloseOperatorLog()
 		c.RTL.CloseFiles()
 
 		if err := c.RTL.ClosePageFile(); err != nil {

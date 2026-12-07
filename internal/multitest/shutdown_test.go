@@ -290,3 +290,111 @@ func TestShutdownSiteProcedure(t *testing.T) {
 		t.Errorf("deleted: ALICE %v, the console %v", a.Env.Deleted, op.Env.Deleted)
 	}
 }
+
+// TestShutdownOperatorLog: the operator log, begun by OPCOM's first
+// message, opens with the records VMS writes at boot, and the shutdown
+// closes it with VMS's last messages, which the console shows too, as
+// VMS V7.1's SHUTDOWN did (testdata/tt143's log; docs/planning/PHASE-151
+// - multiuser close-out.md, step 6g).
+func TestShutdownOperatorLog(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Homes: true})
+
+	for _, cmd := range []string{"CREATE/DIRECTORY DUA1:[MGR151]", "DEFINE/SYSTEM/EXECUTIVE_MODE SYS$MANAGER DUA1:[MGR151]"} {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	op, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	op.Type(`REQUEST "the first message"`, "LOGOUT", "Y")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, op.Transcript())
+	}
+
+	if err := s.ShutDown(op); err != nil {
+		t.Fatal(err)
+	}
+
+	// At the console: the shutdown's message, the log closed, and the
+	// console no longer an operator.
+	got := op.Transcript()
+	for _, want := range []string{
+		"\nMessage from user SYSTEM on GOVAX\n_GOVAX$OPA0:, GOVAX shutdown was requested by the operator.\n",
+		"\nLogfile was closed by operator _GOVAX$OPA0:\nLogfile was DUA1:[MGR151]OPERATOR.LOG;1\n",
+		"\nOperator _GOVAX$OPA0: has been disabled, username SYSTEM\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the console's transcript has no %q:\n%s", want, got)
+		}
+	}
+
+	// The file: the opening records, the message, the shutdown, and the
+	// closing, in order, and nothing after.
+	log := s.Dispatch("TYPE DUA1:[MGR151]OPERATOR.LOG;1")
+
+	at := 0
+
+	for _, want := range []string{
+		"\nLogfile has been initialized by operator _GOVAX$OPA0:\nLogfile is DUA1:[MGR151]OPERATOR.LOG;1\n",
+		"\nOperator status for operator DUA1:[MGR151]OPERATOR.LOG;1\nCENTRAL,",
+		"_GOVAX$OPA0:, the first message\n",
+		"\n_GOVAX$OPA0:, GOVAX shutdown was requested by the operator.\n",
+		"\nLogfile was closed by operator _GOVAX$OPA0:\nLogfile was DUA1:[MGR151]OPERATOR.LOG;1",
+	} {
+		i := strings.Index(log[at:], want)
+		if i < 0 {
+			t.Fatalf("OPERATOR.LOG has no %q after its first %d bytes:\n%s", want, at, log)
+		}
+
+		at += i + len(want)
+	}
+
+	if strings.Contains(log[at:], "has been disabled") {
+		t.Errorf("OPERATOR.LOG goes on after it was closed:\n%s", log)
+	}
+}
+
+// TestEndSessionOperatorLog: single-user govax's end closes an operator
+// log begun, with the closing record in the file alone (step 6g).
+func TestEndSessionOperatorLog(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true})
+
+	for _, cmd := range []string{
+		"CREATE/DIRECTORY DUA1:[MGR151]", "DEFINE/SYSTEM/EXECUTIVE_MODE SYS$MANAGER DUA1:[MGR151]",
+		`REQUEST "single-user"`,
+	} {
+		if out := s.Dispatch(cmd); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", cmd, out)
+		}
+	}
+
+	s.C.EndSession()
+
+	log := s.Dispatch("TYPE DUA1:[MGR151]OPERATOR.LOG;1")
+	for _, want := range []string{
+		"\nLogfile has been initialized by operator _GOVAX$OPA0:\n",
+		", single-user\n",
+		"\nLogfile was closed by operator _GOVAX$OPA0:\nLogfile was DUA1:[MGR151]OPERATOR.LOG;1",
+	} {
+		if !strings.Contains(log, want) {
+			t.Errorf("OPERATOR.LOG has no %q:\n%s", want, log)
+		}
+	}
+
+	if strings.Contains(log, "shutdown was requested") {
+		t.Errorf("OPERATOR.LOG has a shutdown message:\n%s", log)
+	}
+}

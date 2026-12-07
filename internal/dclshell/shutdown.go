@@ -128,7 +128,9 @@ func (cli *subprocessCLI) holdForShutdown() {
 // (corevms.ShutdownNotice) and deleted; the batch jobs are ended, as
 // single-user govax ends them, the console told how; every other process
 // is deleted; process 1, which is SYSTEM, runs SYS$MANAGER:SYSHUTDWN.COM
-// (runSiteShutdown); and the console session is deleted last, with no
+// (runSiteShutdown); OPCOM says the system is shutting down and closes
+// the operator log (corevms.OperatorShutdown); and the console session
+// is deleted last, with no
 // LOGOUT report. Each group is deleted while the system loop steps the machine,
 // so that each session's line hangs up after its output has gone out. An
 // error is the loop's, a system failure.
@@ -162,6 +164,9 @@ func (c *Interpreter) ShutDown(operator *corevms.Environment) error {
 	sys.DeleteOthersNow(operator)
 
 	c.runSiteShutdown(operator)
+
+	// OPCOM's last messages, which close the operator log.
+	sys.OperatorShutdown()
 
 	if operator == nil {
 		return nil

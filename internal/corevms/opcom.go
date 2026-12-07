@@ -53,6 +53,18 @@ import (
 // and REPLY/LOG closes it and begins another; REPLY/NOLOG closes it and
 // begins none. A message is written, and the file closed, as it is sent,
 // so a crash loses none. A system with no system volume has no log.
+//
+// A version begun so opens with the records VMS's OPCOM writes when the
+// system starts: "Logfile has been initialized by operator _NODE$OPA0:"
+// and "Logfile is name", then the log's status message (VMS V7.1's
+// console showed the three at boot; the author saw the first in VMS's
+// file). VMS names the file NODE::name; govax leaves the node off, so
+// that the name in the log is one RMS can open (the author's choice,
+// DEVIATIONS.md's Phase 150 entry). VMS begins the log at boot; govax waits for a message, so that a
+// run that sends none makes no version, and writes those records to the
+// file alone. A multiuser system's shutdown (OperatorShutdown) sends
+// VMS's last messages, which close the log; single-user govax's end
+// closes it quietly (CloseOperatorLog).
 
 // Operator classes by bit (OPC$M_NM_).
 const (
@@ -356,12 +368,29 @@ func (env *Environment) writeOperatorLog(banner string, lines []string) {
 		return
 	}
 
-	if lg.name == "" && !env.beginOperatorLog() {
-		return
+	if lg.name == "" {
+		if !env.beginOperatorLog() {
+			return
+		}
+
+		// The records a version begins with, as at VMS's boot.
+		sys := env.System
+		operator := "_" + env.NodeName + "$" + sys.ConsoleDevice() + ":"
+
+		env.System.appendOperatorLog(banner, "Logfile has been initialized by operator "+operator, "Logfile is "+lg.name)
+		env.System.appendOperatorLog(banner, operatorStatusLines(lg.name, lg.classes)...)
 	}
 
-	s := env.System.operatorLogSession()
-	if s == nil {
+	env.System.appendOperatorLog(banner, lines...)
+}
+
+// appendOperatorLog writes a message, the banner and its lines, to the
+// end of the operator log's version being written, and closes the file.
+func (sys *System) appendOperatorLog(banner string, lines ...string) {
+	lg := &sys.Operator.log
+
+	s := sys.operatorLogSession()
+	if s == nil || lg.name == "" {
 		return
 	}
 
@@ -382,6 +411,58 @@ func (env *Environment) writeOperatorLog(banner string, lines []string) {
 	}
 
 	_ = f.Close()
+}
+
+// OperatorShutdown is OPCOM's part of a multiuser system's shutdown, as
+// VMS V7.1's SHUTDOWN showed it at the console (testdata/tt143's log):
+// from SYSTEM, process 1, to the operators and the log, "Message from
+// user SYSTEM on NODE" and "_NODE$OPA0:, NODE shutdown was requested by
+// the operator."; then the log closed, "Logfile was closed by operator
+// _NODE$OPA0:" and "Logfile was name", and kept no more; then, at
+// the console, if it is an operator terminal, "Operator _NODE$OPA0: has
+// been disabled, username SYSTEM". A log not yet begun is begun by the
+// first message, so every shutdown leaves its records, as VMS's does.
+func (sys *System) OperatorShutdown() {
+	env := sys.jobController()
+	if env == nil {
+		return
+	}
+
+	lg := &sys.Operator.log
+	operator := "_" + env.NodeName + "$" + sys.ConsoleDevice() + ":"
+
+	env.opcomSend(opcClassCentral, nil, "Message "+env.requesterLine(),
+		operator+", "+env.NodeName+" shutdown was requested by the operator.")
+
+	if lg.name != "" {
+		env.opcomSend(opcClassCentral, nil, "Logfile was closed by operator "+operator, "Logfile was "+lg.name)
+	}
+
+	lg.name, lg.off = "", true
+
+	if sys.Operator.console != 0 {
+		sys.Operator.console = 0
+		env.opcomSend(0, sys.operatorConsoleTerminal(),
+			fmt.Sprintf("Operator %s has been disabled, username %s", operator, env.Process.Username))
+	}
+}
+
+// CloseOperatorLog closes the operator log as single-user govax ends: a
+// version begun gets the record VMS's shutdown ends one with, "Logfile
+// was closed by operator _NODE$OPA0:" and "Logfile was name", in the
+// file alone, since no operator is told of the end of single-user govax.
+func (sys *System) CloseOperatorLog() {
+	env := sys.jobController()
+	lg := &sys.Operator.log
+
+	if env == nil || lg.name == "" {
+		return
+	}
+
+	operator := "_" + env.NodeName + "$" + sys.ConsoleDevice() + ":"
+
+	sys.appendOperatorLog(env.opcomBanner(), "Logfile was closed by operator "+operator, "Logfile was "+lg.name)
+	lg.name, lg.off = "", true
 }
 
 // beginOperatorLog begins a new version of the operator log, and reports
@@ -420,10 +501,9 @@ func (env *Environment) beginOperatorLog() bool {
 func (env *Environment) newOperatorLog(begin bool, to *Terminal) {
 	lg := &env.System.Operator.log
 	operator := env.operatorName()
-	node := env.NodeName + "::"
 
 	if lg.name != "" {
-		env.opcomSend(opcClassCentral, to, "Logfile was closed by operator "+operator, "Logfile was "+node+lg.name)
+		env.opcomSend(opcClassCentral, to, "Logfile was closed by operator "+operator, "Logfile was "+lg.name)
 	}
 
 	lg.name = ""
@@ -442,8 +522,8 @@ func (env *Environment) newOperatorLog(begin bool, to *Terminal) {
 		return
 	}
 
-	env.opcomSend(opcClassCentral, to, "Logfile has been initialized by operator "+operator, "Logfile is "+node+lg.name)
-	env.opcomSend(opcClassCentral, to, operatorStatusLines(node+lg.name, lg.classes)...)
+	env.opcomSend(opcClassCentral, to, "Logfile has been initialized by operator "+operator, "Logfile is "+lg.name)
+	env.opcomSend(opcClassCentral, to, operatorStatusLines(lg.name, lg.classes)...)
 }
 
 // operatorEnable enables (or, !enable, disables) the terminal device for

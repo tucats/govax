@@ -285,10 +285,10 @@ func TestOperatorLog(t *testing.T) {
 	got := op.Transcript()
 
 	for _, want := range []string{
-		"\nLogfile was closed by operator _GOVAX$OPA0:\nLogfile was GOVAX::",
-		"\nLogfile has been initialized by operator _GOVAX$OPA0:\nLogfile is GOVAX::",
+		"\nLogfile was closed by operator _GOVAX$OPA0:\nLogfile was ",
+		"\nLogfile has been initialized by operator _GOVAX$OPA0:\nLogfile is ",
 		"OPERATOR.LOG;2\n",
-		"\nOperator status for operator GOVAX::",
+		"\nOperator status for operator ",
 		// The first version, typed.
 		"$ TYPE SYS$MANAGER:OPERATOR.LOG;-1\n%%%%%%%%%%%  OPCOM  ",
 		"_GOVAX$OPA0:, for the log\n",

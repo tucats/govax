@@ -3865,7 +3865,15 @@ terminal for the console's classes, so those messages go to
 also written to `SYS$MANAGER:OPERATOR.LOG`, through process 1's RMS
 session. The file is opened, appended to, and closed for each message,
 so that a crash loses nothing. The first message after the system
-starts creates a new version, and REPLY/LOG and /NOLOG close it.
+starts creates a new version, which opens, as VMS's does, with
+"Logfile has been initialized by operator" and the log's operator
+status, written to the file alone. REPLY/LOG and /NOLOG close it, with
+"Logfile was closed by operator". A multiuser shutdown
+(`System.OperatorShutdown`, called by dclshell's `ShutDown` after the
+site's SYSHUTDWN.COM) sends OPCOM's "shutdown was requested by the
+operator", closes the log, and disables the console as an operator;
+single-user govax's end (`CloseOperatorLog`) writes the closing record
+to the file only.
 
 **Requests.** REQUEST/REPLY creates a numbered request
 (`Environment.Request`) and then waits as SYNCHRONIZE does, while the

@@ -1281,8 +1281,41 @@ operator answers with `REPLY/TO`, `REPLY/PENDING`, or `REPLY/ABORT`.
 
 OPCOM also writes each message to the operator log file,
 `SYS$MANAGER:OPERATOR.LOG`. The first message after govax starts
-creates a new version of the file. `REPLY/LOG` closes the file and
-starts a new version, and `REPLY/NOLOG` closes it and stops the log.
+creates a new version of the file, which begins, as VMS's does, with a
+record of its own and the log's status:
+
+```text
+%%%%%%%%%%%  OPCOM   7-DEC-2026 10:20:24.33  %%%%%%%%%%%
+Logfile has been initialized by operator _GOVAX$OPA0:
+Logfile is SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;3
+%%%%%%%%%%%  OPCOM   7-DEC-2026 10:20:24.33  %%%%%%%%%%%
+Operator status for operator SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;3
+CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+OPER11, OPER12
+```
+
+`REPLY/LOG` closes the file and starts a new version, and `REPLY/NOLOG`
+closes it and stops the log. When a multiuser system shuts down, OPCOM
+sends the console the shutdown's message, closes the log, and disables
+the console as an operator terminal; the first two messages also go to
+the file:
+
+```text
+%%%%%%%%%%%  OPCOM   7-DEC-2026 17:02:11.40  %%%%%%%%%%%
+Message from user SYSTEM on GOVAX
+_GOVAX$OPA0:, GOVAX shutdown was requested by the operator.
+
+%%%%%%%%%%%  OPCOM   7-DEC-2026 17:02:11.41  %%%%%%%%%%%
+Logfile was closed by operator _GOVAX$OPA0:
+Logfile was SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;3
+
+%%%%%%%%%%%  OPCOM   7-DEC-2026 17:02:11.41  %%%%%%%%%%%
+Operator _GOVAX$OPA0: has been disabled, username SYSTEM
+```
+
+When single-user govax ends, the log's closing record is written to the
+file only.
 
 A system with no console has no terminal for the console's OPCOM
 messages. govax writes them to its log instead (see [A system with no

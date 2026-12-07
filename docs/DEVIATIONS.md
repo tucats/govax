@@ -2998,10 +2998,16 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     testdata/mu151's O07.)*
   - **The operator log** is begun by OPCOM's first message after the system starts, not at
     boot, so a system that sends none makes no new version. Its records are the banner (no
-    BEL) and the message's lines. REPLY/LOG names it `NODE::` and govax's full file name
-    (VMS: `SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;38`). A system whose SYS$MANAGER is not
+    BEL) and the message's lines. REPLY/LOG and the log's own records name it by govax's full
+    file name alone, `SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;3` (VMS:
+    `SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;38`): govax's RMS doesn't parse a node, so the
+    author chose a name that can be opened as written (Phase 151, step 6g). A system whose SYS$MANAGER is not
     on a mounted volume has no log, and REPLY/LOG says "Logfile could not be initialized by
-    operator ..." (govax's message).
+    operator ..." (govax's message). *(Partly resolved in Phase 151, step 6g: a new version
+    now opens with "Logfile has been initialized by operator" and "Logfile is", and a
+    shutdown writes "shutdown was requested by the operator" and "Logfile was closed by
+    operator", as the simh VAX's OPERATOR.LOG shows; VMS begins the log at boot, govax still
+    at the first message.)*
   - **The listener's security alarms** name their events "Network breakin detection" and
     "Network login failure, break-in evasion", give the client's address as "Remote
     address:", and give "system id: 0" (govax has no SCSSYSTEMID): all govax's choices.

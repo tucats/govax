@@ -59,7 +59,10 @@
    every class but REPLY and SOFTWARE, and stays one across logins.
    Another terminal is one only from its REPLY/ENABLE to the end of its
    session.  OPCOM writes every message it sends to the operator log,
-   SYS$MANAGER:OPERATOR.LOG.
+   SYS$MANAGER:OPERATOR.LOG.  Each new version begins with "Logfile has
+   been initialized by operator" and the log's status, and ends with
+   "Logfile was closed by operator", which a shutdown, REPLY/LOG, or
+   REPLY/NOLOG writes.
 
 2 Qualifiers
 /ABORT
