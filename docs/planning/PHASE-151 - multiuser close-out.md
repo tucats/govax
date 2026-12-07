@@ -1,7 +1,8 @@
 # Phase 151 — Multiuser: the milestone and close-out
 
 **Status:** planned 2026-12-05; begun 2026-12-07. Subtask 1, the survey,
-is written and awaits the author's review ("Questions for the review").
+is done and reviewed: the author agreed to every proposed answer ("The
+review").
 
 This phase is part of the multiuser program (Phases 141 and 143–151). The
 program's plan, survey, and decisions are in
@@ -279,7 +280,7 @@ host is doing.
 
 1. **The milestone as a test**, over SSH on the loopback and on virtual
    lines (D.1 to D.3).
-2. **SET PASSWORD** (if the review agrees, Question 2): the command, its
+2. **SET PASSWORD** (agreed in the review): the command, its
    prompts without echo, the old password's check, the minimum length,
    and the change written to the authorization file.
 3. **The VMS probe round**: `mu151`, with its oracle test (D.5). The
@@ -303,7 +304,7 @@ host is doing.
 1. **Survey.** Read each phase's "Where things stand" and DEVIATIONS.md's
    entries for the program. Check that the milestone can be scripted as
    it stands. Settle the open questions. The author reviews the result.
-   (done 2026-12-07; the review is pending)
+   (done 2026-12-07; reviewed the same day)
 2. **The milestone test** on virtual lines (D.1 to D.3), with its
    programs in `testdata/mu151/milestone/`.
 3. **The milestone over SSH** on the loopback, with `-race`.
@@ -341,6 +342,19 @@ can go on meanwhile.
    this phase's milestone check (below), so that you run one session
    for both? Proposed: yes.
 
+## The review (2026-12-07)
+
+The author agreed to every proposed answer:
+
+1. **The probe round**: `mu151`, with S.3's cases.
+2. **SET PASSWORD**: added in this phase (subtask 4), before the
+   documents.
+3. **The walkthrough**: a section of USERS-GUIDE.md's chapter 2, after
+   "What happens at startup", named "Running a multiuser system".
+4. **The load targets**: a median of 100 ms and a worst case of 250 ms
+   for a short command, eight users, four computing.
+5. **Phase 150's hands-on checks**: folded into this phase's (below).
+
 ## Hands-on checks by the author
 
 The author offered (2026-12-05) to test as an end user what automated
@@ -355,7 +369,7 @@ it.
   fresh install.
 - SET PASSWORD at a real SSH client: no echo, and the new password
   works at the next login.
-- If the review agrees (Question 5), Phase 150's five checks, carried
+- Phase 150's five checks, carried
   in: a broadcast or REPLY arriving mid-line at a real terminal; Ctrl/T's
   status line; an OPCOM message at an SSH user's terminal after
   REPLY/ENABLE there; SHOW TERMINAL/PERMANENT after SET
@@ -368,8 +382,7 @@ it.
 
 ## Where things stand
 
-Subtask 1, the survey, is written (2026-12-07) and awaits the author's
-review: "Questions for the review". Next, once it is reviewed: subtask
+Subtask 1, the survey, is done and reviewed (2026-12-07). Next: subtask
 2, the milestone on virtual lines.
 
 ## Progress log
@@ -400,3 +413,7 @@ review: "Questions for the review". Next, once it is reviewed: subtask
   decisions D.1 to D.7: SET PASSWORD and the probe each become a
   subtask, the probe's oracle another, so the phase has eleven. Five
   questions for the author's review.
+- **2026-12-07** — Reviewed. The author agreed to every proposed answer
+  ("The review"): the probe `mu151`, SET PASSWORD in this phase, the
+  walkthrough in chapter 2, the load targets, and Phase 150's hands-on
+  checks folded into this phase's. Subtask 1 is done.
