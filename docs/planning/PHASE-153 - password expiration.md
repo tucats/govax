@@ -443,16 +443,9 @@ expired account refused; SET PASSWORD's minimum and history.
 
 ## Where things stand
 
-The phase is done (2026-12-07): every subtask, 1 to 9, and the fixes the
-author's first hands-on test found. Left for later:
+The phase is done (2026-12-07): every subtask, 1 to 9, the author's
+hands-on checks, and the fixes they found. Left for later:
 
-- The author's hands-on checks (above): over SSH from a real client and
-  at the console, a pre-expired account's first login and its forced
-  change, the warning before expiry, an expired account refused, and
-  SET PASSWORD's minimum and history. In particular Ctrl/Y at the
-  single-user console's forced change, which no automated test types:
-  the driven console's driver may echo its own `Interrupt` there before
-  govax's `*INTERRUPT*` (unverified; a session's echo is quiet).
 - DEVIATIONS.md's Phase 153 entry: the dictionary, and the choices the
   probe left unconfirmed.
 - The out-of-scope items above, should they be wanted: generated and
@@ -671,3 +664,7 @@ author's first hands-on test found. Left for later:
   records still never expire (`upgrade`, `TestUpgrade`). A file already
   upgraded keeps its DEFAULT: `AUTHORIZE MODIFY
   DEFAULT/PWDLIFETIME=90-/PWDMINIMUM=6/PWDEXPIRED` gives it VMS's.
+- 2026-12-07: the author's hands-on checks finished. With DEFAULT and
+  MARY given a lifetime by hand (the file had been upgraded before the
+  fix), the pre-expired password's SSH login forced the change. Every
+  other check (above) went as expected.
