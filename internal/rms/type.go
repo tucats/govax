@@ -107,6 +107,10 @@ func (s *Session) TypeHeaded(specText string, sel FileSelection, headed bool) (s
 			return err
 		}
 
+		// An empty name or type is one: "A." is the file A. alone, not
+		// A.*, which Glob would make of it (as F$SEARCH has it).
+		matches = emptyPartsExact(matches, r.Spec)
+
 		if matches, err = selectFound(vol, matches, sel, specText); err != nil {
 			return err
 		}
@@ -159,6 +163,23 @@ func (s *Session) TypeHeaded(specText string, sel FileSelection, headed bool) (s
 	}
 
 	return buf.String(), nil
+}
+
+// emptyPartsExact is matches without those whose name or type isn't
+// empty where spec's is: Glob reads an empty name or type as "*", RMS as
+// itself.
+func emptyPartsExact(matches []filespec.Match, spec filespec.Spec) []filespec.Match {
+	kept := matches[:0:0]
+
+	for _, m := range matches {
+		if (spec.Name == "" && m.Name != "") || (spec.Type == "" && m.Type != "") {
+			continue
+		}
+
+		kept = append(kept, m)
+	}
+
+	return kept
 }
 
 // typeMatch writes the file m's records to buf as TYPE shows them.

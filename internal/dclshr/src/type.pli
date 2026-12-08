@@ -20,8 +20,13 @@
  *     which read the file parameter and the selection qualifiers, find
  *     the files, and show the message for a name that finds none;
  *   - typing a file: TYPE_FILE, below, which opens the file with RMS,
- *     reads it a record at a time ($GET), and writes each record as a
- *     line.
+ *     reads it a record at a time ($GET), and writes each record as the
+ *     file's carriage control says (PRINT_RECORD), a screenful at a time
+ *     with /PAGE (SHOW_LINE).
+ *
+ * A name with no file type is a .LIS file, as on VMS, unless the logical
+ * name TYPE$DEFAULT_FILESPEC gives another default: DEFINE
+ * TYPE$DEFAULT_FILESPEC ".TXT" makes TYPE A type A.TXT.
  *
  * TYPE exits with the command's status, which DCL puts in $STATUS:
  * SS$_NORMAL (marked shown, as VMS's TYPE leaves it), or the last
@@ -31,12 +36,16 @@
 TYPE_COMMAND: PROCEDURE OPTIONS(MAIN);
 
 %INCLUDE 'DCLSHR.INC';
+%INCLUDE 'TYPEOUT.INC';
 %INCLUDE $RMSDEF;
 %INCLUDE $SSDEF;
+%INCLUDE $DVIDEF;
+%INCLUDE $LNMDEF;
+%INCLUDE $CLIMSGDEF;
 %INCLUDE SYS$EXIT;
-
-/* TYPE's own procedure, below. */
-DECLARE TYPE_FILE ENTRY(CHARACTER(*), FIXED BINARY(31)) RETURNS(FIXED BINARY(31));
+%INCLUDE SYS$TRNLNM;
+%INCLUDE CLI$PRESENT;
+%INCLUDE LIB$GETDVI;
 
 /* TYPE's facility number: its messages are %TYPE-... */
 %REPLACE TYPE_FACILITY BY 149;
@@ -49,12 +58,73 @@ DECLARE LIST           POINTER,                 /* the file list's context */
         FLAGS          FIXED BINARY(31),        /* and how it was found */
         STATUS         FIXED BINARY(31),
         COMMAND_STATUS FIXED BINARY(31),
-        END_STATUS     FIXED BINARY(31);
+        END_STATUS     FIXED BINARY(31),
+        DEFAULT_NAME   CHARACTER(255),
+        DEFAULT_LEN    FIXED BINARY(15),
+        SCREEN_LINES   FIXED BINARY(31),
+        OUT            POINTER;
 
-/* The files: TYPE's parameter is SPEC (its label in CONSOLE.DCL), and a
- * name with no type is a .LIS file. A bad selection qualifier has had its
- * message shown, and is the command's status. */
-STATUS = DCL$FILE_LIST('SPEC', 'TYPE', TYPE_FACILITY, '.LIS', LIST);
+/* $TRNLNM's item list: one item, LNM$_STRING, asking for the
+ * equivalence string in DEFAULT_NAME and its length in DEFAULT_LEN, then
+ * a longword of 0 that ends the list. Each item is a word of buffer
+ * length, a word of item code, the buffer's address, and the address of
+ * a word for the length returned. */
+DECLARE 1 ITEMS,
+          2 BUFFER_LENGTH FIXED BINARY(15),
+          2 ITEM_CODE     FIXED BINARY(15),
+          2 BUFFER        POINTER,
+          2 RETURN_LENGTH POINTER,
+          2 END_OF_LIST   FIXED BINARY(31);
+
+/* The output's state (TYPEOUT.INC), for the whole command. */
+ALLOCATE OUTPUT SET(OUT);
+OUTPUT.PAGE_LINES = 0;
+OUTPUT.WIDTH = 0;
+OUTPUT.USED = 0;
+OUTPUT.STOPPED = '0'B;
+OUTPUT.LINE = '';
+OUTPUT.OPEN = '0'B;
+
+/* /PAGE: a screenful at a time, the screen being the terminal's page, as
+ * SET TERMINAL/PAGE sets it, which LIB$GETDVI gives (four arguments: the
+ * routine's later ones, a string result and a path name, are left out,
+ * not passed empty, as VMS 7.3's LIB$GETDVI takes at most six). The last line of a page is the prompt's.
+ * Output that isn't a terminal has no page, and isn't paged. /CONFIRM's
+ * questions come between files, so its output isn't paged either. */
+STATUS = CLI$PRESENT('PAGE');
+IF (STATUS = CLI$_PRESENT | STATUS = CLI$_LOCPRES) &
+   CLI$PRESENT('CONFIRM') ^= CLI$_PRESENT &
+   CLI$PRESENT('CONFIRM') ^= CLI$_LOCPRES THEN DO;
+    SCREEN_LINES = 0;
+    STATUS = LIB$GETDVI(DVI$_TT_PAGE, , 'SYS$OUTPUT', SCREEN_LINES);
+    IF MOD(STATUS, 2) = 1 & SCREEN_LINES > 1 THEN DO;
+        OUTPUT.PAGE_LINES = SCREEN_LINES - 1;
+        STATUS = LIB$GETDVI(DVI$_DEVBUFSIZ, , 'SYS$OUTPUT', OUTPUT.WIDTH);
+        IF MOD(STATUS, 2) = 0 THEN
+            OUTPUT.WIDTH = 0;
+    END;
+END;
+
+/* The default name: TYPE$DEFAULT_FILESPEC's translation, from the
+ * logical name tables a file name is looked up in (LNM$FILE_DEV), or
+ * .LIS. */
+DEFAULT_LEN = 0;
+ITEMS.BUFFER_LENGTH = 255;
+ITEMS.ITEM_CODE = LNM$_STRING;
+ITEMS.BUFFER = ADDR(DEFAULT_NAME);
+ITEMS.RETURN_LENGTH = ADDR(DEFAULT_LEN);
+ITEMS.END_OF_LIST = 0;
+
+STATUS = SYS$TRNLNM(, 'LNM$FILE_DEV', 'TYPE$DEFAULT_FILESPEC', , ITEMS);
+IF MOD(STATUS, 2) = 0 | DEFAULT_LEN = 0 THEN DO;
+    DEFAULT_NAME = '.LIS';
+    DEFAULT_LEN = 4;
+END;
+
+/* The files: TYPE's parameter is SPEC (its label in CONSOLE.DCL). A bad
+ * selection qualifier has had its message shown, and is the command's
+ * status. */
+STATUS = DCL$FILE_LIST('SPEC', 'TYPE', TYPE_FACILITY, SUBSTR(DEFAULT_NAME, 1, DEFAULT_LEN), LIST);
 IF MOD(STATUS, 2) = 0 THEN
     STATUS = SYS$EXIT(STATUS);
 
@@ -71,7 +141,7 @@ DO WHILE (STATUS ^= RMS$_NMF);
      * so PL/I passes a copy of the VARYING variable, of its length; the
      * parentheses say that's meant. */
     IF MOD(STATUS, 2) = 1 THEN
-        STATUS = TYPE_FILE((FILESPEC), FLAGS);
+        STATUS = TYPE_FILE((FILESPEC), FLAGS, OUT);
 
     IF MOD(STATUS, 2) = 0 THEN
         COMMAND_STATUS = STATUS;
@@ -89,8 +159,8 @@ END TYPE_COMMAND;
 
 
 /* TYPE_FILE types one file, FILESPEC, its full name; FLAGS says how the
- * file list found it. It returns SS$_NORMAL, or a failure whose message
- * it has shown.
+ * file list found it, and OUT is the output (TYPEOUT.INC). It returns
+ * SS$_NORMAL, or a failure whose message it has shown.
  *
  * A file from a wildcard or a list of names has a heading of its name,
  * between lines of a single blank, so that the reader can tell where
@@ -99,11 +169,26 @@ END TYPE_COMMAND;
  *      (a blank)
  *     DUA0:[USER]A.TXT;1
  *      (a blank)
+ *
+ * Each record is shown as the file's record attributes (its FAB's RAT
+ * and RFM, which $OPEN fills in) say:
+ *
+ *   - FORTRAN carriage control (FAB$M_FTN): the record's first character
+ *     says what comes before and after the rest of it, as at the terminal
+ *     (PRINT_RECORD);
+ *   - print-file carriage control (FAB$M_PRN, with variable records with
+ *     fixed control, VFC, of two bytes): the two bytes say it, as at the
+ *     terminal (PRINT_RECORD);
+ *   - no carriage control at all (fixed or variable records, no FTN, CR,
+ *     or PRN): each record goes on the line the last one left, as VMS's
+ *     TYPE writes them;
+ *   - anything else, and every record of an indexed file: a line each.
  */
-TYPE_FILE: PROCEDURE(FILESPEC, FLAGS) RETURNS(FIXED BINARY(31));
+TYPE_FILE: PROCEDURE(FILESPEC, FLAGS, OUT) RETURNS(FIXED BINARY(31));
 
 %INCLUDE 'RMSBLOCKS.INC';
 %INCLUDE 'DCLSHR.INC';
+%INCLUDE 'TYPEOUT.INC';
 %INCLUDE $FABDEF;
 %INCLUDE $RABDEF;
 %INCLUDE $RMSDEF;
@@ -112,30 +197,46 @@ TYPE_FILE: PROCEDURE(FILESPEC, FLAGS) RETURNS(FIXED BINARY(31));
 %INCLUDE SYS$CONNECT;
 %INCLUDE SYS$GET;
 %INCLUDE SYS$CLOSE;
-%INCLUDE LIB$PUT_OUTPUT;
 
 DECLARE FILESPEC CHARACTER(*),
-        FLAGS    FIXED BINARY(31);
+        FLAGS    FIXED BINARY(31),
+        OUT      POINTER;
 
 %REPLACE TYPE_FACILITY BY 149;
 
-/* The file's FAB and RAB, and a buffer for a record: 32,767 bytes, the
- * longest record RMS has. AUTOMATIC storage, made each time TYPE_FILE is
- * called, as a procedure's variables are unless declared otherwise. */
+/* How the file's records are shown. */
+%REPLACE AS_LINES     BY 0;     /* a line each */
+%REPLACE AS_FORTRAN   BY 1;     /* FORTRAN carriage control */
+%REPLACE AS_PRINT     BY 2;     /* print-file carriage control */
+%REPLACE AS_CONTINUED BY 3;     /* no carriage control: one after another */
+
+/* The file's FAB and RAB, a buffer for a record (32,767 bytes, the
+ * longest record RMS has), and one for a VFC record's fixed control, the
+ * "record header" ($GET puts it at the RAB's RHB). AUTOMATIC storage,
+ * made each time TYPE_FILE is called, as a procedure's variables are
+ * unless declared otherwise. */
 DECLARE 1 FILE_FAB LIKE FAB_BLOCK,
         1 FILE_RAB LIKE RAB_BLOCK,
-        NAME   CHARACTER(255),
-        RECORD CHARACTER(32767),
-        STATUS FIXED BINARY(31),
+        NAME    CHARACTER(255),
+        RECORD  CHARACTER(32767),
+        HEADER  CHARACTER(255),
+        SIZE    FIXED BINARY(31),
+        HOW     FIXED BINARY(31),
+        STATUS  FIXED BINARY(31),
         CLOSE_STATUS FIXED BINARY(31);
+
+/* A new file starts a new screen, and is shown even if the user stopped
+ * the last one at its prompt. */
+OUTPUT.USED = 0;
+OUTPUT.STOPPED = '0'B;
 
 /* The heading, when the file came from a wildcard or a list. FLAGS's
  * bits are tested by dividing it: the quotient's low bit is the flag's. */
 IF MOD(FLAGS, 2 * DCL$M_WILDCARD) >= DCL$M_WILDCARD |
    MOD(FLAGS, 2 * DCL$M_LIST) >= DCL$M_LIST THEN DO;
-    STATUS = LIB$PUT_OUTPUT(' ');
-    STATUS = LIB$PUT_OUTPUT(FILESPEC);
-    STATUS = LIB$PUT_OUTPUT(' ');
+    CALL SHOW_LINE(OUT, ' ');
+    CALL SHOW_LINE(OUT, FILESPEC);
+    CALL SHOW_LINE(OUT, ' ');
 END;
 
 /* Open the file to read it (FAB$M_GET), letting others read and write it
@@ -155,8 +256,25 @@ STATUS = SYS$OPEN(FILE_FAB, , );
 IF MOD(STATUS, 2) = 0 THEN
     RETURN(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENIN, FILESPEC, FILE_FAB.STS, FILE_FAB.STV));
 
+/* How its records are shown, from its record attributes. RAT's bits are
+ * read with POSINT, a bit at a time: POSINT numbers bits from 1, $FABDEF
+ * from 0. */
+HOW = AS_LINES;
+IF FILE_FAB.ORG ^= FAB$C_IDX THEN DO;
+    IF POSINT(FILE_FAB.RAT, FAB$V_FTN + 1, 1) = 1 THEN
+        HOW = AS_FORTRAN;
+    ELSE IF POSINT(FILE_FAB.RAT, FAB$V_CR + 1, 1) = 0 &
+            POSINT(FILE_FAB.RAT, FAB$V_PRN + 1, 1) = 0 &
+            (FILE_FAB.RFM = FAB$C_FIX | FILE_FAB.RFM = FAB$C_VAR) THEN
+        HOW = AS_CONTINUED;
+    ELSE IF POSINT(FILE_FAB.RAT, FAB$V_PRN + 1, 1) = 1 &
+            FILE_FAB.RFM = FAB$C_VFC & POSINT(FILE_FAB.FSZ) = 2 THEN
+        HOW = AS_PRINT;
+END;
+
 /* A record stream on the open file, read from the start (RAB$C_SEQ),
- * each record into RECORD. */
+ * each record into RECORD, and a VFC record's fixed control into
+ * HEADER. */
 ADDR(FILE_RAB)->RAB_BITS = '0'B;
 FILE_RAB.BID = RAB$C_BID;
 FILE_RAB.BLN = RAB$C_BLN;
@@ -164,18 +282,51 @@ FILE_RAB.FAB = ADDR(FILE_FAB);
 FILE_RAB.RAC = RAB$C_SEQ;
 FILE_RAB.UBF = ADDR(RECORD);
 FILE_RAB.USZ = 32767;
+FILE_RAB.RHB = ADDR(HEADER);
 
 STATUS = SYS$CONNECT(FILE_RAB, , );
 IF MOD(STATUS, 2) = 1 THEN DO;
     STATUS = SYS$GET(FILE_RAB, , );
-    DO WHILE (MOD(STATUS, 2) = 1);
-        STATUS = LIB$PUT_OUTPUT(SUBSTR(RECORD, 1, FILE_RAB.RSZ));
+    DO WHILE (MOD(STATUS, 2) = 1 & ^OUTPUT.STOPPED);
+        /* RSZ is a word, read unsigned: a record may be longer than a
+         * signed word holds. */
+        SIZE = POSINT(FILE_RAB.RSZ);
+
+        IF HOW = AS_FORTRAN THEN DO;
+            /* The first character is the control; a record with none is
+             * a line, as one whose control is a blank. */
+            IF SIZE = 0 THEN
+                CALL PRINT_RECORD(OUT, '', 1, 141);
+            ELSE
+                CALL PRINT_RECORD(OUT, SUBSTR(RECORD, 2, SIZE - 1),
+                    FORTRAN_PREFIX(SUBSTR(RECORD, 1, 1)), FORTRAN_POSTFIX(SUBSTR(RECORD, 1, 1)));
+        END;
+        ELSE IF HOW = AS_PRINT THEN
+            CALL PRINT_RECORD(OUT, SUBSTR(RECORD, 1, SIZE),
+                RANK(SUBSTR(HEADER, 1, 1)), RANK(SUBSTR(HEADER, 2, 1)));
+        ELSE IF HOW = AS_CONTINUED THEN DO;
+            CALL ADD_TEXT(OUT, SUBSTR(RECORD, 1, SIZE));
+            IF SIZE > 0 THEN
+                OUTPUT.OPEN = '1'B;
+        END;
+        ELSE DO;
+            CALL ADD_TEXT(OUT, SUBSTR(RECORD, 1, SIZE));
+            CALL END_LINE(OUT);
+        END;
+
         STATUS = SYS$GET(FILE_RAB, , );
     END;
 END;
 
-/* The file's end is RMS$_EOF; anything else is a failure to read it. */
-IF STATUS ^= RMS$_EOF THEN
+/* A line the last record left open is ended, for whatever comes next. */
+IF OUTPUT.OPEN THEN
+    CALL END_LINE(OUT);
+OUTPUT.OPEN = '0'B;
+OUTPUT.LINE = '';
+
+/* The file's end is RMS$_EOF; anything else is a failure to read it
+ * (unless the user stopped at /PAGE's prompt, which isn't one). */
+IF STATUS ^= RMS$_EOF & ^OUTPUT.STOPPED THEN
     STATUS = DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_READERR, FILESPEC, FILE_RAB.STS, FILE_RAB.STV);
 ELSE
     STATUS = SS$_NORMAL;
@@ -183,4 +334,228 @@ ELSE
 CLOSE_STATUS = SYS$CLOSE(FILE_FAB, , );
 
 RETURN(STATUS);
+
+
+/* FORTRAN_PREFIX and FORTRAN_POSTFIX are the print-file control bytes
+ * (PRINT_CONTROL describes them) a FORTRAN carriage control character
+ * stands for:
+ *
+ *     ' '  1, ^X8D     a line feed before, a carriage return after
+ *     '0'  2, ^X8D     two line feeds: a blank line first
+ *     '1'  ^X8C, ^X8D  a form feed: a new page
+ *     '+'  0, ^X8D     nothing before: the line before is overprinted
+ *     '$'  1, 0        nothing after: a prompt, the line left open
+ *     NUL  0, 0        nothing either side
+ *
+ * and any other character as a blank. */
+FORTRAN_PREFIX: PROCEDURE(CONTROL) RETURNS(FIXED BINARY(31));
+DECLARE CONTROL CHARACTER(1);
+
+IF CONTROL = '0' THEN RETURN(2);
+IF CONTROL = '1' THEN RETURN(140);      /* ^X8C */
+IF CONTROL = '+' THEN RETURN(0);
+IF RANK(CONTROL) = 0 THEN RETURN(0);
+RETURN(1);
+END FORTRAN_PREFIX;
+
+FORTRAN_POSTFIX: PROCEDURE(CONTROL) RETURNS(FIXED BINARY(31));
+DECLARE CONTROL CHARACTER(1);
+
+IF CONTROL = '$' | RANK(CONTROL) = 0 THEN RETURN(0);
+RETURN(141);                            /* ^X8D */
+END FORTRAN_POSTFIX;
+
 END TYPE_FILE;
+
+
+/* PRINT_RECORD shows a record, DATA, with print-file carriage control:
+ * PREFIX says what comes before it and POSTFIX what comes after, each a
+ * byte coded as PRINT_CONTROL decodes it.
+ *
+ * A VMS terminal is sent a line feed before a line and a carriage return
+ * after it. TYPE writes whole lines instead, so the control is turned
+ * into ends of lines, as govax's terminal does it:
+ *
+ *   - n line feeds before: the open line ended, then n-1 empty lines
+ *     (the line written last already ended where the first would go);
+ *   - a form feed or vertical tab before: the open line ended, then the
+ *     character, at the start of the record's line;
+ *   - a carriage return after: the line ended; n line feeds after: the
+ *     line and n empty lines ended;
+ *   - nothing after, or another character: the line left open.
+ *
+ * Any other control character is written as it is. */
+PRINT_RECORD: PROCEDURE(OUT, DATA, PREFIX, POSTFIX);
+
+%INCLUDE 'TYPEOUT.INC';
+
+DECLARE OUT     POINTER,
+        DATA    CHARACTER(*),
+        PREFIX  FIXED BINARY(31),
+        POSTFIX FIXED BINARY(31);
+
+DECLARE CHAR_CODE  FIXED BINARY(31),
+        LINE_FEEDS FIXED BINARY(31),
+        I          FIXED BINARY(31);
+
+%REPLACE VERTICAL_TAB    BY 11;
+%REPLACE FORM_FEED       BY 12;
+%REPLACE CARRIAGE_RETURN BY 13;
+
+CALL PRINT_CONTROL(PREFIX, CHAR_CODE, LINE_FEEDS);
+IF LINE_FEEDS > 0 THEN DO;
+    CALL END_OPEN_LINE;
+    DO I = 2 TO LINE_FEEDS;
+        CALL END_LINE(OUT);
+    END;
+END;
+ELSE IF CHAR_CODE = FORM_FEED | CHAR_CODE = VERTICAL_TAB THEN DO;
+    CALL END_OPEN_LINE;
+    CALL ADD_TEXT(OUT, CHARACTER_OF(CHAR_CODE));
+END;
+ELSE IF CHAR_CODE ^= 0 THEN
+    CALL ADD_TEXT(OUT, CHARACTER_OF(CHAR_CODE));
+
+CALL ADD_TEXT(OUT, DATA);
+
+CALL PRINT_CONTROL(POSTFIX, CHAR_CODE, LINE_FEEDS);
+IF LINE_FEEDS > 0 THEN DO;
+    DO I = 0 TO LINE_FEEDS;
+        CALL END_LINE(OUT);
+    END;
+    OUTPUT.OPEN = '0'B;
+END;
+ELSE IF CHAR_CODE = CARRIAGE_RETURN THEN DO;
+    CALL END_LINE(OUT);
+    OUTPUT.OPEN = '0'B;
+END;
+ELSE DO;
+    IF CHAR_CODE ^= 0 THEN
+        CALL ADD_TEXT(OUT, CHARACTER_OF(CHAR_CODE));
+    OUTPUT.OPEN = '1'B;
+END;
+
+
+/* END_OPEN_LINE ends the line a record left open. */
+END_OPEN_LINE: PROCEDURE;
+IF OUTPUT.OPEN THEN DO;
+    CALL END_LINE(OUT);
+    OUTPUT.OPEN = '0'B;
+END;
+END END_OPEN_LINE;
+
+
+/* CHARACTER_OF is the character whose code is CODE: COLLATE() is every
+ * character in order, code 0 first. */
+CHARACTER_OF: PROCEDURE(CODE) RETURNS(CHARACTER(1));
+DECLARE CODE FIXED BINARY(31);
+
+RETURN(SUBSTR(COLLATE(), CODE + 1, 1));
+END CHARACTER_OF;
+
+END PRINT_RECORD;
+
+
+/* PRINT_CONTROL decodes one print-file control byte, CONTROL (0 to 255),
+ * into the line feeds it stands for, LINE_FEEDS, or else the one
+ * character it stands for, CHAR_CODE (0 for none), as the RMS Reference
+ * Manual's FAB$B_RAT PRN codes it:
+ *
+ *     0 to 127     that many line feeds
+ *     100x xxxx    the control character xxxxx (^X8D a carriage return);
+ *                  a line feed, ^X8A, is one line feed
+ *     110x xxxx    the control character 1000 xxxx, ^X80 to ^X9F
+ *     anything else nothing */
+PRINT_CONTROL: PROCEDURE(CONTROL, CHAR_CODE, LINE_FEEDS);
+DECLARE CONTROL    FIXED BINARY(31),
+        CHAR_CODE  FIXED BINARY(31),
+        LINE_FEEDS FIXED BINARY(31);
+
+CHAR_CODE = 0;
+LINE_FEEDS = 0;
+
+IF CONTROL < 128 THEN
+    LINE_FEEDS = CONTROL;
+ELSE IF CONTROL < 160 THEN DO;
+    CHAR_CODE = CONTROL - 128;
+    IF CHAR_CODE = 10 THEN DO;
+        CHAR_CODE = 0;
+        LINE_FEEDS = 1;
+    END;
+END;
+ELSE IF CONTROL >= 192 & CONTROL < 224 THEN
+    CHAR_CODE = 128 + CONTROL - 192;
+END PRINT_CONTROL;
+
+
+/* ADD_TEXT adds TEXT to the line being built. A line can't be longer
+ * than the buffer, 32,767 characters: one that would be is written as it
+ * is, and the text starts the next (govax's limit; records with no
+ * carriage control can make a line that long). */
+ADD_TEXT: PROCEDURE(OUT, TEXT);
+
+%INCLUDE 'TYPEOUT.INC';
+
+DECLARE OUT  POINTER,
+        TEXT CHARACTER(*);
+
+IF LENGTH(OUTPUT.LINE) + LENGTH(TEXT) > 32767 THEN
+    CALL END_LINE(OUT);
+
+OUTPUT.LINE = OUTPUT.LINE || SUBSTR(TEXT, 1, MIN(LENGTH(TEXT), 32767));
+END ADD_TEXT;
+
+
+/* END_LINE writes the line built so far, and starts the next. */
+END_LINE: PROCEDURE(OUT);
+
+%INCLUDE 'TYPEOUT.INC';
+
+DECLARE OUT POINTER;
+
+CALL SHOW_LINE(OUT, (OUTPUT.LINE));
+OUTPUT.LINE = '';
+END END_LINE;
+
+
+/* SHOW_LINE writes one line, TEXT, to SYS$OUTPUT with LIB$PUT_OUTPUT. With
+ * /PAGE, a full screen is followed by the prompt, before the line that
+ * would take it past its end: RETURN alone shows the next screen, and
+ * anything typed first, or Ctrl/Z, stops the file there (the rest of it
+ * isn't shown, and the next file starts a screen of its own). A line
+ * longer than the screen is wide takes more than one of its lines. */
+SHOW_LINE: PROCEDURE(OUT, TEXT);
+
+%INCLUDE 'TYPEOUT.INC';
+%INCLUDE LIB$PUT_OUTPUT;
+%INCLUDE LIB$GET_COMMAND;
+
+DECLARE OUT  POINTER,
+        TEXT CHARACTER(*);
+
+DECLARE ROWS   FIXED BINARY(31),
+        STATUS FIXED BINARY(31),
+        REPLY  CHARACTER(255),
+        LEN    FIXED BINARY(15);
+
+IF OUTPUT.STOPPED THEN
+    RETURN;
+
+ROWS = 1;
+IF OUTPUT.WIDTH > 0 & LENGTH(TEXT) > OUTPUT.WIDTH THEN
+    ROWS = DIVIDE(LENGTH(TEXT) + OUTPUT.WIDTH - 1, OUTPUT.WIDTH, 31);
+
+IF OUTPUT.PAGE_LINES > 0 & OUTPUT.USED > 0 & OUTPUT.USED + ROWS > OUTPUT.PAGE_LINES THEN DO;
+    STATUS = LIB$GET_COMMAND(REPLY, 'Press RETURN to continue', LEN);
+    IF MOD(STATUS, 2) = 0 THEN
+        LEN = 0;
+    IF MOD(STATUS, 2) = 0 | TRIM(SUBSTR(REPLY, 1, LEN)) ^= '' THEN DO;
+        OUTPUT.STOPPED = '1'B;
+        RETURN;
+    END;
+    OUTPUT.USED = 0;
+END;
+
+STATUS = LIB$PUT_OUTPUT(TEXT);
+OUTPUT.USED = OUTPUT.USED + ROWS;
+END SHOW_LINE;

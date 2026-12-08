@@ -1,0 +1,161 @@
+package dclshr_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/rms"
+)
+
+// carriageControlFiles makes, in [TEST] on s, a file of each kind of
+// carriage control TYPE shows differently, by CONVERT/FDL from text:
+// FTN.DAT (FORTRAN: blank, 0, +, $, 1, an empty record, NUL, and a "$"
+// left open at the end), NOCC.DAT (none: one line), PRN.DAT (print-file,
+// VFC with two bytes of control, among them line feeds before and after,
+// a form feed, and a line left open), VFC.SRC (VFC with carriage return
+// attributes: its control isn't shown), and IDX.DAT (indexed: by its
+// key).
+func carriageControlFiles(t *testing.T, s *consoletest.System) {
+	t.Helper()
+
+	s.WriteText("[TEST]FTN.SRC", " first", "0second after a blank", "+over", "$prompt ", "+answer",
+		"1page", "", "\x00nul", "$left open")
+	s.WriteText("[TEST]FTN.FDL", "RECORD", "  CARRIAGE_CONTROL FORTRAN", "  FORMAT VARIABLE")
+	s.WriteText("[TEST]NOCC.SRC", "ONE", "TWO", "", "THREE")
+	s.WriteText("[TEST]NOCC.FDL", "RECORD", "  CARRIAGE_CONTROL NONE", "  FORMAT VARIABLE")
+	s.WriteText("[TEST]PRN.FDL", "RECORD", "  CARRIAGE_CONTROL PRINT", "  FORMAT VFC", "  CONTROL_FIELD_SIZE 2")
+	s.WriteText("[TEST]IDX.SRC", "CCC three", "AAA one", "BBB two")
+	s.WriteText("[TEST]IDX.FDL", "FILE", "  ORGANIZATION INDEXED", "RECORD", "  CARRIAGE_CONTROL CARRIAGE_RETURN",
+		"  FORMAT VARIABLE", "KEY 0", "  SEG0_LENGTH 3", "  SEG0_POSITION 0", "  TYPE STRING")
+
+	// Each record's first two bytes are its fixed control: a prefix, then
+	// a postfix (^X8D a carriage return, ^X8C a form feed).
+	if _, err := s.Console.ContainerSession.CreateVFCFile(rms.FileLocation{Name: "DUA0:[TEST]VFC.SRC"}, 2, [][]byte{
+		[]byte("\x01\x8Dline one"), []byte("\x02\x8Dafter a blank"), []byte("\x8C\x8Dnew page"),
+		[]byte("\x01\x00open"), []byte("\x00\x8D more"), []byte("\x00\x02two after"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	s.Quietly("CONVERT/FDL=FTN.FDL FTN.SRC FTN.DAT", "CONVERT/FDL=NOCC.FDL NOCC.SRC NOCC.DAT",
+		"CONVERT/FDL=PRN.FDL VFC.SRC PRN.DAT", "CONVERT/FDL=IDX.FDL IDX.SRC IDX.DAT")
+}
+
+// typeSystems are a system whose TYPE is TYPE.EXE and one whose TYPE is
+// the Go handler, each with its default directory [TEST] and the files
+// make makes there.
+func typeSystems(t *testing.T, make func(*testing.T, *consoletest.System)) (image, handler *consoletest.System) {
+	t.Helper()
+
+	image = typeSystem(t)
+	make(t, image)
+
+	handler = consoletest.NewSystem(t, nil)
+	handler.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[TEST]", "SET DEFAULT SYS$SYSDEVICE:[TEST]")
+	make(t, handler)
+
+	return image, handler
+}
+
+// TestTypeCarriageControl: TYPE.EXE shows each kind of carriage control
+// as the Go handler does, a file at a time and under a wildcard's
+// headings; a few spelled out.
+func TestTypeCarriageControl(t *testing.T) {
+	t.Parallel()
+
+	image, handler := typeSystems(t, carriageControlFiles)
+
+	spelled := map[string]string{
+		"TYPE FTN.DAT":  "first\n\nsecond after a blank\nover\nprompt answer\n\fpage\n\nnul\nleft open\n",
+		"TYPE NOCC.DAT": "ONETWOTHREE\n",
+		"TYPE PRN.DAT":  "line one\n\nafter a blank\n\fnew page\nopen more\ntwo after\n\n\n",
+		"TYPE IDX.DAT":  "AAA one\nBBB two\nCCC three\n",
+	}
+
+	for _, command := range []string{
+		"TYPE FTN.DAT", "TYPE NOCC.DAT", "TYPE PRN.DAT", "TYPE VFC.SRC", "TYPE IDX.DAT", "TYPE *.DAT",
+		"TYPE NOCC.DAT,FTN.DAT",
+	} {
+		got, want := image.Run(command), handler.Run(command)
+		if got != want {
+			t.Errorf("%s:\nTYPE.EXE   %q\nGo's TYPE  %q", command, got, want)
+		}
+
+		if s, ok := spelled[command]; ok && got != s {
+			t.Errorf("%s:\n got %q\nwant %q", command, got, s)
+		}
+	}
+}
+
+// TestTypeDefaultType: a name with no type is a .LIS file, in TYPE.EXE and
+// in the Go handler; TYPE$DEFAULT_FILESPEC gives TYPE.EXE another
+// default. A name with a type, or a "." for none, is as given.
+func TestTypeDefaultType(t *testing.T) {
+	t.Parallel()
+
+	image, handler := typeSystems(t, func(_ *testing.T, s *consoletest.System) {
+		s.WriteText("[TEST]A.LIS", "a listing")
+		s.WriteText("[TEST]A.TXT", "a text")
+		s.WriteText("[TEST]A.", "no type")
+	})
+
+	for _, tc := range []struct{ command, want string }{
+		{"TYPE A", "a listing\n"},
+		{"TYPE A.TXT", "a text\n"},
+		{"TYPE A.", "no type\n"},
+		{"TYPE A;1", "a listing\n"},
+	} {
+		for name, s := range map[string]*consoletest.System{"TYPE.EXE": image, "Go's TYPE": handler} {
+			if got := s.Run(tc.command); got != tc.want {
+				t.Errorf("%s, %s: %q, want %q", name, tc.command, got, tc.want)
+			}
+		}
+	}
+
+	image.Quietly("DEFINE TYPE$DEFAULT_FILESPEC .TXT")
+
+	if got := image.Run("TYPE A"); got != "a text\n" {
+		t.Errorf("TYPE.EXE with TYPE$DEFAULT_FILESPEC .TXT: %q", got)
+	}
+}
+
+// TestTypePage: TYPE.EXE/PAGE shows a screenful, the terminal's page
+// less one line, then "Press RETURN to continue": RETURN alone shows the
+// next screen, and anything else, or Ctrl/Z, stops the file there, as the
+// Go handler does. The Go handler ends the prompt's line itself when no
+// terminal has echoed the reply; TYPE.EXE leaves that to the terminal,
+// whose echo of RETURN ends it.
+func TestTypePage(t *testing.T) {
+	t.Parallel()
+
+	lines := make([]string, 30)
+	for i := range lines {
+		lines[i] = fmt.Sprintf("line %d", i+1)
+	}
+
+	image, handler := typeSystems(t, func(_ *testing.T, s *consoletest.System) {
+		s.WriteText("[TEST]LONG.TXT", lines...)
+	})
+
+	screen := strings.Join(lines[:23], "\n") + "\nPress RETURN to continue"
+	rest := strings.Join(lines[23:], "\n") + "\n"
+
+	for _, tc := range []struct{ typed, image, handler string }{
+		{"\n", screen + rest, screen + "\n" + rest},
+		{"q\n", screen, screen + "\n"},
+		{"", screen, screen + "\n"},
+	} {
+		image.Console.In = strings.NewReader(tc.typed)
+		handler.Console.In = strings.NewReader(tc.typed)
+
+		if got := image.Run("TYPE/PAGE LONG.TXT"); got != tc.image {
+			t.Errorf("TYPE.EXE, typing %q:\n got %q\nwant %q", tc.typed, got, tc.image)
+		}
+
+		if got := handler.Run("TYPE/PAGE LONG.TXT"); got != tc.handler {
+			t.Errorf("Go's TYPE, typing %q:\n got %q\nwant %q", tc.typed, got, tc.handler)
+		}
+	}
+}

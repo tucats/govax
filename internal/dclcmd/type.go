@@ -135,6 +135,9 @@ func (c *Context) TypeList(specs []string, host, paged bool, sel SelectionQualif
 	return vmserrors.InhibitMessage(shown)
 }
 
+// typeDefaultType is the type TYPE gives a name that has none.
+const typeDefaultType = "LIS"
+
 // typeOne is TYPE of one specification, its selection read; headed for
 // an element of a list (rms.Session.TypeHeaded).
 func (c *Context) typeOne(specText string, host, paged bool, selection rms.FileSelection, headed bool) error {
@@ -147,6 +150,18 @@ func (c *Context) typeOne(specText string, host, paged bool, selection rms.FileS
 	loc, err := c.ContainerSession.Locate(specText, host)
 	if err != nil {
 		return c.typeFailure(err, specText, loc)
+	}
+
+	// A name with no type is a .LIS file, as VMS's TYPE has it (DCL
+	// Dictionary, TYPE; docs/planning/PHASE-154 - native TYPE.md, D.14):
+	// a host file too, unless one is there under the name as given
+	// (rms.FileLocation.WithDefaultType). TYPE.EXE also takes
+	// TYPE$DEFAULT_FILESPEC's default; this handler, the fallback, only
+	// .LIS.
+	if loc.Host {
+		loc = loc.WithDefaultType(typeDefaultType)
+	} else {
+		specText = c.ContainerSession.DefaultTypeLocation(rms.FileLocation{Name: specText}, typeDefaultType).Name
 	}
 
 	// With /CONFIRM, each file's text is shown as it is read, before

@@ -505,7 +505,7 @@ DEVIATIONS.md when it is a fidelity bug. So the DUMMYARG question
    fix the compiler if it is wrong. (done 2026-12-07)
 6. **TYPE.EXE** (D.6, D.14): typing, headings, `/PAGE`, TYPE's
    messages, its exit status, and the `.LIS` default; the Go handler
-   given the same default.
+   given the same default. (done 2026-12-07)
 7. **On the system volume** (D.7, D.8): `sysvol`'s entries (images,
    sources, BUILDDCLSHR.COM, README.TXT), CONSOLE.DCL's `/image=`, the
    rule for host files (Question 2), and a test that a deleted TYPE.EXE
@@ -551,14 +551,16 @@ result.
 
 ## Where things stand
 
-Subtasks 1–5 done. Next: subtask 6, TYPE.EXE complete: carriage
-control, `/PAGE`, `TYPE$DEFAULT_FILESPEC`, and the `.LIS` default for the
-Go handler too. (TYPE.EXE's success status, `%X10000001`, was done in
-subtask 5, whose tests compare `$STATUS`.)
+Subtasks 1–6 done. Next: subtask 7, TYPE.EXE on the system volume:
+`sysvol`'s entries, CONSOLE.DCL's `/image=`, host files to the Go
+handler, and the fallback when TYPE.EXE is deleted.
 
 Not tested automatically: `/CONFIRM` in a batch job, where DCLSHR takes
-no file and asks nothing (JPI$_MODE isn't interactive). Subtask 8's
-hands-on list should include it.
+no file and asks nothing (JPI$_MODE isn't interactive); and TYPE/PAGE's
+prompt at a real terminal and over SSH, where TYPE.EXE leaves the line's
+end to the terminal's echo of RETURN (the tests' terminal doesn't echo,
+so there the Go handler's output has a newline after the prompt and
+TYPE.EXE's doesn't). Subtask 8's hands-on list should include both.
 
 ## Progress log
 
@@ -702,3 +704,42 @@ hands-on list should include it.
     handler, the output and `$STATUS` the same on both, with nine results
     spelled out; `TestTypeConfirm` does the same for six sets of
     /CONFIRM answers.
+
+- 2026-12-07 — Subtask 6: TYPE.EXE complete.
+  - TYPE.PLI types each file as Go's TYPE does: the heading, then the
+    records by the file's carriage control: an indexed file's records as
+    lines; FORTRAN carriage control (`FTN`) as its first byte says, the
+    `$` and `+` records leaving or joining a line; no carriage control,
+    with fixed or variable records, as text whose line ends are in the
+    data; and print control (`PRN`, VFC with a two-byte header) as its
+    prefix and postfix bytes say (PRINT_RECORD and PRINT_CONTROL, a port
+    of the Go handler's rules). A line is built (TYPEOUT.INC's OUTPUT) and
+    written with LIB$PUT_OUTPUT when the carriage control ends it, at
+    most 32767 characters (govax's limit). READERR when a read fails
+    other than at the end of the file.
+  - `/PAGE` pages by the terminal's page length, LIB$GETDVI's
+    `DVI$_TT_PAGE` of SYS$OUTPUT less one line for the prompt, `Press
+    RETURN to continue`, read with LIB$GET_COMMAND; anything typed but
+    RETURN, or Ctrl/Z, stops the file. Not under /CONFIRM, which asks its
+    own questions at the terminal (govax's choice, unconfirmed). A page
+    length of 1 or less, or a failed LIB$GETDVI, turns paging off.
+  - The default name is `.LIS`, or what `TYPE$DEFAULT_FILESPEC`
+    translates to (SYS$TRNLNM in LNM$FILE_DEV) when it is defined (D.14).
+    The Go handler gives `.LIS` alone: it doesn't read
+    `TYPE$DEFAULT_FILESPEC` (govax's choice: the image is the command;
+    the handler is its fallback). `rms.Session.DefaultTypeLocation` gives
+    the type as RMS applies a default name, after the primary name is
+    translated: `TYPE N:`, N a logical name for a file with a type, is
+    that file (`TestLnm91DCLOracle`); one for a file with none gets
+    `.LIS`. A host file gets it by `WithDefaultType`'s rules.
+  - Bugs fixed, in scope by the phase's rule:
+    - LIB$GETDVI was called with seven arguments and returned
+      LIB$_WRONUMARG, as VMS 7.3's does; TYPE.PLI passes four.
+    - Go's `TYPE A.` (an explicit empty type) typed `A.*`: Glob reads an
+      empty type as a wildcard. `TypeHeaded` keeps only the matches whose
+      empty parts were empty in the name (`emptyPartsExact`).
+  - Tests (`internal/dclshr`, `type_test.go`): `TestTypeCarriageControl`
+    (FTN, no carriage control, PRN, indexed, and VFC files, both systems
+    the same and spelled out), `TestTypeDefaultType` (`A`, `A.TXT`, `A.`,
+    `A;1`, and `TYPE$DEFAULT_FILESPEC` for the image), and `TestTypePage`.
+    `rms`'s `TestDefaultTypeLocation`.

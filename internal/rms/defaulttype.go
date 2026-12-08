@@ -101,3 +101,32 @@ func (s *Session) ImageLocation(loc FileLocation) FileLocation {
 
 	return loc.WithDefaultType("EXE")
 }
+
+// DefaultTypeLocation is loc, an input file, with the default type typ
+// where its name has none, as RMS applies a default name: after the
+// primary name is translated. A name whose translation has a type (TYPE
+// N:, N a logical name for DUA1:[X]T.DAT) is left as it is; a logical
+// name whose translation has none ("N:", or a bare name) is its
+// translation, expanded with the type; any other name without one gets
+// it (WithDefaultType, a host file's rules too).
+func (s *Session) DefaultTypeLocation(loc FileLocation, typ string) FileLocation {
+	if loc.Host {
+		return loc.WithDefaultType(typ)
+	}
+
+	names, err := expandText(s.Logicals, s.Default, nameInputs{Primary: loc.Name, ThroughPermanent: true})
+	if err == nil && len(names) > 0 && names[0].FNB&fnbExpType != 0 {
+		return loc
+	}
+
+	logical := strings.HasSuffix(loc.Name, ":") ||
+		(!strings.ContainsAny(loc.Name, ":[]<>.;") && s.definesName(strings.ToUpper(loc.Name)))
+	if logical {
+		full, err := expandText(s.Logicals, s.Default, nameInputs{Primary: loc.Name, Default: "." + typ, ThroughPermanent: true})
+		if err == nil && len(full) > 0 {
+			return FileLocation{Name: full[0].String()}
+		}
+	}
+
+	return loc.WithDefaultType(typ)
+}
