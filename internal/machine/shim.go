@@ -5,8 +5,9 @@ import (
 	"slices"
 
 	"github.com/tucats/govax/internal/corevms"
-	"github.com/tucats/govax/internal/librtl"
+	"github.com/tucats/govax/internal/hfsrtl"
 	"github.com/tucats/govax/internal/lbrrtl"
+	"github.com/tucats/govax/internal/librtl"
 	"github.com/tucats/govax/internal/mthrtl"
 	"github.com/tucats/govax/internal/securertl"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -15,9 +16,10 @@ import (
 // ShimTable is every routine a program may link to that govax provides:
 // LIBRTL.EXE's (internal/librtl), the C library's and govax's own
 // (corevms.CRTLLinks), MTHRTL.EXE's (internal/mthrtl), LBRSHR.EXE's
-// (internal/lbrrtl), SECURESHR.EXE's (internal/securertl), whose stubs
-// ensureShims writes, and the microkernel's (kernelLinks), which need none.
-var ShimTable = slices.Concat(librtl.Links(), corevms.CRTLLinks, mthrtl.Links(), lbrrtl.Links(), securertl.Links(), kernelLinks)
+// (internal/lbrrtl), SECURESHR.EXE's (internal/securertl), HFSRTL's
+// (internal/hfsrtl), whose stubs ensureShims writes, and the microkernel's
+// (kernelLinks), which need none.
+var ShimTable = slices.Concat(librtl.Links(), corevms.CRTLLinks, mthrtl.Links(), lbrrtl.Links(), securertl.Links(), hfsrtl.Links(), kernelLinks)
 
 // kernelLinks are the code-0 rows (corevms.ShimLink): routines
 // kernel.asm implements as native VAX code, transcribed from its second

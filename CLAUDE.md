@@ -119,7 +119,7 @@ one as `planning/PHASE-nn - topic.md`.
 - `internal/rms` is the only package that reads or writes a volume through the
   sibling module `github.com/tucats/ods2`. A few others import its leaf types
   only: `ondisk.Uic` and `volume.ErrDirectoryName` (`dclcmd`'s CREATE/DIRECTORY
-  and BACKUP, `librtl`'s LIB$CREATE_DIR), and `vmstime` (`anl`).
+  and BACKUP, `librtl`'s LIB$CREATE_DIR), and `vmstime` (`anl`, `hfsrtl`).
   `tools/odscheck`, the ODS-2 checker, is a module of its own that reads
   volumes with `ods2` directly. `go.mod` pins a tagged release; a local, gitignored `go.work` overrides it. When
   govax starts using new `ods2` API, tag and push `ods2`, then

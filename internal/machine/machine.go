@@ -10,6 +10,7 @@ import (
 	"github.com/tucats/govax/internal/asm"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
+	"github.com/tucats/govax/internal/hfsrtl"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/lbrrtl"
 	"github.com/tucats/govax/internal/librtl"
@@ -481,6 +482,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	mthrtl.Register(sys.Shims())    // MTHRTL.EXE's (docs/planning/PHASE-77 - MTHRTL.md)
 	lbrrtl.Register(sys.Shims())    // LBRSHR.EXE's (docs/planning/PHASE-90 - VMS help.md)
 	securertl.Register(sys.Shims()) // SECURESHR.EXE's (docs/planning/PHASE-93 - file protection.md)
+	hfsrtl.Register(sys.Shims())    // HFSRTL's, govax's own (docs/planning/PHASE-156 - host file system library.md)
 	m.unresolved = unresolvedStubs{}
 
 	// The old System's other processes are gone with it, and so is their

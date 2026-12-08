@@ -2,7 +2,7 @@
 
 **Status:** planned 2026-12-08; the survey (subtask 1) done 2026-12-08;
 the plan reviewed by the author the same day ("The review"): every
-recommendation taken. Subtask 2 (`internal/hfs`) done 2026-12-08.
+recommendation taken. Subtask 2 (`internal/hfs`) done 2026-12-08; subtask 3 (`internal/hfsrtl`) done 2026-12-08.
 
 The author's request (2026-12-08): make a library a VAX program can call
 as it calls LIBRTL, its routines written in Go behind a vectored entry
@@ -309,8 +309,14 @@ or removed, so an image linked today activates on every later govax.
 Its codes are `codeBase` 7000 plus the offset. A `KnownImages` entry
 gives HFSRTL a major and minor ident, the minor raised with each new
 entry, and a match control of LEQUAL, so an image linked against a
-newer HFSRTL is refused by an older govax (as `TestCommittedImage`'s
-RTLs do).
+newer HFSRTL is refused by an older govax. *(Changed at subtask 3: no
+`KnownImages` entry and no ident.)* An emulated image has no ident for the activator to check, and
+`KnownImages` is for an image VMS has, so that govax's LINK names it as
+VMS's would. HFSRTL is instead one of `machine`'s `runtimeLibraries`: a
+program linked against a later govax, calling an entry this one lacks,
+activates, and that call reaches a stub the activator makes, which
+signals GOVAX-E-NOTIMPL (`machine/unresolved.go`), as a VMS library
+routine govax lacks does. `TestVectorOrder` holds the published order.
 
 **D.4 The calling standard.** Each routine is called by CALLS or CALLG
 and returns a condition value in R0, as LIB$'s do. Strings by
@@ -336,7 +342,7 @@ passes the status to `LIB$SIGNAL` or `$PUTMSG`.
 | `HFS$WRITE_BLOCK` | handle, vbn, buffer, [count] | Blocks at vbn (0: at the position), extending the file. |
 | `HFS$GET_POSITION`, `HFS$SET_POSITION` | handle, byte offset (quadword) | The byte position; set it to 0 to rewind. |
 | `HFS$FLUSH` | handle | Writes buffered data to the host. |
-| `HFS$GET_ATTRIBUTES` | name or 0, handle or 0, item list | An item list 3 (as `$GETDVI`): `HFS$_SIZE` (bytes, quadword), `HFS$_BLOCKS`, `HFS$_REVISED` (VMS time), `HFS$_DIRECTORY`, `HFS$_PROTECTION` (the host's permission bits), `HFS$_NAME` (the host path). |
+| `HFS$GET_ATTRIBUTES` | name or 0, handle or 0, item list | An item list 3 (as `$GETDVI`): `HFI$_SIZE` (bytes, quadword), `HFI$_BLOCKS`, `HFI$_REVISED` (VMS time), `HFI$_DIRECTORY`, `HFI$_PROTECTION` (the host's permission bits), `HFI$_NAME` (the host path). *(Subtask 3: the item codes are `HFI$_`, "host file information", as VMS keeps `$GETDVI`'s `DVI$_` items apart from conditions, so an item never shares a name with an `HFS$_` condition.)* |
 | `HFS$DELETE` | name, [flags] | Deletes a file; `HFS$M_DIRECTORY` an empty directory. |
 | `HFS$RENAME` | old name, new name, [flags] | Renames; refuses to replace a file unless `HFS$M_REPLACE`. |
 | `HFS$CREATE_DIRECTORY` | name, [flags] | Creates it and any missing parents; SS$_CREATED, or SS$_NORMAL when it was there, as `LIB$CREATE_DIR` says. |
@@ -529,7 +535,7 @@ Question 1 and D.11 were settled during the survey.
    `hfs`, image data and rundown, registration in `machine`, LINK's
    symbols and `KnownImages`. Tests in `hfsrtl` and a MACRO program run
    end to end (open, write, read back by records, bytes, and blocks;
-   attributes; rename; delete; search; each error).
+   attributes; rename; delete; search; each error). (done 2026-12-08)
 4. Definitions (D.12): `GovaxDefinitions`, `$HFSDEF` in STARLET, PL/I
    `ENTRY` declarations, FORTRAN's module; a PL/I and a FORTRAN program
    that use them, in their packages' tests.
@@ -617,6 +623,70 @@ Subtask 2, `internal/hfs`:
   `TestStatusMessages`, `TestFacilityUnused`, `TestHostStatus`,
   `TestErrorText`. The tests compile for Linux and Windows too.
 
+### 2026-12-08 — subtask 3
+
+`internal/hfsrtl`, HFSRTL's twenty routines over `hfs`:
+
+- **The vector** (`routines.go`): D.5's routines in its order, 8 bytes
+  apart, codes 7000 on; `Register` in `machine.go` beside SECURESHR's,
+  `Links` in `machine.ShimTable` (so LINK resolves `HFS$` names from
+  `GovaxSymbols` with no options file, whether or not the system
+  libraries are configured: govax's tables are always LINK's last
+  source), and HFSRTL in `runtimeLibraries` (D.3, changed).
+- **The constants** (`vmsdef/hfsdefs.go`): the `HFS$K_` modes (READ 1,
+  WRITE 2, APPEND 3, UPDATE 4), the `HFS$M_` flags (HOST, NEW, DIRECT,
+  SHRGET, SHRPUT, VARIABLE, DELETE, DIRECTORY, REPLACE, FOLD), the
+  `HFI$_` item codes, and `HFSDefinitions`, the table subtask 4 publishes.
+- **Per image** (`state.go`): open files and searches by handle, kept as
+  image data, whose `Rundown` closes what the image left open, a file
+  written whole committed; the last failure's host text, per image and
+  per handle, for `HFS$GET_ERROR`. A handle is never 0.
+- **Names**: each routine that names a file places it by `Session.Side`
+  (`HFS$M_HOST` for `/HOST`); a name RMS places on a volume is
+  `HFS$_NOTHOSTFILE`, which, its low bit clear, an `HFS$OPEN` or
+  `HFS$DELETE` returns as its failure. A name's trailing blanks are
+  dropped (a PL/I `CHARACTER` string's padding). `HFS$PARSE` and
+  `HFS$OPEN` add the default type by `FileLocation.WithDefaultType`'s
+  rule, and with `HFS$M_FOLD` find the host's spelling
+  (`rms.FoldHostPath`); without it a name is used as given, as the Go
+  commands use it.
+- **Choices made in the code** (govax's own, no VMS to settle them):
+  - Success is RMS$_NORMAL, as RMS's services return, except
+    `HFS$CREATE_DIRECTORY` (SS$_CREATED or SS$_NORMAL, `LIB$CREATE_DIR`'s)
+    and `HFS$IS_HOST_FILE` (HOSTFILE or NOTHOSTFILE).
+  - A name result too long for the caller's string is cut short,
+    RMS$_ESS ("expanded string area too short", RMS's own for a name
+    that doesn't fit); a record, RMS$_RTB, with the record's whole length
+    returned, as RMS's RSZ gives it.
+  - `HFS$OPEN` writes the name it tried to its result even when the
+    open fails, so a program can name the file it couldn't open.
+  - `HFS$CLOSE` lets the handle go (and zeroes it) even when the close
+    fails.
+  - `HFS$SEARCH` is called as `LIB$FIND_FILE` is: context 0 starts a
+    search; RMS$_NMF after the last, context 0 again.
+  - An item code `HFS$GET_ATTRIBUTES` doesn't know is SS$_BADPARAM. For
+    an open handle the size is what the file holds now; the date and the
+    rest are the host file's of its name.
+- `vmstime` (the VMS time of `HFI$_REVISED`) is the `ods2` leaf `anl`
+  already imports; CLAUDE.md's list names `hfsrtl` beside it.
+- Tests: `TestTables`, `TestVectorOrder`, `TestModes`,
+  `TestWithDefaultType`; and three MACRO programs, assembled, linked
+  with no options file, and run on a system (`consoletest.NewSystem`)
+  against a host directory of the test's own: `TestProgram` (both
+  answers of `HFS$IS_HOST_FILE`; a file written and read back by records
+  to RMS$_EOF; a missing file, RMS$_FNF; `HFI$_SIZE`; blocks 2, then on,
+  short at the end, then RMS$_EOF; rename; delete, then RMS$_FNF; a
+  directory made, SS$_CREATED, then SS$_NORMAL; a search to RMS$_NMF),
+  `TestProgramMore` (`HFS$PARSE` with `.LIS`; a volume's name,
+  NOTHOSTFILE; bytes written, the position read and set, a block written
+  past the end, read back; RMS$_RTB with the whole length; a closed
+  handle, RMS$_IFI; `HFS$GET_ERROR`'s text; close with `HFS$M_DELETE`; a
+  search ended early; a file left open at exit, committed), and
+  `TestProgramPrivilege` (with `vax.sysprv.host` on and SYSPRV off,
+  `HFS$IS_HOST_FILE` answers and `HFS$OPEN` and `HFS$DELETE` are
+  RMS$_PRV, the file kept).
+
 ## Where things stand
 
-- Subtask 3, `internal/hfsrtl`, next.
+- Subtask 4, the definitions (`$HFSDEF`, PL/I `ENTRY` declarations),
+  next.
