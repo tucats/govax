@@ -1,0 +1,17 @@
+! DCLSHR.OPT - the options that link DCLSHR.EXE, a shareable image of
+! routines for DCL commands written as programs. BUILDDCLSHR.COM builds
+! the image from these, as
+!
+!	$ MACRO DCLSHR_VECTOR
+!	$ PLI DCLFILES
+!	$ LINK/SHAREABLE=DCLSHR DCLSHR/OPTIONS
+!
+! The transfer vector is a cluster of its own, first, so that it starts
+! the image; the routines follow. GSMATCH=LEQUAL lets a program linked
+! against this image run with any later one: add 1 to the minor number
+! whenever the vector gains an entry, and change the major number only if
+! an entry's meaning changes.
+CLUSTER=DCLSHR_VECTOR,,,DCLSHR_VECTOR.OBJ
+DCLFILES.OBJ
+GSMATCH=LEQUAL,1,1
+IDENTIFICATION="V1.0"

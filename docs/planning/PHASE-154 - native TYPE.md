@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-07; the plan reviewed by the author the same
 day ("The review"): every recommendation taken. The survey (subtask 1)
 done 2026-12-07, and its questions answered the same day ("The survey's
-review"). Subtasks 2 and 3 done 2026-12-07.
+review"). Subtasks 2 to 4 done 2026-12-07.
 
 The author's request (2026-12-07): rewrite TYPE as a native program in
 PL/I, `SYS$SYSTEM:TYPE.EXE`, which DCL runs when the user types TYPE at
@@ -178,6 +178,18 @@ status = DCL$END_FILE_LIST(context)
 `facility` is the caller's facility number (149 for TYPE). The routines
 build their SHR$ messages in it, so `%TYPE-W-SEARCHFAIL` comes from
 DCLSHR and `%DIRECT-W-SEARCHFAIL` would come from DIRECTORY's caller.
+
+*(Refined in subtask 4: `DCL$FILE_LIST(parameter, verb, facility,
+default_name, context)` also takes the verb, for /CONFIRM's question, and
+the default name, `.LIS` for TYPE. `DCL$NEXT_FILE` returns an element's
+failure, its message shown and the inhibit bit set, rather than keeping
+it, so the caller's last failure is the command's status whichever
+routine it came from; the next call goes on with the next element.
+`DCL$FILE_MESSAGE(facility, message, filespec, status, value)` is a
+fourth entry, the SHR$ message with RMS's status after it, which TYPE
+uses for OPENIN and READERR. Every number is passed by reference: a PL/I
+procedure receives each parameter that way, and govax's PL/I, like
+VAX-11 PL/I, has no VALUE parameter.)*
 
 **D.6 TYPE.EXE** has two loops. The outer loop takes each file from
 `DCL$NEXT_FILE`. The inner loop opens the file with RMS
@@ -480,7 +492,7 @@ DEVIATIONS.md when it is a fidelity bug. So the DUMMYARG question
    DEVIATIONS.md entry (done 2026-12-07).
 4. **The build** (D.2–D.4): `internal/dclshr`'s skeleton, the vector,
    `DCLSHR.INC`, a first routine, the build package, `go generate`,
-   `TestCommittedImage`, and the `builtinimage` entry.
+   `TestCommittedImage`, and the `builtinimage` entry (done 2026-12-07).
 5. **`DCL$FILE_LIST`** and the routines with it (D.5, D.10, D.12,
    D.13), with CONSOLE.DCL's `$datetime` change. Each qualifier and each
    message is tested through a small PL/I driver in `internal/dclshr`'s
@@ -534,7 +546,8 @@ result.
 
 ## Where things stand
 
-Subtasks 1–3 done. Next: subtask 4, the build of DCLSHR.
+Subtasks 1–4 done. Next: subtask 5, `DCL$FILE_LIST`'s selection
+qualifiers and the `$datetime` change.
 
 ## Progress log
 
@@ -590,3 +603,43 @@ Subtasks 1–3 done. Next: subtask 4, the build of DCLSHR.
     directory returned K1 for ever.
   - The entry is in DEVIATIONS-RESOLVED.md ("$OPEN and $CREATE cleared
     NAM$L_WCC"), resolved as it was recorded.
+- **2026-12-07.** Subtask 4, the build.
+  - `internal/dclshr`: `src/dclshr_vector.mar` (four entries:
+    DCL$FILE_LIST, DCL$NEXT_FILE, DCL$END_FILE_LIST, DCL$FILE_MESSAGE),
+    `src/dclfiles.pli` (the routines), `src/dclshr.inc` (the callers'
+    ENTRY declarations, the SHR$ messages, the flags),
+    `src/filelist.inc` (the context), `src/rmsblocks.inc` (FAB, NAM,
+    RAB, XABDAT, XABPRO as BASED templates, members at `$FABDEF`'s
+    offsets, byte lengths read and set with POSINT), `src/type.pli`,
+    `dclshr.opt` (GSMATCH=LEQUAL,1,1), `type.opt` (`DCLSHR.EXE/SHAREABLE`),
+    `builddclshr.com`, and the committed `dclshr.exe` and `type.exe`.
+    `build` compiles or assembles each module the options name and links
+    TYPE against the DCLSHR it has just made; `mkdclshr` is `go generate`.
+    `TestCommittedImage` and `TestImageShape` (the vector's entries 8
+    bytes apart, TYPE using DCLSHR and PLIGRTL).
+  - The first routines are whole for what they do: the parameter's list
+    through CLI$GET_VALUE, `$PARSE` with the default name and the last
+    file found as the related file, `$SEARCH`, a process-permanent file
+    (NAM$M_PPF) passed through unsearched, the wildcard and list flags,
+    and SEARCHFAIL. TYPE.PLI types each file a record at a time with
+    LIB$PUT_OUTPUT under the heading, says OPENIN and READERR, and exits
+    with its last failure. The selection qualifiers are subtask 5's;
+    carriage control, `/PAGE`, and `TYPE$DEFAULT_FILESPEC` subtask 6's.
+  - `internal/builtinimage` has DCLSHR (prefix `DCL$`). No other `DCL$`
+    name was in use.
+  - `consoletest.System` (`NewSystem`, `Run`, `Quietly`, `WriteText`,
+    `WriteFile`): a console on a fresh system volume, its grammar
+    console.dcl edited by the test, so that a package other than
+    `console` can run DCL commands and images. `internal/dclshr`'s
+    `TestTypeImage` installs TYPE.EXE in SYS$SYSTEM (DCLSHR found built
+    in) and types a file, a wildcard, a list with sticky defaults, and a
+    name that finds nothing, before and after a file; `$STATUS` is
+    `%X10951238`.
+  - Compiler behavior met, none of it a bug: UNSPEC takes only a scalar
+    (the 1983 manual's UNSPEC says so too), so a block is cleared through
+    a BASED bit string of its size (`FAB_BITS`); a VARYING variable passed
+    to a CHARACTER(*) parameter is DUMMYARG, and is passed in parentheses;
+    a procedure can't receive a parameter by value (above).
+  - With `SET DEFAULT SYS$SYSDEVICE:[TEST]`, `$SEARCH`'s resultant names
+    the device `SYS$SYSDEVICE:`, as Go's TYPE, DIRECTORY, and F$SEARCH
+    do.

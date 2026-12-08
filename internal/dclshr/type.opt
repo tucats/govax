@@ -1,0 +1,12 @@
+! TYPE.OPT - the options that link TYPE.EXE, the TYPE command, against
+! DCLSHR.EXE, the shareable image whose routines find TYPE's files.
+! BUILDDCLSHR.COM links it, after DCLSHR.EXE, as
+!
+!	$ PLI TYPE
+!	$ LINK TYPE/OPTIONS
+!
+! The program records DCLSHR's name, not where it was found: when TYPE
+! runs, the image activator looks for DCLSHR as a logical name, then as
+! SYS$SHARE:DCLSHR.EXE.
+TYPE.OBJ
+DCLSHR.EXE/SHAREABLE

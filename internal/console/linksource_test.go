@@ -323,8 +323,8 @@ func TestLink_libraryLogicalNames(t *testing.T) {
 	c.HostLibrary = t.TempDir()
 
 	src, err := c.cmd().LinkSources(true)
-	if err != nil || len(src) != 5 {
-		t.Fatalf("sources %d, %v; want govax's CLI$INTERFACE module's, FTNRTL's, PLIGRTL's, govax's, and its LIB$INITIALIZE module's alone", len(src), err)
+	if err != nil || len(src) != 6 {
+		t.Fatalf("sources %d, %v; want govax's CLI$INTERFACE module's, FTNRTL's, PLIGRTL's, DCLSHR's, govax's, and its LIB$INITIALIZE module's alone", len(src), err)
 	}
 
 	for _, name := range []string{"SYS$LIBRARY", "SYS$SHARE"} {
@@ -334,8 +334,8 @@ func TestLink_libraryLogicalNames(t *testing.T) {
 	}
 
 	src, err = c.cmd().LinkSources(true)
-	if err != nil || len(src) != 6 {
-		t.Fatalf("sources %d, %v; want govax's CLI$INTERFACE module's, IMAGELIB's, FTNRTL's, PLIGRTL's, govax's, and its LIB$INITIALIZE module's", len(src), err)
+	if err != nil || len(src) != 7 {
+		t.Fatalf("sources %d, %v; want govax's CLI$INTERFACE module's, IMAGELIB's, FTNRTL's, PLIGRTL's, DCLSHR's, govax's, and its LIB$INITIALIZE module's", len(src), err)
 	}
 
 	d, ok, err := src[1].Lookup("LIB$GET_INPUT")

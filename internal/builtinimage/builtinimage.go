@@ -1,10 +1,14 @@
 // Package builtinimage is the table of the shareable images built into
 // govax (docs/planning/PHASE-119 - PLI support.md, Decision 14): the
 // run-time libraries of govax's own compilers, FTNRTL.EXE for FORTRAN and
-// PLIGRTL.EXE for PL/I.
+// PLIGRTL.EXE for PL/I, and DCLSHR.EXE, the routines of DCL commands
+// written as programs (docs/planning/PHASE-154 - native TYPE.md, D.4), so
+// that SYS$SYSTEM:TYPE.EXE, which uses it, runs even when
+// SYS$SHARE:DCLSHR.EXE is missing.
 //
-// Each library is a shareable image written in MACRO-32 and committed in
-// its own package (internal/ftnrtl, internal/plirtl), which embeds it.
+// Each library is a shareable image committed in its own package
+// (internal/ftnrtl, internal/plirtl, internal/dclshr), which embeds it:
+// the run-time libraries are written in MACRO-32, DCLSHR in PL/I.
 // Two parts of govax need to find them:
 //
 //   - the image activator (RUN), through rms.ImageLocator's Builtin, its
@@ -22,6 +26,7 @@ package builtinimage
 import (
 	"strings"
 
+	"github.com/tucats/govax/internal/dclshr"
 	"github.com/tucats/govax/internal/ftnrtl"
 	"github.com/tucats/govax/internal/plirtl"
 )
@@ -46,6 +51,7 @@ type Image struct {
 var Images = []Image{
 	{Name: ftnrtl.Name, Prefix: "FTN$", Bytes: func() []byte { data, _ := ftnrtl.Image(ftnrtl.Name); return data }},
 	{Name: plirtl.Name, Prefix: "PLIG$", Bytes: func() []byte { data, _ := plirtl.Image(plirtl.Name); return data }},
+	{Name: dclshr.Name, Prefix: "DCL$", Bytes: func() []byte { data, _ := dclshr.Image(dclshr.Name); return data }},
 }
 
 // Find returns the contents of the built-in image name (in any case), and

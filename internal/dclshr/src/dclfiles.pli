@@ -1,0 +1,367 @@
+/* DCLFILES.PLI - DCLSHR's file list routines: DCL$FILE_LIST,
+ * DCL$NEXT_FILE, and DCL$END_FILE_LIST.
+ *
+ * A DCL command that works on files is given them as a parameter that may
+ * be a list ("A.TXT,[.SUB]B.TXT"), each element of which may be a
+ * wildcard ("*.TXT") that names many files. These routines turn that
+ * parameter into the files it names, one at a time, as DCLSHR.INC
+ * describes. This file is the routines; DCLSHR.INC is what a caller
+ * declares; FILELIST.INC is what a list holds between calls; and
+ * RMSBLOCKS.INC is RMS's control blocks as PL/I structures.
+ *
+ * How a command reads its own command line
+ * ----------------------------------------
+ *
+ * When the user types a command, DCL parses it by the command's
+ * definition (TYPE's is in govax's CONSOLE.DCL): it checks the
+ * qualifiers, keeps their values, and only then runs the command's image.
+ * The image asks DCL about the command it was run for with two routines:
+ *
+ *   CLI$PRESENT(name)     was the qualifier or parameter given?
+ *                         CLI$_PRESENT, CLI$_NEGATED, CLI$_DEFAULTED,
+ *                         or CLI$_ABSENT;
+ *   CLI$GET_VALUE(name, text, length)
+ *                         its value, as text. A list's values come one
+ *                         a call: CLI$_COMMA while more follow (CLI$_CONCAT
+ *                         after a "+"), SS$_NORMAL with the last, then
+ *                         CLI$_ABSENT.
+ *
+ * How RMS finds files
+ * -------------------
+ *
+ * Three RMS services find the files a name stands for. Each is given a
+ * FAB with a NAM, as RMSBLOCKS.INC describes:
+ *
+ *   $PARSE   reads the name (the FAB's FNA and FNS), fills in what it
+ *            leaves out from the default name (DNA, DNS), then from the
+ *            related file (the NAM's RLF), then from the process's
+ *            defaults (SET DEFAULT), and writes the expanded name to the
+ *            NAM's ESA buffer: "A" with the default ".LIS" becomes
+ *            "DUA0:[USER]A.LIS;". It sets NAM$M_WILDCARD in the NAM's
+ *            FNB if the name has a wildcard.
+ *   $SEARCH  finds the next file the expanded name matches and writes
+ *            its full name, the resultant name, to the RSA buffer. It
+ *            returns RMS$_NMF ("no more files") when there are no more,
+ *            or RMS$_FNF ("file not found") if there were none at all.
+ *   $OPEN    opens a file to read it (the caller does that, by name).
+ *
+ * A status (a "condition value") is a longword whose low bit is 1 for
+ * success: MOD(STATUS, 2) = 1. Its other fields say which message it is
+ * (VMS's $STSDEF; HELP/MESSAGE).
+ */
+
+
+/* DCL$FILE_LIST starts a list: DCLSHR.INC describes its arguments. */
+DCL$FILE_LIST: PROCEDURE(PARAMETER_NAME, VERB_NAME, FACILITY_NUMBER, DEFAULT_SPEC, CONTEXT)
+               RETURNS(FIXED BINARY(31));
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+%INCLUDE $FABDEF;
+%INCLUDE $NAMDEF;
+%INCLUDE $SSDEF;
+
+/* The parameters, declared as DCLSHR.INC's ENTRY declaration describes
+ * them, so that what the caller passes is what the procedure reads. */
+DECLARE PARAMETER_NAME  CHARACTER(*),
+        VERB_NAME       CHARACTER(*),
+        FACILITY_NUMBER FIXED BINARY(31),
+        DEFAULT_SPEC    CHARACTER(*),
+        CONTEXT         POINTER;
+
+/* The list's storage, which lasts until DCL$END_FILE_LIST frees it:
+ * ALLOCATE gets it, and sets CONTEXT, the caller's variable, to its
+ * address. Its members are then FILE_LIST's, at that address. */
+ALLOCATE FILE_LIST SET(CONTEXT);
+
+FILE_LIST.FACILITY = FACILITY_NUMBER;
+FILE_LIST.PARAMETER = PARAMETER_NAME;
+FILE_LIST.VERB = VERB_NAME;
+FILE_LIST.DEFAULT_NAME = DEFAULT_SPEC;
+FILE_LIST.STATE = NEXT_ELEMENT;
+FILE_LIST.ELEMENTS = 0;
+FILE_LIST.MORE = '1'B;
+FILE_LIST.IS_LIST = '0'B;
+FILE_LIST.WILD = '0'B;
+FILE_LIST.FOUND = 0;
+
+/* The FAB: an empty block that says what it is (its BID) and how long it
+ * is (its BLN), with the addresses of the NAM and of the default name.
+ * It is cleared first (RMSBLOCKS.INC's FAB_BITS): a field this program
+ * doesn't set is 0, RMS's default. */
+ADDR(SEARCH_FAB)->FAB_BITS = '0'B;
+SEARCH_FAB.BID = FAB$C_BID;
+SEARCH_FAB.BLN = FAB$C_BLN;
+SEARCH_FAB.NAM = ADDR(SEARCH_NAM);
+SEARCH_FAB.FNA = ADDR(FILE_LIST.SPEC);
+SEARCH_FAB.DNA = ADDR(FILE_LIST.DEFAULT_NAME);
+POSINT(SEARCH_FAB.DNS) = LENGTH(DEFAULT_SPEC);
+
+/* The NAM, with the buffers for the expanded and resultant names, 255
+ * bytes each, the most a name can be: their sizes are byte fields, set
+ * with POSINT because 255 is more than a signed byte holds. */
+ADDR(SEARCH_NAM)->NAM_BITS = '0'B;
+SEARCH_NAM.BID = NAM$C_BID;
+SEARCH_NAM.BLN = NAM$C_BLN;
+SEARCH_NAM.ESA = ADDR(FILE_LIST.EXPANDED);
+POSINT(SEARCH_NAM.ESS) = 255;
+SEARCH_NAM.RSA = ADDR(FILE_LIST.RESULTANT);
+POSINT(SEARCH_NAM.RSS) = 255;
+
+/* The related file: a NAM whose resultant name is the last file found
+ * (none yet: its RSL is 0). $PARSE reads only its resultant name. */
+ADDR(RELATED_NAM)->NAM_BITS = '0'B;
+RELATED_NAM.BID = NAM$C_BID;
+RELATED_NAM.BLN = NAM$C_BLN;
+RELATED_NAM.RSA = ADDR(FILE_LIST.RELATED);
+POSINT(RELATED_NAM.RSS) = 255;
+
+RETURN(SS$_NORMAL);
+END DCL$FILE_LIST;
+
+
+/* DCL$NEXT_FILE gives the list's next file: DCLSHR.INC describes its
+ * arguments and what it returns. Each call goes on from where the last
+ * one stopped, which FILE_LIST.STATE records:
+ *
+ *   NEXT_ELEMENT  read the parameter's next value with CLI$GET_VALUE
+ *                 and $PARSE it; then SEARCHING;
+ *   SEARCHING     $SEARCH for the element's next file. A file found is
+ *                 returned. When the search runs out (RMS$_NMF), the
+ *                 next element; when it found nothing at all, the
+ *                 element's failure is shown and returned;
+ *   DONE          RMS$_NMF.
+ */
+DCL$NEXT_FILE: PROCEDURE(CONTEXT, FILESPEC, FLAGS) RETURNS(FIXED BINARY(31));
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+%INCLUDE 'DCLSHR.INC';
+%INCLUDE $NAMDEF;
+%INCLUDE $RMSDEF;
+%INCLUDE $SSDEF;
+%INCLUDE $CLIMSGDEF;
+%INCLUDE CLI$GET_VALUE;
+%INCLUDE SYS$PARSE;
+%INCLUDE SYS$SEARCH;
+
+DECLARE CONTEXT  POINTER,
+        FILESPEC CHARACTER(*) VARYING,
+        FLAGS    FIXED BINARY(31);
+
+/* DCLFILES' own procedure, below, for an element's message. */
+DECLARE DCL_SEARCH_FAILED ENTRY(POINTER, FIXED BINARY(31), FIXED BINARY(31))
+        RETURNS(FIXED BINARY(31));
+
+DECLARE STATUS FIXED BINARY(31),
+        TEXT   CHARACTER(255),
+        LEN    FIXED BINARY(15);
+
+DO WHILE ('1'B);
+
+    IF FILE_LIST.STATE = DONE THEN
+        RETURN(RMS$_NMF);
+
+    /* The next element of the list, if there is one: CLI$_ABSENT when
+     * there is none, CLI$_COMMA or CLI$_CONCAT when more follow it. */
+    IF FILE_LIST.STATE = NEXT_ELEMENT THEN DO;
+        IF ^FILE_LIST.MORE THEN DO;
+            FILE_LIST.STATE = DONE;
+            RETURN(RMS$_NMF);
+        END;
+
+        STATUS = CLI$GET_VALUE((FILE_LIST.PARAMETER), TEXT, LEN);
+        IF STATUS = CLI$_ABSENT | MOD(STATUS, 2) = 0 THEN DO;
+            FILE_LIST.STATE = DONE;
+            RETURN(RMS$_NMF);
+        END;
+
+        FILE_LIST.MORE = (STATUS = CLI$_COMMA | STATUS = CLI$_CONCAT);
+        FILE_LIST.ELEMENTS = FILE_LIST.ELEMENTS + 1;
+        IF FILE_LIST.ELEMENTS = 1 THEN
+            FILE_LIST.IS_LIST = FILE_LIST.MORE;
+
+        /* (FILE_LIST.PARAMETER) in parentheses: CLI$GET_VALUE takes the
+         * name as a fixed-length string, so PL/I passes a copy of the
+         * VARYING member, and the parentheses say that's meant. */
+
+        /* The element's text is the name $PARSE reads; from the second
+         * element on, the last file found is its related file. */
+        FILE_LIST.SPEC = SUBSTR(TEXT, 1, LEN);
+        POSINT(SEARCH_FAB.FNS) = LEN;
+        IF FILE_LIST.ELEMENTS > 1 THEN
+            SEARCH_NAM.RLF = ADDR(RELATED_NAM);
+
+        STATUS = SYS$PARSE(SEARCH_FAB, , );
+        IF MOD(STATUS, 2) = 0 THEN DO;
+            FILE_LIST.STATE = NEXT_ELEMENT;
+            RETURN(DCL_SEARCH_FAILED(CONTEXT, SEARCH_FAB.STS, SEARCH_FAB.STV));
+        END;
+
+        /* A process-permanent file (SYS$INPUT, or a file DCL's OPEN
+         * opened) isn't searched for: RMS knows it by its logical name,
+         * which the caller opens as it is. NAM$M_PPF says so. */
+        IF POSINT(SEARCH_NAM.FNB, NAM$V_PPF + 1, 1) = 1 THEN DO;
+            FILE_LIST.STATE = NEXT_ELEMENT;
+            FILESPEC = SUBSTR(TEXT, 1, LEN);
+            FLAGS = 0;
+            IF FILE_LIST.IS_LIST THEN
+                FLAGS = DCL$M_LIST;
+            RETURN(SS$_NORMAL);
+        END;
+
+        /* NAM$M_WILDCARD: the name has a wildcard somewhere. POSINT
+         * reads the one bit at NAM$V_WILDCARD (its bits are numbered from
+         * 0, POSINT's from 1). */
+        FILE_LIST.WILD = (POSINT(SEARCH_NAM.FNB, NAM$V_WILDCARD + 1, 1) = 1);
+        FILE_LIST.FOUND = 0;
+        FILE_LIST.STATE = SEARCHING;
+    END;
+
+    /* The element's next file. */
+    STATUS = SYS$SEARCH(SEARCH_FAB, , );
+
+    IF MOD(STATUS, 2) = 1 THEN DO;
+        FILE_LIST.FOUND = FILE_LIST.FOUND + 1;
+        FILESPEC = SUBSTR(FILE_LIST.RESULTANT, 1, POSINT(SEARCH_NAM.RSL));
+
+        /* The file is the next element's related file. */
+        FILE_LIST.RELATED = FILE_LIST.RESULTANT;
+        RELATED_NAM.RSL = SEARCH_NAM.RSL;
+
+        FLAGS = 0;
+        IF FILE_LIST.WILD THEN
+            FLAGS = FLAGS + DCL$M_WILDCARD;
+        IF FILE_LIST.IS_LIST THEN
+            FLAGS = FLAGS + DCL$M_LIST;
+        RETURN(SS$_NORMAL);
+    END;
+
+    /* The search is over. RMS$_NMF after a file was found: on to the
+     * next element. Otherwise (RMS$_FNF, nothing found; RMS$_DNF, no such
+     * directory; ...) the element failed. */
+    FILE_LIST.STATE = NEXT_ELEMENT;
+
+    IF STATUS ^= RMS$_NMF | FILE_LIST.FOUND = 0 THEN
+        RETURN(DCL_SEARCH_FAILED(CONTEXT, SEARCH_FAB.STS, SEARCH_FAB.STV));
+END;
+
+END DCL$NEXT_FILE;
+
+
+/* DCL$END_FILE_LIST ends a list, freeing what DCL$FILE_LIST allocated. */
+DCL$END_FILE_LIST: PROCEDURE(CONTEXT) RETURNS(FIXED BINARY(31));
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+%INCLUDE $SSDEF;
+
+DECLARE CONTEXT POINTER;
+
+FREE FILE_LIST;
+CONTEXT = NULL();
+
+RETURN(SS$_NORMAL);
+END DCL$END_FILE_LIST;
+
+
+/* DCL$FILE_MESSAGE shows a message about a file, and returns its
+ * condition value, marked shown (DCLSHR.INC describes its arguments): the
+ * message in the command's facility, with the file's name, then RMS's
+ * status, and its status value when it adds something, as VMS's commands
+ * show it:
+ *
+ *     %TYPE-W-SEARCHFAIL, error searching for DUA0:[USER]NOSUCH.LIS;
+ *     -RMS-E-FNF, file not found
+ */
+DCL$FILE_MESSAGE: PROCEDURE(FACILITY_NUMBER, MESSAGE_NUMBER, FILESPEC, RMS_STATUS, RMS_VALUE)
+                  RETURNS(FIXED BINARY(31));
+
+%INCLUDE SYS$PUTMSG;
+
+DECLARE FACILITY_NUMBER FIXED BINARY(31),
+        MESSAGE_NUMBER  FIXED BINARY(31),
+        FILESPEC        CHARACTER(*),
+        RMS_STATUS      FIXED BINARY(31),
+        RMS_VALUE       FIXED BINARY(31);
+
+%REPLACE STS$M_INHIB_MSG BY 268435456;  /* ^X10000000: the message is shown */
+
+/* The name, and a string descriptor for it. $PUTMSG gives a message's
+ * arguments to $FAO, whose !AS directive takes the address of a
+ * descriptor: a word of length, a byte of data type (DSC$K_DTYPE_T, 14,
+ * text), a byte of class (DSC$K_CLASS_S, 1, a fixed string), and the
+ * text's address. PL/I passes a CHARACTER(*) argument by just such a
+ * descriptor, but a message vector holds a descriptor's address, which
+ * PL/I doesn't give, so the procedure copies the name and builds its own
+ * descriptor of the copy. */
+DECLARE SHOWN_NAME CHARACTER(255),
+        1 NAME_DESCRIPTOR,
+          2 DSC_LENGTH  FIXED BINARY(15),
+          2 DSC_DTYPE   FIXED BINARY(7),
+          2 DSC_CLASS   FIXED BINARY(7),
+          2 DSC_POINTER POINTER;
+
+/* The message vector $PUTMSG shows: a count of the longwords after it;
+ * then the message, the count of its $FAO arguments, and the argument;
+ * then RMS's status and its status value. $PUTMSG shows RMS's status as a
+ * message of its own (-RMS-E-FNF), and the status value as another when
+ * it is a condition value that says more ($PUTMSG's rule for a status of
+ * RMS, facility 1). */
+DECLARE 1 MESSAGE,
+          2 ARG_COUNT  FIXED BINARY(31),
+          2 CONDITION  FIXED BINARY(31),
+          2 FAO_COUNT  FIXED BINARY(31),
+          2 FAO_NAME   POINTER,
+          2 RMS_STS    FIXED BINARY(31),
+          2 RMS_STV    FIXED BINARY(31);
+
+DECLARE PUTMSG_STATUS FIXED BINARY(31);
+
+SHOWN_NAME = FILESPEC;
+NAME_DESCRIPTOR.DSC_LENGTH = MIN(LENGTH(FILESPEC), 255);
+NAME_DESCRIPTOR.DSC_DTYPE = 14;
+NAME_DESCRIPTOR.DSC_CLASS = 1;
+NAME_DESCRIPTOR.DSC_POINTER = ADDR(SHOWN_NAME);
+
+MESSAGE.ARG_COUNT = 5;
+MESSAGE.CONDITION = FACILITY_NUMBER * 65536 + MESSAGE_NUMBER;
+MESSAGE.FAO_COUNT = 1;
+MESSAGE.FAO_NAME = ADDR(NAME_DESCRIPTOR);
+MESSAGE.RMS_STS = RMS_STATUS;
+MESSAGE.RMS_STV = RMS_VALUE;
+
+PUTMSG_STATUS = SYS$PUTMSG(MESSAGE);
+
+RETURN(MESSAGE.CONDITION + STS$M_INHIB_MSG);
+END DCL$FILE_MESSAGE;
+
+
+/* DCL_SEARCH_FAILED shows SEARCHFAIL for the element being searched for,
+ * which found no file, and returns its condition value, marked shown. The
+ * name shown is the fullest RMS made of the element: the resultant name,
+ * else the expanded name, else the text as given, in capitals. DCLSHR's
+ * own procedure, not in its transfer vector, so no program can call it. */
+DCL_SEARCH_FAILED: PROCEDURE(CONTEXT, RMS_STATUS, RMS_VALUE) RETURNS(FIXED BINARY(31));
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+%INCLUDE 'DCLSHR.INC';
+
+DECLARE CONTEXT    POINTER,
+        RMS_STATUS FIXED BINARY(31),
+        RMS_VALUE  FIXED BINARY(31);
+
+IF POSINT(SEARCH_NAM.RSL) > 0 THEN
+    RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL,
+        SUBSTR(FILE_LIST.RESULTANT, 1, POSINT(SEARCH_NAM.RSL)), RMS_STATUS, RMS_VALUE));
+
+IF POSINT(SEARCH_NAM.ESL) > 0 THEN
+    RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL,
+        SUBSTR(FILE_LIST.EXPANDED, 1, POSINT(SEARCH_NAM.ESL)), RMS_STATUS, RMS_VALUE));
+
+RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL,
+    TRANSLATE(SUBSTR(FILE_LIST.SPEC, 1, POSINT(SEARCH_FAB.FNS)),
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'),
+    RMS_STATUS, RMS_VALUE));
+END DCL_SEARCH_FAILED;

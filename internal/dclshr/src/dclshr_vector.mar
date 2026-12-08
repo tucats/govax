@@ -1,0 +1,70 @@
+	.TITLE	DCLSHR_VECTOR - DCLSHR's transfer vector
+	.IDENT	/V1.0/
+;
+; DCLSHR.EXE is a shareable image of routines that DCL commands written
+; as programs have in common. Its routines are PL/I (DCLFILES.PLI and the
+; files beside it); this one small module is MACRO, because a shareable
+; image needs a transfer vector, and PL/I has no way to write one.
+;
+; Why a transfer vector
+; ---------------------
+;
+; A program linked against a shareable image doesn't contain the image's
+; routines. It records the image's name, and for each routine it calls,
+; the routine's offset in the image; when the program runs, the image
+; activator maps the image into the process and fixes each call to land
+; at the image's address plus that offset. If the offsets were those of
+; the routines themselves, they would change whenever a routine was
+; changed and grew, and every program linked before would call into the
+; middle of something else.
+;
+; So the image starts with a transfer vector: one small entry for each
+; routine, at an offset that never changes, which goes on to the routine
+; wherever it now is. A program calls the entry; the entry jumps to the
+; routine. LINK puts this module first, in a cluster of its own
+; (DCLSHR.OPT's CLUSTER= option), so the vector is at the start of the
+; image.
+;
+; Each entry is 8 bytes, as the VMS Linker manual lays out a CALL entry
+; (its Example 4-1):
+;
+;	.TRANSFER name	tells LINK that name is a universal symbol, one a
+;			program linking against the image may call, and
+;			that its value is this entry's address. It makes
+;			no bytes.
+;	.MASK name	the routine's entry mask (2 bytes). CALLS and CALLG
+;			read a register save mask at the address they are
+;			given, so the entry starts with the routine's own,
+;			which the compiler wrote at the routine's start.
+;	JMP L^name+2	a jump to the routine's first instruction, just
+;			past its own mask (6 bytes).
+;
+; New entries go at the end, never between, so that the old ones keep
+; their offsets. Each one added raises GSMATCH's minor number in
+; DCLSHR.OPT: a program linked against this image then runs with any
+; later one, and the image activator refuses to run a program linked
+; against a later image with an earlier one that lacks its entries.
+;
+; The section is executable and not writable, position-independent
+; (PIC: it works wherever the image is mapped), and shared (SHR) by
+; every process running a program that uses the image.
+;
+	.PSECT	$$DCLSHR_VECTOR,EXE,NOWRT,PIC,SHR,GBL,PAGE
+
+	.TRANSFER DCL$FILE_LIST		; 0: start a command's list of files
+	.MASK	DCL$FILE_LIST
+	JMP	L^DCL$FILE_LIST+2
+
+	.TRANSFER DCL$NEXT_FILE		; 8: the list's next file
+	.MASK	DCL$NEXT_FILE
+	JMP	L^DCL$NEXT_FILE+2
+
+	.TRANSFER DCL$END_FILE_LIST	; 16: end the list
+	.MASK	DCL$END_FILE_LIST
+	JMP	L^DCL$END_FILE_LIST+2
+
+	.TRANSFER DCL$FILE_MESSAGE	; 24: show a message about a file
+	.MASK	DCL$FILE_MESSAGE
+	JMP	L^DCL$FILE_MESSAGE+2
+
+	.END

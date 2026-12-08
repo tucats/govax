@@ -1,0 +1,180 @@
+/* TYPE.PLI - the TYPE command: show the text of files.
+ *
+ *     $ TYPE file[,...]
+ *
+ * TYPE writes each file it is given to SYS$OUTPUT, the terminal or
+ * wherever the output has been sent. A file parameter may be a list, and
+ * each element may be a wildcard: TYPE *.TXT types every .TXT file, each
+ * under a heading of its name. The file selection qualifiers (/SINCE,
+ * /BY_OWNER, /EXCLUDE, /CONFIRM, ...) choose among the files found.
+ *
+ * TYPE is a program, SYS$SYSTEM:TYPE.EXE, which DCL runs when a user
+ * types the command: govax's CONSOLE.DCL defines the verb TYPE with
+ * /IMAGE=SYS$SYSTEM:TYPE.EXE. DCL has already parsed the command when
+ * TYPE starts, so TYPE asks DCL what the command said, through the CLI$
+ * routines (DCLFILES.PLI describes them).
+ *
+ * The program is in two parts:
+ *
+ *   - which files to type: DCLSHR.EXE's file list routines (DCLSHR.INC),
+ *     which read the file parameter and the selection qualifiers, find
+ *     the files, and show the message for a name that finds none;
+ *   - typing a file: TYPE_FILE, below, which opens the file with RMS,
+ *     reads it a record at a time ($GET), and writes each record as a
+ *     line.
+ *
+ * TYPE exits with the command's status, which DCL puts in $STATUS:
+ * SS$_NORMAL, or the last failure, whose message has been shown.
+ */
+
+TYPE_COMMAND: PROCEDURE OPTIONS(MAIN);
+
+%INCLUDE 'DCLSHR.INC';
+%INCLUDE $RMSDEF;
+%INCLUDE $SSDEF;
+%INCLUDE SYS$EXIT;
+
+/* TYPE's own procedure, below. */
+DECLARE TYPE_FILE ENTRY(CHARACTER(*), FIXED BINARY(31)) RETURNS(FIXED BINARY(31));
+
+/* TYPE's facility number: its messages are %TYPE-... */
+%REPLACE TYPE_FACILITY BY 149;
+
+DECLARE LIST           POINTER,                 /* the file list's context */
+        FILESPEC       CHARACTER(255) VARYING,  /* each file's name */
+        FLAGS          FIXED BINARY(31),        /* and how it was found */
+        STATUS         FIXED BINARY(31),
+        COMMAND_STATUS FIXED BINARY(31),
+        END_STATUS     FIXED BINARY(31);
+
+/* The files: TYPE's parameter is SPEC (its label in CONSOLE.DCL), and a
+ * name with no type is a .LIS file. A bad selection qualifier has had its
+ * message shown, and is the command's status. */
+STATUS = DCL$FILE_LIST('SPEC', 'TYPE', TYPE_FACILITY, '.LIS', LIST);
+IF MOD(STATUS, 2) = 0 THEN
+    STATUS = SYS$EXIT(STATUS);
+
+/* Each file in turn. A failure, DCLSHR's (a name that found nothing) or
+ * TYPE_FILE's (a file that wouldn't open), has had its message shown;
+ * the last is the command's status. */
+COMMAND_STATUS = SS$_NORMAL;
+
+STATUS = DCL$NEXT_FILE(LIST, FILESPEC, FLAGS);
+DO WHILE (STATUS ^= RMS$_NMF);
+    /* (FILESPEC): TYPE_FILE takes the name as a fixed-length string,
+     * so PL/I passes a copy of the VARYING variable, of its length; the
+     * parentheses say that's meant. */
+    IF MOD(STATUS, 2) = 1 THEN
+        STATUS = TYPE_FILE((FILESPEC), FLAGS);
+
+    IF MOD(STATUS, 2) = 0 THEN
+        COMMAND_STATUS = STATUS;
+
+    STATUS = DCL$NEXT_FILE(LIST, FILESPEC, FLAGS);
+END;
+
+END_STATUS = DCL$END_FILE_LIST(LIST);
+
+/* $EXIT ends the image with the status, which DCL makes $STATUS, and
+ * shows its message unless the inhibit bit says it has been shown. It
+ * doesn't return. */
+END_STATUS = SYS$EXIT(COMMAND_STATUS);
+END TYPE_COMMAND;
+
+
+/* TYPE_FILE types one file, FILESPEC, its full name; FLAGS says how the
+ * file list found it. It returns SS$_NORMAL, or a failure whose message
+ * it has shown.
+ *
+ * A file from a wildcard or a list of names has a heading of its name,
+ * between lines of a single blank, so that the reader can tell where
+ * each file starts:
+ *
+ *      (a blank)
+ *     DUA0:[USER]A.TXT;1
+ *      (a blank)
+ */
+TYPE_FILE: PROCEDURE(FILESPEC, FLAGS) RETURNS(FIXED BINARY(31));
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'DCLSHR.INC';
+%INCLUDE $FABDEF;
+%INCLUDE $RABDEF;
+%INCLUDE $RMSDEF;
+%INCLUDE $SSDEF;
+%INCLUDE SYS$OPEN;
+%INCLUDE SYS$CONNECT;
+%INCLUDE SYS$GET;
+%INCLUDE SYS$CLOSE;
+%INCLUDE LIB$PUT_OUTPUT;
+
+DECLARE FILESPEC CHARACTER(*),
+        FLAGS    FIXED BINARY(31);
+
+%REPLACE TYPE_FACILITY BY 149;
+
+/* The file's FAB and RAB, and a buffer for a record: 32,767 bytes, the
+ * longest record RMS has. AUTOMATIC storage, made each time TYPE_FILE is
+ * called, as a procedure's variables are unless declared otherwise. */
+DECLARE 1 FILE_FAB LIKE FAB_BLOCK,
+        1 FILE_RAB LIKE RAB_BLOCK,
+        NAME   CHARACTER(255),
+        RECORD CHARACTER(32767),
+        STATUS FIXED BINARY(31),
+        CLOSE_STATUS FIXED BINARY(31);
+
+/* The heading, when the file came from a wildcard or a list. FLAGS's
+ * bits are tested by dividing it: the quotient's low bit is the flag's. */
+IF MOD(FLAGS, 2 * DCL$M_WILDCARD) >= DCL$M_WILDCARD |
+   MOD(FLAGS, 2 * DCL$M_LIST) >= DCL$M_LIST THEN DO;
+    STATUS = LIB$PUT_OUTPUT(' ');
+    STATUS = LIB$PUT_OUTPUT(FILESPEC);
+    STATUS = LIB$PUT_OUTPUT(' ');
+END;
+
+/* Open the file to read it (FAB$M_GET), letting others read and write it
+ * meanwhile (FAB$M_SHRGET + SHRPUT + SHRUPD + SHRDEL), so that TYPE can
+ * show a file another program is writing, as long as that program lets
+ * others in. */
+NAME = FILESPEC;
+ADDR(FILE_FAB)->FAB_BITS = '0'B;
+FILE_FAB.BID = FAB$C_BID;
+FILE_FAB.BLN = FAB$C_BLN;
+FILE_FAB.FNA = ADDR(NAME);
+POSINT(FILE_FAB.FNS) = LENGTH(FILESPEC);
+FILE_FAB.FAC = FAB$M_GET;
+FILE_FAB.SHR = FAB$M_SHRGET + FAB$M_SHRPUT + FAB$M_SHRUPD + FAB$M_SHRDEL;
+
+STATUS = SYS$OPEN(FILE_FAB, , );
+IF MOD(STATUS, 2) = 0 THEN
+    RETURN(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENIN, FILESPEC, FILE_FAB.STS, FILE_FAB.STV));
+
+/* A record stream on the open file, read from the start (RAB$C_SEQ),
+ * each record into RECORD. */
+ADDR(FILE_RAB)->RAB_BITS = '0'B;
+FILE_RAB.BID = RAB$C_BID;
+FILE_RAB.BLN = RAB$C_BLN;
+FILE_RAB.FAB = ADDR(FILE_FAB);
+FILE_RAB.RAC = RAB$C_SEQ;
+FILE_RAB.UBF = ADDR(RECORD);
+FILE_RAB.USZ = 32767;
+
+STATUS = SYS$CONNECT(FILE_RAB, , );
+IF MOD(STATUS, 2) = 1 THEN DO;
+    STATUS = SYS$GET(FILE_RAB, , );
+    DO WHILE (MOD(STATUS, 2) = 1);
+        STATUS = LIB$PUT_OUTPUT(SUBSTR(RECORD, 1, FILE_RAB.RSZ));
+        STATUS = SYS$GET(FILE_RAB, , );
+    END;
+END;
+
+/* The file's end is RMS$_EOF; anything else is a failure to read it. */
+IF STATUS ^= RMS$_EOF THEN
+    STATUS = DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_READERR, FILESPEC, FILE_RAB.STS, FILE_RAB.STV);
+ELSE
+    STATUS = SS$_NORMAL;
+
+CLOSE_STATUS = SYS$CLOSE(FILE_FAB, , );
+
+RETURN(STATUS);
+END TYPE_FILE;
