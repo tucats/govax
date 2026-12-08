@@ -1332,27 +1332,6 @@ func (m *Machine) ShowCalls(countExpr string, symbolic bool) error {
 	return nil
 }
 
-// ShowSharePrefix reports the sharable-image search prefix, matching SHOW
-// SHARE_PREFIX.
-func (m *Machine) ShowSharePrefix() error {
-	if err := m.requireInit(); err != nil {
-		return err
-	}
-
-	switch {
-	case m.SharePrefix != "" && m.SharePrefix[0] == 0x1B:
-		m.Printf("Recursive sharable image loading disabled.\n")
-
-	case m.SharePrefix == "":
-		m.Printf("No sharable image prefix defined\n")
-
-	default:
-		m.Printf("Sharable images loaded from \"%s\"\n", m.SharePrefix)
-	}
-
-	return nil
-}
-
 // ShowImages lists every loaded image (main and sharable dependencies).
 // The full flag adds each image's transfer address(es) and dependency list.
 func (m *Machine) ShowImages(full bool) error {
@@ -1866,18 +1845,14 @@ var debugShowEntries = []debugShowEntry{
 	{registers.DebugCHM, "CHM", "Debug change-mode operations"},
 	{registers.DebugExpand, "COMMAND", "Display command line expansions"},
 	{registers.DebugDCL, "DCL", "Debug DCL parsing"},
-	{registers.DebugNative, "DEBUG", "Invoke native debugger"},
 	{registers.DebugDevices, "DEVICES", "Debug device operations"},
 	{registers.DebugExceptions, "EXCEPTIONS", "Debug exception handling"},
-	{registers.DebugFullDisasm, "FULLDISASM", "Display operand values on disasm"},
 	{registers.DebugImages, "IMAGES", "Display image info on RUN command"},
 	{registers.DebugInterrupts, "INTERRUPTS", "Debug interrupt handling"},
-	{registers.DebugKeyboard, "KEYBOARD", "Debug console keyboard input"},
 	{registers.DebugLogicals, "LOGICALS", "Debug logical name operations"},
 	{registers.DebugProcess, "PROCESSES", "Debug process operations"},
 	{registers.DebugPrivileges, "PRIVILEGES", "Debug privilege checks"},
 	{registers.DebugProtection, "PROTECTION", "Debug file and object protection checks"},
-	{registers.DebugRegisters, "REGISTERS", "Display changed registers on STEP"},
 	{registers.DebugRMS, "RMS", "Debug RMS operations"},
 	{registers.DebugServices, "SERVICES", "Debug P1 system service calls"},
 	{registers.DebugSymbols, "SYMBOLS", "Debug symbol table handling"},
@@ -1905,32 +1880,6 @@ func (m *Machine) ShowDebug() error {
 		}
 
 		m.Printf("    %-20s    %s\n", name, e.desc)
-	}
-
-	return nil
-}
-
-// ShowTrace implements SHOW TRACE (also reached via the DISASSEMBLY
-// keyword).
-func (m *Machine) ShowTrace() error {
-	if err := m.requireInit(); err != nil {
-		return err
-	}
-
-	state := disabledState
-	if m.Trace {
-		state = enabledState
-	}
-
-	m.Printf("    Execution trace disassembly is %s\n", state)
-
-	if m.Trace {
-		regState := disabledState
-		if m.CPU.DebugEnabled(registers.DebugRegisters) {
-			regState = enabledState
-		}
-
-		m.Printf("    Register tracking is %s\n", regState)
 	}
 
 	return nil

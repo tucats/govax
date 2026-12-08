@@ -106,7 +106,7 @@ func sharedImageConsole(t *testing.T, paging bool) (*console.Console, *console.D
 	shr := linkHostImage(t, d, dir, "shrdata", shareDataSource, "UNIVERSAL=SHR_DATA\n", true)
 	main := linkHostImage(t, d, dir, "ishr", shareMainSource, `"`+shr+`"/SHAREABLE`+"\n", false)
 
-	c.SharePrefix = dir + string(filepath.Separator)
+	c.HostLibrary = dir
 
 	return c, d, main
 }

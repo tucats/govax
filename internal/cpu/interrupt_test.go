@@ -154,24 +154,14 @@ func TestInterruptNoDebugTraceWhenFlagClear(t *testing.T) {
 	}
 }
 
-func TestDeliverConsoleByteDropsAndTracesWhenAlreadyPending(t *testing.T) {
+func TestDeliverConsoleByteDropsWhenAlreadyPending(t *testing.T) {
 	e := interruptEngine(t)
 
-	var buf bytes.Buffer
-
-	e.cpu.SetDebugWriter(&buf)
-	e.cpu.SetDebug(registers.DebugKeyboard)
-
 	e.DeliverConsoleByte('A')
-	buf.Reset()
 	e.DeliverConsoleByte('B') // RXCS<7> still set: dropped, not overwritten
 
 	if got := e.cpu.PR(registers.RXDB); got != uint32('A') {
 		t.Errorf("RXDB = %#x, want 'A' (second byte should have been dropped)", got)
-	}
-
-	if !strings.Contains(buf.String(), "KBD: hit, not read yet, ignoring") {
-		t.Errorf("output = %q, want the ignoring trace line", buf.String())
 	}
 }
 

@@ -104,13 +104,6 @@ type Machine struct {
 
 	Verbose bool
 
-	// Trace matches vax.console.disasm (SET TRACE/NOTRACE, SHOW TRACE):
-	// whether EXEC/GO/CALL/RUN disassemble each instruction as they execute
-	// it. STEP's own tracing follows a different, per-mode rule instead of
-	// this flag — see step.go's StepInto/StepOver/StepReturn doc comments
-	// and docs/planning/PHASE-17.md sub-phases 6-7, docs/planning/PHASE-18.md.
-	Trace bool
-
 	VMInitValid bool // set by VMINIT (vminit.go); cleared by INIT/ZERO
 
 	// paging is the paging mode the last VMINIT chose (VMInitPaging);
@@ -231,14 +224,6 @@ type Machine struct {
 	// otherImages is every other process's (Phase 43), by Environment.
 	proc1Images *ImageProcess
 	otherImages map[*corevms.Environment]*ImageProcess
-
-	// SharePrefix is a directory/filename prefix consulted when locating a
-	// main image on the host, and the first place on the host a
-	// shareable image is looked for (ImageLocator), matching
-	// vax.console.share_prefix (SET SHARE, not yet ported -- there is no
-	// console command that sets this field yet). A literal ESC (0x1B)
-	// prefix means none, matching find_image's own check.
-	SharePrefix string
 
 	// Paths is the search-path policy (docs/planning/PHASE-15.md) every file-reading
 	// method on Console (Include, Assemble, imageLoad, LoadROM, LoadNVRAM)

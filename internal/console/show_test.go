@@ -273,31 +273,6 @@ func TestShowRegions(t *testing.T) {
 	}
 }
 
-func TestShowSharePrefix(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		prefix string
-		want   string
-	}{
-		{"", "No sharable image prefix defined"},
-		{"/images/", "Sharable images loaded from \"/images/\""},
-		{"\x1B", "Recursive sharable image loading disabled"},
-	}
-
-	for _, tc := range cases {
-		d, c, buf := newShowDispatcher(t)
-		c.SharePrefix = tc.prefix
-
-		if err := d.Dispatch("SHOW SHARE_PREFIX"); err != nil {
-			t.Fatalf("Dispatch: %v", err)
-		}
-
-		if !strings.Contains(buf.String(), tc.want) {
-			t.Errorf("SharePrefix=%q: output = %q, want it to contain %q", tc.prefix, buf.String(), tc.want)
-		}
-	}
-}
-
 func TestShowImages(t *testing.T) {
 	t.Parallel()
 	d, c, buf := newShowDispatcher(t)
@@ -356,52 +331,17 @@ func TestShowDebug(t *testing.T) {
 	}
 
 	out := buf.String()
-	// Default flags: REGISTERS/USERHALT/USERSTEP set, everything else clear.
-	if !strings.Contains(out, "REGISTERS  ") || strings.Contains(out, "NOREGISTERS") {
-		t.Errorf("output = %q, want REGISTERS reported set by default", out)
+	// Default flags: USERHALT/USERSTEP set, everything else clear.
+	if !strings.Contains(out, "    USERHALT  ") || strings.Contains(out, "NOUSERHALT") {
+		t.Errorf("output = %q, want USERHALT reported set by default", out)
 	}
 
 	if !strings.Contains(out, "NOVM  ") {
 		t.Errorf("output = %q, want VM reported clear by default", out)
 	}
-	// MEMORY/P1-P4 are settable but never displayed, matching the C source
-	// (SERVICES' own description legitimately contains the substring "P1",
-	// so check for the padded name column, not a bare substring).
-	if strings.Contains(out, "MEMORY") || strings.Contains(out, "    P1  ") || strings.Contains(out, "NOP1") {
-		t.Errorf("output = %q, want MEMORY/P1-P4 absent from SHOW DEBUG", out)
-	}
-}
-
-func TestShowTrace(t *testing.T) {
-	t.Parallel()
-	d, c, buf := newShowDispatcher(t)
-
-	if err := d.Console.ShowTrace(); err != nil {
-		t.Fatalf("Dispatch: %v", err)
-	}
-
-	if !strings.Contains(buf.String(), "disassembly is disabled") {
-		t.Errorf("output = %q, want trace disassembly reported disabled", buf.String())
-	}
-
-	if strings.Contains(buf.String(), "Register tracking") {
-		t.Errorf("output = %q, want no register-tracking line while trace is disabled", buf.String())
-	}
-
-	c.Trace = true
-
-	buf.Reset()
-
-	if err := d.Console.ShowTrace(); err != nil {
-		t.Fatalf("Dispatch: %v", err)
-	}
-
-	if !strings.Contains(buf.String(), "disassembly is enabled") {
-		t.Errorf("output = %q, want trace disassembly reported enabled", buf.String())
-	}
-
-	if !strings.Contains(buf.String(), "Register tracking is enabled") {
-		t.Errorf("output = %q, want register tracking reported enabled (DebugRegisters is on by default)", buf.String())
+	// MEMORY is settable but never displayed.
+	if strings.Contains(out, "MEMORY") {
+		t.Errorf("output = %q, want MEMORY absent from SHOW DEBUG", out)
 	}
 }
 

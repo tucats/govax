@@ -6925,8 +6925,8 @@ activator's rules (`machine.ImageLocator` over `rms.ImageLocator`,
    name is defined.
 2. `$PARSE`'s rules on the name with the default `SYS$SHARE:.EXE`, each
    element of a search list in turn.
-3. A host file: after `SET SHARE_PREFIX`'s prefix, in the host library
-   directory (`vax.library`), then as given.
+3. A host file: in the host library directory (`vax.library`), then as
+   given.
 4. An image built into govax: `FTNRTL.EXE` or `PLIGRTL.EXE`.
 
 So `DEFINE LIBRTL dua1:[mylib]librtl.exe` runs a program on a real

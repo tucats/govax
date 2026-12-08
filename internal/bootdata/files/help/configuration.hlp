@@ -731,9 +731,7 @@
                                      the SET DEBUG switch NAME (see HELP
                                      SET DEBUG).  NAME is one of vm, tb,
                                      symbols, exceptions, interrupts,
-                                     chm, registers, fulldisasm,
-                                     userhalt, keyboard, images,
-                                     services, dcl, command, logicals,
-                                     devices, process, rms,
-                                     protection, privileges, or
-                                     userstep.
+                                     chm, userhalt, images, services,
+                                     dcl, command, logicals, devices,
+                                     process, rms, protection,
+                                     privileges, or userstep.

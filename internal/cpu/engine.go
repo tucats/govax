@@ -183,10 +183,7 @@ var debugConfig = map[string]registers.DebugFlags{
 	"vax.debug.exceptions": registers.DebugExceptions,
 	"vax.debug.interrupts": registers.DebugInterrupts,
 	"vax.debug.chm":        registers.DebugCHM,
-	"vax.debug.registers":  registers.DebugRegisters,
-	"vax.debug.fulldisasm": registers.DebugFullDisasm,
 	"vax.debug.userhalt":   registers.DebugUserHalt,
-	"vax.debug.keyboard":   registers.DebugKeyboard,
 	"vax.debug.images":     registers.DebugImages,
 	"vax.debug.services":   registers.DebugServices,
 	"vax.debug.dcl":        registers.DebugDCL,
@@ -335,9 +332,8 @@ func (e *Engine) StoppedBy() byte { return e.stoppedBy }
 // decoded — the same value Step reuses across calls to avoid a fresh heap
 // allocation every instruction (this function's own doc comment explains
 // why), exposed read-only for a caller that wants to inspect the
-// just-executed instruction's operands (e.g. internal/console's
-// DebugFullDisasm trace — see docs/planning/PHASE-17.md sub-phase 8). The zero
-// value if Step has never been called.
+// just-executed instruction's operands (the debugger's STEP reads it). The
+// zero value if Step has never been called.
 func (e *Engine) LastDecoded() Decoded { return e.decoded[e.current&1] }
 
 // InstructionCount returns the number of instructions this engine has

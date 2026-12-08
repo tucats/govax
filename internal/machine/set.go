@@ -98,14 +98,12 @@ func (m *Machine) SetPSLField(field string, value uint32) error {
 	return nil
 }
 
-// debugFlagNames (the 27 names SET DEBUG accepts) — see docs/planning/PHASE-17.md.
+// debugFlagNames is the names SET DEBUG accepts (PROCESS and PROCESSES
+// name the same switch).
 var debugFlagNames = map[string]registers.DebugFlags{
 	"RMS":        registers.DebugRMS,
 	"PROTECTION": registers.DebugProtection,
 	"PRIVILEGES": registers.DebugPrivileges,
-	"FULLDISASM": registers.DebugFullDisasm,
-	"DEBUG":      registers.DebugNative,
-	"KEYBOARD":   registers.DebugKeyboard,
 	"DEVICES":    registers.DebugDevices,
 	"VM":         registers.DebugVM,
 	"TB":         registers.DebugTB,
@@ -113,11 +111,6 @@ var debugFlagNames = map[string]registers.DebugFlags{
 	"SYMBOLS":    registers.DebugSymbols,
 	"INTERRUPTS": registers.DebugInterrupts,
 	"EXCEPTIONS": registers.DebugExceptions,
-	"P1":         registers.DebugP1,
-	"P2":         registers.DebugP2,
-	"P3":         registers.DebugP3,
-	"P4":         registers.DebugP4,
-	"REGISTERS":  registers.DebugRegisters,
 	"IMAGES":     registers.DebugImages,
 	"USERHALT":   registers.DebugUserHalt,
 	"SERVICES":   registers.DebugServices,
@@ -131,16 +124,9 @@ var debugFlagNames = map[string]registers.DebugFlags{
 }
 
 // SetDebug implements SET DEBUG [name[,name...]] (alias SET DBG).
-// Each name may be prefixed NO to clear that one bit
-// instead of setting it; a bare SET DEBUG with no names sets the DEBUG
-// (native-debugger) bit alone.
+// Each name may be prefixed NO to clear that one bit instead of setting
+// it. The grammar prompts for the names, so there is at least one.
 func (m *Machine) SetDebug(names []string) error {
-	if len(names) == 0 {
-		m.CPU.SetDebug(m.CPU.Debug() | registers.DebugNative)
-
-		return nil
-	}
-
 	flags := m.CPU.Debug()
 
 	for _, name := range names {
@@ -218,12 +204,6 @@ func (m *Machine) setModeStackByValue(value uint32) error {
 	m.Engine.SetModeStack(registers.AccessMode(value), false)
 
 	return nil
-}
-
-// SetTrace implements SET TRACE/SET DISASSEMBLY (enable) and SET NOTRACE/
-// SET NODISASSEMBLE (disable).
-func (m *Machine) SetTrace(on bool) {
-	m.Trace = on
 }
 
 // SetRadix implements SET RADIX <8|10|16>.

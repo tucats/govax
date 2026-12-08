@@ -400,7 +400,7 @@ func (d *Debugger) stepUnit(req stepRequest) (runOutcome, bool, error) {
 			bp := d.setStepBreakpoint(dec.NextPC)
 
 			d.lastBreak = nil
-			outcome, err := d.runLoop(false, func(uint32) func() { return func() {} })
+			outcome, err := d.runLoop(false)
 
 			// A break in the routine stepped over leaves the step's end
 			// set, as VMS 7.1's did: a later GO stops there and reports the
@@ -476,7 +476,6 @@ func (d *Debugger) stepOne() (outcome runOutcome, done bool, err error) {
 	d.snapshotWatches()
 
 	startPC := c.CPU.GPR(registers.PC)
-	finish := c.TraceStep(startPC, false)
 	userStep := c.Engine.CPU().DebugEnabled(registers.DebugUserStep)
 
 	for {
@@ -495,8 +494,6 @@ func (d *Debugger) stepOne() (outcome runOutcome, done bool, err error) {
 
 		break
 	}
-
-	finish()
 
 	if owned {
 		d.dropTracing()
@@ -530,7 +527,7 @@ func (d *Debugger) stepToClass(req stepRequest) (runOutcome, bool, error) {
 	bp := d.addStepBreakpoint(&Breakpoint{Kind: kind})
 	c := d.Machine
 
-	outcome, err := d.runLoop(true, func(pc uint32) func() { return c.TraceStep(pc, false) })
+	outcome, err := d.runLoop(true)
 
 	d.endStep(bp)
 
@@ -557,7 +554,7 @@ func (d *Debugger) stepToClass(req stepRequest) (runOutcome, bool, error) {
 // cancel it, and it fires whenever the RET is next about to run (returnDue).
 // A second STEP/RETURN in a deeper frame waits beside it, and both fire,
 // the inner first (VMS 7.1's DBG113N). Until it fires
-// the program runs as GO does, tracing per Console.Trace.
+// the program runs as GO does.
 func (d *Debugger) stepReturn(req stepRequest) (runOutcome, bool, error) {
 	c := d.Machine
 
@@ -589,7 +586,7 @@ func (d *Debugger) stepReturn(req stepRequest) (runOutcome, bool, error) {
 		byInstruction: req.byInstruction,
 	})
 
-	outcome, err := d.runLoop(true, func(pc uint32) func() { return c.TraceStep(pc, false) })
+	outcome, err := d.runLoop(true)
 
 	// The step is complete only if the pending return fired. It prints
 	// its own report, so there is nothing more to say either way.

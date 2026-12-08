@@ -158,27 +158,6 @@ func TestDispatch_debugDCLTrace(t *testing.T) {
 	}
 }
 
-func TestDispatch_setTraceAndShowTrace(t *testing.T) {
-	t.Parallel()
-	d, c := newTestDispatcher(t)
-
-	c.SetTrace(true)
-
-	if !c.Trace {
-		t.Error("Trace = false, want true after SET TRACE")
-	}
-
-	if err := d.Console.ShowTrace(); err != nil {
-		t.Fatalf("Dispatch(SHOW TRACE): %v", err)
-	}
-
-	c.SetTrace(false)
-
-	if c.Trace {
-		t.Error("Trace = true, want false after SET NOTRACE")
-	}
-}
-
 func TestDispatch_setDebugAndShowDebug(t *testing.T) {
 	t.Parallel()
 	d, c := newTestDispatcher(t)

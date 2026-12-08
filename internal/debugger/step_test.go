@@ -44,28 +44,6 @@ func TestStepOver_runsCallToCompletion(t *testing.T) {
 	}
 }
 
-// TestStepOver_silentInsideCalledRoutine confirms STEP/OVER's traversal of
-// the called routine is silent even with Console.Trace on -- vax.c forces
-// its own local disasm flag to zero for exactly this span (see step.go's
-// stepUnit doc comment) -- while the CALLS instruction itself is still
-// traced exactly once.
-func TestStepOver_silentInsideCalledRoutine(t *testing.T) {
-	c, buf := newTestConsole(t)
-	c.CPU.SetDebug(c.CPU.Debug() &^ registers.DebugUserStep)
-	loadCallProgram(t, c)
-	c.Trace = true
-
-	addr := uint32(0x202)
-	if err := c.Step(&addr, "OVER"); err != nil {
-		t.Fatalf("Step/OVER: %v", err)
-	}
-
-	out := buf.String()
-	if strings.Count(out, "[KSP ") != 1 {
-		t.Errorf("output = %q, want exactly one traced instruction line (the CALLS itself)", out)
-	}
-}
-
 func TestStepOver_ordinaryInstructionActsLikeStepInto(t *testing.T) {
 	c, buf := newTestConsole(t)
 	c.CPU.SetDebug(c.CPU.Debug() &^ registers.DebugUserStep)

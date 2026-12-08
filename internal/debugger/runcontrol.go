@@ -248,19 +248,11 @@ func (d *Debugger) removeBreakpointPtr(target *Breakpoint) {
 // program's handler has taken it and the program is back there
 // (traced.go).
 //
-// trace is called with each instruction's PC immediately before it
-// executes and must return a finish func to call once it has executed —
-// the same protocol as Console.TraceStep, whose result callers typically
-// pass straight through (STEP/OVER's silent continuation passes a func
-// that never traces at all, regardless of Console.Trace, matching vax.c's
-// own STEP_OVER-only silencing of the stepped-over subroutine's
-// instructions).
-//
 // The result says how the run ended. outcome is runStopped when the
 // debugger stopped it (a breakpoint, Ctrl-C, a fault breakpoint) and runEnded
 // when the program finished (HALT, the CALLed routine's return) or hit one
 // of govax's own limits; a real error is returned as err.
-func (d *Debugger) runLoop(skipFirstCheck bool, trace func(pc uint32) func()) (runOutcome, error) {
+func (d *Debugger) runLoop(skipFirstCheck bool) (runOutcome, error) {
 	c := d.Machine
 	first := skipFirstCheck
 
@@ -355,13 +347,9 @@ func (d *Debugger) runLoop(skipFirstCheck bool, trace func(pc uint32) func()) (r
 			first = false
 		}
 
-		finish := trace(pc)
-
 		if err := d.target.StepMachine(); err != nil {
 			return d.reportStop(err)
 		}
-
-		finish()
 
 		if owned && mine {
 			owned = false
@@ -482,7 +470,7 @@ func (d *Debugger) goRun(startAddr *uint32) (runOutcome, error) {
 	d.confromexc()
 	d.resumeScope()
 
-	return d.runLoop(true, func(pc uint32) func() { return c.TraceStep(pc, false) })
+	return d.runLoop(true)
 }
 
 // callRun implements the CALL command's core mechanism (see
@@ -503,8 +491,6 @@ func (d *Debugger) goRun(startAddr *uint32) (runOutcome, error) {
 // one does for STEP/OVER's callee. command says the call is the CALL
 // command's, whose return says what the routine returned (reportStop).
 func (d *Debugger) callRun(addr uint32, step bool, args []uint32, command bool) (runOutcome, error) {
-	c := d.Machine
-
 	if err := d.target.CallEntry(addr, args...); err != nil {
 		return runEnded, err
 	}
@@ -525,5 +511,5 @@ func (d *Debugger) callRun(addr uint32, step bool, args []uint32, command bool) 
 		return outcome, err
 	}
 
-	return d.runLoop(false, func(pc uint32) func() { return c.TraceStep(pc, false) })
+	return d.runLoop(false)
 }

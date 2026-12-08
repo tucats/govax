@@ -359,7 +359,6 @@ grammar console
         keyword         debug           /syntax=show_debug
         keyword         radix           /syntax=show_radix
         keyword         symbols         /syntax=show_sym
-        keyword         share_prefix    /syntax=show_share
         ! SYSTEM and PROCESS (docs/PHASE-44.md, subtask 10): the process
         ! table and one process, as VMS's DCL shows them.
         keyword         system          /syntax=show_system
@@ -433,7 +432,6 @@ grammar console
                         /type=$string/default=""
             disallow    brief and full
         syntax          show_version
-        syntax          show_share
 
         ! DEFAULT (docs/PHASE-23.md, subtask 3) has no reference/eVAX or
         ! testdata/dcl/console.dcl counterpart -- see this file's own
@@ -2597,7 +2595,7 @@ grammar console
     ! NATIVE.
     syntax set_debug
         parameter   flags               -
-                    /type=$any/list
+                    /type=$any/list/prompt="Flags"
 
     syntax set_verbose
 

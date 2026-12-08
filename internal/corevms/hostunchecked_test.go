@@ -167,7 +167,7 @@ var hostAccessReasons = map[string]string{
 	"dclcmd/hostprogram.go:HostCommand":            "the host editor (vax.editor.command, the review, 3) and SPAWN/HOST's program, each asked of the gate by its caller",
 	"dclcmd/edit.go:writeScratch":                  "the editor's scratch copy, vax.editor.scratch",
 	"dclcmd/edit.go:readScratch":                   "the editor's scratch copy, vax.editor.scratch",
-	"dclcmd/linksource.go:Context.openSharedImage": "the locator's host step: SET SHARE_PREFIX and vax.library (the review, 4)",
+	"dclcmd/linksource.go:Context.openSharedImage": "the locator's host step: vax.library (the review, 4)",
 	"dclcmd/syslib.go:Context.readLibraryFile":     "vax.library's STARLET.MLB, IMAGELIB.OLB, STARLET.OLB",
 	"hostlock/hostlock.go:TryLock":                 "lock files beside the system's own files",
 	"hostlock/hostlock.go:Wait":                    "lock files beside the system's own files",

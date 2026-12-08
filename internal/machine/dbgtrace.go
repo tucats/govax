@@ -59,27 +59,6 @@ func (m *Machine) locationText(pc uint32, radix int) string {
 	return fmt.Sprintf("%08X", pc)
 }
 
-// symbolicTraceLine is the instruction trace's text for the instruction
-// at pc, after its "[mode SP] " prefix, where symbolicLocation applies:
-// the location and the instruction as DISASSEMBLE/SYMBOLIC lays them out
-// (FAILSUB\SUB2\%LINE 12:  MOVL     @#00000000,R0). ok is false where it
-// doesn't.
-func (m *Machine) symbolicTraceLine(pc uint32) (text string, ok bool, err error) {
-	loc, names, ok := m.symbolicLocation(pc, m.symbolRadix())
-	if !ok {
-		return "", false, nil
-	}
-
-	dec, err := m.decodeAt(memByteReader{m: m}, pc)
-	if err != nil {
-		return "", true, err
-	}
-
-	format := m.formatOptions(DisassembleOptions{Symbolic: true}, names)
-
-	return debuggerLine(loc, dec.Format(format)), true, nil
-}
-
 // InstructionText is the instruction at pc as the debugger words it after
 // a location in a STEP report: "MULL2    R2,R0", with the mnemonic padded
 // to eight columns, and symbolic names where pc is inside an image that

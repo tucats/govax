@@ -102,21 +102,17 @@ func (m *Machine) Step(startAddr *uint32, mode string) error {
 	return m.Debugger.Start(Activation{Kind: ActivateStep, Addr: startAddr, StepMode: mode})
 }
 
-// RunPlain runs the CPU until something ends the run, honoring SET TRACE
-// but no breakpoints: what GO and CALL do on a console without a debugger.
+// RunPlain runs the CPU until something ends the run, honoring no
+// breakpoints: what GO and CALL do on a console without a debugger.
 func (m *Machine) RunPlain() error {
 	for {
 		if err := m.BeginStep(); err != nil {
 			return m.ReportStop(err)
 		}
 
-		finish := m.traceStep(m.CPU.GPR(registers.PC), false)
-
 		if err := m.StepMachine(); err != nil {
 			return m.ReportStop(err)
 		}
-
-		finish()
 	}
 }
 

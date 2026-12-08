@@ -276,7 +276,7 @@ func TestSetDebug_setAndClear(t *testing.T) {
 	if !c.CPU.DebugEnabled(registers.DebugVM) || !c.CPU.DebugEnabled(registers.DebugRMS) {
 		t.Errorf("Debug() = %#x, want VM and RMS set", c.CPU.Debug())
 	}
-	// The default REGISTERS/USERHALT/USERSTEP bits are untouched by setting
+	// The default USERHALT/USERSTEP bits are untouched by setting
 	// unrelated flags.
 	if !c.CPU.DebugEnabled(registers.DebugUserHalt) {
 		t.Errorf("Debug() = %#x, want USERHALT still set", c.CPU.Debug())
@@ -295,43 +295,11 @@ func TestSetDebug_setAndClear(t *testing.T) {
 	}
 }
 
-func TestSetDebug_bareSetsNativeDebugger(t *testing.T) {
-	t.Parallel()
-	c, _ := newTestConsole(t)
-	if err := c.SetDebug(nil); err != nil {
-		t.Fatalf("SetDebug: %v", err)
-	}
-
-	if !c.CPU.DebugEnabled(registers.DebugNative) {
-		t.Errorf("Debug() = %#x, want DEBUG (native debugger) set", c.CPU.Debug())
-	}
-}
-
 func TestSetDebug_invalidFlag(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
 	if err := c.SetDebug([]string{"BOGUS"}); err == nil {
 		t.Error("expected an error for an invalid SET DEBUG flag")
-	}
-}
-
-func TestSetTrace(t *testing.T) {
-	t.Parallel()
-	c, _ := newTestConsole(t)
-	if c.Trace {
-		t.Error("Trace = true, want false by default")
-	}
-
-	c.SetTrace(true)
-
-	if !c.Trace {
-		t.Error("Trace = false, want true after SetTrace(true)")
-	}
-
-	c.SetTrace(false)
-
-	if c.Trace {
-		t.Error("Trace = true, want false after SetTrace(false)")
 	}
 }
 

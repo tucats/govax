@@ -114,7 +114,6 @@ func TestGrammarSplit(t *testing.T) {
 		{"SHOW QUANTUM", debuggerOnly},
 		{"SHOW DEBUG", consoleOnly},
 		{"SHOW INSTRUCTIONS", debuggerOnly},
-		{"SHOW SHARE_PREFIX", consoleOnly},
 		{"SHOW EXPAND", neither},
 		{"SHOW STRING_POOL", debuggerOnly},
 		{"SHOW STRINGS", debuggerOnly},
@@ -172,7 +171,7 @@ func TestGrammarSplit(t *testing.T) {
 		{"SET DEFAULT A", consoleOnly},
 		{"SET QUANTUM 1", both},
 		{"SET UIQUANTUM 1", neither},
-		{"SET DEBUG", consoleOnly},
+		{"SET DEBUG VM", consoleOnly},
 		{"SET VERBOSE", consoleOnly},
 		{"SET VERIFY", consoleOnly},
 

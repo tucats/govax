@@ -466,17 +466,6 @@
 
      SHOW ROM
 
-2 SHARE_PREFIX
-
-   Displays the shareable image prefix of the console, which is kept from
-   the C emulator that govax grew from.  Nothing in govax sets it, so it
-   displays "No sharable image prefix defined".  RUN finds shareable
-   images as RUN Shareable_images describes.
-
-   Format
-
-     SHOW SHARE_PREFIX
-
 2 SYMBOL
 
    Displays DCL symbols, as the SHOW SYMBOL command of DCL does.  A

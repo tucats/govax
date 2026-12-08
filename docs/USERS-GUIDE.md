@@ -2097,10 +2097,9 @@ the PQL defaults: a working set default of 512, a working set quota of
 
 `vax.debug.NAME` (true or false) sets the initial state of the `SET
 DEBUG` switch `NAME`. The switch names are `vm`, `tb`, `symbols`,
-`exceptions`, `interrupts`, `chm`, `registers`, `fulldisasm`,
-`userhalt`, `keyboard`, `images`, `services`, `dcl`, `command`,
-`logicals`, `devices`, `process`, `rms`, `protection`, `privileges`, and
-`userstep`. These switches trace the internal operation of govax and are
+`exceptions`, `interrupts`, `chm`, `userhalt`, `images`, `services`,
+`dcl`, `command`, `logicals`, `devices`, `process`, `rms`, `protection`,
+`privileges`, and `userstep`. These switches trace the internal operation of govax and are
 intended mainly for govax developers.
 
 ---
@@ -2253,9 +2252,8 @@ The check does not apply to the files that govax itself reads or writes
 as directed by the configuration or the command line: the system
 volume, the containers named by `--mount` and `vax.default.volume.file`,
 the authorization file, the page file, and files found in the
-directories named by `--path`, `vax.path`, `vax.library`, and `SET
-SHARE_PREFIX` (a bare name that `ASM`, `LOAD`, or `HELP` finds there, or
-a shareable image). The host editor that `EDIT` runs and its scratch
+directories named by `--path`, `vax.path`, and `vax.library` (a bare
+name that `ASM`, `LOAD`, or `HELP` finds there, or a shareable image). The host editor that `EDIT` runs and its scratch
 copy aren't checked either, although using `EDIT` on a host file is.
 `SET DEBUG PRIVILEGES` traces each decision as "host file: open, create,
 or run".

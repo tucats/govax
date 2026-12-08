@@ -263,8 +263,8 @@ func TestCommands_set(t *testing.T) {
 		t.Errorf("radix %d after SET RADIX 10", c.Radix)
 	}
 
-	if c.Trace || c.Verbose {
-		t.Errorf("Trace %v, Verbose %v; want both off", c.Trace, c.Verbose)
+	if c.Verbose {
+		t.Error("Verbose on; want it off")
 	}
 
 	for _, line := range []string{"SET R=5", "SET X = 1 + 2 /PERMANENT", "SET NORADIX 10", "SET RADIX", "SET BOGUS", "SET V", "SET BREAK/BOGUS 100", "SET QUANTUM X"} {

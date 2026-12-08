@@ -33,11 +33,10 @@ var configKeys = func() []settings.Key {
 		// The debug switches, read with strconv.ParseBool (internal/cpu's
 		// debugConfig), which takes neither "yes" nor "no".
 		debugKey("vm"), debugKey("tb"), debugKey("symbols"), debugKey("exceptions"),
-		debugKey("interrupts"), debugKey("chm"), debugKey("registers"), debugKey("fulldisasm"),
-		debugKey("userhalt"), debugKey("keyboard"), debugKey("images"), debugKey("services"),
-		debugKey("dcl"), debugKey("command"), debugKey("logicals"), debugKey("devices"),
-		debugKey("process"), debugKey("rms"), debugKey("protection"), debugKey("privileges"),
-		debugKey("userstep"),
+		debugKey("interrupts"), debugKey("chm"), debugKey("userhalt"), debugKey("images"),
+		debugKey("services"), debugKey("dcl"), debugKey("command"), debugKey("logicals"),
+		debugKey("devices"), debugKey("process"), debugKey("rms"), debugKey("protection"),
+		debugKey("privileges"), debugKey("userstep"),
 
 		{Name: "vax.hardware.clock", Kind: settings.Bool},
 		{Name: "vax.library"},

@@ -28,8 +28,8 @@ import (
 //     from SYS$SHARE's translation, else SYS$SHARE does. VMS 7.1's runs
 //     (testdata/link68, R1 to R4) showed each of these, and that a
 //     search list in SYS$SHARE is searched in order.
-//  3. The host: the SET SHARE_PREFIX prefix, the host library directory
-//     (vax.library), then the name as given (the current directory).
+//  3. The host: the host library directory (vax.library), then the name
+//     as given (the current directory).
 //  4. An image built into govax (FTNRTL, docs/planning/PHASE-74 - FORTRAN
 //     plan.md, Decision 13), so that it is always there, but anywhere
 //     above may hold a version of one's own.
@@ -43,10 +43,6 @@ type ImageLocator struct {
 	// Session gives the mounted volumes and the logical names; nil for
 	// neither.
 	Session *Session
-
-	// Prefix is prepended to a host file's name (SET SHARE_PREFIX), ""
-	// for none; one that starts with ESC (^X1B) is none too.
-	Prefix string
 
 	// Library is the host library directory, "" for none.
 	Library string
@@ -135,8 +131,8 @@ func (l ImageLocator) Find(name string) (FoundImage, error) {
 }
 
 // hostFile is the absolute path of the host file of the image name, and
-// true, or false when there is none: name after the prefix, in the
-// library directory, then as given, each with the type .exe added when
+// true, or false when there is none: name in the library directory, then
+// as given, each with the type .exe added when
 // it has none, as written, then in lowercase, then in any case
 // (FoldHostPath).
 func (l ImageLocator) hostFile(name string) (string, bool) {
@@ -146,10 +142,6 @@ func (l ImageLocator) hostFile(name string) (string, bool) {
 	}
 
 	var candidates []string
-
-	if l.Prefix != "" && l.Prefix[0] != 0x1B {
-		candidates = append(candidates, l.Prefix+file)
-	}
 
 	if l.Library != "" {
 		candidates = append(candidates, filepath.Join(l.Library, file))

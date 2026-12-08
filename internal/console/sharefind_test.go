@@ -191,13 +191,11 @@ func TestFindShareableImageAtRun(t *testing.T) {
 			}
 
 			// The host, when the volumes have none: the host library
-			// directory, then SET SHARE_PREFIX's prefix before it.
+			// directory.
 			shareFindRun(t, d, "DEASSIGN SYS$SHARE")
 
-			lib, prefix := t.TempDir(), t.TempDir()
-			for _, dir := range []string{lib, prefix} {
-				writeHostFile(t, filepath.Join(dir, "shr1.exe"), string(readFile(t, filepath.Join(link68Vax, "shr1.exe"))))
-			}
+			lib := t.TempDir()
+			writeHostFile(t, filepath.Join(lib, "shr1.exe"), string(readFile(t, filepath.Join(link68Vax, "shr1.exe"))))
 
 			c.HostLibrary = lib
 
@@ -205,12 +203,6 @@ func TestFindShareableImageAtRun(t *testing.T) {
 			// case, so a file system that ignores case finds SHR1.exe.)
 			if got, want := shareFindRunMain(t, d, c, buf), absPath(t, filepath.Join(lib, "shr1.exe")); !strings.EqualFold(got, want) {
 				t.Errorf("host library: SHR1 from %q, want %q", got, want)
-			}
-
-			c.SharePrefix = prefix + string(filepath.Separator)
-
-			if got, want := shareFindRunMain(t, d, c, buf), absPath(t, filepath.Join(prefix, "shr1.exe")); !strings.EqualFold(got, want) {
-				t.Errorf("SET SHARE_PREFIX: SHR1 from %q, want %q", got, want)
 			}
 		})
 	}

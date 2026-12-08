@@ -345,17 +345,9 @@ func (e *Engine) tickIntervalClock() {
 //
 // If RXCS's DON bit is already set (the previous byte hasn't been read
 // yet), the new byte is dropped rather than overwriting RXDB, matching
-// poll_keyboard's own `if (registers.RXCS & 0x80) { ...; return 0; }` guard --
-// noticed while wiring DebugKeyboard's trace (docs/planning/PHASE-17.md sub-phase 2)
-// and fixed here rather than left silently overwriting, since the trace
-// text itself ("not read yet, ignoring") would otherwise be a lie about
-// what this port actually does.
+// poll_keyboard's own `if (registers.RXCS & 0x80) { ...; return 0; }` guard.
 func (e *Engine) DeliverConsoleByte(b byte) {
 	if e.cpu.PR(registers.RXCS)&0x80 != 0 {
-		if e.cpu.DebugEnabled(registers.DebugKeyboard) {
-			fmt.Fprintln(e.cpu.DebugWriter(), "KBD: hit, not read yet, ignoring")
-		}
-
 		return
 	}
 

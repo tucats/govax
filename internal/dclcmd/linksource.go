@@ -363,12 +363,12 @@ func libraryDirectory(name string) string {
 
 // ImageLocator is how LINK finds a shareable image's file
 // (rms.ImageLocator), as RUN does but for govax's shims: a logical name
-// of the image's name, SYS$SHARE, then the host (SET SHARE_PREFIX's
-// prefix, the host library directory, the current directory), and last
+// of the image's name, SYS$SHARE, then the host (the host library
+// directory, the current directory), and last
 // the images built into govax (FTNRTL, PLIGRTL: internal/builtinimage).
 func (c *Context) ImageLocator() rms.ImageLocator {
 	return rms.ImageLocator{
-		Session: c.ContainerSession, Prefix: c.SharePrefix, Library: c.HostLibraryDir(),
+		Session: c.ContainerSession, Library: c.HostLibraryDir(),
 		Builtin: builtinimage.Find,
 	}
 }

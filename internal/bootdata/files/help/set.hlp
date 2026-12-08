@@ -246,19 +246,16 @@
 
      SET DEBUG [NO]name[,...]
 
-   A name turns its switch on, and NOname turns it off.  SET DEBUG alone
-   turns DEBUG on.  The names are the following:
+   A name turns its switch on, and NOname turns it off.  The names are
+   the following:
 
      CHM          Debug change-mode instructions and REI.
      COMMAND      Show command lines after symbol substitution.
      DCL          Debug DCL's parsing of commands.
-     DEBUG        Invoke the host's debugger, if there is one.
      DEVICES      Debug device operations.
      EXCEPTIONS   Debug exception handling.
-     FULLDISASM   Show operand values in disassembly.
      IMAGES       Show an image's details on RUN.
      INTERRUPTS   Debug interrupt handling.
-     KEYBOARD     Debug the console's keyboard input.
      LOGICALS     Debug logical name operations.
      MEMORY       Debug memory operations.
      PROCESSES    Debug process operations (PROCESS is the same).
@@ -272,8 +269,6 @@
                   access to which file, directory, mailbox, or global
                   section, its owner, protection code, and ACL, and
                   whether it was granted and by what.
-     REGISTERS    Show changed registers after each STEP (on by
-                  default).
      RMS          Show each RMS service's FAB or RAB as the service left
                   it, and its status by name.
      SERVICES     Debug system service calls through the P1 vector.
@@ -283,8 +278,6 @@
      USERSTEP     STEP steps only user-mode instructions (on by
                   default).
      VM           Debug virtual memory translations.
-
-   P1 to P4 are accepted, but have no effect.
 
 2 DEFAULT
 

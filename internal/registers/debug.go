@@ -13,17 +13,18 @@ type DebugFlags uint32
 // exists (see ShowDebug in internal/console/show.go).
 const (
 	DebugSymbols    DebugFlags = 0x00000001 // DBG_SYMBOLS
-	DebugNative     DebugFlags = 0x00000002 // DBG_DEBUG: invoke native debugger
+	// 0x00000002 was DBG_DEBUG, the host debugger's switch, which nothing read.
 	DebugMemory     DebugFlags = 0x00000004 // DBG_MEMORY
 	DebugInterrupts DebugFlags = 0x00000008 // DBG_INTERRUPTS
 	DebugExceptions DebugFlags = 0x00000010 // DBG_EXCEPTIONS
 	DebugVM         DebugFlags = 0x00000020 // DBG_VM
 	DebugTB         DebugFlags = 0x00000040 // DBG_TB
 	DebugFunctions  DebugFlags = 0x00000080 // DBG_FUNCTIONS (no consumer, no command surface)
-	DebugRegisters  DebugFlags = 0x00000100 // DBG_REGISTERS
+	// 0x00000100 was DBG_REGISTERS, the console instruction trace's
+	// changed-register dump, removed with that trace.
 	DebugImages     DebugFlags = 0x00000200 // DBG_IMAGES
 	DebugUserHalt   DebugFlags = 0x00000400 // DBG_USERHALT
-	DebugKeyboard   DebugFlags = 0x00000800 // DBG_KBD
+	// 0x00000800 was DBG_KBD, the console receive register's trace.
 	DebugServices   DebugFlags = 0x00001000 // DBG_SERVICES
 	DebugDCL        DebugFlags = 0x00002000 // DBG_DCL
 	DebugUnimp      DebugFlags = 0x00004000 // DBG_UNIMP (no consumer, no command surface)
@@ -35,19 +36,17 @@ const (
 	// image's SHARE$name_INITIALIZE followed; Phase 113 replaced it with
 	// VMS's LIB$INITIALIZE, which RUN /[NO]INIT alone controls.
 	DebugProcess    DebugFlags = 0x00100000 // DBG_PROCESS
-	DebugFullDisasm DebugFlags = 0x00200000 // DBG_FULLDISASM
+	// 0x00200000 was DBG_FULLDISASM, the console instruction trace's
+	// operand dump, removed with that trace.
 	DebugRMS        DebugFlags = 0x00400000 // DBG_RMS
 	DebugProtection DebugFlags = 0x00800000 // access checks (Phase 93), govax's own
-	DebugP1         DebugFlags = 0x01000000 // DBG_P1 (no consumer, settable only)
-	DebugP2         DebugFlags = 0x02000000 // DBG_P2 (no consumer, settable only)
-	DebugP3         DebugFlags = 0x04000000 // DBG_P3 (no consumer, settable only)
-	DebugP4         DebugFlags = 0x08000000 // DBG_P4 (no consumer, settable only)
+	// 0x01000000-0x08000000 were DBG_P1 to DBG_P4, settable but read by
+	// nothing.
 	DebugUserStep   DebugFlags = 0x10000000 // DBG_USERSTEP
 	DebugPrivileges DebugFlags = 0x20000000 // privilege checks (Phase 94), govax's own
 
-	// DebugDefault is the flags on at the start: REGISTERS, USERHALT, and
-	// USERSTEP.
-	DebugDefault = DebugRegisters | DebugUserHalt | DebugUserStep
+	// DebugDefault is the flags on at the start: USERHALT and USERSTEP.
+	DebugDefault = DebugUserHalt | DebugUserStep
 )
 
 // Debug returns the current debug/tracing flag bitmask.

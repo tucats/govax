@@ -127,7 +127,7 @@ func (d *Debugger) deliverPendingTrace() (outcome runOutcome, done bool, err err
 
 	d.stepTrace, d.traceDone = true, false
 
-	outcome, err = d.runLoop(true, func(uint32) func() { return func() {} })
+	outcome, err = d.runLoop(true)
 
 	delivered := d.traceDone
 	d.stepTrace, d.traceDone = false, false

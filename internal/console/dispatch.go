@@ -176,7 +176,6 @@ func (d *Dispatcher) bindGrammar() {
 	// taking its place, and so is the routine.)
 	g.Bind("SHOW_VERSION", func(r *dcl.Result) error { return d.Console.ShowVersion() })
 
-	g.Bind("SHOW_SHARE", func(r *dcl.Result) error { return d.Console.ShowSharePrefix() })
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 3): SHOW DEFAULT displays the
 	// operator's current default device/directory (internal/console/

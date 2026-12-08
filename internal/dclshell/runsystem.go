@@ -4,7 +4,6 @@ import (
 	"errors"
 
 	"github.com/tucats/govax/internal/corevms"
-	"github.com/tucats/govax/internal/registers"
 )
 
 // The system loop (docs/planning/PHASE-145 - the system loop.md,
@@ -127,13 +126,9 @@ func (c *Interpreter) stepSystem(n int) error {
 			return errors.New("the system loop chose process 1, which is parked")
 		}
 
-		finish := c.machine.TraceStep(c.machine.CPU.GPR(registers.PC), false)
-
 		if err := c.machine.StepMachine(); err != nil {
 			return err
 		}
-
-		finish()
 
 		if c.sysDebug != nil {
 			return errSysDebug

@@ -3,7 +3,6 @@ package dclshell
 import (
 	"time"
 
-	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -274,11 +273,7 @@ func (c *Interpreter) lendCPU(over func() bool, deadline uint64) (ran, stopped b
 
 		if err == nil {
 			ran = true
-			finish := c.machine.TraceStep(c.machine.CPU.GPR(registers.PC), false)
-
 			if err = c.machine.StepMachine(); err == nil {
-				finish()
-
 				continue
 			}
 		}

@@ -39,11 +39,6 @@ func (m *Machine) LocationText(pc uint32) string { return m.locationText(pc, m.s
 // debugger's.
 func (m *Machine) LocationTextIn(pc uint32, radix int) string { return m.locationText(pc, radix) }
 
-// TraceStep prints the instruction about to execute at pc when tracing is
-// on (SET TRACE), or when force is true, and returns a function to call
-// once the instruction has run, to print what it changed. See traceStep.
-func (m *Machine) TraceStep(pc uint32, force bool) func() { return m.traceStep(pc, force) }
-
 // ExceptionName is the name of an exception (fault, trap, or interrupt)
 // vector's code, as the console words it.
 func (m *Machine) ExceptionName(code cpu.Exception) string { return exceptionName(code) }

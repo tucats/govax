@@ -169,14 +169,12 @@ func TestBreakpoints_addRemoveClear(t *testing.T) {
 // TestExecute_stopsOnAttention's own end-to-end (if inherently
 // timing-dependent) coverage above.
 
-// TestStep_tracesOnlyWhenConsoleTraceIsOn: a STEP reports where it landed
-// and nothing else, as the VMS debugger does; SET TRACE adds the console's
-// trace line for each instruction it executes.
-func TestStep_tracesOnlyWhenConsoleTraceIsOn(t *testing.T) {
+// TestStep_reportsOnlyWhereItLanded: a STEP reports where it landed and
+// nothing else, as the VMS debugger does.
+func TestStep_reportsOnlyWhereItLanded(t *testing.T) {
 	c, buf := newTestConsole(t)
 	noUserStep(c)
 	movR0Program(t, c, 0x200)
-	c.Trace = false
 
 	addr := uint32(0x200)
 	if err := c.Step(&addr, "INTO"); err != nil {
@@ -185,17 +183,5 @@ func TestStep_tracesOnlyWhenConsoleTraceIsOn(t *testing.T) {
 
 	if out := buf.String(); strings.Contains(out, "[KSP ") || !strings.HasPrefix(out, "stepped to ") {
 		t.Errorf("output = %q, want only the stepped-to line", out)
-	}
-
-	buf.Reset()
-
-	c.Trace = true
-
-	if err := c.Step(nil, "INTO"); err != nil {
-		t.Fatalf("Step: %v", err)
-	}
-
-	if out := buf.String(); !strings.Contains(out, "[KSP ") {
-		t.Errorf("output = %q, want the trace line with SET TRACE", out)
 	}
 }
