@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtask 7 (the survey of new files and whole-file readers) done 2026-12-08; subtask 8 (the second probe, `testdata/shr155`, run on the simh VAX) done 2026-12-08; subtask 9 (the creator's hold on a new file) done 2026-12-08; subtask 10 (whole-file readers as openers) done 2026-12-08; 11 to come.
+**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtask 7 (the survey of new files and whole-file readers) done 2026-12-08; subtask 8 (the second probe, `testdata/shr155`, run on the simh VAX) done 2026-12-08; subtask 9 (the creator's hold on a new file) done 2026-12-08; subtask 10 (whole-file readers as openers) done 2026-12-08; subtask 11 (the second oracle, the documents) done 2026-12-08. The phase is done.
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -371,7 +371,7 @@ probed, and still don't wait: DEVIATIONS.md.)*
 11. The oracle from subtask 8's log (`internal/multitest`), and the
     documents: USERS-GUIDE.md, VAX-VMS-INTERNALS.md 7.11's yield rules,
     DEVIATIONS.md's Phase 155 entry ("A new file is still written in
-    steps that yield" resolved), PLAN.md.
+    steps that yield" resolved), PLAN.md. (done 2026-12-08)
 
 ## Progress log
 
@@ -706,6 +706,44 @@ The full suite passes (`cmd/govax`'s `TestConsoleTerminalKeys` timed out
 waiting for a prompt in one full run, the known load flake, and passed
 on its own).
 
+### 2026-12-08 — subtask 11
+
+`multitest/shr155oracle_test.go`: `TestShr155Oracle` sets a multiuser
+govax up as `s155.com` set the VAX up (the probe's files written to
+SYS$SYSDEVICE:[S155], a concealed DUA1:, then MACRO, LINK, the COPYs,
+and the text library typed at the console) and replays `s155.script`
+through `oracleReplay`, its WAITs of three seconds half a second (masked
+back), and compares each SEND's piece with VMS's log by `oracleRules`:
+lbr155's masks (DECdtss's OPCOM events, the librarian's name, the
+times), and `shr155Differences`, each with its reason. Every refusal
+matches VMS's: each command's message, the file's name and version,
+and `$STATUS`. The pieces that differ:
+
+- **The run's**: VMS's log echoed U1#7's line in parts around an OPCOM
+  message; and after four WAIT commands (U1#16, R1#2, R1#14, M1#6) the
+  driver's WAIT for "$ " took the prompt before the WAIT's, so its next
+  SEND went early and VMS's log has each SEND's output a piece or two
+  later (U1#17 to R1#4, R1#15 to M1#4, M1#7 and 8). The text joined is
+  govax's.
+- **govax's** (DEVIATIONS.md's Phase 155 entry): a file open to write
+  is 0/6 blocks on VMS and a file DCL's OPEN/WRITE made 1/6 (W1#3,
+  W1#27, W2#15, Z99#1); a shared writer's record stays in its RMS buffer
+  on VMS, so TYPE and SEARCH find no records (W2#3, W2#7, W2#8, W3#3);
+  IMGNAME names the device with its node on VMS (X1#3, whose device is
+  the run's too: the VAX's system disk was DUA0); SHOW
+  PROCESS/SUBPROCESSES (Z99#3, #4).
+
+Documents: USERS-GUIDE.md's "Files another process has open" (after
+"Long commands", its example the replay's own output); VAX-VMS-INTERNALS.md
+7.11's fifth yield rule, a file being written or read is open;
+DEVIATIONS.md's Phase 155 entry, the new file's item resolved and the
+second probe's open and unconfirmed items added (block counts,
+records written through, IMGNAME's node, a refused insert's revision
+date, which moved on VMS, and the unprobed utilities' statuses); PLAN.md
+and CLAUDE.md.
+
+The phase is done.
+
 ## Where things stand
 
 - The author's hands-on checks: two SSH users' LIBRARY of one library at
@@ -714,8 +752,11 @@ on its own).
   ends; a Ctrl/Y typed during such a wait, then CONTINUE, and again, then
   EXIT, in an SSH session; a `SPAWN/NOWAIT` subprocess aborted by a
   Ctrl/Y, and one with `/INPUT=NL:` that isn't.
-- DEVIATIONS.md's Phase 155 entry: the retry's pace; MACRO and HELP
+- DEVIATIONS.md's Phase 155 entry, from the first probe: the retry's pace; MACRO and HELP
   readers; LINK's related name for a concealed device; SHOW
   PROCESS/SUBPROCESSES; an aborted subprocess's final status.
-- Subtask 11: the oracle from `testdata/shr155`'s log (a draft replay
-  was run at subtask 10), and the documents.
+- DEVIATIONS.md's Phase 155 entry, from the second probe: the block
+  counts of a file open to write; a shared writer's records written
+  through; IMGNAME's node; a refused LIBRARY insert's revision date; the
+  statuses of FORTRAN, PLI, ANALYZE, and CREATE, which the probe didn't
+  run.

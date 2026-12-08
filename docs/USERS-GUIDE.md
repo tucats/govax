@@ -1804,6 +1804,52 @@ sessions run normally.
 A Ctrl/Y that you type during a long command takes effect when the
 command has finished, as it does for any DCL command.
 
+#### Files another process has open
+
+A file that one process is writing is kept from the others until it is
+closed, as on VMS. This is true of a file opened with DCL's `OPEN/WRITE`
+or `OPEN/READ/WRITE` or by a program, and of the new file that a command
+such as `COPY`, `LINK`, `FORTRAN`, or `EDIT` is still writing. A
+command that needs to read such a file doesn't wait: it fails at once
+with `RMS$_FLK` under its own message, and its `$STATUS` is that
+message's status. For example, with a new version of `NEWW.TXT` open in
+a subprocess that ran `OPEN/WRITE`:
+
+```text
+$ TYPE NEWW.TXT
+%TYPE-W-OPENIN, error opening SYS$SYSDEVICE:[S155]NEWW.TXT;1 as input
+-RMS-E-FLK, file currently locked by another user
+$ COPY NEWW.TXT X1.TXT
+%COPY-E-OPENIN, error opening SYS$SYSDEVICE:[S155]NEWW.TXT;1 as input
+-RMS-E-FLK, file currently locked by another user
+$ APPEND ONE.TXT NEWW.TXT
+%APPEND-E-OPENOUT, error opening SYS$SYSDEVICE:[S155]NEWW.TXT; as output
+-RMS-E-FLK, file currently locked by another user
+$ DELETE NEWW.TXT;1
+%DELETE-W-FILNOTDEL, error deleting SYS$SYSDEVICE:[S155]NEWW.TXT;1
+-RMS-E-FLK, file currently locked by another user
+```
+
+`SEARCH`, `DIFFERENCES`, `LIBRARY`'s input files, `MACRO`'s source,
+`LINK`'s object files, `RUN`'s image, and `@`'s procedure are refused
+in the same way. So, if you link a program while `FORTRAN` is still
+writing its object file in another session, `LINK` reports
+`%LINK-F-OPENIN` with `RMS$_FLK` rather than reading half an object.
+`RUN` reports `%DCL-W-ACTIMAGE` with the image file in an
+`-CLI-E-IMGNAME` line. A file that your own process has open counts as
+well: after `OPEN/WRITE OUT C.COM`, `@C` is refused until you `CLOSE
+OUT`.
+
+A writer can let others read its file by opening it with
+`OPEN/WRITE/SHARE=READ` (or `=WRITE`, to let others write too). Then
+`TYPE` and `SEARCH` read the file, as on VMS, while `COPY` and the other
+commands, which share a file only with readers, are still refused.
+Readers don't keep each other out: any number of commands and programs
+can read a file at once. A file that another process only reads can be
+deleted or purged; it disappears from its directory at once, and its
+space is freed when the last reader closes it. `DELETE` and `PURGE`
+leave a file that a writer has open, with the message above.
+
 ---
 
 ## 4. Configuration

@@ -3290,6 +3290,27 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **A new file is still written in steps that yield**, for every command that creates
     one (LIBRARY/CREATE and /DATA's new version among them): a reader of the highest
     version may find it half written. On VMS its creator has it open, and a reader gets
-    RMS$_FLK. A rewrite of an existing file (`RewriteRecordFile`) no longer yields. Open.
+    RMS$_FLK. A rewrite of an existing file (`RewriteRecordFile`) no longer yields.
+    *(Resolved in Phase 155, subtasks 9 and 10: a new file is its creator's while it is
+    written, `rms/newfile.go`, and the whole-file readers are RMS openers,
+    `rms/readhold.go`, refused at once with RMS$_FLK in each command's message, as
+    `testdata/shr155` showed; replayed by `TestShr155Oracle`.)*
+  - **A file open to write is 0 blocks used on VMS** while its records are in RMS's
+    buffer, and a file DCL's OPEN/WRITE makes (a subprocess's log among them) is 1/6
+    blocks once closed; govax's are 1/3 throughout (shr155's W1, W2, Z99). Open.
+  - **A shared writer's records are written through.** On VMS a writer's record stays in
+    its RMS buffer, so a reader sharing the file (TYPE, SEARCH) finds no records, and
+    the records of the `/SHARE` writers that STOP ended were lost; govax writes each
+    record to the file at once (shr155's W2, W3). Open.
+  - **IMGNAME's device**: RUN of an image another process is writing names it with the
+    node (`SIMVAX$DUA0:`) on VMS, by its device's name alone on govax (X1). Open.
+  - **A refused LIBRARY insert** moved the library's revision date on VMS (Z99's LIBRARY
+    /LIST); govax's library is left as it was. Open.
+  - **The utilities the probe didn't run**: FORTRAN, PLI, ANALYZE, and CREATE end with
+    `$STATUS` RMS$_FLK for a file another process is writing, not a facility's OPENIN
+    status as MACRO and LINK do; DIFFERENCES names a refused file with its version,
+    found by a search, as VMS's did (likely a `$SEARCH`); a reader that shares nothing
+    keeps DELETE and PURGE out as a writer does. Unconfirmed.
 - **Status**: open: the items above. The wait, its messages and statuses, readers, and
-  Ctrl/Y were settled by the probe (subtask 6).
+  Ctrl/Y were settled by the first probe (subtask 6); the readers and writers of whole
+  files by the second (subtasks 9 to 11).

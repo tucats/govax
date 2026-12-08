@@ -2997,7 +2997,7 @@ instruction-count clock, every 64th yield point, so that a run is the
 same every time). A subprocess's DCL hands back the same `yieldCommand`
 it hands back after a command, and process 1 lends the CPU (7.12). The
 yield goes through the scheduler's ordinary choice, so a boosted
-process loses a priority each time, as at a quantum's end. Four rules
+process loses a priority each time, as at a quantum's end. Five rules
 keep a yield safe:
 
 - **What the command holds may change meanwhile.** Another process may
@@ -3026,6 +3026,26 @@ keep a yield safe:
   while another process holds it to update, the read is refused and the
   reader waits its turn, as VMS's LINK does; readers share a library
   with each other at once.
+- **A file being written or read is open.** A command that makes a new
+  file writes it in steps that may yield: a record file block by block,
+  a COPY's output a buffer at a time. On VMS its writer is an image
+  with the file open, and a reader opening it meanwhile is refused. So
+  the creator holds the file from the moment it exists, with the access
+  an RMS open to write with no sharing takes (FAC=PUT, SHR=NIL:
+  `rms/newfile.go`), and lets it go when the file is written or the
+  command unwinds. A command that reads a whole file (TYPE, SEARCH,
+  COPY's input, MACRO's source, LINK's objects, RUN's image, `@`'s
+  procedure, LIBRARY's input) takes part in the file's sharing as an RMS
+  open to read would (`rms/readhold.go`), with the command's own
+  sharing: most share the file with other readers only, while TYPE and
+  SEARCH share it with writers too. A reader that another opener keeps
+  out fails at once with RMS$_FLK, "file currently locked by another
+  user", under its command's own message (MACRO's `OPENIN`, RUN's
+  `IMGNAME`, ...), as VMS's commands do; none of them waits. The same
+  process's own open (a DCL OPEN/WRITE, say) is another opener like any
+  other's. DELETE and PURGE leave a file a writer has open, with
+  RMS$_FLK; a file only read is deleted at once, its blocks freed when
+  the last reader closes it.
 - **A deletion unwinds the command.** If the process is deleted while
   it has given the CPU up, the hand-back unwinds the interpreter
   (`errCLIAborted`) through the command's deferred calls, which release

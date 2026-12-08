@@ -218,3 +218,18 @@ DIFFERENCES' match VMS's ("What VMS did").
 - **SHOW PROCESS/SUBPROCESSES** is IVQUAL, as in `testdata/lbr155`.
 
 No command waited.
+
+Subtasks 9 and 10 made govax do as VMS did: every refusal above is now
+VMS's, with its message, name, and `$STATUS`.
+
+## The oracle test
+
+`internal/multitest`'s `TestShr155Oracle` sets a multiuser govax up as
+`s155.com` set the VAX up, types `s155.script` at its console, and holds
+what govax sends to the log, one SEND at a time, with the times masked.
+The WAITs of three seconds that let a holder open its file are half a
+second, masked back to VMS's text. Its differences, each with its
+reason, are `shr155Differences`: the places where VMS's log has a SEND's
+output in a later piece, and govax's own (the block counts of a file
+open to write, a shared writer's records, IMGNAME's node, SHOW
+PROCESS/SUBPROCESSES), which DEVIATIONS.md's Phase 155 entry lists.
