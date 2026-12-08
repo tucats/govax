@@ -272,12 +272,12 @@ func TestHostSelectFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	info, err := os.Stat(path)
+	a, err := NewSession(NewMountTable()).HostStat(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	f := HostSelectFile(path, info, 0o200<<16|0o201)
+	f := HostSelectFile(a, 0o200<<16|0o201)
 	v := uint64(vmstime.FromTime(when))
 
 	if f.Name != "NOTES" || f.Type != "TXT" || f.Owner != 0o200<<16|0o201 || f.Created != v || f.Backup != v || f.Expires != v || f.Revised != v {

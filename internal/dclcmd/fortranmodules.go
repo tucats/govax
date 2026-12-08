@@ -1,7 +1,6 @@
 package dclcmd
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -103,7 +102,7 @@ func (c *Context) moduleDirectoryOf(spec, what string, mustExist bool) (moduleDi
 
 	if loc.Host {
 		if mustExist {
-			if info, err := os.Stat(loc.Name); err != nil || !info.IsDir() {
+			if a, err := c.ContainerSession.HostStat(loc.Name); err != nil || !a.Directory {
 				return moduleDirectory{}, vmserrors.New(vmserrors.CLI_FORMODULEDIR, what, loc.Name)
 			}
 		}

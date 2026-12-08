@@ -2,12 +2,12 @@ package rms
 
 import (
 	"io/fs"
-	"slices"
-	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/ods2/filespec"
 	"github.com/tucats/ods2/vmstime"
@@ -229,13 +229,13 @@ func headerSelectFile(f *SelectFile, file *volume.File) {
 // host file has neither a VMS owner nor four dates; this is govax's
 // choice (docs/planning/PHASE-139 - file selection qualifiers.md,
 // Decision 7).
-func HostSelectFile(path string, info fs.FileInfo, owner uint32) SelectFile {
-	name, typ := filepath.Base(path), ""
+func HostSelectFile(a hfs.Attributes, owner uint32) SelectFile {
+	name, typ := filepath.Base(a.Path), ""
 	if i := strings.LastIndex(name, "."); i >= 0 {
 		name, typ = name[:i], name[i+1:]
 	}
 
-	when := uint64(vmstime.FromTime(info.ModTime()))
+	when := uint64(vmstime.FromTime(a.Revised))
 
 	return SelectFile{
 		Name: strings.ToUpper(name), Type: strings.ToUpper(typ), Version: "1",
@@ -449,12 +449,12 @@ func (s *Session) hostSelected(path string, sel FileSelection) error {
 		return nil
 	}
 
-	info, err := os.Stat(path)
+	a, err := s.HostStat(path)
 	if err != nil {
 		return nil //nolint:nilerr // the read reports a missing file, or finds a fallback
 	}
 
-	if sel.Selects(HostSelectFile(path, info, uint32(s.Identity().UIC))) {
+	if sel.Selects(HostSelectFile(a, uint32(s.Identity().UIC))) {
 		return nil
 	}
 

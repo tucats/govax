@@ -56,7 +56,7 @@ type CompareResult struct {
 // missing directory), for BACKUP's OPENIN.
 func (s *Session) CompareFile(target FileLocation, file *backup.File) (CompareResult, error) {
 	if target.Host {
-		return compareWithHost(target.Name, file)
+		return s.compareWithHost(target.Name, file)
 	}
 
 	d, err := s.OpenDump(target.Name)
@@ -101,7 +101,7 @@ func inRanges(ranges []backup.Range, vbn uint32) bool {
 }
 
 // compareWithHost is CompareFile for a host target, path.
-func compareWithHost(path string, file *backup.File) (CompareResult, error) {
+func (s *Session) compareWithHost(path string, file *backup.File) (CompareResult, error) {
 	result := CompareResult{Name: path}
 
 	info, err := os.Stat(path)
@@ -131,7 +131,7 @@ func compareWithHost(path string, file *backup.File) (CompareResult, error) {
 		return result, fmt.Errorf("compare: %s: %w", path, err)
 	}
 
-	got, err := os.ReadFile(path)
+	got, err := s.ReadHostFile(path)
 	if err != nil {
 		return result, fmt.Errorf("compare: %w", err)
 	}

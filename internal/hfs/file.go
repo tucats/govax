@@ -462,6 +462,23 @@ func (f *File) ReadAll() ([]byte, error) {
 	return buf[:got], nil
 }
 
+// ReadAt reads len(p) bytes at the byte offset off, as io.ReaderAt does
+// (fewer only at the end of the file, with io.EOF), and leaves the
+// position where it was: a reader of blocks that keeps its own place,
+// such as BACKUP's of a save set. A host failure is an *Error.
+func (f *File) ReadAt(p []byte, off int64) (int, error) {
+	if err := f.check("read", false); err != nil {
+		return 0, err
+	}
+
+	n, err := f.data.ReadAt(p, off)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return n, hostError("read", f.path, err, StatusRER)
+	}
+
+	return n, err
+}
+
 // Write writes b at the position (after the end, for ModeAppend).
 func (f *File) Write(b []byte) error {
 	if err := f.check("write", true); err != nil {

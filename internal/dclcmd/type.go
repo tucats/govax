@@ -3,7 +3,6 @@ package dclcmd
 import (
 	"errors"
 	"io/fs"
-	"os"
 	"strings"
 
 	"github.com/tucats/govax/internal/hfs"
@@ -203,12 +202,12 @@ func (c *Context) typeOne(specText string, host, paged bool, selection rms.FileS
 // (rms.HostSelectFile: its date and owner).
 func (c *Context) typeHostFile(loc rms.FileLocation, sel rms.FileSelection) (string, error) {
 	if !sel.Empty() {
-		info, err := os.Stat(loc.Name)
+		a, err := c.ContainerSession.HostStat(loc.Name)
 		if err != nil {
 			return "", err
 		}
 
-		if !sel.Selects(rms.HostSelectFile(loc.Name, info, c.processUIC())) {
+		if !sel.Selects(rms.HostSelectFile(a, c.processUIC())) {
 			return "", fs.ErrNotExist
 		}
 	}
@@ -220,7 +219,7 @@ func (c *Context) typeHostFile(loc rms.FileLocation, sel rms.FileSelection) (str
 	// A directory can't be typed: HFS$_ISDIR, as TYPE.EXE's HFS$OPEN
 	// says it (docs/planning/PHASE-156 - host file system library.md,
 	// subtask 5).
-	if info, err := os.Stat(loc.Name); err == nil && info.IsDir() {
+	if a, err := c.ContainerSession.HostStat(loc.Name); err == nil && a.Directory {
 		return "", &hfs.Error{Op: "open", Path: loc.Name, Status: vmsdef.HFSIsDir}
 	}
 

@@ -26,13 +26,13 @@ const (
 // read-only open reads; O_APPEND writes after the end; O_TRUNC, or a file
 // O_CREAT makes, writes the file afresh in place; any other open that
 // writes updates the file in place. ok is false for a file that isn't
-// there and that the flags don't make (open(2)'s ENOENT).
-func exeOpenMode(path string, flags int) (hfs.Mode, bool) {
+// there and that the flags don't make (open(2)'s ENOENT), as ctx sees it.
+func exeOpenMode(ctx *hfs.Context, path string, flags int) (hfs.Mode, bool) {
 	if flags&(os.O_WRONLY|os.O_RDWR) == 0 {
 		return hfs.ModeRead, true
 	}
 
-	_, statErr := os.Stat(path)
+	_, statErr := ctx.Stat(path)
 	exists := statErr == nil
 
 	switch {
@@ -90,15 +90,15 @@ func shimExeOpen(env *Environment, argv []uint32) (uint32, error) {
 		return 0, err
 	}
 
-	mode, ok := exeOpenMode(name, posixFlagsToGo(argv[1]))
-	if !ok {
-		return 0xFFFFFFFF, nil
-	}
-
 	// A write is in place (Direct), as open(2)'s is: a program that
 	// writes a file and reads it back sees what it wrote.
 	ctx := env.HostContext()
 	ctx.Fallback = nil
+
+	mode, ok := exeOpenMode(ctx, name, posixFlagsToGo(argv[1]))
+	if !ok {
+		return 0xFFFFFFFF, nil
+	}
 
 	f, err := ctx.Open(name, mode, hfs.Options{Direct: true})
 	if err != nil {

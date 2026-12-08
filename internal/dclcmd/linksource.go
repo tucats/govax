@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -286,8 +285,6 @@ func (c *Context) openSharedImage(image string, govax *link.TableSource) (link.S
 	switch {
 	case found.Builtin != nil:
 		data = found.Builtin
-	case loc.Host:
-		data, err = os.ReadFile(loc.Name)
 	default:
 		data, loc, err = c.ContainerSession.ReadRawFile(loc)
 	}
@@ -326,7 +323,7 @@ func (c *Context) openLibraryImage(image string, lib rms.FileLocation, govax *li
 		for _, name := range []string{image + ".EXE", strings.ToLower(image) + ".exe"} {
 			path := filepath.Join(dir, name)
 
-			data, err := os.ReadFile(path)
+			data, err := s.ReadHostFile(path)
 			if err == nil {
 				return sharedImageSource(data, path, image)
 			}

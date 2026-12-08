@@ -981,7 +981,7 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 			return results, err
 		}
 
-		result, err := copyOneFileToHost(held.file, m.Type, outPath, sourceDisplay, opts, lineEnding)
+		result, err := s.copyOneFileToHost(held.file, m.Type, outPath, sourceDisplay, opts, lineEnding)
 
 		releaseRead(held)
 
@@ -1023,33 +1023,31 @@ func (s *Session) copyDirEntryToHost(destPath string, m filespec.Match, sourceDi
 // missing parent directories along the way, relevant when /DIRS produced
 // a nested outPath) according to opts, and applies /TIME afterward as a
 // non-fatal warning on failure -- see CopyOptions.Time's own doc comment
-// for why a /TIME failure doesn't fail the whole copy.
-func copyOneFileToHost(src *volume.File, typ, outPath, sourceDisplay string, opts CopyOptions, lineEnding []byte) (CopyResult, error) {
+// for why a /TIME failure doesn't fail the whole copy. The content is
+// made first and written whole through the host file layer
+// (writeHostFile), so the new file replaces any old one at once, and a
+// failure leaves the old one.
+func (s *Session) copyOneFileToHost(src *volume.File, typ, outPath, sourceDisplay string, opts CopyOptions, lineEnding []byte) (CopyResult, error) {
 	if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
 		return CopyResult{}, err
 	}
 
-	out, err := os.Create(outPath)
-	if err != nil {
+	var out bytes.Buffer
+
+	if err := copyToHostFile(&out, src, typ, opts, lineEnding); err != nil {
 		return CopyResult{}, err
 	}
 
-	copyErr := copyToHostFile(out, src, typ, opts, lineEnding)
+	if err := s.writeHostFile(outPath, out.Bytes()); err != nil {
+		return CopyResult{}, err
+	}
 
 	var warning string
 
-	if copyErr == nil && opts.Time {
+	if opts.Time {
 		if timeErr := preserveFileTime(outPath, src); timeErr != nil {
 			warning = fmt.Sprintf("could not preserve date on %s: %v", outPath, timeErr)
 		}
-	}
-
-	if closeErr := out.Close(); copyErr == nil {
-		copyErr = closeErr
-	}
-
-	if copyErr != nil {
-		return CopyResult{}, copyErr
 	}
 
 	return CopyResult{Kind: CopyCopied, Source: sourceDisplay, Dest: outPath, Warning: warning}, nil
@@ -1062,7 +1060,7 @@ func copyOneFileToHost(src *volume.File, typ, outPath, sourceDisplay string, opt
 // recovers from a corrupt record hit while text-reframing by restarting
 // out from scratch as a raw-byte copy instead, matching ods2's own
 // cmdCopy/copyOneFile.
-func copyToHostFile(out *os.File, src *volume.File, typ string, opts CopyOptions, lineEnding []byte) error {
+func copyToHostFile(out *bytes.Buffer, src *volume.File, typ string, opts CopyOptions, lineEnding []byte) error {
 	if kind, ok := hostRecordTypes[strings.ToUpper(typ)]; ok && !opts.Binary && src.Header.RecordAttributes.Format == ondisk.RecordFormatVariable {
 		records, err := readVolumeRecords(src, kind, nil)
 		if err != nil {
@@ -1082,13 +1080,7 @@ func copyToHostFile(out *os.File, src *volume.File, typ string, opts CopyOptions
 
 	err := writeRecords(out, src, lineEnding)
 	if err != nil && opts.Ignore && errors.Is(err, odsrms.ErrCorruptRecord) {
-		if _, seekErr := out.Seek(0, io.SeekStart); seekErr != nil {
-			return seekErr
-		}
-
-		if truncErr := out.Truncate(0); truncErr != nil {
-			return truncErr
-		}
+		out.Reset()
 
 		return copyRawTo(out, src)
 	}

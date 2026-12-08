@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
 	"strings"
 
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/ods2/ondisk"
 	odsrms "github.com/tucats/ods2/rms"
 	"github.com/tucats/ods2/volume"
@@ -46,7 +46,7 @@ type SaveSetFile struct {
 
 	// file is the accessed volume file; host the open host file.
 	file *ACPFile
-	host *os.File
+	host *hfs.File
 }
 
 // ReadAt reads len(p) bytes from offset off, as io.ReaderAt says: fewer
@@ -111,7 +111,7 @@ func (f *SaveSetFile) Close() error {
 // host file a *DCLFileError with RMS$_FNF naming the path.
 func (s *Session) OpenSaveSet(loc FileLocation) (*SaveSetFile, error) {
 	if loc.Host {
-		return openHostSaveSet(loc.Name)
+		return s.openHostSaveSet(loc.Name)
 	}
 
 	if strings.ContainsAny(loc.Name, "*%") || strings.Contains(loc.Name, "...") {
@@ -190,27 +190,31 @@ func fullName(s *Session, spec string) string {
 	return name
 }
 
-// openHostSaveSet opens the host file path as a save set.
-func openHostSaveSet(path string) (*SaveSetFile, error) {
-	f, err := os.Open(path)
-	if errors.Is(err, fs.ErrNotExist) {
+// openHostSaveSet opens the host file path as a save set, through the
+// host file layer, as a volume's is opened: to read, sharing reading
+// only, so a program writing it keeps BACKUP out (RMS$_FLK) and BACKUP
+// keeps a writer out while it reads.
+func (s *Session) openHostSaveSet(path string) (*SaveSetFile, error) {
+	f, err := s.HostContext().Open(path, hfs.ModeRead, hfs.Options{Share: hfs.OpGet, ShareGiven: true})
+
+	switch {
+	case err == nil:
+	case errors.Is(err, fs.ErrNotExist):
 		return nil, newDCLFileError(path, rmsFileNotFound)
+	case hfs.Status(err) == hfs.StatusFLK:
+		return nil, newDCLFileError(path, rmsFileLocked)
+	case hfs.Status(err) == hfs.StatusIsDir:
+		return nil, fmt.Errorf("rms: opening %s: %s: is a directory, not a file", path, path)
+	default:
+		return nil, fmt.Errorf("rms: opening %s: %w", path, hostFailure(path, err))
 	}
 
-	if err != nil {
-		return nil, fmt.Errorf("rms: opening %s: %w", path, err)
-	}
-
-	info, err := f.Stat()
-	if err == nil && info.IsDir() {
-		err = fmt.Errorf("%s: is a directory, not a file", path)
-	}
-
+	size, err := f.Size()
 	if err != nil {
 		_ = f.Close()
 
-		return nil, fmt.Errorf("rms: opening %s: %w", path, err)
+		return nil, fmt.Errorf("rms: opening %s: %w", path, hostFailure(path, err))
 	}
 
-	return &SaveSetFile{Name: path, Host: true, Size: info.Size(), host: f}, nil
+	return &SaveSetFile{Name: path, Host: true, Size: size, host: f}, nil
 }

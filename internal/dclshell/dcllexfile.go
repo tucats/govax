@@ -3,9 +3,6 @@ package dclshell
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
-	"sort"
 	"strings"
 
 	"github.com/tucats/govax/internal/corevms"
@@ -150,7 +147,7 @@ func (c *Interpreter) searchFiles(spec string) ([]string, error) {
 	}
 
 	if loc.Host {
-		return hostSearch(loc.Name), nil
+		return c.hostSearch(loc.Name), nil
 	}
 
 	files, err := c.ContainerSession.Search(spec)
@@ -161,58 +158,28 @@ func (c *Interpreter) searchFiles(spec string) ([]string, error) {
 	return files, nil
 }
 
-// hostSearch returns the host files name names: in its directory (the
-// current one if it has none), the files whose names match its last
-// element, where "*" stands for any characters and "%" for one, without
-// regard to case, sorted.
-func hostSearch(name string) []string {
-	dir, pattern := filepath.Split(name)
+// hostSearch returns the host files name names, as HFS$SEARCH finds them
+// (hfs.Context.Search: "*" any characters, "%" and "?" one, without regard
+// to case where the host's file system has none, sorted), less any
+// directory: a host directory isn't a file a procedure reads. Nothing
+// found, or a directory not there, is no files.
+func (c *Interpreter) hostSearch(name string) []string {
+	s := c.ContainerSession
 
-	entries, err := os.ReadDir(filepath.Clean(dir + "."))
+	found, err := s.HostContext().Search(name)
 	if err != nil {
 		return nil
 	}
 
-	var files []string
+	files := found[:0]
 
-	for _, entry := range entries {
-		if !entry.IsDir() && vmsWildMatch(strings.ToUpper(pattern), strings.ToUpper(entry.Name())) {
-			files = append(files, dir+entry.Name())
+	for _, f := range found {
+		if a, err := s.HostStat(f); err == nil && !a.Directory {
+			files = append(files, f)
 		}
 	}
-
-	sort.Strings(files)
 
 	return files
-}
-
-// vmsWildMatch reports whether s matches pattern, in which "*" matches
-// any characters (none among them) and "%" exactly one.
-func vmsWildMatch(pattern, s string) bool {
-	for pattern != "" {
-		switch pattern[0] {
-		case '*':
-			for i := len(s); i >= 0; i-- {
-				if vmsWildMatch(pattern[1:], s[i:]) {
-					return true
-				}
-			}
-
-			return false
-		case '%':
-			if s == "" {
-				return false
-			}
-		default:
-			if s == "" || s[0] != pattern[0] {
-				return false
-			}
-		}
-
-		pattern, s = pattern[1:], s[1:]
-	}
-
-	return s == ""
 }
 
 // deviceStream is one F$DEVICE stream's place: the selection it was
@@ -390,7 +357,9 @@ var fileItems = map[string]fileItem{
 	},
 	"PRO": func(_ *Interpreter, a rms.FileAttributes) dclValue { return dclString(a.ProtectionText()) },
 	"PVN": fileInt(func(a rms.FileAttributes) int { return a.Prolog }),
-	"RAT": func(_ *Interpreter, a rms.FileAttributes) dclValue { return dclString(recordAttributeName(a.RecordAttributes)) },
+	"RAT": func(_ *Interpreter, a rms.FileAttributes) dclValue {
+		return dclString(recordAttributeName(a.RecordAttributes))
+	},
 	"RCK": fileFlag(rms.FileAttributes.ReadCheck),
 	"RDT": fileTime(func(a rms.FileAttributes) uint64 { return a.Revised }),
 	"RFM": func(_ *Interpreter, a rms.FileAttributes) dclValue {

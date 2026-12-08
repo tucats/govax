@@ -239,3 +239,122 @@ func TestHostUpdateHold(t *testing.T) {
 		t.Error("a file a program reads: want free to read, not to hold")
 	}
 }
+
+// TestHostSaveSetSharing (subtask 8): BACKUP's read of a host save set is
+// one of its openers, reading and sharing reading as a volume save set's
+// is: a program writing it keeps BACKUP out (RMS$_FLK), and while BACKUP
+// reads, a writer is kept out and a reader isn't.
+func TestHostSaveSetSharing(t *testing.T) {
+	s := NewSession(NewMountTable())
+	path := hostClaimFile(t)
+	loc := FileLocation{Host: true, Name: path}
+	openers := s.Mounts.HostOpeners()
+
+	writer, err := openers.Claim(path, hfs.OpPut, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var fe *DCLFileError
+	if _, err := s.OpenSaveSet(loc); !errors.As(err, &fe) || fe.Status != rmsFileLocked {
+		t.Errorf("a save set a program writes: %v, want RMS$_FLK", err)
+	}
+
+	writer.Release()
+
+	set, err := s.OpenSaveSet(loc)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if set.Size != 8 {
+		t.Errorf("Size = %d, want 8", set.Size)
+	}
+
+	if _, err := openers.Claim(path, hfs.OpPut, hfs.OpGet|hfs.OpPut); hfs.Status(err) != hfs.StatusFLK {
+		t.Errorf("a writer while BACKUP reads: %v, want RMS$_FLK", err)
+	}
+
+	reader, err := openers.Claim(path, hfs.OpGet, hfs.OpGet)
+	if err != nil {
+		t.Errorf("a reader while BACKUP reads: %v", err)
+	} else {
+		reader.Release()
+	}
+
+	if err := set.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if openers.Count() != 0 {
+		t.Errorf("%d openers left after Close", openers.Count())
+	}
+}
+
+// TestCopyToHostReplaces (subtask 8): COPY's host output is written whole
+// through hfs and replaces the old file at once, so a program reading the
+// old one isn't in its way.
+func TestCopyToHostReplaces(t *testing.T) {
+	s, _ := newCopyTestSession(t)
+	path := hostClaimFile(t)
+
+	reader, err := s.Mounts.HostOpeners().Claim(path, hfs.OpGet, hfs.OpGet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Release()
+
+	if _, err := s.Copy("FOO.TXT", false, path, true, CopyOptions{}); err != nil {
+		t.Fatalf("COPY over a file a program reads: %v", err)
+	}
+
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if string(got) == "one\ntwo\n" {
+		t.Error("the copy didn't replace the old file")
+	}
+}
+
+// TestReadHostFileAndStat (subtask 8): ReadHostFile reads exactly the
+// path, with no fallback for a bare name, as ReadRawFile's host read
+// has; HostStat says what's there, a missing file the host's own error.
+func TestReadHostFileAndStat(t *testing.T) {
+	s := NewSession(NewMountTable())
+	s.HostFallback = func(string) ([]byte, error) { return []byte("fallback\n"), nil }
+
+	const bare = "NO-SUCH-HOST-FILE-156.TXT"
+
+	if _, err := s.ReadHostFile(bare); !os.IsNotExist(err) {
+		t.Errorf("ReadHostFile of a bare name not there: %v, want not found", err)
+	}
+
+	if data, _, err := s.ReadRawFile(FileLocation{Host: true, Name: bare}); err != nil || string(data) != "fallback\n" {
+		t.Errorf("ReadRawFile of it = %q, %v; want the fallback", data, err)
+	}
+
+	path := hostClaimFile(t)
+
+	if data, err := s.ReadHostFile(path); err != nil || string(data) != "one\ntwo\n" {
+		t.Errorf("ReadHostFile = %q, %v", data, err)
+	}
+
+	if a, err := s.HostStat(filepath.Dir(path)); err != nil || !a.Directory {
+		t.Errorf("HostStat of a directory = %+v, %v", a, err)
+	}
+
+	if a, err := s.HostStat(path); err != nil || a.Directory || a.Size != 8 {
+		t.Errorf("HostStat of a file = %+v, %v", a, err)
+	}
+
+	if _, err := s.HostStat(path + ".gone"); !os.IsNotExist(err) {
+		t.Errorf("HostStat of a missing file: %v, want not found", err)
+	}
+
+	var nilSession *Session
+	if _, err := nilSession.HostStat(path); err != nil {
+		t.Errorf("HostStat with no session: %v", err)
+	}
+}

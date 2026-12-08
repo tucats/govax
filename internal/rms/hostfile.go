@@ -41,6 +41,41 @@ func (s *Session) hostContext() *hfs.Context {
 	return c
 }
 
+// HostContext is the host file layer's context for a command's own use of
+// the host (a search, a look at a directory): the session's table of
+// openers, with no fallback, the gate already asked by Locate. A nil
+// session's is a context of its own, with a table no one else sees.
+func (s *Session) HostContext() *hfs.Context {
+	if s == nil {
+		return &hfs.Context{}
+	}
+
+	c := s.hostContext()
+	c.Fallback = nil
+
+	return c
+}
+
+// HostStat is the attributes of the host file or directory at path,
+// through the host file layer. A failure of the host's is the host's own
+// error, as RMS's callers have it (hostFailure).
+func (s *Session) HostStat(path string) (hfs.Attributes, error) {
+	a, err := s.HostContext().Stat(path)
+	if err != nil {
+		return a, hostFailure(path, err)
+	}
+
+	return a, nil
+}
+
+// ReadHostFile reads the host file at path whole, exactly that file, with
+// no fallback for a bare name: LINK's shareable images beside a host
+// library. The read is one of the file's openers, sharing reading, as
+// ReadRawFile's is. A nil session reads outside any table.
+func (s *Session) ReadHostFile(path string) ([]byte, error) {
+	return readHostWith(s.HostContext(), path, ShareReaders)
+}
+
 // readHostFile reads the host file path whole, or, when it doesn't exist
 // and path is a bare name, the file of that name HostFallback finds. A
 // directory is an error. The read is one of the file's openers while it
@@ -54,7 +89,7 @@ func (s *Session) readHostFile(path string, share ReaderSharing) ([]byte, error)
 
 // readHostWith is readHostFile in the host context ctx.
 func readHostWith(ctx *hfs.Context, path string, share ReaderSharing) ([]byte, error) {
-	if info, err := os.Stat(path); err == nil && info.IsDir() {
+	if a, err := ctx.Stat(path); err == nil && a.Directory {
 		return nil, fmt.Errorf("%s: is a directory, not a file", path)
 	}
 

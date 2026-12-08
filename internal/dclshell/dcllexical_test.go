@@ -3,11 +3,13 @@ package dclshell
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/lnm"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -314,3 +316,35 @@ func TestLexicalTable(t *testing.T) {
 
 // Tests of the lexical functions (dcllexical.go and the dcllex*.go files),
 // from the User's Manual's chapter 15 examples where it has them.
+
+// TestHostSearch: F$SEARCH's host files are HFS$SEARCH's (internal/hfs),
+// directories left out; nothing found is no files.
+func TestHostSearch(t *testing.T) {
+	t.Parallel()
+
+	c, _ := newTestInterpreter(t)
+	c.ContainerSession = rms.NewSession(rms.NewMountTable())
+
+	dir := t.TempDir() + string(filepath.Separator)
+	for _, name := range []string{"a.txt", "b.txt", "c.dat"} {
+		if err := os.WriteFile(dir+name, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := os.Mkdir(dir+"d.txt", 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := c.hostSearch(dir + "*.txt"); !slices.Equal(got, []string{dir + "a.txt", dir + "b.txt"}) {
+		t.Errorf("*.txt = %q", got)
+	}
+
+	if got := c.hostSearch(dir + "%.dat"); !slices.Equal(got, []string{dir + "c.dat"}) {
+		t.Errorf("%%.dat = %q", got)
+	}
+
+	if got := c.hostSearch(dir + "*.none"); got != nil {
+		t.Errorf("*.none = %q, want none", got)
+	}
+}

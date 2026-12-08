@@ -585,7 +585,7 @@ Question 1 and D.11 were settled during the survey.
    in `rms` and `corevms` (a host file a program has open to write
    refused to TYPE and COPY). (done 2026-12-08)
 8. (D.14) The commands' own data-file `os` calls on `hfs` or RMS; what
-   stays on `os`, and why, listed in this doc.
+   stays on `os`, and why, listed in this doc. (done 2026-12-08)
 9. Documents: USERS-GUIDE.md (HFSRTL for programmers, TYPE's host files,
    the gate), VAX-VMS-INTERNALS.md (how a program reaches the host; the
    Go RTLs), PLI-MANUAL.md's TYPE example, HELP (TYPE; a new HFS topic
@@ -938,9 +938,71 @@ table:
   nothing outside govax sees them), and Phase 155's and Phase 49's
   passages and PLAN.md's summary marked in place.
 
+### 2026-12-08 — subtask 8
+
+The commands' own host data files on RMS or `hfs`, and the rest of RMS's
+host content with them:
+
+- **The rule.** A host file's content (an open, a read, a write, a
+  create) goes through `hfs`, where the gate, the sharing table, and the
+  status mapping are. Outside RMS, no command touches a host data file
+  but through RMS or `hfs`: RMS's new `Session.HostContext` (the
+  session's table, no fallback), `HostStat` (`hfs.Stat`, a failure the
+  host's own error as RMS's callers have it), and `ReadHostFile` (a
+  whole read of exactly the path, sharing reading). Inside RMS, a look
+  at a name (a stat), making directories, and setting a date stay on
+  `os`: they touch no file's content, so no opener could object, and
+  `hfs` has no date to set.
+- **The commands.** TYPE's selection and its directory check
+  (`HostSelectFile` now takes `hfs.Attributes`), an output named as a
+  host directory (`filenames.go`), FORTRAN's /MODULE directory, LINK's
+  shareable images (through the locator's host step and beside a host
+  library: `ReadRawFile` and `ReadHostFile`, each a claim), and the
+  existence check for a host image (`sysimage.go`) use RMS's.
+  **F$SEARCH**'s host files are `hfs.Context.Search`'s, HFS$SEARCH's,
+  less directories: `?` now matches one character, a name beginning with
+  a dot only a pattern that does, and case is ignored where the host's
+  file system ignores it (macOS's, as usually set up), not on Linux,
+  where the old search ignored it always. A name with no wildcard is
+  itself if it's there, as spelled. **@'s /OUTPUT** on the host with no
+  process is DCL's OPEN/WRITE of it (`OpenDCLFile`), as with one, and
+  its last line gets a line feed. **EXE$OPEN**'s look for the file asks
+  its own context's `Stat`.
+- **RMS's other host content**, which subtask 7 left: COPY's host output
+  (written whole through `writeHostFile`, replacing the old file at
+  once; `/IGNORE`'s restart is a buffer reset), BACKUP's host save set
+  (made through `hfs`'s ModeWrite, whole at Finish, discarded by
+  Release; read sharing reading only, so a program writing it is RMS$_FLK
+  to BACKUP, as for a volume save set, and BACKUP keeps a writer out),
+  the restore of a file to the host (`hfs`'s New: an existing file is
+  still `OutputExistsError`), and BACKUP/COMPARE's read of a host file
+  (`ReadHostFile`). `hfs.File.ReadAt` is new, for the save set's reader.
+- **What stays on `os`, and why** (corevms's `hostAccessReasons` names
+  each with its reason):
+  - SPAWN/HOST's /INPUT and /OUTPUT (`spawnhost.go`): the host program
+    reads and writes them as its own standard input and output; govax
+    only opens them to hand over, and the program's I/O isn't govax's.
+  - RUN's host image and a host shareable image
+    (`machine/imagesource.go`, and `image.go`'s look for one): the
+    image activator's page source, which a mapped section keeps open as
+    long as it lives, past any command. A LINK over it replaces the file
+    (D.8), so no running image is written under it; a program's
+    EXE$OPEN or HFS$OPEN to update it is the case not covered.
+  - govax's own files: the grammars, the editor's program and scratch
+    copy, `vax.library`'s files (`syslib.go`), `--path` (respath), the
+    page file, the queue database, the authorization file, the SSH host
+    key, lock files, pseudo-terminals, containers and the system volume
+    (`defvolume.go`, `init_container.go`, `sysvolume.go`), and the ROM
+    and NVRAM files. They're configuration, not a program's business.
+  - RMS's name lookups: `FoldHostPath`, `WithDefaultType`, the image
+    locator's (`shareable.go`), and the stats and directory making named
+    above.
+- **Tests**: `hfs`'s `TestReadAt`; `rms`'s `TestHostSaveSetSharing`,
+  `TestCopyToHostReplaces`, and `TestReadHostFileAndStat`; `dclshell`'s
+  `TestHostSearch`. `TestNoUncheckedHostAccess` loses eight functions.
+
 ## Where things stand
 
-- Subtask 8, the commands' own data-file `os` calls on `hfs` or RMS, and
-  the list of what stays on `os`, next.
+- Subtask 9, the documents, next.
 - A dotted CLI name for a parameter's own qualifier (subtask 5's log),
   for a later native command with `/parameter=` qualifiers.

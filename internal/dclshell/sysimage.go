@@ -2,11 +2,11 @@ package dclshell
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/rms"
 )
 
 // runSystemImage is MCR image [text], and a foreign command (a symbol
@@ -98,7 +98,7 @@ func (c *Interpreter) imageThere(image string) bool {
 
 	s := env.Session
 	if s.HostPath(spec) {
-		return hostImageThere(spec)
+		return hostImageThere(s, spec)
 	}
 
 	if !s.SystemDirectoryDefined() {
@@ -113,14 +113,14 @@ func (c *Interpreter) imageThere(image string) bool {
 // hostImageThere reports whether the host file path is there, as it is
 // or, when it has no type, with .EXE (or .exe, for a host whose file
 // names have case) added.
-func hostImageThere(path string) bool {
+func hostImageThere(s *rms.Session, path string) bool {
 	candidates := []string{path}
 	if filepath.Ext(path) == "" {
 		candidates = append(candidates, path+".EXE", path+".exe")
 	}
 
 	for _, name := range candidates {
-		if info, err := os.Stat(name); err == nil && !info.IsDir() {
+		if a, err := s.HostStat(name); err == nil && !a.Directory {
 			return true
 		}
 	}

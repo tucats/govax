@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -1143,11 +1142,11 @@ type procedureOutput struct {
 	env   *corevms.Environment
 }
 
-// openProcedureOutput opens the /OUTPUT file name names: a host file,
-// written as the procedure writes, or a file on a mounted volume, made
-// at once (so the procedure's own DIRECTORY lists it, as VMS's does) as
-// OPEN/WRITE makes one, a VFC print file, and written a record per line
-// as the procedure writes. A name with no file type gets .LIS. The null
+// openProcedureOutput opens the /OUTPUT file name names, made at once (so
+// the procedure's own DIRECTORY lists it, as VMS's does) as OPEN/WRITE
+// makes one and written a record per line as the procedure writes: on a
+// mounted volume, a VFC print file; on the host, a text file through the
+// host file layer (internal/hfs), one of its openers, sharing reading. A name with no file type gets .LIS. The null
 // device, NL:, discards the output. With a process, the file is one of
 // its process-permanent files (openOutputEntry), which images reach
 // through SYS$OUTPUT too.
@@ -1170,15 +1169,6 @@ func (c *Interpreter) openProcedureOutput(name string) (*procedureOutput, error)
 	}
 
 	loc = loc.WithDefaultType("LIS")
-
-	if loc.Host && c.RTL == nil {
-		f, err := os.Create(loc.Name)
-		if err != nil {
-			return nil, dclcmd.FileFailure(err, name)
-		}
-
-		return &procedureOutput{Writer: f, close: f.Close}, nil
-	}
 
 	access := rms.DCLAccess{Write: true, ShareRead: true}
 

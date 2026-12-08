@@ -3,11 +3,12 @@ package rms
 import (
 	"errors"
 	"fmt"
-	"github.com/tucats/ods2/vmstime"
-	"os"
 	"strings"
 
+	"github.com/tucats/ods2/vmstime"
+
 	"github.com/tucats/govax/internal/backup"
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/ods2/diskimage"
@@ -470,11 +471,12 @@ type SaveSetOutput struct {
 	Name   string
 	Device string
 
-	host *os.File
-	file *volume.File
-	bm   *volume.Bitmap
-	ib   *volume.IndexBitmap
-	opts SaveSetOptions
+	host    *hfs.File    // a host save set's file, whole when it's closed
+	hostCtx *hfs.Context // the host file layer's context it was opened in
+	file    *volume.File
+	bm      *volume.Bitmap
+	ib      *volume.IndexBitmap
+	opts    SaveSetOptions
 
 	// hold is the creator's hold on a volume file (newfile.go), from
 	// CreateSaveSet to Finish or Release.
@@ -483,16 +485,20 @@ type SaveSetOutput struct {
 
 // CreateSaveSet makes the save set file loc names, empty, for Finish to
 // fill: on a volume a new version (or the version loc gives), on the host
-// a new file. It's made before the save reads anything, so a name that
-// can't be a file fails first, as VMS's OPENOUT does.
+// a file through the host file layer (hfs's ModeWrite), which replaces
+// any old one when Finish closes it. It's made before the save reads
+// anything, so a name that can't be a file fails first, as VMS's OPENOUT
+// does.
 func (s *Session) CreateSaveSet(loc FileLocation, opts SaveSetOptions) (*SaveSetOutput, error) {
 	if loc.Host {
-		f, err := os.Create(loc.Name)
+		ctx := s.HostContext()
+
+		f, err := ctx.Open(loc.Name, hfs.ModeWrite, hfs.Options{})
 		if err != nil {
-			return nil, fmt.Errorf("rms: creating %s: %w", loc.Name, err)
+			return nil, fmt.Errorf("rms: creating %s: %w", loc.Name, hostFailure(loc.Name, err))
 		}
 
-		return &SaveSetOutput{Name: loc.Name, host: f, opts: opts}, nil
+		return &SaveSetOutput{Name: loc.Name, host: f, hostCtx: ctx, opts: opts}, nil
 	}
 
 	specs, err := expandSpec(s.Logicals, loc.Name, s.Default)
@@ -565,6 +571,12 @@ func (s *Session) CreateSaveSet(loc FileLocation, opts SaveSetOptions) (*SaveSet
 // ends without it (a process deleted while the save gives the machine
 // up). It may be called after Finish, and does nothing then.
 func (o *SaveSetOutput) Release() {
+	if o.host != nil {
+		_ = o.host.Discard(o.hostCtx) // after Finish, a file already closed: nothing to do
+
+		return
+	}
+
 	releaseNewFile(o.hold, new(error))
 }
 
@@ -574,13 +586,14 @@ func (o *SaveSetOutput) Release() {
 // owner.
 func (o *SaveSetOutput) Finish(data []byte) error {
 	if o.host != nil {
-		_, err := o.host.Write(data)
-		if cErr := o.host.Close(); cErr != nil && err == nil {
-			err = cErr
+		if err := o.host.Write(data); err != nil {
+			_ = o.host.Discard(o.hostCtx)
+
+			return fmt.Errorf("rms: writing %s: %w", o.Name, hostFailure(o.Name, err))
 		}
 
-		if err != nil {
-			return fmt.Errorf("rms: writing %s: %w", o.Name, err)
+		if err := o.host.Close(); err != nil {
+			return fmt.Errorf("rms: writing %s: %w", o.Name, hostFailure(o.Name, err))
 		}
 
 		return nil

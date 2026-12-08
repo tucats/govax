@@ -3,7 +3,6 @@ package dclcmd
 import (
 	"errors"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -68,7 +67,7 @@ func placeOutput(s *rms.Session, name string, input rms.FileLocation, typ string
 	}
 
 	if loc.Host {
-		if info, err := os.Stat(loc.Name); err == nil && info.IsDir() {
+		if a, err := s.HostStat(loc.Name); err == nil && a.Directory {
 			loc.Name = filepath.Join(loc.Name, outputFileName(input, typ))
 
 			return loc, nil

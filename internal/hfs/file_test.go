@@ -3,6 +3,7 @@ package hfs
 import (
 	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -502,4 +503,30 @@ func TestReadAll(t *testing.T) {
 
 	_, err := appender.ReadAll()
 	wantStatus(t, "ReadAll of an append", err, StatusFAC)
+}
+
+// TestReadAt reads at an offset and leaves the position where it was:
+// fewer bytes only at the end, with io.EOF. An append can't read.
+func TestReadAt(t *testing.T) {
+	dir := t.TempDir()
+	path := write(t, dir, "at.txt", "abcdefgh")
+	c := &Context{}
+
+	f := open(t, c, path, ModeRead, Options{})
+	defer func() { _ = f.Close() }()
+
+	buf := make([]byte, 3)
+	if n, err := f.ReadAt(buf, 2); err != nil || n != 3 || string(buf) != "cde" || f.Position() != 0 {
+		t.Errorf("ReadAt(2) = %d %q, %v, position %d", n, buf[:n], err, f.Position())
+	}
+
+	if n, err := f.ReadAt(buf, 6); !errors.Is(err, io.EOF) || n != 2 || string(buf[:n]) != "gh" {
+		t.Errorf("ReadAt(6) = %d %q, %v; want 2 bytes and io.EOF", n, buf[:n], err)
+	}
+
+	appender := open(t, c, path, ModeAppend, Options{})
+	defer func() { _ = appender.Close() }()
+
+	_, err := appender.ReadAt(buf, 0)
+	wantStatus(t, "ReadAt of an append", err, StatusFAC)
 }

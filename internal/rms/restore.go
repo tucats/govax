@@ -4,12 +4,12 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/tucats/govax/internal/backup"
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/filespec"
@@ -140,7 +140,7 @@ var ErrNoContiguousSpace = fmt.Errorf("%w: no free run of blocks large enough fo
 // so a file that exists already is an *OutputExistsError.
 func (s *Session) RestoreFile(target FileLocation, file *backup.File, opts RestoreOptions) (RestoreResult, error) {
 	if target.Host {
-		return restoreToHost(target.Name, file)
+		return s.restoreToHost(target.Name, file)
 	}
 
 	return s.restoreToVolume(target.Name, file, opts)
@@ -637,8 +637,10 @@ func fileVersionLimit(limit uint16) uint16 {
 	return limit
 }
 
-// restoreToHost is RestoreFile for a host target, path.
-func restoreToHost(path string, file *backup.File) (RestoreResult, error) {
+// restoreToHost is RestoreFile for a host target, path: a new file,
+// through the host file layer (hfs's ModeWrite, New), whole when it's
+// closed.
+func (s *Session) restoreToHost(path string, file *backup.File) (RestoreResult, error) {
 	if file.Directory() {
 		made, err := makeHostDirectories(path)
 		if err != nil {
@@ -669,24 +671,25 @@ func restoreToHost(path string, file *backup.File) (RestoreResult, error) {
 		return RestoreResult{Directories: made}, fmt.Errorf("restore: %s: %w", path, err)
 	}
 
-	out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if errors.Is(err, fs.ErrExist) {
+	ctx := s.HostContext()
+
+	out, err := ctx.Open(path, hfs.ModeWrite, hfs.Options{New: true})
+	if hfs.Status(err) == hfs.StatusFEX {
 		return RestoreResult{Directories: made}, fmt.Errorf("restore: %w", &OutputExistsError{Spec: path})
 	}
 
 	if err != nil {
-		return RestoreResult{Directories: made}, fmt.Errorf("restore: %w", err)
+		return RestoreResult{Directories: made}, fmt.Errorf("restore: %w", hostFailure(path, err))
 	}
 
-	_, err = out.Write(content)
-	if closeErr := out.Close(); err == nil {
-		err = closeErr
+	if err := out.Write(content); err != nil {
+		_ = out.Discard(ctx)
+
+		return RestoreResult{Directories: made}, fmt.Errorf("restore: %w", hostFailure(path, err))
 	}
 
-	if err != nil {
-		_ = os.Remove(path)
-
-		return RestoreResult{Directories: made}, fmt.Errorf("restore: %w", err)
+	if err := out.Close(); err != nil {
+		return RestoreResult{Directories: made}, fmt.Errorf("restore: %w", hostFailure(path, err))
 	}
 
 	// The host file's time is the saved revision time, as COPY/TIME gives
