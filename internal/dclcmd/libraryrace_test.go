@@ -203,3 +203,58 @@ func (p *batonPair) finish(me int) {
 		p.turn[1-me] <- struct{}{}
 	}
 }
+
+// TestLibraryWaitsForProgram has B's LIBRARY find T.TLB held as a program's
+// LBR$OPEN to update holds it (rms.Session.HoldFile): without a yield point
+// it fails with OPENIN over RMS$_FLK; with one, it waits for the program to
+// let the library go, and changes it.
+func TestLibraryWaitsForProgram(t *testing.T) {
+	t.Parallel()
+
+	a, b, _, outB := libraryPair(t)
+
+	lib := rms.FileLocation{Name: "DUA0:[000000]T.TLB;1"}
+
+	held, err := a.ContainerSession.HoldFile(lib, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = b.Library(insertTwo)
+	if err == nil || !strings.Contains(err.Error(), "-RMS-E-FLK") {
+		t.Fatalf("got %v %s, want RMS$_FLK", err, outB)
+	}
+
+	yields := 0
+	b.Yield = func() bool {
+		yields++
+		if yields == 3 {
+			_ = held.Deaccess()
+		}
+
+		return true
+	}
+
+	if err := b.Library(insertTwo); err != nil {
+		t.Fatalf("B: %v %s", err, outB)
+	}
+
+	if yields < 3 {
+		t.Fatalf("B didn't wait (%d yields)", yields)
+	}
+
+	b.Yield = nil
+
+	if listing := libraryModules(t, b, outB); !strings.Contains(listing, "TWO") {
+		t.Errorf("TWO is missing:\n%s", listing)
+	}
+
+	// LIBRARY's hold went with its command: the program's hold may be
+	// taken again.
+	again, err := a.ContainerSession.HoldFile(lib, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_ = again.Deaccess()
+}

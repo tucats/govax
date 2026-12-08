@@ -210,14 +210,19 @@ func flush(env *corevms.Environment, argv []uint32) (uint32, error) {
 
 	if c.upd != nil && c.changed {
 		// The hold goes while the file is written, and is taken again.
-		hadHold := c.held != nil
+		hadHold, hadHostHold := c.held != nil, c.hostHeld != nil
 		c.release()
 
 		err := writeLibrary(env, c)
 
-		if hadHold {
+		switch {
+		case hadHold:
 			if f, herr := env.Session.HoldFile(c.file, true); herr == nil {
 				c.held, c.heldName = f, c.file.Name
+			}
+		case hadHostHold:
+			if h, herr := env.Session.HoldHostFile(c.file); herr == nil {
+				c.hostHeld, c.heldName = h, c.file.Name
 			}
 		}
 

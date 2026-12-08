@@ -124,6 +124,7 @@ type control struct {
 	// heldName its name; holdUntil is when an open waiting for another
 	// process's hold gives up.
 	held      *rms.ACPFile
+	hostHeld  *rms.UpdateHold // a host library's, held to update it
 	heldName  string
 	holdUntil uint64
 }

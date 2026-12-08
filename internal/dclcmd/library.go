@@ -164,10 +164,11 @@ type library struct {
 	// status once the library is written; 0 for none.
 	problem uint32
 
-	// hold is the command's hold on an existing library it changes, from
-	// its reading to its writing, so that no other process's LIBRARY
-	// changes it in between (holdLibrary); nil for none.
-	hold *rms.UpdateHold
+	// holds are the command's holds on the existing libraries it changes,
+	// each from its reading to its writing, so that no other process
+	// changes it in between (holdLibrary): one library, or with /DATA, the
+	// library and the new version /DATA writes.
+	holds []*rms.UpdateHold
 }
 
 // Library runs one LIBRARY command.
@@ -181,7 +182,7 @@ func (c *Context) Library(opts LibraryOptions) (err error) {
 
 	l := &library{c: c, opts: opts, now: vmsdef.Time(time.Now())}
 
-	defer func() { l.hold.Release() }()
+	defer l.releaseHolds("")
 
 	if err := l.run(); err != nil {
 		return err
@@ -513,7 +514,7 @@ func (l *library) open(loc rms.FileLocation) error {
 		err   error
 	)
 
-	if l.changing() && l.hold == nil {
+	if l.changing() {
 		if data, found, err = l.holdLibrary(loc); err != nil {
 			return err
 		}
@@ -555,10 +556,13 @@ const libraryWait = 5 * time.Second
 // change is lost (docs/planning/PHASE-155 - library updates.md). A library
 // another process holds is waited for, the machine given up meanwhile, for
 // up to libraryWait; then, or at once where the command can't give the
-// machine up, it is LIBRAR-F-OPENIN with RMS$_FLK. VMS's LIBRARIAN has the
-// library open, sharing it with no other writer, from reading it to
-// writing it, so a second LIBRARIAN's open of it fails at once (believed,
-// unconfirmed); govax's wait is its own.
+// machine up, it is LIBRAR-F-OPENIN with RMS$_FLK. The hold is the one an
+// LBR$OPEN to update takes (internal/lbrrtl's hold.go), so a program's
+// open library is waited for too, and the program's LBR$OPEN waits for
+// this command's hold. VMS 7.1's LBR$OPEN waited up to 120 seconds for
+// another process's hold (testdata/help90's LBR90X); LIBRARIAN's own wait
+// is unconfirmed, and govax's shorter one the author's choice: a waiting
+// command can't be interrupted.
 func (l *library) holdLibrary(loc rms.FileLocation) ([]byte, rms.FileLocation, error) {
 	s := l.c.ContainerSession
 	deadline := time.Now().Add(libraryWait)
@@ -570,16 +574,44 @@ func (l *library) holdLibrary(loc rms.FileLocation) ([]byte, rms.FileLocation, e
 
 		switch {
 		case err == nil:
-			l.hold = hold
+			l.holds = append(l.holds, hold)
 
 			return data, found, nil
 		case !errors.As(err, &locked):
 			return nil, found, FileFailure(err, loc.Name)
+		case l.holdsFile(locked.Name):
+			// The command's own hold (/DATA's library read again).
+			if data, found, err = s.ReadRawFile(loc); err != nil {
+				return nil, found, FileFailure(err, loc.Name)
+			}
+
+			return data, found, nil
 		case l.c.Yield == nil || time.Now().After(deadline):
 			return nil, found, libraryLocked(locked.Name)
 		}
 
 		l.c.yieldPoint()
+	}
+}
+
+// holdsFile reports whether the command holds the library named name.
+func (l *library) holdsFile(name string) bool {
+	for _, h := range l.holds {
+		if h.Holds(name) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// releaseHolds lets go the command's hold on the library named name, or
+// with "", every hold it has.
+func (l *library) releaseHolds(name string) {
+	for _, h := range l.holds {
+		if name == "" || h.Holds(name) {
+			h.Release()
+		}
 	}
 }
 
@@ -1172,6 +1204,11 @@ func (l *library) write() error {
 			return s.CreateRecordFileAllocated(loc, kind, records, l.blocks)
 		}
 	}
+
+	// The hold on the library is let go just before it's written, the
+	// file's ID changing (rms.UpdateHold); nothing between gives the
+	// machine up, so no other process runs in between.
+	l.releaseHolds(l.found.Name)
 
 	created, err := write(l.found, rms.ImageBlocks, blocks)
 	if err != nil {

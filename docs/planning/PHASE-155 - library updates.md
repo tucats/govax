@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** planned 2026-12-08; subtask 1 done 2026-12-08.
+**Status:** planned 2026-12-08; subtasks 1 and 2 done 2026-12-08.
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -43,8 +43,14 @@ and the library held ONE alone: B's insert was lost.
   process could find the library missing (a `LINK` gets RMS$_FNF), or
   read it half written.
 - **The LBR$ routines** (`internal/lbrrtl`). A program's LBR$OPEN for
-  update reads the library and LBR$CLOSE writes it back: the same race,
-  over a window as long as the program likes.
+  update reads the library and LBR$CLOSE writes it back, over a window
+  as long as the program likes. *(Corrected at subtask 2: Phase 90
+  already holds a library LBR$OPEN opens, `lbrrtl`'s `hold.go`, an ACP
+  access through `rms.Session.HoldFile`, held to VMS 7.1's LBRSHR by
+  `testdata/help90`'s LBR90X: to update, no one else may read or write
+  it; to read, no one may write it. A conflicting LBR$OPEN waits up to
+  120 seconds, VMS 7.1's, then RMS$_FLK. Two programs never raced. A
+  host library wasn't held, and LIBRARY took no part.)*
 
 ### S.4 What the machinery offers
 
@@ -58,36 +64,47 @@ and the library held ONE alone: B's insert was lost.
 
 ## Decisions
 
-1. **A hold for update, keyed by name** (`rms.Session.HoldForUpdate`,
-   `UpdateHold`). An updater reads the file and takes a hold on it in one
-   step (neither yields), and keeps it until it has written the file.
-   Another process's hold on it is refused with `*rms.LockedError`. The
-   hold names the file's physical specification without its version (a
-   host file, its absolute path), in capitals: it outlives a rewrite's new
-   file ID, covers `/DATA`'s new version, and is the same through two
-   logical names. Only updaters take holds; it is govax's stand-in for
-   LIBRARIAN's having the library open with no write sharing.
+1. **A hold for update** (`rms.Session.HoldForUpdate`, `UpdateHold`).
+   An updater reads the file and takes a hold on it in one step (neither
+   yields), and keeps it until just before it writes the file; another
+   process's conflicting hold is a `*rms.LockedError`. *(Revised at
+   subtask 2.)* A volume file's hold is the ACP access LBR$OPEN to update
+   takes (`HoldFile`), so LIBRARY, the LBR$ routines, and RMS opens all
+   arbitrate against one another. It is on the file's ID, which the
+   rewrite changes, so the holder lets it go just before the rewrite, as
+   LBR$CLOSE does; nothing between yields. It is on one version: LIBRARY
+   keeps a hold for each file it opens to change (`/DATA`'s library and
+   its new version). A host file has no access, so its hold is by name in
+   the shared `MountTable` (`HoldHostFile`): its absolute path, in
+   capitals. Subtask 1's first form, a name hold for volume files too,
+   took no part in LBR$OPEN's holds and was replaced.
 2. **A rewrite doesn't yield.** `RewriteRecordFile` suspends the
    session's yield point for its four steps, so a reader sees the file
    before or after, never between. Readers take no hold and never wait.
    Libraries are small; the cost is the machine held for one write.
 3. **A second LIBRARY waits, then fails** (the author's choice,
    2026-12-08, of three: wait briefly then FLK; FLK at once, as VMS is
-   believed to do; wait without limit). It gives the machine up and
+   believed to do; wait without limit). *(The choice was offered before
+   subtask 2 found that VMS 7.1's LBR$OPEN waited 120 seconds; LIBRARIAN
+   on VMS calls LBRSHR, so it likely waits as long. Raised again with the
+   author at subtask 2.)* It gives the machine up and
    tries again for up to five seconds (`libraryWait`), then fails with
    `%LIBRAR-F-OPENIN` over `-RMS-E-FLK`, the library named without its
    version, as OPENIN names one its process may not read. A command that
    can't give the machine up (no `Yield`) fails at once. The wait is
    bounded because a program may hold a library between LBR$OPEN and
    LBR$CLOSE for any time, and a waiting command is beyond Ctrl/Y.
-4. **LBR$OPEN fails at once.** A program's LBR$OPEN of a library another
-   process holds returns RMS$_FLK, as RMS's open would on VMS; the program
-   decides whether to retry.
+4. **LBR$OPEN keeps Phase 90's wait.** *(Revised at subtask 2; it was
+   "fails at once".)* A program's LBR$OPEN of a library a LIBRARY command
+   holds waits up to 120 seconds, as for another program's hold. One to
+   update a host library now holds it by name (`HoldHostFile`), and
+   LBR$FLUSH takes it again after writing, as it does a volume hold.
 
-Unconfirmed: that VMS's LIBRARIAN fails a second updater with
-OPENIN/FLK at once, and that a LINK reading a library LIBRARIAN is
-changing gets FLK on VMS where govax's reads the library as it was.
-Subtask 4 is a probe.
+Unconfirmed: how long VMS's LIBRARIAN waits for a held library, and its
+message when it gives up; and whether a LINK or a MACRO reading a library
+another process is changing waits on VMS (they open it with LBRSHR, so
+likely yes), where govax's reads the library as it was. Subtask 4 is a
+probe.
 
 ## Subtasks
 
@@ -95,9 +112,9 @@ Subtask 4 is a probe.
    (`internal/rms/updatehold.go`); `RewriteRecordFile` without yields;
    LIBRARY's `holdLibrary`, its wait, and its FLK failure; tests in
    `rms` and `dclcmd`; USERS-GUIDE.md's chapter 10. (done 2026-12-08)
-2. The LBR$ routines: LBR$OPEN for update holds the library, LBR$CLOSE
-   lets it go, and a held library is RMS$_FLK. A program that exits or is
-   deleted with a library open lets it go at its image's rundown.
+2. The LBR$ routines and LIBRARY on one hold: LIBRARY's volume hold
+   becomes LBR$OPEN's ACP access, and LBR$OPEN to update a host library
+   takes LIBRARY's host hold (decisions 1 and 4). (done 2026-12-08)
 3. Documents: VAX-VMS-INTERNALS.md if it describes a library's update or
    a command's yield points; DEVIATIONS.md's entry for decision 2's
    readers and decision 3's wait; PLAN.md's summary.
@@ -126,9 +143,37 @@ nothing changed, and B's LIBRARY works once A's is done.
 `TestHoldForUpdate` (any version, another file free, the hold outliving
 a rewrite), `TestHoldForUpdateHost`, and `TestRewriteDoesNotYield`.
 
+### 2026-12-08 — subtask 2
+
+Reading `lbrrtl` found Phase 90's hold (S.3, corrected): LBR$OPEN held
+a library with an ACP access, and waited up to 120 seconds for another's,
+both held to VMS 7.1. Subtask 1's name hold was a second mechanism
+neither side saw, so a program and a LIBRARY could still lose each
+other's change. `HoldForUpdate` now takes `HoldFile`'s update access for a
+volume file and `HoldHostFile`'s name hold for a host one; LIBRARY lets
+the hold on a library go just before it writes it (`releaseHolds`) and
+keeps a list, one per file it changes, with its own hold read through
+(`holdsFile`: `/DATA` given a version, reading the library again).
+`lbrrtl`'s `holdLibrary` holds a host library opened to update with
+`HoldHostFile`; `control.release` and LBR$FLUSH handle it.
+
+Tests: `TestHoldForUpdate` rewritten for the version hold (another version
+free, `HoldFile` to read or update refused, the hold let go for the
+rewrite); `TestLibraryWaitsForProgram` (a program's hold: FLK without a
+yield point, then a wait until the program lets go). The full suite
+passes. Not tested by code: LBR$OPEN of a host library a LIBRARY holds,
+and a LIBRARY against LBR90X's real 90-second hold in a console, where
+how far the emulated clock gets in LIBRARY's five host seconds depends
+on the clock; both for the author's hands-on checks.
+
 ## Where things stand
 
-- Subtasks 2–4.
+- Subtasks 3 and 4.
+- Decision 3's wait, five seconds, against VMS's LBRSHR's 120: raised
+  with the author.
+- The author's hands-on checks: two SSH users' LIBRARY of one library at
+  once (both changes kept); a program holding a library (LBR90X 12)
+  while a user's LIBRARY waits, then fails with OPENIN/FLK.
 - A new file still yields while it's written (`CreateRecordFile` and
   COPY, for every command), so a reader may find a new version half
   written: LIBRARY/CREATE's and `/DATA`'s new library, and every other

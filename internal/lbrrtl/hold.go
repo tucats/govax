@@ -29,6 +29,12 @@ import (
 //
 // A hold is let go before the routines write the file (LBR$CLOSE, and
 // LBR$FLUSH, which takes it again after), and at image rundown.
+//
+// LIBRARY takes the same hold on a library it changes (rms.UpdateHold), so
+// a program's open library and a LIBRARY command wait for each other. A
+// host library has no access to hold: one opened to update is held by
+// name (rms.Session.HoldHostFile), as LIBRARY holds one, and one opened to
+// read isn't held (docs/planning/PHASE-155 - library updates.md).
 
 // openRetry is how long LBR$OPEN waits for another process's hold to go.
 const openRetry = 120 * vmsdef.TicksPerSecond
@@ -37,30 +43,51 @@ const openRetry = 120 * vmsdef.TicksPerSecond
 const ssAccConflict = 0x00000800
 
 // holdLibrary holds the library c opens, at found: 0 and no error when
-// it's held (or can't be: a host file), RMS$_FLK when it can't be, and
+// it's held (or isn't to be: a host file opened to read), RMS$_FLK when it
+// can't be, and
 // corevms.ErrWait while it waits for another process's hold to go, after
 // which LBR$OPEN runs again from its start.
 func holdLibrary(env *corevms.Environment, c *control, n uint32, found rms.FileLocation) (uint32, error) {
-	if found.Host || env.Session == nil {
+	update := c.function == funcUpdate
+
+	if env.Session == nil || (found.Host && !update) {
 		c.holdUntil = 0
 
 		return 0, nil
 	}
 
 	st := stateOf(env)
-	update := c.function == funcUpdate
 
-	f, err := env.Session.HoldFile(found, update)
+	// take holds the library, reporting whether another hold conflicts.
+	take := func() (conflict bool) {
+		if found.Host {
+			h, err := env.Session.HoldHostFile(found)
+			if err != nil {
+				var locked *rms.LockedError
 
-	switch {
-	case err == nil:
-		c.held, c.heldName, c.holdUntil = f, found.Name, 0
+				return errors.As(err, &locked)
+			}
+
+			c.hostHeld = h
+
+			return false
+		}
+
+		f, err := env.Session.HoldFile(found, update)
+		if err != nil {
+			return errors.Is(err, rms.ErrACPAccessConflict)
+		}
+
+		c.held = f
+
+		return false
+	}
+
+	if !take() {
+		// Held, or for another failure not held, as before holds.
+		c.heldName, c.holdUntil = found.Name, 0
 
 		return 0, nil
-	case !errors.Is(err, rms.ErrACPAccessConflict):
-		c.holdUntil = 0
-
-		return 0, nil // not held, as before holds
 	}
 
 	if st.holds(found.Name) || (c.holdUntil != 0 && env.Clock() >= c.holdUntil) {
@@ -77,12 +104,11 @@ func holdLibrary(env *corevms.Environment, c *control, n uint32, found rms.FileL
 	// The wait's test takes the hold and lets it go again: LBR$OPEN, run
 	// again, reads the file before it holds it.
 	return 0, env.WaitFor(func() bool {
-		f, err := env.Session.HoldFile(found, update)
-		if err != nil {
+		if take() {
 			return false
 		}
 
-		_ = f.Deaccess()
+		c.release()
 
 		return true
 	}, c.holdUntil)
@@ -92,7 +118,7 @@ func holdLibrary(env *corevms.Environment, c *control, n uint32, found rms.FileL
 // name names.
 func (st *state) holds(name string) bool {
 	for _, o := range st.controls {
-		if o.held != nil && strings.EqualFold(o.heldName, name) {
+		if (o.held != nil || o.hostHeld != nil) && strings.EqualFold(o.heldName, name) {
 			return true
 		}
 	}
@@ -106,6 +132,9 @@ func (c *control) release() {
 		_ = c.held.Deaccess()
 		c.held = nil
 	}
+
+	c.hostHeld.Release()
+	c.hostHeld = nil
 }
 
 // Rundown lets every hold go at image rundown (corevms.ImageRundowner).

@@ -8016,9 +8016,10 @@ help file, which the VMS librarian also continues past. The VMS
 On a multiuser system, only one process at a time can change a library.
 While one user's `LIBRARY` is changing a library, another user's
 `LIBRARY` that changes the same library waits for the first to finish,
-then makes its change to the library as the first left it. If the first
-user's process doesn't finish within five seconds, the second command
-fails and leaves the library unchanged:
+then makes its change to the library as the first left it. The same is
+true of a program that has the library open with the librarian routines
+(`LBR$OPEN`). If the library isn't released within five seconds, the
+second command fails and leaves the library unchanged:
 
 ```text
 %LIBRAR-F-OPENIN, error opening DUA1:[SHR]MATHLIB.OLB; as input
@@ -10312,7 +10313,10 @@ block), `LBR$CLOSE`, `LBR$GET_HEADER`, `LBR$SET_INDEX`,
 Binary keys (a key length of 0) work as the manual describes, although
 they failed on VMS 7.1. A library is locked while it is open. A
 conflicting open request from another process waits for the library
-for up to two minutes, as on VMS. `LBR$DCX_MAP` and `LBR$INSERT_TIME`,
+for up to two minutes, as on VMS. A library that a `LIBRARY` command is
+changing is locked in the same way, and a library that a program has open
+is locked against `LIBRARY` (see [section 10](#10-the-librarian)).
+`LBR$DCX_MAP` and `LBR$INSERT_TIME`,
 which the manual doesn't describe, signal `GOVAX-E-NOTIMPL`.
 
 govax also provides part of the C run-time library (`DECC$`), for use

@@ -9,9 +9,9 @@ import (
 )
 
 // TestHoldForUpdate checks a hold on a volume file: another process's hold
-// of the file, any version of it, is refused until it's released; another
-// file isn't; and the hold outlives a rewrite, which gives the file a new
-// file ID.
+// of that version, and an LBR$ routine's (HoldFile, even to read), are
+// refused until it's released; another version or file isn't. The holder
+// lets it go to rewrite the file, and holds the new file afterwards.
 func TestHoldForUpdate(t *testing.T) {
 	t.Parallel()
 
@@ -27,38 +27,46 @@ func TestHoldForUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !bytes.Contains(data, []byte("version two")) || !hold.Holds(found) {
+	if !bytes.Contains(data, []byte("version two")) || !hold.Holds(found.Name) {
 		t.Fatalf("read %q from %s", data, found.Name)
 	}
 
-	for _, name := range []string{"DUP.TXT", "DUP.TXT;1", "[000000]dup.txt;2"} {
+	for _, name := range []string{"DUP.TXT", "[000000]dup.txt;2"} {
 		var locked *LockedError
-		if _, _, _, err := other.HoldForUpdate(FileLocation{Name: name}); !errors.As(err, &locked) {
-			t.Errorf("%s: got %v, want a LockedError", name, err)
+		if _, _, _, err := other.HoldForUpdate(FileLocation{Name: name}); !errors.As(err, &locked) || !hold.Holds(locked.Name) {
+			t.Errorf("%s: got %v, want a LockedError naming %s", name, err, found.Name)
 		}
 	}
 
-	foo, _, _, err := other.HoldForUpdate(FileLocation{Name: "FOO.TXT"})
-	if err != nil {
-		t.Fatalf("FOO.TXT: %v", err)
+	for _, update := range []bool{false, true} {
+		if _, err := other.HoldFile(found, update); !errors.Is(err, ErrACPAccessConflict) {
+			t.Errorf("HoldFile(update %v): got %v, want ErrACPAccessConflict", update, err)
+		}
 	}
 
-	foo.Release()
+	for _, name := range []string{"DUP.TXT;1", "FOO.TXT"} {
+		h, _, _, err := other.HoldForUpdate(FileLocation{Name: name})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		h.Release()
+	}
+
+	hold.Release()
+	hold.Release()
+
+	if hold.Holds(found.Name) {
+		t.Error("a released hold still holds")
+	}
 
 	if _, err := s.RewriteRecordFile(found, TextRecords, [][]byte{[]byte("version three")}); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, _, _, err := other.HoldForUpdate(FileLocation{Name: "DUP.TXT"}); err == nil {
-		t.Fatal("the hold didn't outlive the rewrite")
-	}
-
-	hold.Release()
-	hold.Release()
-
 	again, data, _, err := other.HoldForUpdate(FileLocation{Name: "DUP.TXT"})
 	if err != nil || !bytes.Contains(data, []byte("version three")) {
-		t.Fatalf("after the release: %v %q", err, data)
+		t.Fatalf("after the rewrite: %v %q", err, data)
 	}
 
 	again.Release()
