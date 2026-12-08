@@ -342,13 +342,28 @@ func resolvedNames(names []parsedName) []resolvedSpec {
 // component lengths, then the six pointers.
 var namNameFields = struct{ start, end uint32 }{namNODE, vmsConst("NAM$L_VER") + 4}
 
-// clearNAMOutputs clears what name processing writes to a NAM, as VMS
-// does before a $PARSE or $OPEN: ESL, RSL, FID, DID, DVI, WCC, FNB, and
-// the component lengths and pointers.
+// clearNAMOutputs clears what $PARSE writes to a NAM before it parses:
+// ESL, RSL, FID, DID, DVI, WCC, FNB, and the component lengths and
+// pointers.
 func (ctx *Context) clearNAMOutputs(nam uint32) error {
+	if err := ctx.clearNAMOpenOutputs(nam); err != nil {
+		return err
+	}
+
+	return ctx.storeLongword(nam+namWCC, 0)
+}
+
+// clearNAMOpenOutputs clears what $OPEN and $CREATE write to a NAM: the
+// same fields as clearNAMOutputs, but not NAM$L_WCC. The RMS Reference
+// Manual's tables of $OPEN's and $CREATE's NAM outputs (RMS-52, RMS-8)
+// don't list WCC: only $PARSE and $SEARCH write it. A program's usual
+// loop is $SEARCH, $OPEN through the same NAM, $CLOSE, $SEARCH again, and
+// the next $SEARCH needs the wildcard context the $OPEN left alone, or it
+// would find the same file again.
+func (ctx *Context) clearNAMOpenOutputs(nam uint32) error {
 	for _, f := range []struct{ off, size uint32 }{
 		{namESL, 1}, {namRSL, 1}, {namFID, 6}, {namDID, 6}, {namDVI, namDVISize},
-		{namWCC, 4}, {namFNB, 4}, {namNameFields.start, namNameFields.end - namNameFields.start},
+		{namFNB, 4}, {namNameFields.start, namNameFields.end - namNameFields.start},
 	} {
 		for i := range f.size {
 			if err := ctx.storeByte(nam+f.off+i, 0); err != nil {

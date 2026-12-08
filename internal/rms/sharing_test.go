@@ -1010,3 +1010,53 @@ func TestSearch_plainAfterDelete(t *testing.T) {
 
 	checkVolume(t, mounts)
 }
+
+// TestSearch_openKeepsWCC: the usual VMS loop, $SEARCH, $OPEN through
+// the same NAM (FAB$V_NAM), $CLOSE, $SEARCH again, finds each file once.
+// $OPEN doesn't write NAM$L_WCC (the RMS Reference Manual's Table RMS-52
+// doesn't list it among $OPEN's NAM outputs), so the next $SEARCH goes on
+// from where the last one stopped. A plain directory (WCC a position) and
+// a wildcard directory (WCC a search context) are both tried.
+func TestSearch_openKeepsWCC(t *testing.T) {
+	for _, spec := range []string{"DUA0:[000000]K*.DAT", "DUA0:[000000...]K*.DAT"} {
+		t.Run(spec, func(t *testing.T) {
+			p, mounts := newSharers(t, 1)
+			a := p[0]
+
+			writeFile(t, mounts, "K1.DAT", "one")
+			writeFile(t, mounts, "K2.DAT", "two")
+
+			a.startSearch(spec)
+
+			var got []string
+
+			for len(got) < 5 {
+				name, sts := a.search()
+				if sts == rmsNoMoreFiles {
+					break
+				}
+
+				if sts&1 == 0 {
+					t.Fatalf("$SEARCH: %#x after %q", sts, got)
+				}
+
+				got = append(got, name)
+
+				putByte(t, a.ctx, testFabAddr+fabFAC, facGet)
+				putLongwordAt(t, a.ctx, testFabAddr+fabFOP, fopNAM)
+
+				r0, err := SysOpen(a.ctx, []uint32{testFabAddr})
+				if err != nil || r0&1 == 0 {
+					t.Fatalf("$OPEN of %s: %#x, %v", name, r0, err)
+				}
+
+				a.close()
+			}
+
+			want := []string{"DUA0:[000000]K1.DAT;1", "DUA0:[000000]K2.DAT;1"}
+			if !slices.Equal(got, want) {
+				t.Errorf("searched %q, want %q", got, want)
+			}
+		})
+	}
+}

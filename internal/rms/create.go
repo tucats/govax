@@ -131,7 +131,7 @@ func SysCreate(ctx *Context, argv []uint32) (uint32, error) {
 	// written even when the create then fails (the oracle's CREATE cases
 	// 3, 8, and 9).
 	if nam != 0 {
-		if err := ctx.clearNAMOutputs(nam); err != nil {
+		if err := ctx.clearNAMOpenOutputs(nam); err != nil {
 			return 0, err
 		}
 	}

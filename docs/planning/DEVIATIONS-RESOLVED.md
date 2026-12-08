@@ -2861,3 +2861,19 @@ widened."
   builds its names from the same codes, by class (VMS numbers types within a class: RA92 and the terminal
   type VT52 are both 64), and the keyword is REMCSL_STORAGE. `TestDeviceKeywordsAreVMSCodes` holds every
   keyword to a VMS code.
+
+### [Phase 154, resolved] `$OPEN` and `$CREATE` cleared NAM$L_WCC
+
+- **Where**: `internal/rms`'s `$OPEN` (`open.go`, and `namfid.go`'s open by NAM) and `$CREATE`
+  (`create.go`), through `nam.go`'s `clearNAMOutputs`.
+- **What**: `$OPEN` and `$CREATE` cleared the NAM's outputs before writing them, NAM$L_WCC among
+  them. The RMS Reference Manual's tables of `$OPEN`'s and `$CREATE`'s NAM outputs (RMS–52, RMS–8)
+  don't list WCC; only `$PARSE` and `$SEARCH` write it. A program's usual loop, `$SEARCH`, `$OPEN`
+  with FAB$V_NAM through the same NAM, `$CLOSE`, `$SEARCH`, found the first file over and over,
+  since the next `$SEARCH` started again with no wildcard context. Found by Phase 154's survey
+  (a PL/I program walking a wildcard and opening each file); no probe had recorded WCC after a
+  `$OPEN`.
+- **Status**: resolved in Phase 154, subtask 3. `$OPEN` and `$CREATE` clear the outputs with
+  `clearNAMOpenOutputs`, which leaves WCC; `$PARSE` still clears it. `TestSearch_openKeepsWCC` runs
+  the loop over two files, in a plain directory (WCC a position) and a wildcard directory (WCC a
+  search context).

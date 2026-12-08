@@ -54,7 +54,7 @@ func (ctx *Context) openByNAM(fab, nam uint32, fac byte, chain []xabEntry, xabSt
 		return 0, true, err
 	}
 
-	if err := ctx.clearNAMOutputs(nam); err != nil {
+	if err := ctx.clearNAMOpenOutputs(nam); err != nil {
 		return 0, true, err
 	}
 

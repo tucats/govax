@@ -99,7 +99,7 @@ func SysOpen(ctx *Context, argv []uint32) (uint32, error) {
 
 	// The NAM's outputs start clear.
 	if nam != 0 {
-		if err := ctx.clearNAMOutputs(nam); err != nil {
+		if err := ctx.clearNAMOpenOutputs(nam); err != nil {
 			return 0, err
 		}
 	}

@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-07; the plan reviewed by the author the same
 day ("The review"): every recommendation taken. The survey (subtask 1)
 done 2026-12-07, and its questions answered the same day ("The survey's
-review"). Subtask 2 done 2026-12-07.
+review"). Subtasks 2 and 3 done 2026-12-07.
 
 The author's request (2026-12-07): rewrite TYPE as a native program in
 PL/I, `SYS$SYSTEM:TYPE.EXE`, which DCL runs when the user types TYPE at
@@ -477,7 +477,7 @@ DEVIATIONS.md when it is a fidelity bug. So the DUMMYARG question
    missing without one, and no system volume. Update Phase 142's
    Decision 10.
 3. **RMS: `$OPEN` keeps NAM$L_WCC** (D.11), with its test and
-   DEVIATIONS.md entry.
+   DEVIATIONS.md entry (done 2026-12-07).
 4. **The build** (D.2–D.4): `internal/dclshr`'s skeleton, the vector,
    `DCLSHR.INC`, a first routine, the build package, `go generate`,
    `TestCommittedImage`, and the `builtinimage` entry.
@@ -534,7 +534,7 @@ result.
 
 ## Where things stand
 
-Subtasks 1 and 2 done. Next: subtask 3, `$OPEN` keeping NAM$L_WCC.
+Subtasks 1–3 done. Next: subtask 4, the build of DCLSHR.
 
 ## Progress log
 
@@ -578,3 +578,15 @@ Subtasks 1 and 2 done. Next: subtask 3, `$OPEN` keeping NAM$L_WCC.
   - `go test` of `dcl`, `dclshell`, `cmd/govax`, `sysvol`, and the
     console suite passes. golangci-lint finds nothing new in the files
     changed.
+- **2026-12-07.** Subtask 3, `$OPEN` keeps NAM$L_WCC.
+  - The RMS manual's tables of NAM outputs for `$OPEN` (RMS–52) and
+    `$CREATE` (RMS–8) both leave WCC out, so both now keep it.
+    `nam.go`'s `clearNAMOpenOutputs` clears the same fields as
+    `clearNAMOutputs` but WCC, for `open.go`, `namfid.go`, and
+    `create.go`; `$PARSE` still clears WCC.
+  - `TestSearch_openKeepsWCC` runs search, open by NAM, close, search
+    over K1.DAT and K2.DAT, in `[000000]` (WCC a position) and
+    `[000000...]` (WCC a context). Before the fix the wildcard
+    directory returned K1 for ever.
+  - The entry is in DEVIATIONS-RESOLVED.md ("$OPEN and $CREATE cleared
+    NAM$L_WCC"), resolved as it was recorded.
