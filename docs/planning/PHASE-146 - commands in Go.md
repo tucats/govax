@@ -646,6 +646,7 @@ Found in subtask 3, for later:
   LIBRARY takes no claim on the library, so a second LIBRARY of the same
   library by another user in between would be lost. On VMS, LIBRARIAN has the
   library open throughout. The fix is a claim on the library for the command.
+  *(Resolved in Phase 155.)*
 - DCL yields use no quantum, so a session boosted by its terminal read keeps
   its boost through a long command's yields: two such sessions take turns
   ahead of a process of lower priority. Subtask 9's fairness test is the place

@@ -8013,6 +8013,22 @@ an error leaves it unchanged. The exception is an invalid key line in a
 help file, which the VMS librarian also continues past. The VMS
 `/COMPRESS` qualifier is not supported.
 
+On a multiuser system, only one process at a time can change a library.
+While one user's `LIBRARY` is changing a library, another user's
+`LIBRARY` that changes the same library waits for the first to finish,
+then makes its change to the library as the first left it. If the first
+user's process doesn't finish within five seconds, the second command
+fails and leaves the library unchanged:
+
+```text
+%LIBRAR-F-OPENIN, error opening DUA1:[SHR]MATHLIB.OLB; as input
+-RMS-E-FLK, file currently locked by another user
+```
+
+Commands that only read a library (`LIBRARY/LIST`, `/EXTRACT`, `LINK`,
+`MACRO`, `HELP`) never wait. They read the library either as it was
+before a change or as it is after it, never partly changed.
+
 ```text
 $ LIBRARY/CREATE/LOG MATHLIB ROUTINES
 %LIBRAR-S-INSERTED, module ROUTINES inserted in DUA1:[SHR]MATHLIB.OLB;1

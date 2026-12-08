@@ -610,10 +610,17 @@ const rewriteTempName, rewriteTempType = "GOVAX$REWRITE", "TMP"
 // version: its count of versions is the same afterwards as before. The
 // file keeps its version limit too. It gets a new file ID and creation
 // date, where an update in place would keep them.
+//
+// The four steps are one: the session's loops give the machine up at none
+// of them (yield.go), so another process never finds the file missing, or
+// half written, or reads the temporary file's version of it
+// (docs/planning/PHASE-155 - library updates.md).
 func (s *Session) RewriteRecordFile(loc FileLocation, kind RecordKind, records [][]byte) (FileLocation, error) {
 	if loc.Host {
 		return loc, writeHostRecords(loc.Name, kind, records)
 	}
+
+	defer s.Yielding(nil)()
 
 	failed := func(err error) (FileLocation, error) {
 		return FileLocation{}, fmt.Errorf("rms: rewriting %s: %w", loc.Name, err)

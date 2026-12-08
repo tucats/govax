@@ -71,6 +71,14 @@ import (
 // testdata/for83 shows them, and a help library's LIBRARIAN's messages, as
 // testdata/help90 shows them; the other types' are still govax's words.
 //
+// A command that changes an existing library holds it from reading it to
+// writing it (holdLibrary): a long command gives the machine up between
+// those (context.go's yield points), and another process's LIBRARY of the
+// same library, run meanwhile, would otherwise read the old library and
+// have its change lost when this one writes. The other waits for the hold
+// to go, or fails with RMS$_FLK (docs/planning/PHASE-155 - library
+// updates.md).
+//
 // A help file's bad key line (ILLKEYLVL, KEYNAMLNG) ends that file's reading,
 // but not the command, as on VMS 7.1: the modules before it are inserted, the
 // module it was in is left in the library's data as VMS leaves it
@@ -155,6 +163,11 @@ type library struct {
 	// problem is the worst of the messages report wrote, the command's
 	// status once the library is written; 0 for none.
 	problem uint32
+
+	// hold is the command's hold on an existing library it changes, from
+	// its reading to its writing, so that no other process's LIBRARY
+	// changes it in between (holdLibrary); nil for none.
+	hold *rms.UpdateHold
 }
 
 // Library runs one LIBRARY command.
@@ -167,6 +180,8 @@ func (c *Context) Library(opts LibraryOptions) (err error) {
 	defer func() { err = openFailure(err, "LIBRAR-F", true) }()
 
 	l := &library{c: c, opts: opts, now: vmsdef.Time(time.Now())}
+
+	defer func() { l.hold.Release() }()
 
 	if err := l.run(); err != nil {
 		return err
@@ -489,10 +504,20 @@ func (l *library) user() string {
 	return "SYSTEM"
 }
 
-// open reads an existing library.
+// open reads an existing library, and holds it if the command changes it
+// (holdLibrary).
 func (l *library) open(loc rms.FileLocation) error {
-	data, found, err := l.c.ContainerSession.ReadRawFile(loc)
-	if err != nil {
+	var (
+		data  []byte
+		found rms.FileLocation
+		err   error
+	)
+
+	if l.changing() && l.hold == nil {
+		if data, found, err = l.holdLibrary(loc); err != nil {
+			return err
+		}
+	} else if data, found, err = l.c.ContainerSession.ReadRawFile(loc); err != nil {
 		return FileFailure(err, loc.Name)
 	}
 
@@ -509,6 +534,70 @@ func (l *library) open(loc rms.FileLocation) error {
 	}
 
 	return nil
+}
+
+// changing reports whether the command changes an existing library: it
+// inserts, replaces, deletes, or lays the library out afresh (/DATA).
+func (l *library) changing() bool {
+	return len(l.opts.Inputs) > 0 || len(l.opts.Delete) > 0 || l.opts.Data != ""
+}
+
+// libraryWait is how long LIBRARY waits for another process to finish
+// changing the library it is to change, before it gives up with RMS$_FLK.
+// Two LIBRARY commands' changes take milliseconds; a program between its
+// LBR$OPEN and LBR$CLOSE may take any time, and a command waiting can't be
+// interrupted (a Ctrl/Y is acted on when it ends).
+const libraryWait = 5 * time.Second
+
+// holdLibrary reads the existing library at loc and holds it for update
+// (rms.Session.HoldForUpdate), so that what the command writes is the
+// library as it read it with its own changes, and no other process's
+// change is lost (docs/planning/PHASE-155 - library updates.md). A library
+// another process holds is waited for, the machine given up meanwhile, for
+// up to libraryWait; then, or at once where the command can't give the
+// machine up, it is LIBRAR-F-OPENIN with RMS$_FLK. VMS's LIBRARIAN has the
+// library open, sharing it with no other writer, from reading it to
+// writing it, so a second LIBRARIAN's open of it fails at once (believed,
+// unconfirmed); govax's wait is its own.
+func (l *library) holdLibrary(loc rms.FileLocation) ([]byte, rms.FileLocation, error) {
+	s := l.c.ContainerSession
+	deadline := time.Now().Add(libraryWait)
+
+	for {
+		hold, data, found, err := s.HoldForUpdate(loc)
+
+		var locked *rms.LockedError
+
+		switch {
+		case err == nil:
+			l.hold = hold
+
+			return data, found, nil
+		case !errors.As(err, &locked):
+			return nil, found, FileFailure(err, loc.Name)
+		case l.c.Yield == nil || time.Now().After(deadline):
+			return nil, found, libraryLocked(locked.Name)
+		}
+
+		l.c.yieldPoint()
+	}
+}
+
+// rmsFLK is RMS$_FLK, "file currently locked by another user".
+var rmsFLK = vmsdef.Symbols["RMS$_FLK"]
+
+// libraryLocked is LIBRARY's failure for a library another process is
+// changing: OPENIN over RMS$_FLK, the library named without its version
+// number as OPENIN names a library its process may not read (openFailure).
+func libraryLocked(name string) error {
+	if i := strings.LastIndexByte(name, ';'); i >= 0 {
+		name = name[:i+1]
+	}
+
+	return vmserrors.ConditionError{
+		Status: rmsFLK,
+		Text:   "LIBRAR-F-OPENIN, error opening " + name + " as input\n" + ConditionLine(rmsFLK),
+	}
 }
 
 func (l *library) delete(pattern string) error {

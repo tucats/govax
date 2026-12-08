@@ -1,0 +1,136 @@
+# Phase 155 — Library updates
+
+**Status:** planned 2026-12-08; subtask 1 done 2026-12-08.
+
+The author's request (2026-12-08): early in the multiuser work, govax
+noted that LIBRARY builds the library it changes in memory, so two users
+changing one library at once could collide and one change be lost
+([Phase 146](PHASE-146%20-%20commands%20in%20Go.md), Phase 151's
+follow-up list: "LIBRARY takes no claim on the library it rewrites, so
+another user's LIBRARY in between is lost"). Investigate, and if the risk
+is real, serialize updates to library files.
+
+## Goal
+
+Two processes changing one library never lose a change. A second
+updater waits its turn or fails cleanly, and a reader never sees a
+library partly rewritten.
+
+## Survey (2026-12-08)
+
+### S.1 How LIBRARY changes a library
+
+`dclcmd`'s `Library` reads the whole library (`rms.Session.ReadRawFile`),
+changes its copy in memory (`lbr.Edit`, `lbr.OpenUpdater`), reads each
+input file, and writes the library back at its own name and version
+(`rms.Session.RewriteRecordFile`). It runs as a long command (Phase 146),
+so it gives the machine up at yield points: in RMS's loops over records
+and blocks (reading each input file, writing the files) and in its own
+loops. Another process runs at each of them.
+
+### S.2 The race is real
+
+`internal/dclcmd/libraryrace_test.go` was first written to show it: user
+A's `LIBRARY/TEXT T.TLB ONE.TXT`, with user B's `LIBRARY/TEXT T.TLB
+TWO.TXT` run at A's first yield point. Both succeeded with no message,
+and the library held ONE alone: B's insert was lost.
+
+### S.3 Two more windows
+
+- **The rewrite.** `RewriteRecordFile` writes the new contents to
+  `GOVAX$REWRITE.TMP`, deletes the old version, writes the file again,
+  and deletes the temporary file. Its writes yield, so in between another
+  process could find the library missing (a `LINK` gets RMS$_FNF), or
+  read it half written.
+- **The LBR$ routines** (`internal/lbrrtl`). A program's LBR$OPEN for
+  update reads the library and LBR$CLOSE writes it back: the same race,
+  over a window as long as the program likes.
+
+### S.4 What the machinery offers
+
+- RMS's opener arbitration (`sharing.go`, `claimOpen`) is keyed by file
+  ID. A rewrite gives the file a new ID, and `deleteVersion` doesn't
+  consult openers, so a claim would have to be moved across the rewrite.
+- One `rms.MountTable` is shared by every process's session: system
+  state, run by one goroutine at a time, needing no locking.
+- A command that yields can't be interrupted while it waits: a Ctrl/Y
+  is acted on when the command ends (dclshell's `cmdyield.go`).
+
+## Decisions
+
+1. **A hold for update, keyed by name** (`rms.Session.HoldForUpdate`,
+   `UpdateHold`). An updater reads the file and takes a hold on it in one
+   step (neither yields), and keeps it until it has written the file.
+   Another process's hold on it is refused with `*rms.LockedError`. The
+   hold names the file's physical specification without its version (a
+   host file, its absolute path), in capitals: it outlives a rewrite's new
+   file ID, covers `/DATA`'s new version, and is the same through two
+   logical names. Only updaters take holds; it is govax's stand-in for
+   LIBRARIAN's having the library open with no write sharing.
+2. **A rewrite doesn't yield.** `RewriteRecordFile` suspends the
+   session's yield point for its four steps, so a reader sees the file
+   before or after, never between. Readers take no hold and never wait.
+   Libraries are small; the cost is the machine held for one write.
+3. **A second LIBRARY waits, then fails** (the author's choice,
+   2026-12-08, of three: wait briefly then FLK; FLK at once, as VMS is
+   believed to do; wait without limit). It gives the machine up and
+   tries again for up to five seconds (`libraryWait`), then fails with
+   `%LIBRAR-F-OPENIN` over `-RMS-E-FLK`, the library named without its
+   version, as OPENIN names one its process may not read. A command that
+   can't give the machine up (no `Yield`) fails at once. The wait is
+   bounded because a program may hold a library between LBR$OPEN and
+   LBR$CLOSE for any time, and a waiting command is beyond Ctrl/Y.
+4. **LBR$OPEN fails at once.** A program's LBR$OPEN of a library another
+   process holds returns RMS$_FLK, as RMS's open would on VMS; the program
+   decides whether to retry.
+
+Unconfirmed: that VMS's LIBRARIAN fails a second updater with
+OPENIN/FLK at once, and that a LINK reading a library LIBRARIAN is
+changing gets FLK on VMS where govax's reads the library as it was.
+Subtask 4 is a probe.
+
+## Subtasks
+
+1. The hold and LIBRARY: `rms.Session.HoldForUpdate`, `UpdateHold`
+   (`internal/rms/updatehold.go`); `RewriteRecordFile` without yields;
+   LIBRARY's `holdLibrary`, its wait, and its FLK failure; tests in
+   `rms` and `dclcmd`; USERS-GUIDE.md's chapter 10. (done 2026-12-08)
+2. The LBR$ routines: LBR$OPEN for update holds the library, LBR$CLOSE
+   lets it go, and a held library is RMS$_FLK. A program that exits or is
+   deleted with a library open lets it go at its image's rundown.
+3. Documents: VAX-VMS-INTERNALS.md if it describes a library's update or
+   a command's yield points; DEVIATIONS.md's entry for decision 2's
+   readers and decision 3's wait; PLAN.md's summary.
+4. A probe on the simh VAX (scripted, `ttprobe.py`): a LIBRARIAN of a
+   library while another job's LIBRARIAN of it runs (a batch job,
+   SUBMIT/USER=TESTER), and a LINK of a library being changed. Settles
+   decisions 3 and 2's unconfirmed rules.
+
+## Progress log
+
+### 2026-12-08 — survey and subtask 1
+
+The race reproduced (S.2). Decisions 1–3 made; the author chose
+decision 3's wait. `HoldForUpdate` added, with its hold table in
+`MountTable.updates`; `RewriteRecordFile` defers `s.Yielding(nil)()`.
+LIBRARY holds an existing library it changes (inserts, replaces, deletes,
+`/DATA`) from its `open` to the end of the command, released by a defer
+in `Library`, so a process deleted while it yields lets the hold go as
+its command unwinds. `/CREATE`, `/LIST`, and `/EXTRACT` take none.
+
+Tests: `TestLibraryConcurrentInsertWaits` runs two users' LIBRARY as two
+goroutines passing the machine at each yield point, as the scheduler
+does: B waits for A, and the library has both modules.
+`TestLibraryConcurrentInsertLocked` gives B no yield point: OPENIN/FLK,
+nothing changed, and B's LIBRARY works once A's is done.
+`TestHoldForUpdate` (any version, another file free, the hold outliving
+a rewrite), `TestHoldForUpdateHost`, and `TestRewriteDoesNotYield`.
+
+## Where things stand
+
+- Subtasks 2–4.
+- A new file still yields while it's written (`CreateRecordFile` and
+  COPY, for every command), so a reader may find a new version half
+  written: LIBRARY/CREATE's and `/DATA`'s new library, and every other
+  output file. On VMS the creator has the file open and a reader gets
+  RMS$_FLK. Not this phase's; noted for a later one.

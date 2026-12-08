@@ -507,7 +507,7 @@ entry listing those that need several logins.
 **Robustness and speed**
 
 - LIBRARY takes no claim on the library it rewrites, so another user's
-  LIBRARY in between is lost (146).
+  LIBRARY in between is lost (146). *(Resolved in Phase 155.)*
 - ods2 extends a file a block at a time, and reads a whole directory for
   each lookup (146).
 - A forced exit leaves volumes' bitmaps unwritten, and govax can't

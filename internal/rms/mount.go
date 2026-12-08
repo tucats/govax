@@ -96,6 +96,10 @@ type MountTable struct {
 	// not (ramdisk.go). It outlives each mount, as a RAM disk's contents
 	// do; nil until the first is defined.
 	ramDisks map[string]*ramDisk
+
+	// updates is the files processes hold for update, by updateKey
+	// (updatehold.go); nil until the first hold.
+	updates map[string]bool
 }
 
 // SetSystem records that the volume mounted on device is the system
