@@ -530,6 +530,31 @@ func TestDCLFile_sharing(t *testing.T) {
 	}
 }
 
+// TestDCLFile_lockedProcedure: @ of a new version that OPEN/WRITE has open
+// is refused, OPENIN naming the file expanded with no version, over
+// RMS$_FLK, which is $STATUS (VMS 7.1: testdata/shr155's C1; the same
+// process is another opener, as in TestDCLFile_sharing). RUN's refusal is
+// the shr155 oracle's, X1.
+func TestDCLFile_lockedProcedure(t *testing.T) {
+	t.Parallel()
+	out, _ := runFileProcedure(t, false, "",
+		`$ SET NOON`,
+		`$ OPEN/WRITE OUT C.COM`,
+		`$ WRITE OUT "$ SHOW TIME"`,
+		`$ @C`,
+		`$ SHOW SYMBOL $STATUS`,
+		`$ CLOSE OUT`,
+	)
+
+	want := "%DCL-E-OPENIN, error opening DUA0:[000000]C.COM; as input\n" +
+		"-RMS-E-FLK, file currently locked by another user\n" +
+		`  $STATUS == "%X1001828A"` + "\n"
+
+	if out != want {
+		t.Errorf("the procedure wrote:\n%s\nwant:\n%s", out, want)
+	}
+}
+
 // TestDCLFile_ownCommand: OPEN is one of DCL's own commands, so a data
 // line after it is read as a command, not skipped.
 func TestDCLFile_ownCommand(t *testing.T) {

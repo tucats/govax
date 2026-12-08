@@ -126,7 +126,19 @@ func openBlocks(ctx *Context) *ConvertOpenError {
 	stv, _ := ctx.loadLongword(fdlFABAddr + fabSTV)
 
 	if sts&1 == 0 {
-		return &ConvertOpenError{Name: fdlString(ctx, namESL, fdlESAAddr), Status: sts, STV: stv}
+		// A file found but locked is named as a search finds it, with its
+		// version, as VMS 7.1's DIFFERENCES named one (testdata/shr155's
+		// W1); one not found, as expanded. $OPEN itself leaves the
+		// resultant name empty on RMS$_FLK: VMS 7.1's FORRTL named such a
+		// file without its version (testdata/ftn86's DIALOG).
+		name := fdlString(ctx, namESL, fdlESAAddr)
+		if sts == rmsFileLocked && ctx.Session != nil {
+			if found, err := ctx.Session.Search(name); err == nil && len(found) == 1 {
+				name = found[0]
+			}
+		}
+
+		return &ConvertOpenError{Name: name, Status: sts, STV: stv}
 	}
 
 	return nil

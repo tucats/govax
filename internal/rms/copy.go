@@ -505,18 +505,17 @@ func (s *Session) CopyToNull(sourceText string, sourceHost bool, destText string
 			continue
 		}
 
-		src, err := s.openChecked(srcVol, m, security.Read, shown)
-		if denied, ok := IsDenied(err); ok && denied != nil {
-			return results, &InputOpenError{Spec: denied.Name, Status: rmsPrivilegeViolation}
-		}
+		if _, err := s.openChecked(srcVol, m, security.Read, shown); err != nil {
+			if denied, ok := IsDenied(err); ok && denied != nil {
+				return results, &InputOpenError{Spec: denied.Name, Status: rmsPrivilegeViolation}
+			}
 
-		if err != nil {
 			return results, fmt.Errorf("copy: %w", err)
 		}
 
-		records, err := readVolumeRecords(src, VariableRecords, s.blocks())
+		src, records, err := s.readCopyInput(srcSpec.Device, m, shown)
 		if err != nil {
-			return results, fmt.Errorf("copy: %w", err)
+			return results, err
 		}
 
 		r := CopyResult{
@@ -626,10 +625,19 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 	// VMS 7.1, A.4's answer 9).
 	who := s.creator(opts.explicit())
 
+	// Each input is held from its open until the next is opened, or the
+	// copy ends (inputHold).
+	var held *ACPFile
+
+	defer func() { releaseRead(held) }()
+
 	for i, m := range matches {
 		if strings.EqualFold(m.Type, "DIR") {
 			continue
 		}
+
+		releaseRead(held)
+		held = nil
 
 		// Between two files the machine may be given up (yield.go), after
 		// which the output directory is opened again.
@@ -667,14 +675,19 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 		}
 
 		// The input must give R: VMS 7.1's COPY said OPENIN over RMS$_PRV.
-		src, err := s.openChecked(srcVol, m, security.Read, srcFound[0].shownFile(m))
-		if denied, ok := IsDenied(err); ok && denied != nil {
-			return results, &InputOpenError{Spec: denied.Name, Status: rmsPrivilegeViolation}
-		}
+		if _, err := s.openChecked(srcVol, m, security.Read, srcFound[0].shownFile(m)); err != nil {
+			if denied, ok := IsDenied(err); ok && denied != nil {
+				return results, &InputOpenError{Spec: denied.Name, Status: rmsPrivilegeViolation}
+			}
 
-		if err != nil {
 			return results, fmt.Errorf("copy: %w", err)
 		}
+
+		if held, err = s.inputHold(srcSpec.Device, m, srcFound[0].shownFile(m)); err != nil {
+			return results, err
+		}
+
+		src := held.file
 
 		// VMS's COPY opens its input through RMS, which refuses an indexed file whose
 		// prolog it can't read (testdata/vms88's E85: RMS$_PLV).
@@ -953,18 +966,25 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 		}
 
 		// The input must give R, as for a copy to a volume.
-		src, err := s.openChecked(vol, m, security.Read, spec.String())
-		if denied, ok := IsDenied(err); ok && denied != nil {
-			denied.Name = fullSpecOf(spec, m)
+		if _, err := s.openChecked(vol, m, security.Read, spec.String()); err != nil {
+			if denied, ok := IsDenied(err); ok && denied != nil {
+				denied.Name = fullSpecOf(spec, m)
 
-			return results, &InputOpenError{Spec: denied.Name, Status: rmsPrivilegeViolation}
-		}
+				return results, &InputOpenError{Spec: denied.Name, Status: rmsPrivilegeViolation}
+			}
 
-		if err != nil {
 			return results, fmt.Errorf("copy: %w", err)
 		}
 
-		result, err := copyOneFileToHost(src, m.Type, outPath, sourceDisplay, opts, lineEnding)
+		held, err := s.inputHold(spec.Device, m, fullSpecOf(spec, m))
+		if err != nil {
+			return results, err
+		}
+
+		result, err := copyOneFileToHost(held.file, m.Type, outPath, sourceDisplay, opts, lineEnding)
+
+		releaseRead(held)
+
 		if err != nil {
 			return results, fmt.Errorf("copy: %w", err)
 		}
@@ -1644,6 +1664,45 @@ func ExplicitNullType(text string) bool {
 	text = strings.TrimSpace(text)
 
 	return strings.Count(text, ".") == 1 && strings.HasSuffix(text, ".")
+}
+
+// inputHold is COPY's hold on its input m, on device and named name, as
+// VMS's COPY opens one: a reader sharing it with readers alone
+// (readhold.go). One another opener keeps it from is an *InputOpenError
+// over RMS$_FLK, as VMS 7.1's COPY said it (testdata/shr155's W1 to W3,
+// U1: %COPY-E-OPENIN, with the version).
+func (s *Session) inputHold(device string, m filespec.Match, name string) (*ACPFile, error) {
+	held, err := s.holdToRead(device, m, shrGet, name)
+
+	var locked *LockedError
+	if errors.As(err, &locked) {
+		return nil, &InputOpenError{Spec: name, Status: rmsFileLocked}
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("copy: %w", err)
+	}
+
+	return held, nil
+}
+
+// readCopyInput reads the records of COPY's input m (to the null device),
+// on device and named name, under its hold (inputHold), returning the
+// file and its records.
+func (s *Session) readCopyInput(device string, m filespec.Match, name string) (*volume.File, [][]byte, error) {
+	held, err := s.inputHold(device, m, name)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	defer releaseRead(held)
+
+	records, err := readVolumeRecords(held.file, VariableRecords, s.blocks())
+	if err != nil {
+		return nil, nil, fmt.Errorf("copy: %w", err)
+	}
+
+	return held.file, records, nil
 }
 
 // InputOpenError is an input file COPY couldn't open: its name, and RMS's status.

@@ -276,7 +276,7 @@ func reclaimerRun(t *testing.T, on bool) {
 				valid, len(free))
 		}
 
-		got, _, err := c.ContainerSession.ReadRecordFile(pagesFile, rms.ImageBlocks)
+		got, err := peekRecords(c, pagesFile)
 		if err != nil {
 			t.Fatal(err)
 		}

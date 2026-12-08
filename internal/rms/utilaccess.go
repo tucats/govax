@@ -157,6 +157,24 @@ func (s *Session) openChecked(vol *volume.Volume, m filespec.Match, want securit
 	return f, nil
 }
 
+// LockedFileError is err, a file another opener kept the process from
+// (a *LockedError), as a *DCLFileError (RMS$_FLK) naming specText
+// expanded with no version ("DUA1:[A]B.COM;"), as VMS 7.1's @ named one
+// (testdata/shr155's C1); nil if err isn't one.
+func (s *Session) LockedFileError(err error, specText string) *DCLFileError {
+	var locked *LockedError
+	if !errors.As(err, &locked) {
+		return nil
+	}
+
+	name, expandErr := s.ExpandName(specText)
+	if expandErr != nil {
+		name = strings.ToUpper(specText)
+	}
+
+	return newDCLFileError(name, rmsFileLocked)
+}
+
 // DeniedFileError is a refusal err as a *DCLFileError (RMS$_PRV) for a
 // utility that reports its failures so, or nil if err isn't one. The name
 // is the file's, or with bare, or for a directory it may not search,

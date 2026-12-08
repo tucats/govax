@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/filespec"
+	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/volume"
 )
 
@@ -296,11 +297,14 @@ func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText st
 
 	creds := s.Identity()
 
-	var refused []string
+	var (
+		refused []string
+		locked  map[string]bool
+	)
 
 	defer func() {
 		if err == nil && len(refused) > 0 {
-			err = &NotDeletedError{Names: refused}
+			err = &NotDeletedError{Names: refused, Locked: locked}
 		}
 	}()
 
@@ -372,6 +376,14 @@ func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText st
 				continue
 			}
 
+			// A file a writer has open stays (writerHas).
+			if writerHas(vol, m.Fid) {
+				refused = append(refused, r.shownFile(m))
+				locked = lockedName(locked, r.shownFile(m))
+
+				continue
+			}
+
 			if delErr := volume.DeleteFile(dir, fullName, m.Version, bm, ib); delErr != nil {
 				return deleted, delErr
 			}
@@ -392,9 +404,45 @@ func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText st
 
 // NotDeletedError is the files a DELETE or PURGE passed over because the
 // process may not delete them (the files' full names, in the order met):
-// each is VMS's FILNOTDEL or FILNOTPUR over RMS$_PRV.
+// each is VMS's FILNOTDEL or FILNOTPUR over RMS$_PRV, or over RMS$_FLK for
+// one in Locked, which another process has open to write (writerHas).
 type NotDeletedError struct {
-	Names []string
+	Names  []string
+	Locked map[string]bool
+}
+
+// writerHas reports whether the file with ID fid on vol is open to an
+// opener that writes it, or keeps readers out: a creator writing it, DCL's
+// OPEN/WRITE, OPEN/READ/WRITE, an LBR$OPEN to update. VMS 7.1's DELETE
+// and PURGE refused such a file with RMS$_FLK and left it, shared or not,
+// and deleted one only read at once, its blocks going at the reader's
+// close (testdata/shr155's W1, W2, U1, and R1; ods2's delete-on-close
+// does the last). The test is an access that reads and keeps writers out,
+// as $ERASE's (erase.go): it can't join such an opener.
+func writerHas(vol *volume.Volume, fid ondisk.Fid) bool {
+	if !vol.Accessed(fid) {
+		return false
+	}
+
+	probe, err := vol.Access(fid, volume.AccessMode{NoWrite: true})
+	if err != nil {
+		return errors.Is(err, volume.ErrAccessConflict)
+	}
+
+	_ = probe.Deaccess()
+
+	return false
+}
+
+// lockedName is locked with name added, made if it's nil.
+func lockedName(locked map[string]bool, name string) map[string]bool {
+	if locked == nil {
+		locked = map[string]bool{}
+	}
+
+	locked[name] = true
+
+	return locked
 }
 
 func (e *NotDeletedError) Error() string {

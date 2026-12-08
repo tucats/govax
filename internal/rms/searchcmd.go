@@ -93,17 +93,20 @@ func (s *Session) ReadSelectedFiles(specText string, sel FileSelection, question
 // searchRecords reads the file m's records: each record's data, an
 // indexed file's records as TYPE shows them.
 func (s *Session) searchRecords(vol *volume.Volume, r resolvedSpec, m filespec.Match) (records [][]byte, ra ondisk.RecAttr, err error) {
-	claim := s.Mounts.claimOpen(r.Spec.Device, fileIDFrom(m.Fid), facGet, typeSharing)
-	if claim == nil {
-		return nil, ra, &LockedError{Name: fullSpec(r.Spec.Device, m)}
-	}
-
-	defer claim.release()
-
-	f, err := s.openChecked(vol, m, security.Read, r.shownFile(m))
+	// SEARCH is one of the file's openers while it reads, sharing it with
+	// readers and writers alike, as TYPE does (readhold.go).
+	hold, err := s.holdToRead(r.Spec.Device, m, typeSharing, r.shownFile(m))
 	if err != nil {
 		return nil, ra, err
 	}
+
+	defer releaseRead(hold)
+
+	if _, err := s.openChecked(vol, m, security.Read, r.shownFile(m)); err != nil {
+		return nil, ra, err
+	}
+
+	f := hold.file
 
 	ra = f.Header.RecordAttributes
 

@@ -574,8 +574,10 @@ func (l *library) holdLibrary(loc rms.FileLocation) ([]byte, rms.FileLocation, e
 			l.holds = append(l.holds, hold)
 			data = d
 		case errors.As(err, &locked) && l.holdsFile(locked.Name):
-			// The command's own hold (/DATA's library read again).
-			data, found, err = s.ReadRawFile(loc)
+			// The command's own hold (/DATA's library read again), which
+			// keeps every other reader out, this command's too: the file
+			// is read through it.
+			data, found, err = l.readHeld(locked.Name, loc)
 		}
 
 		return found, err
@@ -588,6 +590,24 @@ func (l *library) holdLibrary(loc rms.FileLocation) ([]byte, rms.FileLocation, e
 	}
 
 	return data, found, nil
+}
+
+// readHeld reads the library named name, which the command holds, through
+// its hold; a host library, which its hold doesn't keep readers from, as
+// anyone reads it (loc).
+func (l *library) readHeld(name string, loc rms.FileLocation) ([]byte, rms.FileLocation, error) {
+	for _, h := range l.holds {
+		if !h.Holds(name) {
+			continue
+		}
+
+		data, ok, err := h.Read()
+		if ok {
+			return data, rms.FileLocation{Name: name}, err
+		}
+	}
+
+	return l.c.ContainerSession.ReadRawFile(loc)
 }
 
 // holdsFile reports whether the command holds the library named name.
@@ -989,7 +1009,7 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 
 		records, found, err := s.ReadRecordFile(loc, rms.TextRecords)
 		if err != nil {
-			return nil, nil, found, FileFailure(err, loc.Name)
+			return nil, nil, found, libraryInputFailure(err, loc.Name)
 		}
 
 		if module == "" {
@@ -1013,7 +1033,7 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 
 		records, found, err := s.ReadRecordFile(loc, rms.TextRecords)
 		if err != nil {
-			return nil, nil, found, FileFailure(err, loc.Name)
+			return nil, nil, found, libraryInputFailure(err, loc.Name)
 		}
 
 		lines := make([]string, len(records))
@@ -1037,7 +1057,7 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 
 		records, found, err := s.ReadRecordFile(loc, rms.VariableRecords)
 		if err != nil {
-			return nil, nil, found, FileFailure(err, loc.Name)
+			return nil, nil, found, libraryInputFailure(err, loc.Name)
 		}
 
 		// A file that isn't an object file, a help file's "1 KEY" among them
@@ -1063,7 +1083,7 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 	case lbr.TypeShareable:
 		data, found, err := s.ReadRawFile(loc.WithDefaultType("EXE"))
 		if err != nil {
-			return nil, nil, found, FileFailure(err, loc.Name)
+			return nil, nil, found, libraryInputFailure(err, loc.Name)
 		}
 
 		e, err := l.b.ShareableModule(data)
@@ -1075,6 +1095,22 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 	}
 
 	return nil, nil, loc, l.failed(fmt.Errorf("LIBRARY can't insert modules in a %s library", l.b.Type), l.found.Name)
+}
+
+// libraryInputFailure is err, a failure to read the input file spec, as
+// LIBRARY reports it: FileFailure's, but for a file another opener kept it
+// from, which VMS 7.1's LIBRARIAN named with its version under a warning
+// (testdata/shr155's W1, U1):
+//
+//	%LIBRAR-W-OPENIN, error opening SYS$SYSDEVICE:[S155]UPD.TXT;1 as input
+//	-RMS-E-FLK, file currently locked by another user
+func libraryInputFailure(err error, spec string) error {
+	var locked *rms.LockedError
+	if errors.As(err, &locked) {
+		return lockedOpenIn(locked.Name, "LIBRAR-W")
+	}
+
+	return FileFailure(err, spec)
 }
 
 // badSequence is an object file whose first record isn't a module's header,
@@ -1136,7 +1172,7 @@ func (l *library) readHelp(loc rms.FileLocation) ([]*lbr.Entry, *lbr.Entry, rms.
 
 	records, found, err := l.c.ContainerSession.ReadRecordFile(loc, rms.TextRecords)
 	if err != nil {
-		return nil, nil, found, FileFailure(err, loc.Name)
+		return nil, nil, found, libraryInputFailure(err, loc.Name)
 	}
 
 	entries, bad := l.b.HelpModules(records)

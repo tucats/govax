@@ -84,7 +84,7 @@ func (c *Context) PurgeSelected(specText string, keep uint16, log bool, sel Sele
 	if errors.As(err, &notDeleted) {
 		c.showPurged(purged, log, selection.Confirm.Reports())
 
-		return notDeletedFailure("PURGE-W-FILNOTPUR", notDeleted.Names, purgeFilNotPur)
+		return notDeletedFailure("PURGE-W-FILNOTPUR", notDeleted, purgeFilNotPur)
 	}
 
 	if err != nil {
@@ -133,11 +133,13 @@ func (c *Context) PurgeSelected(specText string, keep uint16, log bool, sel Sele
 const purgeFacility = 148
 
 // purgeFilNotPur and purgeSearchFail are PURGE's FILNOTPUR and SEARCHFAIL
-// condition values, warnings (their facility VMS's, the statuses
-// themselves unconfirmed: no probe showed them), and purgeBadValue its
-// BADVALUE, fatal, as VMS 7.1's PURGE/KEEP=0 was.
+// condition values, warnings, and purgeBadValue its BADVALUE, fatal, as
+// VMS 7.1's PURGE/KEEP=0 was. FILNOTPUR is in DELETE's facility, 147, as
+// VMS 7.1's PURGE of a version another process had open left it
+// (%X10931230, testdata/shr155's U1); SEARCHFAIL's facility is
+// unconfirmed (no probe showed it).
 var (
-	purgeFilNotPur  = purgeFacility<<16 | vmsdef.LibrarySymbols["SHR$_FILNOTPUR"]
+	purgeFilNotPur  = (purgeFacility-1)<<16 | vmsdef.LibrarySymbols["SHR$_FILNOTPUR"]
 	purgeSearchFail = purgeFacility<<16 | vmsdef.LibrarySymbols["SHR$_SEARCHFAIL"]
 	purgeBadValue   = purgeFacility<<16 | vmsdef.LibrarySymbols["SHR$_BADVALUE"] | 4
 )

@@ -105,8 +105,18 @@ var hostRecordTypes = map[string]RecordKind{
 // with the location of the file actually read: for a volume, its full
 // specification with its version. A volume specification must name one
 // file; with no version, it's the highest.
+//
+// While it reads, it is one of the file's openers, sharing it with other
+// readers alone (readhold.go): a file another opener keeps readers out of,
+// or has open to write, is a *LockedError.
 func (s *Session) ReadRecordFile(loc FileLocation, kind RecordKind) ([][]byte, FileLocation, error) {
-	return s.readRecords(loc, kind, false)
+	return s.readRecords(loc, kind, false, ShareReaders)
+}
+
+// ReadRecordFileWith is ReadRecordFile with the reader's sharing given:
+// TYPE's, ShareAll, reads a file a writer that shares it has open.
+func (s *Session) ReadRecordFileWith(loc FileLocation, kind RecordKind, share ReaderSharing) ([][]byte, FileLocation, error) {
+	return s.readRecords(loc, kind, false, share)
 }
 
 // ReadProcedure is ReadRecordFile for DCL's @, of a command procedure,
@@ -115,11 +125,12 @@ func (s *Session) ReadRecordFile(loc FileLocation, kind RecordKind) ([][]byte, F
 // 4). Whether DCL runs the lines of one giving E alone is open (A.4's
 // "Open for a later round"); govax runs them.
 func (s *Session) ReadProcedure(loc FileLocation) ([][]byte, FileLocation, error) {
-	return s.readRecords(loc, TextRecords, true)
+	return s.readRecords(loc, TextRecords, true, ShareReaders)
 }
 
-// readRecords is ReadRecordFile, the file needing R, or with run R or E.
-func (s *Session) readRecords(loc FileLocation, kind RecordKind, run bool) ([][]byte, FileLocation, error) {
+// readRecords is ReadRecordFile, the file needing R, or with run R or E,
+// read with sharing share.
+func (s *Session) readRecords(loc FileLocation, kind RecordKind, run bool, share ReaderSharing) ([][]byte, FileLocation, error) {
 	if loc.Host {
 		records, err := s.readHostRecords(loc.Name, kind)
 
@@ -147,35 +158,54 @@ func (s *Session) readRecords(loc FileLocation, kind RecordKind, run bool) ([][]
 
 		m := matches[0]
 
-		f, err := s.openChecked(vol, m, security.Read, r.shownFile(m))
+		// The file must give R (or, for @, R or E); then the read is the
+		// reader's hold's (readhold.go).
+		_, err = s.openChecked(vol, m, security.Read, r.shownFile(m))
 		if _, denied := IsDenied(err); denied && run {
-			f, err = s.openChecked(vol, m, security.Execute, r.shownFile(m))
+			_, err = s.openChecked(vol, m, security.Execute, r.shownFile(m))
 		}
 
 		if err != nil {
 			return err
 		}
 
-		if records, err = readVolumeRecords(f, kind, s.blocks()); err != nil {
+		found = FileLocation{Name: r.shownFile(m)}
+
+		hold, err := s.holdToRead(r.Spec.Device, m, share.shr(), found.Name)
+		if err != nil {
 			return err
 		}
 
-		found = FileLocation{Name: r.shownFile(m)}
+		defer releaseRead(hold)
 
-		return nil
+		records, err = readVolumeRecords(hold.file, kind, s.blocks())
+
+		return err
 	})
 	if err != nil {
-		return nil, FileLocation{}, fmt.Errorf("rms: reading %s: %w", loc.Name, err)
+		return nil, lockedAt(err, found), fmt.Errorf("rms: reading %s: %w", loc.Name, err)
 	}
 
 	return records, found, nil
+}
+
+// lockedAt is found, the file a read found, when err is a *LockedError
+// (so that a caller may wait for the file, or name it); none otherwise.
+func lockedAt(err error, found FileLocation) FileLocation {
+	var locked *LockedError
+	if errors.As(err, &locked) {
+		return found
+	}
+
+	return FileLocation{}
 }
 
 // ReadRawFile reads the bytes of the file at loc, whatever its records: a
 // host file whole, or a volume file's blocks up to its end-of-file byte,
 // as COPY/BINARY copies it. LINK reads libraries and shareable images this
 // way. It returns the location of the file actually read, as
-// ReadRecordFile does.
+// ReadRecordFile does, and is an opener while it reads, as ReadRecordFile
+// is: a *LockedError comes with the location of the file found.
 func (s *Session) ReadRawFile(loc FileLocation) ([]byte, FileLocation, error) {
 	return s.readRaw(loc, nil)
 }
@@ -215,31 +245,34 @@ func (s *Session) readRaw(loc FileLocation, allowed func(*volume.Volume, filespe
 			return &AmbiguousError{Spec: loc.Name, Count: len(matches)}
 		}
 
-		// An image needs R or E (allowed), anything else R.
-		var f *volume.File
-
+		// An image needs R or E (allowed), anything else R; then the read
+		// is the reader's hold's (readhold.go).
 		if allowed != nil {
-			if f, err = vol.OpenFID(matches[0].Fid); err != nil {
+			f, err := vol.OpenFID(matches[0].Fid)
+			if err != nil {
 				return err
 			}
 
 			if err := allowed(vol, matches[0], &f.Header); err != nil {
 				return err
 			}
-		} else if f, err = s.openChecked(vol, matches[0], security.Read, r.shownFile(matches[0])); err != nil {
-			return err
-		}
-
-		if err := copyRawTo(&buf, f); err != nil {
+		} else if _, err := s.openChecked(vol, matches[0], security.Read, r.shownFile(matches[0])); err != nil {
 			return err
 		}
 
 		found = FileLocation{Name: r.shownFile(matches[0]), Physical: r.name.physicalFile(matches[0].Dirs, matches[0].ShortName(';'))}
 
-		return nil
+		hold, err := s.holdToRead(r.Spec.Device, matches[0], shrGet, found.Name)
+		if err != nil {
+			return err
+		}
+
+		defer releaseRead(hold)
+
+		return copyRawTo(&buf, hold.file)
 	})
 	if err != nil {
-		return nil, FileLocation{}, fmt.Errorf("rms: reading %s: %w", loc.Name, err)
+		return nil, lockedAt(err, found), fmt.Errorf("rms: reading %s: %w", loc.Name, err)
 	}
 
 	return buf.Bytes(), found, nil
@@ -374,11 +407,6 @@ func (s *Session) SourceAttributesOf(loc FileLocation) (SourceAttributes, error)
 	}
 
 	return attrs, nil
-}
-
-// fullSpec is a matched file's complete specification.
-func fullSpec(device string, m filespec.Match) string {
-	return filespec.Spec{Device: device, Dirs: m.Dirs, Name: m.Name, Type: m.Type, Version: fmt.Sprint(m.Version)}.String()
 }
 
 // readHostRecords reads a host file (hostfile.go) in kind's layout.

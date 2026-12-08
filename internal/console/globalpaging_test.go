@@ -199,7 +199,7 @@ func (r *gblPagingRun) rewrite(t *testing.T, first uint32, i int, want uint32) {
 func (r *gblPagingRun) fileBlocks(t *testing.T) []uint32 {
 	t.Helper()
 
-	got, _, err := r.c.ContainerSession.ReadRecordFile(r.pagesFile, rms.ImageBlocks)
+	got, err := peekRecords(r.c, r.pagesFile)
 	if err != nil {
 		t.Fatal(err)
 	}

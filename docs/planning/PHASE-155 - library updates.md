@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtask 7 (the survey of new files and whole-file readers) done 2026-12-08; subtask 8 (the second probe, `testdata/shr155`, run on the simh VAX) done 2026-12-08; subtask 9 (the creator's hold on a new file) done 2026-12-08; 10 and 11 to come.
+**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtask 7 (the survey of new files and whole-file readers) done 2026-12-08; subtask 8 (the second probe, `testdata/shr155`, run on the simh VAX) done 2026-12-08; subtask 9 (the creator's hold on a new file) done 2026-12-08; subtask 10 (whole-file readers as openers) done 2026-12-08; 11 to come.
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -367,7 +367,7 @@ probed, and still don't wait: DEVIATIONS.md.)*
     to write without sharing reading is a `*rms.LockedError`; each
     command reports it with its own message (FileFailure's RMS$_FLK),
     at once, as subtask 8's log says. Libraries keep subtask 6's wait.
-    Tests in `rms` and `dclcmd`.
+    Tests in `rms` and `dclcmd`. (done 2026-12-08)
 11. The oracle from subtask 8's log (`internal/multitest`), and the
     documents: USERS-GUIDE.md, VAX-VMS-INTERNALS.md 7.11's yield rules,
     DEVIATIONS.md's Phase 155 entry ("A new file is still written in
@@ -622,6 +622,90 @@ panics, as a deleted process's command unwinds: the half-written file
 is let go). Without the hold the first two fail at every yield point.
 The full suite passes.
 
+### 2026-12-08 — subtask 10
+
+`rms/readhold.go`: a whole-file reader's hold, `holdToRead`, an opener
+claim (FAC=GET) and an `ACPAccessWith` access with the reader's sharing,
+an `ACPFile` whose `Deaccess` lets both go; a conflict is a
+`*LockedError` naming the file found (`shownFile`, the concealed name
+kept), and `ReadRawFile` and `ReadRecordFile` return the location found
+with it. The sharing is `ReaderSharing`: `ShareReaders` (SHR=GET) for
+`readRaw` and `readRecords` (every `ReadRawFile`, `ReadRecordFile`,
+`ReadProcedure`, `ReadImageFile` caller), `ShareAll` for TYPE's and
+SEARCH's openers, which took a claim alone before and now an access too
+(so an LBR$OPEN's hold, an access with no claim, keeps them out), and
+for `ReadRecordFileWith`. Each reads through the hold's File and lets it
+go when done, a reader that yields mid-file holding it throughout. Taking
+part:
+
+- **COPY's input** (`inputHold`, `readCopyInput`): held from its open to
+  the next input's or the copy's end; refused, an `*InputOpenError` over
+  RMS$_FLK, `COPY-E-OPENIN` with $STATUS %X1067109A.
+- **APPEND's output**: an `OpenDCLFile` failure was taken as "not
+  there" (subtask 8's RMS$_FNF); RMS$_FLK is now `APPEND-E-OPENOUT` over
+  it.
+- **SEARCH**: a locked file is `SEARCH-W-OPENIN` over RMS$_FLK and counts
+  as searched, so the command ends NOMATCHES, as VMS 7.1's did; it was
+  `searchFailure`'s RMS$_FNF and NOFILE.
+- **DIFFERENCES** opens through RMS already. A file found but refused
+  (RMS$_FLK) is now named as a search finds it, with its version, as VMS
+  7.1's DIFF named it (`openBlocks`, `Session.Search`). `$OPEN` itself
+  leaves the resultant name empty on RMS$_FLK: a first try that filled
+  it broke `TestFTN86Oracle`, where VMS 7.1's FORRTL named a locked file
+  without its version (testdata/ftn86's DIALOG), so DIFF finds its
+  version another way, likely a `$SEARCH` (unconfirmed).
+- **MACRO, LINK, FORTRAN, PLI, ANALYZE, CREATE** (`openFailure`):
+  `FileFailure` makes a `*LockedError` a `*LockedFailure`, and
+  `openFailure` shows it as the utility's OPENIN over RMS$_FLK, named
+  with its version, `$STATUS` the facility's OPENIN at the prefix's
+  severity (`utilityStatus`: MACRO, LINK, COPY, DIFF, APPEND, LIBRAR,
+  TYPE, from the log); FORT, PLIG, ANALYZE, and CREATE, which the probe
+  didn't run, leave RMS$_FLK (unconfirmed).
+- **LIBRARY's input**: `LIBRAR-W-OPENIN`, with the version
+  (`libraryInputFailure`). Its own hold, which now keeps its own read
+  out too (decision 10), is read through (`UpdateHold.Read`,
+  `library.readHeld`: `/DATA` reading its library again). The log's
+  revision date moved on by a refused insert (Z99) isn't followed.
+- **LBR$OPEN** reads the library before it holds it: a locked read now
+  goes to `holdLibrary`'s wait or RMS$_FLK, where it was RMS$_FNF
+  (`foundOr` keeps the file found).
+- **`@`**: `Session.LockedFileError`, OPENIN naming the file expanded
+  with no version, $STATUS RMS$_FLK.
+- **RUN**: `activationFailure` shows IMGNAME (`imageFileSpec`) over
+  RMS$_FLK for a `*LockedError` (paging off) or `ErrACPAccessConflict`
+  (`AccessImage`, paging on); $STATUS RMS$_FLK.
+- **DELETE and PURGE** (decision 11): `writerHas`, an access that reads
+  and keeps writers out, as `$ERASE`'s test: a file it can't join stays,
+  in the `NotDeletedError`'s new `Locked`, and `notDeletedFailure` shows
+  RMS$_FLK under it. A file only read is deleted, its blocks going at the
+  reader's close (ods2). A reader that shares nothing (NoRead, no
+  write) is refused too (unconfirmed). PURGE's FILNOTPUR is now in
+  DELETE's facility, 147, %X10931230 as the log showed.
+- TYPE's and SEARCH's refusals name the file by `shownFile` (the
+  concealed SYS$SYSDEVICE: the log showed) where they named the physical
+  device; `fullSpec`, no longer used, is gone.
+
+Console tests that looked at a file a program still had open to write
+(`TestAbandonedImage_*`, the working set and global section paging
+tests' PAGES.DAT) read it with `peekRecords` (`console/peek_test.go`),
+straight from ods2, as a check from outside the machine.
+
+Tests: `rms/readhold_test.go` (`TestReadersAndHolders`, five holders by
+each reader's sharing; `TestReaderHoldsWhileReading`;
+`TestCopyInputLocked`; `TestDeleteHeldFile`; `TestUpdateHoldRead`),
+`dclcmd/sharelock_test.go` (each utility's message and `$STATUS`:
+MACRO, LINK, COPY, LIBRARY's input, DIFFERENCES, APPEND, SEARCH, DELETE,
+PURGE), and `console`'s `TestDCLFile_lockedProcedure`. A draft of
+subtask 11's replay of `s155.script` matched VMS's log in every refusal
+but RUN's IMGNAME device (`DUA1:` for the VAX's `SIMVAX$DUA0:`); what
+else differs is subtask 11's to mask or record (block counts of a file
+open to write, a shared writer's records unflushed, OPCOM's
+interleaving, SHOW PROCESS/SUBPROCESSES).
+
+The full suite passes (`cmd/govax`'s `TestConsoleTerminalKeys` timed out
+waiting for a prompt in one full run, the known load flake, and passed
+on its own).
+
 ## Where things stand
 
 - The author's hands-on checks: two SSH users' LIBRARY of one library at
@@ -633,7 +717,5 @@ The full suite passes.
 - DEVIATIONS.md's Phase 155 entry: the retry's pace; MACRO and HELP
   readers; LINK's related name for a concealed device; SHOW
   PROCESS/SUBPROCESSES; an aborted subprocess's final status.
-- Subtasks 10 and 11 (S.5): a new file is held by its creator while
-  written (subtask 9), but DCL's whole-file readers take no part in
-  RMS's sharing yet, so they may still read a new version half written.
-  The author asked for them in this phase (2026-12-08).
+- Subtask 11: the oracle from `testdata/shr155`'s log (a draft replay
+  was run at subtask 10), and the documents.

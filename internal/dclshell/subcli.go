@@ -1310,6 +1310,9 @@ var rmsFNF = vmsdef.Symbols["RMS$_FNF"]
 // rmsPRV is RMS$_PRV: an image the process may not run.
 var rmsPRV = vmsdef.Symbols["RMS$_PRV"]
 
+// rmsFLK is RMS$_FLK, "file currently locked by another user".
+var rmsFLK = vmsdef.Symbols["RMS$_FLK"]
+
 // fixupFailed reports whether an activation failed fixing up an image
 // that loaded (vmserrors.CLI_FIXUP), rather than loading it.
 func fixupFailed(err error) bool {
@@ -1443,6 +1446,18 @@ func (c *Interpreter) activationFailure(env *corevms.Environment, image string, 
 		say("-%s", strings.TrimPrefix(env.StatusText(rmsPRV), "%"))
 
 		return rmsPRV | stsInhibitMsg
+	}
+
+	// An image another process has open to write (a LINK still writing
+	// it): DCL names its file, with its physical device and no version,
+	// and RMS's FLK, which is the command's status (VMS 7.1:
+	// testdata/shr155's X1).
+	var locked *rms.LockedError
+	if errors.As(err, &locked) || errors.Is(err, rms.ErrACPAccessConflict) {
+		say("-CLI-E-IMGNAME, image file %s", c.imageFileSpec(env, image))
+		say("-%s", strings.TrimPrefix(env.StatusText(rmsFLK), "%"))
+
+		return rmsFLK | stsInhibitMsg
 	}
 
 	status := corevms.StartupStatus(err)

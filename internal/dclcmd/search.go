@@ -2,6 +2,7 @@ package dclcmd
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -151,6 +152,17 @@ func (c *Context) Search(o SearchOptions) error {
 		})
 
 		if err == nil || rms.IsLeftOut(err) {
+			continue
+		}
+
+		// A file another process has open to write, which keeps SEARCH
+		// out: OPENIN over RMS$_FLK, and the file counts as searched, with
+		// no match (VMS 7.1: testdata/shr155's W1, NOMATCHES after it).
+		var locked *rms.LockedError
+		if errors.As(err, &locked) {
+			searched++
+			c.Printf("%%SEARCH-W-OPENIN, error opening %s as input\n%s\n", locked.Name, ConditionLine(rmsFLK))
+
 			continue
 		}
 

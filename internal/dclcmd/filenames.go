@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -148,6 +149,14 @@ func FileFailure(err error, spec string) error {
 		return lnmErr
 	}
 
+	// A file another opener keeps the process from is a *LockedFailure,
+	// which the utility turns into its own OPENIN, as a refusal by
+	// protection.
+	var locked *rms.LockedError
+	if errors.As(err, &locked) {
+		return &LockedFailure{Name: locked.Name, err: err}
+	}
+
 	if denied, ok := rms.IsDenied(err); ok {
 		f := &DeniedFailure{Name: strings.ToUpper(spec), err: err}
 		if denied != nil {
@@ -237,6 +246,68 @@ func (e *DeniedFailure) Error() string {
 
 func (e *DeniedFailure) Unwrap() error { return e.err }
 
+// LockedFailure is a file another opener had in a way that kept the
+// utility from reading it (RMS$_FLK; docs/planning/PHASE-155 - library
+// updates.md, decision 9): Name is its whole name, with its version. A
+// utility reports it with its own facility's OPENIN (openFailure); one
+// that doesn't shows RMS$_FLK.
+type LockedFailure struct {
+	Name string
+	err  error
+}
+
+func (e *LockedFailure) Error() string {
+	return strings.TrimPrefix(ConditionLine(rmsFLK), "-")
+}
+
+func (e *LockedFailure) Unwrap() error { return e.err }
+
+// utilityFacilities is the facility number of each utility whose OPENIN
+// over RMS$_FLK VMS 7.1 showed a $STATUS for (testdata/shr155), by its
+// message prefix's facility.
+var utilityFacilities = map[string]uint32{
+	"MACRO": 3, "LINK": 100, "COPY": 103, "DIFF": 108, "APPEND": 113, "LIBRAR": 134, "TYPE": 149,
+}
+
+// utilityStatus is the condition value of a utility's shared message msg
+// (SHR$_OPENIN, say) under prefix ("MACRO-E"): the message in the
+// utility's facility at the prefix's severity, the inhibit bit set as VMS
+// 7.1's utilities left $STATUS after showing it (%X1003109A for
+// MACRO-E-OPENIN). ok is false for a facility not in utilityFacilities.
+func utilityStatus(prefix string, msg uint32) (uint32, bool) {
+	facility, severity, _ := strings.Cut(prefix, "-")
+
+	number, ok := utilityFacilities[facility]
+	if !ok {
+		return 0, false
+	}
+
+	level := map[string]uint32{"W": 0, "S": 1, "E": 2, "I": 3, "F": 4}[severity]
+
+	return stsInhibitMsg | number<<16 | msg&^7 | level, true
+}
+
+// lockedOpenIn is a utility's OPENIN for a file another opener kept it
+// from, as VMS 7.1's said it (testdata/shr155):
+//
+//	%MACRO-E-OPENIN, error opening SYS$SYSDEVICE:[S155]S155M.MAR;2 as input
+//	-RMS-E-FLK, file currently locked by another user
+//
+// prefix is the utility's ("MACRO-E"); $STATUS is its OPENIN
+// (utilityStatus), or RMS$_FLK for a utility the probe didn't show
+// (unconfirmed).
+func lockedOpenIn(name, prefix string) error {
+	status, ok := utilityStatus(prefix, vmsdef.LibrarySymbols["SHR$_OPENIN"])
+	if !ok {
+		status = rmsFLK
+	}
+
+	return vmserrors.ConditionError{
+		Status: status,
+		Text:   prefix + "-OPENIN, error opening " + name + " as input\n" + ConditionLine(rmsFLK),
+	}
+}
+
 // openFailure is err as the utility whose message prefix is prefix
 // ("MACRO-E", "LINK-F") reports a file its process's protection refused,
 // as VMS 7.1's did (the probe's A.4, "Statuses and messages"):
@@ -247,7 +318,15 @@ func (e *DeniedFailure) Unwrap() error { return e.err }
 // OPENOUT and "as output" for a file it was making. With bare, an input's
 // name is shown without its version number, as LIBRARY's was
 // ("ULIBNONE.OLB;"). Any other err is returned as it is.
+//
+// A file another opener kept it from (a *LockedFailure) is OPENIN over
+// RMS$_FLK, named with its version (lockedOpenIn).
 func openFailure(err error, prefix string, bare bool) error {
+	var locked *LockedFailure
+	if errors.As(err, &locked) {
+		return lockedOpenIn(locked.Name, prefix)
+	}
+
 	var denied *DeniedFailure
 	if !errors.As(err, &denied) {
 		return err

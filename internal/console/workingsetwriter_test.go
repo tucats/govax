@@ -180,7 +180,7 @@ func TestModifiedPageWriter(t *testing.T) {
 	fileHolds := func(label string) map[int]bool {
 		t.Helper()
 
-		got, _, err := c.ContainerSession.ReadRecordFile(pagesFile, rms.ImageBlocks)
+		got, err := peekRecords(c, pagesFile)
 		if err != nil {
 			t.Fatalf("%s: %v", label, err)
 		}

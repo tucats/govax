@@ -182,7 +182,7 @@ func (c *Context) deleteFailure(specText string, err error) error {
 	//	-RMS-E-PRV, insufficient privilege or file protection violation
 	var notDeleted *rms.NotDeletedError
 	if errors.As(err, &notDeleted) {
-		return notDeletedFailure("DELETE-W-FILNOTDEL", notDeleted.Names, deleteFilNotDel)
+		return notDeletedFailure("DELETE-W-FILNOTDEL", notDeleted, deleteFilNotDel)
 	}
 
 	// A directory it may not search: SEARCHFAIL, as for one that isn't
@@ -221,19 +221,27 @@ var deleteFilNotDel = deleteSearchFail&^0xFFFF | vmsdef.LibrarySymbols["SHR$_FIL
 // subtask 11, from the author's VMS session).
 var deleteDelVer = deleteSearchFail&^0xFFFF | vmsdef.LibrarySymbols["SHR$_DELVER"]&^7 | 2
 
-// notDeletedFailure is one message for each file in names a DELETE or
-// PURGE passed over, what being "DELETE-W-FILNOTDEL" or
-// "PURGE-W-FILNOTPUR", each over RMS$_PRV; status is the command's.
-func notDeletedFailure(what string, names []string, status uint32) error {
-	lines := make([]string, 0, 2*len(names))
+// notDeletedFailure is one message for each file a DELETE or PURGE passed
+// over (notDeleted's Names), what being "DELETE-W-FILNOTDEL" or
+// "PURGE-W-FILNOTPUR", each over RMS$_PRV, or RMS$_FLK for one another
+// process has open to write; status is the command's.
+func notDeletedFailure(what string, notDeleted *rms.NotDeletedError, status uint32) error {
+	lines := make([]string, 0, 2*len(notDeleted.Names))
 
-	for i, name := range names {
+	for i, name := range notDeleted.Names {
 		line := what + ", error deleting " + name
 		if i > 0 {
 			line = "%" + line
 		}
 
-		lines = append(lines, line, ConditionLine(rmsPRV))
+		// One another process has open to write is over RMS$_FLK, as VMS
+		// 7.1 said it (testdata/shr155's W1, W2, U1).
+		reason := rmsPRV
+		if notDeleted.Locked[name] {
+			reason = rmsFLK
+		}
+
+		lines = append(lines, line, ConditionLine(reason))
 	}
 
 	return vmserrors.ConditionError{Status: status | stsInhibitMsg, Text: strings.Join(lines, "\n")}

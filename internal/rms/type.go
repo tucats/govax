@@ -184,20 +184,20 @@ func emptyPartsExact(matches []filespec.Match, spec filespec.Spec) []filespec.Ma
 
 // typeMatch writes the file m's records to buf as TYPE shows them.
 func (s *Session) typeMatch(buf *bytes.Buffer, vol *volume.Volume, r resolvedSpec, m filespec.Match) error {
-	// TYPE is one of the file's RMS openers while it reads
-	// (sharing.go): a file another opener keeps readers out of is
-	// RMS$_FLK.
-	claim := s.Mounts.claimOpen(r.Spec.Device, fileIDFrom(m.Fid), facGet, typeSharing)
-	if claim == nil {
-		return &LockedError{Name: fullSpec(r.Spec.Device, m)}
-	}
-
-	defer claim.release()
-
-	f, err := s.openChecked(vol, m, security.Read, r.shownFile(m))
+	// TYPE is one of the file's openers while it reads (readhold.go): a
+	// file another opener keeps readers out of is RMS$_FLK.
+	hold, err := s.holdToRead(r.Spec.Device, m, typeSharing, r.shownFile(m))
 	if err != nil {
 		return err
 	}
+
+	defer releaseRead(hold)
+
+	if _, err := s.openChecked(vol, m, security.Read, r.shownFile(m)); err != nil {
+		return err
+	}
+
+	f := hold.file
 
 	if isIndexed(f) {
 		return writeIndexedRecords(buf, f)

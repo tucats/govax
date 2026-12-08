@@ -72,7 +72,7 @@ func runImage(t *testing.T, d *console.Dispatcher, exe string) {
 func wantRecords(t *testing.T, c *console.Console, want int, when string) {
 	t.Helper()
 
-	lines, _, err := c.ContainerSession.ReadRecordFile(rms.FileLocation{Name: leftOpenFile}, rms.TextRecords)
+	lines, err := peekRecords(c, rms.FileLocation{Name: leftOpenFile})
 	if err != nil {
 		t.Fatalf("%s: reading the file: %v", when, err)
 	}

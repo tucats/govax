@@ -333,6 +333,23 @@ func open(env *corevms.Environment, argv []uint32) (uint32, error) {
 		return r, err
 	}
 
+	// A library another opener keeps this reader from (another process's
+	// hold to update, a writer's open) is the hold's to wait for or
+	// refuse with RMS$_FLK (hold.go), as a library found and then held.
+	var locked *rms.LockedError
+	if errors.As(readErr, &locked) {
+		if r, err := holdLibrary(env, c, n, found); r != 0 || err != nil {
+			return r, err
+		}
+
+		// Held after all, which can't be: a hold is refused whenever
+		// the read was. Refused, as if it weren't.
+		c.release()
+		delete(st.controls, n)
+
+		return rmsFLK, nil
+	}
+
 	if readErr != nil {
 		delete(st.controls, n)
 
@@ -554,10 +571,20 @@ func readLibraryFile(s *rms.Session, spec, dns string) ([]byte, rms.FileLocation
 
 	data, found, err := s.ReadRawFile(loc)
 	if err != nil {
-		return nil, loc, err
+		return nil, foundOr(found, loc), err
 	}
 
 	return data, found, nil
+}
+
+// foundOr is found, the file a failed read found (one another opener
+// kept it from, rms.ReadRawFile), or loc when it found none.
+func foundOr(found, loc rms.FileLocation) rms.FileLocation {
+	if found.Name != "" {
+		return found
+	}
+
+	return loc
 }
 
 // readFound reads the file a NAM block named, found before.
@@ -568,7 +595,7 @@ func readFound(s *rms.Session, loc rms.FileLocation) ([]byte, rms.FileLocation, 
 
 	data, found, err := s.ReadRawFile(loc)
 	if err != nil {
-		return nil, loc, err
+		return nil, foundOr(found, loc), err
 	}
 
 	return data, found, nil

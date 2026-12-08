@@ -1067,6 +1067,12 @@ func (c *Interpreter) openProcedure(file string, host bool) (*procedureSource, e
 			return nil, procedureNotFound(denied)
 		}
 
+		// One another process has open to write is OPENIN over RMS$_FLK,
+		// the name expanded, as VMS 7.1 said it (testdata/shr155's C1).
+		if locked := c.ContainerSession.LockedFileError(err, loc.Name); locked != nil {
+			return nil, procedureNotFound(locked)
+		}
+
 		return nil, dclcmd.FileFailure(err, file)
 	}
 

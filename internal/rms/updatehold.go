@@ -1,6 +1,7 @@
 package rms
 
 import (
+	"bytes"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -118,6 +119,24 @@ func (s *Session) HoldFree(loc FileLocation) bool {
 	return true
 }
 
+// Read reads the file the hold holds, through it, for its holder: a
+// reader's open of it would be refused by the hold itself, which lets no
+// one else read it (decision 10: the same process is another opener).
+// ok is false for a host file's hold, which keeps no reader out, so its
+// holder reads the file as anyone does.
+func (h *UpdateHold) Read() (data []byte, ok bool, err error) {
+	if h == nil || h.acp == nil {
+		return nil, false, nil
+	}
+
+	var buf bytes.Buffer
+	if err := copyRawTo(&buf, h.acp.file); err != nil {
+		return nil, true, err
+	}
+
+	return buf.Bytes(), true, nil
+}
+
 // Release lets the hold go. Releasing a nil hold, or one released before,
 // does nothing.
 func (h *UpdateHold) Release() {
@@ -156,15 +175,16 @@ func hostUpdateKey(path string) string {
 // process holds it to update or has it open to write: then it is a
 // *LockedError, naming the file found, and nothing is returned. It is a
 // reader's open of a library as LBR$OPEN to read makes one, which shares
-// the file with other readers and no writer. A host file is refused while
-// a process holds it (HoldHostFile).
+// the file with other readers and no writer: ReadRawFile's own
+// (readhold.go). A host file is refused while a process holds it
+// (HoldHostFile).
 func (s *Session) ReadShared(loc FileLocation) ([]byte, FileLocation, error) {
 	data, found, err := s.ReadRawFile(loc)
 	if err != nil {
 		return nil, found, err
 	}
 
-	if !s.ReadFree(found) {
+	if found.Host && !s.ReadFree(found) {
 		return nil, found, &LockedError{Name: found.Name}
 	}
 

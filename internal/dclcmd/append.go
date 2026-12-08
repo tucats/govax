@@ -78,6 +78,15 @@ func (c *Context) Append(o AppendOptions) error {
 		}
 
 		f, err := c.ContainerSession.OpenDCLFile(loc, rms.DCLAccess{Append: true})
+
+		// One another process has open, which an opener to write can't
+		// share, is OPENOUT over RMS$_FLK (testdata/shr155's W1 to W3,
+		// R1); any other failure is taken as no file there.
+		var openErr *rms.DCLFileError
+		if errors.As(err, &openErr) && openErr.Status == rmsFLK {
+			return false, appendOpenOut(outName, rmsFLK)
+		}
+
 		if err != nil {
 			return false, nil
 		}
@@ -115,7 +124,7 @@ func (c *Context) Append(o AppendOptions) error {
 
 				if !there {
 					if !o.NewVersion {
-						return appendOpenOut(outName)
+						return appendOpenOut(outName, vmsdef.Symbols["RMS$_FNF"])
 					}
 
 					// /NEW_VERSION makes the output from the first file,
@@ -177,7 +186,7 @@ func (c *Context) Append(o AppendOptions) error {
 func (c *Context) appendCreate(o AppendOptions, f rms.SearchedFile, outName *string, open func() (bool, error)) error {
 	results, err := c.ContainerSession.Copy(f.Name, false, o.Output, false, rms.CopyOptions{})
 	if err != nil || len(results) == 0 {
-		return appendOpenOut(*outName)
+		return appendOpenOut(*outName, vmsdef.Symbols["RMS$_FNF"])
 	}
 
 	r := results[0]
@@ -199,13 +208,13 @@ func (c *Context) appendCreate(o AppendOptions, f rms.SearchedFile, outName *str
 // appendOutputError marks an error of the output's, which ends APPEND.
 type appendOutputError struct{ vmserrors.ConditionError }
 
-// appendOpenOut is APPEND's OPENOUT for an output that isn't there, over
-// RMS$_FNF, as VMS 7.1 said it (C.8, A01).
-func appendOpenOut(name string) error {
-	fnf := vmsdef.Symbols["RMS$_FNF"]
-
+// appendOpenOut is APPEND's OPENOUT for an output it couldn't open, over
+// RMS's reason sts: RMS$_FNF for one that isn't there, as VMS 7.1 said it
+// (C.8, A01), RMS$_FLK for one another process has open
+// (testdata/shr155), the name expanded with no version either way.
+func appendOpenOut(name string, sts uint32) error {
 	return appendOutputError{vmserrors.ConditionError{
-		Status: appendOpenOutStatus, Text: fmt.Sprintf("APPEND-E-OPENOUT, error opening %s as output\n%s", name, ConditionLine(fnf)),
+		Status: appendOpenOutStatus, Text: fmt.Sprintf("APPEND-E-OPENOUT, error opening %s as output\n%s", name, ConditionLine(sts)),
 	}}
 }
 

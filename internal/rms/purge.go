@@ -117,11 +117,14 @@ func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16,
 
 	creds := s.Identity()
 
-	var refused []string
+	var (
+		refused []string
+		locked  map[string]bool
+	)
 
 	defer func() {
 		if err == nil && len(refused) > 0 {
-			err = &NotDeletedError{Names: refused}
+			err = &NotDeletedError{Names: refused, Locked: locked}
 		}
 	}()
 
@@ -197,6 +200,15 @@ func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16,
 
 				if !dirAllowed || openErr == nil && !unchecked(creds) && !may(creds, vol, &f.Header, security.Delete) {
 					refused = append(refused, d.Full)
+
+					continue
+				}
+
+				// A version a writer has open stays (delete.go's
+				// writerHas); one only read goes.
+				if writerHas(vol, m.Fid) {
+					refused = append(refused, d.Full)
+					locked = lockedName(locked, d.Full)
 
 					continue
 				}

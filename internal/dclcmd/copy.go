@@ -548,6 +548,12 @@ func (c *Context) copyFailure(err error, sourceText string) error {
 
 	var input *rms.InputOpenError
 	if errors.As(err, &input) {
+		// An input another opener kept COPY from: VMS 7.1's $STATUS was
+		// COPY's OPENIN (testdata/shr155's W1, %X1067109A).
+		if input.Status == rmsFLK {
+			return lockedOpenIn(input.Spec, "COPY-E")
+		}
+
 		text := "COPY-E-OPENIN, error opening " + input.Spec + " as input\n" + ConditionLine(input.Status)
 
 		return vmserrors.ConditionError{Status: input.Status, Text: text}
