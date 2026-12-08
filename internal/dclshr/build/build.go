@@ -164,6 +164,12 @@ func buildType(fsys fs.FS, macros asm.MacroLibrary, shr []byte) ([]byte, error) 
 			src.File = strings.ToUpper(f.Name)
 			sources = append(sources, src)
 
+			// The options file's cluster for the image gets its name,
+			// as LINK names it once it has read the file: the image's
+			// clusters, and so its list of shareable images, are then
+			// in LINK's order (DCLSHR, then the images DCLSHR uses).
+			options.NameImage(name)
+
 		case f.Library || f.Shareable || len(f.Include) > 0:
 			return nil, fmt.Errorf("%s: %s: only object modules and DCLSHR may be named", dclshr.TypeOptions, f.Name)
 
@@ -183,6 +189,7 @@ func buildType(fsys fs.FS, macros asm.MacroLibrary, shr []byte) ([]byte, error) 
 		LinkerID:  linker,
 		Traceback: true,
 		Sources:   append(sources, dclcmd.BuiltinSources(nil)...),
+		Clusters:  options.Clusters,
 	})
 	if err != nil {
 		return nil, err

@@ -122,16 +122,6 @@ func SysGet(ctx *Context, argv []uint32) (uint32, error) {
 	return storeRecordStatus(ctx, rabAddr, record, found.sts)
 }
 
-// ifiOf is a RAB's RAB$W_ISI, 0 if it can't be read.
-func ifiOf(ctx *Context, rabAddr uint32) uint16 {
-	isi, err := ctx.loadWord(rabAddr + rabISI)
-	if err != nil {
-		return 0
-	}
-
-	return isi
-}
-
 // nextRecord reads handle's next record, or returns the status for why
 // not: RMS$_EOF at the end of the file, RMS$_DEV for a corrupt record.
 func nextRecord(handle *FileHandle) ([]byte, uint32) {

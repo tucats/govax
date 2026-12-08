@@ -516,7 +516,7 @@ DEVIATIONS.md when it is a fidelity bug. So the DUMMYARG question
    Fix each difference, or log it in DEVIATIONS.md. (done 2026-12-07)
 9. **BUILDDCLSHR.COM run on govax.** Build both images from the
    volume's sources, install them, and type with the result. Check that
-   the images it builds match the committed ones.
+   the images it builds match the committed ones. (done 2026-12-07)
 10. **Documents.**
    - USERS-GUIDE.md: TYPE, the system volume's files, the `.DCL`
      grammar's `/image=` rule.
@@ -574,9 +574,8 @@ govax with its system volume, the default directory on a volume:
 
 ## Where things stand
 
-Subtasks 1–8 done. Next: subtask 9, BUILDDCLSHR.COM run on govax; then
-subtask 10, the documents. The author's hands-on checks are listed
-above.
+Subtasks 1–9 done. Next: subtask 10, the documents. The author's
+hands-on checks are listed above.
 
 Not tested automatically: `/CONFIRM` in a batch job, where DCLSHR takes
 no file and asks nothing (JPI$_MODE isn't interactive); and TYPE/PAGE's
@@ -850,3 +849,28 @@ TYPE.EXE's doesn't). Subtask 8's hands-on list should include both.
     READ; TYPE K of an indexed one); `TestRecall_subprocess` skips
     under `GOVAX_TYPE_IMAGE` (the installation's commands are in its
     recall buffer).
+
+- 2026-12-07 — Subtask 9: BUILDDCLSHR.COM run on govax.
+  - `dclshr`'s `TestBuildProcedure` runs `@SYS$SYSROOT:[SYSHLP.EXAMPLES.
+    DCLSHR]BUILDDCLSHR INSTALL` on a system: it prints `DCLSHR.EXE and
+    TYPE.EXE built`, leaves both images in the directory and no objects,
+    makes `SYS$SHARE:DCLSHR.EXE;2` and `SYS$SYSTEM:TYPE.EXE;2`, and TYPE
+    then runs them. The images it built are compared with the committed
+    ones section by section (`vmsimage`: each image section's address,
+    size, type, and global name, and the bytes of each the file holds);
+    the headers differ only in the link time and the tools' names, which
+    the committed images fix.
+  - Found and fixed: TYPE.EXE linked on govax listed its shareable
+    images PLIGRTL, MTHRTL; the committed one MTHRTL, PLIGRTL, and so
+    its fixup cells, and the code that refers to them, differed. The
+    generator (`internal/dclshr/build`) passed DCLSHR as a symbol source
+    but not TYPE.OPT's cluster for it, which LINK names
+    (`OptionsFile.NameImage`) and passes; DCLSHR's cluster then came
+    from its references, and the images it uses were placed otherwise.
+    It now passes the options file's clusters, as LINK does, and the
+    committed TYPE.EXE is regenerated. DCLSHR.EXE was already the same.
+  - Seen, not changed: `TYPE NODEV:A.TXT` (no such device) is TYPE.EXE's
+    SEARCHFAIL with `-RMS-F-DEV` and `-SYSTEM-W-NOSUCHDEV`, the Go
+    handler's a bare `%SYSTEM-F-DEVNOTMOUNT`. TYPE.EXE's is RMS's and,
+    by the pattern of VMS's other SEARCHFAILs, VMS's (unconfirmed); the
+    handler is now the fallback, and the difference is left there.
