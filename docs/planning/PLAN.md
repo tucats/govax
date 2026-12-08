@@ -205,7 +205,7 @@ questions, and a progress log extended as that phase is worked.
 | 153 | [PHASE-153 - password expiration](PHASE-153%20-%20password%20expiration.md) | Password and account expiration as on VMS: AUTHORIZE's `/PWDLIFETIME`, `/PWDMINIMUM`, `/PWDEXPIRED`, `/EXPIRATION`; the login's warnings and forced change, at the console and over SSH; SET PASSWORD's rules; a probe — planned and reviewed 2026-12-07; done 2026-12-07 |
 | 154 | [PHASE-154 - native TYPE](PHASE-154%20-%20native%20TYPE.md) | TYPE as a native PL/I program, SYS$SYSTEM:TYPE.EXE, over DCLSHR.EXE's `DCL$FILE_LIST`, a shareable image of DCL helper routines; a verb's `/image=` wins over its Go handler when the image is found — planned, reviewed, and done 2026-12-07 (the author's hands-on checks listed in its doc) |
 | 155 | [PHASE-155 - library updates](PHASE-155%20-%20library%20updates.md) | Library updates serialized: LIBRARY holds a library from reading it to writing it with the hold LBR$OPEN takes (`rms.Session.HoldForUpdate`), so commands and programs wait for each other; a second LIBRARY, and LINK or LIBRARY/LIST, wait up to 120 seconds as VMS 7.1's did, Ctrl/Y pausing the wait for CONTINUE, then fail with OPENIN over RMS$_FLK, and a rewrite never yields, so a reader never sees a library partly written; held to VMS by the lbr155 probe's oracle; a new file held by its creator while written, and whole-file readers as RMS openers, refused at once with RMS$_FLK in each command's message, held to VMS by the shr155 probe's oracle — done 2026-12-08 |
-| 156 | [PHASE-156 - host file system library](PHASE-156%20-%20host%20file%20system%20library.md) | The host file system library: HFSRTL, `HFS$` routines in Go behind a vectored image a VAX program links to as it does LIBRTL, to classify names and open, read, write (text, bytes, blocks), close, delete, rename, search, and make host files and directories, over `internal/hfs`, one host file layer; RMS's condition values where they match, gated by `vax.sysprv.host`; TYPE.EXE types host files through it, and TYPE's `/handler` goes; RMS's host branches and EXE$OPEN on the same layer (stretch) — planned 2026-12-08 |
+| 156 | [PHASE-156 - host file system library](PHASE-156%20-%20host%20file%20system%20library.md) | The host file system library: HFSRTL, `HFS$` routines in Go behind a vectored image a VAX program links to as it does LIBRTL, to classify names and open, read, write (text, bytes, blocks), close, delete, rename, search, and make host files and directories, over `internal/hfs`, one host file layer; RMS's condition values where they match, gated by `vax.sysprv.host`; TYPE.EXE types host files through it, and TYPE's `/handler` goes; RMS's host branches, EXE$OPEN, and the commands' host data files on the same layer, every open of a host file one claim in one sharing table (stretch) — planned and done 2026-12-08 (the author's hands-on checks listed in its doc) |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2318,3 +2318,50 @@ stand": the author's hands-on checks, and DEVIATIONS.md's open items
 PROCESS/SUBPROCESSES, the block counts of a file open to write, a shared
 writer's records written through, IMGNAME's node, a refused insert's
 revision date, and the unprobed utilities' statuses).
+
+## The host file library (Phase 156)
+
+Phase 156 (planned, reviewed, and done 2026-12-08, from the author's
+request) gave a VAX program the host's files, which VMS doesn't have,
+through a library of govax's own, and put every use of a host file in
+govax on one layer. Its doc,
+[PHASE-156 - host file system library](PHASE-156%20-%20host%20file%20system%20library.md),
+has the survey, the decisions (D.1 to D.14, with what subtasks 2 to 5
+changed), and the log.
+
+- **`internal/hfs`**, the host file layer: a host file open to read,
+  write (a new file replacing the old at close, or in place), append, or
+  update, by text lines, counted records, bytes, or blocks; by-name
+  operations (attributes, delete, rename, directories, a wildcard
+  search); the one table of a host file's openers, by file identity, with
+  RMS's sharing rule; and a host error's condition, RMS's own wherever
+  one means the same (`RMS$_FNF`, `RMS$_DNF`, `RMS$_PRV`, `RMS$_FLK`,
+  ...), the HFS facility (0xFFE) only for what RMS lacks (`HFS-E-ISDIR`).
+  It knows nothing of the VAX.
+- **HFSRTL** (`internal/hfsrtl`): twenty `HFS$` routines behind an
+  append-only transfer vector (shim codes from 7000), an emulated image
+  LINK resolves with no options file; handles that live with the image
+  and are closed by its rundown; the privilege gate (`vax.sysprv.host`)
+  at each routine that names or opens a file. `$HFSDEF` in MACRO, PL/I,
+  and FORTRAN, and PL/I `ENTRY` modules per routine.
+- **TYPE.EXE types host files** through DCLSHR (`DCL$M_HOST`, `/HOST`,
+  selection by `HFS$GET_ATTRIBUTES`) and `HFS$OPEN`/`HFS$GET_RECORD`,
+  byte for byte as the Go TYPE; CONSOLE.DCL's TYPE lost its
+  `/handler`, and the Go TYPE runs only when the image is missing.
+- **One layer for everything** (the stretch goal, done): RMS's
+  whole-file host reads and writes, DCL's OPEN, attributes,
+  CREATE/DIRECTORY, LIBRARY's hold, COPY's host output, BACKUP's save
+  sets and restores, EXE$OPEN, and the commands' own host data files
+  (TYPE's selection, LINK's shareable images, F$SEARCH) go through
+  `hfs`, every open a claim in the mount table's one table, so a command
+  reading a host file a program writes gets `RMS$_FLK`, as for a volume
+  file. What stays outside (configuration's files, SPAWN/HOST's input and
+  output, a running image's page source) is listed in the doc and in
+  `corevms`'s `TestNoUncheckedHostAccess`.
+
+USERS-GUIDE.md (Appendix B's HFSRTL, TYPE, "Files another process has
+open", "Who may use host files"), PLI-MANUAL.md (12.3, 12.7),
+FORTRAN-MANUAL.md (8), and VAX-VMS-INTERNALS.md (2.2, 2.3, 9.12, 10.5)
+describe it. What it left is its doc's "Where things stand": the
+author's hands-on checks, and a dotted CLI name for a parameter's own
+qualifier, for a later native command.

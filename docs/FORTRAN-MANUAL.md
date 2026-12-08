@@ -2284,6 +2284,13 @@ letter of the name would make it REAL. A name that begins with `L`, such as
 a `LIB$` routine, is INTEGER by default, but a name that begins with `S` is
 not.
 
+`INCLUDE '($HFSDEF)'` is govax's own: it declares the routines of HFSRTL,
+govax's host file library (`HFS$OPEN`, `HFS$GET_RECORD`, ...), as
+INTEGER\*4 functions, with their constants (`HFS$K_READ`, `HFS$M_HOST`,
+...) and conditions. The routines open, read, and write the host's files,
+which VMS doesn't have, so a program that calls them runs only on govax.
+The user's manual describes them.
+
 **Arguments.** A numeric argument is passed by reference, and a CHARACTER
 argument by descriptor, which is what most services expect. `%VAL` passes a
 value, `%REF` passes the address of a CHARACTER value, `%DESCR` passes a

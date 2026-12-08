@@ -405,6 +405,7 @@ section 10 how a call crosses them.
 | `lnm` | The logical name database: tables, directories, access modes, translation. |
 | `rms` | RMS: the FAB, RAB, NAM, and XAB in VAX memory, name processing, sharing and record locks, and sequential, relative, and indexed files, over ODS-2 volumes (and host files). The only package that reads or writes a volume through `ods2`. |
 | `isam` | The structure of indexed files on disk: buckets, keys, splits. |
+| `hfs` | The host file layer: a host file open to read, write, append, or update, by records, bytes, or blocks; by-name operations (attributes, delete, rename, search, directories); the table that arbitrates every opener of a host file; the condition a host error means. It knows nothing of the VAX, and everything that touches a host file's content, RMS and HFSRTL alike, goes through it (section 9.12). |
 | `ods2` | A separate Go module, `github.com/tucats/ods2`: ODS-2 volumes in host files ("containers"), with real index files, bitmaps, directories, and file headers. |
 | `vmsdef` | VMS's own constants and tables: the symbols (`SS$_`, `RMS$_`, `IO$_`, ...), message texts, control block layouts, the system service vector's addresses, the run-time libraries' transfer vectors. |
 | `vmsimage` | Reads an image file's header and sections. |
@@ -422,6 +423,7 @@ there a twelve-byte stub that hands the call to Go (section 10).
 | `librtl` | LIBRTL.EXE's LIB$ and STR$ routines, and the C library routines a program may call. |
 | `mthrtl` | MTHRTL.EXE, the mathematics library; its functions' arithmetic, which the PL/I compiler also folds constants with, is `mthrtl/mthfn`. |
 | `lbrrtl` | LBRSHR.EXE, the librarian's routines. |
+| `hfsrtl` | HFSRTL, govax's own library (VMS has none like it): the `HFS$` routines that let a program open, read, write, search, and manage host files, over `hfs`. |
 | `vmheap` | The heap's mechanisms beneath LIB$GET_VM and its zones. |
 | `ftnrtl` | FTNRTL.EXE, the FORTRAN run-time library: unlike the others, real VAX code, written in MACRO-32, assembled and linked by govax, and carried inside it. |
 | `plirtl` | PLIGRTL.EXE, the PL/I run-time library, built and carried as FTNRTL is. A PL/I program's ON-units are its blocks' condition handlers' work (section 10.7), and its GOTO out of a block is `$UNWIND`. |
@@ -5670,15 +5672,34 @@ a copy of the volume file's blocks would be; an image is its blocks. COPY
 gives a host file the record format the user names (`/RECORD_FORMAT` and its
 companions; a host file can't say what records it holds).
 
-Two things a program runs do reach the host: the C library's `open` and its
-kin through the console's `EXE$OPEN` shim, and RUN of an image, which may be
-a host file. Every open of a host file, a program's or a command's (RMS's
-whole-file reads and writes, DCL's OPEN, LIBRARY's hold on a library it
+Three things a program runs do reach the host: the `HFS$` routines of
+HFSRTL, govax's host file library (`internal/hfsrtl`); the C library's
+`open` and its kin through the console's `EXE$OPEN` shim; and RUN of an
+image, which may be a host file. Every open of a host file's content, a
+program's or a command's (RMS's whole-file reads and writes, COPY's host
+output, BACKUP's save sets, DCL's OPEN, LIBRARY's hold on a library it
 changes), goes through `internal/hfs`, the host file layer, and is one of
 the file's openers in one table, the mount table's: they are arbitrated by
 RMS's sharing rule, by host file identity (`hfs/sharing.go`), so a command
 reading a host file a program writes gets `RMS$_FLK`, as for a volume
-file.
+file. A command outside RMS reaches a host file only through RMS
+(`Session.HostStat`, `ReadHostFile`, `HostContext`) or `hfs`. A file
+written whole (`hfs`'s ModeWrite) is written to a temporary file beside
+it and renamed over it at close, and its claim is on the new file, so the
+old file's readers aren't in its way, as an old version's readers aren't
+in a new version's creator's on a volume. The exceptions are what govax
+reaches for itself (its configuration's files), SPAWN/HOST's input and
+output, which the host program uses directly, and a running image's
+file, which the image activator keeps open as a page source for as long
+as a section maps it.
+
+`hfs` also turns a host error into the RMS condition that means the same
+thing (`hfs/status.go`): a missing file `RMS$_FNF`, or `RMS$_DNF` when
+its directory is missing; permission `RMS$_PRV`; a full disk `RMS$_FUL`;
+and so on, and `RMS$_DEV` when nothing matches. Only what RMS has no
+condition for is the HFS facility's own (`HFS-E-ISDIR`, "file is a
+directory"), so a program, TYPE.EXE, and the Go commands all show
+`-RMS-E-FNF` for a missing host file, as for a volume file.
 
 **Who may.** VMS has no host, so no VMS rule says who may reach it; with
 the configuration key `vax.sysprv.host` true, govax's own rule is that
@@ -5695,7 +5716,8 @@ refusal marked as an output's), and one that only asks which side a name
 is on, or refuses a host file whoever asks (DUMP, INSTALL, SET SECURITY),
 calls `Side`, so a question is never refused. A path that reaches the
 host without a name RMS places asks `Session.MayUseHost` or the gate
-itself: `EXE$OPEN`, DCL's SPAWN/HOST, MOUNT, and
+itself: `EXE$OPEN` and the `HFS$` routines (an `hfs.Context`'s
+`MayUse`, `Environment.HostContext`), DCL's SPAWN/HOST, MOUNT, and
 INITIALIZE/CONTAINER (`Environment.HostCommandAllowed`). ASM, which
 falls back to the console's search path for a bare name, reads only the places
 the configuration names when the process may not use the host
@@ -5791,7 +5813,9 @@ program linked on VMS holds.
   volume: ods2 can mount a volume set, govax doesn't.
 - **The bitmaps are written at DISMOUNT**, not as each allocation is made
   (9.1).
-- **A program's RMS never reaches host files**; govax's commands do (9.12).
+- **A program's RMS never reaches host files**; govax's commands do, and
+  a program does through HFSRTL or `EXE$OPEN` (9.12). HFSRTL is govax's
+  own: a program that calls it runs only on govax.
 - **Volumes among users** follow VMS 7.1 (9.2), but a `DISK$label`
   name's value is the device's physical name, `_DUA2:`, where VMS's
   includes the node's (`SIMVAX$DUA2:`), and there is no SET VOLUME. An
@@ -6057,7 +6081,8 @@ runs each command's image this way (section 7.11).
 
 VMS's run-time libraries are shareable images of VAX code: LIBRTL.EXE
 (the LIB$ and STR$ routines), MTHRTL.EXE (mathematics), LBRSHR.EXE (the
-librarian's routines), the C library, and the rest. A program linked
+librarian's routines), the C library, and the rest. govax adds one of its
+own, HFSRTL, the host file library, built the same way. A program linked
 against one calls its routines through the image's *transfer vector*, a
 table of entry points at fixed offsets from the image's start.
 
@@ -6109,6 +6134,8 @@ own, each entry an entry mask and a jump to the routine's stub
 | 3000 | the traceback handler, `EXE$TRACEBACK` (10.7) |
 | 4000 on | MTHRTL's, 4000 plus the entry's offset over 8 (`internal/mthrtl`) |
 | 5000 on | LBRSHR's, 5000 plus the entry's offset (`internal/lbrrtl`) |
+| 6000 on | SECURESHR's, 6000 plus the entry's offset (`internal/securertl`) |
+| 7000 on | HFSRTL's, 7000 plus the entry's offset (`internal/hfsrtl`) |
 | 10000 on | a routine of a library govax stands for that no table has, made on first use when an image's fixup names it, which signals NOTIMPL with the library and offset (`machine/unresolved.go`) |
 
 **Three other kinds of stub.** A routine reached by JSB has its arguments

@@ -1850,6 +1850,18 @@ deleted or purged; it disappears from its directory at once, and its
 space is freed when the last reader closes it. `DELETE` and `PURGE`
 leave a file that a writer has open, with the message above.
 
+Host files follow the same rules among govax's own users of them: a
+command, DCL's `OPEN`, and a program that opens a host file with the
+HFSRTL routines or the C library's `open` all see each other. A host
+file that a program has open to write is refused to `TYPE`, `COPY`, and
+`BACKUP` with `RMS$_FLK`, and `OPEN/WRITE` of a host file keeps `TYPE`
+out until `CLOSE`. A command that writes a whole host file (`COPY`,
+`LINK`, `EDIT`, a `BACKUP` save set) writes a new file and puts it in
+place of the old one when it has finished, so a program that is reading
+the old file keeps reading what it had, and a failure leaves the old
+file as it was. govax can't see a host file that a program outside
+govax has open.
+
 ---
 
 ## 4. Configuration
@@ -2268,8 +2280,9 @@ The restriction covers the following:
   host. This applies to every command that reads or writes the file
   (`TYPE`, `COPY`, `MACRO`, `LINK`, `@`, `OPEN`, `RUN`, `BACKUP`, ...)
   and to utility output that would be written to the host.
-- A program's host file I/O (`EXE$OPEN`), its library I/O (`LBR$OPEN`),
-  and the input and output of a process it creates.
+- A program's host file I/O (the HFSRTL routines and `EXE$OPEN`), its
+  library I/O (`LBR$OPEN`), and the input and output of a process it
+  creates.
 - `SPAWN/HOST` and `EDIT`, which run a host program.
 - The container file named by `INITIALIZE/CONTAINER` and `MOUNT`, in
   addition to the privileges those commands already require.
@@ -3450,10 +3463,11 @@ TYPE is a program, `SYS$SYSTEM:TYPE.EXE`, written in PL/I. Its sources,
 and those of the shareable image `SYS$SHARE:DCLSHR.EXE`, whose routines
 read its file list and selection qualifiers, are in
 `SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]`, with a procedure that builds
-them (see [Changing TYPE](#changing-type)). govax also has a TYPE of
-its own built in, which runs instead of the program in three cases:
-when `SYS$SYSTEM:TYPE.EXE` isn't there, with `/HOST`, and for a host
-file, which a program can't open. The two display files the same way,
+them (see [Changing TYPE](#changing-type)). The program reads a host
+file with govax's host file routines (see [The host file
+library](#the-host-file-library-hfsrtl)). govax also has a TYPE of its
+own built in, which runs instead of the program when
+`SYS$SYSTEM:TYPE.EXE` isn't there. The two display files the same way,
 except that only the program reads `TYPE$DEFAULT_FILESPEC`.
 
 TYPE handles carriage control as the VMS command does:
@@ -8463,6 +8477,11 @@ through fixed addresses:
 None of this is visible to the program, which links and makes calls as
 it does on VMS. The debugger's `SHOW SHIM` command lists the shims.
 
+RMS opens only volume files. A program reaches host files, which VMS
+doesn't have, through govax's own host file library, HFSRTL, whose
+routines are called in the same way (see [The host file
+library](#the-host-file-library-hfsrtl)).
+
 ### Commands of your own
 
 A VAX program can use the DCL command parser, as VMS programs do. There
@@ -10381,6 +10400,109 @@ changing is locked in the same way, and a library that a program has open
 is locked against `LIBRARY` (see [section 10](#10-the-librarian)).
 `LBR$DCX_MAP` and `LBR$INSERT_TIME`,
 which the manual doesn't describe, signal `GOVAX-E-NOTIMPL`.
+
+#### The host file library (HFSRTL)
+
+HFSRTL is govax's own library, not one of VMS's: its `HFS$` routines
+let a program work with host files, the files of the computer that
+govax runs on, as TYPE does. A program that calls them runs only on
+govax. LINK finds the routines without an options file, as it finds
+LIBRTL's.
+
+| Routine | What it does |
+| --- | --- |
+| `HFS$IS_HOST_FILE` | Says whether a name is a host file (`HFS$_HOSTFILE`) or a volume file (`HFS$_NOTHOSTFILE`), by the rules in [How govax decides which kind a name is](#how-govax-decides-which-kind-a-name-is). Both are success statuses. |
+| `HFS$PARSE` | Returns the host path that a name opens, with a default file type applied. |
+| `HFS$OPEN` | Opens a host file and returns a handle: `HFS$K_READ`, `HFS$K_WRITE`, `HFS$K_APPEND`, or `HFS$K_UPDATE`. |
+| `HFS$CLOSE` | Closes the file; with `HFS$M_DELETE`, deletes it (a file being written is discarded). |
+| `HFS$GET_RECORD`, `HFS$PUT_RECORD` | Read and write a record: a line of text, or, with `HFS$M_VARIABLE` at the open, a counted record as govax keeps object modules on the host. |
+| `HFS$READ`, `HFS$WRITE` | Read and write bytes at the position. |
+| `HFS$READ_BLOCK`, `HFS$WRITE_BLOCK` | Read and write 512-byte virtual blocks, numbered from 1, as `$READ` and `$WRITE` do (a save set or an image kept on the host). |
+| `HFS$GET_POSITION`, `HFS$SET_POSITION` | The byte position, a quadword; 0 is the start of the file. |
+| `HFS$FLUSH` | Writes buffered data to the host. |
+| `HFS$GET_ATTRIBUTES` | A file's attributes, by name or handle, through an item list: `HFI$_NAME`, `HFI$_SIZE`, `HFI$_BLOCKS`, `HFI$_REVISED`, `HFI$_DIRECTORY`, `HFI$_PROTECTION`. |
+| `HFS$DELETE`, `HFS$RENAME` | Delete a file (`HFS$M_DIRECTORY`: an empty directory), and rename one (`HFS$M_REPLACE` replaces a file that has the new name). |
+| `HFS$CREATE_DIRECTORY` | Creates a directory and any missing directories above it. |
+| `HFS$SEARCH`, `HFS$SEARCH_END` | Each host file that a wildcard name matches (`*` any characters, `%` or `?` one), in sorted order, then `RMS$_NMF`. Case is ignored where the host's file system ignores it. |
+| `HFS$GET_ERROR` | The host's own text for the last failure. |
+
+A routine is called like a LIB$ routine: strings by descriptor,
+everything else by reference, an optional argument omitted or 0. It
+returns a condition value and never signals. The values are RMS's
+wherever a failure means what an RMS one does, so a missing file is
+`RMS$_FNF`, the end of a file `RMS$_EOF`, and a file that another
+opener keeps out `RMS$_FLK`. Only "file is a directory" (`HFS$_ISDIR`)
+and `HFS$IS_HOST_FILE`'s two answers are the HFS facility's own.
+
+`HFS$K_WRITE` writes a new file and puts it in place of any old one at
+`HFS$CLOSE`, so a failure leaves the old file. With `HFS$M_NEW` it
+refuses a file that exists (`RMS$_FEX`), and with `HFS$M_DIRECT` it
+writes the file in place. An open takes part in the sharing that
+[Files another process has open](#files-another-process-has-open)
+describes: a reader lets others read, a writer lets nobody in, and
+`HFS$M_SHRGET` and `HFS$M_SHRPUT` let others read or write. A file
+that an image leaves open is closed when the image exits, and a file it
+was writing is kept. When `vax.sysprv.host` is true, every routine that
+names or opens a file needs `SYSPRV` ([Who may use host
+files](#who-may-use-host-files)).
+
+The definitions are in `$HFSDEF`: the `HFS$K_`, `HFS$M_`, and `HFI$_`
+constants and the `HFS$_` conditions. In MACRO, the macro `$HFSDEF` is
+in the system macro library, `SYS$LIBRARY:STARLET.MLB`. In PL/I,
+`%INCLUDE $HFSDEF;` declares the constants and `%INCLUDE HFS$OPEN;`
+declares a routine. In FORTRAN, `INCLUDE '($HFSDEF)'` declares both.
+This PL/I program numbers the lines of a host file, `notes.txt` in the
+host's current directory (`HFS$M_HOST` makes the bare name a host
+file):
+
+```pli
+NUMBER: PROCEDURE OPTIONS(MAIN);
+%INCLUDE $HFSDEF; %INCLUDE $RMSDEF;
+%INCLUDE HFS$OPEN; %INCLUDE HFS$CLOSE;
+%INCLUDE HFS$GET_RECORD; %INCLUDE HFS$PUT_RECORD;
+%INCLUDE LIB$STOP;
+DECLARE (S, IN, OUT) FIXED BINARY(31), N FIXED BINARY(15),
+        L FIXED BINARY(15), LINE CHARACTER(255), NUM CHARACTER(4);
+
+S = HFS$OPEN(IN, 'notes.txt', HFS$K_READ, HFS$M_HOST);
+IF MOD(S, 2) = 0 THEN CALL LIB$STOP(S);
+S = HFS$OPEN(OUT, 'numbered.txt', HFS$K_WRITE, HFS$M_HOST);
+IF MOD(S, 2) = 0 THEN CALL LIB$STOP(S);
+
+N = 0;
+S = HFS$GET_RECORD(IN, LINE, L);
+DO WHILE (MOD(S, 2) = 1);
+    N = N + 1;
+    PUT STRING(NUM) EDIT(N) (F(4));
+    S = HFS$PUT_RECORD(OUT, NUM || '  ' || SUBSTR(LINE, 1, L));
+    S = HFS$GET_RECORD(IN, LINE, L);
+END;
+IF S ^= RMS$_EOF THEN CALL LIB$STOP(S);
+
+S = HFS$CLOSE(IN);
+S = HFS$CLOSE(OUT);
+PUT SKIP EDIT(N, ' lines numbered') (F(4), A);
+END NUMBER;
+```
+
+```text
+$ TYPE/HOST notes.txt
+Buy milk
+Call Pat
+Fix the gate
+$ PLI NUMBER
+$ LINK NUMBER
+$ RUN NUMBER
+   3 lines numbered
+$ TYPE/HOST numbered.txt
+   1  Buy milk
+   2  Call Pat
+   3  Fix the gate
+```
+
+If `notes.txt` isn't there, `HFS$OPEN` returns `RMS$_FNF`, and
+`LIB$STOP` stops the program: PL/I's ERROR condition is raised, and its
+messages include `%RMS-F-FNF, file not found` and a traceback.
 
 govax also provides part of the C run-time library (`DECC$`), for use
 by the microkernel.

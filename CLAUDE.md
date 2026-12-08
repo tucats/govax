@@ -23,8 +23,9 @@ DEVIATIONS.md lists that a later phase did is marked where it was written,
 "*(Resolved in Phase N.)*". The latest program is multiuser (Phases 141 and 143–151, done
 2026-12-07; Phase 141's doc has the plan, Phase 151's the follow-up list), followed by
 Phases 152 (one footing), 153 (password expiration), 154 (TYPE as a PL/I
-program over DCLSHR.EXE, done 2026-12-07), and 155 (library updates among
-processes, done 2026-12-08). Before it came PL/I (Phases
+program over DCLSHR.EXE, done 2026-12-07), 155 (library updates among
+processes, done 2026-12-08), and 156 (HFSRTL, the host file library, done
+2026-12-08). Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
 
@@ -165,13 +166,21 @@ this is the map.
   checks, the queue manager, batch jobs, CPU time accounting and the null process.
 - `internal/librtl` — LIBRTL's LIB$/STR$/OTS$/CVT$ routines as shims (`Routines`
   table; missing entries signal NOTIMPL). `internal/mthrtl` (MTHRTL), `internal/lbrrtl`
-  (LBRSHR), `internal/securertl` (SECURESHR) are built the same way. MTHRTL's
+  (LBRSHR), `internal/securertl` (SECURESHR) are built the same way, and so is
+  `internal/hfsrtl` (HFSRTL, govax's own host file library: `HFS$` routines over
+  `hfs`, Phase 156). MTHRTL's
   functions' arithmetic is `internal/mthrtl/mthfn`, a leaf the PL/I compiler folds
   constants with.
 - `internal/rms` — RMS over real ODS-2 volumes (`ods2`) and host files: name
   processing, $PARSE/$SEARCH, sequential, relative, and indexed files, sharing and
   record locks, the mount table, the host/volume decision (`Session.Locate`), and the
   access checks (`access.go`; `TestNoUncheckedAccess`).
+- `internal/hfs` — the host file layer under RMS's host branches, EXE$OPEN,
+  and HFSRTL: a host file open by records, bytes, or blocks, by-name
+  operations, the one table of host openers (in RMS's mount table), and a
+  host error's RMS condition. Knows nothing of the VAX (imports only
+  `vmsdef`). A host file's content is reached only through it
+  (`corevms`'s `TestNoUncheckedHostAccess` lists the exceptions).
 - `internal/isam` — RMS's indexed file structure (Prolog 3). `internal/fdl` — FDL.
 - `internal/security` — protection, ACLs, privileges' rules. `internal/uaf` — the
   authorization file. `internal/authorize` — AUTHORIZE. `internal/jobqueue` — the
@@ -238,8 +247,9 @@ this is the map.
 - `internal/dclshr` — SYS$SYSTEM:TYPE.EXE, the TYPE command in PL/I, and
   SYS$SHARE:DCLSHR.EXE, its file list and selection routines (`DCL$FILE_LIST`,
   `DCL$NEXT_FILE`, ...), sources in `src/`, built by `build/`. CONSOLE.DCL's TYPE
-  names the image; `dclcmd`'s TYPE is the fallback when it's missing and for host
-  files (a grammar qualifier's `/handler`, `dcl.Result.NeedsHandler`).
+  names the image, which types host files through HFSRTL; `dclcmd`'s TYPE is the
+  fallback when it's missing (a grammar qualifier's `/handler`,
+  `dcl.Result.NeedsHandler`, stays for a qualifier only Go can carry out).
   `GOVAX_TYPE_IMAGE=1 go test ./internal/console` runs the console's oracles
   against TYPE.EXE (`console.InstallTypeImage`).
 

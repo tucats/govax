@@ -2,7 +2,9 @@
 
 **Status:** planned 2026-12-08; the survey (subtask 1) done 2026-12-08;
 the plan reviewed by the author the same day ("The review"): every
-recommendation taken. Subtask 2 (`internal/hfs`) done 2026-12-08; subtask 3 (`internal/hfsrtl`) done 2026-12-08.
+recommendation taken. Subtasks 2 to 9 done 2026-12-08, the stretch goal
+(D.14) with them; subtask 10, the author's hands-on checks, is a
+checklist for the author.
 
 The author's request (2026-12-08): make a library a VAX program can call
 as it calls LIBRTL, its routines written in Go behind a vectored entry
@@ -591,7 +593,7 @@ Question 1 and D.11 were settled during the survey.
    Go RTLs), PLI-MANUAL.md's TYPE example, HELP (TYPE; a new HFS topic
    under RTL routines, if the help library has one for LIB$), the
    examples directory's DCLSHR sources, CLAUDE.md's map
-   (`internal/hfs`, `internal/hfsrtl`), PLAN.md's summary.
+   (`internal/hfs`, `internal/hfsrtl`), PLAN.md's summary. (done 2026-12-08)
 10. The author's hands-on checks (a checklist: a program of their own
     against HFSRTL; TYPE of host files at an SSH session with and
     without SYSPRV).
@@ -1001,8 +1003,44 @@ host content with them:
   `TestCopyToHostReplaces`, and `TestReadHostFileAndStat`; `dclshell`'s
   `TestHostSearch`. `TestNoUncheckedHostAccess` loses eight functions.
 
+### 2026-12-08 — subtask 9
+
+The documents:
+
+- **USERS-GUIDE.md**: Appendix B's new "The host file library
+  (HFSRTL)": the routines, how they're called and what they return,
+  writing and sharing, the gate, `$HFSDEF` in the three languages, and a
+  PL/I program that numbers a host file's lines, run on govax for the
+  example's output. TYPE's section no longer says the built-in TYPE runs
+  for a host file or `/HOST` (only when TYPE.EXE is missing); "Files
+  another process has open" has host files among govax's openers, a
+  whole-file write replacing the old file, and what govax can't see;
+  "Who may use host files" names HFSRTL; "How a program reaches VMS"
+  points to HFSRTL for host files.
+- **PLI-MANUAL.md**: 12.3 has the `HFS$` modules and `$HFSDEF`; 12.7's
+  `DCL$NEXT_FILE` gives `DCL$M_HOST`, and its table names the `HFS$`
+  routines DCLFILES.PLI and TYPE.PLI call. **FORTRAN-MANUAL.md**'s
+  section 8 has `INCLUDE '($HFSDEF)'`.
+- **VAX-VMS-INTERNALS.md**: `hfs` in 2.2's table and `hfsrtl` in 2.3's;
+  9.12 has HFSRTL among what reaches the host, the rule for commands, the
+  replacing write, the exceptions, and `hfs`'s conditions; the gate's
+  paragraph names the `HFS$` routines; 9.14 calls HFSRTL govax's own;
+  10.5's codes table gains SECURESHR's (6000) and HFSRTL's (7000).
+- **HELP**: no change. The library has no topic for LIB$ routines, so
+  HFS gets none (the subtask's condition); TYPE's topic already said
+  TYPE.EXE reads host files with HFSRTL (subtask 6).
+- **The examples directory's DCLSHR sources** needed nothing more: its
+  README.TXT and sources were updated with the images at subtask 5, and
+  the system volume's copy is the embedded one.
+- **Test**: `hfsrtl`'s `TestUsersGuideExample` runs the guide's PL/I
+  program and holds it to the output the guide shows, and the missing
+  file's messages to the guide's description.
+- **CLAUDE.md**'s map has `internal/hfs` and `internal/hfsrtl`, TYPE's
+  fallback only for a missing image, and Phase 156 among the latest;
+  **PLAN.md** has the summary and the index row.
+
 ## Where things stand
 
-- Subtask 9, the documents, next.
+- Subtask 10, the author's hands-on checks, next.
 - A dotted CLI name for a parameter's own qualifier (subtask 5's log),
   for a later native command with `/parameter=` qualifiers.

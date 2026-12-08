@@ -4620,6 +4620,13 @@ S = LIB$PUT_OUTPUT('Hello, ' || SUBSTR(LINE, 1, LEN));
 
 A routine that returns no value, such as `LIB$SIGNAL` or `LIB$STOP`, is
 a subroutine and is invoked with CALL: `CALL LIB$SIGNAL(SS$_ABORT);`.
+
+govax's host file routines, HFSRTL's `HFS$` routines, which open, read,
+and write the host's files, are declared in the same way:
+`%INCLUDE HFS$OPEN;` declares that routine, and `%INCLUDE $HFSDEF;`
+declares their constants (`HFS$K_READ`, `HFS$M_HOST`, ...) and
+conditions. The user's manual describes the routines and has an
+example. A program that calls them runs only on govax.
 `LIB$ESTABLISH` and `LIB$REVERT` return the previous handler as a
 POINTER. An argument that is an address (such as the one `LIB$GET_VM`
 returns) is a POINTER, and an F_floating argument (such as the seconds
@@ -4855,8 +4862,9 @@ END;
 question that `/CONFIRM` asks), the command's facility number (149 for
 TYPE), and a default file specification. `DCL$NEXT_FILE` returns one
 file at a time, its full name, and flags that say whether it came from a
-wildcard or a list (TYPE then displays a heading). It returns `RMS$_NMF`
-at the end. A routine that fails displays its own message, in the
+wildcard or a list (TYPE then displays a heading), or that it is a host
+file (`DCL$M_HOST`), which RMS can't open: TYPE reads such a file with
+`HFS$OPEN` and `HFS$GET_RECORD`. It returns `RMS$_NMF` at the end. A routine that fails displays its own message, in the
 caller's facility (`%TYPE-W-SEARCHFAIL`), and returns the condition
 value with the bit set that says the message has been displayed.
 `DCL$FILE_MESSAGE` displays the same kind of message for the caller
@@ -4868,9 +4876,9 @@ value with the bit set that says the message has been displayed.
 | `DCLSHR.INC` | What a caller includes: the routines' ENTRY declarations and constants | How arguments are passed: strings by descriptor, everything else by reference |
 | `RMSBLOCKS.INC` | The FAB, NAM, RAB, XABDAT, and XABPRO as PL/I structures | Structures laid out at RMS's offsets; `POSINT` for unsigned fields and single bits; BIT(64) ALIGNED times |
 | `FILELIST.INC` | What a file list holds between calls | A BASED structure reached through the caller's POINTER |
-| `DCLFILES.PLI` | `DCL$FILE_LIST`, `DCL$NEXT_FILE`, `DCL$END_FILE_LIST`, `DCL$FILE_MESSAGE` | `$PARSE` and `$SEARCH` with related names, so that each element of a list takes the previous element's directory; `$PUTMSG` with a message vector built by hand |
+| `DCLFILES.PLI` | `DCL$FILE_LIST`, `DCL$NEXT_FILE`, `DCL$END_FILE_LIST`, `DCL$FILE_MESSAGE` | `$PARSE` and `$SEARCH` with related names, so that each element of a list takes the previous element's directory; a host file found with `HFS$IS_HOST_FILE` and `HFS$PARSE`, its date read with `HFS$GET_ATTRIBUTES`; `$PUTMSG` with a message vector built by hand |
 | `DCLSELECT.PLI` | The selection qualifiers | `SYS$BINTIM`, `SYS$ASCTOID`, `SYS$SETDDIR`; `$OPEN` with XABs for a file's dates and owner; wildcard matching with `STR$MATCH_WILD`; `/CONFIRM`'s question with `LIB$GET_COMMAND` |
-| `TYPE.PLI` | The TYPE command | Records read with `$GET`, each displayed by its carriage control (FORTRAN, print file, or none); `/PAGE` with `LIB$GETDVI`; a logical name translated with `SYS$TRNLNM` |
+| `TYPE.PLI` | The TYPE command | Records read with `$GET`, each displayed by its carriage control (FORTRAN, print file, or none); a host file read with the `HFS$` routines; `/PAGE` with `LIB$GETDVI`; a logical name translated with `SYS$TRNLNM` |
 | `TYPEOUT.INC` | TYPE's output: the line being built, and the screen | A structure allocated once and passed by POINTER |
 
 The program exits with its status, as DCL expects of a command: `$STATUS`
