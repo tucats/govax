@@ -1,0 +1,6 @@
+	.TITLE	MAIN155 - Phase 155's probe: a program LINK finds SUB155 for
+	.PSECT	C,EXE,NOWRT,LONG
+	.ENTRY	MAIN155,^M<>
+	CALLS	#0,G^SUB155
+	RET
+	.END	MAIN155

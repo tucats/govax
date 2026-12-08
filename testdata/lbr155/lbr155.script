@@ -1,0 +1,167 @@
+# lbr155.script - Phase 155's probe cases, typed by tt143's ttprobe.py
+# (testdata/lbr155/README.md). Written by hand; edit it as text.
+#
+# Before Ctrl/\ starts it: logged in at the console, L155.COM run, at
+# the "$ " prompt, the default SYS$SYSDEVICE:[L155].
+#
+# A holder is LBR155H in a subprocess (SPAWN/NOWAIT, its output to a log
+# typed afterward), holding a library open with the LBR$ routines: HOLD
+# U1800 holds it to update, R1800 to read, for half an hour, until the
+# case STOPs it. The case then runs a command against the library in the
+# foreground. TS writes the time and the last command's $STATUS before
+# and after, so the log shows how long the command waited and how it
+# ended. A command that might wait is given 400 seconds.
+#
+# Keys: Ctrl/Y \x19.
+
+CASE S00 the starting point
+SEND "\r"
+WAIT "$ "
+SEND "SET DEFAULT SYS$SYSDEVICE:[L155]\r"
+WAIT "$ "
+SEND "TS :== WRITE SYS$OUTPUT F$TIME(),$STATUS\r"
+WAIT "$ "
+SEND "SHOW SYMBOL HOLD\r"
+WAIT "$ "
+SEND "TS\r"
+WAIT "$ "
+
+# --- H01: LIBRARY waits for a holder that lets go after 20 seconds ---
+
+CASE H01 an update hold of 20 seconds: does LIBRARY/INSERT wait, then insert?
+SEND "SPAWN/NOWAIT/PROCESS=L155H1/OUTPUT=H01.LOG HOLD U0020 L155.TLB\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TS\r"
+WAIT "$ "
+SEND "LIBRARY/TEXT/INSERT L155 TWO.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "WAIT 00:00:05\r"
+WAIT "$ "
+SEND "TYPE H01.LOG\r"
+WAIT "$ "
+SEND "LIBRARY/TEXT/LIST L155\r"
+WAIT "$ " 60
+
+# --- H02 to H04: an update hold of half an hour ---
+
+CASE H02 an update hold: how long does LIBRARY/INSERT wait, and its message?
+SEND "SPAWN/NOWAIT/PROCESS=L155H2/OUTPUT=H02.LOG HOLD U1800 L155.TLB\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TS\r"
+WAIT "$ "
+SEND "LIBRARY/TEXT/INSERT L155 THREE.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+
+CASE H03 Ctrl/Y during LIBRARY's wait, CONTINUE, Ctrl/Y again, EXIT
+SEND "TS\r"
+WAIT "$ "
+SEND "LIBRARY/TEXT/INSERT L155 THREE.TXT\r"
+SLEEP 10
+SEND "\x19"
+WAIT "$ " 30
+SEND "TS\r"
+WAIT "$ "
+SEND "CONTINUE\r"
+SLEEP 10
+SEND "\x19"
+WAIT "$ " 30
+SEND "EXIT\r"
+WAIT "$ " 30
+SEND "TS\r"
+WAIT "$ "
+
+CASE H04 an update hold: does LIBRARY/LIST, a reader, wait?
+SEND "TS\r"
+WAIT "$ "
+SEND "LIBRARY/TEXT/LIST L155\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP L155H2\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TYPE H02.LOG\r"
+WAIT "$ "
+
+# --- H05: LINK of an object library held to update ---
+
+CASE H05 an update hold on an object library: does LINK wait, and its message?
+SEND "SPAWN/NOWAIT/PROCESS=L155H5/OUTPUT=H05.LOG HOLD U1800 L155O.OLB\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TS\r"
+WAIT "$ "
+SEND "LINK MAIN155,L155O/LIBRARY\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP L155H5\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TYPE H05.LOG\r"
+WAIT "$ "
+
+# --- H06: a read hold ---
+
+CASE H06 a read hold: LIBRARY/LIST at once? LIBRARY/INSERT waits?
+SEND "SPAWN/NOWAIT/PROCESS=L155H6/OUTPUT=H06.LOG HOLD R1800 L155.TLB\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TS\r"
+WAIT "$ "
+SEND "LIBRARY/TEXT/LIST L155\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "LIBRARY/TEXT/INSERT L155 FOUR.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP L155H6\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TYPE H06.LOG\r"
+WAIT "$ "
+
+# --- H07: DCL's OPEN/READ/WRITE, not the LBR$ routines, holds it ---
+
+CASE H07 an RMS open with no sharing for 30 seconds: does LIBRARY wait for it?
+SEND "SPAWN/NOWAIT/PROCESS=L155H7/OUTPUT=H07.LOG @H07\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TS\r"
+WAIT "$ "
+SEND "LIBRARY/TEXT/INSERT L155 FOUR.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "WAIT 00:00:30\r"
+WAIT "$ " 60
+SEND "TYPE H07.LOG\r"
+WAIT "$ "
+
+# --- Z99: the library afterward ---
+
+CASE Z99 which inserts were made, and the library's history
+SEND "LIBRARY/TEXT/LIST/HISTORY L155\r"
+WAIT "$ " 60
+SEND "SHOW PROCESS/SUBPROCESSES\r"
+WAIT "$ "
+SEND "DIRECTORY/DATE\r"
+WAIT "$ "
+SEND "TS\r"
+WAIT "$ "

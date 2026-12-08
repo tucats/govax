@@ -1,0 +1,182 @@
+	.TITLE	LBR155H - Phase 155's probe: hold a library open
+; LBR155H holds a library open with the LBR$ routines for a while, then
+; closes it: another process's LIBRARY, LINK, or LBR$OPEN of the library
+; meanwhile shows how VMS arbitrates them (testdata/lbr155/README.md).
+;
+; Its command line, as a foreign command, is fixed in form:
+;
+;	HOLD Mnnnn name
+;
+; M is U to open the library to update or R to open it to read, nnnn the
+; seconds to hold it (four digits), and name the library's file
+; specification with its type. It writes a line when it has opened the
+; library, with LBR$OPEN's status and its message and the time, and one
+; when it has closed it.
+	$LBRDEF
+	$SSDEF
+
+	.PSECT	D,NOEXE,WRT,LONG
+IDX:	.LONG	0
+FUNC:	.LONG	0
+SECS:	.LONG	0
+FSECS:	.FLOAT	0.0
+MODE:	.LONG	0			; the mode's descriptor's address
+
+ARGB:	.BLKB	128			; the command line
+ARGD:	.WORD	128
+	.BYTE	14,1
+	.ADDRESS ARGB
+ARGL:	.WORD	0
+NUMD:	.WORD	4			; its seconds
+	.BYTE	14,1
+	.ADDRESS ARGB+1
+NAMD:	.WORD	0			; its library
+	.BYTE	14,1
+	.ADDRESS ARGB+6
+
+LB:	.BLKB	200			; a line written
+LD:	.WORD	200
+	.BYTE	14,1
+	.ADDRESS LB
+BD:	.WORD	200
+	.BYTE	14,1
+	.ADDRESS LB
+MT:	.BLKB	200			; a status's message
+MTD:	.WORD	200
+	.BYTE	14,1
+	.ADDRESS MT
+MTL:	.WORD	0
+TNOWB:	.BLKB	32			; the time
+TNOWD:	.WORD	32
+	.BYTE	14,1
+	.ADDRESS TNOWB
+TNOWL:	.WORD	0
+
+MODEU:	.ASCID	~update~
+MODER:	.ASCID	~read~
+MUSAGE:	.ASCID	~HOLD: usage: HOLD Unnnn name, or Rnnnn name~
+MOPEN:	.ASCID	~HOLD: LBR$OPEN of !AS to !AS: r=!XL !AD~
+MINI:	.ASCID	~HOLD: LBR$INI_CONTROL: r=!XL !AD~
+MHOLD:	.ASCID	~HOLD: holding it !UL seconds~
+MCLOSE:	.ASCID	~HOLD: LBR$CLOSE: r=!XL !AD~
+MNOW:	.ASCID	~HOLD: now !AD~
+
+	.PSECT	C,EXE,NOWRT,LONG
+; OUT(control, args...) writes a line, $FAOL's of control and args.
+	.ENTRY	OUT,^M<R2,R3,R4,R5>
+	MOVW	#200,LD
+	$FAOL_S	CTRSTR=@4(AP),OUTLEN=LD,OUTBUF=BD,PRMLST=8(AP)
+	PUSHAB	LD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+; MSG(status) puts status's message in MT, its length in MTL.
+	.ENTRY	MSG,^M<>
+	CLRW	MTL
+	PUSHL	#0
+	PUSHL	#15
+	PUSHAQ	MTD
+	PUSHAW	MTL
+	PUSHL	4(AP)
+	CALLS	#5,G^SYS$GETMSG
+	RET
+
+; NOW writes the time.
+	.ENTRY	NOW,^M<R2,R3,R4,R5>
+	$ASCTIM_S TIMLEN=TNOWL,TIMBUF=TNOWD
+	PUSHAB	TNOWB
+	MOVZWL	TNOWL,-(SP)
+	PUSHAB	MNOW
+	CALLS	#3,OUT
+	RET
+
+; BADARG is a command line not in the form above: within a byte branch's
+; reach of START's tests.
+BADARG:	BRW	USAGE
+
+	.ENTRY	START,^M<R2,R6>
+	PUSHAW	ARGL
+	CLRL	-(SP)
+	PUSHAQ	ARGD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	CMPW	ARGL,#7
+	BLSS	BADARG
+
+	MOVL	#LBR$C_UPDATE,FUNC
+	MOVAQ	MODEU,MODE
+	CMPB	ARGB,#^A/U/
+	BEQL	10$
+	MOVL	#LBR$C_READ,FUNC
+	MOVAQ	MODER,MODE
+	CMPB	ARGB,#^A/R/
+	BNEQ	BADARG
+10$:	PUSHL	#0
+	PUSHL	#4
+	PUSHAL	SECS
+	PUSHAQ	NUMD
+	CALLS	#4,G^OTS$CVT_TI_L
+	BLBC	R0,BADARG
+	SUBW3	#6,ARGL,NAMD
+	CVTLF	SECS,FSECS
+
+	; Any type of library (the type argument omitted).
+	CLRL	-(SP)
+	PUSHAL	FUNC
+	PUSHAL	IDX
+	CALLS	#3,G^LBR$INI_CONTROL
+	MOVL	R0,R6
+	BLBS	R6,DOOPEN
+	PUSHL	R6
+	CALLS	#1,MSG
+	PUSHAB	MT
+	MOVZWL	MTL,-(SP)
+	PUSHL	R6
+	PUSHAB	MINI
+	CALLS	#4,OUT
+	MOVL	R6,R0
+	RET
+
+DOOPEN:	CLRL	-(SP)			; no create options
+	PUSHAQ	NAMD
+	PUSHAL	IDX
+	CALLS	#3,G^LBR$OPEN
+	MOVL	R0,R6
+	PUSHL	R6
+	CALLS	#1,MSG
+	PUSHAB	MT
+	MOVZWL	MTL,-(SP)
+	PUSHL	R6
+	PUSHL	MODE
+	PUSHAQ	NAMD
+	PUSHAB	MOPEN
+	CALLS	#6,OUT
+	CALLS	#0,NOW
+	BLBS	R6,HELD
+	MOVL	R6,R0
+	RET
+
+HELD:	PUSHL	SECS
+	PUSHAB	MHOLD
+	CALLS	#2,OUT
+	PUSHAF	FSECS
+	CALLS	#1,G^LIB$WAIT
+
+	PUSHAL	IDX
+	CALLS	#1,G^LBR$CLOSE
+	MOVL	R0,R6
+	PUSHL	R6
+	CALLS	#1,MSG
+	PUSHAB	MT
+	MOVZWL	MTL,-(SP)
+	PUSHL	R6
+	PUSHAB	MCLOSE
+	CALLS	#4,OUT
+	CALLS	#0,NOW
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+USAGE:	PUSHAB	MUSAGE
+	CALLS	#1,OUT
+	MOVL	#SS$_BADPARAM,R0
+	RET
+	.END	START

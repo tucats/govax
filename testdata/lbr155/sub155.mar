@@ -1,0 +1,6 @@
+	.TITLE	SUB155 - Phase 155's probe: a module for L155O.OLB
+	.PSECT	C,EXE,NOWRT,LONG
+	.ENTRY	SUB155,^M<>
+	MOVL	#1,R0
+	RET
+	.END

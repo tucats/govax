@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** planned 2026-12-08; subtasks 1 to 4 done 2026-12-08.
+**Status:** planned 2026-12-08; subtasks 1 to 4 done 2026-12-08; subtask 5's probe written 2026-12-08, awaiting its run on the simh VAX.
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -133,10 +133,15 @@ probe.
 4. Documents: VAX-VMS-INTERNALS.md if it describes a library's update or
    a command's yield points; DEVIATIONS.md's entry for decision 2's
    readers and decision 5's status; PLAN.md's summary. (done 2026-12-08)
-5. A probe on the simh VAX (scripted, `ttprobe.py`): a LIBRARIAN of a
-   library while another job's LIBRARIAN of it runs (a batch job,
-   SUBMIT/USER=TESTER), and a LINK of a library being changed. Settles
-   decisions 3 and 2's unconfirmed rules.
+5. A probe on the simh VAX (scripted, `ttprobe.py`): `testdata/lbr155`.
+   A holder program (LBR155H, LBR$OPEN to update or read, then LIB$WAIT)
+   in a subprocess, and in the foreground LIBRARIAN, LINK, and
+   LIBRARY/LIST against the held library; a Ctrl/Y during LIBRARIAN's
+   wait; an RMS open with no sharing as the holder. Settles decisions 3
+   and 5's unconfirmed rules and decision 2's readers. (written
+   2026-12-08; the run is the author's)
+6. The oracle test from the probe's log, and DEVIATIONS.md's Phase 155
+   entry settled by it; any change to govax the log calls for.
 
 ## Progress log
 
@@ -213,9 +218,26 @@ readers that don't wait, host libraries, new files still written in
 yielding steps). PLAN.md: the phase's summary. USERS-GUIDE.md was kept
 current by subtasks 1 to 3.
 
+### 2026-12-08 — subtask 5, the probe written
+
+`testdata/lbr155`: the holder LBR155H (`HOLD Mnnnn name`: LBR$OPEN to
+update or read, a wait, LBR$CLOSE, each with its status and the time),
+L155.COM's setup, the cases H01 to H07 and Z99 in `lbr155.script`, and
+the README with the steps. A subprocess holds the library, since the
+VAX permits one login and VMS arbitrates sharing between processes.
+
+A dry run on govax (the setup, then H01, H05, H06 with short holds) found
+the holder wouldn't assemble: three byte branches to its usage message
+were out of range, and a named label between two `20$` uses split the
+local-label block. Both fixed (`BADARG`, a `BRW` before START, and named
+labels), and the dry run then went as govax's design says: LIBRARY
+waited for a 4-second update hold and inserted, LIBRARY/LIST ran at once
+under a read hold, and LINK didn't wait under an update hold. The
+README records govax's answers to every case before the run.
+
 ## Where things stand
 
-- Subtask 5, the probe.
+- Subtask 5's run on the simh VAX (the author), then subtask 6.
 - The author's hands-on checks: two SSH users' LIBRARY of one library at
   once (both changes kept); a program holding a library (LBR90X 12, 90
   seconds) while a user's LIBRARY waits, then goes on when it ends; a
