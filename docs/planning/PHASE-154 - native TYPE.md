@@ -1,7 +1,7 @@
 # Phase 154 — TYPE as a native program
 
-**Status:** planned 2026-12-07; waiting for the author's review ("Questions
-for the review").
+**Status:** planned 2026-12-07; the plan reviewed by the author the same
+day ("The review"): every recommendation taken.
 
 The author's request (2026-12-07): rewrite TYPE as a native program in
 PL/I, `SYS$SYSTEM:TYPE.EXE`, which DCL runs when the user types TYPE at
@@ -267,6 +267,23 @@ terminal's page length).
    only, for now.
    **Recommendation:** DCLSHR.INC only, until a second caller exists.
 
+## The review (2026-12-07)
+
+The author: "Take your recommendations on all eight; DCLSHR is right."
+
+1. `DCL$FILE_LIST` starts an iteration; `DCL$NEXT_FILE` gives each file,
+   its failures shown as it reaches them (D.5).
+2. Host files go to the Go handler (option a); RMS host access for
+   images is future work.
+3. `DCL$FILE_LIST` takes the caller's facility number.
+4. The image is DCLSHR.EXE, in `SYS$SHARE`; the sources are in
+   `[SYSHLP.EXAMPLES.DCLSHR]`.
+5. `/PAGE` uses the terminal device's page length.
+6. SYS$INPUT's data lines and OPEN's files: fixed in RMS if small,
+   otherwise the handler, logged.
+7. TYPE.EXE stays a supplied file.
+8. `DCLSHR.INC` in the examples directory only.
+
 ## Subtasks (as now seen)
 
 1. **Survey.** Read the DCL Dictionary's TYPE and the file selection
@@ -340,10 +357,10 @@ result.
 
 ## Where things stand
 
-Planned; nothing done.
+Planned and reviewed; the survey (subtask 1) next.
 
 ## Progress log
 
 - **2026-12-07.** Planned from the author's request: the starting point,
-  proposed decisions D.1–D.9, questions 1–8, and subtasks 1–9. Waiting
-  for the review.
+  proposed decisions D.1–D.9, questions 1–8, and subtasks 1–9.
+- **2026-12-07.** The review: every recommendation taken ("The review").
