@@ -1,8 +1,9 @@
 1 ALLOCATE
 
-   Reserves a device for your process alone: no other process can use
-   it, or mount a volume on it, until you deallocate it (DEALLOCATE) or
-   your process ends.  Optionally gives it a logical name.
+   Reserves a device for the exclusive use of your process.  No other
+   process can use the device, or mount a volume on it, until you
+   deallocate it with DEALLOCATE or your process ends.  ALLOCATE can
+   also assign a logical name to the device.
 
    Format
 
@@ -13,45 +14,46 @@
  device-name[:][,...]
 
    The device, such as DUA2, or a logical name for one.  A name with no
-   unit number (DUA, MD) is any device whose name begins with it: the
-   first one free is allocated.  With a list, each name is tried in
-   turn, and the first device that can be allocated is.
+   unit number (DUA, MD) matches any device whose name begins with it,
+   and ALLOCATE allocates the first free device that matches.  If you
+   specify a list, ALLOCATE tries each name in turn and allocates the
+   first device that it can.
 
  logical-name[:]
 
-   A logical name to define in your process table, in supervisor mode,
-   as the device's name (_DUA2:).  It stays defined after DEALLOCATE;
-   DEASSIGN deletes it.
+   A logical name to define as the name of the device (_DUA2:), in
+   supervisor mode in your process table.  The logical name remains
+   defined after DEALLOCATE.  Use DEASSIGN to delete it.
 
 2 Description
 
-   A device another process has allocated can't be allocated
-   (%SYSTEM-W-DEVALLOC), nor one with a volume mounted on it
-   (%SYSTEM-F-DEVMOUNT).  Allocating a device you have allocated already
-   succeeds, and reports it again.
+   You can't allocate a device that another process has allocated
+   (%SYSTEM-W-DEVALLOC), or a device with a volume mounted on it
+   (%SYSTEM-F-DEVMOUNT).  Allocating a device that you have already
+   allocated succeeds, and reports the allocation again.
 
-   A plain MOUNT in a multiuser govax allocates the device of the
-   private volume it mounts, and DISMOUNT deallocates it again.  A
-   device you allocated yourself before a plain MOUNT stays allocated
-   after DISMOUNT; MOUNT/SHARE, /GROUP, and /SYSTEM deallocate it, since
-   others are to use the volume.
+   On a multiuser govax system, a plain MOUNT allocates the device of
+   the private volume that it mounts, and DISMOUNT deallocates it.  A
+   device that you allocated yourself before a plain MOUNT remains
+   allocated after DISMOUNT.  MOUNT/SHARE, /GROUP, and /SYSTEM
+   deallocate the device, because other users are to use the volume.
 
-   No privilege is needed.
+   No privilege is required.
 
 2 Qualifiers
 /GENERIC
 
       /[NO]GENERIC
 
-   /GENERIC takes the first parameter as a device type, such as RD53 or
-   RX50, and allocates the first free device of that type.
+   /GENERIC treats the first parameter as a device type, such as RD53
+   or RX50, and allocates the first free device of that type.
 
 /LOG
 
       /[NO]LOG
 
-   /LOG (the default) names the device allocated, and says when the
-   logical name replaced another definition:
+   /LOG (the default) displays the name of the device allocated, and
+   reports when the logical name replaces an earlier definition:
 
      %DCL-I-ALLOC, _DUA2: allocated
      %DCL-I-SUPERSEDE, previous value of WORK has been superseded

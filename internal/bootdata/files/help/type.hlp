@@ -1,6 +1,6 @@
 1 TYPE
 
-   Writes a file to the terminal, a line for each record.
+   Writes a file to the terminal, one line for each record.
 
    Format
 
@@ -11,115 +11,126 @@
  filespec
 
    One or more files, on a mounted volume or on the host, separated by
-   commas.  A wildcard types every file it matches, each under a heading
-   of its name.  For a volume file, a version left out is the newest,
-   and the other parts left out are the previous file's in the list, or
-   the default device and directory's (see SET DEFAULT).  A file that
-   can't be typed is reported, and the rest are still typed.
+   commas.  A wildcard types every file that it matches, each under a
+   heading with its name.  For a volume file, an omitted version is the
+   newest version.  Other omitted parts are taken from the previous file
+   in the list, or from the default device and directory (see SET
+   DEFAULT).  If a file can't be typed, TYPE reports it, and still
+   types the rest.
 
-   A name with a host path ("./notes.txt", quoted to keep its case) is a
-   host file, and so is a bare name when the default directory isn't on
-   a volume.  A host file is shown line by line as it is.
+   A name with a host path ("./notes.txt", in quotes to keep its case)
+   is a host file, and so is a bare name when the default directory is
+   not on a volume.  TYPE displays a host file line by line, as it is.
 
-   TYPE SYS$INPUT types the process's input: in a command procedure, the
-   data lines after the command, up to the next "$" line (see @ and
-   DECK); at the terminal, what is typed, up to Ctrl/Z.
+   TYPE SYS$INPUT types the input of the process.  In a command
+   procedure, this is the data lines after the command, up to the next
+   "$" line (see @ and DECK).  At the terminal, it is what you type, up
+   to Ctrl/Z.
 
 2 Description
 
-   A volume file's records are shown as text, whatever their format
-   (fixed, variable, VFC, or stream), as COPY shows them when it copies
-   a file to the host as text.  An indexed file's records are shown in
-   the order of its primary key.
+   TYPE displays the records of a volume file as text, regardless of
+   their format (fixed, variable, VFC, or stream), as COPY does when it
+   copies a file to the host as text.  It displays the records of an
+   indexed file in the order of the primary key.
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
-   a name that finds files but selects none says nothing (one that finds
-   no file is %TYPE-W-SEARCHFAIL).  A host file has one date, the time it was last
-   modified, which stands for all four, and you are its owner.
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) select among the files found.
+   A name that finds files but selects none reports nothing, and a name
+   that finds no file causes %TYPE-W-SEARCHFAIL.  A host file has one
+   date, the time that it was last modified, which stands for all four
+   dates, and you are its owner.
 
 2 Qualifiers
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Types only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Types only the files dated before the time.  The time is an absolute
+   time, a combination of an absolute and a delta time, or BOOT, LOGIN,
+   TODAY (the default), TOMORROW, or YESTERDAY.  The date tested is the
+   one that /BACKUP, /CREATED (the default), /EXPIRED, or /MODIFIED
+   selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Types only the files whose owner is the UIC, yours if none is given.
+   Types only the files whose owner is the specified UIC.  If you omit
+   the UIC, TYPE uses your own.
 
 /CONFIRM
 
       /CONFIRM
       /NOCONFIRM (the default)
 
-   Asks at the terminal about each file selected before typing it, in a
-   command procedure too:
+   Asks at the terminal about each selected file before typing it, even
+   in a command procedure:
 
      TYPE DUA0:[WORK]FOO.TXT;1 ? [N]:
 
-   YES, TRUE, or 1 types the file; NO, FALSE, 0, or RETURN alone
-   passes it over; ALL types it and every file after it without asking;
-   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
-   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
-   again.  A batch job, with no terminal to ask at, takes no file.
+   YES, TRUE, or 1 types the file.  NO, FALSE, 0, or RETURN alone skips
+   it.  ALL types the file and every file after it without asking.  QUIT
+   or Ctrl/Z stops at that point.  You can abbreviate a word.  Any other
+   answer causes %CLI-W-INVALANS (XYZ is an invalid answer), and the
+   question is asked again.  A batch job, which has no terminal to ask
+   at, selects no file.
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the
+   default).
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date; one of them must
-   be given.  A file with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each file.  You must
+   specify one of them.  Neither one selects a file that has no
+   expiration date.
 
 /HOST
 
-   Makes filespec a host file name, whatever it looks like.  It may
-   follow the verb or the file: TYPE/HOST "notes.txt" and TYPE
-   "notes.txt"/HOST are the same.
+   Specifies that filespec is a host file name, regardless of what it
+   looks like.  The qualifier can follow the verb or the file: TYPE/HOST
+   "notes.txt" and TYPE "notes.txt"/HOST are the same.
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last
+   modified.  You must specify one of them.
 
 /PAGE
 
-   Shows the file a screenful at a time.  After each screen, TYPE asks
-   "Press RETURN to continue": Return shows the next screen, and any
-   text typed before Return ends the display.  The screen is the
-   terminal's size, or when that can't be read, the vax.console.lines
-   setting's height (24 lines by default).
+   Displays the file one screen at a time.  After each screen, TYPE
+   asks "Press RETURN to continue".  Return displays the next screen,
+   and any text typed before Return ends the display.  The screen size
+   is the size of the terminal or, when that can't be read, the height
+   that the vax.console.lines setting specifies (24 lines by default).
 
 /SINCE
 
       /SINCE[=time]
 
-   Types only the files dated on or after the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Types only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or
+   BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date
+   tested is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 2 Examples
 

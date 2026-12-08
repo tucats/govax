@@ -1,7 +1,7 @@
 1 WRITE
 
-   Writes one record to a file: the values of its expressions, one after
-   another.
+   Writes one record to a file.  The record consists of the values of
+   the expressions, one after another.
 
    Format
 
@@ -11,45 +11,45 @@
 
  logical-name[:]
 
-   A file OPEN opened to write, or SYS$OUTPUT, or SYS$ERROR or
-   SYS$COMMAND, which are the terminal even when a procedure's output
-   goes to an /OUTPUT file.
+   A file that OPEN opened to write, or SYS$OUTPUT, SYS$ERROR, or
+   SYS$COMMAND.  SYS$ERROR and SYS$COMMAND are the terminal, even when
+   the output of a procedure goes to an /OUTPUT file.
 
  expression[,...]
 
-   The record's contents (see Symbol_Assign Expressions).  An integer
-   is written in decimal.  The qualifiers come before the data.
+   The contents of the record (see Symbol_Assign Expressions).  An
+   integer is written in decimal.  The qualifiers come before the data.
 
 2 Description
 
-   On an indexed file, WRITE puts the record where its keys say, in any
-   order (RMS-F-DUP for a key that allows no duplicates), but after
-   OPEN/APPEND the first record must come after the file's last
-   (RMS-F-SEQ).
+   On an indexed file, WRITE places the record where its keys specify,
+   in any order (RMS-F-DUP for a key that allows no duplicates).  After
+   OPEN/APPEND, however, the first record must come after the last
+   record of the file (RMS-F-SEQ).
 
-   A record WRITE can't write is RMS's error (RMS-F-NEF for a
-   /READ/WRITE file READ hasn't read to its end).  WRITE leaves $STATUS
-   RMS$_NORMAL, or on an indexed file RMS$_OK_DUP for a record whose
-   alternate key another record has already.
+   If WRITE can't write a record, it reports the RMS error (RMS-F-NEF
+   for a /READ/WRITE file that READ hasn't read to its end).  WRITE sets
+   $STATUS to RMS$_NORMAL, or, on an indexed file, to RMS$_OK_DUP for a
+   record whose alternate key another record already has.
 
 2 Qualifiers
 /ERROR
 
       /ERROR=label
 
-   In a command procedure, goes to the label if the record can't be
-   written.
+   In a command procedure, transfers control to the label if the record
+   can't be written.
 
 /SYMBOL
 
-   Lets an item's value be longer than 255 characters.  Without
-   /SYMBOL, a longer one is DCL-W-TKNOVF.
+   Allows the value of an item to be longer than 255 characters.
+   Without /SYMBOL, a longer value causes DCL-W-TKNOVF.
 
 /UPDATE
 
-   Replaces the record READ read last, with one of the same length.  On
-   an indexed file the record may be another length, but may not change
-   the primary key (RMS-F-CHG).
+   Replaces the record that READ read last with a record of the same
+   length.  On an indexed file, the record can have another length, but
+   it can't change the primary key (RMS-F-CHG).
 
 2 Examples
 

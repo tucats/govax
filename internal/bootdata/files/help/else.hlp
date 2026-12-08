@@ -1,10 +1,10 @@
 1 ELSE
 
-   Begins the commands of an IF block that run when its expression is
-   false.
+   Begins the commands of an IF block that run when the expression of
+   the IF is false.
 
    Format
 
      ELSE [[$] command]
 
-   It leaves $STATUS as it was.  See IF.
+   ELSE leaves $STATUS unchanged.  See IF.

@@ -10,94 +10,98 @@
 
  logical-name[:]
 
-   A file OPEN opened, or SYS$INPUT, SYS$COMMAND, SYS$OUTPUT, or
-   SYS$ERROR, which need no OPEN.
+   A file that OPEN opened, or SYS$INPUT, SYS$COMMAND, SYS$OUTPUT, or
+   SYS$ERROR, which do not require an OPEN.
 
  symbol-name
 
-   The symbol, local to the command level, that gets the record as it
-   is: its case and blanks are kept, and no symbol substitution is
-   done.
+   The symbol, local to the command level, that receives the record
+   exactly as it is.  Its case and blanks are kept, and no symbol
+   substitution is done.
 
 2 Description
 
-   In a command procedure, READ SYS$INPUT reads the procedure's next
-   line, whatever it is.  At the terminal, and from SYS$COMMAND
-   anywhere, READ prompts at the terminal and reads a line; Ctrl/Z is
-   the end of the file.
+   In a command procedure, READ SYS$INPUT reads the next line of the
+   procedure, regardless of its contents.  At the terminal, and from
+   SYS$COMMAND anywhere, READ prompts at the terminal and reads a line.
+   Ctrl/Z is the end of the file.
 
-   At the end of the file, the procedure goes to the /END_OF_FILE label,
-   or failing that the /ERROR label, with $STATUS RMS$_EOF; with
-   neither, RMS-E-EOF is an error, and the ON action is taken.  A READ
-   that fails leaves its symbol as it was.  A record longer than 2048
-   bytes is cut to 2048, with RMS-W-RTB.
+   At the end of the file, the procedure transfers control to the
+   /END_OF_FILE label or, if there is none, to the /ERROR label, with
+   $STATUS set to RMS$_EOF.  With neither label, RMS-E-EOF is an error,
+   and the ON action is taken.  A READ that fails leaves its symbol
+   unchanged.  A record longer than 2048 bytes is truncated to 2048
+   bytes, with RMS-W-RTB.
 
    On an indexed file, READ reads the next record in the order of the
-   key it last used, the primary key at first.  After a keyed READ, READ
-   goes on in that key's order.
+   key that it last used, which is at first the primary key.  After a
+   keyed READ, READ continues in the order of that key.
 
 2 Qualifiers
 /DELETE
 
-   Deletes the record read, on an indexed file opened /READ/WRITE, and
-   leaves $STATUS RMS$_NORMAL.  On another file the symbol gets the
-   record and READ fails with RMS-F-FAC.
+   Deletes the record read from an indexed file opened /READ/WRITE, and
+   sets $STATUS to RMS$_NORMAL.  On any other file, the symbol receives
+   the record, and READ fails with RMS-F-FAC.
 
 /END_OF_FILE
 
       /END_OF_FILE=label
 
-   In a command procedure, goes to the label at the end of the file.
+   In a command procedure, transfers control to the label at the end of
+   the file.
 
 /ERROR
 
       /ERROR=label
 
-   In a command procedure, goes to the label if the READ fails, or at
-   the end of the file when there is no /END_OF_FILE.
+   In a command procedure, transfers control to the label if the READ
+   fails, or at the end of the file when there is no /END_OF_FILE.
 
 /INDEX
 
       /INDEX=n
 
-   Chooses the key of an indexed file that /KEY looks up and READ
-   follows, 0 being the primary key.  It stays for later READs of the
-   file until another /INDEX.
+   Selects the key of an indexed file that /KEY looks up and that READ
+   follows.  0 is the primary key.  The selection remains in effect for
+   later READs of the file until another /INDEX.
 
 /KEY
 
       /KEY=string
 
    Reads the record of an indexed file whose key is the string.  A
-   string shorter than the key matches the key's first characters.
+   string shorter than the key matches the first characters of the key.
 
 /LOCK
 
       /[NO]LOCK
 
    On a file opened with /SHARE=WRITE, READ locks the record until the
-   next operation on the file, and another READ of it is RMS-E-RLK.
-   /NOLOCK reads it without a lock, even one another READ holds.
+   next operation on the file, and another READ of the record fails with
+   RMS-E-RLK.  /NOLOCK reads the record without a lock, even when
+   another READ holds one.
 
 /MATCH
 
       /MATCH=keyword
 
-   How /KEY's string matches: EQ, an equal key (the default); GE, the
-   first key equal or next in the key's own order; GT, the first next.
+   Specifies how the string of /KEY matches: EQ, an equal key (the
+   default); GE, the first key that is equal or next in the order of
+   the key; or GT, the first key that is next.
 
 /PROMPT
 
       /PROMPT=string
 
-   The prompt for a READ from the terminal.  The default is "Data:" and
-   a tab.
+   The prompt for a READ from the terminal.  The default is "Data:"
+   followed by a tab.
 
 /TIME_OUT
 
       /TIME_OUT=n
 
-   Accepted, and changes nothing.
+   Accepted, but has no effect.
 
 2 Examples
 

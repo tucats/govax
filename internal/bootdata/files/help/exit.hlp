@@ -1,7 +1,7 @@
 1 EXIT
 
-   Ends the command procedure (or CALL subroutine) it is in; the command
-   level that ran it goes on.
+   Ends the command procedure (or CALL subroutine) that contains it.
+   The command level that ran the procedure continues.
 
    Format
 
@@ -11,22 +11,23 @@
 
  status
 
-   An expression (see Symbol_Assign Expressions) whose integer value is
-   the procedure's status, the $STATUS of the level that ran it.  A
-   status that isn't a success (an even number) has its message shown
-   there, unless its bit 28 says it has been shown already.  Without a
-   status, the procedure's status is $STATUS, marked as shown.  See
-   Symbol_Assign Status.
+   An expression (see Symbol_Assign Expressions) whose integer value
+   becomes the status of the procedure, the $STATUS of the level that
+   ran it.  If the status is not a success (an even number), its
+   message is displayed at that level, unless bit 28 of the status
+   indicates that the message has already been displayed.  Without a
+   status, the status of the procedure is $STATUS, marked as already
+   displayed.  See Symbol_Assign Status.
 
 2 Description
 
-   At the console's terminal (command level 0), EXIT ends govax.  In
-   any other process reading a terminal (a subprocess spawned there, a
-   user's session, a multiuser system's console session), EXIT at
-   command level 0 does nothing but set $STATUS: only LOGOUT ends the
-   process, as on VMS.  In a process whose input isn't a terminal (a
-   batch job, SPAWN/INPUT=file), EXIT at command level 0 logs the
-   process out.
+   At the terminal of the console (command level 0), EXIT ends govax.
+   In any other process that reads a terminal, EXIT at command level 0
+   only sets $STATUS, and only LOGOUT ends the process, as on VMS.  Such
+   processes include a subprocess spawned at the console, a user's
+   session, and the console session of a multiuser system.  In a process
+   whose input is not a terminal (a batch job, or SPAWN/INPUT=file),
+   EXIT at command level 0 logs the process out.
 
 2 Examples
 

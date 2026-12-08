@@ -1,6 +1,6 @@
 1 APPEND
 
-   Adds the records of one or more files to the end of another.
+   Adds the records of one or more files to the end of another file.
 
    Format
 
@@ -11,87 +11,94 @@
  input-filespec[,...]
 
    The files whose records are added, on a mounted volume, separated by
-   commas.  Wildcards are allowed.  A version left out is the newest, and
-   the other parts left out are the previous file's in the list, or the
-   default device and directory's (see SET DEFAULT).
+   commas.  Wildcards are allowed.  An omitted version is the newest
+   version.  Other omitted parts are taken from the previous file in the
+   list, or from the default device and directory (see SET DEFAULT).
 
  output-filespec
 
-   The file they are added to.  It must be there, unless /NEW_VERSION is
-   given.
+   The file that the records are added to.  The file must exist, unless
+   you specify /NEW_VERSION.
 
 2 Description
 
-   APPEND reads each input file selected record by record and writes the
-   records at the end of the output file, which is opened at the first
-   file taken.  An input whose record format or attributes differ from
-   the output's is appended after
+   APPEND reads each selected input file record by record, and writes
+   the records at the end of the output file.  The output file is
+   opened when the first input file is processed.  An input whose record
+   format or attributes differ from those of the output is appended
+   after this warning:
 
      %APPEND-W-INCOMPAT, in (input) and out (output) have incompatible attributes
 
-   An input that isn't there is %APPEND-E-OPENIN, and ends the command:
-   each input after it is %APPEND-W-NOTCOPIED.  The file selection qualifiers (/BACKUP, /BEFORE,
-   /BY_OWNER, /CREATED, /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose
-   which of the input files found are appended; an input that finds
-   files but selects none says nothing.
+   An input that does not exist causes %APPEND-E-OPENIN, and ends the
+   command.  Each input after it is reported as %APPEND-W-NOTCOPIED.
+   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER,
+   /CREATED, /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) select which of the
+   input files found are appended.  An input that finds files but
+   selects none reports nothing.
 
 2 Qualifiers
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Appends only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Appends only the files dated before the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or
+   BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date
+   tested is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Appends only the files whose owner is the UIC, yours if none is
-   given.
+   Appends only the files whose owner is the specified UIC.  If you
+   omit the UIC, APPEND uses your own.
 
 /CONFIRM
 
       /CONFIRM
       /NOCONFIRM (the default)
 
-   Asks at the terminal about each file selected before appending it, in
-   a command procedure too:
+   Asks at the terminal about each selected file before appending it,
+   even in a command procedure:
 
      APPEND DUA0:[WORK]A.TXT;1 to DUA0:[WORK]ALL.TXT; ? [N]:
 
-   The output's version is shown once the first file has been appended.
-   YES, TRUE, or 1 appends the file; NO, FALSE, 0, or RETURN alone
-   passes it over; ALL appends it and every file after it without
-   asking; QUIT or Ctrl/Z stops there.  A word may be abbreviated, and
-   any other answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the
-   question again.  A batch job, with no terminal to ask at, takes no
-   file.
+   The version of the output is displayed once the first file has been
+   appended.  YES, TRUE, or 1 appends the file.  NO, FALSE, 0, or
+   RETURN alone skips it.  ALL appends the file and every file after it
+   without asking.  QUIT or Ctrl/Z stops at that point.  You can
+   abbreviate a word.  Any other answer causes %CLI-W-INVALANS (XYZ is
+   an invalid answer), and the question is asked again.  A batch job,
+   which has no terminal to ask at, selects no file.
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the
+   default).
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date; one of them must
-   be given.  A file with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each file.  You must
+   specify one of them.  Neither one selects a file that has no
+   expiration date.
 
 /LOG
 
@@ -104,17 +111,18 @@
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last
+   modified.  You must specify one of them.
 
 /NEW_VERSION
 
       /NEW_VERSION
       /NONEW_VERSION (the default)
 
-   Makes the output file if it isn't there, as COPY would make it from
-   the first file appended, with that file's attributes.  It is made
-   only when a file is appended.  With /LOG:
+   Creates the output file if it does not exist, in the same way that
+   COPY would create it from the first file appended, with the
+   attributes of that file.  The output is created only when a file is
+   appended.  With /LOG, APPEND reports:
 
      %APPEND-I-CREATED, DUA0:[WORK]ALL.TXT;1 created
      %APPEND-S-COPIED, DUA0:[WORK]A.TXT;1 copied to DUA0:[WORK]ALL.TXT;1 (1 block)
@@ -123,10 +131,11 @@
 
       /SINCE[=time]
 
-   Appends only the files dated on or after the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Appends only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or
+   BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date
+   tested is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 2 Examples
 

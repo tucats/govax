@@ -1,6 +1,7 @@
 1 SEARCH
 
-   Shows the lines of one or more files that hold one or more strings.
+   Displays the lines of one or more files that contain one or more
+   strings.
 
    Format
 
@@ -11,128 +12,141 @@
  filespec[,...]
 
    The files to search, on a mounted volume, separated by commas.
-   Wildcards are allowed.  A version left out is the newest, and the
-   other parts left out are the previous file's in the list, or the
-   default device and directory's (see SET DEFAULT).  A directory file
-   isn't searched.
+   Wildcards are allowed.  An omitted version is the newest version.
+   Other omitted parts are taken from the previous file in the list, or
+   from the default device and directory (see SET DEFAULT).  SEARCH does
+   not search a directory file.
 
  search-string[,...]
 
-   The strings to look for, separated by commas.  Quote a string that
-   holds lowercase letters, blanks, or other punctuation.  Case doesn't
-   count unless /EXACT is given.  With more than one string, a line
-   matches as /MATCH says (by default, if it holds any of them).
+   The strings to look for, separated by commas.  Enclose a string that
+   contains lowercase letters, blanks, or other punctuation in quotes.
+   Case does not matter unless you specify /EXACT.  With more than one
+   string, a line matches as /MATCH specifies (by default, if it
+   contains any of them).
 
 2 Description
 
-   SEARCH reads each file record by record and shows each record that
-   matches.  When more than one file may be searched (a wildcard or a
-   list), each file with a match is shown under a heading: a line of 30
-   asterisks, then the file's name.
+   SEARCH reads each file record by record, and displays each record
+   that matches.  When more than one file can be searched (because of a
+   wildcard or a list), SEARCH displays each file with a match under a
+   heading: a line of 30 asterisks, followed by the name of the file.
 
-   When no record of any file matches, SEARCH says
+   When no record of any file matches, SEARCH reports
 
      %SEARCH-I-NOMATCHES, no strings matched
 
-   and when it searched no file at all,
+   and when it searched no file at all, it reports
 
      %SEARCH-E-NOFILE, no file found
 
-   A file that isn't there is %SEARCH-W-OPENIN, and the next is searched.
+   A file that does not exist causes %SEARCH-W-OPENIN, and SEARCH
+   continues with the next file.
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose which of the files found
-   are searched.
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) select which of the files
+   found are searched.
 
 2 Qualifiers
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Searches only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Searches only the files dated before the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or
+   BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date
+   tested is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Searches only the files whose owner is the UIC, yours if none is
-   given.
+   Searches only the files whose owner is the specified UIC.  If you
+   omit the UIC, SEARCH uses your own.
 
 /CONFIRM
 
       /CONFIRM
       /NOCONFIRM (the default)
 
-   Asks at the terminal about each file selected before searching it, in
-   a command procedure too:
+   Asks at the terminal about each selected file before searching it,
+   even in a command procedure:
 
      Search file DUA0:[WORK]FOO.TXT;1 ? [N]:
 
-   YES, TRUE, or 1 searches the file; NO, FALSE, 0, or RETURN alone
-   passes it over; ALL searches it and every file after it without
-   asking; QUIT or Ctrl/Z stops there.  A word may be abbreviated, and
-   any other answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the
-   question again.  A batch job, with no terminal to ask at, takes no
-   file.
+   YES, TRUE, or 1 searches the file.  NO, FALSE, 0, or RETURN alone
+   skips it.  ALL searches the file and every file after it without
+   asking.  QUIT or Ctrl/Z stops at that point.  You can abbreviate a
+   word.  Any other answer causes %CLI-W-INVALANS (XYZ is an invalid
+   answer), and the question is asked again.  A batch job, which has no
+   terminal to ask at, selects no file.
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the
+   default).
 
 /EXACT
 
       /EXACT
       /NOEXACT (the default)
 
-   Matches the strings with their case as given.
+   Matches the strings with their case exactly as specified.
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date; one of them must
-   be given.  A file with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each file.  You must
+   specify one of them.  Neither one selects a file that has no
+   expiration date.
 
 /FORMAT
 
       /FORMAT=option
 
-   How a record's control characters are shown: TEXT (the default)
-   shows each as its name, <ETX> for Ctrl/C, but tab, carriage return,
-   line feed, vertical tab, and form feed as they are; NOFF shows form
-   feed's name too; DUMP shows every one's name; NONULLS is DUMP without
-   the null characters; PASSALL shows them all as they are.
+   Specifies how the control characters of a record are displayed:
+
+     o TEXT (the default) displays each one as its name, such as <ETX>
+       for Ctrl/C, but displays tab, carriage return, line feed,
+       vertical tab, and form feed as they are.
+     o NOFF also displays the name of form feed.
+     o DUMP displays the name of every control character.
+     o NONULLS is the same as DUMP, without the null characters.
+     o PASSALL displays them all as they are.
 
 /HEADING
 
       /HEADING (the default)
       /NOHEADING
 
-   A file with a match is shown under a heading when more than one file
-   may be searched (a wildcard or a list); /NOHEADING shows none.  One
-   file has none, even with /HEADING.
+   When more than one file can be searched (because of a wildcard or a
+   list), SEARCH displays each file with a match under a heading.
+   /NOHEADING displays no heading.  A single file has no heading, even
+   with /HEADING.
 
 /LOG
 
       /LOG
       /NOLOG (the default)
 
-   After each file, says how many records it has and how many matched:
+   After each file, reports how many records the file has and how many
+   matched:
 
      %SEARCH-S-MATCHED, DUA0:[WORK]FOO.TXT;1 - 12 records, 3 matches
      %SEARCH-S-NOMATCH, DUA0:[WORK]BAR.TXT;1 - 4 records
@@ -141,54 +155,60 @@
 
       /MATCH=option
 
-   How a record matches more than one string: OR (the default), if it
-   holds any; AND, if it holds them all; NOR, if it holds none; NAND, if
-   it doesn't hold them all; EQV, if it holds all or none; XOR, if it
-   holds some but not all.
+   Specifies how a record matches more than one string:
+
+     o OR (the default): the record contains any of the strings.
+     o AND: the record contains all of them.
+     o NOR: the record contains none of them.
+     o NAND: the record does not contain all of them.
+     o EQV: the record contains all of them or none of them.
+     o XOR: the record contains some of them, but not all.
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last
+   modified.  You must specify one of them.
 
 /NUMBERS
 
       /NUMBERS
       /NONUMBERS (the default)
 
-   Shows each record's number before it, in six columns, then a tab.
+   Displays the number of each record before it, in six columns,
+   followed by a tab.
 
 /OUTPUT
 
       /OUTPUT[=filespec]
       /NOOUTPUT
 
-   Writes the matching records to the file (type .LIS unless it gives
-   one) instead of SYS$OUTPUT.  /NOOUTPUT writes none; the messages are
-   still shown.
+   Writes the matching records to the file instead of SYS$OUTPUT.  The
+   default file type is .LIS.  /NOOUTPUT writes no records, but the
+   messages are still displayed.
 
 /REMAINING
 
       /REMAINING
       /NOREMAINING (the default)
 
-   Shows every record from the first match to the end of the file.
+   Displays every record from the first match to the end of the file.
 
 /SINCE
 
       /SINCE[=time]
 
-   Searches only the files dated on or after the time: an absolute time,
-   a combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Searches only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or
+   BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date
+   tested is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 /WARNINGS
 
       /WARNINGS (the default)
       /NOWARNINGS
 
-   /NOWARNINGS leaves out NOMATCHES and NULLFILE:
+   /NOWARNINGS suppresses NOMATCHES and NULLFILE:
 
      %SEARCH-I-NULLFILE, file DUA0:[WORK]EMPTY.TXT;1 contains no records
 
@@ -197,13 +217,14 @@
       /WINDOW[=(n1,n2)]
       /NOWINDOW (the default)
 
-   Shows the records around each match: n1 before and n2 after; with one
-   number, that many in all, half before and half after (one more after
-   when the number is even); with none, two before and two after.
-   /WINDOW=0 shows the names of the files with a match, and no records.
-   A window is separated from the one before by a line of 15 asterisks
-   unless they overlap; a match among the last one's following records
-   starts a window of its own.
+   Displays the records around each match: n1 records before and n2
+   after.  With one number, SEARCH displays that many records in all,
+   half before and half after (one more after when the number is even).
+   With no number, it displays two records before and two after.
+   /WINDOW=0 displays the names of the files with a match, and no
+   records.  Unless two windows overlap, a line of 15 asterisks
+   separates each window from the one before.  A match among the
+   following records of the last window starts a window of its own.
 
 2 Examples
 

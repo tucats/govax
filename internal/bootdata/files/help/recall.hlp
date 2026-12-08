@@ -1,7 +1,7 @@
 1 RECALL
 
-   Puts a command you typed back on the command line, or lists the
-   commands you can recall.
+   Places a command that you typed back on the command line, or lists
+   the commands that you can recall.
 
    Format
 
@@ -11,68 +11,74 @@
 
  command-specifier
 
-   Which command: a number, 1 being the last command typed, or the
-   first characters of the command, the last command that starts with
-   them being the one recalled.  Without one, the last command.  The
-   case of letters doesn't matter.  Only /ALL can be given with it.
+   Specifies the command to recall: either a number, where 1 is the
+   last command typed, or the first characters of the command, in which
+   case the last command that starts with them is recalled.  If you omit
+   the specifier, RECALL recalls the last command.  The case of letters
+   does not matter.  /ALL is the only qualifier that you can specify
+   with it.
 
 2 Description
 
    DCL keeps the last 254 commands typed at the terminal in a recall
-   buffer.  An INQUIRE's reply is kept there too.  RECALL itself never
-   is, and has no number.
+   buffer.  The reply to an INQUIRE is also kept there.  RECALL itself
+   is never kept, and has no number.
 
-   RECALL doesn't run the command it finds.  It shows it after the next
-   prompt, where it can be changed before Return enters it.  The up
-   arrow and Ctrl/B recall the commands one at a time instead.
+   RECALL does not run the command that it finds.  It displays the
+   command after the next prompt, where you can change it before you
+   press Return to enter it.  The up arrow and Ctrl/B recall the
+   commands one at a time instead.
 
-   At govax's console the recall buffer is the prompt's history, which
-   is kept from one session to the next: RECALL numbers its last 254
-   commands, but the up arrow reaches all of it.  /ERASE erases the
-   history's file too.  In a subprocess on the console's terminal, the
-   recalled command is shown after the prompt and what is typed is added
-   to its end, since the host's terminal edits that line.
+   At the govax console, the recall buffer is the history of the
+   prompt, which is kept from one session to the next.  RECALL numbers
+   the last 254 commands, but the up arrow reaches the whole history.
+   /ERASE also erases the file of the history.  In a subprocess on the
+   terminal of the console, the recalled command is displayed after the
+   prompt, and what you type is added to its end, because the host
+   terminal edits that line.
 
-   A number past the buffer's end recalls the oldest command; with the
-   buffer empty, RECALL and RECALL n do nothing.  Text no command starts
-   with gives %DCL-W-CMDNOTFND.
+   A number past the end of the buffer recalls the oldest command.  When
+   the buffer is empty, RECALL and RECALL n do nothing.  If no command
+   starts with the text, RECALL reports %DCL-W-CMDNOTFND.
 
 2 Qualifiers
 /ALL
 
       /ALL [command-specifier]
 
-   Lists the commands with their numbers, the last first: all of them,
-   or those that start with the specifier.
+   Lists the commands with their numbers, the last one first.  RECALL
+   lists all of them, or only the ones that start with the specifier.
 
 /ERASE
 
-   Empties the recall buffer: with /INPUT, before the file is read; with
-   /OUTPUT, after the file is written.  It is wise after typing a
-   password where it could be recalled.
+   Empties the recall buffer.  With /INPUT, the buffer is emptied before
+   the file is read; with /OUTPUT, after the file is written.  Use it
+   after you type a password where it could be recalled.
 
 /INPUT
 
       /INPUT=filespec
 
-   Adds each line of the file to the recall buffer, the file's last line
-   becoming command 1.  The default file type is .LIS, and the name may
-   have no wildcards.  Not with /ALL or /PAGE.
+   Adds each line of the file to the recall buffer.  The last line of
+   the file becomes command 1.  The default file type is .LIS, and the
+   name can't contain wildcards.  You can't specify /INPUT with /ALL or
+   /PAGE.
 
 /OUTPUT
 
       /OUTPUT=filespec
 
-   Writes the commands to a new file, a line each, the oldest first, so
-   that /INPUT reads them back as they were.  The default file type is
-   .LIS, and the name may have no wildcards.  Not with /ALL or /PAGE.
+   Writes the commands to a new file, one line each, the oldest first,
+   so that /INPUT reads them back in the same order.  The default file
+   type is .LIS, and the name can't contain wildcards.  You can't
+   specify /OUTPUT with /ALL or /PAGE.
 
 /PAGE
 
       /PAGE
       /NOPAGE (default)
 
-   Lists the commands as /ALL does, a screenful at a time.
+   Lists the commands as /ALL does, one screen at a time.
 
 2 Examples
 

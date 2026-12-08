@@ -1,15 +1,15 @@
 1 ABOUT
    GOVAX is a project of Forest Edge Software.  GOVAX is an
-   effort to emulate the user experience of using a VAX/VMS
+   effort to emulate the experience of using a VAX/VMS
    system.
-   
+
    For more information, email tom.cole@forest-edge.net
 
-   govax is Open Source, you are free to download the source from
-   https://github.com/tucats/govax. IF you find bugs, please open
-   a GitHub issue!
+   govax is open source, and you are free to download the source
+   from https://github.com/tucats/govax.  If you find bugs, please
+   open a GitHub issue.
 
-   The core VAX emulation, assembler/disassembler, and console was
+   The core VAX emulation, assembler, disassembler, and console were
    originally written in C by Tom Cole, with additional contributions
    from:
 
@@ -18,6 +18,6 @@
        Sergey Tikhonov
 
 
-   The Go version, MACRO assembler, LINKER, and DEBUG facility were
-   written by Tom Cole, supported by Sonnet 5 and Opus 5.5 LLM models
-   via Claude Code.
+   The Go version, MACRO assembler, linker, and DEBUG facility were
+   written by Tom Cole, with the help of the Sonnet 5 and Opus 5.5 LLM
+   models through Claude Code.

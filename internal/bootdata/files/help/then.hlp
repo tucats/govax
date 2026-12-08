@@ -1,13 +1,13 @@
 1 THEN
 
-   Introduces what an IF runs when its expression is true: the command
-   after it on the IF's line, or, in an IF block, the commands from
-   THEN to the block's ELSE or ENDIF.  A block's THEN must be the
-   command after the IF.
+   Introduces what an IF runs when its expression is true.  This is
+   either the command after THEN on the line of the IF or, in an IF
+   block, the commands from THEN to the ELSE or ENDIF of the block.  The
+   THEN of a block must be the command that follows the IF.
 
    Format
 
      IF expression THEN [$] command
      THEN [[$] command]
 
-   It leaves $STATUS as it was.  See IF.
+   THEN leaves $STATUS unchanged.  See IF.

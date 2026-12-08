@@ -1,6 +1,6 @@
 1 WAIT
 
-   Waits for a time.
+   Waits for a specified time.
 
    Format
 
@@ -15,9 +15,9 @@
 2 Description
 
    Ctrl/Y or Ctrl/C ends the wait.  Other processes (see SPAWN) run
-   while it waits.  In a subprocess SPAWN is waiting for, the keys go
-   to the subprocess, so they end its WAIT (see KEYS).  WAIT leaves
-   $STATUS alone.
+   while WAIT waits.  In a subprocess that SPAWN is waiting for, the
+   keys go to the subprocess, so they end its WAIT (see KEYS).  WAIT
+   leaves $STATUS unchanged.
 
 2 Examples
 

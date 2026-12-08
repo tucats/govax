@@ -1,11 +1,11 @@
 1 XFC
 
-   XFC (extended function call, opcode FC) is the VAX architecture's
-   opening for instructions a system adds.  A byte after it chooses the
-   function.  govax uses it to reach the emulator from VAX code: the
-   microkernel's console I/O, the system services, and the run-time
-   library routines govax supplies in Go.  The assembler knows each
-   function's name.
+   XFC (extended function call, opcode FC) is the instruction that the
+   VAX architecture reserves for instructions that a system adds.  The
+   byte after it selects the function.  govax uses XFC to reach the
+   emulator from VAX code for the console I/O of the microkernel, the
+   system services, and the run-time library routines that govax
+   supplies in Go.  The assembler recognizes the name of each function.
 
      XFC$CONSOLE_WRITE   01   Writes R0's low byte to the terminal.
      XFC$CONSOLE_READ    02   Reads a character from the terminal into
@@ -13,7 +13,7 @@
      XFC$CONSOLE_CMD     03   Runs the console command in the counted
                               string R0 addresses (a word of length,
                               then the text), as if typed at the DCL
-                              "$" prpompt.  R0 becomes 0 if success,
+                              "$" prompt.  R0 becomes 0 if success,
                               1 if not.
      XFC$CONSOLE_PUT     04   Writes the string whose descriptor R0
                               addresses to the terminal, all at once.
@@ -32,5 +32,5 @@
                               management is on; PSL<V> is set if the page
                               isn't mapped.
 
-   Any other function is a reserved operand fault.  The debugger's
-   SHOW SHIM lists the run-time library routines.
+   Any other function causes a reserved operand fault.  The SHOW SHIM
+   command of the debugger lists the run-time library routines.

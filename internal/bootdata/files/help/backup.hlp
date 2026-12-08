@@ -1,10 +1,11 @@
 1 BACKUP
 
-   Works with VMS BACKUP save sets: lists a save set, restores files from
-   one, compares one with the files it was made from, and saves files
-   into a new one.  A save set may be a file on a mounted volume, as VMS
-   keeps one, or a host file holding the same bytes (one copied from a
-   VAX by binary FTP, or with COPY/BINARY).
+   Works with VMS BACKUP save sets.  BACKUP lists a save set, restores
+   files from a save set, compares a save set with the files that it was
+   made from, and saves files into a new save set.  A save set can be a
+   file on a mounted volume, as on VMS, or a host file that holds the
+   same bytes (for example, one copied from a VAX by binary FTP, or with
+   COPY/BINARY).
 
    Format
 
@@ -22,224 +23,237 @@
  input-specifier
 
    The files to save, as a list of file specifications, or the save set
-   to list, restore, or compare, with /SAVE_SET after it.
+   to list, restore, or compare, followed by /SAVE_SET.
 
  output-specifier
 
-   The save set to write, with /SAVE_SET after it; or for a restore, the
-   directory the files go to (see Description); or for a compare, the
-   files to compare the save set's with.  /LIST alone needs none.
+   The save set to write, followed by /SAVE_SET.  For a restore, it is
+   the directory that the files go to (see Description).  For a
+   compare, it is the files to compare with the files of the save set.
+   /LIST alone requires no output specifier.
 
 2 Description
 
-   BACKUP follows VMS V7.1's BACKUP V6.2: the save sets it writes are
-   laid out as that version lays them out, and VMS reads them.  Image,
-   physical, and incremental operations, tapes, and copies of files to
-   files aren't done.
+   BACKUP follows BACKUP V6.2 of VMS V7.1.  The save sets that it writes
+   have the same layout as that version writes, and VMS can read them.
+   Image, physical, and incremental operations, tapes, and copies of
+   files to files are not supported.
 
-   A save set on a disk must have /SAVE_SET, and which specifier is the
-   save set says what BACKUP does: as the input, a restore (or with
-   /COMPARE, a compare); as the output, a save.  /LIST alone lists the
-   input save set.  Where a qualifier stands says what it is about, as
-   in VMS: after BACKUP it is a command qualifier; after the input
-   specifier, an input save-set or input file-selection qualifier; after
-   the output specifier, an output save-set or output file qualifier.
+   A save set on a disk requires /SAVE_SET, and the position of the
+   save set determines the operation.  As the input, the save set is
+   restored (or, with /COMPARE, compared).  As the output, the files are
+   saved into it.  /LIST alone lists the input save set.  As in VMS, the
+   position of a qualifier determines what it applies to.  After
+   BACKUP, it is a command qualifier.  After the input specifier, it is
+   an input save-set or input file-selection qualifier.  After the
+   output specifier, it is an output save-set or output file
+   qualifier.
 
-   The output specifier of a restore names the directory the files go
-   to: [*...] restores each file to the directory it was saved from,
-   [dir...] to a tree under [dir], and [dir] to that one directory (no
-   directory, or [], is the default directory).  Under [dir...] a file
-   keeps its whole directory ([B69.SUB1]A.TXT goes to [dir.B69.SUB1]),
-   or with /SELECT the part the selection's "..." matched:
-   /SELECT=[B69...] restores [B69.SUB1]A.TXT to [dir.SUB1].  A name or
-   type in the output specifier renames the files; each keeps its saved
-   version.  Directories that don't exist are made.  A host directory
-   may be the output too ("out", or "out/..." for a tree); its files are
-   written as COPY writes them.
+   The output specifier of a restore names the directory that the files
+   go to.  [*...] restores each file to the directory that it was saved
+   from, [dir...] restores to a tree under [dir], and [dir] restores to
+   that one directory (no directory, or [], is the default directory).
+   Under [dir...], a file keeps its whole directory ([B69.SUB1]A.TXT
+   goes to [dir.B69.SUB1]) or, with /SELECT, the part that the "..." of
+   the selection matched: /SELECT=[B69...] restores [B69.SUB1]A.TXT to
+   [dir.SUB1].  A name or type in the output specifier renames the
+   files, and each file keeps its saved version.  BACKUP creates
+   directories that do not exist.  The output can also be a host
+   directory ("out", or "out/..." for a tree), and its files are written
+   as COPY writes them.
 
-   A save goes through each directory in order, every version of each
-   file unless the specifier names one, and with [dir...] into each
-   subdirectory, which is saved too, where its directory file is.  Each
-   element of an input list starts in a new save set block, and takes
-   the device and directory of the element before it when it names
-   none.
+   A save processes each directory in order, and saves every version of
+   each file unless the specifier names one.  With [dir...], it also
+   enters each subdirectory, which is saved at the position of its
+   directory file.  Each element of an input list starts in a new save
+   set block.  An element that names no device and directory takes them
+   from the element before it.
 
    A restored file keeps its saved attributes: record format, dates,
    revision count, protection, characteristics, version limit,
-   allocation, and access control list.  A file the save set has only
-   part of is restored with zeros for the blocks missing (VBNMISSING).
+   allocation, and access control list.  If the save set holds only
+   part of a file, the missing blocks are restored as zeros
+   (VBNMISSING).
 
 2 Qualifiers
 /BACKUP
 
-   Input file-selection: /SINCE and /BEFORE look at each file's backup
-   date.
+   Input file-selection: /SINCE and /BEFORE test the backup date of
+   each file.
 
 /BEFORE
 
       /BEFORE=time
 
-   Input file-selection: saves only files dated before the time (TODAY,
-   YESTERDAY, TOMORROW, or a VMS time), by the date /BACKUP, /CREATED,
-   /EXPIRED, or /MODIFIED (the default) names.
+   Input file-selection: saves only the files dated before the time
+   (TODAY, YESTERDAY, TOMORROW, or a VMS time).  The date tested is the
+   one that /BACKUP, /CREATED, /EXPIRED, or /MODIFIED (the default)
+   selects.
 
 /BLOCK_SIZE
 
       /BLOCK_SIZE=n
 
-   Output save set: the save set's block size in bytes, 2048 to 65535,
-   rounded up to a multiple of 512.  The default is 32256.
+   Output save set: the block size of the save set in bytes, 2048 to
+   65535, rounded up to a multiple of 512.  The default is 32256.
 
 /BRIEF
 
-   Command: a listing shows each file's name, used blocks, and creation
-   date.  This is the default.
+   Command: a listing displays the name, used blocks, and creation date
+   of each file.  This is the default.
 
 /BY_OWNER
 
       /BY_OWNER[=option]
 
-   Input file-selection: saves only files with this owner, a UIC (yours
-   if none is given).
+   Input file-selection: saves only the files with this owner, a UIC
+   (your own if you omit it).
 
-   Output save set: the save set file's owner, a UIC.
+   Output save set: the owner of the save set file, a UIC.
 
-   Output file (a restore): the restored files' owner: DEFAULT (yours,
-   the default without /BY_OWNER), ORIGINAL (the saved owner, the
-   default with /BY_OWNER alone), PARENT (the directory's), or a UIC.
+   Output file (a restore): the owner of the restored files.  The option
+   is DEFAULT (your own UIC, the default without /BY_OWNER), ORIGINAL
+   (the saved owner, the default with /BY_OWNER alone), PARENT (the
+   owner of the directory), or a UIC.
 
 /COMMENT
 
       /COMMENT=string
 
-   Output save set: puts the text in the save set's summary.
+   Output save set: places the text in the summary of the save set.
 
 /COMPARE
 
-   Command: compares the save set's files with the files named.
+   Command: compares the files of the save set with the specified
+   files.
 
 /CRC
 
-   Input save set: checks each block's CRC, recovering a damaged block
-   from its redundancy group.  As in VMS V7.1, the default is /NOCRC; a
-   block whose header is damaged is recovered either way.
+   Input save set: checks the CRC of each block, and recovers a damaged
+   block from its redundancy group.  As in VMS V7.1, the default is
+   /NOCRC.  A block whose header is damaged is recovered in either
+   case.
 
-   Output save set: writes each block's CRC.  The default is /NOCRC.
+   Output save set: writes the CRC of each block.  The default is
+   /NOCRC.
 
 /CREATED
 
-   Input file-selection: /SINCE and /BEFORE look at each file's creation
-   date.
+   Input file-selection: /SINCE and /BEFORE test the creation date of
+   each file.
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Input save set: leaves out the save set's files these names match.
+   Input save set: excludes the files of the save set that these names
+   match.
 
-   Input file-selection: leaves out the files these names match.  A
-   directory file is never left out.
+   Input file-selection: excludes the files that these names match.  A
+   directory file is never excluded.
 
 /EXPIRED
 
-   Input file-selection: /SINCE and /BEFORE look at each file's
-   expiration date.
+   Input file-selection: /SINCE and /BEFORE test the expiration date of
+   each file.
 
 /FULL
 
-   Command: a listing shows a block for each file, with its dates,
+   Command: a listing displays a block for each file, with its dates,
    owner, file ID, protection, and record attributes.
 
 /GROUP_SIZE
 
       /GROUP_SIZE=n
 
-   Output save set: the blocks in each redundancy group.  The default is
-   10, and 0 writes none.
+   Output save set: the number of blocks in each redundancy group.  The
+   default is 10, and 0 writes no redundancy blocks.
 
 /HOST
 
-   Input or output save set: the save set is a host file, whatever its
-   name.
+   Input or output save set: specifies that the save set is a host
+   file, regardless of its name.
 
 /IGNORE
 
       /IGNORE=(option[,...])
 
-   Command: NOBACKUP saves the data of files marked NOBACKUP too, of
-   which only the header is saved otherwise.  INTERLOCK saves a file
-   another process has open for writing, as it stands; otherwise such a
-   file isn't saved.
+   Command: NOBACKUP also saves the data of files marked NOBACKUP, for
+   which otherwise only the header is saved.  INTERLOCK saves a file
+   that another process has open for writing, in its current state.
+   Otherwise, such a file is not saved.
 
 /LIST
 
       /LIST[=filespec]
 
-   Command: lists the save set on SYS$OUTPUT, or into the file (type
-   .LIS unless it gives one).  As in VMS V7.1, a listing shows every
-   file: /SELECT and /EXCLUDE don't change it.
+   Command: lists the save set on SYS$OUTPUT, or in the specified file
+   (with the default type .LIS).  As in VMS V7.1, a listing displays
+   every file; /SELECT and /EXCLUDE do not change it.
 
 /LOG
 
-   Command: shows each file as it is saved, restored, or compared.
+   Command: displays each file as it is saved, restored, or
+   compared.
 
 /MODIFIED
 
-   Input file-selection: /SINCE and /BEFORE look at each file's revision
-   date.  This is the default.
+   Input file-selection: /SINCE and /BEFORE test the revision date of
+   each file.  This is the default.
 
 /NEW_VERSION
 
-   Output file (a restore): restores a file that exists as a new
-   version.  With none of /NEW_VERSION, /OVERLAY, and /REPLACE, a file
-   that exists isn't restored.
+   Output file (a restore): restores a file that already exists as a
+   new version.  With none of /NEW_VERSION, /OVERLAY, and /REPLACE, a
+   file that already exists is not restored.
 
 /OVERLAY
 
-   Output file (a restore): writes over a file that exists, in place.
+   Output file (a restore): writes over an existing file, in place.
 
 /PROTECTION
 
       /PROTECTION=(category[:access][,...])
 
-   Output save set: the save set file's protection, on a volume.  A
-   category not given keeps what the file would have without it: the
-   previous version's protection, else its directory's default
-   protection ACE, else your default protection.  A restore's files
-   keep the protection they were saved with.
+   Output save set: the protection of the save set file on a volume.  A
+   category that you omit keeps the access that the file would have
+   without the qualifier: the protection of the previous version, or
+   else the default protection ACE of its directory, or else your
+   default protection.  Restored files keep the protection that they
+   were saved with.
 
 /RECORD
 
-   Command (a save): once the save set is written, gives each file saved
-   the time the save began as its backup date, after
+   Command (a save): once the save set is written, sets the backup date
+   of each file saved to the time that the save began, after reporting
 
      %BACKUP-I-STARTRECORD, starting backup date recording pass
 
-   A file's revision date is left alone.  /BACKUP selects files by the
-   backup date, here and in the DCL commands.
+   The revision date of a file is not changed.  /BACKUP selects files by
+   the backup date, both here and in the DCL commands.
 
 /REPLACE
 
-   Output file (a restore): deletes a file that exists, and restores it
+   Output file (a restore): deletes an existing file, and restores it
    again.
 
 /SAVE_SET
 
-   Input or output: the specifier is a save set.
+   Input or output: specifies that the specifier is a save set.
 
 /SELECT
 
       /SELECT=(filespec[,...])
 
-   Input save set: restores or compares only the save set's files these
-   names match.
+   Input save set: restores or compares only the files of the save set
+   that these names match.
 
 /SINCE
 
       /SINCE=time
 
-   Input file-selection: saves only files dated since the time, as
-   /BEFORE takes it.
+   Input file-selection: saves only the files dated since the time,
+   which has the same form as for /BEFORE.
 
 2 Examples
 

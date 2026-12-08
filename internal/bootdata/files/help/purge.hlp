@@ -10,83 +10,91 @@
 
  filespec
 
-   The files to purge.  Wildcards are allowed.  A version given is
-   ignored: PURGE looks at every version of each name it matches.  The
-   parts left out are the default device and directory's (see SET
-   DEFAULT), and with no filespec PURGE purges *.*, every file in the
-   default directory.  Finding no file isn't an error.
+   The files to purge.  Wildcards are allowed.  PURGE ignores a version
+   number, and examines every version of each name that it matches.
+   Omitted parts are taken from the default device and directory (see
+   SET DEFAULT).  With no filespec, PURGE purges *.*, every file in the
+   default directory.  It is not an error if no file is found.
 
 2 Description
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose which versions PURGE may
-   delete, and a version left out is never deleted.  /KEEP counts the
-   newest version of each name, whether selected or not, and the older
-   versions selected: PURGE/KEEP=2/BEFORE=TODAY keeps the newest version
-   and the newest one created before today, and deletes the older ones
-   created before today.  Versions are deleted newest first.
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) select the versions that PURGE
+   can delete, and a version that is not selected is never deleted.
+   /KEEP counts the newest version of each name, whether it is selected
+   or not, and the selected older versions.  For example,
+   PURGE/KEEP=2/BEFORE=TODAY keeps the newest version and the newest
+   version created before today, and deletes the older versions created
+   before today.  Versions are deleted newest first.
 
 2 Qualifiers
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Purges only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Purges only the files dated before the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or
+   BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date
+   tested is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Purges only the files whose owner is the UIC, yours if none is given.
+   Purges only the files whose owner is the specified UIC.  If you omit
+   the UIC, PURGE uses your own.
 
 /CONFIRM
 
       /CONFIRM
       /NOCONFIRM (the default)
 
-   Asks at the terminal about each file selected before deleting it, in a
-   command procedure too:
+   Asks at the terminal about each selected file before deleting it,
+   even in a command procedure:
 
      DELETE DUA0:[WORK]FOO.TXT;1 ? [N]:
 
-   YES, TRUE, or 1 deletes the file; NO, FALSE, 0, or RETURN alone
-   passes it over; ALL deletes it and every file after it without asking;
-   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
-   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
-   again.  A batch job, with no terminal to ask at, takes no file.
+   YES, TRUE, or 1 deletes the file.  NO, FALSE, 0, or RETURN alone
+   skips it.  ALL deletes the file and every file after it without
+   asking.  QUIT or Ctrl/Z stops at that point.  You can abbreviate a
+   word.  Any other answer causes %CLI-W-INVALANS (XYZ is an invalid
+   answer), and the question is asked again.  A batch job, which has no
+   terminal to ask at, selects no file.
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the
+   default).
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date; one of them must
-   be given.  A file with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each file.  You must
+   specify one of them.  Neither one selects a file that has no
+   expiration date.
 
 /KEEP
 
       /KEEP=n
 
-   How many of each file's newest versions to keep.  The default is 1,
-   the newest alone; 0 is an error:
+   The number of the newest versions of each file to keep.  The default
+   is 1, the newest version alone.  0 is an error:
 
      %PURGE-F-BADVALUE, '0' is an invalid keyword value
 
@@ -94,23 +102,24 @@
 
       /LOG
 
-   Shows each file deleted, by its full name, with its size, and a total
-   when there is more than one; or, when there is nothing to delete,
-   NOFILPURG.  Without /LOG, PURGE says nothing.
+   Displays the full name and size of each file deleted, and a total
+   when there is more than one.  When there is nothing to delete, /LOG
+   reports NOFILPURG.  Without /LOG, PURGE displays nothing.
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last
+   modified.  You must specify one of them.
 
 /SINCE
 
       /SINCE[=time]
 
-   Purges only the files dated on or after the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Purges only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or
+   BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date
+   tested is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 2 Examples
 

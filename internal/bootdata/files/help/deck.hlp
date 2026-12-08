@@ -1,8 +1,8 @@
 1 DECK
 
-   Makes the lines after it, in a command procedure, data for the image
-   reading the procedure's input (SYS$INPUT), even those that start with
-   "$".
+   In a command procedure, marks the lines that follow as data for the
+   image that reads the input of the procedure (SYS$INPUT), including
+   lines that start with "$".
 
    Format
 
@@ -10,21 +10,24 @@
 
 2 Description
 
-   The data ends at an EOD command, or, with /DOLLARS, at a line
-   starting with the string given; after that, any "$" line ends data
-   again.  DECK comes after the command that runs the image, where its
-   data begins.  An image reading the end line comes to its end of file
-   there, and its next read gets the data after it.  DECK read as a
-   command, with no image reading, is DCL-W-IVVALU.
+   The data ends at an EOD command or, with /DOLLARS, at a line that
+   starts with the specified string.  After that, any "$" line ends data
+   again.  Place DECK after the command that runs the image, where the
+   data begins.  An image that reads the end line reaches its end of
+   file there, and its next read receives the data that follows.  If
+   DECK is read as a command, with no image reading, DCL reports
+   DCL-W-IVVALU.
 
 2 Qualifiers
 /DOLLARS
 
       /DOLLARS[=string]
 
-   Ends the data at a line starting with the string, 1 to 15
-   characters, uppercased unless quoted, and matched case and all, in
-   place of EOD.  Without a string, DCL's default end, EOD, is kept.
+   Ends the data at a line that starts with the string, instead of at
+   EOD.  The string is 1 to 15 characters long.  It is converted to
+   uppercase unless it is in quotes, and it must match exactly,
+   including case.  Without a string, the default end string, EOD,
+   remains in effect.
 
 2 Examples
 

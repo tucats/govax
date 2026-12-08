@@ -1,7 +1,7 @@
 1 ON
 
-   Says what a command procedure does when one of its commands fails,
-   or when Ctrl/Y is pressed while it runs.
+   Specifies the action that a command procedure takes when one of its
+   commands fails, or when you press Ctrl/Y while it runs.
 
    Format
 
@@ -20,26 +20,26 @@
 
  command
 
-   The command to run in place of the procedure's usual action, such as
-   EXIT, CONTINUE, GOTO, or STOP.
+   The command to run in place of the usual action of the procedure,
+   such as EXIT, CONTINUE, GOTO, or STOP.
 
 2 Description
 
-   Without an ON, a procedure ends when a command fails with an error
-   or a fatal error, and goes on after a warning.
+   Without an ON command, a procedure ends when a command fails with an
+   error or a fatal error, and continues after a warning.
 
-   The command runs once: after it, the usual action is back until the
-   next ON.  ON CONTROL_Y is the exception: its command runs for each
-   Ctrl/Y until another ON CONTROL_Y, SET NOCONTROL=Y, or the end of the
-   procedure.  If an image is running when Ctrl/Y is pressed, it is
-   stopped first; a command of DCL's own completes first, and the
-   procedure goes on after it unless the command (GOTO, EXIT, STOP)
-   goes elsewhere.
+   The command runs once.  After it runs, the usual action is restored
+   until the next ON.  ON CONTROL_Y is the exception: its command runs
+   for each Ctrl/Y until another ON CONTROL_Y, a SET NOCONTROL=Y, or the
+   end of the procedure.  If an image is running when you press Ctrl/Y,
+   the image is stopped first.  A built-in DCL command completes first,
+   and the procedure continues after it, unless the ON command (GOTO,
+   EXIT, or STOP) transfers control elsewhere.
 
-   ON applies only to the command level it is in, so a procedure the
-   procedure runs has its own.  SET NOON turns the checking off, and SET
-   ON (or an ON) back on.  At the terminal, ON is accepted and does
-   nothing.
+   ON applies only to the command level that contains it, so a
+   procedure that the procedure runs has its own ON settings.  SET NOON
+   turns the checking off, and SET ON (or an ON command) turns it back
+   on.  At the terminal, DCL accepts ON and does nothing.
 
 2 Examples
 

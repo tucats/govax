@@ -1,12 +1,13 @@
 1 DEBUG
 
-   Starts the debugger, with the VMS debugger's commands.  At the $
-   prompt of single-user govax it starts on the virtual VAX as it
-   stands, with nothing running: the way to examine memory and the
-   registers, or set a breakpoint, before running a program.  After
-   Ctrl/Y has interrupted a program, DEBUG takes that program under the
-   debugger, stopped where it was.  DEBUG/SYSTEM starts the machine
-   debugger instead, as SYSDEBUG does.
+   Starts the debugger, which has the commands of the VMS debugger.  At
+   the $ prompt of single-user govax, DEBUG starts the debugger on the
+   virtual VAX as it stands, with nothing running.  Use it this way to
+   examine memory and the registers, or to set a breakpoint, before you
+   run a program.  After Ctrl/Y has interrupted a program, DEBUG places
+   that program under the control of the debugger, stopped where it
+   was.  DEBUG/SYSTEM starts the machine debugger instead, as SYSDEBUG
+   does.
 
    Format
 
@@ -17,28 +18,32 @@
 
       /SYSTEM
 
-   Starts the machine debugger, with govax's own commands about the
-   machine (SHOW TB, SET PSL, ASM, ...) and the SYSDBG> prompt: the same
-   as SYSDEBUG, with its rules (see SYSDEBUG).
+   Starts the machine debugger, which has the SYSDBG> prompt and the
+   govax commands that operate on the machine (SHOW TB, SET PSL, ASM,
+   and so on).  It is the same as SYSDEBUG, and has the same rules (see
+   SYSDEBUG).
 
 2 Description
 
-   The prompt changes to DBG>.  The debugger is a command set of its
-   own, modeled on the VMS debugger: EXAMINE, DEPOSIT, STEP, GO, SET
-   BREAK, SHOW CALLS, and so on, with HELP at DBG> for each.  DCL's own
-   commands (DIRECTORY, MACRO, LINK, RUN, ...) aren't available there.
-   EXIT returns to DCL, leaving the machine as it is.
+   The prompt changes to DBG>.  The debugger has its own command set,
+   modeled on the VMS debugger: EXAMINE, DEPOSIT, STEP, GO, SET BREAK,
+   SHOW CALLS, and so on.  Enter HELP at the DBG> prompt for help on
+   each command.  The DCL commands (DIRECTORY, MACRO, LINK, RUN, and so
+   on) are not available there.  EXIT returns to DCL, and leaves the
+   machine as it is.
 
-   govax's commands about the machine itself (SHOW TB, SET PSL, SET
-   PROCESS, ASM, ...) are the machine debugger's, SYSDEBUG's, in
-   single-user govax too.  DEBUG refuses them, naming SYSDEBUG:
+   The govax commands that operate on the machine itself (SHOW TB, SET
+   PSL, SET PROCESS, ASM, and so on) belong to the machine debugger,
+   SYSDEBUG, in single-user govax too.  DEBUG refuses them, and names
+   SYSDEBUG:
 
      %DEBUG-E-SYNTAX, command syntax error at or near 'TB'
      %DEBUG-I-SYSDEBUG, 'SHOW TB' is a SYSDEBUG command
 
-   The debugger also starts by itself when a program stops: a GO or
-   CALL that reaches a breakpoint, RUN/DEBUG, or an image linked /DEBUG.
-   A program that runs to its end returns to the $ prompt.
+   The debugger also starts automatically when a program stops: when a
+   GO or CALL command reaches a breakpoint, when you use RUN/DEBUG, or
+   when you run an image linked with /DEBUG.  A program that runs to its
+   end returns to the $ prompt.
 
 2 Examples
 

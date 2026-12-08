@@ -1,6 +1,6 @@
 1 INQUIRE
 
-   Asks the terminal for a symbol's value.
+   Prompts at the terminal for the value of a symbol.
 
    Format
 
@@ -14,17 +14,19 @@
 
  prompt-string
 
-   The prompt, the rest of the line.  Without one, the symbol's name.
+   The prompt, which is the rest of the line.  If you omit it, INQUIRE
+   uses the name of the symbol.
 
 2 Description
 
-   INQUIRE prompts with the prompt string and ": ".  The reply has its
-   symbols substituted ('SYMBOL'), and is then read as a string
-   assignment's value is: uppercased, its blanks compressed, and quoted
-   text kept as it is.  Ctrl/Z gives the symbol "".  In a command
-   procedure INQUIRE still reads the terminal, not the procedure's data,
-   and with SET VERIFY the reply, substituted, is shown on the
-   procedure's output.
+   INQUIRE prompts with the prompt string followed by ": ".  Symbols in
+   the reply are substituted ('SYMBOL'), and the reply is then processed
+   the same way as the value of a string assignment.  It is converted to
+   uppercase and its blanks are compressed, but quoted text is kept as
+   it is.  Ctrl/Z assigns the symbol the null string ("").  In a command
+   procedure, INQUIRE still reads from the terminal, not from the data
+   of the procedure.  With SET VERIFY, the reply, after substitution, is
+   displayed on the output of the procedure.
 
 2 Qualifiers
 /GLOBAL
@@ -39,7 +41,7 @@
 
       /[NO]PUNCTUATION
 
-   /NOPUNCTUATION leaves out the ": " after the prompt.
+   /NOPUNCTUATION omits the ": " after the prompt.
 
 2 Examples
 

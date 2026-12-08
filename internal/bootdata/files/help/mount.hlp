@@ -1,9 +1,9 @@
 1 MOUNT
 
-   Mounts a container, a host file holding an ODS-2 volume, on a disk
-   device, so that its files can be used: by DCL's commands, and by
-   programs through RMS.  Or mounts a RAM disk, a volume held in govax's
-   own memory, which has no container.
+   Mounts a container, which is a host file that holds an ODS-2 volume,
+   on a disk device, so that the DCL commands, and programs through
+   RMS, can use its files.  MOUNT can also mount a RAM disk, a volume
+   held in the memory of govax, which has no container.
 
    Format
 
@@ -15,86 +15,92 @@
 
  device-name
 
-   The device to mount the volume on, such as DUA1; a colon after it is
-   optional.  A logical name is translated to the device it names, and a
-   leading underscore (_DUA1:) prevents that.  A controller with no unit
-   number (DUA) is its first unit with nothing mounted on it, which the
-   %MOUNT-I-MOUNTED message names: with the system volume on DUA0, MOUNT
-   DUA "foo.dsk" mounts it on DUA1.  A device govax doesn't know yet is
-   made, as a disk.  An MD device (MDA0) is a RAM disk, which
-   DEFINE/DEVICE must have made; MDA alone is its lowest RAM disk with
-   nothing mounted on it.
+   The device to mount the volume on, such as DUA1.  A colon after the
+   name is optional.  A logical name is translated to the device that it
+   names; a leading underscore (_DUA1:) prevents the translation.  A
+   controller with no unit number (DUA) selects its first unit that has
+   nothing mounted on it, which the %MOUNT-I-MOUNTED message names.
+   For example, with the system volume on DUA0, MOUNT DUA "foo.dsk"
+   mounts the container on DUA1.  If govax does not yet know the device,
+   MOUNT creates it as a disk.  An MD device (MDA0) is a RAM disk, which
+   DEFINE/DEVICE must have created.  MDA alone selects the lowest RAM
+   disk that has nothing mounted on it.
 
  container-file
 
-   The container's host file name.  Quote it if the host's file names
-   are case sensitive, or if it has blanks.  INITIALIZE/CONTAINER makes
-   a new one.  If it's left out, MOUNT asks for it (_Container file:)
-   when the command was typed at the terminal; in a command procedure
-   it's required.
+   The host file name of the container.  Enclose it in quotes if host
+   file names are case sensitive, or if the name contains blanks.
+   INITIALIZE/CONTAINER creates a new container.  If you omit the name
+   when you type the command at the terminal, MOUNT prompts for it
+   (_Container file:).  In a command procedure, the name is required.
 
  volume-label
 
-   For a RAM disk, the second parameter is the volume's label, not a
-   file.  Its first mount gives the disk a new, empty volume with this
-   label (or DEFINE/DEVICE's /VOLNAME, or the device's name), which must
-   be 1 to 12 letters, digits, $, _, or - (%VAX-E-RAMLABEL): don't type
-   a colon after it, as you would after a device.  A later
-   mount finds the volume as the last DISMOUNT left it, and a label
-   given must be the volume's (%MOUNT-F-INCVOLLABEL); with none, the
-   volume mounts whatever its label.
+   For a RAM disk, the second parameter is the label of the volume, not
+   a file.  The first mount gives the disk a new, empty volume with this
+   label (or the label from the /VOLNAME qualifier of DEFINE/DEVICE, or
+   the name of the device).  The label must be 1 to 12 letters, digits,
+   $, _, or - (%VAX-E-RAMLABEL).  Do not type a colon after it, as you
+   would after a device.  A later mount finds the volume as the last
+   DISMOUNT left it.  A label that you specify must match the label of
+   the volume (%MOUNT-F-INCVOLLABEL).  Without a label, the volume
+   mounts regardless of its label.
 
 2 Description
 
-   A device that already has a volume mounted must be dismounted before
-   another can be mounted on it.
+   You must dismount the volume on a device before you can mount another
+   volume on it.
 
-   MOUNT says how the volume is mounted.  /SYSTEM mounts it for the
-   system, and needs the SYSNAM privilege.  /GROUP mounts it for your
-   UIC group, and needs GRPNAM.  /SHARE makes it shareable: another
-   job's MOUNT/SHARE of the same device mounts it for that job too.
-   With none of them, a multiuser govax mounts a private volume, for
-   your job alone: its device is allocated to the job, and another
-   job's MOUNT of it fails with %MOUNT-F-DEVALLOC.  A single-user
-   session's MOUNT is /SYSTEM unless you say otherwise, and /NOSHARE
-   makes a private volume there too.
+   The qualifiers specify how the volume is mounted.  /SYSTEM mounts it
+   for the system, and requires the SYSNAM privilege.  /GROUP mounts it
+   for your UIC group, and requires GRPNAM.  /SHARE makes it shareable,
+   so that a MOUNT/SHARE of the same device by another job also mounts
+   it for that job.  With none of these qualifiers, a multiuser govax
+   mounts a private volume, for your job alone.  Its device is allocated
+   to the job, and a MOUNT of it by another job fails with
+   %MOUNT-F-DEVALLOC.  In a single-user session, MOUNT is /SYSTEM unless
+   you specify otherwise, and /NOSHARE also creates a private volume
+   there.
 
-   Only a private volume is kept from other jobs: a file on it is
-   "device not ready, not mounted, or unavailable" (RMS$_DNR) to them,
-   unless they have the SHARE privilege.  A volume of any other kind
-   can be used by any process its protection allows, whether that
-   process's job mounted it or not.
+   Only a private volume is protected from other jobs.  To other jobs, a
+   file on a private volume is "device not ready, not mounted, or
+   unavailable" (RMS$_DNR), unless they have the SHARE privilege.  Any
+   process that the protection of a volume of any other kind allows can
+   use it, whether or not the job of that process mounted it.
 
-   Each MOUNT is counted: SHOW DEVICE's mount count is the number of
-   mounts the volume has, the /SYSTEM or /GROUP mount and every job's
-   MOUNT/SHARE.  The volume stays mounted until the last of them is
-   dismounted.
+   Each MOUNT is counted.  The mount count that SHOW DEVICE displays is
+   the number of mounts that the volume has: the /SYSTEM or /GROUP mount
+   and the MOUNT/SHARE of every job.  The volume remains mounted until
+   the last of them is dismounted.
 
-   A container file is a host file, so when the configuration key
-   vax.sysprv.host is true (as it is in a multiuser govax), MOUNT of one
-   needs the SYSPRV privilege too (%SYSTEM-F-NOPRIV), whatever the kind
-   of volume; a user without it may mount a RAM disk.
+   A container file is a host file.  When the configuration key
+   vax.sysprv.host is true (as it is on a multiuser govax), mounting a
+   container therefore also requires the SYSPRV privilege
+   (%SYSTEM-F-NOPRIV), regardless of the kind of volume.  A user without
+   SYSPRV can mount a RAM disk.
 
-   As VMS's MOUNT does, MOUNT defines the logical name DISK$label
-   (DISK$USERDISK for a volume labeled USERDISK), so the volume's files
-   can be named by its label: DISK$USERDISK:[DIR]FILE.  The name goes in
-   the system table for a /SYSTEM volume, your group's table for a
-   /GROUP volume, and your job's table for a shared or private volume,
-   so that only those who may use the volume see it.  DISMOUNT deletes
-   it.
+   As the VMS MOUNT command does, MOUNT defines the logical name
+   DISK$label (DISK$USERDISK for a volume labeled USERDISK), so that you
+   can name the files of the volume by its label:
+   DISK$USERDISK:[DIR]FILE.  MOUNT defines the name in the system table
+   for a /SYSTEM volume, in the table of your group for a /GROUP volume,
+   and in the table of your job for a shared or private volume, so that
+   only the users who can use the volume see it.  DISMOUNT deletes the
+   name.
 
-   Several processes may use a volume's files at once, by VMS's rules
-   for RMS's file sharing and record locking: an open whose access or
-   sharing conflicts with another opener's fails with RMS$_FLK, and a
-   file deleted while it's open goes when its last opener closes it.
+   Several processes can use the files of a volume at once, under the
+   VMS rules for RMS file sharing and record locking.  An open whose
+   access or sharing conflicts with that of another opener fails with
+   RMS$_FLK.  A file that is deleted while it is open is removed when
+   its last opener closes it.
 
-   A RAM disk's first mount makes a volume owned by the process
-   mounting it, with no volume protection, so each directory's own
-   protection decides who may use it; that mount must be writable
-   (%VAX-W-RAMNOWRITE).  DISMOUNT keeps what's on a RAM disk until
+   The first mount of a RAM disk creates a volume owned by the process
+   that mounts it, with no volume protection, so the protection of each
+   directory decides who can use it.  That first mount must be writable
+   (%VAX-W-RAMNOWRITE).  DISMOUNT keeps the contents of a RAM disk until
    DEFINE/DEVICE defines it again or govax ends.  The startup procedure
-   govax supplies mounts one, MDA0:, labeled SCRATCH, as SYS$SCRATCH's
-   volume.  See DEFINE /DEVICE.
+   that govax supplies mounts one RAM disk, MDA0:, labeled SCRATCH, as
+   the volume of SYS$SCRATCH.  See DEFINE /DEVICE.
 
 2 Qualifiers
 /ASSIST
@@ -102,50 +108,53 @@
    /ASSIST (the default)
    /NOASSIST
 
-   On VMS, /ASSIST has a mount that fails ask an operator for help, and
-   wait for the reply.  govax never asks: a mount that fails reports its
-   error at once, and both forms are accepted, to change nothing.  Use
-   /NOASSIST in a procedure meant for VMS too, so that VMS doesn't wait.
+   On VMS, /ASSIST causes a mount that fails to ask an operator for
+   help, and to wait for the reply.  govax never asks.  A mount that
+   fails reports its error immediately, and both forms are accepted but
+   have no effect.  Use /NOASSIST in a procedure that is also intended
+   for VMS, so that VMS does not wait.
 
 /GROUP
 
-   Makes the volume known to every process of your UIC group.  Needs
-   the GRPNAM privilege.  /GROUP, /SHARE, and /SYSTEM may not be given
-   together.
+   Makes the volume known to every process in your UIC group.  Requires
+   the GRPNAM privilege.  You can't combine /GROUP, /SHARE, and
+   /SYSTEM.
 
 /LOG
 
       /[NO]LOG
 
-   /LOG (the default) shows the volume's label and the device it was
-   mounted on:
+   /LOG (the default) displays the label of the volume and the device
+   that it was mounted on:
 
      %MOUNT-I-MOUNTED, USERDISK mounted on _DUA1:
 
-   /NOLOG leaves the message out, as in a startup procedure that runs
-   each time govax starts; errors are still shown.  SET NOVERBOSE
-   leaves it out too.
+   /NOLOG omits the message, which is useful in a startup procedure
+   that runs each time govax starts.  Errors are still displayed.  SET
+   NOVERBOSE also omits the message.
 
 /SHARE
 
       /[NO]SHARE
 
    /SHARE makes the volume shareable among jobs.  If the device already
-   has a volume mounted that isn't private (shared, /GROUP, or
-   /SYSTEM), your job mounts it too instead, adding one to its mount
-   count, and the other qualifiers are ignored; the second parameter,
-   if given, must be the volume's label or its container file
-   (%MOUNT-F-DEVMOUNT otherwise).  Your job may mount it more than
-   once, and each mount needs its own DISMOUNT.  A shared volume stays
-   mounted until the last of its mounts is dismounted.
+   has a volume mounted that is not private (shared, /GROUP, or
+   /SYSTEM), your job mounts that volume too, adding one to its mount
+   count, and the other qualifiers are ignored.  In that case, the
+   second parameter, if specified, must be the label of the volume or
+   its container file (otherwise, %MOUNT-F-DEVMOUNT).  Your job can
+   mount the volume more than once, and each mount requires its own
+   DISMOUNT.  A shared volume remains mounted until the last of its
+   mounts is dismounted.
 
-   /NOSHARE makes a private volume, the default in a multiuser govax.
+   /NOSHARE creates a private volume, which is the default on a
+   multiuser govax.
 
 /SYSTEM
 
-   Makes the volume known to every process.  Needs the SYSNAM
-   privilege.  What govax mounts itself (the system volume, the startup
-   procedure's volumes) is mounted /SYSTEM.
+   Makes the volume known to every process.  Requires the SYSNAM
+   privilege.  The volumes that govax mounts itself (the system volume,
+   and the volumes of the startup procedure) are mounted /SYSTEM.
 
 /WRITE
 

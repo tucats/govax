@@ -1,7 +1,8 @@
 1 MACRO
 
    Assembles VAX MACRO-32 source files into object modules (.OBJ), the
-   same kind of file VMS's own MACRO writes for its linker.
+   same kind of file that the VMS MACRO assembler writes for its
+   linker.
 
    Format
 
@@ -11,193 +12,214 @@
 
  filespec[{,|+}...]
 
-   The source file, or a list of them.  Files separated by commas are
-   each assembled by themselves, to an object (and listing) of their
-   own, and an error in one doesn't stop the next.  Files separated by
-   plus signs are concatenated into one input, for a single object (and
-   listing), named for the first file.  All have the same qualifiers,
-   and /OBJECT= or /LIST= with a file name gets each assembly's output
-   in turn.  Without a file type a source is .MAR.
+   The source file, or a list of source files.  Files separated by
+   commas are each assembled separately, to an object (and listing) of
+   their own, and an error in one does not stop the next.  Files
+   separated by plus signs are concatenated into one input, for a single
+   object (and listing), named for the first file.  All the files have
+   the same qualifiers, and /OBJECT= or /LIST= with a file name receives
+   the output of each assembly in turn.  The default file type of a
+   source is .MAR.
 
-   A source can be a host file or a file on a mounted volume:
+   A source can be a host file or a file on a mounted volume, by the
+   following rules:
 
-     - with /HOST after it, it is a host path;
-     - a name with a directory in brackets ([DIR]HELLO.MAR), or a
+     - With /HOST after it, the name is a host path.
+     - A name with a directory in brackets ([DIR]HELLO.MAR), or with a
        device or logical name of two or more characters (DUA1:HELLO.MAR,
-       SRC:HELLO.MAR), is on a mounted volume;
-     - a name with "/" or "\" (or a Windows drive letter) is a host
-       path;
-     - any other name (HELLO.MAR) is in the default directory when SET
-       DEFAULT names a mounted volume, and a host file otherwise.
+       SRC:HELLO.MAR), is on a mounted volume.
+     - A name that contains "/" or "\" (or a Windows drive letter) is a
+       host path.
+     - Any other name (HELLO.MAR) is in the default directory when SET
+       DEFAULT names a mounted volume, and is a host file otherwise.
 
-   Quote a host path to keep its case; unquoted names are made
-   uppercase, as all DCL input is.  LINK, LIBRARY, ANALYZE, FORTRAN, and
-   RUN find their files by the same rules (see SPECIFY).
+   Enclose a host path in quotes to keep its case.  Names that are not
+   in quotes are converted to uppercase, as all DCL input is.  LINK,
+   LIBRARY, ANALYZE, FORTRAN, and RUN find their files by the same rules
+   (see SPECIFY).
 
 2 Description
 
-   Every error in the source is reported, each undefined symbol by name,
-   and the object module is still written, as VMS's MACRO writes it, its
-   end record saying the module had errors: LINK refuses it
-   (%LINK-E-ERRORS) and makes no image.  Warnings are reported, and the
-   object is written as for no message at all.  .INCLUDE and .LIBRARY
-   file names follow the same rules as the source's, and a bare name is
-   found beside the source.
+   MACRO reports every error in the source, and each undefined symbol by
+   name.  It still writes the object module, as the VMS MACRO assembler
+   does, with an end record that indicates that the module had errors.
+   LINK refuses such a module (%LINK-E-ERRORS) and creates no image.
+   Warnings are reported, and the object is written as if there were no
+   messages.  File names in .INCLUDE and .LIBRARY follow the same rules
+   as the source, and a bare name is looked for in the same place as the
+   source.
 
-   A macro the source calls but doesn't define (a system macro such as
-   $EXIT_S or $QIOW_S) is looked for in the macro libraries, in VMS
-   MACRO's order: the .LIBRARY names, the last named first; then the
-   /LIBRARY names, the last named first; then STARLET.MLB.  STARLET.MLB
-   is SYS$LIBRARY:STARLET.MLB on a mounted volume, or else STARLET.MLB in
-   the host directory the vax.library setting names, or else govax's
-   own.  govax's own has the RMS macros ($FAB, $RAB, $NAM, the XABs,
-   their _STORE forms, and $OPEN, $GET, $PUT, and the other services),
-   the symbol definition macros ($FABDEF, $RMSDEF, $SSDEF, $IODEF,
-   $SECDEF, $LCKDEF, $PSLDEF, $DCDEF, and others), and the system
-   service macros ($EXIT_S, $QIOW_S, $CREPRC_S, $CRMPSC_S, $ENQ_S,
-   $FAO_S, $TRNLNM_S, $GETSYI_S, and the rest), each also as NAME (an
-   argument list in line) and NAME_G (CALLG), giving the same code as VAX
-   MACRO's.  Macro libraries are made with LIBRARY/MACRO.
+   MACRO looks for a macro that the source calls but does not define (a
+   system macro such as $EXIT_S or $QIOW_S) in the macro libraries, in
+   the same order as VMS MACRO: the .LIBRARY names, the last named
+   first; then the /LIBRARY names, the last named first; then
+   STARLET.MLB.  STARLET.MLB is SYS$LIBRARY:STARLET.MLB on a mounted
+   volume, or else STARLET.MLB in the host directory that the
+   vax.library setting names, or else the copy built into govax.  The
+   built-in copy has the following macros:
+
+     o The RMS macros ($FAB, $RAB, $NAM, the XABs, their _STORE forms,
+       and $OPEN, $GET, $PUT, and the other services)
+     o The symbol definition macros ($FABDEF, $RMSDEF, $SSDEF, $IODEF,
+       $SECDEF, $LCKDEF, $PSLDEF, $DCDEF, and others)
+     o The system service macros ($EXIT_S, $QIOW_S, $CREPRC_S,
+       $CRMPSC_S, $ENQ_S, $FAO_S, $TRNLNM_S, $GETSYI_S, and the rest),
+       each also in the forms NAME (an argument list in line) and
+       NAME_G (CALLG)
+
+   These macros generate the same code as the VAX MACRO macros.  Use
+   LIBRARY/MACRO to create macro libraries.
 
    In the source, .SHOW and .NOSHOW (or .LIST and .NLIST) with options
-   turn listing options on and off; without options they raise and
+   turn listing options on and off.  Without options, they raise and
    lower the listing level, and nothing is listed below level 0.  .PAGE
    starts a new page, and .SBTTL names the pages that follow and adds a
-   line to the table of contents, page 0.  .NOCROSS leaves the lines that
-   follow out of the cross reference, until a .CROSS; with symbols
-   named, it leaves out just those symbols, until a .CROSS names them.
+   line to the table of contents, page 0.  .NOCROSS omits the lines that
+   follow from the cross reference, until a .CROSS.  With symbols named,
+   it omits only those symbols, until a .CROSS names them.
 
    From the host shell, "govax macro filespec..." runs this command, with
-   --object file or --no-object, --list or --list-file file, --show and
-   --no-show option,..., and --library library (which may be repeated).
-   --mount DEVICE=container (or --mount-write, to allow writing) mounts a
-   container first, and may be repeated.  govax exits with a nonzero
-   status if the command fails.
+   the options --object file or --no-object, --list or --list-file file,
+   --show and --no-show option,..., and --library library (which can be
+   repeated).  --mount DEVICE=container (or --mount-write, to allow
+   writing) mounts a container first, and can be repeated.  govax exits
+   with a nonzero status if the command fails.
 
 2 Qualifiers
 /CROSS_REFERENCE
 
       /[NO]CROSS_REFERENCE[=(option[,...])]
 
-   Ends the listing (with /LIST) with a cross reference: for each name,
-   the line that defined it and the lines that referred to it.  The
-   options say what it lists: SYMBOLS, MACROS, OPCODES (instructions),
-   DIRECTIVES, REGISTERS, ALL, or NONE.  Without options it lists
-   symbols and macros.  A reference marked #- is an instruction's
-   register operand, or a symbol in a literal operand (#VALUE).  The
-   default is /NOCROSS_REFERENCE.
+   Ends the listing (with /LIST) with a cross reference, which shows,
+   for each name, the line that defined it and the lines that
+   referenced it.  The options specify what it lists: SYMBOLS, MACROS,
+   OPCODES (instructions), DIRECTIVES, REGISTERS, ALL, or NONE.  Without
+   options, it lists symbols and macros.  A reference marked #- is a
+   register operand of an instruction, or a symbol in a literal operand
+   (#VALUE).  The default is /NOCROSS_REFERENCE.
 
 /DEBUG
 
       /[NO]DEBUG[=(option[,...])]
 
-   What the object carries for the debugger and for traceback, the
-   symbolic stack dump VMS prints when a program fails.  The options are
-   TRACEBACK (traceback records), SYMBOLS (debugger records, and no
-   traceback), ALL (both; the same as /DEBUG alone), and NONE.  /NODEBUG
-   is /DEBUG=NONE, which writes no traceback records either.  The
-   default is /DEBUG=TRACEBACK.  Debugger records give the source file,
-   a line-number table of the code, and, with traceback too, a record of
-   each symbol and its data type.  As with VMS MACRO, .ENABLE DEBUG part
-   way through a source starts them there, and .DISABLE DEBUG doesn't
-   stop them.
+   Specifies the information that the object contains for the debugger
+   and for traceback, the symbolic stack dump that VMS displays when a
+   program fails.  The options are TRACEBACK (traceback records),
+   SYMBOLS (debugger records, and no traceback), ALL (both; the same as
+   /DEBUG alone), and NONE.  /NODEBUG is the same as /DEBUG=NONE, which
+   also writes no traceback records.  The default is /DEBUG=TRACEBACK.
+   Debugger records contain the source file, a line-number table of the
+   code, and, with traceback, a record of each symbol and its data type.
+   As with VMS MACRO, .ENABLE DEBUG partway through a source starts the
+   records there, and .DISABLE DEBUG does not stop them.
 
 /DISABLE
 
       /DISABLE=(function[,...])
 
    Turns assembler functions off at the start of the source, as
-   .DISABLE does in it.  The functions are /ENABLE's.  /DISABLE=TRACEBACK
-   writes no traceback records.
+   .DISABLE does in the source.  The functions are the same as those of
+   /ENABLE.  /DISABLE=TRACEBACK writes no traceback records.
 
 /ENABLE
 
       /ENABLE=(function[,...])
 
    Turns assembler functions on at the start of the source, as .ENABLE
-   does in it: ABSOLUTE (AMA), DEBUG (DBG), GLOBAL (GBL), SUPPRESSION
-   (SUP), TRACEBACK (TBK), TRUNCATION (FPT), and VECTOR.  The source's
-   own .ENABLE and .DISABLE can still change them.  /DEBUG is applied
-   first, then /ENABLE and /DISABLE.
+   does in the source: ABSOLUTE (AMA), DEBUG (DBG), GLOBAL (GBL),
+   SUPPRESSION (SUP), TRACEBACK (TBK), TRUNCATION (FPT), and VECTOR.
+   The .ENABLE and .DISABLE directives of the source can still change
+   them.  /DEBUG is applied first, then /ENABLE and /DISABLE.
 
 /HOST
 
-   After a source, makes it a host path, whatever it looks like.
+   Placed after a source, specifies that it is a host path, regardless
+   of what it looks like.
 
 /LIBRARY
 
       file/LIBRARY
       /LIBRARY=(library[,...])
 
-   After a file in the list, with no value, makes that file a macro
-   library (.MLB, the default type) to search for macros the source
-   calls but doesn't define, ahead of STARLET.MLB: VMS's "MACRO
-   PROG+LIB/LIBRARY".  With a value, after the verb or a file, it names
-   the libraries itself, govax's form.  A bare name is found beside the
+   Placed after a file in the list, with no value, specifies that the
+   file is a macro library (.MLB, the default type) to search, before
+   STARLET.MLB, for macros that the source calls but does not define.
+   This is the VMS form, "MACRO PROG+LIB/LIBRARY".  With a value, after
+   the verb or a file, the qualifier names the libraries itself, which
+   is a govax form.  A bare name is looked for in the same place as the
    source.
 
 /LIST
 
       /[NO]LIST[=filespec]
 
-   Writes a listing file: the source beside the bytes each line
-   produced, in 60-line pages with headings, then the symbol table, the
-   psect synopsis, the run statistics, and the command line, laid out as
-   VAX MACRO lays out its listings.  The listing is named and placed as
-   the object is, with the type LIS.  It is written even when the
-   assembly finds errors.  The heading shows the source's full file
-   specification and when it was last revised.  The default is /NOLIST.
+   Writes a listing file, laid out as VAX MACRO lays out its listings.
+   The listing shows the source beside the bytes that each line
+   produced, in 60-line pages with headings, followed by the symbol
+   table, the psect synopsis, the run statistics, and the command line.
+   The listing is named and placed in the same way as the object, with
+   the type LIS.  It is written even when the assembly finds errors.
+   The heading shows the full file specification of the source and the
+   time when it was last revised.  The default is /NOLIST.
 
 /OBJECT
 
       /[NO]OBJECT[=filespec]
 
    Writes the object module (the default).  Without a file name, the
-   object has the source's name, with the type OBJ in the same case as
-   the source's type (hello.mar gives hello.obj, HELLO.MAR gives
-   HELLO.OBJ), in the default directory, not beside the source (see
-   SPECIFY Output_files).  A bare file name also goes in the default
-   directory; a host path or a VMS file specification goes where it
-   says.  On a volume,
-   the object is the next version of its name, and the volume must be
-   mounted /WRITE.  /NOOBJECT assembles the source and reports any
-   errors, but writes no object.
+   object has the name of the source, with the type OBJ in the same case
+   as the type of the source (hello.mar produces hello.obj, and
+   HELLO.MAR produces HELLO.OBJ).  The object goes in the default
+   directory, not in the directory of the source (see SPECIFY
+   Output_files).  A bare file name also goes in the default directory,
+   and a host path or a VMS file specification goes where it specifies.
+   On a volume, the object is the next version of its name, and the
+   volume must be mounted /WRITE.  /NOOBJECT assembles the source and
+   reports any errors, but writes no object.
 
-   /LIST and /OBJECT are positional: after the verb they are every
-   assembly's, after a file in the list that file's assembly's alone
-   (MACRO A/LIST=A1,B/LIST=B1 makes two listings).
+   /LIST and /OBJECT are positional.  After the verb, they apply to
+   every assembly.  After a file in the list, they apply only to the
+   assembly of that file (MACRO A/LIST=A1,B/LIST=B1 produces two
+   listings).
 
 /SHOW
 
       /[NO]SHOW=(option[,...])
 
    Turns listing options on (/SHOW) or off (/NOSHOW) for the whole
-   listing, whatever the source's .SHOW and .NOSHOW say: BINARY (MEB),
-   the lines of a macro expansion that store bytes; CALLS (MC), macro
-   calls; CONDITIONALS (CND), conditional directives and the lines they
-   leave out; DEFINITIONS (MD), macro definitions; and EXPANSIONS (ME),
-   every line of a macro expansion.  By default, all but BINARY and
-   EXPANSIONS are on.
+   listing, regardless of the .SHOW and .NOSHOW directives of the
+   source.  The options are:
+
+     o BINARY (MEB): the lines of a macro expansion that store bytes
+     o CALLS (MC): macro calls
+     o CONDITIONALS (CND): conditional directives and the lines that
+       they exclude
+     o DEFINITIONS (MD): macro definitions
+     o EXPANSIONS (ME): every line of a macro expansion
+
+   By default, all options except BINARY and EXPANSIONS are on.
 
 /UPDATE
 
       file/[NO]UPDATE[=(update-filespec[,...])]
 
-   After a source file, assembles the source as SUMSLP updates it with
-   the edit commands of the update files (see EDIT /SUM): the files'
-   edits merged into one list, the first file listed lowest in
-   precedence, and applied to the source before MACRO reads it.  The
-   source and the update files aren't changed.  The first update file
-   takes the source's name, with the type UPD; each later one takes the
-   device and directory of the one before.  A bare /UPDATE is the
-   source's name with the type UPD.  An update file that can't be
-   opened is %SUM-I-OPENIN, and the assembly goes on without it.
+   Placed after a source file, assembles the source as SUMSLP updates it
+   with the edit commands of the update files (see EDIT /SUM).  The
+   edits of the files are merged into one list, with the first file
+   listed lowest in precedence, and applied to the source before MACRO
+   reads it.  The source and the update files are not changed.  The
+   first update file takes the name of the source, with the type UPD.
+   Each later update file takes the device and directory of the one
+   before it.  A bare /UPDATE specifies the name of the source with the
+   type UPD.  An update file that can't be opened causes %SUM-I-OPENIN,
+   and the assembly continues without it.
 
-   The listing shows SUMSLP's numbers in the line number column (".1",
-   ".2", ... for inserted lines) and its audit trail, or "-n" after n
-   deleted lines, in the first 16 columns of the line; SUMSLP's warnings
-   are listed where they arose, and counted as warnings.  /UPDATE is the
-   file's alone: after the verb it is %DCL-W-IVQLOC.
+   The listing shows the SUMSLP line numbers in the line number column
+   (".1", ".2", and so on for inserted lines), and the audit trail, or
+   "-n" after n deleted lines, in the first 16 columns of the line.
+   SUMSLP warnings are listed where they arose, and counted as warnings.
+   /UPDATE is a file qualifier only; after the verb, DCL reports
+   %DCL-W-IVQLOC.
 
 2 Examples
 

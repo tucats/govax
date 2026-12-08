@@ -1,8 +1,8 @@
 1 GOSUB
 
    Runs the commands at a label of the same command procedure, at the
-   same command level, until a RETURN comes back to the command after
-   the GOSUB.
+   same command level, until a RETURN command transfers control back to
+   the command after the GOSUB.
 
    Format
 
@@ -12,14 +12,15 @@
 
  label
 
-   Where the subroutine starts, found as GOTO finds a label.
+   The label where the subroutine starts.  GOSUB finds the label in the
+   same way that GOTO does.
 
 2 Description
 
-   The commands GOSUB runs see the procedure's labels and local symbols:
-   they are at its command level.  GOSUBs may be nested 15 deep.  A
-   label that isn't found ends the procedure (DCL-W-USGOSUB).  See
-   RETURN for the status.
+   The commands that GOSUB runs are at the command level of the
+   procedure, so they can use its labels and local symbols.  GOSUBs can
+   be nested 15 levels deep.  If the label is not found, the procedure
+   ends (DCL-W-USGOSUB).  See RETURN for the status.
 
 2 Examples
 

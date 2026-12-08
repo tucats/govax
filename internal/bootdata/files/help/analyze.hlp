@@ -1,8 +1,8 @@
 1 ANALYZE
 
-   Describes a file's contents: an object file, an image, or an
-   RMS file.  The kind of file is chosen by the qualifier, which
-   must be given.
+   Describes the contents of a file: an object file, an image, or an
+   RMS file.  The qualifier, which is required, selects the kind of
+   file.
 
    Format
 
@@ -10,18 +10,20 @@
      ANALYZE/IMAGE filespec[,...]
      ANALYZE/RMS_FILE filespec[,...]
 
-   Files are found by MACRO's rules (see MACRO Parameter), and a bare
-   name is found beside the file before it.  Errors in a file are
-   flagged with "***" where they're found.
+   ANALYZE finds files by the same rules as MACRO (see MACRO
+   Parameter), and looks for a bare name in the same place as the file
+   before it.  Errors in a file are flagged with "***" where they are
+   found.
 
 2 /IMAGE
 
-   Describes an executable or shareable image: the image header
-   (transfer addresses, symbol table locations, the image's name, ident,
-   and link time, and each image section descriptor with its flags),
-   then the image activator's fixup section (the shareable images the
-   image uses, its G^ and .ADDRESS references to them, and the
-   protection changes).  Errors are counted at the end.
+   Describes an executable or shareable image.  The report shows the
+   image header (the transfer addresses, the symbol table locations,
+   the name, ident, and link time of the image, and each image section
+   descriptor with its flags).  It then shows the fixup section of the
+   image activator (the shareable images that the image uses, its G^
+   and .ADDRESS references to them, and the protection changes).  The
+   errors are counted at the end.
 
    Format
 
@@ -31,29 +33,30 @@
 
  filespec[,...]
 
-   Image files, of type .EXE unless one is given.
+   Image files.  The default file type is .EXE.
 
 3 Qualifiers
 /FIXUP_SECTION
 
-   Shows the fixup section with the header (the default when neither
-   /FIXUP_SECTION nor /HEADER is given).
+   Displays the fixup section with the header (the default when you
+   specify neither /FIXUP_SECTION nor /HEADER).
 
 /HEADER
 
-   Shows only the image header.
+   Displays only the image header.
 
 /HOST
 
-   After a file, makes it a host path, whatever it looks like.
+   Placed after a file, specifies that it is a host path, regardless of
+   what it looks like.
 
 /OUTPUT
 
       /OUTPUT[=filespec]
 
-   Writes the report to a file instead of the terminal: by default the
-   first file's name with the type .ANI, in the default directory (see
-   SPECIFY Output_files).
+   Writes the report to a file instead of the terminal.  By default, the
+   file has the name of the first input file with the type .ANI, in the
+   default directory (see SPECIFY Output_files).
 
 3 Examples
 
@@ -67,13 +70,14 @@
 
 2 /OBJECT
 
-   Describes each record of an object file, or of an object library's
-   modules: headers, global symbol directory subrecords with their
-   flags, each TIR command with the linker's stack depth, STORE
-   IMMEDIATE data as hexadecimal and characters, and the end of module
-   record.  Errors are counted in a summary at the end.  With any of
-   /DBG, /EOM, /GSD, /LNK, /MHD, /TBT, and /TIR, only those kinds of
-   records are shown; every record is still checked and counted.
+   Describes each record of an object file, or of the modules of an
+   object library.  The report shows the headers, the global symbol
+   directory subrecords with their flags, each TIR command with the
+   stack depth of the linker, STORE IMMEDIATE data as hexadecimal and
+   characters, and the end of module record.  A summary at the end
+   counts the errors.  With any of /DBG, /EOM, /GSD, /LNK, /MHD, /TBT,
+   and /TIR, only those kinds of records are displayed, but every record
+   is still checked and counted.
 
    Format
 
@@ -89,51 +93,52 @@
 3 Qualifiers
 /DBG
 
-   Shows the debugger records.
+   Displays the debugger records.
 
 /EOM
 
-   Shows the end of module records.
+   Displays the end of module records.
 
 /GSD
 
-   Shows the global symbol directory records.
+   Displays the global symbol directory records.
 
 /HOST
 
-   After a file, makes it a host path, whatever it looks like.
+   Placed after a file, specifies that it is a host path, regardless of
+   what it looks like.
 
 /INCLUDE
 
       /INCLUDE[=(module[,...])]
 
-   Analyzes these modules of an object library; names may hold the
-   wildcards * and %.  Without names, or without /INCLUDE, every
-   module.
+   Analyzes the specified modules of an object library.  The names can
+   contain the wildcards * and %.  Without names, or without /INCLUDE,
+   ANALYZE analyzes every module.
 
 /LNK
 
-   Shows the link option specification records.
+   Displays the link option specification records.
 
 /MHD
 
-   Shows the header records, every kind.
+   Displays the header records of every kind.
 
 /OUTPUT
 
       /OUTPUT[=filespec]
 
-   Writes the report to a file instead of the terminal: by default the
-   first file's name with the type .ANL, in the default directory (see
-   SPECIFY Output_files).
+   Writes the report to a file instead of the terminal.  By default, the
+   file has the name of the first input file with the type .ANL, in the
+   default directory (see SPECIFY Output_files).
 
 /TBT
 
-   Shows the traceback records.
+   Displays the traceback records.
 
 /TIR
 
-   Shows the text information and relocation records.
+   Displays the text information and relocation records.
 
 3 Examples
 
@@ -147,9 +152,10 @@
 
 2 /RMS_FILE
 
-   Describes a file of any organization, reading its blocks directly,
-   so that a damaged file can be described.  An indexed file's keys are
-   walked, and what's wrong is flagged with "***" lines.
+   Describes a file of any organization.  ANALYZE reads the blocks of
+   the file directly, so that it can describe a damaged file.  It walks
+   the keys of an indexed file, and flags any problem with "***"
+   lines.
 
    Format
 
@@ -164,34 +170,37 @@
 3 Qualifiers
 /CHECK
 
-   Describes and checks each file's structure (the default).
+   Describes and checks the structure of each file (the default).
 
 /FDL
 
-   Writes an FDL file describing the file, for CREATE/FDL or
-   CONVERT/FDL: by default the file's name with the type .FDL.  Of a
-   list, only the first file's FDL is written.
+   Writes an FDL file that describes the file, for use with CREATE/FDL
+   or CONVERT/FDL.  By default, the FDL file has the name of the file
+   with the type .FDL.  For a list of files, only the FDL of the first
+   file is written.
 
 /HOST
 
-   After a file, makes it a host path, whatever it looks like.
+   Placed after a file, specifies that it is a host path, regardless of
+   what it looks like.
 
 /OUTPUT
 
       /[NO]OUTPUT[=filespec]
 
-   /OUTPUT writes the report to a file (by default ANALYZE.ANL, or the
-   file's name with the type .FDL with /FDL), and shows the count of
-   errors, %ANLRMS-I-ERRORS.  /NOOUTPUT shows only the count of errors.
-   Without either, the report goes to the terminal.
+   /OUTPUT writes the report to a file (by default ANALYZE.ANL or, with
+   /FDL, the name of the file with the type .FDL), and displays the
+   count of errors, %ANLRMS-I-ERRORS.  /NOOUTPUT displays only the count
+   of errors.  Without either qualifier, the report goes to the
+   terminal.
 
 /STATISTICS
 
-   Adds each key's figures to the report.
+   Adds the statistics of each key to the report.
 
 /SUMMARY
 
-   Describes the file without walking it.
+   Describes the file without walking its structure.
 
 3 Examples
 

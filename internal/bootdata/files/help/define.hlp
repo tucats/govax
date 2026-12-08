@@ -1,7 +1,7 @@
 1 DEFINE
 
-   Creates a logical name, or replaces one defined in the same table at
-   the same access mode.
+   Creates a logical name, or replaces a name defined in the same table
+   at the same access mode.
 
    Format
 
@@ -17,33 +17,34 @@
 
  equivalence-string[,...]
 
-   What the logical name stands for.  More than one makes the name a
-   search list, translated to each string in turn.  Unquoted text is
-   made uppercase.
+   The value that the logical name stands for.  If you specify more
+   than one value, the name is a search list, which translates to each
+   string in turn.  Text that is not in quotes is converted to
+   uppercase.
 
 2 Qualifiers
 /EXECUTIVE_MODE
 
-   Defines the name at executive mode.  Without the SYSNAM privilege
+   Defines the name at executive mode.  Without the SYSNAM privilege,
    the name is defined at supervisor mode instead, without a message.
 
 /GROUP
 
-   Defines the name in the group table, LNM$GROUP.  Writing it takes
-   the table's protection (the system UIC category), or the GRPNAM or
-   SYSPRV privilege.
+   Defines the name in the group table, LNM$GROUP.  Writing to the table
+   requires access through its protection (the system UIC category), or
+   the GRPNAM or SYSPRV privilege.
 
 /JOB
 
-   Defines the name in the job table, LNM$JOB, shared by the console's
-   process and every subprocess it creates.
+   Defines the name in the job table, LNM$JOB, which the console's
+   process shares with every subprocess that it creates.
 
 /LOG
 
       /[NO]LOG
 
-   Reports when the name replaces one defined before in the same table
-   at the same mode (the default, /LOG).
+   Reports when the name replaces a name defined earlier in the same
+   table at the same access mode.  /LOG is the default.
 
 /PROCESS
 
@@ -55,39 +56,40 @@
 
 /SYSTEM
 
-   Defines the name in the system table, LNM$SYSTEM.  Writing it takes
-   the table's protection (the system UIC category), or the SYSNAM or
-   SYSPRV privilege.
+   Defines the name in the system table, LNM$SYSTEM.  Writing to the
+   table requires access through its protection (the system UIC
+   category), or the SYSNAM or SYSPRV privilege.
 
 /TABLE
 
       /TABLE=name
 
-   Defines the name in the table named, or the table a logical name
-   such as LNM$PROCESS translates to.  The table is looked up from
-   supervisor mode, so a table made at user mode isn't found
-   (%SYSTEM-F-NOLOGTAB).  A shareable table is written by its
-   protection, or with the SYSPRV privilege.
+   Defines the name in the specified table, or in the table that a
+   logical name such as LNM$PROCESS translates to.  The table is looked
+   up from supervisor mode, so a table created at user mode is not found
+   (%SYSTEM-F-NOLOGTAB).  Writing to a shareable table requires access
+   through its protection, or the SYSPRV privilege.
 
 /TRANSLATION_ATTRIBUTES
 
       /TRANSLATION_ATTRIBUTES=(keyword[,...])
 
-   CONCEALED shows the logical name in place of the device it stands
-   for, and TERMINAL stops iterative translation at this name.  The
-   attributes apply to every equivalence string.
+   CONCEALED displays the logical name in place of the device that it
+   stands for, and TERMINAL stops iterative translation at this name.
+   The attributes apply to every equivalence string.
 
-   An equivalence string whose directory ends in a period (DUA1:[WORK.])
-   makes a rooted name: the directory looks like a volume's master file
-   directory, its subdirectories like top-level directories, the root
-   itself is [000000], and nothing above it can be reached.  Such a name
-   is usually concealed.
+   An equivalence string whose directory ends in a period
+   (DUA1:[WORK.]) creates a rooted name.  The directory appears to be
+   the master file directory of a volume, and its subdirectories appear
+   to be top-level directories.  The root itself is [000000], and
+   nothing above it can be reached.  A rooted name is usually concealed.
 
 /USER_MODE
 
    Defines the name at user mode.  A user-mode name in the process
-   table is deleted when the next image exits: one RUN runs, or a
-   command VMS runs as an image, such as MACRO, LINK, or TYPE.
+   table is deleted when the next image exits.  The image can be one
+   that RUN runs, or a command that VMS runs as an image, such as MACRO,
+   LINK, or TYPE.
 
 2 Examples
 
@@ -112,39 +114,43 @@
 2 /DEVICE
 
    Defines a device: a name in the device table, with the
-   characteristics $GETDVI and F$GETDVI report for it.  STARTUP.COM
-   defines the terminal TTA0: and the null device NLA0: this way; MOUNT
-   makes a disk's device itself, so DEFINE/DEVICE is seldom needed.  A
-   characteristic not given is 0.  Defining a name again makes a new
-   device of that name, which is found in place of the old one.
+   characteristics that $GETDVI and F$GETDVI report for it.  STARTUP.COM
+   defines the terminal TTA0: and the null device NLA0: in this way.
+   MOUNT creates the device of a disk itself, so DEFINE/DEVICE is seldom
+   needed.  A characteristic that you omit is 0.  Defining a name again
+   creates a new device with that name, which is found in place of the
+   old one.
 
-   An MD device's name, MDA0 or MDA alone, makes a RAM disk: a disk
-   whose blocks are kept in govax's memory, until it is defined again or
-   govax ends.  MDA alone is the lowest unit of MDA not yet defined.  Its
-   size is /MAXBLOCK, or the configuration key vax.ramdisk.size, or
-   65536 blocks; all the RAM disks together may total no more than
-   vax.ramdisk.limit blocks (512000 unless it's set).  Defining one needs
-   CMKRNL, and a RAM disk that is mounted can't be defined again;
-   defining an unmounted one again discards what it holds.  /CLUSTER and
-   /VOLNAME are its first mount's cluster size and label.  MOUNT mounts
-   it, with a label in place of a container file.  The startup procedure
-   govax supplies (SYSTARTUP_VMS.COM) defines MDA0, 40000 blocks, and
-   mounts it as SCRATCH, the volume of each account's SYS$SCRATCH.
+   The name of an MD device, MDA0 or MDA alone, creates a RAM disk: a
+   disk whose blocks are kept in the memory of govax until the disk is
+   defined again or govax ends.  MDA alone selects the lowest unit of
+   MDA that is not yet defined.  The size of the disk is the /MAXBLOCK
+   value, or the configuration key vax.ramdisk.size, or 65536 blocks.
+   All the RAM disks together can total no more than vax.ramdisk.limit
+   blocks (512000 unless the key is set).  Defining a RAM disk requires
+   CMKRNL.  A RAM disk that is mounted can't be defined again, and
+   defining an unmounted one again discards its contents.  /CLUSTER and
+   /VOLNAME specify the cluster size and label for its first mount.
+   MOUNT mounts it, with a label in place of a container file.  The
+   startup procedure that govax supplies (SYSTARTUP_VMS.COM) defines
+   MDA0 with 40000 blocks, and mounts it as SCRATCH, the volume of the
+   SYS$SCRATCH directory of each account.
 
-   On a multiuser system, a user without CMKRNL may define a RAM disk of
-   their own.  It is allocated to their job, which alone may define it
-   again or mount it first (another job gets %SYSTEM-W-DEVALLOC); mounted
-   /SHARE, other jobs may mount it too.  It is released when the job
-   ends, whatever it holds lost, or, if another job has it mounted then,
-   when the last mount goes.  One username's RAM disks may total
-   no more than vax.ramdisk.user blocks (65536 unless it's set), over all
-   its jobs:
+   On a multiuser system, a user without CMKRNL can define a RAM disk of
+   their own.  The disk is allocated to the job of the user, and only
+   that job can define it again or mount it first (another job receives
+   %SYSTEM-W-DEVALLOC).  If it is mounted /SHARE, other jobs can also
+   mount it.  The disk is released, and its contents lost, when the job
+   ends or, if another job has it mounted at that time, when the last
+   mount is removed.  The RAM disks of one username, over all its jobs,
+   can total no more than vax.ramdisk.user blocks (65536 unless the key
+   is set):
 
      %VAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
      -VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
 
-   A RAM disk the system defined, such as MDA0, still needs CMKRNL to
-   define again.
+   Defining a RAM disk that the system defined, such as MDA0, again
+   still requires CMKRNL.
 
    Format
 
@@ -154,14 +160,14 @@
 
  device-name
 
-   The device's name, such as TTA0 or NLA0, without the colon.
+   The name of the device, such as TTA0 or NLA0, without the colon.
 
 3 Qualifiers
 /CLUSTER
 
       /CLUSTER=n
 
-   The volume's cluster size, in blocks.
+   The cluster size of the volume, in blocks.
 
 /CYLINDERS
 
@@ -173,8 +179,8 @@
 
       /DEVBUFSIZE=n
 
-   The default buffer size, in bytes: a terminal's width, or a
-   mailbox's largest message.
+   The default buffer size, in bytes: the width of a terminal, or the
+   largest message of a mailbox.
 
 /DEVCHAR
 
@@ -213,8 +219,9 @@
 
       /DEVTYPE=keyword
 
-   The device type: a disk's model (RD54, RA92, RX50, ...), RAM_DISK
-   for an MD device, VT100 for a terminal, or NULL for the null device.
+   The device type: the model of a disk (RD54, RA92, RX50, and so on),
+   RAM_DISK for an MD device, VT100 for a terminal, or NULL for the null
+   device.
 
 /FREEBLOCKS
 
@@ -226,8 +233,8 @@
 
       /[NO]LOG
 
-   For an MD device, /LOG (the default) says which unit was defined and
-   its size:
+   For an MD device, /LOG (the default) reports which unit was defined,
+   and its size:
 
      %VAX-I-RAMDISK, _MDA0: defined, 20000 blocks
 
@@ -235,19 +242,19 @@
 
       /LOCKID=n
 
-   The device's lock ID, DVI$_LOCKID.
+   The lock ID of the device, DVI$_LOCKID.
 
 /MAXBLOCK
 
       /MAXBLOCK=n
 
-   The number of blocks the device holds.
+   The number of blocks that the device holds.
 
 /MAXFILES
 
       /MAXFILES=n
 
-   The largest number of files its volume may hold.
+   The largest number of files that its volume can hold.
 
 /MEDIANAME
 
@@ -265,7 +272,7 @@
 
       /OWNUIC=n
 
-   The owner's UIC, as a longword (65540 is [1,4]).
+   The UIC of the owner, as a longword (65540 is [1,4]).
 
 /RECSIZE
 
@@ -277,7 +284,7 @@
 
       /ROOTDEVNAME=string
 
-   The root device's name, DVI$_ROOTDEVNAM.
+   The name of the root device, DVI$_ROOTDEVNAM.
 
 /SECTORS
 

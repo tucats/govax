@@ -1,21 +1,22 @@
 1 PCALC
 
-   PCALC is the calculator HELP FCALC describes, written again in VAX-11
-   PL/I: the same commands, expressions, functions, and output, with its
-   own prompt, "pcalc> ", and its own messages, %PCALC-. HELP FCALC has
-   the details, and PCALC's HELP command shows that text too.
+   PCALC is the calculator that HELP FCALC describes, written again in
+   VAX-11 PL/I.  It has the same commands, expressions, functions, and
+   output, with its own prompt, "pcalc> ", and its own messages,
+   %PCALC-.  HELP FCALC has the details, and the HELP command of PCALC
+   displays the same text.
 
-   PCALC is govax's example of a whole PL/I program: its sources are in
-   SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC], a PCxxxx.PLI file of procedures
-   and a PCxxxx.INC file of declarations for each of fcalc's modules, with
-   BUILDPCALC.COM, which builds PCALC.EXE from them. The supplied
-   SYLOGIN.COM defines PCALC as a foreign command for
+   PCALC is the govax example of a complete PL/I program.  Its sources
+   are in SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC]: for each module of fcalc,
+   a PCxxxx.PLI file of procedures and a PCxxxx.INC file of
+   declarations, with BUILDPCALC.COM, which builds PCALC.EXE from them.
+   The supplied SYLOGIN.COM defines PCALC as a foreign command for
    SYS$SYSTEM:PCALC.EXE.
 
    Format
 
      PCALC [line]
 
-   With a line, PCALC runs it and ends: "PCALC 2^10 + 1" prints 1025.
-   Without one, PCALC reads lines at its prompt until EXIT, QUIT, or end
-   of file (Ctrl/Z).
+   With a line, PCALC runs the line and ends: "PCALC 2^10 + 1" prints
+   1025.  Without a line, PCALC reads lines at its prompt until EXIT,
+   QUIT, or end of file (Ctrl/Z).

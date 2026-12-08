@@ -1,25 +1,26 @@
 1 INSTRUCTIONS
 
-   HELP shows information on a topic: type HELP and the topic's name,
-   then the names of the subtopics below it, each word as short as it
-   can be and still name its topic.
+   HELP displays information about a topic.  Type HELP and the name of
+   the topic, followed by the names of the subtopics below it.  You can
+   shorten each word, as long as it still identifies a single topic.
 
      $ HELP COPY
      $ HELP SHOW LOGICAL
      $ HELP FORTRAN Qualifiers /LIST
 
-   A topic is followed by the list of its subtopics, and HELP then
-   prompts for one.  At a prompt:
+   HELP displays a topic followed by the list of its subtopics, and then
+   prompts for a subtopic.  At a prompt:
 
      a word         shows that subtopic
      ?              shows the topic again, with its list
      Return         goes back up a level
      Ctrl/Z         ends HELP
 
-   Words may have the wildcards * and %, and a word ending in "..."
-   shows the topic and everything below it.  HELP HINTS lists the topics
-   by subject, and HELP HELP describes HELP's qualifiers.
+   A word can contain the wildcards * and %, and a word that ends in
+   "..." displays the topic and everything below it.  HELP HINTS lists
+   the topics by subject, and HELP HELP describes the qualifiers of the
+   HELP command.
 
-   The commands that work the machine itself (EXAMINE, DEPOSIT, STEP,
-   breakpoints, the registers) are the debugger's: type DEBUG for its
-   DBG> prompt, and HELP there.
+   The commands that operate on the machine itself (EXAMINE, DEPOSIT,
+   STEP, breakpoints, and the registers) belong to the debugger.  Type
+   DEBUG to reach its DBG> prompt, and enter HELP there.

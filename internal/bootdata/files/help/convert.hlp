@@ -1,7 +1,8 @@
 1 CONVERT
 
-   Copies the records of up to 10 files, one after another, to one file,
-   changing their organization and format to the output file's.
+   Copies the records of up to 10 files, one after another, to one
+   file, and converts their organization and format to those of the
+   output file.
 
    Format
 
@@ -11,26 +12,33 @@
 
  input-filespec[,...]
 
-   The files to read, with no wildcards.  A host file can be an input,
-   each line a record.
+   The files to read, with no wildcards.  An input can be a host file,
+   in which each line is a record.
 
  output-filespec
 
-   The file to write, on a mounted volume, with no wildcards.  Without a
-   type, it takes the first input's.
+   The file to write, on a mounted volume, with no wildcards.  If you
+   omit the file type, CONVERT uses the type of the first input.
 
 2 Description
 
-   CONVERT makes the output file from an FDL file (/FDL), or else with
-   the first input file's attributes, unless told to use one that exists
-   (/NOCREATE).  An indexed output is sorted by its primary key, and
-   loaded fast, by building its indexes directly.
+   CONVERT creates the output file from an FDL file (/FDL), or else
+   with the attributes of the first input file, unless you request an
+   existing file (/NOCREATE).  An indexed output is sorted by its
+   primary key, and loaded quickly by building its indexes directly.
 
-   A record that can't go in is reported and passed over, and CONVERT
-   goes on: %CONVERT-I-DUP (a duplicate key), RSK (shorter than the
-   primary key), RTL (too long), RTS (too short for fixed records), SEQ
-   (out of order under /NOSORT), or VFC (too short to fill the fixed
-   control).  /EXCEPTIONS_FILE keeps them, and /EXIT ends there.
+   CONVERT reports a record that it can't write, skips the record, and
+   continues.  The reasons are:
+
+     o %CONVERT-I-DUP: a duplicate key
+     o RSK: the record is shorter than the primary key
+     o RTL: the record is too long
+     o RTS: the record is too short for fixed-length records
+     o SEQ: the record is out of order under /NOSORT
+     o VFC: the record is too short to fill the fixed control area
+
+   /EXCEPTIONS_FILE keeps these records, and /EXIT ends the conversion
+   at the first one.
 
 2 Qualifiers
 /APPEND
@@ -41,42 +49,43 @@
 
       /[NO]CREATE
 
-   /NOCREATE uses an existing output file.  /CREATE, the default, makes
-   a new one.
+   /NOCREATE uses an existing output file.  /CREATE, the default,
+   creates a new one.
 
 /EXCEPTIONS_FILE
 
       /EXCEPTIONS_FILE[=filespec]
 
-   Copies each record that can't go in to this file (type .EXC), or
-   with no file shows it.
+   Copies each record that can't be written to this file (type .EXC),
+   or, with no file, displays it.
 
 /EXIT
 
-   Ends at the first record that can't go in.
+   Ends the conversion at the first record that can't be written.
 
 /FAST_LOAD
 
       /[NO]FAST_LOAD
 
-   /NOFAST_LOAD loads an indexed output with RMS's $PUT, a record at a
-   time, rather than building its indexes directly.
+   /NOFAST_LOAD loads an indexed output with the RMS $PUT service, one
+   record at a time, instead of building its indexes directly.
 
 /FDL
 
       /FDL=fdl-filespec
 
-   Makes the output from this FDL file (type .FDL).  A warning from it
-   stops the conversion.
+   Creates the output from this FDL file (type .FDL).  A warning from
+   the FDL file stops the conversion.
 
 /FILL_BUCKETS
 
-   Fills an indexed output's buckets, whatever its FDL's fill values.
+   Fills the buckets of an indexed output, regardless of the fill values
+   in its FDL file.
 
 /FIXED_CONTROL
 
-   Between VFC and other records, moves the fixed control into or out
-   of the data, rather than dropping it.
+   When converting between VFC and other records, moves the fixed
+   control area into or out of the data, instead of dropping it.
 
 /KEY
 
@@ -99,41 +108,43 @@
 
       /PROLOG=n
 
-   The prolog of an indexed output.  Only Prolog 3 is there: 1 or 2 is
-   RMS$_PLV.
+   The prolog of an indexed output.  Only Prolog 3 is supported; 1 or 2
+   causes RMS$_PLV.
 
 /READ_CHECK
 
-   Taken, and does nothing.
+   Accepted, but has no effect.
 
 /SHARE
 
-   Opens the input files so that other processes may write them while
+   Opens the input files so that other processes can write them while
    CONVERT reads them.
 
 /SORT
 
       /[NO]SORT
 
-   /NOSORT says the input is in the output's primary key order already.
+   /NOSORT specifies that the input is already in the order of the
+   primary key of the output.
 
 /STATISTICS
 
-   Shows the counts of records and the time taken.
+   Displays the record counts and the time taken.
 
 /TRUNCATE
 
-   Cuts off records too long for the output.
+   Truncates records that are too long for the output.
 
 /WORK_FILES
 
       /WORK_FILES=n
 
-   Taken, and does nothing; n past 10 is SORT's BAD_MERGE.
+   Accepted, but has no effect.  A value of n greater than 10 causes the
+   SORT error BAD_MERGE.
 
 /WRITE_CHECK
 
-   Taken, and does nothing.
+   Accepted, but has no effect.
 
 2 Examples
 

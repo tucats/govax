@@ -193,7 +193,7 @@ func TestAuthorizeHelp(t *testing.T) {
 
 	mustDispatch(t, d, "AUTHORIZE HELP SHOW /BRIEF")
 
-	if out := buf.String(); !strings.Contains(out, "SHOW") || !strings.Contains(out, "A line for each account") {
+	if out := buf.String(); !strings.Contains(out, "SHOW") || !strings.Contains(out, "one line for each account") {
 		t.Errorf("AUTHORIZE HELP SHOW /BRIEF:\n%s", out)
 	}
 
@@ -204,7 +204,7 @@ func TestAuthorizeHelp(t *testing.T) {
 	mustDispatch(t, d, "@"+proc)
 
 	out := buf.String()
-	for _, want := range []string{"Additional information available:", "REVOKE", "GRANT/IDENTIFIER lets", "%UAF-I-NOMODS"} {
+	for _, want := range []string{"Additional information available:", "REVOKE", "GRANT/IDENTIFIER allows", "%UAF-I-NOMODS"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the session lacks %q:\n%s", want, out)
 		}
@@ -219,7 +219,7 @@ func TestHelpAuthAbbreviated(t *testing.T) {
 
 	mustDispatch(t, d, "HELP/NOPROMPT AUTH")
 
-	if out := buf.String(); !strings.Contains(out, "Makes and changes the accounts") || strings.Contains(out, "Forest Edge") {
+	if out := buf.String(); !strings.Contains(out, "Creates and changes the accounts") || strings.Contains(out, "Forest Edge") {
 		t.Errorf("HELP AUTH:\n%s", out)
 	}
 

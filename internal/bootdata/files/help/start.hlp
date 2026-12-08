@@ -4,11 +4,12 @@
 
 2 /QUEUE
 
-   Starts a batch queue on this node, so that it runs its jobs, or lets
-   a queue that STOP/QUEUE paused go on.  START/QUEUE takes
-   INITIALIZE/QUEUE's attributes, and changes them as it starts the
-   queue.  A queue already started is %JBC-E-STARTED.  It needs manage
-   access to the queue (%JBC-E-NOPRIV).
+   Starts a batch queue on this node so that it runs its jobs, or lets
+   a queue that STOP/QUEUE paused continue.  START/QUEUE accepts the
+   attribute qualifiers of INITIALIZE/QUEUE, and changes the attributes
+   as it starts the queue.  If the queue is already started, START
+   reports %JBC-E-STARTED.  START/QUEUE requires manage access to the
+   queue (%JBC-E-NOPRIV).
 
    Format
 
@@ -29,74 +30,79 @@
 
       /BASE_PRIORITY=n
 
-   The base priority, 0 to 31, of the queue's jobs' processes.  The
-   default is 4.
+   The base priority, 0 to 31, of the processes of the jobs in the
+   queue.  The default is 4.
 
 /CPUDEFAULT
 
       /[NO]CPUDEFAULT=hh:mm:ss
 
-   The CPU time limit a job gets when it gives none.  INFINITE is no
-   limit.
+   The CPU time limit for a job that does not specify one.  INFINITE
+   means no limit.
 
 /CPUMAXIMUM
 
       /[NO]CPUMAXIMUM=hh:mm:ss
 
-   The most CPU time a job may ask for.
+   The maximum CPU time that a job can request.
 
 /DESCRIPTION
 
       /[NO]DESCRIPTION="text"
 
-   A line of text describing the queue, which SHOW QUEUE shows.
+   A line of text that describes the queue, which SHOW QUEUE displays.
 
 /JOB_LIMIT
 
       /JOB_LIMIT=n
 
-   How many jobs the queue runs at once, 1 to 255.  The default is 1.
+   The number of jobs that the queue runs at once, 1 to 255.  The
+   default is 1.
 
 /OWNER_UIC
 
       /OWNER_UIC=uic
 
-   The queue's owner, a UIC or an identifier.  The default is [SYSTEM].
+   The owner of the queue, a UIC or an identifier.  The default is
+   [SYSTEM].
 
 /PROTECTION
 
       /PROTECTION=(category:access[,...])
 
-   The queue's protection code.  A queue's kinds of access are R (read:
-   see its jobs), S (submit), M (manage), and D (delete: change or
-   delete one's own jobs).  The default is (S:M,O:D,G:R,W:S).  SET
-   SECURITY/CLASS=QUEUE changes it too, and the queue's ACL.
+   The protection code of the queue.  The kinds of access to a queue are
+   R (read: see its jobs), S (submit), M (manage), and D (delete: change
+   or delete your own jobs).  The default is (S:M,O:D,G:R,W:S).  SET
+   SECURITY/CLASS=QUEUE also changes the protection, and the ACL of the
+   queue.
 
 /RETAIN
 
       /[NO]RETAIN[=option]
 
-   Which ended jobs the queue keeps: ALL (the default option) or ERROR,
-   those that didn't succeed.  /NORETAIN keeps none.
+   Specifies the ended jobs that the queue keeps: ALL (the default
+   option) or ERROR, the jobs that did not succeed.  /NORETAIN keeps
+   none.
 
 /WSDEFAULT
 
       /[NO]WSDEFAULT=n
 
-   The queue's working-set default for its jobs, in pages.  govax keeps
-   and shows the working-set values; a job's process has its account's.
+   The working-set default of the queue for its jobs, in pages.  govax
+   keeps and displays the working-set values, but the process of a job
+   uses the values of its account.
 
 /WSEXTENT
 
       /[NO]WSEXTENT=n
 
-   The queue's working-set extent for its jobs, in pages.
+   The working-set extent of the queue for its jobs, in pages.
 
 /WSQUOTA
 
       /[NO]WSQUOTA=n
 
-   The queue's working-set quota for its jobs, in pages.
+   The working-set quota of the queue for its jobs, in pages.
 
 3 Examples
 
@@ -106,13 +112,14 @@
 
 3 /MANAGER
 
-   Starts the queue manager, which keeps the queues and runs their
+   Starts the queue manager, which maintains the queues and runs their
    jobs.  The queue database is a host file (the configuration key
    vax.queue.file, by default ~/.govax/qman.json), which the first start
-   makes.  The manager runs in one govax session at a time: another
-   session may show the queues but not change them.  Once started, the
-   manager starts again with each session until STOP/QUEUE/MANAGER.  It
-   needs the OPER and SYSNAM privileges (%JBC-E-NOPRIV).
+   creates.  The manager runs in one govax session at a time.  Another
+   session can display the queues but not change them.  Once started,
+   the manager starts again with each session until you enter
+   STOP/QUEUE/MANAGER.  START/QUEUE/MANAGER requires the OPER and SYSNAM
+   privileges (%JBC-E-NOPRIV).
 
    Format
 
@@ -122,9 +129,9 @@
 
  directory
 
-   VMS's directory for the database's files.  govax records it, and
-   SHOW QUEUE/MANAGER/FULL shows it, but the database stays the host
-   file.
+   The VMS directory for the files of the database.  govax records it,
+   and SHOW QUEUE/MANAGER/FULL displays it, but the database remains
+   the host file.
 
 4 Qualifiers
 /MANAGER

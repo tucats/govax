@@ -1,7 +1,8 @@
 1 SPAWN
 
-   Creates a subprocess of the current process, as DCL's SPAWN and a
-   program's LIB$SPAWN do, and waits for it to end unless /NOWAIT.
+   Creates a subprocess of the current process, as the VMS SPAWN command
+   and the LIB$SPAWN routine do.  Unless you specify /NOWAIT, SPAWN
+   waits for the subprocess to end.
 
    Format
 
@@ -12,32 +13,33 @@
 
  command
 
-   A command for the subprocess to run before it logs out.  Without
-   one, the subprocess reads commands from its input until the end of
-   the input or LOGOUT.  When the input isn't a terminal, EXIT at its
-   command level 0 also ends it; at the terminal, EXIT there does
-   nothing.  With /HOST, a program on the host and
-   its arguments, which /HOST requires.
+   A command for the subprocess to run before it logs out.  Without a
+   command, the subprocess reads commands from its input until the end
+   of the input or a LOGOUT.  When the input is not a terminal, EXIT at
+   command level 0 of the subprocess also ends it.  At the terminal,
+   EXIT at that level does nothing.  With /HOST, the parameter is a
+   program on the host and its arguments, and it is required.
 
 2 Description
 
    The subprocess runs DCL, the same command interpreter as the
    console, with its own symbols, logical names, default directory,
-   $STATUS, and open files.  Every DCL command works there, command
-   procedures (@) included.  The commands that work the machine itself
-   (ASM, INITIALIZE/VAX, INITIALIZE/MEMORY, SAVE, LOAD, ...) are the
-   console's own, and give %VAX-E-NOTSUBPROC.  RUN/DEBUG in a subprocess
-   runs the image under the subprocess's own debugger, and DEBUG there
-   does nothing.  A subprocess can SPAWN a
-   subprocess of its own; a process's subprocesses end when it does.
+   $STATUS, and open files.  Every DCL command works there, including
+   command procedures (@).  The commands that operate on the machine
+   itself (ASM, INITIALIZE/VAX, INITIALIZE/MEMORY, SAVE, LOAD, and so
+   on) belong to the console, and cause %VAX-E-NOTSUBPROC in a
+   subprocess.  RUN/DEBUG in a subprocess runs the image under the
+   debugger of the subprocess, and DEBUG there does nothing.  A
+   subprocess can SPAWN a subprocess of its own.  The subprocesses of a
+   process end when the process ends.
 
-   SPAWN says when the subprocess has been made (%DCL-S-SPAWNED, and
-   %DCL-S-ATTACHED if it waits) and when control is back
-   (%DCL-S-RETURNED).  Its status is the subprocess's final status.  A
-   SPAWN that waits gives the subprocess the terminal; ATTACH gives it
-   back, or to another process of the job.
+   SPAWN reports when the subprocess has been created (%DCL-S-SPAWNED,
+   and %DCL-S-ATTACHED if it waits) and when control returns
+   (%DCL-S-RETURNED).  The status of SPAWN is the final status of the
+   subprocess.  A SPAWN that waits gives the terminal to the subprocess.
+   ATTACH gives the terminal back, or to another process of the job.
 
-   SPAWN needs vax.process.scheduler, which is on unless the
+   SPAWN requires vax.process.scheduler, which is on unless the
    configuration turns it off (see CONFIGURATION KEYS).
 
 2 Qualifiers
@@ -45,89 +47,95 @@
 
       /HOST
 
-   Runs the command as a program on the host, with exec, instead of
-   making a subprocess; govax's own.  The command is split into the
-   program and its arguments at blanks, and single or double quotes
-   keep a word together; put a word that starts with "/" in quotes, or
-   DCL takes it for a qualifier.  No shell is involved, so name one
-   for a shell's pipes and wildcards.  DCL's 'symbol' substitution
+   A govax extension.  Runs the command as a program on the host, with
+   exec, instead of creating a subprocess.  The command is split into
+   the program and its arguments at blanks, and single or double quotes
+   keep a word together.  Put a word that starts with "/" in quotes, or
+   DCL treats it as a qualifier.  No shell is involved, so name a shell
+   if you need its pipes and wildcards.  DCL 'symbol' substitution
    happens first, as on any command line.
 
-   SPAWN waits, the machine standing still, and the program has the
-   terminal.  With /NOWAIT it runs beside the console with no input but
-   /INPUT.  DCL shows what it writes, unless /OUTPUT, between commands
-   and at the prompt.  A /NOWAIT program still running when govax ends
-   ends with it.
+   SPAWN waits, with the machine stopped, and the program has the
+   terminal.  With /NOWAIT, the program runs alongside the console, with
+   no input except /INPUT.  Unless you specify /OUTPUT, DCL displays
+   what the program writes between commands and at the prompt.  A
+   /NOWAIT program that is still running when govax ends is ended with
+   it.
 
-   /INPUT and /OUTPUT are its standard input and output: a host file
-   or a volume file, by the usual rules for a name.  /SYMBOLS and
-   /LOGICAL_NAMES add to its environment, only if given:
-   GOVAX_SYM_name for each DCL symbol and GOVAX_LOG_name for each
-   process logical name, with a "$" in the name changed to "_".  So
-   PARTS$DATA is GOVAX_LOG_PARTS_DATA, and a search list's values are
-   separated by commas.  /PROCESS and /PROMPT can't be used with it.
+   /INPUT and /OUTPUT specify the standard input and output of the
+   program: a host file or a volume file, by the usual rules for a name.
+   /SYMBOLS and /LOGICAL_NAMES add to its environment, but only if you
+   specify them.  They add GOVAX_SYM_name for each DCL symbol and
+   GOVAX_LOG_name for each process logical name, with each "$" in the
+   name changed to "_".  For example, PARTS$DATA becomes
+   GOVAX_LOG_PARTS_DATA, and the values of a search list are separated
+   by commas.  You can't use /PROCESS or /PROMPT with /HOST.
 
-   A program that can't run or ends with a failure gives %VAX-E-HOSTCMD.
+   A program that can't run, or that ends with a failure, causes
+   %VAX-E-HOSTCMD.
 
-   When the configuration key vax.sysprv.host is true, /HOST needs the
-   SYSPRV privilege (%SYSTEM-F-NOPRIV without it); see CONFIGURATION
-   KEYS.  A multiuser system (govax --multiuser) always acts as if it
-   were true, and runs host programs only at the console: at any other
-   terminal, /HOST gives %VAX-E-NOTREMOTE.  While a program that waits
-   runs at the console, the other sessions go on running.  A /NOWAIT program
-   belongs to the session that started it: its output appears only at
-   that session's commands and prompt, and it is stopped when the
-   session logs out or its process is deleted.
+   When the configuration key vax.sysprv.host is true, /HOST requires
+   the SYSPRV privilege (%SYSTEM-F-NOPRIV without it); see CONFIGURATION
+   KEYS.  A multiuser system (govax --multiuser) always behaves as if
+   the key were true, and runs host programs only at the console.  At
+   any other terminal, /HOST causes %VAX-E-NOTREMOTE.  While a program
+   that SPAWN waits for runs at the console, the other sessions continue
+   to run.  A /NOWAIT program belongs to the session that started it.
+   Its output appears only at the commands and prompt of that session,
+   and it is stopped when the session logs out or its process is
+   deleted.
 
 /INPUT
 
       /INPUT=filespec
 
-   The subprocess's SYS$INPUT: the terminal, a mailbox, or a file of
-   commands.  The default is the current process's.
+   The SYS$INPUT of the subprocess: the terminal, a mailbox, or a file
+   of commands.  The default is the SYS$INPUT of the current process.
 
 /LOG
 
       /LOG (the default)
       /NOLOG
 
-   Says that the subprocess was made (%DCL-S-SPAWNED), that the terminal
-   is attached to it, and when control returns.  /NOLOG says none of
-   them.
+   Reports that the subprocess was created (%DCL-S-SPAWNED), that the
+   terminal is attached to it, and when control returns.  /NOLOG
+   reports none of these.
 
 /LOGICAL_NAMES
 
       /[NO]LOGICAL_NAMES
 
-   Copies the current process's process logical names to the
-   subprocess (the default, /LOGICAL_NAMES).
+   Copies the process logical names of the current process to the
+   subprocess.  /LOGICAL_NAMES is the default.
 
 /NOTIFY
 
       /[NO]NOTIFY
 
-   With /NOWAIT, tells you at your terminal when the subprocess ends,
-   with two bells:
+   With /NOWAIT, notifies you at your terminal when the subprocess
+   ends, with two bells:
 
      Subprocess ALICE_1 has completed
 
-   It breaks through a line being typed, which is shown again after it.
-   SET BROADCAST=NODCL and SET TERMINAL/NOBROADCAST silence it.  Without
-   /NOWAIT, or in a batch job, it is refused: %DCL-W-NOTIFY, /NOTIFY not
-   allowed - do not use with /WAIT or in batch jobs.
+   The message breaks through a line being typed, which is displayed
+   again after it.  SET BROADCAST=NODCL and SET TERMINAL/NOBROADCAST
+   suppress it.  Without /NOWAIT, or in a batch job, SPAWN refuses
+   /NOTIFY: %DCL-W-NOTIFY, /NOTIFY not allowed - do not use with /WAIT
+   or in batch jobs.
 
 /OUTPUT
 
       /OUTPUT=filespec
 
-   The subprocess's SYS$OUTPUT: a terminal, a mailbox, NL:, or a file,
-   which gets each line as a record.
+   The SYS$OUTPUT of the subprocess: a terminal, a mailbox, NL:, or a
+   file, which receives each line as a record.
 
 /PROCESS
 
       /PROCESS=name
 
-   The subprocess's name.  The default is the user name and "_n".
+   The name of the subprocess.  The default is the user name followed
+   by "_n".
 
 /PROMPT
 
@@ -140,20 +148,21 @@
 
       /[NO]SYMBOLS
 
-   Copies the current process's symbols to the subprocess (the default,
-   /SYMBOLS).
+   Copies the symbols of the current process to the subprocess.
+   /SYMBOLS is the default.
 
 /WAIT
 
       /[NO]WAIT
 
-   /NOWAIT doesn't wait: the subprocess runs beside the console.  It
-   takes turns with the console's DCL: between its commands (one command
-   each, in a procedure), during WAIT, while the machine runs (RUN, GO,
-   CALL), and while the "$" prompt waits for a line.  What it writes
-   meanwhile appears above the line being typed, which is shown again
-   below it.  (With input from a pipe, not a terminal, it runs at the
-   prompt only until it waits or has run a while.)
+   With /NOWAIT, SPAWN does not wait, and the subprocess runs alongside
+   the console.  It takes turns with the DCL of the console: between its
+   commands (one command at a time, in a procedure), during WAIT, while
+   the machine runs (RUN, GO, CALL), and while the "$" prompt waits for
+   a line.  Output that it writes in the meantime appears above the
+   line being typed, which is displayed again below it.  (With input
+   from a pipe instead of a terminal, the subprocess runs at the prompt
+   only until it waits or has run for a while.)
 
 2 Examples
 

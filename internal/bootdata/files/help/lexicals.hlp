@@ -1,32 +1,33 @@
 1 Lexicals
 
-   A lexical function returns an integer or a string: about the
-   process, its files and devices, its logical names, the time, or a
-   string it is given.  It is used in an expression (see Symbol_Assign
-   Expressions) or between apostrophes ('F$TIME()').
+   A lexical function returns an integer or a string.  The value
+   describes the process, its files and devices, its logical names, or
+   the time, or it is derived from a string that you pass.  You use a
+   lexical function in an expression (see Symbol_Assign Expressions) or
+   between apostrophes ('F$TIME()').
 
    Format
 
      F$name([argument[,...]])
 
-   The arguments are expressions, in parentheses and separated by
-   commas.  An optional one may be left out, keeping its comma, and a
-   function with no arguments still takes "()".  A name may be
-   shortened while it names only one function (F$LEN is F$LENGTH; F$L
-   is ambiguous).  A keyword argument (an item, a field) is a string,
-   spelled in full, in either case.
+   The arguments are expressions, enclosed in parentheses and separated
+   by commas.  You can omit an optional argument, but you must keep its
+   comma.  A function with no arguments still requires "()".  You can
+   abbreviate a name as long as it names only one function (F$LEN is
+   F$LENGTH; F$L is ambiguous).  A keyword argument (an item or a field)
+   is a string that you spell in full, in uppercase or lowercase.
 
 2 F$CONFIG
 
-   Returns an item of govax's configuration (see CONFIGURATION KEYS).
-   F$CONFIG is govax's own, not VMS's.
+   Returns an item of the govax configuration (see CONFIGURATION KEYS).
+   F$CONFIG is a govax extension.
 
    Format
 
      F$CONFIG(key [,operation])
 
-   The key is a configuration item's name, such as "vax.library", in
-   either case.  The operation is one of:
+   The key is the name of a configuration item, such as "vax.library", in
+   uppercase or lowercase.  The operation is one of the following:
 
      VALUE      The item's value, or "" if it isn't set (the default).
      EXISTS     1 if it's set, else 0.
@@ -34,7 +35,7 @@
                 else 0.
 
    When the configuration key vax.sysprv.fconfig is true, F$CONFIG
-   requires SYSPRV, and a process without it is refused with
+   requires the SYSPRV privilege.  A process without it receives
    %SYSTEM-F-NOPRIV.
 
    Example:
@@ -44,19 +45,19 @@
 
 2 F$CONTEXT
 
-   Sets a criterion that F$PID's processes must meet.
+   Sets a criterion that the processes that F$PID returns must meet.
 
    Format
 
      F$CONTEXT("PROCESS", context-symbol, item [,value] [,qualifier])
 
-   The context symbol, "" for a new context, is then passed to F$PID,
-   which returns only the processes whose item matches.  The items are
-   $GETJPI's: PRCNAM, USERNAME, OWNER, GRP, PRI, UIC, CURPRIV, STATE,
-   MODE, and others.  The qualifier says how the value matches: EQL or
-   NEQ; for a number, also LSS, LEQ, GTR, or GEQ; for CURPRIV, ALL or
-   ANY.  Each call adds a criterion, and the item CANCEL ends the
-   context.  F$CONTEXT returns "".
+   Pass the context symbol ("" for a new context) to F$PID, which then
+   returns only the processes whose item matches.  The items are those of
+   $GETJPI: PRCNAM, USERNAME, OWNER, GRP, PRI, UIC, CURPRIV, STATE, MODE,
+   and others.  The qualifier specifies how the value matches.  It is EQL
+   or NEQ; for a number, it can also be LSS, LEQ, GTR, or GEQ; for
+   CURPRIV, it can be ALL or ANY.  Each call adds a criterion, and the
+   item CANCEL ends the context.  F$CONTEXT returns "".
 
    Example:
 
@@ -66,8 +67,8 @@
 
 2 F$CSID
 
-   Not in govax: it reports cluster members, and govax has no cluster.
-   It is DCL-W-LEXNOTIMPL.
+   Not supported.  F$CSID reports the members of a cluster, and govax has
+   no cluster.  It causes DCL-W-LEXNOTIMPL.
 
 2 F$CVSI
 
@@ -91,8 +92,9 @@
 
      F$CVTIME([time] [,format] [,field])
 
-   The time is an absolute, combination, or delta time; left out or "",
-   it is now.  The format is one of:
+   The time is an absolute, combination, or delta time.  If you omit it
+   or specify "", the current time is used.  The format is one of the
+   following:
 
      COMPARISON   yyyy-mm-dd hh:mm:ss.cc, which sorts as text (the
                   default).
@@ -100,7 +102,7 @@
      DELTA        dddd hh:mm:ss.cc; the time must be a delta time.
 
    The field is DATETIME (the default), DATE, TIME, YEAR, MONTH, DAY,
-   HOUR, MINUTE, SECOND, HUNDREDTH, or, but for a delta time, WEEKDAY.
+   HOUR, MINUTE, SECOND, HUNDREDTH, or, except for a delta time, WEEKDAY.
 
    Example:
 
@@ -123,17 +125,18 @@
 
 2 F$DEVICE
 
-   Returns the next device that matches, then "" after the last.
+   Returns the next device that matches, and "" after the last one.
 
    Format
 
      F$DEVICE([name] [,class] [,type] [,stream-id])
 
-   The name may have the wildcards * and %; left out, every device
-   matches.  The class is DISK, TERM, MAILBOX, or another of DEFINE
-   /DEVICE's /DEVCLASS keywords, and the type a type such as RD54 (a
-   type needs a class).  Each stream (0 without a stream-id) keeps its
-   place between calls while the selection stays the same.
+   The name can contain the wildcards * and %.  If you omit it, every
+   device matches.  The class is DISK, TERM, MAILBOX, or another of the
+   /DEVCLASS keywords of DEFINE/DEVICE.  The type is a device type such
+   as RD54; you must also specify a class with a type.  Each stream (0 if
+   you omit the stream-id) keeps its place between calls, as long as the
+   selection stays the same.
 
    Example:
 
@@ -153,13 +156,13 @@
 
 2 F$EDIT
 
-   Returns a string edited.
+   Returns an edited copy of a string.
 
    Format
 
      F$EDIT(string, edit-list)
 
-   The edits, separated by commas, are:
+   Specify the edits, separated by commas, from the following list:
 
      COLLAPSE    removes every blank and tab
      COMPRESS    makes each run of blanks and tabs one blank
@@ -168,7 +171,7 @@
      UNCOMMENT   removes a comment, from a "!" on
      UPCASE      makes letters uppercase
 
-   Text inside quotes is never edited, quotes and all.
+   Text inside quotes, including the quotes, is never edited.
 
    Example:
 
@@ -183,8 +186,8 @@
 
      F$ELEMENT(number, delimiter, string)
 
-   Elements are counted from 0, and the delimiter is one character.
-   Past the last element, the result is the delimiter itself.
+   Elements are counted from 0, and the delimiter is one character.  Past
+   the last element, the result is the delimiter itself.
 
    Example:
 
@@ -192,13 +195,13 @@
 
 2 F$ENVIRONMENT
 
-   Returns a fact about the command environment.
+   Returns information about the command environment.
 
    Format
 
      F$ENVIRONMENT(item)
 
-   The items are:
+   The items are the following:
 
      CAPTIVE            FALSE: govax has no captive accounts.
      CONTROL            The control characters SET CONTROL enables.
@@ -235,10 +238,10 @@
 
      F$EXTRACT(start, length, string)
 
-   The part starts at offset start, counting from 0, and is length
-   characters long, fewer if the string ends first.  A start past the
-   end, or a negative one, gives "", and a negative length the rest of
-   the string.
+   The part begins at offset start, counting from 0, and is length
+   characters long, or shorter if the string ends first.  A start that is
+   negative or past the end returns "".  A negative length returns the
+   rest of the string.
 
    Example:
 
@@ -246,16 +249,17 @@
 
 2 F$FAO
 
-   Returns a string formatted by $FAO's directives.
+   Returns a string formatted by the directives of $FAO.
 
    Format
 
      F$FAO(control-string [,argument...])
 
-   Each directive (!AS a string, !UL and !SL an integer in decimal, !XL
-   in hexadecimal, !n< ... !> a field, !/ a new line, and the rest of
-   $FAO's) takes the next argument, up to 15.  A string directive takes a
-   string, and a numeric one an integer.
+   Each directive uses the next argument, up to 15 arguments.  The
+   directives include !AS (a string), !UL and !SL (an integer in
+   decimal), !XL (an integer in hexadecimal), !n< ... !> (a field), !/ (a
+   new line), and the other directives of $FAO.  A string directive
+   requires a string, and a numeric directive requires an integer.
 
    Example:
 
@@ -263,16 +267,17 @@
 
 2 F$FILE_ATTRIBUTES
 
-   Returns an attribute of a file on a mounted volume, from its header.
+   Returns an attribute of a file on a mounted volume, read from its file
+   header.
 
    Format
 
      F$FILE_ATTRIBUTES(filespec, item)
 
-   Among the items: ORG (SEQ, REL, IDX), RFM (FIX, VAR, VFC, UDF, STM,
+   The items include ORG (SEQ, REL, IDX), RFM (FIX, VAR, VFC, UDF, STM,
    STMLF, STMCR), RAT, MRS, LRL, FSZ, ALQ, DEQ, EOF, FFB, BKS, CDT, RDT,
-   EDT, BDT, PRO, UIC, GRP, MBM, FID, DID, DVI, DIRECTORY, VERLIMIT,
-   CTG, CBT, KNOWN, LOCKED, NOBACKUP, and NOK (the number of keys).
+   EDT, BDT, PRO, UIC, GRP, MBM, FID, DID, DVI, DIRECTORY, VERLIMIT, CTG,
+   CBT, KNOWN, LOCKED, NOBACKUP, and NOK (the number of keys).
 
    Example:
 
@@ -280,16 +285,16 @@
 
 2 F$GETDVI
 
-   Returns an item of a device's information, as $GETDVI does.
+   Returns an item of information about a device, as $GETDVI does.
 
    Format
 
      F$GETDVI(device, item)
 
-   The items are $GETDVI's, without DVI$_: DEVNAM, FULLDEVNAM, DEVCLASS,
-   DEVTYPE, DEVCHAR, MNT, MOUNTCNT, VOLNAM, FREEBLOCKS, MAXBLOCK,
-   CLUSTER, ERRCNT, OPCNT, REFCNT, OWNUIC, and others.  EXISTS is TRUE
-   if there is such a device.
+   The items are those of $GETDVI, without the DVI$_ prefix: DEVNAM,
+   FULLDEVNAM, DEVCLASS, DEVTYPE, DEVCHAR, MNT, MOUNTCNT, VOLNAM,
+   FREEBLOCKS, MAXBLOCK, CLUSTER, ERRCNT, OPCNT, REFCNT, OWNUIC, and
+   others.  EXISTS is TRUE if the device exists.
 
    Example:
 
@@ -298,24 +303,25 @@
 
 2 F$GETJPI
 
-   Returns an item of a process's information, as $GETJPI does.
+   Returns an item of information about a process, as $GETJPI does.
 
    Format
 
      F$GETJPI(pid, item)
 
-   The pid is a process ID in hexadecimal, or "" for the current
-   process.  The items are $GETJPI's, without JPI$_: PID, PRCNAM,
+   The pid is a process ID in hexadecimal, or "" for the current process.
+   The items are those of $GETJPI, without the JPI$_ prefix: PID, PRCNAM,
    USERNAME, UIC, OWNER, GRP, MASTER_PID, PRI, PRIB, STATE, MODE,
    JOBTYPE, TERMINAL, IMAGNAME, CURPRIV, AUTHPRIV, CPUTIM, BUFIO, DIRIO,
-   PAGEFLTS, WSSIZE, WSQUOTA, WSEXTENT, PGFLQUOTA, PAGFILCNT, the
-   address space's FREP0VA and FREP1VA (eight hexadecimal digits;
-   FREP0VA is "" with no P0 pages), FREPTECNT, VIRTPEAK, and the quotas
-   and limits.
+   PAGEFLTS, WSSIZE, WSQUOTA, WSEXTENT, PGFLQUOTA, PAGFILCNT, FREP0VA and
+   FREP1VA (the first free addresses of the address space, as eight
+   hexadecimal digits; FREP0VA is "" when there are no P0 pages),
+   FREPTECNT, VIRTPEAK, and the quotas and limits.
 
-   Another process's items need GROUP for a process in the current
-   process's UIC group, WORLD for any other, unless it has the current
-   process's UIC; without them F$GETJPI fails with %SYSTEM-F-NOPRIV.
+   To read the items of another process, you need the GROUP privilege for
+   a process in your UIC group, or the WORLD privilege for any other
+   process, unless the process has your UIC.  Without them, F$GETJPI
+   fails with %SYSTEM-F-NOPRIV.
 
    Example:
 
@@ -324,37 +330,41 @@
 2 F$GETQUI
 
    Returns information about the queue manager, the batch queues, the
-   jobs in them, and the jobs' files, as $GETQUI does.
+   jobs in them, and the files of those jobs, as $GETQUI does.
 
    Format
 
      F$GETQUI(function [,item] [,object-id] [,flags])
 
-   The functions are $GETQUI's: CANCEL_OPERATION (or ""), DISPLAY_QUEUE,
-   DISPLAY_JOB, DISPLAY_ENTRY, DISPLAY_FILE, DISPLAY_MANAGER, and
-   TRANSLATE_QUEUE (DISPLAY_FORM and DISPLAY_CHARACTERISTIC return "":
-   govax has no forms or characteristics).  DISPLAY_QUEUE,
-   DISPLAY_MANAGER, and TRANSLATE_QUEUE need an object-id, the queue's
-   name; for DISPLAY_ENTRY it is an entry number.
+   The functions are those of $GETQUI: CANCEL_OPERATION (or ""),
+   DISPLAY_QUEUE, DISPLAY_JOB, DISPLAY_ENTRY, DISPLAY_FILE,
+   DISPLAY_MANAGER, and TRANSLATE_QUEUE.  DISPLAY_FORM and
+   DISPLAY_CHARACTERISTIC return "", because govax has no forms or
+   characteristics.  DISPLAY_QUEUE, DISPLAY_MANAGER, and TRANSLATE_QUEUE
+   require an object-id, the name of the queue.  For DISPLAY_ENTRY, the
+   object-id is an entry number.
 
-   The item is one of $GETQUI's, without QUI$_: QUEUE_NAME, JOB_LIMIT,
-   JOB_NAME, ENTRY_NUMBER, USERNAME, PARAMETER_1 to PARAMETER_8,
-   AFTER_TIME, FILE_SPECIFICATION, ...  Counts and flags are integers,
-   times and CPU limits strings, and the bits of the status and flags
-   items have names of their own that return TRUE or FALSE:
-   QUEUE_STOPPED, QUEUE_BUSY, JOB_HOLDING, JOB_EXECUTING, JOB_RETAINED,
-   and the rest.  With no item, the function is done and "" returned.
+   The item is one of those of $GETQUI, without the QUI$_ prefix:
+   QUEUE_NAME, JOB_LIMIT, JOB_NAME, ENTRY_NUMBER, USERNAME, PARAMETER_1
+   to PARAMETER_8, AFTER_TIME, FILE_SPECIFICATION, and others.  Counts
+   and flags are returned as integers, and times and CPU limits as
+   strings.  The bits of the status and flags items have names of their
+   own, which return TRUE or FALSE: QUEUE_STOPPED, QUEUE_BUSY,
+   JOB_HOLDING, JOB_EXECUTING, JOB_RETAINED, and others.  With no item,
+   the function is performed and "" is returned.
 
-   The flags are $GETQUI's search flags, separated by commas: WILDCARD,
-   ALL_JOBS, THIS_JOB, FREEZE_CONTEXT, BATCH, EXECUTING_JOBS,
+   The flags are the search flags of $GETQUI, separated by commas:
+   WILDCARD, ALL_JOBS, THIS_JOB, FREEZE_CONTEXT, BATCH, EXECUTING_JOBS,
    HOLDING_JOBS, PENDING_JOBS, RETAINED_JOBS, TIMED_RELEASE_JOBS.
 
-   A name with "*" or "%" (or WILDCARD) is a wildcard search: each call
-   returns the next queue, and "" after the last.  DISPLAY_JOB walks the
-   jobs of the queue the last DISPLAY_QUEUE found, the process's own
-   unless ALL_JOBS; THIS_JOB, in a batch job, is the job itself.  Any
-   error (no such queue, no more queues, ...) returns "".  DCL's searches
-   are its own, apart from a program's $GETQUI.
+   A name that contains "*" or "%" (or the WILDCARD flag) starts a
+   wildcard search.  Each call returns the next queue, and "" after the
+   last one.  DISPLAY_JOB steps through the jobs of the queue that the
+   last DISPLAY_QUEUE found.  It returns only the jobs of your process,
+   unless you specify ALL_JOBS.  In a batch job, THIS_JOB selects the job
+   itself.  Any error (no such queue, no more queues, and so on) returns
+   "".  The searches of DCL are separate from those of a program that
+   calls $GETQUI.
 
    Examples:
 
@@ -371,25 +381,26 @@
 
 2 F$GETSYI
 
-   Returns an item of the system's information, as $GETSYI does.
+   Returns an item of information about the system, as $GETSYI does.
 
    Format
 
      F$GETSYI(item [,node])
 
-   The node, if given, must be this system's.  The items are $GETSYI's,
-   without SYI$_: NODENAME, VERSION, BOOTTIME, SID, CPU, HW_NAME ("VAX
-   (govax)"), CLUSTER_MEMBER, the paging parameters (MINWSCNT, GROWLIM,
-   FREELIM, FREEGOAL, MPW_HILIMIT, PFCDEFAULT, ...), PAGEFILE_PAGE and
-   PAGEFILE_FREE (the page file's size and free pages), and the global
-   section limits GBLSECTIONS, GBLPAGES, and GBLPAGFIL with what's left,
-   FREE_GBLSECTS, FREE_GBLPAGES, and CONTIG_GBLPAGES, and IJOBLIM,
-   the most interactive logins the system accepts at once.
+   If you specify a node, it must be the name of this system.  The items
+   are those of $GETSYI, without the SYI$_ prefix: NODENAME, VERSION,
+   BOOTTIME, SID, CPU, HW_NAME ("VAX (govax)"), CLUSTER_MEMBER, the
+   paging parameters (MINWSCNT, GROWLIM, FREELIM, FREEGOAL, MPW_HILIMIT,
+   PFCDEFAULT, and others), PAGEFILE_PAGE and PAGEFILE_FREE (the size and
+   free pages of the page file), the global section limits GBLSECTIONS,
+   GBLPAGES, and GBLPAGFIL, with the amounts that remain (FREE_GBLSECTS,
+   FREE_GBLPAGES, and CONTIG_GBLPAGES), and IJOBLIM, the largest number
+   of interactive logins that the system accepts at once.
 
-   One item is govax's own, not VMS's: BUILD_TIME, when this govax was
-   built, as a local date and time ("27-NOV-2026 16:01:14"), or 14
-   blanks for a govax built without a build time.  Its $GETSYI item code,
-   SYI$_BUILD_TIME, is %X7001, which $SYIDEF defines.
+   One item, BUILD_TIME, is a govax extension.  It returns the time at
+   which this govax was built, as a local date and time ("27-NOV-2026
+   16:01:14"), or 14 blanks for a govax built without a build time.  Its
+   $GETSYI item code, SYI$_BUILD_TIME, is %X7001, which $SYIDEF defines.
 
    Example:
 
@@ -397,21 +408,22 @@
 
 2 F$IDENTIFIER
 
-   Converts a rights identifier's name to its value, or its value to
+   Converts the name of a rights identifier to its value, or its value to
    its name.
 
    Format
 
      F$IDENTIFIER(identifier, conversion)
 
-   The conversion is NAME_TO_NUMBER (an identifier the rights database
-   doesn't have is 0) or NUMBER_TO_NAME (one it doesn't have is "").
+   The conversion is NAME_TO_NUMBER or NUMBER_TO_NAME.  NAME_TO_NUMBER
+   returns 0 for an identifier that the rights database does not contain,
+   and NUMBER_TO_NAME returns "".
 
 2 F$INTEGER
 
-   Returns an expression's value as an integer: a string that holds a
-   number is that number, one starting with T or Y is 1, and any other
-   is 0.
+   Returns the value of an expression as an integer.  A string that
+   contains a number returns that number, a string that starts with T or
+   Y returns 1, and any other string returns 0.
 
    Format
 
@@ -419,7 +431,7 @@
 
 2 F$LENGTH
 
-   Returns a string's length.
+   Returns the length of a string.
 
    Format
 
@@ -427,13 +439,14 @@
 
 2 F$LICENSE
 
-   Not in govax: it reports software licenses, and govax has none.  It
-   is DCL-W-LEXNOTIMPL.
+   Not supported.  F$LICENSE reports software licenses, and govax has
+   none.  It causes DCL-W-LEXNOTIMPL.
 
 2 F$LOCATE
 
-   Returns the offset of a substring in a string, counting from 0, or
-   the string's length if it isn't there.
+   Returns the offset of a substring in a string, counting from 0.  If
+   the string does not contain the substring, F$LOCATE returns the length
+   of the string.
 
    Format
 
@@ -446,8 +459,9 @@
 
 2 F$LOGICAL
 
-   Returns a logical name's first equivalence string, from the process,
-   job, group, and system tables, or "".  F$TRNLNM does more.
+   Returns the first equivalence string of a logical name, searching the
+   process, job, group, and system tables, or "" if there is none.
+   F$TRNLNM provides more options.
 
    Format
 
@@ -455,8 +469,8 @@
 
 2 F$MESSAGE
 
-   Returns a status's message text, as $GETMSG gives it, such as
-   "%SYSTEM-S-NORMAL, normal successful completion".
+   Returns the message text of a status value, as $GETMSG returns it,
+   such as "%SYSTEM-S-NORMAL, normal successful completion".
 
    Format
 
@@ -468,9 +482,9 @@
 
 2 F$MODE
 
-   Returns the process's mode: BATCH in a batch job (see SUBMIT),
-   INTERACTIVE in the console's process and its subprocesses, and OTHER
-   in a detached process that is neither.
+   Returns the mode of the process: BATCH in a batch job (see SUBMIT),
+   INTERACTIVE in the process of the console and its subprocesses, and
+   OTHER in a detached process that is neither.
 
    Format
 
@@ -478,22 +492,22 @@
 
 2 F$PARSE
 
-   Returns a file specification with the parts it leaves out filled in,
-   or one part of it.
+   Returns a file specification with its omitted parts filled in, or one
+   part of the result.
 
    Format
 
      F$PARSE(filespec [,default] [,related] [,field] [,type])
 
-   The parts come from filespec, then the default specification, then
-   the related specification's name and type, then the default device
-   and directory.  The field is NODE, DEVICE, DIRECTORY, NAME, TYPE, or
-   VERSION.  The type SYNTAX_ONLY doesn't check that the device and
-   directory are there, and NO_CONCEAL shows the device a concealed
-   logical name stands for, and any root before the directory
-   (DUA1:[PROJECT.][SRC]A.DAT;).  The result is "" when the device isn't
-   mounted, the directory isn't there (unless SYNTAX_ONLY), or the
-   specification can't be parsed.
+   The parts come from filespec, then the default specification, then the
+   name and type of the related specification, and then the default
+   device and directory.  The field is NODE, DEVICE, DIRECTORY, NAME,
+   TYPE, or VERSION.  The type SYNTAX_ONLY does not check that the device
+   and directory exist.  The type NO_CONCEAL displays the device that a
+   concealed logical name stands for, and any root before the directory
+   (DUA1:[PROJECT.][SRC]A.DAT;).  The result is "" when the device is not
+   mounted, the directory does not exist (unless you specify
+   SYNTAX_ONLY), or the specification cannot be parsed.
 
    Example:
 
@@ -501,16 +515,16 @@
 
 2 F$PID
 
-   Returns each process's PID in turn, then "" after the last.
+   Returns the PID of each process in turn, and "" after the last one.
 
    Format
 
      F$PID(context-symbol)
 
-   The context symbol, set to "" before the first call, keeps the
-   place; F$CONTEXT can make it choose only some processes.  A process
-   the current process may not see, by F$GETJPI's rule (GROUP for its
-   group, WORLD for any other), is passed over.
+   The context symbol, which you set to "" before the first call, keeps
+   the place.  F$CONTEXT can restrict it to some of the processes.  F$PID
+   skips a process that the current process is not allowed to see by the
+   rule of F$GETJPI (GROUP for its group, WORLD for any other).
 
    Example:
 
@@ -523,8 +537,8 @@
 
 2 F$PRIVILEGE
 
-   Returns TRUE if every privilege named is enabled, and every one
-   named with NO isn't; FALSE otherwise.
+   Returns TRUE if every privilege named is enabled, and every privilege
+   named with NO is disabled.  Otherwise, it returns FALSE.
 
    Format
 
@@ -536,7 +550,7 @@
 
 2 F$PROCESS
 
-   Returns the current process's name.
+   Returns the name of the current process.
 
    Format
 
@@ -544,19 +558,19 @@
 
 2 F$SEARCH
 
-   Returns the next file that matches a file specification, then ""
-   after the last.
+   Returns the next file that matches a file specification, and "" after
+   the last one.
 
    Format
 
      F$SEARCH(filespec [,stream-id])
 
-   Each stream (0 without a stream-id) keeps its place between calls
-   while the specification stays the same; a different one starts a
-   new search, and after the "" the stream starts again.  A
-   specification with no wildcards finds its file on every call.  A
-   volume's files are written as DUA1:[WORK]LOGIN.COM;3, and host files
-   as host paths.
+   Each stream (0 if you omit the stream-id) keeps its place between
+   calls, as long as the specification stays the same.  A different
+   specification starts a new search, and after the "" the stream starts
+   again.  A specification with no wildcards finds its file on every
+   call.  F$SEARCH returns the files of a volume in the form
+   DUA1:[WORK]LOGIN.COM;3, and host files as host paths.
 
    Example:
 
@@ -564,10 +578,10 @@
 
 2 F$SETPRV
 
-   Enables the privileges named, and disables those named with NO (ALL
-   and NOALL are every privilege), and returns what they were, in the
-   same form.  Privileges the process isn't authorized for aren't
-   enabled.
+   Enables the privileges named, and disables the privileges named with
+   NO (ALL and NOALL specify every privilege).  F$SETPRV returns their
+   previous settings, in the same form.  It does not enable a privilege
+   that the process is not authorized to have.
 
    Format
 
@@ -581,8 +595,8 @@
 
 2 F$STRING
 
-   Returns an expression's value as a string; an integer is its decimal
-   digits.
+   Returns the value of an expression as a string.  An integer is
+   returned as its decimal digits.
 
    Format
 
@@ -590,7 +604,7 @@
 
 2 F$TIME
 
-   Returns the date and time now, in absolute format: dd-mmm-yyyy
+   Returns the current date and time, in absolute format: dd-mmm-yyyy
    hh:mm:ss.cc.
 
    Format
@@ -599,19 +613,21 @@
 
 2 F$TRNLNM
 
-   Returns a logical name's translation, or an item of its information.
+   Returns the translation of a logical name, or an item of information
+   about it.
 
    Format
 
      F$TRNLNM(logical-name [,table] [,index] [,mode] [,case] [,item])
 
-   The table is LNM$DCL_LOGICAL if not given: the process, job, group,
-   and system tables.  The index chooses an equivalence string of a
-   search list (0, the first, if not given).  The mode is USER (the
-   default), SUPERVISOR, EXECUTIVE, or KERNEL.  The case is CASE_BLIND
-   (the default) or CASE_SENSITIVE.  The item is VALUE (the default),
-   ACCESS_MODE, CONCEALED, CONFINE, CRELOG, LENGTH, MAX_INDEX, NO_ALIAS,
-   TABLE, TABLE_NAME, or TERMINAL.  A name that isn't there is "".
+   If you omit the table, it is LNM$DCL_LOGICAL, which searches the
+   process, job, group, and system tables.  The index selects an
+   equivalence string of a search list (0, the first one, by default).
+   The mode is USER (the default), SUPERVISOR, EXECUTIVE, or KERNEL.  The
+   case is CASE_BLIND (the default) or CASE_SENSITIVE.  The item is VALUE
+   (the default), ACCESS_MODE, CONCEALED, CONFINE, CRELOG, LENGTH,
+   MAX_INDEX, NO_ALIAS, TABLE, TABLE_NAME, or TERMINAL.  A name that does
+   not exist returns "".
 
    Example:
 
@@ -620,8 +636,9 @@
 2 F$TYPE
 
    Returns INTEGER for a symbol whose value is an integer or a string
-   that is one, STRING for another string, PROCESS_CONTEXT for a symbol
-   F$CONTEXT made, and "" for a name that isn't a symbol.
+   that contains an integer, STRING for any other string, PROCESS_CONTEXT
+   for a symbol that F$CONTEXT created, and "" for a name that is not a
+   symbol.
 
    Format
 
@@ -629,8 +646,8 @@
 
 2 F$USER
 
-   Returns the process's UIC, as an identifier where the rights database
-   names it ([SYSTEM]), as numbers otherwise ([1,4]).
+   Returns the UIC of the process, as an identifier if the rights
+   database names it ([SYSTEM]), or as numbers otherwise ([1,4]).
 
    Format
 
@@ -638,16 +655,16 @@
 
 2 F$VERIFY
 
-   Returns whether procedure verification is on (1) or off (0), and
-   then sets verification.
+   Returns 1 if procedure verification is on, or 0 if it is off, and then
+   sets verification.
 
    Format
 
      F$VERIFY([procedure-value] [,image-value])
 
    An odd procedure-value turns procedure verification on, and an even
-   one off; it sets image verification too unless image-value is given
-   to set it.  Without procedure-value, image-value changes nothing.
+   one turns it off.  It also sets image verification, unless you specify
+   an image-value.  Without a procedure-value, image-value has no effect.
    F$VERIFY in a comment line ('F$VERIFY(0)' after "$!") is still
    performed.
 

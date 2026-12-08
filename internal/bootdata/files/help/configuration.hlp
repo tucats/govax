@@ -1,8 +1,8 @@
 1 CONFIGURATION
    govax keeps configuration settings in a profile in the .govax
-   directory of your home directory.  They are read each time govax
-   starts.  The settings are set and shown with the govax command's
-   CONFIG verb, from the host shell, not from the console "$" prompt:
+   directory of your home directory, and reads them each time it starts.
+   To set and display the settings, use the CONFIG verb of the govax
+   command from the host shell, not from the console "$" prompt:
 
        govax config set KEY=VALUE      Set a setting.  A KEY alone,
                                        with no =VALUE, sets it to true.
@@ -12,266 +12,270 @@
                                        applies again.
        govax config list               List the profiles.
 
-   The global option --profile NAME (before the verb) chooses a profile
-   other than the default one, for example:
+   The global option --profile NAME (placed before the verb) selects a
+   profile other than the default one, for example:
 
        govax --profile test config set vax.quantum=50
        govax --profile test
 
-   For example, to have govax create (the first time) and mount a work
-   volume each time it starts, and make it the default:
+   For example, to have govax create a work volume (the first time),
+   mount it each time it starts, and make it the default, type:
 
        govax config set vax.default.volume.file="~/vax/work.dsk"
 
-   Keys are written in lowercase.  CONFIG SET refuses a vax. key govax
-   doesn't read (usually a misspelling) and a value the key can't take
-   (a count that isn't a number, say), saying why; CONFIG DELETE removes
-   any key.  govax warns at exit about any such key that got into the
-   profile another way, as by editing its file, and uses the default
-   instead of a value it can't use.
+   Keys are written in lowercase.  CONFIG SET refuses a vax. key that
+   govax does not read (usually a misspelling), and a value that the key
+   cannot accept (for example, a count that is not a number), and reports
+   why.  CONFIG DELETE removes any key.  When govax exits, it warns about
+   any such key that entered the profile another way, such as by editing
+   its file.  It uses the default instead of a value that it cannot use.
 
    For the list of keys and what each one does, type:
 
        HELP CONFIG KEYS
 2 KEYS
-   These are the configuration settings govax reads (see HELP CONFIG
-   for how to set them).
+   These are the configuration settings that govax reads.  HELP CONFIG
+   describes how to set them.
 
    The system volume
 
        govax mounts a system volume, labeled GOVAXSYS, every time it
-       starts, before anything else: an ODS-2 container holding govax's
-       own files (its startup procedure, grammars, help, libraries, and
-       FTNRTL.EXE, with the sources and procedures that rebuild them).
-       The first time, govax makes it from the files built into it:
+       starts, before anything else.  The system volume is an ODS-2
+       container that holds the govax files: its startup procedure,
+       grammars, help, libraries, and FTNRTL.EXE, with the sources and
+       procedures that rebuild them.  The first time, govax creates it
+       from the files built into govax:
 
            %MOUNT-I-CREATED, container /home/me/.govax/govax-system.dsk
                created as an RD54 volume labeled GOVAXSYS
            %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 
-       Only one govax session at a time can write it.  A second session
-       mounts it read-only (%MOUNT-I-SYSREADONLY).  If it can't be used
-       (it can't be made or mounted, or its label isn't GOVAXSYS), a
-       %MOUNT-W-NOSYSVOL warning says why, and govax starts from its
-       built-in files.  DISMOUNT won't dismount it.
+       Only one govax session at a time can write to it.  A second
+       session mounts it read-only (%MOUNT-I-SYSREADONLY).  If the volume
+       cannot be used (it cannot be created or mounted, or its label is
+       not GOVAXSYS), a %MOUNT-W-NOSYSVOL warning reports why, and govax
+       starts from its built-in files.  DISMOUNT does not dismount it.
 
-       Each start runs the volume's SYS$MANAGER:STARTUP.COM, which
-       defines SYS$SYSTEM, SYS$MANAGER, SYS$HELP, SYS$LIBRARY,
-       SYS$SHARE, and SYS$SOURCES (govax itself defines SYS$SYSDEVICE,
-       the volume's device, and SYS$SYSROOT, its [SYSTEM] directory as
-       a root),
-       and runs your SYS$MANAGER:SYSTARTUP_VMS.COM last.  The console's
-       and the debugger's grammars are the volume's copies too, unless
-       one is in the current directory or a --path directory; one that
-       can't be read, or a grammar that doesn't parse or lacks one of
-       govax's commands, is a %VAX-W-SYSGRAMMAR warning, and govax uses
-       its own.  HELP reads the volume's help libraries in SYS$HELP.  A
-       newer govax replaces each of its files you haven't changed with
-       its own copy, as a new version; one you have changed is kept, and
-       %MOUNT-I-SYSKEPT says so, once for each new copy.
+       Each start runs SYS$MANAGER:STARTUP.COM from the volume.
+       STARTUP.COM defines SYS$SYSTEM, SYS$MANAGER, SYS$HELP,
+       SYS$LIBRARY, SYS$SHARE, and SYS$SOURCES, and runs your
+       SYS$MANAGER:SYSTARTUP_VMS.COM last.  (govax itself defines
+       SYS$SYSDEVICE, the device of the volume, and SYS$SYSROOT, its
+       [SYSTEM] directory as a root.)
+
+       The grammars of the console and the debugger are also read from
+       the volume, unless one is in the current directory or a --path
+       directory.  A grammar that cannot be read, does not parse, or
+       lacks one of the govax commands causes a %VAX-W-SYSGRAMMAR
+       warning, and govax uses its built-in grammar.  HELP reads the help
+       libraries of the volume in SYS$HELP.  A newer govax replaces each
+       of its files that you have not changed with its own copy, as a new
+       version.  A file that you have changed is kept, and
+       %MOUNT-I-SYSKEPT reports it, once for each new copy.
 
        The options --system-file FILE and --system-device DEVICE take
-       precedence over the settings below for one run, and
-       --system-file none starts govax with no system volume at all.
-       --system-initialize makes the volume again from govax's own
-       files, keeping the old container beside it as FILE.old: the way
-       back from a system volume that no longer works.
+       precedence over the settings below for one run, and --system-file
+       none starts govax with no system volume at all.
+       --system-initialize creates the volume again from the govax files,
+       and keeps the old container beside it as FILE.old.  Use it to
+       recover from a system volume that no longer works.
 
-       vax.default.system.file       The container's host path, or none.
-                                     A leading ~/ is your home
+       vax.default.system.file       The host path of the container, or
+                                     none.  A leading ~/ is your home
                                      directory.  Default
                                      ~/.govax/govax-system.dsk.
 
-       vax.default.system.device     The device it is mounted on.  A
-                                     device with no unit number (DUA) is
-                                     that controller's first unit with
-                                     nothing mounted on it.  Default
-                                     DUA0.
+       vax.default.system.device     The device on which it is mounted.
+                                     A device with no unit number (DUA)
+                                     selects the first unit of that
+                                     controller with nothing mounted on
+                                     it.  Default DUA0.
 
-       vax.default.system.type       The disk type (RD51, RD54, RA81,
-                                     ...) that sizes a new container,
-                                     and that the device is defined as.
-                                     Default RD54 (311,200 blocks; the
-                                     host file takes only the space its
-                                     files use).
+       vax.default.system.type       The disk type (RD51, RD54, RA81, and
+                                     so on) that sets the size of a new
+                                     container, and as which the device
+                                     is defined.  Default RD54 (311,200
+                                     blocks; the host file uses only the
+                                     space that its files use).
 
    The authorization file
 
-       govax's accounts and rights identifiers are kept in a host file
-       of its own, its SYSUAF.DAT and RIGHTSLIST.DAT in one, as JSON.
-       The first time govax starts it makes the file with two accounts,
-       SYSTEM and DEFAULT.  A file govax can't read stops it at startup,
-       with the file's name and the line that is wrong.  The file is
-       readable and writable only by you (mode 0600).
+       The govax accounts and rights identifiers are kept in a host file
+       of its own, which holds both SYSUAF.DAT and RIGHTSLIST.DAT, as
+       JSON.  The first time govax starts, it creates the file with two
+       accounts, SYSTEM and DEFAULT.  A file that govax cannot read stops
+       it at startup, with the name of the file and the line that is
+       wrong.  Only you can read and write the file (mode 0600).
 
-       vax.authorization.file        The file's host path.  A leading
-                                     ~/ is your home directory.
+       vax.authorization.file        The host path of the file.  A
+                                     leading ~/ is your home directory.
                                      Default ~/.govax/sysuaf.json.
 
-       vax.default.user              The default username to use to 
-                                     "log in" to govax. If not specified,
-                                     SYSTEM is the default. If the name
-                                     does not exist in the authorization
-                                     file, govax ends with an error.
-                                     Can also be set by the environment
-                                     variable GOVAX_DEFAULT_USER.
+       vax.default.user              The default username with which to
+                                     log in to govax.  The default is
+                                     SYSTEM.  If the authorization file
+                                     does not contain the name, govax
+                                     ends with an error.  The environment
+                                     variable GOVAX_DEFAULT_USER can also
+                                     set it.
 
    The queue database
 
-       govax's batch queues and the jobs in them are kept in a host file
-       of its own, as JSON, so that they outlast a session and a system
-       volume made again.  The file is made the first time a queue is
-       made.  A file govax can't read stops it at startup, with the
-       file's name and the line that is wrong.  The file is readable and
-       writable only by you (mode 0600).
+       The govax batch queues and the jobs in them are kept in a host
+       file of its own, as JSON, so that they outlast a session and a
+       re-created system volume.  The file is created the first time a
+       queue is created.  A file that govax cannot read stops it at
+       startup, with the name of the file and the line that is wrong.
+       Only you can read and write the file (mode 0600).
 
-       vax.queue.file                The file's host path.  A leading
-                                     ~/ is your home directory.
+       vax.queue.file                The host path of the file.  A
+                                     leading ~/ is your home directory.
                                      Default ~/.govax/qman.json.
 
-       vax.queue.autostart           TRUE (the default) brings each
-                                     queue back, when govax starts the
-                                     queue manager, as the last session
-                                     left it: a queue that was started
-                                     is started again.  FALSE brings
-                                     every queue back stopped, as VMS's
-                                     come back after a reboot, for
-                                     SYSTARTUP_VMS.COM or you to start.
+       vax.queue.autostart           TRUE (the default) restores each
+                                     queue, when govax starts the queue
+                                     manager, as the last session left
+                                     it: a queue that was started is
+                                     started again.  FALSE restores every
+                                     queue stopped, as VMS does after a
+                                     reboot, for SYSTARTUP_VMS.COM or you
+                                     to start.
 
    A multiuser system
 
-       "govax --multiuser [address:]port" runs a multiuser system: the
-       terminal you start it at is the operator's session, on OPA0:,
-       and users log in with an SSH client at the port (0 for the
-       console alone).  With --headless there is no operator's session.
-       Its clock is always the host's.  See HELP GOVAX MULTIUSER.  These
-       settings are read by it:
+       "govax --multiuser [address:]port" runs a multiuser system.  The
+       terminal at which you start it is the session of the operator, on
+       OPA0:, and users log in with an SSH client at the port (0 for the
+       console alone).  With --headless, there is no operator session.
+       The clock of a multiuser system is always the host clock.  See
+       HELP GOVAX MULTIUSER.  A multiuser system reads these settings:
 
-       vax.multiuser.maxusers        The most users logged in at once,
-                                     the console not counted: a number
-                                     from 1 to 254.  Default 8.  govax
-                                     checks at startup that S0 has room
-                                     for a process for each of them and
-                                     the console, and stops if not.  The
+       vax.multiuser.maxusers        The largest number of users logged
+                                     in at once, not counting the
+                                     console: a number from 1 to 254.
+                                     Default 8.  At startup, govax checks
+                                     that S0 has room for a process for
+                                     each of them and for the console,
+                                     and stops if it does not.  The
                                      interactive limit, which counts the
                                      console, is one more, until SET
                                      LOGINS/INTERACTIVE changes it.
 
-       vax.multiuser.address         The address users connect at, when
-                                     --multiuser gives only a port: an
-                                     IP address or a host name.
-                                     Default 127.0.0.1, this computer
+       vax.multiuser.address         The address at which users connect,
+                                     when --multiuser specifies only a
+                                     port: an IP address or a host name.
+                                     Default 127.0.0.1, which allows
+                                     connections from this computer
                                      alone.
 
-       vax.multiuser.hostkey         The host file holding the system's
-                                     SSH host key.  Default
+       vax.multiuser.hostkey         The host file that holds the SSH
+                                     host key of the system.  Default
                                      ~/.govax/ssh_host_ed25519_key.
 
-       vax.multiuser.idle            Minutes a user's session may sit
-                                     idle before its connection is
-                                     closed and its processes deleted;
-                                     0 (the default) for no limit.  A
-                                     session is idle while a read
-                                     waits at its terminal and no key
-                                     is typed: a running program is
-                                     never idle.  The console is never
-                                     closed.
+       vax.multiuser.idle            The number of minutes that the
+                                     session of a user can be idle before
+                                     its connection is closed and its
+                                     processes are deleted, or 0 (the
+                                     default) for no limit.  A session is
+                                     idle while a read waits at its
+                                     terminal and no key is typed; a
+                                     running program is never idle.  The
+                                     console is never closed.
 
    The default volume
 
        When vax.default.volume.file is set, govax mounts that ODS-2
-       container at startup and does a SET DEFAULT to it, so file
-       commands (DIRECTORY, TYPE, MACRO, LINK, RUN, ...) work on the
-       volume rather than on the host's files.  A container that doesn't
-       exist is created and initialized first, with the default
-       directory in it:
+       container at startup and performs a SET DEFAULT to it, so that
+       file commands (DIRECTORY, TYPE, MACRO, LINK, RUN, and so on) work
+       on the volume rather than on the files of the host.  A container
+       that does not exist is created and initialized first, with the
+       default directory in it:
 
            %MOUNT-I-CREATED, container /home/me/vax/work.dsk created as
                an RD54 volume labeled WORK
            %MOUNT-I-MOUNTED, WORK mounted on _DUA1:
 
        A container that can only be read is mounted read-only, and
-       %MOUNT-I-WRITELOCK says so.  If the volume can't be used (it
-       can't be created, opened, or mounted, its label doesn't match,
+       %MOUNT-I-WRITELOCK reports it.  If the volume cannot be used (it
+       cannot be created, opened, or mounted, its label does not match,
        or the device is already mounted, by --mount or as the system
-       volume), a
-       %MOUNT-W-NODEFAULT warning says why and govax starts without it.
-       With no container configured, file names go to the host as they
-       always have.
+       volume), a %MOUNT-W-NODEFAULT warning reports why, and govax
+       starts without it.  With no container configured, file names refer
+       to host files.
 
-       vax.default.volume.file       The container's host path.  A
+       vax.default.volume.file       The host path of the container.  A
                                      leading ~/ is your home directory.
                                      Unset: no default volume.
 
-       vax.default.volume.label      The volume label a new container is
-                                     given.  When set, an existing
-                                     container's label must match it, or
-                                     the volume isn't used.  Default WORK
-                                     (and no check).
+       vax.default.volume.label      The volume label that a new
+                                     container receives.  When set, the
+                                     label of an existing container must
+                                     match it, or the volume is not used.
+                                     Default WORK (and no check).
 
-       vax.default.volume.device     The device the volume is mounted on.
-                                     A device with no unit number (DUA)
-                                     is that controller's first unit
-                                     with nothing mounted on it.
-                                     Default DUA: DUA1, beside the
-                                     system volume on DUA0.
+       vax.default.volume.device     The device on which the volume is
+                                     mounted.  A device with no unit
+                                     number (DUA) selects the first unit
+                                     of that controller with nothing
+                                     mounted on it.  Default DUA: DUA1,
+                                     beside the system volume on DUA0.
 
-       vax.default.volume.type       The disk type (RX50, RD54, RA81, ...)
-                                     that sizes a new container, and that
-                                     the device is defined as.  Default
-                                     RD54 (311,200 blocks).
+       vax.default.volume.type       The disk type (RX50, RD54, RA81, and
+                                     so on) that sets the size of a new
+                                     container, and as which the device
+                                     is defined.  Default RD54 (311,200
+                                     blocks).
 
        vax.default.volume.directory  The default directory, created in
-                                     a new container's MFD.  If it isn't
-                                     on the volume, the default is the
-                                     MFD, [000000].  Default [WORK].
+                                     the MFD of a new container.  If it
+                                     is not on the volume, the default is
+                                     the MFD, [000000].  Default [WORK].
 
    Files and libraries
 
-       vax.path                      Host directories to search for
-                                     files a console command names, after
-                                     the name as given, separated by
-                                     commas (like the --path option).
+       vax.path                      Host directories, separated by
+                                     commas, to search for the files that
+                                     a console command names, after the
+                                     name as given (like the --path
+                                     option).
 
-       vax.library                   The host directory LINK and MACRO
-                                     look in for the system object and
+       vax.library                   The host directory in which LINK and
+                                     MACRO look for the system object and
                                      macro libraries and shareable
                                      images, when SYS$LIBRARY and
-                                     SYS$SHARE don't lead to them.
+                                     SYS$SHARE do not lead to them.
 
    The console
 
-       vax.startup.procedure         If specified, the name of a DCL
-                                     command procedure run automatically
-                                     during startup processing, as
-                                     SYSTEM, before the --user account
-                                     logs in.  If the procedure name
-                                     does not exist, or is empty, there
-                                     is no error.
+       vax.startup.procedure         The name of a DCL command procedure
+                                     that runs automatically during
+                                     startup, as SYSTEM, before the
+                                     --user account logs in.  If the
+                                     procedure does not exist, or the
+                                     name is empty, no error occurs.
 
-       vax.console.prompt            The console's prompt.  The default
-                                     is "$". The DCL command SET
+       vax.console.prompt            The prompt of the console.  The
+                                     default is "$".  The DCL command SET
                                      PROMPT/PERMANENT, with SYSPRV, also
-                                     changes this configuration value.
+                                     changes this value.
 
-       vax.console.lines             The screen's height in lines for
-                                     TYPE/PAGE, used when the terminal's
-                                     own size can't be read (output not
-                                     to a terminal).  Default 24.
+       vax.console.lines             The height of the screen in lines
+                                     for TYPE/PAGE, used when the size of
+                                     the terminal cannot be read (output
+                                     not to a terminal).  Default 24.
 
-       vax.console.exit              When true, an EXIT command at the
-                                     console with no pending command
-                                     procedure levels exits govax silently.
-                                     When false, you must use LOGOUT to
-                                     leave govax. The default is true if
-                                     not specified; EXIT will exit govax.
-                                     LOGOUT can be used in either case.
+       vax.console.exit              When true (the default), an EXIT
+                                     command at the console with no
+                                     pending command procedure levels
+                                     exits govax silently.  When false,
+                                     you must use LOGOUT to leave govax.
+                                     LOGOUT works in either case.
 
-       vax.console.history           When true, the prompts' command
-                                     histories (the console's, the
-                                     debugger's, and the assembler's) are
-                                     kept in the account's login
-                                     directory, as
+       vax.console.history           When true, the command histories of
+                                     the prompts (those of the console,
+                                     the debugger, and the assembler) are
+                                     kept in the login directory of the
+                                     account, as
                                      SYS$LOGIN:GOVAX$HISTORY_DCL.DAT,
                                      GOVAX$HISTORY_DEBUG.DAT, and
                                      GOVAX$HISTORY_ASM.DAT, readable by
@@ -280,91 +284,98 @@
                                      When false or not specified, they
                                      are kept in host files in ~/.govax
                                      (history.txt, debug_history.txt,
-                                     asm_history.txt).  SYSTEM's first
-                                     session with it true starts from
-                                     those host files.
+                                     asm_history.txt).  The first session
+                                     of SYSTEM with this key true starts
+                                     from those host files.
     
        vax.disassemble.symbolic      true or false: whether DISASSEMBLE
-                                     and SHOW CALLS show the VMS
-                                     debugger's symbolic layout by
+                                     and SHOW CALLS use the symbolic
+                                     layout of the VMS debugger by
                                      default.  Default true.
 
-       vax.editor.command            The host command EDIT runs to edit
-                                     a file, %file standing for the file;
-                                     without one, the file goes last.
-                                     SET EDITOR/COMMAND changes it.
-                                     Default "vi %file".
+       vax.editor.command            The host command that EDIT runs to
+                                     edit a file, with %file standing for
+                                     the file; without %file, the file
+                                     name is placed last.  SET
+                                     EDITOR/COMMAND changes it.  Default
+                                     "vi %file".
 
-       vax.editor.scratch            The host directory EDIT works in.
-                                     SET EDITOR/SCRATCH changes it.
-                                     Default the host's temporary
-                                     directory.
+       vax.editor.scratch            The host directory in which EDIT
+                                     works.  SET EDITOR/SCRATCH changes
+                                     it.  Default: the temporary
+                                     directory of the host.
 
-       vax.language                  The user's language, as
+       vax.language                  The language of the user, as
                                      LIB$GET_USERS_LANGUAGE returns it
-                                     (FRENCH, GERMAN, ...) when the
-                                     SYS$LANGUAGE logical name isn't
+                                     (FRENCH, GERMAN, and so on) when the
+                                     SYS$LANGUAGE logical name is not
                                      defined.  When neither is set, the
-                                     host's locale (LC_ALL, LC_MESSAGES,
-                                     or LANG) gives it; failing that,
-                                     the routine returns ENGLISH and
-                                     LIB$_ENGLUSED.
+                                     locale of the host (LC_ALL,
+                                     LC_MESSAGES, or LANG) supplies it.
+                                     Failing that, the routine returns
+                                     ENGLISH and LIB$_ENGLUSED.
 
-       vax.runtime.random            When true, MTH$RANDOM's numbers come
-                                     from the host's cryptographic
-                                     generator, and can't be predicted or
-                                     repeated; the seed is rewritten, but
-                                     its old value plays no part.  When
-                                     false, each follows from the seed by
-                                     the VMS manual's formula, so a seed
-                                     repeats its sequence.  Default false.
+       vax.runtime.random            When true, the numbers of MTH$RANDOM
+                                     come from the cryptographic
+                                     generator of the host, and cannot be
+                                     predicted or repeated; the seed is
+                                     rewritten, but its old value is not
+                                     used.  When false, each number
+                                     follows from the seed by the formula
+                                     in the VMS manual, so a seed repeats
+                                     its sequence.  Default false.
 
        vax.sysprv.host               When true, only a process whose
                                      current privileges include SYSPRV
-                                     may use a host file: a name with a
-                                     "/" in it, a bare name when the
-                                     default directory is on the host, a
-                                     name with /HOST, a program's
-                                     EXE$OPEN, SAVE/ROM and SAVE/NVRAM,
-                                     and the container file of MOUNT and
-                                     INITIALIZE/CONTAINER; SPAWN/HOST
-                                     needs it too.  Others are refused
-                                     with insufficient privilege.  Files in
-                                     directories the configuration names
-                                     (vax.path, vax.library) and EDIT's
-                                     editor are not checked.  When false,
-                                     any process may.  Default false.
+                                     can use a host file.  This applies
+                                     to a name that contains "/", a bare
+                                     name when the default directory is
+                                     on the host, a name with /HOST, the
+                                     EXE$OPEN of a program, SAVE/ROM and
+                                     SAVE/NVRAM, and the container file
+                                     of MOUNT and INITIALIZE/CONTAINER.
+                                     SPAWN/HOST also requires it.  Other
+                                     processes are refused with
+                                     insufficient privilege.  Files in
+                                     the directories that the
+                                     configuration names (vax.path,
+                                     vax.library) and the editor of EDIT
+                                     are not checked.  When false, any
+                                     process can use host files.  Default
+                                     false.
 
        vax.sysprv.fconfig            When true, only a process whose
                                      current privileges include SYSPRV
-                                     may call F$CONFIG; others are
-                                     refused with insufficient
+                                     can call F$CONFIG; other processes
+                                     are refused with insufficient
                                      privilege.  The configuration names
-                                     host paths and whatever else the
-                                     govax profile holds, which a
-                                     multiuser system's site may keep
-                                     from its users.  When false, any
-                                     process may.  Default false.
+                                     host paths and anything else that
+                                     the govax profile holds, which the
+                                     site of a multiuser system may want
+                                     to keep from its users.  When false,
+                                     any process can call it.  Default
+                                     false.
 
    RAM disks
 
-       DEFINE/DEVICE MDA makes a RAM disk, a volume held in govax's own
-       memory (see DEFINE /DEVICE).  Each is a number of blocks, in
-       decimal or %X for hex, at least 100.
+       DEFINE/DEVICE MDA creates a RAM disk, a volume held in the memory
+       of govax (see DEFINE /DEVICE).  Each size is a number of blocks,
+       in decimal or %X for hexadecimal, of at least 100.
 
-       vax.ramdisk.size              A RAM disk's size when DEFINE/DEVICE
-                                     gives no /MAXBLOCK.  Default 65536
-                                     (32 MB).
+       vax.ramdisk.size              The size of a RAM disk when
+                                     DEFINE/DEVICE specifies no
+                                     /MAXBLOCK.  Default 65536 (32 MB).
 
-       vax.ramdisk.limit             The most blocks all RAM disks may
-                                     total, counting each at the size it
-                                     was defined with.  A definition that
-                                     would go past it is refused.
-                                     Default 512000 (250 MB).
+       vax.ramdisk.limit             The largest total number of blocks
+                                     of all RAM disks, counting each one
+                                     at the size with which it was
+                                     defined.  A definition that would
+                                     exceed it is refused.  Default
+                                     512000 (250 MB).
 
-       vax.ramdisk.user              On a multiuser system, the most
-                                     blocks the RAM disks of one
-                                     username may total, over all its
+       vax.ramdisk.user              On a multiuser system, the largest
+                                     total number of blocks of the RAM
+                                     disks of one username, over all its
                                      jobs, when a user without CMKRNL
                                      defines them.  Default 65536 (one
                                      disk of the default size).
@@ -373,43 +384,45 @@
 
        vax.hardware.clock            true or false: drive the interval
                                      clock and time-of-year clock from
-                                     the host's real time rather than
-                                     from instruction counts.  Default
-                                     true for an interactive console (a
-                                     terminal, with no command on the
-                                     govax command line), otherwise
-                                     false, so that scripts and one-shot
-                                     commands are repeatable.
+                                     the real time of the host rather
+                                     than from instruction counts.
+                                     Default true for an interactive
+                                     console (a terminal, with no command
+                                     on the govax command line),
+                                     otherwise false, so that scripts and
+                                     one-shot commands are repeatable.
 
        vax.quantum                   The number of instructions between
                                      clock ticks when vax.hardware.clock
                                      is false.  Default 20.  STARTUP.COM
                                      sets it to 1 (SET QUANTUM 1), so
-                                     each instruction is a millisecond
-                                     of system time, and of CPU time.
+                                     that each instruction is a
+                                     millisecond of system time, and of
+                                     CPU time.
 
    Memory
 
-       These are read by the startup procedure, STARTUP.COM (with
-       F$CONFIG), for its INITIALIZE/VAX and INITIALIZE/MEMORY commands;
-       each is a number of 512-byte pages, a DCL integer (decimal, or %X
-       for hex).  One that isn't set keeps STARTUP.COM's own value.  A
-       STARTUP.COM you have changed need not read them.
+       The startup procedure, STARTUP.COM, reads these keys (with
+       F$CONFIG) for its INITIALIZE/VAX and INITIALIZE/MEMORY commands.
+       Each one is a number of 512-byte pages, as a DCL integer (decimal,
+       or %X for hexadecimal).  A key that is not set keeps the value of
+       STARTUP.COM.  A STARTUP.COM that you have changed need not read
+       them.
 
        vax.memory.size               Physical memory (INITIALIZE/VAX).
                                      Default 16384 (8MB).
 
-       vax.memory.p0                 INITIALIZE/MEMORY's P0 region.
-                                     Default 16384, or its paging
-                                     default with paging on.
+       vax.memory.p0                 The P0 region of INITIALIZE/MEMORY.
+                                     Default 16384, or its paging default
+                                     with paging on.
 
-       vax.memory.p1                 INITIALIZE/MEMORY's P1 region.
-                                     Default 8192, or its paging
-                                     default with paging on.
+       vax.memory.p1                 The P1 region of INITIALIZE/MEMORY.
+                                     Default 8192, or its paging default
+                                     with paging on.
 
-       vax.memory.s0                 INITIALIZE/MEMORY's S0 region.
-                                     Default 8192, or its paging
-                                     default with paging on.
+       vax.memory.s0                 The S0 region of INITIALIZE/MEMORY.
+                                     Default 8192, or its paging default
+                                     with paging on.
 
        vax.memory.ksp                The kernel stack.  Default 20.
 
@@ -419,216 +432,223 @@
 
        vax.memory.isp                The interrupt stack.  Default 4.
 
-       With paging off, a region given 0 shares, with the others given
-       0, the physical memory the rest leave, and physical memory still
-       left over is added to S0.  With paging on
-       (vax.sysgen.paging.enable), STARTUP.COM gives INITIALIZE/MEMORY
-       0 for each region not set here, and its paging defaults apply
-       (see HELP INITIALIZE /MEMORY).
+       With paging off, the regions given 0 share the physical memory
+       that the others leave, and any physical memory still left over is
+       added to S0.  With paging on (vax.sysgen.paging.enable),
+       STARTUP.COM passes 0 to INITIALIZE/MEMORY for each region not set
+       here, and the paging defaults of INITIALIZE/MEMORY apply (see HELP
+       INITIALIZE /MEMORY).
 
    Processes
 
-       These are for running several processes at once.  With
+       These keys control running several processes at once.  With
        vax.process.scheduler on (the default), a program can create
-       processes ($CREPRC, and LIB$SPAWN), and the CPU is shared among them
-       VMS's way: by priority, a quantum at a time among equals, and
-       giving the CPU to another while one waits.  Mailboxes, common
-       event flags, global sections, the lock services ($ENQ, $ENQW,
-       $DEQ), and shared files (see MOUNT) work between them, and a
-       process waiting for a line from the terminal lets the others
-       run.  SHOW SYSTEM lists them, and STOP deletes one.  With it
-       off, only the console's own process runs, and $CREPRC and
-       LIB$SPAWN return %SYSTEM-E-UNSUPPORTED.
+       processes ($CREPRC, and LIB$SPAWN), and the CPU is shared among
+       them as VMS shares it: by priority, one quantum at a time among
+       equals, and given to another process while one waits.  Mailboxes,
+       common event flags, global sections, the lock services ($ENQ,
+       $ENQW, $DEQ), and shared files (see MOUNT) work between them, and
+       a process that waits for a line from the terminal allows the
+       others to run.  SHOW SYSTEM lists them, and STOP deletes one.
+       With the scheduler off, only the process of the console runs, and
+       $CREPRC and LIB$SPAWN return %SYSTEM-E-UNSUPPORTED.
 
-       A process LIB$SPAWN creates, or $CREPRC creates to run
+       A process that LIB$SPAWN creates, or that $CREPRC creates to run
        LOGINOUT.EXE, runs a small command interpreter in place of DCL.
-       It runs one command (LIB$SPAWN's command-string) or reads its
-       commands from SYS$INPUT (the terminal, a mailbox, or a file),
-       running each command's image in turn in the same process.  It
-       knows RUN, MCR, foreign commands and other DCL symbols, symbol
-       assignments, DELETE/SYMBOL, SHOW SYMBOL, SHOW LOGICAL, EXIT,
-       and LOGOUT; anything else is %DCL-W-IVVERB.  LOGINOUT's,
-       reading a file or a mailbox, echoes each command as it reads
-       it, as DCL's verify does in a batch job, and ends with
-       LOGOUT's accounting report.
+       It runs one command (the command-string of LIB$SPAWN) or reads its
+       commands from SYS$INPUT (the terminal, a mailbox, or a file), and
+       runs the image of each command in turn in the same process.  It
+       accepts RUN, MCR, foreign commands and other DCL symbols, symbol
+       assignments, DELETE/SYMBOL, SHOW SYMBOL, SHOW LOGICAL, EXIT, and
+       LOGOUT; anything else causes %DCL-W-IVVERB.  When the interpreter
+       of LOGINOUT reads a file or a mailbox, it echoes each command as
+       it reads it, as the verification of DCL does in a batch job, and
+       it ends with the accounting report of LOGOUT.
 
        vax.process.scheduler         true or false: whether processes
-                                     other than the console's own can be
-                                     created and run.  Default true.
+                                     other than the process of the
+                                     console can be created and run.
+                                     Default true.
 
-       vax.process.quantum           The number of instructions a
+       vax.process.quantum           The number of instructions that a
                                      process runs before another process
-                                     of the same priority may have the
+                                     of the same priority can have the
                                      CPU.  Default 20000.
 
-       vax.process.preempt           Which access modes a process can
-                                     lose the CPU in, when its quantum
+       vax.process.preempt           The access modes in which a process
+                                     can lose the CPU, when its quantum
                                      ends or a higher-priority process
-                                     can run: all (as on VMS), user
-                                     (user mode only), or none (only
-                                     when the process waits).  Default
-                                     all; govax warns at startup about
-                                     any other value.
+                                     can run: all (as on VMS), user (user
+                                     mode only), or none (only when the
+                                     process waits).  Default all.  At
+                                     startup, govax warns about any other
+                                     value.
 
        vax.command.slice             The longest time, in milliseconds,
-                                     that a long DCL command (COPY of
+                                     that a long DCL command (a COPY of
                                      many files, a LINK, DIFFERENCES)
-                                     holds the machine before it lets
-                                     the other processes run.  A DCL
-                                     command runs in govax itself, not
-                                     as VAX code, so nothing else runs
-                                     while it does until it gives the
-                                     machine up.  From 1 to 1000.
-                                     Default 20, which suits a fast
-                                     host; on a slower host, lower it
-                                     so that other users' commands
-                                     answer sooner.  With the
+                                     holds the machine before it allows
+                                     the other processes to run.  A DCL
+                                     command runs in govax itself, not as
+                                     VAX code, so nothing else runs until
+                                     it gives up the machine.  From 1 to
+                                     1000.  Default 20, which suits a
+                                     fast host; on a slower host, lower
+                                     it so that the commands of other
+                                     users respond sooner.  With the
                                      instruction-count clock
-                                     (vax.hardware.clock false) the
-                                     slice is counted in the command's
-                                     own steps, not in time, so that a
-                                     run is the same each time.
+                                     (vax.hardware.clock false), the
+                                     slice is counted in the steps of the
+                                     command, not in time, so that a run
+                                     is the same each time.
 
    System parameters
 
-   The vax.sysgen.* keys are govax's SYSGEN parameters: each is named
-   for the VMS SYSGEN parameter it stands for, in lowercase.  Counts
-   are in 512-byte pages, as a decimal integer or %X followed by hex
-   digits; govax warns at startup about a value that isn't a positive
-   integer, and uses the default.  The values that start a process off
-   are copied into each process when it's created.
+   The vax.sysgen.* keys are the govax SYSGEN parameters.  Each one is
+   named for the VMS SYSGEN parameter that it stands for, in lowercase.
+   Counts are in 512-byte pages, as a decimal integer or as %X followed
+   by hexadecimal digits.  At startup, govax warns about a value that is
+   not a positive integer, and uses the default.  The values that apply
+   to a new process are copied into each process when it is created.
 
        vax.sysgen.paging.enable      true or false: whether
-                                     INITIALIZE/MEMORY turns VMS
-                                     paging on (see HELP INITIALIZE
-                                     /MEMORY /PAGING).  Default false.
+                                     INITIALIZE/MEMORY turns VMS paging
+                                     on (see HELP INITIALIZE /MEMORY
+                                     /PAGING).  Default false.
 
-       vax.sysgen.pql_dwsdefault     PQL_DWSDEFAULT: a new process's
-                                     default working set size.  Default
-                                     294 for a process $CREPRC creates;
-                                     the console's process has the
-                                     SYSTEM account's 512.
+       vax.sysgen.pql_dwsdefault     PQL_DWSDEFAULT: the default working
+                                     set size of a new process.  Default
+                                     294 for a process that $CREPRC
+                                     creates; the process of the console
+                                     has the 512 of the SYSTEM account.
 
-       vax.sysgen.pql_dwsquota       PQL_DWSQUOTA: a new process's
-                                     working set quota, the pages it is
-                                     guaranteed.  Default 588; the
-                                     console's process has 1024.
+       vax.sysgen.pql_dwsquota       PQL_DWSQUOTA: the working set quota
+                                     of a new process, the number of
+                                     pages that it is guaranteed.
+                                     Default 588; the process of the
+                                     console has 1024.
 
-       vax.sysgen.pql_dwsextent      PQL_DWSEXTENT: a new process's
-                                     working set extent, the most its
-                                     working set may grow to while free
-                                     pages allow.  Default 16400.
+       vax.sysgen.pql_dwsextent      PQL_DWSEXTENT: the working set
+                                     extent of a new process, the largest
+                                     size to which its working set can
+                                     grow while free pages allow.
+                                     Default 16400.
 
-       vax.sysgen.pql_dpgflquota     PQL_DPGFLQUOTA: a new job's paging
-                                     file quota, the pages its processes
-                                     may together have in the page file.
-                                     Default 16400; the console's job
-                                     has 40960.  With paging on, pages
-                                     are charged as they are created,
-                                     and $CRETVA, $EXPREG, and LIB$GET_VM
-                                     fail past it.
+       vax.sysgen.pql_dpgflquota     PQL_DPGFLQUOTA: the paging file
+                                     quota of a new job, the number of
+                                     pages that its processes can have in
+                                     the page file together.  Default
+                                     16400; the job of the console has
+                                     40960.  With paging on, pages are
+                                     charged as they are created, and
+                                     $CRETVA, $EXPREG, and LIB$GET_VM
+                                     fail beyond it.
 
        vax.sysgen.minwscnt           MINWSCNT: the smallest working set
-                                     a process may have.  Default 20.
+                                     that a process can have.  Default
+                                     20.
 
-       vax.sysgen.tbskipwsl          TBSKIPWSL: with paging on, how many
-                                     pages still in the translation
-                                     buffer the pager passes over when
-                                     it chooses a page to take out of a
-                                     working set.  0 turns the check
-                                     off (and is allowed).  Default 8.
+       vax.sysgen.tbskipwsl          TBSKIPWSL: with paging on, the
+                                     number of pages still in the
+                                     translation buffer that the pager
+                                     skips when it selects a page to
+                                     remove from a working set.  0 turns
+                                     the check off (and is allowed).
+                                     Default 8.
 
        vax.sysgen.growlim            GROWLIM: with paging on, a working
-                                     set at or past its quota takes a
-                                     new page without giving one up
-                                     only while more than this many
-                                     pages are free.  0 is allowed.
-                                     Default 63.
+                                     set at or beyond its quota receives
+                                     a new page without giving one up
+                                     only while more than this many pages
+                                     are free.  0 is allowed.  Default
+                                     63.
 
        vax.sysgen.mpw_hilimit        MPW_HILIMIT: with paging on, the
                                      modified page writer starts when
-                                     more than this many pages are on
-                                     the modified page list, and
-                                     writes it down to one cluster
-                                     (mpw_wrtcluster) below this, as
-                                     VMS 7.1's does.  0 is allowed.
+                                     more than this many pages are on the
+                                     modified page list, and writes the
+                                     list down to one cluster
+                                     (mpw_wrtcluster) below this value,
+                                     as VMS 7.1 does.  0 is allowed.
                                      Default 500.
 
        vax.sysgen.mpw_lolimit        MPW_LOLIMIT: the modified page
-                                     writer never writes the list
-                                     below this many pages, and writes
-                                     it down to this when the free
-                                     list runs short (freelim).  0 is
-                                     allowed.  Default 32.
+                                     writer never writes the list below
+                                     this many pages, and writes it down
+                                     to this value when the free list
+                                     runs short (freelim).  0 is allowed.
+                                     Default 32.
 
-       vax.sysgen.mpw_wrtcluster     MPW_WRTCLUSTER: the most pages the
-                                     modified page writer writes in
-                                     one cluster, and so the largest
-                                     run of page file blocks it takes
-                                     at once.  A multiple of 8 from 16
-                                     to 120.  Default 120.
+       vax.sysgen.mpw_wrtcluster     MPW_WRTCLUSTER: the largest number
+                                     of pages that the modified page
+                                     writer writes in one cluster, and
+                                     therefore the largest run of page
+                                     file blocks that it uses at once.  A
+                                     multiple of 8 from 16 to 120.
+                                     Default 120.
 
        vax.sysgen.freelim            FREELIM: with paging on, when fewer
-                                     than this many pages are on the
-                                     free page list, govax reclaims
-                                     pages: it writes modified pages it
+                                     than this many pages are on the free
+                                     page list, govax reclaims pages.  It
+                                     writes the modified pages that it
                                      can, and trims working sets that
-                                     grew past their quotas.  0 turns
-                                     it off.  Default 32.
+                                     grew beyond their quotas.  0 turns
+                                     reclaiming off.  Default 32.
 
        vax.sysgen.freegoal           FREEGOAL: the reclaimer stops when
                                      this many pages are free.  0 is
                                      allowed.  Default 200.
 
-       vax.sysgen.gblsections        GBLSECTIONS: the most global
-                                     sections that may exist at once;
-                                     $CRMPSC fails with SS$_GSDFULL
-                                     past it.  Default 128.
+       vax.sysgen.gblsections        GBLSECTIONS: the largest number of
+                                     global sections that can exist at
+                                     once; beyond it, $CRMPSC fails with
+                                     SS$_GSDFULL.  Default 128.
 
-       vax.sysgen.gblpages           GBLPAGES: the global page table
-                                     entries the global sections may
-                                     use in all, each section its pages
-                                     and two more, rounded up to an
-                                     even number; $CRMPSC fails with
-                                     SS$_GPTFULL past it.  Default 4096.
+       vax.sysgen.gblpages           GBLPAGES: the total number of global
+                                     page table entries that the global
+                                     sections can use.  Each section uses
+                                     its pages and two more, rounded up
+                                     to an even number.  Beyond it,
+                                     $CRMPSC fails with SS$_GPTFULL.
+                                     Default 4096.
 
-       vax.sysgen.gblpagfil          GBLPAGFIL: the pages the page-file
-                                     global sections may have in all;
-                                     $CRMPSC fails with SS$_EXGBLPAGFIL
-                                     past it.  Default 4096.
+       vax.sysgen.gblpagfil          GBLPAGFIL: the total number of pages
+                                     that the page-file global sections
+                                     can have; beyond it, $CRMPSC fails
+                                     with SS$_EXGBLPAGFIL.  Default 4096.
 
        vax.sysgen.pfcdefault         PFCDEFAULT: with paging on, the
-                                     most pages a page fault reads
-                                     from a file or the page file at
-                                     once, the page faulted and its
-                                     neighbors, when the section gave
-                                     no cluster size of its own
-                                     ($CRMPSC's pfc argument).  0 and
-                                     1 read only the page faulted.
+                                     largest number of pages that a page
+                                     fault reads at once from a file or
+                                     the page file (the page faulted and
+                                     its neighbors), when the section
+                                     specified no cluster size of its own
+                                     (the pfc argument of $CRMPSC).  0
+                                     and 1 read only the page faulted.
                                      From 0 to 127.  Default 32.
 
-       vax.sysgen.virtualpagecnt     VIRTUALPAGECNT: with paging on, how
-                                     many pages a new process's program
-                                     and control regions (P0 and P1)
-                                     may have together: the size of its
-                                     page tables, which the two regions
-                                     share as they grow.  P1 starts
-                                     with 4096 of them (from the user
-                                     stack's top up).  $CRETVA and
-                                     $EXPREG fail with SS$_VASFULL past
-                                     it.  Default INITIALIZE/MEMORY's
-                                     /P0 plus /P1
-                                     (process 1's).
+       vax.sysgen.virtualpagecnt     VIRTUALPAGECNT: with paging on, the
+                                     number of pages that the program and
+                                     control regions (P0 and P1) of a new
+                                     process can have together.  This is
+                                     the size of its page tables, which
+                                     the two regions share as they grow.
+                                     P1 starts with 4096 of them (from
+                                     the top of the user stack up).
+                                     Beyond it, $CRETVA and $EXPREG fail
+                                     with SS$_VASFULL.  Default: the /P0
+                                     plus /P1 of INITIALIZE/MEMORY (those
+                                     of process 1).
 
        vax.sysgen.rms_fileprot       RMS_FILEPROT: the default file
-                                     protection every process logs in
-                                     with, a protection mask whose set
-                                     bits deny (%XFA00 is
-                                     (S:RWED,O:RWED,G:RE,W)), decimal
-                                     or %X.  A process it creates gets
-                                     its own; SET PROTECTION/DEFAULT
-                                     and $SETDFPROT change it.  Default
-                                     %XFA00 (64000).
+                                     protection with which every process
+                                     logs in, as a protection mask whose
+                                     set bits deny access (%XFA00 is
+                                     (S:RWED,O:RWED,G:RE,W)), in decimal
+                                     or %X.  A process that it creates
+                                     receives its own copy; SET
+                                     PROTECTION/DEFAULT and $SETDFPROT
+                                     change it.  Default %XFA00 (64000).
 
        vax.sysgen.maxsysgroup        MAXSYSGROUP: the highest UIC group
                                      whose processes are in the SYSTEM
@@ -636,68 +656,69 @@
                                      for files, mailboxes, global
                                      sections, and common event flag
                                      clusters.  Decimal (as SYSGEN
-                                     shows it) or %X, from 1 to 16383.
+                                     displays it) or %X, from 1 to 16383.
                                      Default 8 (octal 10).
 
        vax.sysgen.lgi_brk_lim        LGI_BRK_LIM: in a multiuser system,
-                                     how many failed SSH logins a
-                                     source may have before the system
-                                     takes it for a break-in and
-                                     refuses it.  A source is a
-                                     client's address and a username;
-                                     failures for usernames that don't
-                                     exist count together, per address,
-                                     and refuse the whole address.
+                                     the number of failed SSH logins that
+                                     a source can have before the system
+                                     treats it as a break-in and refuses
+                                     it.  A source is the address of a
+                                     client and a username.  Failures for
+                                     usernames that do not exist count
+                                     together, per address, and cause the
+                                     whole address to be refused.
                                      Default 5.
 
-       vax.sysgen.lgi_brk_tmo        LGI_BRK_TMO: seconds that a
-                                     source's failures are remembered,
-                                     from the first, each further
-                                     failure adding as many again.
-                                     Default 300.
+       vax.sysgen.lgi_brk_tmo        LGI_BRK_TMO: the number of seconds
+                                     for which the failures of a source
+                                     are remembered, from the first one.
+                                     Each further failure adds the same
+                                     amount again.  Default 300.
 
-       vax.sysgen.lgi_hid_tim        LGI_HID_TIM: seconds, times a
-                                     random number from 1 to 1.5, that
-                                     a source taken for a break-in is
-                                     refused, even with the right
-                                     password.  Default 300.
+       vax.sysgen.lgi_hid_tim        LGI_HID_TIM: the number of seconds,
+                                     multiplied by a random number from 1
+                                     to 1.5, for which a source treated
+                                     as a break-in is refused, even with
+                                     the correct password.  Default 300.
 
-       vax.sysgen.lgi_retry_lim      LGI_RETRY_LIM: how many tries an
-                                     SSH connection has to give a
-                                     username and password before it
-                                     is closed.  Default 3.
+       vax.sysgen.lgi_retry_lim      LGI_RETRY_LIM: the number of
+                                     attempts that an SSH connection has
+                                     to supply a username and password
+                                     before it is closed.  Default 3.
 
-       vax.sysgen.paging.file        With paging on, the page file: where
+       vax.sysgen.paging.file        With paging on, the page file, where
                                      pages with no file of their own go
-                                     when their memory is needed.  A
-                                     file on a mounted volume
-                                     (DUA1:[WORK]PAGEFILE.SYS), or a
-                                     host file, in quotes
-                                     ("./pagefile.sys").  It's
-                                     installed as govax starts, after
-                                     STARTUP.COM and before your commands
-                                     (and again after each
+                                     when their memory is needed.  It is
+                                     a file on a mounted volume
+                                     (DUA1:[WORK]PAGEFILE.SYS), or a host
+                                     file, in quotes ("./pagefile.sys").
+                                     It is installed as govax starts,
+                                     after STARTUP.COM and before your
+                                     commands (and again after each
                                      INITIALIZE/MEMORY or
-                                     INITIALIZE/VAX): created if it's
-                                     missing, and made
-                                     vax.sysgen.paging.size blocks if
-                                     it isn't, so its space is taken at
-                                     once.  Its volume can't be
-                                     dismounted while it's open.
-                                     Unset, it's the system volume's
-                                     [SYSTEM.SYSEXE]PAGEFILE.SYS, or
-                                     none when there is no system
-                                     volume or it's read-only (another
-                                     govax session has it; SHOW MEMORY
-                                     says so).  With paging off,
-                                     there's no page file.
+                                     INITIALIZE/VAX).  It is created if
+                                     it is missing, and set to
+                                     vax.sysgen.paging.size blocks if it
+                                     is not that size, so that its space
+                                     is allocated at once.  Its volume
+                                     cannot be dismounted while it is
+                                     open.  If the key is not set, the
+                                     page file is
+                                     [SYSTEM.SYSEXE]PAGEFILE.SYS on the
+                                     system volume, or there is none when
+                                     there is no system volume or it is
+                                     read-only (another govax session has
+                                     it; SHOW MEMORY reports this).  With
+                                     paging off, there is no page file.
 
-       vax.sysgen.paging.size        The page file's size in blocks
+       vax.sysgen.paging.size        The size of the page file in blocks
                                      (pages).  An existing page file of
-                                     another size is grown or shrunk to
-                                     it (kept at its size, with a
-                                     warning, if its volume hasn't room
-                                     to grow it).  Default 32768.
+                                     another size is extended or
+                                     truncated to this size.  If its
+                                     volume does not have room to extend
+                                     it, it is kept at its size, with a
+                                     warning.  Default 32768.
 
        vax.sysgen.paging.defer       true or false: true leaves the page
                                      file unopened until paging first

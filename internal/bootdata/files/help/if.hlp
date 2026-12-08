@@ -18,9 +18,9 @@
 
  expression
 
-   A DCL expression (see Symbol_Assign Expressions).  It is true when
-   its value is odd: an odd integer, a string that holds an odd number,
-   or a string that starts with T or Y, in either case.
+   A DCL expression (see Symbol_Assign Expressions).  The expression is
+   true when its value is odd: an odd integer, a string that holds an
+   odd number, or a string that starts with T or Y, in either case.
 
  command
 
@@ -29,19 +29,20 @@
 2 Description
 
    In the first form, the command after THEN runs when the expression
-   is true.  In the second, the block form, the commands from THEN to
-   ELSE (or to ENDIF, without ELSE) run when it is true, and those from
-   ELSE to ENDIF when it is false.  THEN must be the command after the
-   IF.
+   is true.  In the second form, the block form, the commands from THEN
+   to ELSE (or to ENDIF, if there is no ELSE) run when the expression is
+   true, and the commands from ELSE to ENDIF run when it is false.  THEN
+   must be the command that follows the IF.
 
-   The commands of the branch that doesn't run are passed over without
-   being read, so their symbols aren't substituted.  Commands between a
-   block's IF and its THEN are passed over; an ELSE among them makes
-   the THEN fail (DCL-E-INVIFNEST).  Blocks may be nested, at most 15
-   deep in one command level.  A GOTO out of a block ends it.
+   DCL skips the commands of the branch that does not run without
+   reading them, so their symbols are not substituted.  Commands between
+   the IF of a block and its THEN are skipped.  An ELSE among them
+   causes the THEN to fail (DCL-E-INVIFNEST).  Blocks can be nested, up
+   to 15 levels deep in one command level.  A GOTO out of a block ends
+   the block.
 
-   IF, THEN, ELSE, and ENDIF leave $STATUS as it was, so a block can
-   test the status of the command before it; a command after THEN or
+   IF, THEN, ELSE, and ENDIF leave $STATUS unchanged, so a block can
+   test the status of the command before it.  A command after THEN or
    ELSE sets $STATUS as it would on a line of its own.
 
 2 Examples

@@ -1,7 +1,7 @@
 1 TIME
 
-   Runs a command and reports how long it took.  With no command, it
-   shows the time of day.
+   Runs a command and reports how long it took.  With no command, TIME
+   displays the time of day.
 
    Format
 
@@ -11,7 +11,7 @@
 
  command
 
-   Any console command, the rest of the line.
+   Any console command, which is the rest of the line.
 
 2 Examples
 

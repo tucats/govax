@@ -1,8 +1,8 @@
 1 ADD
 
-   Adds an account: a copy of the DEFAULT record with the fields the
-   qualifiers give, and an identifier, the username, for its UIC.
-   ADD/IDENTIFIER adds a rights identifier instead.
+   Adds an account, as a copy of the DEFAULT record with the fields that
+   the qualifiers specify, and an identifier for its UIC, named for the
+   username.  ADD/IDENTIFIER adds a rights identifier instead.
 
    Format
 
@@ -16,188 +16,206 @@
 
 2 Description
 
-   DEFAULT's record has DISUSER set, so a new account can't log in until
-   /FLAGS=NODISUSER clears it.  Without /UIC the account takes DEFAULT's,
-   [200,200].  When another identifier has the UIC already, the account
-   is added without one (%UAF-E-RDBADDERRU).
+   The DEFAULT record has DISUSER set, so a new account cannot log in
+   until /FLAGS=NODISUSER clears it.  Without /UIC, the account receives
+   the UIC of DEFAULT, [200,200].  When another identifier already has
+   the UIC, the account is added without one (%UAF-E-RDBADDERRU).
 
 2 Qualifiers
 /ACCOUNT
 
       /ACCOUNT=name
 
-   The account name, up to 8 characters, for the accounting records.
-   ADD makes it an identifier for the UIC's group, [g,*], when the group
+   The account name, up to 8 characters, for the accounting records.  ADD
+   makes it an identifier for the group of the UIC, [g,*], when the group
    has none.
 
 /ASTLM
 
       /ASTLM=n
 
-   The most asynchronous system traps the process may have queued
-   (AST limit).
+   The largest number of asynchronous system traps that the process can
+   have queued (AST limit).
 
 /BIOLM
 
       /BIOLM=n
 
-   The most buffered I/O requests the process may have outstanding.
+   The largest number of buffered I/O requests that the process can have
+   outstanding.
 
 /BYTLM
 
       /BYTLM=n
 
-   The bytes the process's buffered I/O may use at once.
+   The number of bytes that the buffered I/O of the process can use at
+   once.
 
 /CLI
 
       /CLI=name
 
-   The command interpreter.  govax has only DCL; another name is kept,
+   The command interpreter.  govax has only DCL.  Another name is kept,
    with a warning, and refused at login.
 
 /CLITABLES
 
       /CLITABLES=name
 
-   The command tables.  Kept and shown; govax has one set.
+   The command tables.  Kept and displayed; govax has one set.
 
 /CPUTIME
 
       /CPUTIME=delta
 
-   The processor time a process may use, as a delta time
-   ([d-]hh:mm:ss.cc), 0 for no limit.  Kept and shown; not enforced.
+   The processor time that a process can use, as a delta time
+   ([d-]hh:mm:ss.cc), or 0 for no limit.  Kept and displayed, but not
+   enforced.
 
 /DEFPRIVILEGES
 
       /DEFPRIVILEGES=(privilege[,...])
 
-   The privileges a process of the account starts with, of those
-   authorized.  A privilege's name sets it, NO and its name clears it, and
-   ALL and NOALL set or clear every one; the others are left as they are.
+   The privileges, of those authorized, with which a process of the
+   account starts.  The name of a privilege sets it, NO followed by its
+   name clears it, and ALL and NOALL set or clear every privilege.  The
+   other privileges are left unchanged.
 
 /DEVICE
 
       /DEVICE=device
 
-   The device of the home directory, SYS$LOGIN_DEVICE at login.
+   The device of the home directory, which becomes SYS$LOGIN_DEVICE at
+   login.
 
 /DIOLM
 
       /DIOLM=n
 
-   The most direct I/O requests the process may have outstanding.
+   The largest number of direct I/O requests that the process can have
+   outstanding.
 
 /DIRECTORY
 
       /DIRECTORY=[directory]
 
-   The home directory: SYS$LOGIN, SYS$SCRATCH, and the default directory
-   at login.
+   The home directory, which becomes SYS$LOGIN, SYS$SCRATCH, and the
+   default directory at login.
 
 /ENQLM
 
       /ENQLM=n
 
-   The most locks the process may hold.
+   The largest number of locks that the process can hold.
 
 /EXPIRATION
 
       /[NO]EXPIRATION=time
 
-   When the account expires, an absolute or combination time
-   ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on its
-   logins and its batch jobs are refused: "Your account has expired;
-   contact your system manager".  /NOEXPIRATION, the default, is never.
+   The time at which the account expires, as an absolute or combination
+   time ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on,
+   its logins and batch jobs are refused: "Your account has expired;
+   contact your system manager".  /NOEXPIRATION, the default, specifies
+   that the account never expires.
 
 /FILLM
 
       /FILLM=n
 
-   The most files the process may have open.
+   The largest number of files that the process can have open.
 
 /FLAGS
 
       /FLAGS=([NO]flag[,...])
 
-   The login flags, each named to set it or with NO to clear it:
-   DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
+   The login flags.  Name a flag to set it, or precede it with NO to
+   clear it: DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
    DISNEWMAIL, DISMAIL, GENPWD, PWD_EXPIRED, PWD2_EXPIRED, AUDIT,
    DISREPORT, DISRECONNECT, AUTOLOGIN, DISFORCE_PWD_CHANGE, CAPTIVE,
-   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, DISUSER refuses the
-   account's login; AUTOLOGIN refuses an SSH login; LOCKPWD keeps the
-   user from changing the password, and ends a login whose password has
-   expired; DISFORCE_PWD_CHANGE warns of an expired password at login
-   instead of asking for a new one, and sets PWD_EXPIRED, which refuses
-   every login until the password is changed; DISPWDHIS lets a password
-   from the history be chosen again.  The rest are kept and shown.
+   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, these flags have an
+   effect:
+
+     o DISUSER refuses the login of the account.
+     o AUTOLOGIN refuses an SSH login.
+     o LOCKPWD prevents the user from changing the password, and ends a
+       login whose password has expired.
+     o DISFORCE_PWD_CHANGE warns of an expired password at login
+       instead of asking for a new one, and sets PWD_EXPIRED, which
+       refuses every login until the password is changed.
+     o DISPWDHIS allows a password from the history to be chosen
+       again.
+
+   The other flags are kept and displayed.
 
 /JTQUOTA
 
       /JTQUOTA=n
 
-   The bytes of the job's logical name table.
+   The number of bytes of the logical name table of the job.
 
 /LGICMD
 
       /LGICMD=filespec
 
-   The account's login command procedure, run at login after
-   SYS$SYLOGIN.  Without one, SYS$LOGIN:LOGIN.COM is run.
+   The login command procedure of the account, which runs at login after
+   SYS$SYLOGIN.  Without one, SYS$LOGIN:LOGIN.COM runs.
 
 /MAXACCTJOBS
 
       /MAXACCTJOBS=n
 
-   The most jobs the account's name may have at once.  Kept and shown.
+   The largest number of jobs that the account name can have at once.
+   Kept and displayed.
 
 /MAXDETACH
 
       /MAXDETACH=n
 
-   The most detached processes the user may have.  Kept and shown.
+   The largest number of detached processes that the user can have.  Kept
+   and displayed.
 
 /MAXJOBS
 
       /MAXJOBS=n
 
-   The most jobs the user may have at once.  Kept and shown.
+   The largest number of jobs that the user can have at once.  Kept and
+   displayed.
 
 /OWNER
 
       /OWNER="name"
 
-   The person the account belongs to, up to 31 characters.
+   The person to whom the account belongs, up to 31 characters.
 
 /PASSWORD
 
       /[NO]PASSWORD=text
 
-   The account's password, which govax keeps only as an Argon2id hash.
-   Case doesn't matter.  It is pre-expired unless /NOPWDEXPIRED goes
-   with it, and it clears the PWD_EXPIRED flag.  /NOPASSWORD removes it.  An account with a
-   password can log in over SSH to a multiuser system; one without
-   can't.  govax never asks for a password when it starts: whoever
-   runs it may use any account.
+   The password of the account, which govax keeps only as an Argon2id
+   hash.  Case does not matter.  The password is pre-expired unless you
+   also specify /NOPWDEXPIRED, and it clears the PWD_EXPIRED flag.
+   /NOPASSWORD removes it.  An account with a password can log in over
+   SSH to a multiuser system; an account without one cannot.  govax never
+   asks for a password when it starts: whoever runs it can use any
+   account.
 
 /PBYTLM
 
       /PBYTLM=n
 
-   The paged buffered I/O byte limit.  Kept and shown.
+   The paged buffered I/O byte limit.  Kept and displayed.
 
 /PGFLQUOTA
 
       /PGFLQUOTA=n
 
-   The pages of the page file the job may use.
+   The number of pages of the page file that the job can use.
 
 /PRCLM
 
       /PRCLM=n
 
-   The most subprocesses the process may have at once.
+   The largest number of subprocesses that the process can have at once.
 
 /PRIORITY
 
@@ -209,81 +227,85 @@
 
       /PRIVILEGES=(privilege[,...])
 
-   The privileges the account is authorized to hold.  A privilege's name
-   sets it, NO and its name clears it, and ALL and NOALL set or clear
-   every one; the others are left as they are.
+   The privileges that the account is authorized to hold.  The name of a
+   privilege sets it, NO followed by its name clears it, and ALL and
+   NOALL set or clear every privilege.  The other privileges are left
+   unchanged.
 
 /PWDEXPIRED
 
       /[NO]PWDEXPIRED
 
-   Whether the password is pre-expired: good for one login, at which its
-   user must choose a new one, so that only the user knows it.  A
-   password /PASSWORD gives is pre-expired unless /NOPWDEXPIRED goes
-   with it.  /NOPWDEXPIRED alone takes the mark away, and the password
-   counts from when it was set.  A password with no lifetime never
-   expires, pre-expired or not.
+   Specifies whether the password is pre-expired.  A pre-expired password
+   is valid for one login, at which its user must choose a new one, so
+   that only the user knows it.  A password that /PASSWORD specifies is
+   pre-expired unless you also specify /NOPWDEXPIRED.  /NOPWDEXPIRED
+   alone removes the mark, and the lifetime of the password counts from
+   when it was set.  A password with no lifetime never expires, whether
+   or not it is pre-expired.
 
 /PWDLIFETIME
 
       /[NO]PWDLIFETIME=delta-time
 
-   How long a password may be used before its user must choose a new
-   one, a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
-   is forever.  DEFAULT's is 90 days.  The login warns for five days
-   before the password expires.
+   How long a password can be used before its user must choose a new one,
+   as a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
+   specifies no limit.  The value for DEFAULT is 90 days.  The login
+   warns for five days before the password expires.
 
 /PWDMINIMUM
 
       /PWDMINIMUM=n
 
-   The fewest characters a password the user chooses may have, 0 to
-   255 (SET PASSWORD's longest is 32).  DEFAULT's is 6.  AUTHORIZE takes
-   a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
+   The smallest number of characters that a password chosen by the user
+   can have, from 0 to 255 (the longest password that SET PASSWORD
+   accepts is 32 characters).  The value for DEFAULT is 6.  AUTHORIZE
+   accepts a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
 
 /QUEPRIO
 
       /QUEPRIO=n
 
-   The priority of the user's jobs in queues.  Kept and shown.
+   The priority of the jobs of the user in queues.  Kept and displayed.
 
 /SHRFILLM
 
       /SHRFILLM=n
 
-   The most shared files the process may have open.  Kept and shown.
+   The largest number of shared files that the process can have open.
+   Kept and displayed.
 
 /TQELM
 
       /TQELM=n
 
-   The most timer requests the process may have queued.
+   The largest number of timer requests that the process can have queued.
 
 /UIC
 
       /UIC=[group,member]
 
-   The user identification code, both numbers octal: the group 1 to
-   37776, the member 1 to 177776.  Groups up to MAXSYSGROUP (octal 10) are
-   system groups.
+   The user identification code, with both numbers in octal: the group
+   from 1 to 37776, and the member from 1 to 177776.  Groups up to
+   MAXSYSGROUP (octal 10) are system groups.
 
 /WSDEFAULT
 
       /WSDEFAULT=n
 
-   The working set's default size, in pages.
+   The default size of the working set, in pages.
 
 /WSEXTENT
 
       /WSEXTENT=n
 
-   The most pages the working set may grow to.
+   The largest number of pages to which the working set can grow.
 
 /WSQUOTA
 
       /WSQUOTA=n
 
-   The pages of working set the process is guaranteed.
+   The number of pages of working set that the process is guaranteed.
 
 /IDENTIFIER
 
@@ -299,14 +321,14 @@
 
       /ATTRIBUTES=(attribute[,...])
 
-   With /IDENTIFIER: the new identifier's attributes.
+   With /IDENTIFIER, specifies the attributes of the new identifier.
 
 /VALUE
 
       /VALUE=IDENTIFIER=n or /VALUE=UIC=[g,m]
 
-   With /IDENTIFIER: the new identifier's value, in place of the next
-   free general one.
+   With /IDENTIFIER, specifies the value of the new identifier, in place
+   of the next free general identifier.
 
 2 Examples
 
@@ -321,8 +343,8 @@
 
 1 COPY
 
-   Adds an account that is a copy of another, with the fields the
-   qualifiers give.
+   Adds an account that is a copy of another, with the fields that the
+   qualifiers specify.
 
    Format
 
@@ -336,191 +358,209 @@
 
  new-username
 
-   The new account's username.
+   The username of the new account.
 
 2 Description
 
-   The copy has no password unless /PASSWORD gives one (%UAF-W-DEFPWD),
-   and holds no identifiers.  Copied with the same UIC, it is
-   %UAF-W-SAMEUIC.
+   The copy has no password unless /PASSWORD specifies one
+   (%UAF-W-DEFPWD), and holds no identifiers.  A copy with the same UIC
+   causes %UAF-W-SAMEUIC.
 
 2 Qualifiers
 /ACCOUNT
 
       /ACCOUNT=name
 
-   The account name, up to 8 characters, for the accounting records.
-   ADD makes it an identifier for the UIC's group, [g,*], when the group
+   The account name, up to 8 characters, for the accounting records.  ADD
+   makes it an identifier for the group of the UIC, [g,*], when the group
    has none.
 
 /ASTLM
 
       /ASTLM=n
 
-   The most asynchronous system traps the process may have queued
-   (AST limit).
+   The largest number of asynchronous system traps that the process can
+   have queued (AST limit).
 
 /BIOLM
 
       /BIOLM=n
 
-   The most buffered I/O requests the process may have outstanding.
+   The largest number of buffered I/O requests that the process can have
+   outstanding.
 
 /BYTLM
 
       /BYTLM=n
 
-   The bytes the process's buffered I/O may use at once.
+   The number of bytes that the buffered I/O of the process can use at
+   once.
 
 /CLI
 
       /CLI=name
 
-   The command interpreter.  govax has only DCL; another name is kept,
+   The command interpreter.  govax has only DCL.  Another name is kept,
    with a warning, and refused at login.
 
 /CLITABLES
 
       /CLITABLES=name
 
-   The command tables.  Kept and shown; govax has one set.
+   The command tables.  Kept and displayed; govax has one set.
 
 /CPUTIME
 
       /CPUTIME=delta
 
-   The processor time a process may use, as a delta time
-   ([d-]hh:mm:ss.cc), 0 for no limit.  Kept and shown; not enforced.
+   The processor time that a process can use, as a delta time
+   ([d-]hh:mm:ss.cc), or 0 for no limit.  Kept and displayed, but not
+   enforced.
 
 /DEFPRIVILEGES
 
       /DEFPRIVILEGES=(privilege[,...])
 
-   The privileges a process of the account starts with, of those
-   authorized.  A privilege's name sets it, NO and its name clears it, and
-   ALL and NOALL set or clear every one; the others are left as they are.
+   The privileges, of those authorized, with which a process of the
+   account starts.  The name of a privilege sets it, NO followed by its
+   name clears it, and ALL and NOALL set or clear every privilege.  The
+   other privileges are left unchanged.
 
 /DEVICE
 
       /DEVICE=device
 
-   The device of the home directory, SYS$LOGIN_DEVICE at login.
+   The device of the home directory, which becomes SYS$LOGIN_DEVICE at
+   login.
 
 /DIOLM
 
       /DIOLM=n
 
-   The most direct I/O requests the process may have outstanding.
+   The largest number of direct I/O requests that the process can have
+   outstanding.
 
 /DIRECTORY
 
       /DIRECTORY=[directory]
 
-   The home directory: SYS$LOGIN, SYS$SCRATCH, and the default directory
-   at login.
+   The home directory, which becomes SYS$LOGIN, SYS$SCRATCH, and the
+   default directory at login.
 
 /ENQLM
 
       /ENQLM=n
 
-   The most locks the process may hold.
+   The largest number of locks that the process can hold.
 
 /EXPIRATION
 
       /[NO]EXPIRATION=time
 
-   When the account expires, an absolute or combination time
-   ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on its
-   logins and its batch jobs are refused: "Your account has expired;
-   contact your system manager".  /NOEXPIRATION, the default, is never.
+   The time at which the account expires, as an absolute or combination
+   time ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on,
+   its logins and batch jobs are refused: "Your account has expired;
+   contact your system manager".  /NOEXPIRATION, the default, specifies
+   that the account never expires.
 
 /FILLM
 
       /FILLM=n
 
-   The most files the process may have open.
+   The largest number of files that the process can have open.
 
 /FLAGS
 
       /FLAGS=([NO]flag[,...])
 
-   The login flags, each named to set it or with NO to clear it:
-   DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
+   The login flags.  Name a flag to set it, or precede it with NO to
+   clear it: DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
    DISNEWMAIL, DISMAIL, GENPWD, PWD_EXPIRED, PWD2_EXPIRED, AUDIT,
    DISREPORT, DISRECONNECT, AUTOLOGIN, DISFORCE_PWD_CHANGE, CAPTIVE,
-   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, DISUSER refuses the
-   account's login; AUTOLOGIN refuses an SSH login; LOCKPWD keeps the
-   user from changing the password, and ends a login whose password has
-   expired; DISFORCE_PWD_CHANGE warns of an expired password at login
-   instead of asking for a new one, and sets PWD_EXPIRED, which refuses
-   every login until the password is changed; DISPWDHIS lets a password
-   from the history be chosen again.  The rest are kept and shown.
+   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, these flags have an
+   effect:
+
+     o DISUSER refuses the login of the account.
+     o AUTOLOGIN refuses an SSH login.
+     o LOCKPWD prevents the user from changing the password, and ends a
+       login whose password has expired.
+     o DISFORCE_PWD_CHANGE warns of an expired password at login
+       instead of asking for a new one, and sets PWD_EXPIRED, which
+       refuses every login until the password is changed.
+     o DISPWDHIS allows a password from the history to be chosen
+       again.
+
+   The other flags are kept and displayed.
 
 /JTQUOTA
 
       /JTQUOTA=n
 
-   The bytes of the job's logical name table.
+   The number of bytes of the logical name table of the job.
 
 /LGICMD
 
       /LGICMD=filespec
 
-   The account's login command procedure, run at login after
-   SYS$SYLOGIN.  Without one, SYS$LOGIN:LOGIN.COM is run.
+   The login command procedure of the account, which runs at login after
+   SYS$SYLOGIN.  Without one, SYS$LOGIN:LOGIN.COM runs.
 
 /MAXACCTJOBS
 
       /MAXACCTJOBS=n
 
-   The most jobs the account's name may have at once.  Kept and shown.
+   The largest number of jobs that the account name can have at once.
+   Kept and displayed.
 
 /MAXDETACH
 
       /MAXDETACH=n
 
-   The most detached processes the user may have.  Kept and shown.
+   The largest number of detached processes that the user can have.  Kept
+   and displayed.
 
 /MAXJOBS
 
       /MAXJOBS=n
 
-   The most jobs the user may have at once.  Kept and shown.
+   The largest number of jobs that the user can have at once.  Kept and
+   displayed.
 
 /OWNER
 
       /OWNER="name"
 
-   The person the account belongs to, up to 31 characters.
+   The person to whom the account belongs, up to 31 characters.
 
 /PASSWORD
 
       /[NO]PASSWORD=text
 
-   The account's password, which govax keeps only as an Argon2id hash.
-   Case doesn't matter.  It is pre-expired unless /NOPWDEXPIRED goes
-   with it, and it clears the PWD_EXPIRED flag.  /NOPASSWORD removes it.  An account with a
-   password can log in over SSH to a multiuser system; one without
-   can't.  govax never asks for a password when it starts: whoever
-   runs it may use any account.
+   The password of the account, which govax keeps only as an Argon2id
+   hash.  Case does not matter.  The password is pre-expired unless you
+   also specify /NOPWDEXPIRED, and it clears the PWD_EXPIRED flag.
+   /NOPASSWORD removes it.  An account with a password can log in over
+   SSH to a multiuser system; an account without one cannot.  govax never
+   asks for a password when it starts: whoever runs it can use any
+   account.
 
 /PBYTLM
 
       /PBYTLM=n
 
-   The paged buffered I/O byte limit.  Kept and shown.
+   The paged buffered I/O byte limit.  Kept and displayed.
 
 /PGFLQUOTA
 
       /PGFLQUOTA=n
 
-   The pages of the page file the job may use.
+   The number of pages of the page file that the job can use.
 
 /PRCLM
 
       /PRCLM=n
 
-   The most subprocesses the process may have at once.
+   The largest number of subprocesses that the process can have at once.
 
 /PRIORITY
 
@@ -532,86 +572,91 @@
 
       /PRIVILEGES=(privilege[,...])
 
-   The privileges the account is authorized to hold.  A privilege's name
-   sets it, NO and its name clears it, and ALL and NOALL set or clear
-   every one; the others are left as they are.
+   The privileges that the account is authorized to hold.  The name of a
+   privilege sets it, NO followed by its name clears it, and ALL and
+   NOALL set or clear every privilege.  The other privileges are left
+   unchanged.
 
 /PWDEXPIRED
 
       /[NO]PWDEXPIRED
 
-   Whether the password is pre-expired: good for one login, at which its
-   user must choose a new one, so that only the user knows it.  A
-   password /PASSWORD gives is pre-expired unless /NOPWDEXPIRED goes
-   with it.  /NOPWDEXPIRED alone takes the mark away, and the password
-   counts from when it was set.  A password with no lifetime never
-   expires, pre-expired or not.
+   Specifies whether the password is pre-expired.  A pre-expired password
+   is valid for one login, at which its user must choose a new one, so
+   that only the user knows it.  A password that /PASSWORD specifies is
+   pre-expired unless you also specify /NOPWDEXPIRED.  /NOPWDEXPIRED
+   alone removes the mark, and the lifetime of the password counts from
+   when it was set.  A password with no lifetime never expires, whether
+   or not it is pre-expired.
 
 /PWDLIFETIME
 
       /[NO]PWDLIFETIME=delta-time
 
-   How long a password may be used before its user must choose a new
-   one, a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
-   is forever.  DEFAULT's is 90 days.  The login warns for five days
-   before the password expires.
+   How long a password can be used before its user must choose a new one,
+   as a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
+   specifies no limit.  The value for DEFAULT is 90 days.  The login
+   warns for five days before the password expires.
 
 /PWDMINIMUM
 
       /PWDMINIMUM=n
 
-   The fewest characters a password the user chooses may have, 0 to
-   255 (SET PASSWORD's longest is 32).  DEFAULT's is 6.  AUTHORIZE takes
-   a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
+   The smallest number of characters that a password chosen by the user
+   can have, from 0 to 255 (the longest password that SET PASSWORD
+   accepts is 32 characters).  The value for DEFAULT is 6.  AUTHORIZE
+   accepts a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
 
 /QUEPRIO
 
       /QUEPRIO=n
 
-   The priority of the user's jobs in queues.  Kept and shown.
+   The priority of the jobs of the user in queues.  Kept and displayed.
 
 /SHRFILLM
 
       /SHRFILLM=n
 
-   The most shared files the process may have open.  Kept and shown.
+   The largest number of shared files that the process can have open.
+   Kept and displayed.
 
 /TQELM
 
       /TQELM=n
 
-   The most timer requests the process may have queued.
+   The largest number of timer requests that the process can have queued.
 
 /UIC
 
       /UIC=[group,member]
 
-   The user identification code, both numbers octal: the group 1 to
-   37776, the member 1 to 177776.  Groups up to MAXSYSGROUP (octal 10) are
-   system groups.
+   The user identification code, with both numbers in octal: the group
+   from 1 to 37776, and the member from 1 to 177776.  Groups up to
+   MAXSYSGROUP (octal 10) are system groups.
 
 /WSDEFAULT
 
       /WSDEFAULT=n
 
-   The working set's default size, in pages.
+   The default size of the working set, in pages.
 
 /WSEXTENT
 
       /WSEXTENT=n
 
-   The most pages the working set may grow to.
+   The largest number of pages to which the working set can grow.
 
 /WSQUOTA
 
       /WSQUOTA=n
 
-   The pages of working set the process is guaranteed.
+   The number of pages of working set that the process is guaranteed.
 
 1 CREATE
 
-   CREATE/RIGHTS makes the rights database on VMS.  govax's authorization
-   file always has one, so the command is accepted and does nothing.
+   On VMS, CREATE/RIGHTS creates the rights database.  The govax
+   authorization file always has one, so the command is accepted, but has
+   no effect.
 
    Format
 
@@ -620,7 +665,7 @@
 2 Qualifiers
 /RIGHTS
 
-   The rights database, the only thing CREATE makes.
+   The rights database, the only thing that CREATE creates.
 
 1 DEFAULT
 
@@ -635,178 +680,196 @@
 
       /ACCOUNT=name
 
-   The account name, up to 8 characters, for the accounting records.
-   ADD makes it an identifier for the UIC's group, [g,*], when the group
+   The account name, up to 8 characters, for the accounting records.  ADD
+   makes it an identifier for the group of the UIC, [g,*], when the group
    has none.
 
 /ASTLM
 
       /ASTLM=n
 
-   The most asynchronous system traps the process may have queued
-   (AST limit).
+   The largest number of asynchronous system traps that the process can
+   have queued (AST limit).
 
 /BIOLM
 
       /BIOLM=n
 
-   The most buffered I/O requests the process may have outstanding.
+   The largest number of buffered I/O requests that the process can have
+   outstanding.
 
 /BYTLM
 
       /BYTLM=n
 
-   The bytes the process's buffered I/O may use at once.
+   The number of bytes that the buffered I/O of the process can use at
+   once.
 
 /CLI
 
       /CLI=name
 
-   The command interpreter.  govax has only DCL; another name is kept,
+   The command interpreter.  govax has only DCL.  Another name is kept,
    with a warning, and refused at login.
 
 /CLITABLES
 
       /CLITABLES=name
 
-   The command tables.  Kept and shown; govax has one set.
+   The command tables.  Kept and displayed; govax has one set.
 
 /CPUTIME
 
       /CPUTIME=delta
 
-   The processor time a process may use, as a delta time
-   ([d-]hh:mm:ss.cc), 0 for no limit.  Kept and shown; not enforced.
+   The processor time that a process can use, as a delta time
+   ([d-]hh:mm:ss.cc), or 0 for no limit.  Kept and displayed, but not
+   enforced.
 
 /DEFPRIVILEGES
 
       /DEFPRIVILEGES=(privilege[,...])
 
-   The privileges a process of the account starts with, of those
-   authorized.  A privilege's name sets it, NO and its name clears it, and
-   ALL and NOALL set or clear every one; the others are left as they are.
+   The privileges, of those authorized, with which a process of the
+   account starts.  The name of a privilege sets it, NO followed by its
+   name clears it, and ALL and NOALL set or clear every privilege.  The
+   other privileges are left unchanged.
 
 /DEVICE
 
       /DEVICE=device
 
-   The device of the home directory, SYS$LOGIN_DEVICE at login.
+   The device of the home directory, which becomes SYS$LOGIN_DEVICE at
+   login.
 
 /DIOLM
 
       /DIOLM=n
 
-   The most direct I/O requests the process may have outstanding.
+   The largest number of direct I/O requests that the process can have
+   outstanding.
 
 /DIRECTORY
 
       /DIRECTORY=[directory]
 
-   The home directory: SYS$LOGIN, SYS$SCRATCH, and the default directory
-   at login.
+   The home directory, which becomes SYS$LOGIN, SYS$SCRATCH, and the
+   default directory at login.
 
 /ENQLM
 
       /ENQLM=n
 
-   The most locks the process may hold.
+   The largest number of locks that the process can hold.
 
 /EXPIRATION
 
       /[NO]EXPIRATION=time
 
-   When the account expires, an absolute or combination time
-   ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on its
-   logins and its batch jobs are refused: "Your account has expired;
-   contact your system manager".  /NOEXPIRATION, the default, is never.
+   The time at which the account expires, as an absolute or combination
+   time ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on,
+   its logins and batch jobs are refused: "Your account has expired;
+   contact your system manager".  /NOEXPIRATION, the default, specifies
+   that the account never expires.
 
 /FILLM
 
       /FILLM=n
 
-   The most files the process may have open.
+   The largest number of files that the process can have open.
 
 /FLAGS
 
       /FLAGS=([NO]flag[,...])
 
-   The login flags, each named to set it or with NO to clear it:
-   DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
+   The login flags.  Name a flag to set it, or precede it with NO to
+   clear it: DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
    DISNEWMAIL, DISMAIL, GENPWD, PWD_EXPIRED, PWD2_EXPIRED, AUDIT,
    DISREPORT, DISRECONNECT, AUTOLOGIN, DISFORCE_PWD_CHANGE, CAPTIVE,
-   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, DISUSER refuses the
-   account's login; AUTOLOGIN refuses an SSH login; LOCKPWD keeps the
-   user from changing the password, and ends a login whose password has
-   expired; DISFORCE_PWD_CHANGE warns of an expired password at login
-   instead of asking for a new one, and sets PWD_EXPIRED, which refuses
-   every login until the password is changed; DISPWDHIS lets a password
-   from the history be chosen again.  The rest are kept and shown.
+   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, these flags have an
+   effect:
+
+     o DISUSER refuses the login of the account.
+     o AUTOLOGIN refuses an SSH login.
+     o LOCKPWD prevents the user from changing the password, and ends a
+       login whose password has expired.
+     o DISFORCE_PWD_CHANGE warns of an expired password at login
+       instead of asking for a new one, and sets PWD_EXPIRED, which
+       refuses every login until the password is changed.
+     o DISPWDHIS allows a password from the history to be chosen
+       again.
+
+   The other flags are kept and displayed.
 
 /JTQUOTA
 
       /JTQUOTA=n
 
-   The bytes of the job's logical name table.
+   The number of bytes of the logical name table of the job.
 
 /LGICMD
 
       /LGICMD=filespec
 
-   The account's login command procedure, run at login after
-   SYS$SYLOGIN.  Without one, SYS$LOGIN:LOGIN.COM is run.
+   The login command procedure of the account, which runs at login after
+   SYS$SYLOGIN.  Without one, SYS$LOGIN:LOGIN.COM runs.
 
 /MAXACCTJOBS
 
       /MAXACCTJOBS=n
 
-   The most jobs the account's name may have at once.  Kept and shown.
+   The largest number of jobs that the account name can have at once.
+   Kept and displayed.
 
 /MAXDETACH
 
       /MAXDETACH=n
 
-   The most detached processes the user may have.  Kept and shown.
+   The largest number of detached processes that the user can have.  Kept
+   and displayed.
 
 /MAXJOBS
 
       /MAXJOBS=n
 
-   The most jobs the user may have at once.  Kept and shown.
+   The largest number of jobs that the user can have at once.  Kept and
+   displayed.
 
 /OWNER
 
       /OWNER="name"
 
-   The person the account belongs to, up to 31 characters.
+   The person to whom the account belongs, up to 31 characters.
 
 /PASSWORD
 
       /[NO]PASSWORD=text
 
-   The account's password, which govax keeps only as an Argon2id hash.
-   Case doesn't matter.  It is pre-expired unless /NOPWDEXPIRED goes
-   with it, and it clears the PWD_EXPIRED flag.  /NOPASSWORD removes it.  An account with a
-   password can log in over SSH to a multiuser system; one without
-   can't.  govax never asks for a password when it starts: whoever
-   runs it may use any account.
+   The password of the account, which govax keeps only as an Argon2id
+   hash.  Case does not matter.  The password is pre-expired unless you
+   also specify /NOPWDEXPIRED, and it clears the PWD_EXPIRED flag.
+   /NOPASSWORD removes it.  An account with a password can log in over
+   SSH to a multiuser system; an account without one cannot.  govax never
+   asks for a password when it starts: whoever runs it can use any
+   account.
 
 /PBYTLM
 
       /PBYTLM=n
 
-   The paged buffered I/O byte limit.  Kept and shown.
+   The paged buffered I/O byte limit.  Kept and displayed.
 
 /PGFLQUOTA
 
       /PGFLQUOTA=n
 
-   The pages of the page file the job may use.
+   The number of pages of the page file that the job can use.
 
 /PRCLM
 
       /PRCLM=n
 
-   The most subprocesses the process may have at once.
+   The largest number of subprocesses that the process can have at once.
 
 /PRIORITY
 
@@ -818,86 +881,90 @@
 
       /PRIVILEGES=(privilege[,...])
 
-   The privileges the account is authorized to hold.  A privilege's name
-   sets it, NO and its name clears it, and ALL and NOALL set or clear
-   every one; the others are left as they are.
+   The privileges that the account is authorized to hold.  The name of a
+   privilege sets it, NO followed by its name clears it, and ALL and
+   NOALL set or clear every privilege.  The other privileges are left
+   unchanged.
 
 /PWDEXPIRED
 
       /[NO]PWDEXPIRED
 
-   Whether the password is pre-expired: good for one login, at which its
-   user must choose a new one, so that only the user knows it.  A
-   password /PASSWORD gives is pre-expired unless /NOPWDEXPIRED goes
-   with it.  /NOPWDEXPIRED alone takes the mark away, and the password
-   counts from when it was set.  A password with no lifetime never
-   expires, pre-expired or not.
+   Specifies whether the password is pre-expired.  A pre-expired password
+   is valid for one login, at which its user must choose a new one, so
+   that only the user knows it.  A password that /PASSWORD specifies is
+   pre-expired unless you also specify /NOPWDEXPIRED.  /NOPWDEXPIRED
+   alone removes the mark, and the lifetime of the password counts from
+   when it was set.  A password with no lifetime never expires, whether
+   or not it is pre-expired.
 
 /PWDLIFETIME
 
       /[NO]PWDLIFETIME=delta-time
 
-   How long a password may be used before its user must choose a new
-   one, a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
-   is forever.  DEFAULT's is 90 days.  The login warns for five days
-   before the password expires.
+   How long a password can be used before its user must choose a new one,
+   as a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
+   specifies no limit.  The value for DEFAULT is 90 days.  The login
+   warns for five days before the password expires.
 
 /PWDMINIMUM
 
       /PWDMINIMUM=n
 
-   The fewest characters a password the user chooses may have, 0 to
-   255 (SET PASSWORD's longest is 32).  DEFAULT's is 6.  AUTHORIZE takes
-   a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
+   The smallest number of characters that a password chosen by the user
+   can have, from 0 to 255 (the longest password that SET PASSWORD
+   accepts is 32 characters).  The value for DEFAULT is 6.  AUTHORIZE
+   accepts a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
 
 /QUEPRIO
 
       /QUEPRIO=n
 
-   The priority of the user's jobs in queues.  Kept and shown.
+   The priority of the jobs of the user in queues.  Kept and displayed.
 
 /SHRFILLM
 
       /SHRFILLM=n
 
-   The most shared files the process may have open.  Kept and shown.
+   The largest number of shared files that the process can have open.
+   Kept and displayed.
 
 /TQELM
 
       /TQELM=n
 
-   The most timer requests the process may have queued.
+   The largest number of timer requests that the process can have queued.
 
 /UIC
 
       /UIC=[group,member]
 
-   The user identification code, both numbers octal: the group 1 to
-   37776, the member 1 to 177776.  Groups up to MAXSYSGROUP (octal 10) are
-   system groups.
+   The user identification code, with both numbers in octal: the group
+   from 1 to 37776, and the member from 1 to 177776.  Groups up to
+   MAXSYSGROUP (octal 10) are system groups.
 
 /WSDEFAULT
 
       /WSDEFAULT=n
 
-   The working set's default size, in pages.
+   The default size of the working set, in pages.
 
 /WSEXTENT
 
       /WSEXTENT=n
 
-   The most pages the working set may grow to.
+   The largest number of pages to which the working set can grow.
 
 /WSQUOTA
 
       /WSQUOTA=n
 
-   The pages of working set the process is guaranteed.
+   The number of pages of working set that the process is guaranteed.
 
 1 EXIT
 
-   Ends an AUTHORIZE session, saying whether the accounts and the rights
-   database changed.  Ctrl/Z does the same.
+   Ends an AUTHORIZE session, and reports whether the accounts and the
+   rights database changed.  Ctrl/Z does the same.
 
    Format
 
@@ -905,8 +972,9 @@
 
 1 GRANT
 
-   GRANT/IDENTIFIER lets an account's UIC hold a rights identifier.  Every
-   account with the UIC holds it, and has it among its rights at login.
+   GRANT/IDENTIFIER allows the UIC of an account to hold a rights
+   identifier.  Every account with the UIC holds it, and has it among its
+   rights at login.
 
    Format
 
@@ -920,22 +988,23 @@
 
  username
 
-   The account, by its UIC identifier's name.
+   The account, by the name of its UIC identifier.
 
 2 Qualifiers
 /IDENTIFIER
 
-   Required: GRANT has only this form.
+   Required, because GRANT has only this form.
 
 /ATTRIBUTES
 
       /ATTRIBUTES=(attribute[,...])
 
-   The holder's attributes, only those the identifier has.
+   The attributes of the holder, limited to those that the identifier
+   has.
 
 1 HELP
 
-   Shows AUTHORIZE's help, from SYS$HELP:UAFHELP.HLB.
+   Displays the help for AUTHORIZE, from SYS$HELP:UAFHELP.HLB.
 
    Format
 
@@ -943,15 +1012,15 @@
 
 2 Description
 
-   With no topic it lists the commands and asks for one.  At each
-   prompt, a topic shows it, ? shows the list again, and Return goes up a
-   level, back to the UAF> prompt at the top.
+   With no topic, HELP lists the commands and asks for one.  At each
+   prompt, a topic displays that topic, ? displays the list again, and
+   Return goes up a level, back to the UAF> prompt at the top.
 
 1 LIST
 
-   Writes SHOW's report of accounts into SYSUAF.LIS in the default
-   directory: every account, a line each, by default.  LIST/IDENTIFIER and
-   LIST/RIGHTS write RIGHTSLIST.LIS.
+   Writes the report of accounts that SHOW produces into SYSUAF.LIS in
+   the default directory.  By default, the report lists every account,
+   one line each.  LIST/IDENTIFIER and LIST/RIGHTS write RIGHTSLIST.LIS.
 
    Format
 
@@ -961,40 +1030,44 @@
 
  username
 
-   The accounts to list; % and * match several.  Every one when left out.
+   The accounts to list; % and * match several.  If you omit it, every
+   account is listed.
 
 2 Qualifiers
 /BRIEF
 
-   A line for each account, the default.
+   Lists one line for each account (the default).
 
 /FULL
 
-   Each account's whole record, with the identifiers it holds.
+   Lists the whole record of each account, with the identifiers that it
+   holds.
 
 /IDENTIFIER
 
       LIST/IDENTIFIER name
 
-   The identifier, with its holders, into RIGHTSLIST.LIS.  A name is
-   required (%UAF-I-NOIDNAME without one).
+   Writes the identifier, with its holders, into RIGHTSLIST.LIS.  A name
+   is required (%UAF-I-NOIDNAME without one).
 
 /VALUE
 
       /VALUE=IDENTIFIER=n or /VALUE=UIC=[g,m]
 
-   With /IDENTIFIER: the identifier to list, by its value.
+   With /IDENTIFIER, specifies the identifier to list by its value.
 
 /RIGHTS
 
       LIST/RIGHTS username
 
-   The identifiers the account's UIC holds, into RIGHTSLIST.LIS.
+   Writes the identifiers that the UIC of the account holds into
+   RIGHTSLIST.LIS.
 
 1 MODIFY
 
-   Changes accounts: the fields the qualifiers give, the rest left alone.
-   MODIFY/IDENTIFIER changes a rights identifier instead.
+   Changes accounts.  The fields that the qualifiers specify are changed,
+   and the others are left unchanged.  MODIFY/IDENTIFIER changes a rights
+   identifier instead.
 
    Format
 
@@ -1004,189 +1077,208 @@
 
  username
 
-   The accounts to change; % and * match several, each changed.
+   The accounts to change; % and * match several, and each one is
+   changed.
 
 2 Description
 
-   A changed /UIC changes the account's UIC identifier too.
+   A changed /UIC also changes the UIC identifier of the account.
 
 2 Qualifiers
 /ACCOUNT
 
       /ACCOUNT=name
 
-   The account name, up to 8 characters, for the accounting records.
-   ADD makes it an identifier for the UIC's group, [g,*], when the group
+   The account name, up to 8 characters, for the accounting records.  ADD
+   makes it an identifier for the group of the UIC, [g,*], when the group
    has none.
 
 /ASTLM
 
       /ASTLM=n
 
-   The most asynchronous system traps the process may have queued
-   (AST limit).
+   The largest number of asynchronous system traps that the process can
+   have queued (AST limit).
 
 /BIOLM
 
       /BIOLM=n
 
-   The most buffered I/O requests the process may have outstanding.
+   The largest number of buffered I/O requests that the process can have
+   outstanding.
 
 /BYTLM
 
       /BYTLM=n
 
-   The bytes the process's buffered I/O may use at once.
+   The number of bytes that the buffered I/O of the process can use at
+   once.
 
 /CLI
 
       /CLI=name
 
-   The command interpreter.  govax has only DCL; another name is kept,
+   The command interpreter.  govax has only DCL.  Another name is kept,
    with a warning, and refused at login.
 
 /CLITABLES
 
       /CLITABLES=name
 
-   The command tables.  Kept and shown; govax has one set.
+   The command tables.  Kept and displayed; govax has one set.
 
 /CPUTIME
 
       /CPUTIME=delta
 
-   The processor time a process may use, as a delta time
-   ([d-]hh:mm:ss.cc), 0 for no limit.  Kept and shown; not enforced.
+   The processor time that a process can use, as a delta time
+   ([d-]hh:mm:ss.cc), or 0 for no limit.  Kept and displayed, but not
+   enforced.
 
 /DEFPRIVILEGES
 
       /DEFPRIVILEGES=(privilege[,...])
 
-   The privileges a process of the account starts with, of those
-   authorized.  A privilege's name sets it, NO and its name clears it, and
-   ALL and NOALL set or clear every one; the others are left as they are.
+   The privileges, of those authorized, with which a process of the
+   account starts.  The name of a privilege sets it, NO followed by its
+   name clears it, and ALL and NOALL set or clear every privilege.  The
+   other privileges are left unchanged.
 
 /DEVICE
 
       /DEVICE=device
 
-   The device of the home directory, SYS$LOGIN_DEVICE at login.
+   The device of the home directory, which becomes SYS$LOGIN_DEVICE at
+   login.
 
 /DIOLM
 
       /DIOLM=n
 
-   The most direct I/O requests the process may have outstanding.
+   The largest number of direct I/O requests that the process can have
+   outstanding.
 
 /DIRECTORY
 
       /DIRECTORY=[directory]
 
-   The home directory: SYS$LOGIN, SYS$SCRATCH, and the default directory
-   at login.
+   The home directory, which becomes SYS$LOGIN, SYS$SCRATCH, and the
+   default directory at login.
 
 /ENQLM
 
       /ENQLM=n
 
-   The most locks the process may hold.
+   The largest number of locks that the process can hold.
 
 /EXPIRATION
 
       /[NO]EXPIRATION=time
 
-   When the account expires, an absolute or combination time
-   ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on its
-   logins and its batch jobs are refused: "Your account has expired;
-   contact your system manager".  /NOEXPIRATION, the default, is never.
+   The time at which the account expires, as an absolute or combination
+   time ("31-DEC-2030", "\"31-DEC-2030 17:00\"", "+90-").  From then on,
+   its logins and batch jobs are refused: "Your account has expired;
+   contact your system manager".  /NOEXPIRATION, the default, specifies
+   that the account never expires.
 
 /FILLM
 
       /FILLM=n
 
-   The most files the process may have open.
+   The largest number of files that the process can have open.
 
 /FLAGS
 
       /FLAGS=([NO]flag[,...])
 
-   The login flags, each named to set it or with NO to clear it:
-   DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
+   The login flags.  Name a flag to set it, or precede it with NO to
+   clear it: DISCTLY, DEFCLI, LOCKPWD, RESTRICTED, DISUSER, DISWELCOME,
    DISNEWMAIL, DISMAIL, GENPWD, PWD_EXPIRED, PWD2_EXPIRED, AUDIT,
    DISREPORT, DISRECONNECT, AUTOLOGIN, DISFORCE_PWD_CHANGE, CAPTIVE,
-   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, DISUSER refuses the
-   account's login; AUTOLOGIN refuses an SSH login; LOCKPWD keeps the
-   user from changing the password, and ends a login whose password has
-   expired; DISFORCE_PWD_CHANGE warns of an expired password at login
-   instead of asking for a new one, and sets PWD_EXPIRED, which refuses
-   every login until the password is changed; DISPWDHIS lets a password
-   from the history be chosen again.  The rest are kept and shown.
+   DISIMAGE, DISPWDDIC, and DISPWDHIS.  In govax, these flags have an
+   effect:
+
+     o DISUSER refuses the login of the account.
+     o AUTOLOGIN refuses an SSH login.
+     o LOCKPWD prevents the user from changing the password, and ends a
+       login whose password has expired.
+     o DISFORCE_PWD_CHANGE warns of an expired password at login
+       instead of asking for a new one, and sets PWD_EXPIRED, which
+       refuses every login until the password is changed.
+     o DISPWDHIS allows a password from the history to be chosen
+       again.
+
+   The other flags are kept and displayed.
 
 /JTQUOTA
 
       /JTQUOTA=n
 
-   The bytes of the job's logical name table.
+   The number of bytes of the logical name table of the job.
 
 /LGICMD
 
       /LGICMD=filespec
 
-   The account's login command procedure, run at login after
-   SYS$SYLOGIN.  Without one, SYS$LOGIN:LOGIN.COM is run.
+   The login command procedure of the account, which runs at login after
+   SYS$SYLOGIN.  Without one, SYS$LOGIN:LOGIN.COM runs.
 
 /MAXACCTJOBS
 
       /MAXACCTJOBS=n
 
-   The most jobs the account's name may have at once.  Kept and shown.
+   The largest number of jobs that the account name can have at once.
+   Kept and displayed.
 
 /MAXDETACH
 
       /MAXDETACH=n
 
-   The most detached processes the user may have.  Kept and shown.
+   The largest number of detached processes that the user can have.  Kept
+   and displayed.
 
 /MAXJOBS
 
       /MAXJOBS=n
 
-   The most jobs the user may have at once.  Kept and shown.
+   The largest number of jobs that the user can have at once.  Kept and
+   displayed.
 
 /OWNER
 
       /OWNER="name"
 
-   The person the account belongs to, up to 31 characters.
+   The person to whom the account belongs, up to 31 characters.
 
 /PASSWORD
 
       /[NO]PASSWORD=text
 
-   The account's password, which govax keeps only as an Argon2id hash.
-   Case doesn't matter.  It is pre-expired unless /NOPWDEXPIRED goes
-   with it, and it clears the PWD_EXPIRED flag.  /NOPASSWORD removes it.  An account with a
-   password can log in over SSH to a multiuser system; one without
-   can't.  govax never asks for a password when it starts: whoever
-   runs it may use any account.
+   The password of the account, which govax keeps only as an Argon2id
+   hash.  Case does not matter.  The password is pre-expired unless you
+   also specify /NOPWDEXPIRED, and it clears the PWD_EXPIRED flag.
+   /NOPASSWORD removes it.  An account with a password can log in over
+   SSH to a multiuser system; an account without one cannot.  govax never
+   asks for a password when it starts: whoever runs it can use any
+   account.
 
 /PBYTLM
 
       /PBYTLM=n
 
-   The paged buffered I/O byte limit.  Kept and shown.
+   The paged buffered I/O byte limit.  Kept and displayed.
 
 /PGFLQUOTA
 
       /PGFLQUOTA=n
 
-   The pages of the page file the job may use.
+   The number of pages of the page file that the job can use.
 
 /PRCLM
 
       /PRCLM=n
 
-   The most subprocesses the process may have at once.
+   The largest number of subprocesses that the process can have at once.
 
 /PRIORITY
 
@@ -1198,111 +1290,116 @@
 
       /PRIVILEGES=(privilege[,...])
 
-   The privileges the account is authorized to hold.  A privilege's name
-   sets it, NO and its name clears it, and ALL and NOALL set or clear
-   every one; the others are left as they are.
+   The privileges that the account is authorized to hold.  The name of a
+   privilege sets it, NO followed by its name clears it, and ALL and
+   NOALL set or clear every privilege.  The other privileges are left
+   unchanged.
 
 /PWDEXPIRED
 
       /[NO]PWDEXPIRED
 
-   Whether the password is pre-expired: good for one login, at which its
-   user must choose a new one, so that only the user knows it.  A
-   password /PASSWORD gives is pre-expired unless /NOPWDEXPIRED goes
-   with it.  /NOPWDEXPIRED alone takes the mark away, and the password
-   counts from when it was set.  A password with no lifetime never
-   expires, pre-expired or not.
+   Specifies whether the password is pre-expired.  A pre-expired password
+   is valid for one login, at which its user must choose a new one, so
+   that only the user knows it.  A password that /PASSWORD specifies is
+   pre-expired unless you also specify /NOPWDEXPIRED.  /NOPWDEXPIRED
+   alone removes the mark, and the lifetime of the password counts from
+   when it was set.  A password with no lifetime never expires, whether
+   or not it is pre-expired.
 
 /PWDLIFETIME
 
       /[NO]PWDLIFETIME=delta-time
 
-   How long a password may be used before its user must choose a new
-   one, a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
-   is forever.  DEFAULT's is 90 days.  The login warns for five days
-   before the password expires.
+   How long a password can be used before its user must choose a new one,
+   as a delta time ("90-", "\"4-12:00\"").  NONE, 0, or /NOPWDLIFETIME
+   specifies no limit.  The value for DEFAULT is 90 days.  The login
+   warns for five days before the password expires.
 
 /PWDMINIMUM
 
       /PWDMINIMUM=n
 
-   The fewest characters a password the user chooses may have, 0 to
-   255 (SET PASSWORD's longest is 32).  DEFAULT's is 6.  AUTHORIZE takes
-   a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
+   The smallest number of characters that a password chosen by the user
+   can have, from 0 to 255 (the longest password that SET PASSWORD
+   accepts is 32 characters).  The value for DEFAULT is 6.  AUTHORIZE
+   accepts a shorter /PASSWORD, with %UAF-I-PWDLESSMIN.
 
 /QUEPRIO
 
       /QUEPRIO=n
 
-   The priority of the user's jobs in queues.  Kept and shown.
+   The priority of the jobs of the user in queues.  Kept and displayed.
 
 /SHRFILLM
 
       /SHRFILLM=n
 
-   The most shared files the process may have open.  Kept and shown.
+   The largest number of shared files that the process can have open.
+   Kept and displayed.
 
 /TQELM
 
       /TQELM=n
 
-   The most timer requests the process may have queued.
+   The largest number of timer requests that the process can have queued.
 
 /UIC
 
       /UIC=[group,member]
 
-   The user identification code, both numbers octal: the group 1 to
-   37776, the member 1 to 177776.  Groups up to MAXSYSGROUP (octal 10) are
-   system groups.
+   The user identification code, with both numbers in octal: the group
+   from 1 to 37776, and the member from 1 to 177776.  Groups up to
+   MAXSYSGROUP (octal 10) are system groups.
 
 /WSDEFAULT
 
       /WSDEFAULT=n
 
-   The working set's default size, in pages.
+   The default size of the working set, in pages.
 
 /WSEXTENT
 
       /WSEXTENT=n
 
-   The most pages the working set may grow to.
+   The largest number of pages to which the working set can grow.
 
 /WSQUOTA
 
       /WSQUOTA=n
 
-   The pages of working set the process is guaranteed.
+   The number of pages of working set that the process is guaranteed.
 
 /IDENTIFIER
 
       MODIFY/IDENTIFIER name [/VALUE=...] [/ATTRIBUTES=(...)] [/NAME=new-name]
 
    Changes a rights identifier: its value, its attributes, or its name.
-   A UIC identifier's new value takes its holders along.
+   The holders of a UIC identifier move with its new value.
 
 /ATTRIBUTES
 
       /ATTRIBUTES=([NO]attribute[,...])
 
-   With /IDENTIFIER: the attributes to set, or with NO to clear.
+   With /IDENTIFIER, specifies the attributes to set, or, with NO, the
+   attributes to clear.
 
 /NAME
 
       /NAME=new-name
 
-   With /IDENTIFIER: the identifier's new name.
+   With /IDENTIFIER, specifies the new name of the identifier.
 
 /VALUE
 
       /VALUE=IDENTIFIER=n or /VALUE=UIC=[g,m]
 
-   With /IDENTIFIER: the identifier's new value.
+   With /IDENTIFIER, specifies the new value of the identifier.
 
 1 REMOVE
 
    Removes an account, and the identifier for its UIC.  REMOVE/IDENTIFIER
-   removes a rights identifier and who holds it.
+   removes a rights identifier and all its holders.
 
    Format
 
@@ -1319,12 +1416,12 @@
 
       REMOVE/IDENTIFIER name
 
-   Removes the identifier, and every UIC's holding of it.
+   Removes the identifier, and its holding by every UIC.
 
 1 RENAME
 
-   Changes an account's username, and its UIC identifier's name with it.
-   RENAME/IDENTIFIER renames a rights identifier.
+   Changes the username of an account, and the name of its UIC identifier
+   with it.  RENAME/IDENTIFIER renames a rights identifier.
 
    Format
 
@@ -1342,8 +1439,8 @@
 
 2 Description
 
-   The account keeps its fields but its password, which must be given
-   again (%UAF-W-DEFPWD).
+   The account keeps all its fields except its password, which must be
+   specified again (%UAF-W-DEFPWD).
 
 2 Qualifiers
 /IDENTIFIER
@@ -1354,7 +1451,8 @@
 
 1 REVOKE
 
-   REVOKE/IDENTIFIER takes a rights identifier away from an account's UIC.
+   REVOKE/IDENTIFIER removes a rights identifier from the UIC of an
+   account.
 
    Format
 
@@ -1368,17 +1466,17 @@
 
  username
 
-   The account, by its UIC identifier's name.
+   The account, by the name of its UIC identifier.
 
 2 Qualifiers
 /IDENTIFIER
 
-   Required: REVOKE has only this form.
+   Required, because REVOKE has only this form.
 
 1 SHOW
 
-   Shows accounts: each whole record by default.  SHOW/IDENTIFIER and
-   SHOW/RIGHTS show the rights database.
+   Displays accounts, with the whole record of each by default.
+   SHOW/IDENTIFIER and SHOW/RIGHTS display the rights database.
 
    Format
 
@@ -1388,36 +1486,36 @@
 
  username
 
-   The accounts to show; % and * match several, in username order.
+   The accounts to display; % and * match several, in username order.
 
 2 Qualifiers
 /BRIEF
 
-   A line for each account: owner, username, UIC, account, privileges,
-   priority, and home directory.
+   Displays one line for each account: owner, username, UIC, account,
+   privileges, priority, and home directory.
 
 /FULL
 
-   The whole record, and the identifiers the account holds.
+   Displays the whole record, and the identifiers that the account holds.
 
 /IDENTIFIER
 
       SHOW/IDENTIFIER name [/FULL] [/VALUE=...]
 
-   An identifier (* for every one), its value and attributes; /FULL
-   adds its holders, and /VALUE finds it by value.
+   Displays an identifier (* for every one), with its value and
+   attributes.  /FULL adds its holders, and /VALUE finds it by value.
 
 /VALUE
 
       /VALUE=IDENTIFIER=n or /VALUE=UIC=[g,m]
 
-   With /IDENTIFIER: the identifier to show, by its value.
+   With /IDENTIFIER, specifies the identifier to display by its value.
 
 /RIGHTS
 
       SHOW/RIGHTS username
 
-   The identifiers the account's UIC holds.
+   Displays the identifiers that the UIC of the account holds.
 
 2 Examples
 

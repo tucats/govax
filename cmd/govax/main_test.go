@@ -52,7 +52,7 @@ func TestRun_helpMountAndDismountFromEmbeddedFile(t *testing.T) {
 		t.Errorf("output = %q, want real MOUNT/DISMOUNT help text", out)
 	}
 
-	if !strings.Contains(out, "Mounts a container, a host file holding an ODS-2 volume") {
+	if !strings.Contains(out, "Mounts a container, which is a host file that holds an ODS-2 volume") {
 		t.Errorf("output = %q, want HELP MOUNT's own body text", out)
 	}
 

@@ -1,7 +1,7 @@
 1 CALL
 
    Runs a subroutine of the same command procedure at a new command
-   level, as @ runs a procedure in a file.
+   level, in the same way that @ runs a procedure in a file.
 
    Format
 
@@ -11,40 +11,41 @@
 
  label
 
-   The label of the subroutine's SUBROUTINE command.
+   The label of the SUBROUTINE command that begins the subroutine.
 
  p1 ... p8
 
-   Up to eight parameters, the subroutine's local symbols P1 to P8, as
-   @'s are.
+   Up to eight parameters, which the subroutine receives as the local
+   symbols P1 to P8, the same as the parameters of @.
 
 2 Description
 
-   A subroutine is the commands from a label's SUBROUTINE to its
-   ENDSUBROUTINE:
+   A subroutine consists of the commands from a labeled SUBROUTINE
+   command to its ENDSUBROUTINE command:
 
        $ label: SUBROUTINE
        $     command ...
        $ ENDSUBROUTINE
 
-   It has parameters, local symbols, and labels of its own.  It ends at
-   its ENDSUBROUTINE or at an EXIT, and CALL's status is the
-   subroutine's, as @'s is the procedure's.  A procedure run line by
-   line passes over its subroutines: they run only when called.  A
+   A subroutine has its own parameters, local symbols, and labels.  It
+   ends at its ENDSUBROUTINE command or at an EXIT command.  The status
+   of CALL is the status of the subroutine, in the same way that the
+   status of @ is the status of the procedure.  A procedure that runs
+   line by line skips its subroutines; they run only when called.  A
    subroutine inside another subroutine, or inside an IF block, can be
-   called only from within it.
+   called only from within that block.
 
-   A label that isn't found is DCL-W-USCALL.  A label not on a
-   SUBROUTINE line runs from there at a new level, and CALL then fails
-   with DCL-E-INVCALL.
+   If the label is not found, CALL reports DCL-W-USCALL.  If the label
+   is not on a SUBROUTINE line, the commands run from the label at a new
+   level, and CALL then fails with DCL-E-INVCALL.
 
 2 Qualifiers
 /OUTPUT
 
       /OUTPUT=filespec
 
-   Sends the subroutine's output to the file rather than the terminal,
-   as @'s /OUTPUT does.
+   Sends the output of the subroutine to the file instead of the
+   terminal, as the /OUTPUT qualifier of @ does.
 
 2 Examples
 

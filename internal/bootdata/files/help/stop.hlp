@@ -1,7 +1,7 @@
 1 STOP
 
-   Ends every command procedure, or deletes a process; with /QUEUE,
-   stops a batch queue or the queue manager.
+   Ends every command procedure, or deletes a process.  With /QUEUE,
+   STOP stops a batch queue or the queue manager.
 
    Format
 
@@ -11,55 +11,59 @@
 
  process-name
 
-   The process to delete, as SHOW SYSTEM lists it (quote a name with
-   blanks or lowercase).  Without one, and without /IDENTIFICATION,
-   STOP ends command procedures instead.
+   The process to delete, as SHOW SYSTEM lists it.  Enclose a name that
+   contains blanks or lowercase letters in quotes.  If you omit the
+   name, and do not specify /IDENTIFICATION, STOP ends command
+   procedures instead.
 
 2 Description
 
    In a command procedure, or after Ctrl/Y has interrupted one, STOP
-   with no process ends every command procedure, returning to the
-   terminal (command level 0); $STATUS is left as it was.  ON ERROR THEN
-   STOP in a nested procedure therefore doesn't return to the procedure
-   that ran it.  At the terminal, STOP with no process ends an image
-   Ctrl/C or Ctrl/Y left stopped.
+   with no process ends every command procedure, and returns to the
+   terminal (command level 0).  $STATUS is left unchanged.  ON ERROR
+   THEN STOP in a nested procedure therefore does not return to the
+   procedure that ran it.  At the terminal, STOP with no process ends an
+   image that Ctrl/C or Ctrl/Y left stopped.
 
-   With a process, STOP deletes it, and the subprocesses it created
-   before it.  A process named by its name must be in your own UIC
-   group.  A process with another UIC needs the GROUP privilege if it
-   is in your group, and the WORLD privilege if it isn't
-   (%SYSTEM-F-NOPRIV).  Its files are closed, its termination mailbox
-   (if it had one) is sent the termination message, with the final status
-   %SYSTEM-F-ABORT, and a process suspended is resumed first so that it
-   can end.  Process 1, the console's own process, can't be stopped;
-   EXIT ends the session.  INITIALIZE/VAX, INITIALIZE/MEMORY, and
-   leaving govax delete every process but process 1 in the same way.
+   With a process, STOP deletes the process, and before it, the
+   subprocesses that it created.  A process that you identify by name
+   must be in your own UIC group.  For a process with another UIC, you
+   need the GROUP privilege if it is in your group, and the WORLD
+   privilege if it is not (%SYSTEM-F-NOPRIV).  The files of the process
+   are closed.  If it has a termination mailbox, the mailbox receives
+   the termination message, with the final status %SYSTEM-F-ABORT.  A
+   suspended process is resumed first so that it can end.  Process 1,
+   the process of the console, can't be stopped; EXIT ends the session.
+   INITIALIZE/VAX, INITIALIZE/MEMORY, and leaving govax delete every
+   process except process 1 in the same way.
 
 2 Qualifiers
 /EXIT
 
       /[NO]EXIT[=mode]
 
-   The exit handlers to run before the process is deleted: those of the
-   mode and the more privileged modes (KERNEL_MODE, EXECUTIVE_MODE, the
-   default, SUPERVISOR_MODE, USER_MODE).  /EXIT=USER_MODE makes the
-   image exit, as /IMAGE does, and deletes the process when it has.
-   govax's images have exit handlers only in user mode, so the other
-   modes and /NOEXIT delete the process at once.
+   Specifies the exit handlers to run before the process is deleted:
+   the handlers of the mode and of the more privileged modes
+   (KERNEL_MODE, EXECUTIVE_MODE, the default, SUPERVISOR_MODE, and
+   USER_MODE).  /EXIT=USER_MODE causes the image to exit, as /IMAGE
+   does, and deletes the process when the image has exited.  govax
+   images have exit handlers only in user mode, so the other modes and
+   /NOEXIT delete the process immediately.
 
 /IDENTIFICATION
 
       /IDENTIFICATION=pid
 
-   Names the process by its process ID, in hexadecimal, as SHOW SYSTEM
-   lists it.
+   Identifies the process by its process ID, in hexadecimal, as SHOW
+   SYSTEM lists it.
 
 /IMAGE
 
-   Ends the process's image, not the process: the image exits as $FORCEX
-   makes it, its exit handlers called, with the status
-   %SYSTEM-F-FORCEDEXIT, and a subprocess's DCL goes on with its next
-   command.  Without a process, STOP/IMAGE is STOP.
+   Ends the image of the process, not the process itself.  The image
+   exits as $FORCEX causes it to, with its exit handlers called and the
+   status %SYSTEM-F-FORCEDEXIT, and the DCL of a subprocess continues
+   with its next command.  Without a process, STOP/IMAGE is the same as
+   STOP.
 
 2 Examples
 
@@ -78,26 +82,34 @@
 
 2 /QUEUE
 
-   Stops a batch queue.  Without a qualifier the queue pauses, its
-   executing jobs suspended until START/QUEUE; with /NEXT it starts no
-   more jobs, and stops when those executing end; with /RESET it stops at
-   once, its executing jobs ended with %JBC-F-QUERESET.  A stopped queue
-   is left as it is.  It needs manage access to the queue
-   (%JBC-E-NOPRIV).
+   Stops a batch queue, in one of the following ways:
 
-   With /ENTRY=n it ends the job n, executing in the queue, instead: its
-   process is stopped, and the job ends with %JBC-F-JOBABORT, kept if its
-   /RETAIN (or the queue's) says.  A job that isn't executing is
-   %JBC-E-JOBNOTEXEC.  It needs delete access to the job (your own
-   through the queue's owner field) or manage access to the queue.
+     o Without a qualifier, the queue pauses, and its executing jobs are
+       suspended until START/QUEUE.
+     o With /NEXT, the queue starts no more jobs, and stops when the
+       executing jobs end.
+     o With /RESET, the queue stops immediately, and its executing jobs
+       end with %JBC-F-QUERESET.
 
-   With /REQUEUE and /ENTRY=n it stops the executing job n and puts it
-   back in a queue, its own or the one /REQUEUE names, held there with
-   /HOLD.  Its next run is a restart, whether or not it was submitted
-   /RESTART: $RESTART is "TRUE" in it, BATCH$RESTART its last SET
-   RESTART_VALUE, and it begins with the file it was stopped in.  Until
-   its process has gone SHOW QUEUE shows it Aborting.  Its checks are
-   /ENTRY's.
+   A queue that is already stopped is left as it is.  STOP/QUEUE
+   requires manage access to the queue (%JBC-E-NOPRIV).
+
+   With /ENTRY=n, STOP/QUEUE instead ends job n, which is executing in
+   the queue.  The process of the job is stopped, and the job ends with
+   %JBC-F-JOBABORT.  The job is kept if its /RETAIN setting (or the
+   setting of the queue) requires it.  A job that is not executing
+   causes %JBC-E-JOBNOTEXEC.  /ENTRY requires delete access to the job
+   (to your own jobs, through the owner field of the queue) or manage
+   access to the queue.
+
+   With /REQUEUE and /ENTRY=n, STOP/QUEUE stops the executing job n and
+   places it back in a queue: its own queue, or the queue that /REQUEUE
+   names.  With /HOLD, the job is held there.  The next run of the job
+   is a restart, whether or not it was submitted with /RESTART.
+   $RESTART is "TRUE" in the job, BATCH$RESTART holds its last SET
+   RESTART_VALUE, and it begins with the file that it was stopped in.
+   Until its process is gone, SHOW QUEUE shows the job as Aborting.
+   /REQUEUE requires the same access as /ENTRY.
 
    Format
 
@@ -116,13 +128,13 @@
 
    /ENTRY=n
 
-   Ends the executing job n (%JBC-F-JOBABORT), leaving the queue as it
-   is.
+   Ends the executing job n (%JBC-F-JOBABORT), and leaves the queue as
+   it is.
 
 /HOLD
 
-   With /REQUEUE: holds the job in the queue it goes back to, until SET
-   ENTRY/RELEASE.
+   With /REQUEUE, holds the job in the queue that it returns to, until
+   SET ENTRY/RELEASE.
 
 /NEXT
 
@@ -136,13 +148,13 @@
 
    /REQUEUE[=queue-name]
 
-   With /ENTRY=n: stops the executing job n and requeues it, to its own
-   queue or the one named, for a restart.  It goes with neither /NEXT nor
-   /RESET.
+   With /ENTRY=n, stops the executing job n and requeues it for a
+   restart, to its own queue or to the queue named.  You can't specify
+   it with /NEXT or /RESET.
 
 /RESET
 
-   Stops the queue at once, ending its executing jobs.
+   Stops the queue immediately, and ends its executing jobs.
 
 3 Examples
 
@@ -162,7 +174,8 @@
 3 /MANAGER
 
    Stops the queue manager, so that no session runs it until
-   START/QUEUE/MANAGER.  It needs the OPER and SYSNAM privileges.
+   START/QUEUE/MANAGER.  STOP/QUEUE/MANAGER requires the OPER and
+   SYSNAM privileges.
 
    Format
 
@@ -171,8 +184,8 @@
 4 Qualifiers
 /CLUSTER
 
-   VMS's: stops the manager on every node.  govax has one node, and
-   accepts it.
+   On VMS, stops the manager on every node.  govax has one node, and
+   accepts the qualifier.
 
 /MANAGER
 

@@ -2,9 +2,10 @@
 
    Links object modules (.OBJ files, such as MACRO writes) into a VAX/VMS
    executable image (.EXE) that RUN can run, or into a shareable image
-   (/SHAREABLE) whose routines and data other images use.  Its images
-   and maps are laid out as VMS's LINK lays them out, so an image made
-   here runs on VMS, and VMS's objects link here.
+   (/SHAREABLE) whose routines and data other images use.  LINK lays out
+   its images and maps in the same way as the VMS LINK command, so an
+   image linked on govax runs on VMS, and objects from VMS link on
+   govax.
 
    Format
 
@@ -14,23 +15,25 @@
 
  filespec[,...]
 
-   Object files (.OBJ), each of which may be followed by a qualifier that
-   makes it another kind of input: /LIBRARY, /INCLUDE, /SELECTIVE_SEARCH,
-   or /OPTIONS (see Qualifiers).  Files follow MACRO's rules for host
-   files and files on mounted volumes (see MACRO Parameter), and a later
-   file's bare name is found beside the one before it.
+   Object files (.OBJ).  Each one can be followed by a qualifier that
+   makes it another kind of input: /LIBRARY, /INCLUDE,
+   /SELECTIVE_SEARCH, or /OPTIONS (see Qualifiers).  Files follow the
+   same rules as MACRO for host files and files on mounted volumes (see
+   MACRO Parameter).  The bare name of a later file is looked for in the
+   same place as the file before it.
 
 2 Description
 
-   Program sections are laid out as VMS LINK lays them out: grouped into
-   image sections by their attributes, from address 200 (hexadecimal) in
-   an executable and 0 in a shareable image, cluster by cluster: the
-   options' clusters, then the default cluster, then a cluster for each
-   shareable image.  Writable pages nothing is stored in become
-   demand-zero.
+   LINK lays out program sections in the same way as VMS LINK.  It
+   groups them into image sections by their attributes, starting at
+   address 200 (hexadecimal) in an executable and at 0 in a shareable
+   image.  It proceeds cluster by cluster: the clusters of the options,
+   then the default cluster, then a cluster for each shareable image.
+   Writable pages in which nothing is stored become demand-zero pages.
 
-   A global symbol the objects don't define is looked up, in order, in
-   the command's libraries, the user libraries (/USERLIBRARY), and then:
+   LINK looks up a global symbol that the objects do not define in the
+   libraries of the command, then in the user libraries (/USERLIBRARY),
+   and then in the following, in order:
 
      IMAGELIB.OLB    Which shareable image defines the routine.  Its
                      offset there comes from the image itself
@@ -45,49 +48,53 @@
                      and more); and the system services (SYS$...), at
                      their addresses in the P1 vector.
 
-   The two libraries and VMS's shareable images are VMS files, which
-   govax doesn't include.  LINK looks for them as
+   The two libraries and the VMS shareable images are VMS files, which
+   govax does not include.  LINK looks for them as
    SYS$LIBRARY:IMAGELIB.OLB, SYS$LIBRARY:STARLET.OLB, and
-   SYS$SHARE:image.EXE on a mounted volume, then in the host directory
-   the vax.library setting names.
-   Without them, govax's own tables, which were captured from those
-   files, give the same image for everything they define.
+   SYS$SHARE:image.EXE on a mounted volume, and then in the host
+   directory that the vax.library setting names.  Without them, the
+   govax tables, which were captured from those files, produce the same
+   image for everything that they define.
 
-   A routine in a shareable image is reached with a general mode operand
-   (CALLS #1,G^LIB$PUT_OUTPUT) or a .ADDRESS of it; the image reaches it
-   through its fixup section, and RUN connects it to the image, or for
-   LIBRTL and the system's other images, to govax's own routines (see
-   RUN Shareable_images).
+   A program reaches a routine in a shareable image with a general mode
+   operand (CALLS #1,G^LIB$PUT_OUTPUT) or a .ADDRESS of the routine.  The
+   image reaches the routine through its fixup section.  RUN connects
+   the routine to the image or, for LIBRTL and the other system images,
+   to the routines that govax provides (see RUN Shareable_images).
 
-   A symbol nothing defines is a warning, as in VMS LINK: it is 0, each
-   reference to it is reported, and the image is still written.  A
-   symbol referred to only weakly (.WEAK) is 0 without a warning.  An
-   image with no transfer address is written with a warning too.
+   As in VMS LINK, a symbol that nothing defines causes a warning.  Its
+   value is 0, each reference to it is reported, and the image is still
+   written.  A symbol that is referenced only weakly (.WEAK) is 0
+   without a warning.  An image with no transfer address is also
+   written with a warning.
 
-   With /TRACEBACK, the objects' traceback records become the image's
-   debug symbol table, after the image's other blocks, as VMS LINK
-   writes it.  The debugger reads it (SHOW CALLS names each routine and
-   line), and an unhandled condition's traceback dump names the
-   routines and lines, on govax as on VMS.  Debugger records (from
-   MACRO/DEBUG) are skipped unless the link is /DEBUG.
+   With /TRACEBACK, the traceback records of the objects become the
+   debug symbol table of the image, after the other blocks of the
+   image, as VMS LINK writes it.  The debugger reads the table (SHOW
+   CALLS names each routine and line), and the traceback dump of an
+   unhandled condition names the routines and lines, on govax as on
+   VMS.  LINK skips debugger records (from MACRO/DEBUG) unless the link
+   is /DEBUG.
 
    From the host shell, "govax link filespec..." runs this command, with
-   --executable file, --shareable, --no-executable, --symbol-table file,
-   --no-traceback, --debug, --no-syslib, --no-userlibrary, --map,
-   --map-file file, --brief, --full, --library file, or --options file.
+   the options --executable file, --shareable, --no-executable,
+   --symbol-table file, --no-traceback, --debug, --no-syslib,
+   --no-userlibrary, --map, --map-file file, --brief, --full, --library
+   file, or --options file.
 
 2 Options_file
 
    An options file (.OPT, named in the command with /OPTIONS) has a line
    for each option or list of input files.  An exclamation point starts
-   a comment, and a hyphen at a line's end continues it.  Its files may
-   have /LIBRARY, /INCLUDE, and /SELECTIVE_SEARCH, and also /SHAREABLE, a
-   shareable image (.EXE) whose symbols the image uses, found as RUN
-   would find it, so a logical name of its name or SYS$SHARE leads to
-   it.  A host path is written in quotes, for its slashes.
-   SYS$INPUT/OPTIONS reads the options from SYS$INPUT: in a command
-   procedure, the data lines after the LINK command.  Options and
-   keywords may be abbreviated.  The options are VAX LINK's:
+   a comment, and a hyphen at the end of a line continues it.  Its files
+   can have /LIBRARY, /INCLUDE, and /SELECTIVE_SEARCH.  They can also
+   have /SHAREABLE, which names a shareable image (.EXE) whose symbols
+   the image uses.  LINK finds a shareable image the same way that RUN
+   finds it, so a logical name with its name, or SYS$SHARE, leads to it.
+   Enclose a host path in quotes, because of its slashes.
+   SYS$INPUT/OPTIONS reads the options from SYS$INPUT, which in a
+   command procedure is the data lines after the LINK command.  Options
+   and keywords can be abbreviated.  The options are those of VAX LINK:
 
      STACK=pages             The user stack's first size (default 20).
                              With paging on it grows past that by
@@ -128,20 +135,19 @@
                              shareable image).
      PROTECT=YES|NO          Marks the image sections of the clusters
                              that follow as protected, as VMS needs for a
-                             shareable image installed /PROTECT (govax
-                             has no INSTALL; RUN ignores it).
+                             shareable image installed /PROTECT.
      IOSEGMENT=pages[,[NO]P0BUFS]
                              The image I/O segment's size.
 
-   UNSUPPORTED= is refused.  Numbers are decimal, or hexadecimal or octal
-   after %X or %O.  A bad option or value is %LINK-F-OPTSYNERR or
-   OPTVALERR, quoting it.
+   LINK refuses UNSUPPORTED=.  Numbers are decimal, or hexadecimal or
+   octal after %X or %O.  A bad option or value causes
+   %LINK-F-OPTSYNERR or OPTVALERR, which quotes it.
 
 2 Shareable_images
 
-   A library of routines linked /SHAREABLE has, in the usual pattern, a
-   transfer vector first, so that its routines keep their addresses from
-   one version of the image to the next:
+   In the usual pattern, a library of routines linked /SHAREABLE begins
+   with a transfer vector, so that its routines keep their addresses
+   from one version of the image to the next:
 
      .TRANSFER   MY_ROUTINE          ; MY_ROUTINE is universal
      .MASK       MY_ROUTINE          ; the routine's entry mask
@@ -153,132 +159,143 @@
      GSMATCH=LEQUAL,1,1000
      UNIVERSAL=MY_DATA
 
-   A program uses it by naming it in an options file (MYSHR/SHAREABLE),
-   and reaches its routines and data with general mode operands
-   (CALLS #0,G^MY_ROUTINE) or a .ADDRESS of them.  The image's GSMATCH=
-   decides which later versions the program accepts: with LEQUAL, any
-   with the same major id and a higher or equal minor id.  A shareable
-   image may itself use others.  LIBRARY/CREATE/SHARE makes a library of
-   shareable images, which LINK searches for the images that define
-   symbols.
+   A program uses the image by naming it in an options file
+   (MYSHR/SHAREABLE), and reaches its routines and data with general
+   mode operands (CALLS #0,G^MY_ROUTINE) or a .ADDRESS of them.  The
+   GSMATCH= option of the image decides which later versions the
+   program accepts.  With LEQUAL, the program accepts any version with
+   the same major ID and a higher or equal minor ID.  A shareable image
+   can itself use other shareable images.  LIBRARY/CREATE/SHARE creates
+   a library of shareable images, which LINK searches for the images
+   that define symbols.
 
 2 Qualifiers
 /BRIEF
 
-   Makes the map brief: only the object modules and the image synopsis.
+   Produces a brief map, with only the object modules and the image
+   synopsis.
 
 /DEBUG
 
       /[NO]DEBUG
 
-   Puts the objects' debugger records (from MACRO/DEBUG) in the debug
-   symbol table too, and marks the image for the debugger, as VMS LINK
-   does.  /DEBUG includes /TRACEBACK, even if /NOTRACEBACK is given.
-   RUN starts such an image under the debugger.  A user-written debugger
-   module (/DEBUG=file) isn't supported.  /NODEBUG is the default.
+   Also places the debugger records of the objects (from MACRO/DEBUG) in
+   the debug symbol table, and marks the image for the debugger, as VMS
+   LINK does.  /DEBUG includes /TRACEBACK, even if you specify
+   /NOTRACEBACK.  RUN starts such an image under the debugger.  A
+   user-written debugger module (/DEBUG=file) is not supported.
+   /NODEBUG is the default.
 
 /EXECUTABLE
 
       /[NO]EXECUTABLE[=filespec]
 
    Writes the image (the default).  Without a file name, the image has
-   the first object's name, with the type EXE in the same case as the
-   object's type, in the default directory (see SPECIFY Output_files).
-   A name that is only a directory gets that name in it.  /NOEXECUTABLE 
-   links and reports any errors, but writes no image.
+   the name of the first object, with the type EXE in the same case as
+   the type of the object, in the default directory (see SPECIFY
+   Output_files).  If the name is only a directory, the image receives
+   that default name in the directory.  /NOEXECUTABLE links and reports
+   any errors, but writes no image.
 
 /FULL
 
-   Makes the map full: it also lists the image sections (each cluster's
-   sections, their types, and a shareable image's global section names,
-   matches, and idents), and the program sections and symbols the
-   libraries and shareable images gave.
+   Produces a full map.  It also lists the image sections (the sections
+   of each cluster, their types, and the global section names, matches,
+   and idents of a shareable image), and the program sections and
+   symbols that the libraries and shareable images supplied.
 
 /HOST
 
-   After a file, makes every file a host path, whatever it looks like.
+   Placed after a file, specifies that every file is a host path,
+   regardless of what it looks like.
 
 /INCLUDE
 
       /INCLUDE=(module[,...])
 
-   After a library, adds those modules of it to the image: of a
-   shareable image library, those images, as an options file's
-   /SHAREABLE does.  With /LIBRARY too, the library is also searched.
+   Placed after a library, adds the specified modules of the library to
+   the image.  For a shareable image library, it adds the specified
+   images, as /SHAREABLE does in an options file.  If you also specify
+   /LIBRARY, the library is also searched.
 
 /LIBRARY
 
-   After a file, makes it an object library (.OLB) searched for symbols
-   the objects don't define, before the system libraries, or a shareable
-   image library (LIBRARY/SHARE, or IMAGELIB).  A shareable image
-   library's images are looked for beside it, then in SYS$LIBRARY, then
-   as RUN finds them.
+   Placed after a file, specifies that it is an object library (.OLB),
+   which LINK searches for symbols that the objects do not define,
+   before the system libraries.  The file can also be a shareable image
+   library (LIBRARY/SHARE, or IMAGELIB).  LINK looks for the images of a
+   shareable image library in the same place as the library, then in
+   SYS$LIBRARY, and then the way that RUN finds them.
 
 /MAP
 
       /[NO]MAP[=filespec]
 
-   Writes a link map, laid out as VMS LINK lays out its default map: the
-   object modules, the program sections and each module's part of them,
-   the global symbols the objects define, and the image synopsis.
-   Without a file name, the map has the first object's name, with the
-   type MAP, in the default directory.  /NOMAP, the default, writes none.
+   Writes a link map, laid out as VMS LINK lays out its default map.
+   The map shows the object modules, the program sections and the part
+   of them that each module contributes, the global symbols that the
+   objects define, and the image synopsis.  Without a file name, the map
+   has the name of the first object, with the type MAP, in the default
+   directory.  /NOMAP, the default, writes no map.
 
 /OPTIONS
 
-   After a file, makes it an options file (.OPT) (see Options_file).
+   Placed after a file, specifies that it is an options file (.OPT)
+   (see Options_file).
 
 /SELECTIVE_SEARCH
 
-   After an object, takes only its definitions of symbols something else
-   refers to.
+   Placed after an object, takes from it only the definitions of
+   symbols that something else references.
 
 /SHAREABLE
 
       /SHAREABLE[=filespec]
 
-   Makes a shareable image: one with no transfer address, linked at
-   address 0 so that RUN can put it anywhere, whose universal symbols
-   (the options' UNIVERSAL= and the objects' .TRANSFER) are in its
-   global symbol table for other links to use.  The image is named as
-   /EXECUTABLE names it (one or the other may name it, not both).  See
-   Shareable_images.
+   Creates a shareable image.  The image has no transfer address, and
+   is linked at address 0 so that RUN can place it anywhere.  Its
+   universal symbols (from the UNIVERSAL= option and the .TRANSFER
+   directives of the objects) are in its global symbol table for other
+   links to use.  The image is named in the same way that /EXECUTABLE
+   names an image.  You can name it with either qualifier, but not with
+   both.  See Shareable_images.
 
 /SYMBOL_TABLE
 
       /SYMBOL_TABLE[=filespec]
 
-   Also writes the image's global symbol table as an object module file
-   (by default the first object's name with the type STB), which another
-   link can take as an object.
+   Also writes the global symbol table of the image as an object module
+   file (by default, with the name of the first object and the type
+   STB), which another link can use as an object.
 
 /SYSLIB
 
       /[NO]SYSLIB
 
-   Searches IMAGELIB.OLB and STARLET.OLB for symbols the objects don't
-   define, as VMS LINK does by default.  /NOSYSLIB uses only govax's own
-   tables.
+   Searches IMAGELIB.OLB and STARLET.OLB for symbols that the objects
+   do not define, as VMS LINK does by default.  /NOSYSLIB uses only the
+   govax tables.
 
 /TRACEBACK
 
       /[NO]TRACEBACK
 
    /TRACEBACK, the default, starts the image through SYS$IMGSTA, as VMS
-   LINK does, and gives it a debug symbol table built from the objects'
-   traceback records.  /NOTRACEBACK starts it at its own transfer
-   address, with no debug symbol table.
+   LINK does, and gives it a debug symbol table built from the
+   traceback records of the objects.  /NOTRACEBACK starts the image at
+   its own transfer address, with no debug symbol table.
 
 /USERLIBRARY
 
       /[NO]USERLIBRARY[=(table[,...])]
 
-   Searches the default user libraries, after the command's own
-   libraries and before the system's: the object or shareable image
-   libraries the logical names LNK$LIBRARY, LNK$LIBRARY_1, ...
-   LNK$LIBRARY_999 name, taken in turn until one isn't defined.  The
-   tables are PROCESS, GROUP, and SYSTEM, searched in that order; ALL,
-   the default, is all three.  /NOUSERLIBRARY (or NONE) searches none.
+   Searches the default user libraries, after the libraries of the
+   command and before the system libraries.  The user libraries are the
+   object or shareable image libraries that the logical names
+   LNK$LIBRARY, LNK$LIBRARY_1, and so on up to LNK$LIBRARY_999 name,
+   taken in turn until one is not defined.  The tables are PROCESS,
+   GROUP, and SYSTEM, searched in that order.  ALL, the default, means
+   all three.  /NOUSERLIBRARY (or NONE) searches no user libraries.
 
 2 Examples
 

@@ -1,6 +1,6 @@
 1 OPEN
 
-   Opens a file for READ and WRITE, and gives it a logical name.
+   Opens a file for READ and WRITE, and assigns it a logical name.
 
    Format
 
@@ -10,49 +10,49 @@
 
  logical-name[:]
 
-   The name READ, WRITE, and CLOSE know the file by, defined in the
-   process table at supervisor mode.  A logical name OPEN already has a
-   file for gets no other: OPEN then does nothing.
+   The name by which READ, WRITE, and CLOSE identify the file.  OPEN
+   defines it in the process table at supervisor mode.  If the logical
+   name already identifies a file that OPEN opened, OPEN does nothing.
 
  filespec
 
    The file, on a mounted volume or on the host, by the usual rules.
-   Its type is .DAT unless one is given.
+   The default file type is .DAT.
 
 2 Description
 
-   The file stays open until CLOSE closes it, even after the command
-   procedure that opened it ends.  A file OPEN makes has variable-length
-   records with two bytes of fixed control (VFC), and print-file
-   carriage control.
+   The file remains open until CLOSE closes it, even after the command
+   procedure that opened it ends.  A file that OPEN creates has
+   variable-length records with two bytes of fixed control (VFC), and
+   print-file carriage control.
 
-   A file that can't be opened is reported as
+   If the file can't be opened, OPEN reports
 
      %DCL-E-OPENIN, error opening DUA0:[WORK]NOSUCH.DAT; as input
      -RMS-E-FNF, file not found
 
-   (OPENOUT for a new file), and $STATUS is RMS's status.  The logical
-   name is the way to the file: TYPE of it types the file from where
-   READ has got to, and once it is deassigned, READ and CLOSE can't
-   reach the file.
+   (OPENOUT for a new file), and $STATUS is the RMS status.  The
+   logical name is the only way to reach the file.  TYPE of the logical
+   name types the file from the point that READ has reached.  Once the
+   name is deassigned, READ and CLOSE can't reach the file.
 
 2 Qualifiers
 /APPEND
 
-   Opens an existing file to write at its end.  It can't be given with
-   /WRITE.
+   Opens an existing file to write at its end.  You can't specify it
+   with /WRITE.
 
 /ERROR
 
       /ERROR=label
 
-   In a command procedure, goes to the label if the file can't be
-   opened, with no message and no ON action.
+   In a command procedure, transfers control to the label if the file
+   can't be opened, with no message and no ON action.
 
 /HOST
 
-   After the filespec, makes it a host file name, whatever it looks
-   like.
+   Placed after the filespec, specifies that the filespec is a host
+   file name, regardless of what it looks like.
 
 /READ
 
@@ -64,14 +64,14 @@
       /SHARE[=keyword]
 
    Lets other users of the file read it (READ), or read and write it
-   (WRITE, the default keyword).  Without /SHARE, others may read a file
-   opened to read, and nothing may open a file opened to write, not
+   (WRITE, the default keyword).  Without /SHARE, others can read a file
+   opened to read, but nothing can open a file opened to write, not
    even TYPE.
 
 /WRITE
 
-   Makes a new file, the next version, to write.  With /READ, opens an
-   existing one to read and write.
+   Creates a new file, the next version, to write.  With /READ, opens
+   an existing file to read and write.
 
 2 Examples
 

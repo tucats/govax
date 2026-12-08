@@ -1,9 +1,10 @@
 1 SYNCHRONIZE
 
-   Waits for a batch job to end.  The job's final status becomes
-   $STATUS (with its message shown, if it isn't a success), so a
+   Waits for a batch job to end.  The final status of the job becomes
+   $STATUS (and its message is displayed, if it is not a success), so a
    procedure can submit a job and act on how it ended.  The other
-   processes run while it waits; Ctrl/Y or Ctrl/C ends the wait.
+   processes run while SYNCHRONIZE waits.  Ctrl/Y or Ctrl/C ends the
+   wait.
 
    Format
 
@@ -13,34 +14,38 @@
 
  job-name
 
-   The name of one of your own jobs, in /QUEUE's queue (SYS$BATCH by
-   default).  Give it or /ENTRY.
+   The name of one of your own jobs, in the queue that /QUEUE specifies
+   (SYS$BATCH by default).  Specify either the job name or /ENTRY.
 
 2 Description
 
-   A job that isn't there is %JBC-E-NOSUCHENT by entry number and
-   %JBC-E-NOSUCHJOB by name.  Another user's job needs read access to it
-   (%JBC-E-NOPRIV).  A job already retained gives its status at once.  A
-   job that has ended and gone gives its status to the first SYNCHRONIZE
-   that asks for it, and is NOSUCHENT afterwards.
+   If the job does not exist, SYNCHRONIZE reports %JBC-E-NOSUCHENT for
+   an entry number and %JBC-E-NOSUCHJOB for a name.  The job of another
+   user requires read access to the job (%JBC-E-NOPRIV).  A job that is
+   already retained returns its status immediately.  A job that has
+   ended and been removed returns its status to the first SYNCHRONIZE
+   that requests it, and is reported as NOSUCHENT after that.
 
-   $STATUS is the job's status with its message bit (%X10000000) set:
-   %X10000001 for a job that succeeded, %X10048084 for one STOP/QUEUE/ENTRY
-   or DELETE/ENTRY ended (JOBABORT), %X100480EC for one STOP/QUEUE/RESET
-   ended (QUERESET).
+   $STATUS is the status of the job, with its message bit (%X10000000)
+   set:
+
+     o %X10000001 for a job that succeeded
+     o %X10048084 for a job that STOP/QUEUE/ENTRY or DELETE/ENTRY ended
+       (JOBABORT)
+     o %X100480EC for a job that STOP/QUEUE/RESET ended (QUERESET)
 
 2 Qualifiers
 /ENTRY
 
    /ENTRY=n
 
-   The job's entry number, as SUBMIT gave it in $ENTRY.
+   The entry number of the job, as SUBMIT returned it in $ENTRY.
 
 /QUEUE
 
    /QUEUE=queue-name
 
-   The queue to find job-name in; SYS$BATCH by default.
+   The queue in which to find job-name.  The default is SYS$BATCH.
 
 2 Examples
 

@@ -1,7 +1,8 @@
 1 ENDSUBROUTINE
 
-   Ends a subroutine that SUBROUTINE began.  When a subroutine CALL ran
-   reaches it, the subroutine ends and the command after the CALL runs.
+   Ends a subroutine that SUBROUTINE began.  When a subroutine that CALL
+   ran reaches ENDSUBROUTINE, the subroutine ends, and the command after
+   the CALL runs.
 
    Format
 

@@ -1,6 +1,7 @@
 1 INITIALIZE
 
-   Does one of four things, chosen by its qualifier, which must be given:
+   Performs one of four operations, selected by its qualifier, which is
+   required:
 
      INITIALIZE/CONTAINER   Makes a new, empty ODS-2 volume in a host
                             file, for MOUNT.
@@ -12,17 +13,18 @@
      INITIALIZE/QUEUE       Makes a batch queue, or changes one that is
                             stopped.
 
-   INITIALIZE with none of them is an error.  INIT is short for
-   INITIALIZE.
+   INITIALIZE without one of these qualifiers is an error.  INIT is an
+   abbreviation of INITIALIZE.
 
 2 /CONTAINER
 
-   Makes a new, empty ODS-2 volume in a host file: a real Files-11
-   volume, which VMS and other emulators such as simh can use too.  The
-   volume isn't mounted; use MOUNT.  Initializing a container that
-   already exists, writing over its volume, needs the VOLPRO privilege.
-   When the configuration key vax.sysprv.host is true, any container,
-   a host file, needs the SYSPRV privilege (%SYSTEM-F-NOPRIV).
+   Creates a new, empty ODS-2 volume in a host file.  It is a real
+   Files-11 volume, which VMS and other emulators such as simh can also
+   use.  The volume is not mounted; use MOUNT.  Initializing a container
+   that already exists, which writes over its volume, requires the
+   VOLPRO privilege.  When the configuration key vax.sysprv.host is
+   true, initializing any container, which is a host file, requires the
+   SYSPRV privilege (%SYSTEM-F-NOPRIV).
 
    Format
 
@@ -32,12 +34,12 @@
 
  container-file
 
-   The new container's host file name.  Quote it if the host's file
-   names are case sensitive, or if it has blanks.
+   The host file name of the new container.  Enclose it in quotes if
+   host file names are case sensitive, or if the name contains blanks.
 
  volume-label
 
-   The label recorded in the volume's home block.  The default is
+   The label recorded in the home block of the volume.  The default is
    NONAME.
 
 3 Qualifiers
@@ -45,58 +47,60 @@
 
       /CLUSTER=n
 
-   The blocks in each storage cluster.  The default is 1.
+   The number of blocks in each storage cluster.  The default is 1.
 
 /DEVICE
 
       /DEVICE=type
 
    Sizes the volume as a DEC disk of this type, such as RX50, RD51,
-   RD54, RA81, or RA92.  Either /DEVICE or /SIZE must be given.
+   RD54, RA81, or RA92.  You must specify either /DEVICE or /SIZE.
 
 /DIRECTORIES
 
       /DIRECTORIES=n
 
-   Makes the master file directory, [000000], with room for n
-   entries, 16 to a block.  The default is 16; the MFD grows when it
+   Creates the master file directory, [000000], with room for n
+   entries, 16 to a block.  The default is 16.  The MFD grows when it
    needs to.
 
 /EXTENSION
 
       /EXTENSION=n
 
-   The volume's default extension quantity, in blocks: the least a
-   sequential file written a record at a time grows by when it has no
-   file default of its own.  The default is 5.
+   The default extension quantity of the volume, in blocks.  This is
+   the minimum amount by which a sequential file written one record at
+   a time grows when it has no file default of its own.  The default is
+   5.
 
 /HEADERS
 
       /HEADERS=n
 
-   Makes the index file, INDEXF.SYS, with n file headers, one per file
-   the volume can hold before it grows.  The default is 16.  The index
-   file grows by itself, by 15% of the headers /MAXIMUM_FILES still
-   allows, or by the longest free run of blocks if that's less.  Each
-   growth is a retrieval pointer in its one header, and as VMS does,
-   govax gives the index file no extension header: when the header is
-   full, no more files can be made (%SYSTEM-W-HEADERFULL).  On a volume
-   whose free space is in small pieces this can come long before the
-   volume is full, so a volume that will hold many files should be
-   given enough headers for them.
+   Creates the index file, INDEXF.SYS, with n file headers, one for each
+   file that the volume can hold before the index file grows.  The
+   default is 16.  The index file grows automatically, by 15% of the
+   headers that /MAXIMUM_FILES still allows, or by the longest free run
+   of blocks if that is less.  Each growth adds a retrieval pointer to
+   the single header of the index file.  As on VMS, govax gives the
+   index file no extension header, so when its header is full, no more
+   files can be created (%SYSTEM-W-HEADERFULL).  On a volume whose free
+   space is fragmented, this can happen long before the volume is full.
+   Give a volume that will hold many files enough headers for them.
 
 /MAXIMUM_FILES
 
       /MAXIMUM_FILES=n
 
-   The most files the volume can ever hold.  The default is the
-   volume's size in blocks over twice the cluster size plus one.
+   The maximum number of files that the volume can ever hold.  The
+   default is the size of the volume in blocks divided by twice the
+   cluster size plus one.
 
 /SIZE
 
       /SIZE=n
 
-   The volume's size in 512-byte blocks.
+   The size of the volume in 512-byte blocks.
 
 3 Examples
 
@@ -110,8 +114,8 @@
 
 2 /VAX
 
-   Sets the size of the machine's physical memory and clears the
-   machine.  The memory is the govax process's own.
+   Sets the size of the physical memory of the machine, and clears the
+   machine.  The memory belongs to the govax host process.
 
    Format
 
@@ -122,8 +126,8 @@
  pages
 
    The number of 512-byte pages of memory.  The number is in the
-   console's radix, hexadecimal unless SET RADIX changed it: write
-   ^D16384 for decimal.
+   console radix, which is hexadecimal unless SET RADIX changed it.
+   Write ^D16384 for decimal.
 
 3 Examples
 
@@ -133,12 +137,13 @@
 
 2 /MEMORY
 
-   Lays out virtual memory: the P0, P1, and S0 regions and the
-   privileged modes' stacks, with their page tables, and sets the
-   privileged registers and stack pointers to use them.  It shows the
-   physical and virtual address ranges of each region it makes.
-   INITIALIZE/VAX must come first.  STARTUP.COM runs it, with sizes the
-   configuration may set (vax.memory.*; see CONFIGURATION KEYS).
+   Lays out virtual memory: the P0, P1, and S0 regions and the stacks
+   of the privileged modes, with their page tables.  It sets the
+   privileged registers and stack pointers to use them, and displays the
+   physical and virtual address ranges of each region that it creates.
+   INITIALIZE/VAX must come first.  STARTUP.COM runs INITIALIZE/MEMORY,
+   with sizes that the configuration can set (vax.memory.*; see
+   CONFIGURATION KEYS).
 
    Format
 
@@ -146,22 +151,22 @@
 
 3 Description
 
-   Each size is a count of 512-byte pages, a decimal integer (the
-   console's radix doesn't apply).
+   Each size is a count of 512-byte pages, as a decimal integer (the
+   console radix does not apply).
 
-   With paging off, a region left out (or given 0) shares, with the
-   others left out, whatever physical memory the regions given sizes
-   leave, and any physical memory still left over is added to S0.  P0
-   and P1 are paged on demand, so they may together be larger than
-   physical memory; a program can still exhaust physical memory by
-   touching too many pages, since there is no paging to backing store.
-   All of S0 is mapped to physical memory, so it can be no larger.
+   With paging off, the regions that you omit (or size as 0) share the
+   physical memory that the sized regions leave, and any physical
+   memory still left over is added to S0.  P0 and P1 are paged on
+   demand, so together they can be larger than physical memory.  A
+   program can still exhaust physical memory by touching too many pages,
+   because there is no paging to backing store.  All of S0 is mapped to
+   physical memory, so it can be no larger than physical memory.
 
-   With paging on, the regions cost virtual space, not memory: a page
-   takes memory only when it's used, and S0 may be larger than physical
-   memory (its system page table takes a page of memory per 128 S0
-   pages).  A region left out (or given 0) takes its paging default,
-   sized for processes rather than for memory:
+   With paging on, the regions use virtual space, not memory.  A page
+   uses memory only when it is used, and S0 can be larger than physical
+   memory (its system page table uses one page of memory for every 128
+   S0 pages).  A region that you omit (or size as 0) receives its paging
+   default, which is sized for processes instead of for memory:
 
      /P1   5120: the 4096 pages above the user stack's top, which are
            inside P1 but have no pages, and 1024 for the user stack and
@@ -172,75 +177,78 @@
            processes at once
 
    With paging on, /P1 must be at least 4116: the 4096 pages above the
-   user stack's top and LINK's default user stack of 20 pages.  A
-   smaller /P1 is refused (P1TOOSMALL).
+   top of the user stack, and the default LINK user stack of 20 pages.
+   INITIALIZE/MEMORY refuses a smaller /P1 (P1TOOSMALL).
 
-   S0 has a minimum size, based on the sizes of the other regions: it
-   holds the page tables for P0 and P1, as well as the privileged modes'
-   stacks.  If S0 is too small, or (with paging off) larger than
-   physical memory, or (with paging on) the part of it INITIALIZE/MEMORY
-   lays out itself doesn't fit in physical memory, INITIALIZE/MEMORY
-   says so.
+   S0 has a minimum size, based on the sizes of the other regions,
+   because it holds the page tables for P0 and P1 and the stacks of the
+   privileged modes.  INITIALIZE/MEMORY reports an error if S0 is too
+   small; if, with paging off, it is larger than physical memory; or
+   if, with paging on, the part of it that INITIALIZE/MEMORY lays out
+   itself does not fit in physical memory.
 
 3 Paging
 
    With paging on (INITIALIZE/MEMORY/PAGING, or
    vax.sysgen.paging.enable), each process has a working set (SET
-   WORKING_SET), pages that leave it keep their memory on the free or
-   modified page list and come back without I/O when touched again, and
-   a reclaimer trims working sets when free memory runs low.  When the
-   modified list grows long, the modified page writer writes its pages
-   to the page file (vax.sysgen.paging.file), or a file section's to 
-   its file, and a page written out is read back when touched.  Each 
-   job's PGFLQUOTA limits the pages it may create.
+   WORKING_SET).  Pages that leave the working set keep their memory on
+   the free or modified page list, and return without I/O when they are
+   touched again.  A reclaimer trims working sets when free memory runs
+   low.  When the modified list grows long, the modified page writer
+   writes its pages to the page file (vax.sysgen.paging.file), or the
+   pages of a file section to their file.  A page that was written out
+   is read back when it is touched.  The PGFLQUOTA of each job limits
+   the pages that it can create.
 
-   Section pages page too: a global section's pages are shared among the
-   working sets holding them and leave memory when none does, a
-   page-file section's pages take memory only when touched, and a hard
-   fault reads the neighboring pages of the same file with it (the
-   section's cluster size, or vax.sysgen.pfcdefault).  RUN maps an image
-   rather than copying it: its pages are read from the image file when
-   first touched (the file is held open while the image runs; on a
-   volume, others may only read it), and a writable page becomes the
-   process's own copy, backed by the page file.
+   Section pages are also paged.  The pages of a global section are
+   shared among the working sets that hold them, and leave memory when
+   no working set holds them.  The pages of a page-file section use
+   memory only when they are touched.  A hard fault also reads the
+   neighboring pages of the same file (the cluster size of the section,
+   or vax.sysgen.pfcdefault).  RUN maps an image instead of copying it.
+   Its pages are read from the image file when they are first touched.
+   The file is held open while the image runs, and on a volume, other
+   users can only read it.  A writable page becomes a private copy for
+   the process, backed by the page file.
 
-   A process's address space has only the pages created in it (an
-   access past them is an access violation, but for the user stack,
-   which grows by itself from user mode), and only the parts of its page
-   tables those pages need take memory; the regions share the tables'
-   size (/P0 plus /P1 for the console's process,
+   The address space of a process contains only the pages created in it.
+   An access past them is an access violation, except for the user
+   stack, which grows automatically from user mode.  Only the parts of
+   its page tables that those pages need use memory.  The regions share
+   the size of the tables (/P0 plus /P1 for the console's process, and
    vax.sysgen.virtualpagecnt for the others).  Each page is charged to
-   the job's PGFLQUOTA when it's created, and a creation stops where the
-   quota runs out; a P1 creation the tables can't hold (or a reference
-   that far below the stack) makes no pages at all.  An exception the
-   user stack has no room to report ends the image.  The S0 pool's pages
-   take memory only while allocated.  SHOW MEMORY shows the counts, and
-   govax's --stats option reports them at exit.
+   the PGFLQUOTA of the job when it is created, and a creation stops
+   where the quota runs out.  A P1 creation that the tables can't hold
+   (or a reference that far below the stack) creates no pages at all.
+   An exception that the user stack has no room to report ends the
+   image.  The pages of the S0 pool use memory only while they are
+   allocated.  SHOW MEMORY displays the counts, and the govax --stats
+   option reports them at exit.
 
 3 Qualifiers
 /DEBUG
 
-   Accepted, and changes nothing.  /LOG and /VERIFY are the same.
+   Accepted, but has no effect.  /LOG and /VERIFY are the same.
 
 /ESP
 
       /ESP=pages
 
-   The executive stack's size.  Default 8.  Its pages are writable only
-   from executive or kernel mode, with a no-access guard page below
-   them.
+   The size of the executive stack.  The default is 8.  Its pages are
+   writable only from executive or kernel mode, with a no-access guard
+   page below them.
 
 /ISP
 
       /ISP=pages
 
-   The interrupt stack's size.  Default 4.
+   The size of the interrupt stack.  The default is 4.
 
 /KSP
 
       /KSP=pages
 
-   The kernel stack's size.  Default 4.
+   The size of the kernel stack.  The default is 4.
 
 /LOG
 
@@ -250,42 +258,43 @@
 
       /P0=pages
 
-   The pages of the P0 region, the program region.
+   The number of pages of the P0 region, the program region.
 
 /P1
 
       /P1=pages
 
-   The pages of the P1 region, the control region.
+   The number of pages of the P1 region, the control region.
 
 /PAGING
 
       /[NO]PAGING
 
-   Whether VMS paging is on (see Paging).  Without either, the
-   vax.sysgen.paging.enable setting decides; it is off unless set.  The
-   choice lasts until the next INITIALIZE/MEMORY.
+   Controls whether VMS paging is on (see Paging).  Without either
+   qualifier, the vax.sysgen.paging.enable setting decides, and paging
+   is off unless that setting is set.  The choice lasts until the next
+   INITIALIZE/MEMORY.
 
 /S0
 
       /S0=pages
 
-   The pages of the S0 region, system space.
+   The number of pages of the S0 region, system space.
 
 /SSP
 
       /SSP=pages
 
-   The supervisor stack's size.  Default 8.  Its pages are writable only
-   from supervisor mode or a more privileged mode, with a guard page
-   below them.
+   The size of the supervisor stack.  The default is 8.  Its pages are
+   writable only from supervisor mode or a more privileged mode, with a
+   guard page below them.
 
 /STRINGPOOL
 
       /STRINGPOOL=pages
 
-   The console's string pool's size (see SHOW STRING_POOL in the
-   debugger's help).  Default 8.
+   The size of the string pool of the console (see SHOW STRING_POOL in
+   the help of the debugger).  The default is 8.
 
 /VERIFY
 
@@ -300,13 +309,14 @@
 
 2 /QUEUE
 
-   Makes a batch queue, stopped unless /START is given, or changes the
-   attributes of a queue that exists and is stopped (a started queue is
-   %JBC-I-QUENOTMOD, and nothing changes).  The queue manager must be
-   running (START/QUEUE/MANAGER).  Making a queue needs the OPER
-   privilege (%JBC-E-NOOPER); changing one needs manage access to it
-   (%JBC-E-NOPRIV).  govax has only batch queues: /BATCH must be given
-   to make one (VMS makes a printer queue without it).
+   Creates a batch queue, which is stopped unless you specify /START,
+   or changes the attributes of an existing queue that is stopped.  For
+   a started queue, INITIALIZE reports %JBC-I-QUENOTMOD, and nothing
+   changes.  The queue manager must be running (START/QUEUE/MANAGER).
+   Creating a queue requires the OPER privilege (%JBC-E-NOOPER), and
+   changing one requires manage access to it (%JBC-E-NOPRIV).  govax
+   supports only batch queues, and you must specify /BATCH to create
+   one (VMS creates a printer queue without it).
 
    Format
 
@@ -316,13 +326,13 @@
 
  queue-name
 
-   The queue's name, 1 to 31 letters, digits, dollar signs, and
+   The name of the queue: 1 to 31 letters, digits, dollar signs, and
    underscores.
 
 3 Qualifiers
 /BATCH
 
-   Makes a batch queue, the only kind govax has.
+   Creates a batch queue, the only kind of queue that govax supports.
 
 /QUEUE
 
@@ -330,80 +340,85 @@
 
 /START
 
-   Starts the queue once it is made.
+   Starts the queue once it is created.
 
 /BASE_PRIORITY
 
       /BASE_PRIORITY=n
 
-   The base priority, 0 to 31, of the queue's jobs' processes.  The
-   default is 4.
+   The base priority, 0 to 31, of the processes of the jobs in the
+   queue.  The default is 4.
 
 /CPUDEFAULT
 
       /[NO]CPUDEFAULT=hh:mm:ss
 
-   The CPU time limit a job gets when it gives none.  INFINITE is no
-   limit.
+   The CPU time limit for a job that does not specify one.  INFINITE
+   means no limit.
 
 /CPUMAXIMUM
 
       /[NO]CPUMAXIMUM=hh:mm:ss
 
-   The most CPU time a job may ask for.
+   The maximum CPU time that a job can request.
 
 /DESCRIPTION
 
       /[NO]DESCRIPTION="text"
 
-   A line of text describing the queue, which SHOW QUEUE shows.
+   A line of text that describes the queue, which SHOW QUEUE displays.
 
 /JOB_LIMIT
 
       /JOB_LIMIT=n
 
-   How many jobs the queue runs at once, 1 to 255.  The default is 1.
+   The number of jobs that the queue runs at once, 1 to 255.  The
+   default is 1.
 
 /OWNER_UIC
 
       /OWNER_UIC=uic
 
-   The queue's owner, a UIC or an identifier.  The default is [SYSTEM].
+   The owner of the queue, a UIC or an identifier.  The default is
+   [SYSTEM].
 
 /PROTECTION
 
       /PROTECTION=(category:access[,...])
 
-   The queue's protection code.  A queue's kinds of access are R (read:
-   see its jobs), S (submit), M (manage), and D (delete: change or
-   delete one's own jobs).  The default is (S:M,O:D,G:R,W:S).  SET
-   SECURITY/CLASS=QUEUE changes it too, and the queue's ACL.
+   The protection code of the queue.  The kinds of access to a queue are
+   R (read: see its jobs), S (submit), M (manage), and D (delete: change
+   or delete your own jobs).  The default is (S:M,O:D,G:R,W:S).  SET
+   SECURITY/CLASS=QUEUE also changes the protection, and the ACL of the
+   queue.
 
 /RETAIN
 
       /[NO]RETAIN[=option]
 
-   Which ended jobs the queue keeps: ALL (the default option) or ERROR,
-   those that didn't succeed.  /NORETAIN keeps none.
+   Specifies the ended jobs that the queue keeps: ALL (the default
+   option) or ERROR, the jobs that did not succeed.  /NORETAIN keeps
+   none.
 
 /WSDEFAULT
 
       /[NO]WSDEFAULT=n
 
-   The queue's working-set default for its jobs, in pages.  govax keeps
-   and shows the working-set values; a job's process has its account's.
+   The working-set default of the queue for its jobs, in pages.  govax
+   keeps and displays the working-set values, but the process of a job
+   uses the values of its account.
 
 /WSEXTENT
 
       /[NO]WSEXTENT=n
 
-   The queue's working-set extent for its jobs, in pages.
+   The working-set extent of the queue for its jobs, in pages.
 
 /WSQUOTA
 
       /[NO]WSQUOTA=n
 
-   The queue's working-set quota for its jobs, in pages.
+   The working-set quota of the queue for its jobs, in pages.
 
 3 Examples
 

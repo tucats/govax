@@ -1,12 +1,17 @@
 1 LIBRARY
 
-   Creates, changes, lists, and extracts from VAX/VMS libraries, as
-   VMS's LIBRARIAN does: object libraries (.OLB), which LINK searches for
-   modules; macro libraries (.MLB), which MACRO searches for macros;
-   shareable image libraries, which LINK searches for images; text
-   libraries (.TLB), which FORTRAN's INCLUDE reads; and help libraries
-   (.HLB), which HELP reads.  govax writes libraries as LIBRARIAN lays
-   them out, so a library made here works on VMS, and VMS's work here.
+   Creates, changes, lists, and extracts from VAX/VMS libraries, as the
+   VMS LIBRARIAN does.  LIBRARY handles the following kinds of library:
+
+     o Object libraries (.OLB), which LINK searches for modules
+     o Macro libraries (.MLB), which MACRO searches for macros
+     o Shareable image libraries, which LINK searches for images
+     o Text libraries (.TLB), which the FORTRAN INCLUDE statement reads
+     o Help libraries (.HLB), which HELP reads
+
+   govax writes libraries in the same layout as LIBRARIAN, so a library
+   created on govax works on VMS, and a library created on VMS works on
+   govax.
 
    Format
 
@@ -16,13 +21,14 @@
 
  library-file
 
-   The library.  Without a file type it is .OLB, .MLB with /MACRO, .TLB
-   with /TEXT, or .HLB with /HELP.  It can be a host file or a file on a
-   mounted volume, by MACRO's rules (see MACRO Parameter).
+   The library.  The default file type is .OLB, or .MLB with /MACRO,
+   .TLB with /TEXT, or .HLB with /HELP.  It can be a host file or a file
+   on a mounted volume, by the same rules as MACRO (see MACRO
+   Parameter).
 
  input-file[,...]
 
-   Files whose modules go into the library:
+   The files whose modules go into the library:
 
      - macro source (.MAR, the default type for a macro library), a
        module for each macro;
@@ -36,99 +42,101 @@
      - help files (.HLP, the default for a help library), a module for
        each level-1 key line ("1 KEY").
 
-   An input file may have wildcards: each file it matches is an input,
-   in the directory's order.  A bare name is found beside the input
-   before it.  With input files and no operation named, their modules
-   replace any of the same names, as LIBRARIAN's default /REPLACE does.
+   An input file can contain wildcards.  Each file that it matches is an
+   input, in directory order.  A bare name is looked for in the same
+   place as the input before it.  With input files and no operation
+   specified, their modules replace any modules of the same names, as
+   the default /REPLACE of LIBRARIAN does.
 
 2 Description
 
-   A new library is laid out whole, as LIBRARIAN lays one out.  An
-   existing library is changed in place, as LIBRARIAN changes one: each
-   module inserted or replaced goes into new data blocks, a replaced or
-   deleted module's data is deleted, and the change is recorded in the
-   library's update history (a record for each kind of change, which
-   LIBRARY/LIST/HISTORY shows).  A changed library keeps its name and
-   version.  An error leaves the library as it was, but a help file's bad
-   key line, as on VMS, ends only that file's reading.  /COMPRESS isn't
-   implemented.
+   A new library is laid out as a whole, as LIBRARIAN lays one out.  An
+   existing library is changed in place, as LIBRARIAN changes one.  Each
+   module inserted or replaced goes into new data blocks, and the data
+   of a replaced or deleted module is deleted.  The change is recorded
+   in the update history of the library, with a record for each kind of
+   change, which LIBRARY/LIST/HISTORY displays.  A changed library keeps
+   its name and version.  An error leaves the library as it was, but,
+   as on VMS, a bad key line in a help file ends only the reading of
+   that file.  /COMPRESS is not supported.
 
    From the host shell, "govax library library-file [input-file...]"
-   runs this command, with --create, --insert, --replace, --delete,
-   --extract, --output, --list, --list-file, --full, --names, --macro,
-   --object, --share, --text, --no-squeeze, --selective-search, and
-   --log.
+   runs this command, with the options --create, --insert, --replace,
+   --delete, --extract, --output, --list, --list-file, --full, --names,
+   --macro, --object, --share, --text, --no-squeeze, --selective-search,
+   and --log.
 
 2 Qualifiers
 /CREATE
 
       /CREATE[=(option:n[,...])]
 
-   Creates a new library (a new version on a volume), then inserts any
-   input files' modules.  The options are BLOCKS (the blocks the file is
-   given, 100 by default, if the volume has room), GLOBALS, HISTORY,
-   KEYSIZE, and MODULES.
+   Creates a new library (a new version on a volume), then inserts the
+   modules of any input files.  The options are BLOCKS (the number of
+   blocks allocated to the file, 100 by default, if the volume has
+   room), GLOBALS, HISTORY, KEYSIZE, and MODULES.
 
 /DATA
 
       /DATA=REDUCE
       /DATA=EXPAND
 
-   Writes the library again as a new version, laid out afresh (its
-   modules in index order, only the index blocks it uses), in the DCX
-   data-reduced format or not.  govax's data-reduced library has an
-   empty DCX map, so its records are stored as they are; VMS reads it.
+   Writes the library again as a new version, laid out afresh (with its
+   modules in index order, and only the index blocks that it uses),
+   either in the DCX data-reduced format or not.  A govax data-reduced
+   library has an empty DCX map, so its records are stored as they are.
+   VMS can read it.
 
 /DELETE
 
       /DELETE=(module[,...])
 
-   Deletes modules.  Names may hold the wildcards * and %.  Deletions
+   Deletes modules.  Names can contain the wildcards * and %.  Deletions
    are done before any insertions.
 
 /EXTRACT
 
       /EXTRACT=(module[,...])
 
-   Copies modules out of the library, to the file /OUTPUT names (by
-   default, the library's name with the type .MAR, .OBJ, .TXT, or .HLP,
-   in the default directory; see SPECIFY Output_files).
-   Names may hold * and %.  /OUTPUT=SYS$OUTPUT shows a text, macro, or
-   help module.
+   Copies modules out of the library to the file that /OUTPUT names.  By
+   default, the file has the name of the library with the type .MAR,
+   .OBJ, .TXT, or .HLP, in the default directory (see SPECIFY
+   Output_files).  Names can contain * and %.  /OUTPUT=SYS$OUTPUT
+   displays a text, macro, or help module.
 
 /FULL
 
-   With /LIST, adds each module's ident, insertion time, and number of
-   global symbols.
+   With /LIST, adds the ident, insertion time, and number of global
+   symbols of each module.
 
 /HELP
 
-   A new library is a help library.
+   Specifies that a new library is a help library.
 
 /HISTORY
 
-   With /LIST, adds the library's update history: for each change
-   LIBRARY made, who made it, what was done to how many modules, when,
-   and the modules' names.
+   With /LIST, adds the update history of the library.  For each change
+   that LIBRARY made, the history shows who made it, what was done to
+   how many modules, when, and the names of the modules.
 
 /HOST
 
-   After the library or an input file, makes it a host path, whatever
-   it looks like.
+   Placed after the library or an input file, specifies that it is a
+   host path, regardless of what it looks like.
 
 /INSERT
 
-   Inserts the input files' modules.  A module already in the library is
-   a warning, and is left as it is (in a text library, an error that
-   ends the command).
+   Inserts the modules of the input files.  A module that is already in
+   the library causes a warning, and is left as it is.  In a text
+   library, it is an error that ends the command.
 
 /LIST
 
       /LIST[=filespec]
 
-   Lists the library: its header, then its modules.  Without a file
-   name, the listing goes to the terminal; a file's default type is
-   .LIS.
+   Lists the library: its header, followed by its modules.  Without a
+   file name, the listing goes to the terminal.  The default file type
+   is .LIS.
 
 /LOG
 
@@ -136,55 +144,55 @@
 
 /MACRO
 
-   A new library is a macro library.
+   Specifies that a new library is a macro library.
 
 /MODULE
 
       /MODULE=name
 
-   After a text file, names its module; by default the module is named
-   for the file.
+   Placed after a text file, names its module.  By default, the module
+   has the name of the file.
 
 /NAMES
 
-   With /LIST, adds each object module's global symbols.
+   With /LIST, adds the global symbols of each object module.
 
 /OBJECT
 
-   A new library is an object library (the default).
+   Specifies that a new library is an object library (the default).
 
 /OUTPUT
 
       /OUTPUT=filespec
 
-   Where /EXTRACT writes the modules.
+   The file that /EXTRACT writes the modules to.
 
 /REPLACE
 
-   Replaces modules with the input files' ones of the same names,
-   inserting the rest (the default).
+   Replaces modules with the modules of the same names from the input
+   files, and inserts the rest (the default).
 
 /SELECTIVE_SEARCH
 
-   Marks inserted object modules for selective search: LINK takes from
-   them only symbols already referred to.
+   Marks inserted object modules for selective search.  LINK takes only
+   the symbols that are already referenced from them.
 
 /SHARE
 
-   A new library is a shareable image library, which LINK searches for
-   the images that define symbols.
+   Specifies that a new library is a shareable image library, which
+   LINK searches for the images that define symbols.
 
 /SQUEEZE
 
       /[NO]SQUEEZE
 
-   /SQUEEZE, the default, removes macros' comments and trailing blanks,
-   as LIBRARIAN does, except on .MACRO, .ERROR, .WARN, .PRINT, and .IIF
-   lines.  /NOSQUEEZE keeps them.
+   /SQUEEZE, the default, removes the comments and trailing blanks of
+   macros, as LIBRARIAN does, except on .MACRO, .ERROR, .WARN, .PRINT,
+   and .IIF lines.  /NOSQUEEZE keeps them.
 
 /TEXT
 
-   A new library is a text library.
+   Specifies that a new library is a text library.
 
 /WIDTH
 

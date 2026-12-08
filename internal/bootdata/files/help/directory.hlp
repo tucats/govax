@@ -1,8 +1,8 @@
 1 DIRECTORY
 
-   Lists files on a mounted volume, laid out as VMS's DIRECTORY lays
-   them out: a heading for each directory, the files' names, and the
-   totals.
+   Lists files on a mounted volume, in the same layout as the VMS
+   DIRECTORY command: a heading for each directory, the names of the
+   files, and the totals.
 
    Format
 
@@ -12,160 +12,172 @@
 
  filespec[,...]
 
-   The files to list.  Wildcards are allowed, and a list of
-   specifications is listed in turn, with one grand total.  A part left
-   out of the first is the default device and directory's (see SET
-   DEFAULT), and a part left out of a later one is the one before it's;
-   but a version left out is every version.  With no filespec, DIRECTORY
-   lists *.*;*, every version of every file in the default directory.
+   The files to list.  Wildcards are allowed.  DIRECTORY lists each
+   specification of a list in turn, with one grand total.  Parts omitted
+   from the first specification are taken from the default device and
+   directory (see SET DEFAULT), and parts omitted from a later one are
+   taken from the one before it.  An omitted version, however, means
+   every version.  With no filespec, DIRECTORY lists *.*;*, every
+   version of every file in the default directory.
 
 2 Description
 
-   Each directory's files are listed under the heading "Directory
-   DUA0:[NAME]", four names to a line, or one to a line with the columns
-   the qualifiers ask for, then "Total of n files." after the directory,
-   and "Grand total of ..." after more than one.  A specification that
-   finds no file is %DIRECT-W-NOFILES.
+   The files of each directory are listed under the heading "Directory
+   DUA0:[NAME]", four names to a line, or one name to a line with the
+   columns that the qualifiers request.  "Total of n files." follows
+   each directory, and "Grand total of ..." follows the last of several
+   directories.  A specification that finds no file causes
+   %DIRECT-W-NOFILES.
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
-   when they select none, that too is %DIRECT-W-NOFILES.
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) select among the files found.
+   When they select none, DIRECTORY also reports %DIRECT-W-NOFILES.
 
 2 Qualifiers
 /ACL
 
-   Shows each file's access control list under its name, an entry to a
-   line.
+   Displays the access control list of each file under its name, one
+   entry to a line.
 
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Lists only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Lists only the files dated before the time.  The time is an absolute
+   time, a combination of an absolute and a delta time, or BOOT, LOGIN,
+   TODAY (the default), TOMORROW, or YESTERDAY.  The date tested is the
+   one that /BACKUP, /CREATED (the default), /EXPIRED, or /MODIFIED
+   selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Lists only the files whose owner is the UIC, yours if none is given.
+   Lists only the files whose owner is the specified UIC.  If you omit
+   the UIC, your own UIC is used.
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the default).
 
 /DATE
 
       /DATE[=(keyword[,...])]
 
-   Shows each file's creation date, or the dates the keywords name, each
-   a column: CREATED (the default), MODIFIED, EXPIRED, BACKUP, EFFECTIVE,
-   RECORDING, or ALL (all six).  The columns come in that order however
-   the keywords are given.  A date never set is shown as <None
-   specified>, and a backup never made as <No backup recorded>.
+   Displays the creation date of each file, or the dates that the
+   keywords name, each in a column: CREATED (the default), MODIFIED,
+   EXPIRED, BACKUP, EFFECTIVE, RECORDING, or ALL (all six).  The columns
+   appear in that order, regardless of the order of the keywords.  A
+   date that was never set is displayed as <None specified>, and a
+   backup that was never made as <No backup recorded>.
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date; one of them must
-   be given.  A file with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each file.  You must
+   specify one of them.  Neither one selects a file that has no
+   expiration date.
 
 /FILE
 
-   Shows each file's file ID.
+   Displays the file ID of each file.
 
 /FULL
 
-   Shows everything the file's header says: its file ID, the blocks used
-   and allocated, owner, dates, organization, record format and
-   attributes, protection, and access control list.
+   Displays all the information in the file header: the file ID, the
+   blocks used and allocated, owner, dates, organization, record format
+   and attributes, protection, and access control list.
 
 /HEADING
 
       /[NO]HEADING
 
-   /NOHEADING leaves out the directory headings, and shows each file by
-   its whole name, one to a line.
+   /NOHEADING omits the directory headings, and displays the full name
+   of each file, one to a line.
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last modified.
+   You must specify one of them.
 
 /OUTPUT
 
       /OUTPUT[=filespec]
 
-   Writes the listing to a file instead of the terminal: filespec (type
-   .LIS unless it gives one), or DIRECTORY.LIS.  %DIRECT-W-NOFILES still
-   goes to the terminal.
+   Writes the listing to a file instead of the terminal: the specified
+   file (with the default type .LIS), or DIRECTORY.LIS.
+   %DIRECT-W-NOFILES still goes to the terminal.
 
 /OWNER
 
-   Shows each file's owner, by the rights database's names where it has
-   them ([SYSTEM], [ACCOUNTS,SMITH]), else as [group,member] in octal.
+   Displays the owner of each file, by its name in the rights database
+   where there is one ([SYSTEM], [ACCOUNTS,SMITH]), and otherwise as
+   [group,member] in octal.
 
 /PROTECTION
 
-   Shows each file's protection: the access the system, the owner, the
-   group, and the world have, in that order, as (RWED,RWED,RE,).
+   Displays the protection of each file: the access that the system, the
+   owner, the group, and the world have, in that order, as
+   (RWED,RWED,RE,).
 
 /SECURITY
 
-   Shows each file's owner and protection, as /OWNER and /PROTECTION
-   do, and its access control list under it, an entry to a line.  A
-   file the process may neither read nor control is listed with the
-   reason in their place.
+   Displays the owner and protection of each file, as /OWNER and
+   /PROTECTION do, and its access control list below them, one entry to
+   a line.  For a file that the process can neither read nor control,
+   DIRECTORY displays the reason in their place.
 
 /SINCE
 
       /SINCE[=time]
 
-   Lists only the files dated on or after the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Lists only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or BOOT,
+   LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date tested
+   is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 /SIZE
 
       /SIZE[=keyword]
 
-   Shows each file's size in blocks: USED (the default), ALLOCATION, or
-   ALL (used/allocated).
+   Displays the size of each file in blocks: USED (the default),
+   ALLOCATION, or ALL (used/allocated).
 
 /TOTAL
 
       /TOTAL
 
-   Shows only each directory's heading and its total of files.
+   Displays only the heading of each directory and its total of
+   files.
 
 /TRAILING
 
       /[NO]TRAILING
 
-   /NOTRAILING leaves out the totals.
+   /NOTRAILING omits the totals.
 
 /VERSIONS
 
       /VERSIONS=n
 
-   Lists only each file's n newest versions: /VERSIONS=1 shows the
-   newest alone.  The value must be at least 1.
+   Lists only the n newest versions of each file.  /VERSIONS=1 displays
+   the newest version alone.  The value must be at least 1.
 
 2 Examples
 

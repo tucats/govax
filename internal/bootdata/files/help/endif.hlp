@@ -6,4 +6,4 @@
 
      ENDIF
 
-   It leaves $STATUS as it was.  See IF.
+   ENDIF leaves $STATUS unchanged.  See IF.

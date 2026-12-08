@@ -1,63 +1,66 @@
 1 GOVAX
 
-   govax is an emulator of a DEC VAX running VMS, written in Go: a VAX
-   processor with its memory, and the VMS a user-mode program sees (system
-   services, RMS files on ODS-2 volumes, DCL, the run-time libraries,
-   processes), with MACRO, LINK, LIBRARY, a FORTRAN compiler, and the
-   debugger.  Programs built on a real VAX run on it, and programs built
-   on it run on a real VAX.
+   govax is an emulator, written in Go, of a DEC VAX running VMS.  It
+   provides a VAX processor with its memory, and the parts of VMS that a
+   user-mode program uses: system services, RMS files on ODS-2 volumes,
+   DCL, the run-time libraries, and processes.  It also provides MACRO,
+   LINK, LIBRARY, a FORTRAN compiler, and the debugger.  Programs built
+   on a real VAX run on govax, and programs built on govax run on a real
+   VAX.
 
-   Start with HELP HINTS, and see the manual, docs/USERS-GUIDE.md, in the
-   source repository.
+   Start with HELP HINTS, and see the user's manual,
+   docs/USERS-GUIDE.md, in the source repository.
 
 2 Multiuser
 
    "govax --multiuser [address:]port" runs a multiuser system.  The
-   terminal you start govax at is the console, OPA0:, where you are
-   logged in as the operator.  Other users log in with an SSH client:
+   terminal that you start govax at becomes the console, OPA0:, where
+   you are logged in as the operator.  Other users log in with an SSH
+   client:
 
        $ ssh -p 2222 smith@vaxhost
 
-   The username is the VMS username, and the password is the one that
+   The username is the VMS username.  The password is the one that
    AUTHORIZE or ADDUSER set, which the user must change at the first
-   login, or one the user chose since with SET PASSWORD.  An account
-   needs a password, and may not be DISUSER or AUTOLOGIN.  SYSTEM has
-   none at first: give it one with SET PASSWORD at the console, pressing
-   Return for the old password.  Each user's session is an interactive
-   process at a terminal unit (TTA0:, TTA1:, ...), sized to the client's
-   window.
-   A user whose client gives the session a terminal can EDIT, with
-   SYSPRV; SPAWN/HOST runs only at the console.
+   login, or one that the user has since chosen with SET PASSWORD.  An
+   account must have a password, and can't be DISUSER or AUTOLOGIN.
+   SYSTEM has no password at first.  To give it one, enter SET PASSWORD
+   at the console, and press Return when asked for the old password.
+   Each user's session is an interactive process at a terminal unit
+   (TTA0:, TTA1:, and so on), sized to the window of the client.  A user
+   with SYSPRV whose client provides a terminal for the session can use
+   EDIT.  SPAWN/HOST works only at the console.
 
-   govax displays where it listens and the fingerprint of its host key
-   when it starts; check the fingerprint against the one the client
-   shows the first time it connects.  By default govax listens only at
-   127.0.0.1, this computer.
+   When it starts, govax displays the address that it listens at and
+   the fingerprint of its host key.  Check the fingerprint against the
+   one that the client displays the first time it connects.  By default,
+   govax listens only at 127.0.0.1, which is this computer.
 
-   Failed logins follow VMS's break-in rules (the vax.sysgen.lgi_*
-   settings: HELP CONFIGURATION KEYS).  vax.multiuser.idle closes a
-   session left at its prompt.
+   Failed logins follow the VMS break-in rules (the vax.sysgen.lgi_*
+   settings; see HELP CONFIGURATION KEYS).  The vax.multiuser.idle
+   setting closes a session that is left idle at its prompt.
 
-   A plain MOUNT mounts a volume private to your job; MOUNT/SHARE,
-   /GROUP, and /SYSTEM mount it for others too, and LOGOUT dismounts
-   what your job mounted (HELP MOUNT).  Users without SYSPRV mount RAM
-   disks, their own within vax.ramdisk.user blocks (HELP DEFINE
-   /DEVICE).
+   A plain MOUNT mounts a volume that is private to your job.
+   MOUNT/SHARE, /GROUP, and /SYSTEM also mount it for other users.
+   LOGOUT dismounts the volumes that your job mounted (see HELP MOUNT).
+   Users without SYSPRV can create RAM disks of their own, up to
+   vax.ramdisk.user blocks (see HELP DEFINE /DEVICE).
 
-   "govax --multiuser port --headless" runs the system with no console,
-   in the background: standard output is a log of logins and failures,
-   and SIGTERM shuts the system down.  LOGOUT at the console shuts down
-   a system with one.
+   "govax --multiuser port --headless" runs the system in the
+   background, with no console.  Standard output receives a log of
+   logins and failures, and SIGTERM shuts the system down.  On a system
+   with a console, LOGOUT at the console shuts the system down.
 
-   To set up a system for others, step by step (SYSTEM's password, the
-   listener, accounts, startup and shutdown, watching and managing
-   users, backups, security), see docs/USERS-GUIDE.md, "Running a
-   multiuser system"; the reference is "A multiuser system".
+   For step-by-step instructions on setting up a system for other users
+   (the SYSTEM password, the listener, accounts, startup and shutdown,
+   watching and managing users, backups, and security), see "Running a
+   multiuser system" in docs/USERS-GUIDE.md.  The reference section is
+   "A multiuser system".
 
 2 Credits
 
    GOVAX is a project of Forest Edge Software.  GOVAX is an effort
-   effort to emulate the user experiences using a VAX/VMS system.
+   to emulate the experience of using a VAX/VMS system.
 
    For more information, write:
 
@@ -69,11 +72,11 @@
 
       tom.cole@forest-edge.net
 
-   govax is Open Source, you are free to download the source from
-   https://github.com/tucats/govax. IF you find bugs, please open
-   a GitHub issue!
+   govax is open source, and you are free to download the source
+   from https://github.com/tucats/govax.  If you find bugs, please
+   open a GitHub issue.
 
-   The core VAX emulation, assembler/disassembler, and console was
+   The core VAX emulation, assembler, disassembler, and console were
    originally written in C by Tom Cole, with additional contributions
    from:
 
@@ -82,6 +85,6 @@
        Sergey Tikhonov
 
 
-   The Go version, MACRO assembler, FORTRAN compiler, LINKER, and
-   DEBUG facility were written by Tom Cole, supported by Sonnet 5
-   and Opus 5.5 LLM models via Claude Code.
+   The Go version, MACRO assembler, FORTRAN compiler, linker, and
+   DEBUG facility were written by Tom Cole, with the help of the
+   Sonnet 5 and Opus 5.5 LLM models through Claude Code.

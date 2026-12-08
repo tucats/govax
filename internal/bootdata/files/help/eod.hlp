@@ -1,10 +1,11 @@
 1 EOD
 
    Ends the data that a DECK command began in a command procedure.  An
-   image reading the procedure's input comes to its end of file there.
+   image that reads the input of the procedure reaches its end of file
+   there.
 
    Format
 
      EOD
 
-   EOD that no image reads does nothing.  See DECK.
+   An EOD that no image reads does nothing.  See DECK.

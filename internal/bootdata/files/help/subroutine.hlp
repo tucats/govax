@@ -6,5 +6,5 @@
 
      label: SUBROUTINE
 
-   The subroutine's commands follow, up to its ENDSUBROUTINE.  A
-   procedure run line by line passes over them.  See CALL.
+   The commands of the subroutine follow, up to its ENDSUBROUTINE.  A
+   procedure that runs line by line skips them.  See CALL.

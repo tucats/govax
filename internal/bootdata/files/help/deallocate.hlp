@@ -1,8 +1,8 @@
 1 DEALLOCATE
 
-   Gives back a device ALLOCATE reserved for your process, so that other
-   processes can use it.  The logical name ALLOCATE defined stays:
-   DEASSIGN deletes it.
+   Releases a device that ALLOCATE reserved for your process, so that
+   other processes can use it.  The logical name that ALLOCATE defined
+   remains.  Use DEASSIGN to delete it.
 
    Format
 
@@ -18,17 +18,18 @@
 
 2 Description
 
-   A device you haven't allocated can't be deallocated
-   (%SYSTEM-W-DEVNOTALLOC), nor one still in use: one a program has a
-   channel to (%SYSTEM-W-DEVASSIGN), or one with a volume mounted on it
+   You can't deallocate a device that you haven't allocated
+   (%SYSTEM-W-DEVNOTALLOC), or a device that is still in use.  A device
+   is in use if a program has a channel assigned to it
+   (%SYSTEM-W-DEVASSIGN) or if a volume is mounted on it
    (%SYSTEM-F-DEVMOUNT).  Dismount the volume first.  When your process
-   ends, every device it allocated is deallocated.
+   ends, every device that it allocated is deallocated.
 
 2 Qualifiers
 /ALL
 
-   Deallocates every device your process allocated that isn't in use.
-   It takes no device name (%DCL-W-MAXPARM).
+   Deallocates every device that your process allocated and that is not
+   in use.  /ALL accepts no device name (%DCL-W-MAXPARM).
 
 2 Examples
 

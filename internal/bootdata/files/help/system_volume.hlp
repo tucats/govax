@@ -1,9 +1,10 @@
 1 SYSTEM_VOLUME
 
-   govax keeps its own files on an ODS-2 volume of their own, the system
-   volume: by default the container ~/.govax/govax-system.dsk, labeled
-   GOVAXSYS, mounted on DUA0: every time govax starts (see STARTUP).  The
-   first start makes it from the files built into govax.
+   govax keeps its own files on a separate ODS-2 volume, the system
+   volume.  By default, the system volume is the container
+   ~/.govax/govax-system.dsk, labeled GOVAXSYS, and govax mounts it on
+   DUA0: every time it starts (see STARTUP).  The first time govax
+   starts, it creates the volume from the files built into govax.
 
 2 Contents
 
@@ -30,61 +31,66 @@
                                       GOVAX$UPDATE.LOG, the log of
                                       what each start updated
 
-   govax defines SYS$SYSDEVICE and SYS$SYSROOT when it mounts the
-   volume, and SYS$COMMON and SYS$SPECIFIC, the same root as SYS$SYSROOT;
-   STARTUP.COM defines the rest, so you can see and change them.
-   SYS$SYSROOT is a rooted name, _DUA0:[SYSTEM.], and concealed, so that
-   SYS$SYSTEM is SYS$SYSROOT:[SYSEXE], the directory [SYSTEM.SYSEXE],
-   and shown under that name.
-   MACRO, FORTRAN, LINK, RUN, and HELP find their libraries, FTNRTL.EXE,
-   and the help through SYS$LIBRARY, SYS$SHARE, and SYS$HELP ahead of the
-   copies built into govax, so an edited kernel, a rebuilt FTNRTL, a
-   rebuilt macro library, or changed help is the one used.
+   When it mounts the volume, govax defines SYS$SYSDEVICE and
+   SYS$SYSROOT, and SYS$COMMON and SYS$SPECIFIC, which have the same
+   root as SYS$SYSROOT.  STARTUP.COM defines the rest, so you can see
+   and change them.  SYS$SYSROOT is a rooted, concealed name,
+   _DUA0:[SYSTEM.].  SYS$SYSTEM is therefore SYS$SYSROOT:[SYSEXE], the
+   directory [SYSTEM.SYSEXE], and is displayed under that name.  MACRO,
+   FORTRAN, LINK, RUN, and HELP find their libraries, FTNRTL.EXE, and
+   the help through SYS$LIBRARY, SYS$SHARE, and SYS$HELP before the
+   copies built into govax.  An edited kernel, a rebuilt FTNRTL, a
+   rebuilt macro library, or changed help is therefore the one used.
 
 2 Rebuilding
 
    The procedures in SYS$SOURCES rebuild FTNRTL.EXE, PLIGRTL.EXE,
-   STARLET.MLB, and the help libraries from the sources, as new versions:
+   STARLET.MLB, and the help libraries from the sources, as new
+   versions:
 
      $ @SYS$SOURCES:BUILDFTN
      $ @SYS$SOURCES:BUILDPLIGRTL
      $ @SYS$SOURCES:BUILDSTARLET
      $ @SYS$SOURCES:BUILDHELP
 
-   Delete the versions you made to go back to govax's.
+   To return to the versions that govax supplied, delete the versions
+   that you created.
 
 2 Updates
 
-   SYS$MANAGER:SYSTARTUP_VMS.COM and SYS$MANAGER:SYLOGIN.COM (the system's
-   login procedure, SYS$SYLOGIN) are yours: govax makes them once and
-   never changes them.  Every other file is govax's: when a newer govax has a new
-   copy of a file you haven't changed, it writes its copy as a new
-   version (the old one stays); a file you have changed is kept, and
-   %MOUNT-I-SYSKEPT says so once for each new copy.  The help libraries
-   are treated a module at a time: modules you added or changed stay,
-   and govax's new modules are added.
+   SYS$MANAGER:SYSTARTUP_VMS.COM and SYS$MANAGER:SYLOGIN.COM (the system
+   login procedure, SYS$SYLOGIN) belong to you.  govax creates them once
+   and never changes them.  Every other file belongs to govax.  When a
+   newer govax has a new copy of a file that you haven't changed, it
+   writes its copy as a new version, and the old version remains.  A
+   file that you have changed is kept, and %MOUNT-I-SYSKEPT reports it
+   once for each new copy.  The help libraries are updated one module at
+   a time.  Modules that you added or changed remain, and the new
+   modules from govax are added.
 
-   Each file a start writes on an existing volume, and each help library
-   module it inserts, replaces, or removes (as LIBNAME(MODULE)), is a
-   line in SYS$SYSROOT:[000000]GOVAX$UPDATE.LOG with the time.  The log is made
-   when first needed and added to at its end after that.
+   SYS$SYSROOT:[000000]GOVAX$UPDATE.LOG records, with the time, each
+   file that a start writes on an existing volume, and each help library
+   module that it inserts, replaces, or removes (as LIBNAME(MODULE)).
+   The log is created when it is first needed, and is appended to after
+   that.
 
 2 Protection
 
    Every directory and file on the volume is owned by [SYSTEM], [1,4].
-   Files are (S:RWED,O:RWED,G:RE,W:RE) and directories
-   (S:RWE,O:RWE,G:RE,W:RE): any account can read them, and only SYSTEM
-   can change them.  The page file is (S:RWED,O:RWED,G,W).  govax sets
-   these when it makes the volume, and once on an older volume; it
-   records them in GOVAX$FILES.DAT and never sets them again, so a
-   protection you change with SET SECURITY stays.
+   Files have the protection (S:RWED,O:RWED,G:RE,W:RE), and directories
+   have (S:RWE,O:RWE,G:RE,W:RE).  Any account can read them, and only
+   SYSTEM can change them.  The page file is (S:RWED,O:RWED,G,W).  govax
+   sets these protections when it creates the volume, and once on an
+   older volume.  It records them in GOVAX$FILES.DAT and never sets them
+   again, so a protection that you change with SET SECURITY remains.
 
 2 Sharing
 
-   Only one govax session at a time can write the volume; a second
-   mounts it read-only (%MOUNT-I-SYSREADONLY), with no page file there.
-   DISMOUNT refuses it.  If it can't be used, %MOUNT-W-NOSYSVOL says why
-   and govax starts from its built-in files, as it does with the option
-   --system-file none.  --system-initialize makes the volume again from
-   govax's own files, keeping the old container as FILE.old.  See
-   CONFIGURATION KEYS for the settings.
+   Only one govax session at a time can write the volume.  A second
+   session mounts it read-only (%MOUNT-I-SYSREADONLY), with no page file
+   on it.  DISMOUNT refuses to dismount the system volume.  If the
+   volume can't be used, %MOUNT-W-NOSYSVOL reports the reason, and govax
+   starts from its built-in files, as it does with the option
+   --system-file none.  --system-initialize creates the volume again
+   from the files built into govax, and keeps the old container as
+   FILE.old.  See CONFIGURATION KEYS for the settings.

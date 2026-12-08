@@ -1,6 +1,6 @@
 1 DELETE
 
-   Deletes files from a mounted volume, giving their space back.
+   Deletes files from a mounted volume, and releases their space.
 
    Format
 
@@ -12,110 +12,120 @@
 
  filespec[,...]
 
-   The files to delete.  Each must have a version: a number (;3), every
-   version (;*), or the newest, written ;0 or a semicolon alone
-   (FOO.TXT;).  Wildcards are allowed in the name, type, and version.
+   The files to delete.  Each specification must include a version: a
+   number (;3), every version (;*), or the newest version, written as ;0
+   or as a semicolon alone (FOO.TXT;).  Wildcards are allowed in the
+   name, type, and version.
 
-   Specifications are separated by commas or plus signs.  A part left
-   out of the first is the default device and directory's (see SET
-   DEFAULT), and a part left out of a later one, but its version, is the
-   one before it's: DELETE A.TXT;1,;2,B;1 deletes A.TXT;1, A.TXT;2, and
+   Separate specifications with commas or plus signs.  Parts omitted
+   from the first specification are taken from the default device and
+   directory (see SET DEFAULT).  Parts other than the version that are
+   omitted from a later specification are taken from the one before it.
+   For example, DELETE A.TXT;1,;2,B;1 deletes A.TXT;1, A.TXT;2, and
    B.TXT;1.
 
 2 Description
 
-   DELETE needs a version so that the newest version isn't deleted by
-   mistake: unlike DIRECTORY, TYPE, and COPY, it never takes a missing
-   version to mean the newest.  A name without one is refused:
+   DELETE requires a version so that you don't delete the newest
+   version by mistake.  Unlike DIRECTORY, TYPE, and COPY, it never
+   treats a missing version as the newest.  DELETE refuses a name
+   without a version:
 
      %DELETE-E-DELVER, explicit version number or wild card required
 
-   It says nothing of the files it deletes unless /LOG is given.  A
-   specification that finds no file is a warning, and the others are
-   still deleted:
+   DELETE reports nothing about the files that it deletes unless you
+   specify /LOG.  A specification that finds no file causes a warning,
+   and the files of the other specifications are still deleted:
 
      %DELETE-W-SEARCHFAIL, error searching for DUA0:[WORK]X.TMP;*
      -RMS-E-FNF, file not found
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
-   only those they select are deleted, and a specification that finds
-   files but selects none says nothing.
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) select among the files found.
+   Only the selected files are deleted, and a specification that finds
+   files but selects none reports nothing.
 
 2 Qualifiers
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Deletes only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Deletes only the files dated before the time.  The time is an absolute
+   time, a combination of an absolute and a delta time, or BOOT, LOGIN,
+   TODAY (the default), TOMORROW, or YESTERDAY.  The date tested is the
+   one that /BACKUP, /CREATED (the default), /EXPIRED, or /MODIFIED
+   selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Deletes only the files whose owner is the UIC, yours if none is given.
+   Deletes only the files whose owner is the specified UIC.  If you omit
+   the UIC, your own UIC is used.
 
 /CONFIRM
 
       /CONFIRM
       /NOCONFIRM (the default)
 
-   Asks at the terminal about each file selected before deleting it, in a
-   command procedure too:
+   Asks at the terminal about each selected file before deleting it, even
+   in a command procedure:
 
      DELETE DUA0:[WORK]FOO.TXT;1 ? [N]:
 
-   YES, TRUE, or 1 deletes the file; NO, FALSE, 0, or RETURN alone
-   passes it over; ALL deletes it and every file after it without asking;
-   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
-   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
-   again.  A batch job, with no terminal to ask at, takes no file.
+   YES, TRUE, or 1 deletes the file.  NO, FALSE, 0, or RETURN alone skips
+   it.  ALL deletes the file and every file after it without asking.
+   QUIT or Ctrl/Z stops at that point.  You can abbreviate a word.  Any
+   other answer causes %CLI-W-INVALANS (XYZ is an invalid answer), and
+   the question is asked again.  A batch job, which has no terminal to
+   ask at, selects no file.
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the default).
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date; one of them must
-   be given.  A file with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each file.  You must
+   specify one of them.  Neither one selects a file that has no
+   expiration date.
 
 /LOG
 
-   Shows each file deleted, and the blocks it had:
+   Displays each file deleted, and the number of blocks that it used:
 
      %DELETE-I-FILDEL, DUA0:[WORK]FOO.TXT;1 deleted (3 blocks)
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last modified.
+   You must specify one of them.
 
 /SINCE
 
       /SINCE[=time]
 
-   Deletes only the files dated on or after the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Deletes only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or BOOT,
+   LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date tested
+   is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 2 Examples
 
@@ -143,8 +153,8 @@
 
  symbol-name
 
-   The symbol to delete, in any abbreviation the symbol allows (see
-   SYMBOL).  It is needed unless /ALL is given.
+   The symbol to delete, in any abbreviation that the symbol allows (see
+   SYMBOL).  The name is required unless you specify /ALL.
 
 3 Qualifiers
 /ALL
@@ -157,8 +167,8 @@
 
 /LOCAL
 
-   Deletes from the current command level's local symbol table.  This is
-   the default.
+   Deletes from the local symbol table of the current command level
+   (the default).
 
 3 Examples
 
@@ -172,10 +182,11 @@
 
 2 /ENTRY
 
-   Deletes batch jobs by entry number.  A job you didn't submit needs
-   delete access to it by an ACE, or manage access to its queue
-   (-JBC-E-NOPRIV); an entry that isn't there (or isn't in the queue
-   named) is -JBC-E-NOSUCHJOB, after %DELETE-E-NOTDELETED.
+   Deletes batch jobs by entry number.  To delete a job that you did not
+   submit, you need delete access to it through an ACE, or manage access
+   to its queue (-JBC-E-NOPRIV).  For an entry that does not exist (or
+   is not in the specified queue), DELETE reports %DELETE-E-NOTDELETED
+   followed by -JBC-E-NOSUCHJOB.
 
    Format
 
@@ -185,7 +196,8 @@
 
  queue-name
 
-   The queue the jobs must be in; without one, any.
+   The queue that the jobs must be in.  If you omit it, the jobs can be
+   in any queue.
 
 3 Qualifiers
 /ENTRY
@@ -202,9 +214,9 @@
 
 2 /QUEUE
 
-   Deletes a batch queue, which must be stopped (%JBC-E-QUENOTSTOP),
-   and the jobs in it.  It needs manage access to the queue
-   (%JBC-E-NOPRIV).
+   Deletes a batch queue and the jobs in it.  The queue must be stopped
+   (%JBC-E-QUENOTSTOP).  DELETE/QUEUE requires manage access to the
+   queue (%JBC-E-NOPRIV).
 
    Format
 

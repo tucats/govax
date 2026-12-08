@@ -1,8 +1,9 @@
 1 MCR
 
-   Runs an image, as a foreign command does (its name parsed with the
-   same default, SYS$SYSTEM:.EXE), with the rest of the line
-   as the text LIB$GET_FOREIGN returns.
+   Runs an image, as a foreign command does, and passes it the rest of
+   the line as the text that LIB$GET_FOREIGN returns.  The name of the
+   image is parsed with the same default as a foreign command,
+   SYS$SYSTEM:.EXE.
 
    Format
 
@@ -12,16 +13,18 @@
 
  image
 
-   The image's file.  Its name is parsed with the default
-   SYS$SYSTEM:.EXE: SYS$SYSTEM supplies any device and directory the
-   name leaves out, and .EXE any type.  MCR SYSGEN runs
-   SYS$SYSTEM:SYSGEN.EXE, whatever the default directory holds; to run
-   an image elsewhere, name its device and directory.  With no system
-   volume, the image is found as RUN finds one.
+   The file of the image.  Its name is parsed with the default
+   SYS$SYSTEM:.EXE.  SYS$SYSTEM supplies any device and directory that
+   the name omits, and .EXE supplies any omitted file type.  MCR SYSGEN
+   therefore runs SYS$SYSTEM:SYSGEN.EXE, regardless of what the default
+   directory holds.  To run an image elsewhere, specify its device and
+   directory.  With no system volume, the image is found the same way
+   that RUN finds it.
 
  text
 
-   The command text, treated as a foreign command's (see FOREIGN).
+   The command text, processed the same way as the text of a foreign
+   command (see FOREIGN).
 
 2 Examples
 

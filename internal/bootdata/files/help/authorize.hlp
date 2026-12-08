@@ -1,14 +1,15 @@
 1 AUTHORIZE
 
-   Makes and changes the accounts in govax's authorization file (the VMS
-   equivalent of SYSUAF.DAT). In govax, this is a JSON file on the host,
-   ~/.govax/sysuaf.json unless overridden by the configuration key 
-   vax.authorization.file value.  Typing AUTHORIZE alone prompts with
-   UAF> for commands until EXIT or Ctrl/Z. If a command is given on the 
-   command line, onl that command is run. Unlike VMS, MCR AUTHORIZE and
-   RUN SYS$SYSTEM:AUTHORIZE are the same (either will use the system'S
-   UAF data).  In a command procedure a session reads its commands from the
-   data lines after it.
+   Creates and changes the accounts in the govax authorization file, the
+   equivalent of the VMS SYSUAF.DAT.  In govax, this file is a JSON file
+   on the host, ~/.govax/sysuaf.json, unless the configuration key
+   vax.authorization.file specifies another file.  AUTHORIZE alone
+   prompts with UAF> for commands until EXIT or Ctrl/Z.  If you specify
+   a command on the command line, AUTHORIZE runs only that command.
+   Unlike on VMS, MCR AUTHORIZE and RUN SYS$SYSTEM:AUTHORIZE are the
+   same, and both use the system authorization data.  In a command
+   procedure, a session reads its commands from the data lines after
+   the AUTHORIZE command.
 
    Format
 
@@ -18,15 +19,15 @@
 
  command
 
-   One of AUTHORIZE's commands, with its parameters and qualifiers.
-   Without one, AUTHORIZE prompts for commands interactively.
+   An AUTHORIZE command, with its parameters and qualifiers.  Without a
+   command, AUTHORIZE prompts for commands interactively.
 
 2 Description
 
-   A session ends with a message for each of the two parts of the file,
+   A session ends with a message for each of the two parts of the file:
    the accounts (DONEMSG or NOMODS) and the rights database (RDBDONEMSG
-   or RDBNOMODS).  One command prints only its own messages, and leaves
-   $STATUS as VMS's AUTHORIZE did.
+   or RDBNOMODS).  A single command displays only its own messages, and
+   sets $STATUS as the VMS AUTHORIZE utility does.
 
    The commands are:
 
@@ -46,7 +47,7 @@
                          with a topic for each command
      EXIT                End the session
 
-   The rights identifiers:
+   The commands for rights identifiers are:
 
      ADD/IDENTIFIER name        A new identifier: the next general
                                 value, or /VALUE=IDENTIFIER=n or
@@ -60,14 +61,15 @@
      SHOW/RIGHTS user           What the user's UIC holds
      LIST/IDENTIFIER, LIST/RIGHTS   The same into RIGHTSLIST.LIS
 
-   Identifiers are held by a UIC, as on VMS: every account with the UIC
-   holds what it holds, and a process logged in as one of them has them
-   among its rights.  The environmental identifiers (INTERACTIVE, BATCH,
-   LOCAL, and the rest) are the system's and can't be changed.
+   As on VMS, a UIC holds identifiers.  Every account with the UIC holds
+   the same identifiers, and a process logged in to one of those
+   accounts has them among its rights.  The environmental identifiers
+   (INTERACTIVE, BATCH, LOCAL, and related identifiers) belong to the
+   system and can't be changed.
 
 2 Qualifiers
 
-   ADD, COPY, MODIFY, and DEFAULT take the fields of an account:
+   ADD, COPY, MODIFY, and DEFAULT accept the fields of an account:
 
      /ACCOUNT=name       /ASTLM=n            /BIOLM=n
      /BYTLM=n            /CLI=name           /CLITABLES=name
@@ -83,42 +85,46 @@
      /SHRFILLM=n         /TQELM=n            /UIC=[group,member]
      /WSDEFAULT=n        /WSEXTENT=n         /WSQUOTA=n
 
-   A UIC's numbers are octal.  /FLAGS and the privilege lists name what
-   they set, and NO before a name clears it (/FLAGS=NODISUSER,
+   The numbers of a UIC are octal.  /FLAGS and the privilege lists name
+   what they set, and NO before a name clears it (/FLAGS=NODISUSER,
    /PRIVILEGES=(NOALL,TMPMBX)).  /PWDLIFETIME is how long a password
-   lasts (DEFAULT's, 90 days), /PWDMINIMUM its fewest characters, and
-   /EXPIRATION when the account stops working.  A password /PASSWORD
-   gives is pre-expired, to be changed at its first login, unless
-   /NOPWDEXPIRED goes with it.  govax keeps no login times, so /ACCESS
-   and /PRIMEDAYS are not accepted, nor is /GENERATE_PASSWORD.
+   lasts (90 days in the DEFAULT record), /PWDMINIMUM is the minimum
+   number of characters in a password, and /EXPIRATION is the time when
+   the account stops working.  A password that /PASSWORD sets is
+   pre-expired, and must be changed at the first login, unless you also
+   specify /NOPWDEXPIRED.  govax keeps no login times, so it does not
+   accept /ACCESS or /PRIMEDAYS.  It also does not accept
+   /GENERATE_PASSWORD.
 
 2 Accounts
 
-   An account is logged into with govax's --user option (-u): govax
-   --user SMITH.  Without it, process 1 defaults SYSTEM.  govax never
-   asks for a password when it starts: whoever runs it may use any
-   account.  A password guards only SSH logins to a multiuser system,
-   which an account without one can't make.  An account with the
-   DISUSER flag set refuses login with %LOGIN-F-DISUSER.  A multiuser
-   system's console account must be authorized SYSPRV or SETPRV.
+   To log in to an account at the console, use the govax --user option
+   (-u): govax --user SMITH.  Without the option, process 1 logs in to
+   SYSTEM.  govax never asks for a password when it starts, so whoever
+   runs it can use any account.  A password protects only SSH logins to
+   a multiuser system, and an account without a password can't log in
+   over SSH.  An account with the DISUSER flag set refuses a login with
+   %LOGIN-F-DISUSER.  The console account of a multiuser system must be
+   authorized SYSPRV or SETPRV.
 
-   A password's expiry applies at every interactive login, the
-   console's too.  Within five days of it the login warns.  Once it has
-   expired (or, with a lifetime, when it was pre-expired), the user
-   must choose a new one, under SET PASSWORD's rules, before the login
-   goes on; Ctrl/Y abandons the login.  With the DISFORCE_PWD_CHANGE
-   flag the login warns once instead and sets PWD_EXPIRED; with LOCKPWD
-   it ends.  An account that has expired (/EXPIRATION), or has the
-   PWD_EXPIRED flag, can't log in, nor run a batch job.
+   Password expiration applies at every interactive login, including
+   the console login.  Within five days of the expiration, the login
+   issues a warning.  Once the password has expired (or, with a
+   lifetime, if it was pre-expired), the user must choose a new one,
+   under the rules of SET PASSWORD, before the login continues.  Ctrl/Y
+   abandons the login.  With the DISFORCE_PWD_CHANGE flag, the login
+   instead warns once and sets PWD_EXPIRED.  With LOCKPWD, the login
+   ends.  An account that has expired (/EXPIRATION), or that has the
+   PWD_EXPIRED flag, can't log in or run a batch job.
 
-   At the login the account's DEVICE and DIRECTORY become SYS$LOGIN,
-   SYS$LOGIN_DEVICE, SYS$SCRATCH, and the default directory, and in a
-   session DCL runs SYS$SYLOGIN and then the account's LGICMD, or
-   SYS$LOGIN:LOGIN.COM when it has none.
+   At login, the DEVICE and DIRECTORY of the account become SYS$LOGIN,
+   SYS$LOGIN_DEVICE, SYS$SCRATCH, and the default directory.  In a
+   session, DCL then runs SYS$SYLOGIN, followed by the LGICMD of the
+   account, or SYS$LOGIN:LOGIN.COM when the account has none.
 
-   @SYS$MANAGER:ADDUSER adds an account by asking for its facts: it runs
-   AUTHORIZE ADD, makes the home directory owned by the account, and
-   writes a starter LOGIN.COM there.
+   @SYS$MANAGER:ADDUSER adds an account by prompting for its details.
+   It runs AUTHORIZE ADD, creates the home directory owned by the
+   account, and writes a starter LOGIN.COM there.
 
 2 Examples
 

@@ -1,6 +1,6 @@
 1 @
 
-   Runs a command procedure: a file of DCL commands.
+   Runs a command procedure, which is a file of DCL commands.
 
    Format
 
@@ -11,56 +11,65 @@
  filespec
 
    The command procedure, a file on a mounted volume or on the host.
-   The file type is .COM unless one is given.  A host file name with
-   lowercase letters or a "/" must be quoted.
+   The default file type is .COM.  Enclose a host file name in quotes
+   if it contains lowercase letters or a "/".
 
  p1 ... p8
 
-   Up to eight parameters, separated by blanks.  The procedure sees them
-   as the local symbols P1 to P8; those not given are "".  Letters are
-   made uppercase unless quoted; quotes keep blanks and case, and ""
-   passes an empty parameter.
+   Up to eight parameters, separated by blanks.  The procedure receives
+   them as the local symbols P1 to P8.  A parameter that you omit is
+   the null string ("").  Letters are converted to uppercase unless they
+   are in quotes.  Quotes preserve blanks and case, and "" passes an
+   empty parameter.
 
 2 Description
 
-   The procedure runs at a new command level, one deeper than the level
-   that ran it.  The terminal is command level 0, and procedures may
-   nest 32 levels deep.
+   The procedure runs at a new command level, one level deeper than the
+   level that ran it.  The terminal is command level 0, and procedures
+   can be nested 32 levels deep.
 
-   In the procedure, each command line starts with "$", and "$!" starts
-   a comment line.  A line ending in "-" continues on the next line,
-   which has no "$".  A line without a "$" is data, for whatever reads
-   the procedure's input (SYS$INPUT): an image the procedure runs (by
-   LIB$GET_INPUT, RMS's $GET, or a terminal $QIO read), TYPE SYS$INPUT,
-   READ SYS$INPUT, the debugger once a DEBUG or RUN/DEBUG in the
-   procedure has started it, or the interactive assembler.  An image
-   reading the data comes to its end of file at the next "$" line; DECK
-   lets data lines start with "$".  Data that nothing reads is skipped
-   after an image, with a SKPDAT warning, up to the next "$" line (a lone
-   "$" will do); after one of DCL's own commands (an assignment, IF, SET
-   VERIFY, ...), a data line is read as a command.
+   In a procedure, each command line starts with "$", and "$!" starts a
+   comment line.  A line that ends in "-" continues on the next line,
+   which has no "$".  A line without a "$" is data, for the program or
+   command that reads the input of the procedure (SYS$INPUT).  The
+   following can read data lines:
+
+     o An image that the procedure runs (through LIB$GET_INPUT, the RMS
+       $GET service, or a terminal $QIO read)
+     o TYPE SYS$INPUT and READ SYS$INPUT
+     o The debugger, once a DEBUG or RUN/DEBUG in the procedure has
+       started it
+     o The interactive assembler
+
+   An image that reads the data reaches its end of file at the next "$"
+   line.  Use DECK to let data lines start with "$".  If an image leaves
+   data unread, DCL skips the data up to the next "$" line (a lone "$"
+   is enough) and issues a SKPDAT warning.  After one of the built-in
+   DCL commands (an assignment, IF, SET VERIFY, and so on), DCL reads a
+   data line as a command.
 
    Each command level has its own local symbols (assigned with "=" or
-   ":="), which go when the procedure ends; global symbols ("==" and
-   ":==") stay.  A procedure sees the local symbols of the levels that
-   ran it.
+   ":="), which are deleted when the procedure ends.  Global symbols
+   ("==" and ":==") remain.  A procedure can use the local symbols of
+   the levels that ran it.
 
-   The procedure ends at its last line, at an EXIT, or when a command
-   fails with an error or a fatal error (a warning doesn't end it).  An
-   error ends the procedures that ran it too.  ON and SET [NO]ON change
-   what a failure does, and EXIT can give the procedure's status (see
-   ON, EXIT, and Symbol_Assign Status).
+   The procedure ends at its last line, at an EXIT command, or when a
+   command fails with an error or a fatal error.  A warning does not end
+   it.  An error also ends the procedures that ran it.  ON and SET [NO]ON
+   change what a failure does, and EXIT can return a status for the
+   procedure (see ON, EXIT, and Symbol_Assign Status).
 
 2 Qualifiers
 /OUTPUT
 
       /OUTPUT=filespec
 
-   Sends the procedure's output to the file rather than the terminal
-   (.LIS by default; NL: discards it).  Error messages go to the
-   terminal too.  A file on a volume is made when the procedure starts,
-   and written a line at a time.  The qualifier must follow the file
-   name with no blank between them; otherwise it is a parameter.
+   Sends the output of the procedure to the file instead of the
+   terminal.  The default file type is .LIS, and NL: discards the
+   output.  Error messages also go to the terminal.  A file on a volume
+   is created when the procedure starts, and is written one line at a
+   time.  The qualifier must follow the file name with no blank between
+   them; otherwise, DCL treats it as a parameter.
 
 2 Examples
 

@@ -53,7 +53,7 @@ func TestSystemHelpLibraries(t *testing.T) {
 		}
 	}
 
-	if out := run("HELP/NOPROMPT MOUNT"); !strings.Contains(out, "Mounts a container, a host file holding") {
+	if out := run("HELP/NOPROMPT MOUNT"); !strings.Contains(out, "Mounts a container, which is a host file that holds") {
 		t.Errorf("HELP MOUNT:\n%s", out)
 	}
 

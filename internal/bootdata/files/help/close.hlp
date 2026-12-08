@@ -1,6 +1,6 @@
 1 CLOSE
 
-   Closes a file OPEN opened, and deassigns its logical name.
+   Closes a file that OPEN opened, and deassigns its logical name.
 
    Format
 
@@ -10,22 +10,24 @@
 
  logical-name[:]
 
-   The name OPEN gave the file.
+   The logical name that OPEN assigned to the file.
 
 2 Qualifiers
 /ERROR
 
       /ERROR=label
 
-   In a command procedure, goes to the label if the name names no file
-   OPEN opened, or the file can't be closed.
+   In a command procedure, transfers control to the label if the name
+   does not identify a file that OPEN opened, or if the file can't be
+   closed.
 
 /LOG
 
       /[NO]LOG
 
-   /NOLOG makes a name that names no file OPEN opened a success, with
-   no message.  The default, /LOG, reports it as DCL-W-UNDFIL.
+   With /NOLOG, a name that does not identify a file that OPEN opened is
+   a success, with no message.  The default, /LOG, reports it as
+   DCL-W-UNDFIL.
 
 2 Examples
 

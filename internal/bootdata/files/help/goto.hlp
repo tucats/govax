@@ -1,6 +1,6 @@
 1 GOTO
 
-   Goes on at a labeled command of the command procedure.
+   Transfers control to a labeled command in the command procedure.
 
    Format
 
@@ -10,8 +10,8 @@
 
  label
 
-   A label, a name followed by a colon at the start of a command line,
-   alone or before a command:
+   A label: a name followed by a colon at the start of a command line,
+   either alone or before a command:
 
        $ LOOP:
        $ COUNT = COUNT + 1
@@ -19,16 +19,16 @@
 
 2 Description
 
-   A label is known once the procedure has run past it.  GOTO takes the
-   one run past last, and otherwise searches forward for the first one.
-   A label inside an IF block or a subroutine (see CALL) that the GOTO
-   isn't in can't be gone to, and a GOTO out of an IF block ends the
-   block.  When the label isn't found, GOTO reports it (DCL-W-USGOTO),
-   and the procedure ends.
+   A label is known once the procedure has run past it.  GOTO uses the
+   label that the procedure passed most recently.  Otherwise, it
+   searches forward for the first matching label.  You can't use GOTO
+   to enter an IF block or a subroutine (see CALL) that does not contain
+   the GOTO, and a GOTO out of an IF block ends the block.  If the label
+   is not found, GOTO reports DCL-W-USGOTO, and the procedure ends.
 
-   Labels belong to their command level: a procedure, or a CALL
-   subroutine.  At the terminal a label is ignored (DCL-W-NOLBLS).  GOTO
-   leaves $STATUS as it was.
+   Labels belong to their command level, which is either a procedure or
+   a CALL subroutine.  At the terminal, DCL ignores a label
+   (DCL-W-NOLBLS).  GOTO leaves $STATUS unchanged.
 
 2 Examples
 

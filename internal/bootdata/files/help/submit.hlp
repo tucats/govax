@@ -1,10 +1,10 @@
 1 SUBMIT
 
    Enters one or more command procedures in a batch queue as a job.  The
-   job runs, as a detached process logged in to your account (or the one
-   /USER names), when its time comes and the queue has room.  SUBMIT
-   says what it did, and defines the local symbol $ENTRY as the job's
-   entry number.
+   job runs as a detached process logged in to your account (or to the
+   account that /USER names), when its time comes and the queue has
+   room.  SUBMIT reports what it did, and defines the local symbol
+   $ENTRY as the entry number of the job.
 
    Format
 
@@ -14,26 +14,28 @@
 
  file-spec[,...]
 
-   The command procedures the job runs, in order; the default type is
-   .COM, and a wildcard enters every file it finds.  Files separated by
-   commas or plus signs are all one job's.  The job holds each file by
-   its file ID, so a later version doesn't take its place.
+   The command procedures that the job runs, in order.  The default file
+   type is .COM, and a wildcard enters every file that it finds.  Files
+   separated by commas or plus signs all belong to one job.  The job
+   holds each file by its file ID, so a later version does not take its
+   place.
 
 2 Description
 
-   The queue must exist and you need submit access to it (S, by its
-   protection or ACL; %SUBMIT-F-CREJOB with -JBC-E-NOPRIV).  A missing
-   file is %SUBMIT-F-OPENIN, a missing queue -JBC-E-NOSUCHQUE.
+   The queue must exist, and you need submit access to it (S, through
+   its protection or ACL; otherwise %SUBMIT-F-CREJOB with
+   -JBC-E-NOPRIV).  A missing file causes %SUBMIT-F-OPENIN, and a
+   missing queue causes -JBC-E-NOSUCHQUE.
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
-   the job runs only those they select.  A job with no file selected
-   (or every one passed over by /CONFIRM) is no job:
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) select among the files found,
+   and the job runs only the selected files.  If no file is selected (or
+   /CONFIRM skips every file), no job is created:
 
      %SUBMIT-F-CREJOB, error creating job
      -LIB-W-FILFAIMAT, file failed to match selection criteria
 
-   SUBMIT's report is one of
+   SUBMIT reports one of the following:
 
      Job name (queue q, entry n) started on q
      Job name (queue q, entry n) pending
@@ -41,27 +43,32 @@
      Job name (queue q, entry n) holding
      Job name (queue q, entry n) holding until dd-mmm-yyyy hh:mm
 
-   SHOW ENTRY and SHOW QUEUE show the job; SET ENTRY changes it,
-   DELETE/ENTRY deletes it (ending it if it runs), and SYNCHRONIZE waits
-   for it to end.  govax has no print queues, so a job's log file is kept
-   on disk.
+   SHOW ENTRY and SHOW QUEUE display the job.  SET ENTRY changes it,
+   DELETE/ENTRY deletes it (and ends it if it is running), and
+   SYNCHRONIZE waits for it to end.  govax has no print queues, so the
+   log file of a job is kept on disk.
 
-   A started queue runs its pending jobs while it runs fewer than its
-   /JOB_LIMIT, the highest /PRIORITY first, then in the order submitted.
-   Each job is a detached process named BATCH_n, n its entry, logged in
-   to the job's account: the account's privileges and quotas, the
-   queue's base priority, and the rights identifier BATCH; F$MODE() is
-   "BATCH".  Its SYS$OUTPUT and SYS$ERROR are the log file, which it
-   creates as its user (a log it can't create ends the job with
-   %RMS-E-PRV).  It runs SYS$SYLOGIN and the account's login procedure,
-   then each of the job's files as its command stream, at command level
-   0 (F$ENVIRONMENT("DEPTH") is 0), with the job's parameters as P1 to
-   P8.  The first file is verified as the login procedures leave
-   verification (off); each later one is verified.  A file ending with an
-   error or severe error ends the job; a warning goes on to the next
-   file.  The log ends with LOGOUT's accounting report, and the job's
-   status is its last file's.  A /CPUTIME (or the queue's /CPUDEFAULT)
-   that runs out ends the job with %SYSTEM-F-EXCPUTIM.
+   A started queue runs its pending jobs while it is running fewer than
+   its /JOB_LIMIT, the highest /PRIORITY first, and then in the order in
+   which they were submitted.  Each job is a detached process named
+   BATCH_n, where n is its entry number, logged in to the account of the
+   job.  It has the privileges and quotas of the account, the base
+   priority of the queue, and the rights identifier BATCH, and F$MODE()
+   returns "BATCH".  Its SYS$OUTPUT and SYS$ERROR are the log file,
+   which the job creates as its user (a log that it can't create ends
+   the job with %RMS-E-PRV).
+
+   The job runs SYS$SYLOGIN and the login procedure of the account, and
+   then each of its files as its command stream, at command level 0
+   (F$ENVIRONMENT("DEPTH") is 0), with the parameters of the job as P1
+   to P8.  The first file is verified according to the verification
+   setting that the login procedures leave (off), and each later file is
+   verified.  A file that ends with an error or severe error ends the
+   job, and a file that ends with a warning lets the job continue with
+   the next file.  The log ends with the accounting report of LOGOUT,
+   and the status of the job is the status of its last file.  A
+   /CPUTIME limit (or the /CPUDEFAULT of the queue) that runs out ends
+   the job with %SYSTEM-F-EXCPUTIM.
 
 2 Qualifiers
 /AFTER
@@ -69,55 +76,60 @@
       /AFTER=time
 
    Holds the job until the time: an absolute time, TODAY, TOMORROW, a
-   delta from now ("+0:30"), or a combination ("TOMORROW+12:00").  A
-   time already past makes the job pending at once.
+   delta from now ("+0:30"), or a combination ("TOMORROW+12:00").  If
+   the time has already passed, the job is pending immediately.
 
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Enters only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Enters only the files dated before the time.  The time is an absolute
+   time, a combination of an absolute and a delta time, or BOOT, LOGIN,
+   TODAY (the default), TOMORROW, or YESTERDAY.  The date tested is the
+   one that /BACKUP, /CREATED (the default), /EXPIRED, or /MODIFIED
+   selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Enters only the files whose owner is the UIC, yours if none is given.
+   Enters only the files whose owner is the specified UIC.  If you omit
+   the UIC, your own UIC is used.
 
 /CPUTIME
 
       /CPUTIME=limit
 
-   The job's CPU time limit: hh:mm:ss, NONE (the queue's default), or
-   INFINITE.  It may not be more than the queue's /CPUMAXIMUM.
+   The CPU time limit of the job: hh:mm:ss, NONE (the default of the
+   queue), or INFINITE.  It can't be more than the /CPUMAXIMUM of the
+   queue.
 
 /CONFIRM
 
       /CONFIRM
       /NOCONFIRM (the default)
 
-   Asks at the terminal about each file selected before taking it into the job it, in a
-   command procedure too:
+   Asks at the terminal about each selected file before taking it into
+   the job, even in a command procedure:
 
      SUBMIT DUA0:[WORK]FOO.TXT;1 ? [N]:
 
-   YES, TRUE, or 1 takes the file; NO, FALSE, 0, or RETURN alone
-   passes it over; ALL takes it and every file after it without asking;
-   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
-   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
-   again.  A batch job, with no terminal to ask at, takes no file.
+   YES, TRUE, or 1 takes the file.  NO, FALSE, 0, or RETURN alone skips
+   it.  ALL takes the file and every file after it without asking.  QUIT
+   or Ctrl/Z stops at that point.  You can abbreviate a word.  Any other
+   answer causes %CLI-W-INVALANS (XYZ is an invalid answer), and the
+   question is asked again.  A batch job, which has no terminal to ask
+   at, selects no file.
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the default).
 
 /DELETE
 
@@ -127,153 +139,166 @@
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date; one of them must
-   be given.  A file with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each file.  You must
+   specify one of them.  Neither one selects a file that has no
+   expiration date.
 
 /HOLD
 
-   Holds the job until SET ENTRY/RELEASE.  With /AFTER the job is
-   holding, and its release makes it pending at once.
+   Holds the job until SET ENTRY/RELEASE.  With /AFTER, the job is
+   holding, and releasing it makes it pending immediately.
 
 /IDENTIFY
 
       /[NO]IDENTIFY
 
-   Says what SUBMIT did (the default); /NOIDENTIFY says nothing.
+   Reports what SUBMIT did (the default).  /NOIDENTIFY reports
+   nothing.
 
 /KEEP
 
       /[NO]KEEP
 
-   Keeps the job's log file after the job (the default, since govax has
-   no print queues); /NOKEEP deletes it.
+   Keeps the log file of the job after the job ends (the default,
+   because govax has no print queues).  /NOKEEP deletes it.
 
 /LOG_FILE
 
       /[NO]LOG_FILE[=file-spec]
 
-   The job's log file.  The default is SYS$LOGIN:jobname.LOG; a
-   directory alone takes the job's name, a name alone goes in
-   SYS$LOGIN.  The directory must exist (%SUBMIT-F-INVLOGFIL).
+   The log file of the job.  The default is SYS$LOGIN:jobname.LOG.  A
+   directory alone receives the name of the job, and a name alone goes
+   in SYS$LOGIN.  The directory must exist (%SUBMIT-F-INVLOGFIL).
    /NOLOG_FILE keeps no log.
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last modified.
+   You must specify one of them.
 
 /NAME
 
       /NAME=job-name
 
-   The job's name; the default is the first file's name.
+   The name of the job.  The default is the name of the first file.
 
 /NOTE
 
       /NOTE="text"
 
-   A note SHOW ENTRY/FULL shows with the job.
+   A note that SHOW ENTRY/FULL displays with the job.
 
 /NOTIFY
 
-   Tells you at your terminal when the job ends: on a multiuser
-   system, at each terminal you are logged in at, if any, with two
-   bells:
+   Notifies you at your terminal when the job ends, with two bells.  On
+   a multiuser system, the message goes to each terminal that you are
+   logged in at, if any:
 
      Job QUICK (queue SYS$BATCH, entry 12) completed
 
-   or "terminated with error status" and the job's final status.  It
-   breaks through a line being typed, which is shown again after it.
-   SET BROADCAST=NOQUEUE and SET TERMINAL/NOBROADCAST silence it.
+   or "terminated with error status" and the final status of the job.
+   The message breaks through a line being typed, which is displayed
+   again after it.  SET BROADCAST=NOQUEUE and SET TERMINAL/NOBROADCAST
+   suppress it.
 
 /PARAMETERS
 
       /PARAMETERS=(p1[,...])
 
-   Up to eight values, P1 to P8 in each of the job's files.  An
-   unquoted value is uppercased; a quoted one keeps its case.
+   Up to eight values, which are P1 to P8 in each file of the job.  A
+   value that is not in quotes is converted to uppercase, and a quoted
+   value keeps its case.
 
 /PRINTER
 
       /[NO]PRINTER[=queue]
 
-   VMS prints the log on a print queue.  govax has none: /PRINTER=queue
-   is %SUBMIT-F-CREJOB with -JBC-E-NODSTQUE, and /NOPRINTER (or no
-   /PRINTER) keeps the log.
+   VMS prints the log on a print queue.  govax has no print queues, so
+   /PRINTER=queue causes %SUBMIT-F-CREJOB with -JBC-E-NODSTQUE.
+   /NOPRINTER (or no /PRINTER) keeps the log.
 
 /PRIORITY
 
       /PRIORITY=n
 
-   The job's place in its queue, 0 to 255 (default 100), not its
-   process's priority.  Above 100 needs OPER or ALTPRI; without them the
-   priority is lowered to 100 with %JBC-I-PRIOSMALL.
+   The priority of the job in its queue, 0 to 255 (default 100), not
+   the priority of its process.  A value above 100 requires OPER or
+   ALTPRI.  Without them, the priority is reduced to 100 with
+   %JBC-I-PRIOSMALL.
 
 /QUEUE
 
       /QUEUE=queue-name
 
-   The queue; the default is SYS$BATCH.
+   The queue.  The default is SYS$BATCH.
 
 /RESTART
 
-   Restarts the job, rather than ending it, if the govax session running
-   it ends while it runs (as VMS restarts one at a system's stop): the
-   job goes back to its queue, pending, and runs again when the queue is
-   next started, with $RESTART "TRUE" and BATCH$RESTART its last SET
-   RESTART_VALUE (HELP SET RESTART_VALUE), from the file it was in.
-   Without /RESTART such a job ends with %JBC-F-QUERESET.  govax asks
-   before it ends a session with jobs executing.
+   Restarts the job, instead of ending it, if the govax session that
+   runs it ends while it is running (as VMS restarts a job when a system
+   stops).  The job returns to its queue as pending, and runs again when
+   the queue is next started.  $RESTART is "TRUE", BATCH$RESTART holds
+   its last SET RESTART_VALUE (see HELP SET RESTART_VALUE), and the job
+   starts from the file that it was in.  Without /RESTART, such a job
+   ends with %JBC-F-QUERESET.  govax asks for confirmation before it
+   ends a session with jobs executing.
 
 /RETAIN
 
       /[NO]RETAIN[=option]
 
    Keeps the job in its queue when it ends: ALWAYS (the default
-   option), ERROR (if it fails), or UNTIL=time, which lets it go at that
-   time.  /NORETAIN keeps it whatever the queue says.
+   option), ERROR (if it fails), or UNTIL=time, which releases it at
+   that time.  /NORETAIN does not keep the job, regardless of the
+   setting of the queue.
 
 /SINCE
 
       /SINCE[=time]
 
-   Enters only the files dated on or after the time: an absolute time,
-   a combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Enters only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or BOOT,
+   LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date tested
+   is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 /USER
 
       /USER=username
 
-   Runs the job as another account.  It needs CMKRNL (-JBC-E-NOCMKRNL)
-   and read access to the authorization file; an account that isn't
-   there, or a file you can't read, is %SUBMIT-F-INVQUAVAL.
+   Runs the job as another account.  /USER requires CMKRNL
+   (-JBC-E-NOCMKRNL) and read access to the authorization file.  An
+   account that does not exist, or a file that you can't read, causes
+   %SUBMIT-F-INVQUAVAL.
 
 /WSDEFAULT
 
       /WSDEFAULT=n
 
-   The job's working-set default, in pages: kept and shown.
+   The working-set default of the job, in pages, which is kept and
+   displayed.
 
 /WSEXTENT
 
       /WSEXTENT=n
 
-   The job's working-set extent, in pages: kept and shown.
+   The working-set extent of the job, in pages, which is kept and
+   displayed.
 
 /WSQUOTA
 
       /WSQUOTA=n
 
-   The job's working-set quota, in pages: kept and shown.
+   The working-set quota of the job, in pages, which is kept and
+   displayed.
 
 2 Examples
 

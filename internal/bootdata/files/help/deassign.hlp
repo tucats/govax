@@ -1,6 +1,6 @@
 1 DEASSIGN
 
-   Deletes a logical name, or every logical name of a table.
+   Deletes a logical name, or every logical name in a table.
 
    Format
 
@@ -12,23 +12,25 @@
  logical-name[:]
 
    The name to delete.  One trailing colon is removed, so to delete a
-   name that ends in a colon, give two.  With /ALL, no name is given.
+   name that ends in a colon, specify two.  Omit the name with /ALL.
 
 2 Description
 
-   Deleting a table's name from LNM$PROCESS_DIRECTORY or
+   Deleting the name of a table from LNM$PROCESS_DIRECTORY or
    LNM$SYSTEM_DIRECTORY deletes the table and every table below it.
 
-   Deleting a name from a shareable table takes write access to it, as
-   DEFINE does: its protection, or SYSNAM for the system table, GRPNAM
-   for the group table, or SYSPRV.  A name not defined at the mode asked
-   for is %SYSTEM-F-NOLOGNAM, even if it is defined at an outer mode.
-   Without SYSNAM, /EXECUTIVE_MODE deletes at supervisor mode.
+   Deleting a name from a shareable table requires write access to the
+   table, as DEFINE does.  The access comes from the protection of the
+   table, or from a privilege: SYSNAM for the system table, GRPNAM for
+   the group table, or SYSPRV.  If the name is not defined at the access
+   mode that you request, DEASSIGN reports %SYSTEM-F-NOLOGNAM, even if
+   the name is defined at an outer mode.  Without the SYSNAM privilege,
+   /EXECUTIVE_MODE deletes at supervisor mode.
 
 2 Qualifiers
 /ALL
 
-   Deletes every name of the table at the access mode and any less
+   Deletes every name in the table at the access mode and at any less
    privileged mode.
 
 /EXECUTIVE_MODE
@@ -47,7 +49,8 @@
 
       /[NO]LOG
 
-   Accepted for VMS's sake; DEASSIGN reports nothing either way.
+   Accepted for compatibility with VMS.  DEASSIGN reports nothing in
+   either case.
 
 /PROCESS
 
@@ -55,9 +58,9 @@
 
 /SUPERVISOR_MODE
 
-   Deletes names at supervisor mode and user mode (the default), so the
+   Deletes names at supervisor mode and user mode (the default).  The
    executive-mode names SYS$INPUT, SYS$OUTPUT, SYS$ERROR, and
-   SYS$COMMAND are left alone.
+   SYS$COMMAND are therefore left alone.
 
 /SYSTEM
 
@@ -67,7 +70,7 @@
 
       /TABLE=name
 
-   Deletes from the table named.
+   Deletes from the specified table.
 
 /USER_MODE
 

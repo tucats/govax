@@ -1,83 +1,98 @@
 1 KEYS
-   govax is the terminal driver of the terminal it was started at, and
-   of every session's terminal in a multiuser system, and gives the
-   keys the meanings VMS gives them, on macOS, Linux, and Windows alike:
+   govax is the terminal driver for the terminal that it was started at,
+   and for the terminal of every session on a multiuser system.  It
+   gives the keys the same meanings that VMS gives them, on macOS,
+   Linux, and Windows alike:
 
-   Ctrl/C      Stops the command running, such as a RUN or GO, and
-               returns to the prompt of the command line that started it:
-               the console's, or the debugger's DBG>.  A program waiting
-               for a line of input stops too.  At a prompt, it cancels
-               the line being typed.  A program that has enabled a CTRL/C
-               AST gets the AST instead (or its CTRL/Y AST, if it has
-               only that).  With several processes, the AST goes to the
-               running process if it enabled one, else to the first
-               other process (by PID) that did.  govax echoes
-               Interrupt.
-
-   Ctrl/Y      Interrupts what is running, as at a VMS terminal.  At a
-               prompt it cancels the line being typed.  A program running
-               at the $ prompt is paused, and DCL prompts: DCL's own
-               commands run while it waits, CONTINUE resumes it, DEBUG
-               resumes it under the debugger (from a GO or STEP of the
-               debugger's, DEBUG returns to DBG>), EXIT or STOP ends it
-               ($STATUS %X00000611), and a command that runs an image
-               ends it first.  A command of DCL's own is interrupted, as
-               by Ctrl/C.  Ctrl/Y doesn't end govax (LOGOUT does).  At
-               the console of single-user govax, if govax is stuck (a
-               command that doesn't finish), a second Ctrl/Y exits at
-               once.  A program that has enabled a CTRL/Y AST gets the
-               AST instead, chosen among processes as for Ctrl/C.  govax
+   Ctrl/C      Stops the running command, such as a RUN or GO, and
+               returns to the prompt of the command line that started
+               it: the console prompt, or the debugger's DBG> prompt.  A
+               program that is waiting for a line of input also stops.
+               At a prompt, Ctrl/C cancels the line being typed.  If a
+               program has enabled a CTRL/C AST, it receives the AST
+               instead (or its CTRL/Y AST, if it has enabled only that).
+               With several processes, the AST goes to the running
+               process if that process enabled one.  Otherwise, it goes
+               to the first other process (by PID) that did.  govax
                echoes Interrupt.
 
-               In a command procedure, Ctrl/Y (and Ctrl/C, when no
-               program takes it) is DCL's instead.  With an ON
-               CONTROL_Y in the procedure, its command runs.  With one
-               only in a procedure that ran it (directly or not), the
-               procedures inside that one end, and it goes on with its
-               next command.  With none at all, the procedure is
-               interrupted and the prompt appears: commands typed then
-               run in the procedure's context (its symbols), CONTINUE
-               resumes it (and its image, if one was running), EXIT or
-               STOP ends every procedure, and a command that runs an
-               image or a procedure ends them and then runs.  Ctrl/Z
-               there is EXIT.  SET NOCONTROL=Y turns Ctrl/Y off.
+   Ctrl/Y      Interrupts what is running, as at a VMS terminal.  At a
+               prompt, it cancels the line being typed.  A program that
+               is running at the $ prompt is paused, and DCL prompts.
+               While the program is paused:
 
-               While SPAWN (without /NOWAIT) waits for a subprocess,
-               the terminal is attached to the subprocess, and Ctrl/Y
-               and Ctrl/C are its DCL's, by the same rules in its
-               command procedures (its own prompt at the Ctrl/Y level).
-               Outside a procedure, they interrupt the image the
-               subprocess is running, and its DCL prompts with the
-               image paused, as Ctrl/Y does at the console.  A
-               multiuser session's keys work the same way.  Down a
-               chain of SPAWNs, the keys go to the last subprocess.
+                 o The built-in DCL commands run.
+                 o CONTINUE resumes the program.
+                 o DEBUG resumes it under the debugger.  If the
+                   program was started from a GO or STEP command of
+                   the debugger, DEBUG returns to DBG>.
+                 o EXIT or STOP ends it ($STATUS %X00000611).
+                 o A command that runs an image ends it first.
 
-   Ctrl/T      After SET CONTROL=T, shows a line about the process the
-               terminal is attached to: the node and process name, the
-               time, the image running (or (DCL)), its CPU time, page
-               faults, I/O count, and working set pages:
+               A built-in DCL command is interrupted, as by Ctrl/C.
+               Ctrl/Y does not end govax; LOGOUT does.  At the console
+               of single-user govax, if govax is stuck on a command that
+               does not finish, a second Ctrl/Y exits immediately.  If a
+               program has enabled a CTRL/Y AST, it receives the AST
+               instead, and the process is chosen as for Ctrl/C.  govax
+               echoes Interrupt.
+
+               In a command procedure, DCL handles Ctrl/Y (and Ctrl/C,
+               when no program handles it).  If the procedure contains
+               an ON CONTROL_Y command, its command runs.  If only a
+               procedure that ran this one (directly or indirectly) has
+               one, the procedures inside that procedure end, and that
+               procedure continues with its next command.  If no
+               procedure has one, the procedure is interrupted and the
+               prompt appears.  Commands typed then run in the context
+               of the procedure, with its symbols.  CONTINUE resumes it
+               (and its image, if one was running), and EXIT or STOP
+               ends every procedure.  A command that runs an image or a
+               procedure ends them, and then runs.  Ctrl/Z at that
+               prompt is the same as EXIT.  SET NOCONTROL=Y disables
+               Ctrl/Y.
+
+               While SPAWN (without /NOWAIT) waits for a subprocess, the
+               terminal is attached to the subprocess, and the DCL of
+               the subprocess handles Ctrl/Y and Ctrl/C.  The same rules
+               apply in its command procedures, with its own prompt at
+               the Ctrl/Y level.  Outside a procedure, the keys
+               interrupt the image that the subprocess is running, and
+               the DCL of the subprocess prompts with the image paused,
+               as Ctrl/Y does at the console.  The keys of a multiuser
+               session work the same way.  In a chain of SPAWNs, the
+               keys go to the last subprocess.
+
+   Ctrl/T      After SET CONTROL=T, displays a line about the process
+               that the terminal is attached to.  The line shows the
+               node and process name, the time, the image running (or
+               (DCL)), its CPU time, page faults, I/O count, and working
+               set pages:
 
                  GOVAX::ALICE 23:48:25   (DCL)   CPU=00:00:00.00 PF=1 IO=5 MEM=7
 
-               A line being typed is shown again after it.  SET
-               BROADCAST=NODCL and SET TERMINAL/NOBROADCAST silence it.
+               A line being typed is displayed again after it.  SET
+               BROADCAST=NODCL and SET TERMINAL/NOBROADCAST suppress the
+               line.
 
-   Ctrl/Z      End of file.  On an empty line, the read waiting gets
+   Ctrl/Z      End of file.  On an empty line, the waiting read receives
                the end of file, and govax echoes Exit.  Typed after some
-               text, it ends the line as RETURN does, and the next read
-               is the end of file.  A program's read sees end of file
-               (RMS$_EOF from $GET).  At the debugger's DBG> it is EXIT,
-               ending the session; in the interactive assembler (ASM>)
-               it is .END.  At DCL's $ prompt it echoes Exit and prompts
-               again: govax ends with LOGOUT.
+               text, Ctrl/Z ends the line as RETURN does, and the next
+               read receives the end of file.  A program's read receives
+               end of file (RMS$_EOF from $GET).  At the debugger's DBG>
+               prompt, Ctrl/Z is EXIT and ends the session.  In the
+               interactive assembler (ASM>), it is .END.  At the DCL $
+               prompt, it echoes Exit and prompts again.  Use LOGOUT to
+               end govax.
 
    govax echoes Interrupt and Exit in reverse video, as VMS does.
-   Nothing suspends govax.
+   No key suspends govax.
 
-   govax edits every line read at its terminal: at the $ prompt, at
-   DBG> and ASM>, a reply to INQUIRE, and a program's line.  The host's
-   terminal stays raw for the whole session.  With line editing on
-   (SET TERMINAL/LINE_EDITING, the default), the keys are VMS's:
+   govax edits every line that it reads at its terminal: at the $
+   prompt, at DBG> and ASM>, a reply to INQUIRE, and a program's line.
+   The host terminal stays in raw mode for the whole session.  With line
+   editing on (SET TERMINAL/LINE_EDITING, the default), the editing keys
+   are the VMS keys:
 
    DEL            Erases the character left of the cursor (Backspace
                   on most keyboards).
@@ -96,39 +111,43 @@
    Ctrl/X         Discards what was typed ahead, and erases as Ctrl/U.
    Return, Ctrl/Z End the line.
 
-   Other control keys are ignored.  F6 is Ctrl/C and F10 is Ctrl/Z.  A
-   key that sends some other escape sequence (Home, End, a PC
-   keyboard's Delete, PF1) shows the prompt and the line again on a new
-   line at the $, DBG>, and ASM> prompts, where typing goes on, and ends
-   a program's line.  With SET TERMINAL/NOLINE_EDITING, only DEL,
-   Ctrl/U, Ctrl/R, and Ctrl/X edit, though Up and Down still recall at
-   the $ prompt.  If keys misbehave on Windows, set the host environment
-   variable GOVAX_KEYTRACE to a file name before starting govax, and
-   the file records each key the console sent and what govax made of
-   it.
+   Other control keys are ignored.  F6 is Ctrl/C, and F10 is Ctrl/Z.  A
+   key that sends some other escape sequence (Home, End, the Delete key
+   of a PC keyboard, or PF1) has two effects.  At the $, DBG>, and ASM>
+   prompts, it displays the prompt and the line again on a new line,
+   where typing continues.  In a program's read, it ends the line.  With
+   SET TERMINAL/NOLINE_EDITING, only DEL, Ctrl/U, Ctrl/R, and Ctrl/X
+   edit, although Up and Down still recall lines at the $ prompt.  If
+   keys misbehave on Windows, set the host environment variable
+   GOVAX_KEYTRACE to a file name before you start govax.  The file then
+   records each key that the console sent and how govax interpreted it.
 
-   Each read recalls its own lines.  DCL's $ prompt recalls its
-   commands, the debugger's DBG> and the assembler's ASM> theirs, and a
-   program's read the last line it read.  At the console the prompts'
-   lines are kept between sessions: in host files in ~/.govax, or, with
-   the configuration key vax.console.history true, in the account's
-   login directory (SYS$LOGIN:GOVAX$HISTORY_DCL.DAT and its two
-   siblings).  At the $ prompt, RECALL lists, recalls, or erases them
-   too (see RECALL).  A session that logs in over SSH keeps its
-   commands for the session only, as VMS does.
+   Each kind of read recalls its own lines.  The DCL $ prompt recalls
+   its commands, the debugger's DBG> prompt and the assembler's ASM>
+   prompt recall theirs, and a program's read recalls the last line that
+   it read.  At the console, the lines of the prompts are kept between
+   sessions.  They are kept in host files in ~/.govax or, if the
+   configuration key vax.console.history is true, in the login directory
+   of the account (SYS$LOGIN:GOVAX$HISTORY_DCL.DAT and two similar
+   files).  At the $ prompt, RECALL also lists, recalls, or erases them
+   (see RECALL).  A session that logs in over SSH keeps its commands for
+   that session only, as VMS does.
 
    At the console of a multiuser system (govax --multiuser), the console
-   is a session's terminal.  Ctrl/Y interrupts the session's command or
-   program, as in any VMS session, and doesn't end govax.  The system
-   shuts down at the console's LOGOUT (see LOGOUT).
+   is the terminal of a session.  Ctrl/Y interrupts the command or
+   program of the session, as in any VMS session, and does not end
+   govax.  The system shuts down when you log out at the console (see
+   LOGOUT).
 
-   Input that isn't a terminal (a pipe, a file) is read a line at a
+   Input that is not a terminal (a pipe or a file) is read one line at a
    time, without a prompt, editing, or echo.  A one-shot command (govax
    'RUN PROG') whose output goes to a file or a pipe reads the terminal
-   as the host edits it: with VMS's Ctrl/C, Ctrl/Y, and Ctrl/Z on macOS
-   and Linux, and as the console does on Windows.
+   as the host edits it.  On macOS and Linux, it has the VMS meanings of
+   Ctrl/C, Ctrl/Y, and Ctrl/Z.  On Windows, it behaves as the console
+   does.
 
-   With the scheduler on (vax.process.scheduler), a process waiting for
-   a line from the terminal lets the other processes run.  Processes
-   reading the terminal get its lines in the order they asked, and each
-   read's prompt appears when its turn comes.
+   With the scheduler on (vax.process.scheduler), a process that is
+   waiting for a line from the terminal lets the other processes run.
+   Processes that read the terminal receive its lines in the order of
+   their requests, and the prompt of each read appears when its turn
+   comes.

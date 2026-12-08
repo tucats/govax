@@ -1,7 +1,7 @@
 1 ASSIGN
 
    Creates a logical name, as DEFINE does, but with its parameters
-   expressed in the opposite order.
+   in the opposite order.
 
    Format
 
@@ -11,8 +11,9 @@
 
  equivalence-string[,...]
 
-   What the logical name stands for.  More than one value makes the
-   name a search list.  Unquoted text is made uppercase.
+   The value that the logical name stands for.  If you specify more
+   than one value, the name is a search list.  Text that is not in
+   quotes is converted to uppercase.
 
  logical-name[:]
 
@@ -30,15 +31,15 @@
 
 /JOB
 
-   Defines the name in the job table, LNM$JOB, shared by the console's
-   process and every subprocess it creates.
+   Defines the name in the job table, LNM$JOB, which the console's
+   process shares with every subprocess that it creates.
 
 /LOG
 
       /[NO]LOG
 
-   Reports when the name replaces one defined before in the same table
-   at the same mode (the default, /LOG).
+   Reports when the name replaces a name defined earlier in the same
+   table at the same access mode.  /LOG is the default.
 
 /PROCESS
 
@@ -56,22 +57,22 @@
 
       /TABLE=name
 
-   Defines the name in the table named, or the table a logical name
-   such as LNM$PROCESS translates to.
+   Defines the name in the specified table, or in the table that a
+   logical name such as LNM$PROCESS translates to.
 
 /TRANSLATION_ATTRIBUTES
 
       /TRANSLATION_ATTRIBUTES=(keyword[,...])
 
-   CONCEALED shows the logical name in place of the device it stands
-   for, and TERMINAL stops iterative translation at this name.  The
-   attributes apply to every equivalence string.
+   CONCEALED displays the logical name in place of the device that it
+   stands for, and TERMINAL stops iterative translation at this name.
+   The attributes apply to every equivalence string.
 
-   An equivalence string whose directory ends in a period (DUA1:[WORK.])
-   makes a rooted name: the directory looks like a volume's master file
-   directory, its subdirectories like top-level directories, the root
-   itself is [000000], and nothing above it can be reached.  Such a name
-   is usually concealed.
+   An equivalence string whose directory ends in a period
+   (DUA1:[WORK.]) creates a rooted name.  The directory appears to be
+   the master file directory of a volume, and its subdirectories appear
+   to be top-level directories.  The root itself is [000000], and
+   nothing above it can be reached.  A rooted name is usually concealed.
 
 /USER_MODE
 

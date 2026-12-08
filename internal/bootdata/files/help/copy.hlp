@@ -1,7 +1,7 @@
 1 COPY
 
-   Copies a file, or files a wildcard matches, from one place on a
-   mounted volume to another, or between a volume and the host's file
+   Copies a file, or the files that a wildcard matches, from one place
+   on a mounted volume to another, or between a volume and the host file
    system.
 
    Format
@@ -12,151 +12,165 @@
 
  input-filespec
 
-   The file to copy.  On a volume, wildcards may match several files
+   The file to copy.  On a volume, wildcards can match several files
    when the output names a directory.  With /HOST after it, the input is
    a host file system path.
 
  output-filespec
 
-   Where the copy goes: a file, or a directory.  With /HOST after it,
-   the output is a host file system path.
+   The destination of the copy: a file, or a directory.  With /HOST
+   after it, the output is a host file system path.
 
    An output that names no file of its own (a directory, or a host
-   directory) takes each input file's name and type.  On a volume, a
-   name or type written as * is the input file's: COPY X.MAR * keeps
-   X.MAR's name and type, and COPY *.TXT [SAVE]*.OLD copies each .TXT
-   file to an .OLD file of the same name.  No other wildcards are
-   allowed in the output.
+   directory) receives the name and type of each input file.  On a
+   volume, a name or type written as * is taken from the input file.
+   COPY X.MAR * keeps the name and type of X.MAR, and COPY *.TXT
+   [SAVE]*.OLD copies each .TXT file to an .OLD file of the same name.
+   No other wildcards are allowed in the output.
 
 2 Description
 
-   Each side of a copy is a volume or the host, decided by itself: a
-   name such as DUA0:[DIR]NAME.TYPE is on a mounted volume, and /HOST
-   after a parameter makes it a host path instead.  A name with a host
-   path ("./notes.txt", quoted to keep its case) is a host file too, and
-   so is a bare name when the default directory isn't on a volume.
+   COPY decides separately for each side of a copy whether it is a
+   volume or the host.  A name such as DUA0:[DIR]NAME.TYPE is on a
+   mounted volume, and /HOST after a parameter makes it a host path
+   instead.  A name with a host path ("./notes.txt", in quotes to keep
+   its case) is also a host file, and so is a bare name when the default
+   directory is not on a volume.
 
-   A file copied to a volume gets the version its output gives (COPY
-   V.OBJ Z.OBJ;7 makes Z.OBJ;7).  With none, it keeps the input's version
-   when the input gave one (V.OBJ;3, V.OBJ;*), and otherwise gets the
-   input's or the next, whichever is higher.  An output version of ;*
-   keeps each input file's version.  A copy made below a higher version
-   of its name says
+   A file copied to a volume receives the version that the output
+   specifies (COPY V.OBJ Z.OBJ;7 creates Z.OBJ;7).  If the output has no
+   version, the file keeps the version of the input when the input
+   specified one (V.OBJ;3, V.OBJ;*).  Otherwise, it receives the version
+   of the input or the next version, whichever is higher.  An output
+   version of ;* keeps the version of each input file.  A copy created
+   below a higher version of its name reports
 
      %COPY-W-HIGHVER, higher version of DUA0:[WORK]V.OBJ;3 already exists
 
-   COPY never writes over an existing version, and goes on with the next
-   file:
+   COPY never writes over an existing version.  It continues with the
+   next file:
 
      %COPY-E-OPENOUT, error opening DUA0:[WORK]Z.OBJ;7 as output
      -RMS-E-FEX, file already exists, not superseded
      %COPY-W-NOTCOPIED, DUA0:[WORK]V.OBJ;1 not copied
 
    Several input files (a list, A+B, or a wildcard) copied to an output
-   that names one file are joined into it: the first copied, the others'
-   records appended (/NOCONCATENATE makes one output each instead):
+   that names one file are concatenated into it.  The first file is
+   copied, and the records of the others are appended (/NOCONCATENATE
+   creates one output for each input instead):
 
      %COPY-S-COPIED, DUA0:[WORK]A.TXT;1 copied to DUA0:[WORK]ALL.TXT;1 (1 block)
      %COPY-S-APPENDED, DUA0:[WORK]B.TXT;1 appended to DUA0:[WORK]ALL.TXT;1 (3 records)
 
-   Unless /BINARY is given, a file is copied as lines of text: a volume
-   file's records, whatever their format, become lines on the host, and
-   a host file becomes a Stream_LF file on the volume, unless
-   /RECORD_FORMAT asks for another kind.  A copy from one place on a
-   volume to another keeps the file's record format and attributes.
+   Unless you specify /BINARY, a file is copied as lines of text.  The
+   records of a volume file, regardless of their format, become lines
+   on the host.  A host file becomes a Stream_LF file on the volume,
+   unless /RECORD_FORMAT requests another kind.  A copy from one place
+   on a volume to another keeps the record format and attributes of the
+   file.
 
-   Such a copy is given its input's blocks as it is made, so on a volume
-   without room for them the copy fails at once and leaves nothing:
+   Such a copy is allocated as many blocks as its input when it is
+   created.  On a volume without room for them, the copy fails
+   immediately and leaves nothing behind:
 
      %COPY-E-OPENOUT, error opening DUA3:[000000]FILL6.DAT; as output
      -RMS-F-FUL, device full (insufficient space for allocation)
      %COPY-W-NOTCOPIED, DUA1:[ERR113]BIG.DAT;1 not copied
 
-   The null device, NL:, may be either side.  COPY NL: file makes an
-   empty file, of variable-length records with carriage-return carriage
-   control; COPY file NL: reads the input, which must be readable, and
-   throws it away.
+   The null device, NL:, can be either side.  COPY NL: file creates an
+   empty file with variable-length records and carriage-return carriage
+   control.  COPY file NL: reads the input, which must be readable, and
+   discards it.
 
-   An object module (.OBJ) is always copied as records.  On the host it
-   is kept as ODS-2 keeps variable-length records on disk (each record a
-   2-byte length and its bytes, padded to an even length), so its
-   records survive a copy to the host and back.  A host .OBJ copied to a
-   volume gets the attributes VAX MACRO gives an object module.
+   An object module (.OBJ) is always copied as records.  On the host,
+   it is stored the way that ODS-2 stores variable-length records on
+   disk: each record is a 2-byte length followed by its bytes, padded to
+   an even length.  Its records therefore survive a copy to the host and
+   back.  A host .OBJ file copied to a volume receives the attributes
+   that VAX MACRO gives an object module.
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the input files;
-   an input that finds files but selects none copies nothing and says
-   nothing; one that finds no file is %COPY-E-SEARCHFAIL.  A host input has one date, the time it was
-   last modified, which stands for all four, and you are its owner.
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) select among the input files.
+   An input that finds files but selects none copies nothing and
+   reports nothing.  An input that finds no file causes
+   %COPY-E-SEARCHFAIL.  A host input has one date, the time that it was
+   last modified, which stands for all four dates, and you are its
+   owner.
 
 2 Qualifiers
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Copies only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Copies only the files dated before the time.  The time is an absolute
+   time, a combination of an absolute and a delta time, or BOOT, LOGIN,
+   TODAY (the default), TOMORROW, or YESTERDAY.  The date tested is the
+   one that /BACKUP, /CREATED (the default), /EXPIRED, or /MODIFIED
+   selects.
 
 /BINARY
 
-   Copies the bytes as they are, with no records and no line endings
-   changed.
+   Copies the bytes as they are, without changing any records or line
+   endings.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Copies only the files whose owner is the UIC, yours if none is given.
+   Copies only the files whose owner is the specified UIC.  If you omit
+   the UIC, your own UIC is used.
 
 /CARRIAGE_CONTROL
 
       /CARRIAGE_CONTROL=keyword
 
-   With /RECORD_FORMAT, the records' carriage control: CARRIAGE_RETURN,
-   FORTRAN, NONE, or for VFC records PRINT.  The default is
-   CARRIAGE_RETURN for lines (PRINT for VFC) and NONE with /BINARY.
+   With /RECORD_FORMAT, the carriage control of the records:
+   CARRIAGE_RETURN, FORTRAN, NONE, or, for VFC records, PRINT.  The
+   default is CARRIAGE_RETURN for lines (PRINT for VFC) and NONE with
+   /BINARY.
 
 /CONCATENATE
 
       /CONCATENATE (the default)
       /NOCONCATENATE
 
-   Several input files copied to an output that names one file are
-   joined into it.  /NOCONCATENATE copies each to that name instead, at
-   its own version.
+   Concatenates several input files copied to an output that names one
+   file into that file.  /NOCONCATENATE instead copies each input to
+   that name, as a separate version.
 
 /CONFIRM
 
       /CONFIRM
       /NOCONFIRM (the default)
 
-   Asks at the terminal about each file selected before copying it, in a
-   command procedure too:
+   Asks at the terminal about each selected file before copying it, even
+   in a command procedure:
 
      COPY DUA0:[WORK]FOO.TXT;1 to DUA0:[SAVE]FOO.TXT;1 ? [N]:
 
-   YES, TRUE, or 1 copies the file; NO, FALSE, 0, or RETURN alone
-   passes it over; ALL copies it and every file after it without asking;
-   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
-   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
-   again.  A batch job, with no terminal to ask at, takes no file.
+   YES, TRUE, or 1 copies the file.  NO, FALSE, 0, or RETURN alone skips
+   it.  ALL copies the file and every file after it without asking.  QUIT
+   or Ctrl/Z stops at that point.  You can abbreviate a word.  Any other
+   answer causes %CLI-W-INVALANS (XYZ is an invalid answer), and the
+   question is asked again.  A batch job, which has no terminal to ask
+   at, selects no file.
 
 /CONTIGUOUS
 
       /CONTIGUOUS
       /NOCONTIGUOUS (default)
 
-   Makes the output, a file on a volume copied from another, one run of
-   blocks, marked contiguous.  With no free run long enough the copy
-   fails as one on a full volume does, and no file is left.  Without it
-   the output is contiguous only if the input was and a run was free.
+   Allocates the output, a file on a volume copied from another, as one
+   run of blocks, marked contiguous.  If no free run is long enough, the
+   copy fails as it does on a full volume, and no file is left.  Without
+   /CONTIGUOUS, the output is contiguous only if the input was and a
+   free run was available.
 
 /CONTROL_FIELD_SIZE
 
@@ -167,43 +181,46 @@
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the default).
 
 /CRLF
 
    For a host output, ends each line with a carriage return and a line
-   feed.  /CRLF and /LF can't both be given.
+   feed.  You can't specify both /CRLF and /LF.
 
 /DIRS
 
-   For a host output, makes each matched directory an empty host
-   directory, and puts each matched file under the same subdirectories
-   it has on the volume, rather than all of them in the output
-   directory.
+   For a host output, creates an empty host directory for each matched
+   directory, and places each matched file under the same
+   subdirectories that it has on the volume, instead of placing all of
+   them in the output directory.
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date; one of them must
-   be given.  A file with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each file.  You must
+   specify one of them.  Neither one selects a file that has no
+   expiration date.
 
 /HOST
 
-   After a parameter, makes it a host file system path, whatever it
-   looks like.  Each parameter has its own /HOST.
+   Placed after a parameter, specifies that the parameter is a host file
+   system path, regardless of what it looks like.  Each parameter has
+   its own /HOST.
 
 /IGNORE
 
-   For a host output, goes on past a record that can't be read by
-   copying the rest of the file as bytes, rather than failing.
+   For a host output, continues past a record that can't be read by
+   copying the rest of the file as bytes, instead of failing.
 
 /LF
 
@@ -214,39 +231,40 @@
 
       /LOG
 
-   Shows each file copied, by its full name, the output file's too, with
-   the number of blocks copied (a host file by its path).  Without /LOG,
-   COPY says nothing of the files it copies.
+   Displays the full name of each file copied and of its output file
+   (the path of a host file), with the number of blocks copied.  Without
+   /LOG, COPY reports nothing about the files that it copies.
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last modified.
+   You must specify one of them.
 
 /PROTECTION
 
       /PROTECTION=(category[:access][,...])
 
-   The output file's protection, on a volume: for each of SYSTEM,
-   OWNER, GROUP, and WORLD (or S, O, G, and W), the access granted, any
-   of R, W, E, and D, or none.  A category not given keeps what the
-   output would have without it: the previous version's protection,
-   else its directory's default protection ACE, else your default
-   protection.  The input's protection is never copied.
+   The protection of the output file on a volume.  For each of SYSTEM,
+   OWNER, GROUP, and WORLD (or S, O, G, and W), specify the access
+   granted: any of R, W, E, and D, or none.  A category that you omit
+   keeps the access that the output would have without the qualifier:
+   the protection of the previous version, or else the default
+   protection ACE of its directory, or else your default protection.
+   The protection of the input is never copied.
 
 /QUIET
 
-   Leaves out the %COPY-S-COPIED message /LOG or /VERBOSE gives each
-   file.
+   Omits the %COPY-S-COPIED message that /LOG or /VERBOSE displays for
+   each file.
 
 /RECORD_FORMAT
 
       /RECORD_FORMAT=keyword
 
-   For a host input, the file to make on the volume, since a host file
-   can't say what records it holds.  Without /BINARY the host file is
-   read as lines, a record each; with /BINARY it is read as bytes.  The
-   keyword is:
+   For a host input, specifies the kind of file to create on the
+   volume, because a host file can't describe its records.  Without
+   /BINARY, the host file is read as lines, one record each.  With
+   /BINARY, it is read as bytes.  The keyword is one of the following:
 
      FIXED      Fixed-length records of /RECORD_SIZE bytes.  Lines are
                 padded with blanks; bytes are cut, and must make whole
@@ -262,47 +280,48 @@
      UNDEFINED  No records.  Needs /BINARY; the bytes are kept as they
                 are.
 
-   This qualifier is govax's own.
+   This qualifier is a govax extension.
 
 /RECORD_SIZE
 
       /RECORD_SIZE=n
 
-   With /RECORD_FORMAT, a fixed record's length, or the longest record
-   allowed, up to 32767.
+   With /RECORD_FORMAT, the length of a fixed-length record, or the
+   longest record allowed, up to 32767.
 
 /SINCE
 
       /SINCE[=time]
 
-   Copies only the files dated on or after the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Copies only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or BOOT,
+   LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date tested
+   is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 /STREAM
 
-   For a host output, copies a stream file's bytes as they are, rather
-   than making its line endings the host's.
+   For a host output, copies the bytes of a stream file as they are,
+   instead of converting its line endings to the host convention.
 
 /TEST
 
-   Shows what would be copied, and copies nothing.
+   Displays what would be copied, and copies nothing.
 
 /TIME
 
-   For a host output, gives the host file the volume file's revision
-   date as its modification time.
+   For a host output, sets the modification time of the host file to
+   the revision date of the volume file.
 
 /VERBOSE
 
-   Shows a %COPY-I-COPYING message before each file is copied, and the
-   %COPY-S-COPIED message after it.
+   Displays a %COPY-I-COPYING message before each file is copied, and
+   the %COPY-S-COPIED message after it.
 
 /VFC
 
-   Taken, and does nothing: a VFC file's carriage control is always
-   expanded when it's copied as text.
+   Accepted, but has no effect.  The carriage control of a VFC file is
+   always expanded when the file is copied as text.
 
 2 Examples
 

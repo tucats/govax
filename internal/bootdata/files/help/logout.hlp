@@ -1,8 +1,9 @@
 1 LOGOUT
 
-   Ends a process's DCL and the process: a subprocess's, a batch job's,
-   or, in the console's own process, govax.  At the console of a
-   multiuser system it shuts the system down, after a question.
+   Ends the DCL of a process, and the process itself: a subprocess, a
+   batch job, or, in the process of the console, govax.  At the console
+   of a multiuser system, LOGOUT asks for confirmation and then shuts
+   the system down.
 
    Format
 
@@ -10,51 +11,59 @@
 
 2 Description
 
-   The process says so, and its final status is $STATUS's.  A spawned
-   subprocess writes "Process name logged out at ...".  A login (an
-   interactive process, or the console's own) writes "username logged
-   out at ...", and a batch job "username job terminated at ...",
-   followed in its log by the accounting information: the process's I/O
-   counts, page faults, peak working set and page file sizes, CPU time,
-   and elapsed time.  /BRIEF and /FULL choose the short and long forms;
-   an interactive process's default is /BRIEF, any other's /FULL.  They
-   are one setting: /NOFULL is /BRIEF and /NOBRIEF is /FULL, and if both
-   are given the last one counts, so after LO*GOUT := LOGOUT/FULL the
-   command LO/BRIEF writes the short form.
+   The process reports that it is logging out, and its final status is
+   the value of $STATUS.  A spawned subprocess writes "Process name
+   logged out at ...".  A login (an interactive process, or the process
+   of the console) writes "username logged out at ...", and a batch job
+   writes "username job terminated at ...".  In its log, this line is
+   followed by the accounting information: the I/O counts, page faults,
+   peak working set and page file sizes, CPU time, and elapsed time of
+   the process.  /BRIEF and /FULL select the short and long forms.  The
+   default is /BRIEF for an interactive process and /FULL for any other.
+   The two qualifiers control one setting: /NOFULL is /BRIEF and
+   /NOBRIEF is /FULL.  If you specify both, the last one takes effect,
+   so after LO*GOUT := LOGOUT/FULL, the command LO/BRIEF writes the
+   short form.
 
-   In the console's own process LOGOUT ends govax, from the terminal or
-   from inside a command procedure: the report is written, mounted
-   volumes are dismounted, and the other processes deleted.  EXIT at the
-   terminal ends govax with no report.  LO is LOGOUT, though other
-   verbs begin with it.  See SPAWN.
+   In the process of the console, LOGOUT ends govax, either from the
+   terminal or from inside a command procedure.  It writes the report,
+   dismounts the mounted volumes, and deletes the other processes.  EXIT
+   at the terminal ends govax with no report.  LO is LOGOUT, although
+   other verbs also begin with LO.  See SPAWN.
 
-   At the console of a multiuser system (govax --multiuser), LOGOUT
-   asks first, counting every interactive user, the console's own
-   included:
+   At the console of a multiuser system (govax --multiuser), LOGOUT asks
+   first.  The count of users in the question includes every
+   interactive user, the console's own session included:
 
      This will shut down the system and log out 3 users. Shut down? (Y or N) [N]:
 
-   With batch jobs executing, a Y is followed by the question govax asks
-   before it ends them.  Any answer but Y returns to the prompt.  A Y
-   shuts the system down: every other session is sent
-   "%GOVAX-I-SHUTDOWN, the system is shutting down" and logged out, the
-   batch jobs are ended, SYSTEM runs SYS$MANAGER:SYSHUTDWN.COM (the
-   site's own shutdown commands), and the console's session is logged
-   out last, with no report.  LOGOUT/SHUTDOWN, the end of the console's
-   input, and the host's SIGTERM or SIGHUP shut it down without asking.
+   If batch jobs are executing, a Y is followed by a second question
+   that govax asks before it ends them.  Any answer other than Y returns
+   to the prompt.  A Y shuts the system down in the following order:
+
+     o Every other session receives "%GOVAX-I-SHUTDOWN, the system is
+       shutting down" and is logged out.
+     o The batch jobs are ended.
+     o SYSTEM runs SYS$MANAGER:SYSHUTDWN.COM, which holds the shutdown
+       commands of the site.
+     o The session of the console is logged out last, with no report.
+
+   LOGOUT/SHUTDOWN, the end of the console input, and the host signals
+   SIGTERM and SIGHUP shut the system down without asking.
 
    At the console of a multiuser system, LOGOUT and LOGOUT/SHUTDOWN
-   need SYSPRV among the process's current privileges.  Without it no
-   question is asked, the session stays logged in, and LOGOUT says:
+   require SYSPRV among the current privileges of the process.  Without
+   it, LOGOUT asks no question, the session stays logged in, and LOGOUT
+   reports:
 
      %VAX-E-SHUTPRIV, a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first
 
-   So an operator logged in to an account authorized SYSPRV, but not
-   given it by default, can't shut the system down by mistake.  An
-   account authorized SETPRV instead gives SET PROCESS/PRIVILEGES=
-   (SETPRV,SYSPRV).  govax won't start a multiuser system for a console
-   account authorized neither.  In single-user govax LOGOUT needs no
-   privilege.
+   An operator who is logged in to an account that is authorized SYSPRV,
+   but does not have it by default, therefore can't shut the system down
+   by mistake.  If the account is authorized SETPRV instead, use SET
+   PROCESS/PRIVILEGES=(SETPRV,SYSPRV).  govax does not start a multiuser
+   system for a console account that is authorized neither privilege.
+   In single-user govax, LOGOUT requires no privilege.
 
 2 Qualifiers
 
@@ -63,40 +72,44 @@
       /BRIEF
       /NOBRIEF
 
-   Writes only the line that says the process logged out.  The default
-   for an interactive process.  /NOBRIEF is /FULL.
+   Writes only the line that reports that the process logged out.  This
+   is the default for an interactive process.  /NOBRIEF is the same as
+   /FULL.
 
 /FULL
 
       /FULL
       /NOFULL
 
-   Writes the accounting information after that line.  The default for
-   a process that isn't interactive, such as a batch job.  /NOFULL is
-   /BRIEF.
+   Writes the accounting information after that line.  This is the
+   default for a process that is not interactive, such as a batch job.
+   /NOFULL is the same as /BRIEF.
 
 /SHUTDOWN
 
       /SHUTDOWN
 
-   govax's own.  At the console of a multiuser system, shuts the system
-   down without asking either question, and says instead:
+   A govax extension.  At the console of a multiuser system, shuts the
+   system down without asking either question, and displays this line
+   instead:
 
      Shutting down VMS and logging out 3 users.
 
-   Batch jobs executing are ended, as after a Y, and the line counts
+   Executing batch jobs are ended, as after a Y, and the line counts
    them too:
 
      Shutting down VMS, logging out 3 users, and ending 2 batch jobs.
-  In any other session
-   of a multiuser system /SHUTDOWN is refused, and the session isn't
-   logged out:
+
+   In any other session of a multiuser system, LOGOUT refuses
+   /SHUTDOWN, and the session is not logged out:
 
      %VAX-E-NOTOPER, LOGOUT/SHUTDOWN is the operator's: give it at the console
 
-   At the console it needs SYSPRV, as LOGOUT does (see Description).
+   At the console, /SHUTDOWN requires SYSPRV, as LOGOUT does (see
+   Description).
 
-   In single-user govax it has no effect: LOGOUT ends govax as ever.
+   In single-user govax, /SHUTDOWN has no effect, and LOGOUT ends govax
+   as usual.
 
 2 Examples
 

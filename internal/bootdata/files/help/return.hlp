@@ -1,6 +1,6 @@
 1 RETURN
 
-   Ends the commands a GOSUB ran, going on after the GOSUB.
+   Ends the commands that a GOSUB ran, and continues after the GOSUB.
 
    Format
 
@@ -10,11 +10,12 @@
 
  status
 
-   An expression, which becomes $STATUS; a failure's message is shown,
-   as EXIT's is.  Without one, $STATUS is %X10000001.
+   An expression whose value becomes $STATUS.  The message of a failure
+   status is displayed, as it is for EXIT.  Without a status, $STATUS
+   is %X10000001.
 
 2 Description
 
-   A RETURN with no GOSUB is DCL-W-BADRET.  At the terminal, RETURN
-   shows nothing: with a status, $STATUS becomes it, and without one
-   $STATUS is marked as shown.  See GOSUB.
+   A RETURN with no GOSUB reports DCL-W-BADRET.  At the terminal,
+   RETURN displays nothing.  With a status, $STATUS is set to it.
+   Without one, $STATUS is marked as already displayed.  See GOSUB.

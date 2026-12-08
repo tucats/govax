@@ -11,40 +11,42 @@
 
  input1-filespec
 
-   The first file, the master: one file, with no wildcards.  A version
-   left out is the newest.
+   The first file, the master: one file, with no wildcards.  An omitted
+   version is the newest version.
 
  input2-filespec
 
-   The second file, the revision.  The parts it leaves out are the
-   first file's, but for the version: DIFFERENCES A.TXT .OLD compares
-   A.TXT with the newest A.OLD.
+   The second file, the revision.  Parts other than the version that it
+   omits are taken from the first file.  DIFFERENCES A.TXT .OLD
+   compares A.TXT with the newest A.OLD.
 
-   With no second file, the first is compared with its next lower
-   version: DIFFERENCES A.TXT compares the newest A.TXT with the one
-   before it.  When there is none, DIFFERENCES says so (NOLOWVER).
+   With no second file, the first file is compared with its next lower
+   version.  DIFFERENCES A.TXT compares the newest A.TXT with the
+   version before it.  When there is no lower version, DIFFERENCES
+   reports NOLOWVER.
 
-   At the terminal, DIFFERENCES with no files asks for them, "_File 1:"
-   then "_File 2:"; an empty reply to the second compares the first
-   with its next lower version.
+   At the terminal, DIFFERENCES with no files prompts for them, with
+   "_File 1:" and then "_File 2:".  An empty reply to the second prompt
+   compares the first file with its next lower version.
 
 2 Description
 
-   DIFFERENCES walks both files a record at a time.  Where the records
-   stop agreeing, a difference section starts, and it ends where the
-   files agree again for /MATCH records in a row (3 unless told
-   otherwise), or where both files end.  Records that agree inside a
-   section, fewer than /MATCH of them, are part of it.  Where the files
-   could get back in step at more than one place, the section ends
-   where it leaves the fewest records on its larger side, taking more
-   of the first file's when the sides would be the same.
+   DIFFERENCES reads both files one record at a time.  Where the
+   records stop agreeing, a difference section starts.  The section
+   ends where the files agree again for /MATCH records in a row (3 by
+   default), or where both files end.  Records that agree inside a
+   section, fewer than /MATCH of them, are part of the section.  Where
+   the files could return to step at more than one place, the section
+   ends where it leaves the fewest records on its larger side.  When
+   the sides would be equal, it takes more records from the first file.
 
-   Each section is listed, then the number of sections and of
-   difference records (a section counts as many as its larger side
-   has), and last the command, written out with the qualifiers it
-   used.
+   DIFFERENCES lists each section, then the number of sections and of
+   difference records (a section counts as many records as its larger
+   side has), and finally the command, written out with the qualifiers
+   that it used.
 
-   In the default, merged, listing a section is
+   In the default listing, the merged listing, a section looks like
+   this:
 
      ************
      File DUA1:[WORK]FOO.TXT;2
@@ -56,57 +58,68 @@
          5   line 3
      ************
 
-   each file's records of the section, and after them as many records
-   that match as /MERGED says (1).  The files may have any record
-   format, variable, VFC, fixed, or stream: their records are compared,
-   not their formats, so a VFC file and a stream file with the same
-   records are the same.  A record's line is its number, three
-   blanks, and its text, cut at the listing's width.
+   It shows the records of each file in the section, each followed by
+   as many matching records as /MERGED specifies (1).  The files can
+   have any record format: variable, VFC, fixed, or stream.
+   DIFFERENCES compares their records, not their formats, so a VFC file
+   and a stream file with the same records are the same.  The line for
+   a record is its number, three blanks, and its text, truncated at the
+   width of the listing.
 
-   The other forms: /SEPARATED lists each file's records of every
-   section under one heading; /PARALLEL lists a section's records side
-   by side, tabs expanded and characters that don't print shown as
-   periods (or <CR>, <LF>, <VT>, <FF>); /CHANGE_BAR after a file lists
-   that whole file, its changed records marked.  Several forms in one
-   command are listed in this order, a blank line between them: the
-   parallel listing, then for each radix /MODE names (ASCII, then
-   HEXADECIMAL, then OCTAL) the merged one, the separated ones, and the
-   change bars.  When /MAXIMUM_DIFFERENCES stops the comparison, only the first
-   is listed.  Files that are the same get no listing, only the counts.
+   The other listing forms are the following:
 
-   The status DIFFERENCES leaves is %X006C8009 (success) when the files
+     o /SEPARATED lists the records of each file in every section under
+       one heading.
+     o /PARALLEL lists the records of a section side by side, with tabs
+       expanded and nonprinting characters shown as periods (or <CR>,
+       <LF>, <VT>, <FF>).
+     o /CHANGE_BAR after a file lists that whole file, with its changed
+       records marked.
+
+   Several forms in one command are listed in the following order, with
+   a blank line between them: the parallel listing, and then, for each
+   radix that /MODE names (ASCII, then HEXADECIMAL, then OCTAL), the
+   merged listing, the separated listings, and the change bars.  When
+   /MAXIMUM_DIFFERENCES stops the comparison, only the first form is
+   listed.  For files that are the same, DIFFERENCES displays no
+   listing, only the counts.
+
+   DIFFERENCES sets the status to %X006C8009 (success) when the files
    are the same, %X006C8013 (informational) when they differ, and
-   %X006C8018 (warning, MAXDIF) when /MAXIMUM_DIFFERENCES stopped it.
+   %X006C8018 (warning, MAXDIF) when /MAXIMUM_DIFFERENCES stopped the
+   comparison.
 
 2 Restrictions
 
-   VMS's /PAGE, /SEARCH, /EXACT, /HIGHLIGHT, and /WRAP are not
-   available.
+   The VMS qualifiers /PAGE, /SEARCH, /EXACT, /HIGHLIGHT, and /WRAP are
+   not supported.
 
 2 Qualifiers
 /CHANGE_BAR
 
    /CHANGE_BAR[=(character[,[NO]NUMBER])]
 
-   Follows a file: lists that whole file, each record that differs
-   marked with character ("!" by default), after its number.  Where the
-   other file has records this one lacks, the record after the place is
-   marked.  NUMBER and NONUMBER override /[NO]NUMBER for this listing.
-   It is a file's qualifier only: after the verb, DCL refuses it
-   (IVQLOC).  Given alone, only the change bar listings are made.
+   Placed after a file, lists that whole file, with each record that
+   differs marked with character ("!" by default) after its number.
+   Where the other file has records that this file lacks, the record
+   after that place is marked.  NUMBER and NONUMBER override /[NO]NUMBER
+   for this listing.  /CHANGE_BAR is a file qualifier only; after the
+   verb, DCL refuses it (IVQLOC).  If it is the only listing qualifier,
+   only the change bar listings are created.
 
 /COMMENT_DELIMITER
 
    /COMMENT_DELIMITER[=(character[,...])]
 
-   Names up to 32 characters that start a comment, for
-   /IGNORE=COMMENTS, which it implies.  A character is given as itself
-   (quoted to keep its case) or by one of these keywords: COLON, COMMA,
-   EXCLAMATION, FORM_FEED, LEFT, RIGHT, SEMI_COLON, SLASH, SPACE, TAB.
-   A comment runs from its character to the end of the record.
+   Specifies up to 32 characters that start a comment, for
+   /IGNORE=COMMENTS, which this qualifier implies.  Specify a character
+   as itself (in quotes to keep its case) or by one of these keywords:
+   COLON, COMMA, EXCLAMATION, FORM_FEED, LEFT, RIGHT, SEMI_COLON, SLASH,
+   SPACE, TAB.  A comment runs from its character to the end of the
+   record.
 
-   With no character, or with /IGNORE=COMMENTS alone, the first file's
-   type chooses:
+   With no character, or with /IGNORE=COMMENTS alone, the file type of
+   the first file selects the comment characters:
 
      .B2S .B32 .BAS .BLI .COM .COR .HLP .R32 .REQ   !
      .CBL .CMD                                     ! and ;
@@ -115,13 +128,14 @@
      .F90                                          ! (govax's own)
      .MAC .MAR                                     ;
 
-   Any other type has none, and no comments are ignored.
+   Any other file type has no comment characters, and no comments are
+   ignored.
 
 /IGNORE
 
    /IGNORE=(keyword[,...])
 
-   What to leave out of the comparison:
+   Specifies what to omit from the comparison:
 
      COMMENTS         from a comment character to the record's end
      FORM_FEEDS       form feed characters
@@ -134,57 +148,62 @@
      CASE             compared without regard to case
      BLANK_LINES      records left empty by the edits above
 
-   They are applied in that order, so COMMENTS, TRAILING_SPACES, and
-   BLANK_LINES together leave out a record of blanks and a comment.
-   Records left out keep their numbers in the listing.
+   The keywords are applied in that order, so COMMENTS,
+   TRAILING_SPACES, and BLANK_LINES together omit a record that holds
+   only blanks and a comment.  Omitted records keep their numbers in the
+   listing.
 
-   And how a listing shows each record: EDITED (the default) with the
-   ignored characters taken out, EXACT as it is in the file, PRETTY
-   edited and formatted (tabs expanded, <LF>, <VT>, <FF>, <CR>, and a
-   period for other unprintable characters).  CASE never changes what
-   is shown.  /PARALLEL always formats.
+   Other keywords specify how a listing displays each record: EDITED
+   (the default), with the ignored characters removed; EXACT, as it is
+   in the file; or PRETTY, edited and formatted (tabs expanded, and
+   <LF>, <VT>, <FF>, <CR>, and a period for other unprintable
+   characters).  CASE never changes what is displayed.  /PARALLEL always
+   formats the records.
 
 /MATCH
 
    /MATCH=n
 
-   How many records must agree in a row for the files to be in step
-   again after a difference.  The default is 3.
+   The number of records that must agree in a row for the files to be
+   back in step after a difference.  The default is 3.
 
 /MAXIMUM_DIFFERENCES
 
    /MAXIMUM_DIFFERENCES=n
 
-   Stops comparing at the section that brings the count of difference
-   records to n.  That section lists only as many records of each file
-   as the count had left, and no matching records after them; the
-   listing ends as usual, and then DIFFERENCES warns:
+   Stops the comparison at the section that brings the count of
+   difference records to n.  That section lists only as many records of
+   each file as the count had left, and no matching records after them.
+   The listing ends as usual, and then DIFFERENCES issues a warning:
 
      %DIF-W-MAXDIF, maximum number of difference records encountered - DIF aborted
 
-   0 is no limit.
+   0 means no limit.
 
 /MERGED
 
    /MERGED[=n]
 
-   The merged listing (the default), each side of a section followed by
-   n records that match (1 by default).  n is at most /MATCH: a larger
-   value is lowered to it, with a warning (MRGGTMTCH).
+   Requests the merged listing (the default), with each side of a
+   section followed by n matching records (1 by default).  n can be at
+   most the /MATCH value.  A larger value is reduced to it, with a
+   warning (MRGGTMTCH).
 
 /MODE
 
    /MODE=(radix[,...])
 
-   The listing's radix: ASCII (the default), HEXADECIMAL, OCTAL, each a
-   listing of its own.  In HEXADECIMAL and OCTAL each record is a
-   heading, RECORD NUMBER n (n) LENGTH n (n), the numbers in parentheses
-   in the radix, and a dump of its bytes as DUMP shows them: longwords
-   from right to left, the bytes as text (periods for those that don't
-   print), and the offset.  In a change bar listing a changed record's
-   heading is followed by ***CHANGE***.  /PARALLEL is always ASCII.
+   The radix of the listing: ASCII (the default), HEXADECIMAL, or OCTAL,
+   each a separate listing.  In HEXADECIMAL and OCTAL, each record has
+   a heading, RECORD NUMBER n (n) LENGTH n (n), with the numbers in
+   parentheses in the radix.  The heading is followed by a dump of the
+   bytes of the record in the DUMP layout: longwords from right to left,
+   the bytes as text (periods for nonprinting characters), and the
+   offset.  In a change bar listing, the heading of a changed record is
+   followed by ***CHANGE***.  /PARALLEL is always ASCII.
 
-   Example, the files of the example under DIFFERENCES at /WIDTH=80:
+   For example, with the files of the example under DIFFERENCES, at
+   /WIDTH=80:
 
      $ DIFFERENCES/MODE=HEX/WIDTH=80 FOO.TXT FOO.TST
      ************
@@ -206,46 +225,51 @@
    /NUMBER (default)
    /NONUMBER
 
-   Whether a record's line starts with its number.  Under /PARALLEL,
-   /NONUMBER leaves the record numbers out of each section's rule.
+   Controls whether the line for a record starts with its number.
+   Under /PARALLEL, /NONUMBER omits the record numbers from the rule of
+   each section.
 
 /OUTPUT
 
    /OUTPUT[=filespec]
 
-   Writes the listing to a file rather than to SYS$OUTPUT.  With no file
-   named, or only a directory, the file is the first file's name with
-   type .DIF in the default directory; a name with no type gets .DIF.
+   Writes the listing to a file instead of SYS$OUTPUT.  With no file
+   named, or only a directory, the file has the name of the first file
+   with the type .DIF, in the default directory.  A name with no type
+   receives the type .DIF.
 
 /PARALLEL
 
    /PARALLEL[=n]
 
-   Lists each section's records side by side, followed by n records
-   that match (0 by default; at most /MATCH, with PARGTMTCH as for
-   /MERGED).  Each section starts with a rule naming both files' first
-   record numbers; each side is a little less than half the width.
+   Lists the records of each section side by side, followed by n
+   matching records (0 by default).  n can be at most the /MATCH value,
+   with the warning PARGTMTCH as for /MERGED.  Each section starts with
+   a rule that shows the first record number of each file.  Each side is
+   a little less than half the width.
 
 /SEPARATED
 
    /SEPARATED[=(MASTER,REVISION)]
 
-   Lists each file's records of every section on their own, the first
-   file's, then the second's, each under one heading; with one keyword,
-   only that file's.
+   Lists the records of each file in every section separately: those of
+   the first file, then those of the second, each under one heading.
+   With one keyword, only the records of that file are listed.
 
 /SLP
 
    Writes, in place of a listing, an edit script for the SLP editor
-   that turns the first file into the second.  Its file is the first
-   file's name with type .DIF unless /OUTPUT names another.  It can't be
-   given with another listing's qualifier (CONFLICT).
+   that converts the first file into the second.  The script file has
+   the name of the first file with the type .DIF, unless /OUTPUT names
+   another file.  You can't specify /SLP with the qualifier of another
+   listing (CONFLICT).
 
-   For each section, a line "-    m,    n" (the first file's records
-   m to n are replaced) or "-    m" (records are inserted after record
-   m; "-" alone, before the first), then the second file's records
-   that take their place.  A line "/" ends the script.  For the
-   example under DIFFERENCES:
+   For each section, the script has a line "-    m,    n" (records m
+   to n of the first file are replaced) or "-    m" (records are
+   inserted after record m; "-" alone inserts before the first record).
+   The line is followed by the records of the second file that take
+   their place.  A line "/" ends the script.  For the example under
+   DIFFERENCES:
 
      -    2
      extra cat
@@ -256,24 +280,26 @@
 
    /WIDTH=n
 
-   The listing's width, 132 by default; at least 12.  A line longer is
-   cut, the counts and the command written out are broken with "-".
+   The width of the listing, 132 by default and at least 12.  A longer
+   line is truncated, and the counts and the command written out are
+   continued with "-".
 
-   A listing written to SYS$OUTPUT at a terminal is the terminal's
-   width (SET TERMINAL/WIDTH), whatever /WIDTH says, though the command
-   written out shows /WIDTH.  /OUTPUT naming the terminal (/OUTPUT=TT:
-   or /OUTPUT=SYS$OUTPUT) takes /WIDTH.
+   A listing written to SYS$OUTPUT at a terminal has the width of the
+   terminal (SET TERMINAL/WIDTH), regardless of /WIDTH, although the
+   command written out shows /WIDTH.  /OUTPUT naming the terminal
+   (/OUTPUT=TT: or /OUTPUT=SYS$OUTPUT) uses the /WIDTH value.
 
 /WINDOW
 
    /WINDOW=n
 
-   How far past a difference, in records, to look for the files to be
-   in step again before moving on: with no place found within n
-   records of either file, DIFFERENCES looks again a record further on
-   in both, and so on.  By default the search goes to the ends of both
-   files.  A block of records moved further than n is listed as part of
-   a larger section.  n must be greater than 0.
+   The number of records past a difference in which to look for the
+   files to return to step before moving on.  If no such place is found
+   within n records of either file, DIFFERENCES looks again one record
+   further on in both files, and so on.  By default, the search
+   continues to the ends of both files.  A block of records moved
+   further than n is listed as part of a larger section.  n must be
+   greater than 0.
 
 2 Examples
 

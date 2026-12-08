@@ -1,7 +1,8 @@
 1 RENAME
 
    Changes the names of files on a mounted volume, or moves them to
-   another directory on it.  The files' contents aren't copied.
+   another directory on the same volume.  The contents of the files are
+   not copied.
 
    Format
 
@@ -11,116 +12,126 @@
 
  input-filespec[,...]
 
-   The files to rename.  Wildcards are allowed.  Without a version, each
-   name's newest version is renamed.  The device and directory of one
-   input are the defaults of the next, and the parts left out of the
-   first are the default device and directory's (see SET DEFAULT).
+   The files to rename.  Wildcards are allowed.  Without a version, the
+   newest version of each name is renamed.  The device and directory of
+   one input are the defaults for the next.  Parts omitted from the
+   first input are taken from the default device and directory (see SET
+   DEFAULT).
 
  output-filespec
 
-   The new name.  A part left out (device, directory, name, or type) is
-   the input file's own, and a name, type, or version written as * is
-   the input file's too, so one output serves several files (RENAME
-   *.TXT *.OLD).  No other wildcards are allowed.
+   The new name.  An omitted part (device, directory, name, or type) is
+   taken from the input file.  A name, type, or version written as * is
+   also taken from the input file, so one output can serve several files
+   (RENAME *.TXT *.OLD).  No other wildcards are allowed.
 
-   With no version in the output, a file keeps its version if the input
-   named one (or ;*), and otherwise gets the next version of its new
-   name.  An existing name and version is never replaced.
+   If the output has no version, a file keeps its version when the
+   input specified one (or ;*).  Otherwise, it receives the next version
+   of its new name.  RENAME never replaces an existing name and version.
 
 2 Description
 
-   A file can't be moved to another volume: the input and output must be
-   on the same one.  A directory file (NAME.DIR;1) can be renamed or
-   moved like any other file, and everything in it goes along, but not
-   into itself or one of its own subdirectories.  A file that can't be
-   renamed is reported, and the rest are still renamed.
+   You can't move a file to another volume.  The input and output must
+   be on the same volume.  You can rename or move a directory file
+   (NAME.DIR;1) like any other file, and everything in it moves with
+   it, but you can't move it into itself or into one of its own
+   subdirectories.  If a file can't be renamed, RENAME reports it, and
+   still renames the rest.
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the input files;
-   an input that finds files but selects none says nothing, and if no
-   input selects any, RENAME says %RENAME-I-NOFILES, no files selected.
-   An input that finds no file is %RENAME-E-SEARCHFAIL.
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) select among the input files.
+   An input that finds files but selects none reports nothing.  If no
+   input selects any file, RENAME reports %RENAME-I-NOFILES, no files
+   selected.  An input that finds no file causes %RENAME-E-SEARCHFAIL.
 
 2 Qualifiers
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Renames only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Renames only the files dated before the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or
+   BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date
+   tested is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Renames only the files whose owner is the UIC, yours if none is given.
+   Renames only the files whose owner is the specified UIC.  If you
+   omit the UIC, RENAME uses your own.
 
 /CONFIRM
 
       /CONFIRM
       /NOCONFIRM (the default)
 
-   Asks at the terminal about each file selected before renaming it, in a
-   command procedure too:
+   Asks at the terminal about each selected file before renaming it,
+   even in a command procedure:
 
      RENAME DUA0:[WORK]FOO.TXT;1 to DUA0:[WORK]FOO.OLD;1 ? [N]:
 
-   YES, TRUE, or 1 renames the file; NO, FALSE, 0, or RETURN alone
-   passes it over; ALL renames it and every file after it without asking;
-   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
-   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
-   again.  A batch job, with no terminal to ask at, takes no file.
+   YES, TRUE, or 1 renames the file.  NO, FALSE, 0, or RETURN alone
+   skips it.  ALL renames the file and every file after it without
+   asking.  QUIT or Ctrl/Z stops at that point.  You can abbreviate a
+   word.  Any other answer causes %CLI-W-INVALANS (XYZ is an invalid
+   answer), and the question is asked again.  A batch job, which has no
+   terminal to ask at, selects no file.
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the
+   default).
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date; one of them must
-   be given.  A file with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each file.  You must
+   specify one of them.  Neither one selects a file that has no
+   expiration date.
 
 /LOG
 
-   Shows each file renamed.
+   Displays each file renamed.
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last
+   modified.  You must specify one of them.
 
 /NEW_VERSION
 
       /[NO]NEW_VERSION
 
-   With no versions given, /NEW_VERSION (the default) gives each file
-   the next version of its new name, and /NONEW_VERSION has each keep
-   its version.
+   When no versions are specified, /NEW_VERSION (the default) gives
+   each file the next version of its new name, and /NONEW_VERSION lets
+   each file keep its version.
 
 /SINCE
 
       /SINCE[=time]
 
-   Renames only the files dated on or after the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Renames only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or
+   BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date
+   tested is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 2 Examples
 

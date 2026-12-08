@@ -1,14 +1,14 @@
 1 CONTINUE
 
-   Resumes a command procedure that Ctrl/Y (or Ctrl/C) interrupted, and
-   the image it was running, if one was; or, in a multiuser session or a
-   subprocess, the image a Ctrl/Y interrupted at the $ prompt (see
-   KEYS).
+   Resumes a command procedure that Ctrl/Y (or Ctrl/C) interrupted,
+   together with the image that it was running, if any.  In a multiuser
+   session or a subprocess, CONTINUE also resumes an image that Ctrl/Y
+   interrupted at the $ prompt (see KEYS).
 
    Format
 
      CONTINUE
 
-   Anywhere else CONTINUE does nothing, and leaves $STATUS as it was:
-   in a command procedure, ON ERROR THEN CONTINUE makes the procedure go
-   on after an error.
+   Anywhere else, CONTINUE does nothing and leaves $STATUS unchanged.
+   In a command procedure, ON ERROR THEN CONTINUE lets the procedure
+   continue after an error.

@@ -1,7 +1,8 @@
 1 ATTACH
 
-   Gives the terminal to another process of the job, and waits until it
-   comes back, as DCL's ATTACH and a program's LIB$ATTACH do.
+   Transfers control of the terminal to another process of the job, and
+   waits until control returns.  It works the same as the DCL ATTACH
+   command and the LIB$ATTACH routine on VMS.
 
    Format
 
@@ -11,30 +12,32 @@
 
  process-name
 
-   The process to attach to, as SHOW SYSTEM names it.  With
-   /IDENTIFICATION, none is given.
+   The process to attach to, as SHOW SYSTEM names it.  Omit the name
+   when you specify /IDENTIFICATION.
 
 2 Description
 
-   The process must be waiting for the terminal itself: a process that
-   SPAWNed a subprocess and waits for it, or one that gave the terminal
-   away by ATTACH.  A SPAWN/NOWAIT subprocess, the process typing
-   ATTACH, or a process of another job are refused (%LIB-F-ATTREQREF);
-   a process that isn't there reports %SYSTEM-W-NONEXPR.
+   The process must be waiting for the terminal itself.  It can be a
+   process that SPAWNed a subprocess and is waiting for it, or a process
+   that gave the terminal away with ATTACH.  ATTACH refuses a
+   SPAWN/NOWAIT subprocess, the process that types ATTACH, and a process
+   of another job (%LIB-F-ATTREQREF).  If the process does not exist,
+   ATTACH reports %SYSTEM-W-NONEXPR.
 
-   The terminal comes back when another process ATTACHes to the waiting
-   one, or when the process that has it logs out (it then goes to that
-   process's parent).  DCL then reports %DCL-S-RETURNED.  A SPAWN that
-   waits is continues, its subprocess still there, when the subprocess
-   ATTACHes back to its parent.
+   The terminal returns when another process ATTACHes to the waiting
+   one, or when the process that has the terminal logs out.  In the
+   second case, the terminal goes to the parent of that process.  DCL
+   then reports %DCL-S-RETURNED.  A SPAWN that waits continues, with its
+   subprocess still present, when the subprocess ATTACHes back to its
+   parent.
 
 2 Qualifiers
 /IDENTIFICATION
 
       /IDENTIFICATION=pid
 
-   Names the process by its process ID, in hexadecimal, as SHOW SYSTEM
-   lists it.
+   Identifies the process by its process ID, in hexadecimal, as SHOW
+   SYSTEM lists it.
 
 2 Examples
 

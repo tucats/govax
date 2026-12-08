@@ -1,20 +1,21 @@
 1 PLI
 
-   Compiles VAX-11 PL/I source programs into object modules (.OBJ),
-   which LINK links with PLIGRTL, govax's PL/I run-time library,
-   into an image RUN runs.  The compiler writes VAX MACRO-32, which the
-   command assembles with govax's MACRO as it goes; /MACRO keeps that
-   MACRO-32 in a file (.MAR), each source line a comment before its
-   code.
+   Compiles VAX-11 PL/I source programs into object modules (.OBJ), which
+   LINK links with PLIGRTL, the govax PL/I run-time library, into an
+   image that RUN runs.  The compiler writes VAX MACRO-32, which the
+   command assembles with the govax MACRO assembler as it goes.  /MACRO
+   keeps that MACRO-32 code in a file (.MAR), with each source line as a
+   comment before its code.
 
-   The compiler takes the whole of VAX-11 PL/I but for a few forms it
-   reports as NOTIMPL (the PL/I manual's chapter 17 lists them): the
-   preprocessor, declarations of every storage class, arithmetic,
-   strings, bits, pictures, procedures, based data, conditions, stream
-   I/O, record I/O, and VMS's definition modules (see the topics below),
-   with a few extensions from IBM's PL/I (COMPLEX data, GET and PUT
-   DATA, and more: the manual's chapter 19).  It optimizes the code, and
-   makes listings, run-time checks, and what the debugger needs.
+   The compiler accepts all of VAX-11 PL/I, except for a few forms that
+   it reports as NOTIMPL (chapter 17 of the PL/I manual lists them).
+   This includes the preprocessor, declarations of every storage class,
+   arithmetic, strings, bits, pictures, procedures, based data,
+   conditions, stream I/O, record I/O, and the VMS definition modules
+   (see the topics below).  It also accepts a few extensions from IBM
+   PL/I (COMPLEX data, GET and PUT DATA, and more; see chapter 19 of the
+   manual).  It optimizes the code, and produces listings, run-time
+   checks, and the information that the debugger needs.
 
    Format
 
@@ -24,52 +25,55 @@
 
  filespec[{,|+}...]
 
-   The source file, or several separated by commas, each compiled to its
-   own object.  Files joined by + are one compilation, read as one
-   text, each after the one before, to one object named for the
-   first; a name's missing parts come from the name before it.  A file
-   followed by /LIBRARY is a text library (.TLB by default) for that
-   compilation's %INCLUDE statements.  Without a file type a source is
-   .PLI.  Files are found by MACRO's rules (see MACRO Parameter); quote
-   a host path to keep its case.
+   The source file, or several source files separated by commas, each
+   compiled to its own object module.  Files joined by + form one
+   compilation, read as one text, each file after the one before, and
+   produce one object module named for the first file.  The missing parts
+   of a name come from the name before it.  A file followed by /LIBRARY
+   is a text library (.TLB by default) for the %INCLUDE statements of
+   that compilation.  Without a file type, a source file is .PLI.  Files
+   are found by the rules of MACRO (see MACRO Parameter).  Enclose a host
+   path in quotes to keep its case.
 
 2 Description
 
-   A program compiles, links, and runs in three commands:
+   You compile, link, and run a program with three commands:
 
      $ PLI METRIC              ! METRIC.PLI -> METRIC.OBJ
      $ LINK METRIC             ! METRIC.OBJ -> METRIC.EXE
      $ RUN METRIC
 
-   PLI/MACRO writes METRIC.MAR too, the MACRO-32 the object was
-   assembled from, which is meant to be read: it holds the PL/I source
-   as comments, each line with its number, so the code and the PL/I it
-   came from are side by side.
+   PLI/MACRO also writes METRIC.MAR, the MACRO-32 code from which the
+   object was assembled.  The file is meant to be read: it contains the
+   PL/I source as comments, each line with its number, so that the code
+   and the PL/I that it came from are side by side.
 
-   A program may bring in other files with %INCLUDE 'file';, which
-   reads the file where the statement stands.  A name without a type is
-   .PLI, and one without a device or directory is in the including
-   file's.  Included files may include others, four deep at most.  A
-   file that can't be read stops the compilation.
+   A program can read other files with %INCLUDE 'file';, which reads the
+   file at the position of the statement.  A name without a type is .PLI,
+   and a name without a device or directory is in the device and
+   directory of the including file.  Included files can include others,
+   up to four levels deep.  A file that cannot be read stops the
+   compilation.
 
-   %INCLUDE module; (without apostrophes) reads a text library's
-   module, from the first library that has it: those the compilation
-   names with /LIBRARY, in order; those the logical name PLI$LIBRARY
-   names; then SYS$LIBRARY:PLISYSDEF.TLB; last govax's own modules
-   ($SSDEF, $IODEF, $JPIDEF, $STSDEF, $CHFDEF, $PLIDEF, and the rest of
-   VMS's families as %REPLACE statements), of which
-   SYS$LIBRARY:PLIGSYSDEF.TLB is a copy to read.  A module in none of
-   them stops the compilation.
+   %INCLUDE module; (without apostrophes) reads a module of a text
+   library, from the first library that contains it.  The libraries are
+   searched in this order: those that the compilation names with
+   /LIBRARY, in order; those that the logical name PLI$LIBRARY names;
+   SYS$LIBRARY:PLISYSDEF.TLB; and last the govax modules ($SSDEF, $IODEF,
+   $JPIDEF, $STSDEF, $CHFDEF, $PLIDEF, and the other VMS families, as
+   %REPLACE statements).  SYS$LIBRARY:PLIGSYSDEF.TLB is a copy of the
+   govax modules that you can read.  A module that is in none of them
+   stops the compilation.
 
-   %INFORM, %WARN, %ERROR, and %FATAL give a message of your own, its
-   text an expression's value, as %PLIG-W-USERDIAG, text and so on; an
-   %ERROR keeps the object from being written, and a %FATAL ends
-   the compilation.  The built-in functions ERROR(), WARN(), and
-   INFORM() count them, LINE() is the line a statement ends on, and
-   VARIANT() is /VARIANT's value.
+   %INFORM, %WARN, %ERROR, and %FATAL report a message of your own, whose
+   text is the value of an expression, as %PLIG-W-USERDIAG, text, and so
+   on.  An %ERROR prevents the object from being written, and a %FATAL
+   ends the compilation.  The built-in functions ERROR(), WARN(), and
+   INFORM() count them, LINE() returns the line on which a statement
+   ends, and VARIANT() returns the value of /VARIANT.
 
-   The compiler reports each problem it finds with the line it is on,
-   and ends with a summary of what it reported:
+   The compiler reports each problem that it finds, with the line on
+   which it occurs, and ends with a summary of what it reported:
 
      %PLIG-E-NOTIMPL, a pseudovariable as a GET's target is not implemented yet
        at line 14 of DUA1:[WORK]METRIC.PLI;1
@@ -77,21 +81,22 @@
                       ^
      %PLIG-I-SUMMARY, Completed with 1 error(s), 0 warning(s), 0 informational message(s)
 
-   A compilation with nothing to report says nothing.  After an error
-   (E) or a fatal error (F) no file is written, so a failed
-   compilation never replaces a good one, and the command ends with
-   DCL-E-PLIERRORS.  After warnings (W) the files are written and
-   $STATUS is a warning.  With several compilations, each failure is shown as it
-   happens and the others are still compiled.
+   A compilation with nothing to report displays nothing.  After an error
+   (E) or a fatal error (F), no file is written, so a failed compilation
+   never replaces a good one, and the command ends with DCL-E-PLIERRORS.
+   After warnings (W), the files are written and $STATUS is a warning.
+   With several compilations, each failure is displayed as it occurs, and
+   the others are still compiled.
 
    From the host shell, "govax pli filespec..." runs this command, with
-   --object file or --no-object, --macro file or --no-macro, --variant
-   string, --g-float, and --optimize or --no-optimize.
+   the options --object file or --no-object, --macro file or --no-macro,
+   --variant string, --g-float, and --optimize or --no-optimize.
 
 2 Preprocessor
 
    Statements that begin with % run while the program compiles, and
-   decide what text the compiler sees.  They are VAX-11 PL/I's:
+   decide what text the compiler sees.  They are the VAX-11 PL/I
+   preprocessor statements:
 
      %DECLARE name {FIXED|CHARACTER|BIT};   a variable of the
                                             preprocessor's own
@@ -110,13 +115,14 @@
      %LIST_x, %NOLIST_x, %PAGE, %TITLE, %SBTTL  listing controls
 
    While a preprocessor variable is active (from its %DECLARE, or an
-   %ACTIVATE), its name in the program's text is replaced by its value;
-   an active procedure's name and arguments by what it returns.
-   Arithmetic is ten-digit decimal; a FIXED value as CHARACTER is 13
-   characters, so TRIM is often wanted.  The built-in functions are ABS,
-   MAX, MIN, MOD, SIGN, COPY, INDEX, LENGTH, SEARCH, SUBSTR, TRANSLATE,
-   TRIM, VERIFY, BYTE, RANK, DATE, TIME, ERROR, WARN, INFORM, LINE, and
-   VARIANT, each written with its parentheses.
+   %ACTIVATE), its name in the text of the program is replaced by its
+   value.  The name and arguments of an active procedure are replaced by
+   what it returns.  Arithmetic is ten-digit decimal.  A FIXED value
+   converted to CHARACTER is 13 characters long, so TRIM is often needed.
+   The built-in functions are ABS, MAX, MIN, MOD, SIGN, COPY, INDEX,
+   LENGTH, SEARCH, SUBSTR, TRANSLATE, TRIM, VERIFY, BYTE, RANK, DATE,
+   TIME, ERROR, WARN, INFORM, LINE, and VARIANT, each written with its
+   parentheses.
 
    For example, with /VARIANT=TEST:
 
@@ -124,15 +130,19 @@
          PUT SKIP LIST('Test build');
      %END;
 
-   Things to watch: a BIT variable is BIT(31), so test FLAG = '0'B, not
-   ^FLAG; %GOTO goes only forward, so a preprocessor loop is a procedure
-   calling itself; and an argument given in the program's text is text,
-   so TABLESIZE-1 there is not a number.  %DICTIONARY is an error: govax
-   has no Common Data Dictionary.
+   Note the following:
+
+     o A BIT variable is BIT(31), so test FLAG = '0'B, not ^FLAG.
+     o %GOTO goes only forward, so a preprocessor loop is a procedure
+       that calls itself.
+     o An argument given in the text of the program is text, so
+       TABLESIZE-1 there is not a number.
+     o %DICTIONARY is an error, because govax has no Common Data
+       Dictionary.
 
 2 Arithmetic
 
-   PL/I's numbers are FIXED or FLOAT, BINARY or DECIMAL:
+   PL/I numbers are FIXED or FLOAT, and BINARY or DECIMAL:
 
      FIXED BINARY(p,q)    an integer of p bits (to 31), q of them after
                           the binary point; a byte, word, or longword
@@ -142,59 +152,64 @@
      FLOAT DECIMAL(p)     G_ under /G_FLOAT) to 53, H_ to 113 under
                           /G_FLOAT; or to 7, 15, and 34 digits
 
-   Each operation is done in its operands' derived type (BINARY if
-   either is, FLOAT if either is) and its result has a precision fixed
-   when compiling, never more than 31 digits for FIXED: A+B of FIXED
-   DECIMAL(5,2) and (3,1) is (6,2), and A/B is (31,27), as many
-   fractional digits as fit.  So 25+1/3 is FIXED DECIMAL(31,30), which
-   has no room for 25: write 25+DIVIDE(1,3,5,4) to say how many places.
-   A scaled FIXED DECIMAL value may not meet FIXED BINARY (MIXEDSCALE).
-   Conversions to FIXED truncate, to FLOAT round.  Constants are
-   computed exactly when compiling.
+   Each operation is performed in the derived type of its operands
+   (BINARY if either one is BINARY, FLOAT if either one is FLOAT), and
+   its result has a precision fixed during compilation, never more than
+   31 digits for FIXED.  A+B of FIXED DECIMAL(5,2) and (3,1) is (6,2),
+   and A/B is (31,27), with as many fractional digits as fit.  Therefore,
+   25+1/3 is FIXED DECIMAL(31,30), which has no room for 25.  Write
+   25+DIVIDE(1,3,5,4) to specify the number of places.  A scaled FIXED
+   DECIMAL value cannot be combined with FIXED BINARY (MIXEDSCALE).
+   Conversions to FIXED truncate, and conversions to FLOAT round.
+   Constants are computed exactly during compilation.
 
    The built-in functions ABS, ADD, CEIL, DIVIDE, FLOOR, MAX, MIN, MOD,
    MULTIPLY, ROUND, SIGN, TRUNC, BINARY, DECIMAL, FIXED, and FLOAT, and
-   the mathematical ACOS to TANH (by MTHRTL in the argument's format)
-   are all available.  FIXEDOVERFLOW, OVERFLOW, UNDERFLOW (with
-   OPTIONS(UNDERFLOW)), and ZERODIVIDE end the program with VMS's
-   message until ON-units are implemented.
+   the mathematical functions ACOS to TANH (computed by MTHRTL in the
+   format of the argument), are all available.  FIXEDOVERFLOW, OVERFLOW,
+   UNDERFLOW (with OPTIONS(UNDERFLOW)), and ZERODIVIDE end the program
+   with the VMS message, unless an ON-unit handles them (see Conditions).
 
 2 Strings
 
-   CHARACTER(n) is n characters (to 32767), CHARACTER(n) VARYING at most
-   n with a current length; BIT(n) is n bits, BIT(n) ALIGNED starting on
-   a byte; PICTURE 'p' is a number kept as the characters a picture
-   edits it to, its value FIXED DECIMAL(p,q):
+   CHARACTER(n) is n characters (up to 32767), and CHARACTER(n) VARYING
+   is at most n characters with a current length.  BIT(n) is n bits, and
+   BIT(n) ALIGNED starts on a byte.  PICTURE 'p' is a number kept as the
+   characters that a picture edits it to, and its value is FIXED
+   DECIMAL(p,q):
 
      DECLARE NAME CHARACTER(20) VARYING, FLAGS BIT(8),
              PRICE PICTURE '$$$,$$9V.99', CODE PICTURE '99T';
 
-   Assignment pads (blanks, or zeros for bits) or cuts on the right; ||
-   joins; comparison pads the shorter.  SUBSTR, as a function and as a
-   target, LENGTH, INDEX, SEARCH, VERIFY, TRANSLATE, TRIM, COPY, HIGH,
-   LOW, COLLATE, BOOL, BYTE, RANK, UNSPEC and STRING (both also targets),
-   BIT, CHARACTER, and VALID are all available; DATE() and TIME() are
-   the date (yymmdd) and time of day (hhmmssxx) when the program runs.
+   Assignment pads (with blanks, or zeros for bits) or truncates on the
+   right; || concatenates; and comparison pads the shorter operand.
+   SUBSTR (as a function and as a target), LENGTH, INDEX, SEARCH, VERIFY,
+   TRANSLATE, TRIM, COPY, HIGH, LOW, COLLATE, BOOL, BYTE, RANK, UNSPEC
+   and STRING (both also as targets), BIT, CHARACTER, and VALID are all
+   available.  DATE() and TIME() return the date (yymmdd) and time of day
+   (hhmmssxx) when the program runs.
 
-   Numbers, strings, and bits convert to one another: a number becomes
-   the characters PUT LIST writes for it, a string is read as a number,
-   a number's bits are its integral part's.  An implicit conversion is a
-   warning (ASSIGNCVT, INITCVT, NOTARITH, NOTBIT); a conversion built-in
-   says it on purpose.  A number can't be compared with a string
-   (BADCOMPARE).  A string that isn't a number, or a negative value given
-   a picture without a sign, is the ERROR condition (ONCODE PLI$_CNVERR
-   for a string), which ends the program unless an ON-unit takes it; a
-   string's is CONVERSION first (see Extensions).
+   Numbers, strings, and bits convert to one another.  A number becomes
+   the characters that PUT LIST writes for it, a string is read as a
+   number, and the bits of a number are those of its integral part.  An
+   implicit conversion causes a warning (ASSIGNCVT, INITCVT, NOTARITH,
+   NOTBIT); a conversion built-in function specifies it on purpose.  A
+   number cannot be compared with a string (BADCOMPARE).  A string that
+   is not a number, or a negative value given to a picture without a
+   sign, raises the ERROR condition (ONCODE PLI$_CNVERR for a string),
+   which ends the program unless an ON-unit handles it.  For a string,
+   CONVERSION is raised first (see Extensions).
 
 2 Procedures
 
-   DO groups take every form (WHILE, UNTIL, REPEAT, several
-   specifications), and LEAVE ends one; SELECT, GOTO, and LABEL values
-   choose where to go.  Procedures and begin blocks nest to any depth and
-   see the variables of the blocks around them; every procedure may call
-   itself.  Arguments go by reference when a variable is of its
-   parameter's type, else as a dummy copy (DUMMYARG warns of a variable);
-   a CHARACTER(*) parameter takes a string of any length:
+   DO groups accept every form (WHILE, UNTIL, REPEAT, several
+   specifications), and LEAVE ends one.  SELECT, GOTO, and LABEL values
+   select where to go.  Procedures and begin blocks nest to any depth,
+   and see the variables of the blocks around them.  Every procedure can
+   call itself.  An argument is passed by reference when it is a variable
+   of the type of its parameter, and otherwise as a dummy copy (DUMMYARG
+   warns about a variable).  A CHARACTER(*) parameter accepts a string of
+   any length:
 
      TOTAL = SCALE(6, 7) + FACT(5);
      ...
@@ -204,40 +219,44 @@
          RETURN(N * FACT(N - 1));
      END FACT;
 
-   A function, with RETURNS, returns a value of any scalar type,
-   RETURNS(CHARACTER(*)) one of any length; the main procedure's value is
-   the image's exit status.  ENTRY statements are other ways into a
-   procedure; ENTRY variables hold entry points and are called like them,
-   an array's element by its subscripts and then its arguments, E(I)(X).
-   External procedures, in the compilation or another, are declared
-   ENTRY with their parameters' descriptors.  For MACRO, FORTRAN, and
-   VMS routines, VALUE, ANY, the DESCRIPTOR built-in, and
-   OPTIONS(VARIABLE) say how each argument goes; an internal procedure
-   passed by value must use nothing of the blocks around it (NOLINK).
+   A function, with RETURNS, returns a value of any scalar type, and
+   RETURNS(CHARACTER(*)) returns a value of any length.  The value of the
+   main procedure is the exit status of the image.  ENTRY statements are
+   other ways into a procedure.  ENTRY variables hold entry points and
+   are called like them; an element of an array of them is called with
+   its subscripts and then its arguments, E(I)(X).  External procedures,
+   in the same compilation or another, are declared ENTRY with the
+   descriptors of their parameters.  For MACRO, FORTRAN, and VMS
+   routines, VALUE, ANY, the DESCRIPTOR built-in function, and
+   OPTIONS(VARIABLE) specify how each argument is passed.  An internal
+   procedure passed by value cannot use anything of the blocks around it
+   (NOLINK).
 
 2 Storage
 
-   POINTER and OFFSET values locate storage; BASED variables describe
-   storage a pointer locates, by their own pointer or with P->X:
+   POINTER and OFFSET values locate storage.  BASED variables describe
+   storage that a pointer locates, through their own pointer or with
+   P->X:
 
      DECLARE 1 NODE BASED(P), 2 KEY FIXED BINARY(31), 2 NEXT POINTER;
      ALLOCATE NODE;                 /* P is the new node's address */
      KEY = 10;
      FREE P->NODE;
 
-   ADDR, NULL, OFFSET, and POINTER make locators.  ALLOCATE and FREE use
-   the heap (LIB$GET_VM).  CONTROLLED variables are stacks of
-   generations (ALLOCATION counts them); DEFINED variables view another
-   variable's storage, at a POSITION; REFER makes a BASED structure
-   self-defining.  An AREA(n) is storage the program manages, an OFFSET a
-   place in it that survives copying the area.  EXTERNAL variables share
-   storage with FORTRAN COMMON blocks of their names.  SIZE, INT, and
-   POSINT look at storage itself.
+   ADDR, NULL, OFFSET, and POINTER create locators.  ALLOCATE and FREE
+   use the heap (LIB$GET_VM).  CONTROLLED variables are stacks of
+   generations (ALLOCATION counts them).  DEFINED variables view the
+   storage of another variable, at a POSITION.  REFER makes a BASED
+   structure self-defining.  An AREA(n) is storage that the program
+   manages, and an OFFSET is a location in it that survives copying the
+   area.  EXTERNAL variables share storage with FORTRAN COMMON blocks of
+   the same names.  SIZE, INT, and POSINT examine storage itself.
 
 2 Conditions
 
-   An ON statement establishes an ON-unit, a statement or begin block run
-   when a condition happens in its block or in anything the block calls:
+   An ON statement establishes an ON-unit, a statement or begin block
+   that runs when a condition occurs in its block or in anything that the
+   block calls:
 
      ON ZERODIVIDE BEGIN;
          PUT SKIP LIST('division by zero');
@@ -245,29 +264,32 @@
      END;
 
    The conditions are ANYCONDITION, ENDFILE(file), ENDPAGE(file), ERROR,
-   FINISH, FIXEDOVERFLOW, KEY(file), NAME(file) (GET DATA's, govax's
+   FINISH, FIXEDOVERFLOW, KEY(file), NAME(file) (for GET DATA, a govax
    extension), OVERFLOW, UNDEFINEDFILE(file), UNDERFLOW,
-   VAXCONDITION(value) for any VMS condition value, and ZERODIVIDE,
-   with IBM's CONVERSION, SUBSCRIPTRANGE, STRINGRANGE, and CONDITION(name)
-   (see Extensions).  REVERT cancels the block's ON-unit; SIGNAL raises a
-   condition; CALL RESIGNAL() in an ON-unit passes the condition on.  In
-   an ON-unit, ONCODE() is the condition value, ONARGSLIST() the
-   argument list VMS gave the handler, ONFILE() and ONKEY() a file
-   condition's file and key, DATAFIELD() the assignment that raised
-   NAME.  An ON-unit that ends normally has the
-   program go on where it was; one that goes to a label outside it ends
-   the activations between, as any GOTO to an outer block's label does.
+   VAXCONDITION(value) for any VMS condition value, and ZERODIVIDE, with
+   the IBM conditions CONVERSION, SUBSCRIPTRANGE, STRINGRANGE, and
+   CONDITION(name) (see Extensions).  REVERT cancels the ON-unit of the
+   block, SIGNAL raises a condition, and CALL RESIGNAL() in an ON-unit
+   passes the condition on.
 
-   In a program with a main procedure, a condition no ON-unit takes is
-   ERROR, which an ERROR ON-unit in any active block takes; with none,
-   it is reported (%PLI-F-ERROR, then VMS's message and traceback).  STOP
-   and the main procedure's end signal FINISH, whose ON-unit can tidy
-   up.  The condition values are VMS's: PLI$_ERROR, PLI$_ENDFILE, ...
+   In an ON-unit, ONCODE() returns the condition value, ONARGSLIST() the
+   argument list that VMS passed to the handler, ONFILE() and ONKEY() the
+   file and key of a file condition, and DATAFIELD() the assignment that
+   raised NAME.  When an ON-unit ends normally, the program continues
+   where it was.  An ON-unit that goes to a label outside it ends the
+   activations in between, as any GOTO to a label of an outer block does.
+
+   In a program with a main procedure, a condition that no ON-unit
+   handles raises ERROR, which an ERROR ON-unit in any active block can
+   handle.  With none, it is reported (%PLI-F-ERROR, followed by the VMS
+   message and traceback).  STOP and the end of the main procedure signal
+   FINISH, whose ON-unit can clean up.  The condition values are those of
+   VMS: PLI$_ERROR, PLI$_ENDFILE, and so on.
 
 2 Stream_IO
 
-   A file is declared with its attributes, opened by OPEN or by its
-   first GET or PUT, and closed by CLOSE or when the image ends:
+   A file is declared with its attributes, opened by OPEN or by its first
+   GET or PUT, and closed by CLOSE or when the image ends:
 
      DECLARE REPORT FILE PRINT, IN FILE INPUT;
      OPEN FILE(REPORT) TITLE('REPORT.LIS') PAGESIZE(50);
@@ -275,61 +297,64 @@
      PUT FILE(REPORT) SKIP EDIT(NAME, HOURS) (A(20), F(6,1));
      CLOSE FILE(REPORT);
 
-   The file opened is TITLE's, or the file's own name, with .DAT as its
-   default type; SYSIN and SYSPRINT, which a program uses without
-   declaring, are their logical names or SYS$INPUT and SYS$OUTPUT.  A
-   FILE VARIABLE holds a file, and may be assigned, passed, and
-   compared.
+   The file opened is the one that TITLE names, or the name of the file
+   itself, with .DAT as its default type.  SYSIN and SYSPRINT, which a
+   program uses without declaring them, are their logical names, or
+   SYS$INPUT and SYS$OUTPUT.  A FILE VARIABLE holds a file, and can be
+   assigned, passed, and compared.
 
    PUT writes LIST, EDIT, or STRING items, after its options: PAGE,
    LINE(n), and SKIP(n), in that order.  GET reads LIST items (fields
-   separated by blanks or commas, strings in apostrophes), EDIT items,
-   or STRING; GET SKIP passes over lines; OPTIONS(PROMPT('text')) is
-   the terminal's prompt.  A list may hold repetitive items, (A(I) DO
-   I = 1 TO N).  EDIT's format items are A, B and B1 to B4, COLUMN, E,
-   F, LINE, P'picture', PAGE, R(label) for a FORMAT statement's list,
-   SKIP, TAB, and X, with iteration factors, groups, and arguments that
-   are expressions; a list is used again from its start until every
-   item is done.  PUT STRING(s) and GET STRING(s) write and read a
-   character variable as if it were one line of a file.
+   separated by blanks or commas, with strings in apostrophes), EDIT
+   items, or STRING.  GET SKIP skips lines, and OPTIONS(PROMPT('text'))
+   specifies the prompt at the terminal.  A list can contain repetitive
+   items, (A(I) DO I = 1 TO N).  The format items of EDIT are A, B and B1
+   to B4, COLUMN, E, F, LINE, P'picture', PAGE, R(label) for the list of
+   a FORMAT statement, SKIP, TAB, and X, with iteration factors, groups,
+   and arguments that are expressions.  A list is used again from its
+   beginning until every item is processed.  PUT STRING(s) and GET
+   STRING(s) write and read a character variable as if it were one line
+   of a file.
 
-   A PRINT file has lines and pages: LIST items at tab stops 8 columns
-   apart, PAGESIZE lines a page (60 unless OPEN says), LINENO(f) and
-   PAGENO(f) the current line and page, and PAGENO(f) = n to number
-   pages anew.  Passing a page's last line signals ENDPAGE(f), whose
-   ON-unit can write a footing and the next page's heading; with none,
-   a new page begins.  A print file on a volume has VMS's print
-   carriage control (PRN), which TYPE shows as the terminal would; on the
-   terminal, each PUT's line is shown as soon as the PUT ends.
+   A PRINT file has lines and pages.  LIST items are placed at tab stops
+   8 columns apart, a page has PAGESIZE lines (60 unless OPEN specifies
+   otherwise), LINENO(f) and PAGENO(f) return the current line and page,
+   and PAGENO(f) = n renumbers the pages.  Passing the last line of a
+   page signals ENDPAGE(f), whose ON-unit can write a footing and the
+   heading of the next page; with none, a new page begins.  A print file
+   on a volume has the VMS print carriage control (PRN), which TYPE
+   displays as the terminal would.  On the terminal, the line of each PUT
+   is displayed as soon as the PUT ends.
 
-   Reading past a file's end signals ENDFILE(f); a file that can't be
-   opened UNDEFINEDFILE(f); a field that doesn't convert to its target
-   ERROR, with the file named in the report.
+   Reading past the end of a file signals ENDFILE(f), a file that cannot
+   be opened signals UNDEFINEDFILE(f), and a field that does not convert
+   to its target signals ERROR, with the file named in the report.
 
-   GET DATA and PUT DATA, govax's extension from IBM's PL/I (VAX-11
-   PL/I has neither), move each value with its variable's name, as an
+   GET DATA and PUT DATA, a govax extension from IBM PL/I (VAX-11 PL/I
+   has neither), transfer each value with the name of its variable, as an
    assignment:
 
      PUT FILE(OUT) DATA(A, S);   /* A(1)=     3 ... S.X='ab'; */
      GET FILE(IN) DATA(A, S);    /* reads, say, S.X='zz' A(2)=7; */
 
-   A data list names variables (scalars, arrays, structures, qualified
-   as references are); a PUT's may name one element, A(I), or be
-   repetitive; with no list, every computational variable the
-   statement can see.  PUT DATA writes each element fully qualified,
-   with its subscripts, strings always in apostrophes, and a semicolon
-   after the last.  GET DATA reads assignments separated by blanks,
-   commas, or line ends, up to a semicolon, setting only the elements
-   named.  One it can't make (a name not in the list, a subscript out
-   of bounds, bad syntax) signals NAME(f), whose ON-unit's DATAFIELD()
-   is the assignment's text; with none, a warning, and the GET goes
-   on.
+   A data list names variables (scalars, arrays, and structures,
+   qualified as references are).  The list of a PUT can name one element,
+   A(I), or be repetitive.  With no list, every computational variable
+   that the statement can see is transferred.  PUT DATA writes each
+   element fully qualified, with its subscripts, strings always in
+   apostrophes, and a semicolon after the last one.  GET DATA reads
+   assignments separated by blanks, commas, or line ends, up to a
+   semicolon, and sets only the elements named.  An assignment that it
+   cannot perform (a name not in the list, a subscript out of bounds, bad
+   syntax) signals NAME(f), whose ON-unit receives the text of the
+   assignment from DATAFIELD().  With no ON-unit, GET DATA reports a
+   warning and continues.
 
 2 Record_IO
 
-   A RECORD file is read and written a record at a time, each record a
-   variable's bytes: READ, WRITE, REWRITE, and DELETE, on sequential,
-   relative, and indexed files.
+   A RECORD file is read and written one record at a time, each record
+   being the bytes of a variable: READ, WRITE, REWRITE, and DELETE, on
+   sequential, relative, and indexed files.
 
      DECLARE PARTS FILE RECORD KEYED;
      OPEN FILE(PARTS) DIRECT UPDATE;
@@ -338,29 +363,31 @@
      WRITE FILE(PARTS) FROM(PART) KEYFROM(12);
      DELETE FILE(PARTS) KEY(3);
 
-   READ takes INTO(variable), or SET(pointer) to read the record in a
-   buffer of the file's, which a REWRITE without FROM writes back.  A
-   CHARACTER VARYING variable is its string; any other its storage.  A
-   file is SEQUENTIAL (in order), DIRECT (by key), or KEYED SEQUENTIAL
-   (both), and INPUT, OUTPUT, or UPDATE.  A KEYED file opened OUTPUT is
-   made a relative file, another a sequential file of variable-length
-   records; an indexed file is made with CREATE/FDL.  A relative file's
-   key is the record's number; an indexed file's is a string, integer,
-   or decimal field, converted from KEY's value, and KEYTO(variable)
-   gives the key of the record read.  OPTIONS on a statement give
+   READ accepts INTO(variable), or SET(pointer) to read the record into a
+   buffer of the file, which a REWRITE without FROM writes back.  A
+   CHARACTER VARYING variable transfers its string, and any other
+   variable its storage.  A file is SEQUENTIAL (in order), DIRECT (by
+   key), or KEYED SEQUENTIAL (both), and INPUT, OUTPUT, or UPDATE.  A
+   KEYED file opened OUTPUT is created as a relative file, and any other
+   file as a sequential file of variable-length records; create an
+   indexed file with CREATE/FDL.  The key of a relative file is the
+   record number.  The key of an indexed file is a string, integer, or
+   decimal field, converted from the value of KEY, and KEYTO(variable)
+   returns the key of the record read.  OPTIONS on a statement specify
    MATCH_GREATER, MATCH_GREATER_EQUAL, INDEX_NUMBER(n) for an alternate
    key, FAST_DELETE, RECORD_ID and RECORD_ID_TO, and FIXED_CONTROL_FROM
    and FIXED_CONTROL_TO.
 
-   A key with no record, a duplicate, or a key that won't convert is
-   KEY(f): ONKEY() is the key and ONCODE() RMS's status (RMS$_RNF,
-   RMS$_DUP, ...).  A statement the file doesn't allow is ERROR, ONCODE
-   the cause (PLI$_NOTUPDATE, PLI$_NOKEY, ...); a record locked by
-   another program is ERROR with ONCODE RMS$_RLK.
+   A key with no record, a duplicate, or a key that does not convert
+   raises KEY(f); ONKEY() returns the key, and ONCODE() the RMS status
+   (RMS$_RNF, RMS$_DUP, and so on).  A statement that the file does not
+   allow raises ERROR, with ONCODE returning the cause (PLI$_NOTUPDATE,
+   PLI$_NOKEY, and so on).  A record locked by another program raises
+   ERROR with ONCODE RMS$_RLK.
 
-   ENVIRONMENT(option, ...) in a file's declaration, OPEN, or CLOSE
-   gives RMS's options: the record format and size, sharing,
-   protection, owner, dates, BLOCK_IO, TEMPORARY, APPEND, SUPERSEDE, and
+   ENVIRONMENT(option, ...) in the declaration, OPEN, or CLOSE of a file
+   specifies RMS options: the record format and size, sharing,
+   protection, owner, dates, BLOCK_IO, TEMPORARY, APPEND, SUPERSEDE, and,
    at CLOSE, BATCH, DELETE, and TRUNCATE.  The file-handling built-in
    subroutines are CALL DISPLAY(f, s), which fills a PLI_FILE_DISPLAY
    structure (%INCLUDE PLI_FILE_DISPLAY;), EXTEND, FLUSH, REWIND,
@@ -368,10 +395,10 @@
 
 2 VMS
 
-   A program declares VMS's services and routines with govax's
-   modules, found after any library of yours (SYS$LIBRARY:PLIGSYSDEF.TLB
-   holds a copy to read, LIBRARY/EXTRACT=name/OUTPUT=file
-   SYS$LIBRARY:PLIGSYSDEF/TEXT):
+   A program declares the VMS services and routines with the govax
+   modules, which are found after any library of your own.
+   SYS$LIBRARY:PLIGSYSDEF.TLB contains a copy that you can read
+   (LIBRARY/EXTRACT=name/OUTPUT=file SYS$LIBRARY:PLIGSYSDEF/TEXT):
 
      %INCLUDE SYS$ASCTIM;      a system service, SYS$name
      %INCLUDE LIB$GET_INPUT;   a LIB$ routine, LIB$name
@@ -379,87 +406,98 @@
      %INCLUDE $STSDEF;         STS$VALUE and its fields (STS$SUCCESS)
      %INCLUDE $CHFDEF;         a condition handler's arguments
 
-   Each service is an external entry returning its status as FIXED
-   BINARY(31), each argument's descriptor as the 1983 manual's Tables B-1
-   and B-2 give (VALUE numbers and masks, CHARACTER(*) names, ANY
-   buffers, ENTRY VALUE AST routines).  An argument that may be omitted
-   is left out between commas, a zero passed in its place:
+   Each service is an external entry that returns its status as FIXED
+   BINARY(31), with the descriptor of each argument as Tables B-1 and B-2
+   of the 1983 manual specify (VALUE numbers and masks, CHARACTER(*)
+   names, ANY buffers, ENTRY VALUE AST routines).  To omit an optional
+   argument, leave it empty between commas; a zero is passed in its
+   place:
 
      STS$VALUE = SYS$ASCTIM(, TEXT, , );
      IF ^STS$SUCCESS THEN RETURN(STS$VALUE);
 
-   LIB$SIGNAL and LIB$STOP are CALLed.  A PL/I procedure may be an AST
-   routine (given ADDR(X) as the AST parameter, its parameter is X), an
-   exit handler (its address an ENTRY value's first longword), or a
-   condition handler for LIB$ESTABLISH, best in a block with no ON
-   statements of its own (%PLIG-W-ESTABLISH).  Parameters with *
-   extents, X(*), CHARACTER(*) VARYING, and BIT(*), take arrays and
+   Call LIB$SIGNAL and LIB$STOP with CALL.  A PL/I procedure can be an
+   AST routine (given ADDR(X) as the AST parameter, its parameter is X),
+   an exit handler (its address is the first longword of an ENTRY value),
+   or a condition handler for LIB$ESTABLISH, preferably in a block with
+   no ON statements of its own (%PLIG-W-ESTABLISH).  Parameters with *
+   extents, X(*), CHARACTER(*) VARYING, and BIT(*), accept arrays and
    strings by descriptor from PL/I, FORTRAN (%DESCR), and MACRO.
 
-   FORTRAN's run-time library on govax is FTNRTL, whose routines are
-   named FTN$ where VMS's FORRTL's are FOR$: a manual's FOR$SECNDS is
-   FTN$SECNDS here, FOR$DATE_T_DS FTN$DATE_T_DS, and so on.
+   The FORTRAN run-time library of govax is FTNRTL, whose routines are
+   named FTN$ where those of the VMS FORRTL are named FOR$.  The
+   FOR$SECNDS of a manual is FTN$SECNDS here, FOR$DATE_T_DS is
+   FTN$DATE_T_DS, and so on.
 
 2 PLIGRTL
 
-   Compiled programs call PLIGRTL, govax's PL/I run-time library, a
+   Compiled programs call PLIGRTL, the govax PL/I run-time library, a
    shareable image written in MACRO-32 and built into govax.  It does
-   what VMS's PLIRTL does for DIGITAL's compiler, but it is govax's own:
-   its routines are named PLIG$..., never PLIRTL's PLI$..., so a system
-   can hold both.  LINK finds its routines without an options file, and
-   RUN finds the image.  Both look for a file of one's own first: a
-   logical name PLIGRTL, SYS$SHARE:PLIGRTL.EXE, or
-   PLIGRTL.EXE in the host library directory.  The system volume
-   has its sources, and SYS$SOURCES:BUILDPLIGRTL.COM, which rebuilds it.
-   Until December 2026 it was named GOVAX$PLIRTL; a program linked
-   against that name must be linked again.
+   what the VMS PLIRTL does for the DIGITAL compiler, but it is a govax
+   library: its routines are named PLIG$..., never PLI$ as in PLIRTL, so
+   a system can contain both.  LINK finds its routines without an options
+   file, and RUN finds the image.  Both look for a file of your own
+   first: a logical name PLIGRTL, SYS$SHARE:PLIGRTL.EXE, or PLIGRTL.EXE
+   in the host library directory.  The system volume contains its
+   sources, and SYS$SOURCES:BUILDPLIGRTL.COM, which rebuilds it.  Until
+   December 2026, it was named GOVAX$PLIRTL; a program linked against
+   that name must be linked again.
 
-   It has PLIG$VERSION, which returns the library's version
-   (^X00010000 for V1.0) and, given a string, writes its text there,
-   PLIG$STOP, PL/I's STOP statement, which ends the image; record I/O's
-   (PLIG$READ, PLIG$WRITE, PLIG$REWRITE, PLIG$DELETE) and the file
-   built-ins' (PLIG$DISPLAY, PLIG$EXTEND, PLIG$FLUSH, PLIG$NEXT_VOLUME,
-   PLIG$REWIND, PLIG$SPACEBLOCK); stream I/O's
-   routines: PLIG$OPEN and PLIG$CLOSE, the calls a GET or PUT makes
-   (PLIG$IO_BEGIN, then PLIG$IO_PUT or PLIG$IO_GET for each item, then
-   PLIG$IO_END), and PLIG$LINENO, PLIG$PAGENO, and PLIG$SET_PAGENO
-   (with PLIG$PUT_BEGIN, PLIG$PUT_ITEM, and PLIG$PUT_END, which programs
-   compiled by earlier versions call); PLIG$CVT_PF and
-   PLIG$CVT_FP, which convert between FIXED DECIMAL and FLOAT, where the
-   VAX has no instruction; the conversions between numbers, characters,
-   and bits (PLIG$CVT_TEXT, PLIG$CVT_FROM_TEXT, PLIG$CVT_BITS_TO_L,
-   PLIG$CVT_L_TO_BITS, PLIG$CVT_BITS_TEXT, PLIG$CVT_TEXT_BITS); long bit
-   strings' operations (PLIG$BIT_MOVE, _OP, _CMP, _ANY); the pictures'
-   (PLIG$PIC_EDIT, _VALUE, _VALID); and the string functions' (PLIG$INDEX,
-   PLIG$SEARCH, PLIG$VERIFY, PLIG$COPY, PLIG$TRANSLATE, PLIG$TRIM, and
-   IBM's PLIG$REVERSE, _INDEXR, _SEARCHR, _VERIFYR, _TALLY); the
-   clock's (PLIG$DATE, PLIG$TIME, IBM's PLIG$DATETIME); data-directed
-   I/O's (PLIG$IO_PUT_NAME, _GET_NAME, _DATA_NAME, PLIG$DATAFIELD); the
-   heap's (PLIG$ALLOCATE, PLIG$FREE); and the conditions' (PLIG$ON,
-   PLIG$REVERT, PLIG$HANDLER and PLIG$MAIN_HANDLER, the handlers a
-   block's frame holds, PLIG$RESIGNAL, PLIG$ONCODE, PLIG$ONFILE,
-   PLIG$ONKEY, PLIG$ONSOURCE, PLIG$ONCHAR and their PLIG$SET_ forms,
-   PLIG$GOTO for a non-local GOTO, PLIG$FINISH, and
-   PLIG$ERROR, the ERROR condition with its cause).  MACRO programs can
-   call them all.
+   PLIGRTL contains the following routines, which MACRO programs can
+   also call:
 
-   PUT LIST writes each item as PL/I converts it to a string: a FIXED
-   BINARY(31) value is 14 characters, right-justified, a FIXED
-   BINARY(15) one 9, a FIXED DECIMAL(p,q) value p+3 with q digits after
-   the point, a FLOAT value as  1.2345678E+00 with as many digits as its
-   precision, a string as it is, a bit string as '1010'B, a picture its
-   characters.  In a print file items start at tab stops 8 columns
-   apart, at least one blank after the item before; in any other file
-   they are one blank apart, a string in apostrophes.  One that doesn't
-   fit in the line starts the next.  A print file's line size is the
-   terminal's width, or 132 when it is a file; another stream file's is
-   510.  The last line is written when the image exits, however it
-   ends.
+     o PLIG$VERSION, which returns the version of the library
+       (^X00010000 for V1.0) and, given a string, writes its text
+       there, and PLIG$STOP, the PL/I STOP statement, which ends the
+       image.
+     o Record I/O: PLIG$READ, PLIG$WRITE, PLIG$REWRITE, and
+       PLIG$DELETE.
+     o The file built-in subroutines: PLIG$DISPLAY, PLIG$EXTEND,
+       PLIG$FLUSH, PLIG$NEXT_VOLUME, PLIG$REWIND, and PLIG$SPACEBLOCK.
+     o Stream I/O: PLIG$OPEN and PLIG$CLOSE; the calls that a GET or
+       PUT makes (PLIG$IO_BEGIN, then PLIG$IO_PUT or PLIG$IO_GET for
+       each item, then PLIG$IO_END); and PLIG$LINENO, PLIG$PAGENO, and
+       PLIG$SET_PAGENO (with PLIG$PUT_BEGIN, PLIG$PUT_ITEM, and
+       PLIG$PUT_END, which programs compiled by earlier versions call).
+     o PLIG$CVT_PF and PLIG$CVT_FP, which convert between FIXED
+       DECIMAL and FLOAT, for which the VAX has no instruction.
+     o The conversions between numbers, characters, and bits:
+       PLIG$CVT_TEXT, PLIG$CVT_FROM_TEXT, PLIG$CVT_BITS_TO_L,
+       PLIG$CVT_L_TO_BITS, PLIG$CVT_BITS_TEXT, and PLIG$CVT_TEXT_BITS.
+     o The operations on long bit strings: PLIG$BIT_MOVE, _OP, _CMP,
+       and _ANY.
+     o Pictures: PLIG$PIC_EDIT, _VALUE, and _VALID.
+     o The string functions: PLIG$INDEX, PLIG$SEARCH, PLIG$VERIFY,
+       PLIG$COPY, PLIG$TRANSLATE, PLIG$TRIM, and the IBM functions
+       PLIG$REVERSE, _INDEXR, _SEARCHR, _VERIFYR, and _TALLY.
+     o The clock: PLIG$DATE, PLIG$TIME, and the IBM PLIG$DATETIME.
+     o Data-directed I/O: PLIG$IO_PUT_NAME, _GET_NAME, _DATA_NAME, and
+       PLIG$DATAFIELD.
+     o The heap: PLIG$ALLOCATE and PLIG$FREE.
+     o The conditions: PLIG$ON, PLIG$REVERT, PLIG$HANDLER and
+       PLIG$MAIN_HANDLER (the handlers that the frame of a block
+       holds), PLIG$RESIGNAL, PLIG$ONCODE, PLIG$ONFILE, PLIG$ONKEY,
+       PLIG$ONSOURCE, PLIG$ONCHAR and their PLIG$SET_ forms, PLIG$GOTO
+       for a non-local GOTO, PLIG$FINISH, and PLIG$ERROR, the ERROR
+       condition with its cause.
+
+   PUT LIST writes each item as PL/I converts it to a string.  A FIXED
+   BINARY(31) value is 14 characters, right-justified; a FIXED BINARY(15)
+   value is 9; a FIXED DECIMAL(p,q) value is p+3, with q digits after the
+   point; a FLOAT value is written as  1.2345678E+00, with as many digits
+   as its precision; a string is written as it is, a bit string as
+   '1010'B, and a picture as its characters.  In a print file, items
+   start at tab stops 8 columns apart, at least one blank after the item
+   before.  In any other file, they are one blank apart, with strings in
+   apostrophes.  An item that does not fit in the line starts the next
+   line.  The line size of a print file is the width of the terminal, or
+   132 when it is a file; that of another stream file is 510.  The last
+   line is written when the image exits, however it ends.
 
 2 Extensions
 
-   govax PL/I is VAX-11 PL/I, with a few forms from IBM's PL/I that a
-   VAX-11 PL/I program loses nothing by.  A program that uses one
+   govax PL/I is VAX-11 PL/I, with a few forms from IBM PL/I that do not
+   affect a VAX-11 PL/I program.  A program that uses one of them
    compiles only on govax.
 
      GET DATA, PUT DATA     data-directed I/O (see Stream_IO)
@@ -486,9 +524,10 @@
 
 3 Complex
 
-   IBM's COMPLEX data: DECLARE Z COMPLEX FLOAT BINARY(53) (or FIXED,
-   BINARY or DECIMAL, any precision) is two values of that type, the
-   real part first.  27I is an imaginary constant, 38+27I a complex one.
+   COMPLEX data, from IBM PL/I: DECLARE Z COMPLEX FLOAT BINARY(53) (or
+   FIXED, BINARY or DECIMAL, any precision) declares two values of that
+   type, the real part first.  27I is an imaginary constant, and 38+27I a
+   complex one.
 
      + - * / ** prefix -    the parts' types by the real rules; a FIXED
                             quotient by IBM's formula, a FLOAT one by
@@ -504,175 +543,188 @@
      PUT EDIT(Z) (C(F(8,3)))   EDIT: the C item, its F, E, or P item
                             for both parts, or C(x,y) one for each
 
-   A complex value may not be compared by < or >, be a DO's control
-   variable or a subscript, or be another built-in's argument.  H_floating
-   complex values (FLOAT BINARY(113) under /G_FLOAT) use PLIGRTL's own
-   routines, MTHRTL having none.  EXAMINE shows Z as 1.5+2.0I.
+   A complex value cannot be compared by < or >, be the control variable
+   of a DO or a subscript, or be the argument of another built-in
+   function.  H_floating complex values (FLOAT BINARY(113) under
+   /G_FLOAT) use routines of PLIGRTL, because MTHRTL has none.  EXAMINE
+   displays Z as 1.5+2.0I.
 
 2 Qualifiers
 /CHECK
 
       /[NO]CHECK[=(option[,...])]
 
-   Has the program check, when it runs, each subscript it computes
-   against its dimension's bounds and each SUBSTR's start and length
-   against its string.  One outside raises ERROR, ONCODE being
-   PLI$_SUBRANGEn (n the dimension), PLI$_SUBSTR2 (the start), or
-   PLI$_SUBSTR3 (the length).  The options are BOUNDS, NOBOUNDS, ALL,
-   and NONE; /CHECK alone is /CHECK=ALL.  The default is /NOCHECK.
+   Causes the program to check, when it runs, each subscript that it
+   computes against the bounds of its dimension, and the start and length
+   of each SUBSTR against its string.  A value outside them raises ERROR,
+   with ONCODE PLI$_SUBRANGEn (n is the dimension), PLI$_SUBSTR2 (the
+   start), or PLI$_SUBSTR3 (the length).  The options are BOUNDS,
+   NOBOUNDS, ALL, and NONE; /CHECK alone is /CHECK=ALL.  The default is
+   /NOCHECK.
 
 /CROSS_REFERENCE
 
       /[NO]CROSS_REFERENCE
 
-   Adds each block's cross reference to the listing's storage map: each
-   name the block declares (its labels too, each structure's members
-   after the structure, "member of" it), with the line it is declared
-   on (D), each line it is assigned on (A), and each line it is used
-   on.  It implies /LIST and /SHOW=MAP.  The default is
-   /NOCROSS_REFERENCE.
+   Adds the cross reference of each block to the storage map of the
+   listing.  It lists each name that the block declares (including its
+   labels, and the members of each structure after the structure, "member
+   of" it), with the line on which it is declared (D), each line on which
+   it is assigned (A), and each line on which it is used.  It implies
+   /LIST and /SHOW=MAP.  The default is /NOCROSS_REFERENCE.
 
 /DEBUG
 
       /[NO]DEBUG[=(option[,...])]
 
-   Prepares the program for the debugger.  With SYMBOLS (/DEBUG alone
-   is /DEBUG=ALL), the object has debugger records and the MACRO file
-   is written too, with a table of the program's blocks and variables
-   the debugger reads.  TRACEBACK (the default) gives the traceback its
-   PL/I lines and routine names; NOTRACEBACK leaves them out.  The
-   options are ALL, NONE, [NO]SYMBOLS, and [NO]TRACEBACK.  Link with
-   LINK/DEBUG and run with RUN/DEBUG (or DEBUG) to debug.
+   Prepares the program for the debugger.  With SYMBOLS (/DEBUG alone is
+   /DEBUG=ALL), the object has debugger records, and the MACRO file is
+   also written, with a table of the blocks and variables of the program
+   that the debugger reads.  TRACEBACK (the default) gives the traceback
+   its PL/I lines and routine names; NOTRACEBACK omits them.  The options
+   are ALL, NONE, [NO]SYMBOLS, and [NO]TRACEBACK.  To debug, link with
+   LINK/DEBUG and run with RUN/DEBUG (or DEBUG).
 
 /ERROR_LIMIT
 
       /[NO]ERROR_LIMIT[=n]
 
-   Stops the compilation once n errors and warnings have been reported,
-   with PLIG-F-ERRLIMIT.  The default is 100; /NOERROR_LIMIT is 1000;
-   n may be 1 to 32767.
+   Stops the compilation after n errors and warnings have been reported,
+   with PLIG-F-ERRLIMIT.  The default is 100, and /NOERROR_LIMIT is 1000.
+   n can be from 1 to 32767.
 
 /G_FLOAT
 
       /[NO]G_FLOAT
 
    Selects the floating-point formats of FLOAT variables and values
-   (the 1983 manual's Table 8-3).  By default (/NOG_FLOAT), FLOAT
+   (Table 8-3 of the 1983 manual).  By default (/NOG_FLOAT), FLOAT
    BINARY(1) to (24) and FLOAT DECIMAL(1) to (7) are F_floating, and
-   FLOAT BINARY(25) to (53) and FLOAT DECIMAL(8) to (15) D_floating; a
-   larger precision is made 53 or 15, with a warning.  /G_FLOAT makes
-   the second range G_floating, and FLOAT BINARY(54) to (113) and FLOAT
-   DECIMAL(16) to (34) H_floating.
+   FLOAT BINARY(25) to (53) and FLOAT DECIMAL(8) to (15) are D_floating.
+   A larger precision is reduced to 53 or 15, with a warning.  /G_FLOAT
+   makes the second range G_floating, and FLOAT BINARY(54) to (113) and
+   FLOAT DECIMAL(16) to (34) H_floating.
 
 /HOST
 
-   After a source, identifies it as a native host file system name.
+   Placed after a source, specifies that it is a host path, regardless of
+   what it looks like.
 
 /LIBRARY
 
-   After a source joined to others by +, makes it a text library for
-   that compilation's %INCLUDE module; statements.
+   Placed after a source joined to others by +, specifies that it is a
+   text library for the %INCLUDE module; statements of that compilation.
 
 /LIST
 
       /[NO]LIST[=filespec]
 
-   Writes a listing: each page headed by the procedure's name, the
-   time, the compiler, the IDENT, and the source file's date and name;
-   each line read (those of %INCLUDE files counted too) with its number,
-   its nesting level (1 in the external procedure, one more in each
-   internal procedure, begin block, and DO group), a notation column,
-   and its text, each message under the line it is about.  The notation
-   column shows | for a line holding only a comment, * for text the
-   preprocessor passed over, P for a preprocessor procedure's line, and
-   I for an included line.  Without a file name, the listing has the
-   source's name, with the type LIS, in the default directory.  The
-   listing is written after errors too.  The default is /NOLIST in an
-   interactive process and /LIST in a batch job.  /SHOW says what the
-   listing holds, and %LIST_x, %NOLIST_x, %PAGE, %TITLE, and %SBTTL in
-   the source control it further.
+   Writes a listing.  Each page is headed by the name of the procedure,
+   the time, the compiler, the IDENT, and the date and name of the source
+   file.  Each line read (including those of %INCLUDE files) appears with
+   its number, its nesting level (1 in the external procedure, and one
+   more in each internal procedure, begin block, and DO group), a
+   notation column, and its text, with each message under the line that
+   it refers to.  The notation column displays | for a line that contains
+   only a comment, * for text that the preprocessor skipped, P for a line
+   of a preprocessor procedure, and I for an included line.
+
+   Without a file name, the listing has the name of the source, with the
+   type LIS, in the default directory.  The listing is written after
+   errors too.  The default is /NOLIST in an interactive process and
+   /LIST in a batch job.  /SHOW specifies what the listing contains, and
+   %LIST_x, %NOLIST_x, %PAGE, %TITLE, and %SBTTL in the source control it
+   further.
 
 /MACHINE_CODE
 
       /[NO]MACHINE_CODE[=option]
 
-   Puts the generated code in the listing: each instruction's offset in
-   its psect, its bytes, and its MACRO text.  INTERSPERSED (the
-   default) puts a line's code under it; BEFORE and AFTER put all of it
-   before or after the source.  %NOLIST_MACHINE leaves out the code of
-   the lines after it until %LIST_MACHINE.  It implies /LIST.
+   Places the generated code in the listing: the offset of each
+   instruction in its psect, its bytes, and its MACRO text.  INTERSPERSED
+   (the default) places the code of a line under it; BEFORE and AFTER
+   place all of it before or after the source.  %NOLIST_MACHINE omits the
+   code of the lines after it until %LIST_MACHINE.  It implies /LIST.
 
 /MACRO
 
       /[NO]MACRO[=filespec]
 
-   Writes the MACRO-32 source file the object is assembled from, which
-   MACRO assembles to the same object (but for its headers).  The
-   default is /NOMACRO.  Without a file name, it has the source's name,
-   with the type MAR, in the default directory (see SPECIFY
-   Output_files).  A name is placed as MACRO's /OBJECT places its
-   object, and a VMS name without a type gets MAR.  On a volume, the
-   file is the next version of its name.  A host source whose type is
-   already MAR is refused unless /MACRO names another file, since its
-   MACRO file would replace it.
+   Writes the MACRO-32 source file from which the object is assembled,
+   which MACRO assembles to the same object (except for its headers).
+   The default is /NOMACRO.  Without a file name, the file has the name
+   of the source, with the type MAR, in the default directory (see
+   SPECIFY Output_files).  A name is placed as the /OBJECT qualifier of
+   MACRO places its object, and a VMS name without a type receives MAR.
+   On a volume, the file is the next version of its name.  A host source
+   whose type is already MAR is refused unless /MACRO names another file,
+   because its MACRO file would replace it.
 
 /OBJECT
 
       /[NO]OBJECT[=filespec]
 
    Writes the object module (the default), as VAX-11 PL/I does.  The
-   compiler's MACRO-32 is assembled by govax's MACRO in the same
-   command; a message from that assembly would be the compiler's
-   mistake, reported as PLIG-F-COMPILERBUG, with nothing written.
-   Without a file name, the object has the source's name, with the type
-   OBJ, in the default directory.  /NOOBJECT writes no object; with no
-   /MACRO either, PLI compiles and reports problems, writing nothing.
+   MACRO-32 code of the compiler is assembled by the govax MACRO
+   assembler in the same command.  A message from that assembly would
+   indicate a mistake of the compiler, and is reported as
+   PLIG-F-COMPILERBUG, with nothing written.  Without a file name, the
+   object has the name of the source, with the type OBJ, in the default
+   directory.  /NOOBJECT writes no object; with no /MACRO either, PLI
+   compiles and reports problems, but writes nothing.
 
 /OPTIMIZE
 
       /[NO]OPTIMIZE
 
-   Runs the optimizer's passes, for code that does what the program
-   says in fewer instructions.  The passes run are named in the MACRO
-   file's header.  The default is /OPTIMIZE; /NOOPTIMIZE writes the
-   code as the compiler first chooses it, a statement at a time, which
-   is easier to follow in the MACRO file and the debugger.
+   Runs the passes of the optimizer, to produce code that does what the
+   program specifies in fewer instructions.  The header of the MACRO file
+   names the passes run.  The default is /OPTIMIZE.  /NOOPTIMIZE writes
+   the code as the compiler first selects it, one statement at a time,
+   which is easier to follow in the MACRO file and the debugger.
 
 /SHOW
 
       /SHOW[=(option[,...])]
 
-   What the listing holds.  The options are SOURCE (the source's
-   lines), INCLUDE (%INCLUDE files' lines), MAP (the storage map: each
-   block's names with their storage class, size, line, and attributes,
-   the object's psects, the blocks, and the command line),
-   STATISTICS (each pass's time and what it made, and the lines
-   compiled), TRACE and EXPANSION (the preprocessor's replacements),
-   DICTIONARY (accepted; govax has no CDD), and TERMINAL (the messages
-   on the terminal: /SHOW=NOTERMINAL leaves them to the listing alone,
-   and needs no /LIST), each with a NO form, and ALL and NONE.  Naming
-   an option leaves the others as they were.  The default is
+   Specifies what the listing contains.  The options are:
+
+     o SOURCE: the lines of the source.
+     o INCLUDE: the lines of %INCLUDE files.
+     o MAP: the storage map, with the names of each block and their
+       storage class, size, line, and attributes, the psects of the
+       object, the blocks, and the command line.
+     o STATISTICS: the time of each pass and what it produced, and the
+       number of lines compiled.
+     o TRACE and EXPANSION: the replacements of the preprocessor.
+     o DICTIONARY: accepted, but govax has no CDD.
+     o TERMINAL: the messages on the terminal.  /SHOW=NOTERMINAL leaves
+       them to the listing alone, and does not require /LIST.
+
+   Each option has a NO form, and there are also ALL and NONE.  Naming
+   an option leaves the others unchanged.  The default is
    /SHOW=(SOURCE,TERMINAL); /SHOW alone is /SHOW=ALL.
 
 /WARNINGS
 
       /[NO]WARNINGS
 
-   /NOWARNINGS keeps warnings off the terminal; informational messages
-   are still shown, and the warnings still count in the summary and the
-   status, and are in the listing.  The default is /WARNINGS.
+   /NOWARNINGS keeps warnings off the terminal.  Informational messages
+   are still displayed, and the warnings still count in the summary and
+   the status, and appear in the listing.  The default is /WARNINGS.
 
 /VARIANT
 
       /VARIANT[=string]
 
-   The value the preprocessor's VARIANT() built-in function returns,
-   so that one source can be compiled in variants:
+   The value that the VARIANT() built-in function of the preprocessor
+   returns, so that one source can be compiled in variants:
 
      %IF VARIANT() = 'SPECIAL' %THEN %INCLUDE 'SPECIAL.SRC';
 
-   An unquoted value is in capitals, a quoted one as typed.  Without
-   the qualifier, or without a value, VARIANT() returns ''.
+   A value without quotes is converted to uppercase, and a quoted value
+   is kept as typed.  Without the qualifier, or without a value,
+   VARIANT() returns ''.
 
 2 Examples
 

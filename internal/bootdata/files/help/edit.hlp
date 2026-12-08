@@ -1,26 +1,26 @@
 1 EDIT
 
    Edits a file with an editor on the host, such as vi.  govax copies
-   the file to a scratch directory on the host as lines of text, runs
-   the editor on the copy, and if the editor wrote it, makes what it
-   wrote the file's next version.  This command is govax's own: VMS's
-   EDT and TPU aren't there.
+   the file to a scratch directory on the host as lines of text, and
+   runs the editor on the copy.  If the editor writes the copy, govax
+   makes what it wrote the next version of the file.  This command is a
+   govax extension; the VMS editors EDT and TPU are not available.
 
    Format
 
      EDIT filespec
 
-   SET EDITOR says which editor runs, and where its copies go.
+   SET EDITOR specifies which editor runs, and where its copies go.
 
-   EDIT/SUM is VMS's SUMSLP batch editor (see /SUM).
+   EDIT/SUM is the VMS SUMSLP batch editor (see /SUM).
 
 2 Parameter
 
  filespec
 
    One file.  If no file has the name, and the name has no version, EDIT
-   makes a new one (variable-length records, carriage return carriage
-   control) if the editor writes it.
+   creates a new file (with variable-length records and carriage return
+   carriage control) if the editor writes it.
 
 2 Description
 
@@ -36,46 +36,47 @@
                 the records had, or if they differed, the usual ones for
                 the file, with a warning.
 
-   A line longer than a fixed record, or than a file's maximum record
-   size, loses the blanks at its end if that is enough.  Otherwise it is
-   EDIT-E-TOOLONG, and there is no new version.
+   A line longer than a fixed-length record, or longer than the maximum
+   record size of the file, loses its trailing blanks if that is enough.
+   Otherwise, EDIT reports EDIT-E-TOOLONG, and creates no new version.
 
-   The file is left alone if the editor doesn't write its copy (:q! in
-   vi) or ends with a failure status (:cq in vi).  When the editor wrote
-   its copy but that can't become a new version, the message ends with
-   -EDIT-I-KEPT and the copy's name; the copy stays until you delete it.
+   The file is left unchanged if the editor does not write its copy (:q!
+   in vi), or if it ends with a failure status (:cq in vi).  If the
+   editor wrote its copy but the copy can't become a new version, the
+   message ends with -EDIT-I-KEPT and the name of the copy.  The copy
+   remains until you delete it.
 
-   A file that isn't lines of text is refused before the editor starts:
-   a directory, a relative or indexed file, one with undefined records,
-   or one whose records hold a null byte or a line feed.  So is a file
-   on a volume mounted read-only.
+   EDIT refuses a file that is not lines of text before the editor
+   starts.  Such files include a directory, a relative or indexed file,
+   a file with undefined records, and a file whose records contain a
+   null byte or a line feed.  EDIT also refuses a file on a volume
+   mounted read-only.
 
-   While the editor runs, the other processes go on running, when the
-   clock is the host's (vax.hardware.clock, the default at a terminal).
-   With the instruction-count clock, every process waits.
+   While the editor runs, the other processes continue to run when the
+   clock is the host clock (vax.hardware.clock, the default at a
+   terminal).  With the instruction-count clock, every process waits.
 
-   When the configuration key vax.sysprv.host is true, EDIT needs the
+   When the configuration key vax.sysprv.host is true, EDIT requires the
    SYSPRV privilege (%SYSTEM-F-NOPRIV without it), as SPAWN/HOST does.
-   A multiuser system (govax --multiuser) always acts as if it were
-   true. There, a user logged in with an SSH client that gave the
-   session a terminal can edit too: the editor runs on a terminal of
-   the host's that govax connects to the session, with the client's
-   window size and terminal type. A session with no terminal (ssh -T),
-   or any remote session on Windows, gives %VAX-E-NOTREMOTE. If the
-   connection is lost while the editor runs, the editor is stopped and
-   the file is not changed.
+   A multiuser system (govax --multiuser) always behaves as if the key
+   were true.  On a multiuser system, a user logged in with an SSH
+   client that provided a terminal for the session can also edit.  The
+   editor runs on a host terminal that govax connects to the session,
+   with the window size and terminal type of the client.  A session with
+   no terminal (ssh -T), or any remote session on Windows, receives
+   %VAX-E-NOTREMOTE.  If the connection is lost while the editor runs,
+   the editor is stopped, and the file is not changed.
 
 2 Qualifiers
 /HOST
 
-   The file is a host file, replaced when the editor has written its
-   copy.
+   Specifies that the file is a host file.  The file is replaced when
+   the editor has written its copy.
 
 /READONLY
 
-   The file will not be modified by the EDIT operation, even if the
-   native editor saves the file. The results of the edit operation are
-   discarded.
+   Specifies that EDIT does not modify the file, even if the editor
+   saves its copy.  The results of the edit are discarded.
 
 2 Examples
 
@@ -86,9 +87,9 @@
    2.$ EDIT/READ STARTUP.COM
 
      Opens the editor with a copy of STARTUP.COM. Because the file
-     is opened /READONLY, no changes will be made to sTARTIP.COM
+     is opened /READONLY, no changes will be made to STARTUP.COM
      when the editor exits.
-     
+
    3.$ SET EDITOR/COMMAND="vim -n %file"
      $ EDIT "notes.txt"/HOST
 
@@ -96,11 +97,12 @@
 
 2 /SUM
 
-   Runs SUMSLP, a batch editor: one input file is updated by the edit
-   commands in one or more update files, and the result written as a
-   new file.  The input and update files aren't changed.  Each update
-   file's line numbers are the input's, so several can be merged into
-   one list of edits and applied together.
+   Runs SUMSLP, a batch editor.  SUMSLP updates one input file with the
+   edit commands in one or more update files, and writes the result as a
+   new file.  The input and update files are not changed.  The line
+   numbers in each update file refer to the input file, so several
+   update files can be merged into one list of edits and applied
+   together.
 
    Format
 
@@ -110,13 +112,13 @@
 
  input-file
 
-   The file to update; wildcards aren't allowed.
+   The file to update.  Wildcards are not allowed.
 
 3 Description
 
-   An update file is lines of text.  A line that starts with one of
-   these characters does something; any other line is a record to
-   insert:
+   An update file consists of lines of text.  A line that starts with
+   one of the following characters is a command.  Any other line is a
+   record to insert.
 
      -m,n    Lines m to n of the input are replaced by the records
              that follow (deleted, if none do).
@@ -128,19 +130,20 @@
      <       The next character is an ordinary one: </ is a record
              that starts with a slash.
 
-   An edit command may end with ,/audit-trail/ (the text that marks the
-   inserted lines in the listing) and ;comment.  A line number may be .,
-   the line the last edit reached.
+   An edit command can end with ,/audit-trail/ (the text that marks the
+   inserted lines in the listing) and ;comment.  A line number can be .,
+   which is the line that the last edit reached.
 
-   With several update files, the last listed takes precedence where
-   their edits meet.  SUMSLP's warnings (edits clash, edits out of
-   sequence, premature end-of-file, SLP command syntax error) go into
-   the listing, or to SYS$OUTPUT without one.
+   With several update files, the last one listed takes precedence where
+   their edits meet.  SUMSLP writes its warnings (edits clash, edits out
+   of sequence, premature end-of-file, SLP command syntax error) to the
+   listing or, if there is no listing, to SYS$OUTPUT.
 
-   $STATUS is RMS's success after any run that finished, warnings and
-   all, or the RMS status of the file that stopped it.
+   $STATUS is the RMS success status after any run that finished,
+   including one with warnings, or the RMS status of the file that
+   stopped the run.
 
-   DIFFERENCES/SLP writes an update file that turns one file into
+   DIFFERENCES/SLP writes an update file that converts one file into
    another.
 
 3 Qualifiers
@@ -149,40 +152,41 @@
       /HEADER
       /NOHEADER (default)
 
-   Writes the output as VFC records, each with a 12-byte record header:
-   a word with the input line's number (0 for an inserted line), a word
-   with an inserted line's number in its run (or, for an input line, the
-   number of lines deleted just before it), and the first 8 characters
-   of the audit trail.
+   Writes the output as VFC records, each with a 12-byte record header.
+   The header contains a word with the line number in the input (0 for
+   an inserted line); a word with the number of an inserted line within
+   its run (or, for an input line, the number of lines deleted just
+   before it); and the first 8 characters of the audit trail.
 
 /LISTING
 
       /LISTING[=filespec]
       /NOLISTING (default)
 
-   Writes a listing of the updated file: each line with its number (.1,
-   .2, ... for inserted lines), its audit trail, and a -n mark on the
-   first line after n deleted ones.  By default the input's name with
-   the type .LIS.
+   Writes a listing of the updated file.  The listing shows each line
+   with its number (.1, .2, and so on for inserted lines) and its audit
+   trail, and a -n mark on the first line after n deleted lines.  By
+   default, the listing has the name of the input with the type .LIS.
 
 /OUTPUT
 
       /OUTPUT[=filespec] (default)
       /NOOUTPUT
 
-   Names the updated file: by default the input's name and type, a new
-   version.  /NOOUTPUT writes none.
+   Specifies the updated file.  By default, it has the name and type of
+   the input, as a new version.  /NOOUTPUT writes no file.
 
 /UPDATE
 
       /UPDATE[=(update-file[,...])]
 
-   Follows the input file and names the update files, by default the
-   input's name with the type .UPD; each later one takes its device and
-   directory from the one before.  An update file that can't be opened
-   is reported, and the others applied.  /UPDATE=SYS$INPUT reads the
-   update from the lines after the command in a command procedure.
-   Without /UPDATE, the input is copied (and listed) unchanged.
+   Follows the input file and specifies the update files.  By default,
+   an update file has the name of the input with the type .UPD.  Each
+   later update file takes its device and directory from the one before
+   it.  If an update file can't be opened, SUMSLP reports it and applies
+   the others.  /UPDATE=SYS$INPUT reads the update from the lines after
+   the command in a command procedure.  Without /UPDATE, the input is
+   copied (and listed) unchanged.
 
 3 Examples
 
@@ -199,5 +203,6 @@
 
 2 /SLP
 
-   The same as /SUM: govax's own name for SUMSLP, the one older VMS
-   versions used.  (On VMS 7.1, EDIT/SLP runs another utility.)
+   The same as /SUM.  /SLP is a govax name for SUMSLP, the name that
+   older VMS versions used.  (On VMS 7.1, EDIT/SLP runs another
+   utility.)

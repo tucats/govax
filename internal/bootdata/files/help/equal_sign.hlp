@@ -1,6 +1,7 @@
 1 =
 
-   Assigns an expression's value, an integer or a string, to a symbol.
+   Assigns the value of an expression, an integer or a string, to a
+   symbol.
 
    Format
 
@@ -11,24 +12,25 @@
 
  symbol-name
 
-   The symbol.  One "=" makes it local to the command level, and "=="
-   global.  See Symbol_Assign.
+   The symbol.  One "=" defines a symbol that is local to the command
+   level, and "==" defines a global symbol.  See Symbol_Assign.
 
  [bit-position,size]
 
-   Overlays size bits of the symbol's value (no more than 32), from
-   bit-position (0 the low bit), with the expression's value, an
-   integer.  An integer symbol stays an integer, within its 32 bits; a
-   string symbol, or one not defined (a null string), stays a string,
-   bit 0 the low bit of its first character, the string grown with null
-   characters as far as the bits reach (bits 0 to 6151).  A field out of
-   range is %DCL-W-INVRANGE.  No blank may come between the name and
-   "[".
+   Replaces size bits of the value of the symbol (no more than 32),
+   starting at bit-position (0 is the low bit), with the value of the
+   expression, which must be an integer.  An integer symbol remains an
+   integer, within its 32 bits.  A string symbol, or a symbol that is
+   not defined (a null string), remains a string.  Bit 0 is the low bit
+   of its first character, and the string is extended with null
+   characters as far as the bits reach (bits 0 to 6151).  For a field
+   out of range, DCL reports %DCL-W-INVRANGE.  No blank can come between
+   the name and "[".
 
  expression
 
    A DCL expression: integers, quoted strings, symbols, and lexical
-   functions, with DCL's operators (see Symbol_Assign Expressions).
+   functions, with the DCL operators (see Symbol_Assign Expressions).
 
 2 Examples
 

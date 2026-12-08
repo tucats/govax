@@ -1,6 +1,6 @@
 1 REQUEST
 
-   Sends a message to the operators, and, with /REPLY, waits for one of
+   Sends a message to the operators and, with /REPLY, waits for one of
    them to answer it.
 
    Format
@@ -16,40 +16,42 @@
 
 2 Description
 
-   The message goes to each operator terminal enabled for the classes
-   /TO names, CENTRAL by default, after your terminal's name (or, in a
-   batch job, your process's name):
+   The message goes to each operator terminal that is enabled for the
+   classes that /TO names (CENTRAL by default).  It follows the name of
+   your terminal or, in a batch job, the name of your process:
 
      %%%%%%%%%%%  OPCOM   6-DEC-2026 10:26:01.53  %%%%%%%%%%%
      Message from user ALICE on GOVAX
      _GOVAX$TTA1:, Please mount tape 17.
 
-   With /REPLY it is a numbered request ("Request 3, from user ALICE on
-   GOVAX"), and REQUEST waits for the operator's REPLY/TO, /PENDING, or
-   /ABORT, showing each answer as it comes:
+   With /REPLY, the message is a numbered request ("Request 3, from
+   user ALICE on GOVAX").  REQUEST waits for the operator to answer with
+   REPLY/TO, /PENDING, or /ABORT, and displays each answer as it
+   arrives:
 
      %OPCOM-S-OPRNOTIF, operator has been notified, waiting... 10:26:53.89
      %OPCOM-S-OPREPLY,
      Tape 17 is mounted.
      10:27:12.40, request 3 was completed by operator _GOVAX$OPA0:
 
-   Press Ctrl/C while REQUEST waits to send the operators another
-   message, at the prompt "REQUEST - Message?", or to cancel the request
-   there with Ctrl/Z.
+   While REQUEST waits, press Ctrl/C to send the operators another
+   message at the prompt "REQUEST - Message?", or to cancel the request
+   by pressing Ctrl/Z at that prompt.
 
 2 Qualifiers
 /REPLY
 
-   Makes the message a request, and waits for the operator's answer.
+   Makes the message a request, and waits for the answer of the
+   operator.
 
 /TO
 
    /TO=(class[,...])
 
-   The operator classes the message is for: CENTRAL (the default),
+   The operator classes that the message is for: CENTRAL (the default),
    PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
-   LICENSE, or OPER1 to OPER12.  A message no operator terminal is
-   enabled for is shown to no one.
+   LICENSE, or OPER1 to OPER12.  A message for a class that no operator
+   terminal is enabled for is displayed to no one.
 
 2 Examples
 

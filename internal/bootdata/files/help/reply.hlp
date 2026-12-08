@@ -1,17 +1,18 @@
 1 REPLY
 
-   Sends a message from the operator to users' terminals, answers a
-   user's REQUEST, and makes a terminal an operator terminal.  A message
-   breaks through whatever the terminal is doing: a line being typed is
-   written again below it, so that the user can go on typing.
+   Sends a message from the operator to the terminals of users, answers
+   a REQUEST from a user, and makes a terminal an operator terminal.  A
+   message breaks through whatever the terminal is doing.  A line that
+   is being typed is written again below the message, so that the user
+   can continue typing.
 
    Format
 
      REPLY [message-text]
 
-   REPLY needs one of /ALL, /USERNAME, /TERMINAL, or an operator
+   REPLY requires one of /ALL, /USERNAME, /TERMINAL, or an operator
    qualifier (/ENABLE, /DISABLE, /STATUS, /LOG, /NOLOG, /TO, /PENDING,
-   /ABORT); without one it is %DCL-W-VALREQ.
+   or /ABORT).  Without one, REPLY reports %DCL-W-VALREQ.
 
 2 Parameter
 
@@ -22,23 +23,23 @@
 
 2 Description
 
-   Every broadcast REPLY makes requires the OPER privilege, to your own
-   user and terminal too.  Without it the command fails with
+   Every broadcast that REPLY sends requires the OPER privilege, even to
+   your own user and terminal.  Without it, the command fails with
    %OPCOM-F-NOOPER, operation requires OPER privilege.
 
-   The receiving terminal shows the message under a header that names
-   the node, the sender, and the sender's terminal:
+   The receiving terminal displays the message under a header that
+   names the node, the sender, and the terminal of the sender:
 
      Reply received on GOVAX from user SYSTEM at _GOVAX$OPA0:   10:21:43
      The system goes down at noon.
 
    The message is a broadcast of class GENERAL (URGENT with /URGENT,
-   SHUTDOWN with /SHUTDOWN).  A terminal set NOBROADCAST, or one whose
-   user disabled the class with SET BROADCAST, doesn't show it.  A
-   REPLY that reaches no terminal reports nothing.
+   SHUTDOWN with /SHUTDOWN).  A terminal set NOBROADCAST, or a terminal
+   whose user disabled the class with SET BROADCAST, does not display
+   it.  A REPLY that reaches no terminal reports nothing.
 
-   The operator qualifiers ask OPCOM, the operator communication
-   process, for something.  OPCOM answers at your terminal under its
+   The operator qualifiers send a request to OPCOM, the operator
+   communication process.  OPCOM answers at your terminal under its
    banner:
 
      %%%%%%%%%%%  OPCOM   6-DEC-2026 10:22:19.75  %%%%%%%%%%%
@@ -47,83 +48,86 @@
      LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
      OPER11, OPER12
 
-   When OPCOM refuses one (you lack OPER, say, or ask for /STATUS at a
-   terminal that isn't an operator terminal), the command itself
-   reports no error; OPCOM answers "An illegal operator request was
-   made".  /TO, /PENDING, or /ABORT of a request that isn't waiting is
-   answered "No such request".  /DISABLE without the SECURITY privilege
-   leaves SECURITY enabled.  In a batch job, which has no terminal, the
-   operator qualifiers do nothing.
+   When OPCOM refuses a request (for example, because you lack OPER, or
+   because you request /STATUS at a terminal that is not an operator
+   terminal), the command itself reports no error.  OPCOM answers "An
+   illegal operator request was made".  For /TO, /PENDING, or /ABORT of
+   a request that is not waiting, OPCOM answers "No such request".
+   /DISABLE without the SECURITY privilege leaves SECURITY enabled.  In
+   a batch job, which has no terminal, the operator qualifiers do
+   nothing.
 
    The console is an operator terminal from the start, enabled for
-   every class but REPLY and SOFTWARE, and stays one across logins.
-   Another terminal is one only from its REPLY/ENABLE to the end of its
-   session.  OPCOM writes every message it sends to the operator log,
-   SYS$MANAGER:OPERATOR.LOG.  Each new version begins with "Logfile has
-   been initialized by operator" and the log's status, and ends with
-   "Logfile was closed by operator", which a shutdown, REPLY/LOG, or
-   REPLY/NOLOG writes.
+   every class except REPLY and SOFTWARE, and remains one across
+   logins.  Any other terminal is an operator terminal only from its
+   REPLY/ENABLE to the end of its session.  OPCOM writes every message
+   that it sends to the operator log, SYS$MANAGER:OPERATOR.LOG.  Each
+   new version of the log begins with "Logfile has been initialized by
+   operator" and the status of the log.  It ends with "Logfile was
+   closed by operator", which a shutdown, REPLY/LOG, or REPLY/NOLOG
+   writes.
 
 2 Qualifiers
 /ABORT
 
    /ABORT=identification-number
 
-   Refuses the request with that number, sending the message text to
+   Refuses the request with that number, and sends the message text to
    the user, whose REQUEST/REPLY ends with an error.  Requires OPER,
    and your terminal must be an operator terminal.
 
 /ALL
 
-   Sends the message to every terminal that has a session.  /ALL,
-   /USERNAME, and /TERMINAL can't be combined.
+   Sends the message to every terminal that has a session.  You can't
+   combine /ALL, /USERNAME, and /TERMINAL.
 
 /BELL
 
-   Rings the bell at each terminal that receives the message: once, or
+   Rings the bell at each terminal that receives the message: once,
    twice with /URGENT, or three times with /SHUTDOWN.
 
 /DISABLE
 
    /DISABLE[=(keyword[,...])]
 
-   Takes the operator classes named away from your terminal, or, with no
-   keyword, makes it an ordinary terminal again.  The keywords are those
-   of /ENABLE.  Requires OPER, and SECURITY for SECURITY.
+   Removes the specified operator classes from your terminal or, with
+   no keyword, makes it an ordinary terminal again.  The keywords are
+   the same as those of /ENABLE.  Requires OPER, and also SECURITY for
+   the SECURITY class.
 
 /ENABLE
 
    /ENABLE[=(keyword[,...])]
 
-   Makes your terminal an operator terminal for the classes named, or,
-   with no keyword, for every class (but SECURITY without the SECURITY
-   privilege).  The keywords are CENTRAL, PRINTER, TAPES, DISKS,
-   DEVICES, CARDS, NETWORK, CLUSTER, SECURITY, REPLY, SOFTWARE,
-   LICENSE, and OPER1 to OPER12.  Requires OPER, and SECURITY for
-   SECURITY.
+   Makes your terminal an operator terminal for the specified classes
+   or, with no keyword, for every class (except SECURITY, if you lack
+   the SECURITY privilege).  The keywords are CENTRAL, PRINTER, TAPES,
+   DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY, REPLY, SOFTWARE,
+   LICENSE, and OPER1 to OPER12.  Requires OPER, and also SECURITY for
+   the SECURITY class.
 
 /LOG
 
    /LOG
    /NOLOG
 
-   /LOG closes the operator log and begins a new version of it;
-   /NOLOG closes it and begins none, so that nothing is logged until
-   the next REPLY/LOG.  Requires OPER, and your terminal must be an
-   operator terminal.
+   /LOG closes the operator log and begins a new version of it.  /NOLOG
+   closes the log and does not begin a new one, so that nothing is
+   logged until the next REPLY/LOG.  Requires OPER, and your terminal
+   must be an operator terminal.
 
 /NODE
 
    /NODE[=(node-name[,...])]
 
-   Accepted, and changes nothing: govax is one node.
+   Accepted, but has no effect, because govax is a single node.
 
 /NOTIFY
 
    /NOTIFY (default)
    /NONOTIFY
 
-   Tells you, with a message at your own terminal, who received the
+   Reports, with a message at your own terminal, who received the
    message: "User ALICE has been notified on GOVAX." for each user
    named, "Terminal _GOVAX$TTA1: has been notified." for each terminal,
    or "2 terminals have been notified on GOVAX." for /ALL and for
@@ -143,28 +147,28 @@
 
 /STATUS
 
-   Shows the operator classes your terminal is enabled for, and the
-   requests outstanding for them.
+   Displays the operator classes that your terminal is enabled for, and
+   the requests outstanding for them.
 
 /TEMPORARY
 
-   Accepted with /ENABLE, and changes nothing: a terminal other than the
-   console stops being an operator terminal when its session ends
-   anyway.
+   Accepted with /ENABLE, but has no effect.  A terminal other than the
+   console always stops being an operator terminal when its session
+   ends.
 
 /TERMINAL
 
    /TERMINAL=(terminal-name[,...])
 
-   Sends the message to each terminal named.  A terminal unit with no
-   session counts as notified.
+   Sends the message to each specified terminal.  A terminal unit with
+   no session counts as notified.
 
 /TO
 
    /TO=identification-number
 
-   Completes the request with that number, sending the message text to
-   the user.  Requires OPER, and your terminal must be an operator
+   Completes the request with that number, and sends the message text
+   to the user.  Requires OPER, and your terminal must be an operator
    terminal.
 
 /URGENT
@@ -175,12 +179,12 @@
 
    /USERNAME[=(username[,...])]
 
-   Sends the message to each terminal where one of the users named is
-   logged in, or, with no name, to every user's terminal.
+   Sends the message to each terminal where one of the specified users
+   is logged in or, with no name, to the terminal of every user.
 
 /WAIT
 
-   Accepted, and changes nothing.
+   Accepted, but has no effect.
 
 2 Examples
 

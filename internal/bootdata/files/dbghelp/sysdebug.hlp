@@ -1,26 +1,27 @@
 1 SYSDEBUG
 
    The govax debugger is modeled on the VMS debugger, and its commands
-   follow that debugger's syntax.  It comes in two forms.  DEBUG and
-   RUN/DEBUG start the VMS debugger, at the DBG> prompt, with the VMS
-   debugger's commands.  SYSDEBUG (or DEBUG/SYSTEM) starts the machine
-   debugger, at the SYSDBG> prompt, which works on the emulated VAX as a
-   whole and has govax's own commands about the machine itself as well
-   (SHOW TB, SET PTE, ASM, ...).  Each form's HELP describes the commands
-   it has.
+   follow the syntax of that debugger.  It has two forms.  DEBUG and
+   RUN/DEBUG start the VMS debugger, at the DBG> prompt, with the
+   commands of the VMS debugger.  SYSDEBUG (or DEBUG/SYSTEM) starts the
+   machine debugger, at the SYSDBG> prompt.  The machine debugger works
+   on the emulated VAX as a whole, and also has govax commands for the
+   machine itself (SHOW TB, SET PTE, ASM, and so on).  The HELP of each
+   form describes the commands that it has.
 
    Type HELP and a command for its description, and a subtopic for more
-   (HELP SET BREAK, HELP EXAMINE /INSTRUCTION).  At a Topic? or
-   Subtopic? prompt, type a topic, ? to see the list again, or Return to
-   go up a level.
+   information (HELP SET BREAK, HELP EXAMINE /INSTRUCTION).  At a Topic?
+   or Subtopic? prompt, type a topic, ? to display the list again, or
+   Return to go up a level.
 
-   The VMS command line (DIRECTORY, MACRO, LINK, RUN, ...) isn't
-   available at the debugger's prompt: EXIT returns to DCL, where it is.
+   The VMS commands (DIRECTORY, MACRO, LINK, RUN, and so on) are not
+   available at the debugger prompt.  EXIT returns to DCL, where they
+   are.
 
 2 Built_in_Symbols
 
-   Names the debugger gives values of its own.  Each may be used in an
-   expression (see Expressions).
+   Names to which the debugger gives values of its own.  You can use each
+   one in an expression (see Expressions).
 
      . or %CURLOC     The current location: the one EXAMINE, DEPOSIT, or
                       EVALUATE/ADDRESS last referred to.
@@ -58,19 +59,20 @@
      Watchpoints    Stop after the instruction that changes a location
                     (SET WATCH).
 
-   Each may have /AFTER:n (it acts from the nth time on), /TEMPORARY (it
-   goes away after it first acts), a WHEN clause (it acts only when the
-   condition is true), and a DO clause (commands run when it acts).
-   The report names the place by the program's debug symbols:
+   Each one can have /AFTER:n (it acts from the nth time on), /TEMPORARY
+   (it is removed after it first acts), a WHEN clause (it acts only when
+   the condition is true), and a DO clause (commands that run when it
+   acts).  The report names the location by the debug symbols of the
+   program:
 
      break at DBGDIS\START\%LINE 42
 
    SHOW BREAK, SHOW TRACE, and SHOW WATCH list them, and CANCEL BREAK,
-   CANCEL TRACE, and CANCEL WATCH take them away.
+   CANCEL TRACE, and CANCEL WATCH remove them.
 
 2 Expressions
 
-   An address or a value is an expression, which may hold:
+   An address or a value is an expression, which can contain:
 
      numbers        In the input radix (see Radix); ^X, ^D, ^O, and ^B
                     give a number's radix, as in MACRO (^D35).
@@ -94,13 +96,14 @@
      built-ins      %LINE, %CURLOC, %EXC_NAME, ... (see Built_in_Symbols).
 
    A range is start:end (EXAMINE A:B), and a list is separated by commas
-   (EXAMINE A,B).  A routine's name, in SET BREAK, stands for the address
-   after its entry mask.
+   (EXAMINE A,B).  In SET BREAK, the name of a routine stands for the
+   address after its entry mask.
 
 2 FORTRAN_Programs
 
-   A FORTRAN program compiled /DEBUG has its variables known by what
-   they are, though the debugger's language stays MACRO:
+   In a FORTRAN program compiled with /DEBUG, the debugger knows the
+   variables by their types, although the language of the debugger stays
+   MACRO:
 
      EXAMINE X          In a routine, that routine's X, shown by its type.
      EXAMINE UNIT.X     A unit's X, from anywhere; a dummy argument needs
@@ -121,25 +124,27 @@
                         The statement on line 30 ($LINE30 in that
                         routine).
 
-   A stop shows the FORTRAN line above the MACRO line, and STEP goes a
-   FORTRAN line at a time (STEP/INSTRUCTION an instruction).  %LINE n,
-   SET BREAK/LINE, SHOW CALLS, TYPE, and EXAMINE/SOURCE count FORTRAN
-   lines too.  Subscripts
-   are read in the input radix, so SET RADIX DECIMAL makes them
-   FORTRAN's numbers.  Compile /NOOPTIMIZE for debugging: under
-   /OPTIMIZE a variable may be in a register, and EXAMINE says so when
-   it knows.  A recursive routine's variables are its frame's: SET SCOPE
-   picks the call level, whose routine's names a bare name then means.
-   In an internal procedure a bare name it lacks is its host's.
-   SET BREAK of a FORTRAN routine stops at its first statement, after
-   the code that sets up its dummy arguments.
+   A stop displays the FORTRAN line above the MACRO line, and STEP
+   advances one FORTRAN line at a time (STEP/INSTRUCTION, one
+   instruction).  %LINE n, SET BREAK/LINE, SHOW CALLS, TYPE, and
+   EXAMINE/SOURCE also count FORTRAN lines.  Subscripts are read in the
+   input radix, so SET RADIX DECIMAL makes them FORTRAN numbers.  Compile
+   with /NOOPTIMIZE for debugging: under /OPTIMIZE, a variable can be in
+   a register, and EXAMINE reports this when it knows.
+
+   The variables of a recursive routine belong to its frame.  SET SCOPE
+   selects the call level, and a bare name then refers to a name of the
+   routine at that level.  In an internal procedure, a bare name that it
+   lacks refers to its host.  SET BREAK of a FORTRAN routine stops at its
+   first statement, after the code that sets up its dummy arguments.
 
 2 PLI_Programs
 
-   A PL/I program compiled /DEBUG (PLI/DEBUG, then LINK/DEBUG) has its
-   variables known by what they are.  The debugger's language stays
-   MACRO, in hexadecimal; SET LANGUAGE PLI makes the radix decimal and
-   a period select a structure's member, as PL/I's are:
+   In a PL/I program compiled with /DEBUG (PLI/DEBUG, then LINK/DEBUG),
+   the debugger knows the variables by their types.  The language of the
+   debugger stays MACRO, in hexadecimal.  SET LANGUAGE PLI makes the
+   radix decimal, and makes a period select a member of a structure, as
+   in PL/I:
 
      EXAMINE X          The X of the block the program is in, or of the
                         block around it, by PL/I's scope.
@@ -157,46 +162,50 @@
      EVALUATE X         What it holds.
      SHOW SYMBOL/TYPE X Under PLI, X with its attributes.
 
-   Values are shown as PL/I's: FIXED DECIMAL with its point, a string
-   (a VARYING one at its length) and a PICTURE in quotation marks, a
-   bit string as '1010'B, a POINTER as an address.  A LABEL, ENTRY,
-   FILE, or AREA can't be examined.  A stop shows the PL/I line above
-   the MACRO line, and STEP goes a PL/I line at a time, past the rest of
-   a line's code wherever it is; STEP/INTO enters a begin block or a
-   procedure at its first statement.  %LINE n, SET BREAK/LINE, SHOW
-   CALLS, TYPE, and EXAMINE/SOURCE count PL/I lines, numbered as the
-   listing numbers them.  SET BREAK of a PL/I routine stops at its
-   first statement, after the code that sets up its parameters; the
-   routine is named as PL/I names it (INNER, or BEGIN%n), by a path of
-   the blocks around it (MAIN\OUTER\INNER, or under PLI OUTER.INNER),
-   by its MACRO name (OUTER.INNER before SET LANGUAGE PLI), or by
-   %LINE n.  A name two blocks have is the one PL/I's scope finds from
-   where the program is.  A recursive procedure's variables are its
-   frame's: SET SCOPE picks the call level.  A CONTROLLED variable is
-   its newest generation; a DEFINED one is found at its base.
+   Values are displayed as PL/I displays them: FIXED DECIMAL with its
+   point, a string (a VARYING string at its length) and a PICTURE in
+   quotation marks, a bit string as '1010'B, and a POINTER as an address.
+   A LABEL, ENTRY, FILE, or AREA cannot be examined.
+
+   A stop displays the PL/I line above the MACRO line, and STEP advances
+   one PL/I line at a time, past the rest of the code of a line wherever
+   it is.  STEP/INTO enters a begin block or a procedure at its first
+   statement.  %LINE n, SET BREAK/LINE, SHOW CALLS, TYPE, and
+   EXAMINE/SOURCE count PL/I lines, numbered as the listing numbers them.
+
+   SET BREAK of a PL/I routine stops at its first statement, after the
+   code that sets up its parameters.  Name the routine as PL/I names it
+   (INNER, or BEGIN%n), by a path of the blocks around it
+   (MAIN\OUTER\INNER, or under PLI, OUTER.INNER), by its MACRO name
+   (OUTER.INNER before SET LANGUAGE PLI), or by %LINE n.  A name that two
+   blocks have is the one that the PL/I scope rules find from where the
+   program is.  The variables of a recursive procedure belong to its
+   frame; SET SCOPE selects the call level.  A CONTROLLED variable is its
+   newest generation, and a DEFINED variable is found at its base.
 
 2 Path_Names
 
-   A name may be qualified by the module and routine it belongs to,
-   separated by backslashes: DBGDIS\START\LOOP is the label LOOP in the
+   A name can be qualified by the module and routine to which it belongs,
+   separated by backslashes.  DBGDIS\START\LOOP is the label LOOP in the
    routine START of the module DBGDIS, and DBGDIS\%LINE 42 is line 42 of
-   that module.  A path from a routine (START\LOOP) is looked for in each
-   module.  \NAME alone is the global symbol NAME.
+   that module.  A path that begins with a routine (START\LOOP) is looked
+   up in each module.  \NAME alone is the global symbol NAME.
 
-   A name may also carry its own scope, a call level or a routine's
-   activation: 1\R2 is level 1's R2, and REC 1\%R2 is R2 in the second
-   activation of REC from the innermost (see SET SCOPE).
+   A name can also carry its own scope, a call level or an activation of
+   a routine: 1\R2 is the R2 of level 1, and REC 1\%R2 is R2 in the
+   second activation of REC from the innermost (see SET SCOPE).
 
-   In MACRO a period inside a name is part of it (T.I is one name); one
-   that starts an operand is the contents of what follows (.T.I).  SET
-   LANGUAGE FORTRAN makes a period select a record's component instead,
-   and SET LANGUAGE PLI a structure's member.
+   In MACRO, a period inside a name is part of the name (T.I is one
+   name), and a period that begins an operand specifies the contents of
+   what follows (.T.I).  SET LANGUAGE FORTRAN makes a period select a
+   component of a record instead, and SET LANGUAGE PLI a member of a
+   structure.
 
 2 PSL
 
-   The processor status longword: the CPU's condition codes, trap
-   enables, and state.  SHOW PSL and SHOW REGISTERS show it as a value
-   and as its fields, and SYSDEBUG's SET PSL changes them:
+   The processor status longword: the condition codes, trap enables, and
+   state of the CPU.  SHOW PSL and SHOW REGISTERS display it as a value
+   and as its fields, and the SET PSL command of SYSDEBUG changes them:
 
      C      Carry.
      V      Overflow.
@@ -217,30 +226,32 @@
 
 2 Radix
 
-   The debugger reads numbers, and shows them, in a radix: hexadecimal
-   unless SET RADIX or the program's language says otherwise (a
-   FORTRAN program's is decimal).  The input radix is the one numbers
-   typed are read in; the output radix is the one values are shown in.
-   SET RADIX sets both, or one with /INPUT or /OUTPUT; SHOW RADIX shows
-   them, and CANCEL RADIX restores the language's.  The console has a
-   radix of its own, and the two don't affect each other.
+   The debugger reads and displays numbers in a radix: hexadecimal,
+   unless SET RADIX or the language of the program specifies otherwise
+   (the radix of a FORTRAN program is decimal).  The input radix is the
+   one in which typed numbers are read, and the output radix is the one
+   in which values are displayed.  SET RADIX sets both, or one of them
+   with /INPUT or /OUTPUT.  SHOW RADIX displays them, and CANCEL RADIX
+   restores the radix of the language.  The console has a radix of its
+   own, and the two do not affect each other.
 
 2 Registers
 
-   The registers the debugger knows by name:
+   The registers that the debugger knows by name:
 
      R0 to R11, AP (R12), FP (R13), SP (R14), PC (R15)
                     The general registers.
      PSL            The processor status longword (see PSL).
 
-   and, in SYSDEBUG, the privileged registers: P0BR, P0LR, P1BR, P1LR,
-   SBR, SLR, PCBB, SCBB, IPL, ASTLVL, SIRR, SISR, ICCS, NICR, ICR, TODR,
-   RXCS, RXDB, TXCS, TXDB, TBDR, SAVISP, SAVPC, SAVPSL, WCSA, WCSB,
-   MAPEN, TBIA, TBIS, PMR, SID, and TBCHK.  EXAMINE and DEPOSIT reach
-   the general registers and the PSL; SHOW and a register's name (SHOW
-   R3) shows it, and in SYSDEBUG a privileged one too (SHOW P0BR).  The
-   registers are the program's, as the scope gives them (SET SCOPE); in
-   SYSDEBUG, the visible process's (SET PROCESS).
+   In SYSDEBUG, the debugger also knows the privileged registers: P0BR,
+   P0LR, P1BR, P1LR, SBR, SLR, PCBB, SCBB, IPL, ASTLVL, SIRR, SISR, ICCS,
+   NICR, ICR, TODR, RXCS, RXDB, TXCS, TXDB, TBDR, SAVISP, SAVPC, SAVPSL,
+   WCSA, WCSB, MAPEN, TBIA, TBIS, PMR, SID, and TBCHK.  EXAMINE and
+   DEPOSIT reach the general registers and the PSL.  SHOW followed by the
+   name of a register (SHOW R3) displays it, and in SYSDEBUG, a
+   privileged register too (SHOW P0BR).  The registers are those of the
+   program, as the scope selects them (SET SCOPE); in SYSDEBUG, those of
+   the visible process (SET PROCESS).
 
 2 @_(Execute_Procedure)
 
@@ -254,24 +265,24 @@
 
  filespec
 
-   The file of commands, found as DCL finds a command procedure: a
-   volume file, or a host file.  A name without a type gets .COM.
+   The file of commands, found as DCL finds a command procedure: a volume
+   file, or a host file.  A name without a type receives .COM.
 
 3 Description
 
-   The file is read a line at a time, each line a command, as if typed
+   The file is read one line at a time, each line a command, as if typed
    at the DBG> prompt.  A command that fails is reported, and the file
-   goes on.  With SET OUTPUT VERIFY each line is echoed after a blank
-   as it runs (not at all if it fails before any output), between
-   %DEBUG-I-VERIFYICF's "entering" and "exiting" lines.  A command that
-   reads lines of its own, such as HELP answering its prompts, reads
-   them from the file.  If a command in the file ends the session
-   (EXIT), the lines after it are the console's commands.
+   continues.  With SET OUTPUT VERIFY, each line is echoed after a blank
+   as it runs (not at all if it fails before any output), between the
+   "entering" and "exiting" lines of %DEBUG-I-VERIFYICF.  A command that
+   reads lines of its own, such as HELP answering its prompts, reads them
+   from the file.  If a command in the file ends the session (EXIT), the
+   lines after it are console commands.
 
    When RUN starts the debugger on an image and the logical name
-   DBG$INPUT names a file, the debugger reads its commands from that
-   file instead of the terminal, to its end, which is EXIT.  A command
-   procedure gives the debugger its commands so, as on VMS:
+   DBG$INPUT names a file, the debugger reads its commands from that file
+   instead of the terminal, up to its end, which is EXIT.  A command
+   procedure passes commands to the debugger in this way, as on VMS:
 
      $ DEFINE/USER_MODE DBG$INPUT SESSION.DBG
      $ RUN/DEBUG PROG
@@ -286,9 +297,9 @@
 
 2 ASM
 
-   Assembles VAX source into the machine's memory, from a file or, with
-   no file, one statement at a time at the ASM> prompt.  ASSEMBLE is the
-   same command.
+   Assembles VAX source into the memory of the machine, from a file or,
+   with no file, one statement at a time at the ASM> prompt.  ASSEMBLE is
+   the same command.
 
    Format
 
@@ -300,36 +311,37 @@
 
    The file to assemble.  A VMS file specification
    (SYS$SOURCES:KERNEL.ASM) is a file on a mounted volume, a host path
-   ("./my.asm") a host file, and a bare name (MY.ASM) a file in the
+   ("./my.asm") is a host file, and a bare name (MY.ASM) is a file in the
    default directory when SET DEFAULT is on a volume.  A bare name that
-   isn't there, or any name when the default is on the host, is looked
-   for in the host's current directory, the --path directories, and
-   govax's built-in files (kernel.asm, ssdef.asm).  Quote a host file's
-   name to keep its case.
+   does not exist, or any name when the default is on the host, is looked
+   for in the current directory of the host, the --path directories, and
+   the built-in files of govax (kernel.asm, ssdef.asm).  Enclose the name
+   of a host file in quotes to keep its case.
 
-   With no file, the prompt becomes ASM> and statements are typed, one
-   a line, until .END.
+   With no file, the prompt becomes ASM>, and you type statements, one
+   per line, until .END.
 
 3 Description
 
-   The assembler takes VAX MACRO's syntax for instructions, operands,
-   labels, and expressions, and a set of directives, some MACRO's and
-   some its own.  It writes what it assembles straight into memory, at
+   The assembler accepts the VAX MACRO syntax for instructions, operands,
+   labels, and expressions, and a set of directives, some from MACRO and
+   some of its own.  It writes what it assembles directly into memory, at
    the current location (see Directives BASE and REGION), and keeps its
-   symbols in the machine's symbol table, where the debugger's
-   expressions find them.  Forward references are allowed, and are
+   symbols in the symbol table of the machine, where the expressions of
+   the debugger find them.  Forward references are allowed, and are
    filled in when the symbol is defined.
 
    A statement whose last character before any comment is a hyphen
-   continues on the next line.  Assembly ends at the file's end or at
-   .END; an .END that names an entry address calls it at once.  A
-   .INCLUDE of a bare name looks beside the file being assembled first.
+   continues on the next line.  Assembly ends at the end of the file or
+   at .END; an .END that names an entry address calls it at once.  A
+   .INCLUDE of a bare name looks first in the directory of the file being
+   assembled.
 
-   This is not the MACRO command, which makes object modules for LINK.
+   This is not the MACRO command, which creates object modules for LINK.
 
 3 Addressing
 
-   Operands use VAX MACRO's addressing mode syntax:
+   Operands use the VAX MACRO addressing mode syntax:
 
      Rn                  Register
      (Rn)                Register deferred
@@ -345,16 +357,17 @@
      operand[Rx]         Indexed
 
    With no B^, W^, or L^, a displacement or relative address whose value
-   is already known takes the smallest displacement that holds it; a
-   forward reference takes a longword.  A relative operand is stored as
+   is already known uses the smallest displacement that holds it; a
+   forward reference uses a longword.  A relative operand is stored as
    the distance from the end of the operand to the address, so code that
    uses one must run where it was assembled, or be moved as a whole.
 
 3 Expressions
 
    Expressions follow VAX MACRO.  A number is decimal unless a radix
-   operator says otherwise, and every binary operator has the same
-   priority, applied left to right: 1+2*3 is 9, and 1+<2*3> is 7.
+   operator specifies otherwise.  Every binary operator has the same
+   priority, and operators are applied from left to right: 1+2*3 is 9,
+   and 1+<2*3> is 7.
 
      <expression>        Grouping; ( ) also works
      + - * /             Arithmetic
@@ -368,17 +381,17 @@
      ^M<R2,R3>           A register mask
      .                   The current location
 
-   A number must be all digits of its radix: 0FF is an error, where
-   ^X0FF is 255.  The debugger's SET RADIX doesn't affect the
-   assembler.
+   A number must consist only of digits of its radix: 0FF is an error,
+   while ^X0FF is 255.  The SET RADIX command of the debugger does not
+   affect the assembler.
 
-   An expression may use a symbol defined later (a forward reference)
+   An expression can use a symbol defined later (a forward reference)
    where it adds or subtracts it, or multiplies it by a constant: SYM+8,
-   B-A, 2*SYM.  Anything else done to a forward reference is an error.
+   B-A, 2*SYM.  Any other operation on a forward reference is an error.
 
 3 Labels
 
-   A statement may start with a label, which defines a symbol whose value
+   A statement can begin with a label, which defines a symbol whose value
    is the current location:
 
      NAME:        An ordinary label.
@@ -387,11 +400,11 @@
 
    A local label is known only within its local label block, the code
    between two ordinary labels (.ENTRY, .SCOPE, .SHIM, .REGION, and .END
-   end a block too), so 10$ can be used again in each block.  Local
-   labels aren't kept in the machine's symbol table.
+   also end a block), so you can use 10$ again in each block.  Local
+   labels are not kept in the symbol table of the machine.
 
    A symbol can also be given a value by a direct assignment, whose
-   expression may not hold forward references:
+   expression cannot contain forward references:
 
      NAME = expression
      NAME == expression
@@ -399,12 +412,13 @@
 
 3 Directives
 
-   A directive is a statement whose name starts with a period.  HELP ASM
-   DIRECTIVES and a directive's name, without the period, describes it
-   (HELP ASM DIRECTIVES ALIGN).  ASM also takes VAX MACRO's listing
-   directives (.TITLE, .IDENT, .SUBTITLE, .SHOW, .LIST, .PAGE, ...),
-   which store nothing.  MACRO's directives for object modules (.PSECT,
-   .GLOBAL, .TRANSFER, ...) are the MACRO command's alone.
+   A directive is a statement whose name begins with a period.  HELP ASM
+   DIRECTIVES followed by the name of a directive, without the period,
+   describes it (HELP ASM DIRECTIVES ALIGN).  ASM also accepts the VAX
+   MACRO listing directives (.TITLE, .IDENT, .SUBTITLE, .SHOW, .LIST,
+   .PAGE, and so on), which store nothing.  The MACRO directives for
+   object modules (.PSECT, .GLOBAL, .TRANSFER, and so on) belong to the
+   MACRO command alone.
 
 4 ADDRESS
 
@@ -414,55 +428,56 @@
 
 4 ALIGN
 
-   Advances the current location, if need be, to a multiple of the value
-   given: 2, 4, or 8 for a word, longword, or quadword.  The bytes passed
-   over aren't written.  (In the MACRO command .ALIGN takes a power of
-   two, or BYTE, WORD, LONG, QUAD, or PAGE, as VAX MACRO does.)
+   Advances the current location, if necessary, to a multiple of the
+   value given: 2, 4, or 8 for a word, longword, or quadword.  The bytes
+   skipped are not written.  (In the MACRO command, .ALIGN accepts a
+   power of two, or BYTE, WORD, LONG, QUAD, or PAGE, as VAX MACRO does.)
 
      .ALIGN  value
 
 4 ASCIC
 
-   Stores a counted string: a byte holding its length (at most 255),
-   then its characters.  See ASCII for how a string is written.
+   Stores a counted string: a byte that holds its length (at most 255),
+   followed by its characters.  See ASCII for how to write a string.
 
      .ASCIC  "string"
 
 4 ASCID
 
-   Stores a string descriptor (class S, type T), then the string's
-   characters, the descriptor holding their length and address.  See
-   ASCII for how a string is written.
+   Stores a string descriptor (class S, type T), followed by the
+   characters of the string; the descriptor holds their length and
+   address.  See ASCII for how to write a string.
 
      .ASCID  "string"
 
 4 ASCII
 
-   Stores a string's characters.
+   Stores the characters of a string.
 
      .ASCII  "string"
 
-   As in VAX MACRO, the string may be delimited by any printing character
-   but a blank, "=", ";", or "<" that doesn't appear in it, and lowercase
-   is kept.  Between or after delimited strings, an expression in angle
-   brackets stores one byte:
+   As in VAX MACRO, the string can be delimited by any printing character
+   that does not appear in it, except a blank, "=", ";", or "<", and
+   lowercase is kept.  Between or after delimited strings, an expression
+   in angle brackets stores one byte:
 
      .ASCII  /Line one/<13><10>
 
-   A backslash is an ordinary character; there are no escapes like \n.
+   A backslash is an ordinary character; there are no escape sequences
+   such as \n.
 
 4 ASCIZ
 
-   Stores a string's characters and a zero byte after them.  See ASCII
-   for how a string is written.
+   Stores the characters of a string, followed by a zero byte.  See ASCII
+   for how to write a string.
 
      .ASCIZ  "string"
 
 4 BASE
 
-   Sets the current location of the current region (see REGION), where
-   the next statement is stored: a virtual or physical address, as
-   MAPEN says.  The debugger's SET BASE does the same.
+   Sets the current location of the current region (see REGION), at which
+   the next statement is stored: a virtual or physical address, as MAPEN
+   specifies.  The SET BASE command of the debugger does the same.
 
      .BASE  address
 
@@ -530,9 +545,9 @@
 
 4 BYTE
 
-   Stores each value of a list as a byte.  A value may be signed (-1) or
+   Stores each value of a list as a byte.  A value can be signed (-1) or
    unsigned (255).  .WORD, .LONG, .QUAD, and .OCTA store words,
-   longwords, quadwords, and octawords the same way.  A .QUAD or .OCTA
+   longwords, quadwords, and octawords in the same way.  A .QUAD or .OCTA
    value that is a single number (^X0123456789ABCDEF) is stored whole;
    any other expression is computed as a longword and sign-extended.
 
@@ -540,11 +555,11 @@
 
 4 CASE
 
-   Stores a CASEB, CASEW, or CASEL instruction's table of displacements,
-   which must follow the instruction: each destination's distance from
-   the table's start, as a word.  Destinations may be forward
-   references.  The table must have exactly limit+1 entries, which
-   nothing checks.
+   Stores the table of displacements of a CASEB, CASEW, or CASEL
+   instruction, which must follow the instruction.  Each entry is the
+   distance of a destination from the start of the table, as a word.
+   Destinations can be forward references.  The table must have exactly
+   limit+1 entries; nothing checks this.
 
      .CASE  destination[,destination...]
 
@@ -556,15 +571,15 @@
 
 4 CLEAR
 
-   Removes a symbol from the machine's symbol table, or with no name
-   every symbol but those defined by a NAME:: label.
+   Removes a symbol from the symbol table of the machine, or, with no
+   name, every symbol except those defined by a NAME:: label.
 
      .CLEAR  [name]
 
 4 CONSOLE
 
-   Accepted, and ignored: the rest of the line was a console command in
-   the assembler govax's came from.
+   Accepted, but ignored.  In the assembler from which the govax
+   assembler came, the rest of the line was a console command.
 
      .CONSOLE  command
 
@@ -589,9 +604,9 @@
 
 4 END
 
-   Ends the assembly.  At the ASM> prompt, it returns to DBG>.  An entry
-   address, if one is given, is recorded as the symbol __ENTRY and called
-   (as CALL does) once the assembly ends.
+   Ends the assembly.  At the ASM> prompt, it returns to DBG>.  If an
+   entry address is given, it is recorded as the symbol __ENTRY and
+   called (as CALL does) after the assembly ends.
 
      .END  [entry]
 
@@ -615,9 +630,9 @@
 
 4 ENTRY
 
-   Defines a procedure's entry point: a label, flagged as an entry, and
-   the entry mask word (zero if no mask is given).  CALL and CALLS reach
-   it by its name.
+   Defines the entry point of a procedure: a label, flagged as an entry,
+   and the entry mask word (zero if no mask is given).  CALL and CALLS
+   reach it by its name.
 
      .ENTRY  name[,mask]
 
@@ -625,10 +640,10 @@
 
 4 ERROR
 
-   Reports an error of the program's own: the value of the expression,
-   if there is one and it isn't zero, then the statement's comment.
-   .WARN reports a warning the same way.  They're for checking a
-   macro's arguments, in a conditional block.
+   Reports an error defined by the program: the value of the expression,
+   if there is one and it is not zero, followed by the comment of the
+   statement.  .WARN reports a warning in the same way.  These directives
+   are for checking the arguments of a macro, in a conditional block.
 
      .ERROR  [expression] ;comment
      .IIF    BLANK <ARG>, .ERROR ; ARG is required
@@ -638,9 +653,9 @@
    Stores each value of a list as an F_floating number (4 bytes).
    .F_FLOATING and .FLOAT are the same; .D_FLOAT, .G_FLOATING, and
    .H_FLOATING store 8, 8, and 16 bytes.  A value is a decimal number
-   (1.5, -0.1, 6.02E23), rounded once to the format, half away from
-   zero, as the VAX rounds.  One too large for the format is an error,
-   and one too small is stored as zero.
+   (1.5, -0.1, 6.02E23), rounded once to the format, half away from zero,
+   as the VAX rounds.  A value too large for the format is an error, and
+   a value too small is stored as zero.
 
      .F_FLOAT  value[,value...]
 
@@ -652,11 +667,11 @@
 
 4 FAB
 
-   Builds an RMS file access block (80 bytes) at the current location,
-   as VAX MACRO's $FAB macro does, its fields from keywords: .FAB
-   FNM=<NAME.DAT>, FAC=GET, ...  .RAB builds a record access block (68
-   bytes) the same way, as $RAB does.  .RMSDEF defines the FAB$, RAB$,
-   and RMS$ symbols.
+   Builds an RMS file access block (80 bytes) at the current location, as
+   the VAX MACRO $FAB macro does, with its fields from keywords: .FAB
+   FNM=<NAME.DAT>, FAC=GET, and so on.  .RAB builds a record access block
+   (68 bytes) in the same way, as $RAB does.  .RMSDEF defines the FAB$,
+   RAB$, and RMS$ symbols.
 
      .FAB  [keyword=value[,keyword=value...]]
 
@@ -684,16 +699,17 @@
 
    Conditional assembly, as in VAX MACRO: the statements up to the
    matching .ENDC are assembled only if the condition is met.  Blocks
-   nest up to 31 deep.  Statements left out, their labels too, aren't
-   assembled at all.
+   nest up to 31 deep.  Statements that are skipped, including their
+   labels, are not assembled at all.
 
      .IF    condition argument
      ...
      .ENDC
 
-   Within a block, .IF_FALSE (.IFF), .IF_TRUE (.IFT), and
-   .IF_TRUE_FALSE (.IFTF) assemble what follows if the condition wasn't
-   met, was met, or either way.  The conditions, each with a short form:
+   Within a block, .IF_FALSE (.IFF), .IF_TRUE (.IFT), and .IF_TRUE_FALSE
+   (.IFTF) assemble what follows if the condition was not met, was met,
+   or in either case.  The conditions, each with a short form, are the
+   following:
 
      EQUAL EQ, NOT_EQUAL NE          The expression is 0, or isn't.
      GREATER GT, LESS_EQUAL LE       It's above 0, or isn't.
@@ -703,7 +719,7 @@
      BLANK B, NOT_BLANK NB           The text is blank, or isn't.
      IDENTICAL IDN, DIFFERENT DIF    Two texts are the same, or differ.
 
-   An expression may not use a symbol defined later.
+   An expression cannot use a symbol defined later.
 
      .IF     DF DEBUG
      MOVL    #1, R0
@@ -713,7 +729,7 @@
 
 4 IF_FALSE
 
-   In an .IF block, assembles what follows if the condition wasn't met.
+   In an .IF block, assembles what follows if the condition was not met.
    .IFF is the same.  See IF.
 
      .IF_FALSE
@@ -727,22 +743,24 @@
 
 4 IF_TRUE_FALSE
 
-   In an .IF block, assembles what follows either way.  .IFTF is the same.
-   See IF.
+   In an .IF block, assembles what follows in either case.  .IFTF is the
+   same.  See IF.
 
      .IF_TRUE_FALSE
 
 4 IIF
 
-   Assembles one statement if a condition is met: .IF's conditions.
+   Assembles one statement if a condition is met.  The conditions are
+   those of .IF.
 
      .IIF  condition argument, statement
      .IIF  NOT_DEFINED SS$_NORMAL, .INCLUDE "ssdef.asm"
 
 4 INCLUDE
 
-   Assembles another file's statements in place of this one, then goes
-   on.  A bare name is looked for beside the file being assembled first.
+   Assembles the statements of another file in place of this one, and
+   then continues.  A bare name is looked for first in the directory of
+   the file being assembled.
 
      .INCLUDE  "filespec"
 
@@ -758,7 +776,7 @@
      ...
      .ENDR
 
-   .MEXIT in a repeat block ends it, skipping the repetitions left.
+   .MEXIT in a repeat block ends it, skipping the remaining repetitions.
 
      .IRP    REG, <R2, R3, R4>
      CLRL    REG
@@ -785,10 +803,10 @@
 
 4 MACRO
 
-   Macros, as in VAX MACRO.  A definition is a named block of source; a
-   statement naming the macro assembles the block with the call's
-   arguments in place of the formal ones.  Macros are tried before
-   instructions, so a macro can replace one.
+   Macros, as in VAX MACRO.  A definition is a named block of source.  A
+   statement that names the macro assembles the block with the arguments
+   of the call in place of the formal arguments.  Macros are tried before
+   instructions, so a macro can replace an instruction.
 
      .MACRO  name [formal[=default],...]
      ...
@@ -796,15 +814,17 @@
 
      name    [argument,...]
 
-   A formal argument named ?NAME gets a created local label (30000$,
-   ...) when the call gives it no argument.  A call's arguments are
-   positional, or formal=value in any order; <...> or ^x...x encloses one
-   holding commas or blanks, and \symbol passes a symbol's value in
-   decimal.  An argument goes in everywhere in the block, strings and
-   comments too; an apostrophe next to a formal's name joins it to the
-   text around it (PREFIX'_'N).  In a macro's lines %LENGTH(text),
+   A formal argument named ?NAME receives a created local label (30000$,
+   and so on) when the call gives it no argument.  The arguments of a
+   call are positional, or formal=value in any order.  <...> or ^x...x
+   encloses an argument that contains commas or blanks, and \symbol
+   passes the value of a symbol in decimal.  An argument is substituted
+   everywhere in the block, including strings and comments.  An
+   apostrophe next to the name of a formal argument joins it to the text
+   around it (PREFIX'_'N).  In the lines of a macro, %LENGTH(text),
    %LOCATE(text1,text2[,start]), and %EXTRACT(start,length,text) are
-   replaced by their results.  The other macro directives:
+   replaced by their results.  The other macro directives are the
+   following:
 
      .MEXIT                   Ends the expansion early.
      .MDELETE name,...        Deletes definitions.
@@ -812,8 +832,8 @@
      .NCHR    symbol,text     The number of characters in the text.
      .NTYPE   symbol,operand  The operand's addressing mode.
 
-   ASM uses only the macros its source defines; the MACRO command also
-   finds them in macro libraries.
+   ASM uses only the macros that its source defines.  The MACRO command
+   also finds them in macro libraries.
 
 4 MASK
 
@@ -829,14 +849,14 @@
 
 4 MEXIT
 
-   Ends a macro's expansion, or a repeat block, early.  See MACRO.
+   Ends the expansion of a macro, or a repeat block, early.  See MACRO.
 
      .MEXIT
 
 4 NARG
 
-   Sets a symbol to the number of positional arguments a macro call gave.
-   See MACRO.
+   Sets a symbol to the number of positional arguments that a macro call
+   passed.  See MACRO.
 
      .NARG  symbol
 
@@ -848,7 +868,7 @@
 
 4 NTYPE
 
-   Sets a symbol to an operand's addressing mode.  See MACRO.
+   Sets a symbol to the addressing mode of an operand.  See MACRO.
 
      .NTYPE  symbol,operand
 
@@ -860,20 +880,20 @@
 
 4 PACKED
 
-   Stores a packed decimal string: two digits a byte, most significant
-   first, the sign in the last byte's low half (^XC plus, ^XD minus).
-   An even number of digits gets a zero first half byte.
+   Stores a packed decimal string: two digits per byte, most significant
+   first, with the sign in the low half of the last byte (^XC plus, ^XD
+   minus).  An even number of digits receives a zero first half byte.
 
      .PACKED  number[,symbol]
 
    The number has 0 to 31 digits and an optional sign.  The symbol, if
-   given, is set to the number of digits, the length the decimal
-   instructions take.
+   given, is set to the number of digits, the length that the decimal
+   instructions use.
 
 4 PRINT
 
-   Shows quoted strings and the values of expressions, in decimal, while
-   assembling (nothing after SET NOVERBOSE at the console).
+   Displays quoted strings and the values of expressions, in decimal,
+   while assembling (nothing after SET NOVERBOSE at the console).
 
      .PRINT  item[,item...]
 
@@ -891,10 +911,11 @@
 
 4 REGION
 
-   Chooses the region statements are stored in: P0 (also 0 or PROCESS)
-   or S0 (2 or SYSTEM).  The assembler keeps a current location for
-   each, which .BASE sets.  After INITIALIZE/MEMORY, P0's starts at ^X200 and S0's
-   at the first page after the system's tables.
+   Selects the region in which statements are stored: P0 (also 0 or
+   PROCESS) or S0 (2 or SYSTEM).  The assembler keeps a current location
+   for each region, which .BASE sets.  After INITIALIZE/MEMORY, the
+   location of P0 starts at ^X200, and that of S0 at the first page after
+   the system tables.
 
      .REGION  region
 
@@ -912,15 +933,15 @@
 
 4 SCB
 
-   Puts a handler's address in a vector of the system control block, the
-   one SCBB points to.
+   Places the address of a handler in a vector of the system control
+   block, the one to which SCBB points.
 
      .SCB  vector,address[,stack]
 
-   The vector is the slot's offset, a multiple of 4, usually a symbol
-   such as EXC$ACCVIO.  The handler must be at a longword boundary.  The
-   stack is KSP (the default) or ISP.  (.VECTOR, which did this for the
-   code after it, isn't available: it reports NOTLIVE.)
+   The vector is the offset of the slot, a multiple of 4, usually a
+   symbol such as EXC$ACCVIO.  The handler must be at a longword
+   boundary.  The stack is KSP (the default) or ISP.  (.VECTOR, which did
+   this for the code after it, is not available: it reports NOTLIVE.)
 
 4 SCOPE
 
@@ -931,25 +952,25 @@
 
 4 SET
 
-   Gives a symbol a value.  /PERMANENT keeps it across .CLEAR, and
-   /ENTRY and /LABEL flag it as an entry point or a label.
+   Gives a symbol a value.  /PERMANENT keeps it across .CLEAR, and /ENTRY
+   and /LABEL flag it as an entry point or a label.
 
      .SET  [/PERMANENT] [/ENTRY] [/LABEL] name value
 
 4 SHIM
 
-   Makes a shim: the routine a shareable image's entry point leads to
-   when an image is activated.  The microkernel's sources are mostly
-   these.
+   Creates a shim: the routine to which an entry point of a shareable
+   image leads when an image is activated.  The sources of the
+   microkernel consist mostly of shims.
 
      .SHIM  name,[code],image,offset
 
-   An image's reference to image+offset (LIBRTL+^X0478) is bound to the
-   routine name.  With a code other than 0, the assembler also makes a
-   stub named name that hands the call to govax's own routine with that
-   code (an XFC instruction); with 0, name must be a routine in VAX code.
-   The image is named without .EXE, and the offset must be the image's
-   transfer vector entry exactly.
+   A reference of an image to image+offset (LIBRTL+^X0478) is bound to
+   the routine name.  With a code other than 0, the assembler also
+   creates a stub named name that passes the call to the govax routine
+   with that code (an XFC instruction).  With 0, name must be a routine
+   in VAX code.  The image is named without .EXE, and the offset must be
+   exactly the transfer vector entry of the image.
 
      .SHIM  LIB$PUT_OUTPUT, 0, LIBRTL, ^X0478
 
@@ -961,14 +982,14 @@
 
 4 VERSION
 
-   Sets the permanent symbol SYS$MK_VERSION, the microkernel's version,
-   to a decimal number.  Nothing is stored.
+   Sets the permanent symbol SYS$MK_VERSION, the version of the
+   microkernel, to a decimal number.  Nothing is stored.
 
      .VERSION  number
 
 4 WARN
 
-   Reports a warning of the program's own.  See ERROR.
+   Reports a warning defined by the program.  See ERROR.
 
      .WARN  [expression] ;comment
 
@@ -999,13 +1020,13 @@
 
  routine
 
-   The routine's address: its name, or an expression.
+   The address of the routine: its name, or an expression.
 
  argument
 
-   The arguments, pushed as CALLS pushes them: expressions, read as the
-   console reads them (in the console's radix, not the debugger's).
-   The list may follow the routine after a blank.
+   The arguments, pushed as CALLS pushes them.  They are expressions,
+   read as the console reads them (in the radix of the console, not that
+   of the debugger).  The list can follow the routine after a blank.
 
 3 Qualifiers
 /BREAK
@@ -1022,8 +1043,8 @@
 
 /STEP
 
-   Stops at the routine's first instruction, after its entry mask,
-   rather than running it.
+   Stops at the first instruction of the routine, after its entry mask,
+   instead of running it.
 
 3 Description
 
@@ -1038,8 +1059,8 @@
 
 2 CANCEL
 
-   Takes away eventpoints, and puts settings back as they were.  CLEAR
-   is the same command.
+   Removes eventpoints, and restores settings.  CLEAR is the same
+   command.
 
    Format
 
@@ -1047,7 +1068,7 @@
 
 3 BREAK
 
-   Takes away breakpoints.  BREAKPOINT is the same keyword.
+   Removes breakpoints.  BREAKPOINT is the same keyword.
 
    Format
 
@@ -1057,7 +1078,8 @@
 
  address
 
-   Where a breakpoint is: an expression, as SET BREAK was given it.
+   The location of a breakpoint: an expression, as it was given to SET
+   BREAK.
 
 4 Qualifiers
 /ALL
@@ -1080,8 +1102,8 @@
 
       /FAULT[=code]
 
-   govax's breakpoints on machine faults: the one for the fault code, or
-   all of them.
+   The govax breakpoints on machine faults: the one for the fault code,
+   or all of them.
 
 /INSTRUCTION
 
@@ -1099,8 +1121,9 @@
 
 4 Description
 
-   With addresses, the breakpoints there go; with a qualifier, those of
-   that kind.  Cancelling when none is set is %DEBUG-I-NOBREAKS.
+   With addresses, the breakpoints at those addresses are removed; with a
+   qualifier, those of that kind are removed.  Canceling when none is set
+   causes %DEBUG-I-NOBREAKS.
 
 4 Example
 
@@ -1110,8 +1133,8 @@
 
 3 INTERRUPT
 
-   Takes away an interrupt that is waiting to be delivered (govax's
-   own).
+   Removes an interrupt that is waiting to be delivered (a govax
+   extension).
 
    Format
 
@@ -1121,7 +1144,8 @@
 
  vector
 
-   The interrupt's offset in the system control block, in hexadecimal.
+   The offset of the interrupt in the system control block, in
+   hexadecimal.
 
 4 Qualifier
 /ALL
@@ -1130,7 +1154,7 @@
 
 3 MODE
 
-   Puts SET MODE's display modes back as they were at the start.
+   Restores the display modes of SET MODE to their initial settings.
 
    Format
 
@@ -1138,8 +1162,8 @@
 
 3 RADIX
 
-   Puts the input and output radix back to the program's language's:
-   decimal for FORTRAN and PLI, hexadecimal otherwise.
+   Restores the input and output radix to those of the language of the
+   program: decimal for FORTRAN and PLI, and hexadecimal otherwise.
 
    Format
 
@@ -1147,8 +1171,9 @@
 
 3 SCOPE
 
-   Goes back to the default scope list (every call level, level 0 the
-   current one), ending SET SCOPE's list or SET SCOPE/CURRENT's level.
+   Restores the default scope list (every call level, with level 0 the
+   current one), ending the list of SET SCOPE or the level of SET
+   SCOPE/CURRENT.
 
    Format
 
@@ -1156,8 +1181,8 @@
 
 3 SOURCE
 
-   Forgets the directories SET SOURCE named, so a module's source file
-   is looked for where the image says it is.
+   Removes the directories that SET SOURCE named, so that the source file
+   of a module is looked for where the image says it is.
 
    Format
 
@@ -1168,14 +1193,14 @@
 
       /MODULE=name
 
-   Forgets only the directories SET SOURCE/MODULE named for that
+   Removes only the directories that SET SOURCE/MODULE named for that
    module, which then uses the list for all modules.
 
 3 STRINGS
 
-   Empties the console's string pool (govax's own; see SHOW
-   STRING_POOL).  The descriptors already made from it are no longer
-   good, so empty it only when the programs that use them are gone from
+   Empties the string pool of the console (a govax extension; see SHOW
+   STRING_POOL).  The descriptors already created from it are no longer
+   valid, so empty it only after the programs that use them are gone from
    memory.
 
    Format
@@ -1184,10 +1209,11 @@
 
 3 SYMBOLS
 
-   Removes symbols from the machine's symbol table (govax's own): the
-   one ASM defines symbols in, and SHOW SYMBOL/ALL lists.  System symbols
-   are never removed.  The console's DELETE/SYMBOL deletes DCL symbols,
-   which are another table.
+   Removes symbols from the symbol table of the machine (a govax
+   extension): the table in which ASM defines symbols, and which SHOW
+   SYMBOL/ALL lists.  System symbols are never removed.  The
+   DELETE/SYMBOL command of the console deletes DCL symbols, which are in
+   another table.
 
    Format
 
@@ -1198,18 +1224,18 @@
 4 Qualifiers
 /ALL
 
-   Every symbol of the user's.
+   Every user symbol.
 
 /TEMPORARY
 
-   Every symbol of the user's not made permanent (a NAME:: label, or
+   Every user symbol that is not permanent (a NAME:: label, or
    .SET/PERMANENT).
 
 3 TB
 
-   Empties the translation buffer (govax's own), the cache of recent
-   virtual to physical address translations.  The next access to each
-   page walks the page tables again.  TRANSLATION_BUFFER is the same
+   Empties the translation buffer (a govax extension), the cache of
+   recent virtual to physical address translations.  The next access to
+   each page walks the page tables again.  TRANSLATION_BUFFER is the same
    keyword.
 
    Format
@@ -1218,7 +1244,7 @@
 
 3 TRACE
 
-   Takes away tracepoints.  TRACEPOINT is the same keyword.
+   Removes tracepoints.  TRACEPOINT is the same keyword.
 
    Format
 
@@ -1254,9 +1280,9 @@
 
 3 TYPE
 
-   Ends SET TYPE/OVERRIDE's type, so locations are typed by the
-   program's debug symbols again.  SET TYPE LONGWORD puts back the type
-   of locations no symbol types.
+   Ends the type set by SET TYPE/OVERRIDE, so that locations are typed by
+   the debug symbols of the program again.  SET TYPE LONGWORD restores
+   the type of locations that no symbol types.
 
    Format
 
@@ -1269,7 +1295,7 @@
 
 3 WATCH
 
-   Takes away watchpoints.  WATCHPOINT is the same keyword.
+   Removes watchpoints.  WATCHPOINT is the same keyword.
 
    Format
 
@@ -1325,14 +1351,14 @@
 /ASCID
 
    Text written where the string descriptor at the location points,
-   padded with blanks or cut to the descriptor's length.
+   padded with blanks or truncated to the length of the descriptor.
 
 /ASCII
 
       /ASCII[:n]
 
-   Text, padded with blanks or cut to n characters, n read in the input
-   radix.
+   Text, padded with blanks or truncated to n characters, with n read in
+   the input radix.
 
 /ASCIW
 
@@ -1340,7 +1366,7 @@
 
 /ASCIZ
 
-   Text and a zero byte after it.
+   Text, followed by a zero byte.
 
 /AW
 
@@ -1384,11 +1410,11 @@
 
 /INSTRUCTION
 
-   Assembles the instruction in quotation marks at the location: its
-   numbers in the input radix, its names the program's, a branch's
-   displacement from the location.  An image's code is written though
-   its pages are read-only.  SET TYPE INSTRUCTION makes this the
-   default.
+   Assembles the instruction in quotation marks at the location.  Its
+   numbers are read in the input radix, its names are those of the
+   program, and a branch displacement is computed from the location.  The
+   code of an image is written even though its pages are read-only.  SET
+   TYPE INSTRUCTION makes this the default.
 
 /LONGWORD
 
@@ -1412,7 +1438,7 @@
 
       /TYPE=(name)
 
-   A value of the type of the program's datum name.
+   A value of the type of the datum name of the program.
 
 /WORD
 
@@ -1420,17 +1446,17 @@
 
 3 Description
 
-   The value's type is the qualifier's, else SET TYPE/OVERRIDE's, else
-   the type the program's debug symbols give the location, else SET
-   TYPE's, else a longword.  A value wider than a longword deposited in
-   a register fills the registers after it too: DEPOSIT/D_FLOAT R0 = 1.5
-   sets R0 and R1.
+   The type of the value is that of the qualifier; otherwise, that of SET
+   TYPE/OVERRIDE; otherwise, the type that the debug symbols of the
+   program give the location; otherwise, that of SET TYPE; and otherwise,
+   a longword.  A value wider than a longword deposited in a register
+   also fills the registers after it: DEPOSIT/D_FLOAT R0 = 1.5 sets R0
+   and R1.
 
-   DEPOSIT PSL changes only the processor status longword's low word,
-   the PSW (DEPOSIT/BYTE only its low byte); SYSDEBUG's SET PSL changes
-   the rest.
-   Setting T (^X10) asks for tracing, but going on from the stop clears
-   it again (see STEP).
+   DEPOSIT PSL changes only the low word of the processor status
+   longword, the PSW (DEPOSIT/BYTE, only its low byte); the SET PSL
+   command of SYSDEBUG changes the rest.  Setting T (^X10) requests
+   tracing, but continuing from the stop clears it again (see STEP).
 
 3 Examples
 
@@ -1452,7 +1478,7 @@
 
 2 EVALUATE
 
-   Shows the value of an expression.
+   Displays the value of an expression.
 
    Format
 
@@ -1462,38 +1488,38 @@
 
  expression
 
-   An expression (see Expressions).  A datum's name stands for what it
-   holds.
+   An expression (see Expressions).  The name of a datum stands for its
+   contents.
 
 3 Qualifiers
 /ADDRESS
 
-   Shows a name's address, not what it holds.
+   Displays the address of a name, not its contents.
 
 /BINARY
 
-   Shows the value in binary.
+   Displays the value in binary.
 
 /CONDITION_VALUE
 
-   Shows the message of the status the value is.
+   Displays the message of the status that the value represents.
 
 /DECIMAL
 
-   Shows the value in decimal.
+   Displays the value in decimal.
 
 /HEXADECIMAL
 
-   Shows the value in hexadecimal.
+   Displays the value in hexadecimal.
 
 /OCTAL
 
-   Shows the value in octal.
+   Displays the value in octal.
 
 3 Description
 
-   The value is shown in the output radix unless a radix qualifier is
-   given.  EVAL is the same command.
+   The value is displayed in the output radix, unless you specify a radix
+   qualifier.  EVAL is the same command.
 
 3 Examples
 
@@ -1508,7 +1534,7 @@
 
 2 EXAMINE
 
-   Shows what is at a location: data, or an instruction.
+   Displays the contents of a location: data, or an instruction.
 
    Format
 
@@ -1519,8 +1545,8 @@
  location
 
    An expression (see Expressions): an address, a name, or a register.
-   start:end is a range, each item from start through end.  With no
-   location, EXAMINE shows the one after the last one shown.
+   start:end is a range, with each item from start through end.  With no
+   location, EXAMINE displays the location after the last one displayed.
 
 3 Qualifiers
 /AC
@@ -1576,7 +1602,7 @@
 
 /CONSTANTS
 
-   With /INSTRUCTION, govax's own: a constant operand named by the
+   With /INSTRUCTION (a govax extension), names a constant operand by the
    symbol that defines it (MOVL S^#DBGDIS\LIMIT,R2).
 
 /DATE_TIME
@@ -1597,9 +1623,10 @@
 
 /FLOAT
 
-   Each item an F_floating value (4 bytes).  A value from 0.1 up to 10**7
-   (10**15 for D and G) is shown in fixed notation, 5350.000, others
-   with an exponent, 1.9117807E-38.  /F_FLOAT is the same.
+   Each item is an F_floating value (4 bytes).  A value from 0.1 up to
+   10**7 (10**15 for D and G) is displayed in fixed notation, 5350.000,
+   and other values with an exponent, 1.9117807E-38.  /F_FLOAT is the
+   same.
 
 /F_FLOAT
 
@@ -1619,8 +1646,8 @@
 
 /INSTRUCTION
 
-   The machine instruction at each location, in the VMS debugger's
-   layout, with names from the program's debug symbols:
+   The machine instruction at each location, in the layout of the VMS
+   debugger, with names from the debug symbols of the program:
 
      DBGDIS\START\%LINE 42:  MOVL     S^#0A,R2
 
@@ -1636,36 +1663,37 @@
 
 /OCTAWORD
 
-   Each item an octaword, 16 bytes.  Type at least /OCTA, since /OCTAL
-   starts the same.
+   Each item is an octaword, 16 bytes.  Type at least /OCTA, because
+   /OCTAL begins with the same letters.
 
 /OPERANDS
 
       /[NO]OPERANDS[=FULL]
 
-   With /INSTRUCTION, explains each operand: its value, and where it is.
-   FULL says more.  SET MODE OPERANDS makes it the default.
+   With /INSTRUCTION, explains each operand: its value, and its location.
+   FULL displays more information.  SET MODE OPERANDS makes it the
+   default.
 
 /PACKED
 
       /PACKED:n
 
-   n packed decimal digits (n in the input radix): two a byte, the sign
-   in the last half byte.
+   n packed decimal digits (n in the input radix): two per byte, with the
+   sign in the last half byte.
 
 /PSL
 
-   A longword as a processor status longword, field by field.
+   A longword displayed as a processor status longword, field by field.
 
 /PSW
 
-   A word as a processor status word: the PSL's trap enables and
-   condition codes.
+   A word displayed as a processor status word: the trap enables and
+   condition codes of the PSL.
 
 /PTE
 
-   govax's own: a longword as a page table entry (its valid bit,
-   protection, modify bit, owner, and page frame number).
+   A govax extension: a longword displayed as a page table entry (its
+   valid bit, protection, modify bit, owner, and page frame number).
 
 /QUADWORD
 
@@ -1673,13 +1701,14 @@
 
 /SHAREABLE
 
-   With /INSTRUCTION, govax's own: a G^ reference named by the
-   shareable image's routine it reaches (CALLS #1,G^LIB$PUT_OUTPUT).
+   With /INSTRUCTION (a govax extension), names a G^ reference by the
+   routine of the shareable image that it reaches (CALLS
+   #1,G^LIB$PUT_OUTPUT).
 
 /SOURCE
 
-   The source line of the code at each location, under its module's
-   name.
+   The source line of the code at each location, under the name of its
+   module.
 
 /SYMBOLIC
 
@@ -1687,13 +1716,14 @@
 
    /NOSYMBOLIC names a location typed as a number by its address
    (00000200: 00000000), not by the symbol there.  SET MODE [NO]SYMBOLIC
-   chooses whether an instruction's addresses are names.
+   selects whether the addresses of an instruction are displayed as
+   names.
 
 /TYPE
 
       /TYPE=(name)
 
-   Each item typed as the program's datum name is.
+   Each item is typed as the datum name of the program is typed.
 
 /WORD
 
@@ -1701,13 +1731,14 @@
 
 3 Description
 
-   Without /INSTRUCTION, EXAMINE shows data, typed by a type qualifier,
-   else by SET TYPE/OVERRIDE's type, else by the program's debug symbols
-   where the location names a datum (an array as TABLE[0:3], a string
-   through its descriptor, a floating value as a number), else by SET
-   TYPE's type (a longword unless it says otherwise).  An integer is
-   shown in the output radix.  A type wider than a longword shown from a
-   register takes the registers after it too (EXAMINE/D_FLOAT R0 is R0
+   Without /INSTRUCTION, EXAMINE displays data.  The type is that of a
+   type qualifier; otherwise, that of SET TYPE/OVERRIDE; otherwise, that
+   given by the debug symbols of the program where the location names a
+   datum (an array as TABLE[0:3], a string through its descriptor, a
+   floating value as a number); and otherwise, that of SET TYPE (a
+   longword unless it specifies otherwise).  An integer is displayed in
+   the output radix.  A type wider than a longword displayed from a
+   register also uses the registers after it (EXAMINE/D_FLOAT R0 is R0
    and R1).  EX is the same command.
 
 3 Examples
@@ -1734,12 +1765,12 @@
 
 3 Description
 
-   A program still running under the debugger is ended as $EXIT ends
-   it, so its exit handlers run, and RUN's status is %X10028009; one
-   that has exited leaves its exit status.  A log being written (SET
-   OUTPUT LOG) is closed.  The end of DBG$INPUT's file ends the session
-   as EXIT does.  In a command procedure (@) EXIT ends the procedure,
-   and the debugger reads on after the @.
+   A program still running under the debugger is ended as $EXIT ends it,
+   so its exit handlers run, and the status of RUN is %X10028009.  A
+   program that has exited leaves its exit status.  A log being written
+   (SET OUTPUT LOG) is closed.  The end of the DBG$INPUT file ends the
+   session as EXIT does.  In a command procedure (@), EXIT ends the
+   procedure, and the debugger continues reading after the @.
 
 2 GO
 
@@ -1753,20 +1784,21 @@
 
  address
 
-   Where to start: an expression.  Without it the program goes on from
+   Where to start: an expression.  Without it, the program continues from
    its PC.
 
 3 Description
 
    The program runs until it exits, a breakpoint stops it, or Ctrl/C
-   interrupts it.  A breakpoint at the address the run starts from
-   doesn't stop it at once.  Going on from a break on a condition no
-   handler took continues the condition (%DEBUG-I-CONFROMEXC).  G and
-   EXECUTE are the same command.
+   interrupts it.  A breakpoint at the address from which the run starts
+   does not stop it at once.  Continuing from a break on a condition that
+   no handler handled continues the condition (%DEBUG-I-CONFROMEXC).  G
+   and EXECUTE are the same command.
 
 2 HELP
 
-   Shows help on the debugger's commands, from its help library.
+   Displays help on the debugger commands, from the debugger help
+   library.
 
    Format
 
@@ -1776,28 +1808,28 @@
 
  topic
 
-   A command or other topic, and subtopics of it.  A word may be
-   abbreviated; * matches any topic and % any character; "..." after
-   the first word shows the topic and everything below it.  With no
-   topic, HELP shows this library's topics.
+   A command or other topic, and its subtopics.  You can abbreviate a
+   word; * matches any topic and % any character.  "..." after the first
+   word displays the topic and everything below it.  With no topic, HELP
+   displays the topics of this library.
 
 3 Description
 
-   The library is the file the logical name DBG$HELP names, or
-   SYS$HELP:DBG$HELP.HLB on the system volume, or govax's own copy of it.
-   It has two modules: DEBUG, the VMS debugger's commands, and
-   SYSDEBUG, the machine debugger's, which are DEBUG's and the
-   machine's.  HELP reads the session's own module, so at DBG> HELP SET
-   BREAK shows the library's DEBUG SET BREAK, and at SYSDBG> its
-   SYSDEBUG SET BREAK.
+   The library is the file that the logical name DBG$HELP names, or
+   SYS$HELP:DBG$HELP.HLB on the system volume, or the built-in govax copy
+   of it.  It has two modules: DEBUG, the commands of the VMS debugger,
+   and SYSDEBUG, the commands of the machine debugger, which are those of
+   DEBUG and those of the machine.  HELP reads the module of the session,
+   so at DBG>, HELP SET BREAK displays DEBUG SET BREAK from the library,
+   and at SYSDBG>, SYSDEBUG SET BREAK.
 
-   After a topic with subtopics HELP prompts for one, naming the topic
-   (DEBUG SET Subtopic?); Return goes up a level, to Topic?, and Return
-   there ends HELP.  At Topic? the words are the library's own topics
-   (DEBUG and SYSDEBUG).  ? shows the topic again, and Ctrl/Z ends HELP at once.
-   When the debugger reads its commands from a file (DBG$INPUT, or @),
-   its next lines answer the prompts, so a file must answer them, with
-   empty lines to end HELP.
+   After a topic with subtopics, HELP prompts for a subtopic, naming the
+   topic (DEBUG SET Subtopic?).  Return goes up a level, to Topic?, and
+   Return there ends HELP.  At Topic?, the words are the topics of the
+   library itself (DEBUG and SYSDEBUG).  ? displays the topic again, and
+   Ctrl/Z ends HELP at once.  When the debugger reads its commands from a
+   file (DBG$INPUT, or @), its next lines answer the prompts, so a file
+   must answer them, with empty lines to end HELP.
 
 2 INCLUDE
 
@@ -1811,7 +1843,7 @@
 
    Ends the debugger session and returns to the console, as EXIT does,
    but a program still running under the debugger is ended without
-   running its exit handlers.  In a command procedure (@) QUIT ends the
+   running its exit handlers.  In a command procedure (@), QUIT ends the
    procedure, as EXIT does.
 
    Format
@@ -1820,8 +1852,8 @@
 
 2 SET
 
-   Changes what the debugger does or shows, and in SYSDEBUG the
-   machine's state.
+   Changes what the debugger does or displays, and, in SYSDEBUG, the
+   state of the machine.
 
    Format
 
@@ -1832,8 +1864,8 @@
 
 3 BASE
 
-   Sets the current location, where the assembler stores the next
-   statement (govax's own; .BASE does the same).
+   Sets the current location, at which the assembler stores the next
+   statement (a govax extension; .BASE does the same).
 
    Format
 
@@ -1852,9 +1884,10 @@
 
  address
 
-   Where to stop: an expression.  A routine's name stands for its first
-   instruction, after the entry mask.  None is given with /CALL,
-   /BRANCH, /LINE, /INSTRUCTION, or /EXCEPTION (or SYSDEBUG's /FAULT).
+   Where to stop: an expression.  The name of a routine stands for its
+   first instruction, after the entry mask.  Omit it with /CALL, /BRANCH,
+   /LINE, /INSTRUCTION, or /EXCEPTION (or the /FAULT qualifier of
+   SYSDEBUG).
 
  condition
 
@@ -1870,7 +1903,7 @@
 
       /AFTER:n
 
-   Stops from the nth time the breakpoint is reached on.
+   Stops from the nth time that the breakpoint is reached on.
 
 /BRANCH
 
@@ -1888,8 +1921,8 @@
 
       /FAULT=code
 
-   govax's own: stops when the machine fault with that code
-   (hexadecimal, an SCB offset) is about to be delivered.
+   A govax extension: stops when the machine fault with that code (in
+   hexadecimal, an SCB offset) is about to be delivered.
 
 /INSTRUCTION
 
@@ -1899,21 +1932,21 @@
 
 /LINE
 
-   Stops at each source line's first instruction.
+   Stops at the first instruction of each source line.
 
 /RETURN
 
-   Stops at the RET of each call of the routine the address names.
+   Stops at the RET of each call of the routine that the address names.
 
 /TEMPORARY
 
-   The breakpoint goes away when it first stops the program.
+   The breakpoint is removed when it first stops the program.
 
 4 Description
 
-   One class qualifier may be given.  The stop is reported as "break at
-   location", "break on lines at ...", and so on (see Eventpoints).  A
-   break at the address a run starts from doesn't stop it at once.
+   You can specify one class qualifier.  The stop is reported as "break
+   at location", "break on lines at ...", and so on (see Eventpoints).  A
+   break at the address from which a run starts does not stop it at once.
 
 4 Examples
 
@@ -1931,8 +1964,8 @@
 
 3 FAULT
 
-   Sets how many machine faults SHOW EXCEPTIONS remembers (govax's
-   own).  HISTORY is the same keyword.
+   Sets the number of machine faults that SHOW EXCEPTIONS remembers (a
+   govax extension).  HISTORY is the same keyword.
 
    Format
 
@@ -1940,8 +1973,9 @@
 
 3 IMAGE
 
-   Makes an image the current one, as SHOW IMAGE marks it with a *: the
-   one whose modules SHOW MODULE lists and SET MODULE/ALL sets.
+   Makes an image the current one, which SHOW IMAGE marks with a *.  The
+   current image is the one whose modules SHOW MODULE lists and SET
+   MODULE/ALL sets.
 
    Format
 
@@ -1949,8 +1983,8 @@
 
 3 LANGUAGE
 
-   Sets the language commands are read in, at the start the main
-   program's.
+   Sets the language in which commands are read; initially, the language
+   of the main program.
 
    Format
 
@@ -1958,18 +1992,19 @@
 
    The languages are ADA, AMACRO, BASIC, BLISS, C, C_PLUS_PLUS, COBOL,
    DIBOL, FORTRAN, MACRO, MACRO64, PASCAL, PLI, RPG, SCAN, and UNKNOWN.
-   The radix becomes the language's: decimal for FORTRAN and PLI,
-   hexadecimal otherwise.  In MACRO a period inside a name is part of
-   the name; in FORTRAN it selects a record's component, and DBG85.X is
-   X in the routine DBG85; in PLI a structure's member.  A program the
-   FORTRAN or PL/I compiler made is MACRO, whose names (SQUARES.I) are
-   read whole.
+   The radix becomes that of the language: decimal for FORTRAN and PLI,
+   and hexadecimal otherwise.  In MACRO, a period inside a name is part
+   of the name.  In FORTRAN, a period selects a component of a record,
+   and DBG85.X is X in the routine DBG85.  In PLI, a period selects a
+   member of a structure.  A program that the FORTRAN or PL/I compiler
+   produced is MACRO, whose names (SQUARES.I) are read whole.
 
 3 LOG
 
-   Names the file SET OUTPUT LOG writes the session to: DEBUG.LOG unless
-   this names another, with .LOG when the name has no type.  If the
-   session is being logged already, the log goes on in the new file.
+   Names the file to which SET OUTPUT LOG writes the session: DEBUG.LOG,
+   unless this command names another, with .LOG when the name has no
+   type.  If the session is already being logged, the log continues in
+   the new file.
 
    Format
 
@@ -1977,13 +2012,13 @@
 
 3 MODE
 
-   Sets the display modes, or the CPU's access mode.
+   Sets the display modes, or the access mode of the CPU.
 
    Format
 
      SET MODE keyword[,keyword...]
 
-   The display modes are the VMS debugger's:
+   The display modes are those of the VMS debugger:
 
      [NO]SYMBOLIC         Whether an address is shown as a name.
      [NO]OPERANDS[=FULL|BRIEF]
@@ -1993,23 +2028,23 @@
      [NO]SCROLL, [NO]DYNAMIC, [NO]INTERRUPT
                           Accepted; govax has no screen mode.
 
-   The access modes are govax's own: KERNEL, EXECUTIVE, SUPERVISOR, and
-   USER switch the CPU's mode and its stack pointer, and ISP the
-   interrupt stack.  SHOW MODE shows the settings, and CANCEL MODE puts
-   the display modes back.
+   The access modes are a govax extension: KERNEL, EXECUTIVE, SUPERVISOR,
+   and USER switch the mode of the CPU and its stack pointer, and ISP the
+   interrupt stack.  SHOW MODE displays the settings, and CANCEL MODE
+   restores the display modes.
 
 3 MODULE
 
-   Marks modules' symbols as set.
+   Marks the symbols of modules as set.
 
    Format
 
      SET MODULE module[,module...]
      SET MODULE/ALL
 
-   govax reads every module's symbols when it loads an image, so this
-   changes only SHOW MODULE's "set" column and which modules a SHOW
-   SYMBOL with no IN looks in.
+   govax reads the symbols of every module when it loads an image, so
+   this command changes only the "set" column of SHOW MODULE, and which
+   modules a SHOW SYMBOL with no IN searches.
 
 4 Qualifier
 /ALL
@@ -2018,13 +2053,13 @@
 
 3 OUTPUT
 
-   Says where the debugger's output goes, and what is echoed.
+   Specifies where the output of the debugger goes, and what is echoed.
 
    Format
 
      SET OUTPUT keyword[,keyword...]
 
-   The keywords are:
+   The keywords are the following:
 
      [NO]LOG              Whether the session is written to the log
                           file (SET LOG): each command as it was read,
@@ -2036,7 +2071,7 @@
      [NO]TERMINAL         Whether the output is shown at the terminal.
      [NO]SCREEN_LOG       Accepted; govax has no screen mode.
 
-   SHOW OUTPUT shows the settings.
+   SHOW OUTPUT displays the settings.
 
 3 PAGE
 
@@ -2048,8 +2083,9 @@
 
 3 PROCESS
 
-   Makes a process the visible one: whose registers and memory EXAMINE,
-   DEPOSIT, SHOW REGISTERS, and the rest show.
+   Makes a process the visible one: the process whose registers and
+   memory EXAMINE, DEPOSIT, SHOW REGISTERS, and the other commands
+   display.
 
    Format
 
@@ -2065,7 +2101,7 @@
 
    A process name, as SHOW PROCESS lists it.
 
-   With neither, the console's own process (process 1) is visible again.
+   With neither, the process of the console (process 1) is visible again.
 
 4 Qualifier
 /VISIBLE
@@ -2075,13 +2111,13 @@
 4 Description
 
    The CPU moves to the process, as when a run stops in it.  Running is
-   unchanged: STEP and breakpoints belong to process 1, and GO, STEP,
-   and CALL give the CPU back to process 1 first.  A process that isn't
-   there is %SYSTEM-W-NONEXPR.
+   unchanged: STEP and breakpoints belong to process 1, and GO, STEP, and
+   CALL return the CPU to process 1 first.  A process that does not exist
+   causes %SYSTEM-W-NONEXPR.
 
 3 PSL
 
-   Changes fields of the processor status longword (govax's own).
+   Changes fields of the processor status longword (a govax extension).
 
    Format
 
@@ -2094,25 +2130,27 @@
 
 3 PTE
 
-   Changes page table entries (govax's own).  PAGE is the same keyword.
+   Changes page table entries (a govax extension).  PAGE is the same
+   keyword.
 
    Format
 
      SET PTE address [TO address] field=value[,field=value...]
 
-   The fields are VALID (V), PROT, MODIFY (M), OWNER (OWN), SOFT (S),
-   and PFN (PAGE), the page frame number.  PROT is a number or the name
-   SHOW PTE gives (PTE$K_KW).  With TO, each page from the first address
-   through the second is changed.
+   The fields are VALID (V), PROT, MODIFY (M), OWNER (OWN), SOFT (S), and
+   PFN (PAGE), the page frame number.  PROT is a number or the name that
+   SHOW PTE displays (PTE$K_KW).  With TO, each page from the first
+   address through the second is changed.
 
      DBG> SET PTE 200 TO 400 VALID=1,PFN=10
 
 3 QUANTUM
 
-   Sets how many instructions the machine runs between the times it
-   looks for interrupts to deliver (govax's own).  0 stops interrupt
-   delivery until a quantum is set again.  A fixed quantum makes a run's
-   interrupts, and so its timing, the same each time.
+   Sets the number of instructions that the machine runs between the
+   times at which it looks for interrupts to deliver (a govax extension).
+   0 stops interrupt delivery until a quantum is set again.  A fixed
+   quantum makes the interrupts of a run, and therefore its timing, the
+   same each time.
 
    Format
 
@@ -2120,7 +2158,7 @@
 
 3 RADIX
 
-   Sets the radix numbers are typed and shown in.
+   Sets the radix in which numbers are typed and displayed.
 
    Format
 
@@ -2132,16 +2170,16 @@
 4 Qualifiers
 /INPUT
 
-   Sets only the radix numbers are typed in.
+   Sets only the radix in which numbers are typed.
 
 /OUTPUT
 
-   Sets only the radix values are shown in.
+   Sets only the radix in which values are displayed.
 
 3 SCOPE
 
-   Says where names are looked up, and whose registers EXAMINE, DEPOSIT,
-   and EVALUATE see.
+   Specifies where names are looked up, and whose registers EXAMINE,
+   DEPOSIT, and EVALUATE see.
 
    Format
 
@@ -2153,59 +2191,61 @@
 
  location
 
-   A call level's number (0 the routine the program is in, 1 its caller,
-   and so on out: SHOW CALLS's rows), a routine's or module's path name
-   (DBG89\REC, DBG89B), or \, the global scope.
+   The number of a call level (0 is the routine that the program is in, 1
+   is its caller, and so on outward, as in the rows of SHOW CALLS), the
+   path name of a routine or module (DBG89\REC, DBG89B), or \, the global
+   scope.
 
 4 Qualifiers
 /CURRENT
 
    Makes level n of the default list (every level) the current one, as
-   SET SCOPE n would, until the program goes on.
+   SET SCOPE n would, until the program continues.
 
 /MODULE
 
-   Takes each name as a module's.
+   Treats each name as the name of a module.
 
 4 Description
 
-   A name is looked for in each location's module in turn.  The
-   registers are the first location's: an outer level's are the ones it
-   had when it made its call, from the call frames (R0 and R1 are gone;
-   a DEPOSIT to a register a frame saved goes into the frame); a
-   routine's are its innermost activation's; a module has none.  The
-   list stays until CANCEL SCOPE or another SET SCOPE, and its numbers
-   count the levels as they are after each GO or STEP.  SHOW SCOPE shows
-   the list.  A name may carry its own scope (see Path_Names).
+   A name is looked for in the module of each location in turn.  The
+   registers are those of the first location.  The registers of an outer
+   level are the ones that it had when it made its call, taken from the
+   call frames (R0 and R1 are lost; a DEPOSIT to a register that a frame
+   saved goes into the frame).  The registers of a routine are those of
+   its innermost activation, and a module has none.  The list stays until
+   CANCEL SCOPE or another SET SCOPE, and its numbers count the levels as
+   they are after each GO or STEP.  SHOW SCOPE displays the list.  A name
+   can carry its own scope (see Path_Names).
 
 3 SOURCE
 
-   Names the directories searched for a program's source files when
-   they aren't where the image says.
+   Names the directories that are searched for the source files of a
+   program when they are not where the image says they are.
 
    Format
 
      SET SOURCE [/MODULE=name] directory[,directory...]
 
-   SHOW SOURCE lists them, and CANCEL SOURCE forgets them.
+   SHOW SOURCE lists them, and CANCEL SOURCE removes them.
 
 4 Qualifiers
 /MODULE
 
       /MODULE=name
 
-   The directories are for that module's source alone, searched in
-   place of the list for all modules.
+   The directories apply to the source of that module alone, and are
+   searched in place of the list for all modules.
 
 3 STEP
 
-   Sets what STEP does when it isn't told.
+   Sets what STEP does by default.
 
    Format
 
      SET STEP keyword[,keyword...]
 
-   The keywords are:
+   The keywords are the following:
 
      LINE, INSTRUCTION       How far a step goes.
      OVER, INTO (IN), RETURN What to do at a call (RETURN is govax's: run
@@ -2213,19 +2253,19 @@
      [NO]SILENT              Whether the stop is reported.
      [NO]SOURCE              Whether the source line is shown.
 
-   SHOW STEP shows the settings.
+   SHOW STEP displays the settings.
 
 3 TRACE
 
-   Sets tracepoints: the program reports where it is and goes on.
+   Sets tracepoints: the program reports where it is and continues.
 
    Format
 
      SET TRACE [qualifiers] [address[,address...]]
                [WHEN (condition)] [DO (command[;command...])]
 
-   The parameters are SET BREAK's.  The report is "trace at location",
-   "trace on lines at ...", and so on.
+   The parameters are those of SET BREAK.  The report is "trace at
+   location", "trace on lines at ...", and so on.
 
 4 Qualifiers
 /AFTER
@@ -2246,7 +2286,7 @@
 
       /INSTRUCTION[=(opcode[,opcode...])]
 
-   Reports each instruction, or each of an opcode named.
+   Reports each instruction, or each instruction of an opcode named.
 
 /LINE
 
@@ -2254,39 +2294,41 @@
 
 /RETURN
 
-   Reports the RET of each call of the routine the address names.
+   Reports the RET of each call of the routine that the address names.
 
 /TEMPORARY
 
-   The tracepoint goes away after its first report.
+   The tracepoint is removed after its first report.
 
 3 TYPE
 
-   Sets the type EXAMINE and DEPOSIT give a location the program's debug
-   symbols don't type, or, with /OVERRIDE, every location.  A qualifier
-   on the command wins over both.
+   Sets the type that EXAMINE and DEPOSIT give a location that the debug
+   symbols of the program do not type, or, with /OVERRIDE, every
+   location.  A qualifier on the command takes precedence over both.
 
    Format
 
      SET TYPE[/OVERRIDE] keyword
 
-   The keywords are the names of EXAMINE's type qualifiers: BYTE, WORD,
-   LONGWORD, QUADWORD, OCTAWORD, FLOAT, D_FLOAT, G_FLOAT, H_FLOAT,
-   PACKED:n, ASCII:n (4 characters without n), ASCIC, ASCIW, ASCIZ,
-   ASCID (or AC, AW, AZ, AD), DATE_TIME, CONDITION_VALUE, PSL, PSW, and
-   TYPE=(name); and INSTRUCTION.  SHOW TYPE names the type; SET TYPE
-   LONGWORD puts back the default, and CANCEL TYPE/OVERRIDE ends the
+   The keywords are the names of the type qualifiers of EXAMINE: BYTE,
+   WORD, LONGWORD, QUADWORD, OCTAWORD, FLOAT, D_FLOAT, G_FLOAT, H_FLOAT,
+   PACKED:n, ASCII:n (4 characters without n), ASCIC, ASCIW, ASCIZ, ASCID
+   (or AC, AW, AZ, AD), DATE_TIME, CONDITION_VALUE, PSL, PSW, and
+   TYPE=(name); and INSTRUCTION.  SHOW TYPE names the type.  SET TYPE
+   LONGWORD restores the default, and CANCEL TYPE/OVERRIDE ends the
    override.
 
 4 Qualifier
 /OVERRIDE
 
-   The type is for every location, whatever the program's symbols say.
+   The type applies to every location, regardless of the symbols of the
+   program.
 
 3 VM
 
-   Turns address translation on (SET VM) or off (SET NOVM), by the
-   privileged register MAPEN (govax's own).  MAPEN is the same keyword.
+   Turns address translation on (SET VM) or off (SET NOVM), through the
+   privileged register MAPEN (a govax extension).  MAPEN is the same
+   keyword.
 
    Format
 
@@ -2311,13 +2353,14 @@
 
 /TEMPORARY
 
-   The watchpoint goes away when it first stops the program.
+   The watchpoint is removed when it first stops the program.
 
 4 Description
 
-   The location's size comes from the program's debug symbols: a scalar
-   by its type, an array (BUFFER[0:15]) item by item, anything else a
-   longword.  The report gives the old and new values:
+   The size of the location comes from the debug symbols of the program:
+   a scalar by its type, an array (BUFFER[0:15]) item by item, and
+   anything else as a longword.  The report displays the old and new
+   values:
 
      watch of DBGCMD\COUNT at DBGCMD\START\%LINE 42
         old value: 00000000
@@ -2325,20 +2368,21 @@
 
 2 SHOW
 
-   Shows what the debugger knows and its settings, and in SYSDEBUG the
-   machine's state.
+   Displays what the debugger knows and its settings, and, in SYSDEBUG,
+   the state of the machine.
 
    Format
 
      SHOW keyword [qualifiers] [parameters]
 
-   A register's name as the keyword shows that register: SHOW R3, SHOW
-   PC, and in SYSDEBUG a privileged one, SHOW P0BR (see Registers).
+   The name of a register as the keyword displays that register: SHOW R3,
+   SHOW PC, and, in SYSDEBUG, a privileged register, SHOW P0BR (see
+   Registers).
 
 3 BASE
 
-   Shows the next storage address, where the assembler stores the next
-   statement (govax's own).
+   Displays the next storage address, at which the assembler stores the
+   next statement (a govax extension).
 
    Format
 
@@ -2355,8 +2399,8 @@
 
 3 CALLS
 
-   Lists the call frames, innermost first, a row each: module, routine,
-   line, and the PC relative to the routine and absolute.  A call frame
+   Lists the call frames, innermost first, one row each: module, routine,
+   line, and the PC, relative to the routine and absolute.  A call frame
    is what CALLS and CALLG leave on the stack, linking each routine to
    its caller.  CALL_FRAMES is the same keyword.
 
@@ -2364,12 +2408,13 @@
 
      SHOW CALLS [count]
 
-   With a count, only that many frames.  In a JSB subroutine, which has
-   no frame of its own, the row is the routine that holds it.
+   With a count, lists only that many frames.  In a JSB subroutine, which
+   has no frame of its own, the row names the routine that contains it.
 
 3 CLOCK
 
-   Shows the interval clock and the time-of-day register (govax's own).
+   Displays the interval clock and the time-of-day register (a govax
+   extension).
 
    Format
 
@@ -2377,8 +2422,9 @@
 
 3 CPU_STATUS
 
-   Shows the registers and the PSL, each mode's stack pointer, the
-   privileged registers, and the next storage address (govax's own).
+   Displays the registers and the PSL, the stack pointer of each mode,
+   the privileged registers, and the next storage address (a govax
+   extension).
 
    Format
 
@@ -2386,8 +2432,8 @@
 
 3 ESP
 
-   Shows the longwords on the executive mode stack (govax's own).  See
-   SP.
+   Displays the longwords on the executive mode stack (a govax
+   extension).  See SP.
 
    Format
 
@@ -2395,9 +2441,9 @@
 
 3 EXCEPTIONS
 
-   Shows the machine faults and exceptions recently taken, and the
-   interrupts waiting (govax's own).  SET FAULT says how many faults are
-   kept.  FAULTS is the same keyword.
+   Displays the machine faults and exceptions recently taken, and the
+   interrupts waiting (a govax extension).  SET FAULT specifies how many
+   faults are kept.  FAULTS is the same keyword.
 
    Format
 
@@ -2405,7 +2451,7 @@
 
 3 IMAGE
 
-   Lists the loaded images, the current one marked with an asterisk:
+   Lists the loaded images, with the current one marked with an asterisk,
    whether its symbols are set, and its first and last address.  IMAGES
    is the same keyword.
 
@@ -2418,20 +2464,21 @@
 
       /[NO]FULL
 
-   govax's own: adds each image's counts of modules and routines, the
-   file it came from, and its sections in memory: each section's kind
-   (read-only, writable, fixup, demand zero, user stack, or a shareable
-   image's global section), addresses, size in pages, protection, and
-   backing store; then its pages by what they're mapped to now (valid,
-   in transition, not yet read, in the page file, demand zero), and the
+   A govax extension: adds, for each image, the counts of modules and
+   routines, the file from which it came, and its sections in memory.
+   For each section, it displays the kind (read-only, writable, fixup,
+   demand zero, user stack, or a global section of a shareable image),
+   addresses, size in pages, protection, and backing store.  It then
+   displays the pages by what they are mapped to now (valid, in
+   transition, not yet read, in the page file, demand zero), and the
    pages in memory by where their contents go when their frames are
-   reused.  With paging on an image is mapped from its file, so these
-   change as the program runs.
+   reused.  With paging on, an image is mapped from its file, so these
+   values change as the program runs.
 
 3 INSTRUCTIONS
 
-   Lists the VAX instructions and their opcodes (govax's own).  govax
-   implements every one.
+   Lists the VAX instructions and their opcodes (a govax extension).
+   govax implements every one.
 
    Format
 
@@ -2441,13 +2488,13 @@
 
  opcode
 
-   One instruction's opcode, in hexadecimal: that instruction alone,
+   The opcode of one instruction, in hexadecimal: that instruction alone,
    with its operands.
 
 4 Qualifiers
 /ALL
 
-   Every instruction with its operands' access and size.
+   Every instruction, with the access and size of its operands.
 
 /MODES
 
@@ -2455,17 +2502,18 @@
 
 /PROFILE
 
-   Not available: reports NOPROFILE (govax keeps no count of each
-   instruction's executions).
+   Not available: reports NOPROFILE (govax keeps no count of the
+   executions of each instruction).
 
 /UNIMPLEMENTED
 
-   The instructions govax doesn't implement, which would be reserved
-   instruction faults: none ("0 Instructions.").
+   The instructions that govax does not implement, which would cause
+   reserved instruction faults: none ("0 Instructions.").
 
 3 ISP
 
-   Shows the longwords on the interrupt stack (govax's own).  See SP.
+   Displays the longwords on the interrupt stack (a govax extension).
+   See SP.
 
    Format
 
@@ -2473,7 +2521,8 @@
 
 3 KSP
 
-   Shows the longwords on the kernel mode stack (govax's own).  See SP.
+   Displays the longwords on the kernel mode stack (a govax extension).
+   See SP.
 
    Format
 
@@ -2481,7 +2530,7 @@
 
 3 LANGUAGE
 
-   Shows the language commands are read in (see SET LANGUAGE).
+   Displays the language in which commands are read (see SET LANGUAGE).
 
    Format
 
@@ -2489,7 +2538,7 @@
 
 3 LOG
 
-   Says whether the session is being logged, and to what file.
+   Reports whether the session is being logged, and to what file.
 
    Format
 
@@ -2497,12 +2546,12 @@
 
 3 MEMORY
 
-   Shows the size of physical memory and, once INITIALIZE/MEMORY has
-   made page tables, how much of each region (P0, P1, S0) is in use
-   (govax's own).  With paging on (INITIALIZE/MEMORY/PAGING), the page
-   frames on the free and
-   modified lists and in use, the page faults by kind, the modified page
-   writer's work, and the page file's use.  VM is the same keyword.
+   Displays the size of physical memory and, after INITIALIZE/MEMORY has
+   created page tables, how much of each region (P0, P1, S0) is in use (a
+   govax extension).  With paging on (INITIALIZE/MEMORY/PAGING), it also
+   displays the page frames on the free and modified lists and in use,
+   the page faults by kind, the work of the modified page writer, and the
+   use of the page file.  VM is the same keyword.
 
    Format
 
@@ -2513,24 +2562,24 @@
 
       /[NO]FULL
 
-   Accepted, and changes nothing.
+   Accepted, but has no effect.
 
 /RUNTIME
 
       /[NO]RUNTIME
 
-   Accepted, and changes nothing.
+   Accepted, but has no effect.
 
 /STATISTICS
 
       /[NO]STATISTICS
 
-   Accepted, and changes nothing.
+   Accepted, but has no effect.
 
 3 MODE
 
-   Shows the display modes (SET MODE), and on a last line the CPU's
-   access mode.
+   Displays the display modes (SET MODE), and, on a last line, the access
+   mode of the CPU.
 
    Format
 
@@ -2538,8 +2587,8 @@
 
 3 MODULE
 
-   Lists the current image's modules (see SET IMAGE): whether each is
-   set, and the size of its symbol records.  MODULES is the same
+   Lists the modules of the current image (see SET IMAGE): whether each
+   one is set, and the size of its symbol records.  MODULES is the same
    keyword.
 
    Format
@@ -2559,8 +2608,8 @@
 
 3 OUTPUT
 
-   Shows SET OUTPUT's settings: "noverify, terminal, noscreen_log,
-   logging to DUA0:[WORK]DEBUG.LOG;1".
+   Displays the settings of SET OUTPUT: "noverify, terminal,
+   noscreen_log, logging to DUA0:[WORK]DEBUG.LOG;1".
 
    Format
 
@@ -2568,8 +2617,8 @@
 
 3 PAGE
 
-   Shows the page table entry of an address (govax's own).  PTE is the
-   same keyword.
+   Displays the page table entry of an address (a govax extension).  PTE
+   is the same keyword.
 
    Format
 
@@ -2592,17 +2641,17 @@
 
 4 Description
 
-   The entry's fields are shown, its protection by name (PTE$K_KW), and
-   its form: valid; or, when not valid, a process section page (its
-   PSTX), a global page (its GPTX), a page in the page file (its block),
-   a page in transition on the free or modified list (its frame), or
-   demand zero.
+   The fields of the entry are displayed, with its protection by name
+   (PTE$K_KW), and its form: valid; or, when not valid, a process section
+   page (its PSTX), a global page (its GPTX), a page in the page file
+   (its block), a page in transition on the free or modified list (its
+   frame), or demand zero.
 
 3 PROCESS
 
-   Lists the processes: each one's PID, name, scheduling state (as SHOW
-   SYSTEM shows it), and PC, the visible one (see SET PROCESS) marked
-   with "*".  PROCESSES is the same keyword.
+   Lists the processes: the PID, name, scheduling state (as SHOW SYSTEM
+   displays it), and PC of each, with the visible one (see SET PROCESS)
+   marked with "*".  PROCESSES is the same keyword.
 
    Format
 
@@ -2610,8 +2659,8 @@
 
 3 PSL
 
-   Shows the processor status longword, as a number and as its fields
-   (govax's own).
+   Displays the processor status longword, as a number and as its fields
+   (a govax extension).
 
    Format
 
@@ -2619,9 +2668,9 @@
 
 3 QUANTUM
 
-   Shows the quantum (SET QUANTUM) the machine started with and its
-   current count, and whether the host's clock drives the time (govax's
-   own).
+   Displays the quantum (SET QUANTUM) with which the machine started and
+   its current count, and whether the host clock drives the time (a govax
+   extension).
 
    Format
 
@@ -2629,7 +2678,7 @@
 
 3 RADIX
 
-   Shows the input and output radix.
+   Displays the input and output radix.
 
    Format
 
@@ -2637,8 +2686,8 @@
 
 3 REGIONS
 
-   Shows the limits of the P0, P1, and S0 regions image activation uses
-   (govax's own).
+   Displays the limits of the P0, P1, and S0 regions that image
+   activation uses (a govax extension).
 
    Format
 
@@ -2646,8 +2695,9 @@
 
 3 REGISTERS
 
-   Shows the general registers and the PSL (govax's own).  REG is the
-   same keyword.  A single register is SHOW and its name.
+   Displays the general registers and the PSL (a govax extension).  REG
+   is the same keyword.  To display a single register, type SHOW followed
+   by its name.
 
    Format
 
@@ -2655,8 +2705,8 @@
 
 3 SCB
 
-   Shows the system control block, which holds the address of each
-   exception's and interrupt's routine (govax's own).
+   Displays the system control block, which holds the address of the
+   routine of each exception and interrupt (a govax extension).
 
    Format
 
@@ -2671,10 +2721,11 @@
 
 3 SCOPE
 
-   Shows the scope list.  The default list is every call level,
-   innermost (level 0) first, the current one marked with an asterisk,
-   each with the routine there; a routine entered more than once is
-   numbered (FACT 1).  A SET SCOPE list is shown as it was given.
+   Displays the scope list.  The default list is every call level,
+   innermost (level 0) first, with the current one marked with an
+   asterisk, each with the routine there.  A routine entered more than
+   once is numbered (FACT 1).  A SET SCOPE list is displayed as it was
+   given.
 
    Format
 
@@ -2682,9 +2733,9 @@
 
 3 SHIM
 
-   Shows the shims: the stubs that stand for shareable images' routines,
-   and what each reaches, govax's own code or a microkernel routine
-   (govax's own).
+   Displays the shims: the stubs that stand for the routines of shareable
+   images, and what each one reaches, govax code or a microkernel routine
+   (a govax extension).
 
    Format
 
@@ -2692,8 +2743,8 @@
 
 3 SOURCE
 
-   Lists the directories SET SOURCE named, each module's own first,
-   once for EDIT and once for DISPLAY, as VMS's debugger does.
+   Lists the directories that SET SOURCE named, those of each module
+   first, once for EDIT and once for DISPLAY, as the VMS debugger does.
 
    Format
 
@@ -2701,8 +2752,9 @@
 
 3 SP
 
-   Shows the longwords on the current stack (govax's own).  ESP, ISP,
-   KSP, SSP, and USP show a mode's stack, or the interrupt stack.
+   Displays the longwords on the current stack (a govax extension).  ESP,
+   ISP, KSP, SSP, and USP display the stack of a mode, or the interrupt
+   stack.
 
    Format
 
@@ -2712,7 +2764,7 @@
 
  count
 
-   How many longwords, in the input radix.
+   The number of longwords, in the input radix.
 
 4 Qualifier
 /ALL
@@ -2723,8 +2775,8 @@
 
 3 SSP
 
-   Shows the longwords on the supervisor mode stack (govax's own).  See
-   SP.
+   Displays the longwords on the supervisor mode stack (a govax
+   extension).  See SP.
 
    Format
 
@@ -2733,8 +2785,8 @@
 3 STACK
 
    Describes each call frame in full: the saved registers, the argument
-   count, and the condition handler.  govax's dump of a stack's
-   longwords is SHOW SP.
+   count, and the condition handler.  SHOW SP displays the longwords of a
+   stack.
 
    Format
 
@@ -2742,7 +2794,7 @@
 
 3 STEP
 
-   Shows what STEP does when it isn't told (SET STEP).
+   Displays what STEP does by default (SET STEP).
 
    Format
 
@@ -2750,12 +2802,12 @@
 
 3 STRING_POOL
 
-   Shows the console's string pool: its base, size, and the next free
-   place (govax's own).  The pool is the S0 memory where the interactive
-   assembler (ASM) keeps the string constants its statements use: a
-   quoted string where an address belongs becomes a descriptor in the
-   pool, and its address is the operand's value.  STRINGS is the same
-   keyword, and CANCEL STRINGS empties the pool.
+   Displays the string pool of the console: its base, size, and the next
+   free location (a govax extension).  The pool is the S0 memory in which
+   the interactive assembler (ASM) keeps the string constants that its
+   statements use.  A quoted string where an address belongs becomes a
+   descriptor in the pool, and its address is the value of the operand.
+   STRINGS is the same keyword, and CANCEL STRINGS empties the pool.
 
    Format
 
@@ -2763,7 +2815,7 @@
 
 3 SYMBOLS
 
-   Lists the symbols matching a pattern.
+   Lists the symbols that match a pattern.
 
    Format
 
@@ -2773,51 +2825,54 @@
 
  pattern
 
-   A name, with * and % as wildcards, matched with each symbol's name,
-   or with its whole path name if the pattern has a backslash.
+   A name, with * and % as wildcards, matched against the name of each
+   symbol, or against its whole path name if the pattern contains a
+   backslash.
 
 4 Qualifiers
 /ADDRESS
 
       /[NO]ADDRESS
 
-   Shows each symbol's address.
+   Displays the address of each symbol.
 
 /ALL
 
       SHOW SYMBOLS/ALL [pattern]
 
-   govax's own: lists the machine's symbol table alone, every symbol.
+   A govax extension: lists only the symbol table of the machine, with
+   every symbol.
 
 /SYSTEM
 
       SHOW SYMBOLS/SYSTEM [pattern]
 
-   govax's own: lists the machine's symbol table's system symbols alone
-   (SHOW SYMBOLS/SYSTEM CONSOLE$*).
+   A govax extension: lists only the system symbols of the symbol table
+   of the machine (SHOW SYMBOLS/SYSTEM CONSOLE$*).
 
 /TYPE
 
       /[NO]TYPE
 
-   Shows each symbol's data type.
+   Displays the data type of each symbol.
 
 4 Description
 
-   The program's symbols are listed routines first, then data and
-   labels, then program sections, each by name.  A pattern that matches
-   none of the program's is tried in the machine's symbol table (the
-   symbols ASM defines, and the system's, such as PTE$K_UR), and then is
-   %DEBUG-E-NOSYMBOL.  The console's SHOW SYMBOL shows DCL symbols, which
-   are another table.
+   The symbols of the program are listed with routines first, then data
+   and labels, then program sections, each by name.  A pattern that
+   matches none of the symbols of the program is tried in the symbol
+   table of the machine (the symbols that ASM defines, and the system
+   symbols, such as PTE$K_UR); if it matches none there, it causes
+   %DEBUG-E-NOSYMBOL.  The SHOW SYMBOL command of the console displays
+   DCL symbols, which are in another table.
 
 3 TB
 
-   Shows the translation buffer: its hit and miss counts, and each entry
-   in use (govax's own).  Flushes counts the times the whole buffer was
-   emptied (MTPR to TBIA), and PFlushes the times only its process
-   entries were, as LDPCTX does.  TRANSLATION_BUFFER is the same
-   keyword.
+   Displays the translation buffer: its hit and miss counts, and each
+   entry in use (a govax extension).  Flushes counts the times that the
+   whole buffer was emptied (MTPR to TBIA), and PFlushes the times that
+   only its process entries were emptied, as LDPCTX does.
+   TRANSLATION_BUFFER is the same keyword.
 
    Format
 
@@ -2833,9 +2888,9 @@
 
 3 TYPE
 
-   Names SET TYPE's type for locations no program symbol types, or with
-   /OVERRIDE the type SET TYPE/OVERRIDE gives every location ("none"
-   without one).
+   Names the type that SET TYPE sets for locations that no symbol of the
+   program types, or, with /OVERRIDE, the type that SET TYPE/OVERRIDE
+   gives every location ("none" if there is none).
 
    Format
 
@@ -2848,7 +2903,8 @@
 
 3 USP
 
-   Shows the longwords on the user mode stack (govax's own).  See SP.
+   Displays the longwords on the user mode stack (a govax extension).
+   See SP.
 
    Format
 
@@ -2864,7 +2920,7 @@
 
 2 STEP
 
-   Runs the program a step, or several, and stops again.  A step is a
+   Runs the program one step, or several, and stops again.  A step is a
    source line or an instruction.
 
    Format
@@ -2875,8 +2931,8 @@
 
  count
 
-   How many steps to take (one if none is given); only where the last
-   one ends is reported.
+   The number of steps to take (one if you omit it).  Only the location
+   where the last step ends is reported.
 
 3 Qualifiers
 /BRANCH
@@ -2903,7 +2959,7 @@
 
    A step goes to the first instruction of the next source line (the
    default).  Where the program has no line numbers, a step is an
-   instruction either way.
+   instruction in either case.
 
 /OVER
 
@@ -2912,10 +2968,10 @@
 
 /RETURN
 
-   Runs until the RET that ends the routine's call frame is about to
-   run.  The wait belongs to that frame: a deeper call's RET doesn't end
-   it, and it lasts across breakpoints and other STEPs until the RET is
-   reached.
+   Runs until the RET that ends the call frame of the routine is about to
+   run.  The wait belongs to that frame: the RET of a deeper call does
+   not end it, and it lasts across breakpoints and other STEPs until the
+   RET is reached.
 
 /SILENT
 
@@ -2928,20 +2984,21 @@
 
       /[NO]SOURCE
 
-   Whether the source line is shown with the report.
+   Specifies whether the source line is displayed with the report.
 
 3 Description
 
-   A qualifier left out is what SET STEP chose.  Of /INTO, /OVER, and
-   /RETURN the last one typed wins.  S and ST are the same command.
+   A qualifier that you omit takes the setting that SET STEP selected.
+   Of /INTO, /OVER, and /RETURN, the last one typed takes effect.  S and
+   ST are the same command.
 
-   A program may trace itself (PSL<T> set, its condition handler taking
-   SS$_TBIT after each instruction).  As the VMS debugger does, a
-   breakpoint takes the trace due where it stops, and going on from a
-   breakpoint or a step, by STEP or GO, clears T after the first
-   instruction, so the program's tracing ends there.  A breakpoint in
-   the program's trace handler, or SET BREAK/EXCEPTION, leaves the
-   tracing as it is.
+   A program can trace itself (with PSL<T> set, and its condition handler
+   receiving SS$_TBIT after each instruction).  As the VMS debugger does,
+   a breakpoint takes the trace that is due where it stops.  Continuing
+   from a breakpoint or a step, by STEP or GO, clears T after the first
+   instruction, so the tracing of the program ends there.  A breakpoint
+   in the trace handler of the program, or SET BREAK/EXCEPTION, leaves
+   the tracing unchanged.
 
 3 Examples
 
@@ -2955,27 +3012,28 @@
 
 2 SYMBOLIZE
 
-   Shows each name the debugger has for an address.
+   Displays each name that the debugger has for an address.
 
    Format
 
      SYMBOLIZE address
 
-   The program's routines, labels, and lines come first, then the names
-   in the machine's symbol table.  An address with no name is shown as
-   itself.
+   The routines, labels, and lines of the program come first, followed by
+   the names in the symbol table of the machine.  An address with no name
+   is displayed as itself.
 
      DBG> SYMBOLIZE 5A0
 
 2 TYPE
 
-   Shows lines of a module's source file.
+   Displays lines of the source file of a module.
 
    Format
 
      TYPE [module\]line[:line][,...]
 
-   Without a module's name the lines are the module's the program is
-   in.  The numbers are read in the input radix.  A FORTRAN program
-   compiled /DEBUG shows its FORTRAN lines by their numbers: the
-   FORTRAN file's, or, if it can't be found, the MACRO file's comments.
+   Without a module name, the lines are those of the module that the
+   program is in.  The numbers are read in the input radix.  A FORTRAN
+   program compiled with /DEBUG displays its FORTRAN lines by their
+   numbers, from the FORTRAN file or, if it cannot be found, from the
+   comments of the MACRO file.

@@ -11,23 +11,26 @@
 
  symbol-name
 
-   The symbol.  ":=" makes it local to the command level, and ":=="
-   global.  See Symbol_Assign.
+   The symbol.  ":=" defines a symbol that is local to the command
+   level, and ":==" defines a global symbol.  See Symbol_Assign.
 
  [offset,size]
 
-   Overlays size characters of the symbol's string, from offset (0 the
-   first), with the string, padded with blanks or cut to size.  An
-   offset past the string's end puts blanks between.  The offset is at
-   most 768, and offset and size together at most 769 (otherwise
-   %DCL-W-INVRANGE).  No blank may come between the name and "[".
+   Replaces size characters of the string value of the symbol, starting
+   at offset (0 is the first character), with the string.  The string is
+   padded with blanks or truncated to size.  An offset past the end of
+   the value inserts blanks between the end and the new text.  The
+   offset can be at most 768, and the offset and size together at most
+   769; otherwise, DCL reports %DCL-W-INVRANGE.  No blank can come
+   between the name and "[".
 
  string
 
-   The rest of the line.  Outside quotes, letters are made uppercase,
-   runs of blanks become one, and a "!" begins a comment; quotes keep
-   text as written, and are removed ("" inside them is a quote).
-   Symbols between apostrophes are substituted first.
+   The rest of the line.  Outside quotes, letters are converted to
+   uppercase, runs of blanks are compressed to one blank, and a "!"
+   begins a comment.  Text in quotes is kept as written, and the quotes
+   are removed ("" inside quotes is a quote).  Symbols between
+   apostrophes are substituted first.
 
 2 Examples
 

@@ -1,8 +1,8 @@
 1 DUMP
 
-   Shows a file on a mounted volume in hexadecimal and as text, as
-   VMS's DUMP does: a block at a time, or with /RECORD a record at a
-   time.
+   Displays a file on a mounted volume in hexadecimal and as text, as
+   the VMS DUMP command does.  DUMP displays one block at a time, or,
+   with /RECORD, one record at a time.
 
    Format
 
@@ -12,40 +12,43 @@
 
  filespec
 
-   One file on a mounted volume, with no wildcards.  Without a version,
-   the newest.
+   One file on a mounted volume, with no wildcards.  If you omit the
+   version, DUMP uses the newest version.
 
 2 Description
 
-   Each line shows 32 bytes: eight longwords in hexadecimal, the highest
-   first, so that each reads as a number; then the bytes as text, lowest
-   first, with "." for a byte that can't be shown; then the offset of the
-   line's first byte.
+   Each line displays 32 bytes.  First come eight longwords in
+   hexadecimal, the highest first, so that each one reads as a number.
+   Next come the bytes as text, the lowest first, with "." for a byte
+   that can't be displayed.  Last comes the offset of the first byte of
+   the line.
 
-   By blocks (the default), DUMP shows each virtual block up to the
-   file's end-of-file block.  By records, it shows each record with its
-   record's file address (RFA), and a VFC record without its fixed
-   control.
+   By blocks (the default), DUMP displays each virtual block up to the
+   end-of-file block.  By records, it displays each record with its
+   record's file address (RFA), and displays a VFC record without its
+   fixed control area.
 
 2 Qualifiers
 /BLOCKS
 
       /BLOCKS[=(option[,...])]
 
-   Shows the file's blocks, numbered from 1.  The options say which:
+   Displays the blocks of the file, numbered from 1.  The options
+   specify which blocks:
 
      START:n    The first block to show (1).
      END:n      The last block to show.
      COUNT:n    How many blocks to show.
 
-   START=n, END=n, and COUNT=n are taken too.  This is the default.
+   START=n, END=n, and COUNT=n are also accepted.  /BLOCKS is the
+   default.
 
 /RECORD
 
       /RECORD[=(option[,...])]
 
-   Shows the file's records, numbered from 1.  The options are /BLOCKS'
-   options, counting records.
+   Displays the records of the file, numbered from 1.  The options are
+   the same as the options of /BLOCKS, but they count records.
 
 2 Examples
 

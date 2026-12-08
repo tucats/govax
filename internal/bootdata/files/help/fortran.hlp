@@ -1,9 +1,9 @@
 1 FORTRAN
 
    Compiles VAX FORTRAN source files into object modules, which LINK
-   links into an image RUN runs.  The compiler writes VAX MACRO-32,
-   which the command assembles with govax's MACRO as it goes; /MACRO
-   keeps it as a file (.MAR).
+   links into an image that RUN runs.  The compiler writes VAX MACRO-32,
+   which the command assembles with the govax MACRO assembler as it goes.
+   /MACRO keeps the MACRO-32 code as a file (.MAR).
 
    Format
 
@@ -13,141 +13,156 @@
 
  filespec[{,|+}...]
 
-   The source file, or several separated by commas, each compiled to its
-   own object.  Files joined by + are one compilation, to one object
-   named for the first, and a file followed by /LIBRARY is a text
-   library (.TLB by default) for that compilation's INCLUDE statements.
-   Without a file type a source is .FOR, or .F90 if there is no .FOR
-   file.  A .F90 file is in free source form (Fortran 90's), any other
-   in fixed form (VAX FORTRAN's), unless /SOURCE_FORM says otherwise.
-   Free form is read (statements anywhere on a line, ! comments, ;
-   between statements, & to continue); see Fortran_90 for Fortran 90's
-   language.  Files are found by MACRO's rules (see MACRO Parameter);
-   quote a host path to keep its case.
+   The source file, or several source files separated by commas, each
+   compiled to its own object module.  Files joined by + form one
+   compilation, with one object module named for the first file.  A file
+   followed by /LIBRARY is a text library (.TLB by default) for the
+   INCLUDE statements of that compilation.
+
+   Without a file type, a source file is .FOR, or .F90 if there is no
+   .FOR file.  A .F90 file is in free source form (the Fortran 90 form),
+   and any other file in fixed form (the VAX FORTRAN form), unless
+   /SOURCE_FORM specifies otherwise.  In free form, statements can appear
+   anywhere on a line, ! begins a comment, ; separates statements, and &
+   continues a line.  See Fortran_90 for the Fortran 90 language.  Files
+   are found by the rules of MACRO (see MACRO Parameter).  Enclose a host
+   path in quotes to keep its case.
 
 2 Description
 
-   A program compiles, links, and runs in three commands:
+   You compile, link, and run a program with three commands:
 
      $ FORTRAN SQUARES         ! SQUARES.FOR -> SQUARES.OBJ
      $ LINK SQUARES            ! SQUARES.OBJ -> SQUARES.EXE
      $ RUN SQUARES
 
-   FORTRAN/MACRO writes SQUARES.MAR too, which is meant to be read:
-   it holds the FORTRAN source as comments, each line with its number,
-   so the code and the FORTRAN it came from are side by side.  A comment
-   names each INCLUDE file, whose lines appear only with INCLUDE's
-   /LIST, with their include depth before their numbers.
+   FORTRAN/MACRO also writes SQUARES.MAR, which is meant to be read.  It
+   contains the FORTRAN source as comments, each line with its number, so
+   that the code and the FORTRAN that it came from are side by side.  A
+   comment names each INCLUDE file.  The lines of an INCLUDE file appear
+   only with the /LIST qualifier of INCLUDE, with their include depth
+   before their numbers.
 
-   The compiler reports each problem it finds with the line it is on:
+   The compiler reports each problem that it finds, with the line on
+   which it occurs:
 
      %FORT-E-NOTIMPL, the DICTIONARY statement is not implemented yet
        at line 7 of DUA1:[WORK]PROG.FOR;1
              DICTIONARY 'PARTS'
        ------^
 
-   After an error (E) or a fatal error (F) no object or MACRO file is
+   After an error (E) or a fatal error (F), no object or MACRO file is
    written, so a failed compilation never replaces a good one, and the
-   command ends with DCL-E-FORERRORS.  After warnings (W) they are
-   written and
-   $STATUS is a warning.  With several sources, each failure is shown as
-   it happens and the others are still compiled.  The compiler checks
-   the program units of one file against each other: a function's type
-   where it is used, and the number of arguments of each call.
+   command ends with DCL-E-FORERRORS.  After warnings (W), the files are
+   written and $STATUS is a warning.  With several source files, each
+   failure is displayed as it occurs, and the other files are still
+   compiled.  The compiler checks the program units of one file against
+   each other: the type of a function where it is used, and the number of
+   arguments of each call.
 
    From the host shell, "govax fortran filespec..." runs this command,
-   with --object, --object-file file, --no-object, --macro file,
-   --no-macro, --extend-source, --d-lines,
-   --continuations n, --no-i4, --g-floating, --align value, --no-align,
-   --optimize, --no-optimize, --list, --list-file file, --show keywords,
+   with the options --object, --object-file file, --no-object, --macro
+   file, --no-macro, --extend-source, --d-lines, --continuations n,
+   --no-i4, --g-floating, --align value, --no-align, --optimize,
+   --no-optimize, --list, --list-file file, --show keywords,
    --cross-reference, --check keywords, --warnings keywords, --standard
-   keywords, --debug keywords, --no-f77,
-   --recursive, --f90, --no-f90, and --source-form form.
+   keywords, --debug keywords, --no-f77, --recursive, --f90, --no-f90,
+   and --source-form form.
 
 2 Language
 
-   The compiler takes VAX FORTRAN V5.0, FORTRAN-77 with DEC's
-   extensions: main programs, subroutines, functions of every type,
-   ENTRY, and BLOCK DATA; declarations of every type, IMPLICIT,
-   PARAMETER, arrays, COMMON, EQUIVALENCE, DATA, SAVE, EXTERNAL, and
-   INTRINSIC; DEC's STRUCTURE, RECORD, UNION, and MAP, octal,
-   hexadecimal, Hollerith, and RADIX-50 constants, VOLATILE, AUTOMATIC,
-   and STATIC, and the CDEC$ directives (IDENT, PSECT, TITLE, SUBTITLE,
-   OPTIONS, and END OPTIONS); assignment and expressions in every type
-   and length (BYTE, LOGICAL, INTEGER, REAL in F, D or G, and H, COMPLEX,
-   and CHARACTER, with substrings and concatenation), and every
-   intrinsic function, in line or by MTHRTL; every IF, DO, and GO TO,
-   CALL, RETURN, STOP, and PAUSE; READ, WRITE, and the other I/O
-   statements, and OPEN and the other file statements, on sequential,
-   relative, and indexed files, the keyed READ with every key specifier
-   among them.  DICTIONARY draws %FORT-E-NOTIMPL.
+   The compiler accepts VAX FORTRAN V5.0, which is FORTRAN-77 with the
+   DEC extensions:
 
-   From a later DEC FORTRAN, OPEN's CONVERT= gives an unformatted unit
-   another machine's numbers in its file: 'LITTLE_ENDIAN' or
-   'BIG_ENDIAN' (IEEE's formats), 'CRAY', 'IBM', 'VAXD', 'VAXG', 'FDX',
-   or 'FGX', or 'NATIVE', the VAX's own.  Each item is converted on its
-   way in or out, as VMS's FORTRAN library converts it, its floating
-   values by LIBRTL's CVT$CONVERT_FLOAT; a value the other form can't
-   hold ends the statement with %FOR-F-FLOCONFAI.  The logical name
-   FOR$CONVERTnnn (nnn the unit in three digits) wins over CONVERT=
-   when the unit is opened:
+     o Main programs, subroutines, functions of every type, ENTRY, and
+       BLOCK DATA.
+     o Declarations of every type, IMPLICIT, PARAMETER, arrays, COMMON,
+       EQUIVALENCE, DATA, SAVE, EXTERNAL, and INTRINSIC.
+     o The DEC STRUCTURE, RECORD, UNION, and MAP; octal, hexadecimal,
+       Hollerith, and RADIX-50 constants; VOLATILE, AUTOMATIC, and
+       STATIC; and the CDEC$ directives (IDENT, PSECT, TITLE, SUBTITLE,
+       OPTIONS, and END OPTIONS).
+     o Assignment and expressions in every type and length (BYTE,
+       LOGICAL, INTEGER, REAL in F, D or G, and H, COMPLEX, and
+       CHARACTER, with substrings and concatenation), and every
+       intrinsic function, in line or by MTHRTL.
+     o Every IF, DO, and GO TO, and CALL, RETURN, STOP, and PAUSE.
+     o READ, WRITE, and the other I/O statements, and OPEN and the
+       other file statements, on sequential, relative, and indexed
+       files, including the keyed READ with every key specifier.
+
+   DICTIONARY causes %FORT-E-NOTIMPL.
+
+   The CONVERT= specifier of OPEN, from a later DEC FORTRAN, stores the
+   numbers of another machine in the file of an unformatted unit:
+   'LITTLE_ENDIAN' or 'BIG_ENDIAN' (the IEEE formats), 'CRAY', 'IBM',
+   'VAXD', 'VAXG', 'FDX', or 'FGX', or 'NATIVE', the VAX formats.  Each
+   item is converted as it is read or written, as the VMS FORTRAN library
+   converts it, with floating values converted by CVT$CONVERT_FLOAT of
+   LIBRTL.  A value that the other form cannot hold ends the statement
+   with %FOR-F-FLOCONFAI.  When the unit is opened, the logical name
+   FOR$CONVERTnnn (nnn is the unit number in three digits) takes
+   precedence over CONVERT=:
 
      $ DEFINE FOR$CONVERT010 BIG_ENDIAN
 
-   INQUIRE's CONVERT= answers the unit's conversion.
+   The CONVERT= specifier of INQUIRE returns the conversion of the unit.
 
-   From a later DEC FORTRAN, a FUNCTION or SUBROUTINE may be RECURSIVE
-   (RECURSIVE INTEGER FUNCTION FACT(N) RESULT(F)), as may every one in a
-   file under /RECURSIVE or after OPTIONS /RECURSIVE.  Such a routine may
-   call itself, and each activation has its own variables, but for those
-   SAVE'd, given initial values, in COMMON, or STATIC, and its own
-   temporaries, so an AST or a handler may also enter it while it runs.
-   In the routine, its name with an argument list is a call.  Without
-   RESULT the name alone is the function's value; RESULT(name) names
-   another variable for it instead.  AUTOMATIC alone doesn't make a
-   routine safe to enter twice: its temporaries stay static.
+   From a later DEC FORTRAN, a FUNCTION or SUBROUTINE can be RECURSIVE
+   (RECURSIVE INTEGER FUNCTION FACT(N) RESULT(F)), as can every routine
+   in a file compiled with /RECURSIVE or after OPTIONS /RECURSIVE.  Such
+   a routine can call itself.  Each activation has its own variables
+   (except those that are SAVE'd, given initial values, in COMMON, or
+   STATIC) and its own temporaries, so an AST or a handler can also enter
+   it while it runs.  In the routine, its name with an argument list is a
+   call.  Without RESULT, the name alone is the value of the function;
+   RESULT(name) names another variable for the value instead.  AUTOMATIC
+   alone does not make a routine safe to enter twice, because its
+   temporaries stay static.
 
-   A program can use VMS directly: a system service or RTL routine is a
-   routine like any other, called as a function for its status, with
-   arguments left out (STATUS = SYS$GETJPIW(,,,LIST,IOSB,,)), %VAL,
-   %REF, %DESCR, and %LOC.  A FORTRAN function can be a condition
-   handler (LIB$ESTABLISH), and a subroutine an AST routine or exit
-   handler.  The system subroutines are there: DATE, TIME, IDATE, EXIT,
-   SECNDS, RAN, MVBITS, and ERRSNS.
+   A program can use VMS directly.  A system service or RTL routine is a
+   routine like any other.  You can call it as a function for its status,
+   with omitted arguments (STATUS = SYS$GETJPIW(,,,LIST,IOSB,,)), %VAL,
+   %REF, %DESCR, and %LOC.  A FORTRAN function can be a condition handler
+   (LIB$ESTABLISH), and a subroutine can be an AST routine or exit
+   handler.  The system subroutines DATE, TIME, IDATE, EXIT, SECNDS, RAN,
+   MVBITS, and ERRSNS are supported.
 
 2 Fortran_90
 
    The FORTRAN compiler compiles Fortran 90 (ISO/IEC 1539:1991) as well
-   as VAX FORTRAN, in one language: a program may use both, and Fortran
-   90's statements need no qualifier.  Where the two read the same text
-   differently (a "..." constant, TYPE name, and Fortran 90's new
-   intrinsic names), /F90 chooses Fortran 90's reading.  /F90 is the
-   default for a free-form source (a .F90 file) and /NOF90 for a
-   fixed-form one, so an old .FOR file compiles as it always has; an
-   OPTIONS /F90 statement sets it for one unit.
+   as VAX FORTRAN, as one language.  A program can use both, and the
+   Fortran 90 statements require no qualifier.  Where the two read the
+   same text differently (a "..." constant, TYPE name, and the new
+   intrinsic names of Fortran 90), /F90 selects the Fortran 90 reading.
+   /F90 is the default for a free-form source (a .F90 file), and /NOF90
+   for a fixed-form one, so an old .FOR file compiles as it always has.
+   An OPTIONS /F90 statement sets it for one unit.
 
-   Each subtopic describes one part of the language.  The few forms the
-   compiler does not compile draw %FORT-E-NOTIMPL, and each subtopic
+   Each subtopic describes one part of the language.  The few forms that
+   the compiler does not compile cause %FORT-E-NOTIMPL, and each subtopic
    names its own.
 
-   Fortran 95 (ISO/IEC 1539-1:1997), a small revision, is compiled too,
-   under the same /F90: the FORALL statement and construct, WHERE inside
-   WHERE, ELSEWHERE (mask), zero-sized arrays, and MAXLOC's and MINLOC's
-   DIM= (see Arrays); PURE and ELEMENTAL procedures and END INTERFACE's
-   generic name (see Procedures); default values for components (see
-   Derived_Types); NULL() (see Pointers); CEILING's and FLOOR's KIND=
-   and CALL CPU_TIME (see Intrinsics); the zero widths I0 and F0.d and
-   comments in namelist input (see IO).  FORALL, PURE, ELEMENTAL, the
-   new WHERE forms, default values, the new keywords, and NULL() work
-   under /NOF90 too; zero-sized arrays, zero widths, and namelist
-   comments need /F90, since VAX FORTRAN gave those texts other
-   meanings.  /STANDARD=F90 judges by Fortran 90 with Fortran 95's
-   additions, and reports Fortran 95's obsolescent and deleted features.
+   Fortran 95 (ISO/IEC 1539-1:1997), a small revision, is also compiled,
+   under the same /F90.  It adds the FORALL statement and construct,
+   WHERE inside WHERE, ELSEWHERE (mask), zero-sized arrays, and the DIM=
+   of MAXLOC and MINLOC (see Arrays); PURE and ELEMENTAL procedures and
+   the generic name of END INTERFACE (see Procedures); default values for
+   components (see Derived_Types); NULL() (see Pointers); the KIND= of
+   CEILING and FLOOR, and CALL CPU_TIME (see Intrinsics); and the zero
+   widths I0 and F0.d and comments in namelist input (see IO).
+
+   FORALL, PURE, ELEMENTAL, the new WHERE forms, default values, the new
+   keywords, and NULL() also work under /NOF90.  Zero-sized arrays, zero
+   widths, and namelist comments require /F90, because VAX FORTRAN gave
+   those texts other meanings.  /STANDARD=F90 checks against Fortran 90
+   with the Fortran 95 additions, and reports the obsolescent and deleted
+   features of Fortran 95.
 
 3 Source_Form
 
-   A .F90 file, or any file under /SOURCE_FORM=FREE, is in free source
-   form, where no column has a meaning of its own:
+   A .F90 file, or any file compiled with /SOURCE_FORM=FREE, is in free
+   source form, in which no column has a meaning of its own:
 
      program squares                ! ! starts a comment anywhere
        implicit none
@@ -158,127 +173,132 @@
                                          &it's ", i  ! & continues
      end program squares
 
-   A blank may not stand inside a name or a keyword in free form, and
-   must stand between two names (GOTO and GO TO are both allowed, as are
-   the standard's other compounds).  A statement may have 39
-   continuation lines, and a line 132 characters.  Both forms may make
-   up one program, and an INCLUDE file is read in the form of its own
-   type.
+   In free form, a blank cannot appear inside a name or a keyword, and
+   must appear between two names (GOTO and GO TO are both allowed, as are
+   the other compounds of the standard).  A statement can have 39
+   continuation lines, and a line can have 132 characters.  One program
+   can consist of files in both forms, and an INCLUDE file is read in the
+   form of its own file type.
 
-   In either form: the relational operators are also written ==, /=, <,
-   <=, >, and >=; under /F90 a character constant may stand between
-   quotation marks, in expressions and FORMAT statements; B'101',
-   O'17', and Z'1F' are binary, octal, and hexadecimal constants; and
-   END PROGRAM, END SUBROUTINE, and END FUNCTION may give the unit's
-   name, which must be its own.
+   In either form, the relational operators can also be written ==, /=,
+   <, <=, >, and >=.  Under /F90, a character constant can appear between
+   quotation marks, in expressions and FORMAT statements.  B'101', O'17',
+   and Z'1F' are binary, octal, and hexadecimal constants.  END PROGRAM,
+   END SUBROUTINE, and END FUNCTION can specify the name of the unit,
+   which must be its own name.
 
 3 Declarations
 
-   A type declaration may take Fortran 90's :: form, with attributes,
-   and values given with =:
+   A type declaration can use the Fortran 90 :: form, with attributes,
+   and with values given with =:
 
      integer, parameter :: n = 10
      real, dimension(n), save :: x = 0.0
 
    The attributes are PARAMETER, DIMENSION, SAVE, EXTERNAL, INTRINSIC,
    VOLATILE, AUTOMATIC, STATIC, INTENT, OPTIONAL, TARGET, POINTER, and
-   ALLOCATABLE; each also has a statement of its own, with or without
-   ::.  A value given with = fills a whole array and makes the name
-   SAVE.  TARGET tells the optimizer what a pointer may change (see
+   ALLOCATABLE.  Each one also has a statement of its own, with or
+   without ::.  A value given with = fills a whole array and makes the
+   name SAVE.  TARGET tells the optimizer what a pointer can change (see
    Pointers).
 
-   A type may have a kind in parentheses, its size in bytes:
-   INTEGER(2) is INTEGER*2, REAL(KIND=8) is REAL*8, COMPLEX(8) (the
-   parts' kind) is COMPLEX*16, and CHARACTER(LEN=10, KIND=1) is
-   CHARACTER*10.  IMPLICIT takes kinds too: IMPLICIT REAL(8) (A-H,
-   O-Z).  A constant may have a kind, digits or a constant's name: 7_2,
-   1.5_DP (read at REAL*8's precision), .TRUE._1, 1_'TEXT'.
+   A type can have a kind in parentheses, which is its size in bytes.
+   INTEGER(2) is INTEGER*2, REAL(KIND=8) is REAL*8, COMPLEX(8) (the kind
+   of the parts) is COMPLEX*16, and CHARACTER(LEN=10, KIND=1) is
+   CHARACTER*10.  IMPLICIT also accepts kinds: IMPLICIT REAL(8) (A-H,
+   O-Z).  A constant can have a kind, as digits or the name of a
+   constant: 7_2, 1.5_DP (read at the precision of REAL*8), .TRUE._1,
+   1_'TEXT'.
 
    Two types are new.  INTEGER(1), also written INTEGER*1, is a signed
-   byte, its operations done in bytes; BYTE is still LOGICAL*1.
-   COMPLEX(16), also written COMPLEX*32, has two REAL(16) parts:
-   (1.0_16, 0.0) is a constant.  Its arithmetic, comparisons,
-   conversions, powers, and I/O are compiled, and INT, REAL, DBLE,
-   QEXT, CMPLX, DCMPLX, AIMAG, CONJG, ABS, SQRT, EXP, LOG, SIN, COS,
-   MERGE, SUM, PRODUCT, DOT_PRODUCT, and MATMUL take one.
+   byte, and its operations are performed in bytes; BYTE is still
+   LOGICAL*1.  COMPLEX(16), also written COMPLEX*32, has two REAL(16)
+   parts: (1.0_16, 0.0) is a constant.  Its arithmetic, comparisons,
+   conversions, powers, and I/O are compiled, and INT, REAL, DBLE, QEXT,
+   CMPLX, DCMPLX, AIMAG, CONJG, ABS, SQRT, EXP, LOG, SIN, COS, MERGE,
+   SUM, PRODUCT, DOT_PRODUCT, and MATMUL accept it.
 
 3 Intrinsics
 
    Every intrinsic procedure of Fortran 90 is compiled, each in the
-   cheapest of four ways: computed when compiling, in line, by FTNRTL,
-   or by MTHRTL.  Every intrinsic function takes keyword arguments by
-   the standard's names: SELECTED_REAL_KIND(R=40), INT(X, KIND=2),
-   IAND(I=5, J=3).  INT, NINT, REAL, CMPLX, AINT, ANINT, CHAR, and
-   LOGICAL take KIND= for their result.  The array functions are
-   described under Arrays.
+   cheapest of four ways: computed during compilation, in line, by
+   FTNRTL, or by MTHRTL.  Every intrinsic function accepts keyword
+   arguments with the names of the standard: SELECTED_REAL_KIND(R=40),
+   INT(X, KIND=2), IAND(I=5, J=3).  INT, NINT, REAL, CMPLX, AINT, ANINT,
+   CHAR, and LOGICAL accept KIND= for their result.  The array functions
+   are described under Arrays.
 
-   Under /NOF90 Fortran 90's new names are a program's own unless it
-   names them INTRINSIC.
+   Under /NOF90, the new names of Fortran 90 belong to the program,
+   unless it declares them INTRINSIC.
 
 4 Kinds_and_Inquiries
 
    The kind functions KIND, SELECTED_INT_KIND, and SELECTED_REAL_KIND,
    and the numeric inquiries HUGE, TINY, EPSILON, DIGITS, PRECISION,
-   RANGE, RADIX, MINEXPONENT, MAXEXPONENT, and BIT_SIZE, are answered
-   when compiling, from the VAX formats' models, so they may name kinds
-   and give PARAMETERs their values.  SELECTED_INT_KIND and
-   SELECTED_REAL_KIND of values that aren't constant are computed when
-   the program runs.  Without /G_FLOATING, SELECTED_REAL_KIND(15, 307)
-   is 16 (H_floating), since D_floating's range is F_floating's.
+   RANGE, RADIX, MINEXPONENT, MAXEXPONENT, and BIT_SIZE, are evaluated
+   during compilation, from the models of the VAX formats, so they can
+   name kinds and give PARAMETERs their values.  SELECTED_INT_KIND and
+   SELECTED_REAL_KIND of values that are not constant are computed when
+   the program runs.  Without /G_FLOATING, SELECTED_REAL_KIND(15, 307) is
+   16 (H_floating), because the range of D_floating is that of
+   F_floating.
 
 4 Character
 
    LEN_TRIM, TRIM, ADJUSTL, ADJUSTR, REPEAT, SCAN, and VERIFY are
-   compiled, and INDEX, SCAN, and VERIFY take BACK= to search from the
-   end.  Of constants they are computed when compiling, so they may
-   give a PARAMETER its value.  TRIM's value is its argument's own text,
-   of a length known when the program runs.
+   compiled, and INDEX, SCAN, and VERIFY accept BACK= to search from the
+   end.  With constant arguments, they are computed during compilation,
+   so they can give a PARAMETER its value.  The value of TRIM is the text
+   of its argument, with a length known when the program runs.
 
-   A CHARACTER length of zero (LEN=0) is a string with no characters,
-   and a substring S(I:J) with J below I is empty.  Under /F90 a
-   constant may have a substring: 'ABCDEF'(K:K).
+   A CHARACTER length of zero (LEN=0) specifies a string with no
+   characters, and a substring S(I:J) with J below I is empty.  Under
+   /F90, a constant can have a substring: 'ABCDEF'(K:K).
 
 4 Numeric
 
-   CEILING and FLOOR are compiled in line, and so is MODULO: MODULO(A,
-   P) is the remainder with P's sign, where MOD's has A's.  Fortran
-   95's KIND= gives CEILING and FLOOR the kind it names:
-   CEILING(X, KIND=2) is an INTEGER*2.
+   CEILING and FLOOR are compiled in line, and so is MODULO.  MODULO(A,
+   P) is the remainder with the sign of P, while MOD returns the
+   remainder with the sign of A.  The Fortran 95 KIND= gives CEILING and
+   FLOOR the kind that it names: CEILING(X, KIND=2) is an INTEGER*2.
 
-   The model's functions EXPONENT, FRACTION, SCALE, SET_EXPONENT,
-   SPACING, RRSPACING, and NEAREST are exact in each VAX format: TINY
-   is the least value (a VAX has no denormalized numbers), and a SCALE
-   past HUGE is a floating overflow.
+   The model functions EXPONENT, FRACTION, SCALE, SET_EXPONENT, SPACING,
+   RRSPACING, and NEAREST are exact in each VAX format.  TINY is the
+   least value (a VAX has no denormalized numbers), and a SCALE beyond
+   HUGE causes a floating overflow.
 
-   TRANSFER(SOURCE, MOLD [, SIZE]) is SOURCE's bytes taken as MOLD's
-   type: TRANSFER(1.0, 0) is 16512, F_floating's 1.0.  Past SOURCE's
-   bytes the value is zero.  The bytes are moved as bytes, so a
-   reserved operand passes through without a fault.
+   TRANSFER(SOURCE, MOLD [, SIZE]) returns the bytes of SOURCE
+   interpreted as the type of MOLD: TRANSFER(1.0, 0) is 16512, the
+   F_floating representation of 1.0.  Beyond the bytes of SOURCE, the
+   value is zero.  The bytes are moved as bytes, so a reserved operand
+   passes through without a fault.
 
 4 Subroutines
 
-   DATE_AND_TIME's zone is the logical name SYS$TIMEZONE_DIFFERENTIAL,
-   seconds east of UTC, which govax defines at startup from the host's
-   (see STARTUP TIME_ZONE).  SYSTEM_CLOCK counts hundredths of a second
-   (COUNT_RATE 100).  RANDOM_NUMBER draws with MTH$RANDOM, so a seed
-   gives the same numbers on every host; RANDOM_SEED's seed is one
-   integer (two for INTEGER*2), and CALL RANDOM_SEED() sets it back to
-   the first.  CALL CPU_TIME(T) (Fortran 95) gives T the process's CPU
-   time in seconds, in steps of 10 ms; only differences mean anything.
+   The zone of DATE_AND_TIME is the logical name
+   SYS$TIMEZONE_DIFFERENTIAL, in seconds east of UTC, which govax defines
+   at startup from the time zone of the host (see STARTUP TIME_ZONE).
+   SYSTEM_CLOCK counts hundredths of a second (COUNT_RATE 100).
+   RANDOM_NUMBER draws its numbers with MTH$RANDOM, so a seed produces
+   the same numbers on every host.  The seed of RANDOM_SEED is one
+   integer (two for INTEGER*2), and CALL RANDOM_SEED() resets it to the
+   first seed.  CALL CPU_TIME(T) (Fortran 95) sets T to the CPU time of
+   the process in seconds, in steps of 10 ms; only differences are
+   meaningful.
 
-   MVBITS takes any integer expression for FROM, and works on arrays an
-   element at a time.
+   MVBITS accepts any integer expression for FROM, and works on arrays
+   one element at a time.
 
 3 Control_Constructs
 
-   A DO loop, block IF, or SELECT CASE construct may be named (OUTER:
-   DO ... END DO OUTER, with the name allowed on ELSE IF, ELSE, and
-   CASE too); a named construct must be named at its end, and its name
-   may name nothing else in the unit.  DO alone has no loop control and
-   runs until something leaves it.  EXIT leaves a loop and CYCLE goes on
-   to its next pass, the innermost loop around them or the one they name
-   (EXIT OUTER leaves every loop inside OUTER too); IF (X < 0) EXIT is a
-   single branch.
+   A DO loop, block IF, or SELECT CASE construct can be named (OUTER: DO
+   ... END DO OUTER, with the name also allowed on ELSE IF, ELSE, and
+   CASE).  A named construct must be named at its end, and its name
+   cannot name anything else in the unit.  DO alone has no loop control,
+   and runs until something leaves it.  EXIT leaves a loop, and CYCLE
+   continues with its next pass, of the innermost loop around them or of
+   the loop that they name (EXIT OUTER also leaves every loop inside
+   OUTER).  IF (X < 0) EXIT is a single branch.
 
      select case (ch)
      case ('a', 'e', 'i', 'o', 'u')
@@ -289,54 +309,56 @@
         others = others + 1
      end select
 
-   SELECT CASE chooses a block by an INTEGER, CHARACTER, or LOGICAL
+   SELECT CASE selects a block by an INTEGER, CHARACTER, or LOGICAL
    value, computed once: CASE (1, 3:5, 10:), CASE (:-1), CASE ('A':'Z'),
-   CASE (.TRUE.), and CASE DEFAULT for every value no other case takes;
-   with no match and no DEFAULT nothing runs.  Ranges may not overlap
-   (CASEOVERLAP), and one that can never match draws the warning
-   CASENEVER.  A BYTE selector is LOGICAL*1, so declare it INTEGER(1) to
-   select it by number.  An INTEGER construct becomes a CASEL table, a
-   binary search, or a chain of comparisons in the order written,
-   whichever suits its values.  A GO TO may jump to END IF from any
-   block of its IF or from outside, under /NOF90 too.
+   CASE (.TRUE.), and CASE DEFAULT for every value that no other case
+   selects.  With no match and no DEFAULT, nothing runs.  Ranges cannot
+   overlap (CASEOVERLAP), and a range that can never match causes the
+   warning CASENEVER.  A BYTE selector is LOGICAL*1, so declare it
+   INTEGER(1) to select it by number.  An INTEGER construct becomes a
+   CASEL table, a binary search, or a chain of comparisons in the order
+   written, whichever suits its values.  A GO TO can jump to END IF from
+   any block of its IF or from outside, under /NOF90 too.
 
 3 Arrays
 
-   Arrays are values: a whole array or a section may stand in an
-   expression or assignment wherever a scalar may, each element done in
-   turn, and a scalar goes with any array.
+   Arrays are values.  A whole array or a section can appear in an
+   expression or assignment wherever a scalar can, and each element is
+   processed in turn.  A scalar can be combined with any array.
 
      curved = min(score * 1.1, 100.0)       ! every element
      score(2:n) = score(1:n-1)              ! shifts: as if computed first
      where (curved < 60.0) curved = 60.0    ! only where the mask holds
      total = sum(a(:, j), mask=a(:, j) > 0)
 
-   A section's subscripts may be triplets, low:high:stride with any part
-   left out (A(:, J), A(N:1:-1)), or vector subscripts, INTEGER arrays
-   of subscripts (A(IV)).  Two arrays in one operation must have one
-   shape (NOTCONFORM).  (/ 1, 2, (I, I = 3, N) /) is an array
-   constructor; a PARAMETER may be an array, of rank 2 by RESHAPE.
+   The subscripts of a section can be triplets, low:high:stride with any
+   part omitted (A(:, J), A(N:1:-1)), or vector subscripts, which are
+   INTEGER arrays of subscripts (A(IV)).  Two arrays in one operation
+   must have the same shape (NOTCONFORM).  (/ 1, 2, (I, I = 3, N) /) is
+   an array constructor.  A PARAMETER can be an array, of rank 2 by
+   RESHAPE.
 
-   The elemental functions (SQRT, MAX, MERGE, ...) take arrays; SUM,
-   PRODUCT, MAXVAL, MINVAL, ALL, ANY, and COUNT take MASK= and DIM=;
-   MAXLOC, MINLOC, DOT_PRODUCT, MATMUL, TRANSPOSE, SIZE, SHAPE, LBOUND,
-   UBOUND, SPREAD, CSHIFT, EOSHIFT, PACK, UNPACK, and RESHAPE take any
-   arrays.  MAXLOC and MINLOC take Fortran 95's DIM= too: MAXLOC(M,
-   DIM=1) is each column's place of its greatest.  WHERE is a statement,
-   or a construct with ELSEWHERE; in Fortran 95 a WHERE may be inside
-   another, ELSEWHERE may have a mask of its own (ELSEWHERE (A < 0.0)),
-   and a construct may be named.
+   The elemental functions (SQRT, MAX, MERGE, and so on) accept arrays.
+   SUM, PRODUCT, MAXVAL, MINVAL, ALL, ANY, and COUNT accept MASK= and
+   DIM=.  MAXLOC, MINLOC, DOT_PRODUCT, MATMUL, TRANSPOSE, SIZE, SHAPE,
+   LBOUND, UBOUND, SPREAD, CSHIFT, EOSHIFT, PACK, UNPACK, and RESHAPE
+   accept any arrays.  MAXLOC and MINLOC also accept the Fortran 95 DIM=:
+   MAXLOC(M, DIM=1) is the position of the greatest element of each
+   column.  WHERE is a statement, or a construct with ELSEWHERE.  In
+   Fortran 95, a WHERE can be inside another, ELSEWHERE can have a mask
+   of its own (ELSEWHERE (A < 0.0)), and a construct can be named.
 
-   FORALL (Fortran 95) assigns a target for each tuple of its own
-   indexes' values where its mask holds, every value computed before
-   anything is stored; a function it references must be PURE:
+   FORALL (Fortran 95) assigns a target for each tuple of the values of
+   its own indexes where its mask holds, and every value is computed
+   before anything is stored.  A function that it references must be
+   PURE:
 
      forall (i = 1:n, j = 1:n, a(i,j) /= 0.0) b(i,j) = 1.0 / a(i,j)
 
-   The FORALL construct does its statements (assignments, pointer
-   assignments, WHERE, and nested FORALL) one after another, each for
-   every tuple before the next; a nested FORALL's bounds and mask may
-   use the outer indexes, and the header is computed once:
+   The FORALL construct performs its statements (assignments, pointer
+   assignments, WHERE, and nested FORALL) one after another, each one for
+   every tuple before the next.  The bounds and mask of a nested FORALL
+   can use the outer indexes, and the header is computed once:
 
      forall (i = 1:n)
        forall (j = 1:i) l(i,j) = a(i,j)
@@ -344,155 +366,163 @@
      end forall
 
    A section in an I/O list is one item, passed by a class NCA
-   descriptor; an array expression is written an element at a time.  A
-   statement that needs a temporary array gets one of the size it
-   needs, on the stack up to 64 KB and from the heap past that, given
-   back at the statement's end.  A section may be passed to any
-   procedure (see Dynamic_Arrays).
+   descriptor; an array expression is written one element at a time.  A
+   statement that needs a temporary array receives one of the size that
+   it needs, on the stack up to 64 KB and from the heap beyond that, and
+   returns it at the end of the statement.  A section can be passed to
+   any procedure (see Dynamic_Arrays).
 
 3 Dynamic_Arrays
 
-   An ALLOCATABLE array, declared with a colon for each dimension, gets
-   its bounds and memory from ALLOCATE and gives them back by
-   DEALLOCATE; ALLOCATED says which it is now:
+   An ALLOCATABLE array, declared with a colon for each dimension,
+   receives its bounds and memory from ALLOCATE, and returns them with
+   DEALLOCATE.  ALLOCATED reports whether it is currently allocated:
 
      real, allocatable :: g(:, :)
      allocate (g(n, 0:m))
      if (allocated(g)) deallocate (g)
 
-   Allocating one already allocated is %FOR-F-ALREADYALLOC, deallocating
-   one that isn't %FOR-F-NOTALLOC, and too large %FOR-F-INSVIRMEM; with
-   STAT=ist the statement stores 0 or the FOR number (301, 302, 41) of
-   its first failure instead.  A subprogram's allocatable arrays not
-   SAVE'd are deallocated at each of its returns.
+   Allocating an array that is already allocated causes
+   %FOR-F-ALREADYALLOC, deallocating one that is not allocated causes
+   %FOR-F-NOTALLOC, and allocating one that is too large causes
+   %FOR-F-INSVIRMEM.  With STAT=ist, the statement instead stores 0 or
+   the FOR number (301, 302, 41) of its first failure.  The allocatable
+   arrays of a subprogram that are not SAVE'd are deallocated at each of
+   its returns.
 
-   A subprogram's own array may have bounds computed when it is entered,
-   from its dummy arguments, common, and SIZE, LBOUND, UBOUND, or LEN of
-   them: an automatic array, made on the stack and gone at the return.
+   An array of a subprogram can have bounds computed when the subprogram
+   is entered, from its dummy arguments, common, and SIZE, LBOUND,
+   UBOUND, or LEN of them.  This is an automatic array, created on the
+   stack and removed at the return.
 
      real :: w(0:size(a) + 1)
 
-   It can't be in COMMON, EQUIVALENCE, DATA, NAMELIST, SAVE, or STATIC
+   It cannot be in COMMON, EQUIVALENCE, DATA, NAMELIST, SAVE, or STATIC
    (%FORT-E-AUTOATTR).
 
-   A CHARACTER length may be computed the same way, when the subprogram
-   is entered: a dummy argument's is the first N characters of its
-   actual argument, and the subprogram's own names with one are made on
-   the stack.
+   A CHARACTER length can be computed in the same way, when the
+   subprogram is entered.  The length of a dummy argument selects the
+   first N characters of its actual argument, and the names of the
+   subprogram itself with a computed length are created on the stack.
 
      character(len=n) :: s
      character(len=len(c) + 1) :: t, w(n)
 
-   The same rules hold (%FORT-E-AUTOLENATTR), and a main program's
-   lengths must be constant (%FORT-E-LENNOTDUMMY).
+   The same rules apply (%FORT-E-AUTOLENATTR), and the lengths in a main
+   program must be constant (%FORT-E-LENNOTDUMMY).
 
    A dummy array declared with a colon for each dimension is
-   assumed-shape: it takes its shape from its actual argument, a whole
-   array or a section with any steps, and its lower bounds are its own,
-   1 or as declared:
+   assumed-shape.  It takes its shape from its actual argument, a whole
+   array or a section with any steps, and its lower bounds are its own, 1
+   or as declared:
 
      real :: a(:, :), b(0:)
      call halve(x(1:9:2, :))
 
-   It goes by a class NCA descriptor, so a reference needs an explicit
-   interface (an internal procedure's, an interface block's;
-   %FORT-E-EXPLICITREQ otherwise), and the actual must be an array of
-   its rank (%FORT-E-ARGRANK).  An array expression, a section with a
-   vector subscript, or (A) is computed into a temporary, which is
-   passed and not copied back.  Under /CHECK=BOUNDS the routine refuses
-   anything but a class NCA or class A descriptor of the dummy's rank
-   (%FOR-F-BADARRDESC).
+   It is passed by a class NCA descriptor, so a reference requires an
+   explicit interface (that of an internal procedure or an interface
+   block; otherwise, %FORT-E-EXPLICITREQ), and the actual argument must
+   be an array of its rank (%FORT-E-ARGRANK).  An array expression, a
+   section with a vector subscript, or (A) is computed into a temporary,
+   which is passed and not copied back.  Under /CHECK=BOUNDS, the routine
+   refuses anything except a class NCA or class A descriptor of the rank
+   of the dummy argument (%FOR-F-BADARRDESC).
 
-   A section or array expression passed to a dummy that isn't
-   assumed-shape (or to a routine with no interface) goes as the
-   address of elements one after another: a section that already is
-   one, A(:, J), where it is; any other through a temporary, copied back
-   after the call unless the dummy is INTENT(IN) or the actual an
-   expression or vector-subscripted.  An assumed-shape array is tested
-   when the program runs and copied only if it must be; it may also be a
-   run-time format, an internal file, or ENCODE's or DECODE's buffer.
+   A section or array expression passed to a dummy argument that is not
+   assumed-shape (or to a routine with no interface) is passed as the
+   address of consecutive elements.  A section whose elements are already
+   consecutive, such as A(:, J), is passed in place.  Any other section
+   is passed through a temporary, which is copied back after the call
+   unless the dummy argument is INTENT(IN), or the actual argument is an
+   expression or has a vector subscript.  An assumed-shape array is
+   tested when the program runs, and is copied only if necessary.  It can
+   also be a run-time format, an internal file, or the buffer of ENCODE
+   or DECODE.
 
-   A function's value may be an array, its name (or RESULT variable)
-   given dimensions:
+   The value of a function can be an array, with dimensions given to its
+   name (or RESULT variable):
 
      function cross(a, b)
        real :: a(3), b(3), cross(3)
 
-   A reference needs an explicit interface (%FORT-E-EXPLICITVALUE
-   otherwise); its value is an array expression of that shape, computed
-   once, before its statement's loops, into a temporary the call passes
-   as a hidden first argument.  A value's bounds may be specification
-   expressions (REAL F(N)); then the function makes the value on the
-   heap and describes it in a class NCA descriptor the caller passes,
-   and the caller gives it back at the statement's end.  A CHARACTER
-   value's length may be a specification expression too; a scalar one
-   is a dynamic string in a class D descriptor the caller passes.  ENTRY
-   may name such a function's entry points, each declared alike
+   A reference requires an explicit interface (otherwise,
+   %FORT-E-EXPLICITVALUE).  Its value is an array expression of that
+   shape, computed once, before the loops of its statement, into a
+   temporary that the call passes as a hidden first argument.  The bounds
+   of a value can be specification expressions (REAL F(N)).  The function
+   then creates the value on the heap and describes it in a class NCA
+   descriptor that the caller passes, and the caller releases it at the
+   end of the statement.  The length of a CHARACTER value can also be a
+   specification expression; a scalar value is a dynamic string in a
+   class D descriptor that the caller passes.  ENTRY can name the entry
+   points of such a function, each one declared in the same way
    (%FORT-E-ENTRYVALUE, %FORT-E-ENTRYMAKE).
 
-   Under /DEBUG the debugger's EXAMINE reads allocatable, automatic, and
-   assumed-shape arrays through their descriptors, a section by its
-   strides (%DEBUG-W-NOTALLOC for an array not allocated), and takes
-   sections itself: EXAMINE A(1:9:2).
+   Under /DEBUG, the EXAMINE command of the debugger reads allocatable,
+   automatic, and assumed-shape arrays through their descriptors, and a
+   section by its strides (%DEBUG-W-NOTALLOC for an array that is not
+   allocated).  It also accepts sections itself: EXAMINE A(1:9:2).
 
 3 Procedures
 
-   A main program or subprogram may end with CONTAINS and internal
-   procedures (END SUBROUTINE, END FUNCTION), which use their host's
-   names: a name the host uses anywhere, even only in a DO, is the
-   host's unless the internal procedure declares its own.  An interface
-   block (INTERFACE ... END INTERFACE) describes external and dummy
-   procedures by their FUNCTION or SUBROUTINE statements and
+   A main program or subprogram can end with CONTAINS and internal
+   procedures (END SUBROUTINE, END FUNCTION), which use the names of
+   their host.  A name that the host uses anywhere, even only in a DO,
+   belongs to the host unless the internal procedure declares its own.
+   An interface block (INTERFACE ... END INTERFACE) describes external
+   and dummy procedures by their FUNCTION or SUBROUTINE statements and
    declarations.
 
-   Through either explicit interface every reference is checked
-   (ARGCOUNT, ARGTYPE, ARGRANK, ARGLENGTH, NOTDEFINABLE), may give
-   arguments by keyword, and may leave out OPTIONAL dummies, which
-   PRESENT asks about.  A left-out argument is passed as 0, and a
-   shorter argument list from a MACRO or old FORTRAN caller is
-   understood.
+   Through either explicit interface, every reference is checked
+   (ARGCOUNT, ARGTYPE, ARGRANK, ARGLENGTH, NOTDEFINABLE), can pass
+   arguments by keyword, and can omit OPTIONAL dummy arguments, which
+   PRESENT tests.  An omitted argument is passed as 0, and a shorter
+   argument list from a MACRO or old FORTRAN caller is accepted.
 
      call solve(x, n, tol=1.0e-6)
      if (present(tol)) eps = tol
 
-   An INTENT(IN) dummy can't be given a value (INTENTIN), and an
-   INTENT(OUT) one used before anything sets it draws INTENTOUTREF.
+   An INTENT(IN) dummy argument cannot be given a value (INTENTIN), and
+   an INTENT(OUT) one used before anything sets it causes INTENTOUTREF.
 
-   INTERFACE name makes a generic name, each reference choosing the
-   specific its arguments fit exactly, by type, kind, and rank.
-   INTERFACE OPERATOR(.op.) and OPERATOR(+) give operators meanings for
-   operands Fortran gives none (or only VAX FORTRAN does), and
-   INTERFACE ASSIGNMENT(=) defines assignments Fortran doesn't.
+   INTERFACE name creates a generic name.  Each reference selects the
+   specific procedure that its arguments fit exactly, by type, kind, and
+   rank.  INTERFACE OPERATOR(.op.) and OPERATOR(+) give operators
+   meanings for operands to which Fortran gives none (or to which only
+   VAX FORTRAN gives one), and INTERFACE ASSIGNMENT(=) defines
+   assignments that Fortran does not define.
 
-   PURE (Fortran 95) marks a procedure with no side effects.  Its
-   dummies must say their INTENT (a function's IN), it may not save a
-   local or give one an initial value, change a common, module, or
-   host variable, do external I/O, STOP, or PAUSE, or reference a
-   procedure not declared PURE through an explicit interface (every
-   intrinsic function is PURE, and MVBITS).  A broken rule is NOTPURE
-   or PUREINTENT.  A PURE module procedure, or one with an interface
-   body, may give an automatic array's bound or a CHARACTER length:
+   PURE (Fortran 95) marks a procedure with no side effects.  Its dummy
+   arguments must specify their INTENT (IN, for a function).  It cannot
+   save a local variable or give one an initial value, change a common,
+   module, or host variable, perform external I/O, STOP, or PAUSE, or
+   reference a procedure that is not declared PURE through an explicit
+   interface (every intrinsic function is PURE, and so is MVBITS).  A
+   broken rule causes NOTPURE or PUREINTENT.  A PURE module procedure, or
+   one with an interface body, can supply the bound of an automatic array
+   or a CHARACTER length:
 
      character(len=width(n)) :: s
 
-   ELEMENTAL (Fortran 95) marks a PURE procedure written for scalars
-   that may be referenced with arrays: its dummies and value are
-   scalars, not pointers.  Through an explicit interface any argument
-   may be an array; the arrays must conform, and the reference is made
-   for each element, a function's an array of their shape, a CALL's in
-   array element order.  A generic or operator chooses an elemental
-   specific for arrays only when no other fits, and an elemental
-   ASSIGNMENT(=) subroutine assigns arrays, in a WHERE too:
+   ELEMENTAL (Fortran 95) marks a PURE procedure, written for scalars,
+   that can be referenced with arrays.  Its dummy arguments and value are
+   scalars, not pointers.  Through an explicit interface, any argument
+   can be an array.  The arrays must conform, and the reference is made
+   for each element.  The value of a function is an array of their shape,
+   and a CALL is made in array element order.  A generic name or operator
+   selects an elemental specific procedure for arrays only when no other
+   fits, and an elemental ASSIGNMENT(=) subroutine assigns arrays, in a
+   WHERE too:
 
      r(2:5) = clip(r(1:4), -1.0, 2.0)
 
 3 Derived_Types
 
-   TYPE name ... END TYPE defines a derived type, its components
-   declared as variables are, and TYPE(name) declares objects of it,
-   scalars or arrays of any kind.  SEQUENCE, first in the definition,
-   makes two units' definitions of the same name and components one
-   type.
+   TYPE name ... END TYPE defines a derived type, with its components
+   declared as variables are declared, and TYPE(name) declares objects of
+   the type, as scalars or arrays of any kind.  SEQUENCE, placed first in
+   the definition, makes the definitions in two units of the same name
+   and components one type.
 
      type point
        real :: x, y
@@ -501,22 +531,23 @@
      p = point(1.0, 2.0)
      path%x = 0.0                   ! every element's X
 
-   A component is P%X (or DEC's P.X).  PATH%X of an array PATH is an
-   array whose elements are a type's size apart, and may be assigned,
-   passed, and used as any array.  POINT(1.0, 2.0) is a structure
-   constructor: a constant if its values are, usable as a PARAMETER, an
-   initial value, or in DATA.
+   A component is written P%X (or P.X, the DEC form).  PATH%X of an array
+   PATH is an array whose elements are the size of the type apart, and
+   can be assigned, passed, and used as any array.  POINT(1.0, 2.0) is a
+   structure constructor.  It is a constant if its values are constants,
+   and can then be used as a PARAMETER, an initial value, or in DATA.
 
-   A type has no operators but those an INTERFACE OPERATOR block gives
-   it (%FORT-E-NODERIVEDOP); assignment is a copy unless an INTERFACE
-   ASSIGNMENT(=) block takes it.  An object goes by reference only to a
-   dummy of its own type (%FORT-E-TYPEARG, SEPARATEARG); a function's
-   value of a type comes back in R0 and R1 up to 8 bytes, else through
-   a hidden first argument.  COMMON and EQUIVALENCE take only SEQUENCE
-   objects (%FORT-E-NOSEQUENCE).
+   A type has no operators except those that an INTERFACE OPERATOR block
+   gives it (%FORT-E-NODERIVEDOP).  Assignment is a copy, unless an
+   INTERFACE ASSIGNMENT(=) block defines it.  An object is passed by
+   reference only to a dummy argument of its own type (%FORT-E-TYPEARG,
+   SEPARATEARG).  The value of a function of a derived type is returned
+   in R0 and R1 up to 8 bytes, and otherwise through a hidden first
+   argument.  COMMON and EQUIVALENCE accept only SEQUENCE objects
+   (%FORT-E-NOSEQUENCE).
 
-   Fortran 95's default initialization gives a component the value
-   every object of the type starts with:
+   Default initialization (Fortran 95) gives a component the value with
+   which every object of the type starts:
 
      type counter
        character(len=5) :: name = 'count'
@@ -524,23 +555,25 @@
        type(counter), pointer :: next => null()
      end type counter
 
-   A main program's or a module's object, or a SAVE'd one, starts with
-   them once; a subprogram's other objects, its INTENT(OUT) dummies,
-   and its value get them at every call (no SAVE is implied); ALLOCATE
-   gives them to what it makes.  Such an object can't be in COMMON, in
-   DATA, or an assumed-size INTENT(OUT) dummy (%FORT-E-DEFAULTINIT).
+   An object of a main program or a module, or a SAVE'd object, receives
+   these values once.  The other objects of a subprogram, its INTENT(OUT)
+   dummy arguments, and its value receive them at every call (no SAVE is
+   implied).  ALLOCATE gives them to the objects that it creates.  Such
+   an object cannot be in COMMON or DATA, or be an assumed-size
+   INTENT(OUT) dummy argument (%FORT-E-DEFAULTINIT).
 
-   In a formatted or list-directed I/O list an object is its components
-   in order; unformatted, its bytes.  A NAMELIST group may hold a scalar
-   object: output names each component (P%X =), and input takes P%X =
-   or the whole object, P = 1.0, 2.0.  An array of a type is an entity
-   per component, every element's (PTS%X), and input may name PTS(2)%X
-   or PTS(1:3:2)%Y.  The debugger's EXAMINE shows an object a component
-   at a time, and takes PT%X and PTS(2)%Y.
+   In a formatted or list-directed I/O list, an object is transferred as
+   its components in order; in unformatted I/O, as its bytes.  A NAMELIST
+   group can contain a scalar object.  Output names each component (P%X
+   =), and input accepts P%X = or the whole object, P = 1.0, 2.0.  An
+   array of a derived type is one entity per component, for every element
+   (PTS%X), and input can name PTS(2)%X or PTS(1:3:2)%Y.  The EXAMINE
+   command of the debugger displays an object one component at a time,
+   and accepts PT%X and PTS(2)%Y.
 
 3 Modules
 
-   A MODULE holds data, types, constants, interfaces, and procedures
+   A MODULE contains data, types, constants, interfaces, and procedures
    for the units that USE it:
 
      module counts
@@ -558,47 +591,50 @@
        print *, grand              ! prints 5
      end program tally
 
-   A module's variables are a program section of their own, $MOD$NAME,
-   kept for the whole run; its procedures (after CONTAINS) are global
-   routines named MODULE.PROCEDURE, ADD here COUNTS.ADD.  USE M gives
-   every public name of M, USE M, LOCAL => REMOTE renames one, and USE
-   M, ONLY: list gives only those listed (names, renames, generic
-   names, OPERATOR(op), ASSIGNMENT(=)).  A name a USE gives may not be
-   declared again in the unit (%FORT-E-USEATTR); two modules' entities
-   of one name are an error only where the unit refers to the name
-   (%FORT-E-USEAMBIG), and generic names of one name join.
+   The variables of a module form a program section of their own,
+   $MOD$NAME, kept for the whole run.  Its procedures (after CONTAINS)
+   are global routines named MODULE.PROCEDURE; here, ADD is COUNTS.ADD.
+   USE M makes every public name of M available, USE M, LOCAL => REMOTE
+   renames one name, and USE M, ONLY: list makes only those listed
+   available (names, renames, generic names, OPERATOR(op),
+   ASSIGNMENT(=)).  A name that a USE makes available cannot be declared
+   again in the unit (%FORT-E-USEATTR).  Entities of the same name from
+   two modules are an error only where the unit refers to the name
+   (%FORT-E-USEAMBIG), and generic names of the same name are merged.
 
-   In a module, PRIVATE alone makes names private by default, and
-   PUBLIC :: and PRIVATE :: lists (or the attributes) set them one by
-   one; a private specific is still called through its public generic
-   name.  TYPE, PRIVATE :: T is a private type; a PRIVATE statement in
-   a type's definition makes its components private.
+   In a module, PRIVATE alone makes names private by default, and PUBLIC
+   :: and PRIVATE :: lists (or the attributes) set them one by one.  A
+   private specific procedure can still be called through its public
+   generic name.  TYPE, PRIVATE :: T declares a private type, and a
+   PRIVATE statement in the definition of a type makes its components
+   private.
 
    Compiling a module writes its module file, NAME.F90$MOD, a Fortran
-   text of what its users may reach, in the default directory or the
-   one /MODULE names; a module file that would be no different is left
-   alone.  A module is compiled before its users.  A USE finds a module
-   earlier in the same compilation, or else its module file: in the
-   /MODULE directory (or the default directory), then the source's
-   directory, then each of /MODULE_PATH's directories, or with no
-   /MODULE_PATH each translation of FORT$MODULES, then govax's
-   definition modules (%FORT-E-MODNOTFOUND lists where it looked).
+   text of what its users can reach, in the default directory or the
+   directory that /MODULE names.  A module file that would not change is
+   left alone.  A module must be compiled before its users.  A USE finds
+   a module earlier in the same compilation, or else its module file.  It
+   searches the /MODULE directory (or the default directory), then the
+   directory of the source, then each directory of /MODULE_PATH (or, with
+   no /MODULE_PATH, each translation of FORT$MODULES), and then the govax
+   definition modules.  %FORT-E-MODNOTFOUND lists where it looked.
 
-   Each definition module is also a module to USE, STARLET_ and its
-   name without the $: USE STARLET_SSDEF gives what INCLUDE '($SSDEF)'
-   does, with nothing to link.
+   Each definition module is also a module that you can USE, named
+   STARLET_ followed by its name without the $.  USE STARLET_SSDEF
+   provides what INCLUDE '($SSDEF)' provides, with nothing to link.
 
-   A user's object refers to a symbol of the module's (its stamp), so
-   linking it with the object of a module compiled since from a changed
-   source gives LINK's undefined symbol $MOD$NAME.nnnnnnnn: compile the
-   user again.  A module and its users must agree on /G_FLOATING if the
-   module has REAL*8 or COMPLEX*16 entities (%FORT-E-MODFORMAT).
+   The object of a user refers to a symbol of the module (its stamp).
+   Linking it with the object of a module that has since been compiled
+   from a changed source causes an undefined symbol $MOD$NAME.nnnnnnnn in
+   LINK; compile the user again.  A module and its users must agree on
+   /G_FLOATING if the module has REAL*8 or COMPLEX*16 entities
+   (%FORT-E-MODFORMAT).
 
 3 Pointers
 
-   A POINTER points at a TARGET variable (or a part of one, or another
-   pointer's target) and stands for it wherever a value or variable is
-   wanted:
+   A POINTER points at a TARGET variable (or a part of one, or the target
+   of another pointer), and stands for it wherever a value or variable is
+   expected:
 
      integer, target :: n
      integer, pointer :: p
@@ -606,44 +642,46 @@
      p = 5                      ! so N is 5
      if (associated (p, n)) nullify (p)
 
-   A pointer is its target's address (a CHARACTER pointer a class S
-   descriptor), so a pointer passed to an ordinary dummy passes its
-   target.  Every pointer starts disassociated, a frame's cleared at
-   each entry (Fortran 95's rule; Fortran 90 leaves it undefined).  A
-   target that isn't a TARGET is %FORT-E-NOTTARGET, one of another type
-   %FORT-E-POINTERTYPE; a pointer may not be in NAMELIST or
-   EQUIVALENCE, nor given an initial value but NULL()
-   (%FORT-E-POINTERATTR).  A CHARACTER pointer whose length isn't
-   constant draws %FORT-E-NOTIMPL.
+   A pointer is the address of its target (a CHARACTER pointer is a class
+   S descriptor), so a pointer passed to an ordinary dummy argument
+   passes its target.  Every pointer starts disassociated, and the
+   pointers of a frame are cleared at each entry (the Fortran 95 rule;
+   Fortran 90 leaves them undefined).  A target that is not a TARGET
+   causes %FORT-E-NOTTARGET, and one of another type causes
+   %FORT-E-POINTERTYPE.  A pointer cannot be in NAMELIST or EQUIVALENCE,
+   or be given an initial value other than NULL() (%FORT-E-POINTERATTR).
+   A CHARACTER pointer whose length is not constant causes
+   %FORT-E-NOTIMPL.
 
-   NULL(), Fortran 95's, is a disassociated pointer of the kind of the
-   pointer it is given to: P => NULL() is NULLIFY (P); INTEGER,
-   POINTER :: P => NULL() and DATA P /NULL()/ give P that initial
-   value (and SAVE); NODE(5, NULL()) leaves a pointer component
-   disassociated; and a pointer dummy may be given NULL().  Anywhere
-   else it is %FORT-E-NULLPLACE.  NULL(MOLD), MOLD a pointer, names the
-   kind, which a generic name's choice among pointer dummies may need
-   (%FORT-E-NULLMOLD).
+   NULL() (Fortran 95) is a disassociated pointer of the kind of the
+   pointer to which it is given.  P => NULL() is NULLIFY (P).  INTEGER,
+   POINTER :: P => NULL() and DATA P /NULL()/ give P that initial value
+   (and SAVE).  NODE(5, NULL()) leaves a pointer component disassociated,
+   and a pointer dummy argument can be given NULL().  Anywhere else, it
+   causes %FORT-E-NULLPLACE.  NULL(MOLD), where MOLD is a pointer,
+   specifies the kind, which the selection of a generic name among
+   pointer dummy arguments can require (%FORT-E-NULLMOLD).
 
-   An array pointer, REAL, POINTER :: V(:), takes its shape and
-   elements from its target, a whole array (and its bounds), a section
-   (bounds from 1), or another array pointer:
+   An array pointer, REAL, POINTER :: V(:), takes its shape and elements
+   from its target: a whole array (with its bounds), a section (with
+   bounds from 1), or another array pointer:
 
      row => m(2, :)             ! the second row of M
      every => m(:, ::2)         ! every other column
 
-   It is a class NCA descriptor, which => fills in, and is an array
-   everywhere else.  A section with a vector subscript is no target
+   It is a class NCA descriptor, which => fills in, and it is an array
+   everywhere else.  A section with a vector subscript cannot be a target
    (%FORT-E-VECTORTARGET).
 
    ALLOCATE (P) or ALLOCATE (V(N)) gives a pointer a new target of its
-   own, leaving the old one as it was; DEALLOCATE gives it back and
-   leaves the pointer disassociated.  The target must be one ALLOCATE
-   made, and the whole of it: else %FOR-F-BADDEALLOC (FOR number 304),
-   and a disassociated pointer's is %FOR-F-NOTALLOC (302).
+   own, and leaves the old one unchanged.  DEALLOCATE releases the target
+   and leaves the pointer disassociated.  The target must be one that
+   ALLOCATE created, and must be the whole of it; otherwise, the
+   statement causes %FOR-F-BADDEALLOC (FOR number 304).  Deallocating
+   through a disassociated pointer causes %FOR-F-NOTALLOC (302).
 
-   A derived type may have pointer components, of its own type too,
-   for linked lists and trees:
+   A derived type can have pointer components, including components of
+   its own type, for linked lists and trees:
 
      type node
        integer :: value
@@ -653,22 +691,23 @@
      head%next%value = 3        ! through HEAD's NEXT
      allocate (head%next%next)
 
-   A constructor gives a pointer component a target, and assignment of
-   a record copies its pointers.  An object with a pointer in it can't
+   A constructor gives a pointer component a target, and assignment of a
+   record copies its pointers.  An object that contains a pointer cannot
    be in an I/O list, NAMELIST, EQUIVALENCE, or DATA
-   (%FORT-E-POINTERPART); NODES(:)%NEXT is no array
-   (%FORT-E-POINTERRANKED).  New storage with pointers in it starts
+   (%FORT-E-POINTERPART).  NODES(:)%NEXT is not an array
+   (%FORT-E-POINTERRANKED).  New storage that contains pointers starts
    disassociated.
 
-   A pointer component may be an array pointer, INTEGER, POINTER ::
-   V(:), used as a named one is: H%V => A(2:9), H%V(I), SIZE(H%V),
-   ALLOCATE (H%V(0:N)).  With TYPE(NODE), POINTER :: KIDS(:),
-   T%KIDS(2)%KEY is one child's KEY and T%KIDS%KEY every child's.
+   A pointer component can be an array pointer, INTEGER, POINTER :: V(:),
+   used as a named array pointer is used: H%V => A(2:9), H%V(I),
+   SIZE(H%V), ALLOCATE (H%V(0:N)).  With TYPE(NODE), POINTER :: KIDS(:),
+   T%KIDS(2)%KEY is the KEY of one child, and T%KIDS%KEY is the KEY of
+   every child.
 
-   A dummy argument may be a pointer.  Its actual argument must be a
-   pointer of the same type, kind, and rank (%FORT-E-POINTERARG), and
-   the routine is given that pointer itself, so its =>, NULLIFY,
-   ALLOCATE, and DEALLOCATE change the caller's:
+   A dummy argument can be a pointer.  Its actual argument must be a
+   pointer of the same type, kind, and rank (%FORT-E-POINTERARG).  The
+   routine receives that pointer itself, so its =>, NULLIFY, ALLOCATE,
+   and DEALLOCATE change the pointer of the caller:
 
      subroutine push (head, v)
        type(node), pointer :: head
@@ -676,14 +715,14 @@
        new%next => head
        head => new             ! the caller's HEAD
 
-   A routine with a pointer or TARGET dummy needs an explicit
+   A routine with a pointer or TARGET dummy argument requires an explicit
    interface (%FORT-E-EXPLICITREQ).
 
-   A function's value may be a pointer.  The caller is given the
-   association: a reference stands for the target, and P => F(X)
-   makes P point where the function's value does.  The value starts
-   each call disassociated, and a reference needs an explicit
-   interface (%FORT-E-EXPLICITPOINTER):
+   The value of a function can be a pointer.  The caller receives the
+   association: a reference stands for the target, and P => F(X) makes P
+   point where the value of the function points.  The value starts each
+   call disassociated, and a reference requires an explicit interface
+   (%FORT-E-EXPLICITPOINTER):
 
      function largest ()
        real, pointer :: largest
@@ -691,110 +730,119 @@
        ...
      big => largest ()         ! BIG points at TABLE's largest
 
-   Under /OPTIMIZE a store through a pointer is taken to change only
-   what a pointer may point at: a TARGET (or what shares its storage
-   by EQUIVALENCE), memory ALLOCATE made, or anything in COMMON, of a
-   type the pointer's may meet.  Every other variable may stay in a
-   register across it; that is what TARGET is for.
+   Under /OPTIMIZE, a store through a pointer is assumed to change only
+   what a pointer can point at: a TARGET (or what shares its storage by
+   EQUIVALENCE), memory that ALLOCATE created, or anything in COMMON, of
+   a type that the type of the pointer can overlap.  Every other variable
+   can stay in a register across the store.  That is the purpose of
+   TARGET.
 
-   Using a disassociated pointer's target is an access violation at
-   address 0 (%SYSTEM-F-ACCVIO), or under /CHECK=POINTERS
-   %FOR-F-NOTASSOC (an unallocated array's element %FOR-F-UNALLOCATED).
-   The debugger's EXAMINE P shows P's target (%DEBUG-W-NOTASSOC if it
-   has none).
+   Using the target of a disassociated pointer causes an access violation
+   at address 0 (%SYSTEM-F-ACCVIO), or, under /CHECK=POINTERS,
+   %FOR-F-NOTASSOC (%FOR-F-UNALLOCATED for an element of an unallocated
+   array).  The EXAMINE P command of the debugger displays the target of
+   P (%DEBUG-W-NOTASSOC if it has none).
 
 3 IO
 
-   A format may have Bw.m (binary), ESw.d (scientific), ENw.d
-   (engineering), r/, and G of an INTEGER, LOGICAL, or CHARACTER item.
-   A /F90 unit's statements read these, and "..." constants, in a
-   format held in a variable too, and take BLANK='NULL' and PAD='YES'
-   by default.
+   A format can contain Bw.m (binary), ESw.d (scientific), ENw.d
+   (engineering), r/, and G for an INTEGER, LOGICAL, or CHARACTER item.
+   The statements of a /F90 unit read these, and "..." constants, in a
+   format held in a variable too, and use BLANK='NULL' and PAD='YES' by
+   default.
 
-   Fortran 95's zero widths, I0, B0, O0, Z0, and F0.d (and I0.m),
-   write a value in the fewest columns that hold it: I0 of -7 is -7,
-   F0.3 of -0.5 is -.500.  In a VAX FORTRAN unit a zero width is still
-   a field of no columns, %FOR-E-OUTCONERR.
+   The zero widths of Fortran 95, I0, B0, O0, Z0, and F0.d (and I0.m),
+   write a value in the fewest columns that can hold it: I0 of -7 is -7,
+   and F0.3 of -0.5 is -.500.  In a VAX FORTRAN unit, a zero width is
+   still a field of no columns, which causes %FOR-E-OUTCONERR.
 
-   A formatted sequential READ or WRITE may be nonadvancing:
+   A formatted sequential READ or WRITE can be nonadvancing:
 
      write (*, '(1x, a)', advance='no') 'Name? '
      read (*, '(a)', advance='no', size=n, eor=10) reply
 
-   The record stays open for the next statement on the unit; a READ
-   at the terminal writes it first as a prompt.  An end of record is
-   EOR= or IOSTAT= -2, and SIZE= counts the characters taken.
+   The record stays open for the next statement on the unit; a READ at
+   the terminal writes it first, as a prompt.  An end of record causes
+   EOR= or IOSTAT= -2, and SIZE= counts the characters read.
 
-   OPEN takes ACTION=, POSITION=, DELIM=, PAD=, and STATUS='REPLACE',
-   and INQUIRE answers them, with READ=, WRITE=, READWRITE=, and
-   INQUIRE (IOLENGTH=n) list.  A /F90 unit's NAMELIST is &GRP ... /,
-   its input takes ! comments to the end of a record, and its
-   list-directed input takes "..." and undelimited text.
-   Fortran 90's new run-time conditions are FOR numbers 306 to 310
-   (REAWRIFIL, EORDURREA, BADADVANCE, NONADVUNIT, RECTOOSHO).
+   OPEN accepts ACTION=, POSITION=, DELIM=, PAD=, and STATUS='REPLACE',
+   and INQUIRE returns them, with READ=, WRITE=, READWRITE=, and INQUIRE
+   (IOLENGTH=n) list.  The NAMELIST of a /F90 unit is &GRP ... /, its
+   input accepts ! comments to the end of a record, and its list-directed
+   input accepts "..." and undelimited text.  The new run-time conditions
+   of Fortran 90 are FOR numbers 306 to 310 (REAWRIFIL, EORDURREA,
+   BADADVANCE, NONADVUNIT, RECTOOSHO).
 
 3 Compiler_Tools
 
-   The compiler's tools know Fortran 90.  /STANDARD=F90 judges a
-   program by it, with Fortran 95's additions, and reports Fortran
-   95's obsolescent and deleted features; /WARNINGS
-   reports a host's name an internal procedure hides (HOSTHIDDEN) and a
-   value nothing reads (UNREAD); listings and cross references go by
-   scope, with attributes, generic names, and operators; /CHECK=POINTERS
-   checks each use of a pointer or allocatable array; and /OPTIMIZE
-   steps through assumed-shape arrays and fuses array assignments of
-   one shape into one loop.  Under /DEBUG the debugger reads records,
-   sections, pointers, and module and host names, and traceback names
-   each frame's line.  See Qualifiers.
+   The tools of the compiler support Fortran 90:
+
+     o /STANDARD=F90 checks a program against Fortran 90, with the
+       Fortran 95 additions, and reports the obsolescent and deleted
+       features of Fortran 95.
+     o /WARNINGS reports a name of a host that an internal procedure
+       hides (HOSTHIDDEN), and a value that nothing reads (UNREAD).
+     o Listings and cross references are organized by scope, with
+       attributes, generic names, and operators.
+     o /CHECK=POINTERS checks each use of a pointer or allocatable
+       array.
+     o /OPTIMIZE steps through assumed-shape arrays, and fuses array
+       assignments of one shape into one loop.
+     o Under /DEBUG, the debugger reads records, sections, pointers,
+       and module and host names, and a traceback names the line of
+       each frame.
+
+   See Qualifiers.
 
 2 Programs
 
-   A program may be several files, each compiled on its own, then
-   linked together.  A common block of one name is the same
-   storage in each unit that declares it, as long as the longest
-   declaration.  A BLOCK DATA may give it initial values from another
-   file; name the BLOCK DATA in an EXTERNAL statement, so that LINK
-   reports it if it's missing and finds it in a library:
+   A program can consist of several files, each compiled separately and
+   then linked together.  A common block of one name is the same storage
+   in each unit that declares it, and is as long as the longest
+   declaration.  A BLOCK DATA in another file can give it initial values.
+   Name the BLOCK DATA in an EXTERNAL statement, so that LINK reports it
+   if it is missing and finds it in a library:
 
      $ FORTRAN STORE,SHOW,START
      $ LINK STORE,SHOW,START
 
-   INCLUDE 'file' reads a file, by default of type .FOR, found relative
+   INCLUDE 'file' reads a file, of type .FOR by default, found relative
    to the file that includes it: on the host, in its directory; on a
-   volume, on its device and in its directory.  INCLUDE 'file/LIST' puts
-   the file's lines in the MACRO file; /NOLIST is the default.
+   volume, on its device and in its directory.  INCLUDE 'file/LIST'
+   places the lines of the file in the MACRO file; /NOLIST is the
+   default.
 
-   INCLUDE '(module)' reads a text library's module (see LIBRARY), from
-   the first of these that has it: the libraries given with the source
-   (FORTRAN PROG+MYLIB/LIBRARY), the library the logical name
+   INCLUDE '(module)' reads a module of a text library (see LIBRARY),
+   from the first of these that contains it: the libraries given with the
+   source (FORTRAN PROG+MYLIB/LIBRARY), the library that the logical name
    FORT$LIBRARY names, SYS$LIBRARY:FORSYSDEF.TLB, and last the definition
    modules built into govax, such as $SSDEF, $IODEF, $JPIDEF, $FORDEF,
    $CHFDEF, and $SYSSRVNAM, whose INTEGER*4 and PARAMETER statements give
-   VMS's names their values.  INCLUDE 'lib(module)' reads only that
+   the VMS names their values.  INCLUDE 'lib(module)' reads only that
    library.
 
 2 FTNRTL
 
-   Compiled programs call FTNRTL, govax's FORTRAN run-time library, a
+   Compiled programs call FTNRTL, the govax FORTRAN run-time library, a
    shareable image written in MACRO-32 and built into govax.  LINK finds
    its routines (named FTN$...) without an options file, and RUN finds
-   the image.  Both look for a file of one's own first: a logical name
+   the image.  Both look for a file of your own first: a logical name
    FTNRTL, SYS$SHARE:FTNRTL.EXE, or FTNRTL.EXE in the host library
-   directory.  The system volume has its sources, and
+   directory.  The system volume contains its sources, and
    SYS$SOURCES:BUILDFTN.COM, which rebuilds it.
 
-   FTNRTL has FTN$VERSION, FTN$STOP, the I/O statements' calls
+   FTNRTL contains FTN$VERSION, FTN$STOP, the calls of the I/O statements
    (FTN$READ_SF, FTN$WRITE_SF, and the other begin calls, FTN$IO_ITEM,
    FTN$IO_END), ISHFTC (FTN$IISHFTC, FTN$JISHFTC), and a routine for each
-   intrinsic function MTHRTL lacks, for a program that passes the
-   function's name as an argument (FTN$LEN, FTN$INDEX, ...,
-   FTN$NWORKERS), which MACRO programs can call too.
+   intrinsic function that MTHRTL lacks, for a program that passes the
+   name of the function as an argument (FTN$LEN, FTN$INDEX, ...,
+   FTN$NWORKERS).  MACRO programs can also call these routines.
 
    List-directed output goes to SYS$OUTPUT in records of 80 bytes, each
-   starting with a blank (its carriage control), each value in its
-   type's format: LOGICAL as T or F; an integer in 5 columns for BYTE
-   and LOGICAL*1, 7 for INTEGER*2, and 12 for INTEGER*4; REAL with 7
-   significant digits, REAL*8 with 16 (15 with /G_FLOATING), REAL*16
+   beginning with a blank (its carriage control), and each value in the
+   format of its type: LOGICAL as T or F; an integer in 5 columns for
+   BYTE and LOGICAL*1, 7 for INTEGER*2, and 12 for INTEGER*4; REAL with 7
+   significant digits, REAL*8 with 16 (15 with /G_FLOATING), and REAL*16
    with 33; COMPLEX as its two parts in parentheses, as
    (1.000000,-2.500000); and CHARACTER as its text.
 
@@ -803,267 +851,296 @@
 
       /[NO]ALIGN[=value]
 
-   How structures and common blocks are laid out.  /NOALIGN, the
-   default, packs them, as VAX FORTRAN V5.0 does.  /ALIGN puts each
+   Specifies how structures and common blocks are laid out.  /NOALIGN,
+   the default, packs them, as VAX FORTRAN V5.0 does.  /ALIGN places each
    field and common name on its natural boundary.  A value is ALL, NONE,
-   NATURAL, PACKED, or class=rule, and several go in parentheses: the
-   classes are RECORDS (or STRUCTURES) and COMMONS, and the rules
-   PACKED, NATURAL, and for COMMONS STANDARD, at most a longword.  /ALIGN
-   alone is ALL.  CDEC$ OPTIONS groups in the source override it.
+   NATURAL, PACKED, or class=rule, and several values go in parentheses.
+   The classes are RECORDS (or STRUCTURES) and COMMONS, and the rules are
+   PACKED, NATURAL, and, for COMMONS, STANDARD (at most a longword).
+   /ALIGN alone is ALL.  CDEC$ OPTIONS groups in the source override it.
 
 /CHECK
 
       /[NO]CHECK[=(keyword[,...])]
 
-   What the compiled code looks out for: ALL, NONE, [NO]BOUNDS
-   (subscripts and substrings: the subscript range trap; an adjustable
-   array's bounds: FOR$_ADJARRDIM; a section's first and last
-   subscripts, and Fortran 90 array shapes known only at run time:
-   FOR$_NOTCONFOR), [NO]OVERFLOW (integer overflow
-   traps), [NO]POINTERS (a Fortran 90 pointer's target used while the
-   pointer isn't associated: FOR$_NOTASSOC; an allocatable array, or its
-   bounds, used while it isn't allocated: FOR$_UNALLOCATED), and
-   [NO]UNDERFLOW (floating underflow faults).  /CHECK alone
-   is ALL.  The default is /NOCHECK.  An OPTIONS statement before a unit
-   may change it for that unit.
+   Specifies what the compiled code checks for:
+
+     o ALL or NONE.
+     o [NO]BOUNDS: subscripts and substrings (the subscript range
+       trap); the bounds of an adjustable array (FOR$_ADJARRDIM); the
+       first and last subscripts of a section, and Fortran 90 array
+       shapes known only at run time (FOR$_NOTCONFOR).
+     o [NO]OVERFLOW: integer overflow traps.
+     o [NO]POINTERS: the target of a Fortran 90 pointer used while the
+       pointer is not associated (FOR$_NOTASSOC); an allocatable array,
+       or its bounds, used while it is not allocated
+       (FOR$_UNALLOCATED).
+     o [NO]UNDERFLOW: floating underflow faults.
+
+   /CHECK alone is ALL.  The default is /NOCHECK.  An OPTIONS statement
+   before a unit can change it for that unit.
 
 /CONTINUATIONS
 
       /CONTINUATIONS=n
 
-   The most continuation lines one statement may have, from 0 to 99.
-   The default is 19 in fixed form and 39 in free form.
+   The largest number of continuation lines that one statement can have,
+   from 0 to 99.  The default is 19 in fixed form and 39 in free form.
 
 /CROSS_REFERENCE
 
       /[NO]CROSS_REFERENCE
 
-   A listing follows each unit's map with where its names and labels
-   are mentioned: a line number each, with D if the line defines the
-   name and A if it assigns it; 1:3 is line 3 of a file included at
-   depth 1.  Generic names, OPERATOR(op), and ASSIGNMENT(=) have rows
-   of their own; each name's attributes follow its type; and an
-   internal or module procedure lists its host's names that it uses,
-   "from HOST".  It is there after errors too.  Without /LIST it does
-   nothing but say so.  The default is /NOCROSS_REFERENCE.
+   In a listing, follows the map of each unit with the places where its
+   names and labels are mentioned: a line number for each, with D if the
+   line defines the name and A if it assigns it; 1:3 is line 3 of a file
+   included at depth 1.  Generic names, OPERATOR(op), and ASSIGNMENT(=)
+   have rows of their own.  The attributes of each name follow its type.
+   An internal or module procedure lists the names of its host that it
+   uses, "from HOST".  The cross reference is written after errors too.
+   Without /LIST, it only reports that it has no effect.  The default is
+   /NOCROSS_REFERENCE.
 
 /D_LINES
 
       /[NO]D_LINES
 
    Compiles the debugging lines (those with a D in column 1) as
-   statements.  The default is /NOD_LINES: they are comments.
+   statements.  The default is /NOD_LINES, which treats them as comments.
 
 /DEBUG
 
       /[NO]DEBUG[=(keyword[,...])]
 
-   What the object holds for the debugger: ALL, NONE, [NO]SYMBOLS
-   (debugger records), and [NO]TRACEBACK (a traceback's names).  /DEBUG
-   alone is ALL.  With SYMBOLS the MACRO file is written too, even with
-   /NOMACRO, since the debugger reads it.
-   /NODEBUG, the default, is traceback alone.  It doesn't turn the
-   optimizer off: give /NOOPTIMIZE as well to debug.  With traceback
-   records, a traceback shows each routine's FORTRAN line.
+   Specifies what the object module contains for the debugger: ALL, NONE,
+   [NO]SYMBOLS (debugger records), and [NO]TRACEBACK (the names for a
+   traceback).  /DEBUG alone is ALL.  With SYMBOLS, the MACRO file is
+   also written, even with /NOMACRO, because the debugger reads it.
+   /NODEBUG, the default, is traceback alone.  /DEBUG does not turn the
+   optimizer off; specify /NOOPTIMIZE as well to debug.  With traceback
+   records, a traceback displays the FORTRAN line of each routine.
 
 /EXTEND_SOURCE
 
       /[NO]EXTEND_SOURCE
 
-   Lets the statement field of a fixed-format line run to column 132
-   instead of column 72.  The default is /NOEXTEND_SOURCE.  An OPTIONS
-   statement overrides this for the unit after it.
+   Allows the statement field of a fixed-format line to extend to column
+   132 instead of column 72.  The default is /NOEXTEND_SOURCE.  An
+   OPTIONS statement overrides this for the unit after it.
 
 /F77
 
       /[NO]F77
 
-   /NOF77 is FORTRAN-66's reading of what FORTRAN-77 changed: a DO runs
-   at least once, OPEN's defaults are STATUS='NEW' and BLANK='ZERO', and
-   EXTERNAL means a library function of that name unless written *name.
-   The default is /F77.  An OPTIONS statement before a unit may change it
-   for that unit.
+   /NOF77 selects the FORTRAN-66 reading of what FORTRAN-77 changed: a DO
+   runs at least once, the defaults of OPEN are STATUS='NEW' and
+   BLANK='ZERO', and EXTERNAL means a library function of that name
+   unless written *name.  The default is /F77.  An OPTIONS statement
+   before a unit can change it for that unit.
 
 /F90
 
       /[NO]F90
 
    Where Fortran 90 and VAX FORTRAN read the same text differently, /F90
-   takes Fortran 90's reading: "..." is a character constant (not an
-   octal number), TYPE name begins a derived type, and Fortran 90's new
-   intrinsic names (SUM, SIZE, TRIM, ...) are intrinsic.  Fortran 90's
-   other syntax needs no qualifier.  The default is /F90 for a free-form
-   source and /NOF90 for a fixed-form one, so an old .FOR file compiles
-   as it always has.  An OPTIONS statement before a unit may change it
-   for that unit, written in full (/F is still /F77).  See Fortran_90.
+   selects the Fortran 90 reading: "..." is a character constant (not an
+   octal number), TYPE name begins a derived type, and the new intrinsic
+   names of Fortran 90 (SUM, SIZE, TRIM, and so on) are intrinsic.  The
+   other Fortran 90 syntax requires no qualifier.  The default is /F90
+   for a free-form source and /NOF90 for a fixed-form one, so an old .FOR
+   file compiles as it always has.  An OPTIONS statement before a unit
+   can change it for that unit, written in full (/F is still /F77).  See
+   Fortran_90.
 
 /G_FLOATING
 
       /[NO]G_FLOATING
 
-   REAL*8 (DOUBLE PRECISION) values are G_floating: 53 bits of
-   precision, about 15 decimal digits, and a range of about 0.56E-308 to
-   0.9E308.  With /NOG_FLOATING, the default, they are D_floating: 56
-   bits, about 16 digits, and REAL's range, about 0.29E-38 to 1.7E38.  A
-   unit's OPTIONS statement overrides this for that unit; the units of a
-   program must agree, since a value passed from one format to the other
-   is misread.
+   REAL*8 (DOUBLE PRECISION) values are G_floating: 53 bits of precision,
+   about 15 decimal digits, and a range of about 0.56E-308 to 0.9E308.
+   With /NOG_FLOATING, the default, they are D_floating: 56 bits, about
+   16 digits, and the range of REAL, about 0.29E-38 to 1.7E38.  The
+   OPTIONS statement of a unit overrides this for that unit.  The units
+   of a program must agree, because a value passed from one format to the
+   other is misread.
 
 /HOST
 
-   After a source, makes it a host path, whatever it looks like.
+   Placed after a source, specifies that it is a host path, regardless of
+   what it looks like.
 
 /I4
 
       /[NO]I4
 
    INTEGER and LOGICAL with no length, and implied integers, are 4 bytes
-   (the default).  With /NOI4 they are 2, and an integer constant from
-   -32768 to 32767 is an INTEGER*2.  A unit's OPTIONS statement
-   overrides this for that unit.
+   long (the default).  With /NOI4, they are 2 bytes long, and an integer
+   constant from -32768 to 32767 is an INTEGER*2.  The OPTIONS statement
+   of a unit overrides this for that unit.
 
 /LIBRARY
 
-   After a source joined to others by +, makes it a text library for
-   that compilation's INCLUDE '(module)' statements.
+   Placed after a source joined to others by +, specifies that it is a
+   text library for the INCLUDE '(module)' statements of that
+   compilation.
 
 /LIST
 
       /[NO]LIST[=filespec]
 
-   Writes a listing: the source's lines with their numbers, each message
-   under its line, and each unit's storage map.  By default it is the
-   source's name with the type LIS, in the default directory (see
-   SPECIFY Output_files), and it is written after errors too.  The default
-   is /NOLIST.  CDEC$ TITLE and SUBTITLE set the heading of the page after
-   the one they are on; with no TITLE, a page's title is its unit's name.
+   Writes a listing: the lines of the source with their numbers, each
+   message under its line, and the storage map of each unit.  By default,
+   the listing has the name of the source with the type LIS, in the
+   default directory (see SPECIFY Output_files), and it is written after
+   errors too.  The default is /NOLIST.  CDEC$ TITLE and SUBTITLE set the
+   heading of the page after the one on which they appear.  With no
+   TITLE, the title of a page is the name of its unit.
 
 /MACRO
 
       /[NO]MACRO[=filespec]
 
-   Writes the compiler's MACRO-32 as a file too.  Without a file name, it has the
-   source's name, with the type MAR in the same case as the source's
-   type (squares.for gives squares.mar), in the default directory, not
-   beside the source (see SPECIFY Output_files).  A name is placed
-   as MACRO's /OBJECT places its object, and a VMS name without a type
-   gets MAR.  On a volume, the file is the next version of its name.  A
-   host source whose type is already MAR, in the current directory, is
-   refused unless /MACRO names another file, since its MACRO file would
-   replace it.  /NOMACRO, the default, writes none, but for /DEBUG
-   with SYMBOLS (see /DEBUG).
+   Also writes the MACRO-32 code of the compiler as a file.  Without a
+   file name, the file has the name of the source, with the type MAR in
+   the same case as the type of the source (squares.for produces
+   squares.mar), in the default directory, not beside the source (see
+   SPECIFY Output_files).  A name is placed as the /OBJECT qualifier of
+   MACRO places its object, and a VMS name without a type receives MAR.
+   On a volume, the file is the next version of its name.  A host source
+   whose type is already MAR, in the current directory, is refused unless
+   /MACRO names another file, because its MACRO file would replace it.
+   /NOMACRO, the default, writes no file, except with /DEBUG with SYMBOLS
+   (see /DEBUG).
 
 /MODULE
 
       /MODULE=directory
 
-   The directory module files are written to (NAME.F90$MOD, for each
-   MODULE the compilation compiles), and the first place a USE looks
-   for one.  Without it, they go in the default directory, as the
-   object does.  A host directory must exist.  Module files are
-   written with /NOOBJECT too, and never after an error.
+   The directory to which module files are written (NAME.F90$MOD, for
+   each MODULE that the compilation compiles), and the first place in
+   which a USE looks for one.  Without it, they go in the default
+   directory, as the object does.  A host directory must exist.  Module
+   files are also written with /NOOBJECT, and never after an error.
 
 /MODULE_PATH
 
       /MODULE_PATH=(directory[,...])
 
-   Directories a USE looks in for a module file after the /MODULE
-   directory (or the default directory) and the source's directory, in
-   the order given.  Without it, the directories are the translations
-   of the logical name FORT$MODULES, if it is defined.
+   The directories in which a USE looks for a module file after the
+   /MODULE directory (or the default directory) and the directory of the
+   source, in the order given.  Without it, the directories are the
+   translations of the logical name FORT$MODULES, if it is defined.
 
 /OBJECT
 
       /[NO]OBJECT[=filespec]
 
-   Writes the object module (the default), by default the source's name
-   with type OBJ, in the default directory.  The compiler's MACRO-32 is
-   assembled by govax's MACRO as the command goes.  /NOOBJECT writes
-   none; with no /MACRO, the command only compiles and reports.
+   Writes the object module (the default), which by default has the name
+   of the source with the type OBJ, in the default directory.  The
+   MACRO-32 code of the compiler is assembled by the govax MACRO
+   assembler as the command runs.  /NOOBJECT writes no object module;
+   with no /MACRO, the command only compiles and reports.
 
 /OPTIMIZE
 
       /[NO]OPTIMIZE
 
-   Runs the optimizer's passes, for code that does what the program
-   says in fewer instructions.  The passes run are named in the MACRO
-   file's header (see /MACRO).  The default is /OPTIMIZE.
+   Runs the passes of the optimizer, to produce code that does what the
+   program specifies in fewer instructions.  The header of the MACRO file
+   names the passes run (see /MACRO).  The default is /OPTIMIZE.
 
 /RECURSIVE
 
       /[NO]RECURSIVE
 
-   Every FUNCTION and SUBROUTINE may be active more than once at a time,
-   as if each said RECURSIVE: its local variables are in its stack frame
-   unless SAVE'd, given initial values, in COMMON, or STATIC.  The
-   default is /NORECURSIVE.  An OPTIONS statement before a unit may
-   change it for that unit.
+   Every FUNCTION and SUBROUTINE can be active more than once at a time,
+   as if each one specified RECURSIVE.  Its local variables are in its
+   stack frame, unless they are SAVE'd, given initial values, in COMMON,
+   or STATIC.  The default is /NORECURSIVE.  An OPTIONS statement before
+   a unit can change it for that unit.
 
 /SHOW
 
       /[NO]SHOW[=(keyword[,...])]
 
-   What a listing holds: ALL, NONE, [NO]INCLUDE (every INCLUDE file's
-   lines, whatever INCLUDE's own /LIST says), and [NO]MAP.  /SHOW alone
-   is ALL and /NOSHOW NONE; with no /SHOW, a listing has the maps, and
-   only the INCLUDE files that say /LIST.
+   Specifies what a listing contains: ALL, NONE, [NO]INCLUDE (the lines
+   of every INCLUDE file, regardless of the /LIST qualifier of INCLUDE),
+   and [NO]MAP.  /SHOW alone is ALL, and /NOSHOW is NONE.  With no /SHOW,
+   a listing contains the maps, and only the INCLUDE files that specify
+   /LIST.
 
 /SOURCE_FORM
 
       /SOURCE_FORM=keyword
 
-   The form of the source files named, whatever their types say: FREE
-   (Fortran 90's free form) or FIXED (VAX FORTRAN's columns and tab
-   format).  Without it a .F90 file is free form and any other fixed.
-   A file named in an INCLUDE statement always has its own type's form.
+   The form of the source files named, regardless of their file types:
+   FREE (the Fortran 90 free form) or FIXED (the VAX FORTRAN columns and
+   tab format).  Without it, a .F90 file is in free form and any other
+   file in fixed form.  A file named in an INCLUDE statement always has
+   the form of its own file type.
 
 /STANDARD
 
       /[NO]STANDARD[=(keyword[,...])]
 
-   Flags what a standard doesn't have, each an informational message, so
-   the program still compiles.  F77 judges by FORTRAN-77 and F90 by
-   Fortran 90; with neither, each unit is judged by its /F90 setting
-   (Fortran 90 for free form and /F90, FORTRAN-77 for /NOF90).  Fortran
-   90 takes in Fortran 95's FORALL, PURE, ELEMENTAL, NULL, CPU_TIME, and
-   zero widths, as /F90 does.  What's looked at: SYNTAX (statements,
-   declarations, constants, operators, specifiers, edit descriptors,
-   names, intrinsic functions), SOURCE_FORM (how lines are written:
-   under FORTRAN-77 tabs, small letters, ! comments, debugging lines,
-   past column 72, over 19 continuation lines, free form; under Fortran
-   90 tabs, debugging lines, past column 72 or 132, over 19 or 39
-   continuation lines), OBSOLESCENT (under Fortran 90 only, on with
-   SYNTAX unless named: Fortran 95's obsolescent features, the
-   arithmetic IF, the computed GO TO, alternate returns, shared DO
-   termination, a DO ending other than at END DO or CONTINUE, statement
-   functions, DATA among the executable statements, CHARACTER*(*)
-   functions, CHARACTER*n, and fixed source form, once per file; and as
-   DELETED the features Fortran 95 deleted, ASSIGN, the assigned GO TO,
-   an assigned format, PAUSE, H editing, a REAL DO variable, and a jump
-   to END IF from outside its block, which govax still compiles), ALL,
-   NONE, and NOSYNTAX, NOSOURCE_FORM, and NOOBSOLESCENT.  /STANDARD
-   alone, or with only F77, F90, and NO keywords, starts from ALL.
-   SYNTAX also judges an intrinsic function in a constant expression:
-   none in FORTRAN-77, and in Fortran 90 only an elemental one of
-   INTEGER or CHARACTER arguments and value, or REPEAT, TRIM, and the
-   inquiry functions.  The default is /NOSTANDARD.
+   Flags what a standard does not include, each with an informational
+   message, so that the program still compiles.  F77 checks against
+   FORTRAN-77, and F90 against Fortran 90.  With neither, each unit is
+   checked according to its /F90 setting (Fortran 90 for free form and
+   /F90, FORTRAN-77 for /NOF90).  As with /F90, Fortran 90 includes the
+   FORALL, PURE, ELEMENTAL, NULL, CPU_TIME, and zero widths of Fortran
+   95.  The keywords select what is checked:
+
+     o SYNTAX: statements, declarations, constants, operators,
+       specifiers, edit descriptors, names, and intrinsic functions.
+       SYNTAX also checks an intrinsic function in a constant
+       expression: none is allowed in FORTRAN-77, and in Fortran 90
+       only an elemental one with INTEGER or CHARACTER arguments and
+       value, or REPEAT, TRIM, and the inquiry functions.
+     o SOURCE_FORM: how lines are written.  Under FORTRAN-77, it flags
+       tabs, lowercase letters, ! comments, debugging lines, text past
+       column 72, more than 19 continuation lines, and free form.
+       Under Fortran 90, it flags tabs, debugging lines, text past
+       column 72 or 132, and more than 19 or 39 continuation lines.
+     o OBSOLESCENT (under Fortran 90 only; on with SYNTAX unless
+       named): the obsolescent features of Fortran 95, which are the
+       arithmetic IF, the computed GO TO, alternate returns, shared DO
+       termination, a DO ending other than at END DO or CONTINUE,
+       statement functions, DATA among the executable statements,
+       CHARACTER*(*) functions, CHARACTER*n, and fixed source form
+       (once per file).  It also flags, as DELETED, the features that
+       Fortran 95 deleted, which govax still compiles: ASSIGN, the
+       assigned GO TO, an assigned format, PAUSE, H editing, a REAL DO
+       variable, and a jump to END IF from outside its block.
+     o ALL, NONE, NOSYNTAX, NOSOURCE_FORM, and NOOBSOLESCENT.
+
+   /STANDARD alone, or with only F77, F90, and NO keywords, starts from
+   ALL.  The default is /NOSTANDARD.
 
 /WARNINGS
 
       /[NO]WARNINGS[=(keyword[,...])]
 
-   What the compiler says, beyond errors: ALL, NONE, [NO]GENERAL (its
-   warnings and informational messages; on by default),
-   [NO]DECLARATIONS (each name with no type of its own, and each name
-   an internal procedure declares that hides one of its host's),
-   [NO]UNUSED (names only declared, variables given a value nothing
-   reads, and labels nothing refers to),
-   [NO]ALIGNMENT (fields and common names off their natural
-   boundaries), and [NO]ARGUMENT_CHECKING (an argument whose type,
-   kind, or rank isn't its dummy's, in a reference without an
-   explicit interface to a routine of the same file).  /WARNINGS alone
-   is ALL and /NOWARNINGS is NONE.  What isn't shown doesn't count:
-   a compilation with only those ends with a good status.
+   Specifies the messages that the compiler reports in addition to
+   errors:
+
+     o ALL or NONE.
+     o [NO]GENERAL: its warnings and informational messages (on by
+       default).
+     o [NO]DECLARATIONS: each name with no type of its own, and each
+       name that an internal procedure declares that hides a name of
+       its host.
+     o [NO]UNUSED: names that are only declared, variables given a
+       value that nothing reads, and labels that nothing refers to.
+     o [NO]ALIGNMENT: fields and common names off their natural
+       boundaries.
+     o [NO]ARGUMENT_CHECKING: an argument whose type, kind, or rank
+       differs from that of its dummy argument, in a reference without
+       an explicit interface to a routine of the same file.
+
+   /WARNINGS alone is ALL, and /NOWARNINGS is NONE.  Messages that are
+   not displayed do not count: a compilation with only those messages
+   ends with a success status.
 
 2 Examples
 

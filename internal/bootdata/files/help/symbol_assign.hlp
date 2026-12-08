@@ -1,24 +1,25 @@
 1 Symbol_Assign
 
-   Gives a name, a DCL symbol, to an integer or a string.
+   Assigns a name, a DCL symbol, to an integer or a string.
 
    Format
 
      symbol-name =[=] expression
      symbol-name :=[=] string
 
-   "=" and "==" give the symbol an expression's value (see =), ":=" and
-   ":==" a string, the rest of the line (see :=).  One "=" or ":=" makes
-   a local symbol, and "==" or ":==" a global one.
+   "=" and "==" assign the symbol the value of an expression (see =).
+   ":=" and ":==" assign it a string, the rest of the line (see :=).  A
+   single "=" or ":=" defines a local symbol, and "==" or ":==" defines a
+   global symbol.
 
 2 Parameters
 
  symbol-name
 
    A name of letters, digits, "$", and "_", starting with a letter, "$",
-   or "_".  An "*" in the name says how short an abbreviation still
-   means the symbol: after FO*RTH :== $FORTH, FO, FOR, FORT, and FORTH
-   all do.
+   or "_".  An "*" in the name marks the shortest abbreviation that
+   still identifies the symbol.  After FO*RTH :== $FORTH, FO, FOR, FORT,
+   and FORTH all identify it.
 
  expression
 
@@ -26,30 +27,32 @@
 
  string
 
-   The rest of the line: outside quotes, letters are made uppercase,
-   runs of blanks become one, and a "!" begins a comment; quotes keep
-   text as written, and are removed ("" inside them is a quote).
+   The rest of the line.  Outside quotes, letters are converted to
+   uppercase, runs of blanks are compressed to one blank, and a "!"
+   begins a comment.  Text in quotes is kept as written, and the quotes
+   are removed ("" inside quotes is a quote).
 
 2 Description
 
    When the first word of a command is a symbol, its value replaces the
-   word before the command is read.  A value beginning with "$" makes
-   the symbol a foreign command (see FOREIGN); any other value is the
-   start of a command, so a symbol can abbreviate or rename one.  To use
-   a symbol's value elsewhere in a command, put it between apostrophes
-   (see Substitution).
+   word before the command is read.  A value that begins with "$" makes
+   the symbol a foreign command (see FOREIGN).  Any other value is the
+   start of a command, so a symbol can abbreviate or rename a command.
+   To use the value of a symbol elsewhere in a command, put the symbol
+   between apostrophes (see Substitution).
 
-   Local symbols belong to the current command level: the terminal's,
-   or the command procedure's (see @), and go when it ends.  A local
-   symbol is found before a global one of the same name.  SHOW SYMBOL
-   displays them, and DELETE/SYMBOL deletes them.  These are DCL
-   symbols, not the machine's symbol table, which ASM and the debugger
-   use (see the debugger's HELP SHOW SYMBOL).
+   Local symbols belong to the current command level, either the
+   terminal or a command procedure (see @), and are deleted when that
+   level ends.  A local symbol is found before a global symbol of the
+   same name.  SHOW SYMBOL displays symbols, and DELETE/SYMBOL deletes
+   them.  These are DCL symbols, not the symbol table of the machine,
+   which ASM and the debugger use (see HELP SHOW SYMBOL in the
+   debugger).
 
 2 Expressions
 
-   The value of an "=" or "==" assignment, and of IF's, WRITE's, and
-   EXIT's expressions, is a DCL expression.  Its operands are:
+   The value of an "=" or "==" assignment, and the expressions of IF,
+   WRITE, and EXIT, are DCL expressions.  Their operands are:
 
      integers     13, -5, %X1F (hexadecimal), %O17 (octal), %D10
      strings      "in quotes", with "" for a quote inside
@@ -57,7 +60,8 @@
      functions    F$LENGTH(...) and the other lexical functions (see
                   Lexicals)
 
-   The operators, from the first done to the last; parentheses group:
+   The operators, from highest to lowest precedence, are listed below.
+   Parentheses group operations.
 
      + -          unary plus and minus
      * /          multiplication and division (integers; no fraction)
@@ -70,10 +74,11 @@
      .OR.         bitwise or
 
    A comparison is 1 when true and 0 when false.  Where an integer is
-   needed, a string that holds a number is that number, one beginning
-   with T or Y (either case) is 1, and any other is 0.  Where a string
-   is needed, an integer is its decimal digits.  Integers are 32 bits
-   and wrap around.  In a test, odd is true and even false.
+   required, a string that holds a number is converted to that number,
+   a string that begins with T or Y (in either case) is 1, and any other
+   string is 0.  Where a string is required, an integer is converted to
+   its decimal digits.  Integers are 32 bits and wrap around.  In a
+   test, an odd value is true and an even value is false.
 
    Examples:
 
@@ -84,56 +89,58 @@
 2 Status
 
    Each command ends with a status, a VMS condition value, which DCL
-   keeps in the global symbol $STATUS, and its severity in $SEVERITY:
+   keeps in the global symbol $STATUS.  DCL keeps the severity of the
+   status in $SEVERITY:
 
      $ SHOW SYMBOL $STATUS
        $STATUS == "%X00030001"
 
-   The low three bits are the severity: 0 a warning, 1 success, 2 an
-   error, 3 informational, 4 fatal.  So $STATUS is odd (true) after a
-   command that succeeded:
+   The low three bits are the severity: 0 is a warning, 1 is success, 2
+   is an error, 3 is informational, and 4 is fatal.  $STATUS is
+   therefore odd (true) after a command that succeeded:
 
      $ IF $STATUS THEN WRITE SYS$OUTPUT "it worked"
 
-   Bit 28 set means the status's message has been shown already, so it
-   isn't shown again.  A command that succeeds gives %X00030001; one
-   that fails gives VMS's condition value for its message, where VMS
-   has one.  RUN gives the image's exit status (showing its message if
-   it failed), and @ the procedure's (see EXIT).  SHOW SYMBOL, IF, and
-   CONTINUE leave $STATUS as it was when they succeed.  In a command
-   procedure, the status decides whether the procedure goes on (see
+   When bit 28 is set, the message of the status has already been
+   displayed, so it is not displayed again.  A command that succeeds
+   returns %X00030001.  A command that fails returns the VMS condition
+   value for its message, where VMS has one.  RUN returns the exit
+   status of the image (and displays its message if it failed), and @
+   returns the status of the procedure (see EXIT).  SHOW SYMBOL, IF, and
+   CONTINUE leave $STATUS unchanged when they succeed.  In a command
+   procedure, the status decides whether the procedure continues (see
    ON).
 
 2 Substitution
 
-   A symbol's value takes the place of its name in a command when the
-   name is between apostrophes:
+   The value of a symbol replaces its name in a command when the name
+   is between apostrophes:
 
      $ TYPE 'FILE'
      $ @NEXT 'P1' 'P2'
 
-   Inside quotes, the name takes two apostrophes before it and one
-   after: "Creating ''NAME'.DAT".  A lexical function can be between
-   apostrophes too: 'F$LENGTH(X)'.  Outside quotes, the closing
-   apostrophe may be left out at the end of a word ('NAME), and a value
-   that itself has a symbol between apostrophes is replaced in turn.  An
-   undefined symbol is replaced by nothing.  This happens before
-   anything else reads the command, so the value can be any part of it,
-   the verb included.  The value is then made uppercase with the rest of
-   the command, unless it's inside quotes.
+   Inside quotes, the name requires two apostrophes before it and one
+   after: "Creating ''NAME'.DAT".  A lexical function can also be
+   between apostrophes: 'F$LENGTH(X)'.  Outside quotes, you can omit the
+   closing apostrophe at the end of a word ('NAME), and a value that
+   itself contains a symbol between apostrophes is replaced in turn.  An
+   undefined symbol is replaced by nothing.  Substitution happens before
+   anything else reads the command, so the value can be any part of the
+   command, including the verb.  The value is then converted to
+   uppercase with the rest of the command, unless it is inside quotes.
 
-   &NAME is also replaced by the symbol's value, later: after the
-   command's first word is looked up as a symbol, and after the command
-   is made uppercase, so the value keeps its case, and it stays one
-   parameter even with blanks in it.  It must follow a blank or a
-   special character, and does nothing inside quotes, in a ":="
-   assignment, or in an @ command's parameters.
+   &NAME is also replaced by the value of the symbol, but later: after
+   the first word of the command is looked up as a symbol, and after the
+   command is converted to uppercase.  The value therefore keeps its
+   case, and remains one parameter even if it contains blanks.  &NAME
+   must follow a blank or a special character.  It has no effect inside
+   quotes, in a ":=" assignment, or in the parameters of an @ command.
 
      $ COUNT = 1
      $ TYPE &P'COUNT'          ! 'COUNT' first, giving &P1
 
-   Data lines in a procedure, and debugger commands, are not
-   substituted.
+   DCL does not substitute symbols in the data lines of a procedure, or
+   in debugger commands.
 
 2 Examples
 

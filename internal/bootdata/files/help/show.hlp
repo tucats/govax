@@ -7,14 +7,14 @@
 
      SHOW keyword
 
-   The machine's registers, memory, breakpoints, the call stack, and the
-   console's string pool are the debugger's: type DEBUG, then HELP
-   SHOW.
+   The debugger displays the registers, memory, breakpoints, and call
+   stack of the machine, and the string pool of the console.  For those,
+   type DEBUG, and then HELP SHOW.
 
 2 BROADCAST
 
-   Shows the classes of broadcast message that SET BROADCAST disabled at
-   your terminal, and whether the terminal is set NOBROADCAST.
+   Displays the classes of broadcast message that SET BROADCAST disabled
+   at your terminal, and whether the terminal is set NOBROADCAST.
 
    Format
 
@@ -29,8 +29,9 @@
 
 2 DEBUG
 
-   Shows govax's debugging switches, each on (its name) or off (NO and
-   its name), with what it does.  SET DEBUG sets them.
+   Displays the govax debugging switches and what each one does.  A
+   switch that is on is displayed as its name, and a switch that is off
+   as NO followed by its name.  SET DEBUG sets them.
 
    Format
 
@@ -38,14 +39,14 @@
 
 2 DEFAULT
 
-   Shows the default device and directory, as SET DEFAULT set them.
-   When the default device is a search list, each place it stands for
-   follows on a line beginning with "=".
+   Displays the default device and directory, as SET DEFAULT set them.
+   When the default device is a search list, each location that it stands
+   for follows on a line that begins with "=".
 
-   With no default device at all (govax run with no system volume and no
-   work volume), names without a device or directory are host files in
-   the directory govax was started in, and SHOW DEFAULT says that
-   instead, naming the directory.
+   When there is no default device at all (govax is running with no
+   system volume and no work volume), names without a device or directory
+   are host files in the directory in which govax was started.  SHOW
+   DEFAULT reports that instead, and names the directory.
 
    Format
 
@@ -54,15 +55,15 @@
 2 DEVICES
 
    Lists the devices: the terminal, the null device, mailboxes, and each
-   disk, with a mounted disk's volume label, free blocks, transaction
-   count (one, and one for each file open on the volume), and mount
-   count.  A device allocated to a process (with ALLOCATE, or by a plain
-   MOUNT of a private volume) shows "alloc" after its status: "Mounted
-   alloc" or "Online alloc".  A volume's mount count is the number of
-   mounts it has: its /SYSTEM or /GROUP mount, and each MOUNT/SHARE.
-   SHOW DEVICES/FULL of a disk another job has allocated stops at
-   %SYSTEM-W-DEVALLOC before the volume's details, unless you have the
-   SHARE privilege.
+   disk.  For a mounted disk, it displays the volume label, the free
+   blocks, the transaction count (one, plus one for each file open on the
+   volume), and the mount count.  A device allocated to a process (with
+   ALLOCATE, or by a plain MOUNT of a private volume) displays "alloc"
+   after its status: "Mounted alloc" or "Online alloc".  The mount count
+   of a volume is the number of mounts that it has: its /SYSTEM or /GROUP
+   mount, and each MOUNT/SHARE.  Unless you have the SHARE privilege,
+   SHOW DEVICES/FULL of a disk that another job has allocated stops at
+   %SYSTEM-W-DEVALLOC before the details of the volume.
 
    Format
 
@@ -72,30 +73,31 @@
 
  name
 
-   A device's name, or the start of one: SHOW DEVICES DU shows every
-   device whose name begins with DU (DUA0, DUA1, ...).  A name that
-   ends in a unit number is that device alone: DUA1 doesn't show DUA10.
-   A logical name is translated first, so SHOW DEVICES TT shows your
-   own terminal.  If no device's name matches, the command says
-   %SYSTEM-W-NOSUCHDEV.  Without a name, every device is shown.
+   The name of a device, or the beginning of one.  SHOW DEVICES DU
+   displays every device whose name begins with DU (DUA0, DUA1, and so
+   on).  A name that ends in a unit number selects that device alone:
+   DUA1 does not display DUA10.  A logical name is translated first, so
+   SHOW DEVICES TT displays your own terminal.  If no device name
+   matches, the command reports %SYSTEM-W-NOSUCHDEV.  Without a name,
+   every device is displayed.
 
-   For a terminal, /FULL's owner is the process logged in at it and
-   that user's UIC; an idle terminal's owner UIC is [SYSTEM].  For an
-   allocated disk, /FULL shows the process it is allocated to, its UIC,
-   and its process ID.
+   For a terminal, the owner that /FULL displays is the process logged in
+   at the terminal, and the UIC of that user.  The owner UIC of an idle
+   terminal is [SYSTEM].  For an allocated disk, /FULL displays the
+   process to which it is allocated, with its UIC and process ID.
 
 3 Qualifiers
 /FULL
 
-   Shows all of each device's details.  For a disk with a volume
-   mounted, "Operations completed" is the number of block reads and
-   writes done on the volume since it was mounted, and the size, free
-   space, label, and file count are read from the volume itself.
+   Displays all the details of each device.  For a disk with a mounted
+   volume, "Operations completed" is the number of block reads and writes
+   performed on the volume since it was mounted.  The size, free space,
+   label, and file count are read from the volume itself.
 
 2 EDITOR
 
-   Shows the host editor EDIT runs, and the directory it works in, as
-   SET EDITOR set them.
+   Displays the host editor that EDIT runs, and the directory in which it
+   works, as SET EDITOR set them.
 
    Format
 
@@ -103,7 +105,7 @@
 
 2 LOGICAL
 
-   Shows logical names and their equivalence strings, as VMS does.
+   Displays logical names and their equivalence strings, as VMS does.
 
    Format
 
@@ -113,11 +115,12 @@
 
  logical-name[,...]
 
-   The names to show.  Without one, every name in each table searched is
-   listed under the table's name.  A name with the * or % wildcards
-   lists the matching names the same way.  Any other name is shown from
-   the first table that has it, followed by the translation of each
-   equivalence string that is itself a logical name, numbered by level:
+   The names to display.  Without a name, every name in each table
+   searched is listed under the name of the table.  A name with the * or
+   % wildcards lists the matching names in the same way.  Any other name
+   is displayed from the first table that contains it, followed by the
+   translation of each equivalence string that is itself a logical name,
+   numbered by level:
 
      $ SHOW LOGICAL MYDISK
        "MYDISK" = "WORK4" (LNM$PROCESS_TABLE)
@@ -126,9 +129,9 @@
 3 Qualifiers
 /FULL
 
-   Also shows each name's access mode, such as [super] or [exec], and
-   each equivalence string's translation attributes ([concealed],
-   [terminal]).
+   Also displays the access mode of each name, such as [super] or [exec],
+   and the translation attributes of each equivalence string
+   ([concealed], [terminal]).
 
 /GROUP
 
@@ -144,7 +147,7 @@
 
 /STRUCTURE
 
-   Shows the logical name directories and the tables in each.
+   Displays the logical name directories and the tables in each one.
 
 /SYSTEM
 
@@ -154,65 +157,74 @@
 
       /TABLE=(table[,...])
 
-   Searches only the tables named.  By default the tables LNM$DCL_LOGICAL
-   names are searched: the process, job, group, and system tables.
+   Searches only the tables named.  By default, SHOW LOGICAL searches the
+   tables that LNM$DCL_LOGICAL names: the process, job, group, and system
+   tables.
 
 2 MEMORY
 
-   Shows the machine's physical memory and each address region.
+   Displays the physical memory of the machine and each address region.
 
    Format
 
      SHOW MEMORY
 
-   With paging on (INITIALIZE/MEMORY/PAGING), it also shows how many page frames
-   are on the free list, on the modified list, and in use, by the kind of
-   page each holds (a process's, a global section's, or the system's);
-   the page faults by kind; the pages the modified page writer has
-   written and the writes it took; and the page file: its name, and once
-   it's open its size, its free and used blocks, and whether it has
-   passed the PAGEFRAG (65%) or PAGECRIT (90%) threshold or is full.
-   "Page file committed" is the pages charged against every job's
-   PGFLQUOTA: a page is charged when it's made, and takes a page file
-   block only when it's written there.  The page file is installed at
-   startup (opened when it's first needed with vax.sysgen.paging.defer),
-   so it may show as "not opened yet".
+   With paging on (INITIALIZE/MEMORY/PAGING), SHOW MEMORY also
+   displays the following:
 
-   With paging on, each region's lines describe the current process's
-   address space as it is: P0's and P1's size is the pages the region
-   has now, "Table frames" how many pages of its page tables hold their
-   entries (only those take memory), and its virtual addresses the range
-   those pages cover; S0's "Mapped pages" are those with memory behind
-   them.  With paging off, each region shows the physical addresses
-   INITIALIZE/MEMORY laid it out at.
+     o The number of page frames on the free list, on the modified
+       list, and in use, by the kind of page that each one holds (a
+       process page, a global section page, or a system page).
+     o The page faults, by kind.
+     o The number of pages that the modified page writer has written,
+       and the number of writes that it performed.
+     o The page file: its name and, once it is open, its size, its
+       free and used blocks, and whether it has passed the PAGEFRAG
+       (65%) or PAGECRIT (90%) threshold or is full.
+
+   "Page file committed" is the number of pages charged against the
+   PGFLQUOTA of every job.  A page is charged when it is created, and
+   uses a page file block only when it is written there.  The page file
+   is installed at startup, or, with vax.sysgen.paging.defer, opened
+   when it is first needed, so it can be displayed as "not opened yet".
+
+   With paging on, the lines of each region describe the address space of
+   the current process as it is now.  The size of P0 and P1 is the number
+   of pages that the region has now.  "Table frames" is the number of
+   pages of its page tables that hold entries (only those use memory),
+   and its virtual addresses are the range that those pages cover.  The
+   "Mapped pages" of S0 are those with memory behind them.  With paging
+   off, each region displays the physical addresses at which
+   INITIALIZE/MEMORY placed it.
 
 3 Qualifiers
 /FILES
 
-   Shows only the paging files, as VMS does on a VAX: each one's name (a
-   volume file by its volume's DISK$label logical name) and its free,
-   reservable, and total pages.  Reservable pages are those not
-   committed to a job's PGFLQUOTA.  govax has one page file and no swap
-   file, and lists the page file only while it's open.
+   Displays only the paging files, as VMS does on a VAX.  For each file,
+   it displays the name (for a volume file, the DISK$label logical name
+   of its volume) and the free, reservable, and total pages.  Reservable
+   pages are those not committed to the PGFLQUOTA of a job.  govax has
+   one page file and no swap file, and lists the page file only while it
+   is open.
 
 /FULL
 
-   With /FILES, shows each file's details instead: its free,
+   With /FILES, displays the details of each file instead: its free,
    reservable, and total blocks, its paging file number (3, as on VMS),
    and how many processes use it.
 
 /RUNTIME
 
-   Accepted, and changes nothing.
+   Accepted, but has no effect.
 
 /STATISTICS
 
-   Accepted, and changes nothing.
+   Accepted, but has no effect.
 
 2 NVRAM
 
-   Shows the NVRAM image LOAD/NVRAM loaded: its file and its addresses
-   in physical memory, or "No NVRAM initialized".
+   Displays the NVRAM image that LOAD/NVRAM loaded: its file and its
+   addresses in physical memory, or "No NVRAM initialized".
 
    Format
 
@@ -220,15 +232,18 @@
 
 2 PROCESS
 
-   Shows a process's details: its user, process ID and name, terminal,
-   user identification code (UIC), base priority, default device and
-   directory, and the devices it has allocated (its terminal among
-   them).  With no name or /IDENTIFICATION, it shows the current
-   process.  Another process is shown, without its default directory,
-   only to a process that may see it: one with its UIC, GROUP for a
-   process in the UIC group, WORLD for any other; others are told
-   %SYSTEM-F-NOPRIV.  SHOW SYSTEM lists every process to everyone, as
-   VMS's does.
+   Displays the details of a process: its user, process ID and name,
+   terminal, user identification code (UIC), base priority, default
+   device and directory, and the devices that it has allocated (including
+   its terminal).  With no name or /IDENTIFICATION, it displays the
+   current process.
+
+   Another process is displayed, without its default directory, only to a
+   process that is allowed to see it.  That is a process with the same
+   UIC, a process with GROUP for a process in its UIC group, or a process
+   with WORLD for any other.  Any other process receives
+   %SYSTEM-F-NOPRIV.  SHOW SYSTEM lists every process to every user, as
+   it does on VMS.
 
    Format
 
@@ -238,38 +253,39 @@
 
  process-name
 
-   The process's name, as SHOW SYSTEM lists it (quote a name with blanks
-   or lowercase).
+   The name of the process, as SHOW SYSTEM lists it.  Enclose a name that
+   contains blanks or lowercase letters in quotes.
 
 3 Qualifiers
 /IDENTIFICATION
 
       /IDENTIFICATION=pid
 
-   Names the process by its process ID, in hexadecimal, as SHOW SYSTEM
-   lists it.
+   Specifies the process by its process ID, in hexadecimal, as SHOW
+   SYSTEM lists it.
 
 /PRIVILEGES
 
       /PRIVILEGES
 
-   Shows the privileges the process is authorized for, those enabled
-   now with what each allows, and the rights identifiers it holds, in
-   place of its details.  SET PROCESS/PRIVILEGES changes them.
+   Displays, in place of the details of the process, the privileges that
+   the process is authorized to have, the privileges enabled now with
+   what each one allows, and the rights identifiers that it holds.  SET
+   PROCESS/PRIVILEGES changes them.
 
 /QUOTAS
 
       /QUOTAS
 
-   Shows the process's account name and what is left of each of its
-   quotas, in place of its details: the CPU limit, direct and buffered
-   I/O, the buffered I/O byte count, timer queue entries, open files, the
-   paging file, subprocesses, the default page fault cluster, ASTs,
-   enqueues, shared files, and the account's detached process and job
-   limits.  A quota govax records but doesn't charge (the I/O limits,
-   the byte count, timer queue entries, open files) shows its whole
-   limit.  The quotas come from the account the process logged in to
-   (AUTHORIZE).
+   Displays, in place of the details of the process, its account name and
+   the amount that remains of each of its quotas: the CPU limit, direct
+   and buffered I/O, the buffered I/O byte count, timer queue entries,
+   open files, the paging file, subprocesses, the default page fault
+   cluster, ASTs, enqueues, shared files, and the detached process and
+   job limits of the account.  A quota that govax records but does not
+   charge (the I/O limits, the byte count, timer queue entries, open
+   files) displays its whole limit.  The quotas come from the account
+   that the process logged in to (AUTHORIZE).
 
      $ SHOW PROCESS/QUOTAS
 
@@ -290,18 +306,19 @@
 
       /RIGHTS
 
-   Shows the rights identifiers the process holds, in place of its
-   details: the environmental ones a login gives (INTERACTIVE and LOCAL
-   at the console, INTERACTIVE and REMOTE at a terminal reached over the
-   network, BATCH in a batch job) and those the account's UIC holds in the rights database
-   (AUTHORIZE's GRANT/IDENTIFIER).  VMS also lists "System rights", its
-   SYS$NODE_ identifier, which govax doesn't have.
+   Displays, in place of the details of the process, the rights
+   identifiers that the process holds.  These include the environmental
+   identifiers that a login grants (INTERACTIVE and LOCAL at the console,
+   INTERACTIVE and REMOTE at a terminal reached over the network, BATCH
+   in a batch job), and those that the UIC of the account holds in the
+   rights database (GRANT/IDENTIFIER in AUTHORIZE).  VMS also lists
+   "System rights", its SYS$NODE_ identifier, which govax does not have.
 
 2 PROTECTION
 
-   Shows the current process's default file protection, the protection a
-   new file gets when nothing else gives it one, which SET
-   PROTECTION/DEFAULT changes.
+   Displays the default file protection of the current process.  This is
+   the protection that a new file receives when nothing else specifies
+   one.  SET PROTECTION/DEFAULT changes it.
 
    Format
 
@@ -309,9 +326,10 @@
 
 2 ACL
 
-   Shows a file's access control list: a heading with the file's name
-   and the time, then each entry, VMS's older form of SHOW SECURITY.
-   It needs read or control access to the file.
+   Displays the access control list of a file: a heading with the name of
+   the file and the time, followed by each entry.  This is the older VMS
+   form of SHOW SECURITY.  It requires read or control access to the
+   file.
 
    Format
 
@@ -321,14 +339,15 @@
 
  file
 
-   The file, one specification; wildcards are allowed, and a name with
-   no version is its highest version.
+   The file, as one specification.  Wildcards are allowed, and a name
+   with no version selects the highest version.
 
 2 ENTRY
 
-   Shows batch jobs: by entry number, or every job of yours (or
-   /USER_NAME's), each with its status and queue.  A job you may not
-   read is shown as "no privilege".
+   Displays batch jobs, by entry number, or every job that you own (or
+   that the user named by /USER_NAME owns), each with its status and
+   queue.  A job that you are not allowed to read is displayed as "no
+   privilege".
 
    Format
 
@@ -338,22 +357,23 @@
 
  entry
 
-   The entry numbers of the jobs to show.
+   The entry numbers of the jobs to display.
 
 3 Qualifiers
 /BRIEF
 
-   Shows each job on a line and its queue (the default).
+   Displays each job on one line, with its queue (the default).
 
 /FULL
 
-   Adds when each job was submitted, its options, and its files.
+   Adds the time at which each job was submitted, its options, and its
+   files.
 
 /USER_NAME
 
       /USER_NAME=username
 
-   Shows that user's jobs.
+   Displays the jobs of that user.
 
 3 Examples
 
@@ -365,10 +385,10 @@
 
 2 QUEUE
 
-   Shows batch queues: each one's name, state (stopped, idle,
-   available, busy, paused, or stopping), node, and description, and
-   your jobs in each (with /ALL_JOBS, everyone's).  The queue manager
-   must have been started.
+   Displays batch queues.  For each queue, it displays the name, state
+   (stopped, idle, available, busy, paused, or stopping), node, and
+   description, and your jobs in the queue (with /ALL_JOBS, the jobs of
+   every user).  The queue manager must have been started.
 
    Format
 
@@ -378,48 +398,49 @@
 
  queue-name
 
-   The queues to show, with the wildcards * and %.  Without one, every
-   queue.
+   The queues to display.  The wildcards * and % are allowed.  Without a
+   name, every queue is displayed.
 
 3 Qualifiers
 /ALL_JOBS
 
-   Shows every job in the queues, a job you may not read as "no
-   privilege". Without it, others' jobs between yours are counted
-   ("(2 intervening jobs)").
+   Displays every job in the queues, and a job that you are not allowed
+   to read as "no privilege".  Without /ALL_JOBS, the jobs of other users
+   between your jobs are counted ("(2 intervening jobs)").
 
 /BATCH
 
-   Shows batch queues, the only kind govax has.
+   Displays batch queues, the only kind that govax has.
 
 /BRIEF
 
-   Shows each queue and job on a line, without the queue's description.
+   Displays each queue and job on one line, without the description of
+   the queue.
 
 /BY_JOB_STATUS
 
       /BY_JOB_STATUS=(status[,...])
 
-   Shows only the jobs of these states: EXECUTING, HOLDING, PENDING,
+   Displays only the jobs in these states: EXECUTING, HOLDING, PENDING,
    RETAINED, TIMED_RELEASE.
 
 /FULL
 
-   Adds each queue's attributes, its owner, protection, and ACL (if the
-   queue's protection lets you read it: otherwise "Access to security
-   information denied.").
+   Adds the attributes of each queue, and its owner, protection, and ACL.
+   If the protection of the queue does not allow you to read it, SHOW
+   QUEUE displays "Access to security information denied." instead.
 
 /MANAGER
 
       SHOW QUEUE/MANAGER[/FULL]
 
-   Shows the queue manager and whether it is running; /FULL adds its
-   master file, govax's host file, and the database location
+   Displays the queue manager and whether it is running.  /FULL adds its
+   master file, the govax host file, and the database location that
    START/QUEUE/MANAGER recorded.
 
 /SUMMARY
 
-   Adds a count of each queue's jobs by state.
+   Adds a count of the jobs of each queue by state.
 
 3 Examples
 
@@ -429,8 +450,8 @@
 
 2 RADIX
 
-   Shows the console's radix, as a number (10, 16, or 8), which SET RADIX
-   sets.
+   Displays the radix of the console, as a number (10, 16, or 8), which
+   SET RADIX sets.
 
    Format
 
@@ -438,8 +459,8 @@
 
 2 ROM
 
-   Shows the console ROM LOAD/ROM loaded: its file and its addresses in
-   physical memory, or "No ROM loaded".
+   Displays the console ROM that LOAD/ROM loaded: its file and its
+   addresses in physical memory, or "No ROM loaded".
 
    Format
 
@@ -447,10 +468,10 @@
 
 2 SHARE_PREFIX
 
-   Shows the console's shareable image prefix, kept from the C emulator
-   govax grew from.  Nothing in govax sets it, so it says "No sharable
-   image prefix defined"; RUN finds shareable images as RUN
-   Shareable_images describes.
+   Displays the shareable image prefix of the console, which is kept from
+   the C emulator that govax grew from.  Nothing in govax sets it, so it
+   displays "No sharable image prefix defined".  RUN finds shareable
+   images as RUN Shareable_images describes.
 
    Format
 
@@ -458,11 +479,12 @@
 
 2 SYMBOL
 
-   Shows DCL symbols, as DCL's SHOW SYMBOL does.  A global symbol is
-   shown with "==" and a local one with "="; an "*" marks the shortest
-   abbreviation of the name; an integer is shown in decimal,
-   hexadecimal, and octal.  The machine's symbol table (ASM's symbols,
-   and the predefined ones) is the debugger's SHOW SYMBOL.
+   Displays DCL symbols, as the SHOW SYMBOL command of DCL does.  A
+   global symbol is displayed with "==" and a local one with "=".  An "*"
+   marks the shortest abbreviation of the name.  An integer is displayed
+   in decimal, hexadecimal, and octal.  To display the symbol table of
+   the machine (the symbols of ASM, and the predefined ones), use the
+   SHOW SYMBOL command of the debugger.
 
    Format
 
@@ -472,16 +494,16 @@
 
  symbol-name
 
-   The symbol to show, or an abbreviation it allows.  It is looked up in
-   the local symbol table, then the global one, and the first found is
-   shown.  With the wildcards * and %, every symbol whose name matches
-   is shown, local symbols first.
+   The symbol to display, or an abbreviation that it allows.  SHOW SYMBOL
+   looks it up in the local symbol table, then in the global one, and
+   displays the first one found.  With the wildcards * and %, every
+   symbol whose name matches is displayed, local symbols first.
 
 3 Qualifiers
 /ALL
 
-   Shows every symbol in the table: the local one, unless /GLOBAL is
-   given.
+   Displays every symbol in the table: the local table, unless you
+   specify /GLOBAL.
 
 /GLOBAL
 
@@ -489,7 +511,7 @@
 
 /LOCAL
 
-   Searches only the current command level's local symbol table.
+   Searches only the local symbol table of the current command level.
 
 3 Examples
 
@@ -501,9 +523,10 @@
 
 2 SECURITY
 
-   Shows a file's security profile: its owner, its protection code, and
-   its access control list.  It needs read or control access to the file
-   (%SHOW-F-READERR otherwise).  SET SECURITY changes the profile.
+   Displays the security profile of a file: its owner, its protection
+   code, and its access control list.  It requires read or control access
+   to the file (%SHOW-F-READERR otherwise).  SET SECURITY changes the
+   profile.
 
    Format
 
@@ -513,76 +536,86 @@
 
  object
 
-   The file, one specification; wildcards are allowed, and a name with
-   no version is its highest version.  With /CLASS=VOLUME, a device;
-   with /CLASS=LOGICAL_NAME_TABLE, a table's name; with /CLASS=QUEUE, a
-   batch queue's name.
+   The file, as one specification.  Wildcards are allowed, and a name
+   with no version selects the highest version.  With /CLASS=VOLUME,
+   specify a device.  With /CLASS=LOGICAL_NAME_TABLE, specify the name
+   of a table.  With /CLASS=QUEUE, specify the name of a batch queue.
 
 3 Qualifiers
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Shows only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Shows only the files dated before the time.  The time is an absolute
+   time, a combination of an absolute and a delta time, or BOOT, LOGIN,
+   TODAY (the default), TOMORROW, or YESTERDAY.  The date tested is the
+   one that /BACKUP, /CREATED (the default), /EXPIRED, or /MODIFIED
+   selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Shows only the files whose owner is the UIC, yours if none is given.
+   Shows only the files whose owner is the specified UIC.  If you omit
+   the UIC, your own UIC is used.
 
 /CLASS
 
       /CLASS=class
 
-   The object's class: FILE, the default; VOLUME, a mounted volume's
-   owner and protection (its own, which govax shows but doesn't
-   enforce); or LOGICAL_NAME_TABLE, a logical name table's owner and
-   protection, which decide who may read and write a shareable table's
-   names.  A table you may not read is %SYSTEM-F-NOPRIV.  QUEUE is a
-   batch queue's owner, protection (letters R, S, M, D), and ACL; it
-   needs read or control access to the queue, or OPER (HELP SET
-   SECURITY /CLASS).
+   The class of the object:
+
+     o FILE (the default).
+     o VOLUME: the owner and protection of a mounted volume.  govax
+       displays this protection but does not enforce it.
+     o LOGICAL_NAME_TABLE: the owner and protection of a logical name
+       table, which decide who can read and write the names of a
+       shareable table.  A table that you are not allowed to read
+       causes %SYSTEM-F-NOPRIV.
+     o QUEUE: the owner, protection (letters R, S, M, D), and ACL of a
+       batch queue.  It requires read or control access to the queue,
+       or the OPER privilege (HELP SET SECURITY /CLASS).
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the default).
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date; one of them must
-   be given.  A file with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each file.  You must
+   specify one of them.  Neither one selects a file that has no
+   expiration date.
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last modified.
+   You must specify one of them.
 
 /SINCE
 
       /SINCE[=time]
 
-   Shows only the files dated on or after the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Shows only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or BOOT,
+   LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date tested
+   is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 3 Examples
 
@@ -596,16 +629,20 @@
 
 2 SYSTEM
 
-   Lists the processes, as VMS's DCL does: each one's process ID, name,
-   scheduling state, current priority, I/O, CPU time, page faults, and
-   pages.  The first line names the system as govax and its version, and
-   the node as the host computer's name.  States are VMS's: CUR is the
-   process the CPU is running, COM one ready to run, and the wait states
+   Lists the processes, as DCL does on VMS.  For each process, it
+   displays the process ID, name, scheduling state, current priority,
+   I/O, CPU time, page faults, and pages.  The first line names the
+   system as govax with its version, and names the node as the name of
+   the host computer.
+
+   The states are those of VMS.  CUR is the process that the CPU is
+   running, and COM is a process that is ready to run.  The wait states
    are HIB (hibernating), LEF and CEF (waiting for a local or common
-   event flag), SUSP, and a resource wait such as RWMBX (room in a full
-   mailbox).  I/O is the process's buffered and direct I/O operations,
-   and Pages the pages in its working set (with paging off, the pages
-   its address space has in memory).
+   event flag), SUSP, and a resource wait such as RWMBX (waiting for room
+   in a full mailbox).  I/O is the number of buffered and direct I/O
+   operations of the process.  Pages is the number of pages in its
+   working set (with paging off, the pages of its address space that are
+   in memory).
 
    Format
 
@@ -613,15 +650,15 @@
 
 2 TERMINAL
 
-   Shows a terminal's characteristics, as SET TERMINAL sets them: its
-   type, its owner, its width and page length, and whether it has each
-   characteristic, those of SET TERMINAL's qualifiers and some only
-   programs set.
+   Displays the characteristics of a terminal, as SET TERMINAL sets them:
+   its type, its owner, its width and page length, and whether it has
+   each characteristic.  The characteristics include those of the SET
+   TERMINAL qualifiers and some that only programs set.
 
-   govax's terminals have no line speed: each shows 9600, with no fill
-   and no parity.  A terminal another user's process owns is shown
-   without its speeds, width, and page length.  A terminal unit no one
-   is logged in at shows "Owner: No Owner".
+   The terminals of govax have no line speed.  Each one displays 9600,
+   with no fill and no parity.  A terminal that the process of another
+   user owns is displayed without its speeds, width, and page length.  A
+   terminal unit at which no one is logged in displays "Owner: No Owner".
 
    Format
 
@@ -631,34 +668,34 @@
 
    device-name[:]
 
-   The terminal.  The default is your own (SYS$COMMAND).  A device that
-   isn't a terminal is %SYSTEM-F-IVDEVNAM, invalid device name, as is
-   SHOW TERMINAL in a batch job; one that doesn't exist is
-   %SYSTEM-W-NOSUCHDEV.
+   The terminal.  The default is your own terminal (SYS$COMMAND).  A
+   device that is not a terminal causes %SYSTEM-F-IVDEVNAM, invalid
+   device name, as does SHOW TERMINAL in a batch job.  A device that does
+   not exist causes %SYSTEM-W-NOSUCHDEV.
 
 3 Qualifiers
 /BRIEF
 
-   Shows the speed, page length, and width on one line, and twelve of
-   the characteristics.  /FULL, the default, shows all of them.
+   Displays the speed, page length, and width on one line, and twelve of
+   the characteristics.  /FULL, the default, displays all of them.
 
 /FULL
 
-   Shows every characteristic.  The default.
+   Displays every characteristic (the default).
 
 /OUTPUT
 
       /OUTPUT[=filespec]
       /NOOUTPUT
 
-   Writes the display to a file, SHOW.LIS by default, instead of
-   SYS$OUTPUT.  /NOOUTPUT shows nothing.
+   Writes the display to a file (SHOW.LIS by default) instead of
+   SYS$OUTPUT.  /NOOUTPUT displays nothing.
 
 /PERMANENT
 
-   Shows the terminal's permanent characteristics, the ones it returns
-   to when a session ends (SET TERMINAL/PERMANENT), rather than its
-   current ones.  Requires LOG_IO or PHY_IO.
+   Displays the permanent characteristics of the terminal, the ones that
+   it returns to when a session ends (SET TERMINAL/PERMANENT), rather
+   than its current ones.  Requires the LOG_IO or PHY_IO privilege.
 
 3 Examples
 
@@ -674,8 +711,8 @@
 
 2 TIME
 
-   Shows the system's date and time, to the second, as F$TIME() gives
-   it.
+   Displays the date and time of the system, to the second, as F$TIME()
+   returns it.
 
    Format
 
@@ -688,7 +725,7 @@
 
 2 TRANSLATION
 
-   Shows one level of translation of a logical name: the first match
+   Displays one level of translation of a logical name: the first match
    found, with no further translation.
 
    Format
@@ -706,10 +743,11 @@
 
 2 USERS
 
-   Lists the users who have processes, with how many each has of each
-   kind: interactive (a login at a terminal, the console's among them),
-   subprocess, and batch.  A count of 0 is left blank.  Detached
-   processes, the system's own among them, are not listed.
+   Lists the users who have processes, with the number of processes of
+   each kind that each user has: interactive (a login at a terminal,
+   including the console), subprocess, and batch.  A count of 0 is left
+   blank.  Detached processes, including those of the system, are not
+   listed.
 
    Format
 
@@ -719,9 +757,9 @@
 
  username
 
-   The users to list: those whose username begins with it ("SYS" lists
-   SYSTEM), or, with the wildcards * and %, those it matches.  With no
-   user matching, the command says
+   The users to list: those whose username begins with this string ("SYS"
+   lists SYSTEM), or, with the wildcards * and %, those that it matches.
+   When no user matches, the command reports
 
      %SHOW-I-NOSUCHUSER, no processes found for user NOBODY
 
@@ -731,31 +769,32 @@
       /BATCH
       /NOBATCH
 
-   Counts batch jobs only, with any other kind's qualifier given.  A
-   kind left out shows "-" in its column.  /NOBATCH leaves batch jobs
-   out, and then the columns name the network and detached kinds too.
+   Counts batch jobs.  When you specify the qualifier of any other kind,
+   only the kinds that you specify are counted, and a kind that you omit
+   displays "-" in its column.  /NOBATCH omits batch jobs, and the
+   columns then also name the network and detached kinds.
 
 /CLUSTER
 
       /CLUSTER
 
-   Lists the users on every node of the cluster: on govax, a single
-   node, the same as without it.
+   Lists the users on every node of the cluster.  On govax, which has a
+   single node, the result is the same as without /CLUSTER.
 
 /FULL
 
       /FULL
 
    Lists each process in place of the counts, by username and process
-   name: its process ID, and its terminal, "(Batch)", or the process it
-   is a subprocess of.
+   name, with its process ID, and its terminal, "(Batch)", or the process
+   of which it is a subprocess.
 
 /HEADING
 
       /HEADING (default)
       /NOHEADING
 
-   /NOHEADING leaves out the heading, the totals, and the column line.
+   /NOHEADING omits the heading, the totals, and the column line.
 
 /INTERACTIVE
 
@@ -763,38 +802,38 @@
       /NOINTERACTIVE
 
    Counts interactive processes, and the subprocesses of interactive
-   jobs.  /NOINTERACTIVE leaves them out.
+   jobs.  /NOINTERACTIVE omits them.
 
 /NETWORK
 
       /NETWORK
       /NONETWORK
 
-   Counts network processes, which DECnet makes for a remote node's
-   requests.  govax has none, so SHOW USERS/NETWORK shows its heading
-   and totals alone.
+   Counts network processes, which DECnet creates for the requests of a
+   remote node.  govax has none, so SHOW USERS/NETWORK displays only its
+   heading and totals.
 
 /NODE
 
       /NODE[=(node[,...])]
 
-   Lists the users on the nodes named, or on this node: on govax, the
-   same as without it.
+   Lists the users on the nodes named, or on this node.  On govax, the
+   result is the same as without /NODE.
 
 /OUTPUT
 
       /OUTPUT[=filespec]
       /NOOUTPUT
 
-   Writes the list to a file in place of SYS$OUTPUT.  The default file
-   name is SHOW, and the default type .LIS.  /NOOUTPUT writes nothing.
+   Writes the list to a file instead of SYS$OUTPUT.  The default file
+   name is SHOW, and the default type is .LIS.  /NOOUTPUT writes nothing.
 
 /SUBPROCESS
 
       /SUBPROCESS
       /NOSUBPROCESS
 
-   Counts subprocesses.  /NOSUBPROCESS leaves them out.
+   Counts subprocesses.  /NOSUBPROCESS omits them.
 
 3 Examples
 
@@ -819,7 +858,7 @@
 
 2 VERSION
 
-   Shows the console microkernel's version.
+   Displays the version of the console microkernel.
 
    Format
 
@@ -827,10 +866,10 @@
 
 2 WORKING_SET
 
-   Shows the current process's working set values, in pages: the
-   default working set (shown as the limit), the quota, and the extent;
-   whether automatic adjustment is enabled; and the authorized quota and
-   extent, which SET WORKING_SET can't go beyond.
+   Displays the working set values of the current process, in pages: the
+   default working set (displayed as the limit), the quota, and the
+   extent; whether automatic adjustment is enabled; and the authorized
+   quota and extent, which SET WORKING_SET cannot exceed.
 
    Format
 

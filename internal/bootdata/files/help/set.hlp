@@ -6,16 +6,18 @@
 
      SET keyword [value]
 
-   The machine's own settings (breakpoints, stepping, the PSL, page
-   table entries, the display modes) are the debugger's: type DEBUG,
-   then HELP SET.  So are the console's string pool (SHOW STRING_POOL,
-   CANCEL STRINGS) and the PSL's fields (HELP PSL).
+   The debugger changes the settings of the machine itself (breakpoints,
+   stepping, the PSL, page table entries, the display modes).  For those,
+   type DEBUG, and then HELP SET.  The debugger also handles the string
+   pool of the console (SHOW STRING_POOL, CANCEL STRINGS) and the fields
+   of the PSL (HELP PSL).
 
 2 ACL
 
-   Changes a file's access control list: VMS's older form of SET
-   SECURITY/ACL, which it shares.  HELP SET SECURITY has the entries'
-   forms and what each qualifier does.
+   Changes the access control list of a file.  SET ACL is the older VMS
+   form of SET SECURITY/ACL, and shares its implementation.  HELP SET
+   SECURITY describes the forms of the entries and what each qualifier
+   does.
 
    Format
 
@@ -26,33 +28,36 @@
 
       /ACL[=(ace[,...])]
 
-   The entries to add, or with /DELETE or /REPLACE to delete or replace.
+   The entries to add, or, with /DELETE or /REPLACE, the entries to
+   delete or replace.
 
 /AFTER
 
       /AFTER=(ace)
 
-   Adds the entries after this one rather than first.
+   Adds the entries after this entry, rather than at the beginning of the
+   list.
 
 /DEFAULT
 
       /DEFAULT
 
-   Gives the file the process's default protection and UIC, and deletes
-   every entry but the protected ones.
+   Gives the file the default protection and UIC of the process, and
+   deletes every entry except the protected ones.
 
 /DELETE
 
       /DELETE[=ALL]
 
-   Deletes /ACL's entries, or with none every entry but the protected
-   ones; =ALL deletes every entry, then adds /ACL's.
+   Deletes the entries that /ACL specifies.  If /ACL specifies none,
+   deletes every entry except the protected ones.  /DELETE=ALL deletes
+   every entry, and then adds the entries of /ACL.
 
 /LIKE
 
       /LIKE=NAME=file
 
-   Gives the file another file's protection and access control list.
+   Gives the file the protection and access control list of another file.
 
 /LOG
 
@@ -65,7 +70,7 @@
 
       /REPLACE=(ace[,...])
 
-   Replaces each of /ACL's entries, in place, by these.
+   Replaces each entry that /ACL specifies, in place, with these entries.
 
 3 Examples
 
@@ -75,14 +80,14 @@
 
 2 BROADCAST
 
-   Chooses the classes of broadcast message that your terminal shows.
-   Each broadcast has a class: REPLY's messages are GENERAL (or URGENT
-   or SHUTDOWN), a batch job's /NOTIFY message is QUEUE, Ctrl/T's
-   status line and SPAWN/NOTIFY's message are DCL, and the operator's
-   messages are OPCOM.  SET BROADCAST=NOMAIL keeps one class from your
-   terminal; SET BROADCAST=ALL lets every class through again.  The
-   setting lasts until you log out; each login starts with every class
-   enabled.
+   Selects the classes of broadcast message that your terminal displays.
+   Each broadcast has a class.  Messages from REPLY are GENERAL (or
+   URGENT or SHUTDOWN), the /NOTIFY message of a batch job is QUEUE, the
+   status line of Ctrl/T and the message of SPAWN/NOTIFY are DCL, and the
+   messages of the operator are OPCOM.  SET BROADCAST=NOMAIL keeps one
+   class from your terminal, and SET BROADCAST=ALL allows every class
+   through again.  The setting lasts until you log out.  Each login
+   starts with every class enabled.
 
    Format
 
@@ -90,11 +95,12 @@
 
    The classes are GENERAL, PHONE, MAIL, QUEUE, SHUTDOWN, URGENT, DCL,
    OPCOM, and USER1 to USER16.  NO before a class disables it.  ALL
-   enables every class and NONE disables every class; neither takes NO.
+   enables every class, and NONE disables every class; neither one
+   accepts NO.
 
-   SYS$COMMAND must be a terminal: in a batch job the command fails with
-   %SET-W-READERR and -SET-W-NOTTERM.  SET TERMINAL/NOBROADCAST keeps
-   every broadcast from the terminal, whatever its classes.
+   SYS$COMMAND must be a terminal.  In a batch job, the command fails
+   with %SET-W-READERR and -SET-W-NOTTERM.  SET TERMINAL/NOBROADCAST
+   keeps every broadcast from the terminal, regardless of its classes.
 
 3 Examples
 
@@ -104,59 +110,65 @@
 
 2 COMMAND
 
-   Adds commands to the process's command table from command definition
-   files (.CLD), written in VMS's command definition language, or with
-   /DELETE takes verbs out of it.  Each verb a file defines runs the
-   image its IMAGE clause names, SYS$SYSTEM:verb.EXE without one, after
-   DCL has parsed the command by the definition; the image asks about the
-   command with CLI$PRESENT and CLI$GET_VALUE.  A verb replaces one of the
-   process's of its name, and a command of govax's own too.  The table is
-   the process's: a subprocess starts with the system's commands, and the
-   process's own go when it does.
+   Adds commands to the command table of the process from command
+   definition files (.CLD), written in the VMS command definition
+   language.  With /DELETE, SET COMMAND removes verbs from the table.
 
-   A file with an error is left out whole, its messages (%CDU-E-...)
-   shown after the line they are about, and the files after it aren't
-   read.  A file that can't be opened is %CDU-E-OPENIN, and the files
-   after it are read.
+   Each verb that a file defines runs the image that its IMAGE clause
+   names, or SYS$SYSTEM:verb.EXE if it has none, after DCL parses the
+   command according to the definition.  The image retrieves the parts of
+   the command with CLI$PRESENT and CLI$GET_VALUE.  A verb replaces a
+   verb of the same name in the table of the process, including a govax
+   command.  The table belongs to the process: a subprocess starts with
+   the commands of the system, and the commands that the process added
+   are removed when it ends.
+
+   A file with an error is omitted completely.  Its messages (%CDU-E-...)
+   are displayed after the lines that they refer to, and the files after
+   it are not read.  A file that cannot be opened causes %CDU-E-OPENIN,
+   and the files after it are read.
 
    Format
 
      SET COMMAND [filespec[,...]]
 
-   Wildcards are allowed; the default file type is .CLD.
+   Wildcards are allowed.  The default file type is .CLD.
 
 3 Qualifiers
 /DELETE
 
       /DELETE=(verb[,...])
 
-   Deletes the verbs, or their synonyms, from the process's table, one
-   of govax's own commands too.  A name the table doesn't have is
-   %CDU-W-NOSUCHVERB; the others are still deleted.  /DELETE can't be
-   given with /REPLACE or /LISTING.
+   Deletes the verbs, or their synonyms, from the table of the process,
+   including govax commands.  A name that the table does not contain
+   causes %CDU-W-NOSUCHVERB, and the others are still deleted.  You
+   cannot specify /DELETE with /REPLACE or /LISTING.
 
 /LISTING
 
       /LISTING[=filespec]
       /NOLISTING (the default)
 
-   Writes a listing of the files, each line numbered, with any messages
-   about them, to the file named, or to the first file's name with the
-   type .LIS.
+   Writes a listing of the files, with each line numbered and with any
+   messages about them.  The listing goes to the file named, or to a file
+   with the name of the first file and the type .LIS.
 
 /OBJECT
 
       /OBJECT[=filespec]
 
-   Makes an object module of the first file's commands, for a program
-   that parses commands of its own with CLI$DCL_PARSE, to the file named
-   or to the file's name with the type .OBJ.  The module, and the global
-   symbol that names its table for the program, are named by the file's
-   MODULE statement, else by the object file's name; its ident is the
-   file's IDENT.  Each verb needs a ROUTINE clause, the routine
-   CLI$DISPATCH calls, which LINK finds in the program; one with an IMAGE
-   clause and none is %CDU-E-ROUTREQ, and nothing is written.  The
-   process's table is unchanged.
+   Creates an object module of the commands of the first file, for a
+   program that parses commands of its own with CLI$DCL_PARSE.  The
+   module goes to the file named, or to a file with the name of the first
+   file and the type .OBJ.  The MODULE statement of the file names the
+   module and the global symbol that names its table for the program;
+   without one, the name of the object file is used.  The ident of the
+   module is the IDENT of the file.
+
+   Each verb requires a ROUTINE clause, which names the routine that
+   CLI$DISPATCH calls and that LINK finds in the program.  A verb with an
+   IMAGE clause and no ROUTINE clause causes %CDU-E-ROUTREQ, and nothing
+   is written.  The table of the process is unchanged.
 
 /OUTPUT
 
@@ -164,21 +176,22 @@
       /NOOUTPUT
 
    /NOOUTPUT reads and checks the files without changing the table.  An
-   /OUTPUT naming a file, which on VMS writes a command table image, is
-   refused: govax keeps each process's table itself.
+   /OUTPUT that names a file, which writes a command table image on VMS,
+   is refused, because govax keeps the table of each process itself.
 
 /REPLACE
 
       /REPLACE (the default)
 
-   Adds the files' verbs to the table, replacing any of the same name.
+   Adds the verbs of the files to the table, replacing any verbs of the
+   same name.
 
 /TABLE
 
       /TABLE
 
-   The process's table, the only one govax changes.  A /TABLE naming a
-   file is refused.
+   Specifies the table of the process, the only table that govax changes.
+   A /TABLE that names a file is refused.
 
 3 Examples
 
@@ -194,20 +207,25 @@
 
 2 CONTROL
 
-   Turns Ctrl/Y on or off.  SET NOCONTROL=Y makes Ctrl/Y echo
-   Interrupt and do nothing more, makes Ctrl/C do nothing to a program
-   that hasn't enabled a Ctrl/C AST, and cancels the current command
-   level's ON CONTROL_Y.  SET CONTROL=Y turns Ctrl/Y back on, with its
-   default action.  The setting applies at every command level.
-   SET CONTROL=T makes Ctrl/T show a line about the process (HELP KEYS),
-   at the console, in both modes, at a multiuser session's terminal,
-   and in a subprocess attached to one.  SET NOCONTROL=T turns it off.  F$ENVIRONMENT("CONTROL") reports both settings.
+   Turns Ctrl/Y and Ctrl/T on or off.
+
+   SET NOCONTROL=Y causes Ctrl/Y to echo Interrupt and do nothing more,
+   causes Ctrl/C to do nothing to a program that has not enabled a Ctrl/C
+   AST, and cancels the ON CONTROL_Y of the current command level.  SET
+   CONTROL=Y turns Ctrl/Y back on, with its default action.  The setting
+   applies at every command level.
+
+   SET CONTROL=T causes Ctrl/T to display a line about the process (HELP
+   KEYS).  It works at the console, in both modes, at the terminal of a
+   multiuser session, and in a subprocess attached to one.  SET
+   NOCONTROL=T turns it off.  F$ENVIRONMENT("CONTROL") reports both
+   settings.
 
    Format
 
      SET [NO]CONTROL[=(T,Y)]
 
-   With neither T nor Y, Y is meant.
+   If you specify neither T nor Y, Y is assumed.
 
 3 Examples
 
@@ -217,18 +235,19 @@
 
 2 DEBUG
 
-   Turns govax's own debugging switches on or off (SET DBG is the same).
-   SHOW DEBUG shows them.
+   Turns the govax debugging switches on or off (SET DBG is the same).
+   SHOW DEBUG displays them.
 
-   In a multiuser system (govax --multiuser) only the console session,
-   the operator's, may give it; another session gets %VAX-E-NOTOPER.
+   In a multiuser system (govax --multiuser), only the console session,
+   which belongs to the operator, can use this command.  Any other
+   session receives %VAX-E-NOTOPER.
 
    Format
 
      SET DEBUG [NO]name[,...]
 
-   A name turns its switch on, and NOname off; SET DEBUG alone turns
-   DEBUG on.  The names are:
+   A name turns its switch on, and NOname turns it off.  SET DEBUG alone
+   turns DEBUG on.  The names are the following:
 
      CHM          Debug change-mode instructions and REI.
      COMMAND      Show command lines after symbol substitution.
@@ -265,32 +284,35 @@
                   default).
      VM           Debug virtual memory translations.
 
-   P1 to P4 are accepted, and do nothing.
+   P1 to P4 are accepted, but have no effect.
 
 2 DEFAULT
 
-   Sets the default device and directory, which every command's file
-   names take a part from when they leave it out.
+   Sets the default device and directory.  When a file name in any
+   command omits the device or directory, the default supplies it.
 
    Format
 
      SET DEFAULT [device:][directory]
 
-   A part left out is the current default's: SET DEFAULT [MYDIR] keeps
-   the device, and SET DEFAULT DUA1: the directory.  [-] is the
-   directory above and [.SUB] one below.  Logical names are translated.
-   The device goes into the logical name SYS$DISK, which is how every
-   file command (and a program's $OPEN and $CREATE) finds the default
-   device; a concealed logical name is kept as the device rather than
-   what it hides.  A concealed rooted name is the device with its root,
-   and [-] stops at the root, shown as [000000]; a root that isn't
-   concealed is refused.  If the specification starts with a search list,
-   SYS$DISK is set to the search list's name and each element is
-   searched in turn.  SHOW DEFAULT shows the default.
+   A part that you omit is taken from the current default: SET DEFAULT
+   [MYDIR] keeps the device, and SET DEFAULT DUA1: keeps the directory.
+   [-] is the directory above, and [.SUB] is one below.  Logical names
+   are translated.
+
+   The device is stored in the logical name SYS$DISK, which is how every
+   file command (and the $OPEN and $CREATE of a program) finds the
+   default device.  A concealed logical name is kept as the device,
+   rather than the name that it hides.  A concealed rooted name is the
+   device with its root, and [-] stops at the root, which is displayed as
+   [000000].  A root that is not concealed is refused.  If the
+   specification begins with a search list, SYS$DISK is set to the name
+   of the search list, and each element is searched in turn.  SHOW
+   DEFAULT displays the default.
 
    The default is always on a mounted volume.  A host path ("/tmp",
-   "./src") is refused with VAX-E-HOSTDEF; name a host file by its own
-   path ("./prog.mar") or with /HOST instead (see SPECIFY).
+   "./src") is refused with VAX-E-HOSTDEF.  Instead, name a host file by
+   its own path ("./prog.mar") or with /HOST (see SPECIFY).
 
 3 Examples
 
@@ -304,17 +326,17 @@
 
 2 DIRECTORY
 
-   Changes directories: the version limit the files made in each take,
-   and its owner.  A directory is changed through its directory file,
-   which needs control access; giving it another owner needs privilege
-   (HELP SET SECURITY).  A list of directories may be given: [A.*] is
-   each directory one level below [A], and [A...] is [A] and every
-   directory below it.
+   Changes the attributes of directories: the version limit of the files
+   created in each one, and its owner.  A directory is changed through
+   its directory file, which requires control access.  To give it another
+   owner, you need a privilege (HELP SET SECURITY).  You can specify a
+   list of directories: [A.*] is each directory one level below [A], and
+   [A...] is [A] and every directory below it.
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) test the directory files; only
-   the directories they select are changed, and a specification that
-   finds directories but selects none says nothing.
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) test the directory files.  Only
+   the directories that they select are changed.  A specification that
+   finds directories but selects none displays nothing.
 
    Format
 
@@ -323,96 +345,103 @@
 3 Qualifiers
 /BACKUP
 
-   /BEFORE and /SINCE test each directory file's backup date; one of
-   them must be given.  One never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each directory file.  You
+   must specify one of them.  Neither one selects a directory file that
+   has never been backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Changes only the directories whose files are dated before the time:
-   an absolute time, a combination of an absolute and a delta time, or
-   BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date
-   is the one /BACKUP, /CREATED (the default), /EXPIRED, or /MODIFIED
-   names.
+   Changes only the directories whose directory files are dated before
+   the time.  The time is an absolute time, a combination of an absolute
+   and a delta time, or BOOT, LOGIN, TODAY (the default), TOMORROW, or
+   YESTERDAY.  The date tested is the one that /BACKUP, /CREATED (the
+   default), /EXPIRED, or /MODIFIED selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Changes only the directories whose owner is the UIC, yours if none is
-   given.
+   Changes only the directories whose owner is the specified UIC.  If you
+   omit the UIC, SET DIRECTORY uses your own.
 
 /CONFIRM
 
       /CONFIRM
       /NOCONFIRM (the default)
 
-   Asks at the terminal about each directory selected before changing
-   it, in a command procedure too:
+   Asks at the terminal about each selected directory before changing it,
+   even in a command procedure:
 
      Modify directory DUA0:[WORK.SUB] ? [N]:
 
-   YES, TRUE, or 1 changes it; NO, FALSE, 0, or RETURN alone passes it
-   over; ALL changes it and every directory after it without asking;
-   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
-   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
-   again.  A batch job, with no terminal to ask at, takes none.
+   YES, TRUE, or 1 changes the directory.  NO, FALSE, 0, or RETURN
+   alone skips it.  ALL changes the directory and every directory after
+   it without asking.  QUIT or Ctrl/Z stops at that point.  You can
+   abbreviate a word.  Any other answer causes %CLI-W-INVALANS (XYZ is
+   an invalid answer), and the question is asked again.  A batch job,
+   which has no terminal to ask at, selects no directory.
 
 /CREATED
 
-   /BEFORE and /SINCE test each directory file's creation date, the
-   default.
+   /BEFORE and /SINCE test the creation date of each directory file (the
+   default).
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the directories whose files these names match, SUB.DIR
-   for [.SUB].  Wildcards are allowed, and a directory may be given but
-   not a device.
+   Excludes the directories whose directory files these names match
+   (SUB.DIR for [.SUB]).  Wildcards are allowed.  You can specify a
+   directory, but not a device.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each directory file's expiration date; one of
-   them must be given.  One with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each directory file.
+   You must specify one of them.  Neither one selects a directory file
+   that has no expiration date.
 
 /LOG
 
       /LOG
       /NOLOG (default)
 
-   Reports each directory changed, %SET-I-MODIFIED.  A directory that
-   isn't there is %SET-F-SYNTAX over -RMS-E-DNF, which ends the command.
+   Reports each directory changed with %SET-I-MODIFIED.  A directory that
+   does not exist causes %SET-F-SYNTAX, followed by -RMS-E-DNF, which
+   ends the command.
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each directory file was last
-   modified; one of them must be given.
+   /BEFORE and /SINCE test the date on which each directory file was last
+   modified.  You must specify one of them.
 
 /OWNER_UIC
 
       /OWNER_UIC[=uic]
 
-   Makes the UIC, or the identifier, the directory's owner.  With no
-   UIC, the current process's UIC.
+   Makes the UIC, or the identifier, the owner of the directory.  If you
+   omit the UIC, the UIC of the current process is used.
 
 /SINCE
 
       /SINCE[=time]
 
-   Changes only the directories whose files are dated on or after the
-   time: an absolute time, a combination of an absolute and a delta
-   time, or BOOT, LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.
+   Changes only the directories whose directory files are dated on or
+   after the time.  The time is an absolute time, a combination of an
+   absolute and a delta time, or BOOT, LOGIN, TODAY (the default),
+   TOMORROW, or YESTERDAY.  The date tested is the one that /BACKUP,
+   /CREATED (the default), /EXPIRED, or /MODIFIED selects.
 
 /VERSION_LIMIT
 
       /VERSION_LIMIT[=n]
 
-   The number of versions of a file the directory keeps, for the files
-   made in it from now on: when a new version would make more, the
-   oldest is deleted.  0 is no limit, and no value 32767.  DIRECTORY/FULL
-   of the directory file shows it ("Default version limit").
+   The number of versions of a file that the directory keeps, for the
+   files created in it from now on.  When a new version would exceed the
+   limit, the oldest version is deleted.  0 specifies no limit, and
+   omitting the value specifies 32767.  DIRECTORY/FULL of the directory
+   file displays the limit ("Default version limit").
 
 3 Examples
 
@@ -423,13 +452,14 @@
 
 2 EDITOR
 
-   Says which host editor EDIT runs, and where its files go.  The values
-   are the configuration keys vax.editor.command and vax.editor.scratch,
-   saved when govax exits, so later sessions keep them.  SHOW EDITOR
-   shows them.
+   Specifies which host editor EDIT runs, and where its files go.  The
+   values are stored in the configuration keys vax.editor.command and
+   vax.editor.scratch, which are saved when govax exits, so later
+   sessions keep them.  SHOW EDITOR displays them.
 
-   In a multiuser system (govax --multiuser) only the console session,
-   the operator's, may give it; another session gets %VAX-E-NOTOPER.
+   In a multiuser system (govax --multiuser), only the console session,
+   which belongs to the operator, can use this command.  Any other
+   session receives %VAX-E-NOTOPER.
 
    Format
 
@@ -440,19 +470,19 @@
 
       /COMMAND="host command"
 
-   The command to run.  %file in it stands for the file to edit; without
-   one, the file goes last.  It is split into words at blanks, and quotes
-   keep blanks in a word.  No shell runs it.  Quote the value, as DCL
-   makes text without quotes uppercase.  The default is "vi %file"; ""
-   goes back to it.
+   The command to run.  %file in the command stands for the file to edit;
+   without %file, the file name is placed last.  The command is split
+   into words at blanks, and quotes keep blanks in a word.  No shell runs
+   it.  Enclose the value in quotes, because DCL converts text without
+   quotes to uppercase.  The default is "vi %file", and "" restores it.
 
 /SCRATCH
 
       /SCRATCH="host directory"
 
-   An existing directory to work in.  EDIT makes a private directory in
-   it for each file.  The default is the host's temporary directory; ""
-   goes back to it.
+   An existing directory to work in.  EDIT creates a private directory in
+   it for each file.  The default is the temporary directory of the host,
+   and "" restores it.
 
 3 Examples
 
@@ -466,16 +496,17 @@
 
 2 FILE
 
-   Changes a file's protection or owner: VMS's older forms of SET
-   SECURITY/PROTECTION and /OWNER, which they share.  A list of files
-   may be given, and each may have wildcards.  Changing a file's
-   protection needs control access to it; giving it another owner needs
-   privilege (HELP SET SECURITY).
+   Changes the protection or owner of a file.  SET FILE/PROTECTION and
+   SET FILE/OWNER_UIC are the older VMS forms of SET SECURITY/PROTECTION
+   and /OWNER, and share their implementation.  You can specify a list of
+   files, and each one can contain wildcards.  To change the protection
+   of a file, you need control access to it.  To give it another owner,
+   you need a privilege (HELP SET SECURITY).
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /MODIFIED, /SINCE) choose among the files found; only those
-   they select are changed, and a specification that finds files but
-   selects none says nothing.
+   /EXCLUDE, /MODIFIED, /SINCE) select among the files found.  Only the
+   files that they select are changed.  A specification that finds files
+   but selects none displays nothing.
 
    Format
 
@@ -485,116 +516,122 @@
 3 Qualifiers
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Changes only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), or /MODIFIED names.
+   Changes only the files dated before the time.  The time is an absolute
+   time, a combination of an absolute and a delta time, or BOOT, LOGIN,
+   TODAY (the default), TOMORROW, or YESTERDAY.  The date tested is the
+   one that /BACKUP, /CREATED (the default), or /MODIFIED selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Changes only the files whose owner is the UIC, yours if none is
-   given; "*" may stand for the group or the member.
+   Changes only the files whose owner is the specified UIC.  If you omit
+   the UIC, SET FILE uses your own.  "*" can stand for the group or the
+   member.
 
 /CONFIRM
 
       /CONFIRM
       /NOCONFIRM (the default)
 
-   Asks at the terminal about each file selected before changing it, in a
-   command procedure too:
+   Asks at the terminal about each selected file before changing it, even
+   in a command procedure:
 
      Change protection of file DUA0:[WORK]FOO.TXT;1? [N]:
 
-   (with /PROTECTION alone; with other changes, "Change attributes of
-   file").
+   This is the question with /PROTECTION alone.  With other changes, the
+   question begins "Change attributes of file".
 
-   YES, TRUE, or 1 changes the file; NO, FALSE, 0, or RETURN alone
-   passes it over; ALL changes it and every file after it without asking;
-   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
-   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
-   again.  A batch job, with no terminal to ask at, takes no file.
+   YES, TRUE, or 1 changes the file.  NO, FALSE, 0, or RETURN alone skips
+   it.  ALL changes the file and every file after it without asking.
+   QUIT or Ctrl/Z stops at that point.  You can abbreviate a word.  Any
+   other answer causes %CLI-W-INVALANS (XYZ is an invalid answer), and
+   the question is asked again.  A batch job, which has no terminal to
+   ask at, selects no file.
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the default).
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRATION_DATE
 
       /EXPIRATION_DATE=time
       /NOEXPIRATION_DATE
 
-   Sets each file's expiration date to the time (an absolute time, a
+   Sets the expiration date of each file to the time (an absolute time, a
    combination of an absolute and a delta time, or TODAY, TOMORROW, or
-   YESTERDAY), or with /NOEXPIRATION_DATE takes it away.  The change
-   revises the file: its revision date becomes now.  DIRECTORY/EXPIRED
-   and the other commands' /EXPIRED select by it.
+   YESTERDAY).  /NOEXPIRATION_DATE removes the expiration date.  The
+   change revises the file, so its revision date becomes the current
+   time.  DIRECTORY/EXPIRED and the /EXPIRED qualifier of other commands
+   select files by this date.
 
 /LOG
 
       /LOG
       /NOLOG (default)
 
-   Reports each file changed: with /PROTECTION alone,
+   Reports each file changed.  With /PROTECTION alone, the message is
 
      %SET-I-PROTECTED, DUA0:[WORK]FOO.TXT;1 file protection changed to
      S:RWED,O:RWED,G:RE,W:R
 
-   and with any other change %SET-I-MODIFIED.
+   With any other change, the message is %SET-I-MODIFIED.
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last modified.
+   You must specify one of them.
 
 /OWNER_UIC
 
       /OWNER_UIC[=uic]
 
-   Makes the UIC, or the identifier, the file's owner.  With no UIC, the
-   current process's UIC.
+   Makes the UIC, or the identifier, the owner of the file.  If you omit
+   the UIC, the UIC of the current process is used.
 
 /PROTECTION
 
       /PROTECTION[=(code)]
 
-   Merges the code into the file's protection: a category the code
-   doesn't name keeps what it had.  With no code, the file gets the
-   process's default protection (SHOW PROTECTION).
+   Merges the code into the protection of the file: a category that the
+   code does not name keeps its current access.  With no code, the file
+   receives the default protection of the process (SHOW PROTECTION).
 
 /SINCE
 
       /SINCE[=time]
 
-   Changes only the files dated on or after the time: an absolute time,
-   a combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), or /MODIFIED names.
+   Changes only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or BOOT,
+   LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date tested
+   is the one that /BACKUP, /CREATED (the default), or /MODIFIED selects.
 
 /VERSION_LIMIT
 
       /VERSION_LIMIT[=n]
 
-   Sets each file's own version limit: the most versions of its name and
-   type kept, 0 for no limit.  With no value it is 32,767.  Versions
-   already there are kept; the change revises the file.
+   Sets the version limit of each file: the largest number of versions of
+   its name and type that are kept, or 0 for no limit.  With no value,
+   the limit is 32,767.  Existing versions are kept.  The change revises
+   the file.
 
 3 Examples
 
@@ -604,32 +641,34 @@
 
 2 LOGINS
 
-   Sets or shows the interactive limit: the most interactive users
-   logged in at once, the console's login counted.  Until it is set the
-   limit is one more than vax.multiuser.maxusers, the terminal units.
+   Sets or displays the interactive limit: the largest number of
+   interactive users that can be logged in at once, including the login
+   at the console.  Until you set it, the limit is one more than
+   vax.multiuser.maxusers, the number of terminal units.
 
    Format
 
      SET LOGINS[/INTERACTIVE[=n]]
 
-   Each form shows the limit as it then is, and the interactive users
-   logged in now:
+   Each form displays the resulting limit and the number of interactive
+   users logged in now:
 
      %SET-I-INTSET, login interactive limit = 9, current interactive value = 1
 
-   A login at the limit is refused with %LOGIN-F-EXQUOTA, and every login
-   with %LOGIN-F-LOGDISABL when the limit is 0, except for an account
-   with the OPER privilege among its authorized privileges.  A login is
-   still refused when every terminal unit is in use.
+   A login at the limit is refused with %LOGIN-F-EXQUOTA.  When the limit
+   is 0, every login is refused with %LOGIN-F-LOGDISABL, except for an
+   account that has the OPER privilege among its authorized privileges.
+   A login is still refused when every terminal unit is in use.
 
 3 Qualifiers
 /INTERACTIVE
 
    /INTERACTIVE[=n]
 
-   Sets the limit to n, 0 or more.  Setting it requires the OPER
-   privilege; without it the command fails with %SYSTEM-F-NOOPER.  With
-   no value the limit is shown and not changed.
+   Sets the limit to n, which is 0 or more.  Setting the limit requires
+   the OPER privilege; without it, the command fails with
+   %SYSTEM-F-NOOPER.  With no value, the limit is displayed and not
+   changed.
 
 3 Examples
 
@@ -639,12 +678,12 @@
 
 2 ON
 
-   Turns a command procedure's checking of statuses on or off.  SET NOON
-   makes the procedure go on whatever its commands' statuses: no failure
-   ends it, and ON's command isn't run.  $STATUS and $SEVERITY are still
-   set.  SET ON turns the checking back on, with the action that was in
-   effect before.  Each command level has its own setting; at the
-   terminal, SET [NO]ON does nothing.
+   Turns the status checking of a command procedure on or off.  SET NOON
+   causes the procedure to continue regardless of the statuses of its
+   commands: no failure ends it, and the command of ON is not run.
+   $STATUS and $SEVERITY are still set.  SET ON turns the checking back
+   on, with the action that was in effect before.  Each command level has
+   its own setting.  At the terminal, SET [NO]ON has no effect.
 
    Format
 
@@ -658,32 +697,36 @@
 
      SET PASSWORD
 
-   SET PASSWORD asks for your old password, then the new one twice:
+   SET PASSWORD asks for your old password, and then for the new one
+   twice:
 
      Old password:
      New password:
      Verification:
 
-   Nothing you type at these prompts is shown, and none of it is kept
-   for the Up arrow to recall; Up at a prompt ends it, as Return does.
-   An account with no password (SYSTEM's, until it is given one) takes
-   an empty old password: press Return. Ctrl/Z at any prompt leaves the
-   password as it was. If the verification differs from the new
-   password, SET PASSWORD says so and asks for the verification again:
+   Nothing that you type at these prompts is displayed, and none of it is
+   kept for the Up arrow to recall.  Pressing Up at a prompt ends it, as
+   Return does.  For an account with no password (SYSTEM, until it
+   receives one), the old password is empty: press Return.  Ctrl/Z at any
+   prompt leaves the password unchanged.  If the verification differs
+   from the new password, SET PASSWORD reports it and asks for the
+   verification again:
 
      %SET-I-PWDNOTVER, new password verification error; please try again
 
-   A password is letters, digits, dollar signs ($), and underscores
-   (_): at least the account's minimum (AUTHORIZE's /PWDMINIMUM, 6 for
-   a new account and 8 for SYSTEM), and at most 32.  Case doesn't
-   matter, and blanks typed in it are dropped: "my pass 1" is MYPASS1.
-   The new password must differ from the old one, and from the
-   passwords you chose before (the account's password history, unless
-   its DISPWDHIS flag is set).  All three are asked for before any is
-   checked: the new password first, then the old one.  When the
-   password is changed, nothing is shown, and a password that had
-   expired, or was pre-expired, is good again; otherwise it stays as it
-   was, and SET PASSWORD shows why:
+   A password consists of letters, digits, dollar signs ($), and
+   underscores (_).  Its length is at least the minimum of the account
+   (the /PWDMINIMUM qualifier of AUTHORIZE, 6 for a new account and 8 for
+   SYSTEM), and at most 32.  Case does not matter, and blanks typed in it
+   are dropped: "my pass 1" is MYPASS1.  The new password must differ
+   from the old one, and from the passwords that you chose before (the
+   password history of the account, unless its DISPWDHIS flag is set).
+
+   All three passwords are requested before any is checked; the new
+   password is checked first, and then the old one.  When the password is
+   changed, nothing is displayed, and a password that had expired, or was
+   pre-expired, is valid again.  Otherwise, the password stays unchanged,
+   and SET PASSWORD reports why:
 
      %SET-F-INVPWDLEN, password length must be between 6 and 32 characters; password not changed
      %SET-F-PWDSYNTAX, illegal password syntax; password not changed
@@ -692,21 +735,21 @@
      %SYSTEM-F-PWDINHIS, password found in history list; please choose a new password
      %SET-F-PWDLOCKED, password was locked to prevent change
 
-   INVPWDLEN names the account's own minimum.  The history keeps the
-   passwords replaced in the last 365 days, at most 60; the system
+   INVPWDLEN names the minimum of the account.  The history keeps the
+   passwords replaced in the last 365 days, up to 60 of them.  The system
    logical names SYS$PASSWORD_HISTORY_LIFETIME (days) and
-   SYS$PASSWORD_HISTORY_LIMIT (passwords), defined at executive mode,
-   change these.  A password AUTHORIZE gave is not kept in it.  govax
-   has no password dictionary.
+   SYS$PASSWORD_HISTORY_LIMIT (passwords), defined in executive mode,
+   change these values.  A password that AUTHORIZE assigned is not kept
+   in the history.  govax has no password dictionary.
 
    An account whose authorization record has the LOCKPWD flag
-   (AUTHORIZE's MODIFY/FLAGS=LOCKPWD) can't change its password; its
-   administrator changes it with AUTHORIZE's MODIFY/PASSWORD.
+   (MODIFY/FLAGS=LOCKPWD in AUTHORIZE) cannot change its password.  Its
+   administrator changes it with MODIFY/PASSWORD in AUTHORIZE.
 
    In a batch job, which has no terminal, SET PASSWORD reads the three
    passwords from the lines that follow it in the procedure (lines that
-   don't begin with "$"); with none there, it does nothing.  VMS's
-   /GENERATE, /SECONDARY, and /SYSTEM are not provided.
+   do not begin with "$").  If there are none, it has no effect.  The VMS
+   qualifiers /GENERATE, /SECONDARY, and /SYSTEM are not supported.
 
 3 Examples
 
@@ -722,15 +765,15 @@
 
 2 PREFIX
 
-   Puts a prefix before each verified command line (see SET VERIFY),
-   made from a $FAO control string: the time each command runs, with
-   "(!5%T) ".  The lines that continue a command get blanks as long as
-   the prefix, and data lines get none.  The only directives that may
-   take an argument are the time's and date's, !%T and !%D, which show
-   the current time; a control string with another is refused
-   (%DCL-E-INVPREFIX), and the prefix stays as it was.
-   F$ENVIRONMENT("VERIFY_PREFIX") returns the control string; SET
-   NOPREFIX takes it away.
+   Places a prefix, created from a $FAO control string, before each
+   verified command line (see SET VERIFY).  For example, "(!5%T) "
+   displays the time at which each command runs.  The lines that continue
+   a command receive blanks as long as the prefix, and data lines receive
+   none.  The only directives that can take an argument are those for the
+   time and date, !%T and !%D, which display the current time.  A control
+   string with any other such directive is refused (%DCL-E-INVPREFIX),
+   and the prefix stays unchanged.  F$ENVIRONMENT("VERIFY_PREFIX")
+   returns the control string.  SET NOPREFIX removes the prefix.
 
    Format
 
@@ -748,23 +791,26 @@
 
 2 PROCESS
 
-   Changes a process: the current process's privileges or name, or the
-   priority of a process, the current one or another, or suspends or
-   resumes another process.
+   Changes a process.  SET PROCESS changes the privileges or name of the
+   current process, changes the priority of the current process or
+   another process, or suspends or resumes another process.
 
-   A privilege the process is not authorized for (SHOW
-   PROCESS/PRIVILEGES lists those it is) is not enabled, and the command
-   says so with %SYSTEM-W-NOTALLPRIV, unless the process is authorized
-   for SETPRV.  A change lasts until the next one, past each image's
-   exit.  SYSTEM is authorized for every privilege, and holds them all,
-   so every file protection check passes; turning off BYPASS, SYSPRV,
-   GRPPRV, and READALL shows what a process without them would be
-   refused, though SYSTEM's UIC, [1,4], keeps it in the SYSTEM category
-   of every protection code.
+   A privilege that the process is not authorized to have (SHOW
+   PROCESS/PRIVILEGES lists those that it is) is not enabled, and the
+   command reports it with %SYSTEM-W-NOTALLPRIV, unless the process is
+   authorized for SETPRV.  A change lasts until the next one, past the
+   exit of each image.
 
-   Another process is changed as $SETPRI, $SUSPND, and $RESUME would
-   change it: one with the process's own UIC freely, one in its UIC
-   group with GROUP or WORLD, any other with WORLD.  A refusal is
+   SYSTEM is authorized for every privilege, and holds them all, so every
+   file protection check passes.  Turning off BYPASS, SYSPRV, GRPPRV, and
+   READALL shows what a process without them would be refused, although
+   the SYSTEM UIC, [1,4], keeps it in the SYSTEM category of every
+   protection code.
+
+   SET PROCESS changes another process as $SETPRI, $SUSPND, and $RESUME
+   would change it.  It can change a process with the same UIC freely, a
+   process in its UIC group with GROUP or WORLD, and any other process
+   with WORLD.  A refusal is reported as
 
      %SET-E-NOTSET, error modifying 00000302
      -SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
@@ -777,34 +823,36 @@
 
    process-name
 
-   The name of the process to change, looked up among the processes of
-   the current process's UIC group.  /IDENTIFICATION names a process by
-   its PID instead.  With neither, the current process is changed.
+   The name of the process to change, which is looked up among the
+   processes of the UIC group of the current process.  /IDENTIFICATION
+   specifies a process by its PID instead.  With neither one, the current
+   process is changed.
 
 3 Qualifiers
 /IDENTIFICATION
 
       /IDENTIFICATION=pid
 
-   The process to change, by its PID, in hexadecimal, as SHOW SYSTEM
-   shows it.  It overrides the process-name parameter.
+   Specifies the process to change by its PID, in hexadecimal, as SHOW
+   SYSTEM displays it.  It overrides the process-name parameter.
 
 /NAME
 
       /NAME=string
 
    Gives the current process a new name, of 1 to 15 characters, which
-   SHOW SYSTEM, SHOW USERS, and F$GETJPI's PRCNAM then show.  A name not
-   in quotation marks is made upper case; one in quotation marks keeps
-   its case and may hold spaces.  No other process in the current
-   process's UIC group may have the name already:
+   SHOW SYSTEM, SHOW USERS, and the PRCNAM item of F$GETJPI then display.
+   A name that is not in quotation marks is converted to uppercase.  A
+   name in quotation marks keeps its case and can contain spaces.  No
+   other process in the UIC group of the current process can already have
+   the name:
 
      %SET-E-NOTSET, error modifying process name
      -SYSTEM-F-DUPLNAM, duplicate name
 
-   An empty name, or one over 15 characters, is refused with
-   -SYSTEM-F-IVLOGNAM.  Only the current process may be renamed: with a
-   process-name or /IDENTIFICATION, the command says
+   An empty name, or one longer than 15 characters, is refused with
+   -SYSTEM-F-IVLOGNAM.  Only the current process can be renamed.  With a
+   process-name or /IDENTIFICATION, the command reports
 
      %SET-F-OWNPROC, the NAME qualifier is only valid for your own process
 
@@ -814,8 +862,8 @@
 
       /PRIORITY=n
 
-   The process's base priority, 0 to 31.  A priority above the current
-   process's own base priority needs ALTPRI:
+   The base priority of the process, from 0 to 31.  A priority above the
+   base priority of the current process requires the ALTPRI privilege:
 
      %SET-E-NOTSET, need ALTPRI privilege to elevate above base priority
 
@@ -823,19 +871,20 @@
 
       /PRIVILEGES=(privilege[,...])
 
-   The privileges to enable, each by its name (BYPASS, SYSPRV, ...), and
-   to disable, each with NO before its name (NOBYPASS).  ALL is every
-   privilege, NOALL none.  The parentheses may be left out for one.
-   Only the current process's privileges are changed.
+   The privileges to enable, each by its name (BYPASS, SYSPRV, and so
+   on), and to disable, each with NO before its name (NOBYPASS).  ALL
+   specifies every privilege, and NOALL none.  You can omit the
+   parentheses for one privilege.  Only the privileges of the current
+   process are changed.
 
 /RESUME
 
-   Lets a suspended process run again.
+   Allows a suspended process to run again.
 
 /SUSPEND
 
    Stops a process from running until SET PROCESS/RESUME (or $RESUME)
-   lets it go on.  The current process isn't suspended.
+   allows it to continue.  The current process cannot be suspended.
 
 3 Examples
 
@@ -856,34 +905,35 @@
 
 2 PROMPT
 
-   Changes the prompt your process shows when it reads a command, and
-   no other process's.  The assembler's ASM> and the debugger's DBG>
-   prompts don't change.
+   Changes the prompt that your process displays when it reads a command.
+   The prompts of other processes do not change, and neither do the ASM>
+   prompt of the assembler and the DBG> prompt of the debugger.
 
    Format
 
      SET PROMPT="text" [/[NO]PERMANENT]
 
-   Quote the text, so that its case and any blanks (such as a trailing
-   one) are kept.  An empty string ("") returns to the prompt the
-   process started with: the configured one at the console, "$ "
-   elsewhere.
+   Enclose the text in quotes, so that its case and any blanks (such as a
+   trailing blank) are kept.  An empty string ("") restores the prompt
+   that the process started with: the configured prompt at the console,
+   and "$ " elsewhere.
 
 3 Qualifiers
 /PERMANENT
 
       /[NO]PERMANENT
 
-   govax's own.  /PERMANENT also stores the prompt as the configuration
-   value vax.console.prompt (an empty string deletes it), so that the
-   console starts with it in later sessions.  Changing the configuration
-   needs the SYSPRV privilege, in a single-user session as in a
-   multiuser one (%SYSTEM-F-NOPRIV otherwise, and nothing changes).
-   /NOPERMANENT, the default, changes only your process's prompt, as a
-   SET PROMPT in a LOGIN.COM should.
+   A govax extension.  /PERMANENT also stores the prompt as the
+   configuration value vax.console.prompt (an empty string deletes it),
+   so that the console starts with it in later sessions.  Changing the
+   configuration requires the SYSPRV privilege, in a single-user session
+   as in a multiuser one.  Without it, the command causes
+   %SYSTEM-F-NOPRIV, and nothing changes.  /NOPERMANENT, the default,
+   changes only the prompt of your process, as a SET PROMPT in a
+   LOGIN.COM should.
 
-   Put the qualifier after the text, or give the text without "=":
-   in SET PROMPT/PERMANENT="x", the value would be the qualifier's.
+   Place the qualifier after the text, or specify the text without "=".
+   In SET PROMPT/PERMANENT="x", the value would belong to the qualifier.
 
 3 Examples
 
@@ -897,23 +947,25 @@
 
 2 PROTECTION
 
-   With /DEFAULT, changes the current process's default file
-   protection: the protection a new file gets when nothing else gives it
-   one.  The code is merged into the default: a category it doesn't name
-   keeps what it had, and with no code nothing changes.  A process
-   starts with the default the configuration's vax.sysgen.rms_fileprot
-   gives, normally (S:RWED,O:RWED,G:RE,W), and a process it creates gets
-   its own.  SHOW PROTECTION shows it.
+   With /DEFAULT, changes the default file protection of the current
+   process: the protection that a new file receives when nothing else
+   specifies one.  The code is merged into the default: a category that
+   the code does not name keeps its current access, and with no code
+   nothing changes.  A process starts with the default that the
+   configuration key vax.sysgen.rms_fileprot specifies, normally
+   (S:RWED,O:RWED,G:RE,W), and a process that it creates receives its own
+   copy.  SHOW PROTECTION displays it.
 
    A protection code is a list of categories, SYSTEM, OWNER, GROUP, and
-   WORLD (or their first letters), each with the access it gives: R
-   (read), W (write), E (execute), D (delete).  ":" or "=" may follow a
-   category, and a category with no letters gives no access.
+   WORLD (or their first letters), each with the access that it grants: R
+   (read), W (write), E (execute), D (delete).  ":" or "=" can follow a
+   category, and a category with no letters grants no access.
 
-   Without /DEFAULT, SET PROTECTION[=(code)] file changes a file's
-   protection, VMS's older form of SET SECURITY/PROTECTION: the code is
-   merged into the file's, and with no code the file gets the process's
-   default protection.  It needs control access to the file.
+   Without /DEFAULT, SET PROTECTION[=(code)] file changes the protection
+   of a file.  This is the older VMS form of SET SECURITY/PROTECTION.
+   The code is merged into the protection of the file, and with no code,
+   the file receives the default protection of the process.  It requires
+   control access to the file.
 
    Format
 
@@ -925,7 +977,7 @@
 
       /DEFAULT
 
-   Changes the process's default protection.
+   Changes the default protection of the process.
 
 3 Examples
 
@@ -938,11 +990,11 @@
 
 2 QUANTUM
 
-   Sets how many instructions run between the points where an interrupt
-   or a process switch can happen.  0 suspends interrupt delivery
-   (%VAX-I-NOINTERRUPTS), and a later value above 0 resumes it.  Change
-   it only to debug interrupts and process switching.  The default comes
-   from the vax.quantum setting.
+   Sets the number of instructions that run between the points at which
+   an interrupt or a process switch can occur.  0 suspends interrupt
+   delivery (%VAX-I-NOINTERRUPTS), and a later value above 0 resumes it.
+   Change it only to debug interrupts and process switching.  The default
+   comes from the vax.quantum setting.
 
    Format
 
@@ -950,10 +1002,11 @@
 
 2 ENTRY
 
-   Changes a batch job that isn't executing (%JBC-E-EXECUTING): holds or
-   releases it, gives it another time, or changes its options.  A job
-   you didn't submit needs delete access to it by an ACE, or manage
-   access to its queue (%JBC-E-NOPRIV).
+   Changes a batch job that is not executing (a job that is executing
+   causes %JBC-E-EXECUTING).  SET ENTRY holds or releases the job, gives
+   it another time, or changes its options.  For a job that you did not
+   submit, you need delete access to it through an ACE, or manage access
+   to its queue (%JBC-E-NOPRIV).
 
    Format
 
@@ -970,14 +1023,14 @@
 
       /[NO]AFTER=time
 
-   Holds the job until the time, as SUBMIT/AFTER; /NOAFTER makes it
+   Holds the job until the time, as SUBMIT/AFTER does.  /NOAFTER makes it
    pending now.
 
 /CPUTIME
 
       /CPUTIME=limit
 
-   The job's CPU time limit, as SUBMIT/CPUTIME.
+   Specifies the CPU time limit of the job, as SUBMIT/CPUTIME does.
 
 /HOLD
 
@@ -987,35 +1040,37 @@
 
       /LOG_FILE=file-spec
 
-   The job's log file, as SUBMIT/LOG_FILE.
+   Specifies the log file of the job, as SUBMIT/LOG_FILE does.
 
 /NAME
 
       /NAME=job-name
 
-   The job's name.
+   Specifies the name of the job.
 
 /NOTE
 
       /NOTE="text"
 
-   The job's note.
+   Specifies the note of the job.
 
 /PARAMETERS
 
       /PARAMETERS=(p1[,...])
 
-   The job's parameters, all of them replaced.
+   Specifies the parameters of the job.  All of its parameters are
+   replaced.
 
 /PRIORITY
 
       /PRIORITY=n
 
-   The job's place in its queue, as SUBMIT/PRIORITY.
+   Specifies the place of the job in its queue, as SUBMIT/PRIORITY does.
 
 /RELEASE
 
-   Releases a held job: it is pending, whatever its /AFTER time.
+   Releases a held job.  The job becomes pending, regardless of its
+   /AFTER time.
 
 /REQUEUE
 
@@ -1031,9 +1086,9 @@
 
 2 QUEUE
 
-   Changes a batch queue's attributes, in any state.  It takes
-   INITIALIZE/QUEUE's attributes, and needs manage access to the queue
-   (%JBC-E-NOPRIV).
+   Changes the attributes of a batch queue, in any state.  It accepts the
+   attributes of INITIALIZE/QUEUE, and requires manage access to the
+   queue (%JBC-E-NOPRIV).
 
    Format
 
@@ -1050,74 +1105,78 @@
 
       /BASE_PRIORITY=n
 
-   The base priority, 0 to 31, of the queue's jobs' processes.  The
-   default is 4.
+   The base priority, from 0 to 31, of the processes of the jobs in the
+   queue.  The default is 4.
 
 /CPUDEFAULT
 
       /[NO]CPUDEFAULT=hh:mm:ss
 
-   The CPU time limit a job gets when it gives none.  INFINITE is no
-   limit.
+   The CPU time limit that a job receives when it specifies none.
+   INFINITE specifies no limit.
 
 /CPUMAXIMUM
 
       /[NO]CPUMAXIMUM=hh:mm:ss
 
-   The most CPU time a job may ask for.
+   The largest CPU time limit that a job can request.
 
 /DESCRIPTION
 
       /[NO]DESCRIPTION="text"
 
-   A line of text describing the queue, which SHOW QUEUE shows.
+   A line of text that describes the queue, which SHOW QUEUE displays.
 
 /JOB_LIMIT
 
       /JOB_LIMIT=n
 
-   How many jobs the queue runs at once, 1 to 255.  The default is 1.
+   The number of jobs that the queue runs at once, from 1 to 255.  The
+   default is 1.
 
 /OWNER_UIC
 
       /OWNER_UIC=uic
 
-   The queue's owner, a UIC or an identifier.  The default is [SYSTEM].
+   The owner of the queue, a UIC or an identifier.  The default is
+   [SYSTEM].
 
 /PROTECTION
 
       /PROTECTION=(category:access[,...])
 
-   The queue's protection code.  A queue's kinds of access are R (read:
-   see its jobs), S (submit), M (manage), and D (delete: change or
-   delete one's own jobs).  The default is (S:M,O:D,G:R,W:S).  SET
-   SECURITY/CLASS=QUEUE changes it too, and the queue's ACL.
+   The protection code of the queue.  The kinds of access to a queue are
+   R (read: see its jobs), S (submit), M (manage), and D (delete: change
+   or delete your own jobs).  The default is (S:M,O:D,G:R,W:S).  SET
+   SECURITY/CLASS=QUEUE also changes it, and the ACL of the queue.
 
 /RETAIN
 
       /[NO]RETAIN[=option]
 
-   Which ended jobs the queue keeps: ALL (the default option) or ERROR,
-   those that didn't succeed.  /NORETAIN keeps none.
+   Specifies which completed jobs the queue keeps: ALL (the default
+   option), or ERROR, the jobs that did not succeed.  /NORETAIN keeps
+   none.
 
 /WSDEFAULT
 
       /[NO]WSDEFAULT=n
 
-   The queue's working-set default for its jobs, in pages.  govax keeps
-   and shows the working-set values; a job's process has its account's.
+   The working-set default of the queue for its jobs, in pages.  govax
+   keeps and displays the working-set values, but the process of a job
+   uses the values of its account.
 
 /WSEXTENT
 
       /[NO]WSEXTENT=n
 
-   The queue's working-set extent for its jobs, in pages.
+   The working-set extent of the queue for its jobs, in pages.
 
 /WSQUOTA
 
       /[NO]WSQUOTA=n
 
-   The queue's working-set quota for its jobs, in pages.
+   The working-set quota of the queue for its jobs, in pages.
 
 3 Examples
 
@@ -1127,18 +1186,20 @@
 
 2 RADIX
 
-   Sets the console's radix: the base of numbers PRINT and the console's
-   expressions read and write without a radix prefix (X^, D^, O^).  SHOW
-   RADIX shows it.  The debugger has a radix of its own.
+   Sets the radix of the console: the base of the numbers without a radix
+   prefix (X^, D^, O^) that PRINT and the expressions of the console read
+   and write.  SHOW RADIX displays it.  The debugger has a radix of its
+   own.
 
-   In a multiuser system (govax --multiuser) only the console session,
-   the operator's, may give it; another session gets %VAX-E-NOTOPER.
+   In a multiuser system (govax --multiuser), only the console session,
+   which belongs to the operator, can use this command.  Any other
+   session receives %VAX-E-NOTOPER.
 
    Format
 
      SET RADIX radix
 
-   The radix is HEXADECIMAL, DECIMAL, or OCTAL, abbreviated to no less
+   The radix is HEXADECIMAL, DECIMAL, or OCTAL, abbreviated to no fewer
    than three letters, or 16, 10, or 8.
 
 3 Examples
@@ -1150,22 +1211,23 @@
 
 2 RESTART_VALUE
 
-   Sets the place a batch job goes on from if it is restarted: a label of
-   its command procedure.  A job is restarted when STOP/QUEUE/REQUEUE
-   stops it, or, if it was submitted /RESTART, when the govax session
-   running it ends (HELP SUBMIT /RESTART).  Its restarted run finds the
-   value in the global symbol BATCH$RESTART, and $RESTART is "TRUE";
-   otherwise $RESTART is "FALSE" and BATCH$RESTART isn't defined.  The
-   run that sets the value doesn't see it: BATCH$RESTART stays as it was.
-   SHOW ENTRY/FULL shows the job's value as /RESTART_VALUE.
+   Sets the point from which a batch job continues if it is restarted: a
+   label of its command procedure.  A job is restarted when
+   STOP/QUEUE/REQUEUE stops it, or, if it was submitted with /RESTART,
+   when the govax session that runs it ends (HELP SUBMIT /RESTART).  The
+   restarted run finds the value in the global symbol BATCH$RESTART, and
+   $RESTART is "TRUE".  Otherwise, $RESTART is "FALSE" and BATCH$RESTART
+   is not defined.  The run that sets the value does not see it:
+   BATCH$RESTART stays unchanged.  SHOW ENTRY/FULL displays the value of
+   the job as /RESTART_VALUE.
 
-   Outside a batch job it does nothing.
+   Outside a batch job, it has no effect.
 
    Format
 
      SET RESTART_VALUE=string
 
-   The string is up to 255 characters.
+   The string can be up to 255 characters long.
 
 3 Examples
 
@@ -1181,19 +1243,21 @@
 
 2 SECURITY
 
-   Changes a file's security profile: its owner, its protection code,
-   and its access control list (ACL).  The file specification may have
-   wildcards (a name with no version is its highest version), but only
-   one may be given.  Changing a profile needs control access to the
-   file: the SYSTEM and OWNER categories have it, and so does anyone an
-   ACL entry gives CONTROL.  Giving a file another owner needs more: a
-   system UIC (a group up to vax.sysgen.maxsysgroup), SYSPRV, or BYPASS,
-   or GRPPRV for an owner in its own group, though anyone with control
-   may make their own UIC the owner again.
+   Changes the security profile of a file: its owner, its protection
+   code, and its access control list (ACL).  The file specification can
+   contain wildcards (a name with no version selects the highest
+   version), but you can specify only one.  Changing a profile requires
+   control access to the file.  The SYSTEM and OWNER categories have it,
+   and so does any user to whom an ACL entry grants CONTROL.
+
+   Giving a file another owner requires more: a system UIC (a group up to
+   vax.sysgen.maxsysgroup), SYSPRV, or BYPASS, or GRPPRV for an owner in
+   its own group.  However, any user with control access can make their
+   own UIC the owner again.
 
    A protection code is a list of categories, SYSTEM, OWNER, GROUP, and
-   WORLD (or their first letters), each with the access it gives: R
-   (read), W (write), E (execute), D (delete); HELP SET PROTECTION.
+   WORLD (or their first letters), each with the access that it grants: R
+   (read), W (write), E (execute), D (delete).  See HELP SET PROTECTION.
 
    An ACL entry (ACE) is a list in parentheses:
 
@@ -1204,18 +1268,19 @@
      (AUDIT=SECURITY[,OPTIONS=options],ACCESS=access+SUCCESS+FAILURE)
 
    An identifier is a UIC ([200,1], [200,*], [SMITH]), a general
-   identifier, or an environmental one (INTERACTIVE); access is NONE or
-   READ, WRITE, EXECUTE, DELETE, and CONTROL joined by "+"; options are
-   DEFAULT, PROTECTED, NOPROPAGATE, and NONE.  The first identifier ACE
-   that matches a process decides what it may do.  A directory's
-   DEFAULT ACEs go to the files made in it, and its default protection
-   ACE gives them their protection.  Alarms and audits are kept and
-   shown, and do nothing.  HIDDEN entries can't be changed here.
+   identifier, or an environmental identifier (INTERACTIVE).  The access
+   is NONE, or READ, WRITE, EXECUTE, DELETE, and CONTROL joined by "+".
+   The options are DEFAULT, PROTECTED, NOPROPAGATE, and NONE.  The first
+   identifier ACE that matches a process decides what it can do.  The
+   DEFAULT ACEs of a directory are copied to the files created in it, and
+   its default protection ACE gives them their protection.  Alarms and
+   audits are kept and displayed, but have no effect.  HIDDEN entries
+   cannot be changed with this command.
 
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
-   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) choose among the files found;
-   only those they select are changed, and a specification that finds
-   files but selects none says nothing.
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) select among the files found.
+   Only the files that they select are changed.  A specification that
+   finds files but selects none displays nothing.
 
    Format
 
@@ -1226,54 +1291,59 @@
 
       /ACL[=(ace[,...])]
 
-   Adds the entries, in order, before the first entry (or after /AFTER's
-   entry).  An entry for the same identifiers as one already there takes
-   its place.  With /DELETE or /REPLACE, the entries to delete or to
-   replace.
+   Adds the entries, in order, before the first entry (or after the entry
+   that /AFTER specifies).  An entry for the same identifiers as an
+   existing entry replaces it.  With /DELETE or /REPLACE, specifies the
+   entries to delete or replace.
 
 /AFTER
 
       /AFTER=(ace)
 
-   Adds /ACL's entries after this one.
+   Adds the entries of /ACL after this entry.
 
 /BACKUP
 
-   /BEFORE and /SINCE test each file's backup date; one of them must be
-   given.  A file never backed up is selected by neither.
+   /BEFORE and /SINCE test the backup date of each file.  You must
+   specify one of them.  Neither one selects a file that has never been
+   backed up.
 
 /BEFORE
 
       /BEFORE[=time]
 
-   Changes only the files dated before the time: an absolute time, a
-   combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Changes only the files dated before the time.  The time is an absolute
+   time, a combination of an absolute and a delta time, or BOOT, LOGIN,
+   TODAY (the default), TOMORROW, or YESTERDAY.  The date tested is the
+   one that /BACKUP, /CREATED (the default), /EXPIRED, or /MODIFIED
+   selects.
 
 /BY_OWNER
 
       /BY_OWNER[=uic]
 
-   Changes only the files whose owner is the UIC, yours if none is
-   given; "*" may stand for the group or the member.
+   Changes only the files whose owner is the specified UIC.  If you omit
+   the UIC, SET SECURITY uses your own.  "*" can stand for the group or
+   the member.
 
 /CLASS
 
       /CLASS=class
 
-   The class of object: FILE, the default, or QUEUE, a batch queue's
-   profile.  A queue's protection code gives R (read: see the queue's
-   security and jobs), S (submit), M (manage: start, stop, change, or
-   delete the queue, and do anything to its jobs; M implies R, S, and
-   D), and D (delete: change or delete a job).  The code's R and D reach
-   only the user's own jobs; an ACE's reach every job in the queue.  An
-   ACE's access words are READ, SUBMIT, MANAGE, DELETE, and CONTROL.
-   Changing a queue's profile needs control access (its owner, the
-   SYSTEM category, an ACE's CONTROL, BYPASS) or OPER; a refusal is
-   %SYSTEM-F-NOPRIV.  /DEFAULT gives the queue the class's template,
-   [SYSTEM] and (S:M,O:D,G:R,W:S), with no ACL; /LIKE and the file
-   selection qualifiers are for files.
+   The class of the object: FILE (the default), or QUEUE, the profile of
+   a batch queue.  The protection code of a queue grants R (read: see the
+   security and jobs of the queue), S (submit), M (manage: start, stop,
+   change, or delete the queue, and perform any operation on its jobs; M
+   implies R, S, and D), and D (delete: change or delete a job).  The R
+   and D of the code apply only to the jobs of the user; those of an ACE
+   apply to every job in the queue.  The access words of an ACE are READ,
+   SUBMIT, MANAGE, DELETE, and CONTROL.
+
+   Changing the profile of a queue requires control access (its owner,
+   the SYSTEM category, the CONTROL access of an ACE, or BYPASS) or OPER.
+   A refusal causes %SYSTEM-F-NOPRIV.  /DEFAULT gives the queue the
+   template of the class, [SYSTEM] and (S:M,O:D,G:R,W:S), with no ACL.
+   /LIKE and the file selection qualifiers apply only to files.
 
      $ SET SECURITY/CLASS=QUEUE -
        /ACL=(IDENTIFIER=PAYROLL,ACCESS=READ+SUBMIT) SYS$BATCH
@@ -1283,104 +1353,109 @@
       /CONFIRM
       /NOCONFIRM (the default)
 
-   Asks at the terminal about each file selected before changing it, in a
-   command procedure too:
+   Asks at the terminal about each selected file before changing it, even
+   in a command procedure:
 
      Modify security attributes on FOO.TXT;1 [N]:
 
-   YES, TRUE, or 1 changes the file; NO, FALSE, 0, or RETURN alone
-   passes it over; ALL changes it and every file after it without asking;
-   QUIT or Ctrl/Z stops there.  A word may be abbreviated, and any other
-   answer is %CLI-W-INVALANS (XYZ is an invalid answer) and the question
-   again.  A batch job, with no terminal to ask at, takes no file.
+   YES, TRUE, or 1 changes the file.  NO, FALSE, 0, or RETURN alone skips
+   it.  ALL changes the file and every file after it without asking.
+   QUIT or Ctrl/Z stops at that point.  You can abbreviate a word.  Any
+   other answer causes %CLI-W-INVALANS (XYZ is an invalid answer), and
+   the question is asked again.  A batch job, which has no terminal to
+   ask at, selects no file.
 
 /COPY_ATTRIBUTE
 
       /COPY_ATTRIBUTE=OWNER
 
-   With /LIKE, copies the other file's owner too.
+   With /LIKE, also copies the owner of the other file.
 
 /CREATED
 
-   /BEFORE and /SINCE test each file's creation date, the default.
+   /BEFORE and /SINCE test the creation date of each file (the default).
 
 /DEFAULT
 
       /DEFAULT
 
-   Gives the file the process's default protection (a directory, its
-   parent's less delete) and UIC, and deletes every ACL entry but the
-   protected ones.
+   Gives the file the default protection of the process (for a directory,
+   the protection of its parent without delete access) and its UIC, and
+   deletes every ACL entry except the protected ones.
 
 /DELETE
 
       /DELETE[=ALL]
 
-   Deletes /ACL's entries (one that isn't there is %SET-W-NOSUCHACE), or
-   with none every entry but the protected ones; =ALL deletes every
-   entry, then adds /ACL's.
+   Deletes the entries that /ACL specifies (an entry that does not exist
+   causes %SET-W-NOSUCHACE).  If /ACL specifies none, deletes every entry
+   except the protected ones.  /DELETE=ALL deletes every entry, and then
+   adds the entries of /ACL.
 
 /EXCLUDE
 
       /EXCLUDE=(filespec[,...])
 
-   Leaves out the files these names match.  Wildcards are allowed, and a
-   directory may be given but not a device; a name with no directory
-   leaves out the files it matches in every directory.  A version leaves
-   out that version, and a relative version every version.
+   Excludes the files that these names match.  Wildcards are allowed.
+   You can specify a directory, but not a device.  A name with no
+   directory excludes the files that it matches in every directory.  A
+   version excludes that version, and a relative version excludes every
+   version.
 
 /EXPIRED
 
-   /BEFORE and /SINCE test each file's expiration date; one of them must
-   be given.  A file with none is selected by neither.
+   /BEFORE and /SINCE test the expiration date of each file.  You must
+   specify one of them.  Neither one selects a file that has no
+   expiration date.
 
 /LIKE
 
       /LIKE=NAME=file
 
-   Gives the file another file's protection and ACL (but its NOPROPAGATE
-   entries), keeping the file's own protected entries first.
+   Gives the file the protection and ACL of another file (except its
+   NOPROPAGATE entries), keeping the protected entries of the file first.
 
 /LOG
 
       /LOG
       /NOLOG (default)
 
-   Reports each file changed, %SET-I-MODIFIED.
+   Reports each file changed with %SET-I-MODIFIED.
 
 /MODIFIED
 
-   /BEFORE and /SINCE test the date each file was last modified; one of
-   them must be given.
+   /BEFORE and /SINCE test the date on which each file was last modified.
+   You must specify one of them.
 
 /OWNER
 
       /OWNER=uic
 
-   Makes the UIC or identifier the file's owner: [200,1], [SMITH],
+   Makes the UIC or identifier the owner of the file: [200,1], [SMITH],
    SMITH, or a general identifier.
 
 /PROTECTION
 
       /PROTECTION=(code)
 
-   Merges the code into the file's protection: a category the code
-   doesn't name keeps what it had.
+   Merges the code into the protection of the file: a category that the
+   code does not name keeps its current access.
 
 /REPLACE
 
       /REPLACE=(ace[,...])
 
-   Replaces each of /ACL's entries, in place, by these.
+   Replaces each entry that /ACL specifies, in place, with these entries.
 
 /SINCE
 
       /SINCE[=time]
 
-   Changes only the files dated on or after the time: an absolute time,
-   a combination of an absolute and a delta time, or BOOT, LOGIN, TODAY
-   (the default), TOMORROW, or YESTERDAY.  The date is the one /BACKUP,
-   /CREATED (the default), /EXPIRED, or /MODIFIED names.
+   Changes only the files dated on or after the time.  The time is an
+   absolute time, a combination of an absolute and a delta time, or BOOT,
+   LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date tested
+   is the one that /BACKUP, /CREATED (the default), /EXPIRED, or
+   /MODIFIED selects.
 
 3 Examples
 
@@ -1399,23 +1474,23 @@
 
 2 TERMINAL
 
-   Changes a terminal's characteristics: those its qualifiers name, the
-   rest left as they are.  govax's terminal is its console, TTA0:, and
-   its characteristics are what programs read (IO$_SENSEMODE, F$GETDVI,
-   SHOW DEVICES/FULL); changing them changes nothing about the host's
-   terminal window.
+   Changes the characteristics of a terminal: those that its qualifiers
+   name, leaving the others unchanged.  The characteristics are what
+   programs read (IO$_SENSEMODE, F$GETDVI, SHOW DEVICES/FULL); changing
+   them has no effect on the terminal window of the host.
 
-   Each characteristic's qualifier sets one bit of the terminal's
-   characteristics, the TT$M_ or TT2$M_ bit its description names, and
-   with NO clears it.
+   The qualifier of each characteristic sets one bit of the
+   characteristics of the terminal, the TT$M_ or TT2$M_ bit that its
+   description names.  With NO, it clears the bit.
 
-   govax drives its terminals itself, as VMS's terminal driver does:
-   the console, in single-user govax and in a multiuser system (govax
-   --multiuser; HELP CONFIGURATION), and every session's terminal.  They
-   obey these characteristics from their next read or write: ECHO,
-   LINE_EDITING, INSERT and OVERSTRIKE, TYPE_AHEAD, WIDTH, WRAP,
-   LOWERCASE, TAB, TTSYNC (Ctrl/S and Ctrl/Q), ESCAPE, and PASTHRU.  The
-   rest are recorded for programs to read.
+   govax drives its terminals itself, as the VMS terminal driver does.
+   This includes the console, in single-user govax and in a multiuser
+   system (govax --multiuser; HELP CONFIGURATION), and the terminal of
+   every session.  The terminals obey these characteristics from their
+   next read or write: ECHO, LINE_EDITING, INSERT and OVERSTRIKE,
+   TYPE_AHEAD, WIDTH, WRAP, LOWERCASE, TAB, TTSYNC (Ctrl/S and Ctrl/Q),
+   ESCAPE, and PASTHRU.  The other characteristics are recorded for
+   programs to read.
 
    Format
 
@@ -1425,8 +1500,8 @@
 
    device-name[:]
 
-   The terminal.  The default is SYS$COMMAND's.  A device that isn't a
-   terminal is refused with %SET-W-NOTSET.
+   The terminal.  The default is the terminal of SYS$COMMAND.  A device
+   that is not a terminal is refused with %SET-W-NOTSET.
 
 3 Qualifiers
 /ADVANCED_VIDEO
@@ -1439,7 +1514,7 @@
 
       /[NO]ALTYPEAHD
 
-   The terminal's type-ahead buffer is the alternate, larger one
+   The type-ahead buffer of the terminal is the alternate, larger buffer
    (TT2$M_ALTYPEAHD).
 
 /ANSI_CRT
@@ -1460,21 +1535,21 @@
 
       /[NO]BLOCK_MODE
 
-   The terminal can send a screen at a time (TT2$M_BLOCK).
+   The terminal can send one screen at a time (TT2$M_BLOCK).
 
 /BRDCSTMBX
 
       /[NO]BRDCSTMBX
 
-   Broadcast messages also go to the terminal's associated mailbox
-   (TT2$M_BRDCSTMBX).
+   Broadcast messages are also sent to the associated mailbox of the
+   terminal (TT2$M_BRDCSTMBX).
 
 /BROADCAST
 
       /[NO]BROADCAST
 
-   The terminal takes broadcast messages ($BRKTHRU's); /NOBROADCAST sets
-   TT$M_NOBRDCST.
+   The terminal receives broadcast messages (those of $BRKTHRU).
+   /NOBROADCAST sets TT$M_NOBRDCST.
 
 /DEC_CRT
 
@@ -1492,33 +1567,33 @@
 
       /DEVICE_TYPE=type
 
-   The terminal type, by its name in $TTDEF without TT$_: VT52, VT100,
-   VT200_SERIES, LA120, and the rest.  A type of the VT100 series
-   (VT100, VT101, VT102, VT105, VT125, VT131, VT132) also gets the
-   VT100's characteristics: 80 columns, 24 lines, ANSI_CRT,
+   The terminal type, by its name in $TTDEF without the TT$_ prefix:
+   VT52, VT100, VT200_SERIES, LA120, and others.  A type of the VT100
+   series (VT100, VT101, VT102, VT105, VT125, VT131, VT132) also receives
+   the characteristics of the VT100: 80 columns, 24 lines, ANSI_CRT,
    ADVANCED_VIDEO, DEC_CRT, BROADCAST, ECHO, LOWERCASE, TAB, TTSYNC,
-   TYPE_AHEAD, and WRAP on, and DEC_CRT2, EDIT_MODE, EIGHT_BIT,
-   HOSTSYNC, and the rest off.  Qualifiers given with /DEVICE_TYPE
-   change them.  For any other type only the type is set.
+   TYPE_AHEAD, and WRAP on, and DEC_CRT2, EDIT_MODE, EIGHT_BIT, HOSTSYNC,
+   and the others off.  Qualifiers that you specify with /DEVICE_TYPE
+   change them.  For any other type, only the type is set.
 
 /DISCONNECT
 
       /[NO]DISCONNECT
 
-   A process stays when its line hangs up, for a later reconnection
-   (TT2$M_DISCONNECT).
+   A process remains when its line hangs up, so that it can be
+   reconnected later (TT2$M_DISCONNECT).
 
 /DMA
 
       /[NO]DMA
 
-   The terminal's controller transfers by DMA (TT2$M_DMA).
+   The controller of the terminal transfers data by DMA (TT2$M_DMA).
 
 /ECHO
 
       /[NO]ECHO
 
-   The terminal driver echoes what is typed; /NOECHO sets TT$M_NOECHO.
+   The terminal driver echoes what is typed.  /NOECHO sets TT$M_NOECHO.
 
 /EDIT_MODE
 
@@ -1536,7 +1611,8 @@
 
       /[NO]ESCAPE
 
-   Escape sequences typed are validated as such (TT$M_ESCAPE).
+   Escape sequences that are typed are validated as escape sequences
+   (TT$M_ESCAPE).
 
 /FORM
 
@@ -1554,15 +1630,15 @@
 
       /HARDCOPY
 
-   The terminal is a printing one: the opposite of /SCOPE.  It takes no
-   NO.
+   The terminal is a printing terminal: the opposite of /SCOPE.  It does
+   not accept NO.
 
 /HOSTSYNC
 
       /[NO]HOSTSYNC
 
-   The system stops the terminal's input with XOFF when it can't keep up
-   (TT$M_HOSTSYNC).
+   The system stops the input of the terminal with XOFF when it cannot
+   keep up (TT$M_HOSTSYNC).
 
 /INSERT
 
@@ -1574,20 +1650,20 @@
 
       /[NO]LINE_EDITING
 
-   The terminal driver's line editing is on (TT2$M_EDITING).
+   The line editing of the terminal driver is on (TT2$M_EDITING).
 
 /LOCAL_ECHO
 
       /[NO]LOCAL_ECHO
 
-   The terminal echoes what is typed itself (TT2$M_LOCALECHO).
+   The terminal itself echoes what is typed (TT2$M_LOCALECHO).
 
 /LOWERCASE
 
       /[NO]LOWERCASE
 
-   The terminal has lowercase letters (TT$M_LOWER); /NOLOWERCASE is
-   /UPPERCASE.
+   The terminal has lowercase letters (TT$M_LOWER).  /NOLOWERCASE is the
+   same as /UPPERCASE.
 
 /MODEM
 
@@ -1599,8 +1675,8 @@
 
       /OVERSTRIKE
 
-   Line editing starts in overstrike mode, the default: the opposite of
-   /INSERT.  It takes no NO.
+   Line editing starts in overstrike mode (the default): the opposite of
+   /INSERT.  It does not accept NO.
 
 /PAGE
 
@@ -1612,21 +1688,24 @@
 
       /[NO]PASTHRU
 
-   Everything typed is passed to the program unread, but XON and XOFF
-   (TT2$M_PASTHRU).
+   Everything typed, except XON and XOFF, is passed to the program
+   without interpretation (TT2$M_PASTHRU).
 
 /PERMANENT
 
       /[NO]PERMANENT
 
-   Changes the terminal's permanent characteristics, then makes the
-   current ones a copy of them, as VMS does: on a console whose
-   permanent type is LA36, SET TERMINAL/PERMANENT/WIDTH=100 leaves the
-   current type LA36 too, 100 columns wide.  A terminal keeps its permanent characteristics across
-   sessions, and returns to them when a session ends; the next session
-   on it starts from them, its type and size those of the user's own
-   terminal.  SHOW TERMINAL/PERMANENT shows them.  This needs LOG_IO or
-   PHY_IO; without one, the command changes nothing and says
+   Changes the permanent characteristics of the terminal, and then makes
+   the current characteristics a copy of them, as VMS does.  On a console
+   whose permanent type is LA36, SET TERMINAL/PERMANENT/WIDTH=100 also
+   leaves the current type LA36, with 100 columns.
+
+   A terminal keeps its permanent characteristics across sessions, and
+   returns to them when a session ends.  The next session on the terminal
+   starts from them, with the type and size of the terminal of the user.
+   SHOW TERMINAL/PERMANENT displays them.  This qualifier requires the
+   LOG_IO or PHY_IO privilege.  Without one of them, the command changes
+   nothing and reports
 
      %SET-W-NOTSET, error modifying TTA0:
      -SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
@@ -1643,7 +1722,7 @@
 
       /[NO]READSYNC
 
-   The system asks the terminal for input with XON and stops it with
+   The system requests input from the terminal with XON and stops it with
    XOFF (TT$M_READSYNC).
 
 /REGIS
@@ -1656,7 +1735,7 @@
 
       /[NO]SCOPE
 
-   The terminal is a video one (TT$M_SCOPE).
+   The terminal is a video terminal (TT$M_SCOPE).
 
 /SIXEL_GRAPHICS
 
@@ -1681,15 +1760,15 @@
 
       /[NO]TYPE_AHEAD
 
-   What is typed before a program reads is kept; /NOTYPE_AHEAD sets
-   TT$M_NOTYPEAHD.
+   Characters typed before a program reads them are kept.  /NOTYPE_AHEAD
+   sets TT$M_NOTYPEAHD.
 
 /UPPERCASE
 
       /UPPERCASE
 
-   The terminal has no lowercase letters: the opposite of /LOWERCASE.
-   It takes no NO.
+   The terminal has no lowercase letters: the opposite of /LOWERCASE.  It
+   does not accept NO.
 
 /WIDTH
 
@@ -1701,7 +1780,7 @@
 
       /[NO]WRAP
 
-   A line longer than the width goes on to the next line (TT$M_WRAP).
+   A line longer than the width continues on the next line (TT$M_WRAP).
 
 3 Examples
 
@@ -1716,13 +1795,13 @@
 
 2 VERBOSE
 
-   Turns the console's verbose messages on or off: PRINT's output, and
-   the message when a HALT stops the CPU.  It is on unless SET NOVERBOSE
-   has turned it off.
+   Turns the verbose messages of the console on or off: the output of
+   PRINT, and the message displayed when a HALT stops the CPU.  The
+   messages are on unless SET NOVERBOSE has turned them off.
 
-   In a multiuser system each session has its own: it turns that
-   session's PRINT output and MOUNT's reports on or off, and no one
-   else's.
+   In a multiuser system, each session has its own setting.  It turns the
+   PRINT output and MOUNT reports of that session on or off, and those of
+   no other session.
 
    Format
 
@@ -1730,35 +1809,36 @@
 
 2 VERIFY
 
-   Shows each line of a command procedure (@) as it runs: procedure
-   verification shows its command lines, and image verification its
-   data lines, as an image (or TYPE SYS$INPUT), the debugger, or the
-   assembler reads each one.
+   Displays each line of a command procedure (@) as it runs.  Procedure
+   verification displays its command lines, and image verification
+   displays its data lines, as an image (or TYPE SYS$INPUT), the
+   debugger, or the assembler reads each one.
 
    Format
 
      SET VERIFY[=([NO]PROCEDURE,[NO]IMAGE)]
      SET NOVERIFY
 
-   SET VERIFY and SET NOVERIFY turn both on or off; a keyword, which may
-   be abbreviated, changes only its own.  A change lasts after the
-   procedure that made it ends.
+   SET VERIFY and SET NOVERIFY turn both on or off.  A keyword, which you
+   can abbreviate, changes only its own setting.  A change lasts after
+   the procedure that made it ends.
 
-   A command line is shown as it is in the file, its "$", indentation,
-   label, and comment included, after 'SYMBOL' substitution (&SYMBOL and
-   the symbols of an expression are not shown replaced).  Comment lines
-   are shown too, and a continued command a line at a time.  The lines
-   of an IF branch that doesn't run are not shown (its ELSE or ENDIF is),
-   nor is the THEN of an IF that was false, an ON command's action, or a
-   command typed at the terminal.
+   A command line is displayed as it appears in the file, including its
+   "$", indentation, label, and comment, after 'SYMBOL' substitution
+   (&SYMBOL and the symbols of an expression are not displayed replaced).
+   Comment lines are also displayed, and a continued command is displayed
+   one line at a time.  The lines of an IF branch that does not run are
+   not displayed (its ELSE or ENDIF is).  Neither is the THEN of an IF
+   that was false, the action of an ON command, or a command typed at the
+   terminal.
 
-   F$VERIFY reads and sets both settings, and DCL performs it even in a
-   comment, between apostrophes, showing the comment with its value in
-   place of the call: a procedure that starts with
+   F$VERIFY reads and sets both settings.  DCL performs it even in a
+   comment, between apostrophes, and displays the comment with its value
+   in place of the call.  A procedure that begins with
 
      $ ! 'F$VERIFY(0)'
 
-   turns verification off without that line being shown.
+   turns verification off without displaying that line.
 
 3 Examples
 
@@ -1768,13 +1848,13 @@
 
 2 WORKING_SET
 
-   Changes the current process's working set values, within the quota
-   and extent it was authorized when it was created (SHOW WORKING_SET
-   shows them).  A value above its authorized bound is set to the bound,
-   and the command then reports the values, as /LOG does.  The current
-   limit is set to the new default at once (DCL runs between images).
-   With paging on (vax.sysgen.paging.enable), a smaller limit takes the
-   oldest pages out of the working set.
+   Changes the working set values of the current process, within the
+   quota and extent that it was authorized when it was created (SHOW
+   WORKING_SET displays them).  A value above its authorized bound is set
+   to the bound, and the command then reports the values, as /LOG does.
+   The current limit is set to the new default at once (DCL runs between
+   images).  With paging on (vax.sysgen.paging.enable), a smaller limit
+   removes the oldest pages from the working set.
 
    Format
 
@@ -1785,24 +1865,26 @@
 
       /[NO]ADJUST
 
-   Whether the system may adjust the working set by itself.  govax
-   remembers and shows the setting, but has no automatic adjustment.
+   Specifies whether the system can adjust the working set automatically.
+   govax remembers and displays the setting, but has no automatic
+   adjustment.
 
 /EXTENT
 
       /EXTENT=n
 
-   The working set extent: the most $ADJWSL can reach.  At most the
-   authorized extent, and more than the SYSGEN parameter MINWSCNT.  A
-   smaller extent brings the quota and limit down with it.
+   The working set extent: the largest size that $ADJWSL can reach.  It
+   can be no more than the authorized extent, and must be more than the
+   SYSGEN parameter MINWSCNT.  A smaller extent also lowers the quota and
+   limit.
 
 /LIMIT
 
       /LIMIT=n
 
-   The default working set, in pages: the limit each image starts with,
-   and goes back to at its exit.  A value above the quota raises the
-   quota too.
+   The default working set, in pages: the limit that each image starts
+   with, and returns to at its exit.  A value above the quota also raises
+   the quota.
 
 /LOG
 
@@ -1814,8 +1896,9 @@
 
       /QUOTA=n
 
-   The working set quota: the most an image's $ADJWSL can count on.  At
-   most the authorized quota and the extent.
+   The working set quota: the largest size that the $ADJWSL of an image
+   can rely on.  It can be no more than the authorized quota and the
+   extent.
 
 3 Examples
 

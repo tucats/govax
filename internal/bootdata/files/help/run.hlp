@@ -1,7 +1,7 @@
 1 RUN
 
-   Loads a VAX/VMS executable image, activates the shareable images it
-   was linked against, and runs it.
+   Loads a VAX/VMS executable image, activates the shareable images that
+   it was linked against, and runs it.
 
    Format
 
@@ -11,78 +11,87 @@
 
  filespec
 
-   The image, on a mounted volume or on the host, by MACRO's rules for
-   files (see MACRO Parameter): a VMS file specification
-   (DUA1:[PROGS]HELLO.EXE), or a bare name while SET DEFAULT is on a
-   volume, is a file on the volume, with the type EXE if it has none.
-   Anything else, or any name followed by /HOST, is a host file; quote
-   it to keep its case.  An image made on a VAX can be copied to the
-   host in binary mode, or read in place from its disk.
+   The image, on a mounted volume or on the host.  RUN interprets the
+   name by the same rules as MACRO (see MACRO Parameter).  A VMS file
+   specification (DUA1:[PROGS]HELLO.EXE), or a bare name while SET
+   DEFAULT is on a volume, is a file on the volume, with the default
+   file type EXE.  Any other name, or any name followed by /HOST, is a
+   host file.  Enclose a host file name in quotes to keep its case.  You
+   can copy an image built on a VAX to the host in binary mode, or read
+   it in place from its disk.
 
 2 Description
 
-   The image is started at its transfer address.  A shareable image
-   (one LINK/SHAREABLE made) has no main routine, and running one is
-   %DCL-E-NOTFR, "no transfer address".  RUN needs an INITIALIZE/MEMORY and
-   the microkernel loaded and initialized, as STARTUP.COM does.
+   The image starts at its transfer address.  A shareable image (one
+   that LINK/SHAREABLE created) has no main routine, and running one
+   causes %DCL-E-NOTFR, "no transfer address".  RUN requires an
+   INITIALIZE/MEMORY and a loaded, initialized microkernel, as
+   STARTUP.COM provides.
 
-   RUN gives the image no command text: LIB$GET_FOREIGN returns an empty
-   string.  To pass an image text, run it as a foreign command (see
-   FOREIGN) or with MCR, or give the text after the file name on govax's
-   own command line ("govax run forth.exe 2 3 + .").
+   RUN passes the image no command text, so LIB$GET_FOREIGN returns an
+   empty string.  To pass text to an image, run it as a foreign command
+   (see FOREIGN) or with MCR, or put the text after the file name on the
+   govax command line ("govax run forth.exe 2 3 + .").
 
 2 Shareable_images
 
-   Each shareable image the program names (in its shareable image list,
-   and those images' own lists in turn) is found, checked, and placed in
-   the process's P0 space before the program runs, as VMS's image
-   activator does for images that aren't installed.  An image is found by
-   these rules, in order:
+   Before the program runs, RUN finds and checks each shareable image
+   that the program names, and places it in the P0 space of the
+   process, as the VMS image activator does for images that are not
+   installed.  This includes the images in the shareable image list of
+   the program, and the images in their own lists in turn.  RUN applies
+   the following rules, in order, to find an image:
 
-     1. An image govax stands for (LIBRTL, LIBRTL2, MTHRTL, the system's
-        run-time libraries, ...) is govax's own routines, unless a
-        logical name of the image's own name is defined: DEFINE LIBRTL
-        DUA1:[X]LIBRTL.EXE asks for that file instead.
-     2. The image's name parsed with the default SYS$SHARE:.EXE, as VMS's
-        activator does: a logical name of the image's name (DEFINE MYSHR
-        DUA1:[LIB]MYSHR.EXE) leads to its file, with any fields it lacks
-        taken from SYS$SHARE; otherwise SYS$SHARE does, each place of a
-        search list in turn.  With a system volume, STARTUP.COM defines
-        SYS$SHARE as its [SYSTEM.SYSLIB] directory, where FTNRTL.EXE is;
-        define it as a search list, in SYS$MANAGER:SYSTARTUP_VMS.COM say,
-        to keep shareable images of your own on another volume too.
-     3. The host: the host library directory (the vax.library setting),
-        then the name as given, each as written and then in lower case.
-     4. FTNRTL, which is built into govax.
+     1. For an image that govax provides itself (LIBRTL, LIBRTL2,
+        MTHRTL, the run-time libraries of the system, and so on), govax
+        uses its own routines, unless a logical name with the name of
+        the image is defined.  DEFINE LIBRTL DUA1:[X]LIBRTL.EXE requests
+        that file instead.
+     2. RUN parses the name of the image with the default
+        SYS$SHARE:.EXE, as the VMS activator does.  A logical name with
+        the name of the image (DEFINE MYSHR DUA1:[LIB]MYSHR.EXE) leads
+        to its file, and any fields that it lacks are taken from
+        SYS$SHARE.  Otherwise, SYS$SHARE supplies the location, trying
+        each place of a search list in turn.  With a system volume,
+        STARTUP.COM defines SYS$SHARE as its [SYSTEM.SYSLIB] directory,
+        where FTNRTL.EXE is.  To keep shareable images of your own on
+        another volume, define SYS$SHARE as a search list, for example
+        in SYS$MANAGER:SYSTARTUP_VMS.COM.
+     3. RUN looks on the host: in the host library directory (the
+        vax.library setting), then under the name as given, each as
+        written and then in lowercase.
+     4. RUN uses FTNRTL, which is built into govax.
 
-   An image no rule finds stops the activation, as on VMS:
+   If no rule finds an image, the activation stops, as on VMS:
 
      %DCL-W-ACTIMAGE, error activating image MYSHR
      -CLI-E-IMAGEFNF, image file not found DUA1:[SYSLIB]MYSHR.EXE;
 
-   (here with SYS$SHARE defined as DUA1:[SYSLIB]), and $STATUS
+   (here with SYS$SHARE defined as DUA1:[SYSLIB]), and $STATUS is
    %X100388B2.
 
-   The image's ident and match control (LINK's GSMATCH= option) are
-   checked against those the program was linked with.  The two match
-   controls must agree, and then the program's decides: ALWAYS matches
-   any ident, EQUAL needs the same major and minor ids, and LEQUAL the
-   same major id and a minor id no lower than the program's.  A mismatch
-   is %SYSTEM-F-SHRIDMISMAT, with the image's file named.  govax's own
-   routines always match.
+   RUN checks the ident and match control of the image (the GSMATCH=
+   option of LINK) against the ones that the program was linked with.
+   The two match controls must agree, and then the match control of the
+   program decides.  ALWAYS matches any ident.  EQUAL requires the same
+   major and minor IDs.  LEQUAL requires the same major ID and a minor
+   ID no lower than the one in the program.  A mismatch causes
+   %SYSTEM-F-SHRIDMISMAT, which names the file of the image.  The
+   routines that govax provides always match.
 
-   A shareable image linked at a base address (BASE=) goes there, as
-   does one the program's link placed (an executable linked with BASE=);
-   any other goes at the end of P0's pages, the shareable image list
-   taken from its end, so the program's last image is placed first.
-   Then each image's fixups are done (its .ADDRESS list and its G^
-   cells, and those of the program), and its pages take their
-   protections.  Shareable images are private to the process: copied
-   into memory, or mapped from their files with paging on
-   (INITIALIZE/MEMORY/PAGING), never shared with another process.
+   A shareable image linked at a base address (BASE=) is placed at that
+   address, as is an image that the link of the program placed (an
+   executable linked with BASE=).  Any other image is placed at the end
+   of the P0 pages, starting from the end of the shareable image list,
+   so the last image of the program is placed first.  RUN then applies
+   the fixups of each image (its .ADDRESS list and its G^ cells, and
+   those of the program), and its pages receive their protections.
+   Shareable images are private to the process.  They are copied into
+   memory, or mapped from their files with paging on
+   (INITIALIZE/MEMORY/PAGING), and never shared with another process.
 
-   The debugger's SHOW IMAGE lists the images and the files they came
-   from.
+   The SHOW IMAGE command of the debugger lists the images and the files
+   that they came from.
 
 2 Qualifiers
 /BREAK
@@ -95,10 +104,11 @@
 
    /DEBUG runs the image under the debugger, which stops it at the first
    instruction of its main routine (after the entry mask) and prompts
-   with DBG>.  GO continues it; STEP, SET BREAK, EXAMINE, and the rest
-   are the debugger's commands.  An image linked /DEBUG starts the
-   debugger the same way, unless /NODEBUG says not to.  An image linked
-   /NOTRACEBACK has no symbols for the debugger, and runs without it.
+   with DBG>.  GO continues the program.  STEP, SET BREAK, EXAMINE, and
+   the rest are debugger commands.  An image linked /DEBUG starts the
+   debugger in the same way, unless you specify /NODEBUG.  An image
+   linked /NOTRACEBACK has no symbols for the debugger, and runs without
+   it.
 
 /EXECUTE
 
@@ -109,16 +119,18 @@
 
 /HOST
 
-   After the filespec, makes it a host file, whatever it looks like.
+   Placed after the filespec, specifies that the file is a host file,
+   regardless of what the name looks like.
 
 /INIT
 
       /[NO]INIT
 
-   Whether the initialization routines a program lists for
-   LIB$INITIALIZE (and those a shareable image lists, its header marked
-   IHD$V_INISHR) run before the program, as VMS always runs them.  The default is /INIT; /NOINIT
-   leaves them out, as when testing a run-time library.
+   Controls whether the initialization routines that a program lists for
+   LIB$INITIALIZE run before the program.  This includes the routines
+   that a shareable image lists, when its header is marked IHD$V_INISHR.
+   VMS always runs them.  The default is /INIT.  /NOINIT omits them,
+   which is useful when you test a run-time library.
 
 /STEP
 
