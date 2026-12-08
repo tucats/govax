@@ -146,16 +146,22 @@ type HistoryFormatError struct{}
 
 func (HistoryFormatError) Error() string { return "lbr: an update history record isn't LIBRARIAN's" }
 
-// historyLines is LIBRARY/LIST/HISTORY's update history section: a heading,
-// then each record's line and its modules' names, each followed by a blank
-// line. The names fill lines of width, in columns a key and two blanks wide,
-// as /NAMES's symbols do (unconfirmed: round 3's records have one name).
-func (l *Library) historyLines(width int) ([]string, error) {
+// historyLines is LIBRARY/LIST/HISTORY's update history section. With
+// full (/FULL), it is a heading, then each record's line and its modules'
+// names, each followed by a blank line (round 3's, from /LIST/FULL/HISTORY).
+// The names fill lines of width, in columns a key and two blanks wide, as
+// /NAMES's symbols do (unconfirmed: round 3's records have one name).
+// Without full, it is each record's line alone, one after the other
+// (testdata/lbr155's Z99).
+func (l *Library) historyLines(width int, full bool) ([]string, error) {
 	if l.HistoryRecords == 0 {
 		return nil, nil
 	}
 
-	out := []string{"", "Library Update History", ""}
+	var out []string
+	if full {
+		out = []string{"", "Library Update History", ""}
+	}
 
 	recs, err := l.UpdateHistory()
 	if err != nil {
@@ -175,6 +181,10 @@ func (l *Library) historyLines(width int) ([]string, error) {
 
 		out = append(out, fmt.Sprintf("%s %-8s %3d module%s on %s", field(h.user, historyUserLen), historyOperations[h.op],
 			len(h.names), plural, listDate(h.time)))
+
+		if !full {
+			continue
+		}
 
 		column := l.KeySize() + 2
 		line := ""

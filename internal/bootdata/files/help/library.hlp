@@ -60,6 +60,14 @@
    as on VMS, a bad key line in a help file ends only the reading of
    that file.  /COMPRESS is not supported.
 
+   A library that another process is changing (a LIBRARY command, or a
+   program's LBR$OPEN) is waited for, by LIBRARY and LINK, for up to two
+   minutes, as on VMS; then the command fails with %LIBRAR-F-OPENIN (or
+   %LINK-F-OPENIN) and -RMS-E-FLK.  A change also waits for a program
+   that has the library open to read.
+   Ctrl/Y during the wait interrupts the command, and CONTINUE goes on
+   waiting.
+
    From the host shell, "govax library library-file [input-file...]"
    runs this command, with the options --create, --insert, --replace,
    --delete, --extract, --output, --list, --list-file, --full, --names,
@@ -115,9 +123,10 @@
 
 /HISTORY
 
-   With /LIST, adds the update history of the library.  For each change
-   that LIBRARY made, the history shows who made it, what was done to
-   how many modules, when, and the names of the modules.
+   With /LIST, lists the update history of the library: for each change
+   that LIBRARY made, who made it, what was done to how many modules,
+   and when, in place of the modules.  With /FULL too, the history
+   follows the modules, and names the modules of each change.
 
 /HOST
 

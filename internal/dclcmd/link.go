@@ -129,6 +129,11 @@ type linkInputs struct {
 	seen        bool
 }
 
+// linkOpenIn is %LINK-F-OPENIN (SHR$_OPENIN in LINK's facility), as VMS
+// 7.1's $STATUS showed it for a library another process held
+// (testdata/lbr155, case H05).
+const linkOpenIn = 0x0064109C
+
 // Link links object modules into an executable image.
 func (c *Context) Link(opts LinkOptions) (err error) {
 	// A long command gives the machine up now and then (context.go).
@@ -525,10 +530,15 @@ func (c *Context) linkInput(in *linkInputs, f link.InputFile, host, fromCommand 
 // linkLibrary reads a library: one to search (/LIBRARY), whose modules
 // named by /INCLUDE are added to the link. A shareable image library's
 // modules named by /INCLUDE are its images, which the link uses.
+//
+// The library is read as LBR$OPEN to read opens one: while another
+// process holds it to update, LINK waits for it, and gives up after
+// VMS's two minutes with LINK-F-OPENIN, as VMS 7.1's LINK did
+// (readLibrary; testdata/lbr155, case H05).
 func (c *Context) linkLibrary(in *linkInputs, loc rms.FileLocation, f link.InputFile) (rms.FileLocation, error) {
-	data, found, err := c.ContainerSession.ReadRawFile(loc)
+	data, found, err := c.readLibrary(loc)
 	if err != nil {
-		return found, FileFailure(err, loc.Name)
+		return found, libraryOpenFailure(err, "LINK-F", linkOpenIn, loc.Name, false)
 	}
 
 	lib, err := lbr.Open(data)

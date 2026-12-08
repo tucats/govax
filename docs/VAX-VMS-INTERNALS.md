@@ -3020,22 +3020,31 @@ keep a yield safe:
   the new one written at its name and version) changes the ID, so the
   holder lets go just before it writes. The rewrite gives the CPU up at
   none of its steps, so nothing runs in between, and a reader of the
-  whole file (LINK, MACRO, HELP), which takes no hold, finds the file as
-  it was before the update or after it, never missing or half written.
+  whole file finds it as it was before the update or after it, never
+  missing or half written. A reader of a library (LINK, LIBRARY/LIST)
+  reads it as LBR$OPEN to read opens one (`rms.Session.ReadShared`):
+  while another process holds it to update, the read is refused and the
+  reader waits its turn, as VMS's LINK does; readers share a library
+  with each other at once.
 - **A deletion unwinds the command.** If the process is deleted while
   it has given the CPU up, the hand-back unwinds the interpreter
   (`errCLIAborted`) through the command's deferred calls, which release
   its holds and claims and close its files.
 - **A Ctrl/Y waits, except in a wait.** A Ctrl/Y is noted and acted on
   when the command ends, as for any DCL command. A command that has to
-  wait for something another process does, as LIBRARY waits for a held
-  library (up to two minutes, as VMS's LBR$OPEN waits), waits with
+  wait for something another process does, as LIBRARY and LINK wait for
+  a held library (up to two minutes, as VMS's LBR$OPEN waits), waits with
   `Interpreter.CommandWait` (`dclcmd.Context`'s `Wait`). WAIT uses the
   same loop: the process waits while the others run, until the command's
   test of whether it may go on reports true, the time is up, or a Ctrl/Y
-  or Ctrl/C is typed. The key ends the wait and is left for DCL to act
-  on, and the command stops: LIBRARY ends with its library unchanged and
-  `$STATUS` `SS$_CONTROLY`, with no message.
+  or Ctrl/C is typed. In a wait the command is at a safe point, so DCL
+  acts on the key at once, as it does for an image it interrupts: it
+  reads the Ctrl/Y level with the command paused, and CONTINUE lets the
+  wait go on, while EXIT, STOP, or a command that runs an image end the
+  command (its library unchanged, `$STATUS` `SS$_CONTROLY`). The key
+  also aborts every subprocess spawned `/NOWAIT` that reads the same
+  terminal (`System.AbortSharedInput`), as VMS's Ctrl/Y interrupts every
+  process sharing the terminal.
 
 **A compile runs beside the machine.** A compile is almost all
 computation that touches nothing of the machine's, and a yield point

@@ -204,7 +204,7 @@ questions, and a progress log extended as that phase is worked.
 | 152 | [PHASE-152 - one footing](PHASE-152%20-%20one%20footing.md) | One footing for both modes: the single-user console's terminal on govax's driver and `ttline`, as the multiuser console's, readline removed (Phase 141's question 7, decided at Phase 151's subtask 8) — planned and reviewed 2026-12-07; done 2026-12-07 |
 | 153 | [PHASE-153 - password expiration](PHASE-153%20-%20password%20expiration.md) | Password and account expiration as on VMS: AUTHORIZE's `/PWDLIFETIME`, `/PWDMINIMUM`, `/PWDEXPIRED`, `/EXPIRATION`; the login's warnings and forced change, at the console and over SSH; SET PASSWORD's rules; a probe — planned and reviewed 2026-12-07; done 2026-12-07 |
 | 154 | [PHASE-154 - native TYPE](PHASE-154%20-%20native%20TYPE.md) | TYPE as a native PL/I program, SYS$SYSTEM:TYPE.EXE, over DCLSHR.EXE's `DCL$FILE_LIST`, a shareable image of DCL helper routines; a verb's `/image=` wins over its Go handler when the image is found — planned, reviewed, and done 2026-12-07 (the author's hands-on checks listed in its doc) |
-| 155 | [PHASE-155 - library updates](PHASE-155%20-%20library%20updates.md) | Library updates serialized: LIBRARY holds a library from reading it to writing it with the hold LBR$OPEN takes (`rms.Session.HoldForUpdate`), so commands and programs wait for each other; a second LIBRARY waits up to 120 seconds as VMS's LBR$OPEN does, Ctrl/Y ending the wait, then fails with RMS$_FLK, and a rewrite never yields, so a reader never sees a library partly written — planned 2026-12-08 |
+| 155 | [PHASE-155 - library updates](PHASE-155%20-%20library%20updates.md) | Library updates serialized: LIBRARY holds a library from reading it to writing it with the hold LBR$OPEN takes (`rms.Session.HoldForUpdate`), so commands and programs wait for each other; a second LIBRARY, and LINK or LIBRARY/LIST, wait up to 120 seconds as VMS 7.1's did, Ctrl/Y pausing the wait for CONTINUE, then fail with OPENIN over RMS$_FLK, and a rewrite never yields, so a reader never sees a library partly written; held to VMS by the lbr155 probe's oracle — done 2026-12-08 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2254,34 +2254,45 @@ describe it. What it left is its doc's "Where things stand".
 
 ## Library updates among processes (Phase 155)
 
-Phase 155 (planned 2026-12-08, from the author's request to look again at
-a risk Phase 146 noted; subtasks 1 to 4 done 2026-12-08, the probe to
-come) made two processes' updates of one library safe. LIBRARY read a
+Phase 155 (planned and done 2026-12-08, from the author's request to look
+again at a risk Phase 146 noted) made two processes' updates of one library safe. LIBRARY read a
 library whole, changed its copy, and wrote it back, yielding in between,
 so another user's LIBRARY run meanwhile had its change lost with no
 message; a test showed it before the fix. Its doc,
 [PHASE-155 - library updates](PHASE-155%20-%20library%20updates.md), has
-the survey, the decisions (1 to 5, with what subtask 2 revised), and the
-log.
+the survey, the decisions (1 to 6, with what subtasks 2 and 6 revised),
+and the log.
 
 - **One hold** (`rms.Session.HoldForUpdate`): an updater reads a library
   and holds it in one step, with the access LBR$OPEN to update takes
   (Phase 90's, held to VMS 7.1), so LIBRARY, a program's LBR$ routines,
   and an RMS open wait for each other. A host library is held by name.
   The holder lets go just before it writes.
-- **A rewrite doesn't yield** (`RewriteRecordFile`), so a reader, which
-  takes no hold, never finds a library missing or half written.
-- **LIBRARY waits as LBR$OPEN does**, 120 seconds, then
-  `%LIBRAR-F-OPENIN` over `-RMS-E-FLK`; the wait is a real one
-  (`dclshell`'s `CommandWait`, WAIT's loop made general, through
-  `dclcmd.Context.Wait`), and a Ctrl/Y or Ctrl/C ends it with the
-  library unchanged and `$STATUS` `SS$_CONTROLY`.
+- **A rewrite doesn't yield** (`RewriteRecordFile`), so a reader never
+  finds a library missing or half written.
+- **Commands wait as VMS 7.1's did** (`dclcmd/libwait.go`): LIBRARY
+  for a library another process has, and a reader (LINK, LIBRARY/LIST)
+  for one held to update (`rms.Session.ReadShared`), 120 seconds, then
+  OPENIN over `-RMS-E-FLK` with VMS's names and `$STATUS`. The wait is a
+  real one (`dclshell`'s `CommandWait`, WAIT's loop made general,
+  through `dclcmd.Context.Wait`). A Ctrl/Y pauses it at the Ctrl/Y
+  level, as an image is paused: CONTINUE resumes it, and EXIT ends the
+  command with the library unchanged.
+- **The probe** (`testdata/lbr155`, run on the simh VAX) settled the
+  wait, the messages, readers, and Ctrl/Y, and showed three things
+  more, all now govax's: a Ctrl/Y aborts a `SPAWN/NOWAIT` subprocess
+  that shares the terminal (`corevms.System.AbortSharedInput`);
+  `SPAWN/NOWAIT`'s `$STATUS` is SS$_NORMAL; and LIBRARY/LIST/HISTORY
+  without /FULL lists only the history's lines.
 - **Tests**: `rms`'s holds and rewrite; `dclcmd`'s two users' LIBRARY run
   one at a time on a baton, a program's hold, and an interrupted wait;
   the console's LIBRARY waiting for a subprocess's OPEN/READ/WRITE, and
-  a Ctrl/C ending that wait.
+  a Ctrl/C ending that wait; `multitest`'s `TestLbr155Oracle`, the
+  probe's script replayed with shortened times and held to VMS's log.
 
 USERS-GUIDE.md (chapter 10 and the librarian routines),
 VAX-VMS-INTERNALS.md (7.11), and DEVIATIONS.md describe it. What it left
-is its doc's "Where things stand": the probe of VMS's LIBRARIAN and of a
-LINK of a library being changed.
+is its doc's "Where things stand": the author's hands-on checks, and
+DEVIATIONS.md's open items (MACRO and HELP readers, LINK's name for a
+concealed device, SHOW PROCESS/SUBPROCESSES, new files that yield while
+written).

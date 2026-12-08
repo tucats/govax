@@ -22,8 +22,9 @@ each finished subtask "(done DATE)" in its subtask list. An item an old phase do
 DEVIATIONS.md lists that a later phase did is marked where it was written,
 "*(Resolved in Phase N.)*". The latest program is multiuser (Phases 141 and 143–151, done
 2026-12-07; Phase 141's doc has the plan, Phase 151's the follow-up list), followed by
-Phases 152 (one footing), 153 (password expiration), and 154 (TYPE as a PL/I
-program over DCLSHR.EXE, done 2026-12-07). Before it came PL/I (Phases
+Phases 152 (one footing), 153 (password expiration), 154 (TYPE as a PL/I
+program over DCLSHR.EXE, done 2026-12-07), and 155 (library updates among
+processes, done 2026-12-08). Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
 

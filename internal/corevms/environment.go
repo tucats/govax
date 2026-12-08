@@ -283,6 +283,12 @@ type Environment struct {
 	spawn     *spawnCompletion
 	spawnWait *Environment
 
+	// sharedInput is set for a subprocess LIB$SPAWN created with
+	// CLI$M_NOWAIT and no input-file, whose SYS$INPUT is its creator's
+	// terminal: an interrupt key typed there aborts it
+	// (AbortSharedInput).
+	sharedInput bool
+
 	// batch is set for a batch job's process: its job (batch.go); and
 	// batchLog is the log file's name its SYS$OUTPUT was opened by.
 	batch    *batchRun

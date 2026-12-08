@@ -148,9 +148,13 @@ func TestLibraryConcurrentInsertLocked(t *testing.T) {
 		t.Fatalf("A: %v %s (B ran: %v)", errA, outA, ran)
 	}
 
+	// VMS 7.1's message and $STATUS, OPENIN with its message shown
+	// (testdata/lbr155's H02).
 	want := "LIBRAR-F-OPENIN, error opening DUA0:[000000]T.TLB; as input\n-RMS-E-FLK, file currently locked by another user"
-	if errB == nil || !strings.Contains(errB.Error(), want) {
-		t.Fatalf("B: %v %s; want %q", errB, outB, want)
+
+	var cond vmserrors.ConditionError
+	if !errors.As(errB, &cond) || !strings.Contains(cond.Text, want) || cond.Status != 0x1086109C {
+		t.Fatalf("B: %#v %s; want %q, %%X1086109C", errB, outB, want)
 	}
 
 	listing := libraryModules(t, a, outA)
@@ -333,4 +337,65 @@ func TestLibraryWaitInterrupted(t *testing.T) {
 	}
 
 	_ = again.Deaccess()
+}
+
+// TestLibraryReadersWait holds LIBRARY's readers and its updaters to what
+// VMS 7.1's did with a library a program held (testdata/lbr155): a reader
+// (/LIST) waits for a hold to update, and fails with OPENIN over RMS$_FLK
+// where it can't wait, the library named with its version (H05's LINK);
+// a hold to read is shared with a reader at once (H06), and an updater
+// waits for it, its failure naming the library with its version too.
+func TestLibraryReadersWait(t *testing.T) {
+	t.Parallel()
+
+	a, b, _, outB := libraryPair(t)
+
+	lib := rms.FileLocation{Name: "DUA0:[000000]T.TLB;1"}
+	list := LibraryOptions{Library: "T.TLB", Text: true, List: true}
+
+	held, err := a.ContainerSession.HoldFile(lib, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = b.Library(list)
+	if want := "LIBRAR-F-OPENIN, error opening DUA0:[000000]T.TLB;1 as input\n-RMS-E-FLK"; err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("/LIST under a hold to update: %v %s; want %q", err, outB, want)
+	}
+
+	// Where it can wait, it waits until the program lets the library go.
+	b.Wait = func(ready func() bool, _ time.Duration) (bool, bool) {
+		if ready() {
+			t.Error("the library is free to read while the program holds it to update")
+		}
+
+		_ = held.Deaccess()
+
+		return true, false
+	}
+
+	outB.Reset()
+
+	if err := b.Library(list); err != nil || !strings.Contains(outB.String(), "Directory of TEXT library") {
+		t.Fatalf("/LIST after the wait: %v %s", err, outB)
+	}
+
+	// A hold to read: /LIST goes at once, an insert waits.
+	b.Wait = nil
+
+	reading, err := a.ContainerSession.HoldFile(lib, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = reading.Deaccess() }()
+
+	if err := b.Library(list); err != nil {
+		t.Fatalf("/LIST under a hold to read: %v %s", err, outB)
+	}
+
+	err = b.Library(insertTwo)
+	if want := "LIBRAR-F-OPENIN, error opening DUA0:[000000]T.TLB;1 as input\n-RMS-E-FLK"; err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("an insert under a hold to read: %v %s; want %q", err, outB, want)
+	}
 }

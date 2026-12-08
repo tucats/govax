@@ -4,6 +4,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/cpu"
+
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -63,18 +65,97 @@ func (c *Interpreter) waitCommand(r *dcl.Result) error {
 
 // CommandWait is a long command's wait (dclcmd's Context.Wait;
 // docs/planning/PHASE-155 - library updates.md): until ready reports true,
-// or limit has passed, or an attention key is typed, the other processes
-// running meanwhile, as for WAIT. It reports whether it waited at all
-// (not where nothing else can run: no processes, or a command an image's
-// XFC$CONSOLE_CMD runs), and whether a Ctrl/Y or Ctrl/C ended the wait,
-// which DCL acts on when the command is done. ready is called while the
+// or limit has passed, the other processes running meanwhile, as for
+// WAIT. It reports whether it waited at all (not where nothing else can
+// run: no processes, or a command an image's XFC$CONSOLE_CMD runs), and
+// whether a Ctrl/Y or Ctrl/C ended the wait. ready is called while the
 // command's process waits, and must change nothing.
+//
+// The command stands for an image VMS runs (LIBRARIAN, LINK), which a
+// Ctrl/Y interrupts where it is: DCL acts on the key at once, the command
+// paused in its wait, as it does for an image (commandInterrupted). If
+// CONTINUE lets the command go on, the wait goes on, the time it was
+// paused not counted, as VMS 7.1's LIBRARIAN's went on (testdata/lbr155,
+// case H03); otherwise interrupted is true, and the command ends.
 func (c *Interpreter) CommandWait(ready func() bool, limit time.Duration) (waited, interrupted bool) {
 	if c.RTL == nil || c.consoleCommands > 0 {
 		return false, false
 	}
 
-	return true, c.waitUntil(ready, time.Now().Add(limit))
+	left := limit
+
+	for {
+		start := time.Now()
+
+		if !c.waitUntil(ready, start.Add(left)) {
+			return true, false
+		}
+
+		left -= time.Since(start)
+
+		if !c.commandInterrupted() {
+			return true, true
+		}
+	}
+}
+
+// commandInterrupted acts on a Ctrl/Y or Ctrl/C that ended a long
+// command's wait (CommandWait), the command paused, by the rules for an
+// image DCL interrupts (dclcontroly.go): at command level 0, DCL reads
+// the Ctrl/Y level, where CONTINUE lets the command go on, and EXIT,
+// STOP, or a command that runs an image end it (the image's command
+// running once it has ended); in a procedure, with no ON CONTROL_Y, the
+// Ctrl/Y level is read for the procedure, and with one the command ends
+// and the procedure takes the action once it has. It reports whether the
+// command goes on. Process 1's Ctrl/C at the console's command level 0
+// keeps govax's meaning: it ends the command, with no Ctrl/Y level.
+func (c *Interpreter) commandInterrupted() (resume bool) {
+	if c.RTL != nil {
+		c.abortSharedInput(c.RTL.Terminal(), cpu.AttentionCtrlY)
+	}
+
+	topLevel := c.currentLevel() == nil && c.controlYLevelActive == nil && !c.stopping
+
+	if cli := c.subCLI; cli != nil {
+		cli.interrupted = false
+
+		switch {
+		case topLevel:
+			return c.readControlYLevel(nil, true)
+		case !c.dclTakesControlY():
+			return false
+		case c.controlYHandler() == nil && c.controlYLevel(c.currentLevel()):
+			return true
+		}
+
+		c.controlYTaken = true
+
+		return false
+	}
+
+	key := byte(0)
+	if e := c.machine.Engine; e != nil {
+		key = e.PendingAttention()
+	}
+
+	switch {
+	case topLevel && key == cpu.AttentionCtrlY:
+		c.forgetAttention()
+
+		return c.readControlYLevel(nil, true)
+	case topLevel, !c.dclTakesAttention(key):
+		return false
+	}
+
+	c.forgetAttention()
+
+	if c.controlYHandler() == nil && c.controlYLevel(c.currentLevel()) {
+		return true
+	}
+
+	c.controlYTaken = true
+
+	return false
 }
 
 // waitUntil waits until ready reports true or the host's time reaches

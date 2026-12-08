@@ -112,20 +112,32 @@ On the Mac, from the repository root:
    (`%SYSTEM-W-NONEXPR` for a holder already gone.) Copy
    `testdata/lbr155/vax/lbr155.raw` back with the repository.
 
-## govax's answers before the probe
+## What VMS did
 
-A dry run on govax (the setup and H01, H05, and H06 with short holds)
-gave: LIBRARY waits for an update hold and then inserts (H01); LIBRARY
-gives up after 120 seconds with `%LIBRAR-F-OPENIN` over `-RMS-E-FLK`
-(H02); a Ctrl/Y ends LIBRARY, `$STATUS` `SS$_CONTROLY`, and nothing is
-left to CONTINUE (H03); readers, LIBRARY/LIST and LINK, never wait
-(H04, H05); a read hold is shared at once and an updater waits for it
-(H06); an RMS open with no sharing is waited for as an LBR$ hold is
-(H07).
+The author ran the probe on 2026-12-08 (`vax/lbr155.raw`). LIBRARIAN
+waited for an update hold and then inserted (H01), and gave up after about
+two minutes with `%LIBRAR-F-OPENIN` (the library named without its
+version) over `-RMS-E-FLK`, `$STATUS` %X1086109C (H02). A Ctrl/Y paused
+its wait at DCL's prompt, and CONTINUE resumed it (H03); the Ctrl/Y also
+deleted the holder, a `SPAWN/NOWAIT` with no /INPUT, which shares the
+terminal, so H04's LIBRARY/LIST found no holder. LINK waited for an object
+library held to update and gave up as LIBRARIAN does, `%LINK-F-OPENIN`
+with the version, %X1064109C (H05). A read hold let LIBRARY/LIST go at
+once and made an insert wait, its OPENIN naming the version (H06).
+LIBRARIAN waited for DCL's OPEN/READ/WRITE (H07). LIBRARY/LIST/HISTORY
+listed the history's lines in place of the modules (Z99).
+
+Before the probe, govax's readers didn't wait, a Ctrl/Y ended LIBRARY's
+wait, and its `$STATUS` was RMS$_FLK. The phase doc's subtask 6 made
+govax do as VMS did.
 
 ## The oracle test
 
-To be written from the log: the phase's next subtask replays the cases
-at govax and holds govax's messages and statuses to VMS's, with the
-times masked, and DEVIATIONS.md's Phase 155 entry is settled from what
-VMS did.
+`internal/multitest`'s `TestLbr155Oracle` types `lbr155.script` at a
+multiuser govax's console and holds what govax sends to the log, one
+SEND at a time, with the times masked. It shortens the waits so that the
+replay takes seconds: the commands' two minutes are three seconds
+(`dclcmd.SetLibraryWait`), H01's holder holds two seconds, the WAITs are
+fractions of a second, and H07.COM waits 1.5 seconds; each is masked back
+to VMS's text. Its differences, each with its reason, are
+`lbr155Differences`.

@@ -184,6 +184,8 @@ func (c *Interpreter) Spawn(o SpawnOptions) error {
 	}
 
 	if o.NoWait || child == nil {
+		c.spawnedNoWait()
+
 		return nil
 	}
 
@@ -265,6 +267,8 @@ func (c *Interpreter) spawnInSubprocess(cli *subprocessCLI, o SpawnOptions) erro
 	}
 
 	if o.NoWait {
+		c.spawnedNoWait()
+
 		return nil
 	}
 
@@ -279,6 +283,11 @@ func (c *Interpreter) spawnInSubprocess(cli *subprocessCLI, o SpawnOptions) erro
 
 	return c.spawnReturned(child)
 }
+
+// spawnedNoWait ends a SPAWN/NOWAIT: its $STATUS is SS$_NORMAL, LIB$SPAWN's
+// own, not DCL's CLI$_NORMAL, as VMS 7.1 showed (testdata/lbr155: %X00000001
+// after each holder's SPAWN, the WAIT after it leaving $STATUS alone).
+func (c *Interpreter) spawnedNoWait() { c.SetCommandStatus(ssNormal, nil) }
 
 // spawnReturned ends a SPAWN that waited for child: DCL says control is
 // back, and SPAWN's status is the subprocess's final status, or

@@ -186,6 +186,11 @@ func (env *Environment) Spawn(req SpawnRequest) (*Environment, uint32) {
 	// spawned one wasn't probed).
 	child.Process.Terminal = p.Terminal
 
+	// One that doesn't wait, reading its creator's terminal, shares it
+	// with its creator (AbortSharedInput).
+	child.sharedInput = req.Flags&cliNoWait != 0 && req.Input == "" && p.Terminal != "" &&
+		terminalName(strings.TrimPrefix(strings.TrimPrefix(input, "_"), env.NodeName+"$")) == terminalName(p.Terminal)
+
 	if req.Output == "" {
 		child.Startup.SharedOutput = env.procedureOutput()
 	}
@@ -235,6 +240,31 @@ func (env *Environment) Spawn(req SpawnRequest) (*Environment, uint32) {
 	}
 
 	return child, ssNormal
+}
+
+// AbortSharedInput is what an interrupt key typed at the terminal t, and
+// taken by a command interpreter there, does to the subprocesses that
+// share t as their input: each subprocess LIB$SPAWN made with
+// CLI$M_NOWAIT and no input-file, reading the terminal its creator reads,
+// is aborted, marked for deletion. The DCL Dictionary (SPAWN, /INPUT and
+// /NOWAIT) says that such a subprocess is aborted when Ctrl/Y is pressed
+// to abort something in the parent, since the Ctrl/Y interrupts every
+// process that shares the terminal; VMS 7.1 deleted one running an image
+// that way (testdata/lbr155, case H03). The process t is attached to,
+// which reads the key, isn't aborted. The final status is a deleted
+// process's (unconfirmed what VMS's is).
+func (sys *System) AbortSharedInput(t *Terminal) {
+	if t == nil {
+		return
+	}
+
+	attached := t.Attached(sys)
+
+	for _, env := range sys.Processes() {
+		if env.sharedInput && env != attached && terminalName(env.Process.Terminal) == terminalName(t.device) {
+			sys.markForDeletion(env)
+		}
+	}
 }
 
 // AwaitSpawn is LIB$SPAWN's wait for the subprocess it created, unless

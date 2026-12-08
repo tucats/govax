@@ -5143,6 +5143,12 @@ Subprocess ALICE_1 has completed
 $
 ```
 
+A `/NOWAIT` subprocess without `/INPUT` shares your terminal as its
+input, so a Ctrl/Y or Ctrl/C that you type to interrupt something in your
+own process also aborts the subprocess, as on VMS. To keep a subprocess
+running through your interrupts, give it `/INPUT=NL:` (or another file).
+`SPAWN/NOWAIT` sets `$STATUS` to `%X00000001`.
+
 `/NOTIFY` is refused without `/NOWAIT` and in a batch job
 (`%DCL-W-NOTIFY`). Commands that
 operate on the machine itself (`ASM`, `INITIALIZE/MEMORY`,
@@ -7968,7 +7974,7 @@ LIBRARY library [input[,...]]
 | `/REPLACE` | Replace modules that have the same names, and insert the rest. This is the default when you supply input files. |
 | `/DELETE=(...)` | Delete modules. The wildcards `*` and `%` are allowed. |
 | `/EXTRACT=(...)` | Copy modules to `/OUTPUT=file`. The default output file has the name of the library and the type `.MAR`, `.OBJ`, `.TXT`, or `.HLP`. `/OUTPUT=SYS$OUTPUT` displays a text, macro, or help module. |
-| `/LIST[=file]` | List the header and the modules of the library. `/FULL` adds idents, insertion times, and symbol counts. `/NAMES` lists the global symbols of each object module. `/HISTORY` adds the update history of the library. |
+| `/LIST[=file]` | List the header and the modules of the library. `/FULL` adds idents, insertion times, and symbol counts. `/NAMES` lists the global symbols of each object module. `/HISTORY` lists the update history of the library: by itself, one line per change in place of the modules; with `/FULL`, after the modules, with the names of the modules each change affected. |
 | `/DATA=REDUCE`, `/DATA=EXPAND` | Rewrite the library as a new version with a fresh layout, in the DCX data-reduced format or in the expanded format. A reduced library written by govax has an empty DCX map, so its records are stored without compression. VMS can read such a library, and govax can read reduced libraries written by VMS. |
 | `/HELP`, `/MACRO`, `/OBJECT`, `/SHARE`, `/TEXT` | The type of a new library. As on VMS, the default is an object library regardless of the file type. An existing library keeps its type. |
 | `/NOSQUEEZE` | Keep the comments and trailing blanks in macros. By default they are removed. |
@@ -8018,18 +8024,26 @@ While one user's `LIBRARY` is changing a library, another user's
 `LIBRARY` that changes the same library waits for the first to finish,
 then makes its change to the library as the first left it. The same is
 true of a program that has the library open with the librarian routines
-(`LBR$OPEN`). The other processes run while the command waits, and
-Ctrl/Y or Ctrl/C ends the wait, and the command, with the library
-unchanged. If the library isn't released within two minutes, as on VMS,
-the command fails and leaves the library unchanged:
+(`LBR$OPEN`), or a file open with DCL's `OPEN/READ/WRITE`. Commands that
+only read a library (`LIBRARY/LIST`, `/EXTRACT`, and `LINK`) wait for a
+change to finish as well, but readers don't wait for each other. While
+a command waits, the other processes run.
+
+Ctrl/Y or Ctrl/C during the wait interrupts the command, as it would
+interrupt a program. `CONTINUE` resumes the wait, and `EXIT` or `STOP`
+ends the command without changing the library (`$STATUS` is
+`SS$_CONTROLY`). If the library isn't released within two minutes, as
+on VMS, the command fails and leaves the library unchanged. `$STATUS`
+is the `OPENIN` message's status (`%X1086109C` for `LIBRARY`,
+`%X1064109C` for `LINK`). The library is named without its version
+number when another process holds it to change it:
 
 ```text
 %LIBRAR-F-OPENIN, error opening DUA1:[SHR]MATHLIB.OLB; as input
 -RMS-E-FLK, file currently locked by another user
 ```
 
-Commands that only read a library (`LIBRARY/LIST`, `/EXTRACT`, `LINK`,
-`MACRO`, `HELP`) never wait. They read the library either as it was
+`MACRO` and `HELP` don't wait. They read the library either as it was
 before a change or as it is after it, never partly changed.
 
 ```text

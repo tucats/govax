@@ -27,10 +27,15 @@ import (
 // A volume file's access is on the file's ID, which RewriteRecordFile
 // changes, so the holder lets its hold go just before it writes the file
 // (Release, then the rewrite), as LBR$CLOSE does. Neither gives the machine
-// up, so no other process runs in between. Readers of the whole file
-// (ReadRawFile) take no hold: what they read is the file before an update
-// or after it, never one in the middle, as RewriteRecordFile writes without
-// giving the machine up.
+// up, so no other process runs in between. RewriteRecordFile writes
+// without giving the machine up, so a reader of the whole file
+// (ReadRawFile) reads it before an update or after it, never in the
+// middle. A reader of a library reads it as VMS's LBR$OPEN to read would
+// open it (ReadShared): while another process holds it to update, the
+// read is refused, and the reader waits its turn as an updater does (VMS
+// 7.1's LINK waited for a library LBR$OPEN held to update:
+// testdata/lbr155, case H05). It takes no hold of its own, since what it
+// read is its own copy.
 
 // UpdateHold is a process's hold on a file for update (HoldForUpdate,
 // HoldHostFile); Release lets it go.
@@ -145,4 +150,42 @@ func hostUpdateKey(path string) string {
 	}
 
 	return strings.ToUpper(filepath.Clean(path))
+}
+
+// ReadShared reads the file at loc, as ReadRawFile does, unless another
+// process holds it to update or has it open to write: then it is a
+// *LockedError, naming the file found, and nothing is returned. It is a
+// reader's open of a library as LBR$OPEN to read makes one, which shares
+// the file with other readers and no writer. A host file is refused while
+// a process holds it (HoldHostFile).
+func (s *Session) ReadShared(loc FileLocation) ([]byte, FileLocation, error) {
+	data, found, err := s.ReadRawFile(loc)
+	if err != nil {
+		return nil, found, err
+	}
+
+	if !s.ReadFree(found) {
+		return nil, found, &LockedError{Name: found.Name}
+	}
+
+	return data, found, nil
+}
+
+// ReadFree reports whether the file found at loc may be read now as
+// ReadShared reads it: no other opener has it to write. It changes
+// nothing, for a reader's wait. A file that can't be held to read for
+// another reason is free, so that the reader's next try reports why.
+func (s *Session) ReadFree(loc FileLocation) bool {
+	if loc.Host {
+		return !s.Mounts.updates[hostUpdateKey(loc.Name)]
+	}
+
+	f, err := s.HoldFile(loc, false)
+	if err != nil {
+		return !errors.Is(err, ErrACPAccessConflict)
+	}
+
+	_ = f.Deaccess()
+
+	return true
 }

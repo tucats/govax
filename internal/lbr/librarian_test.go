@@ -2,6 +2,7 @@ package lbr
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 )
 
@@ -67,13 +68,14 @@ func TestHistoryListing(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	lines, err := l.List(ListOptions{Name: "H90T.TLB;1", History: true})
+	// /LIST/FULL/HISTORY, round 3's: the modules, then the history with
+	// each record's modules.
+	lines, err := l.List(ListOptions{Name: "H90T.TLB;1", History: true, Full: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	want := []string{
-		"T2",
 		"",
 		"Library Update History",
 		"",
@@ -91,5 +93,22 @@ func TestHistoryListing(t *testing.T) {
 		if got[i] != want[i] {
 			t.Errorf("line %d: got %q, want %q", i, got[i], want[i])
 		}
+	}
+
+	// /LIST/HISTORY, testdata/lbr155's Z99: the history's lines alone, in
+	// place of the modules.
+	brief, err := l.List(ListOptions{Name: "H90T.TLB;1", History: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want = []string{
+		"",
+		"SYSTEM       replaced   1 module on  8-NOV-2026 14:35:44",
+		"SYSTEM       deleted    2 modules on  8-NOV-2026 14:35:44",
+	}
+
+	if got := brief[len(brief)-len(want):]; !slices.Equal(got, want) {
+		t.Errorf("/HISTORY without /FULL:\n%q\nwant\n%q", got, want)
 	}
 }

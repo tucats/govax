@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** planned 2026-12-08; subtasks 1 to 4 done 2026-12-08; subtask 5's probe written 2026-12-08, awaiting its run on the simh VAX.
+**Status:** done 2026-12-08: subtasks 1 to 6 (the probe run on the simh VAX, and its oracle).
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -82,6 +82,9 @@ and the library held ONE alone: B's insert was lost.
    session's yield point for its four steps, so a reader sees the file
    before or after, never between. Readers take no hold and never wait.
    Libraries are small; the cost is the machine held for one write.
+   *(Revised at subtask 6: VMS 7.1's LINK waited for a library held to
+   update, so a reader of a library, LINK or LIBRARY/LIST and /EXTRACT,
+   now waits too, `rms.Session.ReadShared`; it still takes no hold.)*
 3. **A second LIBRARY waits, then fails** (the author's choice,
    2026-12-08, of three: wait briefly then FLK; FLK at once, as VMS is
    believed to do; wait without limit). *(The choice was offered before
@@ -110,13 +113,32 @@ and the library held ONE alone: B's insert was lost.
    SS$_CONTROLY with the inhibit bit (unconfirmed for VMS's LIBRARIAN);
    DCL acts on the key as after any of its commands. Where the command
    can't wait (no other processes, or a command an image's
-   XFC$CONSOLE_CMD runs) it fails with RMS$_FLK at once.
+   XFC$CONSOLE_CMD runs) it fails with RMS$_FLK at once. *(Revised at
+   subtask 6: VMS 7.1's Ctrl/Y interrupted LIBRARIAN's wait, DCL's
+   commands ran at the Ctrl/Y level, and CONTINUE resumed the wait (H03).
+   `CommandWait` now reads the Ctrl/Y level at once, the command paused,
+   as for an image: CONTINUE resumes the wait, its paused time not
+   counted, and anything else ends the command as before. Process 1's
+   Ctrl/C at the console's level 0 keeps govax's meaning, ending the
+   command.)*
 
-Unconfirmed: how long VMS's LIBRARIAN waits for a held library, and its
-message when it gives up; and whether a LINK or a MACRO reading a library
-another process is changing waits on VMS (they open it with LBRSHR, so
-likely yes), where govax's reads the library as it was. Subtask 4 is a
-probe.
+6. **The probe's answers** (subtask 6, from `testdata/lbr155`'s log).
+   LIBRARY's and LINK's failure after the wait is OPENIN over RMS$_FLK,
+   `$STATUS` OPENIN with the inhibit bit (%X1086109C, %X1064109C).
+   LIBRARY names a library held to update without its version and one
+   held to read with it; LINK names one with it. A Ctrl/Y or Ctrl/C also
+   aborts each `/NOWAIT` subprocess that reads the same terminal (the DCL
+   Dictionary's SPAWN; H03's holder was deleted by it), through
+   `corevms.System.AbortSharedInput`. Two more things the log showed,
+   beside the holds: the `$STATUS` of `SPAWN/NOWAIT` is SS$_NORMAL, and
+   LIBRARY/LIST/HISTORY without /FULL lists the history's lines alone in
+   place of the modules.
+
+Unconfirmed before the probe: how long VMS's LIBRARIAN waits for a held
+library, and its message when it gives up; and whether a LINK or a MACRO
+reading a library another process is changing waits on VMS. *(Settled by
+subtask 6 for LIBRARIAN and LINK: decision 6. MACRO and HELP weren't
+probed, and still don't wait: DEVIATIONS.md.)*
 
 ## Subtasks
 
@@ -138,10 +160,11 @@ probe.
    in a subprocess, and in the foreground LIBRARIAN, LINK, and
    LIBRARY/LIST against the held library; a Ctrl/Y during LIBRARIAN's
    wait; an RMS open with no sharing as the holder. Settles decisions 3
-   and 5's unconfirmed rules and decision 2's readers. (written
-   2026-12-08; the run is the author's)
+   and 5's unconfirmed rules and decision 2's readers. (done 2026-12-08;
+   run by the author the same day)
 6. The oracle test from the probe's log, and DEVIATIONS.md's Phase 155
-   entry settled by it; any change to govax the log calls for.
+   entry settled by it; any change to govax the log calls for. (done
+   2026-12-08)
 
 ## Progress log
 
@@ -235,13 +258,69 @@ waited for a 4-second update hold and inserted, LIBRARY/LIST ran at once
 under a read hold, and LINK didn't wait under an update hold. The
 README records govax's answers to every case before the run.
 
+### 2026-12-08 — the probe's run, and subtask 6
+
+The author ran the probe on the simh VAX (VMS 7.1):
+`testdata/lbr155/vax/lbr155.raw`. What VMS did, case by case:
+
+- **H01**: LIBRARIAN waited for a 20-second update hold and inserted TWO
+  0.8 seconds after the holder's LBR$CLOSE. `$STATUS` %X10000001.
+- **H02**: against a half-hour hold it gave up after 122 seconds, with
+  `%LIBRAR-F-OPENIN, error opening SYS$SYSDEVICE:[L155]L155.TLB; as
+  input` over `-RMS-E-FLK`, `$STATUS` %X1086109C.
+- **H03**: a Ctrl/Y ten seconds into the wait echoed Interrupt and gave
+  DCL's prompt; TS ran there, `$STATUS` unchanged. CONTINUE resumed the
+  wait, and LIBRARIAN inserted THREE at once: the Ctrl/Y had also deleted
+  the holder, a `SPAWN/NOWAIT` with no /INPUT, which shares the terminal
+  (the DCL Dictionary's SPAWN says so). The second Ctrl/Y came at the
+  prompt, and EXIT did nothing.
+- **H04**: so LIBRARY/LIST ran with no holder (`STOP L155H2`: NONEXPR),
+  and didn't test a reader against an update hold. H05 did.
+- **H05**: LINK waited 122 seconds for an object library held to update,
+  then gave `%LINK-F-OPENIN, error opening SYS$SYSDEVICE:[L155]L155O.OLB;1
+  as input` over `-RMS-E-FLK`, `$STATUS` %X1064109C.
+- **H06**: under a read hold, LIBRARY/LIST ran at once, and an insert
+  waited 122 seconds and gave up with OPENIN naming `L155.TLB;1`.
+- **H07**: LIBRARIAN waited for DCL's OPEN/READ/WRITE and inserted FOUR
+  0.9 seconds after the CLOSE.
+- **Z99**: LIBRARY/LIST/HISTORY listed the header and the three history
+  lines, with no modules and no heading; SHOW PROCESS/SUBPROCESSES showed
+  the job alone. Each SPAWN/NOWAIT had left `$STATUS` %X00000001.
+
+govax changed to match (decision 6, and decisions 2 and 5 revised). The
+waits moved to `dclcmd/libwait.go` (`waitForLibrary`, `readLibrary`,
+`libraryOpenFailure`, `SetLibraryWait`), used by LIBRARY's updaters and
+readers and by LINK's libraries (`linkLibrary`, `userLibrary`), with
+`rms.Session.ReadShared` and `ReadFree`. `CommandWait` reads the Ctrl/Y
+level (`commandInterrupted`). `corevms.System.AbortSharedInput` is called
+from `HandleAttention` and `commandInterrupted`. Also `spawnedNoWait`,
+and `lbr`'s `historyLines` without /FULL.
+
+`internal/multitest`'s `TestLbr155Oracle` replays the script at a
+multiuser govax's console with the times shortened (the commands' wait 3
+seconds, by `dclcmd.SetLibraryWait`; the holds and WAITs fractions of a
+second, masked back to VMS's), in 17 seconds. Every piece matches VMS's
+but three: Z99's DIRECTORY (the VAX's COPY brought the exchange volume's
+own files), H05's library named `DUA1:` where VMS kept the concealed
+`SYS$SYSDEVICE:`, and SHOW PROCESS/SUBPROCESSES, which govax lacks. The
+last two are DEVIATIONS.md's. `dclcmd`'s `TestLibraryReadersWait` holds
+the readers and the versions in the names, and
+`TestLibraryConcurrentInsertLocked` the status. The full suite passes
+(one run had `cmd/govax`'s `TestConsoleTerminalKeys` time out waiting for
+a prompt under the suite's load; it passed 20 times on its own beside a
+FORTRAN suite's run, as the suite's known load flakes do).
+
 ## Where things stand
 
-- Subtask 5's run on the simh VAX (the author), then subtask 6.
 - The author's hands-on checks: two SSH users' LIBRARY of one library at
   once (both changes kept); a program holding a library (LBR90X 12, 90
-  seconds) while a user's LIBRARY waits, then goes on when it ends; a
-  Ctrl/Y typed during such a wait, in an SSH session and at the console.
+  seconds) while a user's LIBRARY or LINK waits, then goes on when it
+  ends; a Ctrl/Y typed during such a wait, then CONTINUE, and again, then
+  EXIT, in an SSH session; a `SPAWN/NOWAIT` subprocess aborted by a
+  Ctrl/Y, and one with `/INPUT=NL:` that isn't.
+- DEVIATIONS.md's Phase 155 entry: the retry's pace; MACRO and HELP
+  readers; LINK's related name for a concealed device; SHOW
+  PROCESS/SUBPROCESSES; an aborted subprocess's final status.
 - A new file still yields while it's written (`CreateRecordFile` and
   COPY, for every command), so a reader may find a new version half
   written: LIBRARY/CREATE's and `/DATA`'s new library, and every other

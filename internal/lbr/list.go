@@ -25,7 +25,7 @@ type ListOptions struct {
 	Full  bool
 	Names bool
 	// History is /HISTORY: the library's update history after the modules
-	// (librarian.go's historyLines).
+	// with /FULL, in their place without it (librarian.go's historyLines).
 	History bool
 	// Width is the line width /NAMES fills; 0 is 80, and the most is 132
 	// (LIB$C_LISRECLNG).
@@ -69,6 +69,15 @@ func (l *Library) List(opts ListOptions) ([]string, error) {
 
 	if len(l.Indexes) == 0 {
 		return nil, ErrNoIndex
+	}
+
+	// /HISTORY without /FULL (or /NAMES) lists the update history in
+	// place of the modules: each record's line alone, with no heading and
+	// no module names, as VMS 7.1's LIBRARIAN did (testdata/lbr155's Z99).
+	if opts.History && !opts.Full && !opts.Names {
+		lines, err := l.historyLines(width, false)
+
+		return trimLines(append(out, lines...)), err
 	}
 
 	object := l.Type == TypeObject || l.Type == TypeShareable
@@ -185,7 +194,7 @@ func (l *Library) withHistory(out []string, opts ListOptions, width int) ([]stri
 		return trimLines(out), nil
 	}
 
-	lines, err := l.historyLines(width)
+	lines, err := l.historyLines(width, true)
 
 	return trimLines(append(out, lines...)), err
 }

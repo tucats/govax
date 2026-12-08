@@ -355,6 +355,7 @@ const (
 	librarInsertErr  = 0x008680E2 // %LIBRAR-E-INSERTERR
 	librarLookupErr  = 0x008680F2 // %LIBRAR-E-LOOKUPERR
 	librarModNameLng = 0x00868102 // %LIBRAR-E-MODNAMLNG
+	librarOpenIn     = 0x0086109C // %LIBRAR-F-OPENIN (SHR$_OPENIN)
 )
 
 // LIBRARIAN's condition values for the messages testdata/help90's round 3
@@ -506,7 +507,9 @@ func (l *library) user() string {
 }
 
 // open reads an existing library, and holds it if the command changes it
-// (holdLibrary).
+// (holdLibrary). One it only reads (/LIST, /EXTRACT) is read as LINK
+// reads one (Context.readLibrary): another process's update is waited
+// for.
 func (l *library) open(loc rms.FileLocation) error {
 	var (
 		data  []byte
@@ -518,8 +521,8 @@ func (l *library) open(loc rms.FileLocation) error {
 		if data, found, err = l.holdLibrary(loc); err != nil {
 			return err
 		}
-	} else if data, found, err = l.c.ContainerSession.ReadRawFile(loc); err != nil {
-		return FileFailure(err, loc.Name)
+	} else if data, found, err = l.c.readLibrary(loc); err != nil {
+		return libraryOpenFailure(err, "LIBRAR-F", librarOpenIn, loc.Name, false)
 	}
 
 	l.found = found
@@ -543,13 +546,6 @@ func (l *library) changing() bool {
 	return len(l.opts.Inputs) > 0 || len(l.opts.Delete) > 0 || l.opts.Data != ""
 }
 
-// libraryWait is how long LIBRARY waits for another process to let go of
-// the library it is to change, before it gives up with RMS$_FLK: VMS 7.1's
-// LBR$OPEN's wait for another process's hold (testdata/help90's LBR90X;
-// internal/lbrrtl's openRetry). LIBRARIAN opens a library with LBRSHR, so
-// it likely waits as long (unconfirmed).
-const libraryWait = 120 * time.Second
-
 // holdLibrary reads the existing library at loc and holds it for update
 // (rms.Session.HoldForUpdate), so that what the command writes is the
 // library as it read it with its own changes, and no other process's
@@ -558,60 +554,40 @@ const libraryWait = 120 * time.Second
 // program's open library is waited for too, and the program's LBR$OPEN
 // waits for this command's hold.
 //
-// A library another process holds is waited for (Context.Wait), up to
+// A library another process has is waited for (waitForLibrary), up to
 // libraryWait; then, or at once where the command can't wait, it is
-// LIBRAR-F-OPENIN with RMS$_FLK. A Ctrl/Y or Ctrl/C typed meanwhile ends
-// the command with the library unchanged (libraryInterrupted).
+// LIBRAR-F-OPENIN with RMS$_FLK (libraryOpenFailure). A Ctrl/Y or Ctrl/C
+// typed meanwhile pauses the command, as it does an image, and ends it
+// unless CONTINUE lets it go on.
 func (l *library) holdLibrary(loc rms.FileLocation) ([]byte, rms.FileLocation, error) {
 	s := l.c.ContainerSession
-	deadline := time.Now().Add(libraryWait)
 
-	for {
-		hold, data, found, err := s.HoldForUpdate(loc)
+	var data []byte
+
+	found, err := l.c.waitForLibrary(func() (rms.FileLocation, error) {
+		hold, d, found, err := s.HoldForUpdate(loc)
 
 		var locked *rms.LockedError
 
 		switch {
 		case err == nil:
 			l.holds = append(l.holds, hold)
-
-			return data, found, nil
-		case !errors.As(err, &locked):
-			return nil, found, FileFailure(err, loc.Name)
-		case l.holdsFile(locked.Name):
+			data = d
+		case errors.As(err, &locked) && l.holdsFile(locked.Name):
 			// The command's own hold (/DATA's library read again).
-			if data, found, err = s.ReadRawFile(loc); err != nil {
-				return nil, found, FileFailure(err, loc.Name)
-			}
-
-			return data, found, nil
+			data, found, err = s.ReadRawFile(loc)
 		}
 
-		left := time.Until(deadline)
-		if l.c.Wait == nil || left <= 0 {
-			return nil, found, libraryLocked(locked.Name)
-		}
-
-		waited, interrupted := l.c.Wait(func() bool { return s.HoldFree(found) }, left)
-
-		switch {
-		case interrupted:
-			return nil, found, libraryInterrupted()
-		case !waited:
-			return nil, found, libraryLocked(locked.Name)
-		}
+		return found, err
+	}, s.HoldFree)
+	if err != nil {
+		// VMS 7.1's LIBRARIAN named a library another process held to
+		// update without its version, and one held to read with it
+		// (testdata/lbr155, cases H02 and H06).
+		return nil, found, libraryOpenFailure(err, "LIBRAR-F", librarOpenIn, loc.Name, !s.ReadFree(found))
 	}
-}
 
-// ssControlY is SS$_CONTROLY, the status of a command a Ctrl/Y ended.
-var ssControlY = vmsdef.Symbols["SS$_CONTROLY"]
-
-// libraryInterrupted is LIBRARY's end when a Ctrl/Y or Ctrl/C ends its
-// wait for a library: no message (the terminal has echoed the key), and
-// $STATUS SS$_CONTROLY, as an image a Ctrl/Y ends exits with
-// (unconfirmed for LIBRARIAN's wait).
-func libraryInterrupted() error {
-	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: ssControlY, Text: "LIBRARY"})
+	return data, found, nil
 }
 
 // holdsFile reports whether the command holds the library named name.
@@ -632,23 +608,6 @@ func (l *library) releaseHolds(name string) {
 		if name == "" || h.Holds(name) {
 			h.Release()
 		}
-	}
-}
-
-// rmsFLK is RMS$_FLK, "file currently locked by another user".
-var rmsFLK = vmsdef.Symbols["RMS$_FLK"]
-
-// libraryLocked is LIBRARY's failure for a library another process is
-// changing: OPENIN over RMS$_FLK, the library named without its version
-// number as OPENIN names a library its process may not read (openFailure).
-func libraryLocked(name string) error {
-	if i := strings.LastIndexByte(name, ';'); i >= 0 {
-		name = name[:i+1]
-	}
-
-	return vmserrors.ConditionError{
-		Status: rmsFLK,
-		Text:   "LIBRAR-F-OPENIN, error opening " + name + " as input\n" + ConditionLine(rmsFLK),
 	}
 }
 

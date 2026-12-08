@@ -249,6 +249,8 @@ func (c *Interpreter) HandleAttention(t *corevms.Terminal, key byte) bool {
 		return true
 	}
 
+	c.abortSharedInput(t, key)
+
 	if t != nil && !c.isConsoleTerminal(t) {
 		return c.sessionAttention(t, key)
 	}
@@ -283,6 +285,36 @@ func (c *Interpreter) HandleAttention(t *corevms.Terminal, key byte) bool {
 	c.controlYTaken = true
 
 	return false
+}
+
+// abortSharedInput is an interrupt key typed at t, which no AST took,
+// aborting the subprocesses spawned /NOWAIT that read t as their input
+// (corevms's AbortSharedInput): each command interpreter reading the
+// terminal is interrupted, as the DCL Dictionary's SPAWN says, unless
+// SET NOCONTROL=Y in the DCL of the process t is attached to makes the
+// key nothing. For process 1's console, t is the console's terminal.
+func (c *Interpreter) abortSharedInput(t *corevms.Terminal, key byte) {
+	if c.RTL == nil || !isAttentionKey(key) {
+		return
+	}
+
+	if t == nil {
+		t = c.RTL.System.ConsoleTerminal()
+	}
+
+	if t == nil {
+		return
+	}
+
+	if cli := c.attachedCLIAt(t); cli != nil && !c.isConsoleTerminal(t) {
+		if cli.shell.control.noY {
+			return
+		}
+	} else if !c.terminalControlY() {
+		return
+	}
+
+	c.RTL.System.AbortSharedInput(t)
 }
 
 // sessionAttention is HandleAttention for key typed at t, a session's

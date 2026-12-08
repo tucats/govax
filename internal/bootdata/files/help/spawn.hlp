@@ -164,6 +164,11 @@
    from a pipe instead of a terminal, the subprocess runs at the prompt
    only until it waits or has run for a while.)
 
+   Without /INPUT, a /NOWAIT subprocess shares your terminal as its
+   input, so a Ctrl/Y or Ctrl/C typed to interrupt something in your
+   process aborts the subprocess too, as on VMS.  /INPUT=NL: keeps it
+   running.
+
 2 Examples
 
    1.$ SPAWN DIRECTORY

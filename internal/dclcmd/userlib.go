@@ -131,9 +131,10 @@ func (c *Context) userLibrary(spec string) (link.SymbolSource, error) {
 		return nil, FileFailure(err, spec)
 	}
 
-	data, found, err := s.ReadRawFile(loc.WithDefaultType("OLB"))
+	// Read as LINK reads a library it is given (linkLibrary).
+	data, found, err := c.readLibrary(loc.WithDefaultType("OLB"))
 	if err != nil {
-		return nil, FileFailure(err, loc.Name)
+		return nil, libraryOpenFailure(err, "LINK-F", linkOpenIn, loc.Name, false)
 	}
 
 	lib, err := lbr.Open(data)
