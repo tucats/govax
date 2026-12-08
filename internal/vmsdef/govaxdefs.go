@@ -47,6 +47,13 @@ package vmsdef
 //     bits of the word: 1 for executive items (SYI$C_EXETYPE, 0x1nnn) and
 //     2 for system parameters (SYI$C_FLDTYPE, 0x2nnn). govax's items are
 //     type 7, 0x7001 upward.
+//   - HFS$ and HFI$_ (docs/planning/PHASE-156 - host file system
+//     library.md, D.12): HFSRTL's constants and conditions (hfsdefs.go's
+//     HFSDefinitions), merged in below, all in one module, $HFSDEF
+//     (DefinitionFamilies). VMS has no name with either prefix, so their
+//     values need keep clear of nothing of VMS's: the HFS$_ conditions are
+//     govax's own HFS facility's (0xFFE, hfsmessages.go), and the HFI$_
+//     items are numbered from 1.
 //   - Another family: decide the same way, from how VMS builds that
 //     family's codes, and write the rule here, under this one.
 //
@@ -74,9 +81,19 @@ package vmsdef
 //
 // Never write the name into internal/vmsdef's *_generated.go files or a
 // testdata defined.txt, and never add it with internal/vmsdef/gen.
-var GovaxDefinitions = map[string]uint32{
+var GovaxDefinitions = withHFS(map[string]uint32{
 	// SYI$_BUILD_TIME is when govax was built: 14 characters, the UTC
 	// time as YYYYMMDDHHMMSS (cmd/govax's BuildTime, set at link time by
 	// build.sh), which F$GETSYI shows as a local time in VMS's form.
 	"SYI$_BUILD_TIME": 0x7001,
+})
+
+// withHFS is defs with HFSDefinitions added: HFSRTL's names, kept in
+// hfsdefs.go beside the Go constants HFSRTL itself uses.
+func withHFS(defs map[string]uint32) map[string]uint32 {
+	for name, value := range HFSDefinitions {
+		defs[name] = value
+	}
+
+	return defs
 }

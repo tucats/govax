@@ -1,6 +1,7 @@
 package hfsrtl
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -40,6 +41,15 @@ func TestTables(t *testing.T) {
 
 	if len(seen) != len(entries) {
 		t.Errorf("%d links for %d entries", len(seen), len(entries))
+	}
+
+	names := make([]string, len(entries))
+	for i, e := range entries {
+		names[i] = e.name
+	}
+
+	if !slices.Equal(names, vmsdef.HFSRoutines) {
+		t.Errorf("entries are\n%v\nvmsdef.HFSRoutines, which the compilers declare, are\n%v", names, vmsdef.HFSRoutines)
 	}
 }
 

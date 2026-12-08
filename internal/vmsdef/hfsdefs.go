@@ -59,3 +59,15 @@ var HFSDefinitions = map[string]uint32{
 	"HFS$_HOSTFILE": HFSHostFile, "HFS$_NOTHOSTFILE": HFSNotHostFile, "HFS$_ISDIR": HFSIsDir,
 	"HFS$_FACILITY": HFSFacility,
 }
+
+// HFSRoutines are HFSRTL's routines, in its transfer vector's order
+// (internal/hfsrtl's entries, which its tests hold to this list), for the
+// compilers' declarations of them: FORTRAN's $HFSDEF declares each an
+// INTEGER*4 function, and PL/I has a module of each's ENTRY
+// (internal/pli/sysdef's hfs.go).
+var HFSRoutines = []string{
+	"HFS$IS_HOST_FILE", "HFS$PARSE", "HFS$OPEN", "HFS$CLOSE", "HFS$GET_RECORD", "HFS$PUT_RECORD",
+	"HFS$READ", "HFS$WRITE", "HFS$READ_BLOCK", "HFS$WRITE_BLOCK", "HFS$GET_POSITION",
+	"HFS$SET_POSITION", "HFS$FLUSH", "HFS$GET_ATTRIBUTES", "HFS$DELETE", "HFS$RENAME",
+	"HFS$CREATE_DIRECTORY", "HFS$SEARCH", "HFS$SEARCH_END", "HFS$GET_ERROR",
+}

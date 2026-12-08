@@ -438,6 +438,13 @@ allows.
   them, and `mkdefs` makes a new `$HFSDEF` macro for MACRO.
 - PL/I `ENTRY` declarations for each routine (`%INCLUDE HFS$OPEN;`), by
   hand beside `sysdef`'s generated ones.
+- *(Subtask 4: `$HFSDEF` holds the `HFI$_` item codes too, in all three
+  languages: `vmsdef.DefinitionFamilies` gives `$HFSDEF` both prefixes,
+  and `mkdefs` now asks it for a govax name's macro. FORTRAN's `$HFSDEF`
+  also declares each routine an `INTEGER*4` function, as `$SYSSRVNAM`
+  does the services. The routines' names are one list,
+  `vmsdef.HFSRoutines`, that HFSRTL's vector and both compilers' tables
+  are tested against.)*
 
 **D.13 TYPE.**
 
@@ -538,7 +545,7 @@ Question 1 and D.11 were settled during the survey.
    attributes; rename; delete; search; each error). (done 2026-12-08)
 4. Definitions (D.12): `GovaxDefinitions`, `$HFSDEF` in STARLET, PL/I
    `ENTRY` declarations, FORTRAN's module; a PL/I and a FORTRAN program
-   that use them, in their packages' tests.
+   that use them, in their packages' tests. (done 2026-12-08)
 5. DCLSHR and TYPE.EXE (D.13): `DCL$M_HOST`, `/HOST`, selection on the
    host, `TYPE_FILE` on HFS$, `DCL$FILE_MESSAGE`'s mapping; the images
    regenerated (DCLSHR's GSMATCH minor raised); `dclshr`'s tests.
@@ -686,7 +693,58 @@ Subtask 2, `internal/hfs`:
   `HFS$IS_HOST_FILE` answers and `HFS$OPEN` and `HFS$DELETE` are
   RMS$_PRV, the file kept).
 
+### 2026-12-08 — subtask 4
+
+The definitions, so a program in any of the three languages names
+HFSRTL's constants, conditions, and routines without writing them:
+
+- **`GovaxDefinitions`** (`vmsdef/govaxdefs.go`) now has
+  `HFSDefinitions` merged in (`withHFS`), so LINK's `GovaxSymbols`, the
+  MACRO library, and both compilers' modules have them. Its doc gains
+  the HFS families' rule for values: VMS has no `HFS$` or `HFI$` name,
+  so nothing of VMS's needs keeping clear of; the conditions are the HFS
+  facility's.
+- **One module, `$HFSDEF`**: `DefinitionFamilies` gives it `HFS$` and
+  `HFI$`, and `mkdefs`' `addGovaxDefinitions` takes a govax name's macro
+  from that table (`vmsdef.DefinitionModuleOf`) before its prefix, so
+  `HFI$_SIZE` is `$HFSDEF`'s in MACRO as in FORTRAN and PL/I rather than
+  a `$HFIDEF` of its own. `go generate ./internal/bootdata` remade the
+  definitions source and the macro library; the subtask 3 MACRO tests now
+  call `$HFSDEF` instead of writing the numbers.
+- **PL/I** (`pli/sysdef/hfs.go`): a module per routine,
+  `%INCLUDE HFS$OPEN;`, made by `routineLines` as the LIB$ modules are,
+  from a hand-written table whose arguments give their descriptors
+  outright: names, buffers, and records `CHARACTER(*)`; handles, modes,
+  flags, and counts `FIXED BINARY(31)`; a returned length (15) where
+  HFSRTL writes a word; a byte position, a quadword VAX-11 PL/I has no
+  integer for, `(2) FIXED BINARY(31)`; the item list `ANY`. Each returns
+  `FIXED BINARY(31)`, `OPTIONS(VARIABLE)` where an argument is optional,
+  so `HFS$GET_ATTRIBUTES(, H, ITEMS)` names a file by its handle.
+- **FORTRAN** (`fortran/sysdef`): `$HFSDEF`'s constants, then each
+  routine `INTEGER*4` and `EXTERNAL`, so `ISTAT = HFS$OPEN(...)`
+  compiles under `IMPLICIT NONE` with only the `INCLUDE`.
+  `TestPlannedModules` counts `$HFSDEF`'s 24 names.
+- **The routine list** is `vmsdef.HFSRoutines`, in the vector's order;
+  `hfsrtl`'s `TestTables` and PL/I's `TestHFSModules` hold their tables
+  to it, so a routine added to HFSRTL and not to the compilers fails a
+  test.
+- Seen on the way, as designed: a result string shorter than the host
+  path makes `HFS$OPEN` fail with RMS$_ESS and open nothing, as RMS's
+  `$OPEN` fails for an expanded string area too short. A program wants a
+  result buffer of 255.
+- Tests: `pli/sysdef`'s `TestHFSModules` (`HFS$OPEN`'s whole text,
+  every routine's module, `$HFSDEF`'s names) and `TestHFSCalls` (every
+  routine called: constants as dummies, arguments left out, a position,
+  an item list); `fortran/sysdef`'s `TestHFSCalls`; and, run end to end
+  in `hfsrtl` (`compilers_test.go`), `TestPLIProgram` (a file written by
+  records, opened again with a default type and its name returned, read
+  to RMS$_EOF, its position and blocks by handle, closed with
+  `HFS$M_DELETE`, then RMS$_FNF) and `TestFortranProgram` (a host file
+  read by records to RMS$_EOF, `HFI$_SIZE` by handle, `HFS$M_NEW` on a
+  file that exists, RMS$_FEX).
+- Documenting the definitions for users (USERS-GUIDE.md, the two
+  language manuals, HELP) is subtask 9's, with the rest of HFSRTL.
+
 ## Where things stand
 
-- Subtask 4, the definitions (`$HFSDEF`, PL/I `ENTRY` declarations),
-  next.
+- Subtask 5, DCLSHR and TYPE.EXE on HFS$ (D.13), next.

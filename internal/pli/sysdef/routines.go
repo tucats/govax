@@ -56,10 +56,10 @@ var routineOverrides = map[string]map[string]string{
 	"LIB$FORMAT_SOGW_PROT":        {"protection-mask": "fixed bin(15)"},
 }
 
-// Routines returns every LIB$ routine a module declares, sorted by name,
-// the overrides in place.
+// Routines returns every LIB$ routine a module declares, the overrides in
+// place, and govax's HFS$ routines (hfs.go), sorted by name.
 func Routines() []Routine {
-	list := make([]Routine, 0, len(generatedRoutines))
+	list := make([]Routine, 0, len(generatedRoutines)+len(hfsRoutines))
 
 	for _, r := range generatedRoutines {
 		if over, ok := routineOverrides[r.Name]; ok {
@@ -74,6 +74,8 @@ func Routines() []Routine {
 
 		list = append(list, r)
 	}
+
+	list = append(list, hfsRoutines...)
 
 	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
 

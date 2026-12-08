@@ -19,6 +19,7 @@ import (
 // govax's own tables.
 func hfsProgram(dir string) []string {
 	return strings.Split(fmt.Sprintf(`	.TITLE	HFSTEST
+	$HFSDEF
 	.PSECT	DATA,WRT,NOEXE,LONG
 HOSTP:	.ASCID	|%[1]s/out.txt|
 VOLP:	.ASCID	/SYS$SYSDEVICE:[TEST]A.TXT/
@@ -32,14 +33,14 @@ REC2:	.ASCID	/second line/
 	.ALIGN	LONG
 HANDLE:	.LONG	0
 CONTEXT: .LONG	0
-MODE_R:	.LONG	1
-MODE_W:	.LONG	2
+MODE_R:	.LONG	HFS$K_READ
+MODE_W:	.LONG	HFS$K_WRITE
 VBN2:	.LONG	2
 VBN0:	.LONG	0
 COUNT:	.LONG	512
 GOT:	.LONG	0
 SIZE:	.QUAD	0
-ITEMS:	.WORD	8,2
+ITEMS:	.WORD	8,HFI$_SIZE
 	.ADDRESS SIZE
 	.LONG	0
 	.LONG	0
@@ -320,6 +321,7 @@ func TestProgram(t *testing.T) {
 // stands for DIR in data.
 func macroProgram(title, dir, data, code string) []string {
 	text := `	.TITLE	` + title + `
+	$HFSDEF
 	.PSECT	DATA,WRT,NOEXE,LONG
 	.ALIGN	LONG
 HANDLE:	.LONG	0
@@ -420,9 +422,9 @@ ABC:	.ASCID	/ABCDEFGH/
 XY:	.ASCID	/xy/
 KEPT:	.ASCID	/kept/
 	.ALIGN	LONG
-MODE_R:	.LONG	1
-MODE_W:	.LONG	2
-F_DEL:	.LONG	^X40
+MODE_R:	.LONG	HFS$K_READ
+MODE_W:	.LONG	HFS$K_WRITE
+F_DEL:	.LONG	HFS$M_DELETE
 VBN2:	.LONG	2
 GOT:	.LONG	0
 POS:	.QUAD	0
@@ -658,7 +660,7 @@ func TestProgramPrivilege(t *testing.T) {
 
 	data := `NAME:	.ASCID	|DIR/a.txt|
 	.ALIGN	LONG
-MODE_R:	.LONG	1
+MODE_R:	.LONG	HFS$K_READ
 L_IS:	.ASCID	/is_host_file/
 L_OPN:	.ASCID	/open/
 L_DEL:	.ASCID	/delete/

@@ -34,6 +34,7 @@ var DefinitionFamilies = map[string][]string{
 	"$FABDEF":    {"FAB$"},
 	"$FIBDEF":    {"FIB$"},
 	"$FORDEF":    {"FOR$"},
+	"$HFSDEF":    {"HFS$", "HFI$"}, // govax's own: HFSRTL's (GovaxDefinitions)
 	"$IODEF":     {"IO$"},
 	"$JBCMSGDEF": {"JBC$_"},
 	"$JPIDEF":    {"JPI$"},
@@ -142,6 +143,12 @@ var definitionConstants = sync.OnceValue(func() map[string][]DefinitionConstant 
 
 	return modules
 })
+
+// DefinitionModuleOf is the module of DefinitionFamilies a name belongs
+// to ("$HFSDEF" for HFI$_SIZE), or "" if none has it.
+func DefinitionModuleOf(name string) string {
+	return prefixOwners().moduleOf(name)
+}
 
 // prefixTable says which module owns each prefix.
 type prefixTable map[string]string

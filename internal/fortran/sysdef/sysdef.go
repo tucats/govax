@@ -24,6 +24,10 @@
 //     FORSYSDEF to read, so those names are unconfirmed.
 //   - $CHFDEF has structures as well as constants: the handler's argument list,
 //     signal array, and mechanism array.
+//   - $HFSDEF, govax's own (docs/planning/PHASE-156 - host file system
+//     library.md, D.12), has HFSRTL's constants and conditions and then its
+//     routines, each an INTEGER*4 function, as $SYSSRVNAM declares the
+//     services, so that ISTAT = HFS$OPEN(...) needs nothing more.
 //
 // A program pays nothing for the names it doesn't use. A PARAMETER makes no
 // code or storage, and an EXTERNAL from a text library's module makes no .EXTRN
@@ -44,6 +48,7 @@ const (
 	serviceModule = "$SYSSRVNAM"
 	iostatModule  = "$FORIOSDEF"
 	handlerModule = "$CHFDEF"
+	hfsModule     = "$HFSDEF"
 
 	// forPrefix and iostatPrefix are the condition names $FORIOSDEF reads, and
 	// what it calls the same names.
@@ -66,6 +71,7 @@ var built = sync.OnceValue(func() map[string][]string {
 	}
 
 	modules[handlerModule] = append(modules[handlerModule], handlerStructures()...)
+	modules[hfsModule] = append(modules[hfsModule], hfsRoutineLines()...)
 	modules[serviceModule] = serviceLines()
 	modules[iostatModule] = constantLines(iostatModule, iostatConstants(values))
 
@@ -145,6 +151,19 @@ func serviceLines() []string {
 	lines = append(lines, "C     "+serviceModule+": the system services, from govax's table of them")
 
 	for _, name := range names {
+		lines = append(lines, "      INTEGER*4 "+name, "      EXTERNAL "+name)
+	}
+
+	return lines
+}
+
+// hfsRoutineLines is $HFSDEF's second part: each of HFSRTL's routines an
+// INTEGER*4 function named in an EXTERNAL statement.
+func hfsRoutineLines() []string {
+	lines := make([]string, 0, 2*len(vmsdef.HFSRoutines)+1)
+	lines = append(lines, "C     HFSRTL's routines, each an INTEGER*4 function returning a condition value")
+
+	for _, name := range vmsdef.HFSRoutines {
 		lines = append(lines, "      INTEGER*4 "+name, "      EXTERNAL "+name)
 	}
 

@@ -188,7 +188,9 @@ func libraryMacro(family string) *macro {
 
 // addGovaxDefinitions adds govax's own constants (vmsdef.GovaxDefinitions,
 // names VMS never defined, such as SYI$_BUILD_TIME) to the macro of their
-// family, the name's prefix before its "$", in its sorted place, as if
+// family, the name's prefix before its "$" (or the module
+// vmsdef.DefinitionFamilies gives it: $HFSDEF holds HFI$_ too), in its
+// sorted place, as if
 // real MACRO had shown VMS's macro defining them; a family no list has gets
 // a macro of its own. They are added here, never written into a
 // defined.txt, which records only what VMS's MACRO printed.
@@ -204,6 +206,13 @@ func addGovaxDefinitions(macros []*macro) []*macro {
 		family, _, ok := strings.Cut(name, "$")
 		if !ok {
 			fail(fmt.Errorf("govax's definition %s has no family prefix", name))
+		}
+
+		// A name whose module the compilers' families give is in the
+		// macro of that module, so that HFI$_SIZE, say, is $HFSDEF's in
+		// MACRO as in FORTRAN and PL/I.
+		if module := vmsdef.DefinitionModuleOf(name); module != "" {
+			family = strings.TrimSuffix(strings.TrimPrefix(module, "$"), "DEF")
 		}
 
 		var m *macro

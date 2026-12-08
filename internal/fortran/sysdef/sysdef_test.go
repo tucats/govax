@@ -69,6 +69,7 @@ func TestPlannedModules(t *testing.T) {
 		"$SSDEF": 731, "$IODEF": 547, "$JPIDEF": 222, "$SYIDEF": 446, "$DVIDEF": 187, "$RMSDEF": 268,
 		"$LIBDEF": 117, "$FORDEF": 172, "$MTHDEF": 32, "$DSCDEF": 138, "$STSDEF": 32, "$LNMDEF": 40,
 		"$SECDEF": 67, "$PSLDEF": 39, "$PRVDEF": 43, "$CHFDEF": 21, "$OPCDEF": 228,
+		"$HFSDEF": 24,
 	}
 
 	for name, want := range counts {
@@ -273,5 +274,40 @@ func TestLibrary(t *testing.T) {
 				break
 			}
 		}
+	}
+}
+
+// TestHFSCalls compiles a program that calls HFSRTL's routines with
+// nothing but INCLUDE '($HFSDEF)', under IMPLICIT NONE: the module
+// declares the constants and the routines as INTEGER*4 functions.
+func TestHFSCalls(t *testing.T) {
+	r := compileWith(
+		"      PROGRAM T",
+		"      IMPLICIT NONE",
+		"      INCLUDE '($HFSDEF)'",
+		"      INTEGER*4 ISTAT, IH, N, POS(2), ITEMS(4)",
+		"      INTEGER*2 L, ILIST(2)",
+		"      CHARACTER*80 LINE",
+		"      EQUIVALENCE (ITEMS(1), ILIST(1))",
+		"      ISTAT = HFS$IS_HOST_FILE('/tmp/x.txt', %VAL(0))",
+		"      IF (ISTAT .EQ. HFS$_NOTHOSTFILE) STOP",
+		"      ISTAT = HFS$OPEN(IH, '/tmp/x.txt', HFS$K_WRITE, HFS$M_NEW)",
+		"      ISTAT = HFS$PUT_RECORD(IH, 'a line')",
+		"      ISTAT = HFS$CLOSE(IH)",
+		"      ISTAT = HFS$OPEN(IH, '/tmp/x.txt', HFS$K_READ)",
+		"      ISTAT = HFS$GET_RECORD(IH, LINE, L)",
+		"      ISTAT = HFS$READ(IH, LINE, 80, N)",
+		"      ISTAT = HFS$GET_POSITION(IH, POS)",
+		"      ILIST(1) = 4",
+		"      ILIST(2) = HFI$_BLOCKS",
+		"      ITEMS(2) = %LOC(N)",
+		"      ITEMS(3) = 0",
+		"      ITEMS(4) = 0",
+		"      ISTAT = HFS$GET_ATTRIBUTES(%VAL(0), IH, ITEMS)",
+		"      ISTAT = HFS$CLOSE(IH, HFS$M_DELETE)",
+		"      ISTAT = HFS$GET_ERROR(LINE, L)",
+		"      END")
+	if r.Errors != 0 || r.Warnings != 0 {
+		t.Errorf("%v", r.Messages)
 	}
 }
