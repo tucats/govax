@@ -1,0 +1,1 @@
+$ WRITE SYS$OUTPUT "S155C ran"

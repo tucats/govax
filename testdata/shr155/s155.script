@@ -1,0 +1,292 @@
+# s155.script - Phase 155's second probe, typed by tt143's ttprobe.py
+# (testdata/shr155/README.md). Generated once by hand-run Python; edit it
+# as text.
+#
+# Before Ctrl/\ starts it: logged in at the console, S155.COM run, at
+# the "$ " prompt, the default SYS$SYSDEVICE:[S155].
+#
+# Each case spawns a holder, S155H.COM in a subprocess (SPAWN/NOWAIT,
+# /INPUT=NL: so that no Ctrl/Y of the foreground's reaches it), holding
+# a file open for half an hour, until the case STOPs it. The foreground
+# then runs commands against the file, TS after each writing the time and
+# $STATUS. A command that might wait is given 400 seconds.
+
+CASE S00 the starting point
+SEND "\r"
+WAIT "$ "
+SEND "SET DEFAULT SYS$SYSDEVICE:[S155]\r"
+WAIT "$ "
+SEND "TS :== WRITE SYS$OUTPUT F$TIME(),$STATUS\r"
+WAIT "$ "
+SEND "TS\r"
+WAIT "$ "
+
+CASE W1 OPEN/WRITE of a new file, sharing nothing: who gets in?
+SEND "SPAWN/NOWAIT/INPUT=NL:/PROCESS=S155W1/OUTPUT=W1.LOG @S155H W NEWW.TXT\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "DIRECTORY/SIZE=ALL/DATE NEWW.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "TYPE NEWW.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "COPY NEWW.TXT X1.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "APPEND ONE.TXT NEWW.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "SEARCH NEWW.TXT HOLDER\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "DIFFERENCES NEWW.TXT ONE.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "LIBRARY/TEXT/INSERT S155 NEWW.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "COPY ONE.TXT NEWW.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "TYPE NEWW.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "DELETE NEWW.TXT;1\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "DIRECTORY NEWW.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP S155W1\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "DIRECTORY/SIZE=ALL NEWW.TXT\r"
+WAIT "$ " 60
+SEND "TYPE W1.LOG\r"
+WAIT "$ "
+
+CASE W2 OPEN/WRITE/SHARE=READ: readers in, a writer out?
+SEND "SPAWN/NOWAIT/INPUT=NL:/PROCESS=S155W2/OUTPUT=W2.LOG @S155H WR SHRR.TXT\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TYPE SHRR.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "COPY SHRR.TXT X2.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "SEARCH SHRR.TXT HOLDER\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "APPEND ONE.TXT SHRR.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "DELETE SHRR.TXT;1\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP S155W2\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "DIRECTORY/SIZE=ALL SHRR.TXT\r"
+WAIT "$ " 60
+SEND "TYPE W2.LOG\r"
+WAIT "$ "
+
+CASE W3 OPEN/WRITE/SHARE=WRITE: readers and a writer in?
+SEND "SPAWN/NOWAIT/INPUT=NL:/PROCESS=S155W3/OUTPUT=W3.LOG @S155H WW SHRW.TXT\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TYPE SHRW.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "COPY SHRW.TXT X3.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "APPEND ONE.TXT SHRW.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP S155W3\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TYPE W3.LOG\r"
+WAIT "$ "
+
+CASE U1 OPEN/READ/WRITE of an existing file, sharing nothing
+SEND "SPAWN/NOWAIT/INPUT=NL:/PROCESS=S155U1/OUTPUT=U1.LOG @S155H RW UPD.TXT\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TYPE UPD.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "COPY UPD.TXT X4.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "LIBRARY/TEXT/INSERT S155 UPD.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "COPY ONE.TXT UPD.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "PURGE UPD.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "DIRECTORY UPD.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP S155U1\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "DIRECTORY/SIZE=ALL UPD.TXT\r"
+WAIT "$ " 60
+SEND "TYPE U1.LOG\r"
+WAIT "$ "
+
+CASE R1 OPEN/READ: who shares a reader's file, and a delete of it
+SEND "SPAWN/NOWAIT/INPUT=NL:/PROCESS=S155R1/OUTPUT=R1.LOG @S155H R RD.TXT\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "TYPE RD.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "APPEND ONE.TXT RD.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "COPY ONE.TXT RD.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "PURGE RD.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "DIRECTORY RD.TXT\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP S155R1\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "DIRECTORY/SIZE=ALL RD.TXT\r"
+WAIT "$ " 60
+SEND "TYPE R1.LOG\r"
+WAIT "$ "
+
+CASE M1 a new version of a MACRO source, being written: MACRO of it
+SEND "SPAWN/NOWAIT/INPUT=NL:/PROCESS=S155M1/OUTPUT=M1.LOG @S155H W S155M.MAR\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "MACRO S155M\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP S155M1\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "DELETE S155M.MAR;2\r"
+WAIT "$ " 60
+SEND "TYPE M1.LOG\r"
+WAIT "$ "
+
+CASE L1 a new version of an object file, being written: LINK of it
+SEND "SPAWN/NOWAIT/INPUT=NL:/PROCESS=S155L1/OUTPUT=L1.LOG @S155H W S155L.OBJ\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "LINK S155L\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP S155L1\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "DELETE S155L.OBJ;2\r"
+WAIT "$ " 60
+SEND "TYPE L1.LOG\r"
+WAIT "$ "
+
+CASE X1 a new version of an image, being written: RUN of it
+SEND "SPAWN/NOWAIT/INPUT=NL:/PROCESS=S155X1/OUTPUT=X1.LOG @S155H W S155X.EXE\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "RUN S155X\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP S155X1\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "DELETE S155X.EXE;2\r"
+WAIT "$ " 60
+SEND "TYPE X1.LOG\r"
+WAIT "$ "
+
+CASE C1 a new version of a procedure, being written: @ of it
+SEND "SPAWN/NOWAIT/INPUT=NL:/PROCESS=S155C1/OUTPUT=C1.LOG @S155H W S155C.COM\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "@S155C\r"
+WAIT "$ " 400
+SEND "TS\r"
+WAIT "$ "
+SEND "STOP S155C1\r"
+WAIT "$ "
+SEND "WAIT 00:00:03\r"
+WAIT "$ "
+SEND "DELETE S155C.COM;2\r"
+WAIT "$ " 60
+SEND "TYPE C1.LOG\r"
+WAIT "$ "
+
+CASE Z99 the directory afterward
+SEND "DIRECTORY/SIZE=ALL/DATE\r"
+WAIT "$ " 60
+SEND "LIBRARY/TEXT/LIST S155\r"
+WAIT "$ " 60
+SEND "SHOW PROCESS/SUBPROCESSES\r"
+WAIT "$ "
+SEND "TS\r"
+WAIT "$ "

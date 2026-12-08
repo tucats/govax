@@ -1,0 +1,7 @@
+	.TITLE	S155M - Phase 155's second probe: a program to assemble,
+;		link, and run while another process holds a file of it
+	.PSECT	C,EXE,NOWRT,LONG
+	.ENTRY	S155M,^M<>
+	MOVL	#1,R0
+	RET
+	.END	S155M

@@ -2297,4 +2297,5 @@ is its doc's "Where things stand": the author's hands-on checks, and
 DEVIATIONS.md's open items (MACRO and HELP readers, LINK's name for a
 concealed device, SHOW PROCESS/SUBPROCESSES), and subtasks 7 to 11: new
 files written in steps that yield, and whole-file readers that take no
-part in RMS's sharing.
+part in RMS's sharing (subtask 7's survey done; subtask 8's probe,
+`testdata/shr155`, written for the author to run).

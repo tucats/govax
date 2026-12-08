@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtask 7 (the survey of new files and whole-file readers) done 2026-12-08; 8 to 11 to come.
+**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtask 7 (the survey of new files and whole-file readers) done 2026-12-08; subtask 8 (the second probe, `testdata/shr155`) written 2026-12-08, its run the author's; 9 to 11 to come.
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -314,6 +314,7 @@ probed, and still don't wait: DEVIATIONS.md.)*
    held .COM, LIBRARY/INSERTs a held text file, DELETEs and PURGEs it,
    and creates a version above it: each message and `$STATUS` (decisions
    9 and 11). Written for the author to run, as subtask 5's was.
+   (written 2026-12-08, `testdata/shr155`; the run is the author's)
 9. The creator's access: a new volume file is accessed by the process
    writing it, as an RMS open to write with no sharing would access it,
    from its directory entry to its last block, and let go when it is
@@ -494,6 +495,28 @@ command's message; deletion follows ods2's delete-on-close; the same
 process is another opener; the probe is written next, and subtasks 9
 and 10 take its answers when it is run.
 
+### 2026-12-08 — subtask 8, the second probe written
+
+`testdata/shr155`: the holder S155H.COM (`@S155H mode file`: DCL's
+OPEN/WRITE, /SHARE=READ, /SHARE=WRITE, OPEN/READ/WRITE, or OPEN/READ,
+held half an hour until the case STOPs it), S155.COM's setup (S155M
+assembled and linked, its object and image copied to S155L.OBJ and
+S155X.EXE, S155.TLB, the symbol TS), and the cases in `s155.script`: W1
+to W3 (a new file written, sharing nothing, reading, or writing), U1
+(an existing file opened to update), R1 (one opened to read), M1, L1,
+X1, C1 (MACRO, LINK, RUN, and `@` of a new version being written), and
+Z99. Each holder is spawned `/INPUT=NL:`, so it shares no terminal.
+
+A dry run on govax (the setup from the exchange volume, then every
+case, with a scratch volume as SYS$SYSDEVICE) went through without a
+script fault. Its answers, in the README, are the gap S.5 described:
+TYPE and DIFFERENCES refuse at once with RMS$_FLK; COPY, SEARCH,
+LIBRARY/INSERT, MACRO, LINK, RUN, and `@` read a new version that
+hasn't been closed; DELETE and PURGE of a held file remove it at once.
+One more is a fault of its own: APPEND to any held file says RMS$_FNF
+where the file is there (it works with no holder), for subtask 10 to
+put right with the rest.
+
 ## Where things stand
 
 - The author's hands-on checks: two SSH users' LIBRARY of one library at
@@ -505,7 +528,9 @@ and 10 take its answers when it is run.
 - DEVIATIONS.md's Phase 155 entry: the retry's pace; MACRO and HELP
   readers; LINK's related name for a concealed device; SHOW
   PROCESS/SUBPROCESSES; an aborted subprocess's final status.
-- Subtasks 7 to 11 (S.5): a new file is still written in steps that
+- The author's run of subtask 8's probe (`testdata/shr155/README.md`),
+  its log to `testdata/shr155/vax/s155.raw`.
+- Subtasks 9 to 11 (S.5): a new file is still written in steps that
   yield, so a reader may find a new version half written, and DCL's
   whole-file readers take no part in RMS's sharing. The author asked
   for them in this phase (2026-12-08).

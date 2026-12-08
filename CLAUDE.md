@@ -24,7 +24,7 @@ DEVIATIONS.md lists that a later phase did is marked where it was written,
 2026-12-07; Phase 141's doc has the plan, Phase 151's the follow-up list), followed by
 Phases 152 (one footing), 153 (password expiration), 154 (TYPE as a PL/I
 program over DCLSHR.EXE, done 2026-12-07), and 155 (library updates among
-processes, subtasks 1–6 done 2026-12-08, 7–11 planned). Before it came PL/I (Phases
+processes, subtasks 1–7 done 2026-12-08, 8's probe written, 9–11 planned). Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
 
