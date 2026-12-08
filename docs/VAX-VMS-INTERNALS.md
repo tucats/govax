@@ -2997,7 +2997,7 @@ instruction-count clock, every 64th yield point, so that a run is the
 same every time). A subprocess's DCL hands back the same `yieldCommand`
 it hands back after a command, and process 1 lends the CPU (7.12). The
 yield goes through the scheduler's ordinary choice, so a boosted
-process loses a priority each time, as at a quantum's end. Three rules
+process loses a priority each time, as at a quantum's end. Four rules
 keep a yield safe:
 
 - **What the command holds may change meanwhile.** Another process may
@@ -3005,12 +3005,37 @@ keep a yield safe:
   reads it again after a yield that gave the CPU up
   (`reopenDirectory`). The volume's bitmaps are shared among all of its
   users, so they need nothing.
+- **A file updated whole is held.** LIBRARY reads a library, changes its
+  copy, and writes the library back, yielding in between as it reads its
+  input files. A second LIBRARY of the same library, run meanwhile, would
+  read the old library, and whichever wrote last would lose the other's
+  change. So an updater holds the file (`rms.Session.HoldForUpdate`) from
+  reading it to just before writing it. The hold is the access that
+  LBR$OPEN takes to update a library (`HoldFile`): nobody else may read
+  or write the file through the file system or RMS, so LIBRARY, a
+  program's LBR$ routines, and an RMS open all wait for each other. A
+  host file has no such access and is held by its name, in the mount
+  table every process shares. The hold is on the file's ID, and a
+  rewrite (`RewriteRecordFile`: a temporary copy, the old file deleted,
+  the new one written at its name and version) changes the ID, so the
+  holder lets go just before it writes. The rewrite gives the CPU up at
+  none of its steps, so nothing runs in between, and a reader of the
+  whole file (LINK, MACRO, HELP), which takes no hold, finds the file as
+  it was before the update or after it, never missing or half written.
 - **A deletion unwinds the command.** If the process is deleted while
   it has given the CPU up, the hand-back unwinds the interpreter
   (`errCLIAborted`) through the command's deferred calls, which release
-  its claims and close its files.
-- **A Ctrl/Y waits.** It is noted and acted on when the command ends,
-  as for any DCL command.
+  its holds and claims and close its files.
+- **A Ctrl/Y waits, except in a wait.** A Ctrl/Y is noted and acted on
+  when the command ends, as for any DCL command. A command that has to
+  wait for something another process does, as LIBRARY waits for a held
+  library (up to two minutes, as VMS's LBR$OPEN waits), waits with
+  `Interpreter.CommandWait` (`dclcmd.Context`'s `Wait`). WAIT uses the
+  same loop: the process waits while the others run, until the command's
+  test of whether it may go on reports true, the time is up, or a Ctrl/Y
+  or Ctrl/C is typed. The key ends the wait and is left for DCL to act
+  on, and the command stops: LIBRARY ends with its library unchanged and
+  `$STATUS` `SS$_CONTROLY`, with no message.
 
 **A compile runs beside the machine.** A compile is almost all
 computation that touches nothing of the machine's, and a yield point

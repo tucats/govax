@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** planned 2026-12-08; subtasks 1 to 3 done 2026-12-08.
+**Status:** planned 2026-12-08; subtasks 1 to 4 done 2026-12-08.
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -132,7 +132,7 @@ probe.
    `libraryWait` 120 seconds. (done 2026-12-08)
 4. Documents: VAX-VMS-INTERNALS.md if it describes a library's update or
    a command's yield points; DEVIATIONS.md's entry for decision 2's
-   readers and decision 5's status; PLAN.md's summary.
+   readers and decision 5's status; PLAN.md's summary. (done 2026-12-08)
 5. A probe on the simh VAX (scripted, `ttprobe.py`): a LIBRARIAN of a
    library while another job's LIBRARIAN of it runs (a batch job,
    SUBMIT/USER=TESTER), and a LINK of a library being changed. Settles
@@ -202,9 +202,20 @@ and then inserts; `TestLibraryWaitCtrlC` presses Ctrl/C during a wait
 for a 30-second hold: the command ends at once, SS$_CONTROLY, no
 message, nothing inserted. The full suite passes.
 
+### 2026-12-08 — subtask 4
+
+VAX-VMS-INTERNALS.md's 7.11: a fourth rule of a safe yield, "A file
+updated whole is held" (the hold, the rewrite that doesn't yield,
+readers), and "A Ctrl/Y waits, except in a wait" (`CommandWait`). Its
+7.13 describes images' interruption and needed nothing. DEVIATIONS.md:
+the Phase 155 entry (LIBRARY's wait and message, the Ctrl/Y's end,
+readers that don't wait, host libraries, new files still written in
+yielding steps). PLAN.md: the phase's summary. USERS-GUIDE.md was kept
+current by subtasks 1 to 3.
+
 ## Where things stand
 
-- Subtasks 4 and 5.
+- Subtask 5, the probe.
 - The author's hands-on checks: two SSH users' LIBRARY of one library at
   once (both changes kept); a program holding a library (LBR90X 12, 90
   seconds) while a user's LIBRARY waits, then goes on when it ends; a

@@ -3249,3 +3249,33 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **The oracle's own differences** are the run's: the VAX's console was 132 columns
     wide, the replay's session 80 (M01#5).
 - **Status**: open.
+
+### [Phase 155] Library updates among processes
+
+- **Where**: `internal/rms/updatehold.go` (`HoldForUpdate`, `HoldHostFile`, `HoldFree`),
+  `internal/rms/recordfile.go` (`RewriteRecordFile`), `internal/dclcmd/library.go`
+  (`holdLibrary`), `internal/lbrrtl/hold.go`, `internal/dclshell/dclwait.go`
+  (`CommandWait`). The phase's decisions are `docs/planning/PHASE-155 - library updates.md`.
+- **What**: LIBRARY reads a library whole and writes it back whole, where VMS's LIBRARIAN
+  has it open throughout. govax holds the library from reading it to just before writing
+  it, with the access LBR$OPEN takes to update it, so that two updaters (LIBRARY, a
+  program's LBR$ routines) never lose each other's change. What may differ from VMS:
+  - **LIBRARY's wait** for a library another process holds is VMS 7.1's LBR$OPEN's, 120
+    seconds, then `%LIBRAR-F-OPENIN` over `-RMS-E-FLK`, the library named without its
+    version. LIBRARIAN opens a library with LBRSHR, so it likely waits as long; its wait
+    and its message weren't probed. Unconfirmed.
+  - **A Ctrl/Y or Ctrl/C during the wait** ends LIBRARY with no message, the library
+    unchanged, and `$STATUS` `SS$_CONTROLY`, where on VMS the key would interrupt
+    LIBRARIAN's image, which CONTINUE could resume. govax's commands in Go can't be resumed.
+    By design.
+  - **Readers don't wait.** LINK, MACRO, HELP, and LIBRARY/LIST or /EXTRACT read a library
+    whole without a hold, so they read it as it was before another process's update or
+    after it. On VMS they open it with LBRSHR, which would likely wait for LIBRARIAN's hold
+    as LBR$OPEN to read waits (`testdata/help90`'s X14). Unconfirmed.
+  - **A host library** is held by name, among govax's processes only: an LBR$OPEN to read
+    one takes no hold, and nothing outside govax sees the holds.
+  - **A new file is still written in steps that yield**, for every command that creates
+    one (LIBRARY/CREATE and /DATA's new version among them): a reader of the highest
+    version may find it half written. On VMS its creator has it open, and a reader gets
+    RMS$_FLK. A rewrite of an existing file (`RewriteRecordFile`) no longer yields. Open.
+- **Status**: open; the wait and the readers are a probe's (the phase's subtask 5).

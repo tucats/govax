@@ -2251,3 +2251,37 @@ USERS-GUIDE.md (TYPE, the system volume, Changing TYPE, CONSOLE.DCL's
 `/image=` and `/handler`), HELP TYPE, PLI-MANUAL.md (12.7),
 PLI-INTERNALS.md (9.3), VAX-VMS-INTERNALS.md, and DEVIATIONS-RESOLVED.md
 describe it. What it left is its doc's "Where things stand".
+
+## Library updates among processes (Phase 155)
+
+Phase 155 (planned 2026-12-08, from the author's request to look again at
+a risk Phase 146 noted; subtasks 1 to 4 done 2026-12-08, the probe to
+come) made two processes' updates of one library safe. LIBRARY read a
+library whole, changed its copy, and wrote it back, yielding in between,
+so another user's LIBRARY run meanwhile had its change lost with no
+message; a test showed it before the fix. Its doc,
+[PHASE-155 - library updates](PHASE-155%20-%20library%20updates.md), has
+the survey, the decisions (1 to 5, with what subtask 2 revised), and the
+log.
+
+- **One hold** (`rms.Session.HoldForUpdate`): an updater reads a library
+  and holds it in one step, with the access LBR$OPEN to update takes
+  (Phase 90's, held to VMS 7.1), so LIBRARY, a program's LBR$ routines,
+  and an RMS open wait for each other. A host library is held by name.
+  The holder lets go just before it writes.
+- **A rewrite doesn't yield** (`RewriteRecordFile`), so a reader, which
+  takes no hold, never finds a library missing or half written.
+- **LIBRARY waits as LBR$OPEN does**, 120 seconds, then
+  `%LIBRAR-F-OPENIN` over `-RMS-E-FLK`; the wait is a real one
+  (`dclshell`'s `CommandWait`, WAIT's loop made general, through
+  `dclcmd.Context.Wait`), and a Ctrl/Y or Ctrl/C ends it with the
+  library unchanged and `$STATUS` `SS$_CONTROLY`.
+- **Tests**: `rms`'s holds and rewrite; `dclcmd`'s two users' LIBRARY run
+  one at a time on a baton, a program's hold, and an interrupted wait;
+  the console's LIBRARY waiting for a subprocess's OPEN/READ/WRITE, and
+  a Ctrl/C ending that wait.
+
+USERS-GUIDE.md (chapter 10 and the librarian routines),
+VAX-VMS-INTERNALS.md (7.11), and DEVIATIONS.md describe it. What it left
+is its doc's "Where things stand": the probe of VMS's LIBRARIAN and of a
+LINK of a library being changed.
