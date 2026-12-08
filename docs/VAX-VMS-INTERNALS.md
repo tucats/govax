@@ -5572,7 +5572,11 @@ RMS reaches three things that aren't files:
   through it works on the permanent entry's one stream
   (`rms/ppfaccess.go`, the guide's 6.6). `$DISPLAY` of one shows the file
   behind it; `$REWIND` is `RMS$_IOP`, `$ERASE` `RMS$_IFI`, and a `$GET` or
-  `$FIND` of SYS$OUTPUT `RMS$_FAC`, as VMS 7.1's answers were.
+  `$FIND` of SYS$OUTPUT `RMS$_FAC`, as VMS 7.1's answers were. A file
+  DCL's OPEN holds is reached the same way, through its logical name: a
+  `$GET` goes on from where DCL's READ left off, a VFC record's fixed
+  control going to RAB$L_RHB as for any VFC file, and an indexed file's
+  `$OPEN` is `RMS$_ORG`, as VMS 7.1's TYPE of one showed.
 
 ### 9.12 Host files
 
@@ -6310,6 +6314,26 @@ and runs it if the file is there, or calls the Go handler if it isn't.
 A native program can therefore replace a command govax provides in Go,
 and the Go code remains as the fallback.
 
+TYPE is the first such command: `CONSOLE.DCL`'s verb names
+`SYS$SYSTEM:TYPE.EXE`, a PL/I program, and TYPE in Go stays bound to it
+(`internal/dclshr`). A VAX program reaches only what RMS gives it, and
+RMS gives it no host file, so the handler also runs for a command the
+image can't carry out: `dcl.Result.NeedsHandler` says so when a
+qualifier the grammar marks `/handler` is given (TYPE's `/HOST`), or a
+`$file` parameter's value is a host file by RMS's rule for where a name
+refers to (`rms.Session.Side`). The dispatcher (`dclshell`'s
+`dcldispatch.go`) runs the image only when it is there and the command
+doesn't need the handler.
+
+TYPE.EXE's file handling is a shareable image of PL/I procedures,
+`SYS$SHARE:DCLSHR.EXE`, behind a transfer vector in MACRO. Its routines
+ask DCL for the file parameter and the selection qualifiers with the
+CLI$ routines below, walk each list element with `$PARSE` and `$SEARCH`
+(a NAM related to the previous element's, for sticky defaults), and
+read each file's dates and owner through XABs on a `$OPEN`. DCLSHR is
+also one of the images built into govax (`internal/builtinimage`), so
+a TYPE.EXE whose `SYS$SHARE:DCLSHR.EXE` is gone still activates.
+
 **The questions are answered in Go.** `dcl.Query` wraps a kept parse
 and answers `Present(entity)` and `GetValue(entity)` with VMS's
 statuses. It finds an entity by label or name, and a keyword by its path
@@ -6471,7 +6495,7 @@ read, edit, and rebuild with DCL's own commands
 
 | Directory | Logical name | What |
 | --- | --- | --- |
-| `[SYSTEM.SYSEXE]` | SYS$SYSTEM | `PAGEFILE.SYS`, the default page file (made by the pager, not supplied) |
+| `[SYSTEM.SYSEXE]` | SYS$SYSTEM | `TYPE.EXE`, the TYPE command; `PAGEFILE.SYS`, the default page file (made by the pager, not supplied) |
 | `[SYSTEM.SYSMGR]` | SYS$MANAGER | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `ADDUSER.COM`, the grammars `CONSOLE.DCL` and `DEBUG.DCL` |
 | `[SYSTEM.SYSHLP]` | SYS$HELP | `HELPLIB.HLB`, `DBG$HELP.HLB`, `UAFHELP.HLB`, and their `.HLP` sources below it |
 | `[SYSTEM.SYSLIB]` | SYS$LIBRARY, SYS$SHARE | `STARLET.MLB`, `FTNRTL.EXE`, `PLIGRTL.EXE`, `FORSYSDEF.TLB`, `PLIGSYSDEF.TLB` |

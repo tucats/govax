@@ -203,7 +203,7 @@ questions, and a progress log extended as that phase is worked.
 | 151 | [PHASE-151 - multiuser close-out](PHASE-151%20-%20multiuser%20close-out.md) | The multiuser milestone and close-out: the milestone test, the VMS probe round, load, the documents — part of the multiuser program ([Phase 141](PHASE-141%20-%20multiuser.md)); planned 2026-12-05; done 2026-12-07 |
 | 152 | [PHASE-152 - one footing](PHASE-152%20-%20one%20footing.md) | One footing for both modes: the single-user console's terminal on govax's driver and `ttline`, as the multiuser console's, readline removed (Phase 141's question 7, decided at Phase 151's subtask 8) — planned and reviewed 2026-12-07; done 2026-12-07 |
 | 153 | [PHASE-153 - password expiration](PHASE-153%20-%20password%20expiration.md) | Password and account expiration as on VMS: AUTHORIZE's `/PWDLIFETIME`, `/PWDMINIMUM`, `/PWDEXPIRED`, `/EXPIRATION`; the login's warnings and forced change, at the console and over SSH; SET PASSWORD's rules; a probe — planned and reviewed 2026-12-07; done 2026-12-07 |
-| 154 | [PHASE-154 - native TYPE](PHASE-154%20-%20native%20TYPE.md) | TYPE as a native PL/I program, SYS$SYSTEM:TYPE.EXE, over DCLSHR.EXE's `DCL$FILE_LIST`, a shareable image of DCL helper routines; a verb's `/image=` wins over its Go handler when the image is found — planned 2026-12-07 |
+| 154 | [PHASE-154 - native TYPE](PHASE-154%20-%20native%20TYPE.md) | TYPE as a native PL/I program, SYS$SYSTEM:TYPE.EXE, over DCLSHR.EXE's `DCL$FILE_LIST`, a shareable image of DCL helper routines; a verb's `/image=` wins over its Go handler when the image is found — planned, reviewed, and done 2026-12-07 (the author's hands-on checks listed in its doc) |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2206,3 +2206,47 @@ USERS-GUIDE.md (Accounts and logging in, SSH accounts, SET PASSWORD),
 HELP AUTHORIZE, HELP SET PASSWORD, UAFHELP, VAX-VMS-INTERNALS.md (7.15,
 7.19), and DEVIATIONS.md's Phase 153 entry describe it. What it left is
 its doc's "Where things stand".
+
+## TYPE as a native program (Phase 154)
+
+Phase 154 (planned, reviewed, and done 2026-12-07) made the DCL command
+TYPE a VAX program written in PL/I, `SYS$SYSTEM:TYPE.EXE`, over a
+shareable image of routines for commands on files,
+`SYS$SHARE:DCLSHR.EXE`, both built by govax's own compiler, assembler,
+and linker (`internal/dclshr`). Its doc,
+[PHASE-154 - native TYPE](PHASE-154%20-%20native%20TYPE.md), has the
+review's answers, the survey, the decisions (D.1 to D.14), the author's
+hands-on checks, and the log.
+
+- **The image rule** (D.1): a verb with both an image and a Go handler
+  runs the image when `SYS$SYSTEM` has it, and the handler, silently,
+  when it doesn't. A grammar qualifier's `/handler` (TYPE's `/HOST`)
+  and a `$file` parameter naming a host file also choose the handler,
+  an image having no host files (`dcl.Result.NeedsHandler`).
+- **DCLSHR** (`DCL$FILE_LIST`, `DCL$NEXT_FILE`, `DCL$END_FILE_LIST`,
+  `DCL$FILE_MESSAGE`) reads a file parameter's list and the selection
+  qualifiers, in the caller's facility, behind a MACRO transfer vector;
+  it is also built into govax (`internal/builtinimage`).
+- **TYPE.EXE** types by carriage control as the Go handler does, pages
+  by the terminal's page length, and gives a name with no type `.LIS`
+  or `TYPE$DEFAULT_FILESPEC`'s default; the Go handler gives `.LIS` too
+  (D.14).
+- **On the system volume**: the images, and in
+  `[SYSHLP.EXAMPLES.DCLSHR]` the sources, `BUILDDCLSHR.COM`,
+  `MYTYPE.CLD`, and `README.TXT`.
+- **Bugs fixed on the way**: RMS's `$OPEN` cleared NAM$L_WCC; PL/I
+  passed an ALIGNED bit-string member as a dummy argument; `SYS$SETDDIR`
+  was missing; a `$DATETIME` qualifier's default went unconverted; an
+  image's indirect access to DCL's open files gave a VFC record's
+  control as data and opened an indexed file (now RMS$_ORG); the
+  generator linked TYPE.EXE without TYPE.OPT's cluster.
+- **Tests**: `internal/dclshr`'s (TYPE.EXE compared command by command
+  with the Go handler; the build procedure run on govax and its images
+  compared with the committed ones), and `TestTypeImageOracles`, which
+  holds TYPE.EXE to the probes' VMS logs (sel139, bat98, idx88, dcl50,
+  prot93).
+
+USERS-GUIDE.md (TYPE, the system volume, Changing TYPE, CONSOLE.DCL's
+`/image=` and `/handler`), HELP TYPE, PLI-MANUAL.md (12.7),
+PLI-INTERNALS.md (9.3), VAX-VMS-INTERNALS.md, and DEVIATIONS-RESOLVED.md
+describe it. What it left is its doc's "Where things stand".

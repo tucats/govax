@@ -2317,7 +2317,11 @@ reached through that address (`Slot.Indirect`, so its `Mem` is
 to the parameters of the callee:
 
 - A variable of exactly the type of the parameter is passed by
-  reference, as its address.
+  reference, as its address. A bit string is passed so only when it
+  starts on a byte: a structure's member is, unless it is UNALIGNED (an
+  ALIGNED `BIT(64)` member goes to `SYS$BINTIM` as its own address,
+  1983 manual 8.4.3 and 13.1.8.2; fixed in Phase 154, `byReference`),
+  and an element of a packed bit-string array never is.
 - Anything else is a **dummy argument**: the value is converted into a
   temporary of the type of the parameter, and the address of the
   temporary is passed instead. DUMMYARG warns of a variable converted in

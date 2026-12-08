@@ -12,11 +12,14 @@
 
    One or more files, on a mounted volume or on the host, separated by
    commas.  A wildcard types every file that it matches, each under a
-   heading with its name.  For a volume file, an omitted version is the
-   newest version.  Other omitted parts are taken from the previous file
-   in the list, or from the default device and directory (see SET
-   DEFAULT).  If a file can't be typed, TYPE reports it, and still
-   types the rest.
+   heading with its name.  A name with no file type gets the type .LIS
+   (TYPE REPORT types REPORT.LIS; end the name with a period, REPORT.,
+   for a file with no type), or the default that the logical name
+   TYPE$DEFAULT_FILESPEC gives when it is defined.  For a volume file,
+   an omitted version is the newest version.  Other omitted parts are
+   taken from the previous file in the list, or from the default device
+   and directory (see SET DEFAULT).  If a file can't be typed, TYPE
+   reports it, and still types the rest.
 
    A name with a host path ("./notes.txt", in quotes to keep its case)
    is a host file, and so is a bare name when the default directory is
@@ -25,7 +28,8 @@
    TYPE SYS$INPUT types the input of the process.  In a command
    procedure, this is the data lines after the command, up to the next
    "$" line (see @ and DECK).  At the terminal, it is what you type, up
-   to Ctrl/Z.
+   to Ctrl/Z.  TYPE of a logical name that OPEN defined types the file
+   from the record that READ has reached.
 
 2 Description
 
@@ -40,6 +44,12 @@
    that finds no file causes %TYPE-W-SEARCHFAIL.  A host file has one
    date, the time that it was last modified, which stands for all four
    dates, and you are its owner.
+
+   TYPE is the program SYS$SYSTEM:TYPE.EXE, written in PL/I; its
+   sources, and those of SYS$SHARE:DCLSHR.EXE, are in
+   SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR].  govax's own TYPE, built in,
+   runs instead when TYPE.EXE isn't there, with /HOST, and for a host
+   file, which a program can't open.
 
 2 Qualifiers
 /BACKUP
@@ -118,9 +128,11 @@
 
    Displays the file one screen at a time.  After each screen, TYPE
    asks "Press RETURN to continue".  Return displays the next screen,
-   and any text typed before Return ends the display.  The screen size
-   is the size of the terminal or, when that can't be read, the height
-   that the vax.console.lines setting specifies (24 lines by default).
+   and any text typed before Return, or Ctrl/Z, ends the display.  The
+   screen size is the terminal's page length (SET TERMINAL/PAGE).  For a
+   host file, it is the size of the host's terminal or, when that can't
+   be read, the height that the vax.console.lines setting specifies (24
+   lines by default).  With /CONFIRM, /PAGE has no effect.
 
 /SINCE
 
@@ -138,10 +150,14 @@
 
      Shows the newest FOO.TXT in the default directory.
 
-   2.$ TYPE/PAGE DUA1:[WORK]README.TXT;2
+   2.$ TYPE BUILD
+
+     Shows BUILD.LIS, the default type.
+
+   3.$ TYPE/PAGE DUA1:[WORK]README.TXT;2
 
      Shows version 2 of README.TXT a screen at a time.
 
-   3.$ TYPE "README.md"/HOST
+   4.$ TYPE "README.md"/HOST
 
      Shows the host file README.md.

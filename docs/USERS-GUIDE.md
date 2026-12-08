@@ -2981,10 +2981,10 @@ sparse host file and occupies only the space that its files use.
 
 | Directory | Logical name | Files |
 | --- | --- | --- |
-| `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)), and `PCALC.EXE`, the same program written in PL/I. `PAGEFILE.SYS`, the page file, when paging is on. |
+| `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)), and `PCALC.EXE`, the same program written in PL/I. `TYPE.EXE`, the TYPE command (see [TYPE](#type)). `PAGEFILE.SYS`, the page file, when paging is on. |
 | `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `SYSHUTDWN.COM`, and `ADDUSER.COM`. `CONSOLE.DCL` and `DEBUG.DCL`, the command grammars for the console and the debugger. |
-| `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, the help libraries for DCL, the debugger, and AUTHORIZE. The help source files are in `[.SOURCES]` (the debugger's `DEBUG.HLP` and `SYSDEBUG.HLP` in `[.SOURCES.DEBUG]`, and AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`). `[.EXAMPLES.FCALC]` holds the Fortran 90 sources for fcalc and `BUILDFCALC.COM`. `[.EXAMPLES.PCALC]` holds the PL/I sources and include files for PCALC and `BUILDPCALC.COM`. `[.EXAMPLES.CLI]` holds LEDGER, a PL/I example of SET COMMAND and the CLI$ routines, with its command definition files and a `README.TXT` that builds and runs it. |
-| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. |
+| `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, the help libraries for DCL, the debugger, and AUTHORIZE. The help source files are in `[.SOURCES]` (the debugger's `DEBUG.HLP` and `SYSDEBUG.HLP` in `[.SOURCES.DEBUG]`, and AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`). `[.EXAMPLES.FCALC]` holds the Fortran 90 sources for fcalc and `BUILDFCALC.COM`. `[.EXAMPLES.PCALC]` holds the PL/I sources and include files for PCALC and `BUILDPCALC.COM`. `[.EXAMPLES.CLI]` holds LEDGER, a PL/I example of SET COMMAND and the CLI$ routines, with its command definition files and a `README.TXT` that builds and runs it. `[.EXAMPLES.DCLSHR]` holds the PL/I sources of `TYPE.EXE` and `DCLSHR.EXE`, `BUILDDCLSHR.COM`, `MYTYPE.CLD`, and a `README.TXT` on changing TYPE. |
+| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. `DCLSHR.EXE`, routines for DCL commands written as programs, which TYPE uses. |
 | `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel. The FTNRTL sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`. The PLIGRTL sources (`PLIRTL_*.MAR`, `PLIGRTL.OPT`) and `BUILDPLIGRTL.COM`. `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`. `BUILDHELP.COM`, which rebuilds the help libraries. |
 | `[SYSTEM]` | `SYS$SYSROOT:[000000]` | `GOVAX$FILES.DAT`, the list of files that govax supplied. `GOVAX$UPDATE.LOG`, the log of the updates made at each start. |
 
@@ -3384,8 +3384,33 @@ displayed under a heading that gives its name. The file selection
 qualifiers (`/SINCE`, `/BEFORE`, `/BY_OWNER`, `/EXCLUDE`, and the date
 types) select which files are displayed. Volume files are displayed
 record by record, whatever their record format, and host files are
-displayed line by line. `/PAGE` pauses after each screen. In a command
-procedure, `TYPE SYS$INPUT` displays the lines that follow it.
+displayed line by line. In a command procedure, `TYPE SYS$INPUT`
+displays the lines that follow it, and TYPE of a logical name that
+DCL's OPEN defined displays the file from the record that READ has
+reached.
+
+A file name without a file type gets the type `.LIS`, as on VMS:
+`TYPE REPORT` displays `REPORT.LIS`. To display a file that has no
+type, end its name with a period (`TYPE REPORT.`). When the logical
+name `TYPE$DEFAULT_FILESPEC` is defined, its value replaces `.LIS`
+(`DEFINE TYPE$DEFAULT_FILESPEC ".TXT"`).
+
+`/PAGE` pauses after each screen with `Press RETURN to continue`.
+Press RETURN for the next screen; type anything else, or Ctrl/Z, to
+stop the file. The screen's size is the terminal's page length, which
+`SET TERMINAL/PAGE` sets and `SHOW TERMINAL` shows, so it can differ
+from the height of the host's window. With `/CONFIRM`, `/PAGE` has no
+effect, since `/CONFIRM` asks its own questions.
+
+TYPE is a program, `SYS$SYSTEM:TYPE.EXE`, written in PL/I. Its sources,
+and those of the shareable image `SYS$SHARE:DCLSHR.EXE`, whose routines
+read its file list and selection qualifiers, are in
+`SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]`, with a procedure that builds
+them (see [Changing TYPE](#changing-type)). govax also has a TYPE of
+its own built in, which runs instead of the program in three cases:
+when `SYS$SYSTEM:TYPE.EXE` isn't there, with `/HOST`, and for a host
+file, which a program can't open. The two display files the same way,
+except that only the program reads `TYPE$DEFAULT_FILESPEC`.
 
 TYPE handles carriage control as the VMS command does:
 
@@ -10489,6 +10514,7 @@ You can change each component in either of two places:
 | Help libraries | `SYS$SYSROOT:[SYSHLP.SOURCES]` and its `[.DEBUG]` and `[.AUTHORIZE]` subdirectories | `@SYS$SOURCES:BUILDHELP` | `internal/bootdata/files/help/`, `dbghelp/`, `uafhelp/` | `go generate ./internal/bootdata` |
 | fcalc | `SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC]` | `BUILDFCALC.COM` in that directory | `internal/fcalc/src/` | `go generate ./internal/fcalc` |
 | PCALC | `SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC]` | `BUILDPCALC.COM` in that directory | `internal/pcalc/src/` | `go generate ./internal/pcalc` |
+| TYPE and DCLSHR | `SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]` | `BUILDDCLSHR.COM` in that directory | `internal/dclshr/src/` | `go generate ./internal/dclshr` |
 | STARLET.MLB | `SYS$SOURCES:STARLET.MAR`, `STARLETDEF.MAR` | `@SYS$SOURCES:BUILDSTARLET` | `internal/bootdata/files/` | `go generate ./internal/bootdata` |
 
 #### FTNRTL
@@ -10661,6 +10687,52 @@ After a change, rebuild govax and run the fcalc tests:
 
 New behavior requires new lines in a script, with expected output that
 is worked out by hand.
+
+#### Changing TYPE
+
+TYPE is `SYS$SYSTEM:TYPE.EXE`, a PL/I program, and the routines that
+read its file list and its selection qualifiers are in
+`SYS$SHARE:DCLSHR.EXE`. Their sources are in
+`SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]`; its `README.TXT` describes each
+file. DCL runs `SYS$SYSTEM:TYPE.EXE` for every TYPE command, so try a
+changed TYPE under another name before you install it. Copy the sources
+to a directory of your own and build there:
+
+```text
+$ CREATE/DIRECTORY DUA1:[MYTYPE]
+$ COPY SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]*.* DUA1:[MYTYPE]
+$ SET DEFAULT DUA1:[MYTYPE]
+$ @BUILDDCLSHR
+DCLSHR.EXE and TYPE.EXE built
+$ DEFINE MYTYPE_DIR DUA1:[MYTYPE]
+$ SET COMMAND MYTYPE_DIR:MYTYPE
+$ MYTYPE LOGIN.COM
+```
+
+The procedure assembles DCLSHR's transfer vector, compiles DCLSHR's
+PL/I sources, links `DCLSHR.EXE` as a shareable image, and then
+compiles TYPE and links it against the new `DCLSHR.EXE`. It deletes the
+`.OBJ` files. `MYTYPE.CLD` defines a verb, MYTYPE, that runs
+`MYTYPE_DIR:TYPE.EXE` with TYPE's parameter and qualifiers. A foreign
+command (`MYTYPE :== $...`) does not work here, because TYPE reads its
+command with `CLI$PRESENT` and `CLI$GET_VALUE`, which need a command
+that DCL has parsed.
+
+When the new TYPE works, `@BUILDDCLSHR INSTALL` also copies the images
+to `SYS$SHARE:DCLSHR.EXE` and `SYS$SYSTEM:TYPE.EXE`. (Writing there
+requires the SYSTEM account or SYSPRV.) To go back to govax's TYPE,
+delete the versions that you installed. If you delete
+`SYS$SYSTEM:TYPE.EXE` altogether, TYPE is the TYPE built into govax,
+which displays files in the same way, until the next start writes the
+supplied file again.
+
+In the govax source tree, the sources are `internal/dclshr/src/`, with
+`dclshr.opt`, `type.opt`, and `builddclshr.com` beside them.
+`go generate ./internal/dclshr` builds `internal/dclshr/dclshr.exe` and
+`type.exe` with the govax PL/I compiler, MACRO, and LINK. Both are
+committed and built into govax, and `go test ./internal/dclshr/...` checks
+them against the sources and compares TYPE.EXE's output with govax's
+built-in TYPE.
 
 #### STARLET.MLB
 

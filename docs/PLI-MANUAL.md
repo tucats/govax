@@ -4813,6 +4813,69 @@ a PL/I program, its LEDGER command for the process, its own commands for
 SET COMMAND/OBJECT, and a README.TXT file that explains how to build and
 run it.
 
+### 12.7 A DCL command written in PL/I: TYPE and DCLSHR
+
+The DCL command TYPE is a PL/I program, `SYS$SYSTEM:TYPE.EXE`. The
+system's command definition names the image for the verb, so DCL parses
+a TYPE command and runs the program, which reads the command with
+`CLI$PRESENT` and `CLI$GET_VALUE`, as section 12.6 describes. The work
+that every command on files shares (reading the file parameter's list,
+finding each file with `$PARSE` and `$SEARCH`, and applying the file
+selection qualifiers `/SINCE`, `/BEFORE`, `/CREATED`, `/MODIFIED`,
+`/EXPIRED`, `/BACKUP`, `/BY_OWNER`, `/EXCLUDE`, and `/CONFIRM`) is in
+a shareable image, `SYS$SHARE:DCLSHR.EXE`, also written in PL/I. The
+sources are on the system volume in
+`SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]`, with `BUILDDCLSHR.COM`, which
+builds both images, and a `README.TXT`. They are commented for a reader
+who is learning PL/I and the VMS services that a command uses. Section
+"Changing TYPE" in the user's manual shows how to build and try a
+changed TYPE without replacing the system's.
+
+A program calls DCLSHR's routines through the declarations in
+`DCLSHR.INC`:
+
+```pli
+%INCLUDE 'DCLSHR.INC';
+DECLARE LIST POINTER, NAME CHARACTER(255) VARYING,
+        FLAGS FIXED BINARY(31), STATUS FIXED BINARY(31);
+
+STATUS = DCL$FILE_LIST('SPEC', 'TYPE', 149, '.LIS', LIST);
+IF MOD(STATUS, 2) = 1 THEN DO;
+    STATUS = DCL$NEXT_FILE(LIST, NAME, FLAGS);
+    DO WHILE (STATUS ^= RMS$_NMF);
+        IF MOD(STATUS, 2) = 1 THEN
+            ...                          /* the file NAME */
+        STATUS = DCL$NEXT_FILE(LIST, NAME, FLAGS);
+    END;
+    STATUS = DCL$END_FILE_LIST(LIST);
+END;
+```
+
+`DCL$FILE_LIST` takes the label of the file parameter, the verb (for the
+question that `/CONFIRM` asks), the command's facility number (149 for
+TYPE), and a default file specification. `DCL$NEXT_FILE` returns one
+file at a time, its full name, and flags that say whether it came from a
+wildcard or a list (TYPE then displays a heading). It returns `RMS$_NMF`
+at the end. A routine that fails displays its own message, in the
+caller's facility (`%TYPE-W-SEARCHFAIL`), and returns the condition
+value with the bit set that says the message has been displayed.
+`DCL$FILE_MESSAGE` displays the same kind of message for the caller
+(`%TYPE-W-OPENIN`, followed by the RMS status).
+
+| File | Contents | Features illustrated |
+| --- | --- | --- |
+| `DCLSHR_VECTOR.MAR` | The transfer vector: one entry for each routine, at offsets that never change | A shareable image's interface; why it is written in MACRO |
+| `DCLSHR.INC` | What a caller includes: the routines' ENTRY declarations and constants | How arguments are passed: strings by descriptor, everything else by reference |
+| `RMSBLOCKS.INC` | The FAB, NAM, RAB, XABDAT, and XABPRO as PL/I structures | Structures laid out at RMS's offsets; `POSINT` for unsigned fields and single bits; BIT(64) ALIGNED times |
+| `FILELIST.INC` | What a file list holds between calls | A BASED structure reached through the caller's POINTER |
+| `DCLFILES.PLI` | `DCL$FILE_LIST`, `DCL$NEXT_FILE`, `DCL$END_FILE_LIST`, `DCL$FILE_MESSAGE` | `$PARSE` and `$SEARCH` with related names, so that each element of a list takes the previous element's directory; `$PUTMSG` with a message vector built by hand |
+| `DCLSELECT.PLI` | The selection qualifiers | `SYS$BINTIM`, `SYS$ASCTOID`, `SYS$SETDDIR`; `$OPEN` with XABs for a file's dates and owner; wildcard matching with `STR$MATCH_WILD`; `/CONFIRM`'s question with `LIB$GET_COMMAND` |
+| `TYPE.PLI` | The TYPE command | Records read with `$GET`, each displayed by its carriage control (FORTRAN, print file, or none); `/PAGE` with `LIB$GETDVI`; a logical name translated with `SYS$TRNLNM` |
+| `TYPEOUT.INC` | TYPE's output: the line being built, and the screen | A structure allocated once and passed by POINTER |
+
+The program exits with its status, as DCL expects of a command: `$STATUS`
+after TYPE is the last failure, or `%X10000001`.
+
 ## 13. The MACRO file
 
 The compiler generates MACRO-32, which the PLI command assembles into

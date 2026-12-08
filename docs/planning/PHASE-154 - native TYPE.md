@@ -526,7 +526,7 @@ DEVIATIONS.md when it is a fidelity bug. So the DUMMYARG question
    - VAX-VMS-INTERNALS.md: how DCL runs a verb's image, and the
      fallback.
    - CLAUDE.md's map (`internal/dclshr`).
-   - DEVIATIONS.md, and PLAN.md's summary.
+   - DEVIATIONS.md, and PLAN.md's summary. (done 2026-12-07)
 
 ## Hands-on checks by the author
 
@@ -574,15 +574,33 @@ govax with its system volume, the default directory on a volume:
 
 ## Where things stand
 
-Subtasks 1–9 done. Next: subtask 10, the documents. The author's
-hands-on checks are listed above.
+All ten subtasks done (2026-12-07). TYPE is `SYS$SYSTEM:TYPE.EXE` over
+`SYS$SHARE:DCLSHR.EXE`, with the Go handler as the fallback and for
+host files.
 
-Not tested automatically: `/CONFIRM` in a batch job, where DCLSHR takes
-no file and asks nothing (JPI$_MODE isn't interactive); and TYPE/PAGE's
-prompt at a real terminal and over SSH, where TYPE.EXE leaves the line's
-end to the terminal's echo of RETURN (the tests' terminal doesn't echo,
-so there the Go handler's output has a newline after the prompt and
-TYPE.EXE's doesn't). Subtask 8's hands-on list should include both.
+Waiting on the author: the hands-on checks listed above (TYPE/PAGE at a
+real terminal and over SSH, Ctrl/Y and Ctrl/O during a long TYPE,
+/CONFIRM in a batch job, TYPE.EXE deleted and restored, and the
+README's MYTYPE path by hand). Their results go in the log.
+
+Unconfirmed against VMS, each a govax choice logged above:
+
+- DCL$FILE_MESSAGE leaves out SS$_NOPRIV under RMS$_PRV (subtask 8):
+  VMS's logs show no NOPRIV line, but not why.
+- An image's indirect `$OPEN` of a relative file's entry is RMS$_ORG,
+  as an indexed file's is (subtask 8).
+- `/PAGE` is off under `/CONFIRM` (subtask 6).
+- CONFQUAL and INVQUAVAL carry the inhibit bit in `$STATUS` (subtask 5).
+
+Future work:
+
+- Ctrl/C and Ctrl/O moving on to the next file (Question 10).
+- RMS host-file access for images (Question 2's option b), which would
+  let TYPE.EXE type host files itself.
+- Other commands moved to DCLSHR (DIRECTORY, DELETE, SEARCH, ...).
+- The Go handler's `TYPE NODEV:A.TXT` is a bare DEVNOTMOUNT where
+  TYPE.EXE's is SEARCHFAIL with RMS$_DEV (subtask 9); left in the
+  fallback.
 
 ## Progress log
 
@@ -874,3 +892,25 @@ TYPE.EXE's doesn't). Subtask 8's hands-on list should include both.
     handler's a bare `%SYSTEM-F-DEVNOTMOUNT`. TYPE.EXE's is RMS's and,
     by the pattern of VMS's other SEARCHFAILs, VMS's (unconfirmed); the
     handler is now the fallback, and the difference is left there.
+
+- 2026-12-07 — Subtask 10: documents.
+  - USERS-GUIDE.md: TYPE (`.LIS` and `TYPE$DEFAULT_FILESPEC`, `/PAGE`'s
+    page length, TYPE of an OPEN file, TYPE.EXE and when the built-in
+    TYPE runs instead), the system volume's table (TYPE.EXE,
+    DCLSHR.EXE, the examples directory), the rebuild table, a new
+    "Changing TYPE" section (build, MYTYPE, INSTALL, going back), and
+    CONSOLE.DCL's `/image=` and `/handler` (subtask 7).
+  - HELP TYPE: the default type, TYPE of an OPEN file, TYPE.EXE and the
+    fallback, `/PAGE`'s page length; HELPLIB.HLB regenerated.
+  - PLI-MANUAL.md 12.7, TYPE and DCLSHR as an example program: the
+    interface, the files and what each illustrates.
+  - PLI-INTERNALS.md 9.3: the ALIGNED bit-string member passed by
+    reference.
+  - VAX-VMS-INTERNALS.md: TYPE as a native command, `/handler` and the
+    host-file rule, DCLSHR; RMS's indirect access to DCL's open files;
+    the system volume's table.
+  - CLAUDE.md's map (`internal/dclshr`, `consoletest.System`,
+    `GOVAX_TYPE_IMAGE`, the generated images, the phase list) and
+    PLAN.md's index row and summary.
+  - DEVIATIONS.md: nothing open; the fidelity bugs found are in
+    DEVIATIONS-RESOLVED.md.

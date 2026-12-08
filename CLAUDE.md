@@ -22,7 +22,8 @@ each finished subtask "(done DATE)" in its subtask list. An item an old phase do
 DEVIATIONS.md lists that a later phase did is marked where it was written,
 "*(Resolved in Phase N.)*". The latest program is multiuser (Phases 141 and 143–151, done
 2026-12-07; Phase 141's doc has the plan, Phase 151's the follow-up list), followed by
-Phases 152 (one footing) and 153 (password expiration). Before it came PL/I (Phases
+Phases 152 (one footing), 153 (password expiration), and 154 (TYPE as a PL/I
+program over DCLSHR.EXE, done 2026-12-07). Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
 
@@ -111,8 +112,8 @@ one as `planning/PHASE-nn - topic.md`.
 - Compiler tests belong in the compiler's own packages or `internal/dclcmd` where
   possible; the console suite is the slow path.
 - Committed images are rebuilt by `go generate`: `./internal/ftnrtl`,
-  `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/bootdata`
-  (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
+  `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`,
+  `./internal/bootdata` (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
   minor id with each new entry.
 - `internal/rms` is the only package that reads or writes a volume through the
   sibling module `github.com/tucats/ods2`. A few others import its leaf types
@@ -230,14 +231,23 @@ this is the map.
   `internal/flow` — the control flow graph, dominators, and natural loops both
   optimizers share, generic over a compiler's block type. A leaf.
   `internal/rtlbuild` — the reproducible RTL build. `internal/builtinimage` — the
-  images built into govax (FTNRTL, PLIGRTL), found last by RUN and LINK.
+  images built into govax (FTNRTL, PLIGRTL, DCLSHR), found last by RUN and LINK.
 - `internal/fcalc` — FCALC.EXE, the Fortran 90 milestone program, shipped.
   `internal/pcalc` — PCALC.EXE, the PL/I milestone program (fcalc in PL/I), shipped.
+- `internal/dclshr` — SYS$SYSTEM:TYPE.EXE, the TYPE command in PL/I, and
+  SYS$SHARE:DCLSHR.EXE, its file list and selection routines (`DCL$FILE_LIST`,
+  `DCL$NEXT_FILE`, ...), sources in `src/`, built by `build/`. CONSOLE.DCL's TYPE
+  names the image; `dclcmd`'s TYPE is the fallback when it's missing and for host
+  files (a grammar qualifier's `/handler`, `dcl.Result.NeedsHandler`).
+  `GOVAX_TYPE_IMAGE=1 go test ./internal/console` runs the console's oracles
+  against TYPE.EXE (`console.InstallTypeImage`).
 
 ### Testing support
 
 - `internal/testproc` — tests in child processes (`Isolate`, `Parallel`, `Shared`).
-- `internal/console/consoletest` — helpers for packages that drive a console.
+- `internal/console/consoletest` — helpers for packages that drive a console;
+  `System` is a whole govax with its system volume, for tests outside the
+  console package (`NewSystem`, `Run`, `Quietly`, `WriteText`, `WriteFile`).
 - `internal/multitest` — several users logged in at once, each at a driven virtual
   terminal, with scripts typed when the terminal reads (Phase 144).
 
