@@ -347,27 +347,38 @@ const (
 // VMS's definition files (testdata/sel139, docs/planning/PHASE-139 -
 // file selection qualifiers.md's Parts B and C). Round 2 showed the
 // values of RENAME's NOFILES and CLI's QUALMISS and NOSUCHID (C.5), as
-// DCL left them in $STATUS, the message's bit set; INVQUAVAL and
-// INVALANS are govax's own facility's values (unconfirmed), which show
-// (and read back through F$MESSAGE) as VMS's text, facility and all.
-// CLI$_CONFQUAL is in the definitions (CLIConfQual).
+// DCL left them in $STATUS, the message's bit set. INVQUAVAL and
+// INVALANS are shared messages (SHR$_INVQUAVAL, SHR$_INVALANS) in CLI's
+// facility, the form QUALMISS and NOSUCHID have, the facility number
+// times 65536 plus the shared message's number; their severities are
+// what VMS 7.1 showed (F, W). Their values weren't seen in $STATUS
+// (unconfirmed), but the form is the one a program such as TYPE.EXE
+// signals them with ($PUTMSG finds a shared message's text in any
+// facility). INVQUAVAL, a command's failure, carries the message's bit
+// as QUALMISS and NOSUCHID did (unconfirmed); INVALANS is only shown, a
+// /CONFIRM answer that isn't one, never a status. CLI$_CONFQUAL is in
+// the definitions (CLIConfQual).
 const (
-	RenameNoFiles     = 0x00901333
-	CLIQualMiss       = 0x10031344
-	CLINoSuchID       = 0x1003135C
-	GovaxCLIInvQuaVal = GovaxFacility<<16 | 1<<15 | 7<<3 | 4
-	GovaxCLIInvalAns  = GovaxFacility<<16 | 1<<15 | 8<<3 // severity W, 0
+	RenameNoFiles = 0x00901333
+	CLIQualMiss   = 0x10031344
+	CLINoSuchID   = 0x1003135C
+	CLIInvQuaVal  = 0x1003132C
+	CLIInvalAns   = 0x00031368
 )
 
 // CLIConfQual is CLI$_CONFQUAL as VMS 7.1's DIRECTORY signaled it,
-// severe: "%CLI-F-CONFQUAL, conflicting qualifiers".
-const CLIConfQual = 0x38802&^7 | 4
+// severe: "%CLI-F-CONFQUAL, conflicting qualifiers"; with the message's
+// bit, as $STATUS has it after the command shows it, as QUALMISS's did
+// (unconfirmed: VMS's $STATUS after CONFQUAL wasn't seen).
+const CLIConfQual = stsInhibitMsg | 0x38802&^7 | 4
+
+// stsInhibitMsg is STS$M_INHIB_MSG, a condition value's "message shown"
+// bit.
+const stsInhibitMsg = 0x10000000
 
 // govaxMessages are govax's own messages, in GovaxFacility. LookupMessage
 // finds them after the system's.
 var govaxMessages = map[uint32]Message{
-	GovaxCLIInvQuaVal & messageKeyMask:   {Facility: "CLI", Ident: "INVQUAVAL", Text: "value '!AS' invalid for /!AS qualifier", FAOCount: 2},
-	GovaxCLIInvalAns & messageKeyMask:    {Facility: "CLI", Ident: "INVALANS", Text: "!AS is an invalid answer", FAOCount: 1},
 	GovaxNotImplemented & messageKeyMask: {Facility: "GOVAX", Ident: "NOTIMPL", Text: "routine !AS is not implemented in govax", FAOCount: 1},
 	GovaxNoGeneration & messageKeyMask:   {Facility: "GOVAX", Ident: "NOGENERATION", Text: "a CONTROLLED variable was used or freed with no generation allocated"},
 	GovaxFreeNull & messageKeyMask:       {Facility: "GOVAX", Ident: "FREENULL", Text: "FREE was given a null pointer"},

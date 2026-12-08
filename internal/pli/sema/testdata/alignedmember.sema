@@ -1,0 +1,20 @@
+-      FILE BLOCK
+4:1      ALIGNEDMEMBER  entry  external
+4:1    PROCEDURE ALIGNEDMEMBER OPTIONS(MAIN) frame 28
+5:11     R  structure of 17 bytes  at -24
+6:13       2 FLAG  BIT(1)  +0
+7:13       2 PACKED  BIT(64)  +0.1
+8:13       2 TIME  BIT(64)  +9
+9:11     B  structure of 9 bytes  based
+10:13      2 FLAG  BIT(1)  +0
+11:13      2 TIME  BIT(64)  +1
+12:9     P  POINTER  at -28
+13:9     T  entry  external  [ENTRY(BIT(64) ALIGNED) EXTERNAL]
+14:9     U  entry  external  [ENTRY(BIT(64)) EXTERNAL]
+15:1     CALL T(R.TIME)
+16:1     CALL T(P->B.TIME)
+17:1     CALL T(dummy R.PACKED)
+18:1     CALL U(R.TIME)
+19:1   END ALIGNEDMEMBER
+--- messages
+17:8 DUMMYARG argument 1 of T is a dummy argument: a BIT(64) variable where a BIT(64) parameter is (13.1.8.2)

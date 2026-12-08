@@ -1,0 +1,899 @@
+/* DCLSELECT.PLI - DCLSHR's file selection: the qualifiers that choose
+ * which of the files a command's file list finds are given to it.
+ *
+ * Most DCL commands that work on files take the same qualifiers, with the
+ * same meanings (the DCL Dictionary's entry for each command):
+ *
+ *   /EXCLUDE=(name[,...])   leave out files these names match: a name
+ *                           may have wildcards and a directory, but no
+ *                           device; a name with no directory leaves the
+ *                           file out wherever it is;
+ *   /BY_OWNER[=uic]         only files whose owner is the UIC: [g,m] in
+ *                           octal, either part "*" or a name, or an
+ *                           identifier's name; with no UIC, the
+ *                           process's own;
+ *   /SINCE[=time]           only files dated at or after the time;
+ *   /BEFORE[=time]          only files dated before it;
+ *   /CREATED, /MODIFIED,    which of a file's dates /SINCE and /BEFORE
+ *   /EXPIRED, /BACKUP       test, at most one of them: /CREATED when none
+ *                           is given. A date never set (a file never
+ *                           backed up) is taken by neither;
+ *   /CONFIRM                ask about each file the others took, at the
+ *                           terminal, before the command acts on it.
+ *
+ * DCL$FILE_LIST calls DCL_READ_SELECTION to read them, once, before any
+ * file is looked for, so that a bad one is the command's whole failure.
+ * DCL$NEXT_FILE calls DCL_SELECTED for each file it finds, and
+ * DCL_CONFIRMED for each file selected.
+ *
+ * The qualifiers are read with the CLI$ routines (DCLFILES.PLI describes
+ * them). A qualifier counts as given when CLI$PRESENT says CLI$_PRESENT,
+ * typed on the command, or CLI$_LOCPRES, typed after the file parameter:
+ * a negated one (/NOCONFIRM) or one a command's definition gives by
+ * default isn't. The command's definition must have every one of them.
+ *
+ * The messages are CLI's, as VMS's DCL commands show them: a qualifier
+ * DCL accepted but the command can't use is the command's failure, shown
+ * as a CLI message (%CLI-F-CONFQUAL). They are shown with $PUTMSG
+ * (DCL_SHOW_CONDITION, at the end of this file).
+ */
+
+
+/* DCL_READ_SELECTION reads the selection qualifiers into the list
+ * CONTEXT addresses, checking them in the order VMS's commands did: two
+ * date qualifiers; a date qualifier with neither /SINCE nor /BEFORE; an
+ * /EXCLUDE name with a device; an owner that isn't one. It returns
+ * SS$_NORMAL, or the first one's condition value, its message shown. */
+DCL_READ_SELECTION: PROCEDURE(CONTEXT) RETURNS(FIXED BINARY(31));
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+%INCLUDE $SSDEF;
+%INCLUDE $JPIDEF;
+%INCLUDE $CLIMSGDEF;
+%INCLUDE CLI$PRESENT;
+%INCLUDE CLI$GET_VALUE;
+%INCLUDE SYS$BINTIM;
+%INCLUDE SYS$SETDDIR;
+%INCLUDE SYS$ASCTOID;
+%INCLUDE LIB$GETJPI;
+
+DECLARE CONTEXT POINTER;
+
+/* CLI's messages, as condition values: CLI's facility (3) times 65536,
+ * plus the message's number. CONFQUAL is CLI's own message; the others
+ * are "shared" messages (SHR$), which any facility may use. The low
+ * three bits are the severity: 4 is fatal (F), 0 a warning (W). VMS 7.1
+ * showed each of them. */
+%REPLACE CLI_CONFQUAL  BY 231428;   /* ^X00038804 conflicting qualifiers */
+%REPLACE CLI_QUALMISS  BY 201540;   /* ^X00031344 qualifier, !AS, missing ... */
+%REPLACE CLI_INVQUAVAL BY 201516;   /* ^X0003132C value '!AS' invalid for /!AS ... */
+%REPLACE CLI_NOSUCHID  BY 201564;   /* ^X0003135C unknown rights identifier */
+
+/* A UIC's largest group and member: one more is "*" in a UIC's binary
+ * form, so no UIC has it. */
+%REPLACE MAX_GROUP  BY 16382;       /* ^X3FFE */
+%REPLACE MAX_MEMBER BY 65534;       /* ^XFFFE */
+
+DECLARE DATE_NAMES(4) CHARACTER(8) VARYING STATIC
+            INITIAL('CREATED', 'MODIFIED', 'EXPIRED', 'BACKUP');
+
+DECLARE STATUS   FIXED BINARY(31),
+        TEXT     CHARACTER(255),
+        LEN      FIXED BINARY(15),
+        ITEM    CHARACTER(255) VARYING,
+        KINDS    FIXED BINARY(31),
+        I        FIXED BINARY(31),
+        UIC      FIXED BINARY(31),
+        BASE     CHARACTER(255),
+        BASE_LEN FIXED BINARY(15),
+        MORE     BIT(1) ALIGNED;
+
+FILE_LIST.HAS_SINCE = GIVEN('SINCE');
+FILE_LIST.HAS_BEFORE = GIVEN('BEFORE');
+FILE_LIST.HAS_OWNER = '0'B;
+FILE_LIST.EXCLUDE_COUNT = 0;
+FILE_LIST.CONFIRM = GIVEN('CONFIRM');
+FILE_LIST.CONFIRM_ALL = '0'B;
+
+/* The date /SINCE and /BEFORE test: at most one of the four may be
+ * given, and one given alone, with no time to test, means nothing. */
+FILE_LIST.DATE_KIND = CREATED_DATE;
+KINDS = 0;
+DO I = 1 TO 4;
+    IF GIVEN((DATE_NAMES(I))) THEN DO;
+        KINDS = KINDS + 1;
+        FILE_LIST.DATE_KIND = I - 1;
+    END;
+END;
+
+IF KINDS > 1 THEN
+    RETURN(DCL_SHOW_CONDITION(CLI_CONFQUAL, 0, '', ''));
+
+IF KINDS = 1 & ^FILE_LIST.HAS_SINCE & ^FILE_LIST.HAS_BEFORE THEN
+    RETURN(DCL_SHOW_CONDITION(CLI_QUALMISS, 1, '/BEFORE or /SINCE', ''));
+
+/* /EXCLUDE's names, a value at a time. A relative directory ([.SUB],
+ * [-]) is taken from the process's default directory, which $SETDDIR
+ * gives when it is given no new one. */
+IF GIVEN('EXCLUDE') THEN DO;
+    STATUS = SYS$SETDDIR(, BASE_LEN, BASE);
+    IF MOD(STATUS, 2) = 0 THEN
+        BASE_LEN = 0;
+
+    MORE = '1'B;
+    DO WHILE (MORE);
+        STATUS = CLI$GET_VALUE('EXCLUDE', TEXT, LEN);
+        MORE = (STATUS = CLI$_COMMA | STATUS = CLI$_CONCAT);
+
+        IF MOD(STATUS, 2) = 1 & LEN > 0 THEN DO;
+            ITEM = UPPER(TRIM(SUBSTR(TEXT, 1, LEN)));
+
+            /* A device (or a logical name, which may be one) can't be
+             * given: a colon with no bracket before it. */
+            I = INDEX(ITEM, ':');
+            IF I > 0 THEN
+                IF SEARCH(SUBSTR(ITEM, 1, I - 1), '[<') = 0 THEN
+                    RETURN(DCL_SHOW_CONDITION(CLI_INVQUAVAL, 2,
+                        UPPER(SUBSTR(TEXT, 1, LEN)), 'EXCLUDE'));
+
+            /* MAX_EXCLUDES names are kept; more are left out (govax's
+             * limit, a list's storage being fixed). */
+            IF FILE_LIST.EXCLUDE_COUNT < MAX_EXCLUDES THEN DO;
+                FILE_LIST.EXCLUDE_COUNT = FILE_LIST.EXCLUDE_COUNT + 1;
+                CALL EXCLUDE_NAME(FILE_LIST.EXCLUDE_COUNT, (ITEM));
+            END;
+        END;
+    END;
+END;
+
+/* /BY_OWNER's UIC. */
+IF GIVEN('BY_OWNER') THEN DO;
+    FILE_LIST.HAS_OWNER = '1'B;
+    STATUS = CLI$GET_VALUE('BY_OWNER', TEXT, LEN);
+    IF MOD(STATUS, 2) = 0 THEN
+        LEN = 0;
+
+    /* The UIC with its blanks taken out, in capitals. */
+    ITEM = '';
+    DO I = 1 TO LEN;
+        IF SUBSTR(TEXT, I, 1) ^= ' ' THEN
+            ITEM = ITEM || SUBSTR(TEXT, I, 1);
+    END;
+    ITEM = UPPER((ITEM));
+
+    IF ITEM = '' THEN DO;
+        /* No UIC: the process's own, from $GETJPI. A UIC is a longword,
+         * its group in the high word and its member in the low. */
+        STATUS = LIB$GETJPI(JPI$_UIC, , , UIC, , );
+        FILE_LIST.OWNER_GROUP = DIVIDE(UIC, 65536, 31);
+        FILE_LIST.OWNER_MEMBER = MOD(UIC, 65536);
+    END;
+    ELSE IF ^READ_OWNER((ITEM)) THEN
+        RETURN(DCL_SHOW_CONDITION(CLI_NOSUCHID, 0, '', ''));
+END;
+
+/* The times. DCL has already turned each into an absolute time
+ * ("7-DEC-2026 00:00:00.00": the command's definition gives them the
+ * type $DATETIME), which $BINTIM makes VMS's 64-bit time. */
+IF FILE_LIST.HAS_SINCE THEN DO;
+    STATUS = CLI$GET_VALUE('SINCE', TEXT, LEN);
+    STATUS = SYS$BINTIM(SUBSTR(TEXT, 1, LEN), FILE_LIST.SINCE);
+    IF MOD(STATUS, 2) = 0 THEN
+        RETURN(DCL_SHOW_CONDITION(STATUS, 0, '', ''));
+END;
+
+IF FILE_LIST.HAS_BEFORE THEN DO;
+    STATUS = CLI$GET_VALUE('BEFORE', TEXT, LEN);
+    STATUS = SYS$BINTIM(SUBSTR(TEXT, 1, LEN), FILE_LIST.BEFORE);
+    IF MOD(STATUS, 2) = 0 THEN
+        RETURN(DCL_SHOW_CONDITION(STATUS, 0, '', ''));
+END;
+
+RETURN(SS$_NORMAL);
+
+
+/* GIVEN says whether the qualifier NAME was typed, and not as NONAME.
+ * An internal procedure: it is inside DCL_READ_SELECTION, and only
+ * DCL_READ_SELECTION can call it. */
+GIVEN: PROCEDURE(NAME) RETURNS(BIT(1) ALIGNED);
+DECLARE NAME     CHARACTER(*),
+        PRESENCE FIXED BINARY(31);
+
+PRESENCE = CLI$PRESENT(NAME);
+RETURN(PRESENCE = CLI$_PRESENT | PRESENCE = CLI$_LOCPRES);
+END GIVEN;
+
+
+/* UPPER is TEXT in capitals. */
+UPPER: PROCEDURE(TEXT) RETURNS(CHARACTER(255) VARYING);
+DECLARE TEXT CHARACTER(*);
+
+RETURN(TRANSLATE(TEXT, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'));
+END UPPER;
+
+
+/* EXCLUDE_NAME splits one /EXCLUDE name, NAME, in capitals, into
+ * EXCLUDE(N)'s parts: its directory's components, and its name, type,
+ * and version. */
+EXCLUDE_NAME: PROCEDURE(N, NAME);
+DECLARE N    FIXED BINARY(31),
+        NAME CHARACTER(*);
+
+DECLARE DIRECTORY CHARACTER(255) VARYING,
+        REST      CHARACTER(255) VARYING,
+        CLOSING   FIXED BINARY(31);
+
+FILE_LIST.EXCLUDE(N).DIR_COUNT = 0;
+FILE_LIST.EXCLUDE(N).ANY_DIR = '0'B;
+REST = NAME;
+
+IF LENGTH(NAME) > 0 THEN
+    IF SUBSTR(NAME, 1, 1) = '[' | SUBSTR(NAME, 1, 1) = '<' THEN DO;
+        /* The directory: what is between the brackets (to the end if
+         * there is no closing bracket), and the rest after it. */
+        CLOSING = SEARCH(NAME, ']>');
+        IF CLOSING = 0 THEN DO;
+            DIRECTORY = SUBSTR(NAME, 2);
+            REST = '';
+        END;
+        ELSE DO;
+            DIRECTORY = SUBSTR(NAME, 2, CLOSING - 2);
+            REST = SUBSTR(NAME, CLOSING + 1);
+        END;
+
+        /* A relative directory starts from the default directory: each
+         * leading "-" goes up one level, and ".SUB" goes down. */
+        IF LENGTH(DIRECTORY) > 0 THEN
+            IF SUBSTR(DIRECTORY, 1, 1) = '.' | SUBSTR(DIRECTORY, 1, 1) = '-' THEN DO;
+                IF BASE_LEN > 2 THEN
+                    CALL DCL_SPLIT_DIRECTORY(CONTEXT, N, SUBSTR(BASE, 2, BASE_LEN - 2));
+
+                DO WHILE (LENGTH(DIRECTORY) > 0 & SUBSTR(DIRECTORY, 1, 1) = '-');
+                    DIRECTORY = SUBSTR(DIRECTORY, 2);
+                    IF LENGTH(DIRECTORY) > 0 THEN
+                        IF SUBSTR(DIRECTORY, 1, 1) = '.' THEN
+                            DIRECTORY = SUBSTR(DIRECTORY, 2);
+                    IF FILE_LIST.EXCLUDE(N).DIR_COUNT > 0 THEN
+                        FILE_LIST.EXCLUDE(N).DIR_COUNT = FILE_LIST.EXCLUDE(N).DIR_COUNT - 1;
+                END;
+            END;
+
+        CALL DCL_SPLIT_DIRECTORY(CONTEXT, N, (DIRECTORY));
+    END;
+    ELSE
+        /* No directory: the file may be in any. */
+        FILE_LIST.EXCLUDE(N).ANY_DIR = '1'B;
+ELSE
+    FILE_LIST.EXCLUDE(N).ANY_DIR = '1'B;
+
+CALL DCL_SPLIT_NAME(CONTEXT, N, (REST));
+
+/* A relative version (;-1), or the latest (; or ;0), names every
+ * version: an /EXCLUDE name can't pick out one version that way (the
+ * DCL Dictionary's /EXCLUDE). */
+IF SUBSTR(FILE_LIST.EXCLUDE(N).VER_PAT, 1, 1) = '-' |
+   FILE_LIST.EXCLUDE(N).VER_PAT = '0' THEN
+    FILE_LIST.EXCLUDE(N).VER_PAT = '*';
+END EXCLUDE_NAME;
+
+
+/* READ_OWNER reads a /BY_OWNER UIC, TEXT, in capitals with no blanks,
+ * into OWNER_GROUP and OWNER_MEMBER; it returns '0'B for one that isn't
+ * a UIC, or names an identifier there is none of. The forms:
+ *
+ *   [g,m]    each part an octal number, "*" for any, or a UIC
+ *            identifier's name, whose UIC's group or member it is;
+ *   [name]   a UIC identifier's UIC;
+ *   name     any identifier's value.
+ *
+ * $ASCTOID finds an identifier by its name, in the rights database. A
+ * UIC identifier's value is its UIC; a general identifier's has bit 31
+ * set, so it is negative as a FIXED BINARY(31). */
+READ_OWNER: PROCEDURE(TEXT) RETURNS(BIT(1) ALIGNED);
+DECLARE TEXT CHARACTER(*);
+
+DECLARE INNER CHARACTER(255) VARYING,
+        COMMA FIXED BINARY(31),
+        ID    FIXED BINARY(31),
+        LAST  CHARACTER(1);
+
+LAST = SUBSTR(TEXT, LENGTH(TEXT), 1);
+IF ^((SUBSTR(TEXT, 1, 1) = '[' & LAST = ']') | (SUBSTR(TEXT, 1, 1) = '<' & LAST = '>')) |
+   LENGTH(TEXT) < 2 THEN DO;
+    /* A bare name. A general identifier's value is no file's owner, so
+     * it selects nothing. */
+    IF ^IDENTIFIER(TEXT, ID) THEN
+        RETURN('0'B);
+    IF ID < 0 THEN DO;
+        FILE_LIST.OWNER_GROUP = -2;
+        FILE_LIST.OWNER_MEMBER = -2;
+    END;
+    ELSE DO;
+        FILE_LIST.OWNER_GROUP = DIVIDE(ID, 65536, 31);
+        FILE_LIST.OWNER_MEMBER = MOD(ID, 65536);
+    END;
+    RETURN('1'B);
+END;
+
+INNER = SUBSTR(TEXT, 2, LENGTH(TEXT) - 2);
+COMMA = INDEX(INNER, ',');
+
+IF COMMA = 0 THEN DO;
+    /* [name]: a UIC identifier. */
+    IF ^IDENTIFIER((INNER), ID) THEN
+        RETURN('0'B);
+    IF ID < 0 THEN
+        RETURN('0'B);
+    FILE_LIST.OWNER_GROUP = DIVIDE(ID, 65536, 31);
+    FILE_LIST.OWNER_MEMBER = MOD(ID, 65536);
+    RETURN('1'B);
+END;
+
+IF ^UIC_PART(SUBSTR(INNER, 1, COMMA - 1), MAX_GROUP, '1'B, FILE_LIST.OWNER_GROUP) THEN
+    RETURN('0'B);
+
+RETURN(UIC_PART(SUBSTR(INNER, COMMA + 1), MAX_MEMBER, '0'B, FILE_LIST.OWNER_MEMBER));
+END READ_OWNER;
+
+
+/* UIC_PART reads one part of [g,m], PART, into RESULT: "*" (ANY_PART),
+ * an octal number no more than MAXIMUM, or a UIC identifier's name, its
+ * UIC's group (IS_GROUP) or member. */
+UIC_PART: PROCEDURE(PART, MAXIMUM, IS_GROUP, RESULT) RETURNS(BIT(1) ALIGNED);
+DECLARE PART     CHARACTER(*),
+        MAXIMUM  FIXED BINARY(31),
+        IS_GROUP BIT(1) ALIGNED,
+        RESULT   FIXED BINARY(31);
+
+DECLARE ID FIXED BINARY(31),
+        K  FIXED BINARY(31);
+
+IF PART = '*' THEN DO;
+    RESULT = ANY_PART;
+    RETURN('1'B);
+END;
+
+IF LENGTH(PART) = 0 THEN
+    RETURN('0'B);
+
+/* Digits: an octal number. VERIFY is 0 when every character of PART is
+ * one of the digits. */
+IF VERIFY(PART, '0123456789') = 0 THEN DO;
+    RESULT = 0;
+    DO K = 1 TO LENGTH(PART);
+        IF SUBSTR(PART, K, 1) > '7' | RESULT > MAXIMUM THEN
+            RETURN('0'B);
+        RESULT = RESULT * 8 + INDEX('01234567', SUBSTR(PART, K, 1)) - 1;
+    END;
+    RETURN(RESULT <= MAXIMUM);
+END;
+
+IF ^IDENTIFIER(PART, ID) THEN
+    RETURN('0'B);
+IF ID < 0 THEN
+    RETURN('0'B);
+
+IF IS_GROUP THEN
+    RESULT = DIVIDE(ID, 65536, 31);
+ELSE
+    RESULT = MOD(ID, 65536);
+RETURN('1'B);
+END UIC_PART;
+
+
+/* IDENTIFIER finds the identifier NAME with $ASCTOID, its value in ID;
+ * '0'B if there is none. */
+IDENTIFIER: PROCEDURE(NAME, ID) RETURNS(BIT(1) ALIGNED);
+DECLARE NAME CHARACTER(*),
+        ID   FIXED BINARY(31);
+
+DECLARE ATTRIBUTES BIT(32) ALIGNED;
+
+RETURN(MOD(SYS$ASCTOID(NAME, ID, ATTRIBUTES), 2) = 1);
+END IDENTIFIER;
+
+END DCL_READ_SELECTION;
+
+
+/* DCL_SPLIT_DIRECTORY adds the components of a directory's text, TEXT
+ * (what is between its brackets: "TEST.SUB", "TEST..."), to EXCLUDE(N)'s:
+ * "..." is a component of its own, the ellipsis, which matches any
+ * number of components; "000000", the master file directory, adds none.
+ * A component past MAX_COMPONENTS is left out. */
+DCL_SPLIT_DIRECTORY: PROCEDURE(CONTEXT, N, TEXT);
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+
+DECLARE CONTEXT POINTER,
+        N       FIXED BINARY(31),
+        TEXT    CHARACTER(*);
+
+DECLARE P    FIXED BINARY(31),
+        DOT  FIXED BINARY(31),
+        PART CHARACTER(255) VARYING;
+
+P = 1;
+DO WHILE (P <= LENGTH(TEXT));
+    IF P + 2 <= LENGTH(TEXT) & SUBSTR(TEXT, P, MIN(3, LENGTH(TEXT) - P + 1)) = '...' THEN DO;
+        CALL ADD('...');
+        P = P + 3;
+    END;
+    ELSE IF SUBSTR(TEXT, P, 1) = '.' THEN
+        P = P + 1;
+    ELSE DO;
+        /* A component runs to the next dot, or to the end. */
+        DOT = INDEX(SUBSTR(TEXT, P), '.');
+        IF DOT = 0 THEN
+            DOT = LENGTH(TEXT) - P + 2;
+        PART = SUBSTR(TEXT, P, DOT - 1);
+        IF PART ^= '000000' THEN
+            CALL ADD((PART));
+        P = P + DOT - 1;
+    END;
+END;
+
+ADD: PROCEDURE(COMPONENT);
+DECLARE COMPONENT CHARACTER(*);
+
+IF FILE_LIST.EXCLUDE(N).DIR_COUNT < MAX_COMPONENTS THEN DO;
+    FILE_LIST.EXCLUDE(N).DIR_COUNT = FILE_LIST.EXCLUDE(N).DIR_COUNT + 1;
+    FILE_LIST.EXCLUDE(N).DIR(FILE_LIST.EXCLUDE(N).DIR_COUNT) = COMPONENT;
+END;
+END ADD;
+
+END DCL_SPLIT_DIRECTORY;
+
+
+/* DCL_SPLIT_NAME sets EXCLUDE(N)'s name, type, and version from TEXT,
+ * "NAME.TYPE;VERSION" with any of them left out: a part left out is "*",
+ * any. */
+DCL_SPLIT_NAME: PROCEDURE(CONTEXT, N, TEXT);
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+
+DECLARE CONTEXT POINTER,
+        N       FIXED BINARY(31),
+        TEXT    CHARACTER(*);
+
+DECLARE NAME_TYPE CHARACTER(255) VARYING,
+        SEMI      FIXED BINARY(31),
+        DOT       FIXED BINARY(31);
+
+SEMI = INDEX(TEXT, ';');
+IF SEMI = 0 THEN DO;
+    NAME_TYPE = TEXT;
+    FILE_LIST.EXCLUDE(N).VER_PAT = '';
+END;
+ELSE DO;
+    NAME_TYPE = SUBSTR(TEXT, 1, SEMI - 1);
+    FILE_LIST.EXCLUDE(N).VER_PAT = SUBSTR(TEXT, SEMI + 1);
+END;
+
+DOT = INDEX(NAME_TYPE, '.');
+IF DOT = 0 THEN DO;
+    FILE_LIST.EXCLUDE(N).NAME_PAT = NAME_TYPE;
+    FILE_LIST.EXCLUDE(N).TYPE_PAT = '';
+END;
+ELSE DO;
+    FILE_LIST.EXCLUDE(N).NAME_PAT = SUBSTR(NAME_TYPE, 1, DOT - 1);
+    FILE_LIST.EXCLUDE(N).TYPE_PAT = SUBSTR(NAME_TYPE, DOT + 1);
+END;
+
+IF FILE_LIST.EXCLUDE(N).NAME_PAT = '' THEN
+    FILE_LIST.EXCLUDE(N).NAME_PAT = '*';
+IF FILE_LIST.EXCLUDE(N).TYPE_PAT = '' THEN
+    FILE_LIST.EXCLUDE(N).TYPE_PAT = '*';
+IF FILE_LIST.EXCLUDE(N).VER_PAT = '' THEN
+    FILE_LIST.EXCLUDE(N).VER_PAT = '*';
+END DCL_SPLIT_NAME;
+
+
+/* DCL_SELECTED says whether the selection qualifiers take the file the
+ * list's search has just found (its resultant name, in RESULTANT): no
+ * /EXCLUDE name matches it, its owner is /BY_OWNER's, and its date is
+ * at or after /SINCE and before /BEFORE.
+ *
+ * The owner and dates are in the file's header, which RMS gives in two
+ * extended attribute blocks (XABs) chained to the FAB: a XABDAT for the
+ * dates and a XABPRO for the owner and protection. $OPEN fills them in.
+ * The file is opened only when a qualifier needs them, and closed at
+ * once. A file that won't open (one another user holds, one the process
+ * may not read) is taken: the command's own open then says why
+ * (govax's choice; unconfirmed). */
+DCL_SELECTED: PROCEDURE(CONTEXT) RETURNS(BIT(1) ALIGNED);
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+%INCLUDE $FABDEF;
+%INCLUDE $XABDEF;
+%INCLUDE SYS$OPEN;
+%INCLUDE SYS$CLOSE;
+
+DECLARE CONTEXT POINTER;
+
+DECLARE 1 HEADER_FAB LIKE FAB_BLOCK,
+        1 HEADER_DAT LIKE XABDAT_BLOCK,
+        1 HEADER_PRO LIKE XABPRO_BLOCK,
+        NAME     CHARACTER(255),
+        NAME_LEN FIXED BINARY(31),
+        BRACKET  FIXED BINARY(31),
+        CLOSING  FIXED BINARY(31),
+        I        FIXED BINARY(31),
+        STATUS   FIXED BINARY(31),
+        FILE_DATE BIT(64) ALIGNED;
+
+IF FILE_LIST.EXCLUDE_COUNT = 0 & ^FILE_LIST.HAS_OWNER &
+   ^FILE_LIST.HAS_SINCE & ^FILE_LIST.HAS_BEFORE THEN
+    RETURN('1'B);
+
+NAME_LEN = POSINT(SEARCH_NAM.RSL);
+NAME = SUBSTR(FILE_LIST.RESULTANT, 1, NAME_LEN);
+
+/* /EXCLUDE. The file's name is split as /EXCLUDE's names are, into
+ * EXCLUDE(0): its directory is between the last pair of brackets (a
+ * rooted directory's, DUA0:[SYS0.][SYSMGR], are the last). */
+IF FILE_LIST.EXCLUDE_COUNT > 0 THEN DO;
+    CLOSING = 0;
+    DO I = NAME_LEN TO 1 BY -1 WHILE (CLOSING = 0);
+        IF SUBSTR(NAME, I, 1) = ']' | SUBSTR(NAME, I, 1) = '>' THEN
+            CLOSING = I;
+    END;
+    BRACKET = 0;
+    DO I = CLOSING TO 1 BY -1 WHILE (BRACKET = 0);
+        IF SUBSTR(NAME, I, 1) = '[' | SUBSTR(NAME, I, 1) = '<' THEN
+            BRACKET = I;
+    END;
+
+    FILE_LIST.EXCLUDE(0).DIR_COUNT = 0;
+    FILE_LIST.EXCLUDE(0).ANY_DIR = '0'B;
+    IF BRACKET > 0 & CLOSING > BRACKET + 1 THEN
+        CALL DCL_SPLIT_DIRECTORY(CONTEXT, 0, SUBSTR(NAME, BRACKET + 1, CLOSING - BRACKET - 1));
+    CALL DCL_SPLIT_NAME(CONTEXT, 0, SUBSTR(NAME, CLOSING + 1, NAME_LEN - CLOSING));
+
+    DO I = 1 TO FILE_LIST.EXCLUDE_COUNT;
+        IF DCL_EXCLUDES(CONTEXT, I) THEN
+            RETURN('0'B);
+    END;
+END;
+
+IF ^FILE_LIST.HAS_OWNER & ^FILE_LIST.HAS_SINCE & ^FILE_LIST.HAS_BEFORE THEN
+    RETURN('1'B);
+
+/* The header: a FAB for the file, by its full name, with the XABDAT
+ * and the XABPRO chained to it, the FAB's XAB to the first and the
+ * first's NXT to the second. Opened to read, sharing with every other
+ * opener, so that the open disturbs no one. */
+ADDR(HEADER_FAB)->FAB_BITS = '0'B;
+HEADER_FAB.BID = FAB$C_BID;
+HEADER_FAB.BLN = FAB$C_BLN;
+HEADER_FAB.FNA = ADDR(NAME);
+POSINT(HEADER_FAB.FNS) = NAME_LEN;
+HEADER_FAB.FAC = FAB$M_GET;
+HEADER_FAB.SHR = FAB$M_SHRGET + FAB$M_SHRPUT + FAB$M_SHRUPD + FAB$M_SHRDEL;
+HEADER_FAB.XAB = ADDR(HEADER_DAT);
+
+ADDR(HEADER_DAT)->XABDAT_BITS = '0'B;
+HEADER_DAT.COD = XAB$C_DAT;
+HEADER_DAT.BLN = XAB$C_DATLEN;
+HEADER_DAT.NXT = ADDR(HEADER_PRO);
+
+ADDR(HEADER_PRO)->XABPRO_BITS = '0'B;
+HEADER_PRO.COD = XAB$C_PRO;
+POSINT(HEADER_PRO.BLN) = XAB$C_PROLEN;
+HEADER_PRO.NXT = NULL();
+
+STATUS = SYS$OPEN(HEADER_FAB, , );
+IF MOD(STATUS, 2) = 0 THEN
+    RETURN('1'B);
+STATUS = SYS$CLOSE(HEADER_FAB, , );
+
+/* /BY_OWNER: the owner's group and member, words that POSINT reads
+ * unsigned. */
+IF FILE_LIST.HAS_OWNER THEN DO;
+    IF FILE_LIST.OWNER_GROUP ^= ANY_PART &
+       FILE_LIST.OWNER_GROUP ^= POSINT(HEADER_PRO.GRP) THEN
+        RETURN('0'B);
+    IF FILE_LIST.OWNER_MEMBER ^= ANY_PART &
+       FILE_LIST.OWNER_MEMBER ^= POSINT(HEADER_PRO.MBM) THEN
+        RETURN('0'B);
+END;
+
+IF ^FILE_LIST.HAS_SINCE & ^FILE_LIST.HAS_BEFORE THEN
+    RETURN('1'B);
+
+/* The date the times test. One never set is all zero bits, which
+ * neither /SINCE nor /BEFORE takes. */
+IF FILE_LIST.DATE_KIND = MODIFIED_DATE THEN
+    FILE_DATE = HEADER_DAT.RDT;
+ELSE IF FILE_LIST.DATE_KIND = EXPIRED_DATE THEN
+    FILE_DATE = HEADER_DAT.EDT;
+ELSE IF FILE_LIST.DATE_KIND = BACKUP_DATE THEN
+    FILE_DATE = HEADER_DAT.BDT;
+ELSE
+    FILE_DATE = HEADER_DAT.CDT;
+
+IF FILE_DATE = '0'B THEN
+    RETURN('0'B);
+
+IF FILE_LIST.HAS_SINCE THEN
+    IF DCL_COMPARE_TIMES(FILE_DATE, FILE_LIST.SINCE) < 0 THEN
+        RETURN('0'B);
+
+IF FILE_LIST.HAS_BEFORE THEN
+    IF DCL_COMPARE_TIMES(FILE_DATE, FILE_LIST.BEFORE) >= 0 THEN
+        RETURN('0'B);
+
+RETURN('1'B);
+END DCL_SELECTED;
+
+
+/* DCL_EXCLUDES says whether /EXCLUDE's Nth name matches the file split
+ * into EXCLUDE(0). The name, type, and version are matched with
+ * STR$MATCH_WILD; the directory a component at a time, an ellipsis
+ * matching any number of components, none included. A name with no
+ * directory matches a file in any directory.
+ *
+ * The directory is matched as a wildcard matches characters, an
+ * ellipsis being "*" and a component a character: from the left, each
+ * component of the name against the file's, and on a mismatch back to
+ * the last ellipsis, which is let take one more of the file's
+ * components. */
+DCL_EXCLUDES: PROCEDURE(CONTEXT, N) RETURNS(BIT(1) ALIGNED);
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+
+DECLARE CONTEXT POINTER,
+        N       FIXED BINARY(31);
+
+DECLARE P         FIXED BINARY(31),     /* the name's component */
+        D         FIXED BINARY(31),     /* the file's component */
+        ELLIPSIS  FIXED BINARY(31),     /* the last ellipsis passed */
+        TAKEN     FIXED BINARY(31),     /* where it last stopped taking */
+        PATTERNS  FIXED BINARY(31),
+        FILE_DIRS FIXED BINARY(31);
+
+IF ^DCL_WILD_MATCH((FILE_LIST.EXCLUDE(0).NAME_PAT), (FILE_LIST.EXCLUDE(N).NAME_PAT)) |
+   ^DCL_WILD_MATCH((FILE_LIST.EXCLUDE(0).TYPE_PAT), (FILE_LIST.EXCLUDE(N).TYPE_PAT)) |
+   ^DCL_WILD_MATCH((FILE_LIST.EXCLUDE(0).VER_PAT), (FILE_LIST.EXCLUDE(N).VER_PAT)) THEN
+    RETURN('0'B);
+
+IF FILE_LIST.EXCLUDE(N).ANY_DIR THEN
+    RETURN('1'B);
+
+PATTERNS = FILE_LIST.EXCLUDE(N).DIR_COUNT;
+FILE_DIRS = FILE_LIST.EXCLUDE(0).DIR_COUNT;
+P = 1;
+D = 1;
+ELLIPSIS = 0;
+TAKEN = 0;
+
+DO WHILE (D <= FILE_DIRS);
+    IF P <= PATTERNS & FILE_LIST.EXCLUDE(N).DIR(MIN(P, MAX_COMPONENTS)) = '...' THEN DO;
+        ELLIPSIS = P;
+        TAKEN = D;
+        P = P + 1;
+    END;
+    ELSE IF P <= PATTERNS & DCL_WILD_MATCH((FILE_LIST.EXCLUDE(0).DIR(D)),
+                (FILE_LIST.EXCLUDE(N).DIR(MIN(P, MAX_COMPONENTS)))) THEN DO;
+        P = P + 1;
+        D = D + 1;
+    END;
+    ELSE IF ELLIPSIS > 0 THEN DO;
+        P = ELLIPSIS + 1;
+        TAKEN = TAKEN + 1;
+        D = TAKEN;
+    END;
+    ELSE
+        RETURN('0'B);
+END;
+
+/* The file's components are used up: what is left of the name must be
+ * ellipses, which may match none. */
+DO WHILE (P <= PATTERNS);
+    IF FILE_LIST.EXCLUDE(N).DIR(P) ^= '...' THEN
+        RETURN('0'B);
+    P = P + 1;
+END;
+
+RETURN('1'B);
+END DCL_EXCLUDES;
+
+
+/* DCL_WILD_MATCH says whether CANDIDATE matches PATTERN, which may have
+ * VMS's wildcards. */
+DCL_WILD_MATCH: PROCEDURE(CANDIDATE, PATTERN) RETURNS(BIT(1) ALIGNED);
+
+%INCLUDE $STRDEF;
+
+/* STR$MATCH_WILD(candidate, pattern) says whether a string matches a
+ * pattern with VMS's wildcards, "*" for any characters and "%" for any
+ * one: STR$_MATCH or STR$_NOMATCH ($STRDEF). The routine is LIBRTL's,
+ * but PL/I's definition library has no declaration of it, so DCLSHR
+ * declares it here, both strings by descriptor (the RTL manual's
+ * STR$MATCH_WILD). */
+DECLARE STR$MATCH_WILD ENTRY(CHARACTER(*), CHARACTER(*))
+        RETURNS(FIXED BINARY(31));
+
+DECLARE CANDIDATE CHARACTER(*),
+        PATTERN   CHARACTER(*);
+
+RETURN(STR$MATCH_WILD(CANDIDATE, PATTERN) = STR$_MATCH);
+END DCL_WILD_MATCH;
+
+
+/* DCL_COMPARE_TIMES compares two VMS times, A and B: -1 if A is before
+ * B, 0 if they are the same, 1 if A is after. A VMS time is a 64-bit
+ * count of 100-nanosecond ticks; PL/I has no integer that long, so the
+ * times are compared 16 bits at a time, from the most significant. A
+ * bit string's bits are numbered from 1 in storage order, which on the
+ * VAX starts with the least significant bit, so the most significant 16
+ * bits are bits 49 to 64; POSINT reads each piece as an unsigned
+ * number. */
+DCL_COMPARE_TIMES: PROCEDURE(A, B) RETURNS(FIXED BINARY(31));
+
+DECLARE A BIT(64) ALIGNED,
+        B BIT(64) ALIGNED;
+
+DECLARE BIT_NUMBER FIXED BINARY(31),
+        A_PIECE    FIXED BINARY(31),
+        B_PIECE    FIXED BINARY(31);
+
+DO BIT_NUMBER = 49 TO 1 BY -16;
+    A_PIECE = POSINT(A, BIT_NUMBER, 16);
+    B_PIECE = POSINT(B, BIT_NUMBER, 16);
+    IF A_PIECE < B_PIECE THEN
+        RETURN(-1);
+    IF A_PIECE > B_PIECE THEN
+        RETURN(1);
+END;
+
+RETURN(0);
+END DCL_COMPARE_TIMES;
+
+
+/* DCL_CONFIRMED asks /CONFIRM's question about a file, FILESPEC, and
+ * returns the answer: CONFIRM_YES, CONFIRM_NO, or CONFIRM_QUIT. Without
+ * /CONFIRM, or after ALL, every file is taken, unasked.
+ *
+ * The question is asked at the terminal, SYS$COMMAND, even when the
+ * command is in a command procedure, whose lines are SYS$INPUT;
+ * LIB$GET_COMMAND reads SYS$COMMAND, with the question as its prompt:
+ *
+ *     TYPE DUA0:[USER]A.TXT;1 ? [N]:
+ *
+ * The answers are the DCL Dictionary's: YES, TRUE, or 1 takes the file;
+ * NO, FALSE, 0, or RETURN alone passes it over; ALL takes it and every
+ * one after it; QUIT, or Ctrl/Z, takes no more. A word may be shortened
+ * to any of its first letters, in either case. Anything else is
+ * %CLI-W-INVALANS and the question again.
+ *
+ * A process that isn't interactive (a batch job) has no one to ask: it
+ * takes no file, and nothing is said, as VMS 7.3's DELETE/CONFIRM did in
+ * a batch job. */
+DCL_CONFIRMED: PROCEDURE(CONTEXT, FILESPEC) RETURNS(FIXED BINARY(31));
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+%INCLUDE $JPIDEF;
+%INCLUDE LIB$GETJPI;
+%INCLUDE LIB$GET_COMMAND;
+
+DECLARE CONTEXT  POINTER,
+        FILESPEC CHARACTER(*);
+
+/* CLI$_INVALANS, a shared message in CLI's facility (^X00031368), a
+ * warning. */
+%REPLACE CLI_INVALANS BY 201576;
+
+/* The words, each with its answer. */
+DECLARE WORDS(6) CHARACTER(5) VARYING STATIC
+            INITIAL('YES', 'TRUE', 'NO', 'FALSE', 'ALL', 'QUIT'),
+        REPLIES(6) FIXED BINARY(31) STATIC
+            INITIAL(CONFIRM_YES, CONFIRM_YES, CONFIRM_NO, CONFIRM_NO, CONFIRM_YES, CONFIRM_QUIT);
+
+DECLARE MODE     FIXED BINARY(31),
+        STATUS   FIXED BINARY(31),
+        QUESTION CHARACTER(300) VARYING,
+        TEXT     CHARACTER(255),
+        LEN      FIXED BINARY(15),
+        ANSWER   CHARACTER(255) VARYING,
+        I        FIXED BINARY(31);
+
+IF ^FILE_LIST.CONFIRM | FILE_LIST.CONFIRM_ALL THEN
+    RETURN(CONFIRM_YES);
+
+STATUS = LIB$GETJPI(JPI$_MODE, , , MODE, , );
+IF MODE ^= JPI$K_INTERACTIVE THEN
+    RETURN(CONFIRM_QUIT);
+
+QUESTION = FILE_LIST.VERB || ' ' || FILESPEC || ' ? [N]: ';
+
+DO WHILE ('1'B);
+    STATUS = LIB$GET_COMMAND(TEXT, (QUESTION), LEN);
+    IF MOD(STATUS, 2) = 0 THEN
+        RETURN(CONFIRM_QUIT);
+
+    ANSWER = TRANSLATE(TRIM(SUBSTR(TEXT, 1, LEN)),
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz');
+
+    IF ANSWER = '' | ANSWER = '0' THEN
+        RETURN(CONFIRM_NO);
+    IF ANSWER = '1' THEN
+        RETURN(CONFIRM_YES);
+
+    DO I = 1 TO 6;
+        IF LENGTH(ANSWER) <= LENGTH(WORDS(I)) THEN
+            IF SUBSTR(WORDS(I), 1, LENGTH(ANSWER)) = ANSWER THEN DO;
+                IF WORDS(I) = 'ALL' THEN
+                    FILE_LIST.CONFIRM_ALL = '1'B;
+                RETURN(REPLIES(I));
+            END;
+    END;
+
+    STATUS = DCL_SHOW_CONDITION(CLI_INVALANS, 1, (ANSWER), '');
+END;
+END DCL_CONFIRMED;
+
+
+/* DCL_SHOW_CONDITION shows a message, CONDITION, with $PUTMSG, and
+ * returns its value with the "message shown" bit set, so that DCL
+ * doesn't show it again when the command exits with it. FAO_ARGS is how
+ * many of the message's $FAO arguments, TEXT1 and TEXT2, it takes:
+ * "!AS" in a message's text is a string, given by the address of its
+ * descriptor (DCL$FILE_MESSAGE, in DCLFILES.PLI, says more).
+ *
+ * The message vector: its count of longwords after the first; the
+ * condition value; the count of $FAO arguments; and the arguments. */
+DCL_SHOW_CONDITION: PROCEDURE(CONDITION, FAO_ARGS, TEXT1, TEXT2) RETURNS(FIXED BINARY(31));
+
+%INCLUDE SYS$PUTMSG;
+
+DECLARE CONDITION FIXED BINARY(31),
+        FAO_ARGS  FIXED BINARY(31),
+        TEXT1     CHARACTER(*),
+        TEXT2     CHARACTER(*);
+
+%REPLACE STS$M_INHIB_MSG BY 268435456;  /* ^X10000000: the message is shown */
+
+DECLARE COPY1 CHARACTER(255),
+        COPY2 CHARACTER(255),
+        1 DESCRIPTORS(2),
+          2 DSC_LENGTH  FIXED BINARY(15),
+          2 DSC_DTYPE   FIXED BINARY(7),
+          2 DSC_CLASS   FIXED BINARY(7),
+          2 DSC_POINTER POINTER,
+        1 MESSAGE,
+          2 ARG_COUNT  FIXED BINARY(31),
+          2 MESSAGE_ID FIXED BINARY(31),
+          2 FAO_COUNT  FIXED BINARY(31),
+          2 FAO_ARG(2) POINTER,
+        PUTMSG_STATUS FIXED BINARY(31);
+
+COPY1 = TEXT1;
+COPY2 = TEXT2;
+DESCRIPTORS(1).DSC_LENGTH = MIN(LENGTH(TEXT1), 255);
+DESCRIPTORS(1).DSC_POINTER = ADDR(COPY1);
+DESCRIPTORS(2).DSC_LENGTH = MIN(LENGTH(TEXT2), 255);
+DESCRIPTORS(2).DSC_POINTER = ADDR(COPY2);
+DESCRIPTORS(1).DSC_DTYPE = 14;
+DESCRIPTORS(1).DSC_CLASS = 1;
+DESCRIPTORS(2).DSC_DTYPE = 14;
+DESCRIPTORS(2).DSC_CLASS = 1;
+
+MESSAGE.ARG_COUNT = 2 + FAO_ARGS;
+MESSAGE.MESSAGE_ID = CONDITION;
+MESSAGE.FAO_COUNT = FAO_ARGS;
+MESSAGE.FAO_ARG(1) = ADDR(DESCRIPTORS(1));
+MESSAGE.FAO_ARG(2) = ADDR(DESCRIPTORS(2));
+
+PUTMSG_STATUS = SYS$PUTMSG(MESSAGE);
+
+/* The bit is added unless the value has it already. */
+IF MOD(DIVIDE(CONDITION, STS$M_INHIB_MSG, 31), 2) = 1 THEN
+    RETURN(CONDITION);
+RETURN(CONDITION + STS$M_INHIB_MSG);
+END DCL_SHOW_CONDITION;

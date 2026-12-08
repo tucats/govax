@@ -62,7 +62,7 @@ func (c *Context) FileSelection(q SelectionQualifiers) (rms.FileSelection, error
 		// A device (or a logical name, which may be one) can't be
 		// given: VMS 7.1's CLI-F-INVQUAVAL (testdata/sel139's D42, D43).
 		if dev, _, ok := strings.Cut(text, ":"); ok && !strings.ContainsAny(dev, "[<") {
-			return sel, Condition(vmsdef.GovaxCLIInvQuaVal, strings.ToUpper(text), "EXCLUDE")
+			return sel, Condition(vmsdef.CLIInvQuaVal, strings.ToUpper(text), "EXCLUDE")
 		}
 
 		sel.Exclude = append(sel.Exclude, rms.ParseNamePatternIn(text, base))

@@ -167,8 +167,11 @@ func isVariable(e Expr) bool {
 // byReference reports whether a variable argument may be passed by
 // reference to a parameter of type pt: its type exactly pt's (a fixed
 // character string, or another CHARACTER(*), for a CHARACTER(*)), and its
-// storage starting on a byte (a bit string that is a structure's member or
-// a packed array's element is passed as a dummy).
+// storage starting on a byte. An unaligned bit string that is a
+// structure's member, or a packed array's element, may start inside a
+// byte, so it is passed as a dummy; an ALIGNED member starts on a byte
+// (8.4.3), as any variable not a bit string does, and is passed by
+// reference.
 func byReference(v Expr, pt Type) bool {
 	if !isVariable(v) {
 		return false
@@ -194,7 +197,7 @@ func byReference(v Expr, pt Type) bool {
 	case vt != pt:
 		return false
 	case vt.Kind == Bit:
-		return sym.Member == nil && (sym.Array == nil || !sym.Array.Bits)
+		return (sym.Member == nil || !sym.Member.Unaligned) && (sym.Array == nil || !sym.Array.Bits)
 	}
 
 	return true

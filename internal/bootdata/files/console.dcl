@@ -1032,10 +1032,13 @@ grammar console
         ! selection qualifiers.md): which of the files found are taken.
         qualifier   exclude -
                     /type=$string/list
+        ! /SINCE and /BEFORE are times DCL reads (docs/planning/PHASE-154 -
+        ! native TYPE.md, D.10): TYPE.EXE is given the absolute time, and
+        ! a value that isn't one is CLI-W-IVATIME before TYPE runs.
         qualifier   since -
-                    /type=$string/default=TODAY
+                    /type=$datetime/default=TODAY
         qualifier   before -
-                    /type=$string/default=TODAY
+                    /type=$datetime/default=TODAY
         qualifier   by_owner -
                     /type=$uic/default=""
         qualifier   backup

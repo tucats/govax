@@ -606,3 +606,40 @@ func TestKeywordValueSwitches(t *testing.T) {
 	_, err := ParseGrammar("grammar g\nverb v\n    qualifier q/type=t\ntype t\n    keyword k/type=nosuch\n")
 	wantStatus(t, err, vmserrors.CLI_TYPENOTFOUND, "a keyword's value of an unknown type")
 }
+
+// TestDateTimeDefaultConverted: a $DATETIME qualifier given without a
+// value takes its default converted to the absolute time it names, as a
+// value typed is, wherever the qualifier is put (after the verb, or
+// after a parameter); a default ParseTime can't read is kept as written.
+func TestDateTimeDefaultConverted(t *testing.T) {
+	t.Parallel()
+
+	g, err := ParseGrammar(`grammar t
+    verb list
+        parameter files/type=$file/list
+        qualifier since/type=$datetime/default=TODAY
+        qualifier before/type=$datetime/default=SOON
+end`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	when := vmsdef.Time(time.Date(2026, time.December, 7, 0, 0, 0, 0, time.UTC))
+	opts := ParseOptions{ParseTime: func(text string) (uint64, bool) { return when, text == "TODAY" }}
+
+	for _, line := range []string{"LIST/SINCE A.TXT", "LIST A.TXT/SINCE"} {
+		r, err := g.ParseWith(line, opts)
+		if err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+
+		if got := r.String("SINCE"); got != "7-DEC-2026 00:00:00.00" {
+			t.Errorf("%s: SINCE %q, want the absolute time", line, got)
+		}
+	}
+
+	r, err := g.ParseWith("LIST/BEFORE A.TXT", opts)
+	if err != nil || r.String("BEFORE") != "SOON" {
+		t.Errorf("a default ParseTime refuses: %v, BEFORE %q", err, r.String("BEFORE"))
+	}
+}

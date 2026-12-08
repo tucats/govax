@@ -2877,3 +2877,19 @@ widened."
   `clearNAMOpenOutputs`, which leaves WCC; `$PARSE` still clears it. `TestSearch_openKeepsWCC` runs
   the loop over two files, in a plain directory (WCC a position) and a wildcard directory (WCC a
   search context).
+
+### [Phase 154, resolved] PL/I passed an ALIGNED bit-string member as a dummy argument
+
+- **Where**: `internal/pli/sema`'s `byReference` (`args.go`).
+- **What**: A bit-string variable that is a structure's member was always passed as a dummy
+  argument, with a DUMMYARG warning, even when it was declared ALIGNED and its parameter's type
+  was the same: `CALL SYS$BINTIM(TEXT, FILE_LIST.SINCE)`, SINCE a `BIT(64) ALIGNED` member, made
+  a copy, and `$BINTIM`'s result went to the copy, not to SINCE. The rule is right for an
+  unaligned member, which may start inside a byte and so has no address to pass, but an ALIGNED
+  member starts on a byte (the 1983 manual's 8.4.3), as a scalar does, and 13.1.8.2 passes a
+  variable of its parameter's type by reference. Found by Phase 154's survey, a member passed to
+  `SYS$ASCTIM`; met again in subtask 5's DCLSELECT.PLI.
+- **Status**: resolved in Phase 154, subtask 5. A bit-string member is passed by reference unless
+  it is unaligned (`Member.Unaligned`); a packed array's element is still a dummy.
+  `sema/testdata/alignedmember.pli` passes an ALIGNED member of a structure and of a BASED one by
+  reference, an unaligned member as a dummy (DUMMYARG).

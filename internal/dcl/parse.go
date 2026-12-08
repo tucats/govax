@@ -840,6 +840,24 @@ func (g *Grammar) defaultKeywords(typeName string) []Value {
 	return vals
 }
 
+// defaultFor is the value q takes when it is given without one: its
+// default, a $DATETIME default ("TODAY") converted to the absolute time
+// it names, as a typed value is, so that an image reading the value with
+// CLI$GET_VALUE gets a time $BINTIM reads. A default that won't convert
+// is kept as written.
+func defaultFor(q *Qualifier, opts *ParseOptions) Value {
+	v := *q.Default
+	if q.Type != TypeDateTime {
+		return v
+	}
+
+	if text, err := convertDateTime(v.Str, opts); err == nil {
+		v.Str = text
+	}
+
+	return v
+}
+
 // bareValues are the values a qualifier given without "=value" takes when
 // its value is optional (ValueOptional): its default value, else its
 // keyword type's default keywords, else none (nil).
@@ -1118,9 +1136,9 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 	if !haveVal {
 		if q.Default != nil {
 			if scopeParam != nil {
-				r.setParam(scopeParam.Name, q.Name, negated, *q.Default)
+				r.setParam(scopeParam.Name, q.Name, negated, defaultFor(q, r.opts))
 			} else {
-				r.set(q.Name, negated, *q.Default)
+				r.set(q.Name, negated, defaultFor(q, r.opts))
 			}
 
 			return active, nextParam, lastParam, rest, nil
@@ -1938,7 +1956,7 @@ func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest, 
 		case !q.hasValue():
 			item.markPresent(q.Name, negated)
 		case q.Default != nil:
-			item.set(q.Name, negated, *q.Default)
+			item.set(q.Name, negated, defaultFor(q, item.opts))
 		case negated:
 			// A /NO form takes no value (parseQualifier).
 			item.markPresent(q.Name, true)

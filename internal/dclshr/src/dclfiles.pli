@@ -5,9 +5,10 @@
  * be a list ("A.TXT,[.SUB]B.TXT"), each element of which may be a
  * wildcard ("*.TXT") that names many files. These routines turn that
  * parameter into the files it names, one at a time, as DCLSHR.INC
- * describes. This file is the routines; DCLSHR.INC is what a caller
- * declares; FILELIST.INC is what a list holds between calls; and
- * RMSBLOCKS.INC is RMS's control blocks as PL/I structures.
+ * describes. This file is the routines; DCLSELECT.PLI is the file
+ * selection qualifiers, which choose among the files found; DCLSHR.INC is
+ * what a caller declares; FILELIST.INC is what a list holds between
+ * calls; and RMSBLOCKS.INC is RMS's control blocks as PL/I structures.
  *
  * How a command reads its own command line
  * ----------------------------------------
@@ -69,6 +70,8 @@ DECLARE PARAMETER_NAME  CHARACTER(*),
         DEFAULT_SPEC    CHARACTER(*),
         CONTEXT         POINTER;
 
+DECLARE STATUS FIXED BINARY(31);
+
 /* The list's storage, which lasts until DCL$END_FILE_LIST frees it:
  * ALLOCATE gets it, and sets CONTEXT, the caller's variable, to its
  * address. Its members are then FILE_LIST's, at that address. */
@@ -116,7 +119,16 @@ RELATED_NAM.BLN = NAM$C_BLN;
 RELATED_NAM.RSA = ADDR(FILE_LIST.RELATED);
 POSINT(RELATED_NAM.RSS) = 255;
 
-RETURN(SS$_NORMAL);
+/* The file selection qualifiers (DCLSELECT.PLI). One that can't be used
+ * is the command's failure, its message shown: the list is given back,
+ * and the caller has no list to go on with. */
+STATUS = DCL_READ_SELECTION(CONTEXT);
+IF MOD(STATUS, 2) = 0 THEN DO;
+    FREE FILE_LIST;
+    CONTEXT = NULL();
+END;
+
+RETURN(STATUS);
 END DCL$FILE_LIST;
 
 
@@ -126,8 +138,8 @@ END DCL$FILE_LIST;
  *
  *   NEXT_ELEMENT  read the parameter's next value with CLI$GET_VALUE
  *                 and $PARSE it; then SEARCHING;
- *   SEARCHING     $SEARCH for the element's next file. A file found is
- *                 returned. When the search runs out (RMS$_NMF), the
+ *   SEARCHING     $SEARCH for the element's next file. A file found that
+ *                 the selection qualifiers take is returned. When the search runs out (RMS$_NMF), the
  *                 next element; when it found nothing at all, the
  *                 element's failure is shown and returned;
  *   DONE          RMS$_NMF.
@@ -154,6 +166,7 @@ DECLARE DCL_SEARCH_FAILED ENTRY(POINTER, FIXED BINARY(31), FIXED BINARY(31))
         RETURNS(FIXED BINARY(31));
 
 DECLARE STATUS FIXED BINARY(31),
+        ANSWER FIXED BINARY(31),
         TEXT   CHARACTER(255),
         LEN    FIXED BINARY(15);
 
@@ -223,27 +236,44 @@ DO WHILE ('1'B);
 
     IF MOD(STATUS, 2) = 1 THEN DO;
         FILE_LIST.FOUND = FILE_LIST.FOUND + 1;
-        FILESPEC = SUBSTR(FILE_LIST.RESULTANT, 1, POSINT(SEARCH_NAM.RSL));
 
         /* The file is the next element's related file. */
         FILE_LIST.RELATED = FILE_LIST.RESULTANT;
         RELATED_NAM.RSL = SEARCH_NAM.RSL;
 
-        FLAGS = 0;
-        IF FILE_LIST.WILD THEN
-            FLAGS = FLAGS + DCL$M_WILDCARD;
-        IF FILE_LIST.IS_LIST THEN
-            FLAGS = FLAGS + DCL$M_LIST;
-        RETURN(SS$_NORMAL);
+        /* The selection qualifiers, then /CONFIRM's question, decide
+         * whether the caller is given it (DCLSELECT.PLI). A file passed
+         * over is the search's next; QUIT ends the list. */
+        IF DCL_SELECTED(CONTEXT) THEN DO;
+            ANSWER = DCL_CONFIRMED(CONTEXT,
+                SUBSTR(FILE_LIST.RESULTANT, 1, POSINT(SEARCH_NAM.RSL)));
+
+            IF ANSWER = CONFIRM_QUIT THEN DO;
+                FILE_LIST.STATE = DONE;
+                RETURN(RMS$_NMF);
+            END;
+
+            IF ANSWER = CONFIRM_YES THEN DO;
+                FILESPEC = SUBSTR(FILE_LIST.RESULTANT, 1, POSINT(SEARCH_NAM.RSL));
+                FLAGS = 0;
+                IF FILE_LIST.WILD THEN
+                    FLAGS = FLAGS + DCL$M_WILDCARD;
+                IF FILE_LIST.IS_LIST THEN
+                    FLAGS = FLAGS + DCL$M_LIST;
+                RETURN(SS$_NORMAL);
+            END;
+        END;
     END;
+    ELSE DO;
+        /* The search is over. RMS$_NMF after a file was found: on to the
+         * next element, even if none of its files was selected (VMS's
+         * TYPE says nothing then). Otherwise (RMS$_FNF, nothing found;
+         * RMS$_DNF, no such directory; ...) the element failed. */
+        FILE_LIST.STATE = NEXT_ELEMENT;
 
-    /* The search is over. RMS$_NMF after a file was found: on to the
-     * next element. Otherwise (RMS$_FNF, nothing found; RMS$_DNF, no such
-     * directory; ...) the element failed. */
-    FILE_LIST.STATE = NEXT_ELEMENT;
-
-    IF STATUS ^= RMS$_NMF | FILE_LIST.FOUND = 0 THEN
-        RETURN(DCL_SEARCH_FAILED(CONTEXT, SEARCH_FAB.STS, SEARCH_FAB.STV));
+        IF STATUS ^= RMS$_NMF | FILE_LIST.FOUND = 0 THEN
+            RETURN(DCL_SEARCH_FAILED(CONTEXT, SEARCH_FAB.STS, SEARCH_FAB.STV));
+    END;
 END;
 
 END DCL$NEXT_FILE;

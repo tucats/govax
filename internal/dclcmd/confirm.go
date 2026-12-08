@@ -100,7 +100,7 @@ func (c *Context) confirmer() *rms.Confirmer {
 				return reply
 			}
 
-			c.Printf("%%%s\n", vmsdef.FormatMessage(vmsdef.GovaxCLIInvalAns, strings.ToUpper(strings.TrimSpace(text))))
+			c.Printf("%%%s\n", vmsdef.FormatMessage(vmsdef.CLIInvalAns, strings.ToUpper(strings.TrimSpace(text))))
 		}
 	}}
 }

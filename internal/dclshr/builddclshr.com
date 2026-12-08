@@ -27,6 +27,7 @@ $ here = f$environment("PROCEDURE")
 $ set default 'f$parse(here,,,"DEVICE")''f$parse(here,,,"DIRECTORY")'
 $ macro dclshr_vector
 $ pli dclfiles
+$ pli dclselect
 $ link/shareable=dclshr dclshr/options
 $ pli type
 $ link type/options

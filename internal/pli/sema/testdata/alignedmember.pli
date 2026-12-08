@@ -1,0 +1,19 @@
+/* A bit-string member of a structure passed to a bit-string parameter:
+ * an ALIGNED member starts on a byte, and is passed by reference; an
+ * unaligned one may start inside a byte, and is a dummy (DUMMYARG). */
+ALIGNEDMEMBER: PROCEDURE OPTIONS(MAIN);
+DECLARE 1 R,
+          2 FLAG BIT(1),
+          2 PACKED BIT(64),
+          2 TIME BIT(64) ALIGNED;
+DECLARE 1 B BASED(P),
+          2 FLAG BIT(1) ALIGNED,
+          2 TIME BIT(64) ALIGNED;
+DECLARE P POINTER;
+DECLARE T ENTRY(BIT(64) ALIGNED);
+DECLARE U ENTRY(BIT(64));
+CALL T(R.TIME);
+CALL T(B.TIME);
+CALL T(R.PACKED);
+CALL U(R.TIME);
+END ALIGNEDMEMBER;

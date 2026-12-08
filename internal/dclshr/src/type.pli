@@ -24,7 +24,8 @@
  *     line.
  *
  * TYPE exits with the command's status, which DCL puts in $STATUS:
- * SS$_NORMAL, or the last failure, whose message has been shown.
+ * SS$_NORMAL (marked shown, as VMS's TYPE leaves it), or the last
+ * failure, whose message has been shown.
  */
 
 TYPE_COMMAND: PROCEDURE OPTIONS(MAIN);
@@ -39,6 +40,9 @@ DECLARE TYPE_FILE ENTRY(CHARACTER(*), FIXED BINARY(31)) RETURNS(FIXED BINARY(31)
 
 /* TYPE's facility number: its messages are %TYPE-... */
 %REPLACE TYPE_FACILITY BY 149;
+
+/* STS$M_INHIB_MSG: a condition value's "message shown" bit, ^X10000000. */
+%REPLACE STS$M_INHIB_MSG BY 268435456;
 
 DECLARE LIST           POINTER,                 /* the file list's context */
         FILESPEC       CHARACTER(255) VARYING,  /* each file's name */
@@ -56,8 +60,10 @@ IF MOD(STATUS, 2) = 0 THEN
 
 /* Each file in turn. A failure, DCLSHR's (a name that found nothing) or
  * TYPE_FILE's (a file that wouldn't open), has had its message shown;
- * the last is the command's status. */
-COMMAND_STATUS = SS$_NORMAL;
+ * the last is the command's status. With none, the status is SS$_NORMAL
+ * with the "message shown" bit set, %X10000001, the $STATUS VMS's TYPE
+ * leaves, whether or not anything was typed. */
+COMMAND_STATUS = SS$_NORMAL + STS$M_INHIB_MSG;
 
 STATUS = DCL$NEXT_FILE(LIST, FILESPEC, FLAGS);
 DO WHILE (STATUS ^= RMS$_NMF);

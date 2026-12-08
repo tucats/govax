@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-07; the plan reviewed by the author the same
 day ("The review"): every recommendation taken. The survey (subtask 1)
 done 2026-12-07, and its questions answered the same day ("The survey's
-review"). Subtasks 2 to 4 done 2026-12-07.
+review"). Subtasks 2 to 5 done 2026-12-07.
 
 The author's request (2026-12-07): rewrite TYPE as a native program in
 PL/I, `SYS$SYSTEM:TYPE.EXE`, which DCL runs when the user types TYPE at
@@ -440,6 +440,11 @@ gets an entry, resolved, so the change is on record.
 routines PL/I's definition library lacks (`STR$MATCH_WILD`), each with
 a comment on why it is declared so.
 
+*(Refined in subtask 5: `STR$MATCH_WILD` is used only inside DCLSHR, so
+DCLSELECT.PLI's DCL_WILD_MATCH declares it, with that comment, rather
+than DCLSHR.INC, which is what a caller includes. DCLSHR's own
+procedures are declared in FILELIST.INC.)*
+
 ### Questions after the survey
 
 9. **The `.LIS` default.** VMS's TYPE gives a name with no type `.LIS`,
@@ -497,7 +502,7 @@ DEVIATIONS.md when it is a fidelity bug. So the DUMMYARG question
    D.13), with CONSOLE.DCL's `$datetime` change. Each qualifier and each
    message is tested through a small PL/I driver in `internal/dclshr`'s
    tests, not the console suite. Settle the DUMMYARG question here, and
-   fix the compiler if it is wrong.
+   fix the compiler if it is wrong. (done 2026-12-07)
 6. **TYPE.EXE** (D.6, D.14): typing, headings, `/PAGE`, TYPE's
    messages, its exit status, and the `.LIS` default; the Go handler
    given the same default.
@@ -546,8 +551,14 @@ result.
 
 ## Where things stand
 
-Subtasks 1–4 done. Next: subtask 5, `DCL$FILE_LIST`'s selection
-qualifiers and the `$datetime` change.
+Subtasks 1–5 done. Next: subtask 6, TYPE.EXE complete: carriage
+control, `/PAGE`, `TYPE$DEFAULT_FILESPEC`, and the `.LIS` default for the
+Go handler too. (TYPE.EXE's success status, `%X10000001`, was done in
+subtask 5, whose tests compare `$STATUS`.)
+
+Not tested automatically: `/CONFIRM` in a batch job, where DCLSHR takes
+no file and asks nothing (JPI$_MODE isn't interactive). Subtask 8's
+hands-on list should include it.
 
 ## Progress log
 
@@ -643,3 +654,51 @@ qualifiers and the `$datetime` change.
   - With `SET DEFAULT SYS$SYSDEVICE:[TEST]`, `$SEARCH`'s resultant names
     the device `SYS$SYSDEVICE:`, as Go's TYPE, DIRECTORY, and F$SEARCH
     do.
+
+- **2026-12-07.** Subtask 5, the selection qualifiers.
+  - `src/dclselect.pli`, a module of DCLSHR (DCLSHR.OPT, BUILDDCLSHR.COM):
+    DCL_READ_SELECTION, called by DCL$FILE_LIST, reads /EXCLUDE,
+    /BY_OWNER, /SINCE, /BEFORE, the four date kinds, and /CONFIRM with
+    CLI$PRESENT and CLI$GET_VALUE, in Go's order of checks: CONFQUAL,
+    QUALMISS, INVQUAVAL, NOSUCHID. DCL_SELECTED, called by
+    DCL$NEXT_FILE for each file found, matches /EXCLUDE's names (each
+    split into directory components, name, type, and version, a relative
+    directory taken from `$SETDDIR`'s default; the directory matched a
+    component at a time, an ellipsis as a wildcard's "*"), then opens the
+    file by name with a XABDAT and a XABPRO for its owner and dates, only
+    when a qualifier needs them. A file that won't open is taken, so that
+    TYPE's own open says why (govax's choice, unconfirmed). DCL_CONFIRMED
+    asks through LIB$GET_COMMAND, answers as Go's `confirmReply`, and
+    QUIT in a process that isn't interactive. DCL_SHOW_CONDITION shows a
+    CLI message with `$PUTMSG`. An element whose files are all left out
+    says nothing, as VMS's TYPE.
+  - FILELIST.INC holds the selection (EXCLUDE(0:16), slot 0 the file
+    being judged, split as /EXCLUDE's names are) and DCLSHR's own ENTRY
+    declarations. At most 16 /EXCLUDE names and 16 directory components
+    each are kept (govax's limit).
+  - Times compare 16 bits at a time through POSINT, from bit 49 down: a
+    bit string's bit 1 is the VAX's least significant.
+  - Bugs fixed, in scope by the phase's rule:
+    - The DUMMYARG question: a compiler bug. An ALIGNED bit-string
+      member is now passed by reference (`sema/args.go`'s `byReference`;
+      `sema/testdata/alignedmember.pli`; DEVIATIONS-RESOLVED.md).
+    - `SYS$SETDDIR` wasn't implemented (NOTIMPL). `corevms/setddir.go`
+      reads and sets the default directory, the manual's RMS$_DIR for a
+      string that isn't a directory alone (`TestSetddir`).
+    - A `$DATETIME` qualifier given without a value (TYPE/SINCE) took its
+      default, TODAY, unconverted, which `$BINTIM` refuses. The parser
+      converts a `$DATETIME` default as a typed value (`dcl`'s
+      `defaultFor`; `TestDateTimeDefaultConverted`). CONSOLE.DCL's TYPE
+      has `/SINCE` and `/BEFORE` as `$datetime` (D.10).
+    - INVQUAVAL and INVALANS were govax-facility values; they are now
+      the SHR-form values in CLI's facility (`vmsdef.CLIInvQuaVal`,
+      `CLIInvalAns`), which TYPE.EXE signals too. CONFQUAL and INVQUAVAL
+      carry the message's bit in `$STATUS`, as VMS's QUALMISS and
+      NOSUCHID did (unconfirmed for these two).
+  - TYPE.EXE exits with `%X10000001` when nothing failed (subtask 6's
+    item, done here).
+  - Tests (`internal/dclshr`): `TestTypeSelection` runs 37 commands on a
+    system whose TYPE is TYPE.EXE and on one whose TYPE is the Go
+    handler, the output and `$STATUS` the same on both, with nine results
+    spelled out; `TestTypeConfirm` does the same for six sets of
+    /CONFIRM answers.
