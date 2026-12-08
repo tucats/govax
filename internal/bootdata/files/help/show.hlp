@@ -457,15 +457,6 @@
 
      SHOW RADIX
 
-2 ROM
-
-   Displays the console ROM that LOAD/ROM loaded: its file and its
-   addresses in physical memory, or "No ROM loaded".
-
-   Format
-
-     SHOW ROM
-
 2 SYMBOL
 
    Displays DCL symbols, as the SHOW SYMBOL command of DCL does.  A
