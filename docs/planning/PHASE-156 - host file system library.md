@@ -1,0 +1,535 @@
+# Phase 156 — The host file system library (HFSRTL)
+
+**Status:** planned 2026-12-08; the survey (subtask 1) done 2026-12-08.
+The plan's decisions and questions are for the author's review ("The
+review", to come). No code yet.
+
+The author's request (2026-12-08): make a library a VAX program can call
+as it calls LIBRTL, its routines written in Go behind a vectored entry
+point: HFS, the Host File System, linked as HFSRTL. It gives a VAX program
+everything it reasonably needs to work with the host's files: whether a
+name is a host file or an RMS one (`HFS$IS_HOST_FILE`), open for read,
+write, or append, close, read and write as text lines or as bytes and
+blocks (a host text file, but also a BACKUP save set or a VMS image kept
+on the host), delete, and whatever else a native rewrite of govax's
+commands that handle both RMS and host files would need. Its messages are
+its own but look like RMS's (`%HFS-E-FNF, file not found`). Host access
+is gated by privilege. As a proof of concept, TYPE.EXE (Phase 154) uses
+it, with exactly the Go TYPE's behavior, and CONSOLE.DCL's TYPE loses the
+`/handler` that sends a host file to the Go handler. The stretch goal:
+govax's DCL commands in Go reach host files through the same internal
+entry points, so messages, sharing rules, and fixes live in one place.
+
+The privilege gate (the author, 2026-12-08, during the survey): the
+existing `vax.sysprv.host` is what was meant by the proposed
+`vax.sysprv.hfs`; HFS uses it, unless the survey finds a reason to
+treat the library apart from govax's other host access. It found none
+(D.11).
+
+## Goal
+
+1. **HFSRTL**, a shareable image govax stands for, as it does for
+   LBRSHR and SECURESHR: a transfer vector of `HFS$` entries, each a
+   stub whose shim code runs a Go routine. LINK resolves `HFS$` names
+   with no options file, as it does `LIB$`'s. The routines classify and
+   parse names, open, read, write, and close host files in text, byte,
+   and block modes, give a file's attributes, delete, rename, search,
+   and make directories.
+2. **One host file layer in Go**, `internal/hfs`, under HFSRTL and,
+   by the stretch goal, under RMS's host branches and EXE$OPEN: one
+   place for the host's naming rules, the privilege gate, sharing
+   among openers, and the mapping from a host error to a condition.
+3. **Conditions**: RMS's own condition values wherever a host failure
+   clearly means what an RMS one does (`-RMS-E-FNF, file not found`),
+   and a facility HFS, govax's own, only for what RMS has no condition
+   for (D.10).
+4. **TYPE.EXE types host files** through HFSRTL, byte for byte as the
+   Go TYPE does, `/HOST` included; CONSOLE.DCL's `host/handler` becomes
+   `host`, and the oracles that type host files run against the image.
+5. **Definitions** a program needs, in MACRO, PL/I, and FORTRAN:
+   `$HFSDEF`'s constants and condition values, and PL/I `ENTRY`
+   declarations.
+6. **(Stretch)** RMS's host branches and `EXE$OPEN` on `internal/hfs`,
+   with the commands' messages unchanged, and their whole-file host
+   reads and writes taking part in host-file sharing (the host side of
+   Phase 155's gap, S.6).
+
+## Survey (2026-12-08)
+
+### S.1 How a VAX program reaches files today
+
+- **RMS** (`internal/rms`): `$OPEN`, `$GET`, `$READ`, ... on mounted
+  volumes only. An image's open of a host file is refused
+  (`imagefile.go`, `LocateImageFile`: "is a host file"; Phase 154,
+  Question 2). RMS's process-permanent files and DCL's OPEN of a host
+  file (`dclfile.go`'s `hostDCLFile`) are DCL's, not a program's.
+- **EXE$OPEN, EXE$READ, EXE$WRITE, EXE$CLOSE** (`corevms/file.go`): the
+  eVAX shims, `Library: "EVAX"` in `corevms.CRTLLinks`. A POSIX flags
+  word (mapped by `posixFlagsToGo` from Linux's bit values), a host
+  descriptor number, bytes in and out; fid 0 and 1 are the console.
+  Each open asks `env.HostOpeners.Claim` (`rms/hostshare.go`) with
+  FAB$M_GET for a read-only open and a writer's access otherwise, and
+  `vax.sysprv.host` (`corevms/hostaccess.go`). Files are closed when the
+  process is deleted (`Environment.CloseFiles`), not when the image
+  exits. No text records, no blocks, no attributes, no conditions (a
+  failed open returns -1).
+- **LBR$OPEN** reads and writes host libraries (`lbrrtl`, with
+  `rms.Session.HoldHostFile` for update; Phase 155).
+
+So a program has no supported way to read a host text file by lines, a
+save set or image by blocks, or to learn whether a name is a host file.
+
+### S.2 How govax stands for a shareable image in Go
+
+- **The pattern** (`internal/lbrrtl`, `internal/securertl`,
+  `internal/mthrtl`): a `Routines` table (name, `corevms.ShimFunc`,
+  `CallsBack`), a `codeBase` (MTHRTL 4000, LBRSHR 5000, SECURESHR 6000;
+  the activator's stubs for other libraries start at 10000,
+  `machine/unresolved.go`), `Register` into the System's `ShimTable`
+  (`machine.go`, one line per library), and `Links()` into
+  `machine.ShimTable`, from which `ensureShims` writes the stubs and
+  `Emulated` says the image needs no file.
+- **LINK** finds a shim's symbol through `dclcmd.GovaxSymbols`: every
+  `ShimLink` adds `Name` at `Image: Library, Value: Offset`, after the
+  captured images' symbols. An image that isn't captured
+  (`vmsdef.SharedImages`, `KnownImages`) is recorded by name with a match
+  control that accepts any ident. LBRSHR's and SECURESHR's offsets come
+  from VMS's own transfer vectors (`vmsdef.ImageSymbols`); HFSRTL has
+  none, so its vector is govax's, like the EVAX shims' offsets.
+- **Per-image state**: `Environment.ImageData(key, create)` and an
+  `ImageRundowner`'s `Rundown`, run at image exit
+  (`process.go`, `rundownImageData`). LBR$'s control indexes live there.
+- **Arguments**: `librtl.ReadString` and `WriteString`
+  (`librtl/export.go`) read and write a string descriptor's text (the
+  classes LIB$ accepts, dynamic strings included); the session is
+  `env.Session`, the process's `rms.Session`.
+
+### S.3 Where a name is placed: host or volume
+
+`rms.Session.Side` and `Locate` (`location.go`; Phase 97's A.1) are the
+one rule: `/HOST` (the `host` argument); VMS syntax (brackets, a device
+or a logical name of two letters or more) on a volume; host syntax (`/`,
+`\`, a one-letter drive) on the host; a bare name on the default volume
+when SET DEFAULT is on one, else on the host. A punctuation-free name
+that is a logical name stands for its translation (`locateLogical`).
+Around it:
+
+- `HostPath(name)`: host syntax alone. `DefaultOnHost`, `DefaultOnVolume`.
+- `FoldHostPath`: a name DCL uppercased found on a case-sensitive host,
+  a component at a time.
+- `HostFallback` (`hostfile.go`): a bare host name not in the current
+  directory is looked for in the `-path` directories and govax's embedded
+  files (`LIBRARY/LIST starlet.mlb`). Reading only.
+- `FileLocation.WithDefaultType` (`defaulttype.go`): a host name with no
+  extension gets the default type, in the name's case, unless a file is
+  there under the name as given.
+- `MayUseHost`, `checkHostAccess`: the privilege gate (S.9); a refusal
+  is a `*DeniedError` with `Host` set.
+
+### S.4 Host I/O in govax today
+
+**In RMS**, behind the commands:
+
+| Where | What it does on the host |
+| --- | --- |
+| `hostfile.go` `readHostFile` | a whole file's bytes, with `HostFallback` |
+| `recordfile.go` `readHostRecords` | a whole file as text lines, govax's counted records (host .OBJ, .OLB), or 512-byte image blocks |
+| `recordfile.go` `writeHostRecords` | a whole file in those layouts, written to a temporary file in the same directory and renamed over the old one, keeping its permissions |
+| `dclfile.go` `hostDCLFile` | DCL's OPEN/READ/WRITE/APPEND and /READ/WRITE (update in place), a record at a time; `hostOpenStatus` maps a host error to RMS$_PRV, RMS$_DNF, RMS$_FNF, or RMS$_DEV |
+| `fileattr.go` `hostFileAttributes` | size, end block, dates (the modification time for both), stream-LF, the owner [1,4], a directory |
+| `selection.go` `HostSelectFile`, `hostSelected` | a host file as the selection qualifiers see it: its date, the session's UIC as owner |
+| `createdir.go` `createHostDirectory` | CREATE/DIRECTORY of a host path |
+| `copy.go` | COPY between the host and a volume, binary and by records (host to host is refused) |
+| `saveset.go`, `save.go`, `restore.go` | BACKUP save sets on the host, by blocks of the save set's block size |
+| `edit.go` | EDIT's copy out to the host scratch directory and back |
+| `pagefile.go`, `shareable.go`, `compare.go` | a page file, shareable images, and BACKUP/COMPARE on the host |
+| `hostshare.go` `HostOpeners` | arbitration among programs' host opens, by the File Applications guide's per-operation rule, a file known by `os.SameFile` |
+| `updatehold.go` `HoldHostFile` | LIBRARY's and LBR$OPEN's update hold on a host library |
+
+**In the commands**, `os` calls outside RMS: `dclcmd`'s `defvolume.go`,
+`edit.go`, `filenames.go`, `fortranmodules.go`, `init_container.go`,
+`linksource.go`, `syslib.go`, `sysvolume.go`, `type.go`; `dclshell`'s
+`dcllexfile.go`, `procedure.go`, `spawnhost.go`, `sysimage.go`;
+`corevms`'s `authorization.go` and `file.go`. Some are data files a
+command names (`type.go`'s stat for selection, `fortranmodules.go`'s .MOD
+files, `procedure.go`'s @ of a host procedure); the rest are govax's own
+configuration and containers (the system volume, the library directory,
+the authorization file, a container), which are not a program's business.
+
+**Commands with `/HOST`** (CONSOLE.DCL): CREATE, BACKUP (input and
+output), EDIT, TYPE, COPY, MACRO, FORTRAN, PLI, LINK (four places),
+LIBRARY, OPEN, RUN, SPAWN. DIRECTORY, DELETE, RENAME, PURGE, SEARCH, and
+APPEND have no host support beyond what `Locate` gives a bare name;
+DIRECTORY, DELETE, RENAME, and PURGE have none at all.
+
+### S.5 What a native command would need
+
+Read off S.4, the operations a native rewrite of those commands would
+call, grouped:
+
+- **Names.** Is this a host file (S.3's rule, with or without `/HOST`)?
+  The full host path for a name, with a default type and case folding
+  applied. Search a wildcard (DIRECTORY, a future COPY or DELETE of
+  `*.TXT` on the host), with each file's name.
+- **Opening.** Read; write (a new file, or replacing one); append;
+  update in place (DCL's OPEN/READ/WRITE). Optionally refuse to replace
+  an existing file. Sharing with other openers (S.6).
+- **Data.** Text lines (LF-terminated, a CR before the LF dropped, a
+  last line with no LF still a line; written with LF). govax's counted
+  records, the layout host .OBJ and .OLB files have (`obj.WriteRecords`).
+  Bytes at the current position, any count. Blocks by virtual block
+  number, 512 bytes, the last one short (an image, a save set read by
+  512-byte blocks; a save set's own block size is a multiple, read as
+  bytes). The position: get it, set it, rewind. Flush.
+- **Attributes.** Exists; size in bytes and blocks; modification time
+  as a VMS time; directory or file; the host's permission bits. The
+  selection qualifiers need the date; DIRECTORY/SIZE/DATE all three.
+- **Changes by name.** Delete; rename; create a directory (and its
+  parents).
+- **Messages.** A condition for every failure, RMS-shaped, and the
+  host's own error text for the ones RMS can't name.
+
+### S.6 Sharing on the host, and Phase 155's gap
+
+`HostOpeners` arbitrates only EXE$OPEN. RMS's whole-file host reads
+(`readHostFile`) and writes (`writeHostRecords`) take no claim, and
+`hostDCLFile` takes none either. So TYPE reads a host file a program has
+open to write, where on a volume (Phase 155, subtask 10) it gets
+RMS$_FLK. `writeHostRecords`' temporary-and-rename means a reader never
+sees a half-written host file, but a program holding the old file open
+keeps reading the old one (the host's rename semantics), and a second
+writer's rename wins with no message. HFS$OPEN should claim, and the
+stretch goal brings the commands' host reads and writes into the same
+table.
+
+### S.7 TYPE, DCLSHR, and `/handler`
+
+- **CONSOLE.DCL**: `verb type/image=SYS$SYSTEM:TYPE.EXE`, its
+  `qualifier host/handler`, and the comment that a host file goes to the
+  handler.
+- **The dispatcher** (`dclshell/dcldispatch.go`): the image runs when it
+  is there and `!r.NeedsHandler(c.hostFile)`. `dcl.Result.NeedsHandler`
+  (`dcl/handler.go`) is true for a `/handler` qualifier given and not
+  negated, or for any `$file` parameter value that `c.hostFile`
+  (`Session.Side`) places on the host. TYPE is the only verb with both
+  an image and a handler.
+- **TYPE.EXE** (`dclshr/src/type.pli`): `DCL$FILE_LIST` reads the
+  parameter and the selection qualifiers, `DCL$NEXT_FILE` gives each
+  file (`$PARSE`/`$SEARCH`, a name and flags `DCL$M_WILDCARD`,
+  `DCL$M_LIST`), `TYPE_FILE` opens it with RMS and `$GET`s each record,
+  writing it by its carriage control, paged by the device's page length.
+  `DCL$FILE_MESSAGE` shows SEARCHFAIL or OPENIN over RMS's status.
+  `TYPE$DEFAULT_FILESPEC`, else `.LIS`.
+- **The Go TYPE's host path** (`dclcmd/type.go`, `typeOne`,
+  `typeHostFile`, `typeFailure`): a host element is located alone (no
+  wildcard search, no list defaults); `.LIS` by `WithDefaultType`;
+  selection by `HostSelectFile` (date, the process's UIC as owner);
+  `/CONFIRM` asks "TYPE name"; `ReadRecordFile(TextRecords)`, each line
+  written with LF; a missing host file is `%TYPE-W-SEARCHFAIL` over
+  RMS$_FNF (`typeMissing`), a denied one OPENIN over RMS$_PRV, a locked
+  one OPENIN over RMS$_FLK.
+- **The oracles.** dcl50 (`probe50.log`, `probe50f.log`, ...), sel139,
+  and idx88's logs hold VMS's `-RMS-E-FNF` after TYPE, and govax replays
+  them with the files on the host default directory. A TYPE of a host
+  file must keep RMS's messages, whatever HFS$ returns (D.13). Phase
+  154's "Not run with the image" are exactly these: the oracles whose
+  TYPEs read host files.
+- **No system volume**: with no `SYS$SYSTEM`, the handler runs whatever
+  the file (D.1 of Phase 154). Most console tests run so; they stay on
+  the handler. `GOVAX_TYPE_IMAGE=1` (`console.InstallTypeImage`) mounts
+  TYPE.EXE for the oracles, and `TestTypeImageOracles` reruns them.
+
+### S.8 Messages and definitions
+
+- **Facilities**: VMS's messages come from `vmsdef`'s generated tables;
+  facilities the system message file doesn't name are in
+  `messages.go`'s `otherFacilities`. A facility's messages are a Go
+  table (`backup.go`, `cdumessages.go`, ...), found by `LookupMessage`
+  for `$GETMSG`, `$PUTMSG`, and `LIB$SIGNAL`. A condition's bit 27
+  (STS$V_CUST_DEF) marks a facility that isn't DIGITAL's: govax's own
+  is safe from every VMS version's codes there.
+- **Constants**: `vmsdef.GovaxDefinitions` (`govaxdefs.go`) reach LINK
+  (`GovaxSymbols`), the MACRO library (`mkdefs`' `addGovaxDefinitions`,
+  by prefix into `$xxxDEF`; a new prefix needs a new macro), and the
+  FORTRAN and PL/I definition modules (`DefinitionValues`).
+- **PL/I entry declarations** for LIB$ and the system services are
+  generated (`internal/pli/sysdef/routines_generated.go`,
+  `services_generated.go`); govax's own would sit beside them, by hand.
+- **RMS's host mapping** today is `hostOpenStatus`: permission to PRV,
+  a missing file to FNF, a missing directory to DNF, anything else DEV.
+
+### S.9 The privilege gate
+
+`vax.sysprv.host` (`corevms.HostSYSPRVSetting`, read into
+`System.HostRequiresSYSPRV`), forced on in a multiuser system
+(`console/multiuser.go`), makes every host file need SYSPRV: names by
+`Locate`, EXE$OPEN, LBR$OPEN, SPAWN/HOST, EDIT, containers, ASM's log.
+`corevms/hostaccess.go` asks the process's current privileges at the
+time of the access; RMS asks through `Session.HostAccess`. The author's
+proposed `vax.sysprv.hfs` meant the same rule (2026-12-08).
+
+## Proposed decisions
+
+**D.1 Names and places.**
+
+- The facility is **HFS**; the routines `HFS$name`; the constants
+  `HFS$K_`, `HFS$M_`, and conditions `HFS$_`; the macro `$HFSDEF`.
+- The image is **HFSRTL**, emulated as LBRSHR is: no file, `Emulated`
+  true, so a program linked against it activates on any system.
+- `internal/hfs` is the host file layer (D.2); `internal/hfsrtl` the
+  shims (D.3), built as `lbrrtl` is and registered in `machine.go`
+  beside it.
+
+**D.2 `internal/hfs`, the one host file layer.** It knows nothing of the
+VAX: Go types in and out, a `*hfs.Error` with an HFS condition and the
+host's error. It owns:
+
+- the open file (`hfs.File`): modes, the record, byte, and block
+  readers and writers, the position, flush, close;
+- by-name operations: attributes, delete, rename, create directory,
+  wildcard search;
+- the sharing table, moved from `rms/hostshare.go` (`HostOpeners`), its
+  per-operation rule shared with RMS's opener table (a small leaf the
+  two import, or `hfs` owning the host half; subtask 2 decides from the
+  code);
+- the host error's condition (D.10), replacing `hostOpenStatus`;
+- the temporary-and-rename writer, moved from `writeHostRecords`;
+- the privilege gate as a hook the caller sets (as `Session.HostAccess`
+  is), since `hfs` knows no processes.
+
+Naming stays RMS's (`Session.Side`, `Locate`, `FoldHostPath`,
+`WithDefaultType`, `HostFallback`), since it depends on the session's
+default directory and logical names: HFSRTL's name routines call the
+process's session, and hand `hfs` a host path. `hfs` is a leaf: `rms`
+imports it, never the reverse.
+
+**D.3 The transfer vector.** govax's own, as a table in `hfsrtl` of
+names and offsets, 8 bytes apart, append-only: an entry is never moved
+or removed, so an image linked today activates on every later govax.
+Its codes are `codeBase` 7000 plus the offset. A `KnownImages` entry
+gives HFSRTL a major and minor ident, the minor raised with each new
+entry, and a match control of LEQUAL, so an image linked against a
+newer HFSRTL is refused by an older govax (as `TestCommittedImage`'s
+RTLs do).
+
+**D.4 The calling standard.** Each routine is called by CALLS or CALLG
+and returns a condition value in R0, as LIB$'s do. Strings by
+descriptor (input: any class `librtl.ReadString` reads; output: fixed
+or dynamic, with an optional word of length returned). A handle, mode,
+flags, counts, and positions by reference. An optional argument omitted
+or 0 takes its default. No routine signals; a program wanting a message
+passes the status to `LIB$SIGNAL` or `$PUTMSG`.
+
+**D.5 The routines.**
+
+| Routine | Arguments | Does |
+| --- | --- | --- |
+| `HFS$IS_HOST_FILE` | name, [flags] | `HFS$_HOSTFILE` (success) when S.3's rule places name on the host, `HFS$_NOTHOSTFILE` (success, a distinct value) when on a volume; an error for no name. `HFS$M_HOST` is `/HOST`. Boolean by status, as `STR$MATCH_WILD` is. |
+| `HFS$PARSE` | name, result, [result length], [default type], [flags] | The host path name opens: a bare name in the default directory, case folded, the default type applied by `WithDefaultType`'s rule. FNF is not an error here. |
+| `HFS$OPEN` | handle, name, mode, [flags], [default type], [result], [result length] | Opens: `HFS$K_READ`, `HFS$K_WRITE`, `HFS$K_APPEND`, `HFS$K_UPDATE`. Flags: `HFS$M_HOST`, `HFS$M_NEW` (write refuses a file that exists: `HFS$_FEX`), `HFS$M_SHRGET`, `HFS$M_SHRPUT` (D.8), `HFS$M_DIRECT` (D.9), `HFS$M_VARIABLE` (govax's counted records for the record routines). Writes a nonzero handle. |
+| `HFS$CLOSE` | handle, [flags] | Closes, and for a write commits (D.9); `HFS$M_DELETE` closes and deletes (a write: discards). The handle is then invalid. |
+| `HFS$GET_RECORD` | handle, buffer, [length] | The next record. `HFS$_RTB` if longer than the buffer (truncated; the next call gets the next record), `HFS$_EOF` at the end. |
+| `HFS$PUT_RECORD` | handle, record | Writes a record (a line and LF, or a counted record). |
+| `HFS$READ` | handle, buffer, [count], [returned] | Bytes from the position, up to count (default the buffer's length); `HFS$_EOF` when none are left. |
+| `HFS$WRITE` | handle, buffer, [count] | Bytes at the position. |
+| `HFS$READ_BLOCK` | handle, vbn, buffer, [count], [returned] | Virtual blocks from block vbn (1 is the first), as `$READ` reads: count bytes (default the buffer's, a multiple of 512 short only at the end); `HFS$_EOF` past the end. |
+| `HFS$WRITE_BLOCK` | handle, vbn, buffer, [count] | Blocks at vbn, extending the file. |
+| `HFS$GET_POSITION`, `HFS$SET_POSITION` | handle, byte offset (quadword) | The byte position; set it to 0 to rewind. |
+| `HFS$FLUSH` | handle | Writes buffered data to the host. |
+| `HFS$GET_ATTRIBUTES` | name or 0, handle or 0, item list | An item list 3 (as `$GETDVI`): `HFS$_SIZE` (bytes, quadword), `HFS$_BLOCKS`, `HFS$_REVISED` (VMS time), `HFS$_DIRECTORY`, `HFS$_PROTECTION` (the host's permission bits), `HFS$_NAME` (the host path). |
+| `HFS$DELETE` | name, [flags] | Deletes a file; `HFS$M_DIRECTORY` an empty directory. |
+| `HFS$RENAME` | old name, new name, [flags] | Renames; refuses to replace a file unless `HFS$M_REPLACE`. |
+| `HFS$CREATE_DIRECTORY` | name, [flags] | Creates it and any missing parents; `HFS$_CREATED` or `HFS$_DIREXISTS` (both success). |
+| `HFS$SEARCH`, `HFS$SEARCH_END` | context, name, result, [result length], [flags] | Each host file a wildcard (`*`, `?`, and `%` for one character) matches, in sorted order, then `HFS$_NMF`; `HFS$SEARCH_END` frees the context. |
+| `HFS$GET_ERROR` | text, [length], [handle] | The host's own message for the last failure (the process's, or the handle's): what `RMS$_DEV` couldn't say. |
+
+**D.6 Handles live with the image.** An open handle is image data
+(`ImageData`), closed by its `Rundown` at image exit, as RMS's rundown
+closes an image's files; a write so closed is committed (D.9). A handle
+from another image, or one closed, is `HFS$_IFI`. There is no limit on
+open handles beyond the host's.
+
+**D.7 Data modes.** One handle may mix modes, as a host file is one
+byte stream: a record read starts at the position and leaves it after
+the record's terminator, a block read sets it after the last byte. Text
+records are as S.5 has them; a CR alone (with no LF) is data. A counted
+record is `HFS$M_VARIABLE`'s at open, the layout `writeHostRecords`
+gives host objects.
+
+**D.8 Sharing.** `HFS$OPEN` claims the file in the sharing table (D.2)
+with READ's access FAB$M_GET and the others' GET and PUT; sharing by
+`HFS$M_SHRGET` and `HFS$M_SHRPUT`, and by RMS's default when neither is
+given (a reader shares reading, a writer nothing). A conflict is
+`HFS$_FLK`, the file untouched. EXE$OPEN's claims and HFS$'s are in one
+table, so each sees the other.
+
+**D.9 Writing a file.** `HFS$K_WRITE` writes to a temporary file in the
+same directory, renamed over the name at close, as `writeHostRecords`
+does: a reader never sees the file half written, and a failed write
+leaves the old one. `HFS$M_DIRECT` writes in place (truncating), for a
+file too big to copy or a program that wants others to see its progress.
+`HFS$K_APPEND` and `HFS$K_UPDATE` are always in place. (govax's own
+rule: there is no VMS to probe.)
+
+**D.10 Conditions.** *(Settled by the author, 2026-12-08: RMS's codes
+wherever the meanings clearly match.)* A failure whose meaning is an RMS
+condition's returns **RMS's own condition value**: RMS$_NORMAL, EOF,
+FNF, DNF, FEX, FLK, PRV, RTB, SYN, IFI, NMF, DEV, and the others
+subtask 2 finds a clear match for. So a program, TYPE.EXE, the Go
+commands, and the oracles all see `-RMS-E-FNF` for a missing host file,
+host or volume alike, and no status needs converting. The facility
+**HFS** is only for what RMS has no condition for: HOSTFILE and
+NOTHOSTFILE (`HFS$IS_HOST_FILE`'s answers), CREATED and DIREXISTS,
+ISDIR ("file is a directory"), DIRNOTEMPTY ("directory is not empty"),
+and NOTIMPL (a routine of a newer govax). Its number is of govax's
+choosing, with STS$V_CUST_DEF set, checked unused against `vmsdef`'s
+tables; its messages are in `vmsdef`'s `hfsmessages.go` and
+`otherFacilities`. A host error goes to a condition by
+`hostOpenStatus`'s rules, extended (an existing file to FEX, a
+directory to ISDIR, a directory not empty to DIRNOTEMPTY); one with no
+clear match is RMS$_DEV, its host text kept for `HFS$GET_ERROR`. Each
+mapping is listed in `hfs` and tested, and a borderline one (is a
+host's "read-only file system" RMS$_PRV or RMS$_WLK?) is logged here as
+govax's choice.
+
+**D.11 Privilege.** `vax.sysprv.host`, forced on in a multiuser system:
+the author's choice (2026-12-08). Every HFS$ routine that names a file
+(`IS_HOST_FILE` and `PARSE` excepted: they touch no file) or opens one
+asks the gate at the call, through `corevms`'s `hostaccess.go`; a
+refusal is `HFS$_PRV`. Reads and writes on an open handle aren't asked
+again, as VMS checks access at open. The survey found no reason for a
+second key: a program's host access is the same exposure as a
+command's, and a second key would let TYPE.EXE refuse what the Go TYPE
+allows.
+
+**D.12 Definitions.**
+
+- The conditions and constants in `vmsdef.GovaxDefinitions`, so LINK,
+  the FORTRAN `INCLUDE '($HFSDEF)'`, and PL/I `%INCLUDE $HFSDEF;` have
+  them, and `mkdefs` makes a new `$HFSDEF` macro for MACRO.
+- PL/I `ENTRY` declarations for each routine (`%INCLUDE HFS$OPEN;`), by
+  hand beside `sysdef`'s generated ones.
+
+**D.13 TYPE.**
+
+- DCLSHR: `DCL$FILE_LIST` reads `/HOST` (`CLI$PRESENT`, at the verb and
+  after an element), and `DCL$NEXT_FILE`, for an element
+  `HFS$IS_HOST_FILE` places on the host, gives its path by `HFS$PARSE`
+  with the caller's default type and a new flag `DCL$M_HOST`; no
+  wildcard search and no list defaults for it, as the Go TYPE. The
+  selection qualifiers read its date by `HFS$GET_ATTRIBUTES`, owner the
+  process's UIC, as `HostSelectFile`.
+- TYPE.PLI's `TYPE_FILE` opens a `DCL$M_HOST` file with `HFS$OPEN` and
+  reads it with `HFS$GET_RECORD`, each record written with LF as the Go
+  TYPE's are.
+- `DCL$FILE_MESSAGE` shows an HFS$ routine's status as it shows RMS's:
+  the statuses are RMS's (D.10), so the messages stay SEARCHFAIL or
+  OPENIN over `-RMS-E-FNF`, as the oracles hold them (S.7).
+- CONSOLE.DCL: `qualifier host`, the comment rewritten.
+  `NeedsHandler`'s `$file` rule goes, since TYPE was its only user; the
+  `/handler` switch stays, a mechanism for a later command's qualifier
+  that only Go can carry out.
+- The Go TYPE stays the fallback (no system volume, or no TYPE.EXE),
+  host files and all.
+
+**D.14 The stretch goal, in this phase, after TYPE.** In order:
+RMS's host reads and writes (`readHostFile`, `readHostRecords`,
+`writeHostRecords`), `hostDCLFile`, `hostFileAttributes`,
+`createHostDirectory`, and EXE$OPEN onto `internal/hfs`; then the
+commands' own `os` calls on data files (S.4: `type.go`'s selection,
+`fortranmodules.go`, `procedure.go`, `dcllexfile.go`). Configuration,
+container, editor-scratch, and SPAWN/HOST access stays as it is. The
+commands' messages are unchanged (RMS's, through the same mapping), so
+no oracle moves. The whole-file host reads and writes take claims in the
+sharing table, as Phase 155 made volume readers do, and a host file a
+program has open to write is RMS$_FLK to TYPE, COPY, and the rest.
+
+## Questions for the review
+
+1. **TYPE's messages for a host file.** *(Settled by the author,
+   2026-12-08: RMS's condition values wherever the meanings clearly
+   match, D.10.)* The request's example was `%HFS-E-FNF`; VMS's logs,
+   which the oracles replay against host files, show `-RMS-E-FNF` after
+   TYPE's SEARCHFAIL (S.7).
+2. **Replace on close (D.9)** as the default for `HFS$K_WRITE`, with
+   `HFS$M_DIRECT` for in place? Or in place by default, like `open(2)`
+   and EXE$OPEN? **Recommendation:** replace on close, as govax's
+   commands already write host files.
+3. **Handles per image (D.6)**, closed at image exit, or per process,
+   surviving from one image to the next (as process-permanent files
+   do)? **Recommendation:** per image.
+4. **The routine set (D.5).** All of it in this phase, or the TYPE set
+   (`IS_HOST_FILE`, `PARSE`, `OPEN`, `CLOSE`, `GET_RECORD`,
+   `GET_ATTRIBUTES`) first and the rest later? **Recommendation:** all
+   of it, in the subtasks below, since D.14's commands use most of it
+   and a probe-free library is cheap to test in Go.
+5. **The stretch goal (D.14)** in this phase, or a phase of its own?
+   **Recommendation:** in this phase, as the last subtasks, the
+   commands' `os` calls on data files included.
+6. **EXE$OPEN and friends.** Keep them (eVAX programs and kernel.asm
+   use them) on `internal/hfs`, or retire them in HFS$'s favor?
+   **Recommendation:** keep them, reimplemented on `hfs`, their
+   behavior unchanged.
+7. **HFSRTL as a file.** An emulated image with no file (D.1), as
+   LBRSHR, so LINK finds `HFS$` names on its own? Or also a
+   `SYS$SHARE:HFSRTL.EXE` stub, so an options file naming it works?
+   **Recommendation:** emulated, no file; LINK needs no options file.
+8. **`HFS$SEARCH`'s wildcards.** VMS's `*` and `%`, plus `?` as the
+   host's? Or the host's glob alone? **Recommendation:** `*`, `%`, and
+   `?`, no brackets (a host path's `[` is data), case-insensitively
+   where the host is.
+
+## Subtasks
+
+1. Survey and this plan. (done 2026-12-08)
+2. `internal/hfs`: the open file in its modes, the by-name operations,
+   the search, the sharing table (moved from `rms/hostshare.go`, EXE$OPEN
+   and RMS's users switched to it), the conditions and their mapping
+   (D.10), the privilege hook. `vmsdef`'s HFS facility and messages.
+   Tests in `hfs`.
+3. `internal/hfsrtl`: the transfer vector, the routines of D.5 over
+   `hfs`, image data and rundown, registration in `machine`, LINK's
+   symbols and `KnownImages`. Tests in `hfsrtl` and a MACRO program run
+   end to end (open, write, read back by records, bytes, and blocks;
+   attributes; rename; delete; search; each error).
+4. Definitions (D.12): `GovaxDefinitions`, `$HFSDEF` in STARLET, PL/I
+   `ENTRY` declarations, FORTRAN's module; a PL/I and a FORTRAN program
+   that use them, in their packages' tests.
+5. DCLSHR and TYPE.EXE (D.13): `DCL$M_HOST`, `/HOST`, selection on the
+   host, `TYPE_FILE` on HFS$, `DCL$FILE_MESSAGE`'s mapping; the images
+   regenerated (DCLSHR's GSMATCH minor raised); `dclshr`'s tests.
+6. CONSOLE.DCL's `host`, `NeedsHandler`'s `$file` rule removed; the
+   oracles that type host files (Phase 154's "Not run with the image")
+   added to `TestTypeImageOracles`; a full `GOVAX_TYPE_IMAGE=1` console
+   run; `TestTypeHandlerCases` reworked (a host file now types by the
+   image).
+7. (D.14) RMS's host reads, writes, DCL files, attributes, and CREATE/
+   DIRECTORY on `hfs`, with claims in the sharing table; EXE$OPEN on
+   `hfs`. Tests in `rms` and `corevms` (a host file a program has open to
+   write refused to TYPE and COPY).
+8. (D.14) The commands' own data-file `os` calls on `hfs` or RMS; what
+   stays on `os`, and why, listed in this doc.
+9. Documents: USERS-GUIDE.md (HFSRTL for programmers, TYPE's host files,
+   the gate), VAX-VMS-INTERNALS.md (how a program reaches the host; the
+   Go RTLs), PLI-MANUAL.md's TYPE example, HELP (TYPE; a new HFS topic
+   under RTL routines, if the help library has one for LIB$), the
+   examples directory's DCLSHR sources, CLAUDE.md's map
+   (`internal/hfs`, `internal/hfsrtl`), PLAN.md's summary.
+10. The author's hands-on checks (a checklist: a program of their own
+    against HFSRTL; TYPE of host files at an SSH session with and
+    without SYSPRV).
+
+## Progress log
+
+### 2026-12-08 — the survey (subtask 1)
+
+The survey (S.1–S.9), the decisions (D.1–D.14), and the questions for
+the review. The author settled two points during it: one privilege
+gate, `vax.sysprv.host` (D.11); and RMS's condition values wherever a
+host failure clearly means an RMS one, the HFS facility only for the
+rest (D.10, Question 1), which keeps the oracles' `-RMS-E-FNF` for TYPE
+of host files (S.7) with no conversion.
+
+## Where things stand
+
+- The author's review of D.1–D.14 and Questions 2–8.
