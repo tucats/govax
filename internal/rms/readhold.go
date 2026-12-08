@@ -3,6 +3,7 @@ package rms
 import (
 	"errors"
 
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/ods2/filespec"
 )
 
@@ -62,6 +63,11 @@ func (r ReaderSharing) shr() byte {
 	}
 
 	return shrGet
+}
+
+// hostOps is the sharing as the host file layer's operations.
+func (r ReaderSharing) hostOps() hfs.Ops {
+	return hfs.Ops(sharingOps(facGet, r.shr()))
 }
 
 // holdToRead takes a whole-file reader's hold (see above) on the file m

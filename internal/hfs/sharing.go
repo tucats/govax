@@ -15,9 +15,10 @@ import (
 // file has no file ID, so a file is known by its identity on the host
 // (os.SameFile: the same device and inode, whatever path named it).
 //
-// Only govax's own opens take part: the host's programs, and govax's
-// commands that read and write a host file whole outside this package,
-// aren't arbitrated (Phase 156's subtask 7 brings the commands in).
+// Only govax's own opens take part (HFSRTL's, EXE$OPEN's, and RMS's for
+// the commands: their whole-file reads and writes, DCL's OPEN, and
+// LIBRARY's hold on a library it changes); the host's programs aren't
+// arbitrated.
 
 // Ops is a set of record operations, for an opener's access or its
 // sharing. The bits are RMS's (internal/rms's opSet), so RMS converts
@@ -55,8 +56,8 @@ func (a opener) mayDelete() bool {
 	return a.access&OpWrites == 0 && a.share&OpGet != 0
 }
 
-// Openers is the list of host files open through this package (and
-// EXE$OPEN), with each one's openers. Its zero value is ready to use.
+// Openers is the list of host files open through this package, with
+// each one's openers. Its zero value is ready to use.
 // Like RMS's MountTable, it is system state and needs no locking: one
 // goroutine runs every process.
 type Openers struct {

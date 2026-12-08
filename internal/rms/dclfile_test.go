@@ -153,7 +153,9 @@ func TestOpenDCLFile_host(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	f, err := openHostDCLFile(path, DCLAccess{Read: true, Write: true})
+	s := NewSession(NewMountTable())
+
+	f, err := s.openHostDCLFile(path, DCLAccess{Read: true, Write: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +199,7 @@ func TestOpenDCLFile_host(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	appender, err := openHostDCLFile(path, DCLAccess{Append: true})
+	appender, err := s.openHostDCLFile(path, DCLAccess{Append: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,11 +228,11 @@ func TestOpenDCLFile_host(t *testing.T) {
 		t.Errorf("the file holds %q, want %q", data, want)
 	}
 
-	if _, err := openHostDCLFile(filepath.Join(t.TempDir(), "none.dat"), DCLAccess{}); !isStatus(err, rmsFileNotFound) {
+	if _, err := s.openHostDCLFile(filepath.Join(t.TempDir(), "none.dat"), DCLAccess{}); !isStatus(err, rmsFileNotFound) {
 		t.Errorf("opening a missing host file: %v, want RMS$_FNF", err)
 	}
 
-	if _, err := openHostDCLFile(filepath.Join(t.TempDir(), "nodir", "x.dat"), DCLAccess{Write: true}); !isStatus(err, rmsDirNotFound) {
+	if _, err := s.openHostDCLFile(filepath.Join(t.TempDir(), "nodir", "x.dat"), DCLAccess{Write: true}); !isStatus(err, rmsDirNotFound) {
 		t.Errorf("creating a host file in a missing directory: %v, want RMS$_DNF", err)
 	}
 }

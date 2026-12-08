@@ -1,15 +1,12 @@
 package rms
 
 import (
-	"bufio"
 	"bytes"
 	"errors"
 	"fmt"
-	"io"
-	"io/fs"
-	"os"
 	"strings"
 
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/volume"
 )
@@ -188,7 +185,7 @@ type DCLFile struct {
 // failure is a *DCLFileError.
 func (s *Session) OpenDCLFile(loc FileLocation, a DCLAccess) (*DCLFile, error) {
 	if loc.Host {
-		return openHostDCLFile(loc.Name, a)
+		return s.openHostDCLFile(loc.Name, a)
 	}
 
 	ctx := &Context{
@@ -638,16 +635,14 @@ func (f *DCLFile) Close() error {
 	return closeVolumeFile(f.handle, f.handle.closeRevision)
 }
 
-// hostDCLFile is a host file DCL has open: lines of text. pos is the
-// offset of the next line Get reads, and current the offset and length
-// of the last one it read.
+// hostDCLFile is a host file DCL has open: lines of text, through the host
+// file layer (internal/hfs), one of the file's openers among programs' and
+// commands'. current is the offset and length of the line Get read last.
 type hostDCLFile struct {
-	file   *os.File
-	reader *bufio.Reader
+	file *hfs.File
 
 	readable, writable, updatable bool
 
-	pos           int64
 	current       int64
 	currentLength int
 	hasCurrent    bool
@@ -657,79 +652,54 @@ type hostDCLFile struct {
 // openHostDCLFile opens the host file at path as OPEN does with access a:
 // /WRITE alone makes it (or empties one that is there), /APPEND and
 // /READ/WRITE need it to exist. Every open that writes may read, and
-// /APPEND starts at the end of the file.
-func openHostDCLFile(path string, a DCLAccess) (*DCLFile, error) {
-	var (
-		file *os.File
-		err  error
-	)
+// /APPEND starts at the end of the file. The open asks the file's other
+// openers for its access and lets them do what its /SHARE says, as a
+// volume file's does: a conflict is RMS$_FLK.
+func (s *Session) openHostDCLFile(path string, a DCLAccess) (*DCLFile, error) {
+	fac := a.fac()
+
+	mode := hfs.ModeRead
 
 	switch {
 	case a.creates():
-		file, err = os.OpenFile(path, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o644)
+		mode = hfs.ModeWrite
 	case a.Write || a.Append:
-		file, err = os.OpenFile(path, os.O_RDWR, 0)
-	default:
-		file, err = os.Open(path)
+		mode = hfs.ModeUpdate
 	}
 
+	// A new file is written in place, as DCL's WRITEs go: others see each
+	// line as it's written, and it's there from the open.
+	opts := hfs.Options{Direct: true, Share: hfs.Ops(sharingOps(fac, a.shr())), ShareGiven: true}
+
+	ctx := s.hostContext()
+	ctx.Fallback = nil
+
+	file, err := ctx.Open(path, mode, opts)
 	if err != nil {
-		return nil, newDCLFileError(path, hostOpenStatus(err))
+		return nil, newDCLFileError(path, hfs.Status(err))
 	}
 
-	fac := a.fac()
 	h := &hostDCLFile{file: file, readable: fac&facGet != 0, writable: fac&facPut != 0, updatable: fac&facUpd != 0}
-
-	h.reader = bufio.NewReader(file)
 
 	// A new file is empty: its start is its end.
 	h.atEnd = a.creates()
 
 	if a.Append {
-		if h.pos, err = file.Seek(0, io.SeekEnd); err != nil {
+		size, err := file.Size()
+		if err == nil {
+			err = file.SetPosition(size)
+		}
+
+		if err != nil {
 			_ = file.Close()
 
 			return nil, newDCLFileError(path, rmsDeviceError)
 		}
 
-		h.reader.Reset(file)
 		h.atEnd = true
 	}
 
 	return &DCLFile{Name: path, host: h}, nil
-}
-
-// hostOpenStatus is the RMS status for a host file that couldn't be
-// opened: RMS$_FNF for one that isn't there, RMS$_DNF when its directory
-// isn't, RMS$_PRV for one the host won't let govax open.
-func hostOpenStatus(err error) uint32 {
-	switch {
-	case errors.Is(err, fs.ErrPermission):
-		return rmsPrivilegeViolation
-	case errors.Is(err, fs.ErrNotExist):
-		var pe *fs.PathError
-		if errors.As(err, &pe) {
-			if dir := parentDir(pe.Path); dir != "" {
-				if _, statErr := os.Stat(dir); statErr != nil {
-					return rmsDirNotFound
-				}
-			}
-		}
-
-		return rmsFileNotFound
-	}
-
-	return rmsDeviceError
-}
-
-// parentDir is path's directory, "" for none.
-func parentDir(path string) string {
-	i := strings.LastIndexAny(path, `/\`)
-	if i <= 0 {
-		return ""
-	}
-
-	return path[:i]
 }
 
 func (h *hostDCLFile) get() ([]byte, uint32) {
@@ -739,25 +709,22 @@ func (h *hostDCLFile) get() ([]byte, uint32) {
 		return nil, rmsFACNotAllowed
 	}
 
-	line, err := h.reader.ReadBytes('\n')
-	if len(line) == 0 && err != nil {
+	at := h.file.Position()
+
+	line, err := h.file.GetRecord()
+	if err != nil {
 		h.hasCurrent = false
 		h.atEnd = true
 
-		if errors.Is(err, io.EOF) {
+		if hfs.Status(err) == hfs.StatusEOF {
 			return nil, rmsEOF
 		}
 
 		return nil, rmsDeviceError
 	}
 
-	h.current, h.hasCurrent = h.pos, true
-	h.pos += int64(len(line))
+	h.current, h.currentLength, h.hasCurrent = at, len(line), true
 	h.atEnd = false
-
-	line = bytes.TrimSuffix(line, []byte("\n"))
-	line = bytes.TrimSuffix(line, []byte("\r"))
-	h.currentLength = len(line)
 
 	return line, rmsNormal
 }
@@ -773,26 +740,21 @@ func (h *hostDCLFile) put(record []byte) uint32 {
 
 	h.hasCurrent = false
 
-	if h.readable {
-		if !h.atEnd {
-			return rmsNotAtEOF
-		}
-
-		end, err := h.file.Seek(0, io.SeekEnd)
-		if err != nil {
-			return rmsDeviceError
-		}
-
-		h.pos = end
+	if h.readable && !h.atEnd {
+		return rmsNotAtEOF
 	}
 
-	if _, err := h.file.Write(append(bytes.Clone(record), hostLineEnd...)); err != nil {
+	size, err := h.file.Size()
+	if err == nil {
+		err = h.file.SetPosition(size)
+	}
+
+	if err == nil {
+		err = h.file.PutRecord(record)
+	}
+
+	if err != nil {
 		return rmsDeviceError
-	}
-
-	if h.readable {
-		h.pos += int64(len(record) + len(hostLineEnd))
-		h.reader.Reset(h.file)
 	}
 
 	return rmsNormal
@@ -816,16 +778,21 @@ func (h *hostDCLFile) update(record []byte) uint32 {
 
 	h.hasCurrent = false
 
-	if _, err := h.file.WriteAt(record, h.current); err != nil {
-		return rmsDeviceError
+	// Over the line, and back to where the next Get reads.
+	next := h.file.Position()
+
+	err := h.file.SetPosition(h.current)
+	if err == nil {
+		err = h.file.Write(record)
 	}
 
-	// What the reader read ahead may be what was just written over.
-	if _, err := h.file.Seek(h.pos, io.SeekStart); err != nil {
-		return rmsDeviceError
+	if err == nil {
+		err = h.file.SetPosition(next)
 	}
 
-	h.reader.Reset(h.file)
+	if err != nil {
+		return rmsDeviceError
+	}
 
 	return rmsNormal
 }

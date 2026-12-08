@@ -224,7 +224,10 @@ func (c *Context) typeHostFile(loc rms.FileLocation, sel rms.FileSelection) (str
 		return "", &hfs.Error{Op: "open", Path: loc.Name, Status: vmsdef.HFSIsDir}
 	}
 
-	records, _, err := c.ContainerSession.ReadRecordFile(loc, rms.TextRecords)
+	// TYPE shares the file with every other opener, as TYPE.EXE's
+	// HFS$OPEN does, and as it shares a volume file: a program writing it
+	// that shares nothing keeps it out (RMS$_FLK).
+	records, _, err := c.ContainerSession.ReadRecordFileWith(loc, rms.TextRecords, rms.ShareAll)
 	if err != nil {
 		return "", err
 	}

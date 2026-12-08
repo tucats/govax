@@ -6,9 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -132,7 +130,7 @@ func (s *Session) ReadProcedure(loc FileLocation) ([][]byte, FileLocation, error
 // read with sharing share.
 func (s *Session) readRecords(loc FileLocation, kind RecordKind, run bool, share ReaderSharing) ([][]byte, FileLocation, error) {
 	if loc.Host {
-		records, err := s.readHostRecords(loc.Name, kind)
+		records, err := s.readHostRecords(loc.Name, kind, share)
 
 		return records, loc, err
 	}
@@ -221,7 +219,7 @@ func (s *Session) ReadImageFile(loc FileLocation) ([]byte, FileLocation, error) 
 // file found before it's read.
 func (s *Session) readRaw(loc FileLocation, allowed func(*volume.Volume, filespec.Match, *ondisk.FileHeader) error) ([]byte, FileLocation, error) {
 	if loc.Host {
-		data, err := s.readHostFile(loc.Name)
+		data, err := s.readHostFile(loc.Name, ShareReaders)
 
 		return data, loc, err
 	}
@@ -409,9 +407,10 @@ func (s *Session) SourceAttributesOf(loc FileLocation) (SourceAttributes, error)
 	return attrs, nil
 }
 
-// readHostRecords reads a host file (hostfile.go) in kind's layout.
-func (s *Session) readHostRecords(path string, kind RecordKind) ([][]byte, error) {
-	data, err := s.readHostFile(path)
+// readHostRecords reads a host file (hostfile.go) in kind's layout, with
+// sharing share.
+func (s *Session) readHostRecords(path string, kind RecordKind, share ReaderSharing) ([][]byte, error) {
+	data, err := s.readHostFile(path, share)
 	if err != nil {
 		return nil, err
 	}
@@ -523,7 +522,7 @@ func (s *Session) CreateRecordFile(loc FileLocation, kind RecordKind, records []
 // nothing is made. A host file has no profile.
 func (s *Session) CreateRecordFileAs(loc FileLocation, kind RecordKind, records [][]byte, explicit ExplicitProfile) (FileLocation, error) {
 	if loc.Host {
-		return loc, writeHostRecords(loc.Name, kind, records)
+		return loc, s.writeHostRecords(loc.Name, kind, records)
 	}
 
 	created, err := s.createVolumeRecordsAllocated(loc.Name, newRecordAttributes(kind, records), records, 0, explicit)
@@ -547,7 +546,7 @@ func (s *Session) CreateVFCFile(loc FileLocation, control int, records [][]byte)
 			data[i] = r[min(control, len(r)):]
 		}
 
-		return loc, writeHostRecords(loc.Name, TextRecords, data)
+		return loc, s.writeHostRecords(loc.Name, TextRecords, data)
 	}
 
 	attr := ondisk.RecAttr{Format: ondisk.RecordFormatVFC, Attributes: ratCarriageReturn, VfcSize: uint8(control)}
@@ -645,7 +644,7 @@ const rewriteTempName, rewriteTempType = "GOVAX$REWRITE", "TMP"
 // (docs/planning/PHASE-155 - library updates.md).
 func (s *Session) RewriteRecordFile(loc FileLocation, kind RecordKind, records [][]byte) (FileLocation, error) {
 	if loc.Host {
-		return loc, writeHostRecords(loc.Name, kind, records)
+		return loc, s.writeHostRecords(loc.Name, kind, records)
 	}
 
 	defer s.Yielding(nil)()
@@ -783,9 +782,8 @@ func (s *Session) deleteVersion(text string) error {
 	return volume.DeleteFile(dir, spec.Name+"."+spec.Type, version, bm, ib)
 }
 
-// writeHostRecords writes a host file in kind's layout, through a
-// temporary file in the same directory.
-func writeHostRecords(path string, kind RecordKind, records [][]byte) error {
+// writeHostRecords writes a host file in kind's layout (writeHostFile).
+func (s *Session) writeHostRecords(path string, kind RecordKind, records [][]byte) error {
 	var buf bytes.Buffer
 
 	switch kind {
@@ -810,33 +808,7 @@ func writeHostRecords(path string, kind RecordKind, records [][]byte) error {
 		}
 	}
 
-	// The new file gets an existing one's permissions, or 0644 less the
-	// umask, as os.Create would give it.
-	mode := fs.FileMode(0o644)
-	if info, statErr := os.Stat(path); statErr == nil {
-		mode = info.Mode().Perm()
-	}
-
-	tmp, err := createTemp(path, mode)
-	if err != nil {
-		return err
-	}
-
-	_, err = tmp.Write(buf.Bytes())
-
-	if closeErr := tmp.Close(); err == nil {
-		err = closeErr
-	}
-
-	if err == nil {
-		err = os.Rename(tmp.Name(), path)
-	}
-
-	if err != nil {
-		_ = os.Remove(tmp.Name())
-	}
-
-	return err
+	return s.writeHostFile(path, buf.Bytes())
 }
 
 // createVolumeRecords creates a volume file holding records.
@@ -851,7 +823,7 @@ func (s *Session) createVolumeRecords(text string, kind RecordKind, records [][]
 // and neither does a volume file when the volume hasn't room for it.
 func (s *Session) CreateRecordFileAllocated(loc FileLocation, kind RecordKind, records [][]byte, alloc uint32) (FileLocation, error) {
 	if loc.Host {
-		return loc, writeHostRecords(loc.Name, kind, records)
+		return loc, s.writeHostRecords(loc.Name, kind, records)
 	}
 
 	created, err := s.createVolumeRecordsAllocated(loc.Name, newRecordAttributes(kind, records), records, alloc, ExplicitProfile{})
@@ -1015,27 +987,6 @@ func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr,
 	spec.Version = fmt.Sprint(version)
 
 	return FileLocation{Name: spec.String()}, nil
-}
-
-// createTemp creates a new, empty file beside path with mode (less the
-// umask), for writing path's contents before renaming it into place.
-func createTemp(path string, mode fs.FileMode) (*os.File, error) {
-	for try := 0; ; try++ {
-		name := filepath.Join(filepath.Dir(path), fmt.Sprintf(".%s.%d.%d", filepath.Base(path), os.Getpid(), try))
-
-		f, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
-		if err == nil || !errors.Is(err, fs.ErrExist) || try >= 100 {
-			if err != nil {
-				// Name the file being written, not the temporary one.
-				var pe *fs.PathError
-				if errors.As(err, &pe) {
-					err = &fs.PathError{Op: "create", Path: path, Err: pe.Err}
-				}
-			}
-
-			return f, err
-		}
-	}
 }
 
 // newRecordAttributes is kind's attributes for a new file holding

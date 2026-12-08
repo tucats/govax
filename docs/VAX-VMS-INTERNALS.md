@@ -5671,9 +5671,14 @@ gives a host file the record format the user names (`/RECORD_FORMAT` and its
 companions; a host file can't say what records it holds).
 
 Two things a program runs do reach the host: the C library's `open` and its
-kin through the console's `EXE$OPEN` shim (arbitrated between processes by
-RMS's sharing rule, by host file identity: `rms/hostshare.go`), and RUN of
-an image, which may be a host file.
+kin through the console's `EXE$OPEN` shim, and RUN of an image, which may be
+a host file. Every open of a host file, a program's or a command's (RMS's
+whole-file reads and writes, DCL's OPEN, LIBRARY's hold on a library it
+changes), goes through `internal/hfs`, the host file layer, and is one of
+the file's openers in one table, the mount table's: they are arbitrated by
+RMS's sharing rule, by host file identity (`hfs/sharing.go`), so a command
+reading a host file a program writes gets `RMS$_FLK`, as for a volume
+file.
 
 **Who may.** VMS has no host, so no VMS rule says who may reach it; with
 the configuration key `vax.sysprv.host` true, govax's own rule is that

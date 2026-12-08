@@ -447,7 +447,7 @@ func (s *Session) CopyToNull(sourceText string, sourceHost bool, destText string
 			return nil, fmt.Errorf("copy: %w", err)
 		}
 
-		if _, err := s.readHostFile(sourceText); err != nil {
+		if _, err := s.readHostFile(sourceText, ShareReaders); err != nil {
 			return nil, fmt.Errorf("copy: %w", err)
 		}
 
@@ -810,7 +810,7 @@ func (s *Session) copyFromHost(hostPath, destText string, opts CopyOptions) ([]C
 		return nil, fmt.Errorf("copy: %w", err)
 	}
 
-	data, err := s.readHostFile(hostPath)
+	data, err := s.readHostFile(hostPath, ShareReaders)
 	if err != nil {
 		return nil, fmt.Errorf("copy: %w", err)
 	}

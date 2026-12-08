@@ -458,3 +458,48 @@ func TestFallback(t *testing.T) {
 	_, err = c.Open(name, ModeUpdate, Options{})
 	wantStatus(t, "an update", err, StatusFNF)
 }
+
+// TestReadAll reads from the position to the end, and leaves the position
+// there: the whole file, the rest after a record, and nothing (not
+// RMS$_EOF) at the end or of an empty file. An append can't read.
+func TestReadAll(t *testing.T) {
+	dir := t.TempDir()
+	path := write(t, dir, "all.txt", "one\ntwo\n")
+	c := &Context{}
+
+	f := open(t, c, path, ModeRead, Options{})
+	defer func() { _ = f.Close() }()
+
+	if got, err := f.ReadAll(); err != nil || string(got) != "one\ntwo\n" {
+		t.Errorf("ReadAll = %q, %v", got, err)
+	}
+
+	if got, err := f.ReadAll(); err != nil || len(got) != 0 {
+		t.Errorf("ReadAll at the end = %q, %v; want nothing", got, err)
+	}
+
+	if err := f.SetPosition(0); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := f.GetRecord(); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, err := f.ReadAll(); err != nil || string(got) != "two\n" || f.Position() != 8 {
+		t.Errorf("ReadAll after a record = %q at %d, %v", got, f.Position(), err)
+	}
+
+	empty := open(t, c, write(t, dir, "empty.txt", ""), ModeRead, Options{})
+	defer func() { _ = empty.Close() }()
+
+	if got, err := empty.ReadAll(); err != nil || len(got) != 0 {
+		t.Errorf("ReadAll of an empty file = %q, %v", got, err)
+	}
+
+	appender := open(t, c, path, ModeAppend, Options{})
+	defer func() { _ = appender.Close() }()
+
+	_, err := appender.ReadAll()
+	wantStatus(t, "ReadAll of an append", err, StatusFAC)
+}

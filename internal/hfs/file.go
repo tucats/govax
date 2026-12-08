@@ -437,6 +437,31 @@ func (f *File) Read(n int) ([]byte, error) {
 	return nil, hostError("read", f.path, err, StatusRER)
 }
 
+// ReadAll reads from the position to the end of the file, and leaves the
+// position there; at the end it is empty, not RMS$_EOF (a whole-file
+// reader's read of an empty file).
+func (f *File) ReadAll() ([]byte, error) {
+	if err := f.check("read", false); err != nil {
+		return nil, err
+	}
+
+	size, err := f.data.Size()
+	if err != nil {
+		return nil, hostError("read", f.path, err, StatusRER)
+	}
+
+	buf := make([]byte, max(size-f.pos, 0))
+
+	got, err := f.data.ReadAt(buf, f.pos)
+	f.pos += int64(got)
+
+	if err != nil && !errors.Is(err, io.EOF) {
+		return nil, hostError("read", f.path, err, StatusRER)
+	}
+
+	return buf[:got], nil
+}
+
 // Write writes b at the position (after the end, for ModeAppend).
 func (f *File) Write(b []byte) error {
 	if err := f.check("write", true); err != nil {

@@ -21,6 +21,32 @@ const (
 	posixOAppend = 0x0400
 )
 
+// exeOpenMode is the host file layer's open (internal/hfs) for an
+// EXE$OPEN with flags, POSIX open(2)'s as posixFlagsToGo reads them: a
+// read-only open reads; O_APPEND writes after the end; O_TRUNC, or a file
+// O_CREAT makes, writes the file afresh in place; any other open that
+// writes updates the file in place. ok is false for a file that isn't
+// there and that the flags don't make (open(2)'s ENOENT).
+func exeOpenMode(path string, flags int) (hfs.Mode, bool) {
+	if flags&(os.O_WRONLY|os.O_RDWR) == 0 {
+		return hfs.ModeRead, true
+	}
+
+	_, statErr := os.Stat(path)
+	exists := statErr == nil
+
+	switch {
+	case !exists && flags&os.O_CREATE == 0:
+		return 0, false
+	case flags&os.O_APPEND != 0:
+		return hfs.ModeAppend, true
+	case flags&os.O_TRUNC != 0 || !exists:
+		return hfs.ModeWrite, true
+	}
+
+	return hfs.ModeUpdate, true
+}
+
 func posixFlagsToGo(mode uint32) int {
 	flags := os.O_RDONLY
 
@@ -47,7 +73,13 @@ func posixFlagsToGo(mode uint32) int {
 	return flags
 }
 
-// shimExeOpen is EXE$OPEN.
+// shimExeOpen is EXE$OPEN. The file is opened through the host file layer
+// (internal/hfs), in the process's host context: the privilege gate
+// (vax.sysprv.host, hostaccess.go) is asked first, and the open is one of
+// the file's openers among other programs' and the commands', sharing by
+// RMS's default (a reader shares reading, a writer nothing). A refused
+// open fails before the file is touched. Every failure is -1, as a failed
+// open(2) is.
 func shimExeOpen(env *Environment, argv []uint32) (uint32, error) {
 	if len(argv) < 2 {
 		return 0, nil
@@ -58,42 +90,24 @@ func shimExeOpen(env *Environment, argv []uint32) (uint32, error) {
 		return 0, err
 	}
 
-	flags := posixFlagsToGo(argv[1])
-
-	// Every EXE$OPEN names a host file, which with vax.sysprv.host on
-	// needs SYSPRV (hostaccess.go); a refusal is a failed open.
-	if env.HostAllowed() != 0 {
+	mode, ok := exeOpenMode(name, posixFlagsToGo(argv[1]))
+	if !ok {
 		return 0xFFFFFFFF, nil
 	}
 
-	// The open shares the file with other processes' opens by RMS's rule
-	// (internal/hfs's sharing.go), as the access its flags ask for: a
-	// read-only open reads (sharing reading, the default), any other
-	// writes (sharing nothing, the default). A refused open fails before
-	// the file is touched.
-	access := hfs.OpGet
-	if flags&(os.O_WRONLY|os.O_RDWR) != 0 {
-		access = hfs.OpPut
-	}
+	// A write is in place (Direct), as open(2)'s is: a program that
+	// writes a file and reads it back sees what it wrote.
+	ctx := env.HostContext()
+	ctx.Fallback = nil
 
-	claim, err := env.HostOpeners.Claim(name, access, hfs.DefaultSharing(access))
+	f, err := ctx.Open(name, mode, hfs.Options{Direct: true})
 	if err != nil {
 		return 0xFFFFFFFF, nil // -1, matching a failed open()
 	}
 
-	f, err := os.OpenFile(name, flags, 0o644)
-	if err != nil {
-		claim.Release()
-
-		return 0xFFFFFFFF, nil
-	}
-
-	claim.Attach(f)
-
 	fid := env.nextFID
 	env.nextFID++
 	env.openFiles[fid] = f
-	env.hostClaims[fid] = claim
 
 	return fid, nil
 }
@@ -107,15 +121,12 @@ func shimExeClose(env *Environment, argv []uint32) (uint32, error) {
 }
 
 // closeHostFile closes the host file open as descriptor fid, if it is,
-// and gives up its place among the file's openers.
+// which gives up its place among the file's openers.
 func (env *Environment) closeHostFile(fid uint32) {
 	if f, ok := env.openFiles[fid]; ok {
 		_ = f.Close()
 		delete(env.openFiles, fid)
 	}
-
-	env.hostClaims[fid].Release()
-	delete(env.hostClaims, fid)
 }
 
 // shimExeRead is EXE$READ. fid 0 reads a line from the console input
@@ -146,9 +157,7 @@ func shimExeRead(env *Environment, argv []uint32) (uint32, error) {
 			return 0, nil
 		}
 
-		buf := make([]byte, length)
-		n, _ := f.Read(buf)
-		data = buf[:n]
+		data, _ = f.Read(int(length)) // nothing at the end, or on an error
 	}
 
 	for i, b := range data {
@@ -198,12 +207,11 @@ func shimExeWrite(env *Environment, argv []uint32) (uint32, error) {
 		return 0, nil
 	}
 
-	n, err := f.Write(buf)
-	if err != nil {
+	if err := f.Write(buf); err != nil {
 		return 0, nil
 	}
 
-	return uint32(n), nil
+	return length, nil
 }
 
 func registerFileShims(t *ShimTable) {

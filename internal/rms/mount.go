@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/ods2/diskimage"
 	"github.com/tucats/ods2/filespec"
 	"github.com/tucats/ods2/volume"
@@ -97,9 +98,22 @@ type MountTable struct {
 	// do; nil until the first is defined.
 	ramDisks map[string]*ramDisk
 
-	// updates is the files processes hold for update, by updateKey
-	// (updatehold.go); nil until the first hold.
-	updates map[string]bool
+	// hostOpeners is the system's host files with openers (internal/hfs's
+	// sharing.go): HFSRTL's and EXE$OPEN's opens, the commands' reads and
+	// writes, DCL's OPEN, and the holds for update (updatehold.go). It is
+	// here, with the volumes' openers, since every process's session
+	// shares the mount table.
+	hostOpeners hfs.Openers
+}
+
+// HostOpeners is the system's table of host file openers, nil for a nil
+// table.
+func (t *MountTable) HostOpeners() *hfs.Openers {
+	if t == nil {
+		return nil
+	}
+
+	return &t.hostOpeners
 }
 
 // SetSystem records that the volume mounted on device is the system

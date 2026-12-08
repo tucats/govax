@@ -3,9 +3,9 @@ package rms
 import (
 	"errors"
 	"io/fs"
-	"os"
 	"strings"
 
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/vmstime"
@@ -272,19 +272,20 @@ func headerAttributes(h ondisk.FileHeader) FileAttributes {
 }
 
 // hostFileAttributes is the attributes of the host file at path (see
-// Session.FileAttributes). A file that isn't there is RMS$_FNF.
+// Session.FileAttributes), as the host file layer reads them. A file that
+// isn't there is RMS$_FNF (RMS$_DNF when its directory isn't either).
 func hostFileAttributes(path string) (FileAttributes, error) {
-	info, err := os.Stat(path)
+	info, err := (&hfs.Context{}).Stat(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return FileAttributes{}, newDCLFileError(path, hostOpenStatus(err))
+		return FileAttributes{}, newDCLFileError(path, hfs.Status(err))
 	}
 
 	if err != nil {
-		return FileAttributes{}, err
+		return FileAttributes{}, hostFailure(path, err)
 	}
 
-	size := info.Size()
-	when := uint64(vmstime.FromTime(info.ModTime()))
+	size := info.Size
+	when := uint64(vmstime.FromTime(info.Revised))
 
 	a := FileAttributes{
 		Name:             path,
@@ -298,7 +299,7 @@ func hostFileAttributes(path string) (FileAttributes, error) {
 		Revised:          when,
 	}
 
-	if info.IsDir() {
+	if info.Directory {
 		a.Characteristics |= ondisk.FchDirectory
 	}
 

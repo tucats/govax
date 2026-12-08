@@ -165,7 +165,9 @@ the probe's (subtask 8).
    keeps a hold for each file it opens to change (`/DATA`'s library and
    its new version). A host file has no access, so its hold is by name in
    the shared `MountTable` (`HoldHostFile`): its absolute path, in
-   capitals. Subtask 1's first form, a name hold for volume files too,
+   capitals. *(Changed in Phase 156, subtask 7: a claim among the host
+   file openers, the mount table's `hfs.Openers`, which programs' opens
+   see too.)* Subtask 1's first form, a name hold for volume files too,
    took no part in LBR$OPEN's holds and was replaced.
 2. **A rewrite doesn't yield.** `RewriteRecordFile` suspends the
    session's yield point for its four steps, so a reader sees the file

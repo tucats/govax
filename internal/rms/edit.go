@@ -120,7 +120,7 @@ func (s *Session) OpenForEdit(name string, host bool) (*EditFile, error) {
 	}
 
 	if loc.Host {
-		return openHostForEdit(loc.Name)
+		return s.openHostForEdit(loc.Name)
 	}
 
 	file, err := s.openVolumeForEdit(loc.Name)
@@ -137,9 +137,15 @@ func (s *Session) OpenForEdit(name string, host bool) (*EditFile, error) {
 	return file, nil
 }
 
-// openHostForEdit reads a host file, or says it's new if its directory exists.
-func openHostForEdit(path string) (*EditFile, error) {
-	data, err := os.ReadFile(path)
+// openHostForEdit reads a host file, or says it's new if its directory
+// exists. The read is one of the file's openers, as COPY's input is
+// (readHostFile), but never finds one of govax's own files by a bare name:
+// what EDIT writes back is a host file.
+func (s *Session) openHostForEdit(path string) (*EditFile, error) {
+	ctx := s.hostContext()
+	ctx.Fallback = nil
+
+	data, err := readHostWith(ctx, path, ShareReaders)
 
 	switch {
 	case err == nil:
@@ -387,7 +393,7 @@ func (e *EditFile) Records(text []byte) ([][]byte, error) {
 // with privilege (newFileProfile); on the host, the file replaced. A line that can't be a record (Records) means no new version.
 func (s *Session) SaveEdit(e *EditFile, text []byte) (FileLocation, int, error) {
 	if e.host {
-		if err := replaceHostFile(e.Spec, text); err != nil {
+		if err := s.writeHostFile(e.Spec, text); err != nil {
 			return FileLocation{}, 0, err
 		}
 
@@ -470,32 +476,3 @@ func (e *EditFile) newAttributes(records [][]byte) ondisk.RecAttr {
 	return attr
 }
 
-// replaceHostFile writes a host file through a temporary file beside it, so that
-// a failure leaves the old one alone.
-func replaceHostFile(path string, data []byte) error {
-	mode := fs.FileMode(0o644)
-	if info, err := os.Stat(path); err == nil {
-		mode = info.Mode().Perm()
-	}
-
-	tmp, err := createTemp(path, mode)
-	if err != nil {
-		return err
-	}
-
-	_, err = tmp.Write(data)
-
-	if closeErr := tmp.Close(); err == nil {
-		err = closeErr
-	}
-
-	if err == nil {
-		err = os.Rename(tmp.Name(), path)
-	}
-
-	if err != nil {
-		_ = os.Remove(tmp.Name())
-	}
-
-	return err
-}

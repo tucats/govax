@@ -583,7 +583,7 @@ Question 1 and D.11 were settled during the survey.
    a set of held names in the mount table) becomes a claim in the same
    table, so a held library and a program's open see each other. Tests
    in `rms` and `corevms` (a host file a program has open to write
-   refused to TYPE and COPY).
+   refused to TYPE and COPY). (done 2026-12-08)
 8. (D.14) The commands' own data-file `os` calls on `hfs` or RMS; what
    stays on `os`, and why, listed in this doc.
 9. Documents: USERS-GUIDE.md (HFSRTL for programmers, TYPE's host files,
@@ -875,9 +875,72 @@ TYPE.EXE is TYPE for host files too:
   qualifier now), DCLSHR's README.TXT, and Phase 154's host-file items
   marked resolved in place.
 
+### 2026-12-08 — subtask 7
+
+RMS's host branches and EXE$OPEN on `hfs`, every open a claim in one
+table:
+
+- **One table.** The system's `hfs.Openers` moves to RMS's mount table
+  (`MountTable.HostOpeners`), which every process's session shares and
+  which outlives a VMINIT, as the volumes' openers do;
+  `corevms.System.HostOpeners()` is it (or the system's own, with no
+  mount table), and `Environment.HostContext` is a process's `hfs`
+  context (the gate, the table, the fallback), HFSRTL's too. A VMINIT
+  deletes every process first, so no claim outlives its opener.
+- **RMS's whole-file reads** (`readHostFile`: ReadRawFile,
+  ReadRecordFile, COPY's host source, EDIT's read) open through
+  `hfs.Context.Open` with the reader's sharing (`ReaderSharing.hostOps`,
+  RMS's `sharingOps` cast): TYPE's shares everything, every other
+  reader shares reading, as on a volume (Phase 155's readhold.go). A
+  conflict is a `*LockedError`, so each command says RMS$_FLK in its own
+  message, as for a volume file; any other failure is the host's own
+  error, as before (`hostFailure`: `os.IsNotExist` doesn't look inside
+  an `*hfs.Error`), so no message moved. The Go TYPE reads a host file
+  sharing everything, as TYPE.EXE's `HFS$OPEN` does. `hfs.File.ReadAll`
+  is new.
+- **Writes** (`writeHostRecords`, EDIT's write-back: `writeHostFile`)
+  are `hfs`'s ModeWrite, replacing at close, the claim on the new file
+  (D.8): a program reading the old file isn't in the way and keeps what
+  it had. RMS's own `createTemp` and EDIT's `replaceHostFile` go.
+- **DCL's OPEN** of a host file is an `hfs.File`: /READ ModeRead,
+  /WRITE ModeWrite in place (Direct), /APPEND and /READ/WRITE
+  ModeUpdate, with the open's FAC and /SHARE as its access and sharing.
+  So OPEN/WRITE keeps TYPE out of a host file as of a volume file
+  (dcl50's F9), and an OPEN conflicts with a program's open.
+  `hostOpenStatus` goes (`hfs.Status`). A last line with a CR and no
+  LF now keeps the CR, `hfs`'s rule (D.7), where the old reader dropped
+  it.
+- **Attributes and CREATE/DIRECTORY** of a host file: `hfs.Stat` and
+  `hfs.CreateDirectory` a level at a time (so each level still says
+  whether it was made).
+- **LIBRARY's and LBR$OPEN's hold** on a host library is a claim to
+  read, write, and update, sharing nothing (`HoldHostFile`), in place of
+  a name in the mount table: another hold, a reader's `ReadShared`, a
+  program's open, and DCL's OPEN are refused, and the holder reads the
+  file through its hold (`UpdateHold.Read`, outside the table), as it
+  does a volume library. `ReadShared` is ReadRawFile now, whose host
+  read claims as a volume read does. The holder lets go before it
+  rewrites, as before, so a claim on the file (not the name) is enough.
+- **EXE$OPEN** opens through `hfs` (`exeOpenMode`: read-only ModeRead,
+  O_APPEND ModeAppend, O_TRUNC or a new file ModeWrite in place, any
+  other write ModeUpdate; a missing file without O_CREAT fails), its
+  descriptors `*hfs.File`s; EXE$READ and EXE$WRITE are `Read` and
+  `Write`. The gate is the context's MayUse.
+- **Tests**: `rms`'s `hostclaims_test.go` (a program's write refuses
+  TYPE's and COPY's reads and a whole-file read, and a writer sharing
+  reading lets TYPE in and not COPY; a rewrite around a reader; DCL's
+  OPEN among the openers; the update hold), and `corevms`'s
+  `TestShimExeOpenAndCommands` (EXE$OPEN to write refuses TYPE's and
+  COPY's reads; a program's read doesn't). `TestNoUncheckedHostAccess`
+  loses five functions that now reach the host only through `hfs`.
+- **Documents**: VAX-VMS-INTERNALS.md's host passage, DEVIATIONS.md's
+  host library hold (still open: an LBR$OPEN to read takes no hold, and
+  nothing outside govax sees them), and Phase 155's and Phase 49's
+  passages and PLAN.md's summary marked in place.
+
 ## Where things stand
 
-- Subtask 7, RMS's host branches and EXE$OPEN on `hfs`, with LIBRARY's
-  host hold made a claim in the sharing table (D.14), next.
+- Subtask 8, the commands' own data-file `os` calls on `hfs` or RMS, and
+  the list of what stays on `os`, next.
 - A dotted CLI name for a parameter's own qualifier (subtask 5's log),
   for a later native command with `/parameter=` qualifiers.

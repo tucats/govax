@@ -32,9 +32,11 @@ import (
 //
 // LIBRARY takes the same hold on a library it changes (rms.UpdateHold), so
 // a program's open library and a LIBRARY command wait for each other. A
-// host library has no access to hold: one opened to update is held by
-// name (rms.Session.HoldHostFile), as LIBRARY holds one, and one opened to
-// read isn't held (docs/planning/PHASE-155 - library updates.md).
+// host library has no access to hold: one opened to update is held by a
+// claim among the system's host file openers (rms.Session.HoldHostFile),
+// as LIBRARY holds one, which a program's HFS$OPEN or EXE$OPEN of it sees
+// too, and one opened to read isn't held (docs/planning/PHASE-155 -
+// library updates.md; PHASE-156 - host file system library.md, subtask 7).
 
 // openRetry is how long LBR$OPEN waits for another process's hold to go.
 const openRetry = 120 * vmsdef.TicksPerSecond

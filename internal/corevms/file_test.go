@@ -1,8 +1,11 @@
 package corevms
 
 import (
+	"errors"
 	"os"
 	"testing"
+
+	"github.com/tucats/govax/internal/rms"
 )
 
 const testGreeting = "hello"
@@ -174,7 +177,65 @@ func TestShimExeOpenSharing(t *testing.T) {
 	// The writer's image rundown (which closes its files) releases it.
 	other.ImageRundown()
 
-	if fid := open(env, 0); fid == failed || env.HostOpeners.Count() != 1 {
-		t.Errorf("after the writer's rundown: %#x, %d files; want the reader open", fid, env.HostOpeners.Count())
+	if fid := open(env, 0); fid == failed || env.HostOpeners().Count() != 1 {
+		t.Errorf("after the writer's rundown: %#x, %d files; want the reader open", fid, env.HostOpeners().Count())
+	}
+}
+
+// TestShimExeOpenAndCommands: a program's EXE$OPEN of a host file and the
+// commands' reads of it are openers in one table, the mount table's
+// (docs/planning/PHASE-156 - host file system library.md, subtask 7): while
+// the program has the file open to write, sharing nothing, TYPE's read
+// (sharing everything) and COPY's (sharing reading) are RMS$_FLK; once it
+// closes, both read. A program's read lets both in.
+func TestShimExeOpenAndCommands(t *testing.T) {
+	env, _ := fixture()
+	env.System.Mounts = rms.NewMountTable()
+	session := rms.NewSession(env.System.Mounts)
+
+	fn := t.TempDir() + "/program.txt"
+	if err := os.WriteFile(fn, []byte(testGreeting+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	const nameAddr = uint32(0x1000)
+
+	putString(t, env, nameAddr, fn)
+
+	loc := rms.FileLocation{Host: true, Name: fn}
+
+	reads := func() (typeErr, copyErr error) {
+		_, _, typeErr = session.ReadRecordFileWith(loc, rms.TextRecords, rms.ShareAll)
+		_, _, copyErr = session.ReadRecordFile(loc, rms.TextRecords)
+
+		return typeErr, copyErr
+	}
+
+	locked := func(err error) bool {
+		var l *rms.LockedError
+
+		return errors.As(err, &l) && l.Name == fn
+	}
+
+	w, err := shimExeOpen(env, []uint32{nameAddr, posixOWronly | posixOAppend})
+	if err != nil || w == 0xFFFFFFFF {
+		t.Fatalf("EXE$OPEN to write: %#x, %v", w, err)
+	}
+
+	if typeErr, copyErr := reads(); !locked(typeErr) || !locked(copyErr) {
+		t.Errorf("reads of a file a program writes: TYPE %v, COPY %v; want RMS$_FLK", typeErr, copyErr)
+	}
+
+	_, _ = shimExeClose(env, []uint32{w})
+
+	if typeErr, copyErr := reads(); typeErr != nil || copyErr != nil {
+		t.Errorf("reads once the program closed: TYPE %v, COPY %v", typeErr, copyErr)
+	}
+
+	r, _ := shimExeOpen(env, []uint32{nameAddr, 0})
+	defer func() { _, _ = shimExeClose(env, []uint32{r}) }()
+
+	if typeErr, copyErr := reads(); typeErr != nil || copyErr != nil {
+		t.Errorf("reads of a file a program reads: TYPE %v, COPY %v", typeErr, copyErr)
 	}
 }

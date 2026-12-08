@@ -69,21 +69,11 @@ func (s *imageState) handle() uint32 {
 	}
 }
 
-// hostContext is the hfs context of env's process: the system's table of
-// host file openers, the process's privilege gate, and RMS's reader for
-// govax's own files by a bare name.
+// hostContext is the hfs context of env's process (corevms's
+// HostContext): the system's table of host file openers, the process's
+// privilege gate, and RMS's reader for govax's own files by a bare name.
 func hostContext(env *corevms.Environment) *hfs.Context {
-	c := &hfs.Context{MayUse: func() bool { return env.HostAllowed() == 0 }}
-
-	if env.System != nil {
-		c.Openers = &env.System.HostOpeners
-	}
-
-	if env.Session != nil {
-		c.Fallback = env.Session.HostFallback
-	}
-
-	return c
+	return env.HostContext()
 }
 
 // failed records err's host text as the image's last error (and f's, for

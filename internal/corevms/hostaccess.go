@@ -1,5 +1,7 @@
 package corevms
 
+import "github.com/tucats/govax/internal/hfs"
+
 // Host file access (docs/planning/PHASE-97 - host file access.md).
 //
 // govax can reach the files of the computer it runs on, the host: a name
@@ -63,4 +65,35 @@ func (env *Environment) ConfigAllowed() uint32 {
 	}
 
 	return env.CommandPrivilege("F$CONFIG")
+}
+
+// HostOpeners is the system's table of host file openers, which arbitrates
+// programs' opens of host files (EXE$OPEN, HFSRTL's HFS$OPEN) and the
+// commands' (RMS's host reads and writes, DCL's OPEN, LIBRARY's hold) by
+// RMS's sharing rule, as Mounts does a volume's (internal/hfs's
+// sharing.go): the mount table's, which every process's session shares,
+// or the system's own when it has none.
+func (s *System) HostOpeners() *hfs.Openers {
+	if s.Mounts != nil {
+		return s.Mounts.HostOpeners()
+	}
+
+	return &s.hostOpeners
+}
+
+// HostContext is the host file layer's context for env's process: the
+// system's table of host file openers, the process's privilege gate
+// (HostAllowed), and RMS's reader for govax's own files by a bare name.
+func (env *Environment) HostContext() *hfs.Context {
+	c := &hfs.Context{MayUse: func() bool { return env.HostAllowed() == 0 }}
+
+	if env.System != nil {
+		c.Openers = env.System.HostOpeners()
+	}
+
+	if env.Session != nil {
+		c.Fallback = env.Session.HostFallback
+	}
+
+	return c
 }

@@ -593,8 +593,8 @@ func (l *library) holdLibrary(loc rms.FileLocation) ([]byte, rms.FileLocation, e
 }
 
 // readHeld reads the library named name, which the command holds, through
-// its hold; a host library, which its hold doesn't keep readers from, as
-// anyone reads it (loc).
+// its hold (a volume library's access, or a host library's claim, keeps
+// every other reader out); with no hold on it, as anyone reads it (loc).
 func (l *library) readHeld(name string, loc rms.FileLocation) ([]byte, rms.FileLocation, error) {
 	for _, h := range l.holds {
 		if !h.Holds(name) {

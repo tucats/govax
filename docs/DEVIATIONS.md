@@ -3286,7 +3286,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     terminal for deletion, as STOP does; VMS's subprocess DCL ends it by its own Ctrl/Y
     handling, whose final status wasn't probed. Unconfirmed.
   - **A host library** is held by name, among govax's processes only: an LBR$OPEN to read
-    one takes no hold, and nothing outside govax sees the holds.
+    one takes no hold, and nothing outside govax sees the holds. *(Changed in Phase 156,
+    subtask 7: the hold is a claim among the host file openers, by the file's identity,
+    which a program's HFS$OPEN or EXE$OPEN and the commands' reads see; an LBR$OPEN to
+    read still takes none, and nothing outside govax sees them. Open.)*
   - **A new file is still written in steps that yield**, for every command that creates
     one (LIBRARY/CREATE and /DATA's new version among them): a reader of the highest
     version may find it half written. On VMS its creator has it open, and a reader gets

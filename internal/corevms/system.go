@@ -52,10 +52,9 @@ type System struct {
 	// after a later VMInit/Zero rebuilds this System from scratch).
 	Mounts *rms.MountTable
 
-	// HostOpeners arbitrates programs' opens of host files (EXE$OPEN,
-	// HFSRTL's HFS$OPEN) by RMS's sharing rule, as Mounts does a volume's
-	// (internal/hfs's sharing.go).
-	HostOpeners hfs.Openers
+	// hostOpeners is the table of host file openers for a system with no
+	// mount table (HostOpeners).
+	hostOpeners hfs.Openers
 
 	// EventFlagClusters is the system-wide table of common event flag
 	// clusters $ASCEFC creates and associates (eventflags.go). A process's

@@ -2268,7 +2268,8 @@ probe revised), and the log.
 - **One hold** (`rms.Session.HoldForUpdate`): an updater reads a library
   and holds it in one step, with the access LBR$OPEN to update takes
   (Phase 90's, held to VMS 7.1), so LIBRARY, a program's LBR$ routines,
-  and an RMS open wait for each other. A host library is held by name.
+  and an RMS open wait for each other. A host library is held by name
+  (*a claim among the host file openers since Phase 156*).
   The holder lets go just before it writes.
 - **A rewrite doesn't yield** (`RewriteRecordFile`), so a reader never
   finds a library missing or half written.

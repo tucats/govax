@@ -3,10 +3,10 @@ package rms
 import (
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/filespec"
 	"github.com/tucats/ods2/ondisk"
@@ -133,7 +133,7 @@ func (s *Session) CreateDirectory(specText string, opts CreateDirectoryOptions) 
 			return nil, fmt.Errorf("create directory: %s: %w: no mounted volume", text, ErrNotDirectorySpec)
 		}
 
-		return createHostDirectory(text)
+		return s.createHostDirectory(text)
 	}
 
 	specs, err := expandSpec(s.Logicals, text, s.Default)
@@ -317,8 +317,8 @@ func (o CreateDirectoryOptions) forParent(who creator, vol *volume.Volume, paren
 // host path ("work/out"), or a VMS directory ("[.WORK.OUT]", "[WORK.OUT]",
 // "[-.OUT]") taken relative to the host's current directory, which serves
 // as the host's default directory. Each missing level is made, as on a
-// volume.
-func createHostDirectory(text string) ([]CreatedDirectory, error) {
+// volume, by the host file layer (internal/hfs).
+func (s *Session) createHostDirectory(text string) ([]CreatedDirectory, error) {
 	path := text
 
 	if classifyName(text) != nameHost {
@@ -355,23 +355,19 @@ func createHostDirectory(text string) ([]CreatedDirectory, error) {
 
 	var created []CreatedDirectory
 
+	ctx := s.hostContext()
+
 	for _, p := range levels {
-		info, err := os.Stat(p)
+		made, err := ctx.CreateDirectory(p)
 
 		switch {
-		case err == nil && info.IsDir():
-			created = append(created, CreatedDirectory{Name: p})
-		case err == nil:
+		case hfs.Status(err) == hfs.StatusFEX:
 			return created, fmt.Errorf("create directory: %s: is a file, not a directory", p)
-		case errors.Is(err, os.ErrNotExist):
-			if err := os.Mkdir(p, 0o755); err != nil {
-				return created, fmt.Errorf("create directory: %w", err)
-			}
-
-			created = append(created, CreatedDirectory{Name: p, Created: true})
-		default:
+		case err != nil:
 			return created, fmt.Errorf("create directory: %w", err)
 		}
+
+		created = append(created, CreatedDirectory{Name: p, Created: made})
 	}
 
 	return created, nil
@@ -394,7 +390,7 @@ func hostPathOf(text string) (string, error) {
 
 	parts := strings.Split(strings.TrimPrefix(inner, "."), ".")
 
-	 out :=make([]string, 0)
+	out := make([]string, 0)
 
 	if up := parts[0]; strings.Trim(up, "-") == "" {
 		for range up {

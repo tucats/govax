@@ -141,11 +141,10 @@ func funcName(fd *ast.FuncDecl) string {
 // rms.Session.Locate or LocateOutput gave, which asked the gate.
 var hostAccessReasons = map[string]string{
 	// Asking the gate itself.
-	"corevms/file.go:shimExeOpen":                 "EXE$OPEN asks HostAllowed first",
 	"machine/rom.go:Machine.SaveROM":              "asks mayCreateHostFile first",
 	"machine/rom.go:Machine.SaveNVRAM":            "asks mayCreateHostFile first",
 	"dclshell/spawnhost.go:Interpreter.spawnHost": "asks HostCommandAllowed first",
-	"hfs/file.go:Context.Open":                    "asks the context's MayUse (HostAllowed, for HFS$OPEN) first",
+	"hfs/file.go:Context.Open":                    "asks the context's MayUse first (HostAllowed, for HFS$OPEN and EXE$OPEN); RMS opens only names Locate placed, having asked the gate",
 	"hfs/file.go:CreateTemp":                      "beside a file Context.Open asked the gate for",
 
 	// Placed by Locate or LocateOutput (subtask 3's audit).
@@ -155,10 +154,6 @@ var hostAccessReasons = map[string]string{
 	"machine/imagesource.go:openHostImage":                  "RUN's image, placed by Locate; a shareable image from the locator's configured directories",
 	"rms/compare.go:compareWithHost":                        "BACKUP/COMPARE's target, placed",
 	"rms/copy.go:copyOneFileToHost":                         "COPY's destination, placed by LocateOutput",
-	"rms/dclfile.go:openHostDCLFile":                        "OPEN and the debugger's log, placed",
-	"rms/edit.go:openHostForEdit":                           "EDIT of a host file, placed by Locate",
-	"rms/hostfile.go:Session.readHostFile":                  "a placed host file, or HostFallback's configured places",
-	"rms/recordfile.go:createTemp":                          "beside a placed host file being rewritten",
 	"rms/restore.go:restoreToHost":                          "BACKUP's restore target, placed by LocateOutput",
 	"rms/save.go:Session.CreateSaveSet":                     "BACKUP's save set, placed by LocateOutput",
 	"rms/saveset.go:openHostSaveSet":                        "BACKUP's save set input, placed by Locate",

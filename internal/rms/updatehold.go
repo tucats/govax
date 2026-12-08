@@ -3,8 +3,9 @@ package rms
 import (
 	"bytes"
 	"errors"
-	"path/filepath"
 	"strings"
+
+	"github.com/tucats/govax/internal/hfs"
 )
 
 // Holding a file for update (docs/planning/PHASE-155 - library updates.md).
@@ -20,12 +21,15 @@ import (
 // A volume file is held as the LBR$ routines hold a library they update
 // (HoldFile): an access that lets nobody else read or write it, so that
 // another updater's hold, an LBR$OPEN of it, and an RMS open of it conflict
-// with it. A host file has no such access, so its hold is by name, in the
-// mount table, which every process's session shares: its absolute path, in
-// capitals (a host whose names ignore case has one file for two spellings
-// of it). Only govax's updaters take a host file's hold.
+// with it. A host file is held the same way among the system's host file
+// openers (internal/hfs's sharing.go, the mount table's): a claim to read
+// and write it, sharing nothing, so that another updater's hold, a
+// command's read of it, a program's HFS$OPEN or EXE$OPEN of it, and DCL's
+// OPEN of it conflict with it (docs/planning/PHASE-156 - host file system
+// library.md, subtask 7; it was a hold by name until then).
 //
-// A volume file's access is on the file's ID, which RewriteRecordFile
+// A volume file's access is on the file's ID, and a host file's claim on
+// the file the host has under the name, both of which RewriteRecordFile
 // changes, so the holder lets its hold go just before it writes the file
 // (Release, then the rewrite), as LBR$CLOSE does. Neither gives the machine
 // up, so no other process runs in between. RewriteRecordFile writes
@@ -41,10 +45,9 @@ import (
 // UpdateHold is a process's hold on a file for update (HoldForUpdate,
 // HoldHostFile); Release lets it go.
 type UpdateHold struct {
-	name string   // the file held, as found
-	acp  *ACPFile // a volume file's access
-	t    *MountTable
-	key  string // a host file's name in t.updates
+	name  string     // the file held, as found
+	acp   *ACPFile   // a volume file's access
+	claim *hfs.Claim // a host file's claim
 }
 
 // HoldForUpdate reads the file at loc, as ReadRawFile does, and holds it
@@ -80,23 +83,29 @@ func (s *Session) HoldForUpdate(loc FileLocation) (*UpdateHold, []byte, FileLoca
 	return &UpdateHold{name: found.Name, acp: f}, data, found, nil
 }
 
-// HoldHostFile holds the host file at loc for update, by name: a file
-// another process holds is a *LockedError.
+// HoldHostFile holds the host file at loc for update: a claim among its
+// openers to read and write it, sharing nothing. A file another opener has
+// is a *LockedError.
 func (s *Session) HoldHostFile(loc FileLocation) (*UpdateHold, error) {
-	key := hostUpdateKey(loc.Name)
-
-	t := s.Mounts
-	if t.updates[key] {
-		return nil, &LockedError{Name: loc.Name}
+	claim, err := s.Mounts.HostOpeners().Claim(loc.Name, hostUpdateOps, 0)
+	if err != nil {
+		return nil, hostFailure(loc.Name, err)
 	}
 
-	if t.updates == nil {
-		t.updates = map[string]bool{}
-	}
+	return &UpdateHold{name: loc.Name, claim: claim}, nil
+}
 
-	t.updates[key] = true
+// hostUpdateOps is what a hold for update on a host file asks to do: read,
+// write, and update, as LBR$OPEN to update does.
+const hostUpdateOps = hfs.OpGet | hfs.OpPut | hfs.OpUpd
 
-	return &UpdateHold{name: loc.Name, t: t, key: key}, nil
+// hostFree reports whether a claim on the host file at loc asking access,
+// sharing share, could be made now: it is made and let go at once.
+func (s *Session) hostFree(loc FileLocation, access, share hfs.Ops) bool {
+	claim, err := s.Mounts.HostOpeners().Claim(loc.Name, access, share)
+	claim.Release()
+
+	return err == nil
 }
 
 // HoldFree reports whether a hold for update on the file found at loc
@@ -106,7 +115,7 @@ func (s *Session) HoldHostFile(loc FileLocation) (*UpdateHold, error) {
 // free, so that the holder's next try reports why.
 func (s *Session) HoldFree(loc FileLocation) bool {
 	if loc.Host {
-		return !s.Mounts.updates[hostUpdateKey(loc.Name)]
+		return s.hostFree(loc, hostUpdateOps, 0)
 	}
 
 	f, err := s.HoldFile(loc, true)
@@ -121,11 +130,21 @@ func (s *Session) HoldFree(loc FileLocation) bool {
 
 // Read reads the file the hold holds, through it, for its holder: a
 // reader's open of it would be refused by the hold itself, which lets no
-// one else read it (decision 10: the same process is another opener).
-// ok is false for a host file's hold, which keeps no reader out, so its
-// holder reads the file as anyone does.
+// one else read it (decision 10: the same process is another opener). ok
+// is false for a nil hold.
 func (h *UpdateHold) Read() (data []byte, ok bool, err error) {
-	if h == nil || h.acp == nil {
+	switch {
+	case h == nil:
+		return nil, false, nil
+
+	case h.claim != nil:
+		// The host file, read outside the openers: the holder's claim is
+		// the one that would refuse it.
+		data, err := readHostWith(&hfs.Context{}, h.name, ShareReaders)
+
+		return data, true, err
+
+	case h.acp == nil:
 		return nil, false, nil
 	}
 
@@ -149,26 +168,14 @@ func (h *UpdateHold) Release() {
 		h.acp = nil
 	}
 
-	if h.t != nil {
-		delete(h.t.updates, h.key)
-		h.t = nil
-	}
+	h.claim.Release()
+	h.claim = nil
 }
 
 // Holds reports whether the hold, not yet released, is on the file named
 // name, as a *LockedError or a reader names it.
 func (h *UpdateHold) Holds(name string) bool {
-	return h != nil && (h.acp != nil || h.t != nil) && strings.EqualFold(h.name, name)
-}
-
-// hostUpdateKey is the name a hold on the host file at path is known by:
-// its absolute path, in capitals.
-func hostUpdateKey(path string) string {
-	if abs, err := filepath.Abs(path); err == nil {
-		path = abs
-	}
-
-	return strings.ToUpper(filepath.Clean(path))
+	return h != nil && (h.acp != nil || h.claim != nil) && strings.EqualFold(h.name, name)
 }
 
 // ReadShared reads the file at loc, as ReadRawFile does, unless another
@@ -176,19 +183,9 @@ func hostUpdateKey(path string) string {
 // *LockedError, naming the file found, and nothing is returned. It is a
 // reader's open of a library as LBR$OPEN to read makes one, which shares
 // the file with other readers and no writer: ReadRawFile's own
-// (readhold.go). A host file is refused while a process holds it
-// (HoldHostFile).
+// (readhold.go), on a volume or the host (readHostFile).
 func (s *Session) ReadShared(loc FileLocation) ([]byte, FileLocation, error) {
-	data, found, err := s.ReadRawFile(loc)
-	if err != nil {
-		return nil, found, err
-	}
-
-	if found.Host && !s.ReadFree(found) {
-		return nil, found, &LockedError{Name: found.Name}
-	}
-
-	return data, found, nil
+	return s.ReadRawFile(loc)
 }
 
 // ReadFree reports whether the file found at loc may be read now as
@@ -197,7 +194,7 @@ func (s *Session) ReadShared(loc FileLocation) ([]byte, FileLocation, error) {
 // another reason is free, so that the reader's next try reports why.
 func (s *Session) ReadFree(loc FileLocation) bool {
 	if loc.Host {
-		return !s.Mounts.updates[hostUpdateKey(loc.Name)]
+		return s.hostFree(loc, hfs.OpGet, ShareReaders.hostOps())
 	}
 
 	f, err := s.HoldFile(loc, false)

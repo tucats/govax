@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/tucats/govax/internal/hfs"
 )
 
 // This file is how RMS reads a host file that a command names as its
@@ -22,45 +24,114 @@ import (
 // copy of it on the host. A name with a directory in it means exactly
 // that file, and is never looked for anywhere else.
 
-// readHostFile reads the host file path, or, when it doesn't exist and
-// path is a bare name, the file of that name HostFallback finds. A
-// directory is an error. If the fallback finds nothing either, the error
-// is the one reading path itself gave.
-func (s *Session) readHostFile(path string) ([]byte, error) {
-	info, err := os.Stat(path)
+// hostContext is the host file layer's context for the session's host
+// files (internal/hfs): the system's table of host openers, the mount
+// table's, so that a command's read or write of a host file and a
+// program's open of it see each other (docs/planning/PHASE-156 - host file
+// system library.md, D.14), and HostFallback for a bare name. The
+// privilege gate isn't asked again: Locate asked it (HostAccess) when it
+// placed the name on the host, and says so in its own words.
+func (s *Session) hostContext() *hfs.Context {
+	c := &hfs.Context{Fallback: s.readHostFallback}
 
-	switch {
-	case err == nil && info.IsDir():
-		return nil, fmt.Errorf("%s: is a directory, not a file", path)
-
-	case err == nil:
-		return os.ReadFile(path)
-
-	case errors.Is(err, fs.ErrNotExist):
-		if data, ok := s.readHostFallback(path); ok {
-			return data, nil
-		}
+	if s.Mounts != nil {
+		c.Openers = s.Mounts.HostOpeners()
 	}
 
-	return nil, err
+	return c
+}
+
+// readHostFile reads the host file path whole, or, when it doesn't exist
+// and path is a bare name, the file of that name HostFallback finds. A
+// directory is an error. The read is one of the file's openers while it
+// reads, asking to read and letting others do what share says: an opener
+// that keeps it out (a program writing the file and sharing nothing) is a
+// *LockedError, as for a volume file (readhold.go). If the fallback
+// finds nothing either, the error is the one opening path gave.
+func (s *Session) readHostFile(path string, share ReaderSharing) ([]byte, error) {
+	return readHostWith(s.hostContext(), path, share)
+}
+
+// readHostWith is readHostFile in the host context ctx.
+func readHostWith(ctx *hfs.Context, path string, share ReaderSharing) ([]byte, error) {
+	if info, err := os.Stat(path); err == nil && info.IsDir() {
+		return nil, fmt.Errorf("%s: is a directory, not a file", path)
+	}
+
+	f, err := ctx.Open(path, hfs.ModeRead, hfs.Options{Share: share.hostOps(), ShareGiven: true})
+	if err != nil {
+		return nil, hostFailure(path, err)
+	}
+
+	defer func() { _ = f.Close() }()
+
+	data, err := f.ReadAll()
+	if err != nil {
+		return nil, hostFailure(path, err)
+	}
+
+	return data, nil
+}
+
+// writeHostFile writes data as the whole of the host file path. The new
+// file replaces the old one when it's closed (hfs's ModeWrite), so a
+// reader never sees it half written and a failure leaves the old one; it
+// keeps the old one's permissions. Its claim among the openers is on the
+// new file, so the old one's readers aren't in its way (D.8).
+func (s *Session) writeHostFile(path string, data []byte) error {
+	ctx := s.hostContext()
+
+	f, err := ctx.Open(path, hfs.ModeWrite, hfs.Options{})
+	if err != nil {
+		return hostFailure(path, err)
+	}
+
+	if err := f.Write(data); err != nil {
+		_ = f.Discard(ctx)
+
+		return hostFailure(path, err)
+	}
+
+	return hostFailure(path, f.Close())
+}
+
+// hostFailure is the error for the host layer's failure err on the host
+// file path: a file another opener keeps this one out of is a
+// *LockedError, as a volume file's is; a failure of the host's is the
+// host's own error, as RMS's callers have always had it (os.IsNotExist
+// doesn't look inside an *hfs.Error); any other is err.
+func hostFailure(path string, err error) error {
+	var e *hfs.Error
+
+	switch {
+	case hfs.Status(err) == hfs.StatusFLK:
+		return &LockedError{Name: path}
+	case errors.As(err, &e) && e.Err != nil:
+		return e.Err
+	}
+
+	return err
 }
 
 // readHostFallback looks for the bare name through HostFallback. Since a
 // VMS file name has no case, and govax's embedded files are all in lower
 // case, a name typed in upper case ("STARLET.MLB") is tried in lower case
 // too.
-func (s *Session) readHostFallback(name string) ([]byte, bool) {
+func (s *Session) readHostFallback(name string) ([]byte, error) {
 	if s.HostFallback == nil || name != filepath.Base(name) {
-		return nil, false
+		return nil, fs.ErrNotExist
 	}
 
+	var err error
+
 	for _, n := range []string{name, strings.ToLower(name)} {
-		if data, err := s.HostFallback(n); err == nil {
-			return data, true
+		var data []byte
+		if data, err = s.HostFallback(n); err == nil {
+			return data, nil
 		}
 	}
 
-	return nil, false
+	return nil, err
 }
 
 // FoldHostPath finds the host file or directory path names, ignoring

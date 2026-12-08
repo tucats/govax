@@ -3,10 +3,10 @@ package corevms
 import (
 	"errors"
 	"fmt"
-	"github.com/tucats/govax/internal/hfs"
 	"io"
-	"os"
 	"strings"
+
+	"github.com/tucats/govax/internal/hfs"
 
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/paging"
@@ -200,12 +200,8 @@ type Environment struct {
 	// conventional 0/1/2 stdin/stdout/stderr numbers, matching a real
 	// process's own next-available-fd convention) rather than real host
 	// file descriptors, since Go doesn't expose files as bare ints.
-	openFiles map[uint32]*os.File
+	openFiles map[uint32]*hfs.File
 	nextFID   uint32
-
-	// hostClaims are the open files' places among their files' openers
-	// (System.HostOpeners), by descriptor.
-	hostClaims map[uint32]*hfs.Claim
 
 	// CommandLine is the text of the command that ran the current image,
 	// after its verb: what LIB$GET_FOREIGN returns. A foreign command
@@ -379,8 +375,7 @@ func newEnvironment(sys *System, logicals *lnm.Database, terminal *Terminal) *En
 		terminal:    terminal,
 		output:      processOutput{name: "SYS$OUTPUT"},
 		errorOutput: processOutput{name: "SYS$ERROR"},
-		openFiles:   map[uint32]*os.File{},
-		hostClaims:  map[uint32]*hfs.Claim{},
+		openFiles:   map[uint32]*hfs.File{},
 		nextFID:     3,
 	}
 

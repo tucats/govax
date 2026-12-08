@@ -420,7 +420,8 @@ stream's record locks.
   file the open creates is attached once it's open. EXE$CLOSE and image
   rundown (`CloseFiles`) release it. Not arbitrated: the console's own
   commands' host files (they run while no program does) and other host
-  programs. Test: `TestShimExeOpenSharing`.
+  programs. *(The commands' host files: resolved in Phase 156, subtask
+  7.)* Test: `TestShimExeOpenSharing`.
 - 2026-10-09: Subtask 11, part 3: `$SEARCH` and new subdirectories
   (`rms/search.go`). A wildcard directory search's list of directories
   was walked once, when the search (or its search list element) began.
