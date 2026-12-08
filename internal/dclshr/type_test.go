@@ -158,3 +158,40 @@ func TestTypePage(t *testing.T) {
 		}
 	}
 }
+
+// TestTypeOpenFile: TYPE of a logical name DCL's OPEN defined types the
+// file from where READ has got to, through DCL's own stream, as the Go
+// handler does: a VFC file OPEN/WRITE made, its records without their
+// fixed control; and an indexed file is OPENIN with RMS$_ORG, named as
+// the logical name ("F:.;"), as VMS 7.1 named it.
+func TestTypeOpenFile(t *testing.T) {
+	t.Parallel()
+
+	image, handler := typeSystems(t, func(t *testing.T, s *consoletest.System) {
+		s.Quietly("OPEN/WRITE F V.DAT", `WRITE F "first"`, `WRITE F "second"`, `WRITE F "third"`, "CLOSE F")
+		s.WriteText("[TEST]KEYS.FDL", "FILE", "  ORGANIZATION INDEXED", "RECORD", "  FORMAT VARIABLE",
+			"KEY 0", "  SEG0_LENGTH 3", "  SEG0_POSITION 0", "  TYPE STRING")
+		s.WriteText("[TEST]KEYS.TXT", "AAA one", "BBB two")
+		s.Quietly("CONVERT/FDL=KEYS.FDL KEYS.TXT KEYS.IDX")
+	})
+
+	spelled := map[string]string{
+		"TYPE IN": "second\nthird\n",
+		"TYPE K":  "%TYPE-W-OPENIN, error opening K:.; as input\n-RMS-F-ORG, invalid file organization value\n",
+	}
+
+	for _, s := range []*consoletest.System{image, handler} {
+		s.Quietly("OPEN IN V.DAT", "READ IN R", "OPEN K KEYS.IDX")
+	}
+
+	for _, command := range []string{"TYPE IN", "TYPE K"} {
+		got, want := image.Run(command), handler.Run(command)
+		if got != want {
+			t.Errorf("%s:\nTYPE.EXE:\n%q\nGo's TYPE:\n%q", command, got, want)
+		}
+
+		if s, ok := spelled[command]; ok && got != s {
+			t.Errorf("%s:\n got %q\nwant %q", command, got, s)
+		}
+	}
+}

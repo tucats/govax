@@ -19,6 +19,7 @@ import (
 	"github.com/tucats/govax/internal/sched"
 	"github.com/tucats/govax/internal/testproc"
 	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // Phase 44's subtask 3: the scheduler switching processes by itself. Like
@@ -98,6 +99,18 @@ func scheduledConsole(t testing.TB, quantum string, code []byte) (*console.Conso
 	if !c.RTL.ProcessSettings.Scheduler {
 		t.Fatal("the scheduler isn't on")
 	}
+
+	// With GOVAX_TYPE_IMAGE set, TYPE is TYPE.EXE (typeimage_test.go).
+	console.InstallTypeImage(t, func(line string) string {
+		out.Reset()
+
+		if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
+			return "%" + err.Error()
+		}
+
+		return out.String()
+	})
+	out.Reset()
 
 	if err := c.RTL.EnsurePages(codeAddr, programExtent(code)); err != nil {
 		t.Fatal(err)

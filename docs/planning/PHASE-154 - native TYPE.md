@@ -513,7 +513,7 @@ DEVIATIONS.md when it is a fidelity bug. So the DUMMYARG question
 8. **Fidelity.** Run TYPE's oracle cases (dcl50, sel139, bat98, prot93)
    and the TYPE lines of the other probes' scripts against TYPE.EXE,
    with a volume default directory, as well as against the Go handler.
-   Fix each difference, or log it in DEVIATIONS.md.
+   Fix each difference, or log it in DEVIATIONS.md. (done 2026-12-07)
 9. **BUILDDCLSHR.COM run on govax.** Build both images from the
    volume's sources, install them, and type with the result. Check that
    the images it builds match the committed ones.
@@ -530,11 +530,34 @@ DEVIATIONS.md when it is a fidelity bug. So the DUMMYARG question
 
 ## Hands-on checks by the author
 
-To be listed at subtask 8. They will likely cover the following: TYPE and
-TYPE/PAGE at a real terminal, single-user and over SSH; Ctrl/Y and
-Ctrl/O during a long TYPE; deleting `SYS$SYSTEM:TYPE.EXE` and typing a
-file; and running BUILDDCLSHR.COM, changing TYPE.PLI, and installing the
-result.
+What the automated tests can't reach (listed at subtask 8). Each on a
+govax with its system volume, the default directory on a volume:
+
+1. **TYPE/PAGE at a real terminal.** `SET TERMINAL/PAGE=10`, then
+   `TYPE/PAGE` of a file of 30 lines: 9 lines, `Press RETURN to
+   continue`, and RETURN goes on to a new line (the terminal's echo of
+   RETURN ends the prompt's line: the tests' terminal doesn't echo, so
+   they can't see it). Any other reply, or Ctrl/Z, stops the file; with
+   a wildcard, the next file starts on a new screen.
+2. **TYPE/PAGE over SSH** (a session through govax's SSH listener):
+   the same as 1, at an SSH session's terminal.
+3. **Ctrl/Y during a long TYPE** (a big file, no /PAGE): DCL's prompt
+   comes back, and `CONTINUE` goes on typing. Ctrl/O: note what it
+   does; TYPE.EXE has no Ctrl/O handling of its own (Question 10's
+   future work), so it should do what it does for any image's output.
+4. **TYPE/CONFIRM in a batch job**: `SUBMIT` a procedure with `TYPE
+   *.TXT/CONFIRM`. No question is asked and no file typed (DCLSHR takes
+   the job for not interactive, as QUIT), and the log says nothing.
+5. **TYPE.EXE deleted**: `DELETE SYS$SYSTEM:TYPE.EXE;*`, then `TYPE` a
+   file: govax's own TYPE types it, nothing said. Restart govax: the
+   file is back (a supplied file), and TYPE is TYPE.EXE again.
+6. **BUILDDCLSHR.COM and MYTYPE** (subtask 9 runs the procedure in a
+   test; this is the README's path by hand): copy
+   `SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]*.*` to a directory of your
+   own, change TYPE.PLI's heading (say, `'*** '` before the name),
+   `@BUILDDCLSHR`, then `DEFINE MYTYPE_DIR` that directory, `SET
+   COMMAND MYTYPE_DIR:MYTYPE`, and `MYTYPE *.TXT` shows the new
+   heading while `TYPE *.TXT` doesn't.
 
 ## Out of scope
 
@@ -551,8 +574,9 @@ result.
 
 ## Where things stand
 
-Subtasks 1–7 done. Next: subtask 8, fidelity: TYPE's oracle cases and
-the probes' TYPE lines against TYPE.EXE, then the hands-on list.
+Subtasks 1–8 done. Next: subtask 9, BUILDDCLSHR.COM run on govax; then
+subtask 10, the documents. The author's hands-on checks are listed
+above.
 
 Not tested automatically: `/CONFIRM` in a batch job, where DCLSHR takes
 no file and asks nothing (JPI$_MODE isn't interactive); and TYPE/PAGE's
@@ -782,3 +806,47 @@ TYPE.EXE's doesn't). Subtask 8's hands-on list should include both.
   - The full suite passes with TYPE.EXE bound: most console tests type
     host files or run with no system volume, so they stay on the
     handler; subtask 8 runs the oracles against the image.
+
+- 2026-12-07 — Subtask 8: fidelity.
+  - With TYPE.EXE bound, TYPE runs it only where there is a SYS$SYSTEM:
+    a traced run of the console suite had 4 of 738 TYPE commands reach
+    the image; the rest had no system volume, or a host file. So the
+    oracles were run again with TYPE.EXE installed: `console`'s
+    `InstallTypeImage` (typeimage_test.go), on when `GOVAX_TYPE_IMAGE`
+    is set, mounts a volume of its own on DUA7 with `[SYSEXE]TYPE.EXE`
+    (world RE) and defines SYS$SYSTEM to it. It is called by
+    `scheduledConsole`, which most probe oracles use, by prot93's
+    console, and by dcl50's F oracle (which runs STARTUP.COM first, an
+    image needing memory). `GOVAX_TYPE_IMAGE=1 go test ./internal/console`
+    then took 537 TYPE commands through TYPE.EXE.
+  - `TestTypeImageOracles` reruns sel139, bat98, idx88's C (CONVERT)
+    and D (DCL) rounds, dcl50's F, and prot93's utilities with it, each
+    in a child process, in the ordinary suite. The same oracles without
+    it hold the Go handler.
+  - Differences found and fixed:
+    - A file TYPE.EXE couldn't open had its heading first; VMS's has
+      none (sel139's U06). The heading now follows the open.
+    - `-SYSTEM-F-NOPRIV` under `-RMS-E-PRV`: govax's RMS gives a
+      protection refusal SS$_NOPRIV in the STV (`failureSTV`), which
+      DCL$FILE_MESSAGE passed to `$PUTMSG`. VMS's commands show
+      `-RMS-E-PRV` alone (sel139, prot93: every OPENIN and SEARCHFAIL
+      with PRV in the logs). DCL$FILE_MESSAGE leaves out an STV of
+      SS$_NOPRIV under RMS$_PRV, as adding nothing (govax's rule; why
+      VMS's TYPE doesn't show it is unconfirmed).
+    - TYPE of a file DCL's OPEN holds (dcl50's F2): RMS's `$GET` gave an
+      indirect accessor a VFC record's fixed control as data. RMS bug,
+      fixed (DEVIATIONS-RESOLVED.md).
+    - TYPE of an indexed file DCL's OPEN holds (idx88's D11): VMS's is
+      OPENIN with RMS$_ORG, named `F:.;`. RMS's indirect `$OPEN` of an
+      indexed (or relative, unconfirmed) file's entry is now RMS$_ORG;
+      DCL$NEXT_FILE names a process-permanent file by `$PARSE`'s
+      expanded string (`F:.;`). RMS bug, fixed (DEVIATIONS-RESOLVED.md).
+  - Not run with the image: the oracles whose TYPE lines type host
+    files or run with no system volume (most of dcl50's, the FORTRAN
+    and PL/I corpora's), which stay on the handler by D.1 and
+    Question 2. Nothing for DEVIATIONS.md: every difference found was
+    fixed.
+  - Tests: `dclshr`'s `TestTypeOpenFile` (TYPE IN of a VFC file after a
+    READ; TYPE K of an indexed one); `TestRecall_subprocess` skips
+    under `GOVAX_TYPE_IMAGE` (the installation's commands are in its
+    recall buffer).

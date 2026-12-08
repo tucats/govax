@@ -417,6 +417,8 @@ func prot93Console(t *testing.T, disk string, paging bool) (*Console, func(strin
 		}
 	}
 
+	InstallTypeImage(t, run)
+
 	return c, run
 }
 

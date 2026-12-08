@@ -230,15 +230,6 @@ DECLARE 1 FILE_FAB LIKE FAB_BLOCK,
 OUTPUT.USED = 0;
 OUTPUT.STOPPED = '0'B;
 
-/* The heading, when the file came from a wildcard or a list. FLAGS's
- * bits are tested by dividing it: the quotient's low bit is the flag's. */
-IF MOD(FLAGS, 2 * DCL$M_WILDCARD) >= DCL$M_WILDCARD |
-   MOD(FLAGS, 2 * DCL$M_LIST) >= DCL$M_LIST THEN DO;
-    CALL SHOW_LINE(OUT, ' ');
-    CALL SHOW_LINE(OUT, FILESPEC);
-    CALL SHOW_LINE(OUT, ' ');
-END;
-
 /* Open the file to read it (FAB$M_GET), letting others read and write it
  * meanwhile (FAB$M_SHRGET + SHRPUT + SHRUPD + SHRDEL), so that TYPE can
  * show a file another program is writing, as long as that program lets
@@ -252,9 +243,20 @@ POSINT(FILE_FAB.FNS) = LENGTH(FILESPEC);
 FILE_FAB.FAC = FAB$M_GET;
 FILE_FAB.SHR = FAB$M_SHRGET + FAB$M_SHRPUT + FAB$M_SHRUPD + FAB$M_SHRDEL;
 
+/* A file that won't open is OPENIN, with RMS's status under it. It has
+ * no heading, as on VMS: the heading is shown once the file is open. */
 STATUS = SYS$OPEN(FILE_FAB, , );
 IF MOD(STATUS, 2) = 0 THEN
     RETURN(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENIN, FILESPEC, FILE_FAB.STS, FILE_FAB.STV));
+
+/* The heading, when the file came from a wildcard or a list. FLAGS's
+ * bits are tested by dividing it: the quotient's low bit is the flag's. */
+IF MOD(FLAGS, 2 * DCL$M_WILDCARD) >= DCL$M_WILDCARD |
+   MOD(FLAGS, 2 * DCL$M_LIST) >= DCL$M_LIST THEN DO;
+    CALL SHOW_LINE(OUT, ' ');
+    CALL SHOW_LINE(OUT, FILESPEC);
+    CALL SHOW_LINE(OUT, ' ');
+END;
 
 /* How its records are shown, from its record attributes. RAT's bits are
  * read with POSINT, a bit at a time: POSINT numbers bits from 1, $FABDEF

@@ -1,6 +1,7 @@
 package console_test
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -17,6 +18,11 @@ import (
 func TestRecall_subprocess(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
+	}
+
+	// The commands that install TYPE.EXE would be in process 1's buffer.
+	if os.Getenv(console.TypeImageEnv) != "" {
+		t.Skip("process 1's recall buffer holds TYPE.EXE's installation")
 	}
 
 	c, out := scheduledConsole(t, longQuantum, brbSelf)

@@ -213,10 +213,16 @@ DO WHILE ('1'B);
 
         /* A process-permanent file (SYS$INPUT, or a file DCL's OPEN
          * opened) isn't searched for: RMS knows it by its logical name,
-         * which the caller opens as it is. NAM$M_PPF says so. */
+         * which the caller opens. NAM$M_PPF says so. Its name is the
+         * expanded one $PARSE made, the logical name as a device with an
+         * empty name, type, and version ("F:.;"), as VMS's TYPE names
+         * it in a message. */
         IF POSINT(SEARCH_NAM.FNB, NAM$V_PPF + 1, 1) = 1 THEN DO;
             FILE_LIST.STATE = NEXT_ELEMENT;
-            FILESPEC = SUBSTR(TEXT, 1, LEN);
+            IF POSINT(SEARCH_NAM.ESL) > 0 THEN
+                FILESPEC = SUBSTR(FILE_LIST.EXPANDED, 1, POSINT(SEARCH_NAM.ESL));
+            ELSE
+                FILESPEC = SUBSTR(TEXT, 1, LEN);
             FLAGS = 0;
             IF FILE_LIST.IS_LIST THEN
                 FLAGS = DCL$M_LIST;
@@ -308,6 +314,8 @@ DCL$FILE_MESSAGE: PROCEDURE(FACILITY_NUMBER, MESSAGE_NUMBER, FILESPEC, RMS_STATU
                   RETURNS(FIXED BINARY(31));
 
 %INCLUDE SYS$PUTMSG;
+%INCLUDE $RMSDEF;
+%INCLUDE $SSDEF;
 
 DECLARE FACILITY_NUMBER FIXED BINARY(31),
         MESSAGE_NUMBER  FIXED BINARY(31),
@@ -360,6 +368,13 @@ MESSAGE.FAO_COUNT = 1;
 MESSAGE.FAO_NAME = ADDR(NAME_DESCRIPTOR);
 MESSAGE.RMS_STS = RMS_STATUS;
 MESSAGE.RMS_STV = RMS_VALUE;
+
+/* A protection refusal's status value adds nothing: RMS$_PRV's STV is
+ * SS$_NOPRIV, which says the same again, and VMS's commands show
+ * "-RMS-E-PRV" alone (testdata/prot93's and sel139's logs). 0 in its
+ * place is no message. */
+IF RMS_STATUS = RMS$_PRV & RMS_VALUE = SS$_NOPRIV THEN
+    MESSAGE.RMS_STV = 0;
 
 PUTMSG_STATUS = SYS$PUTMSG(MESSAGE);
 

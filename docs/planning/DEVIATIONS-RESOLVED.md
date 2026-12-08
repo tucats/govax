@@ -2893,3 +2893,21 @@ widened."
   it is unaligned (`Member.Unaligned`); a packed array's element is still a dummy.
   `sema/testdata/alignedmember.pli` passes an ALIGNED member of a structure and of a BASED one by
   reference, an unaligned member as a dummy (DUMMYARG).
+
+### [Phase 154, resolved] An image's indirect access to DCL's open files
+
+- **Where**: `internal/rms`'s `$GET` (`get.go`) and indirect `$OPEN` (`ppfaccess.go`).
+- **What**: An image that opens the logical name of a file DCL's OPEN holds reaches it as an
+  indirect accessor of a process-permanent file. Two things were wrong there:
+  - `$GET` never split a VFC record's fixed control off to RAB$L_RHB for a process-permanent
+    file's stream, though the accessor's FAB showed the file's VFC record format, so a program
+    that asked for the control (RHB set) got it as data too: TYPE.EXE's `TYPE IN` of a file
+    OPEN/WRITE made showed `\x01\x8d` before each record.
+  - `$OPEN` of an indexed file's entry succeeded, and its records came out as a sequential
+    reader's. VMS 7.1's TYPE of such a logical name was OPENIN with RMS$_ORG (testdata/idx88's
+    round 4, D11), which govax's Go TYPE had reproduced by hand.
+  Found by Phase 154's subtask 8, running the oracles (dcl50's F2, idx88's D11) with TYPE.EXE.
+- **Status**: resolved in Phase 154, subtask 8. `$GET` gives the fixed control at RHB for any
+  stream, RHB 0 leaving the record whole as before. The indirect `$OPEN` of an indexed (or
+  relative, unconfirmed) file's entry is RMS$_ORG. `dclshr`'s `TestTypeOpenFile`, and the oracles
+  under `TestTypeImageOracles`.

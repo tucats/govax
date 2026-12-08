@@ -26,6 +26,15 @@ func (ctx *Context) openIndirect(fab, nam uint32, p parsedName, fop uint32) (uin
 		return fabStatus(ctx, fab, rmsInvalidIFI, 0)
 	}
 
+	// An indexed file isn't reached this way: VMS 7.1's TYPE of the
+	// logical name of an indexed file DCL's OPEN held was OPENIN with
+	// RMS$_ORG (testdata/idx88's round 4, D11), and so is an image's $OPEN
+	// of it here. (A relative file's is unconfirmed; govax refuses it
+	// too, the indirect accessor's operations being sequential ones.)
+	if h := e.handle; h != nil && (h.indexedRecords() || h.relativeRecords()) {
+		return fabStatus(ctx, fab, rmsInvalidOrg, 0)
+	}
+
 	// The program's own record attributes, before the file's replace
 	// them, are the ones its $PUTs carry (FAB$V_PPF_RAT).
 	rat, err := ctx.loadByte(fab + fabRAT)

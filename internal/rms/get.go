@@ -96,8 +96,12 @@ func SysGet(ctx *Context, argv []uint32) (uint32, error) {
 
 	// A VFC record's fixed control goes to RAB$L_RHB, when the RAB names
 	// one, and the data alone to the user's buffer (put.go's vfcControl,
-	// which says why RHB 0 leaves the record whole).
-	if size := handle.seqVFCSize(); size > 0 && ifiOf(ctx, rabAddr)&ppfIFI == 0 {
+	// which says why RHB 0 leaves the record whole). An indirect accessor
+	// of a process-permanent file (an image's $OPEN of the logical name
+	// DCL's OPEN defined) is no different: its FAB shows the file's VFC
+	// record format, so its RHB gets the control, as the RMS manual's
+	// $GET gives it (docs/planning/PHASE-154 - native TYPE.md: TYPE IN).
+	if size := handle.seqVFCSize(); size > 0 {
 		rhb, err := ctx.loadLongword(rabAddr + rabRHB)
 		if err != nil {
 			return 0, err

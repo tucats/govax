@@ -40,6 +40,10 @@ import (
 //     open FAB; FOP's PPF is RMS$_PRV, its UFO and NFS RMS$_FOP.
 //   - $CLOSE ends the indirect access, not the file, and image rundown
 //     ends them all and closes nothing.
+//   - An indexed file's entry isn't reached this way: $OPEN is RMS$_ORG,
+//     as VMS 7.1's TYPE of such a logical name showed (testdata/idx88,
+//     D11); a relative file's too (unconfirmed). A VFC file's records come
+//     to $GET as any VFC file's do, the fixed control at RAB$L_RHB.
 //
 // # The numbers
 //
