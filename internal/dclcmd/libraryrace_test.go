@@ -2,11 +2,14 @@ package dclcmd
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // Two users changing one library at once (docs/planning/PHASE-155 -
@@ -69,7 +72,17 @@ func TestLibraryConcurrentInsertWaits(t *testing.T) {
 	var turns batonPair
 
 	a.Yield = func() bool { return turns.yield(0) }
-	b.Yield = func() bool { return turns.yield(1) }
+
+	// B's wait gives the machine to A until the library is free.
+	b.Wait = func(ready func() bool, _ time.Duration) (bool, bool) {
+		for !ready() {
+			if !turns.yield(1) {
+				break
+			}
+		}
+
+		return true, false
+	}
 
 	turns.start()
 
@@ -205,9 +218,9 @@ func (p *batonPair) finish(me int) {
 }
 
 // TestLibraryWaitsForProgram has B's LIBRARY find T.TLB held as a program's
-// LBR$OPEN to update holds it (rms.Session.HoldFile): without a yield point
-// it fails with OPENIN over RMS$_FLK; with one, it waits for the program to
-// let the library go, and changes it.
+// LBR$OPEN to update holds it (rms.Session.HoldFile): where it can't wait,
+// it fails with OPENIN over RMS$_FLK; where it can, it waits until the
+// program lets the library go, and changes it.
 func TestLibraryWaitsForProgram(t *testing.T) {
 	t.Parallel()
 
@@ -220,30 +233,50 @@ func TestLibraryWaitsForProgram(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = b.Library(insertTwo)
-	if err == nil || !strings.Contains(err.Error(), "-RMS-E-FLK") {
-		t.Fatalf("got %v %s, want RMS$_FLK", err, outB)
+	// No Wait, and a Wait that can't wait.
+	for _, wait := range []func(func() bool, time.Duration) (bool, bool){
+		nil,
+		func(func() bool, time.Duration) (bool, bool) { return false, false },
+	} {
+		b.Wait = wait
+
+		err = b.Library(insertTwo)
+		if err == nil || !strings.Contains(err.Error(), "-RMS-E-FLK") {
+			t.Fatalf("got %v %s, want RMS$_FLK", err, outB)
+		}
 	}
 
-	yields := 0
-	b.Yield = func() bool {
-		yields++
-		if yields == 3 {
-			_ = held.Deaccess()
+	waits := 0
+	b.Wait = func(ready func() bool, limit time.Duration) (bool, bool) {
+		waits++
+
+		if ready() {
+			t.Error("the library is free while the program holds it")
 		}
 
-		return true
+		if limit <= 0 || limit > libraryWait {
+			t.Errorf("waited for %v", limit)
+		}
+
+		// The program lets the library go while B waits.
+		_ = held.Deaccess()
+
+		if !ready() {
+			t.Error("the library isn't free once the program let it go")
+		}
+
+		return true, false
 	}
 
 	if err := b.Library(insertTwo); err != nil {
 		t.Fatalf("B: %v %s", err, outB)
 	}
 
-	if yields < 3 {
-		t.Fatalf("B didn't wait (%d yields)", yields)
+	if waits != 1 {
+		t.Fatalf("B waited %d times", waits)
 	}
 
-	b.Yield = nil
+	b.Wait = nil
 
 	if listing := libraryModules(t, b, outB); !strings.Contains(listing, "TWO") {
 		t.Errorf("TWO is missing:\n%s", listing)
@@ -251,6 +284,49 @@ func TestLibraryWaitsForProgram(t *testing.T) {
 
 	// LIBRARY's hold went with its command: the program's hold may be
 	// taken again.
+	again, err := a.ContainerSession.HoldFile(lib, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_ = again.Deaccess()
+}
+
+// TestLibraryWaitInterrupted has a Ctrl/Y end B's wait for a library a
+// program holds: the command ends with no message, $STATUS SS$_CONTROLY,
+// and nothing changed or held.
+func TestLibraryWaitInterrupted(t *testing.T) {
+	t.Parallel()
+
+	a, b, outA, outB := libraryPair(t)
+
+	lib := rms.FileLocation{Name: "DUA0:[000000]T.TLB;1"}
+
+	held, err := a.ContainerSession.HoldFile(lib, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b.Wait = func(func() bool, time.Duration) (bool, bool) { return true, true }
+
+	err = b.Library(insertTwo)
+
+	var cond vmserrors.ConditionError
+	if !errors.As(err, &cond) || cond.Status != ssControlY || !vmserrors.MessageInhibited(err) {
+		t.Fatalf("got %#v, want SS$_CONTROLY with no message", err)
+	}
+
+	if outB.Len() != 0 {
+		t.Errorf("B wrote %q", outB)
+	}
+
+	_ = held.Deaccess()
+
+	if listing := libraryModules(t, a, outA); strings.Contains(listing, "TWO") {
+		t.Errorf("TWO was inserted:\n%s", listing)
+	}
+
+	// B held nothing afterwards.
 	again, err := a.ContainerSession.HoldFile(lib, true)
 	if err != nil {
 		t.Fatal(err)

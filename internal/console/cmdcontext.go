@@ -33,6 +33,7 @@ func (c *Console) cmd() *dclcmd.Context {
 		LendTerminal:     c.TerminalLender(),
 		Remote:           c.Remote(),
 		Yield:            c.CommandYield,
+		Wait:             c.CommandWait,
 		Offload:          c.CommandOffload,
 	}
 }

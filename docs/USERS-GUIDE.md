@@ -8018,8 +8018,10 @@ While one user's `LIBRARY` is changing a library, another user's
 `LIBRARY` that changes the same library waits for the first to finish,
 then makes its change to the library as the first left it. The same is
 true of a program that has the library open with the librarian routines
-(`LBR$OPEN`). If the library isn't released within five seconds, the
-second command fails and leaves the library unchanged:
+(`LBR$OPEN`). The other processes run while the command waits, and
+Ctrl/Y or Ctrl/C ends the wait, and the command, with the library
+unchanged. If the library isn't released within two minutes, as on VMS,
+the command fails and leaves the library unchanged:
 
 ```text
 %LIBRAR-F-OPENIN, error opening DUA1:[SHR]MATHLIB.OLB; as input

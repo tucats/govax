@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"time"
 
 	"github.com/tucats/govax/internal/corevms"
 	iodev "github.com/tucats/govax/internal/io"
@@ -117,6 +118,15 @@ type Context struct {
 	// to the other processes, reporting whether it did. Nil, as in tests,
 	// it never does.
 	Yield func() bool
+
+	// Wait waits, the machine given to the other processes, until ready
+	// reports true, or limit has passed, or an attention key (Ctrl/Y,
+	// Ctrl/C) is typed (dclshell's CommandWait). waited is false where the
+	// command can't wait, nothing else running meanwhile; interrupted
+	// says a key ended the wait, which DCL acts on when the command is
+	// done, so the command stops. ready is called while the process
+	// waits, and must change nothing. Nil, as in tests, nothing waits.
+	Wait func(ready func() bool, limit time.Duration) (waited, interrupted bool)
 
 	// Offload runs work, a command's computation, on a goroutine of its own
 	// while the command's process waits and the machine runs the others

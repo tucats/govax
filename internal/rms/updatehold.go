@@ -93,6 +93,26 @@ func (s *Session) HoldHostFile(loc FileLocation) (*UpdateHold, error) {
 	return &UpdateHold{name: loc.Name, t: t, key: key}, nil
 }
 
+// HoldFree reports whether a hold for update on the file found at loc
+// could be taken now: no other opener's hold or access conflicts. It
+// changes nothing, for a wait's test (a LIBRARY waiting for another
+// process's hold to go). A file that can't be held for another reason is
+// free, so that the holder's next try reports why.
+func (s *Session) HoldFree(loc FileLocation) bool {
+	if loc.Host {
+		return !s.Mounts.updates[hostUpdateKey(loc.Name)]
+	}
+
+	f, err := s.HoldFile(loc, true)
+	if err != nil {
+		return !errors.Is(err, ErrACPAccessConflict)
+	}
+
+	_ = f.Deaccess()
+
+	return true
+}
+
 // Release lets the hold go. Releasing a nil hold, or one released before,
 // does nothing.
 func (h *UpdateHold) Release() {

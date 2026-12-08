@@ -543,26 +543,25 @@ func (l *library) changing() bool {
 	return len(l.opts.Inputs) > 0 || len(l.opts.Delete) > 0 || l.opts.Data != ""
 }
 
-// libraryWait is how long LIBRARY waits for another process to finish
-// changing the library it is to change, before it gives up with RMS$_FLK.
-// Two LIBRARY commands' changes take milliseconds; a program between its
-// LBR$OPEN and LBR$CLOSE may take any time, and a command waiting can't be
-// interrupted (a Ctrl/Y is acted on when it ends).
-const libraryWait = 5 * time.Second
+// libraryWait is how long LIBRARY waits for another process to let go of
+// the library it is to change, before it gives up with RMS$_FLK: VMS 7.1's
+// LBR$OPEN's wait for another process's hold (testdata/help90's LBR90X;
+// internal/lbrrtl's openRetry). LIBRARIAN opens a library with LBRSHR, so
+// it likely waits as long (unconfirmed).
+const libraryWait = 120 * time.Second
 
 // holdLibrary reads the existing library at loc and holds it for update
 // (rms.Session.HoldForUpdate), so that what the command writes is the
 // library as it read it with its own changes, and no other process's
-// change is lost (docs/planning/PHASE-155 - library updates.md). A library
-// another process holds is waited for, the machine given up meanwhile, for
-// up to libraryWait; then, or at once where the command can't give the
-// machine up, it is LIBRAR-F-OPENIN with RMS$_FLK. The hold is the one an
-// LBR$OPEN to update takes (internal/lbrrtl's hold.go), so a program's
-// open library is waited for too, and the program's LBR$OPEN waits for
-// this command's hold. VMS 7.1's LBR$OPEN waited up to 120 seconds for
-// another process's hold (testdata/help90's LBR90X); LIBRARIAN's own wait
-// is unconfirmed, and govax's shorter one the author's choice: a waiting
-// command can't be interrupted.
+// change is lost (docs/planning/PHASE-155 - library updates.md). The hold
+// is the one an LBR$OPEN to update takes (internal/lbrrtl's hold.go), so a
+// program's open library is waited for too, and the program's LBR$OPEN
+// waits for this command's hold.
+//
+// A library another process holds is waited for (Context.Wait), up to
+// libraryWait; then, or at once where the command can't wait, it is
+// LIBRAR-F-OPENIN with RMS$_FLK. A Ctrl/Y or Ctrl/C typed meanwhile ends
+// the command with the library unchanged (libraryInterrupted).
 func (l *library) holdLibrary(loc rms.FileLocation) ([]byte, rms.FileLocation, error) {
 	s := l.c.ContainerSession
 	deadline := time.Now().Add(libraryWait)
@@ -586,12 +585,33 @@ func (l *library) holdLibrary(loc rms.FileLocation) ([]byte, rms.FileLocation, e
 			}
 
 			return data, found, nil
-		case l.c.Yield == nil || time.Now().After(deadline):
+		}
+
+		left := time.Until(deadline)
+		if l.c.Wait == nil || left <= 0 {
 			return nil, found, libraryLocked(locked.Name)
 		}
 
-		l.c.yieldPoint()
+		waited, interrupted := l.c.Wait(func() bool { return s.HoldFree(found) }, left)
+
+		switch {
+		case interrupted:
+			return nil, found, libraryInterrupted()
+		case !waited:
+			return nil, found, libraryLocked(locked.Name)
+		}
 	}
+}
+
+// ssControlY is SS$_CONTROLY, the status of a command a Ctrl/Y ended.
+var ssControlY = vmsdef.Symbols["SS$_CONTROLY"]
+
+// libraryInterrupted is LIBRARY's end when a Ctrl/Y or Ctrl/C ends its
+// wait for a library: no message (the terminal has echoed the key), and
+// $STATUS SS$_CONTROLY, as an image a Ctrl/Y ends exits with
+// (unconfirmed for LIBRARIAN's wait).
+func libraryInterrupted() error {
+	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: ssControlY, Text: "LIBRARY"})
 }
 
 // holdsFile reports whether the command holds the library named name.

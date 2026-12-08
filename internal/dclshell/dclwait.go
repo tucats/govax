@@ -56,10 +56,36 @@ func (c *Interpreter) waitCommand(r *dcl.Result) error {
 		defer c.advanceClock(e.SystemTime(), uint64(ticks), start)
 	}
 
-	done := func() bool { return !time.Now().Before(deadline) }
+	c.waitUntil(func() bool { return false }, deadline)
 
-	// A subprocess's WAIT ends at a Ctrl/Y too, when the terminal is
-	// attached to it (subprocessAttention).
+	return nil
+}
+
+// CommandWait is a long command's wait (dclcmd's Context.Wait;
+// docs/planning/PHASE-155 - library updates.md): until ready reports true,
+// or limit has passed, or an attention key is typed, the other processes
+// running meanwhile, as for WAIT. It reports whether it waited at all
+// (not where nothing else can run: no processes, or a command an image's
+// XFC$CONSOLE_CMD runs), and whether a Ctrl/Y or Ctrl/C ended the wait,
+// which DCL acts on when the command is done. ready is called while the
+// command's process waits, and must change nothing.
+func (c *Interpreter) CommandWait(ready func() bool, limit time.Duration) (waited, interrupted bool) {
+	if c.RTL == nil || c.consoleCommands > 0 {
+		return false, false
+	}
+
+	return true, c.waitUntil(ready, time.Now().Add(limit))
+}
+
+// waitUntil waits until ready reports true or the host's time reaches
+// deadline, the other processes running meanwhile, or until an attention
+// key is typed at the process's terminal: it reports whether one was. The
+// key is left for DCL to act on.
+func (c *Interpreter) waitUntil(ready func() bool, deadline time.Time) (interrupted bool) {
+	done := func() bool { return !time.Now().Before(deadline) || ready() }
+
+	// A subprocess's or a session's wait ends at a Ctrl/Y too, when the
+	// terminal is attached to it (subprocessAttention).
 	if cli := c.subCLI; cli != nil {
 		over := func() bool { return done() || cli.interrupted }
 
@@ -67,7 +93,7 @@ func (c *Interpreter) waitCommand(r *dcl.Result) error {
 			cli.handBack(cliYield{kind: yieldTimer, over: over, deadline: c.machineDeadline(time.Until(deadline))})
 		}
 
-		return nil
+		return cli.interrupted
 	}
 
 	attention := func() bool { return c.machine.Engine != nil && isAttentionKey(c.machine.Engine.PendingAttention()) }
@@ -82,10 +108,14 @@ func (c *Interpreter) waitCommand(r *dcl.Result) error {
 			c.RTL.System.PollEvents()
 		}
 
-		left := time.Until(deadline)
-		if left <= 0 || attention() {
-			return nil
+		switch {
+		case attention():
+			return true
+		case done():
+			return false
 		}
+
+		left := time.Until(deadline)
 
 		// The others run while process 1 waits; when none can, the
 		// host waits a while, the quantum clock moving on with it as far

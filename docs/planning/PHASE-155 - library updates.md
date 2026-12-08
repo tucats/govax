@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** planned 2026-12-08; subtasks 1 and 2 done 2026-12-08.
+**Status:** planned 2026-12-08; subtasks 1 to 3 done 2026-12-08.
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -87,7 +87,8 @@ and the library held ONE alone: B's insert was lost.
    believed to do; wait without limit). *(The choice was offered before
    subtask 2 found that VMS 7.1's LBR$OPEN waited 120 seconds; LIBRARIAN
    on VMS calls LBRSHR, so it likely waits as long. Raised again with the
-   author at subtask 2.)* It gives the machine up and
+   author at subtask 2, who chose VMS's wait, made interruptible: decision
+   5.)* It gives the machine up and
    tries again for up to five seconds (`libraryWait`), then fails with
    `%LIBRAR-F-OPENIN` over `-RMS-E-FLK`, the library named without its
    version, as OPENIN names one its process may not read. A command that
@@ -99,6 +100,17 @@ and the library held ONE alone: B's insert was lost.
    holds waits up to 120 seconds, as for another program's hold. One to
    update a host library now holds it by name (`HoldHostFile`), and
    LBR$FLUSH takes it again after writing, as it does a volume hold.
+
+5. **LIBRARY waits as LBR$OPEN does, and Ctrl/Y ends it** (the author,
+   2026-12-08). The wait is 120 seconds, VMS 7.1's LBR$OPEN's, and a real
+   wait: the command's process isn't computable, the others run, and a
+   Ctrl/Y or Ctrl/C ends it (dclshell's `CommandWait`, WAIT's loop made
+   general, through `dclcmd.Context.Wait`). The command then ends with
+   no message, the library unchanged, its holds let go, and $STATUS
+   SS$_CONTROLY with the inhibit bit (unconfirmed for VMS's LIBRARIAN);
+   DCL acts on the key as after any of its commands. Where the command
+   can't wait (no other processes, or a command an image's
+   XFC$CONSOLE_CMD runs) it fails with RMS$_FLK at once.
 
 Unconfirmed: how long VMS's LIBRARIAN waits for a held library, and its
 message when it gives up; and whether a LINK or a MACRO reading a library
@@ -115,10 +127,13 @@ probe.
 2. The LBR$ routines and LIBRARY on one hold: LIBRARY's volume hold
    becomes LBR$OPEN's ACP access, and LBR$OPEN to update a host library
    takes LIBRARY's host hold (decisions 1 and 4). (done 2026-12-08)
-3. Documents: VAX-VMS-INTERNALS.md if it describes a library's update or
+3. LIBRARY's wait as VMS's, interruptible (decision 5): `CommandWait`
+   and `Context.Wait`, `rms.Session.HoldFree` for the wait's test, and
+   `libraryWait` 120 seconds. (done 2026-12-08)
+4. Documents: VAX-VMS-INTERNALS.md if it describes a library's update or
    a command's yield points; DEVIATIONS.md's entry for decision 2's
-   readers and decision 3's wait; PLAN.md's summary.
-4. A probe on the simh VAX (scripted, `ttprobe.py`): a LIBRARIAN of a
+   readers and decision 5's status; PLAN.md's summary.
+5. A probe on the simh VAX (scripted, `ttprobe.py`): a LIBRARIAN of a
    library while another job's LIBRARIAN of it runs (a batch job,
    SUBMIT/USER=TESTER), and a LINK of a library being changed. Settles
    decisions 3 and 2's unconfirmed rules.
@@ -166,14 +181,34 @@ and a LIBRARY against LBR90X's real 90-second hold in a console, where
 how far the emulated clock gets in LIBRARY's five host seconds depends
 on the clock; both for the author's hands-on checks.
 
+### 2026-12-08 — subtask 3
+
+The author chose VMS's wait, 120 seconds, made interruptible (decision
+5). WAIT's loop became `waitUntil(ready, deadline)`, which reports a
+Ctrl/Y or Ctrl/C (a session's or subprocess's `cli.interrupted`, process
+1's pending attention) and leaves it for DCL; WAIT and the new
+`CommandWait` both use it. `dclcmd.Context.Wait` is wired to it in
+`console.cmd`. LIBRARY's `holdLibrary` waits with it, its test
+`rms.Session.HoldFree` (take the hold and let it go, or the host name's
+entry), until the time is up, then tries again; an interruption is
+`libraryInterrupted`. Subtask 1's spin on `Yield` is gone.
+
+Tests: the `dclcmd` tests drive `Wait` (the baton pair's B gives the
+machine to A until the library is free; a program's hold let go during
+the wait; `TestLibraryWaitInterrupted`). In the console,
+`TestLibraryWaitsForOpenLibrary` has a subprocess hold T.TLB with DCL's
+OPEN/READ/WRITE for 0.6 seconds while process 1's LIBRARY waits for it
+and then inserts; `TestLibraryWaitCtrlC` presses Ctrl/C during a wait
+for a 30-second hold: the command ends at once, SS$_CONTROLY, no
+message, nothing inserted. The full suite passes.
+
 ## Where things stand
 
-- Subtasks 3 and 4.
-- Decision 3's wait, five seconds, against VMS's LBRSHR's 120: raised
-  with the author.
+- Subtasks 4 and 5.
 - The author's hands-on checks: two SSH users' LIBRARY of one library at
-  once (both changes kept); a program holding a library (LBR90X 12)
-  while a user's LIBRARY waits, then fails with OPENIN/FLK.
+  once (both changes kept); a program holding a library (LBR90X 12, 90
+  seconds) while a user's LIBRARY waits, then goes on when it ends; a
+  Ctrl/Y typed during such a wait, in an SSH session and at the console.
 - A new file still yields while it's written (`CreateRecordFile` and
   COPY, for every command), so a reader may find a new version half
   written: LIBRARY/CREATE's and `/DATA`'s new library, and every other
