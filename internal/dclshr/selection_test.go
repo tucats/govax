@@ -26,8 +26,7 @@ func selectionSystems(t *testing.T) (image, handler *consoletest.System) {
 	image = typeSystem(t)
 	selectionFiles(image)
 
-	handler = consoletest.NewSystem(t, nil)
-	handler.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[TEST]", "SET DEFAULT SYS$SYSDEVICE:[TEST]")
+	handler = handlerSystem(t)
 	selectionFiles(handler)
 
 	return image, handler

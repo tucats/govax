@@ -9,11 +9,12 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/bootdata"
-	"github.com/tucats/govax/internal/fortran/sysdef"
-	plisysdef "github.com/tucats/govax/internal/pli/sysdef"
+	"github.com/tucats/govax/internal/dclshr"
 	"github.com/tucats/govax/internal/fcalc"
-	"github.com/tucats/govax/internal/pcalc"
+	"github.com/tucats/govax/internal/fortran/sysdef"
 	"github.com/tucats/govax/internal/ftnrtl"
+	"github.com/tucats/govax/internal/pcalc"
+	plisysdef "github.com/tucats/govax/internal/pli/sysdef"
 	"github.com/tucats/govax/internal/plirtl"
 )
 
@@ -55,12 +56,16 @@ const (
 // CLIExamples LEDGER, a PL/I program that defines commands with SET
 // COMMAND and parses them with the CLI$ routines, with its command
 // definition files and a README.TXT (internal/bootdata's examples/cli;
-// docs/planning/PHASE-142 - DCL API support.md, subtask 12).
+// docs/planning/PHASE-142 - DCL API support.md, subtask 12);
+// DCLSHRExamples the sources of SYS$SHARE:DCLSHR.EXE and
+// SYS$SYSTEM:TYPE.EXE (internal/dclshr), with BUILDDCLSHR.COM, MYTYPE.CLD,
+// and a README.TXT (docs/planning/PHASE-154 - native TYPE.md, D.8).
 const (
-	Examples      = "[SYSTEM.SYSHLP.EXAMPLES]"
-	FcalcExamples = "[SYSTEM.SYSHLP.EXAMPLES.FCALC]"
-	PcalcExamples = "[SYSTEM.SYSHLP.EXAMPLES.PCALC]"
-	CLIExamples   = "[SYSTEM.SYSHLP.EXAMPLES.CLI]"
+	Examples       = "[SYSTEM.SYSHLP.EXAMPLES]"
+	FcalcExamples  = "[SYSTEM.SYSHLP.EXAMPLES.FCALC]"
+	PcalcExamples  = "[SYSTEM.SYSHLP.EXAMPLES.PCALC]"
+	CLIExamples    = "[SYSTEM.SYSHLP.EXAMPLES.CLI]"
+	DCLSHRExamples = "[SYSTEM.SYSHLP.EXAMPLES.DCLSHR]"
 )
 
 // cliExampleFiles are CLIExamples' files, internal/bootdata's
@@ -70,7 +75,7 @@ var cliExampleFiles = []string{"ledger.pli", "ledger.cld", "ledgercmd.cld", "rea
 // Directories lists every directory on the volume, each after its parent,
 // the order they are made in.
 var Directories = []string{Root, SysExe, SysMgr, SysHlp, HelpSources, DebugHelpSources, UAFHelpSources,
-	Examples, FcalcExamples, PcalcExamples, CLIExamples, SysLib, Sources}
+	Examples, FcalcExamples, PcalcExamples, CLIExamples, DCLSHRExamples, SysLib, Sources}
 
 // PageFile is the default page file's place on the volume, by directory
 // and name (Decision 8). It isn't one of Files(): the page file's own
@@ -177,6 +182,9 @@ func Files() []File {
 		{Directory: SysExe, Name: "DEFAULT.ROM", Format: Binary, read: boot("default.rom")},
 		{Directory: SysExe, Name: "FCALC.EXE", Format: Binary, read: fcalcFile(fcalc.ImageFile)},
 		{Directory: SysExe, Name: "PCALC.EXE", Format: Binary, read: pcalcFile(pcalc.ImageFile)},
+		// TYPE (docs/planning/PHASE-154 - native TYPE.md): DCL runs it for
+		// the TYPE command while it is there.
+		{Directory: SysExe, Name: "TYPE.EXE", Format: Binary, read: dclshrFile(dclshr.TypeImageFile)},
 
 		{Directory: SysMgr, Name: "STARTUP.COM", Format: Text, read: boot("startup.com")},
 		{Directory: SysMgr, Name: "SYSTARTUP_VMS.COM", Format: Text, Kind: Seeded, read: boot("systartup_vms.com")},
@@ -193,6 +201,7 @@ func Files() []File {
 		{Directory: SysLib, Name: strings.ToUpper(bootdata.StarletLibrary), Format: Binary, read: boot(bootdata.StarletLibrary)},
 		{Directory: SysLib, Name: "FTNRTL.EXE", Format: Binary, read: ftnrtlFile(ftnrtl.ImageFile)},
 		{Directory: SysLib, Name: plirtl.Name + ".EXE", Format: Binary, read: plirtlFile(plirtl.ImageFile)},
+		{Directory: SysLib, Name: dclshr.Name + ".EXE", Format: Binary, read: dclshrFile(dclshr.ImageFile)},
 		{Directory: SysLib, Name: "FORSYSDEF.TLB", Format: Binary, read: func() ([]byte, error) {
 			return sysdef.Library(definitionTime)
 		}},
@@ -241,6 +250,17 @@ func Files() []File {
 			Name:      strings.ToUpper(name),
 			Format:    Text,
 			read:      boot("examples/cli/" + name),
+		})
+	}
+
+	// DCLSHR's and TYPE's sources, the options and procedure that build
+	// them, MYTYPE.CLD, and README.TXT.
+	for _, name := range dclshrExampleFiles() {
+		files = append(files, File{
+			Directory: DCLSHRExamples,
+			Name:      strings.ToUpper(path.Base(name)),
+			Format:    Text,
+			read:      dclshrFile(name),
 		})
 	}
 
@@ -399,6 +419,36 @@ func pcalcSources() []string {
 	}
 
 	return append(names, includes...)
+}
+
+// dclshrFile returns a reader of one of internal/dclshr's files.
+func dclshrFile(name string) func() ([]byte, error) {
+	return func() ([]byte, error) { return dclshr.Files.ReadFile(name) }
+}
+
+// dclshrExampleFiles returns the names, in dclshr.Files, of
+// DCLSHRExamples' files: the sources, sorted, read from the embedded
+// directory so that a module added is on the volume without a change
+// here; then the options files, the build procedure, MYTYPE.CLD, and
+// README.TXT.
+func dclshrExampleFiles() []string {
+	entries, err := dclshr.Files.ReadDir(dclshr.SourceDir)
+	if err != nil {
+		panic("sysvol: " + err.Error()) // embedded, so there by construction
+	}
+
+	names := make([]string, 0, len(entries)+5)
+
+	for _, e := range entries {
+		if !e.IsDir() {
+			names = append(names, path.Join(dclshr.SourceDir, e.Name()))
+		}
+	}
+
+	sort.Strings(names)
+
+	return append(names, dclshr.OptionsFile, dclshr.TypeOptions, dclshr.ProcedureFile,
+		dclshr.MyTypeFile, dclshr.ReadmeFile)
 }
 
 // ftnrtlFile returns a reader of one of internal/ftnrtl's files.

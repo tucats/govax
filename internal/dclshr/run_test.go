@@ -1,35 +1,36 @@
 package dclshr_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/tucats/govax/internal/console/consoletest"
-	"github.com/tucats/govax/internal/dclshr"
-	"github.com/tucats/govax/internal/sysvol"
 )
 
-// typeImage gives console.dcl's TYPE the image SYS$SYSTEM:TYPE.EXE.
-func typeImage(t testing.TB) func(string) string {
-	return func(text string) string {
-		const verb = "    verb type\n"
-		if !strings.Contains(text, verb) {
-			t.Fatal("console.dcl's TYPE isn't as this test expects")
-		}
-
-		return strings.Replace(text, verb, "    verb type/image=\"SYS$SYSTEM:TYPE.EXE\"\n", 1)
-	}
-}
-
-// typeSystem is a system whose TYPE is TYPE.EXE, the committed image,
-// installed in SYS$SYSTEM, with the default directory [TEST], empty.
-// DCLSHR isn't in SYS$SHARE: TYPE.EXE finds the copy built into govax.
+// typeSystem is a system whose TYPE is TYPE.EXE, as every system volume
+// has it: SYS$SYSTEM:TYPE.EXE and SYS$SHARE:DCLSHR.EXE, which CONSOLE.DCL's
+// verb TYPE names; with the default directory [TEST], empty.
 func typeSystem(t *testing.T) *consoletest.System {
 	t.Helper()
 
-	s := consoletest.NewSystem(t, typeImage(t))
-	s.WriteFile(sysvol.SysExe+"TYPE.EXE", dclshr.TypeImage(), sysvol.Binary)
+	s := consoletest.NewSystem(t, nil)
 	s.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[TEST]", "SET DEFAULT SYS$SYSDEVICE:[TEST]")
+
+	return s
+}
+
+// handlerSystem is a system whose TYPE is govax's Go handler: TYPE.EXE
+// deleted, DCL runs the handler bound to the verb instead, with nothing
+// said (docs/planning/PHASE-154 - native TYPE.md, D.1); with the default
+// directory [TEST], empty.
+func handlerSystem(t *testing.T) *consoletest.System {
+	t.Helper()
+
+	s := consoletest.NewSystem(t, nil)
+	s.Quietly("DELETE SYS$SYSTEM:TYPE.EXE;*",
+		"CREATE/DIRECTORY SYS$SYSDEVICE:[TEST]", "SET DEFAULT SYS$SYSDEVICE:[TEST]")
 
 	return s
 }
@@ -83,5 +84,81 @@ func TestTypeImage(t *testing.T) {
 
 	if got := s.Run("SHOW SYMBOL $STATUS"); got != "  $STATUS == \"%X10951238\"\n" {
 		t.Errorf("$STATUS after SEARCHFAIL: %q", got)
+	}
+}
+
+// TestTypeHandlerCases: what TYPE.EXE can't do goes to the Go handler on
+// a system that has it: a host file, named by its host path or with
+// /HOST (CONSOLE.DCL's /handler). TYPE.EXE deleted, TYPE is the handler,
+// with nothing said; SYS$SHARE:DCLSHR.EXE deleted, TYPE.EXE still runs,
+// on the DCLSHR built into govax.
+func TestTypeHandlerCases(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	hostFile := filepath.Join(dir, "host.txt")
+
+	if err := os.WriteFile(hostFile, []byte("from the host\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	s := typeSystem(t)
+	s.WriteText("[TEST]A.TXT", "alpha")
+
+	quoted := `"` + hostFile + `"`
+	for _, command := range []string{"TYPE " + quoted, "TYPE/HOST " + quoted, "TYPE " + quoted + "/HOST"} {
+		if got := s.Run(command); got != "from the host\n" {
+			t.Errorf("%s: %q", command, got)
+		}
+	}
+
+	// Which TYPE ran: only TYPE.EXE reads TYPE$DEFAULT_FILESPEC, so with
+	// it .TXT, "TYPE A" is A.TXT to the image and A.LIS, not found, to
+	// the handler.
+	s.Quietly(`DEFINE TYPE$DEFAULT_FILESPEC ".TXT"`)
+
+	if got := s.Run("TYPE A"); got != "alpha\n" {
+		t.Errorf("TYPE A with TYPE.EXE: %q", got)
+	}
+
+	s.Quietly("DELETE SYS$SHARE:DCLSHR.EXE;*")
+
+	if got := s.Run("TYPE A"); got != "alpha\n" {
+		t.Errorf("TYPE A without SYS$SHARE:DCLSHR.EXE: %q", got)
+	}
+
+	s.Quietly("DELETE SYS$SYSTEM:TYPE.EXE;*")
+
+	if got := s.Run("TYPE A.TXT"); got != "alpha\n" {
+		t.Errorf("TYPE A.TXT without TYPE.EXE: %q", got)
+	}
+
+	if got := s.Run("TYPE A"); !strings.Contains(got, "A.LIS") {
+		t.Errorf("TYPE A without TYPE.EXE, not the handler's: %q", got)
+	}
+}
+
+// TestMyTypeVerb: README.TXT's way to try a TYPE.EXE of one's own works:
+// MYTYPE.CLD, from the examples directory, defines MYTYPE, whose image is
+// MYTYPE_DIR:TYPE (here the supplied one, in SYS$SYSTEM), and MYTYPE
+// types as TYPE does, its qualifiers and the file list included.
+func TestMyTypeVerb(t *testing.T) {
+	t.Parallel()
+
+	s := typeSystem(t)
+	s.WriteText("[TEST]A.TXT", "alpha")
+	s.WriteText("[TEST]B.TXT", "beta")
+	s.Quietly("DEFINE MYTYPE_DIR SYS$SYSTEM:",
+		"SET COMMAND SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]MYTYPE")
+
+	for _, command := range []string{"A.TXT", "*.TXT/EXCLUDE=B", "A.TXT,B.TXT", "A"} {
+		got, want := s.Run("MYTYPE "+command), s.Run("TYPE "+command)
+		if got != want {
+			t.Errorf("MYTYPE %s:\n%q\nTYPE %s:\n%q", command, got, command, want)
+		}
+	}
+
+	if got := s.Run("MYTYPE A.TXT"); got != "alpha\n" {
+		t.Errorf("MYTYPE A.TXT: %q", got)
 	}
 }

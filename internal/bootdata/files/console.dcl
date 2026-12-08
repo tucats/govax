@@ -1021,13 +1021,18 @@ grammar console
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm
 
-    verb type
+    ! TYPE is SYS$SYSTEM:TYPE.EXE, a PL/I program over DCLSHR.EXE
+    ! (docs/planning/PHASE-154 - native TYPE.md), while that is there;
+    ! govax's TYPE in Go (internal/dclcmd's type.go) when it isn't, and for
+    ! a host file, which an image can't open: /HOST is /handler, and a
+    ! file parameter on the host sends the command to the handler too.
+    verb type/image=SYS$SYSTEM:TYPE.EXE
 
         parameter   spec                -
                     /type=$file/list          -
                     /prompt="File specification"
         qualifier   page
-        qualifier   host
+        qualifier   host/handler
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
         qualifier   exclude -

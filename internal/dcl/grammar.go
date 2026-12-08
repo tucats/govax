@@ -350,6 +350,12 @@ type Qualifier struct {
 	PresentDefault bool
 	Batch          bool
 
+	// Handler marks a qualifier that only the command's Go handler can
+	// carry out (the grammar's /handler): given, the command runs the
+	// handler even when its image is there, as TYPE/HOST does, a host
+	// file being out of an image's reach (Result.NeedsHandler).
+	Handler bool
+
 	typeRef  *Type      // resolved by validate()
 	aliasRef *Qualifier // resolved by validate()
 }

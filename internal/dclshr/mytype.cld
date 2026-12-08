@@ -1,0 +1,27 @@
+! MYTYPE.CLD - a verb, MYTYPE, that runs a TYPE.EXE of your own, so that
+! you can try a changed TYPE before you install it (README.TXT).
+!
+! TYPE.EXE asks about its command with CLI$PRESENT and CLI$GET_VALUE, so
+! it needs a command DCL has parsed by a definition: a foreign command
+! (a symbol whose value is "$image") gives an image only the text of its
+! line. This definition gives MYTYPE TYPE's parameter, by the label TYPE
+! asks for it by (SPEC), and its qualifiers. MYTYPE_DIR is a logical name
+! for the directory your TYPE.EXE is in:
+!
+!   $ DEFINE MYTYPE_DIR DEV:[DIR.MYTYPE]
+!   $ SET COMMAND MYTYPE_DIR:MYTYPE
+!   $ MYTYPE LOGIN.COM
+
+DEFINE VERB MYTYPE
+    IMAGE "MYTYPE_DIR:TYPE"
+    PARAMETER P1, LABEL=SPEC, PROMPT="File", VALUE(REQUIRED, LIST, TYPE=$INFILE)
+    QUALIFIER PAGE
+    QUALIFIER EXCLUDE, VALUE(REQUIRED, LIST)
+    QUALIFIER SINCE, VALUE(DEFAULT="TODAY", TYPE=$DATETIME)
+    QUALIFIER BEFORE, VALUE(DEFAULT="TODAY", TYPE=$DATETIME)
+    QUALIFIER BY_OWNER, VALUE
+    QUALIFIER BACKUP
+    QUALIFIER CREATED
+    QUALIFIER EXPIRED
+    QUALIFIER MODIFIED
+    QUALIFIER CONFIRM

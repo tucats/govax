@@ -238,6 +238,7 @@ func ParseGrammar(text string) (*Grammar, error) {
 			_, present := switches[presentTOKEN]
 			_, q.Batch = switches[batchTOKEN]
 			_, q.ValueOptional = switches[optionalValueTOKEN]
+			_, q.Handler = switches[handlerTOKEN]
 			q.PresentDefault = q.PresentDefault || present
 
 			if syn, ok := switches[syntaxTOKEN]; ok {
@@ -550,6 +551,7 @@ var (
 		typeTOKEN, defaultTOKEN, syntaxTOKEN, aliasTOKEN, nonegatableTOKEN,
 		listTOKEN, placementTOKEN, parameterTOKEN, labelTOKEN, presentTOKEN,
 		batchTOKEN, optionalValueTOKEN, valueDefaultTOKEN, negatableTOKEN,
+		handlerTOKEN,
 	}
 )
 

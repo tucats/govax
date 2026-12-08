@@ -24,6 +24,9 @@
 //	src/type.pli           the TYPE command
 //	dclshr.opt, type.opt   the LINK options that make the two images
 //	builddclshr.com        the DCL procedure that builds them on govax
+//	readme.txt             what the examples directory holds, and how to
+//	                       change TYPE safely
+//	mytype.cld             a verb, MYTYPE, to try a changed TYPE.EXE
 //	dclshr.exe, type.exe   the images, generated from the sources and
 //	                       committed
 //
@@ -53,7 +56,7 @@ const Name = "DCLSHR"
 // Files holds the sources, the options files, the build procedure, and
 // the built images.
 //
-//go:embed src/*.pli src/*.inc src/*.mar dclshr.opt type.opt builddclshr.com dclshr.exe type.exe
+//go:embed src/*.pli src/*.inc src/*.mar dclshr.opt type.opt builddclshr.com readme.txt mytype.cld dclshr.exe type.exe
 var Files embed.FS
 
 // The files' names in Files.
@@ -64,6 +67,8 @@ const (
 	ImageFile      = "dclshr.exe"
 	TypeImageFile  = "type.exe"
 	ProcedureFile  = "builddclshr.com"
+	ReadmeFile     = "readme.txt"
+	MyTypeFile     = "mytype.cld"
 	TypeSourceName = "TYPE"
 )
 

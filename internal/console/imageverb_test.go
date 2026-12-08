@@ -259,12 +259,12 @@ func TestImageVerb(t *testing.T) {
 	}
 }
 
-// typeWithImage gives the console grammar's TYPE, which govax runs in Go,
-// CLIQT's image too.
+// typeWithImage gives the console grammar's TYPE, which has a Go handler
+// as well as its image TYPE.EXE, CLIQT's image instead.
 func typeWithImage(t *testing.T, text string) string {
 	t.Helper()
 
-	const verb = "    verb type\n"
+	const verb = "    verb type/image=SYS$SYSTEM:TYPE.EXE\n"
 	if !strings.Contains(text, verb) {
 		t.Fatal("console.dcl's TYPE isn't as this test expects")
 	}

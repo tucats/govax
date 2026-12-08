@@ -8,6 +8,7 @@ const (
 	assignmentTOKEN  = "ASSIGNMENT"
 	batchTOKEN       = "BATCH"
 	globalTOKEN      = "GLOBAL"
+	handlerTOKEN     = "HANDLER"
 	imageTOKEN       = "IMAGE"
 	inheritTOKEN     = "INHERIT"
 	labelTOKEN       = "LABEL"

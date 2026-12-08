@@ -52,8 +52,7 @@ func typeSystems(t *testing.T, make func(*testing.T, *consoletest.System)) (imag
 	image = typeSystem(t)
 	make(t, image)
 
-	handler = consoletest.NewSystem(t, nil)
-	handler.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[TEST]", "SET DEFAULT SYS$SYSDEVICE:[TEST]")
+	handler = handlerSystem(t)
 	make(t, handler)
 
 	return image, handler

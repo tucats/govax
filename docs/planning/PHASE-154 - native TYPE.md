@@ -509,7 +509,7 @@ DEVIATIONS.md when it is a fidelity bug. So the DUMMYARG question
 7. **On the system volume** (D.7, D.8): `sysvol`'s entries (images,
    sources, BUILDDCLSHR.COM, README.TXT), CONSOLE.DCL's `/image=`, the
    rule for host files (Question 2), and a test that a deleted TYPE.EXE
-   falls back to Go.
+   falls back to Go. (done 2026-12-07)
 8. **Fidelity.** Run TYPE's oracle cases (dcl50, sel139, bat98, prot93)
    and the TYPE lines of the other probes' scripts against TYPE.EXE,
    with a volume default directory, as well as against the Go handler.
@@ -551,9 +551,8 @@ result.
 
 ## Where things stand
 
-Subtasks 1–6 done. Next: subtask 7, TYPE.EXE on the system volume:
-`sysvol`'s entries, CONSOLE.DCL's `/image=`, host files to the Go
-handler, and the fallback when TYPE.EXE is deleted.
+Subtasks 1–7 done. Next: subtask 8, fidelity: TYPE's oracle cases and
+the probes' TYPE lines against TYPE.EXE, then the hands-on list.
 
 Not tested automatically: `/CONFIRM` in a batch job, where DCLSHR takes
 no file and asks nothing (JPI$_MODE isn't interactive); and TYPE/PAGE's
@@ -743,3 +742,43 @@ TYPE.EXE's doesn't). Subtask 8's hands-on list should include both.
     the same and spelled out), `TestTypeDefaultType` (`A`, `A.TXT`, `A.`,
     `A;1`, and `TYPE$DEFAULT_FILESPEC` for the image), and `TestTypePage`.
     `rms`'s `TestDefaultTypeLocation`.
+
+- 2026-12-07 — Subtask 7: TYPE.EXE on the system volume.
+  - `sysvol` supplies `SYS$SYSTEM:TYPE.EXE`, `SYS$SHARE:DCLSHR.EXE`, and
+    `[SYSHLP.EXAMPLES.DCLSHR]` (`sysvol.DCLSHRExamples`): every source
+    in `internal/dclshr/src` (read from the embedded directory, so a new
+    one is there without a change to `sysvol`), DCLSHR.OPT, TYPE.OPT,
+    BUILDDCLSHR.COM, MYTYPE.CLD, and README.TXT. All are supplied files
+    (Question 7): one deleted comes back at the next start.
+  - MYTYPE.CLD is new: TYPE.EXE reads its command with the CLI$
+    routines, so trying a changed TYPE needs a verb parsed by a
+    definition, not a foreign command. It defines MYTYPE with TYPE's
+    parameter (labeled SPEC) and qualifiers, its image
+    `MYTYPE_DIR:TYPE`. README.TXT says how to build in a directory of
+    one's own, try it with SET COMMAND, install it, and go back.
+  - CONSOLE.DCL's `verb type/image=SYS$SYSTEM:TYPE.EXE` (D.7).
+  - The host-file rule (Question 2, option a): a grammar qualifier's new
+    switch `/handler` (`dcl.Qualifier.Handler`) marks one only the Go
+    handler carries out, and `dcl.Result.NeedsHandler` reports a command
+    that needs its handler: a `/handler` qualifier given and not negated
+    (at the verb, after the parameter, or after one list element), or a
+    `$file` parameter's value that the caller's rule says is a host file.
+    `dclshell`'s rule is `rms.Session.Side` (a host path, or any name with
+    the default directory on the host); a name on a device not mounted
+    isn't a host file, and goes to the image, which says what is wrong.
+    The dispatcher runs the image only when it is there and the command
+    doesn't need the handler. TYPE's `/HOST` is `/handler`.
+  - USERS-GUIDE.md's CONSOLE.DCL section: TYPE's `/image=` as the
+    example of a command govax provides with an image, and `/handler`.
+  - Tests: `dcl`'s `TestNeedsHandler`; `dclshr`'s `TestTypeHandlerCases`
+    (a host path, quoted, with and without `/HOST`, typed by the handler;
+    `SYS$SHARE:DCLSHR.EXE` deleted, TYPE.EXE still runs on the built-in
+    copy; TYPE.EXE deleted, the handler, told apart by
+    `TYPE$DEFAULT_FILESPEC`, which only the image reads);
+    `TestMyTypeVerb` (README.TXT's MYTYPE, by SET COMMAND from the
+    examples directory, types as TYPE does). The comparison tests'
+    handler systems are systems with TYPE.EXE deleted; console's
+    `TestImageVerbOverHandler` replaces the new `/image=` line.
+  - The full suite passes with TYPE.EXE bound: most console tests type
+    host files or run with no system volume, so they stay on the
+    handler; subtask 8 runs the oracles against the image.

@@ -279,8 +279,10 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 	// SYS$SYSTEM:TYPE.EXE is TYPE while it is there, and govax's TYPE in
 	// Go when it isn't (docs/planning/PHASE-154 - native TYPE.md, D.1).
 	// With no handler, an image that isn't there is ACTIMAGE and
-	// IMAGEFNF, as before (runSystemImage).
-	if r.Image != "" && (!g.HasHandler(r.Active) || c.imageThere(r.Image)) {
+	// IMAGEFNF, as before (runSystemImage). A command the image can't
+	// carry out, a host file's, runs the handler (Result.NeedsHandler;
+	// PHASE-154's Question 2).
+	if r.Image != "" && (!g.HasHandler(r.Active) || c.imageThere(r.Image) && !r.NeedsHandler(c.hostFile)) {
 		return c.runImageVerb(r, line)
 	}
 
