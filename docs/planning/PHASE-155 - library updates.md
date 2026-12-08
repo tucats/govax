@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** done 2026-12-08: subtasks 1 to 6 (the probe run on the simh VAX, and its oracle).
+**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtasks 7 to 11, new files and whole-file readers, planned 2026-12-08.
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -61,6 +61,25 @@ and the library held ONE alone: B's insert was lost.
   state, run by one goroutine at a time, needing no locking.
 - A command that yields can't be interrupted while it waits: a Ctrl/Y
   is acted on when the command ends (dclshell's `cmdyield.go`).
+
+### S.5 New files, and readers that take no part (2026-12-08)
+
+The author asked (2026-12-08, after subtask 6) to close the gap the
+follow-up list named: a new file is written in steps that yield. The
+file is in its directory from its first block: `CreateRecordFile`'s
+`putRecords` and COPY's `copyRawToVolume` reach a yield point every
+`yieldBlocks` records or blocks (`rms/yield.go`), so another process
+may find the new version, the highest, half written. On VMS its
+creator has it open, and another's open of it gets RMS$_FLK.
+
+The gap is wider than new files. RMS's opens (`sharing.go`,
+`claimOpen`) and ACP accesses (`acp.go`, `HoldFile`) arbitrate with
+each other, but the whole-file reads DCL's commands in Go use
+(`ReadRawFile`, `ReadRecordFile`: TYPE's fallback, COPY, LINK's
+objects, MACRO's sources, DIFFERENCES, SEARCH, ...) consult neither. So
+they read a file a program has open to write with no sharing, where
+VMS's utilities would get RMS$_FLK. Subtask 6 made a library's readers
+wait (`ReadShared`); the rest don't look.
 
 ## Decisions
 
@@ -165,6 +184,39 @@ probed, and still don't wait: DEVIATIONS.md.)*
 6. The oracle test from the probe's log, and DEVIATIONS.md's Phase 155
    entry settled by it; any change to govax the log calls for. (done
    2026-12-08)
+7. Survey and decisions for S.5. Which commands create a volume file in
+   steps that yield (CREATE, COPY, LIBRARY/CREATE and /DATA, BACKUP's
+   restore, CONVERT, EDIT/SUM, SORT, DIFFERENCES' and SEARCH's /OUTPUT,
+   the compilers' and MACRO's and LINK's outputs, ...). Which read a
+   file whole, and with what access and sharing VMS's utility opens it
+   (the File Applications guide's sharing rules; FAC=GET with SHR=GET
+   is the usual). Which of them fail at once with RMS$_FLK, as VMS's
+   utilities do, and which wait (libraries: subtask 6). Each command's
+   message.
+8. A probe on the simh VAX (scripted, `ttprobe.py`): a subprocess holds a
+   new file open to write (DCL's OPEN/WRITE, and with /SHARE), and one
+   it updates (OPEN/READ/WRITE), while the foreground TYPEs, COPYs,
+   APPENDs to, SEARCHes, DIFFERENCES, DIRECTORY/FULLs, MACROs, and
+   LINKs it, and creates a version above it: their messages and
+   `$STATUS`. Written for the author to run, as subtask 5's was.
+9. The creator's access: a new volume file is accessed by the process
+   writing it, as an RMS open to write with no sharing would access it,
+   from its directory entry to its last block, and let go when it is
+   written or the command unwinds (`createVolumeRecordsAllocated`,
+   COPY's `createBinaryFile`, and the others subtask 7 finds), so that
+   RMS opens, LBR$OPEN, and `HoldFile` find it locked meanwhile. Tests
+   in `rms`.
+10. Whole-file readers take part: `ReadRawFile` and `ReadRecordFile`
+    (and the readers subtask 7 finds) check the file's accesses and RMS
+    openers as the utility's open would, and a file another process has
+    to write without sharing reading is a `*rms.LockedError`; each
+    command reports it with its own message (FileFailure's RMS$_FLK),
+    at once, as subtask 8's log says. Libraries keep subtask 6's wait.
+    Tests in `rms` and `dclcmd`.
+11. The oracle from subtask 8's log (`internal/multitest`), and the
+    documents: USERS-GUIDE.md, VAX-VMS-INTERNALS.md 7.11's yield rules,
+    DEVIATIONS.md's Phase 155 entry ("A new file is still written in
+    steps that yield" resolved), PLAN.md.
 
 ## Progress log
 
@@ -321,8 +373,7 @@ FORTRAN suite's run, as the suite's known load flakes do).
 - DEVIATIONS.md's Phase 155 entry: the retry's pace; MACRO and HELP
   readers; LINK's related name for a concealed device; SHOW
   PROCESS/SUBPROCESSES; an aborted subprocess's final status.
-- A new file still yields while it's written (`CreateRecordFile` and
-  COPY, for every command), so a reader may find a new version half
-  written: LIBRARY/CREATE's and `/DATA`'s new library, and every other
-  output file. On VMS the creator has the file open and a reader gets
-  RMS$_FLK. Not this phase's; noted for a later one.
+- Subtasks 7 to 11 (S.5): a new file is still written in steps that
+  yield, so a reader may find a new version half written, and DCL's
+  whole-file readers take no part in RMS's sharing. The author asked
+  for them in this phase (2026-12-08).

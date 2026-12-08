@@ -204,7 +204,7 @@ questions, and a progress log extended as that phase is worked.
 | 152 | [PHASE-152 - one footing](PHASE-152%20-%20one%20footing.md) | One footing for both modes: the single-user console's terminal on govax's driver and `ttline`, as the multiuser console's, readline removed (Phase 141's question 7, decided at Phase 151's subtask 8) — planned and reviewed 2026-12-07; done 2026-12-07 |
 | 153 | [PHASE-153 - password expiration](PHASE-153%20-%20password%20expiration.md) | Password and account expiration as on VMS: AUTHORIZE's `/PWDLIFETIME`, `/PWDMINIMUM`, `/PWDEXPIRED`, `/EXPIRATION`; the login's warnings and forced change, at the console and over SSH; SET PASSWORD's rules; a probe — planned and reviewed 2026-12-07; done 2026-12-07 |
 | 154 | [PHASE-154 - native TYPE](PHASE-154%20-%20native%20TYPE.md) | TYPE as a native PL/I program, SYS$SYSTEM:TYPE.EXE, over DCLSHR.EXE's `DCL$FILE_LIST`, a shareable image of DCL helper routines; a verb's `/image=` wins over its Go handler when the image is found — planned, reviewed, and done 2026-12-07 (the author's hands-on checks listed in its doc) |
-| 155 | [PHASE-155 - library updates](PHASE-155%20-%20library%20updates.md) | Library updates serialized: LIBRARY holds a library from reading it to writing it with the hold LBR$OPEN takes (`rms.Session.HoldForUpdate`), so commands and programs wait for each other; a second LIBRARY, and LINK or LIBRARY/LIST, wait up to 120 seconds as VMS 7.1's did, Ctrl/Y pausing the wait for CONTINUE, then fail with OPENIN over RMS$_FLK, and a rewrite never yields, so a reader never sees a library partly written; held to VMS by the lbr155 probe's oracle — done 2026-12-08 |
+| 155 | [PHASE-155 - library updates](PHASE-155%20-%20library%20updates.md) | Library updates serialized: LIBRARY holds a library from reading it to writing it with the hold LBR$OPEN takes (`rms.Session.HoldForUpdate`), so commands and programs wait for each other; a second LIBRARY, and LINK or LIBRARY/LIST, wait up to 120 seconds as VMS 7.1's did, Ctrl/Y pausing the wait for CONTINUE, then fail with OPENIN over RMS$_FLK, and a rewrite never yields, so a reader never sees a library partly written; held to VMS by the lbr155 probe's oracle — subtasks 1–6 done 2026-12-08; 7–11 (new files written in yielding steps, and whole-file readers taking part in RMS's sharing) planned |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2254,8 +2254,9 @@ describe it. What it left is its doc's "Where things stand".
 
 ## Library updates among processes (Phase 155)
 
-Phase 155 (planned and done 2026-12-08, from the author's request to look
-again at a risk Phase 146 noted) made two processes' updates of one library safe. LIBRARY read a
+Phase 155 (planned 2026-12-08, from the author's request to look again at
+a risk Phase 146 noted; subtasks 1 to 6 done 2026-12-08, 7 to 11 planned)
+made two processes' updates of one library safe. LIBRARY read a
 library whole, changed its copy, and wrote it back, yielding in between,
 so another user's LIBRARY run meanwhile had its change lost with no
 message; a test showed it before the fix. Its doc,
@@ -2294,5 +2295,6 @@ USERS-GUIDE.md (chapter 10 and the librarian routines),
 VAX-VMS-INTERNALS.md (7.11), and DEVIATIONS.md describe it. What it left
 is its doc's "Where things stand": the author's hands-on checks, and
 DEVIATIONS.md's open items (MACRO and HELP readers, LINK's name for a
-concealed device, SHOW PROCESS/SUBPROCESSES, new files that yield while
-written).
+concealed device, SHOW PROCESS/SUBPROCESSES), and subtasks 7 to 11: new
+files written in steps that yield, and whole-file readers that take no
+part in RMS's sharing.
