@@ -46,6 +46,12 @@
  *            or RMS$_FNF ("file not found") if there were none at all.
  *   $OPEN    opens a file to read it (the caller does that, by name).
  *
+ * A host file, one of the files of the computer govax runs on, is
+ * outside RMS. HFSRTL's HFS$ routines, govax's own, place a name on the
+ * host or not (HFS$IS_HOST_FILE), make its host path (HFS$PARSE), and
+ * read its attributes (HFS$GET_ATTRIBUTES); DCL_HOST_FILE, below, uses
+ * them for an element on the host.
+ *
  * A status (a "condition value") is a longword whose low bit is 1 for
  * success: MOD(STATUS, 2) = 1. Its other fields say which message it is
  * (VMS's $STSDEF; HELP/MESSAGE).
@@ -61,6 +67,8 @@ DCL$FILE_LIST: PROCEDURE(PARAMETER_NAME, VERB_NAME, FACILITY_NUMBER, DEFAULT_SPE
 %INCLUDE $FABDEF;
 %INCLUDE $NAMDEF;
 %INCLUDE $SSDEF;
+%INCLUDE $CLIMSGDEF;
+%INCLUDE CLI$PRESENT;
 
 /* The parameters, declared as DCLSHR.INC's ENTRY declaration describes
  * them, so that what the caller passes is what the procedure reads. */
@@ -70,7 +78,10 @@ DECLARE PARAMETER_NAME  CHARACTER(*),
         DEFAULT_SPEC    CHARACTER(*),
         CONTEXT         POINTER;
 
-DECLARE STATUS FIXED BINARY(31);
+DECLARE STATUS FIXED BINARY(31),
+        REST   CHARACTER(255) VARYING,
+        CUT    FIXED BINARY(31),
+        I      FIXED BINARY(31);
 
 /* The list's storage, which lasts until DCL$END_FILE_LIST frees it:
  * ALLOCATE gets it, and sets CONTEXT, the caller's variable, to its
@@ -87,6 +98,32 @@ FILE_LIST.MORE = '1'B;
 FILE_LIST.IS_LIST = '0'B;
 FILE_LIST.WILD = '0'B;
 FILE_LIST.FOUND = 0;
+
+/* /HOST: every element is a host file, whatever it looks like. It is
+ * the whole command's, wherever it was typed, so it is asked about once,
+ * here. */
+STATUS = CLI$PRESENT('HOST');
+FILE_LIST.HOST = (STATUS = CLI$_PRESENT | STATUS = CLI$_LOCPRES);
+
+/* The default name's type, which a host file's name without one takes
+ * (HFS$PARSE): what follows the default name's device and directory,
+ * from its dot, up to any version (".LIS" of '.LIS', ".TXT" of
+ * 'SYS$LOGIN:*.TXT;'). */
+REST = DEFAULT_SPEC;
+CUT = 0;
+DO I = LENGTH(REST) TO 1 BY -1 WHILE (CUT = 0);
+    IF SUBSTR(REST, I, 1) = ']' | SUBSTR(REST, I, 1) = '>' | SUBSTR(REST, I, 1) = ':' THEN
+        CUT = I;
+END;
+REST = SUBSTR(REST, CUT + 1);
+I = INDEX(REST, ';');
+IF I > 0 THEN
+    REST = SUBSTR(REST, 1, I - 1);
+I = INDEX(REST, '.');
+IF I > 0 THEN
+    FILE_LIST.DEFAULT_TYPE = SUBSTR(REST, I);
+ELSE
+    FILE_LIST.DEFAULT_TYPE = '';
 
 /* The FAB: an empty block that says what it is (its BID) and how long it
  * is (its BLN), with the addresses of the NAM and of the default name.
@@ -137,7 +174,9 @@ END DCL$FILE_LIST;
  * one stopped, which FILE_LIST.STATE records:
  *
  *   NEXT_ELEMENT  read the parameter's next value with CLI$GET_VALUE
- *                 and $PARSE it; then SEARCHING;
+ *                 and $PARSE it; then SEARCHING. A value on the host is
+ *                 one file, DCL_HOST_FILE's, and the next element after
+ *                 it;
  *   SEARCHING     $SEARCH for the element's next file. A file found that
  *                 the selection qualifiers take is returned. When the search runs out (RMS$_NMF), the
  *                 next element; when it found nothing at all, the
@@ -156,19 +195,25 @@ DCL$NEXT_FILE: PROCEDURE(CONTEXT, FILESPEC, FLAGS) RETURNS(FIXED BINARY(31));
 %INCLUDE CLI$GET_VALUE;
 %INCLUDE SYS$PARSE;
 %INCLUDE SYS$SEARCH;
+%INCLUDE $HFSDEF;
+%INCLUDE HFS$IS_HOST_FILE;
 
 DECLARE CONTEXT  POINTER,
         FILESPEC CHARACTER(*) VARYING,
         FLAGS    FIXED BINARY(31);
 
-/* DCLFILES' own procedure, below, for an element's message. */
+/* DCLFILES' own procedures, below, for an element's message and for an
+ * element on the host. */
 DECLARE DCL_SEARCH_FAILED ENTRY(POINTER, FIXED BINARY(31), FIXED BINARY(31))
+        RETURNS(FIXED BINARY(31)),
+        DCL_HOST_FILE ENTRY(POINTER, CHARACTER(*), CHARACTER(*) VARYING, FIXED BINARY(31))
         RETURNS(FIXED BINARY(31));
 
-DECLARE STATUS FIXED BINARY(31),
-        ANSWER FIXED BINARY(31),
-        TEXT   CHARACTER(255),
-        LEN    FIXED BINARY(15);
+DECLARE STATUS     FIXED BINARY(31),
+        ANSWER     FIXED BINARY(31),
+        HOST_FLAGS FIXED BINARY(31),
+        TEXT       CHARACTER(255),
+        LEN        FIXED BINARY(15);
 
 DO WHILE ('1'B);
 
@@ -197,6 +242,37 @@ DO WHILE ('1'B);
         /* (FILE_LIST.PARAMETER) in parentheses: CLI$GET_VALUE takes the
          * name as a fixed-length string, so PL/I passes a copy of the
          * VARYING member, and the parentheses say that's meant. */
+
+        /* An element on the host: HFS$IS_HOST_FILE places it as govax's
+         * own commands do (a host path, or any name when the default
+         * directory is on the host; with /HOST, every name), answering
+         * HFS$_HOSTFILE. It is one file, with no search, which
+         * DCL_HOST_FILE finds and asks the selection qualifiers about.
+         * The next call goes on with the next element. */
+        HOST_FLAGS = 0;
+        IF FILE_LIST.HOST THEN
+            HOST_FLAGS = HFS$M_HOST;
+
+        IF HFS$IS_HOST_FILE(SUBSTR(TEXT, 1, LEN), HOST_FLAGS) = HFS$_HOSTFILE THEN DO;
+            STATUS = DCL_HOST_FILE(CONTEXT, SUBSTR(TEXT, 1, LEN), FILESPEC, ANSWER);
+            IF MOD(STATUS, 2) = 0 THEN
+                RETURN(STATUS);
+
+            IF ANSWER = CONFIRM_QUIT THEN DO;
+                FILE_LIST.STATE = DONE;
+                RETURN(RMS$_NMF);
+            END;
+
+            IF ANSWER = CONFIRM_YES THEN DO;
+                FLAGS = DCL$M_HOST;
+                IF FILE_LIST.IS_LIST THEN
+                    FLAGS = FLAGS + DCL$M_LIST;
+                RETURN(SS$_NORMAL);
+            END;
+
+            /* Passed over at /CONFIRM's question: the next element. */
+            GOTO NEXT;
+        END;
 
         /* The element's text is the name $PARSE reads; from the second
          * element on, the last file found is its related file. */
@@ -280,6 +356,9 @@ DO WHILE ('1'B);
         IF STATUS ^= RMS$_NMF | FILE_LIST.FOUND = 0 THEN
             RETURN(DCL_SEARCH_FAILED(CONTEXT, SEARCH_FAB.STS, SEARCH_FAB.STV));
     END;
+
+NEXT:
+    ;   /* a host element passed over goes on from here, to the next */
 END;
 
 END DCL$NEXT_FILE;
@@ -410,3 +489,97 @@ RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL,
         'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'),
     RMS_STATUS, RMS_VALUE));
 END DCL_SEARCH_FAILED;
+
+
+/* DCL_HOST_FILE finds the host file an element, TEXT, names, as govax's
+ * own TYPE finds one, and returns SS$_NORMAL with its path in FILESPEC
+ * and /CONFIRM's answer about it in ANSWER (CONFIRM_YES without
+ * /CONFIRM); or a failure whose message it has shown:
+ *
+ *   - the path is HFS$PARSE's: the name as the host has it, in the
+ *     default directory when it names none, with the default name's
+ *     type when it has none (and no file is there as named);
+ *   - a process that may not use host files (govax's vax.sysprv.host)
+ *     is OPENIN with RMS$_PRV, as a volume's file protection refuses;
+ *   - with a selection qualifier, the file's attributes are read: one
+ *     that isn't there is SEARCHFAIL with HFS$GET_ATTRIBUTES's status,
+ *     RMS$_FNF, and one the qualifiers leave out (DCL_HOST_SELECTED) is
+ *     SEARCHFAIL with RMS$_FNF too: the element names only one file.
+ *
+ * Without one, whether the file is there is the open's to find: HFSRTL
+ * may find a bare name among govax's own files, which aren't on the
+ * host and have no attributes.
+ *
+ * DCLSHR's own procedure, not in its transfer vector. */
+DCL_HOST_FILE: PROCEDURE(CONTEXT, TEXT, FILESPEC, ANSWER) RETURNS(FIXED BINARY(31));
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+%INCLUDE 'DCLSHR.INC';
+%INCLUDE $RMSDEF;
+%INCLUDE $SSDEF;
+%INCLUDE $HFSDEF;
+%INCLUDE HFS$PARSE;
+%INCLUDE HFS$GET_ATTRIBUTES;
+
+DECLARE CONTEXT  POINTER,
+        TEXT     CHARACTER(*),
+        FILESPEC CHARACTER(*) VARYING,
+        ANSWER   FIXED BINARY(31);
+
+DECLARE PATH     CHARACTER(255),
+        PATH_LEN FIXED BINARY(15),
+        FLAGS    FIXED BINARY(31),
+        STATUS   FIXED BINARY(31),
+        REVISED  BIT(64) ALIGNED;
+
+/* HFS$GET_ATTRIBUTES's item list, as $GETDVI's: an item, HFI$_REVISED,
+ * asking for the file's date, a quadword, in REVISED; then a longword of
+ * 0 that ends the list. Each item is a word of buffer length, a word of
+ * item code, the buffer's address, and the address of a word for the
+ * length returned (none wanted here). */
+DECLARE 1 ITEMS,
+          2 BUFFER_LENGTH FIXED BINARY(15),
+          2 ITEM_CODE     FIXED BINARY(15),
+          2 BUFFER        POINTER,
+          2 RETURN_LENGTH POINTER,
+          2 END_OF_LIST   FIXED BINARY(31);
+
+ANSWER = CONFIRM_NO;
+
+FLAGS = 0;
+IF FILE_LIST.HOST THEN
+    FLAGS = HFS$M_HOST;
+
+STATUS = HFS$PARSE(TEXT, PATH, PATH_LEN, (FILE_LIST.DEFAULT_TYPE), FLAGS);
+IF MOD(STATUS, 2) = 0 THEN
+    RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL, TEXT, STATUS, 0));
+
+FILESPEC = SUBSTR(PATH, 1, PATH_LEN);
+
+REVISED = '0'B;
+ITEMS.BUFFER_LENGTH = 8;
+ITEMS.ITEM_CODE = HFI$_REVISED;
+ITEMS.BUFFER = ADDR(REVISED);
+ITEMS.RETURN_LENGTH = NULL();
+ITEMS.END_OF_LIST = 0;
+
+/* HFS$GET_ATTRIBUTES asks whether the process may use the host first,
+ * RMS$_PRV if not. */
+STATUS = HFS$GET_ATTRIBUTES(SUBSTR(PATH, 1, PATH_LEN), , ITEMS);
+IF STATUS = RMS$_PRV THEN
+    RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_OPENIN, SUBSTR(PATH, 1, PATH_LEN), STATUS, 0));
+
+IF FILE_LIST.EXCLUDE_COUNT > 0 | FILE_LIST.HAS_OWNER |
+   FILE_LIST.HAS_SINCE | FILE_LIST.HAS_BEFORE THEN DO;
+    IF MOD(STATUS, 2) = 0 THEN
+        RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL, SUBSTR(PATH, 1, PATH_LEN), STATUS, 0));
+
+    IF ^DCL_HOST_SELECTED(CONTEXT, SUBSTR(PATH, 1, PATH_LEN), REVISED) THEN
+        RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL, SUBSTR(PATH, 1, PATH_LEN), RMS$_FNF, 0));
+END;
+
+ANSWER = DCL_CONFIRMED(CONTEXT, SUBSTR(PATH, 1, PATH_LEN));
+
+RETURN(SS$_NORMAL);
+END DCL_HOST_FILE;

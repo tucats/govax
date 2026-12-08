@@ -15,5 +15,7 @@
 CLUSTER=DCLSHR_VECTOR,,,DCLSHR_VECTOR.OBJ
 DCLFILES.OBJ
 DCLSELECT.OBJ
-GSMATCH=LEQUAL,1,1
+! Minor 2: DCL$NEXT_FILE gives host files, flagged DCL$M_HOST, which a
+! program linked against minor 1 wouldn't know to open with HFSRTL.
+GSMATCH=LEQUAL,1,2
 IDENTIFICATION="V1.0"

@@ -23,8 +23,8 @@
 // always make the same images, byte for byte, and the committed images
 // can be checked against them. The links' other symbols are govax's own
 // (dclcmd.BuiltinSources): PLIGRTL from the image built into govax, and
-// LIBRTL from govax's tables, so the images are the same wherever they
-// are built.
+// LIBRTL and HFSRTL (hfsrtl.Links, the host file routines) from govax's
+// tables, so the images are the same wherever they are built.
 //
 // It is a package of its own, not part of internal/dclshr, because it
 // needs the LINK command's symbol tables, and dclcmd needs
@@ -41,6 +41,7 @@ import (
 	"github.com/tucats/govax/internal/asm"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/dclshr"
+	"github.com/tucats/govax/internal/hfsrtl"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/pli"
@@ -119,7 +120,7 @@ func buildShareable(fsys fs.FS, macros asm.MacroLibrary) ([]byte, error) {
 		Time:       buildTime,
 		LinkerID:   linker,
 		Traceback:  true,
-		Sources:    dclcmd.BuiltinSources(nil),
+		Sources:    dclcmd.BuiltinSources(hfsrtl.Links()),
 		Ident:      options.Ident,
 		Symbols:    options.Symbols,
 		Clusters:   options.Clusters,
@@ -188,7 +189,7 @@ func buildType(fsys fs.FS, macros asm.MacroLibrary, shr []byte) ([]byte, error) 
 		Time:      buildTime,
 		LinkerID:  linker,
 		Traceback: true,
-		Sources:   append(sources, dclcmd.BuiltinSources(nil)...),
+		Sources:   append(sources, dclcmd.BuiltinSources(hfsrtl.Links())...),
 		Clusters:  options.Clusters,
 	})
 	if err != nil {

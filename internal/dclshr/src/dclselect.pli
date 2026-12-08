@@ -630,6 +630,109 @@ RETURN('1'B);
 END DCL_SELECTED;
 
 
+/* DCL_HOST_SELECTED says whether the selection qualifiers take the host
+ * file at PATH, whose date (the last time it was written, in VMS's form)
+ * is REVISED. A host file has no VMS header, so it is judged as govax's
+ * own commands judge one (TYPE/HOST, COPY from the host):
+ *
+ *   - /EXCLUDE: its name and type are the last part of its path, split
+ *     at its last dot, in capitals; its version is 1; it is in no
+ *     directory, so a name with a directory matches it only when that
+ *     directory is the master directory, [000000], or ellipses;
+ *   - /BY_OWNER: its owner is the process's UIC;
+ *   - /SINCE and /BEFORE: its one date stands for all four of a volume
+ *     file's (/CREATED, /MODIFIED, /EXPIRED, /BACKUP).
+ *
+ * DCLSHR's own procedure, not in its transfer vector. */
+DCL_HOST_SELECTED: PROCEDURE(CONTEXT, PATH, REVISED) RETURNS(BIT(1) ALIGNED);
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'FILELIST.INC';
+%INCLUDE $JPIDEF;
+%INCLUDE LIB$GETJPI;
+
+DECLARE CONTEXT POINTER,
+        PATH    CHARACTER(*),
+        REVISED BIT(64) ALIGNED;
+
+DECLARE BASE   CHARACTER(255) VARYING,
+        SLASH  FIXED BINARY(31),
+        DOT    FIXED BINARY(31),
+        I      FIXED BINARY(31),
+        UIC    FIXED BINARY(31),
+        STATUS FIXED BINARY(31);
+
+IF FILE_LIST.EXCLUDE_COUNT = 0 & ^FILE_LIST.HAS_OWNER &
+   ^FILE_LIST.HAS_SINCE & ^FILE_LIST.HAS_BEFORE THEN
+    RETURN('1'B);
+
+/* /EXCLUDE. The file, split into EXCLUDE(0) as DCL_SELECTED splits a
+ * volume file's name: the last part of the path ("notes.txt" of
+ * "/home/user/notes.txt"), its name before the last dot and its type
+ * after it. */
+IF FILE_LIST.EXCLUDE_COUNT > 0 THEN DO;
+    SLASH = 0;
+    DO I = LENGTH(PATH) TO 1 BY -1 WHILE (SLASH = 0);
+        IF SUBSTR(PATH, I, 1) = '/' | SUBSTR(PATH, I, 1) = '\' THEN
+            SLASH = I;
+    END;
+    BASE = SUBSTR(PATH, SLASH + 1);
+    BASE = TRANSLATE(BASE, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz');
+
+    DOT = 0;
+    DO I = LENGTH(BASE) TO 1 BY -1 WHILE (DOT = 0);
+        IF SUBSTR(BASE, I, 1) = '.' THEN
+            DOT = I;
+    END;
+
+    FILE_LIST.EXCLUDE(0).ANY_DIR = '0'B;
+    FILE_LIST.EXCLUDE(0).DIR_COUNT = 0;
+    FILE_LIST.EXCLUDE(0).VER_PAT = '1';
+    IF DOT = 0 THEN DO;
+        FILE_LIST.EXCLUDE(0).NAME_PAT = BASE;
+        FILE_LIST.EXCLUDE(0).TYPE_PAT = '';
+    END;
+    ELSE DO;
+        FILE_LIST.EXCLUDE(0).NAME_PAT = SUBSTR(BASE, 1, DOT - 1);
+        FILE_LIST.EXCLUDE(0).TYPE_PAT = SUBSTR(BASE, DOT + 1);
+    END;
+
+    DO I = 1 TO FILE_LIST.EXCLUDE_COUNT;
+        IF DCL_EXCLUDES(CONTEXT, I) THEN
+            RETURN('0'B);
+    END;
+END;
+
+/* /BY_OWNER: the process's UIC, its group in the high word and its
+ * member in the low. */
+IF FILE_LIST.HAS_OWNER THEN DO;
+    STATUS = LIB$GETJPI(JPI$_UIC, , , UIC, , );
+    IF FILE_LIST.OWNER_GROUP ^= ANY_PART &
+       FILE_LIST.OWNER_GROUP ^= DIVIDE(UIC, 65536, 31) THEN
+        RETURN('0'B);
+    IF FILE_LIST.OWNER_MEMBER ^= ANY_PART &
+       FILE_LIST.OWNER_MEMBER ^= MOD(UIC, 65536) THEN
+        RETURN('0'B);
+END;
+
+IF ^FILE_LIST.HAS_SINCE & ^FILE_LIST.HAS_BEFORE THEN
+    RETURN('1'B);
+
+IF REVISED = '0'B THEN
+    RETURN('0'B);
+
+IF FILE_LIST.HAS_SINCE THEN
+    IF DCL_COMPARE_TIMES(REVISED, FILE_LIST.SINCE) < 0 THEN
+        RETURN('0'B);
+
+IF FILE_LIST.HAS_BEFORE THEN
+    IF DCL_COMPARE_TIMES(REVISED, FILE_LIST.BEFORE) >= 0 THEN
+        RETURN('0'B);
+
+RETURN('1'B);
+END DCL_HOST_SELECTED;
+
+
 /* DCL_EXCLUDES says whether /EXCLUDE's Nth name matches the file split
  * into EXCLUDE(0). The name, type, and version are matched with
  * STR$MATCH_WILD; the directory a component at a time, an ellipsis

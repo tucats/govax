@@ -467,6 +467,28 @@ allows.
   that only Go can carry out.
 - The Go TYPE stays the fallback (no system volume, or no TYPE.EXE),
   host files and all.
+- *(Changed at subtask 5:*
+  - *`/HOST` is asked about once, in `DCL$FILE_LIST`: TYPE's is an
+    entry qualifier of the default, global, placement, so
+    `CLI$PRESENT('HOST')` answers CLI$_PRESENT wherever it was typed, as
+    the Go TYPE's `r.Present("HOST")` does. DCLSHR's contract, that a
+    command's definition has the selection qualifiers, now names
+    `/HOST` too: `CLI$PRESENT` signals for an entity the command lacks.*
+  - *The open, not `DCL$NEXT_FILE`, finds a host file missing when no
+    selection qualifier is given, as the Go TYPE's read does: HFSRTL's
+    open also finds a bare name among govax's own files (the
+    `HostFallback`), which have no attributes. TYPE.EXE shows the open's
+    RMS$_FNF as SEARCHFAIL, anything else as OPENIN. `DCL$NEXT_FILE`
+    asks `HFS$GET_ATTRIBUTES` first anyway, for the gate's RMS$_PRV
+    (OPENIN, before any /CONFIRM question, as the Go TYPE's `Locate`).*
+  - *A host file's default type is the default name's (TYPE's '.LIS',
+    or `TYPE$DEFAULT_FILESPEC`'s), as TYPE.EXE takes it for a volume's
+    file; the Go TYPE, the fallback, only ever '.LIS'.*
+  - *A host directory: the Go TYPE's catch-all `%DCL-E-BADFILESPEC`
+    became OPENIN over `-HFS-E-ISDIR`, TYPE.EXE's, after any /CONFIRM
+    question.*
+  - *`DCL$FILE_MESSAGE` needed no change: the statuses are RMS's, or the
+    HFS facility's, whose messages `$PUTMSG` finds.)*
 
 **D.14 The stretch goal, in this phase, after TYPE.** In order:
 RMS's host reads and writes (`readHostFile`, `readHostRecords`,
@@ -549,6 +571,7 @@ Question 1 and D.11 were settled during the survey.
 5. DCLSHR and TYPE.EXE (D.13): `DCL$M_HOST`, `/HOST`, selection on the
    host, `TYPE_FILE` on HFS$, `DCL$FILE_MESSAGE`'s mapping; the images
    regenerated (DCLSHR's GSMATCH minor raised); `dclshr`'s tests.
+   (done 2026-12-08)
 6. CONSOLE.DCL's `host`, `NeedsHandler`'s `$file` rule removed; the
    oracles that type host files (Phase 154's "Not run with the image")
    added to `TestTypeImageOracles`; a full `GOVAX_TYPE_IMAGE=1` console
@@ -745,6 +768,75 @@ HFSRTL's constants, conditions, and routines without writing them:
 - Documenting the definitions for users (USERS-GUIDE.md, the two
   language manuals, HELP) is subtask 9's, with the rest of HFSRTL.
 
+### 2026-12-08 — subtask 5
+
+DCLSHR and TYPE.EXE type host files, as the Go TYPE does:
+
+- **`DCL$FILE_LIST`** reads `/HOST` (`FILE_LIST.HOST`) and the default
+  name's type (`FILE_LIST.DEFAULT_TYPE`, ".LIS" of '.LIS', ".TXT" of
+  'SYS$LOGIN:*.TXT;').
+- **`DCL$NEXT_FILE`** asks `HFS$IS_HOST_FILE` of each element
+  (`HFS$M_HOST` with `/HOST`); one on the host is `DCL_HOST_FILE`'s,
+  with no `$PARSE`, no search, and no related file. `DCL_HOST_FILE`:
+  `HFS$PARSE` with the default type; `HFS$GET_ATTRIBUTES` (RMS$_PRV:
+  OPENIN); with a selection qualifier, a file not there, or one
+  `DCL_HOST_SELECTED` leaves out, SEARCHFAIL over RMS$_FNF; then
+  `DCL_CONFIRMED`. The file comes back with `DCL$M_HOST` (and
+  `DCL$M_LIST` in a list). A host element passed over at /CONFIRM goes
+  on to the next (a labeled null statement ends the loop's body).
+- **`DCL_HOST_SELECTED`** (DCLSELECT.PLI) is `HostSelectFile`'s rule in
+  PL/I: the last part of the path split at its last dot, upper case,
+  version 1, no directory (`/EXCLUDE` through `DCL_EXCLUDES`); the
+  process's UIC (`LIB$GETJPI`); `HFI$_REVISED` for every date kind.
+- **TYPE.PLI**: `TYPE_FILE` gives a `DCL$M_HOST` file to
+  `TYPE_HOST_FILE`, which opens it (`HFS$K_READ`, `HFS$M_SHRGET` and
+  `SHRPUT`, as `TYPE_FILE`'s `$OPEN` shares), writes each
+  `HFS$GET_RECORD` as a line, with no heading, through the same
+  `ADD_TEXT`/`END_LINE`/`SHOW_LINE` (so /PAGE pages it), and ends at
+  RMS$_EOF; an open's RMS$_FNF is SEARCHFAIL, another failure OPENIN,
+  a read's READERR. A line over 32,767 characters is shown cut short
+  (RMS$_RTB) and the next follows: TYPE.EXE's line limit, unconfirmed
+  against anything, as there is no VMS to ask.
+- **DCLSHR.INC** documents host files, `DCL$M_HOST` (4), and the
+  contract's `/HOST`; FILELIST.INC has the two new members and
+  `DCL_HOST_SELECTED`; MYTYPE.CLD has `QUALIFIER HOST`. DCLSHR.OPT's
+  GSMATCH is LEQUAL,1,2: a program built for minor 1 wouldn't know to
+  open a `DCL$M_HOST` file with HFSRTL.
+- **The build** (`dclshr/build`) passes `hfsrtl.Links()` to
+  `BuiltinSources`, so LINK resolves the `HFS$` names when the
+  committed images are built; `go generate ./internal/dclshr` remade
+  DCLSHR.EXE and TYPE.EXE, and BUILDDCLSHR.COM on govax still makes the
+  same images (`TestBuildProcedure`).
+- **The Go TYPE** (`dclcmd/type.go`): a host directory is OPENIN over
+  HFS$_ISDIR (an `hfs.Error`), as TYPE.EXE has it, instead of the
+  catch-all BADFILESPEC; found after the /CONFIRM question, as the
+  image's open finds it.
+- Tests (`dclshr/host_test.go`), each command run as MYTYPE (MYTYPE.CLD
+  has no handler, so the image runs) and as TYPE (the Go handler, which
+  CONSOLE.DCL still sends host files to until subtask 6), output and
+  `$STATUS` the same, some spelled out: `TestTypeHostFiles` (a path, the
+  default type, a file not there, lists, a host file after a volume's,
+  `/HOST` before and after the parameter, `/EXCLUDE` with and without a
+  directory, `/SINCE`, `/BEFORE`, the date kinds, `/BY_OWNER`, an empty
+  file, a directory) and `TestTypeHostConfirmAndAccess` (/CONFIRM's
+  answers, a missing file asked about and then not found, a directory,
+  govax's own `startup.com` by a bare name, and `vax.sysprv.host`
+  without SYSPRV).
+- The author's suggestion (2026-12-08): the CLI could take a dotted
+  name for a parameter's own qualifier, `CLI$PRESENT('SOURCE.HOST')`.
+  TYPE doesn't need it: its `/HOST` is the command's. govax's
+  `/parameter=` qualifiers (COPY's `/HOST` under each file parameter,
+  BACKUP's under its input) are where it would: a bare
+  `CLI$PRESENT('HOST')` finds only the first. Left for the native
+  command that needs it; an entity path is the CDU manual's keyword
+  path today, so `PARAM.QUAL` would be govax's extension, a parameter's
+  label naming its own qualifier, tried after the keyword paths.
+- README.TXT still says the Go TYPE types host files: true until
+  subtask 6 routes them to the image, which updates it.
+
 ## Where things stand
 
-- Subtask 5, DCLSHR and TYPE.EXE on HFS$ (D.13), next.
+- Subtask 6, CONSOLE.DCL's `host` without `/handler` and the host-file
+  oracles run with TYPE.EXE, next.
+- A dotted CLI name for a parameter's own qualifier (subtask 5's log),
+  for a later native command with `/parameter=` qualifiers.

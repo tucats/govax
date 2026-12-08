@@ -30,6 +30,9 @@ DECLARE 1 FILE_LIST BASED(CONTEXT),
           2 PARAMETER    CHARACTER(31) VARYING,
           2 VERB         CHARACTER(31) VARYING,
           2 DEFAULT_NAME CHARACTER(255),          /* the default name's text */
+          2 DEFAULT_TYPE CHARACTER(39) VARYING,   /* its type, for a host file */
+          2 HOST         BIT(1) ALIGNED,          /* /HOST: every element is */
+                                                  /* a host file */
           /* Where the list has got to. */
           2 STATE        FIXED BINARY(31),        /* NEXT_ELEMENT, SEARCHING, DONE */
           2 ELEMENTS     FIXED BINARY(31),        /* the elements begun */
@@ -114,7 +117,9 @@ DECLARE DCL_READ_SELECTION ENTRY(POINTER)
         DCL_WILD_MATCH ENTRY(CHARACTER(*), CHARACTER(*))
             RETURNS(BIT(1) ALIGNED),
         DCL_COMPARE_TIMES ENTRY(BIT(64) ALIGNED, BIT(64) ALIGNED)
-            RETURNS(FIXED BINARY(31));
+            RETURNS(FIXED BINARY(31)),
+        DCL_HOST_SELECTED ENTRY(POINTER, CHARACTER(*), BIT(64) ALIGNED)
+            RETURNS(BIT(1) ALIGNED);
 
 /* DCL_CONFIRMED's answers. */
 %REPLACE CONFIRM_NO   BY 0;     /* pass the file over */

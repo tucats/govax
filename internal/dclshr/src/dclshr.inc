@@ -34,6 +34,16 @@
  * command's output and its messages come in the order of the list:
  * TYPE A.TXT,NOSUCH.TXT types A.TXT, then says NOSUCH.TXT wasn't found.
  *
+ * Host files. govax also reaches the files of the computer it runs on,
+ * the host: a name such as "/home/user/notes.txt", or any name when the
+ * default directory is a host directory, or every name with the command's
+ * /HOST qualifier. RMS can't open one, so the list gives it with the flag
+ * DCL$M_HOST, below, and its host path for a name, and the command reads
+ * it with govax's own HFSRTL routines (HFS$OPEN, HFS$GET_RECORD, ...;
+ * %INCLUDE $HFSDEF). An element on the host is one file: no wildcard
+ * search, and no defaults from the element before it. HFSRTL is govax's,
+ * not VMS's, so a program that uses host files runs only on govax.
+ *
  * Messages. A routine that fails shows its message itself (with
  * $PUTMSG), and returns the condition value with its "message shown" bit
  * set (STS$M_INHIB_MSG, bit 28), so that DCL doesn't show it again when
@@ -58,6 +68,11 @@
  * It returns SS$_NORMAL, or a condition value whose message it has
  * shown: a /SINCE time or a /BY_OWNER owner it can't read.
  *
+ * The command's definition must have /HOST and the selection qualifiers
+ * (/EXCLUDE, /SINCE, /BEFORE, /CREATED, /MODIFIED, /EXPIRED, /BACKUP,
+ * /BY_OWNER, /CONFIRM): the routines ask DCL about each, and DCL signals
+ * a question about a qualifier the command doesn't have.
+ *
  * How the arguments are passed. Strings are passed by descriptor
  * (CHARACTER(*)), so that the routine knows their lengths. Everything
  * else is passed by reference, the address of the caller's variable,
@@ -81,14 +96,25 @@ DECLARE DCL$FILE_LIST ENTRY(
  *   context   the list, from DCL$FILE_LIST.
  *   filespec  written: the file's full specification, the device,
  *             directory, name, type, and version RMS found
- *             ("DUA0:[X]A.TXT;1"). A VARYING string, passed by
- *             descriptor, so that the routine sets its length.
- *   flags     written: DCL$M_WILDCARD and DCL$M_LIST, below.
+ *             ("DUA0:[X]A.TXT;1"), or a host file's path. A VARYING
+ *             string, passed by descriptor, so that the routine sets its
+ *             length.
+ *   flags     written: DCL$M_WILDCARD, DCL$M_LIST, and DCL$M_HOST, below.
  *
  * It returns SS$_NORMAL with the next file; RMS$_NMF when the list is
  * done; or the failure of one element of the list (a name that found no
  * file: SEARCHFAIL), its message shown, after which the next call goes
- * on with the next element. A command's status is its last failure. */
+ * on with the next element. A command's status is its last failure.
+ *
+ * The selection qualifiers judge a host file by its host attributes:
+ * its name and type from the last part of its path, version 1, in no
+ * directory; its one date, when it was last written, for all four of
+ * /CREATED, /MODIFIED, /EXPIRED, and /BACKUP; its owner the process's
+ * UIC. One that isn't there, or that they leave out, is SEARCHFAIL with
+ * RMS$_FNF. With none of them, a host file is given without looking for
+ * it: the command's HFS$OPEN says whether it is there (RMS$_FNF, which
+ * the command shows as SEARCHFAIL). A process that may not use host
+ * files (govax's vax.sysprv.host) is OPENIN with RMS$_PRV. */
 DECLARE DCL$NEXT_FILE ENTRY(
             POINTER,                    /* context */
             CHARACTER(*) VARYING,       /* filespec */
@@ -135,3 +161,4 @@ DECLARE DCL$FILE_MESSAGE ENTRY(
 /* DCL$NEXT_FILE's flags, each a bit of the number it writes. */
 %REPLACE DCL$M_WILDCARD BY 1;   /* the element the file came from had a wildcard */
 %REPLACE DCL$M_LIST     BY 2;   /* the parameter was a list of more than one */
+%REPLACE DCL$M_HOST     BY 4;   /* a host file: open it with HFS$OPEN */

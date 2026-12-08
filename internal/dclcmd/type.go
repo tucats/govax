@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -216,6 +217,13 @@ func (c *Context) typeHostFile(loc rms.FileLocation, sel rms.FileSelection) (str
 		return "", nil
 	}
 
+	// A directory can't be typed: HFS$_ISDIR, as TYPE.EXE's HFS$OPEN
+	// says it (docs/planning/PHASE-156 - host file system library.md,
+	// subtask 5).
+	if info, err := os.Stat(loc.Name); err == nil && info.IsDir() {
+		return "", &hfs.Error{Op: "open", Path: loc.Name, Status: vmsdef.HFSIsDir}
+	}
+
 	records, _, err := c.ContainerSession.ReadRecordFile(loc, rms.TextRecords)
 	if err != nil {
 		return "", err
@@ -248,9 +256,13 @@ func (c *Context) typeFailure(err error, specText string, loc rms.FileLocation) 
 		return nil
 	}
 
+	var hostErr *hfs.Error
+
 	switch {
 	case loc.Host && errors.Is(err, fs.ErrNotExist):
 		return typeMissing(loc.Name, vmsdef.Symbols["RMS$_FNF"], 0)
+	case loc.Host && errors.As(err, &hostErr):
+		return TypeOpenFailure(loc.Name, hostErr.Status)
 	case !loc.Host && errors.As(err, &notFound):
 		missing := c.ContainerSession.NotFound(specText)
 

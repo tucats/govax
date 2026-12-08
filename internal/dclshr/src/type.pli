@@ -22,7 +22,8 @@
  *   - typing a file: TYPE_FILE, below, which opens the file with RMS,
  *     reads it a record at a time ($GET), and writes each record as the
  *     file's carriage control says (PRINT_RECORD), a screenful at a time
- *     with /PAGE (SHOW_LINE).
+ *     with /PAGE (SHOW_LINE). A host file, a file of the computer govax
+ *     runs on, TYPE_HOST_FILE reads instead, with govax's HFSRTL.
  *
  * A name with no file type is a .LIS file, as on VMS, unless the logical
  * name TYPE$DEFAULT_FILESPEC gives another default: DEFINE
@@ -230,6 +231,10 @@ DECLARE 1 FILE_FAB LIKE FAB_BLOCK,
 OUTPUT.USED = 0;
 OUTPUT.STOPPED = '0'B;
 
+/* A host file isn't RMS's: TYPE_HOST_FILE types it. */
+IF MOD(FLAGS, 2 * DCL$M_HOST) >= DCL$M_HOST THEN
+    RETURN(TYPE_HOST_FILE(FILESPEC, OUT));
+
 /* Open the file to read it (FAB$M_GET), letting others read and write it
  * meanwhile (FAB$M_SHRGET + SHRPUT + SHRUPD + SHRDEL), so that TYPE can
  * show a file another program is writing, as long as that program lets
@@ -368,6 +373,77 @@ RETURN(141);                            /* ^X8D */
 END FORTRAN_POSTFIX;
 
 END TYPE_FILE;
+
+
+/* TYPE_HOST_FILE types a host file, FILESPEC, its host path, as govax's
+ * own TYPE types one: each line of the file a line of output, whatever
+ * ends it (a line feed, or a carriage return and a line feed), with no
+ * heading, even from a list. It returns SS$_NORMAL, or a failure whose
+ * message it has shown.
+ *
+ * HFSRTL's routines (govax's own; %INCLUDE $HFSDEF) read it as RMS's
+ * would a file: HFS$OPEN opens it to read (HFS$K_READ), letting others
+ * read and write it meanwhile, as TYPE_FILE's $OPEN does; HFS$GET_RECORD
+ * gives a line at a time, then RMS$_EOF; HFS$CLOSE closes it. Their
+ * statuses are RMS's, so the messages are as for a volume's file:
+ *
+ *     %TYPE-W-OPENIN, error opening /home/user/notes.txt as input
+ *     -RMS-E-FLK, file currently locked by another user
+ *
+ * A line longer than the buffer, 32,767 characters, is shown cut short
+ * (HFS$GET_RECORD's RMS$_RTB), and the next line follows. */
+TYPE_HOST_FILE: PROCEDURE(FILESPEC, OUT) RETURNS(FIXED BINARY(31));
+
+%INCLUDE 'DCLSHR.INC';
+%INCLUDE 'TYPEOUT.INC';
+%INCLUDE $HFSDEF;
+%INCLUDE $RMSDEF;
+%INCLUDE $SSDEF;
+%INCLUDE HFS$OPEN;
+%INCLUDE HFS$GET_RECORD;
+%INCLUDE HFS$CLOSE;
+
+DECLARE FILESPEC CHARACTER(*),
+        OUT      POINTER;
+
+%REPLACE TYPE_FACILITY BY 149;
+
+DECLARE HANDLE       FIXED BINARY(31),
+        RECORD       CHARACTER(32767),
+        SIZE         FIXED BINARY(15),
+        STATUS       FIXED BINARY(31),
+        CLOSE_STATUS FIXED BINARY(31);
+
+OUTPUT.USED = 0;
+OUTPUT.STOPPED = '0'B;
+
+/* A file that isn't there is SEARCHFAIL, as a volume's name that found
+ * none (DCL$NEXT_FILE gives a host file without looking for it); any
+ * other failure to open it, OPENIN. */
+STATUS = HFS$OPEN(HANDLE, FILESPEC, HFS$K_READ, HFS$M_HOST + HFS$M_SHRGET + HFS$M_SHRPUT);
+IF STATUS = RMS$_FNF THEN
+    RETURN(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_SEARCHFAIL, FILESPEC, STATUS, 0));
+IF MOD(STATUS, 2) = 0 THEN
+    RETURN(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENIN, FILESPEC, STATUS, 0));
+
+/* SIZE is the line's whole length, a word read unsigned, which is more
+ * than the buffer holds when the line was cut short. */
+STATUS = HFS$GET_RECORD(HANDLE, RECORD, SIZE);
+DO WHILE ((MOD(STATUS, 2) = 1 | STATUS = RMS$_RTB) & ^OUTPUT.STOPPED);
+    CALL ADD_TEXT(OUT, SUBSTR(RECORD, 1, MIN(POSINT(SIZE), 32767)));
+    CALL END_LINE(OUT);
+    STATUS = HFS$GET_RECORD(HANDLE, RECORD, SIZE);
+END;
+
+IF STATUS ^= RMS$_EOF & ^OUTPUT.STOPPED THEN
+    STATUS = DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_READERR, FILESPEC, STATUS, 0);
+ELSE
+    STATUS = SS$_NORMAL;
+
+CLOSE_STATUS = HFS$CLOSE(HANDLE);
+
+RETURN(STATUS);
+END TYPE_HOST_FILE;
 
 
 /* PRINT_RECORD shows a record, DATA, with print-file carriage control:
