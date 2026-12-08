@@ -1,7 +1,9 @@
 # Phase 154 — TYPE as a native program
 
 **Status:** planned 2026-12-07; the plan reviewed by the author the same
-day ("The review"): every recommendation taken.
+day ("The review"): every recommendation taken. The survey (subtask 1)
+done 2026-12-07. Question 9 answered the same day ("The survey's
+review"); Question 10 waits for the author.
 
 The author's request (2026-12-07): rewrite TYPE as a native program in
 PL/I, `SYS$SYSTEM:TYPE.EXE`, which DCL runs when the user types TYPE at
@@ -284,51 +286,210 @@ The author: "Take your recommendations on all eight; DCLSHR is right."
 7. TYPE.EXE stays a supplied file.
 8. `DCLSHR.INC` in the examples directory only.
 
+## Survey (subtask 1, 2026-12-07)
+
+### S.1 What was read and run
+
+- The DCL Dictionary's TYPE (OpenVMS 7.3-1, DCLII–502 to 506). The RMS
+  Reference Manual (OpenVMS 7.3-1): `$OPEN`'s NAM input and output
+  fields (Tables RMS–51 and RMS–52), `$PARSE`'s (RMS–58), and NAM$L_WCC
+  (5.26).
+- govax's code: `dclcmd/type.go`, `rms/type.go`, `dclcmd/selection.go`,
+  `dclshell`'s `dcldispatch.go`, `sysimage.go`, and `dclinput.go`
+  (`TypeDCL`), `dcl`'s `valuetypes.go` and `grammar.go`, `rms`'s
+  `search.go`, `open.go`, `namfid.go`, and `nam.go`, PL/I's definition
+  modules (`internal/pli/sysdef`), and PLIGRTL's vector and options.
+- Six PL/I programs, compiled, linked, and run on govax on a scratch
+  system volume. They are scratch work, not kept: what they found is
+  below.
+  - **SV154**, a verb defined by SET COMMAND with TYPE's parameter and
+    qualifiers, prints what the CLI$ routines give. It walks the files
+    with `$PARSE` and `$SEARCH` through hand-declared FAB, NAM, and XAB
+    structures, opens each with XABDAT and XABPRO, and tries
+    `LIB$CONVERT_DATE_STRING`, `$ASCTOID`, `STR$MATCH_WILD`,
+    `LIB$GETDVI`, and `$PUTMSG`.
+  - **RD154**, a foreign command, reads a file with PL/I's record I/O,
+    for `SYS$INPUT` and OPEN's files.
+  - **SHR154** and **MN154**: a PL/I procedure in a shareable image with
+    a MACRO transfer vector, and a main program that calls it twice.
+  - **OFFS** prints `$FABDEF`'s, `$NAMDEF`'s, and `$XABDEF`'s offsets.
+
+### S.2 What was found
+
+- **The CLI$ routines** work as DCLSHR needs.
+  - A `/list` parameter's values come one at a time, CLI$_COMMA for each
+    but the last, then CLI$_ABSENT.
+  - CLI$PRESENT and CLI$GET_VALUE work on the selection qualifiers.
+    `/SINCE` alone gives TODAY.
+  - `$VERB` gives the verb's first four letters (`SV15`). DCLSHR doesn't
+    need it (Question 3).
+- **Sticky defaults** work through `NAM$L_RLF`. In `[.SUB]A1.TXT,B1.TXT`
+  the second element's `$PARSE`, with the first's NAM as its related
+  file, found `[PROBE.SUB]B1.TXT`.
+- **XABDAT and XABPRO** give the creation and revision dates, the
+  owner's UIC, and the protection. PL/I declares the blocks as
+  structures whose fields fall at `$FABDEF`'s, `$NAMDEF`'s, and
+  `$XABDEF`'s offsets. PL/I's definition library has only those
+  modules' constants, not the structures, so DCLSHR declares FAB, NAM,
+  RAB, XABDAT, and XABPRO itself. That is also a good place to teach
+  them.
+- **Finding: `$OPEN` by NAM clears NAM$L_WCC.** After `$SEARCH`, a
+  `$OPEN` with `FAB$V_NAM` through the same NAM sets WCC back to 0, so
+  the next `$SEARCH` returns the same file again, for ever. This is the
+  usual VMS loop: search, open, close, search. `namfid.go` and
+  `open.go` call `clearNAMOutputs`, which clears WCC with the outputs.
+  The RMS manual's Table RMS–52 doesn't list WCC among `$OPEN`'s NAM
+  outputs; only `$PARSE` writes it (RMS–58). No probe of govax's
+  recorded WCC after a `$OPEN`. Without the `$OPEN`, the search goes
+  A1, B1, then RMS$_NMF. D.11 fixes it.
+- **Times.** `LIB$CONVERT_DATE_STRING` takes TODAY and YESTERDAY but
+  refuses a delta or combination time (`-1-`). A grammar value of type
+  `$datetime`, though, reaches an image already converted to an
+  absolute time (`dcl/valuetypes.go`'s `convertDateTime`, as VMS's DCL
+  does), and `$BINTIM` reads that. TYPE's `/SINCE` and `/BEFORE` are
+  `$string` in CONSOLE.DCL today (D.10).
+- **`$ASCTOID`** finds an identifier (`SYSTEM` is `[1,4]`) but refuses
+  `[1,4]` (SS$_NOSUCHID). DCLSHR reads a UIC itself, and asks
+  `$ASCTOID` only for a name (D.12).
+- **`STR$MATCH_WILD`** works (STR$_MATCH, STR$_NOMATCH). It has no PL/I
+  definition module, so DCLSHR.INC declares it (D.13).
+- **`$PUTMSG`** of facility 149's SHR$_SEARCHFAIL (^X1238), with the
+  name as its FAO argument and then RMS$_FNF, writes TYPE's lines
+  exactly:
+
+  ```text
+  %TYPE-W-SEARCHFAIL, error searching for DUA0:[X]NOSUCH.TXT;
+  -RMS-E-FNF, file not found
+  ```
+
+- **`LIB$GETDVI` of DVI$_TT_PAGE** on SYS$OUTPUT gives the page length,
+  24 at the scripted console.
+- **`SYS$INPUT` and OPEN's files need no RMS work** (Question 6). In a
+  procedure, an image that opens SYS$INPUT reads the data lines after
+  its command, as Go's TYPE types them. An image that opens a logical
+  name DCL's OPEN defined reads on from where DCL's READ left off (line
+  2 after one READ), as Go's `typeOpenFile` does. `DEFINE/USER
+  SYS$INPUT file` works too.
+- **A PL/I shareable image** works. Its MACRO transfer vector (`.TRANSFER`,
+  `.MASK`, `JMP L^name+2`) calls a PL/I procedure, the procedure calls
+  PLIGRTL, and its STATIC storage holds between calls and starts again
+  with each run of the program.
+- **The cost.** A PL/I image run from DCL costs about 1 ms on the
+  development machine (100 runs of RD154 took 0.17 s, 100 Go TYPEs
+  0.06 s, govax's start included). That is no reason to keep Go.
+- **The compiler** warned DUMMYARG for a `BIT(64) ALIGNED` member of a
+  structure passed to `SYS$ASCTIM`'s `BIT(64) ALIGNED` parameter, where
+  a scalar passed clean. This may be a compiler mistake. Subtask 5
+  checks it against the manual's 13.1.8.2 when DCLSHR's structures are
+  written, and fixes or logs it.
+- **The DCL Dictionary's TYPE** has more than govax's.
+  - **The default file type is `.LIS`**, or what `TYPE$DEFAULT_FILESPEC`
+    gives. Go's TYPE has no default type (Question 9).
+  - Ctrl/C during a list goes on to the next file. Ctrl/O stops the
+    current file and goes on to the next. These are TYPE's own handling,
+    which an image can now do (Question 10).
+  - `/OUTPUT`, `/CONTINUOUS`, `/PAGE=` keywords, `/SEARCH`, `/HEADER`,
+    `/HIGHLIGHT`, `/EXACT`, `/TAIL`: govax's TYPE has none of them, and
+    this phase adds none (Out of scope).
+  - TYPE opens with shared read and write, as Go's TYPE does.
+- **Tests.** The oracles whose probes type files are
+  `TestTypeOracle`-like cases in dcl50, sel139, bat98, and prot93, and
+  TYPE lines in some two dozen other probes' scripts (dbg89, for80,
+  idx88, lib57–59, lnm91, mu151, pwd153, tt143, vol148, ...). Most
+  console tests run with no system volume or a host default
+  directory, so by D.1 and Question 2 they stay on the Go handler.
+  Subtask 8 therefore needs a run of its own with TYPE.EXE installed
+  and a volume default directory.
+
+### S.3 Decisions after the survey
+
+D.1–D.9 stand, with the review's answers. The survey adds:
+
+**D.10 `/SINCE` and `/BEFORE` become `$datetime`** in CONSOLE.DCL's
+TYPE (`/default=TODAY` kept). DCL converts the time, or refuses it with
+IVATIME and its segment, before either TYPE runs. DCLSHR reads the
+absolute time with `$BINTIM`. The Go handler gets an absolute time,
+which `parseTime` reads as before. sel139's D52 and D53 (IVATIME's
+segment) are checked against the new path.
+
+**D.11 RMS: `$OPEN` keeps NAM$L_WCC**, by the RMS manual's Table RMS–52.
+`clearNAMOutputs` gets a form that leaves WCC alone, for `$OPEN`'s two
+paths. `$CREATE`'s table (RMS–30's) is checked the same way. A test runs
+the search, open, close, search loop over two files. DEVIATIONS.md
+gets an entry, resolved, so the change is on record.
+
+**D.12 `/BY_OWNER`** is read by DCLSHR:
+- `[g,m]` in octal, and `[name]` or `name` through `$ASCTOID`;
+- no value means the process's UIC (`$GETJPI` JPI$_UIC);
+- a bad one is reported with the condition Go's `FileSelection`
+  reports.
+
+**D.13 DCLSHR.INC** declares DCLSHR's entries, its constants, and the
+routines PL/I's definition library lacks (`STR$MATCH_WILD`), each with
+a comment on why it is declared so.
+
+### Questions after the survey
+
+9. **The `.LIS` default.** VMS's TYPE gives a name with no type `.LIS`,
+   or `TYPE$DEFAULT_FILESPEC`'s default. Go's TYPE gives none:
+   `TYPE FOO` types `FOO.` today, `FOO.LIS` on VMS. TYPE.EXE gets this
+   from a default name in its FAB, and the Go handler could follow.
+   **Recommendation:** match VMS, in both paths, with a USERS-GUIDE.md
+   note. Any test that types a name with no type changes.
+10. **Ctrl/C and Ctrl/O between files.** VMS's TYPE goes on to the next
+    file in a list on Ctrl/C, and on Ctrl/O stops the current file and
+    goes on. Go's TYPE does neither.
+    **Recommendation:** leave both out of this phase, recorded as
+    future work. They need an AST and a check of how govax delivers
+    Ctrl/C and Ctrl/O to an image, which is a phase's worth on its own.
+
+## The survey's review (2026-12-07)
+
+The author, on Question 9: "I agree that the VMS default ".LIS"
+extension should be applied to our TYPE command as well."
+
+**D.14 TYPE's default file type is `.LIS`**, in both paths. TYPE.EXE's
+FAB has `.LIS` as its default name, or what the logical name
+`TYPE$DEFAULT_FILESPEC` translates to when it is defined. The Go handler
+gives a volume file the same default (a host file too, by `Locate`'s
+rules, unless the survey of subtask 6 finds a reason not to, logged
+there). Tests that type a name with no type change with it, and
+USERS-GUIDE.md and HELP TYPE say so.
+
+Question 10 is still open.
+
 ## Subtasks (as now seen)
 
-1. **Survey.** Read the DCL Dictionary's TYPE and the file selection
-   qualifiers, and the LIB$, CLI$, and RMS pages the routines use. Check
-   what an image can do today, each item with a small PL/I test:
-   - the CLI$ routines on a `/list` parameter and on qualifiers with
-     defaults (`/SINCE` alone is TODAY);
-   - `$PARSE` with a related name, for sticky defaults;
-   - XABDAT's four dates and XABPRO's owner;
-   - `LIB$CONVERT_DATE_STRING` with TODAY, YESTERDAY, and combination
-     times;
-   - `$ASCTOID` for `/BY_OWNER=name`;
-   - `STR$MATCH_WILD` for `/EXCLUDE`;
-   - `$PUTMSG` of facility 149's SHR$ messages;
-   - `SYS$INPUT` data lines and OPEN's files;
-   - `$GETDVI`'s page length;
-   - a PL/I shareable image with a MACRO transfer vector.
-
-   List every test and oracle that types a file, and measure image
-   activation's cost per TYPE. Rewrite the decisions and subtasks.
+1. **Survey** (done 2026-12-07). See "Survey" above.
 2. **The image rule** (D.1). Change `internal/dcl` and `dclshell`'s
    dispatcher, remove `ImageConflicts` from `grammarFiles`, and add
    tests: an image found, an image missing with a handler, an image
    missing without one, and no system volume. Update Phase 142's
    Decision 10.
-3. **The build** (D.2–D.4): `internal/dclshr`'s skeleton, the vector,
+3. **RMS: `$OPEN` keeps NAM$L_WCC** (D.11), with its test and
+   DEVIATIONS.md entry.
+4. **The build** (D.2–D.4): `internal/dclshr`'s skeleton, the vector,
    `DCLSHR.INC`, a first routine, the build package, `go generate`,
    `TestCommittedImage`, and the `builtinimage` entry.
-4. **`DCL$FILE_LIST`** and the routines with it (D.5). Each qualifier
-   and each message is tested through a small PL/I driver in
-   `internal/dclshr`'s tests, not the console suite.
-5. **TYPE.EXE** (D.6): typing, headings, `/PAGE`, TYPE's messages, and
-   its exit status.
-6. **On the system volume** (D.7, D.8): `sysvol`'s entries (images,
+5. **`DCL$FILE_LIST`** and the routines with it (D.5, D.10, D.12,
+   D.13), with CONSOLE.DCL's `$datetime` change. Each qualifier and each
+   message is tested through a small PL/I driver in `internal/dclshr`'s
+   tests, not the console suite. Settle the DUMMYARG question here.
+6. **TYPE.EXE** (D.6, D.14): typing, headings, `/PAGE`, TYPE's
+   messages, its exit status, and the `.LIS` default; the Go handler
+   given the same default.
+7. **On the system volume** (D.7, D.8): `sysvol`'s entries (images,
    sources, BUILDDCLSHR.COM, README.TXT), CONSOLE.DCL's `/image=`, the
-   handling of Question 2, and a test that a deleted TYPE.EXE falls back
-   to Go.
-7. **Fidelity.** Run TYPE's oracles (dcl50, sel139, bat98, prot93, and
-   any others subtask 1 lists) against TYPE.EXE as well as the Go
-   handler, and run the console suite with a system volume. Fix each
-   difference, or log it in DEVIATIONS.md.
-8. **BUILDDCLSHR.COM run on govax.** Build both images from the
+   rule for host files (Question 2), and a test that a deleted TYPE.EXE
+   falls back to Go.
+8. **Fidelity.** Run TYPE's oracle cases (dcl50, sel139, bat98, prot93)
+   and the TYPE lines of the other probes' scripts against TYPE.EXE,
+   with a volume default directory, as well as against the Go handler.
+   Fix each difference, or log it in DEVIATIONS.md.
+9. **BUILDDCLSHR.COM run on govax.** Build both images from the
    volume's sources, install them, and type with the result. Check that
    the images it builds match the committed ones.
-9. **Documents.**
+10. **Documents.**
    - USERS-GUIDE.md: TYPE, the system volume's files, the `.DCL`
      grammar's `/image=` rule.
    - PLI-MANUAL.md: a section on TYPE and DCLSHR as an example
@@ -341,7 +502,7 @@ The author: "Take your recommendations on all eight; DCLSHR is right."
 
 ## Hands-on checks by the author
 
-To be listed at subtask 7. They will likely cover the following: TYPE and
+To be listed at subtask 8. They will likely cover the following: TYPE and
 TYPE/PAGE at a real terminal, single-user and over SSH; Ctrl/Y and
 Ctrl/O during a long TYPE; deleting `SYS$SYSTEM:TYPE.EXE` and typing a
 file; and running BUILDDCLSHR.COM, changing TYPE.PLI, and installing the
@@ -354,13 +515,30 @@ result.
 - RMS host-file access for images (Question 2's option b), unless the
   review chooses it.
 - Removing the Go TYPE. It stays as the fallback.
+- TYPE's qualifiers govax has never had: `/OUTPUT`, `/CONTINUOUS`,
+  `/PAGE=` keywords, `/SEARCH`, `/HEADER`, `/HIGHLIGHT`, `/EXACT`,
+  `/TAIL`.
+- Ctrl/C and Ctrl/O moving on to the next file (Question 10's
+  recommendation).
 
 ## Where things stand
 
-Planned and reviewed; the survey (subtask 1) next.
+Planned, reviewed, and surveyed; Question 9 answered (D.14). Question 10
+waits for the author; then subtask 2, the image rule.
 
 ## Progress log
 
 - **2026-12-07.** Planned from the author's request: the starting point,
   proposed decisions D.1–D.9, questions 1–8, and subtasks 1–9.
 - **2026-12-07.** The review: every recommendation taken ("The review").
+- **2026-12-07.** Subtask 1, the survey. Six scratch PL/I programs
+  showed that an image has what DCLSHR and TYPE need: the CLI$ routines,
+  sticky defaults through NAM$L_RLF, XABDAT and XABPRO, `$PUTMSG` in
+  TYPE's facility, SYS$INPUT's data lines and OPEN's files, a PL/I
+  shareable image with a MACRO vector, and about 1 ms an image run. It
+  found an RMS bug, `$OPEN` by NAM clearing WCC (D.11), and settled
+  times through `$datetime` (D.10) and UICs in DCLSHR (D.12). Question 6
+  needs no RMS work. Questions 9 and 10 are new; subtasks renumbered
+  1–10.
+- **2026-12-07.** Question 9 answered: `.LIS` is TYPE's default type in
+  both paths (D.14).
