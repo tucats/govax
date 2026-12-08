@@ -146,11 +146,48 @@ On the Mac, from the repository root:
 
    Copy `testdata/shr155/vax/s155.raw` back with the repository.
 
+## What VMS did
+
+The author ran the probe on 2026-12-08 (`vax/s155.raw`). Nothing waited:
+every refusal came at once, `-RMS-E-FLK, file currently locked by
+another user` under the command's own message. The phase doc's decision
+9 lists each message and `$STATUS`.
+
+- **A new file being written, sharing nothing (W1).** DIRECTORY listed
+  it, with 0 blocks used. TYPE, COPY, APPEND, SEARCH, DIFFERENCES, and
+  LIBRARY/INSERT were refused. COPY made a new version above it at once,
+  and TYPE read that version. `DELETE NEWW.TXT;1` was refused
+  (`%DELETE-W-FILNOTDEL`), and both versions stayed.
+- **Shared writers (W2, W3).** TYPE and SEARCH read the file. They found
+  no records (SEARCH said `%SEARCH-I-NULLFILE`), because the holder's
+  record wasn't yet written out. COPY and APPEND were refused under both
+  holders, and DELETE was refused under /SHARE=READ.
+- **An existing file open to update (U1).** TYPE, COPY, and LIBRARY's
+  input were refused. COPY made a version above it, and PURGE of the
+  held version was refused (`%PURGE-W-FILNOTPUR`).
+- **A file open to read (R1).** TYPE read it, and APPEND was refused.
+  COPY made a version above it. PURGE deleted the held version,
+  `$STATUS` success, and it was gone from the next DIRECTORY.
+- **The build chain (M1, L1, X1, C1).** MACRO, LINK, RUN, and `@` of a
+  new version being written were all refused:
+  - MACRO gave `%MACRO-E-OPENIN`, and LINK gave `%LINK-F-OPENIN`.
+  - RUN gave `%DCL-W-ACTIMAGE` and `-CLI-E-IMGNAME`, naming the image
+    by its physical device and without a version.
+  - `@` gave `%DCL-E-OPENIN`, naming the file without a version.
+
+  RUN and `@` ended with `$STATUS` RMS$_FLK.
+- **What was left (Z99).** LIBRARY's refused insert put no module in
+  the library, but it moved the library's revision date on. When STOP
+  ended the shared writers, their records were lost (SHRR.TXT and
+  SHRW.TXT have 0 blocks). The unshared writer's record was kept
+  (NEWW.TXT;1). SHOW PROCESS/SUBPROCESSES listed no holders.
+
 ## What govax does before the probe
 
 The script was run on govax on 2026-12-08, with a scratch volume as
 `SYS$SYSDEVICE` (its SENDs piped to a console). These are govax's
-answers before subtasks 9 and 10. The probe exists to check them.
+answers before subtasks 9 and 10. Of them, only TYPE's and
+DIFFERENCES' match VMS's ("What VMS did").
 
 - **TYPE and DIFFERENCES** are openers. They refused a file held with no
   sharing at once with RMS$_FLK: TYPE gave `%TYPE-W-OPENIN` and

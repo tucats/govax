@@ -2298,4 +2298,6 @@ DEVIATIONS.md's open items (MACRO and HELP readers, LINK's name for a
 concealed device, SHOW PROCESS/SUBPROCESSES), and subtasks 7 to 11: new
 files written in steps that yield, and whole-file readers that take no
 part in RMS's sharing (subtask 7's survey done; subtask 8's probe,
-`testdata/shr155`, written for the author to run).
+`testdata/shr155`, run on the simh VAX: VMS refuses each reader of a
+file a writer keeps them from at once, and a DELETE of a file a writer
+has open).

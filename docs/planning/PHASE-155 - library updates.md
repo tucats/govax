@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtask 7 (the survey of new files and whole-file readers) done 2026-12-08; subtask 8 (the second probe, `testdata/shr155`) written 2026-12-08, its run the author's; 9 to 11 to come.
+**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtask 7 (the survey of new files and whole-file readers) done 2026-12-08; subtask 8 (the second probe, `testdata/shr155`, run on the simh VAX) done 2026-12-08; 9 to 11 to come.
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -235,31 +235,70 @@ the probe's (subtask 8).
    LBR$OPEN, a `HoldFile`, and (decision 8) a whole-file reader find it
    locked. A host file has no accesses and is left as it is.
 8. **A whole-file reader is an opener while it reads** (subtask 10).
-   `readRaw` and `readVolumeRecords` take a claim (FAC=GET, and the
-   sharing TYPE's open asks, every operation, until the probe says
-   otherwise for a command) and an access (read, denying nothing) for
-   the read, let go when it ends. So a reader is refused a file whose
-   opener keeps readers out (a creator, OPEN/WRITE, an LBR$OPEN to
-   update), and gets past writers that share, as TYPE does today; and a
-   DELETE, PURGE, or rewrite of the file during its read takes the
-   directory entry at once and the blocks at the read's end, as on VMS.
+   `readRaw` and `readVolumeRecords` take a claim (FAC=GET) and an
+   access (read) for the read, let go when it ends. *(Revised 2026-12-08
+   from subtask 8's log.)* The claim's sharing is the command's, as VMS
+   7.1's showed it:
+   - TYPE and SEARCH share readers and writers (SHR=GET+PUT+UPD+DEL, as
+     TYPE's open asks today): they read a file held
+     OPEN/WRITE/SHARE=READ or =WRITE (W2, W3; SEARCH's NULLFILE in W2)
+     and a file held to read (R1).
+   - COPY's input shares readers only (SHR=GET): it was refused a file
+     held /SHARE=READ and /SHARE=WRITE (W2, W3), whose writer it doesn't
+     share.
+   - DIFFERENCES, LIBRARY's input, MACRO, LINK, `@`, and RUN were
+     probed only against a writer that shares nothing (W1, M1, L1, X1,
+     C1), which refused them all; they take COPY's sharing,
+     *unconfirmed*.
+   - APPEND's output (an existing file opened to write, FAC=PUT)
+     doesn't share writers: it was refused a file held /SHARE=WRITE
+     (W3). It was refused one held to read too (R1), whose reader
+     shares no writers.
+   A reader is refused a file whose opener keeps readers out (a creator,
+   OPEN/WRITE, OPEN/READ/WRITE, an LBR$OPEN to update), and one with a
+   writer it doesn't share.
 9. **A refused reader fails at once with RMS$_FLK**, in its command's
    own message (TYPE's and the others' OPENIN, LINK-F-OPENIN, MACRO's,
    DCL's for @, the activator's for RUN), as VMS's utilities fail;
    subtask 8's log gives each command's text and `$STATUS`. Libraries
    keep subtask 6's two-minute wait (`ReadShared` and `waitForLibrary`
    become a claim and an access like decision 8's, held for the read).
+   The log's messages, each over `-RMS-E-FLK, file currently locked by
+   another user`, the file named with its version unless noted:
+
+   | Command | Message | `$STATUS` |
+   | ------- | ------- | --------- |
+   | TYPE | `%TYPE-W-OPENIN, error opening ... as input` | %X10951098 |
+   | COPY (input) | `%COPY-E-OPENIN` | %X1067109A |
+   | APPEND (output) | `%APPEND-E-OPENOUT, error opening ...NEWW.TXT; as output` (no version) | %X107110A2 |
+   | SEARCH | `%SEARCH-W-OPENIN`, then `%SEARCH-I-NOMATCHES` | %X08D78053 |
+   | DIFFERENCES | `%DIFF-F-OPENIN` | %X106C109C |
+   | LIBRARY's input | `%LIBRAR-W-OPENIN` | %X10861098 |
+   | MACRO | `%MACRO-E-OPENIN` | %X1003109A |
+   | LINK | `%LINK-F-OPENIN` | %X1064109C |
+   | RUN | `%DCL-W-ACTIMAGE, error activating image S155X`, `-CLI-E-IMGNAME, image file SIMVAX$DUA0:[S155]S155X.EXE;` (the physical device, no version) | %X1001828A (RMS$_FLK) |
+   | `@` | `%DCL-E-OPENIN, error opening ...S155C.COM; as input` (no version) | %X1001828A (RMS$_FLK) |
+   | DELETE | `%DELETE-W-FILNOTDEL, error deleting ...` | %X109311F0 |
+   | PURGE | `%PURGE-W-FILNOTPUR, error deleting ...` | %X10931230 |
+
+   No command waited. LIBRARY's insert of a locked file left the library
+   without the module but with its revision date moved on (Z99).
 10. **The same process is another opener.** A command reading a file its
     own process has open to write with no sharing (DCL's OPEN/WRITE,
     then TYPE) is refused, as VMS 7.3's TYPE was in dcl50's F9: RMS
     arbitrates streams, not processes. Tests that rely on otherwise are
     changed to VMS's behavior.
-11. **Deletion follows ods2's delete-on-close** for files a reader or a
-    creator has accessed (decisions 7 and 8): DELETE and PURGE report
-    the file deleted, as VMS does, and its blocks go at the last
-    deaccess. Whether a DELETE of a file another process is *writing*
-    is refused (RMS$_FLK) or deferred on VMS is the probe's; until then,
-    deferred, ods2's rule.
+11. **A file a writer has open isn't deleted; one only read is, at
+    its close.** *(Revised 2026-12-08 from subtask 8's log; it was
+    delete-on-close for both.)* DELETE and PURGE of a file another
+    process has open to write, shared or not (W1's new file, W2's
+    /SHARE=READ, U1's OPEN/READ/WRITE), are refused, FILNOTDEL or
+    FILNOTPUR over RMS$_FLK, and the file stays. PURGE of a version
+    another process has open only to read (R1) is done, `$STATUS`
+    success, the entry gone from the next DIRECTORY at once; ods2's
+    delete-on-close takes its blocks at the reader's close. A creator
+    (decision 7) is a writer. A new version above a held file is made
+    at once (COPY in W1, U1, R1), as govax makes it today.
 12. **The order**: the probe (subtask 8) is written next and run by the
     author; subtasks 9 and 10 needn't wait for it, as they follow VMS's
     documented rules, and take its answers for each command's message
@@ -314,7 +353,7 @@ probed, and still don't wait: DEVIATIONS.md.)*
    held .COM, LIBRARY/INSERTs a held text file, DELETEs and PURGEs it,
    and creates a version above it: each message and `$STATUS` (decisions
    9 and 11). Written for the author to run, as subtask 5's was.
-   (written 2026-12-08, `testdata/shr155`; the run is the author's)
+   (done 2026-12-08: written, run by the author, `testdata/shr155/vax/s155.raw`)
 9. The creator's access: a new volume file is accessed by the process
    writing it, as an RMS open to write with no sharing would access it,
    from its directory entry to its last block, and let go when it is
@@ -517,6 +556,31 @@ One more is a fault of its own: APPEND to any held file says RMS$_FNF
 where the file is there (it works with no holder), for subtask 10 to
 put right with the rest.
 
+### 2026-12-08 — the second probe's run
+
+The author ran `testdata/shr155` on the simh VAX
+(`testdata/shr155/vax/s155.raw`, the README's "What VMS did"). VMS
+refused at once, with RMS$_FLK in each command's own message, every
+reader of a file a writer keeps them from: TYPE, COPY, SEARCH,
+DIFFERENCES, LIBRARY's input, MACRO, LINK, RUN, and `@` of a new version
+another process was writing (the author's FORTRAN-then-LINK case is
+L1's `%LINK-F-OPENIN`). Nothing waited. Decisions 8, 9, and 11 are
+revised from it:
+
+- **Sharing is the command's.** TYPE and SEARCH share writers (they read
+  a file held /SHARE=READ or =WRITE); COPY's input doesn't. APPEND's
+  output doesn't share writers, and a reader keeps it out.
+- **Messages.** Decision 9's table holds each command's message and
+  `$STATUS`. RUN and `@` end with `$STATUS` RMS$_FLK itself.
+- **Deletion.** DELETE and PURGE of a file a writer has open are
+  refused (FILNOTDEL, FILNOTPUR over RMS$_FLK); PURGE of one only read
+  is done at once.
+
+Two more things the log showed, which govax needn't follow now: a
+writer's file DIRECTORY/SIZE showed 0 blocks used while open, and the
+records of the /SHARE writers that STOP ended were lost (SHRR.TXT and
+SHRW.TXT 0 blocks; NEWW.TXT, unshared, kept its record).
+
 ## Where things stand
 
 - The author's hands-on checks: two SSH users' LIBRARY of one library at
@@ -528,8 +592,6 @@ put right with the rest.
 - DEVIATIONS.md's Phase 155 entry: the retry's pace; MACRO and HELP
   readers; LINK's related name for a concealed device; SHOW
   PROCESS/SUBPROCESSES; an aborted subprocess's final status.
-- The author's run of subtask 8's probe (`testdata/shr155/README.md`),
-  its log to `testdata/shr155/vax/s155.raw`.
 - Subtasks 9 to 11 (S.5): a new file is still written in steps that
   yield, so a reader may find a new version half written, and DCL's
   whole-file readers take no part in RMS's sharing. The author asked
