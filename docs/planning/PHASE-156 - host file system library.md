@@ -576,7 +576,7 @@ Question 1 and D.11 were settled during the survey.
    oracles that type host files (Phase 154's "Not run with the image")
    added to `TestTypeImageOracles`; a full `GOVAX_TYPE_IMAGE=1` console
    run; `TestTypeHandlerCases` reworked (a host file now types by the
-   image).
+   image). (done 2026-12-08)
 7. (D.14) RMS's host reads, writes, DCL files, attributes, and CREATE/
    DIRECTORY on `hfs`, with claims in the sharing table; EXE$OPEN on
    `hfs`. LIBRARY's and LBR$OPEN's host hold (`rms`'s `HoldHostFile`,
@@ -834,9 +834,50 @@ DCLSHR and TYPE.EXE type host files, as the Go TYPE does:
 - README.TXT still says the Go TYPE types host files: true until
   subtask 6 routes them to the image, which updates it.
 
+### 2026-12-08 — subtask 6
+
+TYPE.EXE is TYPE for host files too:
+
+- **CONSOLE.DCL**: TYPE's `qualifier host` without `/handler`, the
+  verb's comment rewritten. **`dcl.Result.NeedsHandler`** loses its
+  `$file` rule and its argument (`NeedsHandler()`), `dclshell`'s
+  `hostFile` goes, and the `/handler` mechanism stays, with no user now
+  (`TestNeedsHandler`: a host path no longer needs the handler).
+- **Found by the oracles, fixed in DCLSHR**: with the default directory
+  on the host, `HFS$IS_HOST_FILE` places SYS$INPUT, and a logical name
+  DCL's OPEN defined, on the host (`Session.Side` takes a name with no
+  punctuation as a bare host name), so TYPE.EXE looked for
+  `SYS$INPUT.LIS`. The Go TYPE asks about those first (`TypeDCL`).
+  `DCL$NEXT_FILE` now `$PARSE`s an element first (not with `/HOST`),
+  takes a process-permanent file (NAM$M_PPF) as before, and only then
+  asks `HFS$IS_HOST_FILE`; a `$PARSE` failure is the element's failure
+  after the host test, so a host path RMS can't parse still goes to the
+  host. Images regenerated.
+- **The oracles**: `installStartedTypeImage` (`typeimage_test.go`) is
+  probe50f's STARTUP.COM and `InstallTypeImage` preamble, factored out;
+  probe50i's and probe50v's oracles, whose default directory is on the
+  host (`TYPE NOSUCH.TXT`, `TYPE SYS$INPUT` in decks, `TYPE INFILE` of
+  an OPEN file), call it and join `TestTypeImageOracles`. With
+  `GOVAX_TYPE_IMAGE=1` the whole console suite passes (66 s). The rest
+  of dcl50's oracles, and the FORTRAN and PL/I corpora, run with no
+  system volume, so the handler; that is unchanged (Phase 154, D.1).
+- **dclshr's tests**: `TestTypeHostFiles` and
+  `TestTypeHostConfirmAndAccess` now compare a system whose TYPE is
+  TYPE.EXE with one whose TYPE is the handler (TYPE.EXE deleted), as
+  `TestTypeSelection` does, MYTYPE no longer needed for it.
+  `TestTypeHandlerCases` shows the image types a host path (with
+  `/HOST` before or after it): with `TYPE$DEFAULT_FILESPEC` ".TXT", a
+  host name with no type is host.txt to the image and host.lis to the
+  handler, which still types host files once TYPE.EXE is deleted.
+- **Documents changed with the behavior**: TYPE's HELP (the image reads
+  host files; the built-in TYPE runs only when TYPE.EXE is missing),
+  USERS-GUIDE.md's `/image=` passage (no command has a `/handler`
+  qualifier now), DCLSHR's README.TXT, and Phase 154's host-file items
+  marked resolved in place.
+
 ## Where things stand
 
-- Subtask 6, CONSOLE.DCL's `host` without `/handler` and the host-file
-  oracles run with TYPE.EXE, next.
+- Subtask 7, RMS's host branches and EXE$OPEN on `hfs`, with LIBRARY's
+  host hold made a claim in the sharing table (D.14), next.
 - A dotted CLI name for a parameter's own qualifier (subtask 5's log),
   for a later native command with `/parameter=` qualifiers.

@@ -38,8 +38,8 @@ func hostFiles(t *testing.T) string {
 
 // TestTypeHostFiles: TYPE.EXE types host files as govax's Go TYPE does,
 // through DCLSHR's DCL$M_HOST and HFSRTL, each command's output and
-// $STATUS the same. MYTYPE (MYTYPE.CLD, which has no Go handler) runs
-// the image; TYPE, for a host file, the Go handler. A host path, a name
+// $STATUS the same on a system whose TYPE is TYPE.EXE and on one whose
+// TYPE is the Go handler (TYPE.EXE deleted). A host path, a name
 // given the default type, one not there, a list (no headings), a host
 // file after a volume's, /HOST, the selection qualifiers (a file they
 // leave out is one not found), an empty file, a directory. A few
@@ -49,10 +49,9 @@ func TestTypeHostFiles(t *testing.T) {
 
 	dir := hostFiles(t)
 
-	s := typeSystem(t)
-	s.WriteText("[TEST]A.TXT", "volume alpha")
-	s.Quietly("DEFINE MYTYPE_DIR SYS$SYSTEM:",
-		"SET COMMAND SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]MYTYPE")
+	image, handler := typeSystem(t), handlerSystem(t)
+	image.WriteText("[TEST]A.TXT", "volume alpha")
+	handler.WriteText("[TEST]A.TXT", "volume alpha")
 
 	q := func(name string) string { return `"` + dir + "/" + name + `"` }
 
@@ -88,16 +87,16 @@ func TestTypeHostFiles(t *testing.T) {
 		q("empty.txt"),
 		q("sub"),
 	} {
-		got := typeBoth(t, s, "MYTYPE "+args, dir)
-		want := typeBoth(t, s, "TYPE "+args, dir)
+		got := typeBoth(t, image, "TYPE "+args, dir)
+		want := typeBoth(t, handler, "TYPE "+args, dir)
 
 		if got != want {
-			t.Errorf("%s:\nTYPE.EXE (MYTYPE):\n%s\nGo's TYPE:\n%s", args, got, want)
+			t.Errorf("%s:\nTYPE.EXE:\n%s\nGo's TYPE:\n%s", args, got, want)
 		}
 
 		if text, ok := spelled[args]; ok {
 			if out, _, _ := strings.Cut(got, "$STATUS"); out != text {
-				t.Errorf("MYTYPE %s:\n got %q\nwant %q", args, out, text)
+				t.Errorf("TYPE %s:\n got %q\nwant %q", args, out, text)
 			}
 		}
 	}
@@ -126,21 +125,19 @@ func TestTypeHostConfirmAndAccess(t *testing.T) {
 
 	dir := hostFiles(t)
 
-	s := typeSystem(t)
-	s.Quietly("DEFINE MYTYPE_DIR SYS$SYSTEM:",
-		"SET COMMAND SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]MYTYPE")
+	image, handler := typeSystem(t), handlerSystem(t)
 
 	q := func(name string) string { return `"` + dir + "/" + name + `"` }
 	same := func(args, typed string) string {
 		t.Helper()
 
-		s.Console.In = strings.NewReader(typed)
-		got := typeBoth(t, s, "MYTYPE "+args, dir)
-		s.Console.In = strings.NewReader(typed)
-		want := typeBoth(t, s, "TYPE "+args, dir)
+		image.Console.In = strings.NewReader(typed)
+		got := typeBoth(t, image, "TYPE "+args, dir)
+		handler.Console.In = strings.NewReader(typed)
+		want := typeBoth(t, handler, "TYPE "+args, dir)
 
 		if got != want {
-			t.Errorf("%s, typing %q:\nTYPE.EXE (MYTYPE):\n%s\nGo's TYPE:\n%s", args, typed, got, want)
+			t.Errorf("%s, typing %q:\nTYPE.EXE:\n%s\nGo's TYPE:\n%s", args, typed, got, want)
 		}
 
 		return got
@@ -167,8 +164,10 @@ func TestTypeHostConfirmAndAccess(t *testing.T) {
 		t.Errorf("govax's own startup.com, by a bare name: %q", got)
 	}
 
-	s.Console.RTL.System.HostRequiresSYSPRV = true
-	s.Quietly("SET PROCESS/PRIVILEGES=NOSYSPRV")
+	for _, s := range []*consoletest.System{image, handler} {
+		s.Console.RTL.System.HostRequiresSYSPRV = true
+		s.Quietly("SET PROCESS/PRIVILEGES=NOSYSPRV")
+	}
 
 	if got, want := same(q("a.txt"), ""),
 		"%TYPE-W-OPENIN, error opening DIR/a.txt as input\n-RMS-E-PRV, insufficient privilege or file protection violation\n$STATUS %X10951098\n"; got != want {

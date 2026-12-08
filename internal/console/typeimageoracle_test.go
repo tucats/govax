@@ -24,6 +24,12 @@ func TestTypeImageOracles(t *testing.T) {
 		"idx88c":  TestIdx88CConvertOracle,
 		"idx88d":  TestIdx88DOracle,
 		"probe50": console.TestProbe50FOracle,
+		// The default directory on the host: TYPE of a host file not
+		// there, of SYS$INPUT, and of a logical name DCL's OPEN defined
+		// (docs/planning/PHASE-156 - host file system library.md,
+		// subtask 6).
+		"probe50i": console.TestProbe50IOracle,
+		"probe50v": console.TestProbe50VOracle,
 		"prot93":  console.TestProt93UtilitiesOracle,
 	} {
 		t.Run(name, func(t *testing.T) {

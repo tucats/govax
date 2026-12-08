@@ -8740,11 +8740,12 @@ runs the image when it finds the image file, and govax's own command
 when it doesn't, with no message. TYPE is one: its verb is `verb
 type/image=SYS$SYSTEM:TYPE.EXE`, so DCL runs `SYS$SYSTEM:TYPE.EXE`, a
 PL/I program, for every TYPE command while that file exists, and
-govax's TYPE, built in, once it is deleted. An image can't open a host
-file, so such a command also runs govax's own command when a qualifier
-the grammar marks `/handler` is given (TYPE's `qualifier host/handler`)
-or a `$file` parameter names a host file. A verb with `/image=` that
-govax does not provide reports an error when its image is missing:
+govax's TYPE, built in, once it is deleted. TYPE.EXE reads host files
+itself, with govax's HFSRTL routines. A qualifier the grammar marks
+`/handler` runs govax's own command even when the image is there, for
+work only govax's command can do; no command of govax's has one now. A
+verb with `/image=` that govax does not provide reports an error when
+its image is missing:
 
 ```text
 %DCL-W-ACTIMAGE, error activating image SYS$SYSTEM:GREET

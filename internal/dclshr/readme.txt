@@ -10,9 +10,14 @@ This directory holds the sources of two images govax supplies:
 DCL runs SYS$SYSTEM:TYPE.EXE for each TYPE command, because the verb
 TYPE in SYS$MANAGER:CONSOLE.DCL names it (/image=SYS$SYSTEM:TYPE.EXE).
 When the image isn't there, DCL runs govax's own TYPE, built into govax,
-instead, with nothing said. govax's TYPE also types what the image can't
-reach: a host file (TYPE/HOST, or a name when the default directory is
-on the host).
+instead, with nothing said.
+
+TYPE.EXE also types host files, the files of the computer govax runs on
+(a host path, TYPE/HOST, or a name when the default directory is on the
+host), which RMS can't open: DCLSHR gives such a file with the flag
+DCL$M_HOST, and TYPE reads it with govax's own HFSRTL routines (HFS$OPEN,
+HFS$GET_RECORD, HFS$CLOSE; %INCLUDE $HFSDEF). HFSRTL isn't VMS's, so this
+part of TYPE runs only on govax.
 
 The files
 ---------

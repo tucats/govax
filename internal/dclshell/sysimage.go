@@ -110,22 +110,6 @@ func (c *Interpreter) imageThere(image string) bool {
 	return err == nil
 }
 
-// hostFile reports whether name, a command's file parameter, is a host
-// file by RMS's rules for where a name refers to (rms.Session.Side): a
-// host path, or a name when the default directory is on the host. A name
-// that refers nowhere (a device not mounted) isn't one: the image says
-// what is wrong with it.
-func (c *Interpreter) hostFile(name string) bool {
-	env := c.currentEnvironment()
-	if env == nil || env.Session == nil {
-		return false
-	}
-
-	loc, err := env.Session.Side(name, false)
-
-	return err == nil && loc.Host
-}
-
 // hostImageThere reports whether the host file path is there, as it is
 // or, when it has no type, with .EXE (or .exe, for a host whose file
 // names have case) added.

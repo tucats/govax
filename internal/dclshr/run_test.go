@@ -87,11 +87,14 @@ func TestTypeImage(t *testing.T) {
 	}
 }
 
-// TestTypeHandlerCases: what TYPE.EXE can't do goes to the Go handler on
-// a system that has it: a host file, named by its host path or with
-// /HOST (CONSOLE.DCL's /handler). TYPE.EXE deleted, TYPE is the handler,
-// with nothing said; SYS$SHARE:DCLSHR.EXE deleted, TYPE.EXE still runs,
-// on the DCLSHR built into govax.
+// TestTypeHandlerCases: TYPE is TYPE.EXE while it is there, host files
+// included (docs/planning/PHASE-156 - host file system library.md, D.13):
+// a host path, with /HOST before or after it, is typed by the image.
+// Only TYPE.EXE reads TYPE$DEFAULT_FILESPEC, so with it .TXT, "host" (no
+// type) is host.txt to the image and host.lis, not found, to the Go
+// handler: which TYPE ran shows. SYS$SHARE:DCLSHR.EXE deleted, TYPE.EXE
+// still runs, on the DCLSHR built into govax; TYPE.EXE deleted, TYPE is
+// the handler, with nothing said.
 func TestTypeHandlerCases(t *testing.T) {
 	t.Parallel()
 
@@ -104,18 +107,14 @@ func TestTypeHandlerCases(t *testing.T) {
 
 	s := typeSystem(t)
 	s.WriteText("[TEST]A.TXT", "alpha")
+	s.Quietly(`DEFINE TYPE$DEFAULT_FILESPEC ".TXT"`)
 
-	quoted := `"` + hostFile + `"`
-	for _, command := range []string{"TYPE " + quoted, "TYPE/HOST " + quoted, "TYPE " + quoted + "/HOST"} {
+	noType := `"` + filepath.Join(dir, "host") + `"`
+	for _, command := range []string{"TYPE " + noType, "TYPE/HOST " + noType, "TYPE " + noType + "/HOST"} {
 		if got := s.Run(command); got != "from the host\n" {
-			t.Errorf("%s: %q", command, got)
+			t.Errorf("%s, by TYPE.EXE: %q", command, got)
 		}
 	}
-
-	// Which TYPE ran: only TYPE.EXE reads TYPE$DEFAULT_FILESPEC, so with
-	// it .TXT, "TYPE A" is A.TXT to the image and A.LIS, not found, to
-	// the handler.
-	s.Quietly(`DEFINE TYPE$DEFAULT_FILESPEC ".TXT"`)
 
 	if got := s.Run("TYPE A"); got != "alpha\n" {
 		t.Errorf("TYPE A with TYPE.EXE: %q", got)
@@ -127,6 +126,10 @@ func TestTypeHandlerCases(t *testing.T) {
 		t.Errorf("TYPE A without SYS$SHARE:DCLSHR.EXE: %q", got)
 	}
 
+	if got := s.Run("TYPE " + noType); got != "from the host\n" {
+		t.Errorf("TYPE %s without SYS$SHARE:DCLSHR.EXE: %q", noType, got)
+	}
+
 	s.Quietly("DELETE SYS$SYSTEM:TYPE.EXE;*")
 
 	if got := s.Run("TYPE A.TXT"); got != "alpha\n" {
@@ -136,7 +139,16 @@ func TestTypeHandlerCases(t *testing.T) {
 	if got := s.Run("TYPE A"); !strings.Contains(got, "A.LIS") {
 		t.Errorf("TYPE A without TYPE.EXE, not the handler's: %q", got)
 	}
+
+	if got := s.Run("TYPE " + noType); !strings.Contains(got, "host.lis") {
+		t.Errorf("TYPE %s without TYPE.EXE, not the handler's: %q", noType, got)
+	}
+
+	if got := s.Run(`TYPE "` + hostFile + `"`); got != "from the host\n" {
+		t.Errorf("a host file without TYPE.EXE: %q", got)
+	}
 }
+
 
 // TestMyTypeVerb: README.TXT's way to try a TYPE.EXE of one's own works:
 // MYTYPE.CLD, from the examples directory, defines MYTYPE, whose image is

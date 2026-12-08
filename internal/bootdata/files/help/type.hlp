@@ -47,9 +47,9 @@
 
    TYPE is the program SYS$SYSTEM:TYPE.EXE, written in PL/I; its
    sources, and those of SYS$SHARE:DCLSHR.EXE, are in
-   SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR].  govax's own TYPE, built in,
-   runs instead when TYPE.EXE isn't there, with /HOST, and for a host
-   file, which a program can't open.
+   SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR].  It reads host files with
+   govax's HFSRTL routines.  govax's own TYPE, built in, runs instead
+   when TYPE.EXE isn't there.
 
 2 Qualifiers
 /BACKUP

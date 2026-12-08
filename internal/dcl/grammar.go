@@ -352,8 +352,9 @@ type Qualifier struct {
 
 	// Handler marks a qualifier that only the command's Go handler can
 	// carry out (the grammar's /handler): given, the command runs the
-	// handler even when its image is there, as TYPE/HOST does, a host
-	// file being out of an image's reach (Result.NeedsHandler).
+	// handler even when its image is there (Result.NeedsHandler). No
+	// command's qualifier is one now; TYPE/HOST was, until TYPE.EXE read
+	// host files itself.
 	Handler bool
 
 	typeRef  *Type      // resolved by validate()

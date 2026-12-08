@@ -288,7 +288,9 @@ The author: "Take your recommendations on all eight; DCLSHR is right."
 1. `DCL$FILE_LIST` starts an iteration; `DCL$NEXT_FILE` gives each file,
    its failures shown as it reaches them (D.5).
 2. Host files go to the Go handler (option a); RMS host access for
-   images is future work.
+   images is future work. *(Resolved in Phase 156: TYPE.EXE types host
+   files itself, through govax's HFSRTL, and `/HOST` is no longer
+   `/handler`.)*
 3. `DCL$FILE_LIST` takes the caller's facility number.
 4. The image is DCLSHR.EXE, in `SYS$SHARE`; the sources are in
    `[SYSHLP.EXAMPLES.DCLSHR]`.
@@ -576,7 +578,7 @@ govax with its system volume, the default directory on a volume:
 
 All ten subtasks done (2026-12-07). TYPE is `SYS$SYSTEM:TYPE.EXE` over
 `SYS$SHARE:DCLSHR.EXE`, with the Go handler as the fallback and for
-host files.
+host files. *(Host files: resolved in Phase 156, TYPE.EXE types them.)*
 
 Waiting on the author: the hands-on checks listed above (TYPE/PAGE at a
 real terminal and over SSH, Ctrl/Y and Ctrl/O during a long TYPE,
@@ -596,7 +598,8 @@ Future work:
 
 - Ctrl/C and Ctrl/O moving on to the next file (Question 10).
 - RMS host-file access for images (Question 2's option b), which would
-  let TYPE.EXE type host files itself.
+  let TYPE.EXE type host files itself. *(Resolved in Phase 156, another
+  way: govax's HFSRTL, not RMS, gives the image host files.)*
 - Other commands moved to DCLSHR (DIRECTORY, DELETE, SEARCH, ...).
 - The Go handler's `TYPE NODEV:A.TXT` is a bare DEVNOTMOUNT where
   TYPE.EXE's is SEARCHFAIL with RMS$_DEV (subtask 9); left in the
@@ -861,7 +864,8 @@ Future work:
   - Not run with the image: the oracles whose TYPE lines type host
     files or run with no system volume (most of dcl50's, the FORTRAN
     and PL/I corpora's), which stay on the handler by D.1 and
-    Question 2. Nothing for DEVIATIONS.md: every difference found was
+    Question 2. *(Host files: resolved in Phase 156, whose subtask 6
+    runs probe50i's and probe50v's oracles with TYPE.EXE too.)* Nothing for DEVIATIONS.md: every difference found was
     fixed.
   - Tests: `dclshr`'s `TestTypeOpenFile` (TYPE IN of a VFC file after a
     READ; TYPE K of an indexed one); `TestRecall_subprocess` skips

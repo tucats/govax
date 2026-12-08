@@ -174,7 +174,8 @@ END DCL$FILE_LIST;
  * one stopped, which FILE_LIST.STATE records:
  *
  *   NEXT_ELEMENT  read the parameter's next value with CLI$GET_VALUE
- *                 and $PARSE it; then SEARCHING. A value on the host is
+ *                 and $PARSE it; then SEARCHING. A value on the host,
+ *                 unless $PARSE says it is a process-permanent file, is
  *                 one file, DCL_HOST_FILE's, and the next element after
  *                 it;
  *   SEARCHING     $SEARCH for the element's next file. A file found that
@@ -243,12 +244,46 @@ DO WHILE ('1'B);
          * name as a fixed-length string, so PL/I passes a copy of the
          * VARYING member, and the parentheses say that's meant. */
 
+
+        /* The element's text is the name $PARSE reads; from the second
+         * element on, the last file found is its related file. */
+        FILE_LIST.SPEC = SUBSTR(TEXT, 1, LEN);
+        POSINT(SEARCH_FAB.FNS) = LEN;
+        IF FILE_LIST.ELEMENTS > 1 THEN
+            SEARCH_NAM.RLF = ADDR(RELATED_NAM);
+
+        /* $PARSE, first of all, for a process-permanent file; with
+         * /HOST, the element is a host file, and isn't parsed. */
+        STATUS = 0;
+        IF ^FILE_LIST.HOST THEN
+            STATUS = SYS$PARSE(SEARCH_FAB, , );
+
+        /* A process-permanent file (SYS$INPUT, or a file DCL's OPEN
+         * opened) isn't searched for: RMS knows it by its logical name,
+         * which the caller opens. NAM$M_PPF says so. Its name is the
+         * expanded one $PARSE made, the logical name as a device with an
+         * empty name, type, and version ("F:.;"), as VMS's TYPE names
+         * it in a message. */
+        IF MOD(STATUS, 2) = 1 & POSINT(SEARCH_NAM.FNB, NAM$V_PPF + 1, 1) = 1 THEN DO;
+            FILE_LIST.STATE = NEXT_ELEMENT;
+            IF POSINT(SEARCH_NAM.ESL) > 0 THEN
+                FILESPEC = SUBSTR(FILE_LIST.EXPANDED, 1, POSINT(SEARCH_NAM.ESL));
+            ELSE
+                FILESPEC = SUBSTR(TEXT, 1, LEN);
+            FLAGS = 0;
+            IF FILE_LIST.IS_LIST THEN
+                FLAGS = DCL$M_LIST;
+            RETURN(SS$_NORMAL);
+        END;
+
         /* An element on the host: HFS$IS_HOST_FILE places it as govax's
          * own commands do (a host path, or any name when the default
          * directory is on the host; with /HOST, every name), answering
          * HFS$_HOSTFILE. It is one file, with no search, which
          * DCL_HOST_FILE finds and asks the selection qualifiers about.
-         * The next call goes on with the next element. */
+         * The next call goes on with the next element. A
+         * process-permanent file's name, above, isn't asked about: with
+         * the default directory on the host, SYS$INPUT would be. */
         HOST_FLAGS = 0;
         IF FILE_LIST.HOST THEN
             HOST_FLAGS = HFS$M_HOST;
@@ -274,35 +309,10 @@ DO WHILE ('1'B);
             GOTO NEXT;
         END;
 
-        /* The element's text is the name $PARSE reads; from the second
-         * element on, the last file found is its related file. */
-        FILE_LIST.SPEC = SUBSTR(TEXT, 1, LEN);
-        POSINT(SEARCH_FAB.FNS) = LEN;
-        IF FILE_LIST.ELEMENTS > 1 THEN
-            SEARCH_NAM.RLF = ADDR(RELATED_NAM);
-
-        STATUS = SYS$PARSE(SEARCH_FAB, , );
+        /* A name $PARSE couldn't read is the element's failure. */
         IF MOD(STATUS, 2) = 0 THEN DO;
             FILE_LIST.STATE = NEXT_ELEMENT;
             RETURN(DCL_SEARCH_FAILED(CONTEXT, SEARCH_FAB.STS, SEARCH_FAB.STV));
-        END;
-
-        /* A process-permanent file (SYS$INPUT, or a file DCL's OPEN
-         * opened) isn't searched for: RMS knows it by its logical name,
-         * which the caller opens. NAM$M_PPF says so. Its name is the
-         * expanded one $PARSE made, the logical name as a device with an
-         * empty name, type, and version ("F:.;"), as VMS's TYPE names
-         * it in a message. */
-        IF POSINT(SEARCH_NAM.FNB, NAM$V_PPF + 1, 1) = 1 THEN DO;
-            FILE_LIST.STATE = NEXT_ELEMENT;
-            IF POSINT(SEARCH_NAM.ESL) > 0 THEN
-                FILESPEC = SUBSTR(FILE_LIST.EXPANDED, 1, POSINT(SEARCH_NAM.ESL));
-            ELSE
-                FILESPEC = SUBSTR(TEXT, 1, LEN);
-            FLAGS = 0;
-            IF FILE_LIST.IS_LIST THEN
-                FLAGS = DCL$M_LIST;
-            RETURN(SS$_NORMAL);
         END;
 
         /* NAM$M_WILDCARD: the name has a wildcard somewhere. POSINT

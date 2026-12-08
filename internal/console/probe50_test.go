@@ -10,8 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tucats/govax/internal/bootdata"
-	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/testproc"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -408,6 +406,9 @@ func TestProbe50VOracle(t *testing.T) {
 	t.Chdir(dir)
 
 	d, c, buf := newCommandDispatcher(t)
+	installStartedTypeImage(t, d, c, buf)
+	buf.Reset()
+
 	now := vmsdef.Time(time.Date(2026, 10, 11, 14, 13, 0, 0, time.UTC))
 	c.RTL.Clock = func() uint64 { return now }
 
@@ -500,7 +501,9 @@ func TestProbe50IOracle(t *testing.T) {
 
 	t.Chdir(dir)
 
-	d, _, buf := newCommandDispatcher(t)
+	d, c, buf := newCommandDispatcher(t)
+	installStartedTypeImage(t, d, c, buf)
+	buf.Reset()
 
 	if err := d.Dispatch("@PROBE50I"); err != nil && !vmserrors.MessageInhibited(err) {
 		t.Fatalf("@PROBE50I: %v", err)
@@ -623,29 +626,8 @@ func TestProbe50FOracle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// TYPE.EXE, when the oracle runs with it, needs a system started, as
-	// any image does: memory to run in (VMINIT), and the node's name as
-	// the probe's VAX had it, again.
-	if os.Getenv(TypeImageEnv) != "" {
-		c.Paths = respath.New(nil, bootdata.FS)
-		installPlainDebugger(c)
-
-		if err := c.RunHostProcedure("startup.com", d.Dispatch); err != nil {
-			t.Fatalf("STARTUP.COM: %v", err)
-		}
-
-		c.RTL.NodeName = "SIMVAX"
-	}
-
-	InstallTypeImage(t, func(line string) string {
-		buf.Reset()
-
-		if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
-			return "%" + err.Error()
-		}
-
-		return buf.String()
-	})
+	installStartedTypeImage(t, d, c, buf)
+	c.RTL.NodeName = "SIMVAX"
 
 	buf.Reset()
 

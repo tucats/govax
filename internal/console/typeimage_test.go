@@ -1,12 +1,16 @@
 package console
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/bootdata"
 	"github.com/tucats/govax/internal/dclshr"
+	"github.com/tucats/govax/internal/respath"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // TypeImageEnv names the environment variable that runs the TYPE
@@ -49,4 +53,34 @@ func InstallTypeImage(t testing.TB, dispatch func(string) string) {
 			t.Fatalf("%s: %s", line, out)
 		}
 	}
+}
+
+// installStartedTypeImage is InstallTypeImage for an oracle's console
+// that hasn't started a system: TYPE.EXE needs one, as any image does
+// (memory to run in, VMINIT), so with TypeImageEnv set STARTUP.COM runs
+// first, from govax's own files. The node's name is STARTUP.COM's after;
+// an oracle that needs its probe's sets it again.
+func installStartedTypeImage(t *testing.T, d *Dispatcher, c *Console, buf *bytes.Buffer) {
+	t.Helper()
+
+	if os.Getenv(TypeImageEnv) == "" {
+		return
+	}
+
+	c.Paths = respath.New(nil, bootdata.FS)
+	installPlainDebugger(c)
+
+	if err := c.RunHostProcedure("startup.com", d.Dispatch); err != nil {
+		t.Fatalf("STARTUP.COM: %v", err)
+	}
+
+	InstallTypeImage(t, func(line string) string {
+		buf.Reset()
+
+		if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
+			return "%" + err.Error()
+		}
+
+		return buf.String()
+	})
 }
