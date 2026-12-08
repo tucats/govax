@@ -8633,6 +8633,19 @@ $ GREET WORLD/STYLE=FORMAL
 Good day, WORLD.
 ```
 
+A command that govax itself provides can also be given an image. DCL
+runs the image when it finds the image file, and govax's own command
+when it doesn't, with no message. For example, `verb
+type/image="SYS$SYSTEM:MYTYPE"` runs `SYS$SYSTEM:MYTYPE.EXE` for every
+TYPE command while that file exists, and govax's TYPE again once it is
+deleted. A verb with `/image=` that govax does not provide reports an
+error when its image is missing:
+
+```text
+%DCL-W-ACTIMAGE, error activating image SYS$SYSTEM:GREET
+-CLI-E-IMAGEFNF, image file not found _DUA0:[SYSTEM.][SYSEXE]GREET.EXE;
+```
+
 The grammar's entries correspond to the clauses of a command
 definition file. A parameter's name serves as its label, `/prompt=`
 makes a parameter required, and `/label=`, `/required`,

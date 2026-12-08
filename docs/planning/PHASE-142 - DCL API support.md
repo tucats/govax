@@ -801,7 +801,8 @@ as such in the progress log until a probe settles them.
     parse, as MCR runs an image: `SYS$SYSTEM:.EXE` defaults, the verb's
     name when CLD gives no IMAGE (`runSystemImage`). `Grammar.Unhandled`
     counts an image verb as handled. A Go handler and an image on one
-    entry is a grammar error.
+    entry is a grammar error. *(Changed in Phase 154: an entry may have both; DCL
+    runs the image when it finds it, the handler when it doesn't.)*
 
 11. **CLI$DCL_PARSE** is a callback shim: it reads or prompts for the line
     (the prompt routine, as a callback, with "_" for continuations),
@@ -1310,7 +1311,8 @@ Found in subtask 5 for later subtasks:
   entries that have both an image and a handler (Decision 10's grammar
   error), and a system volume's CONSOLE.DCL that has one is VAX_SYSGRAMMAR's
   warning, govax's own grammar used instead, as for one missing a
-  command; elsewhere the handler runs. Ctrl/Y and the debugger need
+  command; elsewhere the handler runs. *(Changed in Phase 154: `ImageConflicts` is gone, and
+  the image runs when it is there, the handler when it isn't.)* Ctrl/Y and the debugger need
   nothing of their own: the image runs as MCR's does, and a verb a table
   gives an image has no /DEBUG. The rehearsal's LIB$GET_FOREIGN of ""
   under MCR wasn't reproduced: MCR and a foreign command, typed or in a

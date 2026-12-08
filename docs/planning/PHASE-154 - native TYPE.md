@@ -2,8 +2,8 @@
 
 **Status:** planned 2026-12-07; the plan reviewed by the author the same
 day ("The review"): every recommendation taken. The survey (subtask 1)
-done 2026-12-07. Question 9 answered the same day ("The survey's
-review"); Question 10 waits for the author.
+done 2026-12-07, and its questions answered the same day ("The survey's
+review"). Subtask 2 done 2026-12-07.
 
 The author's request (2026-12-07): rewrite TYPE as a native program in
 PL/I, `SYS$SYSTEM:TYPE.EXE`, which DCL runs when the user types TYPE at
@@ -456,12 +456,22 @@ rules, unless the survey of subtask 6 finds a reason not to, logged
 there). Tests that type a name with no type change with it, and
 USERS-GUIDE.md and HELP TYPE say so.
 
-Question 10 is still open.
+The author, on Question 10 and the survey as a whole: "Agreed on all
+points." Ctrl/C and Ctrl/O moving on to the next file are future work.
+
+**Bugs are in scope.** The author (2026-12-07): "any work in this phase
+should assume that bugs found (RMS, ODS2, PL/I compiler or runtime, DCL
+support, etc.) should be considered in-scope and fixed as part of the
+work, even if it results in additional subtasks needing to be created to
+manage new work." A bug found in this phase is fixed in this phase, with
+a subtask of its own when it is more than a few lines, and recorded in
+DEVIATIONS.md when it is a fidelity bug. So the DUMMYARG question
+(S.2) is fixed if it is a compiler bug, not just logged, and D.11 stands.
 
 ## Subtasks (as now seen)
 
 1. **Survey** (done 2026-12-07). See "Survey" above.
-2. **The image rule** (D.1). Change `internal/dcl` and `dclshell`'s
+2. **The image rule** (D.1) (done 2026-12-07). Change `internal/dcl` and `dclshell`'s
    dispatcher, remove `ImageConflicts` from `grammarFiles`, and add
    tests: an image found, an image missing with a handler, an image
    missing without one, and no system volume. Update Phase 142's
@@ -474,7 +484,8 @@ Question 10 is still open.
 5. **`DCL$FILE_LIST`** and the routines with it (D.5, D.10, D.12,
    D.13), with CONSOLE.DCL's `$datetime` change. Each qualifier and each
    message is tested through a small PL/I driver in `internal/dclshr`'s
-   tests, not the console suite. Settle the DUMMYARG question here.
+   tests, not the console suite. Settle the DUMMYARG question here, and
+   fix the compiler if it is wrong.
 6. **TYPE.EXE** (D.6, D.14): typing, headings, `/PAGE`, TYPE's
    messages, its exit status, and the `.LIS` default; the Go handler
    given the same default.
@@ -523,8 +534,7 @@ result.
 
 ## Where things stand
 
-Planned, reviewed, and surveyed; Question 9 answered (D.14). Question 10
-waits for the author; then subtask 2, the image rule.
+Subtasks 1 and 2 done. Next: subtask 3, `$OPEN` keeping NAM$L_WCC.
 
 ## Progress log
 
@@ -542,3 +552,29 @@ waits for the author; then subtask 2, the image rule.
   1–10.
 - **2026-12-07.** Question 9 answered: `.LIS` is TYPE's default type in
   both paths (D.14).
+- **2026-12-07.** Question 10 answered: Ctrl/C and Ctrl/O between files
+  are future work. The author put every bug found in this phase in scope
+  ("The survey's review").
+- **2026-12-07.** Subtask 2, the image rule.
+  - `dclshell`'s dispatcher runs an entry's image when
+    `Interpreter.imageThere` finds it, and otherwise the Go handler, if
+    one is bound. `imageThere` uses `runSystemImage`'s rules: SYS$SYSTEM
+    with `MCR`'s defaults, a host path as a host file (with `.EXE` when
+    it has no type), nothing with no SYS$SYSTEM, and govax's AUTHORIZE
+    always there.
+  - `dcl.Grammar.ImageConflicts` is gone, and `cmd/govax`'s
+    `grammarFiles.unusable` no longer rejects a volume CONSOLE.DCL that
+    gives a Go command an image.
+  - Tests: `TestImageVerbOverHandler`. TYPE is given CLIQT's image; the
+    image runs; with the image deleted, the Go TYPE types the file with
+    nothing said; and CLIQT, with no handler, is ACTIMAGE and IMAGEFNF.
+    `TestImageVerbOverHandlerNoSystemVolume` checks that the handler
+    runs with no system volume. `TestRun_systemVolumeGrammar` now gives
+    WRITE an image that isn't there, and expects no SYSGRAMMAR warning
+    and WRITE run in Go. `TestImageEntries` lost its conflict check.
+  - Docs: USERS-GUIDE.md's CONSOLE.DCL section and VAX-VMS-INTERNALS.md
+    state the rule. Phase 142's Decision 10 and its log are marked
+    "Changed in Phase 154".
+  - `go test` of `dcl`, `dclshell`, `cmd/govax`, `sysvol`, and the
+    console suite passes. golangci-lint finds nothing new in the files
+    changed.

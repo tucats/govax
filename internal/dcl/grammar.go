@@ -634,25 +634,6 @@ func (g *Grammar) HasHandler(name string) bool {
 	return ok
 }
 
-// ImageConflicts returns, sorted, the entries that have both an image
-// (Entry.Image) and a handler bound to them: a grammar error
-// (docs/planning/PHASE-142 - DCL API support.md, Decision 10), as an
-// edited copy of a program's grammar file may have. DCL runs such a
-// command's handler.
-func (g *Grammar) ImageConflicts() []string {
-	var conflicts []string
-
-	for name, e := range g.entries {
-		if _, ok := g.handlers[name]; ok && e.Image != "" {
-			conflicts = append(conflicts, name)
-		}
-	}
-
-	sort.Strings(conflicts)
-
-	return conflicts
-}
-
 // Unhandled returns, sorted, the commands the grammar parses that Dispatch
 // can only refuse (CLI$_NOHANDLER), each as its entry's name and what
 // leaves it active: a syntax no handler is bound to (Bind), aliases left
@@ -662,7 +643,8 @@ func (g *Grammar) ImageConflicts() []string {
 // ("SHOW /X"). A grammar whose every command has a handler has none
 // (TestNoCommandWithoutHandler, in internal/console and internal/debugger).
 // An entry that names an image (Entry.Image) is handled: DCL runs the
-// image.
+// image, or, when the image isn't there, the handler bound to the entry
+// (docs/planning/PHASE-154 - native TYPE.md, D.1).
 func (g *Grammar) Unhandled() []string {
 	var unhandled []string
 

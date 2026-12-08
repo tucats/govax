@@ -272,9 +272,15 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 		c.Printf("%%%s\n", info.Error())
 	}
 
-	// A command whose table names an image, and no Go handler, runs it
-	// (docs/planning/PHASE-142 - DCL API support.md, Decision 10).
-	if r.Image != "" && !g.HasHandler(r.Active) {
+	// A command whose table names an image runs it
+	// (docs/planning/PHASE-142 - DCL API support.md, Decision 10). When a
+	// Go handler is bound to the command too, the image wins if it can be
+	// found, and the handler runs, with nothing said, if it can't: so
+	// SYS$SYSTEM:TYPE.EXE is TYPE while it is there, and govax's TYPE in
+	// Go when it isn't (docs/planning/PHASE-154 - native TYPE.md, D.1).
+	// With no handler, an image that isn't there is ACTIMAGE and
+	// IMAGEFNF, as before (runSystemImage).
+	if r.Image != "" && (!g.HasHandler(r.Active) || c.imageThere(r.Image)) {
 		return c.runImageVerb(r, line)
 	}
 

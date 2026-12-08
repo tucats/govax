@@ -6304,7 +6304,11 @@ whole line. Each process's DCL (`dclshell.Interpreter`) keeps the last
 one, a built-in command's too, until it parses the next. A grammar entry
 can name an image (CLD's `IMAGE`, `.dcl`'s `/image=`) in place of a Go
 handler; DCL then runs that image as `MCR` would, and the image's
-process still holds the parse that ran it.
+process still holds the parse that ran it. An entry can have both. DCL
+then looks for the image first, in `SYS$SYSTEM` with `MCR`'s defaults,
+and runs it if the file is there, or calls the Go handler if it isn't.
+A native program can therefore replace a command govax provides in Go,
+and the Go code remains as the fallback.
 
 **The questions are answered in Go.** `dcl.Query` wraps a kept parse
 and answers `Present(entity)` and `GetValue(entity)` with VMS's

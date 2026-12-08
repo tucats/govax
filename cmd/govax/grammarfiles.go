@@ -88,20 +88,14 @@ func (g grammarFiles) builtinGrammar(name string) (*dcl.Grammar, error) {
 
 // unusable reports whether the grammar name, from origin and now bound
 // to govax's handlers, lacks any of them: a system volume's copy from an
-// older govax, or one a command was taken out of; or gives a command govax
-// runs in Go an image too (/image=, dcl.Grammar.ImageConflicts), a grammar
-// error (docs/planning/PHASE-142 - DCL API support.md, Decision 10). It
-// warns of one that does, which the caller replaces with govax's own. A
-// host copy is used as it is.
+// older govax, or one a command was taken out of. It warns of one that
+// does, which the caller replaces with govax's own. A host copy is used as
+// it is. A command govax runs in Go that the grammar gives an image too
+// (/image=) is no fault: DCL runs the image when it is there, and govax's
+// handler when it isn't (docs/planning/PHASE-154 - native TYPE.md, D.1).
 func (g grammarFiles) unusable(name string, origin respath.Origin, bound *dcl.Grammar) bool {
 	if origin != respath.Volume {
 		return false
-	}
-
-	if conflicts := bound.ImageConflicts(); len(conflicts) > 0 {
-		g.warn(name, fmt.Errorf("it gives %s an image, which govax runs itself", strings.Join(conflicts, ", ")))
-
-		return true
 	}
 
 	missing := bound.Missing()

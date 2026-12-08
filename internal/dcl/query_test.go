@@ -314,8 +314,9 @@ func commentAt(line string) int {
 	return -1
 }
 
-// TestImageEntries: an entry with an image counts as handled; one with a
-// handler too is an ImageConflicts entry (Decision 10).
+// TestImageEntries: an entry with an image counts as handled, with or
+// without a handler bound to it too (docs/planning/PHASE-154 - native
+// TYPE.md, D.1).
 func TestImageEntries(t *testing.T) {
 	t.Parallel()
 
@@ -329,10 +330,6 @@ func TestImageEntries(t *testing.T) {
 
 	if u := g.Unhandled(); len(u) != 0 {
 		t.Errorf("Unhandled: %v", u)
-	}
-
-	if c := g.ImageConflicts(); strings.Join(c, ",") != "B" {
-		t.Errorf("ImageConflicts: %v", c)
 	}
 
 	if !g.HasHandler("c") || g.HasHandler("A") {

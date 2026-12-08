@@ -116,10 +116,11 @@ func TestRun_systemVolumeKernel(t *testing.T) {
 }
 
 // TestRun_systemVolumeGrammar checks the console's grammar on the system
-// volume: one that doesn't parse, one that lacks a command govax has, and
-// one that gives a command govax runs in Go an image,
+// volume: one that doesn't parse, and one that lacks a command govax has,
 // are each a warning, and govax's own grammar is used, so the command
-// still runs; a good edited one is used, its change seen.
+// still runs; one that gives a command govax runs in Go an image that
+// isn't there is used, the command running in Go; a good edited one is
+// used, its change seen.
 func TestRun_systemVolumeGrammar(t *testing.T) {
 	withSystemVolume(t, systemFlags{file: filepath.Join(t.TempDir(), "govax-system.dsk")})
 	runOnce(t, nil, `WRITE SYS$OUTPUT "made"`)
@@ -150,13 +151,14 @@ func TestRun_systemVolumeGrammar(t *testing.T) {
 		t.Errorf("a grammar without EXIT:\n%s", out)
 	}
 
-	// Gives EXIT, which govax runs in Go, an image too: a grammar error
-	// (docs/planning/PHASE-142 - DCL API support.md, Decision 10).
-	putOnSystemVolume(t, spec, strings.Replace(grammar, "    verb exit\n", "    verb exit/image=\"SYS$SYSTEM:MYEXIT\"\n", 1))
+	// Gives WRITE, which govax runs in Go, an image too, one that isn't
+	// there: no fault, and WRITE runs in Go (docs/planning/PHASE-154 -
+	// native TYPE.md, D.1).
+	putOnSystemVolume(t, spec, strings.Replace(grammar, "    verb write\n", "    verb write/image=\"SYS$SYSTEM:MYWRITE\"\n", 1))
 
 	out = runOnce(t, nil, `WRITE SYS$OUTPUT "still works"`)
-	if !strings.Contains(out, warning+": it gives EXIT an image, which govax runs itself\n") || !strings.Contains(out, "still works\n") {
-		t.Errorf("a grammar giving EXIT an image:\n%s", out)
+	if strings.Contains(out, "SYSGRAMMAR") || strings.Contains(out, "ACTIMAGE") || !strings.Contains(out, "still works\n") {
+		t.Errorf("a grammar giving WRITE an image that isn't there:\n%s", out)
 	}
 
 	// A good one, with an alias of the user's: used.

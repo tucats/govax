@@ -131,16 +131,38 @@ CTL2:	.ASCID	/!AS !XL "!AD"/
 func imageVerbConsole(t *testing.T) func(string) string {
 	t.Helper()
 
-	text, err := os.ReadFile(evaxGrammarPathForConsole(t))
+	run, _ := imageVerbConsoleEdited(t, func(text string) string { return text })
+
+	return run
+}
+
+// imageVerbGrammar is the console's grammar with imageVerbs, edited by
+// edit first.
+func imageVerbGrammar(t *testing.T, edit func(string) string) *dcl.Grammar {
+	t.Helper()
+
+	data, err := os.ReadFile(evaxGrammarPathForConsole(t))
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	text := []byte(edit(string(data)))
 
 	end := bytes.LastIndex(text, []byte("\nend"))
 	g, err := dcl.ParseGrammar(string(text[:end]) + imageVerbs + string(text[end:]))
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	return g
+}
+
+// imageVerbConsoleEdited is imageVerbConsole with the console's grammar
+// edited by edit; it returns the console too.
+func imageVerbConsoleEdited(t *testing.T, edit func(string) string) (func(string) string, *Console) {
+	t.Helper()
+
+	g := imageVerbGrammar(t, edit)
 
 	withSettings(t, map[string]string{"vax.sysgen.paging.defer": "false"})
 
@@ -175,7 +197,7 @@ func imageVerbConsole(t *testing.T) func(string) string {
 	writeText(t, c, "[TEST]CLIQT.MAR", sourceLines(cliqtProgram)...)
 	quietly(t, run, "MACRO CLIQT", "LINK CLIQT/EXECUTABLE=SYS$SYSTEM:CLIQT.EXE")
 
-	return run
+	return run, c
 }
 
 // TestImageVerb runs CLIQT and CLIQS, image verbs of the console's
@@ -234,5 +256,77 @@ func TestImageVerb(t *testing.T) {
 	got := run("CF abc")
 	if !strings.HasPrefix(got, "%CLI-F-SYNTAX, error parsing 'GQ'\n") {
 		t.Errorf("CF abc:\n%s", got)
+	}
+}
+
+// typeWithImage gives the console grammar's TYPE, which govax runs in Go,
+// CLIQT's image too.
+func typeWithImage(t *testing.T, text string) string {
+	t.Helper()
+
+	const verb = "    verb type\n"
+	if !strings.Contains(text, verb) {
+		t.Fatal("console.dcl's TYPE isn't as this test expects")
+	}
+
+	return strings.Replace(text, verb, "    verb type/image=\"SYS$SYSTEM:CLIQT\"\n", 1)
+}
+
+// TestImageVerbOverHandler: a command with both an image and a Go handler
+// runs the image while it is there, and the handler, saying nothing, when
+// it isn't; an image verb with no handler whose image isn't there is
+// ACTIMAGE and IMAGEFNF (docs/planning/PHASE-154 - native TYPE.md, D.1).
+func TestImageVerbOverHandler(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	run, c := imageVerbConsoleEdited(t, func(text string) string { return typeWithImage(t, text) })
+	writeText(t, c, "[TEST]X.TXT", "hello from x")
+
+	// The image is there: CLIQT runs, and asks about GQ, which TYPE
+	// hasn't.
+	if got := run("TYPE X.TXT"); !strings.HasPrefix(got, "%CLI-F-SYNTAX, error parsing 'GQ'\n") {
+		t.Errorf("TYPE with its image there:\n%s", got)
+	}
+
+	quietly(t, run, "DELETE SYS$SYSTEM:CLIQT.EXE;*")
+
+	// The image is gone: govax's TYPE, with nothing said.
+	if got := run("TYPE X.TXT"); got != "hello from x\n" {
+		t.Errorf("TYPE with its image gone:\n%q", got)
+	}
+
+	// No handler, and the image gone: the activation fails, as before.
+	want := "%DCL-W-ACTIMAGE, error activating image SYS$SYSTEM:CLIQT\n"
+	if got := run("CLIQT A"); !strings.HasPrefix(got, want) || !strings.Contains(got, "-CLI-E-IMAGEFNF, image file not found ") {
+		t.Errorf("CLIQT with its image gone:\n%s", got)
+	}
+}
+
+// TestImageVerbOverHandlerNoSystemVolume: with no system volume there is
+// no SYS$SYSTEM to find an image in, so a command with a Go handler runs
+// the handler (D.1).
+func TestImageVerbOverHandlerNoSystemVolume(t *testing.T) {
+	t.Parallel()
+
+	c, buf := newTestConsole(t)
+	d := NewDispatcher(c, imageVerbGrammar(t, func(text string) string { return typeWithImage(t, text) }))
+
+	mountFreshContainer(t, c, "DUA0")
+
+	if err := c.cmd().SetDefault("DUA0:[000000]"); err != nil {
+		t.Fatalf("SetDefault: %v", err)
+	}
+
+	writeText(t, c, "[000000]X.TXT", "hello from x")
+	buf.Reset()
+
+	if err := d.Dispatch("TYPE X.TXT"); err != nil {
+		t.Fatalf("TYPE: %v", err)
+	}
+
+	if got := buf.String(); got != "hello from x\n" {
+		t.Errorf("TYPE with no system volume:\n%q", got)
 	}
 }

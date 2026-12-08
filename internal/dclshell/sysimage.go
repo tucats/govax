@@ -2,6 +2,8 @@ package dclshell
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/tucats/govax/internal/corevms"
@@ -66,6 +68,64 @@ func (c *Interpreter) runSystemImage(image, text string) error {
 	c.SetCommandStatus(status, nil)
 
 	return c.statusFailure(status)
+}
+
+// imageThere reports whether the image a command's table names
+// (Entry.Image) can be found, by runSystemImage's rules: in SYS$SYSTEM,
+// with SYS$SYSTEM:.EXE's defaults, or, for a host path, as a host file
+// (its own name, or the name with .EXE when it has no type). With no
+// SYS$SYSTEM (govax with no system volume) a name that isn't a host path
+// finds nothing. govax's own utilities run in Go (MCR AUTHORIZE) are
+// always there.
+//
+// The dispatcher asks only about a command that has a Go handler bound to
+// it as well as an image: the image runs when it is there, the handler
+// when it isn't (docs/planning/PHASE-154 - native TYPE.md, D.1).
+func (c *Interpreter) imageThere(image string) bool {
+	spec := strings.Trim(strings.TrimSpace(image), `"`)
+	if spec == "" {
+		return false
+	}
+
+	if builtinUtility(spec, true) {
+		return true
+	}
+
+	env := c.currentEnvironment()
+	if env == nil || env.Session == nil {
+		return false
+	}
+
+	s := env.Session
+	if s.HostPath(spec) {
+		return hostImageThere(spec)
+	}
+
+	if !s.SystemDirectoryDefined() {
+		return false
+	}
+
+	_, _, err := s.FindSystemImage(spec)
+
+	return err == nil
+}
+
+// hostImageThere reports whether the host file path is there, as it is
+// or, when it has no type, with .EXE (or .exe, for a host whose file
+// names have case) added.
+func hostImageThere(path string) bool {
+	candidates := []string{path}
+	if filepath.Ext(path) == "" {
+		candidates = append(candidates, path+".EXE", path+".exe")
+	}
+
+	for _, name := range candidates {
+		if info, err := os.Stat(name); err == nil && !info.IsDir() {
+			return true
+		}
+	}
+
+	return false
 }
 
 // currentEnvironment is the process this DCL runs in: a subprocess's,
