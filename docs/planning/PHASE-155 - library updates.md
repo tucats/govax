@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtasks 7 to 11, new files and whole-file readers, planned 2026-12-08.
+**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtask 7 (the survey of new files and whole-file readers) done 2026-12-08; 8 to 11 to come.
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -81,6 +81,76 @@ they read a file a program has open to write with no sharing, where
 VMS's utilities would get RMS$_FLK. Subtask 6 made a library's readers
 wait (`ReadShared`); the rest don't look.
 
+### S.6 Writers, readers, and what arbitrates them (subtask 7, 2026-12-08)
+
+**Two arbiters, one file system.** RMS's opens arbitrate in two layers,
+and both exist already:
+
+- The *opener table* (`sharing.go`, `MountTable.claimOpen`): each RMS
+  opener's FAC and SHR, by the File Applications guide's per-operation
+  rules (Tables 7-3, 7-4); a conflict is RMS$_FLK.
+- The *file system's accesses* (ods2's `volume.Access`, govax's
+  `ACPAccessWith` and `HoldFile`): whether an accessor writes, and whether
+  it lets others read or write. Every RMS open takes one (`open.go`), as
+  LBR$OPEN's hold does. While a file is accessed, every accessor shares
+  one copy of its header (VMS's FCB), and a file deleted while accessed
+  loses its directory entry at once but keeps its blocks until its last
+  accessor lets go (ods2's "marked for delete"; `acpdelete.go`'s
+  `Deferred`).
+
+**Writers that make a volume file in steps that yield.** Each writes the
+file after `CreateFileVersionWith` has put it in its directory, reaching
+a yield point every `yieldBlocks` records or blocks, with no opener claim
+and no access:
+
+- `createVolumeRecordsAllocated` (`putRecords`), behind
+  `CreateRecordFile`, `CreateRecordFileAs`, `CreateVFCFile`,
+  `CreateRecordFileAllocated`, and `RewriteRecordFile`'s write step (which
+  doesn't yield, subtask 1, but also takes no access). Their callers
+  are every command in Go that writes a file whole: MACRO's object and
+  listing (FORTRAN's and PLI's too, through MACRO), LINK's image, map,
+  and symbol table, FORTRAN's .MOD files and listings, PLI's listings,
+  LIBRARY/CREATE, /EXTRACT's output and /DATA's new library, CREATE,
+  EDIT/SUM, DIFFERENCES' and SEARCH's /OUTPUT, ANALYZE's output, DCL's
+  own (three in `dclshell`), LBR$'s new libraries (`lbrrtl`), and
+  `cmd/govax`'s host-side subcommands.
+- COPY's `createVersion` with `copyRawToVolume`, and its record copy.
+
+The author's case is the plainest: user A's FORTRAN (through MACRO)
+writes PROG.OBJ;n+1 in pieces while user B's LINK PROG reads the highest
+version, half written. LINK fails ("not an object module") when the end
+of module record is missing, and B gets no hint why. LINK's PROG.EXE is
+the worse case: another's RUN of a half-written image.
+
+Writers that are already RMS openers, holding a claim and an access
+while they write, need nothing: DCL's OPEN/WRITE and APPEND's output
+(`dclfile.go`), CONVERT's output, `$CREATE` (`create.go`), FDL's
+CREATE/FDL, and BACKUP's save sets. BACKUP's restore checks `Accessed`
+already.
+
+**Readers that read a volume file whole.** `readRaw` (`ReadRawFile`,
+`ReadImageFile`, `ReadShared`) and `readVolumeRecords` (`ReadRecordFile`,
+`ReadProcedure`, COPY's input) take neither a claim nor an access:
+LINK's objects, options files and libraries, MACRO's sources and
+libraries, FORTRAN's and PLI's sources and INCLUDE files, HELP's
+libraries, ANALYZE, DCL's @ procedures, the image activator's RUN
+(paging off): 49 call sites outside `rms`. Some readers are openers
+already: TYPE's and SEARCH's `typeMatch` and `ReadSelectedFiles` (a
+claim with `typeSharing`, every operation shared), and CONVERT's input.
+A reader that yields mid-file (`readVolumeRecords` does, every
+`yieldBlocks` records) is also open to a DELETE, PURGE, or rewrite of the
+file meanwhile: with no access, the blocks it hasn't read yet may be
+freed and reused.
+
+**What VMS does** (the File Applications guide, chapter 7; dcl50's F9,
+VMS 7.3): a file DCL's OPEN/WRITE has open keeps out a reader, a /SHARE
+reader, and TYPE, with RMS$_FLK; a creator's open with no SHR shares
+nothing (the guide's "SHARING NONE"). VMS's utilities don't wait for a
+locked file: they fail at once (only LBR$OPEN retries, subtask 6). What
+sharing each utility's open asks for (TYPE's, LINK's, MACRO's, the
+image activator's), and so which writers' shared opens they get past, is
+the probe's (subtask 8).
+
 ## Decisions
 
 1. **A hold for update** (`rms.Session.HoldForUpdate`, `UpdateHold`).
@@ -153,6 +223,48 @@ wait (`ReadShared`); the rest don't look.
    LIBRARY/LIST/HISTORY without /FULL lists the history's lines alone in
    place of the modules.
 
+7. **A new file is open to its creator while it is written** (subtask
+   9). The whole-file writers (S.6) take an opener claim (FAC=PUT, SHR
+   none, as a creator's RMS open) and a file system access (Write,
+   NoRead, NoWrite) on the new file from just after its creation to its
+   last block and attributes, and let both go when it is written or the
+   command unwinds (a deferred release, so a deleted process's command
+   lets go). The records are written through the access's File, the
+   one copy every accessor shares, so the header the last deaccess
+   writes back is the one written. Meanwhile an RMS open of the file, an
+   LBR$OPEN, a `HoldFile`, and (decision 8) a whole-file reader find it
+   locked. A host file has no accesses and is left as it is.
+8. **A whole-file reader is an opener while it reads** (subtask 10).
+   `readRaw` and `readVolumeRecords` take a claim (FAC=GET, and the
+   sharing TYPE's open asks, every operation, until the probe says
+   otherwise for a command) and an access (read, denying nothing) for
+   the read, let go when it ends. So a reader is refused a file whose
+   opener keeps readers out (a creator, OPEN/WRITE, an LBR$OPEN to
+   update), and gets past writers that share, as TYPE does today; and a
+   DELETE, PURGE, or rewrite of the file during its read takes the
+   directory entry at once and the blocks at the read's end, as on VMS.
+9. **A refused reader fails at once with RMS$_FLK**, in its command's
+   own message (TYPE's and the others' OPENIN, LINK-F-OPENIN, MACRO's,
+   DCL's for @, the activator's for RUN), as VMS's utilities fail;
+   subtask 8's log gives each command's text and `$STATUS`. Libraries
+   keep subtask 6's two-minute wait (`ReadShared` and `waitForLibrary`
+   become a claim and an access like decision 8's, held for the read).
+10. **The same process is another opener.** A command reading a file its
+    own process has open to write with no sharing (DCL's OPEN/WRITE,
+    then TYPE) is refused, as VMS 7.3's TYPE was in dcl50's F9: RMS
+    arbitrates streams, not processes. Tests that rely on otherwise are
+    changed to VMS's behavior.
+11. **Deletion follows ods2's delete-on-close** for files a reader or a
+    creator has accessed (decisions 7 and 8): DELETE and PURGE report
+    the file deleted, as VMS does, and its blocks go at the last
+    deaccess. Whether a DELETE of a file another process is *writing*
+    is refused (RMS$_FLK) or deferred on VMS is the probe's; until then,
+    deferred, ods2's rule.
+12. **The order**: the probe (subtask 8) is written next and run by the
+    author; subtasks 9 and 10 needn't wait for it, as they follow VMS's
+    documented rules, and take its answers for each command's message
+    and sharing when it comes.
+
 Unconfirmed before the probe: how long VMS's LIBRARIAN waits for a held
 library, and its message when it gives up; and whether a LINK or a MACRO
 reading a library another process is changing waits on VMS. *(Settled by
@@ -184,7 +296,8 @@ probed, and still don't wait: DEVIATIONS.md.)*
 6. The oracle test from the probe's log, and DEVIATIONS.md's Phase 155
    entry settled by it; any change to govax the log calls for. (done
    2026-12-08)
-7. Survey and decisions for S.5. Which commands create a volume file in
+7. Survey and decisions for S.5 (S.6, decisions 7 to 12; done
+   2026-12-08). Which commands create a volume file in
    steps that yield (CREATE, COPY, LIBRARY/CREATE and /DATA, BACKUP's
    restore, CONVERT, EDIT/SUM, SORT, DIFFERENCES' and SEARCH's /OUTPUT,
    the compilers' and MACRO's and LINK's outputs, ...). Which read a
@@ -194,11 +307,13 @@ probed, and still don't wait: DEVIATIONS.md.)*
    utilities do, and which wait (libraries: subtask 6). Each command's
    message.
 8. A probe on the simh VAX (scripted, `ttprobe.py`): a subprocess holds a
-   new file open to write (DCL's OPEN/WRITE, and with /SHARE), and one
-   it updates (OPEN/READ/WRITE), while the foreground TYPEs, COPYs,
-   APPENDs to, SEARCHes, DIFFERENCES, DIRECTORY/FULLs, MACROs, and
-   LINKs it, and creates a version above it: their messages and
-   `$STATUS`. Written for the author to run, as subtask 5's was.
+   file open (DCL's OPEN/WRITE of a new file, OPEN/WRITE/SHARE=READ and
+   =WRITE, and OPEN/READ/WRITE of an existing one), while the foreground
+   TYPEs, COPYs, APPENDs to, SEARCHes, DIFFERENCES, and DIRECTORY/FULLs
+   it, MACROs a held .MAR, LINKs a held .OBJ, RUNs a held .EXE, @s a
+   held .COM, LIBRARY/INSERTs a held text file, DELETEs and PURGEs it,
+   and creates a version above it: each message and `$STATUS` (decisions
+   9 and 11). Written for the author to run, as subtask 5's was.
 9. The creator's access: a new volume file is accessed by the process
    writing it, as an RMS open to write with no sharing would access it,
    from its directory entry to its last block, and let go when it is
@@ -361,6 +476,23 @@ the readers and the versions in the names, and
 (one run had `cmd/govax`'s `TestConsoleTerminalKeys` time out waiting for
 a prompt under the suite's load; it passed 20 times on its own beside a
 FORTRAN suite's run, as the suite's known load flakes do).
+
+### 2026-12-08 — subtask 7
+
+The survey (S.6). Both of RMS's arbiters exist, the opener table and
+ods2's accesses, and ods2 already defers a deletion to the last
+deaccess; what's missing is that the whole-file writers and readers
+take part. The writers are `createVolumeRecordsAllocated` (everything
+behind `CreateRecordFile` and its kin) and COPY's block copy; the
+readers are `readRaw` and `readVolumeRecords`, 49 call sites. TYPE,
+SEARCH, CONVERT, and DCL's OPEN take part already. The author's case,
+FORTRAN's PROG.OBJ read by another user's LINK as it is written, is the
+plainest; LINK's image read by another's RUN is the worst. Decisions 7
+to 12: the creator holds a claim and an access while it writes; a
+reader holds one while it reads, and fails at once with RMS$_FLK in its
+command's message; deletion follows ods2's delete-on-close; the same
+process is another opener; the probe is written next, and subtasks 9
+and 10 take its answers when it is run.
 
 ## Where things stand
 
