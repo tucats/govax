@@ -596,7 +596,8 @@ Question 1 and D.11 were settled during the survey.
    (`internal/hfs`, `internal/hfsrtl`), PLAN.md's summary. (done 2026-12-08)
 10. The author's hands-on checks (a checklist: a program of their own
     against HFSRTL; TYPE of host files at an SSH session with and
-    without SYSPRV).
+    without SYSPRV). (checklist written 2026-12-08, in "Hands-on checks
+    by the author"; the author's run pending)
 
 ## Progress log
 
@@ -1039,8 +1040,64 @@ The documents:
   fallback only for a missing image, and Phase 156 among the latest;
   **PLAN.md** has the summary and the index row.
 
+### 2026-12-08 — subtask 10
+
+The checklist below: what the automated tests can't reach (a person's
+own program, real terminals, two people at once, an SSH session's
+privileges). The phase's code and documents are done; the checks wait on
+the author, and their results go in this log.
+
+## Hands-on checks by the author
+
+Each on a govax with its system volume. For 3 to 6, a multiuser system
+(`govax console` with the SSH listener) and two SSH sessions, A and B,
+logged in as an ordinary user with no SYSPRV (B may be the same user);
+a host directory both can reach, here `/tmp/hfs156`, with a few lines
+in `/tmp/hfs156/notes.txt`.
+
+1. **A program of your own against HFSRTL**, in PL/I, FORTRAN, or
+   MACRO, linked with no options file: start from USERS-GUIDE.md's
+   example in Appendix B, then try what it doesn't use, such as
+   `HFS$SEARCH` over `*.txt`, `HFS$GET_ATTRIBUTES` (`HFI$_SIZE`,
+   `HFI$_REVISED`), `HFS$RENAME` without and with `HFS$M_REPLACE`,
+   `HFS$READ_BLOCK` of a host save set or image, and `HFS$DELETE`.
+   Pass a failure's status to `LIB$SIGNAL`: a missing file says
+   `%RMS-E-FNF`, a directory opened as a file `%HFS-E-ISDIR, file is a
+   directory`, and `HFS$GET_ERROR` has the host's text.
+2. **The guide's words.** Read Appendix B's section and PLI-MANUAL.md's
+   12.3 and 12.7 as a programmer new to HFSRTL: is anything you needed
+   for check 1 missing or wrong?
+3. **TYPE of a host file without SYSPRV** (session A):
+   `TYPE "/tmp/hfs156/notes.txt"` gives `%TYPE-W-OPENIN` over
+   `-RMS-E-PRV`, before any `/CONFIRM` question, and so does `TYPE/HOST`
+   of a file in the host directory govax was started in. Your own
+   program's `HFS$OPEN` of the file returns `RMS$_PRV`.
+4. **With SYSPRV** (an account authorized to hold it, `SET
+   PROCESS/PRIVILEGES=SYSPRV`): the same commands type the file;
+   `TYPE "/tmp/hfs156"` gives OPENIN over `-HFS-E-ISDIR`; a missing file
+   `%TYPE-W-SEARCHFAIL` over `-RMS-E-FNF`; `/SINCE`, `/BEFORE`, and
+   `/CONFIRM` work on a host file. `SET PROCESS/PRIVILEGES=NOSYSPRV`
+   and the next TYPE is refused again.
+5. **Sharing between the sessions** (both with SYSPRV): in A, `OPEN/WRITE
+   F "/tmp/hfs156/new.txt"` and `WRITE F "x"`. In B, `TYPE` and `COPY`
+   of it fail with `-RMS-E-FLK`. In A, `CLOSE F`; B's TYPE now works.
+   Again with `OPEN/WRITE/SHARE=READ` in A: B's TYPE works, B's COPY
+   still gets `-RMS-E-FLK`. A program of yours holding the file with
+   `HFS$OPEN` to write (wait in it with `LIB$WAIT`) does the same to
+   B's TYPE and COPY.
+6. **A write replaces, around a reader**: in A, `OPEN/READ R
+   "/tmp/hfs156/notes.txt"` and `READ R LINE` once. In B, `COPY` a
+   volume file over `/tmp/hfs156/notes.txt`: it works. In A, the next
+   `READ R LINE` still reads the old file's second line; `CLOSE R`, and
+   `TYPE` shows the new file.
+7. **On a host whose file system has case** (Linux, or a case-sensitive
+   APFS image on macOS): `WRITE SYS$OUTPUT F$SEARCH("/tmp/hfs156/*.TXT")`
+   finds `notes.txt` on macOS's usual file system and nothing on a
+   case-sensitive one, as `HFS$SEARCH` does (subtask 8's change); say
+   whether that is what you want.
+
 ## Where things stand
 
-- Subtask 10, the author's hands-on checks, next.
+- The author's hands-on checks (subtask 10), above.
 - A dotted CLI name for a parameter's own qualifier (subtask 5's log),
   for a later native command with `/parameter=` qualifiers.
