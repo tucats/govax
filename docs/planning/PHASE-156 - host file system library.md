@@ -1,8 +1,8 @@
 # Phase 156 — The host file system library (HFSRTL)
 
-**Status:** planned 2026-12-08; the survey (subtask 1) done 2026-12-08.
-The plan's decisions and questions are for the author's review ("The
-review", to come). No code yet.
+**Status:** planned 2026-12-08; the survey (subtask 1) done 2026-12-08;
+the plan reviewed by the author the same day ("The review"): every
+recommendation taken. Subtask 2 (`internal/hfs`) done 2026-12-08.
 
 The author's request (2026-12-08): make a library a VAX program can call
 as it calls LIBRTL, its routines written in Go behind a vectored entry
@@ -326,27 +326,27 @@ passes the status to `LIB$SIGNAL` or `$PUTMSG`.
 | --- | --- | --- |
 | `HFS$IS_HOST_FILE` | name, [flags] | `HFS$_HOSTFILE` (success) when S.3's rule places name on the host, `HFS$_NOTHOSTFILE` (success, a distinct value) when on a volume; an error for no name. `HFS$M_HOST` is `/HOST`. Boolean by status, as `STR$MATCH_WILD` is. |
 | `HFS$PARSE` | name, result, [result length], [default type], [flags] | The host path name opens: a bare name in the default directory, case folded, the default type applied by `WithDefaultType`'s rule. FNF is not an error here. |
-| `HFS$OPEN` | handle, name, mode, [flags], [default type], [result], [result length] | Opens: `HFS$K_READ`, `HFS$K_WRITE`, `HFS$K_APPEND`, `HFS$K_UPDATE`. Flags: `HFS$M_HOST`, `HFS$M_NEW` (write refuses a file that exists: `HFS$_FEX`), `HFS$M_SHRGET`, `HFS$M_SHRPUT` (D.8), `HFS$M_DIRECT` (D.9), `HFS$M_VARIABLE` (govax's counted records for the record routines). Writes a nonzero handle. |
+| `HFS$OPEN` | handle, name, mode, [flags], [default type], [result], [result length] | Opens: `HFS$K_READ`, `HFS$K_WRITE`, `HFS$K_APPEND`, `HFS$K_UPDATE`. Flags: `HFS$M_HOST`, `HFS$M_NEW` (write refuses a file that exists: `RMS$_FEX`), `HFS$M_SHRGET`, `HFS$M_SHRPUT` (D.8), `HFS$M_DIRECT` (D.9), `HFS$M_VARIABLE` (govax's counted records for the record routines). Writes a nonzero handle. |
 | `HFS$CLOSE` | handle, [flags] | Closes, and for a write commits (D.9); `HFS$M_DELETE` closes and deletes (a write: discards). The handle is then invalid. |
-| `HFS$GET_RECORD` | handle, buffer, [length] | The next record. `HFS$_RTB` if longer than the buffer (truncated; the next call gets the next record), `HFS$_EOF` at the end. |
+| `HFS$GET_RECORD` | handle, buffer, [length] | The next record. `RMS$_RTB` if longer than the buffer (truncated; the next call gets the next record), `RMS$_EOF` at the end. |
 | `HFS$PUT_RECORD` | handle, record | Writes a record (a line and LF, or a counted record). |
-| `HFS$READ` | handle, buffer, [count], [returned] | Bytes from the position, up to count (default the buffer's length); `HFS$_EOF` when none are left. |
+| `HFS$READ` | handle, buffer, [count], [returned] | Bytes from the position, up to count (default the buffer's length); `RMS$_EOF` when none are left. |
 | `HFS$WRITE` | handle, buffer, [count] | Bytes at the position. |
-| `HFS$READ_BLOCK` | handle, vbn, buffer, [count], [returned] | Virtual blocks from block vbn (1 is the first), as `$READ` reads: count bytes (default the buffer's, a multiple of 512 short only at the end); `HFS$_EOF` past the end. |
-| `HFS$WRITE_BLOCK` | handle, vbn, buffer, [count] | Blocks at vbn, extending the file. |
+| `HFS$READ_BLOCK` | handle, vbn, buffer, [count], [returned] | Virtual blocks from block vbn (1 is the first; 0 reads on from the position, as RAB$L_BKT 0 does), as `$READ` reads: count bytes (default the buffer's, a multiple of 512 short only at the end); `RMS$_EOF` past the end. |
+| `HFS$WRITE_BLOCK` | handle, vbn, buffer, [count] | Blocks at vbn (0: at the position), extending the file. |
 | `HFS$GET_POSITION`, `HFS$SET_POSITION` | handle, byte offset (quadword) | The byte position; set it to 0 to rewind. |
 | `HFS$FLUSH` | handle | Writes buffered data to the host. |
 | `HFS$GET_ATTRIBUTES` | name or 0, handle or 0, item list | An item list 3 (as `$GETDVI`): `HFS$_SIZE` (bytes, quadword), `HFS$_BLOCKS`, `HFS$_REVISED` (VMS time), `HFS$_DIRECTORY`, `HFS$_PROTECTION` (the host's permission bits), `HFS$_NAME` (the host path). |
 | `HFS$DELETE` | name, [flags] | Deletes a file; `HFS$M_DIRECTORY` an empty directory. |
 | `HFS$RENAME` | old name, new name, [flags] | Renames; refuses to replace a file unless `HFS$M_REPLACE`. |
-| `HFS$CREATE_DIRECTORY` | name, [flags] | Creates it and any missing parents; `HFS$_CREATED` or `HFS$_DIREXISTS` (both success). |
-| `HFS$SEARCH`, `HFS$SEARCH_END` | context, name, result, [result length], [flags] | Each host file a wildcard (`*`, `?`, and `%` for one character) matches, in sorted order, then `HFS$_NMF`; `HFS$SEARCH_END` frees the context. |
+| `HFS$CREATE_DIRECTORY` | name, [flags] | Creates it and any missing parents; SS$_CREATED, or SS$_NORMAL when it was there, as `LIB$CREATE_DIR` says. |
+| `HFS$SEARCH`, `HFS$SEARCH_END` | context, name, result, [result length], [flags] | Each host file a wildcard (`*`, `?`, and `%` for one character) matches, in sorted order, then `RMS$_NMF`; `HFS$SEARCH_END` frees the context. |
 | `HFS$GET_ERROR` | text, [length], [handle] | The host's own message for the last failure (the process's, or the handle's): what `RMS$_DEV` couldn't say. |
 
 **D.6 Handles live with the image.** An open handle is image data
 (`ImageData`), closed by its `Rundown` at image exit, as RMS's rundown
 closes an image's files; a write so closed is committed (D.9). A handle
-from another image, or one closed, is `HFS$_IFI`. There is no limit on
+from another image, or one closed, is `RMS$_IFI`. There is no limit on
 open handles beyond the host's.
 
 **D.7 Data modes.** One handle may mix modes, as a host file is one
@@ -360,8 +360,18 @@ gives host objects.
 with READ's access FAB$M_GET and the others' GET and PUT; sharing by
 `HFS$M_SHRGET` and `HFS$M_SHRPUT`, and by RMS's default when neither is
 given (a reader shares reading, a writer nothing). A conflict is
-`HFS$_FLK`, the file untouched. EXE$OPEN's claims and HFS$'s are in one
-table, so each sees the other.
+`RMS$_FLK`, the file untouched. EXE$OPEN's claims and HFS$'s are in one
+table, so each sees the other. *(Subtask 2:)* a write that replaces at
+close claims its new file, not the old one, which it doesn't touch: the
+old file's readers aren't in its way, as a new version's creator on VMS
+isn't in an old version's readers'. Two such writers at once are both
+let through, and the last to close wins, since a host file has no
+versions (govax's choice; `HFS$M_NEW` makes the second's close
+`RMS$_FEX`). A file is deleted or renamed by Phase 155's rule for
+DELETE (its decision 11): not while an opener writes it or keeps
+readers out (`RMS$_FLK`); a reader that shares reading keeps reading
+what it had, as the host's unlink and ods2's delete-on-close both
+allow.
 
 **D.9 Writing a file.** `HFS$K_WRITE` writes to a temporary file in the
 same directory, renamed over the name at close, as `writeHostRecords`
@@ -378,25 +388,38 @@ FNF, DNF, FEX, FLK, PRV, RTB, SYN, IFI, NMF, DEV, and the others
 subtask 2 finds a clear match for. So a program, TYPE.EXE, the Go
 commands, and the oracles all see `-RMS-E-FNF` for a missing host file,
 host or volume alike, and no status needs converting. The facility
-**HFS** is only for what RMS has no condition for: HOSTFILE and
-NOTHOSTFILE (`HFS$IS_HOST_FILE`'s answers), CREATED and DIREXISTS,
-ISDIR ("file is a directory"), DIRNOTEMPTY ("directory is not empty"),
-and NOTIMPL (a routine of a newer govax). Its number is of govax's
-choosing, with STS$V_CUST_DEF set, checked unused against `vmsdef`'s
-tables; its messages are in `vmsdef`'s `hfsmessages.go` and
-`otherFacilities`. A host error goes to a condition by
-`hostOpenStatus`'s rules, extended (an existing file to FEX, a
-directory to ISDIR, a directory not empty to DIRNOTEMPTY); one with no
-clear match is RMS$_DEV, its host text kept for `HFS$GET_ERROR`. Each
-mapping is listed in `hfs` and tested, and a borderline one (is a
-host's "read-only file system" RMS$_PRV or RMS$_WLK?) is logged here as
-govax's choice.
+**HFS** is only for what VMS has no condition for. *(Subtask 2, which
+found VMS conditions for more than the plan expected:)* HFS has three,
+in facility 0xFFE, beside govax's own GOVAX (0xFFF), both with
+STS$V_CUST_DEF set (`TestFacilityUnused`): HFS-S-HOSTFILE and
+HFS-W-NOTHOSTFILE (`HFS$IS_HOST_FILE`'s answers, told apart by the low
+bit as `STR$MATCH_WILD`'s are), and HFS-E-ISDIR ("file is a
+directory"). The plan's others are VMS's: a directory made is
+SS$_CREATED and one already there SS$_NORMAL (`LIB$CREATE_DIR`'s); a
+directory not empty SS$_DIRNOTEMPTY; a routine of a newer govax
+GOVAX-E-NOTIMPL, as every emulated image's missing routine is. The
+messages are `vmsdef`'s `hfsmessages.go`, named HFS by
+`otherFacilities`.
+
+The host errors (`hfs`'s `status.go` and `errno.go`, `TestHostStatus`):
+a missing file RMS$_FNF, or RMS$_DNF when its directory is missing or a
+path goes through a file; permission RMS$_PRV; a file that exists
+RMS$_FEX; a read-only file system RMS$_WLK ("device currently write
+locked"); a full disk or a quota reached RMS$_FUL (unconfirmed for the
+quota: VMS's own is SS$_EXDISKQUOTA, but RMS reports the extension it
+couldn't make); a directory where a file was meant HFS$_ISDIR; a
+directory not empty SS$_DIRNOTEMPTY; a name too long RMS$_FNM; a rename
+to another file system RMS$_DEV. Anything else is RMS$_DEV at an open
+(as `hostOpenStatus` has it), RMS$_RER in a read, RMS$_WER in a write,
+the host's text kept for `HFS$GET_ERROR`. An operation the mode doesn't
+allow is RMS$_FAC, a closed file RMS$_IFI, a counted record too long
+RMS$_RSZ.
 
 **D.11 Privilege.** `vax.sysprv.host`, forced on in a multiuser system:
 the author's choice (2026-12-08). Every HFS$ routine that names a file
 (`IS_HOST_FILE` and `PARSE` excepted: they touch no file) or opens one
 asks the gate at the call, through `corevms`'s `hostaccess.go`; a
-refusal is `HFS$_PRV`. Reads and writes on an open handle aren't asked
+refusal is `RMS$_PRV`. Reads and writes on an open handle aren't asked
 again, as VMS checks access at open. The survey found no reason for a
 second key: a program's host access is the same exposure as a
 command's, and a second key would let TYPE.EXE refuse what the Go TYPE
@@ -479,6 +502,21 @@ program has open to write is RMS$_FLK to TYPE, COPY, and the rest.
    `?`, no brackets (a host path's `[` is data), case-insensitively
    where the host is.
 
+## The review (2026-12-08)
+
+The author: "Take your recommendations on questions 2 through 8."
+Question 1 and D.11 were settled during the survey.
+
+2. `HFS$K_WRITE` replaces the file at close; `HFS$M_DIRECT` writes in
+   place (D.9).
+3. Handles belong to the image and are closed at its exit (D.6).
+4. Every routine of D.5 in this phase.
+5. The stretch goal (D.14) in this phase, as its last subtasks.
+6. EXE$OPEN and its siblings stay, reimplemented on `hfs`.
+7. HFSRTL is emulated, with no file; LINK needs no options file.
+8. `HFS$SEARCH` takes `*`, `%`, and `?`, no brackets, and matches
+   without regard to case where the host's file system does.
+
 ## Subtasks
 
 1. Survey and this plan. (done 2026-12-08)
@@ -486,7 +524,7 @@ program has open to write is RMS$_FLK to TYPE, COPY, and the rest.
    the search, the sharing table (moved from `rms/hostshare.go`, EXE$OPEN
    and RMS's users switched to it), the conditions and their mapping
    (D.10), the privilege hook. `vmsdef`'s HFS facility and messages.
-   Tests in `hfs`.
+   Tests in `hfs`. (done 2026-12-08)
 3. `internal/hfsrtl`: the transfer vector, the routines of D.5 over
    `hfs`, image data and rundown, registration in `machine`, LINK's
    symbols and `KnownImages`. Tests in `hfsrtl` and a MACRO program run
@@ -505,8 +543,11 @@ program has open to write is RMS$_FLK to TYPE, COPY, and the rest.
    image).
 7. (D.14) RMS's host reads, writes, DCL files, attributes, and CREATE/
    DIRECTORY on `hfs`, with claims in the sharing table; EXE$OPEN on
-   `hfs`. Tests in `rms` and `corevms` (a host file a program has open to
-   write refused to TYPE and COPY).
+   `hfs`. LIBRARY's and LBR$OPEN's host hold (`rms`'s `HoldHostFile`,
+   a set of held names in the mount table) becomes a claim in the same
+   table, so a held library and a program's open see each other. Tests
+   in `rms` and `corevms` (a host file a program has open to write
+   refused to TYPE and COPY).
 8. (D.14) The commands' own data-file `os` calls on `hfs` or RMS; what
    stays on `os`, and why, listed in this doc.
 9. Documents: USERS-GUIDE.md (HFSRTL for programmers, TYPE's host files,
@@ -530,6 +571,52 @@ host failure clearly means an RMS one, the HFS facility only for the
 rest (D.10, Question 1), which keeps the oracles' `-RMS-E-FNF` for TYPE
 of host files (S.7) with no conversion.
 
+### 2026-12-08 — the review, and subtask 2
+
+The author took every recommendation ("The review").
+
+Subtask 2, `internal/hfs`:
+
+- `vmsdef`'s `hfsmessages.go`: the HFS facility (0xFFE) and its three
+  conditions, found by `LookupMessage`; D.10 records why the plan's
+  other HFS conditions became VMS's.
+- `hfs.Context`: the system's `Openers`, the process's `MayUse` gate,
+  and the `Fallback` reader for govax's own files by a bare name (read
+  only; `Stat` doesn't see them, as they have no host date).
+- `hfs.File` (`file.go`): `ModeRead`, `ModeWrite` (replacing at close
+  through `CreateTemp`, moved here from `rms`'s `createTemp`, which
+  stays until subtask 7 moves its caller; or `Options.Direct`),
+  `ModeAppend`, `ModeUpdate`; text lines and counted records
+  (`GetRecord`, `PutRecord`), bytes (`Read`, `Write`), blocks
+  (`ReadBlocks`, `WriteBlocks`, vbn 0 at the position), one position for
+  all of them (a write drops the record reader's read-ahead), `Size`,
+  `Flush`, `Close`, `Discard`.
+- By name (`names.go`): `Stat`, `Delete`, `DeleteDirectory`, `Rename`,
+  `CreateDirectory`, `Search` (D.5's wildcards; a name beginning with a
+  dot, as the temporary files are, matches only a pattern that begins
+  with one: govax's choice, as a host shell's glob has it), and
+  `MatchWild`. Case is ignored where the host's file system ignores it,
+  found by asking whether the directory's name in the other case is the
+  same directory.
+- The sharing table moved from `rms/hostshare.go` to `hfs/sharing.go`
+  (`hfs.Openers`, `Claim`, `MayDelete`), its operations RMS's bits
+  (`rms`'s `TestOpsMatchHFS`); `corevms.System.HostOpeners` and EXE$OPEN
+  use it, their behavior unchanged.
+- Found on the way: Go counts ENOTEMPTY as `fs.ErrExist`, so the host's
+  error numbers are mapped before the portable tests, or a directory not
+  empty would be RMS$_FEX.
+- `corevms`'s `TestNoUncheckedHostAccess` names `hfs`'s `Context.Open`
+  (asks `MayUse` first) and `CreateTemp` (beside a file `Open` asked
+  for).
+- Tests: `hfs`'s `TestTextRecords`, `TestReplaceOnClose`,
+  `TestNewAndDiscard`, `TestDirectAppendUpdate`, `TestCountedRecords`
+  (against `internal/obj`'s reader and writer, and across an end of
+  block), `TestBytesAndBlocks`, `TestMixedModes`, `TestFileStatuses`,
+  `TestFallback`, `TestSharing` (a hard link is the same file),
+  `TestDeleteAndRename`, `TestStat`, `TestSearch`, `TestMatchWild`,
+  `TestStatusMessages`, `TestFacilityUnused`, `TestHostStatus`,
+  `TestErrorText`. The tests compile for Linux and Windows too.
+
 ## Where things stand
 
-- The author's review of D.1–D.14 and Questions 2–8.
+- Subtask 3, `internal/hfsrtl`, next.

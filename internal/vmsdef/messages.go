@@ -78,6 +78,10 @@ func LookupMessage(code uint32) (Message, bool) {
 		m, ok = govaxMessages[code&messageKeyMask]
 	}
 
+	if !ok {
+		m, ok = hfsMessages[code&messageKeyMask]
+	}
+
 	if !ok && code&facilitySpecific == 0 {
 		m, ok = sharedMessage(code)
 	}
@@ -260,6 +264,7 @@ func sharedMessage(code uint32) (Message, bool) {
 var otherFacilities = map[uint32]string{
 	JBCFacility:  "JBC",
 	PLIFacility:  "PLI",
+	HFSFacility:  "HFS",
 	DIFFFacility: "DIFF",
 	CDUFacility:  "CDU",
 	103:          "COPY",

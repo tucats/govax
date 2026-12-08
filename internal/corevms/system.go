@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"github.com/tucats/govax/internal/hfs"
 	"sync/atomic"
 
 	"github.com/tucats/govax/internal/cpu"
@@ -51,9 +52,10 @@ type System struct {
 	// after a later VMInit/Zero rebuilds this System from scratch).
 	Mounts *rms.MountTable
 
-	// HostOpeners arbitrates programs' opens of host files (EXE$OPEN) by
-	// RMS's sharing rule, as Mounts does a volume's (rms/hostshare.go).
-	HostOpeners rms.HostOpeners
+	// HostOpeners arbitrates programs' opens of host files (EXE$OPEN,
+	// HFSRTL's HFS$OPEN) by RMS's sharing rule, as Mounts does a volume's
+	// (internal/hfs's sharing.go).
+	HostOpeners hfs.Openers
 
 	// EventFlagClusters is the system-wide table of common event flag
 	// clusters $ASCEFC creates and associates (eventflags.go). A process's

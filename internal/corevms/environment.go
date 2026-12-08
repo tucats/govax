@@ -3,6 +3,7 @@ package corevms
 import (
 	"errors"
 	"fmt"
+	"github.com/tucats/govax/internal/hfs"
 	"io"
 	"os"
 	"strings"
@@ -204,7 +205,7 @@ type Environment struct {
 
 	// hostClaims are the open files' places among their files' openers
 	// (System.HostOpeners), by descriptor.
-	hostClaims map[uint32]*rms.HostClaim
+	hostClaims map[uint32]*hfs.Claim
 
 	// CommandLine is the text of the command that ran the current image,
 	// after its verb: what LIB$GET_FOREIGN returns. A foreign command
@@ -379,7 +380,7 @@ func newEnvironment(sys *System, logicals *lnm.Database, terminal *Terminal) *En
 		output:      processOutput{name: "SYS$OUTPUT"},
 		errorOutput: processOutput{name: "SYS$ERROR"},
 		openFiles:   map[uint32]*os.File{},
-		hostClaims:  map[uint32]*rms.HostClaim{},
+		hostClaims:  map[uint32]*hfs.Claim{},
 		nextFID:     3,
 	}
 

@@ -1,6 +1,10 @@
 package corevms
 
-import "os"
+import (
+	"os"
+
+	"github.com/tucats/govax/internal/hfs"
+)
 
 // exe_open's mode argument is the flags bitmask exe_open passes straight
 // through to the host's own POSIX open(2), whose O_WRONLY/O_CREAT/O_TRUNC/
@@ -63,16 +67,16 @@ func shimExeOpen(env *Environment, argv []uint32) (uint32, error) {
 	}
 
 	// The open shares the file with other processes' opens by RMS's rule
-	// (rms/hostshare.go), as the access its flags ask for: a read-only
-	// open is FAB$M_GET (sharing reading, the default), any other a
-	// writer's (sharing nothing, the default). A refused open fails
-	// before the file is touched.
-	fac := fabFACGet
+	// (internal/hfs's sharing.go), as the access its flags ask for: a
+	// read-only open reads (sharing reading, the default), any other
+	// writes (sharing nothing, the default). A refused open fails before
+	// the file is touched.
+	access := hfs.OpGet
 	if flags&(os.O_WRONLY|os.O_RDWR) != 0 {
-		fac = fabFACPut
+		access = hfs.OpPut
 	}
 
-	claim, err := env.HostOpeners.Claim(name, fac, 0)
+	claim, err := env.HostOpeners.Claim(name, access, hfs.DefaultSharing(access))
 	if err != nil {
 		return 0xFFFFFFFF, nil // -1, matching a failed open()
 	}

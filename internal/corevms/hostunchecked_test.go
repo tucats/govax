@@ -145,6 +145,8 @@ var hostAccessReasons = map[string]string{
 	"machine/rom.go:Machine.SaveROM":              "asks mayCreateHostFile first",
 	"machine/rom.go:Machine.SaveNVRAM":            "asks mayCreateHostFile first",
 	"dclshell/spawnhost.go:Interpreter.spawnHost": "asks HostCommandAllowed first",
+	"hfs/file.go:Context.Open":                    "asks the context's MayUse (HostAllowed, for HFS$OPEN) first",
+	"hfs/file.go:CreateTemp":                      "beside a file Context.Open asked the gate for",
 
 	// Placed by Locate or LocateOutput (subtask 3's audit).
 	"dclshell/spawnhost.go:Interpreter.hostInput":           "SPAWN/HOST's /INPUT, placed by Locate",

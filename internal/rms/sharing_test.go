@@ -3,6 +3,7 @@ package rms
 import (
 	"errors"
 	"fmt"
+	"github.com/tucats/govax/internal/hfs"
 	"slices"
 	"strings"
 	"testing"
@@ -1058,5 +1059,23 @@ func TestSearch_openKeepsWCC(t *testing.T) {
 				t.Errorf("searched %q, want %q", got, want)
 			}
 		})
+	}
+}
+
+// TestOpsMatchHFS checks RMS's record operation bits are internal/hfs's,
+// so a host file's opener (hfs.Openers) takes RMS's access and sharing by
+// a cast (docs/planning/PHASE-156 - host file system library.md, D.2).
+func TestOpsMatchHFS(t *testing.T) {
+	t.Parallel()
+
+	pairs := []struct {
+		rms opSet
+		hfs hfs.Ops
+	}{{opGet, hfs.OpGet}, {opPut, hfs.OpPut}, {opUpd, hfs.OpUpd}, {opDel, hfs.OpDel}}
+
+	for _, p := range pairs {
+		if uint8(p.rms) != uint8(p.hfs) {
+			t.Errorf("RMS's %#x is hfs's %#x", p.rms, p.hfs)
+		}
 	}
 }
