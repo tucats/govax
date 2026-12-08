@@ -422,10 +422,14 @@ func (s *Session) writeNewVersion(e *EditFile, records [][]byte) (FileLocation, 
 
 	fullName := spec.Name + "." + spec.Type
 
-	f, err := createVersion(s.creator(ExplicitProfile{}), vol, dir, fullName, 0, e.newAttributes(records), bm, ib)
+	f, hold, err := createVersion(s.creator(ExplicitProfile{}), vol, dir, fullName, 0, e.newAttributes(records), bm, ib)
 	if err != nil {
 		return FileLocation{}, err
 	}
+
+	// The creator's hold is let go when the records are written; the
+	// defer does it on any other way out.
+	defer releaseNewFile(hold, new(error))
 
 	version, err := lookUpVersion(dir, fullName)
 	if err != nil {
@@ -434,7 +438,10 @@ func (s *Session) writeNewVersion(e *EditFile, records [][]byte) (FileLocation, 
 
 	spec.Version = fmt.Sprint(version)
 
-	if err := putHostRecords(f, records); err != nil {
+	err = putHostRecords(f, records)
+	releaseNewFile(hold, &err)
+
+	if err != nil {
 		_ = s.deleteVersion(spec.String())
 
 		return FileLocation{}, err

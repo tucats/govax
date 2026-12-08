@@ -475,6 +475,10 @@ type SaveSetOutput struct {
 	bm   *volume.Bitmap
 	ib   *volume.IndexBitmap
 	opts SaveSetOptions
+
+	// hold is the creator's hold on a volume file (newfile.go), from
+	// CreateSaveSet to Finish or Release.
+	hold *ACPFile
 }
 
 // CreateSaveSet makes the save set file loc names, empty, for Finish to
@@ -533,13 +537,15 @@ func (s *Session) CreateSaveSet(loc FileLocation, opts SaveSetOptions) (*SaveSet
 		explicit.Protection = MergedProtection(opts.Protection)
 	}
 
-	f, err := createVersion(s.creator(explicit), vol, dir, fullName, version, attr, bm, ib)
+	f, hold, err := createVersion(s.creator(explicit), vol, dir, fullName, version, attr, bm, ib)
 	if err != nil {
 		return nil, err
 	}
 
 	made, err := createdVersion(dir, fullName, version)
 	if err != nil {
+		releaseNewFile(hold, &err)
+
 		return nil, err
 	}
 
@@ -552,7 +558,14 @@ func (s *Session) CreateSaveSet(loc FileLocation, opts SaveSetOptions) (*SaveSet
 
 	spec.Version = fmt.Sprint(made)
 
-	return &SaveSetOutput{Name: spec.String(), Device: spec.Device, file: f, bm: bm, ib: ib, opts: opts}, nil
+	return &SaveSetOutput{Name: spec.String(), Device: spec.Device, file: f, bm: bm, ib: ib, opts: opts, hold: hold}, nil
+}
+
+// Release lets the save set's file go, as Finish does, for a save that
+// ends without it (a process deleted while the save gives the machine
+// up). It may be called after Finish, and does nothing then.
+func (o *SaveSetOutput) Release() {
+	releaseNewFile(o.hold, new(error))
 }
 
 // Finish writes data, the save set's blocks, into the file and closes
@@ -574,6 +587,7 @@ func (o *SaveSetOutput) Finish(data []byte) error {
 	}
 
 	err := writeSaveSet(o.file, data, o.bm, o.ib, o.opts.Owner)
+	releaseNewFile(o.hold, &err)
 
 	if fErr := o.bm.Flush(); fErr != nil && err == nil {
 		err = fErr

@@ -304,17 +304,24 @@ func (w *volumeRestore) restore(spec filespec.Spec, version uint16, opts Restore
 		return result, nil
 	}
 
-	f, err := createVersion(w.who, w.vol, parent, fullName, version, copiedAttributes(saved), w.bm, w.ib)
+	f, hold, err := createVersion(w.who, w.vol, parent, fullName, version, copiedAttributes(saved), w.bm, w.ib)
 	if err != nil {
 		return result, w.outputExists(err, out)
 	}
+
+	// The creator's hold is let go when the file is filled; the defer
+	// does it on any other way out.
+	defer releaseNewFile(hold, new(error))
 
 	made1, err := createdVersion(parent, fullName, version)
 	if err != nil {
 		return result, err
 	}
 
-	if err := w.fill(f, saved, owner, true); err != nil {
+	err = w.fill(f, saved, owner, true)
+	releaseNewFile(hold, &err)
+
+	if err != nil {
 		// Nothing of a file that couldn't be made whole is left.
 		_ = volume.DeleteFile(parent, fullName, made1, w.bm, w.ib)
 

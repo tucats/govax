@@ -875,7 +875,10 @@ func (s *Session) allocatedBlocks(text string) (uint32, error) {
 // createVolumeRecordsAllocated creates a volume file holding records, with
 // at least alloc blocks, its profile by VMS's rules and explicit
 // (profile.go).
-func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr, records [][]byte, alloc uint32, explicit ExplicitProfile) (FileLocation, error) {
+//
+// The file is its creator's while it is written (newfile.go): a process
+// that opens it meanwhile finds it locked.
+func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr, records [][]byte, alloc uint32, explicit ExplicitProfile) (_ FileLocation, err error) {
 	vol, spec, err := s.resolveVolume(text)
 	if err != nil {
 		return FileLocation{}, err
@@ -928,6 +931,13 @@ func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr,
 	if err != nil {
 		return FileLocation{}, err
 	}
+
+	hold, err := s.Mounts.holdNewFile(vol, f)
+	if err != nil {
+		return FileLocation{}, err
+	}
+
+	defer releaseNewFile(hold, &err)
 
 	// Writing the records gives the machine up now and then (yield.go),
 	// and the directory is opened again after.

@@ -1290,13 +1290,15 @@ func resolveVolumeDest(creds security.Credentials, destVol *volume.Volume, destS
 // Stream_LF is the default (non-/BINARY) destination format on a volume,
 // matching ods2's own cmdCopy default; createBinaryFile/
 // createBinaryFileFromHost below are its /BINARY counterparts.
-func createTextFile(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, fill func(*odsrms.Writer) error) (uint16, error) {
+func createTextFile(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, fill func(*odsrms.Writer) error) (_ uint16, err error) {
 	fullName := name + "." + typ
 
-	dst, err := createVersion(who, destVol, destDir, fullName, version, ondisk.RecAttr{Format: ondisk.RecordFormatStreamLF}, destBm, destIb)
+	dst, hold, err := createVersion(who, destVol, destDir, fullName, version, ondisk.RecAttr{Format: ondisk.RecordFormatStreamLF}, destBm, destIb)
 	if err != nil {
 		return 0, err
 	}
+
+	defer releaseNewFile(hold, &err)
 
 	w, err := odsrms.NewWriter(dst)
 	if err != nil {
@@ -1324,7 +1326,7 @@ func createTextFile(who creator, destVol *volume.Volume, destDir *volume.Directo
 //
 // y, if not nil, counts the blocks copied (yield.go); when the copy gave the
 // machine up, destDir is opened again before the new version is looked up.
-func createBinaryFile(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, src *volume.File, contig bool, y *blockYields) (uint16, error) {
+func createBinaryFile(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, src *volume.File, contig bool, y *blockYields) (_ uint16, err error) {
 	fullName := name + "." + typ
 	need := uint32((rawByteLength(src) + ondisk.BlockSize - 1) / ondisk.BlockSize)
 
@@ -1338,10 +1340,13 @@ func createBinaryFile(who creator, destVol *volume.Volume, destDir *volume.Direc
 		}
 	}
 
-	dst, err := createVersion(who, destVol, destDir, fullName, version, copiedAttributes(src.Header.RecordAttributes), destBm, destIb)
+	dst, hold, err := createVersion(who, destVol, destDir, fullName, version, copiedAttributes(src.Header.RecordAttributes), destBm, destIb)
 	if err != nil {
 		return 0, err
 	}
+
+	// A file deleted below for want of room goes when the hold is let go.
+	defer releaseNewFile(hold, &err)
 
 	// The output is given the input's blocks as it is made, as VMS's COPY
 	// makes it: on a volume without room for them the copy fails at its
@@ -1416,7 +1421,7 @@ func isHostRecordType(typ string) bool {
 // of a hostRecordTypes type, reading the host file in kind's layout and
 // writing its records with kind's attributes (recordfile.go), so a host
 // object module comes back as a real variable-length record file.
-func createRecordFileFromHost(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, hostPath string, data []byte, kind RecordKind) (uint16, error) {
+func createRecordFileFromHost(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, hostPath string, data []byte, kind RecordKind) (_ uint16, err error) {
 	fullName := name + "." + typ
 
 	records, err := hostRecords(hostPath, data, kind)
@@ -1424,10 +1429,12 @@ func createRecordFileFromHost(who creator, destVol *volume.Volume, destDir *volu
 		return 0, err
 	}
 
-	dst, err := createVersion(who, destVol, destDir, fullName, version, newRecordAttributes(kind, records), destBm, destIb)
+	dst, hold, err := createVersion(who, destVol, destDir, fullName, version, newRecordAttributes(kind, records), destBm, destIb)
 	if err != nil {
 		return 0, err
 	}
+
+	defer releaseNewFile(hold, &err)
 
 	if err := putRecords(dst, records, nil); err != nil {
 		return 0, fmt.Errorf("writing %s: %w", fullName, err)
@@ -1441,13 +1448,15 @@ func createRecordFileFromHost(who creator, destVol *volume.Volume, destDir *volu
 // with a known size instead of an already-open volume.File whose valid
 // length comes from odsrms.FileByteLength. Functionally matches ods2's
 // own copyHostFileToVolume(binary: true).
-func createBinaryFileFromHost(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, src io.Reader, size int64) (uint16, error) {
+func createBinaryFileFromHost(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, src io.Reader, size int64) (_ uint16, err error) {
 	fullName := name + "." + typ
 
-	dst, err := createVersion(who, destVol, destDir, fullName, version, ondisk.RecAttr{Format: ondisk.RecordFormatUndefined, MaxRecordSize: ondisk.BlockSize}, destBm, destIb)
+	dst, hold, err := createVersion(who, destVol, destDir, fullName, version, ondisk.RecAttr{Format: ondisk.RecordFormatUndefined, MaxRecordSize: ondisk.BlockSize}, destBm, destIb)
 	if err != nil {
 		return 0, err
 	}
+
+	defer releaseNewFile(hold, &err)
 
 	if err := copyHostRawToVolume(dst, src, size); err != nil {
 		return 0, fmt.Errorf("writing %s: %w", fullName, err)
@@ -1557,30 +1566,39 @@ func inputVersion(_ *volume.Directory, _, _ string, source, highest uint16) uint
 //
 // The creator must be allowed to make the file there (createAllowed): a
 // *DeniedError if not.
-func createVersion(who creator, destVol *volume.Volume, destDir *volume.Directory, fullName string, version uint16, attr ondisk.RecAttr, destBm *volume.Bitmap, destIb *volume.IndexBitmap) (*volume.File, error) {
+//
+// The new file comes with its creator's hold (newfile.go), which the
+// caller lets go when the file is written (releaseNewFile), in a defer so
+// that a command unwound at a yield point lets it go too.
+func createVersion(who creator, destVol *volume.Volume, destDir *volume.Directory, fullName string, version uint16, attr ondisk.RecAttr, destBm *volume.Bitmap, destIb *volume.IndexBitmap) (*volume.File, *ACPFile, error) {
 	if err := createAllowed(who, destVol, destDir, fullName, version); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	profile, err := newFileProfile(who, destVol, destDir, fullName)
 	if err != nil {
-		return nil, fmt.Errorf("creating %s: %w", fullName, err)
+		return nil, nil, fmt.Errorf("creating %s: %w", fullName, err)
 	}
 
 	dst, err := destVol.CreateFileVersionWith(destDir, fullName, version, attr, profile, destBm, destIb)
 	if errors.Is(err, volume.ErrExists) {
-		return nil, &OutputExistsError{Spec: fmt.Sprintf("%s;%d", fullName, version), version: fmt.Sprint(version)}
+		return nil, nil, &OutputExistsError{Spec: fmt.Sprintf("%s;%d", fullName, version), version: fmt.Sprint(version)}
 	}
 
 	if stv, ok := createFailure(err); ok {
-		return nil, &CreateError{STV: stv, Err: err}
+		return nil, nil, &CreateError{STV: stv, Err: err}
 	}
 
 	if err != nil {
-		return nil, fmt.Errorf("creating %s: %w", fullName, err)
+		return nil, nil, fmt.Errorf("creating %s: %w", fullName, err)
 	}
 
-	return dst, nil
+	hold, err := who.mounts.holdNewFile(destVol, dst)
+	if err != nil {
+		return nil, nil, fmt.Errorf("creating %s: %w", fullName, err)
+	}
+
+	return dst, hold, nil
 }
 
 // createdVersion is the version a file just created at version has:

@@ -107,6 +107,10 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 		return backupMessageWith(vmsdef.BackupOpenOut, fileErrorCauses(err), saveSetDisplayName(c.ContainerSession, loc))
 	}
 
+	// The save set is held from here to Finish; a command unwound at a
+	// yield point lets it go here.
+	defer out.Release()
+
 	summary.Name = saveSetName(out.Name, loc.Host)
 	summary.Device = c.writtenOn(out.Device)
 

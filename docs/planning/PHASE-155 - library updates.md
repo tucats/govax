@@ -1,6 +1,6 @@
 # Phase 155 — Library updates
 
-**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtask 7 (the survey of new files and whole-file readers) done 2026-12-08; subtask 8 (the second probe, `testdata/shr155`, run on the simh VAX) done 2026-12-08; 9 to 11 to come.
+**Status:** subtasks 1 to 6 done 2026-12-08 (the probe run on the simh VAX, and its oracle); subtask 7 (the survey of new files and whole-file readers) done 2026-12-08; subtask 8 (the second probe, `testdata/shr155`, run on the simh VAX) done 2026-12-08; subtask 9 (the creator's hold on a new file) done 2026-12-08; 10 and 11 to come.
 
 The author's request (2026-12-08): early in the multiuser work, govax
 noted that LIBRARY builds the library it changes in memory, so two users
@@ -360,7 +360,7 @@ probed, and still don't wait: DEVIATIONS.md.)*
    written or the command unwinds (`createVolumeRecordsAllocated`,
    COPY's `createBinaryFile`, and the others subtask 7 finds), so that
    RMS opens, LBR$OPEN, and `HoldFile` find it locked meanwhile. Tests
-   in `rms`.
+   in `rms`. (done 2026-12-08)
 10. Whole-file readers take part: `ReadRawFile` and `ReadRecordFile`
     (and the readers subtask 7 finds) check the file's accesses and RMS
     openers as the utility's open would, and a file another process has
@@ -581,6 +581,47 @@ writer's file DIRECTORY/SIZE showed 0 blocks used while open, and the
 records of the /SHARE writers that STOP ended were lost (SHRR.TXT and
 SHRW.TXT 0 blocks; NEWW.TXT, unshared, kept its record).
 
+### 2026-12-08 — subtask 9
+
+`rms/newfile.go`: the creator's hold, `MountTable.holdNewFile`, an
+`ACPFile` with an access (`accessMode(FAC=PUT, SHR=NIL)`: Write,
+NoRead, NoWrite) taken with `AccessFile` on the File just made, so the
+records go through the one shared copy, and an opener claim of the same
+FAC and SHR when the volume is in the mount table (found by its
+`*volume.Volume`). `releaseNewFile` deaccesses it: the header written
+back, the bitmaps flushed, the claim released, and a file marked for
+delete meanwhile freed (ods2's delete-on-close). The writers that take
+it:
+
+- `createVolumeRecordsAllocated` (everything behind `CreateRecordFile`
+  and its kin, `RewriteRecordFile`'s two writes among them), with a
+  deferred release.
+- `createVersion`, which now returns the hold with the file; its
+  callers release it, in a defer: COPY's `createTextFile`,
+  `createBinaryFile` (whose file deleted for want of room goes at the
+  release), `createRecordFileFromHost`, `createBinaryFileFromHost`, and
+  `createLaidOutFile`; EDIT's `writeNewVersion` and BACKUP's restore
+  (released before a failed file is deleted, the defer as a safety net);
+  BACKUP's save set, held from `CreateSaveSet` to `Finish`, with
+  `SaveSetOutput.Release` deferred in `dclcmd`'s `backupSave` for a
+  command unwound before it.
+- `creator` carries the session's or context's `Mounts` for the claim.
+
+Not changed: `$CREATE` and DCL's OPEN/WRITE (openers already), the ACP's
+IO$_CREATE (the program's own access), and host files (no accesses).
+Whole-file readers still read a file being written: subtask 10.
+
+Tests (`rms/newfile_test.go`): `TestNewRecordFileHeldWhileWritten` (a
+new highest version, checked at each of its three yield points: another
+session's RMS open to read sharing everything, IO$_ACCESS, and
+`HoldFile` to read and to update are refused; after, nothing is
+accessed, both are let in, and the records read back whole),
+`TestCopiedFileHeldWhileWritten` (COPY's block copy of a 200-block
+file, likewise), and `TestNewFileReleasedOnUnwind` (a yield point that
+panics, as a deleted process's command unwinds: the half-written file
+is let go). Without the hold the first two fail at every yield point.
+The full suite passes.
+
 ## Where things stand
 
 - The author's hands-on checks: two SSH users' LIBRARY of one library at
@@ -592,7 +633,7 @@ SHRW.TXT 0 blocks; NEWW.TXT, unshared, kept its record).
 - DEVIATIONS.md's Phase 155 entry: the retry's pace; MACRO and HELP
   readers; LINK's related name for a concealed device; SHOW
   PROCESS/SUBPROCESSES; an aborted subprocess's final status.
-- Subtasks 9 to 11 (S.5): a new file is still written in steps that
-  yield, so a reader may find a new version half written, and DCL's
-  whole-file readers take no part in RMS's sharing. The author asked
-  for them in this phase (2026-12-08).
+- Subtasks 10 and 11 (S.5): a new file is held by its creator while
+  written (subtask 9), but DCL's whole-file readers take no part in
+  RMS's sharing yet, so they may still read a new version half written.
+  The author asked for them in this phase (2026-12-08).

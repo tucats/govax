@@ -88,18 +88,22 @@ func MergedProtection(code string) func(security.Protection) security.Protection
 type creator struct {
 	creds    security.Credentials
 	explicit ExplicitProfile
+
+	// mounts is the mount table the new file's volume is in, where its
+	// creator's opener claim goes (newfile.go); nil takes none.
+	mounts *MountTable
 }
 
 // creator returns the session's process as a file's creator, asking for
 // explicit.
 func (s *Session) creator(explicit ExplicitProfile) creator {
-	return creator{creds: s.Identity(), explicit: explicit}
+	return creator{creds: s.Identity(), explicit: explicit, mounts: s.Mounts}
 }
 
 // creator returns the calling process as a file's creator, asking for
 // explicit.
 func (c *Context) creator(explicit ExplicitProfile) creator {
-	return creator{creds: c.Identity(), explicit: explicit}
+	return creator{creds: c.Identity(), explicit: explicit, mounts: c.Mounts}
 }
 
 // newFileProfile is the profile of a file named name (NAME.TYP, no
