@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"testing"
 )
@@ -26,7 +27,9 @@ func TestConsoleMessages_rows(t *testing.T) {
 
 	f.write(t, 0, "\nB\r")
 
-	want := "\r\nA\r" + "\nDEBUG: one\r\nDEBUG: two\r" + "\nB\r"
+	pid := fmt.Sprintf("%08X ", f.env.Process.PID)
+
+	want := "\r\nA\r" + "\n" + pid + "DEBUG: one\r\n" + pid + "DEBUG: two\r" + "\nB\r"
 	if got := f.line.TakeOutput(); got != want {
 		t.Errorf("output %q, want %q", got, want)
 	}
@@ -45,7 +48,7 @@ func TestConsoleMessages_dclWrite(t *testing.T) {
 	f.write(t, 0, "HELLO\r\n")
 	f.write(t, 0, "AGAIN\r\n")
 
-	want := "DEBUG: one\r" + "\nHELLO\r\n" + "AGAIN\r\n"
+	want := fmt.Sprintf("%08X DEBUG: one\r", f.env.Process.PID) + "\nHELLO\r\n" + "AGAIN\r\n"
 	if got := f.line.TakeOutput(); got != want {
 		t.Errorf("output %q, want %q", got, want)
 	}
@@ -65,7 +68,8 @@ func TestConsoleMessages_editing(t *testing.T) {
 
 	_, _ = io.WriteString(w, "DEBUG: news\n")
 
-	if got, want := f.line.TakeOutput(), "$ ru\r\nDEBUG: news\r\n$ ru"; got != want {
+	want := fmt.Sprintf("$ ru\r\n%08X DEBUG: news\r\n$ ru", f.env.Process.PID)
+	if got := f.line.TakeOutput(); got != want {
 		t.Errorf("output %q, want %q", got, want)
 	}
 }
@@ -83,11 +87,36 @@ func TestConsoleMessages_fallback(t *testing.T) {
 	w := f.env.System.ConsoleMessages(&buf)
 	_, _ = io.WriteString(w, "DEBUG: one\nDEBUG: tw")
 
-	if got := buf.String(); got != "DEBUG: one\n" {
-		t.Errorf("fallback %q, want the complete line only", got)
+	if got, want := buf.String(), fmt.Sprintf("%08X DEBUG: one\n", f.env.Process.PID); got != want {
+		t.Errorf("fallback %q, want the complete line only, %q", got, want)
 	}
 
 	if got := f.line.TakeOutput(); got != "" {
 		t.Errorf("the terminal was sent %q, want nothing", got)
+	}
+}
+
+// TestConsoleMessages_pid: each line starts with the PID of the process
+// current when it was begun, so a line finished after the current
+// process has gone keeps its PID, and a line begun with no current
+// process has 00000000.
+func TestConsoleMessages_pid(t *testing.T) {
+	t.Parallel()
+
+	f := newOutputFixture(t)
+	f.env.System.SetConsoleDevice("OPA0")
+
+	var buf bytes.Buffer
+
+	w := f.env.System.ConsoleMessages(&buf)
+	_, _ = io.WriteString(w, "DEBUG: one")
+
+	f.env.System.procs.current = nil
+
+	_, _ = io.WriteString(w, " ends\nDEBUG: two\n")
+
+	want := fmt.Sprintf("%08X DEBUG: one ends\n00000000 DEBUG: two\n", f.env.Process.PID)
+	if got := buf.String(); got != want {
+		t.Errorf("fallback %q, want %q", got, want)
 	}
 }

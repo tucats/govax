@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"slices"
 	"sync"
@@ -16,25 +17,63 @@ import (
 // leaves the cursor at the start of the row the text is on: a message
 // written there would overwrite it. So each message goes through the
 // console's driver, which knows where its cursor is.
+//
+// With several users logged in, every process's trace comes to the one
+// console, so each line starts with the PID of the process that was
+// current when the line was begun, 00000000 when none was:
+//
+//	00000204 DEBUG(DCL): parsing "DIRECTORY"
 
 // ConsoleMessages returns a writer of messages to sys's console terminal
 // (ConsoleTerminal): each complete line written to it is shown on a row
 // of its own, through the terminal's driver (drivenState.message), when
 // the console is a driven terminal; otherwise it goes to fallback as it
-// is. A line is held until its newline is written. The machine's, as
-// the CPU's debug writer.
+// is. Each line starts with the current process's PID (see above). A
+// line is held until its newline is written. The machine's, as the CPU's
+// debug writer.
 func (sys *System) ConsoleMessages(fallback io.Writer) io.Writer {
 	return &consoleMessages{sys: sys, fallback: fallback}
 }
 
 // consoleMessages is ConsoleMessages' writer: partial is a line not yet
-// ended by its newline.
+// ended by its newline, already starting with its PID; empty when no
+// line has been begun.
 type consoleMessages struct {
 	sys      *System
 	fallback io.Writer
 
 	mu      sync.Mutex
 	partial []byte
+}
+
+// currentPID is the PID of sys's current process, or 0 when there is
+// none (before the first process starts, or after the current one is
+// deleted).
+func (w *consoleMessages) currentPID() uint32 {
+	if env := w.sys.Current(); env != nil {
+		return env.Process.PID
+	}
+
+	return 0
+}
+
+// appendLines adds p to the partial line, starting each new line with
+// the current process's PID. A line begun in an earlier Write keeps the
+// PID it was begun with.
+func (w *consoleMessages) appendLines(p []byte) {
+	for len(p) > 0 {
+		if len(w.partial) == 0 || w.partial[len(w.partial)-1] == '\n' {
+			w.partial = fmt.Appendf(w.partial, "%08X ", w.currentPID())
+		}
+
+		n := bytes.IndexByte(p, '\n') + 1
+		if n == 0 {
+			n = len(p)
+		}
+
+		w.partial = append(w.partial, p[:n]...)
+		p = p[n:]
+	}
 }
 
 // Write sends the complete lines p ends, with any part of a line written
@@ -45,7 +84,7 @@ func (w *consoleMessages) Write(p []byte) (int, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
-	w.partial = append(w.partial, p...)
+	w.appendLines(p)
 
 	end := bytes.LastIndexByte(w.partial, '\n')
 	if end < 0 {

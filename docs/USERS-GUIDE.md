@@ -1586,7 +1586,7 @@ belong to the operator, and only the console session can use them:
 
 | Command | Why only the operator can use it |
 | --- | --- |
-| `SET DEBUG` (`SET DBG`) | Its traces cover every process and are written to the console. |
+| `SET DEBUG` (`SET DBG`) | Its traces cover every process and are written to the console, each line starting with the PID of the process that was running (`00000000` when none was). |
 | `PRINT` (`ECHO`) | Its expressions can read any address in kernel mode, including the memory of other users. |
 | `SET RADIX` | It sets the radix that `PRINT` uses. |
 | `SET EDITOR` | It changes the configuration, for everyone. |

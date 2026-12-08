@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -12,7 +13,8 @@ import (
 // to the console, OPA0:, through its terminal's driver: each line on a
 // row of its own, ended by a carriage return as well as a line feed (the
 // host terminal is raw, with no output processing), never written over
-// a line the session wrote.
+// a line the session wrote; and each line starts with the PID of the
+// process whose trace it is.
 func TestConsoleDebugOutput(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -28,6 +30,7 @@ func TestConsoleDebugOutput(t *testing.T) {
 	op.Type(
 		"SET DEBUG DCL",
 		`WRITE SYS$OUTPUT "HELLO"`,
+		`WRITE SYS$OUTPUT "PID=",F$GETJPI("","PID")`,
 		"SET DEBUG NODCL",
 		"LOGOUT",
 		"Y")
@@ -42,11 +45,18 @@ func TestConsoleDebugOutput(t *testing.T) {
 
 	raw := op.RawOutput()
 
+	m := regexp.MustCompile(`PID=([0-9A-F]{8})\r`).FindStringSubmatch(raw)
+	if m == nil {
+		t.Fatalf("the transcript has no PID=:\n%q", raw)
+	}
+
+	pid := m[1]
+
 	// Every line feed the trace's lines end with comes after a carriage
 	// return, and every trace line starts a row.
 	for _, want := range []string{
-		"\nDEBUG(DCL): parsing \"WRITE SYS$OUTPUT \\\"HELLO\\\"\"\r",
-		"\nDEBUG(DCL): parsing \"SET DEBUG NODCL\"\r",
+		"\n" + pid + " DEBUG(DCL): parsing \"WRITE SYS$OUTPUT \\\"HELLO\\\"\"\r",
+		"\n" + pid + " DEBUG(DCL): parsing \"SET DEBUG NODCL\"\r",
 	} {
 		if !strings.Contains(raw, want) {
 			t.Errorf("the console's output has no %q:\n%q", want, raw)
@@ -63,7 +73,7 @@ func TestConsoleDebugOutput(t *testing.T) {
 
 	// HELLO, DCL's write, goes on the row below the trace's line, and
 	// so does the next prompt.
-	if !strings.Contains(raw, "\"\"\r\nHELLO\r\n$ SET DEBUG NODCL") {
+	if !strings.Contains(raw, "\"\"\r\nHELLO\r\n$ WRITE") {
 		t.Errorf("the transcript has no HELLO on a row of its own:\n%q", raw)
 	}
 }

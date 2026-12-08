@@ -921,3 +921,11 @@ author").
   and "The remaining phases" gives way to this phase's summary; the
   index's row says done. The phase is done, the author's hands-on checks
   of the milestone and the walkthrough waiting to be reported.
+- 2026-12-08: after the phase, at the author's request, SET DEBUG's
+  trace on a multiuser console starts each line with the PID of the
+  process that was current when the line was begun, `00000000` when none
+  was, so the operator can tell whose trace a line is
+  (`corevms/consolemsg.go`; `TestConsoleMessages_pid`,
+  `TestConsoleDebugOutput`). The single-user console's trace is as it
+  was. USERS-GUIDE.md's operator commands and VAX-VMS-INTERNALS.md's
+  console section say so.

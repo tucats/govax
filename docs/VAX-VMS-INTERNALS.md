@@ -3680,6 +3680,14 @@ its own gets one first. So the next line is written below the message,
 whether it is a program's write or DCL's ("text, carriage return, line
 feed"), with no blank row between.
 
+Every process's trace comes to that one console, so each line starts
+with the PID of the process that was current when the line was begun,
+or `00000000` when no process was:
+
+```
+00000302 DEBUG(DCL): parsing "WRITE SYS$OUTPUT \"HELLO\""
+```
+
 **Commands that work the machine are refused.** ASM,
 INITIALIZE/MEMORY, INITIALIZE/VAX, and SET QUANTUM would run the machine
 from one session's goroutine, which stops everyone else, or make the
