@@ -542,6 +542,43 @@ func TestSrchandler_multiplyActive(t *testing.T) {
 	expectHandlerCall(t, env, r0, err, condH2, condFrameB, 1)
 }
 
+// TestSrchandler_shimHandlerSignals checks a condition signaled by a
+// shim that is itself the condition handler the dispatcher called (a
+// LIB$ routine established as a handler, as LIB$SIM_TRAP may be): the
+// search starts at the shim's own frame, passes over the frames the first
+// search looked at, and goes on with frame B. Starting at the shim's
+// caller would find frame A, whose handler is the shim, again.
+func TestSrchandler_shimHandlerSignals(t *testing.T) {
+	env := conditionFixture(t)
+	c := env.cpu
+
+	if ok, _ := env.DispatchException(scbReservedOp, nil, 0x3000, c.PSL()); !ok {
+		t.Fatal("not dispatched")
+	}
+
+	outer := env.Process.conditions[0]
+	_, _ = serviceSysSrchandler(env, nil) // calls condH1, frame A's handler
+
+	// condH1 is a shim: its stub's frame, no registers saved, lies just
+	// below the dispatch's argument list, its saved PC SYS$SRCHANDLER's.
+	shimFrame := outer.sp - 20
+
+	putLongword(t, env, shimFrame, 0)
+	putLongword(t, env, shimFrame+frameMaskPSW, 0)
+	putLongword(t, env, shimFrame+frameSavedFP, condFrameA)
+	putLongword(t, env, shimFrame+frameSavedPC, condStub)
+	c.SetGPR(registers.FP, shimFrame)
+	c.SetGPR(registers.SP, shimFrame-0x40)
+	c.SetGPR(registers.PC, condH1+0x10)
+
+	if _, err := env.SignalFailure([]uint32{userWarning}, 0); err != nil {
+		t.Fatal(err)
+	}
+
+	r0, err := serviceSysSrchandler(env, nil)
+	expectHandlerCall(t, env, r0, err, condH2, condFrameB, 1)
+}
+
 // TestSrchandler_noDispatch checks that reaching SYS$SRCHANDLER with
 // nothing to dispatch is an emulator error, not a guess.
 func TestSrchandler_noDispatch(t *testing.T) {

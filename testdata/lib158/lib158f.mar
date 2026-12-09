@@ -1,0 +1,204 @@
+	.TITLE	LIB158F	LIB$FIND_IMAGE_SYMBOL, what round 1 left open
+	.IDENT	/V1.0/
+
+; LIB158F.MAR - Phase 158's probe round 2 (testdata/lib158/README.md):
+; LIB$FIND_IMAGE_SYMBOL's questions round 1 left open (the phase doc's
+; V.3 and V.10), and an image that needs another.
+;
+; F01 and F02 ask for an image that isn't there, under F_H, a handler
+; that has $PUTMSG format the condition into CAPT, an action routine
+; that keeps the lines, so the program can print what LIB$_ACTIMAGE's
+; string is. F03 activates L158J and prints what its LIB$INITIALIZE
+; routine was given: the argument count, the arguments, and the four
+; longwords the first points to, with the first as an offset from
+; JINIT and from LIB$FIND_IMAGE_SYMBOL's entry. F04 to F07 activate
+; L158K, which needs L158S, then ask for L158S itself: is the copy L158K
+; uses the one LIB$FIND_IMAGE_SYMBOL gives?
+;
+; Assembled after L158M.MAR (MACRO L158M+LIB158F) and linked with
+; L158U.OBJ. LIB158B.COM defines L158S, L158J, and L158K as the images
+; in the probe's directory.
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+DBASE:
+D_NONE:	.ASCID	"L158NONE"
+D_L158J:	.ASCID	"L158J"
+D_L158K:	.ASCID	"L158K"
+D_L158S:	.ASCID	"L158S"
+D_X:	.ASCID	"X"
+D_JARGC:	.ASCID	"J_ARGC"
+D_JARGS:	.ASCID	"J_ARGS"
+D_JDEREF:	.ASCID	"J_DEREF"
+D_JCODE:	.ASCID	"J_CODE"
+D_KCALL:	.ASCID	"K_CALL"
+D_KSDATA:	.ASCID	"K_SDATA"
+D_SDATA:	.ASCID	"SHR_DATA"
+D_HERE:	.ASCID	"SYS$DISK:[].EXE"
+VAL:	.LONG	0			; FIND_IMAGE_SYMBOL's value
+VARGC:	.LONG	0
+VARGS:	.LONG	0
+VDEREF:	.LONG	0
+VCODE:	.LONG	0
+VKCALL:	.LONG	0
+VKSDATA:	.LONG	0
+VSDATA:	.LONG	0
+MSGV:	.BLKL	16			; F_H's copy of the signal array
+NLINES:	.LONG	0			; CAPT's lines
+LINES:	.BLKB	4*132
+LLENS:	.BLKL	4
+DEND:
+
+HEAD:	.ASCID	"LIB158F: LIB$FIND_IMAGE_SYMBOL, what round 1 left open"
+ENDL:	.ASCID	"LIB158F: end"
+C_LINE:	.ASCID	"  message ""!AD"""
+C_JARGC:	.ASCID	"  JINIT argc=!SL args !XL !XL !XL !XL !XL"
+C_JREL:	.ASCID	"  first argument: JINIT!SL, LIB$FIND_IMAGE_SYMBOL!SL"
+C_JDER:	.ASCID	"  it points to !XL !XL !XL !XL"
+C_SUM:	.ASCID	"  K_CALL 3, 4 = !SL"
+C_SAME:	.ASCID	"  L158K's SHR_DATA less L158S's = !SL; it holds !UL"
+
+F01:	.ASCID	"F01 L158NONE X, image-name SYS$DISK:[].EXE"
+F02:	.ASCID	"F02 L158NONE X, no image-name"
+F03:	.ASCID	"F03 L158J J_ARGC, an image whose LIB$INITIALIZE routine records"
+F03A:	.ASCID	"F03 L158J J_ARGS"
+F03B:	.ASCID	"F03 L158J J_DEREF"
+F03C:	.ASCID	"F03 L158J J_CODE"
+F04:	.ASCID	"F04 L158K K_CALL, an image that needs L158S"
+F05:	.ASCID	"F05 K_CALL 3, 4"
+F06:	.ASCID	"F06 L158K K_SDATA"
+F07:	.ASCID	"F07 L158S SHR_DATA"
+
+; ORELSE goes to DEST if the case's status (R2) is a failure.
+	.MACRO	ORELSE	DEST,?L
+	BLBS	R2,L
+	BRW	DEST
+L:
+	.ENDM
+
+	.PSECT	CODE,NOWRT,EXE
+
+	.ENTRY	LIB158F,^M<R2,R3,R4,R5,R6>
+	MOVAB	DBASE,CLSLO
+	MOVAB	DEND,CLSHI
+	SAY	HEAD
+
+	CLRL	NLINES
+	TRY	F01,MSGCALL,4,#D_NONE,#D_X,#VAL,#D_HERE
+	CALLS	#0,SHOWLINES
+	CLRL	NLINES
+	TRY	F02,MSGCALL,3,#D_NONE,#D_X,#VAL
+	CALLS	#0,SHOWLINES
+
+	TRY	F03,G^LIB$FIND_IMAGE_SYMBOL,4,#D_L158J,#D_JARGC,#VARGC,#D_HERE
+	ORELSE	10$
+	TRY	F03A,G^LIB$FIND_IMAGE_SYMBOL,4,#D_L158J,#D_JARGS,#VARGS,#D_HERE
+	ORELSE	10$
+	TRY	F03B,G^LIB$FIND_IMAGE_SYMBOL,4,#D_L158J,#D_JDEREF,#VDEREF,#D_HERE
+	ORELSE	10$
+	TRY	F03C,G^LIB$FIND_IMAGE_SYMBOL,4,#D_L158J,#D_JCODE,#VCODE,#D_HERE
+	ORELSE	10$
+	CALLS	#0,SHOWJ
+
+10$:	TRY	F04,G^LIB$FIND_IMAGE_SYMBOL,4,#D_L158K,#D_KCALL,#VKCALL,#D_HERE
+	ORELSE	20$
+	TRY	F05,@VKCALL,2,#3,#4
+	MOVL	R2,PRM
+	PUSHAQ	C_SUM
+	CALLS	#1,PRINT
+20$:	TRY	F06,G^LIB$FIND_IMAGE_SYMBOL,4,#D_L158K,#D_KSDATA,#VKSDATA,#D_HERE
+	ORELSE	30$
+	TRY	F07,G^LIB$FIND_IMAGE_SYMBOL,4,#D_L158S,#D_SDATA,#VSDATA,#D_HERE
+	ORELSE	30$
+	MOVL	VKSDATA,R0		; K_SDATA's address
+	SUBL3	VSDATA,(R0),PRM		; the address it holds, less L158S's
+	MOVL	@VSDATA,PRM+4
+	PUSHAQ	C_SAME
+	CALLS	#1,PRINT
+
+30$:	SAY	ENDL
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+; MSGCALL calls LIB$FIND_IMAGE_SYMBOL with its own argument list, under
+; F_H.
+	.ENTRY	MSGCALL,^M<>
+	MOVAB	F_H,(FP)
+	CALLG	(AP),G^LIB$FIND_IMAGE_SYMBOL
+	RET
+
+; F_H formats the condition with $PUTMSG, CAPT keeping the lines, and
+; resignals it to TRYCALL's HANDLER.
+	.ENTRY	F_H,^M<R2,R3,R4,R5>
+	MOVL	4(AP),R2
+	CMPL	4(R2),#SS$_UNWIND
+	BEQL	9$
+	SUBL3	#2,(R2),R3		; less PC and PSL
+	CMPL	R3,#15
+	BLEQ	1$
+	MOVL	#15,R3
+1$:	MOVL	R3,MSGV
+	MULL2	#4,R3
+	MOVC3	R3,4(R2),MSGV+4
+	$PUTMSG_S MSGVEC=MSGV,ACTRTN=CAPT
+9$:	MOVL	#SS$_RESIGNAL,R0
+	RET
+
+; CAPT keeps the line whose descriptor is at 4(AP) and returns 0, so
+; $PUTMSG writes nothing.
+	.ENTRY	CAPT,^M<R2,R3,R4,R5,R6>
+	CMPL	NLINES,#4
+	BGEQ	9$
+	MOVL	4(AP),R6
+	MOVZWL	(R6),R0
+	CMPL	R0,#132
+	BLEQU	1$
+	MOVL	#132,R0
+1$:	MOVL	NLINES,R1
+	MOVL	R0,LLENS[R1]
+	MULL3	#132,R1,R2
+	MOVC3	R0,@4(R6),LINES[R2]
+	INCL	NLINES
+9$:	CLRL	R0
+	RET
+
+; SHOWLINES prints the lines CAPT kept.
+	.ENTRY	SHOWLINES,^M<R2,R3>
+	CLRL	R2
+1$:	CMPL	R2,NLINES
+	BGEQ	9$
+	MOVL	LLENS[R2],PRM
+	MULL3	#132,R2,R3
+	MOVAB	LINES[R3],PRM+4
+	PUSHAQ	C_LINE
+	CALLS	#1,PRINT
+	INCL	R2
+	BRB	1$
+9$:	RET
+
+; SHOWJ prints what L158J's JINIT recorded.
+	.ENTRY	SHOWJ,^M<R2>
+	MOVL	@VARGC,PRM
+	MOVL	VARGS,R2
+	MOVL	(R2),PRM+4
+	MOVL	4(R2),PRM+8
+	MOVL	8(R2),PRM+12
+	MOVL	12(R2),PRM+16
+	MOVL	16(R2),PRM+20
+	PUSHAQ	C_JARGC
+	CALLS	#1,PRINT
+	MOVL	@VARGS,R2		; the first argument
+	SUBL3	@VCODE,R2,PRM
+	MOVAB	G^LIB$FIND_IMAGE_SYMBOL,R0
+	SUBL3	R0,R2,PRM+4
+	PUSHAQ	C_JREL
+	CALLS	#1,PRINT
+	MOVL	VDEREF,R2
+	MOVL	(R2),PRM
+	MOVL	4(R2),PRM+4
+	MOVL	8(R2),PRM+8
+	MOVL	12(R2),PRM+12
+	PUSHAQ	C_JDER
+	CALLS	#1,PRINT
+	RET
+
+	.END	LIB158F

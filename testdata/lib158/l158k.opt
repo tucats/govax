@@ -1,0 +1,4 @@
+! L158K's universal symbols and the image it needs (testdata/lib158/README.md)
+L158S/SHAREABLE
+UNIVERSAL=K_CALL,K_SDATA
+GSMATCH=LEQUAL,1,0

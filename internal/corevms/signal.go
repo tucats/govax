@@ -131,8 +131,19 @@ func (env *Environment) signal(kind signalKind, argv []uint32, r0 uint32) (uint3
 		return 0, fmt.Errorf("rtl: %s can't signal: no SYS$SRCHANDLER stub (the program needs .P1VECTOR), or the stack at %08X can't be written", name, c.GPR(registers.SP))
 	}
 
-	// Search from the caller's frame, not LIB$SIGNAL's own.
+	// Search from the caller's frame, not LIB$SIGNAL's own. A shim the
+	// dispatcher called as a condition handler (LIB$SIM_TRAP established
+	// as one, say) has no caller of its own: its frame's saved PC is
+	// SYS$SRCHANDLER's. Its search starts at that frame, so nextHandler
+	// passes over the frames the earlier condition's search looked at, as
+	// it does for a handler that calls LIB$SIGNAL. Starting at the frame
+	// above would find the shim again, as the handler of the frame the
+	// earlier condition happened in, and call it for its own condition
+	// until the stack ran out.
 	d.startFP, d.fp = callerFP, callerFP
+	if !env.jsbCall && returnPC == srchandlerAddr {
+		d.startFP, d.fp = fp, fp
+	}
 
 	if c.PSL().T() {
 		return env.tracedSignal(d, sig)

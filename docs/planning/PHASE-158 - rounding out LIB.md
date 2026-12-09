@@ -3,7 +3,8 @@
 **Status:** planned 2026-12-09, from the author's request; reviewed by
 the author the same day ("The review"): every recommendation taken.
 Subtask 1's survey and probe round 1 done 2026-12-09, round 1 run on
-VMS 7.1 the same day ("Round 1's results"); round 2 is pending.
+VMS 7.1 the same day ("Round 1's results"); round 2 written the same
+day, to be run on VMS.
 
 The author's request (2026-12-09): review which LIB$ routines govax still
 lacks (LIB$FIND_IMAGE_SYMBOL, LIB$GET_LOGICAL, LIB$SET_LOGICAL were the
@@ -368,13 +369,30 @@ lacks. Each found symbol's offset is printed from a reference symbol,
 which shows which entries 7.1 has and whether they sit where 7.3's do.
 Cases B01 to B18 are S.1's open questions.
 
-**Round 2**, to be written next, settles the trees' header and balancing,
-GETQUI's string forms, GET_HOSTNAME and the node name routines,
-GET_ACCNAM_BY_CONTEXT, DECODE_FAULT's action routine arguments, SIM_TRAP's
-results, OTS$DIV_PK_*, CVT$FTOF, and Tier C calls (round 1 found 7.1 has
-them all). It also finishes FIND_IMAGE_SYMBOL: the string in
-LIB$_ACTIMAGE's message (V.3), and the argument an activated image's
-LIB$INITIALIZE routine gets (V.10).
+**Round 2** (written 2026-12-09) settles the trees' header and
+balancing, GETQUI's string forms, GET_HOSTNAME and the node name
+routines, GET_ACCNAM_BY_CONTEXT, DECODE_FAULT's action routine
+arguments, SIM_TRAP's results, OTS$DIV_PK_*, CVT$FTOF, FOR$CNV_OUT_*,
+and Tier C calls (round 1 found 7.1 has them all). It also finishes
+FIND_IMAGE_SYMBOL: the string in LIB$_ACTIMAGE's message (V.3), the
+argument an activated image's LIB$INITIALIZE routine gets (V.10), and
+whether an image activated as another's dependency is the copy
+FIND_IMAGE_SYMBOL gives. It is seven programs sharing L158M's macros
+and L158U's handler (`testdata/lib158/README.md`, "Round 2"), each with
+its own output file, so a call that hangs or kills its image loses only
+its own program; the node name routines run last. Three choices in it
+are guesses the run will settle:
+
+- DECODE_FAULT's user-procedure is passed as an entry mask's address,
+  which the 5.0 manual allows ("bound procedure value or procedure
+  entry mask"). The signal procedure is called in the manual's format
+  order (flag, context, signal-arguments; D22, D23) and in its Fortran
+  example's (flag, signal-arguments, context; D24), with the context
+  passed as the action routine got it, as the example does.
+- CVT$FTOF's options are passed by value, as its argument table says;
+  C29 passes an address instead, as the prose says ("the address of a
+  longword bit mask").
+- LIB158X's argument lists for the Tier C routines.
 
 ## Round 1's results (VMS 7.1, 2026-12-09)
 
@@ -479,14 +497,16 @@ output. What it shows:
    each candidate name (which also probes FIND_IMAGE_SYMBOL), to see
    which of the 49 entries 7.1 has. Write each routine's decisions here.
    *(Survey, decisions D.6 to D.10, and probe round 1 done and run on
-   VMS 2026-12-09; round 2 is pending.)*
+   VMS 2026-12-09; round 2 written 2026-12-09, to be run.)*
 2. **The trees**: INSERT_TREE, LOOKUP_TREE, TRAVERSE_TREE, over Phase 58's
    callbacks; the node layout is the manual's, since the program reads it.
 3. **FIND_IMAGE_SYMBOL** (D.3): activation during a run, the ICB list,
    errors, and govax's Go images; its effect on SHOW IMAGES and the
    debugger; VAX-VMS-INTERNALS.md's section on image activation.
 4. **GETQUI and GET_ACCNAM_BY_CONTEXT**: jackets over `$GETQUI` and the
-   object class tables GET_ACCNAM uses.
+   object class tables GET_ACCNAM uses. The queue manager's
+   characteristics (DEFINE/CHARACTERISTIC, DELETE/CHARACTERISTIC,
+   INITIALIZE/QUEUE/CHARACTERISTICS), which round 2 asks about.
 5. **GET_HOSTNAME and the node and full name routines.**
 6. **DECODE_FAULT and SIM_TRAP** (LIBRTL2): the faulting instruction's
    operands through `internal/disasm`, as FIXUP_FLT finds them.
@@ -552,3 +572,41 @@ record what it showed. The census is the headline: 7.1 has all 322 of
 can be held to 7.1. FIND_IMAGE_SYMBOL's open rules are settled except two
 details that round 2 adds (V.3, V.10). The node name routines will be
 probed under DECnet-Plus (V.11).
+
+### 2026-12-09 — round 2 written
+
+Round 2 is seven programs in `testdata/lib158` (S.11; the README's
+"Round 2"): LIB158T (the trees), LIB158Q (GETQUI, GET_HOSTNAME,
+GET_ACCNAM_BY_CONTEXT), LIB158D (SIM_TRAP and DECODE_FAULT), LIB158P
+(OTS$DIV_PK_*, CVT$FTOF, FOR$CNV_OUT_*), LIB158X (Tier C), LIB158F
+(FIND_IMAGE_SYMBOL's V.3 and V.10, with the shareable images L158J and
+L158K), and LIB158N (the node name routines, last). LIB158B.COM builds
+them, sets up and takes down LIB158Q's queue, and runs each to its own
+.OUT file; `lib158b.script`, `exchangeb.cmd`, and `extractb.cmd` are the
+session and the volume. On govax every program assembles, links, and
+runs, each call reaching its NOTIMPL stub and caught; LIB158B.COM ran on
+govax with the exchange volume standing in for SYS$SYSDEVICE.
+
+Writing it found three things in govax:
+
+- **A shim established as a condition handler looped when it signaled.**
+  LIB158D's T09 makes LIB$SIM_TRAP the faulting routine's handler, as the
+  manual allows. govax's stub signaled NOTIMPL, and the search for that
+  began at the frame above the stub's, the faulting routine's, whose
+  handler is the stub: so the stub was called for its own condition
+  until the stack ran out, and the image ended with a silent ACCVIO.
+  `corevms`'s `signal` now begins the search at the shim's own frame
+  when the dispatcher called it (its saved PC is SYS$SRCHANDLER's), so
+  the frames the first search looked at are passed over, as for a
+  handler that calls LIB$SIGNAL (`TestSrchandler_shimHandlerSignals`).
+  The real LIB$SIM_TRAP (subtask 6) is such a shim. T09 still loops on
+  govax until then, in the unwind: the stub, frame A's handler, is
+  called with SS$_UNWIND and signals again. It runs last in LIB158D.
+- **`SYS$CREATE_UID` is a NOTIMPL stub.** LIB158X calls it for a UID
+  to show UID_TO_ASCII's form. If subtask 8 builds the UID routines, it
+  needs $CREATE_UID too.
+- **DCL lacks DEFINE/CHARACTERISTIC, DELETE/CHARACTERISTIC, and
+  INITIALIZE/QUEUE's /CHARACTERISTICS** (VMS 7.1 has all three). The
+  queue manager has no characteristics, so GETQUI's
+  DISPLAY_CHARACTERISTIC and QUI$_CHARACTERISTICS (Q06, Q20, Q21) can't
+  be replayed until it does: subtask 4 adds them.

@@ -1,0 +1,692 @@
+	.TITLE	LIB158D	LIB$SIM_TRAP and LIB$DECODE_FAULT
+	.IDENT	/V1.0/
+
+; LIB158D.MAR - Phase 158's probe round 2 (testdata/lib158/README.md):
+; LIB$SIM_TRAP and LIB$DECODE_FAULT, the two floating-fault handlers'
+; tools (the phase doc's S.6 and S.7).
+;
+; Each case calls a "faulter", a routine that sets R0 to R11 to known
+; values (^X1000 to ^X100B), records its AP, FP, and SP and the address
+; of the instruction under test (FLTPC), then runs that instruction
+; with H_ST or H_DF as its handler. If execution goes on past it, the
+; faulter saves its registers and PSL (AFTER) and returns DONE. Every
+; address is printed so that it reads the same on any system: an
+; offset from FLTPC ("pc+3"), from the recorded AP, FP, or SP, or
+; CLASSIFY's code (L158U).
+;
+; H_ST logs each condition it sees (its PC as an offset from FLTPC)
+; and passes the first floating fault to LIB$SIM_TRAP. It continues
+; from the floating traps SIM_TRAP signals, so the faulter can show
+; the destination and the condition codes the simulated instruction
+; left. Anything else it resignals to TRYCALL's HANDLER.
+;
+; H_DF logs the same way and passes the first condition to
+; LIB$DECODE_FAULT with ACT, the action routine. ACT records its
+; arguments and does what the case's ACTMODE asks: write the
+; destination and continue, resignal, restart, or call the signal
+; procedure. Any later condition H_DF resignals.
+;
+; Assembled after L158M.MAR (MACRO L158M+LIB158D) and linked with
+; L158U.OBJ.
+
+LIB$_RESTART = ^X00158031
+PSL_T = ^X10			; the T bit, PSW<4>
+PSL_TP = ^X40000000		; trace pending, PSL<30>
+PSW_FU = ^X40			; floating underflow enable, PSW<6>
+DONE = ^X600D			; a faulter that ran to its end returns it
+
+; ACT's modes.
+M_WRITE = 1			; write ^X12345678 to each destination, continue
+M_RESIG = 2			; return SS$_RESIGNAL
+M_RESTART = 3			; make DIVSR 2.0, return LIB$_RESTART
+M_SIGF = 4			; signal FAILST as a fault: (flag, context, sigargs)
+M_SIGT = 5			; the same as a trap
+M_TRACE = 6			; clear T and TP, return LIB$_RESTART
+M_CASE = 7			; set R15 to CASTGT, continue
+M_CONT = 8			; continue, changing nothing
+M_SIGX = 9			; signal as a fault: (flag, sigargs, context)
+
+; FLT begins a faulter: NAME is its entry, INS the label of the
+; instruction under test, HND its handler.
+	.MACRO	FLT	NAME,INS,HND=H_DF
+	.ENTRY	NAME,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVAB	HND,(FP)
+	MOVAB	INS,FLTPC
+	MOVL	AP,FLTAP
+	MOVL	FP,FLTFP
+	MOVL	SP,FLTSP
+	MOVL	#^X1000,R0
+	MOVL	#^X1001,R1
+	MOVL	#^X1002,R2
+	MOVL	#^X1003,R3
+	MOVL	#^X1004,R4
+	MOVL	#^X1005,R5
+	MOVL	#^X1006,R6
+	MOVL	#^X1007,R7
+	MOVL	#^X1008,R8
+	MOVL	#^X1009,R9
+	MOVL	#^X100A,R10
+	MOVL	#^X100B,R11
+	.ENDM
+
+; FLTEND ends one: it saves the PSL and registers and returns DONE.
+	.MACRO	FLTEND
+	MOVPSL	XPSL
+	CALLS	#0,AFTER
+	MOVL	#DONE,R0
+	RET
+	.ENDM
+
+; STCASE runs a LIB$SIM_TRAP case; DCASE runs a LIB$DECODE_FAULT case
+; with ACT in MODE, ARGC arguments to LIB$DECODE_FAULT, the user
+; argument USER, and the instruction definitions DEFS.
+	.MACRO	STCASE	LABEL,ROUTINE
+	CALLS	#0,PREP
+	TRY	LABEL,ROUTINE,0
+	CALLS	#0,REPORT
+	.ENDM
+
+	.MACRO	DCASE	LABEL,ROUTINE,MODE=M_WRITE,ARGC=4,USER=#^X77,DEFS=#0
+	CALLS	#0,PREP
+	MOVL	#MODE,ACTMODE
+	MOVL	#ARGC,DFARGC
+	MOVL	USER,DFUSER
+	MOVL	DEFS,DFDEFS
+	TRY	LABEL,ROUTINE,0
+	CALLS	#0,REPORT
+	.ENDM
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+DBASE:
+; The operands. Every case's destination is RES.
+ZEROF:	.LONG	0
+ONEF:	.LONG	^X00004080		; 1.0
+TWOF:	.LONG	^X00004100		; 2.0
+DIVSR:	.LONG	0			; the restart case's divisor
+BIGF:	.LONG	^XFFFF7FFF		; the largest F_floating
+SMALLF:	.LONG	^X00000080		; the smallest
+ROPF:	.LONG	^X00008000		; a reserved operand
+ZEROD:	.LONG	0,0
+ONED:	.LONG	^X00004080,0
+ZEROG:	.LONG	0,0
+ONEG:	.LONG	^X00004010,0
+ZEROH:	.LONG	0,0,0,0
+ONEH:	.LONG	^X00004001,0,0,0
+RES:	.BLKL	4
+
+; Instruction definitions: DIVF3 redefined as three longwords (RL, RL,
+; WL), and DIVF3 with an access code of 7, which isn't one.
+DEFL:	.BYTE	^X47,1+<3*8>,1+<3*8>,3+<3*8>,0,^XFF,^XFF
+DEFBAD:	.BYTE	^X47,7+<3*8>,0,^XFF,^XFF
+
+; A signal array that is no fault, and a mechanism array.
+FAKESIG:	.LONG	3,FAILST,0,0
+FAKEMCH:	.LONG	4,0,0,0,0
+
+; The signal procedure's arguments.
+SIGL:	.LONG	1,FAILST
+FLAG0:	.LONG	0
+FLAG1:	.LONG	1
+
+; The case's settings.
+ACTMODE:	.LONG	0
+DFARGC:	.LONG	0
+DFUSER:	.LONG	0
+DFDEFS:	.LONG	0
+DFARGL:	.BLKL	6		; H_DF's argument list
+DFDONE:	.LONG	0		; set once H_DF has called DECODE_FAULT
+DFSIG:	.LONG	0		; the signal array it passed
+DFRET:	.LONG	0		; and what DECODE_FAULT returned
+STDONE:	.LONG	0		; the same for H_ST and SIM_TRAP
+STRET:	.LONG	0
+CASTGT:	.LONG	0		; the CASEL case's continuation
+
+; What the faulter recorded.
+FLTPC:	.LONG	0
+FLTAP:	.LONG	0
+FLTFP:	.LONG	0
+FLTSP:	.LONG	0
+XDONE:	.LONG	0		; AFTER ran
+XPSL:	.LONG	0
+XREGS:	.BLKL	12
+
+; The handlers' log: condition, PC offset, signal array length.
+LOGN:	.LONG	0
+LOG:	.BLKL	3*6
+
+; What ACT was given.
+ACTN:	.LONG	0		; times called
+AARGC:	.LONG	0
+AOPC:	.LONG	0
+APCOFF:	.LONG	0
+APSL:	.LONG	0
+AREGS:	.BLKL	16
+AOPN:	.LONG	0
+ATYP:	.BLKL	6
+ARD:	.BLKL	6
+ARDV:	.BLKL	6
+AWR:	.BLKL	6
+ASIGOK:	.LONG	0
+ASIGC:	.LONG	0
+ASPROC:	.LONG	0
+ACTX:	.LONG	0
+AUSER:	.LONG	0
+AORIG6:	.LONG	0
+AORIG7:	.LONG	0
+AORIGPC:	.LONG	0
+ASRET:	.LONG	0		; what the signal procedure returned, if it did
+DEND:
+
+HEAD:	.ASCID	"LIB158D: LIB$SIM_TRAP and LIB$DECODE_FAULT"
+ENDL:	.ASCID	"LIB158D: end"
+C_LOG:	.ASCID	"  signal !XL pc!SL n=!UL"
+C_DFR:	.ASCID	"  LIB$DECODE_FAULT returned !XL"
+C_STR:	.ASCID	"  LIB$SIM_TRAP returned !XL"
+C_ACT1:	.ASCID	"  action calls=!UL argc=!UL opcode=!XL pc!SL psl=!XL ops=!UL user=!XL"
+C_ACT2:	.ASCID	"  action sig=!UL/!XL sigproc=!UL context=!UL orig R6=!XL R7=!XL pc!SL"
+C_REG1:	.ASCID	"  regs !XL !XL !XL !XL !XL !XL !XL !XL"
+C_REG2:	.ASCID	"  regs !XL !XL !XL !XL ap!SL fp!SL sp!SL pc!SL"
+C_OP:	.ASCID	"  op!UL type=!UL read=!XL (!XL) write=!XL"
+C_ASR:	.ASCID	"  the signal procedure returned !XL"
+C_AFT:	.ASCID	"  after R0=!XL R6=!XL R7=!XL psl=!XL res=!XL !XL"
+
+T01:	.ASCID	"T01 SIM_TRAP: DIVF3 by zero to memory"
+T02:	.ASCID	"T02 SIM_TRAP: DIVF2 by zero to R6"
+T03:	.ASCID	"T03 SIM_TRAP: MULF3 overflow"
+T04:	.ASCID	"T04 SIM_TRAP: MULF3 underflow, FU set"
+T05:	.ASCID	"T05 SIM_TRAP: DIVD3 by zero"
+T06:	.ASCID	"T06 SIM_TRAP: DIVG3 by zero"
+T07:	.ASCID	"T07 SIM_TRAP: DIVH3 by zero"
+T08:	.ASCID	"T08 SIM_TRAP: an access violation"
+T09:	.ASCID	"T09 SIM_TRAP as the faulter's handler: DIVF3 by zero"
+T10:	.ASCID	"T10 SIM_TRAP called with a signal that is no fault"
+T11:	.ASCID	"T11 SIM_TRAP: DIVL3 by zero (a trap)"
+D01:	.ASCID	"D01 DECODE_FAULT: DIVF3 by zero to memory, write and continue"
+D02:	.ASCID	"D02 DECODE_FAULT: DIVF2 by zero to R6"
+D03:	.ASCID	"D03 DECODE_FAULT: DIVF3 (R7)+, autoincrement"
+D04:	.ASCID	"D04 DECODE_FAULT: DIVF3, divisor made 2.0, LIB$_RESTART"
+D05:	.ASCID	"D05 DECODE_FAULT: DIVF3, SS$_RESIGNAL"
+D06:	.ASCID	"D06 DECODE_FAULT: DIVF3, three arguments (no user argument)"
+D07:	.ASCID	"D07 DECODE_FAULT: MULF3 overflow"
+D08:	.ASCID	"D08 DECODE_FAULT: MULF3 underflow, FU set"
+D09:	.ASCID	"D09 DECODE_FAULT: DIVD3 by zero"
+D10:	.ASCID	"D10 DECODE_FAULT: DIVH3 by zero (a two-byte opcode)"
+D11:	.ASCID	"D11 DECODE_FAULT: MOVL @#4,R6, an access violation"
+D12:	.ASCID	"D12 DECODE_FAULT: ADDF3 of a reserved operand"
+D13:	.ASCID	"D13 DECODE_FAULT: opcode 57, reserved, continue"
+D14:	.ASCID	"D14 DECODE_FAULT: BPT, continue"
+D15:	.ASCID	"D15 DECODE_FAULT: DIVF3 redefined as RL, RL, WL"
+D16:	.ASCID	"D16 DECODE_FAULT: DIVL3 by zero (a trap)"
+D17:	.ASCID	"D17 DECODE_FAULT: LIB$SIGNAL of a condition"
+D18:	.ASCID	"D18 DECODE_FAULT called with a signal that is no fault"
+D19:	.ASCID	"D19 DECODE_FAULT: CASEL @#4, R15 set past the table"
+D20:	.ASCID	"D20 DECODE_FAULT: DIVF3 redefined with access code 7"
+D21:	.ASCID	"D21 DECODE_FAULT: a trace fault, T and TP cleared, LIB$_RESTART"
+D22:	.ASCID	"D22 DECODE_FAULT: the signal procedure, a fault (flag, context, sigargs)"
+D23:	.ASCID	"D23 DECODE_FAULT: the signal procedure, a trap (flag, context, sigargs)"
+D24:	.ASCID	"D24 DECODE_FAULT: the signal procedure, a fault (flag, sigargs, context)"
+
+	.PSECT	CODE,NOWRT,EXE
+
+	.ENTRY	LIB158D,^M<R2,R3,R4,R5,R6,R7>
+	MOVAB	DBASE,CLSLO
+	MOVAB	DEND,CLSHI
+	SAY	HEAD
+
+	STCASE	T01,ST01
+	STCASE	T02,ST02
+	STCASE	T03,ST03
+	STCASE	T04,ST04
+	STCASE	T05,ST05
+	STCASE	T06,ST06
+	STCASE	T07,ST07
+	STCASE	T08,ST08
+	CALLS	#0,PREP
+	TRY	T10,G^LIB$SIM_TRAP,2,#FAKESIG,#FAKEMCH
+	STCASE	T11,ST11
+
+	DCASE	D01,DF01
+	DCASE	D02,DF02
+	DCASE	D03,DF03
+	DCASE	D04,DF04,MODE=M_RESTART
+	DCASE	D05,DF01,MODE=M_RESIG
+	DCASE	D06,DF01,ARGC=3
+	DCASE	D07,ST03
+	DCASE	D08,ST04
+	DCASE	D09,ST05
+	DCASE	D10,ST07
+	DCASE	D11,ST08
+	DCASE	D12,DF12
+	DCASE	D13,DF13,MODE=M_CONT
+	DCASE	D14,DF14,MODE=M_CONT
+	DCASE	D15,DF01,ARGC=5,DEFS=#DEFL
+	DCASE	D16,ST11
+	DCASE	D17,DF17
+	CALLS	#0,PREP
+	TRY	D18,G^LIB$DECODE_FAULT,4,#FAKESIG,#FAKEMCH,#ACT,#^X77
+	DCASE	D19,DF19,MODE=M_CASE
+	DCASE	D20,DF01,ARGC=5,DEFS=#DEFBAD
+	DCASE	D21,DF21,MODE=M_TRACE
+	DCASE	D22,DF01,MODE=M_SIGF
+	DCASE	D23,DF01,MODE=M_SIGT
+	DCASE	D24,DF01,MODE=M_SIGX
+	CLRL	ACTMODE			; T09 last: govax's NOTIMPL stub as
+	STCASE	T09,ST09		; a handler loops in the unwind
+
+	SAY	ENDL
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+; The faulters. The ST ones run under H_ST, the DF ones under H_DF; a
+; DECODE_FAULT case may run an ST faulter, its handler then H_DF
+; (FLTHND).
+
+	FLT	ST01,ST01I,@FLTHND
+ST01I:	DIVF3	ZEROF,ONEF,RES
+	FLTEND
+
+	FLT	ST02,ST02I,@FLTHND
+	MOVL	ONEF,R6
+ST02I:	DIVF2	ZEROF,R6
+	FLTEND
+
+	FLT	ST03,ST03I,@FLTHND
+ST03I:	MULF3	BIGF,BIGF,RES
+	FLTEND
+
+	FLT	ST04,ST04I,@FLTHND
+	BISPSW	#PSW_FU
+ST04I:	MULF3	SMALLF,SMALLF,RES
+	FLTEND
+
+	FLT	ST05,ST05I,@FLTHND
+ST05I:	DIVD3	ZEROD,ONED,RES
+	FLTEND
+
+	FLT	ST06,ST06I,@FLTHND
+ST06I:	DIVG3	ZEROG,ONEG,RES
+	FLTEND
+
+	FLT	ST07,ST07I,@FLTHND
+ST07I:	DIVH3	ZEROH,ONEH,RES
+	FLTEND
+
+	FLT	ST08,ST08I,@FLTHND
+ST08I:	MOVL	@#4,R6
+	FLTEND
+
+	FLT	ST09,ST09I,G^LIB$SIM_TRAP
+ST09I:	DIVF3	ZEROF,ONEF,RES
+	FLTEND
+
+	FLT	ST11,ST11I,@FLTHND
+ST11I:	DIVL3	#0,R6,R7
+	FLTEND
+
+	FLT	DF01,DF01I
+DF01I:	DIVF3	ZEROF,ONEF,RES
+	FLTEND
+
+	FLT	DF02,DF02I
+	MOVL	ONEF,R6
+DF02I:	DIVF2	ZEROF,R6
+	FLTEND
+
+	FLT	DF03,DF03I
+	MOVAL	ZEROF,R7
+DF03I:	DIVF3	(R7)+,ONEF,RES
+	FLTEND
+
+	FLT	DF04,DF04I
+DF04I:	DIVF3	DIVSR,ONEF,RES
+	FLTEND
+
+	FLT	DF12,DF12I
+DF12I:	ADDF3	ROPF,ONEF,RES
+	FLTEND
+
+	FLT	DF13,DF13I
+DF13I:	.BYTE	^X57
+	FLTEND
+
+	FLT	DF14,DF14I
+DF14I:	BPT
+	FLTEND
+
+	FLT	DF17,DF17I
+	PUSHL	#FAILST
+DF17I:	CALLS	#1,G^LIB$SIGNAL
+	FLTEND
+
+	FLT	DF19,DF19I
+	MOVAB	DF19E,CASTGT
+DF19I:	CASEL	@#4,#0,#1
+DF19T:	.WORD	DF19E-DF19T
+	.WORD	DF19E-DF19T
+DF19E:	FLTEND
+
+; The trace case: BISPSW sets T, so the MOVL after it ends with a trace
+; fault whose PC is the INCL's.
+	FLT	DF21,DF21I
+	BISPSW	#PSL_T
+	MOVL	#7,R6
+DF21I:	INCL	R6
+	FLTEND
+
+; FLTHND is the faulters' handler: H_ST for a SIM_TRAP case, H_DF for
+; a DECODE_FAULT case (PREP sets it from ACTMODE).
+	.PSECT	DATA
+FLTHND:	.LONG	0
+	.PSECT	CODE
+
+; PREP resets what a case records.
+	.ENTRY	PREP,^M<R2,R3,R4,R5>
+	MOVAB	H_ST,FLTHND
+	TSTL	ACTMODE
+	BEQL	1$
+	MOVAB	H_DF,FLTHND
+1$:	MOVL	#SENT,RES
+	MOVL	#SENT,RES+4
+	MOVL	#SENT,RES+8
+	MOVL	#SENT,RES+12
+	CLRL	DIVSR
+	CLRL	LOGN
+	CLRL	ACTN
+	CLRL	DFDONE
+	CLRL	STDONE
+	MOVL	#SENT,DFRET
+	MOVL	#SENT,STRET
+	MOVL	#SENT,ASRET
+	CLRL	XDONE
+	CLRL	FLTPC
+	RET
+
+; AFTER saves the faulter's R0 to R11 (CALLS changes none of them).
+	.ENTRY	AFTER,^M<>
+	MOVQ	R0,XREGS
+	MOVQ	R2,XREGS+8
+	MOVQ	R4,XREGS+16
+	MOVQ	R6,XREGS+24
+	MOVQ	R8,XREGS+32
+	MOVQ	R10,XREGS+40
+	MOVL	#1,XDONE
+	RET
+
+; LOGSIG logs the signal array at 4(AP): its condition, its PC as an
+; offset from FLTPC, and its length.
+	.ENTRY	LOGSIG,^M<R2,R3>
+	CMPL	LOGN,#6
+	BGEQ	9$
+	MULL3	#12,LOGN,R3
+	MOVAB	LOG[R3],R3
+	MOVL	4(AP),R2
+	MOVL	4(R2),(R3)
+	MOVL	(R2),R1
+	SUBL3	FLTPC,-4(R2)[R1],4(R3)
+	MOVL	(R2),8(R3)
+	INCL	LOGN
+9$:	RET
+
+; H_ST, the SIM_TRAP cases' handler.
+	.ENTRY	H_ST,^M<R2>
+	MOVL	4(AP),R2
+	CMPL	4(R2),#SS$_UNWIND
+	BNEQ	1$
+	RET
+1$:	PUSHL	R2
+	CALLS	#1,LOGSIG
+	CMPL	4(R2),#SS$_FLTDIV
+	BEQL	8$
+	CMPL	4(R2),#SS$_FLTOVF
+	BEQL	8$
+	CMPL	4(R2),#SS$_FLTUND
+	BEQL	8$
+	TSTL	STDONE
+	BNEQ	7$
+	MOVL	#1,STDONE
+	PUSHL	8(AP)
+	PUSHL	R2
+	CALLS	#2,G^LIB$SIM_TRAP
+	MOVL	R0,STRET
+	RET
+7$:	MOVL	#SS$_RESIGNAL,R0
+	RET
+8$:	MOVL	#SS$_CONTINUE,R0
+	RET
+
+; H_DF, the DECODE_FAULT cases' handler.
+	.ENTRY	H_DF,^M<R2>
+	MOVL	4(AP),R2
+	CMPL	4(R2),#SS$_UNWIND
+	BNEQ	1$
+	RET
+1$:	PUSHL	R2
+	CALLS	#1,LOGSIG
+	TSTL	DFDONE
+	BEQL	2$
+	MOVL	#SS$_RESIGNAL,R0
+	RET
+2$:	MOVL	#1,DFDONE
+	MOVL	R2,DFSIG
+	MOVL	DFARGC,DFARGL
+	MOVL	R2,DFARGL+4
+	MOVL	8(AP),DFARGL+8
+	MOVAB	ACT,DFARGL+12
+	MOVL	DFUSER,DFARGL+16
+	MOVL	DFDEFS,DFARGL+20
+	CALLG	DFARGL,G^LIB$DECODE_FAULT
+	MOVL	R0,DFRET
+	RET
+
+; CLS2 classifies an address as CLASSIFY does, but gives one below
+; ^X200 as itself, and one CLASSIFY doesn't know that lies within 256
+; bytes of FLTPC as ^XCC000100 plus its offset from FLTPC.
+	.ENTRY	CLS2,^M<>
+	CMPL	4(AP),#^X200
+	BLSSU	8$
+	PUSHL	4(AP)
+	CALLS	#1,CLASSIFY
+	CMPL	R0,#-1
+	BNEQ	9$
+	SUBL3	FLTPC,4(AP),R1
+	ADDL2	#^X100,R1
+	CMPL	R1,#^X200
+	BGEQU	9$
+	ADDL3	#^XCC000000,R1,R0
+	RET
+8$:	MOVL	4(AP),R0
+9$:	RET
+
+; ACT, the action routine. It records the first call's arguments, then
+; acts by ACTMODE. A first instruction of BRB (^X11) would make its
+; entry mask look like a bound procedure value's descriptor; INCL is
+; not.
+	.ENTRY	ACT,^M<R2,R3,R4,R5,R6>
+	INCL	ACTN
+	CMPL	ACTN,#1
+	BEQL	1$
+	BRW	ACTDO
+1$:	MOVZBL	(AP),AARGC
+	CMPL	AARGC,#13
+	BGEQ	2$
+	MOVL	#SS$_RESIGNAL,R0
+	RET
+2$:	MOVL	@4(AP),AOPC
+	SUBL3	FLTPC,@8(AP),APCOFF
+	MOVL	@12(AP),APSL
+	MOVL	16(AP),CLSRLO
+	MOVC3	#64,@16(AP),AREGS
+	SUBL2	FLTAP,AREGS+48
+	SUBL2	FLTFP,AREGS+52
+	SUBL2	FLTSP,AREGS+56
+	SUBL2	FLTPC,AREGS+60
+	MOVL	@20(AP),AOPN
+	CLRL	R6
+3$:	CMPL	R6,AOPN
+	BGEQ	5$
+	CMPL	R6,#6
+	BGEQ	5$
+	MOVL	24(AP),R0
+	MOVL	(R0)[R6],ATYP[R6]
+	MOVL	28(AP),R0
+	MOVL	(R0)[R6],R2		; where operand R6 is read
+	CLRL	ARDV[R6]
+	TSTL	R2
+	BEQL	4$
+	PROBER	#0,#4,(R2)
+	BEQL	4$
+	MOVL	(R2),ARDV[R6]		; and its first longword
+4$:	PUSHL	R2
+	CALLS	#1,CLS2
+	MOVL	R0,ARD[R6]
+	MOVL	32(AP),R0
+	PUSHL	(R0)[R6]
+	CALLS	#1,CLS2
+	MOVL	R0,AWR[R6]
+	INCL	R6
+	BRB	3$
+5$:	MOVL	36(AP),R0		; the signal array
+	CLRL	ASIGOK
+	CMPL	R0,DFSIG
+	BNEQ	6$
+	INCL	ASIGOK
+6$:	MOVL	4(R0),ASIGC
+	CLRL	ASPROC
+	TSTL	40(AP)
+	BEQL	7$
+	INCL	ASPROC
+7$:	CLRL	ACTX
+	TSTL	44(AP)
+	BEQL	8$
+	INCL	ACTX
+8$:	MOVL	48(AP),AUSER
+	MOVL	52(AP),R0		; the original registers
+	MOVL	24(R0),AORIG6
+	MOVL	28(R0),AORIG7
+	SUBL3	FLTPC,60(R0),AORIGPC
+
+ACTDO:	CASEL	ACTMODE,#1,#8
+10$:	.WORD	11$-10$,12$-10$,13$-10$,14$-10$,15$-10$,16$-10$,17$-10$
+	.WORD	18$-10$,19$-10$
+	MOVL	#SS$_RESIGNAL,R0
+	RET
+11$:	CLRL	R6			; M_WRITE
+20$:	CMPL	R6,@20(AP)
+	BLSS	23$
+	BRW	18$
+23$:	MOVL	32(AP),R0
+	MOVL	(R0)[R6],R1
+	BEQL	21$
+	MOVL	#^X12345678,(R1)
+21$:	INCL	R6
+	BRB	20$
+12$:	MOVL	#SS$_RESIGNAL,R0	; M_RESIG
+	RET
+13$:	MOVL	TWOF,DIVSR		; M_RESTART
+	MOVL	#LIB$_RESTART,R0
+	RET
+14$:	PUSHAL	SIGL			; M_SIGF
+	PUSHL	44(AP)
+	PUSHAL	FLAG1
+	BRB	22$
+15$:	PUSHAL	SIGL			; M_SIGT
+	PUSHL	44(AP)
+	PUSHAL	FLAG0
+	BRB	22$
+19$:	PUSHL	44(AP)			; M_SIGX
+	PUSHAL	SIGL
+	PUSHAL	FLAG1
+22$:	CALLS	#3,@40(AP)
+	MOVL	R0,ASRET
+	MOVL	#SS$_CONTINUE,R0
+	RET
+16$:	BICL2	#PSL_T!PSL_TP,@12(AP)	; M_TRACE
+	MOVL	#LIB$_RESTART,R0
+	RET
+17$:	MOVL	16(AP),R0		; M_CASE
+	MOVL	CASTGT,60(R0)
+18$:	MOVL	#SS$_CONTINUE,R0	; M_CONT
+	RET
+
+; REPORT prints what a case recorded.
+	.ENTRY	REPORT,^M<R2,R3,R4,R5,R6>
+	CLRL	R6
+1$:	CMPL	R6,LOGN
+	BGEQ	2$
+	MULL3	#3,R6,R2		; LOG[R2] scales R2 by 4
+	MOVL	LOG[R2],PRM
+	MOVL	LOG+4[R2],PRM+4
+	MOVL	LOG+8[R2],PRM+8
+	PUSHAQ	C_LOG
+	CALLS	#1,PRINT
+	INCL	R6
+	BRB	1$
+2$:	CMPL	STRET,#SENT
+	BEQL	3$
+	MOVL	STRET,PRM
+	PUSHAQ	C_STR
+	CALLS	#1,PRINT
+3$:	CMPL	DFRET,#SENT
+	BEQL	4$
+	MOVL	DFRET,PRM
+	PUSHAQ	C_DFR
+	CALLS	#1,PRINT
+4$:	TSTL	ACTN
+	BNEQ	5$
+	BRW	8$
+5$:	MOVL	ACTN,PRM
+	MOVL	AARGC,PRM+4
+	MOVL	AOPC,PRM+8
+	MOVL	APCOFF,PRM+12
+	MOVL	APSL,PRM+16
+	MOVL	AOPN,PRM+20
+	MOVL	AUSER,PRM+24
+	PUSHAQ	C_ACT1
+	CALLS	#1,PRINT
+	MOVL	ASIGOK,PRM
+	MOVL	ASIGC,PRM+4
+	MOVL	ASPROC,PRM+8
+	MOVL	ACTX,PRM+12
+	MOVL	AORIG6,PRM+16
+	MOVL	AORIG7,PRM+20
+	MOVL	AORIGPC,PRM+24
+	PUSHAQ	C_ACT2
+	CALLS	#1,PRINT
+	MOVC3	#32,AREGS,PRM
+	PUSHAQ	C_REG1
+	CALLS	#1,PRINT
+	MOVC3	#32,AREGS+32,PRM
+	PUSHAQ	C_REG2
+	CALLS	#1,PRINT
+	CLRL	R6
+6$:	CMPL	R6,AOPN
+	BGEQ	7$
+	CMPL	R6,#6
+	BGEQ	7$
+	ADDL3	#1,R6,PRM
+	MOVL	ATYP[R6],PRM+4
+	MOVL	ARD[R6],PRM+8
+	MOVL	ARDV[R6],PRM+12
+	MOVL	AWR[R6],PRM+16
+	PUSHAQ	C_OP
+	CALLS	#1,PRINT
+	INCL	R6
+	BRB	6$
+7$:	CMPL	ASRET,#SENT
+	BEQL	8$
+	MOVL	ASRET,PRM
+	PUSHAQ	C_ASR
+	CALLS	#1,PRINT
+8$:	TSTL	XDONE
+	BEQL	9$
+	MOVL	XREGS,PRM
+	MOVL	XREGS+24,PRM+4
+	MOVL	XREGS+28,PRM+8
+	MOVL	XPSL,PRM+12
+	MOVL	RES,PRM+16
+	MOVL	RES+4,PRM+20
+	PUSHAQ	C_AFT
+	CALLS	#1,PRINT
+9$:	RET
+
+	.END	LIB158D

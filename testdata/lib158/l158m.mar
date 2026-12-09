@@ -1,0 +1,57 @@
+; L158M.MAR - the macros and constants Phase 158's round 2 programs share
+; (testdata/lib158/README.md). Each program is assembled after it, as
+; one source: MACRO L158M+LIB158T. It has no .TITLE and no .END: the
+; program that follows has them.
+
+	$SSDEF
+
+FAILST = ^X1230			; what a program's routine returns for failure
+SENT = ^X55555555		; a cell's value before a routine writes it
+
+; TRY calls ROUTINE under HANDLER (through TRYCALL, in L158U) with an
+; argument list of N longwords, A1 to A10, each a MOVL source: #CELL for
+; the address of CELL (by reference or by descriptor), #5 for a value.
+; It leaves the status in R2 and prints the case's line: LABEL, R0, and
+; the condition HANDLER recorded, if any.
+	.MACRO	TRY	LABEL,ROUTINE,N,A1=#0,A2=#0,A3=#0,A4=#0,A5=#0,A6=#0,A7=#0,A8=#0,A9=#0,A10=#0
+	MOVL	#N,ARGS
+	MOVL	A1,ARGS+4
+	MOVL	A2,ARGS+8
+	MOVL	A3,ARGS+12
+	MOVL	A4,ARGS+16
+	MOVL	A5,ARGS+20
+	MOVL	A6,ARGS+24
+	MOVL	A7,ARGS+28
+	MOVL	A8,ARGS+32
+	MOVL	A9,ARGS+36
+	MOVL	A10,ARGS+40
+	MOVAB	ROUTINE,RTN
+	CALLS	#0,TRYCALL
+	MOVL	R0,R2
+	PUSHL	R2
+	PUSHAQ	LABEL
+	CALLS	#2,SHOWR
+	.ENDM
+
+; SHOW prints "  TEXT: VAL" in hex (CTL=L_HEX), decimal (L_DEC), or as a
+; string (L_STR: VAL is a descriptor's address).
+	.MACRO	SHOW	CTL,TEXT,VAL
+	MOVAQ	TEXT,PRM
+	MOVL	VAL,PRM+4
+	PUSHAQ	CTL
+	CALLS	#1,PRINT
+	.ENDM
+
+; SAY prints the line whose descriptor is TEXT.
+	.MACRO	SAY	TEXT
+	PUSHAQ	TEXT
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	.ENDM
+
+; DESC defines LABEL, a fixed-length string descriptor of SIZE bytes at
+; BUF (class S, type T).
+	.MACRO	DESC	LABEL,SIZE,BUF
+LABEL:	.WORD	SIZE
+	.BYTE	14,1
+	.ADDRESS BUF
+	.ENDM

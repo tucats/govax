@@ -1,0 +1,113 @@
+	.TITLE	L158U	the Phase 158 round 2 programs' support routines
+	.IDENT	/V1.0/
+
+; L158U.MAR - linked into each of Phase 158's round 2 programs
+; (testdata/lib158/README.md). TRYCALL calls a routine under HANDLER,
+; which records the first condition signaled and unwinds to TRYCALL's
+; caller with the condition in R0; SHOWR prints a case's line; PRINT
+; formats a line with $FAOL; and CLASSIFY describes an address so that
+; it reads the same on any system.
+
+	$SSDEF
+
+	.PSECT	L158DATA,NOEXE,WRT,LONG
+SIGCOND::	.LONG	0		; the condition HANDLER was given
+SIGN::	.LONG	0		; how many of its longwords SIGV holds
+SIGV::	.BLKL	5		; the signal array, PC and PSL left out
+ARGS::	.BLKL	11		; TRY's argument list
+RTN::	.LONG	0		; and routine
+PRM::	.BLKL	16		; PRINT's $FAOL parameters
+CLSLO::	.LONG	0		; CLASSIFY's ranges: the program's data
+CLSHI::	.LONG	0
+CLSRLO::	.LONG	0		; and a registers array
+LINE:	.BLKB	256
+LINDSC:	.LONG	256
+	.ADDRESS LINE
+LINLEN:	.WORD	0
+	.WORD	0
+OUTDSC:	.LONG	0
+	.ADDRESS LINE
+RESULT:	.ASCID	"!AS R0=!XL sig=!UL !XL !XL !XL !XL !XL"
+
+	.PSECT	L158CODE,NOWRT,EXE
+
+; TRYCALL calls the routine at RTN with the argument list ARGS under
+; HANDLER.
+	.ENTRY	TRYCALL,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVAB	HANDLER,(FP)
+	CLRL	SIGCOND
+	CLRL	SIGN
+	CLRQ	SIGV
+	CLRQ	SIGV+8
+	CLRL	SIGV+16
+	CALLG	ARGS,@RTN
+	RET
+
+; HANDLER records the condition and up to five longwords of the signal
+; array (PC and PSL left out), then unwinds to the caller of the routine
+; that set it up, which gets the condition in R0. It ignores SS$_UNWIND.
+	.ENTRY	HANDLER,^M<R2,R3>
+	MOVL	4(AP),R0		; the signal array
+	CMPL	4(R0),#SS$_UNWIND
+	BEQL	9$
+	MOVL	4(R0),SIGCOND
+	SUBL3	#2,(R0),R1		; its longwords less PC and PSL
+	CMPL	R1,#5
+	BLEQ	1$
+	MOVL	#5,R1
+1$:	MOVL	R1,SIGN
+	MOVAL	SIGV,R2
+	ADDL3	#4,R0,R3
+	TSTL	R1
+	BLEQ	3$
+2$:	MOVL	(R3)+,(R2)+
+	SOBGTR	R1,2$
+3$:	MOVL	8(AP),R1		; the mechanism array
+	MOVL	SIGCOND,12(R1)		; CHF$L_MCH_SAVR0
+	$UNWIND_S
+9$:	RET
+
+; SHOWR prints a case's line: label (4(AP)), R0 (8(AP)), and the
+; condition HANDLER recorded.
+	.ENTRY	SHOWR,^M<R2,R3,R4,R5>
+	MOVL	4(AP),PRM
+	MOVL	8(AP),PRM+4
+	MOVL	SIGN,PRM+8
+	MOVC3	#20,SIGV,PRM+12
+	PUSHAQ	RESULT
+	CALLS	#1,PRINT
+	RET
+
+; PRINT writes a line made by $FAOL from the control string whose
+; descriptor is at 4(AP) and the parameters in PRM.
+	.ENTRY	PRINT,^M<R2,R3,R4,R5>
+	$FAOL_S	CTRSTR=@4(AP),OUTLEN=LINLEN,OUTBUF=LINDSC,PRMLST=PRM
+	MOVW	LINLEN,OUTDSC
+	PUSHAQ	OUTDSC
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+; CLASSIFY returns in R0 an address (4(AP), by value) described the same
+; way on any system: 0 for 0; its offset from CLSLO if it lies in
+; [CLSLO, CLSHI), the program's own data; ^XEE000000 plus its offset if
+; it lies in the 16-longword registers array at CLSRLO; else ^XFFFFFFFF.
+	.ENTRY	CLASSIFY,^M<>
+	MOVL	4(AP),R0
+	BEQL	9$
+	CMPL	R0,CLSLO
+	BLSSU	2$
+	CMPL	R0,CLSHI
+	BGEQU	2$
+	SUBL2	CLSLO,R0
+	RET
+2$:	TSTL	CLSRLO
+	BEQL	3$
+	SUBL2	CLSRLO,R0
+	CMPL	R0,#64
+	BGEQU	3$
+	BISL2	#^XEE000000,R0
+	RET
+3$:	MNEGL	#1,R0
+9$:	RET
+
+	.END

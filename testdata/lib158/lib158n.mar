@@ -1,0 +1,335 @@
+	.TITLE	LIB158N	Phase 158 round 2: the node name routines
+	.IDENT	/V1.0/
+
+; LIB158N (testdata/lib158/README.md): LIB$EXPAND_NODENAME,
+; COMPRESS_NODENAME, GET_FULLNAME_OFFSET, FIT_NODENAME, TRIM_FULLNAME,
+; COMPARE_NODENAME, and BUILD_NODESPEC, over a table of names: the
+; host's own (from LIB$GET_HOSTNAME, shown as "(host)"), and fixed names
+; of every kind. The author's VAX runs DECnet-Plus, unlicensed, as node
+; LOCAL:.SIMVAX. These routines ask the network's name service, so this
+; program runs last: if one waits for ever, the others' output is safe.
+; Assembled as MACRO L158M+LIB158N, linked with L158U.
+;
+; A name's line:
+;
+;	  "name" R0=xxxxxxxx sig=xxxxxxxx len=xxxx out="..."
+;
+; R0, the condition signaled (0 for none), the resultant length (5555
+; where untouched), and the output buffer for that length (20
+; characters if untouched; dots where nothing was written).
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+DBASE:
+NAMEIN:	.WORD	0		; the name being tried
+	.BYTE	14,1
+	.LONG	0
+NAME2:	.WORD	0		; the second name, for COMPARE_NODENAME
+	.BYTE	14,1
+	.LONG	0
+OBUF:	.BLKB	64
+	DESC	OSTR,64,OBUF
+	DESC	OSTR20,20,OBUF
+OLEN:	.WORD	0
+	.WORD	0
+WIDTH:	.WORD	0
+	.WORD	0
+CMPRES:	.LONG	0		; COMPARE_NODENAME's comparison-result
+HBUF:	.BLKB	64
+	DESC	HSTR,64,HBUF
+HLEN:	.WORD	0
+	.WORD	0
+KIND:	.LONG	0		; RUNALL's argument list form
+DEND:
+
+; The names, counted strings, ended by a zero byte. The first stands for
+; the host's own name.
+NAMES:	.ASCIC	"(host)"
+	.ASCIC	"SIMVAX"
+	.ASCIC	"simvax"
+	.ASCIC	"LOCAL:.SIMVAX"
+	.ASCIC	"local:.simvax"
+	.ASCIC	"SIMVAX::"
+	.ASCIC	"NOSUCH"
+	.ASCIC	"A1"
+	.ASCIC	"1"
+	.ASCIC	"1.5"
+	.ASCIC	"SEVENCH"
+	.ASCIC	"BAD NAME"
+	.ASCIC	"DEC:.FOO.BAR"
+	.ASCIC	"LOCAL:.FOO.BAR.LONG_SIMPLE_NAME"
+	.ASCIC	"""Q"""
+	.BYTE	0
+
+; COMPARE_NODENAME's pairs, then the end.
+PAIRS:	.ASCIC	"(host)"
+	.ASCIC	"(host)"
+	.ASCIC	"SIMVAX"
+	.ASCIC	"simvax"
+	.ASCIC	"SIMVAX"
+	.ASCIC	"LOCAL:.SIMVAX"
+	.ASCIC	"SIMVAX"
+	.ASCIC	"NOSUCH"
+	.ASCIC	"A1"
+	.ASCIC	"A2"
+	.ASCIC	"BAD NAME"
+	.ASCIC	"SIMVAX"
+	.BYTE	0
+
+HOST:	.ASCIC	"(host)"
+B_P1:	.ASCID	"SIMVAX"
+B_P2:	.ASCID	"a b"
+B_P3:	.ASCID	"DEC:.FOO"
+B_P4:	.ASCID	"Q""Q"
+B_P5:	.ASCID	""
+B_ACS:	.ASCID	"""USER PW"""
+B_SEC:	.ASCID	"OTHER"
+
+HEAD:	.ASCID	"LIB158N: the node name routines"
+ENDL:	.ASCID	"LIB158N: end"
+C_NAME:	.ASCID	"  ""!AD"" R0=!XL sig=!XL len=!XW out=""!AD"""
+C_PAIR:	.ASCID	"  ""!AD"" ""!AD"" R0=!XL sig=!XL result=!XL"
+C_OFF:	.ASCID	"  ""!AD"" R0=!XL sig=!XL offset=!XW"
+C_HOST:	.ASCID	"  (host) is ""!AD"""
+C_BLD:	.ASCID	"  len=!XW out=""!AD"""
+
+N00:	.ASCID	"N00 LIB$GET_HOSTNAME, for (host)"
+N01:	.ASCID	"N01 LIB$EXPAND_NODENAME name, fullname, resultant-length"
+N02:	.ASCID	"N02 LIB$COMPRESS_NODENAME name, compressed, resultant-length"
+N03:	.ASCID	"N03 LIB$GET_FULLNAME_OFFSET name, offset"
+N04:	.ASCID	"N04 LIB$FIT_NODENAME name, 64 characters, width 20, resultant-length"
+N05:	.ASCID	"N05 LIB$FIT_NODENAME name, 64 characters, width 4, resultant-length"
+N06:	.ASCID	"N06 LIB$FIT_NODENAME name, 20 characters, no width, resultant-length"
+N07:	.ASCID	"N07 LIB$TRIM_FULLNAME name, 64 characters, width 6, resultant-length"
+N08:	.ASCID	"N08 LIB$COMPARE_NODENAME"
+B01:	.ASCID	"B01 BUILD_NODESPEC SIMVAX"
+B02:	.ASCID	"B02 BUILD_NODESPEC ""a b"""
+B03:	.ASCID	"B03 BUILD_NODESPEC DEC:.FOO"
+B04:	.ASCID	"B04 BUILD_NODESPEC Q""Q"
+B05:	.ASCID	"B05 BUILD_NODESPEC SIMVAX, acs ""USER PW"", secondary OTHER"
+B06:	.ASCID	"B06 BUILD_NODESPEC SIMVAX, secondary OTHER only"
+B07:	.ASCID	"B07 BUILD_NODESPEC an empty name"
+B08:	.ASCID	"B08 BUILD_NODESPEC SIMVAX into 20 characters, no length"
+
+	.PSECT	CODE,NOWRT,EXE
+
+	.ENTRY	LIB158N,^M<R2,R3,R4,R5,R6,R7>
+	MOVAB	DBASE,CLSLO
+	MOVAB	DEND,CLSHI
+	SAY	HEAD
+
+	MOVW	#^X5555,HLEN
+	TRY	N00,G^LIB$GET_HOSTNAME,2,#HSTR,#HLEN
+	MOVZWL	HLEN,PRM
+	CMPL	PRM,#64
+	BLEQU	1$
+	CLRL	PRM
+1$:	MOVAB	HBUF,PRM+4
+	PUSHAQ	C_HOST
+	CALLS	#1,PRINT
+
+	SAY	N01
+	PUSHL	#1
+	PUSHAB	G^LIB$EXPAND_NODENAME
+	CALLS	#2,RUNALL
+	SAY	N02
+	PUSHL	#1
+	PUSHAB	G^LIB$COMPRESS_NODENAME
+	CALLS	#2,RUNALL
+	SAY	N03
+	PUSHL	#2
+	PUSHAB	G^LIB$GET_FULLNAME_OFFSET
+	CALLS	#2,RUNALL
+	SAY	N04
+	MOVW	#20,WIDTH
+	PUSHL	#3
+	PUSHAB	G^LIB$FIT_NODENAME
+	CALLS	#2,RUNALL
+	SAY	N05
+	MOVW	#4,WIDTH
+	PUSHL	#3
+	PUSHAB	G^LIB$FIT_NODENAME
+	CALLS	#2,RUNALL
+	SAY	N06
+	PUSHL	#4
+	PUSHAB	G^LIB$FIT_NODENAME
+	CALLS	#2,RUNALL
+	SAY	N07
+	MOVW	#6,WIDTH
+	PUSHL	#3
+	PUSHAB	G^LIB$TRIM_FULLNAME
+	CALLS	#2,RUNALL
+	SAY	N08
+	CALLS	#0,PAIRSRUN
+
+	CALLS	#0,ORESET
+	TRY	B01,G^LIB$BUILD_NODESPEC,5,#B_P1,#OSTR,#0,#0,#OLEN
+	CALLS	#0,BSHOW
+	CALLS	#0,ORESET
+	TRY	B02,G^LIB$BUILD_NODESPEC,5,#B_P2,#OSTR,#0,#0,#OLEN
+	CALLS	#0,BSHOW
+	CALLS	#0,ORESET
+	TRY	B03,G^LIB$BUILD_NODESPEC,5,#B_P3,#OSTR,#0,#0,#OLEN
+	CALLS	#0,BSHOW
+	CALLS	#0,ORESET
+	TRY	B04,G^LIB$BUILD_NODESPEC,5,#B_P4,#OSTR,#0,#0,#OLEN
+	CALLS	#0,BSHOW
+	CALLS	#0,ORESET
+	TRY	B05,G^LIB$BUILD_NODESPEC,5,#B_P1,#OSTR,#B_ACS,#B_SEC,#OLEN
+	CALLS	#0,BSHOW
+	CALLS	#0,ORESET
+	TRY	B06,G^LIB$BUILD_NODESPEC,5,#B_P1,#OSTR,#0,#B_SEC,#OLEN
+	CALLS	#0,BSHOW
+	CALLS	#0,ORESET
+	TRY	B07,G^LIB$BUILD_NODESPEC,5,#B_P5,#OSTR,#0,#0,#OLEN
+	CALLS	#0,BSHOW
+	CALLS	#0,ORESET
+	TRY	B08,G^LIB$BUILD_NODESPEC,2,#B_P1,#OSTR20
+	CALLS	#0,BSHOW
+
+	SAY	ENDL
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+; ORESET presets the output buffer and length.
+	.ENTRY	ORESET,^M<R2,R3,R4,R5>
+	MOVW	#^X5555,OLEN
+	MOVC5	#0,(SP),#^A/./,#64,OBUF
+	RET
+
+; BSHOW prints BUILD_NODESPEC's output.
+	.ENTRY	BSHOW,^M<>
+	MOVZWL	OLEN,PRM
+	PUSHL	#64
+	CALLS	#1,OUTLEN
+	MOVL	R0,PRM+4
+	MOVAB	OBUF,PRM+8
+	PUSHAQ	C_BLD
+	CALLS	#1,PRINT
+	RET
+
+; OUTLEN returns how many of OBUF's characters to show: OLEN if it was
+; written (no more than 4(AP)), else 20.
+	.ENTRY	OUTLEN,^M<>
+	MOVZWL	OLEN,R0
+	CMPL	R0,#^X5555
+	BNEQ	1$
+	MOVL	#20,R0
+	RET
+1$:	CMPL	R0,4(AP)
+	BLEQU	2$
+	MOVL	4(AP),R0
+2$:	RET
+
+; SETNAME points the descriptor at 4(AP) at the counted string at
+; 8(AP), or at the host's name if that string is "(host)". It returns
+; the string's length past its count byte in R0.
+	.ENTRY	SETNAME,^M<R2,R3,R4,R5,R6,R7>
+	MOVL	8(AP),R6		; CMPC3 below changes R0 to R3
+	MOVL	4(AP),R7
+	MOVL	R6,R2
+	MOVZBL	(R2),R4
+	MOVZBL	HOST,R5
+	CMPL	R4,R5
+	BNEQ	1$
+	CMPC3	R4,1(R2),HOST+1
+	BNEQ	1$
+	MOVZWL	HLEN,R0
+	CMPL	R0,#64
+	BLEQU	3$
+	CLRL	R0
+3$:	MOVW	R0,(R7)
+	MOVAB	HBUF,4(R7)
+	BRB	2$
+1$:	MOVZBL	(R6),R4
+	MOVW	R4,(R7)
+	MOVAB	1(R6),4(R7)
+2$:	MOVZBL	(R6),R0
+	INCL	R0
+	RET
+
+; RUNALL calls the routine at 4(AP) for each name in NAMES, with the
+; argument list form 8(AP): 1 (name, OSTR, OLEN); 2 (name, OLEN as the
+; offset); 3 (name, OSTR, WIDTH, OLEN); 4 (name, OSTR20, omitted, OLEN).
+	.ENTRY	RUNALL,^M<R2,R3,R4,R5,R6,R7>
+	MOVAB	NAMES,R6
+1$:	TSTB	(R6)
+	BNEQ	2$
+	RET
+2$:	PUSHL	R6
+	PUSHAQ	NAMEIN
+	CALLS	#2,SETNAME
+	ADDL2	R0,R6
+	CALLS	#0,ORESET
+	MOVAQ	NAMEIN,ARGS+4
+	CASEL	8(AP),#1,#3
+10$:	.WORD	11$-10$,12$-10$,13$-10$,14$-10$
+11$:	MOVL	#3,ARGS
+	MOVAQ	OSTR,ARGS+8
+	MOVAW	OLEN,ARGS+12
+	BRB	20$
+12$:	MOVL	#2,ARGS
+	MOVAW	OLEN,ARGS+8
+	BRB	20$
+13$:	MOVL	#4,ARGS
+	MOVAQ	OSTR,ARGS+8
+	MOVAW	WIDTH,ARGS+12
+	MOVAW	OLEN,ARGS+16
+	BRB	20$
+14$:	MOVL	#4,ARGS
+	MOVAQ	OSTR20,ARGS+8
+	CLRL	ARGS+12
+	MOVAW	OLEN,ARGS+16
+20$:	MOVL	4(AP),RTN
+	CALLS	#0,TRYCALL
+	MOVZWL	NAMEIN,PRM
+	MOVL	NAMEIN+4,PRM+4
+	MOVL	R0,PRM+8
+	MOVL	SIGCOND,PRM+12
+	CMPL	8(AP),#2
+	BEQL	30$
+	MOVZWL	OLEN,PRM+16
+	PUSHL	#64
+	CALLS	#1,OUTLEN
+	MOVL	R0,PRM+20
+	MOVAB	OBUF,PRM+24
+	PUSHAQ	C_NAME
+	CALLS	#1,PRINT
+	BRW	1$
+30$:	MOVZWL	OLEN,PRM+16
+	PUSHAQ	C_OFF
+	CALLS	#1,PRINT
+	BRW	1$
+
+; PAIRSRUN calls LIB$COMPARE_NODENAME for each pair in PAIRS.
+	.ENTRY	PAIRSRUN,^M<R2,R3,R4,R5,R6>
+	MOVAB	PAIRS,R6
+1$:	TSTB	(R6)
+	BNEQ	2$
+	RET
+2$:	PUSHL	R6
+	PUSHAQ	NAMEIN
+	CALLS	#2,SETNAME
+	ADDL2	R0,R6
+	PUSHL	R6
+	PUSHAQ	NAME2
+	CALLS	#2,SETNAME
+	ADDL2	R0,R6
+	MOVL	#SENT,CMPRES
+	MOVL	#3,ARGS
+	MOVAQ	NAMEIN,ARGS+4
+	MOVAQ	NAME2,ARGS+8
+	MOVAL	CMPRES,ARGS+12
+	MOVAB	G^LIB$COMPARE_NODENAME,RTN
+	CALLS	#0,TRYCALL
+	MOVZWL	NAMEIN,PRM
+	MOVL	NAMEIN+4,PRM+4
+	MOVZWL	NAME2,PRM+8
+	MOVL	NAME2+4,PRM+12
+	MOVL	R0,PRM+16
+	MOVL	SIGCOND,PRM+20
+	MOVL	CMPRES,PRM+24
+	PUSHAQ	C_PAIR
+	CALLS	#1,PRINT
+	BRW	1$
+
+	.END	LIB158N

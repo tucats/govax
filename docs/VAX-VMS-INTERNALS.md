@@ -6298,7 +6298,11 @@ The handler's answers:
 
 A handler that signals or faults starts a dispatch of its own on top of
 the first, whose search passes over the frames the first already searched
-(the book's 4.3.3).
+(the book's 4.3.3). That holds for a run-time library routine
+established as the handler itself, such as LIB$SIM_TRAP: govax's routine
+is Go behind a stub, and its signal's search starts at the stub's own
+frame, whose saved PC marks it as a handler the dispatcher called
+(`corevms/signal.go`), not at the frame above, whose handler it is.
 
 **Change mode handlers.** VMS uses CHMK and CHME for its services and
 leaves CHMS and CHMU to programs: a program, or a command interpreter in

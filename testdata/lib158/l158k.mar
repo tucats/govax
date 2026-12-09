@@ -1,0 +1,20 @@
+	.TITLE	L158K	a shareable image that needs another
+	.IDENT	/V1.0/
+;
+; Phase 158's probe round 2 (testdata/lib158/README.md): L158K is linked
+; against L158S, so activating it activates L158S too. K_CALL calls
+; L158S's SHR_ADD with its two arguments; K_SDATA holds the address of
+; SHR_DATA, as L158K's copy of L158S has it. LIB158F compares that with
+; the SHR_DATA LIB$FIND_IMAGE_SYMBOL finds for L158S: are they the same
+; copy?
+;
+	.PSECT	$DATA, NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+K_SDATA::	.ADDRESS SHR_DATA
+
+	.PSECT	$CODE, PIC,USR,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	K_CALL,^M<>
+	PUSHL	8(AP)
+	PUSHL	4(AP)
+	CALLS	#2,G^SHR_ADD
+	RET
+	.END

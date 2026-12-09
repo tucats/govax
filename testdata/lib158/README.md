@@ -1,4 +1,4 @@
-# The Phase 158 probe: LIBRTL's census and LIB$FIND_IMAGE_SYMBOL
+# The Phase 158 probe: LIBRTL's census, LIB$FIND_IMAGE_SYMBOL, and round 2
 
 These fixtures are `docs/planning/PHASE-158 - rounding out LIB.md`'s
 subtask 1. govax's LIBRTL transfer vector is VMS 7.3's
@@ -33,7 +33,7 @@ work as expected, the census shows that too.
 | `vax/lib158.raw` | VMS's bytes, the log of the run (VMS V7.1, 2026-12-09) |
 | `vax/lib158-vax.txt` | `LIB158.OUT` from the exchange volume |
 
-## What it showed
+## What round 1 showed
 
 7.1 has every one of the 322 symbols, each at 7.3's offset. The phase
 doc's "Round 1's results" (V.1 to V.11) gives the rest.
@@ -78,7 +78,7 @@ longwords, padded with zeros to five.
 | B16, B17 | L158I: does activation run its LIB$INITIALIZE routine (its line, and `INI_COUNT`), and does a second call run it again? |
 | B18 | MIXEDCASE with L158S's `shr_add` |
 
-## Running it
+## Running round 1
 
 On the Mac, from the repository root:
 
@@ -113,7 +113,97 @@ On the Mac, from the repository root:
 
         go run ./cmd/govax --profile tbprobe --system-file none console < testdata/lib158/extract.cmd
 
-## What the run changes on the VAX
+## What round 1 changes on the VAX
 
 `SYS$SYSDEVICE:[L158]` and its files. Nothing else: the logical name
 `L158LOG` is deassigned at the end.
+
+# Round 2
+
+Round 2 (written 2026-12-09) asks what round 1 found 7.1 has: the
+trees, LIB$GETQUI, the node name routines, LIB$GET_ACCNAM_BY_CONTEXT,
+LIB$DECODE_FAULT, LIB$SIM_TRAP, the Tier D entries (OTS$DIV_PK_LONG and
+_SHORT, CVT$FTOF, FOR$CNV_OUT_x), the Tier C routines as black boxes,
+and LIB$FIND_IMAGE_SYMBOL's two open questions (V.3, V.10). It is seven
+programs, so a call that hangs or kills its image loses only that
+program's output. The node name routines, which ask DECnet-Plus's name
+service, run last.
+
+| File | What it holds |
+| ---- | ------------- |
+| `l158m.mar` | The macros and constants the programs share (`TRY`, `SAY`, `DESC`, ...). It has no `.TITLE` or `.END`: each program is assembled after it, `MACRO L158M+LIB158T` |
+| `l158u.mar` | L158U, linked into each program: `TRYCALL` calls a routine under `HANDLER`, which records the first condition and unwinds with it in R0; `SHOWR` prints a case's line; `PRINT` formats with `$FAOL`; `CLASSIFY` turns an address into something that reads the same on any system |
+| `lib158t.mar` | LIB158T: LIB$INSERT_TREE, LOOKUP_TREE, and TRAVERSE_TREE. Each insertion sequence dumps the tree's nodes (links as node offsets, balance words as stored), so VMS's balancing shows |
+| `lib158q.mar` | LIB158Q: LIB$GETQUI on the queue LIB158B.COM sets up, LIB$GET_HOSTNAME, and LIB$GET_ACCNAM_BY_CONTEXT over `$GET_SECURITY`'s contexts |
+| `lib158d.mar` | LIB158D: LIB$SIM_TRAP (T01 to T11) and LIB$DECODE_FAULT (D01 to D24) on faulting instructions; the action routine records every argument |
+| `lib158p.mar` | LIB158P: OTS$DIV_PK_LONG and _SHORT (P01 to P17), CVT$FTOF (C01 to C31), FOR$CNV_OUT_I, _L, _O, _Z (F01 to F10) |
+| `lib158x.mar` | LIB158X: LIB$CVTDF, GET_OPCODE, the UID routines, PARSE_NCB, the VM_*_P forms, each called with guessed argument lists |
+| `lib158f.mar` | LIB158F: LIB$_ACTIMAGE's message text (F01, F02), the argument L158J's LIB$INITIALIZE routine gets (F03), and L158K, which needs L158S (F04 to F07) |
+| `lib158n.mar` | LIB158N: the node name routines over a table of names, and BUILD_NODESPEC |
+| `l158j.mar`, `l158j.opt` | L158J, a shareable image whose LIB$INITIALIZE routine records its argument count, its arguments, and what the first points to, in universal cells |
+| `l158k.mar`, `l158k.opt` | L158K, a shareable image linked against L158S: `K_CALL` calls `SHR_ADD`; `K_SDATA` holds `SHR_DATA`'s address |
+| `l158w.com` | The job LIB158B.COM submits, held, for LIB158Q |
+| `lib158b.com` | The VMS side: makes `SYS$SYSDEVICE:[L158B]`, builds everything, sets up LIB158Q's queue, characteristics, and job, runs each program to `LIB158x.OUT`, takes the queue down, and copies the .OUT files back |
+| `lib158b.script` | The session, typed by `testdata/tt143/ttprobe.py` |
+| `exchangeb.cmd`, `extractb.cmd` | The govax console scripts that build round 2's exchange volume and copy the .OUT files back to `vax/lib158x-vax.txt` |
+
+## Round 2's output
+
+Every case's line is as round 1's: the label, R0, and the condition
+`HANDLER` recorded (`sig=n` and n longwords, PC and PSL left out). An
+untouched cell shows as 55555555 (a longword), 5555 (a word), or dots
+(a string). Each program's header comments describe its other lines.
+Addresses are printed so they read the same on any system: as offsets
+from a label of the program, from a node pool, or from the faulting
+instruction (`pc+3`), or as `CLASSIFY`'s codes (an offset into the
+program's data; ^XEE000000 plus an offset into a registers array;
+FFFFFFFF for an address it doesn't know). LIB158D's `CLS2` adds two
+more: an address below ^X200 as itself, and one near the faulting
+instruction as ^XCC000100 plus its offset.
+
+Some lines do differ between systems, by design: LIB$GET_HOSTNAME's
+name, the node name routines' answers for the host's own name, the
+file specification in LIB$_ACTIMAGE's message, and the raw value of the
+argument L158J's routine gets. The oracle masks them.
+
+Some of the calls are guesses: LIB158X's argument lists, and LIB158D's
+call of the signal procedure in two orders (D22 and D23 the manual's
+format, D24 its example's). A wrong guess may fault; the handler catches
+that, and the line records it.
+
+## Running round 2
+
+As round 1, with round 2's files:
+
+1. Build the exchange volume:
+
+        rm -f testdata/disks/lib158b-exchange.dsk
+        go run ./cmd/govax --profile tbprobe --system-file none console < testdata/lib158/exchangeb.cmd
+
+2. Start simh behind the driver, with round 2's script and log:
+
+        python3 testdata/tt143/ttprobe.py --script testdata/lib158/lib158b.script --log testdata/lib158/vax/lib158b.raw -- vax <your simh .ini>
+
+   At `sim>`, attach the volume: `attach rq1 testdata/disks/lib158b-exchange.dsk`.
+
+3. Boot, log in as SYSTEM at the console (the queue commands need
+   OPER), and mount the volume: `$ MOUNT DUA1: LIB158B`.
+
+4. Press `Ctrl+\`. The script runs `@DUA1:[000000]LIB158B` and types the
+   .OUT files. If a program hangs (LIB158N is the likeliest), press
+   Ctrl/Y and type `EXIT`, which ends the procedure too, then copy the
+   .OUT files there are with `COPY LIB158%.OUT DUA1:[000000]` and tidy
+   up as the last section says.
+
+5. Copy the output off the volume:
+
+        go run ./cmd/govax --profile tbprobe --system-file none console < testdata/lib158/extractb.cmd
+
+## What round 2 changes on the VAX
+
+`SYS$SYSDEVICE:[L158B]` and its files. The queue `L158$BATCH`, its job,
+and the characteristics `L158_C1` and `L158_C2` are deleted after
+LIB158Q runs, and the logical names `L158S`, `L158J`, and `L158K` are
+deassigned at the end. A run that stops early leaves them: delete them
+by hand (`DELETE/QUEUE L158$BATCH`, `DELETE/CHARACTERISTIC L158_C1`,
+`L158_C2`, `DEASSIGN L158S`, ...).

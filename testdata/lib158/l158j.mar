@@ -1,0 +1,45 @@
+	.TITLE	L158J	a shareable image that records its initialization
+	.IDENT	/V1.0/
+;
+; Phase 158's probe round 2 (testdata/lib158/README.md): round 1 found
+; that the LIB$INITIALIZE routine of an image LIB$FIND_IMAGE_SYMBOL
+; activates gets one argument (L158I). JINIT, L158J's one routine there,
+; records what it is: the argument count, the first five arguments, and,
+; if the first can be read, the four longwords it points to. LIB158F
+; reads them through J_ARGC, J_CODE (JINIT's address), and the cells
+; after them, all universal.
+;
+	.EXTRN	LIB$INITIALIZE
+	.PSECT	LIB$INITIALIZE, NOPIC,USR,CON,REL,GBL,NOSHR,NOEXE,RD,NOWRT,LONG
+	.ADDRESS JINIT			; .ADDRESS: relocated where the image goes
+
+	.PSECT	$DATA, NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+J_ARGC::	.LONG	^X55555555	; the argument count
+J_ARGS::			; the first five arguments
+	.REPT	5
+	.LONG	^X55555555
+	.ENDR
+J_DEREF::			; what the first points to
+	.REPT	4
+	.LONG	^X55555555
+	.ENDR
+J_CODE::	.ADDRESS JINIT
+
+	.PSECT	$CODE, NOPIC,USR,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	JINIT,^M<R2,R3>
+	MOVZBL	(AP),J_ARGC
+	CLRL	R2
+1$:	CMPL	R2,J_ARGC
+	BGEQ	2$
+	MOVL	4(AP)[R2],J_ARGS[R2]
+	AOBLSS	#5,R2,1$
+2$:	TSTL	J_ARGC
+	BEQL	9$
+	MOVL	4(AP),R3
+	PROBER	#0,#16,(R3)
+	BEQL	9$
+	MOVQ	(R3),J_DEREF
+	MOVQ	8(R3),J_DEREF+8
+9$:	MOVL	#1,R0
+	RET
+	.END
