@@ -17,7 +17,9 @@ import (
 // host files, so these are govax's, in VMS's form: the msg157 oracle
 // (internal/multitest) holds the volume files' to VMS 7.1.
 //
-// H is the host directory, which holds dir, a directory, and text.txt.
+// H is the host directory, which holds dir, a directory, text.txt, and
+// sources: ok.mar, ok.for, and ok.pli, which compile, and bad.for, which
+// doesn't.
 
 // hostMessageCases are each command line and what it shows. todo, for a
 // command the phase has still to change, names the subtask: its output
@@ -26,6 +28,9 @@ var hostMessageCases = []struct {
 	line string
 	want []string
 	todo string
+	// last says want is the output's last line alone, after a
+	// compiler's diagnostics.
+	last bool
 }{
 	{line: `MACRO "H/nosuch.mar"`, want: []string{
 		`%MACRO-E-OPENIN, error opening "H/nosuch.mar" as input`, "-RMS-E-FNF, file not found"}},
@@ -48,7 +53,30 @@ var hostMessageCases = []struct {
 		`%FORT-F-OPENIN, error opening "H/nosuch.for" as input`, "-RMS-E-FNF, file not found"}},
 	{line: `PLI "H/nosuch.pli"`, want: []string{
 		`%PLIG-F-OPENIN, error opening "H/nosuch.pli" as input`, "-RMS-E-FNF, file not found"}},
-	{line: `PLI "H/dir"`, todo: "subtask 4"},
+	{line: `PLI "H/dir"`, want: []string{
+		`%PLIG-F-OPENIN, error opening "H/dir" as input`, "-HFS-E-ISDIR, file is a directory"}},
+	{line: `MACRO/OBJECT="H/nodir/x.obj" "H/ok.mar"`, want: []string{
+		`%MACRO-E-OPENOUT, error opening "H/nodir/x.obj" as output`, "-RMS-E-DNF, directory not found",
+		"-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `MACRO/NOOBJECT/LIST="H/nodir/x.lis" "H/ok.mar"`, want: []string{
+		`%MACRO-E-OPENOUT, error opening "H/nodir/x.lis" as output`, "-RMS-E-DNF, directory not found",
+		"-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `FORTRAN/OBJECT="H/nodir/x.obj" "H/ok.for"`, want: []string{
+		`%FORT-F-OPENOUT, error opening "H/nodir/x.obj" as output`, "-RMS-E-DNF, directory not found",
+		"-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `FORTRAN/NOOBJECT/MACRO="H/nodir/x.mar" "H/ok.for"`, want: []string{
+		`%FORT-F-OPENOUT, error opening "H/nodir/x.mar" as output`, "-RMS-E-DNF, directory not found",
+		"-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `FORTRAN "H/bad.for"`, last: true, want: []string{
+		`%FORT-E-ENDNOOBJ, "H/bad.for" completed with 1 diagnostic - object deleted`}},
+	{line: `FORTRAN/NOOBJECT "H/bad.for"`, last: true, want: []string{
+		`%FORT-E-ENDDIAGS, "H/bad.for" completed with 1 diagnostic`}},
+	{line: `PLI/OBJECT="H/nodir/x.obj" "H/ok.pli"`, want: []string{
+		`%PLIG-F-OPENOUT, error opening "H/nodir/x.obj" as output`, "-RMS-E-DNF, directory not found",
+		"-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `PLI/NOOBJECT/LIST="H/nodir/x.lis" "H/ok.pli"`, want: []string{
+		`%PLIG-F-OPENOUT, error opening "H/nodir/x.lis" as output`, "-RMS-E-DNF, directory not found",
+		"-SYSTEM-W-NOSUCHFILE, no such file"}},
 }
 
 // goErrorText are the marks of Go's error text, which no message may
@@ -65,8 +93,18 @@ func TestHostFileMessages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := os.WriteFile(filepath.Join(host, "text.txt"), []byte("hello\n"), 0o644); err != nil {
-		t.Fatal(err)
+	files := map[string]string{
+		"text.txt": "hello\n",
+		"ok.mar":   "\t.END\n",
+		"ok.for":   "      END\n",
+		"ok.pli":   "OK: PROCEDURE OPTIONS(MAIN);\nEND OK;\n",
+		"bad.for":  "      X = \n      END\n",
+	}
+
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(host, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	d, _, buf := newCommandDispatcher(t)
@@ -86,6 +124,10 @@ func TestHostFileMessages(t *testing.T) {
 
 		if m := goErrorText.FindString(got); m != "" {
 			t.Errorf("%s: Go's error text (%q):\n%s", tc.line, m, got)
+		}
+
+		if tc.last {
+			got = got[strings.LastIndexByte(got, '\n')+1:]
 		}
 
 		if want := strings.Join(tc.want, "\n"); got != want {

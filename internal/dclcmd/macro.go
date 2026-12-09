@@ -1,11 +1,9 @@
 package dclcmd
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
-	"math"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -16,7 +14,6 @@ import (
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/rms"
-	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -290,9 +287,11 @@ func (c *Context) MacroList(sources []MacroSource, opts MacroOptions) error {
 
 	for _, group := range groups {
 		if err := assemble(group); err != nil {
-			c.Printf("%%%s\n", err)
+			if !vmserrors.MessageInhibited(err) {
+				c.Printf("%%%s\n", err)
+			}
 
-			failed = conditionOf(err, vmserrors.CLI_ASMERRORS)
+			failed = conditionOf(err, stsInhibitMsg|vmserrors.StatusError)
 		}
 	}
 
@@ -319,9 +318,15 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 	commandStart := asm.StartPhase()
 	s := c.ContainerSession
 
+	if !opts.SourceHost {
+		if err := NoWildcard(opts.Source, defaultSourceType); err != nil {
+			return err
+		}
+	}
+
 	loc, err := s.Locate(opts.Source, opts.SourceHost)
 	if err != nil {
-		return FileFailure(err, opts.Source)
+		return TypedFailure(err, opts.Source, defaultSourceType)
 	}
 
 	loc = loc.WithDefaultType(defaultSourceType)
@@ -357,9 +362,15 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 	counts := []int{len(lines)}
 
 	for prev, i := found, 0; i < len(opts.Joined); i++ {
+		if !opts.SourceHost {
+			if err := NoWildcard(opts.Joined[i], defaultSourceType); err != nil {
+				return err
+			}
+		}
+
 		next, err := s.LocateRelated(opts.Joined[i], opts.SourceHost, prev)
 		if err != nil {
-			return FileFailure(err, opts.Joined[i])
+			return TypedFailure(err, opts.Joined[i], defaultSourceType)
 		}
 
 		next = next.WithDefaultType(defaultSourceType)
@@ -382,7 +393,11 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 
 	a := asm.New(false)
 	a.SetDialect(asm.DialectMACRO)
-	a.SetListing(opts.List)
+	// The lines are recorded whether or not a listing is written: the
+	// terminal shows those with messages as the listing does
+	// (asm.TerminalReport). A source without .END is MISSINGEND.
+	a.SetListing(true)
+	a.SetRequireEnd(true)
 	a.SetFileLines(counts)
 
 	for i, u := range updates {
@@ -449,21 +464,14 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 
 	c.yieldPoint()
 
-	// The .PRINT messages, warnings, and errors are shown in the order of
-	// their lines, as VMS's MACRO shows them (testdata/err113's MAC113B); the
-	// errors with the summary below.
-	var all []error
-
-	if asmErr != nil {
-		all = []error{asmErr}
-
-		var list *asm.Errors
-		if errors.As(asmErr, &list) {
-			all = list.List
-		}
+	// The lines with errors and warnings, with their messages, and the
+	// .PRINT messages are shown in the order of their lines, then without
+	// a listing the summary and the command line, as VMS's MACRO shows them
+	// (asm.TerminalReport; testdata/msg157's K06, testdata/err113's MAC113A
+	// and MAC113B).
+	for _, line := range a.TerminalReport(opts.CommandLine, !opts.List) {
+		c.Printf("%s\n", line)
 	}
-
-	showReports(c, a, all, found.Name)
 
 	// The object is written whether or not the assembly succeeds, as VMS's
 	// MACRO writes it, its end record's severity saying it had errors (which
@@ -475,7 +483,10 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 
 	switch {
 	case asmErr != nil:
-		status = vmserrors.New(vmserrors.CLI_ASMERRORS, len(all), found.Name)
+		// The messages are shown: $STATUS is an error with no message of
+		// its own, the inhibit bit set, as VMS 7.1's MACRO left it
+		// (%X10000002: testdata/msg157's K06, testdata/mar/list).
+		status = vmserrors.InhibitMessage(vmserrors.ConditionError{Status: stsInhibitMsg | vmserrors.StatusError})
 
 		if !opts.NoObject {
 			if err := c.writeObject(a, opts, files); err != nil {
@@ -494,6 +505,14 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 		}
 	}
 
+	// Warnings alone leave $STATUS a warning, its message shown
+	// (%X10000000: testdata/msg157's K06).
+	if status == nil && c.SetStatus != nil && len(a.Warnings()) > 0 {
+		c.SetStatus(stsInhibitMsg | vmserrors.StatusWarning)
+
+		return nil
+	}
+
 	// MACRO's status for an assembly that worked, as LINK's and
 	// LIBRARY's (testdata/link68's log: %X10000001 after each MACRO/LIST).
 	if status == nil && c.SetStatus != nil {
@@ -501,51 +520,6 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 	}
 
 	return status
-}
-
-// showReports shows a's .PRINT messages, its warnings, and errs, the
-// assembly's errors, in the order of their source lines (a report with no
-// line after the rest), each kind in its own form.
-func showReports(c *Context, a *asm.Assembler, errs []error, name string) {
-	type report struct {
-		line int
-		text string
-	}
-
-	lineOf := func(err error) int {
-		var e *asm.Error
-		if errors.As(err, &e) {
-			return e.Line
-		}
-
-		return math.MaxInt
-	}
-
-	var reports []report
-
-	lines := a.MessageLines()
-	for i, m := range a.Messages() {
-		line := math.MaxInt
-		if i < len(lines) {
-			line = lines[i]
-		}
-
-		reports = append(reports, report{line, m})
-	}
-
-	for _, w := range a.Warnings() {
-		reports = append(reports, report{lineOf(w), "%" + vmserrors.Wrap(vmserrors.CLI_ASMWARNING, w, name).Error()})
-	}
-
-	for _, e := range errs {
-		reports = append(reports, report{lineOf(e), "%" + vmserrors.Wrap(vmserrors.CLI_ASSEMBLING, e, name).Error()})
-	}
-
-	slices.SortStableFunc(reports, func(x, y report) int { return cmp.Compare(x.line, y.line) })
-
-	for _, r := range reports {
-		c.Printf("%s\n", r.text)
-	}
 }
 
 // writeObject writes the object module of a's assembly of the source
@@ -569,7 +543,7 @@ func (c *Context) writeObject(a *asm.Assembler, opts MacroOptions, files []rms.F
 
 	objLoc, err := outputLocation(s, opts.Object, found, "OBJ")
 	if err != nil {
-		return FileFailure(err, opts.Object)
+		return OutputFailure(err, opts.Object)
 	}
 
 	return c.writeObjectModule(a, objLoc, asm.ObjectOptions{
@@ -606,14 +580,12 @@ func (c *Context) writeObjectModule(a *asm.Assembler, objLoc rms.FileLocation, o
 			if errors.As(err, &full) && full.Spec != "" {
 				_ = s.DeleteVersion(full.Spec)
 			}
-
-			return vmserrors.ConditionError{
-				Status: macroOpenOut | stsInhibitMsg,
-				Text:   "MACRO-E-OPENOUT, error opening " + c.expandedName(objLoc.Name) + " as output\n" + ConditionLine(rmsFUL),
-			}
 		}
 
-		return objectFailure(err, objLoc.Name)
+		// Any failure making the object is the command's OPENOUT over
+		// RMS's condition (RMS$_DNF, RMS$_FUL, ...), as VMS 7.1's MACRO
+		// said it (testdata/msg157's O05).
+		return OutputFailure(err, objLoc.Name)
 	}
 
 	return nil
@@ -674,7 +646,7 @@ func (c *Context) writeListing(a *asm.Assembler, opts MacroOptions, files []rms.
 
 	lisLoc, err := outputLocation(s, opts.ListFile, found, "LIS")
 	if err != nil {
-		return FileFailure(err, opts.ListFile)
+		return OutputFailure(err, opts.ListFile)
 	}
 
 	source := sourceSpec(found)
@@ -700,7 +672,7 @@ func (c *Context) writeListing(a *asm.Assembler, opts MacroOptions, files []rms.
 	}
 
 	if _, err := s.CreateRecordFile(lisLoc, rms.TextRecords, records); err != nil {
-		return objectFailureAs(vmserrors.CLI_LISWRITE, err, lisLoc.Name)
+		return OutputFailure(err, lisLoc.Name)
 	}
 
 	return nil
@@ -718,9 +690,13 @@ func macroAssemblerName() string {
 func (c *Context) openMacroLibrary(name string, source rms.FileLocation) (asm.MacroLibrary, error) {
 	s := c.ContainerSession
 
+	if err := NoWildcard(name, "MLB"); err != nil {
+		return nil, err
+	}
+
 	loc, err := s.LocateRelated(name, false, source)
 	if err != nil {
-		return nil, FileFailure(err, name)
+		return nil, TypedFailure(err, name, "MLB")
 	}
 
 	loc = loc.WithDefaultType("MLB")
@@ -837,19 +813,9 @@ func JoinLines(lines [][]byte) string {
 	return b.String()
 }
 
-// macroOpenOut is MACRO's OPENOUT condition value, an error: VMS 7.1's was
-// %X100310A2, in facility 3 (testdata/err113).
-var macroOpenOut = uint32(3<<16) | vmsdef.LibrarySymbols["SHR$_OPENOUT"]&^7 | 2
-
-// objectFailure turns an error creating the object file into the
-// console's status for it: an unmounted device or a bad logical name as
-// fileFailure reports them, and anything else as CLI_OBJWRITE.
-func objectFailure(err error, spec string) error {
-	return objectFailureAs(vmserrors.CLI_OBJWRITE, err, spec)
-}
-
-// objectFailureAs is objectFailure for any command's output file, with
-// status for what fileFailure doesn't report.
+// objectFailureAs turns an error making a command's output file into
+// the console's status for it: an unmounted device or a bad logical name
+// as fileFailure reports them, and anything else as status.
 func objectFailureAs(status uint32, err error, spec string) error {
 	var notMounted *rms.NotMountedError
 	if logicalNameFailure(err) != nil || errors.As(err, &notMounted) {

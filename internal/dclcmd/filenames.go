@@ -150,6 +150,37 @@ func FileFailure(err error, spec string) error {
 	return fileFailure(err, spec, false)
 }
 
+// TypedFailure is FileFailure for an input file the command gives the
+// default file type typ ("MAR"), which the message's name then shows, as
+// VMS's utilities name a file they couldn't find:
+// "NOSUCHDEV:[MSG157]NOSUCH.MAR;" (testdata/msg157's F23).
+func TypedFailure(err error, spec, typ string) error {
+	err = fileFailure(err, spec, false)
+
+	var problem *FileProblem
+	if errors.As(err, &problem) && problem.DNA == "" {
+		problem.DNA = "." + typ
+	}
+
+	return err
+}
+
+// NoWildcard is the failure of an input file named with a wildcard, for
+// a command that takes one file by name: LIB$_NOWILD under the
+// command's OPENIN, as VMS 7.1's MACRO and LINK said it (testdata/
+// msg157's W01). nil if spec, a VMS file name, has no wildcard; typ is
+// the command's default file type.
+func NoWildcard(spec, typ string) error {
+	if !hasWildcard(spec) {
+		return nil
+	}
+
+	return &FileProblem{Spec: spec, DNA: "." + typ, err: &rms.NameError{Spec: spec, Status: libNoWild}}
+}
+
+// libNoWild is LIB$_NOWILD, "no wildcard permitted".
+const libNoWild = 0x0015112A
+
 // OutputFailure is FileFailure for a file the command was making or
 // writing: a utility reports it with its OPENOUT.
 func OutputFailure(err error, spec string) error {
@@ -208,13 +239,16 @@ func fileFailure(err error, spec string, output bool) error {
 type FileProblem struct {
 	Spec   string
 	Output bool
-	err    error
+	// DNA is the default name the message's name takes its missing
+	// parts from (".MAR"), if any.
+	DNA string
+	err error
 }
 
 func (e *FileProblem) Error() string {
 	var s *rms.Session
 
-	return strings.TrimPrefix(conditionLines(s.Condition(e.err, e.Spec, "", e.Output)), "-")
+	return strings.TrimPrefix(conditionLines(s.Condition(e.err, e.Spec, e.DNA, e.Output)), "-")
 }
 
 func (e *FileProblem) Unwrap() error { return e.err }
@@ -223,7 +257,7 @@ func (e *FileProblem) Unwrap() error { return e.err }
 func (e *FileProblem) Status() uint32 {
 	var s *rms.Session
 
-	return s.Condition(e.err, e.Spec, "", e.Output).Status
+	return s.Condition(e.err, e.Spec, e.DNA, e.Output).Status
 }
 
 // expandedName is specText as RMS's $PARSE expands it ("DUA1:[A]B.DAT;"),
@@ -287,12 +321,13 @@ func (e *LockedFailure) Unwrap() error { return e.err }
 // $STATUS for, by its message prefix's facility: testdata/shr155, and
 // the msg157 probe's round 2 (docs/planning/PHASE-157 - normalized
 // messages.md, V.6). MACRO's messages are CLI's (3); PURGE's are
-// DELETE's.
+// DELETE's. The compilers' are govax's choice (vmsdef.FORTFacility).
 var utilityFacilities = map[string]uint32{
 	"MACRO": 3, "CDU": 17, "LINK": 100, "COPY": 103, "DIFF": 108, "APPEND": 113, "MOUNT": 114,
 	"SET": 119, "SHOW": 120, "DIRECT": 121, "LIBRAR": 134, "RENAME": 144, "DELETE": 147,
 	"PURGE": 147, "TYPE": 149, "BACKUP": 163, "ANALYZE": 177, "CONV": 178, "FDL": 180,
 	"PRINT": 191, "SUBMIT": 193, "DUMP": 205, "SEARCH": 215,
+	"FORT": vmsdef.FORTFacility, "PLIG": vmsdef.PLIGFacility,
 }
 
 // utilityStatus is the condition value of a utility's shared message msg
@@ -457,7 +492,7 @@ func (c *Context) openFailure(err error, prefix string, bare bool) error {
 			}
 		}
 	case errors.As(err, &problem):
-		cond, output = s.Condition(problem.err, problem.Spec, "", problem.Output), problem.Output
+		cond, output = s.Condition(problem.err, problem.Spec, problem.DNA, problem.Output), problem.Output
 	default:
 		return err
 	}

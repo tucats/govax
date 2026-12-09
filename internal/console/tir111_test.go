@@ -162,7 +162,7 @@ func TestTIR111Errors(t *testing.T) {
 
 		var lines []string
 		for _, n := range want {
-			lines = append(lines, fmt.Sprintf("line %d: VAX-E-DIRSYNX", n))
+			lines = append(lines, fmt.Sprintf("%6d \t", n)) // the line, listed above its message
 		}
 
 		for _, line := range lines {

@@ -636,7 +636,7 @@ comes first.
    switch, `InlineCause`, goes off in subtask 9, as the log says)
 4. The compilers and the assembler: MACRO, FORTRAN, PLI, their includes,
    libraries, and outputs, volume and host; `ENDDIAGS` and `ENDNOOBJ`
-   (D.6).
+   (D.6). (done 2026-12-08)
 5. LINK, LIBRARY, ANALYZE/OBJECT, ANALYZE/IMAGE: inputs, options files,
    libraries, outputs, and their format errors, with the probe's
    messages.
@@ -789,7 +789,80 @@ statuses and the batch job. Subtask 2 is done.
   and the compilers' missing input file and directory (F23 to F25's
   first two commands), ANALYZE's PRV over a host file in quotes.
 
+### 2026-12-08: subtask 4, the compilers and the assembler
+
+- **MACRO at the terminal is VMS's** (`asm.TerminalReport`,
+  `internal/asm/terminal.go`), as K06 and err113's MAC113A and MAC113B
+  show it: each line with messages as the listing shows it, up to its
+  last message, then the messages; a message with no column (GENERR)
+  has no line. What the source's end found follows the location it
+  ended at, an empty source's being `0000     1 .END`. Without /LIST,
+  a blank line, the listing's summary (`summaryLines`, shared with the
+  listing), a blank line, and the command line follow. `$STATUS` is
+  `%X10000002` after errors (the object written all the same) and
+  `%X10000000` after warnings alone; nothing more is shown. govax's
+  `CLI_ASMERRORS` and `CLI_ASMWARNING` are retired (their iota slots
+  kept, so no other CLI code's value moves).
+- **MISSINGEND**: a MACRO-32 source with no `.END` is
+  `%MACRO-W-MISSINGEND, Missing .END statement` (`VAX_MISSINGEND`),
+  counted on the last line, or line 1 of an empty source. It is the
+  MACRO command's alone (`Assembler.SetRequireEnd`): the console's ASM,
+  and the compilers' MACRO, which always ends with `.END`, don't ask
+  for it, and neither do the `asm` tests' fragments.
+- **MACRO's files**: a source or library that can't be found is named
+  with its default type (`TypedFailure`: `NOSUCHDEV:[MSG157]NOSUCH.MAR;`,
+  F23 and F32); a wildcard in one is OPENIN over `LIB$_NOWILD`
+  (`NoWildcard`, W01); a failure making the object or the listing is
+  `MACRO-E-OPENOUT` over RMS's condition (`OutputFailure`, O05 and
+  O06). `rms.Session.Condition` gained two rules for a file being made:
+  a directory that isn't there is RMS$_DNF with SS$_NOSUCHFILE (ods2
+  says so only in words), and a volume mounted read-only RMS$_WLK
+  (`ErrACPWriteLocked`, which the create now wraps; a wildcard in a new
+  file's name is RMS$_WLD).
+- **The compilers' outputs** (object, MACRO file, listing) are
+  `FORT-F-OPENOUT` and `PLIG-F-OPENOUT` the same way, and a missing
+  source or text library is named with its default type (FOR, PLI,
+  TLB).
+- **ENDDIAGS and ENDNOOBJ** (`internal/dclcmd/compilerend.go`) replace
+  `FORERRORS`, `FORWARNINGS`, `PLIERRORS`, and `PLIWARNINGS` (retired as
+  ASMERRORS was). FORTRAN ends a compilation with errors with
+  `%FORT-E-ENDNOOBJ, DUA1:[WORK]P.FOR;1 completed with 2 diagnostics -
+  object deleted` (ENDDIAGS with /NOOBJECT and no /MACRO), and one with
+  warnings alone with `%FORT-W-ENDDIAGS, ...`, the count every
+  diagnostic shown. PL/I already closes with VAX-11 PL/I's own
+  `%PLIG-I-SUMMARY` (the 1983 manual's 3.4), so its status is ENDNOOBJ
+  or ENDDIAGS in PLIG's facility, not shown again. **Unconfirmed**: the
+  VAX has no compiler, so ENDNOOBJ's severity (the worst diagnostic's:
+  E for errors, W for warnings) and whether VAX FORTRAN shows ENDDIAGS
+  after warnings alone are govax's choices, from memory of VAX FORTRAN's
+  output rather than a log; and FORT's and PLIG's facility numbers are
+  govax's (`vmsdef.FORTFacility` 0xFFD, `PLIGFacility` 0xFFC, below
+  GOVAX's and HFS's in the range DIGITAL left for other software), so
+  that `$STATUS` and F$MESSAGE name them (`FORT-F-OPENIN`, not RMS's
+  bare status as before).
+- **F$MESSAGE's facility names**: `otherFacilities` gained the round 2
+  numbers (LINK 100, DIRECT 121, LIBRAR 134, RENAME 144, BACKUP 163,
+  ANALYZE 177, CONV 178, FDL 180, PRINT 191, DUMP 205, SEARCH 215) and
+  FORT and PLIG, which took STS pieces of other subtasks off the
+  oracle's list.
+- **err113**: MAC113A and MAC113B are now compared by
+  TestErr113Procedure, not left to TestErr113Macro: MAC113B is VMS's
+  exactly, and MAC113A but for the two `!` columns of `.ADDRESS R3`
+  that mac113Allowed already allows in the listing (err113Differences).
+- The oracle: 248 pieces differ (from 296), none of them MACRO's. The
+  host guard has MACRO's, FORTRAN's, and PLI's outputs into a missing
+  host directory, a host directory as PLI's source, and FORTRAN's
+  ENDNOOBJ and ENDDIAGS naming a host source in quotes.
+- Documents: USERS-GUIDE.md's MACRO example and FORTRAN's closing
+  message, FORTRAN-MANUAL.md's and PLI-MANUAL.md's examples (and
+  FORTRAN-MANUAL.md's INCLOPEN, subtask 3's form), HELP FORTRAN and
+  HELP PLI, DEVIATIONS.md's MACRO entry marked resolved.
+- Left as it is: MACRO's own messages for govax's extensions
+  (`%VAX-W-IGNORED` for `.ENABLE TRUNCATION`) keep govax's facility,
+  which subtask 9 renames; MACRO's `MACLBFMTER` now names no library,
+  as VMS's text doesn't.
+
 ## Where things stand
 
-- Subtask 4: MACRO, FORTRAN, PLI, their includes, libraries, and
-  outputs; ENDDIAGS and ENDNOOBJ.
+- Subtask 5: LINK, LIBRARY, ANALYZE/OBJECT, ANALYZE/IMAGE: inputs,
+  options files, libraries, outputs, and their format errors.

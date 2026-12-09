@@ -15,6 +15,7 @@ import (
 	"github.com/tucats/govax/internal/fortran/sema"
 	"github.com/tucats/govax/internal/fortran/source"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -50,8 +51,8 @@ import (
 //
 // The compiler prints its own messages. A compilation with errors writes
 // no object or MACRO file (so a failed compilation never replaces a good
-// one) and ends with CLI_FORERRORS; one with warnings writes them and
-// leaves $STATUS a warning. Several sources, separated by commas, are
+// one) and ends with FORT's ENDNOOBJ (compilerend.go); one with warnings
+// writes them and ends with ENDDIAGS, a warning. Several sources, separated by commas, are
 // compiled one after another, each to its own files, and the command's
 // status is the last failure's. Sources joined by + are one compilation,
 // to one object, named by default for the first (which VAX FORTRAN's object
@@ -450,7 +451,7 @@ func (c *Context) Fortran(opts FortranOptions) (err error) {
 			err = c.openFailure(err, "FORT-F", false)
 			c.Printf("%%%s\n", err)
 
-			failed = conditionOf(err, vmserrors.CLI_FORERRORS)
+			failed = conditionOf(err, compilationEnd(vmsdef.FORTFacility, true, true))
 		}
 	}
 
@@ -485,7 +486,12 @@ func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) err
 		}
 
 		if err != nil {
-			return FileFailure(err, item.Name)
+			typ := "FOR"
+			if item.Library {
+				typ = "TLB"
+			}
+
+			return TypedFailure(err, item.Name, typ)
 		}
 
 		if item.Library {
@@ -579,8 +585,12 @@ func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) err
 		_, listingErr = c.writeCompilerFile(result.Listing, opts.ListFile, found, "LIS", "/LIST=")
 	}
 
+	// Errors end the compilation with ENDNOOBJ, or ENDDIAGS if no file
+	// was to be written (compilerend.go).
 	if result.Errors > 0 {
-		return vmserrors.New(vmserrors.CLI_FORERRORS, result.Errors, found.Name)
+		status := compilationEnd(vmsdef.FORTFacility, true, !opts.NoObject || opts.MacroGiven)
+
+		return vmserrors.ConditionError{Status: status, Text: compilationEndText("FORT", status, found, len(result.Messages))}
 	}
 
 	// The object's name is settled before anything else is written, since
@@ -594,7 +604,7 @@ func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) err
 	if !opts.NoObject {
 		loc, err := outputLocation(s, opts.Object, found, "OBJ")
 		if err != nil {
-			return FileFailure(err, opts.Object)
+			return OutputFailure(err, opts.Object)
 		}
 
 		objLoc = loc
@@ -631,12 +641,16 @@ func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) err
 		return listingErr
 	}
 
-	if c.SetStatus != nil {
-		if result.Warnings > 0 {
-			c.SetStatus(vmserrors.CLI_FORWARNINGS | stsInhibitMsg)
-		} else {
-			c.SetStatus(ssNormal | stsInhibitMsg)
+	// Warnings end it with ENDDIAGS, a warning, the files written.
+	if result.Warnings > 0 {
+		status := compilationEnd(vmsdef.FORTFacility, false, false)
+		c.Printf("%%%s\n", compilationEndText("FORT", status, found, len(result.Messages)))
+
+		if c.SetStatus != nil {
+			c.SetStatus(status)
 		}
+	} else if c.SetStatus != nil {
+		c.SetStatus(ssNormal | stsInhibitMsg)
 	}
 
 	return nil
@@ -865,7 +879,7 @@ func (c *Context) writeCompilerFile(lines []string, name string, found rms.FileL
 
 	macLoc, err := outputLocation(s, name, found, typ)
 	if err != nil {
-		return macLoc, FileFailure(err, name)
+		return macLoc, OutputFailure(err, name)
 	}
 
 	// A host source that is already a .MAR or .LIS file would be its own
@@ -881,7 +895,7 @@ func (c *Context) writeCompilerFile(lines []string, name string, found rms.FileL
 	}
 
 	if _, err := s.CreateRecordFile(macLoc, rms.TextRecords, records); err != nil {
-		return macLoc, FileFailure(err, macLoc.Name)
+		return macLoc, OutputFailure(err, macLoc.Name)
 	}
 
 	return macLoc, nil

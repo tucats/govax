@@ -83,8 +83,10 @@
 
    A compilation with nothing to report displays nothing.  After an error
    (E) or a fatal error (F), no file is written, so a failed compilation
-   never replaces a good one, and the command ends with DCL-E-PLIERRORS.
-   After warnings (W), the files are written and $STATUS is a warning.
+   never replaces a good one, and $STATUS is PLIG-E-ENDNOOBJ (ENDDIAGS
+   with /NOOBJECT), not displayed, since the summary has reported the
+   errors.  After warnings (W), the files are written and $STATUS is
+   PLIG-W-ENDDIAGS.
    With several compilations, each failure is displayed as it occurs, and
    the others are still compiled.
 

@@ -10,7 +10,6 @@ import (
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/testproc"
-	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // macroModule is a module named name with one global symbol of its own, and no
@@ -118,8 +117,8 @@ func TestMacroListVolume(t *testing.T) {
 		buf.Reset()
 		shareFindRun(t, d, "MACRO AA,BAD,BB")
 
-		if out := buf.String(); !strings.Contains(out, "ASMERRORS") {
-			t.Errorf("no ASMERRORS for BAD:\n%s", out)
+		if out := buf.String(); !strings.Contains(out, "%MACRO-E-UNRECSTMT") || !strings.Contains(out, "There were 1 error") {
+			t.Errorf("no errors shown for BAD:\n%s", out)
 		}
 
 		// BAD's object too, its end record saying it had errors.
@@ -131,7 +130,7 @@ func TestMacroListVolume(t *testing.T) {
 		buf.Reset()
 		shareFindRun(t, d, "SHOW SYMBOL $STATUS")
 
-		want := fmt.Sprintf("%%X%08X", uint32(vmserrors.CLI_ASMERRORS)|0x10000000)
+		want := "%X10000002"
 		if out := buf.String(); !strings.Contains(out, want) {
 			t.Errorf("$STATUS is %s, want %s", out, want)
 		}

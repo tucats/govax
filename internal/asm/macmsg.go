@@ -81,6 +81,7 @@ var macroIdents = map[uint32]string{
 	vmserrors.VAX_LIBRARY:       "MLBOPNERR",
 	vmserrors.VAX_LIBREAD:       "MACLBFMTER",
 	vmserrors.VAX_MACRONAME:     "ILLMACNAM",
+	vmserrors.VAX_MISSINGEND:    "MISSINGEND",
 	vmserrors.VAX_MODEACCESS:    "ILLMODE",
 	vmserrors.VAX_NEEDHASH:      "OPRNDSYNX",
 	vmserrors.VAX_NOCLOSE:       "UNTERMARG",

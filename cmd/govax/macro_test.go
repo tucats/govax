@@ -9,6 +9,7 @@ import (
 
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 const smallSource = "\t.TITLE\tSMALL\n\t.PSECT\tDATA\n\t.LONG\t1,2,3\n\t.END\n"
@@ -173,8 +174,9 @@ func TestRun_failedOneShotEndsWithItsError(t *testing.T) {
 	in := strings.NewReader("SHOW VERSION\n")
 
 	err := run(nil, 0, 0, &buf, readCloser{in}, []string{macroCommand(src, macroFlags{})})
-	if err == nil || !strings.Contains(err.Error(), "ASMERRORS") {
-		t.Fatalf("run error = %v, want the MACRO failure", err)
+	// MACRO has shown its errors and summary; its status says no more.
+	if err == nil || !vmserrors.MessageInhibited(err) || !strings.Contains(buf.String(), "%MACRO-E-UNRECSTMT") {
+		t.Fatalf("run error = %v, want the MACRO failure:\n%s", err, buf.String())
 	}
 
 	// The object is written all the same, as VMS's MACRO writes one, its end

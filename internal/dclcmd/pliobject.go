@@ -4,7 +4,6 @@ import (
 	"github.com/tucats/govax/internal/asm"
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/rms"
-	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // This file is the PLI command's object (docs/planning/PHASE-132 - PLI
@@ -26,16 +25,15 @@ func pliCompilerName() string {
 
 // assemblyProblems reports what MACRO found wrong with a compilation's
 // assembly (assembleCompiled's problems): the first, as a COMPILERBUG, and
-// the compilation's failure. found is the first source, which the failure
-// names.
-func (c *Context) assemblyProblems(problems []error, first rms.FileLocation) error {
+// the compilation's failure, ENDNOOBJ.
+func (c *Context) assemblyProblems(problems []error) error {
 	if len(problems) == 0 {
 		return nil
 	}
 
 	c.Printf("%s\n", diag.Make("COMPILERBUG", diag.Position{}, "MACRO: "+problems[0].Error()))
 
-	return vmserrors.New(vmserrors.CLI_PLIERRORS, 1, first.Name)
+	return pliCompilationEnd(true, true)
 }
 
 // writePLIObject writes the object of a's assembly to objLoc. written is

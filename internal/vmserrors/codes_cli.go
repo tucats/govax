@@ -118,8 +118,8 @@ const (
 	cliInitFail
 
 	// docs/planning/PHASE-27.md subtask 10: the MACRO command.
-	cliAsmErrors
-	cliAsmWarning
+	_ // cliAsmErrors, retired (MACRO shows its own summary)
+	_ // cliAsmWarning, retired (MACRO shows its own summary)
 	cliObjWrite
 
 	// docs/planning/PHASE-30.md: the LINK command.
@@ -208,8 +208,8 @@ const (
 	cliP1TooSmall
 
 	// docs/planning/PHASE-74 - FORTRAN plan.md: the FORTRAN command.
-	cliForErrors
-	cliForWarnings
+	_ // cliForErrors, retired (the compilers end with ENDDIAGS or ENDNOOBJ)
+	_ // cliForWarnings, retired (the compilers end with ENDDIAGS or ENDNOOBJ)
 	cliForSameFile
 	cliForContRange
 	cliForAlign
@@ -258,8 +258,8 @@ const (
 	cliNumber
 
 	// docs/planning/PHASE-119 - PLI support.md: the PLI command.
-	cliPliErrors
-	cliPliWarnings
+	_ // cliPliErrors, retired (the compilers end with ENDDIAGS or ENDNOOBJ)
+	_ // cliPliWarnings, retired (the compilers end with ENDDIAGS or ENDNOOBJ)
 	cliPliSameFile
 	cliPliNoSource
 
@@ -419,14 +419,6 @@ const (
 	// small for the reserved files (docs/planning/PHASE-23.md). Real VMS reports
 	// these through an INIT facility govax doesn't model.
 	CLI_INITFAIL = CLIFacility<<FacilityPosition | cliInitFail<<MessagePosition | StatusError
-
-	// CLI_ASMERRORS ends a MACRO whose assembly found errors, after each
-	// has been reported (as CLI_ASSEMBLING): no object file is written.
-	CLI_ASMERRORS = CLIFacility<<FacilityPosition | cliAsmErrors<<MessagePosition | StatusError
-
-	// CLI_ASMWARNING reports one warning from a MACRO assembly; the
-	// object is still written.
-	CLI_ASMWARNING = CLIFacility<<FacilityPosition | cliAsmWarning<<MessagePosition | StatusWarning
 
 	// CLI_OBJWRITE reports a MACRO whose object file couldn't be built or
 	// written.
@@ -678,17 +670,6 @@ const (
 	// can't hold P1's permanent part and the user stack.
 	CLI_P1TOOSMALL = CLIFacility<<FacilityPosition | cliP1TooSmall<<MessagePosition | StatusError
 
-	// CLI_FORERRORS ends a FORTRAN whose compilation found errors, after
-	// the compiler has reported each: no object or MACRO file is written,
-	// as MACRO writes no object after errors.
-	CLI_FORERRORS = CLIFacility<<FacilityPosition | cliForErrors<<MessagePosition | StatusError
-
-	// CLI_FORWARNINGS is the status of a FORTRAN whose compilation found
-	// warnings but no errors: its files are written, and the command
-	// sets $STATUS to this warning without showing it again (the
-	// compiler's own messages have said what went wrong).
-	CLI_FORWARNINGS = CLIFacility<<FacilityPosition | cliForWarnings<<MessagePosition | StatusWarning
-
 	// CLI_FORSAMEFILE refuses a FORTRAN whose MACRO file or listing would
 	// be the source file itself (a host source whose type is already MAR
 	// or LIS), which
@@ -716,17 +697,6 @@ const (
 
 	// CLI_FORDEBUG refuses a FORTRAN whose /DEBUG has a keyword that isn't one.
 	CLI_FORDEBUG = CLIFacility<<FacilityPosition | cliForDebug<<MessagePosition | StatusError
-
-	// CLI_PLIERRORS ends a PLI whose compilation found errors, after the
-	// compiler has reported each: no MACRO file is written, as MACRO writes
-	// no object after errors (docs/planning/PHASE-119 - PLI support.md,
-	// Decision 17).
-	CLI_PLIERRORS = CLIFacility<<FacilityPosition | cliPliErrors<<MessagePosition | StatusError
-
-	// CLI_PLIWARNINGS is the status of a PLI whose compilation found
-	// warnings but no errors: the MACRO file is written, and $STATUS is
-	// this warning, not shown again.
-	CLI_PLIWARNINGS = CLIFacility<<FacilityPosition | cliPliWarnings<<MessagePosition | StatusWarning
 
 	// CLI_PLISAMEFILE refuses a PLI whose MACRO file or listing would be
 	// the source file itself (a host source whose type is already MAR or
@@ -846,8 +816,6 @@ func init() {
 	DefineMessage(CLI_NEEDVERSION, CLIFacility, "NEEDVERSION", "!Q requires a specific version, e.g. ;3 or ;* (DELETE never defaults to a version)")
 	DefineMessage(CLI_INITFAIL, CLIFacility, "INITFAIL", "Unable to complete INITIALIZE operation on !S")
 	DefineMessage(CLI_EMPTYELEMENT, CLIFacility, "EMPTYELEMENT", "Empty element in list !Q")
-	DefineMessage(CLI_ASMERRORS, CLIFacility, "ASMERRORS", "!D error(s) assembling !S")
-	DefineMessage(CLI_ASMWARNING, CLIFacility, "ASMWARNING", "Assembling !S")
 	DefineMessage(CLI_OBJWRITE, CLIFacility, "OBJWRITE", "Writing object file !S")
 	DefineMessage(CLI_LISWRITE, CLIFacility, "LISWRITE", "Writing listing file !S")
 	DefineMessage(CLI_LINKING, CLIFacility, "LINKING", "Linking !S")
@@ -922,8 +890,6 @@ func init() {
 	DefineMessage(CLI_STRTOOLNG, CLIFacility, "STRTOOLNG", "string argument is too long - shorten")
 	DefineMessage(CLI_BUFOVF, CLIFacility, "BUFOVF", "command buffer overflow - shorten expression or command line")
 	DefineMessage(CLI_P1TOOSMALL, CLIFacility, "P1TOOSMALL", "P1 region too small to hold its permanent part and the user stack")
-	DefineMessage(CLI_FORERRORS, CLIFacility, "FORERRORS", "!D error(s) compiling !S; no object or MACRO file written")
-	DefineMessage(CLI_FORWARNINGS, CLIFacility, "FORWARNINGS", "!D warning(s) compiling !S")
 	DefineMessage(CLI_FORSAMEFILE, CLIFacility, "FORSAMEFILE", "the output file !S would replace the FORTRAN source; name another with !S")
 	DefineMessage(CLI_FORCONTRANGE, CLIFacility, "FORCONTRANGE", "/CONTINUATIONS=!D is out of range; give 0 to !D")
 	DefineMessage(CLI_FORALIGN, CLIFacility, "FORALIGN", "!S")
@@ -932,8 +898,6 @@ func init() {
 	DefineMessage(CLI_FORWARNKEY, CLIFacility, "FORWARNKEY", "!S")
 	DefineMessage(CLI_FORSTANDARD, CLIFacility, "FORSTANDARD", "!S")
 	DefineMessage(CLI_FORDEBUG, CLIFacility, "FORDEBUG", "!S")
-	DefineMessage(CLI_PLIERRORS, CLIFacility, "PLIERRORS", "!D error(s) compiling !S; no object or MACRO file written")
-	DefineMessage(CLI_PLIWARNINGS, CLIFacility, "PLIWARNINGS", "!D warning(s) compiling !S")
 	DefineMessage(CLI_PLISAMEFILE, CLIFacility, "PLISAMEFILE", "the output file !S would replace the PL/I source; name another with !S")
 	DefineMessage(CLI_PLIKEYWORD, CLIFacility, "PLIKEYWORD", "!S")
 	DefineMessage(CLI_PLINOSOURCE, CLIFacility, "PLINOSOURCE", "PLI: no source file to compile with library !S")

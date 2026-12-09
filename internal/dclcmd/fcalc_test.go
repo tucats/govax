@@ -134,7 +134,9 @@ func TestFcalcTools(t *testing.T) {
 
 			var got []string
 			for _, m := range fcalcMessage.FindAllStringSubmatch(out.String(), -1) {
-				got = append(got, m[1])
+				if m[1] != "ENDDIAGS" { // the compilation's closing line
+					got = append(got, m[1])
+				}
 			}
 
 			if want := fcalcToolMessages[keyword][name]; strings.Join(got, " ") != strings.Join(want, " ") {

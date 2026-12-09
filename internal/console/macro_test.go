@@ -201,16 +201,17 @@ func TestMacro_errorsWriteNothing(t *testing.T) {
 	writeHostFile(t, objPath, "old object")
 
 	err := c.cmd().Macro(dclcmd.MacroOptions{Source: src, Object: beside(src, "obj")})
-	if !errors.Is(err, vmserrors.New(vmserrors.CLI_ASMERRORS)) {
-		t.Fatalf("Macro error = %v, want CLI_ASMERRORS", err)
+	if !macroFailed(err) {
+		t.Fatalf("Macro error = %v, want %%X10000002, not shown", err)
 	}
 
-	if !strings.Contains(err.Error(), "2 error(s)") {
-		t.Errorf("Macro error = %q, want it to count 2 errors", err)
+	if !strings.Contains(buf.String(), "There were 2 errors, 1 warning") {
+		t.Errorf("output = %q, want it to count 2 errors", buf.String())
 	}
 
 	out := buf.String()
-	if strings.Count(out, "%DCL-E-ASSEMBLING") != 2 || !strings.Contains(out, "line 2:") || !strings.Contains(out, "line 4:") {
+	if strings.Count(out, "%MACRO-E-UNRECSTMT") != 2 || !strings.Contains(out, "     2 \tBOGUS") ||
+		!strings.Contains(out, "     4 \tALSO_BOGUS") {
 		t.Errorf("output = %q, want both errors reported", out)
 	}
 
@@ -260,7 +261,7 @@ func TestMacro_warningsStillWrite(t *testing.T) {
 		t.Fatalf("Macro: %v", err)
 	}
 
-	if !strings.Contains(buf.String(), "%DCL-W-ASMWARNING") {
+	if !strings.Contains(buf.String(), "%VAX-W-IGNORED, .ENABLE TRUNCATION") {
 		t.Errorf("output = %q, want a warning", buf.String())
 	}
 
@@ -324,8 +325,8 @@ func TestMacro_namedObject(t *testing.T) {
 	readObject(t, c, rms.FileLocation{Host: true, Name: filepath.Join(outDir, "small.obj")})
 
 	err := c.cmd().Macro(dclcmd.MacroOptions{Source: src, Object: filepath.Join(dir, "no", "such", "x.obj")})
-	if !errors.Is(err, vmserrors.New(vmserrors.CLI_OBJWRITE)) {
-		t.Errorf("object in a missing directory: error = %v, want CLI_OBJWRITE", err)
+	if !isOpenFailure(err, "MACRO-E-OPENOUT, error opening \""+filepath.Join(dir, "no", "such", "x.obj")+"\" as output", "-RMS-E-DNF, ") {
+		t.Errorf("object in a missing directory: error = %v, want OPENOUT over RMS$_DNF", err)
 	}
 }
 
@@ -505,8 +506,8 @@ func TestMacro_hostSourceVolumeObject(t *testing.T) {
 	}
 
 	err := c.cmd().Macro(dclcmd.MacroOptions{Source: src, Object: "DUA1:[000000]SMALL.OBJ"})
-	if !errors.Is(err, vmserrors.New(vmserrors.CLI_OBJWRITE)) {
-		t.Errorf("object on a read-only volume: error = %v, want CLI_OBJWRITE", err)
+	if !isOpenFailure(err, "MACRO-E-OPENOUT, error opening DUA1:[000000]SMALL.OBJ;", "-RMS-E-WLK, ") {
+		t.Errorf("object on a read-only volume: error = %v, want OPENOUT over RMS$_WLK", err)
 	}
 }
 
@@ -748,4 +749,13 @@ func TestMacro_debugSourceFile(t *testing.T) {
 		t.Errorf("source file %q, end of file %d/%d, format %d; want %q, 1/%d, %d",
 			spec, eof, ffb, data[20], abs, len(text), obj.RecordFormatStreamLF)
 	}
+}
+
+// macroFailed says err is how the MACRO command ends an assembly with
+// errors: %X10000002, an error with the inhibit bit set, its message not
+// shown (the lines with errors and the summary have said it).
+func macroFailed(err error) bool {
+	var cond vmserrors.ConditionError
+
+	return vmserrors.MessageInhibited(err) && errors.As(err, &cond) && cond.Status == 0x10000002
 }

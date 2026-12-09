@@ -180,6 +180,10 @@ const (
 	// The console: a multiuser system's LOGOUT at the console by an
 	// operator without SYSPRV (the author's request, 2026-12-06).
 	vaxShutPriv
+
+	// MACRO-32: a source with no .END (docs/planning/PHASE-157 -
+	// normalized messages.md, testdata/msg157's K06).
+	vaxMissingEnd
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -338,6 +342,10 @@ const (
 	// VAX_DIRSYNX is MACRO-32's "Directive syntax error": for example, a
 	// negative number in .QUAD or .OCTA, which VAX MACRO refuses.
 	VAX_DIRSYNX = VAXFacility<<FacilityPosition | vaxDirSynx<<MessagePosition | StatusError
+
+	// VAX_MISSINGEND is a MACRO-32 source that ends without .END: a
+	// warning, the object written all the same (MACRO's MISSINGEND).
+	VAX_MISSINGEND = VAXFacility<<FacilityPosition | vaxMissingEnd<<MessagePosition | StatusWarning
 	// VAX_INDEXBASE is an indexed operand whose index register is also
 	// its base register's, autoincremented or autodecremented ((R0)+[R0]),
 	// which the architecture makes UNPREDICTABLE.
@@ -564,4 +572,5 @@ func init() {
 	DefineMessage(VAX_SHUTPRIV, VAXFacility, "SHUTPRIV", "a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first")
 	DefineMessage(VAX_RAMLABEL, VAXFacility, "RAMLABEL", "!S is not a volume label: give 1 to 12 letters, digits, $, _, or -")
 	DefineMessage(VAX_ALLOCVAX, VAXFacility, "ALLOCVAX", "Allocating initial VAX")
+	DefineMessage(VAX_MISSINGEND, VAXFacility, "MISSINGEND", "Missing .END statement")
 }

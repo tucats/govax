@@ -240,7 +240,7 @@ func TestSystemMacroLibrary(t *testing.T) {
 	// The program's macro isn't in the library yet.
 	writeText(t, c, "[TEST]GREET.MAR", sourceLines(libraryGreeter)...)
 
-	if out := run("MACRO GREET"); !strings.Contains(out, `"GOVAX_GREETING"`) {
+	if out := run("MACRO GREET"); !strings.Contains(out, "\tGOVAX_GREETING") || !strings.Contains(out, "%MACRO-E-UNRECSTMT") {
 		t.Errorf("MACRO GREET without GOVAX_GREETING:\n%s", out)
 	}
 

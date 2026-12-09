@@ -168,7 +168,7 @@ func (a *Assembler) Listing(opts ListingOptions) []string {
 	// The errors found only at the end of the source follow its last
 	// line. (Real MACRO ran out of memory on the probe's source for
 	// them, errend.mar, so this is govax's own choice.)
-	for _, err := range a.endErrors {
+	for _, err := range a.endNotes() {
 		end := &listLine{}
 		p.add(end.messageLine(listNote{err: err, column: -1}))
 	}
@@ -373,6 +373,16 @@ func (l *listLine) tail() string {
 // .ERROR's and .WARN's own line isn't listed: their message, which
 // carries their text, takes its place.
 func (a *Assembler) listNotedLine(l *listLine) []string {
+	out, _ := a.notedLine(l)
+
+	return out
+}
+
+// notedLine is listNotedLine's lines, and the index of the last message
+// line among them: what follows it is the line's bytes or location after
+// the last message, which the listing shows and the terminal doesn't
+// (TerminalReport).
+func (a *Assembler) notedLine(l *listLine) ([]string, int) {
 	var (
 		fields = a.listFields(l)
 		value  = l.binaryValue()
@@ -406,8 +416,11 @@ func (a *Assembler) listNotedLine(l *listLine) []string {
 		}
 	}
 
+	lastMessage := 0
+
 	for i, n := range l.notes {
 		out = append(out, l.messageLine(n))
+		lastMessage = len(out) - 1
 
 		last := i == len(l.notes)-1
 
@@ -446,7 +459,7 @@ func (a *Assembler) listNotedLine(l *listLine) []string {
 		}
 	}
 
-	return out
+	return out, lastMessage
 }
 
 // binaryValue returns the value l shows in its binary field in place of

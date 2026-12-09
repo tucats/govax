@@ -887,11 +887,11 @@ func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr,
 	// A name may be empty when the type isn't: VMS 7.3's @/OUTPUT=.LOG
 	// made a file named .LOG;1 (testdata/dcl50's round 1).
 	if spec.Name+spec.Type == "" || strings.ContainsAny(spec.Name+spec.Type+spec.Version, "*%") {
-		return FileLocation{}, fmt.Errorf("a new file needs one name, with no wildcards")
+		return FileLocation{}, &NameError{Spec: text, Status: rmsWildcardError}
 	}
 
 	if !s.Mounts.Writable(spec.Device) {
-		return FileLocation{}, fmt.Errorf("%s: is mounted read-only", spec.Device)
+		return FileLocation{}, fmt.Errorf("%s: %w", spec.Device, ErrACPWriteLocked)
 	}
 
 	var version uint16

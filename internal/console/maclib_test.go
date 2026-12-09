@@ -164,8 +164,8 @@ func TestMacro_libraryErrors(t *testing.T) {
 	// A .LIBRARY file that isn't there is an assembly error.
 	writeHostFile(t, src, "\t.LIBRARY\t/none/\n\t.END\n")
 
-	if err := c.cmd().Macro(dclcmd.MacroOptions{Source: src, Object: beside(src, "obj")}); !errors.Is(err, vmserrors.New(vmserrors.CLI_ASMERRORS)) {
-		t.Errorf("missing .LIBRARY file: %v, want CLI_ASMERRORS", err)
+	if err := c.cmd().Macro(dclcmd.MacroOptions{Source: src, Object: beside(src, "obj")}); !macroFailed(err) {
+		t.Errorf("missing .LIBRARY file: %v, want an assembly with errors", err)
 	}
 }
 
@@ -191,12 +191,13 @@ func TestMacro_starletReadWhenNeeded(t *testing.T) {
 	var out strings.Builder
 	c.Out = &out
 
-	if err := c.cmd().Macro(dclcmd.MacroOptions{Source: src, Object: beside(src, "obj")}); !errors.Is(err, vmserrors.New(vmserrors.CLI_ASMERRORS)) {
-		t.Fatalf("$EXIT_S with a bad STARLET.MLB: %v, want CLI_ASMERRORS", err)
+	if err := c.cmd().Macro(dclcmd.MacroOptions{Source: src, Object: beside(src, "obj")}); !macroFailed(err) {
+		t.Fatalf("$EXIT_S with a bad STARLET.MLB: %v, want an assembly with errors", err)
 	}
 
-	if !strings.Contains(out.String(), "STARLET.MLB") {
-		t.Errorf("the error doesn't name STARLET.MLB:\n%s", out.String())
+	// VMS's message for it, which names no library.
+	if !strings.Contains(out.String(), "%MACRO-E-MACLBFMTER, Macro library format error") {
+		t.Errorf("no MACLBFMTER for the library:\n%s", out.String())
 	}
 }
 

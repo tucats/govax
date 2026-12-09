@@ -260,22 +260,38 @@ func sharedMessage(code uint32) (Message, bool) {
 // tables were made from doesn't give (MessageFacilities), for the
 // messages they share. PLI's own messages are pliMessages.
 // The DCL utilities' are the facility numbers govax's commands put in
-// their statuses, from the probes' $STATUS values (COPY's unconfirmed).
+// their statuses, from the probes' $STATUS values: VMS 7.1's F$MESSAGE
+// named each (testdata/msg157's round 2, "%LINK-F-OPENIN, error opening
+// !AS as input" for %X1064109C, "%DUMP-E-NOMSG, Message number
+// 10CD810A" for a message of DUMP's own).
 var otherFacilities = map[uint32]string{
 	JBCFacility:  "JBC",
 	PLIFacility:  "PLI",
 	HFSFacility:  "HFS",
 	DIFFFacility: "DIFF",
 	CDUFacility:  "CDU",
+	FORTFacility: "FORT",
+	PLIGFacility: "PLIG",
+	100:          "LINK",
 	103:          "COPY",
 	114:          "MOUNT",  // testdata/vol148: %MOUNT-F-DEVALLOC, %X10720844
 	113:          "APPEND", // testdata/sel139's round 2, C.5
 	119:          "SET",
 	120:          "SHOW",
+	121:          "DIRECT",
+	134:          "LIBRAR",
+	144:          "RENAME",
 	146:          "DIRECT",
 	147:          "DELETE",
 	149:          "TYPE",
+	163:          "BACKUP",
+	177:          "ANALYZE",
+	178:          "CONV",
+	180:          "FDL",
+	191:          "PRINT",
 	193:          "SUBMIT",
+	205:          "DUMP",
+	215:          "SEARCH",
 	251:          "QUEMAN",
 }
 

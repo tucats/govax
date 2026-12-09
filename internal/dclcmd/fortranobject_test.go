@@ -1,13 +1,12 @@
 package dclcmd
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/rms"
-	"github.com/tucats/govax/internal/vmserrors"
+	"github.com/tucats/govax/internal/vmsdef"
 )
 
 // squaresProgram is a FORTRAN program the object tests compile.
@@ -156,9 +155,9 @@ func TestFortranCompilerBug(t *testing.T) {
 
 	_, err := c.assembleFortran([]string{"\t.TITLE\tBAD", "\tNOSUCHOP\tR0", "\t.END"}, found)
 
-	var vmsErr vmserrors.VMSError
-	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_FORERRORS {
-		t.Errorf("err = %v, want FORERRORS", err)
+	if conditionOf(err, 0) != compilationEnd(vmsdef.FORTFacility, true, true) ||
+		err.Error() != "FORT-E-ENDNOOBJ, DUA0:[000000]BAD.FOR completed with 1 diagnostic - object deleted" {
+		t.Errorf("err = %v, want FORT-E-ENDNOOBJ", err)
 	}
 
 	if !strings.HasPrefix(out.String(), "%FORT-F-COMPILERBUG, the compiler failed on this program (MACRO: ") {

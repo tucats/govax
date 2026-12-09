@@ -222,6 +222,10 @@ var (
 	// for a service that works on exactly one file.
 	rmsWildcardError = vmsConst("RMS$_WLD")
 
+	// rmsWriteLocked is RMS$_WLK: a file to be made or written on a
+	// device mounted read-only.
+	rmsWriteLocked = vmsConst("RMS$_WLK")
+
 	// rmsInvalidOperation is RMS$_IOP: an operation the device can't do,
 	// such as renaming the terminal.
 	rmsInvalidOperation = vmsConst("RMS$_IOP")

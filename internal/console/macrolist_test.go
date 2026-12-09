@@ -1,7 +1,6 @@
 package console
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,7 +10,6 @@ import (
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/testproc"
-	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // These test docs/planning/PHASE-29.md subtask 5: MACRO's /LIST qualifier. The
@@ -155,8 +153,8 @@ func TestMacro_listAfterErrors(t *testing.T) {
 	writeHostFile(t, src, "\t.PSECT\tCODE\n\tBOGUS\n\tRSB\n\t.END\n")
 
 	err := c.cmd().Macro(dclcmd.MacroOptions{Source: src, List: true, Object: beside(src, "obj")})
-	if !errors.Is(err, vmserrors.New(vmserrors.CLI_ASMERRORS)) {
-		t.Fatalf("Macro error = %v, want CLI_ASMERRORS", err)
+	if !macroFailed(err) {
+		t.Fatalf("Macro error = %v, want an assembly with errors", err)
 	}
 
 	if names := dirNames(t, dir); !contains(names, "bad.obj") || !contains(names, "bad.lis") {
@@ -301,7 +299,7 @@ func TestDispatch_macroCrossReference(t *testing.T) {
 	src := filepath.Join(dir, "xr.mar")
 
 	writeHostFile(t, src, "\t.TITLE\tXR\n\t.PSECT\tD\nVAL = 1\n\t.LONG\tVAL\n\t.END\n")
-	
+
 	listing := rms.FileLocation{Host: true, Name: filepath.Join(dir, "xr.lis")}
 
 	for _, tc := range []struct {
@@ -348,9 +346,9 @@ func TestDispatch_macroShow(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir) // where default outputs go
 	src := filepath.Join(dir, "show.mar")
-	
+
 	writeHostFile(t, src, "\t.TITLE\tSHOW\n\t.PSECT\tD\n\t.MACRO\tONE\n\t.BYTE\t^X5A\n\t.ENDM\tONE\n\tONE\t\t; the call\n\t.END\n")
-	
+
 	listing := rms.FileLocation{Host: true, Name: filepath.Join(dir, "show.lis")}
 
 	if err := d.Dispatch(`MACRO "` + src + `"/NOOBJECT/LIST/SHOW=(EXPANSIONS)`); err != nil {

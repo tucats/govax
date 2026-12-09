@@ -169,7 +169,7 @@ $ FORTRAN AVERAGE
   at line 5 of DUA1:[WORK]AVERAGE.FOR;1
         PRINT *, 'Mean:', MEAN(V, 4)
   ------------------------^
-%DCL-E-FORERRORS, 1 error(s) compiling DUA1:[WORK]AVERAGE.FOR;1; no object or MACRO file written
+%FORT-E-ENDNOOBJ, DUA1:[WORK]AVERAGE.FOR;1 completed with 1 diagnostic - object deleted
 ```
 
 A program can consist of several files, each compiled separately. The files
@@ -1448,11 +1448,12 @@ $ FORTRAN BAD
   at line 2 of DUA1:[WORK]BAD.FOR;1
     X   Y = 2
   --^
-%FORT-F-INCLOPEN, can't read the INCLUDE file 'NOWHERE': SYSTEM-W-NOSUCHFILE, File DUA1:[WORK]NOWHERE.FOR not found
+%FORT-F-INCLOPEN, can't read the INCLUDE file 'NOWHERE': error opening DUA1:[WORK]NOWHERE.FOR; as input
+-RMS-E-FNF, file not found
   at line 5 of DUA1:[WORK]BAD.FOR;1
         INCLUDE 'NOWHERE'
   --------------^
-%DCL-E-FORERRORS, 2 error(s) compiling DUA1:[WORK]BAD.FOR;1; no object or MACRO file written
+%FORT-E-ENDNOOBJ, DUA1:[WORK]BAD.FOR;1 completed with 2 diagnostics - object deleted
 ```
 
 ## 5. The MACRO file

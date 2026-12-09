@@ -14,6 +14,7 @@ import (
 	"github.com/tucats/govax/internal/pli/listing"
 	"github.com/tucats/govax/internal/pli/source"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -42,8 +43,9 @@ import (
 //
 // The compiler prints its own messages, ending with its summary. A
 // compilation with errors writes no file (so a failed compilation never
-// replaces a good one) and ends with CLI_PLIERRORS; one with warnings
-// writes them and leaves $STATUS a warning. Elements separated by
+// replaces a good one) and leaves $STATUS PLIG's ENDNOOBJ (compilerend.go);
+// one with warnings writes them and leaves $STATUS PLIG's ENDDIAGS, a
+// warning. Neither is shown: the summary has said it. Elements separated by
 // commas are separate compilations, each to its own MACRO file, and the
 // command's status is the last failure's. Sources joined by + are one
 // compilation, PL/I reading them as one text, to one MACRO file named for
@@ -304,9 +306,11 @@ func (c *Context) PLI(opts PLIOptions) (err error) {
 	for _, group := range groups {
 		if err := c.compilePLI(group, opts); err != nil {
 			err = c.openFailure(err, "PLIG-F", false)
-			c.Printf("%%%s\n", err)
+			if !vmserrors.MessageInhibited(err) {
+				c.Printf("%%%s\n", err)
+			}
 
-			failed = conditionOf(err, vmserrors.CLI_PLIERRORS)
+			failed = conditionOf(err, compilationEnd(vmsdef.PLIGFacility, true, true))
 		}
 	}
 
@@ -344,7 +348,12 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		}
 
 		if err != nil {
-			return FileFailure(err, item.Name)
+			typ := defaultPLIType
+			if item.Library {
+				typ = "TLB"
+			}
+
+			return TypedFailure(err, item.Name, typ)
 		}
 
 		if item.Library {
@@ -405,7 +414,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	if !opts.NoObject {
 		loc, err := outputLocation(c.ContainerSession, opts.Object, first, "OBJ")
 		if err != nil {
-			return FileFailure(err, opts.Object)
+			return OutputFailure(err, opts.Object)
 		}
 
 		objLoc = loc
@@ -485,7 +494,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	// then the listing (which shows the object's psects), the MACRO file,
 	// so that the object's records can describe it, and the object.
 	if assemble() {
-		if err := c.assemblyProblems(problems, first); err != nil {
+		if err := c.assemblyProblems(problems); err != nil {
 			return err
 		}
 	}
@@ -511,12 +520,15 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 		}
 
 		if _, err := c.ContainerSession.CreateRecordFile(listLoc, rms.TextRecords, linesToRecords(result.MakeListing(assembly))); err != nil {
-			listingErr = FileFailure(err, listLoc.Name)
+			listingErr = OutputFailure(err, listLoc.Name)
 		}
 	}
 
+	// Errors end the compilation with ENDNOOBJ, or ENDDIAGS if no file
+	// was to be written, after the SUMMARY that closes its messages
+	// (compilerend.go).
 	if result.Errors > 0 {
-		return vmserrors.New(vmserrors.CLI_PLIERRORS, result.Errors, first.Name)
+		return pliCompilationEnd(true, !opts.NoObject || opts.MacroGiven)
 	}
 
 	if listingErr != nil {
@@ -528,7 +540,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 	if opts.MacroGiven {
 		created, err := c.ContainerSession.CreateRecordFile(macLoc, rms.TextRecords, linesToRecords(result.MACRO))
 		if err != nil {
-			return FileFailure(err, macLoc.Name)
+			return OutputFailure(err, macLoc.Name)
 		}
 
 		written = &created
@@ -542,7 +554,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 
 	if c.SetStatus != nil {
 		if result.Warnings > 0 {
-			c.SetStatus(vmserrors.CLI_PLIWARNINGS | stsInhibitMsg)
+			c.SetStatus(compilationEnd(vmsdef.PLIGFacility, false, false))
 		} else {
 			c.SetStatus(ssNormal | stsInhibitMsg)
 		}
@@ -557,7 +569,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 func (c *Context) pliOutputLocation(name string, found rms.FileLocation, typ, qualifier string) (rms.FileLocation, error) {
 	loc, err := outputLocation(c.ContainerSession, name, found, typ)
 	if err != nil {
-		return loc, FileFailure(err, name)
+		return loc, OutputFailure(err, name)
 	}
 
 	// A host source that already has the output's type would be its own
@@ -664,4 +676,12 @@ func (pi *pliIncludes) openInclude(name string, from *source.File) (*source.File
 	}
 
 	return &source.File{Spec: sourceSpec(found), Lines: recordLines(records), Handle: found}, nil
+}
+
+// pliCompilationEnd is the status a PLI compilation with errors ends
+// with: ENDNOOBJ, or ENDDIAGS if no file was to be written (object), in
+// PLIG's facility. Its message isn't shown: the SUMMARY that closed the
+// compilation's messages said it (compilerend.go).
+func pliCompilationEnd(errors, object bool) error {
+	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: compilationEnd(vmsdef.PLIGFacility, errors, object)})
 }

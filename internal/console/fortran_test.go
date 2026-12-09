@@ -303,8 +303,10 @@ func TestDispatch_fortran(t *testing.T) {
 		checkMACRO(t, c, buf, rms.FileLocation{Host: true, Name: filepath.Join(dir, name)}, "SQUARES")
 	}
 
-	if status := c.Status() &^ stsInhibitMsg; status != vmsdef.Symbols["RMS$_FNF"] {
-		t.Errorf("$STATUS after the list = %%X%08X, want the failure's, RMS$_FNF", status)
+	// FORT-F-OPENIN, in the compiler's facility, as a VMS utility's
+	// status for a file it couldn't open.
+	if want := uint32(vmsdef.FORTFacility)<<16 | vmsdef.LibrarySymbols["SHR$_OPENIN"]&^7 | 4; c.Status()&^stsInhibitMsg != want {
+		t.Errorf("$STATUS after the list = %%X%08X, want the failure's, FORT-F-OPENIN (%%X%08X)", c.Status(), want)
 	}
 }
 
@@ -359,8 +361,8 @@ func TestFortran_include(t *testing.T) {
 	buf.Reset()
 
 	err := c.cmd().Fortran(dclcmd.FortranOptions{MacroGiven: true, Sources: dclcmd.FortranSources(bad)})
-	if !errors.Is(err, vmserrors.New(vmserrors.CLI_FORERRORS)) {
-		t.Errorf("missing INCLUDE file: %v, want CLI_FORERRORS", err)
+	if !fortranEnded(err, "ENDNOOBJ") {
+		t.Errorf("missing INCLUDE file: %v, want FORT-E-ENDNOOBJ", err)
 	}
 
 	if out := buf.String(); !strings.HasPrefix(out, "%FORT-F-INCLOPEN, can't read the INCLUDE file 'nowhere': ") ||
@@ -491,8 +493,8 @@ func TestDispatch_fortranSource(t *testing.T) {
 	text := "      X = 0\n" + strings.Repeat("     1 + 1\n", 20) + "      END\n"
 	writeHostFile(t, src, text)
 
-	if err := d.Dispatch(`FORTRAN/NOOBJECT "` + src + `"`); !errors.Is(err, vmserrors.New(vmserrors.CLI_FORERRORS)) {
-		t.Errorf("FORTRAN: %v, want CLI_FORERRORS", err)
+	if err := d.Dispatch(`FORTRAN/NOOBJECT "` + src + `"`); !fortranEnded(err, "ENDDIAGS") {
+		t.Errorf("FORTRAN: %v, want FORT-E-ENDDIAGS", err)
 	}
 
 	if out := buf.String(); !strings.Contains(out, "%FORT-E-TOOMANYCONT, statement has more than 19 continuation lines") ||
@@ -511,13 +513,21 @@ func TestDispatch_fortranSource(t *testing.T) {
 	}
 
 	// run runs a FORTRAN command, which fails with want (or, for 0,
-	// succeeds).
+	// succeeds; for endDiags, ends with FORT-E-ENDDIAGS).
+	const endDiags = 1
+
 	run := func(command string, want uint32) {
 		t.Helper()
 		buf.Reset()
 
 		err := d.Dispatch(command)
-		if want == 0 && err != nil || want != 0 && !errors.Is(err, vmserrors.New(want)) {
+
+		failed := want != 0 && !errors.Is(err, vmserrors.New(want))
+		if want == endDiags {
+			failed = !fortranEnded(err, "ENDDIAGS")
+		}
+
+		if want == 0 && err != nil || failed {
 			t.Errorf("%s: %v, want %%X%08X\n%s", command, err, want, buf.String())
 		}
 	}
@@ -530,7 +540,7 @@ func TestDispatch_fortranSource(t *testing.T) {
 	}
 
 	// /CONTINUATIONS=0 allows none.
-	run(`FORTRAN/CONTINUATIONS=0/NOOBJECT "`+src+`"`, vmserrors.CLI_FORERRORS)
+	run(`FORTRAN/CONTINUATIONS=0/NOOBJECT "`+src+`"`, endDiags)
 
 	if !strings.Contains(buf.String(), "more than 0 continuation lines") {
 		t.Errorf("output:\n%s", buf.String())
@@ -540,7 +550,7 @@ func TestDispatch_fortranSource(t *testing.T) {
 	dsrc := filepath.Join(dir, "d.for")
 	writeHostFile(t, dsrc, "D  X  Y = 1\n      END\n")
 	run(`FORTRAN/NOOBJECT "`+dsrc+`"`, 0)
-	run(`FORTRAN/NOOBJECT/D_LINES "`+dsrc+`"`, vmserrors.CLI_FORERRORS)
+	run(`FORTRAN/NOOBJECT/D_LINES "`+dsrc+`"`, endDiags)
 
 	if !strings.Contains(buf.String(), "%FORT-E-BADLABEL") {
 		t.Errorf("output:\n%s", buf.String())
@@ -746,4 +756,11 @@ func TestDispatch_fortranModules(t *testing.T) {
 	if err := d.Dispatch(`FORTRAN/NOOBJECT "` + filepath.Join(src, "p.f90") + `"`); err == nil || !strings.Contains(buf.String(), "%FORT-E-MODNOTFOUND, no module file for M; looked in "+filepath.Join(dir, "m.f90$mod")) {
 		t.Fatalf("no module file: %v\n%s", err, buf)
 	}
+}
+
+// fortranEnded says err is the FORTRAN command's closing message for a
+// compilation with errors, ident (ENDDIAGS, or ENDNOOBJ when an object
+// or MACRO file was wanted).
+func fortranEnded(err error, ident string) bool {
+	return err != nil && strings.HasPrefix(err.Error(), "FORT-E-"+ident+", ")
 }

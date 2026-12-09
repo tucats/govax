@@ -676,7 +676,9 @@ choices no fixture has confirmed yet.
     `/SHOW`, `/CROSS_REFERENCE`, `/DEBUG`, `/ENABLE`, and `/DISABLE`
     came with Phase 29.)
   - Error messages are govax's (`%CLI-E-ASSEMBLING, ... line N:
-    VAX-E-...`), not MACRO's. After an error, assembly goes on to the
+    VAX-E-...`), not MACRO's *(resolved in Phase 157, subtask 4: each
+    line with messages as the listing shows it, MACRO's messages, the
+    summary, and the command line, as VMS 7.1's MACRO showed them)*. After an error, assembly goes on to the
     next statement, so a later message can follow from an earlier
     error, as in real MACRO. At the end, only the first undefined
     symbol is reported *(resolved in Phase 113, subtask 5: each is)*.

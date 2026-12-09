@@ -160,7 +160,6 @@ $ PLI CUBES
       DO I = 1 TO 3;
          ^
 %PLIG-I-SUMMARY, Completed with 1 error(s), 1 warning(s), 0 informational message(s)
-%DCL-E-PLIERRORS, 1 error(s) compiling DUA1:[WORK]CUBES.PLI;1; no object or MACRO file written
 ```
 
 That is the complete cycle: PLI, LINK, and RUN, and the messages that
@@ -294,9 +293,11 @@ ends any compilation that reported a message with a summary:
 
 A compilation with nothing to report displays nothing. After an error
 (E) or a fatal error (F), no files are written, so a failed compilation
-never replaces the output of a successful one, and the command ends with
-`DCL-E-PLIERRORS`. After warnings (W), the files are written and
-`$STATUS` indicates a warning. The MACRO-32 that the compiler generates
+never replaces the output of a successful one. `$STATUS` is then
+`PLIG-E-ENDNOOBJ` (`PLIG-E-ENDDIAGS` with `/NOOBJECT`), which is not
+displayed, because the summary has already reported the errors. After
+warnings (W), the files are written and `$STATUS` is
+`PLIG-W-ENDDIAGS`, a warning. The MACRO-32 that the compiler generates
 always assembles without messages. If it did not, the cause would be an
 error in the compiler, which reports it as `%PLIG-F-COMPILERBUG` and
 writes no files.
@@ -1054,7 +1055,6 @@ $ PLI BAD
       PUT LIST(S.Z);
                ^
 %PLIG-I-SUMMARY, Completed with 4 error(s), 1 warning(s), 0 informational message(s)
-%DCL-E-PLIERRORS, 4 error(s) compiling DUA1:[WORK]BAD.PLI;1; no object or MACRO file written
 ```
 
 A keyword that requires another (VARYING without CHARACTER, RETURNS
@@ -1731,7 +1731,6 @@ $ PLI MIXED
       PUT SKIP LIST(TABLE(X * 20), 25 + 1/3);
                                       ^
 %PLIG-I-SUMMARY, Completed with 2 error(s), 1 warning(s), 0 informational message(s)
-%DCL-E-PLIERRORS, 2 error(s) compiling DUA1:[WORK]MIXED.PLI;1; no object or MACRO file written
 ```
 
 The control variable of a DO loop can be of any arithmetic type, and

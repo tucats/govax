@@ -164,11 +164,6 @@ func TestErr113Procedure(t *testing.T) {
 // err113NotCompared are the sections of the round's log TestErr113Procedure
 // leaves to other tests, with why.
 var err113NotCompared = map[string]string{
-	// govax's MACRO shows its messages its own way (DEVIATIONS.md), and its
-	// status for errors is govax's ASMERRORS; TestErr113Macro holds the
-	// listings, the order of the messages, and the objects to VMS's.
-	"MAC113A": "MACRO's messages are govax's own, the listing TestErr113Macro's",
-	"MAC113B": "MACRO's messages are govax's own, their order TestErr113Macro's",
 	// govax has no DUMP/HEADER or ANALYZE/DISK_STRUCTURE; TestErr113Procedure
 	// compares the index file's size, and ods2's TestIndexFileGrowsAsVMS its
 	// extents.
@@ -183,6 +178,20 @@ type err113Difference struct {
 // err113Differences are where govax's log differs from VMS's, section by
 // section, each with why.
 var err113Differences = map[string][]err113Difference{
+	// MACRO shows the lines with errors at the terminal as its listing
+	// does: the two markers mac113Allowed allows there.
+	"MAC113A": {
+		{
+			vms:   "%MACRO-E-ADRLSTSYNX, Address list syntax error         !\n",
+			govax: "%MACRO-E-ADRLSTSYNX, Address list syntax error                   !\n",
+			why:   "the column of .ADDRESS's ADRLSTSYNX (mac113Allowed)",
+		},
+		{
+			vms:   "%MACRO-E-DIRSYNX, Directive syntax error                    !\n",
+			govax: "%MACRO-E-DIRSYNX, Directive syntax error                         !\n",
+			why:   "the column of .ADDRESS's DIRSYNX (mac113Allowed)",
+		},
+	},
 	// VMS's log is govax's copy of the VAX's file, in which TYPE's records
 	// have no carriage control: govax's COPY to the host runs them and the
 	// next line together. At the VAX's terminal ONE and TWO were one line

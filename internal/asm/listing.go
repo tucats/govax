@@ -379,6 +379,8 @@ func (a *Assembler) listWarning(err error) { a.listNote(err, true) }
 func (a *Assembler) listNote(err error, warning bool) {
 	l := a.listCur
 	if l == nil {
+		a.unlisted = append(a.unlisted, err)
+
 		return
 	}
 

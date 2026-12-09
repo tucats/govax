@@ -4957,8 +4957,11 @@ same host directory, or on the same volume device and directory.
 ```
 
 After an error, no object file or MACRO file is written, and the
-command fails with `DCL-E-FORERRORS`. After warnings, the files are
-written and `$STATUS` is a warning status. The [govax FORTRAN User's
+compilation ends with `%FORT-E-ENDNOOBJ, file completed with n
+diagnostics - object deleted` (`ENDDIAGS` with `/NOOBJECT`). After
+warnings, the files are written, and the compilation ends with
+`%FORT-W-ENDDIAGS, file completed with n diagnostics`, a warning
+status. The [govax FORTRAN User's
 Manual](FORTRAN-MANUAL.md) describes the compiler, its source forms, the MACRO
 file, and FTNRTL, the run-time library that programs are linked
 against.
@@ -6927,16 +6930,31 @@ FIX1              00000008'010E0000' 0000    .1 MSG:    .ASCID  /Hello, VAX!/
 ...
 ```
 
-MACRO reports every error in the source, with its line number, and
-names each undefined symbol. As with VMS MACRO, the object module is
-still written, and its end record indicates that the module contains
-errors. LINK rejects such a module with `%LINK-E-ERRORS, compilation
-errors` and doesn't create an image:
+MACRO reports every error in the source, and names each undefined
+symbol. As with VMS MACRO, each line with an error is displayed as the
+listing shows it, followed by its messages. A `!` at the end of a
+message stands under the column where the error was found. Without `/LIST`, the summary of
+the listing and the command line follow. `$STATUS` is `%X10000002`
+after errors and `%X10000000` after warnings alone; the messages above
+are the only ones displayed. The object module is still written, and
+its end record indicates that the module contains errors. LINK rejects
+such a module with `%LINK-E-ERRORS, compilation errors` and doesn't
+create an image:
 
 ```text
-%DCL-E-ASSEMBLING, Assembling lines.mar: line 27: VAX-E-BRANCHRANGE, Branch displacement 135 out of range
-govax: DCL-E-ASMERRORS, 1 error(s) assembling lines.mar
+$ MACRO LINES
+                                 11  0002     4         BRB     FAR
+%MACRO-E-BRDESTRANG, Branch destination out of range
+
+There were 1 error, 0 warnings and 0 information messages, on lines:
+    4 (1)
+
+MACRO LINES
 ```
+
+A source that ends without `.END` produces the warning
+`%MACRO-W-MISSINGEND, Missing .END statement`, which follows the
+location where the source ended. MACRO then supplies the `.END`.
 
 MACRO also reports warnings, and the object module is written as it is
 when there are no messages. Messages, warnings, and `.PRINT` lines are

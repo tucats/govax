@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -107,8 +108,7 @@ func TestFortranSourceTypes(t *testing.T) {
 
 		err := c.Fortran(FortranOptions{Sources: FortranSources("P"), SourceForm: "FIXED"})
 
-		var vmsErr vmserrors.VMSError
-		if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_FORERRORS || !readAsFixed(out.String(), "P.F90") {
+		if conditionOf(err, 0) != compilationEnd(vmsdef.FORTFacility, true, true) || !readAsFixed(out.String(), "P.F90") {
 			t.Fatalf("err %v, output %q", err, out)
 		}
 	})

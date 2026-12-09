@@ -53,8 +53,9 @@
 
    After an error (E) or a fatal error (F), no object or MACRO file is
    written, so a failed compilation never replaces a good one, and the
-   command ends with DCL-E-FORERRORS.  After warnings (W), the files are
-   written and $STATUS is a warning.  With several source files, each
+   compilation ends with FORT-E-ENDNOOBJ (ENDDIAGS with /NOOBJECT).
+   After warnings (W), the files are written, and the compilation ends
+   with FORT-W-ENDDIAGS, a warning.  With several source files, each
    failure is displayed as it occurs, and the other files are still
    compiled.  The compiler checks the program units of one file against
    each other: the type of a function where it is used, and the number of

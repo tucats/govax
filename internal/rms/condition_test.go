@@ -70,6 +70,27 @@ func TestCondition(t *testing.T) {
 		t.Errorf("without a session: %+v", got)
 	}
 
+	// A file made in a directory that isn't there is RMS$_DNF, and one
+	// made on a volume mounted read-only RMS$_WLK.
+	create := func(spec string) error {
+		_, err := s.CreateRecordFile(FileLocation{Name: spec}, TextRecords, [][]byte{[]byte("x")})
+
+		return err
+	}
+
+	if got := s.Condition(create("[NOSUCHDIR]Y.OBJ"), "[NOSUCHDIR]Y.OBJ", "", true); got.Status != rmsDirNotFound || got.STV != ssNoSuchFile {
+		t.Errorf("made in a missing directory: %+v", got)
+	}
+
+	readOnly := newTestVolumeFile(t, "ROVOL")
+	if err := s.Mounts.Mount("DUA1", readOnly, false); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := s.Condition(create("DUA1:[000000]Y.OBJ"), "DUA1:[000000]Y.OBJ", "", true); got.Status != rmsWriteLocked {
+		t.Errorf("made on a volume mounted read-only: %+v", got)
+	}
+
 	// An error nothing knows is RMS$_RER for a read, RMS$_WER for a write.
 	if got := s.Condition(os.ErrClosed, "X.TXT", "", false); got.Status != rmsReadError {
 		t.Errorf("an unknown read error: %+v", got)

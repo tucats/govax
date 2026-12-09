@@ -86,6 +86,8 @@ func (s *Session) Condition(err error, spec, dna string, write bool) FileConditi
 		c.Status, c.STV = s.unmounted(notMounted)
 	case errors.As(err, &bad):
 		c.Status = bad.Status
+	case errors.Is(err, ErrACPWriteLocked) || errors.As(err, new(*ReadOnlyError)):
+		c.Status = rmsWriteLocked
 	case DeviceFull(err):
 		c.Status = rmsDeviceFull
 	case isCreateFailure(err):
@@ -98,6 +100,11 @@ func (s *Session) Condition(err error, spec, dna string, write bool) FileConditi
 		}
 	case errors.As(err, &notFound) || errors.Is(err, fs.ErrNotExist):
 		c.Status, c.STV = s.missing(spec, dna)
+	case write && !c.Host && s.dirMissing(spec, dna):
+		// A file made in a directory that isn't there (ods2's own error
+		// says so in words alone): RMS$_DNF, as VMS 7.1's MACRO said it
+		// (testdata/msg157's O05).
+		c.Status, c.STV = rmsDirNotFound, ssNoSuchFile
 	case write:
 		c.Status = rmsWriteError
 	default:
@@ -198,6 +205,13 @@ func (s *Session) missing(spec, dna string) (uint32, uint32) {
 	}
 
 	return rmsFileNotFound, 0
+}
+
+// dirMissing says spec's directory isn't on its volume.
+func (s *Session) dirMissing(spec, dna string) bool {
+	status, _ := s.missing(spec, dna)
+
+	return status == rmsDirNotFound
 }
 
 // unmounted is the condition of a device with no volume the process may

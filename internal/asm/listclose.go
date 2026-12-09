@@ -473,20 +473,28 @@ func libraryLine(name string, macros int) string {
 }
 
 // summary appends the count of errors and warnings, with the lines they
-// were on, five to a row, each with its file number.
+// were on, five to a row, each with its file number (summaryLines).
 func (a *Assembler) summary(p *listPager) {
 	p.add("")
 
+	for _, line := range a.summaryLines() {
+		p.add(line)
+	}
+}
+
+// summaryLines are the count of errors and warnings, and the lines they
+// were on, five to a row, each with its file number.
+func (a *Assembler) summaryLines() []string {
+	var out []string
+
 	errs, warnings := len(a.errs), len(a.warnings)+a.updateWarnings()
 	if errs == 0 && warnings == 0 {
-		p.add("There were no errors, warnings or information messages.")
-
-		return
+		return []string{"There were no errors, warnings or information messages."}
 	}
 
 	// One error is "1 error" (testdata/mar/dst/vax/dstsym.lis); one
 	// warning's "1 warning" is assumed to follow it.
-	p.add(fmt.Sprintf("There were %s, %s and 0 information messages, on lines:",
+	out = append(out, fmt.Sprintf("There were %s, %s and 0 information messages, on lines:",
 		countOf(errs, "error"), countOf(warnings, "warning")))
 
 	var (
@@ -515,7 +523,7 @@ func (a *Assembler) summary(p *listPager) {
 		row.WriteString(entry(line, insert))
 
 		if count++; count%5 == 0 {
-			p.add(row.String())
+			out = append(out, row.String())
 			row.Reset()
 		}
 	}
@@ -548,14 +556,21 @@ func (a *Assembler) summary(p *listPager) {
 	}
 
 	// The errors found at the end of the source are counted on its last
-	// line.
-	if len(a.endErrors) > 0 && strconv.Itoa(line)+insert != last {
+	// line (an empty source's is line 1, as VMS 7.1's MACRO counted the
+	// .END it supplied: testdata/msg157's K06).
+	if len(a.endNotes()) > 0 && line == 0 {
+		line = 1
+	}
+
+	if len(a.endNotes()) > 0 && strconv.Itoa(line)+insert != last {
 		row.WriteString(entry(line, insert))
 	}
 
 	if row.Len() > 0 {
-		p.add(row.String())
+		out = append(out, row.String())
 	}
+
+	return out
 }
 
 // countOf is n and noun, plural unless n is 1: "1 error", "2 errors".

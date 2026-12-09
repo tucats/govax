@@ -4,6 +4,7 @@ import (
 	"github.com/tucats/govax/internal/asm"
 	"github.com/tucats/govax/internal/fortran/diag"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -43,7 +44,9 @@ func (c *Context) assembleFortran(lines []string, found rms.FileLocation) (*asm.
 
 		c.Printf("%s\n", messages.Report("COMPILERBUG", diag.Position{}, "MACRO: "+problems[0].Error()))
 
-		return nil, vmserrors.New(vmserrors.CLI_FORERRORS, 1, found.Name)
+		status := compilationEnd(vmsdef.FORTFacility, true, true)
+
+		return nil, vmserrors.ConditionError{Status: status, Text: compilationEndText("FORT", status, found, 1)}
 	}
 
 	return a, nil

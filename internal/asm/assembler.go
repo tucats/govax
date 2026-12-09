@@ -238,6 +238,16 @@ type Assembler struct {
 	group     int
 	endErrors []error
 
+	// endWarning is the warning found when the source ended (MISSINGEND),
+	// nil for none: counted among the warnings, it is listed after the
+	// last line, as endErrors are. requireEnd asks for it (SetRequireEnd).
+	endWarning error
+	requireEnd bool
+
+	// unlisted are the errors and warnings raised when no line was being
+	// recorded, which TerminalReport shows on their own.
+	unlisted []error
+
 	// show is the listing state in force (listctl.go), and showOn and
 	// showOff the options MACRO's /SHOW= and /NOSHOW= turn on and off
 	// from the defaults when an assembly starts (SetListingShow).
@@ -469,6 +479,8 @@ func (a *Assembler) Assemble(source string) ([]byte, error) {
 	a.listLines = nil
 	a.listCur = nil
 	a.endErrors = nil
+	a.endWarning = nil
+	a.unlisted = nil
 	a.debugSeen = false
 	a.untyped = nil
 	a.compilerLines = false
@@ -497,6 +509,13 @@ func (a *Assembler) Assemble(source string) ([]byte, error) {
 
 	if err := a.assembleLines(source); err != nil {
 		a.endErrors = append(a.endErrors, err)
+	}
+
+	// A MACRO-32 source that ends without .END is MACRO's MISSINGEND, a
+	// warning: real MACRO supplies the .END (testdata/msg157's K06).
+	if a.requireEnd && !a.stop && a.dialect == DialectMACRO && len(a.endErrors) == 0 {
+		a.endWarning = vmserrors.New(vmserrors.VAX_MISSINGEND)
+		a.warnings = append(a.warnings, a.endWarning)
 	}
 
 	// A conditional still open at the end. MACRO-32 reports it along
@@ -535,6 +554,11 @@ func (a *Assembler) Assemble(source string) ([]byte, error) {
 		return nil, &Errors{List: a.errs}
 	}
 }
+
+// SetRequireEnd says whether a MACRO-dialect source that ends without
+// .END is warned of, as real MACRO's MISSINGEND: the MACRO command's
+// assemblies are; the compilers' and the tests' needn't be.
+func (a *Assembler) SetRequireEnd(on bool) { a.requireEnd = on }
 
 // Errors is every error a MACRO-dialect assembly found, in source order
 // (the errors found when assembly ends, such as undefined symbols,

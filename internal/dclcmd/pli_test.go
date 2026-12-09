@@ -11,6 +11,7 @@ import (
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -412,9 +413,8 @@ func TestPLIIncludeModules(t *testing.T) {
 	out.Reset()
 	write("DUA0:[SRC]GONE.PLI", "GONE: PROC OPTIONS(MAIN);", "  %INCLUDE $NOSUCH;", "END;")
 
-	var vmsErr vmserrors.VMSError
-	if err := c.PLI(PLIOptions{Sources: FortranSources("[SRC]GONE"), NoObject: true}); !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIERRORS {
-		t.Errorf("a missing module: err = %v", err)
+	if err := c.PLI(PLIOptions{Sources: FortranSources("[SRC]GONE"), NoObject: true}); conditionOf(err, 0) != compilationEnd(vmsdef.PLIGFacility, true, false) {
+		t.Errorf("a missing module: err = %v, want PLIG-E-ENDDIAGS", err)
 	}
 
 	if want := "%PLIG-F-INCLMODULE, no text library searched has the %INCLUDE module $NOSUCH\n" +
@@ -492,7 +492,7 @@ func TestPLIIncludeVolume(t *testing.T) {
 
 // TestPLIIncludeMissing checks a %INCLUDE file that isn't there: the
 // compiler's fatal message naming the file, its summary, no MACRO file, and
-// the command's status PLIERRORS.
+// the command's status ENDNOOBJ.
 func TestPLIIncludeMissing(t *testing.T) {
 	t.Parallel()
 
@@ -502,9 +502,8 @@ func TestPLIIncludeMissing(t *testing.T) {
 
 	err := c.PLI(PLIOptions{Sources: FortranSources("MAIN")})
 
-	var vmsErr vmserrors.VMSError
-	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIERRORS {
-		t.Errorf("err = %v, want PLIERRORS", err)
+	if conditionOf(err, 0) != compilationEnd(vmsdef.PLIGFacility, true, true) || !vmserrors.MessageInhibited(err) {
+		t.Errorf("err = %v, want PLIG-E-ENDNOOBJ, not shown", err)
 	}
 
 	got := out.String()
@@ -613,13 +612,11 @@ func TestPLICompilerBug(t *testing.T) {
 	t.Parallel()
 
 	c, out := newFortranContext(t, nil)
-	first := rms.FileLocation{Name: "DUA0:[000000]BAD.PLI"}
 	_, problems := c.assembleCompiled([]string{"\t.TITLE\tBAD", "\tNOSUCHOP\tR0", "\t.END"}, false)
-	err := c.assemblyProblems(problems, first)
+	err := c.assemblyProblems(problems)
 
-	var vmsErr vmserrors.VMSError
-	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLIERRORS {
-		t.Errorf("err = %v, want PLIERRORS", err)
+	if conditionOf(err, 0) != compilationEnd(vmsdef.PLIGFacility, true, true) || !vmserrors.MessageInhibited(err) {
+		t.Errorf("err = %v, want PLIG-E-ENDNOOBJ, not shown", err)
 	}
 
 	if !strings.HasPrefix(out.String(), "%PLIG-F-COMPILERBUG, the compiler failed on this program (MACRO: ") {
@@ -718,8 +715,8 @@ func TestPLIMessagesQualifiers(t *testing.T) {
 		t.Errorf("/NOWARNINGS printed\n%s", text)
 	}
 
-	if *status&^stsInhibitMsg != vmserrors.CLI_PLIWARNINGS {
-		t.Errorf("/NOWARNINGS's status is %%X%08X", *status)
+	if *status != compilationEnd(vmsdef.PLIGFacility, false, false) {
+		t.Errorf("/NOWARNINGS's status is %%X%08X, want PLIG-W-ENDDIAGS", *status)
 	}
 
 	if text := strings.Join(readVolumeFile(t, c, "DUA0:[000000]W.LIS"), "\n"); !strings.Contains(text, "%PLIG-W-IMPLICIT") {
