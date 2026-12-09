@@ -17,8 +17,12 @@ import (
 //	%SUBMIT-F-OPENIN, error opening DUA1:[000000]NOSUCH98.COM; as input
 //	-RMS-E-FNF, file not found
 
-// JobFile is one file a job will run: its full name, as $SEARCH writes it
-// ("DUA1:[000000]BAT98OK.COM;1"), its device, and its file ID.
+// JobFile is one file a job will run: its full name, with the device a
+// concealed logical name hides ("_DUA0:[W159C]W159CB.COM;1" for
+// SYS$SYSDEVICE:[W159C]W159CB.COM, as VMS 7.1's SHOW QUEUE/FULL showed it:
+// testdata/what159's round 3), and its file ID. A name through a rooted
+// logical name keeps the root's brackets ("_DUA0:[SYS0.][SYSMGR]A.COM;1"),
+// as NAM$V_NOCONCEAL writes it (unconfirmed: the probe submitted no file so).
 type JobFile struct {
 	Name string
 	ID   FileID
@@ -86,7 +90,7 @@ func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, e
 			}
 
 			id := FileID{Num: m.Fid.Num, Seq: m.Fid.Seq, Rvn: m.Fid.Rvn, Nmx: m.Fid.Nmx}
-			files = append(files, JobFile{Name: name, ID: id})
+			files = append(files, JobFile{Name: r.name.physicalFile(m.Dirs, m.ShortName(';')), ID: id})
 		}
 
 		if selected == 0 {

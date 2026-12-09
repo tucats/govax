@@ -41,9 +41,13 @@ type InstallOptions struct {
 
 // InstallAttributes are ADD's qualifiers other than /PRIVILEGED, which
 // the grammar has and the known file list records; each has the column
-// INSTALL LIST shows it in, the attribute's abbreviation. Only Open, Hdr,
-// Shar, and Prv's columns are VMS 7.1's (the probe's INSTALL LIST); the
-// others' places are govax's, after them (unconfirmed).
+// INSTALL LIST shows it in, the attribute's abbreviation. A column with no
+// qualifier is what the entry is, not how it was installed: Prv, an entry
+// with privileges, and Lnkbl, a shareable image. Open, Hdr, Shar, Prv, and
+// Lnkbl's columns are VMS 7.1's (testdata/priv94, testdata/legacy72, and
+// testdata/what159's round 3: "Open Hdr Shar          Lnkbl ", Lnkbl after
+// the blanks of Prv and Prot); the others' places are govax's, after them
+// (unconfirmed).
 var InstallAttributes = []struct {
 	Qualifier, Column string
 }{
@@ -52,6 +56,7 @@ var InstallAttributes = []struct {
 	{"SHARED", "Shar"},
 	{"", "Prv"},
 	{"PROTECTED", "Prot"},
+	{"", "Lnkbl"},
 	{"WRITEABLE", "Wrt"},
 	{"ACCOUNTING", "Acnt"},
 	{"EXECUTE_ONLY", "Exe"},
@@ -180,6 +185,11 @@ func (c *Context) installAdd(kf corevms.KnownFile, found rms.FileLocation, opts 
 		}
 	}
 
+	if img := c.knownImage(found); img != nil {
+		kf.Linkable = img.Type == vmsimage.TypeShareable
+		kf.GlobalSections = sharedSections(img)
+	}
+
 	if !c.RTL.KnownFiles.Add(kf) {
 		return installFailed("CREATE", kf, installKFExists)
 	}
@@ -263,10 +273,12 @@ func (c *Context) knownFileParts(physical string) corevms.KnownFile {
 // columns up to the last one it has. /FULL adds the entry's counts and
 // privileges and a blank line.
 //
-// The access count is the activations since INSTALL ADD; "Current /
-// Maximum shared" is 1 for an open file, 0 otherwise, over 0 (govax has
-// no shared images), what VMS showed for an open, unshared image
-// (unconfirmed for others).
+// The access count is the activations since INSTALL ADD. "Current /
+// Maximum shared" is shown only for an open file, as 1 over 0 (govax has
+// no shared images), what VMS showed for an open image just installed;
+// VMS 7.1 left it out for an entry that wasn't open (WHAT /PRIVILEGED
+// alone, testdata/what159's round 3). A shared entry has the count of
+// its global sections (sharedSections).
 func (c *Context) listKnownFiles(entries []corevms.KnownFile, full bool) {
 	heading := ""
 
@@ -283,13 +295,15 @@ func (c *Context) listKnownFiles(entries []corevms.KnownFile, full bool) {
 			continue
 		}
 
-		open := 0
+		fmt.Fprintf(c.Out, "        Entry access count         = %d\n", kf.Accesses)
+
 		if kf.Attributes["OPEN"] {
-			open = 1
+			fmt.Fprintf(c.Out, "        Current / Maximum shared   = 1 / 0\n")
 		}
 
-		fmt.Fprintf(c.Out, "        Entry access count         = %d\n", kf.Accesses)
-		fmt.Fprintf(c.Out, "        Current / Maximum shared   = %d / 0\n", open)
+		if kf.Attributes["SHARED"] {
+			fmt.Fprintf(c.Out, "        Global section count       = %d\n", kf.GlobalSections)
+		}
 
 		if names := kf.PrivilegeNames(); len(names) > 0 {
 			fmt.Fprintf(c.Out, "        Privileges = %s \n", strings.Join(names, " "))
@@ -308,9 +322,15 @@ func installColumns(kf corevms.KnownFile) string {
 	end := 0
 
 	for _, a := range InstallAttributes {
-		has := kf.Attributes[a.Qualifier]
-		if a.Qualifier == "" {
+		var has bool
+
+		switch a.Column {
+		case "Prv":
 			has = kf.Privileges != 0
+		case "Lnkbl":
+			has = kf.Linkable
+		default:
+			has = kf.Attributes[a.Qualifier]
 		}
 
 		if has {
@@ -345,17 +365,49 @@ func knownFileText(kf corevms.KnownFile) string {
 // can't be read or decoded is taken to be untraced: activation will
 // report it.
 func (c *Context) tracedImage(found rms.FileLocation) bool {
-	data, _, err := c.ContainerSession.ReadImageFile(found)
-	if err != nil {
-		return false
-	}
-
-	img, err := vmsimage.ReadImage(data)
-	if err != nil {
+	img := c.knownImage(found)
+	if img == nil {
 		return false
 	}
 
 	return img.Transfers[0] == vmsdef.LibrarySymbols["SYS$IMGSTA"] || img.LinkFlags&vmsimage.IHDFlagLNKDEBUG != 0
+}
+
+// knownImage is the image header of found, the file INSTALL ADD names, or
+// nil when it can't be read as an image.
+func (c *Context) knownImage(found rms.FileLocation) *vmsimage.Image {
+	data, _, err := c.ContainerSession.ReadImageFile(found)
+	if err != nil {
+		return nil
+	}
+
+	img, err := vmsimage.ReadImage(data)
+	if err != nil {
+		return nil
+	}
+
+	return img
+}
+
+// sharedSections counts the global sections INSTALL ADD/SHARED makes of
+// img: each of its own shareable sections, position dependent or not
+// (ISD$K_SHRFXD, ISD$K_SHRPIC), but not a section that maps another
+// shareable image (ISD$V_GBL). VMS 7.1 counted 3 for PLIGRTL, which has
+// three such sections, and 1 for VMSRTL, a vector image of one.
+func sharedSections(img *vmsimage.Image) int {
+	n := 0
+
+	for _, d := range img.ISDs {
+		if d.Flags&vmsimage.ISDFlagGBL != 0 {
+			continue
+		}
+
+		if t := d.Type(); t == vmsimage.ISDTypeSHRFXD || t == vmsimage.ISDTypeSHRPIC {
+			n++
+		}
+	}
+
+	return n
 }
 
 // installFailure is INSTALL's failure for a file it couldn't find: FAIL

@@ -59,6 +59,15 @@ type KnownFile struct {
 
 	// Accesses is how many times the image activator has run it.
 	Accesses uint32
+
+	// Linkable reports a shareable image (IHD$K_LIM), one a program can
+	// be linked against: INSTALL LIST's Lnkbl.
+	Linkable bool
+
+	// GlobalSections is how many global sections /SHARED makes of the
+	// image: its own shareable sections, not counting those it maps from
+	// other shareable images (INSTALL LIST/FULL's "Global section count").
+	GlobalSections int
 }
 
 // PrivilegeNames is the names of the entry's privileges, in $PRVDEF's

@@ -2,7 +2,10 @@
 // system is running (docs/planning/PHASE-159 - WHAT utility.md). It is
 // a PL/I program, compiled with govax's own compiler, that asks VMS about
 // every process with $GETJPIW, and uses nothing govax has that VMS 7.1
-// lacks, so the same image runs on VMS. A system manager turns it on by
+// lacks, so the same program runs on VMS, built there from the MACRO
+// govax's compiler makes of it: the image govax links has govax's own
+// CLI$ routines, which a VAX can't run (testdata/what159's round 3).
+// A system manager turns it on by
 // installing it with the WORLD privilege, so it can see every user's
 // processes, and adding its verb with SET COMMAND (WHAT.TXT says how).
 //

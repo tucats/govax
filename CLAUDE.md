@@ -258,7 +258,8 @@ this is the map.
 - `internal/what` — WHAT.EXE, a PL/I utility showing what each user runs
   ($GETJPIW over every process; Phase 159), with its CLD, help, and build
   procedure, sources in `src/`, built by `build/`; linked /NOTRACEBACK, to be
-  installed /PRIVILEGED=WORLD. Uses only what VMS 7.1 has, so the image runs there.
+  installed /PRIVILEGED=WORLD. Uses only what VMS 7.1 has, so the program runs there,
+  built there from its MACRO (govax's LINK gives the image govax's CLI$ routines).
 
 ### Testing support
 

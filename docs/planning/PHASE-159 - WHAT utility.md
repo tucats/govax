@@ -5,7 +5,9 @@ and reviewed the same day ("The review"): every recommendation taken.
 The probe (subtask 2) done 2026-12-09 in two rounds ("The probe's
 results"). govax's groundwork (subtask 3) done 2026-12-09. WHAT itself
 (subtask 4) done 2026-12-09. On the system volume, with the multiuser
-tests (subtask 5), done 2026-12-09.
+tests (subtask 5), done 2026-12-09. WHAT on VMS (subtask 6) done
+2026-12-09: built there from govax's compiler's MACRO, as govax's
+WHAT.EXE can't run on a VAX.
 
 The author's request (2026-12-09): write a new utility, WHAT, in PL/I,
 its sources in the `SYS$EXAMPLES` area. It is an installed image, with
@@ -675,7 +677,7 @@ and times.
    (built there from `.MAR` if a copied image won't do, as pli137 did),
    installed, SET COMMAND, and run with the login and a batch job, each
    qualifier; the log kept in `testdata/what159/vax/`, with an oracle
-   for the form (times masked).
+   for the form (times masked). (done 2026-12-09)
 7. **Documents and close-out**: USERS-GUIDE.md (WHAT, turning it on,
    IMAGNAME of a Go command, SYS$EXAMPLES), PLI-MANUAL.md (WHAT as an
    example of $GETJPI from PL/I), PLI-INTERNALS.md if the compiler
@@ -900,9 +902,79 @@ and times.
   booted from its volume with TESTER's account: both reach `W159CDONE`.
   The exchange volume is built; the run on the simh VAX is the author's.
 
+- **2026-12-09** — Subtask 6 done: round 3 run on the simh VAX
+  (`vax/what159c.raw`; the README's "What round 3 showed").
+  - **govax's WHAT.EXE doesn't run on VMS.** ANALYZE/IMAGE passed both
+    images and VMS activated them, but A01 stopped with
+    %SYSTEM-F-OPCCUS at PC 21DD, inside WHAT.EXE: the stub of govax's
+    CLI$PRESENT, which enters Go with XFC (Phase 142's Decision 6).
+    Every image govax links that calls a CLI$ routine has the stubs
+    (WHAT, TYPE, DCLSHR; not PLIGRTL, FTNRTL, FCALC, PCALC). The
+    procedure's fallback built PLIGRTL from its MACRO sources and WHAT
+    from WHAT.MAR on the VAX, with VMS's MACRO and LINK, and those ran.
+    So D.1's "the same image runs on VMS" holds for the program, not the
+    image: WHAT.TXT's "WHAT on VMS" now has the VAX build it (PLI/MACRO
+    on govax, then MACRO and LINK there, PLIGRTL first), and
+    DEVIATIONS.md's Phase 142 entry has the consequence. Whether govax's
+    PLIGRTL.EXE, which has no stub, runs unchanged on VMS is still
+    untried.
+  - **WHAT's form is VMS's**, line for line from B01 to C11: the
+    heading, the columns, the mark, a subprocess's and a batch job's
+    terminals, `(DCL)`, both orders and the last of /BY_PID and
+    /BY_USER winning, the filters, "No processes selected", the
+    statuses, and DCL's three refusals. Not installed and without GROUP
+    and WORLD it showed SYSTEM's processes alone; installed with WORLD,
+    TESTER's job and subprocess too. The INSTALL steps WHAT.TXT gives
+    worked as written, and with no TCP/IP the heading named the node.
+  - **Three of govax's commands fixed to VMS's** (found beside WHAT):
+    - SHOW QUEUE/FULL's times write the day in two places, as $ASCTIM
+      does ("Submitted  9-DEC-2026"): `corevms.QueueTime`'s long form,
+      also Holding until and Completed (`TestQueueTime`). The short form
+      SUBMIT's messages use is unchanged (unconfirmed).
+    - SUBMIT records each file with the device a concealed name hides,
+      as NAM$V_NOCONCEAL writes it (`rms.JobFile`): VMS 7.1 showed
+      `_SIMVAX$DUA0:[W159C]W159CB.COM;1` for a file submitted through
+      SYS$SYSDEVICE. A file through a rooted name keeps the root's
+      brackets (unconfirmed). $GETQUI's FILE_SPECIFICATION is the same
+      name.
+    - INSTALL LIST/FULL shows "Current / Maximum shared" only for an
+      open entry; a shareable image has the column Lnkbl, after Prot's;
+      and a /SHARED entry has "Global section count", its own shareable
+      sections (ISD$K_SHRFXD and SHRPIC, not those of other images it
+      maps): 3 for PLIGRTL as VMS counted, 1 for VMSRTL in
+      `testdata/legacy72`'s log (`KnownFile.Linkable`, `GlobalSections`).
+  - **The oracle**, `internal/multitest`'s `TestWhat159OnVMSOracle`:
+    round 3's procedure on a multiuser govax booted from its system
+    volume, DUA1 a scratch container holding the exchange volume's files
+    (WHAT.EXE and PLIGRTL.EXE copied there from the system volume, then
+    taken off it, as the procedure wants), every line from PROCESSES to
+    PUT_BACK against VMS's log, with the times, CPU times, durations,
+    PIDs (named by what each line shows), the day, the disk's name, and
+    INSTALL LIST's headings evened out. On govax the procedure runs
+    govax's images, so it goes from A01 to the part compared. Without
+    the job file's fix, or with "Current / Maximum shared" for every
+    entry, it fails. About 20 seconds.
+  - Not differences: VMS's LINK echoes an options file under SET VERIFY,
+    as govax's does; ANALYZE/IMAGE names the file through SYS$COMMON on
+    VMS and SYS$SYSROOT on govax, whose system has one root (Phase 91's
+    Decision 1); CPU times (DEVIATIONS.md's Phase 140 entry).
+  - WHAT.TXT's opening, `internal/what`'s package comment, WHAT.PLI's
+    header comment, and CLAUDE.md's map say the program, not the image,
+    runs on VMS. WHAT.EXE is unchanged (comments only).
+
 ## Where things stand
 
-Subtask 6 waits for round 3's run on the simh VAX (`testdata/what159`'s
-README, "Running round 3"). Its log, `vax/what159c.raw`, then gets an
-oracle for WHAT's form on VMS (times masked, PIDs by process), and
-WHAT.TXT's VMS steps are confirmed or corrected by it.
+Subtask 7, documents and close-out, is next. Its DEVIATIONS.md item
+has one part done: the Phase 142 entry's bullet on CLI$ stubs (subtask
+6).
+
+Follow-ups, outside the phase:
+
+- **govax-linked images on VMS.** An image govax links that calls a
+  CLI$ routine runs only on govax (DEVIATIONS.md's Phase 142 entry). For
+  it to run unchanged on a VAX, govax's CLI$INTERFACE would ask through
+  SYS$CLI as VMS's does, and SYS$CLI would decode VMS's request blocks: a
+  phase of its own, if wanted.
+- **govax's PLIGRTL.EXE on VMS, unchanged.** It has no XFC stub, but no
+  round has run a program against it on the VAX; round 3's fallback built
+  both images.

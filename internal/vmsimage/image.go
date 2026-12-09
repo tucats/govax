@@ -133,6 +133,9 @@ const (
 
 	ISDContinue = 0xFFFF
 
+	ISDTypeSHRFXD = 1 // ISD$K_SHRFXD: shared, position dependent (ISD.Type)
+	ISDTypeSHRPIC = 3 // ISD$K_SHRPIC: shared, position independent
+
 	ISDFlagGBL      = 1 << 0  // a global section
 	ISDFlagDZRO     = 1 << 2  // demand zero
 	ISDFlagFIXUPVEC = 1 << 10 // the image activator's fixup section

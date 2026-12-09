@@ -223,6 +223,50 @@ The procedure was run on govax first, as a multiuser system booted from
 its system volume with TESTER's account, both ways: as written, and
 forced down the fallback (2026-12-09). Both ran to `W159CDONE`.
 
+### What round 3 showed (2026-12-09)
+
+- **govax's WHAT.EXE doesn't run on VMS.** ANALYZE/IMAGE found no error
+  in either image, and VMS activated both, but A01 stopped at once:
+
+        %PLI-F-ERROR, PL/I ERROR condition.
+        -PLI-W-VAXCOND, User defined condition, 00000434.
+        %SYSTEM-F-OPCCUS, opcode reserved to customer fault at PC=000021DD, PSL=03C00000
+
+  PC 21DD is in WHAT.EXE's own code: the stub of govax's CLI$PRESENT
+  (`MOVL #900,R0`, then XFC), which govax's LINK puts in every image that
+  calls a CLI$ routine (Phase 142's Decision 6; DEVIATIONS.md's Phase 142
+  entry). The fallback ran: PLIGRTL from its MACRO sources and WHAT from
+  `WHAT.MAR`, both with VMS's MACRO and LINK, which assembled and linked
+  them with no message, and those ran. govax's PLIGRTL.EXE has no such
+  stub, but the run never tried it with a WHAT built on VMS, so whether
+  it runs unchanged is still open. WHAT.TXT's "WHAT on VMS" now builds
+  both on the VAX.
+- **WHAT's form is VMS's.** Every WHAT line from B01 to C08 reads as
+  govax's: the heading (" 9-DEC-2026", the day in two places, from
+  $ASCTIM), the columns, the mark, the terminal of a subprocess (its
+  master's) and of a batch job (BATCH), `(DCL)` for a process at DCL,
+  the orders, "No processes selected", "showing 1 user", and $STATUS 1.
+  Not installed and without GROUP and WORLD, WHAT showed SYSTEM's three
+  processes only (B01); installed with WORLD, TESTER's two as well (C01).
+  DCL's refusals (C09 to C11) and their statuses are govax's too.
+- **SHOW QUEUE/FULL** wrote the day in two places
+  (`Submitted  9-DEC-2026`, two blanks), where govax wrote one; and named the job's
+  file by its device, `_SIMVAX$DUA0:[W159C]W159CB.COM;1`, though it was
+  submitted through SYS$SYSDEVICE, a concealed name, which govax kept.
+  Both fixed: the queue's times are $ASCTIM's, and SUBMIT records a file
+  as NAM$V_NOCONCEAL names it.
+- **INSTALL LIST/FULL** left "Current / Maximum shared" out for WHAT,
+  which wasn't installed /OPEN, and for PLIGRTL, a shareable image
+  installed /SHARED, showed the column `Lnkbl` (after Prot's) and
+  "Global section count = 3", its three shareable sections. govax
+  showed the line for every entry and neither of the others. All three
+  fixed.
+- **Not a difference:** VMS's LINK echoes an options file's lines under
+  SET VERIFY, as govax's does. ANALYZE/IMAGE names the file through
+  SYS$COMMON on VMS and through SYS$SYSROOT on govax, whose system has one
+  root (Phase 91's Decision 1). The CPU times differ, as they always do
+  (DEVIATIONS.md's Phase 140 entry).
+
 ### What round 3 changes on the VAX
 
 `SYS$SYSDEVICE:[W159C]` and its files stay (and `[W159C.MAR]`, if the
@@ -267,3 +311,11 @@ As round 2:
   login at OPA0, a subprocess, and TESTER's batch job with its
   subprocess, and W159J's heading and lines for those four processes,
   with times, CPU times, PIDs, and the job's number evened out.
+- `internal/multitest`'s `TestWhat159OnVMSOracle` (round 3): the
+  procedure itself, on a multiuser govax booted from its system volume,
+  DUA1 holding what the exchange volume held; every line from its
+  `PROCESSES` label to its `PUT_BACK` label against `vax/what159c.raw`
+  (SHOW QUEUE/FULL, WHAT under each qualifier, INSTALL LIST/FULL, DCL's
+  refusals), with the times, WHAT's CPU times and durations, the PIDs
+  (named by the process each line shows), the day, the disk's name, and
+  INSTALL LIST's headings evened out.

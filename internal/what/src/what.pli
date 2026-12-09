@@ -58,7 +58,9 @@
  * WHAT uses only what VMS itself gives a program: the system services
  * ($GETJPIW, $GETTIM, $ASCTIM, $PUTMSG, $EXIT), the run-time library
  * (LIB$GETJPI, LIB$GETSYI, LIB$SUB_TIMES, LIB$GET_HOSTNAME), and the
- * CLI$ routines, so the image built on govax runs on VMS as well.
+ * CLI$ routines, so the program runs on VMS as well, built there from
+ * the MACRO govax's compiler makes of it (WHAT.TXT says how): the image
+ * govax links has govax's own CLI$ routines, which only govax can run.
  *
  * The program in outline: read the qualifiers; ask $GETJPIW about each
  * process in turn, keeping a line for each process it shows, in order as

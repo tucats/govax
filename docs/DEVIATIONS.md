@@ -2437,6 +2437,15 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     linked with VMS's libraries still gets govax's routines. SYS$CLI doesn't decode VMS's
     request blocks, so VMS's own CLI$INTERFACE module couldn't work. CLI$NEXT_QUAL signals
     GOVAX-E-NOTIMPL.
+  - **So an image govax links that calls a CLI$ routine runs only on govax.** Each of
+    govax's CLI$ entries is a stub that enters Go with XFC, an opcode a VAX reserves to
+    customers. VMS 7.1 activated WHAT.EXE as govax linked it, and ANALYZE/IMAGE found no
+    error, but its first CLI$PRESENT stopped with %SYSTEM-F-OPCCUS at the stub (Phase 159's
+    probe, `testdata/what159`'s round 3, A01). The same program assembled and linked on
+    the VAX from govax's compiler's MACRO ran as on govax. WHAT.EXE, TYPE.EXE, and
+    DCLSHR.EXE have the stubs; PLIGRTL, FTNRTL, FCALC, and PCALC have none. Running
+    govax-linked images unchanged on VMS would need govax's CLI$INTERFACE to ask through
+    SYS$CLI as VMS's does, with SYS$CLI decoding VMS's request blocks.
   - **No table images.** SET COMMAND/TABLE=file and /OUTPUT=file, which read and write a
     command table image on VMS, are refused with govax's %DCL-E-CMDTABLEFILE (C12). A
     process's table is an overlay that DCL keeps; CONSOLE.DCL's `/image=` adds a command for

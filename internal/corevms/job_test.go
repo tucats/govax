@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -209,5 +210,27 @@ func TestJob_logicalNames(t *testing.T) {
 
 	if mailboxOn(t, parent, ch) != mailboxOn(t, child, childCh) {
 		t.Error("the subprocess's $CREMBX of the same name made a second mailbox")
+	}
+}
+
+// TestQueueTime checks the queue commands' two forms of a time: the long
+// one with its day in two places, a blank before a day under 10, as VMS
+// 7.1's SHOW QUEUE/FULL wrote "Submitted  9-DEC-2026 15:27:46.91"
+// (testdata/what159's round 3), and the short one SUBMIT's messages use.
+func TestQueueTime(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		when  time.Time
+		short bool
+		want  string
+	}{
+		{time.Date(2026, time.December, 9, 15, 27, 46, 910_000_000, time.Local), false, " 9-DEC-2026 15:27:46.91"},
+		{time.Date(2026, time.November, 16, 13, 3, 22, 190_000_000, time.Local), false, "16-NOV-2026 13:03:22.19"},
+		{time.Date(2026, time.November, 16, 13, 3, 22, 0, time.Local), true, "16-NOV-2026 13:03"},
+	} {
+		if got := QueueTime(c.when, c.short); got != c.want {
+			t.Errorf("QueueTime(%v, %v) = %q, want %q", c.when, c.short, got, c.want)
+		}
 	}
 }

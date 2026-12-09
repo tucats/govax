@@ -144,7 +144,10 @@ func QueueTime(t time.Time, short bool) string {
 		return strings.ToUpper(t.Format("2-Jan-2006 15:04"))
 	}
 
-	return strings.ToUpper(t.Format("2-Jan-2006 15:04:05.00"))
+	// The day is two places, a blank before a day under 10, as $ASCTIM
+	// writes it: VMS 7.1's "Submitted  9-DEC-2026 15:27:46.91"
+	// (testdata/what159's round 3).
+	return strings.ToUpper(t.Format("_2-Jan-2006 15:04:05.00"))
 }
 
 // LocalTime is the VMS time v as the queue database keeps a time (a

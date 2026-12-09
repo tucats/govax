@@ -13,8 +13,9 @@ in. HELP WHAT, once its help is added (below), describes the command.
   00000310 BATCH  TOM            FCALC           00:00:05.39    0 00:04:45
 
 WHAT is written in PL/I, as a VMS utility would be, and uses only what VMS
-gives a program, so the same WHAT.EXE runs on VMS (below). It is off
-until a system manager turns it on.
+gives a program, so the same program runs on VMS, built there from the
+MACRO govax's compiler makes of it (below). It is off until a system
+manager turns it on.
 
 
 The files
@@ -81,21 +82,50 @@ image linked with traceback, as VMS's does.
 
 WHAT on VMS
 
-WHAT.EXE runs on VMS 7.1 with govax's PL/I run-time library, PLIGRTL.EXE,
-which VMS lacks. Copy both from govax's system volume (SYS$SYSTEM:WHAT.EXE
-and SYS$SHARE:PLIGRTL.EXE) to the VAX as binary files, PLIGRTL.EXE into
-SYS$COMMON:[SYSLIB], and then, in SYSTARTUP_VMS.COM:
+WHAT runs on VMS 7.1, but not the WHAT.EXE govax supplies: govax's LINK
+gives a program govax's own CLI$ routines, which ask govax's DCL directly,
+and on a VAX the first of them stops with an opcode reserved to customers.
+Build WHAT on the VAX instead, from the MACRO govax's compiler makes of
+WHAT.PLI, with VMS's MACRO and LINK, which give it VMS's CLI$ routines.
+It needs govax's PL/I run-time library, PLIGRTL.EXE, which VMS lacks;
+build that there too, from its MACRO sources.
 
-  $ install add sys$share:pligrtl /open/shared/header_resident
-  $ install add sys$system:what.exe /privileged=(world)
+1. On govax, make WHAT.MAR:
 
-VMS's activator finds the shareable images of an image installed with
-privileges only by executive-mode logical names, or in SYS$SHARE, and
-only installed ones. PLIGRTL in SYS$SHARE needs no logical name; one kept
-elsewhere needs a logical name defined /SYSTEM/EXECUTIVE_MODE:
+     $ pli/macro=what.mar/noobject sys$examples:what.pli
 
-  $ define/system/executive_mode pligrtl dka100:[govax]pligrtl.exe
+   Copy WHAT.MAR and SYS$EXAMPLES:WHAT.CLD to the VAX, and PLIGRTL's
+   sources, SYS$SOURCES:PLIRTL_*.MAR and SYS$SOURCES:PLIGRTL.OPT.
 
-WHAT.CLD names SYS$SYSTEM:WHAT, so copy WHAT.CLD to the VAX too, and give
-SET COMMAND for it in SYS$MANAGER:SYLOGIN.COM, as above. On a VMS with no
-TCP/IP, WHAT's heading names the node (its SCSNODE name).
+2. On the VAX, build PLIGRTL as SYS$SOURCES:BUILDPLIGRTL.COM does: MACRO
+   each PLIRTL_ module in the order PLIGRTL.OPT names them, then
+
+     $ link/shareable=pligrtl pligrtl/options
+     $ copy pligrtl.exe sys$common:[syslib]
+
+   (VMS's LINK finds LIBRTL's routines itself; govax's procedure's
+   /NOSYSLIB is govax's own.)
+
+3. Build WHAT, linked /NOTRACEBACK, as BUILDWHAT.COM links it:
+
+     $ macro what
+     $ link/notraceback what, sys$input/options
+     sys$share:pligrtl/shareable
+     $ copy what.exe sys$common:[sysexe]
+
+4. In SYSTARTUP_VMS.COM:
+
+     $ install add sys$share:pligrtl /open/shared/header_resident
+     $ install add sys$system:what.exe /privileged=(world)
+
+   VMS's activator finds the shareable images of an image installed with
+   privileges only by executive-mode logical names, or in SYS$SHARE, and
+   only installed ones. PLIGRTL in SYS$SHARE needs no logical name; one
+   kept elsewhere needs a logical name defined /SYSTEM/EXECUTIVE_MODE:
+
+     $ define/system/executive_mode pligrtl dka100:[govax]pligrtl.exe
+
+5. WHAT.CLD names SYS$SYSTEM:WHAT; give SET COMMAND for it in
+   SYS$MANAGER:SYLOGIN.COM, as above.
+
+On a VMS with no TCP/IP, WHAT's heading names the node (its SCSNODE name).
