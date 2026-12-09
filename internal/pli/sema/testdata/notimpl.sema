@@ -76,18 +76,18 @@
 2:13 PARAMIMPLICIT the parameter X is never declared, and is FIXED BINARY(31)
 5:45 STAREXTENT STAR can't have the extent *: only a parameter or a descriptor can
 6:28 INITCVT this INITIAL value, FIXED DECIMAL(1), is converted to CHARACTER(4)
-2:45 NOTIMPL OPTIONS(IDENT) is not implemented yet
+2:45 NOTIMPL OPTIONS(IDENT) is not implemented
 5:58 IMPLICIT N is used but never declared, and is FIXED BINARY(31) AUTOMATIC
 9:14 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as an operand of **
 11:9 ASSIGNCVT this CHARACTER(5) value is converted to FIXED BINARY(31) by the assignment
 12:9 ASSIGNCVT this FIXED BINARY(31) value is converted to CHARACTER(5) by the assignment
 14:19 NOTARITH this BIT(1) value is converted to FIXED BINARY(31) as an operand of +
 18:8 NOTBIT this FIXED BINARY(31) value is converted to a bit string for IF's test
-19:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(5) one; convert one with a conversion built-in (12.2.2)
+19:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(5) one - convert one with a conversion built-in (12.2.2)
 20:9 ASSIGNCVT this BIT(1) value is converted to FIXED BINARY(31) by the assignment
-25:8 NOTIMPL a CHARACTER(5) control variable is not implemented yet
+25:8 NOTIMPL a CHARACTER(5) control variable is not implemented
 34:10 NOTARITH this CHARACTER(5) value is converted to FIXED DECIMAL(31) as prefix -'s operand
 35:10 NOTBIT this FIXED BINARY(31) value is converted to a bit string as ^'s operand
 35:9 ASSIGNCVT this BIT(31) value is converted to FIXED BINARY(31) by the assignment
-36:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons
+36:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value, and its only comparisons are = and ^=
 37:9 LABELUSE a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value

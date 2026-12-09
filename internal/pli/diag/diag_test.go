@@ -17,9 +17,9 @@ func TestMessageString(t *testing.T) {
 	}{
 		{
 			"with a column",
-			Message{Error, "NOTIMPL", "the GET statement is not implemented yet",
+			Message{Error, "NOTIMPL", "the GET statement is not implemented",
 				Position{File: "DUA1:[WORK]METRIC.PLI;1", Line: 14, Column: 9, Text: "        GET LIST(N);"}},
-			"%PLIG-E-NOTIMPL, the GET statement is not implemented yet\n" +
+			"%PLIG-E-NOTIMPL, the GET statement is not implemented\n" +
 				"  at line 14 of DUA1:[WORK]METRIC.PLI;1\n" +
 				"          GET LIST(N);\n" +
 				"          ^",
@@ -84,7 +84,7 @@ func TestListSeverities(t *testing.T) {
 	}
 
 	m := l.Report("NOTIMPL", Position{}, "the GET statement")
-	if m.Text != "the GET statement is not implemented yet" || m.Severity != Error {
+	if m.Text != "the GET statement is not implemented" || m.Severity != Error {
 		t.Errorf("Report = %+v", m)
 	}
 

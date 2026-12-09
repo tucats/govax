@@ -1,9 +1,10 @@
 package sema
 
 import (
-	"github.com/tucats/govax/internal/pli/diag"
 	"math/big"
 	"strings"
+
+	"github.com/tucats/govax/internal/pli/diag"
 
 	"github.com/tucats/govax/internal/pli/source"
 	"github.com/tucats/govax/internal/vaxfloat"
@@ -756,7 +757,7 @@ func (a *analyzer) resultLength(c *builtinCall) (int, Expr, bool) {
 // extent or a DO's limit, it is NOTIMPL, what saying what it is.
 func (a *analyzer) needStack(pos source.Pos, what string) bool {
 	if !a.stackOK {
-		a.notImpl(pos, what+" outside a statement's expression")
+		a.notImpl(pos, what+" outside the expression of a statement")
 
 		return false
 	}

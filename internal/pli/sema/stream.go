@@ -373,7 +373,7 @@ func (a *analyzer) inputTarget(e ast.Expr) Expr {
 	switch target.(type) {
 	case *Ref, *Elem:
 	default:
-		a.notImpl(e.Position(), "a pseudovariable as a GET's target")
+		a.notImpl(e.Position(), "a pseudovariable as the target of a GET")
 
 		return nil
 	}

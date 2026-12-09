@@ -21,7 +21,7 @@
 15:1   END BOUNDS
 --- messages
 10:9 UNDECLAPPLY CHAR is never declared: an array, or an entry, must be declared to take arguments
-11:13 BOUNDARRAY DIMENSION's first argument must be a whole array (19.2)
-12:19 BOUNDDIM HBOUND's second argument must be an integer constant from 1 to the array's 2 dimensions (19.2)
-13:19 BOUNDDIM LBOUND's second argument must be an integer constant from 1 to the array's 2 dimensions (19.2)
+11:13 BOUNDARRAY the first argument of DIMENSION must be a whole array (19.2)
+12:19 BOUNDDIM the second argument of HBOUND must be an integer constant from 1 to 2, the dimensions of the array
+13:19 BOUNDDIM the second argument of LBOUND must be an integer constant from 1 to 2, the dimensions of the array
 14:9 BUILTINARGS DIMENSION takes 2 arguments, not 1

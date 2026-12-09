@@ -802,7 +802,7 @@ func (a *analyzer) dataImpliedDo(e *ast.ImpliedDo, vars map[string]int32, vals *
 	name := e.Var.Name
 
 	if _, inUse := vars[name]; inUse {
-		a.report("DATADOVAR", e.Var.Pos, name, "is already an enclosing implied-DO list's variable")
+		a.report("DATADOVAR", e.Var.Pos, name, "is already the variable of an enclosing implied-DO list")
 
 		return false
 	}

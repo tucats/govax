@@ -93,18 +93,18 @@
 74:9 BUILTINARGS ABS takes 1 argument, not 0
 75:9 BUILTINARGS ABS takes 1 argument, not 2
 76:9 BUILTINARGS ADD takes 3 or 4 arguments, not 2
-77:19 CONPREC ADD's precision argument must be an integer constant
+77:19 CONPREC the precision argument of ADD must be an integer constant
 78:19 BADPRECISION the precision of ADD's result must be an integer constant from 1 to 31
 79:23 BADSCALE the scale factor of ADD's result must be an integer constant from -31 to 10
 80:23 FLOATSCALE ADD's result is FLOAT, which takes no scale factor (8.2.5)
 81:18 FLOATPREC FLOAT's result is FLOAT of precision 60, which needs H_floating, and that only under /G_FLOAT: precision 53 is used (Table 8-3)
 82:15 BUILTINTYPE ROUND takes a FIXED DECIMAL value with a scale factor, not a FLOAT BINARY(24) value
 83:15 BUILTINTYPE ROUND takes a FIXED DECIMAL value with a scale factor, not a FIXED DECIMAL(5) value
-84:18 CONPREC ROUND's second argument must be an integer constant
+84:18 CONPREC the second argument of ROUND must be an integer constant
 85:18 BADSCALE the scale factor of ROUND's result must be an integer constant from 0 to 31
 86:9 BUILTINARGS BINARY of a scaled FIXED DECIMAL value takes a precision, BINARY(x,p)
 87:9 MIXEDSCALE MAX combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
 88:9 MIXEDSCALE MIN combines a scaled FIXED DECIMAL value with a FIXED BINARY one, which VAX-11 PL/I doesn't allow: convert the binary value with DECIMAL() first (8.2.2.3)
 89:13 NOTARITH this CHARACTER(4) value is converted to FIXED DECIMAL(31) as ABS's argument
 90:25 CONSTZERODIV this constant expression divides by zero
-91:9 CONSTOVERFLOW this constant expression's value, 100000, is too large for FIXED DECIMAL(5)
+91:9 CONSTOVERFLOW the value of this constant expression, 100000, is too large for FIXED DECIMAL(5)

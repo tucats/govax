@@ -15,14 +15,14 @@ var messages = map[string]kind{
 	// NOTIMPL is a statement or feature the compiler recognizes but can't
 	// compile yet. It is an error, so a program using it never runs with
 	// the feature silently missing (Decision 1).
-	"NOTIMPL": {Error, "%s is not implemented yet"},
+	"NOTIMPL": {Error, "%s is not implemented"},
 
 	// COMPILERBUG is a mistake in the compiler itself, found after
 	// semantic analysis accepted the program: a pass met something it
 	// can't handle, or the IR's Check found a routine malformed. It is
 	// fatal, so no wrong code is written (internal/pli's lowerProgram).
-	"COMPILERBUG": {Fatal, "the compiler failed on this program (%s); please report it"},
-	"ERRLIMIT":    {Fatal, "the compilation stopped at /ERROR_LIMIT's %d errors and warnings"},
+	"COMPILERBUG": {Fatal, "the compiler failed on this program (%s) - report it as a govax problem"},
+	"ERRLIMIT":    {Fatal, "the compilation stopped at the /ERROR_LIMIT of %d errors and warnings"},
 
 	// The source pass's messages (internal/pli/source). An unclosed
 	// comment or string is reported at its start, which is where the
@@ -58,8 +58,8 @@ var messages = map[string]kind{
 	"BITLONG":   {Error, "a bit-string constant may have at most %d characters between its apostrophes"},
 
 	// IBM's hexadecimal constants, a govax extension.
-	"HEXODD":  {Error, "'%s'X has an odd number of hexadecimal digits: each character takes two"},
-	"HEXLONG": {Error, "'%s'XN must have 1 to 8 hexadecimal digits, a FIXED BINARY(31) value"},
+	"HEXODD":    {Error, "'%s'X has an odd number of hexadecimal digits: each character takes two"},
+	"HEXLONG":   {Error, "'%s'XN must have 1 to 8 hexadecimal digits, a FIXED BINARY(31) value"},
 	"REPEATBIG": {Error, "the replication factor %s is larger than %d"},
 
 	// The preprocessor's messages (internal/pli/prep). REPLFORM is a
@@ -80,15 +80,15 @@ var messages = map[string]kind{
 	"PREPARGS":     {Error, "the preprocessor built-in function %s takes %s, not %d"},
 	"PREPARGVALUE": {Error, "the argument of %s must be %s"},
 	"PREPEXPR":     {Error, "a preprocessor expression has no %s"},
-	"PREPLONG":     {Error, "this string would be %s long, longer than the preprocessor's limit of %d"},
+	"PREPLONG":     {Error, "this string would be %s long, longer than the preprocessor limit of %d"},
 	"PREPSUBSTR":   {Error, "the position %d and length %d given SUBSTR don't lie within its string, of length %d"},
-	"PREPPOWER":    {Error, "the preprocessor's arithmetic is in integers, and has no value for %s ** %s"},
+	"PREPPOWER":    {Error, "preprocessor arithmetic is in integers, and has no value for %s ** %s"},
 	"PREPTRUNC":    {Warning, "%s is cut to %d %s"},
 
 	// %IF, %DO, %GOTO, and labels (PHASE-122's A.5).
 	"PREPACTION": {Error, "%s can't be the action of %%IF (20.2.3.12)"},
 	"PREPTHEN":   {Error, "this %%THEN belongs to no %%IF statement"},
-	"PREPELSE":   {Error, "this %%ELSE follows no %%IF statement's %%THEN action"},
+	"PREPELSE":   {Error, "this %%ELSE follows no %%THEN action of a %%IF statement"},
 	"PREPDOLOOP": {Error, "a preprocessor %%DO group doesn't loop, so it takes no loop control (20.2.3.7)"},
 	"PREPEND":    {Error, "this %%END has no %%DO group to end"},
 	"PREPOPEN":   {Error, "this %s has no %%END before the end of the program"},
@@ -105,11 +105,11 @@ var messages = map[string]kind{
 	"PREPPROCNAME": {Error, "a preprocessor procedure is named by its label, as %%name: PROCEDURE (20.2.3.18)"},
 	"PREPRETURNS":  {Error, "the preprocessor procedure %s must say what it returns: RETURNS(CHARACTER), RETURNS(FIXED), or RETURNS(BIT) (20.2.3.18)"},
 	"PREPNEST":     {Error, "preprocessor procedures don't nest, so %s can't be defined inside %s (20.2.3.18)"},
-	"PREPINPROC":   {Error, "a preprocessor procedure's body can't hold a %s statement"},
+	"PREPINPROC":   {Error, "the body of a preprocessor procedure can't hold a %s statement"},
 	"PREPRETURN":   {Error, "%%RETURN stands only in a preprocessor procedure (20.2.3.20)"},
 	"PREPNORETURN": {Error, "the preprocessor procedure %s ended without a RETURN statement, so returns %s"},
 	"PREPKEYWORD":  {Error, "the keyword argument %s of %s %s"},
-	"PREPSTEPS":    {Error, "the preprocessor has run %d statements in its procedures, its limit; does %s call itself without end?"},
+	"PREPSTEPS":    {Error, "the preprocessor has run %d statements in its procedures, its limit - %s may call itself without end"},
 
 	// The user's own messages, %INFORM, %WARN, %ERROR, and %FATAL (the
 	// 1983 manual's 20.2.3.9, 10, 14, 23): VAX-11 PL/I's own identifier
@@ -121,7 +121,7 @@ var messages = map[string]kind{
 
 	// The run-time conditions the preprocessor's arithmetic and
 	// conversions would raise, as messages at compile time.
-	"FIXEDOVERFLOW": {Error, "the preprocessor's value %s has more than 10 digits (FIXEDOVERFLOW)"},
+	"FIXEDOVERFLOW": {Error, "the preprocessor value %s has more than 10 digits (FIXEDOVERFLOW)"},
 	"ZERODIVIDE":    {Error, "the preprocessor divides by zero here (ZERODIVIDE)"},
 	"CONVERSION":    {Error, "the preprocessor can't convert '%s' to %s (CONVERSION)"},
 
@@ -131,7 +131,7 @@ var messages = map[string]kind{
 	"UNKNOWNSTMT": {Error, "%s begins no PL/I statement"},
 	"MULTILABEL":  {Error, "a statement may have only one label, and %s is a second"},
 	"NOPROCNAME":  {Error, "a PROCEDURE statement must have a label, the procedure's name"},
-	"STRAYELSE":   {Error, "this ELSE follows no IF statement's THEN action"},
+	"STRAYELSE":   {Error, "this ELSE follows no THEN action of an IF statement"},
 	"BADACTION":   {Error, "%s statement can't be the action of %s"},
 	"ACTIONLABEL": {Error, "the action of %s can't have a label"},
 
@@ -162,7 +162,7 @@ var messages = map[string]kind{
 	"STRAYWHEN":   {Error, "this %s clause stands in no SELECT group"},
 	"SELECTITEM":  {Error, "a SELECT group holds only WHEN and OTHERWISE clauses"},
 	"WHENLABEL":   {Error, "a WHEN or OTHERWISE clause can't have a label"},
-	"SELECTORDER": {Error, "this %s clause follows the SELECT group's OTHERWISE, which must be last"},
+	"SELECTORDER": {Error, "this %s clause follows the OTHERWISE of the SELECT group, which must be last"},
 
 	// Semantic analysis's messages (internal/pli/sema), about names,
 	// declarations, and values. IMPLICIT and DEFAULTED are the 1983
@@ -197,7 +197,7 @@ var messages = map[string]kind{
 	"EXTDIFFER":     {Error, "the EXTERNAL name %s is %s at line %d, and can't be %s here (9.4)"},
 	"PARAMIMPLICIT": {Warning, "the parameter %s is never declared, and is FIXED BINARY(31)"},
 	"NOTPARAM":      {Error, "the parameter %s is declared as %s"},
-	"BADLABELSUB":   {Error, "a label's subscript must be an integer constant (14.6.1)"},
+	"BADLABELSUB":   {Error, "the subscript of a label must be an integer constant (14.6.1)"},
 	"LABELSUB":      {Error, "the label of %s statement can't have a subscript (14.6.1)"},
 	"DUPLABELELEM":  {Error, "the label %s(%d) is already used"},
 	"OUTSIDEAUTO":   {Error, "%s is declared outside every procedure, where it can't be AUTOMATIC (11.1.4)"},
@@ -205,7 +205,7 @@ var messages = map[string]kind{
 	"NOTFILE":       {Error, "%s is %s, not a file"},
 	"FILEEXPR":      {Error, "a file is wanted here, not a value of type %s (16.1.1)"},
 	"OPENCONFLICT":  {Error, "an OPEN can't give %s: they conflict (16.1.2.1)"},
-	"OPTIONTYPE":    {Error, "%s's value must be %s, not %s"},
+	"OPTIONTYPE":    {Error, "the value of %s must be %s, not %s"},
 	"NOTINPUT":      {Error, "a GET can't assign a value to a target of type %s (17.1.1.1)"},
 	"NOTOUTPUT":     {Error, "a PUT can't write a value of type %s: only computational values convert to characters (17.1.2.4)"},
 	"FORMATARGS":    {Error, "the %s format item takes %s (Table 17-1)"},
@@ -222,11 +222,11 @@ var messages = map[string]kind{
 	// GET DATA's and PUT DATA's messages (sema's datadirected.go,
 	// PHASE-134's A.2), govax's extension from IBM's PL/I: what a data
 	// list's item may be.
-	"DATAITEM":      {Error, "a DATA item must be a variable's name, not %s"},
+	"DATAITEM":      {Error, "a DATA item must name a variable, not %s"},
 	"DATATYPE":      {Error, "only computational values move in GET DATA and PUT DATA, not %s, of type %s"},
 	"DATASUBSCRIPT": {Error, "a GET DATA item can't have subscripts: the input names the elements it assigns"},
 	"DATAELEMENT":   {Error, "a subscripted PUT DATA item must be one element of an array of scalars"},
-	"DATALOCATOR":   {Error, "a DATA item can't be pointer-qualified (->): the name written must be the variable's own"},
+	"DATALOCATOR":   {Error, "a DATA item can't be pointer-qualified (->): name the variable itself"},
 	"DATAREPEAT":    {Error, "a GET DATA can't have a repetitive item"},
 	"DATADEFINED":   {Error, "the DEFINED variable %s can't be a DATA item: only a character string or picture defined on a whole variable at a constant POSITION can"},
 	"DATABASED":     {Error, "the BASED variable %s can't be a DATA item: its declared locator must be a pointer that isn't itself DEFINED or found through one"},
@@ -237,7 +237,7 @@ var messages = map[string]kind{
 	// declaration rules out (Table 18-1).
 	"RECORDNEEDS":  {Error, "a %s statement needs %s (%s)"},
 	"RECORDCOMBO":  {Error, "the %s and %s options can't both be given in a %s statement (18.1)"},
-	"RECORDTARGET": {Error, "the %s option's variable must be %s (18.1)"},
+	"RECORDTARGET": {Error, "the variable of the %s option must be %s (18.1)"},
 	"RECORDSTREAM": {Error, "%s is declared a stream file, which a %s statement can't use (Table 18-1)"},
 	"RECORDACCESS": {Error, "a %s statement can't use %s, which is declared %s (Table 18-1)"},
 
@@ -248,19 +248,19 @@ var messages = map[string]kind{
 	// options that conflict.
 	"ENVOPTION":   {Error, "%s is no ENVIRONMENT option of VAX-11 PL/I (Table 16-4)"},
 	"ENVTWICE":    {Error, "the ENVIRONMENT option %s is given twice"},
-	"ENVCLOSE":    {Error, "a CLOSE's ENVIRONMENT takes only BATCH, DELETE, REWIND_ON_CLOSE, SPOOL, and TRUNCATE, not %s (16.1.3)"},
+	"ENVCLOSE":    {Error, "the ENVIRONMENT of a CLOSE takes only BATCH, DELETE, REWIND_ON_CLOSE, SPOOL, and TRUNCATE, not %s (16.1.3)"},
 	"ENVRANGE":    {Error, "the ENVIRONMENT option %s must be from %d to %d"},
-	"ENVEXPR":     {Error, "in a declaration, ENVIRONMENT's %s must be %s"},
+	"ENVEXPR":     {Error, "in a declaration, the ENVIRONMENT option %s must be %s"},
 	"ENVPROT":     {Error, "the ENVIRONMENT option %s takes one to four of the letters R, W, E, and D, not '%s'"},
-	"ENVCONFLICT": {Error, "the ENVIRONMENT options %s and %s conflict (the User's Guide's chapter 6)"},
-	"UNDECLCALL":    {Error, "%s is never declared: an entry must be declared ENTRY to be called (13.2)"},
-	"UNDECLAPPLY":   {Error, "%s is never declared: an array, or an entry, must be declared to take arguments"},
-	"NOTENTRY":      {Error, "%s is %s, not an entry, and can't be called"},
-	"NOTARRAY":      {Error, "%s is a scalar variable, which takes no subscripts"},
-	"NOTBUILTIN":    {Error, "%s is no built-in function or subroutine of VAX-11 PL/I"},
-	"BUILTINCALL":   {Error, "%s is a built-in subroutine, invoked only by CALL"},
-	"BUILTINFUNC":   {Error, "%s is a built-in function, not a subroutine, and can't be called"},
-	"NOPOINTER":     {Error, "%s, the pointer a BASED variable is located by, is never declared: declare it POINTER"},
+	"ENVCONFLICT": {Error, "the ENVIRONMENT options %s and %s conflict (chapter 6 of the User's Guide)"},
+	"UNDECLCALL":  {Error, "%s is never declared: an entry must be declared ENTRY to be called (13.2)"},
+	"UNDECLAPPLY": {Error, "%s is never declared: an array, or an entry, must be declared to take arguments"},
+	"NOTENTRY":    {Error, "%s is %s, not an entry, and can't be called"},
+	"NOTARRAY":    {Error, "%s is a scalar variable, which takes no subscripts"},
+	"NOTBUILTIN":  {Error, "%s is no built-in function or subroutine of VAX-11 PL/I"},
+	"BUILTINCALL": {Error, "%s is a built-in subroutine, invoked only by CALL"},
+	"BUILTINFUNC": {Error, "%s is a built-in function, not a subroutine, and can't be called"},
+	"NOPOINTER":   {Error, "%s, the pointer a BASED variable is located by, is never declared: declare it POINTER"},
 
 	// The attribute sets' messages (sema's attrs.go, PHASE-121's A.5).
 	// ATTRTWICE and ATTRCONFLICT are a field of the set filled twice, by
@@ -305,8 +305,8 @@ var messages = map[string]kind{
 	// member may have, LIKE and UNION, qualified references, and assigning
 	// whole structures. DUPMEMBER and LIKEMEMBERS are govax's rules where
 	// the manual is silent (A.7).
-	"DESCLEVEL":     {Error, "parameter %d of %s starts with the level number %d: a structure's descriptor starts at level 1 (13.1.8.1)"},
-	"NOLEVELONE":    {Error,"%s has the level number %d, but no level-1 structure is being declared before it in this DECLARE statement (10.2.1)"},
+	"DESCLEVEL":     {Error, "parameter %d of %s starts with the level number %d: the descriptor of a structure starts at level 1 (13.1.8.1)"},
+	"NOLEVELONE":    {Error, "%s has the level number %d, but no level-1 structure is being declared before it in this DECLARE statement (10.2.1)"},
 	"LEVELBIG":      {Error, "the level number %d of %s is larger than 32767 (10.2.1)"},
 	"DEEPSTRUCT":    {Error, "%s is at logical level %d of its structure, and the deepest is %d (10.2.1)"},
 	"DUPMEMBER":     {Error, "%s is already a member of %s, at line %d"},
@@ -323,7 +323,7 @@ var messages = map[string]kind{
 	"AMBIGUOUS":     {Error, "the reference %s could mean %s or %s: qualify it further (10.2.3)"},
 	"NOMEMBER":      {Error, "no structure member %s is declared"},
 	"SUBLISTS":      {Error, "%s is followed by two lists of subscripts"},
-	"STRUCTSCALAR":  {Error, "%s is a structure, and stands only as an assignment's target or value or a PUT LIST item"},
+	"STRUCTSCALAR":  {Error, "%s is a structure, and stands only as the target or value of an assignment or a PUT LIST item"},
 	"STRUCTASSIGN":  {Error, "the structure %s can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)"},
 	"UNCONNECTED":   {Error, "%s is an unconnected array, a member of an array of structures, and can't be assigned as a whole (10.2.4.2)"},
 
@@ -331,7 +331,7 @@ var messages = map[string]kind{
 	// chapter 15). NOTWRITABLE, VALUEFORM, and GLOBALTWICE are govax's
 	// readings where the manuals give the rule but no message.
 	"NOTWRITABLE": {Error, "%s is %s, and can't be assigned a value"},
-	"VALUEFORM":   {Error, "%s is VALUE, a global symbol's value, so it must be a FIXED BINARY scalar, not %s (15.2.2)"},
+	"VALUEFORM":   {Error, "%s is VALUE, the value of a global symbol, so it must be a FIXED BINARY scalar, not %s (15.2.2)"},
 	"VALUEINIT":   {Error, "%s is GLOBALDEF VALUE, so its INITIAL list must give it one constant value (15.2.2)"},
 	"GLOBALTWICE": {Error, "%s is defined GLOBALDEF at line %d already, and only one declaration may define it (15.1.1)"},
 
@@ -343,7 +343,7 @@ var messages = map[string]kind{
 	"CONSTBIG":      {Error, "the constant %s has more than %d digits"},
 	"STRINGLONG":    {Error, "this string constant is longer than %d %s"},
 	"CONSTRANGE":    {Error, "the value %s doesn't fit in the storage of %s"},
-	"CONSTOVERFLOW": {Error, "this constant expression's value, %s, is too large for %s"},
+	"CONSTOVERFLOW": {Error, "the value of this constant expression, %s, is too large for %s"},
 
 	// Arithmetic's (Phase 123's A.12). FLOATPREC is the User's Guide's
 	// FLTBPREC and FLTDPREC in one; MIXEDSCALE is 8.2.2.3's rule, which
@@ -360,11 +360,11 @@ var messages = map[string]kind{
 
 	// The arithmetic built-ins' (Phase 123's A.9 and A.12). CONPREC is the
 	// User's Guide's: a precision or scale must be known when compiling.
-	"CONPREC":     {Error, "%s's %s argument must be an integer constant"},
+	"CONPREC":     {Error, "the %[2]s argument of %[1]s must be an integer constant"},
 	"BUILTINARGS": {Error, "%s takes %s"},
 	"BUILTINTYPE": {Error, "%s takes %s, not %s"},
-	"BOUNDARRAY":  {Error, "%s's first argument must be a whole array (19.2)"},
-	"BOUNDDIM":    {Error, "%s's second argument must be an integer constant from 1 to the array's %d dimensions (19.2)"},
+	"BOUNDARRAY":  {Error, "the first argument of %s must be a whole array (19.2)"},
+	"BOUNDDIM":    {Error, "the second argument of %s must be an integer constant from 1 to %d, the dimensions of the array"},
 
 	// Strings' (Phase 124's A.13). BADCONCAT is 12.2.2's rule, which the
 	// manual gives without a message; STRLONG a string expression whose
@@ -389,16 +389,16 @@ var messages = map[string]kind{
 	// for a comparison of a number with a string, which 12.2.2 forbids;
 	// CONSTCONV a constant that can't be converted, compiled to fail when
 	// the program runs, as Phase 123's constant conditions are.
-	"ASSIGNCVT":  {Warning, "this %s value is converted to %s by the assignment"},
-	"INITCVT":    {Warning, "this INITIAL value, %s, is converted to %s"},
-	"NOTARITH":   {Warning, "this %s value is converted to %s %s"},
+	"ASSIGNCVT": {Warning, "this %s value is converted to %s by the assignment"},
+	"INITCVT":   {Warning, "this INITIAL value, %s, is converted to %s"},
+	"NOTARITH":  {Warning, "this %s value is converted to %s %s"},
 	// COMPLEXUSE is a complex value (IBM's COMPLEX, a govax extension:
 	// docs/planning/PHASE-136 - PLI COMPLEX.md, A.11's decision 8) where
 	// only a real one may stand.
 	"COMPLEXUSE": {Error, "a complex value isn't allowed %s"},
-	"FORMATCPLX": {Error, "the C format item's items must be F, E, or P items without an iteration factor, not %s"},
+	"FORMATCPLX": {Error, "the items of a C format item must be F, E, or P items without an iteration factor, not %s"},
 
-	"BADCOMPARE": {Error, "a %s value can't be compared with a %s one; convert one with a conversion built-in (12.2.2)"},
+	"BADCOMPARE": {Error, "a %s value can't be compared with a %s one - convert one with a conversion built-in (12.2.2)"},
 	"BADPICTURE": {Error, "the picture '%s' breaks a rule of 8.2.4.4: %s"},
 	"DUPSIGN":    {Error, "the picture '%s' has more than one sign: %s"},
 	"BADUNSPREF": {Error, "%s takes a scalar variable or an element, not a constant, an expression, or a structure"},
@@ -425,8 +425,8 @@ var messages = map[string]kind{
 	"NOTCONDITION": {Error, "%s is %s, not a condition"},
 
 	// IBM's array expressions, a govax extension.
-	"ARRAYSHAPE":  {Error, "%s has %d dimensions here, and the array expression's first array %d"},
-	"ARRAYBOUNDS": {Error, "%s's bounds in dimension %d aren't those of the array expression's first array"},
+	"ARRAYSHAPE":  {Error, "%s has %d dimensions here, and the first array of the array expression %d"},
+	"ARRAYBOUNDS": {Error, "the bounds of %s in dimension %d aren't those of the first array of the array expression"},
 	"CROSSSECT":   {Error, "a cross section of %s, with * as a subscript, may stand only in an array expression"},
 	"NOTARRAYARG": {Error, "%s takes an array expression"},
 
@@ -435,14 +435,14 @@ var messages = map[string]kind{
 
 	// IBM's compound assignment, a govax extension.
 	"COMPOUNDTARGETS": {Error, "a compound assignment, %s, takes one target"},
-	"ARGCOUNT": {Error, "%s takes %d arguments, not %d (13.1.8.2)"},
-	"EMPTYARG": {Error, "%s takes no arguments"},
+	"ARGCOUNT":        {Error, "%s takes %d arguments, not %d (13.1.8.2)"},
+	"EMPTYARG":        {Error, "%s takes no arguments"},
 
 	// B.2.3: an argument left out between commas.
 	"OMITTEDARG": {Error, "argument %d of %s is left out, which only an entry declared OPTIONS(VARIABLE) allows (B.2.3)"},
 	"OMITTED":    {Error, "nothing is written here: an argument may be left out only in a call of an entry declared OPTIONS(VARIABLE) (B.2.3)"},
-	"TOPOLOGY": {Error, "argument %d of %s must be an array or structure of its parameter's shape (13.1.8.2)"},
-	"DUMMYARG": {Warning, "argument %d of %s is a dummy argument: a %s variable where a %s parameter is (13.1.8.2)"},
+	"TOPOLOGY":   {Error, "argument %d of %s must be an array or structure of the shape of its parameter (13.1.8.2)"},
+	"DUMMYARG":   {Warning, "argument %d of %s is a dummy argument: a %s variable where a %s parameter is (13.1.8.2)"},
 
 	// Functions and their values (13.1.5–13.1.7), the User's Guide's names.
 	"NOTSUBROUT": {Error, "%s is a function, with RETURNS, and is invoked by a function reference, not CALL (13.1.4)"},
@@ -456,26 +456,26 @@ var messages = map[string]kind{
 	"RETSTAR":    {Error, "a * extent in a returns descriptor is allowed only as RETURNS(CHARACTER(*))"},
 
 	// A main procedure's value is its image's status, govax's message.
-	"MAINRETURNS": {Error, "a main procedure's value is its image's exit status, in R0, so it can't return %s, which goes back another way (13.1.6)"},
+	"MAINRETURNS": {Error, "the value of a main procedure is the exit status of its image, in R0, so it can't return %s, which goes back another way (13.1.6)"},
 
 	// Pointers and based variables (9.5). LOCNEED, NOLOCNEED, and
 	// NOTLOCATOR are the User's Guide's; ADDRARG is govax's.
 	"LOCNEED":     {Error, "%s is a based variable referenced without a locator qualifier, and its declaration names none (9.5.5)"},
 	"NOLOCNEED":   {Error, "%s isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)"},
 	"NOTLOCATOR":  {Error, "%s isn't a pointer or offset value, which a locator qualifier must be (9.5.5)"},
-	"NOTBASED":    {Error, "%s isn't a BASED variable's name, which ALLOCATE and FREE take (9.5.3)"},
+	"NOTBASED":    {Error, "%s isn't the name of a BASED variable, which ALLOCATE and FREE take (9.5.3)"},
 	"CTLSET":      {Error, "an ALLOCATE of %s, a CONTROLLED variable, can't have SET: its generations are its own (9.5.3)"},
-	"NOTCTL":      {Error, "the ALLOCATION built-in takes a CONTROLLED variable's name, not %s (19.2)"},
+	"NOTCTL":      {Error, "the ALLOCATION built-in takes the name of a CONTROLLED variable, not %s (19.2)"},
 	"ALLOCSET":    {Error, "an ALLOCATE of %s needs SET(pointer): its declaration names no pointer variable to set (9.5.3)"},
 	"OFFSETAREA":  {Error, "%s can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)"},
 	"AREAUSE":     {Error, "an AREA is in no expression: it is only assigned, and only from an area of its extent (9.5.1.2)"},
-	"AREADESC":    {Error, "%s is an area of %d bytes, more than an AREA(*) parameter's descriptor can describe: its DSC$W_LENGTH, the extent, is at most 65,535"},
+	"AREADESC":    {Error, "%s is an area of %d bytes, more than the descriptor of an AREA(*) parameter can describe: its DSC$W_LENGTH, the extent, is at most 65,535"},
 	"AREAASSIGN":  {Error, "this %s value can't be given to %s: an area is given only an area of its extent, and is in no other expression (9.5.1.2)"},
-	"DEFBASE":     {Error, "%s can't be defined on that: a DEFINED variable's base is a variable with storage of its own, not a based, defined, controlled, or VALUE one (9.7)"},
+	"DEFBASE":     {Error, "%s can't be defined on that: the base of a DEFINED variable is a variable with storage of its own, not a based, defined, controlled, or VALUE one (9.7)"},
 	"DEFPOSITION": {Error, "%s has POSITION, which needs it and its base both suitable for the same string overlay defining, and a position of at least 1 (9.7)"},
-	"DEFMATCH":    {Warning, "%s matches its base by none of 9.7's rules; it is taken as another view of the base's storage, as VAX-11 PL/I takes a based reference (9.5.7.3)"},
+	"DEFMATCH":    {Warning, "%s matches its base by none of the rules of 9.7, and is taken as another view of the storage of its base, as VAX-11 PL/I takes a based reference (9.5.7.3)"},
 	"DEFSIZE":     {Error, "%s reaches %d bytes into its base, which has %d (9.7)"},
-	"REFERUSE":    {Error, "%s's REFER needs a BASED structure's member, its object a FIXED BINARY scalar member before it (10.2.2.2)"},
+	"REFERUSE":    {Error, "the REFER of %s needs a member of a BASED structure, its object a FIXED BINARY scalar member before it (10.2.2.2)"},
 	"ADDRARG":     {Error, "%s takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)"},
 
 	// Calls to non-PL/I procedures (13.2.2). BADANYARG is the User's
@@ -484,15 +484,15 @@ var messages = map[string]kind{
 	"VALUEDESC":   {Error, "a %s parameter can't be passed by VALUE: only FIXED BINARY(31), BIT(32) ALIGNED, ENTRY, POINTER, and OFFSET fit in a longword (13.2.2.1)"},
 	"OPTVARIABLE": {Error, "%s has OPTIONS(VARIABLE) but no parameter descriptor to pass its extra arguments by (13.2.1.1)"},
 	"DESCUSE":     {Error, "the DESCRIPTOR built-in can stand only as an argument for an ANY parameter (13.2.2.3)"},
-	"ESTABLISH":   {Warning, "%s here replaces the condition handler of a block with ON-units, or of the main procedure (PL/I's default handling): establish a handler in a begin block or a procedure of its own"},
+	"ESTABLISH":   {Warning, "%s here replaces the condition handler of a block with ON-units, or of the main procedure (the default handling of PL/I): establish a handler in a begin block or a procedure of its own"},
 	"NOLINK":      {Error, "%s uses variables or procedures of the blocks around it, so its static link, which a routine given only its address can't supply: pass an external procedure, or one that uses nothing outside itself"},
 
 	"NOLABEL":    {Error, "no statement is labeled %s (14.6.1)"},
 	"NOTLABEL":   {Error, "a GOTO needs a label, not a %s value (14.6)"},
 	"LABELUSE":   {Error, "a LABEL value can be given only to a LABEL variable, and a LABEL variable only a LABEL value"},
-	"POINTERUSE": {Error, "a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value; = and ^= are its only comparisons"},
-	"FILEUSE":    {Error, "a FILE value can be given only to a FILE variable, and a FILE variable only a FILE value; = and ^= are its only comparisons (16.1.1)"},
-	"ENTRYUSE":   {Error, "an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons"},
+	"POINTERUSE": {Error, "a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value, and its only comparisons are = and ^="},
+	"FILEUSE":    {Error, "a FILE value can be given only to a FILE variable, and a FILE variable only a FILE value, and its only comparisons are = and ^= (16.1.1)"},
+	"ENTRYUSE":   {Error, "an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value, and its only comparisons are = and ^="},
 
 	// SUMMARY closes a compilation that reported anything (List.Summary).
 	// Its text starts with a capital, as the 1983 manual shows it; it is

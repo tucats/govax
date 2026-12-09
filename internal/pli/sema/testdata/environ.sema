@@ -17,15 +17,15 @@
 11:24 ENVOPTION BOGUS is no ENVIRONMENT option of VAX-11 PL/I (Table 16-4)
 11:39 ENVTWICE the ENVIRONMENT option APPEND is given twice
 11:59 ENVRANGE the ENVIRONMENT option BUCKET_SIZE must be from 0 to 32
-11:74 ENVEXPR in a declaration, ENVIRONMENT's FILE_SIZE must be a constant
+11:74 ENVEXPR in a declaration, the ENVIRONMENT option FILE_SIZE must be a constant
 12:26 ENVPROT the ENVIRONMENT option GROUP_PROTECTION takes one to four of the letters R, W, E, and D, not 'RX'
-12:41 ENVEXPR in a declaration, ENVIRONMENT's FILE_ID must be a whole STATIC or EXTERNAL variable
-12:70 ENVEXPR in a declaration, ENVIRONMENT's FIXED_CONTROL_SIZE_TO must be a whole STATIC or EXTERNAL variable
-13:32 ENVCONFLICT the ENVIRONMENT options APPEND and SUPERSEDE conflict (the User's Guide's chapter 6)
-13:53 ENVCONFLICT the ENVIRONMENT options NO_SHARE and SHARED_READ conflict (the User's Guide's chapter 6)
-17:36 OPTIONTYPE CREATION_DATE's value must be a BIT(64) ALIGNED variable, not FIXED BINARY(15)
-17:48 OPTIONTYPE FILE_ID's value must be a (6) FIXED BINARY(31) array, not FIXED BINARY(31)
+12:41 ENVEXPR in a declaration, the ENVIRONMENT option FILE_ID must be a whole STATIC or EXTERNAL variable
+12:70 ENVEXPR in a declaration, the ENVIRONMENT option FIXED_CONTROL_SIZE_TO must be a whole STATIC or EXTERNAL variable
+13:32 ENVCONFLICT the ENVIRONMENT options APPEND and SUPERSEDE conflict (chapter 6 of the User's Guide)
+13:53 ENVCONFLICT the ENVIRONMENT options NO_SHARE and SHARED_READ conflict (chapter 6 of the User's Guide)
+17:36 OPTIONTYPE the value of CREATION_DATE must be a BIT(64) ALIGNED variable, not FIXED BINARY(15)
+17:48 OPTIONTYPE the value of FILE_ID must be a (6) FIXED BINARY(31) array, not FIXED BINARY(31)
 17:74 ENVRANGE the ENVIRONMENT option RETRIEVAL_POINTERS must be from -1 to 127
-18:27 OPTIONTYPE MULTIBUFFER_COUNT's value must be an integer, not CHARACTER(3)
-18:45 NOTIMPL ENVIRONMENT's TEMPORARY with a value that isn't a constant is not implemented yet
-20:23 ENVCLOSE a CLOSE's ENVIRONMENT takes only BATCH, DELETE, REWIND_ON_CLOSE, SPOOL, and TRUNCATE, not APPEND (16.1.3)
+18:27 OPTIONTYPE the value of MULTIBUFFER_COUNT must be an integer, not CHARACTER(3)
+18:45 NOTIMPL the ENVIRONMENT option TEMPORARY with a value that isn't a constant is not implemented
+20:23 ENVCLOSE the ENVIRONMENT of a CLOSE takes only BATCH, DELETE, REWIND_ON_CLOSE, SPOOL, and TRUNCATE, not APPEND (16.1.3)

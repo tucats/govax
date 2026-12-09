@@ -73,9 +73,9 @@ func TestInternalProcedures(t *testing.T) {
 			"DUPNAME: H is already the name of this subroutine in this unit, at line 1"},
 		{"a type statement", []string{"program p", "real f", "contains", "real function f()", "f = 1",
 			"end function", "end program"},
-			"DUPINTERFACE: F is an internal procedure (line 4), whose interface its own statements give; it can't be declared here"},
+			"DUPINTERFACE: F is an internal procedure (line 4), whose interface its own statements give, so it can't be declared here"},
 		{"EXTERNAL", []string{"program p", "external s", "contains", "subroutine s", "end subroutine", "end program"},
-			"DUPINTERFACE: S is an internal procedure (line 4), whose interface its own statements give; it can't be declared here"},
+			"DUPINTERFACE: S is an internal procedure (line 4), whose interface its own statements give, so it can't be declared here"},
 		{"an actual argument", []string{"program p", "call x(s)", "contains", "subroutine s", "end subroutine", "end program"},
 			"INTERNALARG: the internal procedure S can't be an actual argument"},
 		{"the argument count", []string{"program p", "call s(1)", "contains", "subroutine s(a, b)",
@@ -117,7 +117,7 @@ func TestInternalProcedures(t *testing.T) {
 			"subroutine s", "a = 2", "end subroutine", "end subroutine"}, ""},
 		{"a bound the host uses later", []string{"subroutine h(v)", "real v(5)", "n = 5", "call s(v)", "contains",
 			"subroutine s(a)", "real a(n)", "end subroutine", "end subroutine"},
-			"NOTIMPL: a name its host uses only in executable statements, in an internal procedure's declarations is not implemented yet"},
+			"NOTIMPL: a name its host uses only in executable statements, in an internal procedure's declarations is not implemented"},
 	}
 
 	for _, c := range cases {

@@ -35,7 +35,7 @@ func TestAutomatic(t *testing.T) {
 		{"in a main program", []string{"program p", "integer n", "real w(n)", "end program"},
 			"ADJNOTDUMMY: the bounds of W must be constants: only a dummy argument can be an adjustable array"},
 		{"a local in its bounds", sub("integer k", "real w(k)"),
-			"BOUNDVAR: K can't be used in an array's bounds: it isn't a dummy argument or in a common block"},
+			"BOUNDVAR: K can't be used in the bounds of an array: it isn't a dummy argument or in a common block"},
 		{"in COMMON", sub("real w(n)", "common /b/ w"),
 			"AUTOATTR: W is an automatic array, whose bounds aren't constants, so it can't be in a common block"},
 		{"in EQUIVALENCE", sub("real w(n)", "equivalence (w, x)"),
@@ -49,11 +49,11 @@ func TestAutomatic(t *testing.T) {
 		{"in a NAMELIST group", sub("real w(n)", "namelist /g/ w"),
 			"AUTOATTR: W is an automatic array, whose bounds aren't constants, so it can't be in a NAMELIST group"},
 		{"SUM in its bounds", sub("real w(sum(a(:, 1)))"),
-			"BOUNDREF: SUM can't be used in an array's bounds: arrays and functions aren't allowed there"},
+			"BOUNDREF: SUM can't be used in the bounds of an array: arrays and functions aren't allowed there"},
 		{"a function of the program's", sub("external g", "real w(g(n))"),
-			"BOUNDREF: G can't be used in an array's bounds: arrays and functions aren't allowed there"},
+			"BOUNDREF: G can't be used in the bounds of an array: arrays and functions aren't allowed there"},
 		{"SIZE of another automatic array", sub("real w(n), v(size(w))"),
-			"BOUNDREF: W can't be used in an array's bounds: arrays and functions aren't allowed there"},
+			"BOUNDREF: W can't be used in the bounds of an array: arrays and functions aren't allowed there"},
 		{"SIZE of a local of constant bounds", sub("real x(5), v(size(x))", "v = 1"), ""},
 	}
 

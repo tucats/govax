@@ -22,10 +22,10 @@
 2:5 STRAYWHEN this WHEN clause stands in no SELECT group
 3:5 STRAYWHEN this OTHERWISE clause stands in no SELECT group
 5:9 SELECTITEM a SELECT group holds only WHEN and OTHERWISE clauses
-7:9 SELECTORDER this WHEN clause follows the SELECT group's OTHERWISE, which must be last
-8:9 SELECTORDER this OTHERWISE clause follows the SELECT group's OTHERWISE, which must be last
+7:9 SELECTORDER this WHEN clause follows the OTHERWISE of the SELECT group, which must be last
+8:9 SELECTORDER this OTHERWISE clause follows the OTHERWISE of the SELECT group, which must be last
 9:5 WHENLABEL a WHEN or OTHERWISE clause can't have a label
-9:9 SELECTORDER this WHEN clause follows the SELECT group's OTHERWISE, which must be last
+9:9 SELECTORDER this WHEN clause follows the OTHERWISE of the SELECT group, which must be last
 11:18 EXPECTED a format item is expected here, not Q
 12:22 EXPECTED a comma or a closing parenthesis in the format list is expected here, not ;
 13:5 UNKNOWNSTMT GO begins no PL/I statement

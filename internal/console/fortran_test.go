@@ -753,7 +753,7 @@ func TestDispatch_fortranModules(t *testing.T) {
 		t.Fatalf("the user: %v\n%s", err, buf)
 	}
 
-	if err := d.Dispatch(`FORTRAN/NOOBJECT "` + filepath.Join(src, "p.f90") + `"`); err == nil || !strings.Contains(buf.String(), "%FORT-E-MODNOTFOUND, no module file for M; looked in "+filepath.Join(dir, "m.f90$mod")) {
+	if err := d.Dispatch(`FORTRAN/NOOBJECT "` + filepath.Join(src, "p.f90") + `"`); err == nil || !strings.Contains(buf.String(), "%FORT-E-MODNOTFOUND, no module file for M found in "+filepath.Join(dir, "m.f90$mod")) {
 		t.Fatalf("no module file: %v\n%s", err, buf)
 	}
 }

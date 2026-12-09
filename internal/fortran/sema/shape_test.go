@@ -13,7 +13,6 @@ import (
 func TestShapes(t *testing.T) {
 	const notYet = ""
 
-
 	cases := []struct {
 		name  string
 		lines []string
@@ -48,7 +47,7 @@ func TestShapes(t *testing.T) {
 		{"a CHARACTER function", []string{"CHARACTER*4 C(3), F", "C = F(1)"}, ""},
 		{"a concatenation of unknown length", []string{"SUBROUTINE S(C, D)", "CHARACTER*(*) C(3), D", "C = C // D"}, ""},
 		{"a constructor of a substring's values", []string{"SUBROUTINE S(C, D, N)", "CHARACTER*(*) C(3), D", "C = (/ D(1:N), C(2:3) /)"},
-			"NOTIMPL: an array constructor whose first CHARACTER value of a length not constant isn't a variable's, an array's, or a concatenation of them is not implemented yet"},
+			"NOTIMPL: an array constructor whose first CHARACTER value of a length not constant isn't a variable's, an array's, or a concatenation of them is not implemented"},
 		{"a constructor of a dummy's values", []string{"SUBROUTINE S(C, D)", "CHARACTER*(*) C(3), D", "C = (/ D, (C(I), I = 2, 3) /)"}, ""},
 
 		// What doesn't conform.
@@ -60,7 +59,7 @@ func TestShapes(t *testing.T) {
 		{"a scalar target", []string{"DIMENSION A(10)", "X = A(1:2)"}, "NOTSCALAR: an array is used where a scalar is required"},
 
 		// Sections' own errors.
-		{"a stride of zero", []string{"DIMENSION A(10)", "A(1:10:0) = 1"}, "ZEROSTRIDE: a subscript triplet's stride can't be zero"},
+		{"a stride of zero", []string{"DIMENSION A(10)", "A(1:10:0) = 1"}, "ZEROSTRIDE: the stride of a subscript triplet can't be zero"},
 		{"an assumed-size section's end", []string{"SUBROUTINE S(A)", "DIMENSION A(*)", "A(2:) = 0"}, "SECTIONEND: a section of the assumed-size array A needs an upper bound in its last dimension"},
 		{"an assumed-size section", []string{"SUBROUTINE S(A)", "DIMENSION A(*)", "A(2:5) = 0"}, notYet},
 		{"an assumed-size whole array", []string{"SUBROUTINE S(A)", "DIMENSION A(*)", "A = 0"}, "NOSHAPE: the assumed-size array A has no shape, so it can't be used as a whole here"},

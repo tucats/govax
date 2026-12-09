@@ -287,7 +287,7 @@ func (a *analyzer) resultVariable(n *ast.Name, owner string) *Symbol {
 
 		return nil
 	case r.Result:
-		a.report("RESULTNAME", n.Pos, n.Name, "another routine's result")
+		a.report("RESULTNAME", n.Pos, n.Name, "the result of another routine")
 
 		return nil
 	case r.Dummy != 0:

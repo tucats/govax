@@ -55,11 +55,11 @@ func (a *analyzer) referBounds(sym *Symbol, set *Attributes) bool {
 	for _, b := range set.Bounds {
 		switch {
 		case b.LowerExpr != nil:
-			a.notImpl(b.LowerExpr.Position(), "a lower bound that isn't a constant in a BASED structure's member")
+			a.notImpl(b.LowerExpr.Position(), "a lower bound that isn't a constant in a member of a BASED structure")
 
 			return false
 		case b.UpperExpr != nil && !isRefer(b.UpperExpr):
-			a.notImpl(b.UpperExpr.Position(), "a bound without REFER that isn't a constant in a BASED structure's member")
+			a.notImpl(b.UpperExpr.Position(), "a bound without REFER that isn't a constant in a member of a BASED structure")
 
 			return false
 		}

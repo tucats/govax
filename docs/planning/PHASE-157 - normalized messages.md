@@ -656,7 +656,7 @@ comes first.
    literal strings, `cmd/govax`, and `sshline`; `STYLE-GUIDE.md`'s new
    section. (done 2026-12-09)
 10. The compilers' diagnostics (D.8, question 4): PL/I, then FORTRAN,
-    with their golden files.
+    with their golden files. (done 2026-12-09)
 11. Documents: USERS-GUIDE.md's examples and message texts,
     FORTRAN-MANUAL.md and PLI-MANUAL.md where they quote a message,
     VAX-VMS-INTERNALS.md if it describes the mechanism, DEVIATIONS.md;
@@ -1236,10 +1236,58 @@ pieces); each now matches VMS 7.3:
   run, at its keep-alive step before the idle message; it passes alone,
   as it has before under load.
 
+### 2026-12-09: subtask 10, the compilers' diagnostics
+
+- **PL/I** (`pli/diag/messages.go`, 296 texts): 42 rewritten.
+  - Possessives became "of" phrases: "the OTHERWISE of the SELECT
+    group", "the value of this constant expression", "chapter 6 of the
+    User's Guide", "the default handling of PL/I".
+  - The semicolons went: BADCOMPARE's instruction follows " - ", and
+    POINTERUSE, FILEUSE, and ENTRYUSE join with ", and".
+  - NOTIMPL lost "yet".
+  - COMPILERBUG says "- report it as a govax problem", without
+    "please".
+  - CONPREC's arguments are reordered with `%[n]s`.
+  - Kept as they were: SUMMARY, which is VAX-11 PL/I's own closing line
+    (the 1983 manual's 3.4); BADINCLUDE, whose semicolons are PL/I's
+    syntax; and natural possessives ("the procedure's name", "the
+    function's type").
+  - NOTIMPL's arguments with possessives were rewritten where the sema
+    pass writes them ("a pseudovariable as the target of a GET").
+- **FORTRAN** (`fortran/diag/messages.go`, 543 texts): 90 rewritten,
+  the same way.
+  - "the type of %s", "the bounds and step of an implied-DO list",
+    "the CHARACTER dummy argument %[3]s of %[2]s".
+  - The substring messages name the characters "of" the variable, their
+    arguments reordered.
+  - The instructions after " - ": "use /NOOPTIMIZE to debug", "use STOP
+    or END", "make the file with FDL".
+  - Kept: EMPTYSEMI (its ";" is the statement's); natural possessives
+    ("the unit's END", "a function's own name", "the type's
+    components"); and ARRAYARG, whose argument often carries an
+    appositive ("RESHAPE's SHAPE, an INTEGER array of rank one, must be
+    an array"), which an "of" phrase would split.
+  - The arguments sema writes into BOUNDVAR, BOUNDREF, ELEMBOUND,
+    ARRAYRANK, MODFACT, RESULTNAME, DATADOVAR, and the OPTIONS NOTIMPL
+    were rewritten where they had a possessive ("in the bounds of an
+    array", "2 when the rank of MATRIX_A is 1"). Short possessives of an
+    intrinsic's argument keywords ("SHAPE's size", "ARRAY's type") stay.
+- **Golden files**: the parse, sema, ir, source, and codegen goldens
+  were regenerated with `-update` (only message lines changed). The
+  inline expectations of the packages' tests, FORTRAN-MANUAL.md,
+  FORTRAN-INTERNALS.md, PLI-MANUAL.md, USERS-GUIDE.md, and HELP FORTRAN
+  and HELP PLI were updated by an anchored replacement. Each message
+  is matched by "FAC-S-IDENT, ", "L:C IDENT ", or "IDENT: " followed by
+  its old text; the format verbs are wildcards, mapped by argument
+  index, so the reordered texts keep their values in place. The help
+  library was regenerated.
+- Tests: the whole suite.
+
 ## Where things stand
 
-- Subtask 10: the compilers' diagnostics (D.8, question 4), PL/I then
-  FORTRAN, with their golden files.
+- Subtask 11: the documents (USERS-GUIDE.md's examples, the manuals'
+  quoted messages, VAX-VMS-INTERNALS.md, DEVIATIONS.md, PLAN.md's
+  summary).
 - A question for the author: PRINT at the DCL prompt (F29).
 - Not in this phase: VMS's terminal driver shows a form feed on a
   terminal without hardware form feeds as the blank lines to the next

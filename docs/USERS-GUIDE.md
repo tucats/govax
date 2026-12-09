@@ -5051,7 +5051,7 @@ same host directory, or on the same volume device and directory.
 **Messages.** Compiler messages show the line and column of the error:
 
 ```text
-%FORT-E-NOTIMPL, the DICTIONARY statement is not implemented yet
+%FORT-E-NOTIMPL, the DICTIONARY statement is not implemented
   at line 7 of DUA1:[WORK]PROG.FOR;1
         DICTIONARY 'X'
   ------^

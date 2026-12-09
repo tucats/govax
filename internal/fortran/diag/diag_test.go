@@ -15,9 +15,9 @@ func TestMessageString(t *testing.T) {
 	}{
 		{
 			"with a column",
-			Message{Error, "NOTIMPL", "ENCODE is not implemented yet",
+			Message{Error, "NOTIMPL", "ENCODE is not implemented",
 				Position{File: "DUA0:[WORK]A.FOR;1", Line: 7, Column: 7, Text: "      ENCODE (8, 10, BUF) X"}},
-			"%FORT-E-NOTIMPL, ENCODE is not implemented yet\n" +
+			"%FORT-E-NOTIMPL, ENCODE is not implemented\n" +
 				"  at line 7 of DUA0:[WORK]A.FOR;1\n" +
 				"        ENCODE (8, 10, BUF) X\n" +
 				"  ------^",

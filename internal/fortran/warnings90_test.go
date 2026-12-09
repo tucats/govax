@@ -106,8 +106,8 @@ func TestWarningsHostHidden(t *testing.T) {
 	}
 
 	sameWarnings(t, "DECLARATIONS", warned(t, []string{"DECLARATIONS"}, program...), []string{
-		"14:18 HOSTHIDDEN I is declared here, hiding P's I | subroutine add(i)",
-		"15:19 HOSTHIDDEN LIMIT is declared here, hiding P's LIMIT (from CONSTS) | integer :: i, limit",
+		"14:18 HOSTHIDDEN I is declared here, hiding the I of P | subroutine add(i)",
+		"15:19 HOSTHIDDEN LIMIT is declared here, hiding the LIMIT (from CONSTS) of P | integer :: i, limit",
 	})
 
 	sameWarnings(t, "the default", warned(t, []string{"GENERAL"}, program...), nil)

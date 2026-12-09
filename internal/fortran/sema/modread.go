@@ -445,7 +445,7 @@ func (a *analyzer) applyLayoutFacts() {
 		case at.size != s.Size():
 			a.report("MODFACT", s.Pos, s.Name+" has "+strconv.Itoa(s.Size())+" bytes, not the AT line's "+strconv.Itoa(at.size))
 		case at.offset+at.size > s.Common.Size:
-			a.report("MODFACT", s.Pos, s.Name+" ends past its section's end")
+			a.report("MODFACT", s.Pos, s.Name+" ends past the end of its section")
 		default:
 			s.Offset = at.offset
 		}

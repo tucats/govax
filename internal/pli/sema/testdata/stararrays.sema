@@ -40,11 +40,11 @@
 31:1     END BAD
 32:1   END SA
 --- messages
-30:13 NOTIMPL an array of unaligned bit strings with * bounds is not implemented yet
-11:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
-12:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
-13:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
-14:14 TOPOLOGY argument 1 of ONE must be an array or structure of its parameter's shape (13.1.8.2)
-22:17 TOPOLOGY argument 1 of FIXED3 must be an array or structure of its parameter's shape (13.1.8.2)
+30:13 NOTIMPL an array of unaligned bit strings with * bounds is not implemented
+11:14 TOPOLOGY argument 1 of ONE must be an array or structure of the shape of its parameter (13.1.8.2)
+12:14 TOPOLOGY argument 1 of ONE must be an array or structure of the shape of its parameter (13.1.8.2)
+13:14 TOPOLOGY argument 1 of ONE must be an array or structure of the shape of its parameter (13.1.8.2)
+14:14 TOPOLOGY argument 1 of ONE must be an array or structure of the shape of its parameter (13.1.8.2)
+22:17 TOPOLOGY argument 1 of FIXED3 must be an array or structure of the shape of its parameter (13.1.8.2)
 24:9 ARRAYASSIGN the array V can be assigned only to an array with the same type and bounds (10.1.4)
-27:16 BOUNDDIM DIMENSION's second argument must be an integer constant from 1 to the array's 1 dimensions (19.2)
+27:16 BOUNDDIM the second argument of DIMENSION must be an integer constant from 1 to 1, the dimensions of the array

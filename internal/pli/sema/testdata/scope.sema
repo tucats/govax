@@ -68,7 +68,7 @@
 9:38 NOTBUILTIN NOSUCH is no built-in function or subroutine of VAX-11 PL/I
 9:69 ATTRCONFLICT SUBSTR can't be both BUILTIN and FIXED
 31:1 DUPLABELELEM the label STEP(1) is already used
-32:6 BADLABELSUB a label's subscript must be an integer constant (14.6.1)
+32:6 BADLABELSUB the subscript of a label must be an integer constant (14.6.1)
 33:1 DUPLABEL the label STEP is already used at line 30
 8:13 ENTRYDECL INNER is the name of the procedure at line 41, and can't also be declared in the block holding it (13.1.8.1)
 41:16 PARAMIMPLICIT the parameter B is never declared, and is FIXED BINARY(31)

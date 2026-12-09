@@ -21,7 +21,7 @@
 16:1     END INNER
 17:1   END SV
 --- messages
-12:37 NOTIMPL an array of CHARACTER(*) VARYING is not implemented yet
+12:37 NOTIMPL an array of CHARACTER(*) VARYING is not implemented
 7:12 DUMMYARG argument 1 of P is a dummy argument: a CHARACTER(6) variable where a CHARACTER(*) VARYING parameter is (13.1.8.2)
 10:12 DUMMYARG argument 1 of P is a dummy argument: a FIXED BINARY(31) variable where a CHARACTER(*) VARYING parameter is (13.1.8.2)
-10:12 NOTIMPL a FIXED BINARY(31) argument of a CHARACTER(*) VARYING parameter is not implemented yet
+10:12 NOTIMPL a FIXED BINARY(31) argument of a CHARACTER(*) VARYING parameter is not implemented

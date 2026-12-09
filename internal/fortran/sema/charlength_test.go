@@ -35,7 +35,7 @@ func TestRuntimeLength(t *testing.T) {
 		{"several names", sub("character(len=n) :: w, x*4, y", "w = x // y"), ""},
 
 		{"in a main program", []string{"program p", "integer n", "character(len=n) w", "end program"},
-			"LENNOTDUMMY: the CHARACTER length of W must be constant: only a subprogram's names can have a length that isn't"},
+			"LENNOTDUMMY: the CHARACTER length of W must be constant: only the names of a subprogram can have a length that isn't"},
 		{"a local in it", sub("integer k", "character(len=k) w"),
 			"BOUNDVAR: K can't be used in a CHARACTER length: it isn't a dummy argument or in a common block"},
 		{"a REAL expression", sub("character(len=n/2.0) w", "w = c"), ""},
@@ -61,9 +61,9 @@ func TestRuntimeLength(t *testing.T) {
 			"BADCHARLEN: a CHARACTER length must be an integer constant expression from 1 to 65535, or (*)"},
 		{"the function's value", []string{"function f(n)", "character(len=n) f", "f = 'x'", "end function"}, ""},
 		{"a function it calls", sub("character(len=n) g", "c = g(1)"),
-			"NOTIMPL: a function whose value has a CHARACTER length that isn't constant is not implemented yet"},
+			"NOTIMPL: a function whose value has a CHARACTER length that isn't constant is not implemented"},
 		{"IMPLICIT", []string{"subroutine s(n)", "implicit character(len=n) (w)", "w = 'x'", "end subroutine"},
-			"NOTIMPL: a CHARACTER length that isn't constant is not implemented yet"},
+			"NOTIMPL: a CHARACTER length that isn't constant is not implemented"},
 	}
 
 	for _, c := range cases {

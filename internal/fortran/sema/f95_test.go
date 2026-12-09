@@ -42,7 +42,7 @@ func TestF95Pending(t *testing.T) {
 			"  impure subroutine s(a)", "    integer :: a", "    a = 1", "  end subroutine s",
 			"  subroutine t", "  end subroutine t",
 			"end module m"},
-			"UNRECPREFIX: IMPURE is not a prefix FORTRAN knows; the rest is read as a SUBROUTINE statement"},
+			"UNRECPREFIX: IMPURE is not a prefix FORTRAN knows, and the rest is read as a SUBROUTINE statement"},
 		{"END INTERFACE named", []string{
 			"program p", "  interface g", "    subroutine s(a)", "      integer :: a", "    end subroutine s",
 			"  end interface g", "  call g(1)", "end program p"},
@@ -193,16 +193,16 @@ func TestNull(t *testing.T) {
 			"POINTERTYPE: the pointer R points at an array of REAL, so its target can't be INTEGER"},
 		{"two arguments", prog("p => null(p, q)"), "INTRINARGS: the intrinsic function NULL takes 0 or 1 arguments, not 2"},
 		{"a wrong keyword", prog("p => null(target=q)"),
-			"KEYWORDNAME: the intrinsic function NULL has no argument TARGET; its arguments are MOLD"},
+			"KEYWORDNAME: the intrinsic function NULL has no argument TARGET: its arguments are MOLD"},
 		{"an expression", prog("n = null()"), "NULLPLACE: a reference to NULL() is a disassociated pointer, so it can stand " +
-			"only where a pointer's value goes: after =>, in DATA for a pointer, for a pointer component in a structure " +
-			"constructor, or as a pointer dummy's argument"},
+			"only where the value of a pointer goes: after =>, in DATA for a pointer, for a pointer component in a structure " +
+			"constructor, or as the argument of a pointer dummy"},
 		{"DATA for no pointer", prog("data n /null()/"), "NULLPLACE: a reference to NULL() is a disassociated pointer, so it can stand " +
-			"only where a pointer's value goes: after =>, in DATA for a pointer, for a pointer component in a structure " +
-			"constructor, or as a pointer dummy's argument"},
+			"only where the value of a pointer goes: after =>, in DATA for a pointer, for a pointer component in a structure " +
+			"constructor, or as the argument of a pointer dummy"},
 		{"=> for no pointer", prog("integer :: m => null()"), "NOTPOINTER: M is not a pointer"},
 		{"=> of a target", prog("integer, target :: t", "integer, pointer :: m => t"),
-			"POINTERINIT: a pointer's initial value after => can only be NULL(), not T"},
+			"POINTERINIT: the initial value of a pointer after => can only be NULL(), not T"},
 		{"DATA of a constant", prog("data p /1/"), "POINTERATTR: the pointer P can't be given an initial value but NULL()"},
 		{"a function of the file's own", append(prog("integer, external :: null", "n = null()"),
 			"integer function null()", "null = 1", "end function"), ""},
@@ -215,8 +215,8 @@ func TestNull(t *testing.T) {
 			"POINTERTYPE: the pointer K points at INTEGER, so its target can't be REAL"},
 		{"a dummy that isn't a pointer", []string{"program p", "  call s(null())", "contains", "  subroutine s(k)",
 			"    integer :: k", "  end subroutine", "end program"}, "NULLPLACE: a reference to NULL() is a disassociated " +
-			"pointer, so it can stand only where a pointer's value goes: after =>, in DATA for a pointer, for a pointer " +
-			"component in a structure constructor, or as a pointer dummy's argument"},
+			"pointer, so it can stand only where the value of a pointer goes: after =>, in DATA for a pointer, for a pointer " +
+			"component in a structure constructor, or as the argument of a pointer dummy"},
 		{"a generic name", generic("call tell(null(ip))", "call tell(null(rp))", "call tell(p=null(ip))", "call one(null())"), ""},
 		{"a generic name, no MOLD", generic("call tell(null())"),
 			"NULLMOLD: an argument NULL() of the generic name TELL fits both TELL_I and TELL_R, so it needs MOLD= to say which pointer it is"},
@@ -286,12 +286,12 @@ func TestDefaults(t *testing.T) {
 		{"nested defaults", prog("type t", "integer :: i = 2", "end type", "type u", "type(t) :: x, y = t(3)", "end type",
 			"type(u) :: a"), ""},
 		{"slashes", prog("type t", "integer i /3/", "end type"),
-			"COMPSLASH: a component's default value is given after =, or after => as NULL() for a pointer, not between slashes"},
+			"COMPSLASH: the default value of a component is given after =, or after => as NULL() for a pointer, not between slashes"},
 		{"=> for no pointer", prog("type t", "integer :: i => null()", "end type"), "NOTPOINTER: I is not a pointer"},
 		{"= for a pointer", prog("type t", "integer, pointer :: p = 3", "end type"),
 			"POINTERATTR: the pointer P can't be given an initial value but NULL()"},
 		{"=> of a target", prog("type t", "integer, pointer :: p => n", "end type"),
-			"POINTERINIT: a pointer's initial value after => can only be NULL(), not N"},
+			"POINTERINIT: the initial value of a pointer after => can only be NULL(), not N"},
 		{"a value of another type", prog("type t", "character(len=2) :: c = 3", "end type"),
 			"CONSTRVALUE: an INTEGER value can't be the value of the component C of T, which is a CHARACTER*2 value"},
 		{"a variable", prog("type t", "integer :: i = n", "end type"),

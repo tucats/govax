@@ -35,8 +35,8 @@
 38:13    H  FIXED BINARY(31)  globalref  external
 39:1   END OTHER
 --- messages
-18:13 VALUEFORM VA is VALUE, a global symbol's value, so it must be a FIXED BINARY scalar, not an array (15.2.2)
-19:13 VALUEFORM VC is VALUE, a global symbol's value, so it must be a FIXED BINARY scalar, not CHARACTER(4) (15.2.2)
+18:13 VALUEFORM VA is VALUE, the value of a global symbol, so it must be a FIXED BINARY scalar, not an array (15.2.2)
+19:13 VALUEFORM VC is VALUE, the value of a global symbol, so it must be a FIXED BINARY scalar, not CHARACTER(4) (15.2.2)
 20:18 STRUCTATTR VS is a structure, and can't be given GLOBALREF (10.2.1)
 20:28 STRUCTATTR VS is a structure, and can't be given VALUE (10.2.1)
 24:46 ATTRCONFLICT WITHINIT can't be both GLOBALREF and INITIAL

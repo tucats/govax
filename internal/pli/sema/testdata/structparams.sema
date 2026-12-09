@@ -48,11 +48,11 @@
 30:1     END NOLEVEL
 31:1   END SP
 --- messages
-8:28 DESCLEVEL parameter 1 of BADLEVEL starts with the level number 2: a structure's descriptor starts at level 1 (13.1.8.1)
+8:28 DESCLEVEL parameter 1 of BADLEVEL starts with the level number 2: the descriptor of a structure starts at level 1 (13.1.8.1)
 10:29 STRUCTATTR parameter 1 of BYVALUE is a structure, and can't be given VALUE (10.2.1)
 29:15 LIKELEVEL Q is given LIKE, which needs a level number before the name (10.2.2.1)
-17:20 TOPOLOGY argument 3 of ADD must be an array or structure of its parameter's shape (13.1.8.2)
-18:14 TOPOLOGY argument 1 of ADD must be an array or structure of its parameter's shape (13.1.8.2)
-19:14 TOPOLOGY argument 1 of ADD must be an array or structure of its parameter's shape (13.1.8.2)
-21:14 TOPOLOGY argument 1 of REC must be an array or structure of its parameter's shape (13.1.8.2)
-24:15 TOPOLOGY argument 1 of SHOW must be an array or structure of its parameter's shape (13.1.8.2)
+17:20 TOPOLOGY argument 3 of ADD must be an array or structure of the shape of its parameter (13.1.8.2)
+18:14 TOPOLOGY argument 1 of ADD must be an array or structure of the shape of its parameter (13.1.8.2)
+19:14 TOPOLOGY argument 1 of ADD must be an array or structure of the shape of its parameter (13.1.8.2)
+21:14 TOPOLOGY argument 1 of REC must be an array or structure of the shape of its parameter (13.1.8.2)
+24:15 TOPOLOGY argument 1 of SHOW must be an array or structure of the shape of its parameter (13.1.8.2)

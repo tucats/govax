@@ -116,7 +116,7 @@ func TestStructMessages(t *testing.T) {
 		{"too many", structProgram("type(point), parameter :: a = point(1.0, 2.0, 3.0)"),
 			"CONSTRCOUNT: the derived type POINT has 2 components, but its constructor gives 3 values"},
 		{"a keyword", structProgram("type(point) :: a", "a = point(x=1.0, y=2.0)"),
-			"CONSTRKEYWORD: a structure constructor's values have no keywords, as those of the constructor of POINT here"},
+			"CONSTRKEYWORD: the values of a structure constructor have no keywords, as those of the constructor of POINT here"},
 		{"a CHARACTER value", structProgram("type(point) :: a", "character*4 c", "a = point(c, 2.0)"),
 			"CONSTRVALUE: a CHARACTER*4 value can't be the value of the component X of POINT, which is a REAL value"},
 		{"a number for a CHARACTER", structProgram("type(label) :: l", "type(point) :: a", "l = label(1, 2, a)"),
@@ -165,11 +165,11 @@ func TestStructMessages(t *testing.T) {
 		{"an array of a type with an operator", structProgram("type(point) :: a(2)", "a = a + a"),
 			"NODERIVEDOP: the operator + has no meaning for TYPE(POINT) unless an interface block gives it one"},
 		{"two types in a constructor", structProgram("type(point) :: a(2)", "type(pair) :: b", "a = (/ point(1, 2), b /)"),
-			"CONSTRUCTTYPE: an array constructor's values must have one type, and this one is TYPE(PAIR) where the first is TYPE(POINT)"},
+			"CONSTRUCTTYPE: the values of an array constructor must have one type, and this one is TYPE(PAIR) where the first is TYPE(POINT)"},
 		{"MERGE of two types", structProgram("type(point) :: a(2)", "type(pair) :: b", "a = merge(a, b, .true.)"),
 			"MERGEARGS: the TSOURCE and FSOURCE of MERGE must have one type and length, and they are TYPE(POINT) and TYPE(PAIR)"},
 		{"EOSHIFT without a BOUNDARY", structProgram("type(point) :: a(2)", "a = eoshift(a, 1)"),
-			"BADARG: the intrinsic function EOSHIFT's arguments must be of a type with a default BOUNDARY, or given one, and this one is TYPE(POINT)"},
+			"BADARG: the arguments of the intrinsic function EOSHIFT must be of a type with a default BOUNDARY, or given one, and this one is TYPE(POINT)"},
 	}
 
 	for _, c := range cases {

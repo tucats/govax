@@ -53,7 +53,7 @@
 6:19 DUMMYARG argument 3 of P1 is a dummy argument: a CHARACTER(10) variable where a CHARACTER(4) parameter is (13.1.8.2)
 8:10 ARGCOUNT P1 takes 3 arguments, not 1 (13.1.8.2)
 9:10 EMPTYARG P0 takes no arguments
-12:13 TOPOLOGY argument 1 of P2 must be an array or structure of its parameter's shape (13.1.8.2)
-13:13 TOPOLOGY argument 1 of P2 must be an array or structure of its parameter's shape (13.1.8.2)
+12:13 TOPOLOGY argument 1 of P2 must be an array or structure of the shape of its parameter (13.1.8.2)
+13:13 TOPOLOGY argument 1 of P2 must be an array or structure of the shape of its parameter (13.1.8.2)
 15:13 DUMMYARG argument 1 of P3 is a dummy argument: a CHARACTER(5) VARYING variable where a CHARACTER(*) parameter is (13.1.8.2)
-16:13 NOTIMPL a FIXED DECIMAL(1) argument of a CHARACTER(*) parameter is not implemented yet
+16:13 NOTIMPL a FIXED DECIMAL(1) argument of a CHARACTER(*) parameter is not implemented

@@ -16,13 +16,13 @@ var messages = map[string]kind{
 	// NOTIMPL is a statement or feature the compiler recognizes but can't
 	// compile yet. It is an error, so a program using it never runs with
 	// the feature silently missing (Decision 1).
-	"NOTIMPL": {Error, "%s is not implemented yet"},
+	"NOTIMPL": {Error, "%s is not implemented"},
 
 	// COMPILERBUG is a mistake in the compiler itself, found after
 	// compiling: its MACRO-32 has a message when the FORTRAN command
 	// assembles it for the object (dclcmd's fortranobject.go), which it
 	// never should.
-	"COMPILERBUG": {Fatal, "the compiler failed on this program (%s); please report it"},
+	"COMPILERBUG": {Fatal, "the compiler failed on this program (%s) - report it as a govax problem"},
 
 	// NOLISTING is a qualifier that only says what a listing holds, on a command
 	// that doesn't ask for one.
@@ -40,7 +40,7 @@ var messages = map[string]kind{
 	"UNUSEDDUMMY": {Warning, "the dummy argument %s is never used"},
 	"UNUSEDLABEL": {Warning, "statement label %s is never used"},
 	"UNREAD":      {Warning, "%s is given a value here but never used"},
-	"HOSTHIDDEN":  {Warning, "%s is declared here, hiding %s's %s"},
+	"HOSTHIDDEN":  {Warning, "%[1]s is declared here, hiding the %[3]s of %[2]s"},
 
 	// EXTENSION is something in the program that the standard judged by
 	// (FORTRAN-77 or Fortran 90) doesn't have, as /STANDARD asks
@@ -58,7 +58,7 @@ var messages = map[string]kind{
 	"DELETED": {Informational, "deleted in Fortran 95: %s"},
 
 	// DEBUGOPTIMIZE is /DEBUG with /OPTIMIZE, which is allowed but may surprise.
-	"DEBUGOPTIMIZE": {Informational, "under /OPTIMIZE the debugger may find a variable out of date, its value in a register; use /NOOPTIMIZE to debug"},
+	"DEBUGOPTIMIZE": {Informational, "under /OPTIMIZE the debugger may find a variable out of date, its value in a register - use /NOOPTIMIZE to debug"},
 
 	// The source form's messages (internal/fortran/source).
 
@@ -72,7 +72,7 @@ var messages = map[string]kind{
 
 	// TOOMANYCONT is a statement with more continuation lines than
 	// /CONTINUATIONS allows; it is reported at the first line too many.
-	"TOOMANYCONT": {Error, "statement has more than %d continuation lines; use /CONTINUATIONS to allow more"},
+	"TOOMANYCONT": {Error, "statement has more than %d continuation lines - use /CONTINUATIONS to allow more"},
 
 	// BADLABEL is a label field that holds something other than one to
 	// five digits.
@@ -167,7 +167,7 @@ var messages = map[string]kind{
 	// know stand before FUNCTION or SUBROUTINE (IMPURE SUBROUTINE S): reported,
 	// and the rest read as the header, so that the unit's structure isn't lost
 	// (docs/planning/PHASE-112 - Fortran 95.md, subtask 2).
-	"UNRECPREFIX": {Error, "%s is not a prefix FORTRAN knows; the rest is read as a %s statement"},
+	"UNRECPREFIX": {Error, "%s is not a prefix FORTRAN knows, and the rest is read as a %s statement"},
 
 	// The parser's messages (internal/fortran/parse).
 
@@ -204,7 +204,7 @@ var messages = map[string]kind{
 	"AFTERCONTAINS": {Error, "%s can't follow CONTAINS: only procedures and the unit's END can"},
 
 	// BADINBODY is a statement an interface body can't hold (R1204).
-	"BADINBODY": {Error, "%s can't be in an interface body, which holds only a procedure's declarations"},
+	"BADINBODY": {Error, "%s can't be in an interface body, which holds only the declarations of a procedure"},
 
 	// INTERFACESTMT is a statement in an interface block outside its bodies.
 	"INTERFACESTMT": {Error, "%s can't be in an interface block outside an interface body"},
@@ -223,7 +223,7 @@ var messages = map[string]kind{
 	// unit's header, reaches; NOTYPEEND is END TYPE with no definition open
 	// (the standard's R422).
 	"NOENDTYPE": {Error, "the definition of the derived type %s has no END TYPE statement"},
-	"NOTYPEEND": {Error, "this END TYPE statement ends no derived type's definition"},
+	"NOTYPEEND": {Error, "this END TYPE statement ends no definition of a derived type"},
 
 	// SYNTAX is a statement whose tokens don't follow its grammar: the
 	// first argument says what the parser expected, the second what it
@@ -271,11 +271,11 @@ var messages = map[string]kind{
 
 	// NOF77 is the EXTERNAL statement's *name form, which only /NOF77
 	// allows (appendix A.6), and govax has no /NOF77.
-	"NOF77": {Error, "the form EXTERNAL *%s is appendix A.6's, which only /NOF77 has"},
+	"NOF77": {Error, "the form EXTERNAL *%s is that of appendix A.6, which only /NOF77 has"},
 
 	// BADDIRECTIVE is a CDEC$ line naming no general directive (section
 	// 10.3).
-	"BADDIRECTIVE": {Error, "there is no CDEC$ %s directive; the directives are IDENT, PSECT, TITLE, SUBTITLE, OPTIONS, and END OPTIONS"},
+	"BADDIRECTIVE": {Error, "there is no CDEC$ %s directive: the directives are IDENT, PSECT, TITLE, SUBTITLE, OPTIONS, and END OPTIONS"},
 
 	// DIRSTRING is a string for CDEC$ IDENT, TITLE, or SUBTITLE that is too
 	// long or holds a character that can't be printed (section 10.3).
@@ -338,7 +338,7 @@ var messages = map[string]kind{
 
 	// PSECTDIFFER is a block with other attributes than another unit of
 	// the file gives it, which section 10.3.2 forbids.
-	"PSECTDIFFER": {Error, "the attributes of %s here are %s, but at line %d they are %s; every unit must change them alike"},
+	"PSECTDIFFER": {Error, "the attributes of %s here are %s, but at line %d they are %s - every unit must change them alike"},
 
 	// Structure declarations (section 4.15).
 
@@ -416,7 +416,7 @@ var messages = map[string]kind{
 
 	// RECORDTYPED is a RECORD statement naming a name a type statement
 	// has given a type (section 4.13: a record's form is its structure).
-	"RECORDTYPED": {Error, "%s's type is declared at line %d, so it can't be a record"},
+	"RECORDTYPED": {Error, "the type of %s is declared at line %d, so it can't be a record"},
 
 	// DUPRECORD is a name two RECORD statements name.
 	"DUPRECORD": {Error, "%s is already a record, declared at line %d"},
@@ -434,10 +434,10 @@ var messages = map[string]kind{
 	// no type t is defined; TYPESTRUCT TYPE(s) naming a STRUCTURE, and
 	// RECORDTYPE RECORD /t/ naming a derived type; TYPECLASH another use of a
 	// type's name in its unit (14.1.2).
-	"TYPENAME":     {Error, "a derived type can't be named %s, an intrinsic type's name"},
-	"TYPEACCESS":   {Error, "%s is allowed in a derived type's definition only in a module"},
+	"TYPENAME":     {Error, "a derived type can't be named %s, the name of an intrinsic type"},
+	"TYPEACCESS":   {Error, "%s is allowed in the definition of a derived type only in a module"},
 	"DUPTYPE":      {Error, "a derived type or structure named %s is already defined, at line %d"},
-	"TYPESTMT":     {Error, "a derived type's definition holds only component declarations, SEQUENCE, and PRIVATE, not %s"},
+	"TYPESTMT":     {Error, "the definition of a derived type holds only component declarations, SEQUENCE, and PRIVATE, not %s"},
 	"TYPEEMPTY":    {Error, "the derived type %s has no components"},
 	"TYPETWICE":    {Error, "the derived type %[2]s already has a %[1]s statement, at line %[3]d"},
 	"TYPEORDER":    {Error, "a %s statement must come before the type's components"},
@@ -457,7 +457,7 @@ var messages = map[string]kind{
 	// CONSTRVALUE a value that can't be assigned to its component; NODERIVEDOP an operator
 	// on a derived type's value that no interface block gives a meaning.
 	"CONSTRCOUNT":   {Error, "%s has %s, but its constructor gives %d values"},
-	"CONSTRKEYWORD": {Error, "a structure constructor's values have no keywords, as those of the constructor of %s here"},
+	"CONSTRKEYWORD": {Error, "the values of a structure constructor have no keywords, as those of the constructor of %s here"},
 	"CONSTRNULL":    {Error, "a structure constructor needs a value for every component, and one of %s is left out"},
 	"CONSTRVALUE":   {Error, "%s can't be the value of the component %s of %s, which is %s"},
 	"NODERIVEDOP":   {Error, "the operator %s has no meaning for %s unless an interface block gives it one"},
@@ -468,7 +468,7 @@ var messages = map[string]kind{
 	// FUNCPART is a component selected from a function's value, F(2)%N: a
 	// function reference is no variable, so no part of its value can be
 	// named (the Fortran 90 standard's R612 and R613; Phase 113).
-	"FUNCPART": {Error, "%s(...) is a function's value, which has no field %s to select: assign the value to a variable first"},
+	"FUNCPART": {Error, "%s(...) is the value of a function, which has no field %s to select - assign the value to a variable first"},
 
 	// NOFIELD is a field reference naming a field its structure doesn't
 	// have.
@@ -546,7 +546,7 @@ var messages = map[string]kind{
 
 	// ENTRYRETURN is a * among the dummy arguments of a function's ENTRY
 	// statement (section 6.2.4).
-	"ENTRYRETURN": {Error, "alternate returns can only be in a subroutine's ENTRY statements"},
+	"ENTRYRETURN": {Error, "alternate returns can only be in the ENTRY statements of a subroutine"},
 
 	// FUNCRETURN is a * among a FUNCTION statement's dummy arguments, or
 	// RETURN i in a function (sections 5.9 and 6.1.1.5).
@@ -570,20 +570,20 @@ var messages = map[string]kind{
 	// function (bounds or a CHARACTER length that aren't constant), they must all
 	// have the same rank, extents, bounds, and length (the Fortran 90 standard's
 	// 12.5.2.5).
-	"ENTRYVALUE": {Error, "the entry point %s's value must be the same as the function %s's: %s"},
+	"ENTRYVALUE": {Error, "the value of the entry point %s must be the same as that of the function %s: %s"},
 
 	// ENTRYMAKE is a function's entry point whose dummy arguments don't include
 	// one the function's value's bounds or length use, which it would need to
 	// make the value.
-	"ENTRYMAKE": {Error, "the entry point %s has no dummy argument %s, which %s's value's bounds or length use: it couldn't make the value"},
+	"ENTRYMAKE": {Error, "the entry point %s has no dummy argument %s, which the bounds or length of the value of %s use: it couldn't make the value"},
 
 	// Declarations.
 
 	// DUPDECL is a second type declaration of a name.
-	"DUPDECL": {Error, "%s's type is already declared, at line %d"},
+	"DUPDECL": {Error, "the type of %s is already declared, at line %d"},
 
 	// DUPDIM is a second array declarator for a name.
-	"DUPDIM": {Error, "%s's dimensions are already declared, at line %d"},
+	"DUPDIM": {Error, "the dimensions of %s are already declared, at line %d"},
 
 	// LATEDECL is a declaration after the unit's first executable
 	// statement (Figure 1-1).
@@ -596,7 +596,7 @@ var messages = map[string]kind{
 	"ORDER": {Error, "this %s must come before the %s at line %d"},
 
 	// BADLENGTH is a length a type doesn't have: INTEGER*3.
-	"BADLENGTH": {Error, "%s*%d is not a data type; %s's lengths are %s"},
+	"BADLENGTH": {Error, "%s*%d is not a data type: the lengths of %s are %s"},
 
 	// NOLENGTH is a length after a type keyword that names one: BYTE,
 	// DOUBLE PRECISION, DOUBLE COMPLEX.
@@ -633,7 +633,7 @@ var messages = map[string]kind{
 	"NOTINMODULE":  {Error, "%s is allowed only in a module"},
 	"PARAMNOVALUE": {Error, "the constant %s needs a value: = and a constant expression"},
 	"INITTYPE":     {Error, "%s value can't initialize %s item, which an assignment couldn't store it in"},
-	"FIELDATTR":    {Error, "a structure's field declaration can't give attributes"},
+	"FIELDATTR":    {Error, "the field declaration of a structure can't give attributes"},
 
 	// Fortran 90's kinds (docs/planning/PHASE-100 - Fortran 90 declarations
 	// and kinds.md, subtask 4; sema/kinds.go). NOSUCHKIND is a kind its type
@@ -643,7 +643,7 @@ var messages = map[string]kind{
 	// kind parameter that names no INTEGER constant (R404), KINDEXPONENT one
 	// after a real constant with a D or Q exponent, which names its type
 	// already (R413), and KINDCONST one after a constant that can't have one.
-	"NOSUCHKIND":   {Error, "%s has no kind %d; its kinds are %s"},
+	"NOSUCHKIND":   {Error, "%s has no kind %d: its kinds are %s"},
 	"NOKIND":       {Error, "%s can't be given a kind"},
 	"KINDNOTCONST": {Error, "a kind must be a constant integer expression, 0 or more"},
 	"KINDNAME":     {Error, "the kind parameter %s must be digits or the name of an INTEGER constant"},
@@ -660,7 +660,7 @@ var messages = map[string]kind{
 
 	// STMTFUNCLEN is a statement function's dummy argument named for a
 	// passed-length name.
-	"STMTFUNCLEN": {Error, "the statement function's dummy argument %s can't have the length (*)"},
+	"STMTFUNCLEN": {Error, "the dummy argument %s of the statement function can't have the length (*)"},
 
 	// STMTFUNCLATE is a reference to a statement function in a definition
 	// before its own (section 6.2.1).
@@ -683,7 +683,7 @@ var messages = map[string]kind{
 	// Since Phase 103 (sema/optional.go) the same four are said of a reference
 	// through an explicit interface, whose first argument names the procedure
 	// rather than "the intrinsic function X".
-	"KEYWORDNAME":  {Error, "%s has no argument %s; its arguments are %s"},
+	"KEYWORDNAME":  {Error, "%s has no argument %s: its arguments are %s"},
 	"KEYWORDTWICE": {Error, "the argument %s of %s is given twice"},
 	"KEYWORDORDER": {Error, "an argument of %s without a keyword can't follow one with a keyword"},
 	"MISSINGARG":   {Error, "%s needs its argument %s"},
@@ -724,7 +724,7 @@ var messages = map[string]kind{
 	// LENNOTDUMMY is a CHARACTER length that isn't constant in a main program
 	// or a block data subprogram, which can have no automatic objects (the
 	// Fortran 90 standard's 5.1.1.5).
-	"LENNOTDUMMY": {Error, "the CHARACTER length of %s must be constant: only a subprogram's names can have a length that isn't"},
+	"LENNOTDUMMY": {Error, "the CHARACTER length of %s must be constant: only the names of a subprogram can have a length that isn't"},
 
 	// BOUNDVAR is a name in an adjustable array's bound that isn't a
 	// dummy argument or in a common block.
@@ -735,7 +735,7 @@ var messages = map[string]kind{
 
 	// BOUNDTYPE is a type statement changing the type of a name already
 	// used in an array's bounds.
-	"BOUNDTYPE": {Error, "the type of %s can't change: it is used in an array's bounds, at line %d"},
+	"BOUNDTYPE": {Error, "the type of %s can't change: it is used in the bounds of an array, at line %d"},
 
 	// TOOMANYDIMS is an array declarator of more than seven dimensions.
 	"TOOMANYDIMS": {Error, "an array can have at most 7 dimensions, not %d"},
@@ -748,7 +748,7 @@ var messages = map[string]kind{
 
 	// ASSUMEDSIZE is an upper bound of * anywhere but a dummy array's last
 	// dimension.
-	"ASSUMEDSIZE": {Error, "only a dummy array's last upper bound can be *"},
+	"ASSUMEDSIZE": {Error, "only the last upper bound of a dummy array can be *"},
 
 	// COMMON and EQUIVALENCE (sections 4.2, 4.6).
 
@@ -795,7 +795,7 @@ var messages = map[string]kind{
 	"EQUIVSUBSTR": {Error, "%s is %s, so it can't have a substring"},
 
 	// EQUIVSUBRANGE is a substring outside its variable or element.
-	"EQUIVSUBRANGE": {Error, "the substring (%d:%d) isn't within %s's %d characters"},
+	"EQUIVSUBRANGE": {Error, "the substring (%[1]d:%[2]d) isn't within the %[4]d characters of %[3]s"},
 
 	// EQUIVCONFLICT is a name the lists put in two places: two elements of
 	// one array associated, or two substrings of one variable starting at
@@ -843,15 +843,15 @@ var messages = map[string]kind{
 	// DATASUBSTR is a substring of a name not of type CHARACTER, and
 	// DATASUBRANGE one that runs outside its variable.
 	"DATASUBSTR":   {Error, "%s is %s, so it can't have a substring"},
-	"DATASUBRANGE": {Error, "the substring (%d:%d) isn't within %s's %d characters"},
+	"DATASUBRANGE": {Error, "the substring (%[1]d:%[2]d) isn't within the %[4]d characters of %[3]s"},
 
 	// DATASIZE is a whole array whose size isn't known.
-	"DATASIZE": {Error, "the array %s's size isn't known, so it can't be given initial values"},
+	"DATASIZE": {Error, "the size of the array %s isn't known, so it can't be given initial values"},
 
 	// DATADOVAR is an implied-DO variable that can't be one; DATADOSTEP a
 	// step of zero.
 	"DATADOVAR":  {Error, "the implied-DO variable %s %s"},
-	"DATADOSTEP": {Error, "an implied-DO list's step can't be zero"},
+	"DATADOSTEP": {Error, "the step of an implied-DO list can't be zero"},
 
 	// DATADUMMY is a dummy argument given an initial value, DATABLANK a
 	// name in blank common, and DATABLOCK a name a block data subprogram
@@ -894,7 +894,7 @@ var messages = map[string]kind{
 
 	// EXTERNAL's and INTRINSIC's messages (sections 4.7, 4.9).
 	"DUPATTR":      {Error, "%s is %s already"},
-	"BADINTRINSIC": {Error, "%s is not one of FORTRAN's intrinsic functions"},
+	"BADINTRINSIC": {Error, "%s is not one of the FORTRAN intrinsic functions"},
 
 	// BLOCKSTMT is a statement section 4.1 doesn't allow in a block data
 	// subprogram.
@@ -910,9 +910,9 @@ var messages = map[string]kind{
 	// RESULTSAME a result named for its own function or entry point, RESULTNAME
 	// one that is another name the unit gives meaning to already, and RESULTDECL
 	// a declaration of a function's name when RESULT names its value.
-	"RESULTSUB":  {Error, "a subroutine has no result: RESULT is for a FUNCTION statement or a function's ENTRY"},
+	"RESULTSUB":  {Error, "a subroutine has no result: RESULT is for a FUNCTION statement or the ENTRY of a function"},
 	"RESULTSAME": {Error, "the result of %s must be named for something else"},
-	"RESULTNAME": {Error, "%s can't be a result's name: it is %s"},
+	"RESULTNAME": {Error, "%s can't be the name of a result: it is %s"},
 	"RESULTDECL": {Error, "%s can't be declared: its RESULT, %s, has its type and its value"},
 
 	// NOTARRAY is subscripts on a name that isn't an array.
@@ -930,23 +930,23 @@ var messages = map[string]kind{
 	// array whose last dimension has no upper bound (6.2.2.3).
 	"NOTSCALAR":  {Error, "an array is used where a scalar is required"},
 	"NOTCONFORM": {Error, "the shapes %s and %s don't conform"},
-	"ZEROSTRIDE": {Error, "a subscript triplet's stride can't be zero"},
+	"ZEROSTRIDE": {Error, "the stride of a subscript triplet can't be zero"},
 	"NOSHAPE":    {Error, "the assumed-size array %s has no shape, so it can't be used as a whole here"},
 	"SECTIONEND": {Error, "a section of the assumed-size array %s needs an upper bound in its last dimension"},
 	"VECTORRANK": {Error, "a vector subscript must be an array of rank one, not rank %d"},
 
 	// Array constructors and constants (Phase 102, subtask 7).
-	"CONSTRUCTTYPE": {Error, "an array constructor's values must have one type, and this one is %[2]s where the first is %[1]s"},
-	"CONSTRUCTLEN":  {Error, "an array constructor's CHARACTER values must have one length, and this one has %[2]d where the first has %[1]d"},
+	"CONSTRUCTTYPE": {Error, "the values of an array constructor must have one type, and this one is %[2]s where the first is %[1]s"},
+	"CONSTRUCTLEN":  {Error, "the CHARACTER values of an array constructor must have one length, and this one has %[2]d where the first has %[1]d"},
 	"CONSTRUCTSIZE": {Error, "an array constant can't have more than %d elements"},
-	"CTORDOBOUND":   {Error, "an implied-DO list's bounds and step must be INTEGER"},
-	"CTORDOVAR":     {Error, "an array constructor's implied-DO variable %s must be INTEGER"},
+	"CTORDOBOUND":   {Error, "the bounds and step of an implied-DO list must be INTEGER"},
+	"CTORDOVAR":     {Error, "the implied-DO variable %s of an array constructor must be INTEGER"},
 	"BADRESHAPE":    {Error, "this RESHAPE can't be computed: %s"},
 	"ARRAYARG":      {Error, "%s's %s must be an array"},
-	"DIMRANGE":      {Error, "%s's DIM, %s, isn't a dimension of an array of rank %d"},
+	"DIMRANGE":      {Error, "the DIM of %s, %s, isn't a dimension of an array of rank %d"},
 	"SHAPEVALUE":    {Error, "%s has %d elements, and its value %d"},
 	"MERGEARGS":     {Error, "the TSOURCE and FSOURCE of MERGE must have one type and length, and they are %s and %s"},
-	"ARRAYRANK":     {Error, "%s's %s must be of rank %s, not %d"},
+	"ARRAYRANK":     {Error, "the %[2]s of %[1]s must be of rank %[3]s, not %[4]d"},
 	// VECTORFILE: an internal file or ENCODE's or DECODE's buffer is records one
 	// after another, which a vector subscript's section isn't (9.2.2.1; Phase 109).
 	"VECTORFILE": {Error, "an array section with a vector subscript can't be an internal file or buffer"},
@@ -985,13 +985,13 @@ var messages = map[string]kind{
 	// SUBRANGE is a substring whose constant bounds aren't within its
 	// variable (section 2.2.4: 1 <= first <= last <= the length), and
 	// SUBBOUND one of whose bounds is constant and outside it.
-	"SUBRANGE": {Error, "the substring (%d:%d) isn't within %s's %d characters"},
-	"SUBBOUND": {Error, "the substring's bound %d isn't within %s's %d characters"},
+	"SUBRANGE": {Error, "the substring (%[1]d:%[2]d) isn't within the %[4]d characters of %[3]s"},
+	"SUBBOUND": {Error, "the substring bound %[1]d isn't within the %[3]d characters of %[2]s"},
 
 	// SUBLOW and SUBORDER are a substring of a passed-length dummy argument
 	// whose constant bounds can't be right whatever its length is: a bound
 	// less than 1, or a first character after the last.
-	"SUBLOW":   {Error, "the substring's bound %d is less than 1"},
+	"SUBLOW":   {Error, "the substring bound %d is less than 1"},
 	"SUBORDER": {Error, "the substring (%d:%d) ends before it begins"},
 
 	// NOTLOGICAL is an IF's condition that is neither LOGICAL nor
@@ -1003,11 +1003,11 @@ var messages = map[string]kind{
 
 	// INTRANGE is an integer constant, or a constant expression's value,
 	// outside its INTEGER type's range.
-	"INTRANGE": {Error, "%s is outside %s's range, %d to %d"},
+	"INTRANGE": {Error, "%s is outside the range of %s, %d to %d"},
 
 	// REALRANGE is a real constant, or a constant expression's value,
 	// too large or too small for its REAL type's format.
-	"REALRANGE": {Error, "%s is outside %s's range, about %s"},
+	"REALRANGE": {Error, "%s is outside the range of %s, about %s"},
 
 	// DIVZERO is a constant expression that divides by zero.
 	"DIVZERO": {Error, "this constant expression divides by zero"},
@@ -1020,18 +1020,18 @@ var messages = map[string]kind{
 
 	// NOTCONST is a PARAMETER value that isn't a constant expression;
 	// the argument says why.
-	"NOTCONST": {Error, "a PARAMETER constant's value must be a constant expression, and %s"},
+	"NOTCONST": {Error, "the value of a PARAMETER constant must be a constant expression, and %s"},
 
 	// DUPPARAM is a second definition of a constant.
 	"DUPPARAM": {Error, "%s is already a constant, defined at line %d"},
 
 	// TYPEAFTER is a type statement for a constant after the PARAMETER
 	// statement that defined it.
-	"TYPEAFTER": {Error, "%s's type must be declared before the PARAMETER statement that defines it, at line %d"},
+	"TYPEAFTER": {Error, "the type of %s must be declared before the PARAMETER statement that defines it, at line %d"},
 
 	// OLDPARAMTYPE is a declared type for a constant appendix A.4's
 	// PARAMETER defines, which takes its value's type.
-	"OLDPARAMTYPE": {Error, "%s can't be given a type: PARAMETER without parentheses gives a constant its value's type (the %s is at line %d)"},
+	"OLDPARAMTYPE": {Error, "%s can't be given a type: PARAMETER without parentheses gives a constant the type of its value (the %s is at line %d)"},
 
 	// PARAMTYPE is a PARAMETER value that can't be converted to its
 	// constant's type.
@@ -1057,7 +1057,7 @@ var messages = map[string]kind{
 
 	// BADARG is an intrinsic function's argument of a type or value it
 	// doesn't take.
-	"BADARG": {Error, "the intrinsic function %s's arguments must be %s, and this one is %s"},
+	"BADARG": {Error, "the arguments of the intrinsic function %s must be %s, and this one is %s"},
 
 	// NOTPASSABLE is an intrinsic function's name given as an actual
 	// argument that has no routine to pass: SIZEOF, whose value is known
@@ -1066,7 +1066,7 @@ var messages = map[string]kind{
 
 	// BADTYPELESS is an octal or hexadecimal constant whose bits are a
 	// reserved operand in the floating type it is given.
-	"BADTYPELESS": {Error, "this constant's bits are a reserved operand, not a %s value"},
+	"BADTYPELESS": {Error, "the bits of this constant are a reserved operand, not a %s value"},
 
 	// BADDIGITS is an octal or hexadecimal constant with a digit its base
 	// doesn't have, or none at all (section 2.2.1.4).
@@ -1078,12 +1078,12 @@ var messages = map[string]kind{
 
 	// TYPELESSCUT is an octal or hexadecimal constant whose nonzero digits
 	// don't fit the type it takes (section 2.2.1.4).
-	"TYPELESSCUT": {Error, "this constant's nonzero digits are too many for %s, %d bytes long"},
+	"TYPELESSCUT": {Error, "this constant has too many nonzero digits for %s, %d bytes long"},
 
 	// HOLLCUT is a Hollerith constant with characters other than blanks past
 	// the type it takes (section 2.2.1.7), or a character constant taken for
 	// one.
-	"HOLLCUT": {Error, "this constant's characters are too many for %s, %d bytes long"},
+	"HOLLCUT": {Error, "this constant has too many characters for %s, %d bytes long"},
 
 	// NOCHARVALUE is a Hollerith, octal, or hexadecimal constant where a
 	// CHARACTER value is wanted: it can't take that type (section 2.2.1.7; for
@@ -1104,7 +1104,7 @@ var messages = map[string]kind{
 	// Statements and blocks.
 
 	// MAINRETURN is RETURN in a main program (section 5.9).
-	"MAINRETURN": {Error, "a main program can't have a RETURN statement; use STOP or END"},
+	"MAINRETURN": {Error, "a main program can't have a RETURN statement - use STOP or END"},
 
 	// NOIF is ELSE IF, ELSE, or END IF outside any IF block.
 	"NOIF": {Error, "this %s statement is not in an IF block"},
@@ -1114,7 +1114,7 @@ var messages = map[string]kind{
 
 	// ELSEORDER is ELSE IF or ELSE after the block's ELSE, which only END
 	// IF may follow (section 5.7.3).
-	"ELSEORDER": {Error, "this %s statement comes after the IF block's ELSE statement, at line %d"},
+	"ELSEORDER": {Error, "this %s statement comes after the ELSE statement of the IF block, at line %d"},
 
 	// NODO is a DO loop whose terminal statement never comes after it.
 	"NODO": {Error, "no statement after this DO statement has the label %d"},
@@ -1186,8 +1186,8 @@ var messages = map[string]kind{
 	"NOWHERE":        {Error, "this %s statement is not in a WHERE construct"},
 	"NOENDWHERE":     {Error, "this WHERE construct has no END WHERE statement"},
 	"WHEREBODY":      {Error, "only assignments and WHEREs may be in a WHERE construct, not %s"},
-	"WHEREMASK":      {Error, "a WHERE's mask must be a LOGICAL array, and this one is %s"},
-	"WHERETARGET":    {Error, "an assignment in a WHERE must be to an array of the mask's shape, not to a scalar"},
+	"WHEREMASK":      {Error, "the mask of a WHERE must be a LOGICAL array, and this one is %s"},
+	"WHERETARGET":    {Error, "an assignment in a WHERE must be to an array of the shape of the mask, not to a scalar"},
 	"WHEREDEFINED":   {Error, "a defined assignment in a WHERE must be by an ELEMENTAL subroutine, and %s isn't one"},
 	"ELSEWHEREORDER": {Error, "this WHERE construct has an ELSEWHERE statement already, at line %d"},
 
@@ -1203,12 +1203,12 @@ var messages = map[string]kind{
 	// unit's END reaches; FORALLBODY a statement in one that isn't an
 	// assignment, a pointer assignment, a WHERE, or a FORALL (R757);
 	// FORALLOUTER an index named as an enclosing FORALL's is.
-	"FORALLINDEX":  {Error, "a FORALL index must be a scalar INTEGER variable's name, and %s is %s"},
+	"FORALLINDEX":  {Error, "a FORALL index must be the name of a scalar INTEGER variable, and %s is %s"},
 	"FORALLTWICE":  {Error, "%s is an index of this FORALL already"},
-	"FORALLINT":    {Error, "a FORALL index's bounds and stride must be scalar INTEGER values, and this one is %s"},
-	"FORALLBOUND":  {Error, "a FORALL index's bounds and stride can't use %s, an index of the same FORALL"},
-	"FORALLSTRIDE": {Error, "a FORALL index's stride can't be zero"},
-	"FORALLMASK":   {Error, "a FORALL's mask must be a scalar LOGICAL value, and this one is %s"},
+	"FORALLINT":    {Error, "the bounds and stride of a FORALL index must be scalar INTEGER values, and this one is %s"},
+	"FORALLBOUND":  {Error, "the bounds and stride of a FORALL index can't use %s, an index of the same FORALL"},
+	"FORALLSTRIDE": {Error, "the stride of a FORALL index can't be zero"},
+	"FORALLMASK":   {Error, "the mask of a FORALL must be a scalar LOGICAL value, and this one is %s"},
 	"FORALLSET":    {Error, "%s is an index of the FORALL, which only the FORALL gives values"},
 	"FORALLPURE":   {Error, "%s isn't declared PURE, so it can't be referenced in a FORALL"},
 	"NOFORALL":     {Error, "this %s statement is not in a FORALL construct"},
@@ -1234,7 +1234,7 @@ var messages = map[string]kind{
 
 	// CASEBYTE is an INTEGER case value for a LOGICAL*1 (BYTE) expression,
 	// which selects only by .TRUE. and .FALSE. (the author's answer 1).
-	"CASEBYTE": {Error, "the SELECT CASE expression at line %d is LOGICAL*1 (BYTE), which a number can't select; declare it INTEGER(1) to select it by number"},
+	"CASEBYTE": {Error, "the SELECT CASE expression at line %d is LOGICAL*1 (BYTE), which a number can't select - declare it INTEGER(1) to select it by number"},
 
 	// CASERANGE is a range of values (with a colon) selecting a LOGICAL
 	// expression (R814's constraint).
@@ -1260,13 +1260,13 @@ var messages = map[string]kind{
 	"DONEST": {Error, "the %s at line %d must end before %s"},
 
 	// DOVAR is a DO variable that isn't an INTEGER or REAL variable.
-	"DOVAR": {Error, "a DO loop's variable must be an INTEGER or REAL variable, and %s is %s"},
+	"DOVAR": {Error, "the variable of a DO loop must be an INTEGER or REAL variable, and %s is %s"},
 
 	// DOVARSET is a change to an active DO loop's control variable.
 	"DOVARSET": {Error, "%s is the control variable of the DO loop at line %d, which can't change it"},
 
 	// DOSTEP0 is a DO loop whose increment is the constant zero.
-	"DOSTEP0": {Error, "a DO loop's increment can't be zero"},
+	"DOSTEP0": {Error, "the increment of a DO loop can't be zero"},
 
 	// Labels.
 
@@ -1277,7 +1277,7 @@ var messages = map[string]kind{
 
 	// ARITHIF is an arithmetic IF whose expression isn't INTEGER or REAL
 	// (section 5.7.1).
-	"ARITHIF": {Error, "an arithmetic IF's expression must be INTEGER or REAL, and this one is %s"},
+	"ARITHIF": {Error, "the expression of an arithmetic IF must be INTEGER or REAL, and this one is %s"},
 
 	// DUPLABEL is a statement label defined twice in a unit.
 	"DUPLABEL": {Error, "statement label %d is already on the statement at line %d"},
@@ -1315,7 +1315,7 @@ var messages = map[string]kind{
 
 	// HOLLCHAR is a Hollerith, octal, or hexadecimal constant passed to a
 	// CHARACTER dummy argument of a routine of the file (section 6.1.1.4).
-	"HOLLCHAR": {Error, "%s can't be passed to %s's CHARACTER dummy argument %s (line %d)"},
+	"HOLLCHAR": {Error, "%[1]s can't be passed to the CHARACTER dummy argument %[3]s of %[2]s (line %[4]d)"},
 
 	// ARGCOUNT is a reference to a routine of the file with a different
 	// number of arguments from its dummy arguments.
@@ -1330,7 +1330,7 @@ var messages = map[string]kind{
 
 	// DUPINTERFACE is a type statement, EXTERNAL, or INTRINSIC in a host for one
 	// of its internal procedures, whose interface is explicit already (12.3.2.1).
-	"DUPINTERFACE": {Error, "%s is an internal procedure (line %d), whose interface its own statements give; it can't be declared here"},
+	"DUPINTERFACE": {Error, "%s is an internal procedure (line %d), whose interface its own statements give, so it can't be declared here"},
 
 	// INTERNALARG is an internal procedure as an actual argument (R1213's constraint).
 	"INTERNALARG": {Error, "the internal procedure %s can't be an actual argument"},
@@ -1364,7 +1364,7 @@ var messages = map[string]kind{
 	// of the file whose value is an array (12.3.1.1); STARARRAY such a value of
 	// the length (*) (5.1.1.5).
 	"EXPLICITVALUE": {Error, "the value of %s (line %d) is an array, so a reference to it needs an explicit interface"},
-	"STARARRAY":     {Error, "%s has the length (*), so a function's value of that name can't be an array"},
+	"STARARRAY":     {Error, "%s has the length (*), so the value of a function of that name can't be an array"},
 
 	// EXPLICITPOINTER is a reference through an implicit interface to a
 	// function whose value is a pointer (the Fortran 90 standard's 12.3.1.1).
@@ -1412,7 +1412,7 @@ var messages = map[string]kind{
 	"GENERICNONE": {Error, "no specific procedure of the generic name %s takes %s"},
 
 	// GENERICARG is a generic name as an actual argument (12.4.1.2).
-	"GENERICARG": {Error, "the generic name %s can't be an actual argument; pass one of its specific procedures"},
+	"GENERICARG": {Error, "the generic name %s can't be an actual argument - pass one of its specific procedures"},
 
 	// Defined operators and assignment (sema/operators.go; PHASE-103's findings
 	// 12 and 13).
@@ -1456,7 +1456,7 @@ var messages = map[string]kind{
 
 	// ALTPLACE is a CALL of a routine of the file whose alternate return
 	// specifiers aren't in the places of the routine's *s (section 6.1.1.5).
-	"ALTPLACE": {Error, "the alternate return specifiers in this call of %s aren't in the places of its dummy argument list's *s (line %d)"},
+	"ALTPLACE": {Error, "the alternate return specifiers in this call of %s aren't in the places of the *s in its dummy argument list (line %d)"},
 
 	// The I/O statements' messages (chapters 7 and 8, appendix A.1;
 	// Phase 80).
@@ -1482,7 +1482,7 @@ var messages = map[string]kind{
 	// statement's label, an INTEGER*4 variable a FORMAT's label was
 	// ASSIGNed to, a CHARACTER value, or an array or an array element
 	// holding a run-time format.
-	"BADFORMAT": {Error, "a format must be a FORMAT statement's label, a CHARACTER value, an array or an array element, or an INTEGER*4 variable ASSIGNed a FORMAT statement's label, and this is %s"},
+	"BADFORMAT": {Error, "a format must be the label of a FORMAT statement, a CHARACTER value, an array or an array element, or an INTEGER*4 variable ASSIGNed the label of a FORMAT statement, and this is %s"},
 
 	// BADUNIT is a unit that is neither an INTEGER expression nor an
 	// internal file: a CHARACTER variable, array element, substring, or
@@ -1555,15 +1555,15 @@ var messages = map[string]kind{
 
 	// BADCOUNT is an ENCODE or DECODE count that isn't an INTEGER
 	// expression (appendix A.1).
-	"BADCOUNT": {Error, "%s's count of characters must be an INTEGER expression"},
+	"BADCOUNT": {Error, "the character count of %s must be an INTEGER expression"},
 
 	// CODEFORMAT is ENCODE or DECODE with a list-directed or namelist
 	// format, which they don't have (appendix A.1).
-	"CODEFORMAT": {Error, "%s needs a FORMAT statement's label or a run-time format"},
+	"CODEFORMAT": {Error, "%s needs the label of a FORMAT statement or a run-time format"},
 
 	// BADBUFFER is ENCODE's or DECODE's buffer when it isn't a variable,
 	// an array, an array element, or a substring.
-	"BADBUFFER": {Error, "%s's buffer must be a variable, an array, an array element, or a substring"},
+	"BADBUFFER": {Error, "the buffer of %s must be a variable, an array, an array element, or a substring"},
 
 	// NMLINTERNAL is namelist I/O to an internal file, which section 7.1.1.3
 	// doesn't allow.
@@ -1625,13 +1625,13 @@ var messages = map[string]kind{
 	"KEYEDEND": {Error, "a keyed READ can't have END="},
 
 	// KEYLISTLONG is an OPEN listing more keys than it can (section 9.1.15).
-	"KEYLISTLONG": {Error, "an OPEN statement can list at most %d keys in KEY=, not %d; make the file with FDL"},
+	"KEYLISTLONG": {Error, "an OPEN statement can list at most %d keys in KEY=, not %d - make the file with FDL"},
 
 	// KEYFIELDTYPE is a key whose type isn't one of section 9.1.15's.
-	"KEYFIELDTYPE": {Error, "a key's type is INTEGER or CHARACTER, not %s"},
+	"KEYFIELDTYPE": {Error, "the type of a key is INTEGER or CHARACTER, not %s"},
 
 	// KEYFIELDDIR is a key whose direction isn't one of section 9.1.15's.
-	"KEYFIELDDIR": {Error, "a key's direction is ASCENDING or DESCENDING, not %s"},
+	"KEYFIELDDIR": {Error, "the direction of a key is ASCENDING or DESCENDING, not %s"},
 
 	// KEYBOUNDS is a key whose positions break section 9.1.15's rule, 1 <= e1
 	// <= e2.
@@ -1713,8 +1713,8 @@ var messages = map[string]kind{
 	// whose specific procedures it lets fit (Fortran 95's 13.14.79: MOLD is
 	// then required).
 	"NULLMOLD":    {Error, "an argument NULL() of the generic name %s fits both %s and %s, so it needs MOLD= to say which pointer it is"},
-	"POINTERINIT": {Error, "a pointer's initial value after => can only be NULL(), not %s"},
-	"NULLPLACE":   {Error, "a reference to NULL() is a disassociated pointer, so it can stand only where a pointer's value goes: after =>, in DATA for a pointer, for a pointer component in a structure constructor, or as a pointer dummy's argument"},
+	"POINTERINIT": {Error, "the initial value of a pointer after => can only be NULL(), not %s"},
+	"NULLPLACE":   {Error, "a reference to NULL() is a disassociated pointer, so it can stand only where the value of a pointer goes: after =>, in DATA for a pointer, for a pointer component in a structure constructor, or as the argument of a pointer dummy"},
 
 	// Default initialization (docs/planning/PHASE-112 - Fortran 95.md, subtask
 	// 5). COMPSLASH is a derived type's component given a value between
@@ -1725,7 +1725,7 @@ var messages = map[string]kind{
 	// defaults then overlap; gfortran -std=f95 takes it but ignores the
 	// value), or as an assumed-size INTENT(OUT) dummy argument, whose
 	// elements nobody can count (Fortran 95's 5.1.2.3).
-	"COMPSLASH":   {Error, "a component's default value is given after =, or after => as NULL() for a pointer, not between slashes"},
+	"COMPSLASH":   {Error, "the default value of a component is given after =, or after => as NULL() for a pointer, not between slashes"},
 	"DEFAULTINIT": {Error, "%s is of the type %s, whose components have default values, so it can't %s"},
 
 	// PURE procedures (docs/planning/PHASE-112 - Fortran 95.md, subtask 6; the
@@ -1751,7 +1751,7 @@ var messages = map[string]kind{
 	// procedure of the file that is ELEMENTAL (12.3.1.1).
 	"ELEMDUMMY":         {Error, "%s, a dummy argument of the ELEMENTAL %s %s, can't be %s"},
 	"ELEMRESULT":        {Error, "the value of the ELEMENTAL function %s can't be %s"},
-	"ELEMBOUND":         {Error, "%s, a dummy argument of the ELEMENTAL %s %s, can be in %s only as an inquiry function's argument"},
+	"ELEMBOUND":         {Error, "%s, a dummy argument of the ELEMENTAL %s %s, can be in %s only as the argument of an inquiry function"},
 	"ELEMRETURN":        {Error, "the ELEMENTAL subroutine %s can't have an alternate return"},
 	"ELEMRECURSIVE":     {Error, "%s can't be both ELEMENTAL and RECURSIVE"},
 	"ELEMOUT":           {Error, "argument %d of %s must be an array, since another is and its dummy argument %s is INTENT(%s)"},
@@ -1821,11 +1821,11 @@ var messages = map[string]kind{
 	// (only ever inside MODFILEBAD). USELOCAL is a use-associated name that is
 	// also one of the unit's own; USEATTR one declared again, USECOMMON one in
 	// COMMON or EQUIVALENCE (11.3.2).
-	"MODSTMT":     {Error, "a module's specification part can't hold %s"},
+	"MODSTMT":     {Error, "the specification part of a module can't hold %s"},
 	"MODLATER":    {Error, "the module %s is at line %d, after this USE: a module must be compiled before it is used"},
 	"MODCYCLE":    {Error, "the module %s uses itself, directly or through other modules"},
 	"MODFORMAT":   {Error, "the module %s was compiled %s, this unit %s: its REAL*8 and COMPLEX*16 entities would be read in the wrong format"},
-	"MODNOTFOUND": {Error, "no module file for %s; looked in %s"},
+	"MODNOTFOUND": {Error, "no module file for %s found in %s"},
 	"MODFILEBAD":  {Error, "the module file %s can't be read, at line %d: %s"},
 	"MODFACT":     {Error, "%s"},
 
@@ -1852,11 +1852,11 @@ var messages = map[string]kind{
 	// make public (R1108's and R1109's constraints); USEAMBIG a name two USEs
 	// gave for two entities, referenced (11.3.2); MODSTALE a type two module
 	// files give differently.
-	"ACCESSDEFAULT":   {Error, "a module may have only one PUBLIC or PRIVATE statement without a list; the first is at line %d"},
-	"ACCESSTWICE":     {Error, "%s is given PUBLIC or PRIVATE again; it was given at line %d"},
+	"ACCESSDEFAULT":   {Error, "a module may have only one PUBLIC or PRIVATE statement without a list, and the first is at line %d"},
+	"ACCESSTWICE":     {Error, "%s is given PUBLIC or PRIVATE again, after line %d"},
 	"ACCESSNAME":      {Error, "%s %s, so it can't be PUBLIC or PRIVATE"},
 	"ACCESSTYPE":      {Error, "%s is public, but its type %s is private"},
-	"ACCESSPROC":      {Error, "the module procedure %s has %s of the private type %s, so it must be private, and no public generic interface's"},
+	"ACCESSPROC":      {Error, "the module procedure %s has %s of the private type %s, so it must be private, and in no public generic interface"},
 	"ACCESSNML":       {Error, "the namelist group %s is public, but its item %s is private"},
 	"ACCESSCOMPONENT": {Error, "the public type %s has the component %s of the private type %s, so its components must be PRIVATE"},
 	"COMPPRIVATE":     {Error, "the components of the type %s are private to the module %s"},

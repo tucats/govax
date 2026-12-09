@@ -112,12 +112,12 @@
       entry again(x)
   ----^
 
-%FORT-E-BADINBODY, an assignment statement can't be in an interface body, which holds only a procedure's declarations
+%FORT-E-BADINBODY, an assignment statement can't be in an interface body, which holds only the declarations of a procedure
   at line 70 of PROCS.F90
         y = 1
   ------^
 
-%FORT-E-BADINBODY, a DATA statement can't be in an interface body, which holds only a procedure's declarations
+%FORT-E-BADINBODY, a DATA statement can't be in an interface body, which holds only the declarations of a procedure
   at line 71 of PROCS.F90
         data z /1.0/
   ------^

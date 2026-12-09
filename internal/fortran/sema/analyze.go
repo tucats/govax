@@ -163,7 +163,7 @@ func Analyze(file *ast.File, mainName string, opts Options, messages *diag.List)
 	}
 
 	for _, s := range groups {
-		messages.Report("OPTIONSPLACE", s.Position(), "program unit's first")
+		messages.Report("OPTIONSPLACE", s.Position(), "first")
 	}
 
 	// Last, the checks between units, which need them all analyzed: that
@@ -235,7 +235,7 @@ func prologue(prog *Program, list []ast.Stmt, opts Options, messages *diag.List)
 				case "NOCHECK":
 					opts.Checks = Checks{}
 				default:
-					messages.Report("NOTIMPL", s.Position(), "the OPTIONS statement's /"+q.Name)
+					messages.Report("NOTIMPL", s.Position(), "/"+q.Name+" in the OPTIONS statement")
 				}
 			}
 

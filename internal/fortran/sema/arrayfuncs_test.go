@@ -36,7 +36,7 @@ func TestArrayFunctions(t *testing.T) {
 		{"MAXLOC with DIM of a vector", []string{"N = MAXLOC(V, DIM=1)"}, "MAXLOC(V[], DIM=1) a scalar"},
 		{"MAXLOC with a positional MASK", []string{"J = MAXLOC(A, L)"}, "MAXLOC(A[], MASK=L[]) (2)"},
 		{"MAXLOC with a DIM not constant", []string{"K = MAXLOC(A, I)"}, "MAXLOC(A[], DIM=I) (:)"},
-		{"MAXLOC's DIM out of range", []string{"N = MAXLOC(V, 2)"}, "DIMRANGE: MAXLOC's DIM, 2, isn't a dimension of an array of rank 1"},
+		{"MAXLOC's DIM out of range", []string{"N = MAXLOC(V, 2)"}, "DIMRANGE: the DIM of MAXLOC, 2, isn't a dimension of an array of rank 1"},
 		{"MAXLOC's DIM an array", []string{"N = MAXLOC(V, K)"}, "NOTSCALAR: an array is used where a scalar is required"},
 		{"MATMUL", []string{"V(1:3) = MATMUL(A, V)"}, "MATMUL(A[], V[]) (3)"},
 		{"MATMUL of matrices", []string{"M(1:3, :) = MATMUL(A, M)"}, "MATMUL(A[], M[]) (3, 2)"},
@@ -46,14 +46,14 @@ func TestArrayFunctions(t *testing.T) {
 		{"UBOUND with a DIM not constant", []string{"N = UBOUND(A(1:I, :), I)"}, "UBOUND(A[1:I:1, 1:4:1], DIM=I) a scalar"},
 		{"SIZE folded", []string{"N = SIZE(A, 2)"}, "4 a scalar"},
 
-		{"a DIM out of range", []string{"V = SUM(A, DIM=3)"}, "DIMRANGE: SUM's DIM, 3, isn't a dimension of an array of rank 2"},
+		{"a DIM out of range", []string{"V = SUM(A, DIM=3)"}, "DIMRANGE: the DIM of SUM, 3, isn't a dimension of an array of rank 2"},
 		{"a DIM not constant", []string{"V = SUM(A, DIM=I)"}, "SUM(A[], DIM=I) (:)"},
 		{"a scalar ARRAY", []string{"X = SUM(X)"}, "ARRAYARG: SUM's ARRAY must be an array"},
-		{"MAXVAL of COMPLEX", []string{"X = MAXVAL(Z)"}, "BADARG: the intrinsic function MAXVAL's arguments must be INTEGER or REAL, and this one is COMPLEX"},
+		{"MAXVAL of COMPLEX", []string{"X = MAXVAL(Z)"}, "BADARG: the arguments of the intrinsic function MAXVAL must be INTEGER or REAL, and this one is COMPLEX"},
 		{"a mask that doesn't conform", []string{"X = SUM(V, MASK=L)"}, "NOTCONFORM: the shapes (4) and (3, 4) don't conform"},
 		{"MATMUL's shapes", []string{"V(1:3) = MATMUL(A, W(1:3))"}, "NOTCONFORM: the shapes (4) and (3) don't conform"},
-		{"MATMUL of vectors", []string{"X = MATMUL(V, W)"}, "ARRAYRANK: MATMUL's MATRIX_B must be of rank 2 when MATRIX_A's is 1, not 1"},
-		{"TRANSPOSE of a vector", []string{"V = TRANSPOSE(V)"}, "ARRAYRANK: TRANSPOSE's MATRIX must be of rank 2, not 1"},
+		{"MATMUL of vectors", []string{"X = MATMUL(V, W)"}, "ARRAYRANK: the MATRIX_B of MATMUL must be of rank 2 when the rank of MATRIX_A is 1, not 1"},
+		{"TRANSPOSE of a vector", []string{"V = TRANSPOSE(V)"}, "ARRAYRANK: the MATRIX of TRANSPOSE must be of rank 2, not 1"},
 		{"RESHAPE not constant", []string{"M = RESHAPE(V, (/ 4, 2 /))"}, "RESHAPE(V[], (/:I 4 2 /)) (4, 2)"},
 	}
 

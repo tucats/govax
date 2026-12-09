@@ -32,12 +32,12 @@
 --- messages
 25:15 FILEEXPR a file is wanted here, not a value of type FIXED BINARY(31) (16.1.1)
 26:5 OPENCONFLICT an OPEN can't give INPUT and OUTPUT: they conflict (16.1.2.1)
-27:29 OPTIONTYPE TITLE's value must be a character string, not FIXED DECIMAL(1)
-28:32 OPTIONTYPE LINESIZE's value must be an integer, not CHARACTER(4)
+27:29 OPTIONTYPE the value of TITLE must be a character string, not FIXED DECIMAL(1)
+28:32 OPTIONTYPE the value of LINESIZE must be an integer, not CHARACTER(4)
 29:5 NOTPRINTFILE the PAGE and LINE options need a print file, and IN is declared as one that can't be (17.1.2.1)
 30:14 BADSKIP the count of SKIP(-1) must be from 0 to 32767, and 0 only for a print file (17.1.2.1)
 31:17 BADOPTION NO_ECHO is no option of the PUT OPTIONS statement
-32:9 FILEUSE a FILE value can be given only to a FILE variable, and a FILE variable only a FILE value; = and ^= are its only comparisons (16.1.1)
+32:9 FILEUSE a FILE value can be given only to a FILE variable, and a FILE variable only a FILE value, and its only comparisons are = and ^= (16.1.1)
 33:14 NOTINPUT a GET can't assign a value to a target of type FILE (17.1.1.1)
 33:17 NOTVARIABLE this is an expression, not a variable, and can't be assigned a value
 34:25 BADOPTION CANCEL_CONTROL_O is no option of the GET OPTIONS statement
@@ -51,7 +51,7 @@
 44:21 FORMATCYCLE the remote format item R(LOOP1) leads back to its own FORMAT statement
 37:16 FILEEXPR a file is wanted here, not a value of type FIXED BINARY(31) (16.1.1)
 38:27 STRINGOPTION the SKIP option can't be given with STRING in a PUT statement (17.1.1.1, 17.1.2.1)
-39:16 OPTIONTYPE STRING's value must be a CHARACTER variable, not FIXED BINARY(31)
+39:16 OPTIONTYPE the value of STRING must be a CHARACTER variable, not FIXED BINARY(31)
 40:28 FORMATSTRING with STRING the only control format item is X, not COLUMN (17.3.1)
 40:45 STRINGOPTION the OPTIONS option can't be given with STRING in a GET statement (17.1.1.1, 17.1.2.1)
 42:14 NOTOUTPUT a PUT can't write a value of type FILE: only computational values convert to characters (17.1.2.4)

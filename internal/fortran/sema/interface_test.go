@@ -94,7 +94,7 @@ func TestInterfaceBlocks(t *testing.T) {
 			"INTERFACESELF: H is this subprogram's own procedure, so an interface body here can't describe it"},
 		{"an internal procedure", lines([]string{"program p"}, iface("real"), []string{"contains", "subroutine s(x)",
 			"end subroutine", "end program"}),
-			"DUPINTERFACE: S is an internal procedure (line 8), whose interface its own statements give; it can't be declared here"},
+			"DUPINTERFACE: S is an internal procedure (line 8), whose interface its own statements give, so it can't be declared here"},
 		{"a definition that agrees", lines([]string{"program p"}, iface("real"), []string{"call s(1.0)", "end program",
 			"subroutine s(y)", "real y", "end subroutine"}), ""},
 		{"a definition of another type", lines([]string{"program p"}, iface("real"), []string{"end program",

@@ -175,8 +175,8 @@ func TestPure(t *testing.T) {
 			"  subroutine show(n)", "    integer, intent(in) :: n", "    real :: v(imp(n)), w(inner(n))",
 			"    v = 0", "    w = 0", "  end subroutine show",
 			"end program p"},
-			"BOUNDREF: IMP can't be used in an array's bounds: arrays and functions aren't allowed there; " +
-				"BOUNDREF: INNER can't be used in an array's bounds: arrays and functions aren't allowed there"},
+			"BOUNDREF: IMP can't be used in the bounds of an array: arrays and functions aren't allowed there; " +
+				"BOUNDREF: INNER can't be used in the bounds of an array: arrays and functions aren't allowed there"},
 	}
 
 	for _, c := range cases {

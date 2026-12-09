@@ -13,6 +13,6 @@
 9:5      GET FILE(SYSIN) DATA(Z, K) NAMES(Z, K)
 14:1   END CPLXIO
 --- messages
-11:20 FORMATCPLX the C format item's items must be F, E, or P items without an iteration factor, not A
+11:20 FORMATCPLX the items of a C format item must be F, E, or P items without an iteration factor, not A
 12:18 FORMATARGS the C format item takes one or two arguments (Table 17-1)
-13:20 FORMATCPLX the C format item's items must be F, E, or P items without an iteration factor, not F
+13:20 FORMATCPLX the items of a C format item must be F, E, or P items without an iteration factor, not F

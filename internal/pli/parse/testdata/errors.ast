@@ -29,7 +29,7 @@
 2:8 MULTILABEL a statement may have only one label, and B is a second
 3:9 EXPECTED an expression is expected here, not ;
 7:16 EXPECTED an expression is expected here, not ;
-10:5 STRAYELSE this ELSE follows no IF statement's THEN action
+10:5 STRAYELSE this ELSE follows no THEN action of an IF statement
 11:5 UNKNOWNSTMT FROB begins no PL/I statement
 12:15 ACTIONLABEL the action of an IF statement can't have a label
 13:15 BADACTION a DECLARE statement can't be the action of an IF statement

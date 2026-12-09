@@ -414,7 +414,7 @@ func (a *analyzer) matmul(f *ArrayFunc, x, y Expr) Expr {
 		return a.bad(f.Pos)
 
 	case rx == 1 && ry == 1:
-		a.report("ARRAYRANK", y.Position(), f.Name, "MATRIX_B", "2 when MATRIX_A's is 1", ry)
+		a.report("ARRAYRANK", y.Position(), f.Name, "MATRIX_B", "2 when the rank of MATRIX_A is 1", ry)
 
 		return a.bad(f.Pos)
 	}

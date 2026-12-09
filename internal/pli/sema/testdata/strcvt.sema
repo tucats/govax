@@ -53,5 +53,5 @@
 28:9 NOTARITH this CHARACTER(1) value is converted to FIXED DECIMAL(31) as an operand of *
 29:13 NOTARITH this CHARACTER(4) value is converted to FIXED DECIMAL(31) as ABS's argument
 30:10 NOTARITH this CHARACTER(4) value is converted to FIXED DECIMAL(31) as prefix -'s operand
-33:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(4) one; convert one with a conversion built-in (12.2.2)
-34:10 BADCOMPARE a BIT(4) value can't be compared with a FIXED DECIMAL(1) one; convert one with a conversion built-in (12.2.2)
+33:10 BADCOMPARE a FIXED BINARY(31) value can't be compared with a CHARACTER(4) one - convert one with a conversion built-in (12.2.2)
+34:10 BADCOMPARE a BIT(4) value can't be compared with a FIXED DECIMAL(1) one - convert one with a conversion built-in (12.2.2)

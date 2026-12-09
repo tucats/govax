@@ -167,7 +167,7 @@ func TestDerivedArguments(t *testing.T) {
 			"NOTYPEDEF: there is no derived type named NOTHING defined before this statement"},
 		{"a header's type given again", unit("type(point) function f()", append(append([]string{}, pointLines...),
 			"type(point) :: f", "f%x = 1")...),
-			"DUPDECL: F's type is already declared, at line 1"},
+			"DUPDECL: the type of F is already declared, at line 1"},
 	}
 
 	for _, c := range cases {

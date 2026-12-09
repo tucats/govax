@@ -105,5 +105,5 @@
 35:13 STRUCTASSIGN the structure ONE can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)
 36:11 STRUCTASSIGN the structure OTHER can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)
 38:9 STRUCTASSIGN the structure ARR can be assigned only to a structure identical to it: the same members, at the same levels, of the same types (10.2.3)
-40:8 STRUCTSCALAR ONE is a structure, and stands only as an assignment's target or value or a PUT LIST item
+40:8 STRUCTSCALAR ONE is a structure, and stands only as the target or value of an assignment or a PUT LIST item
 44:9 SUBSCRIPTS ARR.E has 1 dimension(s), but is given 2 subscript(s) (10.1.2)

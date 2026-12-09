@@ -73,6 +73,6 @@
 52:9 ARRAYASSIGN the array B can be assigned only to an array with the same type and bounds (10.1.4)
 53:9 ASSIGNCVT this CHARACTER(1) value is converted to FIXED BINARY(31) by the assignment
 53:9 CONSTCONV the constant 'A' can't be converted to FIXED BINARY(31), so the conversion will fail when the program runs
-54:7 NOTIMPL a CHARACTER(1) subscript is not implemented yet
+54:7 NOTIMPL a CHARACTER(1) subscript is not implemented
 55:8 ARRAYSCALAR A is an array, and stands here only with subscripts
 57:5 NOTARRAY I is a scalar variable, which takes no subscripts

@@ -23,7 +23,7 @@ func TestKeywordsAndOptional(t *testing.T) {
 		{"by keyword, in any order", inner("call s(c=2, a=x)"), ""},
 		{"both", inner("call s(x, c=2)"), ""},
 		{"a null argument", inner("call s(x, , 2)"), ""},
-		{"no such keyword", inner("call s(x, d=1)"), "KEYWORDNAME: S has no argument D; its arguments are A, B, and C"},
+		{"no such keyword", inner("call s(x, d=1)"), "KEYWORDNAME: S has no argument D: its arguments are A, B, and C"},
 		{"a keyword twice", inner("call s(x, b=1.0, b=2.0)"), "KEYWORDTWICE: the argument B of S is given twice"},
 		{"a dummy given twice", inner("call s(x, a=x)"), "KEYWORDTWICE: the argument A of S is given twice"},
 		{"positional after a keyword", inner("call s(b=1.0, x)"),

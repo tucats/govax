@@ -6123,7 +6123,7 @@ A Fortran 90 feature that the compiler does not yet support draws
 `%FORT-E-NOTIMPL` where it appears, naming the feature:
 
 ```text
-%FORT-E-NOTIMPL, a CHARACTER pointer whose length isn't constant is not implemented yet
+%FORT-E-NOTIMPL, a CHARACTER pointer whose length isn't constant is not implemented
   at line 3 of DUA1:[WORK]BAD.F90;1
     character(len=n), pointer :: p
   -------------------------------^

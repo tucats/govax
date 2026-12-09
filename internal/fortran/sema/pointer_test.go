@@ -166,7 +166,7 @@ func TestPointerComponents(t *testing.T) {
 		{"a constructor's target of another type", with("r = node(1, n0, k)"),
 			"POINTERTYPE: the pointer NODE%TAG points at CHARACTER*4, so its target can't be INTEGER"},
 		{"a constant of a type with pointers", with("type(node), parameter :: z = node(1, n0, s4)"),
-			"NOTCONST: a PARAMETER constant's value must be a constant expression, and the component NEXT of NODE is a pointer, whose value is a target"},
+			"NOTCONST: the value of a PARAMETER constant must be a constant expression, and the component NEXT of NODE is a pointer, whose value is a target"},
 		{"in an I/O list", with("print *, r"),
 			"POINTERPART: R is of the type NODE, which has a pointer component, so it can't be an item of an I/O list"},
 		{"a target in an I/O list", with("read *, h"),
@@ -280,7 +280,7 @@ func TestPointerDummies(t *testing.T) {
 			"ATTRPAIR: the POINTER and INTENT attributes can't go together"},
 		{"a CHARACTER pointer dummy of a length known when the program runs",
 			[]string{"subroutine s(p, n)", "integer n", "character(len=n), pointer :: p", "end subroutine"},
-			"NOTIMPL: a CHARACTER pointer whose length isn't constant is not implemented yet"},
+			"NOTIMPL: a CHARACTER pointer whose length isn't constant is not implemented"},
 	}
 
 	for _, c := range cases {
@@ -335,10 +335,10 @@ func TestPointerResults(t *testing.T) {
 			"INTERFACEDIFF: this interface body for F doesn't agree with its definition (line 1): its value is not a pointer here, a pointer there"},
 		{"an ENTRY that isn't a pointer", []string{"function f()", "integer, pointer :: f", "integer g",
 			"entry g()", "end function"},
-			"ENTRYVALUE: the entry point G's value must be the same as the function F's: it is not a pointer, the function's a pointer"},
+			"ENTRYVALUE: the value of the entry point G must be the same as that of the function F: it is not a pointer, the function's a pointer"},
 		{"an ENTRY pointing at another type", []string{"function f()", "integer, pointer :: f", "real, pointer :: g",
 			"entry g()", "end function"},
-			"ENTRYVALUE: the entry point G's value must be the same as the function F's: it points at REAL, the function's at INTEGER"},
+			"ENTRYVALUE: the value of the entry point G must be the same as that of the function F: it points at REAL, the function's at INTEGER"},
 		{"an ENTRY of the same kind", []string{"function f()", "integer, pointer :: f, g", "entry g()", "end function"}, ""},
 		{"ASSOCIATED of a pointer function's value", mod("if (associated(sp(2))) x = 1.0",
 			"if (associated(ap(2), q)) x = 2.0", "if (associated(cp(), c)) x = 3.0",

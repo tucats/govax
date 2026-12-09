@@ -205,7 +205,7 @@ func (a *analyzer) envBool(o *ast.Option) (int64, bool) {
 
 		return 0, true
 	default:
-		a.notImpl(arg.Position(), "ENVIRONMENT's "+o.Name+" with a value that isn't a constant")
+		a.notImpl(arg.Position(), "the ENVIRONMENT option "+o.Name+" with a value that isn't a constant")
 
 		return 0, false
 	}

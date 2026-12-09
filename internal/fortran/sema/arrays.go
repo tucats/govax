@@ -76,7 +76,7 @@ func (adj *adjustableArray) where() string {
 		return "a CHARACTER length"
 	}
 
-	return "an array's bounds"
+	return "the bounds of an array"
 }
 
 func (adj *adjustableArray) whereOne() string {

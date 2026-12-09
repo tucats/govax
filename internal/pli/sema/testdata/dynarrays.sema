@@ -43,9 +43,9 @@
 26:1   END DA
 --- messages
 8:13 BOUNDCONST the bounds of S must be integer constants, since it is STATIC (10.1.1)
-9:51 NOTIMPL an array of unaligned bit strings whose bounds aren't constants is not implemented yet
-10:46 NOTIMPL an array whose bounds aren't constants inside an array is not implemented yet
+9:51 NOTIMPL an array of unaligned bit strings whose bounds aren't constants is not implemented
+10:46 NOTIMPL an array whose bounds aren't constants inside an array is not implemented
 15:12 SUBRANGE the subscript 3 is outside dimension 2 of T.W, whose bounds are 1:2
-18:14 TOPOLOGY argument 1 of CON must be an array or structure of its parameter's shape (13.1.8.2)
+18:14 TOPOLOGY argument 1 of CON must be an array or structure of the shape of its parameter (13.1.8.2)
 21:9 ARRAYASSIGN the array C can be assigned only to an array with the same type and bounds (10.1.4)
 23:9 ASSIGNCVT this FIXED DECIMAL(1) value is converted to CHARACTER(3) by the assignment

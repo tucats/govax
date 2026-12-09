@@ -39,7 +39,7 @@
 --- messages
 22:46 ATTRCONFLICT Z can't be both CONTROLLED and INITIAL
 9:20 CTLSET an ALLOCATE of S, a CONTROLLED variable, can't have SET: its generations are its own (9.5.3)
-11:20 NOTCTL the ALLOCATION built-in takes a CONTROLLED variable's name, not I (19.2)
-12:20 NOTCTL the ALLOCATION built-in takes a CONTROLLED variable's name, not R.A (19.2)
+11:20 NOTCTL the ALLOCATION built-in takes the name of a CONTROLLED variable, not I (19.2)
+12:20 NOTCTL the ALLOCATION built-in takes the name of a CONTROLLED variable, not R.A (19.2)
 14:8 NOLOCNEED S isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)
 17:13 NOLOCNEED S isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)

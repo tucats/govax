@@ -59,18 +59,18 @@ func TestArrayConstants(t *testing.T) {
 		{"its own variable", []string{"REAL :: A(2)", "I = 7", "A = (/ (I, I = 1, 2) /)", "J = I"}, "I"},
 
 		// Errors.
-		{"two types", []string{"REAL :: A(2)", "A = (/ 1, 2.0 /)"}, "CONSTRUCTTYPE: an array constructor's values must have one type, and this one is REAL where the first is INTEGER"},
-		{"two lengths", []string{"CHARACTER*2 :: C(2)", "C = (/ 'AB', 'C' /)"}, "CONSTRUCTLEN: an array constructor's CHARACTER values must have one length, and this one has 1 where the first has 2"},
+		{"two types", []string{"REAL :: A(2)", "A = (/ 1, 2.0 /)"}, "CONSTRUCTTYPE: the values of an array constructor must have one type, and this one is REAL where the first is INTEGER"},
+		{"two lengths", []string{"CHARACTER*2 :: C(2)", "C = (/ 'AB', 'C' /)"}, "CONSTRUCTLEN: the CHARACTER values of an array constructor must have one length, and this one has 1 where the first has 2"},
 		{"a PARAMETER of another shape", []string{"INTEGER, PARAMETER :: P(3) = (/ 1, 2 /)"}, "NOTCONFORM: the shapes (3) and (2) don't conform"},
 		{"an initial value of another shape", []string{"INTEGER :: K(3) = (/ 1, 2 /)"}, "NOTCONFORM: the shapes (3) and (2) don't conform"},
 		{"an initial array for a scalar", []string{"INTEGER :: K = (/ 1, 2 /)"}, "NOTSCALAR: an array is used where a scalar is required"},
 		{"a scalar PARAMETER given an array", []string{"INTEGER, PARAMETER :: N = (/ 1, 2 /)"}, "NOTSCALAR: an array is used where a scalar is required"},
 		{"a constant subscript out of range", []string{"INTEGER, PARAMETER :: P(3) = (/ 2, 3, 5 /)", "J = P(4)"}, "SUBSCRIPTRANGE: subscript 4 of P is past its upper bound, 3"},
 		{"RESHAPE short", []string{"INTEGER, PARAMETER :: M(2, 2) = RESHAPE((/ 1, 2 /), (/ 2, 2 /))"}, "BADRESHAPE: this RESHAPE can't be computed: SOURCE has 2 elements, too few for the shape, and no PAD"},
-		{"a DIM out of range", []string{"DIMENSION A(3)", "J = SIZE(A, 2)"}, "DIMRANGE: SIZE's DIM, 2, isn't a dimension of an array of rank 1"},
+		{"a DIM out of range", []string{"DIMENSION A(3)", "J = SIZE(A, 2)"}, "DIMRANGE: the DIM of SIZE, 2, isn't a dimension of an array of rank 1"},
 		{"a many-one section", []string{"DIMENSION A(5)", "A((/ 1, 2, 1 /)) = 0"}, "MANYONE: the vector subscript of A names element 1 more than once, so the section can't be given values"},
 		{"a constructor of unknown size in an expression", []string{"REAL :: A(4)", "A(1:N) = (/ (X, I = 1, N) /) + A(1:N)"}, "(+:R (/:R (X, I = 1, N, 1) /) A[1:N:1])"},
-		{"an implied DO's REAL variable", []string{"REAL :: A(2)", "A = (/ (X, X = 1, 2) /)"}, "CTORDOVAR: an array constructor's implied-DO variable X must be INTEGER"},
+		{"an implied DO's REAL variable", []string{"REAL :: A(2)", "A = (/ (X, X = 1, 2) /)"}, "CTORDOVAR: the implied-DO variable X of an array constructor must be INTEGER"},
 	}
 
 	for _, c := range cases {

@@ -26,7 +26,7 @@ func TestGenerics(t *testing.T) {
 		{"kind counts", program("real*8 x, y", "call swap(x, y)"),
 			"GENERICNONE: no specific procedure of the generic name SWAP takes a REAL*8 and a REAL*8"},
 		{"as an argument", program("call t(swap)"),
-			"GENERICARG: the generic name SWAP can't be an actual argument; pass one of its specific procedures"},
+			"GENERICARG: the generic name SWAP can't be an actual argument - pass one of its specific procedures"},
 		{"the standard's ambiguous pair", []string{"program p", "interface a", "subroutine ar(x)", "real x",
 			"end subroutine", "subroutine ai(j)", "real j", "end subroutine", "end interface", "end program"},
 			"GENERICAMBIG: the specific procedures AR (line 3) and AI of the generic name A can't be told apart by their arguments"},

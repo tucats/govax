@@ -28,10 +28,10 @@
 12:8 NOLOCNEED I isn't a based variable, so it can't be referenced with a locator qualifier (9.5.5)
 13:9 NOTLOCATOR N isn't a pointer or offset value, which a locator qualifier must be (9.5.5)
 5:38 NOTLOCATOR N isn't a pointer or offset value, which a locator qualifier must be (9.5.5)
-15:9 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value; = and ^= are its only comparisons
-16:9 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value; = and ^= are its only comparisons
-17:10 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value; = and ^= are its only comparisons
+15:9 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value, and its only comparisons are = and ^=
+16:9 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value, and its only comparisons are = and ^=
+17:10 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value, and its only comparisons are = and ^=
 20:14 ADDRARG ADDR takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)
 21:14 ADDRARG ADDR takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)
 22:14 ADDRARG ADDR takes a variable that starts on a byte: not a constant, an expression, a VALUE variable, an unconnected array, or a bit string inside a byte (9.5)
-23:9 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value; = and ^= are its only comparisons
+23:9 POINTERUSE a POINTER value can be given only to a POINTER variable, and a POINTER variable only a POINTER value, and its only comparisons are = and ^=

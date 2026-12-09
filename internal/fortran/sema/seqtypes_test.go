@@ -136,7 +136,7 @@ func TestSequenceStorage(t *testing.T) {
 		{"a component out of range", []string{"type(label) :: l", "data l%marks(3) / 1 /"},
 			"DATARANGE: this element is outside the array MARKS"},
 		{"a section of a component", []string{"type(label) :: l", "data l%marks(1:2) / 1, 2 /"},
-			"NOTIMPL: an array section is not implemented yet"},
+			"NOTIMPL: an array section is not implemented"},
 		{"a substring of a number", []string{"type(point) :: a", "data a%x(1:2) / 'ab' /"},
 			"DATASUBSTR: A%X is REAL, so it can't have a substring"},
 		{"too few values", []string{"type(pair) :: b(2)", "data b / pair(1, 2) /"},

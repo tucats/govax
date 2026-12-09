@@ -179,9 +179,9 @@ func TestModuleAccessMessages(t *testing.T) {
 	}{
 		{"statements", "module m\n  private\n  public\n  integer :: i\n  public :: i\n  private :: i\n  real, private :: x\n  public x\n" +
 			"  public :: m, operator(.cross.)\nend module", []string{
-			"3:3 ACCESSDEFAULT a module may have only one PUBLIC or PRIVATE statement without a list; the first is at line 2",
-			"6:14 ACCESSTWICE I is given PUBLIC or PRIVATE again; it was given at line 5",
-			"8:10 ACCESSTWICE X is given PUBLIC or PRIVATE again; it was given at line 7",
+			"3:3 ACCESSDEFAULT a module may have only one PUBLIC or PRIVATE statement without a list, and the first is at line 2",
+			"6:14 ACCESSTWICE I is given PUBLIC or PRIVATE again, after line 5",
+			"8:10 ACCESSTWICE X is given PUBLIC or PRIVATE again, after line 7",
 			"9:13 ACCESSNAME M is the name of this module, so it can't be PUBLIC or PRIVATE",
 			"9:16 ACCESSNAME OPERATOR(.CROSS.) has no interface block in this module, so it can't be PUBLIC or PRIVATE",
 		}},
@@ -199,7 +199,7 @@ func TestModuleAccessMessages(t *testing.T) {
 			"6:25 ACCESSTYPE C is public, but its type T is private",
 			"8:16 ACCESSCOMPONENT the public type PUB has the component INNER of the private type T, so its components must be PRIVATE",
 			"10:13 ACCESSNML the namelist group NL is public, but its item W is private",
-			"17:3 ACCESSPROC the module procedure F has the argument A of the private type T, so it must be private, and no public generic interface's",
+			"17:3 ACCESSPROC the module procedure F has the argument A of the private type T, so it must be private, and in no public generic interface",
 		}},
 		{"components", "module m\n  type pt\n    private\n    real :: x, y\n  end type\n  type(pt), parameter :: origin = pt(0.0, 0.0)\n" +
 			"contains\n  real function getx(p)\n    type(pt) p\n    getx = p%x\n  end function\nend module\n" +

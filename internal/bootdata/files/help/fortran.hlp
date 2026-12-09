@@ -46,7 +46,7 @@
    The compiler reports each problem that it finds, with the line on
    which it occurs:
 
-     %FORT-E-NOTIMPL, the DICTIONARY statement is not implemented yet
+     %FORT-E-NOTIMPL, the DICTIONARY statement is not implemented
        at line 7 of DUA1:[WORK]PROG.FOR;1
              DICTIONARY 'PARTS'
        ------^

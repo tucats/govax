@@ -425,7 +425,7 @@ func (a *analyzer) attributes(sym *Symbol, set *Attributes) {
 		sym.broken = true
 	case (set.Data == CharacterData || set.Data == BitData) && set.RunTimeExtent && sym.Member != nil && !set.Varying &&
 		set.Data == CharacterData && !automaticMember(sym):
-		a.notImpl(set.Extent.Position(), "a member's string length that isn't a constant, unless its structure is AUTOMATIC")
+		a.notImpl(set.Extent.Position(), "the string length of a member that isn't a constant, unless its structure is AUTOMATIC")
 
 		sym.broken = true
 	case (set.Data == CharacterData || set.Data == BitData) && set.RunTimeExtent:

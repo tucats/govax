@@ -36,11 +36,11 @@
 --- messages
 5:52 DEFPOSITION E has POSITION, which needs it and its base both suitable for the same string overlay defining, and a position of at least 1 (9.7)
 6:48 DEFPOSITION F has POSITION, which needs it and its base both suitable for the same string overlay defining, and a position of at least 1 (9.7)
-7:13 DEFMATCH G matches its base by none of 9.7's rules; it is taken as another view of the base's storage, as VAX-11 PL/I takes a based reference (9.5.7.3)
-8:13 DEFMATCH H matches its base by none of 9.7's rules; it is taken as another view of the base's storage, as VAX-11 PL/I takes a based reference (9.5.7.3)
-10:40 DEFBASE Y can't be defined on that: a DEFINED variable's base is a variable with storage of its own, not a based, defined, controlled, or VALUE one (9.7)
-10:71 DEFBASE Z can't be defined on that: a DEFINED variable's base is a variable with storage of its own, not a based, defined, controlled, or VALUE one (9.7)
+7:13 DEFMATCH G matches its base by none of the rules of 9.7, and is taken as another view of the storage of its base, as VAX-11 PL/I takes a based reference (9.5.7.3)
+8:13 DEFMATCH H matches its base by none of the rules of 9.7, and is taken as another view of the storage of its base, as VAX-11 PL/I takes a based reference (9.5.7.3)
+10:40 DEFBASE Y can't be defined on that: the base of a DEFINED variable is a variable with storage of its own, not a based, defined, controlled, or VALUE one (9.7)
+10:71 DEFBASE Z can't be defined on that: the base of a DEFINED variable is a variable with storage of its own, not a based, defined, controlled, or VALUE one (9.7)
 11:13 DEFSIZE BIG reaches 20 bytes into its base, which has 8 (9.7)
 26:12 ASSIGNCVT this CHARACTER(1) value is converted to FIXED BINARY(31) by the assignment
-25:15 DEFMATCH S matches its base by none of 9.7's rules; it is taken as another view of the base's storage, as VAX-11 PL/I takes a based reference (9.5.7.3)
-24:43 DEFMATCH U matches its base by none of 9.7's rules; it is taken as another view of the base's storage, as VAX-11 PL/I takes a based reference (9.5.7.3)
+25:15 DEFMATCH S matches its base by none of the rules of 9.7, and is taken as another view of the storage of its base, as VAX-11 PL/I takes a based reference (9.5.7.3)
+24:43 DEFMATCH U matches its base by none of the rules of 9.7, and is taken as another view of the storage of its base, as VAX-11 PL/I takes a based reference (9.5.7.3)

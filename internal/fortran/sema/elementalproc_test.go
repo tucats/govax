@@ -36,8 +36,8 @@ func TestElementalProcedures(t *testing.T) {
 			"    real :: w(n)", "    character(len=len(c)) :: t", "    integer :: b(bit_size(n))", "    character(len=n) :: u",
 			"    e = a", "  end function e",
 			"end module m"},
-			"ELEMBOUND: N, a dummy argument of the ELEMENTAL function E, can be in an array's bounds only as an inquiry function's argument; " +
-				"ELEMBOUND: N, a dummy argument of the ELEMENTAL function E, can be in a CHARACTER length only as an inquiry function's argument"},
+			"ELEMBOUND: N, a dummy argument of the ELEMENTAL function E, can be in the bounds of an array only as the argument of an inquiry function; " +
+				"ELEMBOUND: N, a dummy argument of the ELEMENTAL function E, can be in a CHARACTER length only as the argument of an inquiry function"},
 		{"definitions", []string{
 			"module m", "contains",
 			"  elemental integer function f(a, p, g)", "    integer, intent(in) :: a(3)", "    integer, pointer :: p",

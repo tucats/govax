@@ -56,7 +56,7 @@ func TestAssumedShape(t *testing.T) {
 		{"a run-time length not of names", []string{"subroutine q(w, n)", "character*(*) w(:)", "integer n",
 			"call s(w(:)(1:n))", "call s(w // w)", "call s(w(:)(1:n) // 'x')", "contains", "subroutine s(v)",
 			"character*(*) v(:)", "end subroutine", "end subroutine"},
-			"NOTIMPL: a CHARACTER array expression of a length known only when the program runs, not made of names, as an assumed-shape dummy's actual argument is not implemented yet"},
+			"NOTIMPL: a CHARACTER array expression of a length known only when the program runs, not made of names, as an assumed-shape dummy's actual argument is not implemented"},
 
 		{"a generic's assumed-shape specific", []string{"program p", "interface g", "subroutine g1(v)", "real v(:)",
 			"end subroutine", "subroutine g2(v)", "integer v(:)", "end subroutine", "end interface",
@@ -71,7 +71,7 @@ func TestAssumedShape(t *testing.T) {
 			"subroutine s(v)", "real v(:)", "end subroutine", "end subroutine"}, ""},
 		{"to a dummy that isn't assumed-shape", []string{"subroutine q(w)", "real w(:)", "call t(w)", "end subroutine"}, ""},
 		{"to a system subroutine", []string{"subroutine q(w)", "character*1 w(:)", "call date(w)", "end subroutine"},
-			"NOTIMPL: an assumed-shape array as a system subroutine's or built-in function's argument is not implemented yet"},
+			"NOTIMPL: an assumed-shape array as a system subroutine's or built-in function's argument is not implemented"},
 		{"as a format", []string{"subroutine q(w)", "character*8 w(:)", "print w", "end subroutine"}, ""},
 		{"as an internal file", []string{"subroutine q(w)", "character*8 w(:)", "write (w, '(a)') 'x'", "end subroutine"}, ""},
 		{"as ENCODE's buffer", []string{"subroutine q(w)", "integer w(:)", "encode (8, '(a)', w) 'x'", "end subroutine"}, ""},
@@ -93,7 +93,7 @@ func TestAssumedShape(t *testing.T) {
 		{"colons and bounds", []string{"subroutine q(w)", "real w(:, 3)", "end subroutine"},
 			"DEFERREDMIX: the bounds of W must be all colons or none"},
 		{"a lower bound not allowed", []string{"subroutine q(w)", "integer k", "real w(k:)", "end subroutine"},
-			"BOUNDVAR: K can't be used in an array's bounds: it isn't a dummy argument or in a common block"},
+			"BOUNDVAR: K can't be used in the bounds of an array: it isn't a dummy argument or in a common block"},
 	}
 
 	for _, c := range cases {

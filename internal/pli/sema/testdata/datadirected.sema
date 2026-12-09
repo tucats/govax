@@ -66,10 +66,10 @@
 --- messages
 25:14 CROSSSECT a cross section of X, with * as a subscript, may stand only in an array expression
 26:14 DATAELEMENT a subscripted PUT DATA item must be one element of an array of scalars
-27:14 DATALOCATOR a DATA item can't be pointer-qualified (->): the name written must be the variable's own
-28:14 DATAITEM a DATA item must be a variable's name, not an expression
-29:14 DATAITEM a DATA item must be a variable's name, not a function's value or a constant
-29:19 DATAITEM a DATA item must be a variable's name, not an expression
+27:14 DATALOCATOR a DATA item can't be pointer-qualified (->): name the variable itself
+28:14 DATAITEM a DATA item must name a variable, not an expression
+29:14 DATAITEM a DATA item must name a variable, not a function's value or a constant
+29:19 DATAITEM a DATA item must name a variable, not an expression
 30:14 DATATYPE only computational values move in GET DATA and PUT DATA, not Q, of type POINTER
 30:17 DATATYPE only computational values move in GET DATA and PUT DATA, not MIXED.P, of type POINTER
 31:14 DATABASED the BASED variable BO can't be a DATA item: its declared locator must be a pointer that isn't itself DEFINED or found through one

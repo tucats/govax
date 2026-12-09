@@ -303,7 +303,7 @@ func TestPhase108ZeroLengths(t *testing.T) {
 // /F90 and the program's own under /NOF90, are each subtask's test's.)
 func TestPhase108Names(t *testing.T) {
 	subs := map[string]string{
-		"CALL RANDOM_SEED(SEED=I)":           "KEYWORDNAME: the intrinsic subroutine RANDOM_SEED has no argument SEED; its arguments are SIZE, PUT, and GET",
+		"CALL RANDOM_SEED(SEED=I)":           "KEYWORDNAME: the intrinsic subroutine RANDOM_SEED has no argument SEED: its arguments are SIZE, PUT, and GET",
 		"CALL DATE_AND_TIME(T, T, T, IV, I)": "INTRINSUBARGS: the intrinsic subroutine DATE_AND_TIME takes 0 to 4 arguments, not 5",
 		"CALL RANDOM_NUMBER()":               "INTRINSUBARGS: the intrinsic subroutine RANDOM_NUMBER takes 1 argument, not 0",
 		"CALL SYSTEM_CLOCK(I,,J)":            "NULLINTRINSUB",

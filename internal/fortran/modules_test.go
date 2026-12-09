@@ -2,8 +2,8 @@ package fortran_test
 
 import (
 	"fmt"
-	"slices"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -264,17 +264,17 @@ func TestModuleMessages(t *testing.T) {
 			"2:7 MODCYCLE the module M uses itself, directly or through other modules",
 		}},
 		{"assignment", "module m\n  integer :: k\n  k = 1\nend module", nil, []string{
-			"3:3 MODSTMT a module's specification part can't hold an assignment or a statement function",
+			"3:3 MODSTMT the specification part of a module can't hold an assignment or a statement function",
 		}},
 		{"format", "module m\n10 format (i5)\n  stop\nend module", nil, []string{
-			"2:4 MODSTMT a module's specification part can't hold a FORMAT statement",
-			"3:3 MODSTMT a module's specification part can't hold an executable statement",
+			"2:4 MODSTMT the specification part of a module can't hold a FORMAT statement",
+			"3:3 MODSTMT the specification part of a module can't hold an executable statement",
 		}},
 		{"automatic", "module m\n  integer, automatic :: k\nend module", nil, []string{
 			"2:25 AUTOCOMMON K is in module M's variables, so it can't be AUTOMATIC",
 		}},
 		{"notfound", "program p\n  use gone\nend program", moduleFiles{}, []string{
-			"2:7 MODNOTFOUND no module file for GONE; looked in [WORK]GONE.F90$MOD, [SRC]GONE.F90$MOD",
+			"2:7 MODNOTFOUND no module file for GONE found in [WORK]GONE.F90$MOD, [SRC]GONE.F90$MOD",
 		}},
 		{"respecified", "module m\n  integer :: i, j\n  real :: x\n  common /c/ y\nend module\n" +
 			"program p\n  use m\n  real i\n  dimension j(3)\n  common /d/ x\n  data y /1.0/\nend program", nil, []string{
@@ -630,7 +630,7 @@ func TestModuleProcedureMessages(t *testing.T) {
 			"10:10 ARGTYPE argument 1 of S is a REAL, but its dummy argument N is an INTEGER (line 9)",
 		}},
 		{"entry", "module m\ncontains\n  subroutine s(x)\n    real x\n    entry e(x)\n  end subroutine s\nend module", []string{
-			"3:3 NOTIMPL ENTRY in a module procedure is not implemented yet",
+			"3:3 NOTIMPL ENTRY in a module procedure is not implemented",
 		}},
 	}
 

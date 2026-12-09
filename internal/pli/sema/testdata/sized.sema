@@ -71,24 +71,24 @@
 39:1     END P
 40:1   END SZ
 --- messages
-16:24 NOTIMPL an array of structures with a member whose extent isn't a constant is not implemented yet
-17:27 NOTIMPL a member whose extent isn't a constant in a union is not implemented yet
-18:29 NOTIMPL a member whose extent isn't a constant inside an array whose bounds aren't constants is not implemented yet
-19:34 NOTIMPL INITIAL in a member array whose bounds aren't constants is not implemented yet
-20:23 NOTIMPL an array of strings or areas whose length is computed, in a structure is not implemented yet
+16:24 NOTIMPL an array of structures with a member whose extent isn't a constant is not implemented
+17:27 NOTIMPL a member whose extent isn't a constant in a union is not implemented
+18:29 NOTIMPL a member whose extent isn't a constant inside an array whose bounds aren't constants is not implemented
+19:34 NOTIMPL INITIAL in a member array whose bounds aren't constants is not implemented
+20:23 NOTIMPL an array of strings or areas whose length is computed, in a structure is not implemented
 21:40 EXTENTCONST the length of ST.M must be a constant, since it is STATIC
-22:42 NOTIMPL a member's string length that isn't a constant, unless its structure is AUTOMATIC is not implemented yet
-23:32 NOTIMPL a member array whose bounds aren't constants in a CONTROLLED structure is not implemented yet
-25:37 NOTIMPL a BIT(*) or CHARACTER(*) VARYING member of a structure parameter is not implemented yet
-26:25 NOTIMPL an array of structures parameter with a * extent or * bounds in a member is not implemented yet
+22:42 NOTIMPL the string length of a member that isn't a constant, unless its structure is AUTOMATIC is not implemented
+23:32 NOTIMPL a member array whose bounds aren't constants in a CONTROLLED structure is not implemented
+25:37 NOTIMPL a BIT(*) or CHARACTER(*) VARYING member of a structure parameter is not implemented
+26:25 NOTIMPL an array of structures parameter with a * extent or * bounds in a member is not implemented
 7:14 NOTOUTPUT a PUT can't write a value of type POINTER: only computational values convert to characters (17.1.2.4)
 8:14 NOTINPUT a GET can't assign a value to a target of type POINTER (17.1.1.1)
 28:9 ASSIGNCVT this FIXED DECIMAL(1) value is converted to CHARACTER(*) by the assignment
 28:9 AREAASSIGN this FIXED DECIMAL(1) value can't be given to AREA(*): an area is given only an area of its extent, and is in no other expression (9.5.1.2)
 29:14 NOTOUTPUT a PUT can't write a value of type AREA(*): only computational values convert to characters (17.1.2.4)
 29:37 NOTOUTPUT a PUT can't write a value of type POINTER: only computational values convert to characters (17.1.2.4)
-30:9 NOTIMPL assigning a structure with an AREA member whose extent isn't a constant is not implemented yet
-33:9 NOTIMPL assigning a structure with an AREA member whose extent isn't a constant is not implemented yet
-36:15 TOPOLOGY argument 1 of TAKE must be an array or structure of its parameter's shape (13.1.8.2)
-37:16 TOPOLOGY argument 1 of CONST must be an array or structure of its parameter's shape (13.1.8.2)
-38:21 NOTIMPL a structure whose members' extents are known only when the program runs, used here (its members, an argument, an assignment, GET and PUT of it, ADDR, and SIZE are) is not implemented yet
+30:9 NOTIMPL assigning a structure with an AREA member whose extent isn't a constant is not implemented
+33:9 NOTIMPL assigning a structure with an AREA member whose extent isn't a constant is not implemented
+36:15 TOPOLOGY argument 1 of TAKE must be an array or structure of the shape of its parameter (13.1.8.2)
+37:16 TOPOLOGY argument 1 of CONST must be an array or structure of the shape of its parameter (13.1.8.2)
+38:21 NOTIMPL a structure whose members' extents are known only when the program runs, used here (its members, an argument, an assignment, GET and PUT of it, ADDR, and SIZE are) is not implemented

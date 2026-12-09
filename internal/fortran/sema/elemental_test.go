@@ -37,7 +37,7 @@ func TestElementals(t *testing.T) {
 		{"MERGE of CHARACTER", []string{"S = MERGE(S, 'XX', L)"}, "(merge:CHARACTER*2 MERGE S[] 'XX' L[]) (10)"},
 		{"arguments that don't conform", []string{"B(1:3) = MAX(A(1:3), C)"}, "NOTCONFORM: the shapes (3) and (10) don't conform"},
 		{"MERGE of two types", []string{"B = MERGE(A, K, L)"}, "MERGEARGS: the TSOURCE and FSOURCE of MERGE must have one type and length, and they are REAL and INTEGER"},
-		{"MERGE's mask", []string{"B = MERGE(A, C, K)"}, "BADARG: the intrinsic function MERGE's arguments must be a LOGICAL MASK, and this one is INTEGER"},
+		{"MERGE's mask", []string{"B = MERGE(A, C, K)"}, "BADARG: the arguments of the intrinsic function MERGE must be a LOGICAL MASK, and this one is INTEGER"},
 		{"an array where a scalar must be", []string{"X = SQRT(A)"}, "NOTSCALAR: an array is used where a scalar is required"},
 	}
 

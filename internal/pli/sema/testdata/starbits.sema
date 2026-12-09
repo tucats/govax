@@ -21,6 +21,6 @@
 15:1     END INNER
 16:1   END SB
 --- messages
-12:23 NOTIMPL an array of BIT(*) is not implemented yet
+12:23 NOTIMPL an array of BIT(*) is not implemented
 10:12 DUMMYARG argument 1 of Q is a dummy argument: a CHARACTER(4) variable where a BIT(*) parameter is (13.1.8.2)
-10:12 NOTIMPL a CHARACTER(4) argument of a BIT(*) parameter is not implemented yet
+10:12 NOTIMPL a CHARACTER(4) argument of a BIT(*) parameter is not implemented

@@ -41,7 +41,7 @@ func TestDerivedIO(t *testing.T) {
 			"type grid", "  real :: v(2,2,2,2,2,2,2)", "end type grid",
 			"type cube", "  type(grid) :: g(2,2,2,2,2,2,2)", "end type cube",
 			"type(cube) :: cs(2,2)", "namelist /n/ cs"),
-			"NOTIMPL: a NAMELIST object this deep in arrays and derived types is not implemented yet"},
+			"NOTIMPL: a NAMELIST object this deep in arrays and derived types is not implemented"},
 		{"a record in a formatted list", unit("program main", "structure /s/", "real :: x", "end structure",
 			"record /s/ r", "print *, r"),
 			"AGGREGATEIO: R is a record as a whole, which only an unformatted I/O list can hold"},

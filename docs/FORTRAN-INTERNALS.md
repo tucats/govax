@@ -537,7 +537,7 @@ expected and where (`expected '=', but found ','`).
 Every kind has a function, so the parser builds a node for every statement
 of VAX FORTRAN. Semantic analysis, not the parser, reports a statement that
 the compiler cannot compile, by name, at the point where it reaches it:
-`%FORT-E-NOTIMPL, the DICTIONARY statement is not implemented yet`. Keeping
+`%FORT-E-NOTIMPL, the DICTIONARY statement is not implemented`. Keeping
 that judgment out of the parser meant that the grammar was finished once,
 in Phase 76, when the same message named READ and much else. Each later
 phase only had to give statements their meaning.
@@ -6062,7 +6062,7 @@ It lists every place that `fortranModules` searched:
 In each case, each name is also tried on the host:
 
 ```text
-%FORT-E-MODNOTFOUND, no module file for SHAPES; looked in .../nf/shapes.f90$mod,
+%FORT-E-MODNOTFOUND, no module file for SHAPES found in .../nf/shapes.f90$mod,
     .../nf/SHAPES.F90$MOD, shapes.f90$mod, SHAPES.F90$MOD
 ```
 
@@ -7862,7 +7862,7 @@ $ FORTRAN/WARNINGS=ALL/NOMACRO TOUR.F90
   at line 7 of TOUR.F90
     integer, private :: lookups = 0
   ----------------------^
-%FORT-W-HOSTHIDDEN, I is declared here, hiding TOUR's I
+%FORT-W-HOSTHIDDEN, I is declared here, hiding the I of TOUR
   at line 39 of TOUR.F90
     subroutine show (i)
   -------------------^
@@ -8743,7 +8743,7 @@ the compiler reports it once and reads the statement from the known word
 onward:
 
 ```text
-%FORT-E-UNRECPREFIX, IMPURE is not a prefix FORTRAN knows; the rest is read as a SUBROUTINE statement
+%FORT-E-UNRECPREFIX, IMPURE is not a prefix FORTRAN knows, and the rest is read as a SUBROUTINE statement
   at line 16 of ERRS.F90
   impure elemental subroutine twice(x)
   ^
@@ -8794,7 +8794,7 @@ a pointer value goes asks for it by name (`nullReference` in
 Anywhere else, it is NULLPLACE:
 
 ```text
-%FORT-E-NULLPLACE, a reference to NULL() is a disassociated pointer, so it can stand only where a pointer's value goes: after =>, in DATA for a pointer, for a pointer component in a structure constructor, or as a pointer dummy's argument
+%FORT-E-NULLPLACE, a reference to NULL() is a disassociated pointer, so it can stand only where the value of a pointer goes: after =>, in DATA for a pointer, for a pointer component in a structure constructor, or as the argument of a pointer dummy
 ```
 
 `NULL()` compiles to almost nothing. `P => NULL()` is a NULLIFY. The

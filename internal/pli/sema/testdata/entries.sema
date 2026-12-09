@@ -74,14 +74,14 @@
 74:1     END FILE
 75:1   END KEYWORDS
 --- messages
-33:5 NOTIMPL an ENTRY statement whose RETURNS isn't its procedure's is not implemented yet
+33:5 NOTIMPL an ENTRY statement whose RETURNS isn't its procedure's is not implemented
 10:10 ARGCOUNT E takes 1 arguments, not 0 (13.1.8.2)
 13:10 NOTSUBROUT F is a function, with RETURNS, and is invoked by a function reference, not CALL (13.1.4)
-15:10 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons
-16:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons
-17:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons
+15:10 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value, and its only comparisons are = and ^=
+16:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value, and its only comparisons are = and ^=
+17:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value, and its only comparisons are = and ^=
 19:10 NOTSUBROUT X is a function, with RETURNS, and is invoked by a function reference, not CALL (13.1.4)
 27:9 ENTRYPLACE an ENTRY statement can't stand in a DO group that repeats (13.1.1.1)
 58:10 NOTSUBROUT F is a function, with RETURNS, and is invoked by a function reference, not CALL (13.1.4)
 59:10 ARGCOUNT G takes 1 arguments, not 0 (13.1.8.2)
-60:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value; = and ^= are its only comparisons
+60:9 ENTRYUSE an ENTRY value can be given only to an ENTRY variable, and an ENTRY variable only an ENTRY value, and its only comparisons are = and ^=

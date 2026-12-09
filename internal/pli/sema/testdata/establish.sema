@@ -43,5 +43,5 @@
 25:1     END Q
 26:1   END EST
 --- messages
-8:9 ESTABLISH LIB$ESTABLISH here replaces the condition handler of a block with ON-units, or of the main procedure (PL/I's default handling): establish a handler in a begin block or a procedure of its own
-15:13 ESTABLISH LIB$REVERT here replaces the condition handler of a block with ON-units, or of the main procedure (PL/I's default handling): establish a handler in a begin block or a procedure of its own
+8:9 ESTABLISH LIB$ESTABLISH here replaces the condition handler of a block with ON-units, or of the main procedure (the default handling of PL/I): establish a handler in a begin block or a procedure of its own
+15:13 ESTABLISH LIB$REVERT here replaces the condition handler of a block with ON-units, or of the main procedure (the default handling of PL/I): establish a handler in a begin block or a procedure of its own

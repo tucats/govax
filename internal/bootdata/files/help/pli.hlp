@@ -75,7 +75,7 @@
    The compiler reports each problem that it finds, with the line on
    which it occurs, and ends with a summary of what it reported:
 
-     %PLIG-E-NOTIMPL, a pseudovariable as a GET's target is not implemented yet
+     %PLIG-E-NOTIMPL, a pseudovariable as the target of a GET is not implemented
        at line 14 of DUA1:[WORK]METRIC.PLI;1
              GET LIST(SUBSTR(LINE, 1, 4));
                       ^

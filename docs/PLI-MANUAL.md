@@ -151,7 +151,7 @@ CUBES: PROCEDURE OPTIONS(MAIN);
     END;
 END CUBES;
 $ PLI CUBES
-%PLIG-E-NOTIMPL, a pseudovariable as a GET's target is not implemented yet
+%PLIG-E-NOTIMPL, a pseudovariable as the target of a GET is not implemented
   at line 3 of DUA1:[WORK]CUBES.PLI;1
       GET LIST(SUBSTR(NAME, 1, 3));
                ^
@@ -284,7 +284,7 @@ The compiler reports each problem with the line on which it occurs, and
 ends any compilation that reported a message with a summary:
 
 ```text
-%PLIG-E-NOTIMPL, a pseudovariable as a GET's target is not implemented yet
+%PLIG-E-NOTIMPL, a pseudovariable as the target of a GET is not implemented
   at line 14 of DUA1:[WORK]METRIC.PLI;1
         GET LIST(SUBSTR(LINE, 1, 4));
                  ^
@@ -1726,7 +1726,7 @@ $ PLI MIXED
   at line 7 of DUA1:[WORK]MIXED.PLI;1
       PUT SKIP LIST(TABLE(X * 20), 25 + 1/3);
                           ^
-%PLIG-E-CONSTOVERFLOW, this constant expression's value, 25.333333333333333333333333333333, is too large for FIXED DECIMAL(31,30)
+%PLIG-E-CONSTOVERFLOW, the value of this constant expression, 25.333333333333333333333333333333, is too large for FIXED DECIMAL(31,30)
   at line 7 of DUA1:[WORK]MIXED.PLI;1
       PUT SKIP LIST(TABLE(X * 20), 25 + 1/3);
                                       ^

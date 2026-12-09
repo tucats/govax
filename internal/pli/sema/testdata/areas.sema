@@ -57,6 +57,6 @@
 23:20 BUILTINTYPE POINTER takes an area, not FIXED BINARY(31)
 5:51 OFFSETAREA X can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)
 24:9 OFFSETAREA X can't be converted between POINTER and OFFSET: there is no area to go by (9.5.1.2)
-27:15 AREADESC BIG is an area of 70000 bytes, more than an AREA(*) parameter's descriptor can describe: its DSC$W_LENGTH, the extent, is at most 65,535
+27:15 AREADESC BIG is an area of 70000 bytes, more than the descriptor of an AREA(*) parameter can describe: its DSC$W_LENGTH, the extent, is at most 65,535
 28:15 AREAASSIGN this FIXED BINARY(31) value can't be given to AREA(*): an area is given only an area of its extent, and is in no other expression (9.5.1.2)
 34:9 AREAASSIGN this AREA(100) value can't be given to AREA(*): an area is given only an area of its extent, and is in no other expression (9.5.1.2)
