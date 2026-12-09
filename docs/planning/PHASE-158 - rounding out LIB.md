@@ -5,7 +5,8 @@ the author the same day ("The review"): every recommendation taken.
 Subtask 1's survey and probe round 1 done 2026-12-09, round 1 run on
 VMS 7.1 the same day ("Round 1's results"); round 2 written and run the
 same day ("Round 2's results"); round 3 written and run the same day
-("Round 3's results"); round 4 written the same day, to be run on VMS.
+("Round 3's results"); round 4 written and run the same day ("Round
+4's results"). Subtask 1 done 2026-12-09.
 
 The author's request (2026-12-09): review which LIB$ routines govax still
 lacks (LIB$FIND_IMAGE_SYMBOL, LIB$GET_LOGICAL, LIB$SET_LOGICAL were the
@@ -849,6 +850,71 @@ different files.
   inherit SET NOON: L158D2 ended at its error, and $STATUS was the
   error, %X10018292. govax does the same.
 
+## Round 4's results (VMS 7.1, 2026-12-09)
+
+The author ran round 4 on the same VAX. `vax/lib158r4.raw` is the
+session, and `vax/lib158x-vax.txt` is each program's output (K, H, Y).
+It ran to the end: no image crashed, and eight DIV_PK_SHORT cases timed
+out.
+
+- **V.39 OTS$DIV_PK_LONG's precision-data.** The quotient is right for
+  data from -30 to 31 (K01, K02, K17 to K19), and below -30 it is 0
+  (K20 to K22). Past 31 (K03 to K16, 32 to 65534) it signals
+  SS$_DECOVF, and the quotient stored is 10**30/7, the quotient for data
+  30, the same for every one of them. Round 3's overflowing cases, whose
+  quotients had precision 10, stored the quotient for data 0 instead
+  (P11, P20, P23). Both fit a routine that stores the unscaled quotient
+  first, then scales it at most 30 digits at a time, storing each step
+  that fits and signaling SS$_DECOVF at the first that doesn't: 1/7 into
+  31 digits fits at 30 and not at 60 or at 32; 1000/3 into 10 digits
+  doesn't fit at 30. A negative data value acts by its low byte, as
+  ASHP's shift count does: -32768 and ^X80000000 (low byte 0) leave the
+  quotient unscaled with no error (K23, K25), and -65535 (low byte 1)
+  overflows 10**30 by one digit and signals SS$_DECOVF, leaving it
+  unscaled (K24).
+- **V.40 OTS$DIV_PK_SHORT doesn't end when precision-data isn't 0.**
+  Data 0 is quick whatever the quotient: 9/3 and 1000000/3 (333333) took
+  no measurable CPU time (S01, S09). Every case with data from 1 to 6
+  ran past its watchdog, even 1/7 with data 1, whose quotient is 1 (S02
+  to S08, S10), and S11 ran past 120 seconds. Round 3's P15 (zero
+  divisor, data 6) signaled SS$_FLTDIV, so the divisor is checked before
+  the loop that doesn't end.
+- **V.41 LIB$GETQUI's job functions and TRANSLATE_QUEUE.**
+  - TRANSLATE_QUEUE works with search-flags left out (H01: QUEUE_NAME
+    "L158$BATCH"). With search-flags given, even as 0, it is
+    JBC$_INVITMCOD (H02), as is an item other than QUEUE_NAME (H03).
+    So LIB$GETQUI sends QUI$_SEARCH_FLAGS whenever the argument is
+    present, as it does the search-number (V.34), and $GETQUI refuses it
+    for TRANSLATE_QUEUE.
+  - DISPLAY_JOB works after a wildcard DISPLAY_QUEUE (H04, H12, H14,
+    H15), with search-flags 0, ALL_JOBS, or none. FREEZE_CONTEXT keeps
+    the same job (H05 to H10), and the next call without it is
+    JBC$_NOMOREJOB (H11). After a DISPLAY_QUEUE without the wildcard
+    flag, even with FREEZE_CONTEXT, it is JBC$_NOQUECTX (H13).
+  - The job's items: AFTER_TIME and SUBMISSION_TIME are the quadword in
+    resultant-value and the time as `$ASCTIM` gives it, 23 characters,
+    the day padded with a blank (" 1-JAN-2030 10:00:00.00"). UIC is the
+    longword (^X00010004) and its name, "[SYSTEM]". USERNAME is text
+    only. JOB_STATUS is QUI$M_JOB_HOLDING (4) and "4"; ENTRY_NUMBER 1
+    and "1".
+- **V.42 LIB$PARSE_NCB's arguments.** The third argument is a word that
+  gets the item list's length: 15 for `NODE::"TASK=FOO"` (Y02). With
+  only two arguments it writes the list and then writes the length
+  through the missing third, an access violation at 0 (Y01). A fourth
+  and fifth argument are left alone (Y03). An item that doesn't fit the
+  string isn't written: in 8 bytes, only the node's item (Y04). A
+  dynamic string isn't allocated; it is written through its pointer, 0
+  (Y05). A node address is a node like any other ("1.2", Y09), and an
+  account is dropped with the rest of the access control string (Y10).
+  Optional data in either form (Y06, Y07), an object number (`17=`,
+  Y08), and an object name (`FOO=`, Y11) are LIB$_SYNTAXERR: only
+  `TASK=` and `0=` are taken.
+- **V.43 Two DCL answers.** A CALL of a label that isn't there ends the
+  subroutine with SET NOON in effect, its $STATUS %X10038148
+  (DCL-W-USCALL, message inhibited) (D3). In a procedure with SET NOON
+  it ends the procedure (D4). govax does both the same, the same
+  $STATUS included.
+
 ## Decisions from the survey
 
 - **D.6 FIND_IMAGE_SYMBOL** activates through RUN's activator: a new
@@ -876,10 +942,13 @@ different files.
 - **D.8 GETQUI** reuses LIB$GETJPI's item formatting, with the items
   S.3 lists formatted specially. Per V.14, a numeric item also fills
   resultant-string with its decimal text, and CANCEL_OPERATION writes 0
-  and "0". The search-number is sent only when present (V.34): the queue
-  functions refuse it with JBC$_INVITMCOD. A wildcard DISPLAY_QUEUE keeps
-  its context between calls; string items follow LIB$GETJPI's STRTRU and
-  INVARG rules.
+  and "0". The search-number and search-flags are sent only when present
+  (V.34, V.41): the queue functions refuse the search-number, and
+  TRANSLATE_QUEUE refuses search-flags, with JBC$_INVITMCOD. A wildcard
+  DISPLAY_QUEUE keeps its context between calls, and DISPLAY_JOB needs
+  it; string items follow LIB$GETJPI's STRTRU and INVARG rules. A time
+  item is the quadword and `$ASCTIM`'s text, a UIC the longword and its
+  name.
 - **D.9 The node name routines** treat govax as a DECnet Phase IV node
   with no name service. A valid Phase IV name (one to six letters and
   digits, at least one a letter) is its own full name, uppercased;
@@ -903,21 +972,32 @@ different files.
 - **D.12 OTS$DIV_PK_LONG** (V.19, V.30): dividend × 10^data / divisor,
   truncated, scale-data ignored; SS$_DECOVF signaled with the low digits
   stored; SS$_FLTDIV signaled for a zero divisor. The data is a signed
-  longword, a negative one dividing by 10^-data. A data past what the
-  digits can hold (65534 and 65535 on VMS) stores the quotient unscaled
-  and signals SS$_DECOVF; where that starts, between 32 and 65534, is a
-  round 4 question, and until it is answered govax uses 32
-  (unconfirmed). **OTS$DIV_PK_SHORT** (V.31) gives the same quotient and
-  the same zero-divisor error. VMS takes seconds per quotient digit;
-  govax computes it at once, since the time is no part of the result.
+  longword. Round 4 (V.39) gives the rule govax follows: store the
+  unscaled quotient (its low digits and SS$_DECOVF if it doesn't fit);
+  for positive data, scale it 30 digits at a time up to the data,
+  storing each step that fits and signaling SS$_DECOVF, the last stored
+  quotient left, at the first that doesn't; for negative data, shift it
+  by the data's low byte as a signed count, and signal SS$_DECOVF,
+  leaving it unscaled, if that doesn't fit. That a scaling step under 30
+  digits that overflows leaves the quotient before it, not its low
+  digits, is unconfirmed. **OTS$DIV_PK_SHORT** (V.31, V.40) gives the
+  same quotient for data 0 and the same zero-divisor error. For any
+  other data VMS 7.1 never returns; govax returns the quotient the
+  manual defines, dividend × 10^data / divisor, as for data 0, since a
+  call that never ends is no behavior a program can use. (A deliberate
+  difference from VMS.)
 - **D.13 Tier C, settled** (V.23): LIB$CVTDF, GET_OPCODE (the byte at
   the address; govax's debugger, when it plants a breakpoint, can answer
   the replaced opcode), the three UID routines with SYS$CREATE_UID, and
   the VM_*_P family as a heap of its own with C's argument lists. They
   are built in subtask 8. LIB$PARSE_NCB (V.36) writes an item list of
   the node (code ^X0B) and the task or object name (^X0D) into its
-  second argument; optional data, or no node, is LIB$_SYNTAXERR. Its
-  other arguments are a round 4 question.
+  second argument, a fixed string, and its length into the third, a
+  word, which it needs (V.42). It takes only `TASK=` and `0=`; optional
+  data, an object number or name, or no node is LIB$_SYNTAXERR. An item
+  that doesn't fit the string is left out; govax then returns
+  LIB$_STRTRU (unconfirmed: VMS's status was hidden by the access
+  violation).
 - **D.14 FIND_IMAGE_SYMBOL's details** (V.20 to V.22): LIB$_ACTIMAGE's
   string is the expanded file specification ending in `;`; an image's
   dependencies are activated with it and shared with later calls.
@@ -965,7 +1045,7 @@ different files.
 
 ## Subtasks
 
-1. **Survey and probe plan.** Read the 5.0 and VSI manuals' entries for
+1. **Survey and probe plan** (done 2026-12-09). Read the 5.0 and VSI manuals' entries for
    every Tier A and B routine, and for the OTS$ 5.0 manual's packed
    decimal routines. List VMS 7.1's LIBRTL.EXE and LIBRTL2.EXE universal
    symbols with a probe, a MACRO program that calls FIND_IMAGE_SYMBOL for
@@ -974,7 +1054,7 @@ different files.
    *(Survey, decisions D.6 to D.10, and probe round 1 done and run on
    VMS 2026-12-09; round 2 written and run 2026-12-09, D.11 to D.14
    from it; round 3 written and run 2026-12-09, D.15 to D.17 from it.
-   Round 4 written 2026-12-09, to be run.)*
+   Round 4 written and run 2026-12-09.)*
 2. **The trees**: INSERT_TREE, LOOKUP_TREE, TRAVERSE_TREE, over Phase 58's
    callbacks; the node layout is the manual's, since the program reads it.
 3. **FIND_IMAGE_SYMBOL** (D.3): activation during a run, the ICB list,
@@ -1215,3 +1295,17 @@ case was ended after 3 seconds when given 3 and after 30 by default.
 LIB158R4.COM ran on govax with the exchange volume standing in for
 SYS$SYSDEVICE. On govax, D3's subroutine ends at DCL-W-USCALL with
 NOON set, and so does D4's procedure.
+
+### 2026-12-09 — round 4's results; subtask 1 done
+
+The author ran round 4 on VMS 7.1 (`testdata/lib158/vax`), and V.39 to
+V.43 record what it showed. Settled: DIV_PK_LONG's out-of-range data
+(D.12), GETQUI's job functions and TRANSLATE_QUEUE (D.8), and
+PARSE_NCB's arguments (D.13). DIV_PK_SHORT doesn't return on VMS 7.1
+when precision-data isn't 0; govax will return the manual's quotient
+instead, a deliberate difference (D.12). The DCL answers (V.43) match
+govax as it is.
+
+That ends subtask 1: every routine the phase builds has its decisions
+(D.6 to D.17), and what no probe settled is marked unconfirmed where it
+is decided. Subtask 2, the trees, is next.

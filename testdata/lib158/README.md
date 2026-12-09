@@ -329,6 +329,20 @@ case number (`R4 36 120`), 30 if they're left out.
 | `lib158r4.com` | The VMS side: makes `SYS$SYSDEVICE:[L158R4]`, builds everything, sets up round 2's queue and job, runs every case, takes the queue down, copies the .OUT files back, and asks two DCL questions (D3, D4) whose answers are in the session's log |
 | `lib158r4.script` | The session, typed by `testdata/tt143/ttprobe.py` |
 | `exchange4.cmd`, `extract4.cmd` | The govax console scripts that build round 4's exchange volume and copy the .OUT files back to `vax/lib158x-vax.txt` |
+| `vax/lib158r4.raw` | The session on VMS 7.1 (2026-12-09), D3 and D4's answers included |
+| `vax/lib158k-vax.txt`, `vax/lib158h-vax.txt`, `vax/lib158y-vax.txt` | Each program's .OUT file from the exchange volume |
+
+## What round 4 showed
+
+Round 4 ran to the end. No image crashed. Every OTS$DIV_PK_SHORT case
+with precision-data other than 0 ran past its watchdog, S11 past 120
+seconds, while the cases with data 0 took no measurable time, so it is
+the data, not the quotient's size, that keeps the routine from
+returning. The phase doc's "Round 4's results" (V.39 to V.43) gives what
+the output shows: where DIV_PK_LONG's precision-data stops scaling,
+LIB$GETQUI's job items, PARSE_NCB's third argument (the list's length),
+and that a CALL of a missing label ends a subroutine or a procedure
+even with SET NOON, as govax does.
 
 LIB158K's `cpu=` lines are the CPU time each DIV_PK_SHORT call took, in
 10-millisecond units. They vary from run to run, and govax's won't
