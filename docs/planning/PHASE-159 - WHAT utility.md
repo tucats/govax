@@ -503,8 +503,8 @@ request's PLIG stands for PLI, and FORTRAN keeps its verb, unconfirmed);
 SHOW VERSION (govax's own: DCL-W-IVKEYW); SET ENTRY and DELETE/ENTRY
 (the probe's slip, asked again in round 2).
 
-**V.2 The form of JPI$_IMAGNAME.** `SIMVAX$DUA0:[SYS0.SYSCOMMON.]
-[SYSEXE]SHOW.EXE`: the device as `node$device`, with no underscore; the
+**V.2 The form of JPI$_IMAGNAME.**
+`SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SHOW.EXE`: the device as `node$device`, with no underscore; the
 system root as a rooted directory and then the directory; and no
 version for an image on the known file list (SHOW, SET, DIRECTORY, COPY,
 ... are installed on VMS), `;1` for one that isn't (CREATE, CONVERT,
