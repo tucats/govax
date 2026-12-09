@@ -1438,6 +1438,10 @@ choices no fixture has confirmed yet.
   - govax's own commands (PRINT, ECHO, TIME, SET RADIX, ...) count as
     images. A command whose qualifiers the grammar refuses counts as one
     of DCL's (no image would have run).
+    *(Partly resolved in Phase 159: its probe asked VMS 7.1 about every
+    command it has, and seven commands moved to VMS's side of the line,
+    `dclOwnCommands`; PRINT runs an image there, as here. Only govax's own
+    commands, which VMS lacks, are still chosen.)*
   - A `$!` comment record ends the skipping as a lone `$` does.
   - DECK at the terminal is IVVALU too.
   - DECK's other forms (a parameter, another qualifier) read by an image
@@ -3396,3 +3400,51 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     Kept.
   - The phase doc's logs (subtasks 2 to 9) list each routine's smaller unconfirmed choices.
 - **Status**: open: the OTS$CVTxP_R9 stubs. The rest are kept or unconfirmed.
+
+
+### [Phase 159] WHAT, the image of a Go command, and installed images
+
+- **Where**: `internal/dclshell/imagname.go` (`vmsImageOf`, `uninstalledImages`,
+  `pseudoImageSpec`), `internal/machine` (`findShareable`, `PrivInstallError`),
+  `internal/dclcmd/install.go`, `internal/librtl/nodename.go`, `internal/rms/jobfiles.go`,
+  `internal/corevms/jobops.go` (`QueueTime`), `internal/what`. The probe is
+  `testdata/what159` (three rounds); its oracles are `internal/dclshell`'s
+  `TestWhat159ImageTableOracle` and `TestWhat159PrivilegedImageOracle`, and
+  `internal/multitest`'s `TestWhat159ProcessItemsOracle` and `TestWhat159OnVMSOracle`.
+- **What**:
+  - **JPI$_IMAGNAME has no node name.** VMS 7.1 gave
+    `SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SHOW.EXE` and `SIMVAX$DUA0:[W159]W159J.EXE;1`
+    (round 1's V.2 and V.5): the node, a `$`, and the device, with no underscore. govax's
+    activator, and so the name of a Go command's image, writes `_DUA1:[W159]W159J.EXE;1`
+    and `_DUA0:[SYSTEM.][SYSEXE]SHOW.EXE`. The oracles even it out. Phase 66's log says
+    govax put the node in front; its test (`corevms`'s `TestImageName`) and the code don't.
+    Open.
+  - **The image of a command VMS lacks** (ASM, TIME, SET QUANTUM, INITIALIZE/CONTAINER,
+    DEFINE/DEVICE, ...) is its verb's name, and FORTRAN's is FORTRAN: VMS 7.1 on the probe's
+    VAX has neither compiler. PLI's is PLIG, the author's choice. With no system volume
+    the name is `SYS$SYSTEM:name.EXE`, with `;1` as VMS writes it for an image it doesn't
+    install. Unconfirmed.
+  - **Not probed:** START/QUEUE/MANAGER, STOP/QUEUE/MANAGER (taken to run QUEMAN, as
+    START/QUEUE does), SET PASSWORD, and SET PROMPT, each too risky for the author's VAX.
+  - **Emulated and built-in shareable images count as installed** for an image installed
+    with privileges (LIBRTL, MTHRTL, and PLIGRTL, FTNRTL, and DCLSHR when they come from
+    govax rather than SYS$SHARE), where VMS requires each shareable image to be on the known
+    file list (PRIVINSTALL, round 2's V.9). Kept, as the review decided: govax's RTLs
+    aren't files to install. PLAN.md's candidate phases has the alternative.
+  - **INSTALL's IMGTRACED** is decided by the image's first transfer address being
+    SYS$IMGSTA, or by LNKDEBUG; which header field VMS tests is unconfirmed.
+  - **INSTALL LIST/FULL**: "Current / Maximum shared" is always `1 / 0`, where VMS 7.1
+    showed `1 / 1` for an entry that had been used once (`testdata/legacy72`). Lnkbl for a
+    shareable image installed without /SHARED, and the global section count of an image
+    with sections other than PLIGRTL's and VMSRTL's kinds, are unconfirmed.
+  - **LIB$GET_HOSTNAME** gives the host computer's name up to its first `.`, the same for
+    flags 0 and 1 (unconfirmed: the parsable form of a bare label).
+  - **SHOW QUEUE and SUBMIT**: the short form of a time, in SUBMIT's "holding until"
+    message and /RETAIN=UNTIL, has no padded day (unconfirmed); a file submitted through a
+    rooted logical name is recorded with the root's brackets
+    (`_DUA0:[SYSTEM.][SYSMGR]A.COM;1`), unconfirmed.
+  - **WHAT's own text**: `No processes selected` and the heading's wording are govax's,
+    WHAT being govax's utility. Its failures are VMS's conditions, with no message file.
+  - **govax's WHAT.EXE doesn't run on VMS**, as the Phase 142 entry says of every image that
+    calls a CLI$ routine; WHAT is built there from its MACRO.
+- **Status**: open: IMAGNAME's node name. The rest are kept or unconfirmed.

@@ -4883,6 +4883,151 @@ value with the bit set that says the message has been displayed.
 The program exits with its status, as DCL expects of a command: `$STATUS`
 after TYPE is the last failure, or `%X10000001`.
 
+### 12.8 Asking about processes: $GETJPI and WHAT
+
+The WHAT command, which shows what each user on the system is running
+(see the user's guide), is a PL/I program, `SYS$SYSTEM:WHAT.EXE`. Its
+source is `SYS$EXAMPLES:WHAT.PLI`, a single file commented for a reader
+who is new to PL/I and to VMS. It shows how a PL/I program asks VMS about
+processes with `$GETJPIW` and `LIB$GETJPI`, and how it works with VMS's
+64-bit times.
+
+**An item list.** `$GETJPIW` takes a list of items, each of which names
+something to return and where to put it: a word for the buffer's length,
+a word for the item code, the buffer's address, and the address of a word
+that receives the length returned. A longword of 0 ends the list. In PL/I
+the list is a structure, its codes from `$JPIDEF`:
+
+```pli
+%INCLUDE $JPIDEF;
+%INCLUDE SYS$GETJPIW;
+
+DECLARE JPI_PID      FIXED BINARY(31),
+        JPI_USER     CHARACTER(12),
+        JPI_USER_LEN FIXED BINARY(15);
+
+DECLARE 1 ITEMS STATIC,
+          2 PID_ITEM,
+            3 LEN  FIXED BINARY(15) INITIAL(4),
+            3 CODE FIXED BINARY(15) INITIAL(JPI$_PID),
+            3 BUF  POINTER INITIAL(NULL()),
+            3 RET  POINTER INITIAL(NULL()),
+          2 USER_ITEM,
+            3 LEN  FIXED BINARY(15) INITIAL(12),
+            3 CODE FIXED BINARY(15) INITIAL(JPI$_USERNAME),
+            3 BUF  POINTER INITIAL(NULL()),
+            3 RET  POINTER INITIAL(NULL()),
+          2 END_OF_LIST FIXED BINARY(31) INITIAL(0);
+
+ITEMS.PID_ITEM.BUF = ADDR(JPI_PID);
+ITEMS.USER_ITEM.BUF = ADDR(JPI_USER);
+ITEMS.USER_ITEM.RET = ADDR(JPI_USER_LEN);
+```
+
+The buffers' addresses are assigned when the program starts, because
+the INITIAL attribute of a STATIC variable takes only constants
+([section 5.6](#56-the-initial-attribute)). WHAT's
+list has eight items: the PID, user name, terminal, image name, CPU
+time, login time, mode, and master PID.
+
+**Every process in turn.** A context of -1, passed by reference as the
+PID argument, makes `$GETJPIW` a scan of the system's processes: each
+call answers for the next process and keeps its place in the context.
+The scan ends with `SS$_NOMOREPROC`. The service's own status says
+whether the request was accepted, and the I/O status block says how it
+ended, so a program checks both:
+
+```pli
+DECLARE CONTEXT FIXED BINARY(31),
+        STATUS  FIXED BINARY(31),
+        1 IOSB,
+          2 IO_STATUS FIXED BINARY(31),
+          2 RESERVED  FIXED BINARY(31);
+
+CONTEXT = -1;
+DO WHILE ('1'B);
+    STATUS = SYS$GETJPIW(, CONTEXT, , ITEMS, IOSB, , );
+    IF MOD(STATUS, 2) = 1 THEN
+        STATUS = IOSB.IO_STATUS;
+    IF STATUS = SS$_NOMOREPROC THEN
+        LEAVE;
+    IF MOD(STATUS, 2) = 1 THEN
+        CALL ADD_PROCESS;          /* JPI_PID, JPI_USER, ... are this process's */
+    ELSE IF STATUS ^= SS$_NOPRIV & STATUS ^= SS$_NONEXPR &
+            STATUS ^= SS$_SUSPENDED THEN
+        CALL FAIL(STATUS);
+END;
+```
+
+A process that the program may not see answers `SS$_NOPRIV`, and the
+scan goes on to the next one. A process may see every process with its
+own UIC, those of its UIC group with the GROUP privilege, and every
+process with WORLD. WHAT is installed with WORLD (`INSTALL ADD /PRIVILEGED=(WORLD)`),
+which it has only while it runs. `SS$_NONEXPR` is a process that ended
+after the scan found it, and `SS$_SUSPENDED` one whose answers can't be
+had while it is suspended.
+
+**One item about one process.** `LIB$GETJPI` asks for a single item,
+and converts a number to text if you give it a string. Its PID argument
+is the process's PID, or omitted for your own process:
+
+```pli
+%INCLUDE LIB$GETJPI;
+DECLARE OWN_PID FIXED BINARY(31), MASTER FIXED BINARY(31),
+        TERM CHARACTER(16), TERM_LEN FIXED BINARY(15);
+
+STATUS = LIB$GETJPI(JPI$_PID, , , OWN_PID, , );
+STATUS = LIB$GETJPI(JPI$_TERMINAL, MASTER, , , TERM, TERM_LEN);
+```
+
+WHAT uses the second form to show a subprocess's terminal: a subprocess
+has none of its own, so WHAT asks the job's master process for its
+terminal.
+
+**Times.** A VMS time is a quadword. In PL/I it is a `BIT(64) ALIGNED`
+variable, which the services fill in and read as they would any
+quadword. `SYS$GETTIM` gives the time now, `LIB$SUB_TIMES` the
+difference between two times (a delta time), and `SYS$ASCTIM` writes
+either kind as text:
+
+```pli
+%INCLUDE SYS$GETTIM;
+%INCLUDE SYS$ASCTIM;
+%INCLUDE LIB$SUB_TIMES;
+DECLARE (NOW, LOGIN, DELTA) BIT(64) ALIGNED,
+        TEXT CHARACTER(16), LEN FIXED BINARY(15);
+
+STATUS = SYS$GETTIM(NOW);
+STATUS = LIB$SUB_TIMES(NOW, LOGIN, DELTA);
+STATUS = SYS$ASCTIM(LEN, TEXT, DELTA, 0);   /* "   0 01:23:45.67" */
+```
+
+`JPI$_CPUTIM` is not a quadword but a longword count of 10-millisecond
+ticks, which WHAT converts with `DIVIDE` and `MOD`.
+
+WHAT.PLI also shows the following:
+
+| Feature | Where in WHAT.PLI |
+| --- | --- |
+| Qualifiers read with `CLI$PRESENT`, and `$LINE` from `CLI$GET_VALUE` to tell which of two qualifiers was typed last | The main procedure, and `LAST_INDEX` |
+| A routine with no `%INCLUDE` module, declared by the program: `LIB$GET_HOSTNAME`, its string passed by descriptor as a `CHARACTER(*)` parameter, with `OPTIONS(VARIABLE)` for its optional third argument | The declarations, and `HOST_NAME` |
+| A list of BASED structures, each allocated as a process is found and linked in at its place in the order: an insertion sort that needs no array of a fixed size | `ADD_PROCESS`, `INSERT_ROW`, `COMES_BEFORE` |
+| A labeled `LEAVE` to leave a loop from inside a `DO;` group (an unlabeled `LEAVE` leaves the innermost group, which is the `DO;`, not the loop) | `IMAGE_NAME` |
+| Fixed-width columns built with `SUBSTR`, `TRIM`, and `CHARACTER` | `SHOW_ROWS`, `DIGITS`, `RIGHT_IN` |
+| A failure displayed with `$PUTMSG`, and the program ended with `$EXIT` and the status, its message bit set so that DCL doesn't display it again | `FAIL` |
+
+WHAT is linked `/NOTRACEBACK`, because INSTALL refuses to give
+privileges to an image linked with traceback. An image installed with
+privileges also finds its shareable images, such as PLIGRTL, only if they
+are installed, and only through executive-mode logical names or in
+`SYS$SHARE`. govax's startup procedure installs PLIGRTL for this reason.
+
+WHAT uses only what VMS 7.1 gives a program, so the same source runs on
+a VAX. The image does not: govax's LINK gives an image govax's own
+`CLI$` routines, which only govax can run. `PLI/MACRO` writes the MACRO
+that a VAX can assemble and link with its own MACRO and LINK, together
+with PLIGRTL's sources. `SYS$EXAMPLES:WHAT.TXT` gives the steps.
+
 ## 13. The MACRO file
 
 The compiler generates MACRO-32, which the PLI command assembles into

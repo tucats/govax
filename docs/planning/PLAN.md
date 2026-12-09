@@ -208,7 +208,7 @@ questions, and a progress log extended as that phase is worked.
 | 156 | [PHASE-156 - host file system library](PHASE-156%20-%20host%20file%20system%20library.md) | The host file system library: HFSRTL, `HFS$` routines in Go behind a vectored image a VAX program links to as it does LIBRTL, to classify names and open, read, write (text, bytes, blocks), close, delete, rename, search, and make host files and directories, over `internal/hfs`, one host file layer; RMS's condition values where they match, gated by `vax.sysprv.host`; TYPE.EXE types host files through it, and TYPE's `/handler` goes; RMS's host branches, EXE$OPEN, and the commands' host data files on the same layer, every open of a host file one claim in one sharing table (stretch) — planned and done 2026-12-08 (the author's hands-on checks listed in its doc) |
 | 157 | [PHASE-157 - normalized messages](PHASE-157%20-%20normalized%20messages.md) | Normalized messages: every Go command reports a file it couldn't use as VMS does (its facility's OPENIN, OPENOUT, or SEARCHFAIL over RMS's condition), a host file named in quotes with the RMS condition its host error means; no Go error text in a message; VMS's messages for the Go commands' other failures and DCL's own, checked by a probe (`testdata/msg157`); govax's own messages in one facility and the style guide's rules, the compilers' diagnostics among them — planned 2026-12-08, done 2026-12-09 (the author's hands-on checks listed in its doc) |
 | 158 | [PHASE-158 - rounding out LIB](PHASE-158%20-%20rounding%20out%20LIB.md) | Rounding out LIB$: the routines LIBRTL.EXE's vector still stubs (FIND_IMAGE_SYMBOL, the trees, GETQUI, DECODE_FAULT, SIM_TRAP, the node name routines, ...), taking over what Phases 60 and 61 left; LIB$GET_LOGICAL as a govax extension; the OTS$ packed decimal entries; probed on VMS 7.1 — planned and reviewed 2026-12-09, done 2026-12-09 (all but 15 of 7.3's LIBRTL entries provided) |
-| 159 | [PHASE-159 - WHAT utility](PHASE-159%20-%20WHAT%20utility.md) | WHAT, a utility in PL/I that shows what each user's processes are running (PID, terminal, user, image, CPU time, time logged in), installed with WORLD and defined by WHAT.CLD, its sources in SYS$EXAMPLES; JPI$_IMAGNAME names VMS's image while govax does a command in Go; checked on the simh VAX — planned 2026-12-09; survey reviewed, probe (two rounds on VMS 7.1), and groundwork done 2026-12-09 |
+| 159 | [PHASE-159 - WHAT utility](PHASE-159%20-%20WHAT%20utility.md) | WHAT, a utility in PL/I that shows what each user's processes are running (PID, terminal, user, image, CPU time, time logged in), installed with WORLD and defined by WHAT.CLD, its sources in SYS$EXAMPLES; JPI$_IMAGNAME names VMS's image while govax does a command in Go; checked on the simh VAX — planned 2026-12-09, done 2026-12-09 (three probe rounds on VMS 7.1; the image itself runs only on govax, the program on VMS built there from its MACRO) |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2441,6 +2441,52 @@ Every probe program is replayed by an oracle test in `internal/librtl`
 README names. USERS-GUIDE.md's Appendices A and B, VAX-VMS-INTERNALS.md
 (the fault context), and DEVIATIONS.md ("LIBRTL's last routines")
 describe it. What it left is its doc's "Where things stand".
+
+## The WHAT utility (Phase 159)
+
+Phase 159 (planned, reviewed, and done 2026-12-09, from the author's
+request) wrote WHAT, a utility in PL/I that shows what each user's
+processes are running. Its doc,
+[PHASE-159 - WHAT utility](PHASE-159%20-%20WHAT%20utility.md), has the
+survey, the decisions (D.1 to D.13) with the review, three probe rounds'
+results on VMS 7.1 (V.1 to V.11, and round 3's), and the log.
+
+- **WHAT** (`internal/what`): WHAT.PLI, WHAT.CLD, WHAT.HLP,
+  BUILDWHAT.COM, and WHAT.TXT in `SYS$EXAMPLES`, the image in
+  `SYS$SYSTEM`, built by `go generate` and linked /NOTRACEBACK. It scans
+  every process with `$GETJPIW`, leaves out VMS's own (mode OTHER), and
+  shows each user's process's PID, terminal (its master's for a
+  subprocess, BATCH for a batch job), user, image, CPU time, and age,
+  by PID or by user, the last of /BY_PID and /BY_USER winning.
+  It is off until a manager turns it on: INSTALL /PRIVILEGED=(WORLD) in
+  SYSTARTUP_VMS.COM and SET COMMAND in SYLOGIN.COM, both supplied
+  commented out, and its help inserted in HELPLIB.
+- **The image of a Go command**: while govax does a command in Go that
+  VMS runs as an image, JPI$_IMAGNAME names the image VMS would run
+  (`dclshell`'s `vmsImageOf`, from the probe's watch of about ninety
+  commands), so Ctrl/T, F$GETJPI, and WHAT see it; a known image's name
+  has no version; seven commands crossed the line between DCL's own
+  commands and images to VMS's side of it.
+- **Installed images, as VMS's**: INSTALL refuses /PRIVILEGED for a
+  traceback image (IMGTRACED); an image installed with privileges finds
+  its shareable images only through executive-mode names or SYS$SHARE,
+  and only installed ones (PRIVINSTALL); STARTUP.COM installs the
+  supplied shareable images. INSTALL LIST/FULL's lines, SHOW
+  QUEUE/FULL's padded day, and SUBMIT's physical file names follow
+  round 3's log.
+- **Also**: `SYS$EXAMPLES`; LIB$GET_HOSTNAME gives the host's name; a Go
+  command's read at a terminal no longer blocks a multiuser system;
+  `multitest` boots from a system volume (`Options.SystemVolume`).
+
+Round 3 found that govax's WHAT.EXE doesn't run on a VAX: the CLI$
+routines govax's LINK gives an image are XFC stubs (DEVIATIONS.md's
+Phase 142 entry). Built there from govax's compiler's MACRO with VMS's
+MACRO and LINK, WHAT ran, its output VMS's line for line
+(`TestWhat159OnVMSOracle`). USERS-GUIDE.md (WHAT, SYS$EXAMPLES, Ctrl/T's
+image), PLI-MANUAL.md's 12.8 ($GETJPI from PL/I), VAX-VMS-INTERNALS.md
+(7.11, 7.14, and 10.10), and DEVIATIONS.md ("WHAT, the image of a Go command,
+and installed images") describe it. What it left is its doc's "Where
+things stand".
 
 
 ## Candidate phases

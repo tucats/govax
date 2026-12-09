@@ -26,8 +26,10 @@ Phases 152 (one footing), 153 (password expiration), 154 (TYPE as a PL/I
 program over DCLSHR.EXE, done 2026-12-07), 155 (library updates among
 processes, done 2026-12-08), 156 (HFSRTL, the host file library, done
 2026-12-08), 157 (normalized messages, done 2026-12-09; the message
-style is `docs/planning/STYLE-GUIDE.md`'s "Message texts"), and 158
-(rounding out LIB$: all but 15 of LIBRTL's entries, done 2026-12-09). Before it came PL/I (Phases
+style is `docs/planning/STYLE-GUIDE.md`'s "Message texts"), 158
+(rounding out LIB$: all but 15 of LIBRTL's entries, done 2026-12-09), and 159 (WHAT, a
+PL/I utility showing what each user runs, and the image a Go command shows, done
+2026-12-09). Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
 

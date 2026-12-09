@@ -6585,6 +6585,14 @@ returns it to `CLI$DISPATCH`'s caller.
   Definition Utility made can't be read (`CLI$_INVREQTYP`), `SYS$CLI`
   doesn't decode VMS's request blocks, and `SET COMMAND/TABLE=` and
   `/OUTPUT=`, which write table images on VMS, are refused (10.9).
+- **An image govax links that calls a `CLI$` routine runs only on
+  govax.** The stubs LINK gives it (10.9) are XFCs, an opcode a VAX
+  reserves to customers: VMS 7.1 activated such an image, and its first
+  `CLI$PRESENT` stopped with `SS$_OPCCUS`. The same program's MACRO,
+  assembled and linked on the VAX, takes VMS's `CLI$INTERFACE` and runs
+  there. No other routine is a stub inside the image: LINK binds system
+  services to VMS's vector addresses, and library routines to the
+  shareable images that the image names.
 
 ## 11. Starting the system
 

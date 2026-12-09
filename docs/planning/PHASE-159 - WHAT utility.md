@@ -7,7 +7,9 @@ results"). govax's groundwork (subtask 3) done 2026-12-09. WHAT itself
 (subtask 4) done 2026-12-09. On the system volume, with the multiuser
 tests (subtask 5), done 2026-12-09. WHAT on VMS (subtask 6) done
 2026-12-09: built there from govax's compiler's MACRO, as govax's
-WHAT.EXE can't run on a VAX.
+WHAT.EXE can't run on a VAX. Documents and close-out (subtask 7) done
+2026-12-09; the phase is done, the author's hands-on checks ("Hands-on
+checks by the author") waiting for the author's run.
 
 The author's request (2026-12-09): write a new utility, WHAT, in PL/I,
 its sources in the `SYS$EXAMPLES` area. It is an installed image, with
@@ -683,7 +685,49 @@ and times.
    example of $GETJPI from PL/I), PLI-INTERNALS.md if the compiler
    changed, VAX-VMS-INTERNALS.md (the pseudo-image name; installed
    images' shareable images), DEVIATIONS.md, PLAN.md's summary,
-   CLAUDE.md's phase list, and the author's hands-on checklist.
+   CLAUDE.md's phase list, and the author's hands-on checklist. (done
+   2026-12-09)
+
+## Hands-on checks by the author
+
+What the automated tests can't reach. Each on a govax with its system
+volume, started at a terminal (so on the host's clock), WHAT turned on
+as `SYS$EXAMPLES:WHAT.TXT` says unless the step says otherwise.
+
+1. **WHAT among real users.** `govax --multiuser`, with two users
+   logged in over SSH. One edits a file (`EDIT`, the host's editor on a
+   pseudo-terminal), the other compiles a PL/I program of some size.
+   WHAT from each and from the console: every user's processes, each
+   user's terminal by its name, `TPU` for the editor, `PLIG`
+   for the compiler while it runs, `(DCL)` at the prompt, the caller's
+   line marked, CPU times that grow by what a person would expect, and
+   durations that match the logins. `/BY_USER`, `/BATCH` and
+   `/INTERACTIVE` with a batch job running.
+2. **Ctrl/T during a Go command** at a real terminal: `SET CONTROL=T`,
+   then Ctrl/T during `CREATE X.TXT` (waiting for its lines) says
+   `CREATE`, during a long `DIRECTORY [...]` says `DIRECTORY`, during
+   `WAIT 00:00:20` says `(DCL)`.
+3. **An older system volume.** Start this govax on a volume made by an
+   earlier one: `GOVAX$UPDATE.LOG` records WHAT.EXE and the five
+   `SYS$EXAMPLES` files written; SYLOGIN.COM and SYSTARTUP_VMS.COM lack
+   WHAT's lines. Add them by hand from WHAT.TXT, restart, log in: WHAT
+   works for an unprivileged user and shows every user.
+4. **HELP WHAT**: after `LIBRARY/HELP/INSERT SYS$HELP:HELPLIB
+   SYS$EXAMPLES:WHAT`, `HELP WHAT` and `HELP WHAT /BY_USER` read well at a
+   terminal; at the next start (or after a govax upgrade), the topic is
+   still there.
+5. **Changing WHAT**, WHAT.TXT's path by hand: copy WHAT.PLI,
+   BUILDWHAT.COM, and WHAT.CLD to a directory of your own, change the
+   heading in WHAT.PLI, `@BUILDWHAT`, change the copy of WHAT.CLD's
+   IMAGE to name your image, `SET COMMAND WHAT`: `WHAT` shows the new
+   heading; `SET COMMAND SYS$EXAMPLES:WHAT` gives the system's back.
+6. **WHAT.TXT's "WHAT on VMS" on the simh VAX**, by hand (round 3 ran
+   the same build from a procedure): `PLI/MACRO=WHAT.MAR/NOOBJECT
+   SYS$EXAMPLES:WHAT.PLI` on govax; WHAT.MAR, WHAT.CLD, and
+   `SYS$SOURCES:PLIRTL_*.MAR` and `PLIGRTL.OPT` to the VAX; then
+   WHAT.TXT's steps 2 to 5 as written. Optional: whether govax's own
+   PLIGRTL.EXE, copied instead of built, runs WHAT there too (still
+   untried).
 
 ## Out of scope
 
@@ -962,11 +1006,45 @@ and times.
     header comment, and CLAUDE.md's map say the program, not the image,
     runs on VMS. WHAT.EXE is unchanged (comments only).
 
+- **2026-12-09** — Subtask 7, documents and close-out, done.
+  - USERS-GUIDE.md: "WHAT, who is running what" in 6.6 (the command,
+    its columns and qualifiers, turning it on in three steps, changing
+    it, WHAT on VMS), from a govax run on the host's clock; the system
+    volume's table (WHAT.EXE, `SYS$EXAMPLES`), `SYS$EXAMPLES` among the
+    names, the WHAT lines in SYSTARTUP_VMS.COM and SYLOGIN.COM (and
+    their absence on an older volume), and Appendix E's row. Ctrl/T's
+    image of a Go command was subtask 3's.
+  - PLI-MANUAL.md's 12.8, "Asking about processes: $GETJPI and WHAT":
+    an item list as a structure, the wildcard scan and its statuses,
+    LIB$GETJPI, times as BIT(64) ALIGNED, and a table of what else
+    WHAT.PLI shows. Its fragments were compiled and run on govax.
+  - VAX-VMS-INTERNALS.md's 10.10: an image govax links that calls a
+    CLI$ routine runs only on govax. (7.11's pseudo-image name and
+    7.14's installed images were subtask 3's.) PLI-INTERNALS.md is
+    unchanged: the compiler didn't change in this phase.
+  - DEVIATIONS.md: "[Phase 159] WHAT, the image of a Go command, and
+    installed images", with one open item found while writing it:
+    **JPI$_IMAGNAME has no node name** (`_DUA1:[W159]W159J.EXE;1` where
+    VMS 7.1 gives `SIMVAX$DUA0:[W159]W159J.EXE;1`), which the oracles
+    even out and Phase 66's log says the other way. Phase 50's "govax's
+    own commands count as images" is marked partly resolved.
+  - PLAN.md: the row done, and "The WHAT utility (Phase 159)". CLAUDE.md's
+    phase list names the phase.
+  - **Found while writing the guide, fixed:** WHAT.TXT told a reader to
+    try a changed WHAT with RUN, but RUN's own command has no /BATCH,
+    so CLI$PRESENT signals CLI-F-SYNTAX (ENTNF), as on VMS. WHAT.TXT and
+    the guide now have the reader point a copy of WHAT.CLD at the new
+    image and SET COMMAND it (tried on govax).
+  - **Checked, not a fault:** WHAT looked slow in a scripted govax (seconds
+    between commands), but a script runs on the instruction-count
+    clock, a millisecond an instruction; the whole script took 0.08 s,
+    and on the host's clock WHAT's lines all fall in one second.
+  - "Hands-on checks by the author" lists six checks for the author.
+
 ## Where things stand
 
-Subtask 7, documents and close-out, is next. Its DEVIATIONS.md item
-has one part done: the Phase 142 entry's bullet on CLI$ stubs (subtask
-6).
+The phase is done. The author's hands-on checks ("Hands-on checks by
+the author") wait for the author's run; their results go in the log.
 
 Follow-ups, outside the phase:
 
@@ -977,4 +1055,7 @@ Follow-ups, outside the phase:
   phase of its own, if wanted.
 - **govax's PLIGRTL.EXE on VMS, unchanged.** It has no XFC stub, but no
   round has run a program against it on the VAX; round 3's fallback built
-  both images.
+  both images. (The hands-on checks' item 6 may settle it.)
+- **JPI$_IMAGNAME's node name** (DEVIATIONS.md's Phase 159 entry): VMS
+  writes `node$device:`, govax `_device:`. A change of the activator's
+  recorded name, which known-file lookups and every IMAGNAME oracle read.

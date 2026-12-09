@@ -3080,9 +3080,9 @@ sparse host file and occupies only the space that its files use.
 
 | Directory | Logical name | Files |
 | --- | --- | --- |
-| `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)), and `PCALC.EXE`, the same program written in PL/I. `TYPE.EXE`, the TYPE command (see [TYPE](#type)). `PAGEFILE.SYS`, the page file, when paging is on. |
+| `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)), and `PCALC.EXE`, the same program written in PL/I. `TYPE.EXE`, the TYPE command (see [TYPE](#type)). `WHAT.EXE`, the WHAT command (see [WHAT](#what-who-is-running-what)). `PAGEFILE.SYS`, the page file, when paging is on. |
 | `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `SYSHUTDWN.COM`, and `ADDUSER.COM`. `CONSOLE.DCL` and `DEBUG.DCL`, the command grammars for the console and the debugger. |
-| `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, the help libraries for DCL, the debugger, and AUTHORIZE. The help source files are in `[.SOURCES]` (the debugger's `DEBUG.HLP` and `SYSDEBUG.HLP` in `[.SOURCES.DEBUG]`, and AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`). `[.EXAMPLES.FCALC]` holds the Fortran 90 sources for fcalc and `BUILDFCALC.COM`. `[.EXAMPLES.PCALC]` holds the PL/I sources and include files for PCALC and `BUILDPCALC.COM`. `[.EXAMPLES.CLI]` holds LEDGER, a PL/I example of SET COMMAND and the CLI$ routines, with its command definition files and a `README.TXT` that builds and runs it. `[.EXAMPLES.DCLSHR]` holds the PL/I sources of `TYPE.EXE` and `DCLSHR.EXE`, `BUILDDCLSHR.COM`, `MYTYPE.CLD`, and a `README.TXT` on changing TYPE. |
+| `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, the help libraries for DCL, the debugger, and AUTHORIZE. The help source files are in `[.SOURCES]` (the debugger's `DEBUG.HLP` and `SYSDEBUG.HLP` in `[.SOURCES.DEBUG]`, and AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`). `[.EXAMPLES]`, which is `SYS$EXAMPLES`, holds WHAT's source, command definition, help, build procedure, and `WHAT.TXT`, which explains how to turn it on. `[.EXAMPLES.FCALC]` holds the Fortran 90 sources for fcalc and `BUILDFCALC.COM`. `[.EXAMPLES.PCALC]` holds the PL/I sources and include files for PCALC and `BUILDPCALC.COM`. `[.EXAMPLES.CLI]` holds LEDGER, a PL/I example of SET COMMAND and the CLI$ routines, with its command definition files and a `README.TXT` that builds and runs it. `[.EXAMPLES.DCLSHR]` holds the PL/I sources of `TYPE.EXE` and `DCLSHR.EXE`, `BUILDDCLSHR.COM`, `MYTYPE.CLD`, and a `README.TXT` on changing TYPE. |
 | `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. `DCLSHR.EXE`, routines for DCL commands written as programs, which TYPE uses. |
 | `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel. The FTNRTL sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`. The PLIGRTL sources (`PLIRTL_*.MAR`, `PLIGRTL.OPT`) and `BUILDPLIGRTL.COM`. `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`. `BUILDHELP.COM`, which rebuilds the help libraries. |
 | `[SYSTEM]` | `SYS$SYSROOT:[000000]` | `GOVAX$FILES.DAT`, the list of files that govax supplied. `GOVAX$UPDATE.LOG`, the log of the updates made at each start. |
@@ -3094,6 +3094,10 @@ Both are concealed. STARTUP.COM defines the remaining names, each as
 `SYS$SYSROOT:[SYSLIB]` is therefore the directory `[SYSTEM.SYSLIB]`,
 and system files are displayed in that form: the heading of `DIRECTORY
 SYS$SYSTEM:` is `Directory SYS$SYSROOT:[SYSEXE]`.
+
+`SYS$EXAMPLES` is `SYS$SYSROOT:[SYSHLP.EXAMPLES]`, as on VMS. It isn't a
+rooted name, so the subdirectories of the examples are named from
+`SYS$SYSROOT` (`SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC]`).
 
 `SYS$COMMON` and `SYS$SPECIFIC` are also defined, for procedures and
 programs that use them. They name the same root as `SYS$SYSROOT`. On
@@ -3129,7 +3133,8 @@ you delete it, it stays deleted.) The file as supplied contains
 comments, the commands that create the scratch volume ([The scratch
 volume](#the-scratch-volume)), and a commented-out block that starts
 the batch queue manager and `SYS$BATCH` ([6.7 Batch
-queues](#67-batch-queues)). You might add commands such as these:
+queues](#67-batch-queues)), and another that installs WHAT
+([WHAT](#what-who-is-running-what)). You might add commands such as these:
 
 ```text
 $! SYS$MANAGER:SYSTARTUP_VMS.COM
@@ -3148,7 +3153,12 @@ once, and from then on it is yours to maintain. It is the system-wide
 login procedure. STARTUP.COM defines the name `SYS$SYLOGIN` to point to
 it, as the VMS startup procedure does. Use it for commands that every
 account should run at login. The supplied version gives each account
-its scratch directory.
+its scratch directory, and has a commented-out `SET COMMAND` that gives
+every user the WHAT command.
+
+A volume made by a govax older than WHAT has neither of WHAT's lines,
+because these two files are never replaced. Add the lines yourself, as
+`SYS$EXAMPLES:WHAT.TXT` shows them.
 
 `SYS$MANAGER:SYSHUTDWN.COM` is the site's shutdown procedure, as on
 VMS. A multiuser system runs it as SYSTEM while it shuts down (see
@@ -5281,6 +5291,109 @@ as a program.
 $ PCALC 2^10 + 1
 1025
 ```
+
+#### WHAT, who is running what
+
+```text
+WHAT [/ALL | /BATCH | /INTERACTIVE] [/BY_PID | /BY_USER]
+```
+
+WHAT shows what each user on the system is running. Each process of a
+user's job has a line, with its PID, its terminal, its user, the image
+that it is running, the CPU time that it has used, and how long it has
+existed. The heading names the host and the time, and counts the users.
+govax supplies WHAT on the system volume as `SYS$SYSTEM:WHAT.EXE`. It
+is a PL/I program, and its sources are in `SYS$EXAMPLES`.
+
+```text
+$ WHAT
+WHAT on BabyGrand at  9-DEC-2026 15:50:42, showing 1 user
+PID      Term   User           Executing          CPU Time      Duration
+00000301 TTA0  *SYSTEM         WHAT            00:00:00.00    0 00:00:02
+00000302 BATCH  SYSTEM         (DCL)           00:00:00.00    0 00:00:02
+00000303 TTA0   SYSTEM         (DCL)           00:00:00.00    0 00:00:02
+```
+
+- An asterisk marks your own process.
+- A subprocess shows the terminal of the process that created it, and a
+  batch job and its subprocesses show `BATCH`.
+- `Executing` is the file name of the image, or `(DCL)` for a process
+  that is at DCL or carrying out one of DCL's own commands. For a
+  command that govax carries out itself, but that VMS runs as an image,
+  it is the image that VMS would run: `CREATE` during a CREATE,
+  `PLIG` during a PLI compilation (see [Ctrl/T](#ctrlt)).
+- The system's own processes, such as the job controller, are not
+  shown.
+
+`/ALL`, the default, shows every user's process. `/BATCH` shows only
+batch jobs and their subprocesses, `/INTERACTIVE` only the others, and
+both together are the same as `/ALL`. `/ALL` with either of them is an
+error. The lines are in order of PID, or with `/BY_USER` in order of user
+name and then PID. If you give both `/BY_PID` and `/BY_USER`, the last
+one decides. With nothing to show, WHAT displays `No processes
+selected` under the heading.
+
+```text
+$ WHAT/ALL/BATCH
+%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+ \ALL\
+```
+
+The host's name in the heading is the first part of the name of the
+computer that runs govax. Without one, WHAT shows the node name, as it
+does on a VMS system with no TCP/IP.
+
+**Turning WHAT on.** WHAT is off until a system manager turns it on,
+in three steps that `SYS$EXAMPLES:WHAT.TXT` describes:
+
+1. Install the image with the WORLD privilege, so that it can see
+   every user's processes. The supplied `SYSTARTUP_VMS.COM` has this
+   line commented out. Remove the `$! ` in front of it, and it runs at
+   each start:
+
+   ```text
+   $ INSTALL ADD SYS$SYSTEM:WHAT.EXE /PRIVILEGED=(WORLD)
+   ```
+
+2. Give every user the command. The supplied `SYLOGIN.COM` has this
+   line commented out:
+
+   ```text
+   $ SET COMMAND SYS$EXAMPLES:WHAT
+   ```
+
+3. Add WHAT's help to the system's help library, once:
+
+   ```text
+   $ LIBRARY/HELP/INSERT SYS$HELP:HELPLIB SYS$EXAMPLES:WHAT
+   ```
+
+   A later govax keeps this module when it updates the library.
+
+WHAT runs before it is installed, but it then shows only the processes
+that you may see: those with your UIC, and those of your UIC group if
+you have the GROUP privilege. INSTALL refuses the WORLD privilege to an
+image linked with traceback, so WHAT is linked `/NOTRACEBACK` (see
+[INSTALL](#install)).
+
+**Changing WHAT.** Copy `WHAT.PLI` and `BUILDWHAT.COM` from
+`SYS$EXAMPLES` to a directory of your own, and change `WHAT.PLI` there.
+`@BUILDWHAT` compiles the `WHAT.PLI` that is beside it and links
+`WHAT.EXE` in your default directory. WHAT reads its qualifiers with the
+CLI$ routines, so `RUN` can't run it: RUN's own command has no `/BATCH`.
+To try your image, copy `WHAT.CLD` as well, change its `IMAGE` line to
+name your image (`IMAGE "DUA1:[MINE]WHAT"`), and give `SET COMMAND WHAT`
+from your directory. When the image is ready, `@BUILDWHAT INSTALL`
+copies it to `SYS$SYSTEM`, and `INSTALL REPLACE SYS$SYSTEM:WHAT.EXE`
+installs it. The source is commented for readers who are new to PL/I
+and to VMS.
+
+**WHAT on VMS.** The program uses only what VMS 7.1 gives a program, and
+it runs there, but the image that govax supplies doesn't. govax's LINK
+gives an image govax's own CLI$ routines, which a VAX can't run, so WHAT
+must be built on the VAX from the MACRO that govax's PLI command writes
+(`PLI/MACRO`), together with govax's PL/I run-time library.
+`WHAT.TXT` gives the steps.
 
 #### SPAWN, ATTACH, and LOGOUT
 
@@ -10997,6 +11110,7 @@ You can change each component in either of two places:
 | fcalc | `SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC]` | `BUILDFCALC.COM` in that directory | `internal/fcalc/src/` | `go generate ./internal/fcalc` |
 | PCALC | `SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC]` | `BUILDPCALC.COM` in that directory | `internal/pcalc/src/` | `go generate ./internal/pcalc` |
 | TYPE and DCLSHR | `SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]` | `BUILDDCLSHR.COM` in that directory | `internal/dclshr/src/` | `go generate ./internal/dclshr` |
+| WHAT | `SYS$EXAMPLES` | `@SYS$EXAMPLES:BUILDWHAT` | `internal/what/src/` | `go generate ./internal/what` |
 | STARLET.MLB | `SYS$SOURCES:STARLET.MAR`, `STARLETDEF.MAR` | `@SYS$SOURCES:BUILDSTARLET` | `internal/bootdata/files/` | `go generate ./internal/bootdata` |
 
 #### FTNRTL

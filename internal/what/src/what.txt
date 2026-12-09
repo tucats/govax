@@ -71,8 +71,20 @@ Changing WHAT
 
 Copy the files to a directory of your own, change WHAT.PLI there, and
 build it with your copy of BUILDWHAT.COM, which makes WHAT.EXE in your
-default directory. Try it with RUN before you put it in SYS$SYSTEM
-(@BUILDWHAT INSTALL does that), then install it anew:
+default directory.
+
+Try it before you put it in SYS$SYSTEM. WHAT reads its qualifiers from
+the command DCL parsed by its definition, so RUN WHAT can't run it (the
+RUN command has no /BATCH). Change the IMAGE line of your copy of
+WHAT.CLD to name your image, and give your process the command:
+
+  IMAGE "DUA1:[MINE]WHAT"
+
+  $ set command what
+
+When it does what you want, @BUILDWHAT INSTALL copies it to SYS$SYSTEM,
+SET COMMAND SYS$EXAMPLES:WHAT gives you the system's command again, and
+the image is installed anew:
 
   $ install replace sys$system:what.exe
 
