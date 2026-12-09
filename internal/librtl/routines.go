@@ -355,6 +355,9 @@ var Routines = []Routine{
 	{"LIB$TRIM_FULLNAME", 285, libTrimFullname},
 	{"LIB$COMPARE_NODENAME", 286, libCompareNodename},
 	{"LIB$BUILD_NODESPEC", 287, libBuildNodespec},
+	// Phase 158: the fault routines (LIBRTL2; simtrap.go, decodefault.go).
+	{"LIB$DECODE_FAULT", 288, libDecodeFault},
+	{"LIB$SIM_TRAP", 289, libSimTrap},
 }
 
 // callsBack names the routines that call back into the program (a
@@ -372,6 +375,8 @@ var callsBack = map[string]bool{
 	"LIB$TRAVERSE_TREE": true,
 	// It runs an image's initialization routines when it activates one.
 	"LIB$FIND_IMAGE_SYMBOL": true,
+	// It calls the program's action routine.
+	"LIB$DECODE_FAULT": true,
 }
 
 // missing is Missing's list, and missingJSB MissingJSB's, made once.
@@ -408,6 +413,10 @@ func Register(t *corevms.ShimTable) {
 	for _, r := range allJSB() {
 		t.RegisterJSB(r.Code, r.Name, r.Fn)
 	}
+
+	// LIB$DECODE_FAULT's signal procedure, whose stub is in the block
+	// DECODE_FAULT lays out for its action routine (decodefault.go).
+	t.Register(dcfSignalCode, "LIB$DECODE_FAULT's signal procedure", libDecodeFaultSignal)
 
 	// The CLI$ routines, whose stubs are in govax's CLI$INTERFACE module,
 	// not LIBRTL.EXE (clirtn.go).

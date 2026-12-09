@@ -1068,7 +1068,7 @@ out.
    characteristics (DEFINE/CHARACTERISTIC, DELETE/CHARACTERISTIC,
    INITIALIZE/QUEUE/CHARACTERISTICS), which round 2 asks about.
 5. **GET_HOSTNAME and the node and full name routines** (done 2026-12-09).
-6. **DECODE_FAULT and SIM_TRAP** (LIBRTL2): the faulting instruction's
+6. **DECODE_FAULT and SIM_TRAP** (LIBRTL2; done 2026-12-09): the faulting instruction's
    operands through `internal/disasm`, as FIXUP_FLT finds them.
 7. **LIB$GET_LOGICAL** (D.5), if the review keeps it: the extension
    entry, LINK's resolution of it, and a test that a govax-only entry
@@ -1544,3 +1544,70 @@ Unconfirmed, govax's choices where no probe looked:
 - A known name in FIT_NODENAME whose short form doesn't fit is the
   full name cut, as 7.1's was at width 4; the probe tried only widths 4
   and 20, so whether VMS trims smarter at another width is open.
+
+### 2026-12-09 — subtask 6: DECODE_FAULT and SIM_TRAP
+
+Both are LIBRTL2 routines a condition handler calls (or, for SIM_TRAP,
+establishes), and neither returns to it when it can act: the handler's
+frames go, and the program resumes, the search goes on, or a new
+condition is signaled from the frame the fault happened in. corevms has
+that now as `FaultContext` (`faultcontext.go`), built on
+`ConditionRegisters`, which also records the dispatcher's FP from the
+handler's call frame. Its three ways out are `Resume` (end the
+condition, go on in the faulting frame at a given PC with given
+registers and PSL), `Resignal` (go on with the search past the handler,
+as SS$_RESIGNAL would), and `Signal` (end the condition and dispatch
+another from the faulting frame). Each first drops the dispatches
+started inside the handler and abandons any routine that calls back
+whose frames are being taken away, except the one asking.
+
+LIB$SIM_TRAP (`librtl/simtrap.go`, D.11): the destination is the last
+operand written (a floating one if there is one), found by working the
+specifiers through again on a copy of the registers (`faultops.go`,
+shared with DECODE_FAULT), its autoincrements made. It gets ^X8000 then
+zeros with N and Z set, or zero with Z set for FLTUND_F, and the trap is
+signaled with the PC past the instruction. As the faulting routine's own
+handler it is called again with the trap and resignals it (T09).
+
+LIB$DECODE_FAULT (`librtl/decodefault.go`, D.15), a routine that calls
+back: it lays out a block below SP with the opcode, PC, PSL (TP set when
+T is), the registers after and before the specifiers, the operand
+count, types, read and write locations, copies of register and literal
+operands, a copy of the signal array, the signal procedure's stub, and
+the context, and calls the action routine through its descriptor (R1
+the environment for a BPV). The signal procedure is a shim with no place
+in LIBRTL2's transfer vector (code 910); the action routine gets the
+address of its stub in the block, and the context is the block's
+context longword, which the signal procedure finds by value or by
+reference. `disasm.DisassembleWith` decodes an opcode by the program's
+instruction-definitions. The instruction table holds the reserved
+opcodes as RSVD_xx so the engine can fault on them; DECODE_FAULT treats
+them as undecodable (D13).
+
+`TestLib158FaultOracle` (librtl) holds LIB158D's SIM_TRAP cases and
+LIB158E's to VMS 7.1's output; it skips the three cases VMS crashed on
+and checks govax's answers to them instead: an access violation for an
+entry mask taken as a descriptor (case 1), LIB$_INVARG returned for an
+access code of 7 (D20), and LIB$_INVARG from the signal procedure for a
+context it doesn't know (D24). The first run found two bugs of mine:
+the block's registers read back one longword early, which sent the
+program to its stack, and RSVD_57 decoded. With those fixed every line
+matched. VAX-VMS-INTERNALS.md describes the fault context.
+
+Unconfirmed, govax's choices where no probe looked:
+
+- SIM_TRAP's destination for an instruction with two results (EMODx)
+  is its last floating one.
+- A resignal from the action routine (SS$_RESIGNAL) keeps the
+  instruction's PC in the signal array: the manual lists PC among what
+  the routine may change without saying from which array.
+- A status other than SS$_CONTINUE, LIB$_RESTART, and SS$_RESIGNAL acts
+  as a handler's would: success continues, failure resignals.
+- AP, FP, and SP in the registers array are ignored on the way out.
+- An immediate operand's read location is a copy, as a literal's is.
+- The access and reserved-operand checks: an access violation's reason
+  mask is the probe's, with the write bit for a write; a deferred
+  operand whose pointer can't be read is an access violation.
+- DECODE_FAULT with fewer than three arguments is LIB$_WRONUMARG, as is
+  the signal procedure with fewer than three.
+

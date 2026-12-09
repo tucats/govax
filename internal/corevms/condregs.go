@@ -22,6 +22,10 @@ type ConditionRegisters struct {
 	d    *conditionDispatch
 	ap   uint32
 	save [12]uint32 // where a frame saved R0 to R11, or 0
+
+	// fp is the dispatcher's own FP, which the handler's call saved:
+	// where a handler's RET puts FP back (FaultContext).
+	fp uint32
 }
 
 // ConditionRegisters finds the registers of the hardware exception whose
@@ -67,7 +71,7 @@ func (env *Environment) ConditionRegisters(sig uint32) (regs *ConditionRegisters
 		}
 
 		if savedPC == srchandlerAddr {
-			regs.ap = ap
+			regs.ap, regs.fp = ap, caller
 
 			return regs, true
 		}

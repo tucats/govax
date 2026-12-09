@@ -132,8 +132,8 @@ func (env *Environment) signal(kind signalKind, argv []uint32, r0 uint32) (uint3
 	}
 
 	// Search from the caller's frame, not LIB$SIGNAL's own. A shim the
-	// dispatcher called as a condition handler (LIB$SIM_TRAP established
-	// as one, say) has no caller of its own: its frame's saved PC is
+	// dispatcher called as a condition handler (a LIBRTL routine
+	// established as one) has no caller of its own: its frame's saved PC is
 	// SYS$SRCHANDLER's. Its search starts at that frame, so nextHandler
 	// passes over the frames the earlier condition's search looked at, as
 	// it does for a handler that calls LIB$SIGNAL. Starting at the frame

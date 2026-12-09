@@ -6301,10 +6301,26 @@ The handler's answers:
 A handler that signals or faults starts a dispatch of its own on top of
 the first, whose search passes over the frames the first already searched
 (the book's 4.3.3). That holds for a run-time library routine
-established as the handler itself, such as LIB$SIM_TRAP: govax's routine
-is Go behind a stub, and its signal's search starts at the stub's own
-frame, whose saved PC marks it as a handler the dispatcher called
+established as the handler itself: govax's routine is Go behind a stub,
+and a signal of its own starts its search at the stub's own frame, whose
+saved PC marks it as a handler the dispatcher called
 (`corevms/signal.go`), not at the frame above, whose handler it is.
+
+Two LIBRTL routines a handler calls end the handler in ways its own
+return can't. LIB$SIM_TRAP turns a floating fault into the trap older
+VAXes gave: it finishes the instruction with a reserved operand (or zero,
+for an underflow) and signals the trap from the frame the fault happened
+in, so the search starts over with that frame's handler. LIB$DECODE_FAULT
+works out where the faulting instruction's operands are and calls the
+program's action routine with them, then continues the program where the
+routine says, runs the instruction again, resignals the fault to the next
+handler, or signals another condition in its place. Each goes through a
+`FaultContext` (`corevms/faultcontext.go`): it takes away the handler's
+frames and whatever the handler called, the asking routine's own
+included, and then resumes the program in the faulting frame, goes on with
+the search as though the handler had resignaled, or starts a new dispatch
+from the faulting frame. The registers the program gets are the ones the
+routine gives, so no frame's saved registers need putting back.
 
 **Change mode handlers.** VMS uses CHMK and CHME for its services and
 leaves CHMS and CHMU to programs: a program, or a command interpreter in

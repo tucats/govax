@@ -95,6 +95,43 @@ func Disassemble(r ByteReader, pc uint32) (Decoded, error) {
 	return dec, nil
 }
 
+// OperandSpec is one operand of an instruction as a definition gives it:
+// how the instruction uses it, and its data type.
+type OperandSpec struct {
+	Access cpu.AccessKind
+	Type   cpu.DataType
+}
+
+// DisassembleWith decodes the instruction at pc as Disassemble does, but
+// with its operands as specs say rather than as the instruction table
+// does: a program's own definition of an opcode, which LIB$DECODE_FAULT
+// takes. The opcode, one byte or two, is skipped; mnemonic names the
+// result. A branch operand's displacement is its type's size.
+func DisassembleWith(r ByteReader, pc uint32, mnemonic string, specs []OperandSpec) (Decoded, error) {
+	start := pc
+
+	if r.ByteAt(pc) > 0xFC {
+		pc++
+	}
+
+	pc++
+
+	dec := Decoded{Mnemonic: mnemonic, Address: start}
+
+	for _, spec := range specs {
+		operand, err := decodeOperand(r, &pc, spec.Access, spec.Type.Size(), spec.Type, false)
+		if err != nil {
+			return Decoded{}, err
+		}
+
+		dec.Operands = append(dec.Operands, operand)
+	}
+
+	dec.Length = pc - start
+
+	return dec, nil
+}
+
 // EntryMask decodes the word at pc as a routine's register-save mask
 // (the word a CALLS or CALLG to the routine reads, which its .ENTRY
 // directive wrote), not as an instruction. name is the routine's name, if

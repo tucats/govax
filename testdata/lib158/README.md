@@ -395,3 +395,4 @@ and hold their output to the `vax/` files:
 | `TestLib158TreesOracle` | LIB158T | Nothing |
 | `TestLib158GetquiOracle` | LIB158Q, LIB158G, LIB158H | H10's submission time |
 | `TestLib158NodeNameOracle` | LIB158N, LIB158A's cases 0 to 2 | Nothing: the node is named SIMVAX for the test |
+| `TestLib158FaultOracle` | LIB158D's SIM_TRAP cases, LIB158E | The cases VMS crashed on, which aren't run: LIB158D's DECODE_FAULT cases (its output ends at the first), and LIB158E's cases 1, 120, and 124, whose crash reports and RUNPART lines are taken out of VMS's log. govax's own answers to those three are checked instead |
