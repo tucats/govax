@@ -249,8 +249,19 @@ Found by the probe's dry run on govax (subtask 2, 2026-12-08):
   (`%NONAME-E-NOMSG`); SET COMMAND/OBJECT of text gives a CDU status
   whose message F$MESSAGE doesn't know.
 - A CALL to a label that isn't there shows `USCALL` but leaves
-  `$STATUS` at `USGOTO`; `X = 1/0` succeeds. Both are to be checked
-  against the probe before they are called bugs.
+  `$STATUS` at `USGOTO`; `X = 1/0` succeeds. (The probe's round 1
+  showed the same text for both on VMS; round 2's statuses settle the
+  first.)
+
+Found by the probe's round 1 (V.2 to V.4 have the rest):
+
+- TYPE of a list of two files prints the first one's name before its
+  text (`DUA1:[MSG157]T.TXT;1`); VMS doesn't.
+- `PRINT` at the DCL prompt runs the console's PRINT (an expression),
+  not DCL's PRINT, so `PRINT NOSUCH.TXT` is `%DCL-E-UNDEFSYM`.
+- The extracted HELP/MESSAGE lists were named `LINK.TXT;1` on the host:
+  COPY of volume files to a host directory keeps their version (the
+  first bug above, again).
 
 ### S.8 govax's own messages and the style guide
 
@@ -296,6 +307,158 @@ golden files, so their pass is the largest single change.
 Out of scope: messages whose text is VMS's own (DCL, RMS, SYSTEM, DEBUG,
 BACKUP, the RTLs' messages from PLIMSG and FORRTL's documentation),
 HELP's text, and Go error text that no user sees (tests, `multitest`).
+
+## What VMS showed (the probe, round 1, 2026-12-08)
+
+`testdata/msg157/vax/msg157.raw` is VMS 7.1's answer to the 226
+commands. Typed at govax the same way, 47 gave the same text and status
+and 179 differed. The rules below are what VMS did. They govern
+subtasks 3 to 8.
+
+### V.1 The rules of a file failure
+
+- **Every utility names the file in its own facility.** OPENIN ("error
+  opening NAME as input") for an input; OPENOUT ("... as output") for an
+  output; SEARCHFAIL ("error searching for NAME") only where the command
+  searches (TYPE, RENAME, DELETE, PURGE, SET FILE). COPY's input is
+  OPENIN, not SEARCHFAIL, when no wildcard was given.
+- **The name** is the expanded name, with `;` and no version for a file
+  not found (`DUA1:[MSG157]NOSUCH.TXT;`), and with the version for a file
+  found (`T.OLB;1`). DIRECTORY and PURGE show `;*`. ANALYZE/OBJECT's and
+  /RMS_FILE's OPENOUT show the name as given (`[.NOSUCHDIR]Y.ANL`).
+- **The lines under it:** RMS's status; under RMS$_DNF always
+  `-SYSTEM-W-NOSUCHFILE, no such file`; under RMS$_DEV (a device that
+  doesn't exist) nothing more. ANALYZE/OBJECT and /IMAGE are the
+  exception: they show the secondary status alone
+  (`-SYSTEM-W-NOSUCHFILE` for FNF and DNF, `-SYSTEM-W-NOSUCHDEV`).
+- **The facility and severity** of each: COPY-E, APPEND-E, RENAME-E,
+  DELETE-W, PURGE-W, DIRECT-E (OPENIN), DIRECT-F (OPENOUT), DUMP-E,
+  DIFF-F, SEARCH-W (OPENIN), SEARCH-E (OPENOUT), CONV-F, ANALYZE-E
+  (OPENIN), ANALYZE-F (OPENOUT), BACKUP-F, SUM-E, DCL-E (`@`, OPEN),
+  SET-F (SEARCHFAIL), SET-E (SET SECURITY's OPENOUT), SHOW-F, FDL-F
+  (OPENFDL), CDU-E, MACRO-E, LINK-F (OPENIN), LINK-W (OPENOUT, then
+  `%LINK-E-NOIMGFIL, image file not created` for the image), LIBRAR-F
+  (LIBRAR-W for a module that /INSERT can't open), SUBMIT-F, PRINT-E
+  (then `%PRINT-F-CREJOB, error creating job` over RMS's status again),
+  TYPE-W (SEARCHFAIL), TYPE-F (OPENOUT).
+- **Odd ones:** SHOW SECURITY is `%SHOW-F-READERR, error reading NAME`.
+  BACKUP of a save set on a device that doesn't exist is
+  `%BACKUP-F-PARSE, error opening NAME` (no "as input"). RUN shows
+  `-CLI-E-IMGNAME, image file NAME` over RMS's status for a directory or
+  a device that doesn't exist, and `-CLI-E-IMAGEFNF` only for a file not
+  found.
+- **Wildcards that match nothing:** BACKUP is `%BACKUP-W-NOFILES, no
+  files selected from NAME;*`; DIFFERENCES is OPENIN over RMS$_FNF (not
+  NOWILD); LIBRARY is OPENIN over `-RMS-F-WLD, invalid wildcard
+  operation`; MACRO and LINK are OPENIN over `-LIB-E-NOWILD, no wildcard
+  permitted`.
+
+### V.2 Where govax differs
+
+- **Go text** (S.2's table): MACRO, LINK (inputs, libraries, options
+  files), LIBRARY, ANALYZE/OBJECT, ANALYZE/IMAGE; every output of MACRO,
+  LINK, LIBRARY, ANALYZE, DIRECTORY, DIFFERENCES, SEARCH (OBJWRITE,
+  LISWRITE, LINKING, LIBRARY, ANALYZE, BADFILESPEC); COPY's output; MOUNT.
+- **A device that doesn't exist** is `%SYSTEM-F-DEVNOTMOUNT, device is
+  not mounted` in 25 commands, RMS$_DNF or RMS$_DNR in four, and
+  `SYSTEM-F-ABORT` in RUN. Where govax does show RMS$_DEV, it adds
+  `-SYSTEM-W-NOSUCHDEV`, which VMS doesn't.
+- **RMS$_DNF without `-SYSTEM-W-NOSUCHFILE`** in APPEND, RENAME, SEARCH,
+  CONVERT, ANALYZE/RMS_FILE, SET COMMAND, and LIBRARY.
+- **The wrong message:** COPY's SEARCHFAIL (OPENIN); SET FILE's OPENOUT
+  (SEARCHFAIL); SHOW SECURITY's OPENIN (READERR); EDIT/SUM's SUM-I
+  (SUM-E); RENAME to a missing directory is OPENIN of the old name
+  (OPENOUT of the new); APPEND to one is OPENOUT over FNF (DNF), and to a
+  device that doesn't exist OPENIN of the input; BACKUP's OPENOUT is E
+  (F); DELETE's name ends `;0` (`;`).
+- **Silent:** PURGE of a missing file, PURGE of a wildcard that matches
+  nothing, and `DIRECTORY/OUTPUT=` with no value (VMS: `%DCL-W-NULFIL,
+  missing or invalid file specification - respecify`).
+- **ANALYZE/OBJECT and /RMS_FILE** write their report before they find
+  that /OUTPUT can't be created; VMS fails first.
+
+### V.3 Files of the wrong kind
+
+- **LINK** reads a file that isn't an object record by record:
+  `%LINK-W-RECTYP, file NAME;1 record 1 is illegal (104.)`, then
+  `%LINK-W-NOEOM, no end-of-module record found`, `%LINK-E-ERRORS,
+  compilation errors`, `%LINK-E-NOIMGFIL`, and `%LINK-W-ILLRECTYP,
+  illegal record type (104.)` per record, each with a line `in module
+  file NAME`. An empty file or a directory file is `%LINK-W-EMPTYFILE,
+  no modules found in file NAME`. A library given first without
+  /INCLUDE is `%LINK-F-FIRSTMOD, first input file being a library
+  requires module extraction`; a module /INCLUDE names that isn't there
+  is `%LINK-W-NOSUCHMOD, module NOSUCH not found` over `in library
+  NAME`; a file that isn't a library is OPENIN over `-LBR-E-ILLFMT,
+  illegal library format` (an empty one over `-RMS-E-EOF`); an options
+  file with nothing to link is `%LINK-F-NOMODS, no input modules
+  specified (or found)`. `/EXECUTABLE` with `/SHAREABLE=` was accepted.
+  The options file's syntax error already matched.
+- **LIBRARY:** a file that isn't a library is OPENIN over
+  `-LBR-E-ILLFMT` (empty: `-RMS-E-EOF`); a module not there, for /ONLY,
+  /EXTRACT, and /DELETE, is `%LIBRAR-E-LOOKUPERR, error looking up
+  NOSUCH in NAME` over `-LBR-E-KEYNOTFND, key not found`. /INSERT of an
+  empty file succeeded silently. govax has no /ONLY.
+- **ANALYZE/IMAGE** of a file that isn't an image is a report, not a
+  message: `***  This file is not a VMS native image.` and `The analysis
+  uncovered 1 error.` ANALYZE/OBJECT's report of a bad record dumps the
+  record in hexadecimal, and its summary lists the EOBJ record types too
+  (a fidelity item for ANALYZE, not for this phase).
+- **RUN** of text, an object, or a directory file activates it as an
+  RSX-11 image: `-CLI-E-IMAGEFNF, image file not found
+  ...[SYSEXE]RSX.EXE;`. RUN of an empty file is `-SYSTEM-W-ENDOFFILE`.
+  govax says `-IMGACT-F-BADHDR` for each, and runs a directory file.
+- **MACRO** reports in its listing form, the source line, then
+  `%MACRO-E-UNRECSTMT, Unrecognized statement`, then `%MACRO-W-MISSINGEND,
+  Missing .END statement` and a summary line ("There were 2 errors, 1
+  warning and 0 information messages, on lines:"). An empty file gets
+  the warning alone.
+- **MOUNT** of a device that doesn't exist is `%MOUNT-F-NOSUCHDEV, no
+  such device available`; DISMOUNT and INITIALIZE are
+  `%SYSTEM-W-NOSUCHDEV, no such device available`.
+
+### V.4 DCL's own messages
+
+Most already matched: UNDSYM, MAXPARM, IVQUAL, IVVERB, IVKEYW's text,
+the expression and lexical function messages, USCALL, GOSUBMAX,
+INVIFNEST for ENDIF. S.4's invented CLI messages are reached by the
+console's own commands, not by these paths, so D.7 is smaller than
+planned. What differed:
+
+- IVKEYW's segment drops a leading NO: govax shows `\SUCHOPTION\` for
+  `SET NOSUCHOPTION`.
+- `DIRECTORY/BRIEF/FULL` is accepted (the last one wins); govax has no
+  /BRIEF.
+- `COPY "T.TXT Y.TXT` is one parameter, and DCL prompts `_To:`; govax
+  says UNTERMSTR.
+- `X =` is MAXPARM; govax says EXPSYN.
+- USGOTO has the segment `\NOSUCHLABEL\`.
+- RETURN without GOSUB in a procedure is silent; govax says BADRET.
+- IF without THEN in a procedure is INVIFNEST; govax is silent.
+
+### V.5 Statuses, and what round 1 couldn't show
+
+`STS` passed `$STATUS`, a string, to F$FAO's `!XL`, so every status
+printed as an address (`%X7FFEC964`). F$MESSAGE's half is right, and
+gives the facility, severity, and identifier (and the whole value of a
+message F$MESSAGE doesn't know: DUMP's OPENIN `%X10CD810A`, SEARCH's
+NOFILE `%X08D7804A`, BACKUP's `%X10A3800C`, FDL's `%X10B4808C`). VMS's
+F$MESSAGE names the facility of a message it doesn't know
+(`%FDL-F-NOMSG`); govax's says NONAME. DIRECTORY leaves RMS's status,
+not DIRECT's.
+
+B01's batch log was written to SYS$LOGIN, not `[MSG157]`, and the job
+had ended before SYNCHRONIZE looked, so its log isn't in round 1. D08's
+`COPY "T.TXT Y.TXT` stopped the script at `_To:`; the author typed
+Ctrl/Z. DTSS's OPCOM messages arrived in F13.
+
+H01's lists came back (`vax/help/`, local only): HELP/MESSAGE/BRIEF
+works, but the database has no facility COPY, APPEND, DELETE, PURGE,
+TYPE, DIRECT, or SHR. The utilities' shared messages (OPENIN, OPENOUT,
+SEARCHFAIL) are in none of the lists; V.1 is their source.
+
+Round 2 (the same cases, `STS` through F$INTEGER, B01's log in
+`[MSG157]`, Ctrl/Z after `_To:`, OPCOM off) gives the statuses.
 
 ## Proposed decisions
 
@@ -431,7 +594,8 @@ comes first.
 2. The probe `testdata/msg157` (D.9): its script, README, and the run
    on the simh VAX by the author; the logs committed. Subtasks 5 to 8
    use what it shows; 3 and 4 don't wait for it. (Written 2026-12-08;
-   the run is the author's.)
+   round 1 run by the author 2026-12-08, "What VMS showed"; round 2,
+   for the statuses, prepared.)
 3. The classifier and the message routine (D.1, D.2), the host-name
    form (D.3), `VMSError`'s cause (D.4) and `SS_NOSUCHFILE`'s text;
    tests in `rms` and `dclcmd`; the guard test.
@@ -509,8 +673,20 @@ with a copy of the exchange volume as DUA1: every case ends at a prompt
 (after two fixes: STS's value needed quotes, and IF without THEN moved
 into a procedure). That run found the bugs added to S.7.
 
+### 2026-12-08 — the probe's round 1
+
+The author ran the probe on the simh VAX (VMS 7.1) and extracted H01's
+lists. One case stopped (D08: VMS prompted `_To:`; the author typed
+Ctrl/Z and went on). The script was typed at govax the same way and the
+two compared command by command (47 the same, 179 different): "What VMS
+showed" has the rules and the differences. The probe's own faults are
+in V.5. Round 2 fixes them: `STS` through F$INTEGER, B01's log named
+with its directory and a SLEEP in place of SYNCHRONIZE, a Ctrl/Z after
+15 seconds for D08's prompt, SET BROADCAST=NOOPCOM during the run, and
+H01 in a script of its own (`msg157h.script`), not run again.
+
 ## Where things stand
 
-- Subtask 2: the probe's run on the simh VAX, by the author
-  (`testdata/msg157/README.md`, "Running it").
+- Subtask 2: round 2 of the probe, for the statuses, by the author
+  (`testdata/msg157/README.md`, "Round 2").
 - Subtasks 3 and 4 don't need the probe and can start now.

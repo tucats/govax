@@ -9,12 +9,17 @@ $ DEV = F$PARSE(F$ENVIRONMENT("PROCEDURE"),,,"DEVICE")
 $ SET TERMINAL/DEVICE_TYPE=VT100/LINE_EDITING/OVERSTRIKE/WIDTH=132/PAGE=24 -
 	/WRAP/ECHO/TYPE_AHEAD/LOWERCASE/TAB/TTSYNC/NOESCAPE/NOPASTHRU
 $ SET CONTROL=Y
+$ ! OPCOM's messages (DTSS's, in round 1) would land among the cases'
+$ ! output. Case Z99 sets BROADCAST=ALL again.
+$ SET BROADCAST=NOOPCOM
 $ SET PROMPT="$ "
 $ W :== WRITE SYS$OUTPUT
 $ ! STS shows the last command's $STATUS and its message, as F$MESSAGE
 $ ! gives it. WRITE evaluates its expressions before it runs, so $STATUS
-$ ! is still the command's.
-$ STS :== "WRITE SYS$OUTPUT F$FAO(""STATUS %X!XL "", $STATUS), F$MESSAGE($STATUS)"
+$ ! is still the command's. $STATUS is a string ("%X10A3809C"): F$FAO's
+$ ! !XL needs F$INTEGER of it (round 1 passed the string, and !XL showed
+$ ! its address).
+$ STS :== "WRITE SYS$OUTPUT F$FAO(""STATUS %X!XL "", F$INTEGER($STATUS)), F$MESSAGE($STATUS)"
 $ IF F$SEARCH(DEV + "[000000]MSG157.DIR") .EQS. "" THEN -
 	CREATE/DIRECTORY 'DEV'[MSG157]
 $ SET DEFAULT 'DEV'[MSG157]

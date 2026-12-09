@@ -16,13 +16,15 @@ that a batch job can't be prompted for.
 | File | What it holds |
 | ---- | ------------- |
 | `msg157.script` | The cases, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
+| `msg157h.script` | Case H01, HELP/MESSAGE's lists, run in round 1 only |
 | `cases.py` | The table of cases that `msg157.script` is generated from: edit it, then run `python3 testdata/msg157/cases.py` |
 | `msg157.com` | The VMS side's setup: the terminal, the symbols `W` and `STS`, and the files the cases use, in `[MSG157]` |
 | `msg157b.com` | The batch job of case B01: commands missing a required parameter |
 | `msg157h.com` | Case H01: each facility's messages, by HELP/MESSAGE, into `[MSG157.HELP]` |
 | `exchange.cmd` | The govax console script that builds the exchange volume |
 | `extract.cmd` | The govax console script that copies H01's lists back, after the run |
-| `vax/msg157.raw` | VMS's bytes, the log of the run (once run) |
+| `vax/msg157.raw` | VMS's bytes, round 1's log (2026-12-08; H01 was then part of `msg157.script`) |
+| `vax/round2/msg157.raw` | Round 2's log, for the statuses (once run) |
 | `vax/help/` | H01's lists (local only, gitignored: see below) |
 
 ## The log
@@ -38,6 +40,35 @@ The condition value says which facility VMS gives a utility's shared
 messages, and whether the message was already shown (the inhibit bit,
 `%X10000000`).
 
+## Round 1
+
+Round 1 (2026-12-08) ran every case. Its faults, which round 2 fixes:
+
+- `STS` gave F$FAO's `!XL` the string `$STATUS`, so every `STATUS` shows
+  the string's address (`%X7FFEC964`). Its F$MESSAGE half is right.
+- B01's log went to SYS$LOGIN, because a `/LOG_FILE` name without a
+  directory is put there, and the job had ended before SYNCHRONIZE
+  looked for it. The log isn't in round 1.
+- D08's `COPY "T.TXT Y.TXT` is one parameter on VMS, and DCL prompted
+  `_To:`. The script stopped there (`#### STOPPED in D08`), and the
+  author typed Ctrl/Z.
+- DTSS's OPCOM messages arrived during F13.
+
+The phase doc's "What VMS showed" has what round 1 found.
+
+## Round 2
+
+The same cases, without H01. On the Mac, rebuild the exchange volume
+(step 1 below: `msg157.com` changed), then run the driver with round 2's
+log:
+
+    mkdir -p testdata/msg157/vax/round2
+    python3 testdata/tt143/ttprobe.py --script testdata/msg157/msg157.script --log testdata/msg157/vax/round2/msg157.raw -- vax <your simh .ini>
+
+Then steps 3 to 5 as for round 1. MSG157.COM now sets
+SET BROADCAST=NOOPCOM, and case Z99 sets BROADCAST=ALL again. Step 6
+isn't needed.
+
 ## H01's lists
 
 HELP/MESSAGE's lists are the text of VMS's message help database, so
@@ -45,12 +76,21 @@ they stay on this machine (`.gitignore`). The phase cites a message
 from them where it uses one. If H01's statuses show that a facility
 alone (no search string) didn't list the facility's messages, compare
 `LINK_OPENIN.TXT`, a search for the word OPENIN, and rerun H01 alone
-with `msg157h.com` changed to give a search string.
+(`msg157h.script`) with `msg157h.com` changed to give a search string.
+
+In round 1, `/BRIEF` worked and a facility alone listed its messages.
+The database has no facility COPY, APPEND, DELETE, PURGE, TYPE, DIRECT,
+or SHR: the utilities' shared messages (OPENIN and the rest) are in none
+of the lists. `extract.cmd` names the copies `LINK.TXT;1` (a govax bug
+the phase doc lists); rename them without `;1`.
 
 ## What the run changes on the VAX
 
-- On the exchange volume only: `[MSG157]` and its files, the batch
-  job's log `MSG157B.LOG`, and `[MSG157.HELP]`.
+- On the exchange volume: `[MSG157]` and its files, the batch job's log
+  `MSG157B.LOG` (from round 2), and `[MSG157.HELP]`. Round 1's batch log
+  is `SYS$LOGIN:MSG157B.LOG`; delete it when you like.
+- SET BROADCAST=NOOPCOM while the cases run (round 2), and
+  SET BROADCAST=ALL at the end.
 - The terminal's width is set to 132, so long messages aren't wrapped.
   Set it back with `SET TERMINAL/WIDTH=80` afterwards if you like.
 - The commands that fail name only devices that don't exist
@@ -94,7 +134,7 @@ On the Mac, from the repository root:
    SHOW DEFAULT, which must be `DUA1:[MSG157]`. You're at a `$ ` prompt.
 
 4. Press `Ctrl+\`. The script runs on its own: 226 commands, each
-   followed by `STS`, then the batch job and the HELP/MESSAGE lists. It
+   followed by `STS`, then the batch job. It
    takes perhaps 15 minutes. Don't type meanwhile: your keys are dropped
    (`Ctrl+\` stops the script). It ends with `#### END`.
 
@@ -170,7 +210,8 @@ was sent: the probe's own text echoed, and VMS's messages.
 - **B01, missing parameters**, in a batch job, which can't be prompted:
   COPY, COPY with one parameter, DEFINE, DIRECTORY/OUTPUT, LINK, MACRO,
   LIBRARY, RUN, TYPE, OPEN, SET DEFAULT, and an assignment with no value.
-- **H01**: HELP/MESSAGE's list of each facility's messages (above).
+- **H01** (`msg157h.script`): HELP/MESSAGE's list of each facility's
+  messages (above).
 - **Z99**: SHOW DEFAULT as the run ends.
 
 Protection (RMS$_PRV) and locks (RMS$_FLK) aren't repeated:

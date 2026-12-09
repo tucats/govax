@@ -9,8 +9,7 @@
 # and its message. Every command waits for the "$ " prompt. B01 TYPEs
 # the batch job's log, which holds "$ " lines, followed by
 # W "END"+"MARK": it waits for ENDMARK, which only that WRITE's output
-# holds. H01 writes files, shows only their statuses, and ends the same
-# way.
+# holds. H01, HELP/MESSAGE's lists, is msg157h.script.
 
 CASE S00 the starting point
 SEND "\r"
@@ -1008,7 +1007,7 @@ WAIT "$ " 60
 SEND "STS\r"
 WAIT "$ "
 SEND "COPY \"T.TXT Y.TXT\r"
-WAIT "$ " 60
+WAITOR "$ " 15 "\x1a"
 SEND "STS\r"
 WAIT "$ "
 
@@ -1103,23 +1102,19 @@ WAIT "$ "
 # --- B: missing parameters, in a batch job ---
 
 CASE B01 commands missing a required parameter, in a batch job
-SEND "SUBMIT/NOPRINTER/LOG_FILE=MSG157B.LOG MSG157B\r"
+# The log is named with its directory: a bare name is in SYS$LOGIN
+# (round 1). The job ends in a few seconds, before SYNCHRONIZE could
+# find it in round 1: the script sleeps instead.
+SEND "SUBMIT/NOPRINTER/LOG_FILE='F$ENVIRONMENT(\"DEFAULT\")'MSG157B.LOG MSG157B\r"
 WAIT "$ "
-SEND "SYNCHRONIZE MSG157B\r"
-WAIT "$ " 300
+SLEEP 30
 SEND "TYPE MSG157B.LOG\r"
 SEND "W \"END\"+\"MARK\"\r"
 WAIT "ENDMARK" 60
 WAIT "$ "
 
-# --- H: each facility's messages, by HELP/MESSAGE/BRIEF ---
-
-CASE H01 HELP/MESSAGE/BRIEF of each facility, into [.HELP]
-SEND "@MSG157H\r"
-SEND "W \"END\"+\"MARK\"\r"
-WAIT "ENDMARK" 900
-WAIT "$ "
-
 CASE Z99 the end
+SEND "SET BROADCAST=ALL\r"
+WAIT "$ "
 SEND "SHOW DEFAULT\r"
 WAIT "$ "
