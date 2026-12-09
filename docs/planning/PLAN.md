@@ -2514,7 +2514,8 @@ D.3), and the log.
   files raw. gen's test holds every archive to its files.
 - **`tools/build.ps1`**: the same build for Windows, in PowerShell,
   cross-building from `pwsh` elsewhere; checked on ARM Windows by the
-  author (29.6 MB), from a clone with `core.autocrlf` off.
+  author (29.6 MB). A `.gitattributes` of `* -text` keeps every file's
+  line endings as committed: a CR LF checkout had failed `go generate`.
 
 Left for later (S.5): map literals' `init` functions as static tables,
 and `golang.org/x/text/message` replaced, about 0.5–0.75 MB together.

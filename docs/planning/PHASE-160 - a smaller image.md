@@ -208,8 +208,11 @@ script warned about CR LF line endings in the author's first clone
 (`core.autocrlf` on); recloned with `-c core.autocrlf=false`, the build
 and the ad hoc checks went fine. The arm64 `govax.exe` was 29,602,304
 bytes, within a kilobyte of the cross-build from macOS (29,601,280).
-Whether govax copes with CR LF text files built in stays untried; the
-warning and the clone instruction stand instead.
+The author also tried the build in the first clone, CR LF and all: `go
+generate` failed, govax's FORTRAN compiler rejecting each line of FCALC's
+sources (`%FORT-E-BADCHAR, the character "\r" is not allowed here`). So a
+`.gitattributes` of `* -text` now keeps every file as committed, whatever a
+clone's `core.autocrlf`; see the log.
 
 ## Progress log
 
@@ -292,3 +295,16 @@ warning and the clone instruction stand instead.
   result is under "Hands-on checks by the author"): the build, `-i`,
   `-g`, and a console session, from a clone made with `core.autocrlf`
   off after the script warned about the first.
+- **2026-12-09 — `.gitattributes`.** The author's build in a CR LF
+  checkout failed in `go generate` (FCALC's sources, `%FORT-E-BADCHAR` on
+  each line's `\r`). The repository now has a `.gitattributes` of `* -text`:
+  git converts no file's line endings, so a clone is the committed bytes
+  whatever `core.autocrlf` says, and the 123 oracle logs and listings
+  that hold carriage returns on purpose, and `reference/eVAX`'s CR LF
+  file, keep them too (an LF-only conversion would have changed those).
+  Checked with a clone with `core.autocrlf` true: the sources and grammar
+  LF, the eVAX file CR LF, `git status` clean, every file `attr/-text`.
+  The files already committed are unchanged; diffs and merges still
+  treat them as text. `build.ps1`'s warning stays, for a clone made
+  before, and now says to clone again; the docs' "clone with
+  `core.autocrlf=false`" went.

@@ -1,0 +1,14 @@
+# Every file is checked out byte for byte as it is committed, whatever a
+# clone's core.autocrlf says: git never converts line endings here.
+#
+# govax's files are read by govax, not by the host's editors: its FORTRAN,
+# PL/I, and MACRO sources (which go generate compiles), its grammars and
+# help, and the oracle logs captured from VMS, some of which hold carriage
+# returns on purpose, as do some of reference/eVAX's files. With CR LF
+# line endings from a Windows checkout, go generate's compilers reject the
+# sources (%FORT-E-BADCHAR) and the oracles no longer match
+# (docs/planning/PHASE-160 - a smaller image.md).
+#
+# "-text" turns off only the line-ending conversion; git still diffs and
+# merges these files as text.
+* -text

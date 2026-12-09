@@ -129,13 +129,15 @@ $buildTime = [DateTime]::UtcNow.ToString('yyyyMMddHHmmss')
 
 Push-Location $root
 try {
-    # A checkout with Windows line endings (git's core.autocrlf) would
-    # build govax's text files (its grammars, help, sources) into the
-    # executable with CR LF in them, which govax doesn't expect.
+    # A checkout with Windows line endings (git's core.autocrlf) gives
+    # govax's text files CR LF, which go generate's compilers reject
+    # (%FORT-E-BADCHAR) and which would be built into the executable. The
+    # repository's .gitattributes prevents it in a clone made since it was
+    # added; an older clone may still have them.
     $probe = [System.IO.File]::ReadAllText((Join-Path $root 'internal/bootdata/files/console.dcl'))
     if ($probe.Contains("`r`n")) {
-        Write-Warning ('This checkout has Windows (CR LF) line endings, which would be built ' +
-            'into govax''s files. Clone with: git clone -c core.autocrlf=false ...')
+        Write-Warning ('This checkout has Windows (CR LF) line endings, and the build will fail. ' +
+            'Clone the repository again: its .gitattributes keeps the files as they are committed.')
     }
 
     Write-Host "Build govax $version on windows $Arch -> $outFile"

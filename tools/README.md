@@ -27,9 +27,9 @@ number, `-g` keeps the debugging information, `-Arch amd64` or `arm64`
 chooses the architecture, `-o` names the output, and `-NoGenerate` skips
 `go generate`. `Get-Help tools\build.ps1 -Detailed` (or `-h`) describes it.
 With PowerShell 7 (`pwsh`) on macOS or Linux it cross-builds the Windows
-executable. Clone with `git clone -c core.autocrlf=false` on Windows, so
-govax's text files keep their line endings; the script warns if they
-haven't.
+executable. The repository's `.gitattributes` (`* -text`) keeps every
+file's line endings as committed, whatever git's `core.autocrlf`; the script
+warns if a checkout has CR LF anyway (a clone made before that file).
 
 ## odscheck
 

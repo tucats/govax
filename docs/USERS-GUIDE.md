@@ -181,9 +181,7 @@ under a debugger such as `dlv`. A plain `go build ./cmd/govax` or `go install
 ./cmd/govax` works too, but makes a larger binary that reports version 0.0-0.
 
 On Windows, `tools\build.ps1`, a PowerShell script, does the same and makes
-`govax.exe` (`tools\build.ps1 -h` lists its options). Clone the repository
-with `git clone -c core.autocrlf=false`, so govax's built-in text files
-keep their line endings.
+`govax.exe` (`tools\build.ps1 -h` lists its options).
 
 govax needs no other files. The files it reads at startup (its command
 grammar, help text, startup procedure, microkernel, and libraries) are
