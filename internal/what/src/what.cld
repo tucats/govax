@@ -1,0 +1,26 @@
+! WHAT.CLD - the definition of the WHAT command, which shows what each
+! user on the system is running (WHAT.PLI).
+!
+! SET COMMAND adds the verb to the commands of the process that gives it,
+! so a system manager who wants every user to have WHAT puts the command
+! in SYS$MANAGER:SYLOGIN.COM, which every login and batch job runs:
+!
+!   $ SET COMMAND SYS$EXAMPLES:WHAT
+!
+! WHAT.TXT says how to turn WHAT on.
+!
+! The qualifiers are NONNEGATABLE: /NOBATCH would say nothing WHAT can
+! act on. /ALL with /BATCH or /INTERACTIVE says two things, and DCL
+! refuses it (%DCL-W-CONFLICT) before WHAT runs. /BY_PID and /BY_USER
+! may both be given: WHAT takes the one typed last.
+
+DEFINE VERB WHAT
+    IMAGE "SYS$SYSTEM:WHAT"
+    NOPARAMETERS
+    QUALIFIER ALL, NONNEGATABLE
+    QUALIFIER BATCH, NONNEGATABLE
+    QUALIFIER INTERACTIVE, NONNEGATABLE
+    QUALIFIER BY_PID, NONNEGATABLE
+    QUALIFIER BY_USER, NONNEGATABLE
+    DISALLOW ALL AND BATCH
+    DISALLOW ALL AND INTERACTIVE

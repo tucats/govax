@@ -1,0 +1,587 @@
+/* WHAT.PLI - the WHAT command: what each user on the system is running.
+ *
+ *     $ WHAT [/ALL] [/BATCH] [/INTERACTIVE] [/BY_PID] [/BY_USER]
+ *
+ * WHAT lists the processes of the users' jobs, a line for each:
+ *
+ *   WHAT on BabyGrand at  9-DEC-2026 10:36:45, showing 2 users
+ *   PID      Term   User           Executing          CPU Time      Duration
+ *   00000302 OPA0   SYSTEM         (DCL)           00:00:00.03    0 01:23:53
+ *   00000304 TTA3  *TOM            WHAT            00:00:02.01    0 00:19:01
+ *   00000310 BATCH  TOM            FCALC           00:00:05.39    0 00:04:45
+ *
+ * Each line has the process's identification (its PID, in hexadecimal);
+ * its terminal, or BATCH for a batch job's; its user's name, marked with
+ * a * for the process running WHAT; the program it is running, or (DCL)
+ * when it is at DCL's prompt; the processor time it has used, in hours,
+ * minutes, seconds, and hundredths; and how long it has been since it
+ * logged in or was created, in days, hours, minutes, and seconds.
+ *
+ * The qualifiers:
+ *
+ *   /ALL           every process of a user's job (the default);
+ *   /BATCH         only batch jobs' processes;
+ *   /INTERACTIVE   only interactive processes, those of users logged in
+ *                  at terminals;
+ *   /BY_PID        the lines in order of PID (the default);
+ *   /BY_USER       the lines in order of user name, a user's processes
+ *                  in order of PID.
+ *
+ * /ALL can't be given with /BATCH or /INTERACTIVE: WHAT.CLD, the
+ * command's definition, says so, and DCL refuses the command before WHAT
+ * runs. /BATCH and /INTERACTIVE together are /ALL. Given both /BY_PID
+ * and /BY_USER, WHAT takes the one typed last.
+ *
+ * WHAT is a program, SYS$SYSTEM:WHAT.EXE, which DCL runs when a user
+ * types the command, once WHAT.CLD has been added to the user's commands
+ * (SET COMMAND SYS$EXAMPLES:WHAT). DCL has already parsed the command
+ * when WHAT starts, so WHAT asks DCL what it said, through the CLI$
+ * routines.
+ *
+ * Seeing other users' processes. A program may see a process of its own
+ * user's; one of its UIC group's only with the GROUP privilege, and any
+ * other only with WORLD. A system manager gives WHAT the WORLD privilege
+ * by installing it:
+ *
+ *   $ INSTALL ADD SYS$SYSTEM:WHAT.EXE /PRIVILEGED=(WORLD)
+ *
+ * WHAT then has WORLD while it runs, whoever runs it, and sees every
+ * process. Run without it, WHAT shows only the processes it may see, and
+ * leaves the rest out without a word.
+ *
+ * Which processes are a user's. VMS's own processes (the swapper, the
+ * job controller, the operator's communications process, the servers,
+ * ...) are detached processes of mode OTHER; every process of a user's
+ * job is INTERACTIVE, BATCH, or NETWORK, a subprocess its job's mode.
+ * /ALL shows every process that isn't OTHER.
+ *
+ * WHAT uses only what VMS itself gives a program: the system services
+ * ($GETJPIW, $GETTIM, $ASCTIM, $PUTMSG, $EXIT), the run-time library
+ * (LIB$GETJPI, LIB$GETSYI, LIB$SUB_TIMES, LIB$GET_HOSTNAME), and the
+ * CLI$ routines, so the image built on govax runs on VMS as well.
+ *
+ * The program in outline: read the qualifiers; ask $GETJPIW about each
+ * process in turn, keeping a line for each process it shows, in order as
+ * it goes (INSERT_ROW); then write the heading and the lines.
+ */
+
+WHAT: PROCEDURE OPTIONS(MAIN);
+
+%INCLUDE $JPIDEF;
+%INCLUDE $SYIDEF;
+%INCLUDE $SSDEF;
+%INCLUDE $LIBDEF;
+%INCLUDE $STSDEF;
+%INCLUDE SYS$GETJPIW;
+%INCLUDE SYS$GETTIM;
+%INCLUDE SYS$ASCTIM;
+%INCLUDE SYS$PUTMSG;
+%INCLUDE SYS$EXIT;
+%INCLUDE LIB$GETJPI;
+%INCLUDE LIB$GETSYI;
+%INCLUDE LIB$SUB_TIMES;
+%INCLUDE CLI$PRESENT;
+%INCLUDE CLI$GET_VALUE;
+
+/* LIB$GET_HOSTNAME has no %INCLUDE module of its own, so WHAT declares
+ * it: the host name, written to a string WHAT passes by descriptor (a
+ * CHARACTER(*) parameter), and its length, returned in a word. Its third
+ * argument, the flags, is left out: the plain form of the name. */
+DECLARE LIB$GET_HOSTNAME ENTRY(CHARACTER(*), FIXED BINARY(15))
+        OPTIONS(VARIABLE) RETURNS(FIXED BINARY(31));
+
+/* A line of WHAT's output, while it is being collected: one ROW for each
+ * process shown, allocated as the process is found. The rows are a list,
+ * each pointing to the next in the order they are shown; FIRST points to
+ * the first, and the last's NEXT is NULL(). A list has no size fixed in
+ * advance, so WHAT never needs to know how many processes the system can
+ * hold. */
+DECLARE 1 ROW BASED,
+          2 NEXT  POINTER,               /* the next row, or NULL() */
+          2 PID   FIXED BINARY(31),      /* the process's identification */
+          2 TERM  CHARACTER(6),          /* its terminal, BATCH, or blanks */
+          2 MINE  BIT(1),                /* '1'B: it is running WHAT */
+          2 USER  CHARACTER(12),         /* its user's name */
+          2 IMAGE CHARACTER(15),         /* its program's name, or (DCL) */
+          2 CPU   FIXED BINARY(31),      /* its CPU time, in 10 ms ticks */
+          2 LOGIN BIT(64) ALIGNED;       /* when it logged in */
+
+DECLARE FIRST  POINTER,                  /* the first row, or NULL() */
+        THIS   POINTER,                  /* the row being filled in */
+        STATUS FIXED BINARY(31);
+
+/* What the qualifiers asked for. */
+DECLARE WANT_BATCH       BIT(1),         /* show batch jobs' processes */
+        WANT_INTERACTIVE BIT(1),         /* show interactive ones */
+        WANT_ALL         BIT(1),         /* show every user's process */
+        BY_USER          BIT(1);         /* sort by user, not PID */
+
+/* The command as DCL kept it, $LINE, which says which of /BY_PID and
+ * /BY_USER came last. */
+DECLARE COMMAND     CHARACTER(255),
+        COMMAND_LEN FIXED BINARY(15);
+
+/* Who WHAT is, and when it looked. */
+DECLARE OWN_PID   FIXED BINARY(31),
+        NOW       BIT(64) ALIGNED,
+        HOST      CHARACTER(64),
+        HOST_LEN  FIXED BINARY(15),
+        STAMP     CHARACTER(23),         /* NOW as $ASCTIM writes it */
+        STAMP_LEN FIXED BINARY(15);
+
+/* The scan's context: -1 to start with, which asks $GETJPIW for the
+ * first process; it keeps its place there from call to call. */
+DECLARE CONTEXT FIXED BINARY(31);
+
+/* $GETJPIW's answers for one process, one variable for each item asked
+ * for, and the lengths of the strings it returns. */
+DECLARE JPI_PID        FIXED BINARY(31),
+        JPI_USER       CHARACTER(12),
+        JPI_USER_LEN   FIXED BINARY(15),
+        JPI_TERM       CHARACTER(16),
+        JPI_TERM_LEN   FIXED BINARY(15),
+        JPI_IMAGE      CHARACTER(255),
+        JPI_IMAGE_LEN  FIXED BINARY(15),
+        JPI_CPU        FIXED BINARY(31),
+        JPI_LOGIN      BIT(64) ALIGNED,
+        JPI_MODE       FIXED BINARY(31),
+        JPI_MASTER     FIXED BINARY(31);
+
+/* $GETJPIW's item list: an item for each thing WHAT asks about a
+ * process, then a longword of 0 that ends the list. Each item is a word
+ * of buffer length, a word of item code, the buffer's address, and the
+ * address of a word for the length returned (NULL() for none). The
+ * addresses are filled in below, as INITIAL can't take ADDR. */
+DECLARE 1 ITEMS STATIC,
+          2 PID_ITEM,
+            3 LEN  FIXED BINARY(15) INITIAL(4),
+            3 CODE FIXED BINARY(15) INITIAL(JPI$_PID),
+            3 BUF  POINTER INITIAL(NULL()),
+            3 RET  POINTER INITIAL(NULL()),
+          2 USER_ITEM,
+            3 LEN  FIXED BINARY(15) INITIAL(12),
+            3 CODE FIXED BINARY(15) INITIAL(JPI$_USERNAME),
+            3 BUF  POINTER INITIAL(NULL()),
+            3 RET  POINTER INITIAL(NULL()),
+          2 TERM_ITEM,
+            3 LEN  FIXED BINARY(15) INITIAL(16),
+            3 CODE FIXED BINARY(15) INITIAL(JPI$_TERMINAL),
+            3 BUF  POINTER INITIAL(NULL()),
+            3 RET  POINTER INITIAL(NULL()),
+          2 IMAGE_ITEM,
+            3 LEN  FIXED BINARY(15) INITIAL(255),
+            3 CODE FIXED BINARY(15) INITIAL(JPI$_IMAGNAME),
+            3 BUF  POINTER INITIAL(NULL()),
+            3 RET  POINTER INITIAL(NULL()),
+          2 CPU_ITEM,
+            3 LEN  FIXED BINARY(15) INITIAL(4),
+            3 CODE FIXED BINARY(15) INITIAL(JPI$_CPUTIM),
+            3 BUF  POINTER INITIAL(NULL()),
+            3 RET  POINTER INITIAL(NULL()),
+          2 LOGIN_ITEM,
+            3 LEN  FIXED BINARY(15) INITIAL(8),
+            3 CODE FIXED BINARY(15) INITIAL(JPI$_LOGINTIM),
+            3 BUF  POINTER INITIAL(NULL()),
+            3 RET  POINTER INITIAL(NULL()),
+          2 MODE_ITEM,
+            3 LEN  FIXED BINARY(15) INITIAL(4),
+            3 CODE FIXED BINARY(15) INITIAL(JPI$_MODE),
+            3 BUF  POINTER INITIAL(NULL()),
+            3 RET  POINTER INITIAL(NULL()),
+          2 MASTER_ITEM,
+            3 LEN  FIXED BINARY(15) INITIAL(4),
+            3 CODE FIXED BINARY(15) INITIAL(JPI$_MASTER_PID),
+            3 BUF  POINTER INITIAL(NULL()),
+            3 RET  POINTER INITIAL(NULL()),
+          2 END_OF_LIST FIXED BINARY(31) INITIAL(0);
+
+/* The I/O status block $GETJPIW fills in when it is done: its first
+ * longword is the status of the request itself. */
+DECLARE 1 IOSB,
+          2 IO_STATUS FIXED BINARY(31),
+          2 RESERVED  FIXED BINARY(31);
+
+ITEMS.PID_ITEM.BUF = ADDR(JPI_PID);
+ITEMS.USER_ITEM.BUF = ADDR(JPI_USER);
+ITEMS.USER_ITEM.RET = ADDR(JPI_USER_LEN);
+ITEMS.TERM_ITEM.BUF = ADDR(JPI_TERM);
+ITEMS.TERM_ITEM.RET = ADDR(JPI_TERM_LEN);
+ITEMS.IMAGE_ITEM.BUF = ADDR(JPI_IMAGE);
+ITEMS.IMAGE_ITEM.RET = ADDR(JPI_IMAGE_LEN);
+ITEMS.CPU_ITEM.BUF = ADDR(JPI_CPU);
+ITEMS.LOGIN_ITEM.BUF = ADDR(JPI_LOGIN);
+ITEMS.MODE_ITEM.BUF = ADDR(JPI_MODE);
+ITEMS.MASTER_ITEM.BUF = ADDR(JPI_MASTER);
+
+/* The qualifiers. CLI$PRESENT answers with a success status (odd) when
+ * the qualifier was given, a failure (even) when it wasn't. WHAT.CLD
+ * makes each one NONNEGATABLE, so /NOBATCH and the like are DCL's
+ * errors, never WHAT's to sort out. */
+WANT_BATCH = PRESENT('BATCH');
+WANT_INTERACTIVE = PRESENT('INTERACTIVE');
+/* All: neither of the two, or both. The second = compares: WANT_ALL is
+ * set to whether the two are the same. */
+WANT_ALL = WANT_BATCH = WANT_INTERACTIVE;
+
+BY_USER = PRESENT('BY_USER');
+IF BY_USER & PRESENT('BY_PID') THEN DO;
+    /* Both: the one typed last wins. CLI$PRESENT says only whether a
+     * qualifier is there, not where, so WHAT looks in the command
+     * itself. $LINE is the command as DCL kept it, in capitals, with
+     * each qualifier as it was typed, perhaps cut short: /BY_U is the
+     * shortest /BY_USER can be, and /BY_P the shortest /BY_PID. */
+    COMMAND_LEN = 0;
+    STATUS = CLI$GET_VALUE('$LINE', COMMAND, COMMAND_LEN);
+    BY_USER = LAST_INDEX(SUBSTR(COMMAND, 1, COMMAND_LEN), '/BY_U') >
+              LAST_INDEX(SUBSTR(COMMAND, 1, COMMAND_LEN), '/BY_P');
+END;
+
+/* WHAT's own PID, to mark its line; and the time, which the heading
+ * shows and every duration is measured to. */
+STATUS = LIB$GETJPI(JPI$_PID, , , OWN_PID, , );
+STATUS = SYS$GETTIM(NOW);
+
+/* Ask about every process in turn. A process WHAT may not see (NOPRIV),
+ * one that has gone since the scan found it (NONEXPR), and one that is
+ * suspended (SUSPENDED: its answers can't be had while it is) are passed
+ * over; NOMOREPROC says the scan is done. Any other failure is shown,
+ * and ends WHAT. */
+FIRST = NULL();
+CONTEXT = -1;
+DO WHILE ('1'B);
+    STATUS = SYS$GETJPIW(, CONTEXT, , ITEMS, IOSB, , );
+    IF MOD(STATUS, 2) = 1 THEN
+        STATUS = IOSB.IO_STATUS;
+    IF STATUS = SS$_NOMOREPROC THEN
+        LEAVE;
+    IF MOD(STATUS, 2) = 1 THEN
+        CALL ADD_PROCESS;
+    ELSE IF STATUS ^= SS$_NOPRIV & STATUS ^= SS$_NONEXPR &
+            STATUS ^= SS$_SUSPENDED THEN
+        CALL FAIL(STATUS);
+END;
+
+CALL SHOW_ROWS;
+
+/* PRESENT: whether the qualifier NAME was given. */
+PRESENT: PROCEDURE(NAME) RETURNS(BIT(1));
+    DECLARE NAME CHARACTER(*);
+
+    RETURN(MOD(CLI$PRESENT(NAME), 2) = 1);
+END PRESENT;
+
+/* LAST_INDEX: where WORD last starts in TEXT, or 0 if it isn't there.
+ * INDEX finds the first; each time it finds one, the search goes on
+ * past it. */
+LAST_INDEX: PROCEDURE(TEXT, WORD) RETURNS(FIXED BINARY(31));
+    DECLARE (TEXT, WORD) CHARACTER(*),
+            (AT, FOUND, LAST) FIXED BINARY(31);
+
+    LAST = 0;
+    AT = 1;
+    DO WHILE (AT <= LENGTH(TEXT));
+        FOUND = INDEX(SUBSTR(TEXT, AT), WORD);
+        IF FOUND = 0 THEN
+            LEAVE;
+        LAST = AT + FOUND - 1;
+        AT = LAST + 1;
+    END;
+    RETURN(LAST);
+END LAST_INDEX;
+
+/* ADD_PROCESS: the process $GETJPIW has just described, as a row in the
+ * list, if WHAT shows it. */
+ADD_PROCESS: PROCEDURE;
+    DECLARE TERM       CHARACTER(16),
+            TERM_LEN   FIXED BINARY(15),
+            MASTER     FIXED BINARY(31),
+            I          FIXED BINARY(31);
+
+    /* Which processes: none of mode OTHER (VMS's own, and detached
+     * processes); with /BATCH or /INTERACTIVE, only that mode's. */
+    IF JPI_MODE = JPI$K_OTHER THEN
+        RETURN;
+    IF ^WANT_ALL THEN DO;
+        IF WANT_BATCH & JPI_MODE ^= JPI$K_BATCH THEN
+            RETURN;
+        IF WANT_INTERACTIVE & JPI_MODE ^= JPI$K_INTERACTIVE THEN
+            RETURN;
+    END;
+
+    ALLOCATE ROW SET(THIS);
+    THIS->ROW.NEXT = NULL();
+    THIS->ROW.PID = JPI_PID;
+    THIS->ROW.MINE = (JPI_PID = OWN_PID);
+    THIS->ROW.USER = SUBSTR(JPI_USER, 1, JPI_USER_LEN);
+    THIS->ROW.IMAGE = IMAGE_NAME(SUBSTR(JPI_IMAGE, 1, JPI_IMAGE_LEN));
+    THIS->ROW.CPU = JPI_CPU;
+    THIS->ROW.LOGIN = JPI_LOGIN;
+
+    /* The terminal. A batch job has none; WHAT says BATCH. A subprocess
+     * has none of its own either, even one spawned at a terminal: it
+     * shows its job's, the terminal of the job's master process (the one
+     * that logged in), which LIB$GETJPI asks for by the master's PID. A
+     * terminal's name ends in a colon, and may start with an underscore
+     * (_TTA2:), neither of which the column shows. */
+    IF JPI_MODE = JPI$K_BATCH THEN
+        THIS->ROW.TERM = 'BATCH';
+    ELSE DO;
+        TERM = SUBSTR(JPI_TERM, 1, JPI_TERM_LEN);
+        TERM_LEN = JPI_TERM_LEN;
+        IF TERM_LEN = 0 & JPI_MASTER ^= 0 & JPI_MASTER ^= JPI_PID THEN DO;
+            MASTER = JPI_MASTER;
+            STATUS = LIB$GETJPI(JPI$_TERMINAL, MASTER, , , TERM, TERM_LEN);
+            IF MOD(STATUS, 2) = 0 THEN
+                TERM_LEN = 0;
+        END;
+        IF TERM_LEN > 0 THEN
+            IF SUBSTR(TERM, TERM_LEN, 1) = ':' THEN
+                TERM_LEN = TERM_LEN - 1;
+        I = 1;
+        IF TERM_LEN > 0 THEN
+            IF SUBSTR(TERM, 1, 1) = '_' THEN
+                I = 2;
+        THIS->ROW.TERM = SUBSTR(TERM, I, TERM_LEN - I + 1);
+    END;
+
+    CALL INSERT_ROW(THIS);
+END ADD_PROCESS;
+
+/* IMAGE_NAME: the program's name, from the file specification of the
+ * image a process is running (JPI$_IMAGNAME), as Ctrl/T shows it:
+ * DUA0:[SYS0.SYSCOMMON.][SYSEXE]DIRECTORY.EXE is DIRECTORY. The name is
+ * what follows the last ], >, or : (a directory's end, or a device's),
+ * or /, which ends a directory in a name govax gives a file on the
+ * computer it runs on; up to the first . or ;. No image is (DCL): the
+ * process is at DCL's prompt, or running one of DCL's own commands. */
+IMAGE_NAME: PROCEDURE(SPEC) RETURNS(CHARACTER(15) VARYING);
+    DECLARE SPEC CHARACTER(*),
+            (START, STOP, I) FIXED BINARY(31),
+            NAME CHARACTER(255) VARYING;
+
+    IF LENGTH(SPEC) = 0 THEN
+        RETURN('(DCL)');
+
+    /* The loop is labeled, so that LEAVE can name it: a LEAVE with no
+     * label leaves the DO group it is in, which here would be the
+     * THEN DO, not the loop. */
+    START = 1;
+FIND_START:
+    DO I = LENGTH(SPEC) TO 1 BY -1;
+        IF INDEX(']>:/', SUBSTR(SPEC, I, 1)) > 0 THEN DO;
+            START = I + 1;
+            LEAVE FIND_START;
+        END;
+    END;
+
+    NAME = SUBSTR(SPEC, START);
+    STOP = SEARCH(NAME, '.;');
+    IF STOP > 0 THEN
+        NAME = SUBSTR(NAME, 1, STOP - 1);
+
+    RETURN(TRANSLATE(NAME, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+                           'abcdefghijklmnopqrstuvwxyz'));
+END IMAGE_NAME;
+
+/* INSERT_ROW: put NEW in the list at its place in the order the lines
+ * are shown, so that the list is always in order: an insertion sort,
+ * one row at a time. The walk down the list stops at the first row NEW
+ * comes before, and NEW goes in ahead of it (at the end, if none).
+ * PREVIOUS trails one row behind, as the row whose NEXT is to change. */
+INSERT_ROW: PROCEDURE(NEW);
+    DECLARE (NEW, AT, PREVIOUS) POINTER;
+
+    PREVIOUS = NULL();
+    AT = FIRST;
+    DO WHILE (AT ^= NULL());
+        IF COMES_BEFORE(NEW, AT) THEN
+            LEAVE;
+        PREVIOUS = AT;
+        AT = AT->ROW.NEXT;
+    END;
+
+    NEW->ROW.NEXT = AT;
+    IF PREVIOUS = NULL() THEN
+        FIRST = NEW;
+    ELSE
+        PREVIOUS->ROW.NEXT = NEW;
+END INSERT_ROW;
+
+/* COMES_BEFORE: whether row A is shown before row B. By PID; with
+ * /BY_USER, by user name first. A PID is a positive number, so the
+ * order of the numbers is the order of the hexadecimal PIDs shown. */
+COMES_BEFORE: PROCEDURE(A, B) RETURNS(BIT(1));
+    DECLARE (A, B) POINTER;
+
+    IF BY_USER & A->ROW.USER ^= B->ROW.USER THEN
+        RETURN(A->ROW.USER < B->ROW.USER);
+    RETURN(A->ROW.PID < B->ROW.PID);
+END COMES_BEFORE;
+
+/* SHOW_ROWS: the heading, then a line for each row. */
+SHOW_ROWS: PROCEDURE;
+    DECLARE (AT, EARLIER) POINTER,
+            (USERS, ROWS) FIXED BINARY(31),
+            SEEN BIT(1),
+            LINE CHARACTER(132) VARYING;
+
+    /* How many users the lines show: a row counts if no row before it
+     * has its user's name. */
+    USERS = 0;
+    ROWS = 0;
+    AT = FIRST;
+    DO WHILE (AT ^= NULL());
+        ROWS = ROWS + 1;
+        SEEN = '0'B;
+        EARLIER = FIRST;
+        DO WHILE (EARLIER ^= AT & ^SEEN);
+            SEEN = (EARLIER->ROW.USER = AT->ROW.USER);
+            EARLIER = EARLIER->ROW.NEXT;
+        END;
+        IF ^SEEN THEN
+            USERS = USERS + 1;
+        AT = AT->ROW.NEXT;
+    END;
+
+    /* The time, as $ASCTIM writes it: " 9-DEC-2026 10:36:45.12", of
+     * which the heading shows all but the hundredths. */
+    STATUS = SYS$ASCTIM(STAMP_LEN, STAMP, NOW, 0);
+
+    LINE = 'WHAT on ' || HOST_NAME() || ' at ' || SUBSTR(STAMP, 1, 20) ||
+           ', showing ' || TRIM(CHARACTER(USERS)) || ' user';
+    IF USERS ^= 1 THEN
+        LINE = LINE || 's';
+    PUT EDIT(LINE) (A);
+
+    IF ROWS = 0 THEN DO;
+        PUT SKIP EDIT('No processes selected') (A);
+        RETURN;
+    END;
+
+    PUT SKIP EDIT('PID      Term   User           Executing       ',
+                  '   CPU Time      Duration') (A, A);
+
+    /* A line's columns: the PID in 8 and a blank; the terminal in 6; the
+     * mark, * or a blank; the user in 15; the program in 16; the CPU
+     * time, then the duration, each at the right of its column, 11 and
+     * 14 wide. A CHARACTER(n) value is padded with blanks to its length,
+     * which lines the columns up. */
+    AT = FIRST;
+    DO WHILE (AT ^= NULL());
+        LINE = HEX(AT->ROW.PID) || ' ' || AT->ROW.TERM;
+        IF AT->ROW.MINE THEN
+            LINE = LINE || '*';
+        ELSE
+            LINE = LINE || ' ';
+        LINE = LINE || AT->ROW.USER || '   ' || AT->ROW.IMAGE || ' ' ||
+               RIGHT_IN(CPU_TIME(AT->ROW.CPU), 11) ||
+               RIGHT_IN(DURATION(AT->ROW.LOGIN), 14);
+        PUT SKIP EDIT(LINE) (A);
+        AT = AT->ROW.NEXT;
+    END;
+END SHOW_ROWS;
+
+/* HOST_NAME: the computer's name. LIB$GET_HOSTNAME gives the name the
+ * network knows it by, BabyGrand; a VMS with no TCP/IP has none
+ * (LIB$_NOHOSNAM), and WHAT shows the system's node name instead, its
+ * SCSNODE name, which LIB$GETSYI gives. */
+HOST_NAME: PROCEDURE RETURNS(CHARACTER(64) VARYING);
+    HOST_LEN = 0;
+    STATUS = LIB$GET_HOSTNAME(HOST, HOST_LEN);
+    IF MOD(STATUS, 2) = 0 | HOST_LEN = 0 THEN DO;
+        HOST_LEN = 0;
+        STATUS = LIB$GETSYI(SYI$_NODENAME, , HOST, HOST_LEN, , );
+    END;
+    RETURN(SUBSTR(HOST, 1, HOST_LEN));
+END HOST_NAME;
+
+/* HEX: a PID in hexadecimal, 8 digits, as VMS shows one. Each digit is
+ * the remainder of a division by 16, the last digit first. */
+HEX: PROCEDURE(N) RETURNS(CHARACTER(8));
+    DECLARE (N, VALUE, I) FIXED BINARY(31),
+            TEXT CHARACTER(8);
+
+    VALUE = N;
+    DO I = 8 TO 1 BY -1;
+        SUBSTR(TEXT, I, 1) = SUBSTR('0123456789ABCDEF', MOD(VALUE, 16) + 1, 1);
+        VALUE = DIVIDE(VALUE, 16, 31);
+    END;
+    RETURN(TEXT);
+END HEX;
+
+/* CPU_TIME: a CPU time in 10-millisecond ticks as HH:MM:SS.ff, the
+ * hours as wide as they need to be. DIVIDE(A, B, 31) divides whole
+ * numbers and drops the remainder, which MOD gives. */
+CPU_TIME: PROCEDURE(TICKS) RETURNS(CHARACTER(20) VARYING);
+    DECLARE TICKS FIXED BINARY(31);
+
+    RETURN(DIGITS(DIVIDE(TICKS, 360000, 31), 2) || ':' ||
+           DIGITS(MOD(DIVIDE(TICKS, 6000, 31), 60), 2) || ':' ||
+           DIGITS(MOD(DIVIDE(TICKS, 100, 31), 60), 2) || '.' ||
+           DIGITS(MOD(TICKS, 100), 2));
+END CPU_TIME;
+
+/* DURATION: how long it has been since WHEN, as D HH:MM:SS. The time
+ * between two times is a delta time, which LIB$SUB_TIMES gives, and
+ * $ASCTIM writes as "dddd hh:mm:ss.cc": DURATION drops the blanks
+ * before the days and the hundredths. A time after NOW, which can't
+ * happen but for a clock set back, is no time at all. */
+DURATION: PROCEDURE(WHEN) RETURNS(CHARACTER(20) VARYING);
+    DECLARE WHEN  BIT(64) ALIGNED,
+            DELTA BIT(64) ALIGNED,
+            TEXT  CHARACTER(16),
+            LEN   FIXED BINARY(15);
+
+    STATUS = LIB$SUB_TIMES(NOW, WHEN, DELTA);
+    IF MOD(STATUS, 2) = 0 THEN
+        RETURN('0 00:00:00');
+    LEN = 0;
+    STATUS = SYS$ASCTIM(LEN, TEXT, DELTA, 0);
+    IF MOD(STATUS, 2) = 0 | LEN < 13 THEN
+        RETURN('0 00:00:00');
+    RETURN(TRIM(SUBSTR(TEXT, 1, LEN - 3)));
+END DURATION;
+
+/* DIGITS: N, at least WIDTH digits, with zeros in front as needed.
+ * CHARACTER(N) writes a number with blanks in front, which TRIM takes
+ * off. */
+DIGITS: PROCEDURE(N, WIDTH) RETURNS(CHARACTER(12) VARYING);
+    DECLARE (N, WIDTH) FIXED BINARY(31),
+            TEXT CHARACTER(12) VARYING;
+
+    TEXT = TRIM(CHARACTER(N));
+    IF LENGTH(TEXT) < WIDTH THEN
+        TEXT = COPY('0', WIDTH - LENGTH(TEXT)) || TEXT;
+    RETURN(TEXT);
+END DIGITS;
+
+/* RIGHT_IN: TEXT at the right of a column WIDTH wide; longer, as it is. */
+RIGHT_IN: PROCEDURE(TEXT, WIDTH) RETURNS(CHARACTER(32) VARYING);
+    DECLARE TEXT CHARACTER(*),
+            WIDTH FIXED BINARY(31);
+
+    IF LENGTH(TEXT) >= WIDTH THEN
+        RETURN(TEXT);
+    RETURN(COPY(' ', WIDTH - LENGTH(TEXT)) || TEXT);
+END RIGHT_IN;
+
+/* FAIL: show the message for a failure WHAT can't go on from, and exit
+ * with it. $PUTMSG takes a message vector, a count of the longwords
+ * that follow and the condition value; the system's own message for it
+ * is shown. The status WHAT exits with is marked as shown
+ * (STS$M_INHIB_MSG), so DCL doesn't show it again. */
+FAIL: PROCEDURE(CODE);
+    DECLARE CODE FIXED BINARY(31),
+            1 MESSAGE,
+              2 COUNT     FIXED BINARY(31),
+              2 CONDITION FIXED BINARY(31);
+
+    MESSAGE.COUNT = 1;
+    MESSAGE.CONDITION = CODE;
+    STATUS = SYS$PUTMSG(MESSAGE, , , );
+    IF MOD(DIVIDE(CODE, STS$M_INHIB_MSG, 31), 2) = 0 THEN
+        STATUS = SYS$EXIT(CODE + STS$M_INHIB_MSG);
+    STATUS = SYS$EXIT(CODE);
+END FAIL;
+
+END WHAT;

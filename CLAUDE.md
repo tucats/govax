@@ -117,7 +117,7 @@ one as `planning/PHASE-nn - topic.md`.
 - Compiler tests belong in the compiler's own packages or `internal/dclcmd` where
   possible; the console suite is the slow path.
 - Committed images are rebuilt by `go generate`: `./internal/ftnrtl`,
-  `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`,
+  `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`, `./internal/what`,
   `./internal/bootdata` (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
   minor id with each new entry.
 - `internal/rms` is the only package that reads or writes a volume through the
@@ -255,6 +255,10 @@ this is the map.
   `dcl.Result.NeedsHandler`, stays for a qualifier only Go can carry out).
   `GOVAX_TYPE_IMAGE=1 go test ./internal/console` runs the console's oracles
   against TYPE.EXE (`console.InstallTypeImage`).
+- `internal/what` — WHAT.EXE, a PL/I utility showing what each user runs
+  ($GETJPIW over every process; Phase 159), with its CLD, help, and build
+  procedure, sources in `src/`, built by `build/`; linked /NOTRACEBACK, to be
+  installed /PRIVILEGED=WORLD. Uses only what VMS 7.1 has, so the image runs there.
 
 ### Testing support
 

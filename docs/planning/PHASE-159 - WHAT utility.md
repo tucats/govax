@@ -3,7 +3,8 @@
 **Status:** planned 2026-12-09. The survey (subtask 1) done 2026-12-09,
 and reviewed the same day ("The review"): every recommendation taken.
 The probe (subtask 2) done 2026-12-09 in two rounds ("The probe's
-results"). govax's groundwork (subtask 3) done 2026-12-09.
+results"). govax's groundwork (subtask 3) done 2026-12-09. WHAT itself
+(subtask 4) done 2026-12-09.
 
 The author's request (2026-12-09): write a new utility, WHAT, in PL/I,
 its sources in the `SYS$EXAMPLES` area. It is an installed image, with
@@ -665,7 +666,7 @@ and times.
 4. **WHAT itself**: `internal/what` (D.1), WHAT.PLI (D.2–D.6),
    WHAT.CLD, BUILDWHAT.COM, WHAT.HLP, `go generate`, the committed image,
    and `internal/what`'s tests. Any compiler or RTL bug found is fixed
-   here.
+   here. (done 2026-12-09)
 5. **On the system volume, and the multiuser tests**: the `sysvol`
    entries (D.9), the startup and login procedures' lines (D.10),
    WHAT.TXT, and D.12's multitest cases.
@@ -796,6 +797,54 @@ and times.
     Go command, LIB$GET_HOSTNAME), HELP INSTALL, VAX-VMS-INTERNALS.md
     (7.11's read and pseudo-image name; installed images).
 
+- **2026-12-09** — Subtask 4, WHAT itself, done.
+  - `internal/what` (D.1): `src/what.pli`, `src/what.cld`,
+    `src/what.hlp`, `src/buildwhat.com` (the build procedure beside the
+    sources, all four going to SYS$EXAMPLES), the committed `what.exe`,
+    `build/` and `mkwhat/` for `go generate ./internal/what`. The image
+    is linked /NOTRACEBACK (V.6) and uses PLIGRTL and LIBRTL only.
+  - WHAT.PLI (D.2–D.6), commented for a reader new to PL/I and VMS: the
+    qualifiers by CLI$PRESENT, the later of `/BY_U...` and `/BY_P...`
+    found in `$LINE`; the `$GETJPIW` scan from PID -1 with one item list,
+    NOPRIV, NONEXPR, and SUSPENDED passed over, any other failure shown
+    by `$PUTMSG` and exited with, marked shown (D.11); MODE OTHER left
+    out, `/BATCH` and `/INTERACTIVE` by MODE, both together `/ALL`; a
+    subprocess's terminal its master's (LIB$GETJPI by MASTER_PID), a
+    batch job's `BATCH`; the image's name as Ctrl/T takes it apart; the
+    host's name from LIB$GET_HOSTNAME, else SYI$_NODENAME; times by
+    `$GETTIM`, LIB$SUB_TIMES, and `$ASCTIM`. **D.3 as built:** the rows
+    are a linked list of BASED structures, each put at its place in the
+    order as it is found (an insertion sort into the list), instead of
+    an array doubled when full: no size is built in either way, and the
+    list needs no copying.
+  - WHAT.CLD: IMAGE `SYS$SYSTEM:WHAT`, NOPARAMETERS, every qualifier
+    NONNEGATABLE, and `DISALLOW ALL AND BATCH`, `DISALLOW ALL AND
+    INTERACTIVE` (D.4): `%DCL-W-CONFLICT`, as govax's DCL words VMS's.
+  - No compiler or RTL bug was found. One trap of the language, worth a
+    comment in the source: a LEAVE with no label leaves the DO group it is
+    in, so in `IF ... THEN DO; ...; LEAVE; END;` it leaves the THEN's
+    `DO;`, not the loop around it (*Programming in VAX-11 PL/I*, 14.7);
+    govax has it right, and WHAT's backward scan for the image's name
+    labels its loop.
+  - Tests (`internal/what`): `TestCommittedImage`, `TestImageShape`
+    (named WHAT, PLIGRTL, no traceback); a console with WHAT installed
+    by SET COMMAND: the console alone under each qualifier,
+    subprocesses at DCL and running a program (on the console's
+    terminal), `/BATCH` with none, DCL's refusals (CONFLICT, NOTNEG,
+    MAXPARM), the node name with no host name, WHAT installed
+    /PRIVILEGED=WORLD, WHAT.HLP in a help library, and BUILDWHAT.COM
+    (built image against the committed one, section for section,
+    then installed and run). dclshr's section comparison moved to
+    `consoletest.SameSections`, shared by both.
+  - A scratch run with three users at three terminals (not kept;
+    subtask 5's multitest cases replace it) showed the rest: an
+    uninstalled WHAT run by ZED sees only ZED's process; installed with
+    WORLD, every user's; `/BY_USER` sorts ALICE, SYSTEM, ZED; and the last
+    of `/BY_PID` and `/BY_USER` wins either way round, abbreviated
+    (`/BY_P/INTER/BY_U`) too.
+
 ## Where things stand
 
-Subtask 4, WHAT itself, is next.
+Subtask 5, WHAT on the system volume and the multiuser tests, is next:
+`sysvol`'s entries replace what `internal/what`'s tests write to the
+volume themselves (`whatSystem`).

@@ -1,13 +1,12 @@
 package dclshr_test
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/dclshr"
-	"github.com/tucats/govax/internal/vmsimage"
 )
 
 // TestBuildProcedure runs BUILDDCLSHR.COM on govax (docs/planning/
@@ -62,52 +61,11 @@ func TestBuildProcedure(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		compareSections(t, image.name, built, committed)
+		consoletest.SameSections(t, image.name, built, committed)
 	}
 
 	// TYPE is the new TYPE.EXE, on the new DCLSHR.EXE.
 	if got := s.Run("TYPE A.TXT"); got != "alpha\n" {
 		t.Errorf("TYPE with the built images: %q", got)
-	}
-}
-
-// compareSections reports where the image built differs from the image
-// committed: their image sections, by address, size, type, and the bytes
-// of each section the file holds.
-func compareSections(t *testing.T, name string, built, committed []byte) {
-	t.Helper()
-
-	b, err := vmsimage.ReadImage(built)
-	if err != nil {
-		t.Fatalf("%s built: %v", name, err)
-	}
-
-	c, err := vmsimage.ReadImage(committed)
-	if err != nil {
-		t.Fatalf("%s committed: %v", name, err)
-	}
-
-	if len(b.ISDs) != len(c.ISDs) {
-		t.Fatalf("%s: %d sections built, %d committed", name, len(b.ISDs), len(c.ISDs))
-	}
-
-	for i, bi := range b.ISDs {
-		ci := c.ISDs[i]
-		if bi.Address() != ci.Address() || bi.Pages != ci.Pages || bi.Type() != ci.Type() || bi.GlobalName != ci.GlobalName {
-			t.Errorf("%s section %d: built %+v, committed %+v", name, i, bi, ci)
-
-			continue
-		}
-
-		if bi.VBN == 0 || ci.VBN == 0 {
-			continue // demand zero: nothing in the file
-		}
-
-		bb := vmsimage.Blocks(built, bi.VBN, uint32(bi.Pages))
-		cb := vmsimage.Blocks(committed, ci.VBN, uint32(ci.Pages))
-
-		if !bytes.Equal(bb, cb) {
-			t.Errorf("%s section %d (at %08X, %d pages): its bytes differ", name, i, bi.Address(), bi.Pages)
-		}
 	}
 }

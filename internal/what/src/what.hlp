@@ -1,0 +1,87 @@
+1 WHAT
+
+   Shows what each user on the system is running: a line for each
+   process of a user's job, with its terminal, its user, the program it
+   is running, the CPU time it has used, and how long it has been logged
+   in.
+
+   WHAT is an example program, written in PL/I, whose source is in
+   SYS$EXAMPLES. A system manager turns it on; SYS$EXAMPLES:WHAT.TXT says
+   how.
+
+   Format
+
+     WHAT
+
+2 Description
+
+   WHAT lists the processes of the users' jobs: interactive users'
+   processes, batch jobs' processes, and their subprocesses. The system's
+   own processes (the job controller, and the like) aren't shown.
+
+   The heading names the computer, gives the time, and counts the users
+   whose processes are shown. Then, for each process:
+
+   PID         The process's identification, in hexadecimal.
+
+   Term        Its terminal: for a subprocess, the terminal of the
+               process that spawned it; BATCH for a batch job's
+               process.
+
+   User        Its user's name. The process running WHAT is marked with
+               a * before the name.
+
+   Executing   The program it is running, or (DCL) when it is at DCL's
+               prompt or running one of DCL's own commands.
+
+   CPU Time    The processor time it has used, as hours, minutes,
+               seconds, and hundredths.
+
+   Duration    How long since it logged in or was created, as days,
+               hours, minutes, and seconds.
+
+   WHAT installed with the WORLD privilege shows every user's
+   processes. Otherwise it shows only the processes your privileges let
+   you see, and leaves the rest out.
+
+2 Qualifiers
+/ALL
+
+   Shows every process of a user's job. This is the default. /ALL can't
+   be given with /BATCH or /INTERACTIVE.
+
+/BATCH
+
+   Shows only the processes of batch jobs. With /INTERACTIVE as well,
+   shows both, as /ALL does.
+
+/BY_PID
+
+   Shows the processes in order of PID. This is the default. If both
+   /BY_PID and /BY_USER are given, the one given last is used.
+
+/BY_USER
+
+   Shows the processes in order of user name, each user's processes in
+   order of PID.
+
+/INTERACTIVE
+
+   Shows only the processes of users logged in at terminals, and their
+   subprocesses.
+
+2 Examples
+
+   1.$ WHAT
+     WHAT on BabyGrand at  9-DEC-2026 10:36:45, showing 2 users
+     PID      Term   User           Executing          CPU Time      Duration
+     00000302 OPA0   SYSTEM         PLIG            00:00:00.03    0 01:23:53
+     00000304 TTA3  *TOM            WHAT            00:00:02.01    0 00:19:01
+     00000310 BATCH  TOM            FCALC           00:00:05.39    0 00:04:45
+
+     SYSTEM, at the console, is compiling a PL/I program, and TOM, who
+     ran WHAT at TTA3, has a batch job running FCALC.
+
+   2.$ WHAT/BATCH/BY_USER
+
+     Shows the batch jobs' processes, in order of user name.
