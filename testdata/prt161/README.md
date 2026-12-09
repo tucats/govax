@@ -160,6 +160,26 @@ JOBS, SERVICES, and END run to their ends, their printing commands
 refused, as govax has none yet. `prt161q.mar` assembles with govax's
 MACRO with no undefined symbol but the four routines it calls.
 
+## The run (2026-12-09)
+
+The author ran the probe on the simh VAX (VMS V7.1, node SIMVAX) on
+2026-12-09. The first try filled the VAX's system disk; after space was
+freed, the whole probe ran again from the start, and the files here are
+that one clean run (`#### START 2026-12-09 17:29:14` to `#### END`).
+What it showed is the phase doc's A.4, which also lists what it left
+open: 2 KB of terminal output lost in FORMS (F17 to F19), and five flaws
+of the probe's own (Q13's continuation lines, PRT161F.DAT's blank
+FORTRAN controls, the CONTROL jobs that printed before they could be
+stopped, J25's syntax, and the file items' search context). `gen.go`
+still has those flaws; a second run is the phase doc's second review,
+question 1.
+
+To read `prt161.lpt`, divide it at each `#### CASE` line (the text before
+the first is SETUP's and DEVICE's direct writes). Each case's bytes begin
+with the form feed that ends its marker job, and where a queue's
+`/SEPARATE` asks for them, they hold the next marker's flag page and the
+marker's own trailer page too.
+
 ## The oracle tests
 
 None yet: the phase's subtasks 6 to 15 hold govax to this probe's
