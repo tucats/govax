@@ -7,8 +7,8 @@ and stripped builds) done 2026-12-09. Subtask 2 (`gopackages` without
 (govax on `v0.1.6`) done 2026-12-09. Subtask 4 (compressed embedded
 files) done 2026-12-09. Subtask 5 (documents) done 2026-12-09. Subtask 6
 (`tools/build.ps1`, added at the author's request) done 2026-12-09,
-awaiting the author's check on Windows ("Hands-on checks by the
-author"). The phase is done: tools/build's binary is 30.1 MB on macOS,
+and the author's checks on Windows ("Hands-on checks by the author") all
+passed, 2026-12-09. The phase is done: tools/build's binary is 30.1 MB on macOS,
 from 48.7 MB.
 
 The author's request (2026-12-09): the govax executable has grown to
@@ -183,7 +183,8 @@ the step working too: without the tag the files are embedded raw.
    size study, PLAN.md's summary. (done 2026-12-09)
 6. `tools/build.ps1`, a PowerShell script that builds a Windows
    `govax.exe` as `tools/build` does (added 2026-12-09 at the author's
-   request). (done 2026-12-09; the author's check on Windows pending)
+   request). (done 2026-12-09; checked on Windows by the author
+   2026-12-09)
 
 ## Hands-on checks by the author
 
@@ -201,6 +202,14 @@ On a Windows system, from a fresh clone:
    with CR LF; whether govax copes was never tried (none of its
    developers builds on Windows). A clone made with `git clone -c
    core.autocrlf=false` avoids it.
+
+**Result (2026-12-09):** all passed, on an ARM Windows system. The
+script warned about CR LF line endings in the author's first clone
+(`core.autocrlf` on); recloned with `-c core.autocrlf=false`, the build
+and the ad hoc checks went fine. The arm64 `govax.exe` was 29,602,304
+bytes, within a kilobyte of the cross-build from macOS (29,601,280).
+Whether govax copes with CR LF text files built in stays untried; the
+warning and the clone instruction stand instead.
 
 ## Progress log
 
@@ -279,3 +288,7 @@ On a Windows system, from a fresh clone:
   with `-g`), each a PE32+ console executable with the version and time
   in it; `-i` changed only the number. Windows PowerShell 5.1 itself and
   a run on Windows are the author's checks.
+- **2026-12-09 — the author's checks on Windows.** All passed (the
+  result is under "Hands-on checks by the author"): the build, `-i`,
+  `-g`, and a console session, from a clone made with `core.autocrlf`
+  off after the script warned about the first.
