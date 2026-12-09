@@ -71,9 +71,9 @@ func TestSSHUnprivileged(t *testing.T) {
 		{`SET DEFAULT "/tmp"`, "%GOVAX-E-HOSTDEF"},
 
 		// The operator's commands, and those that work the machine.
-		{`PRINT 1`, "%GOVAX-E-NOTOPER, PRINT is the operator's"},
-		{`SET EDITOR/COMMAND=vi`, "%GOVAX-E-NOTOPER, SET EDITOR is the operator's"},
-		{`SYSDEBUG`, "%GOVAX-E-NOTOPER, SYSDEBUG is the operator's"},
+		{`PRINT 1`, "%GOVAX-E-NOTOPER, PRINT is an operator command"},
+		{`SET EDITOR/COMMAND=vi`, "%GOVAX-E-NOTOPER, SET EDITOR is an operator command"},
+		{`SYSDEBUG`, "%GOVAX-E-NOTOPER, SYSDEBUG is an operator command"},
 		{`ASM`, notMulti},
 
 		// Kernel mode, and privileges not authorized.

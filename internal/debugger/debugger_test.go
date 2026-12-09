@@ -160,7 +160,7 @@ func TestConsoleVerbRefused(t *testing.T) {
 	out, err := s.do(t, "DIRECTORY")
 
 	want := "%DEBUG-E-SYNTAX, command syntax error at or near 'DIRECTORY'\n" +
-		"%DEBUG-I-CONSOLECOMMAND, 'DIRECTORY' is a console command; EXIT returns to the console\n"
+		"%DEBUG-I-CONSOLECOMMAND, 'DIRECTORY' is a console command - EXIT returns to the console\n"
 	if out != want {
 		t.Errorf("DIRECTORY at DBG>:\n got %q\nwant %q", out, want)
 	}

@@ -19,7 +19,7 @@ const (
 	mountDevAlloc = "%SYSTEM-W-DEVALLOC, device already allocated to another user"
 	mountRefused  = "%MOUNT-F-DEVALLOC, device already allocated to another user"
 	mountDevMount = "%MOUNT-F-DEVMOUNT, device is already mounted"
-	mountConflict = "%DCL-E-BADQUALIFIERCOMBO, Invalid combination of qualifiers SYSTEM and SHARE"
+	mountConflict = "%DCL-E-BADQUALIFIERCOMBO, invalid combination of qualifiers SYSTEM and SHARE"
 )
 
 // cannotDismount is DISMOUNT's answer for a volume the caller's job has
@@ -947,7 +947,7 @@ func TestUserRAMDisks(t *testing.T) {
 		return
 	}
 
-	const quota = "%GOVAX-E-RAMQUOTA, your RAM disks would total 80000 blocks; your quota is 65536"
+	const quota = "%GOVAX-E-RAMQUOTA, your RAM disks would total 80000 blocks (quota 65536)"
 
 	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
 	defineRAMDisks(t, s, 1)

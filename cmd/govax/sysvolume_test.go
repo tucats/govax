@@ -116,7 +116,7 @@ func TestRun_systemVolume(t *testing.T) {
 		t.Fatalf("run: %v\n%s", err, buf.String())
 	}
 
-	if want := "%MOUNT-I-SYSINIT, system volume " + path + " initialized again; the old one is " + path + ".old\n"; !strings.Contains(buf.String(), want) {
+	if want := "%MOUNT-I-SYSINIT, system volume " + path + " initialized again, the old one kept as " + path + ".old\n"; !strings.Contains(buf.String(), want) {
 		t.Errorf("output lacks %q:\n%s", want, buf.String())
 	}
 

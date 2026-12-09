@@ -77,7 +77,7 @@ func TestLinkOptionsInput(t *testing.T) {
 		"$ LINK_STATUS == $STATUS",
 		link + "SYS$INPUT/OPTIONS",
 		"UNSUPPORTED=1",
-		"%DCL-E-LINKING, Linking entry.obj: the option UNSUPPORTED= isn't supported yet",
+		"%DCL-E-LINKING, linking entry.obj: the option UNSUPPORTED= isn't supported yet",
 		"$ SET NOVERIFY",
 		"",
 	}, "\n")

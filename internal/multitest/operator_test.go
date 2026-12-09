@@ -63,7 +63,7 @@ func TestOperatorCommands(t *testing.T) {
 
 	for _, rc := range operatorRefusals {
 		_, after, ok := strings.Cut(got, "$ "+rc.command+"\n")
-		if want := "%GOVAX-E-NOTOPER, " + rc.name + " is the operator's: give it at the console\n"; !ok || !strings.HasPrefix(after, want) {
+		if want := "%GOVAX-E-NOTOPER, " + rc.name + " is an operator command - use the console\n"; !ok || !strings.HasPrefix(after, want) {
 			t.Errorf("%s: want %q after it in:\n%s", rc.command, want, got)
 		}
 	}

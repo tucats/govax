@@ -84,12 +84,12 @@ func TestShutdown(t *testing.T) {
 
 	got := op.Transcript()
 
-	jobs := "Y\n%GOVAX-W-JOBSEXECUTING, 1 batch job executing; ending govax ends it\nEnd it and exit? (Y or N) [N]: "
+	jobs := "Y\n%GOVAX-W-JOBSEXECUTING, 1 batch job executing - ending govax ends it\nEnd it and exit? (Y or N) [N]: "
 
 	for _, want := range []string{
 		"BATCH_1",
 		shutdownQuestion("3 users") + jobs + "N\n$ WRITE SYS$OUTPUT \"STILL UP\"\nSTILL UP\n",
-		shutdownQuestion("3 users") + jobs + "Y\n%GOVAX-I-JOBSENDED, batch jobs requeued to restart: 0; ended (queue reset): 1\n",
+		shutdownQuestion("3 users") + jobs + "Y\n%GOVAX-I-JOBSENDED, batch jobs requeued to restart: 0, ended (queue reset): 1\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the console's transcript has no %q:\n%s", want, got)

@@ -1247,7 +1247,7 @@ govax then asks the question that single-user govax asks before it
 ends them:
 
 ```text
-%GOVAX-W-JOBSEXECUTING, 1 batch job executing; ending govax ends it
+%GOVAX-W-JOBSEXECUTING, 1 batch job executing - ending govax ends it
 End it and exit? (Y or N) [N]:
 ```
 
@@ -1597,7 +1597,7 @@ and the session continues:
 
 ```text
 $ PRINT "HELLO"
-%GOVAX-E-NOTOPER, PRINT is the operator's: give it at the console
+%GOVAX-E-NOTOPER, PRINT is an operator command - use the console
 ```
 
 The commands that only display settings (`SHOW DEBUG`, `SHOW RADIX`,
@@ -2485,7 +2485,7 @@ On a multiuser system, an ordinary user can't mount a container file
   would exceed that quota is rejected:
 
   ```text
-  %GOVAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
+  %GOVAX-E-RAMQUOTA, your RAM disks would total 70000 blocks (quota 65536)
   -GOVAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
   ```
 
@@ -3176,7 +3176,7 @@ built into the executable, using the list in `GOVAX$FILES.DAT`:
   reports that once for each new copy:
 
   ```text
-  %MOUNT-I-SYSKEPT, DUA0:[SYSTEM.SYSMGR]STARTUP.COM was changed, govax's new version not installed
+  %MOUNT-I-SYSKEPT, DUA0:[SYSTEM.SYSMGR]STARTUP.COM was changed - the new version from this govax was not installed
   ```
 
   To accept the new copy, delete or rename your version. The next start
@@ -3244,7 +3244,7 @@ second session that starts while the first is running mounts the volume
 read-only:
 
 ```text
-%MOUNT-I-SYSREADONLY, system volume /Users/me/.govax/govax-system.dsk is in use by another govax session; mounted read-only
+%MOUNT-I-SYSREADONLY, system volume /Users/me/.govax/govax-system.dsk in use by another govax session, mounted read-only
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _DUA0:
 ```
 
@@ -3613,7 +3613,7 @@ created. So that your edits aren't lost, the scratch copy is kept, and
 the message gives its location:
 
 ```text
-%EDIT-E-TOOLONG, line 2 is 83 characters long, too long for DUA1:[WORK]DATA.FIX;1, whose records hold 80; it is unchanged
+%EDIT-E-TOOLONG, line 2 is 83 characters long, too long for DUA1:[WORK]DATA.FIX;1, whose records hold 80 - the file is unchanged
 -EDIT-I-KEPT, the edited text is in /tmp/govax-edit-1838201843/data.fix
 ```
 
@@ -4574,7 +4574,7 @@ its path (`"./prog.mar"`) or `/HOST`:
 
 ```text
 $ SET DEFAULT "/Users/me/src"
-%GOVAX-E-HOSTDEF, /Users/me/src is a host directory; the default must be on a mounted volume (name host files with a path such as "./name", or /HOST)
+%GOVAX-E-HOSTDEF, /Users/me/src is a host directory - set the default to a mounted volume, and name a host file with a path ("./name") or /HOST
 ```
 
 govax has no default device only when it runs with no system volume
@@ -6082,9 +6082,9 @@ confirmation first:
 
 ```text
 $ LOGOUT
-%GOVAX-W-JOBSEXECUTING, 1 batch job executing; ending govax ends it
+%GOVAX-W-JOBSEXECUTING, 1 batch job executing - ending govax ends it
 End them and exit? (Y or N) [N]: Y
-%GOVAX-I-JOBSENDED, batch jobs requeued to restart: 1; ended (queue reset): 0
+%GOVAX-I-JOBSENDED, batch jobs requeued to restart: 1, ended (queue reset): 0
 ```
 
 A job that was submitted with `/RESTART` is returned to its queue and

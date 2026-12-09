@@ -134,12 +134,12 @@ const (
 )
 
 func init() {
-	DefineMessage(SS_STATUS, SYSFacility, "NORMAL", "Completed successfully")
-	DefineMessage(SS_ACCVIO, SYSFacility, "ACCVIO", "Access violation at !X")
+	DefineMessage(SS_STATUS, SYSFacility, "NORMAL", "normal successful completion")
+	DefineMessage(SS_ACCVIO, SYSFacility, "ACCVIO", "access violation at !X")
 	DefineMessage(SS_BADPARAM, SYSFacility, "BADPARAM", "bad parameter value")
 	DefineMessage(SS_DEVMOUNT, SYSFacility, "DEVMOUNT", "device is already mounted")
 	DefineMessage(SS_DEVNOTMOUNT, SYSFacility, "DEVNOTMOUNT", "device is not mounted")
-	DefineMessage(SS_NOMOUNT, SYSFacility, "NOMOUNT", "Unable to complete MOUNT/DISMOUNT operation on device !S")
+	DefineMessage(SS_NOMOUNT, SYSFacility, "NOMOUNT", "unable to complete MOUNT/DISMOUNT operation on device !S")
 	DefineMessage(SS_NOSUCHFILE, SYSFacility, "NOSUCHFILE", "no such file")
 	DefineMessage(SS_NOSUCHDEV, SYSFacility, "NOSUCHDEV", "no such device available")
 	DefineMessage(SS_DEVALLOC, SYSFacility, "DEVALLOC", "device already allocated to another user")

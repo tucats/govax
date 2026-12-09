@@ -208,7 +208,7 @@ var err113BDifferences = map[string][]err113Difference{
 		vms: "%DCL-W-DIRECT, invalid directory syntax - check brackets and other delimiters\n" +
 			" \\DCL[X.TXT\\\n  $STATUS == \"%X00038030\"\n%DCL-W-DIRECT, invalid directory syntax - check brackets and other delimiters\n" +
 			" \\DCL[X.COM\\\n",
-		govax: "%DCL-E-UNDEFSYM, Undefined symbol \"DCL\"\n  $STATUS == \"%X00200072\"\n" +
+		govax: "%DCL-E-UNDEFSYM, undefined symbol \"DCL\"\n  $STATUS == \"%X00200072\"\n" +
 			"%DCL-W-DIRECT, invalid directory syntax - check brackets and other delimiters\n" +
 			" \\DCL[X.COM\\\n",
 		why: "govax's PRINT is the machine console's, printing an expression, not VMS's queue command",

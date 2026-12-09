@@ -25,7 +25,7 @@ const (
 )
 
 func init() {
-	DefineMessage(LIB_HALT, LIBFacility, "HALT", "Halt requested")
-	DefineMessage(LIB_PANIC, LIBFacility, "PANIC", "Handler panic: !S")
-	DefineMessage(LIB_UNRESOLVED, LIBFacility, "UNRESOLVED", "Unresolved shim symbol !S")
+	DefineMessage(LIB_HALT, LIBFacility, "HALT", "halt requested")
+	DefineMessage(LIB_PANIC, LIBFacility, "PANIC", "handler panic: !S")
+	DefineMessage(LIB_UNRESOLVED, LIBFacility, "UNRESOLVED", "unresolved shim symbol !S")
 }

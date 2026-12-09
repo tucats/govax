@@ -535,7 +535,7 @@ func TestDispatch_fortranSource(t *testing.T) {
 	run(`FORTRAN/CONTINUATIONS=100/NOOBJECT "`+src+`"`, vmserrors.CLI_FORCONTRANGE)
 
 	if err := d.Dispatch(`FORTRAN/CONTINUATIONS=100/NOOBJECT "` + src + `"`); err == nil ||
-		!strings.Contains(err.Error(), "/CONTINUATIONS=100 is out of range; give 0 to 99") {
+		!strings.Contains(err.Error(), "/CONTINUATIONS=100 is out of range - give 0 to 99") {
 		t.Errorf("/CONTINUATIONS=100: %v", err)
 	}
 

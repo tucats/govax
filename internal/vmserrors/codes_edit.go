@@ -33,11 +33,11 @@ const (
 )
 
 func init() {
-	DefineMessage(EDIT_COMMAND, EDITFacility, "COMMAND", "the editor's command !S can't be used: !S")
+	DefineMessage(EDIT_COMMAND, EDITFacility, "COMMAND", "the editor command !S can't be used: !S")
 	DefineMessage(EDIT_SCRATCH, EDITFacility, "SCRATCH", "the scratch directory !S can't be used: !S")
-	DefineMessage(EDIT_EDITOR, EDITFacility, "EDITOR", "the editor !S failed: !S; !S is unchanged")
+	DefineMessage(EDIT_EDITOR, EDITFacility, "EDITOR", "the editor !S failed: !S - !S is unchanged")
 	DefineMessage(EDIT_NOTTEXT, EDITFacility, "NOTTEXT", "!S can't be edited as text: !S")
 	DefineMessage(EDIT_READONLY, EDITFacility, "READONLY", "!S can't be edited: its volume is mounted read-only")
-	DefineMessage(EDIT_TOOLONG, EDITFacility, "TOOLONG", "line !S is !S characters long, too long for !S, whose records hold !S; it is unchanged")
+	DefineMessage(EDIT_TOOLONG, EDITFacility, "TOOLONG", "line !S is !S characters long, too long for !S, whose records hold !S - the file is unchanged")
 	DefineMessage(EDIT_NOTSAVED, EDITFacility, "NOTSAVED", "!S is unchanged: !S")
 }

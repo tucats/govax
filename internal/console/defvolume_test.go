@@ -101,7 +101,7 @@ func TestMountDefaultVolume_existing(t *testing.T) {
 
 		for _, want := range []string{
 			"%MOUNT-I-MOUNTED, OLDVOL mounted on _DUA1:\n",
-			"%MOUNT-W-NODIR, directory [SRC] not found on DUA1:; using [000000]\n",
+			"%MOUNT-W-NODIR, directory [SRC] not found on DUA1: - using [000000]\n",
 		} {
 			if !strings.Contains(out, want) {
 				t.Errorf("output %q lacks %q", out, want)

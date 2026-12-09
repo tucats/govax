@@ -128,7 +128,7 @@ func TestRun_endWithJobsAutostart(t *testing.T) {
 		"Batch queue SYS$BATCH, available, on GOVAX::",
 		"AGAIN           SYSTEM               Executing",
 		"ONCE            SYSTEM               Retained on error",
-		"%GOVAX-I-JOBSENDED, batch jobs requeued to restart: 1; ended (queue reset): 0",
+		"%GOVAX-I-JOBSENDED, batch jobs requeued to restart: 1, ended (queue reset): 0",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the next session: no %q in:\n%s", want, out)
@@ -168,8 +168,8 @@ func endWithJobs(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"%GOVAX-W-JOBSEXECUTING, 2 batch jobs executing; ending govax ends them",
-		"%GOVAX-I-JOBSENDED, batch jobs requeued to restart: 1; ended (queue reset): 1",
+		"%GOVAX-W-JOBSEXECUTING, 2 batch jobs executing - ending govax ends them",
+		"%GOVAX-I-JOBSENDED, batch jobs requeued to restart: 1, ended (queue reset): 1",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in:\n%s", want, out)

@@ -34,7 +34,7 @@ func TestRun_debugSession(t *testing.T) {
 	for _, want := range []string{
 		"Ends the debugger session",
 		"%DEBUG-E-SYNTAX, command syntax error at or near 'DIRECTORY'",
-		"is a console command; EXIT returns to the console",
+		"is a console command - EXIT returns to the console",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("output lacks %q", want)

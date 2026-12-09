@@ -100,7 +100,7 @@ func TestRAMDisk(t *testing.T) {
 		{"MOUNT/NOLOG MDA", ""},
 		{"DEFINE/DEVICE MDA3 /MAXBLOCK=1000 /VOLNAME=THIRD", "%GOVAX-I-RAMDISK, _MDA3: defined, 1000 blocks"},
 		{"DEFINE/DEVICE MDA /MAXBLOCK=1000", "%GOVAX-I-RAMDISK, _MDA1: defined, 1000 blocks"},
-		{"MOUNT/NOWRITE MDA1:", "%GOVAX-W-RAMNOWRITE, _MDA1: has no volume yet; its first mount must be writable"},
+		{"MOUNT/NOWRITE MDA1:", "%GOVAX-W-RAMNOWRITE, _MDA1: has no volume - its first mount must be writable"},
 		// A new volume's label must be a name: a colon typed after it, as
 		// after a device, isn't part of one, nor is a thirteenth character.
 		{"MOUNT MDA1: PROJECT:", "%GOVAX-E-RAMLABEL, PROJECT: is not a volume label: give 1 to 12 letters, digits, $, _, or -"},

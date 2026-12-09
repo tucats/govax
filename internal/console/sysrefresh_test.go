@@ -141,7 +141,7 @@ func TestSystemVolumeRefresh(t *testing.T) {
 
 	out := buf.String()
 	for _, want := range []string{
-		"%MOUNT-I-SYSKEPT, DUA0:" + startup + " was changed, govax's new version not installed\n",
+		"%MOUNT-I-SYSKEPT, DUA0:" + startup + " was changed - the new version from this govax was not installed\n",
 		"%MOUNT-I-SYSUPDATED, 3 files on system volume DUA0: updated by this govax\n",
 	} {
 		if !strings.Contains(out, want) {

@@ -168,7 +168,7 @@ func TestSystemHelpRefresh(t *testing.T) {
 
 	_, buf, _ = mountTestSystemVolume(t, dclcmd.SystemVolume{File: path})
 
-	want := "%MOUNT-I-SYSKEPT, DUA0:" + spec + "(COPY) was changed, govax's new version not installed\n"
+	want := "%MOUNT-I-SYSKEPT, DUA0:" + spec + "(COPY) was changed - the new version from this govax was not installed\n"
 	if !strings.Contains(buf.String(), want) || strings.Count(buf.String(), "SYSKEPT") != 1 {
 		t.Errorf("output lacks %q once:\n%s", want, buf)
 	}

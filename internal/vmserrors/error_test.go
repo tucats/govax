@@ -9,7 +9,7 @@ import (
 func TestErrorAccvioWithArgument(t *testing.T) {
 	err := New(SS_ACCVIO, uint32(0xDEADBEEF))
 
-	const want = "SYSTEM-F-ACCVIO, Access violation at deadbeef"
+	const want = "SYSTEM-F-ACCVIO, access violation at deadbeef"
 
 	if got := err.Error(); got != want {
 		t.Errorf("Error() = %q, want %q", got, want)
@@ -71,7 +71,7 @@ func TestErrorMountCodesFormatDeviceName(t *testing.T) {
 
 	cause := New(SS_ACCVIO) // any distinguishable underlying error works here
 	got := Wrap(SS_NOMOUNT, cause, "DUA0").Error()
-	want := "SYSTEM-F-NOMOUNT, Unable to complete MOUNT/DISMOUNT operation on device DUA0"
+	want := "SYSTEM-F-NOMOUNT, unable to complete MOUNT/DISMOUNT operation on device DUA0"
 
 	if got != want {
 		t.Errorf("SS_NOMOUNT.Error() = %q, want %q", got, want)
@@ -85,7 +85,7 @@ func TestShowCause(t *testing.T) {
 	defer noInlineCause()()
 
 	cause := errors.New("open x: no such file or directory")
-	msg := "SYSTEM-F-NOMOUNT, Unable to complete MOUNT/DISMOUNT operation on device DUA0"
+	msg := "SYSTEM-F-NOMOUNT, unable to complete MOUNT/DISMOUNT operation on device DUA0"
 
 	if got := Wrap(SS_NOMOUNT, cause, "DUA0").Error(); got != msg {
 		t.Errorf("off: %q", got)

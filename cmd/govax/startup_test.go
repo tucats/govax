@@ -128,7 +128,7 @@ func TestRun_systemVolumeGrammar(t *testing.T) {
 	const spec = "[SYSTEM.SYSMGR]CONSOLE.DCL"
 
 	grammar := builtin(t, "console.dcl")
-	warning := "%GOVAX-W-SYSGRAMMAR, DUA0:" + spec + " on the system volume not used; govax's own instead"
+	warning := "%GOVAX-W-SYSGRAMMAR, DUA0:" + spec + " on the system volume not used - using the built-in one"
 
 	// Doesn't parse.
 	putOnSystemVolume(t, spec, "grammar console\n    verb\n")

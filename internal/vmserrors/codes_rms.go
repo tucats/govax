@@ -46,11 +46,11 @@ const (
 func init() {
 	DefineMessage(RMS_NORESOLVER, RMSFacility, "NORESOLVER", ".INCLUDE !Q: no include resolver configured")
 	DefineMessage(RMS_INCLUDE, RMSFacility, "INCLUDE", ".INCLUDE !Q")
-	DefineMessage(RMS_NOIMAGE, RMSFacility, "NOIMAGE", "No !S image loaded")
-	DefineMessage(RMS_READFIELD, RMSFacility, "READFIELD", "Reading !S !S")
-	DefineMessage(RMS_READPAGE, RMSFacility, "READPAGE", "Reading !S page at !XL")
+	DefineMessage(RMS_NOIMAGE, RMSFacility, "NOIMAGE", "no !S image loaded")
+	DefineMessage(RMS_READFIELD, RMSFacility, "READFIELD", "reading !S !S")
+	DefineMessage(RMS_READPAGE, RMSFacility, "READPAGE", "reading !S page at !XL")
 	DefineMessage(RMS_BADMAGIC, RMSFacility, "BADMAGIC", "!S is not a binary ROM image")
-	DefineMessage(RMS_IMAGETOOLARGE, RMSFacility, "IMAGETOOLARGE", "!S image too large; error loading page at !XL")
-	DefineMessage(RMS_IMAGENOTFOUND, RMSFacility, "IMAGENOTFOUND", "Image !S not found")
-	DefineMessage(RMS_SHORTHEADER, RMSFacility, "SHORTHEADER", "Image !S: file too short for a header")
+	DefineMessage(RMS_IMAGETOOLARGE, RMSFacility, "IMAGETOOLARGE", "!S image too large - error loading page at !XL")
+	DefineMessage(RMS_IMAGENOTFOUND, RMSFacility, "IMAGENOTFOUND", "image !S not found")
+	DefineMessage(RMS_SHORTHEADER, RMSFacility, "SHORTHEADER", "image !S: file too short for a header")
 }

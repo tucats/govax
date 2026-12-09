@@ -219,7 +219,7 @@ func TestConsoleLogoutShutdown(t *testing.T) {
 
 	for _, want := range []string{
 		"Terminal TTA0:,", `"BOB"`, "[BOB]",
-		"%GOVAX-E-NOTOPER, LOGOUT/SHUTDOWN is the operator's: give it at the console\n",
+		"%GOVAX-E-NOTOPER, LOGOUT/SHUTDOWN is an operator command - use the console\n",
 		"\nSTILL HERE\n",
 	} {
 		if !strings.Contains(theirs, want) {

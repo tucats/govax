@@ -146,7 +146,7 @@
    can total no more than vax.ramdisk.user blocks (65536 unless the key
    is set):
 
-     %GOVAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
+     %GOVAX-E-RAMQUOTA, your RAM disks would total 70000 blocks (quota 65536)
      -GOVAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
 
    Defining a RAM disk that the system defined, such as MDA0, again

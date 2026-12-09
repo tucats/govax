@@ -3,8 +3,8 @@ package console
 import (
 	"bytes"
 	"os"
-	"regexp"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -259,9 +259,9 @@ func TestHelp90DCLMessages(t *testing.T) {
 	}
 
 	cases := []struct{ line, want string }{
-		{"HELP/NOPROMPT/SEARCH=X", "HELP /SEARCH is not implemented yet"},
-		{"HELP/NOPROMPT/EXACT ALPHA", "HELP /EXACT is not implemented yet"},
-		{"HELP/NOPROMPT/PAGE=SAVE=4 ALPHA", "HELP /PAGE=SAVE is not implemented yet"},
+		{"HELP/NOPROMPT/SEARCH=X", "HELP /SEARCH is not implemented"},
+		{"HELP/NOPROMPT/EXACT ALPHA", "HELP /EXACT is not implemented"},
+		{"HELP/NOPROMPT/PAGE=SAVE=4 ALPHA", "HELP /PAGE=SAVE is not implemented"},
 		{"HELP/NOPROMPT/NOLIBRARY/NOUSERLIBRARY ALPS", "%LBR-E-NOHLPLIBS, no default help libraries can be opened"},
 		{"HELP/NOPROMPT/NOUSERLIBRARY/LIBRARY=H90DIR:H90T.TLB ALPS",
 			"HELP-E-OPENIN, error opening DUA1:[000000]H90T.TLB;1 as input\n-LBR-E-NOTHLPLIB, not a HELP library"},

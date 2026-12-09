@@ -294,7 +294,7 @@ func (c *Context) ramDiskUnit(name string) string {
 //
 // Over a user's quota, the same, naming vax.ramdisk.user:
 //
-//	%GOVAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
+//	%GOVAX-E-RAMQUOTA, your RAM disks would total 70000 blocks (quota 65536)
 //	-GOVAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
 func (c *Context) ramDiskRefusal(err error, unit string) error {
 	var (

@@ -103,7 +103,7 @@
    In any other session of a multiuser system, LOGOUT refuses
    /SHUTDOWN, and the session is not logged out:
 
-     %GOVAX-E-NOTOPER, LOGOUT/SHUTDOWN is the operator's: give it at the console
+     %GOVAX-E-NOTOPER, LOGOUT/SHUTDOWN is an operator command - use the console
 
    At the console, /SHUTDOWN requires SYSPRV, as LOGOUT does (see
    Description).

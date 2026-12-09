@@ -129,7 +129,7 @@ func (m *Machine) EvalWholeMode(radix int, text string, value bool) (uint32, err
 
 // debuggerSymbolError rewords an "undefined symbol" error of the
 // expression evaluator the way the VMS debugger says it. The console's
-// words are %CLI-E-UNDEFSYM, Undefined symbol "X"; the debugger's are
+// words are %CLI-E-UNDEFSYM, undefined symbol "X"; the debugger's are
 // %DEBUG-E-NOSYMBOL, symbol 'X' is not in the symbol table (the probe's
 // sessions show it for a name, a path name, and a %LINE alike). Any other
 // error is returned as it is.

@@ -181,7 +181,7 @@ func TestSystemVolumeShared(t *testing.T) {
 	}
 
 	if want := "%MOUNT-I-SYSREADONLY, system volume " + path +
-		" is in use by another govax session; mounted read-only\n"; !strings.Contains(buf.String(), want) {
+		" in use by another govax session, mounted read-only\n"; !strings.Contains(buf.String(), want) {
 		t.Errorf("output lacks %q:\n%s", want, buf)
 	}
 
@@ -252,7 +252,7 @@ func TestSystemVolumeInitialize(t *testing.T) {
 		t.Fatalf("result = %+v; output:\n%s", r, buf)
 	}
 
-	if want := "%MOUNT-I-SYSINIT, system volume " + path + " initialized again; the old one is " +
+	if want := "%MOUNT-I-SYSINIT, system volume " + path + " initialized again, the old one kept as " +
 		path + ".old\n"; !strings.Contains(buf.String(), want) {
 		t.Errorf("output lacks %q:\n%s", want, buf)
 	}
