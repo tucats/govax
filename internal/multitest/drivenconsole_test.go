@@ -154,7 +154,7 @@ func TestDrivenConsoleReadKeys(t *testing.T) {
 	// Ctrl/C always has.
 	for _, want := range []string{
 		"Line? ONE\nLine? \n" + interrupt + "$ STOP\n",
-		"$ RUN ASK\nLine? \n" + interrupt + "%VAX-I-ATTENTION, execution interrupted",
+		"$ RUN ASK\nLine? \n" + interrupt + "%GOVAX-I-ATTENTION, execution interrupted",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the console's transcript lacks %q", want)

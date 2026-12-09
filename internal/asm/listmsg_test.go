@@ -74,14 +74,14 @@ func TestMacroMessageFor(t *testing.T) {
 		want   string
 		column bool
 	}{
-		{instruction, vmserrors.Wrap(vmserrors.VAX_OPERANDERR, vmserrors.New(vmserrors.VAX_SHORTRANGE), "MOVL", 1),
+		{instruction, vmserrors.Wrap(vmserrors.GOVAX_OPERANDERR, vmserrors.New(vmserrors.GOVAX_SHORTRANGE), "MOVL", 1),
 			"%MACRO-W-DATATRUNC, Data truncation error", false},
-		{instruction, vmserrors.New(vmserrors.VAX_EXTRATEXT, "R2"), "%MACRO-E-TOOMNYOPND, Too many operands for instruction", true},
-		{data, vmserrors.New(vmserrors.VAX_EXTRATEXT, "X"), "%MACRO-E-DIRSYNX, Directive syntax error", true},
-		{show, vmserrors.New(vmserrors.VAX_BADKEYWORD, ".SHOW", "XX"), "%MACRO-E-NOTLGLISOP, Not a legal listing option", true},
-		{data, vmserrors.New(vmserrors.VAX_UNDEFSYM, "X"), "%MACRO-E-UNDEFSYM, Undefined symbol", true},
-		{data, vmserrors.New(vmserrors.VAX_GENWRN, " careful"), "%MACRO-W-GENWRN, Generated WARNING:  careful", false},
-		{data, vmserrors.New(vmserrors.VAX_NOENDM, "OPEN"), "%VAX-E-NOENDM, Missing .ENDM for macro OPEN", false},
+		{instruction, vmserrors.New(vmserrors.GOVAX_EXTRATEXT, "R2"), "%MACRO-E-TOOMNYOPND, Too many operands for instruction", true},
+		{data, vmserrors.New(vmserrors.GOVAX_EXTRATEXT, "X"), "%MACRO-E-DIRSYNX, Directive syntax error", true},
+		{show, vmserrors.New(vmserrors.GOVAX_BADKEYWORD, ".SHOW", "XX"), "%MACRO-E-NOTLGLISOP, Not a legal listing option", true},
+		{data, vmserrors.New(vmserrors.GOVAX_UNDEFSYM, "X"), "%MACRO-E-UNDEFSYM, Undefined symbol", true},
+		{data, vmserrors.New(vmserrors.GOVAX_GENWRN, " careful"), "%MACRO-W-GENWRN, Generated WARNING:  careful", false},
+		{data, vmserrors.New(vmserrors.GOVAX_NOENDM, "OPEN"), "%GOVAX-E-NOENDM, Missing .ENDM for macro OPEN", false},
 	}
 
 	for _, c := range cases {
@@ -125,7 +125,7 @@ func TestListingEndErrors(t *testing.T) {
 		"                           00000000  0000     2 \t.IF\tEQ 0",
 		"                                     0000     3 \t.MACRO\tOPEN",
 		"                                     0000     4 \t.LONG\t1",
-		"%VAX-E-NOENDM, Missing .ENDM for macro OPEN",
+		"%GOVAX-E-NOENDM, Missing .ENDM for macro OPEN",
 		"%MACRO-E-UNTERMCOND, Unterminated conditional",
 	}
 

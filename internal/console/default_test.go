@@ -73,7 +73,7 @@ func TestConsoleShowDefault_initialState(t *testing.T) {
 }
 
 // TestConsoleSetDefault_hostPath confirms SET DEFAULT refuses a host path
-// with VAX-E-HOSTDEF, and leaves the default as it was.
+// with GOVAX-E-HOSTDEF, and leaves the default as it was.
 func TestConsoleSetDefault_hostPath(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
@@ -84,8 +84,8 @@ func TestConsoleSetDefault_hostPath(t *testing.T) {
 
 	for _, path := range []string{"/tmp", "./src", `src\x`, "C:x"} {
 		err := c.cmd().SetDefault(path)
-		if err == nil || !strings.Contains(err.Error(), "VAX-E-HOSTDEF") {
-			t.Errorf("SetDefault(%q) = %v, want VAX-E-HOSTDEF", path, err)
+		if err == nil || !strings.Contains(err.Error(), "GOVAX-E-HOSTDEF") {
+			t.Errorf("SetDefault(%q) = %v, want GOVAX-E-HOSTDEF", path, err)
 		}
 	}
 

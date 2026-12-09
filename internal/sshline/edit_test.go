@@ -156,7 +156,7 @@ func TestSSHEditNoPTY(t *testing.T) {
 	c.send(t, "SET PROCESS/PRIVILEGES=SYSPRV\nEDIT NOTE.TXT\n")
 	ss.run(c, c.has("$ ", 3))
 
-	if !strings.Contains(c.text(), "%VAX-E-NOTREMOTE, EDIT is not available on a remote terminal") {
+	if !strings.Contains(c.text(), "%GOVAX-E-NOTREMOTE, EDIT is not available on a remote terminal") {
 		t.Errorf("EDIT with no pty:\n%s", c.text())
 	}
 }

@@ -85,7 +85,7 @@ func parseFormals(c *cursor) ([]formal, error) {
 
 		f.name = scanName(c)
 		if f.name == "" {
-			return nil, vmserrors.New(vmserrors.VAX_BADFORMAL, c.rest())
+			return nil, vmserrors.New(vmserrors.GOVAX_BADFORMAL, c.rest())
 		}
 
 		c.skipBlanks()
@@ -139,7 +139,7 @@ func (a *Assembler) parseActuals(c *cursor, m *macroDef) ([]actual, error) {
 		// argument that happens to hold "=" (the manual's RESERVE
 		// example passes LOCATION=12 that way).
 		save := c.pos
-		
+
 		if name := scanCasedName(c); name != "" && c.peek() == '=' && c.peekAt(1) != '=' && m.formalIndex(name) >= 0 {
 			c.next()
 
@@ -203,7 +203,7 @@ func scanArgument(c *cursor) (string, error) {
 
 		end, ok := matchBracket(c.s, c.pos)
 		if !ok {
-			return "", vmserrors.New(vmserrors.VAX_NOCLOSE, ">")
+			return "", vmserrors.New(vmserrors.GOVAX_NOCLOSE, ">")
 		}
 
 		if end+1 >= len(c.s) || isArgSeparator(c.s[end+1]) {
@@ -222,7 +222,7 @@ func scanArgument(c *cursor) (string, error) {
 
 		end := strings.IndexByte(text, delim)
 		if end < 0 {
-			return "", vmserrors.New(vmserrors.VAX_NOCLOSE, string(delim))
+			return "", vmserrors.New(vmserrors.GOVAX_NOCLOSE, string(delim))
 		}
 
 		c.skip(2 + end + 1)
@@ -295,7 +295,7 @@ func (a *Assembler) bind(m *macroDef, actuals []actual) ([]string, int, error) {
 		}
 
 		if positional >= len(m.formals) {
-			return nil, 0, vmserrors.New(vmserrors.VAX_TOOMNYARGS, m.name)
+			return nil, 0, vmserrors.New(vmserrors.GOVAX_TOOMNYARGS, m.name)
 		}
 
 		values[positional] = act.text

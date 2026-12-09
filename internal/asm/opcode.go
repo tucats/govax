@@ -6,10 +6,10 @@ import (
 )
 
 // opcodeAliases maps an alternate mnemonic spelling to the real instruction
-// name the assembler should look up instead. The reference tool gates 
-// GAS-dialect-only entries (JBR) behind a runtime dialect switch, but 
-// since the default dialect is ASM_DIALECT_ANY — under which alias_opcode() 
-// matches every entry regardless of its tagged dialect — this just 
+// name the assembler should look up instead. The reference tool gates
+// GAS-dialect-only entries (JBR) behind a runtime dialect switch, but
+// since the default dialect is ASM_DIALECT_ANY — under which alias_opcode()
+// matches every entry regardless of its tagged dialect — this just
 // applies the whole table unconditionally; see docs/planning/PHASE-11.md.
 var opcodeAliases = map[string]string{
 	"JBR":    "JMP",
@@ -72,7 +72,7 @@ func (a *Assembler) assembleOpcode(c *cursor) error {
 
 	inst := a.table.ByName(name)
 	if inst == nil {
-		return vmserrors.New(vmserrors.VAX_BADOPCODE, name)
+		return vmserrors.New(vmserrors.GOVAX_BADOPCODE, name)
 	}
 
 	// The opcode, then each operand specifier, is a group of the
@@ -95,14 +95,14 @@ func (a *Assembler) assembleOpcode(c *cursor) error {
 	if err := a.emitByte(inst.Opcode.Function); err != nil {
 		return err
 	}
-	
+
 	a.caseBase = 0
 
 	for n := 0; n < inst.OperandCount; n++ {
 		c.skipBlanks()
 
 		if c.atEnd() {
-			return vmserrors.New(vmserrors.VAX_BADOPERANDS, inst.Name)
+			return vmserrors.New(vmserrors.GOVAX_BADOPERANDS, inst.Name)
 		}
 
 		// A branch displacement joins the operand before it, as real
@@ -117,7 +117,7 @@ func (a *Assembler) assembleOpcode(c *cursor) error {
 		start := c.pos
 
 		if err := a.assembleOperand(c, inst, n); err != nil {
-			return vmserrors.Wrap(vmserrors.VAX_OPERANDERR, err, inst.Name, n+1)
+			return vmserrors.Wrap(vmserrors.GOVAX_OPERANDERR, err, inst.Name, n+1)
 		}
 
 		c.skipBlanks()
@@ -131,7 +131,7 @@ func (a *Assembler) assembleOpcode(c *cursor) error {
 				c.pos++
 			}
 
-			return vmserrors.New(vmserrors.VAX_BADOPERANDS, inst.Name)
+			return vmserrors.New(vmserrors.GOVAX_BADOPERANDS, inst.Name)
 		}
 
 		if c.peek() == ',' {

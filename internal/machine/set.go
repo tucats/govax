@@ -288,10 +288,10 @@ func (m *Machine) SetQuantum(n int) error {
 
 	switch {
 	case initial == 0 && n > 0:
-		m.Printf("%%VAX-I-INTERRUPTS, interrupt delivery resumed (quantum>0)\n")
+		m.Printf("%%GOVAX-I-INTERRUPTS, interrupt delivery resumed (quantum>0)\n")
 
 	case initial > 0 && n == 0:
-		m.Printf("%%VAX-I-NOINTERRUPTS, interrupt delivery suspended (quantum=0)\n")
+		m.Printf("%%GOVAX-I-NOINTERRUPTS, interrupt delivery suspended (quantum=0)\n")
 	}
 
 	m.Engine.SetQuantum(n)

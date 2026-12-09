@@ -253,7 +253,7 @@ const SentinelReturn = 0xFFFFDEAF
 
 // ErrConsoleCallReturned is returned by Step (via emulRet) when RET pops a
 // frame built by Engine.CallEntry, signalling clean completion of that call.
-var ErrConsoleCallReturned = vmserrors.New(vmserrors.VAX_CALLRET)
+var ErrConsoleCallReturned = vmserrors.New(vmserrors.GOVAX_CALLRET)
 
 // CallEntry builds a CALLS-shaped procedure-call frame directly (bypassing
 // instruction fetch/decode, the way console CALL hand-

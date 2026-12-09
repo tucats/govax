@@ -69,7 +69,7 @@ func (a *Assembler) storeScaled(addr uint32, value uint32, scale int) error {
 		return a.cur.img.storeLongword(addr, value)
 	}
 
-	return vmserrors.New(vmserrors.VAX_BADSCALE, scale)
+	return vmserrors.New(vmserrors.GOVAX_BADSCALE, scale)
 }
 
 // assembleOperand assembles one instruction operand at the current deposit
@@ -93,7 +93,7 @@ func (a *Assembler) assembleOperand(c *cursor, inst *cpu.Instruction, opIndex in
 // assembleOperandRec is assembleOperand's recursive core: parsingIndex is
 // true only for the recursive call that parses an operand's base address
 // after a "[Rx]" index prefix has already been detected and encoded (see
-// the lookahead block below) which stops that recursive call from scanning 
+// the lookahead block below) which stops that recursive call from scanning
 // for (and re-encoding) its own index prefix.
 func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex int, parsingIndex bool) error {
 	access := inst.Access[opIndex]
@@ -228,7 +228,7 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 	// conversion.
 	if access == cpu.AccessImmediate {
 		if c.peek() != '#' {
-			return vmserrors.New(vmserrors.VAX_NEEDHASH)
+			return vmserrors.New(vmserrors.GOVAX_NEEDHASH)
 		}
 
 		c.next()
@@ -246,8 +246,8 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 	constant := litNone
 
 	var (
-		litValue      uint32  // the short-literal value/table-index (int or float)
-		litWide       octa    // an integer literal's value at full width
+		litValue      uint32       // the short-literal value/table-index (int or float)
+		litWide       octa         // an integer literal's value at full width
 		litFloat      floatLiteral // the parsed float, valid when isFloat
 		litWasForward bool
 	)
@@ -333,7 +333,7 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 			c.next() // '^'
 
 			if c.next() != '#' {
-				return vmserrors.New(vmserrors.VAX_BADSHORTLIT)
+				return vmserrors.New(vmserrors.GOVAX_BADSHORTLIT)
 			}
 
 			if !isFloat {
@@ -343,7 +343,7 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 				v, err := a.exprNoForward(c)
 
 				endMark()
-				
+
 				if err != nil {
 					return err
 				}
@@ -351,7 +351,7 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 				// Real MACRO stores a value too big for a short literal
 				// as the byte it truncates to (DATATRUNC), and goes on.
 				if v >= 64 {
-					if err := a.recoverable(vmserrors.New(vmserrors.VAX_SHORTRANGE)); err != nil {
+					if err := a.recoverable(vmserrors.New(vmserrors.GOVAX_SHORTRANGE)); err != nil {
 						return err
 					}
 				}
@@ -365,7 +365,7 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 
 				lit, ok := f.shortLiteral()
 				if !ok {
-					return vmserrors.New(vmserrors.VAX_BADSHORTFLOAT)
+					return vmserrors.New(vmserrors.GOVAX_BADSHORTFLOAT)
 				}
 
 				litValue = uint32(lit)
@@ -401,7 +401,7 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 			if reg == 15 && a.dialect == DialectMACRO {
 				end := c.pos
 				c.pos = save - 1
-				err := a.recoverable(vmserrors.New(vmserrors.VAX_PCREGISTER))
+				err := a.recoverable(vmserrors.New(vmserrors.GOVAX_PCREGISTER))
 				c.pos = end
 
 				if err != nil {
@@ -438,7 +438,7 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 		c.skipBlanks()
 
 		if c.next() != ')' {
-			return vmserrors.New(vmserrors.VAX_BADMODE)
+			return vmserrors.New(vmserrors.GOVAX_BADMODE)
 		}
 
 		return nil
@@ -457,7 +457,7 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 		c.skipBlanks()
 
 		if c.next() != ')' {
-			return vmserrors.New(vmserrors.VAX_BADMODE)
+			return vmserrors.New(vmserrors.GOVAX_BADMODE)
 		}
 
 		mode := byte(0x90)
@@ -494,7 +494,7 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 		c.skipBlanks()
 
 		if c.next() != ')' {
-			return vmserrors.New(vmserrors.VAX_BADMODE)
+			return vmserrors.New(vmserrors.GOVAX_BADMODE)
 		}
 
 		mode := byte(0x60)
@@ -523,7 +523,7 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 			c.next() // '^'
 
 			if c.next() != '#' {
-				return vmserrors.New(vmserrors.VAX_BADIMMLIT)
+				return vmserrors.New(vmserrors.GOVAX_BADIMMLIT)
 			}
 		}
 
@@ -602,7 +602,7 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 		mode := byte(0xB0) | byte(reg)
 
 		if c.next() != ')' {
-			return vmserrors.New(vmserrors.VAX_BADMODE)
+			return vmserrors.New(vmserrors.GOVAX_BADMODE)
 		}
 
 		if err := a.emitByte(mode); err != nil {
@@ -682,7 +682,7 @@ func (a *Assembler) checkIndexBase(c *cursor, indexMode byte, baseAddr uint32, i
 
 	defer func() { c.pos = save }()
 
-	return a.recoverableAt(vmserrors.New(vmserrors.VAX_INDEXBASE, cpu.RegisterName(int(mode))), indexLoc)
+	return a.recoverableAt(vmserrors.New(vmserrors.GOVAX_INDEXBASE, cpu.RegisterName(int(mode))), indexLoc)
 }
 
 // ASM_LIT_NONE/SHORT/IMMEDIATE local flag.
@@ -722,7 +722,7 @@ func modeAllowed(mode string, inst *cpu.Instruction, opIndex int, indexed bool) 
 
 	switch {
 	case indexed:
-		return vmserrors.New(vmserrors.VAX_MODEACCESS, mode, "an indexed")
+		return vmserrors.New(vmserrors.GOVAX_MODEACCESS, mode, "an indexed")
 	case allowed:
 		return nil
 	}
@@ -735,7 +735,7 @@ func modeAllowed(mode string, inst *cpu.Instruction, opIndex int, indexed bool) 
 		cpu.AccessVarField: "a field",
 	}[access]
 
-	return vmserrors.New(vmserrors.VAX_MODEACCESS, mode, what)
+	return vmserrors.New(vmserrors.GOVAX_MODEACCESS, mode, what)
 }
 
 // immediateValue reads a literal's integer value for an operand of scale
@@ -858,11 +858,11 @@ func (a *Assembler) storeFloatBits(f vaxfloat.Format, bits vaxfloat.Bits) error 
 // storeImmediateFloat writes value in format f (4, 8, or 16 bytes): an
 // I^# immediate's data, or one item of .F_FLOATING, .D_FLOATING,
 // .G_FLOATING, or .H_FLOATING. A value too large for the format is
-// VAX_FLOATRANGE; one too small is stored as zero.
+// GOVAX_FLOATRANGE; one too small is stored as zero.
 func (a *Assembler) storeImmediateFloat(f vaxfloat.Format, value vaxfloat.Value) error {
 	bits, err := vaxfloat.Pack(f, value)
 	if errors.Is(err, vaxfloat.ErrOverflow) {
-		return vmserrors.New(vmserrors.VAX_FLOATRANGE)
+		return vmserrors.New(vmserrors.GOVAX_FLOATRANGE)
 	}
 
 	return a.storeFloatBits(f, bits)
@@ -1000,7 +1000,7 @@ func (a *Assembler) displacementOperand(c *cursor, deferred byte, size int) erro
 		c.skipBlanks()
 
 		if c.next() != ')' {
-			return vmserrors.New(vmserrors.VAX_BADMODE)
+			return vmserrors.New(vmserrors.GOVAX_BADMODE)
 		}
 
 		return a.registerDisplacement(x, deferred, byte(r), size)
@@ -1081,7 +1081,7 @@ func (a *Assembler) relativeOperand(x exprVal, deferred byte, size int) error {
 	} else {
 		disp = target - (loc + uint32(size))
 		if !fitsSigned(int64(int32(disp)), size) {
-			return vmserrors.New(vmserrors.VAX_DATARANGE, "displacement", int32(disp))
+			return vmserrors.New(vmserrors.GOVAX_DATARANGE, "displacement", int32(disp))
 		}
 	}
 
@@ -1148,7 +1148,7 @@ func (a *Assembler) registerDisplacement(x exprVal, deferred, reg byte, size int
 	} else if !fitsSigned(int64(int32(value)), size) && (size == 4 || value>>(8*uint(size)) != 0) {
 		// A displacement may be written signed or as its unsigned bit
 		// pattern (e.g. B^0FF(R1)).
-		return vmserrors.New(vmserrors.VAX_DATARANGE, "displacement", int32(value))
+		return vmserrors.New(vmserrors.GOVAX_DATARANGE, "displacement", int32(value))
 	}
 
 	if err := a.emitByte(sizeModeBase(size) | deferred | reg); err != nil {
@@ -1189,7 +1189,7 @@ func (a *Assembler) absoluteOperand(x exprVal) error {
 // address is absolute, it's absolute mode.
 func (a *Assembler) generalOperand(c *cursor, deferred byte) error {
 	if deferred != 0 {
-		return vmserrors.New(vmserrors.VAX_BADMODE)
+		return vmserrors.New(vmserrors.GOVAX_BADMODE)
 	}
 
 	x, err := a.exprTop(c, &exprState{allowForward: true})

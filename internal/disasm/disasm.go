@@ -76,7 +76,7 @@ func Disassemble(r ByteReader, pc uint32) (Decoded, error) {
 
 	inst := cpu.Instructions().Lookup(op)
 	if inst == nil {
-		return Decoded{}, vmserrors.New(vmserrors.VAX_BADOPCODEAT, start)
+		return Decoded{}, vmserrors.New(vmserrors.GOVAX_BADOPCODEAT, start)
 	}
 
 	dec := Decoded{Mnemonic: inst.Name, Address: start}
@@ -242,7 +242,7 @@ func decodePCRelative(r ByteReader, pc *uint32, mode byte, op Operand) (Operand,
 		return op, nil
 	}
 
-	return Operand{}, vmserrors.New(vmserrors.VAX_INTERNAL, fmt.Sprintf("unreachable PC-relative mode %X", mode))
+	return Operand{}, vmserrors.New(vmserrors.GOVAX_INTERNAL, fmt.Sprintf("unreachable PC-relative mode %X", mode))
 }
 
 // displacementWidth is the displacement size of a displacement mode
@@ -268,7 +268,7 @@ func decodeGeneral(r ByteReader, pc *uint32, mode, reg byte, op Operand, indexed
 	switch mode {
 	case 0x04: // Indexed: base[Rx]
 		if indexed {
-			return Operand{}, vmserrors.New(vmserrors.VAX_INDEXNEST)
+			return Operand{}, vmserrors.New(vmserrors.GOVAX_INDEXNEST)
 		}
 
 		base, err := decodeOperand(r, pc, op.Access, op.Size, op.Type, true)
@@ -300,7 +300,7 @@ func decodeGeneral(r ByteReader, pc *uint32, mode, reg byte, op Operand, indexed
 		*pc += uint32(op.Width)
 
 	default:
-		return Operand{}, vmserrors.New(vmserrors.VAX_INTERNAL, fmt.Sprintf("unreachable addressing mode %X", mode))
+		return Operand{}, vmserrors.New(vmserrors.GOVAX_INTERNAL, fmt.Sprintf("unreachable addressing mode %X", mode))
 	}
 
 	return op, nil

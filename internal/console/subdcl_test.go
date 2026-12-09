@@ -97,7 +97,7 @@ func TestSpawnDCL(t *testing.T) {
 		t.Errorf("SPAWN DEBUG: %q", got)
 	}
 
-	if got := dispatch("SPAWN ASM"); !strings.Contains(got, "%VAX-E-NOTSUBPROC, ASM is not available in a subprocess") {
+	if got := dispatch("SPAWN ASM"); !strings.Contains(got, "%GOVAX-E-NOTSUBPROC, ASM is not available in a subprocess") {
 		t.Errorf("SPAWN ASM: %q", got)
 	}
 

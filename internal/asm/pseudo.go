@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vaxfloat"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -153,13 +153,13 @@ func (a *Assembler) pseudoDataSigned(c *cursor, scale int, signed bool) error {
 		// it truncated (DATATRUNC) and goes on.
 		switch {
 		case signed && scale == 1 && (int32(v) < -128 || int32(v) > 127):
-			err = a.recoverable(vmserrors.New(vmserrors.VAX_DATARANGE, ".SIGNED_BYTE", int32(v)))
+			err = a.recoverable(vmserrors.New(vmserrors.GOVAX_DATARANGE, ".SIGNED_BYTE", int32(v)))
 		case signed && scale == 2 && (int32(v) < -32768 || int32(v) > 32767):
-			err = a.recoverable(vmserrors.New(vmserrors.VAX_DATARANGE, ".SIGNED_WORD", int32(v)))
+			err = a.recoverable(vmserrors.New(vmserrors.GOVAX_DATARANGE, ".SIGNED_WORD", int32(v)))
 		case scale == 1 && (int32(v) < -128 || int32(v) > 0xFF):
-			err = a.recoverable(vmserrors.New(vmserrors.VAX_DATARANGE, ".BYTE", int32(v)))
+			err = a.recoverable(vmserrors.New(vmserrors.GOVAX_DATARANGE, ".BYTE", int32(v)))
 		case scale == 2 && (int32(v) < -32768 || int32(v) > 0xFFFF):
-			err = a.recoverable(vmserrors.New(vmserrors.VAX_DATARANGE, ".WORD", int32(v)))
+			err = a.recoverable(vmserrors.New(vmserrors.GOVAX_DATARANGE, ".WORD", int32(v)))
 		}
 
 		if err != nil {
@@ -248,9 +248,9 @@ func (a *Assembler) registerItem(c *cursor, itemStart int, first bool, scale int
 		}
 	}
 
-	status := vmserrors.VAX_DATALSTSYN
+	status := vmserrors.GOVAX_DATALSTSYN
 	if first {
-		status = vmserrors.VAX_DIRSYNX
+		status = vmserrors.GOVAX_DIRSYNX
 	}
 
 	at := c.pos
@@ -318,7 +318,7 @@ func (a *Assembler) repetition(c *cursor) (count uint32, repeated bool, err erro
 	}
 
 	if c.skipBlanks(); c.peek() != ']' {
-		return 0, false, vmserrors.New(vmserrors.VAX_DIRSYNX)
+		return 0, false, vmserrors.New(vmserrors.GOVAX_DIRSYNX)
 	}
 
 	c.next()
@@ -337,7 +337,7 @@ func (a *Assembler) listSeparator(c *cursor, first bool) error {
 	}
 
 	if c.peek() != ',' {
-		return vmserrors.New(vmserrors.VAX_EXTRATEXT, c.rest())
+		return vmserrors.New(vmserrors.GOVAX_EXTRATEXT, c.rest())
 	}
 
 	c.next()
@@ -358,7 +358,7 @@ func (a *Assembler) pseudoQuad(c *cursor) error {
 		// error", after the first is stored (testdata/mar/dst's
 		// DSTSYM, .QUAD 1, 2; .OCTA's is assumed the same).
 		if !first && !c.atEnd() && a.dialect == DialectMACRO {
-			return vmserrors.New(vmserrors.VAX_DIRSYNX)
+			return vmserrors.New(vmserrors.GOVAX_DIRSYNX)
 		}
 
 		if err := a.listSeparator(c, first); err != nil || c.atEnd() {
@@ -403,7 +403,7 @@ func (a *Assembler) wideItem(c *cursor) (octa, error) {
 		c.pos = save
 
 		if negative {
-			return octa{}, vmserrors.New(vmserrors.VAX_DIRSYNX)
+			return octa{}, vmserrors.New(vmserrors.GOVAX_DIRSYNX)
 		}
 	}
 
@@ -534,7 +534,7 @@ func (a *Assembler) pseudoClear(c *cursor) error {
 
 	name := scanName(c)
 	if !a.symbols.clear(name) {
-		return vmserrors.New(vmserrors.VAX_UNDEFSYM, name)
+		return vmserrors.New(vmserrors.GOVAX_UNDEFSYM, name)
 	}
 
 	return nil
@@ -568,7 +568,7 @@ func (a *Assembler) pseudoAscii(c *cursor, kind asciiKind) error {
 	c.skipBlanks()
 
 	if c.atEnd() {
-		if err := a.continuingError(vmserrors.New(vmserrors.VAX_DIRSYNX)); err != nil {
+		if err := a.continuingError(vmserrors.New(vmserrors.GOVAX_DIRSYNX)); err != nil {
 			return err
 		}
 	}
@@ -643,7 +643,7 @@ func (a *Assembler) pseudoAscii(c *cursor, kind asciiKind) error {
 
 	case asciiCounted:
 		if count > 0xFF {
-			return vmserrors.New(vmserrors.VAX_DATARANGE, ".ASCIC", count)
+			return vmserrors.New(vmserrors.GOVAX_DATARANGE, ".ASCIC", count)
 		}
 
 		if err := a.cur.img.storeByte(countPC, byte(count)); err != nil {
@@ -655,7 +655,7 @@ func (a *Assembler) pseudoAscii(c *cursor, kind asciiKind) error {
 
 	case asciiDescriptor:
 		if count > 0xFFFF {
-			return vmserrors.New(vmserrors.VAX_DATARANGE, ".ASCID", count)
+			return vmserrors.New(vmserrors.GOVAX_DATARANGE, ".ASCID", count)
 		}
 
 		if err := a.cur.img.storeWord(countPC, uint16(count)); err != nil {
@@ -686,7 +686,7 @@ func (a *Assembler) asciiItem(c *cursor) (int, error) {
 		}
 
 		if int32(v) < -128 || int32(v) > 0xFF {
-			return 0, vmserrors.New(vmserrors.VAX_DATARANGE, "String byte", int32(v))
+			return 0, vmserrors.New(vmserrors.GOVAX_DATARANGE, "String byte", int32(v))
 		}
 
 		if err := a.emitByte(byte(v)); err != nil {
@@ -698,14 +698,14 @@ func (a *Assembler) asciiItem(c *cursor) (int, error) {
 
 	q := c.next()
 	if !isStringDelimiter(q) {
-		return 0, vmserrors.New(vmserrors.VAX_BADSTRING, string(q))
+		return 0, vmserrors.New(vmserrors.GOVAX_BADSTRING, string(q))
 	}
 
 	count := 0
 
 	for c.peek() != q {
 		if c.atEnd() {
-			return 0, vmserrors.New(vmserrors.VAX_NOCLOSE, string(q))
+			return 0, vmserrors.New(vmserrors.GOVAX_NOCLOSE, string(q))
 		}
 
 		ch := c.next()
@@ -713,7 +713,7 @@ func (a *Assembler) asciiItem(c *cursor) (int, error) {
 		if err := a.emitByte(ch); err != nil {
 			return 0, err
 		}
-		
+
 		count++
 	}
 
@@ -760,7 +760,7 @@ func (a *Assembler) pseudoEnd(c *cursor) error {
 		if !x.known() {
 			sect, offset, ok := x.x.simpleRelocatable()
 			if !ok {
-				return vmserrors.New(vmserrors.VAX_RELEXPR)
+				return vmserrors.New(vmserrors.GOVAX_RELEXPR)
 			}
 
 			a.entrySect, addr = sect, offset
@@ -907,14 +907,14 @@ func (a *Assembler) pseudoPacked(c *cursor) error {
 	}
 
 	start := c.pos
-	
+
 	for isDigit(c.peek()) {
 		c.next()
 	}
 
 	digits := c.s[start:c.pos]
 	if len(digits) == 0 || len(digits) > 31 {
-		return vmserrors.New(vmserrors.VAX_BADPACKED)
+		return vmserrors.New(vmserrors.GOVAX_BADPACKED)
 	}
 
 	a.packedDigits = len(digits)
@@ -952,7 +952,7 @@ func (a *Assembler) pseudoPacked(c *cursor) error {
 
 	name := scanName(c)
 	if name == "" {
-		return vmserrors.New(vmserrors.VAX_BADPACKED)
+		return vmserrors.New(vmserrors.GOVAX_BADPACKED)
 	}
 
 	return a.setSymbol(name, uint32(len(digits)), SymNone, false)
@@ -1133,7 +1133,7 @@ func (a *Assembler) pseudoCase(c *cursor) error {
 		}
 
 		if d < math.MinInt16 || d > math.MaxInt16 {
-			return vmserrors.New(vmserrors.VAX_DATARANGE, ".CASE", d)
+			return vmserrors.New(vmserrors.GOVAX_DATARANGE, ".CASE", d)
 		}
 
 		if err := a.emitWord(uint16(int16(d))); err != nil {
@@ -1149,7 +1149,7 @@ func (a *Assembler) pseudoCase(c *cursor) error {
 // notion of "the microkernel being built".
 func (a *Assembler) pseudoSCB(c *cursor) error {
 	if !a.microkernel {
-		return vmserrors.New(vmserrors.VAX_NEEDMICRO, ".SCB")
+		return vmserrors.New(vmserrors.GOVAX_NEEDMICRO, ".SCB")
 	}
 
 	code, err := a.exprNoForward(c)
@@ -1158,7 +1158,7 @@ func (a *Assembler) pseudoSCB(c *cursor) error {
 	}
 
 	if code > 0xFF || code&0x3 != 0 {
-		return vmserrors.New(vmserrors.VAX_SCBCODE, code)
+		return vmserrors.New(vmserrors.GOVAX_SCBCODE, code)
 	}
 
 	saved := a.pc()
@@ -1182,7 +1182,7 @@ func (a *Assembler) pseudoSCB(c *cursor) error {
 	if value != 0xFFFFFFFF && value&0x3 != 0 {
 		a.setPC(saved)
 
-		return vmserrors.New(vmserrors.VAX_SCBALIGN, value)
+		return vmserrors.New(vmserrors.GOVAX_SCBALIGN, value)
 	}
 
 	c.skipBlanks()
@@ -1202,7 +1202,7 @@ func (a *Assembler) pseudoSCB(c *cursor) error {
 		default:
 			a.setPC(saved)
 
-			return vmserrors.New(vmserrors.VAX_SCBSTACK)
+			return vmserrors.New(vmserrors.GOVAX_SCBSTACK)
 		}
 	}
 
@@ -1226,7 +1226,7 @@ func (a *Assembler) pseudoAlign(c *cursor) error {
 	}
 
 	if size == 0 {
-		return vmserrors.New(vmserrors.VAX_ALIGNZERO)
+		return vmserrors.New(vmserrors.GOVAX_ALIGNZERO)
 	}
 
 	n := (a.pc() / size) * size
@@ -1242,7 +1242,7 @@ func (a *Assembler) pseudoAlign(c *cursor) error {
 // case 27. Requires .MICROKERNEL.
 func (a *Assembler) pseudoRegion(c *cursor) error {
 	if !a.microkernel {
-		return vmserrors.New(vmserrors.VAX_NEEDMICRO, ".REGION")
+		return vmserrors.New(vmserrors.GOVAX_NEEDMICRO, ".REGION")
 	}
 
 	if err := a.closeLocalBlock(); err != nil {
@@ -1259,7 +1259,7 @@ func (a *Assembler) pseudoRegion(c *cursor) error {
 		toS0 = false
 
 	default:
-		return vmserrors.New(vmserrors.VAX_REGIONSPEC)
+		return vmserrors.New(vmserrors.GOVAX_REGIONSPEC)
 	}
 
 	if toS0 {
@@ -1281,7 +1281,7 @@ func (a *Assembler) pseudoRegion(c *cursor) error {
 // .MICROKERNEL.
 func (a *Assembler) pseudoShim(c *cursor) error {
 	if !a.microkernel {
-		return vmserrors.New(vmserrors.VAX_NEEDMICRO, ".SHIM")
+		return vmserrors.New(vmserrors.GOVAX_NEEDMICRO, ".SHIM")
 	}
 
 	if err := a.closeLocalBlock(); err != nil {
@@ -1493,7 +1493,7 @@ func (a *Assembler) pseudoP1Vector(c *cursor) error {
 	_ = c
 
 	if !a.microkernel {
-		return vmserrors.New(vmserrors.VAX_NEEDMICRO, ".P1VECTOR")
+		return vmserrors.New(vmserrors.GOVAX_NEEDMICRO, ".P1VECTOR")
 	}
 
 	a.scopeSymbols()
@@ -1643,7 +1643,7 @@ func (a *Assembler) pseudoRAB(c *cursor) error {
 // image.go) — no explicit zero-fill pass is needed. A keyword naming a
 // field whose own Size isn't 1, 2, or 4 (RAB$W_RFA is the one such case;
 // see vmsdef.Field.Size's own doc comment) fails through storeScaled's
-// existing VAX_BADSCALE error rather than a bespoke one — that field isn't
+// existing GOVAX_BADSCALE error rather than a bespoke one — that field isn't
 // independently settable via a single keyword value in real $RAB either.
 func (a *Assembler) buildControlBlock(c *cursor, name string, fields []vmsdef.Field, blockSize uint32, bidConst, blnConst string) error {
 	a.scopeSymbols()
@@ -1684,7 +1684,7 @@ func (a *Assembler) buildControlBlock(c *cursor, name string, fields []vmsdef.Fi
 
 		f, ok := lookupField(fields, keyword)
 		if !ok {
-			return vmserrors.New(vmserrors.VAX_UNDEFSYM, keyword)
+			return vmserrors.New(vmserrors.GOVAX_UNDEFSYM, keyword)
 		}
 
 		c.skipBlanks()

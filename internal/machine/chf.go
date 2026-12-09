@@ -32,7 +32,7 @@ const maxCHFDepth = 4096
 // handleConsoleFault is the Go port of format_exception(): try the
 // Condition Handling Facility frame search first (matching format_exception's
 // own `if (chf() == VAX_OK) return VAX_OK`), and if no installed handler
-// wanted the exception, print a %VAX-E-CONHANDLER-style diagnostic and halt
+// wanted the exception, print a %GOVAX-E-CONHANDLER-style diagnostic and halt
 // the machine cleanly -- never returning an error, since both outcomes are
 // this port's own definition of "handled" (a real condition handler ran, or
 // the console's own reporting did).
@@ -286,14 +286,14 @@ func (m *Machine) invokeHandler(f *cpu.ConsoleHandlerFault, handler, frameFP uin
 
 // formatException is the Go port of format_exception's own fallback
 // reporting (once chf found no handler that wanted the exception): print a
-// %VAX-E-CONHANDLER-style diagnostic naming the exception and its signal
+// %GOVAX-E-CONHANDLER-style diagnostic naming the exception and its signal
 // arguments, then halt. Uses exceptionName's short SCB-style names (RESOP,
 // ACCVIO, ...).
 func (m *Machine) formatException(f *cpu.ConsoleHandlerFault) error {
-	m.Printf("%%VAX-E-CONHANDLER, %s, PC=%08X  PSL=%08X\n", exceptionName(f.Code), f.PC, uint32(f.PSL))
+	m.Printf("%%GOVAX-E-CONHANDLER, %s, PC=%08X  PSL=%08X\n", exceptionName(f.Code), f.PC, uint32(f.PSL))
 
 	if len(f.Args) > 0 {
-		m.Printf("-VAX-E-CONSIGARG, There are %d signal arguments,\n       ", len(f.Args))
+		m.Printf("-GOVAX-E-CONSIGARG, There are %d signal arguments,\n       ", len(f.Args))
 
 		for i, a := range f.Args {
 			if i > 0 {

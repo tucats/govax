@@ -49,10 +49,10 @@ func TestAsciiMacro32Strings(t *testing.T) {
 }
 
 func TestAsciiErrors(t *testing.T) {
-	requireCode(t, assembleErr(t, "\t.ascii \"abc"), vmserrors.VAX_NOCLOSE)
-	requireCode(t, assembleErr(t, "\t.ascii =abc="), vmserrors.VAX_BADSTRING)
-	requireCode(t, assembleErr(t, "\t.ascii <1"), vmserrors.VAX_NOCLOSE)
-	requireCode(t, assembleErr(t, "\t.ascii <256>"), vmserrors.VAX_DATARANGE)
+	requireCode(t, assembleErr(t, "\t.ascii \"abc"), vmserrors.GOVAX_NOCLOSE)
+	requireCode(t, assembleErr(t, "\t.ascii =abc="), vmserrors.GOVAX_BADSTRING)
+	requireCode(t, assembleErr(t, "\t.ascii <1"), vmserrors.GOVAX_NOCLOSE)
+	requireCode(t, assembleErr(t, "\t.ascii <256>"), vmserrors.GOVAX_DATARANGE)
 }
 
 // TestAscicTooLong: a counted string can't be longer than its count byte
@@ -61,7 +61,7 @@ func TestAscicTooLong(t *testing.T) {
 	requireBytes(t, assembleBytes(t, "\t.ascic \""+strings.Repeat("x", 255)+"\"\n\t.end\n")[:1], 255)
 
 	_, err := New(true).Assemble("\t.ascic \"" + strings.Repeat("x", 256) + "\"\n\t.end\n")
-	if !errors.Is(err, vmserrors.New(vmserrors.VAX_DATARANGE)) {
-		t.Errorf("a 256-character .ASCIC: err = %v, want VAX_DATARANGE", err)
+	if !errors.Is(err, vmserrors.New(vmserrors.GOVAX_DATARANGE)) {
+		t.Errorf("a 256-character .ASCIC: err = %v, want GOVAX_DATARANGE", err)
 	}
 }

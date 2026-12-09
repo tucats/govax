@@ -58,7 +58,7 @@ const (
 )
 
 // spawnHost is SPAWN/HOST (see above). A program that can't be run, or that
-// ends with a failure, is a VAX_HOSTCMD error, which sets $STATUS as any
+// ends with a failure, is a GOVAX_HOSTCMD error, which sets $STATUS as any
 // failing command's does.
 func (c *Interpreter) spawnHost(o SpawnOptions) error {
 	// /PROCESS and /PROMPT describe a VAX subprocess.
@@ -74,7 +74,7 @@ func (c *Interpreter) spawnHost(o SpawnOptions) error {
 	// there: a remote terminal can't run one (docs/planning/PHASE-146 -
 	// commands in Go.md, Decision 6).
 	if c.Remote() {
-		return vmserrors.New(vmserrors.VAX_NOTREMOTE, "SPAWN/HOST")
+		return vmserrors.New(vmserrors.GOVAX_NOTREMOTE, "SPAWN/HOST")
 	}
 
 	// A host program is the host itself: with vax.sysprv.host on it
@@ -90,7 +90,7 @@ func (c *Interpreter) spawnHost(o SpawnOptions) error {
 
 	words, err := dclcmd.SplitCommand(o.Command)
 	if err != nil {
-		return vmserrors.New(vmserrors.VAX_HOSTCMD, o.Command, err.Error())
+		return vmserrors.New(vmserrors.GOVAX_HOSTCMD, o.Command, err.Error())
 	}
 
 	// A program that waits runs at the terminal, offloaded, and is hung up
@@ -121,7 +121,7 @@ func (c *Interpreter) spawnHost(o SpawnOptions) error {
 	saved := finish()
 
 	if ran != nil {
-		return vmserrors.New(vmserrors.VAX_HOSTCMD, o.Command, ran.Error())
+		return vmserrors.New(vmserrors.GOVAX_HOSTCMD, o.Command, ran.Error())
 	}
 
 	return saved
@@ -216,7 +216,7 @@ func (c *Interpreter) hostInput(name string) (io.Reader, func(), error) {
 	if loc.Host {
 		f, err := os.Open(loc.Name)
 		if err != nil {
-			return nil, nil, vmserrors.New(vmserrors.VAX_HOSTCMD, name, hostErrorText(err))
+			return nil, nil, vmserrors.New(vmserrors.GOVAX_HOSTCMD, name, hostErrorText(err))
 		}
 
 		return f, func() { _ = f.Close() }, nil
@@ -254,7 +254,7 @@ func (c *Interpreter) hostOutput(cmd *exec.Cmd, name string) (func() error, erro
 	if loc.Host {
 		f, err := os.Create(loc.Name)
 		if err != nil {
-			return nil, vmserrors.New(vmserrors.VAX_HOSTCMD, name, hostErrorText(err))
+			return nil, vmserrors.New(vmserrors.GOVAX_HOSTCMD, name, hostErrorText(err))
 		}
 
 		cmd.Stdout = f
@@ -427,7 +427,7 @@ func (c *Interpreter) startHost(cmd *exec.Cmd, command string, finish func() err
 	if err := cmd.Start(); err != nil {
 		_ = finish()
 
-		return vmserrors.New(vmserrors.VAX_HOSTCMD, command, err.Error())
+		return vmserrors.New(vmserrors.GOVAX_HOSTCMD, command, err.Error())
 	}
 
 	// The program's end raises the System's wake-up, so that a machine
@@ -484,7 +484,7 @@ func (c *Interpreter) endHostJob(job *hostJob, err error) {
 	c.showHostOutput(job.output.take(true))
 
 	if err != nil {
-		c.Printf("%s\n", vmserrors.New(vmserrors.VAX_HOSTCMD, job.command, err.Error()).Error())
+		c.Printf("%s\n", vmserrors.New(vmserrors.GOVAX_HOSTCMD, job.command, err.Error()).Error())
 	}
 
 	if err := job.finish(); err != nil {

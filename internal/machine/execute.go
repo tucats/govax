@@ -218,18 +218,18 @@ func (m *Machine) ReportStop(err error) error {
 			return nil
 		}
 
-		m.Printf("%%VAX-I-ATTENTION, execution interrupted at PC = %08X%s\n", m.CPU.GPR(registers.PC), m.ProcessNote())
+		m.Printf("%%GOVAX-I-ATTENTION, execution interrupted at PC = %08X%s\n", m.CPU.GPR(registers.PC), m.ProcessNote())
 
 		return nil
 
 	case errors.Is(err, cpu.ErrInstructionLimitExceeded):
-		m.Printf("%%VAX-I-INSTRLIMIT, instruction limit reached at PC = %08X%s\n", m.CPU.GPR(registers.PC), m.ProcessNote())
+		m.Printf("%%GOVAX-I-INSTRLIMIT, instruction limit reached at PC = %08X%s\n", m.CPU.GPR(registers.PC), m.ProcessNote())
 		m.limitStop = err // a one-shot command fails on it (RunCommandLine)
 
 		return nil
 
 	case errors.Is(err, cpu.ErrTimeLimitExceeded):
-		m.Printf("%%VAX-I-TIMELIMIT, time limit reached at PC = %08X%s\n", m.CPU.GPR(registers.PC), m.ProcessNote())
+		m.Printf("%%GOVAX-I-TIMELIMIT, time limit reached at PC = %08X%s\n", m.CPU.GPR(registers.PC), m.ProcessNote())
 		m.limitStop = err // a one-shot command fails on it (RunCommandLine)
 
 		return nil

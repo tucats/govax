@@ -146,8 +146,8 @@
    can total no more than vax.ramdisk.user blocks (65536 unless the key
    is set):
 
-     %VAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
-     -VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
+     %GOVAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
+     -GOVAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
 
    Defining a RAM disk that the system defined, such as MDA0, again
    still requires CMKRNL.
@@ -236,7 +236,7 @@
    For an MD device, /LOG (the default) reports which unit was defined,
    and its size:
 
-     %VAX-I-RAMDISK, _MDA0: defined, 20000 blocks
+     %GOVAX-I-RAMDISK, _MDA0: defined, 20000 blocks
 
 /LOCKID
 
@@ -312,7 +312,7 @@
      characteristics).
 
    2.$ DEFINE/DEVICE MDA /MAXBLOCK=20000
-     %VAX-I-RAMDISK, _MDA1: defined, 20000 blocks
+     %GOVAX-I-RAMDISK, _MDA1: defined, 20000 blocks
 
      Defines a RAM disk of 20000 blocks, MDA1 (MDA0, the scratch
      volume, being defined already), which MOUNT can mount.

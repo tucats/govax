@@ -80,7 +80,7 @@ func TestModeAccessErrors(t *testing.T) {
 		"CLRL R2[R1]",         // a register indexed
 	} {
 		t.Run(src, func(t *testing.T) {
-			requireCode(t, assembleErr(t, src), vmserrors.VAX_MODEACCESS)
+			requireCode(t, assembleErr(t, src), vmserrors.GOVAX_MODEACCESS)
 		})
 	}
 }
@@ -98,6 +98,6 @@ func TestModeAccessMACRO(t *testing.T) {
 	}
 
 	for _, e := range errs.List {
-		requireCode(t, e, vmserrors.VAX_MODEACCESS)
+		requireCode(t, e, vmserrors.GOVAX_MODEACCESS)
 	}
 }

@@ -32,7 +32,7 @@ var asm35Refused = map[string]string{
 func TestAsm35Refused(t *testing.T) {
 	for line := range asm35Refused {
 		_, err := macroAssembler().Assemble(line + "\n")
-		requireCode(t, err, vmserrors.VAX_DIRSYNX)
+		requireCode(t, err, vmserrors.GOVAX_DIRSYNX)
 
 		if _, err := New(true).Assemble(line + "\n"); err != nil {
 			t.Errorf("console dialect %q: %v", line, err)
@@ -86,7 +86,7 @@ func TestAsm35Object(t *testing.T) {
 			for _, c := range r.Commands {
 				if i := bytes.Index(c.Data, stale); c.Op == obj.OpStoreImmediate && i >= 0 {
 					copy(c.Data[i+8:i+16], make([]byte, 8))
-					
+
 					patched = true
 				}
 			}

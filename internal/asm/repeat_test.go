@@ -185,11 +185,11 @@ func TestRepeatEndm(t *testing.T) {
 // TestRepeatErrors: the errors a repeat block can make.
 func TestRepeatErrors(t *testing.T) {
 	cases := map[string]uint32{
-		"\t.ENDR":                        vmserrors.VAX_NOTINREPEAT,
-		"\t.REPEAT\t2\n\t.BYTE\t1":       vmserrors.VAX_NOENDR,
-		"\t.IRP\t,<1>\n.ENDR":            vmserrors.VAX_BADFORMAL,
-		"\t.IRP\tX,<1> 2\n.ENDR":         vmserrors.VAX_EXTRATEXT,
-		"\t.REPEAT\tLATER\n.ENDR\nLATER=1": vmserrors.VAX_UNDEFSYM,
+		"\t.ENDR":                          vmserrors.GOVAX_NOTINREPEAT,
+		"\t.REPEAT\t2\n\t.BYTE\t1":         vmserrors.GOVAX_NOENDR,
+		"\t.IRP\t,<1>\n.ENDR":              vmserrors.GOVAX_BADFORMAL,
+		"\t.IRP\tX,<1> 2\n.ENDR":           vmserrors.GOVAX_EXTRATEXT,
+		"\t.REPEAT\tLATER\n.ENDR\nLATER=1": vmserrors.GOVAX_UNDEFSYM,
 	}
 
 	for src, code := range cases {

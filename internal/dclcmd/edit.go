@@ -221,7 +221,7 @@ func (c *Context) Edit(name string, host, readonly bool) error {
 	// is a host program, behind the host's gate (docs/planning/PHASE-146 -
 	// commands in Go.md, Decision 6; PHASE-147 - SSH.md, Decision 10).
 	if c.Remote && c.LendTerminal == nil {
-		return vmserrors.New(vmserrors.VAX_NOTREMOTE, "EDIT")
+		return vmserrors.New(vmserrors.GOVAX_NOTREMOTE, "EDIT")
 	}
 
 	if err := c.hostCommandPrivilege(); err != nil {

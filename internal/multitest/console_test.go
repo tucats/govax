@@ -203,8 +203,8 @@ func TestConsoleLogoutShutdown(t *testing.T) {
 
 	for _, want := range []string{
 		"Terminal OPA0:,", `"ALICE"`, "[ALICE]",
-		"$ LOGOUT/SHUTDOWN\n%VAX-E-SHUTPRIV, a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first\n" +
-			"$ LOGOUT\n%VAX-E-SHUTPRIV,",
+		"$ LOGOUT/SHUTDOWN\n%GOVAX-E-SHUTPRIV, a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first\n" +
+			"$ LOGOUT\n%GOVAX-E-SHUTPRIV,",
 		"\nOPERATOR HERE %X",
 		"$ SET PROCESS/PRIVILEGES=SYSPRV\n$ LOGOUT/SHUTDOWN\nShutting down VMS and logging out 2 users.\n",
 	} {
@@ -219,7 +219,7 @@ func TestConsoleLogoutShutdown(t *testing.T) {
 
 	for _, want := range []string{
 		"Terminal TTA0:,", `"BOB"`, "[BOB]",
-		"%VAX-E-NOTOPER, LOGOUT/SHUTDOWN is the operator's: give it at the console\n",
+		"%GOVAX-E-NOTOPER, LOGOUT/SHUTDOWN is the operator's: give it at the console\n",
 		"\nSTILL HERE\n",
 	} {
 		if !strings.Contains(theirs, want) {

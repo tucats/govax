@@ -69,7 +69,7 @@ func TestRAMDisk(t *testing.T) {
 
 	ramDiskSteps(t, dispatch, []struct{ line, want string }{
 		// The plan's session.
-		{"DEFINE/DEVICE MDA /MAXBLOCK=20000", "%VAX-I-RAMDISK, _MDA0: defined, 20000 blocks"},
+		{"DEFINE/DEVICE MDA /MAXBLOCK=20000", "%GOVAX-I-RAMDISK, _MDA0: defined, 20000 blocks"},
 		{"MOUNT MDA0: SCRATCH", "%MOUNT-I-MOUNTED, SCRATCH mounted on _MDA0:"},
 		{"CREATE/DIRECTORY MDA0:[WORK]", ""},
 		{`COPY "` + login + `"/HOST MDA0:[WORK]LOGIN.COM`, ""},
@@ -98,13 +98,13 @@ func TestRAMDisk(t *testing.T) {
 		// With no label any volume mounts; MDA takes the lowest RAM disk
 		// with nothing mounted on it.
 		{"MOUNT/NOLOG MDA", ""},
-		{"DEFINE/DEVICE MDA3 /MAXBLOCK=1000 /VOLNAME=THIRD", "%VAX-I-RAMDISK, _MDA3: defined, 1000 blocks"},
-		{"DEFINE/DEVICE MDA /MAXBLOCK=1000", "%VAX-I-RAMDISK, _MDA1: defined, 1000 blocks"},
-		{"MOUNT/NOWRITE MDA1:", "%VAX-W-RAMNOWRITE, _MDA1: has no volume yet; its first mount must be writable"},
+		{"DEFINE/DEVICE MDA3 /MAXBLOCK=1000 /VOLNAME=THIRD", "%GOVAX-I-RAMDISK, _MDA3: defined, 1000 blocks"},
+		{"DEFINE/DEVICE MDA /MAXBLOCK=1000", "%GOVAX-I-RAMDISK, _MDA1: defined, 1000 blocks"},
+		{"MOUNT/NOWRITE MDA1:", "%GOVAX-W-RAMNOWRITE, _MDA1: has no volume yet; its first mount must be writable"},
 		// A new volume's label must be a name: a colon typed after it, as
 		// after a device, isn't part of one, nor is a thirteenth character.
-		{"MOUNT MDA1: PROJECT:", "%VAX-E-RAMLABEL, PROJECT: is not a volume label: give 1 to 12 letters, digits, $, _, or -"},
-		{"MOUNT MDA1: THIRTEENCHARS", "%VAX-E-RAMLABEL, THIRTEENCHARS is not a volume label: give 1 to 12 letters, digits, $, _, or -"},
+		{"MOUNT MDA1: PROJECT:", "%GOVAX-E-RAMLABEL, PROJECT: is not a volume label: give 1 to 12 letters, digits, $, _, or -"},
+		{"MOUNT MDA1: THIRTEENCHARS", "%GOVAX-E-RAMLABEL, THIRTEENCHARS is not a volume label: give 1 to 12 letters, digits, $, _, or -"},
 		{"MOUNT MDA", "%MOUNT-I-MOUNTED, MDA1 mounted on _MDA1:"},
 		{"MOUNT MDA", "%MOUNT-I-MOUNTED, THIRD mounted on _MDA3:"},
 		{"MOUNT MDA", "%MOUNT-F-NOSUCHDEV, no such device available"},
@@ -117,7 +117,7 @@ func TestRAMDisk(t *testing.T) {
 		{"DISMOUNT MDA3:", ""},
 
 		// A redefinition starts over with an empty volume.
-		{"DEFINE/DEVICE MDA3 /MAXBLOCK=2000", "%VAX-I-RAMDISK, _MDA3: defined, 2000 blocks, previous contents discarded"},
+		{"DEFINE/DEVICE MDA3 /MAXBLOCK=2000", "%GOVAX-I-RAMDISK, _MDA3: defined, 2000 blocks, previous contents discarded"},
 		{"MOUNT MDA3: FRESH", "%MOUNT-I-MOUNTED, FRESH mounted on _MDA3:"},
 		{"DIRECTORY MDA3:[000000]", "Directory MDA3:[000000]\n\n000000.DIR;1        BACKUP.SYS;1        BADBLK.SYS;1        BADLOG.SYS;1\n" +
 			"BITMAP.SYS;1        CONTIN.SYS;1        CORIMG.SYS;1        INDEXF.SYS;1\nSECURITY.SYS;1      VOLSET.SYS;1\n\nTotal of 10 files."},

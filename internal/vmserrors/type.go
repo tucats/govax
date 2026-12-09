@@ -35,7 +35,7 @@ const (
 	MOUNTFacility = 8  // The MOUNT command and the startup default volume
 	LIBRFacility  = 9  // The LIBRARY command, as VMS's LIBRARIAN names itself
 	EDITFacility  = 10 // The EDIT command and SET EDITOR
-	VAXFacility   = 15 // This is the facility used by govax internal messages
+	GOVAXFacility = 15 // govax's own messages, which belong to no VMS facility (Phase 157, D.8)
 
 	// Well known names for the severity field values. Note that, matching
 	// real VMS's $VMS_STATUS_SUCCESS convention, the low bit of the
@@ -113,7 +113,7 @@ var FacilityNames = map[uint32]string{
 	MOUNTFacility: "MOUNT",
 	LIBRFacility:  "LIBRAR",
 	EDITFacility:  "EDIT",
-	VAXFacility:   "VAX", // These are the errors used by govax internally
+	GOVAXFacility: "GOVAX", // govax's own messages, which belong to no VMS facility
 }
 
 // MessageNames maps a fully constructed status code to its message's
@@ -155,7 +155,7 @@ func (e VMSError) SeverityCode() uint32 {
 	return e.Status & Severity
 }
 
-// FacilityCode extracts the facility field (SYSFacility/.../VAXFacility)
+// FacilityCode extracts the facility field (SYSFacility/.../GOVAXFacility)
 // from the status code.
 func (e VMSError) FacilityCode() uint32 {
 	return (e.Status & Facility) >> FacilityPosition

@@ -27,7 +27,7 @@ var stackNames = [4]string{"KSP", "ESP", "SSP", "USP"}
 // docs/planning/PHASE-20.md) can errors.As for the richer type. No state is changed
 // when this is returned -- matching handle_fault's own early return before
 // any stack frame is pushed or mode/stack switch is made.
-var ErrNoExceptionHandler = vmserrors.New(vmserrors.VAX_NOHANDLER)
+var ErrNoExceptionHandler = vmserrors.New(vmserrors.GOVAX_NOHANDLER)
 
 // ConsoleHandlerFault is Engine.HandleFault's error when the SCB vector is
 // the console-handler sentinel: it carries everything docs/planning/PHASE-20.md's
@@ -85,8 +85,8 @@ type ChangeModeDispatcher interface {
 // is zero. Unlike ErrNoExceptionHandler, the C source (and this port) still
 // builds and pushes the full exception stack frame and sets PC to the
 // (zero) vector before reporting this — matching interrupt.c's handle_fault
-// returning VAX_UNHANDLED only after doing so.
-var ErrUnhandledVector = vmserrors.New(vmserrors.VAX_UNHANDLED)
+// returning GOVAX_UNHANDLED only after doing so.
+var ErrUnhandledVector = vmserrors.New(vmserrors.GOVAX_UNHANDLED)
 
 // HandleFault runs the VAX exception-delivery sequence for f: fetch the
 // handler vector from the System Control Block (at SCBB + f.Code, read with
@@ -256,7 +256,7 @@ func (e *Engine) HandleFault(f *Fault) error {
 	if vector == 0 {
 		return ErrUnhandledVector
 	}
-	
+
 	return nil
 }
 

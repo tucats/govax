@@ -22,7 +22,7 @@ var operatorRefusals = []struct{ command, name string }{
 }
 
 // TestOperatorCommands: in a multiuser system the operator's commands are
-// refused with VAX-E-NOTOPER in an ordinary user's session, which goes on,
+// refused with GOVAX-E-NOTOPER in an ordinary user's session, which goes on,
 // and work in the console session (Decision 8). The commands every user
 // may give (SHOW DEBUG, SHOW RADIX, SHOW EDITOR, SET VERBOSE) work in both.
 func TestOperatorCommands(t *testing.T) {
@@ -63,12 +63,12 @@ func TestOperatorCommands(t *testing.T) {
 
 	for _, rc := range operatorRefusals {
 		_, after, ok := strings.Cut(got, "$ "+rc.command+"\n")
-		if want := "%VAX-E-NOTOPER, " + rc.name + " is the operator's: give it at the console\n"; !ok || !strings.HasPrefix(after, want) {
+		if want := "%GOVAX-E-NOTOPER, " + rc.name + " is the operator's: give it at the console\n"; !ok || !strings.HasPrefix(after, want) {
 			t.Errorf("%s: want %q after it in:\n%s", rc.command, want, got)
 		}
 	}
 
-	if strings.Count(got, "%VAX-E-NOTOPER") != len(operatorRefusals) || !strings.Contains(got, "\nSTILL HERE\n") {
+	if strings.Count(got, "%GOVAX-E-NOTOPER") != len(operatorRefusals) || !strings.Contains(got, "\nSTILL HERE\n") {
 		t.Errorf("ALICE's session:\n%s", got)
 	}
 

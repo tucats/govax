@@ -256,7 +256,7 @@ func TestSingleUserSysDebug(t *testing.T) {
 	}
 
 	out, _ := s.do(t, "SPAWN SYSDEBUG")
-	if !strings.Contains(out, "%VAX-E-NOTSUBPROC, SYSDEBUG ") {
+	if !strings.Contains(out, "%GOVAX-E-NOTSUBPROC, SYSDEBUG ") {
 		t.Errorf("SPAWN SYSDEBUG:\n%s", out)
 	}
 }

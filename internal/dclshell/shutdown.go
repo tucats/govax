@@ -31,7 +31,7 @@ import (
 //	Shutting down VMS, logging out 3 users, and ending 2 batch jobs.
 //
 // the second with batch jobs executing, which are ended as after a Yes
-// (the shutdown reports them too, VAX-I-JOBSENDED).
+// (the shutdown reports them too, GOVAX-I-JOBSENDED).
 //
 // The system loop sees the request and returns (RunSystem's stop), and
 // the main goroutine calls ShutDown, which notifies the other sessions,
@@ -71,7 +71,7 @@ func (c *Interpreter) consoleLogout(cli *subprocessCLI, now bool) {
 			what, them = fmt.Sprintf("%d batch jobs", n), "them"
 		}
 
-		c.Printf("%%%s\n", vmserrors.New(vmserrors.VAX_JOBSEXECUTING, what, them).Error())
+		c.Printf("%%%s\n", vmserrors.New(vmserrors.GOVAX_JOBSEXECUTING, what, them).Error())
 
 		if !c.consoleAgrees(cli, "End "+them+" and exit? (Y or N) [N]: ") {
 			return
@@ -152,7 +152,7 @@ func (c *Interpreter) ShutDown(operator *corevms.Environment) error {
 	if requeued, ended, err := sys.EndSessionJobs(); err != nil {
 		c.reportShutdown(operator, "%GOVAX-W-QUEUES, ending the batch jobs: "+err.Error())
 	} else if requeued+ended > 0 {
-		c.reportShutdown(operator, "%"+vmserrors.New(vmserrors.VAX_JOBSENDED, requeued, ended).Error())
+		c.reportShutdown(operator, "%"+vmserrors.New(vmserrors.GOVAX_JOBSENDED, requeued, ended).Error())
 	}
 
 	sys.EndOtherProcesses(operator)

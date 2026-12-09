@@ -234,7 +234,7 @@ func init() {
 			return nil
 		}},
 		"SCB":      {console, (*Assembler).pseudoSCB},
-		"VECTOR":   {console, func(*Assembler, *cursor) error { return vmserrors.New(vmserrors.VAX_NOTLIVE, ".VECTOR") }},
+		"VECTOR":   {console, func(*Assembler, *cursor) error { return vmserrors.New(vmserrors.GOVAX_NOTLIVE, ".VECTOR") }},
 		"REGION":   {console, (*Assembler).pseudoRegion},
 		"SHIM":     {console, (*Assembler).pseudoShim},
 		"P1VECTOR": {console, (*Assembler).pseudoP1Vector},
@@ -310,10 +310,10 @@ func (a *Assembler) assemblePseudo(c *cursor) (handled bool, err error) {
 
 	if !d.dialects.has(a.dialect) {
 		if a.dialect == DialectMACRO {
-			return true, vmserrors.New(vmserrors.VAX_NOTMACRO, "."+name)
+			return true, vmserrors.New(vmserrors.GOVAX_NOTMACRO, "."+name)
 		}
 
-		return true, vmserrors.New(vmserrors.VAX_MACROONLY, "."+name)
+		return true, vmserrors.New(vmserrors.GOVAX_MACROONLY, "."+name)
 	}
 
 	a.listOp("." + name)

@@ -74,8 +74,8 @@ func TestTitleAndIdent(t *testing.T) {
 		t.Errorf("default module name = %q", name)
 	}
 
-	requireMACROError(t, ".IDENT /0123456789012345678901234567890123/", vmserrors.VAX_DATARANGE)
-	requireMACROError(t, ".IDENT /open", vmserrors.VAX_NOCLOSE)
+	requireMACROError(t, ".IDENT /0123456789012345678901234567890123/", vmserrors.GOVAX_DATARANGE)
+	requireMACROError(t, ".IDENT /open", vmserrors.GOVAX_NOCLOSE)
 }
 
 // TestPsectAttributes checks a named psect's defaults, the attributes and
@@ -92,8 +92,8 @@ func TestPsectAttributes(t *testing.T) {
 	requirePsect(t, a, "PLAIN", 3, gpsREL|gpsEXE|gpsRD|gpsWRT, 0)
 	requirePsect(t, a, blankPsect, 4, gpsREL|gpsEXE|gpsRD|gpsWRT, 0)
 
-	requireMACROError(t, ".PSECT CODE, FAST", vmserrors.VAX_PSECTATTR)
-	requireMACROError(t, ".PSECT CODE, 10", vmserrors.VAX_PSECTATTR)
+	requireMACROError(t, ".PSECT CODE, FAST", vmserrors.GOVAX_PSECTATTR)
+	requireMACROError(t, ".PSECT CODE, 10", vmserrors.GOVAX_PSECTATTR)
 }
 
 // TestPsectContinuation checks that a continued psect may repeat its
@@ -106,10 +106,10 @@ func TestPsectContinuation(t *testing.T) {
 	.BYTE 2`)
 	requireBytes(t, psectBytes(t, a, "CODE"), 1, 2)
 
-	requireMACROError(t, ".PSECT CODE, NOWRT\n.PSECT CODE, WRT", vmserrors.VAX_PSECTCONFLICT)
-	requireMACROError(t, ".PSECT CODE, LONG\n.PSECT CODE, QUAD", vmserrors.VAX_PSECTCONFLICT)
-	requireMACROError(t, ".PSECT CODE\n.PSECT CODE, NOEXE", vmserrors.VAX_PSECTCONFLICT)
-	requireMACROError(t, ".PSECT DATA, NOEXE, NORD", vmserrors.VAX_PSECTCONFLICT)
+	requireMACROError(t, ".PSECT CODE, NOWRT\n.PSECT CODE, WRT", vmserrors.GOVAX_PSECTCONFLICT)
+	requireMACROError(t, ".PSECT CODE, LONG\n.PSECT CODE, QUAD", vmserrors.GOVAX_PSECTCONFLICT)
+	requireMACROError(t, ".PSECT CODE\n.PSECT CODE, NOEXE", vmserrors.GOVAX_PSECTCONFLICT)
+	requireMACROError(t, ".PSECT DATA, NOEXE, NORD", vmserrors.GOVAX_PSECTCONFLICT)
 }
 
 // TestDefaultPsects checks where statements before any .PSECT go: a
@@ -154,9 +154,9 @@ SECOND:	.BLKW 1
 		t.Errorf("SECOND = %d in %v, want absolute 4", s.value, s.sect)
 	}
 
-	requireMACROError(t, ".PSECT OFFSETS, ABS\n.BYTE 1", vmserrors.VAX_ABSDATA)
-	requireMACROError(t, ".PSECT OFFSETS, ABS\nNOP", vmserrors.VAX_ABSDATA)
-	requireMACROError(t, ".PSECT OFFSETS, ABS\n.ASCII /A/", vmserrors.VAX_ABSDATA)
+	requireMACROError(t, ".PSECT OFFSETS, ABS\n.BYTE 1", vmserrors.GOVAX_ABSDATA)
+	requireMACROError(t, ".PSECT OFFSETS, ABS\nNOP", vmserrors.GOVAX_ABSDATA)
+	requireMACROError(t, ".PSECT OFFSETS, ABS\n.ASCII /A/", vmserrors.GOVAX_ABSDATA)
 }
 
 func TestTooManyPsects(t *testing.T) {
@@ -167,7 +167,7 @@ func TestTooManyPsects(t *testing.T) {
 
 	// 254 named psects, and the blank one, are fine; one more isn't.
 	macroAssemble(t, src+".BYTE 1\n.PSECT\n.BYTE 2")
-	requireMACROError(t, src+".PSECT ONE_MORE", vmserrors.VAX_TOOMANYPSECTS)
+	requireMACROError(t, src+".PSECT ONE_MORE", vmserrors.GOVAX_TOOMANYPSECTS)
 }
 
 // TestSaveRestorePsect checks that .RESTORE_PSECT returns to the saved
@@ -193,18 +193,18 @@ MESSAGE::
 	requireBytes(t, psectBytes(t, a, "CODE"), 0x11, 0x01, 0x01, 0x05, 0x00)
 	requireBytes(t, psectBytes(t, a, "TEXT"), 2, 'H', 'i', 9)
 
-	requireMACROError(t, ".RESTORE_PSECT", vmserrors.VAX_PSECTSTACK)
-	requireMACROError(t, ".SAVE_PSECT LOCALS", vmserrors.VAX_BADKEYWORD)
+	requireMACROError(t, ".RESTORE_PSECT", vmserrors.GOVAX_PSECTSTACK)
+	requireMACROError(t, ".SAVE_PSECT LOCALS", vmserrors.GOVAX_BADKEYWORD)
 
 	src := ""
 	for i := 0; i <= maxPsectStack; i++ {
 		src += ".SAVE_PSECT\n"
 	}
 
-	requireMACROError(t, src, vmserrors.VAX_PSECTSTACK)
+	requireMACROError(t, src, vmserrors.GOVAX_PSECTSTACK)
 
 	// Without LOCAL_BLOCK, the .PSECT ends the block, and 30$ with it.
-	requireMACROError(t, ".PSECT CODE\nBRB 30$\n.SAVE\n.PSECT TEXT\n.RESTORE\n30$: RSB", vmserrors.VAX_UNDEFSYM)
+	requireMACROError(t, ".PSECT CODE\nBRB 30$\n.SAVE\n.PSECT TEXT\n.RESTORE\n30$: RSB", vmserrors.GOVAX_UNDEFSYM)
 }
 
 // TestAlignMACRO checks MACRO-32's .ALIGN: a keyword or a power of two,
@@ -229,10 +229,10 @@ func TestAlignMACRO(t *testing.T) {
 		t.Errorf("allocation = %d, want 513", s.hi)
 	}
 
-	requireMACROError(t, ".PSECT DATA, LONG\n.ALIGN QUAD", vmserrors.VAX_ALIGNPSECT)
-	requireMACROError(t, ".PSECT DATA\n.ALIGN WORD", vmserrors.VAX_ALIGNPSECT)
-	requireMACROError(t, ".PSECT DATA, PAGE\n.ALIGN 10", vmserrors.VAX_DATARANGE)
-	requireMACROError(t, ".PSECT DATA, PAGE\n.ALIGN LATER\nLATER=2", vmserrors.VAX_UNDEFSYM)
+	requireMACROError(t, ".PSECT DATA, LONG\n.ALIGN QUAD", vmserrors.GOVAX_ALIGNPSECT)
+	requireMACROError(t, ".PSECT DATA\n.ALIGN WORD", vmserrors.GOVAX_ALIGNPSECT)
+	requireMACROError(t, ".PSECT DATA, PAGE\n.ALIGN 10", vmserrors.GOVAX_DATARANGE)
+	requireMACROError(t, ".PSECT DATA, PAGE\n.ALIGN LATER\nLATER=2", vmserrors.GOVAX_UNDEFSYM)
 }
 
 // TestGlobalSymbols checks every way to make a symbol global: "::", "==",
@@ -272,17 +272,17 @@ LOCAL:	.LONG	0
 
 	requireRelocations(t, a, "DATA+4 L OTHER", "DATA+8 L MAYBE")
 
-	requireMACROError(t, "10$:: NOP", vmserrors.VAX_NOTGLOBAL)
-	requireMACROError(t, ".GLOBL 10$", vmserrors.VAX_NOTGLOBAL)
-	requireMACROError(t, ".GLOBL A B", vmserrors.VAX_EXTRATEXT)
-	requireMACROError(t, ".GLOBL A\nA: NOP\nA: NOP", vmserrors.VAX_DUPSYM)
+	requireMACROError(t, "10$:: NOP", vmserrors.GOVAX_NOTGLOBAL)
+	requireMACROError(t, ".GLOBL 10$", vmserrors.GOVAX_NOTGLOBAL)
+	requireMACROError(t, ".GLOBL A B", vmserrors.GOVAX_EXTRATEXT)
+	requireMACROError(t, ".GLOBL A\nA: NOP\nA: NOP", vmserrors.GOVAX_DUPSYM)
 }
 
 // TestDeclaredSymbolIsNotDefined checks that a symbol .GLOBAL named isn't
 // usable where a value must already be defined.
 func TestDeclaredSymbolIsNotDefined(t *testing.T) {
-	requireMACROError(t, ".GLOBL X\n.BLKB X", vmserrors.VAX_UNDEFSYM)
-	requireMACROError(t, ".GLOBL X\nY = X", vmserrors.VAX_UNDEFSYM)
+	requireMACROError(t, ".GLOBL X\n.BLKB X", vmserrors.GOVAX_UNDEFSYM)
+	requireMACROError(t, ".GLOBL X\nY = X", vmserrors.GOVAX_UNDEFSYM)
 
 	// Once defined, it is.
 	a := macroAssemble(t, ".GLOBL X\nX = 3\n.PSECT DATA\n.BLKB X") //nolint:dupword
@@ -294,7 +294,7 @@ func TestDeclaredSymbolIsNotDefined(t *testing.T) {
 // TestEnableGlobal checks .DISABLE GLOBAL: an undefined symbol is an
 // error unless .EXTERNAL (or .GLOBAL) names it.
 func TestEnableGlobal(t *testing.T) {
-	requireMACROError(t, ".DISABLE GLOBAL\n.PSECT DATA\n.LONG EXT", vmserrors.VAX_UNDEFSYM)
+	requireMACROError(t, ".DISABLE GLOBAL\n.PSECT DATA\n.LONG EXT", vmserrors.GOVAX_UNDEFSYM)
 
 	a := macroAssemble(t, ".DSABL GBL\n.EXTRN EXT\n.PSECT DATA\n.LONG EXT")
 	requireRelocations(t, a, "DATA+0 L EXT")
@@ -314,7 +314,7 @@ func TestEveryUndefinedSymbol(t *testing.T) {
 	}
 
 	for i, name := range []string{"ALPHA", "MID", "ZED"} {
-		if !errors.Is(list.List[i], vmserrors.New(vmserrors.VAX_UNDEFSYM, name)) || !strings.Contains(list.List[i].Error(), name) {
+		if !errors.Is(list.List[i], vmserrors.New(vmserrors.GOVAX_UNDEFSYM, name)) || !strings.Contains(list.List[i].Error(), name) {
 			t.Errorf("error %d is %v, want UNDEFSYM %s", i, list.List[i], name)
 		}
 	}
@@ -345,8 +345,8 @@ func TestEnableArguments(t *testing.T) {
 		t.Errorf("warning %v, want one on line 3", warnings[0])
 	}
 
-	requireCode(t, warnings[0], vmserrors.VAX_IGNORED)
-	requireMACROError(t, ".ENABLE SPEED", vmserrors.VAX_BADKEYWORD)
+	requireCode(t, warnings[0], vmserrors.GOVAX_IGNORED)
+	requireMACROError(t, ".ENABLE SPEED", vmserrors.GOVAX_BADKEYWORD)
 }
 
 // TestEnableLocalBlock checks that .ENABLE LOCAL_BLOCK holds a local
@@ -365,7 +365,7 @@ C:	BRB 10$
 10$:	RSB`)
 	requireBytes(t, psectBytes(t, a, "CODE"), 0x11, 0x01, 0x01, 0x05, 0x11, 0x00, 0x05)
 
-	requireMACROError(t, ".PSECT CODE\nA: BRB 10$\nB: NOP\n10$: RSB", vmserrors.VAX_UNDEFSYM)
+	requireMACROError(t, ".PSECT CODE\nA: BRB 10$\nB: NOP\n10$: RSB", vmserrors.GOVAX_UNDEFSYM)
 }
 
 func TestDefaultDisplacement(t *testing.T) {
@@ -381,8 +381,8 @@ func TestDefaultDisplacement(t *testing.T) {
 		t.Errorf("displacement = %d, want 1", a.defaultDisp)
 	}
 
-	requireMACROError(t, ".DEFAULT DISPLACEMENT, QUAD", vmserrors.VAX_BADKEYWORD)
-	requireMACROError(t, ".DEFAULT SIZE, LONG", vmserrors.VAX_BADKEYWORD)
+	requireMACROError(t, ".DEFAULT DISPLACEMENT, QUAD", vmserrors.GOVAX_BADKEYWORD)
+	requireMACROError(t, ".DEFAULT SIZE, LONG", vmserrors.GOVAX_BADKEYWORD)
 }
 
 // TestEntryMACRO checks MACRO-32's .ENTRY mask: any absolute expression,
@@ -391,9 +391,9 @@ func TestEntryMACRO(t *testing.T) {
 	a := macroAssemble(t, ".PSECT CODE\n.ENTRY A, 0\nRET\n.ENTRY B, ^M<R2>!^M<IV>\nRET")
 	requireBytes(t, psectBytes(t, a, "CODE"), 0, 0, 4, 0x04, 0x40, 4)
 
-	requireMACROError(t, ".PSECT CODE\n.ENTRY A, ^M<R0>", vmserrors.VAX_ENTRYMASK)
-	requireMACROError(t, ".PSECT CODE\n.ENTRY A, ^X1000", vmserrors.VAX_ENTRYMASK)
-	requireMACROError(t, ".PSECT CODE\n.ENTRY A, MASK\nMASK = 4", vmserrors.VAX_UNDEFSYM) //nolint:dupword
+	requireMACROError(t, ".PSECT CODE\n.ENTRY A, ^M<R0>", vmserrors.GOVAX_ENTRYMASK)
+	requireMACROError(t, ".PSECT CODE\n.ENTRY A, ^X1000", vmserrors.GOVAX_ENTRYMASK)
+	requireMACROError(t, ".PSECT CODE\n.ENTRY A, MASK\nMASK = 4", vmserrors.GOVAX_UNDEFSYM) //nolint:dupword
 }
 
 // TestAddress checks .ADDRESS: position-independent longword addresses.
@@ -429,7 +429,7 @@ func TestMaskMACRO(t *testing.T) {
 	requireBytes(t, psectBytes(t, a, "VECTOR"), 0, 0, 0, 0)
 	requireSymbol(t, a, "EXT", SymExternal)
 
-	requireMACROError(t, ".PSECT CODE\nNOTENTRY: NOP\n.MASK NOTENTRY", vmserrors.VAX_NOTENTRY)
+	requireMACROError(t, ".PSECT CODE\nNOTENTRY: NOP\n.MASK NOTENTRY", vmserrors.GOVAX_NOTENTRY)
 }
 
 // TestTransferMACRO checks MACRO-32's .TRANSFER: it stores nothing, makes
@@ -464,11 +464,11 @@ func TestTransferMACRO(t *testing.T) {
 		"STO_IMM 1 bytes: 31", `STA_GBL "SUB"`, "STA_UB 0x2", "OPR_ADD", "STO_WD",
 		`OPR_REDEF "EXT"`)
 
-	requireMACROError(t, ".PSECT V\n.TRANSFER", vmserrors.VAX_EXTRATEXT)
-	requireMACROError(t, ".PSECT V\n.TRANSFER 10$", vmserrors.VAX_NOTGLOBAL)
-	requireMACROError(t, ".PSECT V,ABS\n.TRANSFER SUB", vmserrors.VAX_ABSDATA)
+	requireMACROError(t, ".PSECT V\n.TRANSFER", vmserrors.GOVAX_EXTRATEXT)
+	requireMACROError(t, ".PSECT V\n.TRANSFER 10$", vmserrors.GOVAX_NOTGLOBAL)
+	requireMACROError(t, ".PSECT V,ABS\n.TRANSFER SUB", vmserrors.GOVAX_ABSDATA)
 
-	if _, err := New(true).Assemble(".TRANSFER SUB\n"); !errors.Is(err, vmserrors.New(vmserrors.VAX_MACROONLY)) {
+	if _, err := New(true).Assemble(".TRANSFER SUB\n"); !errors.Is(err, vmserrors.New(vmserrors.GOVAX_MACROONLY)) {
 		t.Errorf("console dialect: %v, want MACROONLY", err)
 	}
 }

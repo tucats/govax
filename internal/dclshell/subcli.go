@@ -143,8 +143,8 @@ var (
 // processOneCommands are the console commands, by the grammar's name for
 // the syntax that runs them (dcl.Result.Active), that work the machine
 // itself or process 1's own session: a subprocess's DCL refuses them
-// (VAX_NOTSUBPROC), and so does every session of a multiuser system
-// (VAX_NOTMULTI). (SPAWN was among them until a subprocess's DCL
+// (GOVAX_NOTSUBPROC), and so does every session of a multiuser system
+// (GOVAX_NOTMULTI). (SPAWN was among them until a subprocess's DCL
 // could wait for its own subprocess: Phase 51's subtask 2; DEBUG until
 // every process had a debugger of its own: Phase 149's subtask 4.)
 var processOneCommands = map[string]bool{
@@ -165,20 +165,20 @@ func (c *Interpreter) useShell(s *Shell) (restore func()) {
 // inSubprocess reports whether the DCL running now is a subprocess's.
 func (c *Interpreter) inSubprocess() bool { return c.subCLI != nil }
 
-// ProcessOneOnly is VAX_NOTSUBPROC for what (a command, or a way of
+// ProcessOneOnly is GOVAX_NOTSUBPROC for what (a command, or a way of
 // running the machine) in a subprocess's DCL, and nil in process 1's. In
-// a multiuser system it is VAX_NOTMULTI in every session, the operator's
+// a multiuser system it is GOVAX_NOTMULTI in every session, the operator's
 // included (docs/planning/PHASE-145 - the system loop.md, Decision 6):
 // each of these works the machine from a session's goroutine, which
 // would stop every other user, or makes the system again, which would
 // delete them.
 func (c *Interpreter) ProcessOneOnly(what string) error {
 	if c.Multiuser() {
-		return vmserrors.New(vmserrors.VAX_NOTMULTI, what)
+		return vmserrors.New(vmserrors.GOVAX_NOTMULTI, what)
 	}
 
 	if c.inSubprocess() {
-		return vmserrors.New(vmserrors.VAX_NOTSUBPROC, what)
+		return vmserrors.New(vmserrors.GOVAX_NOTSUBPROC, what)
 	}
 
 	return nil
@@ -1209,10 +1209,10 @@ func (f logoutForm) full(interactive bool) bool {
 // logoutCommand is LOGOUT: in a multiuser system's console session, it
 // asks to shut the system down (consoleLogout), or with /SHUTDOWN does so
 // without asking; either needs SYSPRV among the process's current
-// privileges (VAX-E-SHUTPRIV otherwise, asked before any question, and
+// privileges (GOVAX-E-SHUTPRIV otherwise, asked before any question, and
 // the session not logged out). /SHUTDOWN in any other session of a
 // multiuser system is refused
-// (VAX-E-NOTOPER), the session not logged out, and in single-user govax
+// (GOVAX-E-NOTOPER), the session not logged out, and in single-user govax
 // it changes nothing. In a subprocess, it logs
 // the process out, which says so (corevms's LogoutReport or
 // SubprocessLogout, in form); in process 1 it ends govax, the report written as the session ends
@@ -1227,7 +1227,7 @@ func (c *Interpreter) logoutCommand(form logoutForm, shutdown bool) error {
 	}
 
 	if cli := c.subCLI; cli != nil && cli.env.IsConsoleSession() && cli.env.CommandPrivilege("SHUTDOWN") != 0 {
-		return vmserrors.New(vmserrors.VAX_SHUTPRIV)
+		return vmserrors.New(vmserrors.GOVAX_SHUTPRIV)
 	}
 
 	c.keepStatus()

@@ -41,7 +41,7 @@ func TestMacroDialect_reportsEveryError(t *testing.T) {
 		}
 	}
 
-	if !errors.Is(err, vmserrors.New(vmserrors.VAX_BADOPCODE)) {
+	if !errors.Is(err, vmserrors.New(vmserrors.GOVAX_BADOPCODE)) {
 		t.Error("errors.Is doesn't find the first error through *Errors")
 	}
 

@@ -327,7 +327,7 @@ func (a *Assembler) checkLocalBlock() error {
 
 	for key, s := range a.symbols.byName {
 		if len(s.forward) != 0 && strings.HasSuffix(key, suffix) {
-			return vmserrors.New(vmserrors.VAX_UNDEFSYM, strings.TrimSuffix(key, suffix))
+			return vmserrors.New(vmserrors.GOVAX_UNDEFSYM, strings.TrimSuffix(key, suffix))
 		}
 	}
 
@@ -366,7 +366,7 @@ func (a *Assembler) resolvedName(name string) (resolved string, wasLocal bool) {
 			// A statement resolves a name more than once: one warning.
 			if a.longSymbol != a.line {
 				a.longSymbol = a.line
-				a.warn(vmserrors.New(vmserrors.VAX_ILLSYMLEN))
+				a.warn(vmserrors.New(vmserrors.GOVAX_ILLSYMLEN))
 			}
 
 			name = name[:maxMacroSymbol]
@@ -410,7 +410,7 @@ func (a *Assembler) getSymbol(name string, allowForward bool, location uint32, f
 		return sym.value, false, nil
 
 	case (!found || a.dialect == DialectMACRO) && !allowForward:
-		return 0, false, vmserrors.New(vmserrors.VAX_UNDEFSYM, name)
+		return 0, false, vmserrors.New(vmserrors.GOVAX_UNDEFSYM, name)
 
 	case found && !allowForward:
 		return sym.value, false, nil
@@ -510,7 +510,7 @@ func (a *Assembler) setSymbolIn(name string, sect *section, value uint32, flags 
 	// A label for a name .EXTERNAL declared (VMS 7.1's MACRO, testdata/ftn86): the
 	// assembly goes on, as for a label defined twice.
 	if unique && found && sym.flags&SymExtern != 0 {
-		if err := a.recoverable(vmserrors.New(vmserrors.VAX_SYMDCLEXTR, name)); err != nil {
+		if err := a.recoverable(vmserrors.New(vmserrors.GOVAX_SYMDCLEXTR, name)); err != nil {
 			return err
 		}
 	}
@@ -522,7 +522,7 @@ func (a *Assembler) setSymbolIn(name string, sect *section, value uint32, flags 
 			a.outOfPhase(sym, name)
 		}
 
-		if err := a.recoverable(vmserrors.New(vmserrors.VAX_DUPSYM, name)); err != nil {
+		if err := a.recoverable(vmserrors.New(vmserrors.GOVAX_DUPSYM, name)); err != nil {
 			return err
 		}
 	}
@@ -570,7 +570,7 @@ func (a *Assembler) outOfPhase(sym *symbol, name string) {
 		return
 	}
 
-	err := vmserrors.New(vmserrors.VAX_OUTOFPHASE, name)
+	err := vmserrors.New(vmserrors.GOVAX_OUTOFPHASE, name)
 	a.errs = append(a.errs, sym.defWhere(err))
 
 	if l := sym.defLine; l != nil {
@@ -592,7 +592,7 @@ func (a *Assembler) fixupRange(fp *fixup, err error, v int64) error {
 	}
 
 	if isBranch(fp.kind) {
-		err = vmserrors.New(vmserrors.VAX_BRANCHRANGE, v)
+		err = vmserrors.New(vmserrors.GOVAX_BRANCHRANGE, v)
 	}
 
 	a.errs = append(a.errs, fp.where(err))
@@ -619,7 +619,7 @@ func (a *Assembler) applyFixup(fp *fixup, value uint32) error {
 	case fixCaseW:
 		d := int64(int32(value - fp.base))
 		if d < math.MinInt16 || d > math.MaxInt16 {
-			if err := a.fixupRange(fp, vmserrors.New(vmserrors.VAX_FWDWORD, d), d); err != nil {
+			if err := a.fixupRange(fp, vmserrors.New(vmserrors.GOVAX_FWDWORD, d), d); err != nil {
 				return err
 			}
 		}
@@ -629,7 +629,7 @@ func (a *Assembler) applyFixup(fp *fixup, value uint32) error {
 	case fixAddrB, fixSignedB:
 		// A value, signed or unsigned, as .BYTE takes it.
 		if v := int64(int32(value)); v < -128 || v > 0xFF {
-			if err := a.fixupRange(fp, vmserrors.New(vmserrors.VAX_FWDBYTE, v), v); err != nil {
+			if err := a.fixupRange(fp, vmserrors.New(vmserrors.GOVAX_FWDBYTE, v), v); err != nil {
 				return err
 			}
 		}
@@ -638,7 +638,7 @@ func (a *Assembler) applyFixup(fp *fixup, value uint32) error {
 
 	case fixDispB, fixBranchB:
 		if disp < -128 || disp > 127 {
-			if err := a.fixupRange(fp, vmserrors.New(vmserrors.VAX_FWDBYTE, disp), disp); err != nil {
+			if err := a.fixupRange(fp, vmserrors.New(vmserrors.GOVAX_FWDBYTE, disp), disp); err != nil {
 				return err
 			}
 		}
@@ -647,7 +647,7 @@ func (a *Assembler) applyFixup(fp *fixup, value uint32) error {
 
 	case fixAddrW, fixSignedW:
 		if v := int64(int32(value)); v < -32768 || v > 0xFFFF {
-			if err := a.fixupRange(fp, vmserrors.New(vmserrors.VAX_FWDWORD, v), v); err != nil {
+			if err := a.fixupRange(fp, vmserrors.New(vmserrors.GOVAX_FWDWORD, v), v); err != nil {
 				return err
 			}
 		}
@@ -656,7 +656,7 @@ func (a *Assembler) applyFixup(fp *fixup, value uint32) error {
 
 	case fixDispW, fixBranchW:
 		if disp < -32768 || disp > 32767 {
-			if err := a.fixupRange(fp, vmserrors.New(vmserrors.VAX_FWDWORD, disp), disp); err != nil {
+			if err := a.fixupRange(fp, vmserrors.New(vmserrors.GOVAX_FWDWORD, disp), disp); err != nil {
 				return err
 			}
 		}
@@ -672,7 +672,7 @@ func (a *Assembler) applyFixup(fp *fixup, value uint32) error {
 		return img.storeLongword(fp.location, uint32(int32(disp)))
 	}
 
-	return vmserrors.New(vmserrors.VAX_INTERNAL, fmt.Sprintf("unhandled fixup kind %d", fp.kind))
+	return vmserrors.New(vmserrors.GOVAX_INTERNAL, fmt.Sprintf("unhandled fixup kind %d", fp.kind))
 }
 
 // hasUnresolvedSymbols reports whether any symbol still has pending forward

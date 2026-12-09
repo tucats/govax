@@ -283,5 +283,5 @@ func TestObjectNeedsMACRODialect(t *testing.T) {
 	}
 
 	_, err := a.Object(ObjectOptions{})
-	requireCode(t, err, vmserrors.VAX_INTERNAL)
+	requireCode(t, err, vmserrors.GOVAX_INTERNAL)
 }

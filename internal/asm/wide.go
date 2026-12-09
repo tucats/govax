@@ -96,7 +96,7 @@ func (a *Assembler) wideLiteral(c *cursor) (octa, bool) {
 
 		v.Mul(v, bigBase)
 		v.Add(v, big.NewInt(d))
-		
+
 		digits++
 
 		c.next()
@@ -135,7 +135,7 @@ func (a *Assembler) pseudoOcta(c *cursor) error {
 		// error", after the first is stored (testdata/mar/dst's
 		// DSTSYM, .QUAD 1, 2; .OCTA's is assumed the same).
 		if !first && !c.atEnd() && a.dialect == DialectMACRO {
-			return vmserrors.New(vmserrors.VAX_DIRSYNX)
+			return vmserrors.New(vmserrors.GOVAX_DIRSYNX)
 		}
 
 		if err := a.listSeparator(c, first); err != nil || c.atEnd() {

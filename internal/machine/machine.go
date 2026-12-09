@@ -287,7 +287,7 @@ type Hooks struct {
 	// image (ReadImage) and the debugger a source file (findSource).
 	Session func() *rms.Session
 
-	// ProcessOneOnly is VAX_NOTSUBPROC for what in a subprocess's DCL,
+	// ProcessOneOnly is GOVAX_NOTSUBPROC for what in a subprocess's DCL,
 	// and nil in process 1's.
 	ProcessOneOnly func(what string) error
 

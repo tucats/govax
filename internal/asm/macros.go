@@ -155,7 +155,7 @@ func (a *Assembler) pseudoMacro(c *cursor) error {
 
 	name := scanName(c)
 	if name == "" {
-		return vmserrors.New(vmserrors.VAX_MACRONAME, c.rest())
+		return vmserrors.New(vmserrors.GOVAX_MACRONAME, c.rest())
 	}
 
 	formals, err := parseFormals(c)
@@ -202,7 +202,7 @@ func (a *Assembler) blockDirective(raw string) (kind int, name string, labelText
 
 		if c.peek() == ':' {
 			labelText += ":"
-			
+
 			c.next()
 		}
 
@@ -290,7 +290,7 @@ func (a *Assembler) collectDefinition(raw string) error {
 		c.skipBlanks()
 
 		if name := scanName(c); name != "" && name != d.def.name {
-			return vmserrors.New(vmserrors.VAX_ENDMNAME, name, d.def.name)
+			return vmserrors.New(vmserrors.GOVAX_ENDMNAME, name, d.def.name)
 		}
 
 		return nil
@@ -304,7 +304,7 @@ func (a *Assembler) collectDefinition(raw string) error {
 // pseudoEndm assembles an .ENDM that no .MACRO started (collectDefinition
 // takes every .ENDM that ends a definition).
 func (a *Assembler) pseudoEndm(*cursor) error {
-	return vmserrors.New(vmserrors.VAX_NOTINDEF, ".ENDM")
+	return vmserrors.New(vmserrors.GOVAX_NOTINDEF, ".ENDM")
 }
 
 // pseudoMdelete assembles .MDELETE macro-name-list: the named macros are
@@ -331,7 +331,7 @@ func (a *Assembler) pseudoMdelete(c *cursor) error {
 
 		name := scanName(c)
 		if name == "" {
-			return vmserrors.New(vmserrors.VAX_MACRONAME, c.rest())
+			return vmserrors.New(vmserrors.GOVAX_MACRONAME, c.rest())
 		}
 
 		if _, ok := a.macros[name]; ok {
@@ -350,7 +350,7 @@ func (a *Assembler) pseudoMdelete(c *cursor) error {
 func (a *Assembler) pseudoMexit(*cursor) error {
 	f := a.innermost(sourceMacro, sourceRepeat)
 	if f == nil {
-		return vmserrors.New(vmserrors.VAX_NOTINMACRO, ".MEXIT")
+		return vmserrors.New(vmserrors.GOVAX_NOTINMACRO, ".MEXIT")
 	}
 
 	f.exit = true
@@ -389,7 +389,7 @@ func (a *Assembler) expandMacro(m *macroDef, c *cursor) error {
 	}
 
 	if a.expansions() >= maxExpansionDepth {
-		return vmserrors.New(vmserrors.VAX_MACRODEPTH, maxExpansionDepth)
+		return vmserrors.New(vmserrors.GOVAX_MACRODEPTH, maxExpansionDepth)
 	}
 
 	// The arguments are passed as written, case and all.

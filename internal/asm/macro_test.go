@@ -60,19 +60,19 @@ func TestLocalLabelBlockEndsAtEntry(t *testing.T) {
 }
 
 func TestLocalLabelDuplicateInBlock(t *testing.T) {
-	requireCode(t, assembleErr(t, "1$: NOP\n1$: NOP"), vmserrors.VAX_DUPSYM)
+	requireCode(t, assembleErr(t, "1$: NOP\n1$: NOP"), vmserrors.GOVAX_DUPSYM)
 }
 
 // A local label is a number: real MACRO found 01$ and 1$ in one block a multiple
 // definition, in FTNRTL's FTN_UNITS (testdata/vms88's first run).
 func TestLocalLabelLeadingZeros(t *testing.T) {
-	requireCode(t, assembleErr(t, "01$: NOP\n1$: NOP"), vmserrors.VAX_DUPSYM)
-	requireCode(t, assembleErr(t, "00$: NOP\n0$: NOP"), vmserrors.VAX_DUPSYM)
+	requireCode(t, assembleErr(t, "01$: NOP\n1$: NOP"), vmserrors.GOVAX_DUPSYM)
+	requireCode(t, assembleErr(t, "00$: NOP\n0$: NOP"), vmserrors.GOVAX_DUPSYM)
 	assembleBytes(t, "BRB 01$\n1$: NOP")
 }
 
 func TestLocalLabelUndefinedAtBlockEnd(t *testing.T) {
-	requireCode(t, assembleErr(t, "BRB 1$\nA: NOP\n1$: NOP"), vmserrors.VAX_UNDEFSYM)
+	requireCode(t, assembleErr(t, "BRB 1$\nA: NOP\n1$: NOP"), vmserrors.GOVAX_UNDEFSYM)
 }
 
 func TestLocalLabelAsOperandAndData(t *testing.T) {
@@ -124,8 +124,8 @@ func TestQuad(t *testing.T) {
 
 func TestSignedData(t *testing.T) {
 	requireBytes(t, assembleBytes(t, ".BYTE -1, 255\n.WORD -2"), 0xFF, 0xFF, 0xFE, 0xFF)
-	requireCode(t, assembleErr(t, ".BYTE 256"), vmserrors.VAX_DATARANGE)
-	requireCode(t, assembleErr(t, ".WORD -32769"), vmserrors.VAX_DATARANGE)
+	requireCode(t, assembleErr(t, ".BYTE 256"), vmserrors.GOVAX_DATARANGE)
+	requireCode(t, assembleErr(t, ".WORD -32769"), vmserrors.GOVAX_DATARANGE)
 }
 
 func TestDirectAssignment(t *testing.T) {
@@ -135,8 +135,8 @@ func TestDirectAssignment(t *testing.T) {
 }
 
 func TestDisplacementRange(t *testing.T) {
-	requireCode(t, assembleErr(t, "CLRL B^256(R0)"), vmserrors.VAX_DATARANGE)
-	requireCode(t, assembleErr(t, "FOO: .BLKB 256\nCLRL B^FOO"), vmserrors.VAX_DATARANGE)
+	requireCode(t, assembleErr(t, "CLRL B^256(R0)"), vmserrors.GOVAX_DATARANGE)
+	requireCode(t, assembleErr(t, "FOO: .BLKB 256\nCLRL B^FOO"), vmserrors.GOVAX_DATARANGE)
 }
 
 // TestForwardExpressions: an expression using symbols not yet defined is
@@ -168,9 +168,9 @@ func TestForwardExpressions(t *testing.T) {
 		requireBytes(t, assembleBytes(t, tc.src), tc.want...)
 	}
 
-	requireCode(t, assembleErr(t, ".LONG A/2\nA: .LONG 0"), vmserrors.VAX_FWDOPERATOR)
-	requireCode(t, assembleErr(t, ".LONG A*B\nA: .LONG 0\nB: .LONG 0"), vmserrors.VAX_FWDOPERATOR)
-	requireCode(t, assembleErr(t, ".LONG A&1\nA: .LONG 0"), vmserrors.VAX_FWDOPERATOR)
+	requireCode(t, assembleErr(t, ".LONG A/2\nA: .LONG 0"), vmserrors.GOVAX_FWDOPERATOR)
+	requireCode(t, assembleErr(t, ".LONG A*B\nA: .LONG 0\nB: .LONG 0"), vmserrors.GOVAX_FWDOPERATOR)
+	requireCode(t, assembleErr(t, ".LONG A&1\nA: .LONG 0"), vmserrors.GOVAX_FWDOPERATOR)
 }
 
 // TestCaseTable: every .CASE entry is its label's offset from the table,
@@ -217,18 +217,18 @@ func TestMacro32Operators(t *testing.T) {
 		}
 	}
 
-	requireCode(t, assembleErr(t, ".LONG ^B102"), vmserrors.VAX_BADDIGIT)
-	requireCode(t, assembleErr(t, ".LONG 0FF"), vmserrors.VAX_BADDIGIT)
-	requireCode(t, assembleErr(t, ".LONG ^X0FG"), vmserrors.VAX_BADDIGIT)
-	requireCode(t, assembleErr(t, ".LONG 1 2"), vmserrors.VAX_EXTRATEXT)
-	requireCode(t, assembleErr(t, ".LONG 1<2"), vmserrors.VAX_EXTRATEXT) // no comparisons
-	requireCode(t, assembleErr(t, ".LONG ^A/abcde/"), vmserrors.VAX_CHARTOOLONG)
-	requireCode(t, assembleErr(t, ".LONG <1+2"), vmserrors.VAX_NOCLOSE)
+	requireCode(t, assembleErr(t, ".LONG ^B102"), vmserrors.GOVAX_BADDIGIT)
+	requireCode(t, assembleErr(t, ".LONG 0FF"), vmserrors.GOVAX_BADDIGIT)
+	requireCode(t, assembleErr(t, ".LONG ^X0FG"), vmserrors.GOVAX_BADDIGIT)
+	requireCode(t, assembleErr(t, ".LONG 1 2"), vmserrors.GOVAX_EXTRATEXT)
+	requireCode(t, assembleErr(t, ".LONG 1<2"), vmserrors.GOVAX_EXTRATEXT) // no comparisons
+	requireCode(t, assembleErr(t, ".LONG ^A/abcde/"), vmserrors.GOVAX_CHARTOOLONG)
+	requireCode(t, assembleErr(t, ".LONG <1+2"), vmserrors.GOVAX_NOCLOSE)
 }
 
 func TestExtraText(t *testing.T) {
-	requireCode(t, assembleErr(t, "MOVL R0, R1 R2"), vmserrors.VAX_EXTRATEXT)
-	requireCode(t, assembleErr(t, "NOP X"), vmserrors.VAX_EXTRATEXT)
+	requireCode(t, assembleErr(t, "MOVL R0, R1 R2"), vmserrors.GOVAX_EXTRATEXT)
+	requireCode(t, assembleErr(t, "NOP X"), vmserrors.GOVAX_EXTRATEXT)
 }
 
 // TestContinuationLines: a statement ending in "-" continues on the next
@@ -243,9 +243,9 @@ func TestContinuationLines(t *testing.T) {
 // checked once its value is known, not before.
 func TestForwardDataRange(t *testing.T) {
 	requireBytes(t, assembleBytes(t, ".BYTE A-300\nA = 301"), 1)
-	requireBytes(t, assembleBytes(t, ".BYTE A\nA = 255"), 0xFF)                 //nolint:dupword
-	requireCode(t, assembleErr(t, ".BYTE A\nA = 256"), vmserrors.VAX_FWDBYTE)   //nolint:dupword
-	requireCode(t, assembleErr(t, ".WORD A\nA = 65536"), vmserrors.VAX_FWDWORD) //nolint:dupword
+	requireBytes(t, assembleBytes(t, ".BYTE A\nA = 255"), 0xFF)                   //nolint:dupword
+	requireCode(t, assembleErr(t, ".BYTE A\nA = 256"), vmserrors.GOVAX_FWDBYTE)   //nolint:dupword
+	requireCode(t, assembleErr(t, ".WORD A\nA = 65536"), vmserrors.GOVAX_FWDWORD) //nolint:dupword
 }
 
 // TestDataRepetition: MACRO-32's repetition factor, expression1[expression2],
@@ -256,8 +256,8 @@ func TestDataRepetition(t *testing.T) {
 	requireBytes(t, assembleBytes(t, "N = 2\n.LONG 5[N]"), 5, 0, 0, 0, 5, 0, 0, 0)
 	requireBytes(t, assembleBytes(t, ".BYTE 9[0], 1"), 1)
 	requireBytes(t, assembleBytes(t, ".BYTE A[2]\nA = 4"), 4, 4)
-	requireCode(t, assembleErr(t, ".BYTE 1[3"), vmserrors.VAX_DIRSYNX)
-	requireCode(t, assembleErr(t, ".BYTE 256[2]"), vmserrors.VAX_DATARANGE)
+	requireCode(t, assembleErr(t, ".BYTE 1[3"), vmserrors.GOVAX_DIRSYNX)
+	requireCode(t, assembleErr(t, ".BYTE 256[2]"), vmserrors.GOVAX_DATARANGE)
 }
 
 // TestStringDirectiveWithNothing: a string directive with no operand is a
@@ -266,7 +266,7 @@ func TestDataRepetition(t *testing.T) {
 // string, .ASCII //, stores no bytes, as the author confirmed on VMS.
 func TestStringDirectiveWithNothing(t *testing.T) {
 	for _, directive := range []string{".ASCII", ".ASCIZ", ".ASCIC", ".ASCID", ".ASCII   "} {
-		requireCode(t, assembleErr(t, directive), vmserrors.VAX_DIRSYNX)
+		requireCode(t, assembleErr(t, directive), vmserrors.GOVAX_DIRSYNX)
 	}
 
 	requireBytes(t, assembleBytes(t, ".ASCII //"))

@@ -38,7 +38,7 @@ WORK_AREA = 900
 	.ENDC`
 
 	err := macroErr(t, src)
-	requireMessage(t, err, vmserrors.VAX_GENERR, "Generated ERROR: 25  Need larger WORK_AREA;")
+	requireMessage(t, err, vmserrors.GOVAX_GENERR, "Generated ERROR: 25  Need larger WORK_AREA;")
 
 	var located *Error
 	if !errors.As(err, &located) || located.Line != 6 {
@@ -56,7 +56,7 @@ func TestErrorInMacro(t *testing.T) {
 	CHECK	ABC
 	CHECK	WXYZ`
 
-	requireMessage(t, macroErr(t, src), vmserrors.VAX_GENERR, "Generated ERROR:  Argument WXYZ is not 3 characters;")
+	requireMessage(t, macroErr(t, src), vmserrors.GOVAX_GENERR, "Generated ERROR:  Argument WXYZ is not 3 characters;")
 }
 
 // TestErrorSkipped: a message directive in a conditional's false branch,
@@ -111,7 +111,7 @@ DOUBLE_PREC = 1
 		t.Fatalf("warnings = %v, want one", a.Warnings())
 	}
 
-	requireMessage(t, a.Warnings()[0], vmserrors.VAX_GENWRN, "Generated WARNING:  This combination not tested")
+	requireMessage(t, a.Warnings()[0], vmserrors.GOVAX_GENWRN, "Generated WARNING:  This combination not tested")
 }
 
 // TestPrintDirective is the manual's .PRINT example: an informational
@@ -217,5 +217,5 @@ func TestConsoleDialectMessages(t *testing.T) {
 	}
 
 	_, err := New(false).Assemble(".ERROR 5 ; stop here")
-	requireMessage(t, err, vmserrors.VAX_GENERR, "Generated ERROR: 5  stop here")
+	requireMessage(t, err, vmserrors.GOVAX_GENERR, "Generated ERROR: 5  stop here")
 }

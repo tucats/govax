@@ -86,7 +86,7 @@ func (a *Assembler) pseudoEnable(c *cursor, on bool) error {
 				word = c.rest()
 			}
 
-			return vmserrors.New(vmserrors.VAX_BADKEYWORD, directive, word)
+			return vmserrors.New(vmserrors.GOVAX_BADKEYWORD, directive, word)
 		}
 
 		switch {
@@ -102,7 +102,7 @@ func (a *Assembler) pseudoEnable(c *cursor, on bool) error {
 
 		case on:
 			if name, unsupported := unsupportedEnables[f]; unsupported {
-				a.warn(vmserrors.New(vmserrors.VAX_IGNORED, ".ENABLE "+name))
+				a.warn(vmserrors.New(vmserrors.GOVAX_IGNORED, ".ENABLE "+name))
 			}
 
 			a.enabled |= f
@@ -138,7 +138,7 @@ func (a *Assembler) SetFunctions(enable, disable []string) error {
 					qualifier = "/DISABLE"
 				}
 
-				return vmserrors.New(vmserrors.VAX_BADKEYWORD, qualifier, name)
+				return vmserrors.New(vmserrors.GOVAX_BADKEYWORD, qualifier, name)
 			}
 
 			if list.on {
@@ -159,7 +159,7 @@ func (a *Assembler) pseudoDefault(c *cursor) error {
 	c.skipBlanks()
 
 	if word := scanName(c); word != "DISPLACEMENT" {
-		return vmserrors.New(vmserrors.VAX_BADKEYWORD, ".DEFAULT", word)
+		return vmserrors.New(vmserrors.GOVAX_BADKEYWORD, ".DEFAULT", word)
 	}
 
 	c.skipBlanks()
@@ -179,7 +179,7 @@ func (a *Assembler) pseudoDefault(c *cursor) error {
 	case "LONG":
 		a.defaultDisp = 4
 	default:
-		return vmserrors.New(vmserrors.VAX_BADKEYWORD, ".DEFAULT DISPLACEMENT", word)
+		return vmserrors.New(vmserrors.GOVAX_BADKEYWORD, ".DEFAULT DISPLACEMENT", word)
 	}
 
 	return nil
@@ -203,7 +203,7 @@ const defaultModuleName = ".MAIN."
 func (a *Assembler) pseudoTitle(c *cursor) error {
 	name := readToken(c)
 	if name == "" {
-		return vmserrors.New(vmserrors.VAX_BADKEYWORD, ".TITLE", "")
+		return vmserrors.New(vmserrors.GOVAX_BADKEYWORD, ".TITLE", "")
 	}
 
 	if len(name) > maxModuleName {
@@ -233,7 +233,7 @@ func (a *Assembler) pseudoIdent(c *cursor) error {
 	}
 
 	if len(ident) == 0 || len(ident) > maxModuleName {
-		return vmserrors.New(vmserrors.VAX_DATARANGE, ".IDENT length", len(ident))
+		return vmserrors.New(vmserrors.GOVAX_DATARANGE, ".IDENT length", len(ident))
 	}
 
 	a.ident = ident
@@ -249,14 +249,14 @@ func readDelimited(c *cursor) (string, error) {
 
 	q := c.next()
 	if !isStringDelimiter(q) {
-		return "", vmserrors.New(vmserrors.VAX_BADSTRING, string(q))
+		return "", vmserrors.New(vmserrors.GOVAX_BADSTRING, string(q))
 	}
 
 	start := c.pos
 
 	for c.peek() != q {
 		if c.atEnd() {
-			return "", vmserrors.New(vmserrors.VAX_NOCLOSE, string(q))
+			return "", vmserrors.New(vmserrors.GOVAX_NOCLOSE, string(q))
 		}
 
 		c.next()
@@ -304,15 +304,15 @@ func (a *Assembler) declareSymbols(c *cursor, flags SymFlag) error {
 
 		switch {
 		case name == "":
-			return vmserrors.New(vmserrors.VAX_EXTRATEXT, c.rest())
+			return vmserrors.New(vmserrors.GOVAX_EXTRATEXT, c.rest())
 		case isLocalLabel(name):
-			return vmserrors.New(vmserrors.VAX_NOTGLOBAL, name)
+			return vmserrors.New(vmserrors.GOVAX_NOTGLOBAL, name)
 		}
 
 		// .EXTERNAL of a name the module has defined (VMS 7.1's MACRO, testdata/ftn86).
 		if flags&SymExtern != 0 {
 			if sym, found := a.symbols.find(name); found && sym.defined() {
-				if err := a.recoverable(vmserrors.New(vmserrors.VAX_SYMDEFINMO, name)); err != nil {
+				if err := a.recoverable(vmserrors.New(vmserrors.GOVAX_SYMDEFINMO, name)); err != nil {
 					return err
 				}
 
@@ -361,7 +361,7 @@ func (a *Assembler) pseudoAddress(c *cursor) error {
 		// A register name is no address: VMS 7.1's MACRO says ADRLSTSYNX,
 		// then DIRSYNX, and stores nothing more (testdata/err113's MAC113A).
 		if registerAhead(c) {
-			for _, status := range []uint32{vmserrors.VAX_ADRLSTSYNX, vmserrors.VAX_DIRSYNX} {
+			for _, status := range []uint32{vmserrors.GOVAX_ADRLSTSYNX, vmserrors.GOVAX_DIRSYNX} {
 				if err := a.continuingError(vmserrors.New(status)); err != nil {
 					return err
 				}
@@ -403,7 +403,7 @@ func (a *Assembler) pseudoAddress(c *cursor) error {
 		if registerAhead(c) {
 			c.pos = operatorBefore(c) // the "!" under the operator
 
-			if err := a.continuingError(vmserrors.New(vmserrors.VAX_ADRLSTSYNX)); err != nil {
+			if err := a.continuingError(vmserrors.New(vmserrors.GOVAX_ADRLSTSYNX)); err != nil {
 				return err
 			}
 
@@ -424,11 +424,11 @@ func (a *Assembler) pseudoMaskMACRO(c *cursor) error {
 
 	name := scanName(c)
 	if name == "" {
-		return vmserrors.New(vmserrors.VAX_EXTRATEXT, c.rest())
+		return vmserrors.New(vmserrors.GOVAX_EXTRATEXT, c.rest())
 	}
 
 	if sym, found := a.symbols.find(name); found && sym.defined() && sym.flags&SymEntry == 0 {
-		return vmserrors.New(vmserrors.VAX_NOTENTRY, name)
+		return vmserrors.New(vmserrors.GOVAX_NOTENTRY, name)
 	}
 
 	t := &rexpr{op: rMask, key: name}
@@ -487,9 +487,9 @@ func (a *Assembler) pseudoTransfer(c *cursor) error {
 
 	switch {
 	case name == "":
-		return vmserrors.New(vmserrors.VAX_EXTRATEXT, c.rest())
+		return vmserrors.New(vmserrors.GOVAX_EXTRATEXT, c.rest())
 	case isLocalLabel(name):
-		return vmserrors.New(vmserrors.VAX_NOTGLOBAL, name)
+		return vmserrors.New(vmserrors.GOVAX_NOTGLOBAL, name)
 	}
 
 	sym := a.declareSymbol(name, SymGlobal|SymTransfer)
@@ -566,7 +566,7 @@ func (a *Assembler) entryMaskMACRO(c *cursor) (uint32, error) {
 	}
 
 	if m&entryMaskReserved != 0 || m > 0xFFFF {
-		return 0, vmserrors.New(vmserrors.VAX_ENTRYMASK, m)
+		return 0, vmserrors.New(vmserrors.GOVAX_ENTRYMASK, m)
 	}
 
 	return m, nil

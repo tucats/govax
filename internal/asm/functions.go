@@ -54,7 +54,7 @@ func (a *Assembler) callDefined(c *cursor) (uint32, bool, error) {
 	c.skipBlanks()
 
 	if c.peek() != '"' {
-		return 0, true, vmserrors.New(vmserrors.VAX_DEFQUOTE)
+		return 0, true, vmserrors.New(vmserrors.GOVAX_DEFQUOTE)
 	}
 
 	c.next()

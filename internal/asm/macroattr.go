@@ -44,7 +44,7 @@ import (
 func (a *Assembler) pseudoNarg(c *cursor) error {
 	f := a.innermost(sourceMacro)
 	if f == nil {
-		return vmserrors.New(vmserrors.VAX_NOTINMACRO, ".NARG")
+		return vmserrors.New(vmserrors.GOVAX_NOTINMACRO, ".NARG")
 	}
 
 	name, err := attributeSymbol(c, ".NARG")
@@ -100,7 +100,7 @@ func attributeSymbol(c *cursor, directive string) (string, error) {
 
 	name := scanName(c)
 	if name == "" {
-		return "", vmserrors.New(vmserrors.VAX_BADKEYWORD, directive, c.rest())
+		return "", vmserrors.New(vmserrors.GOVAX_BADKEYWORD, directive, c.rest())
 	}
 
 	return name, nil
@@ -386,7 +386,7 @@ func (a *Assembler) stringOperators(line string) (string, error) {
 		}
 
 		out.WriteString(result)
-		
+
 		i = end
 	}
 
@@ -437,13 +437,13 @@ func operatorCall(line string, i int) (name string, args []string, end int, ok b
 			continue
 		case ')':
 			if len(args) < counts.min || len(args) > counts.max {
-				return "", nil, 0, false, vmserrors.New(vmserrors.VAX_BADOPERATOR, "%"+name)
+				return "", nil, 0, false, vmserrors.New(vmserrors.GOVAX_BADOPERATOR, "%"+name)
 			}
 
 			return name, args, c.pos, true, nil
 		}
 
-		return "", nil, 0, false, vmserrors.New(vmserrors.VAX_NOCLOSE, ")")
+		return "", nil, 0, false, vmserrors.New(vmserrors.GOVAX_NOCLOSE, ")")
 	}
 }
 
@@ -456,7 +456,7 @@ func scanOperatorArgument(c *cursor) (string, error) {
 	case c.peek() == '<':
 		end, ok := matchBracket(c.s, c.pos)
 		if !ok {
-			return "", vmserrors.New(vmserrors.VAX_NOCLOSE, ">")
+			return "", vmserrors.New(vmserrors.GOVAX_NOCLOSE, ">")
 		}
 
 		text := c.s[c.pos+1 : end]
@@ -550,7 +550,7 @@ func (a *Assembler) operatorNumber(text string) (int, error) {
 
 	sym, ok := a.symbols.find(name)
 	if !ok || !sym.defined() || sym.sect != nil {
-		return 0, vmserrors.New(vmserrors.VAX_UNDEFSYM, name)
+		return 0, vmserrors.New(vmserrors.GOVAX_UNDEFSYM, name)
 	}
 
 	return int(int32(sym.value)), nil

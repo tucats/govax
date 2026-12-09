@@ -40,7 +40,7 @@
    a file.  The first mount gives the disk a new, empty volume with this
    label (or the label from the /VOLNAME qualifier of DEFINE/DEVICE, or
    the name of the device).  The label must be 1 to 12 letters, digits,
-   $, _, or - (%VAX-E-RAMLABEL).  Do not type a colon after it, as you
+   $, _, or - (%GOVAX-E-RAMLABEL).  Do not type a colon after it, as you
    would after a device.  A later mount finds the volume as the last
    DISMOUNT left it.  A label that you specify must match the label of
    the volume (%MOUNT-F-INCVOLLABEL).  Without a label, the volume
@@ -97,7 +97,7 @@
    The first mount of a RAM disk creates a volume owned by the process
    that mounts it, with no volume protection, so the protection of each
    directory decides who can use it.  That first mount must be writable
-   (%VAX-W-RAMNOWRITE).  DISMOUNT keeps the contents of a RAM disk until
+   (%GOVAX-W-RAMNOWRITE).  DISMOUNT keeps the contents of a RAM disk until
    DEFINE/DEVICE defines it again or govax ends.  The startup procedure
    that govax supplies mounts one RAM disk, MDA0:, labeled SCRATCH, as
    the volume of SYS$SCRATCH.  See DEFINE /DEVICE.
@@ -177,7 +177,7 @@
      quoted.
 
    3.$ DEFINE/DEVICE MDA /MAXBLOCK=20000
-     %VAX-I-RAMDISK, _MDA1: defined, 20000 blocks
+     %GOVAX-I-RAMDISK, _MDA1: defined, 20000 blocks
      $ MOUNT MDA1: WORKAREA
      %MOUNT-I-MOUNTED, WORKAREA mounted on _MDA1:
 

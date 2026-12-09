@@ -401,7 +401,7 @@ func (a *Assembler) completeFixup(f *fixup) error {
 		// The linker can't repeat a value it must relocate, or one never
 		// defined: VMS's MACRO calls .LONG R1[2] a syntax error
 		// (testdata/tir111's TIRR), reported at the line.
-		err := error(vmserrors.New(vmserrors.VAX_DIRSYNX))
+		err := error(vmserrors.New(vmserrors.GOVAX_DIRSYNX))
 		if f.where != nil {
 			err = f.where(err)
 		}
@@ -503,7 +503,7 @@ func (a *Assembler) finish() error {
 
 		list := make([]error, len(undeclared))
 		for i, name := range undeclared {
-			list[i] = vmserrors.New(vmserrors.VAX_UNDEFSYM, name)
+			list[i] = vmserrors.New(vmserrors.GOVAX_UNDEFSYM, name)
 		}
 
 		return &Errors{List: list}
@@ -539,7 +539,7 @@ func (a *Assembler) finish() error {
 			}
 
 			failedStatement[f.stmt] = true
-			
+
 			failed = append(failed, err)
 		}
 	}

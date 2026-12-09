@@ -76,7 +76,7 @@ COUNT = COUNT + 1
 		}
 	}
 
-	requireCode(t, macroErr(t, "\t.MACRO M A\n\t.ENDM\n\tM \\UNDEF"), vmserrors.VAX_UNDEFSYM)
+	requireCode(t, macroErr(t, "\t.MACRO M A\n\t.ENDM\n\tM \\UNDEF"), vmserrors.GOVAX_UNDEFSYM)
 }
 
 // TestNarg is the manual's CNT_ARG (.NARG): positional arguments are
@@ -95,7 +95,7 @@ func TestNarg(t *testing.T) {
 
 	requireBytes(t, macroBytes(t, src), 3, 0, 1, 3)
 
-	requireCode(t, macroErr(t, "\t.NARG N"), vmserrors.VAX_NOTINMACRO)
+	requireCode(t, macroErr(t, "\t.NARG N"), vmserrors.GOVAX_NOTINMACRO)
 }
 
 // TestNchr is the manual's CHAR (.NCHR).
@@ -269,11 +269,11 @@ func TestStringOperatorErrors(t *testing.T) {
 	src := "\t.MACRO M\n\t.BYTE %s\n\t.ENDM\n\tM"
 
 	for text, code := range map[string]uint32{
-		"%LENGTH(<A>,<B>)":      vmserrors.VAX_BADOPERATOR,
-		"%EXTRACT(1,<A>)":       vmserrors.VAX_BADOPERATOR,
-		"%LENGTH(<A>":           vmserrors.VAX_NOCLOSE,
-		"%EXTRACT(NOPE,1,<A>)":  vmserrors.VAX_UNDEFSYM,
-		"%LOCATE(<A>,<B>,NOPE)": vmserrors.VAX_UNDEFSYM,
+		"%LENGTH(<A>,<B>)":      vmserrors.GOVAX_BADOPERATOR,
+		"%EXTRACT(1,<A>)":       vmserrors.GOVAX_BADOPERATOR,
+		"%LENGTH(<A>":           vmserrors.GOVAX_NOCLOSE,
+		"%EXTRACT(NOPE,1,<A>)":  vmserrors.GOVAX_UNDEFSYM,
+		"%LOCATE(<A>,<B>,NOPE)": vmserrors.GOVAX_UNDEFSYM,
 	} {
 		t.Run(text, func(t *testing.T) {
 			requireCode(t, macroErr(t, fmtSrc(src, text)), code)

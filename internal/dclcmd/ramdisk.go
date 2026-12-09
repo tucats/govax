@@ -146,10 +146,10 @@ func (c *Context) DefineDeviceCommand(name string, opts iodev.DeviceOptions, log
 //   - a /DEVCLASS or /DEVTYPE other than a disk and RAM_DISK conflicts
 //     (%CLI-W-CONFLICT);
 //   - its size is /MAXBLOCK, or vax.ramdisk.size, or 65,536 blocks, and
-//     at least 100 (%VAX-E-RAMSIZE);
+//     at least 100 (%GOVAX-E-RAMSIZE);
 //   - it mustn't be mounted (%SYSTEM-F-DEVMOUNT);
 //   - with it at that size, the RAM disks mustn't total more than
-//     vax.ramdisk.limit blocks (%VAX-E-RAMLIMIT and -VAX-I-RAMKEY).
+//     vax.ramdisk.limit blocks (%GOVAX-E-RAMLIMIT and -GOVAX-I-RAMKEY).
 //
 // A unit defined again loses the volume it held and gets its new size.
 // Its record is a disk's, of type DT$_RAM_DISK, with /CLUSTER and
@@ -157,7 +157,7 @@ func (c *Context) DefineDeviceCommand(name string, opts iodev.DeviceOptions, log
 // kept as for any device. Unless /NOLOG, a verbose console says which unit
 // was made:
 //
-//	%VAX-I-RAMDISK, _MDA0: defined, 20000 blocks
+//	%GOVAX-I-RAMDISK, _MDA0: defined, 20000 blocks
 func (c *Context) defineRAMDisk(name string, opts iodev.DeviceOptions, log bool) error {
 	var owner rms.MemoryOwner
 
@@ -183,7 +183,7 @@ func (c *Context) defineRAMDisk(name string, opts iodev.DeviceOptions, log bool)
 	}
 
 	if size < rms.MinimumMemoryBlocks {
-		return vmserrors.New(vmserrors.VAX_RAMSIZE, uint32(rms.MinimumMemoryBlocks), size)
+		return vmserrors.New(vmserrors.GOVAX_RAMSIZE, uint32(rms.MinimumMemoryBlocks), size)
 	}
 
 	if err := c.ramDiskTaken(unit, owner, privileged); err != nil {
@@ -229,7 +229,7 @@ func (c *Context) defineRAMDisk(name string, opts iodev.DeviceOptions, log bool)
 			tail = ", previous contents discarded"
 		}
 
-		c.info(vmserrors.New(vmserrors.VAX_RAMDISK, "_"+unit+":", size, tail))
+		c.info(vmserrors.New(vmserrors.GOVAX_RAMDISK, "_"+unit+":", size, tail))
 	}
 
 	return nil
@@ -289,13 +289,13 @@ func (c *Context) ramDiskUnit(name string) string {
 // the limit, it shows the two messages itself, the second naming the key
 // that sets the limit:
 //
-//	%VAX-E-RAMLIMIT, RAM disks would total 540000 blocks, over the limit of 512000
-//	-VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.limit
+//	%GOVAX-E-RAMLIMIT, RAM disks would total 540000 blocks, over the limit of 512000
+//	-GOVAX-I-RAMKEY, the limit is configuration key vax.ramdisk.limit
 //
 // Over a user's quota, the same, naming vax.ramdisk.user:
 //
-//	%VAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
-//	-VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
+//	%GOVAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
+//	-GOVAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
 func (c *Context) ramDiskRefusal(err error, unit string) error {
 	var (
 		over  *rms.MemoryLimitError
@@ -304,15 +304,15 @@ func (c *Context) ramDiskRefusal(err error, unit string) error {
 
 	switch {
 	case errors.As(err, &over):
-		first := vmserrors.New(vmserrors.VAX_RAMLIMIT, over.Total, over.Limit)
+		first := vmserrors.New(vmserrors.GOVAX_RAMLIMIT, over.Total, over.Limit)
 		c.Printf("%%%s\n", first)
-		c.Printf("-%s\n", vmserrors.New(vmserrors.VAX_RAMKEY, RAMDiskLimitSetting))
+		c.Printf("-%s\n", vmserrors.New(vmserrors.GOVAX_RAMKEY, RAMDiskLimitSetting))
 
 		return vmserrors.InhibitMessage(first)
 	case errors.As(err, &quota):
-		first := vmserrors.New(vmserrors.VAX_RAMQUOTA, quota.Total, quota.Quota)
+		first := vmserrors.New(vmserrors.GOVAX_RAMQUOTA, quota.Total, quota.Quota)
 		c.Printf("%%%s\n", first)
-		c.Printf("-%s\n", vmserrors.New(vmserrors.VAX_RAMKEY, RAMDiskUserSetting))
+		c.Printf("-%s\n", vmserrors.New(vmserrors.GOVAX_RAMKEY, RAMDiskUserSetting))
 
 		return vmserrors.InhibitMessage(first)
 	case errors.Is(err, rms.ErrMounted):
@@ -334,7 +334,7 @@ func (c *Context) ramDiskRefusal(err error, unit string) error {
 //     or the record's /VOLNAME, or the unit's name, with the record's
 //     /CLUSTER, owned by the mounting process's UIC, and with no volume
 //     protection (S:RWED,O:RWED,G:RWED,W:RWED), so each directory's own
-//     protection decides; it must be writable (%VAX-W-RAMNOWRITE);
+//     protection decides; it must be writable (%GOVAX-W-RAMNOWRITE);
 //   - a later mount finds the volume as the last DISMOUNT left it; a label
 //     given must be the volume's (%MOUNT-F-INCVOLLABEL), and with none any
 //     volume mounts.
@@ -361,7 +361,7 @@ func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Owners
 
 	if first {
 		if !write {
-			return vmserrors.New(vmserrors.VAX_RAMNOWRITE, "_"+unit+":")
+			return vmserrors.New(vmserrors.GOVAX_RAMNOWRITE, "_"+unit+":")
 		}
 
 		if d, found := c.Devices.Find(unit); found {
@@ -380,7 +380,7 @@ func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Owners
 		// name, so it must be a name: a colon typed after it, as after
 		// a device, would make DISK$PROJECT:.
 		if !validVolumeLabel(opts.Label) {
-			return vmserrors.New(vmserrors.VAX_RAMLABEL, opts.Label)
+			return vmserrors.New(vmserrors.GOVAX_RAMLABEL, opts.Label)
 		}
 	}
 

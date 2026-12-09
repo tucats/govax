@@ -96,7 +96,7 @@ func TestSysDebug(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"$ SYSDEBUG\n%VAX-E-NOTOPER, SYSDEBUG is the operator's: give it at the console\n",
+		"$ SYSDEBUG\n%GOVAX-E-NOTOPER, SYSDEBUG is the operator's: give it at the console\n",
 		"\nBOB RAN\n",
 	} {
 		if !strings.Contains(theirs, want) {

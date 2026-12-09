@@ -150,7 +150,7 @@ func TestMcall(t *testing.T) {
 	requireBytes(t, libBytes(t, libAssembler(lib), src), 0, 1, 2)
 
 	_, err := libAssembler(lib).Assemble("\t.MCALL\tA,C")
-	requireCode(t, err, vmserrors.VAX_UNDEFMACRO)
+	requireCode(t, err, vmserrors.GOVAX_UNDEFMACRO)
 }
 
 // TestLibraryErrors: .LIBRARY needs a resolver, and reports its failure;
@@ -158,21 +158,21 @@ func TestMcall(t *testing.T) {
 // library's definition names the macro.
 func TestLibraryErrors(t *testing.T) {
 	_, err := macroAssembler().Assemble("\t.LIBRARY\t/X/")
-	requireCode(t, err, vmserrors.VAX_NOLIBRESOLVER)
+	requireCode(t, err, vmserrors.GOVAX_NOLIBRESOLVER)
 
 	a := macroAssembler()
 	a.SetLibraryResolver(func(string) (MacroLibrary, error) { return nil, errors.New("no such file") })
 
 	_, err = a.Assemble("\t.LIBRARY\t/X/")
-	requireCode(t, err, vmserrors.VAX_LIBRARY)
+	requireCode(t, err, vmserrors.GOVAX_LIBRARY)
 
 	lib := newMapLibrary(map[string]string{"BAD": "\t.MACRO\tBAD\n\t.BYTE\t1"})
 
 	_, err = libAssembler(lib).Assemble("\tNOSUCH")
-	requireCode(t, err, vmserrors.VAX_BADOPCODE)
+	requireCode(t, err, vmserrors.GOVAX_BADOPCODE)
 
 	_, err = libAssembler(lib).Assemble("\tBAD")
-	requireCode(t, err, vmserrors.VAX_NOENDM)
+	requireCode(t, err, vmserrors.GOVAX_NOENDM)
 
 	if !strings.Contains(err.Error(), "in library definition of macro BAD") {
 		t.Errorf("error = %v, want it to name the library macro", err)

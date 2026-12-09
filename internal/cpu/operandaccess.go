@@ -14,7 +14,7 @@ import (
 // resolved to an immediate (see decodeOperand and decodePCRelative), so a
 // well-behaved instruction Handler should never reach this — it exists as a
 // defensive backstop, not a path real VAX code can trigger.
-var ErrImmutableOperand = vmserrors.New(vmserrors.VAX_IMMOPND)
+var ErrImmutableOperand = vmserrors.New(vmserrors.GOVAX_IMMOPND)
 
 // Load resolves op's current value, sized to op.Size bytes (1, 2, 4, or 8),
 // zero-extended into the result. For a 16-byte operand (an octaword or
@@ -149,7 +149,7 @@ func storeValue(cpu *registers.CPU, mem *vm.Memory, addr uint32, size int, value
 
 	case 8:
 		return mem.StoreQuadword(cpu, addr, value)
-		
+
 	default:
 		panic(fmt.Sprintf("cpu: unsupported operand size %d", size))
 	}

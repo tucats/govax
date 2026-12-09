@@ -30,78 +30,78 @@ import (
 // the MACRO message whose definition describes the same problem. An error
 // with none here is listed in govax's own words (macroMessageLine).
 var macroIdents = map[uint32]string{
-	vmserrors.VAX_ABSDATA:       "ABSDATA",
-	vmserrors.VAX_ALIGNPSECT:    "ALIGNXCEED",
-	vmserrors.VAX_ALIGNZERO:     "INVALIGN",
-	vmserrors.VAX_BADCHARLIT:    "ILLASCARG",
-	vmserrors.VAX_BADCOND:       "ILLIFCOND",
-	vmserrors.VAX_BADDECIMAL:    "ILLEXPR",
-	vmserrors.VAX_BADDIGIT:      "ILLEXPR",
-	vmserrors.VAX_BADFLOAT:      "FLTPNTSYNX",
-	vmserrors.VAX_BADFORMAL:     "ILLMACARGN",
-	vmserrors.VAX_BADHEX:        "ILLEXPR",
-	vmserrors.VAX_BADIMMLIT:     "OPRNDSYNX",
-	vmserrors.VAX_BADMASK:       "ILLMASKBIT",
-	vmserrors.VAX_BADMASKENTRY:  "ILLMASKBIT",
-	vmserrors.VAX_BADMODE:       "ILLMODE",
-	vmserrors.VAX_BADOPCODE:     "UNRECSTMT",
-	vmserrors.VAX_BADOPERANDS:   "NOTENUFOPR",
-	vmserrors.VAX_BADOPERATOR:   "BADLEXARG",
-	vmserrors.VAX_BADPACKED:     "NOTDECSTRG",
-	vmserrors.VAX_BADREG:        "REGOPSYNX",
-	vmserrors.VAX_BADSHORTFLOAT: "FLTPNTSYNX",
-	vmserrors.VAX_BADSHORTLIT:   "OPRNDSYNX",
-	vmserrors.VAX_BADSTRING:     "ILLASCARG",
-	vmserrors.VAX_BRANCHRANGE:   "BRDESTRANG",
-	vmserrors.VAX_CHARTOOLONG:   "ASCTOOLONG",
-	vmserrors.VAX_CONDDEPTH:     "IFLEVLXCED",
-	vmserrors.VAX_DATARANGE:     "DATATRUNC",
-	vmserrors.VAX_DIRSYNX:       "DIRSYNX",
-	vmserrors.VAX_DATALSTSYN:    "DATALSTSYN",
-	vmserrors.VAX_ADRLSTSYNX:    "ADRLSTSYNX",
-	vmserrors.VAX_DIVZERO:       "DIVBYZERO",
-	vmserrors.VAX_DIVZEROWARN:   "DIVBYZERO",
-	vmserrors.VAX_DUPSYM:        "MULDEFLBL",
-	vmserrors.VAX_SYMDCLEXTR:    "SYMDCLEXTR",
-	vmserrors.VAX_SYMDEFINMO:    "SYMDEFINMO",
-	vmserrors.VAX_ENDMNAME:      "ENDWRNGMAC",
-	vmserrors.VAX_ENTRYMASK:     "ILLMASKBIT",
-	vmserrors.VAX_FLOATHERE:     "FLTPNTSYNX",
-	vmserrors.VAX_FLOATRANGE:    "FLTPNTSYNX",
-	vmserrors.VAX_FWDBYTE:       "DATATRUNC",
-	vmserrors.VAX_FWDOPERATOR:   "ILLEXPR",
-	vmserrors.VAX_FWDWORD:       "DATATRUNC",
-	vmserrors.VAX_GENERR:        "GENERR",
-	vmserrors.VAX_GENWRN:        "GENWRN",
-	vmserrors.VAX_ILLEXPR:       "ILLEXPR",
-	vmserrors.VAX_ILLSYMLEN:     "ILLSYMLEN",
-	vmserrors.VAX_INCOMPLETENUM: "ILLEXPR",
-	vmserrors.VAX_INDEXBASE:     "ILLINDXREG",
-	vmserrors.VAX_INDEXNEST:     "MAYNOTINDX",
-	vmserrors.VAX_LIBRARY:       "MLBOPNERR",
-	vmserrors.VAX_LIBREAD:       "MACLBFMTER",
-	vmserrors.VAX_MACRONAME:     "ILLMACNAM",
-	vmserrors.VAX_MISSINGEND:    "MISSINGEND",
-	vmserrors.VAX_MODEACCESS:    "ILLMODE",
-	vmserrors.VAX_NEEDHASH:      "OPRNDSYNX",
-	vmserrors.VAX_NOCLOSE:       "UNTERMARG",
-	vmserrors.VAX_NOCOND:        "NOTINANIF",
-	vmserrors.VAX_NOENDC:        "UNTERMCOND",
-	vmserrors.VAX_NOTINDEF:      "NOTINMACRO",
-	vmserrors.VAX_NOTINMACRO:    "NOTINMACRO",
-	vmserrors.VAX_NOTINREPEAT:   "NOTINMACRO",
-	vmserrors.VAX_NOTMACRO:      "UNRECSTMT",
-	vmserrors.VAX_OUTOFPHASE:    "SYMOUTPHAS",
-	vmserrors.VAX_PCREGISTER:    "ILLREGHERE",
-	vmserrors.VAX_PSECTATTR:     "NOTPSECOPT",
-	vmserrors.VAX_PSECTCONFLICT: "PSECOPCNFL",
-	vmserrors.VAX_RELEXPR:       "SYMNOTABS",
-	vmserrors.VAX_SHORTRANGE:    "DATATRUNC",
-	vmserrors.VAX_TOOMANYPSECTS: "TOOMNYPSEC",
-	vmserrors.VAX_TOOMNYARGS:    "TOOMNYARGS",
-	vmserrors.VAX_UNDEFMACRO:    "CANTLOCMAC",
-	vmserrors.VAX_UNDEFSYM:      "UNDEFSYM",
-	vmserrors.VAX_UNTERMCHAR:    "UNTERMARG",
+	vmserrors.GOVAX_ABSDATA:       "ABSDATA",
+	vmserrors.GOVAX_ALIGNPSECT:    "ALIGNXCEED",
+	vmserrors.GOVAX_ALIGNZERO:     "INVALIGN",
+	vmserrors.GOVAX_BADCHARLIT:    "ILLASCARG",
+	vmserrors.GOVAX_BADCOND:       "ILLIFCOND",
+	vmserrors.GOVAX_BADDECIMAL:    "ILLEXPR",
+	vmserrors.GOVAX_BADDIGIT:      "ILLEXPR",
+	vmserrors.GOVAX_BADFLOAT:      "FLTPNTSYNX",
+	vmserrors.GOVAX_BADFORMAL:     "ILLMACARGN",
+	vmserrors.GOVAX_BADHEX:        "ILLEXPR",
+	vmserrors.GOVAX_BADIMMLIT:     "OPRNDSYNX",
+	vmserrors.GOVAX_BADMASK:       "ILLMASKBIT",
+	vmserrors.GOVAX_BADMASKENTRY:  "ILLMASKBIT",
+	vmserrors.GOVAX_BADMODE:       "ILLMODE",
+	vmserrors.GOVAX_BADOPCODE:     "UNRECSTMT",
+	vmserrors.GOVAX_BADOPERANDS:   "NOTENUFOPR",
+	vmserrors.GOVAX_BADOPERATOR:   "BADLEXARG",
+	vmserrors.GOVAX_BADPACKED:     "NOTDECSTRG",
+	vmserrors.GOVAX_BADREG:        "REGOPSYNX",
+	vmserrors.GOVAX_BADSHORTFLOAT: "FLTPNTSYNX",
+	vmserrors.GOVAX_BADSHORTLIT:   "OPRNDSYNX",
+	vmserrors.GOVAX_BADSTRING:     "ILLASCARG",
+	vmserrors.GOVAX_BRANCHRANGE:   "BRDESTRANG",
+	vmserrors.GOVAX_CHARTOOLONG:   "ASCTOOLONG",
+	vmserrors.GOVAX_CONDDEPTH:     "IFLEVLXCED",
+	vmserrors.GOVAX_DATARANGE:     "DATATRUNC",
+	vmserrors.GOVAX_DIRSYNX:       "DIRSYNX",
+	vmserrors.GOVAX_DATALSTSYN:    "DATALSTSYN",
+	vmserrors.GOVAX_ADRLSTSYNX:    "ADRLSTSYNX",
+	vmserrors.GOVAX_DIVZERO:       "DIVBYZERO",
+	vmserrors.GOVAX_DIVZEROWARN:   "DIVBYZERO",
+	vmserrors.GOVAX_DUPSYM:        "MULDEFLBL",
+	vmserrors.GOVAX_SYMDCLEXTR:    "SYMDCLEXTR",
+	vmserrors.GOVAX_SYMDEFINMO:    "SYMDEFINMO",
+	vmserrors.GOVAX_ENDMNAME:      "ENDWRNGMAC",
+	vmserrors.GOVAX_ENTRYMASK:     "ILLMASKBIT",
+	vmserrors.GOVAX_FLOATHERE:     "FLTPNTSYNX",
+	vmserrors.GOVAX_FLOATRANGE:    "FLTPNTSYNX",
+	vmserrors.GOVAX_FWDBYTE:       "DATATRUNC",
+	vmserrors.GOVAX_FWDOPERATOR:   "ILLEXPR",
+	vmserrors.GOVAX_FWDWORD:       "DATATRUNC",
+	vmserrors.GOVAX_GENERR:        "GENERR",
+	vmserrors.GOVAX_GENWRN:        "GENWRN",
+	vmserrors.GOVAX_ILLEXPR:       "ILLEXPR",
+	vmserrors.GOVAX_ILLSYMLEN:     "ILLSYMLEN",
+	vmserrors.GOVAX_INCOMPLETENUM: "ILLEXPR",
+	vmserrors.GOVAX_INDEXBASE:     "ILLINDXREG",
+	vmserrors.GOVAX_INDEXNEST:     "MAYNOTINDX",
+	vmserrors.GOVAX_LIBRARY:       "MLBOPNERR",
+	vmserrors.GOVAX_LIBREAD:       "MACLBFMTER",
+	vmserrors.GOVAX_MACRONAME:     "ILLMACNAM",
+	vmserrors.GOVAX_MISSINGEND:    "MISSINGEND",
+	vmserrors.GOVAX_MODEACCESS:    "ILLMODE",
+	vmserrors.GOVAX_NEEDHASH:      "OPRNDSYNX",
+	vmserrors.GOVAX_NOCLOSE:       "UNTERMARG",
+	vmserrors.GOVAX_NOCOND:        "NOTINANIF",
+	vmserrors.GOVAX_NOENDC:        "UNTERMCOND",
+	vmserrors.GOVAX_NOTINDEF:      "NOTINMACRO",
+	vmserrors.GOVAX_NOTINMACRO:    "NOTINMACRO",
+	vmserrors.GOVAX_NOTINREPEAT:   "NOTINMACRO",
+	vmserrors.GOVAX_NOTMACRO:      "UNRECSTMT",
+	vmserrors.GOVAX_OUTOFPHASE:    "SYMOUTPHAS",
+	vmserrors.GOVAX_PCREGISTER:    "ILLREGHERE",
+	vmserrors.GOVAX_PSECTATTR:     "NOTPSECOPT",
+	vmserrors.GOVAX_PSECTCONFLICT: "PSECOPCNFL",
+	vmserrors.GOVAX_RELEXPR:       "SYMNOTABS",
+	vmserrors.GOVAX_SHORTRANGE:    "DATATRUNC",
+	vmserrors.GOVAX_TOOMANYPSECTS: "TOOMNYPSEC",
+	vmserrors.GOVAX_TOOMNYARGS:    "TOOMNYARGS",
+	vmserrors.GOVAX_UNDEFMACRO:    "CANTLOCMAC",
+	vmserrors.GOVAX_UNDEFSYM:      "UNDEFSYM",
+	vmserrors.GOVAX_UNTERMCHAR:    "UNTERMARG",
 }
 
 // macroWarnings are MACRO's messages of warning severity (W), from
@@ -205,14 +205,14 @@ func (l *listLine) macroMessageFor(n listNote) macroMessage {
 // bad listing option in a listing directive.
 func (l *listLine) macroIdent(e vmserrors.VMSError) string {
 	switch e.Status {
-	case vmserrors.VAX_EXTRATEXT:
+	case vmserrors.GOVAX_EXTRATEXT:
 		if l.instruction {
 			return "TOOMNYOPND"
 		}
 
 		return "DIRSYNX"
 
-	case vmserrors.VAX_BADKEYWORD:
+	case vmserrors.GOVAX_BADKEYWORD:
 		switch l.op {
 		case ".SHOW", ".NOSHOW", ".LIST", ".NLIST":
 			return "NOTLGLISOP"
@@ -222,7 +222,7 @@ func (l *listLine) macroIdent(e vmserrors.VMSError) string {
 
 		return "DIRSYNX"
 
-	case vmserrors.VAX_PSECTSTACK:
+	case vmserrors.GOVAX_PSECTSTACK:
 		if len(e.Arguments) > 0 && e.Arguments[0] == "empty" {
 			return "PSECBUFUND"
 		}
@@ -235,7 +235,7 @@ func (l *listLine) macroIdent(e vmserrors.VMSError) string {
 
 // innermostError returns the VMS error err reports: the error an
 // instruction's operand raised, rather than the error that names the
-// operand (VAX-E-OPERANDERR), and the error itself rather than the
+// operand (GOVAX-E-OPERANDERR), and the error itself rather than the
 // source stack's location.
 func innermostError(err error) (vmserrors.VMSError, bool) {
 	var e vmserrors.VMSError
@@ -243,7 +243,7 @@ func innermostError(err error) (vmserrors.VMSError, bool) {
 		return e, false
 	}
 
-	for e.Status == vmserrors.VAX_OPERANDERR {
+	for e.Status == vmserrors.GOVAX_OPERANDERR {
 		var inner vmserrors.VMSError
 		if e.Cause == nil || !errors.As(e.Cause, &inner) {
 			break

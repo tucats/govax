@@ -154,7 +154,7 @@ func (c *Context) writeCommandTableObject(table *dcl.CLDTable, text, objectFile 
 
 	a, problems := c.assembleCompiled(CommandTableMACRO(table, module, text), false)
 	if len(problems) > 0 {
-		return vmserrors.Wrap(vmserrors.VAX_INTERNAL, problems[0], "SET COMMAND/OBJECT")
+		return vmserrors.Wrap(vmserrors.GOVAX_INTERNAL, problems[0], "SET COMMAND/OBJECT")
 	}
 
 	return c.writeObjectModule(a, objLoc, asm.ObjectOptions{Language: cduName()})

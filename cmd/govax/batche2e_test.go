@@ -196,8 +196,8 @@ func TestRun_batchEndToEnd(t *testing.T) {
 		"BEFORE THE ERROR\n%COPY-E-OPENIN, error opening SYS$SYSDEVICE:[ALICE]NOSUCH.DAT; as input\n-RMS-E-FNF, file not found\n",
 		"Job STEPS (queue GROUP200_BATCH, entry 4) started on GROUP200_BATCH",
 		`$STATUS == "%X00000001"`,
-		"%VAX-W-JOBSEXECUTING, 1 batch job executing; ending govax ends it",
-		"%VAX-I-JOBSENDED, batch jobs requeued to restart: 1; ended (queue reset): 0")
+		"%GOVAX-W-JOBSEXECUTING, 1 batch job executing; ending govax ends it",
+		"%GOVAX-I-JOBSENDED, batch jobs requeued to restart: 1; ended (queue reset): 0")
 	mustLack(t, "ALICE's session", out, "NEVER SEEN", "NOSUCHJOB", "NOMSG")
 
 	// ALICE again: the startup procedure starts the queues, STEPS goes on

@@ -3748,7 +3748,7 @@ or `00000000` when no process was:
 INITIALIZE/MEMORY, INITIALIZE/VAX, and SET QUANTUM would run the machine
 from one session's goroutine, which stops everyone else, or make the
 system again, which deletes everyone else. Every session, the
-operator's included, gets `%VAX-E-NOTMULTI` for them (`ProcessOneOnly`
+operator's included, gets `%GOVAX-E-NOTMULTI` for them (`ProcessOneOnly`
 asks `Interpreter.Multiuser`, which asks whether process 1 is the job
 controller). RUN/DEBUG is not refused: the image runs under a debugger
 session of the process's own, which runs on the process's command
@@ -3758,7 +3758,7 @@ that the other processes run while it waits at DBG>.
 **Some commands are the operator's.** SET DEBUG, PRINT, SET RADIX, and
 SET EDITOR change govax itself or read what is every user's (PRINT can
 read any address in kernel mode). DCL's dispatch refuses them with
-`%VAX-E-NOTOPER` in every session but the console session
+`%GOVAX-E-NOTOPER` in every session but the console session
 (`Interpreter.OperatorOnly`, `dclshell/operator.go`;
 `Environment.IsConsoleSession`). SET VERBOSE becomes each session's
 own, kept in its Shell rather than the Machine.
@@ -3767,7 +3767,7 @@ own, kept in its Shell rather than the Machine.
 `System.HostRequiresSYSPRV` on as process 1 becomes the job controller,
 so a host file or program needs SYSPRV, whatever the configuration
 says. A SPAWN/HOST program runs at the host's terminal, so it is
-refused with `%VAX-E-NOTREMOTE` at any terminal but the console
+refused with `%GOVAX-E-NOTREMOTE` at any terminal but the console
 (`Interpreter.Remote`). EDIT runs its editor at the user's own
 terminal: `Interpreter.TerminalLender` returns the console's lender at
 the console and, elsewhere, the line's (`Terminal.HostProgramRunner`),
@@ -3791,7 +3791,7 @@ and PCB, 215 pages with STARTUP.COM's sizes) and a page for its CLI.
 
 **Shutting down** (`corevms/shutdown.go`, `dclshell/shutdown.go`). The
 console session's LOGOUT needs SYSPRV among its current privileges (a
-privilege rule, `CommandPrivilege("SHUTDOWN")`; `%VAX-E-SHUTPRIV`
+privilege rule, `CommandPrivilege("SHUTDOWN")`; `%GOVAX-E-SHUTPRIV`
 otherwise), which is why govax starts a multiuser system only for a
 console account authorized SYSPRV or SETPRV. It asks the operator
 first, and a Yes sets the System's shutdown request: an atomic flag that also raises the wake-up.
@@ -6683,7 +6683,7 @@ system volume (the names in `sysvol.Resolved`, opened through RMS by
 first so a developer can try a changed grammar without touching the
 volume. The volume's copy is the user's, and may be old or broken, so one
 that doesn't parse, or lacks a command this govax binds, is
-`%VAX-W-SYSGRAMMAR` and govax uses its own copy
+`%GOVAX-W-SYSGRAMMAR` and govax uses its own copy
 (`cmd/govax/grammarfiles.go`).
 
 With the grammars in place, `run` mounts the `--mount` and

@@ -19,10 +19,10 @@
    describes only those (the library's DEBUG module).
 
    In single-user govax, SYSDEBUG works on the machine as it stands, as
-   DEBUG does.  A subprocess can't use it (%VAX-E-NOTSUBPROC).
+   DEBUG does.  A subprocess can't use it (%GOVAX-E-NOTSUBPROC).
 
    In a multiuser system, only the operator can use SYSDEBUG, at the
-   console (%VAX-E-NOTOPER in any other session).  While its SYSDBG> prompt
+   console (%GOVAX-E-NOTOPER in any other session).  While its SYSDBG> prompt
    waits, the whole machine stands still: no process runs, keys typed at
    other terminals wait, and the idle limit doesn't count the time.
    GO, STEP, and CALL run the machine, every process with it, until the

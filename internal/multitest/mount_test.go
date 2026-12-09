@@ -947,7 +947,7 @@ func TestUserRAMDisks(t *testing.T) {
 		return
 	}
 
-	const quota = "%VAX-E-RAMQUOTA, your RAM disks would total 80000 blocks; your quota is 65536"
+	const quota = "%GOVAX-E-RAMQUOTA, your RAM disks would total 80000 blocks; your quota is 65536"
 
 	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
 	defineRAMDisks(t, s, 1)
@@ -972,7 +972,7 @@ func TestUserRAMDisks(t *testing.T) {
 		[2]string{"DEFINE/DEVICE MDA6 /MAXBLOCK=40000", quota},
 		[2]string{"DISMOUNT MDA5", ""})
 
-	if !strings.Contains(a.Transcript(), "-VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user") {
+	if !strings.Contains(a.Transcript(), "-GOVAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user") {
 		t.Errorf("ALICE: no RAMKEY naming vax.ramdisk.user:\n%s", a.Transcript())
 	}
 
@@ -1079,7 +1079,7 @@ func TestUserRAMDisks(t *testing.T) {
 	}
 
 	wantAfter(t, "ALICE's third job", a3.Transcript(),
-		[2]string{"DEFINE/DEVICE MDA9 /MAXBLOCK=50000", "%VAX-E-RAMQUOTA, your RAM disks would total 70000 blocks"})
+		[2]string{"DEFINE/DEVICE MDA9 /MAXBLOCK=50000", "%GOVAX-E-RAMQUOTA, your RAM disks would total 70000 blocks"})
 
 	wantAfter(t, "BOB", b.Transcript(),
 		[2]string{"MOUNT/SHARE MDA8: ASHR", ""},
@@ -1102,6 +1102,6 @@ func TestUserRAMDisks(t *testing.T) {
 	}
 
 	wantAfter(t, "ALICE's third job", a3.Transcript(),
-		[2]string{"DEFINE/DEVICE MDA9 /MAXBLOCK=50000", "%VAX-E-RAMQUOTA"},
+		[2]string{"DEFINE/DEVICE MDA9 /MAXBLOCK=50000", "%GOVAX-E-RAMQUOTA"},
 		[2]string{"DEFINE/DEVICE MDA9 /MAXBLOCK=50000", ""})
 }

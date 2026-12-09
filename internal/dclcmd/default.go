@@ -41,7 +41,7 @@ func (c *Context) SetDefault(text string) error {
 	// A host path can't be the default: the default directory is RMS's,
 	// on a mounted volume, and a host file is named by its path instead.
 	if c.ContainerSession.HostPath(text) {
-		return vmserrors.New(vmserrors.VAX_HOSTDEF, text)
+		return vmserrors.New(vmserrors.GOVAX_HOSTDEF, text)
 	}
 
 	if err := c.ContainerSession.SetDefault(text); err != nil {

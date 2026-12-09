@@ -6,7 +6,7 @@ import "github.com/tucats/govax/internal/vmserrors"
 // Decisions 7 and 8). In a multiuser system a few commands change govax
 // itself, or show what belongs to every user, not to the one who types
 // them: they are the operator's, given only in the console session (the
-// one logged in at OPA0:), and refused with VAX-E-NOTOPER in every other
+// one logged in at OPA0:), and refused with GOVAX-E-NOTOPER in every other
 // session. In single-user govax there is one user, the operator, and
 // nothing is refused.
 
@@ -38,14 +38,14 @@ func (c *Interpreter) isOperator() bool {
 	return cli.env.IsConsoleSession()
 }
 
-// OperatorOnly is VAX_NOTOPER for what, an operator's command, in a
+// OperatorOnly is GOVAX_NOTOPER for what, an operator's command, in a
 // session that isn't the operator's, and nil where it may be given.
 func (c *Interpreter) OperatorOnly(what string) error {
 	if c.isOperator() {
 		return nil
 	}
 
-	return vmserrors.New(vmserrors.VAX_NOTOPER, what)
+	return vmserrors.New(vmserrors.GOVAX_NOTOPER, what)
 }
 
 // sessionVerbose reports whether the DCL running now has a SET VERBOSE of

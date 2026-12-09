@@ -201,7 +201,7 @@ func (a *Assembler) output() error {
 	a.useBlankPsect()
 
 	if !a.cur.relocatable {
-		return vmserrors.New(vmserrors.VAX_ABSDATA, a.cur.name)
+		return vmserrors.New(vmserrors.GOVAX_ABSDATA, a.cur.name)
 	}
 
 	return nil

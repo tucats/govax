@@ -28,7 +28,7 @@ func (a *Assembler) parseFloat(c *cursor) (vaxfloat.Value, error) {
 
 	s := c.s[start:c.pos]
 	if s == "" {
-		return vaxfloat.Value{}, vmserrors.New(vmserrors.VAX_BADFLOAT, s)
+		return vaxfloat.Value{}, vmserrors.New(vmserrors.GOVAX_BADFLOAT, s)
 	}
 
 	// Read exactly (to far more bits than any format holds), so each
@@ -36,7 +36,7 @@ func (a *Assembler) parseFloat(c *cursor) (vaxfloat.Value, error) {
 	// going through a float64 first rounded D, G, and H values twice.
 	v, err := vaxfloat.Parse(s)
 	if err != nil {
-		return vaxfloat.Value{}, vmserrors.New(vmserrors.VAX_BADFLOAT, s)
+		return vaxfloat.Value{}, vmserrors.New(vmserrors.GOVAX_BADFLOAT, s)
 	}
 
 	return v, nil
@@ -65,7 +65,7 @@ type exprState struct {
 // reference tool's rule for forward references: a symbol not yet defined
 // can only be added, subtracted, or multiplied by a constant, and anything
 // else applied to it (division, one undefined symbol times another) is
-// VAX-E-FWDOPERATOR. MACRO-32 hands any expression to the linker.
+// GOVAX-E-FWDOPERATOR. MACRO-32 hands any expression to the linker.
 //
 // In the MACRO dialect a constant computed by an operation also keeps its
 // shape, the tree of how it was computed. Real MACRO doesn't fold
@@ -116,10 +116,10 @@ func (a *Assembler) binaryVal(op byte, x1, x2 exprVal) (exprVal, error) {
 	// the linker: 10/0 is STA_UB 10, STA_UB 0, OPR_DIV (errors.obj).
 	if op == '/' && x2.known() && x2.v == 0 {
 		if a.dialect != DialectMACRO {
-			return exprVal{}, vmserrors.New(vmserrors.VAX_DIVZERO)
+			return exprVal{}, vmserrors.New(vmserrors.GOVAX_DIVZERO)
 		}
 
-		a.warn(vmserrors.New(vmserrors.VAX_DIVZEROWARN))
+		a.warn(vmserrors.New(vmserrors.GOVAX_DIVZEROWARN))
 
 		return exprVal{x: &rexpr{op: rBinary, bin: op, l: x1.tree(), r: x2.tree()}}, nil
 	}
@@ -146,7 +146,7 @@ func (a *Assembler) binaryVal(op byte, x1, x2 exprVal) (exprVal, error) {
 	if a.dialect == DialectConsole && (x1.forward() || x2.forward()) {
 		linear := op == '+' || op == '-' || (op == '*' && (x1.known() || x2.known()))
 		if !linear {
-			return exprVal{}, vmserrors.New(vmserrors.VAX_FWDOPERATOR)
+			return exprVal{}, vmserrors.New(vmserrors.GOVAX_FWDOPERATOR)
 		}
 	}
 
@@ -163,7 +163,7 @@ func (a *Assembler) unaryVal(op rop, x exprVal) (exprVal, error) {
 		return a.shaped(^x.v, &rexpr{op: rCom, l: x.tree()}), nil
 
 	case op == rCom && a.dialect == DialectConsole && x.forward():
-		return exprVal{}, vmserrors.New(vmserrors.VAX_FWDOPERATOR)
+		return exprVal{}, vmserrors.New(vmserrors.GOVAX_FWDOPERATOR)
 	}
 
 	return exprVal{x: &rexpr{op: op, l: x.x}}, nil
@@ -184,11 +184,11 @@ func (a *Assembler) dot() exprVal {
 // matching a direct asm_expr() call outside of asm_value() (used by .BASE,
 // .ALIGN, .SET's value, .SCB/.VECTOR's vector code, .IF, and friends — none
 // of which route through asm_value's fixup machinery). The value must be
-// absolute: in the MACRO dialect, a relocatable one is VAX_RELEXPR.
+// absolute: in the MACRO dialect, a relocatable one is GOVAX_RELEXPR.
 func (a *Assembler) exprNoForward(c *cursor) (uint32, error) {
 	x, err := a.exprKnown(c)
 	if err == nil && !x.known() {
-		err = vmserrors.New(vmserrors.VAX_RELEXPR)
+		err = vmserrors.New(vmserrors.GOVAX_RELEXPR)
 	}
 
 	return x.v, err
@@ -298,7 +298,7 @@ func (a *Assembler) exprAtom(c *cursor, st *exprState) (exprVal, error) {
 	switch c.peek() {
 	case '-':
 		c.next()
-		
+
 		x, err := a.exprAtom(c, st)
 		if err != nil {
 			return exprVal{}, err
@@ -321,7 +321,7 @@ func (a *Assembler) exprAtom(c *cursor, st *exprState) (exprVal, error) {
 		// "#<4*(1+2)>"). The console dialect, like the reference tool,
 		// groups with parentheses.
 		if a.dialect == DialectMACRO {
-			return exprVal{}, vmserrors.New(vmserrors.VAX_ILLEXPR)
+			return exprVal{}, vmserrors.New(vmserrors.GOVAX_ILLEXPR)
 		}
 
 		c.next()
@@ -373,7 +373,7 @@ func (a *Assembler) angleGroup(c *cursor, st *exprState) (exprVal, error) {
 	c.skipBlanks()
 
 	if c.next() != '>' {
-		return exprVal{}, vmserrors.New(vmserrors.VAX_NOCLOSE, ">")
+		return exprVal{}, vmserrors.New(vmserrors.GOVAX_NOCLOSE, ">")
 	}
 
 	return x, nil
@@ -459,7 +459,7 @@ func (a *Assembler) lookupSymbolValue(name string, st *exprState) (exprVal, erro
 		return constVal(sym.value), nil
 
 	case !st.allowForward:
-		return exprVal{}, vmserrors.New(vmserrors.VAX_UNDEFSYM, name)
+		return exprVal{}, vmserrors.New(vmserrors.GOVAX_UNDEFSYM, name)
 	}
 
 	return exprVal{x: &rexpr{op: rSym, key: resolved}}, nil
@@ -474,7 +474,7 @@ func (a *Assembler) numericLiteral(c *cursor, st *exprState) (exprVal, error) {
 	c.skipBlanks()
 
 	if c.atEnd() {
-		return exprVal{}, vmserrors.New(vmserrors.VAX_INCOMPLETENUM)
+		return exprVal{}, vmserrors.New(vmserrors.GOVAX_INCOMPLETENUM)
 	}
 
 	if c.peek() == '^' {
@@ -502,7 +502,7 @@ func (a *Assembler) numericLiteral(c *cursor, st *exprState) (exprVal, error) {
 	}
 
 	if c.peek() == '^' && c.peekAt(1) == 'F' {
-		return exprVal{}, vmserrors.New(vmserrors.VAX_FLOATHERE)
+		return exprVal{}, vmserrors.New(vmserrors.GOVAX_FLOATHERE)
 	}
 
 	if a.radix == 10 {
@@ -581,18 +581,18 @@ func (a *Assembler) unaryOperator(c *cursor, st *exprState) (exprVal, bool, erro
 func (a *Assembler) asciiOperator(c *cursor) (uint32, error) {
 	q := c.next()
 	if q == 0 || isBlank(q) || q == ';' {
-		return 0, vmserrors.New(vmserrors.VAX_BADSTRING, string(q))
+		return 0, vmserrors.New(vmserrors.GOVAX_BADSTRING, string(q))
 	}
 
 	var value uint32
 
 	for size := 0; c.peek() != q; size++ {
 		if c.atEnd() {
-			return 0, vmserrors.New(vmserrors.VAX_NOCLOSE, string(q))
+			return 0, vmserrors.New(vmserrors.GOVAX_NOCLOSE, string(q))
 		}
 
 		if size > 3 {
-			return 0, vmserrors.New(vmserrors.VAX_CHARTOOLONG)
+			return 0, vmserrors.New(vmserrors.GOVAX_CHARTOOLONG)
 		}
 
 		value |= uint32(c.next()) << (8 * uint(size))
@@ -614,7 +614,7 @@ func radixDigits(c *cursor, base int) (uint32, error) {
 	}
 
 	if digits == 0 || isDigit(c.peek()) || isUpperAlpha(c.peek()) || c.peek() == '_' {
-		return 0, vmserrors.New(vmserrors.VAX_BADDIGIT, base)
+		return 0, vmserrors.New(vmserrors.GOVAX_BADDIGIT, base)
 	}
 
 	return value, nil
@@ -636,7 +636,7 @@ func (a *Assembler) decimalLiteral(c *cursor, st *exprState) (exprVal, error) {
 	}
 
 	if c.peek() == '^' && c.peekAt(1) == 'F' {
-		return exprVal{}, vmserrors.New(vmserrors.VAX_FLOATHERE)
+		return exprVal{}, vmserrors.New(vmserrors.GOVAX_FLOATHERE)
 	}
 
 	if isUpperAlpha(c.peek()) || c.peek() == '_' || c.peek() == '$' {
@@ -682,12 +682,12 @@ func (a *Assembler) decimalLiteral(c *cursor, st *exprState) (exprVal, error) {
 
 		default:
 			if digits == 0 {
-				return exprVal{}, vmserrors.New(vmserrors.VAX_BADDECIMAL)
+				return exprVal{}, vmserrors.New(vmserrors.GOVAX_BADDECIMAL)
 			}
 
 			// "0FF" is a bad decimal number, not 0 followed by FF.
 			if isUpperAlpha(ch) || ch == '_' {
-				return exprVal{}, vmserrors.New(vmserrors.VAX_BADDIGIT, 10)
+				return exprVal{}, vmserrors.New(vmserrors.GOVAX_BADDIGIT, 10)
 			}
 
 			return constVal(uint32(value * sign)), nil
@@ -719,11 +719,11 @@ func (a *Assembler) hexDigits(c *cursor) (uint32, error) {
 
 		default:
 			if digits == 0 {
-				return 0, vmserrors.New(vmserrors.VAX_BADHEX)
+				return 0, vmserrors.New(vmserrors.GOVAX_BADHEX)
 			}
 
 			if isUpperAlpha(ch) || ch == '_' {
-				return 0, vmserrors.New(vmserrors.VAX_BADDIGIT, 16)
+				return 0, vmserrors.New(vmserrors.GOVAX_BADDIGIT, 16)
 			}
 
 			return value, nil
@@ -742,7 +742,7 @@ func (a *Assembler) charLiteral(c *cursor) (uint32, error) {
 	var value uint32
 
 	if c.peek() != '\'' {
-		return 0, vmserrors.New(vmserrors.VAX_BADCHARLIT)
+		return 0, vmserrors.New(vmserrors.GOVAX_BADCHARLIT)
 	}
 
 	c.next()
@@ -751,11 +751,11 @@ func (a *Assembler) charLiteral(c *cursor) (uint32, error) {
 
 	for c.peek() != '\'' {
 		if c.atEnd() {
-			return 0, vmserrors.New(vmserrors.VAX_UNTERMCHAR)
+			return 0, vmserrors.New(vmserrors.GOVAX_UNTERMCHAR)
 		}
 
 		if size > 3 {
-			return 0, vmserrors.New(vmserrors.VAX_CHARTOOLONG)
+			return 0, vmserrors.New(vmserrors.GOVAX_CHARTOOLONG)
 		}
 
 		ch := c.next()
@@ -801,7 +801,7 @@ func (a *Assembler) maskLiteral(c *cursor) (uint32, error) {
 	}
 
 	if c.peek() != '<' {
-		return 0, vmserrors.New(vmserrors.VAX_BADMASK)
+		return 0, vmserrors.New(vmserrors.GOVAX_BADMASK)
 	}
 
 	c.next()
@@ -835,7 +835,7 @@ func (a *Assembler) maskLiteral(c *cursor) (uint32, error) {
 
 		bit, ok := maskBit(name)
 		if !ok {
-			return 0, vmserrors.New(vmserrors.VAX_BADMASKENTRY, name)
+			return 0, vmserrors.New(vmserrors.GOVAX_BADMASKENTRY, name)
 		}
 
 		// A register in a mask is a reference, with no mark (xrefall.lis's
@@ -848,7 +848,7 @@ func (a *Assembler) maskLiteral(c *cursor) (uint32, error) {
 	}
 
 	if c.peek() != '>' {
-		return 0, vmserrors.New(vmserrors.VAX_BADMASK)
+		return 0, vmserrors.New(vmserrors.GOVAX_BADMASK)
 	}
 
 	c.next()

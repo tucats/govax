@@ -261,7 +261,7 @@ func TestMacro_warningsStillWrite(t *testing.T) {
 		t.Fatalf("Macro: %v", err)
 	}
 
-	if !strings.Contains(buf.String(), "%VAX-W-IGNORED, .ENABLE TRUNCATION") {
+	if !strings.Contains(buf.String(), "%GOVAX-W-IGNORED, .ENABLE TRUNCATION") {
 		t.Errorf("output = %q, want a warning", buf.String())
 	}
 

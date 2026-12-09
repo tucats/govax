@@ -84,8 +84,8 @@ func TestHandleConsoleFault_noFramesFormatsAndHalts(t *testing.T) {
 	}
 
 	out := c.Hooks.Output().(*bytes.Buffer).String()
-	if !strings.Contains(out, "%VAX-E-CONHANDLER, RESOP, PC=00001234") {
-		t.Errorf("output = %q, want a %%VAX-E-CONHANDLER RESOP diagnostic naming the fault PC", out)
+	if !strings.Contains(out, "%GOVAX-E-CONHANDLER, RESOP, PC=00001234") {
+		t.Errorf("output = %q, want a %%GOVAX-E-CONHANDLER RESOP diagnostic naming the fault PC", out)
 	}
 
 	if !strings.Contains(out, "0000AAAA") {
@@ -118,7 +118,7 @@ func TestHandleConsoleFault_frameChainNoHandlerFormatsAndHalts(t *testing.T) {
 	}
 
 	out := c.Hooks.Output().(*bytes.Buffer).String()
-	if !strings.Contains(out, "%VAX-E-CONHANDLER, ACCVIO, PC=00005678") {
+	if !strings.Contains(out, "%GOVAX-E-CONHANDLER, ACCVIO, PC=00005678") {
 		t.Errorf("output = %q, want an ACCVIO diagnostic", out)
 	}
 }

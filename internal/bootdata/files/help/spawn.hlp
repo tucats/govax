@@ -27,7 +27,7 @@
    $STATUS, and open files.  Every DCL command works there, including
    command procedures (@).  The commands that operate on the machine
    itself (ASM, INITIALIZE/VAX, INITIALIZE/MEMORY, SAVE, LOAD, and so
-   on) belong to the console, and cause %VAX-E-NOTSUBPROC in a
+   on) belong to the console, and cause %GOVAX-E-NOTSUBPROC in a
    subprocess.  RUN/DEBUG in a subprocess runs the image under the
    debugger of the subprocess, and DEBUG there does nothing.  A
    subprocess can SPAWN a subprocess of its own.  The subprocesses of a
@@ -72,13 +72,13 @@
    by commas.  You can't use /PROCESS or /PROMPT with /HOST.
 
    A program that can't run, or that ends with a failure, causes
-   %VAX-E-HOSTCMD.
+   %GOVAX-E-HOSTCMD.
 
    When the configuration key vax.sysprv.host is true, /HOST requires
    the SYSPRV privilege (%SYSTEM-F-NOPRIV without it); see CONFIGURATION
    KEYS.  A multiuser system (govax --multiuser) always behaves as if
    the key were true, and runs host programs only at the console.  At
-   any other terminal, /HOST causes %VAX-E-NOTREMOTE.  While a program
+   any other terminal, /HOST causes %GOVAX-E-NOTREMOTE.  While a program
    that SPAWN waits for runs at the console, the other sessions continue
    to run.  A /NOWAIT program belongs to the session that started it.
    Its output appears only at the commands and prompt of that session,

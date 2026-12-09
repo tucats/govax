@@ -106,7 +106,7 @@ func parseListOptions(directive string, names []string) (listOptions, error) {
 	for _, name := range names {
 		o, ok := listOptionNames[strings.ToUpper(strings.TrimSpace(name))]
 		if !ok {
-			return 0, vmserrors.New(vmserrors.VAX_BADKEYWORD, directive, name)
+			return 0, vmserrors.New(vmserrors.GOVAX_BADKEYWORD, directive, name)
 		}
 
 		opts |= o
@@ -141,7 +141,7 @@ func (a *Assembler) pseudoShow(c *cursor, on bool) error {
 
 		name := scanName(c)
 		if name == "" {
-			return vmserrors.New(vmserrors.VAX_EXTRATEXT, c.rest())
+			return vmserrors.New(vmserrors.GOVAX_EXTRATEXT, c.rest())
 		}
 
 		names = append(names, name)

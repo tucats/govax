@@ -18,11 +18,11 @@ import (
 // current run (see BeginRun). No state changes when this is returned --
 // the machine is left exactly as it stood after the last instruction that
 // did execute.
-var ErrInstructionLimitExceeded = vmserrors.New(vmserrors.VAX_INSTLIM)
+var ErrInstructionLimitExceeded = vmserrors.New(vmserrors.GOVAX_INSTLIM)
 
 // ErrTimeLimitExceeded is Engine.Step's time-limit counterpart to
 // ErrInstructionLimitExceeded.
-var ErrTimeLimitExceeded = vmserrors.New(vmserrors.VAX_TIMELIM)
+var ErrTimeLimitExceeded = vmserrors.New(vmserrors.GOVAX_TIMELIM)
 
 // SetLimits configures the instruction-count and wall-clock limits applied
 // to each top-level run (see BeginRun) -- govax's own -instruction-limit/
@@ -91,6 +91,6 @@ func (e *Engine) checkLimits() error {
 	if e.timeLimit > 0 && (e.instrCount-e.runStart)&hostClockPollMask == 0 && !time.Now().Before(e.runDeadline) {
 		return ErrTimeLimitExceeded
 	}
-	
+
 	return nil
 }

@@ -24,7 +24,7 @@ var refusedCommands = []struct{ command, name string }{
 }
 
 // TestMultiuserRefusals: each command that works the machine itself, or
-// makes the system again, is refused with VAX-E-NOTMULTI in the
+// makes the system again, is refused with GOVAX-E-NOTMULTI in the
 // operator's session and a user's alike, and the session goes on.
 func TestMultiuserRefusals(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -61,7 +61,7 @@ func TestMultiuserRefusals(t *testing.T) {
 		got := l.Transcript()
 
 		for _, rc := range refusedCommands {
-			want := "$ " + rc.command + "\n%VAX-E-NOTMULTI, " + rc.name + " is not available in multiuser mode\n"
+			want := "$ " + rc.command + "\n%GOVAX-E-NOTMULTI, " + rc.name + " is not available in multiuser mode\n"
 			if !strings.Contains(got, want) {
 				t.Errorf("%s: no refusal of %s:\n%s", l.Terminal().Device(), rc.command, got)
 			}

@@ -49,7 +49,7 @@ const defaultLanguage = "GOVAX MACRO"
 // traceback too, the symbol records after the routine begin records.
 func (a *Assembler) Object(opts ObjectOptions) (*obj.Module, error) {
 	if a.dialect != DialectMACRO {
-		return nil, vmserrors.New(vmserrors.VAX_INTERNAL, "Object needs the MACRO dialect")
+		return nil, vmserrors.New(vmserrors.GOVAX_INTERNAL, "Object needs the MACRO dialect")
 	}
 
 	pass := StartPhase()
@@ -139,7 +139,7 @@ func (a *Assembler) Object(opts ObjectOptions) (*obj.Module, error) {
 	e.finishLines()
 
 	if len(e.relocs) > 0 {
-		return nil, vmserrors.New(vmserrors.VAX_INTERNAL, fmt.Sprintf("%d relocations outside any stored data", len(e.relocs)))
+		return nil, vmserrors.New(vmserrors.GOVAX_INTERNAL, fmt.Sprintf("%d relocations outside any stored data", len(e.relocs)))
 	}
 
 	if a.entrySeen {
@@ -525,7 +525,7 @@ func (e *emitter) definePsect(s *section) error {
 	e.b.Break()
 
 	if int(index) != s.index {
-		return vmserrors.New(vmserrors.VAX_INTERNAL, fmt.Sprintf("psect %s is index %d in the object, %d in the assembly", s.name, index, s.index))
+		return vmserrors.New(vmserrors.GOVAX_INTERNAL, fmt.Sprintf("psect %s is index %d in the object, %d in the assembly", s.name, index, s.index))
 	}
 
 	e.defined[s] = true
@@ -604,7 +604,7 @@ func (e *emitter) data(s *section, offset, size uint32) error {
 
 		store, ok := relocStores[r.kind]
 		if !ok {
-			return vmserrors.New(vmserrors.VAX_INTERNAL, fmt.Sprintf("no store command for a %s relocation", fixupKindNames[r.kind]))
+			return vmserrors.New(vmserrors.GOVAX_INTERNAL, fmt.Sprintf("no store command for a %s relocation", fixupKindNames[r.kind]))
 		}
 
 		e.b.Emit(obj.Command{Op: store})
@@ -695,7 +695,7 @@ func (e *emitter) stackProgram(t *rexpr) error {
 
 		op, ok := binaryOps[t.bin]
 		if !ok {
-			return vmserrors.New(vmserrors.VAX_INTERNAL, fmt.Sprintf("no TIR operator for %q", t.bin))
+			return vmserrors.New(vmserrors.GOVAX_INTERNAL, fmt.Sprintf("no TIR operator for %q", t.bin))
 		}
 
 		e.b.Emit(obj.Command{Op: op})

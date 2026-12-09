@@ -21,45 +21,45 @@ func parseRegister(c *cursor, first byte) (registers.Reg, error) {
 	case 'R':
 		n, ok := parseSimpleDecimal(c)
 		if !ok || n < 0 || n > 15 {
-			return 0, vmserrors.New(vmserrors.VAX_BADREG)
+			return 0, vmserrors.New(vmserrors.GOVAX_BADREG)
 		}
-		
+
 		if isSymbolChar(c.peek()) {
-			return 0, vmserrors.New(vmserrors.VAX_BADREG)
+			return 0, vmserrors.New(vmserrors.GOVAX_BADREG)
 		}
 
 		return registers.Reg(n), nil
 
 	case 'A':
 		if c.next() != 'P' || isSymbolChar(c.peek()) {
-			return 0, vmserrors.New(vmserrors.VAX_BADREG)
+			return 0, vmserrors.New(vmserrors.GOVAX_BADREG)
 		}
 
 		return registers.AP, nil
 
 	case 'F':
 		if c.next() != 'P' || isSymbolChar(c.peek()) {
-			return 0, vmserrors.New(vmserrors.VAX_BADREG)
+			return 0, vmserrors.New(vmserrors.GOVAX_BADREG)
 		}
 
 		return registers.FP, nil
 
 	case 'S':
 		if c.next() != 'P' || isSymbolChar(c.peek()) {
-			return 0, vmserrors.New(vmserrors.VAX_BADREG)
+			return 0, vmserrors.New(vmserrors.GOVAX_BADREG)
 		}
 
 		return registers.SP, nil
 
 	case 'P':
 		if c.next() != 'C' || isSymbolChar(c.peek()) {
-			return 0, vmserrors.New(vmserrors.VAX_BADREG)
+			return 0, vmserrors.New(vmserrors.GOVAX_BADREG)
 		}
-		
+
 		return registers.PC, nil
 	}
 
-	return 0, vmserrors.New(vmserrors.VAX_BADREG)
+	return 0, vmserrors.New(vmserrors.GOVAX_BADREG)
 }
 
 // parseSimpleDecimal reads an unsigned decimal integer with no sign, radix
@@ -80,6 +80,6 @@ func parseSimpleDecimal(c *cursor) (int, bool) {
 	for _, ch := range []byte(c.s[start:c.pos]) {
 		n = n*10 + int(ch-'0')
 	}
-	
+
 	return n, true
 }

@@ -53,7 +53,7 @@ func (a *Assembler) skippedStatement(line string) error {
 	switch name := scanName(c); name {
 	case "IF":
 		if len(a.cond) >= maxCondDepth {
-			return vmserrors.New(vmserrors.VAX_CONDDEPTH, maxCondDepth)
+			return vmserrors.New(vmserrors.GOVAX_CONDDEPTH, maxCondDepth)
 		}
 
 		// Not evaluated: the block is left out whatever its test.
@@ -70,7 +70,7 @@ func (a *Assembler) skippedStatement(line string) error {
 // assembly block that runs to the matching .ENDC.
 func (a *Assembler) pseudoIf(c *cursor) error {
 	if len(a.cond) >= maxCondDepth {
-		return vmserrors.New(vmserrors.VAX_CONDDEPTH, maxCondDepth)
+		return vmserrors.New(vmserrors.GOVAX_CONDDEPTH, maxCondDepth)
 	}
 
 	test, err := a.condition(c)
@@ -81,7 +81,7 @@ func (a *Assembler) pseudoIf(c *cursor) error {
 	c.skipBlanks()
 
 	if !c.atEnd() {
-		return vmserrors.New(vmserrors.VAX_EXTRATEXT, c.rest())
+		return vmserrors.New(vmserrors.GOVAX_EXTRATEXT, c.rest())
 	}
 
 	a.cond = append(a.cond, condFrame{outer: true, test: test, on: test})
@@ -94,7 +94,7 @@ func (a *Assembler) pseudoIf(c *cursor) error {
 // Inside a block whose enclosing code is left out, they leave it out too.
 func (a *Assembler) subconditional(name string) error {
 	if len(a.cond) == 0 {
-		return vmserrors.New(vmserrors.VAX_NOCOND, "."+name)
+		return vmserrors.New(vmserrors.GOVAX_NOCOND, "."+name)
 	}
 
 	top := &a.cond[len(a.cond)-1]
@@ -127,7 +127,7 @@ func (a *Assembler) pseudoIif(c *cursor) error {
 	c.skipBlanks()
 
 	if c.next() != ',' {
-		return vmserrors.New(vmserrors.VAX_BADCOND, "missing \",\" before the .IIF statement")
+		return vmserrors.New(vmserrors.GOVAX_BADCOND, "missing \",\" before the .IIF statement")
 	}
 
 	if !test {
@@ -165,7 +165,7 @@ func (a *Assembler) condition(c *cursor) (bool, error) {
 
 	test, ok := condTests[name]
 	if !ok {
-		return false, vmserrors.New(vmserrors.VAX_BADCOND, "unknown condition test \""+name+"\"")
+		return false, vmserrors.New(vmserrors.GOVAX_BADCOND, "unknown condition test \""+name+"\"")
 	}
 
 	c.skipBlanks()
@@ -254,7 +254,7 @@ func (a *Assembler) definedTest(c *cursor) (bool, error) {
 		}
 
 		if name == "" {
-			return false, vmserrors.New(vmserrors.VAX_BADCOND, "missing symbol name")
+			return false, vmserrors.New(vmserrors.GOVAX_BADCOND, "missing symbol name")
 		}
 
 		resolved, _ := a.resolvedName(name)
@@ -287,7 +287,7 @@ func condArgument(c *cursor) (string, error) {
 
 	if c.peek() != '<' {
 		start := c.pos
-		
+
 		for !c.atEnd() && c.peek() != ',' && !isBlank(c.peek()) {
 			c.next()
 		}
@@ -315,5 +315,5 @@ func condArgument(c *cursor) (string, error) {
 		}
 	}
 
-	return "", vmserrors.New(vmserrors.VAX_NOCLOSE, ">")
+	return "", vmserrors.New(vmserrors.GOVAX_NOCLOSE, ">")
 }

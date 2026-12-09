@@ -20,13 +20,13 @@ import (
 // variant is returned by a Handler that wants to stop the machine without
 // printing a message (e.g. when the XFC #7B silent halt is executed).
 var (
-	ErrHalted       = vmserrors.New(vmserrors.VAX_HALTED)
-	ErrHaltedSilent = vmserrors.InhibitMessage(vmserrors.New(vmserrors.VAX_HALTED_SILENT))
+	ErrHalted       = vmserrors.New(vmserrors.GOVAX_HALTED)
+	ErrHaltedSilent = vmserrors.InhibitMessage(vmserrors.New(vmserrors.GOVAX_HALTED_SILENT))
 )
 
 // ErrAttention is returned by Engine.Step when Attention has been called
 // since the last BeginRun — the Go equivalent of console.c's attention()
-// setting vax.halted = VAX_ATTENTION on SIGINT, observed the same way
+// setting vax.halted = GOVAX_ATTENTION on SIGINT, observed the same way
 // vax.c's own `while (!vax.halted)` loop observes it: refused at the start
 // of the next instruction, once whatever's currently executing finishes,
 // not torn out mid-instruction. Named Attention rather than Interrupt to
@@ -34,7 +34,7 @@ var (
 // (interrupt.go): that one admits a VAX device/software interrupt request
 // into the emulated machine's own interrupt queue, a completely different
 // concept from a host Ctrl-C asking the console to regain control.
-var ErrAttention = vmserrors.New(vmserrors.VAX_ATTENTION)
+var ErrAttention = vmserrors.New(vmserrors.GOVAX_ATTENTION)
 
 // Engine composes a registers.CPU and vm.Memory with the decode/execute-only state
 // the C source keeps on the global vax struct but Phase 01 deliberately left
@@ -57,7 +57,7 @@ type Engine struct {
 	halted        bool
 
 	// attentionKey backs Attention/AttentionKey/AttentionRequested — the
-	// Go equivalent of vax.halted's VAX_ATTENTION value, set by console.c's
+	// Go equivalent of vax.halted's GOVAX_ATTENTION value, set by console.c's
 	// SIGINT handler attention(). It holds the control character typed
 	// (AttentionCtrlC or AttentionCtrlY), or 0 when there's none pending.
 	// Unlike every other Engine field, this one is written from outside

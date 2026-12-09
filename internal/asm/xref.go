@@ -130,7 +130,7 @@ func (a *Assembler) SetCrossReference(on bool, names []string) error {
 	for _, name := range named {
 		k, ok := xrefKeywords[name]
 		if !ok {
-			return vmserrors.New(vmserrors.VAX_BADKEYWORD, "/CROSS_REFERENCE", name)
+			return vmserrors.New(vmserrors.GOVAX_BADKEYWORD, "/CROSS_REFERENCE", name)
 		}
 
 		// NONE undoes the kinds named before it.
@@ -311,7 +311,7 @@ func (a *Assembler) pseudoCross(c *cursor, on bool) error {
 
 		name := scanName(c)
 		if name == "" {
-			return vmserrors.New(vmserrors.VAX_EXTRATEXT, c.rest())
+			return vmserrors.New(vmserrors.GOVAX_EXTRATEXT, c.rest())
 		}
 
 		named = true

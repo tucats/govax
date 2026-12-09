@@ -19,7 +19,7 @@ import (
 // directories), the system volume's, then govax's own. The volume's copy
 // is the user's, and may be older than this govax, or edited: one that
 // can't be read, or a grammar that doesn't parse or lacks a command this
-// govax binds, is VAX_SYSGRAMMAR's warning, and govax uses its own copy
+// govax binds, is GOVAX_SYSGRAMMAR's warning, and govax uses its own copy
 // instead, so a bad file on the volume never leaves govax without a
 // command line. A bad host copy is still an error, as it was: that is a
 // developer's, given on purpose.
@@ -43,7 +43,7 @@ func (g grammarFiles) volumeName(name string) string {
 
 // warn says the system volume's copy of name isn't used, and why.
 func (g grammarFiles) warn(name string, cause error) {
-	fmt.Fprintf(g.out, "%%%s\n", vmserrors.Wrap(vmserrors.VAX_SYSGRAMMAR, cause, g.volumeName(name)))
+	fmt.Fprintf(g.out, "%%%s\n", vmserrors.Wrap(vmserrors.GOVAX_SYSGRAMMAR, cause, g.volumeName(name)))
 }
 
 // grammar reads and parses the grammar name, and says where it came
@@ -61,7 +61,7 @@ func (g grammarFiles) grammar(name string) (*dcl.Grammar, respath.Origin, error)
 	}
 
 	if origin != respath.Volume {
-		return nil, origin, vmserrors.Wrap(vmserrors.VAX_GRAMMAR, err)
+		return nil, origin, vmserrors.Wrap(vmserrors.GOVAX_GRAMMAR, err)
 	}
 
 	g.warn(name, err)
@@ -75,12 +75,12 @@ func (g grammarFiles) grammar(name string) (*dcl.Grammar, respath.Origin, error)
 func (g grammarFiles) builtinGrammar(name string) (*dcl.Grammar, error) {
 	src, err := g.resolver.ReadEmbedded(name)
 	if err != nil {
-		return nil, vmserrors.Wrap(vmserrors.VAX_GRAMMAR, err)
+		return nil, vmserrors.Wrap(vmserrors.GOVAX_GRAMMAR, err)
 	}
 
 	parsed, err := dcl.ParseGrammar(string(src))
 	if err != nil {
-		return nil, vmserrors.Wrap(vmserrors.VAX_GRAMMAR, vmserrors.Reason(err.Error()))
+		return nil, vmserrors.Wrap(vmserrors.GOVAX_GRAMMAR, vmserrors.Reason(err.Error()))
 	}
 
 	return parsed, nil

@@ -288,7 +288,7 @@ func ShowCause(on bool) { showCause.Store(on) }
 // under the message, as VMS shows a second condition, whatever ShowCause
 // says:
 //
-//	%VAX-W-SYSGRAMMAR, DUA0:[SYSTEM.SYSMGR]CONSOLE.DCL on the system volume not used
+//	%GOVAX-W-SYSGRAMMAR, DUA0:[SYSTEM.SYSMGR]CONSOLE.DCL on the system volume not used
 //	-GOVAX-I-REASON, it has no EXIT
 type Reason string
 

@@ -30,7 +30,7 @@ func TestMACRODialectRejectsConsoleDirectives(t *testing.T) {
 
 		t.Run(name, func(t *testing.T) {
 			_, err := macroAssembler().Assemble("." + name + " 4")
-			requireCode(t, err, vmserrors.VAX_NOTMACRO)
+			requireCode(t, err, vmserrors.GOVAX_NOTMACRO)
 		})
 	}
 }
@@ -71,10 +71,10 @@ func TestMACRODialectAcceptsSharedDirectives(t *testing.T) {
 // console's long-jump alias, and BYTE is a symbol, not a directive.
 func TestMACRODialectNeedsDot(t *testing.T) {
 	_, err := macroAssembler().Assemble("JEQL 0")
-	requireCode(t, err, vmserrors.VAX_BADOPCODE)
+	requireCode(t, err, vmserrors.GOVAX_BADOPCODE)
 
 	_, err = macroAssembler().Assemble("BYTE 1")
-	requireCode(t, err, vmserrors.VAX_BADOPCODE)
+	requireCode(t, err, vmserrors.GOVAX_BADOPCODE)
 
 	// The console dialect still takes both without a dot.
 	requireBytes(t, assembleBytes(t, "BYTE 1"), 0x01)
@@ -112,7 +112,7 @@ func TestConsoleDialectAcceptsConsoleDirectives(t *testing.T) {
 // the reference tool did, and both take nested angle brackets.
 func TestMACRODialectParenthesisIsIllegalExpression(t *testing.T) {
 	_, err := macroAssembler().Assemble("\tMOVL\t#<4*(1+2)>,R0\n")
-	requireCode(t, err, vmserrors.VAX_ILLEXPR)
+	requireCode(t, err, vmserrors.GOVAX_ILLEXPR)
 
 	out, err := macroAssembler().Assemble("\tMOVL\t#<4*<1+2>>,R0\n")
 	if err != nil {

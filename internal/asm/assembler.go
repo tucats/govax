@@ -326,7 +326,7 @@ func (a *Assembler) Entry() (uint32, bool) { return a.entryAddr, a.entrySeen }
 // ".END" with no name never sets the flag in the first place but doesn't
 // clear it either, a persistent Assembler reused across several "ASM <file>"
 // commands (internal/console/asm.go) needs this one-shot consumption so an
-// earlier file's ".END name" doesn't spuriously re-trigger on a later, 
+// earlier file's ".END name" doesn't spuriously re-trigger on a later,
 // entry-less file.
 func (a *Assembler) TakeEntry() (uint32, bool) {
 	addr, ok := a.entryAddr, a.entrySeen
@@ -514,14 +514,14 @@ func (a *Assembler) Assemble(source string) ([]byte, error) {
 	// A MACRO-32 source that ends without .END is MACRO's MISSINGEND, a
 	// warning: real MACRO supplies the .END (testdata/msg157's K06).
 	if a.requireEnd && !a.stop && a.dialect == DialectMACRO && len(a.endErrors) == 0 {
-		a.endWarning = vmserrors.New(vmserrors.VAX_MISSINGEND)
+		a.endWarning = vmserrors.New(vmserrors.GOVAX_MISSINGEND)
 		a.warnings = append(a.warnings, a.endWarning)
 	}
 
 	// A conditional still open at the end. MACRO-32 reports it along
 	// with a macro definition or repeat block left open.
 	if len(a.cond) > 0 && (len(a.endErrors) == 0 || a.dialect == DialectMACRO) {
-		a.endErrors = append(a.endErrors, vmserrors.New(vmserrors.VAX_NOENDC, len(a.cond)))
+		a.endErrors = append(a.endErrors, vmserrors.New(vmserrors.GOVAX_NOENDC, len(a.cond)))
 	}
 
 	a.phases[phasePass1] = pass.Elapsed()
@@ -632,10 +632,10 @@ func (e *Error) Unwrap() error {
 }
 
 // preprocessLine strips a trailing ";" comment and uppercases everything
-// outside single- or double-quoted regions, called once per line by the 
-// reference tool's console read loop, ahead of both ordinary command 
+// outside single- or double-quoted regions, called once per line by the
+// reference tool's console read loop, ahead of both ordinary command
 // dispatch and assembler-mode dispatch, so every parser downstream of it
-// can assume mnemonics/pseudo-ops/labels already arrived in uppercase 
+// can assume mnemonics/pseudo-ops/labels already arrived in uppercase
 // while quoted string contents kept their original case.
 //
 // A string directive's operands (.ASCIC/.ASCID/.ASCII/.ASCIZ) are
@@ -1043,7 +1043,7 @@ func (a *Assembler) assembleStatementBody(line string) error {
 		extra := c.s[c.pos:]
 		c.pos = end
 
-		return vmserrors.New(vmserrors.VAX_EXTRATEXT, extra)
+		return vmserrors.New(vmserrors.GOVAX_EXTRATEXT, extra)
 	}
 
 	return nil
@@ -1061,10 +1061,10 @@ func statementError(c *cursor, opStart int, err error) error {
 	}
 
 	switch e.Status {
-	case vmserrors.VAX_BADOPCODE, vmserrors.VAX_NOTMACRO, vmserrors.VAX_NOTINREPEAT,
-		vmserrors.VAX_NOTINDEF, vmserrors.VAX_NOTINMACRO:
+	case vmserrors.GOVAX_BADOPCODE, vmserrors.GOVAX_NOTMACRO, vmserrors.GOVAX_NOTINREPEAT,
+		vmserrors.GOVAX_NOTINDEF, vmserrors.GOVAX_NOTINMACRO:
 		c.pos = max(opStart-1, 0)
-	case vmserrors.VAX_NOCOND:
+	case vmserrors.GOVAX_NOCOND:
 		c.pos = len(c.s)
 		c.beyond = true
 	}
@@ -1111,7 +1111,7 @@ func (a *Assembler) parseLabel(c *cursor) error {
 			return err
 		}
 	} else if flags&SymGlobal != 0 && a.dialect == DialectMACRO {
-		return vmserrors.New(vmserrors.VAX_NOTGLOBAL, name)
+		return vmserrors.New(vmserrors.GOVAX_NOTGLOBAL, name)
 	}
 
 	// A label defined twice is listed at its colon, so the cursor moves
@@ -1198,7 +1198,7 @@ func (a *Assembler) assembleAssignment(c *cursor) (handled bool, err error) {
 
 	switch {
 	case !ok, name == "." && sect != a.cur:
-		return true, vmserrors.New(vmserrors.VAX_RELEXPR)
+		return true, vmserrors.New(vmserrors.GOVAX_RELEXPR)
 
 	case name == ".":
 		a.listValue(sect, offset)

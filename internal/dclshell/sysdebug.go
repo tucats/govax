@@ -43,13 +43,13 @@ type sysDebugRequest struct {
 }
 
 // SysDebugAllowed is nil where SYSDEBUG may be given, else its refusal:
-// VAX-E-NOTSUBPROC in a single-user subprocess, VAX-E-NOTOPER in a
+// GOVAX-E-NOTSUBPROC in a single-user subprocess, GOVAX-E-NOTOPER in a
 // multiuser session other than the console's, and the privilege's
 // failure (SS$_NOPRIV) without CMKRNL.
 func (c *Interpreter) SysDebugAllowed() error {
 	if cli := c.subCLI; cli != nil {
 		if !c.Multiuser() {
-			return vmserrors.New(vmserrors.VAX_NOTSUBPROC, "SYSDEBUG")
+			return vmserrors.New(vmserrors.GOVAX_NOTSUBPROC, "SYSDEBUG")
 		}
 
 		if err := c.OperatorOnly("SYSDEBUG"); err != nil {

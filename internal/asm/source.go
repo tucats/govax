@@ -129,7 +129,7 @@ type ExpansionError struct {
 	// Library is the macro's name, for its definition in a library.
 	Library string
 	Line    int
-	Err        error
+	Err     error
 }
 
 func (e *ExpansionError) Error() string {
@@ -241,7 +241,7 @@ func (a *Assembler) assembleLines(source string) error {
 	}
 
 	if kind == sourceInclude && a.count(sourceInclude) >= maxIncludeDepth {
-		return vmserrors.New(vmserrors.VAX_INCLUDEDEPTH)
+		return vmserrors.New(vmserrors.GOVAX_INCLUDEDEPTH)
 	}
 
 	// A newline ends the last line rather than starting another, empty,
@@ -418,10 +418,10 @@ func (a *Assembler) runSource(f *sourceFrame, lines []string) error {
 	// source runs out.
 	if d := a.defining; d != nil {
 		if d.repeat != nil {
-			return vmserrors.New(vmserrors.VAX_NOENDR, d.repeat.directive)
+			return vmserrors.New(vmserrors.GOVAX_NOENDR, d.repeat.directive)
 		}
 
-		err := vmserrors.New(vmserrors.VAX_NOENDM, d.def.name)
+		err := vmserrors.New(vmserrors.GOVAX_NOENDM, d.def.name)
 
 		// A library's module is named, since its lines aren't the
 		// program's.

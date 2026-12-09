@@ -791,7 +791,7 @@ func (c *Interpreter) procedureLine(level *commandLevel, dispatch func(string) e
 		run = nil
 
 		var ve vmserrors.VMSError
-		if errors.As(err, &ve) && ve.Status == vmserrors.VAX_QUIT {
+		if errors.As(err, &ve) && ve.Status == vmserrors.GOVAX_QUIT {
 			c.quit = true
 
 			return procedureExit{status: c.status, cause: c.statusErr}, true

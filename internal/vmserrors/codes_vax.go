@@ -188,389 +188,389 @@ const (
 
 // VAX facility status codes -- VAX_ prefix.
 const (
-	// VAX_HALTED reports a normal CPU halt (cpu.ErrHalted) -- not a
+	// GOVAX_HALTED reports a normal CPU halt (cpu.ErrHalted) -- not a
 	// failure, hence StatusSuccess.
-	VAX_HALTED        = VAXFacility<<FacilityPosition | vaxHalted<<MessagePosition | StatusSuccess
-	VAX_HALTED_SILENT = VAXFacility<<FacilityPosition | vaxHaltedSilent<<MessagePosition | StatusSuccess
-	// VAX_INSTLIM/VAX_TIMELIM report Engine.Step stopping because a
+	GOVAX_HALTED        = GOVAXFacility<<FacilityPosition | vaxHalted<<MessagePosition | StatusSuccess
+	GOVAX_HALTED_SILENT = GOVAXFacility<<FacilityPosition | vaxHaltedSilent<<MessagePosition | StatusSuccess
+	// GOVAX_INSTLIM/GOVAX_TIMELIM report Engine.Step stopping because a
 	// configured instruction-count/wall-clock budget ran out
 	// (cpu.ErrInstructionLimitExceeded/ErrTimeLimitExceeded) -- the
 	// machine itself is fine, so these are warnings, not errors.
-	VAX_INSTLIM = VAXFacility<<FacilityPosition | vaxInstLimit<<MessagePosition | StatusWarning
-	VAX_TIMELIM = VAXFacility<<FacilityPosition | vaxTimeLimit<<MessagePosition | StatusWarning
-	// VAX_ATTENTION reports Engine.Step stopping because the user pressed
+	GOVAX_INSTLIM = GOVAXFacility<<FacilityPosition | vaxInstLimit<<MessagePosition | StatusWarning
+	GOVAX_TIMELIM = GOVAXFacility<<FacilityPosition | vaxTimeLimit<<MessagePosition | StatusWarning
+	// GOVAX_ATTENTION reports Engine.Step stopping because the user pressed
 	// Ctrl-C (cpu.ErrInterrupted) -- matching console.c's own attention()/
-	// vax.halted = VAX_ATTENTION (SEV_INFO in the C source, hence
+	// vax.halted = GOVAX_ATTENTION (SEV_INFO in the C source, hence
 	// StatusInfo here, not StatusWarning like the two budget-exceeded
 	// codes above): the machine is fine, execution was just asked to
 	// pause.
-	VAX_ATTENTION = VAXFacility<<FacilityPosition | vaxAttention<<MessagePosition | StatusInfo
-	// VAX_NOHANDLER/VAX_UNHANDLED report Engine.HandleFault finding no
+	GOVAX_ATTENTION = GOVAXFacility<<FacilityPosition | vaxAttention<<MessagePosition | StatusInfo
+	// GOVAX_NOHANDLER/GOVAX_UNHANDLED report Engine.HandleFault finding no
 	// usable SCB vector for a fault (cpu.ErrNoExceptionHandler/
 	// ErrUnhandledVector) -- genuine failures, hence StatusSevere.
-	VAX_NOHANDLER = VAXFacility<<FacilityPosition | vaxNoHandler<<MessagePosition | StatusSevere
-	VAX_UNHANDLED = VAXFacility<<FacilityPosition | vaxUnhandled<<MessagePosition | StatusSevere
-	// VAX_IMMOPND reports Operand.Store refusing to write to an
+	GOVAX_NOHANDLER = GOVAXFacility<<FacilityPosition | vaxNoHandler<<MessagePosition | StatusSevere
+	GOVAX_UNHANDLED = GOVAXFacility<<FacilityPosition | vaxUnhandled<<MessagePosition | StatusSevere
+	// GOVAX_IMMOPND reports Operand.Store refusing to write to an
 	// immediate operand (cpu.ErrImmutableOperand) -- a defensive
 	// backstop that should never trigger from real VAX code.
-	VAX_IMMOPND = VAXFacility<<FacilityPosition | vaxImmOperand<<MessagePosition | StatusError
-	// VAX_CALLRET reports a console-initiated CallEntry's RET returning
+	GOVAX_IMMOPND = GOVAXFacility<<FacilityPosition | vaxImmOperand<<MessagePosition | StatusError
+	// GOVAX_CALLRET reports a console-initiated CallEntry's RET returning
 	// cleanly (cpu.ErrConsoleCallReturned) -- normal completion, not a
 	// failure.
-	VAX_CALLRET = VAXFacility<<FacilityPosition | vaxCallReturned<<MessagePosition | StatusSuccess
+	GOVAX_CALLRET = GOVAXFacility<<FacilityPosition | vaxCallReturned<<MessagePosition | StatusSuccess
 
 	// internal/asm diagnostics -- all StatusError (assembly-time
-	// diagnostics against user-supplied source), except VAX_INTERNAL
+	// diagnostics against user-supplied source), except GOVAX_INTERNAL
 	// (an assertion failure the assembler should never actually reach).
-	VAX_BADREG        = VAXFacility<<FacilityPosition | vaxBadReg<<MessagePosition | StatusError
-	VAX_BADOPCODE     = VAXFacility<<FacilityPosition | vaxBadOpcode<<MessagePosition | StatusError
-	VAX_BADOPERANDS   = VAXFacility<<FacilityPosition | vaxBadOperands<<MessagePosition | StatusError
-	VAX_OPERANDERR    = VAXFacility<<FacilityPosition | vaxOperandErr<<MessagePosition | StatusError
-	VAX_DEFARG        = VAXFacility<<FacilityPosition | vaxDefArg<<MessagePosition | StatusError
-	VAX_DEFQUOTE      = VAXFacility<<FacilityPosition | vaxDefQuote<<MessagePosition | StatusError
-	VAX_BADOPCODEAT   = VAXFacility<<FacilityPosition | vaxBadOpcodeAt<<MessagePosition | StatusError
-	VAX_INTERNAL      = VAXFacility<<FacilityPosition | vaxInternal<<MessagePosition | StatusSevere
-	VAX_INDEXNEST     = VAXFacility<<FacilityPosition | vaxIndexNest<<MessagePosition | StatusError
-	VAX_INCLUDEDEPTH  = VAXFacility<<FacilityPosition | vaxIncludeDepth<<MessagePosition | StatusError
-	VAX_NOTLIVE       = VAXFacility<<FacilityPosition | vaxNotLive<<MessagePosition | StatusError
-	VAX_DATARANGE     = VAXFacility<<FacilityPosition | vaxDataRange<<MessagePosition | StatusError
-	VAX_UNDEFSYM      = VAXFacility<<FacilityPosition | vaxUndefSym<<MessagePosition | StatusError
-	VAX_NEEDMICRO     = VAXFacility<<FacilityPosition | vaxNeedMicro<<MessagePosition | StatusError
-	VAX_SCBCODE       = VAXFacility<<FacilityPosition | vaxSCBCode<<MessagePosition | StatusError
-	VAX_SCBALIGN      = VAXFacility<<FacilityPosition | vaxSCBAlign<<MessagePosition | StatusError
-	VAX_SCBSTACK      = VAXFacility<<FacilityPosition | vaxSCBStack<<MessagePosition | StatusError
-	VAX_ALIGNZERO     = VAXFacility<<FacilityPosition | vaxAlignZero<<MessagePosition | StatusError
-	VAX_REGIONSPEC    = VAXFacility<<FacilityPosition | vaxRegionSpec<<MessagePosition | StatusError
-	VAX_BADSCALE      = VAXFacility<<FacilityPosition | vaxBadScale<<MessagePosition | StatusError
-	VAX_NEEDHASH      = VAXFacility<<FacilityPosition | vaxNeedHash<<MessagePosition | StatusError
-	VAX_BADSHORTLIT   = VAXFacility<<FacilityPosition | vaxBadShortLit<<MessagePosition | StatusError
-	VAX_SHORTRANGE    = VAXFacility<<FacilityPosition | vaxShortRange<<MessagePosition | StatusError
-	VAX_BADSHORTFLOAT = VAXFacility<<FacilityPosition | vaxBadShortFloat<<MessagePosition | StatusError
-	VAX_BADMODE       = VAXFacility<<FacilityPosition | vaxBadMode<<MessagePosition | StatusError
-	VAX_BADIMMLIT     = VAXFacility<<FacilityPosition | vaxBadImmLit<<MessagePosition | StatusError
-	VAX_FLOATRANGE    = VAXFacility<<FacilityPosition | vaxFloatRange<<MessagePosition | StatusError
-	VAX_DUPSYM        = VAXFacility<<FacilityPosition | vaxDupSym<<MessagePosition | StatusError
-	VAX_SYMDCLEXTR    = VAXFacility<<FacilityPosition | vaxSymDclExtr<<MessagePosition | StatusError
-	VAX_SYMDEFINMO    = VAXFacility<<FacilityPosition | vaxSymDefInMo<<MessagePosition | StatusError
-	VAX_FWDWORD       = VAXFacility<<FacilityPosition | vaxFwdWord<<MessagePosition | StatusError
-	VAX_FWDBYTE       = VAXFacility<<FacilityPosition | vaxFwdByte<<MessagePosition | StatusError
-	VAX_BADFLOAT      = VAXFacility<<FacilityPosition | vaxBadFloat<<MessagePosition | StatusError
-	VAX_FWDOPERATOR   = VAXFacility<<FacilityPosition | vaxFwdOperator<<MessagePosition | StatusError
-	VAX_DIVZERO       = VAXFacility<<FacilityPosition | vaxDivZero<<MessagePosition | StatusError
-	VAX_INCOMPLETENUM = VAXFacility<<FacilityPosition | vaxIncompleteNum<<MessagePosition | StatusError
-	VAX_FLOATHERE     = VAXFacility<<FacilityPosition | vaxFloatHere<<MessagePosition | StatusError
-	VAX_BADDECIMAL    = VAXFacility<<FacilityPosition | vaxBadDecimal<<MessagePosition | StatusError
-	VAX_BADHEX        = VAXFacility<<FacilityPosition | vaxBadHex<<MessagePosition | StatusError
-	VAX_BADCHARLIT    = VAXFacility<<FacilityPosition | vaxBadCharLit<<MessagePosition | StatusError
-	VAX_UNTERMCHAR    = VAXFacility<<FacilityPosition | vaxUntermChar<<MessagePosition | StatusError
-	VAX_CHARTOOLONG   = VAXFacility<<FacilityPosition | vaxCharTooLong<<MessagePosition | StatusError
-	VAX_BADMASK       = VAXFacility<<FacilityPosition | vaxBadMask<<MessagePosition | StatusError
-	VAX_BADMASKENTRY  = VAXFacility<<FacilityPosition | vaxBadMaskEntry<<MessagePosition | StatusError
+	GOVAX_BADREG        = GOVAXFacility<<FacilityPosition | vaxBadReg<<MessagePosition | StatusError
+	GOVAX_BADOPCODE     = GOVAXFacility<<FacilityPosition | vaxBadOpcode<<MessagePosition | StatusError
+	GOVAX_BADOPERANDS   = GOVAXFacility<<FacilityPosition | vaxBadOperands<<MessagePosition | StatusError
+	GOVAX_OPERANDERR    = GOVAXFacility<<FacilityPosition | vaxOperandErr<<MessagePosition | StatusError
+	GOVAX_DEFARG        = GOVAXFacility<<FacilityPosition | vaxDefArg<<MessagePosition | StatusError
+	GOVAX_DEFQUOTE      = GOVAXFacility<<FacilityPosition | vaxDefQuote<<MessagePosition | StatusError
+	GOVAX_BADOPCODEAT   = GOVAXFacility<<FacilityPosition | vaxBadOpcodeAt<<MessagePosition | StatusError
+	GOVAX_INTERNAL      = GOVAXFacility<<FacilityPosition | vaxInternal<<MessagePosition | StatusSevere
+	GOVAX_INDEXNEST     = GOVAXFacility<<FacilityPosition | vaxIndexNest<<MessagePosition | StatusError
+	GOVAX_INCLUDEDEPTH  = GOVAXFacility<<FacilityPosition | vaxIncludeDepth<<MessagePosition | StatusError
+	GOVAX_NOTLIVE       = GOVAXFacility<<FacilityPosition | vaxNotLive<<MessagePosition | StatusError
+	GOVAX_DATARANGE     = GOVAXFacility<<FacilityPosition | vaxDataRange<<MessagePosition | StatusError
+	GOVAX_UNDEFSYM      = GOVAXFacility<<FacilityPosition | vaxUndefSym<<MessagePosition | StatusError
+	GOVAX_NEEDMICRO     = GOVAXFacility<<FacilityPosition | vaxNeedMicro<<MessagePosition | StatusError
+	GOVAX_SCBCODE       = GOVAXFacility<<FacilityPosition | vaxSCBCode<<MessagePosition | StatusError
+	GOVAX_SCBALIGN      = GOVAXFacility<<FacilityPosition | vaxSCBAlign<<MessagePosition | StatusError
+	GOVAX_SCBSTACK      = GOVAXFacility<<FacilityPosition | vaxSCBStack<<MessagePosition | StatusError
+	GOVAX_ALIGNZERO     = GOVAXFacility<<FacilityPosition | vaxAlignZero<<MessagePosition | StatusError
+	GOVAX_REGIONSPEC    = GOVAXFacility<<FacilityPosition | vaxRegionSpec<<MessagePosition | StatusError
+	GOVAX_BADSCALE      = GOVAXFacility<<FacilityPosition | vaxBadScale<<MessagePosition | StatusError
+	GOVAX_NEEDHASH      = GOVAXFacility<<FacilityPosition | vaxNeedHash<<MessagePosition | StatusError
+	GOVAX_BADSHORTLIT   = GOVAXFacility<<FacilityPosition | vaxBadShortLit<<MessagePosition | StatusError
+	GOVAX_SHORTRANGE    = GOVAXFacility<<FacilityPosition | vaxShortRange<<MessagePosition | StatusError
+	GOVAX_BADSHORTFLOAT = GOVAXFacility<<FacilityPosition | vaxBadShortFloat<<MessagePosition | StatusError
+	GOVAX_BADMODE       = GOVAXFacility<<FacilityPosition | vaxBadMode<<MessagePosition | StatusError
+	GOVAX_BADIMMLIT     = GOVAXFacility<<FacilityPosition | vaxBadImmLit<<MessagePosition | StatusError
+	GOVAX_FLOATRANGE    = GOVAXFacility<<FacilityPosition | vaxFloatRange<<MessagePosition | StatusError
+	GOVAX_DUPSYM        = GOVAXFacility<<FacilityPosition | vaxDupSym<<MessagePosition | StatusError
+	GOVAX_SYMDCLEXTR    = GOVAXFacility<<FacilityPosition | vaxSymDclExtr<<MessagePosition | StatusError
+	GOVAX_SYMDEFINMO    = GOVAXFacility<<FacilityPosition | vaxSymDefInMo<<MessagePosition | StatusError
+	GOVAX_FWDWORD       = GOVAXFacility<<FacilityPosition | vaxFwdWord<<MessagePosition | StatusError
+	GOVAX_FWDBYTE       = GOVAXFacility<<FacilityPosition | vaxFwdByte<<MessagePosition | StatusError
+	GOVAX_BADFLOAT      = GOVAXFacility<<FacilityPosition | vaxBadFloat<<MessagePosition | StatusError
+	GOVAX_FWDOPERATOR   = GOVAXFacility<<FacilityPosition | vaxFwdOperator<<MessagePosition | StatusError
+	GOVAX_DIVZERO       = GOVAXFacility<<FacilityPosition | vaxDivZero<<MessagePosition | StatusError
+	GOVAX_INCOMPLETENUM = GOVAXFacility<<FacilityPosition | vaxIncompleteNum<<MessagePosition | StatusError
+	GOVAX_FLOATHERE     = GOVAXFacility<<FacilityPosition | vaxFloatHere<<MessagePosition | StatusError
+	GOVAX_BADDECIMAL    = GOVAXFacility<<FacilityPosition | vaxBadDecimal<<MessagePosition | StatusError
+	GOVAX_BADHEX        = GOVAXFacility<<FacilityPosition | vaxBadHex<<MessagePosition | StatusError
+	GOVAX_BADCHARLIT    = GOVAXFacility<<FacilityPosition | vaxBadCharLit<<MessagePosition | StatusError
+	GOVAX_UNTERMCHAR    = GOVAXFacility<<FacilityPosition | vaxUntermChar<<MessagePosition | StatusError
+	GOVAX_CHARTOOLONG   = GOVAXFacility<<FacilityPosition | vaxCharTooLong<<MessagePosition | StatusError
+	GOVAX_BADMASK       = GOVAXFacility<<FacilityPosition | vaxBadMask<<MessagePosition | StatusError
+	GOVAX_BADMASKENTRY  = GOVAXFacility<<FacilityPosition | vaxBadMaskEntry<<MessagePosition | StatusError
 
 	// main.go's top-level startup diagnostics -- StatusSevere, since
 	// each one aborts startup entirely.
-	VAX_GRAMMAR  = VAXFacility<<FacilityPosition | vaxGrammar<<MessagePosition | StatusSevere
-	VAX_ALLOCVAX = VAXFacility<<FacilityPosition | vaxAllocVAX<<MessagePosition | StatusSevere
+	GOVAX_GRAMMAR  = GOVAXFacility<<FacilityPosition | vaxGrammar<<MessagePosition | StatusSevere
+	GOVAX_ALLOCVAX = GOVAXFacility<<FacilityPosition | vaxAllocVAX<<MessagePosition | StatusSevere
 
 	// Return code to exit the emulation engine entirely.
-	VAX_QUIT = VAXFacility<<FacilityPosition | vaxQuit<<MessagePosition | StatusSuccess
+	GOVAX_QUIT = GOVAXFacility<<FacilityPosition | vaxQuit<<MessagePosition | StatusSuccess
 
-	VAX_NOCLOSE   = VAXFacility<<FacilityPosition | vaxNoClose<<MessagePosition | StatusError
-	VAX_BADSTRING = VAXFacility<<FacilityPosition | vaxBadString<<MessagePosition | StatusError
-	VAX_EXTRATEXT = VAXFacility<<FacilityPosition | vaxExtraText<<MessagePosition | StatusError
-	VAX_BADDIGIT  = VAXFacility<<FacilityPosition | vaxBadDigit<<MessagePosition | StatusError
-	VAX_BADCOND   = VAXFacility<<FacilityPosition | vaxBadCond<<MessagePosition | StatusError
-	VAX_NOCOND    = VAXFacility<<FacilityPosition | vaxNoCond<<MessagePosition | StatusError
-	VAX_NOENDC    = VAXFacility<<FacilityPosition | vaxNoEndc<<MessagePosition | StatusError
-	VAX_CONDDEPTH = VAXFacility<<FacilityPosition | vaxCondDepth<<MessagePosition | StatusError
-	VAX_NOTMACRO  = VAXFacility<<FacilityPosition | vaxNotMACRO<<MessagePosition | StatusError
-	VAX_RELEXPR   = VAXFacility<<FacilityPosition | vaxRelExpr<<MessagePosition | StatusError
-	VAX_MACROONLY = VAXFacility<<FacilityPosition | vaxMACROOnly<<MessagePosition | StatusError
+	GOVAX_NOCLOSE   = GOVAXFacility<<FacilityPosition | vaxNoClose<<MessagePosition | StatusError
+	GOVAX_BADSTRING = GOVAXFacility<<FacilityPosition | vaxBadString<<MessagePosition | StatusError
+	GOVAX_EXTRATEXT = GOVAXFacility<<FacilityPosition | vaxExtraText<<MessagePosition | StatusError
+	GOVAX_BADDIGIT  = GOVAXFacility<<FacilityPosition | vaxBadDigit<<MessagePosition | StatusError
+	GOVAX_BADCOND   = GOVAXFacility<<FacilityPosition | vaxBadCond<<MessagePosition | StatusError
+	GOVAX_NOCOND    = GOVAXFacility<<FacilityPosition | vaxNoCond<<MessagePosition | StatusError
+	GOVAX_NOENDC    = GOVAXFacility<<FacilityPosition | vaxNoEndc<<MessagePosition | StatusError
+	GOVAX_CONDDEPTH = GOVAXFacility<<FacilityPosition | vaxCondDepth<<MessagePosition | StatusError
+	GOVAX_NOTMACRO  = GOVAXFacility<<FacilityPosition | vaxNotMACRO<<MessagePosition | StatusError
+	GOVAX_RELEXPR   = GOVAXFacility<<FacilityPosition | vaxRelExpr<<MessagePosition | StatusError
+	GOVAX_MACROONLY = GOVAXFacility<<FacilityPosition | vaxMACROOnly<<MessagePosition | StatusError
 
 	// MACRO-32 program sections and directives (docs/planning/PHASE-27.md, subtask 6).
-	VAX_PSECTATTR     = VAXFacility<<FacilityPosition | vaxPsectAttr<<MessagePosition | StatusError
-	VAX_PSECTCONFLICT = VAXFacility<<FacilityPosition | vaxPsectConflict<<MessagePosition | StatusError
-	VAX_ABSDATA       = VAXFacility<<FacilityPosition | vaxAbsData<<MessagePosition | StatusError
-	VAX_ALIGNPSECT    = VAXFacility<<FacilityPosition | vaxAlignPsect<<MessagePosition | StatusError
-	VAX_PSECTSTACK    = VAXFacility<<FacilityPosition | vaxPsectStack<<MessagePosition | StatusError
-	VAX_TOOMANYPSECTS = VAXFacility<<FacilityPosition | vaxTooManyPsects<<MessagePosition | StatusError
-	VAX_BADKEYWORD    = VAXFacility<<FacilityPosition | vaxBadKeyword<<MessagePosition | StatusError
-	VAX_ENTRYMASK     = VAXFacility<<FacilityPosition | vaxEntryMask<<MessagePosition | StatusError
-	VAX_NOTENTRY      = VAXFacility<<FacilityPosition | vaxNotEntry<<MessagePosition | StatusError
-	VAX_NOTGLOBAL     = VAXFacility<<FacilityPosition | vaxNotGlobal<<MessagePosition | StatusError
-	// VAX_IGNORED is a warning: assembly goes on without the feature.
-	VAX_IGNORED = VAXFacility<<FacilityPosition | vaxIgnored<<MessagePosition | StatusWarning
+	GOVAX_PSECTATTR     = GOVAXFacility<<FacilityPosition | vaxPsectAttr<<MessagePosition | StatusError
+	GOVAX_PSECTCONFLICT = GOVAXFacility<<FacilityPosition | vaxPsectConflict<<MessagePosition | StatusError
+	GOVAX_ABSDATA       = GOVAXFacility<<FacilityPosition | vaxAbsData<<MessagePosition | StatusError
+	GOVAX_ALIGNPSECT    = GOVAXFacility<<FacilityPosition | vaxAlignPsect<<MessagePosition | StatusError
+	GOVAX_PSECTSTACK    = GOVAXFacility<<FacilityPosition | vaxPsectStack<<MessagePosition | StatusError
+	GOVAX_TOOMANYPSECTS = GOVAXFacility<<FacilityPosition | vaxTooManyPsects<<MessagePosition | StatusError
+	GOVAX_BADKEYWORD    = GOVAXFacility<<FacilityPosition | vaxBadKeyword<<MessagePosition | StatusError
+	GOVAX_ENTRYMASK     = GOVAXFacility<<FacilityPosition | vaxEntryMask<<MessagePosition | StatusError
+	GOVAX_NOTENTRY      = GOVAXFacility<<FacilityPosition | vaxNotEntry<<MessagePosition | StatusError
+	GOVAX_NOTGLOBAL     = GOVAXFacility<<FacilityPosition | vaxNotGlobal<<MessagePosition | StatusError
+	// GOVAX_IGNORED is a warning: assembly goes on without the feature.
+	GOVAX_IGNORED = GOVAXFacility<<FacilityPosition | vaxIgnored<<MessagePosition | StatusWarning
 
 	// MACRO-32 macros (docs/planning/PHASE-28.md).
-	VAX_NOENDM      = VAXFacility<<FacilityPosition | vaxNoEndm<<MessagePosition | StatusError
-	VAX_ENDMNAME    = VAXFacility<<FacilityPosition | vaxEndmName<<MessagePosition | StatusError
-	VAX_NOTINDEF    = VAXFacility<<FacilityPosition | vaxNotInDef<<MessagePosition | StatusError
-	VAX_NOTINMACRO  = VAXFacility<<FacilityPosition | vaxNotInMacro<<MessagePosition | StatusError
-	VAX_MACRONAME   = VAXFacility<<FacilityPosition | vaxMacroName<<MessagePosition | StatusError
-	VAX_MACRODEPTH  = VAXFacility<<FacilityPosition | vaxMacroDepth<<MessagePosition | StatusError
-	VAX_TOOMNYARGS  = VAXFacility<<FacilityPosition | vaxTooManyArgs<<MessagePosition | StatusError
-	VAX_BADFORMAL   = VAXFacility<<FacilityPosition | vaxBadFormal<<MessagePosition | StatusError
-	VAX_BADOPERATOR = VAXFacility<<FacilityPosition | vaxBadOperator<<MessagePosition | StatusError
-	VAX_NOENDR      = VAXFacility<<FacilityPosition | vaxNoEndr<<MessagePosition | StatusError
-	VAX_NOTINREPEAT = VAXFacility<<FacilityPosition | vaxNotInRepeat<<MessagePosition | StatusError
+	GOVAX_NOENDM      = GOVAXFacility<<FacilityPosition | vaxNoEndm<<MessagePosition | StatusError
+	GOVAX_ENDMNAME    = GOVAXFacility<<FacilityPosition | vaxEndmName<<MessagePosition | StatusError
+	GOVAX_NOTINDEF    = GOVAXFacility<<FacilityPosition | vaxNotInDef<<MessagePosition | StatusError
+	GOVAX_NOTINMACRO  = GOVAXFacility<<FacilityPosition | vaxNotInMacro<<MessagePosition | StatusError
+	GOVAX_MACRONAME   = GOVAXFacility<<FacilityPosition | vaxMacroName<<MessagePosition | StatusError
+	GOVAX_MACRODEPTH  = GOVAXFacility<<FacilityPosition | vaxMacroDepth<<MessagePosition | StatusError
+	GOVAX_TOOMNYARGS  = GOVAXFacility<<FacilityPosition | vaxTooManyArgs<<MessagePosition | StatusError
+	GOVAX_BADFORMAL   = GOVAXFacility<<FacilityPosition | vaxBadFormal<<MessagePosition | StatusError
+	GOVAX_BADOPERATOR = GOVAXFacility<<FacilityPosition | vaxBadOperator<<MessagePosition | StatusError
+	GOVAX_NOENDR      = GOVAXFacility<<FacilityPosition | vaxNoEndr<<MessagePosition | StatusError
+	GOVAX_NOTINREPEAT = GOVAXFacility<<FacilityPosition | vaxNotInRepeat<<MessagePosition | StatusError
 
 	// The message directives .ERROR and .WARN (MACRO's GENERR and
 	// GENWRN).
-	VAX_GENERR = VAXFacility<<FacilityPosition | vaxGenErr<<MessagePosition | StatusError
-	VAX_GENWRN = VAXFacility<<FacilityPosition | vaxGenWrn<<MessagePosition | StatusWarning
-	// VAX_ILLSYMLEN is MACRO's warning for a name past 31 characters, of which it keeps 31.
-	VAX_ILLSYMLEN = VAXFacility<<FacilityPosition | vaxIllSymLen<<MessagePosition | StatusWarning
+	GOVAX_GENERR = GOVAXFacility<<FacilityPosition | vaxGenErr<<MessagePosition | StatusError
+	GOVAX_GENWRN = GOVAXFacility<<FacilityPosition | vaxGenWrn<<MessagePosition | StatusWarning
+	// GOVAX_ILLSYMLEN is MACRO's warning for a name past 31 characters, of which it keeps 31.
+	GOVAX_ILLSYMLEN = GOVAXFacility<<FacilityPosition | vaxIllSymLen<<MessagePosition | StatusWarning
 
 	// Macro libraries: .MCALL of a macro no library has, a library that
 	// can't be read, and .LIBRARY with no way to open, or failing to
 	// open, its file.
-	VAX_UNDEFMACRO    = VAXFacility<<FacilityPosition | vaxUndefMacro<<MessagePosition | StatusError
-	VAX_LIBREAD       = VAXFacility<<FacilityPosition | vaxLibRead<<MessagePosition | StatusError
-	VAX_NOLIBRESOLVER = VAXFacility<<FacilityPosition | vaxNoLibResolver<<MessagePosition | StatusError
-	VAX_LIBRARY       = VAXFacility<<FacilityPosition | vaxLibrary<<MessagePosition | StatusError
+	GOVAX_UNDEFMACRO    = GOVAXFacility<<FacilityPosition | vaxUndefMacro<<MessagePosition | StatusError
+	GOVAX_LIBREAD       = GOVAXFacility<<FacilityPosition | vaxLibRead<<MessagePosition | StatusError
+	GOVAX_NOLIBRESOLVER = GOVAXFacility<<FacilityPosition | vaxNoLibResolver<<MessagePosition | StatusError
+	GOVAX_LIBRARY       = GOVAXFacility<<FacilityPosition | vaxLibrary<<MessagePosition | StatusError
 
 	// An addressing mode that faults (or is UNPREDICTABLE) for the
 	// operand's access type, or as an indexed operand's base (the
 	// architecture manual's tables 8-5 and 8-6).
-	VAX_MODEACCESS = VAXFacility<<FacilityPosition | vaxModeAccess<<MessagePosition | StatusError
-	// VAX_ILLEXPR is MACRO-32's "Illegal expression": for example, a
+	GOVAX_MODEACCESS = GOVAXFacility<<FacilityPosition | vaxModeAccess<<MessagePosition | StatusError
+	// GOVAX_ILLEXPR is MACRO-32's "Illegal expression": for example, a
 	// parenthesis in an expression, which MACRO doesn't group with.
-	VAX_ILLEXPR = VAXFacility<<FacilityPosition | vaxIllExpr<<MessagePosition | StatusError
-	// VAX_BADPACKED is a .PACKED operand that isn't a decimal string of 0
+	GOVAX_ILLEXPR = GOVAXFacility<<FacilityPosition | vaxIllExpr<<MessagePosition | StatusError
+	// GOVAX_BADPACKED is a .PACKED operand that isn't a decimal string of 0
 	// to 31 digits.
-	VAX_BADPACKED = VAXFacility<<FacilityPosition | vaxBadPacked<<MessagePosition | StatusError
-	// VAX_DIRSYNX is MACRO-32's "Directive syntax error": for example, a
+	GOVAX_BADPACKED = GOVAXFacility<<FacilityPosition | vaxBadPacked<<MessagePosition | StatusError
+	// GOVAX_DIRSYNX is MACRO-32's "Directive syntax error": for example, a
 	// negative number in .QUAD or .OCTA, which VAX MACRO refuses.
-	VAX_DIRSYNX = VAXFacility<<FacilityPosition | vaxDirSynx<<MessagePosition | StatusError
+	GOVAX_DIRSYNX = GOVAXFacility<<FacilityPosition | vaxDirSynx<<MessagePosition | StatusError
 
-	// VAX_MISSINGEND is a MACRO-32 source that ends without .END: a
+	// GOVAX_MISSINGEND is a MACRO-32 source that ends without .END: a
 	// warning, the object written all the same (MACRO's MISSINGEND).
-	VAX_MISSINGEND = VAXFacility<<FacilityPosition | vaxMissingEnd<<MessagePosition | StatusWarning
-	// VAX_INDEXBASE is an indexed operand whose index register is also
+	GOVAX_MISSINGEND = GOVAXFacility<<FacilityPosition | vaxMissingEnd<<MessagePosition | StatusWarning
+	// GOVAX_INDEXBASE is an indexed operand whose index register is also
 	// its base register's, autoincremented or autodecremented ((R0)+[R0]),
 	// which the architecture makes UNPREDICTABLE.
-	VAX_INDEXBASE = VAXFacility<<FacilityPosition | vaxIndexBase<<MessagePosition | StatusError
-	// VAX_PCREGISTER is PC used as a register operand (CLRL PC), or as an
+	GOVAX_INDEXBASE = GOVAXFacility<<FacilityPosition | vaxIndexBase<<MessagePosition | StatusError
+	// GOVAX_PCREGISTER is PC used as a register operand (CLRL PC), or as an
 	// index register, which the architecture makes UNPREDICTABLE.
-	VAX_PCREGISTER = VAXFacility<<FacilityPosition | vaxPCRegister<<MessagePosition | StatusError
-	// VAX_OUTOFPHASE is reported on a label's definition when a later
+	GOVAX_PCREGISTER = GOVAXFacility<<FacilityPosition | vaxPCRegister<<MessagePosition | StatusError
+	// GOVAX_OUTOFPHASE is reported on a label's definition when a later
 	// line defines the label again: the label no longer has the value
 	// of its location there (real MACRO's "Symbol out of phase").
-	VAX_OUTOFPHASE = VAXFacility<<FacilityPosition | vaxOutOfPhase<<MessagePosition | StatusError
-	// VAX_BRANCHRANGE is a branch whose destination is too far away for
+	GOVAX_OUTOFPHASE = GOVAXFacility<<FacilityPosition | vaxOutOfPhase<<MessagePosition | StatusError
+	// GOVAX_BRANCHRANGE is a branch whose destination is too far away for
 	// its displacement.
-	VAX_BRANCHRANGE = VAXFacility<<FacilityPosition | vaxBranchRange<<MessagePosition | StatusError
-	// VAX_DIVZEROWARN is VAX_DIVZERO as a warning: MACRO-32 leaves a
+	GOVAX_BRANCHRANGE = GOVAXFacility<<FacilityPosition | vaxBranchRange<<MessagePosition | StatusError
+	// GOVAX_DIVZEROWARN is GOVAX_DIVZERO as a warning: MACRO-32 leaves a
 	// division by zero to the linker and only warns of it.
-	VAX_DIVZEROWARN = VAXFacility<<FacilityPosition | vaxDivZero<<MessagePosition | StatusWarning
+	GOVAX_DIVZEROWARN = GOVAXFacility<<FacilityPosition | vaxDivZero<<MessagePosition | StatusWarning
 
-	// VAX_NOTSUBPROC is a command that works the machine itself, or
+	// GOVAX_NOTSUBPROC is a command that works the machine itself, or
 	// process 1's session, typed in a subprocess's DCL.
-	VAX_NOTSUBPROC = VAXFacility<<FacilityPosition | vaxNotSubproc<<MessagePosition | StatusError
+	GOVAX_NOTSUBPROC = GOVAXFacility<<FacilityPosition | vaxNotSubproc<<MessagePosition | StatusError
 
-	// VAX_HOSTCMD is a SPAWN/HOST command that couldn't be run, or that
+	// GOVAX_HOSTCMD is a SPAWN/HOST command that couldn't be run, or that
 	// ended with a failure on the host.
-	VAX_HOSTCMD = VAXFacility<<FacilityPosition | vaxHostCmd<<MessagePosition | StatusError
+	GOVAX_HOSTCMD = GOVAXFacility<<FacilityPosition | vaxHostCmd<<MessagePosition | StatusError
 
-	// VAX_SYSGRAMMAR reports a grammar or help file on the system volume
+	// GOVAX_SYSGRAMMAR reports a grammar or help file on the system volume
 	// that govax didn't use (docs/planning/PHASE-87 - system volume.md, Decision
 	// 4): one that couldn't be read, or a grammar that doesn't parse or
 	// lacks a command govax has. Its cause says why; govax uses its own
 	// built-in copy instead, so this is a warning.
-	VAX_SYSGRAMMAR = VAXFacility<<FacilityPosition | vaxSysGrammar<<MessagePosition | StatusWarning
+	GOVAX_SYSGRAMMAR = GOVAXFacility<<FacilityPosition | vaxSysGrammar<<MessagePosition | StatusWarning
 
-	// VAX_HOSTDEF is SET DEFAULT given a host path ("./src", "/tmp"). The
+	// GOVAX_HOSTDEF is SET DEFAULT given a host path ("./src", "/tmp"). The
 	// default directory is RMS's, on a mounted volume; a host directory
 	// can't be one, so a host file is named by a path or /HOST instead.
-	VAX_HOSTDEF = VAXFacility<<FacilityPosition | vaxHostDef<<MessagePosition | StatusError
+	GOVAX_HOSTDEF = GOVAXFacility<<FacilityPosition | vaxHostDef<<MessagePosition | StatusError
 
 	// RAM disks (docs/planning/PHASE-96 - RAM disk.md, Decision 8), all
-	// govax's own: VAX_RAMDISK says which MD unit DEFINE/DEVICE made, its
-	// size, and whether a volume it held was thrown away; VAX_RAMLIMIT,
-	// followed by VAX_RAMKEY, a definition that would take the RAM disks
-	// past vax.ramdisk.limit; VAX_RAMSIZE a disk too small to hold a
-	// volume; VAX_RAMNOWRITE MOUNT/NOWRITE of a disk with no volume yet.
-	VAX_RAMDISK    = VAXFacility<<FacilityPosition | vaxRAMDisk<<MessagePosition | StatusInfo
-	VAX_RAMLIMIT   = VAXFacility<<FacilityPosition | vaxRAMLimit<<MessagePosition | StatusError
-	VAX_RAMKEY     = VAXFacility<<FacilityPosition | vaxRAMKey<<MessagePosition | StatusInfo
-	VAX_RAMSIZE    = VAXFacility<<FacilityPosition | vaxRAMSize<<MessagePosition | StatusError
-	VAX_RAMNOWRITE = VAXFacility<<FacilityPosition | vaxRAMNoWrite<<MessagePosition | StatusWarning
+	// govax's own: GOVAX_RAMDISK says which MD unit DEFINE/DEVICE made, its
+	// size, and whether a volume it held was thrown away; GOVAX_RAMLIMIT,
+	// followed by GOVAX_RAMKEY, a definition that would take the RAM disks
+	// past vax.ramdisk.limit; GOVAX_RAMSIZE a disk too small to hold a
+	// volume; GOVAX_RAMNOWRITE MOUNT/NOWRITE of a disk with no volume yet.
+	GOVAX_RAMDISK    = GOVAXFacility<<FacilityPosition | vaxRAMDisk<<MessagePosition | StatusInfo
+	GOVAX_RAMLIMIT   = GOVAXFacility<<FacilityPosition | vaxRAMLimit<<MessagePosition | StatusError
+	GOVAX_RAMKEY     = GOVAXFacility<<FacilityPosition | vaxRAMKey<<MessagePosition | StatusInfo
+	GOVAX_RAMSIZE    = GOVAXFacility<<FacilityPosition | vaxRAMSize<<MessagePosition | StatusError
+	GOVAX_RAMNOWRITE = GOVAXFacility<<FacilityPosition | vaxRAMNoWrite<<MessagePosition | StatusWarning
 
 	// Batch jobs as govax ends (docs/planning/PHASE-98 - batch queues.md,
-	// Decision 11), govax's own: VAX_JOBSEXECUTING says how many jobs the
-	// session runs, which ending it ends; VAX_JOBSENDED what became of
+	// Decision 11), govax's own: GOVAX_JOBSEXECUTING says how many jobs the
+	// session runs, which ending it ends; GOVAX_JOBSENDED what became of
 	// them, requeued as restarts (/RESTART) or ended with JBC$_QUERESET,
 	// as a VMS system's stop leaves them.
-	VAX_JOBSEXECUTING = VAXFacility<<FacilityPosition | vaxJobsExecuting<<MessagePosition | StatusWarning
-	VAX_JOBSENDED     = VAXFacility<<FacilityPosition | vaxJobsEnded<<MessagePosition | StatusInfo
+	GOVAX_JOBSEXECUTING = GOVAXFacility<<FacilityPosition | vaxJobsExecuting<<MessagePosition | StatusWarning
+	GOVAX_JOBSENDED     = GOVAXFacility<<FacilityPosition | vaxJobsEnded<<MessagePosition | StatusInfo
 
-	// VAX_DATALSTSYN and VAX_ADRLSTSYNX are MACRO-32's "Data list syntax
+	// GOVAX_DATALSTSYN and GOVAX_ADRLSTSYNX are MACRO-32's "Data list syntax
 	// error" and "Address list syntax error": a register name as an item
 	// after the first of .BYTE, .WORD, or .LONG, and as an item of
 	// .ADDRESS (testdata/err113's MAC113A, VMS 7.1).
-	VAX_DATALSTSYN = VAXFacility<<FacilityPosition | vaxDataListSyntax<<MessagePosition | StatusError
-	VAX_ADRLSTSYNX = VAXFacility<<FacilityPosition | vaxAddressListSyntax<<MessagePosition | StatusError
+	GOVAX_DATALSTSYN = GOVAXFacility<<FacilityPosition | vaxDataListSyntax<<MessagePosition | StatusError
+	GOVAX_ADRLSTSYNX = GOVAXFacility<<FacilityPosition | vaxAddressListSyntax<<MessagePosition | StatusError
 
-	// VAX_NOTMULTI is a command that works the machine itself, or makes
+	// GOVAX_NOTMULTI is a command that works the machine itself, or makes
 	// the system again, typed in any session of a multiuser system: it
 	// would stop every other user, or delete them.
-	VAX_NOTMULTI = VAXFacility<<FacilityPosition | vaxNotMulti<<MessagePosition | StatusError
+	GOVAX_NOTMULTI = GOVAXFacility<<FacilityPosition | vaxNotMulti<<MessagePosition | StatusError
 
-	// VAX_NOTOPER is a command only the operator, at the console, may give
+	// GOVAX_NOTOPER is a command only the operator, at the console, may give
 	// in a multiuser system, typed in another session: it changes govax
 	// itself, or shows what is every user's.
-	VAX_NOTOPER = VAXFacility<<FacilityPosition | vaxNotOper<<MessagePosition | StatusError
+	GOVAX_NOTOPER = GOVAXFacility<<FacilityPosition | vaxNotOper<<MessagePosition | StatusError
 
-	// VAX_NOTREMOTE is a command that runs a host program at the host's
+	// GOVAX_NOTREMOTE is a command that runs a host program at the host's
 	// terminal, typed at a terminal that isn't the console.
-	VAX_NOTREMOTE = VAXFacility<<FacilityPosition | vaxNotRemote<<MessagePosition | StatusError
+	GOVAX_NOTREMOTE = GOVAXFacility<<FacilityPosition | vaxNotRemote<<MessagePosition | StatusError
 
-	// VAX_RAMQUOTA, followed by VAX_RAMKEY, is an ordinary user's
+	// GOVAX_RAMQUOTA, followed by GOVAX_RAMKEY, is an ordinary user's
 	// DEFINE/DEVICE that would take the user's RAM disks past
 	// vax.ramdisk.user.
-	VAX_RAMQUOTA = VAXFacility<<FacilityPosition | vaxRAMQuota<<MessagePosition | StatusError
+	GOVAX_RAMQUOTA = GOVAXFacility<<FacilityPosition | vaxRAMQuota<<MessagePosition | StatusError
 
-	// VAX_RAMLABEL is a RAM disk's first MOUNT, which makes its volume,
+	// GOVAX_RAMLABEL is a RAM disk's first MOUNT, which makes its volume,
 	// given a label that isn't 1 to 12 letters, digits, dollar signs,
 	// underscores, or hyphens: "PROJECT:", with a colon typed after it,
 	// say, which would make the volume PROJECT: and its logical name
 	// DISK$PROJECT:.
-	VAX_RAMLABEL = VAXFacility<<FacilityPosition | vaxRAMLabel<<MessagePosition | StatusError
+	GOVAX_RAMLABEL = GOVAXFacility<<FacilityPosition | vaxRAMLabel<<MessagePosition | StatusError
 
-	// VAX_SHUTPRIV is LOGOUT, with or without /SHUTDOWN, at a multiuser
+	// GOVAX_SHUTPRIV is LOGOUT, with or without /SHUTDOWN, at a multiuser
 	// system's console, which would shut the system down, by a process
 	// whose current privileges don't include SYSPRV. The session stays
 	// logged in.
-	VAX_SHUTPRIV = VAXFacility<<FacilityPosition | vaxShutPriv<<MessagePosition | StatusError
+	GOVAX_SHUTPRIV = GOVAXFacility<<FacilityPosition | vaxShutPriv<<MessagePosition | StatusError
 )
 
 func init() {
-	DefineMessage(VAX_HALTED, VAXFacility, "HALTED", "CPU halted")
-	DefineMessage(VAX_HALTED_SILENT, VAXFacility, "HALTED", "CPU halted")
-	DefineMessage(VAX_INSTLIM, VAXFacility, "INSTLIM", "Instruction limit exceeded")
-	DefineMessage(VAX_TIMELIM, VAXFacility, "TIMELIM", "Time limit exceeded")
-	DefineMessage(VAX_ATTENTION, VAXFacility, "ATTENTION", "User requested attention (Ctrl-C)")
-	DefineMessage(VAX_NOHANDLER, VAXFacility, "NOHANDLER", "No exception handler installed for this SCB vector")
-	DefineMessage(VAX_UNHANDLED, VAXFacility, "UNHANDLED", "Exception vector is zero")
-	DefineMessage(VAX_IMMOPND, VAXFacility, "IMMOPND", "Cannot store to an immediate operand")
-	DefineMessage(VAX_CALLRET, VAXFacility, "CALLRET", "Console call returned")
+	DefineMessage(GOVAX_HALTED, GOVAXFacility, "HALTED", "CPU halted")
+	DefineMessage(GOVAX_HALTED_SILENT, GOVAXFacility, "HALTED", "CPU halted")
+	DefineMessage(GOVAX_INSTLIM, GOVAXFacility, "INSTLIM", "Instruction limit exceeded")
+	DefineMessage(GOVAX_TIMELIM, GOVAXFacility, "TIMELIM", "Time limit exceeded")
+	DefineMessage(GOVAX_ATTENTION, GOVAXFacility, "ATTENTION", "User requested attention (Ctrl-C)")
+	DefineMessage(GOVAX_NOHANDLER, GOVAXFacility, "NOHANDLER", "No exception handler installed for this SCB vector")
+	DefineMessage(GOVAX_UNHANDLED, GOVAXFacility, "UNHANDLED", "Exception vector is zero")
+	DefineMessage(GOVAX_IMMOPND, GOVAXFacility, "IMMOPND", "Cannot store to an immediate operand")
+	DefineMessage(GOVAX_CALLRET, GOVAXFacility, "CALLRET", "Console call returned")
 
-	DefineMessage(VAX_BADREG, VAXFacility, "BADREG", "Invalid register specification")
-	DefineMessage(VAX_BADOPCODE, VAXFacility, "BADOPCODE", "Invalid opcode !Q")
-	DefineMessage(VAX_BADOPERANDS, VAXFacility, "BADOPERANDS", "Instruction !S: insufficient operands")
-	DefineMessage(VAX_OPERANDERR, VAXFacility, "OPERANDERR", "Instruction !S operand !D")
-	DefineMessage(VAX_DEFARG, VAXFacility, "DEFARG", "DEFINED() requires an argument")
-	DefineMessage(VAX_DEFQUOTE, VAXFacility, "DEFQUOTE", "DEFINED() requires a quoted symbol name")
-	DefineMessage(VAX_BADOPCODEAT, VAXFacility, "BADOPCODEAT", "Invalid opcode at !XL")
-	DefineMessage(VAX_INTERNAL, VAXFacility, "INTERNAL", "Internal error: !S")
-	DefineMessage(VAX_INDEXNEST, VAXFacility, "INDEXNEST", "Indexed addressing mode may not nest")
-	DefineMessage(VAX_INCLUDEDEPTH, VAXFacility, "INCLUDEDEPTH", "Include nesting too deep (possible cycle)")
-	DefineMessage(VAX_NOTLIVE, VAXFacility, "NOTLIVE", "!S is not supported outside a live console/VM")
-	DefineMessage(VAX_DATARANGE, VAXFacility, "DATARANGE", "!S value !D out of range")
-	DefineMessage(VAX_UNDEFSYM, VAXFacility, "UNDEFSYM", "Undefined symbol !Q")
-	DefineMessage(VAX_NEEDMICRO, VAXFacility, "NEEDMICRO", "!S requires .MICROKERNEL")
-	DefineMessage(VAX_SCBCODE, VAXFacility, "SCBCODE", ".SCB vector code !XL out of range")
-	DefineMessage(VAX_SCBALIGN, VAXFacility, "SCBALIGN", ".SCB target address !XL is not quadword aligned")
-	DefineMessage(VAX_SCBSTACK, VAXFacility, "SCBSTACK", ".SCB: invalid stack specifier")
-	DefineMessage(VAX_ALIGNZERO, VAXFacility, "ALIGNZERO", ".ALIGN size must be nonzero")
-	DefineMessage(VAX_REGIONSPEC, VAXFacility, "REGIONSPEC", ".REGION: invalid region specifier")
-	DefineMessage(VAX_BADSCALE, VAXFacility, "BADSCALE", "Unsupported operand scale !D")
-	DefineMessage(VAX_NEEDHASH, VAXFacility, "NEEDHASH", "Implicit immediate operand requires '#'")
-	DefineMessage(VAX_BADSHORTLIT, VAXFacility, "BADSHORTLIT", "Invalid short literal syntax")
-	DefineMessage(VAX_SHORTRANGE, VAXFacility, "SHORTRANGE", "Short literal out of range")
-	DefineMessage(VAX_BADSHORTFLOAT, VAXFacility, "BADSHORTFLOAT", "Value is not a valid short float literal")
-	DefineMessage(VAX_BADMODE, VAXFacility, "BADMODE", "Invalid addressing mode")
-	DefineMessage(VAX_BADIMMLIT, VAXFacility, "BADIMMLIT", "Invalid immediate literal syntax")
-	DefineMessage(VAX_FLOATRANGE, VAXFacility, "FLOATRANGE", "Floating literal out of range")
-	DefineMessage(VAX_DUPSYM, VAXFacility, "DUPSYM", "Duplicate symbol definition !Q")
-	DefineMessage(VAX_SYMDCLEXTR, VAXFacility, "SYMDCLEXTR", "Symbol !Q declared external")
-	DefineMessage(VAX_SYMDEFINMO, VAXFacility, "SYMDEFINMO", "Symbol !Q is defined in module")
-	DefineMessage(VAX_FWDWORD, VAXFacility, "FWDWORD", "Forward reference displacement !D out of word range")
-	DefineMessage(VAX_FWDBYTE, VAXFacility, "FWDBYTE", "Forward reference displacement !D out of byte range")
-	DefineMessage(VAX_BADFLOAT, VAXFacility, "BADFLOAT", "Invalid floating point value !Q")
-	DefineMessage(VAX_FWDOPERATOR, VAXFacility, "FWDOPERATOR", "A forward-referenced symbol cannot be combined with an operator")
-	DefineMessage(VAX_DIVZERO, VAXFacility, "DIVZERO", "Division by zero")
-	DefineMessage(VAX_INCOMPLETENUM, VAXFacility, "INCOMPLETENUM", "Incomplete numeric value")
-	DefineMessage(VAX_FLOATHERE, VAXFacility, "FLOATHERE", "Floating point value not valid here")
-	DefineMessage(VAX_BADDECIMAL, VAXFacility, "BADDECIMAL", "Invalid decimal constant")
-	DefineMessage(VAX_BADHEX, VAXFacility, "BADHEX", "Invalid hexadecimal constant")
-	DefineMessage(VAX_BADCHARLIT, VAXFacility, "BADCHARLIT", "Invalid character literal")
-	DefineMessage(VAX_UNTERMCHAR, VAXFacility, "UNTERMCHAR", "Unterminated character literal")
-	DefineMessage(VAX_CHARTOOLONG, VAXFacility, "CHARTOOLONG", "Character literal too long")
-	DefineMessage(VAX_BADMASK, VAXFacility, "BADMASK", "Invalid register mask")
-	DefineMessage(VAX_BADMASKENTRY, VAXFacility, "BADMASKENTRY", "Invalid register mask entry !Q")
-	DefineMessage(VAX_NOCLOSE, VAXFacility, "NOCLOSE", "Missing closing delimiter !Q")
-	DefineMessage(VAX_BADSTRING, VAXFacility, "BADSTRING", "Invalid string delimiter !Q")
-	DefineMessage(VAX_BADDIGIT, VAXFacility, "BADDIGIT", "Invalid digit for radix !D")
-	DefineMessage(VAX_BADCOND, VAXFacility, "BADCOND", "Invalid conditional assembly: !S")
-	DefineMessage(VAX_NOCOND, VAXFacility, "NOCOND", "!S is not inside a conditional assembly block")
-	DefineMessage(VAX_NOENDC, VAXFacility, "NOENDC", "Missing .ENDC: !D conditional assembly block(s) still open")
-	DefineMessage(VAX_CONDDEPTH, VAXFacility, "CONDDEPTH", "Conditional assembly blocks nested more than !D deep")
-	DefineMessage(VAX_NOTMACRO, VAXFacility, "NOTMACRO", "!S is not a MACRO-32 directive")
-	DefineMessage(VAX_RELEXPR, VAXFacility, "RELEXPR", "Relocatable or external value not allowed here")
-	DefineMessage(VAX_MACROONLY, VAXFacility, "MACROONLY", "!S is only valid in MACRO-32 source")
-	DefineMessage(VAX_PSECTATTR, VAXFacility, "PSECTATTR", "Invalid program section attribute !Q")
-	DefineMessage(VAX_PSECTCONFLICT, VAXFacility, "PSECTCONFLICT", "Attribute !S conflicts with program section !S's definition")
-	DefineMessage(VAX_ABSDATA, VAXFacility, "ABSDATA", "Code or data can't be stored in absolute program section !S")
-	DefineMessage(VAX_ALIGNPSECT, VAXFacility, "ALIGNPSECT", "Alignment 2^!D exceeds program section !S's alignment")
-	DefineMessage(VAX_PSECTSTACK, VAXFacility, "PSECTSTACK", "Program section context stack is !S")
-	DefineMessage(VAX_TOOMANYPSECTS, VAXFacility, "TOOMANYPSECTS", "More than !D program sections")
-	DefineMessage(VAX_BADKEYWORD, VAXFacility, "BADKEYWORD", "!S: unknown keyword !Q")
-	DefineMessage(VAX_ENTRYMASK, VAXFacility, "ENTRYMASK", "Entry mask !XW uses a reserved register (R0, R1, AP, or FP)")
-	DefineMessage(VAX_NOTENTRY, VAXFacility, "NOTENTRY", "!S is not an entry point")
-	DefineMessage(VAX_NOTGLOBAL, VAXFacility, "NOTGLOBAL", "A local label can't be global: !S")
-	DefineMessage(VAX_IGNORED, VAXFacility, "IGNORED", "!S is not supported and was ignored")
-	DefineMessage(VAX_EXTRATEXT, VAXFacility, "EXTRATEXT", "Unexpected text !Q at end of statement")
-	DefineMessage(VAX_NOENDM, VAXFacility, "NOENDM", "Missing .ENDM for macro !S")
-	DefineMessage(VAX_ENDMNAME, VAXFacility, "ENDMNAME", ".ENDM !S does not match macro !S")
-	DefineMessage(VAX_NOTINDEF, VAXFacility, "NOTINDEF", "!S is not inside a macro definition")
-	DefineMessage(VAX_NOTINMACRO, VAXFacility, "NOTINMACRO", "!S is not inside a macro expansion or repeat block")
-	DefineMessage(VAX_MACRONAME, VAXFacility, "MACRONAME", "Missing or invalid macro name !Q")
-	DefineMessage(VAX_MACRODEPTH, VAXFacility, "MACRODEPTH", "Macro expansions nested more than !D deep")
-	DefineMessage(VAX_TOOMNYARGS, VAXFacility, "TOOMNYARGS", "Too many arguments in call of macro !S")
-	DefineMessage(VAX_BADFORMAL, VAXFacility, "BADFORMAL", "Invalid formal argument !Q")
-	DefineMessage(VAX_BADOPERATOR, VAXFacility, "BADOPERATOR", "Wrong number of arguments to string operator !S")
-	DefineMessage(VAX_NOENDR, VAXFacility, "NOENDR", "Missing .ENDR for !S repeat block")
-	DefineMessage(VAX_NOTINREPEAT, VAXFacility, "NOTINREPEAT", "!S is not inside a repeat block")
-	DefineMessage(VAX_GENERR, VAXFacility, "GENERR", "Generated ERROR: !S")
-	DefineMessage(VAX_GENWRN, VAXFacility, "GENWRN", "Generated WARNING: !S")
-	DefineMessage(VAX_ILLSYMLEN, VAXFacility, "ILLSYMLEN", "Symbol exceeds 31 characters")
-	DefineMessage(VAX_UNDEFMACRO, VAXFacility, "UNDEFMACRO", "Macro !S is not in any macro library")
-	DefineMessage(VAX_LIBREAD, VAXFacility, "LIBREAD", "Reading macro !S from its library")
-	DefineMessage(VAX_NOLIBRESOLVER, VAXFacility, "NOLIBRESOLVER", ".LIBRARY !Q: no library resolver configured")
-	DefineMessage(VAX_LIBRARY, VAXFacility, "LIBRARY", ".LIBRARY !Q")
-	DefineMessage(VAX_MODEACCESS, VAXFacility, "MODEACCESS", "!S mode isn't allowed for !S operand")
-	DefineMessage(VAX_ILLEXPR, VAXFacility, "ILLEXPR", "Illegal expression")
-	DefineMessage(VAX_BADPACKED, VAXFacility, "BADPACKED", "Invalid packed decimal string")
-	DefineMessage(VAX_DIRSYNX, VAXFacility, "DIRSYNX", "Directive syntax error")
-	DefineMessage(VAX_INDEXBASE, VAXFacility, "INDEXBASE", "Index register !S is the operand's base register")
-	DefineMessage(VAX_PCREGISTER, VAXFacility, "PCREGISTER", "PC can't be used as a register operand here")
-	DefineMessage(VAX_OUTOFPHASE, VAXFacility, "OUTOFPHASE", "Label !S is defined again later")
-	DefineMessage(VAX_BRANCHRANGE, VAXFacility, "BRANCHRANGE", "Branch displacement !D out of range")
-	DefineMessage(VAX_DIVZEROWARN, VAXFacility, "DIVZERO", "Division by zero")
+	DefineMessage(GOVAX_BADREG, GOVAXFacility, "BADREG", "Invalid register specification")
+	DefineMessage(GOVAX_BADOPCODE, GOVAXFacility, "BADOPCODE", "Invalid opcode !Q")
+	DefineMessage(GOVAX_BADOPERANDS, GOVAXFacility, "BADOPERANDS", "Instruction !S: insufficient operands")
+	DefineMessage(GOVAX_OPERANDERR, GOVAXFacility, "OPERANDERR", "Instruction !S operand !D")
+	DefineMessage(GOVAX_DEFARG, GOVAXFacility, "DEFARG", "DEFINED() requires an argument")
+	DefineMessage(GOVAX_DEFQUOTE, GOVAXFacility, "DEFQUOTE", "DEFINED() requires a quoted symbol name")
+	DefineMessage(GOVAX_BADOPCODEAT, GOVAXFacility, "BADOPCODEAT", "Invalid opcode at !XL")
+	DefineMessage(GOVAX_INTERNAL, GOVAXFacility, "INTERNAL", "Internal error: !S")
+	DefineMessage(GOVAX_INDEXNEST, GOVAXFacility, "INDEXNEST", "Indexed addressing mode may not nest")
+	DefineMessage(GOVAX_INCLUDEDEPTH, GOVAXFacility, "INCLUDEDEPTH", "Include nesting too deep (possible cycle)")
+	DefineMessage(GOVAX_NOTLIVE, GOVAXFacility, "NOTLIVE", "!S is not supported outside a live console/VM")
+	DefineMessage(GOVAX_DATARANGE, GOVAXFacility, "DATARANGE", "!S value !D out of range")
+	DefineMessage(GOVAX_UNDEFSYM, GOVAXFacility, "UNDEFSYM", "Undefined symbol !Q")
+	DefineMessage(GOVAX_NEEDMICRO, GOVAXFacility, "NEEDMICRO", "!S requires .MICROKERNEL")
+	DefineMessage(GOVAX_SCBCODE, GOVAXFacility, "SCBCODE", ".SCB vector code !XL out of range")
+	DefineMessage(GOVAX_SCBALIGN, GOVAXFacility, "SCBALIGN", ".SCB target address !XL is not quadword aligned")
+	DefineMessage(GOVAX_SCBSTACK, GOVAXFacility, "SCBSTACK", ".SCB: invalid stack specifier")
+	DefineMessage(GOVAX_ALIGNZERO, GOVAXFacility, "ALIGNZERO", ".ALIGN size must be nonzero")
+	DefineMessage(GOVAX_REGIONSPEC, GOVAXFacility, "REGIONSPEC", ".REGION: invalid region specifier")
+	DefineMessage(GOVAX_BADSCALE, GOVAXFacility, "BADSCALE", "Unsupported operand scale !D")
+	DefineMessage(GOVAX_NEEDHASH, GOVAXFacility, "NEEDHASH", "Implicit immediate operand requires '#'")
+	DefineMessage(GOVAX_BADSHORTLIT, GOVAXFacility, "BADSHORTLIT", "Invalid short literal syntax")
+	DefineMessage(GOVAX_SHORTRANGE, GOVAXFacility, "SHORTRANGE", "Short literal out of range")
+	DefineMessage(GOVAX_BADSHORTFLOAT, GOVAXFacility, "BADSHORTFLOAT", "Value is not a valid short float literal")
+	DefineMessage(GOVAX_BADMODE, GOVAXFacility, "BADMODE", "Invalid addressing mode")
+	DefineMessage(GOVAX_BADIMMLIT, GOVAXFacility, "BADIMMLIT", "Invalid immediate literal syntax")
+	DefineMessage(GOVAX_FLOATRANGE, GOVAXFacility, "FLOATRANGE", "Floating literal out of range")
+	DefineMessage(GOVAX_DUPSYM, GOVAXFacility, "DUPSYM", "Duplicate symbol definition !Q")
+	DefineMessage(GOVAX_SYMDCLEXTR, GOVAXFacility, "SYMDCLEXTR", "Symbol !Q declared external")
+	DefineMessage(GOVAX_SYMDEFINMO, GOVAXFacility, "SYMDEFINMO", "Symbol !Q is defined in module")
+	DefineMessage(GOVAX_FWDWORD, GOVAXFacility, "FWDWORD", "Forward reference displacement !D out of word range")
+	DefineMessage(GOVAX_FWDBYTE, GOVAXFacility, "FWDBYTE", "Forward reference displacement !D out of byte range")
+	DefineMessage(GOVAX_BADFLOAT, GOVAXFacility, "BADFLOAT", "Invalid floating point value !Q")
+	DefineMessage(GOVAX_FWDOPERATOR, GOVAXFacility, "FWDOPERATOR", "A forward-referenced symbol cannot be combined with an operator")
+	DefineMessage(GOVAX_DIVZERO, GOVAXFacility, "DIVZERO", "Division by zero")
+	DefineMessage(GOVAX_INCOMPLETENUM, GOVAXFacility, "INCOMPLETENUM", "Incomplete numeric value")
+	DefineMessage(GOVAX_FLOATHERE, GOVAXFacility, "FLOATHERE", "Floating point value not valid here")
+	DefineMessage(GOVAX_BADDECIMAL, GOVAXFacility, "BADDECIMAL", "Invalid decimal constant")
+	DefineMessage(GOVAX_BADHEX, GOVAXFacility, "BADHEX", "Invalid hexadecimal constant")
+	DefineMessage(GOVAX_BADCHARLIT, GOVAXFacility, "BADCHARLIT", "Invalid character literal")
+	DefineMessage(GOVAX_UNTERMCHAR, GOVAXFacility, "UNTERMCHAR", "Unterminated character literal")
+	DefineMessage(GOVAX_CHARTOOLONG, GOVAXFacility, "CHARTOOLONG", "Character literal too long")
+	DefineMessage(GOVAX_BADMASK, GOVAXFacility, "BADMASK", "Invalid register mask")
+	DefineMessage(GOVAX_BADMASKENTRY, GOVAXFacility, "BADMASKENTRY", "Invalid register mask entry !Q")
+	DefineMessage(GOVAX_NOCLOSE, GOVAXFacility, "NOCLOSE", "Missing closing delimiter !Q")
+	DefineMessage(GOVAX_BADSTRING, GOVAXFacility, "BADSTRING", "Invalid string delimiter !Q")
+	DefineMessage(GOVAX_BADDIGIT, GOVAXFacility, "BADDIGIT", "Invalid digit for radix !D")
+	DefineMessage(GOVAX_BADCOND, GOVAXFacility, "BADCOND", "Invalid conditional assembly: !S")
+	DefineMessage(GOVAX_NOCOND, GOVAXFacility, "NOCOND", "!S is not inside a conditional assembly block")
+	DefineMessage(GOVAX_NOENDC, GOVAXFacility, "NOENDC", "Missing .ENDC: !D conditional assembly block(s) still open")
+	DefineMessage(GOVAX_CONDDEPTH, GOVAXFacility, "CONDDEPTH", "Conditional assembly blocks nested more than !D deep")
+	DefineMessage(GOVAX_NOTMACRO, GOVAXFacility, "NOTMACRO", "!S is not a MACRO-32 directive")
+	DefineMessage(GOVAX_RELEXPR, GOVAXFacility, "RELEXPR", "Relocatable or external value not allowed here")
+	DefineMessage(GOVAX_MACROONLY, GOVAXFacility, "MACROONLY", "!S is only valid in MACRO-32 source")
+	DefineMessage(GOVAX_PSECTATTR, GOVAXFacility, "PSECTATTR", "Invalid program section attribute !Q")
+	DefineMessage(GOVAX_PSECTCONFLICT, GOVAXFacility, "PSECTCONFLICT", "Attribute !S conflicts with program section !S's definition")
+	DefineMessage(GOVAX_ABSDATA, GOVAXFacility, "ABSDATA", "Code or data can't be stored in absolute program section !S")
+	DefineMessage(GOVAX_ALIGNPSECT, GOVAXFacility, "ALIGNPSECT", "Alignment 2^!D exceeds program section !S's alignment")
+	DefineMessage(GOVAX_PSECTSTACK, GOVAXFacility, "PSECTSTACK", "Program section context stack is !S")
+	DefineMessage(GOVAX_TOOMANYPSECTS, GOVAXFacility, "TOOMANYPSECTS", "More than !D program sections")
+	DefineMessage(GOVAX_BADKEYWORD, GOVAXFacility, "BADKEYWORD", "!S: unknown keyword !Q")
+	DefineMessage(GOVAX_ENTRYMASK, GOVAXFacility, "ENTRYMASK", "Entry mask !XW uses a reserved register (R0, R1, AP, or FP)")
+	DefineMessage(GOVAX_NOTENTRY, GOVAXFacility, "NOTENTRY", "!S is not an entry point")
+	DefineMessage(GOVAX_NOTGLOBAL, GOVAXFacility, "NOTGLOBAL", "A local label can't be global: !S")
+	DefineMessage(GOVAX_IGNORED, GOVAXFacility, "IGNORED", "!S is not supported and was ignored")
+	DefineMessage(GOVAX_EXTRATEXT, GOVAXFacility, "EXTRATEXT", "Unexpected text !Q at end of statement")
+	DefineMessage(GOVAX_NOENDM, GOVAXFacility, "NOENDM", "Missing .ENDM for macro !S")
+	DefineMessage(GOVAX_ENDMNAME, GOVAXFacility, "ENDMNAME", ".ENDM !S does not match macro !S")
+	DefineMessage(GOVAX_NOTINDEF, GOVAXFacility, "NOTINDEF", "!S is not inside a macro definition")
+	DefineMessage(GOVAX_NOTINMACRO, GOVAXFacility, "NOTINMACRO", "!S is not inside a macro expansion or repeat block")
+	DefineMessage(GOVAX_MACRONAME, GOVAXFacility, "MACRONAME", "Missing or invalid macro name !Q")
+	DefineMessage(GOVAX_MACRODEPTH, GOVAXFacility, "MACRODEPTH", "Macro expansions nested more than !D deep")
+	DefineMessage(GOVAX_TOOMNYARGS, GOVAXFacility, "TOOMNYARGS", "Too many arguments in call of macro !S")
+	DefineMessage(GOVAX_BADFORMAL, GOVAXFacility, "BADFORMAL", "Invalid formal argument !Q")
+	DefineMessage(GOVAX_BADOPERATOR, GOVAXFacility, "BADOPERATOR", "Wrong number of arguments to string operator !S")
+	DefineMessage(GOVAX_NOENDR, GOVAXFacility, "NOENDR", "Missing .ENDR for !S repeat block")
+	DefineMessage(GOVAX_NOTINREPEAT, GOVAXFacility, "NOTINREPEAT", "!S is not inside a repeat block")
+	DefineMessage(GOVAX_GENERR, GOVAXFacility, "GENERR", "Generated ERROR: !S")
+	DefineMessage(GOVAX_GENWRN, GOVAXFacility, "GENWRN", "Generated WARNING: !S")
+	DefineMessage(GOVAX_ILLSYMLEN, GOVAXFacility, "ILLSYMLEN", "Symbol exceeds 31 characters")
+	DefineMessage(GOVAX_UNDEFMACRO, GOVAXFacility, "UNDEFMACRO", "Macro !S is not in any macro library")
+	DefineMessage(GOVAX_LIBREAD, GOVAXFacility, "LIBREAD", "Reading macro !S from its library")
+	DefineMessage(GOVAX_NOLIBRESOLVER, GOVAXFacility, "NOLIBRESOLVER", ".LIBRARY !Q: no library resolver configured")
+	DefineMessage(GOVAX_LIBRARY, GOVAXFacility, "LIBRARY", ".LIBRARY !Q")
+	DefineMessage(GOVAX_MODEACCESS, GOVAXFacility, "MODEACCESS", "!S mode isn't allowed for !S operand")
+	DefineMessage(GOVAX_ILLEXPR, GOVAXFacility, "ILLEXPR", "Illegal expression")
+	DefineMessage(GOVAX_BADPACKED, GOVAXFacility, "BADPACKED", "Invalid packed decimal string")
+	DefineMessage(GOVAX_DIRSYNX, GOVAXFacility, "DIRSYNX", "Directive syntax error")
+	DefineMessage(GOVAX_INDEXBASE, GOVAXFacility, "INDEXBASE", "Index register !S is the operand's base register")
+	DefineMessage(GOVAX_PCREGISTER, GOVAXFacility, "PCREGISTER", "PC can't be used as a register operand here")
+	DefineMessage(GOVAX_OUTOFPHASE, GOVAXFacility, "OUTOFPHASE", "Label !S is defined again later")
+	DefineMessage(GOVAX_BRANCHRANGE, GOVAXFacility, "BRANCHRANGE", "Branch displacement !D out of range")
+	DefineMessage(GOVAX_DIVZEROWARN, GOVAXFacility, "DIVZERO", "Division by zero")
 
-	DefineMessage(VAX_NOTSUBPROC, VAXFacility, "NOTSUBPROC", "!S is not available in a subprocess")
-	DefineMessage(VAX_HOSTCMD, VAXFacility, "HOSTCMD", "host command !S failed: !S")
+	DefineMessage(GOVAX_NOTSUBPROC, GOVAXFacility, "NOTSUBPROC", "!S is not available in a subprocess")
+	DefineMessage(GOVAX_HOSTCMD, GOVAXFacility, "HOSTCMD", "host command !S failed: !S")
 
-	DefineMessage(VAX_GRAMMAR, VAXFacility, "GRAMMAR", "Loading command grammar")
-	DefineMessage(VAX_SYSGRAMMAR, VAXFacility, "SYSGRAMMAR", "!S on the system volume not used; govax's own instead")
-	DefineMessage(VAX_HOSTDEF, VAXFacility, "HOSTDEF",
+	DefineMessage(GOVAX_GRAMMAR, GOVAXFacility, "GRAMMAR", "Loading command grammar")
+	DefineMessage(GOVAX_SYSGRAMMAR, GOVAXFacility, "SYSGRAMMAR", "!S on the system volume not used; govax's own instead")
+	DefineMessage(GOVAX_HOSTDEF, GOVAXFacility, "HOSTDEF",
 		"!S is a host directory; the default must be on a mounted volume (name host files with a path such as \"./name\", or /HOST)")
-	DefineMessage(VAX_RAMDISK, VAXFacility, "RAMDISK", "!S defined, !UL blocks!S")
-	DefineMessage(VAX_RAMLIMIT, VAXFacility, "RAMLIMIT", "RAM disks would total !UL blocks, over the limit of !UL")
-	DefineMessage(VAX_RAMKEY, VAXFacility, "RAMKEY", "the limit is configuration key !S")
-	DefineMessage(VAX_RAMQUOTA, VAXFacility, "RAMQUOTA", "your RAM disks would total !UL blocks; your quota is !UL")
-	DefineMessage(VAX_RAMSIZE, VAXFacility, "RAMSIZE", "a RAM disk must have at least !UL blocks, not !UL")
-	DefineMessage(VAX_RAMNOWRITE, VAXFacility, "RAMNOWRITE", "!S has no volume yet; its first mount must be writable")
-	DefineMessage(VAX_JOBSEXECUTING, VAXFacility, "JOBSEXECUTING", "!S executing; ending govax ends !S")
-	DefineMessage(VAX_JOBSENDED, VAXFacility, "JOBSENDED", "batch jobs requeued to restart: !UL; ended (queue reset): !UL")
-	DefineMessage(VAX_DATALSTSYN, VAXFacility, "DATALSTSYN", "Data list syntax error")
-	DefineMessage(VAX_ADRLSTSYNX, VAXFacility, "ADRLSTSYNX", "Address list syntax error")
-	DefineMessage(VAX_NOTMULTI, VAXFacility, "NOTMULTI", "!S is not available in multiuser mode")
-	DefineMessage(VAX_NOTOPER, VAXFacility, "NOTOPER", "!S is the operator's: give it at the console")
-	DefineMessage(VAX_NOTREMOTE, VAXFacility, "NOTREMOTE", "!S is not available on a remote terminal")
-	DefineMessage(VAX_SHUTPRIV, VAXFacility, "SHUTPRIV", "a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first")
-	DefineMessage(VAX_RAMLABEL, VAXFacility, "RAMLABEL", "!S is not a volume label: give 1 to 12 letters, digits, $, _, or -")
-	DefineMessage(VAX_ALLOCVAX, VAXFacility, "ALLOCVAX", "Allocating initial VAX")
-	DefineMessage(VAX_MISSINGEND, VAXFacility, "MISSINGEND", "Missing .END statement")
+	DefineMessage(GOVAX_RAMDISK, GOVAXFacility, "RAMDISK", "!S defined, !UL blocks!S")
+	DefineMessage(GOVAX_RAMLIMIT, GOVAXFacility, "RAMLIMIT", "RAM disks would total !UL blocks, over the limit of !UL")
+	DefineMessage(GOVAX_RAMKEY, GOVAXFacility, "RAMKEY", "the limit is configuration key !S")
+	DefineMessage(GOVAX_RAMQUOTA, GOVAXFacility, "RAMQUOTA", "your RAM disks would total !UL blocks; your quota is !UL")
+	DefineMessage(GOVAX_RAMSIZE, GOVAXFacility, "RAMSIZE", "a RAM disk must have at least !UL blocks, not !UL")
+	DefineMessage(GOVAX_RAMNOWRITE, GOVAXFacility, "RAMNOWRITE", "!S has no volume yet; its first mount must be writable")
+	DefineMessage(GOVAX_JOBSEXECUTING, GOVAXFacility, "JOBSEXECUTING", "!S executing; ending govax ends !S")
+	DefineMessage(GOVAX_JOBSENDED, GOVAXFacility, "JOBSENDED", "batch jobs requeued to restart: !UL; ended (queue reset): !UL")
+	DefineMessage(GOVAX_DATALSTSYN, GOVAXFacility, "DATALSTSYN", "Data list syntax error")
+	DefineMessage(GOVAX_ADRLSTSYNX, GOVAXFacility, "ADRLSTSYNX", "Address list syntax error")
+	DefineMessage(GOVAX_NOTMULTI, GOVAXFacility, "NOTMULTI", "!S is not available in multiuser mode")
+	DefineMessage(GOVAX_NOTOPER, GOVAXFacility, "NOTOPER", "!S is the operator's: give it at the console")
+	DefineMessage(GOVAX_NOTREMOTE, GOVAXFacility, "NOTREMOTE", "!S is not available on a remote terminal")
+	DefineMessage(GOVAX_SHUTPRIV, GOVAXFacility, "SHUTPRIV", "a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first")
+	DefineMessage(GOVAX_RAMLABEL, GOVAXFacility, "RAMLABEL", "!S is not a volume label: give 1 to 12 letters, digits, $, _, or -")
+	DefineMessage(GOVAX_ALLOCVAX, GOVAXFacility, "ALLOCVAX", "Allocating initial VAX")
+	DefineMessage(GOVAX_MISSINGEND, GOVAXFacility, "MISSINGEND", "Missing .END statement")
 }

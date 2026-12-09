@@ -1247,7 +1247,7 @@ govax then asks the question that single-user govax asks before it
 ends them:
 
 ```text
-%VAX-W-JOBSEXECUTING, 1 batch job executing; ending govax ends it
+%GOVAX-W-JOBSEXECUTING, 1 batch job executing; ending govax ends it
 End it and exit? (Y or N) [N]:
 ```
 
@@ -1263,7 +1263,7 @@ When you answer Y, the system shuts down in this order:
 
 2. The batch jobs are ended, as when single-user govax ends (see
    [Restarting jobs when govax stops](#restarting-jobs-when-govax-stops)),
-   and the console displays `%VAX-I-JOBSENDED`.
+   and the console displays `%GOVAX-I-JOBSENDED`.
 3. Every other process is deleted.
 4. Process 1 runs the site's shutdown procedure,
    `SYS$MANAGER:SYSHUTDWN.COM`, as SYSTEM, if the procedure exists. What
@@ -1290,7 +1290,7 @@ Shutting down VMS, logging out 3 users, and ending 2 batch jobs.
 ```
 
 Only the console session can give it: in any other session it is
-refused with `%VAX-E-NOTOPER`, and the session stays logged in. In
+refused with `%GOVAX-E-NOTOPER`, and the session stays logged in. In
 single-user govax, `/SHUTDOWN` has no effect.
 
 **SYSPRV.** At the console, `LOGOUT` and `LOGOUT/SHUTDOWN` need SYSPRV
@@ -1298,7 +1298,7 @@ among the process's current privileges. Without it, govax asks no
 question, the session stays logged in, and the console displays:
 
 ```text
-%VAX-E-SHUTPRIV, a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first
+%GOVAX-E-SHUTPRIV, a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first
 ```
 
 SYSTEM has SYSPRV from the start. An account that is authorized SYSPRV
@@ -1372,7 +1372,7 @@ status 0. A second signal, more than a second after the first, makes
 govax exit immediately, with status 1.
 
 What the shutdown would display at the console, such as
-`%VAX-I-JOBSENDED` and the output of SYSHUTDWN.COM, appears in the log.
+`%GOVAX-I-JOBSENDED` and the output of SYSHUTDWN.COM, appears in the log.
 
 #### Logging in with an SSH client
 
@@ -1567,7 +1567,7 @@ continues:
 
 ```text
 $ ASM
-%VAX-E-NOTMULTI, ASM is not available in multiuser mode
+%GOVAX-E-NOTMULTI, ASM is not available in multiuser mode
 ```
 
 `RUN/DEBUG`, and `RUN` of an image linked with `/DEBUG`, work in every
@@ -1597,7 +1597,7 @@ and the session continues:
 
 ```text
 $ PRINT "HELLO"
-%VAX-E-NOTOPER, PRINT is the operator's: give it at the console
+%GOVAX-E-NOTOPER, PRINT is the operator's: give it at the console
 ```
 
 The commands that only display settings (`SHOW DEBUG`, `SHOW RADIX`,
@@ -1748,7 +1748,7 @@ has no pseudo-terminals that govax can use:
 
 ```text
 $ EDIT NOTES.TXT
-%VAX-E-NOTREMOTE, EDIT is not available on a remote terminal
+%GOVAX-E-NOTREMOTE, EDIT is not available on a remote terminal
 ```
 
 While `EDIT` or a `SPAWN/HOST` program that waits is running, the
@@ -2410,7 +2410,7 @@ label, not a container file:
 
 ```text
 $ DEFINE/DEVICE MDA /MAXBLOCK=20000
-%VAX-I-RAMDISK, _MDA1: defined, 20000 blocks
+%GOVAX-I-RAMDISK, _MDA1: defined, 20000 blocks
 $ MOUNT MDA1: WORKAREA
 %MOUNT-I-MOUNTED, WORKAREA mounted on _MDA1:
 $ CREATE/DIRECTORY MDA1:[TEMP]
@@ -2432,7 +2432,7 @@ $ COPY BIG.DAT MDA1:[TEMP]
   label comes from the `MOUNT` command, or from the `/VOLNAME` qualifier
   of `DEFINE/DEVICE`, or defaults to the device name. It must be 1 to 12
   letters, digits, dollar signs, underscores, or hyphens
-  (`%VAX-E-RAMLABEL`), so don't type a colon after it. The `/CLUSTER` qualifier of
+  (`%GOVAX-E-RAMLABEL`), so don't type a colon after it. The `/CLUSTER` qualifier of
   `DEFINE/DEVICE` sets the cluster size. The first mount can't specify
   `/NOWRITE`.
 - `DISMOUNT` preserves the contents of the disk, and the next `MOUNT`
@@ -2441,7 +2441,7 @@ $ COPY BIG.DAT MDA1:[TEMP]
   MDA` mounts the lowest-numbered RAM disk that has nothing mounted on
   it.
 - Defining a unit again while it isn't mounted discards its volume and
-  gives the unit its new size: `%VAX-I-RAMDISK, _MDA1: defined, 20000
+  gives the unit its new size: `%GOVAX-I-RAMDISK, _MDA1: defined, 20000
   blocks, previous contents discarded`. Use this to start over with an
   empty disk.
 - The combined size of all RAM disks is limited to `vax.ramdisk.limit`
@@ -2451,8 +2451,8 @@ $ COPY BIG.DAT MDA1:[TEMP]
   limit is rejected:
 
   ```text
-  %VAX-E-RAMLIMIT, RAM disks would total 540000 blocks, over the limit of 512000
-  -VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.limit
+  %GOVAX-E-RAMLIMIT, RAM disks would total 540000 blocks, over the limit of 512000
+  -GOVAX-I-RAMKEY, the limit is configuration key vax.ramdisk.limit
   ```
 
 Host memory is allocated only as blocks are written, in units of 64 KB,
@@ -2485,8 +2485,8 @@ On a multiuser system, an ordinary user can't mount a container file
   would exceed that quota is rejected:
 
   ```text
-  %VAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
-  -VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
+  %GOVAX-E-RAMQUOTA, your RAM disks would total 70000 blocks; your quota is 65536
+  -GOVAX-I-RAMKEY, the limit is configuration key vax.ramdisk.user
   ```
 
 - When the job ends, the disk's memory is released, so its contents are
@@ -3184,7 +3184,7 @@ built into the executable, using the list in `GOVAX$FILES.DAT`:
 
   A changed `CONSOLE.DCL` or `DEBUG.DCL` that this version of govax
   can't read, or that lacks a command it needs, isn't used: govax warns
-  with `%VAX-W-SYSGRAMMAR`, gives the reason, and uses its own copy
+  with `%GOVAX-W-SYSGRAMMAR`, gives the reason, and uses its own copy
   instead. A grammar file written for an earlier govax may have `/ID=`
   clauses on its statements, which govax no longer accepts; remove them,
   or accept the new copy.
@@ -4574,7 +4574,7 @@ its path (`"./prog.mar"`) or `/HOST`:
 
 ```text
 $ SET DEFAULT "/Users/me/src"
-%VAX-E-HOSTDEF, /Users/me/src is a host directory; the default must be on a mounted volume (name host files with a path such as "./name", or /HOST)
+%GOVAX-E-HOSTDEF, /Users/me/src is a host directory; the default must be on a mounted volume (name host files with a path such as "./name", or /HOST)
 ```
 
 govax has no default device only when it runs with no system volume
@@ -4772,11 +4772,11 @@ privately and the other shared:
 
 ```text
 $ DEFINE/DEVICE MDA /MAXBLOCK=2000
-%VAX-I-RAMDISK, _MDA1: defined, 2000 blocks
+%GOVAX-I-RAMDISK, _MDA1: defined, 2000 blocks
 $ MOUNT MDA1: NOTES
 %MOUNT-I-MOUNTED, NOTES mounted on _MDA1:
 $ DEFINE/DEVICE MDA /MAXBLOCK=2000
-%VAX-I-RAMDISK, _MDA2: defined, 2000 blocks
+%GOVAX-I-RAMDISK, _MDA2: defined, 2000 blocks
 $ MOUNT/SHARE MDA2: PROJECT
 %MOUNT-I-MOUNTED, PROJECT mounted on _MDA2:
 $ SHOW DEVICES MD
@@ -5317,7 +5317,7 @@ running through your interrupts, give it `/INPUT=NL:` (or another file).
 (`%DCL-W-NOTIFY`). Commands that
 operate on the machine itself (`ASM`, `INITIALIZE/MEMORY`,
 `INITIALIZE/VAX`, `SAVE`, `LOAD`, ...) are not available in a
-subprocess (`%VAX-E-NOTSUBPROC`). `RUN/DEBUG` in a subprocess debugs the
+subprocess (`%GOVAX-E-NOTSUBPROC`). `RUN/DEBUG` in a subprocess debugs the
 image with the subprocess's own debugger, and `DEBUG` there does
 nothing.
 
@@ -5339,7 +5339,7 @@ the host and doesn't create a subprocess.
   variable for each symbol (`GOVAX_SYM_name`) and each process logical
   name (`GOVAX_LOG_name`). A `$` in the name becomes `_`, so
   `PARTS$DATA` becomes `GOVAX_LOG_PARTS_DATA`.
-- A failure is reported as `%VAX-E-HOSTCMD`.
+- A failure is reported as `%GOVAX-E-HOSTCMD`.
 - When `vax.sysprv.host` is true, `SPAWN/HOST` requires `SYSPRV` ([Who
   may use host files](#who-may-use-host-files)).
 
@@ -6082,9 +6082,9 @@ confirmation first:
 
 ```text
 $ LOGOUT
-%VAX-W-JOBSEXECUTING, 1 batch job executing; ending govax ends it
+%GOVAX-W-JOBSEXECUTING, 1 batch job executing; ending govax ends it
 End them and exit? (Y or N) [N]: Y
-%VAX-I-JOBSENDED, batch jobs requeued to restart: 1; ended (queue reset): 0
+%GOVAX-I-JOBSENDED, batch jobs requeued to restart: 1; ended (queue reset): 0
 ```
 
 A job that was submitted with `/RESTART` is returned to its queue and
@@ -8917,7 +8917,7 @@ makes a parameter required, and `/label=`, `/required`,
 `/placement=`, `/negatable`, `/present`, `/batch`, and `disallow`
 correspond to their command definition clauses. The existing entries
 in `CONSOLE.DCL` are examples. If govax can't read the edited grammar,
-it displays `%VAX-W-SYSGRAMMAR` with the reason and uses its own copy
+it displays `%GOVAX-W-SYSGRAMMAR` with the reason and uses its own copy
 (see [When govax is upgraded](#when-govax-is-upgraded)). An entry can
 have either an image or a built-in command, not both.
 

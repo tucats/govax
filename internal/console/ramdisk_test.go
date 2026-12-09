@@ -69,21 +69,21 @@ func TestDefineRAMDisk(t *testing.T) {
 	c, dispatch := ramDiskConsole(t)
 
 	steps := []struct{ line, want string }{
-		{"DEFINE/DEVICE MDA /MAXBLOCK=20000", "%VAX-I-RAMDISK, _MDA0: defined, 20000 blocks"},
-		{"DEFINE/DEVICE MDA", "%VAX-I-RAMDISK, _MDA1: defined, 65536 blocks"},
+		{"DEFINE/DEVICE MDA /MAXBLOCK=20000", "%GOVAX-I-RAMDISK, _MDA0: defined, 20000 blocks"},
+		{"DEFINE/DEVICE MDA", "%GOVAX-I-RAMDISK, _MDA1: defined, 65536 blocks"},
 		{"DEFINE/DEVICE/NOLOG _MDA3: /MAXBLOCK=1000", ""},
-		{"DEFINE/DEVICE MDA /MAXBLOCK=50", "%VAX-E-RAMSIZE, a RAM disk must have at least 100 blocks, not 50"},
+		{"DEFINE/DEVICE MDA /MAXBLOCK=50", "%GOVAX-E-RAMSIZE, a RAM disk must have at least 100 blocks, not 50"},
 		{"DEFINE/DEVICE MDA /MAXBLOCK=500000",
-			"%VAX-E-RAMLIMIT, RAM disks would total 586536 blocks, over the limit of 512000\n" +
-				"-VAX-I-RAMKEY, the limit is configuration key vax.ramdisk.limit"},
+			"%GOVAX-E-RAMLIMIT, RAM disks would total 586536 blocks, over the limit of 512000\n" +
+				"-GOVAX-I-RAMKEY, the limit is configuration key vax.ramdisk.limit"},
 		{"DEFINE/DEVICE MDA /DEVCLASS=TAPE",
 			"%DCL-W-CONFLICT, illegal combination of command elements - check documentation"},
 		{"DEFINE/DEVICE MDA /DEVTYPE=RD54", "%DCL-W-CONFLICT, illegal combination of command elements - check documentation"},
 		{"DEFINE/DEVICE MDA2 /DEVCLASS=DISK /DEVTYPE=RAM_DISK /MAXBLOCK=400",
-			"%VAX-I-RAMDISK, _MDA2: defined, 400 blocks"},
+			"%GOVAX-I-RAMDISK, _MDA2: defined, 400 blocks"},
 		{`WRITE SYS$OUTPUT F$GETDVI("MDA1","DEVTYPE"), " ", F$GETDVI("MDA1","MAXBLOCK"), " ", F$GETDVI("MDA1","FOD")`,
 			"58 65536 TRUE"},
-		{"DEFINE/DEVICE MDA0 /MAXBLOCK=30000", "%VAX-I-RAMDISK, _MDA0: defined, 30000 blocks"},
+		{"DEFINE/DEVICE MDA0 /MAXBLOCK=30000", "%GOVAX-I-RAMDISK, _MDA0: defined, 30000 blocks"},
 	}
 
 	for _, step := range steps {
@@ -97,19 +97,19 @@ func TestDefineRAMDisk(t *testing.T) {
 	settings.Set(dclcmd.RAMDiskLimitSetting, "100000")
 
 	if got, want := dispatch("DEFINE/DEVICE MDB /MAXBLOCK=5000"),
-		"%VAX-E-RAMLIMIT, RAM disks would total 101936 blocks, over the limit of 100000"; !strings.HasPrefix(got, want) {
+		"%GOVAX-E-RAMLIMIT, RAM disks would total 101936 blocks, over the limit of 100000"; !strings.HasPrefix(got, want) {
 		t.Errorf("over a lower limit:\n got %q\nwant %q...", got, want)
 	}
 
 	settings.Set(dclcmd.RAMDiskLimitSetting, "%X30D40") // 200000
 
-	if got, want := dispatch("DEFINE/DEVICE MDB /MAXBLOCK=5000"), "%VAX-I-RAMDISK, _MDB0: defined, 5000 blocks"; got != want {
+	if got, want := dispatch("DEFINE/DEVICE MDB /MAXBLOCK=5000"), "%GOVAX-I-RAMDISK, _MDB0: defined, 5000 blocks"; got != want {
 		t.Errorf("under a higher limit:\n got %q\nwant %q", got, want)
 	}
 
 	settings.Set(dclcmd.RAMDiskSizeSetting, "1234")
 
-	if got, want := dispatch("DEFINE/DEVICE MDB"), "%VAX-I-RAMDISK, _MDB1: defined, 1234 blocks"; got != want {
+	if got, want := dispatch("DEFINE/DEVICE MDB"), "%GOVAX-I-RAMDISK, _MDB1: defined, 1234 blocks"; got != want {
 		t.Errorf("vax.ramdisk.size:\n got %q\nwant %q", got, want)
 	}
 
@@ -128,7 +128,7 @@ func TestDefineRAMDisk(t *testing.T) {
 	}
 
 	if got, want := dispatch("DEFINE/DEVICE MDA0 /MAXBLOCK=25000"),
-		"%VAX-I-RAMDISK, _MDA0: defined, 25000 blocks, previous contents discarded"; got != want {
+		"%GOVAX-I-RAMDISK, _MDA0: defined, 25000 blocks, previous contents discarded"; got != want {
 		t.Errorf("a redefinition:\n got %q\nwant %q", got, want)
 	}
 
@@ -179,7 +179,7 @@ func TestDefineRAMDiskPrivilege(t *testing.T) {
 		{"DEFINE/DEVICE MDA /MAXBLOCK=1000", nopriv},
 		{"DEFINE/DEVICE DKA7 /DEVCLASS=DISK", ""},
 		{"SET PROCESS/PRIVILEGES=CMKRNL", ""},
-		{"DEFINE/DEVICE MDA /MAXBLOCK=1000", "%VAX-I-RAMDISK, _MDA0: defined, 1000 blocks"},
+		{"DEFINE/DEVICE MDA /MAXBLOCK=1000", "%GOVAX-I-RAMDISK, _MDA0: defined, 1000 blocks"},
 	} {
 		if got := dispatch(step.line); got != step.want {
 			t.Errorf("%s:\n got %q\nwant %q", step.line, got, step.want)

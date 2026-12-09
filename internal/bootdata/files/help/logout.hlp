@@ -56,7 +56,7 @@
    it, LOGOUT asks no question, the session stays logged in, and LOGOUT
    reports:
 
-     %VAX-E-SHUTPRIV, a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first
+     %GOVAX-E-SHUTPRIV, a shutdown needs SYSPRV: SET PROCESS/PRIVILEGES=SYSPRV first
 
    An operator who is logged in to an account that is authorized SYSPRV,
    but does not have it by default, therefore can't shut the system down
@@ -103,7 +103,7 @@
    In any other session of a multiuser system, LOGOUT refuses
    /SHUTDOWN, and the session is not logged out:
 
-     %VAX-E-NOTOPER, LOGOUT/SHUTDOWN is the operator's: give it at the console
+     %GOVAX-E-NOTOPER, LOGOUT/SHUTDOWN is the operator's: give it at the console
 
    At the console, /SHUTDOWN requires SYSPRV, as LOGOUT does (see
    Description).

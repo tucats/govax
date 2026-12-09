@@ -106,7 +106,7 @@ LATER = ^X2000`)
 		0x01)
 	requireRelocations(t, a, "CODE+2 PICR SUB", "CODE+8 PICR 4096", "CODE+E PICR 8192", "CODE+15 PICR CODE:1A")
 
-	requireMACROError(t, ".PSECT CODE\nCLRL @G^SUB", vmserrors.VAX_BADMODE)
+	requireMACROError(t, ".PSECT CODE\nCLRL @G^SUB", vmserrors.GOVAX_BADMODE)
 }
 
 // TestEnableAbsolute checks .ENABLE ABSOLUTE: relative operands are

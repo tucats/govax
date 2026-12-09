@@ -61,7 +61,7 @@ func (a *Assembler) pseudoRepeat(c *cursor) error {
 	c.skipBlanks()
 
 	if !c.atEnd() {
-		return vmserrors.New(vmserrors.VAX_EXTRATEXT, c.rest())
+		return vmserrors.New(vmserrors.GOVAX_EXTRATEXT, c.rest())
 	}
 
 	count := int(int32(n))
@@ -128,7 +128,7 @@ func (a *Assembler) repeatHead(c *cursor) (name string, arg string, err error) {
 
 	name = strings.ToUpper(scanCasedName(c))
 	if name == "" {
-		return "", "", vmserrors.New(vmserrors.VAX_BADFORMAL, c.rest())
+		return "", "", vmserrors.New(vmserrors.GOVAX_BADFORMAL, c.rest())
 	}
 
 	c.skipBlanks()
@@ -147,7 +147,7 @@ func (a *Assembler) repeatHead(c *cursor) (name string, arg string, err error) {
 	c.skipBlanks()
 
 	if !c.atEnd() {
-		return "", "", vmserrors.New(vmserrors.VAX_EXTRATEXT, c.rest())
+		return "", "", vmserrors.New(vmserrors.GOVAX_EXTRATEXT, c.rest())
 	}
 
 	return name, arg, nil
@@ -170,7 +170,7 @@ func (a *Assembler) startRepeat(directive string, formals []formal, values [][]s
 // line (its directive), so a.line is left at that line.
 func (a *Assembler) assembleRepeat(d *definition) error {
 	if a.expansions() >= maxExpansionDepth {
-		return vmserrors.New(vmserrors.VAX_MACRODEPTH, maxExpansionDepth)
+		return vmserrors.New(vmserrors.GOVAX_MACRODEPTH, maxExpansionDepth)
 	}
 
 	a.line = d.repeat.line
@@ -198,5 +198,5 @@ func (a *Assembler) assembleRepeat(d *definition) error {
 // pseudoEndr assembles an .ENDR that no repeat block started
 // (collectDefinition takes every .ENDR that ends one).
 func (a *Assembler) pseudoEndr(*cursor) error {
-	return vmserrors.New(vmserrors.VAX_NOTINREPEAT, ".ENDR")
+	return vmserrors.New(vmserrors.GOVAX_NOTINREPEAT, ".ENDR")
 }

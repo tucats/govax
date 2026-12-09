@@ -19,7 +19,7 @@ var remoteRefusals = []struct{ command, name string }{
 }
 
 // TestRemoteHostRefusals: EDIT and SPAWN/HOST are refused with
-// VAX-E-NOTREMOTE at a terminal that isn't the console's, whoever types
+// GOVAX-E-NOTREMOTE at a terminal that isn't the console's, whoever types
 // them: SYSTEM, with SYSPRV, at a user's line too.
 func TestRemoteHostRefusals(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -56,7 +56,7 @@ func TestRemoteHostRefusals(t *testing.T) {
 
 		for _, rc := range remoteRefusals {
 			_, after, ok := strings.Cut(got, "$ "+rc.command+"\n")
-			if want := "%VAX-E-NOTREMOTE, " + rc.name + " is not available on a remote terminal\n"; !ok || !strings.HasPrefix(after, want) {
+			if want := "%GOVAX-E-NOTREMOTE, " + rc.name + " is not available on a remote terminal\n"; !ok || !strings.HasPrefix(after, want) {
 				t.Errorf("%s: want %q after it in:\n%s", rc.command, want, got)
 			}
 		}

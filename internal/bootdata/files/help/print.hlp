@@ -5,7 +5,7 @@
 
    On a multiuser system (govax --multiuser), only the console session,
    which belongs to the operator, can use PRINT.  In another session,
-   PRINT reports %VAX-E-NOTOPER.
+   PRINT reports %GOVAX-E-NOTOPER.
 
    Format
 

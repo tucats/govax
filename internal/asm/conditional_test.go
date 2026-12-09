@@ -99,17 +99,17 @@ L: .BYTE 1
 }
 
 func TestConditionalErrors(t *testing.T) {
-	requireCode(t, assembleErr(t, ".ENDC"), vmserrors.VAX_NOCOND)
-	requireCode(t, assembleErr(t, ".IFF"), vmserrors.VAX_NOCOND)
-	requireCode(t, assembleErr(t, ".IF EQ 0\n.BYTE 1"), vmserrors.VAX_NOENDC)
-	requireCode(t, assembleErr(t, ".IF ZERO 0\n.ENDC"), vmserrors.VAX_BADCOND)
-	requireCode(t, assembleErr(t, ".IF EQ X\n.ENDC\nX = 0"), vmserrors.VAX_UNDEFSYM)
-	requireCode(t, assembleErr(t, ".IIF EQ 0"), vmserrors.VAX_BADCOND)
+	requireCode(t, assembleErr(t, ".ENDC"), vmserrors.GOVAX_NOCOND)
+	requireCode(t, assembleErr(t, ".IFF"), vmserrors.GOVAX_NOCOND)
+	requireCode(t, assembleErr(t, ".IF EQ 0\n.BYTE 1"), vmserrors.GOVAX_NOENDC)
+	requireCode(t, assembleErr(t, ".IF ZERO 0\n.ENDC"), vmserrors.GOVAX_BADCOND)
+	requireCode(t, assembleErr(t, ".IF EQ X\n.ENDC\nX = 0"), vmserrors.GOVAX_UNDEFSYM)
+	requireCode(t, assembleErr(t, ".IIF EQ 0"), vmserrors.GOVAX_BADCOND)
 
 	deep := ""
 	for range maxCondDepth + 1 {
 		deep += ".IF EQ 0\n"
 	}
 
-	requireCode(t, assembleErr(t, deep), vmserrors.VAX_CONDDEPTH)
+	requireCode(t, assembleErr(t, deep), vmserrors.GOVAX_CONDDEPTH)
 }

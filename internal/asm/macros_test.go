@@ -97,7 +97,7 @@ func TestMacroArguments(t *testing.T) {
 
 func TestMacroTooManyArguments(t *testing.T) {
 	err := macroErr(t, store+"\tSTORE 1,2,3,4")
-	requireCode(t, err, vmserrors.VAX_TOOMNYARGS)
+	requireCode(t, err, vmserrors.GOVAX_TOOMNYARGS)
 }
 
 // TestMacroStringArguments is §4.4's REPEAT: the argument is substituted
@@ -113,7 +113,7 @@ func TestMacroStringArguments(t *testing.T) {
 
 	requireBytes(t, macroBytes(t, repeat+"\tREPEAT <A B>"), 'A', ' ', 'B', 'A', ' ', 'B')
 	requireBytes(t, macroBytes(t, repeat+"\tREPEAT ^%<X>%"), '<', 'X', '>', '<', 'X', '>')
-	requireCode(t, macroErr(t, repeat+"\tREPEAT A B"), vmserrors.VAX_TOOMNYARGS)
+	requireCode(t, macroErr(t, repeat+"\tREPEAT A B"), vmserrors.GOVAX_TOOMNYARGS)
 
 	// A semicolon inside either kind of delimiter is part of the
 	// argument, not a comment; one after the call still is.
@@ -202,7 +202,7 @@ func TestMacroSubstitutionRules(t *testing.T) {
 
 // TestMacroDefinesMacro checks a macro that defines another macro when
 // it's called, as some of VMS's system macros do, including an apostrophe
-// meant for the inner macro (PREFIX''SYM).
+// meant for the inner macro (PREFIX”SYM).
 func TestMacroDefinesMacro(t *testing.T) {
 	src := `
 	.MACRO	DEFSYM	PREFIX
@@ -291,7 +291,7 @@ func TestMexit(t *testing.T) {
 
 	requireBytes(t, macroBytes(t, src), 0, 3, 9)
 
-	requireCode(t, macroErr(t, "\t.MEXIT"), vmserrors.VAX_NOTINMACRO)
+	requireCode(t, macroErr(t, "\t.MEXIT"), vmserrors.GOVAX_NOTINMACRO)
 }
 
 // TestMacroReplacesOpcode: a macro with an instruction's name is used
@@ -311,22 +311,22 @@ func TestMacroReplacesOpcode(t *testing.T) {
 
 func TestMdelete(t *testing.T) {
 	err := macroErr(t, "\t.MACRO M\n\t.ENDM\n\t.MDELETE M, OTHER\n\tM")
-	requireCode(t, err, vmserrors.VAX_BADOPCODE)
+	requireCode(t, err, vmserrors.GOVAX_BADOPCODE)
 }
 
 func TestMacroDefinitionErrors(t *testing.T) {
-	requireCode(t, macroErr(t, "\t.MACRO M\n\t.BYTE 1"), vmserrors.VAX_NOENDM)
-	requireCode(t, macroErr(t, "\t.MACRO M\n\t.ENDM N"), vmserrors.VAX_ENDMNAME)
-	requireCode(t, macroErr(t, "\t.ENDM"), vmserrors.VAX_NOTINDEF)
-	requireCode(t, macroErr(t, "\t.MACRO"), vmserrors.VAX_MACRONAME)
-	requireCode(t, macroErr(t, "\t.MACRO M ?"), vmserrors.VAX_BADFORMAL)
-	requireCode(t, macroErr(t, "\t.MACRO M\n\tM\n\t.ENDM\n\tM"), vmserrors.VAX_MACRODEPTH) //nolint:dupword
+	requireCode(t, macroErr(t, "\t.MACRO M\n\t.BYTE 1"), vmserrors.GOVAX_NOENDM)
+	requireCode(t, macroErr(t, "\t.MACRO M\n\t.ENDM N"), vmserrors.GOVAX_ENDMNAME)
+	requireCode(t, macroErr(t, "\t.ENDM"), vmserrors.GOVAX_NOTINDEF)
+	requireCode(t, macroErr(t, "\t.MACRO"), vmserrors.GOVAX_MACRONAME)
+	requireCode(t, macroErr(t, "\t.MACRO M ?"), vmserrors.GOVAX_BADFORMAL)
+	requireCode(t, macroErr(t, "\t.MACRO M\n\tM\n\t.ENDM\n\tM"), vmserrors.GOVAX_MACRODEPTH) //nolint:dupword
 
 	// A definition started in a macro's expansion has to end there. (A
 	// .MACRO behind .IIF isn't counted while M is collected, so M's
 	// body starts N's definition without ending it.)
 	err := macroErr(t, "\t.MACRO M\n\t.IIF EQ 0, .MACRO N\n\t.ENDM M\n\tM\n\t.ENDM N") //nolint:dupword
-	requireCode(t, err, vmserrors.VAX_NOENDM)
+	requireCode(t, err, vmserrors.GOVAX_NOENDM)
 }
 
 // TestMacroErrorLocation: an error in an expansion names the call's line,

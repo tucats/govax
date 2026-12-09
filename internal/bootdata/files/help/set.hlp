@@ -240,7 +240,7 @@
 
    In a multiuser system (govax --multiuser), only the console session,
    which belongs to the operator, can use this command.  Any other
-   session receives %VAX-E-NOTOPER.
+   session receives %GOVAX-E-NOTOPER.
 
    Format
 
@@ -304,7 +304,7 @@
    DEFAULT displays the default.
 
    The default is always on a mounted volume.  A host path ("/tmp",
-   "./src") is refused with VAX-E-HOSTDEF.  Instead, name a host file by
+   "./src") is refused with GOVAX-E-HOSTDEF.  Instead, name a host file by
    its own path ("./prog.mar") or with /HOST (see SPECIFY).
 
 3 Examples
@@ -452,7 +452,7 @@
 
    In a multiuser system (govax --multiuser), only the console session,
    which belongs to the operator, can use this command.  Any other
-   session receives %VAX-E-NOTOPER.
+   session receives %GOVAX-E-NOTOPER.
 
    Format
 
@@ -985,7 +985,7 @@
 
    Sets the number of instructions that run between the points at which
    an interrupt or a process switch can occur.  0 suspends interrupt
-   delivery (%VAX-I-NOINTERRUPTS), and a later value above 0 resumes it.
+   delivery (%GOVAX-I-NOINTERRUPTS), and a later value above 0 resumes it.
    Change it only to debug interrupts and process switching.  The default
    comes from the vax.quantum setting.
 
@@ -1186,7 +1186,7 @@
 
    In a multiuser system (govax --multiuser), only the console session,
    which belongs to the operator, can use this command.  Any other
-   session receives %VAX-E-NOTOPER.
+   session receives %GOVAX-E-NOTOPER.
 
    Format
 

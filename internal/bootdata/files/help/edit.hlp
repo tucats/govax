@@ -64,7 +64,7 @@
    editor runs on a host terminal that govax connects to the session,
    with the window size and terminal type of the client.  A session with
    no terminal (ssh -T), or any remote session on Windows, receives
-   %VAX-E-NOTREMOTE.  If the connection is lost while the editor runs,
+   %GOVAX-E-NOTREMOTE.  If the connection is lost while the editor runs,
    the editor is stopped, and the file is not changed.
 
 2 Qualifiers

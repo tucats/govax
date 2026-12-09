@@ -147,7 +147,7 @@ func debugFunctions(none bool, kinds []string) (on, off []string, err error) {
 		case "NONE":
 			traceback, symbols = false, false
 		default:
-			return nil, nil, vmserrors.New(vmserrors.VAX_BADKEYWORD, "/DEBUG", kind)
+			return nil, nil, vmserrors.New(vmserrors.GOVAX_BADKEYWORD, "/DEBUG", kind)
 		}
 
 		named = true

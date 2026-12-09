@@ -207,7 +207,7 @@ func TestTransferAddress(t *testing.T) {
 
 // TestMACROAnyOperator checks that the MACRO dialect hands any operator on
 // a value it can't finish to the linker, where the console dialect keeps
-// the reference tool's VAX_FWDOPERATOR.
+// the reference tool's GOVAX_FWDOPERATOR.
 func TestMACROAnyOperator(t *testing.T) {
 	a := macroAssemble(t, `.PSECT DATA
 	.LONG FWD/2
@@ -221,7 +221,7 @@ func TestMACROAnyOperator(t *testing.T) {
 	)
 
 	_, err := New(true).Assemble(".LONG FWD/2")
-	requireCode(t, err, vmserrors.VAX_FWDOPERATOR)
+	requireCode(t, err, vmserrors.GOVAX_FWDOPERATOR)
 }
 
 // TestRelocatableNotAllowed checks the places a value must be absolute
@@ -234,16 +234,16 @@ func TestRelocatableNotAllowed(t *testing.T) {
 		".PSECT DATA\nA: .BYTE 0\nX = A*2",
 	} {
 		_, err := macroAssembler().Assemble(src)
-		requireCode(t, err, vmserrors.VAX_RELEXPR)
+		requireCode(t, err, vmserrors.GOVAX_RELEXPR)
 	}
 
 	_, err := macroAssembler().Assemble("X = LATER+1\nLATER: .BYTE 0")
-	requireCode(t, err, vmserrors.VAX_UNDEFSYM)
+	requireCode(t, err, vmserrors.GOVAX_UNDEFSYM)
 }
 
 func TestPsectIsMACROOnly(t *testing.T) {
 	_, err := New(true).Assemble(".PSECT DATA")
-	requireCode(t, err, vmserrors.VAX_MACROONLY)
+	requireCode(t, err, vmserrors.GOVAX_MACROONLY)
 }
 
 // TestPsectContinues checks that returning to a psect continues where it
@@ -264,5 +264,5 @@ func TestPsectContinues(t *testing.T) {
 // defined is an error even without an .END, rather than an external.
 func TestUndefinedLocalLabelIsNotExternal(t *testing.T) {
 	_, err := macroAssembler().Assemble(".PSECT CODE\nBRB 10$")
-	requireCode(t, err, vmserrors.VAX_UNDEFSYM)
+	requireCode(t, err, vmserrors.GOVAX_UNDEFSYM)
 }

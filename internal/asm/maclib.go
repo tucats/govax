@@ -162,7 +162,7 @@ func (a *Assembler) searchLibraries(name string) ([]string, *libraryUse, error) 
 	for _, use := range a.searchOrder() {
 		lines, found, err := use.lib.Macro(name)
 		if err != nil {
-			return nil, nil, vmserrors.Wrap(vmserrors.VAX_LIBREAD, err, name)
+			return nil, nil, vmserrors.Wrap(vmserrors.GOVAX_LIBREAD, err, name)
 		}
 
 		if found {
@@ -203,7 +203,7 @@ func (a *Assembler) loadLibraryMacro(name string) (*macroDef, error) {
 
 	m, ok := a.macros[name]
 	if !ok {
-		return nil, vmserrors.New(vmserrors.VAX_UNDEFMACRO, name)
+		return nil, vmserrors.New(vmserrors.GOVAX_UNDEFMACRO, name)
 	}
 
 	// The cross reference's definition line for a library macro is the
@@ -273,7 +273,7 @@ func (a *Assembler) pseudoMcall(c *cursor) error {
 
 		name := scanName(c)
 		if name == "" {
-			return vmserrors.New(vmserrors.VAX_MACRONAME, c.rest())
+			return vmserrors.New(vmserrors.GOVAX_MACRONAME, c.rest())
 		}
 
 		m, err := a.loadLibraryMacro(name)
@@ -282,7 +282,7 @@ func (a *Assembler) pseudoMcall(c *cursor) error {
 		}
 
 		if m == nil {
-			return vmserrors.New(vmserrors.VAX_UNDEFMACRO, name)
+			return vmserrors.New(vmserrors.GOVAX_UNDEFMACRO, name)
 		}
 	}
 }
@@ -299,16 +299,16 @@ func (a *Assembler) pseudoLibrary(c *cursor) error {
 	c.skipBlanks()
 
 	if !c.atEnd() {
-		return vmserrors.New(vmserrors.VAX_EXTRATEXT, c.rest())
+		return vmserrors.New(vmserrors.GOVAX_EXTRATEXT, c.rest())
 	}
 
 	if a.libraryResolver == nil {
-		return vmserrors.New(vmserrors.VAX_NOLIBRESOLVER, name)
+		return vmserrors.New(vmserrors.GOVAX_NOLIBRESOLVER, name)
 	}
 
 	lib, err := a.libraryResolver(name)
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.VAX_LIBRARY, err, name)
+		return vmserrors.Wrap(vmserrors.GOVAX_LIBRARY, err, name)
 	}
 
 	a.dotLibraries = append(a.dotLibraries, &libraryUse{lib: lib})

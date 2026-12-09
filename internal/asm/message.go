@@ -33,7 +33,7 @@ func (a *Assembler) pseudoError(c *cursor) error {
 		return err
 	}
 
-	return vmserrors.New(vmserrors.VAX_GENERR, text)
+	return vmserrors.New(vmserrors.GOVAX_GENERR, text)
 }
 
 // pseudoWarn assembles .WARN.
@@ -43,7 +43,7 @@ func (a *Assembler) pseudoWarn(c *cursor) error {
 		return err
 	}
 
-	a.warn(vmserrors.New(vmserrors.VAX_GENWRN, text))
+	a.warn(vmserrors.New(vmserrors.GOVAX_GENWRN, text))
 
 	return nil
 }
@@ -89,7 +89,7 @@ func (a *Assembler) messageText(c *cursor) (string, *uint32, error) {
 		c.skipBlanks()
 
 		if !c.atEnd() {
-			return "", nil, vmserrors.New(vmserrors.VAX_EXTRATEXT, c.rest())
+			return "", nil, vmserrors.New(vmserrors.GOVAX_EXTRATEXT, c.rest())
 		}
 
 		value = &v

@@ -143,7 +143,7 @@ func (a *Assembler) pseudoPsect(c *cursor) error {
 		// (NOTPSECOPT, errors.lis).
 		word := scanName(c)
 		if word == "" {
-			if err := a.recoverable(vmserrors.New(vmserrors.VAX_PSECTATTR, c.rest())); err != nil {
+			if err := a.recoverable(vmserrors.New(vmserrors.GOVAX_PSECTATTR, c.rest())); err != nil {
 				return err
 			}
 
@@ -164,7 +164,7 @@ func (a *Assembler) pseudoPsect(c *cursor) error {
 
 		n, ok := alignmentValue(word)
 		if !ok {
-			if err := a.recoverable(vmserrors.New(vmserrors.VAX_PSECTATTR, word)); err != nil {
+			if err := a.recoverable(vmserrors.New(vmserrors.GOVAX_PSECTATTR, word)); err != nil {
 				return err
 			}
 
@@ -177,7 +177,7 @@ func (a *Assembler) pseudoPsect(c *cursor) error {
 	// Neither readable nor executable (testdata/link82's VNORD on real MACRO,
 	// the only form seen). The manual says only that NORD is reserved.
 	if flags&(gpsRD|gpsEXE) == 0 {
-		if err := a.recoverable(vmserrors.New(vmserrors.VAX_PSECTCONFLICT, "NORD", name)); err != nil {
+		if err := a.recoverable(vmserrors.New(vmserrors.GOVAX_PSECTCONFLICT, "NORD", name)); err != nil {
 			return err
 		}
 	}
@@ -190,11 +190,11 @@ func (a *Assembler) pseudoPsect(c *cursor) error {
 
 	if s := a.findSection(name); s != nil {
 		if diff := (s.flags ^ flags) & named; diff != 0 {
-			return vmserrors.New(vmserrors.VAX_PSECTCONFLICT, attributeName(diff, flags), name)
+			return vmserrors.New(vmserrors.GOVAX_PSECTCONFLICT, attributeName(diff, flags), name)
 		}
 
 		if alignNamed && align != s.align {
-			return vmserrors.New(vmserrors.VAX_PSECTCONFLICT, "alignment", name)
+			return vmserrors.New(vmserrors.GOVAX_PSECTCONFLICT, "alignment", name)
 		}
 
 		a.enterSection(s)
@@ -208,7 +208,7 @@ func (a *Assembler) pseudoPsect(c *cursor) error {
 	}
 
 	if name != blankPsect && user >= maxUserPsects {
-		return vmserrors.New(vmserrors.VAX_TOOMANYPSECTS, maxUserPsects)
+		return vmserrors.New(vmserrors.GOVAX_TOOMANYPSECTS, maxUserPsects)
 	}
 
 	a.enterSection(a.psect(name, flags, align))
@@ -264,14 +264,14 @@ func (a *Assembler) pseudoSavePsect(c *cursor) error {
 
 	if !c.atEnd() {
 		if word := scanName(c); word != "LOCAL_BLOCK" {
-			return vmserrors.New(vmserrors.VAX_BADKEYWORD, ".SAVE_PSECT", word)
+			return vmserrors.New(vmserrors.GOVAX_BADKEYWORD, ".SAVE_PSECT", word)
 		}
 
 		ctx.withBlock, ctx.block, ctx.used = true, a.localBlock, a.localUsed
 	}
 
 	if len(a.psectStack) >= maxPsectStack {
-		return vmserrors.New(vmserrors.VAX_PSECTSTACK, "full")
+		return vmserrors.New(vmserrors.GOVAX_PSECTSTACK, "full")
 	}
 
 	a.psectStack = append(a.psectStack, ctx)
@@ -285,7 +285,7 @@ func (a *Assembler) pseudoSavePsect(c *cursor) error {
 func (a *Assembler) pseudoRestorePsect(*cursor) error {
 	n := len(a.psectStack)
 	if n == 0 {
-		return vmserrors.New(vmserrors.VAX_PSECTSTACK, "empty")
+		return vmserrors.New(vmserrors.GOVAX_PSECTSTACK, "empty")
 	}
 
 	ctx := a.psectStack[n-1]
@@ -337,7 +337,7 @@ func (a *Assembler) pseudoAlignMACRO(c *cursor) error {
 		}
 
 		if n > maxAlign {
-			return vmserrors.New(vmserrors.VAX_DATARANGE, ".ALIGN", n)
+			return vmserrors.New(vmserrors.GOVAX_DATARANGE, ".ALIGN", n)
 		}
 
 		power = n
@@ -363,7 +363,7 @@ func (a *Assembler) pseudoAlignMACRO(c *cursor) error {
 	// Real MACRO aligns to the psect's own alignment instead
 	// (ALIGNXCEED), and goes on.
 	if power > a.cur.align {
-		if err := a.recoverable(vmserrors.New(vmserrors.VAX_ALIGNPSECT, power, a.cur.name)); err != nil {
+		if err := a.recoverable(vmserrors.New(vmserrors.GOVAX_ALIGNPSECT, power, a.cur.name)); err != nil {
 			return err
 		}
 

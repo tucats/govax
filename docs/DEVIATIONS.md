@@ -732,7 +732,7 @@ choices no fixture has confirmed yet.
   - **`.ERROR` and `.WARN` messages** show the comment as written (a
     leading blank, a closing `;`), by analogy with `.PRINT`, whose text
     real MACRO's log confirms. Real MACRO's own `.ERROR`/`.WARN` output
-    isn't in a fixture yet; govax's prefix is its own (`VAX-E-GENERR,
+    isn't in a fixture yet; govax's prefix is its own (`GOVAX-E-GENERR,
     Generated ERROR:`).
   - **An overwritten constant in an object** (a field stored twice, as
     `$FAB` stores FNA and FNS) is written as each store left it, from the
@@ -2723,7 +2723,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     stops a running program as Ctrl/Y does, even with SET NOCONTROL=Y, and a procedure
     with ON CONTROL_Y goes on until its command ends. On Windows, Go reports a closed
     console window as SIGTERM; that path isn't tested.
-  - **The refused commands** (`%VAX-E-NOTMULTI`): ASM, DEBUG, INITIALIZE/MEMORY,
+  - **The refused commands** (`%GOVAX-E-NOTMULTI`): ASM, DEBUG, INITIALIZE/MEMORY,
     INITIALIZE/VAX, SET QUANTUM, RUN/DEBUG, in every session until Phases 146 and 149
     decide which belong to the operator. An image linked /DEBUG runs without the debugger.
     *(Phase 146 decided the others, below; these stay refused until Phase 149.)*
@@ -2752,11 +2752,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **Offloaded compiles.** FORTRAN and PLI compile on the host while the process waits in
     LEF; the time is charged to no process. A Ctrl/Y is acted on after the compile, and a
     deleted process's compile runs on in the background until it next needs a file.
-  - **The operator's commands** (`%VAX-E-NOTOPER, !AS is the operator's: give it at the
+  - **The operator's commands** (`%GOVAX-E-NOTOPER, !AS is the operator's: give it at the
     console`): SET DEBUG, PRINT, SET RADIX, and SET EDITOR, refused in every session but
     the console's. The console session alone is the operator, not its subprocesses and
     not a user who holds OPER. SET VERBOSE is each session's own.
-  - **The host** (`%VAX-E-NOTREMOTE, !AS is not available on a remote terminal`): a
+  - **The host** (`%GOVAX-E-NOTREMOTE, !AS is not available on a remote terminal`): a
     multiuser system always requires SYSPRV for host files and programs, and refuses
     SPAWN/HOST and EDIT at every terminal but the console. A SPAWN/HOST/NOWAIT program's
     output appears only at its owner's commands and prompt, and the program is killed when
@@ -2880,10 +2880,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **SET VOLUME** is missing (`%DCL-W-IVKEYW`); the probe's first command was SET
     VOLUME/PROTECTION.
   - **Users' RAM disks** are govax's own (VMS has no such quota): an ordinary user's
-    DEFINE/DEVICE of an MD device, its `vax.ramdisk.user` quota and `%VAX-E-RAMQUOTA`, its
+    DEFINE/DEVICE of an MD device, its `vax.ramdisk.user` quota and `%GOVAX-E-RAMQUOTA`, its
     device's kernel-mode allocation to the job, `%SYSTEM-W-DEVALLOC` for another job's disk,
     and its release, contents lost, when the job ends (or with its last mount, if other
-    jobs still have it mounted). So is `%VAX-E-RAMLABEL`, a RAM
+    jobs still have it mounted). So is `%GOVAX-E-RAMLABEL`, a RAM
     disk's first MOUNT given a label that isn't 1 to 12 letters, digits, `$`, `_`, or
     `-` (a colon typed after it, say).
   - **COPY with NL:** `COPY NL: file` makes an empty file of variable-length records with
@@ -2931,7 +2931,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     moved the console's terminal onto the driver and left its procedures' debugger as it
     was, since the console suite's debugger tests are built on it: kept, until the
     console's DCL becomes a session (future work).)*
-  - **Ctrl/C in a process's debugger** says `%VAX-I-ATTENTION, execution interrupted at PC
+  - **Ctrl/C in a process's debugger** says `%GOVAX-I-ATTENTION, execution interrupted at PC
     = ...`, the machine debugger's message (unconfirmed what VMS's says). *(Resolved in
     Phase 151, step 6d: as VMS V7.1's did in the probe's D02, the terminal echoes no
     Interrupt, and the prompt comes back on the next row with no message (since step 6f

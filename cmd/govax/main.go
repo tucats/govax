@@ -303,7 +303,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	}
 
 	if err := c.Init(minimumVAXMemory); err != nil {
-		return vmserrors.Wrap(vmserrors.VAX_ALLOCVAX, err)
+		return vmserrors.Wrap(vmserrors.GOVAX_ALLOCVAX, err)
 	}
 
 	// Volumes still mounted when the session ends are dismounted, so
@@ -579,7 +579,7 @@ func confirmEnd(c *console.Console, ask func(question string) (string, bool), ou
 		what, them = fmt.Sprintf("%d batch jobs", n), "them"
 	}
 
-	fmt.Fprintln(out, "%"+vmserrors.New(vmserrors.VAX_JOBSEXECUTING, what, them).Error())
+	fmt.Fprintln(out, "%"+vmserrors.New(vmserrors.GOVAX_JOBSEXECUTING, what, them).Error())
 
 	if ask != nil {
 		answer, ok := ask("End " + them + " and exit? (Y or N) [N]: ")
@@ -595,7 +595,7 @@ func confirmEnd(c *console.Console, ask func(question string) (string, bool), ou
 		return true
 	}
 
-	fmt.Fprintln(out, "%"+vmserrors.New(vmserrors.VAX_JOBSENDED, requeued, ended).Error())
+	fmt.Fprintln(out, "%"+vmserrors.New(vmserrors.GOVAX_JOBSENDED, requeued, ended).Error())
 
 	return true
 }
