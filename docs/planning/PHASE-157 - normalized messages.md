@@ -1310,6 +1310,25 @@ pieces); each now matches VMS 7.3:
 - FORTRAN-MANUAL.md and PLI-MANUAL.md were brought up to date in
   subtasks 4 and 10, and the check found nothing left in them.
 
+### 2026-12-09: fixes found while preparing the checklist
+
+- **IDLE's count.** The SSH line's idle message said "no input for 1
+  minutes"; `idleMessage` now gives "1 minute" and "1 second" for one
+  (`corevms/idlemessage_test.go`).
+- **EDIT's OPENIN.** EDIT of a missing file named it as typed; it now
+  names the full file, as VMS's utilities do: `%EDIT-E-OPENIN, error
+  opening SYS$SYSROOT:[SYSMGR]NOSUCH.TXT;9 as input` over
+  `-RMS-E-FNF, file not found`.
+- **EDIT's EDITOR.** The text is now "the editor !S failed - !S is
+  unchanged", and why the editor failed goes on the line under it
+  (`rms.ExplainOwn`), in place of the Go error text in the message.
+- **SPAWN/HOST's /INPUT and /OUTPUT.** A host file that couldn't be
+  opened was `%GOVAX-E-HOSTCMD, host command ./nosuch.txt failed`, naming
+  the file where the command goes. It is now RMS's condition alone, as
+  for a volume file (`%RMS-E-FNF, file not found`; a missing directory
+  is `%RMS-E-DNF` over `-SYSTEM-W-NOSUCHFILE`). USERS-GUIDE.md's SPAWN
+  section says so.
+
 ## Where things stand
 
 - Subtask 12: the author's hands-on checklist.

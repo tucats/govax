@@ -230,7 +230,7 @@ func (c *Context) Edit(name string, host, readonly bool) error {
 
 	file, err := c.ContainerSession.OpenForEdit(name, host)
 	if err != nil {
-		return editFailure(err, name)
+		return c.editFailure(err, name)
 	}
 
 	scratch := editorScratch()
@@ -287,10 +287,10 @@ func (c *Context) Edit(name string, host, readonly bool) error {
 	case failed != nil && written:
 		keep = true
 
-		return keptText(vmserrors.New(vmserrors.EDIT_EDITOR, command, failed.Error(), file.Spec), path)
+		return keptText(vmserrors.Wrap(vmserrors.EDIT_EDITOR, rms.ExplainOwn(failed, false), command, file.Spec), path)
 
 	case failed != nil:
-		return vmserrors.New(vmserrors.EDIT_EDITOR, command, failed.Error(), file.Spec)
+		return vmserrors.Wrap(vmserrors.EDIT_EDITOR, rms.ExplainOwn(failed, false), command, file.Spec)
 
 	case !written:
 		c.Printf("%%EDIT-I-NOCHANGE, %s not %s\n", file.Spec, map[bool]string{true: "created", false: "changed"}[file.New])
@@ -393,7 +393,7 @@ func saveFailure(err error, spec string) vmserrors.VMSError {
 
 // editFailure reports a file that couldn't be opened for editing: no editor has
 // started.
-func editFailure(err error, name string) error {
+func (c *Context) editFailure(err error, name string) error {
 	if lnmErr := logicalNameFailure(err); lnmErr != nil {
 		return lnmErr
 	}
@@ -410,10 +410,9 @@ func editFailure(err error, name string) error {
 	case errors.As(err, &notMounted):
 		return notMountedFailure(notMounted)
 	case errors.As(err, &notFound):
-		cond := (*rms.Session)(nil).Condition(err, notFound.Spec, "", false)
-		cond.Name = notFound.Spec
-
-		return fileConditionMessage("EDIT-E", "OPENIN", cond)
+		// The file named in full, as the session expands it
+		// (DUA1:[WORK]NOSUCH.TXT;9), as VMS's utilities name one.
+		return fileConditionMessage("EDIT-E", "OPENIN", c.ContainerSession.Condition(err, notFound.Spec, "", false))
 	case errors.As(err, &ambiguous):
 		return vmserrors.Wrap(vmserrors.CLI_AMBIGUOUS, err, "file specification", name)
 	case errors.As(err, &notText):

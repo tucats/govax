@@ -215,7 +215,7 @@ func (c *Interpreter) hostInput(name string) (io.Reader, func(), error) {
 	if loc.Host {
 		f, err := os.Open(loc.Name)
 		if err != nil {
-			return nil, nil, vmserrors.Wrap(vmserrors.GOVAX_HOSTCMD, rms.Explain(err, false), name)
+			return nil, nil, dclcmd.FileFailure(err, name)
 		}
 
 		return f, func() { _ = f.Close() }, nil
@@ -253,7 +253,7 @@ func (c *Interpreter) hostOutput(cmd *exec.Cmd, name string) (func() error, erro
 	if loc.Host {
 		f, err := os.Create(loc.Name)
 		if err != nil {
-			return nil, vmserrors.Wrap(vmserrors.GOVAX_HOSTCMD, rms.Explain(err, true), name)
+			return nil, dclcmd.OutputFailure(err, name)
 		}
 
 		cmd.Stdout = f

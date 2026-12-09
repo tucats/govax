@@ -5354,7 +5354,10 @@ the host and doesn't create a subprocess.
   variable for each symbol (`GOVAX_SYM_name`) and each process logical
   name (`GOVAX_LOG_name`). A `$` in the name becomes `_`, so
   `PARTS$DATA` becomes `GOVAX_LOG_PARTS_DATA`.
-- A failure is reported as `%GOVAX-E-HOSTCMD`.
+- A program that cannot be started, or that ends with a failure
+  status, is reported as `%GOVAX-E-HOSTCMD`. An `/INPUT` or `/OUTPUT`
+  file that can't be opened is reported by RMS's condition, as for a
+  volume file (`%RMS-E-FNF, file not found`).
 - When `vax.sysprv.host` is true, `SPAWN/HOST` requires `SYSPRV` ([Who
   may use host files](#who-may-use-host-files)).
 

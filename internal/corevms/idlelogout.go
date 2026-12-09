@@ -38,12 +38,18 @@ type idleTimeout struct {
 func (sys *System) SetIdleLimit(d time.Duration) { sys.idleLogout.limit = d }
 
 // idleMessage is what an idle terminal is sent before its line closes.
+// The unit is singular for one ("1 minute"), as VMS's !%S makes it.
 func idleMessage(d time.Duration) string {
+	n, unit := int64(d/time.Second), "second"
 	if d >= time.Minute && d%time.Minute == 0 {
-		return fmt.Sprintf("%%GOVAX-W-IDLE, no input for %d minutes - connection closed", d/time.Minute)
+		n, unit = int64(d/time.Minute), "minute"
 	}
 
-	return fmt.Sprintf("%%GOVAX-W-IDLE, no input for %d seconds - connection closed", d/time.Second)
+	if n != 1 {
+		unit += "s"
+	}
+
+	return fmt.Sprintf("%%GOVAX-W-IDLE, no input for %d %s - connection closed", n, unit)
 }
 
 // serviceIdle closes each session terminal that has been idle for the
