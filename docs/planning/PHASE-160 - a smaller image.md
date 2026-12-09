@@ -4,7 +4,12 @@
 below, and reviewed the same day ("The review"). Subtask 1 (the plan,
 and stripped builds) done 2026-12-09. Subtask 2 (`gopackages` without
 `logon`) done 2026-12-09, tagged `v0.1.6` there and pushed. Subtask 3
-(govax on `v0.1.6`) done 2026-12-09.
+(govax on `v0.1.6`) done 2026-12-09. Subtask 4 (compressed embedded
+files) done 2026-12-09. Subtask 5 (documents) done 2026-12-09. Subtask 6
+(`tools/build.ps1`, added at the author's request) done 2026-12-09,
+awaiting the author's check on Windows ("Hands-on checks by the
+author"). The phase is done: tools/build's binary is 30.1 MB on macOS,
+from 48.7 MB.
 
 The author's request (2026-12-09): the govax executable has grown to
 48–49 MB, depending on the platform. Survey where the space goes in the
@@ -20,7 +25,8 @@ what it reads; the author expects that cost to be small.
 
 ## Goal
 
-A govax built by `cmd/govax/build.sh` about a third smaller, with
+A govax built by `tools/build` (and `cmd/govax/build.sh`) about a third
+smaller, with
 nothing lost to a user: every embedded file still on the system volume
 and still readable with no volume, panics' tracebacks and
 `--cpu-profile` still symbolized, and a plain `go build`, `go test`, or
@@ -104,7 +110,8 @@ of `crypto/x509`). No consumer of `gopackages` in the author's tree
 
 ## Proposed decisions
 
-**D.1 — build.sh strips.** `cmd/govax/build.sh` builds with
+**D.1 — the build scripts strip.** `tools/build`, the script the README
+and `build -i` use, and `cmd/govax/build.sh` build with
 `-trimpath` and `-ldflags=-s -w` (both flags, for Linux, where `-s`
 alone may leave DWARF). `-g` (`--debug`) keeps the symbols and DWARF,
 for a debugger. Nothing govax does at run time reads the symbol table:
@@ -171,9 +178,29 @@ the step working too: without the tag the files are embedded raw.
    ./...` checked, the size measured. (done 2026-12-09)
 4. Compressed embedded files (D.3): the build-tagged files, the
    generator, build.sh, the round-trip test; the size measured, and a
-   one-shot command's time with and without.
+   one-shot command's time with and without. (done 2026-12-09)
 5. Documents and close-out: CLAUDE.md's build notes, PERFORMANCE.md's
-   size study, PLAN.md's summary.
+   size study, PLAN.md's summary. (done 2026-12-09)
+6. `tools/build.ps1`, a PowerShell script that builds a Windows
+   `govax.exe` as `tools/build` does (added 2026-12-09 at the author's
+   request). (done 2026-12-09; the author's check on Windows pending)
+
+## Hands-on checks by the author
+
+On a Windows system, from a fresh clone:
+
+1. `tools\build.ps1` builds `govax.exe` (about 31 MB on amd64), and
+   `.\govax --version` reports buildver.txt's version.
+2. `tools\build.ps1 -i` adds one to buildver.txt; `git diff` shows only
+   the number changed (no byte order mark, no CR LF).
+3. `tools\build.ps1 -g` builds the larger, unstripped binary.
+4. `.\govax` starts a console session, and `HELP COPY` and `SHOW TIME`
+   work (the help and the grammar come from the compressed files).
+5. Whether the script warned about CR LF line endings. If it did, git's
+   `core.autocrlf` is on, and govax's text files will have been built in
+   with CR LF; whether govax copes was never tried (none of its
+   developers builds on Windows). A clone made with `git clone -c
+   core.autocrlf=false` avoids it.
 
 ## Progress log
 
@@ -196,10 +223,59 @@ the step working too: without the tag the files are embedded raw.
   33,472,834 bytes, from 35,839,970 (−2.37 M, more than S.4's estimate).
   govax's `go.mod` still names `v0.1.5` until the tag is pushed
   (subtask 3).
-- **2026-12-09 — subtask 3.** The author pushed nothing by hand: with
-  the author's leave, `gopackages`' commit and tag `v0.1.6` were pushed.
+- **2026-12-09 — subtask 3.** With the author's leave, `gopackages`'
+  commit and tag `v0.1.6` were pushed.
   `GOWORK=off go get github.com/tucats/gopackages@v0.1.6` and `go mod
   tidy` pinned it and dropped `resty` and `golang.org/x/net` from
   govax's `go.mod`; `GOWORK=off go build ./...` and `cmd/govax`'s tests
   pass. `main.go`'s `MakePrivate("logon")` and `MakePrivate("insecure")`
   went: the entries they hid no longer exist. No document named them.
+- **2026-12-09 — subtask 4.** `internal/embedzip` (a leaf): `Build`
+  makes an archive of an `fs.FS`'s files, in name order with no time
+  stamps, deflated at the best level; `Open` serves one through
+  `archive/zip`'s reader, which is an `fs.FS` with the implied
+  directories (`fstest.TestFS` passes). The seven packages
+  (`bootdata`, `dclshr`, `fcalc`, `ftnrtl`, `pcalc`, `plirtl`, `what`)
+  each have `embed_files.go` (`!govax_zip`, their old `//go:embed`) and
+  `embed_zip.go` (`govax_zip`, `embed.zip`); `Files` is an `fs.FS` now,
+  read with `fs.ReadFile` and `fs.ReadDir` (`sysvol`, two tests).
+  `internal/embedzip/gen` reads each package's files through the package,
+  so the patterns stay in one place, and writes its archive only when it
+  changes: 5,162,896 bytes of files in 1,725,861. It refuses to run in a
+  tagged build, where its tests skip. `TestArchivesMatchFiles` holds each
+  archive to its files byte for byte, and `TestTargetsComplete` holds
+  gen's list to the packages with an `embed_zip.go`. `.gitignore` has
+  `internal/*/embed.zip`.
+  The surprise: `tools/build`, not `cmd/govax/build.sh`, is the script
+  the README, the user's guide, and `build -i` use. Both now run the
+  generator after `go generate ./...`, and build stripped with the tag;
+  both take `-g`. tools/build's whole run takes 4.4 seconds.
+  The whole suite passes both with and without `-tags govax_zip` (99
+  packages; the tagged run found that gen's first check, a panic in
+  `init`, stopped its own test binary, so it became a check in `run`).
+  tools/build's binary is 30,097,570 bytes, from 33,472,834 (−3.38 M).
+  A MACRO object made by each build is the same bytes.
+  A one-shot command's cost, the median of 20 runs on the author's
+  machine, the raw build against the compressed: `--version` 9.6 against
+  10.4 ms; `macro hello.mar` with no system volume (the macro library read
+  from the embedded files) 22.1 against 24.8 ms; a console session's
+  `SHOW TIME` and `EXIT` with no system volume 23.9 against 25.2 ms. Most
+  of the cost is the RTL and DCLSHR images, which their packages read
+  when govax starts.
+- **2026-12-09 — subtask 5.** CLAUDE.md (the overview's phase list,
+  Build & test's note on release builds and embedding, the
+  architecture's `internal/embedzip`), README.md and USERS-GUIDE.md's
+  "Building govax" (stripped, compressed, `-g`, `go install` larger),
+  tools/README.md, PERFORMANCE.md's study of the size, and PLAN.md's
+  summary.
+- **2026-12-09 — subtask 6.** At the author's request, `tools/build.ps1`:
+  the version and the UTC build time injected, `go generate ./...` (or
+  `-NoGenerate`), the archives, and a stripped `-trimpath` build with the
+  tag for `GOOS=windows`, the architecture `go env GOARCH`'s unless
+  `-Arch`; `-i` increments buildver.txt (UTF-8 with no byte order mark,
+  LF), `-g` keeps the symbols, `-o` names the output. It warns when the
+  checkout has CR LF line endings. Tried here with PowerShell 7 (`pwsh`)
+  on macOS, which cross-builds: amd64 31.4 MB and arm64 28.2 MB (38.9 MB
+  with `-g`), each a PE32+ console executable with the version and time
+  in it; `-i` changed only the number. Windows PowerShell 5.1 itself and
+  a run on Windows are the author's checks.

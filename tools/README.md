@@ -11,6 +11,26 @@ number kept in `cmd/govax/tools/buildver.txt`; it is run after each commit
 of a feature or a significant fix, and the changed `buildver.txt` is
 committed too.
 
+After `go generate ./...` it runs `go run ./internal/embedzip/gen`, which
+writes a compressed copy of each package's embedded files (`embed.zip`,
+never committed), and builds with the `govax_zip` tag, which embeds those
+copies, stripped (`-s -w -trimpath`); `build -g` keeps the symbol table and
+debugging information. See `internal/embedzip` and
+`docs/planning/PHASE-160 - a smaller image.md`.
+
+## build.ps1
+
+`tools\build.ps1` is `tools/build` for Windows, in PowerShell: it builds a
+stripped `govax.exe` with the version and build time injected, after `go
+generate ./...` and the embedded files' archives. `-i` increments the build
+number, `-g` keeps the debugging information, `-Arch amd64` or `arm64`
+chooses the architecture, `-o` names the output, and `-NoGenerate` skips
+`go generate`. `Get-Help tools\build.ps1 -Detailed` (or `-h`) describes it.
+With PowerShell 7 (`pwsh`) on macOS or Linux it cross-builds the Windows
+executable. Clone with `git clone -c core.autocrlf=false` on Windows, so
+govax's text files keep their line endings; the script warns if they
+haven't.
+
 ## odscheck
 
 `tools/odscheck` checks an ODS-2 container's structure from its raw blocks,

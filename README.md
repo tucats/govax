@@ -36,10 +36,12 @@ tools/build
 ```
 
 That builds `./govax` with the build version number and timestamp,
-so `govax --version` reports it. (See `build -h` for more options
+so `govax --version` reports it, stripped of debugging information and
+with its built-in files compressed. (See `build -h` for more options
 you can use with the provided build script.) Put the binary somewhere on your
 `PATH`. You can use a plain `go install ./cmd/govax` if you wish, but
-the binary then reports version 0.0-0 and has no build timestamp to report.
+the binary then reports version 0.0-0, has no build timestamp to report,
+and is larger.
 
 That's the whole installation. The first time it runs, govax makes itself
 a system disk in `~/.govax`.

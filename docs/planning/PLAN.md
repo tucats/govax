@@ -209,7 +209,7 @@ questions, and a progress log extended as that phase is worked.
 | 157 | [PHASE-157 - normalized messages](PHASE-157%20-%20normalized%20messages.md) | Normalized messages: every Go command reports a file it couldn't use as VMS does (its facility's OPENIN, OPENOUT, or SEARCHFAIL over RMS's condition), a host file named in quotes with the RMS condition its host error means; no Go error text in a message; VMS's messages for the Go commands' other failures and DCL's own, checked by a probe (`testdata/msg157`); govax's own messages in one facility and the style guide's rules, the compilers' diagnostics among them — planned 2026-12-08, done 2026-12-09 (the author's hands-on checks listed in its doc) |
 | 158 | [PHASE-158 - rounding out LIB](PHASE-158%20-%20rounding%20out%20LIB.md) | Rounding out LIB$: the routines LIBRTL.EXE's vector still stubs (FIND_IMAGE_SYMBOL, the trees, GETQUI, DECODE_FAULT, SIM_TRAP, the node name routines, ...), taking over what Phases 60 and 61 left; LIB$GET_LOGICAL as a govax extension; the OTS$ packed decimal entries; probed on VMS 7.1 — planned and reviewed 2026-12-09, done 2026-12-09 (all but 15 of 7.3's LIBRTL entries provided) |
 | 159 | [PHASE-159 - WHAT utility](PHASE-159%20-%20WHAT%20utility.md) | WHAT, a utility in PL/I that shows what each user's processes are running (PID, terminal, user, image, CPU time, time logged in), installed with WORLD and defined by WHAT.CLD, its sources in SYS$EXAMPLES; JPI$_IMAGNAME names VMS's image while govax does a command in Go; checked on the simh VAX — planned 2026-12-09, done 2026-12-09 (three probe rounds on VMS 7.1; the image itself runs only on govax, the program on VMS built there from its MACRO) |
-| 160 | [PHASE-160 - a smaller image](PHASE-160%20-%20a%20smaller%20image.md) | A smaller govax: a survey of where the executable's 48.7 MB goes; build.sh strips; `gopackages` without its `logon` command and its HTTP packages; the embedded files compressed in build.sh's builds — planned and reviewed 2026-12-09 |
+| 160 | [PHASE-160 - a smaller image](PHASE-160%20-%20a%20smaller%20image.md) | A smaller govax: a survey of where the executable's 48.7 MB goes; build.sh strips; `gopackages` without its `logon` command and its HTTP packages; the embedded files compressed in build.sh's builds — planned, reviewed, and done 2026-12-09 (48.7 MB to 30.1 MB on macOS) |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2489,6 +2489,35 @@ image), PLI-MANUAL.md's 12.8 ($GETJPI from PL/I), VAX-VMS-INTERNALS.md
 and installed images") describe it. What it left is its doc's "Where
 things stand".
 
+
+## A smaller image (Phase 160)
+
+Phase 160 (planned, reviewed, and done 2026-12-09, from the author's
+request) made the govax executable that `tools/build` makes smaller:
+48.7 MB to 30.1 MB on macOS (arm64), 38% less. Its doc,
+[PHASE-160 - a smaller image](PHASE-160%20-%20a%20smaller%20image.md),
+has the survey of where the bytes went (S.1–S.5), the decisions (D.1 to
+D.3), and the log.
+
+- **Stripped builds** (−12.9 MB): `tools/build` and `cmd/govax/build.sh`
+  build with `-trimpath -ldflags "-s -w ..."`; `-g` keeps the symbols
+  and DWARF. Tracebacks and profiles use pclntab, which stays.
+- **`gopackages` v0.1.6** (−2.4 MB): its `logon` command, `--insecure`,
+  `rest` package, and `util.AcceptedMediaType` gone, and with them
+  `net/http`, `crypto/tls`, `encoding/xml`, and `resty`.
+- **Compressed embedded files** (−3.4 MB): `internal/embedzip`. Each
+  embedding package's `//go:embed` is in `embed_files.go`, built without
+  the `govax_zip` tag; `embed_zip.go`, built with it, embeds an
+  `embed.zip` that `go run ./internal/embedzip/gen` writes (gitignored)
+  and serves it through `archive/zip`'s `fs.FS`. The build scripts run
+  the generator and use the tag; `go build` and `go test` embed the
+  files raw. gen's test holds every archive to its files.
+- **`tools/build.ps1`**: the same build for Windows, in PowerShell,
+  cross-building from `pwsh` elsewhere; its run on Windows is the
+  author's check.
+
+Left for later (S.5): map literals' `init` functions as static tables,
+and `golang.org/x/text/message` replaced, about 0.5–0.75 MB together.
 
 ## Candidate phases
 

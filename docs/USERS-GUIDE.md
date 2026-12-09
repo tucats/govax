@@ -174,6 +174,17 @@ it directly from a clone of the repository:
 tools/build      # makes ./govax with version number injected into build
 ```
 
+The binary is stripped of its symbol table and debugging information, and
+its built-in files are compressed in it, which makes it about 30 MB rather
+than 49. `tools/build -g` keeps the debugging information, for running govax
+under a debugger such as `dlv`. A plain `go build ./cmd/govax` or `go install
+./cmd/govax` works too, but makes a larger binary that reports version 0.0-0.
+
+On Windows, `tools\build.ps1`, a PowerShell script, does the same and makes
+`govax.exe` (`tools\build.ps1 -h` lists its options). Clone the repository
+with `git clone -c core.autocrlf=false`, so govax's built-in text files
+keep their line endings.
+
 govax needs no other files. The files it reads at startup (its command
 grammar, help text, startup procedure, microkernel, and libraries) are
 built into the executable. The first time govax runs, it copies them to

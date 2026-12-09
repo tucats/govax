@@ -27,9 +27,11 @@ program over DCLSHR.EXE, done 2026-12-07), 155 (library updates among
 processes, done 2026-12-08), 156 (HFSRTL, the host file library, done
 2026-12-08), 157 (normalized messages, done 2026-12-09; the message
 style is `docs/planning/STYLE-GUIDE.md`'s "Message texts"), 158
-(rounding out LIB$: all but 15 of LIBRTL's entries, done 2026-12-09), and 159 (WHAT, a
+(rounding out LIB$: all but 15 of LIBRTL's entries, done 2026-12-09), 159 (WHAT, a
 PL/I utility showing what each user runs, and the image a Go command shows, done
-2026-12-09). Before it came PL/I (Phases
+2026-12-09), and 160 (a smaller image: stripped builds, `gopackages` without
+HTTP, compressed embedded files; 48.7 MB to 30.1 MB on macOS, done 2026-12-09).
+Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
 
@@ -122,6 +124,15 @@ one as `planning/PHASE-nn - topic.md`.
   `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`, `./internal/what`,
   `./internal/bootdata` (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
   minor id with each new entry.
+- Release builds (`tools/build`, `cmd/govax/build.sh`) are stripped (`-s -w
+  -trimpath`; `-g` keeps the debug information) and compress the embedded files
+  (Phase 160): after `go generate`, `go run ./internal/embedzip/gen` writes each
+  package's `embed.zip` (gitignored), and the build uses `-tags govax_zip`. A
+  package's `//go:embed` lives in its `embed_files.go` (`!govax_zip`, what `go
+  build` and `go test` use); its `embed_zip.go` embeds the archive. A new package
+  that embeds files gets both and an entry in gen's `targets`
+  (`TestTargetsComplete`); its exported files are an `fs.FS`, read with
+  `fs.ReadFile`.
 - `internal/rms` is the only package that reads or writes a volume through the
   sibling module `github.com/tucats/ods2`. A few others import its leaf types
   only: `ondisk.Uic` and `volume.ErrDirectoryName` (`dclcmd`'s CREATE/DIRECTORY
@@ -221,6 +232,8 @@ this is the map.
   `TestDebuggerSessionOracle`.
 - `internal/bootdata` — built-in files: grammars, STARTUP.COM, starlet macros, help
   sources.
+- `internal/embedzip` — the embedded files compressed in a release build: an
+  archive from an `fs.FS` and back, a leaf; `gen` writes the packages' archives.
 - `cmd/govax` — the CLI: options, subcommands (`console`, `run`, `macro`, `fortran`,
   `pli`, `link`, `library`, `analyze`), the terminal and control keys, prompt history.
 

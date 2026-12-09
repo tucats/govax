@@ -938,6 +938,49 @@ extra millisecond ever matters, profile the idle wake-up first (O4).
 `TestFairness` and `TestMilestone` (multitest) continue to bound the
 scheduler's part on the instruction-count clock, in the normal suite.
 
+## Study: the executable's size (Phase 160, 2026-12-09)
+
+The govax executable had grown to 48.7 MB on macOS (arm64), and about
+as much elsewhere (`planning/PHASE-160 - a smaller image.md`).
+
+**Method.** `size -m` on the binary for its Mach-O sections, `go tool
+nm -size -sort size` summed by package, and a search of the binary for
+each embedded file's bytes. For time, the median of 20 runs of each
+command, the two builds alternating.
+
+**Where the bytes went** (before):
+
+| Part | MB | What it is |
+|---|---:|---|
+| Machine code | 14.2 | govax's own packages 10.1 (the FORTRAN compiler 2.4, PL/I 1.7) |
+| pclntab | 10.6 | Go's tables for tracebacks, the garbage collector, profiles |
+| DWARF | 10.3 | debugging information |
+| Symbol table | 3.6 | |
+| String data | 6.0 | 5.2 of it the embedded files, stored uncompressed |
+| Type and function metadata, data | 3.9 | |
+
+**What was done**, each step's binary stripped from then on:
+
+| Step | MB |
+|---|---:|
+| Before | 48.7 |
+| Stripped: `-s -w -trimpath` | 35.8 |
+| `gopackages` without its HTTP client (`net/http`, `crypto/tls`, `resty`) | 33.5 |
+| Embedded files compressed (5.16 MB of files in 1.73) | 30.1 |
+
+**The cost.** Each embedded file is decompressed when it is opened. A
+one-shot command pays 1 to 3 ms: `govax --version` 9.6 against 10.4 ms,
+`govax macro` of a small file with no system volume 22.1 against 24.8
+ms, a console session's `SHOW TIME` with no system volume 23.9 against
+25.2 ms. Most of it is the RTL and DCLSHR images, which their packages
+read as govax starts.
+
+**What's left** (not done): `init` functions that build large map
+literals (`vmserrors`, `corevms`, `mthrtl`, `rms`, `cpu`, about 0.4 MB of
+code) could be static tables, and `golang.org/x/text/message` could be
+replaced by a small number formatter (about 0.25 MB). pclntab can't be
+reduced, and UPX-style packers are unreliable on arm64 macOS.
+
 ## Deferred design issues
 
 **Clock, console output, and context switching (from Study 1, 2026-10-06).**
