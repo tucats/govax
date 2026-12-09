@@ -5701,6 +5701,24 @@ condition for is the HFS facility's own (`HFS-E-ISDIR`, "file is a
 directory"), so a program, TYPE.EXE, and the Go commands all show
 `-RMS-E-FNF` for a missing host file, as for a volume file.
 
+A message names a host file by its path in double quotes, as it may be
+typed on a command line (`rms.QuoteHost`), so that it can't be taken for
+a VMS file name. Under the message, the condition goes on a line of its
+own, as VMS shows a second condition:
+
+```text
+%COPY-E-OPENIN, error opening "./notes.txt" as input
+-RMS-E-FNF, file not found
+```
+
+A Go command builds those lines from the error it was given
+(`rms.Session.Condition`, `rms.CauseLines`), and never shows the Go
+error's own text. A failure that isn't about a file follows the same
+form. govax's own message comes first, and the reason follows on a line
+of its own, `-GOVAX-I-REASON, ...` (`vmserrors.Reason`). The
+configuration key `vax.messages.cause` adds the Go error on a last line,
+`-GOVAX-I-CAUSE, ...`, for debugging.
+
 **Who may.** VMS has no host, so no VMS rule says who may reach it; with
 the configuration key `vax.sysprv.host` true, govax's own rule is that
 only a process holding SYSPRV may. It is one privilege rule (7.14), and

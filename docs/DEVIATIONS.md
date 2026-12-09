@@ -3320,3 +3320,31 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 - **Status**: open: the items above. The wait, its messages and statuses, readers, and
   Ctrl/Y were settled by the first probe (subtask 6); the readers and writers of whole
   files by the second (subtasks 9 to 11).
+
+
+### [Phase 157] Messages that are govax's own, beside VMS 7.1's
+
+- **Where**: the commands' messages, held to VMS 7.1's by `TestMsg157Oracle`
+  (`testdata/msg157`), whose `msg157Differ` list names each piece that differs and why;
+  `internal/dclcmd/compilerend.go`; EDIT (`dclcmd/edit.go`) and the console's ASM
+  (`machine/consolefile.go`).
+- **What**:
+  - **PRINT** at the DCL prompt is the console's expression command, and govax has no print
+    queues, so `PRINT file` doesn't queue a file as VMS's does (F29). A question for the
+    author. Open.
+  - **LIBRARY/LIST** names govax's librarian as a library's creator, not VMS's (K03#7).
+    Kept.
+  - **MOUNT** makes the device that a container is mounted on, so a device name VMS doesn't
+    have (DUA999) is one it may make, and its second parameter is a container file, not a
+    volume label (K08#3, #4). Kept.
+  - **The compilers' closing messages**: FORTRAN's and PL/I's ENDNOOBJ and ENDDIAGS take the
+    worst diagnostic's severity, and the FORT and PLIG facility numbers are govax's (0xFFD,
+    0xFFC). The VAX the probes ran on has no compiler. Unconfirmed.
+  - **EDIT of a file that isn't there** is `%EDIT-E-OPENIN` over RMS's condition. VMS's
+    EDIT/TPU says this in its own words; govax's EDIT runs a host editor. Unconfirmed.
+  - **The console's ASM of a volume file that isn't there** is `%GOVAX-E-OPENIN` over RMS's
+    condition, in the form the utilities use. VMS has no ASM command. govax's choice.
+  - **The compilers' diagnostics** are govax's own words in VMS's form (lowercase, no final
+    period). VAX FORTRAN's and VAX-11 PL/I's texts weren't copied; PL/I's SUMMARY is the
+    1983 manual's.
+- **Status**: open: PRINT. The rest are kept or unconfirmed.

@@ -660,7 +660,7 @@ comes first.
 11. Documents: USERS-GUIDE.md's examples and message texts,
     FORTRAN-MANUAL.md and PLI-MANUAL.md where they quote a message,
     VAX-VMS-INTERNALS.md if it describes the mechanism, DEVIATIONS.md;
-    PLAN.md's summary.
+    PLAN.md's summary. (done 2026-12-09)
 12. The author's hands-on checklist.
 
 ## Progress log
@@ -1283,11 +1283,36 @@ pieces); each now matches VMS 7.3:
   library was regenerated.
 - Tests: the whole suite.
 
+### 2026-12-09: subtask 11, the documents
+
+- **A check of every quoted message.** A throwaway program dumped every
+  message text govax knows (`vmserrors.Messages` and `vmsdef`'s tables),
+  and the compilers' tables were read from their source. A script then
+  matched every `%FAC-S-IDENT, text` line in `docs/` and HELP against
+  them, with FAO and fmt directives as wildcards and a line that wraps
+  taken as a prefix. What it found were prose mentions, not stale
+  quotes. The subtasks had kept their own examples up to date as they
+  went. Two greps confirm that no message line in the documents shows Go
+  error text, and that none names a host file without quotes.
+- **USERS-GUIDE.md**: the general rules of chapter 6 say how a message
+  reads (facility, severity, the "-" lines under it, `-GOVAX-I-REASON`,
+  the GOVAX facility); the debugging keys add `vax.messages.cause`.
+- **VAX-VMS-INTERNALS.md** 9.12: a host file is named in quotes; the
+  condition goes on a line of its own; a Go command never shows the Go
+  error, and `vax.messages.cause` adds it.
+- **DEVIATIONS.md**: "[Phase 157] Messages that are govax's own, beside
+  VMS 7.1's": PRINT (open, the author's question), LIBRARY/LIST's
+  creator, MOUNT's devices, the compilers' closing messages, EDIT's and
+  ASM's OPENIN, and the compilers' own wording.
+- **PLAN.md**: the phase's row is marked done, and a summary section is
+  added. **CLAUDE.md** names Phase 157 and the style guide's "Message
+  texts".
+- FORTRAN-MANUAL.md and PLI-MANUAL.md were brought up to date in
+  subtasks 4 and 10, and the check found nothing left in them.
+
 ## Where things stand
 
-- Subtask 11: the documents (USERS-GUIDE.md's examples, the manuals'
-  quoted messages, VAX-VMS-INTERNALS.md, DEVIATIONS.md, PLAN.md's
-  summary).
+- Subtask 12: the author's hands-on checklist.
 - A question for the author: PRINT at the DCL prompt (F29).
 - Not in this phase: VMS's terminal driver shows a form feed on a
   terminal without hardware form feeds as the blank lines to the next

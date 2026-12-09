@@ -2168,6 +2168,11 @@ DEBUG` switch `NAME`. The switch names are `vm`, `tb`, `symbols`,
 `privileges`, and `userstep`. These switches trace the internal operation of govax and are
 intended mainly for govax developers.
 
+`vax.messages.cause` (true or false, default false), when true, adds
+the internal error behind a message on a last line of its own,
+`-GOVAX-I-CAUSE, ...`. A message never shows that error otherwise. It is
+for finding a problem in govax, and for reporting one.
+
 ---
 
 ## 5. Files, volumes, and devices
@@ -3305,6 +3310,16 @@ The following general rules apply, as they do in DCL on VMS:
   `/LIBRARY`).
 - Each command sets `$STATUS` (see
   [Statuses](#statuses-status-and-severity)).
+- A command reports a failure in VMS's form, `%FACILITY-S-IDENT, text`,
+  where S is the severity: S (success), I (information), W (warning), E
+  (error), or F (fatal). The lines under the message begin with `-` and
+  say why. For a file, that is RMS's condition
+  (`-RMS-E-FNF, file not found`). For a failure that VMS has no
+  condition for, it is `-GOVAX-I-REASON` and the reason in words.
+  Messages that belong to govax and to no VMS utility use the facility
+  `GOVAX`. The configuration key `vax.messages.cause` adds the internal
+  error behind a message on a last line, `-GOVAX-I-CAUSE`, which helps
+  when you report a problem.
 
 ### 6.1 Files and directories
 
