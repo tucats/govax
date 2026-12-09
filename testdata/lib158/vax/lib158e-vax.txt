@@ -1,0 +1,298 @@
+LIB158E: LIB$DECODE_FAULT, and LIB$SIM_TRAP as a handler
+  the action routine reached, form 1
+D01 DECODE_FAULT: DIVF3 by zero to memory, write and continue R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  action calls=1 argc=13 opcode=00000047 pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=49 read=00000000 (00000000) write=00000000
+  op2 type=49 read=00000004 (00004080) write=00000000
+  op3 type=51 read=00000000 (00000000) write=0000005C
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00000 res=12345678 55555555
+  the action routine reached, form 2
+D01 DECODE_FAULT: DIVF3 by zero to memory, write and continue R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  action calls=1 argc=13 opcode=00000047 pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 1
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=49 read=00000000 (00000000) write=00000000
+  op2 type=49 read=00000004 (00004080) write=00000000
+  op3 type=51 read=00000000 (00000000) write=0000005C
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00000 res=12345678 55555555
+%SYSTEM-F-ACCVIO, access violation, reason mask=05, virtual address=7EB69BFC, PC=818E9752, PSL=03C00000
+
+  Improperly handled condition, image exit forced.
+
+	Signal arguments	      Stack contents
+
+%SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=7FED576A, PSL=03C00000
+
+  Improperly handled condition, image exit forced.
+
+	Signal arguments	      Stack contents
+
+	Number = 00000003		 00000000
+	Name   = 0000043C		 025C0000
+		 7FED576A		 7FED576C
+		 03C00000		 7FED5730
+					 80000014
+					 000000FC
+					 7FED56EC
+					 00000000
+					 7FED57EC
+					 7FED5614
+
+	Register dump
+
+	R0 = 03C00000  R1 = 7FED5768  R2 = 000000FC  R3 = 7FED56EC
+	R4 = 00000000  R5 = 00000004  R6 = 7FED57EC  R7 = 7FED566D
+	R8 = 7FED5800  R9 = 7FED5614  R10= 7FED56EC  R11= 7FED56A8
+	AP = 7FED556C  FP = 7FED552C  SP = 7FED55A0  PC = 7FED576A
+	PSL= 03C00000
+
+  ** case 1: the image ended with %X7FFEC964
+  the action routine reached, form 1
+D02 DECODE_FAULT: DIVF2 by zero to R6 R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  action calls=1 argc=13 opcode=00000046 pc0 psl=03C00000 ops=2 user=00000077
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00004080 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00004080 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc7
+  op1 type=49 read=00000000 (00000000) write=00000000
+  op2 type=50 read=FFFFFFFF (00004080) write=EE000018
+  after R0=00001000 R6=12345678 R7=00001007 psl=03C00000 res=55555555 55555555
+  the action routine reached, form 1
+D03 DECODE_FAULT: DIVF3 (R7)+, autoincrement R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  action calls=1 argc=13 opcode=00000047 pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00001006 R7=00000200 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00000204
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc12
+  op1 type=49 read=00000000 (00000000) write=00000000
+  op2 type=49 read=00000004 (00004080) write=00000000
+  op3 type=51 read=00000000 (00000000) write=0000005C
+  after R0=00001000 R6=00001006 R7=00000204 psl=03C00000 res=12345678 55555555
+  the action routine reached, form 1
+D04 DECODE_FAULT: DIVF3, divisor made 2.0, LIB$_RESTART R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  action calls=1 argc=13 opcode=00000047 pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=49 read=0000000C (00000000) write=00000000
+  op2 type=49 read=00000004 (00004080) write=00000000
+  op3 type=51 read=00000000 (00000000) write=0000005C
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00000 res=00004000 55555555
+  the action routine reached, form 1
+D05 DECODE_FAULT: DIVF3, SS$_RESIGNAL R0=000004BC sig=1 000004BC 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  action calls=1 argc=13 opcode=00000047 pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=49 read=00000000 (00000000) write=00000000
+  op2 type=49 read=00000004 (00004080) write=00000000
+  op3 type=51 read=00000000 (00000000) write=0000005C
+  the action routine reached, form 1
+D06 DECODE_FAULT: DIVF3, three arguments (no user argument) R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  action calls=1 argc=13 opcode=00000047 pc0 psl=03C00000 ops=3 user=00000000
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=49 read=00000000 (00000000) write=00000000
+  op2 type=49 read=00000004 (00004080) write=00000000
+  op3 type=51 read=00000000 (00000000) write=0000005C
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00000 res=12345678 55555555
+  the action routine reached, form 1
+D07 DECODE_FAULT: MULF3 overflow R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 000004B4 pc0 n=3
+  action calls=1 argc=13 opcode=00000045 pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/000004B4 sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=49 read=00000010 (FFFF7FFF) write=00000000
+  op2 type=49 read=00000010 (FFFF7FFF) write=00000000
+  op3 type=51 read=00000000 (00000000) write=0000005C
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00000 res=12345678 55555555
+  the action routine reached, form 1
+D08 DECODE_FAULT: MULF3 underflow, FU set R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 000004C4 pc0 n=3
+  action calls=1 argc=13 opcode=00000045 pc0 psl=03C00040 ops=3 user=00000077
+  action sig=0/000004C4 sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=49 read=00000014 (00000080) write=00000000
+  op2 type=49 read=00000014 (00000080) write=00000000
+  op3 type=51 read=00000000 (00000000) write=0000005C
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00040 res=12345678 55555555
+  the action routine reached, form 1
+D09 DECODE_FAULT: DIVD3 by zero R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  action calls=1 argc=13 opcode=00000067 pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=57 read=0000001C (00000000) write=00000000
+  op2 type=57 read=00000024 (00004080) write=00000000
+  op3 type=59 read=00000000 (00000000) write=0000005C
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00000 res=12345678 55555555
+  the action routine reached, form 1
+D10 DECODE_FAULT: DIVH3 by zero (a two-byte opcode) R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  action calls=1 argc=13 opcode=000067FD pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc17
+  op1 type=73 read=0000003C (00000000) write=00000000
+  op2 type=73 read=0000004C (00004001) write=00000000
+  op3 type=75 read=00000000 (00000000) write=0000005C
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00000 res=12345678 55555555
+  the action routine reached, form 1
+D11 DECODE_FAULT: MOVL @#4,R6, an access violation R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 0000000C pc0 n=5
+  action calls=1 argc=13 opcode=000000D0 pc0 psl=03C00000 ops=2 user=00000077
+  action sig=0/0000000C sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc7
+  op1 type=25 read=00000004 (00000000) write=00000000
+  op2 type=27 read=00000000 (00000000) write=EE000018
+  after R0=00001000 R6=12345678 R7=00001007 psl=03C00000 res=55555555 55555555
+  the action routine reached, form 1
+D12 DECODE_FAULT: ADDF3 of a reserved operand R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 00000454 pc0 n=3
+  action calls=1 argc=13 opcode=00000041 pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/00000454 sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=49 read=00000018 (00008000) write=00000000
+  op2 type=49 read=00000004 (00004080) write=00000000
+  op3 type=51 read=00000000 (00000000) write=0000005C
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00000 res=12345678 55555555
+D13 DECODE_FAULT: opcode 57, reserved, continue R0=0000043C sig=1 0000043C 00000000 00000000 00000000 00000000
+  signal 0000043C pc0 n=3
+  LIB$DECODE_FAULT returned 00000918
+  the action routine reached, form 1
+D14 DECODE_FAULT: BPT, continue R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 00000414 pc0 n=3
+  action calls=1 argc=13 opcode=00000003 pc0 psl=03C00000 ops=0 user=00000077
+  action sig=0/00000414 sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc1
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00000 res=55555555 55555555
+  the action routine reached, form 1
+D15 DECODE_FAULT: DIVF3 redefined as RL, RL, WL R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  action calls=1 argc=13 opcode=00000047 pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=25 read=00000000 (00000000) write=00000000
+  op2 type=25 read=00000004 (00004080) write=00000000
+  op3 type=27 read=00000000 (00000000) write=0000005C
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00000 res=12345678 55555555
+D16 DECODE_FAULT: DIVL3 by zero (a trap) R0=00000484 sig=1 00000484 00000000 00000000 00000000 00000000
+  signal 00000484 pc4 n=3
+  LIB$DECODE_FAULT returned 00000918
+D17 DECODE_FAULT: LIB$SIGNAL of a condition R0=00001230 sig=1 00001230 00000000 00000000 00000000 00000000
+  signal 00001230 pc7 n=3
+  LIB$DECODE_FAULT returned 00000918
+D18 DECODE_FAULT called with a signal that is no fault R0=00000918 sig=0 00000000 00000000 00000000 00000000 00000000
+  the action routine reached, form 1
+D19 DECODE_FAULT: CASEL @#4, R15 set past the table R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 0000000C pc0 n=5
+  action calls=1 argc=13 opcode=000000CF pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/0000000C sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc8
+  op1 type=25 read=00000004 (00000000) write=00000000
+  op2 type=25 read=FFFFFFFF (00000000) write=00000000
+  op3 type=25 read=FFFFFFFF (00000001) write=00000000
+  after R0=00001000 R6=00001006 R7=00001007 psl=03C00000 res=55555555 55555555
+%SYSTEM-F-ACCVIO, access violation, reason mask=05, virtual address=7EB69BFC, PC=818E95F4, PSL=03C00000
+
+  Improperly handled condition, image exit forced.
+
+	Signal arguments	      Stack contents
+
+%SYSTEM-F-ROPRAND, reserved operand fault at PC=80000010, PSL=03C00004
+
+  Improperly handled condition, image exit forced.
+
+	Signal arguments	      Stack contents
+
+	Number = 00000003		 818E8C4D
+	Name   = 00000454		 00000002
+		 80000010		 7FED55F0
+		 03C00004		 7FED55D8
+					 00000004
+					 7FED53A4
+					 00000005
+					 00000000
+					 818E900C
+					 05000001
+
+	Register dump
+
+	R0 = 03C00000  R1 = 7FED5768  R2 = 000000FC  R3 = 7FED56EC
+	R4 = 00000000  R5 = 00000004  R6 = 7FED57EC  R7 = 7FED566D
+	R8 = 7FED5800  R9 = 7FED5614  R10= 7FED56EC  R11= 7FED56A8
+	AP = 7FED5594  FP = 7FED5554  SP = 7FED55C8  PC = 80000010
+	PSL= 03C00004
+
+  ** case 120: the image ended with %X7FFEC964
+  the action routine reached, form 1
+D21 DECODE_FAULT: a trace fault, T and TP cleared, LIB$_RESTART R0=0000600D sig=0 00000000 00000000 00000000 00000000 00000000
+  signal 00000464 pc0 n=3
+  action calls=1 argc=13 opcode=000000D6 pc0 psl=43C00010 ops=1 user=00000077
+  action sig=0/00000464 sigproc=1 context=1 orig R6=00000007 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00000007 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc2
+  op1 type=26 read=FFFFFFFF (00000007) write=EE000018
+  after R0=00001000 R6=00000008 R7=00001007 psl=03C00000 res=55555555 55555555
+  the action routine reached, form 1
+D22 DECODE_FAULT: the signal procedure, a fault (flag, context, sigargs) R0=00001230 sig=1 00001230 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  signal 00001230 pc0 n=3
+  action calls=1 argc=13 opcode=00000047 pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=49 read=00000000 (00000000) write=00000000
+  op2 type=49 read=00000004 (00004080) write=00000000
+  op3 type=51 read=00000000 (00000000) write=0000005C
+  the action routine reached, form 1
+D23 DECODE_FAULT: the signal procedure, a trap (flag, context, sigargs) R0=00001230 sig=1 00001230 00000000 00000000 00000000 00000000
+  signal 000004BC pc0 n=3
+  signal 00001230 pc16 n=3
+  action calls=1 argc=13 opcode=00000047 pc0 psl=03C00000 ops=3 user=00000077
+  action sig=0/000004BC sigproc=1 context=1 orig R6=00001006 R7=00001007 pc0
+  R1 at its entry was the environment value: 0
+  regs 00001000 00001001 00001002 00001003 00001004 00001005 00001006 00001007
+  regs 00001008 00001009 0000100A 0000100B ap0 fp0 sp0 pc16
+  op1 type=49 read=00000000 (00000000) write=00000000
+  op2 type=49 read=00000004 (00004080) write=00000000
+  op3 type=51 read=00000000 (00000000) write=0000005C
+  the action routine reached, form 1
+  ** case 124: the image ended with %X7FFEC964
+T09 SIM_TRAP as the faulter's handler: DIVF3 by zero R0=00000494 sig=1 00000494 00000000 00000000 00000000 00000000

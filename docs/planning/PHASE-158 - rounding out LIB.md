@@ -4,8 +4,8 @@
 the author the same day ("The review"): every recommendation taken.
 Subtask 1's survey and probe round 1 done 2026-12-09, round 1 run on
 VMS 7.1 the same day ("Round 1's results"); round 2 written and run the
-same day ("Round 2's results"); round 3 written the same day, to be run
-on VMS.
+same day ("Round 2's results"); round 3 written and run the same day
+("Round 3's results").
 
 The author's request (2026-12-09): review which LIB$ routines govax still
 lacks (LIB$FIND_IMAGE_SYMBOL, LIB$GET_LOGICAL, LIB$SET_LOGICAL were the
@@ -656,6 +656,181 @@ What it shows:
     LIB$_INVARG. Without resultant-length the string is blank-padded.
   - D.9's Phase IV model is not what 7.1 does here.
 
+## Round 3's results (VMS 7.1, 2026-12-09)
+
+The author ran round 3 on the same VAX. `vax/lib158c.raw` is the
+session, and `vax/lib158x-vax.txt` is each program's output (E, O, G,
+A, I). It ran to the end. Running one case in each image worked: three
+DECODE_FAULT cases crashed, and five DIV_PK_SHORT cases timed out, and
+each lost only itself. One crashed image took about a minute to run
+down, which looked like a hang. A crash's report went both to the
+terminal and to the .OUT file, since SYS$OUTPUT and SYS$ERROR were
+different files.
+
+- **V.25 DECODE_FAULT's action routine is passed by descriptor**, as the
+  VSI manual says. A descriptor of type ZEM (form 1) or BPV (form 2)
+  reaches the action routine. Through a BPV, R1 holds the bound
+  procedure value's environment at the routine's entry. Round 2's bare
+  entry mask address (form 0) crashes: an access violation in system
+  space, then a reserved opcode on the stack (V.18's crash). D02 to D24
+  ran in form 1.
+- **V.26 The action routine's 13 arguments** (D01 to D21):
+  - Opcode, by reference: a two-byte opcode is a word, ^X67FD for
+    DIVH3.
+  - Instruction PC: the faulting instruction's.
+  - PSL, by reference: the fault's. FU shows in D08, T and TP in D21.
+  - Registers: 16 longwords. R0 to R11 are as at the fault, and AP, FP,
+    and SP are the faulting routine's. R15 is the address past the
+    instruction, and an autoincrement shows already done (D03: R7 went
+    from ^X200 to ^X204).
+  - Operand count, then the operand types: a longword each, the data
+    type times 8 plus the access. The access is 1 read, 2 modify, and 3
+    write; the data type is 3 L, 6 F, 7 D, and 9 H. So F read is 49, F
+    write 51, F modify 50, L read 25, L write 27, D read 57, and H read
+    73.
+  - Read locations: a memory operand's address. A register or literal
+    operand's points to a copy of the value outside the program's data
+    and the registers array.
+  - Write locations: a memory operand's address. A register operand's
+    points to its longword in the registers array.
+  - Signal arguments: a copy of the signal array, not the one the
+    handler passed, with the same condition. Then the signal
+    procedure, a context (nonzero), and the user argument (0 if
+    DECODE_FAULT got three arguments, D06). Last, the original
+    registers, before operand evaluation: R7 is still ^X200 in D03.
+- **V.27 What the action routine's status does:**
+  - SS$_CONTINUE goes on after the instruction. What the routine wrote
+    through the write locations stays, register operands included (R6
+    in D02 and D11), and R15 can be changed (D19 continued at a CASEL
+    target the routine set).
+  - LIB$_RESTART runs the instruction again: D04's divisor, made 2.0,
+    gave 0.5. After a trace fault with T and TP cleared (D21), INCL ran
+    once more.
+  - SS$_RESIGNAL passes the condition on to the next handler (D05). The
+    faulting routine's handler isn't called again, and DECODE_FAULT
+    doesn't return to its caller: it unwound the frames first, as the
+    manual says ("call after stack unwind").
+  - The signal procedure is called (flag, context, signal-arguments)
+    (D22, D23). With flag 1 it signals the condition as a fault, its PC
+    at the instruction; with flag 0 as a trap, its PC past it. The
+    faulting routine's handler sees it. The Fortran example's order,
+    (flag, signal-arguments, context) (D24), crashes.
+- **V.28 What DECODE_FAULT handles.** It called the action routine for
+  FLTDIV_F, FLTOVF_F, FLTUND_F, ACCVIO (D11, D19), ROPRAND (D12), BPT
+  (D14: no operands, R15 past the BPT), and TBIT (D21). It returns
+  SS$_RESIGNAL, without calling the routine, for a reserved opcode it
+  can't decode (D13, opcode ^X57), an integer trap (D16), a condition
+  of the program's own (D17), and a signal array that is no fault
+  (D18). Instruction definitions replace the built-in ones (D15:
+  DIVF3 as RL, RL, WL gave L types). One with an access code of 7 (D20)
+  crashed the image.
+- **V.29 LIB$SIM_TRAP as a routine's own handler** (T09) works on VMS:
+  the trap it signals passes back through it (a trap now, so
+  SS$_RESIGNAL) to the next handler, which got SS$_FLTDIV. govax's
+  NOTIMPL stub loops here (round 2's log entry).
+- **V.30 OTS$DIV_PK_LONG's precision-data is a signed longword**: -1
+  (^XFFFFFFFF, P26) divides by 10, so 1000/3 gives 33. Data 0, 1, and 2
+  give 333, 3333, and 33333 (P18, P19, P21). Round 2's P11 passed
+  ^XFFFF, which is 65535, not -1. A data that large (P11, P20, P23)
+  signals SS$_DECOVF and stores the quotient unscaled: 333, and 1018
+  for P23. A quotient too long for its precision (P22, 333 into 2
+  digits) stores its low digits, 33, and signals SS$_DECOVF. Where
+  between 31 (round 2's P10, fine) and 65534 data turns to overflow is
+  open.
+- **V.31 OTS$DIV_PK_SHORT** gave 333 for 1000/3, data 0 (P24), and
+  signaled SS$_FLTDIV for a zero divisor (P15). Every case whose
+  quotient has more than three digits ran over 30 seconds: P12, P13,
+  P14, P17, and P25 (1/7 with data 6, which is 142857). That fits
+  division by repeated subtraction, its time growing with the quotient.
+- **V.32 CVT$FTOF** (C01 to C31) returns a status mask in R0, the CVT$M_
+  bits of `$CVTDEF`, not a condition: 0 for success.
+  - Errors: INVALID_INPUT_TYPE (1, C21), INVALID_OUTPUT_TYPE (2, C22),
+    and INVALID_OPTION (4). The last comes for an unknown bit (C23), two
+    rounding modes (C24), and an address passed for the options (C29).
+    So the options are by value, as the argument table says, and the
+    output isn't written.
+  - Without REPORT_ALL the mask is 0 even for a result that isn't exact
+    (C10). With it: INEXACT ^X800, OVERFLOW ^X200, UNDERFLOW ^X400,
+    INVALID ^X100, INFINITE 8, and DENORMALIZED ^X10.
+  - Rounding to a VAX format by default (options 0, or only four
+    arguments) is VAX rounding, a tie away from zero (C02, C30).
+    ROUND_TO_NEAREST breaks a tie to even (C04); ZERO, POS, and NEG
+    round as named (C03, C05, C06); BIASED_ROUNDING is VAX rounding
+    (C07).
+  - Out of range: to a VAX format, an infinity or a value too large
+    saturates to the format's largest (C10, C11, C14), with OVERFLOW
+    and INEXACT. To IEEE it gives infinity, with INFINITE as well
+    (C15), or the largest finite number with FORCE_INF_TO_MAX_FLOAT
+    (C16). A value too small to F gives 0 with UNDERFLOW and INEXACT
+    (C17). A value that is an IEEE S denormal is stored as one (C18:
+    ^X00080000, DENORMALIZED), or as 0 with FORCE_DENORM_TO_ZERO and
+    INEXACT (C19).
+  - Invalid: a NaN to F gives the reserved operand ^X8000, INVALID
+    (C12), or 0 with FORCE_INVALID_TO_ZERO and no bit (C13). F's
+    reserved operand to IEEE S gives the NaN ^X7FFFFFFF, INVALID (C20).
+  - The other formats: big-endian IEEE T, bytes 3F F0 00 ... (C25).
+    IBM_LONG (6) is four bytes, 41 10 00 00 (C26). CRAY is eight, 40 01
+    80 00 ... (C27). IEEE X 1.0 has ^X3FFF in its high word (C28).
+    Exact conversions (C01, C08, C09, C31) give 0.
+- **V.33 FOR$CNV_OUT_I, _L, _O, _Z** (F01 to F10) right-justify in the
+  output string. A value that doesn't fit fills it with asterisks and
+  returns OTS$_OUTCONERR (^X178034), not signaled: F02 (123456789 in
+  4), F07 (-1 in octal, 11 digits, in 8). FOR$CNV_OUT_L writes T or F
+  by the value's low bit (2 is F), and FOR$CNV_OUT_Z writes -1 as
+  FFFFFFFF.
+- **V.34 GETQUI's queue functions work without the search-number**
+  (V.13's reading). DISPLAY_QUEUE gives each item, the number also
+  as decimal text: JOB_LIMIT 3, BASE_PRIORITY 3, QUEUE_STATUS ^X1000
+  (stopped), QUEUE_FLAGS ^X20401. CHARACTERISTICS is a 128-bit mask in
+  resultant-value (bits 23 and 42) and "23,42" as text. The search-number
+  given (G10) is JBC$_INVITMCOD again. DISPLAY_CHARACTERISTIC works
+  without it too (G22).
+  - A string item into 3 characters is LIB$_STRTRU, "L15" (G07). A
+    string item with no resultant-string is LIB$_INVARG (G08). A queue
+    that isn't there is JBC$_NOSUCHQUE (G09). Leaving search-flags out
+    too changes nothing (G23).
+  - A wildcard DISPLAY_QUEUE keeps its context from one call to the
+    next: the second gave JBC$_NOMOREQUE (G20, G21).
+  - Every DISPLAY_JOB still gave JBC$_NOQUECTX, after a DISPLAY_QUEUE
+    without the wildcard flag. Whether one after a wildcard
+    DISPLAY_QUEUE works is open.
+  - TRANSLATE_QUEUE still gave JBC$_INVITMCOD (G01), perhaps for the
+    search-flags it was passed.
+- **V.35 The node name routines with quotation marks** (LIB158A,
+  case 1):
+  - EXPAND_NODENAME and COMPRESS_NODENAME know the host's name in one
+    more form, `.SIMVAX`. Any name with a quotation mark, an access
+    control string, or `::` is IPC-E-BCKTRNSFAIL, 0x03B08492, "failure
+    on the back translate address request" (case 2, and
+    `F$MESSAGE`).
+  - FIT_NODENAME compresses a known name and leaves any other as it
+    is. TRIM_FULLNAME truncates the text.
+  - BUILD_NODESPEC quotes a name holding a quotation mark, a blank, or
+    `::`, doubling each quotation mark inside: `"Q""Q"::`, `"a""b
+    c"::`, `"""a b"""::`, `"SIMVAX::"::`. Round 2's `DEC:.FOO` wasn't
+    quoted. It puts an access control string in as given:
+    `SIMVAX"USER PW"::OTHER`.
+- **V.36 LIB$PARSE_NCB** (cases 3 to 8) writes an item list into its
+  second argument's string, not text: for `NODE::"TASK=FOO"`, a word
+  length (header included), a word code (^X0B the node, ^X0D the task
+  or object name), then the name, for each part. `"0=FOO"` gives the
+  same as `"TASK=FOO"`, and the access control string isn't in the
+  list. Optional data (`/1234`) and a block without a node are
+  LIB$_SYNTAXERR. With one argument it reads through the missing
+  second: SS$_ACCVIO. The other three strings weren't written, so what
+  arguments 3 to 5 are is open.
+- **V.37 LIB$INITIALIZE's one argument is the init coroutine.**
+  LIB158I's own routine (a main image's, six arguments) and L158L's
+  (one argument) both got a first argument 0x55 past their image's
+  LIB$INITIALIZE entry, at an entry mask of ^X4000. On govax the main
+  image's is 0x51 past it, at a mask of ^X000C: govax's LIB$INITIALIZE
+  module is laid out differently, which only a probe like this sees.
+- **V.38 Two DCL answers** (the session's log). A subroutine *may* CALL
+  a label outside it: L158D1's CALL L158D1B reached it, with $STATUS
+  %X10010001. govax refuses with DCL-W-USCALL. A CALLed level doesn't
+  inherit SET NOON: L158D2 ended at its error, and $STATUS was the
+  error, %X10018292. govax does the same.
+
 ## Decisions from the survey
 
 - **D.6 FIND_IMAGE_SYMBOL** activates through RUN's activator: a new
@@ -671,8 +846,9 @@ What it shows:
   LIB$_KEYNOTFOU at error severity, a missing image LIB$_ACTIMAGE over
   RMS's condition, and punctuation SS$_IVLOGNAM, each signaled and
   returned. The argument count isn't checked. An activated image's
-  LIB$INITIALIZE routines run once, during activation, with one argument
-  (what it is comes in round 2).
+  LIB$INITIALIZE routines run once, during activation, with one argument:
+  the init coroutine's address, as a main image's routine gets first
+  (V.21, V.37).
 - **D.7 The trees** are written in Go over Phase 58's callbacks. The
   balancing is the textbook AVL insertion, and round 2's dumps hold it to
   VMS's shapes. Round 2 settled the rest (V.12): the callbacks' argument
@@ -682,8 +858,10 @@ What it shows:
 - **D.8 GETQUI** reuses LIB$GETJPI's item formatting, with the items
   S.3 lists formatted specially. Per V.14, a numeric item also fills
   resultant-string with its decimal text, and CANCEL_OPERATION writes 0
-  and "0". Whether the search-number is sent only when present (V.13)
-  comes in round 3.
+  and "0". The search-number is sent only when present (V.34): the queue
+  functions refuse it with JBC$_INVITMCOD. A wildcard DISPLAY_QUEUE keeps
+  its context between calls; string items follow LIB$GETJPI's STRTRU and
+  INVARG rules.
 - **D.9 The node name routines** treat govax as a DECnet Phase IV node
   with no name service. A valid Phase IV name (one to six letters and
   digits, at least one a letter) is its own full name, uppercased;
@@ -692,24 +870,57 @@ What it shows:
   7.1 under DECnet-Plus instead: only the host's own name is known, as
   `LOCAL:.name`, and any other name is the name service's error. The
   author chose 7.1's model (question 3): govax answers as a DECnet-Plus
-  node `LOCAL:.` plus SCSNODE, which only knows itself.*
+  node `LOCAL:.` plus SCSNODE, which only knows itself.* Round 3 (V.35)
+  adds the forms: `.name` is known too, any name with a quotation mark,
+  access control string, or `::` is the name service's error, and
+  BUILD_NODESPEC quotes a name holding a quotation mark, a blank, or
+  `::`, doubling the quotation marks inside.
 - **D.11 LIB$SIM_TRAP** (V.17): a floating fault is resignaled as its
   trap with the next instruction's PC; the destination gets the reserved
   operand (0 for an underflow with FU), the condition codes set to match;
   anything else is SS$_RESIGNAL, returned. govax's CPU raises faults as
-  7.1's VAX does, so the shim does real work.
-- **D.12 OTS$DIV_PK_LONG** (V.19): dividend × 10^data / divisor,
+  7.1's VAX does, so the shim does real work. Established as a routine's
+  own handler (V.29), the trap it signals passes through it again and
+  is resignaled, reaching the next handler.
+- **D.12 OTS$DIV_PK_LONG** (V.19, V.30): dividend × 10^data / divisor,
   truncated, scale-data ignored; SS$_DECOVF signaled with the low digits
-  stored; SS$_FLTDIV signaled for a zero divisor. P11's case and
-  DIV_PK_SHORT wait on round 3.
+  stored; SS$_FLTDIV signaled for a zero divisor. The data is a signed
+  longword, a negative one dividing by 10^-data. A data past what the
+  digits can hold (65534 and 65535 on VMS) stores the quotient unscaled
+  and signals SS$_DECOVF; where that starts, between 32 and 65534, is a
+  round 4 question, and until it is answered govax uses 32
+  (unconfirmed). **OTS$DIV_PK_SHORT** (V.31) gives the same quotient and
+  the same zero-divisor error. VMS takes seconds per quotient digit;
+  govax computes it at once, since the time is no part of the result.
 - **D.13 Tier C, settled** (V.23): LIB$CVTDF, GET_OPCODE (the byte at
   the address; govax's debugger, when it plants a breakpoint, can answer
   the replaced opcode), the three UID routines with SYS$CREATE_UID, and
   the VM_*_P family as a heap of its own with C's argument lists. They
-  are built in subtask 8. LIB$PARSE_NCB waits on round 3.
+  are built in subtask 8. LIB$PARSE_NCB (V.36) writes an item list of
+  the node (code ^X0B) and the task or object name (^X0D) into its
+  second argument; optional data, or no node, is LIB$_SYNTAXERR. Its
+  other arguments are a round 4 question.
 - **D.14 FIND_IMAGE_SYMBOL's details** (V.20 to V.22): LIB$_ACTIMAGE's
   string is the expanded file specification ending in `;`; an image's
   dependencies are activated with it and shared with later calls.
+- **D.15 DECODE_FAULT** (V.25 to V.28): the action routine comes by
+  descriptor and is called through it (R1 the environment for a BPV),
+  after the frames up to the handler are unwound, with V.26's 13
+  arguments. The operand types and locations come from the opcode
+  table (`internal/disasm`'s, or the instruction definitions given); a
+  register or literal operand is read from a copy, and a register
+  operand written into the registers array, which is loaded back when
+  the routine returns SS$_CONTINUE or LIB$_RESTART. The signal
+  procedure takes (flag, context, signal-arguments). A condition that
+  isn't an instruction fault or trap, or an opcode it can't decode, is
+  SS$_RESIGNAL without a call. A bad access code in an instruction
+  definition is govax's choice: LIB$_INVARG, returned (VMS crashed).
+- **D.16 CVT$FTOF** (V.32): a status mask in R0, the CVT$M_ bits,
+  options by value, through `vaxfloat` (which has the IEEE, IBM, and
+  CRAY forms). VAX rounding by default; the exception bits only with
+  REPORT_ALL; VAX targets saturate, IEEE targets go to infinity.
+- **D.17 FOR$CNV_OUT_I, _L, _O, _Z** (V.33): right-justified, asterisks
+  and OTS$_OUTCONERR returned when the value doesn't fit.
 - **D.10 LIB$GET_LOGICAL** is the one govax-only LIBRTL entry, at 0xC08.
   `vmsdef` keeps it in `govaxdefs.go`, beside the generated table, so
   regenerating from 7.3's files doesn't lose it. LINK and the shim
@@ -744,7 +955,8 @@ What it shows:
    which of the 49 entries 7.1 has. Write each routine's decisions here.
    *(Survey, decisions D.6 to D.10, and probe round 1 done and run on
    VMS 2026-12-09; round 2 written and run 2026-12-09, D.11 to D.14
-   from it; round 3 written 2026-12-09, to be run.)*
+   from it; round 3 written and run 2026-12-09, D.15 to D.17 from it.
+   A small round 4 is proposed for what stays open.)*
 2. **The trees**: INSERT_TREE, LOOKUP_TREE, TRAVERSE_TREE, over Phase 58's
    callbacks; the node layout is the manual's, since the program reads it.
 3. **FIND_IMAGE_SYMBOL** (D.3): activation during a run, the ICB list,
@@ -929,3 +1141,33 @@ Writing it found these:
   H_ST for its handler. It is set first now.
 - LIB158G's item codes are 7.3's (`vmsdef`), all checked, so round 2's
   JBC$_INVITMCOD isn't a wrong item code.
+
+### 2026-12-09 — round 3's results
+
+The author ran round 3 on VMS 7.1 (`testdata/lib158/vax`), and V.25 to
+V.38 record what it showed. Running one case in each image worked: the
+three crashes and five timeouts each lost only their own case, and the
+procedure ran to the end. Settled: DECODE_FAULT (D.15), the rest of
+SIM_TRAP (D.11), DIV_PK_LONG's data and DIV_PK_SHORT (D.12), CVT$FTOF
+(D.16), FOR$CNV_OUT (D.17), GETQUI's search-number (D.8), the node
+names with quotation marks (D.9), and LIB$INITIALIZE's argument (D.6).
+Subtask 1 is done but for a small round 4.
+
+Two notes on probing:
+
+- A crash's report went to the .OUT file as well as the terminal, since
+  SYS$OUTPUT and SYS$ERROR differed. The README said only the terminal.
+- A crashed image took about a minute to run down, long enough to look
+  like a hang.
+
+The DCL questions (V.38): VMS lets a subroutine CALL a label outside it,
+so govax's DCL-W-USCALL there is a bug, fixed in the next commit. A
+CALLed level not inheriting SET NOON, as govax does, is confirmed.
+
+Round 4, if the author wants it, is small:
+
+- TRANSLATE_QUEUE with search-flags left out, and DISPLAY_JOB after a
+  wildcard DISPLAY_QUEUE.
+- DIV_PK_LONG with data from 32 to 65534, to find where it turns to
+  overflow, and DIV_PK_SHORT with one- and two-digit quotients.
+- PARSE_NCB's arguments 3 to 5, and its item list for a longer block.

@@ -240,8 +240,9 @@ foreign command names (`R3 7`) under a 30-second timer. If the timer
 fires, the image prints `** timed out after 30 seconds` and ends. A
 crash ends only that image. LIB158C.COM runs every case and adds each
 image's output to the program's .OUT file. When an image ends any way
-but normally, it adds a line saying how (the crash report itself goes
-to the terminal, so to the session's log).
+but normally, it adds a line saying how. A crash's report goes both
+to the terminal (so to the session's log) and into the .OUT file,
+since SYS$OUTPUT and SYS$ERROR are different files there.
 
 | File | What it holds |
 | ---- | ------------- |
@@ -256,6 +257,20 @@ to the terminal, so to the session's log).
 | `lib158c.com` | The VMS side: makes `SYS$SYSDEVICE:[L158C]`, builds everything, sets up round 2's queue, runs every case, takes the queue down, copies the .OUT files back, and asks two DCL questions (D1, D2) whose answers are in the session's log |
 | `lib158c.script` | The session, typed by `testdata/tt143/ttprobe.py` |
 | `exchangec.cmd`, `extractc.cmd` | The govax console scripts that build round 3's exchange volume and copy the .OUT files back to `vax/lib158x-vax.txt` |
+| `vax/lib158c.raw` | The session on VMS 7.1 (2026-12-09), D1 and D2's answers included |
+| `vax/lib158e-vax.txt` ... `vax/lib158i-vax.txt` | Each program's .OUT file from the exchange volume |
+
+## What round 3 showed
+
+Round 3 ran to the end. Three LIB158E cases crashed (form 0, D20, and
+D24) and five DIV_PK_SHORT cases timed out (P12 to P14, P17, P25); each
+lost only its own image. A crashed image took about a minute to run
+down, which looks like a hang but isn't. The phase doc's "Round 3's
+results" (V.25 to V.38) gives what the output shows. In short:
+DECODE_FAULT wants its action routine by descriptor; DIV_PK_SHORT's
+time grows with the quotient; GETQUI's queue functions work without the
+search-number; and VMS lets a subroutine CALL a label outside it (D1),
+which govax refused.
 
 ## Running round 3
 
@@ -277,7 +292,8 @@ As round 2, with round 3's files:
 
 4. Press `Ctrl+\`. The script runs `@DUA1:[000000]LIB158C`, about 110
    images, and types the .OUT files. No case should hang for more than
-   30 seconds. If the procedure stops anyway, Ctrl/Y and `EXIT` end it;
+   30 seconds, though a crashed image can take a minute to run down.
+   If the procedure stops anyway, Ctrl/Y and `EXIT` end it;
    then copy the .OUT files there are with
    `COPY LIB158%.OUT DUA1:[000000]` and tidy up as the last section says.
 
