@@ -180,6 +180,43 @@
 
      Deletes every global symbol.
 
+2 /CHARACTERISTIC
+
+   Deletes the name of a queue characteristic that DEFINE/CHARACTERISTIC
+   defined.  A characteristic that a queue has cannot be deleted
+   (%JBC-E-REFERENCED).  DELETE/CHARACTERISTIC requires the OPER
+   privilege (%JBC-E-NOOPER).
+
+   Format
+
+     DELETE/CHARACTERISTIC characteristic-name
+
+3 Parameter
+
+ characteristic-name
+
+   The characteristic to delete.  One that is not defined is
+   %DELETE-W-SEARCHFAIL with %JBC-E-NOSUCHCHAR.
+
+3 Qualifiers
+/CHARACTERISTIC
+
+   Selects DELETE/CHARACTERISTIC.
+
+/LOG
+
+      /LOG
+      /NOLOG (default)
+
+   Displays the name of the characteristic when it is deleted.
+
+3 Examples
+
+   1.$ DELETE/CHARACTERISTIC BLUE_INK
+     $ DEFINE/CHARACTERISTIC BLUE 7
+
+     Renames characteristic 7.
+
 2 /ENTRY
 
    Deletes batch jobs by entry number.  To delete a job that you did not

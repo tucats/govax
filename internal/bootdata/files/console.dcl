@@ -250,6 +250,9 @@ grammar console
         parameter name/type=$any/prompt="Log_Name"
         parameter value/type=$any/list/prompt="Equ_Name"
         qualifier	device/syntax=define_device
+        ! DEFINE/CHARACTERISTIC name number (docs/planning/PHASE-158 -
+        ! rounding out LIB.md, subtask 4): a queue characteristic.
+        qualifier   characteristic/syntax=define_characteristic
         qualifier process
         qualifier job
         qualifier group
@@ -748,6 +751,8 @@ grammar console
         qualifier   log
         ! DELETE/QUEUE (Phase 98): a stopped queue and its jobs.
         qualifier   queue/syntax=delete_queue
+        ! DELETE/CHARACTERISTIC (Phase 158): a queue characteristic.
+        qualifier   characteristic/syntax=delete_characteristic
         ! DELETE/ENTRY=(n,...) [queue] (Phase 98, subtask 7): jobs.
         qualifier   entry/syntax=delete_entry -
                     /type=$string/list
@@ -1773,6 +1778,7 @@ grammar console
         qualifier   cpumaximum/type=$string
         qualifier   retain/type=$string
         qualifier   description/type=$string
+        qualifier   characteristics/type=$string/list
 
     verb start
         qualifier   queue/syntax=start_queue
@@ -1793,6 +1799,7 @@ grammar console
         qualifier   cpumaximum/type=$string
         qualifier   retain/type=$string
         qualifier   description/type=$string
+        qualifier   characteristics/type=$string/list
 
     ! START/QUEUE/MANAGER [directory]: the directory is recorded and
     ! shown; the database is the host file (Decision 3).
@@ -1827,6 +1834,27 @@ grammar console
                     /type=$string               -
                     /prompt="Queue name"
 
+    ! The queue characteristics (Phase 158; internal/dclcmd's
+    ! characteristics.go): a number from 0 to 127 and the name it is
+    ! given, a queue's /CHARACTERISTICS, and SHOW QUEUE/CHARACTERISTICS.
+    syntax define_characteristic
+        parameter   name                -
+                    /type=$string               -
+                    /prompt="Characteristic name"
+        parameter   number              -
+                    /type=$string               -
+                    /prompt="Characteristic number"
+
+    syntax delete_characteristic
+        parameter   name                -
+                    /type=$string               -
+                    /prompt="Characteristic name"
+        qualifier   log
+
+    syntax show_queue_characteristics
+        parameter   name                -
+                    /type=$string
+
     syntax set_queue
         parameter   queue_name          -
                     /type=$string               -
@@ -1842,6 +1870,7 @@ grammar console
         qualifier   cpumaximum/type=$string
         qualifier   retain/type=$string
         qualifier   description/type=$string
+        qualifier   characteristics/type=$string/list
 
     ! SHOW QUEUE [name]: VMS 7.1's has no /USER_NAME (the probe's A.4).
     syntax show_queue
@@ -1855,6 +1884,7 @@ grammar console
         qualifier   by_job_status       -
                     /type=$string/list
         qualifier   manager/syntax=show_queue_manager
+        qualifier   characteristics/syntax=show_queue_characteristics
 
     syntax show_queue_manager
         qualifier   full

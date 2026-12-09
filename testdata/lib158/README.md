@@ -383,3 +383,14 @@ As round 3, with round 4's files:
 `SYS$SYSDEVICE:[L158R4]` and its files. The queue `L158$BATCH` and its
 job are deleted after LIB158H runs. A run that stops early leaves
 them: delete them by hand (`DELETE/QUEUE L158$BATCH`).
+
+# The oracle tests
+
+These tests in `internal/librtl` build the programs as the procedures did
+and hold their output to the `vax/` files:
+
+| Test | Programs | What it evens out |
+| ---- | -------- | ----------------- |
+| `TestLib158FindImageSymbolOracle` (and `...PagingOracle`, with paging on) | LIB158, LIB158F | The signal's stack descriptor, the device and root in LIB$_ACTIMAGE's string, F03's offset into govax's LIB$INITIALIZE, and the census's offsets |
+| `TestLib158TreesOracle` | LIB158T | Nothing |
+| `TestLib158GetquiOracle` | LIB158Q, LIB158G, LIB158H | H10's submission time; LIB158Q's LIB$GET_HOSTNAME lines are left out |

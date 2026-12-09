@@ -35,8 +35,11 @@ import (
 //   - DISPLAY_QUEUE: a queue by name, or with a wildcard (or the WILDCARD
 //     flag) each matching queue in turn, in order of name, then
 //     JBC$_NOMOREQUE, after which the next call starts again (round 2's
-//     cases 27 to 30). The queue found is the context DISPLAY_JOB walks.
-//     THIS_JOB is the caller's own batch job's queue.
+//     cases 27 to 30). The queue a wildcard search found is the context
+//     DISPLAY_JOB walks; a queue found by its name alone leaves none,
+//     FREEZE_CONTEXT or not (DISPLAY_JOB is then JBC$_NOQUECTX, VMS 7.1's
+//     answer in Phase 158's LIB158G and LIB158H). THIS_JOB is the
+//     caller's own batch job's queue.
 //   - DISPLAY_JOB: the queue context's jobs in turn, in SHOW QUEUE's
 //     order, the caller's own unless ALL_JOBS, then JBC$_NOMOREJOB, after
 //     which the context has no jobs (JBC$_NOSUCHJOB, cases 33 to 36), and
@@ -48,6 +51,10 @@ import (
 //   - DISPLAY_FILE: the job context's files in turn, then
 //     JBC$_NOMOREFILE; THIS_JOB is the file the caller's batch job runs.
 //   - DISPLAY_MANAGER: the queue manager, SYS$QUEUE_MANAGER.
+//   - DISPLAY_CHARACTERISTIC: a characteristic by name, or with a
+//     wildcard each matching one in turn, in order of name, then
+//     JBC$_NOMORECHAR; or by number (SEARCH_NUMBER) when no name is
+//     given (Phase 158; characteristics.go).
 //   - TRANSLATE_QUEUE: a queue's name through logical names.
 //   - CANCEL_OPERATION: the context forgotten.
 //
@@ -65,8 +72,14 @@ import (
 // queue's attributes; a job without read access is JOB_INACCESSIBLE, and
 // only the DCL Dictionary's few items are returned for it; a queue's owner
 // and protection without QueueSecurityVisible are 0 and no access (the
-// probe's matrix: F$GETQUI's "[0,0]"). DISPLAY_CHARACTERISTIC,
-// DISPLAY_FORM, and DISPLAY_QMAN are JBC$_NOTSUPPORTED (Decision 1).
+// probe's matrix: F$GETQUI's "[0,0]"). DISPLAY_FORM and DISPLAY_QMAN are
+// JBC$_NOTSUPPORTED (Decision 1).
+//
+// Some items a function doesn't take are JBC$_INVITMCOD, as VMS 7.1
+// answered (Phase 158's LIB158G and LIB158H; quiItemsRefused):
+// SEARCH_NUMBER to DISPLAY_QUEUE, and SEARCH_FLAGS or any output item but
+// QUEUE_NAME to TRANSLATE_QUEUE. Which other items each function refuses
+// is unconfirmed; govax refuses only these.
 
 // QueueNormal is a $GETQUI request's status when it succeeds,
 // JBC$_NORMAL.
@@ -89,6 +102,10 @@ type QueueQuery struct {
 	User      string
 	JobName   string
 	Flags     uint32
+
+	// HasFlags says SEARCH_FLAGS was given, which TRANSLATE_QUEUE
+	// refuses (quiItemsRefused).
+	HasFlags bool
 }
 
 // QueueInfo is what a $GETQUI request found: each output item's value, by
@@ -134,6 +151,11 @@ type quiContext struct {
 
 	// manager says a wildcard DISPLAY_MANAGER returned the manager.
 	manager bool
+
+	// A wildcard DISPLAY_CHARACTERISTIC's search: its pattern, and the
+	// name of the characteristic it found last.
+	charPattern string
+	char        string
 }
 
 // quiCode is a $QUIDEF code's value.
@@ -167,6 +189,7 @@ var (
 	jbcNoSuchQmgr  = vmsdef.Symbols["JBC$_NOSUCHQMGR"]
 	jbcNoQueCtx    = vmsdef.Symbols["JBC$_NOQUECTX"]
 	jbcNoJobCtx    = vmsdef.Symbols["JBC$_NOJOBCTX"]
+	jbcInvItmCod   = vmsdef.Symbols["JBC$_INVITMCOD"]
 	quiMinFunc     = uint16(vmsdef.Symbols["QUI$K_MIN_FUNC"])
 	quiMaxFunc     = uint16(vmsdef.Symbols["QUI$K_MAX_FUNC"])
 	quiMaxItem     = uint16(vmsdef.Symbols["QUI$K_MAX_ITEM"])
@@ -203,6 +226,9 @@ type quiObject struct {
 	job   *jobqueue.Job
 	file  int // the file's index in job.Files, -1 for no file
 
+	// char is the characteristic a DISPLAY_CHARACTERISTIC found.
+	char *jobqueue.Characteristic
+
 	// intervening is how many jobs a DISPLAY_JOB passed over to find job.
 	intervening int
 }
@@ -219,6 +245,8 @@ var quiFunctions = map[uint16]quiFunction{
 	quiCode("DISPLAY_ENTRY"):   quiDisplayEntry,
 	quiCode("DISPLAY_FILE"):    quiDisplayFile,
 	quiCode("TRANSLATE_QUEUE"): quiTranslateQueue,
+
+	quiCode("DISPLAY_CHARACTERISTIC"): quiDisplayCharacteristic,
 }
 
 // quiContextFor is the $GETQUI context of access mode mode.
@@ -322,8 +350,9 @@ func quiDisplayQueue(env *Environment, ctx *quiContext, d *jobqueue.Database, q 
 			return quiObject{}, jbcNoSuchQue
 		}
 
-		ctx.enterQueue(queue.Name, "")
-
+		// No context is kept: VMS 7.1's DISPLAY_JOB after this was
+		// JBC$_NOQUECTX. That a context a wildcard search left stays as
+		// it was is unconfirmed (the probe's calls followed a cancel).
 		return quiObject{queue: queue, file: -1}, 0
 	}
 
@@ -565,6 +594,83 @@ func quiTranslateQueue(env *Environment, _ *quiContext, d *jobqueue.Database, q 
 	return quiObject{queue: queue, file: -1}, 0
 }
 
+// quiDisplayCharacteristic is DISPLAY_CHARACTERISTIC: by name, the
+// name winning when a number is given too (VMS 7.1's LIB$GETQUI sent
+// both, round 2's Q20, and found the name's); by number with no name.
+// One not found is JBC$_NOSUCHCHAR; a wildcard search's end
+// JBC$_NOMORECHAR, after which the next call starts again.
+func quiDisplayCharacteristic(_ *Environment, ctx *quiContext, d *jobqueue.Database, q QueueQuery) (quiObject, uint32) {
+	name := strings.ToUpper(strings.TrimSpace(q.Name))
+
+	if name == "" {
+		if !q.HasNumber {
+			return quiObject{}, jbcMisReqPar
+		}
+
+		c := d.CharacteristicNumbered(q.Number)
+		if c == nil {
+			return quiObject{}, jbcNoSuchChar
+		}
+
+		return quiObject{char: c, file: -1}, 0
+	}
+
+	if q.Flags&quiWildcard == 0 && !isWildcard(name) {
+		c := d.Characteristic(name)
+		if c == nil {
+			return quiObject{}, jbcNoSuchChar
+		}
+
+		return quiObject{char: c, file: -1}, 0
+	}
+
+	if name != ctx.charPattern {
+		ctx.charPattern, ctx.char = name, ""
+	}
+
+	if q.Flags&quiFreeze != 0 && ctx.char != "" {
+		if c := d.Characteristic(ctx.char); c != nil {
+			return quiObject{char: c, file: -1}, 0
+		}
+	}
+
+	for i := range d.Characteristics {
+		c := &d.Characteristics[i]
+		if c.Name > ctx.char && lnm.Match(name, c.Name) {
+			ctx.char = c.Name
+
+			return quiObject{char: c, file: -1}, 0
+		}
+	}
+
+	ctx.charPattern, ctx.char = "", ""
+
+	return quiObject{}, jbcNoMoreChar
+}
+
+// quiItemsRefused reports whether a request has an item its function
+// refuses with JBC$_INVITMCOD (VMS 7.1's answers; unconfirmed beyond
+// them): SEARCH_NUMBER to DISPLAY_QUEUE, SEARCH_FLAGS or an output item
+// other than QUEUE_NAME to TRANSLATE_QUEUE.
+func quiItemsRefused(q QueueQuery, outputs []uint16) bool {
+	switch q.Function {
+	case quiCode("DISPLAY_QUEUE"):
+		return q.HasNumber
+	case quiCode("TRANSLATE_QUEUE"):
+		if q.HasFlags {
+			return true
+		}
+
+		for _, code := range outputs {
+			if code != quiCode("QUEUE_NAME") {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
 // quiDisplayManager is DISPLAY_MANAGER: the one queue manager, by name
 // (wildcards allowed; a wildcard search gives it once, then
 // JBC$_NOMOREQMGR). It answers with the manager stopped too, as its
@@ -631,6 +737,8 @@ func (o quiObject) info() QueueInfo {
 		}
 	case o.queue != nil:
 		table = quiQueueItems
+	case o.char != nil:
+		table = quiCharacteristicItems
 	}
 
 	for code, value := range table {
@@ -771,6 +879,15 @@ var quiQueueItems = map[uint16]func(quiObject) itemValue{
 	quiCode("LIBRARY_SPECIFICATION"):    func(quiObject) itemValue { return itemString("") },
 	quiCode("PROCESSOR"):                func(quiObject) itemValue { return itemString("") },
 	quiCode("FORM_NAME"):                func(quiObject) itemValue { return itemString("") },
+	quiCode("CHARACTERISTICS"): func(o quiObject) itemValue {
+		return itemString(string(characteristicMask(o.queue.Characteristics)))
+	},
+}
+
+// quiCharacteristicItems are a characteristic's items.
+var quiCharacteristicItems = map[uint16]func(quiObject) itemValue{
+	quiCode("CHARACTERISTIC_NAME"):   func(o quiObject) itemValue { return itemString(o.char.Name) },
+	quiCode("CHARACTERISTIC_NUMBER"): func(o quiObject) itemValue { return itemLong(uint32(o.char.Number)) },
 }
 
 // jobStatus is a job's JOB_STATUS: its state's bit, SUSPENDED for an
@@ -938,6 +1055,9 @@ var quiJobItems = map[uint16]func(quiObject) itemValue{
 		return itemLong(uint32(o.intervening))
 	},
 	quiCode("INTERVENING_BLOCKS"): func(quiObject) itemValue { return itemLong(0) },
+	// A job asks for no characteristics (SUBMIT/CHARACTERISTICS isn't
+	// kept): an empty mask.
+	quiCode("CHARACTERISTICS"):    func(quiObject) itemValue { return itemString(string(characteristicMask(nil))) },
 	quiCode("RESTART_QUEUE_NAME"): func(o quiObject) itemValue {
 		if o.job.Restart {
 			return itemString(o.job.Queue)
@@ -1016,7 +1136,7 @@ var quiInputs = map[uint16]func(env *Environment, e itemListEntry, q *QueueQuery
 	},
 	quiCode("SEARCH_FLAGS"): func(env *Environment, e itemListEntry, q *QueueQuery) uint32 {
 		v, st := env.itemNumber(e, 4)
-		q.Flags = uint32(v)
+		q.Flags, q.HasFlags = uint32(v), true
 
 		return st
 	},
@@ -1083,6 +1203,8 @@ func serviceSysGetqui(env *Environment, argv []uint32) (uint32, error) {
 		r0 = status
 	case function < uint32(quiMinFunc) || function > uint32(quiMaxFunc):
 		r0, status = ssBadParam, ssBadParam
+	case quiItemsRefused(q, outputCodes(outputs)):
+		status = jbcInvItmCod
 	default:
 		var info QueueInfo
 
@@ -1111,4 +1233,14 @@ func serviceSysGetqui(env *Environment, argv []uint32) (uint32, error) {
 	}
 
 	return r0, nil
+}
+
+// outputCodes are the item codes of a request's output items.
+func outputCodes(outputs []itemListEntry) []uint16 {
+	codes := make([]uint16, len(outputs))
+	for i, e := range outputs {
+		codes[i] = e.ItemCode
+	}
+
+	return codes
 }

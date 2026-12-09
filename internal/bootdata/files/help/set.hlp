@@ -1101,6 +1101,15 @@
    The base priority, from 0 to 31, of the processes of the jobs in the
    queue.  The default is 4.
 
+/CHARACTERISTICS
+
+      /[NO]CHARACTERISTICS=(characteristic[,...])
+
+   The characteristics of the queue, each a number from 0 to 127 or a
+   name that DEFINE/CHARACTERISTIC defined.  They replace any that the
+   queue had; /NOCHARACTERISTICS removes them.  SHOW QUEUE/FULL displays
+   them as numbers (/CHAR=(23,42)).
+
 /CPUDEFAULT
 
       /[NO]CPUDEFAULT=hh:mm:ss

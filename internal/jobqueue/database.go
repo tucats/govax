@@ -54,6 +54,10 @@ type Database struct {
 
 	// Jobs are the jobs, in order of entry number.
 	Jobs []*Job `json:"jobs"`
+
+	// Characteristics are the characteristics DEFINE/CHARACTERISTIC
+	// defined, in order of name (characteristics.go).
+	Characteristics []Characteristic `json:"characteristics,omitempty"`
 }
 
 // Manager is the queue manager's state (SHOW QUEUE/MANAGER).
@@ -113,6 +117,11 @@ type Queue struct {
 
 	// Retain is which ended jobs the queue keeps.
 	Retain Retain `json:"retain,omitzero"`
+
+	// Characteristics are the queue's characteristics, by number, in
+	// increasing order (characteristics.go). A number needn't have a
+	// name: /CHARACTERISTICS takes either.
+	Characteristics []int `json:"characteristics,omitempty"`
 }
 
 // NewQueue returns a batch queue named name with VMS's defaults: a job
@@ -465,7 +474,7 @@ func (d *Database) Check() error {
 		}
 	}
 
-	return nil
+	return d.checkCharacteristics()
 }
 
 // check verifies one queue's fields.
@@ -488,6 +497,16 @@ func (q *Queue) check() error {
 	for _, a := range q.ACL {
 		if err := checkACE(a); err != nil {
 			return err
+		}
+	}
+
+	for i, n := range q.Characteristics {
+		if n < 0 || n > MaxCharacteristic {
+			return fmt.Errorf("characteristic %d is not from 0 to %d", n, MaxCharacteristic)
+		}
+
+		if i > 0 && n <= q.Characteristics[i-1] {
+			return fmt.Errorf("characteristics not in increasing order")
 		}
 	}
 

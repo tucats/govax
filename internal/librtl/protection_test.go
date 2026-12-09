@@ -266,10 +266,24 @@ func TestGetAccnam(t *testing.T) {
 		t.Errorf("GET_ACCNAM of \"file\": %#x, table %#x, want %#x", r0, longword(t, env, 0x1004), table)
 	}
 
-	putDescriptor(t, env, 0x1100, 0x1200, "QUEUE")
+	putDescriptor(t, env, 0x1100, 0x1200, "DEVICE")
+
+	if r0 := call(t, env, "LIB$GET_ACCNAM", 0x1100, 0, 0x1004); r0 != ssNormal || longword(t, env, 0x1004) == table {
+		t.Errorf("GET_ACCNAM of DEVICE: %#x, table %#x", r0, longword(t, env, 0x1004))
+	}
+
+	device := longword(t, env, 0x1004)
+
+	for i, want := range []string{"READ", "WRITE", "PHYSICAL", "LOGICAL", "CONTROL", ""} {
+		if got := descText(t, env, device+uint32(i)*8); got != want {
+			t.Errorf("DEVICE entry %d: %q, want %q", i, got, want)
+		}
+	}
+
+	putDescriptor(t, env, 0x1100, 0x1200, "NOSUCH")
 
 	if r0 := call(t, env, "LIB$GET_ACCNAM", 0x1100, 0, 0x1004); r0 != ssNoClass {
-		t.Errorf("GET_ACCNAM of QUEUE: %#x, want SS$_NOCLASS", r0)
+		t.Errorf("GET_ACCNAM of NOSUCH: %#x, want SS$_NOCLASS", r0)
 	}
 
 	if r0 := call(t, env, "LIB$GET_ACCNAM", 0, 0); r0 != libWroNumArg {

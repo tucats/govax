@@ -5974,6 +5974,8 @@ INITIALIZE/QUEUE/BATCH [/START] [/JOB_LIMIT=n] [/BASE_PRIORITY=n]
 START/QUEUE queue                         SET QUEUE [attributes] queue
 STOP/QUEUE [/NEXT | /RESET] queue         DELETE/QUEUE queue
 SHOW QUEUE [/FULL] [/ALL] [/BATCH] [queue]
+DEFINE/CHARACTERISTIC name number         DELETE/CHARACTERISTIC name
+SHOW QUEUE/CHARACTERISTICS [name]
 SUBMIT [/QUEUE=queue] [/AFTER=time] [/HOLD] [/PARAMETERS=(p1,...)]
       [/NAME=name] [/LOG_FILE=file | /NOLOG_FILE] [/NOPRINTER]
       [/USER=username] [/RESTART] [/RETAIN=...] [/NOTIFY] ... file[,...]
@@ -6022,6 +6024,36 @@ changes them:
 - `/CPUDEFAULT` and `/CPUMAXIMUM` set the CPU time limits of the jobs,
   and `/WSDEFAULT`, `/WSQUOTA`, and `/WSEXTENT` set their working set
   sizes.
+- `/CHARACTERISTICS=(c,...)` gives the queue a set of *characteristics*,
+  each a number from 0 to 127 or a name that `DEFINE/CHARACTERISTIC`
+  gave one, and replaces any set it had; `/NOCHARACTERISTICS` removes
+  them. `SHOW QUEUE/FULL` lists them by number.
+
+`DEFINE/CHARACTERISTIC name number` (which requires OPER) gives a
+characteristic number a name: 1 to 31 letters, digits, dollar signs,
+and underscores, at least one of them a letter. A number has only one
+name. To rename a characteristic, delete it with
+`DELETE/CHARACTERISTIC` and define it again; a characteristic that a
+queue has can't be deleted. `SHOW QUEUE/CHARACTERISTICS` lists the
+names and their numbers. On VMS, a job submitted with
+`/CHARACTERISTICS` waits for a queue that has all of them; govax's
+`SUBMIT` doesn't take that qualifier, so a queue's characteristics are
+for programs to ask about (with `$GETQUI` or `F$GETQUI`).
+
+```text
+$ DEFINE/CHARACTERISTIC BLUE_INK 7
+$ INITIALIZE/QUEUE/BATCH/CHARACTERISTICS=(BLUE_INK,12) PRINT_BATCH
+$ SHOW QUEUE/FULL PRINT_BATCH
+Batch queue PRINT_BATCH, stopped
+  /BASE_PRIORITY=4 /CHAR=(7,12) /JOB_LIMIT=1 /OWNER=[SYSTEM] /PROTECTION=(S:M,O:D,G:R,W:S)
+$ SHOW QUEUE/CHARACTERISTICS
+Characteristic name             Number
+-------------------             ------
+BLUE_INK                             7
+$ DELETE/CHARACTERISTIC BLUE_INK
+%DELETE-E-NOTDELETED, error deleting BLUE_INK
+-JBC-E-REFERENCED, existing references prevent deletion
+```
 
 `STOP/QUEUE` *pauses* a queue; its jobs are suspended until you enter
 `START/QUEUE`. `STOP/QUEUE/NEXT` stops the queue after the running jobs

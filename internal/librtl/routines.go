@@ -345,6 +345,8 @@ var Routines = []Routine{
 	{"LIB$LOOKUP_TREE", 275, libLookupTree},
 	{"LIB$TRAVERSE_TREE", 276, libTraverseTree},
 	{"LIB$FIND_IMAGE_SYMBOL", 277, libFindImageSymbol},
+	{"LIB$GETQUI", 278, libGetqui},
+	{"LIB$GET_ACCNAM_BY_CONTEXT", 279, libGetAccnamByContext},
 }
 
 // callsBack names the routines that call back into the program (a

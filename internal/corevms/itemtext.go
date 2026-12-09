@@ -90,6 +90,11 @@ const (
 	// identifier, "[0,0]" for none. VMS 7.1's F$GETQUI wrote its UIC and
 	// OWNER_UIC items so (testdata/bat98).
 	FormOwnerUIC
+
+	// FormCharacteristics is $GETQUI's QUI$_CHARACTERISTICS, a 128-bit
+	// mask, written as the numbers of its bits, separated by commas
+	// ("23,42", VMS 7.1's LIB$GETQUI; F$GETQUI's the same, unconfirmed).
+	FormCharacteristics
 )
 
 // Style is which caller's conventions an item's text follows.
@@ -287,6 +292,8 @@ func (env *Environment) ItemText(form ItemForm, data string, s Style) string {
 		return deltaTicks(ItemLongword(data))
 	case FormOwnerUIC:
 		return env.OwnerText(ItemLongword(data))
+	case FormCharacteristics:
+		return characteristicList([]byte(data))
 	}
 
 	if s == StyleLIB {

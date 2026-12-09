@@ -424,6 +424,14 @@
    Displays only the jobs in these states: EXECUTING, HOLDING, PENDING,
    RETAINED, TIMED_RELEASE.
 
+/CHARACTERISTICS
+
+      SHOW QUEUE/CHARACTERISTICS [characteristic-name]
+
+   Displays the characteristics that DEFINE/CHARACTERISTIC defined, each
+   name with its number, in order of name.  The wildcards * and % are
+   allowed in the name.
+
 /FULL
 
    Adds the attributes of each queue, and its owner, protection, and ACL.

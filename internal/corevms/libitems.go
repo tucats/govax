@@ -109,3 +109,41 @@ func (env *Environment) SystemItem(code, csidadr uint32, name string, named bool
 
 	return Item{Name: full, Data: item(env).data, Form: SYIItemForm(full, StyleLIB)}, 0
 }
+
+// QueueItem returns the $GETQUI output item with code for LIB$GETQUI's
+// request q, done in the caller's access mode's $GETQUI context, as
+// $GETQUI keeps it between calls (docs/planning/PHASE-158 - rounding out
+// LIB.md, D.8). status is 0, or what $GETQUI answered: SS$_BADPARAM for
+// a function or item code it doesn't have, JBC$_INVITMCOD for an item
+// the function refuses (quiItemsRefused), or the request's refusal
+// (JBC$_NOSUCHQUE, JBC$_NOMOREQUE, JBC$_NOQUECTX, ...).
+//
+// CANCEL_OPERATION, and item code 0, which asks for no item, give the
+// longword 0 as a number: VMS 7.1's LIB$GETQUI wrote 0 and "0" for them
+// (round 2's Q13; that item code 0 does so for the other functions is
+// unconfirmed). An item the object has no value for is empty data.
+func (env *Environment) QueueItem(q QueueQuery, code uint16) (Item, uint32) {
+	if q.Function < quiMinFunc || q.Function > quiMaxFunc || code > quiMaxItem {
+		return Item{}, ssBadParam
+	}
+
+	var outputs []uint16
+	if code != 0 {
+		outputs = []uint16{code}
+	}
+
+	if quiItemsRefused(q, outputs) {
+		return Item{}, jbcInvItmCod
+	}
+
+	info, st := env.queueInformation(env.quiContextFor(env.cpu.PSL().CurMod()), q)
+	if st != jbcNormal {
+		return Item{}, st
+	}
+
+	if code == 0 || q.Function == quiCode("CANCEL_OPERATION") {
+		return Item{Data: littleEndian(0, 4), Form: FormNumber}, 0
+	}
+
+	return Item{Data: info.values[code].data, Form: quiItemForms[code]}, 0
+}

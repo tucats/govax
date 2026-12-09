@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -71,6 +72,8 @@ func TestRefusalNamesExist(t *testing.T) {
 	names := []string{
 		"JBC$_NOSUCHQUE", "JBC$_NOSUCHJOB", "JBC$_INVPARLEN", "JBC$_INVQUENAM",
 		"JBC$_INVPARVAL", "JBC$_NOQUESPACE", "JBC$_QUERESET", "JBC$_JOBABORT",
+		"JBC$_INVCHANAM", "JBC$_DUPCHARNAME", "JBC$_DUPCHARNUM", "JBC$_NOSUCHCHAR",
+		"JBC$_REFERENCED",
 	}
 
 	for _, row := range queueRules {
@@ -1205,4 +1208,99 @@ func TestUpdateAndLocks(t *testing.T) {
 	}
 
 	_ = second.Close()
+}
+
+// TestCharacteristics: defining, finding, giving to a queue, and deleting
+// characteristics, and each rule's refusal.
+func TestCharacteristics(t *testing.T) {
+	d := New()
+
+	for _, c := range []struct {
+		name   string
+		number int
+		refuse string
+	}{
+		{"l158_c2", 42, ""},
+		{"L158_C1", 23, ""},
+		{"L158_C1", 23, ""}, // the same again changes nothing
+		{"L158_C1", 24, "JBC$_DUPCHARNAME"},
+		{"OTHER", 42, "JBC$_DUPCHARNUM"},
+		{"X", 128, "JBC$_INVPARVAL"},
+		{"X", -1, "JBC$_INVPARVAL"},
+		{"123", 1, "JBC$_INVCHANAM"},
+		{"A-B", 1, "JBC$_INVCHANAM"},
+		{"", 1, "JBC$_INVCHANAM"},
+		{"A234567890123456789012345678901X", 1, "JBC$_INVCHANAM"},
+		{"$_9A", 0, ""},
+	} {
+		err := d.DefineCharacteristic(c.name, c.number)
+		if c.refuse == "" && err != nil || c.refuse != "" && !refusedWith(err, c.refuse) {
+			t.Errorf("DEFINE %s %d: %v, want %q", c.name, c.number, err, c.refuse)
+		}
+	}
+
+	var names []string
+	for _, c := range d.Characteristics {
+		names = append(names, c.Name)
+	}
+
+	if strings.Join(names, " ") != "$_9A L158_C1 L158_C2" {
+		t.Errorf("names %v", names)
+	}
+
+	if c := d.Characteristic("l158_c2"); c == nil || c.Number != 42 {
+		t.Errorf("by name: %+v", c)
+	}
+
+	if c := d.CharacteristicNumbered(23); c == nil || c.Name != "L158_C1" {
+		t.Errorf("by number: %+v", c)
+	}
+
+	q, _, err := d.CreateQueue("L158$BATCH", func(q *Queue) { q.SetCharacteristics([]int{42, 23, 42}) })
+	if err != nil || !slices.Equal(q.Characteristics, []int{23, 42}) {
+		t.Fatalf("queue: %v, %v", err, q)
+	}
+
+	if err := d.Check(); err != nil {
+		t.Error(err)
+	}
+
+	if err := d.DeleteCharacteristic("L158_C1"); !refusedWith(err, "JBC$_REFERENCED") {
+		t.Errorf("delete one in use: %v", err)
+	}
+
+	if err := d.SetQueue("L158$BATCH", func(q *Queue) { q.SetCharacteristics(nil) }); err != nil || q.Characteristics != nil {
+		t.Errorf("/NOCHARACTERISTICS: %v, %v", err, q.Characteristics)
+	}
+
+	if err := d.DeleteCharacteristic("l158_c1"); err != nil || d.Characteristic("L158_C1") != nil {
+		t.Errorf("delete: %v", err)
+	}
+
+	if err := d.DeleteCharacteristic("L158_C1"); !refusedWith(err, "JBC$_NOSUCHCHAR") {
+		t.Errorf("delete again: %v", err)
+	}
+
+	if err := d.SetQueue("L158$BATCH", func(q *Queue) { q.Characteristics = []int{200} }); !refusedWith(err, "JBC$_INVPARVAL") {
+		t.Errorf("number 200: %v", err)
+	}
+}
+
+// TestCheckCharacteristics: Check refuses a database whose definitions
+// break the rules.
+func TestCheckCharacteristics(t *testing.T) {
+	for _, defs := range [][]Characteristic{
+		{{"B", 1}, {"A", 2}},
+		{{"A", 1}, {"B", 1}},
+		{{"A", 128}},
+		{{"a", 1}},
+		{{"1", 1}},
+	} {
+		d := New()
+		d.Characteristics = defs
+
+		if err := d.Check(); err == nil {
+			t.Errorf("%v passed", defs)
+		}
+	}
 }

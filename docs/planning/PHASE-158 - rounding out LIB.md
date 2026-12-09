@@ -1063,7 +1063,7 @@ out.
 3. **FIND_IMAGE_SYMBOL** (D.3; done 2026-12-09): activation during a run, the ICB list,
    errors, and govax's Go images; its effect on SHOW IMAGES and the
    debugger; VAX-VMS-INTERNALS.md's section on image activation.
-4. **GETQUI and GET_ACCNAM_BY_CONTEXT**: jackets over `$GETQUI` and the
+4. **GETQUI and GET_ACCNAM_BY_CONTEXT** (done 2026-12-09): jackets over `$GETQUI` and the
    object class tables GET_ACCNAM uses. The queue manager's
    characteristics (DEFINE/CHARACTERISTIC, DELETE/CHARACTERISTIC,
    INITIALIZE/QUEUE/CHARACTERISTICS), which round 2 asks about.
@@ -1393,3 +1393,103 @@ during a run. Its 11.11 bullet on initialization routines said govax's
 LINK builds no LIB$INITIALIZE, untrue since Phase 113; it now says how
 govax's differs from VMS's, and a new bullet says a run-time library has
 no transfer vector in memory. Appendix B is subtask 10's.
+
+### 2026-12-09 — subtask 4: GETQUI, GET_ACCNAM_BY_CONTEXT, and characteristics
+
+The queue manager has characteristics now, as round 2's set-up needed:
+
+- `internal/jobqueue` (`characteristics.go`) keeps the names
+  DEFINE/CHARACTERISTIC gives numbers 0 to 127, in order of name, and a
+  queue's characteristics as numbers (`Queue.Characteristics`), which
+  `Check` holds to the rules.
+- `corevms` (`characteristics.go`) defines and deletes them (OPER, the
+  manager running here), lists them, and turns /CHARACTERISTICS's values
+  into numbers. `$SNDJBC` has DEFINE_CHARACTERISTIC and
+  DELETE_CHARACTERISTIC, and the queue functions take
+  CHARACTERISTIC_NAME, CHARACTERISTIC_NUMBER, and NO_CHARACTERISTICS.
+  `$GETQUI` has DISPLAY_CHARACTERISTIC (by name, wildcards, or number)
+  and a queue's QUI$_CHARACTERISTICS, 16 bytes. F$GETQUI writes it
+  "23,42", as LIB$GETQUI does (`FormCharacteristics`), and takes a
+  number as DISPLAY_CHARACTERISTIC's object-id.
+- DCL: DEFINE/CHARACTERISTIC, DELETE/CHARACTERISTIC[/LOG], SHOW
+  QUEUE/CHARACTERISTICS, and /[NO]CHARACTERISTICS on INITIALIZE/QUEUE,
+  START/QUEUE, and SET QUEUE. SHOW QUEUE/FULL shows `/CHAR=(23,42)` after
+  /BASE_PRIORITY, as VMS 7.1's log did, and DELETE/CHARACTERISTIC of one
+  not defined is the log's SEARCHFAIL with JBC-E-NOSUCHCHAR.
+  `TestQueueCharacteristics` (console) holds them to the log and to the
+  choices below.
+
+`$GETQUI` follows VMS 7.1 where the probe found govax differed:
+
+- A DISPLAY_QUEUE of one queue by its name keeps no queue context, with
+  FREEZE_CONTEXT or without (G11 to G19, H13: DISPLAY_JOB is
+  JBC$_NOQUECTX after it). Phase 98's own unit test had walked a queue's
+  jobs after one; it now uses the wildcard flag, as VMS needs.
+- SEARCH_NUMBER to DISPLAY_QUEUE, and SEARCH_FLAGS or an output item but
+  QUEUE_NAME to TRANSLATE_QUEUE, are JBC$_INVITMCOD
+  (`quiItemsRefused`).
+
+LIB$GETQUI (`librtl/getqui.go`, code 278) asks `corevms`'s `QueueItem`,
+which does the request in the caller's access mode's context and gives
+the item's bytes and form. It sends the search arguments only when
+given (D.8), writes a numeric item's value zero-extended to a longword
+(whole when longer: a time's quadword, CHARACTERISTICS's 16 bytes) and
+its text through LIB$GETJPI's `itemResult`, and returns $GETQUI's
+refusal unsignaled with nothing written.
+
+LIB$GET_ACCNAM_BY_CONTEXT (code 279) finds the class of a
+`$GET_SECURITY` context (`Environment.SecurityContextAccess`) and
+returns LIB$GET_ACCNAM's table for it. LIB$GET_ACCNAM now has a table
+for every class `$GET_SECURITY` knows, not only FILE, each made the
+first time the image asks and the same address after, so A03's
+comparison holds. The DEVICE class's access names were READ, WRITE,
+LOGICAL, PHYSICAL, CONTROL; VMS 7.1 gave PHYSICAL before LOGICAL (A05),
+as RWPL has them, and `$GET_SECURITY`'s ACCESS_NAMES now does too.
+
+The JBC messages for the new conditions were missing from
+`vmsdef/jbcmessages.go`: NOSUCHCHAR is the log's text; REFERENCED,
+INVITMCOD, INVCHANAM, NOMORECHAR, NOQUECTX, DUPCHARNAME, and DUPCHARNUM
+are worded like the others, unconfirmed. `TestLibrtlMissingRoutine` used
+LIB$GETQUI as its missing routine; it uses LIB$$GET_VM_POINTERS, which
+stays a stub.
+
+`TestLib158GetquiOracle` (librtl) builds LIB158Q, LIB158G, and LIB158H,
+sets up each one's queue as LIB158B.COM, LIB158C.COM, and LIB158R4.COM
+did (each in a queue database of its own, so its job is entry 1, as each
+of VMS's was), runs G and H a case an image through L158V, and holds all
+three to VMS 7.1's output: every case matched once the two `$GETQUI`
+rules above were in. Evened out: H10's submission time, and LIB158Q's
+LIB$GET_HOSTNAME lines (subtask 5's). The A cases (GET_ACCNAM_BY_CONTEXT)
+are LIB158Q's.
+
+USERS-GUIDE.md's batch section, HELP (DEFINE, DELETE, INITIALIZE, SET,
+START, SHOW QUEUE, and F$GETQUI), and VAX-VMS-INTERNALS.md's queue
+database paragraph are updated.
+
+Unconfirmed, govax's choices where no probe looked:
+
+- Refusals: JBC$_INVCHANAM for a bad name, JBC$_DUPCHARNAME and
+  DUPCHARNUM for a name or number defined otherwise (the same name and
+  number again changes nothing), JBC$_REFERENCED for deleting one a
+  queue has; DEFINE/CHARACTERISTIC's number out of range is QUEMAN's
+  INVQUAVAL, as a queue qualifier's is. A /CHARACTERISTICS name not
+  defined is JBC$_NOSUCHCHAR.
+- A name in /CHARACTERISTICS is translated through logical names first,
+  as the DCL Dictionary's DEFINE/CHARACTERISTIC example shows.
+- SHOW QUEUE/CHARACTERISTICS's column widths; DELETE/CHARACTERISTIC/LOG's
+  message (DELETE-I-DELETED).
+- $SNDJBC's characteristic items in one request are the queue's new set,
+  as /CHARACTERISTICS is.
+- A non-wildcard DISPLAY_QUEUE leaves a context a wildcard search made as
+  it was (the probe's came after a cancel).
+- $GETQUI's other functions refuse no other items: only the ones VMS
+  7.1 refused are refused.
+- DISPLAY_CHARACTERISTIC takes the name when both a name and a number
+  are given (Q20 sent both), the number with no name.
+- LIB$GETQUI's item code 0 for a function other than CANCEL_OPERATION
+  writes 0 and "0", as CANCEL_OPERATION's did.
+- A job has no characteristics (SUBMIT/CHARACTERISTICS isn't kept), so
+  its QUI$_CHARACTERISTICS is 16 zero bytes, and no job waits for a
+  queue's.
+- LIB$GET_ACCNAM takes a class name as `$GET_SECURITY` does
+  (abbreviations allowed).

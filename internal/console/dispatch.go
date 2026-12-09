@@ -400,6 +400,17 @@ func (d *Dispatcher) bindGrammar() {
 	g.Bind("DELETE_QUEUE", func(r *dcl.Result) error {
 		return d.Console.cmd().DeleteQueue(r.String("QUEUE_NAME"))
 	})
+	// The queue characteristics (docs/planning/PHASE-158 - rounding out
+	// LIB.md, subtask 4).
+	g.Bind("DEFINE_CHARACTERISTIC", func(r *dcl.Result) error {
+		return d.Console.cmd().DefineCharacteristic(r.String("NAME"), r.String("NUMBER"))
+	})
+	g.Bind("DELETE_CHARACTERISTIC", func(r *dcl.Result) error {
+		return d.Console.cmd().DeleteCharacteristic(r.String("NAME"), r.Present("LOG") && !r.Negated("LOG"))
+	})
+	g.Bind("SHOW_QUEUE_CHARACTERISTICS", func(r *dcl.Result) error {
+		return d.Console.cmd().ShowCharacteristics(r.String("NAME"))
+	})
 	g.Bind("SHOW_QUEUE", func(r *dcl.Result) error {
 		opts := dclcmd.ShowQueueOptions{
 			Full:    r.Present("FULL"),

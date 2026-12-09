@@ -519,17 +519,13 @@ func libParseAccessCode(env *corevms.Environment, argv []uint32) (uint32, error)
 	return ssNormal, nil
 }
 
-// fileClassNames is the FILE class's whole access-name table, as VMS
-// 7.1's LIB$GET_ACCNAM returned it (testdata/lib55): bits 0 to 4 named,
-// the other 27 entries empty.
-var fileClassNames = []string{"READ", "WRITE", "EXECUTE", "DELETE", "CONTROL"}
-
 // accessNameEntries is how many descriptors an access-name table has,
 // one per bit of an access mask.
 const accessNameEntries = 32
 
 // accnamKey is the corevms.Environment.ImageData key of the image's
-// FILE access-name table's address (0 until it's made).
+// access-name tables' addresses, by class name (each made the first time
+// it's asked for).
 type accnamKey struct{}
 
 // libGetAccnam is LIB$GET_ACCNAM:
@@ -538,12 +534,13 @@ type accnamKey struct{}
 //
 // It writes to accnam the address of the access-name table of the
 // protected object class clsnam names (FILE when omitted): a vector of
-// 32 class S descriptors, one per bit of an access mask. govax has the
-// FILE class's only, which it lays out on the heap the first time the
-// image asks (fileClassNames); another class is SS$_NOCLASS. objnam,
-// which names an object of the class, isn't looked at (VMS checks that
-// it exists; unconfirmed how). The 7.x routine is a simplified interface
-// to $GET_SECURITY (the VSI manual), which govax lacks.
+// 32 class S descriptors, one per bit of an access mask, the class's
+// names (corevms.SecurityClassAccess) and the rest empty, as VMS 7.1
+// returned FILE's (testdata/lib55: bits 0 to 4 named, the other 27
+// entries empty). Each table is laid out on the heap the first time the
+// image asks for it, and the same address returned after. A name that
+// isn't a class is SS$_NOCLASS. objnam, which names an object of the
+// class, isn't looked at (VMS checks that it exists; unconfirmed how).
 // LIB$_WRONUMARG for fewer than three arguments; LIB$_INVARG when
 // accnam is omitted.
 func libGetAccnam(env *corevms.Environment, argv []uint32) (uint32, error) {
@@ -556,39 +553,83 @@ func libGetAccnam(env *corevms.Environment, argv []uint32) (uint32, error) {
 		return libInvArg, nil
 	}
 
-	class, err := optionalText(env, arg(argv, 0), "FILE")
+	name, err := optionalText(env, arg(argv, 0), "FILE")
 	if err != nil {
 		return stringFailure(env, err)
 	}
 
-	if !strings.EqualFold(strings.TrimSpace(class), "FILE") {
+	class, names, ok := corevms.SecurityClassAccess(name)
+	if !ok {
 		return ssNoClass, nil
 	}
 
-	table := env.ImageData(accnamKey{}, func() any { return new(uint32) }).(*uint32)
-	if *table == 0 {
-		if *table, err = buildAccessNameTable(env); err != nil {
+	return storeAccessNameTable(env, out, class, names)
+}
+
+// libGetAccnamByContext is LIB$GET_ACCNAM_BY_CONTEXT:
+//
+//	LIB$GET_ACCNAM_BY_CONTEXT contxt.rlu.r ,accnam.wlu.r
+//
+// LIB$GET_ACCNAM for the class of the object a $GET_SECURITY or
+// $SET_SECURITY context is about: the same table, at the same address,
+// LIB$GET_ACCNAM gives for the class (VMS 7.1, Phase 158's LIB158Q). A
+// context of 0 is SS$_NOCLASS, one that isn't a context SS$_BADCONTEXT,
+// and other than two arguments LIB$_WRONUMARG, each returned.
+func libGetAccnamByContext(env *corevms.Environment, argv []uint32) (uint32, error) {
+	if len(argv) != 2 {
+		return libWroNumArg, nil
+	}
+
+	if arg(argv, 0) == 0 || arg(argv, 1) == 0 {
+		return libInvArg, nil
+	}
+
+	handle, err := env.Memory().LoadLongword(env.CPU(), arg(argv, 0))
+	if err != nil {
+		return memoryFault(env, err)
+	}
+
+	class, names, status := env.SecurityContextAccess(handle)
+	if status != 0 {
+		return status, nil
+	}
+
+	return storeAccessNameTable(env, arg(argv, 1), class, names)
+}
+
+// storeAccessNameTable writes to out the address of the image's
+// access-name table for class, making it first if need be.
+func storeAccessNameTable(env *corevms.Environment, out uint32, class string, names []string) (uint32, error) {
+	tables := env.ImageData(accnamKey{}, func() any { return map[string]uint32{} }).(map[string]uint32)
+
+	table := tables[class]
+	if table == 0 {
+		var err error
+
+		if table, err = buildAccessNameTable(env, names); err != nil {
 			return memoryFault(env, writing(err))
 		}
 
-		if *table == 0 {
+		if table == 0 {
 			return libInsVirMem, nil
 		}
+
+		tables[class] = table
 	}
 
-	if err := env.Memory().StoreLongword(env.CPU(), out, *table); err != nil {
+	if err := env.Memory().StoreLongword(env.CPU(), out, table); err != nil {
 		return memoryFault(env, writing(err))
 	}
 
 	return ssNormal, nil
 }
 
-// buildAccessNameTable lays the FILE access-name table out in a heap
-// block: 32 descriptors, then the names' text. It returns 0 when the
-// heap has no room.
-func buildAccessNameTable(env *corevms.Environment) (uint32, error) {
+// buildAccessNameTable lays an access-name table out in a heap block:
+// 32 descriptors, then the names' text. It returns 0 when the heap has
+// no room.
+func buildAccessNameTable(env *corevms.Environment, names []string) (uint32, error) {
 	size := uint32(accessNameEntries * descriptorSize)
-	for _, name := range fileClassNames {
+	for _, name := range names {
 		size += uint32(len(name))
 	}
 
@@ -602,8 +643,8 @@ func buildAccessNameTable(env *corevms.Environment) (uint32, error) {
 
 	for i := range accessNameEntries {
 		var name string
-		if i < len(fileClassNames) {
-			name = fileClassNames[i]
+		if i < len(names) {
+			name = names[i]
 		}
 
 		desc := table + uint32(i)*descriptorSize

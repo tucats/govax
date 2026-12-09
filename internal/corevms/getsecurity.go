@@ -66,6 +66,7 @@ var (
 // Statuses only these services return.
 var (
 	ssNoClass     = vmsdef.Symbols["SS$_NOCLASS"]
+	ssBadContext  = vmsdef.Symbols["SS$_BADCONTEXT"]
 	ssInvClsItm   = vmsdef.Symbols["SS$_INVCLSITM"]
 	ssACLEmpty    = vmsdef.Symbols["SS$_ACLEMPTY"]
 	ssNoMoreACE   = vmsdef.Symbols["SS$_NOMOREACE"]
@@ -118,7 +119,9 @@ type securityClass struct {
 	name string
 
 	// access are the names of the access bits, ACCESS_NAMES's (VMS 7.1
-	// gave a file's; the others' are the Guide to System Security's).
+	// gave a file's, and LIB$GET_ACCNAM_BY_CONTEXT a device's, PHYSICAL
+	// before LOGICAL as RWPL has them; the others' are the Guide to
+	// System Security's).
 	access []string
 
 	// find is the object called name.
@@ -132,7 +135,7 @@ var securityClasses []*securityClass
 
 func init() {
 	securityClasses = []*securityClass{
-		{name: "DEVICE", access: []string{"READ", "WRITE", "LOGICAL", "PHYSICAL", "CONTROL"}, find: findDeviceObject},
+		{name: "DEVICE", access: []string{"READ", "WRITE", "PHYSICAL", "LOGICAL", "CONTROL"}, find: findDeviceObject},
 		{name: "FILE", access: []string{"READ", "WRITE", "EXECUTE", "DELETE", "CONTROL"}, find: findFileObject},
 		{name: "VOLUME", access: []string{"READ", "WRITE", "CREATE", "DELETE", "CONTROL"}, find: findVolumeObject},
 		{name: "LOGICAL_NAME_TABLE", access: []string{"READ", "WRITE", "CREATE", "DELETE", "CONTROL"}, find: findTableObject},
@@ -155,6 +158,37 @@ func classNamed(name string) *securityClass {
 	}
 
 	return nil
+}
+
+// SecurityClassAccess is the access names of the security class name
+// names (any case; abbreviations allowed, as $GET_SECURITY's CLSNAM),
+// the class's full name, and whether there is one: what
+// LIB$GET_ACCNAM's table holds.
+func SecurityClassAccess(name string) (class string, access []string, ok bool) {
+	c := classNamed(name)
+	if c == nil {
+		return "", nil, false
+	}
+
+	return c.name, c.access, true
+}
+
+// SecurityContextAccess is the class and access names of the object a
+// $GET_SECURITY or $SET_SECURITY context handle is about
+// (LIB$GET_ACCNAM_BY_CONTEXT): SS$_NOCLASS for a handle of 0 and
+// SS$_BADCONTEXT for one that isn't a context, as VMS 7.1 answered
+// (Phase 158's LIB158Q).
+func (env *Environment) SecurityContextAccess(handle uint32) (class string, access []string, status uint32) {
+	if handle == 0 {
+		return "", nil, ssNoClass
+	}
+
+	ctx := env.securityContexts[handle]
+	if ctx == nil || ctx.class == nil {
+		return "", nil, ssBadContext
+	}
+
+	return ctx.class.name, ctx.class.access, 0
 }
 
 // securityContext is what a context carries between calls: the object,

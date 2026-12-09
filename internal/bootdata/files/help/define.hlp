@@ -7,7 +7,9 @@
 
      DEFINE logical-name equivalence-string[,...]
 
-   DEFINE/DEVICE defines a device instead (see DEFINE /DEVICE).
+   DEFINE/DEVICE defines a device instead (see DEFINE /DEVICE), and
+   DEFINE/CHARACTERISTIC a queue characteristic (see DEFINE
+   /CHARACTERISTIC).
 
 2 Parameters
 
@@ -110,6 +112,44 @@
 
      Makes [PROJECT] a root: PROJ:[SRC] is the directory
      DUA1:[PROJECT.SRC], and is shown as PROJ:[SRC].
+
+2 /CHARACTERISTIC
+
+   Gives a queue characteristic number a name, which a queue's
+   /CHARACTERISTICS qualifier accepts in place of the number.  A number
+   has only one name; to rename a characteristic, delete it with
+   DELETE/CHARACTERISTIC and define it again.  DEFINE/CHARACTERISTIC
+   requires the OPER privilege (%JBC-E-NOOPER), and the queue manager
+   must be running.
+
+   Format
+
+     DEFINE/CHARACTERISTIC characteristic-name characteristic-number
+
+3 Parameters
+
+ characteristic-name
+
+   The name: 1 to 31 letters, digits, dollar signs, and underscores, at
+   least one of them a letter (%JBC-E-INVCHANAM).  A name that is
+   already defined with another number is %JBC-E-DUPCHARNAME.
+
+ characteristic-number
+
+   A number from 0 to 127.  A number that already has another name is
+   %JBC-E-DUPCHARNUM.
+
+3 Qualifiers
+/CHARACTERISTIC
+
+   Selects DEFINE/CHARACTERISTIC.
+
+3 Examples
+
+   1.$ DEFINE/CHARACTERISTIC BLUE_INK 7
+     $ INITIALIZE/QUEUE/BATCH/CHARACTERISTICS=BLUE_INK INKQ
+
+     Names characteristic 7 BLUE_INK, and creates a queue that has it.
 
 2 /DEVICE
 

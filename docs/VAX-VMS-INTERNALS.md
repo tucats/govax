@@ -3482,7 +3482,9 @@ a user or a program sees, the commands, `$SNDJBC` and `$GETQUI`, and the
 batch job itself, is VMS's.
 
 **The database** is `internal/jobqueue`, a leaf package: a `Database` of
-`Queue`s and `Job`s, saved as JSON (`vax.queue.file`,
+`Queue`s and `Job`s, and the names `DEFINE/CHARACTERISTIC` gives
+characteristic numbers (a queue keeps its characteristics as numbers,
+which `$GETQUI`'s `QUI$_CHARACTERISTICS` returns as a 128-bit mask), saved as JSON (`vax.queue.file`,
 `~/.govax/qman.json`) and changed only through `Update`, which takes a
 host lock, reads the file, applies a change, and writes it back, so two
 sessions on one file never lose each other's work. Its rules are two

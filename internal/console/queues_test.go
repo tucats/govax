@@ -282,3 +282,55 @@ func TestQueueCommandsMatrix(t *testing.T) {
 		})
 	}
 }
+
+// TestQueueCharacteristics: the characteristic commands (Phase 158,
+// subtask 4), held to VMS 7.1's session log where it has them
+// (testdata/lib158/vax/lib158c.raw: DELETE/CHARACTERISTIC of one not
+// defined, and SHOW QUEUE/FULL's /CHAR=), and to govax's choices where
+// it doesn't (docs/planning/PHASE-158's unconfirmed list).
+func TestQueueCharacteristics(t *testing.T) {
+	t.Parallel()
+
+	_, run := queueConsole(t)
+
+	const normal = "  $STATUS == \"%X10040001\"\n"
+
+	for _, c := range []struct{ line, want string }{
+		{"DELETE/CHARACTERISTIC L158_C1", "%DELETE-W-SEARCHFAIL, error searching for L158_C1\n-JBC-E-NOSUCHCHAR, no such characteristic\n"},
+		{"DEFINE/CHARACTERISTIC L158_C1 23", normal},
+		{"DEFINE/CHARACTERISTIC L158_C2 42", normal},
+		{"DEFINE/CHARACTERISTIC L158_C3 42", "%JBC-E-DUPCHARNUM, duplicate characteristic number\n"},
+		{"DEFINE/CHARACTERISTIC L158_C3 128", "%QUEMAN-F-INVQUAVAL, value '128' invalid for /CHARACTERISTIC qualifier\n"},
+		{"INITIALIZE/QUEUE/BATCH/JOB_LIMIT=3/BASE_PRIORITY=3/CHARACTERISTICS=(L158_C1,L158_C2) L158$BATCH", normal},
+		{"SHOW QUEUE/FULL L158$BATCH", "Batch queue L158$BATCH, stopped\n" +
+			"  /BASE_PRIORITY=3 /CHAR=(23,42) /JOB_LIMIT=3 /OWNER=[SYSTEM] /PROTECTION=(S:M,O:D,G:R,W:S)\n"},
+		{"SHOW QUEUE/CHARACTERISTICS", "Characteristic name             Number\n" +
+			"-------------------             ------\n" +
+			"L158_C1                             23\n" +
+			"L158_C2                             42\n"},
+		{"SHOW QUEUE/CHARACTERISTICS *2", "Characteristic name             Number\n" +
+			"-------------------             ------\n" +
+			"L158_C2                             42\n"},
+		{`WRITE SYS$OUTPUT F$GETQUI("DISPLAY_QUEUE","CHARACTERISTICS","L158$BATCH")`, "23,42\n"},
+		{`WRITE SYS$OUTPUT F$GETQUI("DISPLAY_CHARACTERISTIC","CHARACTERISTIC_NAME",42)`, "L158_C2\n"},
+		{`WRITE SYS$OUTPUT F$GETQUI("DISPLAY_CHARACTERISTIC","CHARACTERISTIC_NUMBER","L158_C1")`, "23\n"},
+		{"DELETE/CHARACTERISTIC L158_C1", "%DELETE-E-NOTDELETED, error deleting L158_C1\n-JBC-E-REFERENCED, existing references prevent deletion\n"},
+		{"SET QUEUE/CHARACTERISTICS=(7,L158_C2) L158$BATCH", normal},
+		{"SET QUEUE/CHARACTERISTICS=NOSUCH L158$BATCH", "%JBC-E-NOSUCHCHAR, no such characteristic\n"},
+		{"SET QUEUE/NOCHARACTERISTICS L158$BATCH", normal},
+		{"DELETE/CHARACTERISTIC/LOG L158_C1", "%DELETE-I-DELETED, L158_C1 deleted\n" + normal},
+	} {
+		got := run(c.line)
+		if !strings.HasSuffix(c.want, normal) && strings.Contains(got, "$STATUS") {
+			got = got[:strings.Index(got, "  $STATUS")]
+		}
+
+		if c.line == "SHOW QUEUE/FULL L158$BATCH" {
+			got = strings.Join(strings.SplitN(got, "\n", 3)[:2], "\n") + "\n"
+		}
+
+		if got != c.want {
+			t.Errorf("%s:\n got %q\nwant %q", c.line, got, c.want)
+		}
+	}
+}

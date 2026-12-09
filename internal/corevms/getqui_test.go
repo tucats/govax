@@ -132,9 +132,18 @@ func TestGetquiSearches(t *testing.T) {
 		}
 	}
 
+	// A queue found by its name alone keeps no context (VMS 7.1's
+	// JBC$_NOQUECTX, Phase 158's LIB158G); a wildcard search's does.
+	ask(QueueQuery{Function: code("CANCEL_OPERATION")})
+	ask(QueueQuery{Function: code("DISPLAY_QUEUE"), Name: "BAT98_Q", HasName: true, Flags: quiFreeze})
+
+	if _, st := ask(QueueQuery{Function: code("DISPLAY_JOB"), Flags: quiAllJobs}); st != jbcNoQueCtx {
+		t.Errorf("DISPLAY_JOB after DISPLAY_QUEUE by name: %#x", st)
+	}
+
 	// ALL_JOBS: every job in the queue, in SHOW QUEUE's order; without
 	// it, the caller's own.
-	ask(QueueQuery{Function: code("DISPLAY_QUEUE"), Name: "BAT98_Q", HasName: true})
+	ask(QueueQuery{Function: code("DISPLAY_QUEUE"), Name: "BAT98_Q", HasName: true, Flags: quiWildcard})
 
 	var names []string
 

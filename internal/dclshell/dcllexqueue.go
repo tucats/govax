@@ -22,8 +22,8 @@ import (
 // (a time, a delta time, a UIC, a protection), or TRUE or FALSE for a
 // Boolean; with no item the function is done (moving a wildcard search on)
 // and the value is "". object-id is the search's name (SEARCH_NAME), or
-// for DISPLAY_ENTRY an entry number (SEARCH_NUMBER) unless it holds a
-// wildcard; DISPLAY_QUEUE, DISPLAY_MANAGER, DISPLAY_FORM,
+// for DISPLAY_ENTRY an entry number and for DISPLAY_CHARACTERISTIC a
+// characteristic's number (SEARCH_NUMBER) unless it holds a wildcard; DISPLAY_QUEUE, DISPLAY_MANAGER, DISPLAY_FORM,
 // DISPLAY_CHARACTERISTIC, and TRANSLATE_QUEUE must have one (CLI_ARGREQ:
 // VMS 7.1's F$GETQUI("DISPLAY_QUEUE","QUEUE_NAME",,"THIS_JOB"), BAT98J's
 // view). flags are Table DCLI-8's keywords, separated by commas. Whatever
@@ -74,8 +74,10 @@ func lexGetQUI(e *dclExpression, args []lexicalArg) (dclValue, error) {
 
 		n, nerr := strconv.Atoi(object)
 
+		byNumber := function == "DISPLAY_ENTRY" || function == "DISPLAY_CHARACTERISTIC"
+
 		switch {
-		case function == "DISPLAY_ENTRY" && (args[2].value.integer || nerr == nil):
+		case byNumber && (args[2].value.integer || nerr == nil):
 			if args[2].value.integer {
 				n = int(args[2].int())
 			}

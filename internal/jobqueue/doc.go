@@ -35,7 +35,8 @@
 // (Decision 4): only that session starts jobs.
 //
 // Only batch queues are kept (Decision 1): no printer, server, terminal,
-// or generic queues, forms, or characteristics.
+// or generic queues, and no forms. Characteristics (characteristics.go)
+// are defined and given to queues, but no job asks for any.
 //
 // # The rules
 //

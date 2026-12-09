@@ -208,18 +208,9 @@ type QueueView struct {
 // (Decision 4), but not while the database says the manager is stopped
 // (JBC$_JOBQUEDIS, as VMS answers with its manager stopped).
 func (env *Environment) QueueViews(pattern string) ([]QueueView, error) {
-	m := env.System.queues
-	if m.Path() == "" {
-		return nil, queueStatus(jbcJobQueDis)
-	}
-
-	d, err := jobqueue.Read(m.path)
+	d, err := env.readStartedQueues()
 	if err != nil {
 		return nil, err
-	}
-
-	if d.Manager.State != jobqueue.ManagerStarted {
-		return nil, queueStatus(jbcJobQueDis)
 	}
 
 	pattern = strings.ToUpper(queueName(pattern))

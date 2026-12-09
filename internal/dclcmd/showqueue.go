@@ -2,6 +2,7 @@ package dclcmd
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/tucats/govax/internal/corevms"
@@ -113,6 +114,17 @@ func (c *Context) showQueueAttributes(v corevms.QueueView) {
 	add := func(format string, args ...any) { items = append(items, fmt.Sprintf(format, args...)) }
 
 	add("/BASE_PRIORITY=%d", q.BasePriority)
+
+	// The characteristics by number, as VMS 7.1 showed them
+	// ("/CHAR=(23,42)", Phase 158's LIB158C.COM log).
+	if len(q.Characteristics) > 0 {
+		numbers := make([]string, len(q.Characteristics))
+		for i, n := range q.Characteristics {
+			numbers[i] = strconv.Itoa(n)
+		}
+
+		add("/CHAR=(%s)", strings.Join(numbers, ","))
+	}
 
 	if q.CPUDefault != 0 {
 		add("/CPUDEFAULT=%s", q.CPUDefault)

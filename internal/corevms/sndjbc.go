@@ -25,13 +25,15 @@ import (
 // which is SS$_BADPARAM in R0 and the IOSB alike.
 //
 // The functions are a table, sjcFunctions, a function code to its
-// routine: the queue manager's and the queues' (subtask 6), and the jobs'
-// (subtask 7), with ABORT_JOB and SYNCHRONIZE_JOB (subtask 8, batch.go). A function VMS has that isn't in the table (those,
-// and the forms, characteristics, and printers Decision 1 leaves out) is
-// JBC$_NOTSUPPORTED; so is an item VMS has that the function doesn't
-// take. The queue functions read their items from sjcItems, the job
-// functions from sjcJobItems: an item such as SJC$_WSDEFAULT means a
-// queue's attribute to one and a job's limit to the other.
+// routine: the queue manager's and the queues' (subtask 6), the jobs'
+// (subtask 7), ABORT_JOB and SYNCHRONIZE_JOB (subtask 8, batch.go), and
+// DEFINE_CHARACTERISTIC and DELETE_CHARACTERISTIC (Phase 158,
+// characteristics.go). A function VMS has that isn't in the table (the
+// forms and printers Decision 1 leaves out) is JBC$_NOTSUPPORTED; so is
+// an item VMS has that the function doesn't take. The queue functions
+// read their items from sjcItems, the job functions from sjcJobItems: an
+// item such as SJC$_WSDEFAULT means a queue's attribute to one and a
+// job's limit to the other.
 
 // sjcRequest is a $SNDJBC request's items, as read from its item list.
 type sjcRequest struct {
@@ -56,6 +58,14 @@ type sjcRequest struct {
 	r0         uint32 // R0 when it isn't SS$_NORMAL (a file RMS couldn't open)
 	priority   bool   // a PRIORITY item was given
 	parameters bool   // a PARAMETER_n item was given
+
+	// The characteristic items: CHARACTERISTIC_NAME and _NUMBER, as many
+	// as given, and NO_CHARACTERISTICS (characteristics.go). To a queue
+	// function they are the queue's new set; to DEFINE_CHARACTERISTIC the
+	// one name and number.
+	charNames   []string
+	charNumbers []int
+	chars       bool // a characteristic item was given
 }
 
 // sjcOutput is an output item: where to write it, and which.
@@ -93,8 +103,43 @@ func queueFunction(op func(env *Environment, r *sjcRequest) error) sjcFunction {
 			return jbcMisReqPar
 		}
 
+		// The characteristics given are the queue's new set, the names
+		// looked up now (unconfirmed: VMS's manual says only that each
+		// item gives one; govax takes the items of one request together,
+		// as /CHARACTERISTICS=(...) gives them).
+		if r.chars {
+			numbers, err := env.CharacteristicNumbers(r.charNames)
+			if err != nil {
+				return sjcStatus(err)
+			}
+
+			numbers = append(numbers, r.charNumbers...)
+			r.sets = append(r.sets, SetCharacteristics(numbers))
+		}
+
 		return sjcStatus(op(env, r))
 	}
+}
+
+// sjcDefineCharacteristic is DEFINE_CHARACTERISTIC: the name and number
+// CHARACTERISTIC_NAME and CHARACTERISTIC_NUMBER give (JBC$_MISREQPAR
+// without both).
+func sjcDefineCharacteristic(env *Environment, r *sjcRequest) uint32 {
+	if len(r.charNames) == 0 || len(r.charNumbers) == 0 {
+		return jbcMisReqPar
+	}
+
+	return sjcStatus(env.DefineCharacteristic(r.charNames[0], r.charNumbers[0]))
+}
+
+// sjcDeleteCharacteristic is DELETE_CHARACTERISTIC: the characteristic
+// CHARACTERISTIC_NAME names (JBC$_MISREQPAR without it).
+func sjcDeleteCharacteristic(env *Environment, r *sjcRequest) uint32 {
+	if len(r.charNames) == 0 {
+		return jbcMisReqPar
+	}
+
+	return sjcStatus(env.DeleteCharacteristic(r.charNames[0]))
 }
 
 // sjcFunctions are the functions govax has.
@@ -126,13 +171,15 @@ var sjcFunctions = map[uint16]sjcFunction{
 	sjcCode("DELETE_QUEUE"): queueFunction(func(env *Environment, r *sjcRequest) error {
 		return env.DeleteQueue(r.queue)
 	}),
-	sjcCode("ENTER_FILE"): sjcEnterFile,
-	sjcCode("CREATE_JOB"): sjcCreateJob,
-	sjcCode("ADD_FILE"):   sjcAddFile,
-	sjcCode("CLOSE_JOB"):  sjcCloseJob,
-	sjcCode("ALTER_JOB"):  sjcAlterJob,
-	sjcCode("DELETE_JOB"): sjcDeleteJob,
-	sjcCode("ABORT_JOB"):  sjcAbortJob,
+	sjcCode("DEFINE_CHARACTERISTIC"): sjcDefineCharacteristic,
+	sjcCode("DELETE_CHARACTERISTIC"): sjcDeleteCharacteristic,
+	sjcCode("ENTER_FILE"):            sjcEnterFile,
+	sjcCode("CREATE_JOB"):            sjcCreateJob,
+	sjcCode("ADD_FILE"):              sjcAddFile,
+	sjcCode("CLOSE_JOB"):             sjcCloseJob,
+	sjcCode("ALTER_JOB"):             sjcAlterJob,
+	sjcCode("DELETE_JOB"):            sjcDeleteJob,
+	sjcCode("ABORT_JOB"):             sjcAbortJob,
 	// SYNCHRONIZE_JOB completes when its job ends: serviceSysSndjbc's
 	// syncJob, not a table routine.
 }
@@ -250,6 +297,31 @@ var sjcItems = map[uint16]func(env *Environment, e itemListEntry, r *sjcRequest)
 		return 0
 	},
 	sjcCode("NO_QUEUE_DESCRIPTION"): sjcFlag(func(q *jobqueue.Queue) { q.Description = "" }),
+	sjcCode("CHARACTERISTIC_NAME"): func(env *Environment, e itemListEntry, r *sjcRequest) uint32 {
+		data, st := env.itemBytes(e)
+		if st != 0 {
+			return st
+		}
+
+		r.charNames, r.chars = append(r.charNames, string(data)), true
+
+		return 0
+	},
+	sjcCode("CHARACTERISTIC_NUMBER"): func(env *Environment, e itemListEntry, r *sjcRequest) uint32 {
+		v, st := env.itemNumber(e, 4)
+		if st != 0 {
+			return st
+		}
+
+		r.charNumbers, r.chars = append(r.charNumbers, signed(uint32(v))), true
+
+		return 0
+	},
+	sjcCode("NO_CHARACTERISTICS"): func(_ *Environment, _ itemListEntry, r *sjcRequest) uint32 {
+		r.charNames, r.charNumbers, r.chars = nil, nil, true
+
+		return 0
+	},
 }
 
 // jobItem makes a job item that changes the job ALTER_JOB changes, and

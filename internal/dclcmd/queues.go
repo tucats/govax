@@ -66,7 +66,7 @@ type QueueOptions struct {
 // grammar's: the console reads each into a QueueQualifier.
 var QueueAttributeQualifiers = []string{
 	"JOB_LIMIT", "BASE_PRIORITY", "OWNER_UIC", "PROTECTION", "WSDEFAULT", "WSQUOTA", "WSEXTENT",
-	"CPUDEFAULT", "CPUMAXIMUM", "RETAIN", "DESCRIPTION",
+	"CPUDEFAULT", "CPUMAXIMUM", "RETAIN", "DESCRIPTION", "CHARACTERISTICS",
 }
 
 // setStatus makes status the command's $STATUS, when the command has one.
@@ -192,6 +192,8 @@ func (c *Context) queueAttribute(q QueueQualifier) (corevms.QueueSet, error) {
 		return cpuTime(func(j *jobqueue.Queue, t jobqueue.CPUTime) { j.CPUMaximum = t })
 	case "RETAIN":
 		return queueRetain(q)
+	case "CHARACTERISTICS":
+		return c.queueCharacteristics(q)
 	case "DESCRIPTION":
 		text := q.Value
 		if q.Negated {
@@ -395,15 +397,5 @@ func (c *Context) DeleteQueue(name string) error {
 		}
 	}
 
-	if st&^7 == vmsdef.Symbols["JBC$_NOSUCHQUE"]&^7 {
-		return vmserrors.ConditionError{
-			Status: deleteQueueSearchFail | stsInhibitMsg,
-			Text:   "DELETE-W-SEARCHFAIL, error searching for " + name + "\n" + ConditionLine(st),
-		}
-	}
-
-	return vmserrors.ConditionError{
-		Status: deleteNotDeleted | stsInhibitMsg,
-		Text:   "DELETE-E-NOTDELETED, error deleting " + name + "\n" + ConditionLine(st),
-	}
+	return deleteRefusal(name, st)
 }

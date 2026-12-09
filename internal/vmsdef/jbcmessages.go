@@ -38,6 +38,10 @@ var jbcMessages = map[uint32]Message{
 	0x00048248: {Facility: "JBC", Ident: "JOBNOTEXEC", Text: "specified job is not executing"},
 	0x00048278: {Facility: "JBC", Ident: "PRIOSMALL", Text: "scheduling priority has smaller value than requested"},
 
+	// Phase 158's probe (testdata/lib158/vax/lib158c.raw): DELETE/
+	// CHARACTERISTIC of one not defined.
+	0x00048150: {Facility: "JBC", Ident: "NOSUCHCHAR", Text: "no such characteristic"},
+
 	// No run showed these; their texts are worded from the System
 	// Services manual's descriptions (VSI's $SNDJBC page), unconfirmed
 	// (Phase 98, subtask 6).
@@ -45,4 +49,15 @@ var jbcMessages = map[uint32]Message{
 	0x00048110: {Facility: "JBC", Ident: "INVPARVAL", Text: "invalid parameter value"},
 	0x000481F0: {Facility: "JBC", Ident: "NOTSUPPORTED", Text: "item code or function code is not supported"},
 	0x000482B8: {Facility: "JBC", Ident: "QMANNOTSTARTED", Text: "queue manager could not be started"},
+
+	// The characteristics' and $GETQUI's refusals Phase 158 added (the
+	// probe saw INVITMCOD and NOQUECTX only as status values), worded
+	// the same way, unconfirmed.
+	0x00048050: {Facility: "JBC", Ident: "REFERENCED", Text: "existing references prevent deletion"},
+	0x00048060: {Facility: "JBC", Ident: "INVITMCOD", Text: "invalid item code"},
+	0x00048140: {Facility: "JBC", Ident: "INVCHANAM", Text: "invalid characteristic name"},
+	0x00048188: {Facility: "JBC", Ident: "NOMORECHAR", Text: "no more characteristics found"},
+	0x000481B8: {Facility: "JBC", Ident: "NOQUECTX", Text: "no queue context"},
+	0x00048250: {Facility: "JBC", Ident: "DUPCHARNAME", Text: "duplicate characteristic name"},
+	0x00048258: {Facility: "JBC", Ident: "DUPCHARNUM", Text: "duplicate characteristic number"},
 }

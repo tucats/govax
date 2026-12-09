@@ -338,11 +338,11 @@
 
    The functions are those of $GETQUI: CANCEL_OPERATION (or ""),
    DISPLAY_QUEUE, DISPLAY_JOB, DISPLAY_ENTRY, DISPLAY_FILE,
-   DISPLAY_MANAGER, and TRANSLATE_QUEUE.  DISPLAY_FORM and
-   DISPLAY_CHARACTERISTIC return "", because govax has no forms or
-   characteristics.  DISPLAY_QUEUE, DISPLAY_MANAGER, and TRANSLATE_QUEUE
-   require an object-id, the name of the queue.  For DISPLAY_ENTRY, the
-   object-id is an entry number.
+   DISPLAY_MANAGER, DISPLAY_CHARACTERISTIC, and TRANSLATE_QUEUE.
+   DISPLAY_FORM returns "", because govax has no forms.  DISPLAY_QUEUE,
+   DISPLAY_MANAGER, and TRANSLATE_QUEUE require an object-id, the name
+   of the queue.  For DISPLAY_ENTRY, the object-id is an entry number,
+   and for DISPLAY_CHARACTERISTIC a characteristic's name or number.
 
    The item is one of those of $GETQUI, without the QUI$_ prefix:
    QUEUE_NAME, JOB_LIMIT, JOB_NAME, ENTRY_NUMBER, USERNAME, PARAMETER_1
@@ -360,7 +360,9 @@
    A name that contains "*" or "%" (or the WILDCARD flag) starts a
    wildcard search.  Each call returns the next queue, and "" after the
    last one.  DISPLAY_JOB steps through the jobs of the queue that the
-   last DISPLAY_QUEUE found.  It returns only the jobs of your process,
+   last wildcard DISPLAY_QUEUE found; a DISPLAY_QUEUE of one queue by
+   its name, without a wildcard, leaves no queue for DISPLAY_JOB, as on
+   VMS.  It returns only the jobs of your process,
    unless you specify ALL_JOBS.  In a batch job, THIS_JOB selects the job
    itself.  Any error (no such queue, no more queues, and so on) returns
    "".  The searches of DCL are separate from those of a program that

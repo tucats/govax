@@ -32,7 +32,7 @@ type QueueItem struct {
 // OWNER=D, GROUP=R, WORLD=W"), and JOB_PID in hexadecimal.
 var queueItemForms = map[string]ItemForm{
 	"ACCOUNT_NAME": FormString, "AFTER_TIME": FormTime, "ASSIGNED_QUEUE_NAME": FormString,
-	"AUTOSTART_ON": FormString, "BASE_PRIORITY": FormNumber, "CHARACTERISTICS": FormString,
+	"AUTOSTART_ON": FormString, "BASE_PRIORITY": FormNumber, "CHARACTERISTICS": FormCharacteristics,
 	"CHARACTERISTIC_NAME": FormString, "CHARACTERISTIC_NUMBER": FormNumber,
 	"CHECKPOINT_DATA": FormString, "CLI": FormString, "COMPLETED_BLOCKS": FormNumber,
 	"CONDITION_VECTOR": FormNumber, "CPU_DEFAULT": FormDelta, "CPU_LIMIT": FormDelta,
@@ -133,6 +133,20 @@ var queueItems = func() map[string]QueueItem {
 	for item, names := range queueBooleans {
 		for _, name := range names {
 			m[name] = QueueItem{Code: quiCode(item), Form: FormBoolean, Mask: quiMask(name)}
+		}
+	}
+
+	return m
+}()
+
+// quiItemForms are $GETQUI's output items' forms, by code: F$GETQUI's
+// (queueItemForms), which LIB$GETQUI's text follows too (QueueItem).
+var quiItemForms = func() map[uint16]ItemForm {
+	m := map[uint16]ItemForm{}
+
+	for name, it := range queueItems {
+		if it.Form != FormBoolean {
+			m[quiCode(name)] = it.Form
 		}
 	}
 
