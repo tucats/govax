@@ -24,7 +24,7 @@ that a batch job can't be prompted for.
 | `exchange.cmd` | The govax console script that builds the exchange volume |
 | `extract.cmd` | The govax console script that copies H01's lists back, after the run |
 | `vax/msg157.raw` | VMS's bytes, round 1's log (2026-12-08; H01 was then part of `msg157.script`) |
-| `vax/round2/msg157.raw` | Round 2's log, for the statuses (once run) |
+| `vax/round2/msg157.raw` | Round 2's log, for the statuses (2026-12-08) |
 | `vax/help/` | H01's lists (local only, gitignored: see below) |
 
 ## The log
@@ -68,6 +68,9 @@ log:
 Then steps 3 to 5 as for round 1. MSG157.COM now sets
 SET BROADCAST=NOOPCOM, and case Z99 sets BROADCAST=ALL again. Step 6
 isn't needed.
+
+Round 2 ran on 2026-12-08, every case without a stop. Its OPCOM
+messages all came after case Z99.
 
 ## H01's lists
 

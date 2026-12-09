@@ -458,7 +458,41 @@ TYPE, DIRECT, or SHR. The utilities' shared messages (OPENIN, OPENOUT,
 SEARCHFAIL) are in none of the lists; V.1 is their source.
 
 Round 2 (the same cases, `STS` through F$INTEGER, B01's log in
-`[MSG157]`, Ctrl/Z after `_To:`, OPCOM off) gives the statuses.
+`[MSG157]`, Ctrl/Z after `_To:`, OPCOM off) gives the statuses: V.6.
+
+### V.6 Statuses (round 2)
+
+`testdata/msg157/vax/round2/msg157.raw` ran every case without a stop.
+Its text is round 1's. Its statuses:
+
+- **A utility that has shown its message leaves that message's
+  condition with the inhibit bit set** (`%X1...`): the shared message
+  (SHR$_OPENIN `109x`, OPENOUT `10Ax`, READERR `10B4`, SEARCHFAIL `123x`)
+  in the utility's facility, at the severity it showed. A condition of
+  DCL's own (UNDSYM, IVQUAL, MAXPARM, EXPSYN, ...) has no inhibit bit,
+  except USGOTO, GOSUBMAX, INVIFNEST, and IMAGEFNF.
+- **The facility numbers** (`utilityFacilities` has MACRO, LINK, COPY,
+  DIFF, APPEND, LIBRAR, TYPE): CLI 3 (MACRO's messages are CLI's, as the
+  table says), CDU 17, LINK 100, COPY 103, DIFF 108, APPEND 113, MOUNT
+  114, SET 119, SHOW 120, DIRECT 121, LIBRAR 134, RENAME 144, DELETE 147
+  (PURGE's too), TYPE 149, BACKUP 163, ANALYZE 177, CONV 178, FDL 180,
+  PRINT 191, SUBMIT 193, DUMP 205, SEARCH 215 (its NOFILE, `%X08D7804A`,
+  is in facility 2263, without the inhibit bit).
+- **What a command leaves when it isn't its message's:** DIRECTORY
+  leaves RMS's status (`%X10018290`, RMS$_FNF at warning, for NOFILES;
+  `%X1001C04A` for its OPENIN over DNF); EDIT/SUM leaves RMS$_FNF; DUMP's
+  OPENIN is its own message (`%X10CD810A`), not the shared one; BACKUP's
+  are its own (`%X10A3800C` OPENIN, `%X10A38074` PARSE); MOUNT's
+  NOSUCHDEV is `%X1072090C`, and DISMOUNT's and INITIALIZE's SS$_NOSUCHDEV
+  (`%X00000908`) without the inhibit bit.
+- **B01, in a batch job:** COPY, COPY with one parameter, DEFINE, LINK,
+  MACRO, LIBRARY, RUN, TYPE, OPEN, and SET DEFAULT are
+  `%DCL-W-INSFPRM, missing command parameters - supply all required
+  parameters` (`%X00038048`). `DIRECTORY/OUTPUT` with no value lists
+  the directory to SYS$OUTPUT. `X =` is EXPSYN in a batch job, though it
+  was MAXPARM typed at the terminal (D09).
+
+Of the 227 commands, govax leaves the same status after 64.
 
 ## Proposed decisions
 
@@ -595,7 +629,7 @@ comes first.
    on the simh VAX by the author; the logs committed. Subtasks 5 to 8
    use what it shows; 3 and 4 don't wait for it. (Written 2026-12-08;
    round 1 run by the author 2026-12-08, "What VMS showed"; round 2,
-   for the statuses, prepared.)
+   for the statuses, the same day, V.6.) (done 2026-12-08)
 3. The classifier and the message routine (D.1, D.2), the host-name
    form (D.3), `VMSError`'s cause (D.4) and `SS_NOSUCHFILE`'s text;
    tests in `rms` and `dclcmd`; the guard test.
@@ -685,8 +719,13 @@ with its directory and a SLEEP in place of SYNCHRONIZE, a Ctrl/Z after
 15 seconds for D08's prompt, SET BROADCAST=NOOPCOM during the run, and
 H01 in a script of its own (`msg157h.script`), not run again.
 
+### 2026-12-08 — the probe's round 2
+
+The author ran round 2: every case without a stop, and no OPCOM message
+among them (DTSS's came after Z99 set BROADCAST=ALL again). V.6 has the
+statuses and the batch job. Subtask 2 is done.
+
 ## Where things stand
 
-- Subtask 2: round 2 of the probe, for the statuses, by the author
-  (`testdata/msg157/README.md`, "Round 2").
-- Subtasks 3 and 4 don't need the probe and can start now.
+- Subtask 3: the classifier and the message routine, the host-name
+  form, VMSError's cause, the guard test.
