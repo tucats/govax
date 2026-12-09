@@ -2,7 +2,9 @@
 
 **Status:** planned 2026-12-09, from the author's request and the survey
 below, and reviewed the same day ("The review"). Subtask 1 (the plan,
-and stripped builds) done 2026-12-09.
+and stripped builds) done 2026-12-09. Subtask 2 (`gopackages` without
+`logon`) done 2026-12-09, tagged `v0.1.6` there, awaiting the author's
+push.
 
 The author's request (2026-12-09): the govax executable has grown to
 48–49 MB, depending on the platform. Survey where the space goes in the
@@ -113,7 +115,9 @@ binary. A plain `go build` is unchanged.
 **D.2 — `gopackages` without `logon`.** Delete `app-cli/app/logon.go`,
 the `logon` subcommand and the `--insecure` option from the application
 grammar, `InsecureAction`, and the `rest` package; drop `resty` from its
-`go.mod`; remove the message texts only they used. `defs`' logon
+`go.mod`; remove `util.AcceptedMediaType`, a server's helper no consumer
+calls (`ego` and `egox` have their own), which is `gopackages`' last
+import of `net/http`; remove the message texts only they used. `defs`' logon
 settings keys and `errors`' logon errors stay: they cost nothing, and a
 consumer's settings file may hold the keys. Tagged `v0.1.6`. Removing a
 package is a breaking change, but no consumer uses it (S.4).
@@ -162,6 +166,7 @@ the step working too: without the tag the files are embedded raw.
    (done 2026-12-09)
 2. `gopackages` without `logon` and `rest` (D.2), committed and tagged
    `v0.1.6` in its own repository; the author pushes the tag.
+   (done 2026-12-09)
 3. govax on `gopackages` `v0.1.6`: `go.mod` pinned, `GOWORK=off go build
    ./...` checked, the size measured.
 4. Compressed embedded files (D.3): the build-tagged files, the
@@ -178,3 +183,16 @@ the step working too: without the tag the files are embedded raw.
   48,733,426 (−26%). `govax --version` reports the build, a panic's
   traceback still names functions and lines (pclntab stays; checked
   with a small program built the same way).
+- **2026-12-09 — subtask 2.** In `gopackages` (`2ea697d`, tagged
+  `v0.1.6`, a lightweight tag as the earlier ones are): `logon.go`, the
+  `logon` and `--insecure` entries of the application grammar,
+  `InsecureAction`, the `rest` package, `util.AcceptedMediaType`, and
+  seven message texts (`app.logon`, `label.password.prompt`,
+  `msg.logged.in`, `opt.insecure`, `opt.logon.server`, `opt.password`,
+  `opt.username`) removed; `go mod tidy` dropped `resty` and
+  `golang.org/x/net`. Its build, vet, and tests pass. Through `go.work`,
+  govax no longer depends on `net/http`, `crypto/tls`, `encoding/xml`,
+  cookiejar, publicsuffix, or `resty`, and build.sh's binary measured
+  33,472,834 bytes, from 35,839,970 (−2.37 M, more than S.4's estimate).
+  govax's `go.mod` still names `v0.1.5` until the tag is pushed
+  (subtask 3).
