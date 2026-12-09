@@ -452,6 +452,122 @@ The author: "Take your recommendations on all ten."
 9. WHAT.HLP in SYS$EXAMPLES, its insertion shown with D.10's lines.
 10. The pseudo-image name table, by verb unless VMS differs; no version.
 
+## The probe's results
+
+### Round 1 (2026-12-09, VMS V7.1 on the simh VAX; `testdata/what159/vax/`)
+
+**V.1 The image each command runs** (part A, `w159w-vax.txt`). By
+govax's syntax names; † marks an image that VMS gave a version (`;1`),
+the rest having none (V.2):
+
+| Image | Commands |
+| ----- | -------- |
+| `CREATE` † | CREATE, CREATE/DIRECTORY |
+| `CREATEFDL` † | CREATE/FDL |
+| `CONVERT` † | CONVERT |
+| `DIRECTORY` | DIRECTORY |
+| `DUMP` † | DUMP |
+| `TYPE` | TYPE |
+| `SEARCH` | SEARCH |
+| `DIFF` † | DIFFERENCES |
+| `COPY` | COPY, APPEND |
+| `RENAME` | RENAME |
+| `DELETE` | DELETE, PURGE |
+| `BACKUP` † | BACKUP |
+| `SUMSLP` † | EDIT/SUM |
+| `EDT`, `TPU` | EDIT/EDT, EDIT/TPU |
+| `MACRO32` † | MACRO |
+| `LINK` | LINK |
+| `ANALYZOBJ` † | ANALYZE/OBJECT, ANALYZE/IMAGE |
+| `ANALYZRMS` † | ANALYZE/RMS_FILE |
+| `LIBRARIAN` † | LIBRARY |
+| `VMSHELP` | HELP |
+| `CDU` | SET COMMAND |
+| `INSTALL` | INSTALL ADD, LIST, REMOVE |
+| `VMOUNT` † | MOUNT |
+| `DISMOUNT` † | DISMOUNT |
+| `INIT` † | INITIALIZE |
+| `SHOW` | SHOW DEVICE, LOGICAL, MEMORY, SYSTEM, PROCESS, USERS, BROADCAST, TERMINAL, WORKING_SET |
+| `SETSHOSECUR` | SHOW SECURITY, SHOW ACL, SET SECURITY, SET ACL |
+| `SET` | SET LOGINS, WORKING_SET, PROTECTION (a file's), FILE, DIRECTORY, PROCESS, TERMINAL, BROADCAST |
+| `QUEMAN` | INITIALIZE/QUEUE, SET QUEUE, STOP/QUEUE, START/QUEUE, SHOW QUEUE (and /CHARACTERISTICS, /MANAGERS), SHOW ENTRY, DEFINE/CHARACTERISTIC, DELETE/CHARACTERISTIC, DELETE/QUEUE, SYNCHRONIZE |
+| `SUBMIT` | SUBMIT, PRINT |
+| `REPLY` | REPLY |
+| `REQUEST` | REQUEST |
+
+No image (DCL's own): ASSIGN, DEASSIGN, SHOW TRANSLATION, DEFAULT,
+TIME, SYMBOL, PROTECTION, SET CONTROL, SET DEFAULT, SET PROTECTION
+/DEFAULT, WAIT, STOP, RECALL, CREATE/NAME_TABLE, ALLOCATE, DEALLOCATE.
+Not asked: FORTRAN and PLI (not installed there: DCL-W-IVVERB; the
+request's PLIG stands for PLI, and FORTRAN keeps its verb, unconfirmed);
+SHOW VERSION (govax's own: DCL-W-IVKEYW); SET ENTRY and DELETE/ENTRY
+(the probe's slip, asked again in round 2).
+
+**V.2 The form of JPI$_IMAGNAME.** `SIMVAX$DUA0:[SYS0.SYSCOMMON.]
+[SYSEXE]SHOW.EXE`: the device as `node$device`, with no underscore; the
+system root as a rooted directory and then the directory; and no
+version for an image on the known file list (SHOW, SET, DIRECTORY, COPY,
+... are installed on VMS), `;1` for one that isn't (CREATE, CONVERT,
+MACRO32, ...; and W159J, a user's image). govax's activator writes the
+version always (`StartImage`): a known image's name without it is
+subtask 3's (D.7 as amended).
+
+**V.3 govax's line between DCL's own commands and images**
+(`dclOwnCommands`) differs from 7.1's in six commands:
+
+- REQUEST and SYNCHRONIZE are images on VMS (REQUEST, QUEMAN); govax has
+  them as DCL's own (SYNCHRONIZE since Phase 98, unprobed).
+- CREATE/NAME_TABLE, ALLOCATE, DEALLOCATE, and RECALL are DCL's own on
+  VMS; govax counts them as images.
+- SET PROTECTION is SET.EXE for a file and DCL's own with /DEFAULT; govax
+  has one syntax, all DCL's own.
+
+The line also decides what a procedure does with the data lines after a
+command (`dclinput.go`), so subtask 3 moves all six to VMS's side, with
+a test of each.
+
+**V.4 Commands fast enough to miss.** W159W missed some of the three
+runs (MOUNT's, BACKUP's, START/QUEUE's, SYNCHRONIZE's later ones, a
+command failing at once), never all three of an image command's.
+
+**V.5 The processes' items** (part C's W159J, `what159.raw`; no batch
+job, V.7). Every one of VMS's own processes is MODE 0 (OTHER), JOBTYPE
+0; SWAPPER has an empty USERNAME and a LOGINTIM of 0 (17-NOV-1858). The
+console's process is MODE 3, TERMINAL `OPA0:`. A subprocess at DCL has
+TERMINAL "", MODE 3 (its job's), its owner and master the login, and
+LOGINTIM its creation, IMAGNAME "". The running image's IMAGNAME is
+`SIMVAX$DUA0:[W159]W159J.EXE;1`. LIB$GET_HOSTNAME is LIB$_NOHOSNAM
+(%X00158474), as Phase 158's V.15; SYI$_NODENAME is SIMVAX. D.4's rule
+(leave out MODE OTHER) holds: WHAT there would show the login and its
+subprocess.
+
+**V.6 INSTALL refuses a traceback image /PRIVILEGED.** `%INSTALL-E-FAIL,
+failed to CREATE entry for DISK$OPENVMS071:<W159>W159P.EXE`,
+`-INSTALL-E-IMGTRACED, /TRACEBACK image cannot be a privileged,
+execute_only, or resident image`. govax's INSTALL has no such check
+(subtask 3), and WHAT.EXE must be linked /NOTRACEBACK (D.1, as
+amended), as must anything installed with privileges. Every part B
+case therefore ran W159P uninstalled; Question 7 waits for round 2.
+
+**V.7 SET SECURITY takes one file on 7.1** (`*.EXE,W159B.COM` was
+DCL-W-NOLIST), as govax's grammar already has it. That left W159B.COM
+unreadable, and TESTER's batch job failed at login (an audit alarm, RMS-
+E-PRV), so part C had no batch job: round 2.
+
+### What round 1 changes
+
+- **D.1**: BUILDWHAT.COM and the `build` package link WHAT /NOTRACEBACK
+  (V.6).
+- **D.7**: the table is V.1's. The specification is the system device,
+  `[SYSTEM.][SYSEXE]` (govax's root and directory, as V.2's form), the
+  image's name and `.EXE`, and `;1` only for the images VMS gave a
+  version (†), as an uninstalled image's is. Subtask 3 also drops the
+  version from a real known image's IMAGNAME (V.2) and moves V.3's six
+  commands.
+- **Subtask 3** gains INSTALL's IMGTRACED (V.6): ADD /PRIVILEGED,
+  /EXECUTE_ONLY, or /RESIDENT of an image linked with traceback is
+  refused with VMS's two messages.
+
 ## Subtasks
 
 1. **Survey** (this doc's S.1, S.2, decisions, and questions). (done
@@ -537,8 +653,17 @@ The author: "Take your recommendations on all ten."
   (unconfirmed). The exchange volume is built; the run on the simh VAX
   is the author's.
 
+- **2026-12-09** — Round 1 run by the author on the simh VAX. Part A
+  gave every image command's image (V.1 to V.4); parts B and C were
+  spoiled by the probe's own slips and a VMS rule worth having: INSTALL
+  refuses /PRIVILEGED for a traceback image (V.6), and SET SECURITY took
+  no list, so TESTER's batch job couldn't read its procedure (V.7).
+  Round 2 written (`what159b.com`): part B /NOTRACEBACK with a case B08,
+  part C with the batch job, and SET ENTRY, SHOW ENTRY, SYNCHRONIZE, and
+  DELETE/ENTRY again; its exchange volume built.
+
 ## Where things stand
 
-Subtask 2 waits for the author's run of `testdata/what159` on the simh
-VAX (its README's "Running it"); its results then go here as V.n, with
-D.7's table and Question 7's rule settled from them.
+Subtask 2 waits for the author's run of round 2 (`testdata/what159`'s
+README, "Round 2"); its results settle Question 7's rule and part C's
+batch job, then the oracle test and the subtask's close.

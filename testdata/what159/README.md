@@ -110,3 +110,57 @@ On the Mac, from the repository root:
 5. Copy W159W's output off the exchange volume:
 
         go run ./cmd/govax --profile tbprobe --system-file none console < testdata/what159/extract.cmd
+
+## What round 1 showed (2026-12-09)
+
+Part A ran in full. W159W saw an image for every command VMS runs as one,
+in most cases on all three runs (`vax/w159w-vax.txt`; the phase doc's
+V.1 to V.4 give the table). FORTRAN and PLI aren't installed on the simh
+VAX (DCL-W-IVVERB), and SHOW VERSION is govax's own (DCL-W-IVKEYW). SET
+ENTRY and DELETE/ENTRY never ran: SUBMIT's `$ENTRY` was local to TRY's
+level, so they were DCL-W-INSFPRM.
+
+Parts B and C didn't ask what they meant to:
+
+- VMS's INSTALL refused W159P /PRIVILEGED: `%INSTALL-E-IMGTRACED,
+  /TRACEBACK image cannot be a privileged, execute_only, or resident
+  image`. Every part B case ran W159P uninstalled. (B07's, installed
+  /OPEN without privileges, ran.)
+- `SET SECURITY/PROTECTION=(W:RE) *.EXE,W159B.COM` was DCL-W-NOLIST: 7.1's
+  SET SECURITY takes one file. W159B.COM stayed unreadable to TESTER, and
+  the batch job's login failed (an audit alarm, `%RMS-E-PRV`), so part C
+  listed no batch job.
+
+## Round 2
+
+Round 2 (`what159b.com`) asks again what round 1 couldn't: part B with
+W159P and W159S linked /NOTRACEBACK, and a case B08 (W159S installed but
+named by no logical name); part C with each file's protection set by
+itself; and SET ENTRY, SHOW ENTRY, SYNCHRONIZE, and DELETE/ENTRY under
+W159W, with the entry kept at the procedure's own level. It reuses
+`SYS$SYSDEVICE:[W159]` (W159B.COM names it), clearing it first, and puts
+everything back as round 1 did. W159W's output, `W159W2.OUT`, is typed
+into the log, so nothing needs copying back.
+
+| File | What it holds |
+| ---- | ------------- |
+| `what159b.com` | Round 2's VMS side |
+| `what159b.script` | Round 2's session for `ttprobe.py` |
+| `exchangeb.cmd` | The govax console script that builds round 2's exchange volume |
+| `vax/what159b.raw` | VMS's bytes, the log of round 2's run |
+
+As round 1:
+
+1. Build the exchange volume:
+
+        rm -f testdata/disks/what159b-exchange.dsk
+        go run ./cmd/govax --profile tbprobe --system-file none console < testdata/what159/exchangeb.cmd
+
+2. Start simh behind the driver:
+
+        python3 testdata/tt143/ttprobe.py --script testdata/what159/what159b.script --log testdata/what159/vax/what159b.raw -- vax <your simh .ini>
+
+   and at `sim>`, `attach rq1 testdata/disks/what159b-exchange.dsk`.
+
+3. Boot, log in as SYSTEM at the console, `MOUNT DUA1: WHAT159B`, and
+   press `Ctrl+\`. It takes a few minutes.

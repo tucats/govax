@@ -1,0 +1,17 @@
+# what159b.script - round 2 of Phase 159's probe, typed by tt143's ttprobe.py
+# (testdata/what159/README.md).
+#
+# Before Ctrl/\ starts it: logged in as SYSTEM at the console, the
+# exchange volume mounted as DUA1:, at the "$ " prompt.
+#
+# WHAT159B.COM ends with W "W159"+"DONE"'s output, W159DONE, which only
+# that WRITE's output holds (the verified line shows "W159", "DONE").
+
+CASE S00 the starting point
+SEND "\r"
+WAIT "$ "
+
+CASE R01 build and run WHAT159B
+SEND "@DUA1:[000000]WHAT159B\r"
+WAIT "W159DONE" 3600
+WAIT "$ "
