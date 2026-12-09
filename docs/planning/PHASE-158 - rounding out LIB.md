@@ -329,11 +329,23 @@ The rest stay stubs, listed in Appendix B.
   precision-data, scale-data`, the precisions and data by value (words),
   for divisions DIVP's 31 digits can't hold. A zero divisor signals
   SS$_FLTDIV. The arithmetic is the CPU's packed decimal (`internal/cpu`).
-- **OTS$CVTxP_R9, OTS$CVTPx_R9, OTS$CVTRxP_R9** (packed decimal to and
-  from F, D, G, H, with and without rounding; JSB) and **CVT$FTOF**: no
-  manual at hand describes them. They are Tier C unless the author allows
-  VSI's public OTS$ manual on the same terms as its LIB$ manual (a
-  question below).
+- **CVT$FTOF** is in the VSI LIB$ manual's CVT$ reference section, beside
+  CVT$CONVERT_FLOAT: `input_value, input_type_code, output_value,
+  output_type_code, options`. The type codes and options are passed by
+  value, and the return is a bit mask, not a condition value: CVT$K_NORMAL,
+  CVT$M_INVALID_INPUT_TYPE, ..., with the RESULT_ conditions reported only
+  under CVT$M_REPORT_ALL. It has the same formats as CVT$CONVERT_FLOAT,
+  which govax has, so it is Tier D. The census shows whether 7.1 has it
+  (it is 7.3's last vector entry, at 0xC00). If 7.1 lacks it, it is built
+  from the VSI manual and marked unconfirmed.
+- **OTS$CVTDP_R9, CVTFP, CVTGP, CVTHP, CVTPD, CVTPF, CVTPG, CVTPH,
+  CVTRDP, CVTRFP, CVTRGP, CVTRHP** (JSB): neither Compaq's 7.3 OTS$
+  manual (AA-PV6HD-TK, April 2001) nor VSI's current OTS$ manual
+  describes them. In 7.3's vector, six of them share an entry with
+  COBOL's `COB$CVTxP_R9` names (0x958 to 0x9A0): they are compiler
+  support routines whose register interface was never published. They
+  are Tier C, and since no call can be made without knowing which
+  registers hold what, they stay stubs.
 - **OTS$$CVT_MUL, OTS$$RET_A_CVT_TAB_R1, LIB$$GET_VM_POINTERS**: internal,
   stay stubs.
 
@@ -392,10 +404,12 @@ routine round 1 finds 7.1 has.
 ## Questions for the author (subtask 1)
 
 1. **The VSI OTS$ manual.** May VSI's public *OpenVMS RTL General Purpose
-   (OTS$) Manual* be used as its LIB$ manual is, to settle OTS$CVTxP_R9,
-   OTS$CVTPx_R9, OTS$CVTRxP_R9, and CVT$FTOF? Without it they are Tier C.
+   (OTS$) Manual* be used as its LIB$ manual is? *Yes (the author,
+   2026-12-09); CLAUDE.md's clean-room exceptions name it. Neither it nor
+   Compaq's 7.3 edition describes the packed conversions (S.9).*
 2. **One simh session or two.** Round 1 is ready to run now. Should round
-   2 be written first, so that one session runs both?
+   2 be written first, so that one session runs both? *Round 1 runs now
+   (the author, 2026-12-09); round 2 follows.*
 
 ## Subtasks
 
@@ -460,3 +474,13 @@ assembles, links (L158S and L158I as shareable images), and runs to the
 end, each call stopping at the NOTIMPL stub and caught by the program's
 handler. LIB158.COM was run on govax with the exchange volume standing
 in for SYS$SYSDEVICE.
+
+### 2026-12-09 — the author's answers
+
+The VSI OTS$ manual may be used (CLAUDE.md's exceptions now name it), and
+the author is running round 1 now. Neither VSI's OTS$ manual
+(docs.vmssoftware.com) nor Compaq's 7.3 edition (AA-PV6HD-TK), found on
+a public mirror, describes the OTS$CVTxP_R9 family. They are COBOL's
+compiler support entries (six are aliases of `COB$CVTxP_R9`), so they
+stay stubs. CVT$FTOF turned out to be in the VSI LIB$ manual (its CVT$
+section), so it moves to Tier D (S.9).

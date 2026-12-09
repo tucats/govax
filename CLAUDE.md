@@ -88,7 +88,8 @@ one as `planning/PHASE-nn - topic.md`.
   VMS output settles a rule, make a reasonable choice and log it as unconfirmed in the
   phase doc. Exceptions: DIGITAL's *VAX/VMS Internals and Data Structures* is usable
   in full, cited where used (the *VMS Internals I ... Listings* course book is not);
-  VSI's public *OpenVMS RTL Library (LIB$) Manual* (HTML) and system services pages
+  VSI's public *OpenVMS RTL Library (LIB$) Manual* (HTML), *RTL General Purpose
+  (OTS$) Manual* (since 2026-12-09), and system services pages
   (`VSI-system-services-1.txt`, `-2.txt`) are usable like DIGITAL's manuals, what
   they add to VMS 7.3 being a probe case; a probe may call VMS's FORRTL.EXE as a black
   box to set or check FTNRTL's requirements, its code never copied or disassembled.
