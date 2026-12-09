@@ -2442,3 +2442,31 @@ README names. USERS-GUIDE.md's Appendices A and B, VAX-VMS-INTERNALS.md
 (the fault context), and DEVIATIONS.md ("LIBRTL's last routines")
 describe it. What it left is its doc's "Where things stand".
 
+
+## Candidate phases
+
+Ideas the author and Claude have discussed and judged worth a phase of
+their own, not yet planned.
+
+- **The RTLs as images in SYS$SHARE** (discussed 2026-12-09, at Phase
+  159). LIBRTL, LIBRTL2, MTHRTL, LBRSHR, SECURESHR (and SECURESHRP), and
+  HFSRTL have no files today: the activator resolves a program's
+  references to them to stubs in a system-space page (`machine`'s
+  `EnsureShims`), each an entry mask and a shim code. They would become
+  linked shareable images, built by `go generate` like PLIGRTL, whose
+  transfer vectors at VMS 7.3's offsets hold those same stubs, supplied
+  in SYS$SHARE and built into govax for a run with no system volume.
+  What it buys: one kind of shareable image (LINK, LIB$FIND_IMAGE_SYMBOL,
+  and the activator lose their emulated branch for these libraries);
+  STARTUP.COM installs them as VMS's startup does, so Phase 159's
+  "emulated images count as installed" exception goes; the libraries
+  mapped in P0, as VMS maps them, so addresses, SHOW IMAGE, and
+  traceback look like VMS's; and DIRECTORY, ANALYZE/IMAGE, and INSTALL
+  LIST see them. What it costs: P0 addresses shift after the libraries
+  (oracle tests and debugger logs to recheck, the main risk); GSMATCH
+  must equal VMS 7.3's (a probe: ANALYZE/IMAGE on the simh VAX); shim
+  codes must stay append-only, as HFSRTL's are. DECC$SHR's kernel
+  routines, the libraries govax only stands for (BASRTL, COBRTL, ...),
+  and the legacy and BASED placements (`placeEmulated`) stay as they
+  are. To start with a measurement: how many tests shift when LIBRTL
+  moves to P0, and where VMS 7.1 maps it.

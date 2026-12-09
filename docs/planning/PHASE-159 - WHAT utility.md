@@ -624,7 +624,10 @@ and times.
   executive- and kernel-mode logical names only, then SYS$SHARE, and
   each must be a known file, else PRIVINSTALL with VMS's three lines.
   govax's emulated images (LIBRTL, MTHRTL, PLIGRTL when built in, ...;
-  `internal/builtinimage`) count as known, as the review said. The
+  `internal/builtinimage`) count as known, as the review said. (PLAN.md's
+  "Candidate phases" has the alternative the author raised on
+  2026-12-09: the RTLs as real images in SYS$SHARE, installed by
+  STARTUP.COM, which would end this exception without changing WHAT.) The
   supplied shareable images that are files in SYS$SHARE (PLIGRTL.EXE,
   FTNRTL.EXE, DCLSHR.EXE, ...) are installed by STARTUP.COM
   (`INSTALL ADD ... /OPEN/SHARED/HEADER_RESIDENT`), as VMS's startup
