@@ -1,6 +1,7 @@
 package dclshell
 
 import (
+	"errors"
 	"slices"
 	"strings"
 
@@ -198,7 +199,9 @@ func (c *Interpreter) callSubroutine(cmd procedureCommand, dispatch func(string)
 		return vmserrors.New(vmserrors.CLI_STKOVF)
 	}
 
-	target, err := f.findLabel(label, notFound)
+	// tf is the level whose lines hold the label: f's, or a calling
+	// level's (callTarget).
+	tf, target, err := c.callTarget(f, label, notFound)
 	if err != nil {
 		return c.missingTarget(f, err)
 	}
@@ -206,25 +209,65 @@ func (c *Interpreter) callSubroutine(cmd procedureCommand, dispatch func(string)
 	c.foundTarget(target)
 
 	if verb, _ := flowVerb(target.rest); verb != "SUBROUTINE" {
-		return c.callPlainLabel(f, target, cmd, dispatch)
+		return c.callPlainLabel(tf, target, cmd, dispatch)
 	}
 
-	_, _, start, body, _ := f.source.lineAt(target.pos)
+	_, _, start, body, _ := tf.source.lineAt(target.pos)
 
-	end, ok := f.source.subroutineEnd(body)
+	end, ok := tf.source.subroutineEnd(body)
 	if !ok {
 		return vmserrors.New(vmserrors.CLI_MSNGENDS)
 	}
 
-	source := &procedureSource{name: f.source.name, device: f.source.device, file: f.source.file, records: f.source.records, next: body, end: end}
+	source := &procedureSource{name: tf.source.name, device: tf.source.device, file: tf.source.file, records: tf.source.records, next: body, end: end, called: true}
 
 	// With verification on, the subroutine's SUBROUTINE line is shown as
 	// it starts (VMS 7.3).
 	if c.Verify {
-		c.showVerified(f.source.records[start:body])
+		c.showVerified(tf.source.records[start:body])
 	}
 
 	return c.finishProcedure(c.runLevel(source, cmd, dispatch))
+}
+
+// callTarget finds a CALL's label, for the level whose flow is f: in f's
+// lines first, as a GOTO's search goes. A CALL level's lines are part of
+// its caller's, so when f's level is a CALL's and the label isn't there,
+// the search goes on in the level that called it, and so on out to the
+// first level that isn't a CALL's. VMS 7.1 let a subroutine CALL a
+// subroutine outside it (testdata/lib158's round 3, its D1). The outer
+// level's search starts where that level is, at the line after its CALL,
+// as its own GOTO's would; that a label behind it is found only if that
+// level has passed it is unconfirmed. callTarget returns the flow whose
+// lines hold the label, and f's error if no level has it.
+func (c *Interpreter) callTarget(f *flowState, label string, notFound error) (*flowState, labelTarget, error) {
+	target, err := f.findLabel(label, notFound)
+	if !isCLIStatus(err, vmserrors.CLI_USCALL) {
+		return f, target, err
+	}
+
+	for i := len(c.levels) - 1; i > 0 && &c.levels[i].flow == f && c.levels[i].source.called; i-- {
+		outer := &c.levels[i-1].flow
+		if outer.source == nil {
+			break
+		}
+
+		t, e := outer.findLabel(label, notFound)
+		if !isCLIStatus(e, vmserrors.CLI_USCALL) {
+			return outer, t, e
+		}
+
+		f = outer
+	}
+
+	return f, target, err
+}
+
+// isCLIStatus says whether err is a VMS condition with status.
+func isCLIStatus(err error, status uint32) bool {
+	var ve vmserrors.VMSError
+
+	return errors.As(err, &ve) && ve.Status == status
 }
 
 // callPlainLabel is CALL of a label that isn't on a SUBROUTINE line. VMS
@@ -237,7 +280,7 @@ func (c *Interpreter) callSubroutine(cmd procedureCommand, dispatch func(string)
 func (c *Interpreter) callPlainLabel(f *flowState, target labelTarget, cmd procedureCommand, dispatch func(string) error) error {
 	_, _, start, _, _ := f.source.lineAt(target.pos)
 
-	source := &procedureSource{name: f.source.name, device: f.source.device, file: f.source.file, records: f.source.records, next: start, end: f.source.end}
+	source := &procedureSource{name: f.source.name, device: f.source.device, file: f.source.file, records: f.source.records, next: start, end: f.source.end, called: true}
 
 	err := c.finishProcedure(c.runLevel(source, cmd, dispatch))
 	if c.stopping {

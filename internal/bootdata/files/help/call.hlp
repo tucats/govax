@@ -33,7 +33,8 @@
    status of @ is the status of the procedure.  A procedure that runs
    line by line skips its subroutines; they run only when called.  A
    subroutine inside another subroutine, or inside an IF block, can be
-   called only from within that block.
+   called only from within that block.  A subroutine can call another
+   subroutine outside it, one that its caller can call.
 
    If the label is not found, CALL reports DCL-W-USCALL.  If the label
    is not on a SUBROUTINE line, the commands run from the label at a new

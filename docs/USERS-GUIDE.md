@@ -6612,7 +6612,8 @@ file. The subroutine has its own `P1` through `P8`, its own local
 symbols and labels, and its own `ON` setting. The subroutine consists
 of the lines between `label: SUBROUTINE` and `ENDSUBROUTINE`. These
 lines are skipped when the procedure reaches them in the normal
-sequence of execution:
+sequence of execution. A subroutine can `CALL` another subroutine that
+is outside it, one that its caller can call:
 
 ```text
 $ CALL GREET "Hello there" Ada

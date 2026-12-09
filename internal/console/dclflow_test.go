@@ -421,6 +421,40 @@ func TestCall(t *testing.T) {
 	}
 }
 
+// TestCallOutward: a subroutine may CALL a subroutine outside it, as VMS
+// 7.1 did (testdata/lib158's round 3, D1): the search goes on in the
+// calling level, then in the one that called it. The target may come
+// before the outer CALL or after it, and the subroutine goes on after
+// its CALL with the target's status.
+func TestCallOutward(t *testing.T) {
+	t.Parallel()
+	err, out, status := runStatusProcedure(t,
+		"$ BEFORE: SUBROUTINE",
+		`$     PRINT "before reached"`,
+		"$ ENDSUBROUTINE",
+		"$ CALL D1",
+		`$ PRINT "back from D1"`,
+		"$ EXIT",
+		"$ D1: SUBROUTINE",
+		"$     INNER: SUBROUTINE",
+		"$         CALL AFTER",
+		"$         CALL BEFORE",
+		"$         EXIT 7",
+		"$     ENDSUBROUTINE",
+		"$     CALL INNER",
+		`$     PRINT "D1 gave ''$STATUS'"`,
+		"$ ENDSUBROUTINE",
+		"$ AFTER: SUBROUTINE",
+		`$     PRINT "after reached"`,
+		"$     EXIT %X10010001",
+		"$ ENDSUBROUTINE")
+
+	want := "after reached\nbefore reached\nD1 gave %X00000007\nback from D1\n"
+	if err != nil || out != want || status&1 != 1 {
+		t.Errorf("@: %v, $STATUS %08X, output:\n%s", err, status, out)
+	}
+}
+
 // TestCallErrors: a subroutine inside another can't be called from
 // outside it (14.17.1.2's BAR); a label that isn't a SUBROUTINE's runs,
 // then INVCALL;

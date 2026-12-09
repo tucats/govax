@@ -129,6 +129,11 @@ type procedureSource struct {
 	// records are the file's lines, as they are in the file.
 	records []string
 
+	// called says this is a CALL level's source: its records are its
+	// caller's, and a CALL inside it may reach the caller's labels
+	// (dclcall.go's callTarget).
+	called bool
+
 	// next is the index of the next record Read looks at, and end the
 	// index of the record Read stops at: len(records) for a whole file.
 	next int

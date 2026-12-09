@@ -1171,3 +1171,15 @@ Round 4, if the author wants it, is small:
 - DIV_PK_LONG with data from 32 to 65534, to find where it turns to
   overflow, and DIV_PK_SHORT with one- and two-digit quotients.
 - PARSE_NCB's arguments 3 to 5, and its item list for a longer block.
+
+### 2026-12-09 — a CALL out of a subroutine
+
+A CALL whose label isn't in the subroutine's lines now searches the
+level that called it, and so on out to the first level that isn't a
+CALL's (`dclshell`'s `callTarget`; `TestCallOutward`), as VMS 7.1's D1
+showed (V.38). The outer level's search starts where that level is,
+after its CALL, so a label behind it is found only if that level has
+read past it (unconfirmed). HELP CALL and USERS-GUIDE.md say a
+subroutine can call one outside it. Whether VMS also leaves a
+subroutine at DCL-W-USCALL with NOON set, as govax does, is still
+open.
