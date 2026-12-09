@@ -146,6 +146,22 @@ service, run last.
 | `lib158b.com` | The VMS side: makes `SYS$SYSDEVICE:[L158B]`, builds everything, sets up LIB158Q's queue, characteristics, and job, runs each program to `LIB158x.OUT`, takes the queue down, and copies the .OUT files back |
 | `lib158b.script` | The session, typed by `testdata/tt143/ttprobe.py` |
 | `exchangeb.cmd`, `extractb.cmd` | The govax console scripts that build round 2's exchange volume and copy the .OUT files back to `vax/lib158x-vax.txt` |
+| `vax/lib158b.raw` | VMS's bytes, the log of round 2's run (VMS V7.1, 2026-12-09) |
+| `vax/lib158t-vax.txt` ... `vax/lib158n-vax.txt` | Each program's .OUT file from the exchange volume |
+
+## What round 2 showed
+
+Five programs ran to the end. LIB158D crashed in its first
+LIB$DECODE_FAULT case, D01, so its remaining cases didn't run. LIB158P
+hung in P12, the first OTS$DIV_PK_SHORT case, and was interrupted. The
+author ran LIB158F, X, and N by hand after that. The phase doc's
+"Round 2's results" (V.12 to V.24) gives what the output shows.
+
+The quoted strings in `lib158x.mar` and `lib158n.mar` lost their
+quotation marks. In MACRO-32, `""` inside a string joins two strings
+and is not a quotation mark, so `"NODE::""TASK=FOO"""` is
+`NODE::TASK=FOO`. Round 3 uses another delimiter for a string that
+holds a quotation mark.
 
 ## Round 2's output
 

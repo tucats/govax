@@ -3,8 +3,8 @@
 **Status:** planned 2026-12-09, from the author's request; reviewed by
 the author the same day ("The review"): every recommendation taken.
 Subtask 1's survey and probe round 1 done 2026-12-09, round 1 run on
-VMS 7.1 the same day ("Round 1's results"); round 2 written the same
-day, to be run on VMS.
+VMS 7.1 the same day ("Round 1's results"); round 2 written and run the
+same day ("Round 2's results"); round 3 to be written.
 
 The author's request (2026-12-09): review which LIB$ routines govax still
 lacks (LIB$FIND_IMAGE_SYMBOL, LIB$GET_LOGICAL, LIB$SET_LOGICAL were the
@@ -445,6 +445,195 @@ output. What it shows:
   round 2 cases run in that environment, not a Phase IV one, so D.9 is
   revisited with their results.
 
+## Round 2's results (VMS 7.1, 2026-12-09)
+
+The author ran round 2 on the same VAX. `vax/lib158b.raw` is the session
+and `vax/lib158x-vax.txt` is each program's output. Five programs ran to
+the end. LIB158D crashed in its first DECODE_FAULT case (D01) with an
+access violation it couldn't handle, which ended the image. LIB158P hung
+in P12, the first OTS$DIV_PK_SHORT case, and was interrupted. Its
+CVT$FTOF and FOR$CNV_OUT cases didn't run, and neither did LIB158D's
+T09 or D02 to D24. The author ran LIB158F, X, and N by hand after that.
+What it shows:
+
+- **V.12 The trees** (LIB158T) are textbook AVL trees. Every shape the
+  dumps show is what AVL insertion with single and double rotations
+  gives: the ascending and descending runs, the right-left and left-right
+  cases (S02 to S05), and S01's fifteen keys. The balance word is the
+  right subtree's height less the left's: -1 is left-heavy. The tree
+  head moves to the new root after a rotation. INSERT_TREE returns
+  LIB$_NORMAL (0x00158001), not SS$_NORMAL.
+  - Calls. The compare routine gets 3 arguments from INSERT_TREE (key,
+    node, user data) and 2 from LOOKUP_TREE (key, node). The allocate
+    routine gets 3 (key, the cell for the new node's address, user
+    data), and TRAVERSE_TREE's action routine 2 (node, user data). With
+    INSERT_TREE's user data left off (six arguments, T03), the callbacks
+    get 0 for it. TRAVERSE_TREE without its third argument (V02)
+    passes 0 too.
+  - A key already there with flags 0 (T01) returns LIB$_KEYALRINS
+    (0x00158021), sets new-node to the existing node, and doesn't call
+    the allocate routine. With flag 1 (T02) the duplicate is inserted
+    to the left of the node it equals: in the left subtree, as the
+    rightmost node there.
+  - LOOKUP_TREE of a key not there (L02, L03) returns LIB$_KEYNOTFOU at
+    its defined severity (0x001582FC, unlike FIND_IMAGE_SYMBOL's, V.2),
+    and doesn't write the node cell.
+  - An allocate routine that fails (T04, ^X1230) makes INSERT_TREE
+    return LIB$_INSVIRMEM (0x00158214), not the routine's status. The
+    tree is unchanged.
+  - An action routine that fails (V03) stops the traversal, which
+    returns the routine's status. The traversal is in order, a
+    duplicate before the node it equals. An empty tree (V04) gives
+    LIB$_NORMAL and no calls.
+  - Nothing is signaled.
+- **V.13 GETQUI's queue and job functions** all failed: DISPLAY_QUEUE and
+  TRANSLATE_QUEUE gave JBC$_INVITMCOD (0x00048064), and DISPLAY_JOB then
+  JBC$_NOQUECTX (0x000481BA), with nothing written. The queue was there
+  (`SHOW QUEUE/FULL` in the log). LIB158Q's QUI macro passes all eight
+  arguments, the search-number as the address of a 0. The likeliest
+  reading is that LIB$GETQUI sends QUI$_SEARCH_NUMBER whenever the
+  argument is present, and $GETQUI refuses that item for a queue
+  function. Round 3 calls them without it.
+- **V.14 GETQUI's characteristic functions** worked, with the same
+  argument list: DISPLAY_CHARACTERISTIC of L158_C1 for
+  CHARACTERISTIC_NUMBER (Q20) writes 23 to resultant-value *and* "23"
+  to resultant-string (length 2). For number 42 and CHARACTERISTIC_NAME
+  (Q21) it writes "L158_C2" (length 7) and leaves resultant-value alone.
+  CANCEL_OPERATION (Q13 and the set-up calls) returns 1, writes 0 to
+  resultant-value and "0" to the string, length 1. With only its
+  function argument (Q22) it returns 1.
+- **V.15 LIB$GET_HOSTNAME** on that VAX, which has no IP stack, returns
+  LIB$_NOHOSNAM (0x00158474) with no flags or flags 0, writing nothing.
+  With flag 1 it returns 1 and an empty string. Flags 2 is LIB$_INVARG.
+  Nothing is signaled. A third argument of 0 is no different from
+  none.
+- **V.16 LIB$GET_ACCNAM_BY_CONTEXT** returns the access names table of the
+  object class of a `$GET_SECURITY` context. For a file the names are
+  READ, WRITE, EXECUTE, DELETE, CONTROL, and the table is the very one
+  `LIB$GET_ACCNAM` gives for class FILE (A03: the same address); for a
+  device it is READ, WRITE, PHYSICAL, LOGICAL, CONTROL. A context of
+  12345 is SS$_BADCONTEXT (0x2324), one of 0 SS$_NOCLASS (0x24DC), and
+  one argument LIB$_WRONUMARG (0x0015835C), each returned, not signaled.
+- **V.17 LIB$SIM_TRAP** (T01 to T08, T10, T11) turns a floating fault into
+  the matching trap, as the manual says, and settles what "simulates the
+  trap" stores:
+  - The fault (SS$_FLTDIV_F 0x4BC, FLTOVF_F 0x4B4, FLTUND_F 0x4C4) is
+    resignaled as the trap (SS$_FLTDIV 0x494, FLTOVF 0x48C, FLTUND
+    0x49C), three longwords, the PC now the next instruction's. The
+    handler that called SIM_TRAP sees the trap. When the handler
+    continues, the program goes on after the instruction.
+  - The destination gets the reserved operand: ^X8000 in its first word,
+    0 in the rest, whether memory (DIVF3, DIVD3, DIVG3, DIVH3) or a
+    register (DIVF2 to R6). The condition codes are N and Z set, V and C
+    clear. For an underflow with FU set (T04) the destination is 0 and
+    only Z is set.
+  - Other registers are as they were at the fault.
+  - A condition that isn't a floating fault is SS$_RESIGNAL (0x918),
+    returned: an access violation (T08), a condition that isn't a fault
+    at all (T10), and an integer divide by zero (T11, a trap already).
+- **V.18 LIB$DECODE_FAULT** (D01) crashed the image. With its
+  user-procedure argument the address of an entry mask (the 5.0
+  manual's "procedure entry mask"), it raised an access violation at a
+  garbage address (FEA3EDAC, reason 5) that no handler caught, then an
+  OPCDEC fault at a PC in the stack. The garbage address fits
+  DECODE_FAULT reading the argument as a descriptor's address (the
+  manual's Fortran example passes the routine `%DESCR`) and using what
+  it took for the descriptor's pointer. Round 3 passes a bound procedure
+  value descriptor.
+- **V.19 OTS$DIV_PK_LONG** (P01 to P11) divides packed decimal: the
+  quotient is dividend × 10^data / divisor, truncated toward zero, stored
+  in the quotient's precision.
+  - Its sign is negative when the operands' signs differ, and a negative
+    zero (P09) gives a positive 0.
+  - P01 and P08 show scale-data doesn't change the result.
+  - A quotient too long for its precision (P06) signals SS$_DECOVF
+    (0x4A4) and stores its low digits.
+  - A zero divisor (P07) signals SS$_FLTDIV (0x494) and stores nothing.
+  - P11 (1000 / 3, data -1, precision 10) is unexplained. It stored 333
+    and signaled SS$_DECOVF, where 33 and no overflow were expected.
+    Round 3 tries more data values.
+  - P12 (OTS$DIV_PK_SHORT, 1 / 7, a one-digit divisor) didn't return in
+    three minutes of CPU time.
+- **V.20 LIB$FIND_IMAGE_SYMBOL's message** (F01, F02). LIB$_ACTIMAGE's
+  string is the expanded file specification, with the version's `;` but
+  no number: `SIMVAX$DUA0:[L158B]L158NONE.EXE;` for `SYS$DISK:[].EXE`,
+  and `SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSLIB]L158NONE.EXE;` with the
+  default SYS$SHARE. The signal is LIB$_ACTIMAGE, 1, the string's
+  descriptor, then RMS$_FNF with no STV: four longwords.
+- **V.21 LIB$INITIALIZE's argument** (F03). L158J's routine got one
+  argument, which points 0x655 bytes into L158J, inside the
+  LIB$INITIALIZE module's code. govax's LINK puts that module at 0x600, so
+  the argument is likely 0x55 into the module. What it points to is an
+  entry mask, ^X4000 (IV set, no registers saved), followed by
+  `MOVL L^...(PC),R12` and a branch: so the argument is a procedure.
+  Phase 113 found a shareable image's routine gets one argument under RUN
+  too. The likeliest reading is that the argument is the init coroutine,
+  as a main image's routines get in their first argument. Round 3
+  confirms by comparing it with a main image's first argument.
+- **V.22 Dependencies are shared** (F04 to F07). FIND_IMAGE_SYMBOL of an
+  image linked against L158S (L158K) activates L158S along with it.
+  K_CALL, through L158S's SHR_ADD, gives 7 for 3 and 4. L158K's
+  SHR_DATA is the very cell a later FIND_IMAGE_SYMBOL of L158S
+  returns, holding 12345.
+- **V.23 The Tier C routines** (LIB158X), as far as the guessed argument
+  lists reached:
+  - **LIB$CVTDF** (D_floating, F_floating), both by reference, converts
+    with rounding: D 1.0 is F ^X4080, and a D value half an F unit past
+    1.0 rounds up to ^X14080. It returns -1 (^XFFFFFFFF) in R0 when it
+    succeeds. A reserved operand returns SS$_ROPRAND (0x454), writing
+    nothing. Fewer than two arguments return SS$_ACCVIO. Nothing is
+    signaled.
+  - **LIB$GET_OPCODE** returns in R0 the byte at the address its first
+    argument holds (by value: MOVL's ^XD0 at OPCINS, X06). Passing a
+    cell holding the address (X07) returned that cell's first byte. A
+    second argument isn't written. The manual's purpose (the opcode a
+    breakpoint replaced) needs the debugger's breakpoint table, which a
+    program alone can't show.
+  - **LIB$UID_TO_ASCII** (uid, string) writes the 16-byte UID as
+    `04030201-0605-0807-090A-0B0C0D0E0F10`. The first longword and two
+    words are shown as numbers, and the last eight bytes in memory
+    order. The digits are uppercase and the string is blank-padded. A
+    third argument isn't written (X11). Into 32 characters (X22) it
+    truncates and returns LIB$_STRTRU.
+  - **LIB$ASCII_TO_UID** (string, uid) is the inverse, in either case.
+    The all-zero string gives a zero UID. Text that isn't a UID is
+    LIB$_BADFORMAT (0x00158464), returned, and the UID isn't written.
+  - **LIB$COMPARE_UID** (uid1, uid2, result) writes 0 for equal and -1
+    when uid1 is less (X19, X20). With two arguments (X16 to X18) it
+    writes through the empty third slot: SS$_ACCVIO, signaled.
+  - **SYS$CREATE_UID** works on 7.1.
+  - **LIB$PARSE_NCB** returned LIB$_SYNTAXERR (0x00158284) for every
+    case, but the cases were wrong. In MACRO-32, `""` inside a string is
+    two strings put together, not a quotation mark, so `NODE::""TASK=FOO""`
+    was `NODE::TASK=FOO`. govax's assembler does the same. Even `FOO`
+    alone was a syntax error, so the right argument list is still open.
+  - **LIB$VM_MALLOC_P** (size) returns the block's address in R0, like the
+    C library's `malloc`. A second argument is ignored: with a zone
+    first (X45) the zone's address was taken as the size. VM_FREE_P,
+    VM_CALLOC_P (count, size), and VM_REALLOC_P (address, size) follow
+    the same model. VM_MALLOC_INIT_P returns 0x01E18001. The _P heap is
+    not LIB$VM_MALLOC's: its blocks lie 64 KB apart (X41, X48).
+- **V.24 The node name routines run under DECnet-Plus** (LIB158N).
+  - The host's own name is known in either form. EXPAND_NODENAME gives
+    `LOCAL:.SIMVAX` for SIMVAX, simvax, and `local:.simvax`, and
+    COMPRESS_NODENAME gives SIMVAX for each. Every other name, valid
+    Phase IV name or not, is the name service's condition 0x03B08492
+    (to be named in round 3), returned.
+  - GET_FULLNAME_OFFSET returns 1 and offset 0 for every name.
+  - FIT_NODENAME expands a known name before fitting it. At width 4,
+    SIMVAX becomes `LOCA` with LIB$_STRTRU; at 20 it is SIMVAX. Any other
+    name is truncated to the width, with LIB$_STRTRU when it was cut.
+  - TRIM_FULLNAME truncates the text as given, case kept.
+  - COMPARE_NODENAME returns 0 in its result for SIMVAX against simvax
+    or `LOCAL:.SIMVAX`, and the name service's condition for an unknown
+    name.
+  - An empty name is LIB$_INVARG everywhere.
+  - BUILD_NODESPEC appends `::`, quotes a name with a blank (`"a b"::`),
+    puts the access control string in as given between the name and
+    `::`, and the secondary string after it. An empty name is
+    LIB$_INVARG. Without resultant-length the string is blank-padded.
+  - D.9's Phase IV model is not what 7.1 does here.
+
 ## Decisions from the survey
 
 - **D.6 FIND_IMAGE_SYMBOL** activates through RUN's activator: a new
@@ -464,14 +653,40 @@ output. What it shows:
   (what it is comes in round 2).
 - **D.7 The trees** are written in Go over Phase 58's callbacks. The
   balancing is the textbook AVL insertion, and round 2's dumps hold it to
-  VMS's shapes.
+  VMS's shapes. Round 2 settled the rest (V.12): the callbacks' argument
+  counts, 0 for user data left off, duplicates to the left,
+  KEYALRINS, KEYNOTFOU, and INSVIRMEM returned, an action routine's
+  failure returned, LIB$_NORMAL for success.
 - **D.8 GETQUI** reuses LIB$GETJPI's item formatting, with the items
-  S.3 lists formatted specially.
+  S.3 lists formatted specially. Per V.14, a numeric item also fills
+  resultant-string with its decimal text, and CANCEL_OPERATION writes 0
+  and "0". Whether the search-number is sent only when present (V.13)
+  comes in round 3.
 - **D.9 The node name routines** treat govax as a DECnet Phase IV node
   with no name service. A valid Phase IV name (one to six letters and
   digits, at least one a letter) is its own full name, uppercased;
   anything else is LIB$_INVARG. Round 2 confirms this if 7.1 has the
-  routines; otherwise it's logged as unconfirmed.
+  routines; otherwise it's logged as unconfirmed. *Round 2 (V.24) showed
+  7.1 under DECnet-Plus instead: only the host's own name is known, as
+  `LOCAL:.name`, and any other name is the name service's error. The
+  author chooses between the two models (question 3).*
+- **D.11 LIB$SIM_TRAP** (V.17): a floating fault is resignaled as its
+  trap with the next instruction's PC; the destination gets the reserved
+  operand (0 for an underflow with FU), the condition codes set to match;
+  anything else is SS$_RESIGNAL, returned. govax's CPU raises faults as
+  7.1's VAX does, so the shim does real work.
+- **D.12 OTS$DIV_PK_LONG** (V.19): dividend × 10^data / divisor,
+  truncated, scale-data ignored; SS$_DECOVF signaled with the low digits
+  stored; SS$_FLTDIV signaled for a zero divisor. P11's case and
+  DIV_PK_SHORT wait on round 3.
+- **D.13 Tier C, settled** (V.23): LIB$CVTDF, GET_OPCODE (the byte at
+  the address; govax's debugger, when it plants a breakpoint, can answer
+  the replaced opcode), the three UID routines with SYS$CREATE_UID, and
+  the VM_*_P family as a heap of its own with C's argument lists. They
+  are built in subtask 8. LIB$PARSE_NCB waits on round 3.
+- **D.14 FIND_IMAGE_SYMBOL's details** (V.20 to V.22): LIB$_ACTIMAGE's
+  string is the expanded file specification ending in `;`; an image's
+  dependencies are activated with it and shared with later calls.
 - **D.10 LIB$GET_LOGICAL** is the one govax-only LIBRTL entry, at 0xC08.
   `vmsdef` keeps it in `govaxdefs.go`, beside the generated table, so
   regenerating from 7.3's files doesn't lose it. LINK and the shim
@@ -487,6 +702,13 @@ output. What it shows:
 2. **One simh session or two.** Round 1 is ready to run now. Should round
    2 be written first, so that one session runs both? *Round 1 runs now
    (the author, 2026-12-09); round 2 follows.*
+3. **Which DECnet the node name routines model.** govax has no network.
+   7.1 on the simh VAX runs DECnet-Plus (V.24): the host's own name
+   expands to `LOCAL:.SIMVAX`, and every other name is the name
+   service's error. D.9 proposed a Phase IV node with no name service,
+   where any valid Phase IV name stands for itself. The recommendation is
+   to follow 7.1 (DECnet-Plus, the node `LOCAL:.` plus SCSNODE, only the
+   host known), since that is what the probe can hold govax to.
 
 ## Subtasks
 
@@ -497,7 +719,8 @@ output. What it shows:
    each candidate name (which also probes FIND_IMAGE_SYMBOL), to see
    which of the 49 entries 7.1 has. Write each routine's decisions here.
    *(Survey, decisions D.6 to D.10, and probe round 1 done and run on
-   VMS 2026-12-09; round 2 written 2026-12-09, to be run.)*
+   VMS 2026-12-09; round 2 written and run 2026-12-09, D.11 to D.14
+   from it; round 3 to follow.)*
 2. **The trees**: INSERT_TREE, LOOKUP_TREE, TRAVERSE_TREE, over Phase 58's
    callbacks; the node layout is the manual's, since the program reads it.
 3. **FIND_IMAGE_SYMBOL** (D.3): activation during a run, the ICB list,
@@ -610,3 +833,38 @@ Writing it found three things in govax:
   queue manager has no characteristics, so GETQUI's
   DISPLAY_CHARACTERISTIC and QUI$_CHARACTERISTICS (Q06, Q20, Q21) can't
   be replayed until it does: subtask 4 adds them.
+
+### 2026-12-09 — round 2's results
+
+The author ran round 2 on VMS 7.1 (`testdata/lib158/vax`), and V.12 to
+V.24 record what it showed. Five of the seven programs ran to the end.
+LIB158D crashed in its first DECODE_FAULT case (V.18), and LIB158P hung
+in its first DIV_PK_SHORT case (V.19). The author stopped the procedure
+(Ctrl/Y, EXIT) and ran LIB158F, X, and N by hand. Settled: the trees
+(D.7), SIM_TRAP (D.11), DIV_PK_LONG (D.12), GET_ACCNAM_BY_CONTEXT, the
+GETQUI characteristic functions, GET_HOSTNAME without an IP stack,
+FIND_IMAGE_SYMBOL's message and dependencies (D.14), and most of Tier C
+(D.13). The node name routines answered as DECnet-Plus does, not as D.9
+modeled (question 3).
+
+Two lessons for the probes:
+
+- MACRO-32's `""` inside a quoted string joins two strings; it is not a
+  quotation mark. LIB158X's network connect blocks and LIB158N's quoted
+  names lost their quotes. A string with a quotation mark needs another
+  delimiter (`.ASCID /NODE::"TASK=FOO"/`).
+- One image per program still lost a program's remaining cases to one
+  bad call. Round 3 runs each risky call in its own image, under a
+  timer that ends a hung call.
+
+Round 3 is to cover:
+
+- DECODE_FAULT with a bound procedure value descriptor, and SIM_TRAP
+  established as the handler itself (T09).
+- DIV_PK_LONG with more data values (P11), DIV_PK_SHORT (P12 to P17),
+  CVT$FTOF (C01 to C31), and FOR$CNV_OUT (F01 to F10).
+- GETQUI's queue and job functions without the search-number.
+- PARSE_NCB, BUILD_NODESPEC, and the node names with real quotation
+  marks, and the name service's condition 0x03B08492 named by $GETMSG.
+- V.21's argument, against a main image's LIB$INITIALIZE routine's
+  first argument.
