@@ -30,8 +30,13 @@ work as expected, the census shows that too.
 | `lib158.script` | The session, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
 | `exchange.cmd` | The govax console script that builds the exchange volume |
 | `extract.cmd` | The govax console script that copies `LIB158.OUT` back after the run |
-| `vax/lib158.raw` | VMS's bytes, the log of the run (once run) |
-| `vax/lib158-vax.txt` | `LIB158.OUT` from the exchange volume (once run) |
+| `vax/lib158.raw` | VMS's bytes, the log of the run (VMS V7.1, 2026-12-09) |
+| `vax/lib158-vax.txt` | `LIB158.OUT` from the exchange volume |
+
+## What it showed
+
+7.1 has every one of the 322 symbols, each at 7.3's offset. The phase
+doc's "Round 1's results" (V.1 to V.11) gives the rest.
 
 ## The output
 

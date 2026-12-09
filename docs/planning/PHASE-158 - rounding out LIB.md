@@ -2,8 +2,8 @@
 
 **Status:** planned 2026-12-09, from the author's request; reviewed by
 the author the same day ("The review"): every recommendation taken.
-Subtask 1's survey and probe round 1 written 2026-12-09; the VMS run is
-pending.
+Subtask 1's survey and probe round 1 done 2026-12-09, round 1 run on
+VMS 7.1 the same day ("Round 1's results"); round 2 is pending.
 
 The author's request (2026-12-09): review which LIB$ routines govax still
 lacks (LIB$FIND_IMAGE_SYMBOL, LIB$GET_LOGICAL, LIB$SET_LOGICAL were the
@@ -369,10 +369,63 @@ which shows which entries 7.1 has and whether they sit where 7.3's do.
 Cases B01 to B18 are S.1's open questions.
 
 **Round 2**, to be written next, settles the trees' header and balancing,
-GETQUI's string forms, GET_HOSTNAME and the node name routines (if the
-census finds them), GET_ACCNAM_BY_CONTEXT, DECODE_FAULT's action routine
-arguments, SIM_TRAP's results, OTS$DIV_PK_*, and Tier C calls for any
-routine round 1 finds 7.1 has.
+GETQUI's string forms, GET_HOSTNAME and the node name routines,
+GET_ACCNAM_BY_CONTEXT, DECODE_FAULT's action routine arguments, SIM_TRAP's
+results, OTS$DIV_PK_*, CVT$FTOF, and Tier C calls (round 1 found 7.1 has
+them all). It also finishes FIND_IMAGE_SYMBOL: the string in
+LIB$_ACTIMAGE's message (V.3), and the argument an activated image's
+LIB$INITIALIZE routine gets (V.10).
+
+## Round 1's results (VMS 7.1, 2026-12-09)
+
+The author ran round 1 on the simh VAX (OpenVMS VAX V7.1, a VAX 8600).
+`vax/lib158.raw` is the session, and `vax/lib158-vax.txt` is LIB158's
+output. What it shows:
+
+- **V.1 The census.** 7.1's LIBRTL.EXE and LIBRTL2.EXE have every one of
+  7.3's 322 universal symbols, each at exactly 7.3's offset from its
+  image's reference symbol. Only the two names 7.3 also lacks
+  (LIB$GET_LOGICAL, LIB$CVT_TIME) are missing. So **no remaining routine
+  is 7.3-only**: every one, Tier B and Tier C included, can be probed on
+  7.1, and nothing need be built from the VSI manual alone.
+  LIB$GET_LOGICAL stays govax's own (D.10).
+- **V.2 A symbol the image hasn't** (B02, B14) gives LIB$_KEYNOTFOU, both
+  signaled and returned, at *error* severity: 0x001582FA. The definition
+  `LIB$_KEYNOTFOU` (0x001582FC) is severe. The signal has no FAO
+  arguments.
+- **V.3 An image that isn't there** (B03) gives LIB$_ACTIMAGE
+  (0x001512BA, "error activating image !AS") with one FAO argument, a
+  string, then RMS$_FNF. Which string (the name as given, or the file
+  specification) is a round 2 case.
+- **V.4 Punctuation in the file name** (B04 `:`, B05 `.`) gives
+  SS$_IVLOGNAM, signaled without arguments.
+- **V.5 Case.** A lowercase symbol is found (B06). 7.1 accepts the fifth
+  argument and honors LIB$M_FIS_MIXEDCASE: with it, `lib$get_vm` and
+  `shr_add` aren't found (B07, B18).
+- **V.6 An image already active.** LIBRTL, activated by RUN, isn't
+  activated again: the value is the address `G^LIB$GET_VM` gives (B01).
+- **V.7 Values.** A relocatable symbol's value is the image's base plus its
+  offset: SHR_ADD is callable (3+4 gives 7), and SHR_DATA lies 0x200
+  past SHR_ADD (B09; govax's LINK must lay out L158S as VMS's does for
+  the oracle to match). A universal constant is not relocated: SHR_ABS is
+  0x2A (B10).
+- **V.8 The database.** A second call returns the same value (B11). The
+  key is the file name *uppercased*: `l158s` finds the same copy, and
+  setting its SHR_DATA through one name shows through the other (B12).
+  The manual's "lexically different" holds only for a different name:
+  L158LOG, a logical name for the same file, activates a second copy, its
+  data 0x400 further on and still 12345 (B13).
+- **V.9 The argument count isn't checked.** With two arguments (B15) the
+  call succeeds, writing through the address left in the third slot of
+  the argument list.
+- **V.10 LIB$INITIALIZE.** An image that FIND_IMAGE_SYMBOL activates runs
+  its LIB$INITIALIZE routines during the activation, once (B16, B17). The
+  routine gets **one** argument, where RUN's gets more (Phase 113). What
+  the argument is, is a round 2 case.
+- **V.11 The VAX runs DECnet-Plus**, unlicensed ("TPCONS: No valid DECnet
+  License", `NET$STARTUP`, node `LOCAL:.SIMVAX`). The node name routines'
+  round 2 cases run in that environment, not a Phase IV one, so D.9 is
+  revisited with their results.
 
 ## Decisions from the survey
 
@@ -383,8 +436,14 @@ routine round 1 finds 7.1 has.
   ICB. A symbol comes from the image's global symbol table, which LINK's
   `link.ReadShareableImage` already parses. For an image govax
   stands for in Go, the value is the entry's stub address, from
-  `vmsdef.ImageSymbols` and the shim's base. What the probe shows decides
-  the rest: the conditions, LIBRTL already active, and LIB$INITIALIZE.
+  `vmsdef.ImageSymbols` and the shim's base. Round 1 settled the rest
+  (V.2 to V.10): the database is keyed by the file name uppercased, and an
+  image already active (RUN's) is reused. A missing symbol is
+  LIB$_KEYNOTFOU at error severity, a missing image LIB$_ACTIMAGE over
+  RMS's condition, and punctuation SS$_IVLOGNAM, each signaled and
+  returned. The argument count isn't checked. An activated image's
+  LIB$INITIALIZE routines run once, during activation, with one argument
+  (what it is comes in round 2).
 - **D.7 The trees** are written in Go over Phase 58's callbacks. The
   balancing is the textbook AVL insertion, and round 2's dumps hold it to
   VMS's shapes.
@@ -419,8 +478,8 @@ routine round 1 finds 7.1 has.
    symbols with a probe, a MACRO program that calls FIND_IMAGE_SYMBOL for
    each candidate name (which also probes FIND_IMAGE_SYMBOL), to see
    which of the 49 entries 7.1 has. Write each routine's decisions here.
-   *(Survey, decisions D.6 to D.10, and probe round 1 done 2026-12-09;
-   round 2 and the VMS run are pending.)*
+   *(Survey, decisions D.6 to D.10, and probe round 1 done and run on
+   VMS 2026-12-09; round 2 is pending.)*
 2. **The trees**: INSERT_TREE, LOOKUP_TREE, TRAVERSE_TREE, over Phase 58's
    callbacks; the node layout is the manual's, since the program reads it.
 3. **FIND_IMAGE_SYMBOL** (D.3): activation during a run, the ICB list,
@@ -484,3 +543,12 @@ a public mirror, describes the OTS$CVTxP_R9 family. They are COBOL's
 compiler support entries (six are aliases of `COB$CVTxP_R9`), so they
 stay stubs. CVT$FTOF turned out to be in the VSI LIB$ manual (its CVT$
 section), so it moves to Tier D (S.9).
+
+### 2026-12-09 — round 1's results
+
+The author ran round 1 on VMS 7.1 (`testdata/lib158/vax`). V.1 to V.11
+record what it showed. The census is the headline: 7.1 has all 322 of
+7.3's LIBRTL and LIBRTL2 symbols, at the same offsets, so the whole phase
+can be held to 7.1. FIND_IMAGE_SYMBOL's open rules are settled except two
+details that round 2 adds (V.3, V.10). The node name routines will be
+probed under DECnet-Plus (V.11).
