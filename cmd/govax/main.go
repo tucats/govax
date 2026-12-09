@@ -63,12 +63,11 @@ func main() {
 		corevms.BuildTime = BuildTime
 	}
 
-	// Disable subcommands and options we don't use.
-	app.MakePrivate("logon")
+	// Disable subcommands and options we don't use. (gopackages' logon
+	// command and --insecure option are gone since its v0.1.6.)
 	app.MakePrivate("format")
 	app.MakePrivate("log")
 	app.MakePrivate("log-file")
-	app.MakePrivate("insecure")
 	app.MakePrivate("quiet")
 
 	// The vax. keys "govax config set" may set, and their values.

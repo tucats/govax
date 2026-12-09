@@ -3,8 +3,8 @@
 **Status:** planned 2026-12-09, from the author's request and the survey
 below, and reviewed the same day ("The review"). Subtask 1 (the plan,
 and stripped builds) done 2026-12-09. Subtask 2 (`gopackages` without
-`logon`) done 2026-12-09, tagged `v0.1.6` there, awaiting the author's
-push.
+`logon`) done 2026-12-09, tagged `v0.1.6` there and pushed. Subtask 3
+(govax on `v0.1.6`) done 2026-12-09.
 
 The author's request (2026-12-09): the govax executable has grown to
 48–49 MB, depending on the platform. Survey where the space goes in the
@@ -168,7 +168,7 @@ the step working too: without the tag the files are embedded raw.
    `v0.1.6` in its own repository; the author pushes the tag.
    (done 2026-12-09)
 3. govax on `gopackages` `v0.1.6`: `go.mod` pinned, `GOWORK=off go build
-   ./...` checked, the size measured.
+   ./...` checked, the size measured. (done 2026-12-09)
 4. Compressed embedded files (D.3): the build-tagged files, the
    generator, build.sh, the round-trip test; the size measured, and a
    one-shot command's time with and without.
@@ -196,3 +196,10 @@ the step working too: without the tag the files are embedded raw.
   33,472,834 bytes, from 35,839,970 (−2.37 M, more than S.4's estimate).
   govax's `go.mod` still names `v0.1.5` until the tag is pushed
   (subtask 3).
+- **2026-12-09 — subtask 3.** The author pushed nothing by hand: with
+  the author's leave, `gopackages`' commit and tag `v0.1.6` were pushed.
+  `GOWORK=off go get github.com/tucats/gopackages@v0.1.6` and `go mod
+  tidy` pinned it and dropped `resty` and `golang.org/x/net` from
+  govax's `go.mod`; `GOWORK=off go build ./...` and `cmd/govax`'s tests
+  pass. `main.go`'s `MakePrivate("logon")` and `MakePrivate("insecure")`
+  went: the entries they hid no longer exist. No document named them.
