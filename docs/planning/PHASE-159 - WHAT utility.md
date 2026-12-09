@@ -881,11 +881,28 @@ and times.
     `TestWhatHelp` inserts WHAT.HLP into SYS$HELP:HELPLIB, as WHAT.TXT
     says, before HELP WHAT.
 
+- **2026-12-09** — Subtask 6's probe, round 3 (`testdata/what159`'s
+  `what159c.com`, `w159cb.com`, `w159ch.mar`, `w159c.opt`,
+  `exchangec.cmd`, `what159c.script`; the README's "Round 3"): WHAT.EXE
+  and PLIGRTL.EXE as govax built them, put where WHAT.TXT's "WHAT on VMS"
+  says, then A01 (does VMS activate them), B01 and B02 (not installed,
+  without GROUP and WORLD), C01 to C11 (installed as WHAT.TXT says, each
+  qualifier, DCL's refusals), with a subprocess at DCL, one running
+  W159CH, and TESTER's batch job running W159CH with a subprocess. Whether
+  VMS 7.1 accepts govax's images was checked first: its own LINK records
+  LIBRTL as LEQUAL 1,14 and MTHRTL as 129,32781 (`testdata/cli142/vax`'s
+  maps), the idents govax's images ask for, and Phase 158's census found
+  7.1's LIBRTL offsets 7.3's; govax-linked images have run under VMS's
+  debugger (`testdata/dbg`). Still, if A01 fails the procedure builds
+  both on the VAX from MACRO (PLIGRTL's sources; WHAT.MAR, govax's
+  compiler's output) and goes on with those, so one run settles it. Run
+  on govax first, both ways (the fallback forced), as a multiuser system
+  booted from its volume with TESTER's account: both reach `W159CDONE`.
+  The exchange volume is built; the run on the simh VAX is the author's.
+
 ## Where things stand
 
-Subtask 6, WHAT on VMS, is next: WHAT.EXE and PLIGRTL.EXE copied to the
-simh VAX (or PLIGRTL built there from its `.MAR`, as pli137 did),
-installed as WHAT.TXT's "WHAT on VMS" says, SET COMMAND, and run with the
-login and a batch job under each qualifier; the log kept in
-`testdata/what159/vax/`, with an oracle for the form. WHAT.TXT's VMS
-steps are confirmed or corrected by that run.
+Subtask 6 waits for round 3's run on the simh VAX (`testdata/what159`'s
+README, "Running round 3"). Its log, `vax/what159c.raw`, then gets an
+oracle for WHAT's form on VMS (times masked, PIDs by process), and
+WHAT.TXT's VMS steps are confirmed or corrected by it.

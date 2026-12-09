@@ -1,0 +1,4 @@
+! W159C.OPT - links WHAT, built on VMS from govax's compiler's MACRO,
+! against the PLIGRTL just built and put in SYS$SHARE (round 3's
+! fallback). govax's LINK finds PLIGRTL by itself; VMS's has to be told.
+SYS$SHARE:PLIGRTL/SHAREABLE

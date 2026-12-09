@@ -1,0 +1,25 @@
+	.TITLE	W159CH	an image that waits ten minutes, for round 3 of the Phase 159 probe
+	.IDENT	/V1.0/
+;
+; W159CH.MAR - the image round 3's batch job and the login's subprocess
+; run (testdata/what159/README.md), so that WHAT has a program to show
+; for each. It schedules a wake-up ten minutes ahead and hibernates until
+; then: W159H, round 2's, with a longer wait.
+
+	$SSDEF
+
+	.PSECT	W159DATA,NOEXE,WRT,LONG
+DELTA:	.ASCID	/0 00:10:00.00/
+WAKE:	.QUAD	0
+
+	.PSECT	W159CODE,NOWRT,EXE
+
+	.ENTRY	W159CH,^M<>
+	$BINTIM_S TIMBUF=DELTA,TIMADR=WAKE
+	BLBC	R0,9$
+	$SCHDWK_S DAYTIM=WAKE
+	BLBC	R0,9$
+	$HIBER_S
+9$:	RET
+
+	.END	W159CH

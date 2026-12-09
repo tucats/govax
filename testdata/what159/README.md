@@ -180,6 +180,79 @@ V.11):
 - TESTER's batch job ran: MODE 2, TERMINAL "", and its subprocess MODE 2
   too.
 
+## Round 3: WHAT on VMS
+
+Round 3 (`what159c.com`) is the phase's subtask 6: WHAT.EXE and
+PLIGRTL.EXE, as govax built them, put on the VAX as
+`SYS$EXAMPLES:WHAT.TXT`'s "WHAT on VMS" says (WHAT.EXE in
+`SYS$COMMON:[SYSEXE]`, PLIGRTL.EXE in `SYS$COMMON:[SYSLIB]`), and run:
+
+- **A01** whether VMS activates them at all (`WHAT/BATCH`, nothing
+  installed). VMS 7.1's own LINK records LIBRTL as LEQUAL 1,14 and MTHRTL
+  as 129,32781 (`testdata/cli142/vax`'s maps), as govax's images do, so
+  they should. If they don't, the procedure builds both on the VAX
+  instead, as `testdata/pli137` built PLIGRTL: PLIGRTL from its MACRO
+  sources, WHAT from `WHAT.MAR` (govax's compiler's output for
+  WHAT.PLI), linked /NOTRACEBACK with `w159c.opt`; then A01 again and the
+  rest with those. `#### images built by govax` (or `VMS`), last, says
+  which.
+- **B01, B02** WHAT not installed, the process without GROUP and WORLD:
+  SYSTEM's own processes only (the login and its two subprocesses; VMS's
+  servers are SYSTEM's too, but mode OTHER).
+- **C01 to C11** PLIGRTL installed /OPEN/SHARED/HEADER_RESIDENT and WHAT
+  /PRIVILEGED=(WORLD), the process still without GROUP and WORLD: WHAT
+  sees TESTER's batch job (running W159CH) and its subprocess too, under
+  each qualifier and sort order; then DCL's refusals (CONFLICT, NOTNEG,
+  MAXPARM). `INSTALL LIST/FULL` shows both entries.
+
+The login has two subprocesses, `W159C_SUB` at DCL and `W159C_IMG`
+running W159CH (ten minutes' hibernation, round 2's W159H made longer);
+TESTER's job, `w159cb.com`, a subprocess at DCL, then W159CH.
+
+| File | What it holds |
+| ---- | ------------- |
+| `what159c.com` | Round 3's VMS side |
+| `w159cb.com` | The batch job, submitted as TESTER |
+| `w159ch.mar` | W159CH, which hibernates ten minutes |
+| `w159c.opt` | The fallback's options: WHAT linked against SYS$SHARE:PLIGRTL |
+| `what159c.script` | Round 3's session for `ttprobe.py` |
+| `exchangec.cmd` | The govax console script that builds round 3's exchange volume: the above, WHAT.CLD, WHAT.PLI, the two images, and in `[MAR]` PLIGRTL's sources and options and WHAT.MAR |
+| `vax/what159c.raw` | VMS's bytes, the log of round 3's run |
+
+The procedure was run on govax first, as a multiuser system booted from
+its system volume with TESTER's account, both ways: as written, and
+forced down the fallback (2026-12-09). Both ran to `W159CDONE`.
+
+### What round 3 changes on the VAX
+
+`SYS$SYSDEVICE:[W159C]` and its files stay (and `[W159C.MAR]`, if the
+fallback ran). Everything else is put back: the two images deleted from
+`SYS$COMMON`, both known file entries removed, the queue `W159C_Q` and
+its job deleted, the subprocesses stopped, GROUP and WORLD given back. A
+process logical name PLIGRTL, if the login has one, is deassigned
+(`SHOW LOGICAL/FULL PLIGRTL` first records any). The verb WHAT stays in
+the login's command table until logout. If `SYS$SYSTEM:WHAT.EXE` or
+`SYS$SHARE:PLIGRTL.EXE` is already there, the procedure does nothing.
+
+### Running round 3
+
+As round 2:
+
+1. Build the exchange volume:
+
+        rm -f testdata/disks/what159c-exchange.dsk
+        go run ./cmd/govax --profile tbprobe --system-file none console < testdata/what159/exchangec.cmd
+
+2. Start simh behind the driver:
+
+        python3 testdata/tt143/ttprobe.py --script testdata/what159/what159c.script --log testdata/what159/vax/what159c.raw -- vax <your simh .ini>
+
+   and at `sim>`, `attach rq1 testdata/disks/what159c-exchange.dsk`.
+
+3. Boot, log in as SYSTEM at the console, `MOUNT DUA1: WHAT159C`, and
+   press `Ctrl+\`. It takes a few minutes; longer if the fallback
+   builds PLIGRTL.
+
 ## The oracle tests
 
 - `internal/dclshell`'s `TestWhat159ImageTableOracle` (part A): for each
