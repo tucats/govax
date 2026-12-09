@@ -321,7 +321,7 @@ func TestDCLFile_processPermanent(t *testing.T) {
 		`  A = "$ WRITE SYS$OUTPUT "this is a record""` + "\n" +
 		`  B = "data, as it is"` + "\n" +
 		`  C = "typed Line"` + "\n" +
-		"%DCL-W-USGOTO, target of GOTO not found - check spelling and presence of label\n"
+		"%DCL-W-USGOTO, target of GOTO not found - check spelling and presence of label\n \\DONE\\\n"
 	if out != want {
 		t.Errorf("the procedure wrote:\n%s\nwant:\n%s", out, want)
 	}

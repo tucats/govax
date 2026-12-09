@@ -347,7 +347,9 @@ func (c *Interpreter) Goto(label string) error {
 		return vmserrors.InhibitMessage(vmserrors.New(vmserrors.CLI_USGOTO))
 	}
 
-	target, err := f.findLabel(strings.ToUpper(label), vmserrors.New(vmserrors.CLI_USGOTO))
+	// The message's segment is the label (VMS 7.3: \NOSUCHLABEL\,
+	// testdata/msg157's D30).
+	target, err := f.findLabel(strings.ToUpper(label), vmserrors.NewSegment(vmserrors.CLI_USGOTO, strings.ToUpper(label)))
 	if err != nil {
 		return c.missingTarget(f, err)
 	}

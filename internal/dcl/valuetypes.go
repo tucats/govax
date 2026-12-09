@@ -141,10 +141,8 @@ func readDCLExpression(s string, paren bool) (token, rest string, err error) {
 		}
 	}
 
-	if quoted {
-		return "", "", vmserrors.New(vmserrors.CLI_UNTERMSTR)
-	}
-
+	// A quoted string with no closing quotation mark runs to the end of
+	// the line (readValueToken).
 	return s, "", nil
 }
 

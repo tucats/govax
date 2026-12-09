@@ -55,8 +55,10 @@ func (c *Context) Directory(specText string, opts rms.DirectoryOptions) error {
 
 // DirectoryTo is Directory with /OUTPUT: the listing goes to the file
 // output names (default type LIS) in place of the console, or to the
-// console when output is "". DIRECTORY/OUTPUT with no file is
-// DIRECTORY.LIS (the DCL Dictionary), which the caller passes. sel is
+// console when output is "" (DIRECTORY/OUTPUT with no file: the DCL
+// Dictionary, and VMS 7.3 in testdata/msg157's B01). A partial file
+// specification, a device or directory alone, names DIRECTORY.LIS there
+// (directoryOutputName). sel is
 // the file selection qualifiers, which choose among the files found; a
 // time or UIC they can't read ends the command before anything is
 // listed. Nothing selected is NOFILES, as nothing found is (unconfirmed:
@@ -143,7 +145,7 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 
 	if output == "" {
 		c.Printf("%s", text)
-	} else if err := c.writeDirectoryListing("DIRECT-F", output, text); err != nil {
+	} else if err := c.writeDirectoryListing("DIRECT-F", directoryOutputName(output), text); err != nil {
 		return err
 	}
 
@@ -172,6 +174,21 @@ func directoryOpenFailure(name string, status, stv uint32) error {
 	text := "DIRECT-E-OPENIN, error opening " + name + " as input\n" + StatusLines(status, stv)
 
 	return vmserrors.ConditionError{Status: status | stsInhibitMsg, Text: text}
+}
+
+// directoryOutputName is DIRECTORY's /OUTPUT file output, DIRECTORY its
+// name when output gives a device or directory and no name, as the DCL
+// Dictionary says (/OUTPUT=[KIER]). A host name is used as given.
+func directoryOutputName(output string) string {
+	if strings.HasPrefix(output, `"`) {
+		return output
+	}
+
+	if strings.HasSuffix(output, "]") || strings.HasSuffix(output, ">") || strings.HasSuffix(output, ":") {
+		return output + "DIRECTORY"
+	}
+
+	return output
 }
 
 // writeDirectoryListing writes text, DIRECTORY's listing, as the text

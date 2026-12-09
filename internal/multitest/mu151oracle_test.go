@@ -105,6 +105,12 @@ var mu151Masks = []oracleMask{
 	{re: regexp.MustCompile(`(?s)^.*?(\x1b7\x1b\[7m Output off)`), with: "...$1"},
 }
 
+// mu151Timing are the pieces that are VMS's or not as the replay's
+// timing falls, and why; they aren't compared.
+var mu151Timing = map[string]string{
+	"T07#2": "the replay types TYPE's Ctrl/O when the machine is idle; DCL now waits while the terminal's queue drains, so the key may come during the output, as on VMS (Output off), or, as it mostly does, at the prompt after, where it does nothing",
+}
+
 // mu151Differences are the pieces govax sends otherwise than VMS 7.1
 // did, by case and SEND, and why: the run's, and govax's
 // (DEVIATIONS.md's Phase 151 entry).
@@ -118,7 +124,6 @@ var mu151Differences = map[string]string{
 	"P07#2": "the job had gone by the time SYNCHRONIZE looked (NOSUCHENT); govax keeps a job's end for the next SYNCHRONIZE (opr150's O08#4)",
 	"P07#6": "as P07#2",
 	"O05#4": "as P07#2",
-	"T07#2": "the replay's TYPE is govax's own code, which writes all its lines before a key is looked at: its Ctrl/O comes at the prompt after, where it does nothing (TestOutput_ctrlO holds Ctrl/O during output)",
 
 	// govax's.
 	"T04#3": "a value, then an undefined symbol and an unterminated string: VMS named the symbol (UNDSYM \\AFTER\\), govax the syntax (EXPSYN); VMS's order of the checks is unconfirmed",
@@ -194,7 +199,7 @@ func TestMu151Oracle(t *testing.T) {
 	}
 
 	oracleCompareWith(t, oracleRules{
-		pre: mu151Pre, masks: mu151Masks, differences: mu151Differences, stopped: stopped,
+		pre: mu151Pre, masks: mu151Masks, differences: mu151Differences, timing: mu151Timing, stopped: stopped,
 		moveLF: map[string]bool{"D02#2": true, "D04#1": true, "D04#5": true},
 	}, ids, want, r.pieces())
 }

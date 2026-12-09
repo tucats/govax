@@ -197,7 +197,7 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 
 	r, g, err := c.parseCommand(line)
 	if errors.Is(err, dcl.ErrCanceled) {
-		c.SetCommandStatus(ssNormal|stsInhibitMsg, nil)
+		c.keepStatus()
 
 		return nil
 	}
@@ -305,8 +305,10 @@ func (c *Interpreter) runImageVerb(r *dcl.Result, line string) error {
 // parseCommand parses a command line. One typed at the terminal asks
 // there for a required parameter it doesn't give ("$ SHOW" asks
 // "_What: "), and the reply completes the line; Ctrl/Z at the prompt
-// drops the command (dcl.ErrCanceled) with $STATUS SS$_NORMAL, marked as
-// shown (%X10000001, VMS's console). A command read from a command
+// drops the command (dcl.ErrCanceled) and leaves $STATUS as it was
+// (VMS 7.3: %X00010001 stayed, testdata/msg157's D08; the %X10000001
+// Phase 51 saw on VMS's console is taken to have been there before). A
+// command read from a command
 // procedure isn't prompted for, nor is one with no terminal input to
 // read (a test's console): its missing parameter is DCL's warning
 // CLI$_INSFPRM, with no segment, so a procedure goes on past it under

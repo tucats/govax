@@ -680,6 +680,8 @@ func (c *Interpreter) runLevel(source *procedureSource, cmd procedureCommand, di
 				c.showVerified(source.records[source.end : source.end+1])
 			}
 
+			c.thenNeverCame(level)
+
 			break
 		}
 

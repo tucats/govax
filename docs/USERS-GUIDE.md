@@ -3291,7 +3291,12 @@ The following general rules apply, as they do in DCL on VMS:
   an error).
 - Unquoted text is converted to uppercase. Quoted text keeps its case
   and its spaces. Inside a quoted string, `""` represents one quotation
-  mark.
+  mark. A quoted string with no closing quotation mark runs to the end
+  of the line.
+- At the terminal, DCL prompts for a required parameter that you leave
+  out (`$ COPY` asks `_From:` and then `_To:`). Ctrl/Z at the prompt
+  cancels the command without changing `$STATUS`. In a command
+  procedure, a missing parameter is `%DCL-W-INSFPRM`.
 - Outside quotation marks, `!` begins a comment.
 - A line that ends in `-` continues on the next line. DCL prompts for
   the continuation with an underscore (`_$ `).
@@ -3388,7 +3393,7 @@ selects no files.
 DIRECTORY [file-spec[,...]]   (or file-spec+file-spec)
     /SIZE[=USED|ALLOCATION|ALL]  /DATE[=(keyword[,...])]  /OWNER  /PROTECTION
     /SECURITY  /ACL
-    /FILE  /FULL  /TOTAL  /VERSIONS=n  /[NO]HEADING  /[NO]TRAILING  /OUTPUT[=file]
+    /FILE  /BRIEF  /FULL  /TOTAL  /VERSIONS=n  /[NO]HEADING  /[NO]TRAILING  /OUTPUT[=file]
 ```
 
 Lists the files on a volume in the VMS format. With no file
@@ -3401,6 +3406,14 @@ access to a file, the listing shows the reason in place of the details.
 `SHOW SECURITY file` displays the same security profile in the VMS
 report format. (`SHOW ACL file`, the older form, displays only the
 access control list.)
+
+`/BRIEF`, the default, lists only the names, and `/FULL` lists
+everything in each file's header. If you specify both, the last one
+counts. `/OUTPUT=file` writes the listing to a file, with the default
+type `.LIS`. A device or directory alone (`/OUTPUT=[KIER]`) writes
+`DIRECTORY.LIS` there. `/OUTPUT` with no file writes the listing to
+`SYS$OUTPUT`, and `/OUTPUT=` with nothing after it is
+`%DCL-W-NULFIL`.
 
 `/DATE` displays the creation date. `/DATE=` selects other dates, each
 of which is displayed in a separate column: CREATED, MODIFIED, EXPIRED,
@@ -6508,7 +6521,9 @@ $ ENDIF
 
 The single-line form executes one command when the expression is true.
 In the block form, `THEN` must be the first command after the `IF`.
-Blocks can be nested to a depth of 15. The commands in the branch that
+DCL skips any other command until the `THEN` arrives, as VMS does. A
+procedure that ends while a block is still waiting for its `THEN`
+reports `%DCL-E-INVIFNEST`. Blocks can be nested to a depth of 15. The commands in the branch that
 is not taken are skipped without being scanned, so symbol substitution
 isn't performed on them.
 
@@ -6537,14 +6552,15 @@ A label is a name followed by a colon at the start of a command line.
 `GOTO` transfers control to the most recent label of that name that the
 procedure has already passed; if there is none, it searches forward. A
 `GOTO` can't reach a label inside an `IF` block or a subroutine that
-doesn't contain the `GOTO`. A missing label produces `%DCL-W-USGOTO`
-and ends the procedure.
+doesn't contain the `GOTO`. A missing label produces `%DCL-W-USGOTO`,
+with the label on the line under it, and ends the procedure.
 
 ### Subroutines: GOSUB and CALL
 
 `GOSUB` calls a subroutine in the same procedure at the *same* command
 level, so the subroutine has access to the procedure's local symbols.
-`RETURN` returns to the caller:
+`RETURN` returns to the caller. A `RETURN` without a `GOSUB` does
+nothing, and the procedure continues:
 
 ```text
 $ GOSUB SHOW_COUNT

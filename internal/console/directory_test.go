@@ -161,7 +161,7 @@ func TestDispatch_directoryOutput(t *testing.T) {
 	for _, tc := range []struct{ line, file string }{
 		{"DIRECTORY/OUTPUT=FILES *.SYS", "DUA0:[000000]FILES.LIS"},
 		{"DIRECTORY/OUTPUT=FILES.LST INDEXF.SYS", "DUA0:[000000]FILES.LST"},
-		{"DIRECTORY/OUTPUT *.SYS", "DUA0:[000000]DIRECTORY.LIS"},
+		{"DIRECTORY/OUTPUT=[] *.SYS", "DUA0:[000000]DIRECTORY.LIS"},
 	} {
 		buf.Reset()
 

@@ -96,17 +96,16 @@ func (c *Interpreter) Gosub(label string) error {
 // message shown unless it's odd or marked as shown, as EXIT's is, and
 // the level's ON action looks at it as at any command's; without one,
 // $STATUS is SS$_NORMAL, marked as shown (%X10000001: VMS 7.3,
-// testdata/dcl50's round 5). A RETURN with no GOSUB to return from is
-// CLI$_BADRET in a procedure. At the terminal it shows nothing, and acts
-// on $STATUS as EXIT does in a procedure: without a status, $STATUS is
-// marked as shown (%X00038090 became %X10038090); with one, $STATUS is
-// that status (VMS 7.3, testdata/dcl50's round 6; an even status's
-// message is taken to be shown, as RETURN's is in a procedure).
+// testdata/dcl50's round 5). A RETURN with no GOSUB to return from shows
+// nothing, and acts on $STATUS as EXIT does in a procedure: without a
+// status, $STATUS is marked as shown (%X00038090 became %X10038090);
+// with one, $STATUS is that status (VMS 7.3 at the terminal,
+// testdata/dcl50's round 6; an even status's message is taken to be
+// shown, as RETURN's is in a procedure). In a procedure it is the same,
+// and the procedure goes on (VMS 7.3 showed nothing for RETURN and EXIT,
+// testdata/msg157's D32; going on rather than ending is unconfirmed).
 func (c *Interpreter) returnCommand(r *dcl.Result) error {
 	f := c.flow()
-	if len(f.gosubs) == 0 && f.source != nil {
-		return vmserrors.New(vmserrors.CLI_BADRET)
-	}
 
 	var status *uint32
 

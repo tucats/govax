@@ -56,7 +56,14 @@ func matchKeyword(keywords []*Keyword, token string) (kw *Keyword, negated bool,
 			return kw, true, nil
 		}
 
-		return nil, false, err
+		// A word no keyword matches, with or without its NO, is named
+		// whole, as VMS 7.3 named it (SET NOSUCHOPTION is
+		// \NOSUCHOPTION\: testdata/msg157's D06).
+		if count > 0 || !isUnrecognized(err) {
+			return nil, false, err
+		}
+
+		return nil, false, unrecognizedError("keyword", token)
 	}
 
 	if count == 0 {

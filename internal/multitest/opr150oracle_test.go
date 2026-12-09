@@ -432,13 +432,13 @@ var oracleDifferences = map[string]string{
 	"C04#7": "as C04#6",
 
 	// govax's.
-	"B08#1":  "VMS's SET TERMINAL sends ESC > (the keypad's numeric mode); govax's sends nothing",
-	"B08#4":  "as B08#1",
-	"C06#1":  "as B08#1",
-	"C06#3":  "as B08#1",
-	"O10#1":  "VMS writes a line as LF, text, CR, so the OPRNOTIF line's LF comes with Ctrl/C's echo; govax ends the line with CR LF, and the echo starts a new row: a blank row between",
-	"O10#2":  "REQUEST's Ctrl/C echoes Interrupt, VMS's Cancel; and O10#1's blank row",
-	"G01#3":  "(tt143) a subprocess's WRITE held while the parent's line is typed goes out after the parent's own output; VMS's, queued in the driver, went first",
+	"B08#1": "VMS's SET TERMINAL sends ESC > (the keypad's numeric mode); govax's sends nothing",
+	"B08#4": "as B08#1",
+	"C06#1": "as B08#1",
+	"C06#3": "as B08#1",
+	"O10#1": "VMS writes a line as LF, text, CR, so the OPRNOTIF line's LF comes with Ctrl/C's echo; govax ends the line with CR LF, and the echo starts a new row: a blank row between",
+	"O10#2": "REQUEST's Ctrl/C echoes Interrupt, VMS's Cancel; and O10#1's blank row",
+	"G01#3": "(tt143) a subprocess's WRITE held while the parent's line is typed goes out after the parent's own output; VMS's, queued in the driver, went first",
 }
 
 // oracleStopped are the cases the probe's run stopped in, whose pieces
@@ -447,7 +447,8 @@ var oracleStopped = map[string]bool{"B12": true}
 
 // oracleRules are a probe's own part of the comparison: its masks (pre's
 // before oracleMasks, masks' after them); the pieces that differ, and
-// why; the cases its run stopped in; and moveLF, the pieces ("D02#2")
+// why; the pieces that differ or not as the replay's timing falls
+// (timing), not compared, and why; the cases its run stopped in; and moveLF, the pieces ("D02#2")
 // whose next piece of VMS's gives them the line feed it starts with.
 //
 // VMS writes a record as a line feed, the text, and a carriage return:
@@ -458,6 +459,7 @@ var oracleStopped = map[string]bool{"B12": true}
 type oracleRules struct {
 	pre, masks  []oracleMask
 	differences map[string]string
+	timing      map[string]string
 	stopped     map[string]bool
 	moveLF      map[string]bool
 }
@@ -497,6 +499,10 @@ func oracleCompareWith(t *testing.T, rules oracleRules, ids []string, want, got 
 		for i := range min(len(w), len(g)) {
 			key := fmt.Sprintf("%s#%d", id, i+1)
 			wc, gc := w[i], g[i]
+
+			if _, timed := rules.timing[key]; timed {
+				continue
+			}
 
 			if why, known := rules.differences[key]; known {
 				if wc == gc {

@@ -282,6 +282,9 @@ const (
 
 	// docs/planning/PHASE-143 - terminal line editing.md: RECALL.
 	cliCmdNotFnd
+
+	// docs/planning/PHASE-157 - normalized messages.md: DCL's own.
+	cliNulFil
 )
 
 // CLI facility status codes -- CLI_ prefix, matching real VMS's CLI$_
@@ -710,6 +713,11 @@ const (
 	// doesn't hold: a number past its end, or text no command starts with.
 	// VMS's message table has it as a warning, CLI$_CMDNOTFND.
 	CLI_CMDNOTFND = CLIFacility<<FacilityPosition | cliCmdNotFnd<<MessagePosition | StatusWarning
+
+	// CLI_NULFIL is a file specification qualifier given "=" and nothing
+	// after it (DIRECTORY/OUTPUT=), as VMS 7.3's DCL showed it, with no
+	// segment and $STATUS CLI$_NULFIL, %X000380E0 (testdata/msg157's D03).
+	CLI_NULFIL = CLIFacility<<FacilityPosition | cliNulFil<<MessagePosition | StatusWarning
 )
 
 func init() {
@@ -865,6 +873,7 @@ func init() {
 	DefineMessage(CLI_IVDTIME, CLIFacility, "IVDTIME", "invalid delta time - use DDDD-HH:MM:SS.CC format")
 	DefineMessage(CLI_IVVALU, CLIFacility, "IVVALU", "invalid value syntax - see command documentation")
 	DefineMessage(CLI_VALREQ, CLIFacility, "VALREQ", "missing qualifier or keyword value - supply all required values")
+	DefineMessage(CLI_NULFIL, CLIFacility, "NULFIL", "missing or invalid file specification - respecify")
 	DefineMessage(CLI_IVQUAL, CLIFacility, "IVQUAL", "unrecognized qualifier - check validity, spelling, and placement")
 	DefineMessage(CLI_NOVALU, CLIFacility, "NOVALU", "value not allowed - remove value specification")
 	DefineMessage(CLI_ABKEYW, CLIFacility, "ABKEYW", "ambiguous qualifier or keyword - supply more characters")

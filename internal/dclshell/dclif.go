@@ -198,6 +198,26 @@ func (c *Interpreter) awaitThen(line string) (pass bool) {
 	return true
 }
 
+// thenNeverCame shows CLI$_INVIFNEST for a level that came to its end of
+// file while a block waited for its THEN, every command after the IF
+// passed over (awaitThen), and leaves $STATUS CLI$_INVIFNEST, marked as
+// shown: VMS 7.3 ended a procedure of IF 1 and EXIT so, with $STATUS
+// %X1003894A (testdata/msg157's D35). A block whose THEN came, left open
+// at the end, says nothing (unconfirmed).
+func (c *Interpreter) thenNeverCame(level *commandLevel) {
+	b := level.flow.top()
+	if b == nil || b.state != awaitingThen {
+		return
+	}
+
+	err := vmserrors.New(vmserrors.CLI_INVIFNEST)
+
+	// No command is running, so the status is set at once: it is the
+	// one the procedure ends with.
+	c.procedureMessage(level, err)
+	c.setStatus(ConditionValue(err)|stsInhibitMsg, nil)
+}
+
 // passedBeforeThen reports whether verification shows the lines passed
 // over while a block waits for its THEN: for an IF that was true, not
 // for one that was false (VMS 7.3, testdata/dcl50's rounds 5 and 6).

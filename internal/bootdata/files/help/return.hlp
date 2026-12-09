@@ -16,6 +16,7 @@
 
 2 Description
 
-   A RETURN with no GOSUB reports DCL-W-BADRET.  At the terminal,
-   RETURN displays nothing.  With a status, $STATUS is set to it.
-   Without one, $STATUS is marked as already displayed.  See GOSUB.
+   A RETURN with no GOSUB displays nothing, in a procedure or at the
+   terminal, and the procedure goes on.  With a status, $STATUS is set
+   to it.  Without one, $STATUS is marked as already displayed.  See
+   GOSUB.

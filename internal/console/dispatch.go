@@ -846,13 +846,12 @@ func (d *Dispatcher) bindGrammar() {
 
 		// VMS's DIRECTORY image ends with SS$_NORMAL (VMS 7.3,
 		// testdata/dcl50's round 5).
-		// /OUTPUT with no file is DIRECTORY.LIS.
+		// /OUTPUT with no file is SYS$OUTPUT, as the Dictionary says and
+		// VMS 7.3's showed (testdata/msg157's B01); a partial file is
+		// completed from DIRECTORY.LIS (DirectoryTo).
 		output := ""
 		if r.Present("OUTPUT") && !r.Defaulted("OUTPUT") {
 			output = r.String("OUTPUT")
-			if output == "" {
-				output = "DIRECTORY.LIS"
-			}
 		}
 
 		selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)

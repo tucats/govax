@@ -1100,6 +1100,13 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 			return nil, 0, nil, "", err
 		}
 
+		// A file specification's "=" with nothing after it is NULFIL,
+		// with no segment (VMS 7.3: DIRECTORY/OUTPUT=, testdata/msg157's
+		// D03).
+		if token == "" && q.Type == TypeFile {
+			return nil, 0, nil, "", vmserrors.New(vmserrors.CLI_NULFIL)
+		}
+
 		haveVal = true
 	}
 
@@ -1694,7 +1701,10 @@ func readValueToken(s string) (token, rest string, err error) {
 			return b.String(), s[i+1:], nil
 		}
 
-		return "", "", vmserrors.New(vmserrors.CLI_UNTERMSTR)
+		// A string with no closing quotation mark runs to the end of
+		// the line, as in DCL: COPY "T.TXT Y.TXT is one parameter, and
+		// DCL asks for the second (VMS 7.3, testdata/msg157's D08).
+		return b.String(), "", nil
 	}
 
 	i := 0

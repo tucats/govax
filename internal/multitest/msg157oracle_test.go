@@ -226,8 +226,6 @@ func msg157WriteDiffs(path string, rules oracleRules, ids []string, want, got ma
 // The pieces the phase's later subtasks are to change, by subtask (each
 // subtask takes its own off this list as it makes them VMS's).
 func init() {
-	msg157Differ("subtask 8 (DCL's own messages)",
-		"B01#2 D03#1 D03#2 D04#1 D04#2 D06#1 D06#3 D08#3 D08#5 D30#1 D32#1 D32#2 D35#1 D35#2")
 	msg157Differ("govax's own: PRINT is the console's expression command, and govax has no print queues (a question for the author)",
 		"F29#1 F29#2 F29#3 F29#4 F29#5 F29#6")
 	msg157Differ("govax's own: LIBRARY/LIST's creator is govax's librarian, not VMS's (Librarian T09-20)",
@@ -238,4 +236,6 @@ func init() {
 		"K08#3 K08#4")
 	msg157Differ("the run's: the replay's system has DUA1 alone; the VAX has its disks",
 		"S00#3")
+	msg157Differ("the run's: the directory's files differ (the replay has no MSG157H.COM; file IDs and sizes), and VMS's heading names the volume's logical name, GOVAX$DUA1",
+		"D04#1 B01#2")
 }

@@ -183,7 +183,6 @@ func TestLabelsAtTerminal(t *testing.T) {
 	}
 }
 
-
 // TestIfBlocks: the THEN branch or the ELSE branch runs, THEN and ELSE
 // may carry a command, blocks nest, and the lines of a branch that
 // doesn't run are passed over unread: not substituted, data and all.
@@ -360,8 +359,10 @@ func TestGosub(t *testing.T) {
 // GOSUB and RETURN at the terminal.
 func TestGosubErrors(t *testing.T) {
 	t.Parallel()
-	if out := runFlow(t, "$ RETURN", `$ PRINT "after"`); !strings.Contains(out, "%DCL-W-BADRET") || !strings.Contains(out, "after") {
-		t.Errorf("RETURN: %q, want BADRET, and on", out)
+	// RETURN with no GOSUB says nothing, and the procedure goes on (VMS
+	// 7.3 showed nothing: testdata/msg157's D32).
+	if out := runFlow(t, "$ RETURN", `$ PRINT "after"`); out != "after\n" {
+		t.Errorf("RETURN: %q, want nothing, and on", out)
 	}
 
 	if out := runFlow(t, "$ GOSUB NOWHERE", `$ PRINT "after"`); !strings.Contains(out, "%DCL-W-USGOSUB") || strings.Contains(out, "after") {

@@ -55,6 +55,12 @@
    one that /BACKUP, /CREATED (the default), /EXPIRED, or /MODIFIED
    selects.
 
+/BRIEF
+
+   Lists only the file names, the default.  /BRIEF and /FULL are one
+   setting: the last one given counts, so DIRECTORY/BRIEF/FULL lists
+   everything.
+
 /BY_OWNER
 
       /BY_OWNER[=uic]
@@ -119,8 +125,10 @@
 
       /OUTPUT[=filespec]
 
-   Writes the listing to a file instead of the terminal: the specified
-   file (with the default type .LIS), or DIRECTORY.LIS.
+   Writes the listing to a file instead of the terminal, with the
+   default type .LIS.  A device or directory alone, /OUTPUT=[KIER],
+   names DIRECTORY.LIS there.  /OUTPUT with no file writes the listing
+   to SYS$OUTPUT; /OUTPUT= with nothing after it is %DCL-W-NULFIL.
    %DIRECT-W-NOFILES still goes to the terminal.
 
 /OWNER

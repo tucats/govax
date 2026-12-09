@@ -240,6 +240,8 @@ Found by the probe's dry run on govax (subtask 2, 2026-12-08):
   `IMGACT-F-BADHDR`, as it should be.
 - `IF 1` typed at the prompt, with no THEN, swallows every line typed
   after it. In a procedure it is silently accepted (status success).
+  *(Subtask 8: passing over lines until THEN is VMS's; a procedure
+  that ends waiting for its THEN is now INVIFNEST, as on VMS.)*
 - `COPY NOSUCHDEV:NOSUCH.TXT Y.TXT` says
   `%SYSTEM-F-DEVNOTMOUNT, device is not mounted`, where TYPE, given the
   same name, says SEARCHFAIL over RMS$_DEV and SS$_NOSUCHDEV.
@@ -251,7 +253,7 @@ Found by the probe's dry run on govax (subtask 2, 2026-12-08):
 - A CALL to a label that isn't there shows `USCALL` but leaves
   `$STATUS` at `USGOTO`; `X = 1/0` succeeds. (The probe's round 1
   showed the same text for both on VMS; round 2's statuses settle the
-  first.)
+  first.) *(Subtask 8: both are VMS 7.3's, as round 2 showed.)*
 
 Found by the probe's round 1 (V.2 to V.4 have the rest):
 
@@ -648,7 +650,7 @@ comes first.
 7. MOUNT, DISMOUNT, INITIALIZE, RAM disks, the default and system
    volumes (the System Messages manual's MOUNT messages, D.6). (done
    2026-12-09)
-8. DCL's own messages (D.7).
+8. DCL's own messages (D.7). (done 2026-12-09)
 9. govax's own messages (D.8): the facility, then `vmserrors`, the
    literal strings, `cmd/govax`, and `sshline`; `STYLE-GUIDE.md`'s new
    section.
@@ -1090,10 +1092,70 @@ statuses and the batch job. Subtask 2 is done.
   volume messages, with examples run on govax; HELP INITIALIZE on
   INITIALIZE device.
 
+### 2026-12-09: subtask 8, DCL's own messages
+
+The probe's D cases were the list (V.4 and the oracle's subtask 8
+pieces); each now matches VMS 7.3:
+
+- **NULFIL.** A file specification qualifier given "=" and nothing
+  after it is `%DCL-W-NULFIL, missing or invalid file specification -
+  respecify`, no segment, $STATUS %X000380E0 (`CLI_NULFIL`, the grammar
+  engine's `TypeFile`): `DIRECTORY/OUTPUT=` (D03). DIRECTORY's /OUTPUT
+  is now `$file`.
+- **DIRECTORY/OUTPUT** with no file writes to SYS$OUTPUT, as the
+  Dictionary says and the batch log showed (B01), where govax wrote
+  DIRECTORY.LIS; a device or directory alone (`/OUTPUT=[KIER]`) is
+  DIRECTORY.LIS there (`directoryOutputName`).
+- **DIRECTORY/BRIEF** exists, and /BRIEF and /FULL are one setting, the
+  last one counting (CONSOLE.DCL's `synonym`, as LOGOUT's): D04's
+  `/BRIEF/FULL` lists in full.
+- **IVKEYW's segment** keeps a leading NO: `SET NOSUCHOPTION` is
+  `\NOSUCHOPTION\` (D06; `matchKeyword`, as `matchQualifier` already
+  did).
+- **An unterminated quoted string** runs to the end of the line, as in
+  DCL: `COPY "T.TXT Y.TXT` is one parameter, and DCL prompts `_To:`
+  (D08). COPY's prompts are VMS's, `_From:` and `_To:` (were `_Source:`
+  and `_Destination:`). Ctrl/Z at a parameter prompt leaves $STATUS as
+  it was (D08's %X00010001); Phase 51 had set %X10000001, which its
+  check on VMS's console took to be SS$_NORMAL marked as shown, and was
+  more likely the status before.
+- **USGOTO** has the label as its segment, `\NOSUCHLABEL\` (D30).
+- **RETURN without GOSUB** in a procedure shows nothing and goes on
+  (D32; BADRET is no longer shown). Whether VMS goes on or ends the
+  procedure is unconfirmed: X3.COM's EXIT came next either way.
+- **IF without THEN.** DCL passes over the commands after a block IF
+  until its THEN (VMS 7.3, dcl50's round 5: S.7's `IF 1` that
+  "swallows" lines at the prompt is VMS's behavior). A procedure that
+  ends while a block still waits for its THEN shows
+  `%DCL-E-INVIFNEST`, $STATUS %X1003894A (D35; `thenNeverCame`). A
+  block whose THEN came, left open at the end, still says nothing
+  (unconfirmed).
+- S.7's other two items are VMS's: `X = 1/0` succeeds on VMS 7.3
+  (%X00030001, D09), and CALL to a label that isn't there leaves
+  USGOTO's status after showing USCALL (D31). govax matched both
+  already.
+- **A bug the probe's long listing showed.** A session's DCL writes
+  SYS$OUTPUT a line at a time, and lines the terminal's output queue
+  can't take yet (past its 4 KB high-water mark) wait in the CLI. The
+  next command's prompt didn't wait for them: under load, the replay
+  saw `$ ` in the middle of D04's full listing. `nextLine` now flushes
+  them first, the process waiting while the queue drains. With it,
+  mu151's T07 (Ctrl/O during a TYPE) may now see its Ctrl/O during the
+  output, as VMS did, or, as it mostly does, at the prompt after; the
+  oracle's rules gain `timing`, pieces not compared because they go
+  either way, and T07#2 is one.
+- The msg157 oracle: 15 pieces differ, none of them DCL's: D04#1 and
+  B01#2 are the run's (the directory's files; VMS's heading names the
+  volume's logical name).
+- Documents: USERS-GUIDE.md's DCL rules (an unterminated string, the
+  parameter prompts and Ctrl/Z), DIRECTORY's /BRIEF and /OUTPUT, IF's
+  block form, GOSUB's RETURN, GOTO's message; HELP DIRECTORY /BRIEF and
+  /OUTPUT, HELP RETURN.
+
 ## Where things stand
 
-- Subtask 8: DCL's own messages (D.7), with S.7's `IF 1`, CALL's
-  status, and `X = 1/0`.
+- Subtask 9: govax's own messages (D.8), the GOVAX facility and
+  InlineCause off.
 - For subtask 9: CLI_INITFAIL (ods2's failures to lay out a volume),
   MOUNT's SYSFILES, and the SS_NOMOUNT fallbacks of DISMOUNT, which
   still carry a Go cause.

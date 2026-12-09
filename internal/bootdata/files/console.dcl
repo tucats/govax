@@ -678,7 +678,12 @@ grammar console
 
         parameter   spec                 -
                     /type=$file/list
+        ! /BRIEF, the default format, and /FULL are one setting, the last
+        ! one given counting (VMS 7.3: DIRECTORY/BRIEF/FULL is full,
+        ! testdata/msg157's D04).
+        qualifier   brief
         qualifier   full
+        synonym     brief nofull
         qualifier   file
         qualifier   size                 -
                     /type=$string/default=USED
@@ -699,8 +704,10 @@ grammar console
         ! the ACEs alone.
         qualifier   security
         qualifier   acl
+        ! /OUTPUT alone is SYS$OUTPUT; /OUTPUT= with no file, NULFIL
+        ! (the Dictionary; VMS 7.3, testdata/msg157's D03 and B01).
         qualifier   output               -
-                    /type=$string               -
+                    /type=$file               -
                     /default=""
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
@@ -1125,15 +1132,17 @@ grammar console
 
     verb copy
 
+        ! The prompts are VMS's: _From: and _To: (VMS 7.3,
+        ! testdata/msg157's D08).
         parameter   source              -
                     /type=$file                 -
-                    /prompt="Source"
+                    /prompt="From"
         qualifier   host                -
                     /parameter=source
 
         parameter   destination         -
                     /type=$file                 -
-                    /prompt="Destination"
+                    /prompt="To"
         qualifier   host                -
                     /parameter=destination
 

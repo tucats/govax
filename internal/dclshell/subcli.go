@@ -883,6 +883,14 @@ func (cli *subprocessCLI) nextLine() (string, bool, error) {
 		return cli.input.ReadLine("")
 	}
 
+	// What the last command wrote goes out before the prompt. Lines a
+	// full output queue kept waiting in the CLI (flush) would otherwise
+	// come after the prompt, in the middle of a long listing; the process
+	// waits here instead (ErrWait), and the read comes again.
+	if err := cli.flush(); err != nil {
+		return "", false, err
+	}
+
 	// A line ending in a hyphen goes on in the next, as at process 1's prompt
 	// (Dispatcher.Dispatch). What's held waits in the CLI, since a read can come
 	// back to wait for its line, and is read again.
