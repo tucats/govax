@@ -31,6 +31,7 @@ $    define/system/executive_mode sys$help    sys$sysroot:[syshlp]
 $    define/system/executive_mode sys$library sys$sysroot:[syslib]
 $    define/system/executive_mode sys$share   sys$sysroot:[syslib]
 $    define/system/executive_mode sys$sources sys$sysroot:[sources]
+$    define/system/executive_mode sys$examples sys$sysroot:[syshlp.examples]
 $!
 $!   The system's login procedure, which DCL runs first at each login,
 $!   before the account's own (SYS$MANAGER:SYLOGIN.COM, a file govax
@@ -157,6 +158,22 @@ $ define/device nla0/devclass=mailbox/devtype=null/devchar=202702849/ownuic=6553
 $!
 $! TT (the console, TTA0: or OPA0:) and SYS$INPUT/OUTPUT/ERROR/COMMAND
 $! (the terminal as process-permanent files, _GOVAX$TTA0:) are predefined.
+$!
+$! The shareable images govax supplies in SYS$SHARE are installed, as
+$! VMS's startup installs its own: an image installed with privileges
+$! may use only installed shareable images (WHAT, in SYS$EXAMPLES, uses
+$! PLIGRTL). A site's own shareable image is the site's to install, in
+$! SYSTARTUP_VMS.COM.
+$!
+$ if system_volume
+$ then
+$    if f$search("SYS$SHARE:FTNRTL.EXE") .nes. "" then -
+        install add sys$share:ftnrtl/open/shared/header_resident
+$    if f$search("SYS$SHARE:PLIGRTL.EXE") .nes. "" then -
+        install add sys$share:pligrtl/open/shared/header_resident
+$    if f$search("SYS$SHARE:DCLSHR.EXE") .nes. "" then -
+        install add sys$share:dclshr/open/shared/header_resident
+$ endif
 $!
 $! Last, the site-specific startup: your own commands, in a file govax
 $! creates once and never replaces.

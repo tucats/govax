@@ -830,5 +830,16 @@ func (c *Context) inputLine() (line string, ok bool) {
 		return "", false
 	}
 
-	return c.RTL.ReadLine(maxInputRecord)
+	return c.readInput(maxInputRecord)
+}
+
+// readInput reads a line of SYS$INPUT, at most maxLen bytes: through
+// ReadInput when the DCL gives one, otherwise from the process's input
+// itself. ok is false at its end.
+func (c *Context) readInput(maxLen int) (string, bool) {
+	if c.ReadInput != nil {
+		return c.ReadInput(maxLen)
+	}
+
+	return c.RTL.ReadLine(maxLen)
 }

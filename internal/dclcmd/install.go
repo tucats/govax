@@ -8,6 +8,7 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmsimage"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -59,13 +60,15 @@ var InstallAttributes = []struct {
 
 // INSTALL's own messages. INSTALL's facility number and the values are
 // govax's (unconfirmed: the probe's logs show the messages, not their
-// values); FAIL is a warning and NOKFEFND an error, as the logs show them.
+// values); FAIL is a warning and NOKFEFND an error, as the logs show them,
+// but FAIL over IMGTRACED is an error (testdata/what159's V.6).
 const installFacility uint32 = 0x10f
 
 var (
 	installFail     = installFacility<<16 | 0x8000 | 1<<3 // severity W, 0
 	installNoKFE    = installFacility<<16 | 0x8000 | 2<<3 | 2
 	installKFExists = installFacility<<16 | 0x8000 | 3<<3 | 2
+	installTraced   = installFacility<<16 | 0x8000 | 4<<3 | 2
 )
 
 // installSuccess is what a successful INSTALL leaves in $STATUS:
@@ -103,14 +106,14 @@ func (c *Context) Install(opts InstallOptions) error {
 		return nil
 	}
 
-	kf, err := c.knownFileFor(opts.File)
+	kf, found, err := c.knownFileFor(opts.File)
 	if err != nil {
 		return installFailure(verb, opts.File, err)
 	}
 
 	switch verb {
 	case "CREATE":
-		if err := c.installAdd(kf, opts); err != nil {
+		if err := c.installAdd(kf, found, opts); err != nil {
 			return err
 		}
 
@@ -140,9 +143,10 @@ func (c *Context) installed() {
 	}
 }
 
-// installAdd puts kf on the known file list with opts' privileges and
-// attributes.
-func (c *Context) installAdd(kf corevms.KnownFile, opts InstallOptions) error {
+// installAdd puts kf, the image found, on the known file list with opts'
+// privileges and attributes. An image linked with traceback can't be
+// privileged, execute-only, or resident (IMGTRACED; tracedImage).
+func (c *Context) installAdd(kf corevms.KnownFile, found rms.FileLocation, opts InstallOptions) error {
 	for _, item := range opts.Privileges {
 		for _, name := range strings.Split(strings.Trim(item, "()"), ",") {
 			name = strings.ToUpper(strings.TrimSpace(name))
@@ -169,6 +173,13 @@ func (c *Context) installAdd(kf corevms.KnownFile, opts InstallOptions) error {
 		}
 	}
 
+	if len(opts.Privileges) > 0 || kf.Attributes["EXECUTE_ONLY"] || kf.Attributes["RESIDENT"] {
+		if c.tracedImage(found) {
+			return installCondition(installFail|2,
+				"INSTALL-E-FAIL, failed to CREATE entry for "+knownFileText(kf)+"\n"+installMessage(installTraced))
+		}
+	}
+
 	if !c.RTL.KnownFiles.Add(kf) {
 		return installFailed("CREATE", kf, installKFExists)
 	}
@@ -178,36 +189,37 @@ func (c *Context) installAdd(kf corevms.KnownFile, opts InstallOptions) error {
 
 // knownFileFor finds the file spec names (its type .EXE by default) on a
 // mounted volume and returns an entry for it with no privileges or
-// attributes: its key, version, and the names INSTALL shows. INSTALL
+// attributes, its key, version, and the names INSTALL shows, and the
+// file found. INSTALL
 // knows only volume files: a host file is RMS$_DEV (govax's choice).
-func (c *Context) knownFileFor(spec string) (corevms.KnownFile, error) {
+func (c *Context) knownFileFor(spec string) (corevms.KnownFile, rms.FileLocation, error) {
 	s := c.ContainerSession
 	if s == nil {
-		return corevms.KnownFile{}, rmsStatusError(vmsdef.Symbols["RMS$_DEV"])
+		return corevms.KnownFile{}, rms.FileLocation{}, rmsStatusError(vmsdef.Symbols["RMS$_DEV"])
 	}
 
 	// Side: a host file is refused here whoever asks, so the question is
 	// only which side the name is on.
 	loc, err := s.Side(spec, false)
 	if err != nil {
-		return corevms.KnownFile{}, err
+		return corevms.KnownFile{}, rms.FileLocation{}, err
 	}
 
 	if loc.Host {
-		return corevms.KnownFile{}, rmsStatusError(vmsdef.Symbols["RMS$_DEV"])
+		return corevms.KnownFile{}, rms.FileLocation{}, rmsStatusError(vmsdef.Symbols["RMS$_DEV"])
 	}
 
 	found, err := s.LocateImageFile(s.ImageLocation(loc))
 	if err != nil {
 		var notFound *rms.NotFoundError
 		if errors.As(err, &notFound) {
-			return corevms.KnownFile{}, rmsStatusError(vmsdef.Symbols["RMS$_FNF"])
+			return corevms.KnownFile{}, rms.FileLocation{}, rmsStatusError(vmsdef.Symbols["RMS$_FNF"])
 		}
 
-		return corevms.KnownFile{}, err
+		return corevms.KnownFile{}, rms.FileLocation{}, err
 	}
 
-	return c.knownFileParts(found.Physical), nil
+	return c.knownFileParts(found.Physical), found, nil
 }
 
 // knownFileParts is an entry for the file whose physical specification is
@@ -316,7 +328,34 @@ func installColumns(kf corevms.KnownFile) string {
 // naming the subcommand and the file as LIST's heading shows it, over
 // status's message.
 func installFailed(verb string, kf corevms.KnownFile, status uint32) error {
-	return installFailedText(verb, kf.Volume+":<"+kf.Directory+">"+kf.File+"."+kf.Type, installMessage(status))
+	return installFailedText(verb, knownFileText(kf), installMessage(status))
+}
+
+// knownFileText is kf's file as INSTALL's messages and LIST's heading
+// show it: DISK$PRIV94:<000000>PRIV94I.EXE.
+func knownFileText(kf corevms.KnownFile) string {
+	return kf.Volume + ":<" + kf.Directory + ">" + kf.File + "." + kf.Type
+}
+
+// tracedImage reports whether the image found was linked with traceback:
+// its first transfer address is SYS$IMGSTA, as LINK/TRACEBACK (the
+// default) and /DEBUG make it, or it asks for the debugger. VMS 7.1's
+// INSTALL refuses such an image privileges (testdata/what159's V.6);
+// which of the header's fields VMS tests is unconfirmed. An image that
+// can't be read or decoded is taken to be untraced: activation will
+// report it.
+func (c *Context) tracedImage(found rms.FileLocation) bool {
+	data, _, err := c.ContainerSession.ReadImageFile(found)
+	if err != nil {
+		return false
+	}
+
+	img, err := vmsimage.ReadImage(data)
+	if err != nil {
+		return false
+	}
+
+	return img.Transfers[0] == vmsdef.LibrarySymbols["SYS$IMGSTA"] || img.LinkFlags&vmsimage.IHDFlagLNKDEBUG != 0
 }
 
 // installFailure is INSTALL's failure for a file it couldn't find: FAIL
@@ -343,6 +382,8 @@ func installMessage(status uint32) string {
 		return "-INSTALL-E-NOKFEFND, Known File Entry not found"
 	case installKFExists:
 		return "-INSTALL-E-KFEXISTS, Known File Entry already exists"
+	case installTraced:
+		return "-INSTALL-E-IMGTRACED, /TRACEBACK image cannot be a privileged, execute_only, or resident image"
 	}
 
 	return ConditionLine(status)

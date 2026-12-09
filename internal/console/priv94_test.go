@@ -65,7 +65,8 @@ func runPriv94Each(t *testing.T, programs []string, runs []string,
 
 // buildPriv94 makes the probe's volume as PRIV94.COM does: a container
 // mounted on DUA1 and named PRIV94$DISK, the default directory, and the
-// programs assembled, linked, and protected so the accounts can run them.
+// programs assembled, linked (PRIV94I /NOTRACEBACK), and protected so the
+// accounts can run them.
 func buildPriv94(t *testing.T, dispatch func(string) string, programs []string) {
 	t.Helper()
 
@@ -88,7 +89,14 @@ func buildPriv94(t *testing.T, dispatch func(string) string, programs []string) 
 			t.Fatalf("MACRO %s: %s", name, out)
 		}
 
-		if out := dispatch("LINK/NOMAP " + name); out != "" {
+		// PRIV94I, which is installed with privileges, without
+		// traceback, as INSTALL requires (testdata/what159's V.6).
+		link := "LINK/NOMAP "
+		if name == "PRIV94I" {
+			link = "LINK/NOMAP/NOTRACEBACK "
+		}
+
+		if out := dispatch(link + name); out != "" {
 			t.Fatalf("LINK %s: %s", name, out)
 		}
 

@@ -21,8 +21,10 @@ import (
 // string, or "::", is IPC-E-BCKTRNSFAIL, returned, as 7.1's name service
 // answered. An empty name is LIB$_INVARG in every routine.
 //
-// LIB$GET_HOSTNAME asks the TCP/IP stack, which govax hasn't either: it
-// answers as 7.1 did with none (V.15).
+// LIB$GET_HOSTNAME asks the TCP/IP stack for the node's host name: govax
+// gives the host computer's (System.HostName, its first label;
+// docs/planning/PHASE-159 - WHAT utility.md, question 2). With none it
+// answers as 7.1 did with no TCP/IP stack (Phase 158's V.15).
 
 var (
 	libNoHosNam  = vmsdef.LibrarySymbols["LIB$_NOHOSNAM"]
@@ -105,23 +107,27 @@ func putNodeResult(env *corevms.Environment, out, length uint32, s string, trunc
 //
 //	LIB$GET_HOSTNAME hostname.wt.dx [,resultant-length.wwu.r] [,flags.rlu.v]
 //
-// The host's TCP/IP name, which govax hasn't: LIB$_NOHOSNAM, nothing
-// written, with flags 0 or none; with flags 1 (the parsable form) an
-// empty name, length 0, and SS$_NORMAL; any other flag LIB$_INVARG. VMS
-// 7.1 answered so with no IP stack (V.15).
+// The host's TCP/IP name, System.HostName, written as a string is, with
+// flags 0, 1, or none; any other flag LIB$_INVARG. The parsable form
+// (flags 1) is the same name: a host's label has nothing in it to quote
+// (unconfirmed; the probe's VAX had no TCP/IP). With no host name,
+// LIB$_NOHOSNAM, nothing written, with flags 0 or none, and with flags 1
+// an empty name, length 0, and SS$_NORMAL, as VMS 7.1 answered with no
+// IP stack (Phase 158's V.15).
 func libGetHostname(env *corevms.Environment, argv []uint32) (uint32, error) {
 	if tooFewArgs(argv, 1) || len(argv) > 3 {
 		return libWroNumArg, nil
 	}
 
-	switch flags := arg(argv, 2); {
+	flags := arg(argv, 2)
+	switch {
 	case flags&^1 != 0:
 		return libInvArg, nil
-	case flags == 0:
+	case flags == 0 && env.HostName == "":
 		return libNoHosNam, nil
 	}
 
-	return putNodeResult(env, arg(argv, 0), arg(argv, 1), "", false)
+	return putNodeResult(env, arg(argv, 0), arg(argv, 1), env.HostName, false)
 }
 
 // libExpandNodename is LIB$EXPAND_NODENAME:

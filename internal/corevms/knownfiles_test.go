@@ -45,8 +45,10 @@ func TestKnownFileList(t *testing.T) {
 
 // TestInstalledImagePrivileges: an image on the list, at its installed
 // version, runs with IMAGPRIV its privileges and CURPRIV = PROCPRIV |
-// IMAGPRIV, counting the access; another version, or another image, gets
-// nothing; rundown takes them away (testdata/priv94's INSTALL sections).
+// IMAGPRIV, counting the access, its JPI$_IMAGNAME the known file's name,
+// with no version (testdata/what159's V.2); another version, or another
+// image, gets nothing; rundown takes them away (testdata/priv94's INSTALL
+// sections).
 func TestInstalledImagePrivileges(t *testing.T) {
 	env, _ := fixture()
 	p := env.Process
@@ -59,7 +61,7 @@ func TestInstalledImagePrivileges(t *testing.T) {
 
 	env.StartImage("DUA1:[000000]PRIV94I.EXE;1")
 
-	if p.ImagePrivileges != imag || p.CurrentPrivileges != tmp|imag || p.ImageName != "DUA1:[000000]PRIV94I.EXE;1" {
+	if p.ImagePrivileges != imag || p.CurrentPrivileges != tmp|imag || p.ImageName != "DUA1:[000000]PRIV94I.EXE" {
 		t.Errorf("installed: IMAGPRIV %#x CURPRIV %#x name %q", p.ImagePrivileges, p.CurrentPrivileges, p.ImageName)
 	}
 

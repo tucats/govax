@@ -55,6 +55,13 @@ type ImageLocator struct {
 	// name, and true, or false for none (rule 4); nil means none.
 	Builtin func(name string) ([]byte, bool)
 
+	// VolumesOnly finds the image only on the mounted volumes, and among
+	// the images govax carries (Emulated, Builtin), never on the host:
+	// for an image installed with privileges, whose shareable images
+	// must be known images (machine.PrivInstallError), which a host file
+	// can't be.
+	VolumesOnly bool
+
 	// Default is the default file specification on the volumes, ""
 	// for ShareableDefault: LIB$FIND_IMAGE_SYMBOL's image-name argument
 	// (SYS$DISK:[].EXE, say) for the image it names, though not for the
@@ -122,8 +129,10 @@ func (l ImageLocator) Find(name string) (FoundImage, error) {
 		}
 	}
 
-	if path, ok := l.hostFile(name); ok {
-		return FoundImage{Location: FileLocation{Host: true, Name: path}}, nil
+	if !l.VolumesOnly {
+		if path, ok := l.hostFile(name); ok {
+			return FoundImage{Location: FileLocation{Host: true, Name: path}}, nil
+		}
 	}
 
 	if l.Builtin != nil {
@@ -181,6 +190,23 @@ func (l ImageLocator) hostFile(name string) (string, bool) {
 	}
 
 	return "", false
+}
+
+// InnerModes returns a copy of s whose logical names are only those of
+// mode or an inner one (lnm.Database.InnerModes): the image activator's
+// session for an image installed with privileges, which finds its
+// shareable images by executive- and kernel-mode names only.
+func (s *Session) InnerModes(mode lnm.Mode) *Session {
+	if s == nil {
+		return nil
+	}
+
+	view := *s
+	if s.Logicals != nil {
+		view.Logicals = s.Logicals.InnerModes(mode)
+	}
+
+	return &view
 }
 
 // definesName reports whether name is a logical name in the tables file

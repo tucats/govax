@@ -2972,8 +2972,12 @@ CPU back:
   that the terminal read had just given them, and put them behind a
   computing process before they saw their prompt;
 - **to wait**: for a command line from a terminal or mailbox not there
-  yet, or for a WAIT's time. The shim returns `ErrWait`, and the process
-  waits in the scheduler like any service;
+  yet, for a line a command reads from SYS$INPUT at the terminal
+  (CREATE's, TYPE SYS$INPUT's, LINK's options: `dclcmd.Context`'s
+  `ReadInput`, which is `subprocessCLI.readInput`; a Ctrl/Y ends that
+  read, as it interrupts the image that reads on VMS), or for a WAIT's
+  time. The shim returns `ErrWait`, and the process waits in the
+  scheduler like any service;
 - **to run an image**: RUN activates it in the process's P0, and the
   shim asks the engine to call its driver as an image's outermost call.
   When the image ends, the machine runs it down and puts the stub's
@@ -2985,6 +2989,16 @@ CPU back:
 LOGINOUT's CLI also echoes each command it reads from a file or a
 mailbox (DCL's verify, on for a job that isn't interactive) and writes
 LOGOUT's report when it ends, as VMS's did when a probe asked.
+
+**The image a command would have run.** On VMS nearly every DCL command
+runs an image, which JPI$_IMAGNAME names while it runs; govax carries most
+of them out in Go, with no image. So that another process's WHAT, SHOW
+SYSTEM, or F$GETJPI (and Ctrl/T) sees what VMS would show, the dispatcher
+(`dispatchParsed`) gives the process, while such a command runs, the name
+of the image VMS runs for it (`dclshell/imagname.go`: `pseudoImage`, from
+the image VMS 7.1 was seen to run for each command), as a file in
+SYS$SYSTEM, with the version VMS's IMAGNAME has only for an image it
+doesn't install. A command VMS's DCL does itself (`isDCLOwn`) has none.
 
 **A long command gives the CPU up.** A DCL command is Go code that runs
 while the engine stands still in the shim, so nothing else runs until
@@ -3368,6 +3382,21 @@ list at its installed version sets IMAGPRIV to the entry's privileges and
 CURPRIV to PROCPRIV | IMAGPRIV. Image rundown's `resetImagePrivileges`
 copies PROCPRIV back to CURPRIV and clears IMAGPRIV, which also takes away
 whatever the image enabled temporarily with `$SETPRV`.
+JPI$_IMAGNAME is then the entry's file, with no version, as VMS gives an
+installed image's.
+
+An image installed with privileges is trusted, so the activator won't let
+an ordinary user change what it runs. Before it loads a shareable image
+for such an image (`ImageProcess.findShareable`, which asks
+`privilegedMain`), it looks for the file through a view of the logical
+names that sees only executive- and kernel-mode names
+(`lnm.Database.InnerModes`, `rms.Session.InnerModes`), never on the host
+(`ImageLocator.VolumesOnly`), and it refuses a file that isn't itself on
+the known file list (`Environment.KnownImage`): `machine.PrivInstallError`,
+which DCL shows as ACTIMAGE, IMGNAME, and SS$_PRIVINSTALL. The images govax
+emulates or carries built in count as known. INSTALL, for its part,
+refuses privileges to an image linked with traceback, whose first transfer
+address is SYS$IMGSTA (IMGTRACED).
 
 **The host.** One rule is govax's alone: `ruleHostFile`, "host file:
 open, create, or run", SYSPRV, asked only while `vax.sysprv.host` is on
@@ -4149,7 +4178,8 @@ on the paused image once the command that ran it has stopped.
   its own. The privilege checks are VMS 7.1's (7.14), but
   `$SETIME`, `$MOUNT`, `$DISMOU`, and the rights and UAF services aren't
   there to make theirs; the known file list lasts for the session, and of
-  INSTALL's attributes only the privileges do anything.
+  INSTALL's attributes only the privileges do anything (any entry makes a
+  shareable image usable by a privileged image).
 - **SSH, not terminal lines** (7.19): remote users log in with an SSH
   client, and the password is asked by the SSH protocol, not by
   LOGINOUT's `Username:` prompt. Break-in evasion has VMS's rules, and

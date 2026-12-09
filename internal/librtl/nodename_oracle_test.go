@@ -16,7 +16,9 @@ import (
 // to VMS 7.1's (vax/lib158n-vax.txt, lib158a-vax.txt) line for line
 // (docs/planning/PHASE-158, V.15, V.24, V.35, V.36; D.9, D.13). The node
 // is named SIMVAX, as the probe's VAX was, so that the names the
-// programs hold, SIMVAX among them, mean what they meant there.
+// programs hold, SIMVAX among them, mean what they meant there; and like
+// it, it has no TCP/IP name (System.HostName empty), which LIB158N asks
+// LIB$GET_HOSTNAME for.
 func TestLib158NodeNameOracle(t *testing.T) {
 	t.Parallel()
 
@@ -33,6 +35,7 @@ func TestLib158NodeNameOracle(t *testing.T) {
 
 	s := consoletest.NewSystem(t, nil)
 	s.Console.RTL.System.NodeName = "SIMVAX"
+	s.Console.RTL.System.HostName = ""
 	s.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[L158]", "SET DEFAULT SYS$SYSDEVICE:[L158]")
 
 	for _, name := range []string{"l158m.mar", "l158u.mar", "l158v.mar", "lib158n.mar", "lib158a.mar"} {

@@ -421,6 +421,10 @@ Each time govax starts, it performs these steps:
      debugger, because govax can't run .EXE files until the kernel
      exists),
    - defines the terminal `TTA0:` and the null device `NLA0:`,
+   - installs the shareable images that govax supplies in `SYS$SHARE`
+     (`FTNRTL`, `PLIGRTL`, `DCLSHR`) with `INSTALL ADD /OPEN/SHARED
+     /HEADER_RESIDENT`, as VMS's startup installs its own, so that an
+     image installed with privileges can use them,
    - and finally runs `SYS$MANAGER:SYSTARTUP_VMS.COM`, which is the
      place for your site-specific startup commands.
 5. Installs the page file, if paging is on.
@@ -1043,6 +1047,16 @@ A line being typed is shown again below it, so you can go on typing.
 The line is a broadcast of class DCL: `SET BROADCAST=NODCL` or `SET
 TERMINAL/NOBROADCAST` silences it. `SET NOCONTROL=T` turns Ctrl/T off
 again, and a new login starts with it off.
+
+Most DCL commands run an image on VMS (`DIRECTORY` runs
+`SYS$SYSTEM:DIRECTORY.EXE`, `MACRO` runs `MACRO32.EXE`), and govax
+carries most of them out itself. While one of them runs, the process
+shows the image that VMS would have run: Ctrl/T says `CREATE` during a
+`CREATE` that is waiting for its lines, and `F$GETJPI`'s `IMAGNAME`,
+from this process or another, is that image's file in `SYS$SYSTEM`
+(`_DUA0:[SYSTEM.][SYSEXE]CREATE.EXE;1`, with a version only for an
+image that VMS doesn't install). A command that VMS's DCL carries out
+itself (`SHOW TIME`, `WAIT`, `ASSIGN`, ...) shows `(DCL)`, as on VMS.
 
 Ctrl/T works at every terminal that govax drives: the console, in
 both modes, and the sessions that users log in to.
@@ -5634,8 +5648,17 @@ INSTALL REMOVE file
 
 Maintains the known file list. An image that is installed with
 `/PRIVILEGED` runs with the specified privileges regardless of who runs
-it. ADD and REMOVE require CMKRNL. See [Privileges](#privileges) and
-`HELP INSTALL`.
+it. ADD and REMOVE require CMKRNL. An image linked with traceback
+(LINK's default) can't be installed with `/PRIVILEGED`,
+`/EXECUTE_ONLY`, or `/RESIDENT`; link it `/NOTRACEBACK`:
+
+```text
+$ INSTALL ADD DUA1:[TOOLS]SETNAME/PRIVILEGED=SYSNAM
+%INSTALL-E-FAIL, failed to CREATE entry for DISK$WORK:<TOOLS>SETNAME.EXE
+-INSTALL-E-IMGTRACED, /TRACEBACK image cannot be a privileged, execute_only, or resident image
+```
+
+See [Privileges](#privileges) and `HELP INSTALL`.
 
 #### SET TERMINAL
 
@@ -8634,6 +8657,11 @@ image activator:
    4. Finally, govax uses an image that is built into the executable
       (`FTNRTL.EXE`, when no copy of it was found).
 
+   For an image installed with privileges, only executive-mode and
+   kernel-mode logical names count in rules 1 and 2, rule 3 is
+   skipped, and an image found in a file must be installed
+   ([Privileges](#privileges)).
+
    If none of these rules finds the image, the activation stops:
 
    ```text
@@ -9199,7 +9227,27 @@ REMOVE` removes an entry. ADD and REMOVE require CMKRNL. An entry
 applies to the specific version of the file that was installed, on a
 mounted volume, and the list lasts only for the session. The other
 qualifiers (`/OPEN`, `/SHARED`, `/HEADER_RESIDENT`, ...) are recorded
-and listed but have no effect. `HELP INSTALL` has the details.
+and listed but have no effect. An image to be installed with
+privileges must be linked `/NOTRACEBACK`. While an installed image
+runs, `F$GETJPI`'s `IMAGNAME` is its entry's file, which has no
+version.
+
+As on VMS, an image installed with privileges is careful about its
+shareable images: it finds each one only through an executive-mode or
+kernel-mode logical name (`DEFINE/SYSTEM/EXECUTIVE_MODE`), or else in
+`SYS$SHARE`, never through a name that a user defined; and each one must
+be installed too, or the image doesn't run:
+
+```text
+%DCL-W-ACTIMAGE, error activating image MYSHR
+-CLI-E-IMGNAME, image file _DUA1:[TOOLS]MYSHR.EXE;1
+-SYSTEM-F-PRIVINSTALL, shareable images must be installed to run privileged image
+```
+
+STARTUP.COM installs the shareable images that govax supplies, and the
+libraries govax provides internally (LIBRTL, MTHRTL, and the others)
+count as installed. Install your own shareable images in
+`SYSTARTUP_VMS.COM`. `HELP INSTALL` has the details.
 
 **Tracing privilege checks.** `SET DEBUG PRIVILEGES` (or
 `vax.debug.privileges`) writes a line for each decision. The line
@@ -10582,7 +10630,7 @@ and `LIB$$GET_VM_POINTERS`.
 | System service jackets and items | `LIB$SYS_FAO`, `LIB$SYS_FAOL`, `LIB$SYS_GETMSG`, `LIB$SYS_TRNLOG`, `LIB$GETJPI`, `LIB$GETSYI`, `LIB$GETDVI`, `LIB$GETQUI` |
 | Trees and parsing | `LIB$INSERT_TREE`, `LIB$LOOKUP_TREE`, `LIB$TRAVERSE_TREE`, `LIB$TPARSE`, `LIB$TABLE_PARSE` |
 | Images | `LIB$FIND_IMAGE_SYMBOL`, which activates a shareable image during a run if the process hasn't already |
-| Node names | `LIB$GET_HOSTNAME`, `LIB$EXPAND_NODENAME`, `LIB$COMPRESS_NODENAME`, `LIB$GET_FULLNAME_OFFSET`, `LIB$FIT_NODENAME`, `LIB$TRIM_FULLNAME`, `LIB$COMPARE_NODENAME`, `LIB$BUILD_NODESPEC`, `LIB$PARSE_NCB`. govax is a DECnet-Plus node with no network: its name service knows only the node's own name, `GOVAX`, whose full name is `LOCAL:.GOVAX` |
+| Node names | `LIB$GET_HOSTNAME`, `LIB$EXPAND_NODENAME`, `LIB$COMPRESS_NODENAME`, `LIB$GET_FULLNAME_OFFSET`, `LIB$FIT_NODENAME`, `LIB$TRIM_FULLNAME`, `LIB$COMPARE_NODENAME`, `LIB$BUILD_NODESPEC`, `LIB$PARSE_NCB`. govax is a DECnet-Plus node with no network: its name service knows only the node's own name, `GOVAX`, whose full name is `LOCAL:.GOVAX`. `LIB$GET_HOSTNAME` gives the TCP/IP host name, which is the host computer's name up to its first dot |
 | Resources and timers | `LIB$GET_EF`, `LIB$FREE_EF`, `LIB$RESERVE_EF`, `LIB$GET_LUN`, `LIB$FREE_LUN`, `LIB$INIT_TIMER`, `LIB$SHOW_TIMER`, `LIB$STAT_TIMER`, `LIB$FREE_TIMER`, `LIB$WAIT` |
 | The command language | `LIB$GET_SYMBOL`, `LIB$SET_SYMBOL`, `LIB$DELETE_SYMBOL`, `LIB$SET_LOGICAL`, `LIB$DELETE_LOGICAL`, `LIB$GET_COMMON`, `LIB$PUT_COMMON`, `LIB$DO_COMMAND`, `LIB$RUN_PROGRAM`, `LIB$DISABLE_CTRL`, `LIB$ENABLE_CTRL`, `LIB$PAUSE`, `LIB$ATTACH`, `LIB$SPAWN`, and govax's own `LIB$GET_LOGICAL` (see below) |
 | Files | `LIB$FIND_FILE`, `LIB$FIND_FILE_END`, `LIB$FILE_SCAN`, `LIB$FILE_SCAN_END`, `LIB$DELETE_FILE`, `LIB$RENAME_FILE`, `LIB$FID_TO_NAME`, `LIB$TRIM_FILESPEC`, `LIB$CREATE_DIR` |

@@ -23,6 +23,7 @@ func (c *Console) cmd() *dclcmd.Context {
 		Running:          c.Running,
 		SetStatus:        func(status uint32) { c.SetCommandStatus(status, nil) },
 		ReadReply:        c.ReadReply,
+		ReadInput:        c.InputReader(),
 		AskReply:         c.ReplyPrompter(),
 		AskParameter:     c.ParameterPrompter(),
 		AskConfirm:       c.ConfirmPrompter(),

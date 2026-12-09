@@ -64,6 +64,13 @@ type Context struct {
 	// LOGICAL).
 	SetStatus func(status uint32)
 
+	// ReadInput, when set, reads a line of SYS$INPUT, at most maxLen
+	// bytes, for a command that reads its input (CREATE, LINK's
+	// SYS$INPUT options): a session's DCL waits for a line typed without
+	// holding up the other processes. Without it, the command reads the
+	// process's input itself (RTL.ReadLine). ok is false at its end.
+	ReadInput func(maxLen int) (line string, ok bool)
+
 	// ReadReply reads a line typed at the terminal (paging's "press
 	// RETURN"); ok is false at its end.
 	ReadReply func() (line string, ok bool)

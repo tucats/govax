@@ -55,6 +55,35 @@ type Database struct {
 
 	// shared holds the tables every process shares.
 	shared *sharedTables
+
+	// limited says the Database is InnerModes's view, which translates
+	// only names of limit's mode or an inner one.
+	limited bool
+	limit   Mode
+}
+
+// InnerModes returns a view of db whose translations see only logical
+// names of mode or an inner (more privileged) one, whatever access mode
+// they ask for: the image activator's, for an image installed with
+// privileges, which takes a shareable image's name only from executive-
+// and kernel-mode names (docs/planning/PHASE-159 - WHAT utility.md, V.9).
+// The view shares db's tables; it is for translating, briefly, not for
+// defining names.
+func (db *Database) InnerModes(mode Mode) *Database {
+	view := *db
+	view.limited, view.limit = true, mode
+
+	return &view
+}
+
+// translationMode is the mode a translation asked for at mode is made
+// at: mode, or the view's limit when that is inner to it (InnerModes).
+func (db *Database) translationMode(mode Mode) Mode {
+	if db.limited && mode > db.limit {
+		return db.limit
+	}
+
+	return mode
 }
 
 // sharedTables is the shareable half of the logical name database: the
@@ -442,6 +471,8 @@ func (db *Database) TranslateWhere(tabnam, lognam string, mode Mode, attr uint32
 	if attr&^AttrCaseBlind != 0 {
 		return nil, status(vmserrors.SS_BADPARAM)
 	}
+
+	mode = db.translationMode(mode)
 
 	tables, err := db.ResolveTables(tabnam, mode)
 	if err != nil {

@@ -69,12 +69,19 @@ const maxInputRecord = 32767
 // (testdata/dcl50's round 3, section I1), WRITE among them; WAIT and SET
 // SYMBOL, which govax doesn't have yet, were DCL's own there too, and so
 // were OPEN, READ, and CLOSE in round 4 (F8); INQUIRE is taken to be
-// (unconfirmed).
+// (unconfirmed). VMS 7.1 watched by testdata/what159 (docs/planning/
+// PHASE-159 - WHAT utility.md, V.3) ran no image for ALLOCATE,
+// DEALLOCATE, CREATE/NAME_TABLE, RECALL, or SET PROTECTION/DEFAULT, and
+// ran QUEMAN for SYNCHRONIZE and SET.EXE for SET PROTECTION of a file
+// (isDCLOwn).
 var dclOwnCommands = map[string]bool{
+	"ALLOCATE":          true,
 	"ASSIGN":            true,
 	"CALL":              true,
 	"CLOSE":             true,
 	"CONTINUE":          true,
+	"CREATE_NAME_TABLE": true,
+	"DEALLOCATE":        true,
 	"DEASSIGN":          true,
 	"DECK":              true,
 	"DEFINE":            true,
@@ -91,13 +98,13 @@ var dclOwnCommands = map[string]bool{
 	"OPEN":              true,
 	"ATTACH":            true,
 	"READ":              true,
+	"RECALL":            true,
 	"RETURN":            true,
 	"SET_CONTROL":       true,
 	"SET_DEFAULT":       true,
 	"SET_EDITOR":        true,
 	"SET_ON":            true,
 	"SET_PREFIX":        true,
-	"SET_PROTECTION":    true,
 	"SET_PROMPT":        true,
 	"SET_RESTART_VALUE": true,
 	"SET_VERIFY":        true,
@@ -107,13 +114,24 @@ var dclOwnCommands = map[string]bool{
 	"SHOW_SYM":          true,
 	"SHOW_TIME":         true,
 	"SHOW_TRANSLATION":  true,
+	"SHOW_VERSION":      true,
 	"SPAWN":             true,
 	"STOP":              true,
 	"SUBROUTINE":        true,
 	"THEN":              true,
 	"WAIT":              true,
-	"SYNCHRONIZE":       true,
 	"WRITE":             true,
+}
+
+// isDCLOwn reports whether VMS's DCL performs the command r itself
+// (dclOwnCommands): SET PROTECTION is DCL's with /DEFAULT, and SET.EXE's
+// for a file (V.3).
+func isDCLOwn(r *dcl.Result) bool {
+	if r.Active == "SET_PROTECTION" {
+		return r.Present("DEFAULT")
+	}
+
+	return dclOwnCommands[r.Active]
 }
 
 // imagesOfTheirOwn are the commands, by the grammar's name for their syntax,
@@ -273,7 +291,7 @@ func (c *Interpreter) typeInput() error {
 	}
 
 	for c.Running() {
-		line, ok := c.RTL.ReadLine(maxInputRecord)
+		line, ok := c.readInputLine(maxInputRecord)
 		if !ok {
 			break
 		}

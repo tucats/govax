@@ -2,11 +2,15 @@ package machine
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/builtinimage"
+	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // Finding a program's shareable images (docs/planning/PHASE-68 - link shareable
@@ -109,9 +113,24 @@ func (p *ImageProcess) session() *rms.Session {
 // The volumes are searched with the default file specification
 // SYS$SHARE:.EXE, or the one LIB$FIND_IMAGE_SYMBOL gave for fn
 // (ImageProcess.defaults).
+//
+// For a main image installed with privileges (privilegedMain), only
+// executive- and kernel-mode logical names lead to the file, never the
+// host, and the file must be a known image, else *PrivInstallError, as
+// VMS 7.1's activator did (docs/planning/PHASE-159 - WHAT utility.md,
+// V.9). The images govax carries, emulated or built in, count as known:
+// they are part of the system, as VMS's installed RTLs are.
 func (p *ImageProcess) findShareable(fn string) (rms.FoundImage, error) {
-	locator := p.m.ImageLocator(p.session())
+	privileged := p.privilegedMain()
+
+	session := p.session()
+	if privileged {
+		session = session.InnerModes(lnm.Executive)
+	}
+
+	locator := p.m.ImageLocator(session)
 	locator.Default = p.defaults[fn]
+	locator.VolumesOnly = privileged
 
 	found, err := locator.Find(fn)
 
@@ -120,9 +139,37 @@ func (p *ImageProcess) findShareable(fn string) (rms.FoundImage, error) {
 		return rms.FoundImage{}, err
 	case found.Emulated:
 		return rms.FoundImage{}, errEmulated
+	case privileged && found.Builtin == nil && !p.process().KnownImage(found.Location.Physical):
+		return rms.FoundImage{}, &PrivInstallError{Image: strings.ToUpper(strings.TrimSpace(fn)), File: found.Location.Physical}
 	}
 
 	return found, nil
+}
+
+// privilegedMain reports whether p's main image, loaded first, is
+// installed with privileges (corevms.Environment.PrivilegedImage).
+func (p *ImageProcess) privilegedMain() bool {
+	main := p.FindMainICB()
+	env := p.process()
+
+	return main != nil && env != nil && env.PrivilegedImage(main.Spec.Name)
+}
+
+// PrivInstallError is a shareable image, found, that a main image
+// installed with privileges can't use, as it isn't a known image: DCL
+// shows the image (ACTIMAGE), its file (IMGNAME), and SS$_PRIVINSTALL
+// (docs/planning/PHASE-159 - WHAT utility.md, V.9).
+type PrivInstallError struct {
+	Image, File string
+}
+
+func (e *PrivInstallError) Error() string {
+	return fmt.Sprintf("shareable image %s (%s) must be installed to run privileged image", e.Image, e.File)
+}
+
+// Unwrap gives the system's status, SS$_PRIVINSTALL.
+func (e *PrivInstallError) Unwrap() error {
+	return vmserrors.New(vmsdef.Symbols["SS$_PRIVINSTALL"])
 }
 
 // readShareable reads the shareable image found, returning where it is.

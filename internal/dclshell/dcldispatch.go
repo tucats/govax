@@ -226,7 +226,7 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 	// A verb of the process's own (SET COMMAND) is none of DCL's: its
 	// name may be one of them, replaced (setcommand.go).
 	system := g == c.Grammar
-	dclOwn := system && dclOwnCommands[r.Active]
+	dclOwn := system && isDCLOwn(r)
 
 	// A subprocess's DCL doesn't work the machine itself (subcli.go).
 	if system && processOneCommands[r.Active] {
@@ -284,6 +284,16 @@ func (c *Interpreter) dispatchParsed(line string, verbSymbol bool) error {
 	// Question 2).
 	if r.Image != "" && (!g.HasHandler(r.Active) || c.imageThere(r.Image) && !r.NeedsHandler()) {
 		return c.runImageVerb(r, line)
+	}
+
+	// A command VMS runs as an image, done here in Go, has that image's
+	// name as the process's JPI$_IMAGNAME while it runs (imagname.go).
+	if system && !dclOwn && !imagesOfTheirOwn[r.Active] && r.Active != "MCR" {
+		if env := c.currentEnvironment(); env != nil {
+			env.SetImageName(c.pseudoImageSpec(r.Active))
+
+			defer env.SetImageName("")
+		}
 	}
 
 	return g.Dispatch(r)

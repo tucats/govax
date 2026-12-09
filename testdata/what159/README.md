@@ -180,5 +180,17 @@ V.11):
 - TESTER's batch job ran: MODE 2, TERMINAL "", and its subprocess MODE 2
   too.
 
-The oracle tests that hold govax to these logs come with the behavior
-they test, in the phase's subtask 3.
+## The oracle tests
+
+- `internal/dclshell`'s `TestWhat159ImageTableOracle` (part A): for each
+  command both rounds ran, the image VMS ran (from `vax/w159w-vax.txt`
+  and the `W159W2.OUT` typed into `vax/what159b.raw`), or none, against
+  govax's table of pseudo-image names and its DCL's own commands.
+- `internal/dclshell`'s `TestWhat159PrivilegedImageOracle` (part B):
+  round 2's cases B01 to B08 replayed on govax from the log's own
+  commands, line for line, with the disk's names and W159P's process
+  counts evened out.
+- `internal/multitest`'s `TestWhat159ProcessItemsOracle` (part C): the
+  login at OPA0, a subprocess, and TESTER's batch job with its
+  subprocess, and W159J's heading and lines for those four processes,
+  with times, CPU times, PIDs, and the job's number evened out.

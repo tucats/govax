@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-09. The survey (subtask 1) done 2026-12-09,
 and reviewed the same day ("The review"): every recommendation taken.
 The probe (subtask 2) done 2026-12-09 in two rounds ("The probe's
-results").
+results"). govax's groundwork (subtask 3) done 2026-12-09.
 
 The author's request (2026-12-09): write a new utility, WHAT, in PL/I,
 its sources in the `SYS$EXAMPLES` area. It is an installed image, with
@@ -526,7 +526,8 @@ subtask 3's (D.7 as amended).
 
 The line also decides what a procedure does with the data lines after a
 command (`dclinput.go`), so subtask 3 moves all six to VMS's side, with
-a test of each.
+a test of each. *(Subtask 3's oracle of part A found a seventh: SHOW
+VERSION, which VMS's DCL does itself and govax had counted an image.)*
 
 **V.4 Commands fast enough to miss.** W159W missed some of the three
 runs (MOUNT's, BACKUP's, START/QUEUE's, SYNCHRONIZE's later ones, a
@@ -660,7 +661,7 @@ and times.
    (V.9) and STARTUP.COM's installs of the supplied shareable images.
    The oracles: part A's log against the table and `dclOwnCommands`,
    part B's cases replayed on govax, part C's items against W159J run on
-   govax.
+   govax. (done 2026-12-09)
 4. **WHAT itself**: `internal/what` (D.1), WHAT.PLI (D.2–D.6),
    WHAT.CLD, BUILDWHAT.COM, WHAT.HLP, `go generate`, the committed image,
    and `internal/what`'s tests. Any compiler or RTL bug found is fixed
@@ -746,6 +747,55 @@ and times.
   terminal. Subtask 2 done; subtask 3 gains V.2's, V.3's, V.6's, and
   V.9's work and the oracles.
 
+- **2026-12-09** — Subtask 3, govax's groundwork, done.
+  - `SYS$EXAMPLES` (D.8) in STARTUP.COM, with `TestSystemNames`' case.
+  - The pseudo-image name (D.7): `dclshell/imagname.go`, V.1's table
+    (`vmsImageOf`, `uninstalledImages`), set by `dispatchParsed` for a
+    command VMS runs as an image while it runs in Go. Tests: the table
+    (`TestPseudoImage`, `TestPseudoImageSpec`); a session's Ctrl/T
+    during CREATE, the operator's F$GETJPI of her IMAGNAME, none after
+    CREATE, after Ctrl/Y, or during WAIT (`multitest`'s
+    `TestPseudoImageName`, also under `-race`). With no system volume
+    the name is `SYS$SYSTEM:CREATE.EXE;1` (govax's choice). SHOW PROCESS
+    on VMS shows its own SHOW.EXE, so it was left to F$GETJPI.
+  - **A bug found on the way, fixed here:** in a multiuser govax, a
+    command done in Go that read its input at the terminal (CREATE, TYPE
+    SYS$INPUT, LINK's SYS$INPUT options) read it with a blocking read that
+    held up the whole system loop until the line came. Such a read now
+    goes through the session's CLI (`dclcmd.Context.ReadInput`,
+    `subprocessCLI.readInput`), which hands the CPU back while it waits
+    and ends at Ctrl/Y, as the image's read does on VMS.
+  - A known image's IMAGNAME has no version (V.2, `StartImage`); V.3's six
+    commands moved, and SHOW VERSION with them (part A's oracle found it),
+    with a test of the data line after each (`TestWhat159DCLOwnDataLines`).
+  - LIB$GET_HOSTNAME (Question 2): `System.HostName`, the host's name up
+    to its first ".", flags 0 and 1 alike (the parsable form of a bare
+    label taken to be the same; unconfirmed); empty, it answers as Phase
+    158's V.15. The lib158 oracles empty it, as VMS had no TCP/IP.
+  - INSTALL's IMGTRACED (V.6): ADD /PRIVILEGED, /EXECUTE_ONLY, or
+    /RESIDENT of an image whose first transfer address is SYS$IMGSTA, or
+    linked /DEBUG, is refused with VMS's two lines, FAIL an error there
+    (which header field VMS tests is unconfirmed). priv94's test now
+    links PRIV94I /NOTRACEBACK, as PRIV94.COM did.
+  - The privileged-image rule (V.9): `findShareable` looks for a
+    privileged main image's shareable images through
+    `lnm.Database.InnerModes(Executive)` and never on the host, and
+    refuses one not on the known file list (`machine.PrivInstallError`:
+    ACTIMAGE, IMGNAME, PRIVINSTALL, `$STATUS` %X10002054); emulated and
+    built-in images count as known. STARTUP.COM installs FTNRTL, PLIGRTL,
+    and DCLSHR /OPEN/SHARED/HEADER_RESIDENT.
+  - The oracles: `TestWhat159ImageTableOracle` (part A: every probed
+    command's image, or none, against the table and `isDCLOwn`, both
+    rounds), `TestWhat159PrivilegedImageOracle` (part B: B01 to B08
+    replayed, line for line), `multitest`'s
+    `TestWhat159ProcessItemsOracle` (part C: W159J's heading and the
+    login's, its subprocess's, the batch job's, and the job's
+    subprocess's items).
+  - Docs: USERS-GUIDE.md (startup's installs, INSTALL and IMGTRACED,
+    installed images' shareable images, activation, Ctrl/T's image of a
+    Go command, LIB$GET_HOSTNAME), HELP INSTALL, VAX-VMS-INTERNALS.md
+    (7.11's read and pseudo-image name; installed images).
+
 ## Where things stand
 
-Subtask 3, govax's groundwork, is next.
+Subtask 4, WHAT itself, is next.

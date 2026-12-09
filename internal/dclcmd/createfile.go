@@ -160,7 +160,7 @@ func (c *Context) readInputRecords() [][]byte {
 	}
 
 	for c.Running() {
-		line, ok := c.RTL.ReadLine(maxInputRecord)
+		line, ok := c.readInput(maxInputRecord)
 		if !ok {
 			break
 		}

@@ -27,6 +27,24 @@
    of the file runs without the privileges of the entry until you remove
    the old entry and install the new version.
 
+   An image installed with privileges finds its shareable images only
+   through executive-mode and kernel-mode logical names, then in
+   SYS$SHARE, never through a logical name that a user defined.  Each
+   of them must be installed too, or the image does not run:
+
+     %DCL-W-ACTIMAGE, error activating image MYSHR
+     -CLI-E-IMGNAME, image file _DUA1:[TOOLS]MYSHR.EXE;1
+     -SYSTEM-F-PRIVINSTALL, shareable images must be installed to run privileged image
+
+   The shareable images that govax supplies are installed when it
+   starts (SYS$MANAGER:STARTUP.COM), and the run-time libraries that
+   govax provides internally (LIBRTL, MTHRTL, and the others) count as
+   installed.  Install your own shareable images in
+   SYS$MANAGER:SYSTARTUP_VMS.COM.
+
+   While an installed image runs, the IMAGNAME item of F$GETJPI is the
+   file of its entry, which has no version.
+
    ADD and REMOVE require the CMKRNL privilege (%SYSTEM-F-NOCMKRNL).
    LIST requires no privilege.  The $STATUS of INSTALL is that of an
    image, with the bit set that indicates that its message has been
@@ -45,6 +63,13 @@
    INSTALL reports %INSTALL-W-FAIL with -INSTALL-E-KFEXISTS.  Only
    /PRIVILEGED changes how govax runs the image.  The other qualifiers
    are recorded, and LIST displays them.
+
+   An image linked with traceback (the default of LINK) cannot be
+   installed with /PRIVILEGED, /EXECUTE_ONLY, or /RESIDENT.  Link it
+   with /NOTRACEBACK first:
+
+     %INSTALL-E-FAIL, failed to CREATE entry for DISK$WORK:<TOOLS>SETNAME.EXE
+     -INSTALL-E-IMGTRACED, /TRACEBACK image cannot be a privileged, execute_only, or resident image
 
 3 Qualifiers
 /ACCOUNTING
@@ -140,7 +165,8 @@
 
 2 Examples
 
-   1.$ INSTALL ADD DUA1:[TOOLS]SETNAME/OPEN/PRIVILEGED=SYSNAM
+   1.$ LINK/NOTRACEBACK DUA1:[TOOLS]SETNAME
+     $ INSTALL ADD DUA1:[TOOLS]SETNAME/OPEN/PRIVILEGED=SYSNAM
 
      Lets every user run SETNAME, which puts names in the system
      logical name table, with SYSNAM.

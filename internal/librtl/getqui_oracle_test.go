@@ -23,7 +23,8 @@ import (
 //
 // What can't read the same on two systems is evened out first: the job's
 // submission time (H10). LIB158Q's LIB$GET_HOSTNAME lines (its own H01
-// to H06) read the same: neither system has a TCP/IP name (V.15).
+// to H06) read the same once govax, too, has no TCP/IP name (V.15;
+// System.HostName empty).
 func TestLib158GetquiOracle(t *testing.T) {
 	t.Parallel()
 
@@ -39,6 +40,7 @@ func TestLib158GetquiOracle(t *testing.T) {
 	}
 
 	s := consoletest.NewSystem(t, nil)
+	s.Console.RTL.System.HostName = ""
 
 	// Each program has a queue database of its own, so that its job is
 	// entry 1, as each of VMS's was.

@@ -135,10 +135,12 @@ var (
 	cliStatusImageFNF = vmsdef.LibrarySymbols["CLI$_IMAGEFNF"]
 
 	// cliStatusNoTransfer is CLI$_NOTFR, RUN's for an image with no
-	// transfer address, and ssIdentMismatch SS$_SHRIDMISMAT, for a
-	// shareable image whose ident doesn't match.
+	// transfer address, ssIdentMismatch SS$_SHRIDMISMAT, for a
+	// shareable image whose ident doesn't match, and ssPrivInstall
+	// SS$_PRIVINSTALL, for one a privileged image can't use.
 	cliStatusNoTransfer = vmsdef.LibrarySymbols["CLI$_NOTFR"]
 	ssIdentMismatch     = vmsdef.Symbols["SS$_SHRIDMISMAT"]
+	ssPrivInstall       = vmsdef.Symbols["SS$_PRIVINSTALL"]
 )
 
 // processOneCommands are the console commands, by the grammar's name for
@@ -985,6 +987,50 @@ func (cli *subprocessCLI) readTerminal(prompt string) (string, bool) {
 	}
 }
 
+// readInput is a line of SYS$INPUT for a command DCL does in Go that
+// reads its input (CREATE, TYPE SYS$INPUT, LINK's SYS$INPUT options): a
+// procedure's data line or a file's record, or a line typed at the
+// terminal, with no prompt, as RMS's $GET reads one. A read of the
+// terminal hands the CPU back while no line has come, so that the other
+// processes run meanwhile. ok is false at the input's end (Ctrl/Z at the
+// terminal), and when a Ctrl/Y interrupts the read, as it interrupts the
+// image that reads on VMS: the read is dropped, and the key is left
+// noted for DCL to act on once the command is done
+// (subprocessAttention), as for WAIT. A hang-up ends the input too.
+func (cli *subprocessCLI) readInput(maxLen int) (string, bool) {
+	cli.drain()
+
+	env := cli.env
+
+	for {
+		line, ok, err := env.ReadInputLine("", maxLen)
+
+		switch {
+		case err == nil:
+			return line, ok
+		case !errors.Is(err, corevms.ErrWait):
+			cli.handBack(cliYield{kind: yieldWait, err: err})
+
+			continue
+		}
+
+		// The read waits for its line, or for a Ctrl/Y, which drops it,
+		// as readLoginSecret's does.
+		env.ClearPendingWait()
+
+		over := func() bool { return env.TerminalReadReady() || cli.interrupted || cli.hungUp() }
+		for !over() {
+			cli.handBack(cliYield{kind: yieldTimer, over: over})
+		}
+
+		if cli.interrupted || cli.hungUp() {
+			env.TerminalDone()
+
+			return "", false
+		}
+	}
+}
+
 // readCommand reads a command line from the CLI's input, the terminal,
 // with its recall buffer and a recalled command's text.
 func (cli *subprocessCLI) readCommand(prompt string) (string, bool, error) {
@@ -1546,6 +1592,18 @@ func (c *Interpreter) activationFailure(env *corevms.Environment, image string, 
 		say("-%s", strings.TrimPrefix(env.StatusText(ssIdentMismatch), "%"))
 
 		return ssIdentMismatch | stsInhibitMsg
+	}
+
+	// A shareable image a privileged image can't use, not being
+	// installed: DCL names it and its file (docs/planning/PHASE-159 -
+	// WHAT utility.md, V.9).
+	var uninstalled *machine.PrivInstallError
+	if errors.As(err, &uninstalled) {
+		say("%%DCL-W-ACTIMAGE, error activating image %s", uninstalled.Image)
+		say("-CLI-E-IMGNAME, image file %s", uninstalled.File)
+		say("-%s", strings.TrimPrefix(env.StatusText(ssPrivInstall), "%"))
+
+		return ssPrivInstall | stsInhibitMsg
 	}
 
 	// An image with no transfer address: the command's status is NOTFR,

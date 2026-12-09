@@ -181,21 +181,75 @@ func (l *KnownFileList) Entries() []KnownFile {
 }
 
 // activated is the image activator's look at the list for the image
-// whose file's physical specification is spec: the entry's privileges if
-// it was installed and spec is its installed version (counting the
-// access), and 0 otherwise.
-func (l *KnownFileList) activated(spec string) uint64 {
+// whose file's physical specification is spec: whether it is a known
+// image, installed and spec its installed version (counting the access),
+// and if so the entry's privileges.
+func (l *KnownFileList) activated(spec string) (uint64, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	kf, ok := l.entries[KnownFileKey(spec)]
 	if !ok || specVersion(spec) != kf.Version {
-		return 0
+		return 0, false
 	}
 
 	kf.Accesses++
 
-	return kf.Privileges
+	return kf.Privileges, true
+}
+
+// installed is the entry of the image whose file's physical
+// specification is spec, if it is a known image at spec's version: the
+// look activated takes, without counting an access.
+func (l *KnownFileList) installed(spec string) (KnownFile, bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	kf, ok := l.entries[KnownFileKey(spec)]
+	if !ok || specVersion(spec) != kf.Version {
+		return KnownFile{}, false
+	}
+
+	return *kf, true
+}
+
+// KnownImage reports whether the image in the file whose physical
+// specification is spec is on the known file list, at that version: one
+// a privileged image may use as a shareable image (PrivilegedImage).
+func (env *Environment) KnownImage(spec string) bool {
+	if env.System == nil || env.KnownFiles == nil {
+		return false
+	}
+
+	_, ok := env.KnownFiles.installed(spec)
+
+	return ok
+}
+
+// PrivilegedImage reports whether the image in the file whose physical
+// specification is spec is installed with privileges. The image
+// activator finds such an image's shareable images by executive- and
+// kernel-mode logical names only, and runs it only if each is a known
+// image (VMS 7.1: docs/planning/PHASE-159 - WHAT utility.md, V.9). The
+// rule is the privileges', not the installation's: an image installed
+// /OPEN alone finds its shareable images as any image does.
+func (env *Environment) PrivilegedImage(spec string) bool {
+	if env.System == nil || env.KnownFiles == nil {
+		return false
+	}
+
+	kf, ok := env.KnownFiles.installed(spec)
+
+	return ok && kf.Privileges != 0
+}
+
+// withoutVersion is spec without its version, if it has one.
+func withoutVersion(spec string) string {
+	if i := strings.LastIndexByte(spec, ';'); i >= 0 && i > strings.LastIndexAny(spec, "]>") {
+		return spec[:i]
+	}
+
+	return spec
 }
 
 // specVersion is the version number at the end of a file specification,
@@ -226,7 +280,10 @@ func specVersion(spec string) uint16 {
 // CURPRIV = PROCPRIV | IMAGPRIV, as the System Services manual's $SETPRV
 // entry says and VMS 7.1 showed (testdata/priv94's INSTALL sections);
 // image rundown takes them away (resetImagePrivileges). Any other image
-// has IMAGPRIV 0 and the privileges the process has.
+// has IMAGPRIV 0 and the privileges the process has. A known image's
+// JPI$_IMAGNAME has no version, as its known file entry has none; any
+// other image's has its file's (VMS 7.1: SHOW.EXE against CREATE.EXE;1,
+// testdata/what159, docs/planning/PHASE-159 - WHAT utility.md's V.2).
 func (env *Environment) StartImage(name string) {
 	env.SetImageName(name)
 
@@ -237,7 +294,14 @@ func (env *Environment) StartImage(name string) {
 		return
 	}
 
-	if priv := env.KnownFiles.activated(name); priv != 0 {
+	priv, known := env.KnownFiles.activated(name)
+	if !known {
+		return
+	}
+
+	env.SetImageName(withoutVersion(name))
+
+	if priv != 0 {
 		p.ImagePrivileges = priv
 		p.CurrentPrivileges = p.ProcessPrivileges | priv
 	}

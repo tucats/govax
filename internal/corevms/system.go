@@ -158,6 +158,12 @@ type System struct {
 	// NodeName is the system's node name ($GETSYI's SYI$_NODENAME).
 	NodeName string
 
+	// HostName is the node's TCP/IP host name, which LIB$GET_HOSTNAME
+	// gives: NewSystem sets it to the host's name up to its first "."
+	// (hostLabel). Empty is a VMS with no TCP/IP stack, as VMS 7.1 was on
+	// the probes' VAX.
+	HostName string
+
 	// ProcessSettings are the multiprocessing settings
 	// (procsettings.go). NewSystem sets the defaults; the console
 	// replaces them with the vax.process.* settings
@@ -371,6 +377,7 @@ func NewSystem(cpu *registers.CPU, mem *vm.Memory, devices *iodev.DeviceTable, m
 		KnownFiles:        NewKnownFileList(),
 		Clock:             wallClock,
 		NodeName:          nominalNodeName,
+		HostName:          hostLabel(),
 		ProcessSettings:   DefaultProcessSettings(),
 		Sysgen:            DefaultSysgen(),
 		procs:             newProcessTable(),

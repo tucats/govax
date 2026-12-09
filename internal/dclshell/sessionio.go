@@ -43,6 +43,29 @@ func (c *Interpreter) ReplyPrompter() func(prompt string) (string, bool) {
 	return cli.readTerminal
 }
 
+// InputReader returns what reads a line of SYS$INPUT for a command DCL
+// does in Go (dclcmd.Context.ReadInput): a session's, or a subprocess's,
+// reads through its CLI, which hands the CPU back while it waits for a
+// line typed (subprocessCLI.readInput); process 1's is nil, its command
+// reading the process's input itself (corevms.Environment.ReadLine).
+func (c *Interpreter) InputReader() func(maxLen int) (string, bool) {
+	if c.subCLI == nil {
+		return nil
+	}
+
+	return c.subCLI.readInput
+}
+
+// readInputLine reads a line of SYS$INPUT for a command DCL does in Go,
+// as InputReader's reader does.
+func (c *Interpreter) readInputLine(maxLen int) (string, bool) {
+	if read := c.InputReader(); read != nil {
+		return read(maxLen)
+	}
+
+	return c.RTL.ReadLine(maxLen)
+}
+
 // SessionScreen returns what gives the height and width of the screen a
 // session's DCL writes to (dclcmd.Context.ScreenSize): its terminal's page
 // length and width, as SET TERMINAL leaves them: process 1's too at a
