@@ -175,7 +175,7 @@ func backupOperationFailure(err error) error {
 // the lines after it, as VMS shows a missing save set
 // ("%BACKUP-F-OPENIN, error opening DUA1:[SETS]NONE.BCK; as input",
 // "-RMS-E-FNF, file not found"), or NOTSAVESET.
-func backupOpenFailure(err error) error {
+func (c *Context) backupOpenFailure(err error) error {
 	var notSaveSet *NotSaveSetError
 	if errors.As(err, &notSaveSet) {
 		return backupMessage(vmsdef.BackupNotSaveSet, notSaveSet.Name)
@@ -184,6 +184,18 @@ func backupOpenFailure(err error) error {
 	var openErr *SaveSetOpenError
 	if !errors.As(err, &openErr) {
 		return err
+	}
+
+	// A save set on a device that doesn't exist is PARSE, as VMS 7.1's
+	// BACKUP said it (testdata/msg157, F13).
+	cond := c.ContainerSession.Condition(openErr.Cause, openErr.Name, "", false)
+	if cond.Status == rmsDEV {
+		return backupParse(cond)
+	}
+
+	// A host save set is named by its path in quotes (D.3).
+	if cond.Host {
+		openErr.Name = cond.Name
 	}
 
 	var fileErr *rms.DCLFileError
@@ -226,6 +238,20 @@ func backupMessageWith(code uint32, causes []uint32, args ...any) error {
 	}
 
 	return vmserrors.ConditionError{Status: code | stsInhibitMsg, Text: text}
+}
+
+// backupParse is BACKUP's failure for a save set on a device that
+// doesn't exist, cond the condition RMS gave, as VMS 7.1's said it
+// (testdata/msg157's F13 and O17), the save set named as $PARSE
+// expanded it:
+//
+//	%BACKUP-F-PARSE, error opening NOSUCHDEV:[MSG157]Y.BCK;
+//	-RMS-F-DEV, error in device name or inappropriate device type for operation
+func backupParse(cond rms.FileCondition) error {
+	return vmserrors.ConditionError{
+		Status: vmsdef.BackupParse | stsInhibitMsg,
+		Text:   vmsdef.FormatMessage(vmsdef.BackupParse, cond.Name) + "\n" + conditionLines(cond),
+	}
 }
 
 // BackupLine is BACKUP's message code as a line of output, with its "%"

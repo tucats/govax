@@ -229,10 +229,10 @@ func whereInBlock(block []byte, at int) string {
 	return " (the null record)"
 }
 
-// TestBackupSaveMessages: what a save says when an input finds nothing
-// (SEARCHFAIL with RMS's reason), when its selection saves nothing
-// (NOFILES), and when its save set can't be made (OPENOUT), with the
-// statuses; and that a save set written as a host file reads back,
+// TestBackupSaveMessages: what a save says when an input's directory
+// isn't there (SEARCHFAIL with RMS's reason), when it or its selection
+// saves nothing (NOFILES), and when its save set can't be made (OPENOUT),
+// with the statuses, as VMS 7.3 said them (testdata/msg157); and that a save set written as a host file reads back,
 // listed and restored, as one on a volume does.
 func TestBackupSaveMessages(t *testing.T) {
 	t.Parallel()
@@ -254,12 +254,12 @@ func TestBackupSaveMessages(t *testing.T) {
 			"%BACKUP-E-SEARCHFAIL, error searching for DUA1:[NOPE]*.*;\n-RMS-E-DNF, directory not found\n-SYSTEM-W-NOSUCHFILE, no such file",
 			"%X10A3FFA2"},
 		{"BACKUP [B69]NONE.* [SETS]X.BCK/SAVE_SET",
-			"%BACKUP-E-SEARCHFAIL, error searching for DUA1:[B69]NONE.*;\n-RMS-E-FNF, file not found", "%X10A3FFA2"},
+			"%BACKUP-W-NOFILES, no files selected from DUA1:[B69]NONE.*;*", "%X10A38400"},
 		{"BACKUP [B69]*.*/SINCE=TOMORROW [SETS]X.BCK/SAVE_SET",
 			"%BACKUP-W-NOFILES, no files selected from DUA1:[B69]*.*;*", "%X10A38400"},
 		{"BACKUP [B69]*.* [NOPE]X.BCK/SAVE_SET",
-			"%BACKUP-E-OPENOUT, error opening DUA1:[NOPE]X.BCK; as output\n-RMS-E-DNF, directory not found\n-SYSTEM-W-NOSUCHFILE, no such file",
-			"%X10A38012"},
+			"%BACKUP-F-OPENOUT, error opening DUA1:[NOPE]X.BCK; as output\n-RMS-E-DNF, directory not found\n-SYSTEM-W-NOSUCHFILE, no such file",
+			"%X10A38014"},
 		{"BACKUP/LOG [B69]TEXT.TXT,EMPTY.DAT \"" + host + "\"/SAVE_SET/CRC",
 			"%BACKUP-S-COPIED, copied DUA1:[B69]TEXT.TXT;1\n%BACKUP-S-COPIED, copied DUA1:[B69]EMPTY.DAT;1", "%X10000001"},
 		{"BACKUP/LOG \"" + host + "\"/SAVE_SET/CRC [R1]",

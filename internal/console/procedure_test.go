@@ -25,8 +25,6 @@ func writeProcedure(t *testing.T, dir, name string, lines ...string) string {
 	return `"` + path + `"`
 }
 
-
-
 // TestProcedure_parameters: P1 to P8 are the procedure's local symbols,
 // "" for those not given (User's Manual, 12.14's SHOW SYMBOL example).
 func TestProcedure_parameters(t *testing.T) {
@@ -311,7 +309,7 @@ func TestProcedure_volume(t *testing.T) {
 
 // TestProcedure_hostNames: a host procedure is found with .COM added, and
 // a name DCL uppercased is found in lowercase; a missing one is DCL's
-// OPENIN with RMS$_FNF.
+// OPENIN with RMS$_FNF, its host name in quotes.
 func TestProcedure_hostNames(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -330,7 +328,7 @@ func TestProcedure_hostNames(t *testing.T) {
 		t.Errorf("R6 = %+v, %v; want 7", got, ok)
 	}
 
-	want := "DCL-E-OPENIN, error opening NOSUCH.COM as input\n-RMS-E-FNF, file not found"
+	want := "DCL-E-OPENIN, error opening \"NOSUCH.COM\" as input\n-RMS-E-FNF, file not found"
 	if err := d.Dispatch("@NOSUCH"); err == nil || err.Error() != want {
 		t.Errorf("@NOSUCH: %v, want %q", err, want)
 	}

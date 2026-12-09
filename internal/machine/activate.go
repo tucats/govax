@@ -1,6 +1,7 @@
 package machine
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"strings"
@@ -60,6 +61,55 @@ var ErrNoTransfer = errors.New("no transfer address")
 // isn't an image at all (testdata/mp/probe5, a text file run), which
 // DCL reports as the image activator's BADHDR.
 var errBadHeader = errors.New("an error was discovered in the image header")
+
+// CompatibilityImageError is a main image whose header's code word, the
+// last word of its first block, says the VAX linker didn't make it (-1
+// does): 0 is an RSX-11M task, whose activation is of the RSX-11M
+// Application Migration Executive, SYS$SYSTEM:RSX.EXE, instead (VAX/VMS
+// Internals and Data Structures, 21.1.1.7). govax has no AME, so DCL
+// reports RSX.EXE not found, as VMS 7.1 did without one for a text file,
+// an object, and a directory file (testdata/msg157, K05).
+type CompatibilityImageError struct {
+	// AME is the executive's image name, "RSX".
+	AME string
+}
+
+func (e *CompatibilityImageError) Error() string {
+	return "compatibility mode image: " + e.AME + " not found"
+}
+
+// ErrEmptyImage is a main image whose file has no blocks: the activator
+// can't read its header, SS$_ENDOFFILE (testdata/msg157, K05).
+var ErrEmptyImage = errors.New("empty image file")
+
+// imageCodeWord offset is where a header's code word is: the last word of
+// its first block.
+const imageCodeWord = vmsimage.BlockSize - 2
+
+// checkCodeWord is the activator's first look at a main image's file,
+// data: ErrEmptyImage for none, a CompatibilityImageError for an RSX-11M
+// task's code word (0), and nil for the rest, which the header's reading
+// judges (a code word that is neither -1 nor 0, as a long text file's
+// is, makes a header that fails: BADHDR, testdata/mp/probe5).
+//
+// A file shorter than a block is read as the whole block, the bytes past
+// its end zeros, so its code word is 0 too.
+func checkCodeWord(data []byte) error {
+	if len(data) == 0 {
+		return ErrEmptyImage
+	}
+
+	var word [2]byte
+	if len(data) > imageCodeWord {
+		copy(word[:], data[imageCodeWord:])
+	}
+
+	if binary.LittleEndian.Uint16(word[:]) == 0 {
+		return &CompatibilityImageError{AME: "RSX"}
+	}
+
+	return nil
+}
 
 // noTransfer is RUN's failure for the image main, from the file fn, with
 // no transfer address: ErrNoTransfer for an executable or shareable

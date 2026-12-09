@@ -132,10 +132,9 @@ func (c *Context) DeleteSelected(specs []string, log bool, sel SelectionQualifie
 // reported as the VMS status a real operator would actually see for that
 // specific condition, rather than one generic error for all of them:
 //
-//   - specText naming a device with nothing currently mounted on it
-//     surfaces as an *rms.NotMountedError and is reported as
-//     SS_DEVNOTMOUNT, matching Context.Directory's own translation for the
-//     same underlying condition.
+//   - specText naming a device with no volume surfaces as an
+//     *rms.NotMountedError and is reported as one matching no file is,
+//     SEARCHFAIL, over RMS$_DEV (RMS$_DNR for a device the system has).
 //   - specText with no version surfaces as an *rms.VersionRequiredError
 //     and is reported as VMS's DELETE-E-DELVER.
 //   - specText matching no file at all surfaces as an *rms.NotFoundError
@@ -151,9 +150,11 @@ func (c *Context) deleteFailure(specText string, err error) error {
 		return lnmErr
 	}
 
-	var notMounted *rms.NotMountedError
-	if errors.As(err, &notMounted) {
-		return notMountedFailure(notMounted)
+	// A host name: DELETE deletes volume files only (hostNameCondition).
+	if cond, ok := c.hostNameCondition(specText); ok {
+		text := "DELETE-W-SEARCHFAIL, error searching for " + cond.Name + "\n" + conditionLines(cond)
+
+		return vmserrors.ConditionError{Status: deleteSearchFail | stsInhibitMsg, Text: text}
 	}
 
 	// A name with no version at all is VMS's DELVER, an error, worded as
@@ -163,14 +164,25 @@ func (c *Context) deleteFailure(specText string, err error) error {
 		return vmserrors.ConditionError{Status: deleteDelVer | stsInhibitMsg, Text: "DELETE-E-DELVER, explicit version number or wild card required"}
 	}
 
-	var notFound *rms.NotFoundError
-	if errors.As(err, &notFound) {
+	// A file not found, or a device with no volume (RMS$_DEV, RMS$_DNR:
+	// rms.Session.NotFound), is SEARCHFAIL, the name's empty version
+	// shown as VMS 7.1's DELETE showed it, ";" (testdata/msg157's F05).
+	// DCL hands DELETE an empty version as 0, so ";0" typed is shown so
+	// too (unconfirmed).
+	var (
+		notFound   *rms.NotFoundError
+		notMounted *rms.NotMountedError
+	)
+
+	if errors.As(err, &notFound) || errors.As(err, &notMounted) {
 		missing := c.ContainerSession.NotFound(specText)
 
-		text := "DELETE-W-SEARCHFAIL, error searching for " + missing.Name + "\n" + ConditionLine(missing.Status)
-		if missing.STV != 0 {
-			text += "\n" + ConditionLine(missing.STV)
+		name := missing.Name
+		if strings.HasSuffix(name, ";0") {
+			name = strings.TrimSuffix(name, "0")
 		}
+
+		text := "DELETE-W-SEARCHFAIL, error searching for " + name + "\n" + StatusLines(missing.Status, missing.STV)
 
 		return vmserrors.ConditionError{Status: deleteSearchFail | stsInhibitMsg, Text: text}
 	}

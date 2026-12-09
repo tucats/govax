@@ -94,6 +94,21 @@ func (c *Context) AnalyzeRMSFile(opts AnalyzeRMSOptions) (err error) {
 		return nil
 	}
 
+	// /OUTPUT's file is opened before any file is analyzed: one that
+	// can't be made is ANALYZE-F-OPENOUT, with nothing analyzed, as VMS
+	// 7.1's said it (testdata/msg157, O13). A name that is only a type
+	// takes its name from the first file, so is made at the end.
+	if opts.HasOutput && !toTerminal && !strings.HasPrefix(opts.OutputFile, ".") && !nullDevice(opts.OutputFile) {
+		def := "ANL"
+		if opts.Mode == anl.RMSFDL {
+			def = "FDL"
+		}
+
+		if err := c.checkOutput("ANALYZE-F", opts.OutputFile, def); err != nil {
+			return err
+		}
+	}
+
 	for _, spec := range rms.TemporaryDefaults(opts.Files) {
 		if err := s.AnalyzeSearch(spec, opts.Host, visit); err != nil {
 			return analyzeOpenFailure(err, spec)
@@ -154,7 +169,7 @@ func analyzeOpenFailure(err error, spec string) error {
 	if errors.As(err, &missing) {
 		return vmserrors.ConditionError{
 			Status: anlOpenIn,
-			Text:   "ANALYZE-E-OPENIN, error opening " + missing.Name + " as input\n" + conditionLineWith(missing.Status, missing.STV),
+			Text:   "ANALYZE-E-OPENIN, error opening " + missing.Name + " as input\n" + StatusLines(missing.Status, missing.STV),
 		}
 	}
 

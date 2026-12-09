@@ -2219,6 +2219,21 @@ a host image file whatever the case of its name: on any host,
 Quotation marks also prevent a `/` in a host path from being read as a
 qualifier.
 
+A message names a host file the same way: by its path in double quotes,
+as you gave it, with the file type the command supplies, and with no
+version. So a message never makes a host file look like a VMS file
+name, and you can type the name back as it is shown:
+
+```text
+$ TYPE "./notes.txt"
+%TYPE-W-SEARCHFAIL, error searching for "./notes.txt"
+-RMS-E-FNF, file not found
+$ MACRO "./src/hello"
+%MACRO-E-OPENIN, error opening "./src/hello.mar" as input
+-RMS-E-DNF, directory not found
+-SYSTEM-W-NOSUCHFILE, no such file
+```
+
 Your default directory is almost always on a volume. It is the work
 volume's directory when `vax.default.volume.file` is set, and otherwise
 it is the SYSTEM account's home directory, `SYS$SYSROOT:[SYSMGR]`, on
@@ -2294,7 +2309,7 @@ same way. The other commands report `%SYSTEM-F-NOPRIV`:
 
 ```text
 $ TYPE "/tmp/notes.txt"
-%TYPE-W-OPENIN, error opening /tmp/notes.txt as input
+%TYPE-W-OPENIN, error opening "/tmp/notes.txt" as input
 -RMS-E-PRV, insufficient privilege or file protection violation
 $ SPAWN/HOST ls
 %SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
@@ -3433,11 +3448,13 @@ Total of 5 files, 23 blocks.
 #### TYPE
 
 ```text
-TYPE [/PAGE] [/HOST] [/CONFIRM] [selection] file-spec[,...]
+TYPE [/PAGE] [/HOST] [/CONFIRM] [/[NO]OUTPUT[=file]] [selection] file-spec[,...]
 ```
 
-Displays the contents of files. With a wildcard or a list, each file is
-displayed under a heading that gives its name. The file selection
+Displays the contents of files. With a wildcard, each file is displayed
+under a heading that gives its name, and so is each file that the
+second or a later element of a list names (`TYPE A.TXT,B.TXT` shows
+A.TXT without a heading, as VMS does). The file selection
 qualifiers (`/SINCE`, `/BEFORE`, `/BY_OWNER`, `/EXCLUDE`, and the date
 types) select which files are displayed. Volume files are displayed
 record by record, whatever their record format, and host files are
@@ -3458,6 +3475,19 @@ stop the file. The screen's size is the terminal's page length, which
 `SET TERMINAL/PAGE` sets and `SHOW TERMINAL` shows, so it can differ
 from the height of the host's window. With `/CONFIRM`, `/PAGE` has no
 effect, since `/CONFIRM` asks its own questions.
+
+`/OUTPUT=file` writes the text to a file instead of the terminal. The
+file's name takes the parts you leave out from `TYPE.LIS`. `/OUTPUT`
+with no file displays the text, as no `/OUTPUT` does, and `/NOOUTPUT`
+displays nothing. A file that can't be made is reported before any file
+is typed:
+
+```text
+$ TYPE/OUTPUT=[.NOSUCHDIR] NOTES.TXT
+%TYPE-F-OPENOUT, error opening DUA0:[WORK.NOSUCHDIR]TYPE.LIS; as output
+-RMS-E-DNF, directory not found
+-SYSTEM-W-NOSUCHFILE, no such file
+```
 
 TYPE is a program, `SYS$SYSTEM:TYPE.EXE`, written in PL/I. Its sources,
 and those of the shareable image `SYS$SHARE:DCLSHR.EXE`, whose routines
@@ -3839,11 +3869,27 @@ everything in it.
 #### DUMP
 
 ```text
-DUMP [/BLOCKS[=(START:n,END:n,COUNT:n)] | /RECORD[=(...)]] file-spec
+DUMP [/BLOCKS[=(START:n,END:n,COUNT:n)] | /RECORD[=(...)]] [/[NO]OUTPUT[=file]] file-spec
 ```
 
 Displays a volume file in hexadecimal and ASCII, one block or one
 record at a time, in the same format as VMS DUMP.
+
+`/OUTPUT` writes the dump to a file instead. The file's name takes the
+parts you leave out from the dumped file's name and the type `.DMP`, in
+the default directory: `DUMP/OUTPUT PROG.EXE` writes `PROG.DMP`. A file
+that can't be made is reported as VMS reports it:
+
+```text
+$ DUMP/OUTPUT=[.NOSUCHDIR] PROG.EXE
+%DUMP-E-OPENOUT, error opening DUA1:[WORK.NOSUCHDIR]PROG.DMP; as output
+-RMS-E-DNF, directory not found
+-SYSTEM-W-NOSUCHFILE, no such file
+```
+
+DUMP shows volume files only. A host file is reported as one that
+isn't there (`-RMS-E-FNF`), or, when it is there, with
+`-SYSTEM-E-UNSUPPORTED`.
 
 #### DIFFERENCES
 
@@ -4339,10 +4385,10 @@ their version numbers in their names:
 
 ```text
 $ BACKUP PROJ.BCK/SAVE_SET/SELECT=[WORK.PROJ...] "out/..."/LOG
-%BACKUP-S-CREDIR, created directory out/DOC
-%BACKUP-S-CREATED, created out/DOC/README.TXT;1
-%BACKUP-S-CREATED, created out/NOTES.TXT;2
-%BACKUP-S-CREATED, created out/NOTES.TXT;1
+%BACKUP-S-CREDIR, created directory "out/DOC"
+%BACKUP-S-CREATED, created "out/DOC/README.TXT;1"
+%BACKUP-S-CREATED, created "out/NOTES.TXT;2"
+%BACKUP-S-CREATED, created "out/NOTES.TXT;1"
 ```
 
 **Comparing.** `/COMPARE` reads each file in the save set and the
@@ -4355,9 +4401,9 @@ compares. The following example shows the result after
 
 ```text
 $ BACKUP/COMPARE PROJ.BCK/SAVE_SET/SELECT=[WORK.PROJ...] "out/..."
-%BACKUP-E-OPENIN, error opening out/DOC/README.TXT;1 as input
+%BACKUP-E-OPENIN, error opening "out/DOC/README.TXT;1" as input
 -RMS-E-FNF, file not found
-%BACKUP-E-VERIFYERR, verification error for block 1 of out/NOTES.TXT;2
+%BACKUP-E-VERIFYERR, verification error for block 1 of "out/NOTES.TXT;2"
 ```
 
 **Damaged save sets.** Every block of a save set carries a checksum of

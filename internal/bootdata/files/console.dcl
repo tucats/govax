@@ -768,7 +768,8 @@ grammar console
     !
     ! DUMP shows a volume file in hexadecimal, by block (/BLOCKS, the
     ! default) or by record (/RECORD), each with an optional range,
-    ! (START=n,END=n,COUNT=n) (docs/PHASE-51).
+    ! (START=n,END=n,COUNT=n) (docs/PHASE-51). /OUTPUT writes the dump to
+    ! a file, by default the file's name with the type .DMP.
     verb dump
 
         parameter   spec                -
@@ -778,6 +779,8 @@ grammar console
                     /type=$string/default=ALL
         qualifier   record/nonegatable  -
                     /type=$string/default=ALL
+        qualifier   output              -
+                    /type=$file/default=""
 
     !
     ! docs/PHASE-69 - backup save sets.md: BACKUP lists, restores, compares,
@@ -1031,6 +1034,11 @@ grammar console
                     /prompt="File specification"
         qualifier   page
         qualifier   host
+        ! /OUTPUT=file writes the text to a file (its name by default
+        ! TYPE.LIS), /NOOUTPUT nowhere; /OUTPUT with no file is
+        ! SYS$OUTPUT.
+        qualifier   output              -
+                    /type=$file/default=""
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files found are taken.
         qualifier   exclude -

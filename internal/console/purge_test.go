@@ -8,20 +8,19 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// TestConsolePurge_notMounted confirms a file spec naming an unmounted
-// device is reported as SS_DEVNOTMOUNT, matching Console.Delete's own
-// status for the same underlying condition.
+// TestConsolePurge_notMounted confirms a file spec naming a device the
+// system doesn't have is PURGE-W-SEARCHFAIL over RMS-F-DEV, as VMS 7.3
+// said it (testdata/msg157's NOSUCHDEV case).
 func TestConsolePurge_notMounted(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
 
 	err := c.cmd().Purge("DUB0:*.*", 1, false)
-	if err == nil {
-		t.Fatal("Purge against an unmounted device = nil error, want SS_DEVNOTMOUNT")
-	}
 
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_DEVNOTMOUNT)) {
-		t.Errorf("Purge error = %v, want SS_DEVNOTMOUNT", err)
+	want := "PURGE-W-SEARCHFAIL, error searching for DUB0:[000000]*.*;\n" +
+		"-RMS-F-DEV, error in device name or inappropriate device type for operation"
+	if err == nil || err.Error() != want {
+		t.Errorf("Purge error = %v, want %q", err, want)
 	}
 }
 

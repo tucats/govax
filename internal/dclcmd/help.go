@@ -348,7 +348,7 @@ func (c *Context) openHelpLibrary(spec string) (helpLibrary, error) {
 
 	loc, err := s.Locate(spec, false)
 	if denied := hostDenied(err); denied != nil {
-		return helpLibrary{}, helpOpenFailure(denied.Name, ConditionLine(rmsPRV))
+		return helpLibrary{}, helpOpenFailure(denied.MessageName(), ConditionLine(rmsPRV))
 	}
 
 	if err != nil || !loc.Host {

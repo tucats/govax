@@ -338,7 +338,7 @@ func createDCLFile(ctx *Context, fac, shr byte, attr ondisk.RecAttr, p parsedNam
 
 	vol, ok := ctx.lookupVolume(spec.Device)
 	if !ok {
-		return nil, found, ctx.refusedStatus(rmsDeviceNotReady)
+		return nil, found, ctx.unmountedStatus(spec.Device)
 	}
 
 	if !ctx.Mounts.Writable(spec.Device) {
@@ -674,9 +674,12 @@ func (s *Session) openHostDCLFile(path string, a DCLAccess) (*DCLFile, error) {
 	ctx := s.hostContext()
 	ctx.Fallback = nil
 
+	// A failure names the file by its path in quotes, as every message
+	// names a host file (docs/planning/PHASE-157 - normalized
+	// messages.md, D.3).
 	file, err := ctx.Open(path, mode, opts)
 	if err != nil {
-		return nil, newDCLFileError(path, hfs.Status(err))
+		return nil, newDCLFileError(QuoteHost(path), hfs.Status(err))
 	}
 
 	h := &hostDCLFile{file: file, readable: fac&facGet != 0, writable: fac&facPut != 0, updatable: fac&facUpd != 0}
@@ -693,7 +696,7 @@ func (s *Session) openHostDCLFile(path string, a DCLAccess) (*DCLFile, error) {
 		if err != nil {
 			_ = file.Close()
 
-			return nil, newDCLFileError(path, rmsDeviceError)
+			return nil, newDCLFileError(QuoteHost(path), rmsDeviceError)
 		}
 
 		h.atEnd = true

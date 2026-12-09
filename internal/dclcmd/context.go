@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"strings"
 	"time"
 
 	"github.com/tucats/govax/internal/corevms"
@@ -21,6 +22,11 @@ import (
 type Context struct {
 	// Out is the DCL's output.
 	Out io.Writer
+
+	// typeOutput is the running TYPE's /OUTPUT, and typeSink the text
+	// for its file (type.go).
+	typeOutput TypeOutput
+	typeSink   *strings.Builder
 
 	// ContainerSession is the DCL's default directory and file lookup
 	// (Shell.ContainerSession), Logicals its process's logical names,

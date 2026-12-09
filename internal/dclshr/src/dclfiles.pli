@@ -271,7 +271,7 @@ DO WHILE ('1'B);
             ELSE
                 FILESPEC = SUBSTR(TEXT, 1, LEN);
             FLAGS = 0;
-            IF FILE_LIST.IS_LIST THEN
+            IF FILE_LIST.ELEMENTS > 1 THEN
                 FLAGS = DCL$M_LIST;
             RETURN(SS$_NORMAL);
         END;
@@ -300,7 +300,7 @@ DO WHILE ('1'B);
 
             IF ANSWER = CONFIRM_YES THEN DO;
                 FLAGS = DCL$M_HOST;
-                IF FILE_LIST.IS_LIST THEN
+                IF FILE_LIST.ELEMENTS > 1 THEN
                     FLAGS = FLAGS + DCL$M_LIST;
                 RETURN(SS$_NORMAL);
             END;
@@ -350,7 +350,7 @@ DO WHILE ('1'B);
                 FLAGS = 0;
                 IF FILE_LIST.WILD THEN
                     FLAGS = FLAGS + DCL$M_WILDCARD;
-                IF FILE_LIST.IS_LIST THEN
+                IF FILE_LIST.ELEMENTS > 1 THEN
                     FLAGS = FLAGS + DCL$M_LIST;
                 RETURN(SS$_NORMAL);
             END;
@@ -465,6 +465,13 @@ MESSAGE.RMS_STV = RMS_VALUE;
 IF RMS_STATUS = RMS$_PRV & RMS_VALUE = SS$_NOPRIV THEN
     MESSAGE.RMS_STV = 0;
 
+/* The status value is shown under three statuses only, as VMS 7.1's
+ * utilities showed it (testdata/msg157): RMS$_DNF's (SS$_NOSUCHFILE),
+ * RMS$_CRE's (why the file wasn't made), and RMS$_DNR's (why the device
+ * can't be used). Under RMS$_DEV, SS$_NOSUCHDEV says the same again. */
+IF RMS_STATUS ^= RMS$_DNF & RMS_STATUS ^= RMS$_CRE & RMS_STATUS ^= RMS$_DNR THEN
+    MESSAGE.RMS_STV = 0;
+
 PUTMSG_STATUS = SYS$PUTMSG(MESSAGE);
 
 RETURN(MESSAGE.CONDITION + STS$M_INHIB_MSG);
@@ -518,7 +525,8 @@ END DCL_SEARCH_FAILED;
  *
  * Without one, whether the file is there is the open's to find: HFSRTL
  * may find a bare name among govax's own files, which aren't on the
- * host and have no attributes.
+ * host and have no attributes. Each message names the file by its path
+ * in double quotes, as govax names a host file in every message.
  *
  * DCLSHR's own procedure, not in its transfer vector. */
 DCL_HOST_FILE: PROCEDURE(CONTEXT, TEXT, FILESPEC, ANSWER) RETURNS(FIXED BINARY(31));
@@ -563,7 +571,7 @@ IF FILE_LIST.HOST THEN
 
 STATUS = HFS$PARSE(TEXT, PATH, PATH_LEN, (FILE_LIST.DEFAULT_TYPE), FLAGS);
 IF MOD(STATUS, 2) = 0 THEN
-    RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL, TEXT, STATUS, 0));
+    RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL, '"' || TEXT || '"', STATUS, 0));
 
 FILESPEC = SUBSTR(PATH, 1, PATH_LEN);
 
@@ -578,15 +586,15 @@ ITEMS.END_OF_LIST = 0;
  * RMS$_PRV if not. */
 STATUS = HFS$GET_ATTRIBUTES(SUBSTR(PATH, 1, PATH_LEN), , ITEMS);
 IF STATUS = RMS$_PRV THEN
-    RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_OPENIN, SUBSTR(PATH, 1, PATH_LEN), STATUS, 0));
+    RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_OPENIN, '"' || SUBSTR(PATH, 1, PATH_LEN) || '"', STATUS, 0));
 
 IF FILE_LIST.EXCLUDE_COUNT > 0 | FILE_LIST.HAS_OWNER |
    FILE_LIST.HAS_SINCE | FILE_LIST.HAS_BEFORE THEN DO;
     IF MOD(STATUS, 2) = 0 THEN
-        RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL, SUBSTR(PATH, 1, PATH_LEN), STATUS, 0));
+        RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL, '"' || SUBSTR(PATH, 1, PATH_LEN) || '"', STATUS, 0));
 
     IF ^DCL_HOST_SELECTED(CONTEXT, SUBSTR(PATH, 1, PATH_LEN), REVISED) THEN
-        RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL, SUBSTR(PATH, 1, PATH_LEN), RMS$_FNF, 0));
+        RETURN(DCL$FILE_MESSAGE(FILE_LIST.FACILITY, SHR$_SEARCHFAIL, '"' || SUBSTR(PATH, 1, PATH_LEN) || '"', RMS$_FNF, 0));
 END;
 
 ANSWER = DCL_CONFIRMED(CONTEXT, SUBSTR(PATH, 1, PATH_LEN));

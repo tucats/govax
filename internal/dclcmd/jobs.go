@@ -369,8 +369,11 @@ func submitFailure(err error) error {
 
 	var file *rms.DCLFileError
 	if errors.As(err, &file) {
+		// The secondary condition only where every utility shows one
+		// (conditionLines): not SS$_NOSUCHDEV under RMS$_DEV, as VMS
+		// 7.1's SUBMIT showed (testdata/msg157, F28).
 		causes := []uint32{file.Status}
-		if file.STV != 0 && file.STV != file.Status {
+		if file.STV != 0 && secondaryShown[file.Status] {
 			causes = append(causes, file.STV)
 		}
 

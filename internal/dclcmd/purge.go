@@ -36,10 +36,8 @@ import (
 // VMS status a real operator would actually see for that specific
 // condition, rather than one generic error for all of them:
 //
-//   - specText naming a device with nothing currently mounted on it
-//     surfaces as an *rms.NotMountedError and is reported as
-//     SS_DEVNOTMOUNT, matching Context.Delete's own translation for the
-//     same underlying condition.
+//   - specText matching no file, or naming a directory or a device that
+//     isn't there, is SEARCHFAIL, as DELETE's is.
 //   - An invalid /KEEP value (currently just zero) surfaces as an
 //     *rms.InvalidLimitError and is reported as VMS 7.1 reports
 //     PURGE/KEEP=0 (testdata/err113): PURGE-F-BADVALUE, a fatal error.
@@ -92,9 +90,26 @@ func (c *Context) PurgeSelected(specText string, keep uint16, log bool, sel Sele
 			return lnmErr
 		}
 
-		var notMounted *rms.NotMountedError
-		if errors.As(err, &notMounted) {
-			return notMountedFailure(notMounted)
+		// A name that matches no file, in a directory or on a device that
+		// isn't there too, is SEARCHFAIL, as VMS 7.1's PURGE said it
+		// (testdata/msg157's F06 and W01): the name with ";*" for a file
+		// not found, with ";" for the others.
+		var (
+			notMounted *rms.NotMountedError
+			notFound   *rms.NotFoundError
+		)
+
+		if errors.As(err, &notMounted) || errors.As(err, &notFound) {
+			missing := c.ContainerSession.NotFound(specText)
+
+			name := missing.Name
+			if missing.Status == rmsFileNotFound && strings.HasSuffix(name, ";") {
+				name += "*"
+			}
+
+			text := "PURGE-W-SEARCHFAIL, error searching for " + name + "\n" + StatusLines(missing.Status, missing.STV)
+
+			return vmserrors.ConditionError{Status: purgeSearchFail | stsInhibitMsg, Text: text}
 		}
 
 		var badLimit *rms.InvalidLimitError
@@ -136,11 +151,11 @@ const purgeFacility = 148
 // condition values, warnings, and purgeBadValue its BADVALUE, fatal, as
 // VMS 7.1's PURGE/KEEP=0 was. FILNOTPUR is in DELETE's facility, 147, as
 // VMS 7.1's PURGE of a version another process had open left it
-// (%X10931230, testdata/shr155's U1); SEARCHFAIL's facility is
-// unconfirmed (no probe showed it).
+// (%X10931230, testdata/shr155's U1), and so is SEARCHFAIL
+// (%X10931238, testdata/msg157's F06).
 var (
 	purgeFilNotPur  = (purgeFacility-1)<<16 | vmsdef.LibrarySymbols["SHR$_FILNOTPUR"]
-	purgeSearchFail = purgeFacility<<16 | vmsdef.LibrarySymbols["SHR$_SEARCHFAIL"]
+	purgeSearchFail = (purgeFacility-1)<<16 | vmsdef.LibrarySymbols["SHR$_SEARCHFAIL"]
 	purgeBadValue   = purgeFacility<<16 | vmsdef.LibrarySymbols["SHR$_BADVALUE"] | 4
 )
 

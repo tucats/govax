@@ -130,12 +130,16 @@ func setStatus(shr string, own uint32, severity uint32) uint32 {
 
 // SET's messages: the severities are the logs' (W 0, S 1, E 2, I 3, F 4).
 var (
-	setOpenIn    = setStatus("OPENIN", 0, 2)
-	setOpenOut   = setStatus("OPENOUT", 0, 2)
-	setWriteErr  = setStatus("WRITEERR", 0, 4)
-	setSyntax    = setStatus("SYNTAX", 0, 4)
-	setModified  = setStatus("", 1, 3)
-	setProtected = setStatus("", 79, 3)
+	setOpenIn  = setStatus("OPENIN", 0, 2)
+	setOpenOut = setStatus("OPENOUT", 0, 2)
+
+	// SET FILE's file not found (VMS 7.1's %X1077123C: testdata/msg157,
+	// F17).
+	setSearchFail = setStatus("SEARCHFAIL", 0, 4)
+	setWriteErr   = setStatus("WRITEERR", 0, 4)
+	setSyntax     = setStatus("SYNTAX", 0, 4)
+	setModified   = setStatus("", 1, 3)
+	setProtected  = setStatus("", 79, 3)
 
 	// SET DIRECTORY/LOG's MODIFIED, its own message 53 (VMS 7.1's
 	// %X107781AB, testdata/sel139's G01).
@@ -556,26 +560,21 @@ func splitEntries(value string) []string {
 }
 
 // notFound reports a file SET couldn't find or reach, as VMS 7.1's SET
-// SECURITY reported a missing file or directory (A.4):
+// SECURITY reported a missing file, directory, or device (A.4,
+// testdata/msg157's F18):
 //
 //	%SET-E-OPENOUT, error opening DUA1:[PROT93.SEC]NOSUCH.DAT; as output
 //	-RMS-E-FNF, file not found
 //
-// A directory the process may not search is OPENIN over RMS$_PRV
-// (unconfirmed).
+// and its SET FILE (msg157's F17 and W01), severity F:
+//
+//	%SET-F-SEARCHFAIL, error searching for DUA1:[MSG157]NOSUCH.TXT;
+//	-RMS-E-FNF, file not found
+//
+// the name as $PARSE expanded it, then RMS's condition and the secondary
+// condition where VMS shows one (conditionLines). A directory the
+// process may not search is OPENIN over RMS$_PRV (unconfirmed).
 func (ch *securityChange) notFound(report *securityReport, c *Context, spec string, err error) {
-	var fileErr *rms.DCLFileError
-	if errors.As(err, &fileErr) {
-		secondary := []uint32{fileErr.Status}
-		if fileErr.STV != 0 {
-			secondary = append(secondary, fileErr.STV)
-		}
-
-		report.message(setOpenOut, "SET-E-OPENOUT, error opening "+fileErr.Name+" as output", secondary...)
-
-		return
-	}
-
 	if denied, ok := rms.IsDenied(err); ok || errors.Is(err, rms.ErrNoPrivilege) {
 		name := c.expandedName(spec)
 		if denied != nil && denied.Name != "" {
@@ -587,11 +586,34 @@ func (ch *securityChange) notFound(report *securityReport, c *Context, spec stri
 		return
 	}
 
-	report.message(setOpenOut, "SET-E-OPENOUT, error opening "+c.expandedName(spec)+" as output", rmsFileNotFound)
+	cond := c.ContainerSession.Condition(err, spec, "", false)
+
+	var fileErr *rms.DCLFileError
+	if !errors.As(err, &fileErr) && cond.Status == rmsReadError {
+		// An error that says nothing more is a file not found.
+		cond.Status, cond.STV, cond.Name = rmsFileNotFound, 0, c.expandedName(spec)
+	}
+
+	secondary := []uint32{cond.Status}
+	if cond.STV != 0 && secondaryShown[cond.Status] {
+		secondary = append(secondary, cond.STV)
+	}
+
+	if ch.opts.Form == FormFile {
+		report.message(setSearchFail, "SET-F-SEARCHFAIL, error searching for "+cond.Name, secondary...)
+
+		return
+	}
+
+	report.message(setOpenOut, "SET-E-OPENOUT, error opening "+cond.Name+" as output", secondary...)
 }
 
-// rmsFileNotFound is RMS$_FNF.
-var rmsFileNotFound = vmsdef.Symbols["RMS$_FNF"]
+// rmsFileNotFound is RMS$_FNF, and rmsReadError RMS$_RER, the condition
+// rms.Session.Condition gives an error it can't classify.
+var (
+	rmsFileNotFound = vmsdef.Symbols["RMS$_FNF"]
+	rmsReadError    = vmsdef.Symbols["RMS$_RER"]
+)
 
 // selected reports whether the file selection qualifiers (/EXCLUDE,
 // /BY_OWNER, /SINCE and /BEFORE on the date kind chosen) leave the file

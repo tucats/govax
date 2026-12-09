@@ -127,9 +127,10 @@ func TestSelectionReadingCommands(t *testing.T) {
 		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/SINCE/CREATED", "DUA0:[S]A.TXT;1\nDUA0:[S]B.LIS;1\nDUA0:[S]C.TXT;1\n"},
 		{"TYPE DUA0:[S]*.*/EXCLUDE=(A.TXT,B.LIS)", " \nDUA0:[S]C.TXT;1\n \nin C.TXT\n"},
 		// A list, the second taking the first's device and directory,
-		// each file under a heading (testdata/sel139's T06), and one with
-		// nothing selected in its first element.
-		{"TYPE DUA0:[S]A.TXT,C.TXT", " \nDUA0:[S]A.TXT;1\n \nin A.TXT\n \nDUA0:[S]C.TXT;1\n \nin C.TXT\n"},
+		// a file from the second element on under a heading
+		// (testdata/msg157's TYPE T.TXT,NOSUCH.TXT; testdata/sel139's
+		// T06), and one with nothing selected in its first element.
+		{"TYPE DUA0:[S]A.TXT,C.TXT", "in A.TXT\n \nDUA0:[S]C.TXT;1\n \nin C.TXT\n"},
 		{"TYPE DUA0:[S]A.TXT,C.TXT/EXCLUDE=A.TXT", " \nDUA0:[S]C.TXT;1\n \nin C.TXT\n"},
 		// A NO form selects everything (testdata/sel139's D57).
 		{"DIRECTORY/NOHEADING/NOTRAILING DUA0:[S]/NOSINCE", "DUA0:[S]A.TXT;1\nDUA0:[S]B.LIS;1\nDUA0:[S]C.TXT;1\n"},

@@ -81,7 +81,7 @@ const (
 // where FACILITY is the facility's name if it's one of the message
 // file's, and NONAME otherwise.
 func messageFor(code uint32) (m vmsdef.Message, found bool) {
-	if m, ok := vmsdef.LookupMessage(code); ok {
+	if m, ok := vmsdef.SystemMessage(code); ok {
 		return m, true
 	}
 

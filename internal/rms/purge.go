@@ -103,9 +103,16 @@ func (s *Session) purgeOnVolume(vol *volume.Volume, r resolvedSpec, keep uint16,
 
 	dev := vol.Devices[0]
 
+	// A name that matches no file, or a directory that isn't there, is a
+	// *NotFoundError, as VMS 7.1's PURGE said SEARCHFAIL of it
+	// (testdata/msg157's F06).
 	matches, err := s.globChecked(vol, spec)
-	if err != nil {
+	if _, denied := IsDenied(err); denied {
 		return nil, err
+	}
+
+	if err != nil || len(matches) == 0 {
+		return nil, &NotFoundError{Spec: spec.String()}
 	}
 
 	// Which versions the file selection qualifiers take (purgeVersions

@@ -122,7 +122,13 @@ func (c *Context) showFDLMessages(msgs []fdl.Message) {
 func (c *Context) readFDLFile(spec string) (string, error) {
 	s := c.ContainerSession
 
+	// A device with no volume is OPENFDL over RMS$_DEV (RMS$_DNR), as
+	// VMS 7.1's CREATE/FDL said it (testdata/msg157's F20).
 	loc, err := s.Locate(spec, false)
+	if missing := s.MissingDevice(err, spec, ".FDL"); missing != nil {
+		return "", openFDLFailure(missing.Name, missing.Status, missing.STV)
+	}
+
 	if err != nil {
 		return "", FileFailure(err, spec)
 	}
@@ -158,10 +164,7 @@ func (c *Context) readFDLFile(spec string) (string, error) {
 // openFDLFailure is OPENFDL for name, with RMS's status and any secondary
 // status under it.
 func openFDLFailure(name string, status, stv uint32) error {
-	text := fdl.Text("OPENFDL", fdlSeverityFailed, name) + "\n" + ConditionLine(status)
-	if stv != 0 {
-		text += "\n" + ConditionLine(stv)
-	}
+	text := fdl.Text("OPENFDL", fdlSeverityFailed, name) + "\n" + StatusLines(status, stv)
 
 	return vmserrors.ConditionError{Status: fdlStatusOpenFDL | stsInhibitMsg, Text: text}
 }

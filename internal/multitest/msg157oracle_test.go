@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tucats/govax/internal/dclshr"
+	"github.com/tucats/govax/internal/multitest"
 	"github.com/tucats/govax/internal/testproc"
 )
 
@@ -84,6 +86,10 @@ func TestMsg157Oracle(t *testing.T) {
 
 	s, op := oracleConsole(t, files)
 
+	// GOVAX_TYPE_IMAGE set, TYPE is TYPE.EXE, as on a system volume
+	// (msg157TypeImage).
+	msg157TypeImage(t, s)
+
 	// MSG157.COM runs from DUA1:[000000], as on the exchange volume, and
 	// builds [MSG157] there.
 	for _, name := range []string{"MSG157.COM", "MSG157B.COM"} {
@@ -155,6 +161,40 @@ func TestMsg157Oracle(t *testing.T) {
 	oracleCompareWith(t, rules, ids, want, got)
 }
 
+// msg157TypeImage gives s a SYS$SYSTEM that holds TYPE.EXE, so that DCL
+// runs it for TYPE, when the environment variable GOVAX_TYPE_IMAGE is set
+// (as console.InstallTypeImage does for the console's oracles): a volume
+// of its own on DUA7, [SYSEXE]TYPE.EXE copied there from the committed
+// image, and SYS$SYSTEM a system logical name for the directory.
+func msg157TypeImage(t *testing.T, s *multitest.System) {
+	t.Helper()
+
+	if os.Getenv("GOVAX_TYPE_IMAGE") == "" {
+		return
+	}
+
+	dir := t.TempDir()
+	image := filepath.Join(dir, "type.exe")
+
+	if err := os.WriteFile(image, dclshr.TypeImage(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, line := range []string{
+		`INITIALIZE/CONTAINER "` + filepath.Join(dir, "sys.dsk") + `" /DEVICE=RD51 TYPESYS`,
+		`MOUNT/WRITE DUA7 "` + filepath.Join(dir, "sys.dsk") + `"`,
+		"CREATE/DIRECTORY DUA7:[SYSEXE]",
+		`COPY/BINARY "` + image + `"/HOST DUA7:[SYSEXE]TYPE.EXE/QUIET`,
+		"SET SECURITY/PROTECTION=(S:RWE,O:RWE,G:RE,W:RE) DUA7:[000000]SYSEXE.DIR",
+		"SET SECURITY/PROTECTION=(S:RWE,O:RWE,G:RE,W:RE) DUA7:[SYSEXE]TYPE.EXE",
+		"DEFINE/SYSTEM/EXECUTIVE_MODE SYS$SYSTEM DUA7:[SYSEXE]",
+	} {
+		if out := s.Dispatch(line); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
+			t.Fatalf("%s: %s", line, out)
+		}
+	}
+}
+
 // msg157WriteDiffs writes to path each piece of got that differs from
 // want's, both sides, and the keys alone at the end.
 func msg157WriteDiffs(path string, rules oracleRules, ids []string, want, got map[string][]string) {
@@ -188,24 +228,14 @@ func msg157WriteDiffs(path string, rules oracleRules, ids []string, want, got ma
 func init() {
 	msg157Differ("subtask 8 (DCL's own messages)",
 		"B01#2 D03#1 D03#2 D04#1 D04#2 D06#1 D06#3 D08#3 D08#5 D30#1 D32#1 D32#2 D35#1 D35#2")
-	msg157Differ("subtask 6 (the file commands)",
-		"F01#5 F01#6 F02#1 F02#2 F02#3 F02#4 F02#5 F02#6 F03#3 F03#5 F04#2 F04#3 F04#4 F04#5 F04#6 "+
-			"F05#1 F05#3 F05#5 F05#6 F06#1 F06#2 F06#3 F06#4 F06#5 F06#6 F07#4 F08#2 F08#4 F08#5 F08#6 "+
-			"F10#3 F10#5 F11#3 F11#5 F11#6 F12#3 F13#2 F13#4 F13#5 F13#6 F14#3 F14#5 F15#5 F15#6 F16#5 "+
-			"F16#6 F17#1 F17#2 F17#3 F17#4 F17#5 F17#6 F18#5 F19#1 F19#2 F19#3 F19#4 F19#5 F19#6 F20#5 "+
-			"F20#6 F21#5 F21#6 F22#3 F22#4 F22#5 F22#6 F28#5 F29#1 F29#2 F29#3 F29#4 F29#5 F29#6 F35#1")
+	msg157Differ("govax's own: PRINT is the console's expression command, and govax has no print queues (a question for the author)",
+		"F29#1 F29#2 F29#3 F29#4 F29#5 F29#6")
 	msg157Differ("govax's own: LIBRARY/LIST's creator is govax's librarian, not VMS's (Librarian T09-20)",
 		"K03#7")
-	msg157Differ("subtask 6 (RUN of files that aren't images)",
-		"K05#1 K05#2 K05#3 K05#4 K05#5 K05#6 K05#7 K05#8")
+	msg157Differ("the run's: the replay has no system volume, and govax's system root is [SYSTEM.], not VMS's [SYS0.SYSCOMMON.]",
+		"K05#1 K05#5 K05#7")
 	msg157Differ("subtask 7 (MOUNT, DISMOUNT, INITIALIZE)",
 		"K08#1 K08#2 K08#3 K08#4 K08#5 K08#6 K08#7 K08#8 K08#9 K08#10")
-	msg157Differ("subtask 6 (the file commands' outputs)",
-		"O01#1 O01#2 O01#3 O01#4 O02#1 O02#3 O02#4 O03#1 O03#2 O03#3 O03#4 O04#1 O04#3 O13#1 O13#2 "+
-			"O13#3 O13#4 O14#1 O14#2 O14#3 O14#4 O15#1 O15#2 O15#3 O15#4 O16#1 O16#2 O16#3 O16#4 O17#1 "+
-			"O17#2 O17#3 O17#4 O18#3 O18#4 O19#1 O19#2 O19#3 O19#4 O20#1 O20#2 O20#3 O20#4")
 	msg157Differ("the run's: the replay's system has DUA1 alone; the VAX has its disks",
 		"S00#3")
-	msg157Differ("subtask 6 (wildcards that match nothing)",
-		"W01#7 W01#8 W01#12 W01#15 W01#16 W01#17 W01#18 W01#25 W01#26")
 }

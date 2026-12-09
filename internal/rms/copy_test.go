@@ -466,7 +466,7 @@ func TestSessionCopy_wildcardToHostDirectory(t *testing.T) {
 		t.Fatalf("Copy returned %d results, want 2: %+v", len(results), results)
 	}
 
-	for _, want := range []string{"FOO.TXT;1", "DUP.TXT;2"} {
+	for _, want := range []string{"FOO.TXT", "DUP.TXT"} {
 		if _, err := os.Stat(filepath.Join(destDir, want)); err != nil {
 			t.Errorf("expected %s to exist in %s: %v", want, destDir, err)
 		}
@@ -494,8 +494,8 @@ func TestSessionCopy_wildcardRejectedForNonDirectoryHostDestination(t *testing.T
 
 // TestSessionCopy_toHostExistingDirectory confirms that a single-match
 // source onto an existing host directory (rather than a literal file
-// path) writes the file there under its own "NAME.TYPE;version" --
-// matching ods2's own resolveDestination directory case.
+// path) writes the file there under its own "NAME.TYPE", with no version,
+// as a host name has none.
 func TestSessionCopy_toHostExistingDirectory(t *testing.T) {
 	s, _ := newCopyTestSession(t)
 
@@ -506,13 +506,33 @@ func TestSessionCopy_toHostExistingDirectory(t *testing.T) {
 		t.Fatalf("Copy: %v", err)
 	}
 
-	wantPath := filepath.Join(destDir, "FOO.TXT;1")
+	wantPath := filepath.Join(destDir, "FOO.TXT")
 	if results[0].Dest != wantPath {
 		t.Errorf("Dest = %q, want %q", results[0].Dest, wantPath)
 	}
 
 	if _, err := os.Stat(wantPath); err != nil {
 		t.Errorf("expected %s to exist: %v", wantPath, err)
+	}
+}
+
+// TestSessionCopy_toHostMissingDirectory: COPY to a host file in a
+// directory that isn't there is RMS$_DNF, and makes no directory, as
+// VMS's COPY to a missing directory fails (docs/planning/PHASE-157 -
+// normalized messages.md, question 3); a version of a file copied into a
+// host directory takes the name without its version.
+func TestSessionCopy_toHostMissingDirectory(t *testing.T) {
+	s, _ := newCopyTestSession(t)
+
+	destDir := t.TempDir()
+
+	_, err := s.Copy("FOO.TXT", false, filepath.Join(destDir, "nodir", "y.txt"), true, CopyOptions{})
+	if cond := s.Condition(err, filepath.Join(destDir, "nodir", "y.txt"), "", true); cond.Status != rmsDirNotFound || cond.STV != ssNoSuchFile {
+		t.Errorf("Copy into a missing directory: %v, condition %#x/%#x", err, cond.Status, cond.STV)
+	}
+
+	if _, err := os.Stat(filepath.Join(destDir, "nodir")); err == nil {
+		t.Error("Copy made the missing directory")
 	}
 }
 
@@ -1023,7 +1043,7 @@ func TestSessionCopy_dirsPreservesSubdirectoriesAndMaterializesDirEntries(t *tes
 		t.Fatalf("Copy returned %d results, want 2 (NESTED.TXT + SUBDIR.DIR): %+v", len(results), results)
 	}
 
-	nestedPath := filepath.Join(destDir, "TESTDIR", "NESTED.TXT;1")
+	nestedPath := filepath.Join(destDir, "TESTDIR", "NESTED.TXT")
 
 	got, err := os.ReadFile(nestedPath)
 	if err != nil {
@@ -1102,7 +1122,7 @@ func TestSessionCopy_withoutDirsFlattensAndSkipsDirEntries(t *testing.T) {
 		t.Fatalf("Copy returned %d results, want 1 (NESTED.TXT only): %+v", len(results), results)
 	}
 
-	flatPath := filepath.Join(destDir, "NESTED.TXT;1")
+	flatPath := filepath.Join(destDir, "NESTED.TXT")
 	if _, err := os.Stat(flatPath); err != nil {
 		t.Errorf("expected %s to exist (flattened, no /DIRS): %v", flatPath, err)
 	}

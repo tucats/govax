@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/filespec"
@@ -507,7 +508,7 @@ func (s *Session) CopyToNull(sourceText string, sourceHost bool, destText string
 
 		if _, err := s.openChecked(srcVol, m, security.Read, shown); err != nil {
 			if denied, ok := IsDenied(err); ok && denied != nil {
-				return results, &InputOpenError{Spec: denied.Name, Status: rmsPrivilegeViolation}
+				return results, &InputOpenError{Spec: denied.MessageName(), Status: rmsPrivilegeViolation}
 			}
 
 			return results, fmt.Errorf("copy: %w", err)
@@ -677,7 +678,7 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 		// The input must give R: VMS 7.1's COPY said OPENIN over RMS$_PRV.
 		if _, err := s.openChecked(srcVol, m, security.Read, srcFound[0].shownFile(m)); err != nil {
 			if denied, ok := IsDenied(err); ok && denied != nil {
-				return results, &InputOpenError{Spec: denied.Name, Status: rmsPrivilegeViolation}
+				return results, &InputOpenError{Spec: denied.MessageName(), Status: rmsPrivilegeViolation}
 			}
 
 			return results, fmt.Errorf("copy: %w", err)
@@ -923,6 +924,14 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 		return nil, err
 	}
 
+	// A host name has no version, so of the versions of a file copied
+	// into a host directory only the highest is copied: the others would
+	// take the same name (docs/planning/PHASE-157 - normalized
+	// messages.md, S.7; govax's choice).
+	if destIsDir {
+		matches = highestVersions(matches)
+	}
+
 	lineEnding := lfLineEnding
 	if opts.CRLF {
 		lineEnding = crlfLineEnding
@@ -970,7 +979,7 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 			if denied, ok := IsDenied(err); ok && denied != nil {
 				denied.Name = fullSpecOf(spec, m)
 
-				return results, &InputOpenError{Spec: denied.Name, Status: rmsPrivilegeViolation}
+				return results, &InputOpenError{Spec: denied.MessageName(), Status: rmsPrivilegeViolation}
 			}
 
 			return results, fmt.Errorf("copy: %w", err)
@@ -1028,8 +1037,16 @@ func (s *Session) copyDirEntryToHost(destPath string, m filespec.Match, sourceDi
 // (writeHostFile), so the new file replaces any old one at once, and a
 // failure leaves the old one.
 func (s *Session) copyOneFileToHost(src *volume.File, typ, outPath, sourceDisplay string, opts CopyOptions, lineEnding []byte) (CopyResult, error) {
-	if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
-		return CopyResult{}, err
+	// /DIRS makes the directories its source's tree has; without it, a
+	// directory that isn't there is RMS$_DNF, as VMS's COPY to a
+	// missing directory is (docs/planning/PHASE-157 - normalized
+	// messages.md, question 3).
+	if opts.Dirs {
+		if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
+			return CopyResult{}, err
+		}
+	} else if _, err := s.hostContext().Stat(filepath.Dir(outPath)); err != nil && hfs.Status(err) == hfs.StatusFNF {
+		return CopyResult{}, &hfs.Error{Op: "create", Path: outPath, Status: hfs.StatusDNF}
 	}
 
 	var out bytes.Buffer
@@ -1157,9 +1174,9 @@ func destIsDirectory(dest string) bool {
 // (non-directory-entry) file m:
 //
 //   - If destIsDir, the file is written under dest as its own
-//     "NAME.TYPE;version" -- under a mirrored copy of its source
-//     subdirectory path (m.Dirs) too, if preserveDirs (/DIRS) is set and
-//     the match came from a subdirectory.
+//     "NAME.TYPE" (a host name has no version) -- under a mirrored copy
+//     of its source subdirectory path (m.Dirs) too, if preserveDirs
+//     (/DIRS) is set and the match came from a subdirectory.
 //   - Otherwise dest is used exactly as given, as a literal output path
 //     (only reached when exactly one file is being copied --
 //     requireMatchable guarantees that before this is ever called for a
@@ -1174,7 +1191,8 @@ func resolveHostDestPath(dest string, m filespec.Match, preserveDirs, destIsDir 
 		return dest
 	}
 
-	filename := matchDisplay(m)
+	// A host name has no version: NAME.TYPE.
+	filename := m.Name + "." + m.Type
 
 	if preserveDirs && len(m.Dirs) > 0 {
 		parts := make([]string, 0, len(m.Dirs)+2)

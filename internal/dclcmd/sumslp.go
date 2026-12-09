@@ -23,7 +23,8 @@ import (
 // The names:
 //
 //   - The input has no defaults; a wildcard in it is %SUM-E-OPENIN with
-//     RMS's WLD, and a file that can't be opened %SUM-I-OPENIN, either
+//     RMS's WLD, and a file that can't be opened %SUM-I-OPENIN (or
+//     %SUM-E-OPENIN: sumOpenSeverity), either
 //     ending the command with RMS's status (C17, C20).
 //   - The first update file takes the input's device, directory, and name,
 //     and the type .UPD (C01, C02, C14, C28); each later one the device and
@@ -46,6 +47,18 @@ import (
 // Unconfirmed (every probe case ran in the input's directory): the output
 // goes beside the input, as an editor's new version does, and the listing in
 // the default directory, as a compiler's does.
+
+// sumOpenSeverity is the severity of SUMSLP's OPENIN for a file it
+// couldn't open, f's condition the reason: I for a file that isn't
+// there, E for a directory or device that isn't, as VMS 7.1's showed
+// them (testdata/msg157, F14). The other reasons' E is unconfirmed.
+func sumOpenSeverity(f rms.FileCondition) string {
+	if f.Status == rmsFileNotFound {
+		return "I"
+	}
+
+	return "E"
+}
 
 // EditSumRequest is EDIT/SUM's parameter and qualifiers.
 type EditSumRequest struct {
@@ -90,7 +103,7 @@ func (c *Context) EditSum(req EditSumRequest) error {
 
 		return vmserrors.ConditionError{
 			Status: f.Status | stsInhibitMsg,
-			Text:   "SUM-I-OPENIN, " + sumOpenText(f.Name) + "\n" + conditionLines(f),
+			Text:   "SUM-" + sumOpenSeverity(f) + "-OPENIN, " + sumOpenText(f.Name) + "\n" + conditionLines(f),
 		}
 	}
 
@@ -191,7 +204,7 @@ func (c *Context) sumUpdates(specs []string, in rms.ParsedName) ([]sumslp.Update
 		if err != nil {
 			f := s.Condition(err, named, dna, false)
 
-			c.Printf("%%SUM-I-OPENIN, %s\n%s\n", sumOpenText(f.Name), conditionLines(f))
+			c.Printf("%%SUM-%s-OPENIN, %s\n%s\n", sumOpenSeverity(f), sumOpenText(f.Name), conditionLines(f))
 
 			continue
 		}

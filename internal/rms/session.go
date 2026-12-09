@@ -1,7 +1,9 @@
 package rms
 
 import (
+	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -402,12 +404,30 @@ func (s *Session) PhysicalName(specText string) (string, error) {
 // NotFound is how DCL's messages report a volume file name that found no
 // file: the name as ExpandName expands it ("DUA0:[WORK]NOSUCH.COM;"),
 // with RMS$_FNF, or RMS$_DNF (and SS$_NOSUCHFILE under it, as with
-// OPEN) when the name's directory isn't on the volume. A name that can't
-// be expanded is shown as it was given.
+// OPEN) when the name's directory isn't on the volume. A name whose
+// device has no volume the process may use is RMS$_DEV with
+// SS$_NOSUCHDEV for a device the system hasn't, RMS$_DNR for one it has
+// (Condition's rule; testdata/msg157's F03, F10). A name that can't be
+// expanded is shown as it was given.
+//
+// A host file's name is its path as given, in double quotes, with
+// RMS$_FNF, or RMS$_DNF when the path's directory isn't there
+// (docs/planning/PHASE-157 - normalized messages.md, D.3).
 func (s *Session) NotFound(specText string) *DCLFileError {
+	if path := strings.Trim(strings.TrimSpace(specText), `"`); s.HostPath(path) {
+		return s.hostMissing(path)
+	}
+
 	name, err := s.ExpandName(specText)
 	if err != nil {
 		name = strings.ToUpper(specText)
+	}
+
+	var notMounted *NotMountedError
+	if _, _, err := s.resolveVolume(specText); errors.As(err, &notMounted) {
+		status, stv := s.unmounted(notMounted)
+
+		return &DCLFileError{Name: name, Status: status, STV: stv}
 	}
 
 	if _, found, err := s.Parse(specText, "", "", false, false); err == nil && !found {
@@ -415,6 +435,34 @@ func (s *Session) NotFound(specText string) *DCLFileError {
 	}
 
 	return newDCLFileError(name, rmsFileNotFound)
+}
+
+// hostMissing is NotFound for path, a host file: the path in quotes, with
+// RMS$_FNF, or RMS$_DNF and SS$_NOSUCHFILE when its directory isn't there.
+func (s *Session) hostMissing(path string) *DCLFileError {
+	if _, err := s.HostStat(filepath.Dir(path)); err != nil {
+		return newDCLFileError(QuoteHost(path), rmsDirNotFound)
+	}
+
+	return newDCLFileError(QuoteHost(path), rmsFileNotFound)
+}
+
+// MissingDevice is err, a failure to find specText (with the default
+// name dna, "" for none), as the file a command couldn't open, when its
+// device has no volume the process may use: RMS$_DEV with SS$_NOSUCHDEV
+// for a device the system hasn't, RMS$_DNR for one it has (Condition),
+// the name expanded with dna's parts ("NOSUCHDEV:[MSG157]NOSUCH.COM;"),
+// as VMS 7.1's commands named it (testdata/msg157). nil for any other
+// failure.
+func (s *Session) MissingDevice(err error, specText, dna string) *DCLFileError {
+	var notMounted *NotMountedError
+	if !errors.As(err, &notMounted) {
+		return nil
+	}
+
+	cond := s.Condition(err, specText, dna, false)
+
+	return &DCLFileError{Name: cond.Name, Status: cond.Status, STV: cond.STV}
 }
 
 // resolveVolume resolves specText (translating its logical names and

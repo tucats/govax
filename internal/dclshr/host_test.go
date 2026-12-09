@@ -58,11 +58,11 @@ func TestTypeHostFiles(t *testing.T) {
 	spelled := map[string]string{
 		q("a.txt"): "alpha one\nalpha two\n",
 		q("b"):     "bee\n",
-		q("nosuch.txt"): "%TYPE-W-SEARCHFAIL, error searching for DIR/nosuch.txt\n" +
+		q("nosuch.txt"): "%TYPE-W-SEARCHFAIL, error searching for \"DIR/nosuch.txt\"\n" +
 			"-RMS-E-FNF, file not found\n",
 		q("a.txt") + "," + q("c.txt"):            "alpha one\nalpha two\ngamma\n",
-		q("c.txt") + "/EXCLUDE=C.TXT":            "%TYPE-W-SEARCHFAIL, error searching for DIR/c.txt\n-RMS-E-FNF, file not found\n",
-		q("c.txt") + "/BY_OWNER=[200,201]":       "%TYPE-W-SEARCHFAIL, error searching for DIR/c.txt\n-RMS-E-FNF, file not found\n",
+		q("c.txt") + "/EXCLUDE=C.TXT":            "%TYPE-W-SEARCHFAIL, error searching for \"DIR/c.txt\"\n-RMS-E-FNF, file not found\n",
+		q("c.txt") + "/BY_OWNER=[200,201]":       "%TYPE-W-SEARCHFAIL, error searching for \"DIR/c.txt\"\n-RMS-E-FNF, file not found\n",
 		q("c.txt") + "/MODIFIED/BEFORE=TOMORROW": "gamma\n",
 	}
 
@@ -150,13 +150,13 @@ func TestTypeHostConfirmAndAccess(t *testing.T) {
 
 	if got, want := same(list, "y\ny\ny\n"),
 		"TYPE DIR/a.txt ? [N]: alpha one\nalpha two\n"+
-			"TYPE DIR/nosuch.txt ? [N]: %TYPE-W-SEARCHFAIL, error searching for DIR/nosuch.txt\n-RMS-E-FNF, file not found\n"+
+			"TYPE DIR/nosuch.txt ? [N]: %TYPE-W-SEARCHFAIL, error searching for \"DIR/nosuch.txt\"\n-RMS-E-FNF, file not found\n"+
 			"TYPE DIR/c.txt ? [N]: gamma\n$STATUS %X10951238\n"; got != want {
 		t.Errorf("%s:\n got %q\nwant %q", list, got, want)
 	}
 
 	if got, want := same(q("sub"), ""),
-		"%TYPE-W-OPENIN, error opening DIR/sub as input\n-HFS-E-ISDIR, file is a directory\n$STATUS %X10951098\n"; got != want {
+		"%TYPE-W-OPENIN, error opening \"DIR/sub\" as input\n-HFS-E-ISDIR, file is a directory\n$STATUS %X10951098\n"; got != want {
 		t.Errorf("a directory:\n got %q\nwant %q", got, want)
 	}
 
@@ -170,7 +170,7 @@ func TestTypeHostConfirmAndAccess(t *testing.T) {
 	}
 
 	if got, want := same(q("a.txt"), ""),
-		"%TYPE-W-OPENIN, error opening DIR/a.txt as input\n-RMS-E-PRV, insufficient privilege or file protection violation\n$STATUS %X10951098\n"; got != want {
+		"%TYPE-W-OPENIN, error opening \"DIR/a.txt\" as input\n-RMS-E-PRV, insufficient privilege or file protection violation\n$STATUS %X10951098\n"; got != want {
 		t.Errorf("without SYSPRV:\n got %q\nwant %q", got, want)
 	}
 }

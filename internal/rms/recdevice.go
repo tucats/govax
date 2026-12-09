@@ -71,13 +71,24 @@ type DeviceFinder interface {
 // unmountedStatus is $OPEN's status for a device with no volume mounted:
 // RMS$_DNR for a device the system has, RMS$_DEV (STV SS$_NOSUCHDEV,
 // stvFor) for a name no device has, as VMS 7.1's $OPEN of _SYS$OUTPUT:
-// was (testdata/ppf71's O10). Without a device table to ask, RMS$_DNR.
+// was (testdata/ppf71's O10). The device table is asked, or else the
+// session's DeviceExists; without either, RMS$_DNR.
 func (ctx *Context) unmountedStatus(device string) uint32 {
 	if ctx.unreachable != 0 {
 		return ctx.refusedStatus(rmsDeviceNotReady)
 	}
 
-	if finder, ok := ctx.Devices.(DeviceFinder); ok && !finder.DeviceExists(normalizeDeviceName(device)) {
+	name := normalizeDeviceName(device)
+
+	if finder, ok := ctx.Devices.(DeviceFinder); ok {
+		if !finder.DeviceExists(name) {
+			return rmsDeviceError
+		}
+
+		return rmsDeviceNotReady
+	}
+
+	if ctx.Session != nil && ctx.Session.DeviceExists != nil && !ctx.Session.DeviceExists(name) {
 		return rmsDeviceError
 	}
 

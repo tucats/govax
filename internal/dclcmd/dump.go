@@ -93,37 +93,93 @@ func ParseDumpRange(value string) (DumpRange, error) {
 	return r, nil
 }
 
+// dumpOpenIn is the status VMS 7.1's DUMP left after its OPENIN, for a
+// file, a directory, and a device that weren't there alike: a message
+// of DUMP's own facility (205), not the shared OPENIN (testdata/
+// msg157's F08). That a protection failure leaves it too is govax's
+// reading (unconfirmed).
+const dumpOpenIn = 0x00CD810A
+
+// dumpOpenFailure is DUMP's OPENIN for fe, a file it couldn't open.
+func dumpOpenFailure(fe *rms.DCLFileError) error {
+	text := "DUMP-E-OPENIN, error opening " + fe.Name + " as input\n" + StatusLines(fe.Status, fe.STV)
+
+	return vmserrors.ConditionError{Status: dumpOpenIn | stsInhibitMsg, Text: text}
+}
+
+// dumpOpenOut is DUMP's OPENOUT, as VMS 7.1 left it (%X10CD8112:
+// testdata/msg157, O19), its own message, not the shared one.
+const dumpOpenOut = 0x00CD8112
+
 // Dump shows the file spec names, a block at a time, or a record at a
 // time with records, over the range span (see this file's opening
-// comment).
-func (c *Context) Dump(spec string, records bool, span DumpRange) error {
+// comment). output, when not nil, is /OUTPUT's file: the dump goes there,
+// its name by default the file's with the type .DMP (the DCL Dictionary),
+// "" for /OUTPUT with no file.
+func (c *Context) Dump(spec string, records bool, span DumpRange, output *string) error {
 	// A long command gives the machine up now and then (context.go).
 	defer c.yielding()()
 
+	// A device with no volume is DUMP's OPENIN over RMS$_DEV (RMS$_DNR),
+	// as a file not found is (testdata/msg157's F08).
 	loc, err := c.ContainerSession.Side(spec, false) // only a volume file is dumped
+	if notMounted := (*rms.NotMountedError)(nil); errors.As(err, &notMounted) {
+		return dumpOpenFailure(c.ContainerSession.NotFound(spec))
+	}
+
 	if err != nil {
 		return FileFailure(err, spec)
 	}
 
+	// DUMP shows a volume's file alone: a host name is OPENIN over
+	// RMS$_FNF (RMS$_DNF) for a file that isn't there, SS$_UNSUPPORTED
+	// for one that is (govax's choice, as DIRECTORY's), the path in
+	// quotes.
 	if loc.Host {
-		return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, errors.New("DUMP shows only a file on a mounted volume"), spec)
+		cond := rms.FileCondition{Name: rms.QuoteHost(loc.Name), Status: ssUnsupported}
+		if _, serr := c.ContainerSession.HostStat(loc.Name); serr != nil {
+			cond = c.hostFileCondition(serr, loc.Name, false)
+		}
+
+		return dumpOpenFailure(&rms.DCLFileError{Name: cond.Name, Status: cond.Status, STV: cond.STV})
 	}
 
 	file, err := c.ContainerSession.OpenDump(spec)
 	if err != nil {
 		var fe *rms.DCLFileError
 		if errors.As(err, &fe) {
-			text := "DUMP-E-OPENIN, error opening " + fe.Name + " as input\n" + ConditionLine(fe.Status)
-			if fe.STV != 0 {
-				text += "\n" + ConditionLine(fe.STV)
-			}
-
-			return vmserrors.ConditionError{Status: fe.Status | stsInhibitMsg, Text: text}
+			return dumpOpenFailure(fe)
 		}
 
 		return FileFailure(err, spec)
 	}
 
+	// /OUTPUT's file is made once the file to dump is open; one that
+	// can't be is DUMP-E-OPENOUT (testdata/msg157, O19). The dump is
+	// written to it at the end.
+	if output != nil {
+		var dump strings.Builder
+
+		saved := c.Out
+		c.Out = &dump
+
+		err := c.dumpFile(file, records, span)
+
+		c.Out = saved
+
+		if err != nil {
+			return err
+		}
+
+		return c.writeDump(*output, file.Name, dump.String())
+	}
+
+	return c.dumpFile(file, records, span)
+}
+
+// dumpFile writes file's dump: its heading, then its blocks or records
+// in span.
+func (c *Context) dumpFile(file *rms.DumpFile, records bool, span DumpRange) error {
 	now, _ := corevms.FormatTime(c.now(), false)
 
 	c.Printf("\f\nDump of file %s on %s\n", file.Name, now)
@@ -134,6 +190,61 @@ func (c *Context) Dump(spec string, records bool, span DumpRange) error {
 	}
 
 	return c.dumpBlocks(file, span)
+}
+
+// writeDump writes text, a dump of the file dumped, to /OUTPUT's file,
+// name, its name and type by default the dumped file's name and .DMP. A
+// file that can't be made is DUMP-E-OPENOUT over RMS's condition, the
+// name expanded (testdata/msg157, O19):
+//
+//	%DUMP-E-OPENOUT, error opening DUA1:[MSG157.NOSUCHDIR]Y.DMP; as output
+//	-RMS-E-DNF, directory not found
+//	-SYSTEM-W-NOSUCHFILE, no such file
+func (c *Context) writeDump(name, dumped, text string) error {
+	s := c.ContainerSession
+
+	dna := rms.NameType(dumped)
+	if i := strings.LastIndexByte(dna, '.'); i >= 0 {
+		dna = dna[:i]
+	}
+
+	dna += ".DMP"
+
+	spec := name
+	if parsed, _, err := s.Parse(name, dna, "", true, false); err == nil {
+		spec = parsed.String()
+	}
+
+	failure := func(err error) error {
+		if lnmErr := logicalNameFailure(err); lnmErr != nil {
+			return lnmErr
+		}
+
+		cond := s.Condition(err, name, dna, true)
+
+		return vmserrors.ConditionError{
+			Status: dumpOpenOut | stsInhibitMsg,
+			Text:   "DUMP-E-OPENOUT, error opening " + cond.Name + " as output\n" + conditionLines(cond),
+		}
+	}
+
+	out, err := s.LocateOutput(spec, false)
+	if err != nil {
+		return failure(err)
+	}
+
+	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+
+	records := make([][]byte, len(lines))
+	for i, l := range lines {
+		records[i] = []byte(l)
+	}
+
+	if _, err := s.CreateRecordFile(out, rms.TextRecords, records); err != nil {
+		return failure(err)
+	}
+
+	return nil
 }
 
 // now is the system time, in VMS's format.

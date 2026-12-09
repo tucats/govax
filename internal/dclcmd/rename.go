@@ -63,7 +63,7 @@ func (c *Context) RenameSelected(inputs []string, output string, log, newVersion
 		return err
 	}
 
-	var failure string
+	var failure error
 
 	report := func(r rms.RenamedFile) {
 		if r.OK() {
@@ -74,13 +74,21 @@ func (c *Context) RenameSelected(inputs []string, output string, log, newVersion
 			return
 		}
 
+		// A host name: RENAME renames volume files only
+		// (hostNameCondition).
+		if r.Stage == rms.RenameSearching {
+			if cond, ok := c.hostNameCondition(r.Old); ok {
+				r.Old, r.Status, r.STV = cond.Name, cond.Status, cond.STV
+			}
+		}
+
 		lines := renameFailureMessage(r)
 		for _, line := range lines {
 			c.Printf("%s\n", line)
 		}
 
-		if failure == "" {
-			failure = strings.TrimPrefix(lines[0], "%")
+		if failure == nil {
+			failure = renameFailure(lines)
 		}
 	}
 
@@ -117,8 +125,8 @@ func (c *Context) RenameSelected(inputs []string, output string, log, newVersion
 		}
 	}
 
-	if failure != "" {
-		return vmserrors.InhibitMessage(errors.New(failure))
+	if failure != nil {
+		return vmserrors.InhibitMessage(failure)
 	}
 
 	if leftOut > 0 && other == 0 {
@@ -153,6 +161,13 @@ func renameFailureMessage(r rms.RenamedFile) []string {
 		head = "%RENAME-E-OPENIN, error opening " + r.Old + " as input"
 	}
 
+	// A search's or a new name's failure shows the lines every
+	// utility's does (conditionLines); the rest show the STV whenever it
+	// says more.
+	if r.Stage == rms.RenameSearching || r.Stage == rms.RenameParsing {
+		return append([]string{head}, strings.Split(StatusLines(r.Status, r.STV), "\n")...)
+	}
+
 	lines := []string{head, ConditionLine(r.Status)}
 
 	if r.STV != 0 && r.STV != r.Status {
@@ -160,6 +175,28 @@ func renameFailureMessage(r rms.RenamedFile) []string {
 	}
 
 	return lines
+}
+
+// renameFailure is the error RENAME ends with when a file failed, lines
+// its first failure's message: $STATUS is that message's shared status
+// in RENAME's facility, with the inhibit bit (%X1090123A for SEARCHFAIL,
+// as VMS 7.1's was: testdata/msg157, F04), or SS$_ABORT for
+// NOTRENAMED, which no probe showed the status of.
+func renameFailure(lines []string) error {
+	text := strings.TrimPrefix(lines[0], "%")
+	prefix, ident := "RENAME-E", ""
+
+	if rest, ok := strings.CutPrefix(text, prefix+"-"); ok {
+		ident, _, _ = strings.Cut(rest, ",")
+	}
+
+	if m, ok := sharedFileMessages[ident]; ok {
+		if status, ok := utilityStatus(prefix, vmsdef.LibrarySymbols[m.number]); ok {
+			return vmserrors.ConditionError{Status: status, Text: text}
+		}
+	}
+
+	return errors.New(text)
 }
 
 // ConditionLine is condition value code's message as a continuation line,

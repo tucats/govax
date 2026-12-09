@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/tucats/govax/internal/rms"
-	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -74,7 +73,11 @@ func (c *Context) Append(o AppendOptions) error {
 	openExisting := func() (bool, error) {
 		loc, err := c.ContainerSession.LocateOutput(o.Output, false)
 		if err != nil {
-			return false, FileFailure(err, o.Output)
+			// A device that isn't there is OPENOUT over RMS$_DEV
+			// (testdata/msg157, O02).
+			cond := c.ContainerSession.Condition(err, o.Output, "", true)
+
+			return false, appendOpenOut(cond.Name, cond.Status, cond.STV)
 		}
 
 		f, err := c.ContainerSession.OpenDCLFile(loc, rms.DCLAccess{Append: true})
@@ -84,7 +87,7 @@ func (c *Context) Append(o AppendOptions) error {
 		// R1); any other failure is taken as no file there.
 		var openErr *rms.DCLFileError
 		if errors.As(err, &openErr) && openErr.Status == rmsFLK {
-			return false, appendOpenOut(outName, rmsFLK)
+			return false, appendOpenOut(outName, rmsFLK, 0)
 		}
 
 		if err != nil {
@@ -124,7 +127,11 @@ func (c *Context) Append(o AppendOptions) error {
 
 				if !there {
 					if !o.NewVersion {
-						return appendOpenOut(outName, vmsdef.Symbols["RMS$_FNF"])
+						// RMS$_FNF, or RMS$_DNF for a directory not
+						// there (testdata/msg157, O02).
+						cond := c.ContainerSession.Condition(&rms.NotFoundError{Spec: o.Output}, o.Output, "", false)
+
+						return appendOpenOut(outName, cond.Status, cond.STV)
 					}
 
 					// /NEW_VERSION makes the output from the first file,
@@ -186,7 +193,9 @@ func (c *Context) Append(o AppendOptions) error {
 func (c *Context) appendCreate(o AppendOptions, f rms.SearchedFile, outName *string, open func() (bool, error)) error {
 	results, err := c.ContainerSession.Copy(f.Name, false, o.Output, false, rms.CopyOptions{})
 	if err != nil || len(results) == 0 {
-		return appendOpenOut(*outName, vmsdef.Symbols["RMS$_FNF"])
+		cond := c.ContainerSession.Condition(&rms.NotFoundError{Spec: o.Output}, o.Output, "", false)
+
+		return appendOpenOut(*outName, cond.Status, cond.STV)
 	}
 
 	r := results[0]
@@ -209,12 +218,14 @@ func (c *Context) appendCreate(o AppendOptions, f rms.SearchedFile, outName *str
 type appendOutputError struct{ vmserrors.ConditionError }
 
 // appendOpenOut is APPEND's OPENOUT for an output it couldn't open, over
-// RMS's reason sts: RMS$_FNF for one that isn't there, as VMS 7.1 said it
-// (C.8, A01), RMS$_FLK for one another process has open
-// (testdata/shr155), the name expanded with no version either way.
-func appendOpenOut(name string, sts uint32) error {
+// RMS's reason sts, with its secondary status stv: RMS$_FNF for one that
+// isn't there, as VMS 7.1 said it (C.8, A01), RMS$_DNF or RMS$_DEV for a
+// directory or device that isn't (testdata/msg157, O02), RMS$_FLK for one
+// another process has open (testdata/shr155), the name expanded with no
+// version.
+func appendOpenOut(name string, sts, stv uint32) error {
 	return appendOutputError{vmserrors.ConditionError{
-		Status: appendOpenOutStatus, Text: fmt.Sprintf("APPEND-E-OPENOUT, error opening %s as output\n%s", name, ConditionLine(sts)),
+		Status: appendOpenOutStatus, Text: fmt.Sprintf("APPEND-E-OPENOUT, error opening %s as output\n%s", name, StatusLines(sts, stv)),
 	}}
 }
 
@@ -226,7 +237,7 @@ func (c *Context) appendOpenIn(input string, err error) error {
 		return FileFailure(err, input)
 	}
 
-	text := "APPEND-E-OPENIN, error opening " + missing.Name + " as input\n" + ConditionLine(missing.Status)
+	text := "APPEND-E-OPENIN, error opening " + missing.Name + " as input\n" + StatusLines(missing.Status, missing.STV)
 	c.Printf("%%%s\n", text)
 
 	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: appendOpenInStatus, Text: text})

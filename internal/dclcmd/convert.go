@@ -184,7 +184,13 @@ func (conv *conversion) readInputs() ([]*rms.ConvertInput, error) {
 		case errors.As(err, &open):
 			return nil, convertOpenFailure(convOpenIn, "OPENIN", open.Name, "input", open.Status, open.STV)
 		case hostDenied(err) != nil:
-			return nil, convertOpenFailure(convOpenIn, "OPENIN", hostDenied(err).Name, "input", rmsPRV, 0)
+			return nil, convertOpenFailure(convOpenIn, "OPENIN", hostDenied(err).MessageName(), "input", rmsPRV, 0)
+		case errors.As(err, new(*rms.NotMountedError)):
+			// A device with no volume: OPENIN over RMS$_DEV (RMS$_DNR), as
+			// VMS 7.1's CONVERT said it (testdata/msg157's F11).
+			missing := s.NotFound(name)
+
+			return nil, convertOpenFailure(convOpenIn, "OPENIN", missing.Name, "input", missing.Status, missing.STV)
 		case err != nil:
 			return nil, FileFailure(err, name)
 		}
@@ -201,8 +207,21 @@ func (conv *conversion) readInputs() ([]*rms.ConvertInput, error) {
 func convertOpenFailure(status uint32, ident, name, direction string, sts, stv uint32) error {
 	return vmserrors.ConditionError{
 		Status: status,
-		Text:   "CONV-F-" + ident + ", error opening " + name + " as " + direction + "\n" + conditionLineWith(sts, stv),
+		Text:   "CONV-F-" + ident + ", error opening " + name + " as " + direction + "\n" + convertLines(sts, stv),
 	}
+}
+
+// convertLines are the lines under CONVERT's OPENIN or OPENOUT: RMS's
+// status, the STV in its text where its message takes one, and the
+// secondary condition under RMS$_DNF (SS$_NOSUCHFILE), as under every
+// utility's (conditionLines; testdata/msg157's F11 and O04).
+func convertLines(sts, stv uint32) string {
+	text := conditionLineWith(sts, stv)
+	if stv != 0 && secondaryShown[sts] {
+		text += "\n" + ConditionLine(stv)
+	}
+
+	return text
 }
 
 // outputName is the output's name: a wildcard is OPENOUT with RMS$_FNM, the name
@@ -597,7 +616,7 @@ func (conv *conversion) openExceptions() error {
 
 	loc, err := s.Locate(conv.req.ExceptionsFile, false)
 	if denied := hostDenied(err); denied != nil {
-		return convertOpenFailure(convOpenOut, "OPENOUT", denied.Name, "output", rmsPRV, 0)
+		return convertOpenFailure(convOpenOut, "OPENOUT", denied.MessageName(), "output", rmsPRV, 0)
 	}
 
 	if err != nil {

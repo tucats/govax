@@ -11,8 +11,8 @@
  * Why a line is built rather than written a record at a time: a record's
  * carriage control may leave its line open, for the next record to go on
  * with (a FORTRAN "$" record, a prompt; a record with no carriage
- * control at all), so a line is written, with LIB$PUT_OUTPUT, only when
- * the carriage control ends it.
+ * control at all), so a line is written, with LIB$PUT_OUTPUT (or $PUT,
+ * to /OUTPUT's file), only when the carriage control ends it.
  */
 DECLARE 1 OUTPUT BASED(OUT),
           /* /PAGE: the lines a screen shows before "Press RETURN to
@@ -25,7 +25,11 @@ DECLARE 1 OUTPUT BASED(OUT),
           /* The line being built, and whether the carriage control has
            * left it open: written, but not ended. */
           2 LINE       CHARACTER(32767) VARYING,
-          2 OPEN       BIT(1) ALIGNED;
+          2 OPEN       BIT(1) ALIGNED,
+          /* /OUTPUT=file: the RAB of the file the lines go to, NULL() for
+           * SYS$OUTPUT; /NOOUTPUT: no line goes anywhere. */
+          2 TO_FILE    POINTER,
+          2 DISCARD    BIT(1) ALIGNED;
 
 /* TYPE's own procedures, in TYPE.PLI. */
 DECLARE TYPE_FILE ENTRY(CHARACTER(*), FIXED BINARY(31), POINTER)

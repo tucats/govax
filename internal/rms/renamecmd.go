@@ -168,7 +168,19 @@ func (s *Session) Rename(inputs []string, output string, opts RenameOptions) []R
 // directory for the next. Only the files sel selects are found.
 func (s *Session) findRenameInputs(input string, sticky *defaultName, sel FileSelection) ([]renameSource, *RenamedFile, *defaultName) {
 	fail := func(expanded string, sts uint32) *RenamedFile {
-		return &RenamedFile{Old: expanded, Status: sts, STV: sts, Stage: RenameSearching}
+		// A missing directory's secondary status is SS$_NOSUCHFILE, a
+		// missing device's SS$_NOSUCHDEV, as VMS 7.1's said them
+		// (testdata/msg157, F04); the rest carry the status twice.
+		stv := sts
+
+		switch sts {
+		case rmsDirNotFound:
+			stv = ssNoSuchFile
+		case rmsDeviceError:
+			stv = ssNoSuchDevice
+		}
+
+		return &RenamedFile{Old: expanded, Status: sts, STV: stv, Stage: RenameSearching}
 	}
 
 	leftOut := false
@@ -266,14 +278,17 @@ func (s *Session) expandRenameInput(input string, sticky *defaultName) ([]resolv
 }
 
 // searchRenameElement finds the files one resolved input names, or the
-// status saying why there are none: RMS$_DNR (not mounted), RMS$_DNF (no
+// status saying why there are none: RMS$_DEV (no such device), RMS$_DNR
+// (nothing mounted there), RMS$_DNF (no
 // such directory), RMS$_PRV (a directory the process may not search), or
 // RMS$_FNF, which is also the status when sel selects none of the files
 // found, leftOut then set.
 func searchRenameElement(s *Session, r resolvedSpec, sel FileSelection) (matches []filespec.Match, sts uint32, leftOut bool) {
 	vol, ok := s.lookupVolume(r.Spec.Device)
 	if !ok {
-		return nil, rmsDeviceNotReady, false
+		sts, _ := s.unmounted(&NotMountedError{Device: r.Spec.Device})
+
+		return nil, sts, false
 	}
 
 	if !r.Spec.Recursive && !strings.ContainsAny(strings.Join(r.Spec.Dirs, "."), "*%") {
@@ -318,6 +333,16 @@ func (s *Session) renameOne(ctx *Context, src renameSource, output string, opts 
 	}
 
 	result.New = shown.resultFor(target)
+
+	// A new name whose directory or device isn't there can't be made:
+	// RMS$_DNF (with SS$_NOSUCHFILE) or RMS$_DEV (with SS$_NOSUCHDEV),
+	// which RENAME shows as OPENOUT, as VMS 7.1's did (testdata/msg157,
+	// O03). A device that exists with nothing mounted is left to $RENAME.
+	if sts, stv := s.renameTargetMissing(target); sts != 0 {
+		result.Status, result.STV, result.Stage = sts, stv, RenameParsing
+
+		return result, true
+	}
 
 	// /CONFIRM names both files, the new one's version the one it will
 	// get, as VMS 7.1's RENAME asked (testdata/sel139's K10).
@@ -449,6 +474,26 @@ func (s *Session) RenameTarget(old, output, inputVersion string, newVersion bool
 	}
 
 	return name, 0, 0
+}
+
+// renameTargetMissing is the status and STV for target, a new name,
+// whose directory (RMS$_DNF, SS$_NOSUCHFILE) or device (RMS$_DEV,
+// SS$_NOSUCHDEV) isn't there, or zeros.
+func (s *Session) renameTargetMissing(target filespec.Spec) (uint32, uint32) {
+	vol, ok := s.lookupVolume(target.Device)
+	if !ok {
+		if sts, stv := s.unmounted(&NotMountedError{Device: target.Device}); sts == rmsDeviceError {
+			return sts, stv
+		}
+
+		return 0, 0
+	}
+
+	if _, err := filespec.ResolveDirectory(vol, target.Dirs); err != nil {
+		return rmsDirNotFound, ssNoSuchFile
+	}
+
+	return 0, 0
 }
 
 // RenameFile renames the file old to target, both full names (target as

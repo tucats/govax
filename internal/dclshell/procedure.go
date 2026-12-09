@@ -1015,6 +1015,10 @@ func (c *Interpreter) openProcedure(file string, host bool) (*procedureSource, e
 		return nil, procedureNotFound(fe)
 	}
 
+	if fe := c.missingDevice(err, file, ".COM"); fe != nil {
+		return nil, procedureNotFound(fe)
+	}
+
 	if err != nil {
 		return nil, dclcmd.FileFailure(err, file)
 	}
@@ -1033,12 +1037,26 @@ func (c *Interpreter) openProcedure(file string, host bool) (*procedureSource, e
 			}
 		}
 
+		// A host file that isn't there is OPENIN over RMS$_FNF, or over
+		// RMS$_DNF (SS$_NOSUCHFILE) when its directory isn't either, the
+		// name in quotes, as every message names a host file
+		// (docs/planning/PHASE-157 - normalized messages.md, D.3).
+		name := procedureHostNames(loc.Name)[0]
+
 		var notFound *respath.NotFoundError
 		if errors.As(firstErr, &notFound) {
-			return nil, procedureNotFound(&rms.DCLFileError{Name: procedureHostNames(loc.Name)[0], Status: rmsFNF})
+			fe := &rms.DCLFileError{Name: rms.QuoteHost(name), Status: rmsFNF}
+			if _, err := c.ContainerSession.HostStat(filepath.Dir(name)); err != nil {
+				fe.Status, fe.STV = rmsDNF, ssNoSuchFile
+			}
+
+			return nil, procedureNotFound(fe)
 		}
 
-		return nil, dclcmd.FileFailure(firstErr, file)
+		// Any other failure is RMS's condition for the host file.
+		cond := c.ContainerSession.Condition(firstErr, name, "", false)
+
+		return nil, procedureNotFound(&rms.DCLFileError{Name: rms.QuoteHost(name), Status: cond.Status, STV: cond.STV})
 	}
 
 	// A name that is a device alone, a logical name such as SYS$SYLOGIN:,
@@ -1058,6 +1076,10 @@ func (c *Interpreter) openProcedure(file string, host bool) (*procedureSource, e
 		var notFound *rms.NotFoundError
 		if errors.As(err, &notFound) {
 			return nil, procedureNotFound(c.ContainerSession.NotFound(loc.Name))
+		}
+
+		if fe := c.missingDevice(err, loc.Name, ""); fe != nil {
+			return nil, procedureNotFound(fe)
 		}
 
 		// One the process's protection refuses is OPENIN over RMS$_PRV,
@@ -1093,6 +1115,12 @@ func (c *Interpreter) openProcedure(file string, host bool) (*procedureSource, e
 	}
 
 	return source, nil
+}
+
+// missingDevice is rms.Session.MissingDevice, a device with no volume
+// as the file DCL couldn't open (testdata/msg157's F15, F16, and O18).
+func (c *Interpreter) missingDevice(err error, spec, dna string) *rms.DCLFileError {
+	return c.ContainerSession.MissingDevice(err, spec, dna)
 }
 
 // procedureNotFound is @'s message for a procedure file that isn't

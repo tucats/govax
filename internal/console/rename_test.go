@@ -38,7 +38,7 @@ func renameLines(t *testing.T, d *Dispatcher, out *bytes.Buffer, command string)
 	t.Helper()
 
 	out.Reset()
-	
+
 	err := d.Dispatch(command)
 
 	return strings.Split(strings.TrimRight(out.String(), "\n"), "\n"), err
@@ -120,9 +120,12 @@ func TestRename_failureMessages(t *testing.T) {
 			"-RMS-E-ENT, ACP enter function failed",
 			"-SYSTEM-W-DUPFILENAME, duplicate file name",
 		}},
+		// A target directory that isn't there: OPENOUT naming the
+		// target, as VMS 7.3 said it (testdata/msg157).
 		{"RENAME FIRST.TXT [NOSUCH]", []string{
-			"%RENAME-E-OPENIN, error opening DUA0:[000000]FIRST.TXT;1 as input",
+			"%RENAME-E-OPENOUT, error opening DUA0:[NOSUCH]FIRST.TXT; as output",
 			"-RMS-E-DNF, directory not found",
+			"-SYSTEM-W-NOSUCHFILE, no such file",
 		}},
 	} {
 		lines, err := renameLines(t, d, out, tc.command)

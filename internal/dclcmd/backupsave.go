@@ -87,10 +87,15 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 
 	loc, err := c.ContainerSession.LocateOutput(cmd.Output.Text, cmd.Output.Host)
 	if denied := hostDenied(err); denied != nil {
-		return backupMessageWith(vmsdef.BackupOpenOut, []uint32{rmsPRV}, denied.Name)
+		return backupMessageWith(saveSetOpenOut, []uint32{rmsPRV}, denied.MessageName())
 	}
 
 	if err != nil {
+		// A device that doesn't exist is PARSE (backupParse).
+		if cond := c.ContainerSession.Condition(err, cmd.Output.Text, "", true); cond.Status == rmsDEV {
+			return backupParse(cond)
+		}
+
 		return FileFailure(err, cmd.Output.Text)
 	}
 
@@ -104,7 +109,11 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 
 	out, err := c.ContainerSession.CreateSaveSet(loc, rms.SaveSetOptions{BlockSize: int(summary.BlockSize), Owner: &owner, Protection: protection})
 	if err != nil {
-		return backupMessageWith(vmsdef.BackupOpenOut, fileErrorCauses(err), saveSetDisplayName(c.ContainerSession, loc))
+		if cond := c.ContainerSession.Condition(err, cmd.Output.Text, "", true); cond.Status == rmsDEV {
+			return backupParse(cond)
+		}
+
+		return backupMessageWith(saveSetOpenOut, fileErrorCauses(err), saveSetDisplayName(c.ContainerSession, loc))
 	}
 
 	// The save set is held from here to Finish; a command unwound at a
@@ -233,6 +242,13 @@ func (s *backupSave) search(input string) {
 
 	var fileErr *rms.DCLFileError
 	if errors.As(err, &fileErr) {
+		// A wildcard that matches nothing is no failure of its own: the
+		// save ends with NOFILES (finish), as VMS 7.1's did
+		// (testdata/msg157, W01).
+		if fileErr.Status == rmsFileNotFound && strings.ContainsAny(input, "*%") {
+			return
+		}
+
 		s.messageWith(vmsdef.BackupSearchFail, fileErrorCauses(err), fileErr.Name)
 
 		return
@@ -347,6 +363,11 @@ func (s *backupSave) note(code uint32) {
 		s.status = code
 	}
 }
+
+// saveSetOpenOut is OPENOUT as a save ends with it when it can't make
+// its save set, severity F, as VMS 7.1's was (%X10A38014:
+// testdata/msg157, O17); a file a restore can't make is severity E.
+var saveSetOpenOut = vmsdef.BackupOpenOut&^7 | 4
 
 // finish ends a save: NOFILES when the searches found files and none
 // was saved (/SINCE=TOMORROW, or the process may read none of them),

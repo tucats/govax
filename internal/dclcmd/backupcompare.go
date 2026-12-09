@@ -39,12 +39,12 @@ import (
 func (c *Context) compareSaveSet(cmd BackupCommand) error {
 	in, err := c.ReadSaveSet(cmd.Input, backup.Options{CheckCRC: cmd.CheckCRC})
 	if err != nil {
-		return backupOpenFailure(err)
+		return c.backupOpenFailure(err)
 	}
 
 	target, err := c.restoreTarget(*cmd.Output)
 	if denied := hostDenied(err); denied != nil {
-		return backupMessageWith(vmsdef.BackupOpenIn, []uint32{rmsPRV}, denied.Name)
+		return backupMessageWith(vmsdef.BackupOpenIn, []uint32{rmsPRV}, denied.MessageName())
 	}
 
 	if err != nil {
@@ -85,18 +85,20 @@ func (r *backupRestore) compare(f *backup.File, loc rms.FileLocation) {
 		return
 	}
 
+	name := shownFileName(loc, result.Name)
+
 	for _, vbn := range result.Differences {
-		r.message(vmsdef.BackupVerifyErr, vbn, result.Name)
+		r.message(vmsdef.BackupVerifyErr, vbn, name)
 	}
 
 	for _, m := range f.Missing() {
-		r.message(vmsdef.BackupVBNMissing, result.Name, m.First, m.Last)
+		r.message(vmsdef.BackupVBNMissing, name, m.First, m.Last)
 	}
 
 	r.files++
 
 	if r.log {
-		r.message(vmsdef.BackupCompared, result.Name)
+		r.message(vmsdef.BackupCompared, name)
 	}
 }
 
@@ -121,7 +123,7 @@ func (r *backupRestore) openInFailure(loc rms.FileLocation, err error) {
 		reasons = append(reasons, "-"+strings.TrimPrefix(FileFailure(err, name).Error(), "%"))
 	}
 
-	r.message(vmsdef.BackupOpenIn&^7|2, name)
+	r.message(vmsdef.BackupOpenIn&^7|2, shownFileName(loc, name))
 
 	for _, reason := range reasons {
 		r.c.Printf("%s\n", reason)

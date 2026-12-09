@@ -52,7 +52,7 @@ func TestCopyNull(t *testing.T) {
 		t.Errorf("COPY/LOG A.TXT NL: said %q", got)
 	}
 
-	if err := c.Copy("NONE.TXT", false, "NL:", false, rms.CopyOptions{}); err == nil || !strings.Contains(err.Error(), "SEARCHFAIL") {
-		t.Errorf("COPY NONE.TXT NL:: %v, want SEARCHFAIL", err)
+	if err := c.Copy("NONE.TXT", false, "NL:", false, rms.CopyOptions{}); err == nil || !strings.Contains(err.Error(), "OPENIN") {
+		t.Errorf("COPY NONE.TXT NL:: %v, want OPENIN", err)
 	}
 }

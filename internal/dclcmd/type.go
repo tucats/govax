@@ -87,7 +87,80 @@ func (c *Context) Type(specText string, host, paged bool) error {
 // VMS 7.1's TYPE (testdata/sel139's T02, T03). A time or UIC sel can't
 // read ends the command before any file is looked for.
 func (c *Context) TypeSelected(specText string, host, paged bool, sel SelectionQualifiers) error {
-	return c.TypeList([]string{specText}, host, paged, sel)
+	return c.TypeList([]string{specText}, host, paged, sel, TypeOutput{})
+}
+
+// TypeOutput is TYPE's /OUTPUT: where the text goes. The zero value is
+// SYS$OUTPUT, as with no /OUTPUT or /OUTPUT with no file.
+type TypeOutput struct {
+	// File is /OUTPUT's file: its name by default TYPE and its type .LIS
+	// (the DCL Dictionary, TYPE).
+	File string
+
+	// None is /NOOUTPUT: the text is shown nowhere.
+	None bool
+}
+
+// typeOutputDefault is the default name of /OUTPUT's file.
+const typeOutputDefault = "TYPE.LIS"
+
+// typeText is where TYPE's text goes: /OUTPUT's file's text, when there is
+// one, nowhere with /NOOUTPUT, else SYS$OUTPUT. A message isn't text: it
+// goes to SYS$OUTPUT whatever /OUTPUT says.
+func (c *Context) typeText(text string) {
+	switch {
+	case c.typeOutput.None:
+	case c.typeSink != nil:
+		c.typeSink.WriteString(text)
+	default:
+		c.Printf("%s", text)
+	}
+}
+
+// typeOutputFile is /OUTPUT's file, out, as the location TYPE makes, its
+// name's missing parts TYPE.LIS's. One that can't be made is
+// TYPE-F-OPENOUT over RMS's condition, the name expanded, as VMS 7.1's
+// TYPE said it (testdata/msg157, O20), before any file is typed:
+//
+//	%TYPE-F-OPENOUT, error opening DUA1:[MSG157.NOSUCHDIR]Y.TXT; as output
+//	-RMS-E-DNF, directory not found
+//	-SYSTEM-W-NOSUCHFILE, no such file
+func (c *Context) typeOutputFile(out string) (rms.FileLocation, error) {
+	s := c.ContainerSession
+
+	spec := out
+	if parsed, _, err := s.Parse(out, typeOutputDefault, "", true, false); err == nil {
+		spec = parsed.String()
+	}
+
+	loc, err := s.LocateOutput(spec, false)
+	if err == nil {
+		err = s.OutputPossible(loc)
+	}
+
+	if err != nil {
+		return loc, c.outputFailure("TYPE-F", err, out, typeOutputDefault)
+	}
+
+	return loc, nil
+}
+
+// writeTypeOutput writes text, what TYPE typed, to loc, /OUTPUT's file,
+// a line a record.
+func (c *Context) writeTypeOutput(loc rms.FileLocation, out, text string) error {
+	var records [][]byte
+
+	if text != "" {
+		for line := range strings.SplitSeq(strings.TrimSuffix(text, "\n"), "\n") {
+			records = append(records, []byte(line))
+		}
+	}
+
+	if _, err := c.ContainerSession.CreateRecordFile(loc, rms.TextRecords, records); err != nil {
+		return c.outputFailure("TYPE-F", err, out, typeOutputDefault)
+	}
+
+	return nil
 }
 
 // TypeList is TypeSelected of each of specs, a list, each element taking
@@ -96,7 +169,7 @@ func (c *Context) TypeSelected(specText string, host, paged bool, sel SelectionQ
 // (testdata/sel139's T06). An element that fails has its message shown
 // and the next is typed; the last one's failure is the command's, as
 // DELETE's is. /CONFIRM's ALL and QUIT hold across the list.
-func (c *Context) TypeList(specs []string, host, paged bool, sel SelectionQualifiers) error {
+func (c *Context) TypeList(specs []string, host, paged bool, sel SelectionQualifiers, output TypeOutput) (err error) {
 	// A long command gives the machine up now and then (context.go).
 	defer c.yielding()()
 
@@ -105,6 +178,39 @@ func (c *Context) TypeList(specs []string, host, paged bool, sel SelectionQualif
 		return err
 	}
 
+	// /OUTPUT's file is made first, and written when every file has been
+	// typed; the text isn't paged.
+	c.typeOutput = output
+	defer func() { c.typeOutput, c.typeSink = TypeOutput{}, nil }()
+
+	if output.File != "" {
+		loc, openErr := c.typeOutputFile(output.File)
+		if openErr != nil {
+			return openErr
+		}
+
+		sink := &strings.Builder{}
+		c.typeSink, paged = sink, false
+
+		// Deferred before the reset above runs (defers run last first),
+		// so the text is still there; a failure to write it is the
+		// command's, unless typing failed first.
+		defer func() {
+			if werr := c.writeTypeOutput(loc, output.File, sink.String()); werr != nil && err == nil {
+				err = werr
+			}
+		}()
+	}
+
+	if output.None {
+		paged = false
+	}
+
+	return c.typeList(specs, host, paged, selection)
+}
+
+// typeList is TypeList with the selection read and the output chosen.
+func (c *Context) typeList(specs []string, host, paged bool, selection rms.FileSelection) error {
 	if !host && len(specs) > 1 {
 		specs = c.ContainerSession.ListElements(specs)
 	}
@@ -116,7 +222,10 @@ func (c *Context) TypeList(specs []string, host, paged bool, sel SelectionQualif
 			break
 		}
 
-		err := c.typeOne(spec, host, paged, selection, len(specs) > 1)
+		// A file from the list's second element or later is headed, the
+		// first element's isn't, as VMS 7.1's TYPE did (testdata/
+		// sel139's T06, msg157's F35).
+		err := c.typeOne(spec, host, paged, selection, i > 0)
 		if err == nil {
 			continue
 		}
@@ -139,7 +248,7 @@ func (c *Context) TypeList(specs []string, host, paged bool, sel SelectionQualif
 const typeDefaultType = "LIS"
 
 // typeOne is TYPE of one specification, its selection read; headed for
-// an element of a list (rms.Session.TypeHeaded).
+// a list's second element or later (rms.Session.TypeHeaded).
 func (c *Context) typeOne(specText string, host, paged bool, selection rms.FileSelection, headed bool) error {
 	if !host {
 		if handled, err := c.TypeDCL(specText); handled {
@@ -167,7 +276,7 @@ func (c *Context) typeOne(specText string, host, paged bool, selection rms.FileS
 	// With /CONFIRM, each file's text is shown as it is read, before
 	// the question about the next, and not paged.
 	if selection.Confirm != nil {
-		selection.Confirm.Acted = func(result any) { c.Printf("%s", result.(string)) }
+		selection.Confirm.Acted = func(result any) { c.typeText(result.(string)) }
 	}
 
 	var text string
@@ -192,7 +301,7 @@ func (c *Context) typeOne(specText string, host, paged bool, selection rms.FileS
 		return nil
 	}
 
-	c.Printf("%s", text)
+	c.typeText(text)
 
 	return nil
 }
@@ -258,13 +367,26 @@ func (c *Context) typeFailure(err error, specText string, loc rms.FileLocation) 
 		return nil
 	}
 
-	var hostErr *hfs.Error
+	var (
+		hostErr    *hfs.Error
+		notMounted *rms.NotMountedError
+	)
 
 	switch {
+	case !loc.Host && errors.As(err, &notMounted):
+		// A device with no volume: SEARCHFAIL over RMS$_DEV (RMS$_DNR),
+		// as VMS 7.1's TYPE said it (testdata/msg157's F01).
+		missing := c.ContainerSession.NotFound(specText)
+
+		return typeMissing(missing.Name, missing.Status, missing.STV)
 	case loc.Host && errors.Is(err, fs.ErrNotExist):
-		return typeMissing(loc.Name, vmsdef.Symbols["RMS$_FNF"], 0)
+		// A host file isn't there: SEARCHFAIL, as for a volume's name
+		// that found none, the path in quotes (D.3).
+		cond := c.hostFileCondition(err, loc.Name, false)
+
+		return typeMissing(cond.Name, cond.Status, cond.STV)
 	case loc.Host && errors.As(err, &hostErr):
-		return TypeOpenFailure(loc.Name, hostErr.Status)
+		return TypeOpenFailure(rms.QuoteHost(loc.Name), hostErr.Status)
 	case !loc.Host && errors.As(err, &notFound):
 		missing := c.ContainerSession.NotFound(specText)
 
@@ -288,7 +410,7 @@ func (c *Context) typeFailure(err error, specText string, loc rms.FileLocation) 
 			return typeMissing(c.expandedName(specText), vmsdef.Symbols["RMS$_PRV"], 0)
 		}
 
-		return TypeOpenFailure(denied.Name, vmsdef.Symbols["RMS$_PRV"])
+		return TypeOpenFailure(denied.MessageName(), vmsdef.Symbols["RMS$_PRV"])
 	}
 
 	var bad *rms.NameError
@@ -316,10 +438,7 @@ func TypeOpenFailure(name string, sts uint32) error {
 //	%TYPE-W-SEARCHFAIL, error searching for DUA1:[000000]NOSUCH.TXT;
 //	-RMS-E-FNF, file not found
 func typeMissing(name string, status, stv uint32) error {
-	text := "TYPE-W-SEARCHFAIL, error searching for " + name + "\n" + ConditionLine(status)
-	if stv != 0 {
-		text += "\n" + ConditionLine(stv)
-	}
+	text := "TYPE-W-SEARCHFAIL, error searching for " + name + "\n" + StatusLines(status, stv)
 
 	return vmserrors.ConditionError{Status: typeSearchFail | stsInhibitMsg, Text: text}
 }

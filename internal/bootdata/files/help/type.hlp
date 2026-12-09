@@ -124,6 +124,17 @@
    /BEFORE and /SINCE test the date on which each file was last
    modified.  You must specify one of them.
 
+/OUTPUT
+
+      /OUTPUT[=filespec]
+      /NOOUTPUT
+
+   Writes the text to a file instead of the terminal.  The file's name
+   takes the parts you leave out from TYPE.LIS.  /OUTPUT with no file, or
+   no /OUTPUT, displays the text on SYS$OUTPUT, and /NOOUTPUT displays
+   nothing.  A file that can't be made causes %TYPE-F-OPENOUT with the
+   reason, before any file is typed.
+
 /PAGE
 
    Displays the file one screen at a time.  After each screen, TYPE

@@ -894,7 +894,15 @@ func (d *Dispatcher) bindGrammar() {
 			span = parsed
 		}
 
-		return d.Console.cmd().Dump(r.String("SPEC"), records, span)
+		// /OUTPUT, with or without a file, writes the dump to one;
+		// /NOOUTPUT and none show it.
+		var output *string
+		if r.Present("OUTPUT") && !r.Negated("OUTPUT") && !r.Defaulted("OUTPUT") {
+			name := r.String("OUTPUT")
+			output = &name
+		}
+
+		return d.Console.cmd().Dump(r.String("SPEC"), records, span, output)
 	})
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 6): DELETE reclaims a file's
@@ -964,7 +972,13 @@ func (d *Dispatcher) bindGrammar() {
 			return err
 		}
 
-		if err := d.Console.cmd().TypeList(nonEmpty(r.List("SPEC")), r.Present("HOST"), r.Present("PAGE"), selection); err != nil {
+		// /OUTPUT=file writes the text there, /NOOUTPUT nowhere.
+		output := dclcmd.TypeOutput{None: r.Negated("OUTPUT")}
+		if r.Present("OUTPUT") && !r.Negated("OUTPUT") && !r.Defaulted("OUTPUT") {
+			output.File = r.String("OUTPUT")
+		}
+
+		if err := d.Console.cmd().TypeList(nonEmpty(r.List("SPEC")), r.Present("HOST"), r.Present("PAGE"), selection, output); err != nil {
 			return err
 		}
 

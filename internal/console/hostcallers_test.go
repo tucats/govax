@@ -30,18 +30,18 @@ const hostPRV = "-RMS-E-PRV, insufficient privilege or file protection violation
 // each refused as it refuses a volume file the process's protection
 // keeps it from (Decision 5).
 var hostCommands = []hostCommand{
-	{`TYPE "H/notes.txt"`, []string{"%TYPE-W-OPENIN, error opening H/notes.txt as input", hostPRV}},
-	{`TYPE/HOST "H/notes.txt"`, []string{"%TYPE-W-OPENIN, error opening H/notes.txt as input", hostPRV}},
-	{`COPY "H/notes.txt" Y.TXT`, []string{"%COPY-E-OPENIN, error opening H/notes.txt as input", hostPRV}},
-	{`COPY X.TXT "H/out.txt"`, []string{"%COPY-E-OPENOUT, error opening H/out.txt as output", hostPRV,
+	{`TYPE "H/notes.txt"`, []string{"%TYPE-W-OPENIN, error opening \"H/notes.txt\" as input", hostPRV}},
+	{`TYPE/HOST "H/notes.txt"`, []string{"%TYPE-W-OPENIN, error opening \"H/notes.txt\" as input", hostPRV}},
+	{`COPY "H/notes.txt" Y.TXT`, []string{"%COPY-E-OPENIN, error opening \"H/notes.txt\" as input", hostPRV}},
+	{`COPY X.TXT "H/out.txt"`, []string{"%COPY-E-OPENOUT, error opening \"H/out.txt\" as output", hostPRV,
 		"%COPY-W-NOTCOPIED, DUA1:[PRIV]X.TXT; not copied"}},
-	{`DIRECTORY/OUTPUT="H/dir.lis"`, []string{"%" + strings.TrimPrefix(hostPRV, "-")}},
+	{`DIRECTORY/OUTPUT="H/dir.lis"`, []string{"%DIRECT-F-OPENOUT, error opening \"H/dir.lis\" as output", hostPRV}},
 	{`CREATE/FDL="H/x.fdl" Y.DAT`, []string{"%" + strings.TrimPrefix(hostPRV, "-")}},
-	{`CONVERT "H/notes.txt" Z.TXT`, []string{"%CONV-F-OPENIN, error opening H/notes.txt as input", hostPRV}},
-	{`BACKUP X.TXT "H/s.bck"/SAVE_SET`, []string{"%BACKUP-E-OPENOUT, error opening H/s.bck as output", hostPRV}},
+	{`CONVERT "H/notes.txt" Z.TXT`, []string{"%CONV-F-OPENIN, error opening \"H/notes.txt\" as input", hostPRV}},
+	{`BACKUP X.TXT "H/s.bck"/SAVE_SET`, []string{"%BACKUP-F-OPENOUT, error opening \"H/s.bck\" as output", hostPRV}},
 	{`BACKUP/LIST "H/hello.bck"/SAVE_SET`, []string{"Listing of save set(s)", "",
-		"%BACKUP-F-OPENIN, error opening H/hello.bck as input", hostPRV}},
-	{`BACKUP S.BCK/SAVE_SET "H/*.*"`, []string{"%BACKUP-E-OPENOUT, error opening H/*.* as output", hostPRV}},
+		"%BACKUP-F-OPENIN, error opening \"H/hello.bck\" as input", hostPRV}},
+	{`BACKUP S.BCK/SAVE_SET "H/*.*"`, []string{"%BACKUP-E-OPENOUT, error opening \"H/*.*\" as output", hostPRV}},
 	{`MACRO "H/hello.mar"`, []string{"%MACRO-E-OPENIN, error opening \"H/hello.mar\" as input", hostPRV}},
 	{`MACRO X.MAR/OBJECT="H/hello2.obj"`, []string{"%MACRO-E-OPENOUT, error opening \"H/hello2.obj\" as output", hostPRV}},
 	{`MACRO X.MAR/LIST="H/hello2.lis"`, []string{"%MACRO-E-OPENOUT, error opening \"H/hello2.lis\" as output", hostPRV}},
@@ -51,17 +51,17 @@ var hostCommands = []hostCommand{
 	{`LIBRARY/LIST "H/hello.olb"`, []string{"%LIBRAR-F-OPENIN, error opening \"H/hello.olb\" as input", hostPRV}},
 	{`ANALYZE/OBJECT "H/hello.obj"`, []string{"%ANALYZE-E-OPENIN, error opening \"H/hello.obj\" as input", hostPRV}},
 	{`ANALYZE/RMS_FILE "H/notes.txt"`, []string{"%ANALYZE-E-OPENIN, error opening \"H/notes.txt\" as input", hostPRV}},
-	{`HELP/LIBRARY="H/hello.hlb" FOO`, []string{"%HELP-E-OPENIN, error opening H/hello.hlb as input", hostPRV}},
+	{`HELP/LIBRARY="H/hello.hlb" FOO`, []string{"%HELP-E-OPENIN, error opening \"H/hello.hlb\" as input", hostPRV}},
 	{`HELP/OUTPUT="H/help.txt" HELP`, []string{"%" + strings.TrimPrefix(hostPRV, "-")}},
-	{`@"H/hello.com"`, []string{"%DCL-E-OPENIN, error opening H/hello.com as input", hostPRV}},
-	{`@X.COM/OUTPUT="H/out.lis"`, []string{"%DCL-E-OPENOUT, error opening H/out.lis as output", hostPRV}},
-	{`OPEN/READ F "H/notes.txt"`, []string{"%DCL-E-OPENIN, error opening H/notes.txt as input", hostPRV}},
-	{`OPEN/WRITE G "H/new.txt"`, []string{"%DCL-E-OPENOUT, error opening H/new.txt as output", hostPRV}},
+	{`@"H/hello.com"`, []string{"%DCL-E-OPENIN, error opening \"H/hello.com\" as input", hostPRV}},
+	{`@X.COM/OUTPUT="H/out.lis"`, []string{"%DCL-E-OPENOUT, error opening \"H/out.lis\" as output", hostPRV}},
+	{`OPEN/READ F "H/notes.txt"`, []string{"%DCL-E-OPENIN, error opening \"H/notes.txt\" as input", hostPRV}},
+	{`OPEN/WRITE G "H/new.txt"`, []string{"%DCL-E-OPENOUT, error opening \"H/new.txt\" as output", hostPRV}},
 	{`WRITE SYS$OUTPUT "[" + F$SEARCH("H/*.txt") + "]"`, []string{"[]"}},
 	{`WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("H/notes.txt","EOF")`, []string{
 		"%SYSTEM-F-NOPRIV, insufficient privilege or object protection violation", ` \H/NOTES.TXT\`}},
-	{`RUN "H/hello.exe"`, []string{"%DCL-W-ACTIMAGE, error activating image H/HELLO.EXE",
-		"-CLI-E-IMGNAME, image file H/HELLO.EXE;", hostPRV}},
+	{`RUN "H/hello.exe"`, []string{"%DCL-W-ACTIMAGE, error activating image \"H/hello.exe\"",
+		"-CLI-E-IMGNAME, image file \"H/hello.exe\"", hostPRV}},
 }
 
 // TestHostFileCommands runs each of hostCommands three ways (the phase
@@ -213,4 +213,28 @@ func hostCommandConsole(t *testing.T, key, sysprv bool) (string, func(string) st
 	t.Chdir(t.TempDir())
 
 	return host, dispatch
+}
+
+// TestRunHostImageMissing: RUN of a host image that isn't there names it
+// in double quotes, as given, the image file with the default type .exe
+// (docs/planning/PHASE-157 - normalized messages.md, D.3): IMAGEFNF for
+// the file, or IMGNAME and RMS$_DNF for a directory that isn't there.
+func TestRunHostImageMissing(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	host, dispatch := hostCommandConsole(t, false, false)
+	show := func(text string) string { return strings.ReplaceAll(text, host+"/", "H/") }
+
+	for _, tc := range []struct{ line, want string }{
+		{`RUN "H/nosuch"`, "%DCL-W-ACTIMAGE, error activating image \"H/nosuch\"\n" +
+			"-CLI-E-IMAGEFNF, image file not found \"H/nosuch.exe\""},
+		{`RUN "H/nodir/nosuch.exe"`, "%DCL-W-ACTIMAGE, error activating image \"H/nodir/nosuch.exe\"\n" +
+			"-CLI-E-IMGNAME, image file \"H/nodir/nosuch.exe\"\n-RMS-E-DNF, directory not found\n-SYSTEM-W-NOSUCHFILE, no such file"},
+	} {
+		if got := show(dispatch(strings.ReplaceAll(tc.line, "H/", host+"/"))); got != tc.want {
+			t.Errorf("%s:\n got %q\nwant %q", tc.line, got, tc.want)
+		}
+	}
 }

@@ -43,6 +43,17 @@
    START=n, END=n, and COUNT=n are also accepted.  /BLOCKS is the
    default.
 
+/OUTPUT
+
+      /OUTPUT[=filespec]
+      /NOOUTPUT
+
+   Writes the dump to a file instead of the terminal.  The file's name
+   takes the parts you leave out from the dumped file's name and the type
+   .DMP: DUMP/OUTPUT FOO.DAT writes FOO.DMP.  /NOOUTPUT, or no /OUTPUT,
+   displays the dump on SYS$OUTPUT.  A file that can't be made causes
+   %DUMP-E-OPENOUT with the reason.
+
 /RECORD
 
       /RECORD[=(option[,...])]

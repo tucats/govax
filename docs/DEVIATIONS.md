@@ -2107,10 +2107,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     non-autostart queues all came back stopped after the probe's reboot; one that was stopping is stopped. With the
     key false every queue comes back stopped, as on VMS.
   - **A job's status in SHOW QUEUE and /NOTIFY** is $GETMSG's text of it, unformatted: a DCL utility's status shows
-    its shared message's `!AS` (`%COPY-E-SEARCHFAIL, error searching for !AS`), as VMS's job controller, having no
+    its shared message's `!AS` (`%COPY-E-OPENIN, error opening !AS as input`), as VMS's job controller, having no
     arguments to give, is taken to show it (unconfirmed: the probe's jobs ended with system, RMS, and JBC statuses).
     The utilities' facility names and shared messages are `vmsdef/messages.go`'s `otherFacilities` and
-    `sharedMessages` (subtask 11); COPY's facility number and its SEARCHFAIL's severity, an error, are unconfirmed.
+    `sharedMessages` (subtask 11); COPY's facility number, 103, and its OPENIN's severity, an error, are VMS
+    7.3's statuses (`testdata/msg157`'s round 2: *resolved in Phase 157, subtask 6*).
 - **Status**: kept; the rest of the probe's job sections are held to VMS by `internal/console/batch_test.go`, and
   the reboot by `batchrestart_test.go`.
 

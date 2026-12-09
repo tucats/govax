@@ -170,7 +170,7 @@ func (c *Context) CopySelected(sourceText string, sourceHost bool, destText stri
 		}
 
 		if err != nil {
-			err = c.copyFailure(err, input)
+			err = c.copyFailure(err, input, destText)
 			if i == len(inputs)-1 {
 				return err
 			}
@@ -315,7 +315,7 @@ func (run *copyRun) concatenate(specs []string, destText string, sel rms.FileSel
 
 				results, err := c.ContainerSession.Copy(f.Name, false, destText, false, opts)
 				if err != nil {
-					return copyOutputError{c.copyFailure(err, f.Name)}
+					return copyOutputError{c.copyFailure(err, f.Name, destText)}
 				}
 
 				for _, r := range results {
@@ -390,7 +390,7 @@ func (run *copyRun) separate(specs []string, destText string, sel rms.FileSelect
 
 			results, err := c.ContainerSession.Copy(f.Name, false, withVersionOf(destText, f.Name), false, opts)
 			if err != nil {
-				return copyOutputError{c.copyFailure(err, f.Name)}
+				return copyOutputError{c.copyFailure(err, f.Name, destText)}
 			}
 
 			for _, r := range results {
@@ -425,10 +425,10 @@ func (e copyOutputError) Error() string { return e.err.Error() }
 func (c *Context) copyOpenIn(spec string, err error) error {
 	missing := c.ContainerSession.NotFound(spec)
 	if missing == nil {
-		return c.copyFailure(err, spec)
+		return c.copyFailure(err, spec, "")
 	}
 
-	text := "COPY-E-OPENIN, error opening " + missing.Name + " as input\n" + ConditionLine(missing.Status)
+	text := "COPY-E-OPENIN, error opening " + missing.Name + " as input\n" + StatusLines(missing.Status, missing.STV)
 	c.Printf("%%%s\n", text)
 
 	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: copyOpenIn, Text: text})
@@ -476,31 +476,40 @@ func splitConcatenation(text string) []string {
 	return out
 }
 
-// copyFailure is the error COPY reports for sourceText's failure, err.
-func (c *Context) copyFailure(err error, sourceText string) error {
+// copyFailure is the error COPY reports for the failure, err, of a copy
+// from sourceText to destText ("" when the output isn't known).
+func (c *Context) copyFailure(err error, sourceText, destText string) error {
 	if lnmErr := logicalNameFailure(err); lnmErr != nil {
 		return lnmErr
 	}
 
+	// A device with no volume is OPENIN of the input, or OPENOUT of the
+	// output, over RMS$_DEV for a device the system hasn't (RMS$_DNR for
+	// one with nothing mounted), as VMS 7.1's COPY said it (testdata/
+	// msg157's F02 and O01).
 	var notMounted *rms.NotMountedError
 	if errors.As(err, &notMounted) {
-		return notMountedFailure(notMounted)
+		if destText != "" && !c.onDevice(sourceText, notMounted.Device) {
+			return c.fileMessage("COPY-E", "OPENOUT", err, destText, "")
+		}
+
+		return c.fileMessage("COPY-E", "OPENIN", err, sourceText, "")
 	}
 
-	// An input that isn't there is SEARCHFAIL with the name expanded,
-	// then RMS$_FNF (RMS$_DNF for a directory that isn't there), as
-	// DELETE's and TYPE's are: an error, which ends a procedure or a
-	// batch job under DCL's default ON ERROR (unconfirmed: no probe
-	// copied a missing file; the severity is taken from VMS's own
-	// COPY sessions as remembered, not a log).
+	// An input that isn't there is OPENIN with the name expanded, then
+	// RMS$_FNF (RMS$_DNF and SS$_NOSUCHFILE for a directory that isn't
+	// there), as VMS 7.1's COPY said it (testdata/msg157's F02); a
+	// wildcard that matches nothing is SEARCHFAIL, as DELETE's and
+	// TYPE's are.
 	var notFound *rms.NotFoundError
+	if errors.As(err, &notFound) && !hasWildcard(sourceText) {
+		return c.fileMessage("COPY-E", "OPENIN", err, sourceText, "")
+	}
+
 	if errors.As(err, &notFound) {
 		missing := c.ContainerSession.NotFound(sourceText)
 
-		text := "COPY-E-SEARCHFAIL, error searching for " + missing.Name + "\n" + ConditionLine(missing.Status)
-		if missing.STV != 0 {
-			text += "\n" + ConditionLine(missing.STV)
-		}
+		text := "COPY-E-SEARCHFAIL, error searching for " + missing.Name + "\n" + StatusLines(missing.Status, missing.STV)
 
 		return vmserrors.ConditionError{Status: copySearchFail | stsInhibitMsg, Text: text}
 	}
@@ -527,7 +536,7 @@ func (c *Context) copyFailure(err error, sourceText string) error {
 	if denied, ok := rms.IsDenied(err); ok && denied != nil {
 		switch {
 		case denied.Output:
-			text := "COPY-E-OPENOUT, error opening " + denied.Name + " as output\n" + ConditionLine(rmsPRV)
+			text := "COPY-E-OPENOUT, error opening " + denied.MessageName() + " as output\n" + ConditionLine(rmsPRV)
 			if denied.Source != "" {
 				text += "\n%COPY-W-NOTCOPIED, " + denied.Source + " not copied"
 			}
@@ -536,7 +545,7 @@ func (c *Context) copyFailure(err error, sourceText string) error {
 		case denied.Host:
 			// A host input the process may not use (vax.sysprv.host),
 			// shown as a volume file it may not read is.
-			text := "COPY-E-OPENIN, error opening " + denied.Name + " as input\n" + ConditionLine(rmsPRV)
+			text := "COPY-E-OPENIN, error opening " + denied.MessageName() + " as input\n" + ConditionLine(rmsPRV)
 
 			return vmserrors.ConditionError{Status: rmsPRV, Text: text}
 		case denied.Search:
@@ -618,7 +627,39 @@ func (c *Context) copyFailure(err error, sourceText string) error {
 		return vmserrors.ConditionError{Status: copyOpenOut | stsInhibitMsg, Text: text}
 	}
 
+	// A host input that isn't there (or whose directory isn't): OPENIN,
+	// as for a volume's (testdata/msg157's F01), the path in quotes
+	// (D.3).
+	if path := strings.Trim(sourceText, `"`); c.ContainerSession.HostPath(path) {
+		if _, serr := c.ContainerSession.HostStat(path); serr != nil {
+			return fileConditionMessage("COPY-E", "OPENIN", c.hostFileCondition(serr, path, false))
+		}
+	}
+
+	// An output in a directory that isn't there is OPENOUT over RMS$_DNF
+	// and SS$_NOSUCHFILE (testdata/msg157's O01).
+	if destText != "" {
+		if cond := c.ContainerSession.Condition(err, destText, "", true); cond.Status == rmsDNF {
+			return fileConditionMessage("COPY-E", "OPENOUT", cond)
+		}
+	}
+
 	return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, sourceText)
+}
+
+// onDevice reports whether spec, a file specification, is on device, a
+// device name as an *rms.NotMountedError gives it ("NOSUCHDEV:").
+func (c *Context) onDevice(spec, device string) bool {
+	name := c.expandedName(spec)
+
+	i := strings.IndexByte(name, ':')
+	if i < 0 {
+		return false
+	}
+
+	trim := func(d string) string { return strings.ToUpper(strings.Trim(d, "_:")) }
+
+	return trim(name[:i]) == trim(device)
 }
 
 // splitList splits text at its commas, those outside quotes.

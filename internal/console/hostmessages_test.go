@@ -83,6 +83,63 @@ var hostMessageCases = []struct {
 	{line: `PLI/NOOBJECT/LIST="H/nodir/x.lis" "H/ok.pli"`, want: []string{
 		`%PLIG-F-OPENOUT, error opening "H/nodir/x.lis" as output`, "-RMS-E-DNF, directory not found",
 		"-SYSTEM-W-NOSUCHFILE, no such file"}},
+	// DCL's @ of a host procedure (S.7: this was the host's "invalid
+	// argument").
+	{line: `@"H/nosuch"`, want: []string{
+		`%DCL-E-OPENIN, error opening "H/nosuch.com" as input`, "-RMS-E-FNF, file not found"}},
+	{line: `@"H/nodir/nosuch"`, want: []string{
+		`%DCL-E-OPENIN, error opening "H/nodir/nosuch.com" as input`, "-RMS-E-DNF, directory not found",
+		"-SYSTEM-W-NOSUCHFILE, no such file"}},
+	// DIRECTORY, DELETE, and RENAME work on volume files only: a host
+	// name is RMS$_FNF (RMS$_DNF), or SS$_UNSUPPORTED for one that is
+	// there (S.2: these were RMS$_TYP and RMS$_SYN).
+	{line: `DIRECTORY "H/nosuch.txt"`, want: []string{
+		`%DIRECT-E-OPENIN, error opening "H/nosuch.txt" as input`, "-RMS-E-FNF, file not found"}},
+	{line: `DIRECTORY "H/text.txt"`, want: []string{
+		`%DIRECT-E-OPENIN, error opening "H/text.txt" as input`, "-SYSTEM-E-UNSUPPORTED, unsupported operation or function"}},
+	{line: `DELETE "H/nosuch.txt;"`, want: []string{
+		`%DELETE-W-SEARCHFAIL, error searching for "H/nosuch.txt"`, "-RMS-E-FNF, file not found"}},
+	{line: `DELETE "H/nodir/nosuch.txt;"`, want: []string{
+		`%DELETE-W-SEARCHFAIL, error searching for "H/nodir/nosuch.txt"`, "-RMS-E-DNF, directory not found",
+		"-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `RENAME "H/nosuch.txt" "H/b.txt"`, want: []string{
+		`%RENAME-E-SEARCHFAIL, error searching for "H/nosuch.txt"`, "-RMS-E-FNF, file not found"}},
+	// The other file commands: a host file that isn't there, or whose
+	// directory isn't (COPY's second line makes X.TXT for the third);
+	// DUMP of a host file that is there, which it doesn't show.
+	{line: `TYPE "H/nosuch.txt"`, want: []string{
+		`%TYPE-W-SEARCHFAIL, error searching for "H/nosuch.txt"`, "-RMS-E-FNF, file not found"}},
+	{line: `TYPE "H/nodir/nosuch.txt"`, want: []string{
+		`%TYPE-W-SEARCHFAIL, error searching for "H/nodir/nosuch.txt"`, "-RMS-E-DNF, directory not found", "-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `COPY "H/nosuch.txt" X.TXT`, want: []string{
+		`%COPY-E-OPENIN, error opening "H/nosuch.txt" as input`, "-RMS-E-FNF, file not found"}},
+	{line: `COPY "H/text.txt" X.TXT`},
+	{line: `COPY X.TXT "H/nodir/x.txt"`, want: []string{
+		`%COPY-E-OPENOUT, error opening "H/nodir/x.txt" as output`, "-RMS-E-DNF, directory not found", "-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `APPEND "H/nosuch.txt" X.TXT`, want: []string{
+		`%APPEND-E-OPENIN, error opening "H/nosuch.txt" as input`, "-RMS-E-FNF, file not found"}},
+	{line: `DIFFERENCES "H/nosuch.txt" "H/text.txt"`, want: []string{
+		`%DIFF-F-OPENIN, error opening "H/nosuch.txt" as input`, "-RMS-E-FNF, file not found"}},
+	{line: `SEARCH "H/nosuch.txt" X`, want: []string{
+		`%SEARCH-W-OPENIN, error opening "H/nosuch.txt" as input`, "-RMS-E-FNF, file not found", "%SEARCH-E-NOFILE, no file found"}},
+	{line: `DUMP "H/nosuch.txt"`, want: []string{
+		`%DUMP-E-OPENIN, error opening "H/nosuch.txt" as input`, "-RMS-E-FNF, file not found"}},
+	{line: `DUMP "H/text.txt"`, want: []string{
+		`%DUMP-E-OPENIN, error opening "H/text.txt" as input`, "-SYSTEM-E-UNSUPPORTED, unsupported operation or function"}},
+	{line: `CONVERT "H/nosuch.txt" X.TXT`, want: []string{
+		`%CONV-F-OPENIN, error opening "H/nosuch.txt" as input`, "-RMS-E-FNF, file not found"}},
+	{line: `BACKUP/LIST "H/nosuch.bck"/SAVE_SET`, want: []string{
+		"Listing of save set(s)", "", `%BACKUP-F-OPENIN, error opening "H/nosuch.bck" as input`, "-RMS-E-FNF, file not found"}},
+	{line: `OPEN/READ F "H/nosuch.txt"`, want: []string{
+		`%DCL-E-OPENIN, error opening "H/nosuch.txt" as input`, "-RMS-E-FNF, file not found"}},
+	{line: `OPEN/WRITE F "H/nodir/x.txt"`, want: []string{
+		`%DCL-E-OPENOUT, error opening "H/nodir/x.txt" as output`, "-RMS-E-DNF, directory not found", "-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `SET COMMAND "H/nosuch.cld"`, want: []string{
+		`%CDU-E-OPENIN, error opening "H/nosuch.cld" as input`, "-RMS-E-FNF, file not found"}},
+	{line: `DIRECTORY/OUTPUT="H/nodir/x.lis" [000000]`, want: []string{
+		`%DIRECT-F-OPENOUT, error opening "H/nodir/x.lis" as output`, "-RMS-E-DNF, directory not found", "-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `TYPE/OUTPUT="H/nodir/x.lis" "H/text.txt"`, want: []string{
+		`%TYPE-F-OPENOUT, error opening "H/nodir/x.lis" as output`, "-RMS-E-DNF, directory not found", "-SYSTEM-W-NOSUCHFILE, no such file"}},
 }
 
 // goErrorText are the marks of Go's error text, which no message may
@@ -113,7 +170,14 @@ func TestHostFileMessages(t *testing.T) {
 		}
 	}
 
-	d, _, buf := newCommandDispatcher(t)
+	d, c, buf := newCommandDispatcher(t)
+
+	// A volume for a command's other file (COPY's, DIRECTORY's).
+	mountFreshContainer(t, c, "DUA0")
+
+	if err := c.cmd().SetDefault("DUA0:[000000]"); err != nil {
+		t.Fatal(err)
+	}
 
 	for _, tc := range hostMessageCases {
 		buf.Reset()

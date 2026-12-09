@@ -89,6 +89,17 @@ func LookupMessage(code uint32) (Message, bool) {
 	return m, ok
 }
 
+// SystemMessage is LookupMessage for the messages VMS's system message
+// file has, the ones $GETMSG and F$MESSAGE find: not those a utility
+// keeps in its own image, as BACKUP does its own (backupMessages).
+func SystemMessage(code uint32) (Message, bool) {
+	if code>>16&0xFFF == BackupFacility && code&facilitySpecific != 0 {
+		return Message{}, false
+	}
+
+	return LookupMessage(code)
+}
+
 // facilitySpecific is STS$V_FAC_SP (bit 15 of a condition value): set,
 // the message number is the facility's own; clear, it is one of the
 // shared messages (SHR$), which any facility may use, shown with that

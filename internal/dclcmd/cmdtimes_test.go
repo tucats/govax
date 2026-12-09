@@ -244,7 +244,7 @@ func TestCommandTimes(t *testing.T) {
 		return c.Search(SearchOptions{Files: []string{"[TREE...]*.TXT;*"}, Strings: []string{"Line 07"}})
 	})
 
-	measure("DUMP BIG.TXT", nil, func() error { return c.Dump("BIG.TXT", false, DumpRange{Start: 1}) })
+	measure("DUMP BIG.TXT", nil, func() error { return c.Dump("BIG.TXT", false, DumpRange{Start: 1}, nil) })
 
 	measure("DIRECTORY [TREE...] (1,000 files)", nil, func() error {
 		return c.Directory("[TREE...]*.*;*", rms.DirectoryOptions{})

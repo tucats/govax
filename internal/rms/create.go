@@ -363,9 +363,12 @@ func SysCreate(ctx *Context, argv []uint32) (uint32, error) {
 func createOnVolume(ctx *Context, fabAddr uint32, fac byte, p parsedName, cif bool, who creator) (ifi uint16, found foundFile, opened bool, plan *indexedPlan, failStatus, failSTV uint32, err error) {
 	spec := p.spec()
 
+	// A device with no volume: RMS$_DEV for a name the system has no
+	// device of, RMS$_DNR otherwise, as $OPEN says (unmountedStatus;
+	// testdata/msg157's O04).
 	vol, ok := ctx.lookupVolume(spec.Device)
 	if !ok {
-		return 0, found, false, nil, ctx.refusedStatus(rmsDeviceNotReady), 0, nil
+		return 0, found, false, nil, ctx.unmountedStatus(spec.Device), 0, nil
 	}
 
 	// The device's block size is the FAB's once the device is found,

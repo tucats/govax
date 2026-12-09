@@ -220,26 +220,25 @@ func TestConsoleCopy_toHost(t *testing.T) {
 	}
 }
 
-// TestConsoleCopy_notMounted confirms a file spec naming an unmounted
-// device is reported as SS_DEVNOTMOUNT, matching Console.Type/Console.
-// Delete's own translation for the same underlying condition.
+// TestConsoleCopy_notMounted confirms a file spec naming a device the
+// system doesn't have is COPY-E-OPENIN over RMS-F-DEV, as VMS 7.3 said
+// it (testdata/msg157, case F01's NOSUCHDEV).
 func TestConsoleCopy_notMounted(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
 
 	err := c.cmd().Copy("DUB0:FOO.TXT", false, "BAR.TXT", false, rms.CopyOptions{})
-	if err == nil {
-		t.Fatal("Copy from an unmounted device = nil error, want SS_DEVNOTMOUNT")
-	}
 
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_DEVNOTMOUNT)) {
-		t.Errorf("Copy error = %v, want SS_DEVNOTMOUNT", err)
+	want := "COPY-E-OPENIN, error opening DUB0:[000000]FOO.TXT; as input\n" +
+		"-RMS-F-DEV, error in device name or inappropriate device type for operation"
+	if err == nil || err.Error() != want {
+		t.Errorf("Copy error = %v, want %q", err, want)
 	}
 }
 
 // TestConsoleCopy_notFound confirms a source spec matching no file at all
-// is reported as DELETE and TYPE report theirs: COPY-E-SEARCHFAIL with the
-// name expanded, over RMS-E-FNF.
+// is COPY-E-OPENIN with the name expanded, over RMS-E-FNF, as VMS 7.3
+// said it (testdata/msg157, case F01).
 func TestConsoleCopy_notFound(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
@@ -251,10 +250,10 @@ func TestConsoleCopy_notFound(t *testing.T) {
 
 	err := c.cmd().Copy("NOSUCH.TXT", false, "BAR.TXT", false, rms.CopyOptions{})
 	if err == nil {
-		t.Fatal("Copy of a nonexistent file = nil error, want SEARCHFAIL")
+		t.Fatal("Copy of a nonexistent file = nil error, want OPENIN")
 	}
 
-	want := "COPY-E-SEARCHFAIL, error searching for DUA0:[000000]NOSUCH.TXT;\n-RMS-E-FNF, file not found"
+	want := "COPY-E-OPENIN, error opening DUA0:[000000]NOSUCH.TXT; as input\n-RMS-E-FNF, file not found"
 	if err.Error() != want {
 		t.Errorf("Copy error = %q, want %q", err.Error(), want)
 	}

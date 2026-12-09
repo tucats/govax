@@ -94,6 +94,14 @@ func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (Command
 
 	for _, spec := range specs {
 		files, err := c.commandDefinitionFiles(spec, opts.Host)
+
+		var missing *rms.DCLFileError
+		if errors.As(err, &missing) {
+			result = c.cduOpenInCondition(result, rms.FileCondition{Name: missing.Name, Status: missing.Status, STV: missing.STV})
+
+			continue
+		}
+
 		if err != nil {
 			return result, err
 		}
@@ -107,7 +115,15 @@ func (c *Context) ReadCommandDefinitions(opts CommandDefinitionOptions) (Command
 		for _, loc := range files {
 			lines, found, err := s.ReadRecordFile(loc, rms.TextRecords)
 			if err != nil {
-				if there, _ := s.Search(loc.Name); !loc.Host && len(there) == 0 {
+				// A host file CDU couldn't read: OPENIN, the path in
+				// quotes (D.3), over the host error's condition.
+				if loc.Host {
+					result = c.cduOpenInCondition(result, c.hostFileCondition(err, loc.Name, false))
+
+					continue
+				}
+
+				if there, _ := s.Search(loc.Name); len(there) == 0 {
 					result = c.cduOpenIn(result, loc.Name)
 
 					continue
@@ -195,6 +211,11 @@ func (c *Context) commandDefinitionFiles(spec string, host bool) ([]rms.FileLoca
 
 	loc, err := s.Locate(spec, host)
 	if err != nil {
+		// A device with no volume is CDU's OPENIN (cduOpenIn).
+		if missing := s.MissingDevice(err, spec, ".CLD"); missing != nil {
+			return nil, missing
+		}
+
 		return nil, FileFailure(err, spec)
 	}
 
@@ -222,8 +243,14 @@ func (c *Context) commandDefinitionFiles(spec string, host bool) ([]rms.FileLoca
 // DUA1:[CLI142]NOSUCHFILE.CLD; as input" and "-RMS-E-FNF, file not
 // found", C10), and makes it the command's status.
 func (c *Context) cduOpenIn(result CommandDefinitions, spec string) CommandDefinitions {
-	f := c.ContainerSession.Condition(&rms.NotFoundError{Spec: spec}, spec, "", false)
+	return c.cduOpenInCondition(result, c.ContainerSession.Condition(&rms.NotFoundError{Spec: spec}, spec, "", false))
+}
 
+// cduOpenInCondition is cduOpenIn with the condition f already read: a
+// device that doesn't exist, as VMS 7.1's said it (testdata/msg157,
+// F21), "%CDU-E-OPENIN, error opening NOSUCHDEV:[MSG157]NOSUCH.CLD; as
+// input" over RMS$_DEV.
+func (c *Context) cduOpenInCondition(result CommandDefinitions, f rms.FileCondition) CommandDefinitions {
 	c.Printf("%%CDU-E-OPENIN, error opening %s as input\n%s\n", f.Name, conditionLines(f))
 
 	result.Status = worseCDUStatus(result.Status, vmsdef.CDUOpenIn)

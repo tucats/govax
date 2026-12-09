@@ -65,12 +65,12 @@ import (
 func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 	in, err := c.ReadSaveSet(cmd.Input, backup.Options{CheckCRC: cmd.CheckCRC})
 	if err != nil {
-		return backupOpenFailure(err)
+		return c.backupOpenFailure(err)
 	}
 
 	target, err := c.restoreTarget(*cmd.Output)
 	if denied := hostDenied(err); denied != nil {
-		return backupMessageWith(vmsdef.BackupOpenOut, []uint32{rmsPRV}, denied.Name)
+		return backupMessageWith(vmsdef.BackupOpenOut, []uint32{rmsPRV}, denied.MessageName())
 	}
 
 	if err != nil {
@@ -330,7 +330,7 @@ func (r *backupRestore) restore(f *backup.File, loc rms.FileLocation, opts rms.R
 	result, err := r.c.ContainerSession.RestoreFile(loc, f, opts)
 
 	if r.log && len(result.Directories) > 0 {
-		r.message(vmsdef.BackupCreDir, result.Directories[len(result.Directories)-1].Name)
+		r.message(vmsdef.BackupCreDir, shownFileName(loc, result.Directories[len(result.Directories)-1].Name))
 	}
 
 	if err != nil {
@@ -354,13 +354,13 @@ func (r *backupRestore) restore(f *backup.File, loc rms.FileLocation, opts rms.R
 	}
 
 	for _, m := range f.Missing() {
-		r.message(vmsdef.BackupVBNMissing, result.Name, m.First, m.Last)
+		r.message(vmsdef.BackupVBNMissing, shownFileName(loc, result.Name), m.First, m.Last)
 	}
 
 	r.files++
 
 	if r.log {
-		r.message(vmsdef.BackupCreated, result.Name)
+		r.message(vmsdef.BackupCreated, shownFileName(loc, result.Name))
 	}
 }
 
@@ -395,8 +395,20 @@ func (r *backupRestore) openOutFailure(loc rms.FileLocation, err error) {
 		reason = "-" + strings.TrimPrefix(FileFailure(err, name).Error(), "%")
 	}
 
-	r.message(vmsdef.BackupOpenOut, name)
+	r.message(vmsdef.BackupOpenOut, shownFileName(loc, name))
 	r.c.Printf("%s\n", reason)
+}
+
+// shownFileName is name, a file a restore or compare made or read at
+// loc, as a message names it: a host file's path in double quotes
+// (docs/planning/PHASE-157 - normalized messages.md, D.3), a volume
+// file's name as it is.
+func shownFileName(loc rms.FileLocation, name string) string {
+	if loc.Host {
+		return rms.QuoteHost(strings.Trim(name, `"`))
+	}
+
+	return name
 }
 
 // message shows one of BACKUP's messages, noting its severity for the

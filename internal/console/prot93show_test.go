@@ -155,7 +155,8 @@ func TestShowSecurityCases(t *testing.T) {
 
 	for _, tc := range []struct{ command, want string }{
 		{"SHOW SECURITY PROT93$DISK:[PROT93.SEC]NOSUCH.DAT",
-			"%SHOW-E-OPENIN, error opening DUA1:[PROT93.SEC]NOSUCH.DAT; as input\n-RMS-E-FNF, file not found"},
+			// VMS 7.3's READERR (testdata/msg157).
+			"%SHOW-F-READERR, error reading DUA1:[PROT93.SEC]NOSUCH.DAT;\n-RMS-E-FNF, file not found"},
 		{"SHOW SECURITY/CLASS=CAPABILITY PROT93$DISK:[PROT93.SEC]A.DAT",
 			"%DCL-W-IVKEYW, unrecognized keyword - check validity and spelling\n \\CAPABILITY\\"},
 		{"SHOW ACL PROT93$DISK:[PROT93.SEC]A.DAT,B.DAT",

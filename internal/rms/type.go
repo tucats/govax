@@ -94,9 +94,10 @@ func (s *Session) TypeSelected(specText string, sel FileSelection) (string, erro
 	return s.TypeHeaded(specText, sel, false)
 }
 
-// TypeHeaded is TypeSelected with headed set for an element of a list:
-// its file has the heading a wildcard's files have, as VMS 7.1's TYPE
-// gave B1.TXT of "SEL$W:A1.TXT;1,B1.TXT;1" (testdata/sel139's T06).
+// TypeHeaded is TypeSelected with headed set for a list's second
+// element or later: its file has the heading a wildcard's files have, as
+// VMS 7.1's TYPE gave B1.TXT of "SEL$W:A1.TXT;1,B1.TXT;1" (testdata/
+// sel139's T06), but not T.TXT of "T.TXT,NOSUCH.TXT" (msg157's F35).
 func (s *Session) TypeHeaded(specText string, sel FileSelection, headed bool) (string, error) {
 	var buf bytes.Buffer
 

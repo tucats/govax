@@ -49,20 +49,19 @@ func createConsoleTestFile(t *testing.T, vol *volume.Volume, name string) {
 	}
 }
 
-// TestConsoleDelete_notMounted confirms a file spec naming an unmounted
-// device is reported as SS_DEVNOTMOUNT, matching Console.Directory's own
-// status for the same underlying condition.
+// TestConsoleDelete_notMounted confirms a file spec naming a device the
+// system doesn't have is DELETE-W-SEARCHFAIL over RMS-F-DEV, as VMS 7.3
+// said it (testdata/msg157's NOSUCHDEV case).
 func TestConsoleDelete_notMounted(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
 
 	err := c.cmd().Delete([]string{"DUB0:FOO.TXT;1"}, false)
-	if err == nil {
-		t.Fatal("Delete against an unmounted device = nil error, want SS_DEVNOTMOUNT")
-	}
 
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_DEVNOTMOUNT)) {
-		t.Errorf("Delete error = %v, want SS_DEVNOTMOUNT", err)
+	want := "DELETE-W-SEARCHFAIL, error searching for DUB0:[000000]FOO.TXT;1\n" +
+		"-RMS-F-DEV, error in device name or inappropriate device type for operation"
+	if err == nil || err.Error() != want {
+		t.Errorf("Delete error = %v, want %q", err, want)
 	}
 }
 

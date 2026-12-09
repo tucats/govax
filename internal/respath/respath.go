@@ -143,7 +143,12 @@ func (r *Resolver) search(name string, literal bool) (fs.File, Origin, error) {
 			}
 		}
 
-		if r.Volume != nil {
+		// The system volume and the embedded files are fs.FS file
+		// systems, whose names are slash-separated paths with no "." or
+		// ".." element: a name that isn't one ("./nosuch.com", a host
+		// path) isn't there, not a failure (fs.ErrInvalid would be the
+		// host's "invalid argument" in a message).
+		if r.Volume != nil && fs.ValidPath(name) {
 			if f, err := r.Volume.Open(name); err == nil {
 				return f, Volume, nil
 			} else if !errors.Is(err, fs.ErrNotExist) {
@@ -153,7 +158,7 @@ func (r *Resolver) search(name string, literal bool) (fs.File, Origin, error) {
 			}
 		}
 
-		if r.Fallback != nil {
+		if r.Fallback != nil && fs.ValidPath(name) {
 			if f, err := r.Fallback.Open(name); err == nil {
 				return f, Embedded, nil
 			} else if !errors.Is(err, fs.ErrNotExist) {

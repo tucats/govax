@@ -54,7 +54,7 @@ func (c *Context) listSaveSet(cmd BackupCommand) error {
 			return flushErr
 		}
 
-		return backupOpenFailure(err)
+		return c.backupOpenFailure(err)
 	}
 
 	set := in.Set
@@ -132,7 +132,7 @@ func (l *backupListing) flush(name string) error {
 		return nil
 	}
 
-	return l.c.writeDirectoryListing(name, text)
+	return l.c.writeDirectoryListing("", name, text)
 }
 
 // writeSaveSetSummary writes the summary's lines and the blank after

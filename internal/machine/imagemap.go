@@ -72,6 +72,12 @@ func (p *ImageProcess) imageMap(fn string, flag uint32, linked *ISD) (*ICB, erro
 	// whatever happens.
 	defer func() { _ = env.ReleaseSource(src) }()
 
+	if flag == icbMain {
+		if err := checkCodeWord(data); err != nil {
+			return nil, err
+		}
+	}
+
 	if len(data) < vmsimage.BlockSize {
 		return nil, vmserrors.New(vmserrors.RMS_SHORTHEADER, fn)
 	}

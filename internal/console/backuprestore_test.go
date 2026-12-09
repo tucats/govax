@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -170,10 +171,10 @@ func TestBackupRestoreHost(t *testing.T) {
 
 	tree := filepath.Join(out, "XFER", "PI")
 	want := strings.Join([]string{
-		"%BACKUP-S-CREDIR, created directory " + tree,
-		"%BACKUP-S-CREATED, created " + filepath.Join(tree, "PI.EXE;1"),
-		"%BACKUP-S-CREATED, created " + filepath.Join(tree, "PI.MAR;1"),
-		"%BACKUP-S-CREATED, created " + filepath.Join(tree, "PI.OBJ;1"),
+		"%BACKUP-S-CREDIR, created directory " + rms.QuoteHost(tree),
+		"%BACKUP-S-CREATED, created " + rms.QuoteHost(filepath.Join(tree, "PI.EXE;1")),
+		"%BACKUP-S-CREATED, created " + rms.QuoteHost(filepath.Join(tree, "PI.MAR;1")),
+		"%BACKUP-S-CREATED, created " + rms.QuoteHost(filepath.Join(tree, "PI.OBJ;1")),
 		"",
 	}, "\n")
 

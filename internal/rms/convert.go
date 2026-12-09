@@ -5,7 +5,6 @@ import (
 	"errors"
 	"io/fs"
 	"sort"
-	"strings"
 
 	"github.com/tucats/govax/internal/isam"
 	"github.com/tucats/govax/internal/vm"
@@ -312,8 +311,12 @@ func (in *ConvertInput) capture(h *FileHandle) error {
 func (s *Session) readHostInput(loc FileLocation) (*ConvertInput, error) {
 	records, _, err := s.ReadRecordFile(loc, TextRecords)
 	if err != nil {
+		// A host file that isn't there: its path in quotes, with RMS$_FNF
+		// or RMS$_DNF (NotFound).
 		if errors.Is(err, fs.ErrNotExist) {
-			return nil, &ConvertOpenError{Name: strings.ToUpper(loc.Name), Status: rmsFileNotFound}
+			missing := s.hostMissing(loc.Name)
+
+			return nil, &ConvertOpenError{Name: missing.Name, Status: missing.Status, STV: missing.STV}
 		}
 
 		return nil, err

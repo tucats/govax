@@ -232,6 +232,12 @@ func fileFailure(err error, spec string, output bool) error {
 			if deniedErr.Name != "" {
 				f.Name = deniedErr.Name
 			}
+
+			// A host file is named by its path in quotes, so that it
+			// can't be taken for a VMS name (D.3).
+			if deniedErr.Host {
+				f.Name = rms.QuoteHost(strings.Trim(f.Name, `"`))
+			}
 		}
 
 		return f
@@ -394,6 +400,99 @@ func (c *Context) fileMessage(prefix, ident string, err error, spec, dna string)
 	return fileConditionMessage(prefix, ident, cond)
 }
 
+// outputFailure is a utility's OPENOUT for an output file it couldn't
+// make, spec with the default name dna (fileMessage), as VMS 7.1's
+// DIRECTORY, DIFFERENCES, SEARCH, and ANALYZE/RMS_FILE said one in a
+// directory or on a device that isn't there (testdata/msg157, O13 to
+// O16), or the logical name failure when spec's logical name can't be
+// translated:
+//
+//	%DIRECT-F-OPENOUT, error opening DUA1:[MSG157.NOSUCHDIR]Y.LIS; as output
+//	-RMS-E-DNF, directory not found
+//	-SYSTEM-W-NOSUCHFILE, no such file
+func (c *Context) outputFailure(prefix string, err error, spec, dna string) error {
+	if lnmErr := logicalNameFailure(err); lnmErr != nil {
+		return lnmErr
+	}
+
+	return c.fileMessage(prefix, "OPENOUT", err, spec, dna)
+}
+
+// checkOutput is outputFailure for spec, an output file a command will
+// make when its work is done, if it can't be made: a utility that opens
+// its output first fails before it does anything (ANALYZE/RMS_FILE:
+// testdata/msg157, O13). typ is the default type.
+func (c *Context) checkOutput(prefix, spec, typ string) error {
+	s := c.ContainerSession
+
+	out, err := outputLocation(s, spec, rms.FileLocation{}, typ)
+	if err == nil {
+		err = s.OutputPossible(out.WithDefaultType(typ))
+	}
+
+	if err == nil {
+		return nil
+	}
+
+	return c.outputFailure(prefix, err, spec, "."+typ)
+}
+
+// ssUnsupported is SS$_UNSUPPORTED, "unsupported operation or function".
+var ssUnsupported = vmsdef.Symbols["SS$_UNSUPPORTED"]
+
+// hostNameCondition is the condition for spec when it is a host name
+// given to a command that works on volume files alone (DIRECTORY,
+// DELETE, RENAME): RMS$_FNF for a host file that isn't there, RMS$_DNF
+// with SS$_NOSUCHFILE for one whose directory isn't, RMS$_PRV for one the
+// process may not use, and SS$_UNSUPPORTED for one that is there (govax's
+// choice: these commands don't work on host files), the name the host
+// path in quotes, without a version (docs/planning/PHASE-157 - normalized
+// messages.md, S.2). ok is false for a name that isn't a host path.
+func (c *Context) hostNameCondition(spec string) (rms.FileCondition, bool) {
+	s := c.ContainerSession
+
+	path := strings.Trim(strings.TrimSpace(spec), `"`)
+	if s == nil || !s.HostPath(path) {
+		return rms.FileCondition{}, false
+	}
+
+	// A host name has no version: "./x.txt;" is ./x.txt.
+	if i := strings.LastIndexByte(path, ';'); i > strings.LastIndexAny(path, `/\`) {
+		path = path[:i]
+	}
+
+	if _, err := s.HostStat(path); err != nil {
+		cond := s.Condition(err, path, "", false)
+		cond.Name, cond.Host = rms.QuoteHost(path), true
+
+		return cond, true
+	}
+
+	return rms.FileCondition{Name: rms.QuoteHost(path), Host: true, Status: ssUnsupported}, true
+}
+
+// hostFileCondition is the condition of err, the failure of a command to
+// find, open, or make the host file at path (as the command was given
+// it): Condition's, but RMS$_DNF with SS$_NOSUCHFILE when the file's own
+// directory isn't there, and the name the path in double quotes, as it
+// was given (docs/planning/PHASE-157 - normalized messages.md, D.3). write
+// says the file was one the command was making.
+func (c *Context) hostFileCondition(err error, path string, write bool) rms.FileCondition {
+	s := c.ContainerSession
+	path = strings.Trim(path, `"`)
+
+	cond := s.Condition(err, path, "", write)
+	if cond.Status == rmsFileNotFound {
+		if _, derr := s.HostStat(filepath.Dir(path)); derr != nil {
+			cond.Status, cond.STV = rmsDNF, ssNoSuchFile
+		}
+	}
+
+	cond.Name, cond.Host = rms.QuoteHost(path), true
+
+	return cond
+}
+
 // fileConditionMessage is fileMessage for a condition already read.
 func fileConditionMessage(prefix, ident string, cond rms.FileCondition) error {
 	return sharedFileMessage(prefix, ident, cond, conditionLines(cond))
@@ -461,6 +560,12 @@ func conditionLines(cond rms.FileCondition) string {
 	}
 
 	return text
+}
+
+// StatusLines is conditionLines for a status and its secondary value:
+// the lines under a message that names a file.
+func StatusLines(status, stv uint32) string {
+	return conditionLines(rms.FileCondition{Status: status, STV: stv})
 }
 
 // secondaryShown are the RMS conditions a utility's message shows the

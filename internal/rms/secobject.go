@@ -138,7 +138,7 @@ func (s *Session) FindSecurityObject(spec string) (*SecurityObject, error) {
 	case found != nil:
 		return found, nil
 	case errors.As(err, &notMounted):
-		return nil, newDCLFileError(strings.ToUpper(spec), rmsDeviceError)
+		return nil, s.MissingDevice(err, spec, "")
 	case err == nil || errors.As(err, &notFound):
 		return nil, s.NotFound(spec)
 	}
@@ -160,6 +160,12 @@ func (s *Session) SecurityObjects(spec string) ([]*SecurityObject, error) {
 	// Side: a host file has no profile, SS$_UNSUPPORTED whoever asks.
 	loc, err := s.Side(spec, false)
 	if err != nil {
+		// A device with no volume is RMS$_DEV or RMS$_DNR, the name
+		// expanded (testdata/msg157, F17 to F19).
+		if missing := s.MissingDevice(err, spec, ""); missing != nil {
+			return nil, missing
+		}
+
 		return nil, newDCLFileError(strings.ToUpper(spec), rmsFileNotFound)
 	}
 
@@ -223,7 +229,7 @@ func (s *Session) SecurityObjects(spec string) ([]*SecurityObject, error) {
 	case len(found) > 0 && err == nil:
 		return found, nil
 	case errors.As(err, &notMounted):
-		return nil, newDCLFileError(strings.ToUpper(spec), rmsDeviceError)
+		return nil, s.MissingDevice(err, spec, "")
 	case err == nil || isNotFound(err):
 		return nil, s.NotFound(spec)
 	}

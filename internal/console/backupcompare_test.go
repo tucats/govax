@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -142,7 +143,7 @@ func TestBackupCompareHost(t *testing.T) {
 
 	want := ""
 	for _, name := range []string{"PI.EXE;1", "PI.MAR;1", "PI.OBJ;1"} {
-		want += "%BACKUP-S-COMPARED, compared " + filepath.Join(out, name) + "\n"
+		want += "%BACKUP-S-COMPARED, compared " + rms.QuoteHost(filepath.Join(out, name)) + "\n"
 	}
 
 	if got := buf.String(); got != want {
@@ -171,8 +172,10 @@ func TestBackupCompareHost(t *testing.T) {
 		t.Error("no error status")
 	}
 
-	want = "%BACKUP-E-VERIFYERR, verification error for block 2 of " + exe + "\n" +
-		"%BACKUP-E-OPENIN, error opening " + filepath.Join(out, "PI.OBJ;1") + " as input\n" +
+	// A host file is named in quotes (docs/planning/PHASE-157 -
+	// normalized messages.md, D.3).
+	want = "%BACKUP-E-VERIFYERR, verification error for block 2 of " + rms.QuoteHost(exe) + "\n" +
+		"%BACKUP-E-OPENIN, error opening " + rms.QuoteHost(filepath.Join(out, "PI.OBJ;1")) + " as input\n" +
 		"-RMS-E-FNF, file not found\n"
 	if got := buf.String(); got != want {
 		t.Errorf("changed:\n%s\nwant\n%s", got, want)

@@ -59,8 +59,10 @@ func TestTypeImage(t *testing.T) {
 			" ", "SYS$SYSDEVICE:[TEST]A.TXT;1", " ", "alpha one", "alpha two",
 			" ", "SYS$SYSDEVICE:[TEST]B.TXT;1", " ", "beta",
 		}},
+		// A list's first element isn't headed, its second and later are
+		// (VMS 7.1: testdata/msg157's F35, sel139's T06).
 		{"TYPE [.SUB]C.TXT,D.TXT", []string{
-			" ", "SYS$SYSDEVICE:[TEST.SUB]C.TXT;1", " ", "gamma",
+			"gamma",
 			" ", "SYS$SYSDEVICE:[TEST.SUB]D.TXT;1", " ", "delta",
 		}},
 		{"TYPE NOSUCH.TXT,B.TXT", []string{
@@ -69,7 +71,7 @@ func TestTypeImage(t *testing.T) {
 			" ", "SYS$SYSDEVICE:[TEST]B.TXT;1", " ", "beta",
 		}},
 		{"TYPE B.TXT,NOSUCH.TXT", []string{
-			" ", "SYS$SYSDEVICE:[TEST]B.TXT;1", " ", "beta",
+			"beta",
 			"%TYPE-W-SEARCHFAIL, error searching for SYS$SYSDEVICE:[TEST]NOSUCH.TXT;",
 			"-RMS-E-FNF, file not found",
 		}},
@@ -148,7 +150,6 @@ func TestTypeHandlerCases(t *testing.T) {
 		t.Errorf("a host file without TYPE.EXE: %q", got)
 	}
 }
-
 
 // TestMyTypeVerb: README.TXT's way to try a TYPE.EXE of one's own works:
 // MYTYPE.CLD, from the examples directory, defines MYTYPE, whose image is

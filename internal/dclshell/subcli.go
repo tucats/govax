@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/registers"
@@ -194,16 +195,16 @@ func (c *Interpreter) Multiuser() bool {
 // The ways the interpreter hands the CPU back to the shim (cliYield's
 // kind).
 const (
-	yieldWait     = iota // its input isn't there yet (err): run again later
-	yieldImage           // a command runs an image: call driver
-	yieldLogout          // it has logged out, with status
-	yieldCommand         // a command is done: let the others run (dcllend.go)
-	yieldTimer           // WAIT: wait until over, due by deadline (dclwait.go)
-	yieldContinue        // the Ctrl/Y AST returns: the image goes on
-	yieldEndImage        // the Ctrl/Y AST ends the image, with status
-	yieldHold            // the system shuts down: wait to be deleted (shutdown.go)
-	yieldOffload         // a command's work runs offloaded: wait until over (offload.go)
-	yieldDebugStep       // a debugger session runs the image's next instruction (dbgprocess.go)
+	yieldWait      = iota // its input isn't there yet (err): run again later
+	yieldImage            // a command runs an image: call driver
+	yieldLogout           // it has logged out, with status
+	yieldCommand          // a command is done: let the others run (dcllend.go)
+	yieldTimer            // WAIT: wait until over, due by deadline (dclwait.go)
+	yieldContinue         // the Ctrl/Y AST returns: the image goes on
+	yieldEndImage         // the Ctrl/Y AST ends the image, with status
+	yieldHold             // the system shuts down: wait to be deleted (shutdown.go)
+	yieldOffload          // a command's work runs offloaded: wait until over (offload.go)
+	yieldDebugStep        // a debugger session runs the image's next instruction (dbgprocess.go)
 )
 
 // The ways the shim hands the interpreter the CPU (its resume's kind).
@@ -1313,6 +1314,20 @@ var rmsPRV = vmsdef.Symbols["RMS$_PRV"]
 // rmsFLK is RMS$_FLK, "file currently locked by another user".
 var rmsFLK = vmsdef.Symbols["RMS$_FLK"]
 
+// ssEndOfFile is SS$_ENDOFFILE: an image file with no blocks.
+var ssEndOfFile = vmsdef.Symbols["SS$_ENDOFFILE"]
+
+// ssNoSuchFile is SS$_NOSUCHFILE, RMS$_DNF's secondary condition.
+var ssNoSuchFile = vmsdef.Symbols["SS$_NOSUCHFILE"]
+
+// rmsDNF, rmsDEV, and rmsDNR are RMS$_DNF, RMS$_DEV, and RMS$_DNR: an
+// image's directory or device not there (imagePlaceMissing).
+var (
+	rmsDNF = vmsdef.Symbols["RMS$_DNF"]
+	rmsDEV = vmsdef.Symbols["RMS$_DEV"]
+	rmsDNR = vmsdef.Symbols["RMS$_DNR"]
+)
+
 // fixupFailed reports whether an activation failed fixing up an image
 // that loaded (vmserrors.CLI_FIXUP), rather than loading it.
 func fixupFailed(err error) bool {
@@ -1358,6 +1373,10 @@ func (c *Interpreter) foundImageFile(env *corevms.Environment, image string) (st
 // ("_DUA1:[USERS.][SUB]NOSUCH.EXE;"); as typed, with .EXE;, when it
 // doesn't name a volume file.
 func (c *Interpreter) imageFileSpec(env *corevms.Environment, image string) string {
+	if path, ok := hostImagePath(env, image); ok {
+		return rms.QuoteHost(path)
+	}
+
 	name := strings.ToUpper(image)
 
 	if s := env.Session; s != nil {
@@ -1373,6 +1392,73 @@ func (c *Interpreter) imageFileSpec(env *corevms.Environment, image string) stri
 	}
 
 	return name + ";"
+}
+
+// hostImagePath is image's host path, with the default type .exe when
+// its last part has none, and true, when image is a host path
+// ("./prog"); false when it isn't. A message names it in double quotes,
+// as given (docs/planning/PHASE-157 - normalized messages.md, D.3).
+func hostImagePath(env *corevms.Environment, image string) (string, bool) {
+	path := strings.Trim(image, `"`)
+	if env.Session == nil || !env.Session.HostPath(path) {
+		return "", false
+	}
+
+	if !strings.Contains(path[strings.LastIndexAny(path, `/\`)+1:], ".") {
+		path += ".exe"
+	}
+
+	return path, true
+}
+
+// shownImage is image as DCL's ACTIMAGE names it: uppercased, or a host
+// path as given, in double quotes.
+func shownImage(env *corevms.Environment, image string) string {
+	if _, ok := hostImagePath(env, image); ok {
+		return rms.QuoteHost(strings.Trim(image, `"`))
+	}
+
+	return strings.ToUpper(image)
+}
+
+// imagePlaceMissing is RMS's condition for image, which activation
+// couldn't find (status RMS$_FNF) or reach (err a NotMountedError), when
+// its directory or device isn't there: RMS$_DNF, RMS$_DEV, or RMS$_DNR,
+// with the name as $PARSE expanded it with the default type .EXE. ok is
+// false for a file that is simply missing, and for any other failure.
+func imagePlaceMissing(env *corevms.Environment, image string, err error, status uint32) (rms.FileCondition, bool) {
+	s := env.Session
+	if s == nil {
+		return rms.FileCondition{}, false
+	}
+
+	// A host image whose directory isn't there: RMS$_DNF, the path in
+	// quotes.
+	if path, ok := hostImagePath(env, image); ok {
+		if missing := s.NotFound(path); status == rmsFNF && missing.Status == rmsDNF {
+			return rms.FileCondition{Name: missing.Name, Host: true, Status: missing.Status, STV: missing.STV}, true
+		}
+
+		return rms.FileCondition{}, false
+	}
+
+	var cond rms.FileCondition
+
+	switch {
+	case errors.As(err, new(*rms.NotMountedError)):
+		cond = s.Condition(err, image, ".EXE", false)
+	case status == rmsFNF:
+		cond = s.Condition(&rms.NotFoundError{Spec: image}, image, ".EXE", false)
+	default:
+		return rms.FileCondition{}, false
+	}
+
+	switch cond.Status {
+	case rmsDNF, rmsDEV, rmsDNR:
+		return cond, true
+	}
+
+	return rms.FileCondition{}, false
 }
 
 // traceCLI writes a DEBUG(PROCESS) line about cli's process, when that
@@ -1436,7 +1522,41 @@ func (c *Interpreter) activationFailure(env *corevms.Environment, image string, 
 		return cliStatusNoTransfer
 	}
 
-	say("%%DCL-W-ACTIMAGE, error activating image %s", strings.ToUpper(image))
+	// A file whose header's code word says it is an RSX-11M task (a
+	// text file, an object, or a directory file, as VMS 7.1's activator
+	// read theirs): its executive, RSX, which govax hasn't, is the image
+	// not found (testdata/msg157, K05).
+	var compat *machine.CompatibilityImageError
+	if errors.As(err, &compat) {
+		physical := strings.ToUpper("SYS$SYSTEM:" + compat.AME + ".EXE;")
+		if s := env.Session; s != nil && s.SystemDirectoryDefined() {
+			if _, p, err := s.FindSystemImage(compat.AME); err != nil && p != "" {
+				physical = p
+			}
+		}
+
+		say("%%DCL-W-ACTIMAGE, error activating image %s", compat.AME)
+		say("-CLI-E-IMAGEFNF, image file not found %s", physical)
+
+		return cliStatusImageFNF | stsInhibitMsg
+	}
+
+	say("%%DCL-W-ACTIMAGE, error activating image %s", shownImage(env, image))
+
+	// A file with no blocks: DCL names it, and the header's read failed
+	// at the end of the file, SS$_ENDOFFILE, the command's status
+	// (testdata/msg157, K05).
+	if errors.Is(err, machine.ErrEmptyImage) {
+		found, ok := c.foundImageFile(env, image)
+		if !ok {
+			found = c.imageFileSpec(env, image)
+		}
+
+		say("-CLI-E-IMGNAME, image file %s", found)
+		say("-%s", strings.TrimPrefix(env.StatusText(ssEndOfFile), "%"))
+
+		return ssEndOfFile | stsInhibitMsg
+	}
 
 	// An image the process's protection refuses: DCL names its file, and
 	// RMS's PRV (VMS 7.1: the probe's accounts running PROT93.EXE, round
@@ -1461,6 +1581,20 @@ func (c *Interpreter) activationFailure(env *corevms.Environment, image string, 
 	}
 
 	status := corevms.StartupStatus(err)
+
+	// A directory or device that isn't there: DCL names the file, then
+	// RMS's condition, which is the command's status, as VMS 7.1's did
+	// (testdata/msg157, F22):
+	//
+	//	-CLI-E-IMGNAME, image file DUA1:[MSG157.NOSUCHDIR]NOSUCH.EXE;
+	//	-RMS-E-DNF, directory not found
+	//	-SYSTEM-W-NOSUCHFILE, no such file
+	if cond, ok := imagePlaceMissing(env, image, err, status); ok {
+		say("-CLI-E-IMGNAME, image file %s", cond.Name)
+		say("%s", dclcmd.StatusLines(cond.Status, cond.STV))
+
+		return cond.Status | stsInhibitMsg
+	}
 
 	switch found, ok := c.foundImageFile(env, image); {
 	case status == rmsFNF:

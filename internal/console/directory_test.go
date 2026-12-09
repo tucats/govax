@@ -89,13 +89,13 @@ func TestConsoleDirectory_notMounted(t *testing.T) {
 
 	c.Devices.Define("DUB0", iodev.DeviceOptions{DevClass: iodev.DeviceClassDisk})
 
+	// A device the system has, holding no volume: RMS-E-DNR.
 	err := c.cmd().Directory("DUB0:*.*;*", rms.DirectoryOptions{})
-	if err == nil {
-		t.Fatal("Directory against an unmounted device = nil error, want SS_DEVNOTMOUNT")
-	}
 
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_DEVNOTMOUNT)) {
-		t.Errorf("Directory error = %v, want SS_DEVNOTMOUNT", err)
+	want := "DIRECT-E-OPENIN, error opening DUB0:[000000]*.*;* as input\n" +
+		"-RMS-E-DNR, device not ready, not mounted, or unavailable"
+	if err == nil || err.Error() != want {
+		t.Errorf("Directory error = %v, want %q", err, want)
 	}
 }
 

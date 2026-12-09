@@ -158,8 +158,8 @@ func TestSessionRename_failures(t *testing.T) {
 		oldName, name string
 	}{
 		{"a missing file", []string{"NOPE.TXT"}, "Z.TXT", RenameSearching, rmsFileNotFound, rmsFileNotFound, "DUA0:[A]NOPE.TXT;", ""},
-		{"a missing directory", []string{"[NOPE]X.TXT"}, "Z.TXT", RenameSearching, rmsDirNotFound, rmsDirNotFound, "DUA0:[NOPE]X.TXT;", ""},
-		{"an unmounted device", []string{"DUA7:[A]X.TXT"}, "Z.TXT", RenameSearching, rmsDeviceNotReady, rmsDeviceNotReady, "DUA7:[A]X.TXT;", ""},
+		{"a missing directory", []string{"[NOPE]X.TXT"}, "Z.TXT", RenameSearching, rmsDirNotFound, ssNoSuchFile, "DUA0:[NOPE]X.TXT;", ""},
+		{"a missing device", []string{"DUA7:[A]X.TXT"}, "Z.TXT", RenameSearching, rmsDeviceError, ssNoSuchDevice, "DUA7:[A]X.TXT;", ""},
 		{"a partial output wildcard", []string{"X.TXT"}, "Z*.TXT", RenameParsing, rmsFileNameError, rmsFileNameError, "DUA0:[A]X.TXT;1", "DUA0:[A]Z*.TXT;"},
 		{"another device", []string{"X.TXT"}, "DUA1:[000000]", RenameRenaming, rmsDeviceError, 0, "DUA0:[A]X.TXT;1", "DUA1:[000000]X.TXT;"},
 		{"an existing version", []string{"X.TXT"}, "TAKEN.TXT;1", RenameRenaming, rmsEnterFailed, ssDuplicateFileName, "DUA0:[A]X.TXT;1", "DUA0:[A]TAKEN.TXT;1"},

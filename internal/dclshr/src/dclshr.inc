@@ -153,12 +153,14 @@ DECLARE DCL$FILE_MESSAGE ENTRY(
 /* The shared messages about a file. Each is a message number any
  * facility may use (SHR$ is the "shared" facility, 0): its condition
  * value is the command's facility number times 65536, plus the number.
- * Their severity is 0, a warning: %TYPE-W-... */
+ * Their severity is 0, a warning: %TYPE-W-...; a caller adds another
+ * (SHR$_OPENOUT + 4 is %TYPE-F-OPENOUT). */
 %REPLACE SHR$_OPENIN     BY 4248;   /* error opening !AS as input */
+%REPLACE SHR$_OPENOUT    BY 4256;   /* error opening !AS as output */
 %REPLACE SHR$_READERR    BY 4272;   /* error reading !AS */
 %REPLACE SHR$_SEARCHFAIL BY 4664;   /* error searching for !AS */
 
 /* DCL$NEXT_FILE's flags, each a bit of the number it writes. */
 %REPLACE DCL$M_WILDCARD BY 1;   /* the element the file came from had a wildcard */
-%REPLACE DCL$M_LIST     BY 2;   /* the parameter was a list of more than one */
+%REPLACE DCL$M_LIST     BY 2;   /* the file is from a list's second element or later */
 %REPLACE DCL$M_HOST     BY 4;   /* a host file: open it with HFS$OPEN */

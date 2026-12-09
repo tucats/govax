@@ -44,6 +44,10 @@ var (
 	BackupVerifyErr  = backupCode(0x104E, 2)
 	BackupNoFiles    = backupCode(0x1080, 0)
 
+	// A save set on a device that doesn't exist (testdata/msg157's F13
+	// and O17): %X10A38074.
+	BackupParse = backupCode(0x100E, 4)
+
 	// VMS's texts, govax's codes.
 	BackupCreated    = backupCode(0x1FFF, 1)
 	BackupCreDir     = backupCode(0x1FFE, 1)
@@ -78,7 +82,9 @@ var (
 )
 
 // backupMessages are BACKUP's messages, keyed as Messages is.
-// LookupMessage finds them after forMessages.
+// LookupMessage finds them after forMessages; SystemMessage doesn't, as
+// VMS's system message file hasn't them (F$MESSAGE(%X10A3800C) was
+// "%BACKUP-F-NOMSG, Message number 10A3800C": testdata/msg157, F13).
 var backupMessages = map[uint32]Message{}
 
 func init() {
@@ -90,6 +96,7 @@ func init() {
 		BackupVBNMissing: {"VBNMISSING", "!AS has missing blocks !UL through !UL"},
 		BackupVerifyErr:  {"VERIFYERR", "verification error for block !UL of !AS"},
 		BackupNoFiles:    {"NOFILES", "no files selected from !AS"},
+		BackupParse:      {"PARSE", "error opening !AS"},
 
 		BackupCreated:    {"CREATED", "created !AS"},
 		BackupCreDir:     {"CREDIR", "created directory !AS"},

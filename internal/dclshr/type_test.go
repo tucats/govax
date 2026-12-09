@@ -195,3 +195,38 @@ func TestTypeOpenFile(t *testing.T) {
 		}
 	}
 }
+
+// TestTypeOutput: /OUTPUT=file sends the text to the file, in TYPE.EXE
+// and in the Go handler alike, its name's missing parts TYPE.LIS's;
+// /NOOUTPUT shows nothing; and a file that can't be made, in a directory
+// or on a device that isn't there, is TYPE-F-OPENOUT over RMS's
+// condition, with nothing typed, as VMS 7.1's TYPE said it
+// (testdata/msg157, O20).
+func TestTypeOutput(t *testing.T) {
+	t.Parallel()
+
+	image, handler := typeSystems(t, func(_ *testing.T, s *consoletest.System) {
+		s.WriteText("[TEST]A.TXT", "alpha one", "alpha two")
+		s.WriteText("[TEST]B.TXT", "beta")
+	})
+
+	for name, s := range map[string]*consoletest.System{"TYPE.EXE": image, "Go's TYPE": handler} {
+		for _, tc := range []struct{ command, want string }{
+			{"TYPE/OUTPUT=OUT.TXT A.TXT", ""},
+			{"TYPE OUT.TXT", "alpha one\nalpha two\n"},
+			{"TYPE/OUTPUT=[] A.TXT,B.TXT", ""},
+			{"TYPE TYPE.LIS", "alpha one\nalpha two\n \nSYS$SYSDEVICE:[TEST]B.TXT;1\n \nbeta\n"},
+			{"TYPE/OUTPUT A.TXT", "alpha one\nalpha two\n"},
+			{"TYPE/NOOUTPUT A.TXT", ""},
+			{"TYPE/OUTPUT=[.NOSUCHDIR]Y.TXT A.TXT", "%TYPE-F-OPENOUT, error opening SYS$SYSDEVICE:[TEST.NOSUCHDIR]Y.TXT; as output\n" +
+				"-RMS-E-DNF, directory not found\n-SYSTEM-W-NOSUCHFILE, no such file\n"},
+			{"SHOW SYMBOL $STATUS", "  $STATUS == \"%X109510A4\"\n"},
+			{"TYPE/OUTPUT=NOSUCHDEV:Y.TXT A.TXT", "%TYPE-F-OPENOUT, error opening NOSUCHDEV:[TEST]Y.TXT; as output\n" +
+				"-RMS-F-DEV, error in device name or inappropriate device type for operation\n"},
+		} {
+			if got := s.Run(tc.command); got != tc.want {
+				t.Errorf("%s, %s:\n got %q\nwant %q", name, tc.command, got, tc.want)
+			}
+		}
+	}
+}

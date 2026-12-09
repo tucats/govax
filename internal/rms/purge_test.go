@@ -1,8 +1,8 @@
 package rms
 
 import (
-	"fmt"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -208,16 +208,17 @@ func TestSession_purgeBadFileSpec(t *testing.T) {
 	}
 }
 
-// TestSession_purgeNoMatchesIsNotAnError confirms purging a name pattern
-// that matches nothing on the volume is a normal no-op, not an error --
-// matching ods2's own cmdPurge, which has no special "nothing matched"
-// handling at all.
-func TestSession_purgeNoMatchesIsNotAnError(t *testing.T) {
+// TestSession_purgeNoMatches confirms purging a name pattern that
+// matches nothing on the volume is a NotFoundError, which PURGE shows as
+// PURGE-W-SEARCHFAIL over RMS$_FNF, as VMS 7.1's did (testdata/msg157).
+func TestSession_purgeNoMatches(t *testing.T) {
 	s, _ := newPurgeTestSession(t)
 
 	purged, err := s.Purge("*.NOSUCHTYPE", 1)
-	if err != nil {
-		t.Fatalf("Purge matching nothing: %v", err)
+
+	var notFound *NotFoundError
+	if !errors.As(err, &notFound) {
+		t.Fatalf("Purge matching nothing: %v, want a *NotFoundError", err)
 	}
 
 	if len(purged) != 0 {

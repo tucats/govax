@@ -126,8 +126,8 @@ func (c *Context) ShowACL(spec string) error {
 // read the profile of. A file it may not is SHOW's READERR over
 // SS$_NOPRIV, which ends the command, as its severity says (VMS 7.1: the
 // probe's accounts' runs; whether VMS went on to the next file of a
-// wildcard is unconfirmed). A file not found is SHOW's OPENIN over RMS's
-// status (unconfirmed, after SET SECURITY's OPENOUT). Only the files sel
+// wildcard is unconfirmed). A file, directory, or device not found is
+// READERR too, over RMS's condition (VMS 7.1: testdata/msg157, F19). Only the files sel
 // selects are shown; none says nothing, as VMS 7.1's SHOW SECURITY
 // (testdata/sel139's S03).
 func (c *Context) eachShownObject(spec string, sel rms.FileSelection, show func(*rms.SecurityObject)) error {
@@ -141,13 +141,15 @@ func (c *Context) eachShownObject(spec string, sel rms.FileSelection, show func(
 		var fileErr *rms.DCLFileError
 
 		switch denied, ok := rms.IsDenied(err); {
-		case errors.As(err, &fileErr):
-			secondary := []uint32{fileErr.Status}
-			if fileErr.STV != 0 {
-				secondary = append(secondary, fileErr.STV)
+		case errors.As(err, &fileErr) || errors.As(err, new(*rms.NotMountedError)):
+			cond := c.ContainerSession.Condition(err, spec, "", false)
+
+			secondary := []uint32{cond.Status}
+			if cond.STV != 0 && secondaryShown[cond.Status] {
+				secondary = append(secondary, cond.STV)
 			}
 
-			report.message(showOpenIn, "SHOW-E-OPENIN, error opening "+fileErr.Name+" as input", secondary...)
+			report.message(showReadErr, "SHOW-F-READERR, error reading "+cond.Name, secondary...)
 		case ok:
 			name := c.expandedName(spec)
 			if denied != nil && denied.Name != "" {

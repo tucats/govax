@@ -510,6 +510,12 @@ func (c *Interpreter) openDCLFile(spec string, host bool, access rms.DCLAccess) 
 		return nil, openFailure(&rms.DCLFileError{Name: name, Status: vmsdef.Symbols["RMS$_DNR"]}, access)
 	}
 
+	// Any other device with no volume: OPENIN or OPENOUT over RMS$_DEV
+	// (RMS$_DNR), the name expanded (testdata/msg157's F15 and O18).
+	if fe := c.missingDevice(err, spec, ""); fe != nil {
+		return nil, openFailure(fe, access)
+	}
+
 	if err != nil {
 		return nil, dclcmd.FileFailure(err, spec)
 	}
@@ -614,7 +620,7 @@ func (c *Interpreter) physicalDevice(device string) string {
 // file the process's protection refuses; nil for any other err.
 func hostDeniedFile(err error) *rms.DCLFileError {
 	if denied, ok := rms.IsDenied(err); ok && denied != nil && denied.Host {
-		return &rms.DCLFileError{Name: denied.Name, Status: rmsPRV}
+		return &rms.DCLFileError{Name: denied.MessageName(), Status: rmsPRV}
 	}
 
 	return nil
@@ -629,10 +635,7 @@ func openFailure(fe *rms.DCLFileError, access rms.DCLAccess) error {
 		head = "DCL-E-OPENOUT, error opening " + fe.Name + " as output"
 	}
 
-	text := head + "\n" + dclcmd.ConditionLine(fe.Status)
-	if fe.STV != 0 {
-		text += "\n" + dclcmd.ConditionLine(fe.STV)
-	}
+	text := head + "\n" + dclcmd.StatusLines(fe.Status, fe.STV)
 
 	return vmserrors.ConditionError{Status: fe.Status | stsInhibitMsg, Text: text}
 }

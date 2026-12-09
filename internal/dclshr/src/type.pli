@@ -36,8 +36,12 @@
 
 TYPE_COMMAND: PROCEDURE OPTIONS(MAIN);
 
+%INCLUDE 'RMSBLOCKS.INC';
 %INCLUDE 'DCLSHR.INC';
 %INCLUDE 'TYPEOUT.INC';
+%INCLUDE $FABDEF;
+%INCLUDE $NAMDEF;
+%INCLUDE $RABDEF;
 %INCLUDE $RMSDEF;
 %INCLUDE $SSDEF;
 %INCLUDE $DVIDEF;
@@ -45,7 +49,11 @@ TYPE_COMMAND: PROCEDURE OPTIONS(MAIN);
 %INCLUDE $CLIMSGDEF;
 %INCLUDE SYS$EXIT;
 %INCLUDE SYS$TRNLNM;
+%INCLUDE SYS$CREATE;
+%INCLUDE SYS$CONNECT;
+%INCLUDE SYS$CLOSE;
 %INCLUDE CLI$PRESENT;
+%INCLUDE CLI$GET_VALUE;
 %INCLUDE LIB$GETDVI;
 
 /* TYPE's facility number: its messages are %TYPE-... */
@@ -64,6 +72,17 @@ DECLARE LIST           POINTER,                 /* the file list's context */
         DEFAULT_LEN    FIXED BINARY(15),
         SCREEN_LINES   FIXED BINARY(31),
         OUT            POINTER;
+
+/* /OUTPUT's file: its FAB and RAB, its name as given, and the default
+ * name that fills in what the name leaves out, TYPE.LIS (the DCL
+ * Dictionary, TYPE). */
+DECLARE 1 OUT_FAB LIKE FAB_BLOCK,
+        1 OUT_RAB LIKE RAB_BLOCK,
+        1 OUT_NAM LIKE NAM_BLOCK,
+        OUT_EXPANDED CHARACTER(255),
+        OUT_NAME     CHARACTER(255),
+        OUT_LEN      FIXED BINARY(15),
+        OUT_DEFAULT  CHARACTER(8) INITIAL('TYPE.LIS');
 
 /* $TRNLNM's item list: one item, LNM$_STRING, asking for the
  * equivalence string in DEFAULT_NAME and its length in DEFAULT_LEN, then
@@ -85,6 +104,8 @@ OUTPUT.USED = 0;
 OUTPUT.STOPPED = '0'B;
 OUTPUT.LINE = '';
 OUTPUT.OPEN = '0'B;
+OUTPUT.TO_FILE = NULL();
+OUTPUT.DISCARD = '0'B;
 
 /* /PAGE: a screenful at a time, the screen being the terminal's page, as
  * SET TERMINAL/PAGE sets it, which LIB$GETDVI gives (four arguments: the
@@ -103,6 +124,69 @@ IF (STATUS = CLI$_PRESENT | STATUS = CLI$_LOCPRES) &
         STATUS = LIB$GETDVI(DVI$_DEVBUFSIZ, , 'SYS$OUTPUT', OUTPUT.WIDTH);
         IF MOD(STATUS, 2) = 0 THEN
             OUTPUT.WIDTH = 0;
+    END;
+END;
+
+/* /OUTPUT=file sends the text to the file, which is made before any
+ * file is typed: a sequential file of variable-length records, each
+ * line a record, carriage return carriage control (FAB$M_CR), as a text
+ * file is. One that can't be made is TYPE-F-OPENOUT, with RMS's status
+ * under it, and ends the command, as VMS 7.1's TYPE did
+ * (testdata/msg157, O20). /OUTPUT with no file is SYS$OUTPUT, as with
+ * none; /NOOUTPUT shows nothing. */
+STATUS = CLI$PRESENT('OUTPUT');
+IF STATUS = CLI$_NEGATED | STATUS = CLI$_LOCNEG THEN
+    OUTPUT.DISCARD = '1'B;
+ELSE IF STATUS = CLI$_PRESENT | STATUS = CLI$_LOCPRES THEN DO;
+    OUT_LEN = 0;
+    STATUS = CLI$GET_VALUE('OUTPUT', OUT_NAME, OUT_LEN);
+    IF MOD(STATUS, 2) = 1 & OUT_LEN > 0 THEN DO;
+        ADDR(OUT_FAB)->FAB_BITS = '0'B;
+        OUT_FAB.BID = FAB$C_BID;
+        OUT_FAB.BLN = FAB$C_BLN;
+        OUT_FAB.FNA = ADDR(OUT_NAME);
+        POSINT(OUT_FAB.FNS) = OUT_LEN;
+        OUT_FAB.DNA = ADDR(OUT_DEFAULT);
+        POSINT(OUT_FAB.DNS) = 8;
+        OUT_FAB.FAC = FAB$M_PUT;
+        OUT_FAB.ORG = FAB$C_SEQ;
+        OUT_FAB.RFM = FAB$C_VAR;
+        OUT_FAB.RAT = FAB$M_CR;
+
+        /* A NAM, for the name as RMS expanded it, which the message
+         * names: "DUA1:[MSG157.NOSUCHDIR]Y.TXT;", not the name as
+         * typed. */
+        ADDR(OUT_NAM)->NAM_BITS = '0'B;
+        OUT_NAM.BID = NAM$C_BID;
+        OUT_NAM.BLN = NAM$C_BLN;
+        OUT_NAM.ESA = ADDR(OUT_EXPANDED);
+        POSINT(OUT_NAM.ESS) = 255;
+        OUT_FAB.NAM = ADDR(OUT_NAM);
+
+        STATUS = SYS$CREATE(OUT_FAB, , );
+        IF MOD(STATUS, 2) = 0 THEN DO;
+            IF POSINT(OUT_NAM.ESL) > 0 THEN DO;
+                OUT_NAME = SUBSTR(OUT_EXPANDED, 1, POSINT(OUT_NAM.ESL));
+                OUT_LEN = POSINT(OUT_NAM.ESL);
+            END;
+            STATUS = SYS$EXIT(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENOUT + 4,
+                SUBSTR(OUT_NAME, 1, OUT_LEN), OUT_FAB.STS, OUT_FAB.STV));
+        END;
+
+        ADDR(OUT_RAB)->RAB_BITS = '0'B;
+        OUT_RAB.BID = RAB$C_BID;
+        OUT_RAB.BLN = RAB$C_BLN;
+        OUT_RAB.FAB = ADDR(OUT_FAB);
+        OUT_RAB.RAC = RAB$C_SEQ;
+
+        STATUS = SYS$CONNECT(OUT_RAB, , );
+        IF MOD(STATUS, 2) = 0 THEN
+            STATUS = SYS$EXIT(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENOUT + 4,
+                SUBSTR(OUT_NAME, 1, OUT_LEN), OUT_RAB.STS, OUT_RAB.STV));
+
+        /* The lines go to the file, a whole file at a time: no paging. */
+        OUTPUT.TO_FILE = ADDR(OUT_RAB);
+        OUTPUT.PAGE_LINES = 0;
     END;
 END;
 
@@ -152,6 +236,10 @@ END;
 
 END_STATUS = DCL$END_FILE_LIST(LIST);
 
+/* /OUTPUT's file is closed, its records written. */
+IF OUTPUT.TO_FILE ^= NULL() THEN
+    END_STATUS = SYS$CLOSE(OUT_FAB, , );
+
 /* $EXIT ends the image with the status, which DCL makes $STATUS, and
  * shows its message unless the inhibit bit says it has been shown. It
  * doesn't return. */
@@ -163,9 +251,11 @@ END TYPE_COMMAND;
  * file list found it, and OUT is the output (TYPEOUT.INC). It returns
  * SS$_NORMAL, or a failure whose message it has shown.
  *
- * A file from a wildcard or a list of names has a heading of its name,
- * between lines of a single blank, so that the reader can tell where
- * each file starts:
+ * A file from a wildcard, or from a list's second name or later, has a
+ * heading of its name, between lines of a single blank, so that the
+ * reader can tell where each file starts. VMS 7.1's TYPE headed the
+ * second name's file of a list (testdata/sel139's T06) but not the
+ * first's (msg157's F35):
  *
  *      (a blank)
  *     DUA0:[USER]A.TXT;1
@@ -254,8 +344,9 @@ STATUS = SYS$OPEN(FILE_FAB, , );
 IF MOD(STATUS, 2) = 0 THEN
     RETURN(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENIN, FILESPEC, FILE_FAB.STS, FILE_FAB.STV));
 
-/* The heading, when the file came from a wildcard or a list. FLAGS's
- * bits are tested by dividing it: the quotient's low bit is the flag's. */
+/* The heading, when the file came from a wildcard or a list's second
+ * name or later. FLAGS's bits are tested by dividing it: the
+ * quotient's low bit is the flag's. */
 IF MOD(FLAGS, 2 * DCL$M_WILDCARD) >= DCL$M_WILDCARD |
    MOD(FLAGS, 2 * DCL$M_LIST) >= DCL$M_LIST THEN DO;
     CALL SHOW_LINE(OUT, ' ');
@@ -387,11 +478,13 @@ END TYPE_FILE;
  * gives a line at a time, then RMS$_EOF; HFS$CLOSE closes it. Their
  * statuses are RMS's, so the messages are as for a volume's file:
  *
- *     %TYPE-W-OPENIN, error opening /home/user/notes.txt as input
+ *     %TYPE-W-OPENIN, error opening "/home/user/notes.txt" as input
  *     -RMS-E-FLK, file currently locked by another user
  *
- * A line longer than the buffer, 32,767 characters, is shown cut short
- * (HFS$GET_RECORD's RMS$_RTB), and the next line follows. */
+ * with the path in double quotes, as govax names a host file in every message,
+ * so that it can't be taken for a VMS name. A line longer than the
+ * buffer, 32,767 characters, is shown cut short (HFS$GET_RECORD's
+ * RMS$_RTB), and the next line follows. */
 TYPE_HOST_FILE: PROCEDURE(FILESPEC, OUT) RETURNS(FIXED BINARY(31));
 
 %INCLUDE 'DCLSHR.INC';
@@ -422,9 +515,9 @@ OUTPUT.STOPPED = '0'B;
  * other failure to open it, OPENIN. */
 STATUS = HFS$OPEN(HANDLE, FILESPEC, HFS$K_READ, HFS$M_HOST + HFS$M_SHRGET + HFS$M_SHRPUT);
 IF STATUS = RMS$_FNF THEN
-    RETURN(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_SEARCHFAIL, FILESPEC, STATUS, 0));
+    RETURN(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_SEARCHFAIL, '"' || FILESPEC || '"', STATUS, 0));
 IF MOD(STATUS, 2) = 0 THEN
-    RETURN(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENIN, FILESPEC, STATUS, 0));
+    RETURN(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENIN, '"' || FILESPEC || '"', STATUS, 0));
 
 /* SIZE is the line's whole length, a word read unsigned, which is more
  * than the buffer holds when the line was cut short. */
@@ -436,7 +529,7 @@ DO WHILE ((MOD(STATUS, 2) = 1 | STATUS = RMS$_RTB) & ^OUTPUT.STOPPED);
 END;
 
 IF STATUS ^= RMS$_EOF & ^OUTPUT.STOPPED THEN
-    STATUS = DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_READERR, FILESPEC, STATUS, 0);
+    STATUS = DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_READERR, '"' || FILESPEC || '"', STATUS, 0);
 ELSE
     STATUS = SS$_NORMAL;
 
@@ -596,7 +689,8 @@ OUTPUT.LINE = '';
 END END_LINE;
 
 
-/* SHOW_LINE writes one line, TEXT, to SYS$OUTPUT with LIB$PUT_OUTPUT. With
+/* SHOW_LINE writes one line, TEXT, to SYS$OUTPUT with LIB$PUT_OUTPUT, or
+ * to /OUTPUT's file with $PUT (none with /NOOUTPUT). With
  * /PAGE, a full screen is followed by the prompt, before the line that
  * would take it past its end: RETURN alone shows the next screen, and
  * anything typed first, or Ctrl/Z, stops the file there (the rest of it
@@ -604,7 +698,9 @@ END END_LINE;
  * longer than the screen is wide takes more than one of its lines. */
 SHOW_LINE: PROCEDURE(OUT, TEXT);
 
+%INCLUDE 'RMSBLOCKS.INC';
 %INCLUDE 'TYPEOUT.INC';
+%INCLUDE SYS$PUT;
 %INCLUDE LIB$PUT_OUTPUT;
 %INCLUDE LIB$GET_COMMAND;
 
@@ -614,10 +710,22 @@ DECLARE OUT  POINTER,
 DECLARE ROWS   FIXED BINARY(31),
         STATUS FIXED BINARY(31),
         REPLY  CHARACTER(255),
-        LEN    FIXED BINARY(15);
+        LEN    FIXED BINARY(15),
+        RECORD CHARACTER(32767);
 
-IF OUTPUT.STOPPED THEN
+IF OUTPUT.STOPPED | OUTPUT.DISCARD THEN
     RETURN;
+
+/* To /OUTPUT's file: the line is a record, written from a copy of it,
+ * whose address the RAB's RBF takes, with its length in RSZ (through
+ * OUTPUT.TO_FILE, the RAB's address: OUTPUT.TO_FILE->RAB_BLOCK is the RAB). */
+IF OUTPUT.TO_FILE ^= NULL() THEN DO;
+    RECORD = TEXT;
+    OUTPUT.TO_FILE->RAB_BLOCK.RBF = ADDR(RECORD);
+    OUTPUT.TO_FILE->RAB_BLOCK.RSZ = MIN(LENGTH(TEXT), 32767);
+    STATUS = SYS$PUT(OUTPUT.TO_FILE->RAB_BLOCK, , );
+    RETURN;
+END;
 
 ROWS = 1;
 IF OUTPUT.WIDTH > 0 & LENGTH(TEXT) > OUTPUT.WIDTH THEN

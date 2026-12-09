@@ -353,7 +353,7 @@ func TestConsoleType_hostNotFound(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "missing.txt")
 
 	err := c.cmd().Type(path, true, false)
-	if want := "TYPE-W-SEARCHFAIL, error searching for " + path + "\n-RMS-E-FNF, file not found"; !isTypeSearchFail(err) || err.Error() != want {
+	if want := "TYPE-W-SEARCHFAIL, error searching for \"" + path + "\"\n-RMS-E-FNF, file not found"; !isTypeSearchFail(err) || err.Error() != want {
 		t.Errorf("Type of a missing host file = %v, want %q", err, want)
 	}
 }

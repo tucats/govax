@@ -57,6 +57,18 @@ func (e *DeniedError) Error() string {
 	return "rms: " + what + " " + e.Name + ": " + ErrNoPrivilege.Error()
 }
 
+// MessageName is the file's name as a message shows it: a host file's
+// path in double quotes, so that it can't be taken for a VMS name
+// (docs/planning/PHASE-157 - normalized messages.md, D.3), a volume
+// file's name as it is.
+func (e *DeniedError) MessageName() string {
+	if e.Host {
+		return QuoteHost(strings.Trim(e.Name, `"`))
+	}
+
+	return e.Name
+}
+
 // Unwrap makes a DeniedError ErrNoPrivilege.
 func (e *DeniedError) Unwrap() error { return ErrNoPrivilege }
 
@@ -187,7 +199,7 @@ func (s *Session) DeniedFileError(err error, specText string, bare bool) *DCLFil
 
 	name := ""
 	if denied != nil && !bare {
-		name = denied.Name
+		name = denied.MessageName()
 	}
 
 	if name == "" {

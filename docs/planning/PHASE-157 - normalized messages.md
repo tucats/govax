@@ -643,7 +643,8 @@ comes first.
 6. The file commands: COPY, APPEND, RENAME, DELETE, PURGE, DIRECTORY,
    DUMP, DIFFERENCES, SEARCH, BACKUP, CONVERT, SET COMMAND, SET FILE,
    SET SECURITY, EDIT, RUN, `@`, OPEN; DCLSHR's `DCL$FILE_MESSAGE` and
-   the images regenerated; the S.7 bugs.
+   the images regenerated; the S.7 bugs. (done 2026-12-08; S.7's `IF 1`
+   and `CALL`/`1/0` go to subtask 8, PRINT is a question for the author)
 7. MOUNT, DISMOUNT, INITIALIZE, RAM disks, the default and system
    volumes (the System Messages manual's MOUNT messages, D.6).
 8. DCL's own messages (D.7).
@@ -948,13 +949,96 @@ statuses and the batch job. Subtask 2 is done.
   kind; HELP LINK /SHAREABLE, HELP LIBRARY /ONLY, /DELETE, and
   /EXTRACT, and HELP ANALYZE.
 
+### 2026-12-08: subtask 6, the file commands
+
+- **What VMS showed, now govax's.** A name that finds no file is COPY's,
+  APPEND's, DUMP's, CONVERT's, and DIFFERENCES' OPENIN (COPY's status
+  `%X1067109A`), and DELETE's, PURGE's, RENAME's, and TYPE's SEARCHFAIL;
+  a device the system hasn't is RMS$_DEV under the same message, and a
+  device it has with no volume RMS$_DNR (DIRECTORY's). SHOW SECURITY of
+  a missing file is `%SHOW-F-READERR, error reading NAME` (it was
+  OPENIN). RENAME into a directory that isn't there is OPENOUT naming
+  the target (`renameTargetMissing`). BACKUP's save of a wildcard that
+  finds nothing is NOFILES alone; a save set it can't make is
+  `BACKUP-F-OPENOUT` (`%X10A38014`), and one on a device the system
+  hasn't is `BACKUP-F-PARSE, error opening NAME` over RMS$_DEV. SUM's
+  input not found is `SUM-I-OPENIN` (E for any other reason). SET FILE of
+  a file that isn't there is `SET-F-SEARCHFAIL`; SET SECURITY's
+  `SET-E-OPENOUT`. A secondary line is shown only under DNF, CRE, and
+  DNR, in the Go commands and in DCLSHR's `DCL$FILE_MESSAGE`.
+- **RUN.** An image's header's first block ends in the image code word
+  (*VAX/VMS Internals and Data Structures*, 21.1.1.7): -1 for a native
+  image, 0 for an RSX task, which VMS runs through
+  `SYS$SYSTEM:RSX.EXE`: govax has none, so it is `DCL-W-ACTIMAGE` "RSX"
+  over `CLI-E-IMAGEFNF` (`%X100388B2`), as VMS's was (`RUN SUB.DIR`,
+  S.7's OPCDEC bug, is that). An empty file is IMGNAME over
+  SS$_ENDOFFILE (`machine.ErrEmptyImage`); a file shorter than a block
+  is read as if padded with zeros. A missing directory or device is
+  IMGNAME over RMS's condition, its status RMS's (`imagePlaceMissing`).
+- **Outputs.** DUMP and TYPE have `/OUTPUT` (CONSOLE.DCL, HELP, and
+  TYPE.EXE's CLD), so their OPENOUTs can be shown: `DUMP-E-OPENOUT`
+  (`%X00CD8112`, its own message, not the shared one), the name by
+  default the dumped file's with .DMP; `TYPE-F-OPENOUT`, by default
+  TYPE.LIS, checked before any file is typed; `/NOOUTPUT` types nothing.
+  DIRECTORY's, SEARCH's, DIFFERENCES', and ANALYZE/RMS_FILE's outputs
+  are their OPENOUT over RMS's condition (`Context.outputFailure`,
+  `checkOutput`).
+- **Host names (D.3).** Every failure names a host file by its path in
+  double quotes, as given, with the command's default type and no
+  version: `rms.DeniedError.MessageName`, `Session.NotFound` (and
+  `hostMissing`: RMS$_DNF when the path's directory isn't there),
+  `Context.hostFileCondition`, DCL's OPEN and `@`, RUN's ACTIMAGE and
+  IMGNAME or IMAGEFNF (`hostImagePath`, `.exe` by default), CDU's
+  OPENIN, and DCLSHR (TYPE.EXE's host messages, `DCL_HOST_FILE`'s). BACKUP's
+  restore and compare quote a host file in every per-file message,
+  CREATED and COMPARED too (`shownFileName`). DIRECTORY, DELETE,
+  RENAME, and DUMP, which work on volume files alone, give a host name
+  RMS$_FNF or RMS$_DNF when it isn't there, SS$_UNSUPPORTED when it is
+  (`hostNameCondition`). F$MESSAGE and $GETMSG know none of BACKUP's own
+  messages (`vmsdef.SystemMessage`), as VMS's system message file
+  doesn't.
+- **S.7's bugs.** COPY into a host directory names the file NAME.TYPE,
+  with no version, and copies the highest version only; COPY to a host
+  directory that isn't there is OPENOUT over RMS$_DNF unless /DIRS
+  (question 3); `@"./nosuch"` is DCL's OPENIN over FNF (the embedded
+  file system is asked only a name it can hold: `respath`); TYPE of a
+  list heads a file from the second element on; COPY of a missing
+  device's file is OPENIN over DEV; RUN SUB.DIR as above. SET
+  COMMAND/OBJECT of text leaves `%X1011804A`, which F$MESSAGE doesn't
+  know, as on VMS. `IF 1`, CALL's status, and `X = 1/0` are DCL's (subtask
+  8). PRINT, the console's expression command at the DCL prompt, is a
+  question for the author (F29).
+- **Unconfirmed** (govax's choices): DELETE's `;0` shown as `;`; TYPE's
+  heading with a selection qualifier (the rule without one is msg157's);
+  DUMP's status for a protection failure; DIRECTORY's status after DNR;
+  BACKUP's PARSE for RMS$_DEV alone; SUM's severity E for any reason but
+  FNF; a host file that is there given to DIRECTORY, DELETE, RENAME, or
+  DUMP being SS$_UNSUPPORTED; only the highest version copied into a
+  host directory; RENAME's NOTRENAMED status still ABORT; DUMP's /OUTPUT
+  file made after the input is open, TYPE's before; and the Go TYPE's
+  /OUTPUT not taking `TYPE SYS$INPUT`'s or an OPEN logical name's text
+  (TYPE.EXE's does).
+- The msg157 oracle: 35 pieces differ (from 161), each listed: subtask
+  7's K08, subtask 8's, govax's own (F29, K03#7), and the run's (K05,
+  S00). It passes with TYPE.EXE too (`GOVAX_TYPE_IMAGE=1`,
+  `msg157TypeImage`). TestHostFileMessages has TYPE, COPY, APPEND,
+  DIFFERENCES, SEARCH, DUMP, CONVERT, BACKUP/LIST, OPEN, SET COMMAND,
+  DIRECTORY/OUTPUT, and TYPE/OUTPUT of host files, `@`, DIRECTORY,
+  DELETE, and RENAME; TestRunHostImageMissing has RUN's.
+- Documents: USERS-GUIDE.md's host names in messages, TYPE's headings
+  and /OUTPUT, DUMP's /OUTPUT and host files, and the examples whose
+  host names are now quoted; HELP DUMP and HELP TYPE /OUTPUT;
+  DEVIATIONS.md's batch queue entry (COPY's OPENIN and its facility,
+  confirmed).
+
 ## Where things stand
 
-- Subtask 6: the file commands (COPY, APPEND, RENAME, DELETE, PURGE,
-  DIRECTORY, DUMP, DIFFERENCES, SEARCH, BACKUP, CONVERT, SET COMMAND,
-  SET FILE, SET SECURITY, EDIT, RUN, `@`, OPEN), DCLSHR's
-  `DCL$FILE_MESSAGE` and the images regenerated, the S.7 bugs; the
-  oracle's F, O, K05, K07, and W01 pieces that subtask names.
+- Subtask 7: MOUNT, DISMOUNT, INITIALIZE, RAM disks, the default and
+  system volumes (the oracle's K08).
+- COPY's and APPEND's success messages (COPIED, APPENDED, CREATED, and
+  /TEST's) still name a host file without quotes; BACKUP's are quoted.
+  For subtask 9, with govax's own messages.
+- A question for the author: PRINT at the DCL prompt (F29).
 - Not in this phase: VMS's terminal driver shows a form feed on a
   terminal without hardware form feeds as the blank lines to the next
   page; govax's terminal sends the form feed itself (the msg157

@@ -172,7 +172,7 @@ func (c *Context) Search(o SearchOptions) error {
 	}
 
 	if o.Output != "" {
-		if err := c.writeDirectoryListing(o.Output, out.String()); err != nil {
+		if err := c.writeDirectoryListing("SEARCH-E", o.Output, out.String()); err != nil {
 			return err
 		}
 	}
@@ -205,7 +205,7 @@ func (c *Context) searchFailure(spec string, err error) error {
 		return FileFailure(err, spec)
 	}
 
-	text := "SEARCH-W-OPENIN, error opening " + missing.Name + " as input\n" + ConditionLine(missing.Status)
+	text := "SEARCH-W-OPENIN, error opening " + missing.Name + " as input\n" + StatusLines(missing.Status, missing.STV)
 	c.Printf("%%%s\n", text)
 
 	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: missing.Status&^7 | stsInhibitMsg, Text: text})

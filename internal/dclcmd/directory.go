@@ -85,6 +85,13 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 		opts.ACEText = func(ace []byte) string { return security.FormatACE(ace, names, nil) }
 	}
 
+	// A host name: DIRECTORY lists volume files only (hostNameCondition).
+	for _, element := range strings.Split(specText, ",") {
+		if cond, ok := c.hostNameCondition(element); ok {
+			return directoryOpenFailure(cond.Name, cond.Status, cond.STV)
+		}
+	}
+
 	text, found, err := c.ContainerSession.Directory(specText, opts)
 	if err != nil {
 		if lnmErr := logicalNameFailure(err); lnmErr != nil {
@@ -109,7 +116,9 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 				}
 			}
 
-			return notMountedFailure(notMounted)
+			// A device the system has with nothing mounted (unconfirmed:
+			// no probe showed DIRECTORY of one).
+			return directoryDeviceFailure(c.ContainerSession.DirectoryName(specText), rmsDNR)
 		}
 
 		var bad *rms.NameError
@@ -134,7 +143,7 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 
 	if output == "" {
 		c.Printf("%s", text)
-	} else if err := c.writeDirectoryListing(output, text); err != nil {
+	} else if err := c.writeDirectoryListing("DIRECT-F", output, text); err != nil {
 		return err
 	}
 
@@ -155,22 +164,30 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 //	%DIRECT-E-OPENIN, error opening BASE:[NOSUCH]*.*;* as input
 //	-RMS-E-DNF, directory not found
 //	-SYSTEM-W-NOSUCHFILE, no such file
+//
+// $STATUS is RMS's condition, marked shown, as VMS 7.1's DIRECTORY left
+// it for every OPENIN a probe showed (testdata/msg157's F07, vol148's
+// J01 and J02).
 func directoryOpenFailure(name string, status, stv uint32) error {
-	text := "DIRECT-E-OPENIN, error opening " + name + " as input\n" + ConditionLine(status)
-	if stv != 0 {
-		text += "\n" + ConditionLine(stv)
-	}
+	text := "DIRECT-E-OPENIN, error opening " + name + " as input\n" + StatusLines(status, stv)
 
-	return vmserrors.ConditionError{Status: directOpenIn | stsInhibitMsg, Text: text}
+	return vmserrors.ConditionError{Status: status | stsInhibitMsg, Text: text}
 }
 
 // writeDirectoryListing writes text, DIRECTORY's listing, as the text
-// file name names, its type LIS unless it gives one.
-func (c *Context) writeDirectoryListing(name, text string) error {
+// file name names, its type LIS unless it gives one. A file that can't be
+// made is the OPENOUT of the utility whose message prefix is prefix
+// ("DIRECT-F", "SEARCH-E": outputFailure), or for prefix "" (BACKUP/LIST,
+// whose messages are BACKUP's own) RMS's condition.
+func (c *Context) writeDirectoryListing(prefix, name, text string) error {
 	s := c.ContainerSession
 
 	out, err := s.LocateOutput(name, false)
 	if err != nil {
+		if prefix != "" {
+			return c.outputFailure(prefix, err, name, ".LIS")
+		}
+
 		return FileFailure(err, name)
 	}
 
@@ -185,6 +202,10 @@ func (c *Context) writeDirectoryListing(name, text string) error {
 	}
 
 	if _, err := s.CreateRecordFile(out, rms.TextRecords, records); err != nil {
+		if prefix != "" {
+			return c.outputFailure(prefix, err, name, ".LIS")
+		}
+
 		return objectFailureAs(vmserrors.CLI_BADFILESPEC, err, out.Name)
 	}
 
@@ -208,9 +229,6 @@ func directoryDeviceFailure(name string, status uint32) error {
 
 	return vmserrors.ConditionError{Status: status | stsInhibitMsg, Text: text}
 }
-
-// directOpenIn is DIRECTORY's OPENIN condition value, at severity E.
-var directOpenIn = 146<<16 | vmsdef.LibrarySymbols["SHR$_OPENIN"]&^7 | 2
 
 // DirectorySizeMode is /SIZE's value as an rms.SizeMode: USED,
 // ALLOCATION, or ALL, or an abbreviation; another is CLI_IVKEYW.

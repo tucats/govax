@@ -411,6 +411,12 @@ func (p *ImageProcess) loadImage(fn string, flag uint32, linked *ISD) (*ICB, err
 		return nil, err
 	}
 
+	if flag == icbMain {
+		if err := checkCodeWord(data); err != nil {
+			return nil, err
+		}
+	}
+
 	if len(data) < 512 {
 		return nil, vmserrors.New(vmserrors.RMS_SHORTHEADER, fn)
 	}

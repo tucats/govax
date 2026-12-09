@@ -176,6 +176,7 @@ var checkedAccess = map[string]string{
 	"recordfile.go:versionLimit":       "RewriteRecordFile's file, checked for R and W first, and its new version",
 	"renamecmd.go:searchRenameElement": "RENAME: whether the directory is there, then globChecked",
 	"renamecmd.go:RenameTarget":        "RENAME: whether the target directory is there; $RENAME checks the access",
+	"renamecmd.go:renameTargetMissing": "RENAME: whether the new name's directory is there; $RENAME checks the access",
 	"restore.go:restore":               "BACKUP's restore: pathAllowed first, the file made by createVersion",
 	"restore.go:existing":              "BACKUP's restore: an overlaid file's W or a replaced one's D checked inline",
 	"restore.go:fill":                  "BACKUP's restore: the file it made or may overlay",

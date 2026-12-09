@@ -157,7 +157,7 @@ func (c *Interpreter) statusText(v uint32) string {
 func messageText(v uint32) string {
 	letter := [8]string{"W", "S", "E", "I", "F", "?", "?", "?"}[v&vmserrors.Severity]
 
-	if m, ok := vmsdef.LookupMessage(v); ok {
+	if m, ok := vmsdef.SystemMessage(v); ok {
 		return m.Facility + "-" + letter + "-" + m.Ident + ", " + m.Text
 	}
 

@@ -92,6 +92,13 @@ func (c *Context) Differences(req DifferencesRequest) error {
 	}
 
 	if strings.ContainsAny(req.Master, "*%") || strings.Contains(req.Master, "...") {
+		// A wildcard that matches nothing is OPENIN over RMS$_FNF, as
+		// VMS 7.1's said it (testdata/msg157, W01); one that matches is
+		// NOWILD (testdata/dif116).
+		if names, err := c.ContainerSession.Search(req.Master); err != nil || len(names) == 0 {
+			return d.openFailure(&rms.NotFoundError{Spec: req.Master}, req.Master, "")
+		}
+
 		return vmserrors.ConditionError{Status: vmsdef.DIFNoWild, Text: "DIFF-F-NOWILD, no wildcard permitted"}
 	}
 
@@ -654,16 +661,18 @@ func (d *differences) output(master string) (string, error) {
 		spec = parsed.String()
 	}
 
+	// A file that can't be made is DIFF-F-OPENOUT (testdata/msg157,
+	// O15).
 	loc, err := s.LocateOutput(spec, false)
 	if err != nil {
-		return "", FileFailure(err, spec)
+		return "", d.c.outputFailure("DIFF-F", err, spec, ".DIF")
 	}
 
 	loc = loc.WithDefaultType("DIF")
 
 	created, err := s.CreateRecordFile(loc, rms.TextRecords, nil)
 	if err != nil {
-		return "", objectFailureAs(vmserrors.CLI_BADFILESPEC, err, loc.Name)
+		return "", d.c.outputFailure("DIFF-F", err, spec, ".DIF")
 	}
 
 	d.outHost = created.Host
