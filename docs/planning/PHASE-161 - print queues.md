@@ -1,8 +1,10 @@
 # Phase 161 — print queues
 
 **Status:** planned 2026-12-09, from the author's request and the survey
-below; waiting on the author's review ("The review"). Subtask 1 (this
-plan) done 2026-12-09.
+below, and reviewed the same day ("The review": every recommendation
+taken). Subtask 1 (this plan) done 2026-12-09. Subtask 2 (the probe)
+written and rehearsed 2026-12-09; waiting on the author's run on the
+simh VAX.
 
 The author's request (2026-12-09), in one phase even if it has more
 subtasks than usual: support VMS's PRINT command and print queues.
@@ -348,9 +350,9 @@ reaches a host printer.
 Each is one commit, with tests, stopping for review.
 
 1. **The survey** (done 2026-12-09): Part A, this plan.
-2. **The probe**: `testdata/prt161` (Part D), written, run on the simh
-   VAX by the author through `ttprobe.py`; A.3 answered as A.4, and Part
-   B adjusted.
+2. **The probe**: `testdata/prt161` (Part D), written and rehearsed
+   (2026-12-09), run on the simh VAX by the author through `ttprobe.py`;
+   A.3 answered as A.4, and Part B adjusted.
 3. **The old PRINT goes** (Decision 2): the verb, ECHO, the binding,
    `Machine.Print`, the operator entry, `print.hlp`; every test,
    STARTUP.COM, `vax.init`, and document changed; `multitest`'s operator
@@ -393,7 +395,7 @@ Each is one commit, with tests, stopping for review.
 14. **`$GETQUI` and `F$GETQUI`**: printer queues', print jobs', files',
     and forms' items, `QUI$_DISPLAY_FORM`; SHOW QUEUE and SHOW ENTRY on
     them as now; held to the probe's decoded items.
-15. **Generic queues**, if the review keeps them: `/GENERIC=(...)`,
+15. **Generic queues** (kept by the review): `/GENERIC=(...)`,
     routing, `/[NO]ENABLE_GENERIC`, SHOW QUEUE.
 16. **End to end**: a multiuser scenario: two users print on SYS$PRINT
     and a second queue on LPA1:, a held job, a failing command and its
@@ -409,34 +411,74 @@ Each is one commit, with tests, stopping for review.
 
 ## Part D — the probe (subtask 2)
 
-`testdata/prt161/`, written as Phase 150's `opr150` was: `gen.go` writes
-the procedures, a `ttprobe.py` script types them, and the README has the
-run's steps. Its setup attaches simh's line printer to a host file
-(`attach lpt prt161.lpt`), so every byte the symbiont sends LPA0: is
-kept. It works on queues of its own (`PRT161_A` on LPA0:, `PRT161_G`
-generic), stops and deletes them at the end, and makes SYS$PRINT only if
-the VAX has none, deleting it after (question 7). It never prints
-anything the author's host printer sees.
+`testdata/prt161/` (its README has the run's steps and the rehearsal),
+written as Phase 150's `opr150` was: `gen.go` writes the procedures, the
+services program, the exchange volume's script, and a `ttprobe.py`
+script that types the sections, so the terminal's whole text, `/NOTIFY`'s
+and OPCOM's messages too, is in `vax/prt161.raw`. simh's line printer is
+attached to a new host file (`attach -n lpt testdata/prt161/vax/prt161.lpt`)
+before booting, so every byte VMS sends LPA0: is kept. The probe works on
+LPA0: and on queues and forms of its own (`PRT161_*`), puts LPA0:'s page
+length, width, and spooling back, makes SYS$PRINT only if the VAX has
+none (deleting it after), and never prints anything a host printer sees.
+Every wait is bounded.
 
-- **`prt161.com`**, SYSTEM's run, in sections: the device (SHOW DEVICE
-  LPA0/FULL, SHOW PRINTER, F$GETDVI's items); forms (DEFINE/FORM, SHOW
-  QUEUE/FORM, errors); the queue (INITIALIZE/QUEUE with each option,
-  SHOW QUEUE/FULL, a second queue on LPA0:); PRINT on a stopped queue
-  (every qualifier, a wildcard, a missing file, a missing queue, a form
-  not mounted) with SHOW ENTRY/FULL of each; SET ENTRY and DELETE/ENTRY;
-  then the queue started and the files of A.3, 2 printed one job at a
-  time, each job's bytes marked in the LPT file by a one-line marker job
-  between them; STOP/QUEUE/ABORT and /REQUEUE of a long job; a direct
-  COPY to LPA0: with and without a queue on it; generic routing.
-- **`prt161b.com`**, batch jobs submitted with each log disposition
-  (`/KEEP`, `/NOKEEP`, `/NOPRINTER`, `/PRINTER=PRT161_A`, the default
-  with SYS$PRINT), and SHOW ENTRY of each job and its log's print job.
-- **`prt161q.mar`**: `$SNDJBCW` and `$GETQUIW` calls on printer queues,
-  print jobs, files, and forms, each output item's length and bytes
-  shown, as `bat98q.mar`.
-- **The files to print** (`gen.go`): a plain text file of 150 lines
-  (three pages), a long-line file, FORTRAN and VFC carriage-control
-  files, a file with form feeds.
+`PRT161.COM` runs one section at a time (`@PRT161 section`):
+
+- **SETUP**: the environment (version, SYSGEN's DEFQUEPRI and MAXQUEPRI,
+  the queues and forms there are, SYS$PRINT), the checks (LPA0: exists;
+  no started queue but the probe's is on it), and the files to print,
+  made with DCL so their record formats are VMS's own: 150 numbered
+  lines (OPEN/WRITE's, and converted to variable length with carriage
+  return and to Stream_LF), three-line files, a `.LIS` file, lines of 80
+  to 255 characters, form feeds and other control characters, FORTRAN
+  carriage control (CONVERT/FDL), DCL's own VFC output, 3000 lines.
+- **DEVICE** (D01–D14): SHOW DEVICE, SHOW PRINTER, F$GETDVI's items;
+  each file COPYed to LPA0:, OPEN/WRITE, TYPE/OUTPUT; SET PRINTER's page
+  and width; ALLOCATE.
+- **FORMS** (F01–F22): DEFINE/FORM with each attribute and each error,
+  SHOW QUEUE/FORM, F$GETQUI DISPLAY_FORM, DELETE/FORM.
+- **QUEUES** (Q01–Q25): INITIALIZE/QUEUE/ON, F$GETQUI's queue items, a
+  second queue on LPA0: and its start, a direct write with a queue
+  started, no `/ON`, a missing device, a disk, every option, a printer
+  queue's batch-only options, SET QUEUE, `/BATCH` of a printer queue,
+  SHOW QUEUE's kinds, SET DEVICE/SPOOLED.
+- **JOBS** (J00–J94): PRINT on the stopped queue with each qualifier and
+  error (positional ones, `=ONE`, `/PAGES`' forms, `/USER`, `/REMOTE`,
+  7.3's `/STYLE`, the selection qualifiers), SHOW ENTRY/FULL and
+  F$GETQUI's entry and file items, SET ENTRY with each qualifier,
+  DELETE/ENTRY.
+- **FORMAT** (P01–P22), **FLAGS** (P30–P51), **OPTIONS** (P60–P77):
+  the queue started, `/RETAIN=ALL`; each job printed after a one-line
+  marker job (`#### CASE id`), then shown as retained: the files under
+  `/FEED`, `/HEADER`, `/SPACE`, `/PAGES`, `/COPIES`, `/JOB_COUNT`,
+  `/PASSALL`; flag, burst, and trailer pages by the job, by the file,
+  `=ONE`, with `/NOTE`, and by the queue's `/SEPARATE` and `/DEFAULT`;
+  forms PRT161_F (wrap, margins), PRT161_T (truncate), PRT161_N; a job
+  for a form not mounted; `/LOWERCASE`, `/SETUP`, `/PARAMETERS`,
+  `/NOTIFY`, `/DELETE`; a file deleted, renamed, or given a newer version
+  before its held job prints.
+- **CONTROL** (P80–P90): a 3000-line job, three copies, ended while it
+  prints by STOP/QUEUE/ABORT, /REQUEUE/HOLD, DELETE/ENTRY, a pause and
+  resume, /NEXT, /RESET; `/OPERATOR`; SYNCHRONIZE; `/AFTER`; two jobs by
+  priority; SET ENTRY while printing.
+- **LOGS** (L01–L13): batch jobs on `PRT161_X` with each log disposition
+  (the default, `/KEEP`, `/NOPRINTER`, `/NOPRINTER/NOKEEP`,
+  `/PRINTER=PRT161_A` stopped and its job deleted, the default log file,
+  `/NOLOG_FILE`, a failing job, a missing and a batch `/PRINTER`,
+  `/NOTIFY`), each with SYS$PRINT, the log, and SHOW ENTRY; a held job's
+  display and LOG_QUEUE.
+- **GENERIC** (G01–G13): `/GENERIC=(PRT161_A)` and its items; a job
+  routed, waiting while the target is stopped, the generic queue
+  stopped; `/GENERIC` with no list and `/NOENABLE_GENERIC`; the errors;
+  deleting a target.
+- **SERVICES**: `prt161q.mar`, 56 calls of `$SNDJBCW` and `$GETQUIW`
+  (forms defined, shown, and deleted; printer, `SJC$_PRINTER`, generic,
+  and kindless queues created and shown; ENTER_FILE with every print
+  item; CREATE_JOB/ADD_FILE/CLOSE_JOB; DISPLAY_FILE of each file;
+  ALTER_JOB and ALTER_QUEUE; the errors), each output item's bytes shown,
+  as `bat98q.mar`.
+- **END**: PRT161Z.COM, and the printer as it was.
 
 ## The review
 
@@ -470,6 +512,16 @@ Questions for the author:
    message, and the queue goes on with its next job? *Recommendation:*
    yes.
 
+The answers (2026-12-09): yes to every recommendation, and go ahead
+with the probe. So: LPA0: always and LPA1: to LPA7: when configured
+(Decision 3); a command without `%FILE%` gets the path appended
+(Decision 5); a file reaches the queue directory when its job starts
+printing (Decision 7); generic queues are in this phase (Decision 1,
+subtask 15); flag, burst, and trailer pages as VMS prints them (Decision
+8); ECHO goes with the old PRINT (Decision 2); the probe may attach the
+line printer, make its PRT161_ queues, and a SYS$PRINT it deletes after
+when the VAX has none (Part D); and a failed print is Decision 10's.
+
 ## Progress log
 
 - **2026-12-09** Subtask 1: read the request; read Phase 98's doc
@@ -484,3 +536,16 @@ Questions for the author:
   help, USERS-GUIDE.md rows, STARTUP.COM's and `vax.init`'s lines, and
   about 150 uses in tests; read the DCL Dictionary's PRINT and its
   qualifiers. Wrote Parts A to D and the review.
+- **2026-12-09** The review: every recommendation taken (the answers
+  under "The review"). Subtask 2: wrote `testdata/prt161` (`gen.go`, its
+  README) from Part D, reworked into sections a ttprobe.py script types
+  one at a time (so the terminal's broadcasts are kept, as Phase 150's
+  were), with the printer's bytes divided by marker jobs; the services
+  program reuses `bat98q.mar`'s generator. Rehearsed on govax with a
+  scratch volume: SETUP's files are made (govax's OPEN/WRITE makes VFC
+  files, so SETUP converts the plain and form-feed files to variable
+  length and Stream_LF too, whatever VMS's OPEN/WRITE turns out to make),
+  JOBS, SERVICES, and END run to their ends, and `prt161q.mar` assembles
+  with nothing undefined but the routines it calls. One fix from the
+  rehearsal: the procedure's header no longer holds the end marker's
+  words, which verify echoes. Waiting on the author's run.
