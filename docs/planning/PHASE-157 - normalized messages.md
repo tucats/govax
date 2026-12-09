@@ -1328,6 +1328,16 @@ pieces); each now matches VMS 7.3:
   for a volume file (`%RMS-E-FNF, file not found`; a missing directory
   is `%RMS-E-DNF` over `-SYSTEM-W-NOSUCHFILE`). USERS-GUIDE.md's SPAWN
   section says so.
+- **The compilers' "at line N of".** A FORTRAN or PL/I diagnostic's
+  second line named a host source file by its bare path, though D.3
+  quotes every host file a message names (ENDDIAGS already did). Each
+  compiler's `source.File`, its `File`, and `diag.Position` gain
+  `Shown`, the name as a message gives it; the FORTRAN and PLI commands
+  set it to the quoted path for a host file (`shownSpec`), and to
+  `"/path/lib.tlb"(MODULE)` for a module of a host text library
+  (`shownModule`). `Spec` stays the plain path, which the listings,
+  the MACRO file's comments, and the debugger's records keep:
+  `at line 2 of "/u/src/bad.for"`.
 
 ## Where things stand
 

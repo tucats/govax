@@ -20,6 +20,12 @@ type File struct {
 	// file's path.
 	Spec string
 
+	// Shown is the file as a message names it, if not Spec: a host
+	// file's path in quotes ("/u/src/metric.pli"), so that it can't be
+	// taken for a VMS name. Spec stays the plain path, which the listing
+	// and the debugger's records give.
+	Shown string
+
 	// Lines are the file's records, without line terminators.
 	Lines []string
 
@@ -105,6 +111,7 @@ func (p Pos) Diag() diag.Position {
 
 	return diag.Position{
 		File:    p.Line.File.Spec,
+		Shown:   p.Line.File.Shown,
 		Line:    p.Line.Number,
 		Column:  p.Column,
 		Text:    p.Line.Text,

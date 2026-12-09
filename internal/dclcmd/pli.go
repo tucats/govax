@@ -384,6 +384,7 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 
 		files = append(files, pli.File{
 			Spec:   sourceSpec(found),
+			Shown:  shownSpec(found),
 			Name:   sourceStem(found),
 			Lines:  recordLines(records),
 			Handle: found,
@@ -646,7 +647,7 @@ func (pi *pliIncludes) openModule(module string, from *source.File) (*source.Fil
 		handle = from.Handle
 	}
 
-	return &source.File{Spec: found.spec, Lines: found.lines, Handle: handle}, nil
+	return &source.File{Spec: found.spec, Shown: found.shown, Lines: found.lines, Handle: handle}, nil
 }
 
 // OpenInclude reads the file named name, which the file from includes.
@@ -675,7 +676,7 @@ func (pi *pliIncludes) openInclude(name string, from *source.File) (*source.File
 		return nil, pi.c.includeFailure(err, loc.Name)
 	}
 
-	return &source.File{Spec: sourceSpec(found), Lines: recordLines(records), Handle: found}, nil
+	return &source.File{Spec: sourceSpec(found), Shown: shownSpec(found), Lines: recordLines(records), Handle: found}, nil
 }
 
 // pliCompilationEnd is the status a PLI compilation with errors ends

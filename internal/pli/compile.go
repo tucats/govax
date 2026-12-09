@@ -7,9 +7,9 @@ import (
 
 	"github.com/tucats/govax/internal/dbgtable"
 	"github.com/tucats/govax/internal/macgen"
+	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/codegen"
 	"github.com/tucats/govax/internal/pli/diag"
-	"github.com/tucats/govax/internal/pli/ast"
 	"github.com/tucats/govax/internal/pli/ir"
 	"github.com/tucats/govax/internal/pli/listing"
 	"github.com/tucats/govax/internal/pli/opt"
@@ -94,6 +94,12 @@ type File struct {
 	// show it: a volume file's with its version (DUA1:[WORK]METRIC.PLI;1)
 	// or a host file's path.
 	Spec string
+
+	// Shown is the file as a message names it, if not Spec: a host
+	// file's path in quotes ("/u/src/metric.pli"), so that it can't be
+	// taken for a VMS name. Spec stays the plain path, which the listing
+	// and the debugger's records give.
+	Shown string
 
 	// Name is the file's name without its directory, type, or version
 	// (METRIC), from which the MACRO module is named until the compiler
@@ -184,7 +190,7 @@ func Compile(opts Options, files []File) Result {
 	// statements, and hands on the program's tokens.
 	sources := make([]*source.File, len(files))
 	for i, f := range files {
-		sources[i] = &source.File{Spec: f.Spec, Lines: f.Lines, Handle: f.Handle}
+		sources[i] = &source.File{Spec: f.Spec, Shown: f.Shown, Lines: f.Lines, Handle: f.Handle}
 	}
 
 	pre := prep.Process(sources, prep.Options{Opener: opts.Opener, Compiled: opts.Compiled, Variant: opts.Variant}, &messages)

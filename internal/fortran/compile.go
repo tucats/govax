@@ -111,6 +111,12 @@ type File struct {
 	// or a host file's path.
 	Spec string
 
+	// Shown is the file as a message names it, if not Spec: a host
+	// file's path in quotes ("/u/src/metric.pli"), so that it can't be
+	// taken for a VMS name. Spec stays the plain path, which the listing
+	// and the debugger's records give.
+	Shown string
+
 	// Name is the file's name without its directory, type, or version
 	// (SQUARES), from which a main program without a PROGRAM statement
 	// is named (SQUARES$MAIN), and the MACRO module of a file with no
@@ -194,7 +200,7 @@ func CompileAll(opts Options, files []File) (result Result) {
 	// what it needs, so it doesn't depend on this package.
 	sources := make([]*source.File, len(files))
 	for i, f := range files {
-		sources[i] = &source.File{Spec: f.Spec, Lines: f.Lines, Free: f.Free, Handle: f.Handle}
+		sources[i] = &source.File{Spec: f.Spec, Shown: f.Shown, Lines: f.Lines, Free: f.Free, Handle: f.Handle}
 	}
 
 	// /F90 not given is the first file's form: a free-form source is Fortran 90,

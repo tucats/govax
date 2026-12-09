@@ -520,6 +520,7 @@ func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) err
 
 		files = append(files, fortran.File{
 			Spec:   sourceSpec(found),
+			Shown:  shownSpec(found),
 			Name:   sourceStem(found),
 			Lines:  recordLines(records),
 			Free:   free == formFree,
@@ -702,7 +703,7 @@ func (fi *fortranIncludes) openModule(library, module string, from *source.File)
 			return nil, fmt.Errorf("the library has no module %s", module)
 		}
 
-		return &source.File{Spec: found.spec, Lines: found.lines, Handle: found.handle}, nil
+		return &source.File{Spec: found.spec, Shown: found.shown, Lines: found.lines, Handle: found.handle}, nil
 	}
 
 	found, err := fi.libraries.find(module)
@@ -719,7 +720,7 @@ func (fi *fortranIncludes) openModule(library, module string, from *source.File)
 		handle = from.Handle
 	}
 
-	return &source.File{Spec: found.spec, Lines: found.lines, Handle: handle}, nil
+	return &source.File{Spec: found.spec, Shown: found.shown, Lines: found.lines, Handle: handle}, nil
 }
 
 // OpenInclude reads the file named name, which the file from includes:
@@ -746,7 +747,7 @@ func (fi *fortranIncludes) openInclude(name string, from *source.File) (*source.
 		return nil, fi.c.includeFailure(err, found.Name)
 	}
 
-	return &source.File{Spec: sourceSpec(found), Lines: recordLines(records), Free: formOfType(found) == formFree, Handle: found}, nil
+	return &source.File{Spec: sourceSpec(found), Shown: shownSpec(found), Lines: recordLines(records), Free: formOfType(found) == formFree, Handle: found}, nil
 }
 
 // readFortranSource reads the FORTRAN source file at loc. A name with no type

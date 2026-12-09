@@ -170,4 +170,16 @@ func TestFortranHostF90(t *testing.T) {
 	if err != nil || out.Len() != 0 {
 		t.Fatalf("err %v, output %q", err, out)
 	}
+
+	// A message names a host source file by its path in quotes.
+	bad := filepath.Join(dir, "bad.f90")
+	if err := os.WriteFile(bad, []byte("program bad\nx = y +\nend\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	_ = c.Fortran(FortranOptions{Sources: FortranSources(bad), SourceHost: true, NoObject: true})
+
+	if want := "  at line 2 of \"" + bad + "\"\n"; !strings.Contains(out.String(), want) {
+		t.Errorf("output lacks %q:\n%s", want, out)
+	}
 }

@@ -89,7 +89,10 @@ type includeLibrary struct {
 // and the Handle a file it includes is found relative to (nil for a
 // built-in module: the including file's is the caller's to give).
 type foundModule struct {
-	spec   string
+	spec string
+	// shown is the module as a message names it, if not spec: in a
+	// library that is a host file, the path in quotes (shownModule).
+	shown  string
 	lines  []string
 	handle any
 }
@@ -175,7 +178,7 @@ func (il *includeLibrary) module(name string) (*foundModule, error) {
 		return nil, err
 	}
 
-	return &foundModule{spec: sourceSpec(il.found) + "(" + name + ")", lines: recordLines(m.Records), handle: il.found}, nil
+	return &foundModule{spec: sourceSpec(il.found) + "(" + name + ")", shown: shownModule(il.found, name), lines: recordLines(m.Records), handle: il.found}, nil
 }
 
 // defaultLibraries finds the libraries searched after those /LIBRARY names:

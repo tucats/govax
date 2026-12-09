@@ -224,7 +224,7 @@ func reportFixedForm(p *source.Program, s Conformance, messages *diag.List) {
 	for _, f := range files {
 		if line := first[f]; flagged[f] {
 			messages.Report("OBSOLESCENT", diag.Position{
-				File: f.Spec, Line: line.Number, Column: 1, Text: line.Text, Serial: line.Serial,
+				File: f.Spec, Shown: f.Shown, Line: line.Number, Column: 1, Text: line.Text, Serial: line.Serial,
 			}, "fixed source form")
 		}
 	}

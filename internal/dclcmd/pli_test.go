@@ -218,7 +218,7 @@ func TestPLIMissingSource(t *testing.T) {
 func TestPLIHostFiles(t *testing.T) {
 	t.Parallel()
 
-	c, _ := newFortranContext(t, nil)
+	c, out := newFortranContext(t, nil)
 	dir := t.TempDir()
 
 	src := filepath.Join(dir, "hello.pli")
@@ -249,6 +249,18 @@ func TestPLIHostFiles(t *testing.T) {
 	var vmsErr vmserrors.VMSError
 	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_PLISAMEFILE {
 		t.Errorf("err = %v, want PLISAMEFILE", err)
+	}
+
+	// A message names a host source file by its path in quotes.
+	bad := filepath.Join(dir, "bad.pli")
+	if err := os.WriteFile(bad, []byte("BAD: PROC OPTIONS(MAIN);\n  X = ;\nEND;\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	_ = c.PLI(PLIOptions{Sources: FortranSources(bad), SourceHost: true, NoObject: true})
+
+	if want := "  at line 2 of \"" + bad + "\"\n"; !strings.Contains(out.String(), want) {
+		t.Errorf("output lacks %q:\n%s", want, out)
 	}
 }
 

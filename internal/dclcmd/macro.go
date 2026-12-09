@@ -605,6 +605,29 @@ func sourceSpec(found rms.FileLocation) string {
 	return source
 }
 
+// shownSpec is found as a compiler's message names it, if not as
+// sourceSpec gives it: a host file's whole path in quotes, as every
+// message names a host file; "" for a volume file.
+func shownSpec(found rms.FileLocation) string {
+	if !found.Host {
+		return ""
+	}
+
+	return rms.QuoteHost(sourceSpec(found))
+}
+
+// shownModule is a module of the text library found as a compiler's
+// message names it, if found is a host file: the library's path in
+// quotes, then the module ("/u/lib/defs.tlb"(TYPES)); "" for a library
+// on a volume.
+func shownModule(found rms.FileLocation, module string) string {
+	if !found.Host {
+		return ""
+	}
+
+	return shownSpec(found) + "(" + module + ")"
+}
+
 // sourceFile is what the object's debugger records say of the source
 // file found, or nil if its attributes can't be read (the records then
 // leave them empty; only a debugger checking it has the right file

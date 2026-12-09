@@ -35,6 +35,16 @@ func TestMessageString(t *testing.T) {
 			"%PLIG-F-X, text\n  in a.pli",
 		},
 		{
+			"a host file, named in quotes",
+			Message{Error, "X", "text", Position{File: "/u/a.pli", Shown: `"/u/a.pli"`, Line: 2}},
+			"%PLIG-E-X, text\n  at line 2 of \"/u/a.pli\"",
+		},
+		{
+			"a host file as a whole",
+			Message{Fatal, "X", "text", Position{File: "/u/a.pli", Shown: `"/u/a.pli"`}},
+			"%PLIG-F-X, text\n  in \"/u/a.pli\"",
+		},
+		{
 			"nowhere",
 			Message{Informational, "X", "text", Position{}},
 			"%PLIG-I-X, text",

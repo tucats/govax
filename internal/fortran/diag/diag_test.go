@@ -33,6 +33,16 @@ func TestMessageString(t *testing.T) {
 			"%FORT-F-X, text\n  in a.for",
 		},
 		{
+			"a host file, named in quotes",
+			Message{Error, "X", "text", Position{File: "/u/a.for", Shown: `"/u/a.for"`, Line: 2}},
+			"%FORT-E-X, text\n  at line 2 of \"/u/a.for\"",
+		},
+		{
+			"a host file as a whole",
+			Message{Fatal, "X", "text", Position{File: "/u/a.for", Shown: `"/u/a.for"`}},
+			"%FORT-F-X, text\n  in \"/u/a.for\"",
+		},
+		{
 			"nowhere",
 			Message{Informational, "X", "text", Position{}},
 			"%FORT-I-X, text",

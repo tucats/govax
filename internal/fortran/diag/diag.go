@@ -80,6 +80,10 @@ type Position struct {
 	// see it (a volume file's with its version, or a host path).
 	File string
 
+	// Shown is the file as the message names it, if not File (the
+	// source file's Shown: a host path in quotes).
+	Shown string
+
 	// Line is the line number within File, counted from 1; 0 means the
 	// message is about the file as a whole.
 	Line int
@@ -94,6 +98,16 @@ type Position struct {
 	// Serial is the line's source.Line.Serial, or 0 with no line: which reading of
 	// the line this is, since a file included twice has each line twice.
 	Serial int
+}
+
+// fileName is the file as the message names it: Shown if the file has
+// one, otherwise File.
+func (p Position) fileName() string {
+	if p.Shown != "" {
+		return p.Shown
+	}
+
+	return p.File
 }
 
 // Message is one reported problem.
@@ -115,9 +129,9 @@ func (m Message) String() string {
 
 	switch {
 	case m.Pos.Line > 0:
-		fmt.Fprintf(&b, "\n  at line %d of %s", m.Pos.Line, m.Pos.File)
+		fmt.Fprintf(&b, "\n  at line %d of %s", m.Pos.Line, m.Pos.fileName())
 	case m.Pos.File != "":
-		fmt.Fprintf(&b, "\n  in %s", m.Pos.File)
+		fmt.Fprintf(&b, "\n  in %s", m.Pos.fileName())
 	}
 
 	if m.Pos.Line > 0 && m.Pos.Text != "" {

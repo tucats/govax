@@ -366,7 +366,7 @@ func TestFortran_include(t *testing.T) {
 	}
 
 	if out := buf.String(); !strings.HasPrefix(out, "%FORT-F-INCLOPEN, can't read the INCLUDE file 'nowhere': ") ||
-		!strings.Contains(out, "\n-RMS-E-FNF, file not found\n") || !strings.Contains(out, "at line 2 of "+bad) {
+		!strings.Contains(out, "\n-RMS-E-FNF, file not found\n") || !strings.Contains(out, "at line 2 of \""+bad+`"`) {
 		t.Errorf("message:\n%s", out)
 	}
 
@@ -498,7 +498,7 @@ func TestDispatch_fortranSource(t *testing.T) {
 	}
 
 	if out := buf.String(); !strings.Contains(out, "%FORT-E-TOOMANYCONT, statement has more than 19 continuation lines") ||
-		!strings.Contains(out, "at line 21 of "+src) {
+		!strings.Contains(out, "at line 21 of \""+src+`"`) {
 		t.Errorf("output:\n%s", out)
 	}
 
