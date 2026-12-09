@@ -1,0 +1,501 @@
+# Phase 159 — the WHAT utility
+
+**Status:** planned 2026-12-09. The survey (subtask 1) done 2026-12-09;
+its questions wait for the author's review ("Questions for the review").
+
+The author's request (2026-12-09): write a new utility, WHAT, in PL/I,
+its sources in the `SYS$EXAMPLES` area. It is an installed image, with
+the privileges to see every user's processes, and a `.CLD` file that
+defines the command:
+
+```text
+$ WHAT [/BATCH] [/INTERACTIVE] [/ALL] [/BY_USER] [/BY_PID]
+```
+
+It shows what each user on the system is running. `/ALL`, the default,
+shows every process but JOB_CONTROL; `/BATCH` and `/INTERACTIVE` show only
+batch or interactive processes. The output is sorted by PID by default
+(`/BY_PID`); `/BY_USER` sorts by username, then PID. When both sort
+qualifiers are given, the last one wins. (The request's prose also says
+`/PIDS` and `/USERS`; this plan takes them to mean `/BY_PID` and
+`/BY_USER`, the names its command line gives.)
+
+The request's sample:
+
+```text
+$ WHAT
+WHAT on BabyGrand at  9-DEC-2028 10:36:45, showing 3 users
+PID      Term   User           Executing          CPU Time      Duration
+00000302 OPA0   SYSTEM         PLIG            00:00:00.03    0 01:23:53
+00000303 TTA2   TOM            (DCL)           00:00:01.14    0 00:48:55
+00000304 TTA3  *TOM            WHAT            00:00:02.01    0 00:19:01
+00000310 BATCH  SMITH          FCALC           00:00:05.39    0 00:04:45
+00000304 TTA3   SMITH          TYPE            00:00:09.41    0 02:24:01
+```
+
+- "BabyGrand" is the host's name.
+- The count is of the distinct usernames shown.
+- Each process's line has its PID; its terminal, or `BATCH` for a batch
+  job; a `*` before the username of the process running WHAT; the
+  image it is running, or `(DCL)` for none; its CPU time as
+  `HH:MM:SS.ff` (hundredths); and how long since it was created or
+  logged in, as `D HH:MM:SS`.
+- A command govax does in Go (PLI, DIRECTORY, ...) shows the image VMS
+  would be running for it, though there is none: JPI$_IMAGNAME is to
+  give a "pseudo-image" name while a Go command runs.
+
+A system manager who wants WHAT adds it at startup: the SET COMMAND for
+WHAT.CLD, and the INSTALL of the image with its privileges. VMS has no
+such command, but WHAT.EXE, built on govax, should run on the author's
+simh VAX too, installed there with its CLD, and give output of the same
+form (one login only there; a batch job stands in for a second user).
+
+## Goal
+
+1. **JPI$_IMAGNAME for a Go command.** While a command that VMS runs as
+   an image is done by govax in Go, the process's JPI$_IMAGNAME names the
+   image VMS would run (`...[SYSEXE]DIRECTORY.EXE`, `...PLIG.EXE`), and
+   Ctrl/T, F$GETJPI, and SHOW PROCESS see it, as they would on VMS. A
+   DCL command of DCL's own (SET DEFAULT, WRITE, ...) leaves it empty,
+   as VMS's DCL does.
+2. **`SYS$EXAMPLES`**, the system logical name VMS 7.1 defines as
+   `SYS$SYSROOT:[SYSHLP.EXAMPLES]` (the author, 2026-12-09), which govax
+   lacks.
+3. **WHAT.PLI**, the program, commented for a reader new to PL/I and to
+   VMS as TYPE.PLI and LEDGER are, using only interfaces VMS 7.1 has, so
+   the same image runs on both. **WHAT.CLD**, its command definition.
+   **BUILDWHAT.COM**, which builds it on govax.
+4. **On the system volume**: the sources in `SYS$EXAMPLES`, the image in
+   `SYS$SYSTEM`, and commented-out lines in the site's startup and login
+   procedures that show a manager how to turn WHAT on.
+5. **Checked on VMS**: WHAT.EXE installed with WORLD on the simh VAX,
+   its output's form and each column's source held to what VMS gives.
+
+## Starting point
+
+- **$GETJPI** (`internal/corevms/getjpi.go`) has every item WHAT needs:
+  JPI$_PID, USERNAME (12 bytes, blank-padded), TERMINAL, IMAGNAME,
+  CPUTIM (10 ms units), LOGINTIM, MODE, JOBTYPE, MASTER_PID, OWNER. A
+  wildcard scan (PIDADR = -1) walks the process table in index order and
+  answers SS$_NOPRIV for a process the caller may not see, going on past
+  it at the next call, as VMS 7.1 did (priv94's cases 190–192); it ends
+  with SS$_NOMOREPROC. Seeing another UIC group's processes needs WORLD
+  (`mayAffect`), which an installed image's privileges give.
+- **JPI$_IMAGNAME** is the main image's physical file specification,
+  set by the activator (`Environment.StartImage`) and cleared at rundown
+  (`process.go`); empty between images. A Go command sets nothing, so
+  today a user compiling with PLI shows as at DCL.
+- **Ctrl/T** (`corevms/ctrlt.go`) already shows IMAGNAME's file name in
+  nine columns, `(DCL)` for none: WHAT's convention.
+- **Which commands are images.** `dclshell`'s `dclOwnCommands`
+  (`dclinput.go`) lists the commands VMS's DCL does itself, held to
+  dcl50's probe; "every other command counts as an image", and
+  `endUtility` already does an image's exit for one (user-mode logical
+  names deleted). `imagesOfTheirOwn` (RUN, DEBUG) run a real image. That
+  is exactly the line Goal 1 needs.
+- **Installed images** (`corevms/knownfiles.go`, Phase 94): INSTALL
+  ADD/PRIVILEGED gives an image IMAGPRIV and CURPRIV = PROCPRIV |
+  IMAGPRIV while it runs; INSTALL needs CMKRNL; the list is in memory,
+  so it is redone at each start (from SYSTARTUP_VMS.COM), as on VMS.
+- **SET COMMAND** (`dclshell/setcommand.go`, Phase 142) adds a CLD's
+  verbs to *the process's* table. `/TABLE` and `/OUTPUT`, which edit
+  DCLTABLES on VMS, are refused: a command for every process is a
+  CONSOLE.DCL verb. CLDs have DISALLOW, PLACEMENT, BATCH, and the rest
+  (`internal/dcl/cld.go`, `disallow.go`).
+- **The CLI$ routines** give an image the parse (CLI$PRESENT,
+  CLI$GET_VALUE), and `$LINE`, the whole command as DCL keeps it
+  (`internal/dcl/query.go`), as VMS 7.1 does (Phase 142's I03, I04).
+- **PL/I's definitions** (`internal/pli/sysdef`): `$JPIDEF`, `$SYIDEF`,
+  `$SSDEF`, `$LIBDEF` as %REPLACE modules, and ENTRY modules for
+  SYS$GETJPIW, SYS$GETSYI, SYS$ASCTIM, SYS$GETTIM, LIB$GETJPI,
+  LIB$GETSYI, LIB$SUB_TIMES, CLI$PRESENT, CLI$GET_VALUE.
+  LIB$GET_HOSTNAME (Phase 158, from VSI's manual) has no ENTRY module,
+  so WHAT.PLI declares it itself, as DCLSHR.INC declares
+  STR$MATCH_WILD.
+- **The node and host names.** SYI$_NODENAME is `GOVAX` (`getsyi.go`'s
+  `nominalNodeName`); there is no configuration key for it.
+  LIB$GET_HOSTNAME answers LIB$_NOHOSNAM, as VMS 7.1 did with no TCP/IP
+  (Phase 158, V.15). Nothing in govax gives a program the host's name.
+- **The pattern to follow**: `internal/dclshr` (Phase 154): PL/I sources
+  in `src/`, a `build` package that compiles, assembles, and links in
+  memory with fixed times, `mk...` for `go generate`, committed images
+  with a `TestCommittedImage` check, a build procedure run on govax in a
+  test, and `internal/sysvol` entries for the images and the examples
+  directory.
+- **Running govax's PL/I images on VMS**: `testdata/pli137` ran PCALC on
+  the simh VAX with PLIGRTL assembled there and named by a logical name
+  (VMS's LINK has to be told where PLIGRTL is; govax's finds it).
+
+## Survey (subtask 1, 2026-12-09)
+
+### S.1 What was read
+
+- govax's code: `corevms`'s `getjpi.go`, `knownfiles.go`, `ctrlt.go`,
+  `showusers.go`, `process.go`, `getsyi.go`; `dclshell`'s
+  `dcldispatch.go`, `dclinput.go`, `setcommand.go`, `offload.go`;
+  `librtl`'s `nodename.go`; `dcl`'s `query.go` and CLD support;
+  `pli/sysdef`; `sysvol`'s `files.go`; `bootdata`'s `startup.com` and
+  the CLI examples (LEDGER).
+- Phase 154's doc (the native program's pattern), Phase 144's survey and
+  `testdata/usr144` (VMS 7.1's $GETJPI answers for every process on the
+  simh VAX), `testdata/mu151`, and `testdata/pli137`'s README.
+
+### S.2 What was found
+
+- **VMS's process list is long.** VMS 7.1's table (usr144's log) holds
+  SWAPPER, CONFIGURE, IPCACP, ERRFMT, OPCOM, AUDIT_SERVER, JOB_CONTROL,
+  QUEUE_MANAGER, SECURITY_SERVER, DNS$ADVER, LES$ACP_V30, REMACP,
+  NET$ACP, ... before the console's process. Every one of them is MODE
+  OTHER (JOBTYPE 0, detached); the console's is INTERACTIVE. On govax,
+  JOB_CONTROL (the job controller's process) is MODE OTHER too
+  (`jobClass`). So "every process but JOB_CONTROL" on govax and "every
+  process of a user's job" on VMS are the same rule: leave out MODE
+  OTHER (D.4).
+- **A subprocess has no terminal** in JPI$_TERMINAL, even one spawned
+  on its owner's terminal (VMS 7.1, mu151's T09, usr144's S03;
+  `jpiTerminal`). Its MODE is its job's. A batch job's TERMINAL is
+  empty.
+- **IMAGNAME is a full specification** (`DUA1:[000000]LNM91.EXE;1`, or
+  a host file's path for an image run from the host). WHAT shows its
+  file name, as Ctrl/T's `statusImage` does: the text after the last
+  `]`, `>`, `:`, or `/`, up to the first `.` or `;`, uppercased.
+  `$FILESCAN` would do for a VMS specification but not for a host path,
+  so WHAT takes the name apart itself, as Ctrl/T does.
+- **Times.** CPUTIM is in 10 ms units, so `HH:MM:SS.ff` is arithmetic.
+  LIB$SUB_TIMES of LOGINTIM from `$GETTIM` gives a delta time, which
+  `$ASCTIM` writes as `dddd hh:mm:ss.cc`: WHAT drops the leading blanks
+  and the `.cc` to get `D HH:MM:SS`. `$ASCTIM` of `$GETTIM` with its
+  length cut to 20 gives the heading's ` 9-DEC-2026 10:36:45`; its
+  leading blank for a day below 10 is the sample's double space after
+  "at".
+- **The sample's layout**, measured from its columns: PID 8 and a blank;
+  the terminal in 6 (its colon dropped); a 1-column mark (`*` or blank);
+  the username in 15; the image's name in 16; the CPU time right-aligned
+  in 11; the duration right-aligned in 14. The heading line's words sit
+  on the same columns ("CPU Time" and "Duration" right-aligned over
+  theirs). The sample's last line repeats PID 00000304 and its fifth
+  line has trailing blanks: taken as slips in the sample, not rules.
+- **"Last one wins" can't come from CLI$PRESENT**, which says whether a
+  qualifier is there, not where. VMS's CLD has no clause that orders two
+  different qualifiers (DISALLOW forbids the pair). `$LINE`, which govax
+  and VMS 7.1 both give an image, is the command as DCL kept it,
+  uppercased: WHAT can look in it for the later of `/BY_U...` and
+  `/BY_P...` (Question 3).
+- **SET COMMAND in SYSTARTUP_VMS.COM wouldn't reach the users.** It
+  adds the verb to the startup process's table only, on govax and on
+  VMS alike (on VMS a site adds a verb for everyone by
+  `SET COMMAND/TABLES=SYS$LIBRARY:DCLTABLES/OUTPUT=...` and reinstalling
+  DCLTABLES, which govax refuses). The INSTALL belongs in
+  SYSTARTUP_VMS.COM; the SET COMMAND belongs in SYLOGIN.COM, which every
+  login and batch job runs (Question 5).
+- **An installed privileged image and its shareable images.** On VMS,
+  the activator of an image installed with privileges uses only
+  executive-mode logical names to find its shareable images, and each
+  of those must itself be installed, or the activation fails
+  (SS$_PRIVINSTALL's text, "shareable images must be installed to run
+  privileged image", `SS$_PRIVINSTALL`, in govax's message tables).
+  WHAT.EXE calls
+  PLIGRTL.EXE, so on the simh VAX PLIGRTL must be installed and its
+  logical name defined /EXECUTIVE_MODE. govax's activator checks
+  neither today (Question 7).
+- **Without WORLD** (WHAT run but not installed) the scan answers
+  SS$_NOPRIV for each process outside the user's group (and the group's,
+  without GROUP). WHAT skips those and goes on, so an uninstalled WHAT
+  shows what its user may see (Question 8).
+- **A Go command's pseudo-image name** can be set where the dispatcher
+  already knows a command is "an image" (`dispatchParsed`'s `!dclOwn`
+  branch, beside `endUtility`), and cleared when the command ends, Ctrl/Y
+  included. VMS names most images for their verbs (a CLD verb with no
+  IMAGE clause runs `SYS$SYSTEM:verb.EXE`; Phase 142's I06), so the verb
+  is the default name and a table holds the exceptions VMS has (the
+  request's PLI as `PLIG`; others to be probed: MACRO, LIBRARY, HELP,
+  SHOW, SET, PRINT and SUBMIT, ANALYZE, EDIT, ...). A command run while a
+  real image runs (none in govax: a Go command never runs under an
+  image) needs no rule.
+- **Data races.** A process reads another's `Process.ImageName` during
+  `$GETJPI`; the other sets it from its DCL goroutine. Both run only when
+  their process holds the CPU (offloaded work never touches the process:
+  `offload.go`), so the set and the read are on the scheduler's side of
+  one CPU. Subtask 3 checks it under `-race` with two sessions.
+- **The host's name.** The sample's "BabyGrand" is mixed case and longer
+  than an SCSNODE name's six characters, so it is the host's name, which
+  no govax interface gives a program today (Question 2).
+
+## Proposed decisions
+
+To be confirmed or changed at the review.
+
+**D.1 The package.** `internal/what`, laid out as `internal/dclshr`:
+`src/what.pli` and `src/what.cld`, `buildwhat.com`, `what.opt` (if LINK
+needs one), the committed `what.exe`, `build/` and `mkwhat/` for
+`go generate ./internal/what`, and a `TestCommittedImage` check. GSMATCH
+is no concern (WHAT is a main image).
+
+**D.2 Interfaces VMS 7.1 has, and nothing of govax's own** (Goal 3): the
+CLI$ routines, SYS$GETJPIW, LIB$GETJPI, SYS$GETSYI, SYS$GETTIM,
+SYS$ASCTIM, LIB$SUB_TIMES, LIB$GET_HOSTNAME, SYS$PUTMSG; PL/I's PUT for
+output. No HFSRTL and no DCLSHR, so WHAT.EXE needs only PLIGRTL (and
+LIBRTL) on the simh VAX.
+
+**D.3 The scan.** WHAT walks `$GETJPIW` from PID -1 to SS$_NOMOREPROC,
+asking each process for PID, USERNAME, TERMINAL, IMAGNAME, CPUTIM,
+LOGINTIM, MODE, and MASTER_PID in one item list; SS$_NOPRIV and
+SS$_SUSPENDED skip the process, SS$_NONEXPR (gone meanwhile) skips it.
+It keeps the lines in a table (a `BASED` array, doubled and copied when
+full, so no process table's size is built in; govax's holds 255, and
+govax's $GETSYI has no SYI$_MAXPROCESSCNT to ask), sorts them, and
+prints them.
+
+**D.4 Which processes.** `/ALL` (the default) shows every process whose
+MODE is INTERACTIVE or BATCH (NETWORK too, on VMS): every process of a
+user's job, subprocesses included. That leaves out JOB_CONTROL on govax
+and the system's detached processes on VMS (S.2). `/INTERACTIVE` shows
+MODE INTERACTIVE, `/BATCH` MODE BATCH; both together show both, which
+is `/ALL`. `/ALL` with either is a CLD DISALLOW: DCL's
+`%CLI-W-CONFLICT`, before WHAT runs (Question 4).
+
+**D.5 The columns** are the sample's (S.2's widths):
+
+- **Term**: JPI$_TERMINAL without its colon; for a subprocess, its
+  master's (a second `$GETJPIW` by MASTER_PID), so a user's subprocess
+  sits on the user's terminal; `BATCH` for MODE BATCH; blank for none
+  (Question 6). Cut to 6.
+- **Mark**: `*` when the PID is WHAT's own (JPI$_PID of the caller).
+- **User**: USERNAME, trailing blanks dropped.
+- **Executing**: IMAGNAME's file name (S.2), cut to 15; `(DCL)` when
+  IMAGNAME is empty.
+- **CPU Time**: `HH:MM:SS.ff`, the hours widening past 99.
+- **Duration**: now − LOGINTIM, `D HH:MM:SS`.
+
+The heading is `WHAT on <host> at <dd-MMM-yyyy hh:mm:ss>, showing <n>
+users` ("1 user" for one), then the column headings; `<n>` counts the
+distinct usernames of the lines shown. With no lines, the heading and
+`No processes selected` (unconfirmed wording; govax's own).
+
+**D.6 Sorting.** `/BY_PID` (the default) sorts by PID; `/BY_USER` by
+username, then PID. When both are present, WHAT looks in `$LINE` for
+the later one (Question 3). The sort is a simple insertion sort in PL/I,
+commented.
+
+**D.7 The pseudo-image name** (Goal 1). In `dispatchParsed`, a command
+that is not DCL's own and not one of `imagesOfTheirOwn` sets
+`Process.ImageName` before its handler runs, and clears it when the
+handler returns, by error, Ctrl/Y, or unwinding. The name is the one
+`SYS$SYSTEM:<image>.EXE` would have on the system volume, as the
+activator writes a real image's (`_DUA0:[SYSTEM.][SYSEXE]DIRECTORY.EXE`),
+without a version, since there is no file (unconfirmed: govax's own);
+with no system volume, `SYS$SYSTEM:<image>.EXE`. `<image>` is the verb's
+name unless a table in `dclshell` (keyed by the grammar's syntax name,
+as `dclOwnCommands` is) gives VMS's, from the probe (subtask 2). A
+command that runs a real image (TYPE.EXE) is untouched: the activator
+sets the name and rundown clears it. The known file list is not
+consulted (a Go command has no privileges of its own).
+
+**D.8 SYS$EXAMPLES.** STARTUP.COM defines
+`SYS$EXAMPLES SYS$SYSROOT:[SYSHLP.EXAMPLES]`, /SYSTEM/EXECUTIVE_MODE, as
+VMS 7.1 does. The existing examples' READMEs keep naming their
+directories as `SYS$SYSROOT:[SYSHLP.EXAMPLES.CLI]` and so on: a
+subdirectory can't be reached through a logical name that isn't a
+rooted one.
+
+**D.9 The files.**
+
+- In `SYS$EXAMPLES` itself (Question 1): `WHAT.PLI`, `WHAT.CLD`,
+  `BUILDWHAT.COM`, and `WHAT.TXT` (what WHAT is and how to turn it on;
+  "README.TXT" would claim the whole directory).
+- `SYS$SYSTEM:WHAT.EXE`, a supplied file like TYPE.EXE (rewritten when
+  missing at start), but neither in CONSOLE.DCL nor installed: WHAT is
+  off until the manager turns it on.
+- `BUILDWHAT.COM` compiles and links WHAT in the current directory; with
+  `INSTALL` as P1 it copies WHAT.EXE to SYS$SYSTEM, as BUILDPCALC does.
+
+**D.10 Turning WHAT on.** SYSTARTUP_VMS.COM gains, commented out:
+
+```text
+$! $ INSTALL ADD SYS$SYSTEM:WHAT.EXE /PRIVILEGED=(WORLD)
+```
+
+and SYLOGIN.COM (written once, never replaced, so only a new volume's
+gets it) gains, commented out:
+
+```text
+$! $ SET COMMAND SYS$EXAMPLES:WHAT
+```
+
+WHAT.CLD's IMAGE is `SYS$SYSTEM:WHAT`. USERS-GUIDE.md and WHAT.TXT show
+both lines, and the simh VAX's equivalents (Question 5).
+
+**D.11 Messages.** WHAT's own failures (a `$GETJPIW` status other than
+those D.3 skips) are signalled with `$PUTMSG` in facility `WHAT`
+unregistered, i.e. the system's message and status, then exit with it:
+no message file of its own (unconfirmed: a site utility on VMS would
+have one; WHAT's failures are VMS's conditions).
+
+**D.12 Tests.**
+
+- `internal/what`: the committed image; BUILDWHAT.COM run on govax and
+  its image compared with the committed one.
+- `multitest`: users at two terminals, a subprocess, and a batch job;
+  WHAT run under each qualifier, installed and not; its lines checked
+  with the times masked (CPU and duration as patterns, the clock fixed
+  where the harness allows). The `*`, the user count, the order, and
+  `(DCL)` against a Go command's pseudo-image (a PLI compile held at a
+  baton, or a command paused at `/CONFIRM`).
+- `corevms`/`dclshell`: IMAGNAME during a Go command (F$GETJPI from a
+  second process, Ctrl/T's line), empty after it, empty for DCL's own
+  commands, cleared after Ctrl/Y.
+
+**D.13 Fidelity.** Two simh rounds (scripted with `ttprobe.py`, as the
+memory's practice is): subtask 2 asks VMS what image each command govax
+does in Go runs, and how an installed privileged image finds PLIGRTL;
+subtask 6 runs WHAT.EXE there.
+
+## Questions for the review
+
+1. **Where the sources go.** In `SYS$EXAMPLES` itself (`WHAT.PLI`,
+   `WHAT.CLD`, `BUILDWHAT.COM`, `WHAT.TXT`), as VMS's own examples sit
+   there, so `SET COMMAND SYS$EXAMPLES:WHAT` works; or a subdirectory,
+   `[SYSHLP.EXAMPLES.WHAT]` with a README.TXT, as PCALC, CLI, and DCLSHR
+   are?
+   **Recommendation:** `SYS$EXAMPLES` itself: the request names it, and
+   the CLD is then reachable by a logical name in SYLOGIN.COM.
+2. **The host name in the heading.** VMS gives a program the host's
+   name only through TCP/IP (LIB$GET_HOSTNAME), which govax answers as
+   VMS with no TCP/IP does (Phase 158). The options:
+   - (a) LIB$GET_HOSTNAME gives the host's name, its first label
+     (`BabyGrand`), as a VMS with TCP/IP would; WHAT falls back to
+     SYI$_NODENAME on LIB$_NOHOSNAM, which is what the simh VAX gives.
+     Phase 158's V.15 choice changes for flags 0 and 1.
+   - (b) SYI$_NODENAME only: `GOVAX` here, the simh VAX's node there.
+   - (c) a configuration key for the SCSNODE name, which (b) then shows.
+
+   **Recommendation:** (a): govax's host does have TCP/IP, and WHAT
+   still runs on a VMS without it. (c) is worth doing someday on its own.
+3. **"The last one wins."** CLI$PRESENT can't tell order (S.2). The
+   options: (a) WHAT finds the later of `/BY_U` and `/BY_P` in `$LINE`
+   (each abbreviated to at least `BY_U`/`BY_P`, the negations `/NOBY_...`
+   counted as absent); (b) DISALLOW the pair, a CONFLICT error; (c) one
+   qualifier, `/SORT=BY_USER|BY_PID` (or `/SORT=USER|PID`), where DCL's
+   own last-value rule applies.
+   **Recommendation:** (a), as asked; it works on VMS too, and WHAT has no
+   parameter or value that could hide a slash in `$LINE`. (c) is cleaner
+   if the author doesn't mind the different syntax.
+4. **`/ALL` with a filter.** `/BATCH /INTERACTIVE` together is the union
+   (= `/ALL`). Should `/ALL /BATCH` be a DCL CONFLICT (D.4), or the
+   filter win, or `/ALL` win?
+   **Recommendation:** CONFLICT, by DISALLOW in WHAT.CLD: the command
+   says two things, and DCL says so before WHAT runs.
+5. **Where SET COMMAND goes.** The request puts it in SYSTARTUP; there it
+   would add WHAT only to the startup process (S.2). The options: (a) the
+   INSTALL in SYSTARTUP_VMS.COM and the SET COMMAND in SYLOGIN.COM
+   (both commented out, D.10), on govax and VMS alike; (b) a CONSOLE.DCL
+   verb with `/image=SYS$SYSTEM:WHAT.EXE`: since WHAT.EXE is a supplied
+   file, WHAT would then always work, seeing only the user's group
+   until installed; (c) support `SET COMMAND/TABLES/OUTPUT` for a
+   system table.
+   **Recommendation:** (a).
+6. **A subprocess's and a detached process's terminal.** VMS gives a
+   subprocess none. Should WHAT show its master's terminal (D.5), or
+   blank, or something like `SUB`? A detached process of a user's (from
+   `RUN/DETACHED`, MODE OTHER) isn't shown by D.4 at all; should `/ALL`
+   show it (as `DET`) when its UIC is a user's?
+   **Recommendation:** the master's terminal; detached processes stay
+   out, as JOB_CONTROL does.
+7. **Privileged images and uninstalled shareable images.** VMS refuses
+   to activate an image installed with privileges whose shareable images
+   aren't installed (SS$_PRIVINSTALL), and finds them by executive-mode
+   logical names only. govax checks neither. Should this phase add both
+   checks (VMS's rule, the memory's "match VMS by default"), with
+   PLIGRTL, LIBRTL, and the other built-in images counted as installed,
+   or log it in DEVIATIONS.md for a later phase?
+   **Recommendation:** add them in subtask 3, after the probe (subtask 2)
+   confirms the message and which images count, since WHAT is the first
+   supplied image meant to be installed with privileges; built-in images
+   count as installed, being the system's own.
+8. **WHAT without its privilege.** An uninstalled WHAT sees only its
+   group (S.2). Skip the others silently (D.3), or end with a line such
+   as `(n processes not shown: no privilege)`?
+   **Recommendation:** silently. VMS has no precedent (its SHOW is
+   installed with WORLD), so this is govax's own choice either way; a
+   line is cheap if the author prefers it.
+9. **HELP WHAT.** A help topic in HELPLIB would describe a command most
+   systems don't have. The options: no help (WHAT.TXT and
+   USERS-GUIDE.md); or `WHAT.HLP` in SYS$EXAMPLES, which a manager
+   adds with `LIBRARY/HELP/INSERT SYS$HELP:HELPLIB SYS$EXAMPLES:WHAT`
+   when turning WHAT on.
+   **Recommendation:** WHAT.HLP in SYS$EXAMPLES, its insertion shown with
+   D.10's lines.
+10. **Which pseudo-image names.** The request's PLIG for PLI implies
+    VMS's names, not the verbs'. D.7 takes the verb's name by default and
+    VMS's where the probe shows it differs, for every command govax does
+    in Go (govax's own machine commands — EXAMINE, DEPOSIT, ASM, ... —
+    by verb, unconfirmed, as VMS has none). Agreed? And should the
+    specification carry a version (`;1`) to look like a real one?
+    **Recommendation:** yes to the table; no version.
+
+## Subtasks
+
+1. **Survey** (this doc's S.1, S.2, decisions, and questions). (done
+   2026-12-09)
+2. **The VMS probe round** (`testdata/what159`, simh, ttprobe.py): the
+   image each command govax does in Go runs on VMS 7.1 (Ctrl/T while each
+   waits at a prompt or `/CONFIRM`, and F$GETJPI IMAGNAME from a batch
+   job watching the login), for D.7's table; an image installed
+   /PRIVILEGED=WORLD linked to an uninstalled shareable image, then an
+   installed one, and by a user-mode logical name, then an executive-mode
+   one (Question 7); LIB$GET_HOSTNAME there; JPI$_TERMINAL and LOGINTIM
+   of the batch job and a subprocess. A README and an oracle test as
+   usual.
+3. **govax's groundwork.** `SYS$EXAMPLES` (D.8); the pseudo-image name
+   (D.7) with its table and tests (F$GETJPI from another process, Ctrl/T,
+   SHOW PROCESS, Ctrl/Y), the `-race` check of S.2; LIB$GET_HOSTNAME per
+   Question 2; the privileged-image activation rules per Question 7.
+4. **WHAT itself**: `internal/what` (D.1), WHAT.PLI (D.2–D.6),
+   WHAT.CLD, BUILDWHAT.COM, WHAT.HLP, `go generate`, the committed image,
+   and `internal/what`'s tests. Any compiler or RTL bug found is fixed
+   here.
+5. **On the system volume, and the multiuser tests**: the `sysvol`
+   entries (D.9), the startup and login procedures' lines (D.10),
+   WHAT.TXT, and D.12's multitest cases.
+6. **WHAT on VMS**: WHAT.EXE and PLIGRTL.EXE copied to the simh VAX
+   (built there from `.MAR` if a copied image won't do, as pli137 did),
+   installed, SET COMMAND, and run with the login and a batch job, each
+   qualifier; the log kept in `testdata/what159/vax/`, with an oracle
+   for the form (times masked).
+7. **Documents and close-out**: USERS-GUIDE.md (WHAT, turning it on,
+   IMAGNAME of a Go command, SYS$EXAMPLES), PLI-MANUAL.md (WHAT as an
+   example of $GETJPI from PL/I), PLI-INTERNALS.md if the compiler
+   changed, VAX-VMS-INTERNALS.md (the pseudo-image name; installed
+   images' shareable images), DEVIATIONS.md, PLAN.md's summary,
+   CLAUDE.md's phase list, and the author's hands-on checklist.
+
+## Out of scope
+
+- A system-wide command table (SET COMMAND/TABLES/OUTPUT, an installed
+  DCLTABLES).
+- A message file for WHAT (D.11).
+- `/OUTPUT`, `/USER=name`, `/CONTINUOUS`, or other qualifiers the
+  request doesn't name.
+- An SCSNODE configuration key (Question 2's (c)).
+
+## Progress log
+
+- **2026-12-09** — Planned from the author's request. Subtask 1, the
+  survey: read `$GETJPI`'s items and wildcard scan, the known file list,
+  Ctrl/T's image column, SET COMMAND's reach, the dispatcher's line
+  between DCL's own commands and images, the CLI$ routines' `$LINE`,
+  PL/I's definition modules, the node name routines, and usr144's VMS
+  7.1 process table (S.1, S.2). Found: every process VMS 7.1 runs for
+  itself, and govax's JOB_CONTROL, is MODE OTHER, which gives D.4's rule;
+  a subprocess has no terminal of its own; "last one wins" is possible
+  only through `$LINE`; SET COMMAND in SYSTARTUP_VMS.COM would reach no
+  user; VMS's privileged-image activation needs installed shareable
+  images, which govax doesn't check; no interface gives a program the
+  host's name. The author confirmed (2026-12-09) that VMS 7.1 defines
+  `SYS$EXAMPLES` as `SYS$SYSROOT:[SYSHLP.EXAMPLES]` (D.8). Ten questions
+  wait for the review.
+
+## Where things stand
+
+The plan and survey are written; the review's answers come next, then
+subtask 2 (the probe round).
