@@ -1,8 +1,9 @@
 # Phase 157 — Normalized messages for govax's commands
 
-**Status:** planned 2026-12-08; the survey (subtask 1) done 2026-12-08.
-Waiting for the author's review of the proposed decisions and the
-questions at the end.
+**Status:** planned 2026-12-08; the survey (subtask 1) done 2026-12-08;
+the plan reviewed by the author the same day ("The review"): every
+recommendation taken. Subtask 2, the probe, written 2026-12-08 and
+waiting for its run on the simh VAX.
 
 The author's request (2026-12-08), in two parts:
 
@@ -232,6 +233,25 @@ back as something the user can type.
   This may have been meant (question 3).
 - DIRECTORY, DELETE, and RENAME give TYP or SYN for a host name (S.2).
 
+Found by the probe's dry run on govax (subtask 2, 2026-12-08):
+
+- `RUN SUB.DIR` runs a directory file as an image, and it ends in an
+  OPCDEC fault with a register dump. RUN of text or of an object is
+  `IMGACT-F-BADHDR`, as it should be.
+- `IF 1` typed at the prompt, with no THEN, swallows every line typed
+  after it. In a procedure it is silently accepted (status success).
+- `COPY NOSUCHDEV:NOSUCH.TXT Y.TXT` says
+  `%SYSTEM-F-DEVNOTMOUNT, device is not mounted`, where TYPE, given the
+  same name, says SEARCHFAIL over RMS$_DEV and SS$_NOSUCHDEV.
+- MACRO's diagnostics for a source that isn't MACRO are
+  `%DCL-E-ASSEMBLING, Assembling ...: line 1: VAX-E-BADOPCODE, Invalid
+  opcode "HELLO"` and `%DCL-E-ASMERRORS`, whose status has no message
+  (`%NONAME-E-NOMSG`); SET COMMAND/OBJECT of text gives a CDU status
+  whose message F$MESSAGE doesn't know.
+- A CALL to a label that isn't there shows `USCALL` but leaves
+  `$STATUS` at `USGOTO`; `X = 1/0` succeeds. Both are to be checked
+  against the probe before they are called bugs.
+
 ### S.8 govax's own messages and the style guide
 
 `STYLE-GUIDE.md` was written for the manuals, but its sentence rules fit
@@ -395,12 +415,23 @@ command.
 5. **Facility name.** Recommend `GOVAX` over `VAX` for govax's own
    messages (D.8). `VAX` reads like the hardware's.
 
+## The review (2026-12-08)
+
+The author took every recommendation: PL/I's facility is `PLIG`
+(question 1); the Go cause is shown only under `vax.messages.cause`
+(question 2); COPY into a missing host directory is OPENOUT over
+RMS$_DNF, as on VMS (question 3); the compilers' diagnostics are in
+scope, as subtask 10 (question 4); govax's own facility is `GOVAX`
+(question 5). The decisions D.1 to D.10 stand as proposed. The probe
+comes first.
+
 ## Subtasks
 
 1. Survey and this plan. (done 2026-12-08)
 2. The probe `testdata/msg157` (D.9): its script, README, and the run
    on the simh VAX by the author; the logs committed. Subtasks 5 to 8
-   use what it shows; 3 and 4 don't wait for it.
+   use what it shows; 3 and 4 don't wait for it. (Written 2026-12-08;
+   the run is the author's.)
 3. The classifier and the message routine (D.1, D.2), the host-name
    form (D.3), `VMSError`'s cause (D.4) and `SS_NOSUCHFILE`'s text;
    tests in `rms` and `dclcmd`; the guard test.
@@ -440,7 +471,46 @@ survey and became S.8, D.8, and subtasks 9 and 10. The System Messages
 manual was converted to text with `pdftotext` to check what it covers
 (S.6). Nothing in the code changed.
 
+### 2026-12-08 — the review, and the probe (subtask 2)
+
+The author took every recommendation (above), and said that the simh
+VAX has no layered products: no FORTRAN or PL/I compiler, so their
+messages aren't probed.
+
+`testdata/msg157` holds the probe: 226 commands in 85 cases, each
+command typed at the prompt and followed by `STS`, a symbol that shows
+`$STATUS` and its message (F$MESSAGE). The script is generated from a
+table, `cases.py`, so that the oracle test can use the same table. The
+groups are a missing file, directory, and device for each command that
+reads a file (F), wildcards that match nothing (W), outputs that can't
+be created (O), files of the wrong kind (K), DCL's own messages (D), a
+batch job for missing parameters (B), and HELP/MESSAGE's list of each
+facility's messages (H). The README says what each case asks.
+
+Choices made while writing it:
+
+- The cases run on the exchange volume (`DUA1:[MSG157]`), so the names
+  in VMS's messages are the same on every run, and govax can be given
+  the same volume.
+- The terminal is set to 132 columns, so a long message isn't wrapped.
+- HELP/MESSAGE's lists are written to files on the exchange volume and
+  kept local only (`.gitignore`): they are the text of VMS's message
+  help database, not output of a command that failed. If this VMS's
+  HELP/MESSAGE has no `/BRIEF`, `msg157h.com` makes them without it.
+- Cases that might prompt typed at the terminal (IF without THEN, the
+  missing parameters) are in procedures or the batch job, where nothing
+  prompts. The flow-control procedures are made by MSG157.COM with
+  DECK, so their `$` lines are data.
+- The devices that don't exist are `NOSUCHDEV:` and `DUA999:`, so no
+  MOUNT, DISMOUNT, or INITIALIZE touches a real unit.
+
+The script was run on govax first, every command typed at a console
+with a copy of the exchange volume as DUA1: every case ends at a prompt
+(after two fixes: STS's value needed quotes, and IF without THEN moved
+into a procedure). That run found the bugs added to S.7.
+
 ## Where things stand
 
-- The author's review of the decisions and questions.
-- Subtask 2, the probe, can be written as soon as the plan is accepted.
+- Subtask 2: the probe's run on the simh VAX, by the author
+  (`testdata/msg157/README.md`, "Running it").
+- Subtasks 3 and 4 don't need the probe and can start now.

@@ -35,6 +35,11 @@ go.work.sum
 /testdata/disks/*
 !/testdata/disks/README.md
 
+# Each facility's messages as VMS's HELP/MESSAGE lists them, from Phase
+# 157's probe (testdata/msg157/README.md): the message help database's
+# text, a reference on this machine only.
+/testdata/msg157/vax/help/
+
 # Licensed VMS 7.3 library files copied from the user's VAX (docs/planning/PHASE-30.md):
 # IMAGELIB.OLB, STARLET.OLB, LIBRTL.EXE. Tests that use them skip without them.
 /testdata/vmslib/*
