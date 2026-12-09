@@ -22,8 +22,8 @@ import (
 // one case an image (L158V), as LIB158C.COM's RUNPART ran them.
 //
 // What can't read the same on two systems is evened out first: the job's
-// submission time (H10), and LIB158Q's LIB$GET_HOSTNAME lines (H01 to
-// H06), which subtask 5 holds to VMS's (they are left out here).
+// submission time (H10). LIB158Q's LIB$GET_HOSTNAME lines (its own H01
+// to H06) read the same: neither system has a TCP/IP name (V.15).
 func TestLib158GetquiOracle(t *testing.T) {
 	t.Parallel()
 
@@ -122,34 +122,10 @@ func TestLib158GetquiOracle(t *testing.T) {
 		return got
 	}
 
-	// LIB158Q (round 2): the whole program in one image. Its
-	// LIB$GET_HOSTNAME lines are subtask 5's.
-	hostname := func(list []string) []string {
-		var kept []string
-
-		skip := false
-
-		for _, line := range list {
-			switch {
-			case regexp.MustCompile(`^H0[1-6] GET_HOSTNAME`).MatchString(line):
-				skip = true
-
-				continue
-			case skip && strings.HasPrefix(line, "  "):
-				continue
-			}
-
-			skip = false
-
-			kept = append(kept, line)
-		}
-
-		return kept
-	}
-
+	// LIB158Q (round 2): the whole program in one image.
 	freshQueues("q.json")
 	setUp(true)
-	compare(t, "LIB158Q", hostname(lines(s.Run("RUN LIB158Q"))), hostname(read("vax/lib158q-vax.txt")))
+	compare(t, "LIB158Q", lines(s.Run("RUN LIB158Q")), read("vax/lib158q-vax.txt"))
 	takeDown(true)
 
 	// LIB158G (round 3).

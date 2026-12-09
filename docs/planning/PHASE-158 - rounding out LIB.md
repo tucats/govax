@@ -1067,7 +1067,7 @@ out.
    object class tables GET_ACCNAM uses. The queue manager's
    characteristics (DEFINE/CHARACTERISTIC, DELETE/CHARACTERISTIC,
    INITIALIZE/QUEUE/CHARACTERISTICS), which round 2 asks about.
-5. **GET_HOSTNAME and the node and full name routines.**
+5. **GET_HOSTNAME and the node and full name routines** (done 2026-12-09).
 6. **DECODE_FAULT and SIM_TRAP** (LIBRTL2): the faulting instruction's
    operands through `internal/disasm`, as FIXUP_FLT finds them.
 7. **LIB$GET_LOGICAL** (D.5), if the review keeps it: the extension
@@ -1493,3 +1493,54 @@ Unconfirmed, govax's choices where no probe looked:
   queue's.
 - LIB$GET_ACCNAM takes a class name as `$GET_SECURITY` does
   (abbreviations allowed).
+
+### 2026-12-09 — subtask 5: GET_HOSTNAME and the node name routines
+
+`librtl/nodename.go` has LIB$GET_HOSTNAME, EXPAND_NODENAME,
+COMPRESS_NODENAME, GET_FULLNAME_OFFSET, FIT_NODENAME, TRIM_FULLNAME,
+COMPARE_NODENAME, and BUILD_NODESPEC (codes 280 to 287), on D.9's model
+as the author chose it (question 3): govax is a DECnet-Plus node whose
+name service knows only the node itself. Its full name is `LOCAL:.` and
+SCSNODE (`System.NodeName`), and the names known are SCSNODE,
+`LOCAL:.`SCSNODE, and `.`SCSNODE, in any case. Every other name is
+IPC-E-BCKTRNSFAIL, returned; `vmsdef` has the condition
+(`IPCBckTrnsFail`) and its text as $GETMSG gave it (M01), so F$MESSAGE
+and $GETMSG know it. The rules, each from V.24 and V.35:
+
+- EXPAND_NODENAME gives the full name and COMPRESS_NODENAME SCSNODE for
+  a known name.
+- GET_FULLNAME_OFFSET is 0 for any name.
+- FIT_NODENAME gives a known name's short form if it fits the width,
+  else its full name cut to the width (VMS 7.1's `LOCA` at 4); any
+  other name as given, cut. A cut is LIB$_STRTRU. The width is the
+  buffer's length when it's omitted.
+- TRIM_FULLNAME cuts the text as given.
+- COMPARE_NODENAME expands both names: an unknown one is the name
+  service's error even compared with itself; two known ones are the same
+  node (0). The result is 1 until then, a failure's included.
+- BUILD_NODESPEC quotes a primary name with a quotation mark, a blank,
+  or `::`, doubling its quotation marks, then appends the access control
+  string as given, `::`, and the secondary name.
+- An empty name is LIB$_INVARG everywhere.
+
+LIB$GET_HOSTNAME asks the TCP/IP stack, which govax hasn't, any more
+than the probe's VAX had (V.15): LIB$_NOHOSNAM with flags 0 or none, an
+empty name and SS$_NORMAL with flags 1, LIB$_INVARG with any other flag.
+
+`TestLib158NodeNameOracle` (librtl) names the node SIMVAX, builds LIB158N
+and LIB158A, and holds LIB158N and LIB158A's cases 0 to 2 to VMS 7.1's
+output: every line matched on the first run. `TestLib158GetquiOracle`
+now holds LIB158Q's GET_HOSTNAME lines too.
+
+Unconfirmed, govax's choices where no probe looked:
+
+- A missing output argument is LIB$_INVARG, and too few or too many
+  arguments LIB$_WRONUMARG.
+- A width of 0 given to FIT_NODENAME or TRIM_FULLNAME is the buffer's
+  length, as an omitted one is.
+- BUILD_NODESPEC quotes only for a quotation mark, a blank, or `::`; the
+  probe tried no other special character. LIB$_NODTOOLNG is for a
+  quoted primary name past 1024 characters, the VSI manual's limit.
+- A known name in FIT_NODENAME whose short form doesn't fit is the
+  full name cut, as 7.1's was at width 4; the probe tried only widths 4
+  and 20, so whether VMS trims smarter at another width is open.

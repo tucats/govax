@@ -348,6 +348,11 @@ var observedMessages = map[uint32]Message{
 	RenameNoFiles & messageKeyMask: {Facility: "RENAME", Ident: "NOFILES", Text: "no files selected"},
 	CLIQualMiss & messageKeyMask:   {Facility: "CLI", Ident: "QUALMISS", Text: "qualifier, !AS, missing from command line", FAOCount: 1},
 	CLINoSuchID & messageKeyMask:   {Facility: "CLI", Ident: "NOSUCHID", Text: "unknown rights identifier"},
+
+	// docs/planning/PHASE-158 - rounding out LIB.md, V.24 and V.35: the
+	// condition DECnet-Plus's name service gave LIBRTL's node name
+	// routines for a name it doesn't know, its text as $GETMSG gave it.
+	IPCBckTrnsFail & messageKeyMask: {Facility: "IPC", Ident: "BCKTRNSFAIL", Text: "failure on the back translate address request"},
 }
 
 // GovaxFacility is the facility number of govax's own conditions, those
@@ -397,6 +402,11 @@ const (
 	CLIInvQuaVal  = 0x1003132C
 	CLIInvalAns   = 0x00031368
 )
+
+// IPCBckTrnsFail is IPC-E-BCKTRNSFAIL, the condition VMS 7.1's node name
+// routines returned for a name DECnet-Plus's name service didn't know
+// (docs/planning/PHASE-158 - rounding out LIB.md, V.24 and V.35).
+const IPCBckTrnsFail = 0x03B08492
 
 // CLIConfQual is CLI$_CONFQUAL as VMS 7.1's DIRECTORY signaled it,
 // severe: "%CLI-F-CONFQUAL, conflicting qualifiers"; with the message's

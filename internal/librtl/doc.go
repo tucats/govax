@@ -74,7 +74,9 @@
 // (corevms.Environment.ImageData); misc.go has LIB$AST_IN_PROG,
 // LIB$ASN_WTH_MBX, LIB$WAIT, and LIB$GET_USERS_LANGUAGE, and
 // protection.go the 7.x protection-text routines, and LIB$GET_ACCNAM's
-// and LIB$GET_ACCNAM_BY_CONTEXT's tables, one per security class. SHOW_TIMER's action routine is called as the shim's tail
+// and LIB$GET_ACCNAM_BY_CONTEXT's tables, one per security class;
+// nodename.go has LIB$GET_HOSTNAME and the node name routines, govax a
+// DECnet-Plus node whose name service knows only itself. SHOW_TIMER's action routine is called as the shim's tail
 // call (corevms.CallRequest's Tail). VMS 7.1's run of testdata/lib55's
 // probe (TestLib55Oracle) settled what the manuals left open.
 //

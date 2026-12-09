@@ -347,6 +347,14 @@ var Routines = []Routine{
 	{"LIB$FIND_IMAGE_SYMBOL", 277, libFindImageSymbol},
 	{"LIB$GETQUI", 278, libGetqui},
 	{"LIB$GET_ACCNAM_BY_CONTEXT", 279, libGetAccnamByContext},
+	{"LIB$GET_HOSTNAME", 280, libGetHostname},
+	{"LIB$EXPAND_NODENAME", 281, libExpandNodename},
+	{"LIB$COMPRESS_NODENAME", 282, libCompressNodename},
+	{"LIB$GET_FULLNAME_OFFSET", 283, libGetFullnameOffset},
+	{"LIB$FIT_NODENAME", 284, libFitNodename},
+	{"LIB$TRIM_FULLNAME", 285, libTrimFullname},
+	{"LIB$COMPARE_NODENAME", 286, libCompareNodename},
+	{"LIB$BUILD_NODESPEC", 287, libBuildNodespec},
 }
 
 // callsBack names the routines that call back into the program (a

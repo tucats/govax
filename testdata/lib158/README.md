@@ -393,4 +393,5 @@ and hold their output to the `vax/` files:
 | ---- | -------- | ----------------- |
 | `TestLib158FindImageSymbolOracle` (and `...PagingOracle`, with paging on) | LIB158, LIB158F | The signal's stack descriptor, the device and root in LIB$_ACTIMAGE's string, F03's offset into govax's LIB$INITIALIZE, and the census's offsets |
 | `TestLib158TreesOracle` | LIB158T | Nothing |
-| `TestLib158GetquiOracle` | LIB158Q, LIB158G, LIB158H | H10's submission time; LIB158Q's LIB$GET_HOSTNAME lines are left out |
+| `TestLib158GetquiOracle` | LIB158Q, LIB158G, LIB158H | H10's submission time |
+| `TestLib158NodeNameOracle` | LIB158N, LIB158A's cases 0 to 2 | Nothing: the node is named SIMVAX for the test |
