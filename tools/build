@@ -31,6 +31,11 @@ GOOS=`go env GOOS`
 # because the race detector adds significant runtime overhead.
 RACE=""
 
+# DEBUG, when set by -g, keeps the symbol table and DWARF debugging
+# information in the binary, for a debugger such as dlv or lldb. Empty by
+# default: the binary is stripped (see STRIP below).
+DEBUG=""
+
 # OTHER holds any extra flags the caller wants to pass directly to "go build".
 OTHER=""
 
@@ -88,6 +93,11 @@ while (( $# )); do
             OTHER="$1"
             ;;
 
+    -g|--debug)
+            # Keep the symbol table and debug information (don't strip).
+            DEBUG="-g"
+            ;;
+
     -r)
             # Enable the Go race detector. Useful for finding concurrency bugs
             # but makes the binary slower, so it is off by default.
@@ -129,6 +139,7 @@ while (( $# )); do
             echo "   --apple, -a               Build for Apple Silicon (darwin arm64)"
             echo "   --bin                     Update ~/bin copy"
             echo "   --build, -b      <flags>  Pass flags to the go build command"
+            echo "   --debug, -g               Keep the symbol table and debug information"
             echo "   --increment, -i           Increment the build number before injecting it."
             echo "   --linux, -l               Build for Linux (linux amd64)"
             echo "   --verbose, -v             Show verbose build commands"
@@ -243,6 +254,37 @@ BUILDTIME=$(date  -u +"%Y%m%d%H%M%S")
 #   main.BuildTime    – the UTC timestamp captured above
 FLAGS="-X main.BuildVersion=$BUILDVER -X main.BuildTime=$BUILDTIME"
 
+# Unless -g was given, the binary is stripped, about a quarter smaller:
+#   -s -w      linker flags that drop the symbol table and the DWARF
+#              debugging information (on darwin -s drops both, but not
+#              on every platform, so both are given).
+#   -trimpath  keeps this machine's directory names out of the binary.
+# A panic's traceback and a --cpu-profile still name functions and lines:
+# they use Go's own tables (pclntab), which stay.
+STRIP="-s -w"
+TRIM="-trimpath"
+if [ "$DEBUG" == "-g" ]; then
+   STRIP=""
+   TRIM=""
+fi
+LDFLAGS="$STRIP $FLAGS"
+
+# TAGS is set by embedzip, below, to build with the govax_zip tag.
+TAGS=""
+
+# embedzip compresses govax's embedded files (help, grammars, sources,
+# images): "go run ./internal/embedzip/gen" writes each package's embed.zip
+# (never committed), and the govax_zip build tag embeds those archives
+# instead of the files themselves (see internal/embedzip). It runs after
+# "go generate ./...", which may rebuild some of those files. A project
+# without internal/embedzip builds as before.
+embedzip() {
+   if [ -d internal/embedzip/gen ]; then
+      $GO run ./internal/embedzip/gen || exit 1
+      TAGS="-tags govax_zip"
+   fi
+}
+
 
 # ---------------------------------------------------------------------------
 # --all: cross-compile for every supported platform
@@ -263,32 +305,34 @@ if [ "$ALL" == "--all" ]; then
    # before compilation. The ./... wildcard covers all packages recursively.
    echo Checking for any code that must be generated
    $GO generate ./...
+   embedzip
 
    # Each line below sets GOARCH and GOOS as temporary environment variables
    # for that single go build invocation only (they do not change the shell's
    # own environment). This is how Go cross-compilation works: the compiler
    # reads those two variables to decide what platform to target.
    #
-   # -ldflags "$FLAGS" injects the version and timestamp strings.
+   # -ldflags "$LDFLAGS" injects the version and timestamp strings, and
+   # strips the binary; $TRIM and $TAGS are described above.
    # -o sets the output file path and name.
 
    echo Linux x86...
-   GOARCH=amd64 GOOS=linux $GO build -ldflags "$FLAGS" -o builds/linux/x86/$NAME $RACE $OTHER $PKGDIR
+   GOARCH=amd64 GOOS=linux $GO build $TRIM $TAGS -ldflags "$LDFLAGS" -o builds/linux/x86/$NAME $RACE $OTHER $PKGDIR
 
    echo Linux arm64...
-   GOARCH=arm64 GOOS=linux $GO build -ldflags "$FLAGS" -o builds/linux/arm64/$NAME $RACE $OTHER $PKGDIR
+   GOARCH=arm64 GOOS=linux $GO build $TRIM $TAGS -ldflags "$LDFLAGS" -o builds/linux/arm64/$NAME $RACE $OTHER $PKGDIR
 
    echo Mac x86...
-   GOARCH=amd64 GOOS=darwin $GO build -ldflags "$FLAGS" -o builds/macos/x86/$NAME $RACE $OTHER $PKGDIR
+   GOARCH=amd64 GOOS=darwin $GO build $TRIM $TAGS -ldflags "$LDFLAGS" -o builds/macos/x86/$NAME $RACE $OTHER $PKGDIR
 
    echo Mac Apple Silicon...
-   GOARCH=arm64 GOOS=darwin $GO build -ldflags "$FLAGS" -o builds/macos/applesilicon/$NAME $RACE $OTHER $PKGDIR
+   GOARCH=arm64 GOOS=darwin $GO build $TRIM $TAGS -ldflags "$LDFLAGS" -o builds/macos/applesilicon/$NAME $RACE $OTHER $PKGDIR
 
    echo Windows x86...
-   GOARCH=amd64 GOOS=windows $GO build -ldflags "$FLAGS" -o builds/windows/x64/$NAME.exe $RACE $OTHER $PKGDIR
+   GOARCH=amd64 GOOS=windows $GO build $TRIM $TAGS -ldflags "$LDFLAGS" -o builds/windows/x64/$NAME.exe $RACE $OTHER $PKGDIR
 
    echo Windows arm64...
-   GOARCH=arm64 GOOS=windows $GO build -ldflags "$FLAGS" -o builds/windows/arm64/$NAME.exe $RACE $OTHER $PKGDIR
+   GOARCH=arm64 GOOS=windows $GO build $TRIM $TAGS -ldflags "$LDFLAGS" -o builds/windows/arm64/$NAME.exe $RACE $OTHER $PKGDIR
 
    # All platforms built successfully — exit before the single-platform build below.
    exit 0
@@ -301,13 +345,15 @@ fi
 
 echo Build $NAME $BUILDVER on $GOOS $GOARCH
 
-# Run any code-generation steps before compiling.
+# Run any code-generation steps before compiling, then compress the
+# embedded files.
 $GO generate ./...
+embedzip
 
 # If --verbose was requested, print the exact go build command so the developer
 # can see (and reproduce) what is being run.
 if [ "$VERBOSE" == "-v" ]; then
-   echo GOARCH=$GOARCH GOOS=$GOOS $GO build -ldflags "$FLAGS" -o $NAME $RACE $OTHER $PKGDIR
+   echo GOARCH=$GOARCH GOOS=$GOOS $GO build $TRIM $TAGS -ldflags "$LDFLAGS" -o $NAME $RACE $OTHER $PKGDIR
 fi
 
 # Compile the binary for the chosen platform. GOARCH and GOOS are set as
@@ -317,7 +363,7 @@ fi
 # The product is always written to $NAME in the current (invocation)
 # directory, even when the main package being built lives in
 # ./cmd/<name> ($PKGDIR).
-GOARCH=$GOARCH GOOS=$GOOS $GO build -ldflags "$FLAGS" -o $NAME $RACE $OTHER $PKGDIR
+GOARCH=$GOARCH GOOS=$GOOS $GO build $TRIM $TAGS -ldflags "$LDFLAGS" -o $NAME $RACE $OTHER $PKGDIR
 
 # If --bin was requested, copy the freshly built binary into ~/bin so it is
 # immediately available on the PATH without any extra installation step.

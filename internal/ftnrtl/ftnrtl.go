@@ -29,7 +29,7 @@
 package ftnrtl
 
 import (
-	"embed"
+	"io/fs"
 	"strings"
 )
 
@@ -42,8 +42,9 @@ const Name = "FTNRTL"
 // Files holds the library's sources (mar/*.mar and ftnrtl.opt) and the
 // built image (ftnrtl.exe).
 //
-//go:embed ftnrtl.opt ftnrtl.exe mar/*.mar
-var Files embed.FS
+// Which build embeds them, and how, is embed_files.go's and
+// embed_zip.go's (internal/embedzip).
+var Files fs.FS = files
 
 // The files' names in Files.
 const (
@@ -70,7 +71,7 @@ func Image(name string) ([]byte, bool) {
 // mustRead reads one of the embedded files, which is there by
 // construction.
 func mustRead(name string) []byte {
-	data, err := Files.ReadFile(name)
+	data, err := fs.ReadFile(Files, name)
 	if err != nil {
 		panic("ftnrtl: " + err.Error())
 	}

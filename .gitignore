@@ -72,3 +72,7 @@ go.work.sum
 /internal/console/hello.mar
 /internal/console/hello.obj
 /cmd/govax/govax
+
+# internal/embedzip: the compressed copies of embedded files that
+# cmd/govax/build.sh writes before it builds (Phase 160). Never committed.
+internal/*/embed.zip

@@ -11,6 +11,12 @@
 # Go's own pclntab, which stays. Pass -g to keep the symbols and DWARF,
 # for a debugger such as dlv or lldb.
 #
+# The embedded files (help, grammars, sources, images) go in compressed:
+# "go run ./internal/embedzip/gen" first writes each package's embed.zip
+# (never committed), and the build uses the govax_zip tag, which embeds
+# those archives instead of the files themselves. A plain "go build" embeds
+# the files as they are.
+#
 # Usage: cmd/govax/build.sh [-i] [-g] [-o OUTPUT]
 #   -i         increment the build number in buildver.txt first
 #   -g         keep the symbol table and debug information (don't strip)
@@ -34,7 +40,7 @@ while [ $# -gt 0 ]; do
     -g|--debug)     DEBUG=1 ;;
     -o|--output)    shift; OUTPUT="$1" ;;
     -h|--help)
-        sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
         exit 0
         ;;
     *)  echo "Unknown option: $1" >&2; exit 1 ;;
@@ -53,14 +59,15 @@ fi
 BUILDTIME="$(date -u +%Y%m%d%H%M%S)"
 
 LDFLAGS="-X main.BuildVersion=$VERSION -X main.BuildTime=$BUILDTIME"
-BUILDFLAGS=""
+BUILDFLAGS="-tags govax_zip"
 if [ -z "$DEBUG" ]; then
     # -s drops the symbol table and -w the DWARF (on darwin -s drops both,
     # but not everywhere); -trimpath keeps this machine's paths out.
     LDFLAGS="-s -w $LDFLAGS"
-    BUILDFLAGS="-trimpath"
+    BUILDFLAGS="$BUILDFLAGS -trimpath"
 fi
 
 echo "Building govax $VERSION -> $OUTPUT"
 cd "$ROOT"
+go run ./internal/embedzip/gen
 go build $BUILDFLAGS -ldflags "$LDFLAGS" -o "$OUTPUT" ./cmd/govax

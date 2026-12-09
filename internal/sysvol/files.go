@@ -394,7 +394,7 @@ func boot(name string) func() ([]byte, error) {
 
 // fcalcFile returns a reader of one of internal/fcalc's files.
 func fcalcFile(name string) func() ([]byte, error) {
-	return func() ([]byte, error) { return fcalc.Files.ReadFile(name) }
+	return func() ([]byte, error) { return fs.ReadFile(fcalc.Files, name) }
 }
 
 // fcalcSources returns the names, in fcalc.Files, of fcalc's sources, in
@@ -415,12 +415,12 @@ func fcalcSources() []string {
 
 // whatFile returns a reader of one of internal/what's files.
 func whatFile(name string) func() ([]byte, error) {
-	return func() ([]byte, error) { return what.Files.ReadFile(name) }
+	return func() ([]byte, error) { return fs.ReadFile(what.Files, name) }
 }
 
 // pcalcFile returns a reader of one of internal/pcalc's files.
 func pcalcFile(name string) func() ([]byte, error) {
-	return func() ([]byte, error) { return pcalc.Files.ReadFile(name) }
+	return func() ([]byte, error) { return fs.ReadFile(pcalc.Files, name) }
 }
 
 // pcalcSources returns the names, in pcalc.Files, of PCALC's sources, in
@@ -446,7 +446,7 @@ func pcalcSources() []string {
 
 // dclshrFile returns a reader of one of internal/dclshr's files.
 func dclshrFile(name string) func() ([]byte, error) {
-	return func() ([]byte, error) { return dclshr.Files.ReadFile(name) }
+	return func() ([]byte, error) { return fs.ReadFile(dclshr.Files, name) }
 }
 
 // dclshrExampleFiles returns the names, in dclshr.Files, of
@@ -455,7 +455,7 @@ func dclshrFile(name string) func() ([]byte, error) {
 // here; then the options files, the build procedure, MYTYPE.CLD, and
 // README.TXT.
 func dclshrExampleFiles() []string {
-	entries, err := dclshr.Files.ReadDir(dclshr.SourceDir)
+	entries, err := fs.ReadDir(dclshr.Files, dclshr.SourceDir)
 	if err != nil {
 		panic("sysvol: " + err.Error()) // embedded, so there by construction
 	}
@@ -476,20 +476,20 @@ func dclshrExampleFiles() []string {
 
 // ftnrtlFile returns a reader of one of internal/ftnrtl's files.
 func ftnrtlFile(name string) func() ([]byte, error) {
-	return func() ([]byte, error) { return ftnrtl.Files.ReadFile(name) }
+	return func() ([]byte, error) { return fs.ReadFile(ftnrtl.Files, name) }
 }
 
 // plirtlFile returns a reader of one of internal/plirtl's files.
 func plirtlFile(name string) func() ([]byte, error) {
-	return func() ([]byte, error) { return plirtl.Files.ReadFile(name) }
+	return func() ([]byte, error) { return fs.ReadFile(plirtl.Files, name) }
 }
 
 // rtlSources returns the names, in a run-time library's embedded files
 // fsys, of its MACRO modules in the directory dir, sorted. They are read
 // from the embedded directory, so a module added to the library is on the
 // volume without a change here.
-func rtlSources(fsys fs.ReadDirFS, dir string) []string {
-	entries, err := fsys.ReadDir(dir)
+func rtlSources(fsys fs.FS, dir string) []string {
+	entries, err := fs.ReadDir(fsys, dir)
 	if err != nil {
 		panic("sysvol: " + err.Error()) // embedded, so there by construction
 	}

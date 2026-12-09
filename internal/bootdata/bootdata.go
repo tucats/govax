@@ -30,22 +30,10 @@
 package bootdata
 
 import (
-	"embed"
 	"io/fs"
 )
 
-//go:embed files
-var embedded embed.FS
-
 // FS serves the embedded files by their bare name (e.g. "startup.com"),
-// rather than "files/startup.com").
-var FS fs.FS = mustSub(embedded, "files")
-
-func mustSub(f embed.FS, dir string) fs.FS {
-	sub, err := fs.Sub(f, dir)
-	if err != nil {
-		panic(err)
-	}
-
-	return sub
-}
+// rather than "files/startup.com"). Which build embeds them, and how, is
+// embed_files.go's and embed_zip.go's (internal/embedzip).
+var FS fs.FS = files

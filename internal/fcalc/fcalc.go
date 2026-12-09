@@ -30,7 +30,6 @@
 package fcalc
 
 import (
-	"embed"
 	"io/fs"
 	"path"
 	"strings"
@@ -40,8 +39,9 @@ import (
 
 // Files holds fcalc's sources, the build procedure, and the built image.
 //
-//go:embed src/*.f90 src/compiles.txt buildfcalc.com fcalc.exe
-var Files embed.FS
+// Which build embeds them, and how, is embed_files.go's and
+// embed_zip.go's (internal/embedzip).
+var Files fs.FS = files
 
 // The files' names in Files.
 const (
@@ -76,7 +76,7 @@ func SourceFile(module string) string {
 // mustRead reads one of the embedded files, which is there by
 // construction.
 func mustRead(name string) []byte {
-	data, err := Files.ReadFile(name)
+	data, err := fs.ReadFile(Files, name)
 	if err != nil {
 		panic("fcalc: " + err.Error())
 	}

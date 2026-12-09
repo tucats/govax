@@ -28,7 +28,7 @@
 package what
 
 import (
-	"embed"
+	"io/fs"
 	"path"
 	"strings"
 )
@@ -37,8 +37,9 @@ import (
 
 // Files holds the sources, the build procedure, and the built image.
 //
-//go:embed src/what.pli src/what.cld src/what.hlp src/buildwhat.com src/what.txt what.exe
-var Files embed.FS
+// Which build embeds them, and how, is embed_files.go's and
+// embed_zip.go's (internal/embedzip).
+var Files fs.FS = files
 
 // The files' names in Files.
 const (
@@ -76,7 +77,7 @@ var image = mustRead(ImageFile)
 // mustRead reads one of the embedded files, which is there by
 // construction.
 func mustRead(name string) []byte {
-	data, err := Files.ReadFile(name)
+	data, err := fs.ReadFile(Files, name)
 	if err != nil {
 		panic("what: " + err.Error())
 	}

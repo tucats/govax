@@ -1,6 +1,7 @@
 package dclshr_test
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -56,7 +57,7 @@ func TestBuildProcedure(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		committed, err := dclshr.Files.ReadFile(image.committed)
+		committed, err := fs.ReadFile(dclshr.Files, image.committed)
 		if err != nil {
 			t.Fatal(err)
 		}

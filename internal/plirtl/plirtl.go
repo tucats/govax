@@ -38,7 +38,7 @@
 package plirtl
 
 import (
-	"embed"
+	"io/fs"
 	"strings"
 )
 
@@ -51,8 +51,9 @@ const Name = "PLIGRTL"
 // Files holds the library's sources (mar/*.mar and plirtl.opt) and the
 // built image (plirtl.exe).
 //
-//go:embed plirtl.opt plirtl.exe mar/*.mar
-var Files embed.FS
+// Which build embeds them, and how, is embed_files.go's and
+// embed_zip.go's (internal/embedzip).
+var Files fs.FS = files
 
 // The files' names in Files. On the system volume (internal/sysvol) the
 // options file and the image are named for the image, PLIGRTL.OPT and
@@ -80,7 +81,7 @@ func Image(name string) ([]byte, bool) {
 // mustRead reads one of the embedded files, which is there by
 // construction.
 func mustRead(name string) []byte {
-	data, err := Files.ReadFile(name)
+	data, err := fs.ReadFile(Files, name)
 	if err != nil {
 		panic("plirtl: " + err.Error())
 	}

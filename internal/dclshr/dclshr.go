@@ -42,7 +42,7 @@
 package dclshr
 
 import (
-	"embed"
+	"io/fs"
 	"path"
 	"strings"
 )
@@ -56,8 +56,9 @@ const Name = "DCLSHR"
 // Files holds the sources, the options files, the build procedure, and
 // the built images.
 //
-//go:embed src/*.pli src/*.inc src/*.mar dclshr.opt type.opt builddclshr.com readme.txt mytype.cld dclshr.exe type.exe
-var Files embed.FS
+// Which build embeds them, and how, is embed_files.go's and
+// embed_zip.go's (internal/embedzip).
+var Files fs.FS = files
 
 // The files' names in Files.
 const (
@@ -114,7 +115,7 @@ func IncludeFile(name string) string {
 // mustRead reads one of the embedded files, which is there by
 // construction.
 func mustRead(name string) []byte {
-	data, err := Files.ReadFile(name)
+	data, err := fs.ReadFile(Files, name)
 	if err != nil {
 		panic("dclshr: " + err.Error())
 	}

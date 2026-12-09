@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -87,7 +88,7 @@ func TestWhat159OnVMSOracle(t *testing.T) {
 		s.WriteFile("DUA1:[000000]"+name, lines(probe(file))...)
 	}
 
-	cld, err := what.Files.ReadFile(what.CommandFile)
+	cld, err := fs.ReadFile(what.Files, what.CommandFile)
 	if err != nil {
 		t.Fatal(err)
 	}
