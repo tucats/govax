@@ -5,8 +5,8 @@ below, and reviewed the same day ("The review": every recommendation
 taken). Subtask 1 (this plan) done 2026-12-09. Subtask 2 (the probe)
 done 2026-12-09: run on the simh VAX, its answers A.4, Part B adjusted;
 the second review answered the same day (every recommendation taken,
-and a banner key added, Decisions 4 and 8). The second run (Part D's
-section MORE) is written and rehearsed, waiting on the author's run.
+and a banner key added, Decisions 4 and 8); the second run (Part D's
+section MORE) run the same day, its answers A.5. Next: subtask 3.
 
 The author's request (2026-12-09), in one phase even if it has more
 subtasks than usual: support VMS's PRINT command and print queues.
@@ -237,6 +237,8 @@ missing form), and F19's echo; F19's DELETE/FORM's `$STATUS` survives
   non-wildcard DISPLAY_ENTRY, or the probe's flags were wrong, is open.
   Services 48's ALTER_QUEUE item list was refused `JBC$_INVITMCOD`.
 
+Every one of these is answered by the second run (A.5).
+
 **The printer (DEVICE).** LPA0: is `Printer LPA0:, device type LP11, is
 online, record-oriented device, carriage control.`; page width 132,
 length 66, `No Carriage_return Formfeed Uppercase`, `No Passall No Wrap
@@ -418,9 +420,10 @@ columns, every line uppercased by the driver:
 - A *file flag page* (`/FLAG`): a three-line border (ten of a letter,
   four spaces, 104 of a digit, four spaces, ten of the letter, the middle
   line's digits broken by `  DIGITAL EQUIPMENT CORPORATION - OPENVMS VAX
-  VERSION V7.1  `); the user name in a 7-row block font; the job name,
-  then the file's name, type, and version, in the font at double size
-  (each row twice, each column doubled; `.` drawn as `....`); a paragraph
+  VERSION V7.1  `); the user name in a 7-row block font; the file's
+  name, then its type and version, in the font at double size (each row
+  twice, each column doubled; `.` drawn as `....`; *corrected by A.5:*
+  two blocks, `PRT161S` and `.TXT;1`, and no job name); a paragraph
   `FILE _SIMVAX$DUA1:[PRT161SCR]PRT161S.TXT;1 (19,2,0), LAST REVISED ON
   9-DEC-2026 17:30, IS A 1 BLOCK SEQUENTIAL FILE OWNED BY UIC [SYSTEM].
   THE RECORDS ARE VARIABLE LENGTH WITH A FIXED CONTROL SIZE OF 2 BYTES
@@ -441,7 +444,8 @@ columns, every line uppercased by the driver:
   paragraph (`COMPLETED ON PRINTER`), the border, and a two-line column
   ruler (`         1         2...`, `123456789012...`) at the bottom.
 - The *job's* pages (the queue's `/SEPARATE`): a job flag page has a
-  border of the digit alone, the user at double size, the job name and
+  border of the digit alone (132 of it, the banner line in its middle
+  row, A.5), the user at double size, the job name and
   `JOB nnn` in the 7-row font, the JOB paragraph, and no FILE paragraph;
   a job trailer page has `END OF JOB`, an operator's box (`RECEIVED:`,
   `DATE    :`, `OPERATOR:` with dotted lines) beside `JOB nnn`, and the
@@ -501,6 +505,134 @@ a form a queue uses and DELETE_QUEUE of a generic's target are
 `JBC$_REFERENCED`. Each item's bytes are in the raw log, the oracle for
 subtask 14.
 
+### A.5 What the second run showed (2026-12-09)
+
+The second run (Part D's MORE, `prt161b.script`), SETUP to END in a
+fresh login, 18:30 to 18:33: `testdata/prt161/vax/prt161b.raw` and
+`prt161b.lpt` (6 MB, most of it the stopped jobs' lines). Nothing was
+lost, and every case ran. Its printer file divides at `#### CASE` and
+`#### DIRECT` lines.
+
+**The FORTRAN file (M01, M13, M15, M34).** Written by CREATE/FDL and
+OPEN/APPEND, each record's first byte its control (DUMP/RECORD). The
+symbiont and a direct COPY send the same records (M01 and M13 differ
+only in the marker's and the job's form feeds): a blank, and an unknown
+control (`X`), is a line feed before the text; `0` two line feeds; `1` a
+form feed; `+` a carriage return (overprint); `$` a line feed (what
+differs from a blank, the line's end, an LP11's stream doesn't show); a
+NUL control a carriage return, as `+`; an empty record a line feed and
+nothing. A control alone is its motion with no text, and `+` alone at a
+line's start sends nothing. Under `/HEADER` (M15) a `1` starts a new
+page with its heading, and a heading after a page ended by a NUL or `+`
+record is preceded by a carriage return. The driver's rules apply as to
+other files (upper case in M13, lower case in M34).
+
+**CONVERT to FORTRAN carriage control.** CONVERT from a carriage-return
+file to a FORTRAN one puts a blank control before every record, as it
+did from a VFC file (PRT161F2.DAT; M01B, M14): the source's first byte
+is text, not a control. VMS's CONVERT adds the control byte whenever the
+source isn't FORTRAN (a finding for govax's CONVERT).
+
+**Forms and queue options (M02–M07).** F17's and F18's lost items:
+PRT161_F's FORM_TRUNCATE is FALSE and FORM_WRAP TRUE; DEFAULT is number
+0, 66 by 132, margins 0/6/0/0, stock DEFAULT, `System-defined default`,
+FORM_FLAGS 2, FORM_TRUNCATE TRUE; a missing form's F$GETQUI is `""`,
+`$STATUS` `%X00030001`. Q13's every option: `/FULL` shows `<Phase 161
+queue>` on a line of its own, then `/BASE_PRIORITY=3
+/BLOCK_LIMIT=(10,1000) /DEFAULT=(BURST,FLAG=ONE,FORM=PRT161_F
+(stock=PRT161_STOCK),TRAILER=ONE) /LIBRARY=PRT161LIB /OWNER=[SYSTEM]
+/PROCESSOR=PRTSMB /PROTECTION=(...) /RETAIN=ERROR /SCHEDULE=(NOSIZE)
+/SEPARATE=(BURST,FLAG,TRAILER)`, wrapped before an item that would pass
+the line's end (the trailing blank kept); `/OWNER_UIC=[1,4]` shows as
+`[SYSTEM]`; `/DEFAULT`'s `NOFEED` isn't shown. QUEUE_FLAGS 25386312;
+QUEUE_FILE_BURST TRUE, but QUEUE_FILE_FLAG and QUEUE_FILE_TRAILER FALSE
+for `FLAG=ONE` and `TRAILER=ONE`; QUEUE_JOB_FLAG, _BURST, and _TRAILER
+TRUE from `/SEPARATE`; JOB_SIZE_MINIMUM 10, _MAXIMUM 1000;
+QUEUE_JOB_SIZE_SCHED FALSE.
+
+**PRINT (M08, M09).** `/PARAMETERS=(ALPHA,"b c","D=1")` shows
+`/PARAM=("ALPHA","b c","D=1")`. A file's own qualifiers show on its
+`File:` line (`/COPIES=2 /FLAG`, `/HEADER /PAGES=(1,1) /SPACE`), and the
+job's size counts copies (24 blocks).
+
+**File items (M09A; `prt161r.mar` 7–21).** A DISPLAY_ENTRY in wildcard
+mode (F$GETQUI's `"WILDCARD"`, `QUI$M_SEARCH_WILDCARD`) sets the job
+context; each DISPLAY_FILE then moves to the next file, `JBC$_NOMOREFILE`
+after the last (F$GETQUI `""`), and a second wildcard DISPLAY_ENTRY of
+the same number is `JBC$_NOMOREENT`. A queue context (a wildcard
+DISPLAY_QUEUE) and DISPLAY_JOB do the same, `JBC$_NOMOREJOB` at the end.
+A non-wildcard DISPLAY_ENTRY sets none (`JBC$_NOJOBCTX`), as the system
+services manual says: the first run's answer was right. Values:
+JOB_STATUS 4 (holding); FILE_FLAGS 560 for `/COPIES=2/FLAG` and 776 for
+`/HEADER/PAGES=(1,1)/SPACE`; FILE_PAGINATE TRUE for both; FIRST_PAGE and
+LAST_PAGE 0 when not given; FILE_IDENTIFICATION `(21,1,0)`. The items'
+sizes are in the raw log (JOB_COPIES, FILE_COPIES, and PRIORITY one
+byte; FIRST_PAGE four; FILE_IDENTIFICATION 28 bytes).
+
+**ALTER_QUEUE's items (`prt161r.mar` 24–35).** On a stopped printer
+queue, FORM_NAME, DEFAULT_FORM_NAME, FILE_FLAG and NO_FILE_FLAG,
+JOB_BURST and NO_JOB_BURST, QUEUE_DESCRIPTION, and RECORD_BLOCKING are
+accepted; LIBRARY_SPECIFICATION, NO_LIBRARY_SPECIFICATION, and PROCESSOR
+are `JBC$_INVITMCOD` (VMS 7.1's ALTER_QUEUE takes none of them, as its
+SET QUEUE has no `/LIBRARY`, though INITIALIZE/QUEUE, a CREATE_QUEUE,
+does); JOB_LIMIT is `JBC$_ITMREMOVED` (`%X00048273`, informational:
+meaningless for a printer queue).
+
+**A direct write while a queue holds the printer (M11, M12).** For a
+user without SHARE (SYSTEM with it removed, and TESTER in a batch job
+with TMPMBX and NETMBX), OPEN/WRITE and COPY to LPA0: are `-RMS-E-DNR,
+device not ready, not mounted, or unavailable` (`$STATUS` `%X10018272`
+and `%X106710A2`), ALLOCATE is `%SYSTEM-W-DEVALLOC` (`%X00000840`), and
+nothing reaches the paper. SHOW DEVICE shows `Online alloc` and the owner
+`SYMBIONT_1`.
+
+**Ending a job while it prints (M20–M26).** Each job (255 copies of a
+141-block file) was acted on about two seconds in, mid-copy:
+
+- STOP/QUEUE/ABORT: the paper gets a form feed, two line feeds,
+  `%JBC-F-JOBABORT, job aborted during execution`, and a form feed; the
+  job is `Retained on error` with that message (the queue retaining
+  all) and `Completed ... on queue`; the queue goes on, idle.
+- STOP/QUEUE/REQUEUE/HOLD: the paper gets `%JBC-F-JOBREQUEUE, job aborted
+  during execution and then requeued` the same way; the job is `Holding`,
+  with no trace of the run.
+- DELETE/ENTRY: the paper gets the JOBABORT text, and the entry is gone,
+  retained or not (`%JBC-E-NOSUCHENT`).
+- STOP/QUEUE (a pause): the queue is `paused` and the job `Suspended at
+  block 1269` (the blocks of the copies done, 9 × 141); START/QUEUE
+  resumes it where it stopped, `Printing at block 2397`, its file line
+  `(printing) copy 18)` (VMS's unbalanced parenthesis).
+- STOP/QUEUE/NEXT: the queue is `busy, stop pending`, and the job prints
+  on; the queue stops when the job ends (here, deleted).
+- STOP/QUEUE/RESET: the queue stops at once with only a form feed on the
+  paper, and the job is back, `Pending (queue stopped)`, to start over.
+- SET ENTRY of the printing job: `%JBC-E-EXECUTING, job executing on
+  queue prevents requested operation` (`%X100480FA`).
+
+**The printer lower case (M30–M38).** SET PRINTER/LOWERCASE gives
+DEVDEPEND 1107296418, 128 more than upper case: bit 7 is lower case. A
+queue started on it shows `Lowercase` among its `/FULL` items, after
+`/DEFAULT=(...)`, and QUEUE_LOWERCASE TRUE; a `/LOWERCASE` job prints
+(M35). The symbiont's own text is mixed case, folded only by an
+uppercase driver: the banner line `Digital Equipment Corporation -
+OpenVMS VAX Version V7.1` (22 digits, two blanks, 56 characters, two
+blanks, 22 digits; in a job page's 132-digit border, 36 on each side);
+`File _SIMVAX$DUA1:[...] (21,1,0), last revised on ..., is a 1 block
+sequential file owned by UIC [SYSTEM].  The records are ...`; `Job M30
+(26) queued to ... started on printer ...`; `NOTE: text` (the label in
+capitals, the text as given); the burst bars `OpenVMS`; the heading's
+`Page 1`; the trailer's `Qualifiers: /BURST /FEED /FLAG ...` (no
+`/LOWERCASE` in it); the operator box's `Received:`, `Date    :`, and
+`Operator:`; the error lines `%PSM-E-OPENIN, error opening ... as
+input`, `-SYSTEM-F-NOPRIV, insufficient privilege or object protection
+violation`, and `-RMS-E-FNF, file not found`. The block-font letters are
+capitals either way (the user name, the file's name, `END OF FILE`,
+`JOB`), and so are the user and file names in text. Each blank line of
+a flag or trailer page is a single space. The file's text passes in its
+own case (`Mixed Case`); the driver still drops the escape and expands
+tabs (M33). TESTER's flag page has `UIC [PROT93,TESTER], under account
+  at priority` (no account).
+
 ## Part B — decisions
 
 **Decision 1 — scope.** Line printer devices, printer (output)
@@ -549,7 +681,10 @@ no PRINTALL so an escape is dropped), but a govax printer is
 prints lower case, and with VMS's uppercase-only LP11 every job would
 print in capitals and a `/LOWERCASE` job would never print. DEVDEPEND
 carries the bit, so it differs from the VAX's 1107296290 by it
-(unconfirmed which bit: the definitions' `LP$M_LOWER`).
+(unconfirmed which bit: the definitions' `LP$M_LOWER`). *(The second
+run, A.5:)* bit 7 (128): DEVDEPEND 1107296418 when lower case, as SET
+PRINTER/LOWERCASE made it on the VAX, and a lower-case queue's `/FULL`
+shows `Lowercase` and its QUEUE_LOWERCASE is TRUE.
 
 **Decision 4 — configuration.** `vax.printer.lpaN.queue`,
 `vax.printer.lpaN.command`, and `vax.printer.lpaN.banner` (the
@@ -635,12 +770,18 @@ letter steps A–Z per separation page and its digit is the entry number's
 last (govax's rule, unconfirmed). *(The second review:)* the banner
 line, where VMS's border prints `DIGITAL EQUIPMENT CORPORATION -
 OPENVMS VAX VERSION V7.1`, is `vax.printer.lpaN.banner`'s text, or when
-the key is unset or empty `GOVAX - OPENVMS VAX VERSION ` and the version
-`F$GETSYI("VERSION")` gives (`V7.3`), set in the case the second run
-shows VMS's own line in (A.4 has it only as the uppercase driver printed
-it). It is centered in the border's 104 digits with two spaces on
-either side, as VMS's is, so a text longer than 100 characters is cut
-to 100; a control character in it prints as a space. The configured text
+the key is unset or empty `govax - OpenVMS VAX Version ` and the
+version `F$GETSYI("VERSION")` gives (`V7.3`): the second run showed
+VMS's own line in mixed case, `Digital Equipment Corporation - OpenVMS
+VAX Version V7.1` (A.5), so govax's is in the same case, its own name
+written as it is, and an uppercase printer prints it `GOVAX - OPENVMS
+VAX VERSION V7.3`, the review's text. It is centered in the border's
+digits (104 on a file's page, 132 on a job's) with two spaces on either
+side, as VMS's is; when the digits don't divide evenly the extra one is
+on the right (govax's rule, unconfirmed). A text longer than 100
+characters is cut to 100, and a control character in it prints as a
+space. The symbiont's other text is VMS's, in VMS's case (A.5); a file
+flag page names the file in two double-size blocks and not the job. The configured text
 is printed as given, and an `/UPPERCASE` printer's driver folds it as it
 folds the rest. The burst bars stay `OPENVMS`, as VMS's. The trailer's
 QUALIFIERS line names
@@ -665,7 +806,18 @@ job's text and prints without pausing the queue, as the VAX did. Ending
 a job while it prints (STOP/QUEUE/ABORT, /REQUEUE, DELETE/ENTRY) is
 untested on the VAX (A.4); it follows the DCL Dictionary, the command
 killed and the host file kept or deleted as a failure or a success would
-leave it, unconfirmed unless the second run answers it.
+leave it, unconfirmed unless the second run answers it. *(The second
+run, A.5:)* each is as the VAX does it. The symbiont stops between
+records; the host file being written gets the VMS stream's ending (a
+form feed, two line feeds, `%JBC-F-JOBABORT, job aborted during
+execution` or `%JBC-F-JOBREQUEUE, ...`, a form feed; only the form feed
+for `/RESET`) and goes to the command, so what was printed is printed;
+a file whose command is already running is left to finish. The job then
+is `Retained on error` with JOBABORT (ABORT), `Holding` (REQUEUE/HOLD),
+gone (DELETE/ENTRY), or `Pending` on a stopped queue (`/RESET`). A
+pause stops between records and resumes there, the job `Suspended at
+block n` (the blocks of its finished copies) meanwhile; `/NEXT` lets the
+job finish; SET ENTRY of a printing job is `JBC$_EXECUTING`.
 
 **Decision 10 — a failed print.** A command that can't start or exits
 with a nonzero status ends the job with a new condition,
@@ -689,7 +841,9 @@ carriage control, no pages, no final form feed, and the device's rules
 (case, tabs, escapes, width). A started queue's symbiont holds the
 device allocated, so a direct open is `SS$_DEVALLOC` unless the user has
 SHARE (the VAX's SYSTEM wrote freely; unconfirmed for a user without
-SHARE); then both may write, each to its own host file.
+SHARE); then both may write, each to its own host file. *(The second
+run, A.5:)* without SHARE, RMS's open is `RMS$_DNR` (OPEN/WRITE's
+`%X10018272`, COPY's `%X106710A2`) and ALLOCATE `SS$_DEVALLOC`.
 
 **Decision 12 — the database.** `jobqueue`'s format becomes Version 2:
 a queue gains its kind (batch, printer, and generic if kept), device,
@@ -748,7 +902,8 @@ Each is one commit, with tests, stopping for review.
    and rehearsed, run on the simh VAX by the author through
    `ttprobe.py`; A.3 answered as A.4, and Part B adjusted (Decisions 1,
    3, 6, 8, 9, 11, 13, and a new 16). A second, short run for what the
-   first left open is the second review's question 1.
+   first left open (the second review's question 1) answered it all:
+   A.5, and Decisions 3, 8, 9, and 11 settled.
 3. **The old PRINT goes** (Decision 2): the verb, ECHO, the binding,
    `Machine.Print`, the operator entry, `print.hlp`; every test,
    STARTUP.COM, `vax.init`, and document changed; `multitest`'s operator
@@ -1035,3 +1190,16 @@ line its default (Decisions 4 and 8).
   start looked for every 0.2 seconds). `prt161q.mar` keeps its cases as
   run, so its output stays the oracle. Rehearsed SETUP, MORE, and END
   on govax with a scratch volume (README.md).
+- **2026-12-09** The second run: the author ran SETUP, MORE, and END on
+  the simh VAX, 18:30 to 18:33, kept as `vax/prt161b.raw` and
+  `vax/prt161b.lpt`; nothing lost. Read it all and wrote A.5: FORTRAN
+  carriage control (and CONVERT's blank control from any non-FORTRAN
+  source), the lost form items, Q13's options, the file items by a
+  wildcard entry (NOJOBCTX was right), ALTER_QUEUE's refused items, a
+  direct write without SHARE (`RMS$_DNR`), each way of ending a job
+  while it prints, and the lower-case printer: DEVDEPEND bit 7, and the
+  symbiont's own text in mixed case. Corrected A.4 in place (a file flag
+  page names the file in two blocks, not the job; a job page's border
+  carries the banner line). Settled Decisions 3 (the bit), 8 (the
+  default banner `govax - OpenVMS VAX Version V7.3`, in VMS's case), 9
+  (ending a job), and 11 (`RMS$_DNR`). Subtask 2 is done.

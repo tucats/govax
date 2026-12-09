@@ -24,7 +24,7 @@ run it again from the repository root:
 | `prt161b.script` | The second run's: SETUP, MORE, END |
 | `exchange.cmd` | The govax console script that builds the exchange volume |
 | `vax/prt161.raw`, `vax/prt161.lpt` | The first run's terminal and printer bytes |
-| `vax/prt161b.raw`, `vax/prt161b.lpt` | The second run's (once run) |
+| `vax/prt161b.raw`, `vax/prt161b.lpt` | The second run's |
 
 ## How the output divides
 
@@ -226,6 +226,17 @@ the first is SETUP's and DEVICE's direct writes). Each case's bytes begin
 with the form feed that ends its marker job, and where a queue's
 `/SEPARATE` asks for them, they hold the next marker's flag page and the
 marker's own trailer page too.
+
+## The second run (2026-12-09)
+
+The author ran SETUP, MORE, and END on the same VAX on 2026-12-09,
+18:30 to 18:33 (`#### START 2026-12-09 18:30:23` to `#### END`), kept as
+`vax/prt161b.raw` and `vax/prt161b.lpt`. Nothing was lost and every case
+ran; what it showed is the phase doc's A.5. Divide `prt161b.lpt` at each
+`#### CASE` and `#### DIRECT` line: M01 and M01B are direct writes, the
+rest marker jobs. M11's and M12's direct writes were refused, so they
+have no line of their own. M20 to M26 are most of the file's 6 MB: each
+job printed some 500 KB to 1.7 MB before it was ended.
 
 ## The oracle tests
 
