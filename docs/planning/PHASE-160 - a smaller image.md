@@ -308,3 +308,6 @@ clone's `core.autocrlf`; see the log.
   treat them as text. `build.ps1`'s warning stays, for a clone made
   before, and now says to clone again; the docs' "clone with
   `core.autocrlf=false`" went.
+- **2026-12-09 — `.gitattributes` on Windows.** The author pushed it and
+  cloned afresh on Windows, `core.autocrlf` as before: no warning from
+  `build.ps1`, and the build and the tests ran cleanly.
