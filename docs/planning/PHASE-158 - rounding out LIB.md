@@ -1075,7 +1075,8 @@ out.
    doesn't move any 7.3 offset.
 8. **Tier C** routines the probe settled (done 2026-12-09).
 9. **Tier D**: the OTS$ packed decimal conversions (JSB) and division,
-   FOR$CNV_OUT_*, CVT$FTOF.
+   FOR$CNV_OUT_*, CVT$FTOF (done 2026-12-09; the JSB conversions stay
+   stubs, as the author's answers decided).
 10. **The program and close-out**: `testdata/lib158/`, its console test,
     the VMS run and oracle; USERS-GUIDE.md's Appendix B (the new routines,
     TPARSE and TABLE_PARSE, and the routines still stubbed); HELP if a
@@ -1697,4 +1698,58 @@ Unconfirmed, as the probes didn't try them:
 - The _P heap's blocks aren't LIB$VM_MALLOC's: LIB$VM_FREE refuses one
   (returns 0), as LIB$VM_FREE_P refuses one of LIB$VM_MALLOC's.
 - What VM_MALLOC_INIT_P's ^X01E18001 means.
+
+### 2026-12-09 — subtask 9: Tier D
+
+The OTS$CVTxP_R9 family stays as missing-routine stubs: no manual
+describes their register interfaces (the author's answers, above). The
+rest of Tier D is built, codes 302 to 308:
+
+- **OTS$DIV_PK_LONG and OTS$DIV_PK_SHORT** (`librtl/divpk.go`), D.12's
+  rule over `cpu.ReadPacked` and `cpu.WritePacked`: the unscaled
+  quotient stored first, a positive precision-data scaled 30 digits at
+  a time, each step computed from the dividend, a negative one shifting
+  by its low byte. Both leave R0 0. SS$_DECOVF and SS$_FLTDIV are
+  signaled with `SignalFailure`, their signal arrays the condition
+  alone, as VMS's were. OTS$DIV_PK_SHORT is OTS$DIV_PK_LONG's rule
+  without scale-data, so for any precision-data it returns the quotient
+  the manual defines where VMS 7.1's never returns (D.12's deliberate
+  difference). Its alias OTS$DIV_PKSHORT shares its entry, which the
+  shim fills.
+- **FOR$CNV_OUT_I, _L, _O, _Z** (`librtl/forcnvout.go`): the value by
+  immediate value, the text right-justified through OTS$CVT_L_Tx's
+  `storeRightJustified`.
+- **CVT$FTOF** (`librtl/cvtftof.go`) over CVT$CONVERT_FLOAT's types and
+  `vaxfloat`: the mask, the 13 type codes, the options by value, the
+  FORCE options, VAX outputs saturating, IEEE ones going to infinity.
+  VMS 7.1 wrote IBM short's 4 bytes for code 6, which `$CVTDEF` calls
+  CVT$K_IBM_LONG (C26), so govax's table has the two IBM codes the
+  other way round from `$CVTDEF`'s, as 7.1's evidently has.
+
+`TestLib158TierDOracle` holds LIB158P, LIB158O, and LIB158K to VMS 7.1's
+output, line for line, without the OTS$DIV_PK_SHORT cases VMS never
+returned from (govax's quotients for five of them are checked instead)
+and with LIB158K's CPU times masked: the test's govax counts each
+instruction as a millisecond of CPU time (QUANTUM 1), so the ~110
+instructions a case and its printing take show as 11, where VMS showed 0.
+Every compared line matched the first time. `tierd_test.go` covers the
+choices the probe didn't reach.
+
+Unconfirmed, as the probes didn't try them:
+
+- DIV_PK: a scaling step of fewer than 30 digits that doesn't fit
+  leaves the quotient before it; a precision past 31 is SS$_ROPRAND,
+  signaled; a continued SS$_DECOVF or SS$_FLTDIV returns 0; an
+  ill-formed packed string's nibbles are taken as they are, as the
+  decimal instructions take them.
+- FTOF: code 7 is IBM long (8 bytes); with more than one bad argument
+  the mask has each one's bit; an infinity to IEEE is RESULT_INFINITE,
+  or the largest value and RESULT_INEXACT with FORCE_INF_TO_MAX_FLOAT;
+  an infinity or an overflow to IBM or CRAY is the largest value; an
+  IEEE NaN in is the canonical ^X7FFF...F out, its payload dropped; an
+  inexact IEEE denormal is also RESULT_UNDERFLOW; an overflow to a VAX
+  format saturates whatever the rounding; an overflow to IEEE rounding
+  toward zero is the largest value, as IEEE's rule has it; the IBM
+  unnormalized and CRAY range options are taken but change nothing; a
+  FORCE option that doesn't apply to the output isn't an error.
 

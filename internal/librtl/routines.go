@@ -373,6 +373,16 @@ var Routines = []Routine{
 	{"LIB$VM_FREE_P", 299, libVMFreeP},
 	{"LIB$VM_CALLOC_P", 300, libVMCallocP},
 	{"LIB$VM_REALLOC_P", 301, libVMReallocP},
+	// Phase 158: Tier D, the other facilities' entries (divpk.go,
+	// forcnvout.go, cvtftof.go). OTS$DIV_PK_SHORT's entry is also
+	// OTS$DIV_PKSHORT's.
+	{"OTS$DIV_PK_LONG", 302, otsDivPKLong},
+	{"OTS$DIV_PK_SHORT", 303, otsDivPKShort},
+	{"FOR$CNV_OUT_I", 304, forCnvOutI},
+	{"FOR$CNV_OUT_L", 305, forCnvOutL},
+	{"FOR$CNV_OUT_O", 306, forCnvOutO},
+	{"FOR$CNV_OUT_Z", 307, forCnvOutZ},
+	{"CVT$FTOF", 308, cvtFTOF},
 }
 
 // callsBack names the routines that call back into the program (a

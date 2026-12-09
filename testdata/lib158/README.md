@@ -397,3 +397,4 @@ and hold their output to the `vax/` files:
 | `TestLib158NodeNameOracle` | LIB158N, LIB158A | Nothing: the node is named SIMVAX for the test |
 | `TestLib158FaultOracle` | LIB158D's SIM_TRAP cases, LIB158E | The cases VMS crashed on, which aren't run: LIB158D's DECODE_FAULT cases (its output ends at the first), and LIB158E's cases 1, 120, and 124, whose crash reports and RUNPART lines are taken out of VMS's log. govax's own answers to those three are checked instead |
 | `TestLib158TierCOracle` | LIB158X, LIB158Y | The VM_*_P cases' addresses (X41 to X48), held instead to VMS's pattern: a freed block is the next one given, and LIB$VM_MALLOC's isn't the _P heap's |
+| `TestLib158TierDOracle` | LIB158P, LIB158O, LIB158K | The OTS$DIV_PK_SHORT cases VMS never returned from: LIB158P is cut at P12, and LIB158O's and LIB158K's are skipped, their watchdog lines taken out of VMS's; govax's quotients for some are checked instead. LIB158K's CPU times |

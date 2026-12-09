@@ -146,7 +146,13 @@
 // (TestLib158TierCOracle): LIB$CVTDF and LIB$GET_OPCODE (oldentries.go),
 // the UID routines over $CREATE_UID's identifiers (uid.go), LIB$PARSE_NCB's
 // DECnet connect blocks (parsencb.go), and LIB$VM_MALLOC_P and its kin,
-// the C heap routines on a second heap (vmmalloc.go).
+// the C heap routines on a second heap (vmmalloc.go). The other
+// facilities' entries in LIBRTL's vector are here too: OTS$DIV_PK_LONG
+// and OTS$DIV_PK_SHORT, packed decimal division past DIVP's 31 digits
+// (divpk.go); FOR$CNV_OUT_I, _L, _O, and _Z, the old FORTRAN output
+// conversions (forcnvout.go); and CVT$FTOF, CVT$CONVERT_FLOAT's sibling
+// that returns a mask (cvtftof.go), all held to VMS 7.1 by
+// TestLib158TierDOracle.
 //
 // # What's here and what's in corevms
 //
