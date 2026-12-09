@@ -102,18 +102,14 @@ func TestASMBareName(t *testing.T) {
 }
 
 // TestASMVolumeFileMissing checks an explicit volume file that isn't
-// there: NOSUCHFILE with its full name, and no search of the host.
+// there: OPENIN with its full name, and no search of the host.
 func TestASMVolumeFileMissing(t *testing.T) {
 	t.Parallel()
 	_, d, _ := volumeFileConsole(t)
 
 	err := d.Dispatch("ASM DUA0:[SYSTEM.SOURCES]NONE.ASM")
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_NOSUCHFILE)) {
-		t.Fatalf("err = %v, want NOSUCHFILE", err)
-	}
-
-	if !strings.Contains(err.Error(), "DUA0:[SYSTEM.SOURCES]NONE.ASM") {
-		t.Errorf("err = %v, doesn't name the file", err)
+	if want := "GOVAX-E-OPENIN, error opening DUA0:[SYSTEM.SOURCES]NONE.ASM; as input\n-RMS-E-FNF, file not found"; err == nil || err.Error() != want {
+		t.Fatalf("err = %v, want %q", err, want)
 	}
 
 	err = d.Dispatch("ASM DUB0:[X]NONE.ASM")

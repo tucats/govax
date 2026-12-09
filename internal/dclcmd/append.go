@@ -95,6 +95,11 @@ func (c *Context) Append(o AppendOptions) error {
 		}
 
 		out, outName = f, f.Name
+		if loc.Host {
+			// A host file is named in double quotes (docs/planning/
+			// PHASE-157 - normalized messages.md, D.3).
+			outName = rms.QuoteHost(f.Name)
+		}
 		outFmt, outRat, _ = c.ContainerSession.RecordFormatOf(f.Name)
 
 		return true, nil

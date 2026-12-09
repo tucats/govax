@@ -287,6 +287,10 @@ type CopyResult struct {
 	Source string
 	Dest   string
 
+	// SourceHost and DestHost say Source and Dest are host files, which
+	// a message names in double quotes (ShownSource, ShownDest).
+	SourceHost, DestHost bool
+
 	// FullSource and FullDest are a volume-to-volume copy's files as COPY/LOG
 	// names them, and Blocks how many blocks it copied.
 	FullSource, FullDest string
@@ -305,13 +309,28 @@ type CopyResult struct {
 	HigherVersion bool
 
 	// Warning, non-empty only for a Kind == CopyCopied result with /TIME
-	// set whose os.Chtimes call itself failed, holds that failure's own
-	// text (no "%COPY-W-..." prefix -- Console.Copy adds that). A /TIME
-	// failure never fails the whole copy, matching ods2's own cmdCopy
-	// ("if err != nil && verbose" -- a warning, not an abort); Console.
-	// Copy only prints it when Verbose is set, matching that same
-	// condition.
+	// set whose file's dates couldn't be set, says so, in words for the
+	// user (no "%COPY-W-..." prefix: the caller adds that). A /TIME
+	// failure never fails the whole copy; COPY shows the warning only
+	// under /VERBOSE.
 	Warning string
+}
+
+// ShownSource is the source as a message names it: a host file's path
+// in double quotes (QuoteHost).
+func (r CopyResult) ShownSource() string { return shownName(r.Source, r.SourceHost) }
+
+// ShownDest is ShownSource for the destination.
+func (r CopyResult) ShownDest() string { return shownName(r.Dest, r.DestHost) }
+
+// shownName is name as a message names it, in double quotes for a host
+// file.
+func shownName(name string, host bool) string {
+	if host {
+		return QuoteHost(name)
+	}
+
+	return name
 }
 
 // MultipleMatchesError reports that a COPY source specification's name/
@@ -411,7 +430,7 @@ const nullSource = "_NLA0:"
 // COPY's /PROTECTION and /OWNER apply, and /TEST only reports.
 func (s *Session) CopyFromNull(dest FileLocation, opts CopyOptions) ([]CopyResult, error) {
 	if opts.Test {
-		return []CopyResult{{Kind: CopyTested, Source: nullSource, Dest: dest.Name}}, nil
+		return []CopyResult{{Kind: CopyTested, Source: nullSource, Dest: dest.Name, DestHost: dest.Host}}, nil
 	}
 
 	if !opts.Selection.Confirm.Confirm("COPY " + nullSource + " to " + dest.Name) {
@@ -423,7 +442,7 @@ func (s *Session) CopyFromNull(dest FileLocation, opts CopyOptions) ([]CopyResul
 		return nil, fmt.Errorf("copy: %w", err)
 	}
 
-	r := CopyResult{Kind: CopyCopied, Source: nullSource, Dest: created.Name}
+	r := CopyResult{Kind: CopyCopied, Source: nullSource, Dest: created.Name, DestHost: created.Host}
 	if !created.Host {
 		r.FullSource, r.FullDest = nullSource, created.Name
 	}
@@ -453,10 +472,10 @@ func (s *Session) CopyToNull(sourceText string, sourceHost bool, destText string
 		}
 
 		if opts.Test {
-			return []CopyResult{{Kind: CopyTested, Source: sourceText, Dest: nullSource}}, nil
+			return []CopyResult{{Kind: CopyTested, Source: sourceText, Dest: nullSource, SourceHost: true}}, nil
 		}
 
-		return opts.Selection.Confirm.reportCopy(CopyResult{Kind: CopyCopied, Source: sourceText, Dest: nullSource}), nil
+		return opts.Selection.Confirm.reportCopy(CopyResult{Kind: CopyCopied, Source: sourceText, Dest: nullSource, SourceHost: true}), nil
 	}
 
 	srcFound, err := expandSpec(s.Logicals, sourceText, s.Default)
@@ -846,7 +865,7 @@ func (s *Session) copyFromHost(hostPath, destText string, opts CopyOptions) ([]C
 			dest.Version = fmt.Sprint(v)
 		}
 
-		return opts.Selection.Confirm.reportCopy(CopyResult{Kind: CopyTested, Source: hostPath, Dest: dest.String()}), nil
+		return opts.Selection.Confirm.reportCopy(CopyResult{Kind: CopyTested, Source: hostPath, Dest: dest.String(), SourceHost: true}), nil
 	}
 
 	destDir, destBm, destIb, err := resolveVolumeDest(s.Identity(), destVol, destSpec)
@@ -882,7 +901,7 @@ func (s *Session) copyFromHost(hostPath, destText string, opts CopyOptions) ([]C
 
 	dest.Version = fmt.Sprint(version)
 
-	return opts.Selection.Confirm.reportCopy(CopyResult{Kind: CopyCopied, Source: hostPath, Dest: dest.String()}), nil
+	return opts.Selection.Confirm.reportCopy(CopyResult{Kind: CopyCopied, Source: hostPath, Dest: dest.String(), SourceHost: true}), nil
 }
 
 // reportCopy is the one result of a copy from a host file, passed to
@@ -967,7 +986,7 @@ func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]C
 		}
 
 		if opts.Test {
-			r := CopyResult{Kind: CopyTested, Source: sourceDisplay, Dest: outPath}
+			r := CopyResult{Kind: CopyTested, Source: sourceDisplay, Dest: outPath, DestHost: true}
 			results = append(results, r)
 			opts.Selection.Confirm.acted(r)
 
@@ -1018,14 +1037,14 @@ func (s *Session) copyDirEntryToHost(destPath string, m filespec.Match, sourceDi
 	dirPath := hostDirPath(destPath, m)
 
 	if opts.Test {
-		return &CopyResult{Kind: CopyDirTested, Source: sourceDisplay, Dest: dirPath}, nil
+		return &CopyResult{Kind: CopyDirTested, Source: sourceDisplay, Dest: dirPath, DestHost: true}, nil
 	}
 
 	if err := os.MkdirAll(dirPath, 0o755); err != nil {
 		return nil, fmt.Errorf("copy: creating directory for %s: %w", sourceDisplay, err)
 	}
 
-	return &CopyResult{Kind: CopyDirCreated, Source: sourceDisplay, Dest: dirPath}, nil
+	return &CopyResult{Kind: CopyDirCreated, Source: sourceDisplay, Dest: dirPath, DestHost: true}, nil
 }
 
 // copyOneFileToHost copies src's content onto outPath (creating any
@@ -1063,11 +1082,11 @@ func (s *Session) copyOneFileToHost(src *volume.File, typ, outPath, sourceDispla
 
 	if opts.Time {
 		if timeErr := preserveFileTime(outPath, src); timeErr != nil {
-			warning = fmt.Sprintf("could not preserve date on %s: %v", outPath, timeErr)
+			warning = "the date of " + QuoteHost(outPath) + " was not preserved"
 		}
 	}
 
-	return CopyResult{Kind: CopyCopied, Source: sourceDisplay, Dest: outPath, Warning: warning}, nil
+	return CopyResult{Kind: CopyCopied, Source: sourceDisplay, Dest: outPath, DestHost: true, Warning: warning}, nil
 }
 
 // copyToHostFile writes src's content to out, choosing among /BINARY (an

@@ -174,7 +174,7 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 	}
 
 	if opts.Debug && opts.DebugModule != "" {
-		return vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("a user-written debugger module (/DEBUG=%s) isn't supported", opts.DebugModule), "LINK")
+		return vmserrors.Wrap(vmserrors.CLI_LINKING, vmserrors.Reason(fmt.Sprintf("a user-written debugger module (/DEBUG=%s) isn't supported", opts.DebugModule)), "LINK")
 	}
 
 	// "The linker ignores the /EXECUTABLE qualifier if you specify the
@@ -205,7 +205,7 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 
 	// Options govax's LINK reads but doesn't act on yet.
 	if names := in.options.Unimplemented(); len(names) > 0 {
-		return vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("the option %s isn't supported yet", strings.Join(names, ", ")), in.first.Name)
+		return vmserrors.Wrap(vmserrors.CLI_LINKING, vmserrors.Reason(fmt.Sprintf("the option %s is not supported", strings.Join(names, ", "))), in.first.Name)
 	}
 
 	exe, err := outputLocation(s, opts.Executable, in.first, "EXE")
@@ -228,7 +228,7 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 
 	system, err := c.LinkSources(!opts.NoSysLib)
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.CLI_LINKING, err, exe.Name)
+		return vmserrors.Wrap(vmserrors.CLI_LINKING, rms.ExplainOwn(err, true), exe.Name)
 	}
 
 	// The default user libraries come after the command's own, and before
@@ -399,7 +399,7 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 
 	if !mapLoc.Host && created.Name != mapLoc.Name {
 		if _, err := s.RewriteRecordFile(created, rms.TextRecords, mapRecords(created.Name)); err != nil {
-			return vmserrors.Wrap(vmserrors.CLI_LINKING, err, created.Name)
+			return vmserrors.Wrap(vmserrors.CLI_LINKING, rms.ExplainOwn(err, true), created.Name)
 		}
 	}
 
@@ -420,11 +420,11 @@ func (c *Context) writeSymbolTable(img *link.Image, file string, first rms.FileL
 
 	records, err := img.SymbolTable()
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.CLI_LINKING, err, loc.Name)
+		return vmserrors.Wrap(vmserrors.CLI_LINKING, rms.ExplainOwn(err, false), loc.Name)
 	}
 
 	if _, err := s.CreateRecordFile(loc, rms.VariableRecords, records); err != nil {
-		return vmserrors.Wrap(vmserrors.CLI_LINKING, err, loc.Name)
+		return vmserrors.Wrap(vmserrors.CLI_LINKING, rms.ExplainOwn(err, false), loc.Name)
 	}
 
 	return nil
@@ -491,9 +491,9 @@ func (c *Context) linkInput(in *linkInputs, f link.InputFile, host, fromCommand 
 
 	switch {
 	case f.Options && !fromCommand:
-		return vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("an options file can't name another (%s)", f.Name), f.Name)
+		return vmserrors.Wrap(vmserrors.CLI_LINKING, vmserrors.Reason(fmt.Sprintf("an options file can't name another (%s)", f.Name)), f.Name)
 	case f.Shareable && fromCommand:
-		return vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("%s/SHAREABLE: shareable images are named in an options file", f.Name), f.Name)
+		return vmserrors.Wrap(vmserrors.CLI_LINKING, vmserrors.Reason(fmt.Sprintf("%s/SHAREABLE: shareable images are named in an options file", f.Name)), f.Name)
 	case f.Options:
 		typ = "OPT"
 	case f.Shareable:
@@ -530,7 +530,7 @@ func (c *Context) linkInput(in *linkInputs, f link.InputFile, host, fromCommand 
 	loc = loc.WithDefaultType(typ)
 
 	failed := func(err error, name string) error {
-		return vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("%s: %w", name, err), name)
+		return vmserrors.Wrap(vmserrors.CLI_LINKING, rms.Explain(err, false), name)
 	}
 
 	var found rms.FileLocation
@@ -614,11 +614,11 @@ func (c *Context) linkInput(in *linkInputs, f link.InputFile, host, fromCommand 
 
 		m, err := obj.Decode(records)
 		if err != nil {
-			return failed(fmt.Errorf("not an object module: %w", err), found.Name)
+			return failed(vmserrors.Reason("not an object module: "+err.Error()), found.Name)
 		}
 
 		if problems := obj.Check(m); len(problems) > 0 {
-			return failed(fmt.Errorf("%s", problems[0]), found.Name)
+			return failed(vmserrors.Reason(problems[0].String()), found.Name)
 		}
 
 		in.modules = append(in.modules, link.Input{File: found.Name, Module: m, Selective: f.Selective, Cluster: f.Cluster})
@@ -666,12 +666,12 @@ func (c *Context) linkLibrary(in *linkInputs, loc rms.FileLocation, f link.Input
 		for _, name := range f.Include {
 			image := strings.ToUpper(name)
 			if _, ok := lib.Lookup(image); !ok {
-				return found, vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("%s has no module %s", found.Name, image), found.Name)
+				return found, vmserrors.Wrap(vmserrors.CLI_LINKING, vmserrors.Reason(fmt.Sprintf("%s has no module %s", found.Name, image)), found.Name)
 			}
 
 			src, err := c.openLibraryImage(image, found, govax)
 			if err != nil {
-				return found, vmserrors.Wrap(vmserrors.CLI_LINKING, err, found.Name)
+				return found, vmserrors.Wrap(vmserrors.CLI_LINKING, rms.ExplainOwn(err, false), found.Name)
 			}
 
 			in.shared = append(in.shared, src)
@@ -686,7 +686,7 @@ func (c *Context) linkLibrary(in *linkInputs, loc rms.FileLocation, f link.Input
 
 	case lbr.TypeObject:
 	default:
-		return found, vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("%s is a %s library, not an object library", found.Name, lib.Type), found.Name)
+		return found, vmserrors.Wrap(vmserrors.CLI_LINKING, vmserrors.Reason(fmt.Sprintf("%s is a %s library, not an object library", found.Name, lib.Type)), found.Name)
 	}
 
 	src := &link.ObjectLibrarySource{File: found.Name, Library: lib}
@@ -706,7 +706,7 @@ func (c *Context) linkLibrary(in *linkInputs, loc rms.FileLocation, f link.Input
 
 		module, err := src.Include(name)
 		if err != nil {
-			return found, vmserrors.Wrap(vmserrors.CLI_LINKING, err, found.Name)
+			return found, vmserrors.Wrap(vmserrors.CLI_LINKING, rms.ExplainOwn(err, false), found.Name)
 		}
 
 		module.Cluster = f.Cluster
@@ -807,7 +807,7 @@ func linkFailure(err error, image string) error {
 		return vmserrors.ConditionError{Status: fe.Status() | stsInhibitMsg, Text: strings.TrimPrefix(fe.Error(), "%")}
 	}
 
-	return vmserrors.Wrap(vmserrors.CLI_LINKING, err, image)
+	return vmserrors.Wrap(vmserrors.CLI_LINKING, rms.ExplainOwn(err, false), image)
 }
 
 // optionsFailure is the error for an options file, named file, LINK
@@ -819,7 +819,7 @@ func optionsFailure(err error, file string) error {
 		return vmserrors.ConditionError{Status: oe.Status() | stsInhibitMsg, Text: oe.Message(file)}
 	}
 
-	return vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("%s: %w", file, err), file)
+	return vmserrors.Wrap(vmserrors.CLI_LINKING, rms.Explain(err, false), file)
 }
 
 // inputLine reads SYS$INPUT's next line: in a command procedure, the data

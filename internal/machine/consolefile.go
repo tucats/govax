@@ -10,7 +10,7 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// This file is how the machine's own commands that read a file **ASM) 
+// This file is how the machine's own commands that read a file (ASM)
 // find it (docs/planning/PHASE-87 - system volume.md,
 // Decision 9). They once read only host files, through the console's
 // resolver (m.Paths: the host's current directory, the --path
@@ -138,7 +138,11 @@ func readVolumeFile(s *rms.Session, loc rms.FileLocation, text bool) (consoleFil
 
 // volumeFileFailure turns RMS's error for a volume file into the
 // message DCL's commands give for it: a device that isn't mounted, or a
-// file that isn't there (named in full, as VMS names it).
+// file that isn't there, as a utility's OPENIN in govax's facility names
+// it (in full, as VMS names it) with RMS's condition under it:
+//
+//	%GOVAX-E-OPENIN, error opening DUA1:[WORK]GONE.MAR; as input
+//	-RMS-E-FNF, file not found
 func volumeFileFailure(s *rms.Session, err error, spec string) error {
 	var notMounted *rms.NotMountedError
 	if errors.As(err, &notMounted) {
@@ -147,11 +151,15 @@ func volumeFileFailure(s *rms.Session, err error, spec string) error {
 
 	var notFound *rms.NotFoundError
 	if errors.As(err, &notFound) {
+		cond := s.Condition(err, spec, "", false)
 		if full, xerr := s.ExpandName(spec); xerr == nil {
-			spec = full
+			cond.Name = full
 		}
 
-		return vmserrors.Wrap(vmserrors.SS_NOSUCHFILE, err, spec)
+		return vmserrors.ConditionError{
+			Status: cond.Status,
+			Text:   "GOVAX-E-OPENIN, error opening " + cond.Name + " as input\n" + cond.Lines(),
+		}
 	}
 
 	return err

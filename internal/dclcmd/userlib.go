@@ -7,6 +7,7 @@ import (
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/lnm"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -139,7 +140,7 @@ func (c *Context) userLibrary(spec string) (link.SymbolSource, error) {
 
 	lib, err := lbr.Open(data)
 	if err != nil {
-		return nil, vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("%s: %w", found.Name, err), found.Name)
+		return nil, vmserrors.Wrap(vmserrors.CLI_LINKING, rms.Explain(err, false), found.Name)
 	}
 
 	switch lib.Type {
@@ -149,5 +150,5 @@ func (c *Context) userLibrary(spec string) (link.SymbolSource, error) {
 		return &link.ObjectLibrarySource{File: found.Name, Library: lib}, nil
 	}
 
-	return nil, vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("%s is a %s library, not an object or shareable image library", found.Name, lib.Type), found.Name)
+	return nil, vmserrors.Wrap(vmserrors.CLI_LINKING, vmserrors.Reason(fmt.Sprintf("%s is a %s library, not an object or shareable image library", found.Name, lib.Type)), found.Name)
 }

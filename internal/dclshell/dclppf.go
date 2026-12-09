@@ -261,7 +261,7 @@ func (c *Interpreter) adoptProcedureFiles(env *corevms.Environment) {
 	errs = append(errs, c.adoptOpenFiles(env))
 
 	if err := errors.Join(errs...); err != nil {
-		c.Printf("%%GOVAX-W-PPF, keeping the command procedures' files: %v\n", err)
+		c.Printf("%%GOVAX-W-PPF, files of the command procedures not kept\n%s\n", rms.CauseLines(err, false))
 	}
 
 	c.defineProcedureNames()

@@ -636,6 +636,7 @@ comes first.
    form (D.3), `VMSError`'s cause (D.4) and `SS_NOSUCHFILE`'s text;
    tests in `rms` and `dclcmd`; the guard test. (done 2026-12-08; D.4's
    switch, `InlineCause`, goes off in subtask 9, as the log says)
+   *(Subtask 9: off, and removed.)*
 4. The compilers and the assembler: MACRO, FORTRAN, PLI, their includes,
    libraries, and outputs, volume and host; `ENDDIAGS` and `ENDNOOBJ`
    (D.6). (done 2026-12-08)
@@ -653,7 +654,7 @@ comes first.
 8. DCL's own messages (D.7). (done 2026-12-09)
 9. govax's own messages (D.8): the facility, then `vmserrors`, the
    literal strings, `cmd/govax`, and `sshline`; `STYLE-GUIDE.md`'s new
-   section.
+   section. (done 2026-12-09)
 10. The compilers' diagnostics (D.8, question 4): PL/I, then FORTRAN,
     with their golden files.
 11. Documents: USERS-GUIDE.md's examples and message texts,
@@ -863,7 +864,7 @@ statuses and the batch job. Subtask 2 is done.
   HELP PLI, DEVIATIONS.md's MACRO entry marked resolved.
 - Left as it is: MACRO's own messages for govax's extensions
   (`%VAX-W-IGNORED` for `.ENABLE TRUNCATION`) keep govax's facility,
-  which subtask 9 renames; MACRO's `MACLBFMTER` now names no library,
+  which subtask 9 renames *(Subtask 9: `%GOVAX-W-IGNORED`.)*; MACRO's `MACLBFMTER` now names no library,
   as VMS's text doesn't.
 
 ### 2026-12-08: subtask 5, LINK, LIBRARY, and ANALYZE
@@ -1066,6 +1067,7 @@ statuses and the batch job. Subtask 2 is done.
   condition, the path in quotes (`initFailure`); a qualifier's message
   (no /SIZE and no /DEVICE) is itself, no longer wrapped in INITFAIL;
   ods2's failures to lay out a volume stay CLI_INITFAIL for subtask 9.
+  *(Subtask 9: INITFAIL with a REASON line, `rms.ExplainOwn`.)*
 - **The default and system volumes.** NODEFAULT and NOSYSVOL name the
   container in quotes (with `~` expanded), and the reason goes on the
   lines under them, never as Go text (`volumeNotMounted`): a mount's
@@ -1075,7 +1077,8 @@ statuses and the batch job. Subtask 2 is done.
   one configured, `-MOUNT-F-INCVOLLABEL` and a REASON line with both
   labels; a host error, RMS's condition; no home directory for `~`, a
   REASON. SYSFILES (a refresh that failed) keeps its cause for
-  subtask 9.
+  subtask 9. *(Subtask 9: a damaged manifest's record as a REASON line,
+  any other failure RMS's condition.)*
 - The oracle: K08 matches but for #3 and #4, now listed as govax's own
   (MOUNT makes the device a container is mounted on, so DUA999 is one
   it may make, and its second parameter is a file, not a label).
@@ -1152,16 +1155,91 @@ pieces); each now matches VMS 7.3:
   block form, GOSUB's RETURN, GOTO's message; HELP DIRECTORY /BRIEF and
   /OUTPUT, HELP RETURN.
 
+### 2026-12-09: subtask 9, govax's own messages
+
+- **The facility.** `vmserrors`' `VAX` facility is `GOVAX`, its 125
+  constants `GOVAX_*`, and every `%VAX-` text in Go, help, and the
+  documents `%GOVAX-` (one commit). Nine `VAX_` names in comments that
+  cite the old C source were left.
+- **The texts** (D.8). `vmserrors`' texts were restyled one by one:
+  lowercase unless a name or keyword starts them, no final period, " - "
+  or ", " for a semicolon, no "yet" or phase citations, possessives
+  rewritten ("!S on the system volume not used - using the built-in
+  one", "the definition of program section !S"). Not changed: the texts
+  that are VMS's (DBG's INITIAL, NOTRECORD, and others; SS's
+  LNMCREATED) and the assembler's, which keep real MACRO's capitals, as
+  the probe logs show them ("%MACRO-E-DIRSYNX, Directive syntax error");
+  their possessives were still rewritten. RAMQUOTA and NOTOPER were
+  shortened, since LOGOUT's and SHUTDOWN's lines passed 80 columns.
+- **The literal messages** in Go (about 160). Most are VMS's own
+  (COPIED, RENAMED, LIBRAR's, DISM's, OPCOM's) and stay. govax's: PPF,
+  QUEUES, PAGEFILE, NOPAGEFILE, PAGEFILESIZE, and DEBUG's NOHELP showed
+  Go's text after a colon. Each now ends at its subject ("page file not
+  closed") with the reason on the lines under it. IDLE, PAGEFILEFULL,
+  MEMEXHAUST, and EDIT's VFCCONTROL lost their semicolons. LIBRAR's
+  ILLKEYLVL keeps its semicolons: they are VMS's (the probe's
+  `HELP/MESSAGE`).
+- **`cmd/govax` and `sshline`.** A command-line error keeps the Go
+  error after a colon, as a host program's does ("govax: --cpu-profile:
+  open x: permission denied"); a possessive or two and a semicolon were
+  rewritten (the console among them, the configuration warning, the
+  SSH host key's file mode).
+- **InlineCause off, and removed.** A `VMSError`'s cause is shown by
+  `appendCause` as:
+  - a `vmserrors.Detail`, lines already written for the message, which
+    errors.Is and errors.As still see through;
+  - another message (`VMSError`, `ConditionError`), as a second
+    condition starting "-";
+  - a `Reason`, as `-GOVAX-I-REASON`;
+  - anything else, nothing, unless `vax.messages.cause` is on.
+
+  The helpers that make a cause (`rms/causelines.go`):
+  - `rms.CauseLines` and `rms.Explain`: RMS's condition for a file's
+    failure (a nil `Session`'s `Condition`).
+  - `rms.ExplainOwn`: the same, but an error RMS has no condition for,
+    one of govax's own sentences (lbr's, obj's, link's), becomes a
+    REASON line, its package prefix ("lbr: ") taken off, where Explain
+    would say RMS$_RER.
+  - `vmserrors.AsReason`: that last part alone, for the assembler,
+    which can't import `rms`.
+
+  Uses:
+  - LINK's, LIBRARY's, and ANALYZE's govax sentences became Reasons;
+    their file errors use Explain.
+  - The grammar's own errors (CLI_LINEERR) are REASON lines.
+  - SYSGRAMMAR and GRAMMAR give the read error's condition.
+  - MOUNT's SYSFILES gives a damaged manifest's record as a REASON line
+    (`sysvol.ManifestError`), any other failure RMS's condition.
+  - INITFAIL, DISMOUNT's and RAM disks' SS_NOMOUNT, RUN's ACTIVATE and
+    FIXUP, and the ROM file reads use ExplainOwn.
+  - EDIT's COMMAND, SCRATCH, and NOTSAVED and govax's HOSTCMD lost the
+    ": !S" that carried Go's text; their causes go under them
+    (SPAWN/HOST's exit status: `-GOVAX-I-REASON, exit status 3`).
+  - COPY/RECORD_FORMAT's refusals are REASON lines.
+  - EDIT of a file that isn't there is `%EDIT-E-OPENIN` over RMS's
+    condition. *Unconfirmed:* VMS's EDIT/TPU has its own message for
+    this, and govax's EDIT is a host editor.
+  - The console's ASM of a volume file that isn't there is
+    `%GOVAX-E-OPENIN` over RMS's condition.
+  - A first version of ExplainOwn returned a bare Reason, which cut the
+    error chain: RUN lost its activation errors' types, and msg157's K05
+    showed it. A Detail keeps the chain.
+- **Host names in COPY's messages.** `rms.CopyResult` has `SourceHost`
+  and `DestHost`, and COPY's COPIED, COPYING, and TEST name a host file
+  in quotes (`ShownSource`, `ShownDest`). APPEND's inputs are always
+  volume files; its output, when a host file, is quoted. /TIME's warning
+  no longer holds Go's text.
+- **STYLE-GUIDE.md** has a "Message texts" section with D.8's rules and
+  the helpers above.
+- Tests: the whole suite, and the console's again under
+  `GOVAX_TYPE_IMAGE=1`. TestSSHIdleAndKeepAlive failed once in a full
+  run, at its keep-alive step before the idle message; it passes alone,
+  as it has before under load.
+
 ## Where things stand
 
-- Subtask 9: govax's own messages (D.8), the GOVAX facility and
-  InlineCause off.
-- For subtask 9: CLI_INITFAIL (ods2's failures to lay out a volume),
-  MOUNT's SYSFILES, and the SS_NOMOUNT fallbacks of DISMOUNT, which
-  still carry a Go cause.
-- COPY's and APPEND's success messages (COPIED, APPENDED, CREATED, and
-  /TEST's) still name a host file without quotes; BACKUP's are quoted.
-  For subtask 9, with govax's own messages.
+- Subtask 10: the compilers' diagnostics (D.8, question 4), PL/I then
+  FORTRAN, with their golden files.
 - A question for the author: PRINT at the DCL prompt (F29).
 - Not in this phase: VMS's terminal driver shows a form feed on a
   terminal without hardware form feeds as the blank lines to the next

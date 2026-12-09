@@ -40,10 +40,10 @@ func (sys *System) SetIdleLimit(d time.Duration) { sys.idleLogout.limit = d }
 // idleMessage is what an idle terminal is sent before its line closes.
 func idleMessage(d time.Duration) string {
 	if d >= time.Minute && d%time.Minute == 0 {
-		return fmt.Sprintf("%%GOVAX-W-IDLE, no input for %d minutes; the connection is closed", d/time.Minute)
+		return fmt.Sprintf("%%GOVAX-W-IDLE, no input for %d minutes - connection closed", d/time.Minute)
 	}
 
-	return fmt.Sprintf("%%GOVAX-W-IDLE, no input for %d seconds; the connection is closed", d/time.Second)
+	return fmt.Sprintf("%%GOVAX-W-IDLE, no input for %d seconds - connection closed", d/time.Second)
 }
 
 // serviceIdle closes each session terminal that has been idle for the

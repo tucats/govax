@@ -595,7 +595,7 @@ func (c *Interpreter) runLevel(source *procedureSource, cmd procedureCommand, di
 	// VMS 7.1 numbered them, then its /OUTPUT file (dclppf.go).
 	if !source.plain {
 		if err := c.openProcedureInput(); err != nil {
-			c.Printf("%%GOVAX-W-PPF, opening the procedure as SYS$INPUT: %v\n", err)
+			c.Printf("%%GOVAX-W-PPF, procedure not opened as SYS$INPUT\n%s\n", rms.CauseLines(err, false))
 		}
 	}
 

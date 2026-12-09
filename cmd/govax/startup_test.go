@@ -134,7 +134,7 @@ func TestRun_systemVolumeGrammar(t *testing.T) {
 	putOnSystemVolume(t, spec, "grammar console\n    verb\n")
 
 	out := runOnce(t, nil, `WRITE SYS$OUTPUT "still works"`)
-	if !strings.Contains(out, warning+": ") || !strings.Contains(out, "still works\n") {
+	if !strings.Contains(out, warning+"\n-GOVAX-I-REASON, ") || !strings.Contains(out, "still works\n") {
 		t.Errorf("a grammar that doesn't parse:\n%s", out)
 	}
 
@@ -147,7 +147,7 @@ func TestRun_systemVolumeGrammar(t *testing.T) {
 	putOnSystemVolume(t, spec, strings.Replace(grammar, exit, "", 1))
 
 	out = runOnce(t, nil, `WRITE SYS$OUTPUT "still works"`)
-	if !strings.Contains(out, warning+": it has no EXIT\n") || !strings.Contains(out, "still works\n") {
+	if !strings.Contains(out, warning+"\n-GOVAX-I-REASON, it has no EXIT\n") || !strings.Contains(out, "still works\n") {
 		t.Errorf("a grammar without EXIT:\n%s", out)
 	}
 

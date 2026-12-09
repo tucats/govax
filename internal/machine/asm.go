@@ -59,11 +59,11 @@ func (m *Machine) Assemble(path string) (entryAddr uint32, hasEntry bool, err er
 	a.SetIncludeResolver(m.includeReader(src.loc))
 
 	if _, err := a.Assemble(string(src.data)); err != nil {
-		return 0, false, vmserrors.Wrap(vmserrors.CLI_ASSEMBLING, err, src.name)
+		return 0, false, vmserrors.Wrap(vmserrors.CLI_ASSEMBLING, vmserrors.AsReason(err), src.name)
 	}
 
 	if err := m.depositAsmImage(a); err != nil {
-		return 0, false, vmserrors.Wrap(vmserrors.CLI_DEPOSITING, err, src.name)
+		return 0, false, vmserrors.Wrap(vmserrors.CLI_DEPOSITING, vmserrors.AsReason(err), src.name)
 	}
 
 	m.mergeAsmSymbols(a)
@@ -244,11 +244,11 @@ func (m *Machine) AssembleInteractiveLine(line string) (done bool, entryAddr uin
 
 	done, err = a.AssembleLine(line)
 	if err != nil {
-		return false, 0, false, vmserrors.Wrap(vmserrors.CLI_ASSEMBLING, err, "ASM")
+		return false, 0, false, vmserrors.Wrap(vmserrors.CLI_ASSEMBLING, vmserrors.AsReason(err), "ASM")
 	}
 
 	if err := m.depositAsmImage(a); err != nil {
-		return false, 0, false, vmserrors.Wrap(vmserrors.CLI_DEPOSITING, err, "ASM")
+		return false, 0, false, vmserrors.Wrap(vmserrors.CLI_DEPOSITING, vmserrors.AsReason(err), "ASM")
 	}
 
 	m.mergeAsmSymbols(a)

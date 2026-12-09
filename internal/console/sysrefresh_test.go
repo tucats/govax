@@ -289,7 +289,7 @@ func TestSystemVolumeRefreshDamaged(t *testing.T) {
 		t.Fatalf("result = %+v; output:\n%s", r, buf)
 	}
 
-	if want := "%MOUNT-W-SYSFILES, system volume DUA0: could not be brought up to date: GOVAX$FILES.DAT, record 1: "; !strings.Contains(buf.String(), want) {
+	if want := "%MOUNT-W-SYSFILES, system volume DUA0: could not be brought up to date\n-GOVAX-I-REASON, GOVAX$FILES.DAT, record 1: "; !strings.Contains(buf.String(), want) {
 		t.Errorf("output lacks %q:\n%s", want, buf)
 	}
 

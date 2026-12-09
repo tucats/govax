@@ -76,7 +76,7 @@ func (c *Context) initFailure(err error, path string) error {
 		return err
 	}
 
-	return vmserrors.Wrap(vmserrors.CLI_INITFAIL, err, path)
+	return vmserrors.Wrap(vmserrors.CLI_INITFAIL, rms.ExplainOwn(err, true), path)
 }
 
 // InitializeContainerCommand is the console's INITIALIZE/CONTAINER:

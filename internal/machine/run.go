@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/lnm"
+	"github.com/tucats/govax/internal/rms"
 
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -213,7 +214,7 @@ func (p *ImageProcess) ActivateImage(fn string) (*ICB, error) {
 	if err != nil {
 		p.ResetICBList()
 
-		return nil, vmserrors.Wrap(vmserrors.CLI_ACTIVATE, err, fn)
+		return nil, vmserrors.Wrap(vmserrors.CLI_ACTIVATE, rms.ExplainOwn(err, false), fn)
 	}
 
 	if c.CPU.DebugEnabled(registers.DebugImages) {
@@ -224,7 +225,7 @@ func (p *ImageProcess) ActivateImage(fn string) (*ICB, error) {
 		if err := p.imageFixup(dep); err != nil {
 			p.ResetICBList()
 
-			return nil, vmserrors.Wrap(vmserrors.CLI_FIXUP, err, dep.Name)
+			return nil, vmserrors.Wrap(vmserrors.CLI_FIXUP, rms.ExplainOwn(err, false), dep.Name)
 		}
 	}
 

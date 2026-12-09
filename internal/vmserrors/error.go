@@ -3,6 +3,7 @@ package vmserrors
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -283,6 +284,11 @@ const CauseSetting = "vax.messages.cause"
 // govax starts.
 func ShowCause(on bool) { showCause.Store(on) }
 
+// CauseShown reports whether ShowCause is on: whether a message that
+// reports an error should follow it with the error's Go text, on a
+// -GOVAX-I-CAUSE line.
+func CauseShown() bool { return showCause.Load() }
+
 // Reason is a fact a message's text has no room for, written for the
 // user: a VMSError that wraps one (Wrap) shows it on a line of its own
 // under the message, as VMS shows a second condition, whatever ShowCause
@@ -294,23 +300,53 @@ type Reason string
 
 func (r Reason) Error() string { return string(r) }
 
-// InlineCause keeps a wrapped error's text at the end of the message's
-// line, after ": ", as govax showed it before Phase 157. It is on while
-// the phase converts its commands, whose messages still depend on the
-// cause, and goes off when they no longer do (the phase's progress log
-// says when); then a message holds no Go text.
-var InlineCause = true
+// Detail is a cause whose lines are already written to go under a
+// message, as VMS shows a second condition there ("-RMS-E-FNF, file not
+// found"), and the error they were written from, which errors.Is and
+// errors.As still reach (rms.Explain makes one):
+//
+//	%GOVAX-W-PAGEFILE, page file not closed
+//	-RMS-F-WER, file write error
+type Detail struct {
+	// Lines are the lines under the message, without a final newline.
+	Lines string
 
-// appendCause is msg, followed by a Reason that cause holds on a line of
-// its own, and by the Go error cause on a line of its own when ShowCause
-// is on (or at the end of msg's line while InlineCause is on).
+	// Err is the error the lines say.
+	Err error
+}
+
+func (d Detail) Error() string { return d.Lines }
+
+// Unwrap is the error the lines say.
+func (d Detail) Unwrap() error { return d.Err }
+
+// appendCause is msg, followed on lines of their own by what cause says
+// for the user: a Detail's lines, another message (a VMSError or a
+// ConditionError) as a second condition, or a Reason. Go's own text of cause
+// never follows, unless ShowCause is on, when it comes last, on a
+// -GOVAX-I-CAUSE line, for debugging (docs/planning/PHASE-157 -
+// normalized messages.md, D.4). A Detail's lines are complete as they
+// are: whoever wrote them added that line already, if it was wanted.
 func appendCause(msg string, cause error) string {
 	if cause == nil {
 		return msg
 	}
 
-	if InlineCause {
-		return msg + ": " + cause.Error()
+	var (
+		detail    Detail
+		message   VMSError
+		condition ConditionError
+	)
+
+	switch {
+	case errors.As(cause, &detail):
+		return msg + "\n" + detail.Lines
+	case errors.As(cause, &message):
+		// Another message is a second condition, on a line that starts
+		// with "-" (its own Reason, if it has one, under it).
+		return msg + "\n-" + strings.TrimPrefix(message.Error(), "%")
+	case errors.As(cause, &condition):
+		return msg + "\n-" + strings.TrimPrefix(condition.Text, "%")
 	}
 
 	var reason Reason
@@ -324,3 +360,37 @@ func appendCause(msg string, cause error) string {
 
 	return msg + "\n-GOVAX-I-CAUSE, " + cause.Error()
 }
+
+// AsReason is err as the cause of a message (Wrap), for an error whose
+// text is a sentence govax wrote for the user ("lbr: module X is already
+// in the library"): a Detail that shows it as a Reason, its Go package's
+// prefix ("lbr: ") taken off, and that errors.Is and errors.As see
+// through to err. A message, a Detail, or a Reason already is returned as
+// it is; nil is nil. (rms.ExplainOwn shows a file's failure as RMS's
+// condition instead.)
+func AsReason(err error) error {
+	if err == nil || IsMessage(err) {
+		return err
+	}
+
+	return Detail{Lines: "-GOVAX-I-REASON, " + packagePrefix.ReplaceAllString(err.Error(), ""), Err: err}
+}
+
+// IsMessage reports whether err already says itself to the user: a
+// message (a VMSError or a ConditionError), lines written to go under one
+// (a Detail), or a Reason.
+func IsMessage(err error) bool {
+	var (
+		message   VMSError
+		condition ConditionError
+		detail    Detail
+		reason    Reason
+	)
+
+	return errors.As(err, &message) || errors.As(err, &condition) ||
+		errors.As(err, &detail) || errors.As(err, &reason)
+}
+
+// packagePrefix is the name of the Go package an error's text starts
+// with, by Go's custom ("lbr: "), which a user has no use for.
+var packagePrefix = regexp.MustCompile(`^[a-z][a-z0-9]*: `)

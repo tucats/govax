@@ -130,7 +130,7 @@ func (c *Context) mountOpenFailure(err error, path, device string) error {
 		return mountFailure(vmserrors.MOUNT_BADHOMBLK)
 	}
 
-	return vmserrors.Wrap(vmserrors.SS_NOMOUNT, err, device)
+	return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, false), device)
 }
 
 // mountedDiskOptions is the device record MOUNT makes for device, a disk
@@ -652,7 +652,7 @@ func (c *Context) leaveVolume(physical string, o rms.Ownership) error {
 			return c.dismountRefusal(open)
 		}
 
-		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, err, physical)
+		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, false), physical)
 	}
 
 	if labeled && o.MountsBy(job) == 1 && c.Logicals.JobTableName != "" {
@@ -684,7 +684,7 @@ func (c *Context) dropBase(physical string, o rms.Ownership) error {
 			return c.dismountRefusal(open)
 		}
 
-		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, err, physical)
+		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, false), physical)
 	}
 
 	if dismounted {
@@ -773,7 +773,7 @@ func (c *Context) Dismount(device string) error {
 			return c.dismountRefusal(open)
 		}
 
-		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, err, device)
+		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, false), device)
 	}
 
 	if labeled {

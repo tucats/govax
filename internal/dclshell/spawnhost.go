@@ -2,7 +2,6 @@ package dclshell
 
 import (
 	"bytes"
-	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -90,7 +89,7 @@ func (c *Interpreter) spawnHost(o SpawnOptions) error {
 
 	words, err := dclcmd.SplitCommand(o.Command)
 	if err != nil {
-		return vmserrors.New(vmserrors.GOVAX_HOSTCMD, o.Command, err.Error())
+		return vmserrors.Wrap(vmserrors.GOVAX_HOSTCMD, rms.ExplainOwn(err, false), o.Command)
 	}
 
 	// A program that waits runs at the terminal, offloaded, and is hung up
@@ -121,7 +120,7 @@ func (c *Interpreter) spawnHost(o SpawnOptions) error {
 	saved := finish()
 
 	if ran != nil {
-		return vmserrors.New(vmserrors.GOVAX_HOSTCMD, o.Command, ran.Error())
+		return vmserrors.Wrap(vmserrors.GOVAX_HOSTCMD, rms.ExplainOwn(ran, false), o.Command)
 	}
 
 	return saved
@@ -216,7 +215,7 @@ func (c *Interpreter) hostInput(name string) (io.Reader, func(), error) {
 	if loc.Host {
 		f, err := os.Open(loc.Name)
 		if err != nil {
-			return nil, nil, vmserrors.New(vmserrors.GOVAX_HOSTCMD, name, hostErrorText(err))
+			return nil, nil, vmserrors.Wrap(vmserrors.GOVAX_HOSTCMD, rms.Explain(err, false), name)
 		}
 
 		return f, func() { _ = f.Close() }, nil
@@ -254,7 +253,7 @@ func (c *Interpreter) hostOutput(cmd *exec.Cmd, name string) (func() error, erro
 	if loc.Host {
 		f, err := os.Create(loc.Name)
 		if err != nil {
-			return nil, vmserrors.New(vmserrors.GOVAX_HOSTCMD, name, hostErrorText(err))
+			return nil, vmserrors.Wrap(vmserrors.GOVAX_HOSTCMD, rms.Explain(err, true), name)
 		}
 
 		cmd.Stdout = f
@@ -279,16 +278,6 @@ func (c *Interpreter) hostOutput(cmd *exec.Cmd, name string) (func() error, erro
 
 		return nil
 	}, nil
-}
-
-// hostErrorText is what the host said was wrong with a file, without the
-// operation and path, which the message has already.
-func hostErrorText(err error) string {
-	if unwrapped := errors.Unwrap(err); unwrapped != nil {
-		return unwrapped.Error()
-	}
-
-	return err.Error()
 }
 
 // hostEnvironment is the NAME=value strings o's /SYMBOLS and /LOGICAL_NAMES
@@ -427,7 +416,7 @@ func (c *Interpreter) startHost(cmd *exec.Cmd, command string, finish func() err
 	if err := cmd.Start(); err != nil {
 		_ = finish()
 
-		return vmserrors.New(vmserrors.GOVAX_HOSTCMD, command, err.Error())
+		return vmserrors.Wrap(vmserrors.GOVAX_HOSTCMD, rms.ExplainOwn(err, false), command)
 	}
 
 	// The program's end raises the System's wake-up, so that a machine
@@ -484,7 +473,7 @@ func (c *Interpreter) endHostJob(job *hostJob, err error) {
 	c.showHostOutput(job.output.take(true))
 
 	if err != nil {
-		c.Printf("%s\n", vmserrors.New(vmserrors.GOVAX_HOSTCMD, job.command, err.Error()).Error())
+		c.Printf("%s\n", vmserrors.Wrap(vmserrors.GOVAX_HOSTCMD, rms.ExplainOwn(err, false), job.command).Error())
 	}
 
 	if err := job.finish(); err != nil {

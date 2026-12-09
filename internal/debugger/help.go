@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/tucats/govax/internal/help"
+	"github.com/tucats/govax/internal/rms"
 )
 
 // helpWidth is the width the debugger's HELP lays its lists out at.
@@ -25,7 +26,7 @@ func (d *Dispatcher) help(topic string) error {
 
 	lib, err := d.Debugger.Console.DebuggerHelp()
 	if err != nil {
-		fmt.Fprintf(machine.Hooks.Output(), "%%DEBUG-W-NOHELP, no help library: %v\n", err)
+		fmt.Fprintf(machine.Hooks.Output(), "%%DEBUG-W-NOHELP, no help library\n%s\n", rms.CauseLines(err, false))
 
 		return nil
 	}

@@ -206,7 +206,7 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 func (c *Context) refreshSystemVolume(device string, created bool) {
 	report, err := sysvol.Refresh(c.systemFiles(device))
 	if err != nil {
-		c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.MOUNT_SYSFILES, err, device+":"))
+		c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.MOUNT_SYSFILES, systemFilesCause(err), device+":"))
 
 		return
 	}
@@ -227,7 +227,7 @@ func (c *Context) refreshSystemVolume(device string, created bool) {
 	// the update log; a new volume's files are all govax's first copies.
 	if !created {
 		if err := c.logSystemUpdates(device, report.Updates(), time.Now()); err != nil {
-			c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.MOUNT_SYSFILES, err, device+":"+sysvol.UpdateLogSpec))
+			c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.MOUNT_SYSFILES, rms.Explain(err, true), device+":"+sysvol.UpdateLogSpec))
 		}
 	}
 
@@ -454,4 +454,17 @@ func (v systemFiles) ReadFile(spec string) ([][]byte, bool, error) {
 	}
 
 	return records, true, nil
+}
+
+// systemFilesCause is err, the failure to bring the system volume's files
+// up to date, as SYSFILES's cause: a damaged manifest's own words, which
+// name the record (sysvol.ManifestError), as a Reason; any other failure
+// as RMS's condition.
+func systemFilesCause(err error) error {
+	var damaged *sysvol.ManifestError
+	if errors.As(err, &damaged) {
+		return vmserrors.Reason(damaged.Error())
+	}
+
+	return rms.Explain(err, true)
 }

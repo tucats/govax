@@ -50,7 +50,7 @@ func (d *Debugger) depositInstruction(addr uint32, value string) ([]byte, error)
 	a.BeginInteractive()
 
 	if _, err := a.AssembleLine(text); err != nil {
-		return nil, vmserrors.Wrap(vmserrors.DBG_ASMERROR, err, strings.ToUpper(unquote(value)))
+		return nil, vmserrors.Wrap(vmserrors.DBG_ASMERROR, vmserrors.AsReason(err), strings.ToUpper(unquote(value)))
 	}
 
 	code := a.BytesRange(addr, a.Deposit())

@@ -67,14 +67,18 @@ func TestErrorMountCodesFormatDeviceName(t *testing.T) {
 
 	// A wrapped Go error isn't part of the message (D.4 of
 	// docs/planning/PHASE-157 - normalized messages.md).
-	defer noInlineCause()()
-
-	cause := New(SS_ACCVIO) // any distinguishable underlying error works here
+	cause := errors.New("ods2: the volume is too small") // any Go error
 	got := Wrap(SS_NOMOUNT, cause, "DUA0").Error()
 	want := "SYSTEM-F-NOMOUNT, unable to complete MOUNT/DISMOUNT operation on device DUA0"
 
 	if got != want {
 		t.Errorf("SS_NOMOUNT.Error() = %q, want %q", got, want)
+	}
+
+	// Another message wrapped is a second condition, as VMS shows one.
+	got = Wrap(SS_NOMOUNT, New(SS_DEVMOUNT), "DUA0").Error()
+	if want := want + "\n-SYSTEM-F-DEVMOUNT, device is already mounted"; got != want {
+		t.Errorf("a message wrapped: %q, want %q", got, want)
 	}
 }
 
@@ -82,8 +86,6 @@ func TestErrorMountCodesFormatDeviceName(t *testing.T) {
 // own when on, nothing when off; and a Reason to a line of its own
 // either way.
 func TestShowCause(t *testing.T) {
-	defer noInlineCause()()
-
 	cause := errors.New("open x: no such file or directory")
 	msg := "SYSTEM-F-NOMOUNT, unable to complete MOUNT/DISMOUNT operation on device DUA0"
 
@@ -106,12 +108,13 @@ func TestShowCause(t *testing.T) {
 	if got, want := Wrap(SS_NOMOUNT, wrapped, "DUA0").Error(), msg+"\n-GOVAX-I-REASON, no such module\n-GOVAX-I-CAUSE, lbr: no such module"; got != want {
 		t.Errorf("a wrapped reason: %q, want %q", got, want)
 	}
-}
 
-// noInlineCause turns InlineCause off, and returns what turns it back.
-func noInlineCause() func() {
-	was := InlineCause
-	InlineCause = false
+	detail := Detail{Lines: "-RMS-E-FNF, file not found", Err: cause}
+	if got, want := Wrap(SS_NOMOUNT, detail, "DUA0").Error(), msg+"\n"+detail.Lines; got != want {
+		t.Errorf("a detail: %q, want %q", got, want)
+	}
 
-	return func() { InlineCause = was }
+	if !errors.Is(Wrap(SS_NOMOUNT, detail, "DUA0"), cause) {
+		t.Error("a detail's error isn't reached by errors.Is")
+	}
 }

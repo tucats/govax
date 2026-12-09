@@ -1460,7 +1460,7 @@ func (a *Assembler) pseudoInclude(c *cursor) error {
 
 	src, err := a.includeResolver(name)
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.RMS_INCLUDE, err, name)
+		return vmserrors.Wrap(vmserrors.RMS_INCLUDE, vmserrors.AsReason(err), name)
 	}
 
 	return a.assembleLines(src)

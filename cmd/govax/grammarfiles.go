@@ -9,6 +9,7 @@ import (
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/debugger"
 	"github.com/tucats/govax/internal/respath"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/sysvol"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -43,7 +44,7 @@ func (g grammarFiles) volumeName(name string) string {
 
 // warn says the system volume's copy of name isn't used, and why.
 func (g grammarFiles) warn(name string, cause error) {
-	fmt.Fprintf(g.out, "%%%s\n", vmserrors.Wrap(vmserrors.GOVAX_SYSGRAMMAR, cause, g.volumeName(name)))
+	fmt.Fprintf(g.out, "%%%s\n", vmserrors.Wrap(vmserrors.GOVAX_SYSGRAMMAR, rms.ExplainOwn(cause, false), g.volumeName(name)))
 }
 
 // grammar reads and parses the grammar name, and says where it came
@@ -61,7 +62,7 @@ func (g grammarFiles) grammar(name string) (*dcl.Grammar, respath.Origin, error)
 	}
 
 	if origin != respath.Volume {
-		return nil, origin, vmserrors.Wrap(vmserrors.GOVAX_GRAMMAR, err)
+		return nil, origin, vmserrors.Wrap(vmserrors.GOVAX_GRAMMAR, rms.ExplainOwn(err, false))
 	}
 
 	g.warn(name, err)
@@ -75,7 +76,7 @@ func (g grammarFiles) grammar(name string) (*dcl.Grammar, respath.Origin, error)
 func (g grammarFiles) builtinGrammar(name string) (*dcl.Grammar, error) {
 	src, err := g.resolver.ReadEmbedded(name)
 	if err != nil {
-		return nil, vmserrors.Wrap(vmserrors.GOVAX_GRAMMAR, err)
+		return nil, vmserrors.Wrap(vmserrors.GOVAX_GRAMMAR, rms.ExplainOwn(err, false))
 	}
 
 	parsed, err := dcl.ParseGrammar(string(src))

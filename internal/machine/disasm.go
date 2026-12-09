@@ -124,7 +124,7 @@ func (m *Machine) DisassembleRange(start, end uint32, opts DisassembleOptions) (
 		if !debuggerLayout {
 			dec, err := m.decodeInstruction(r, pc)
 			if err != nil {
-				return last, pc, vmserrors.Wrap(vmserrors.CLI_DISASM, err, pc)
+				return last, pc, vmserrors.Wrap(vmserrors.CLI_DISASM, vmserrors.AsReason(err), pc)
 			}
 
 			m.Printf("%08X: %s\n", pc, dec.Format(format))
@@ -142,7 +142,7 @@ func (m *Machine) DisassembleRange(start, end uint32, opts DisassembleOptions) (
 
 		dec, err := m.decodeAt(r, pc)
 		if err != nil {
-			return last, pc, vmserrors.Wrap(vmserrors.CLI_DISASM, err, pc)
+			return last, pc, vmserrors.Wrap(vmserrors.CLI_DISASM, vmserrors.AsReason(err), pc)
 		}
 
 		loc, ok := "", false

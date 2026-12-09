@@ -206,12 +206,12 @@ func (c *Context) analyzeFiles(opts AnalyzeOptions, inputType, outputType, title
 
 		p := anl.NewPager(&report, title, analyzedFileName(a.found), strings.TrimSpace(opts.CommandLine))
 		if err := p.Write(a.lines); err != nil {
-			return vmserrors.Wrap(vmserrors.CLI_ANALYZE, err, a.found.Name)
+			return vmserrors.Wrap(vmserrors.CLI_ANALYZE, rms.ExplainOwn(err, false), a.found.Name)
 		}
 
 		if !a.noCommand {
 			if err := p.Close(); err != nil {
-				return vmserrors.Wrap(vmserrors.CLI_ANALYZE, err, a.found.Name)
+				return vmserrors.Wrap(vmserrors.CLI_ANALYZE, rms.ExplainOwn(err, false), a.found.Name)
 			}
 		}
 
@@ -380,9 +380,9 @@ func (c *Context) analyzeRecords(loc rms.FileLocation, opts AnalyzeOptions) ([][
 	switch {
 	case libErr == nil && lib.Type == lbr.TypeObject:
 	case libErr == nil:
-		return nil, found, vmserrors.Wrap(vmserrors.CLI_ANALYZE, fmt.Errorf("%s is a %s library, not an object library", found.Name, lib.Type), found.Name)
+		return nil, found, vmserrors.Wrap(vmserrors.CLI_ANALYZE, vmserrors.Reason(fmt.Sprintf("%s is a %s library, not an object library", found.Name, lib.Type)), found.Name)
 	case opts.Include:
-		return nil, found, vmserrors.Wrap(vmserrors.CLI_ANALYZE, fmt.Errorf("/INCLUDE needs an object library: %w", libErr), found.Name)
+		return nil, found, vmserrors.Wrap(vmserrors.CLI_ANALYZE, vmserrors.Reason("/INCLUDE needs an object library"), found.Name)
 	default:
 		records, found, err := s.ReadRecordFile(loc, rms.VariableRecords)
 		if err != nil {
@@ -402,13 +402,13 @@ func (c *Context) analyzeRecords(loc rms.FileLocation, opts AnalyzeOptions) ([][
 	for _, pattern := range patterns {
 		keys := lib.Match(pattern)
 		if len(keys) == 0 {
-			return nil, found, vmserrors.Wrap(vmserrors.CLI_ANALYZE, fmt.Errorf("%s has no module %s", found.Name, pattern), found.Name)
+			return nil, found, vmserrors.Wrap(vmserrors.CLI_ANALYZE, vmserrors.Reason(fmt.Sprintf("%s has no module %s", found.Name, pattern)), found.Name)
 		}
 
 		for _, k := range keys {
 			m, err := lib.Module(k.RFA)
 			if err != nil {
-				return nil, found, vmserrors.Wrap(vmserrors.CLI_ANALYZE, err, found.Name)
+				return nil, found, vmserrors.Wrap(vmserrors.CLI_ANALYZE, rms.ExplainOwn(err, false), found.Name)
 			}
 
 			records = append(records, m.Records...)

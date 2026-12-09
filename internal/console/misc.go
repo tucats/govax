@@ -9,6 +9,7 @@ import (
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/help"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -232,7 +233,7 @@ func (c *Console) ResumeQueueManager() {
 	}
 
 	if err := c.RTL.ResumeQueueManager(); err != nil {
-		fmt.Fprintf(c.Out, "%%GOVAX-W-QUEUES, starting the queue manager: %v\n", err)
+		fmt.Fprintf(c.Out, "%%GOVAX-W-QUEUES, queue manager not started\n%s\n", rms.CauseLines(err, false))
 	}
 }
 
@@ -249,7 +250,7 @@ func (c *Console) EndSession() {
 	c.WriteLogoutReport()
 
 	if _, _, err := c.EndBatchJobs(); err != nil {
-		fmt.Fprintf(c.Out, "%%GOVAX-W-QUEUES, ending the batch jobs: %v\n", err)
+		fmt.Fprintf(c.Out, "%%GOVAX-W-QUEUES, batch jobs not ended\n%s\n", rms.CauseLines(err, true))
 	}
 
 	c.EndHostJobs()
@@ -262,7 +263,7 @@ func (c *Console) EndSession() {
 		c.RTL.CloseFiles()
 
 		if err := c.RTL.ClosePageFile(); err != nil {
-			fmt.Fprintf(c.Out, "%%GOVAX-W-PAGEFILE, closing the page file: %v\n", err)
+			fmt.Fprintf(c.Out, "%%GOVAX-W-PAGEFILE, page file not closed\n%s\n", rms.CauseLines(err, true))
 		}
 	}
 }

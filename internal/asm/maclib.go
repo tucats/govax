@@ -162,7 +162,7 @@ func (a *Assembler) searchLibraries(name string) ([]string, *libraryUse, error) 
 	for _, use := range a.searchOrder() {
 		lines, found, err := use.lib.Macro(name)
 		if err != nil {
-			return nil, nil, vmserrors.Wrap(vmserrors.GOVAX_LIBREAD, err, name)
+			return nil, nil, vmserrors.Wrap(vmserrors.GOVAX_LIBREAD, vmserrors.AsReason(err), name)
 		}
 
 		if found {
@@ -308,7 +308,7 @@ func (a *Assembler) pseudoLibrary(c *cursor) error {
 
 	lib, err := a.libraryResolver(name)
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.GOVAX_LIBRARY, err, name)
+		return vmserrors.Wrap(vmserrors.GOVAX_LIBRARY, vmserrors.AsReason(err), name)
 	}
 
 	a.dotLibraries = append(a.dotLibraries, &libraryUse{lib: lib})

@@ -180,7 +180,7 @@ func TestConsoleCopy_fromHost(t *testing.T) {
 		t.Fatalf("Copy: %v", err)
 	}
 
-	if !strings.Contains(buf.String(), "%COPY-S-COPIED, "+hostPath+" copied to DUA0:[000000]BAZ.TXT;1") {
+	if !strings.Contains(buf.String(), "%COPY-S-COPIED, \""+hostPath+"\" copied to DUA0:[000000]BAZ.TXT;1") {
 		t.Errorf("Copy output = %q, want a %%COPY-S-COPIED confirmation line", buf.String())
 	}
 }

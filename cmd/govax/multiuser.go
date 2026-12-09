@@ -235,7 +235,7 @@ func capacityError(free, per uint32, users int) error {
 	fits := int(free / per)
 
 	if users+1 > fits {
-		return fmt.Errorf("%s is %d, but S0 has room for %d sessions of %d pages, the console's among them: "+
+		return fmt.Errorf("%s is %d, but S0 has room for %d sessions of %d pages, the console among them: "+
 			"lower it, or make room (USERS-GUIDE.md, \"Making room for users\")", maxUsersKey, users, fits, per)
 	}
 

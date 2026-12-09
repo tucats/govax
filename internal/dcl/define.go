@@ -2,6 +2,7 @@ package dcl
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -40,7 +41,7 @@ func ParseGrammar(text string) (*Grammar, error) {
 
 		directive, name, switches, err := tokenizeStatement(stmt)
 		if err != nil {
-			return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+			return nil, lineError(err, lineNo+1)
 		}
 
 		switch directive {
@@ -108,12 +109,12 @@ func ParseGrammar(text string) (*Grammar, error) {
 				}
 
 				if err != nil {
-					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+					return nil, lineError(err, lineNo+1)
 				}
 			}
 
 			if err := checkKeywordValue(kw); err != nil {
-				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+				return nil, lineError(err, lineNo+1)
 			}
 
 			curType.Keywords = append(curType.Keywords, kw)
@@ -138,7 +139,7 @@ func ParseGrammar(text string) (*Grammar, error) {
 
 				case inheritTOKEN:
 					if e.IsVerb {
-						err = fmt.Errorf("verb %s: /inherit is a syntax's", e.Name)
+						err = vmserrors.Reason(fmt.Sprintf("verb %s: /inherit belongs to a syntax", e.Name))
 					}
 
 					e.Inherit = true
@@ -148,7 +149,7 @@ func ParseGrammar(text string) (*Grammar, error) {
 				}
 
 				if err != nil {
-					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+					return nil, lineError(err, lineNo+1)
 				}
 			}
 
@@ -169,12 +170,12 @@ func ParseGrammar(text string) (*Grammar, error) {
 			}
 
 			if err := checkSwitches("parameter", switches, parameterSwitches); err != nil {
-				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+				return nil, lineError(err, lineNo+1)
 			}
 
 			p := &Parameter{Name: upcase(name), Label: upcase(switches[labelTOKEN])}
 			if err := applyValueSwitches(switches, &p.Type, &p.TypeName, &p.Default); err != nil {
-				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+				return nil, lineError(err, lineNo+1)
 			}
 
 			_, p.PresentDefault = switches[presentTOKEN]
@@ -196,9 +197,9 @@ func ParseGrammar(text string) (*Grammar, error) {
 
 			if sep, ok := switches[separatorTOKEN]; ok {
 				if len(sep) != 1 {
-					err := fmt.Errorf("parameter %s: separator %q isn't one character", p.Name, sep)
+					err := vmserrors.Reason(fmt.Sprintf("parameter %s: separator %q isn't one character", p.Name, sep))
 
-					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+					return nil, lineError(err, lineNo+1)
 				}
 
 				p.Separator = sep[0]
@@ -212,12 +213,12 @@ func ParseGrammar(text string) (*Grammar, error) {
 			}
 
 			if err := checkSwitches("qualifier", switches, qualifierSwitches); err != nil {
-				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+				return nil, lineError(err, lineNo+1)
 			}
 
 			q := &Qualifier{Name: upcase(name), Label: upcase(switches[labelTOKEN])}
 			if err := applyValueSwitches(switches, &q.Type, &q.TypeName, &q.Default); err != nil {
-				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+				return nil, lineError(err, lineNo+1)
 			}
 
 			// /default= is a default value and presence by default, as it
@@ -227,9 +228,9 @@ func ParseGrammar(text string) (*Grammar, error) {
 
 			if v, ok := switches[valueDefaultTOKEN]; ok {
 				if q.Default != nil {
-					err := fmt.Errorf("qualifier %s: /default= and /value_default= together", q.Name)
+					err := vmserrors.Reason(fmt.Sprintf("qualifier %s: /default= and /value_default= together", q.Name))
 
-					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+					return nil, lineError(err, lineNo+1)
 				}
 
 				q.Default = defaultValue(v)
@@ -264,9 +265,9 @@ func ParseGrammar(text string) (*Grammar, error) {
 				case globalTOKEN:
 					q.Placement = PlaceGlobal
 				default:
-					err := fmt.Errorf("qualifier %s: placement %q isn't GLOBAL, LOCAL, or POSITIONAL", q.Name, placement)
+					err := vmserrors.Reason(fmt.Sprintf("qualifier %s: placement %q isn't GLOBAL, LOCAL, or POSITIONAL", q.Name, placement))
 
-					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+					return nil, lineError(err, lineNo+1)
 				}
 			}
 
@@ -293,9 +294,9 @@ func ParseGrammar(text string) (*Grammar, error) {
 				case PlaceLocal:
 				default:
 					if _, given := switches[placementTOKEN]; given {
-						err := fmt.Errorf("qualifier %s: a parameter's qualifier can't be GLOBAL", q.Name)
+						err := vmserrors.Reason(fmt.Sprintf("qualifier %s: a parameter's qualifier can't be GLOBAL", q.Name))
 
-						return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+						return nil, lineError(err, lineNo+1)
 					}
 				}
 
@@ -305,13 +306,13 @@ func ParseGrammar(text string) (*Grammar, error) {
 				if target == nil {
 					err := vmserrors.New(vmserrors.CLI_PARAMNOTFOUND, q.Name, upcase(paramName))
 
-					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+					return nil, lineError(err, lineNo+1)
 				}
 
 				if q.Positional && !target.List {
-					err := fmt.Errorf("positional qualifier %s needs a list parameter", q.Name)
+					err := vmserrors.Reason(fmt.Sprintf("positional qualifier %s needs a list parameter", q.Name))
 
-					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+					return nil, lineError(err, lineNo+1)
 				}
 
 				target.Qualifiers = append(target.Qualifiers, q)
@@ -326,7 +327,7 @@ func ParseGrammar(text string) (*Grammar, error) {
 
 			d, err := parseDisallow(name, true)
 			if err != nil {
-				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+				return nil, lineError(err, lineNo+1)
 			}
 
 			// "disallow expr /conflict" refuses the command as VMS's CLDs
@@ -334,7 +335,7 @@ func ParseGrammar(text string) (*Grammar, error) {
 			// entity, not the grammar's BADQUALIFIERCOMBO.
 			for sw := range switches {
 				if sw != "CONFLICT" {
-					return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, fmt.Errorf("unknown disallow switch /%s", sw), lineNo+1)
+					return nil, lineError(vmserrors.Reason("unknown disallow switch /"+sw), lineNo+1)
 				}
 
 				d.Conflict = true
@@ -363,7 +364,7 @@ func ParseGrammar(text string) (*Grammar, error) {
 
 			s, err := parseSynonym(name)
 			if err != nil {
-				return nil, vmserrors.Wrap(vmserrors.CLI_LINEERR, err, lineNo+1)
+				return nil, lineError(err, lineNo+1)
 			}
 
 			cur.Synonyms = append(cur.Synonyms, s)
@@ -659,11 +660,11 @@ func checkKeywordValue(kw *Keyword) error {
 
 	switch {
 	case !typed && (kw.ValueList || kw.ValueRequired || kw.ValueDefault != nil):
-		return fmt.Errorf("keyword %s: /list, /required, and /default= need /type=", kw.Name)
+		return vmserrors.Reason(fmt.Sprintf("keyword %s: /list, /required, and /default= need /type=", kw.Name))
 	case kw.ValueRequired && kw.ValueDefault != nil:
-		return fmt.Errorf("keyword %s: /required and /default= together", kw.Name)
+		return vmserrors.Reason(fmt.Sprintf("keyword %s: /required and /default= together", kw.Name))
 	case typed && kw.Value:
-		return fmt.Errorf("keyword %s: /type= and /value together", kw.Name)
+		return vmserrors.Reason(fmt.Sprintf("keyword %s: /type= and /value together", kw.Name))
 	}
 
 	return nil
@@ -693,4 +694,21 @@ func splitNegated(name string) (string, bool) {
 	}
 
 	return name, false
+}
+
+// lineError is err, what is wrong with line of a grammar, as CLI_LINEERR's
+// message. A grammar's own errors are sentences written for whoever
+// writes a grammar, so one that is no message already is shown under it
+// as a Reason.
+func lineError(err error, line int) error {
+	var (
+		reason  vmserrors.Reason
+		message vmserrors.VMSError
+	)
+
+	if !errors.As(err, &reason) && !errors.As(err, &message) {
+		err = vmserrors.Reason(err.Error())
+	}
+
+	return vmserrors.Wrap(vmserrors.CLI_LINEERR, err, line)
 }

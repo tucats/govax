@@ -251,7 +251,7 @@ func TestSSHIdleAndKeepAlive(t *testing.T) {
 
 	ss.run(c, c.endedWith(&ended))
 
-	if !strings.Contains(c.text(), "%GOVAX-W-IDLE, no input for 0 seconds; the connection is closed") {
+	if !strings.Contains(c.text(), "%GOVAX-W-IDLE, no input for 0 seconds - connection closed") {
 		t.Errorf("no idle message:\n%s", c.text())
 	}
 

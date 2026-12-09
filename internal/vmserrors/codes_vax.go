@@ -550,7 +550,7 @@ func init() {
 	DefineMessage(GOVAX_DIVZEROWARN, GOVAXFacility, "DIVZERO", "Division by zero")
 
 	DefineMessage(GOVAX_NOTSUBPROC, GOVAXFacility, "NOTSUBPROC", "!S is not available in a subprocess")
-	DefineMessage(GOVAX_HOSTCMD, GOVAXFacility, "HOSTCMD", "host command !S failed: !S")
+	DefineMessage(GOVAX_HOSTCMD, GOVAXFacility, "HOSTCMD", "host command !S failed")
 
 	DefineMessage(GOVAX_GRAMMAR, GOVAXFacility, "GRAMMAR", "loading command grammar")
 	DefineMessage(GOVAX_SYSGRAMMAR, GOVAXFacility, "SYSGRAMMAR", "!S on the system volume not used - using the built-in one")

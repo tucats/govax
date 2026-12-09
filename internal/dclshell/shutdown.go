@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -150,7 +151,7 @@ func (c *Interpreter) ShutDown(operator *corevms.Environment) error {
 	}
 
 	if requeued, ended, err := sys.EndSessionJobs(); err != nil {
-		c.reportShutdown(operator, "%GOVAX-W-QUEUES, ending the batch jobs: "+err.Error())
+		c.reportShutdown(operator, "%GOVAX-W-QUEUES, batch jobs not ended\n"+rms.CauseLines(err, true))
 	} else if requeued+ended > 0 {
 		c.reportShutdown(operator, "%"+vmserrors.New(vmserrors.GOVAX_JOBSENDED, requeued, ended).Error())
 	}

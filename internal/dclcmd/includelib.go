@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/fortran/sysdef"
-	plisysdef "github.com/tucats/govax/internal/pli/sysdef"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/lnm"
+	plisysdef "github.com/tucats/govax/internal/pli/sysdef"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -145,13 +145,13 @@ func (c *Context) readTextLibrary(loc rms.FileLocation) (*includeLibrary, rms.Fi
 func openTextLibrary(data []byte, found rms.FileLocation) (*includeLibrary, error) {
 	lib, err := lbr.Open(data)
 	if err != nil {
-		return nil, vmserrors.Wrap(vmserrors.CLI_LIBRARY, err, found.Name)
+		return nil, vmserrors.Wrap(vmserrors.CLI_LIBRARY, rms.ExplainOwn(err, false), found.Name)
 	}
 
 	if lib.Type != lbr.TypeText {
-		err := fmt.Errorf("%s is a %s library, not a text library", found.Name, lib.Type)
+		err := vmserrors.Reason(fmt.Sprintf("%s is a %s library, not a text library", found.Name, lib.Type))
 
-		return nil, vmserrors.Wrap(vmserrors.CLI_LIBRARY, err, found.Name)
+		return nil, vmserrors.Wrap(vmserrors.CLI_LIBRARY, rms.ExplainOwn(err, false), found.Name)
 	}
 
 	return &includeLibrary{lib: lib, found: found}, nil

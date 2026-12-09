@@ -253,9 +253,9 @@ func (l *library) run() error {
 
 	switch {
 	case (opts.Insert || opts.Replace) && len(opts.Inputs) == 0:
-		return l.failed(fmt.Errorf("/INSERT and /REPLACE need input files"), loc.Name)
+		return l.failed(vmserrors.Reason("/INSERT and /REPLACE need input files"), loc.Name)
 	case !opts.Create && !edit && len(opts.Extract) == 0 && !opts.List && opts.Data == "":
-		return l.failed(fmt.Errorf("nothing to do: name input files, or /CREATE, /DATA, /DELETE, /EXTRACT, or /LIST"), loc.Name)
+		return l.failed(vmserrors.Reason("nothing to do: name input files, or /CREATE, /DATA, /DELETE, /EXTRACT, or /LIST"), loc.Name)
 	}
 
 	if opts.Data != "" {
@@ -430,11 +430,11 @@ func (l *library) report(status uint32, messages ...string) {
 }
 
 func (l *library) failed(err error, name string) error {
-	return vmserrors.Wrap(vmserrors.CLI_LIBRARY, err, name)
+	return vmserrors.Wrap(vmserrors.CLI_LIBRARY, rms.ExplainOwn(err, false), name)
 }
 
 func (l *library) warn(err error) {
-	l.c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.CLI_LIBWARNING, err, l.found.Name))
+	l.c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.CLI_LIBWARNING, rms.ExplainOwn(err, false), l.found.Name))
 }
 
 // lookupMessages are LIBRARIAN's messages for a module name, pattern,
@@ -570,7 +570,7 @@ func (l *library) open(loc rms.FileLocation) error {
 	switch t := l.lib.Type; {
 	case l.opts.Macro && t != lbr.TypeMacro, l.opts.Object && t != lbr.TypeObject, l.opts.Share && t != lbr.TypeShareable,
 		l.opts.Text && t != lbr.TypeText, l.opts.Help && t != lbr.TypeHelp:
-		return l.failed(fmt.Errorf("%s is a %s library", found.Name, t), found.Name)
+		return l.failed(vmserrors.Reason(fmt.Sprintf("%s is a %s library", found.Name, t)), found.Name)
 	}
 
 	return nil
@@ -955,19 +955,19 @@ func (l *library) insertFile(loc rms.FileLocation, module string, replace bool) 
 				if l.b.Type == lbr.TypeHelp {
 					l.report(librarDupModule, fmt.Sprintf("%%LIBRAR-W-DUPMODULE, module %s from file %s already in %s", e.Name, found.Name, l.found.Name))
 				} else {
-					l.warn(fmt.Errorf("module %s from %s is already in the library", e.Name, found.Name))
+					l.warn(vmserrors.Reason(fmt.Sprintf("module %s from %s is already in the library", e.Name, found.Name)))
 				}
 
 				continue
 			}
 
 			if err := l.b.Insert(e); err != nil {
-				return found, l.failed(fmt.Errorf("%s: %w", found.Name, err), l.found.Name)
+				return found, l.failed(rms.Explain(err, false), l.found.Name)
 			}
 
 			if l.upd != nil {
 				if _, err := l.updateInsert(e); err != nil {
-					return found, l.failed(fmt.Errorf("%s: %w", found.Name, err), l.found.Name)
+					return found, l.failed(rms.Explain(err, false), l.found.Name)
 				}
 
 				l.changes[lbr.HistoryInserted] = append(l.changes[lbr.HistoryInserted], e.Name)
@@ -982,12 +982,12 @@ func (l *library) insertFile(loc rms.FileLocation, module string, replace bool) 
 
 			replaced, err := l.b.Replace(e)
 			if err != nil {
-				return found, l.failed(fmt.Errorf("%s: %w", found.Name, err), l.found.Name)
+				return found, l.failed(rms.Explain(err, false), l.found.Name)
 			}
 
 			if l.upd != nil {
 				if err := l.updateReplace(e, old); err != nil {
-					return found, l.failed(fmt.Errorf("%s: %w", found.Name, err), l.found.Name)
+					return found, l.failed(rms.Explain(err, false), l.found.Name)
 				}
 
 				op := byte(lbr.HistoryInserted)
@@ -1031,7 +1031,7 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 	s := l.c.ContainerSession
 
 	if module != "" && l.b.Type != lbr.TypeText {
-		return nil, nil, loc, l.failed(fmt.Errorf("/MODULE names a module of a text library, not a %s library", l.b.Type), l.found.Name)
+		return nil, nil, loc, l.failed(vmserrors.Reason(fmt.Sprintf("/MODULE names a module of a text library, not a %s library", l.b.Type)), l.found.Name)
 	}
 
 	switch l.b.Type {
@@ -1074,11 +1074,11 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 
 		entries, warns, err := l.b.MacroModules(lines, !l.opts.NoSqueeze)
 		for _, w := range warns {
-			l.warn(fmt.Errorf("%s: %w", found.Name, w))
+			l.warn(rms.Explain(w, false))
 		}
 
 		if err != nil {
-			return nil, nil, found, l.failed(fmt.Errorf("%s: %w", found.Name, err), l.found.Name)
+			return nil, nil, found, l.failed(rms.Explain(err, false), l.found.Name)
 		}
 
 		return entries, nil, found, nil
@@ -1112,7 +1112,7 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 
 		entries, err := l.b.ObjectModules(records, l.opts.Selective)
 		if err != nil {
-			return nil, nil, found, l.failed(fmt.Errorf("%s: %w", found.Name, err), l.found.Name)
+			return nil, nil, found, l.failed(rms.Explain(err, false), l.found.Name)
 		}
 
 		return entries, nil, found, nil
@@ -1125,13 +1125,13 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 
 		e, err := l.b.ShareableModule(data)
 		if err != nil {
-			return nil, nil, found, l.failed(fmt.Errorf("%s: %w", found.Name, err), l.found.Name)
+			return nil, nil, found, l.failed(rms.Explain(err, false), l.found.Name)
 		}
 
 		return []*lbr.Entry{e}, nil, found, nil
 	}
 
-	return nil, nil, loc, l.failed(fmt.Errorf("LIBRARY can't insert modules in a %s library", l.b.Type), l.found.Name)
+	return nil, nil, loc, l.failed(vmserrors.Reason(fmt.Sprintf("LIBRARY can't insert modules in a %s library", l.b.Type)), l.found.Name)
 }
 
 // inputFailure is err, a failure to read the input file spec, as

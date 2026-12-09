@@ -570,12 +570,12 @@ func (c *Context) copyFailure(err error, sourceText, destText string) error {
 
 	var hostToHost *rms.HostToHostError
 	if errors.As(err, &hostToHost) {
-		return vmserrors.Wrap(vmserrors.CLI_BADQUALIFIERCOMBO, err, "SOURCE/HOST", "DESTINATION/HOST")
+		return vmserrors.Wrap(vmserrors.CLI_BADQUALIFIERCOMBO, rms.ExplainOwn(err, false), "SOURCE/HOST", "DESTINATION/HOST")
 	}
 
 	var records *rms.HostRecordsError
 	if errors.As(err, &records) {
-		return vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, "RECORD_FORMAT")
+		return vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, rms.ExplainOwn(err, false), "RECORD_FORMAT")
 	}
 
 	// A specification RMS can't parse: SEARCHFAIL for the input's, as a
@@ -758,9 +758,6 @@ func copySyntax(part string) error {
 	return vmserrors.ConditionError{Status: status, Text: "COPY-F-SYNTAX, error parsing '" + part + "'"}
 }
 
-// printCopyResult prints whichever of the four "%COPY-..." line shapes
-// r.Kind calls for — see Context.Copy's own doc comment for each one's
-// exact wording and quiet/verbose gating.
 // copyLogs says whether COPY reports each file it copied: only under /LOG,
 // as VMS's COPY does, or govax's own /VERBOSE, and never under /QUIET
 // (docs/planning/PHASE-113 - Fortran errata.md, subtask 11; until then
@@ -769,21 +766,27 @@ func copyLogs(opts rms.CopyOptions) bool {
 	return (opts.Log || opts.Verbose) && !opts.Quiet
 }
 
+// printCopyResult prints whichever of the four "%COPY-..." line shapes
+// r.Kind calls for — see Context.Copy's own doc comment for each one's
+// exact wording and quiet/verbose gating. A host file is named in double
+// quotes (docs/planning/PHASE-157 - normalized messages.md, D.3).
 func (c *Context) printCopyResult(r rms.CopyResult, opts rms.CopyOptions) {
+	source, dest := r.ShownSource(), r.ShownDest()
+
 	switch r.Kind {
 	case rms.CopyTested:
-		c.Printf("%%COPY-I-TEST, would copy %s to %s\n", r.Source, r.Dest)
+		c.Printf("%%COPY-I-TEST, would copy %s to %s\n", source, dest)
 
 	case rms.CopyDirTested:
-		c.Printf("%%COPY-I-TEST, would create directory for %s at %s\n", r.Source, r.Dest)
+		c.Printf("%%COPY-I-TEST, would create directory for %s at %s\n", source, dest)
 
 	case rms.CopyDirCreated:
 		if opts.Verbose {
-			c.Printf("%%COPY-I-COPYING, creating directory %s for %s\n", r.Dest, r.Source)
+			c.Printf("%%COPY-I-COPYING, creating directory %s for %s\n", dest, source)
 		}
 
 		if copyLogs(opts) {
-			c.Printf("%%COPY-S-COPIED, %s materialized as directory %s\n", r.Source, r.Dest)
+			c.Printf("%%COPY-S-COPIED, %s materialized as directory %s\n", source, dest)
 		}
 
 	default: // rms.CopyCopied
@@ -800,11 +803,11 @@ func (c *Context) printCopyResult(r rms.CopyResult, opts rms.CopyOptions) {
 		}
 
 		if opts.Verbose {
-			c.Printf("%%COPY-I-COPYING, copying %s to %s\n", r.Source, r.Dest)
+			c.Printf("%%COPY-I-COPYING, copying %s to %s\n", source, dest)
 		}
 
 		if copyLogs(opts) {
-			c.Printf("%%COPY-S-COPIED, %s copied to %s\n", r.Source, r.Dest)
+			c.Printf("%%COPY-S-COPIED, %s copied to %s\n", source, dest)
 		}
 
 		if r.Warning != "" && opts.Verbose {

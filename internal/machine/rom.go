@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -106,7 +107,7 @@ func (m *Machine) LoadROM(path string, noError bool) error {
 	var magic [8]byte
 
 	if _, err := io.ReadFull(f, magic[:]); err != nil {
-		return vmserrors.Wrap(vmserrors.RMS_READFIELD, err, "ROM", "magic")
+		return vmserrors.Wrap(vmserrors.RMS_READFIELD, rms.ExplainOwn(err, false), "ROM", "magic")
 	}
 
 	if magic != romMagic {
@@ -115,12 +116,12 @@ func (m *Machine) LoadROM(path string, noError bool) error {
 
 	base, err := readBE32(f)
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.RMS_READFIELD, err, "ROM", "base address")
+		return vmserrors.Wrap(vmserrors.RMS_READFIELD, rms.ExplainOwn(err, false), "ROM", "base address")
 	}
 
 	end, err := readBE32(f)
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.RMS_READFIELD, err, "ROM", "end address")
+		return vmserrors.Wrap(vmserrors.RMS_READFIELD, rms.ExplainOwn(err, false), "ROM", "end address")
 	}
 
 	size := end + 1 - base
@@ -146,7 +147,7 @@ func (m *Machine) LoadROM(path string, noError bool) error {
 		}
 
 		if _, err := io.ReadFull(f, rom[addr:addr+count*512]); err != nil {
-			return vmserrors.Wrap(vmserrors.RMS_READPAGE, err, "ROM", addr)
+			return vmserrors.Wrap(vmserrors.RMS_READPAGE, rms.ExplainOwn(err, false), "ROM", addr)
 		}
 	}
 
@@ -212,17 +213,17 @@ func (m *Machine) LoadNVRAM(path string, noError bool) error {
 
 	base, err := readBE32(f)
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.RMS_READFIELD, err, "NVRAM", "base address")
+		return vmserrors.Wrap(vmserrors.RMS_READFIELD, rms.ExplainOwn(err, false), "NVRAM", "base address")
 	}
 
 	size, err := readBE32(f)
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.RMS_READFIELD, err, "NVRAM", "size")
+		return vmserrors.Wrap(vmserrors.RMS_READFIELD, rms.ExplainOwn(err, false), "NVRAM", "size")
 	}
 
 	nvram := make([]byte, size)
 	if _, err := io.ReadFull(f, nvram); err != nil {
-		return vmserrors.Wrap(vmserrors.RMS_READFIELD, err, "NVRAM", "data")
+		return vmserrors.Wrap(vmserrors.RMS_READFIELD, rms.ExplainOwn(err, false), "NVRAM", "data")
 	}
 
 	m.Engine.Memory().NVRAM = nvram

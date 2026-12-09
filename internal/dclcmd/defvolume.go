@@ -183,7 +183,7 @@ func (c *Context) MountDefaultVolume(v DefaultVolume) {
 
 	if created && writable {
 		if _, err := c.ContainerSession.CreateDirectory(device+":"+dir, rms.CreateDirectoryOptions{}); err != nil {
-			c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.CREATE_DIRNOTCRE, err, device+":"+dir))
+			c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.CREATE_DIRNOTCRE, rms.Explain(err, true), device+":"+dir))
 		}
 	}
 

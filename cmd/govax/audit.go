@@ -214,7 +214,7 @@ func auditConfig(w io.Writer) {
 	}
 
 	for _, p := range invalid {
-		fmt.Fprintf(w, "\nWarning, %s is %q; it %s, and its default will be used\n", p.Key, p.Value, reason(p.Err))
+		fmt.Fprintf(w, "\nWarning, %s is %q - it %s, and its default will be used\n", p.Key, p.Value, reason(p.Err))
 	}
 }
 

@@ -118,7 +118,7 @@ func checkKeyMode(path string) error {
 
 	if info.Mode().Perm()&0o077 != 0 {
 		return fmt.Errorf("the SSH host key %s may be read or changed by others (mode %04o): "+
-			"make it the owner's only, with chmod 600 %s", path, info.Mode().Perm(), path)
+			"make it readable by its owner only, with chmod 600 %s", path, info.Mode().Perm(), path)
 	}
 
 	return nil
@@ -169,7 +169,7 @@ func makeHostKey(path string) ([]byte, error) {
 	public = append(public[:len(public)-1], []byte(" "+hostKeyComment+"\n")...)
 
 	if err := os.WriteFile(path+".pub", public, 0o644); err != nil { //nolint:gosec // a public key is for anyone to read
-		return nil, fmt.Errorf("the SSH host key's public key %s.pub: %w", path, err)
+		return nil, fmt.Errorf("the public key file %s.pub: %w", path, err)
 	}
 
 	return data, nil

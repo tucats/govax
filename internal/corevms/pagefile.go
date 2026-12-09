@@ -130,16 +130,16 @@ func (sys *System) OpenPageFile() *PageFile {
 
 	store, err := sys.pageFileSession().OpenPageFile(name, size)
 	if err != nil {
-		sys.consoleNotice(fmt.Sprintf("%%GOVAX-W-NOPAGEFILE, page file %s not opened; paging continues without one\n-GOVAX-W-REASON, %v\n",
-			name, err))
+		sys.consoleNotice(fmt.Sprintf("%%GOVAX-W-NOPAGEFILE, page file %s not opened - paging continues without one\n%s\n",
+			name, rms.CauseLines(err, false)))
 
 		return nil
 	}
 
 	switch {
 	case store.GrowFailed != nil:
-		sys.consoleNotice(fmt.Sprintf("%%GOVAX-W-PAGEFILESIZE, page file %s kept at %d blocks; it couldn't grow to %d\n-GOVAX-W-REASON, %v\n",
-			store.Name, store.Blocks(), size, store.GrowFailed))
+		sys.consoleNotice(fmt.Sprintf("%%GOVAX-W-PAGEFILESIZE, page file %s kept at %d blocks, unable to grow to %d\n%s\n",
+			store.Name, store.Blocks(), size, rms.CauseLines(store.GrowFailed, true)))
 	case store.Resized != 0:
 		sys.consoleNotice(fmt.Sprintf("%%GOVAX-I-PAGEFILESIZE, page file %s changed from %d to %d blocks\n",
 			store.Name, store.Resized, store.Blocks()))
@@ -308,7 +308,7 @@ func (sys *System) notePageFileFull() {
 	}
 
 	sys.pageFileFullTold = true
-	sys.consoleNotice(fmt.Sprintf("%%GOVAX-W-PAGEFILEFULL, page file %s is full; modified pages stay in memory\n", pf.Name()))
+	sys.consoleNotice(fmt.Sprintf("%%GOVAX-W-PAGEFILEFULL, page file %s is full - modified pages stay in memory\n", pf.Name()))
 }
 
 // noteFault records how a page fault at addr ended: one that failed with
@@ -329,7 +329,7 @@ func (sys *System) noteFault(addr uint32, ok bool) {
 
 	sys.memoryOut = true
 
-	text := fmt.Sprintf("%%GOVAX-F-MEMEXHAUST, physical memory exhausted; page fault at %08X not resolved\n", addr)
+	text := fmt.Sprintf("%%GOVAX-F-MEMEXHAUST, physical memory exhausted, page fault at %08X not resolved\n", addr)
 
 	if db.ModifiedCount() > 0 {
 		switch {

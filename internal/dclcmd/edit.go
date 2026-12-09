@@ -155,13 +155,13 @@ type EditorOptions struct {
 func (c *Context) SetEditor(opts EditorOptions) error {
 	if opts.Command != nil && *opts.Command != "" {
 		if _, err := SplitCommand(*opts.Command); err != nil {
-			return vmserrors.New(vmserrors.EDIT_COMMAND, *opts.Command, err.Error())
+			return vmserrors.Wrap(vmserrors.EDIT_COMMAND, rms.ExplainOwn(err, false), *opts.Command)
 		}
 	}
 
 	if opts.Scratch != nil && *opts.Scratch != "" {
 		if err := checkScratch(*opts.Scratch); err != nil {
-			return vmserrors.New(vmserrors.EDIT_SCRATCH, *opts.Scratch, err.Error())
+			return vmserrors.Wrap(vmserrors.EDIT_SCRATCH, rms.ExplainOwn(err, true), *opts.Scratch)
 		}
 	}
 
@@ -235,12 +235,12 @@ func (c *Context) Edit(name string, host, readonly bool) error {
 
 	scratch := editorScratch()
 	if err := checkScratch(scratch); err != nil {
-		return vmserrors.New(vmserrors.EDIT_SCRATCH, scratch, err.Error())
+		return vmserrors.Wrap(vmserrors.EDIT_SCRATCH, rms.ExplainOwn(err, true), scratch)
 	}
 
 	dir, err := os.MkdirTemp(scratch, "govax-edit-")
 	if err != nil {
-		return vmserrors.New(vmserrors.EDIT_SCRATCH, scratch, errors.Unwrap(err).Error())
+		return vmserrors.Wrap(vmserrors.EDIT_SCRATCH, rms.ExplainOwn(err, true), scratch)
 	}
 
 	// keep is set when the directory holds what the user typed, and a message
@@ -257,14 +257,14 @@ func (c *Context) Edit(name string, host, readonly bool) error {
 
 	before, err := writeScratch(path, file)
 	if err != nil {
-		return vmserrors.New(vmserrors.EDIT_SCRATCH, scratch, err.Error())
+		return vmserrors.Wrap(vmserrors.EDIT_SCRATCH, rms.ExplainOwn(err, true), scratch)
 	}
 
 	command := editorCommand()
 
 	words, err := editorArguments(command, path)
 	if err != nil {
-		return vmserrors.New(vmserrors.EDIT_COMMAND, command, err.Error())
+		return vmserrors.Wrap(vmserrors.EDIT_COMMAND, rms.ExplainOwn(err, false), command)
 	}
 
 	cmd, hangUp := HostCommand(words[0], words[1:]...)
@@ -306,7 +306,7 @@ func (c *Context) Edit(name string, host, readonly bool) error {
 	}
 
 	if file.MixedControl {
-		c.Printf("%%EDIT-W-VFCCONTROL, the records of %s had different control bytes, and the new version's are all the same\n", file.Spec)
+		c.Printf("%%EDIT-W-VFCCONTROL, the records of %s had different control bytes - all are the same in the new version\n", file.Spec)
 	}
 
 	c.Printf("%%EDIT-S-CREATED, %s created, %d %s\n", created.Name, lines, map[bool]string{true: "line", false: "lines"}[lines == 1])
@@ -388,7 +388,7 @@ func saveFailure(err error, spec string) vmserrors.VMSError {
 		return vmserrors.New(vmserrors.EDIT_TOOLONG, fmt.Sprint(tooLong.Line), fmt.Sprint(tooLong.Length), spec, fmt.Sprint(tooLong.Limit))
 	}
 
-	return vmserrors.New(vmserrors.EDIT_NOTSAVED, spec, err.Error())
+	return vmserrors.Wrap(vmserrors.EDIT_NOTSAVED, rms.ExplainOwn(err, true), spec)
 }
 
 // editFailure reports a file that couldn't be opened for editing: no editor has
@@ -410,7 +410,10 @@ func editFailure(err error, name string) error {
 	case errors.As(err, &notMounted):
 		return notMountedFailure(notMounted)
 	case errors.As(err, &notFound):
-		return vmserrors.Wrap(vmserrors.SS_NOSUCHFILE, err, notFound.Spec)
+		cond := (*rms.Session)(nil).Condition(err, notFound.Spec, "", false)
+		cond.Name = notFound.Spec
+
+		return fileConditionMessage("EDIT-E", "OPENIN", cond)
 	case errors.As(err, &ambiguous):
 		return vmserrors.Wrap(vmserrors.CLI_AMBIGUOUS, err, "file specification", name)
 	case errors.As(err, &notText):

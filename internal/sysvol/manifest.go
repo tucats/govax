@@ -217,6 +217,21 @@ func (m *Manifest) Records() [][]byte {
 	return records
 }
 
+// ManifestError is a manifest record that isn't one: its number, counted
+// from 1, and what is wrong with it. Its text, written for the user,
+// names both: "GOVAX$FILES.DAT, record 3: "X" is not a file and a digest".
+type ManifestError struct {
+	Record int
+	Err    error
+}
+
+func (e *ManifestError) Error() string {
+	return fmt.Sprintf("%s, record %d: %v", ManifestName, e.Record, e.Err)
+}
+
+// Unwrap is what is wrong with the record.
+func (e *ManifestError) Unwrap() error { return e.Err }
+
 // ParseManifest reads a manifest from its file's records. Blank records
 // and comments are passed over; any other record that isn't a
 // specification followed by a digest, a KEPT= digest, or both, or by
@@ -235,7 +250,7 @@ func ParseManifest(records [][]byte) (*Manifest, error) {
 
 		e, err := parseEntry(fields)
 		if err != nil {
-			return nil, fmt.Errorf("%s, record %d: %w", ManifestName, i+1, err)
+			return nil, &ManifestError{Record: i + 1, Err: err}
 		}
 
 		m.entries[key(fields[0])] = e

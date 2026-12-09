@@ -319,7 +319,7 @@ func (c *Context) ramDiskRefusal(err error, unit string) error {
 		return vmserrors.New(vmserrors.SS_DEVMOUNT, unit)
 	}
 
-	return vmserrors.Wrap(vmserrors.SS_NOMOUNT, err, unit)
+	return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, true), unit)
 }
 
 // mountRAMDisk is MOUNT of the MD device unit, a RAM disk
@@ -385,7 +385,7 @@ func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Owners
 	}
 
 	if err := c.Mounts.MountMemoryAs(unit, write, opts, o); err != nil {
-		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, err, unit)
+		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, true), unit)
 	}
 
 	// A later mount's label is checked against the volume's, which can

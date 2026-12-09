@@ -169,6 +169,49 @@ Other conventions:
   manual, the User's Guide, IBM PL/I).
 - In PLI-MANUAL.md and FORTRAN-MANUAL.md, cite no phase numbers (see CLAUDE.md).
 
+## Message texts
+
+govax's messages have VMS's form, `%FACILITY-S-IDENT, text`. The rules
+below are for the text of a message that govax writes itself. Where VMS
+has a message for the same thing, govax uses VMS's text exactly, even when
+that text breaks a rule here: real MACRO capitalizes its diagnostics ("Directive
+syntax error"), and SET PASSWORD says "; please try again". Changing an
+existing VMS text to match these rules would be wrong.
+
+- **Facility.** A message that belongs to a utility uses that utility's
+  facility (MOUNT, EDIT, COPY). Any other message of govax's own uses
+  `GOVAX`.
+- **Form.** Start the text in lowercase, unless it starts with a name, a
+  keyword, or a command ("SHUTDOWN is an operator command"). End it with
+  no period. Where the text names something, give the name as an FAO
+  directive (`!S`, `!UL`) and pass it as an argument.
+- **One clause.** Join two short clauses with ", ". Put an instruction,
+  at most one, after " - " at the end, as VMS does: "unrecognized
+  command verb - check validity and spelling". Use no semicolons.
+- **Words.** Follow this guide's rules on possessives: "the definition of
+  program section !S", not "program section !S's definition". Leave out
+  "yet", "please", and phase or document citations. Say "the built-in
+  one", not "govax's own".
+- **A second fact goes on a second line**, as VMS shows a second
+  condition:
+  - a fact in words is a `vmserrors.Reason`, shown as
+    `-GOVAX-I-REASON, ...`;
+  - a file that couldn't be used is RMS's condition (`rms.Explain`, or
+    `rms.ExplainOwn` for an error from govax's own packages), such as
+    `-RMS-E-FNF, file not found`;
+  - another message is shown as itself, starting with "-".
+- **No Go text.** A message never shows Go's error text (`open x: no such
+  file or directory`, `rms: ...`). The configuration key
+  `vax.messages.cause` shows it on a last line, `-GOVAX-I-CAUSE, ...`, for
+  debugging.
+- **Host files.** Name a host file by its host path in double quotes
+  (`rms.QuoteHost`): `"./notes.txt"`. Name a volume file the way VMS
+  does.
+- **Width.** With typical arguments, keep each line within 80 columns. A
+  VMS terminal wraps a longer line, which breaks the tests that read it.
+
+The compilers' diagnostics follow the same rules.
+
 ## Checklist for a rewrite
 
 1. Read the whole section before editing, so that the rewrite keeps its

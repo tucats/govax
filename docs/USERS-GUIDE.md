@@ -1462,7 +1462,7 @@ a program's read) without a key typed for that many minutes is closed
 in the same way, after the following message:
 
 ```text
-%GOVAX-W-IDLE, no input for 30 minutes; the connection is closed
+%GOVAX-W-IDLE, no input for 30 minutes - connection closed
 ```
 
 #### Accounts for SSH users
@@ -1537,7 +1537,7 @@ for the console. If they can't, govax stops with a message such as
 this one:
 
 ```text
-govax: vax.multiuser.maxusers is 40, but S0 has room for 36 sessions of 216 pages, the console's among them: lower it, or make room (USERS-GUIDE.md, "Making room for users")
+govax: vax.multiuser.maxusers is 40, but S0 has room for 36 sessions of 216 pages, the console among them: lower it, or make room (USERS-GUIDE.md, "Making room for users")
 ```
 
 To make room, do one or more of the following:

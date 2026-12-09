@@ -472,7 +472,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 		m.processOne.CloseFiles()
 
 		if err := m.processOne.ClosePageFile(); err != nil {
-			fmt.Fprintf(m.Hooks.Output(), "%%GOVAX-W-PAGEFILE, closing the page file: %v\n", err)
+			fmt.Fprintf(m.Hooks.Output(), "%%GOVAX-W-PAGEFILE, page file not closed\n%s\n", rms.CauseLines(err, true))
 		}
 	}
 
@@ -510,7 +510,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	// A manager this session already runs had its jobs' processes in the
 	// old System, gone with it: they end as at a session's end.
 	if err := sys.EndOrphanedJobs(); err != nil {
-		fmt.Fprintf(m.Hooks.Output(), "%%GOVAX-W-QUEUES, ending the old system's batch jobs: %v\n", err)
+		fmt.Fprintf(m.Hooks.Output(), "%%GOVAX-W-QUEUES, batch jobs of the old system not ended\n%s\n", rms.CauseLines(err, true))
 	}
 
 	// A process $CREPRC creates activates its image with the console's
@@ -606,7 +606,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	// (docs/planning/PHASE-71 - process-permanent files.md, subtask 5). Defining
 	// the names can fail only for a full process table of names.
 	if err := env.OpenTerminalFiles(); err != nil {
-		fmt.Fprintf(m.Hooks.Output(), "%%GOVAX-W-PPF, opening the terminal's files: %v\n", err)
+		fmt.Fprintf(m.Hooks.Output(), "%%GOVAX-W-PPF, files of the terminal not opened\n%s\n", rms.CauseLines(err, false))
 	}
 
 	// Then the CLI's (DCL's own SYS$OUTPUT, and its command procedures'

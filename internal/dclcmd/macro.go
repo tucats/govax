@@ -563,12 +563,12 @@ func (c *Context) writeObjectModule(a *asm.Assembler, objLoc rms.FileLocation, o
 
 	module, err := a.Object(objOpts)
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.CLI_OBJWRITE, err, objLoc.Name)
+		return vmserrors.Wrap(vmserrors.CLI_OBJWRITE, rms.ExplainOwn(err, true), objLoc.Name)
 	}
 
 	records, err := obj.Encode(module)
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.CLI_OBJWRITE, err, objLoc.Name)
+		return vmserrors.Wrap(vmserrors.CLI_OBJWRITE, rms.ExplainOwn(err, true), objLoc.Name)
 	}
 
 	if _, err := s.CreateRecordFile(objLoc, rms.VariableRecords, records); err != nil {
@@ -724,7 +724,7 @@ func macroLibrary(data []byte, name string) (asm.MacroLibrary, error) {
 		}
 	}
 
-	return nil, vmserrors.Wrap(vmserrors.CLI_LIBRARY, err, name)
+	return nil, vmserrors.Wrap(vmserrors.CLI_LIBRARY, rms.ExplainOwn(err, false), name)
 }
 
 // starletMacros is STARLET.MLB, the last library MACRO searches. It's

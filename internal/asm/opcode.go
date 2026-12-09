@@ -117,7 +117,7 @@ func (a *Assembler) assembleOpcode(c *cursor) error {
 		start := c.pos
 
 		if err := a.assembleOperand(c, inst, n); err != nil {
-			return vmserrors.Wrap(vmserrors.GOVAX_OPERANDERR, err, inst.Name, n+1)
+			return vmserrors.Wrap(vmserrors.GOVAX_OPERANDERR, vmserrors.AsReason(err), inst.Name, n+1)
 		}
 
 		c.skipBlanks()

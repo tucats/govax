@@ -89,8 +89,8 @@ func TestAuditConfig(t *testing.T) {
 
 	for _, want := range []string{
 		"\nWarning, the following invalid or unrecognized config value(s) will be ignored:\n   vax.colour\n",
-		"\nWarning, vax.debug.rms is \"yes\"; it must be true or false (or 1 or 0, t or f), and its default will be used\n",
-		"\nWarning, vax.process.preempt is \"sometimes\"; it must be one of all, user, none, and its default will be used\n",
+		"\nWarning, vax.debug.rms is \"yes\" - it must be true or false (or 1 or 0, t or f), and its default will be used\n",
+		"\nWarning, vax.process.preempt is \"sometimes\" - it must be one of all, user, none, and its default will be used\n",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("the audit lacks %q:\n%s", want, out.String())

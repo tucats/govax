@@ -97,8 +97,11 @@ func TestPageFileCantBeOpened(t *testing.T) {
 		}
 	}
 
-	if got := strings.Count(out.String(), "%GOVAX-W-NOPAGEFILE, page file DUA0:[SYSEXE]PAGEFILE.SYS not opened"); got != 1 {
-		t.Errorf("console output %q: want one NOPAGEFILE message", out)
+	want := "%GOVAX-W-NOPAGEFILE, page file DUA0:[SYSEXE]PAGEFILE.SYS not opened - paging continues without one\n" +
+		"-RMS-F-DEV, error in device name or inappropriate device type for operation\n" +
+		"-SYSTEM-W-NOSUCHDEV, no such device available\n"
+	if out.String() != want {
+		t.Errorf("console output %q, want %q, once", out, want)
 	}
 
 	if _, ok := env.AllocatePageFile(1); ok {
@@ -364,7 +367,7 @@ func TestInstallPageFileCantGrow(t *testing.T) {
 	}
 
 	want := "%GOVAX-W-PAGEFILESIZE, page file DUA0:[000000]PAGEFILE.SYS;1 kept at " +
-		strconv.FormatUint(uint64(size), 10) + " blocks; it couldn't grow to 10000000\n-GOVAX-W-REASON, "
+		strconv.FormatUint(uint64(size), 10) + " blocks, unable to grow to 10000000\n-RMS-"
 	if !strings.HasPrefix(out.String(), want) {
 		t.Errorf("console output %q, want %q...", out, want)
 	}
