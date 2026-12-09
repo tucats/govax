@@ -1,0 +1,101 @@
+WHAT.TXT - the WHAT command, an example program in SYS$EXAMPLES
+
+WHAT shows what each user on the system is running: a line for each
+process of a user's job, with its PID, its terminal, its user, the program
+it is running, the CPU time it has used, and how long it has been logged
+in. HELP WHAT, once its help is added (below), describes the command.
+
+  $ WHAT
+  WHAT on BabyGrand at  9-DEC-2026 10:36:45, showing 2 users
+  PID      Term   User           Executing          CPU Time      Duration
+  00000302 OPA0   SYSTEM         PLIG            00:00:00.03    0 01:23:53
+  00000304 TTA3  *TOM            WHAT            00:00:02.01    0 00:19:01
+  00000310 BATCH  TOM            FCALC           00:00:05.39    0 00:04:45
+
+WHAT is written in PL/I, as a VMS utility would be, and uses only what VMS
+gives a program, so the same WHAT.EXE runs on VMS (below). It is off
+until a system manager turns it on.
+
+
+The files
+
+  WHAT.PLI       the program, commented for a reader new to PL/I and VMS
+  WHAT.CLD       the definition of the WHAT command, for SET COMMAND
+  WHAT.HLP       its help, for HELPLIB
+  BUILDWHAT.COM  builds WHAT.EXE from WHAT.PLI
+  WHAT.TXT       this file
+
+The image itself is SYS$SYSTEM:WHAT.EXE, which govax supplies.
+
+
+Turning WHAT on
+
+WHAT must see every user's processes, which takes the WORLD privilege. A
+user's process doesn't have it, so the image is installed with it: while
+WHAT.EXE runs, whoever runs it has WORLD, and only WHAT has it.
+
+1. Install the image at each start. Installed images are a list in memory
+   that a start begins empty, so SYS$MANAGER:SYSTARTUP_VMS.COM installs
+   it, with this line, which is there to be uncommented (take the "$! "
+   from its front):
+
+     $ install add sys$system:what.exe /privileged=(world)
+
+   STARTUP.COM installs PLIGRTL, the PL/I run-time library WHAT uses: an
+   image installed with privileges may use only installed shareable
+   images.
+
+2. Give every user the command. SET COMMAND adds a verb to the commands of
+   the process that gives it, so SYS$MANAGER:SYLOGIN.COM, which every
+   login and batch job runs, gives it, with this line, uncommented:
+
+     $ set command sys$examples:what
+
+3. Add its help to the system's help library, once (with SYSTEM's
+   privileges, as SYS$HELP:HELPLIB.HLB is the system's):
+
+     $ library/help/insert sys$help:helplib sys$examples:what
+
+   A newer govax's help leaves this topic in place.
+
+SYLOGIN.COM and SYSTARTUP_VMS.COM are written once, when govax makes its
+system volume, and never replaced: a volume made before govax had WHAT
+lacks the two lines, which you add as they are above.
+
+Not installed, WHAT still runs, but shows only the processes its user may
+see: their own, and their group's with the GROUP privilege.
+
+
+Changing WHAT
+
+Copy the files to a directory of your own, change WHAT.PLI there, and
+build it with your copy of BUILDWHAT.COM, which makes WHAT.EXE in your
+default directory. Try it with RUN before you put it in SYS$SYSTEM
+(@BUILDWHAT INSTALL does that), then install it anew:
+
+  $ install replace sys$system:what.exe
+
+WHAT is linked /NOTRACEBACK: INSTALL refuses to give privileges to an
+image linked with traceback, as VMS's does.
+
+
+WHAT on VMS
+
+WHAT.EXE runs on VMS 7.1 with govax's PL/I run-time library, PLIGRTL.EXE,
+which VMS lacks. Copy both from govax's system volume (SYS$SYSTEM:WHAT.EXE
+and SYS$SHARE:PLIGRTL.EXE) to the VAX as binary files, PLIGRTL.EXE into
+SYS$COMMON:[SYSLIB], and then, in SYSTARTUP_VMS.COM:
+
+  $ install add sys$share:pligrtl /open/shared/header_resident
+  $ install add sys$system:what.exe /privileged=(world)
+
+VMS's activator finds the shareable images of an image installed with
+privileges only by executive-mode logical names, or in SYS$SHARE, and
+only installed ones. PLIGRTL in SYS$SHARE needs no logical name; one kept
+elsewhere needs a logical name defined /SYSTEM/EXECUTIVE_MODE:
+
+  $ define/system/executive_mode pligrtl dka100:[govax]pligrtl.exe
+
+WHAT.CLD names SYS$SYSTEM:WHAT, so copy WHAT.CLD to the VAX too, and give
+SET COMMAND for it in SYS$MANAGER:SYLOGIN.COM, as above. On a VMS with no
+TCP/IP, WHAT's heading names the node (its SCSNODE name).

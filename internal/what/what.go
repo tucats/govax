@@ -13,13 +13,15 @@
 //	src/what.cld       the WHAT verb's definition, for SET COMMAND
 //	src/what.hlp       HELP WHAT, for a manager to add to HELPLIB
 //	src/buildwhat.com  the DCL procedure that builds WHAT.EXE on govax
+//	src/what.txt       what the files are, and how a manager turns WHAT
+//	                   on, on govax and on VMS
 //	what.exe           the image, generated from the source and committed
 //
 // "go generate ./internal/what" rebuilds what.exe with govax's own
 // compiler, assembler, and linker (internal/what/build), and a test
 // checks that the committed image is what the sources build. On the
-// system volume the image is SYS$SYSTEM:WHAT.EXE, and the sources are in
-// SYS$EXAMPLES.
+// system volume (internal/sysvol) the image is SYS$SYSTEM:WHAT.EXE, and
+// the files in src are in SYS$EXAMPLES (ExampleFiles).
 package what
 
 import (
@@ -32,7 +34,7 @@ import (
 
 // Files holds the sources, the build procedure, and the built image.
 //
-//go:embed src/what.pli src/what.cld src/what.hlp src/buildwhat.com what.exe
+//go:embed src/what.pli src/what.cld src/what.hlp src/buildwhat.com src/what.txt what.exe
 var Files embed.FS
 
 // The files' names in Files.
@@ -41,6 +43,7 @@ const (
 	CommandFile   = "src/what.cld"
 	HelpFile      = "src/what.hlp"
 	ProcedureFile = "src/buildwhat.com"
+	TextFile      = "src/what.txt"
 	ImageFile     = "what.exe"
 )
 
@@ -51,6 +54,12 @@ const Name = "WHAT"
 // Image returns WHAT.EXE's contents. The bytes are shared: the caller
 // must not change them.
 func Image() []byte { return image }
+
+// ExampleFiles are the names in Files of the files that go in
+// SYS$EXAMPLES, in the order the system volume lists them.
+func ExampleFiles() []string {
+	return []string{SourceFile, CommandFile, HelpFile, ProcedureFile, TextFile}
+}
 
 // VolumeName is the name a source file has on the system volume, in
 // SYS$EXAMPLES: WHAT.PLI for src/what.pli.

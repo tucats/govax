@@ -37,6 +37,7 @@ import (
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -91,6 +92,13 @@ type Options struct {
 	// What it writes goes to the line, not Out, once process 1 has its
 	// terminal.
 	DrivenConsole bool
+
+	// SystemVolume boots from a system volume of its own, as
+	// consoletest.NewSystem does: the volume made on DUA0, in a
+	// temporary directory, and its STARTUP.COM run (with its
+	// SYSTARTUP_VMS.COM), so that SYS$SYSTEM, SYS$EXAMPLES, SYS$SYLOGIN,
+	// and the rest are there, and each login runs SYLOGIN.COM.
+	SystemVolume bool
 }
 
 // System is a booted console and its Lines.
@@ -170,10 +178,24 @@ func New(t testing.TB, opts Options) *System {
 		t.Fatal(err)
 	}
 
+	if opts.SystemVolume {
+		t.Cleanup(func() { _ = c.Mounts.DismountAll() })
+
+		r := c.Commands().MountSystemVolume(dclcmd.SystemVolume{
+			File: filepath.Join(t.TempDir(), "govax-system.dsk"),
+			Type: consoletest.SystemType,
+		})
+		if !r.Mounted {
+			t.Fatalf("system volume not mounted: %+v\n%s", r, out.String())
+		}
+	}
+
 	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
 	consoletest.InstallDebugger(t, c, d)
 
-	if err := c.RunHostProcedure("startup.com", d.Dispatch); err != nil {
+	// RunStartup runs the system volume's STARTUP.COM when there is one,
+	// and govax's own otherwise.
+	if err := c.RunStartup(d.Dispatch); err != nil {
 		t.Fatalf("STARTUP.COM: %v\n%s", err, out.String())
 	}
 

@@ -52,4 +52,15 @@ $! $ start/queue sys$batch
 $! $ set on
 $!  -- batch queue: end --
 $!
+$!  WHAT, a command that shows what each user is running (its help, and
+$!  how to turn it on, are in SYS$EXAMPLES:WHAT.TXT). To see every
+$!  user's processes it needs the WORLD privilege, which installing it
+$!  gives it while it runs: the line below, once you take the "$! " from
+$!  its front, installs it at each start. SYLOGIN.COM has the line that
+$!  gives every user the command.
+$!
+$!  -- WHAT: begin --
+$! $ install add sys$system:what.exe /privileged=(world)
+$!  -- WHAT: end --
+$!
 $ exit

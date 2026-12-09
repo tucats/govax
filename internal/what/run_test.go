@@ -6,38 +6,18 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/console/consoletest"
-	"github.com/tucats/govax/internal/sysvol"
-	"github.com/tucats/govax/internal/what"
 )
 
-// The directories the system volume keeps WHAT in: SYS$SYSTEM and
-// SYS$EXAMPLES, as the volume lays them out.
-const (
-	sysSystem   = "[SYSTEM.SYSEXE]"
-	sysExamples = "[SYSTEM.SYSHLP.EXAMPLES]"
-)
-
-// whatSystem is a system with WHAT.EXE in SYS$SYSTEM, its sources in
-// SYS$EXAMPLES, and WHAT added to the console's commands by SET COMMAND,
-// as a manager's SYLOGIN.COM would add it; the default directory [TEST],
-// empty. The host's name is BabyGrand, whatever computer the test runs
-// on.
+// whatSystem is a system as govax makes it, with WHAT.EXE in SYS$SYSTEM
+// and its sources in SYS$EXAMPLES (internal/sysvol), and WHAT added to
+// the console's commands by SET COMMAND, as SYLOGIN.COM's line does once
+// a manager uncomments it; the default directory [TEST], empty. The
+// host's name is BabyGrand, whatever computer the test runs on.
 func whatSystem(t *testing.T) *consoletest.System {
 	t.Helper()
 
 	s := consoletest.NewSystem(t, nil)
 	s.Console.RTL.System.HostName = "BabyGrand"
-
-	s.WriteFile(sysSystem+"WHAT.EXE", what.Image(), sysvol.Binary)
-
-	for _, file := range []string{what.SourceFile, what.CommandFile, what.HelpFile, what.ProcedureFile} {
-		text, err := what.Files.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		s.WriteText(sysExamples+what.VolumeName(file), strings.Split(strings.TrimSuffix(string(text), "\n"), "\n")...)
-	}
 
 	s.Quietly("SET COMMAND SYS$EXAMPLES:WHAT",
 		"CREATE/DIRECTORY SYS$SYSDEVICE:[TEST]", "SET DEFAULT SYS$SYSDEVICE:[TEST]")
@@ -188,20 +168,20 @@ func TestWhatInstalled(t *testing.T) {
 	}
 }
 
-// TestWhatHelp: WHAT.HLP, put in a help library as a manager would put
-// it in HELPLIB, gives HELP WHAT and its subtopics.
+// TestWhatHelp: WHAT.HLP, put in the system's help library as WHAT.TXT
+// tells a manager to, gives HELP WHAT and its subtopics.
 func TestWhatHelp(t *testing.T) {
 	t.Parallel()
 
 	s := whatSystem(t)
-	s.Quietly("LIBRARY/CREATE/HELP WHATHELP", "LIBRARY/HELP/INSERT WHATHELP SYS$EXAMPLES:WHAT")
+	s.Quietly("LIBRARY/HELP/INSERT SYS$HELP:HELPLIB SYS$EXAMPLES:WHAT")
 
-	out := s.Run("HELP/NOPROMPT/LIBRARY=SYS$SYSDEVICE:[TEST]WHATHELP WHAT /BY_USER")
+	out := s.Run("HELP/NOPROMPT WHAT /BY_USER")
 	if !strings.Contains(out, "Shows the processes in order of user name") {
 		t.Errorf("HELP WHAT /BY_USER:\n%s", out)
 	}
 
-	out = s.Run("HELP/NOPROMPT/LIBRARY=SYS$SYSDEVICE:[TEST]WHATHELP WHAT")
+	out = s.Run("HELP/NOPROMPT WHAT")
 	for _, want := range []string{"Shows what each user on the system is running", "Additional information available:", "Description", "Qualifiers", "Examples"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("HELP WHAT has no %q:\n%s", want, out)

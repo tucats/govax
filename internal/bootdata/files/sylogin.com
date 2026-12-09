@@ -49,4 +49,14 @@ $     endif
 $ endif
 $!  -- scratch directory: end --
 $!
+$!  WHAT, a command that shows what each user is running (its help, and
+$!  how to turn it on, are in SYS$EXAMPLES:WHAT.TXT). SET COMMAND adds it
+$!  to the commands of the process that gives it, so the line below, once
+$!  you take the "$! " from its front, gives it to every login and batch
+$!  job. SYSTARTUP_VMS.COM has the line that installs it.
+$!
+$!  -- WHAT: begin --
+$! $ set command sys$examples:what
+$!  -- WHAT: end --
+$!
 $ exit

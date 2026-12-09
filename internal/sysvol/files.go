@@ -16,6 +16,7 @@ import (
 	"github.com/tucats/govax/internal/pcalc"
 	plisysdef "github.com/tucats/govax/internal/pli/sysdef"
 	"github.com/tucats/govax/internal/plirtl"
+	"github.com/tucats/govax/internal/what"
 )
 
 // The system volume's label, and its default device and disk type
@@ -60,6 +61,9 @@ const (
 // DCLSHRExamples the sources of SYS$SHARE:DCLSHR.EXE and
 // SYS$SYSTEM:TYPE.EXE (internal/dclshr), with BUILDDCLSHR.COM, MYTYPE.CLD,
 // and a README.TXT (docs/planning/PHASE-154 - native TYPE.md, D.8).
+// Examples itself, SYS$EXAMPLES, holds WHAT's sources, with
+// BUILDWHAT.COM, WHAT.CLD, WHAT.HLP, and WHAT.TXT (internal/what;
+// docs/planning/PHASE-159 - WHAT utility.md, D.9).
 const (
 	Examples       = "[SYSTEM.SYSHLP.EXAMPLES]"
 	FcalcExamples  = "[SYSTEM.SYSHLP.EXAMPLES.FCALC]"
@@ -185,6 +189,9 @@ func Files() []File {
 		// TYPE (docs/planning/PHASE-154 - native TYPE.md): DCL runs it for
 		// the TYPE command while it is there.
 		{Directory: SysExe, Name: "TYPE.EXE", Format: Binary, read: dclshrFile(dclshr.TypeImageFile)},
+		// WHAT (docs/planning/PHASE-159 - WHAT utility.md): off until a
+		// manager installs it and gives SET COMMAND for it (WHAT.TXT).
+		{Directory: SysExe, Name: "WHAT.EXE", Format: Binary, read: whatFile(what.ImageFile)},
 
 		{Directory: SysMgr, Name: "STARTUP.COM", Format: Text, read: boot("startup.com")},
 		{Directory: SysMgr, Name: "SYSTARTUP_VMS.COM", Format: Text, Kind: Seeded, read: boot("systartup_vms.com")},
@@ -250,6 +257,17 @@ func Files() []File {
 			Name:      strings.ToUpper(name),
 			Format:    Text,
 			read:      boot("examples/cli/" + name),
+		})
+	}
+
+	// WHAT's sources, its command definition, help, build procedure,
+	// and WHAT.TXT, in SYS$EXAMPLES itself.
+	for _, name := range what.ExampleFiles() {
+		files = append(files, File{
+			Directory: Examples,
+			Name:      what.VolumeName(name),
+			Format:    Text,
+			read:      whatFile(name),
 		})
 	}
 
@@ -393,6 +411,11 @@ func fcalcSources() []string {
 	}
 
 	return names
+}
+
+// whatFile returns a reader of one of internal/what's files.
+func whatFile(name string) func() ([]byte, error) {
+	return func() ([]byte, error) { return what.Files.ReadFile(name) }
 }
 
 // pcalcFile returns a reader of one of internal/pcalc's files.

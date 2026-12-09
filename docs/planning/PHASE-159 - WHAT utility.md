@@ -4,7 +4,8 @@
 and reviewed the same day ("The review"): every recommendation taken.
 The probe (subtask 2) done 2026-12-09 in two rounds ("The probe's
 results"). govax's groundwork (subtask 3) done 2026-12-09. WHAT itself
-(subtask 4) done 2026-12-09.
+(subtask 4) done 2026-12-09. On the system volume, with the multiuser
+tests (subtask 5), done 2026-12-09.
 
 The author's request (2026-12-09): write a new utility, WHAT, in PL/I,
 its sources in the `SYS$EXAMPLES` area. It is an installed image, with
@@ -669,7 +670,7 @@ and times.
    here. (done 2026-12-09)
 5. **On the system volume, and the multiuser tests**: the `sysvol`
    entries (D.9), the startup and login procedures' lines (D.10),
-   WHAT.TXT, and D.12's multitest cases.
+   WHAT.TXT, and D.12's multitest cases. (done 2026-12-09)
 6. **WHAT on VMS**: WHAT.EXE and PLIGRTL.EXE copied to the simh VAX
    (built there from `.MAR` if a copied image won't do, as pli137 did),
    installed, SET COMMAND, and run with the login and a batch job, each
@@ -843,8 +844,48 @@ and times.
     of `/BY_PID` and `/BY_USER` wins either way round, abbreviated
     (`/BY_P/INTER/BY_U`) too.
 
+- **2026-12-09** — Subtask 5, on the system volume and the multiuser
+  tests, done.
+  - `sysvol` (D.9): SYS$SYSTEM:WHAT.EXE, supplied; WHAT.PLI, WHAT.CLD,
+    WHAT.HLP, BUILDWHAT.COM, and WHAT.TXT in SYS$EXAMPLES itself
+    (`what.ExampleFiles`), each supplied, so a volume made before this
+    phase gets them at its next start. `TestFileTable` names them.
+  - WHAT.TXT (`internal/what/src/what.txt`): what WHAT is, its files, the
+    three steps that turn it on (the INSTALL at each start, SET COMMAND in
+    SYLOGIN.COM, the help inserted in HELPLIB once, which a newer govax's
+    help refresh keeps, being the user's module), changing it, and running
+    it on VMS: WHAT.EXE and govax's PLIGRTL.EXE copied there, PLIGRTL in
+    SYS$SHARE (or elsewhere by an executive-mode logical name) and
+    installed /OPEN/SHARED/HEADER_RESIDENT, WHAT /PRIVILEGED=(WORLD), as
+    V.9's rule asks (unconfirmed until subtask 6 runs it there).
+  - D.10's lines, commented out, each between `-- WHAT: begin --` and
+    `-- WHAT: end --` marks as the other recipes are: SYSTARTUP_VMS.COM's
+    INSTALL, SYLOGIN.COM's SET COMMAND. Both files are seeded, written
+    once, so a volume made before this phase lacks them; WHAT.TXT says so.
+  - `multitest.Options.SystemVolume`: a System booted from a system volume
+    of its own, as `consoletest.NewSystem` is (`RunStartup` runs the
+    volume's STARTUP.COM, and govax's own without one, as before).
+  - `multitest`'s `TestWhat` (D.12): booted from the volume, SYLOGIN.COM's
+    WHAT block uncommented (a new version), the operator running
+    SYSTARTUP_VMS.COM's; ALICE at a terminal with a subprocess running
+    SLEEPER, ZED in CREATE (a Go command: WHAT shows its pseudo-image,
+    CREATE), TESTER's batch job at DCL. ALICE, before the install, sees
+    only her two processes (one user); the operator, after it, every
+    process under `/ALL`, `/BY_USER`, both sort qualifiers in each order,
+    abbreviated, `/BATCH`, `/INTERACTIVE`, and `/ALL/BY_USER`; ALICE,
+    WHAT now installed with WORLD, every process, her line marked. Times
+    masked; the expected lines are made from the processes' own PIDs,
+    terminals, and user names, sorted as WHAT should sort them (the batch
+    job and the subprocess start in either order). Also under `-race`.
+  - `internal/what`'s tests now use the volume's copies, and
+    `TestWhatHelp` inserts WHAT.HLP into SYS$HELP:HELPLIB, as WHAT.TXT
+    says, before HELP WHAT.
+
 ## Where things stand
 
-Subtask 5, WHAT on the system volume and the multiuser tests, is next:
-`sysvol`'s entries replace what `internal/what`'s tests write to the
-volume themselves (`whatSystem`).
+Subtask 6, WHAT on VMS, is next: WHAT.EXE and PLIGRTL.EXE copied to the
+simh VAX (or PLIGRTL built there from its `.MAR`, as pli137 did),
+installed as WHAT.TXT's "WHAT on VMS" says, SET COMMAND, and run with the
+login and a batch job under each qualifier; the log kept in
+`testdata/what159/vax/`, with an oracle for the form. WHAT.TXT's VMS
+steps are confirmed or corrected by that run.
