@@ -111,7 +111,7 @@ func InitializeContainerWith(path string, blocks uint32, label string, clusterSi
 
 	c, err := diskimage.Create(path, blocks)
 	if err != nil {
-		return fmt.Errorf("rms: initializing %s: %w", path, err)
+		return &ContainerCreateError{Path: path, Err: err}
 	}
 
 	// diskimage.Create always succeeds in creating the host file before
@@ -134,3 +134,18 @@ func InitializeContainerWith(path string, blocks uint32, label string, clusterSi
 
 	return nil
 }
+
+// ContainerCreateError is a container file InitializeContainerWith
+// couldn't make: the host's error creating or sizing it, Err, which the
+// caller turns into RMS's condition for the file (a directory that isn't
+// there, a protection the host refuses).
+type ContainerCreateError struct {
+	Path string
+	Err  error
+}
+
+func (e *ContainerCreateError) Error() string {
+	return fmt.Sprintf("rms: initializing %s: %v", e.Path, e.Err)
+}
+
+func (e *ContainerCreateError) Unwrap() error { return e.Err }

@@ -107,8 +107,9 @@ func TestLogicalNames_fileCommands(t *testing.T) {
 		t.Error("DISK$WORKA survived DISMOUNT")
 	}
 
-	// "_" suppresses translation, so _BOTH: is a (nonexistent) device.
-	wantDispatchStatus(t, d, "DISMOUNT _BOTH:", vmserrors.SS_DEVNOTMOUNT)
+	// "_" suppresses translation, so _BOTH: is a device, one the system
+	// hasn't.
+	wantDispatchStatus(t, d, "DISMOUNT _BOTH:", vmserrors.SS_NOSUCHDEV)
 }
 
 // TestLNMRoundTrip_assembledProgram is docs/planning/PHASE-25.md subtask 8's

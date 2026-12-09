@@ -183,8 +183,8 @@ func TestLoadEvaxGrammar_mountDismount(t *testing.T) {
 }
 
 // TestLoadEvaxGrammar_initializeVaxContainer regresses Phase 23 subtask 1's
-// INITIALIZE grammar addition: the bare verb has no handler of its own and
-// redirects via /VAX and /CONTAINER to two separate syntaxes -- see
+// INITIALIZE grammar addition: the bare verb takes VMS's device and label
+// and redirects via /VAX and /CONTAINER to two separate syntaxes -- see
 // docs/planning/PHASE-23.md's "INITIALIZE: unifying INIT and INITIALIZE under one
 // verb" design section.
 func TestLoadEvaxGrammar_initializeVaxContainer(t *testing.T) {
@@ -197,8 +197,12 @@ func TestLoadEvaxGrammar_initializeVaxContainer(t *testing.T) {
 		t.Fatal("missing verb INITIALIZE")
 	}
 
-	if len(initialize.Parameters) != 0 {
-		t.Errorf("INITIALIZE has %d parameters, want 0 (it never has its own handler)", len(initialize.Parameters))
+	// The bare verb's parameters are VMS's INITIALIZE device label, which
+	// govax answers without carrying out (Phase 157,
+	// internal/dclcmd/initdevice.go).
+	if len(initialize.Parameters) != 2 || initialize.Parameters[0].Name != "DEVICE" ||
+		initialize.Parameters[1].Name != "LABEL" {
+		t.Errorf("INITIALIZE parameters = %+v, want DEVICE and LABEL", initialize.Parameters)
 	}
 
 	vaxQual, _, err := initialize.qualifier("VAX")

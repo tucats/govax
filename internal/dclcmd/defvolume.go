@@ -2,7 +2,6 @@ package dclcmd
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -87,7 +86,7 @@ func (c *Context) MountDefaultVolume(v DefaultVolume) {
 	device := c.ResolveUnit(deviceText)
 
 	if c.Mounts.IsSystem(device) {
-		c.warnDefaultVolume(path, fmt.Errorf("%s: is the system volume", device))
+		c.warnDefaultVolume(path, mountFailure(vmserrors.MOUNT_DEVMOUNT))
 
 		return
 	}
@@ -99,7 +98,7 @@ func (c *Context) MountDefaultVolume(v DefaultVolume) {
 
 	typeOptions, knownType := iodev.DiskTypeOptions(devType)
 	if !knownType {
-		c.warnDefaultVolume(path, fmt.Errorf("unknown device type %s", devType))
+		c.warnDefaultVolume(path, unknownDiskType(devType))
 
 		return
 	}
@@ -112,7 +111,7 @@ func (c *Context) MountDefaultVolume(v DefaultVolume) {
 	}
 
 	if _, mounted := c.Mounts.Lookup(device); mounted {
-		c.warnDefaultVolume(path, fmt.Errorf("%s: already mounted", device))
+		c.warnDefaultVolume(path, mountFailure(vmserrors.MOUNT_DEVMOUNT))
 
 		return
 	}
@@ -175,7 +174,7 @@ func (c *Context) MountDefaultVolume(v DefaultVolume) {
 	if labelRequired && volLabel != label {
 		_ = c.Dismount(device)
 
-		c.warnDefaultVolume(path, fmt.Errorf("volume label is %s, not %s", volLabel, label))
+		c.warnDefaultVolume(path, wrongVolumeLabel(volLabel, label))
 
 		return
 	}
@@ -201,7 +200,84 @@ func (c *Context) MountDefaultVolume(v DefaultVolume) {
 
 // warnDefaultVolume reports a default volume that can't be used, and why.
 func (c *Context) warnDefaultVolume(path string, cause error) {
-	c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.MOUNT_NODEFAULT, cause, path))
+	c.volumeNotMounted(vmserrors.MOUNT_NODEFAULT, path, cause)
+}
+
+// volumeNotMounted shows status's warning that the volume in the
+// container file path wasn't mounted, the path in double quotes as it was
+// configured, and under it the lines that say why (docs/planning/PHASE-157
+// - normalized messages.md, D.3 and D.6), as VMS shows a second condition:
+//
+//	%MOUNT-W-NODEFAULT, default volume "/Users/me/work.dsk" not mounted
+//	-MOUNT-F-OPENIN, error opening "/Users/me/work.dsk" as input
+//	-RMS-E-PRV, insufficient privilege or file protection violation
+//
+// cause is one of:
+//
+//   - a message already (MOUNT's, INITIALIZE's): its lines;
+//   - a Reason (vmserrors.Reason), a fact in words: -GOVAX-I-REASON;
+//   - the host's error for the container file: RMS's condition for it.
+func (c *Context) volumeNotMounted(status uint32, path string, cause error) {
+	c.Printf("%%%s\n", vmserrors.New(status, rms.QuoteHost(path)))
+
+	if cause != nil {
+		c.Printf("%s\n", c.volumeCauseLines(cause, path))
+	}
+}
+
+// volumeCauseLines is volumeNotMounted's lines for cause.
+func (c *Context) volumeCauseLines(cause error, path string) string {
+	var (
+		reason    vmserrors.Reason
+		condition vmserrors.ConditionError
+		message   vmserrors.VMSError
+		lines     []string
+	)
+
+	switch {
+	case errors.As(cause, &condition), errors.As(cause, &message):
+		// A message's own text is its first line; a wrapped Reason
+		// follows it (wrongVolumeLabel).
+		lines = append(lines, "-"+strings.TrimPrefix(firstMessage(cause), "%"))
+
+		if errors.As(cause, &reason) {
+			lines = append(lines, "-GOVAX-I-REASON, "+string(reason))
+		}
+	case errors.As(cause, &reason):
+		lines = append(lines, "-GOVAX-I-REASON, "+string(reason))
+	default:
+		lines = append(lines, conditionLines(c.hostFileCondition(cause, path, false)))
+	}
+
+	return strings.Join(lines, "\n")
+}
+
+// firstMessage is err's message without the Reason a VMSError may wrap
+// (wrongVolumeLabel's), which volumeCauseLines shows on its own line.
+func firstMessage(err error) string {
+	var message vmserrors.VMSError
+	if errors.As(err, &message) {
+		if _, isReason := message.Cause.(vmserrors.Reason); isReason {
+			message.Cause = nil
+		}
+
+		return message.Error()
+	}
+
+	return err.Error()
+}
+
+// unknownDiskType is the reason a volume configured with a device type
+// govax doesn't have isn't mounted: MOUNT's UNKDEV, and the type.
+func unknownDiskType(devType string) error {
+	return vmserrors.Wrap(vmserrors.MOUNT_UNKDEV, vmserrors.Reason(devType+" is not a disk type"))
+}
+
+// wrongVolumeLabel is the reason a volume whose label isn't the one
+// configured isn't mounted: VMS's INCVOLLABEL, and the two labels.
+func wrongVolumeLabel(found, want string) error {
+	return vmserrors.Wrap(vmserrors.MOUNT_INCVOLLABEL,
+		vmserrors.Reason("the volume is labeled "+found+", not "+want))
 }
 
 // info shows an informational message when the console is verbose.
@@ -220,7 +296,7 @@ func expandHome(path string) (string, error) {
 
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return "", err
+		return "", vmserrors.Reason("the home directory isn't known")
 	}
 
 	return filepath.Join(home, strings.TrimPrefix(path, "~")), nil

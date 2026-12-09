@@ -579,6 +579,13 @@ grammar console
     !
     verb initialize
 
+        ! VMS's INITIALIZE device label, which govax doesn't carry out:
+        ! a device the system hasn't is SS$_NOSUCHDEV, as on VMS
+        ! (internal/dclcmd/initdevice.go, Phase 157).
+        parameter   device               -
+                    /type=$name
+        parameter   label                -
+                    /type=$string
         qualifier   vax/syntax=initialize_vax
         qualifier   container/syntax=initialize_container
         qualifier   memory/syntax=initialize_memory

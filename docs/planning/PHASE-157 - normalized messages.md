@@ -646,7 +646,8 @@ comes first.
    the images regenerated; the S.7 bugs. (done 2026-12-08; S.7's `IF 1`
    and `CALL`/`1/0` go to subtask 8, PRINT is a question for the author)
 7. MOUNT, DISMOUNT, INITIALIZE, RAM disks, the default and system
-   volumes (the System Messages manual's MOUNT messages, D.6).
+   volumes (the System Messages manual's MOUNT messages, D.6). (done
+   2026-12-09)
 8. DCL's own messages (D.7).
 9. govax's own messages (D.8): the facility, then `vmserrors`, the
    literal strings, `cmd/govax`, and `sshline`; `STYLE-GUIDE.md`'s new
@@ -1031,10 +1032,71 @@ statuses and the batch job. Subtask 2 is done.
   DEVIATIONS.md's batch queue entry (COPY's OPENIN and its facility,
   confirmed).
 
+### 2026-12-09: subtask 7, MOUNT, DISMOUNT, INITIALIZE, and the volumes
+
+- **MOUNT.** A container file that can't be opened is MOUNT's OPENIN,
+  the path in quotes, over RMS's condition for the host's error
+  (`rms.ContainerOpenError`, `mountOpenFailure`): `MOUNT DUA999: X` is
+  `%MOUNT-F-OPENIN, error opening "X" as input`, `-RMS-E-FNF`, $STATUS
+  %X1072109C. A file that holds no volume (`rms.NotVolumeError`: its
+  size isn't a whole number of blocks, or it has no home block) is
+  `%MOUNT-F-BADHOMBLK, bad home block encountered on volume`, from
+  MOUNT's HELP/MESSAGE list. A name that isn't a device's form
+  (`deviceNameForm`: two or three letters and up to five digits, after
+  any node and `_`) is `%MOUNT-F-NOSUCHDEV`, as VMS 7.3 gave for
+  `MOUNT NOSUCHDEV: X` (%X1072090C, the oracle's K08); one that isn't a
+  name at all (`[FOO]`) is `%MOUNT-F-IVDEVNAM`, where CLI's
+  BADFILESPEC was. A RAM disk unit that isn't defined is
+  `%MOUNT-F-NOSUCHDEV` too. MOUNT_NOSUCHDEV and MOUNT_IVDEVNAM are
+  VMS's layout, SS$ codes under MOUNT's facility 114, as DEVALLOC and
+  DEVMOUNT were.
+- **DISMOUNT** of a device that doesn't exist is `%SYSTEM-W-NOSUCHDEV`
+  (%X00000908, K08); of one that exists with nothing mounted, still
+  `%SYSTEM-F-DEVNOTMOUNT` (`notMounted`).
+- **INITIALIZE device label**, VMS's form, now parses (CONSOLE.DCL's
+  verb gains DEVICE and LABEL) and is answered as VMS answers it for a
+  device it can't initialize (`InitializeDevice`, initdevice.go): a
+  device that doesn't exist is `%SYSTEM-W-NOSUCHDEV` (K08), one with a
+  volume mounted `%SYSTEM-F-DEVMOUNT`, any other `%SYSTEM-F-MEDOFL`.
+  INITIALIZE alone is still INSFPRM.
+- **INITIALIZE/CONTAINER.** A container the host won't create
+  (`rms.ContainerCreateError`) is `%INIT-F-OPENOUT` over RMS's
+  condition, the path in quotes (`initFailure`); a qualifier's message
+  (no /SIZE and no /DEVICE) is itself, no longer wrapped in INITFAIL;
+  ods2's failures to lay out a volume stay CLI_INITFAIL for subtask 9.
+- **The default and system volumes.** NODEFAULT and NOSYSVOL name the
+  container in quotes (with `~` expanded), and the reason goes on the
+  lines under them, never as Go text (`volumeNotMounted`): a mount's
+  failure is MOUNT's message; a device already mounted, or the system
+  volume's, `-MOUNT-F-DEVMOUNT`; a type govax hasn't, `-MOUNT-F-UNKDEV`
+  (MOUNT's list) with a REASON line naming it; a label that isn't the
+  one configured, `-MOUNT-F-INCVOLLABEL` and a REASON line with both
+  labels; a host error, RMS's condition; no home directory for `~`, a
+  REASON. SYSFILES (a refresh that failed) keeps its cause for
+  subtask 9.
+- The oracle: K08 matches but for #3 and #4, now listed as govax's own
+  (MOUNT makes the device a container is mounted on, so DUA999 is one
+  it may make, and its second parameter is a file, not a label).
+  TestShr155Oracle failed only because the day had changed since the
+  probe: `oracleMasks` gains a mask for a date before `hh:mm:ss`.
+- **Unconfirmed** (govax's choices): BADHOMBLK's and UNKDEV's numbers
+  and severities, and BADHOMBLK for any file that isn't a volume;
+  OPENIN for a container file, and INIT's OPENOUT, with RMS's status as
+  $STATUS since INIT's facility number isn't known; the device-name
+  form rule; IVDEVNAM's status; INITIALIZE's MEDOFL for a device that
+  exists with nothing mounted; DISMOUNT of such a device staying
+  DEVNOTMOUNT.
+- Documents: USERS-GUIDE.md's INITIALIZE/CONTAINER, MOUNT, and default
+  volume messages, with examples run on govax; HELP INITIALIZE on
+  INITIALIZE device.
+
 ## Where things stand
 
-- Subtask 7: MOUNT, DISMOUNT, INITIALIZE, RAM disks, the default and
-  system volumes (the oracle's K08).
+- Subtask 8: DCL's own messages (D.7), with S.7's `IF 1`, CALL's
+  status, and `X = 1/0`.
+- For subtask 9: CLI_INITFAIL (ods2's failures to lay out a volume),
+  MOUNT's SYSFILES, and the SS_NOMOUNT fallbacks of DISMOUNT, which
+  still carry a Go cause.
 - COPY's and APPEND's success messages (COPIED, APPENDED, CREATED, and
   /TEST's) still name a host file without quotes; BACKUP's are quoted.
   For subtask 9, with govax's own messages.

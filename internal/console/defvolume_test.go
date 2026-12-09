@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/rms"
 )
 
 // TestMountDefaultVolume_noFile confirms an unset container file does
@@ -117,7 +118,8 @@ func TestMountDefaultVolume_existing(t *testing.T) {
 
 		c.cmd().MountDefaultVolume(dclcmd.DefaultVolume{File: path, Label: "WORK"})
 
-		if out := buf.String(); !strings.Contains(out, "%MOUNT-W-NODEFAULT, default volume "+path+" not mounted: volume label is OLDVOL, not WORK") {
+		if out := buf.String(); !strings.Contains(out, "%MOUNT-W-NODEFAULT, default volume "+rms.QuoteHost(path)+" not mounted\n"+
+			"-MOUNT-F-INCVOLLABEL, incorrect volume label\n-GOVAX-I-REASON, the volume is labeled OLDVOL, not WORK\n") {
 			t.Errorf("output = %q, want a NODEFAULT warning about the label", out)
 		}
 
@@ -192,7 +194,7 @@ func TestMountDefaultVolume_badType(t *testing.T) {
 
 	c.cmd().MountDefaultVolume(dclcmd.DefaultVolume{File: path, Type: "RZ99"})
 
-	if !strings.Contains(buf.String(), "unknown device type RZ99") {
+	if !strings.Contains(buf.String(), "-MOUNT-F-UNKDEV, unknown device type\n-GOVAX-I-REASON, RZ99 is not a disk type\n") {
 		t.Errorf("output = %q, want an unknown-type warning", buf.String())
 	}
 

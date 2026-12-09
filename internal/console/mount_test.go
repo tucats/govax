@@ -140,11 +140,11 @@ func TestConsoleMount_alreadyMounted(t *testing.T) {
 }
 
 // TestConsoleMount_badContainer confirms a Mount naming a container path
-// that doesn't exist fails with the real SS_NOMOUNT status (the generic
-// "the MOUNT operation itself could not be completed" code), and leaves
-// no device record behind -- Console.Mount only auto-creates a device
-// after the underlying mount has actually succeeded, so a failed MOUNT
-// never leaves a phantom disk device pointing at nothing.
+// that doesn't exist is MOUNT's OPENIN, the path in quotes, over RMS$_FNF
+// (docs/planning/PHASE-157 - normalized messages.md, subtask 7), and
+// leaves no device record behind -- Console.Mount only auto-creates a
+// device after the underlying mount has actually succeeded, so a failed
+// MOUNT never leaves a phantom disk device pointing at nothing.
 func TestConsoleMount_badContainer(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
@@ -152,12 +152,9 @@ func TestConsoleMount_badContainer(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "does-not-exist.dsk")
 
 	err := c.cmd().Mount("DUA0", missing, true)
-	if err == nil {
-		t.Fatal("Mount of a nonexistent container = nil error, want SS_NOMOUNT")
-	}
-
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_NOMOUNT)) {
-		t.Errorf("Mount error = %v, want SS_NOMOUNT", err)
+	want := "MOUNT-F-OPENIN, error opening \"" + missing + "\" as input\n-RMS-E-FNF, file not found"
+	if err == nil || err.Error() != want {
+		t.Errorf("Mount error = %v, want %q", err, want)
 	}
 
 	if _, ok := c.Devices.Find("DUA0"); ok {
@@ -197,6 +194,7 @@ func TestConsoleDismount(t *testing.T) {
 func TestConsoleDismount_notMounted(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
+	c.Devices.Define("DUA0", iodev.DeviceOptions{DevClass: iodev.DeviceClassDisk})
 
 	err := c.cmd().Dismount("DUA0")
 	if err == nil {
@@ -389,7 +387,7 @@ func TestShowDevices_liveStatsReflectARealFile(t *testing.T) {
 	if filesAfter != filesBefore+1 {
 		t.Errorf("Number of files after creating one file = %d, want %d", filesAfter, filesBefore+1)
 	}
-	
+
 	if freeAfter >= freeBefore {
 		t.Errorf("Free blocks after creating a file = %d, want fewer than before (%d)", freeAfter, freeBefore)
 	}
@@ -467,7 +465,8 @@ func TestDispatch_mountNowriteViaDCL(t *testing.T) {
 // somewhere in the grammar-dispatch plumbing.
 func TestDispatch_dismountNotMountedViaDCL(t *testing.T) {
 	t.Parallel()
-	d, _ := newTestDispatcher(t)
+	d, c := newTestDispatcher(t)
+	c.Devices.Define("DUA0", iodev.DeviceOptions{DevClass: iodev.DeviceClassDisk})
 
 	err := d.Dispatch("DISMOUNT DUA0")
 	if err == nil {

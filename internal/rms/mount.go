@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"sort"
 	"strings"
 
@@ -210,18 +211,55 @@ func (t *MountTable) Mount(device, path string, writable bool) error {
 		container, err = diskimage.Open(path)
 	}
 
+	// A container file that can't be opened (or stat'ed) is a
+	// *ContainerOpenError, the host's error under it; one that opens but
+	// holds no volume (its size isn't a whole number of blocks, or ods2
+	// finds no home block) a *NotVolumeError.
 	if err != nil {
-		return fmt.Errorf("rms: mounting %s on %s: %w", path, key, err)
+		if errors.As(err, new(*fs.PathError)) {
+			return &ContainerOpenError{Path: path, Device: key, Err: err}
+		}
+
+		return &NotVolumeError{Path: path, Device: key, Err: err}
 	}
 
 	if err := t.mountContainer(key, container, writable); err != nil {
-		return fmt.Errorf("rms: mounting %s on %s: %w", path, key, err)
+		return &NotVolumeError{Path: path, Device: key, Err: err}
 	}
 
 	t.mounts[key].path = path
 
 	return nil
 }
+
+// ContainerOpenError is a container file Mount couldn't open: Path, as
+// MOUNT was given it, Device, the device it was to be mounted on, and Err,
+// the host's error (an *fs.PathError), which says why: hfs.Status reads it
+// as RMS's condition.
+type ContainerOpenError struct {
+	Path, Device string
+	Err          error
+}
+
+func (e *ContainerOpenError) Error() string {
+	return fmt.Sprintf("rms: mounting %s on %s: %v", e.Path, e.Device, e.Err)
+}
+
+func (e *ContainerOpenError) Unwrap() error { return e.Err }
+
+// NotVolumeError is a container file Mount opened that holds no ODS-2
+// volume: its size isn't a whole number of 512-byte blocks, or it has no
+// home block ods2 can mount. Err is the reason, in words.
+type NotVolumeError struct {
+	Path, Device string
+	Err          error
+}
+
+func (e *NotVolumeError) Error() string {
+	return fmt.Sprintf("rms: mounting %s on %s: %v", e.Path, e.Device, e.Err)
+}
+
+func (e *NotVolumeError) Unwrap() error { return e.Err }
 
 // mountContainer mounts the ODS-2 volume on container on the device whose
 // normalized name is key: Mount's work once its container file is open,

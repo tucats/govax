@@ -92,7 +92,7 @@ func (c *Context) mountAs(device, path string, write bool, o rms.Ownership) erro
 	}
 
 	if err := c.Mounts.MountAs(device, path, write, o); err != nil {
-		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, err, device)
+		return c.mountOpenFailure(err, path, device)
 	}
 
 	if _, found := c.Devices.Find(device); !found {
@@ -102,6 +102,35 @@ func (c *Context) mountAs(device, path string, write bool, o rms.Ownership) erro
 	c.defineVolumeName(device)
 
 	return nil
+}
+
+// mountOpenFailure is MOUNT's message for err, the failure of the
+// container file path to mount on device (docs/planning/PHASE-157 -
+// normalized messages.md, D.6):
+//
+//   - a file that can't be opened is MOUNT's OPENIN, the path in quotes
+//     (D.3), over RMS's condition for the host's error:
+//     %MOUNT-F-OPENIN, error opening "NOSUCH.DSK" as input, -RMS-E-FNF;
+//   - a file that holds no volume (its size isn't a whole number of
+//     blocks, or it has no home block) is %MOUNT-F-BADHOMBLK, VMS's
+//     message for a disk whose home block is bad.
+//
+// VMS has no container files, so both are govax's choice of VMS's
+// messages.
+func (c *Context) mountOpenFailure(err error, path, device string) error {
+	var (
+		open   *rms.ContainerOpenError
+		notVol *rms.NotVolumeError
+	)
+
+	switch {
+	case errors.As(err, &open):
+		return fileConditionMessage("MOUNT-F", "OPENIN", c.hostFileCondition(open.Err, path, false))
+	case errors.As(err, &notVol):
+		return mountFailure(vmserrors.MOUNT_BADHOMBLK)
+	}
+
+	return vmserrors.Wrap(vmserrors.SS_NOMOUNT, err, device)
 }
 
 // mountedDiskOptions is the device record MOUNT makes for device, a disk
@@ -252,9 +281,20 @@ func (c *Context) mountCommand(device, file string, q MountQualifiers) error {
 
 	device = c.ResolveUnit(device)
 
+	// A name that isn't a device's is MOUNT's IVDEVNAM, and one that can't
+	// be a device's MOUNT's NOSUCHDEV (deviceNameValid).
 	physical, err := c.mountDevice(device)
 	if err != nil {
+		var cond vmserrors.ConditionError
+		if errors.As(err, &cond) && cond.Status == ssIvDevNam {
+			return mountFailure(vmserrors.MOUNT_IVDEVNAM)
+		}
+
 		return err
+	}
+
+	if !deviceNameValid(physical) {
+		return mountFailure(vmserrors.MOUNT_NOSUCHDEV)
 	}
 
 	if q.Share {
@@ -372,7 +412,7 @@ func (c *Context) mountDevice(text string) (string, error) {
 			return "", lnmErr
 		}
 
-		return "", vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, text)
+		return "", statusFailure(ssIvDevNam)
 	}
 
 	return device, nil
@@ -475,7 +515,7 @@ func (c *Context) dismountCommand(device string, abort bool) error {
 
 	o, mounted := c.Mounts.Ownership(physical)
 	if !mounted {
-		return vmserrors.New(vmserrors.SS_DEVNOTMOUNT)
+		return c.notMounted(physical)
 	}
 
 	if o.MountsBy(c.RTL.JobMaster()) > 0 {
@@ -526,7 +566,7 @@ func (c *Context) abortVolume(device string) error {
 
 	o, mounted := c.Mounts.Ownership(physical)
 	if !mounted {
-		return vmserrors.New(vmserrors.SS_DEVNOTMOUNT)
+		return c.notMounted(physical)
 	}
 
 	switch o.Kind {
@@ -561,6 +601,17 @@ func (c *Context) abortVolume(device string) error {
 	c.volumeGone(physical, o, name, labeled)
 
 	return nil
+}
+
+// notMounted is DISMOUNT's answer for physical, a device with no volume:
+// %SYSTEM-W-NOSUCHDEV for a device the system hasn't (%X00000908, VMS
+// 7.3: testdata/msg157's K08), %SYSTEM-F-DEVNOTMOUNT for one it has.
+func (c *Context) notMounted(physical string) error {
+	if !c.deviceExists(physical) {
+		return vmserrors.New(vmserrors.SS_NOSUCHDEV)
+	}
+
+	return vmserrors.New(vmserrors.SS_DEVNOTMOUNT)
 }
 
 // cannotDismount is DISMOUNT's answer for a volume the caller has no
@@ -699,7 +750,7 @@ func (c *Context) Dismount(device string) error {
 	}
 
 	if _, mounted := c.Mounts.Lookup(device); !mounted {
-		return vmserrors.New(vmserrors.SS_DEVNOTMOUNT)
+		return c.notMounted(device)
 	}
 
 	// The system volume stays mounted for the whole session, as VMS's

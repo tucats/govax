@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -34,11 +35,10 @@ func TestConsoleInitializeContainer_buildsAMountableVolume(t *testing.T) {
 	}
 }
 
-// TestConsoleInitializeContainer_badPath confirms a failure from the
-// sibling internal/rms.InitializeContainer (here, a nonexistent parent
-// directory) is translated into the CLI_INITFAIL console status,
-// matching every other console command that reports a bad argument via a
-// real VMS-style status code rather than a bare Go error.
+// TestConsoleInitializeContainer_badPath confirms a container file the
+// host can't create (here, in a directory that isn't there) is
+// INITIALIZE's OPENOUT, the path in double quotes, over RMS's DNF
+// (docs/planning/PHASE-157 - normalized messages.md, D.3).
 func TestConsoleInitializeContainer_badPath(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
@@ -46,18 +46,19 @@ func TestConsoleInitializeContainer_badPath(t *testing.T) {
 
 	err := c.cmd().InitializeContainer(path, 400, "TESTVOL", 0, "RD54")
 	if err == nil {
-		t.Fatal("InitializeContainer with a nonexistent parent directory = nil error, want CLI_INITFAIL")
+		t.Fatal("InitializeContainer with a nonexistent parent directory = nil error, want OPENOUT")
 	}
 
-	if !errors.Is(err, vmserrors.New(vmserrors.CLI_INITFAIL)) {
-		t.Errorf("InitializeContainer error = %v, want CLI_INITFAIL", err)
+	want := "INIT-F-OPENOUT, error opening " + rms.QuoteHost(path) + " as output\n" +
+		"-RMS-E-DNF, directory not found\n-SYSTEM-W-NOSUCHFILE, no such file"
+	if err.Error() != want {
+		t.Errorf("InitializeContainer error = %q, want %q", err, want)
 	}
 }
 
 // TestConsoleInitializeContainer_zeroBlocks confirms a size of zero blocks
-// -- rejected by the sibling internal/rms.InitializeContainer -- is also
-// reported as CLI_INITFAIL here, the same translation TestConsoleInitialize
-// Container_badPath checks for a different underlying failure.
+// with no device type to take one from -- rejected by the sibling
+// internal/rms.InitializeContainer -- is the qualifier's message, SIZE.
 func TestConsoleInitializeContainer_zeroBlocks(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
@@ -66,11 +67,11 @@ func TestConsoleInitializeContainer_zeroBlocks(t *testing.T) {
 	// IF no device is given, then no default size is allowed.
 	err := c.cmd().InitializeContainer(path, 0, "TESTVOL", 0, "")
 	if err == nil {
-		t.Fatal("InitializeContainer with blocks=0 = nil error, want CLI_INITFAIL")
+		t.Fatal("InitializeContainer with blocks=0 = nil error, want BADQUALIFIER")
 	}
 
-	if !errors.Is(err, vmserrors.New(vmserrors.CLI_INITFAIL)) {
-		t.Errorf("InitializeContainer error = %v, want CLI_INITFAIL", err)
+	if !errors.Is(err, vmserrors.New(vmserrors.CLI_BADQUALIFIER)) {
+		t.Errorf("InitializeContainer error = %v, want BADQUALIFIER", err)
 	}
 }
 

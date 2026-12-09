@@ -103,7 +103,7 @@ func TestSessionProcedureOutputMessages(t *testing.T) {
 		return
 	}
 
-	const message = "%SYSTEM-F-DEVNOTMOUNT, device is not mounted"
+	const message = "%SYSTEM-W-NOSUCHDEV, no such device available"
 
 	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
 	s.WriteFile("DUA1:[ALICE]M.COM", "$ SET NOON", "$ DISMOUNT DUA9:", "$ WRITE SYS$OUTPUT \"DONE\"")

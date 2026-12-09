@@ -112,7 +112,7 @@ func TestSystemVolumeCreated(t *testing.T) {
 
 	// A binary file has LINK's attributes, and a text file CREATE's.
 	for spec, want := range map[string]string{
-		sysvol.SysLib + "FTNRTL.EXE": "Fixed length 512 byte records",
+		sysvol.SysLib + "FTNRTL.EXE":  "Fixed length 512 byte records",
 		sysvol.SysMgr + "STARTUP.COM": "Variable length",
 	} {
 		buf.Reset()
@@ -292,8 +292,8 @@ func TestSystemVolumeNotUsed(t *testing.T) {
 	}
 
 	_, buf, r = mountTestSystemVolume(t, dclcmd.SystemVolume{File: filepath.Join(dir, "a.dsk"), Type: "RZ99"})
-	if r.Mounted || !strings.Contains(buf.String(), "%MOUNT-W-NOSYSVOL, system volume "+filepath.Join(dir, "a.dsk")+
-		" not mounted: unknown device type RZ99") {
+	if r.Mounted || !strings.Contains(buf.String(), "%MOUNT-W-NOSYSVOL, system volume "+rms.QuoteHost(filepath.Join(dir, "a.dsk"))+
+		" not mounted\n-MOUNT-F-UNKDEV, unknown device type\n-GOVAX-I-REASON, RZ99 is not a disk type\n") {
 		t.Errorf("unknown type: %+v, output %q", r, buf)
 	}
 
@@ -305,7 +305,7 @@ func TestSystemVolumeNotUsed(t *testing.T) {
 	}
 
 	_, buf, r = mountTestSystemVolume(t, dclcmd.SystemVolume{File: work})
-	if r.Mounted || !strings.Contains(buf.String(), "volume label is WORK, not GOVAXSYS") {
+	if r.Mounted || !strings.Contains(buf.String(), "-GOVAX-I-REASON, the volume is labeled WORK, not GOVAXSYS") {
 		t.Errorf("a work volume: %+v, output %q", r, buf)
 	}
 
@@ -321,7 +321,7 @@ func TestSystemVolumeNotUsed(t *testing.T) {
 	c.Verbose = true
 
 	if r := c.cmd().MountSystemVolume(dclcmd.SystemVolume{File: filepath.Join(dir, "b.dsk"), Type: testSystemType}); r.Mounted ||
-		!strings.Contains(buf.String(), "DUA0: already mounted") {
+		!strings.Contains(buf.String(), "not mounted\n-MOUNT-F-DEVMOUNT, device is already mounted\n") {
 		t.Errorf("DUA0 taken: %+v, output %q", r, buf)
 	}
 }
@@ -399,7 +399,7 @@ func TestDefaultVolumeBesideSystem(t *testing.T) {
 
 	other.cmd().MountDefaultVolume(dclcmd.DefaultVolume{File: filepath.Join(dir, "work2.dsk"), Device: "DUA0:", Type: "RX50"})
 
-	if want := "DUA0: is the system volume"; !strings.Contains(buf.String(), want) {
+	if want := "not mounted\n-MOUNT-F-DEVMOUNT, device is already mounted\n"; !strings.Contains(buf.String(), want) {
 		t.Errorf("output lacks %q:\n%s", want, buf)
 	}
 }

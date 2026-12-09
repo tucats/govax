@@ -108,7 +108,7 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 
 	typeOptions, knownType := iodev.DiskTypeOptions(devType)
 	if !knownType {
-		return c.noSystemVolume(path, fmt.Errorf("unknown device type %s", devType))
+		return c.noSystemVolume(path, unknownDiskType(devType))
 	}
 
 	deviceText := strings.TrimSpace(v.Device)
@@ -119,7 +119,7 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 	device := c.ResolveUnit(deviceText)
 
 	if _, mounted := c.Mounts.Lookup(device); mounted {
-		return c.noSystemVolume(path, fmt.Errorf("%s: already mounted", device))
+		return c.noSystemVolume(path, mountFailure(vmserrors.MOUNT_DEVMOUNT))
 	}
 
 	open, err := c.openSystemContainer(path, devType, v.Initialize)
@@ -152,7 +152,7 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 		_ = c.Dismount(device)
 		_ = open.lock.Close()
 
-		return c.noSystemVolume(path, fmt.Errorf("volume label is %s, not %s", strings.TrimSpace(label), sysvol.Label))
+		return c.noSystemVolume(path, wrongVolumeLabel(strings.ToUpper(strings.TrimSpace(label)), sysvol.Label))
 	}
 
 	if d, found := c.Devices.Find(device); found && !predefined {
@@ -380,7 +380,7 @@ func (c *Context) openSystemContainer(path, devType string, initialize bool) (sy
 // noSystemVolume reports a system volume that can't be used, and why,
 // and returns the result of mounting none.
 func (c *Context) noSystemVolume(path string, cause error) SystemVolumeResult {
-	c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.MOUNT_NOSYSVOL, cause, path))
+	c.volumeNotMounted(vmserrors.MOUNT_NOSYSVOL, path, cause)
 
 	return SystemVolumeResult{}
 }

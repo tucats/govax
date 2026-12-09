@@ -1991,9 +1991,17 @@ for one run.
 | `vax.queue.file` | The queue database, a JSON host file that holds the batch queues and their jobs. govax creates it when the first queue is created. If the file exists but govax can't read it, govax stops at startup. A leading `~/` stands for your home directory. | `~/.govax/qman.json` |
 | `vax.queue.autostart` | When govax starts the queue manager in a session, `true` brings each queue back as the last session left it (a started queue is started again); `false` brings every queue back stopped, as VMS's queues come back after a reboot. | `true` |
 
-If the default volume can't be used, govax reports the reason
-(`%MOUNT-W-NODEFAULT`) and starts without it. A container that can't be
-written is mounted read-only.
+If the default volume can't be used, govax reports the reason and
+starts without it. The message names the container file, with `~`
+expanded to your home directory, and the lines under it say why:
+
+```text
+%MOUNT-W-NODEFAULT, default volume "/Users/me/govax/work.dsk" not mounted
+-MOUNT-F-INCVOLLABEL, incorrect volume label
+-GOVAX-I-REASON, the volume is labeled OLDVOL, not WORK
+```
+
+A container that can't be written is mounted read-only.
 
 #### Files and libraries
 
@@ -4604,6 +4612,22 @@ Overwriting an existing container requires the `VOLPRO` privilege.
 When `vax.sysprv.host` is true, creating any container requires
 `SYSPRV` ([Who may use host files](#who-may-use-host-files)).
 
+A container file that the host won't create is reported with RMS's
+condition, the file name in quotes as you typed it:
+
+```text
+$ INITIALIZE/CONTAINER "nosuch/work.dsk" WORK /DEVICE=RD54
+%INIT-F-OPENOUT, error opening "nosuch/work.dsk" as output
+-RMS-E-DNF, directory not found
+-SYSTEM-W-NOSUCHFILE, no such file
+```
+
+`INITIALIZE device-name volume-label`, the VMS form that formats a
+disk, isn't carried out, because a govax disk is a container. It is
+answered as VMS answers it for a device that it can't initialize: a
+device that doesn't exist is `%SYSTEM-W-NOSUCHDEV`, and a device with a
+volume mounted is `%SYSTEM-F-DEVMOUNT`.
+
 #### MOUNT and DISMOUNT
 
 ```text
@@ -4622,6 +4646,24 @@ If you specify a controller without a unit number, as in `MOUNT DUA
 "file"`, `MOUNT` selects the first unit on that controller that has
 nothing mounted on it. The `%MOUNT-I-MOUNTED` message shows which unit
 was selected.
+
+A container file that can't be opened is `MOUNT`'s `OPENIN`, with
+RMS's condition under it, and a file that holds no volume is
+`%MOUNT-F-BADHOMBLK`, the message VMS gives for a disk whose home block
+is bad:
+
+```text
+$ MOUNT DUA2: "nosuch.dsk"
+%MOUNT-F-OPENIN, error opening "nosuch.dsk" as input
+-RMS-E-FNF, file not found
+$ MOUNT DUA2: "notes.txt"
+%MOUNT-F-BADHOMBLK, bad home block encountered on volume
+```
+
+A name that isn't a device name is `%MOUNT-F-IVDEVNAM`, and a RAM disk
+unit that hasn't been defined is `%MOUNT-F-NOSUCHDEV`. `DISMOUNT` of a
+device that doesn't exist is `%SYSTEM-W-NOSUCHDEV`, and of a device
+with nothing mounted, `%SYSTEM-F-DEVNOTMOUNT`.
 
 When `vax.sysprv.host` is true, as it is on a multiuser system, mounting
 a container file requires `SYSPRV`, regardless of the kind of volume. A

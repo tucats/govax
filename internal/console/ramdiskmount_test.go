@@ -89,8 +89,8 @@ func TestRAMDisk(t *testing.T) {
 		// Refusals: mounted already, an MD unit not defined, the wrong
 		// label on a later mount (and the volume left unmounted).
 		{"MOUNT MDA0:", "%MOUNT-F-DEVMOUNT, device is already mounted"},
-		{"MOUNT MDA7: X", "%SYSTEM-W-NOSUCHDEV, no such device available"},
-		{"MOUNT MDA", "%SYSTEM-W-NOSUCHDEV, no such device available"},
+		{"MOUNT MDA7: X", "%MOUNT-F-NOSUCHDEV, no such device available"},
+		{"MOUNT MDA", "%MOUNT-F-NOSUCHDEV, no such device available"},
 		{"DISMOUNT MDA0:", ""},
 		{"MOUNT MDA0: OTHER", "%MOUNT-F-INCVOLLABEL, incorrect volume label"},
 		{`WRITE SYS$OUTPUT F$GETDVI("MDA0","MNT")`, "FALSE"},
@@ -107,7 +107,7 @@ func TestRAMDisk(t *testing.T) {
 		{"MOUNT MDA1: THIRTEENCHARS", "%VAX-E-RAMLABEL, THIRTEENCHARS is not a volume label: give 1 to 12 letters, digits, $, _, or -"},
 		{"MOUNT MDA", "%MOUNT-I-MOUNTED, MDA1 mounted on _MDA1:"},
 		{"MOUNT MDA", "%MOUNT-I-MOUNTED, THIRD mounted on _MDA3:"},
-		{"MOUNT MDA", "%SYSTEM-W-NOSUCHDEV, no such device available"},
+		{"MOUNT MDA", "%MOUNT-F-NOSUCHDEV, no such device available"},
 
 		// A later mount may be read-only.
 		{"DISMOUNT MDA1:", ""},

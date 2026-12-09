@@ -1,6 +1,7 @@
 package dclcmd
 
 import (
+	"errors"
 	"os"
 
 	"github.com/tucats/govax/internal/rms"
@@ -39,19 +40,43 @@ import (
 // volume is not mounted afterward — a following MOUNT command attaches it
 // to a device name like any other container.
 //
-// Any failure (a size of zero blocks, a container path that can't be
-// created, a volume too small for the minimal reserved-file layout, a
-// label too long for its fixed on-disk width, ...) is reported as the
-// CLI_INITFAIL console status rather than a bare Go error, per
-// docs/planning/PHASE-23.md's "Status-code / error translation" design section.
-// (Phase 23 used SS_BADPARAM with an INITIALIZE-specific message; Phase 25
-// gave SS$_BADPARAM back its real text and this command its own code.)
+// A failure is reported by initFailure.
 func (c *Context) InitializeContainer(path string, blocks uint32, label string, clusterSize uint16, devType string) error {
 	if err := rms.InitializeContainer(path, blocks, label, clusterSize, devType); err != nil {
-		return vmserrors.Wrap(vmserrors.CLI_INITFAIL, err, path)
+		return c.initFailure(err, path)
 	}
 
 	return nil
+}
+
+// initFailure is INITIALIZE's message for err, its failure to make the
+// container file path:
+//
+//   - a container file the host wouldn't create is INIT's OPENOUT, the
+//     path in double quotes, over RMS's condition for the host's error
+//     (docs/planning/PHASE-157 - normalized messages.md, D.3 and D.6):
+//     %INIT-F-OPENOUT, error opening "X.DSK" as output, -RMS-E-DNF;
+//   - a qualifier's message (a size INITIALIZE can't use) is itself;
+//   - anything else (a volume too small for its reserved files, a label
+//     too long for its field) is CLI_INITFAIL, still govax's.
+//
+// VMS's INITIALIZE makes no host files, so OPENOUT is govax's choice of
+// VMS's shared message; INIT's facility number isn't known, so $STATUS is
+// RMS's condition (unconfirmed).
+func (c *Context) initFailure(err error, path string) error {
+	var (
+		create *rms.ContainerCreateError
+		vmsErr vmserrors.VMSError
+	)
+
+	switch {
+	case errors.As(err, &create):
+		return fileConditionMessage("INIT-F", "OPENOUT", c.hostFileCondition(create.Err, path, true))
+	case errors.As(err, &vmsErr):
+		return err
+	}
+
+	return vmserrors.Wrap(vmserrors.CLI_INITFAIL, err, path)
 }
 
 // InitializeContainerCommand is the console's INITIALIZE/CONTAINER:
@@ -82,7 +107,7 @@ func (c *Context) InitializeContainerCommand(path string, blocks uint32, label s
 	}
 
 	if err := rms.InitializeContainerWith(path, blocks, label, clusterSize, devType, space); err != nil {
-		return vmserrors.Wrap(vmserrors.CLI_INITFAIL, err, path)
+		return c.initFailure(err, path)
 	}
 
 	return nil

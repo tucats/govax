@@ -17,6 +17,8 @@ const (
 	mountSysKept
 	mountSysUpdated
 	mountIncVolLabel
+	mountBadHomBlk
+	mountUnkDev
 )
 
 // MOUNT facility status codes.
@@ -62,6 +64,18 @@ const (
 	// label (docs/planning/PHASE-96 - RAM disk.md, Decision 6).
 	MOUNT_INCVOLLABEL = MOUNTFacility<<FacilityPosition | mountIncVolLabel<<MessagePosition | StatusSevere
 
+	// MOUNT_BADHOMBLK reports a container file that holds no ODS-2
+	// volume: VMS's MOUNT message for a disk whose home block is bad,
+	// "bad home block encountered on volume" (its HELP/MESSAGE list,
+	// testdata/msg157). Its number is govax's; VMS's is unconfirmed.
+	MOUNT_BADHOMBLK = MOUNTFacility<<FacilityPosition | mountBadHomBlk<<MessagePosition | StatusSevere
+
+	// MOUNT_UNKDEV reports a default or system volume configured with a
+	// device type govax doesn't have: VMS's MOUNT message "unknown device
+	// type" (its HELP/MESSAGE list, testdata/msg157). Its number and
+	// severity are govax's; VMS's are unconfirmed.
+	MOUNT_UNKDEV = MOUNTFacility<<FacilityPosition | mountUnkDev<<MessagePosition | StatusSevere
+
 	// MOUNT_DEVALLOC and MOUNT_DEVMOUNT are VMS's own: MOUNT's refusals of
 	// a device another job has allocated, and of one with a volume mounted
 	// already. Each is a system message (SS$_DEVALLOC, SS$_DEVMOUNT) at
@@ -73,6 +87,13 @@ const (
 	// VMS's.
 	MOUNT_DEVALLOC = vmsMountFacility<<16 | 0x0844
 	MOUNT_DEVMOUNT = vmsMountFacility<<16 | 0x006C
+
+	// MOUNT_NOSUCHDEV is MOUNT's refusal of a device the system hasn't,
+	// SS$_NOSUCHDEV at severity F under MOUNT's facility, as VMS 7.3 gave
+	// it (%X1072090C: testdata/msg157's K08); MOUNT_IVDEVNAM, of a name
+	// that isn't a device's, SS$_IVDEVNAM the same way (unconfirmed).
+	MOUNT_NOSUCHDEV = vmsMountFacility<<16 | 0x090C
+	MOUNT_IVDEVNAM  = vmsMountFacility<<16 | 0x0144
 )
 
 // vmsMountFacility is VMS's number for MOUNT's facility, which its
@@ -95,5 +116,9 @@ func init() {
 	DefineMessage(MOUNT_INCVOLLABEL, MOUNTFacility, "INCVOLLABEL", "incorrect volume label")
 	DefineMessage(MOUNT_DEVALLOC, MOUNTFacility, "DEVALLOC", "device already allocated to another user")
 	DefineMessage(MOUNT_DEVMOUNT, MOUNTFacility, "DEVMOUNT", "device is already mounted")
+	DefineMessage(MOUNT_NOSUCHDEV, MOUNTFacility, "NOSUCHDEV", "no such device available")
+	DefineMessage(MOUNT_IVDEVNAM, MOUNTFacility, "IVDEVNAM", "invalid device name")
+	DefineMessage(MOUNT_UNKDEV, MOUNTFacility, "UNKDEV", "unknown device type")
+	DefineMessage(MOUNT_BADHOMBLK, MOUNTFacility, "BADHOMBLK", "bad home block encountered on volume")
 	DefineMessage(MOUNT_SYSUPDATED, MOUNTFacility, "SYSUPDATED", "!S on system volume !S updated by this govax")
 }

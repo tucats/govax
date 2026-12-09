@@ -383,6 +383,10 @@ var oracleMasks = []oracleMask{
 	{re: regexp.MustCompile(`CPU=\S+ PF=\d+ IO=\d+ MEM=\d+`), with: "CPU=c PF=p IO=i MEM=m"},
 	{re: regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), with: "dd-mmm-yyyy hh:mm:ss.cc"},
 	{re: regexp.MustCompile(`\d\d:\d\d:\d\d(\.\d\d)?`), with: "hh:mm:ss"},
+	// A date before a time without hundredths (LIBRARY/LIST's "on
+	// 8-DEC-2026 22:01:03"), the spaces before it one, so that a run on
+	// another day than the probe's, or a day of two digits, compares.
+	{re: regexp.MustCompile(` +\d{1,2}-[A-Z]{3}-\d{4}( +hh:mm:ss)`), with: " dd-mmm-yyyy$1"},
 	// F$FAO's !XL of $STATUS: VMS 7.1's printed 7FFEC964 after every
 	// command (the phase doc's A.11).
 	{re: regexp.MustCompile(`STATUS %X[0-9A-F]{8}`), with: "STATUS %Xssssssss"},

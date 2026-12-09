@@ -326,9 +326,10 @@ func (c *Context) ramDiskRefusal(err error, unit string) error {
 // (docs/planning/PHASE-96 - RAM disk.md, Decisions 4 and 6). label is
 // MOUNT's second parameter, which for a RAM disk is the volume label:
 //
-//   - a unit DEFINE/DEVICE hasn't made a RAM disk is %SYSTEM-W-NOSUCHDEV
-//     (MOUNT makes no MD device, as it would a DU one: it wouldn't know
-//     the size), and one mounted already %MOUNT-F-DEVMOUNT;
+//   - a unit DEFINE/DEVICE hasn't made a RAM disk is %MOUNT-F-NOSUCHDEV,
+//     as VMS's MOUNT says it of any device the system hasn't (MOUNT makes
+//     no MD device, as it would a DU one: it wouldn't know the size), and
+//     one mounted already %MOUNT-F-DEVMOUNT;
 //   - the first mount gives the disk a new, empty volume, labeled label,
 //     or the record's /VOLNAME, or the unit's name, with the record's
 //     /CLUSTER, owned by the mounting process's UIC, and with no volume
@@ -342,7 +343,7 @@ func (c *Context) ramDiskRefusal(err error, unit string) error {
 // MOUNTED message unless log is false.
 func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Ownership) error {
 	if !c.Mounts.IsMemory(unit) {
-		return vmserrors.New(vmserrors.SS_NOSUCHDEV)
+		return mountFailure(vmserrors.MOUNT_NOSUCHDEV)
 	}
 
 	if have, _ := c.Mounts.MemoryOwnerOf(unit); have.Job != 0 && c.RTL != nil && have.Job != c.RTL.JobMaster() {
