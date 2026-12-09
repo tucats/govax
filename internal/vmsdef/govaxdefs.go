@@ -97,3 +97,53 @@ func withHFS(defs map[string]uint32) map[string]uint32 {
 
 	return defs
 }
+
+// GovaxImageSymbols are entry points govax adds to VMS's shareable images:
+// routines a later OpenVMS has that 7.3's images don't, which govax
+// provides as its own (docs/planning/PHASE-158 - rounding out LIB.md, D.5
+// and D.10). Each is appended past the end of its image's transfer vector,
+// as VMS appends a new routine, so no 7.3 entry moves and an image linked
+// against 7.3's still matches. They are merged into ImageSymbols when the
+// package loads, each placed last in its image's global symbol table, so
+// LINK and the shim tables take them as any other entry; gen writes
+// ImageSymbols back without them (WithoutGovaxImageSymbols). A program that
+// calls one links and runs on govax but not on VMS 7.3.
+var GovaxImageSymbols = map[string]ImageSymbol{
+	// LIB$GET_LOGICAL, a jacket over $TRNLNM (the VSI LIB$ manual). 7.3's
+	// LIBRTL vector ends at 0xC00, CVT$FTOF's entry, and each entry is a
+	// quadword, so the next free one is 0xC08.
+	"LIB$GET_LOGICAL": {Image: "LIBRTL", Value: 0xC08},
+}
+
+func init() {
+	for name, sym := range GovaxImageSymbols {
+		if _, taken := ImageSymbols[name]; taken {
+			panic("vmsdef: " + name + " is VMS's own; it can't be in GovaxImageSymbols")
+		}
+
+		last := 0
+
+		for _, other := range ImageSymbols {
+			if other.Image == sym.Image {
+				last = max(last, other.Order)
+			}
+		}
+
+		sym.Order = last + 1
+		ImageSymbols[name] = sym
+	}
+}
+
+// WithoutGovaxImageSymbols returns symbols without GovaxImageSymbols'
+// names: ImageSymbols as VMS's image files gave it, for gen to write back.
+func WithoutGovaxImageSymbols(symbols map[string]ImageSymbol) map[string]ImageSymbol {
+	out := make(map[string]ImageSymbol, len(symbols))
+
+	for name, sym := range symbols {
+		if _, ours := GovaxImageSymbols[name]; !ours {
+			out[name] = sym
+		}
+	}
+
+	return out
+}

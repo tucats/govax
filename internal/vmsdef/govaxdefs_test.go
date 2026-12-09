@@ -50,3 +50,42 @@ func TestGovaxItemCodesTyped(t *testing.T) {
 		}
 	}
 }
+
+// TestGovaxImageSymbolsAppended: each of govax's own entry points is in an
+// image SharedImages knows, quadword-aligned as a transfer vector entry
+// is, past every one of VMS's entries in that image, so none of VMS's
+// moved, and last in the image's symbol order; WithoutGovaxImageSymbols
+// takes it out again.
+func TestGovaxImageSymbolsAppended(t *testing.T) {
+	t.Parallel()
+
+	vms := WithoutGovaxImageSymbols(ImageSymbols)
+
+	for name, sym := range GovaxImageSymbols {
+		if _, ok := SharedImages[sym.Image]; !ok {
+			t.Errorf("%s: image %q isn't in SharedImages", name, sym.Image)
+		}
+
+		if sym.Value%8 != 0 {
+			t.Errorf("%s: %#x isn't a quadword boundary", name, sym.Value)
+		}
+
+		for other, o := range vms {
+			if o.Image != sym.Image {
+				continue
+			}
+
+			if o.Value >= sym.Value {
+				t.Errorf("%s at %#x: VMS's %s is at %#x, not before it", name, sym.Value, other, o.Value)
+			}
+
+			if o.Order >= ImageSymbols[name].Order {
+				t.Errorf("%s's order %d: VMS's %s has %d", name, ImageSymbols[name].Order, other, o.Order)
+			}
+		}
+
+		if _, ok := vms[name]; ok {
+			t.Errorf("%s: WithoutGovaxImageSymbols kept it", name)
+		}
+	}
+}

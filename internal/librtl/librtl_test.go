@@ -141,6 +141,23 @@ func TestRoutinesMatchLIBRTL(t *testing.T) {
 
 		codes[r.Code], names[r.Name] = r.Name, true
 	}
+
+	// govax's own entries (LIB$GET_LOGICAL) follow 7.3's last entry in
+	// their image, so no 7.3 offset moved (docs/planning/PHASE-158, D.10):
+	// 7.3's LIBRTL vector ends at CVT$FTOF, 0xC00.
+	if last := vmsdef.ImageSymbols["CVT$FTOF"]; last.Image != Library || last.Value != 0xC00 {
+		t.Errorf("CVT$FTOF is %s at %#x; want 7.3's last LIBRTL entry, 0xC00", last.Image, last.Value)
+	}
+
+	for name := range vmsdef.GovaxImageSymbols {
+		if !names[name] {
+			t.Errorf("%s: govax's own entry, but not in Routines", name)
+		}
+
+		if image, offset := placeOf(name); image == Library && offset <= 0xC00 {
+			t.Errorf("%s at %#x: not past 7.3's last LIBRTL entry", name, offset)
+		}
+	}
 }
 
 func TestStrUpcase(t *testing.T) {

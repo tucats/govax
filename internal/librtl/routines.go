@@ -358,6 +358,8 @@ var Routines = []Routine{
 	// Phase 158: the fault routines (LIBRTL2; simtrap.go, decodefault.go).
 	{"LIB$DECODE_FAULT", 288, libDecodeFault},
 	{"LIB$SIM_TRAP", 289, libSimTrap},
+	// Phase 158: govax's own entry, past 7.3's transfer vector (logical.go).
+	{"LIB$GET_LOGICAL", 290, libGetLogical},
 }
 
 // callsBack names the routines that call back into the program (a

@@ -113,3 +113,39 @@ func (env *Environment) MayReadTable(t *lnm.Table) bool {
 func (env *Environment) TranslateName(tabnam, lognam string, mode lnm.Mode, attr uint32) (*lnm.Entry, error) {
 	return env.Logicals.TranslateWhere(tabnam, lognam, mode, attr, env.MayReadTable)
 }
+
+// TranslateLogical is $TRNLNM's lookup for LIB$GET_LOGICAL: one level of
+// translation of lognam in the tables tabnam designates that the caller
+// may read, as $TRNLNM makes it. acmode is the address of an access mode
+// byte, names at a mode outer to it ignored, or 0 to consider every mode,
+// the outermost of a name's winning; attr is $TRNLNM's attributes
+// (LNM$M_CASE_BLIND). status, when not 0, is $TRNLNM's for a name it
+// can't translate: SS$_IVLOGNAM for an empty or overlong name or table,
+// SS$_NOLOGNAM, SS$_IVLOGTAB, SS$_BADPARAM, SS$_NOPRIV, or SS$_ACCVIO for
+// an acmode it can't read.
+func (env *Environment) TranslateLogical(tabnam, lognam string, acmode, attr uint32) (e *lnm.Entry, status uint32, err error) {
+	for _, s := range []string{tabnam, lognam} {
+		if s == "" || len(s) > lnm.MaxNameLength {
+			return nil, ssIvLogNam, nil
+		}
+	}
+
+	mode := lnm.User
+
+	if acmode != 0 {
+		if mode, status = env.lnmMode(acmode); status != 0 {
+			return nil, status, nil
+		}
+	}
+
+	e, err = env.Logicals.TranslateWhere(tabnam, lognam, mode, attr, func(t *lnm.Table) bool {
+		return env.lnmTableAccess(t, accessRead) == 0
+	})
+	if err != nil {
+		status, err = lnmStatus(err)
+
+		return nil, status, err
+	}
+
+	return e, 0, nil
+}

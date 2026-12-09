@@ -1070,7 +1070,7 @@ out.
 5. **GET_HOSTNAME and the node and full name routines** (done 2026-12-09).
 6. **DECODE_FAULT and SIM_TRAP** (LIBRTL2; done 2026-12-09): the faulting instruction's
    operands through `internal/disasm`, as FIXUP_FLT finds them.
-7. **LIB$GET_LOGICAL** (D.5), if the review keeps it: the extension
+7. **LIB$GET_LOGICAL** (D.5; done 2026-12-09), if the review keeps it: the extension
    entry, LINK's resolution of it, and a test that a govax-only entry
    doesn't move any 7.3 offset.
 8. **Tier C** routines the probe settled.
@@ -1610,4 +1610,37 @@ Unconfirmed, govax's choices where no probe looked:
   operand whose pointer can't be read is an access violation.
 - DECODE_FAULT with fewer than three arguments is LIB$_WRONUMARG, as is
   the signal procedure with fewer than three.
+
+### 2026-12-09 — subtask 7: LIB$GET_LOGICAL
+
+`vmsdef.GovaxImageSymbols` (`govaxdefs.go`) holds govax's own entry
+points in VMS's shareable images, LIB$GET_LOGICAL at LIBRTL 0xC08 the
+only one. They are merged into `ImageSymbols` when the package loads,
+each given the order after its image's last symbol (so LINK still orders
+the fixup cells by VMS's order, not falling back to names), and an init
+check refuses a name VMS has. gen writes `ImageSymbols` back through
+`WithoutGovaxImageSymbols`, so regenerating from 7.3's files neither
+loses the entry nor writes it into `images_generated.go`; the round-trip
+test does the same. `TestGovaxImageSymbolsAppended` (vmsdef) checks each
+entry is past every VMS entry of its image, quadword-aligned, and last
+in order, and `TestRoutinesMatchLIBRTL` that CVT$FTOF is still 7.3's last
+LIBRTL entry at 0xC00 and that every govax entry is past it and has a
+routine (D.10).
+
+The routine (`librtl/logical.go`, code 290) is a jacket over
+corevms's new `TranslateLogical`, $TRNLNM's lookup with $TRNLNM's
+table-access check and acmode byte. It takes the VSI manual's eight
+arguments, LNM$FILE_DEV by default, flags bit 0 as LNM$M_CASE_BLIND, and
+returns SS$_ACCVIO for an argument it can't read or write, as the
+logical-name routines do. `TestLibGetLogical` covers the arguments;
+`TestLibGetLogicalLinks` has a MACRO program link to it with G^ and run.
+LIB158's census in `TestLib158FindImageSymbolOracle` now finds
+LIB$GET_LOGICAL, which VMS 7.1's didn't: its line is held to being found.
+
+Unconfirmed, as no VMS at hand has the routine: an index past the last
+equivalence string gives an empty string (as $TRNLNM's), flags bits
+other than 0 are ignored, nine or more arguments are LIB$_WRONUMARG, and
+a missing logical-name is LIB$_INVARG. A system whose SYS$SHARE has VMS's
+own LIBRTL.EXE links against that file's symbols, which haven't the
+entry.
 

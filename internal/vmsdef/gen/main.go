@@ -167,7 +167,7 @@ func main() {
 	facilities := maps.Clone(vmsdef.MessageFacilities)
 	messageSources := append([]string(nil), vmsdef.MessageSources...)
 	images := maps.Clone(vmsdef.SharedImages)
-	imageSymbols := maps.Clone(vmsdef.ImageSymbols)
+	imageSymbols := vmsdef.WithoutGovaxImageSymbols(vmsdef.ImageSymbols)
 	imageSources := append([]string(nil), vmsdef.ImageSources...)
 	librarySymbols := maps.Clone(vmsdef.LibrarySymbols)
 	librarySources := append([]string(nil), vmsdef.LibrarySources...)

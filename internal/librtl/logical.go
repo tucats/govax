@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/lnm"
 )
 
 // The logical-name routines of the 5.0 manual's section 2.2.4
@@ -12,7 +13,9 @@ import (
 // the names outlive the image, and defaults the table to LNM$PROCESS.
 // The work is $CRELNM's and $DELLNM's (corevms.Environment's
 // SetSupervisorLogical and DeleteSupervisorLogical); DCL is only checked
-// for, since without one these routines return LIB$_NOCLI.
+// for, since without one these routines return LIB$_NOCLI. A third,
+// LIB$GET_LOGICAL, translates a name as $TRNLNM does; later OpenVMS has
+// it and 7.3 hasn't, so it is govax's own entry (libGetLogical).
 //
 // Names and values are taken as they are: logical names are case
 // sensitive, so nothing is uppercased or trimmed (unconfirmed for VMS
@@ -154,4 +157,130 @@ func libDeleteLogical(env *corevms.Environment, argv []uint32) (uint32, error) {
 	}
 
 	return env.DeleteSupervisorLogical(table, name)
+}
+
+// libGetLogical is LIB$GET_LOGICAL (the VSI LIB$ manual), which VMS 7.3
+// hasn't: govax's own entry, appended to LIBRTL's transfer vector at
+// 0xC08 (vmsdef.GovaxImageSymbols; docs/planning/PHASE-158, D.5 and D.10):
+//
+//	LIB$GET_LOGICAL logical-name [,resultant-string] [,resultant-length]
+//	                [,table-name] [,max-index] [,index] [,acmode] [,flags]
+//
+// logical-name.rt.dx, resultant-string.wt.dx, resultant-length.wwu.r,
+// table-name.rt.dx, max-index.wl.r, index.rl.r, acmode.rbu.r,
+// flags.rlu.r. It translates logical-name one level, as $TRNLNM does, in
+// table-name's tables (LNM$FILE_DEV by default), and writes the
+// equivalence string at index (0 by default) to resultant-string, any
+// class of string, its length to resultant-length, and the name's highest
+// index to max-index (-1 when it has no equivalence strings). acmode, the
+// address of an access mode byte, ignores names at outer modes; without it
+// every mode is considered, the outermost winning. Bit 0 of flags is
+// LNM$M_CASE_BLIND; the manual says the others aren't used, and govax
+// ignores them. Names and values are taken as they are, as the other
+// logical-name routines take them; it doesn't need DCL.
+//
+// It returns SS$_NORMAL, or LIB$_STRTRU when the string was cut to fit
+// resultant-string; $TRNLNM's failures (SS$_NOLOGNAM, SS$_IVLOGNAM,
+// SS$_IVLOGTAB, SS$_NOPRIV); SS$_BADPARAM for an index of 128 or more;
+// LIB$_INVARG for no logical-name; LIB$_WRONUMARG for no arguments or
+// more than eight; LIB$_INVSTRDES; and SS$_ACCVIO for an argument it
+// can't read or write, as the manual lists it. That a translation with no
+// equivalence string at index gives an empty string, as $TRNLNM's, is
+// unconfirmed: no VMS at hand has the routine.
+func libGetLogical(env *corevms.Environment, argv []uint32) (uint32, error) {
+	if len(argv) < 1 || len(argv) > 8 {
+		return libWroNumArg, nil
+	}
+
+	if argv[0] == 0 {
+		return libInvArg, nil
+	}
+
+	name, status, err := logicalString(env, argv[0])
+	if err != nil || status != 0 {
+		return status, err
+	}
+
+	table := "LNM$FILE_DEV"
+
+	if a := arg(argv, 3); a != 0 {
+		if table, status, err = logicalString(env, a); err != nil || status != 0 {
+			return status, err
+		}
+	}
+
+	mem, c := env.Memory(), env.CPU()
+
+	var index, flags uint32
+
+	for _, in := range []struct {
+		addr uint32
+		v    *uint32
+	}{{arg(argv, 5), &index}, {arg(argv, 7), &flags}} {
+		if in.addr == 0 {
+			continue
+		}
+
+		if *in.v, err = mem.LoadLongword(c, in.addr); err != nil {
+			return logicalFault(err)
+		}
+	}
+
+	var attr uint32
+	if flags&1 != 0 {
+		attr = lnm.AttrCaseBlind
+	}
+
+	e, status, err := env.TranslateLogical(table, name, arg(argv, 6), attr)
+	if err != nil || status != 0 {
+		return status, err
+	}
+
+	if index >= lnm.MaxEquivalences {
+		return ssBadParam, nil
+	}
+
+	var value string
+	if int(index) < len(e.Equivalences) {
+		value = e.Equivalences[index].Value
+	}
+
+	if a := arg(argv, 4); a != 0 {
+		if err := mem.StoreLongword(c, a, uint32(len(e.Equivalences)-1)); err != nil {
+			return logicalFault(err)
+		}
+	}
+
+	stored, truncated := len(value), false
+
+	if a := arg(argv, 1); a != 0 {
+		if stored, truncated, err = writeString(env, a, value); err != nil {
+			if isMemoryError(err) {
+				return ssAccVio, nil
+			}
+
+			return stringFailure(env, err)
+		}
+	}
+
+	if err := storeOptionalWord(env, arg(argv, 2), uint16(stored)); err != nil {
+		return logicalFault(err)
+	}
+
+	if truncated {
+		return libStrTru, nil
+	}
+
+	return ssNormal, nil
+}
+
+// logicalFault is the status a logical-name routine returns for a memory
+// error, SS$_ACCVIO, as its manual entry lists it; any other error is
+// govax's own.
+func logicalFault(err error) (uint32, error) {
+	if isMemoryError(err) {
+		return ssAccVio, nil
+	}
+
+	return 0, err
 }

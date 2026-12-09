@@ -9,6 +9,7 @@ import (
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/testproc"
+	"github.com/tucats/govax/internal/vmsdef"
 )
 
 // TestLib158FindImageSymbolOracle runs Phase 158's LIB$FIND_IMAGE_SYMBOL
@@ -28,7 +29,9 @@ import (
 //   - The census's offsets: govax's LIBRTL is its shims, with no transfer
 //     vector in memory, so the distance from LIB$GET_VM to another entry
 //     isn't VMS's (D.6). Each census line is held to whether VMS found the
-//     name, and a name not found to VMS's line itself.
+//     name, and a name not found to VMS's line itself, but for govax's own
+//     entries (vmsdef.GovaxImageSymbols: LIB$GET_LOGICAL, D.10), which
+//     govax finds and VMS 7.1 didn't.
 //   - F03's first argument, the init coroutine, lies in the LIB$INITIALIZE
 //     module, whose code is govax's own (V.37): it is at another offset
 //     and starts another entry mask. Its value is held to govax's layout.
@@ -106,7 +109,18 @@ func findImageSymbolOracle(t *testing.T) {
 		"DEFINE L158LOG SYS$SYSDEVICE:[L158]L158S.EXE",
 	)
 
-	compare(t, "LIB158", run("LIB158"), read("vax/lib158-vax.txt"))
+	// govax's own entries (LIB$GET_LOGICAL), which VMS 7.1's census
+	// didn't find, govax's does: their lines are held to being found.
+	census := read("vax/lib158-vax.txt")
+	for i, line := range census {
+		for name, sym := range vmsdef.GovaxImageSymbols {
+			if prefix := "C " + sym.Image + " " + name + " "; strings.HasPrefix(line, prefix) {
+				census[i] = prefix + "at (govax's own entry)"
+			}
+		}
+	}
+
+	compare(t, "LIB158", run("LIB158"), census)
 	s.Quietly("DEASSIGN L158LOG")
 
 	// Round 2's LIB158F (LIB158B.COM).

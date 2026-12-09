@@ -173,7 +173,7 @@ func TestMergeImage(t *testing.T) {
 // the committed image and library files back unchanged.
 func TestGenerateImagesAndLibrary_roundTrip(t *testing.T) {
 	for file, got := range map[string][]byte{
-		imagesFile:  generateImages(vmsdef.SharedImages, vmsdef.ImageSymbols, vmsdef.ImageSources),
+		imagesFile:  generateImages(vmsdef.SharedImages, vmsdef.WithoutGovaxImageSymbols(vmsdef.ImageSymbols), vmsdef.ImageSources),
 		libraryFile: generateLibrary(vmsdef.LibrarySymbols, vmsdef.LibrarySources),
 	} {
 		want, err := os.ReadFile(filepath.Join("..", file))
