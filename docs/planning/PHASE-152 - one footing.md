@@ -538,3 +538,16 @@ Open:
   author", with subtask 5's one-shot command at a terminal, the same with
   its output redirected, and `govax < script`) ran as expected on macOS
   and Windows.
+- 2026-12-09: a bug found after the phase. At a terminal, single-user
+  govax's SHOW DEVICE listed TTA0: twice, one record owned by [SYSTEM]
+  and one by [0,0]. Subtask 3's driven console entered its Terminal
+  before STARTUP.COM ran, and the Terminal's characteristics made a
+  device record for TTA0 (`Terminal.record`). STARTUP.COM's
+  DEFINE/DEVICE then added a second record that hid the first. Input
+  that isn't a terminal makes no driven console, which is why no test
+  saw it. DEFINE/DEVICE of a device already in the table now changes
+  it in place (`DeviceTable.Redefine`, which now gives a well-known
+  device its geometry as `Define` does), so the table has one record
+  per name (`TestDefineDeviceAgainIsOneRecord`,
+  `TestRedefineKnownDevice`). Checked at a pseudo-terminal: one TTA0:,
+  owner [SYSTEM], its width the window's.

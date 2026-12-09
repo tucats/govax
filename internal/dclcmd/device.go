@@ -11,10 +11,14 @@ import (
 )
 
 // DefineDevice implements the DEFINE/DEVICE console command, registering
-// a new device in c.Devices. Unlike most console commands, this doesn't
-// require INIT.
+// a device in c.Devices. Unlike most console commands, this doesn't
+// require INIT. A device already in the table is given opts' settings in
+// place (Redefine), not shadowed by a second record of the same name:
+// govax may make a device's record before STARTUP.COM defines it, as it
+// does the console terminal's when the console is a driven line, and
+// SHOW DEVICE would otherwise list the device twice.
 func (c *Context) DefineDevice(name string, opts iodev.DeviceOptions) *iodev.Device {
-	return c.Devices.Define(name, opts)
+	return c.Devices.Redefine(name, opts)
 }
 
 // ShowDevices implements the SHOW DEVICES console command, expanded to

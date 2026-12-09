@@ -437,30 +437,37 @@ func (t *DeviceTable) Define(name string, opts DeviceOptions) *Device {
 		RootDevName: opts.RootDevName,
 	}
 
-	// Before we quit, if the user didn't specify something explicit
-	// and it's a well-known device, set it's physical attributes from
-	// default device dictionary.
-	if defs, ok := KnownDeviceOptions[strings.ToUpper(name)]; ok {
-		if d.DevClass == 0 {
-			d.DevClass = defs.DevClass
-		}
-
-		if d.Cylinders == 0 {
-			d.Cylinders = defs.Cylinders
-		}
-
-		if d.MaxBlock == 0 {
-			d.MaxBlock = defs.MaxBlock
-		}
-
-		if d.Sectors == 0 {
-			d.Sectors = defs.Sectors
-		}
-	}
+	knownDefaults(d)
 
 	t.devices = append([]*Device{d}, t.devices...)
 
 	return d
+}
+
+// knownDefaults gives d, if its name is a well-known device's
+// (KnownDeviceOptions), that device's class and geometry wherever d's
+// definition left them zero.
+func knownDefaults(d *Device) {
+	defs, ok := KnownDeviceOptions[d.Name]
+	if !ok {
+		return
+	}
+
+	if d.DevClass == 0 {
+		d.DevClass = defs.DevClass
+	}
+
+	if d.Cylinders == 0 {
+		d.Cylinders = defs.Cylinders
+	}
+
+	if d.MaxBlock == 0 {
+		d.MaxBlock = defs.MaxBlock
+	}
+
+	if d.Sectors == 0 {
+		d.Sectors = defs.Sectors
+	}
 }
 
 // Redefine gives the device named name opts' settings, as Define does,
@@ -469,7 +476,8 @@ func (t *DeviceTable) Define(name string, opts DeviceOptions) *Device {
 // reference count, operations, allocation, owner) is kept. A device not
 // in the table is Defined. It is how an MD device (a RAM disk) defined
 // again gets its new size (docs/planning/PHASE-96 - RAM disk.md,
-// Decision 5).
+// Decision 5), and how DEFINE/DEVICE of any device already in the table
+// changes it, so the table never holds two records of one name.
 func (t *DeviceTable) Redefine(name string, opts DeviceOptions) *Device {
 	d, ok := t.Find(name)
 	if !ok {
@@ -489,6 +497,8 @@ func (t *DeviceTable) Redefine(name string, opts DeviceOptions) *Device {
 	if opts.OwnUIC != 0 {
 		d.OwnUIC = opts.OwnUIC
 	}
+
+	knownDefaults(d)
 
 	return d
 }

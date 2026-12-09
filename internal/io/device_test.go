@@ -154,3 +154,20 @@ func TestRedefine(t *testing.T) {
 		t.Errorf("Redefine of a new name didn't define it")
 	}
 }
+
+// TestRedefineKnownDevice: a well-known device redefined in place takes
+// its known class and geometry where the new settings leave them zero, as
+// a first definition does.
+func TestRedefineKnownDevice(t *testing.T) {
+	table := NewDeviceTable()
+	table.Define("RX50", DeviceOptions{})
+
+	d := table.Redefine("RX50", DeviceOptions{DevType: 7})
+	if len(table.All()) != 1 {
+		t.Fatalf("Redefine made a second record")
+	}
+
+	if d.DevType != 7 || d.MaxBlock != 800 || d.Cylinders != 80 || d.Sectors != 10 || d.DevClass != DeviceClassDisk {
+		t.Errorf("redefined RX50 = %+v, want its known geometry kept", d)
+	}
+}
