@@ -6,7 +6,8 @@ Subtask 1's survey and probe round 1 done 2026-12-09, round 1 run on
 VMS 7.1 the same day ("Round 1's results"); round 2 written and run the
 same day ("Round 2's results"); round 3 written and run the same day
 ("Round 3's results"); round 4 written and run the same day ("Round
-4's results"). Subtask 1 done 2026-12-09.
+4's results"). Subtask 1 done 2026-12-09; subtasks 2 and 3 the same
+day.
 
 The author's request (2026-12-09): review which LIB$ routines govax still
 lacks (LIB$FIND_IMAGE_SYMBOL, LIB$GET_LOGICAL, LIB$SET_LOGICAL were the
@@ -1059,7 +1060,7 @@ out.
    Round 4 written and run 2026-12-09.)*
 2. **The trees** (done 2026-12-09): INSERT_TREE, LOOKUP_TREE, TRAVERSE_TREE, over Phase 58's
    callbacks; the node layout is the manual's, since the program reads it.
-3. **FIND_IMAGE_SYMBOL** (D.3): activation during a run, the ICB list,
+3. **FIND_IMAGE_SYMBOL** (D.3; done 2026-12-09): activation during a run, the ICB list,
    errors, and govax's Go images; its effect on SHOW IMAGES and the
    debugger; VAX-VMS-INTERNALS.md's section on image activation.
 4. **GETQUI and GET_ACCNAM_BY_CONTEXT**: jackets over `$GETQUI` and the
@@ -1326,3 +1327,69 @@ the errors, lookups, and traversals. It passed on the first run.
 USERS-GUIDE.md's example of a routine govax lacks named
 LIB$INSERT_TREE; it names SYS$GETLUI now, since by the end of this
 phase few LIBRTL entries will be missing.
+
+### 2026-12-09 — subtask 3: LIB$FIND_IMAGE_SYMBOL
+
+LIB$FIND_IMAGE_SYMBOL is `internal/librtl/fis.go` (code 277, registered
+as a routine that calls back), over an activator the console installs,
+`corevms.System.FindImageSymbol` (`internal/machine/imagesymbol.go`),
+as D.3 and D.6 planned:
+
+- The image is RUN's activation of one more shareable image: `loadImage`
+  at P0's high-water mark with the images it needs that aren't active,
+  then `imageFixup` and `setImageProtection` for the new ones, which join
+  the ICB list. Both loaders work: TestLib158FindImageSymbolOracle runs
+  with paging off (copying) and TestLib158FindImageSymbolPagingOracle,
+  isolated, with it on (mapping).
+- `image-name` is the default file specification for that image alone
+  (`rms.ImageLocator.Default`, through `ImageProcess.defaults`); the
+  images it needs are found with SYS$SHARE:.EXE as always.
+- The database is `ImageProcess.found`, keyed by the file name
+  uppercased, and goes with the ICB list at the next activation. An image
+  RUN activated, or one activated as another's dependency, is found on
+  the ICB list by name (V.6, V.22).
+- A symbol comes from the image's GST, read with
+  `link.ReadShareableImage` the first time one is asked for (the ICB now
+  keeps where its file was found, `ICB.source`). An image govax stands
+  for gives the address a G^ reference resolves to: the shim stub, or the
+  NOTIMPL stub of a routine govax lacks, or the entry in a vector the
+  link placed.
+- The new images' initialization routines (IHA$L_INISHR) run before the
+  routine returns, through `Environment.Callback`, each with one
+  argument, its list (the routine, then 0) on the stack, as RUN's driver
+  calls a shareable image's; govax's LIB$INITIALIZE passes the init
+  coroutine on (V.37).
+
+The oracle builds LIB158 (round 1) and LIB158F (round 2) as LIB158.COM
+and LIB158B.COM did and holds both to VMS 7.1's output: every B and F
+case matched on the first run. Evened out first: the signal's stack
+descriptor address (B03, F01, F02), the device and root in
+LIB$_ACTIMAGE's string (`_DUA0:[SYSTEM.]` for `SIMVAX$DUA0:[SYS0.SYSCOMMON.]`),
+F03's offset of the init coroutine into govax's own LIB$INITIALIZE
+(V.37), and the census's offsets. The census finds exactly the names
+VMS 7.1 finds, but LIBRTL's routines are stubs, not a transfer vector,
+so the distances between them aren't VMS's: D.6's choice (B01, G^'s
+address, matches instead). The test also checks the ICB list after
+LIB158F: L158J, L158K, L158S, as SHOW IMAGES lists them, each with its
+traceback table for the debugger.
+
+Unconfirmed, govax's choices where no probe looked:
+
+- The order of the initialization routines when one call activates
+  several images: the order they were activated, the image named first
+  and its dependencies after it, as RUN's driver calls them.
+- An initialization routine runs with ASTs as the program left them
+  (the manual says the routine disables them while it runs).
+- LIB$_ACTIMAGE's string for a failure other than a missing file (an
+  ident mismatch, a damaged header): the file name as given.
+- A universal constant of an image govax stands for (LIBRTL's LIB$_
+  condition values) isn't found: `vmsdef.ImageSymbols` doesn't record
+  which image defines a constant.
+- A failed activation takes its images off the ICB list but leaves
+  their pages until the next image's activation deletes P0.
+
+VAX-VMS-INTERNALS.md's 11.10 has a paragraph on an image activated
+during a run. Its 11.11 bullet on initialization routines said govax's
+LINK builds no LIB$INITIALIZE, untrue since Phase 113; it now says how
+govax's differs from VMS's, and a new bullet says a run-time library has
+no transfer vector in memory. Appendix B is subtask 10's.

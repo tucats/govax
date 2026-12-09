@@ -131,7 +131,11 @@
 // LIB$TRAVERSE_TREE (tree.go): AVL trees of the program's own nodes,
 // searched by its compare routine, so they call back. VMS 7.1's run of
 // testdata/lib158's LIB158T (TestLib158TreesOracle) settled what the
-// manuals left open.
+// manuals left open. LIB$FIND_IMAGE_SYMBOL (fis.go) activates a shareable
+// image during a run, through the activator the console installs
+// (corevms.System.FindImageSymbol), and runs its initialization routines
+// by calling back; TestLib158FindImageSymbolOracle holds it to VMS 7.1's
+// runs of LIB158 and LIB158F.
 //
 // # What's here and what's in corevms
 //

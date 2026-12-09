@@ -1,7 +1,6 @@
 package rms
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -55,6 +54,12 @@ type ImageLocator struct {
 	// Builtin returns the contents of an image govax carries, named
 	// name, and true, or false for none (rule 4); nil means none.
 	Builtin func(name string) ([]byte, bool)
+
+	// Default is the default file specification on the volumes, ""
+	// for ShareableDefault: LIB$FIND_IMAGE_SYMBOL's image-name argument
+	// (SYS$DISK:[].EXE, say) for the image it names, though not for the
+	// images that image needs.
+	Default string
 }
 
 // FoundImage is where a shareable image is: its shims (Emulated), a file
@@ -102,14 +107,14 @@ func (l ImageLocator) Find(name string) (FoundImage, error) {
 	tried := upper + ".EXE;"
 
 	if l.Session != nil {
-		loc, spec, err := l.Session.FindShareableImage(name)
-		if err == nil {
-			return FoundImage{Location: loc}, nil
+		def := l.Default
+		if def == "" {
+			def = ShareableDefault
 		}
 
-		var notFound *NotFoundError
-		if !errors.As(err, &notFound) {
-			return FoundImage{}, err
+		loc, _, spec, err := l.Session.findFile(name, def)
+		if err == nil {
+			return FoundImage{Location: loc}, nil
 		}
 
 		if spec != "" {

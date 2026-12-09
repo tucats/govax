@@ -105,8 +105,15 @@ func (p *ImageProcess) session() *rms.Session {
 
 // findShareable finds p's process's shareable image fn: errEmulated when
 // the shims stand for it, an *rms.ImageNotFoundError when nothing has it.
+//
+// The volumes are searched with the default file specification
+// SYS$SHARE:.EXE, or the one LIB$FIND_IMAGE_SYMBOL gave for fn
+// (ImageProcess.defaults).
 func (p *ImageProcess) findShareable(fn string) (rms.FoundImage, error) {
-	found, err := p.m.ImageLocator(p.session()).Find(fn)
+	locator := p.m.ImageLocator(p.session())
+	locator.Default = p.defaults[fn]
+
+	found, err := locator.Find(fn)
 
 	switch {
 	case err != nil:

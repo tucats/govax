@@ -569,6 +569,12 @@ func (m *Machine) newRTL() *corevms.Environment {
 		return corevms.TraceName{Module: n.Module, Routine: routine, Rel: n.Rel, Line: line}
 	}
 
+	// LIB$FIND_IMAGE_SYMBOL activates a shareable image during a run
+	// (imagesymbol.go).
+	sys.FindImageSymbol = func(env *corevms.Environment, file, defaultSpec, symbol string) (corevms.ImageSymbol, error) {
+		return m.ImageState(env).FindImageSymbol(file, defaultSpec, symbol)
+	}
+
 	// An AST routine returns to EXE$ASTRET in S0, as on VMS, once the
 	// stubs are in place (docs/planning/PHASE-70 - traceback.md, subtask 9).
 	sys.ASTExit = m.ASTExit

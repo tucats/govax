@@ -47,19 +47,17 @@ func (p *ImageProcess) mapsImages() bool {
 // any of its sections is mapped.
 func (p *ImageProcess) imageMap(fn string, flag uint32, linked *ISD) (*ICB, error) {
 	var (
-		data []byte
-		src  corevms.PageSource
-		spec imageSpec
-		err  error
+		data  []byte
+		src   corevms.PageSource
+		spec  imageSpec
+		found rms.FoundImage
+		err   error
 	)
 
 	if flag == icbMain {
 		data, src, spec, err = p.m.openImage(fn, true)
-	} else {
-		var found rms.FoundImage
-		if found, err = p.findShareable(fn); err == nil {
-			data, src, spec, err = p.openShareable(found)
-		}
+	} else if found, err = p.findShareable(fn); err == nil {
+		data, src, spec, err = p.openShareable(found)
 	}
 
 	if err != nil {
@@ -96,6 +94,7 @@ func (p *ImageProcess) imageMap(fn string, flag uint32, linked *ISD) (*ICB, erro
 	icb.Base = base
 	icb.Mapped = true
 	icb.Spec = spec
+	icb.source = found
 
 	// The transfer addresses: four longwords at the header's activation
 	// offset (as the copying loader reads them from its copy in P0).

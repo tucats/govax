@@ -344,6 +344,7 @@ var Routines = []Routine{
 	{"LIB$INSERT_TREE", 274, libInsertTree},
 	{"LIB$LOOKUP_TREE", 275, libLookupTree},
 	{"LIB$TRAVERSE_TREE", 276, libTraverseTree},
+	{"LIB$FIND_IMAGE_SYMBOL", 277, libFindImageSymbol},
 }
 
 // callsBack names the routines that call back into the program (a
@@ -359,6 +360,8 @@ var callsBack = map[string]bool{
 	"LIB$INSERT_TREE":   true,
 	"LIB$LOOKUP_TREE":   true,
 	"LIB$TRAVERSE_TREE": true,
+	// It runs an image's initialization routines when it activates one.
+	"LIB$FIND_IMAGE_SYMBOL": true,
 }
 
 // missing is Missing's list, and missingJSB MissingJSB's, made once.

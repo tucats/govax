@@ -163,6 +163,11 @@ type ICB struct {
 	// as VMS's image activator applies them (setImageProtection).
 	Protections []vmsimage.Protection
 
+	// source is where a shareable image's file was found, so that
+	// LIB$FIND_IMAGE_SYMBOL can read its global symbol table
+	// (imagesymbol.go); the main image's is empty.
+	source rms.FoundImage
+
 	// Cells are the image's G^ fixup cells, by address, once imageFixup
 	// has filled them: what shareable image and transfer-vector offset
 	// each one's G^ reference asked for (Phase 41). The disassembler names
@@ -180,6 +185,7 @@ func (p *ImageProcess) ResetICBList() {
 	}
 
 	p.ICBList = nil
+	p.found = nil
 
 	p.process().DeleteP0() // what a rundown under the debugger left
 
@@ -393,18 +399,16 @@ func (p *ImageProcess) loadImage(fn string, flag uint32, linked *ISD) (*ICB, err
 	}
 
 	var (
-		data []byte
-		spec imageSpec
-		err  error
+		data  []byte
+		spec  imageSpec
+		found rms.FoundImage
+		err   error
 	)
 
 	if flag == icbMain {
 		data, spec, err = p.m.readImage(fn, true)
-	} else {
-		var found rms.FoundImage
-		if found, err = p.findShareable(fn); err == nil {
-			data, spec, err = p.readShareable(found)
-		}
+	} else if found, err = p.findShareable(fn); err == nil {
+		data, spec, err = p.readShareable(found)
 	}
 
 	if err != nil {
@@ -449,6 +453,7 @@ func (p *ImageProcess) loadImage(fn string, flag uint32, linked *ISD) (*ICB, err
 	icb := p.newICB(fn, flag)
 	icb.Base = at
 	icb.Spec = spec
+	icb.source = found
 
 	transferOffset, err := p.readIHDTransferOffset(base)
 	if err != nil {

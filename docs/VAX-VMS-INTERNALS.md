@@ -7103,9 +7103,10 @@ writes, with the header flag `IHD$V_INISHR`, when a shareable image lists
 routines; its transfer addresses are never called (VMS's own LIBRTL.EXE has
 one, a module's leftover, which nothing may call). The
 driver calls each image's, the shareable images' first, with the
-initialization argument list, `(start, cli-coroutine, image-info)`, `start`
-the address of its entry in a copy of the image's list after the driver's
-code. `LIB$INITIALIZE` (govax's own module, `internal/bootdata/files/libinit.mar`,
+initialization argument list, `start` the address of its entry in a copy
+of the image's list after the driver's code: a shareable image's with
+`start` alone, a main image's with the main program's six arguments, as
+VMS 7.1 calls them. `LIB$INITIALIZE` (govax's own module, `internal/bootdata/files/libinit.mar`,
 which LINK takes when there is no STARLET.OLB) calls each listed routine,
 then the list's next entry, the main routine, and returns its status, so a
 main image with one isn't called again. Without one, the driver calls the
@@ -7146,6 +7147,29 @@ driver in an S0 pool page of its own rather than the console's scratch page,
 and, for a process created to hibernate, a call of `$HIBER` before the main
 routine (section 7.10).
 
+**An image activated later.** A running program can activate a shareable
+image itself: `LIB$FIND_IMAGE_SYMBOL` takes a file name and a symbol, and
+returns the symbol's value in that image, activating the image first if
+the program hasn't yet. The routine is a shim (`librtl/fis.go`); the
+activation is the console's, reached through a hook the machine installs,
+`System.FindImageSymbol` (`machine/imagesymbol.go`). It is RUN's
+activation for one more image: `loadImage` at P0's high-water mark, past
+whatever the program's heap has taken, with the images it needs that
+aren't active yet, then `imageFixup` and `setImageProtection` for the new
+ones, which join the process's image list, where SHOW IMAGES and the
+debugger see them. The file is found by the shareable image rules above,
+with the routine's `image-name` argument as the default file
+specification in place of `SYS$SHARE:.EXE`. Each name is activated once:
+the process keeps a table of the names it was given, uppercased, so a
+second call only looks the symbol up, and a logical name for a file already
+active activates a second copy, as VMS 7.1 does. The symbol's value comes
+from the image's global symbol table, read with LINK's own reader
+(`link.ReadShareableImage`): a relocatable symbol is the image's base plus
+its offset, a constant its value. For an image govax stands for, the value
+is where a `G^` reference to the routine resolves, its shim stub. Before
+it returns, the routine calls each new image's initialization routine, as
+RUN's driver calls a shareable image's, through a callback (section 10.6).
+
 ### 11.11 What's VMS's and what isn't
 
 - **No boot path.** There's no boot ROM program, VMB, SYSBOOT, SYSINIT, or
@@ -7176,10 +7200,13 @@ routine (section 7.10).
   bringing govax's files up to date, is govax's own.
 - **The copying loader** (paging off) writes an image's header into P0
   while it reads it; VMS reads it into a buffer of its own.
-- **Initialization routines.** RUN's driver calls each shareable image's
-  initialization routine, with three arguments (100 as the first for
-  LIBRTL's, unconfirmed). govax's LINK builds no `LIB$INITIALIZE` into an
-  image, so a main image's own initialization routines are never called.
+- **Initialization routines.** `LIB$INITIALIZE` is govax's own module,
+  laid out differently from VMS's, so the init coroutine its routines get
+  is at another offset. A main image's routines get no CLI coroutine,
+  image header, or image file information: 0 for each.
+- **A run-time library has no transfer vector in memory** unless the link
+  placed the image. `LIB$FIND_IMAGE_SYMBOL` gives a routine's stub, so the
+  distance between two of LIBRTL's routines isn't VMS's.
 
 ## 12. A map of the source
 

@@ -43,6 +43,18 @@ type ImageProcess struct {
 	// process's call stack while its image runs: the image returns into
 	// the driver's $EXIT call.
 	driver uint32
+
+	// found is LIB$FIND_IMAGE_SYMBOL's database (imagesymbol.go): the
+	// images it has looked symbols up in, by the file name it was given,
+	// uppercased. It goes with the images, at the next activation
+	// (ResetICBList).
+	found map[string]*foundImage
+
+	// defaults are the default file specifications of the shareable
+	// images being activated by LIB$FIND_IMAGE_SYMBOL, by name: its
+	// image-name argument, which findShareable uses for that image
+	// alone.
+	defaults map[string]string
 }
 
 // images returns process 1's image state.

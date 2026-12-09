@@ -208,6 +208,13 @@ type System struct {
 	// dump's columns blank.
 	TraceName func(env *Environment, pc uint32, exact bool) TraceName
 
+	// FindImageSymbol, if set, is LIB$FIND_IMAGE_SYMBOL's image
+	// activator (imagesymbol.go): it activates the shareable image file
+	// in env's process, if this image hasn't already, and looks symbol up
+	// in it. Image activation is the console's, so the console installs
+	// it; nil means no image can be activated during a run.
+	FindImageSymbol func(env *Environment, file, defaultSpec, symbol string) (ImageSymbol, error)
+
 	// ASTExit, if set, returns the address of EXE$ASTRET, the AST exit
 	// in system space (ast.go's ASTExitStub), or 0 while it isn't in
 	// memory. The console installs it; nil, or 0, has an AST routine
