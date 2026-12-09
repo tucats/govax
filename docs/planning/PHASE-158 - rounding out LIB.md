@@ -938,7 +938,9 @@ out.
   VMS's shapes. Round 2 settled the rest (V.12): the callbacks' argument
   counts, 0 for user data left off, duplicates to the left,
   KEYALRINS, KEYNOTFOU, and INSVIRMEM returned, an action routine's
-  failure returned, LIB$_NORMAL for success.
+  failure returned, LIB$_NORMAL for success. The links are addresses
+  (V.12's dumps). INSERT_TREE writes the new node's header itself
+  (unconfirmed: VMS's probe cleared it in its allocation routine).
 - **D.8 GETQUI** reuses LIB$GETJPI's item formatting, with the items
   S.3 lists formatted specially. Per V.14, a numeric item also fills
   resultant-string with its decimal text, and CANCEL_OPERATION writes 0
@@ -1055,7 +1057,7 @@ out.
    VMS 2026-12-09; round 2 written and run 2026-12-09, D.11 to D.14
    from it; round 3 written and run 2026-12-09, D.15 to D.17 from it.
    Round 4 written and run 2026-12-09.)*
-2. **The trees**: INSERT_TREE, LOOKUP_TREE, TRAVERSE_TREE, over Phase 58's
+2. **The trees** (done 2026-12-09): INSERT_TREE, LOOKUP_TREE, TRAVERSE_TREE, over Phase 58's
    callbacks; the node layout is the manual's, since the program reads it.
 3. **FIND_IMAGE_SYMBOL** (D.3): activation during a run, the ICB list,
    errors, and govax's Go images; its effect on SHOW IMAGES and the
@@ -1309,3 +1311,18 @@ govax as it is.
 That ends subtask 1: every routine the phase builds has its decisions
 (D.6 to D.17), and what no probe settled is marked unconfirmed where it
 is decided. Subtask 2, the trees, is next.
+
+### 2026-12-09 — subtask 2: the trees
+
+LIB$INSERT_TREE, LIB$LOOKUP_TREE, and LIB$TRAVERSE_TREE are in
+`internal/librtl/tree.go`, registered as routines that call back
+(codes 274 to 276). The nodes stay in the program's memory, read and
+written as the search goes, so a program that reads its tree sees what
+VMS's routines leave. `TestLib158TreesOracle` (in `librtl`) builds round
+2's LIB158T as LIB158B.COM did and holds its output to VMS 7.1's line
+for line: every shape after each insertion, the rotations, duplicates,
+the errors, lookups, and traversals. It passed on the first run.
+
+USERS-GUIDE.md's example of a routine govax lacks named
+LIB$INSERT_TREE; it names SYS$GETLUI now, since by the end of this
+phase few LIBRTL entries will be missing.

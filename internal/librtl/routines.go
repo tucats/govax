@@ -341,6 +341,9 @@ var Routines = []Routine{
 	{"STR$RECIP", 271, strRecip},
 	{"STR$ROUND", 272, strRound},
 	{"CVT$CONVERT_FLOAT", 273, cvtConvertFloat},
+	{"LIB$INSERT_TREE", 274, libInsertTree},
+	{"LIB$LOOKUP_TREE", 275, libLookupTree},
+	{"LIB$TRAVERSE_TREE", 276, libTraverseTree},
 }
 
 // callsBack names the routines that call back into the program (a
@@ -348,11 +351,14 @@ var Routines = []Routine{
 // them with corevms.ShimTable.RegisterCallback, so each runs on a
 // goroutine of its own (docs/planning/PHASE-58, subtask 2).
 var callsBack = map[string]bool{
-	"LIB$FILE_SCAN":   true,
-	"LIB$DELETE_FILE": true,
-	"LIB$RENAME_FILE": true,
-	"LIB$TPARSE":      true,
-	"LIB$TABLE_PARSE": true,
+	"LIB$FILE_SCAN":     true,
+	"LIB$DELETE_FILE":   true,
+	"LIB$RENAME_FILE":   true,
+	"LIB$TPARSE":        true,
+	"LIB$TABLE_PARSE":   true,
+	"LIB$INSERT_TREE":   true,
+	"LIB$LOOKUP_TREE":   true,
+	"LIB$TRAVERSE_TREE": true,
 }
 
 // missing is Missing's list, and missingJSB MissingJSB's, made once.

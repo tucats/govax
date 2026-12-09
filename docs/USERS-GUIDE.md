@@ -8991,17 +8991,17 @@ $ COPY/BINARY "prog.exe"/HOST DUA1:[WORK]PROG.EXE
 $ RUN PROG
 ```
 
-A program that calls a run-time routine that govax doesn't yet provide
+A program that calls a system service that govax doesn't yet provide
 still links and starts. The call signals a condition:
 
 ```text
 %SYSTEM-E-UNSUPPORTED, unsupported operation or function
--GOVAX-E-NOTIMPL, routine LIB$INSERT_TREE is not implemented in govax
+-GOVAX-E-NOTIMPL, routine SYS$GETLUI is not implemented in govax
 ```
 
-A call to a system service that govax doesn't provide signals the same
-condition and names the service (`SYS$GETLUI`, for example). Condition
-handlers see these conditions as they see any other. If no handler
+A call to a LIBRTL routine that govax doesn't provide signals the same
+condition and names the routine. Condition handlers see these
+conditions as they see any other. If no handler
 stops the program, the call returns `SS$_UNSUPPORTED`.
 
 Programs built by the VAX compilers also need the run-time library for

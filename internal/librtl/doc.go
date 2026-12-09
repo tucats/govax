@@ -126,6 +126,13 @@
 // it. Its run of testdata/lib59 (TestLib59Oracle) settled what the
 // manuals left open.
 //
+// Phase 158 rounds out LIBRTL, as of VMS 7.1. Its routines so far are
+// the balanced binary trees, LIB$INSERT_TREE, LIB$LOOKUP_TREE, and
+// LIB$TRAVERSE_TREE (tree.go): AVL trees of the program's own nodes,
+// searched by its compare routine, so they call back. VMS 7.1's run of
+// testdata/lib158's LIB158T (TestLib158TreesOracle) settled what the
+// manuals left open.
+//
 // # What's here and what's in corevms
 //
 // This package holds each routine's documented interface: reading its
