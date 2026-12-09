@@ -1,7 +1,9 @@
 # Phase 159 — the WHAT utility
 
-**Status:** planned 2026-12-09. The survey (subtask 1) done 2026-12-09;
-its questions wait for the author's review ("Questions for the review").
+**Status:** planned 2026-12-09. The survey (subtask 1) done 2026-12-09,
+and reviewed the same day ("The review"): every recommendation taken.
+The probe (subtask 2) done 2026-12-09 in two rounds ("The probe's
+results").
 
 The author's request (2026-12-09): write a new utility, WHAT, in PL/I,
 its sources in the `SYS$EXAMPLES` area. It is an installed image, with
@@ -568,6 +570,70 @@ E-PRV), so part C had no batch job: round 2.
   /EXECUTE_ONLY, or /RESIDENT of an image linked with traceback is
   refused with VMS's two messages.
 
+### Round 2 (2026-12-09, `testdata/what159/vax/what159b.raw`)
+
+**V.8 The queue entry commands** SET ENTRY, SHOW ENTRY, and DELETE/ENTRY
+run QUEMAN, as SYNCHRONIZE does again (V.1's QUEMAN row gains them).
+
+**V.9 An image installed with privileges, and its shareable image.**
+W159P linked /NOTRACEBACK, the process without GROUP and WORLD:
+
+| Case | W159P | W159S | W159S named by | Result |
+| ---- | ----- | ----- | -------------- | ------ |
+| B01 | not installed | not installed | supervisor-mode name | runs, seen=11 refused=8 |
+| B02 | /PRIVILEGED=WORLD | not installed | supervisor-mode name | ACTIMAGE, IMAGEFNF |
+| B03 | /PRIVILEGED=WORLD | not installed | executive-mode name | ACTIMAGE, IMGNAME, PRIVINSTALL |
+| B04 | /PRIVILEGED=WORLD | /OPEN/SHARED | executive-mode name | runs, IMAGPRIV WORLD, seen=19 refused=0 |
+| B05 | /PRIVILEGED=WORLD | /OPEN/SHARED | supervisor-mode name | ACTIMAGE, IMAGEFNF |
+| B06 | /PRIVILEGED=WORLD | /OPEN/SHARED | names of both modes | runs, as B04 |
+| B08 | /PRIVILEGED=WORLD | /OPEN/SHARED | no name | ACTIMAGE, IMAGEFNF |
+| B07 | /OPEN (no privileges) | not installed | executive-mode name | runs, as B01 |
+
+The messages, with `$STATUS`:
+
+```text
+%DCL-W-ACTIMAGE, error activating image W159S
+-CLI-E-IMAGEFNF, image file not found SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSLIB]W159S.EXE;
+$STATUS == "%X100388B2"
+
+%DCL-W-ACTIMAGE, error activating image W159S
+-CLI-E-IMGNAME, image file SIMVAX$DUA0:[W159]W159S.EXE;1
+-SYSTEM-F-PRIVINSTALL, shareable images must be installed to run privileged image
+$STATUS == "%X10002054"
+```
+
+So for an image installed with privileges, the activator looks for each
+shareable image by executive-mode (or kernel-mode) logical names only,
+falling back to `SYS$SHARE:name.EXE` (IMAGEFNF names that file when
+neither has it), and refuses one it finds that isn't on the known file
+list. B07 shows that the rule is the privileges', not the installation's.
+
+**V.10 The batch job** (part C). TESTER's job's process (`BATCH_2`) is
+MODE 2, JOBTYPE 2, TERMINAL "", its IMAGNAME W159H's, and its LOGINTIM
+when the job started. Its subprocess (`TESTER_1`) is MODE 2 too, with the
+job's process as master and owner. D.5's Term column is then `BATCH` for
+both, which is what the request's sample shows for a batch job.
+
+**V.11 Nothing else changed** from round 1's part C (V.5), but the PIDs
+and times.
+
+### What round 2 changes
+
+- **Question 7's rule** (subtask 3), as V.9 says: for a main image with
+  privileges from the known file list, shareable images are found by
+  executive- and kernel-mode logical names only, then SYS$SHARE, and
+  each must be a known file, else PRIVINSTALL with VMS's three lines.
+  govax's emulated images (LIBRTL, MTHRTL, PLIGRTL when built in, ...;
+  `internal/builtinimage`) count as known, as the review said. The
+  supplied shareable images that are files in SYS$SHARE (PLIGRTL.EXE,
+  FTNRTL.EXE, DCLSHR.EXE, ...) are installed by STARTUP.COM
+  (`INSTALL ADD ... /OPEN/SHARED/HEADER_RESIDENT`), as VMS's startup
+  installs its own, so an installed WHAT finds PLIGRTL; a site's own
+  shareable image must be installed by the site, as on VMS.
+- **D.10**: the lines that turn WHAT on, on the simh VAX, also install
+  govax's PLIGRTL.EXE (WHAT.TXT says how) and define its logical name
+  /SYSTEM/EXECUTIVE_MODE.
+
 ## Subtasks
 
 1. **Survey** (this doc's S.1, S.2, decisions, and questions). (done
@@ -580,11 +646,18 @@ E-PRV), so part C had no batch job: round 2.
    installed one, and by a user-mode logical name, then an executive-mode
    one (Question 7); LIB$GET_HOSTNAME there; JPI$_TERMINAL and LOGINTIM
    of the batch job and a subprocess. A README and an oracle test as
-   usual.
+   usual. (done 2026-12-09: two rounds; the oracle tests come with the
+   behavior they hold to the logs, in subtask 3)
 3. **govax's groundwork.** `SYS$EXAMPLES` (D.8); the pseudo-image name
-   (D.7) with its table and tests (F$GETJPI from another process, Ctrl/T,
-   SHOW PROCESS, Ctrl/Y), the `-race` check of S.2; LIB$GET_HOSTNAME per
-   Question 2; the privileged-image activation rules per Question 7.
+   (D.7) with V.1's table and tests (F$GETJPI from another process,
+   Ctrl/T, SHOW PROCESS, Ctrl/Y), the `-race` check of S.2; a known
+   image's IMAGNAME without its version (V.2); V.3's six commands moved
+   to VMS's side of `dclOwnCommands`; LIB$GET_HOSTNAME per Question 2;
+   INSTALL's IMGTRACED (V.6); the privileged-image activation rules
+   (V.9) and STARTUP.COM's installs of the supplied shareable images.
+   The oracles: part A's log against the table and `dclOwnCommands`,
+   part B's cases replayed on govax, part C's items against W159J run on
+   govax.
 4. **WHAT itself**: `internal/what` (D.1), WHAT.PLI (D.2–D.6),
    WHAT.CLD, BUILDWHAT.COM, WHAT.HLP, `go generate`, the committed image,
    and `internal/what`'s tests. Any compiler or RTL bug found is fixed
@@ -662,8 +735,14 @@ E-PRV), so part C had no batch job: round 2.
   part C with the batch job, and SET ENTRY, SHOW ENTRY, SYNCHRONIZE, and
   DELETE/ENTRY again; its exchange volume built.
 
+- **2026-12-09** — Round 2 run by the author (V.8 to V.11): the queue
+  entry commands run QUEMAN; an image installed with privileges finds
+  its shareable images by executive-mode names or SYS$SHARE only, and
+  each must be installed (PRIVINSTALL), the rule being the privileges'
+  (B07); TESTER's batch job and its subprocess are MODE 2 with no
+  terminal. Subtask 2 done; subtask 3 gains V.2's, V.3's, V.6's, and
+  V.9's work and the oracles.
+
 ## Where things stand
 
-Subtask 2 waits for the author's run of round 2 (`testdata/what159`'s
-README, "Round 2"); its results settle Question 7's rule and part C's
-batch job, then the oracle test and the subtask's close.
+Subtask 3, govax's groundwork, is next.

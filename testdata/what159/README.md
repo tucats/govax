@@ -164,3 +164,21 @@ As round 1:
 
 3. Boot, log in as SYSTEM at the console, `MOUNT DUA1: WHAT159B`, and
    press `Ctrl+\`. It takes a few minutes.
+
+## What round 2 showed (2026-12-09)
+
+Everything round 1 missed (`vax/what159b.raw`; the phase doc's V.8 to
+V.11):
+
+- SET ENTRY, SHOW ENTRY, DELETE/ENTRY, and SYNCHRONIZE run QUEMAN.
+- W159P installed /PRIVILEGED=WORLD runs only when W159S is installed
+  *and* found by an executive-mode logical name or as SYS$SHARE's file.
+  A supervisor-mode name is ignored (IMAGEFNF for
+  `SYS$SHARE:W159S.EXE`); an executive-mode name to an uninstalled W159S
+  is `-SYSTEM-F-PRIVINSTALL`. Installed without privileges, W159P runs
+  with W159S uninstalled.
+- TESTER's batch job ran: MODE 2, TERMINAL "", and its subprocess MODE 2
+  too.
+
+The oracle tests that hold govax to these logs come with the behavior
+they test, in the phase's subtask 3.
