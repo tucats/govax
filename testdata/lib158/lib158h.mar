@@ -1,0 +1,167 @@
+	.TITLE	LIB158H	Phase 158 round 4: GETQUI's job context
+	.IDENT	/V1.0/
+
+; LIB158H (testdata/lib158/README.md): what round 3's LIB158G left open
+; (the phase doc's V.34). The search-number is left out throughout.
+;
+; - TRANSLATE_QUEUE gave JBC$_INVITMCOD with search-flags passed as a
+;   cell holding 0. H01 leaves search-flags out; H02 repeats G01; H03
+;   asks for another item.
+; - Every DISPLAY_JOB gave JBC$_NOQUECTX after a DISPLAY_QUEUE without
+;   the wildcard flag, which keeps no queue context. H04 to H11 set up
+;   the context with a wildcard DISPLAY_QUEUE of L158$BATCH alone, then
+;   read the job's items one call each, QUI$M_SEARCH_FREEZE_CONTEXT
+;   keeping the same job (so H04's call, without it, finds the job and
+;   the others stay on it), and last a call without it, which should
+;   find no more jobs. H12 to H15 try the other ways a program might
+;   set up the context.
+;
+; The queue is round 2's: L158$BATCH, a stopped batch queue, holding
+; L158JOB, held until 1-JAN-2030 10:00. LIB158R4.COM sets it up.
+;
+; One case: the calls depend on each other. After each LIB$GETQUI call
+; a line shows what it wrote:
+;
+;	  value=xxxxxxxx xxxxxxxx xxxxxxxx xxxxxxxx len=xxxx str="..."
+;
+; resultant-value's four longwords (55555555 where untouched),
+; resultant-length (5555 where untouched), and resultant-string's
+; buffer for resultant-length characters (all of it if the length was
+; untouched; dots where the routine wrote nothing).
+;
+; Assembled as MACRO L158M+LIB158H, linked with L158U and L158V.
+
+QUI_CANCEL = 1				; QUI$_CANCEL_OPERATION
+QUI_DJOB = 5				; QUI$_DISPLAY_JOB
+QUI_DQUEUE = 6				; QUI$_DISPLAY_QUEUE
+QUI_TRANSQ = 7				; QUI$_TRANSLATE_QUEUE
+QI_AFTER = 2				; QUI$_AFTER_TIME
+QI_ENTRY = ^XF				; QUI$_ENTRY_NUMBER
+QI_JOBLIM = ^X2B			; QUI$_JOB_LIMIT
+QI_JOBNAME = ^X2C			; QUI$_JOB_NAME
+QI_JOBSTAT = ^X31			; QUI$_JOB_STATUS
+QI_QNAME = ^X46			; QUI$_QUEUE_NAME
+QI_SUBMIT = ^X4F			; QUI$_SUBMISSION_TIME
+QI_UIC = ^X50				; QUI$_UIC
+QI_USER = ^X51				; QUI$_USERNAME
+QM_ALL = 1				; QUI$M_SEARCH_ALL_JOBS
+QM_WILD = 2				; QUI$M_SEARCH_WILDCARD
+QM_FREEZE = ^X8000			; QUI$M_SEARCH_FREEZE_CONTEXT
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+DBASE:
+FN:	.LONG	0		; function-code
+IT:	.LONG	0		; item-code
+SFLG:	.LONG	0		; search-flags
+RVAL:	.BLKL	4		; resultant-value
+RLEN:	.WORD	0		; resultant-length
+	.WORD	0
+RBUF:	.BLKB	64		; resultant-string's buffer
+	DESC	RSTR,64,RBUF
+DEND:
+
+Q_L158:	.ASCID	"L158$BATCH"
+Q_WILD:	.ASCID	"L158$*"
+
+HEAD:	.ASCID	"LIB158H: LIB$GETQUI's TRANSLATE_QUEUE and job context"
+C_QOUT:	.ASCID	"  value=!XL !XL !XL !XL len=!XW str=""!AD"""
+GX:	.ASCID	"   (set-up call)"
+
+H01:	.ASCID	"H01 TRANSLATE_QUEUE L158$BATCH, QUEUE_NAME, no search-flags"
+H02:	.ASCID	"H02 TRANSLATE_QUEUE L158$BATCH, QUEUE_NAME, search-flags 0 (round 3's G01)"
+H03:	.ASCID	"H03 TRANSLATE_QUEUE L158$BATCH, JOB_LIMIT, no search-flags"
+H04:	.ASCID	"H04 DISPLAY_QUEUE L158$BATCH wildcard, then DISPLAY_JOB, JOB_NAME"
+H05:	.ASCID	"H05 DISPLAY_JOB, FREEZE_CONTEXT, AFTER_TIME"
+H06:	.ASCID	"H06 DISPLAY_JOB, FREEZE_CONTEXT, UIC"
+H07:	.ASCID	"H07 DISPLAY_JOB, FREEZE_CONTEXT, USERNAME"
+H08:	.ASCID	"H08 DISPLAY_JOB, FREEZE_CONTEXT, JOB_STATUS"
+H09:	.ASCID	"H09 DISPLAY_JOB, FREEZE_CONTEXT, ENTRY_NUMBER"
+H10:	.ASCID	"H10 DISPLAY_JOB, FREEZE_CONTEXT, SUBMISSION_TIME"
+H11:	.ASCID	"H11 DISPLAY_JOB, JOB_NAME (the next job: none?)"
+H12:	.ASCID	"H12 CANCEL, DISPLAY_QUEUE L158$BATCH wildcard, DISPLAY_JOB ALL_JOBS, JOB_NAME"
+H13:	.ASCID	"H13 CANCEL, DISPLAY_QUEUE L158$BATCH FREEZE_CONTEXT, DISPLAY_JOB, JOB_NAME"
+H14:	.ASCID	"H14 CANCEL, DISPLAY_QUEUE L158$* wildcard, DISPLAY_JOB, JOB_NAME"
+H15:	.ASCID	"H15 CANCEL, DISPLAY_QUEUE L158$BATCH wildcard, DISPLAY_JOB no search-flags, JOB_NAME"
+
+; QUI calls LIB$GETQUI with eight arguments, the search-number left
+; out: the function, the item, search-flags (the cell SFLG, holding
+; FL; FLG=#0 for no search-flags), search-name (a descriptor, or #0),
+; and the result cells.
+	.MACRO	QUI	LABEL,F,I,FL=0,NAME=#0,FLG=#SFLG
+	MOVL	#F,FN
+	MOVL	#I,IT
+	MOVL	#FL,SFLG
+	CALLS	#0,QRESET
+	TRY	LABEL,G^LIB$GETQUI,8,#FN,#IT,#0,NAME,FLG,#RVAL,#RSTR,#RLEN
+	CALLS	#0,QSHOW
+	.ENDM
+
+	.PSECT	CODE,NOWRT,EXE
+
+	MAIN	LIB158H,HEAD,PARTS
+
+PARTS:	.LONG	1
+	.ADDRESS PH
+
+	PART	PH
+	QUI	H01,QUI_TRANSQ,QI_QNAME,NAME=#Q_L158,FLG=#0
+	QUI	H02,QUI_TRANSQ,QI_QNAME,NAME=#Q_L158
+	QUI	H03,QUI_TRANSQ,QI_JOBLIM,NAME=#Q_L158,FLG=#0
+
+	QUI	GX,QUI_CANCEL,0
+	QUI	GX,QUI_DQUEUE,QI_QNAME,FL=QM_WILD,NAME=#Q_L158
+	QUI	H04,QUI_DJOB,QI_JOBNAME
+	QUI	H05,QUI_DJOB,QI_AFTER,FL=QM_FREEZE
+	QUI	H06,QUI_DJOB,QI_UIC,FL=QM_FREEZE
+	QUI	H07,QUI_DJOB,QI_USER,FL=QM_FREEZE
+	QUI	H08,QUI_DJOB,QI_JOBSTAT,FL=QM_FREEZE
+	QUI	H09,QUI_DJOB,QI_ENTRY,FL=QM_FREEZE
+	QUI	H10,QUI_DJOB,QI_SUBMIT,FL=QM_FREEZE
+	QUI	H11,QUI_DJOB,QI_JOBNAME
+
+	QUI	GX,QUI_CANCEL,0
+	QUI	GX,QUI_DQUEUE,QI_QNAME,FL=QM_WILD,NAME=#Q_L158
+	QUI	H12,QUI_DJOB,QI_JOBNAME,FL=QM_ALL
+
+	QUI	GX,QUI_CANCEL,0
+	QUI	GX,QUI_DQUEUE,QI_QNAME,FL=QM_FREEZE,NAME=#Q_L158
+	QUI	H13,QUI_DJOB,QI_JOBNAME
+
+	QUI	GX,QUI_CANCEL,0
+	QUI	GX,QUI_DQUEUE,QI_QNAME,FL=QM_WILD,NAME=#Q_WILD
+	QUI	H14,QUI_DJOB,QI_JOBNAME
+
+	QUI	GX,QUI_CANCEL,0
+	QUI	GX,QUI_DQUEUE,QI_QNAME,FL=QM_WILD,NAME=#Q_L158
+	QUI	H15,QUI_DJOB,QI_JOBNAME,FLG=#0
+	QUI	GX,QUI_CANCEL,0
+	ENDPART
+
+; QRESET presets LIB$GETQUI's result cells.
+	.ENTRY	QRESET,^M<R2,R3,R4,R5>
+	MOVL	#SENT,RVAL
+	MOVL	#SENT,RVAL+4
+	MOVL	#SENT,RVAL+8
+	MOVL	#SENT,RVAL+12
+	MOVW	#^X5555,RLEN
+	MOVC5	#0,(SP),#^A/./,#64,RBUF
+	RET
+
+; QSHOW prints what LIB$GETQUI wrote.
+	.ENTRY	QSHOW,^M<>
+	MOVL	RVAL,PRM
+	MOVL	RVAL+4,PRM+4
+	MOVL	RVAL+8,PRM+8
+	MOVL	RVAL+12,PRM+12
+	MOVZWL	RLEN,PRM+16
+	MOVZWL	RLEN,R0
+	CMPL	R0,#64
+	BLEQU	1$
+	MOVL	#64,R0
+1$:	MOVL	R0,PRM+20
+	MOVAB	RBUF,PRM+24
+	PUSHAQ	C_QOUT
+	CALLS	#1,PRINT
+	RET
+
+	.END	LIB158H

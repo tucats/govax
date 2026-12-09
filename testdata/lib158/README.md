@@ -1,4 +1,4 @@
-# The Phase 158 probe: LIBRTL's census, LIB$FIND_IMAGE_SYMBOL, and rounds 2 and 3
+# The Phase 158 probe: LIBRTL's census, LIB$FIND_IMAGE_SYMBOL, and rounds 2 to 4
 
 These fixtures are `docs/planning/PHASE-158 - rounding out LIB.md`'s
 subtask 1. govax's LIBRTL transfer vector is VMS 7.3's
@@ -309,3 +309,63 @@ LIB158G runs, and the logical name `L158L` is deassigned at the end. A
 run that stops early leaves them: delete them by hand
 (`DELETE/QUEUE L158$BATCH`, `DELETE/CHARACTERISTIC L158_C1`, `L158_C2`,
 `DEASSIGN L158L`).
+
+# Round 4
+
+Round 4 (written 2026-12-09) asks what round 3 left open: where
+OTS$DIV_PK_LONG's precision-data stops scaling, what makes
+OTS$DIV_PK_SHORT slow, LIB$GETQUI's job functions and TRANSLATE_QUEUE,
+and LIB$PARSE_NCB's other arguments. The phase doc's "Round 3's
+results" says why each is asked. Each case runs in an image of its
+own, as in round 3. L158V now takes the watchdog's seconds after the
+case number (`R4 36 120`), 30 if they're left out.
+
+| File | What it holds |
+| ---- | ------------- |
+| `l158v.mar` | L158V, as in round 3, with the watchdog's seconds as an optional second number |
+| `lib158k.mar` | LIB158K: OTS$DIV_PK_LONG with precision-data from 30 to 65534 and from -1 to ^X80000000 (K01 to K25), and OTS$DIV_PK_SHORT's quotients from small and large data, each with its CPU time (S01 to S11; S11 under a 120-second watchdog) |
+| `lib158h.mar` | LIB158H: LIB$GETQUI's TRANSLATE_QUEUE without search-flags (H01 to H03), and DISPLAY_JOB after a wildcard DISPLAY_QUEUE, the job's items read with QUI$M_SEARCH_FREEZE_CONTEXT (H04 to H15) |
+| `lib158y.mar` | LIB158Y: LIB$PARSE_NCB with two, three, and five arguments, strings of 8 bytes and dynamic, and blocks with optional data, an object number, a node address, an account, and an object name (Y01 to Y11) |
+| `lib158r4.com` | The VMS side: makes `SYS$SYSDEVICE:[L158R4]`, builds everything, sets up round 2's queue and job, runs every case, takes the queue down, copies the .OUT files back, and asks two DCL questions (D3, D4) whose answers are in the session's log |
+| `lib158r4.script` | The session, typed by `testdata/tt143/ttprobe.py` |
+| `exchange4.cmd`, `extract4.cmd` | The govax console scripts that build round 4's exchange volume and copy the .OUT files back to `vax/lib158x-vax.txt` |
+
+LIB158K's `cpu=` lines are the CPU time each DIV_PK_SHORT call took, in
+10-millisecond units. They vary from run to run, and govax's won't
+match VMS's.
+
+## Running round 4
+
+As round 3, with round 4's files:
+
+1. Build the exchange volume:
+
+        rm -f testdata/disks/lib158r4-exchange.dsk
+        go run ./cmd/govax --profile tbprobe --system-file none console < testdata/lib158/exchange4.cmd
+
+2. Start simh behind the driver, with round 4's script and log:
+
+        python3 testdata/tt143/ttprobe.py --script testdata/lib158/lib158r4.script --log testdata/lib158/vax/lib158r4.raw -- vax <your simh .ini>
+
+   At `sim>`, attach the volume: `attach rq1 testdata/disks/lib158r4-exchange.dsk`.
+
+3. Boot, log in as SYSTEM at the console, and mount the volume:
+   `$ MOUNT DUA1: LIB158R4`.
+
+4. Press `Ctrl+\`. The script runs `@DUA1:[000000]LIB158R4`, about 50
+   images, and types the .OUT files. No case should hang for more than
+   30 seconds, except S11, which may take 120; a crashed image can take
+   a minute to run down. If the procedure stops anyway, Ctrl/Y and
+   `EXIT` end it; then copy the .OUT files there are with
+   `COPY LIB158%.OUT DUA1:[000000]` and tidy up as the last section
+   says.
+
+5. Copy the output off the volume:
+
+        go run ./cmd/govax --profile tbprobe --system-file none console < testdata/lib158/extract4.cmd
+
+## What round 4 changes on the VAX
+
+`SYS$SYSDEVICE:[L158R4]` and its files. The queue `L158$BATCH` and its
+job are deleted after LIB158H runs. A run that stops early leaves
+them: delete them by hand (`DELETE/QUEUE L158$BATCH`).

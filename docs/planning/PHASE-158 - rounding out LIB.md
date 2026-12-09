@@ -5,7 +5,7 @@ the author the same day ("The review"): every recommendation taken.
 Subtask 1's survey and probe round 1 done 2026-12-09, round 1 run on
 VMS 7.1 the same day ("Round 1's results"); round 2 written and run the
 same day ("Round 2's results"); round 3 written and run the same day
-("Round 3's results").
+("Round 3's results"); round 4 written the same day, to be run on VMS.
 
 The author's request (2026-12-09): review which LIB$ routines govax still
 lacks (LIB$FIND_IMAGE_SYMBOL, LIB$GET_LOGICAL, LIB$SET_LOGICAL were the
@@ -415,6 +415,24 @@ one case. It has five programs:
 
 LIB158C.COM also asks two DCL questions that writing it raised (the
 log's "round 3 written").
+
+**Round 4** (written 2026-12-09) asks what round 3 left open (the log's
+"round 3's results"), in the same way, with three programs:
+
+- LIB158K: DIV_PK_LONG's precision-data from 30 to 65534 and from -1 to
+  ^X80000000, each quotient's digits saying what power of ten was used
+  (V.30). DIV_PK_SHORT's time: the same quotients from small and large
+  data, each case's CPU time printed, the last under a 120-second
+  watchdog (V.31).
+- LIB158H: TRANSLATE_QUEUE without search-flags, and DISPLAY_JOB after
+  a wildcard DISPLAY_QUEUE, reading the job's items with
+  QUI$M_SEARCH_FREEZE_CONTEXT (V.34).
+- LIB158Y: PARSE_NCB with two, three, and five arguments, strings too
+  short and dynamic, and blocks with optional data, an object number, a
+  node address, and an account (V.36).
+
+LIB158R4.COM also asks whether a CALL of a label that isn't there ends
+a subroutine with SET NOON (D3) and a procedure with SET NOON (D4).
 
 ## Round 1's results (VMS 7.1, 2026-12-09)
 
@@ -956,7 +974,7 @@ different files.
    *(Survey, decisions D.6 to D.10, and probe round 1 done and run on
    VMS 2026-12-09; round 2 written and run 2026-12-09, D.11 to D.14
    from it; round 3 written and run 2026-12-09, D.15 to D.17 from it.
-   A small round 4 is proposed for what stays open.)*
+   Round 4 written 2026-12-09, to be run.)*
 2. **The trees**: INSERT_TREE, LOOKUP_TREE, TRAVERSE_TREE, over Phase 58's
    callbacks; the node layout is the manual's, since the program reads it.
 3. **FIND_IMAGE_SYMBOL** (D.3): activation during a run, the ICB list,
@@ -1183,3 +1201,17 @@ read past it (unconfirmed). HELP CALL and USERS-GUIDE.md say a
 subroutine can call one outside it. Whether VMS also leaves a
 subroutine at DCL-W-USCALL with NOON set, as govax does, is still
 open.
+
+### 2026-12-09 — round 4 written
+
+The author asked for round 4. It is in `testdata/lib158` (S.11; the
+README's "Round 4"): the programs LIB158K, LIB158H, and LIB158Y, run
+by LIB158R4.COM with its script and volume, about 50 images. L158V
+now takes the watchdog's seconds as a second number after the case
+(`R4 36 120`), 30 if there is none, and its timeout line says how many;
+round 3's programs run as before. On govax every program assembles,
+links, and runs, each call reaching its NOTIMPL stub, and a looping
+case was ended after 3 seconds when given 3 and after 30 by default.
+LIB158R4.COM ran on govax with the exchange volume standing in for
+SYS$SYSDEVICE. On govax, D3's subroutine ends at DCL-W-USCALL with
+NOON set, and so does D4's procedure.

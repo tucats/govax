@@ -1,0 +1,291 @@
+	.TITLE	LIB158K	Phase 158 round 4: OTS$DIV_PK_x's precision-data and time
+	.IDENT	/V1.0/
+
+; LIB158K.MAR - Phase 158's probe round 4 (testdata/lib158/README.md).
+; Round 3 (the phase doc's V.30, V.31) left two questions about the
+; packed division routines, which give dividend * 10**precision-data /
+; divisor:
+;
+; - OTS$DIV_PK_LONG takes precision-data as a signed longword. 65534 and
+;   65535 stored the quotient unscaled and signaled SS$_DECOVF, while
+;   31 (round 2's P10) scaled as asked. K01 to K16 find where that
+;   changes: 1 / 7 into 31 digits, so a scaled quotient's low digits
+;   (142857 repeating, shifted by the data) say what power of ten was
+;   used, and an unscaled one is 0. K17 to K25 do the same for negative
+;   data: 10**30 / 1, so the quotient is 10**(30+data), and unscaled it
+;   is 10**30.
+;
+; - OTS$DIV_PK_SHORT took over 30 seconds for every quotient over three
+;   digits, and all of those cases had precision-data 6 or more. S01 to
+;   S11 tell the quotient's size from the data's: the same quotients
+;   come from small and large data, and each case prints the CPU time
+;   it took (LIB$STAT_TIMER, in 10-millisecond units). S11, round 3's
+;   P25, runs under a 120-second watchdog (LIB158R4.COM passes the
+;   seconds). The cpu lines vary from run to run and machine to machine;
+;   govax's won't match.
+;
+; Each case prints the quotient's 16 bytes, preset to ^X55, so the
+; bytes the routine wrote show.
+;
+; Assembled after L158M.MAR (MACRO L158M+LIB158K) and linked with
+; L158U.OBJ and L158V.OBJ.
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+DBASE:
+DVDONE:	.PACKED	0000000000000000000000000000001	; 31 digits: 1
+DVDBIG:	.PACKED	1000000000000000000000000000000	; 10**30
+DVD9:	.PACKED	0000000000000000000000000000009
+DVD1K:	.PACKED	0000000000000000000000000001000
+DVD1M:	.PACKED	0000000000000000000000001000000
+DVR7:	.PACKED	000000000000000000000000000007	; 30 digits: 7
+DVR1_31:	.PACKED	0000000000000000000000000000001	; 31 digits: 1
+DVRS7:	.PACKED	7				; 1 digit
+DVRS3:	.PACKED	3				; 1 digit
+QUOT:	.BLKB	16
+CPU:	.LONG	0				; LIB$STAT_TIMER's CPU time
+CODE2:	.LONG	2				; its code for CPU time
+DEND:
+
+HEAD:	.ASCID	"LIB158K: OTS$DIV_PK_LONG's precision-data, OTS$DIV_PK_SHORT's time"
+C_QUOT:	.ASCID	"  quotient !XB!XB!XB!XB !XB!XB!XB!XB !XB!XB!XB!XB !XB!XB!XB!XB"
+C_CPU:	.ASCID	"  cpu=!UL"
+
+K01:	.ASCID	"K01 DIV_PK_LONG 1/7 (30), prec 31, data 30"
+K02:	.ASCID	"K02 DIV_PK_LONG 1/7 (30), prec 31, data 31"
+K03:	.ASCID	"K03 DIV_PK_LONG 1/7 (30), prec 31, data 32"
+K04:	.ASCID	"K04 DIV_PK_LONG 1/7 (30), prec 31, data 33"
+K05:	.ASCID	"K05 DIV_PK_LONG 1/7 (30), prec 31, data 40"
+K06:	.ASCID	"K06 DIV_PK_LONG 1/7 (30), prec 31, data 62"
+K07:	.ASCID	"K07 DIV_PK_LONG 1/7 (30), prec 31, data 63"
+K08:	.ASCID	"K08 DIV_PK_LONG 1/7 (30), prec 31, data 64"
+K09:	.ASCID	"K09 DIV_PK_LONG 1/7 (30), prec 31, data 100"
+K10:	.ASCID	"K10 DIV_PK_LONG 1/7 (30), prec 31, data 255"
+K11:	.ASCID	"K11 DIV_PK_LONG 1/7 (30), prec 31, data 256"
+K12:	.ASCID	"K12 DIV_PK_LONG 1/7 (30), prec 31, data 1000"
+K13:	.ASCID	"K13 DIV_PK_LONG 1/7 (30), prec 31, data 32767"
+K14:	.ASCID	"K14 DIV_PK_LONG 1/7 (30), prec 31, data 32768"
+K15:	.ASCID	"K15 DIV_PK_LONG 1/7 (30), prec 31, data 65533"
+K16:	.ASCID	"K16 DIV_PK_LONG 1/7 (30), prec 31, data 65534"
+K17:	.ASCID	"K17 DIV_PK_LONG 10**30/1 (31), prec 31, data -1"
+K18:	.ASCID	"K18 DIV_PK_LONG 10**30/1 (31), prec 31, data -29"
+K19:	.ASCID	"K19 DIV_PK_LONG 10**30/1 (31), prec 31, data -30"
+K20:	.ASCID	"K20 DIV_PK_LONG 10**30/1 (31), prec 31, data -31"
+K21:	.ASCID	"K21 DIV_PK_LONG 10**30/1 (31), prec 31, data -32"
+K22:	.ASCID	"K22 DIV_PK_LONG 10**30/1 (31), prec 31, data -100"
+K23:	.ASCID	"K23 DIV_PK_LONG 10**30/1 (31), prec 31, data -32768"
+K24:	.ASCID	"K24 DIV_PK_LONG 10**30/1 (31), prec 31, data -65535"
+K25:	.ASCID	"K25 DIV_PK_LONG 10**30/1 (31), prec 31, data ^X80000000"
+
+S01:	.ASCID	"S01 DIV_PK_SHORT 9/3 (1), prec 10, data 0 (3)"
+S02:	.ASCID	"S02 DIV_PK_SHORT 1/7 (1), prec 10, data 1 (1)"
+S03:	.ASCID	"S03 DIV_PK_SHORT 1/7 (1), prec 10, data 2 (14)"
+S04:	.ASCID	"S04 DIV_PK_SHORT 1/7 (1), prec 10, data 3 (142)"
+S05:	.ASCID	"S05 DIV_PK_SHORT 1/7 (1), prec 10, data 4 (1428)"
+S06:	.ASCID	"S06 DIV_PK_SHORT 1/7 (1), prec 10, data 5 (14285)"
+S07:	.ASCID	"S07 DIV_PK_SHORT 1000/3 (1), prec 10, data 1 (3333)"
+S08:	.ASCID	"S08 DIV_PK_SHORT 1000/3 (1), prec 10, data 2 (33333)"
+S09:	.ASCID	"S09 DIV_PK_SHORT 1000000/3 (1), prec 10, data 0 (333333)"
+S10:	.ASCID	"S10 DIV_PK_SHORT 1000/3 (1), prec 10, data 3 (333333)"
+S11:	.ASCID	"S11 DIV_PK_SHORT 1/7 (1), prec 10, data 6 (142857), 120 seconds"
+
+; DPL runs an OTS$DIV_PK_LONG case: dividend, divisor, divisor's
+; precision, quotient, quotient's precision 31, DATA, scale-data 0.
+	.MACRO	DPL	LABEL,DVD,DVR,DPREC,DATA
+	CALLS	#0,QRESET
+	TRY	LABEL,G^OTS$DIV_PK_LONG,7,#DVD,#DVR,#DPREC,#QUOT,#31,DATA,#0
+	CALLS	#0,QSHOW
+	.ENDM
+
+; DPS runs an OTS$DIV_PK_SHORT case, timed: dividend, divisor of one
+; digit, quotient, quotient's precision 10, DATA.
+	.MACRO	DPS	LABEL,DVD,DVR,DATA
+	CALLS	#0,QRESET
+	CLRL	-(SP)
+	CALLS	#1,G^LIB$INIT_TIMER
+	TRY	LABEL,G^OTS$DIV_PK_SHORT,6,#DVD,#DVR,#1,#QUOT,#10,DATA
+	CALLS	#0,QSHOW
+	CALLS	#0,CPUSHOW
+	.ENDM
+
+	.PSECT	CODE,NOWRT,EXE
+
+	MAIN	LIB158K,HEAD,PARTS
+
+PARTS:	.LONG	36
+	.ADDRESS PK01,PK02,PK03,PK04,PK05,PK06,PK07,PK08
+	.ADDRESS PK09,PK10,PK11,PK12,PK13,PK14,PK15,PK16
+	.ADDRESS PK17,PK18,PK19,PK20,PK21,PK22,PK23,PK24
+	.ADDRESS PK25,PS01,PS02,PS03,PS04,PS05,PS06,PS07
+	.ADDRESS PS08,PS09,PS10,PS11
+
+	PART	PK01
+	DPL	K01,DVDONE,DVR7,30,#30
+	ENDPART
+
+	PART	PK02
+	DPL	K02,DVDONE,DVR7,30,#31
+	ENDPART
+
+	PART	PK03
+	DPL	K03,DVDONE,DVR7,30,#32
+	ENDPART
+
+	PART	PK04
+	DPL	K04,DVDONE,DVR7,30,#33
+	ENDPART
+
+	PART	PK05
+	DPL	K05,DVDONE,DVR7,30,#40
+	ENDPART
+
+	PART	PK06
+	DPL	K06,DVDONE,DVR7,30,#62
+	ENDPART
+
+	PART	PK07
+	DPL	K07,DVDONE,DVR7,30,#63
+	ENDPART
+
+	PART	PK08
+	DPL	K08,DVDONE,DVR7,30,#64
+	ENDPART
+
+	PART	PK09
+	DPL	K09,DVDONE,DVR7,30,#100
+	ENDPART
+
+	PART	PK10
+	DPL	K10,DVDONE,DVR7,30,#255
+	ENDPART
+
+	PART	PK11
+	DPL	K11,DVDONE,DVR7,30,#256
+	ENDPART
+
+	PART	PK12
+	DPL	K12,DVDONE,DVR7,30,#1000
+	ENDPART
+
+	PART	PK13
+	DPL	K13,DVDONE,DVR7,30,#32767
+	ENDPART
+
+	PART	PK14
+	DPL	K14,DVDONE,DVR7,30,#32768
+	ENDPART
+
+	PART	PK15
+	DPL	K15,DVDONE,DVR7,30,#65533
+	ENDPART
+
+	PART	PK16
+	DPL	K16,DVDONE,DVR7,30,#65534
+	ENDPART
+
+	PART	PK17
+	DPL	K17,DVDBIG,DVR1_31,31,#-1
+	ENDPART
+
+	PART	PK18
+	DPL	K18,DVDBIG,DVR1_31,31,#-29
+	ENDPART
+
+	PART	PK19
+	DPL	K19,DVDBIG,DVR1_31,31,#-30
+	ENDPART
+
+	PART	PK20
+	DPL	K20,DVDBIG,DVR1_31,31,#-31
+	ENDPART
+
+	PART	PK21
+	DPL	K21,DVDBIG,DVR1_31,31,#-32
+	ENDPART
+
+	PART	PK22
+	DPL	K22,DVDBIG,DVR1_31,31,#-100
+	ENDPART
+
+	PART	PK23
+	DPL	K23,DVDBIG,DVR1_31,31,#-32768
+	ENDPART
+
+	PART	PK24
+	DPL	K24,DVDBIG,DVR1_31,31,#-65535
+	ENDPART
+
+	PART	PK25
+	DPL	K25,DVDBIG,DVR1_31,31,#^X80000000
+	ENDPART
+
+	PART	PS01
+	DPS	S01,DVD9,DVRS3,#0
+	ENDPART
+
+	PART	PS02
+	DPS	S02,DVDONE,DVRS7,#1
+	ENDPART
+
+	PART	PS03
+	DPS	S03,DVDONE,DVRS7,#2
+	ENDPART
+
+	PART	PS04
+	DPS	S04,DVDONE,DVRS7,#3
+	ENDPART
+
+	PART	PS05
+	DPS	S05,DVDONE,DVRS7,#4
+	ENDPART
+
+	PART	PS06
+	DPS	S06,DVDONE,DVRS7,#5
+	ENDPART
+
+	PART	PS07
+	DPS	S07,DVD1K,DVRS3,#1
+	ENDPART
+
+	PART	PS08
+	DPS	S08,DVD1K,DVRS3,#2
+	ENDPART
+
+	PART	PS09
+	DPS	S09,DVD1M,DVRS3,#0
+	ENDPART
+
+	PART	PS10
+	DPS	S10,DVD1K,DVRS3,#3
+	ENDPART
+
+	PART	PS11
+	DPS	S11,DVDONE,DVRS7,#6
+	ENDPART
+
+; QRESET presets QUOT's bytes to ^X55; QSHOW prints them.
+	.ENTRY	QRESET,^M<R2,R3,R4,R5>
+	MOVC5	#0,(SP),#^X55,#16,QUOT
+	RET
+
+	.ENTRY	QSHOW,^M<R2>
+	CLRL	R2
+1$:	MOVZBL	QUOT[R2],PRM[R2]
+	AOBLSS	#16,R2,1$
+	PUSHAQ	C_QUOT
+	CALLS	#1,PRINT
+	RET
+
+; CPUSHOW prints the CPU time since LIB$INIT_TIMER, in 10 ms units
+; (LIB$STAT_TIMER's code 2).
+	.ENTRY	CPUSHOW,^M<>
+	CLRL	CPU
+	CLRL	-(SP)			; the timer's handle: LIB$'s own
+	PUSHAL	CPU
+	PUSHAL	CODE2
+	CALLS	#3,G^LIB$STAT_TIMER
+	MOVL	CPU,PRM
+	PUSHAQ	C_CPU
+	CALLS	#1,PRINT
+	RET
+
+	.END	LIB158K

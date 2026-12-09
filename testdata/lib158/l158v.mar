@@ -1,5 +1,5 @@
 	.TITLE	L158V	Phase 158 round 3: one case an image, under a watchdog
-	.IDENT	/V1.0/
+	.IDENT	/V1.1/
 
 ; L158V.MAR - Phase 158's probe round 3 (testdata/lib158/README.md).
 ; Round 2 ran each program's cases in one image, so a call that crashed
@@ -13,9 +13,10 @@
 ;
 ; A case number's hundreds choose a variant of the case (PFORM: LIB158E
 ; passes DECODE_FAULT's action routine in different forms); its units
-; and tens choose the case. Case 0 prints the program's header. A
-; number past the last case returns ENDPARTS, which ends LIB158C.COM's
-; loop over the program's cases. Both statuses have bit 28 set, so DCL
+; and tens choose the case. A second number after a blank (R3 7 120,
+; round 4) is the watchdog's seconds, 30 if there is none. Case 0
+; prints the program's header. A number past the last case returns
+; ENDPARTS, which ends LIB158C.COM's loop over the program's cases. Both statuses have bit 28 set, so DCL
 ; prints no message for them.
 
 	$SSDEF
@@ -30,8 +31,12 @@ GOTDSC:	.LONG	32
 	.ADDRESS GOTBUF
 GOTLEN:	.WORD	0
 	.WORD	0
+WDSECS:	.LONG	30		; the watchdog's seconds
 WDTIME:	.LONG	^XEE1E5D00,^XFFFFFFFF	; -300000000: 30 seconds, a delta time
-TOUT:	.ASCID	"  ** timed out after 30 seconds"
+TOUT:	.ASCID	"  ** timed out after !UL seconds"
+TBUF:	.BLKB	64		; TOUT's line
+TDSC:	.LONG	64
+	.ADDRESS TBUF
 
 	.PSECT	L158VCODE,NOWRT,EXE
 
@@ -45,17 +50,37 @@ TOUT:	.ASCID	"  ** timed out after 30 seconds"
 	PUSHAQ	GOTDSC
 	CALLS	#3,G^LIB$GET_FOREIGN
 	CLRL	R2			; the number, from its digits
+	CLRL	R1			; no digit seen yet
+	CLRL	R5			; the seconds, if given
 	MOVZWL	GOTLEN,R3
 	MOVAB	GOTBUF,R4
 1$:	DECL	R3
-	BLSS	2$
+	BLSS	6$
 	MOVZBL	(R4)+,R0
-	SUBL2	#^A/0/,R0
+	CMPB	R0,#^A/ /
+	BNEQ	5$
+	TSTL	R1
+	BNEQ	7$			; a blank after the case: the seconds
+5$:	SUBL2	#^A/0/,R0
 	CMPL	R0,#9
 	BGTRU	1$			; not a digit
+	MOVL	#1,R1
 	MULL2	#10,R2
 	ADDL2	R0,R2
 	BRB	1$
+7$:	DECL	R3			; the seconds' digits
+	BLSS	6$
+	MOVZBL	(R4)+,R0
+	SUBL2	#^A/0/,R0
+	CMPL	R0,#9
+	BGTRU	7$
+	MULL2	#10,R5
+	ADDL2	R0,R5
+	BRB	7$
+6$:	TSTL	R5
+	BEQL	2$
+	MOVL	R5,WDSECS
+	EMUL	#-10000000,R5,#0,WDTIME	; the seconds as a delta time
 2$:	CLRL	R3			; R2 and R3: a quadword dividend
 	EDIV	#100,R2,R0,R1
 	MOVL	R0,PFORM
@@ -76,9 +101,10 @@ TOUT:	.ASCID	"  ** timed out after 30 seconds"
 	MOVL	#SS$_NORMAL,R0
 	RET
 
-; WDAST, the timer's AST: the case didn't return in 30 seconds.
+; WDAST, the timer's AST: the case didn't return in time.
 	.ENTRY	WDAST,^M<>
-	PUSHAQ	TOUT
+	$FAO_S	CTRSTR=TOUT,OUTLEN=TDSC,OUTBUF=TDSC,P1=WDSECS
+	PUSHAQ	TDSC
 	CALLS	#1,G^LIB$PUT_OUTPUT
 	$EXIT_S	CODE=#TIMEOUT
 	RET

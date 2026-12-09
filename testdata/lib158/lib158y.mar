@@ -1,0 +1,191 @@
+	.TITLE	LIB158Y	Phase 158 round 4: LIB$PARSE_NCB's arguments
+	.IDENT	/V1.0/
+
+; LIB158Y (testdata/lib158/README.md): LIB$PARSE_NCB again. In round 3
+; (the phase doc's V.36) it wrote an item list into the string its
+; second argument describes, each item a word length (the 4-byte header
+; included), a word code (^X0B the node, ^X0D the task or object name),
+; and the text, and left the other three strings it was passed alone.
+; No manual at hand describes it, so these cases ask:
+;
+; - Which arguments it needs, and what the others are: two arguments
+;   (Y01), a third that is a word cell (Y02), three more that are
+;   longword cells (Y03). Each cell is preset to ^X55s and shown after.
+; - Whether it sets the string's length or checks its size: Y01 shows
+;   the descriptor after the call, Y04 gives 8 bytes, Y05 a dynamic
+;   string (class D, empty).
+; - What other parts of a connect block it puts in the list: optional
+;   data in the form DECnet hands a program an incoming connect (a "/",
+;   a word, a counted string padded to 16 bytes: Y06) or counted alone
+;   (Y07), an object number (Y08), a node address (Y09), an access
+;   control string with an account (Y10), and an object name (Y11).
+;
+; Each runs in an image of its own, since a wrong guess about an
+; argument can crash it. A case prints LIB$PARSE_NCB's status, then:
+;
+;	  desc len=xxxx type=xx class=xx
+;	  bytes xx xx ... (32 bytes where the descriptor points, two lines)
+;	  cells xxxxxxxx xxxxxxxx xxxxxxxx
+;
+; The buffer is preset to ^X2E (a dot) and the cells to ^X55s.
+;
+; Assembled as MACRO L158M+LIB158Y, linked with L158U and L158V.
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+DBASE:
+OBUF:	.BLKB	64
+	DESC	OS1,32,OBUF
+	DESC	OS8,8,OBUF
+OSD:	.WORD	0			; a dynamic string, empty
+	.BYTE	14,2
+	.LONG	0
+CELL1:	.LONG	0
+CELL2:	.LONG	0
+CELL3:	.LONG	0
+DEND:
+
+NCB1:	.ASCID	/NODE::"TASK=FOO"/
+NCB6:	.WORD	NCB6E-NCB6T		; optional data as DECnet gives it
+	.BYTE	14,1
+	.ADDRESS NCB6T
+NCB6T:	.ASCII	%NODE::"TASK=FOO/%
+	.WORD	^X1234			; the link
+	.BYTE	3			; the data's count, then 16 bytes
+	.ASCII	/ABC/
+	.BLKB	13
+	.ASCII	/"/
+NCB6E:
+NCB7:	.WORD	NCB7E-NCB7T		; optional data counted alone
+	.BYTE	14,1
+	.ADDRESS NCB7T
+NCB7T:	.ASCII	%NODE::"TASK=FOO/%
+	.BYTE	3
+	.ASCII	/ABC"/
+NCB7E:
+NCB8:	.ASCID	/NODE::"17="/
+NCB9:	.ASCID	/1.2::"TASK=FOO"/
+NCB10:	.ASCID	/NODE"USER PW ACCT"::"TASK=FOO"/
+NCB11:	.ASCID	/NODE::"FOO="/
+
+HEAD:	.ASCID	"LIB158Y: LIB$PARSE_NCB's arguments and items"
+C_DESC:	.ASCID	"  desc len=!XW type=!XB class=!XB"
+C_BYTES:	.ASCID	"  bytes !XB !XB !XB !XB !XB !XB !XB !XB !XB !XB !XB !XB !XB !XB !XB !XB"
+C_CELLS:	.ASCID	"  cells !XL !XL !XL"
+
+Y01:	.ASCID	/Y01 LIB$PARSE_NCB NODE::"TASK=FOO", one string (2 arguments)/
+Y02:	.ASCID	/Y02 LIB$PARSE_NCB NODE::"TASK=FOO", a string and a word cell/
+Y03:	.ASCID	/Y03 LIB$PARSE_NCB NODE::"TASK=FOO", a string and three longword cells/
+Y04:	.ASCID	/Y04 LIB$PARSE_NCB NODE::"TASK=FOO", a string of 8 bytes/
+Y05:	.ASCID	/Y05 LIB$PARSE_NCB NODE::"TASK=FOO", a dynamic string/
+Y06:	.ASCID	%Y06 LIB$PARSE_NCB NODE::"TASK=FOO/<link><16 counted>"%
+Y07:	.ASCID	%Y07 LIB$PARSE_NCB NODE::"TASK=FOO/<counted>"%
+Y08:	.ASCID	/Y08 LIB$PARSE_NCB NODE::"17="/
+Y09:	.ASCID	/Y09 LIB$PARSE_NCB 1.2::"TASK=FOO"/
+Y10:	.ASCID	/Y10 LIB$PARSE_NCB NODE"USER PW ACCT"::"TASK=FOO"/
+Y11:	.ASCID	/Y11 LIB$PARSE_NCB NODE::"FOO="/
+
+; NCB runs a two-argument case: the block, then the string OUT.
+	.MACRO	NCB	LABEL,BLOCK,OUT=OS1
+	CALLS	#0,YRESET
+	TRY	LABEL,G^LIB$PARSE_NCB,2,#BLOCK,#OUT
+	PUSHAQ	OUT
+	CALLS	#1,YSHOW
+	.ENDM
+
+	.PSECT	CODE,NOWRT,EXE
+
+	MAIN	LIB158Y,HEAD,PARTS
+
+PARTS:	.LONG	11
+	.ADDRESS PY01,PY02,PY03,PY04,PY05,PY06,PY07,PY08
+	.ADDRESS PY09,PY10,PY11
+
+	PART	PY01
+	NCB	Y01,NCB1
+	ENDPART
+
+	PART	PY02
+	CALLS	#0,YRESET
+	TRY	Y02,G^LIB$PARSE_NCB,3,#NCB1,#OS1,#CELL1
+	PUSHAQ	OS1
+	CALLS	#1,YSHOW
+	ENDPART
+
+	PART	PY03
+	CALLS	#0,YRESET
+	TRY	Y03,G^LIB$PARSE_NCB,5,#NCB1,#OS1,#CELL1,#CELL2,#CELL3
+	PUSHAQ	OS1
+	CALLS	#1,YSHOW
+	ENDPART
+
+	PART	PY04
+	NCB	Y04,NCB1,OUT=OS8
+	ENDPART
+
+	PART	PY05
+	NCB	Y05,NCB1,OUT=OSD
+	ENDPART
+
+	PART	PY06
+	NCB	Y06,NCB6
+	ENDPART
+
+	PART	PY07
+	NCB	Y07,NCB7
+	ENDPART
+
+	PART	PY08
+	NCB	Y08,NCB8
+	ENDPART
+
+	PART	PY09
+	NCB	Y09,NCB9
+	ENDPART
+
+	PART	PY10
+	NCB	Y10,NCB10
+	ENDPART
+
+	PART	PY11
+	NCB	Y11,NCB11
+	ENDPART
+
+; YRESET presets the buffer to dots and the cells to SENT.
+	.ENTRY	YRESET,^M<R2,R3,R4,R5>
+	MOVC5	#0,(SP),#^A/./,#64,OBUF
+	MOVL	#SENT,CELL1
+	MOVL	#SENT,CELL2
+	MOVL	#SENT,CELL3
+	RET
+
+; YSHOW prints the descriptor at 4(AP), 32 bytes where it points (none
+; if it points nowhere), and the cells.
+	.ENTRY	YSHOW,^M<R2,R3>
+	MOVL	4(AP),R3
+	MOVZWL	(R3),PRM
+	MOVZBL	2(R3),PRM+4
+	MOVZBL	3(R3),PRM+8
+	PUSHAQ	C_DESC
+	CALLS	#1,PRINT
+	MOVL	4(R3),R3		; where the string is
+	BEQL	3$
+	CALLS	#0,1$
+	ADDL2	#16,R3
+	CALLS	#0,1$
+3$:	MOVL	CELL1,PRM
+	MOVL	CELL2,PRM+4
+	MOVL	CELL3,PRM+8
+	PUSHAQ	C_CELLS
+	CALLS	#1,PRINT
+	RET
+
+; 16 bytes from R3, a line of them (a local routine YSHOW calls).
+1$:	.WORD	^M<R2>
+	CLRL	R2
+2$:	MOVZBL	(R3)[R2],PRM[R2]
+	AOBLSS	#16,R2,2$
+	PUSHAQ	C_BYTES
+	CALLS	#1,PRINT
+	RET
+
+	.END	LIB158Y
