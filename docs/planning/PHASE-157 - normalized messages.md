@@ -639,7 +639,7 @@ comes first.
    (D.6). (done 2026-12-08)
 5. LINK, LIBRARY, ANALYZE/OBJECT, ANALYZE/IMAGE: inputs, options files,
    libraries, outputs, and their format errors, with the probe's
-   messages.
+   messages. (done 2026-12-08)
 6. The file commands: COPY, APPEND, RENAME, DELETE, PURGE, DIRECTORY,
    DUMP, DIFFERENCES, SEARCH, BACKUP, CONVERT, SET COMMAND, SET FILE,
    SET SECURITY, EDIT, RUN, `@`, OPEN; DCLSHR's `DCL$FILE_MESSAGE` and
@@ -862,7 +862,100 @@ statuses and the batch job. Subtask 2 is done.
   which subtask 9 renames; MACRO's `MACLBFMTER` now names no library,
   as VMS's text doesn't.
 
+### 2026-12-08: subtask 5, LINK, LIBRARY, and ANALYZE
+
+- **LINK's inputs.** A file that can't be found is named with its
+  default type (`TypedFailure`: OBJ, OLB, OPT), and a wildcard in one is
+  OPENIN over `LIB$_NOWILD` (`NoWildcard`). A file whose records aren't
+  an object's is read as VMS's LINK reads it (`link.ScanObject`,
+  `internal/link/badobject.go`): a type past EOMW is RECTYP in the first
+  pass and ILLRECTYP in the second; a record of a good type outside a
+  module is SEQNCE (a main header must have structure level 0 and a
+  name of 1 to 31 characters, or an image's block of zeros would begin
+  a module); a file that ends inside a module or never began one is
+  NOEOM, then ERRORS. LINK no longer stops at such a file: it reads the
+  rest, resolves the other modules' symbols, and says pass 1's
+  messages, NOIMGFIL, the undefined symbols, then pass 2's
+  (`link.BadObjects`), which made testdata/link68's E3 VMS's line for
+  line, so the link68 oracle's E3 exception is gone. An empty object
+  file is `%LINK-W-EMPTYFILE`, and the link goes on without a module
+  from it; no object at all is `%LINK-F-NOMODS`; a library first with no
+  /INCLUDE is `%LINK-F-FIRSTMOD`; a module /INCLUDE names that isn't
+  there is `%LINK-W-NOSUCHMOD` (the link goes on, its status LINK's
+  warning); a file that isn't a library is `LINK-F-OPENIN` over
+  `-LBR-E-ILLFMT` (`-RMS-E-EOF` for an empty one:
+  `libraryFormatFailure`).
+- **LINK's outputs.** An image LINK can't make is `LINK-W-OPENOUT` over
+  RMS's condition and `%LINK-E-NOIMGFIL` (`linkNoImage`), with
+  NOIMGFIL's status; a map it can't make is `LINK-W-OPENOUT`, and the
+  link goes on with LINK's warning status. /SHAREABLE names the image,
+  by its value or by default, and /EXECUTABLE is then ignored, as the
+  Linker manual says and K02 showed. Under /NOEXECUTABLE, USRTFR names
+  `NL:[].EXE;` as VMS's did.
+- **LIBRARY.** A library that can't be found is named with its default
+  type (OLB, or the output form under /CREATE); a wildcard in its name
+  is OPENIN over `RMS$_WLD`; a file that isn't a library is OPENIN over
+  `-LBR-E-ILLFMT` or `-RMS-E-EOF`; its outputs (the rebuilt library,
+  /EXTRACT's file, /LIST's file) are OPENOUT. /DELETE and /EXTRACT of a
+  name that matches no module are `%LIBRAR-E-LOOKUPERR` over
+  `-LBR-E-KEYNOTFND`, and the command stops; **/ONLY** is new
+  (`LibraryOptions.Only`, `lbr.ListOptions.Only`): /LIST shows only the
+  modules named, and a name that matches none is LOOKUPERR, the listing
+  going on. An input file that can't be read is `LIBRAR-W-OPENIN`
+  (`library.inputFailure`); an empty object file inserts nothing,
+  silently, as VMS's did; an input that isn't an object is RECTYP's
+  status.
+- **ANALYZE/OBJECT and /IMAGE.** A file that can't be found is
+  `ANALYZE-E-OPENIN` over RMS's secondary condition alone, as VMS 7.1's
+  showed it (`analyzeConditionLine`: SS$_NOSUCHFILE for a file or
+  directory not found, SS$_NOSUCHDEV for a device the system hasn't,
+  RMS's own condition when there's none), named with the default type.
+  The /OUTPUT file is checked before any file is read
+  (`rms.Session.OutputPossible`; a host file's missing directory too),
+  and one that can't be made is `ANALYZE-F-OPENOUT`, naming the file as
+  the command gave it. At the terminal, the report's closing line is
+  the count, with no `%ANALYZE-I-ERRORS`; with /OUTPUT, ERRORS gives
+  each file's count, "1 error" for one (testdata/legacy72). `$STATUS`:
+  `%X10B18009` with no errors at the terminal, `%X10B1869A` after an
+  object file's errors, `%X10B18652` after a file that isn't an image,
+  `%X10B18033` after /OUTPUT. `CLI_ANALYZEERRORS` is retired. A file
+  that isn't a VAX object (its first record's type past EOMW, or no
+  records) is reported as VMS's was (`anl`'s `notVAXObject`): each
+  record "contains invalid type code" with a hex dump, and a summary of
+  two VAX and six Alpha record types, all 0. A file that isn't an image
+  is "This file is not a VMS native image." (`anl.NotImage`), one error,
+  with no closing command line.
+- **Unconfirmed** (govax's choices, no probe showed them): that a VAX
+  record type first is what makes a file a VAX object, and that every
+  record of a file that isn't one is an invalid type code; that every
+  image ReadImage refuses is "not a VMS native image"; an image's errors
+  at the terminal leaving the object's status (`%X10B1869A`), and a
+  report to a file with errors leaving ERRORS as one without does;
+  several bad object files' first passes all coming before any second
+  pass; and an output's failure being checked after the first input is
+  located (the probe's inputs all existed).
+- The msg157 oracle: 161 pieces differ (from 248), none of them this
+  subtask's but K03#7, LIBRARY/LIST's "Creator:" line, which names
+  govax's librarian and is kept as govax's own. A page break in
+  ANALYZE's report is compared through a mask: VMS's terminal driver
+  showed its form feed as blank lines to the next page, govax's
+  terminal sends the form feed.
+- The host guard (TestHostFileMessages) has LINK of a host directory,
+  ANALYZE/OBJECT and /IMAGE of a missing host file, and ANALYZE/OUTPUT
+  into a missing host directory; no case is left to this subtask.
+- Documents: USERS-GUIDE.md's LINK /SHAREABLE, LIBRARY /ONLY and
+  LOOKUPERR, and ANALYZE's counts, statuses, and files of the wrong
+  kind; HELP LINK /SHAREABLE, HELP LIBRARY /ONLY, /DELETE, and
+  /EXTRACT, and HELP ANALYZE.
+
 ## Where things stand
 
-- Subtask 5: LINK, LIBRARY, ANALYZE/OBJECT, ANALYZE/IMAGE: inputs,
-  options files, libraries, outputs, and their format errors.
+- Subtask 6: the file commands (COPY, APPEND, RENAME, DELETE, PURGE,
+  DIRECTORY, DUMP, DIFFERENCES, SEARCH, BACKUP, CONVERT, SET COMMAND,
+  SET FILE, SET SECURITY, EDIT, RUN, `@`, OPEN), DCLSHR's
+  `DCL$FILE_MESSAGE` and the images regenerated, the S.7 bugs; the
+  oracle's F, O, K05, K07, and W01 pieces that subtask names.
+- Not in this phase: VMS's terminal driver shows a form feed on a
+  terminal without hardware form feeds as the blank lines to the next
+  page; govax's terminal sends the form feed itself (the msg157
+  oracle's mask for ANALYZE's pages).

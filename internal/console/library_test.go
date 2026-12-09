@@ -137,16 +137,24 @@ func TestLibrary_macroHost(t *testing.T) {
 		t.Errorf("extracted: %v, %q", err, data)
 	}
 
+	// /DELETE of a name that matches no module is VMS's LOOKUPERR over
+	// LBR$_KEYNOTFND, and deletes nothing.
+	out.Reset()
+
+	if err := c.cmd().Library(dclcmd.LibraryOptions{Library: libFile.Name, Delete: []string{"NONE%"}}); err == nil ||
+		!strings.Contains(out.String(), "%LIBRAR-E-LOOKUPERR, error looking up NONE% in ") || !strings.Contains(err.Error(), "-LBR-E-KEYNOTFND, key not found") {
+		t.Errorf("/DELETE=NONE%%: %v, %q", err, out.String())
+	}
+
 	// /DELETE, then /LIST.
 	out.Reset()
 
-	if err := c.cmd().Library(dclcmd.LibraryOptions{Library: libFile.Name, Delete: []string{"STORE", "NONE%"}, List: true, Full: true}); err != nil {
+	if err := c.cmd().Library(dclcmd.LibraryOptions{Library: libFile.Name, Delete: []string{"STORE"}, List: true, Full: true}); err != nil {
 		t.Fatal(err)
 	}
 
 	text := out.String()
 	for _, want := range []string{
-		"no module matches NONE%",
 		"Directory of MACRO library " + libFile.Name + " on ",
 		"Creator:  GOVAX Librarian",
 		"Number of modules:      1                 Max. key length:  31",

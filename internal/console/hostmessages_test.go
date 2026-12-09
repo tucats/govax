@@ -44,11 +44,17 @@ var hostMessageCases = []struct {
 	{line: `LINK "H/nodir/nosuch.obj"`, want: []string{
 		`%LINK-F-OPENIN, error opening "H/nodir/nosuch.obj" as input`, "-RMS-E-DNF, directory not found",
 		"-SYSTEM-W-NOSUCHFILE, no such file"}},
-	{line: `LINK "H/dir"`, todo: "subtask 5"},
+	{line: `LINK "H/dir"`, want: []string{
+		`%LINK-F-OPENIN, error opening "H/dir" as input`, "-HFS-E-ISDIR, file is a directory"}},
 	{line: `LIBRARY/LIST "H/nosuch.olb"`, want: []string{
 		`%LIBRAR-F-OPENIN, error opening "H/nosuch.olb" as input`, "-RMS-E-FNF, file not found"}},
-	{line: `ANALYZE/OBJECT "H/nosuch.obj"`, todo: "subtask 5"},
-	{line: `ANALYZE/IMAGE "H/nosuch.exe"`, todo: "subtask 5"},
+	{line: `ANALYZE/OBJECT "H/nosuch.obj"`, want: []string{
+		`%ANALYZE-E-OPENIN, error opening "H/nosuch.obj" as input`, "-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `ANALYZE/IMAGE "H/nosuch.exe"`, want: []string{
+		`%ANALYZE-E-OPENIN, error opening "H/nosuch.exe" as input`, "-SYSTEM-W-NOSUCHFILE, no such file"}},
+	{line: `ANALYZE/OBJECT/OUTPUT="H/nodir/x.anl" "H/text.txt"`, want: []string{
+		`%ANALYZE-F-OPENOUT, error opening "H/nodir/x.anl" as output`, "-RMS-E-DNF, directory not found",
+		"-SYSTEM-W-NOSUCHFILE, no such file"}},
 	{line: `FORTRAN "H/nosuch.for"`, want: []string{
 		`%FORT-F-OPENIN, error opening "H/nosuch.for" as input`, "-RMS-E-FNF, file not found"}},
 	{line: `PLI "H/nosuch.pli"`, want: []string{

@@ -1597,7 +1597,8 @@ grammar console
     ! module's name for the text file it follows, by default the file's name.
     ! CREATE may take (BLOCKS:n,GLOBALS:n,HISTORY:n,KEYSIZE:n,MODULES:n).
     ! HISTORY lists the library's update history with LIST, and DATA is
-    ! /DATA=REDUCE or /DATA=EXPAND (docs/PHASE-90, subtask 11e).
+    ! /DATA=REDUCE or /DATA=EXPAND (docs/PHASE-90, subtask 11e). ONLY
+    ! names the modules LIST lists, which may hold * and %.
     !
     verb library
 
@@ -1630,6 +1631,8 @@ grammar console
         qualifier   list                -
                     /type=$string               -
                     /default=""
+        qualifier   only                -
+                    /type=$string/list
         qualifier   full
         qualifier   names
         qualifier   width               -

@@ -157,19 +157,34 @@ func TestAnalyze_errors(t *testing.T) {
 		t.Errorf("ANALYZE: %v, want CLI_MISSINGPARAMETER", err)
 	}
 
+	// Errors found at the terminal leave ANALYZE's error status, its
+	// message not shown (testdata/msg157's K04).
 	err := d.Dispatch(`ANALYZE/OBJECT "../../testdata/mar/list/vax/dbgsrc.obj"`)
-	if !errors.Is(err, vmserrors.New(vmserrors.CLI_ANALYZEERRORS)) {
-		t.Errorf("ANALYZE of a bad object: %v, want CLI_ANALYZEERRORS", err)
+	if got := analyzeStatus(err); got != 0x10B1869A {
+		t.Errorf("ANALYZE of a bad object: %v, status %X, want %X", err, got, 0x10B1869A)
 	}
 
 	if !strings.Contains(buf.String(), "The analysis uncovered 2 errors.") {
 		t.Error("the report of the bad object wasn't written")
 	}
 
+	// A file not found is OPENIN over RMS's secondary condition alone,
+	// as VMS 7.1's ANALYZE showed it (testdata/msg157's F26).
 	err = d.Dispatch(`ANALYZE/OBJECT "` + filepath.Join(t.TempDir(), "missing.obj") + `"`)
-	if !isOpenFailure(err, "ANALYZE-E-OPENIN", "-RMS-E-FNF") {
-		t.Errorf("ANALYZE of a missing file: %v, want OPENIN over RMS$_FNF", err)
+	if !isOpenFailure(err, "ANALYZE-E-OPENIN", "-SYSTEM-W-NOSUCHFILE") {
+		t.Errorf("ANALYZE of a missing file: %v, want OPENIN over SS$_NOSUCHFILE", err)
 	}
+}
+
+// analyzeStatus is the status an ANALYZE command's error leaves, 0 for
+// none.
+func analyzeStatus(err error) uint32 {
+	var ce vmserrors.ConditionError
+	if !errors.As(err, &ce) {
+		return 0
+	}
+
+	return ce.Status
 }
 
 func TestAnalyze_library(t *testing.T) {

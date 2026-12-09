@@ -176,7 +176,6 @@ func (d *Dispatcher) bindGrammar() {
 	// taking its place, and so is the routine.)
 	g.Bind("SHOW_VERSION", func(r *dcl.Result) error { return d.Console.ShowVersion() })
 
-
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 3): SHOW DEFAULT displays the
 	// operator's current default device/directory (internal/console/
 	// default.go's Console.ShowDefault, backed by internal/rms.Session).
@@ -1166,6 +1165,7 @@ func (d *Dispatcher) bindGrammar() {
 			History:     r.Present("HISTORY"),
 			Data:        r.String("DATA"),
 			Width:       int(r.Int("WIDTH")),
+			Only:        r.List("ONLY"),
 			Macro:       r.Present("MACRO"),
 			Object:      r.Present("OBJECT"),
 			Share:       r.Present("SHARE"),

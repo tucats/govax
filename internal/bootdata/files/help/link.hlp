@@ -257,8 +257,9 @@
    universal symbols (from the UNIVERSAL= option and the .TRANSFER
    directives of the objects) are in its global symbol table for other
    links to use.  The image is named in the same way that /EXECUTABLE
-   names an image.  You can name it with either qualifier, but not with
-   both.  See Shareable_images.
+   names an image, by the name /SHAREABLE gives or after the first
+   object file.  As on VMS, /EXECUTABLE is ignored with /SHAREABLE.
+   See Shareable_images.
 
 /SYMBOL_TABLE
 

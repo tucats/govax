@@ -172,7 +172,7 @@ func TestLink_inputErrors(t *testing.T) {
 	}{
 		{[]link.InputFile{{Name: obj}, {Name: "bad", Options: true}}, "options line in error\n\t'CLUSTERS'=A,,,ENTRY"},
 		{[]link.InputFile{{Name: obj}, {Name: "later", Options: true}}, "the option UNSUPPORTED= isn't supported yet"},
-		{[]link.InputFile{{Name: filepath.Join(dir, "none"), Options: true}}, "no object modules"},
+		{[]link.InputFile{{Name: filepath.Join(dir, "none"), Options: true}}, "LINK-F-NOMODS, no input modules specified (or found)"},
 		{[]link.InputFile{{Name: obj}, {Name: "x", Shareable: true}}, "are named in an options file"},
 		{[]link.InputFile{{Name: obj}, {Name: "entry.obj", Library: true}}, "entry.obj"},
 	}

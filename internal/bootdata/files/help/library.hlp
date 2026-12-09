@@ -100,7 +100,8 @@
       /DELETE=(module[,...])
 
    Deletes modules.  Names can contain the wildcards * and %.  Deletions
-   are done before any insertions.
+   are done before any insertions.  A name that matches no module is
+   %LIBRAR-E-LOOKUPERR, and the command stops.
 
 /EXTRACT
 
@@ -110,7 +111,8 @@
    default, the file has the name of the library with the type .MAR,
    .OBJ, .TXT, or .HLP, in the default directory (see SPECIFY
    Output_files).  Names can contain * and %.  /OUTPUT=SYS$OUTPUT
-   displays a text, macro, or help module.
+   displays a text, macro, or help module.  A name that matches no
+   module is %LIBRAR-E-LOOKUPERR, and the command stops.
 
 /FULL
 
@@ -169,6 +171,14 @@
 /OBJECT
 
    Specifies that a new library is an object library (the default).
+
+/ONLY
+
+      /ONLY=(module[,...])
+
+   With /LIST, lists only the modules named.  Names can contain * and
+   %.  A name that matches no module is %LIBRAR-E-LOOKUPERR, and the
+   listing goes on.
 
 /OUTPUT
 

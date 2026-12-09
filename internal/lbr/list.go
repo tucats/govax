@@ -30,6 +30,9 @@ type ListOptions struct {
 	// Width is the line width /NAMES fills; 0 is 80, and the most is 132
 	// (LIB$C_LISRECLNG).
 	Width int
+	// Only is /ONLY='s module names, which may hold * and %: when there
+	// are any, the modules they match are listed alone.
+	Only []string
 }
 
 // typeNames are LIB$AL_TYPNAMES.
@@ -94,6 +97,10 @@ func (l *Library) List(opts ListOptions) ([]string, error) {
 	var last ModuleHeader
 
 	for _, k := range l.Indexes[0].Keys {
+		if !listed(k.Name, opts.Only, l.Indexes[0].Flags) {
+			continue
+		}
+
 		var (
 			h   ModuleHeader
 			err error
@@ -249,4 +256,20 @@ func trimLines(lines []string) []string {
 	}
 
 	return lines
+}
+
+// listed says the module name is one the listing shows: any, with no
+// /ONLY names, or one an /ONLY name matches.
+func listed(name string, only []string, flags uint16) bool {
+	if len(only) == 0 {
+		return true
+	}
+
+	for _, pattern := range only {
+		if matchKey(pattern, name, flags) {
+			return true
+		}
+	}
+
+	return false
 }

@@ -68,7 +68,8 @@ type LinkOptions struct {
 	NoExecutable bool
 
 	// Shareable is /SHAREABLE: link a shareable image, named by
-	// ShareableFile (/SHAREABLE='s value), or as Executable says.
+	// ShareableFile (/SHAREABLE='s value), or by default; Executable is
+	// then ignored, as the Linker manual says.
 	Shareable     bool
 	ShareableFile string
 
@@ -127,6 +128,15 @@ type linkInputs struct {
 	// and prev the one before the file being read.
 	first, prev rms.FileLocation
 	seen        bool
+	// objects counts the object files and the modules /INCLUDE named,
+	// whether or not they gave the link a module (NOMODS), and warned
+	// says LINK has shown a warning about one (EMPTYFILE, NOSUCHMOD).
+	objects int
+	warned  bool
+	// bad are the object files whose records aren't an object's, which
+	// make the link fail once the others' symbols are resolved
+	// (link.BadObjects).
+	bad []*link.BadObject
 }
 
 // linkOpenIn is %LINK-F-OPENIN (SHR$_OPENIN in LINK's facility), as VMS
@@ -167,11 +177,11 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 		return vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("a user-written debugger module (/DEBUG=%s) isn't supported", opts.DebugModule), "LINK")
 	}
 
-	if opts.Shareable && opts.ShareableFile != "" {
-		if opts.Executable != "" {
-			return vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("/EXECUTABLE and /SHAREABLE both name the image"), "LINK")
-		}
-
+	// "The linker ignores the /EXECUTABLE qualifier if you specify the
+	// /SHAREABLE qualifier and the /EXECUTABLE qualifier" (the Linker
+	// manual, /SHAREABLE), as VMS 7.1's LINK did (testdata/msg157's K02):
+	// the shareable image is named by /SHAREABLE's value, or by default.
+	if opts.Shareable {
 		opts.Executable = opts.ShareableFile
 	}
 
@@ -186,8 +196,11 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 		}
 	}
 
-	if len(in.modules) == 0 {
-		return vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("no object modules to link"), in.first.Name)
+	// No object file at all is NOMODS; files that gave no module (an
+	// empty one) make an image with none, as VMS 7.1's LINK did
+	// (testdata/msg157's K01 and K02).
+	if in.objects == 0 {
+		return vmserrors.ConditionError{Status: linkNoMods | stsInhibitMsg, Text: "LINK-F-NOMODS, no input modules specified (or found)"}
 	}
 
 	// Options govax's LINK reads but doesn't act on yet.
@@ -196,8 +209,8 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 	}
 
 	exe, err := outputLocation(s, opts.Executable, in.first, "EXE")
-	if err != nil {
-		return FileFailure(err, opts.Executable)
+	if err != nil && !opts.NoExecutable {
+		return c.linkNoImage(err, opts.Executable)
 	}
 
 	var user []link.SymbolSource
@@ -233,7 +246,7 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 
 	c.yieldPoint()
 
-	img, err := link.Link(in.modules, link.Options{
+	linkOpts := link.Options{
 		ImageName:  name,
 		LinkerID:   linkerID(),
 		Traceback:  !opts.NoTraceback,
@@ -252,7 +265,21 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 		Shareable:  opts.Shareable,
 		GSMatch:    o.GSMatch,
 		Universals: o.Universals,
-	})
+	}
+
+	// Bad object files make no image, but VMS's LINK reads the other
+	// modules' symbols first and says which are undefined, between its
+	// two passes' messages (testdata/link68's E3).
+	if len(in.bad) > 0 {
+		var undefined []link.Message
+		if img, err := link.Link(in.modules, linkOpts); err == nil {
+			undefined = link.Undefined(img.Messages)
+		}
+
+		return linkFailure(link.BadObjects(in.bad, undefined), exe.Name)
+	}
+
+	img, err := link.Link(in.modules, linkOpts)
 	if err != nil {
 		return linkFailure(err, exe.Name)
 	}
@@ -269,7 +296,7 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 
 		created, err := s.CreateRecordFile(exe, rms.ImageBlocks, blocks)
 		if err != nil {
-			return vmserrors.Wrap(vmserrors.CLI_LINKING, err, exe.Name)
+			return c.linkNoImage(err, exe.Name)
 		}
 
 		imageFile = created.Name
@@ -279,6 +306,9 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 	// and each reference to one, and a missing transfer address. Its
 	// status says whether there were any (testdata/link68's log).
 	status := uint32(ssNormal)
+	if in.warned {
+		status = linkWarnings
+	}
 
 	note := func(m link.Message) {
 		c.Printf("%s\n", m)
@@ -292,8 +322,19 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 		note(m)
 	}
 
-	if imageFile != "" && !img.HasTransfer && !opts.Shareable {
+	// With /NOEXECUTABLE, the image VMS's LINK names is the null device's
+	// (testdata/msg157's K01: "image NL:[].EXE; has no user transfer
+	// address").
+	if opts.NoExecutable {
+		imageFile = noImageFile
+	}
+
+	if !img.HasTransfer && !opts.Shareable {
 		note(link.NoTransferMessage(imageFile))
+	}
+
+	if opts.NoExecutable {
+		imageFile = ""
 	}
 
 	if c.SetStatus != nil {
@@ -312,9 +353,22 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 		return nil
 	}
 
+	// A map LINK can't make is a warning, as VMS 7.1's LINK reported it
+	// (testdata/msg157's O08): LINK-W-OPENOUT, and $STATUS LINK's
+	// warning status.
+	mapFailed := func(err error, spec string) error {
+		c.Printf("%%%s\n", c.linkOpenOut(err, spec))
+
+		if c.SetStatus != nil {
+			c.SetStatus(linkWarnings | stsInhibitMsg)
+		}
+
+		return nil
+	}
+
 	mapLoc, err := outputLocation(s, opts.MapFile, in.first, "MAP")
 	if err != nil {
-		return FileFailure(err, opts.MapFile)
+		return mapFailed(err, opts.MapFile)
 	}
 
 	// The map records its own name, on a volume with the version it
@@ -340,7 +394,7 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 
 	created, err := s.CreateRecordFile(mapLoc, rms.TextRecords, mapRecords(mapLoc.Name))
 	if err != nil {
-		return vmserrors.Wrap(vmserrors.CLI_LINKING, err, mapLoc.Name)
+		return mapFailed(err, mapLoc.Name)
 	}
 
 	if !mapLoc.Host && created.Name != mapLoc.Name {
@@ -374,6 +428,29 @@ func (c *Context) writeSymbolTable(img *link.Image, file string, first rms.FileL
 	}
 
 	return nil
+}
+
+// noImageFile is the image file VMS's LINK names in a message about a
+// link with /NOEXECUTABLE.
+const noImageFile = "NL:[].EXE;"
+
+// linkOpenOut is LINK's message for an output file, named spec, it
+// couldn't make: LINK-W-OPENOUT, over RMS's condition, as VMS 7.1's LINK
+// showed it (testdata/msg157's O07 and O08).
+func (c *Context) linkOpenOut(err error, spec string) error {
+	return fileConditionMessage("LINK-W", "OPENOUT", c.ContainerSession.Condition(err, spec, "", true))
+}
+
+// linkNoImage is the failure of a link whose image file, named spec,
+// couldn't be made: LINK-W-OPENOUT, then NOIMGFIL, and $STATUS LINK's
+// NOIMGFIL, as VMS 7.1's LINK ended (testdata/msg157's O07).
+func (c *Context) linkNoImage(err error, spec string) error {
+	fe := &link.FatalError{Messages: []link.Message{{Severity: 'E', Ident: "NOIMGFIL", Text: "image file not created"}}}
+
+	return vmserrors.ConditionError{
+		Status: fe.Status() | stsInhibitMsg,
+		Text:   c.linkOpenOut(err, spec).Error() + "\n" + fe.Error(),
+	}
 }
 
 // imageName is the name an image's header records: its file's name,
@@ -429,6 +506,12 @@ func (c *Context) linkInput(in *linkInputs, f link.InputFile, host, fromCommand 
 		return c.linkOptions(in, inputOptionsName, c.inputLine, false, host)
 	}
 
+	if !host {
+		if err := NoWildcard(f.Name, typ); err != nil {
+			return err
+		}
+	}
+
 	var (
 		loc rms.FileLocation
 		err error
@@ -441,7 +524,7 @@ func (c *Context) linkInput(in *linkInputs, f link.InputFile, host, fromCommand 
 	}
 
 	if err != nil {
-		return FileFailure(err, f.Name)
+		return TypedFailure(err, f.Name, typ)
 	}
 
 	loc = loc.WithDefaultType(typ)
@@ -510,6 +593,25 @@ func (c *Context) linkInput(in *linkInputs, f link.InputFile, host, fromCommand 
 			return FileFailure(err, loc.Name)
 		}
 
+		in.objects++
+
+		// A file with no records gives no module, a warning; one whose
+		// records aren't an object's gives none either, and makes the
+		// link fail once the rest is read, in LINK's words
+		// (link.ScanObject).
+		if len(records) == 0 {
+			c.Printf("%s\n", link.EmptyFile(found.Name))
+			in.warned = true
+
+			break
+		}
+
+		if bad := link.ScanObject(records, found.Name); bad != nil {
+			in.bad = append(in.bad, bad)
+
+			break
+		}
+
 		m, err := obj.Decode(records)
 		if err != nil {
 			return failed(fmt.Errorf("not an object module: %w", err), found.Name)
@@ -536,6 +638,15 @@ func (c *Context) linkInput(in *linkInputs, f link.InputFile, host, fromCommand 
 // VMS's two minutes with LINK-F-OPENIN, as VMS 7.1's LINK did
 // (readLibrary; testdata/lbr155, case H05).
 func (c *Context) linkLibrary(in *linkInputs, loc rms.FileLocation, f link.InputFile) (rms.FileLocation, error) {
+	// A library first, to search with no module named from it, leaves
+	// LINK nothing to start from (testdata/msg157's K02).
+	if f.Library && len(f.Include) == 0 && in.objects == 0 {
+		return loc, vmserrors.ConditionError{
+			Status: linkFirstMod | stsInhibitMsg,
+			Text:   "LINK-F-FIRSTMOD, first input file being a library requires module extraction",
+		}
+	}
+
 	data, found, err := c.readLibrary(loc)
 	if err != nil {
 		return found, libraryOpenFailure(err, "LINK-F", linkOpenIn, loc.Name, false)
@@ -543,7 +654,7 @@ func (c *Context) linkLibrary(in *linkInputs, loc rms.FileLocation, f link.Input
 
 	lib, err := lbr.Open(data)
 	if err != nil {
-		return found, vmserrors.Wrap(vmserrors.CLI_LINKING, fmt.Errorf("%s: %w", found.Name, err), found.Name)
+		return found, libraryFormatFailure("LINK-F", found, data)
 	}
 
 	switch lib.Type {
@@ -581,6 +692,18 @@ func (c *Context) linkLibrary(in *linkInputs, loc rms.FileLocation, f link.Input
 	src := &link.ObjectLibrarySource{File: found.Name, Library: lib}
 
 	for _, name := range f.Include {
+		in.objects++
+
+		// A module the library hasn't is a warning, and the link goes on
+		// without it (testdata/msg157's K02).
+		if _, ok := lib.Lookup(strings.ToUpper(name)); !ok {
+			c.Printf("%s\n", link.Message{Severity: 'W', Ident: "NOSUCHMOD",
+				Text: "module " + strings.ToUpper(name) + " not found\n\tin library " + found.Name})
+			in.warned = true
+
+			continue
+		}
+
 		module, err := src.Include(name)
 		if err != nil {
 			return found, vmserrors.Wrap(vmserrors.CLI_LINKING, err, found.Name)
@@ -611,6 +734,14 @@ func (in *linkInputs) noteFile(found rms.FileLocation) {
 // NUDFSYMS, ...), less STS$M_INHIBIT_MSG: %X10648268 in testdata/link68's
 // log.
 const linkWarnings = 0x00648268
+
+// linkNoMods and linkFirstMod are LINK's NOMODS and FIRSTMOD, fatal, less
+// STS$M_INHIBIT_MSG, as VMS 7.1's $STATUS showed them (testdata/msg157's
+// K02: %X1064839C and %X1064836C).
+const (
+	linkNoMods   = 0x0064839C
+	linkFirstMod = 0x0064836C
+)
 
 // inputOptionsName is SYS$INPUT as an options file, named as VMS's LINK
 // names it in a message (testdata/link68's E4).

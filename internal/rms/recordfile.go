@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/filespec"
@@ -613,6 +615,43 @@ func (s *Session) CreateAllowedAs(loc FileLocation, explicit ExplicitProfile) er
 	}
 
 	return nil
+}
+
+// OutputPossible reports whether the file at loc could be made now, for
+// a utility that opens its output before it does its work, as VMS's
+// ANALYZE does (testdata/msg157's O12): the error CreateRecordFile would
+// return for a device that isn't there or can't be written, a directory
+// that isn't there, or a process the protection refuses, and nil
+// otherwise. Nothing is made. A host file's directory that isn't there
+// is RMS$_DNF; anything else about a host file is CreateRecordFile's to
+// report.
+func (s *Session) OutputPossible(loc FileLocation) error {
+	if loc.Host {
+		if _, err := s.hostContext().Stat(filepath.Dir(loc.Name)); err != nil && hfs.Status(err) == hfs.StatusFNF {
+			return &hfs.Error{Op: "create", Path: loc.Name, Status: hfs.StatusDNF}
+		}
+
+		return nil
+	}
+
+	vol, spec, err := s.resolveVolume(loc.Name)
+	if err != nil {
+		return fmt.Errorf("rms: creating %s: %w", loc.Name, err)
+	}
+
+	if !s.Mounts.Writable(spec.Device) {
+		return fmt.Errorf("rms: creating %s: %s: %w", loc.Name, spec.Device, ErrACPWriteLocked)
+	}
+
+	if err := pathAllowed(s.Identity(), vol, spec.Dirs); err != nil {
+		return outputDenied(err, spec, "")
+	}
+
+	if _, err := filespec.ResolveDirectory(vol, spec.Dirs); err != nil {
+		return fmt.Errorf("rms: creating %s: %w", loc.Name, err)
+	}
+
+	return s.CreateAllowed(loc)
 }
 
 // rewriteTempName is the file RewriteRecordFile keeps its safe copy in,

@@ -55,12 +55,7 @@ type link68Difference struct {
 // (link68MaskLog), that govax's needn't match.
 var link68LogDifferences = []link68Difference{
 	{regexp.MustCompile(`^V7\.1 +VAX 8600$`), "F$GETSYI's VERSION and HW_NAME: govax says V7.3 and names itself"},
-	{regexp.MustCompile(`^%LINK-|^\t(in module|which is|at %X)`), "E3's messages: govax refuses a shareable image named as an object (DCL-E-LINKING) where VMS's LINK reads its blocks as records (RECTYP, SEQNCE, NOEOM, ERRORS, NOIMGFIL, UDFSYM, ILLRECTYP)"},
-	{regexp.MustCompile(`^  \$STATUS == "%X106482B2"$`), "E3's status, as its messages"},
 }
-
-// link68E3 is E3's LINK command line, whose messages differ.
-const link68E3 = "$ LINK/NOMAP/EXECUTABLE=E3 MAIN2.OBJ,SHR2.EXE"
 
 // link68Dates are the dates and times in the log and the text files.
 var link68Dates = regexp.MustCompile(`[ 0-9]\d-[A-Z]{3}-\d{4}( \d\d:\d\d(:\d\d(\.\d\d)?)?)?`)
@@ -199,45 +194,7 @@ func link68CompareLog(t *testing.T, out string) {
 		}
 	}
 
-	// E3's messages are different lines: take them out of both, to
-	// compare the rest.
-	want, wantE3 := link68CutE3(want)
-	got, gotE3 := link68CutE3(got)
-
-	for _, line := range wantE3 {
-		if link68Expected(link68LogDifferences, line) == "" {
-			t.Errorf("E3: VMS's line %q isn't a listed difference", line)
-		}
-	}
-
-	if len(gotE3) != 2 || !strings.HasPrefix(gotE3[0], "%DCL-E-LINKING, ") {
-		t.Errorf("E3: govax's lines %q, want its message and $STATUS", gotE3)
-	}
-
 	link68CompareLines(t, "link68.log", got, want, link68LogDifferences)
-}
-
-// link68CutE3 takes out of lines what E3's LINK wrote, between its
-// command line and its SHOW SYMBOL, and the $STATUS SHOW SYMBOL shows,
-// returning the rest and those lines.
-func link68CutE3(lines []string) (rest, e3 []string) {
-	start := -1
-
-	for i, line := range lines {
-		switch {
-		case line == link68E3:
-			start = i + 1
-		case start >= 0 && line == "$ SHOW SYMBOL $STATUS" && i+1 < len(lines):
-			e3 = append(e3, lines[start:i]...)
-			e3 = append(e3, lines[i+1])
-			rest = append(rest, lines[:start]...)
-			rest = append(rest, line)
-
-			return append(rest, lines[i+2:]...), e3
-		}
-	}
-
-	return lines, nil
 }
 
 // link68Read reads a file as text.
@@ -562,7 +519,7 @@ func link68MaskText(text, name, base string) []string {
 				continue
 			}
 
-			kept := lines[:i+1:i+1]
+			kept := lines[: i+1 : i+1]
 
 			for _, rest := range lines[i:] {
 				if link68Messages.MatchString(rest) {

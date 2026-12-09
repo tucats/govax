@@ -120,6 +120,9 @@ type LibraryOptions struct {
 	Full     bool
 	Names    bool
 	Width    int
+	// Only is /ONLY='s module names, which may hold * and %: the listing
+	// lists the modules they match alone.
+	Only []string
 
 	// History is /HISTORY: the listing's update history. Data is
 	// /DATA='s keyword, REDUCE or EXPAND, or "".
@@ -145,8 +148,8 @@ type library struct {
 	opts LibraryOptions
 	now  uint64
 
-	lib     *lbr.Library // the library as read, or as written
-	b       *lbr.Builder // the library being changed, if it is
+	lib *lbr.Library // the library as read, or as written
+	b   *lbr.Builder // the library being changed, if it is
 	// upd is an existing library being changed in place, as LIBRARIAN
 	// changes one; b keeps the same changes, for its modules' names and
 	// keys. Nil for a new library, which b lays out.
@@ -229,9 +232,19 @@ func (l *library) run() error {
 		locate = s.LocateOutput
 	}
 
+	// A wildcard in the library's name is RMS$_WLD under OPENIN, as VMS
+	// 7.1's LIBRARIAN said it (testdata/msg157's W01).
+	if !opts.LibraryHost && hasWildcard(opts.Library) {
+		return &FileProblem{Spec: opts.Library, DNA: "." + libType, err: &rms.NameError{Spec: opts.Library, Status: rmsWLD}}
+	}
+
 	loc, err := locate(opts.Library, opts.LibraryHost)
 	if err != nil {
-		return FileFailure(err, opts.Library)
+		if opts.Create {
+			return TypedOutputFailure(err, opts.Library, libType)
+		}
+
+		return TypedFailure(err, opts.Library, libType)
 	}
 
 	loc = loc.WithDefaultType(libType)
@@ -367,12 +380,16 @@ const (
 	librarKeyLength = 0x008680EA // %LIBRAR-E-KEYNAMLNG
 )
 
+// librarRecTyp is LIBRARIAN's RECTYP, as testdata/msg157's K03 showed its
+// $STATUS.
+const librarRecTyp = 0x0086813A // %LIBRAR-E-RECTYP
+
 // LIBRARIAN's condition values for messages whose $STATUS no probe showed:
 // LIBRAR's facility and each message's severity, with no message number
 // (unconfirmed).
 const (
 	librarWarning = 0x00868000 // %LIBRAR-W-HISTERR
-	librarError   = 0x00868002 // %LIBRAR-E-RECTYP, INDEXERR
+	librarError   = 0x00868002 // %LIBRAR-E-INDEXERR
 	librarFatal   = 0x00868004 // %LIBRAR-F-MHDERR
 )
 
@@ -418,6 +435,22 @@ func (l *library) failed(err error, name string) error {
 
 func (l *library) warn(err error) {
 	l.c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.CLI_LIBWARNING, err, l.found.Name))
+}
+
+// lookupMessages are LIBRARIAN's messages for a module name, pattern,
+// the library has no module for: LOOKUPERR over LBR$_KEYNOTFND
+// (testdata/help90's /DELETE=NOSUCH, msg157's K03).
+func (l *library) lookupMessages(pattern string) []string {
+	return []string{
+		fmt.Sprintf("%%LIBRAR-E-LOOKUPERR, error looking up %s in %s", strings.ToUpper(pattern), l.found.Name),
+		"-LBR-E-KEYNOTFND, key not found",
+	}
+}
+
+// lookupFailure ends the command at a module name, pattern, the library
+// has no module for (lookupMessages).
+func (l *library) lookupFailure(pattern string) error {
+	return l.stop(librarLookupErr, l.lookupMessages(pattern)...)
 }
 
 // log records a /LOG message, which is displayed once the library is
@@ -475,7 +508,7 @@ func (l *library) rebuild(loc rms.FileLocation) error {
 
 	created, err := l.c.ContainerSession.CreateRecordFileAllocated(loc, rms.ImageBlocks, libraryBlocks(data), alloc)
 	if err != nil {
-		return objectFailureAs(vmserrors.CLI_LIBRARY, err, l.found.Name)
+		return OutputFailure(err, loc.Name)
 	}
 
 	l.found = created
@@ -527,8 +560,11 @@ func (l *library) open(loc rms.FileLocation) error {
 
 	l.found = found
 
+	// A file that isn't a library is OPENIN over LBR$_ILLFMT, or RMS$_EOF
+	// for an empty one, as VMS 7.1's LIBRARIAN said it (testdata/msg157's
+	// K03).
 	if l.lib, err = lbr.Open(data); err != nil {
-		return l.failed(err, found.Name)
+		return libraryFormatFailure("LIBRAR-F", found, data)
 	}
 
 	switch t := l.lib.Type; {
@@ -634,14 +670,9 @@ func (l *library) releaseHolds(name string) {
 func (l *library) delete(pattern string) error {
 	names := l.b.Match(pattern)
 	if len(names) == 0 {
-		// testdata/help90's /DELETE=NOSUCH.
-		if l.b.Type == lbr.TypeHelp {
-			return l.stop(librarLookupErr,
-				fmt.Sprintf("%%LIBRAR-E-LOOKUPERR, error looking up %s in %s", pattern, l.found.Name),
-				"-LBR-E-KEYNOTFND, key not found")
-		}
-
-		l.warn(fmt.Errorf("no module matches %s", pattern))
+		// testdata/help90's /DELETE=NOSUCH, and msg157's K03 of an object
+		// library.
+		return l.lookupFailure(pattern)
 	}
 
 	for _, name := range names {
@@ -827,7 +858,7 @@ func (l *library) insert() error {
 		}
 
 		if err != nil {
-			return FileFailure(err, name)
+			return l.inputFailure(err, name)
 		}
 
 		module := ""
@@ -1009,7 +1040,7 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 
 		records, found, err := s.ReadRecordFile(loc, rms.TextRecords)
 		if err != nil {
-			return nil, nil, found, libraryInputFailure(err, loc.Name)
+			return nil, nil, found, l.inputFailure(err, loc.Name)
 		}
 
 		if module == "" {
@@ -1033,7 +1064,7 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 
 		records, found, err := s.ReadRecordFile(loc, rms.TextRecords)
 		if err != nil {
-			return nil, nil, found, libraryInputFailure(err, loc.Name)
+			return nil, nil, found, l.inputFailure(err, loc.Name)
 		}
 
 		lines := make([]string, len(records))
@@ -1057,14 +1088,20 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 
 		records, found, err := s.ReadRecordFile(loc, rms.VariableRecords)
 		if err != nil {
-			return nil, nil, found, libraryInputFailure(err, loc.Name)
+			return nil, nil, found, l.inputFailure(err, loc.Name)
+		}
+
+		// An empty file has no module to insert: VMS 7.1's LIBRARIAN said
+		// nothing of it (testdata/msg157's K03).
+		if len(records) == 0 {
+			return nil, nil, found, nil
 		}
 
 		// A file that isn't an object file, a help file's "1 KEY" among them
 		// (testdata/help90's H90Q): LIBRARIAN names the record's type and no
 		// module, and goes on.
-		if len(records) > 0 && len(records[0]) > 0 && records[0][0] >= objectRecordTypes {
-			l.report(librarError, fmt.Sprintf("%%LIBRAR-E-RECTYP, illegal record type (%d) in module  in %s", records[0][0], found.Name))
+		if len(records[0]) > 0 && records[0][0] >= objectRecordTypes {
+			l.report(librarRecTyp, fmt.Sprintf("%%LIBRAR-E-RECTYP, illegal record type (%d) in module  in %s", records[0][0], found.Name))
 
 			return nil, nil, found, nil
 		}
@@ -1083,7 +1120,7 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 	case lbr.TypeShareable:
 		data, found, err := s.ReadRawFile(loc.WithDefaultType("EXE"))
 		if err != nil {
-			return nil, nil, found, libraryInputFailure(err, loc.Name)
+			return nil, nil, found, l.inputFailure(err, loc.Name)
 		}
 
 		e, err := l.b.ShareableModule(data)
@@ -1097,20 +1134,33 @@ func (l *library) readInput(loc rms.FileLocation, module string) ([]*lbr.Entry, 
 	return nil, nil, loc, l.failed(fmt.Errorf("LIBRARY can't insert modules in a %s library", l.b.Type), l.found.Name)
 }
 
-// libraryInputFailure is err, a failure to read the input file spec, as
+// inputFailure is err, a failure to read the input file spec, as
 // LIBRARY reports it: FileFailure's, but for a file another opener kept it
 // from, which VMS 7.1's LIBRARIAN named with its version under a warning
 // (testdata/shr155's W1, U1):
 //
 //	%LIBRAR-W-OPENIN, error opening SYS$SYSDEVICE:[S155]UPD.TXT;1 as input
 //	-RMS-E-FLK, file currently locked by another user
-func libraryInputFailure(err error, spec string) error {
-	var locked *rms.LockedError
-	if errors.As(err, &locked) {
-		return lockedOpenIn(locked.Name, "LIBRAR-W")
+//
+// Any other failure to find or read it is the same warning, over RMS's
+// condition, as VMS 7.1's LIBRARIAN said it (testdata/msg157's F33).
+func (l *library) inputFailure(err error, spec string) error {
+	if lnmErr := logicalNameFailure(err); lnmErr != nil {
+		return lnmErr
 	}
 
-	return FileFailure(err, spec)
+	if _, denied := rms.IsDenied(err); denied {
+		return FileFailure(err, spec)
+	}
+
+	dna := ""
+	if l.b != nil {
+		if t, ok := inputTypes[l.b.Type]; ok {
+			dna = "." + t
+		}
+	}
+
+	return l.c.fileMessage("LIBRAR-W", "OPENIN", err, spec, dna)
 }
 
 // badSequence is an object file whose first record isn't a module's header,
@@ -1172,7 +1222,7 @@ func (l *library) readHelp(loc rms.FileLocation) ([]*lbr.Entry, *lbr.Entry, rms.
 
 	records, found, err := l.c.ContainerSession.ReadRecordFile(loc, rms.TextRecords)
 	if err != nil {
-		return nil, nil, found, libraryInputFailure(err, loc.Name)
+		return nil, nil, found, l.inputFailure(err, loc.Name)
 	}
 
 	entries, bad := l.b.HelpModules(records)
@@ -1225,9 +1275,11 @@ func (l *library) write() error {
 	// machine up, so no other process runs in between.
 	l.releaseHolds(l.found.Name)
 
+	// A library LIBRARY can't make or write is OPENOUT over RMS's
+	// condition (testdata/msg157's O09).
 	created, err := write(l.found, rms.ImageBlocks, blocks)
 	if err != nil {
-		return objectFailureAs(vmserrors.CLI_LIBRARY, err, l.found.Name)
+		return OutputFailure(err, l.found.Name)
 	}
 
 	l.found = created
@@ -1298,13 +1350,7 @@ func (l *library) extract() error {
 				continue
 			}
 
-			if l.lib.Type == lbr.TypeText || l.lib.Type == lbr.TypeHelp {
-				return l.stop(librarLookupErr,
-					fmt.Sprintf("%%LIBRAR-E-LOOKUPERR, error looking up %s in %s", pattern, l.found.Name),
-					"-LBR-E-KEYNOTFND, key not found")
-			}
-
-			l.warn(fmt.Errorf("no module matches %s", pattern))
+			return l.lookupFailure(pattern)
 		}
 
 		for _, k := range keys {
@@ -1336,13 +1382,13 @@ func (l *library) extract() error {
 
 	out, err := outputLocation(s, l.opts.Output, l.found, typ)
 	if err != nil {
-		return FileFailure(err, l.opts.Output)
+		return OutputFailure(err, l.opts.Output)
 	}
 
 	out = out.WithDefaultType(typ)
 
 	if _, err := s.CreateRecordFile(out, kind, records); err != nil {
-		return objectFailureAs(vmserrors.CLI_LIBRARY, err, out.Name)
+		return OutputFailure(err, out.Name)
 	}
 
 	return nil
@@ -1355,6 +1401,14 @@ func (l *library) list() error {
 		width = 132
 	}
 
+	// /ONLY= naming no module is LOOKUPERR, and the listing goes on
+	// without one, as VMS 7.1's LIBRARIAN did (testdata/msg157's K03).
+	for _, pattern := range l.opts.Only {
+		if len(l.lib.Match(pattern)) == 0 {
+			l.report(librarLookupErr, l.lookupMessages(pattern)...)
+		}
+	}
+
 	lines, err := l.lib.List(lbr.ListOptions{
 		Name:    l.found.Name,
 		Now:     l.now,
@@ -1362,6 +1416,7 @@ func (l *library) list() error {
 		Names:   l.opts.Names,
 		History: l.opts.History,
 		Width:   width,
+		Only:    l.opts.Only,
 	})
 
 	var (
@@ -1405,7 +1460,7 @@ func (l *library) list() error {
 
 	out, err := outputLocation(s, l.opts.ListFile, l.found, "LIS")
 	if err != nil {
-		return FileFailure(err, l.opts.ListFile)
+		return OutputFailure(err, l.opts.ListFile)
 	}
 
 	out = out.WithDefaultType("LIS")
@@ -1416,7 +1471,7 @@ func (l *library) list() error {
 	}
 
 	if _, err := s.CreateRecordFile(out, rms.TextRecords, records); err != nil {
-		return objectFailureAs(vmserrors.CLI_LIBRARY, err, out.Name)
+		return OutputFailure(err, out.Name)
 	}
 
 	return nil

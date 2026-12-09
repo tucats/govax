@@ -110,6 +110,12 @@ var headerTitles = map[obj.HeaderType]string{
 func (a *objectAnalyzer) run(records [][]byte) {
 	a.records = records
 
+	if !vaxObject(records) {
+		a.notVAXObject(records)
+
+		return
+	}
+
 	a.line("This is an OpenVMS VAX object file")
 	a.blank()
 
@@ -122,6 +128,85 @@ func (a *objectAnalyzer) run(records [][]byte) {
 	}
 
 	a.summary(len(records))
+}
+
+// vaxObject reports whether records are a VAX object file's, as ANALYZE
+// decides it: by the first record's type, one of the VAX object
+// language's (HDR to EOMW). An empty file isn't one. VMS 7.1's ANALYZE
+// said neither a text file nor an empty one was (testdata/msg157's K04);
+// that a VAX record type first is enough is govax's rule (unconfirmed).
+func vaxObject(records [][]byte) bool {
+	return len(records) > 0 && len(records[0]) > 0 && obj.RecordType(records[0][0]) <= obj.RecEOMW
+}
+
+// foreignSummaryTypes are the record types the summary of a file that
+// isn't a VAX object counts, as VMS 7.1's ANALYZE listed them for a text
+// file and an empty one (testdata/msg157's K04): two of the VAX object
+// language's, then the six of the Alpha's (EOBJ$C_), which govax doesn't
+// analyze, so each count is 0.
+var foreignSummaryTypes = []string{
+	"OBJ$C_DBG", "OBJ$C_TBT", "EOBJ$C_EMH", "EOBJ$C_EEOM",
+	"EOBJ$C_EGSD", "EOBJ$C_ETIR", "EOBJ$C_EDBG", "EOBJ$C_ETBT",
+}
+
+// notVAXObject is the report of a file that isn't a VAX object file
+// (vaxObject), as VMS 7.1's ANALYZE wrote one (testdata/msg157's K04):
+// no "This is..." line, each record an error whose bytes are dumped,
+//
+//	***  Object record 1 contains invalid type code 104:
+//		  7  6  5  4  3  2  1  0          01234567
+//		------------------------          --------
+//		          6F 6C 6C 65 68|  0000  |hello   |
+//
+// and a summary that counts none of them. An empty file has no errors.
+// That every record is one, whatever its type, is govax's rule
+// (unconfirmed: the probe's records had types no object language has).
+func (a *objectAnalyzer) notVAXObject(records [][]byte) {
+	// An empty file's first page is empty, its summary on the second.
+	if len(records) == 0 {
+		a.blank()
+	}
+
+	for i, raw := range records {
+		if len(raw) == 0 {
+			a.fail("Object record %d is empty.", i+1)
+		} else {
+			a.fail("Object record %d contains invalid type code %d:", i+1, raw[0])
+			a.hexDump("\t", raw)
+		}
+
+		a.blank()
+		a.blank()
+	}
+
+	a.page("SUMMARY STATISTICS:")
+	a.blank()
+	a.line("Record Type\tCount\tTotal Bytes")
+	a.blank()
+
+	for _, name := range foreignSummaryTypes {
+		a.line(fmt.Sprintf("%s\t%5d\t%6d", name, 0, 0))
+	}
+
+	a.blank()
+	a.line(fmt.Sprintf("Totals\t\t%5d\t%6d", 0, 0))
+	a.closing()
+}
+
+// closing is the end of the report: the count of errors, between blank
+// lines.
+func (a *objectAnalyzer) closing() {
+	a.blank()
+	a.blank()
+
+	if a.errors == 0 {
+		a.line("The analysis uncovered NO errors.")
+	} else {
+		a.line(fmt.Sprintf("The analysis uncovered %d error%s.", a.errors, plural(a.errors)))
+	}
+
+	a.blank()
+	a.blank()
 }
 
 // selected reports whether records of type t are shown.
@@ -467,17 +552,7 @@ func (a *objectAnalyzer) summary(total int) {
 
 	a.blank()
 	a.line(fmt.Sprintf("Totals\t\t%5d\t%6d", total, bytes))
-	a.blank()
-	a.blank()
-
-	if a.errors == 0 {
-		a.line("The analysis uncovered NO errors.")
-	} else {
-		a.line(fmt.Sprintf("The analysis uncovered %d error%s.", a.errors, plural(a.errors)))
-	}
-
-	a.blank()
-	a.blank()
+	a.closing()
 }
 
 // signedValue shows a longword as ANALYZE does: as a signed decimal

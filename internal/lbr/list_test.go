@@ -116,3 +116,29 @@ func TestList(t *testing.T) {
 		t.Error("number's field overflow")
 	}
 }
+
+// TestListOnly checks /ONLY: the listing names only the modules its
+// patterns match, by the library's rule for case.
+func TestListOnly(t *testing.T) {
+	b, _ := Create(TypeMacro)
+	for _, n := range []string{"ALPHA", "BETA", "GAMMA"} {
+		_ = b.Insert(&Entry{Name: n})
+	}
+
+	l, err := Open(b.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	lines, err := l.List(ListOptions{Name: "X.MLB", Only: []string{"g*", "ALPHA"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	text := strings.Join(lines, "\n")
+	for name, want := range map[string]bool{"ALPHA": true, "BETA": false, "GAMMA": true} {
+		if strings.Contains(text, "\n"+name) != want {
+			t.Errorf("%s listed: %v, want %v:\n%s", name, !want, want, text)
+		}
+	}
+}

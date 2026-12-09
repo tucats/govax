@@ -205,11 +205,11 @@ func (l *linker) origin() uint32 {
 }
 
 // Link links inputs into an executable image.
+//
+// With no inputs, the image has no module's code, and no transfer
+// address, as VMS 7.1's LINK made one from an empty object file
+// (testdata/msg157's K01); the command checks that it was given a file.
 func Link(inputs []Input, opts Options) (*Image, error) {
-	if len(inputs) == 0 {
-		return nil, fmt.Errorf("link: no object modules")
-	}
-
 	if opts.Time.IsZero() {
 		opts.Time = time.Now()
 	}
@@ -474,7 +474,7 @@ type global struct {
 	// Options.Sources of the source that defined it.
 	order  int
 	source int
-	refs  []string // modules that refer to it
+	refs   []string // modules that refer to it
 	// strongRef says something refers to it other than weakly. A symbol
 	// only referred to weakly is 0, silently, if nothing defines it, and
 	// isn't looked for in the symbol sources.

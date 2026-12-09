@@ -2,7 +2,6 @@ package console
 
 import (
 	"bytes"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,7 +13,6 @@ import (
 	"github.com/tucats/govax/internal/testproc"
 	"github.com/tucats/govax/internal/vm"
 	"github.com/tucats/govax/internal/vmsdef"
-	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // marFixture is testdata/mar/name.mar.
@@ -369,7 +367,10 @@ func TestLink_errors(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := c.cmd().Link(dclcmd.LinkOptions{Objects: []string{bad}, Executable: beside(bad, "exe")}); !errors.Is(err, vmserrors.New(vmserrors.CLI_LINKING)) {
+	// A file whose records aren't an object's is VMS's LINK's RECTYP and
+	// the rest, and no image (link.ScanObject).
+	if err := c.cmd().Link(dclcmd.LinkOptions{Objects: []string{bad}, Executable: beside(bad, "exe")}); err == nil ||
+		!strings.HasPrefix(err.Error(), "LINK-W-RECTYP, ") || !strings.Contains(err.Error(), "%LINK-E-NOIMGFIL, image file not created") {
 		t.Errorf("not an object: error = %v", err)
 	}
 

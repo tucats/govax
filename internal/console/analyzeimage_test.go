@@ -1,7 +1,6 @@
 package console
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -11,7 +10,6 @@ import (
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/testproc"
-	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // The fixtures ANALYZE/IMAGE's tests use: real LINK's ADDR.EXE and
@@ -69,7 +67,7 @@ func TestAnalyzeImage_hostFile(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
-	
+
 	d, _, buf := newCommandDispatcher(t)
 	dir := t.TempDir()
 	exe := copyFixture(t, imageFixtureExe, dir)
@@ -217,10 +215,11 @@ func TestAnalyzeImage_linked(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The report, then the count of errors.
-	got, count, _ := strings.Cut(buf.String(), "%ANALYZE-I-ERRORS, ")
-	if !strings.HasSuffix(count, " 0 errors\n") {
-		t.Errorf("the count of errors: %q", count)
+	// The report alone: at the terminal, its closing line counts the
+	// errors (testdata/msg157's K04).
+	got := buf.String()
+	if strings.Contains(got, "%ANALYZE-I-ERRORS, ") {
+		t.Errorf("the count of errors is shown at the terminal:\n%s", got)
 	}
 
 	if normalizeImageAnalysis(got, true) != normalizeImageAnalysis(string(want), true) {
@@ -247,8 +246,8 @@ func TestAnalyzeImage_errors(t *testing.T) {
 	}
 
 	err = d.Dispatch(`ANALYZE/IMAGE "` + bad + `"`)
-	if !errors.Is(err, vmserrors.New(vmserrors.CLI_ANALYZEERRORS)) {
-		t.Errorf("ANALYZE of a bad image: %v, want CLI_ANALYZEERRORS", err)
+	if got := analyzeStatus(err); got != 0x10B1869A {
+		t.Errorf("ANALYZE of a bad image: %v, status %X, want %X", err, got, 0x10B1869A)
 	}
 
 	if !strings.Contains(buf.String(), "The analysis uncovered 1 error.") {
@@ -261,11 +260,19 @@ func TestAnalyzeImage_errors(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := d.Dispatch(`ANALYZE/IMAGE "` + short + `"`); !errors.Is(err, vmserrors.New(vmserrors.CLI_ANALYZE)) {
-		t.Errorf("ANALYZE of a short file: %v, want CLI_ANALYZE", err)
+	// It is reported as VMS 7.1's ANALYZE reported one (testdata/
+	// msg157's K04), with its status.
+	buf.Reset()
+
+	if err := d.Dispatch(`ANALYZE/IMAGE "` + short + `"`); analyzeStatus(err) != 0x10B18652 {
+		t.Errorf("ANALYZE of a short file: %v, status %X, want %X", err, analyzeStatus(err), 0x10B18652)
 	}
 
-	if err := d.Dispatch(`ANALYZE/IMAGE "` + filepath.Join(dir, "missing.exe") + `"`); !isOpenFailure(err, "ANALYZE-E-OPENIN", "-RMS-E-FNF") {
-		t.Errorf("ANALYZE of a missing file: %v, want OPENIN over RMS$_FNF", err)
+	if !strings.Contains(buf.String(), "***  This file is not a VMS native image.\nThe analysis uncovered 1 error.\n") {
+		t.Errorf("the report of the short file:\n%s", buf.String())
+	}
+
+	if err := d.Dispatch(`ANALYZE/IMAGE "` + filepath.Join(dir, "missing.exe") + `"`); !isOpenFailure(err, "ANALYZE-E-OPENIN", "-SYSTEM-W-NOSUCHFILE") {
+		t.Errorf("ANALYZE of a missing file: %v, want OPENIN over SS$_NOSUCHFILE", err)
 	}
 }

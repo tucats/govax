@@ -155,7 +155,17 @@ func FileFailure(err error, spec string) error {
 // VMS's utilities name a file they couldn't find:
 // "NOSUCHDEV:[MSG157]NOSUCH.MAR;" (testdata/msg157's F23).
 func TypedFailure(err error, spec, typ string) error {
-	err = fileFailure(err, spec, false)
+	return typedFailure(err, spec, typ, false)
+}
+
+// TypedOutputFailure is TypedFailure for a file the command was to make.
+func TypedOutputFailure(err error, spec, typ string) error {
+	return typedFailure(err, spec, typ, true)
+}
+
+// typedFailure is TypedFailure, output saying the file was one to make.
+func typedFailure(err error, spec, typ string, output bool) error {
+	err = fileFailure(err, spec, output)
 
 	var problem *FileProblem
 	if errors.As(err, &problem) && problem.DNA == "" {
@@ -178,8 +188,12 @@ func NoWildcard(spec, typ string) error {
 	return &FileProblem{Spec: spec, DNA: "." + typ, err: &rms.NameError{Spec: spec, Status: libNoWild}}
 }
 
-// libNoWild is LIB$_NOWILD, "no wildcard permitted".
-const libNoWild = 0x0015112A
+// libNoWild is LIB$_NOWILD, "no wildcard permitted", and rmsWLD RMS$_WLD,
+// "invalid wildcard operation".
+var (
+	libNoWild = vmsdef.Symbols["LIB$_NOWILD"]
+	rmsWLD    = vmsdef.Symbols["RMS$_WLD"]
+)
 
 // OutputFailure is FileFailure for a file the command was making or
 // writing: a utility reports it with its OPENOUT.
@@ -382,6 +396,13 @@ func (c *Context) fileMessage(prefix, ident string, err error, spec, dna string)
 
 // fileConditionMessage is fileMessage for a condition already read.
 func fileConditionMessage(prefix, ident string, cond rms.FileCondition) error {
+	return sharedFileMessage(prefix, ident, cond, conditionLines(cond))
+}
+
+// sharedFileMessage is fileConditionMessage with the lines under the
+// message given, for a utility that shows other lines than most do
+// (ANALYZE: analyzeConditionLine).
+func sharedFileMessage(prefix, ident string, cond rms.FileCondition, lines string) error {
 	m := sharedFileMessages[ident]
 
 	status, ok := utilityStatus(prefix, vmsdef.LibrarySymbols[m.number])
@@ -391,7 +412,7 @@ func fileConditionMessage(prefix, ident string, cond rms.FileCondition) error {
 
 	return vmserrors.ConditionError{
 		Status: status,
-		Text:   prefix + "-" + ident + ", " + fmt.Sprintf(m.text, cond.Name) + "\n" + conditionLines(cond),
+		Text:   prefix + "-" + ident + ", " + fmt.Sprintf(m.text, cond.Name) + "\n" + lines,
 	}
 }
 
@@ -503,4 +524,22 @@ func (c *Context) openFailure(err error, prefix string, bare bool) error {
 	}
 
 	return fileConditionMessage(prefix, ident, cond)
+}
+
+// libraryFormatFailure is a utility's OPENIN, under prefix ("LINK-F"),
+// for a file found that isn't a library, whose bytes are data: over
+// RMS$_EOF if it is empty, LBR$_ILLFMT otherwise, as VMS 7.1's LINK and
+// LIBRARY said it (testdata/msg157's K02 and K03).
+func libraryFormatFailure(prefix string, found rms.FileLocation, data []byte) error {
+	status := uint32(vmsdef.ImageSymbols["LBR$_ILLFMT"].Value)
+	if len(data) == 0 {
+		status = vmsdef.LibrarySymbols["RMS$_EOF"]
+	}
+
+	name := found.Name
+	if found.Host {
+		name = rms.QuoteHost(name)
+	}
+
+	return fileConditionMessage(prefix, "OPENIN", rms.FileCondition{Name: name, Host: found.Host, Status: status})
 }

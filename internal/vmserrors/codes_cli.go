@@ -141,7 +141,7 @@ const (
 
 	// docs/planning/PHASE-38.md: the ANALYZE command.
 	cliAnalyze
-	cliAnalyzeErrors
+	_ // cliAnalyzeErrors, retired (ANALYZE's own statuses: dclcmd's anlObjectErrors)
 
 	// DIRECTORY's /VERSIONS value.
 	cliBadVersions
@@ -459,10 +459,6 @@ const (
 	// or write its output.
 	CLI_ANALYZE = CLIFacility<<FacilityPosition | cliAnalyze<<MessagePosition | StatusError
 
-	// CLI_ANALYZEERRORS reports that ANALYZE/OBJECT found errors in a
-	// file; the report says what they are.
-	CLI_ANALYZEERRORS = CLIFacility<<FacilityPosition | cliAnalyzeErrors<<MessagePosition | StatusWarning
-
 	// CLI_BADVERSIONS reports a DIRECTORY/VERSIONS value below 1, which
 	// would list no versions at all.
 	CLI_BADVERSIONS = CLIFacility<<FacilityPosition | cliBadVersions<<MessagePosition | StatusError
@@ -734,7 +730,6 @@ func init() {
 	DefineMessage(CLI_UNDEFSYM, CLIFacility, "UNDEFSYM", "Undefined symbol !Q")
 	DefineMessage(CLI_EXPSYN, CLIFacility, "EXPSYN", "invalid expression syntax - check operators and operands")
 	DefineMessage(CLI_ANALYZE, CLIFacility, "ANALYZE", "Analyzing !S")
-	DefineMessage(CLI_ANALYZEERRORS, CLIFacility, "ANALYZEERRORS", "The analysis of !S uncovered errors")
 	DefineMessage(CLI_NOPROFILE, CLIFacility, "NOPROFILE", "SHOW INSTRUCTIONS/PROFILE is not implemented (no per-opcode execution counters in this port)")
 	DefineMessage(CLI_NOMODES, CLIFacility, "NOMODES", "SHOW INSTRUCTIONS/MODES is not implemented (no addressing-mode legality table exposed by this port)")
 	DefineMessage(CLI_BADOPCODE, CLIFacility, "BADOPCODE", "Invalid opcode !Q")

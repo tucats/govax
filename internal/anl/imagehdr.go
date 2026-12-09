@@ -27,6 +27,10 @@ type ImageOptions struct {
 type ImageReport struct {
 	Lines  []Line
 	Errors int
+
+	// NoCommand says the report doesn't end with the command line, as
+	// the report of a file that isn't an image doesn't (NotImage).
+	NoCommand bool
 }
 
 // AnalyzeImage describes an image, as ANALYZE/IMAGE does.
@@ -35,6 +39,23 @@ func AnalyzeImage(img *vmsimage.Image, opts ImageOptions) ImageReport {
 	a.run()
 
 	return ImageReport{Lines: a.lines, Errors: a.errors}
+}
+
+// NotImage is ANALYZE/IMAGE's report of a file that isn't an image (one
+// vmsimage.ReadImage can't read), as VMS 7.1's ANALYZE wrote it for a
+// text file, an empty file, and an object file (testdata/msg157's K04):
+// one error, and no closing command line (ImageReport.NoCommand). That
+// every image ReadImage refuses is reported so, where VMS's might
+// analyze a damaged image's parts, is govax's rule (unconfirmed).
+func NotImage() ImageReport {
+	var r report
+
+	r.line("***  This file is not a VMS native image.")
+	r.line("The analysis uncovered 1 error.")
+	r.blank()
+	r.blank()
+
+	return ImageReport{Lines: r.lines, Errors: 1, NoCommand: true}
 }
 
 // imageAnalyzer is one ANALYZE/IMAGE in progress.
@@ -235,7 +256,7 @@ func (a *imageAnalyzer) header() {
 	a.blank()
 
 	a.part("Image Identification Information")
-	
+
 	name, linkerID := img.Name, img.LinkerID
 	if img.Legacy() {
 		name, linkerID = legacyIdentField(name), legacyIdentField(linkerID)

@@ -7729,7 +7729,7 @@ file:   object[.OBJ]
 | Qualifier | Meaning |
 | --- | --- |
 | `/EXECUTABLE[=file]` | Write an executable image (the default). It is named after the first object file, with the type `.EXE`, and is written to the default directory. |
-| `/SHAREABLE[=file]` | Write a shareable image instead. |
+| `/SHAREABLE[=file]` | Write a shareable image instead. It is named as `/EXECUTABLE` would name the executable image, and `/EXECUTABLE` is ignored, as on VMS. |
 | `/NOEXECUTABLE` | Link and report errors without writing an image. |
 | `/MAP[=file]` | Write a link map (`.MAP`). `/BRIEF` produces a short map. `/FULL` adds the image sections and the contribution of each library. |
 | `/TRACEBACK` | Start the image through `SYS$IMGSTA` and give it a debug symbol table built from the traceback records in the object modules (the default). With `/NOTRACEBACK`, the image starts at its own transfer address. |
@@ -8040,7 +8040,8 @@ moved freely between govax and VMS:
 ```text
 LIBRARY library [input[,...]]
         /CREATE[=(option:n,...)]  /INSERT  /REPLACE  /DELETE=(module,...)
-        /EXTRACT=(module,...)  /OUTPUT=file  /LIST[=file]  /FULL  /NAMES  /HISTORY  /WIDTH=n
+        /EXTRACT=(module,...)  /OUTPUT=file  /LIST[=file]  /ONLY=(module,...)
+        /FULL  /NAMES  /HISTORY  /WIDTH=n
         /DATA=REDUCE|EXPAND
         /HELP  /MACRO  /OBJECT  /SHARE  /TEXT  /NOSQUEEZE  /SELECTIVE_SEARCH  /LOG
 ```
@@ -8050,9 +8051,9 @@ LIBRARY library [input[,...]]
 | `/CREATE` | Create a new library (a new version, on a volume) and then insert any input files. `/CREATE=(BLOCKS:n,GLOBALS:n,HISTORY:n,KEYSIZE:n,MODULES:n)` specifies its sizes. `BLOCKS` is the number of blocks allocated to the file (100 by default), if the volume has room for them. |
 | `/INSERT` | Insert modules. A module that already exists produces a warning and is left unchanged. (In a help library the warning is `%LIBRAR-W-DUPMODULE`. In a text library it is an error that ends the command.) |
 | `/REPLACE` | Replace modules that have the same names, and insert the rest. This is the default when you supply input files. |
-| `/DELETE=(...)` | Delete modules. The wildcards `*` and `%` are allowed. |
+| `/DELETE=(...)` | Delete modules. The wildcards `*` and `%` are allowed. A name that matches no module is `%LIBRAR-E-LOOKUPERR` with `-LBR-E-KEYNOTFND`, and the command stops; `/EXTRACT` reports it the same way. |
 | `/EXTRACT=(...)` | Copy modules to `/OUTPUT=file`. The default output file has the name of the library and the type `.MAR`, `.OBJ`, `.TXT`, or `.HLP`. `/OUTPUT=SYS$OUTPUT` displays a text, macro, or help module. |
-| `/LIST[=file]` | List the header and the modules of the library. `/FULL` adds idents, insertion times, and symbol counts. `/NAMES` lists the global symbols of each object module. `/HISTORY` lists the update history of the library: by itself, one line per change in place of the modules; with `/FULL`, after the modules, with the names of the modules each change affected. |
+| `/LIST[=file]` | List the header and the modules of the library. `/FULL` adds idents, insertion times, and symbol counts. `/NAMES` lists the global symbols of each object module. `/HISTORY` lists the update history of the library: by itself, one line per change in place of the modules; with `/FULL`, after the modules, with the names of the modules each change affected. `/ONLY=(...)` lists only the modules named (`*` and `%` are allowed); a name that matches none is reported with `%LIBRAR-E-LOOKUPERR`, and the listing goes on. |
 | `/DATA=REDUCE`, `/DATA=EXPAND` | Rewrite the library as a new version with a fresh layout, in the DCX data-reduced format or in the expanded format. A reduced library written by govax has an empty DCX map, so its records are stored without compression. VMS can read such a library, and govax can read reduced libraries written by VMS. |
 | `/HELP`, `/MACRO`, `/OBJECT`, `/SHARE`, `/TEXT` | The type of a new library. As on VMS, the default is an object library regardless of the file type. An existing library keeps its type. |
 | `/NOSQUEEZE` | Keep the comments and trailing blanks in macros. By default they are removed. |
@@ -8304,6 +8305,23 @@ to the specified types of record. `ANALYZE/IMAGE` displays the header
 of an image, its image sections, and its fixup section (the shareable
 images that it uses and its references to them). Errors in a file are
 flagged with `***` and are counted at the end of the report.
+
+At the terminal, the report's last line says how many errors were
+found, and `$STATUS` is a success status only if there were none. With
+`/OUTPUT`, the report goes to the file, and a message gives each file's
+count:
+
+```text
+$ ANALYZE/OBJECT/OUTPUT ROUTINES
+%ANALYZE-I-ERRORS, DUA1:[SHR]ROUTINES.OBJ;1                               0 errors
+```
+
+A file that isn't what the command expects is reported, not refused.
+`ANALYZE/OBJECT` dumps each record of a file that isn't an object file
+as one with an invalid type code; `ANALYZE/IMAGE` says that a file
+that isn't an image is "not a VMS native image". A file that can't be
+opened is `%ANALYZE-E-OPENIN`. An output file that can't be created is
+`%ANALYZE-F-OPENOUT`, which is reported before any file is read.
 
 ```text
 $ ANALYZE/OBJECT/GSD ROUTINES

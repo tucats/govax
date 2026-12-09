@@ -129,6 +129,7 @@ var checkedAccess = map[string]string{
 	"createdir.go:deepestExisting":  "finds the level CreateDirectory then checks (pathAllowed, needChange)",
 	"copy.go:resolveVolumeDest":     "pathAllowed checks the levels first; createVersion the directory",
 	"recordfile.go:CreateAllowedAs": "pathAllowed checks the levels first; createAllowed the directory",
+	"recordfile.go:OutputPossible":  "pathAllowed checks the levels first; CreateAllowed the directory",
 
 	// RMS's services and the ACP check in the service (subtask 8).
 	"acp.go:ACPLookupAs":              "the ACP: needLookup on the directory",

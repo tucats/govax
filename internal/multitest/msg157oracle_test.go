@@ -42,6 +42,13 @@ var msg157Pre = []oracleMask{
 var msg157Masks = []oracleMask{
 	// The batch job's entry number and its log's banner.
 	{re: regexp.MustCompile(`Job MSG157B \(queue SYS\$BATCH, entry \d+\) started`), with: "Job MSG157B (queue SYS$BATCH, entry n) started"},
+
+	// A page break in ANALYZE's report at the terminal: VMS's terminal
+	// driver showed its form feed as the blank lines to the next page,
+	// as many as its line on the page called for, and govax's terminal
+	// sends the form feed itself. Blank lines before either are taken
+	// in too.
+	{re: regexp.MustCompile(`\n[\n\f]*\n(Analyze (?:Object File|Image) )`), with: "\n<FF>\n$1"},
 }
 
 // msg157GoText are the marks of Go's error text, which no message may
@@ -187,13 +194,8 @@ func init() {
 			"F10#3 F10#5 F11#3 F11#5 F11#6 F12#3 F13#2 F13#4 F13#5 F13#6 F14#3 F14#5 F15#5 F15#6 F16#5 "+
 			"F16#6 F17#1 F17#2 F17#3 F17#4 F17#5 F17#6 F18#5 F19#1 F19#2 F19#3 F19#4 F19#5 F19#6 F20#5 "+
 			"F20#6 F21#5 F21#6 F22#3 F22#4 F22#5 F22#6 F28#5 F29#1 F29#2 F29#3 F29#4 F29#5 F29#6 F35#1")
-	msg157Differ("subtask 5 (LINK, LIBRARY, ANALYZE)",
-		"F24#5 F26#1 F26#3 F26#5 F27#1 F27#3 F27#5 F30#5 F31#5 F33#1 F33#2 F33#3 F33#4 F33#5 F33#6")
-	msg157Differ("subtask 5 (files of the wrong kind)",
-		"K01#1 K01#2 K01#3 K01#4 K01#5 K01#6 K01#7 K01#8 K01#9 K01#10 K02#1 K02#2 K02#3 K02#4 "+
-			"K02#5 K02#6 K02#7 K02#8 K02#9 K02#10 K02#13 K02#14 K03#1 K03#2 K03#3 K03#4 K03#5 K03#6 "+
-			"K03#7 K03#8 K03#9 K03#10 K03#11 K03#12 K03#14 K03#15 K03#16 K04#1 K04#2 K04#3 K04#4 K04#5 "+
-			"K04#6 K04#7 K04#8 K04#9 K04#10")
+	msg157Differ("govax's own: LIBRARY/LIST's creator is govax's librarian, not VMS's (Librarian T09-20)",
+		"K03#7")
 	msg157Differ("subtask 6 (RUN of files that aren't images)",
 		"K05#1 K05#2 K05#3 K05#4 K05#5 K05#6 K05#7 K05#8")
 	msg157Differ("subtask 7 (MOUNT, DISMOUNT, INITIALIZE)",
@@ -202,11 +204,8 @@ func init() {
 		"O01#1 O01#2 O01#3 O01#4 O02#1 O02#3 O02#4 O03#1 O03#2 O03#3 O03#4 O04#1 O04#3 O13#1 O13#2 "+
 			"O13#3 O13#4 O14#1 O14#2 O14#3 O14#4 O15#1 O15#2 O15#3 O15#4 O16#1 O16#2 O16#3 O16#4 O17#1 "+
 			"O17#2 O17#3 O17#4 O18#3 O18#4 O19#1 O19#2 O19#3 O19#4 O20#1 O20#2 O20#3 O20#4")
-	msg157Differ("subtask 5 (LINK's, LIBRARY's, ANALYZE's outputs)",
-		"O07#1 O07#2 O07#3 O07#4 O08#1 O08#2 O08#3 O08#4 O09#1 O09#2 O09#3 O09#4 O10#1 O10#2 O10#3 "+
-			"O10#4 O11#1 O11#2 O11#3 O11#4 O12#1 O12#2 O12#3 O12#4")
 	msg157Differ("the run's: the replay's system has DUA1 alone; the VAX has its disks",
 		"S00#3")
-	msg157Differ("subtasks 4 to 6 (wildcards that match nothing)",
-		"W01#7 W01#8 W01#12 W01#15 W01#16 W01#17 W01#18 W01#19 W01#23 W01#25 W01#26")
+	msg157Differ("subtask 6 (wildcards that match nothing)",
+		"W01#7 W01#8 W01#12 W01#15 W01#16 W01#17 W01#18 W01#25 W01#26")
 }

@@ -2,6 +2,7 @@ package dclcmd
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strconv"
@@ -12,6 +13,7 @@ import (
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 	"github.com/tucats/govax/internal/vmsimage"
 )
@@ -63,74 +65,107 @@ type AnalyzeOptions struct {
 
 // AnalyzeObject runs one ANALYZE/OBJECT command. A file that can't be
 // read stops the command; a file the analysis finds errors in doesn't,
-// and the command then ends with CLI_ANALYZEERRORS once every file's
-// report is written.
+// and the command then ends with ANALYZE's error status once every
+// file's report is written (analyzeFiles).
 func (c *Context) AnalyzeObject(opts AnalyzeOptions) (err error) {
 	// A long command gives the machine up now and then (context.go).
 	defer c.yielding()()
 
-	// A file its process's protection refused is ANALYZE-E-OPENIN or
-	// OPENOUT, ANALYZE/OBJECT's (unconfirmed: the probe ran ANALYZE/RMS_FILE) (openFailure).
-	defer func() { err = c.openFailure(err, "ANALYZE-E", false) }()
+	// A file ANALYZE couldn't open is ANALYZE-E-OPENIN or
+	// ANALYZE-F-OPENOUT (analyzeFailure).
+	defer func() { err = c.analyzeFailure(err) }()
 
-	return c.analyzeFiles(opts, "OBJ", "ANL", anl.TitleObject, func(loc rms.FileLocation) ([]anl.Line, int, rms.FileLocation, error) {
+	return c.analyzeFiles(opts, "OBJ", "ANL", anl.TitleObject, func(loc rms.FileLocation) (analysis, error) {
 		records, found, err := c.analyzeRecords(loc, opts)
 		if err != nil {
-			return nil, 0, found, err
+			return analysis{found: found}, err
 		}
 
 		rep := anl.AnalyzeObject(records, anl.ObjectOptions{Select: opts.Select})
 
-		return rep.Lines, rep.Errors, found, nil
+		return analysis{lines: rep.Lines, errors: rep.Errors, found: found, status: anlObjectErrors}, nil
 	})
 }
 
 // AnalyzeImage runs one ANALYZE/IMAGE command (docs/planning/PHASE-40.md), as
 // AnalyzeObject runs ANALYZE/OBJECT: the default input type is EXE, and
-// the default output NAME.ANI.
+// the default output NAME.ANI. A file that isn't an image is reported
+// as one, an error of the analysis (anl.NotImage).
 func (c *Context) AnalyzeImage(opts AnalyzeOptions) (err error) {
-	// A file its process's protection refused is ANALYZE-E-OPENIN or
-	// OPENOUT, ANALYZE/IMAGE's (unconfirmed: the probe ran ANALYZE/RMS_FILE) (openFailure).
-	defer func() { err = c.openFailure(err, "ANALYZE-E", false) }()
+	defer func() { err = c.analyzeFailure(err) }()
 
-	return c.analyzeFiles(opts, "EXE", "ANI", anl.TitleImage, func(loc rms.FileLocation) ([]anl.Line, int, rms.FileLocation, error) {
+	return c.analyzeFiles(opts, "EXE", "ANI", anl.TitleImage, func(loc rms.FileLocation) (analysis, error) {
 		data, found, err := c.ContainerSession.ReadRawFile(loc)
 		if err != nil {
-			return nil, 0, found, FileFailure(err, loc.Name)
+			return analysis{found: found}, FileFailure(err, loc.Name)
 		}
 
 		img, err := vmsimage.ReadImage(data)
 		if err != nil {
-			return nil, 0, found, vmserrors.Wrap(vmserrors.CLI_ANALYZE, err, found.Name)
+			rep := anl.NotImage()
+
+			return analysis{lines: rep.Lines, errors: rep.Errors, found: found, status: anlNotImage, noCommand: rep.NoCommand}, nil
 		}
 
 		rep := anl.AnalyzeImage(img, anl.ImageOptions{Header: opts.Header, Fixups: opts.Fixups})
 
-		return rep.Lines, rep.Errors, found, nil
+		return analysis{lines: rep.Lines, errors: rep.Errors, found: found, status: anlObjectErrors}, nil
 	})
 }
 
-// analyzeOne analyzes the file at loc, returning its report's lines, the
-// errors the analysis found, and the file as found.
-type analyzeOne func(loc rms.FileLocation) ([]anl.Line, int, rms.FileLocation, error)
+// analysis is one file's analysis: its report's lines, the errors the
+// analysis found, and the file as found; status is the $STATUS ANALYZE
+// leaves when the errors were found at the terminal, and noCommand says
+// the report doesn't end with the command line (anl.ImageReport).
+type analysis struct {
+	lines     []anl.Line
+	errors    int
+	found     rms.FileLocation
+	status    uint32
+	noCommand bool
+}
+
+// analyzeOne analyzes the file at loc.
+type analyzeOne func(loc rms.FileLocation) (analysis, error)
+
+// ANALYZE's statuses, as VMS 7.1's left them (testdata/msg157's K04 and
+// O12; testdata/link68's round 2), each with STS$M_INHIB_MSG, as ANALYZE
+// shows no message for any: success at the terminal (%X10B18009); the
+// ERRORS message, after a report to a file (%X10B18033); errors found in
+// an object file at the terminal (%X10B1869A); and a file that isn't an
+// image (%X10B18652). An image's errors at the terminal are taken as
+// an object file's, and a report to a file with errors leaves ERRORS as
+// one without does (unconfirmed: no probe showed either).
+const (
+	anlSuccess      = 0x00B18009
+	anlErrors       = 0x00B18033
+	anlObjectErrors = 0x00B1869A
+	anlNotImage     = 0x00B18652
+)
 
 // analyzeFiles runs an ANALYZE command's analysis on each of its files,
 // inputType being their default type, and writes the reports, each paged
 // on its own under title, to the console or the /OUTPUT file (default
-// type outputType), each followed by its count of errors
-// (analysisCount). A file that can't be read stops the command; a file
-// the analysis finds errors in doesn't, and the command then ends with
-// CLI_ANALYZEERRORS once every report is written, its message inhibited:
-// the count said it, and VMS shows nothing more.
+// type outputType). VMS 7.1's ANALYZE opened its /OUTPUT before it read
+// a file, and showed the count of each file's errors after writing its
+// report there (analysisCount), but not at the terminal, where the
+// report's own closing line says it (testdata/msg157's K04 and O12).
+//
+// A file that can't be read stops the command; a file the analysis finds
+// errors in doesn't, and at the terminal the command then ends with the
+// first such file's error status (analysis.status), its message
+// inhibited.
 func (c *Context) analyzeFiles(opts AnalyzeOptions, inputType, outputType, title string, analyze analyzeOne) error {
 	s := c.ContainerSession
 
 	var (
-		report   bytes.Buffer
-		first    rms.FileLocation
-		prev     rms.FileLocation
-		problems error
+		report  bytes.Buffer
+		prev    rms.FileLocation
+		out     rms.FileLocation
+		failure uint32
 	)
+
+	toFile := opts.Output && !nullDevice(opts.OutputFile)
 
 	for i, name := range opts.Files {
 		var (
@@ -145,74 +180,83 @@ func (c *Context) analyzeFiles(opts AnalyzeOptions, inputType, outputType, title
 		}
 
 		if err != nil {
-			return FileFailure(err, name)
+			return TypedFailure(err, name, inputType)
 		}
 
 		loc = loc.WithDefaultType(inputType)
+
+		if i == 0 && toFile {
+			if out, err = c.analysisOutput(opts.OutputFile, loc, outputType); err != nil {
+				return err
+			}
+		}
 
 		// Between reading, analyzing, and writing, the machine may be given
 		// up (context.go).
 		c.yieldPoint()
 
-		lines, count, found, err := analyze(loc)
+		a, err := analyze(loc)
 		if err != nil {
 			return err
 		}
 
 		c.yieldPoint()
 
-		if i == 0 {
-			first = found
+		prev = a.found
+
+		p := anl.NewPager(&report, title, analyzedFileName(a.found), strings.TrimSpace(opts.CommandLine))
+		if err := p.Write(a.lines); err != nil {
+			return vmserrors.Wrap(vmserrors.CLI_ANALYZE, err, a.found.Name)
 		}
 
-		prev = found
-
-		p := anl.NewPager(&report, title, analyzedFileName(found), strings.TrimSpace(opts.CommandLine))
-		if err := p.Write(lines); err != nil {
-			return vmserrors.Wrap(vmserrors.CLI_ANALYZE, err, found.Name)
+		if !a.noCommand {
+			if err := p.Close(); err != nil {
+				return vmserrors.Wrap(vmserrors.CLI_ANALYZE, err, a.found.Name)
+			}
 		}
 
-		if err := p.Close(); err != nil {
-			return vmserrors.Wrap(vmserrors.CLI_ANALYZE, err, found.Name)
+		if a.errors > 0 && failure == 0 {
+			failure = a.status
 		}
 
-		if count > 0 && problems == nil {
-			problems = vmserrors.InhibitMessage(vmserrors.New(vmserrors.CLI_ANALYZEERRORS, found.Name))
-		}
-
-		if !opts.Output {
+		if opts.Output {
+			c.Printf("%s\n", analysisCount(a.found.Name, a.errors))
+		} else {
 			c.Printf("%s", latin1ToUTF8(report.Bytes()))
 			report.Reset()
 		}
-
-		c.Printf("%s\n", analysisCount(found.Name, count))
 	}
 
-	if opts.Output {
-		if err := c.writeAnalysis(opts.OutputFile, first, outputType, report.Bytes()); err != nil {
-			return err
+	if toFile {
+		lines := bytes.Split(bytes.TrimSuffix(report.Bytes(), []byte("\n")), []byte("\n"))
+
+		if _, err := s.CreateRecordFile(out, rms.TextRecords, lines); err != nil {
+			return c.analysisOutputFailure(err, opts.OutputFile, out)
 		}
 	}
 
-	if problems == nil && c.SetStatus != nil {
-		c.SetStatus(anlErrors | stsInhibitMsg)
+	switch {
+	case opts.Output:
+		failure = anlErrors
+	case failure != 0:
+		return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: failure | stsInhibitMsg, Text: "ANALYZE found errors"})
+	default:
+		failure = anlSuccess
 	}
 
-	return problems
+	if c.SetStatus != nil {
+		c.SetStatus(failure | stsInhibitMsg)
+	}
+
+	return nil
 }
 
-// anlErrors is the condition value of ANALYZE's ERRORS message (the
-// facility's informational), which VMS's ANALYZE/IMAGE leaves as its
-// $STATUS when it found no errors: %X10B18033, with STS$M_INHIB_MSG
-// (testdata/link68's round 2). What it leaves after finding errors is
-// unconfirmed; govax's is CLI_ANALYZEERRORS.
-const anlErrors = 0x00B18033
-
-// analysisCount is the message ANALYZE shows after each file's report,
-// with the number of errors its analysis found, as VMS 7's ANALYZE words
-// it: the count ends in column 76 (every VMS log in testdata has it
-// there). Where a name too long for that puts the count is unconfirmed;
-// here a blank always separates them.
+// analysisCount is the message ANALYZE shows after writing each file's
+// report to its /OUTPUT file, with the number of errors its analysis
+// found, as VMS 7's ANALYZE words it: the count ends in column 76 (every
+// VMS log in testdata has it there), and one is "1 error"
+// (testdata/legacy72). Where a name too long for that puts the count is
+// unconfirmed; here a blank always separates them.
 func analysisCount(name string, count int) string {
 	const prefix = "%ANALYZE-I-ERRORS, "
 
@@ -220,8 +264,105 @@ func analysisCount(name string, count int) string {
 	pad := 76 - len(prefix) - len(name) - len(number)
 	pad = max(pad, 1)
 
-	return prefix + name + strings.Repeat(" ", pad) + number + " errors"
+	word := " errors"
+	if count == 1 {
+		word = " error"
+	}
+
+	return prefix + name + strings.Repeat(" ", pad) + number + word
 }
+
+// analysisOutput is where the report of an analysis of input goes, the
+// /OUTPUT file name (or NAME.typ, input's name, in the default
+// directory), checked as VMS's ANALYZE opened it before it read a file:
+// a file it can't make is analysisOutputFailure's.
+func (c *Context) analysisOutput(name string, input rms.FileLocation, typ string) (rms.FileLocation, error) {
+	s := c.ContainerSession
+
+	out, err := outputLocation(s, name, input, typ)
+	if err != nil {
+		return out, c.analysisOutputFailure(err, name, out)
+	}
+
+	out = out.WithDefaultType(typ)
+
+	if err := s.OutputPossible(out); err != nil {
+		return out, c.analysisOutputFailure(err, name, out)
+	}
+
+	return out, nil
+}
+
+// analysisOutputFailure is ANALYZE's report of an output file it
+// couldn't make, as VMS 7.1's said it (testdata/msg157's O12):
+// ANALYZE-F-OPENOUT, naming the file as the command gave it, not
+// expanded, then RMS's condition (conditionLines):
+//
+//	%ANALYZE-F-OPENOUT, error opening [.NOSUCHDIR]Y.ANL as output
+//	-RMS-E-DNF, directory not found
+//	-SYSTEM-W-NOSUCHFILE, no such file
+//
+// The default name, when /OUTPUT gave none, is out's name. A host file's
+// name is in quotes.
+func (c *Context) analysisOutputFailure(err error, spec string, out rms.FileLocation) error {
+	if lnmErr := logicalNameFailure(err); lnmErr != nil {
+		return lnmErr
+	}
+
+	cond := c.ContainerSession.Condition(err, spec, "", true)
+
+	cond.Name = spec
+	if spec == "" {
+		cond.Name = out.Name
+	}
+
+	// A host file is named in quotes, as every message names one.
+	if cond.Host || out.Host {
+		cond.Name = rms.QuoteHost(cond.Name)
+	}
+
+	return fileConditionMessage("ANALYZE-F", "OPENOUT", cond)
+}
+
+// analyzeFailure is err as VMS 7.1's ANALYZE reported a file it couldn't
+// open (testdata/msg157's F26 and F27): ANALYZE-E-OPENIN, then RMS's
+// secondary condition alone (analyzeConditionLine):
+//
+//	%ANALYZE-E-OPENIN, error opening DUA1:[MSG157]NOSUCH.OBJ; as input
+//	-SYSTEM-W-NOSUCHFILE, no such file
+//
+// A refusal or a lock is ANALYZE-E-OPENIN or OPENOUT by every utility's
+// rule (openFailure).
+func (c *Context) analyzeFailure(err error) error {
+	var problem *FileProblem
+	if !errors.As(err, &problem) || problem.Output {
+		return c.openFailure(err, "ANALYZE-E", false)
+	}
+
+	cond := c.ContainerSession.Condition(problem.err, problem.Spec, problem.DNA, false)
+
+	return sharedFileMessage("ANALYZE-E", "OPENIN", cond, analyzeConditionLine(cond))
+}
+
+// analyzeConditionLine is the line VMS 7.1's ANALYZE showed under its
+// OPENIN (testdata/msg157's F26 and F27): RMS's secondary condition,
+// SS$_NOSUCHFILE for a file or directory not found and SS$_NOSUCHDEV for
+// a device the system hasn't, and RMS's own condition when it has none
+// (RMS$_PRV for a host file refused).
+func analyzeConditionLine(cond rms.FileCondition) string {
+	switch {
+	case cond.Status == rmsFileNotFound:
+		return ConditionLine(ssNoSuchFile)
+	case cond.STV != 0:
+		return ConditionLine(cond.STV)
+	}
+
+	return ConditionLine(cond.Status)
+}
+
+// ssNoSuchFile is SS$_NOSUCHFILE, the secondary condition RMS gives
+// RMS$_FNF (rmsFileNotFound).
+var ssNoSuchFile = vmsdef.Symbols["SS$_NOSUCHFILE"]
 
 // analyzeRecords reads the object records to analyze at loc: an object
 // file's, or the records of an object library's modules, one module after

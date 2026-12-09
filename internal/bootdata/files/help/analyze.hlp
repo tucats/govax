@@ -13,7 +13,12 @@
    ANALYZE finds files by the same rules as MACRO (see MACRO
    Parameter), and looks for a bare name in the same place as the file
    before it.  Errors in a file are flagged with "***" where they are
-   found.
+   found.  At the terminal, the report's last line counts them, and
+   $STATUS is a success status only if there were none.  With /OUTPUT,
+   %ANALYZE-I-ERRORS gives each file's count.  A file that isn't an
+   object file (or an image) is reported as one with errors.  An
+   /OUTPUT file that can't be created is %ANALYZE-F-OPENOUT, before any
+   file is read.
 
 2 /IMAGE
 
