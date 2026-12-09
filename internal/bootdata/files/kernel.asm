@@ -636,6 +636,15 @@ exe$init_exit:  tstl		@#exe$verbose
 exe$printinitmsg:
                 pushal          @#exe$init_msg
                 calls           #1, @#exe$put_output
+
+;       A blank line sets the message apart from what STARTUP.COM
+;       writes next.  Both are written only when the console is
+;       verbose, so a one-shot command's output has neither.
+
+                pushl           #^X0a                   ; LF
+                calls           #1, @#exe$put_one
+                pushl           #^X0d                   ; and CR
+                calls           #1, @#exe$put_one
                 brw		exe$silenthalt
 
 ;       Let's protect the dispatcher so that you can't even read/see it

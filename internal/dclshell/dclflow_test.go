@@ -12,16 +12,16 @@ import (
 // TestSearchLabel: the forward search follows the blocks it passes.
 func TestSearchLabel(t *testing.T) {
 	p := newProcedureSource("S.COM", strings.Join([]string{
-		"$ A: PRINT 1", // 0
-		"$ IF 1",       // 1
-		"$ THEN",       // 2
-		"$ B:",         // 3: inside a block the search enters
-		"$ ELSE",       // 4
-		"$ ENDIF",      // 5
-		"$ ELSE",       // 6: the other branch of a block open at the start
-		"$ C:",         // 7
-		"$ ENDIF",      // 8
-		"data",         // 9
+		"$ A: WRITE SYS$OUTPUT 1", // 0
+		"$ IF 1",                  // 1
+		"$ THEN",                  // 2
+		"$ B:",                    // 3: inside a block the search enters
+		"$ ELSE",                  // 4
+		"$ ENDIF",                 // 5
+		"$ ELSE",                  // 6: the other branch of a block open at the start
+		"$ C:",                    // 7
+		"$ ENDIF",                 // 8
+		"data",                    // 9
 		"$ S: SUBROUTINE",
 		"$ D:", // 11: inside a subroutine
 		"$ ENDSUBROUTINE",

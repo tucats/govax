@@ -157,7 +157,7 @@ func runLib56(t *testing.T) (uint32, string) {
 	}
 
 	r0 := runImageBounded(t, c, path+".exe", 20_000_000)
-	_, after, _ := strings.Cut(out.String(), "Kernel initialized\n\r")
+	_, after, _ := strings.Cut(out.String(), "Kernel initialized\n\r\n\r")
 
 	return r0, strings.ReplaceAll(after, "\r", "")
 }

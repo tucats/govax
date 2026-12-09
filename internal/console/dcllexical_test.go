@@ -118,11 +118,11 @@ func TestLexicalEnvironment(t *testing.T) {
 		"$ SET NOON",
 		`$ S3 = F$ENVIRONMENT("ON_SEVERITY")`,
 		`$ P = F$ENVIRONMENT("PROCEDURE")`,
-		`$ PRINT "''D' ''S1' ''S2' ''S3' ''F$EXTRACT(F$LENGTH(P) - 10, 10, P)'"`,
+		`$ WRITE SYS$OUTPUT "''D' ''S1' ''S2' ''S3' ''F$EXTRACT(F$LENGTH(P) - 10, 10, P)'"`,
 		"$ CALL SUB",
 		"$ EXIT",
 		"$ SUB: SUBROUTINE",
-		`$ PRINT "''F$ENVIRONMENT("DEPTH")'"`,
+		`$ WRITE SYS$OUTPUT "''F$ENVIRONMENT("DEPTH")'"`,
 		"$ ENDSUBROUTINE")
 
 	if out != "1 ERROR WARNING NONE status.com\n2\n" {

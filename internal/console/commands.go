@@ -11,12 +11,11 @@ import (
 )
 
 const (
-	timeTOKEN  = "TIME"
-	printTOKEN = "PRINT"
-	helpTOKEN  = "HELP"
-	ifTOKEN    = "IF"
-	asmTOKEN   = "ASM"
-	runTOKEN   = "RUN"
+	timeTOKEN = "TIME"
+	helpTOKEN = "HELP"
+	ifTOKEN   = "IF"
+	asmTOKEN  = "ASM"
+	runTOKEN  = "RUN"
 )
 
 // bindConsoleCommands binds the console's former fixed commands, which
@@ -29,16 +28,6 @@ func (d *Dispatcher) bindConsoleCommands() {
 
 	g.Bind(timeTOKEN, func(r *dcl.Result) error {
 		return d.Console.Time(r.String("COMMAND"), d.Dispatch)
-	})
-
-	// PRINT is silent with SET NOVERBOSE: the machine's, or in a session
-	// of a multiuser system, the session's own.
-	g.Bind(printTOKEN, func(r *dcl.Result) error {
-		if !d.Console.CommandVerbose() {
-			return nil
-		}
-
-		return d.Console.PrintItems(r.List("ITEMS"))
 	})
 
 	g.Bind(helpTOKEN, func(r *dcl.Result) error {

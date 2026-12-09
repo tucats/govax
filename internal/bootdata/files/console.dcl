@@ -2072,12 +2072,6 @@ grammar console
         parameter   command             -
                     /type=$rest_of_line
 
-    ! PRINT writes a list of quoted strings and expressions.
-    verb print
-        parameter   items               -
-                    /type=$expression/list
-    verb echo/alias=print
-
     ! HELP's topic words are the help library's to match, so they're the
     ! rest of the line ("HELP SHOW SYMBOL/ALL"), and its qualifiers come
     ! right after the verb ("HELP/NOPROMPT COPY /LOG" asks about /LOG).

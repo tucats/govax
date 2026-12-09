@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/cpu"
-	"github.com/tucats/govax/internal/dclshell"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -80,16 +79,16 @@ func TestStopProcedures(t *testing.T) {
 		inner  []string
 		status uint32
 	}{
-		{"STOP", []string{`$ PRINT "inner"`, "$ STOP", `$ PRINT "inner after"`}, dclshell.CLINormal},
-		{"ON ERROR", []string{`$ PRINT "inner"`, "$ ON ERROR THEN STOP", "$ OPEN/READ X NOSUCH.FILE", `$ PRINT "inner after"`}, 0x10018292},
+		{"STOP", []string{`$ WRITE SYS$OUTPUT "inner"`, "$ STOP", `$ WRITE SYS$OUTPUT "inner after"`}, 0x10001}, // WRITE's status
+		{"ON ERROR", []string{`$ WRITE SYS$OUTPUT "inner"`, "$ ON ERROR THEN STOP", "$ OPEN/READ X NOSUCH.FILE", `$ WRITE SYS$OUTPUT "inner after"`}, 0x10018292},
 	} {
 		d, c, buf := newCommandDispatcher(t)
 		dir := t.TempDir()
 		inner := writeProcedure(t, dir, "inner.com", tc.inner...)
 		outer := writeProcedure(t, dir, "outer.com",
-			"$ ON WARNING THEN PRINT \"outer action\"",
+			"$ ON WARNING THEN WRITE SYS$OUTPUT \"outer action\"",
 			"$ @"+inner,
-			`$ PRINT "outer after"`)
+			`$ WRITE SYS$OUTPUT "outer after"`)
 
 		err := d.Dispatch("@" + outer)
 		if err != nil && !vmserrors.MessageInhibited(err) {
@@ -108,7 +107,7 @@ func TestStopProcedures(t *testing.T) {
 		// The next procedure runs as usual.
 		buf.Reset()
 
-		if err := d.Dispatch("@" + writeProcedure(t, dir, "again.com", `$ PRINT "again"`)); err != nil || buf.String() != "again\n" {
+		if err := d.Dispatch("@" + writeProcedure(t, dir, "again.com", `$ WRITE SYS$OUTPUT "again"`)); err != nil || buf.String() != "again\n" {
 			t.Errorf("%s: a procedure after STOP: %v, %q", tc.name, err, buf.String())
 		}
 	}
@@ -129,18 +128,18 @@ func TestControlY_onControlY(t *testing.T) {
 	out, _, err := runControlY(t, "abc\n", []string{
 		"$ ON CONTROL_Y THEN GOTO CLEAN_UP",
 		"$ INQUIRE X",
-		`$ PRINT "after"`,
+		`$ WRITE SYS$OUTPUT "after"`,
 		"$ EXIT",
-		`$ CLEAN_UP: PRINT "clean ''X'"`,
+		`$ CLEAN_UP: WRITE SYS$OUTPUT "clean ''X'"`,
 	})
 	if err != nil || !strings.Contains(out, "clean ABC\n") || strings.Contains(out, "after") {
 		t.Errorf("GOTO: %v, output %q; want the cleanup only", err, out)
 	}
 
 	out, _, err = runControlY(t, "abc\n", []string{
-		`$ ON CONTROL_Y THEN PRINT "Interruption not allowed...continuing"`,
+		`$ ON CONTROL_Y THEN WRITE SYS$OUTPUT "Interruption not allowed...continuing"`,
 		"$ INQUIRE X",
-		`$ PRINT "after ''X' ''F$ENVIRONMENT("ON_CONTROL_Y")'"`,
+		`$ WRITE SYS$OUTPUT "after ''X' ''F$ENVIRONMENT("ON_CONTROL_Y")'"`,
 	})
 	if err != nil || !strings.HasSuffix(out, "Interruption not allowed...continuing\nafter ABC TRUE\n") {
 		t.Errorf("continuing: %v, output %q", err, out)
@@ -158,10 +157,10 @@ func TestControlY_nested(t *testing.T) {
 	out, _, err := runControlY(t, "abc\n", []string{
 		"$ ON CONTROL_Y THEN GOTO CLEAN_UP",
 		"$ @INNER.COM",
-		`$ NEXT_STEP: PRINT "outer goes on ''$STATUS'"`,
+		`$ NEXT_STEP: WRITE SYS$OUTPUT "outer goes on ''$STATUS'"`,
 		"$ EXIT",
-		`$ CLEAN_UP: PRINT "clean up"`,
-	}, "$ INQUIRE X", `$ PRINT "inner after"`)
+		`$ CLEAN_UP: WRITE SYS$OUTPUT "clean up"`,
+	}, "$ INQUIRE X", `$ WRITE SYS$OUTPUT "inner after"`)
 
 	want := fmt.Sprintf("outer goes on %%X%08X\n", 1|stsInhibitMsg)
 	if err != nil || !strings.HasSuffix(out, want) || strings.Contains(out, "inner after") || strings.Contains(out, "clean") {
@@ -170,8 +169,8 @@ func TestControlY_nested(t *testing.T) {
 
 	out, _, _ = runControlY(t, "abc\nWRITE SYS$OUTPUT \"depth ''F$ENVIRONMENT(\"DEPTH\")'\"\nCONTINUE\n", []string{
 		"$ @INNER.COM",
-		`$ PRINT "outer after"`,
-	}, "$ INQUIRE X", `$ PRINT "inner after"`)
+		`$ WRITE SYS$OUTPUT "outer after"`,
+	}, "$ INQUIRE X", `$ WRITE SYS$OUTPUT "inner after"`)
 
 	if !strings.Contains(out, "depth 2\n") || !strings.HasSuffix(out, "inner after\nouter after\n") {
 		t.Errorf("no ON CONTROL_Y: output %q; want the Ctrl/Y level at depth 2, then both procedures going on", out)
@@ -185,18 +184,19 @@ func TestControlY_nested(t *testing.T) {
 // level 0, and Ctrl/Z (the end of the input) is EXIT.
 func TestControlY_level(t *testing.T) {
 	t.Parallel()
-	lines := []string{"$ X = 1", "$ INQUIRE Y", `$ PRINT "after ''X'"`}
+	lines := []string{"$ X = 1", "$ INQUIRE Y", `$ WRITE SYS$OUTPUT "after ''X'"`}
 
 	for _, tc := range []struct {
 		name, typed, want string
 		status            uint32
 	}{
-		{"CONTINUE", "y\nX = 2\nWRITE SYS$OUTPUT \"at Ctrl/Y ''X' ''F$ENVIRONMENT(\"DEPTH\")'\"\nCONTINUE\n", "at Ctrl/Y 2 1\nafter 2\n", dclshell.CLINormal},
+		{"CONTINUE", "y\nX = 2\nWRITE SYS$OUTPUT \"at Ctrl/Y ''X' ''F$ENVIRONMENT(\"DEPTH\")'\"\nCONTINUE\n", "at Ctrl/Y 2 1\nafter 2\n", 0x10001}, // WRITE's status
 		{"EXIT", "y\nEXIT 3\n", "", 3},
 		{"STOP", "y\nSTOP\n", "", 1},
-		{"image", "y\nPRINT \"later ''F$ENVIRONMENT(\"DEPTH\")'\"\n", "later 0\n", dclshell.CLINormal},
+		// An image ends the procedure (runControlY checks level 0).
+		{"image", "y\n" + typeCommand(t, "an image") + "\n", "an image\n", 0x10000001}, // TYPE's status
 		{"end of input", "y\n", "", 1 | stsInhibitMsg},
-		{"continued", "y\nX = -\n3\nWRITE SYS$OUTPUT -\n\"at Ctrl/Y ''X'\"\nCONTINUE\n", "at Ctrl/Y 3\nafter 3\n", dclshell.CLINormal},
+		{"continued", "y\nX = -\n3\nWRITE SYS$OUTPUT -\n\"at Ctrl/Y ''X'\"\nCONTINUE\n", "at Ctrl/Y 3\nafter 3\n", 0x10001},
 		{"continuation dropped", "y\nX = -\n", "", 1 | stsInhibitMsg},
 	} {
 		out, c, _ := runControlY(t, tc.typed, lines)
@@ -217,16 +217,16 @@ func TestControlY_level(t *testing.T) {
 func TestSetControl(t *testing.T) {
 	t.Parallel()
 	out, c, err := runControlY(t, "abc\n", []string{
-		`$ PRINT "''F$ENVIRONMENT("CONTROL")'/''F$ENVIRONMENT("NOCONTROL")'"`,
+		`$ WRITE SYS$OUTPUT "''F$ENVIRONMENT("CONTROL")'/''F$ENVIRONMENT("NOCONTROL")'"`,
 		"$ ON CONTROL_Y THEN GOTO CLEAN_UP",
 		"$ SET NOCONTROL",
-		`$ PRINT "''F$ENVIRONMENT("CONTROL")'/''F$ENVIRONMENT("NOCONTROL")' ''F$ENVIRONMENT("ON_CONTROL_Y")'"`,
+		`$ WRITE SYS$OUTPUT "''F$ENVIRONMENT("CONTROL")'/''F$ENVIRONMENT("NOCONTROL")' ''F$ENVIRONMENT("ON_CONTROL_Y")'"`,
 		"$ INQUIRE X",
 		"$ SET CONTROL=(T,Y)",
-		`$ PRINT "''F$ENVIRONMENT("CONTROL")'/''F$ENVIRONMENT("NOCONTROL")'"`,
+		`$ WRITE SYS$OUTPUT "''F$ENVIRONMENT("CONTROL")'/''F$ENVIRONMENT("NOCONTROL")'"`,
 		"$ SET NOCONTROL=T",
 		"$ EXIT",
-		`$ CLEAN_UP: PRINT "clean up"`,
+		`$ CLEAN_UP: WRITE SYS$OUTPUT "clean up"`,
 	})
 
 	if err != nil || strings.Contains(out, "clean") || !strings.Contains(out, "Y/T\n/T,Y FALSE\n") || !strings.HasSuffix(out, "T,Y/\n") {
@@ -260,7 +260,7 @@ func TestWait(t *testing.T) {
 		t.Errorf("WAIT 1 2: %v, want IVDTIME", err)
 	}
 
-	proc := writeProcedure(t, t.TempDir(), "wait.com", "$ WAIT 00:01:00", `$ PRINT "after the wait"`)
+	proc := writeProcedure(t, t.TempDir(), "wait.com", "$ WAIT 00:01:00", `$ WRITE SYS$OUTPUT "after the wait"`)
 
 	engine := c.Engine
 	go func() {
@@ -269,7 +269,7 @@ func TestWait(t *testing.T) {
 	}()
 
 	buf.Reset()
-	
+
 	start = time.Now()
 
 	if err := d.Dispatch("@" + proc); err != nil || time.Since(start) > 10*time.Second || !strings.HasSuffix(buf.String(), "after the wait\n") {

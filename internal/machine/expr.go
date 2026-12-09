@@ -100,7 +100,7 @@ type Evaluator struct {
 	FieldDots bool
 
 	// Names, when set, is asked about a name before any other table
-	// (PRINT's DCL symbols, Hooks.DCLSymbol); ok false passes the name
+	// (the debugger's, DebugHooks.Names); ok false passes the name
 	// on to the usual lookup. Nil for none.
 	Names func(name string) (v uint32, ok bool)
 

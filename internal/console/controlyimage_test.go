@@ -63,14 +63,14 @@ func TestControlY_image(t *testing.T) {
 		lines       []string
 		want        string
 	}{
-		{"STOP", "STOP\n", []string{`$ RUN "` + forever + `"`, `$ PRINT "after"`}, ""},
+		{"STOP", "STOP\n", []string{`$ RUN "` + forever + `"`, `$ WRITE SYS$OUTPUT "after"`}, ""},
 		{"ON CONTROL_Y", "", []string{
 			"$ ON CONTROL_Y THEN GOTO DONE",
 			`$ RUN "` + forever + `"`,
-			`$ PRINT "after"`,
-			`$ DONE: PRINT "done"`,
+			`$ WRITE SYS$OUTPUT "after"`,
+			`$ DONE: WRITE SYS$OUTPUT "done"`,
 		}, "done\n"},
-		{"CONTINUE", "CONTINUE\n", []string{`$ RUN "` + finite + `"`, `$ PRINT "after"`}, "spun\nafter\n"},
+		{"CONTINUE", "CONTINUE\n", []string{`$ RUN "` + finite + `"`, `$ WRITE SYS$OUTPUT "after"`}, "spun\nafter\n"},
 	} {
 		out.Reset()
 

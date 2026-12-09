@@ -34,8 +34,8 @@ func TestGotoLoop(t *testing.T) {
 		"$ N = N + 1",
 		"$ IF N .LT. 3 THEN GOTO LOOP",
 		`$ GOTO SHOW_IT`,
-		`$ PRINT "passed over"`,
-		`$ SHOW_IT: PRINT "N=''N'"`)
+		`$ WRITE SYS$OUTPUT "passed over"`,
+		`$ SHOW_IT: WRITE SYS$OUTPUT "N=''N'"`)
 
 	if out != "N=3\n" {
 		t.Errorf("output %q, want N=3", out)
@@ -54,22 +54,22 @@ func TestGotoDuplicateLabels(t *testing.T) {
 	}{
 		{"all follow", []string{
 			"$ GOTO A",
-			`$ A: PRINT "first"`,
+			`$ A: WRITE SYS$OUTPUT "first"`,
 			"$ EXIT",
-			`$ A: PRINT "second"`,
+			`$ A: WRITE SYS$OUTPUT "second"`,
 		}, "first\n"},
 		{"before and after", []string{
 			"$ N = 0",
-			`$ A: PRINT "first"`,
+			`$ A: WRITE SYS$OUTPUT "first"`,
 			"$ N = N + 1",
 			"$ IF N .EQ. 2 THEN EXIT",
 			"$ GOTO A",
-			`$ A: PRINT "second"`,
+			`$ A: WRITE SYS$OUTPUT "second"`,
 		}, "first\nfirst\n"},
 		{"all precede", []string{
 			"$ N = 0",
-			`$ A: PRINT "one"`,
-			`$ A: PRINT "two"`,
+			`$ A: WRITE SYS$OUTPUT "one"`,
+			`$ A: WRITE SYS$OUTPUT "two"`,
 			"$ N = N + 1",
 			"$ IF N .LT. 2 THEN GOTO A",
 		}, "one\ntwo\ntwo\n"},
@@ -85,7 +85,7 @@ func TestGotoDuplicateLabels(t *testing.T) {
 // shown (VMS 7.3, round 5); an ON action can still take it somewhere.
 func TestGotoMissingLabel(t *testing.T) {
 	t.Parallel()
-	err, out, status := runStatusProcedure(t, "$ GOTO NOWHERE", `$ PRINT "after"`)
+	err, out, status := runStatusProcedure(t, "$ GOTO NOWHERE", `$ WRITE SYS$OUTPUT "after"`)
 	if strings.Count(out, "%DCL-W-USGOTO") != 1 || strings.Contains(out, "after") ||
 		dclshell.VMSCondition(vmserrors.CLI_USGOTO)|stsInhibitMsg != status || !vmserrors.MessageInhibited(err) {
 		t.Errorf("output %q, $STATUS %08X, @ %v; want USGOTO once, and the end", out, status, err)
@@ -94,12 +94,12 @@ func TestGotoMissingLabel(t *testing.T) {
 	out = runFlow(t,
 		"$ GOTO START",
 		"$ HANDLER:",
-		`$ PRINT "handled"`,
+		`$ WRITE SYS$OUTPUT "handled"`,
 		"$ EXIT",
 		"$ START:",
 		"$ ON WARNING THEN GOTO HANDLER",
 		"$ GOTO NOWHERE",
-		`$ PRINT "after"`)
+		`$ WRITE SYS$OUTPUT "after"`)
 
 	if !strings.Contains(out, "USGOTO") || !strings.HasSuffix(out, "handled\n") {
 		t.Errorf("with ON WARNING THEN GOTO: %q, want USGOTO, then handled", out)
@@ -114,9 +114,9 @@ func TestGotoBlocks(t *testing.T) {
 		"$ GOTO TEST_1",
 		"$ EXIT",
 		"$ IF 1.EQ.1",
-		`$       THEN PRINT "What are we doing here?"`,
+		`$       THEN WRITE SYS$OUTPUT "What are we doing here?"`,
 		"$ TEST_1:",
-		`$       PRINT "Got to the label"`,
+		`$       WRITE SYS$OUTPUT "Got to the label"`,
 		"$ ENDIF",
 		"$ EXIT")
 
@@ -128,7 +128,7 @@ func TestGotoBlocks(t *testing.T) {
 		"$ IF 1",
 		"$ THEN",
 		"$     GOTO OUT",
-		`$     PRINT "no"`,
+		`$     WRITE SYS$OUTPUT "no"`,
 		"$ ENDIF",
 		"$ OUT:",
 		"$ ENDIF")
@@ -150,9 +150,9 @@ func TestGotoBlocks(t *testing.T) {
 		"$     IF 1",
 		"$     THEN",
 		"$     ENDIF",
-		`$ DONE: PRINT "N=''N'"`,
+		`$ DONE: WRITE SYS$OUTPUT "N=''N'"`,
 		"$ ENDIF",
-		`$ PRINT "end"`)
+		`$ WRITE SYS$OUTPUT "end"`)
 
 	if out != "N=3\nend\n" {
 		t.Errorf("within a block: %q", out)
@@ -169,7 +169,7 @@ func TestLabelsAtTerminal(t *testing.T) {
 		t.Errorf("a label: %v, want NOLBLS", err)
 	}
 
-	if err := d.Dispatch(`HERE: PRINT "run"`); err != nil || buf.String() != "%DCL-W-NOLBLS, label ignored - use only within command procedures\nrun\n" {
+	if err := d.Dispatch(`HERE: WRITE SYS$OUTPUT "run"`); err != nil || buf.String() != "%DCL-W-NOLBLS, label ignored - use only within command procedures\nrun\n" {
 		t.Errorf("a label and a command: %v, %q", err, buf.String())
 	}
 
@@ -191,28 +191,28 @@ func TestIfBlocks(t *testing.T) {
 	out := runFlow(t,
 		"$ IF 0",
 		"$ THEN",
-		`$     PRINT "'F$BOGUS()'"`,
+		`$     WRITE SYS$OUTPUT "'F$BOGUS()'"`,
 		"some data",
 		"$     IF 1",
 		"$     THEN",
-		`$         PRINT "inner"`,
+		`$         WRITE SYS$OUTPUT "inner"`,
 		"$     ELSE",
-		`$         PRINT "inner else"`,
+		`$         WRITE SYS$OUTPUT "inner else"`,
 		"$     ENDIF",
-		`$ ELSE PRINT "else command"`,
-		`$     PRINT "else"`,
+		`$ ELSE WRITE SYS$OUTPUT "else command"`,
+		`$     WRITE SYS$OUTPUT "else"`,
 		"$ ENDIF",
 		`$ IF "yes"`,
-		`$ THEN PRINT "then command"`,
-		`$     PRINT "then"`,
+		`$ THEN WRITE SYS$OUTPUT "then command"`,
+		`$     WRITE SYS$OUTPUT "then"`,
 		"$     IF 0",
 		"$     THEN",
-		`$         PRINT "no"`,
+		`$         WRITE SYS$OUTPUT "no"`,
 		"$     ENDIF",
 		"$ ELSE",
-		`$     PRINT "no"`,
+		`$     WRITE SYS$OUTPUT "no"`,
 		"$ ENDI",
-		`$ PRINT "done"`)
+		`$ WRITE SYS$OUTPUT "done"`)
 
 	if out != "else command\nelse\nthen command\nthen\ndone\n" {
 		t.Errorf("output:\n%s", out)
@@ -237,7 +237,7 @@ func TestIfBlockErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := d.Dispatch(`PRINT "x"`); err != nil || buf.Len() != 0 {
+	if err := d.Dispatch(`WRITE SYS$OUTPUT "x"`); err != nil || buf.Len() != 0 {
 		t.Errorf("a command after IF: %v, %q; want it passed over", err, buf.String())
 	}
 
@@ -274,7 +274,7 @@ func TestIfBlocksAtTerminal(t *testing.T) {
 	t.Parallel()
 	d, _, buf := newCommandDispatcher(t)
 
-	for _, line := range []string{"IF 0", "THEN", `PRINT "a"`, "ELSE", `PRINT "b"`, "ENDIF", `PRINT "c"`} {
+	for _, line := range []string{"IF 0", "THEN", `WRITE SYS$OUTPUT "a"`, "ELSE", `WRITE SYS$OUTPUT "b"`, "ENDIF", `WRITE SYS$OUTPUT "c"`} {
 		if err := d.Dispatch(line); err != nil {
 			t.Fatalf("%s: %v", line, err)
 		}
@@ -293,7 +293,7 @@ func TestIfKeepsStatus(t *testing.T) {
 		"$ FOOBAR",
 		"$ IF .NOT. $STATUS",
 		"$ THEN",
-		`$     PRINT "failed"`,
+		`$     WRITE SYS$OUTPUT "failed"`,
 		"$     IF 1 THEN CONTINUE",
 		"$     X = 1",
 		"$ ENDIF",
@@ -318,14 +318,14 @@ func TestGosub(t *testing.T) {
 	t.Parallel()
 	out := runFlow(t,
 		"$ GOSUB TEST1",
-		`$ PRINT "back ''$STATUS'"`,
+		`$ WRITE SYS$OUTPUT "back ''$STATUS'"`,
 		"$ EXIT",
 		"$ TEST1:",
-		`$     PRINT "This is GOSUB level 1."`,
+		`$     WRITE SYS$OUTPUT "This is GOSUB level 1."`,
 		"$     GOSUB TEST2",
 		"$     RETURN %X3",
 		"$ TEST2:",
-		`$     PRINT "This is GOSUB level 2."`,
+		`$     WRITE SYS$OUTPUT "This is GOSUB level 2."`,
 		"$     RETURN")
 
 	if out != "This is GOSUB level 1.\nThis is GOSUB level 2.\nback %X00000003\n" {
@@ -338,9 +338,9 @@ func TestGosub(t *testing.T) {
 		"$ THEN",
 		"$     GOSUB S",
 		"$ ELSE",
-		`$     PRINT "no"`,
+		`$     WRITE SYS$OUTPUT "no"`,
 		"$ ENDIF",
-		`$ PRINT "end"`,
+		`$ WRITE SYS$OUTPUT "end"`,
 		"$ EXIT",
 		"$ S:",
 		"$ IF 0",
@@ -361,15 +361,15 @@ func TestGosubErrors(t *testing.T) {
 	t.Parallel()
 	// RETURN with no GOSUB says nothing, and the procedure goes on (VMS
 	// 7.3 showed nothing: testdata/msg157's D32).
-	if out := runFlow(t, "$ RETURN", `$ PRINT "after"`); out != "after\n" {
+	if out := runFlow(t, "$ RETURN", `$ WRITE SYS$OUTPUT "after"`); out != "after\n" {
 		t.Errorf("RETURN: %q, want nothing, and on", out)
 	}
 
-	if out := runFlow(t, "$ GOSUB NOWHERE", `$ PRINT "after"`); !strings.Contains(out, "%DCL-W-USGOSUB") || strings.Contains(out, "after") {
+	if out := runFlow(t, "$ GOSUB NOWHERE", `$ WRITE SYS$OUTPUT "after"`); !strings.Contains(out, "%DCL-W-USGOSUB") || strings.Contains(out, "after") {
 		t.Errorf("GOSUB NOWHERE: %q, want USGOSUB, and the end", out)
 	}
 
-	out := runFlow(t, "$ N = 0", "$ R:", "$ N = N + 1", "$ GOSUB R", `$ PRINT "N=''N'"`)
+	out := runFlow(t, "$ N = 0", "$ R:", "$ N = N + 1", "$ GOSUB R", `$ WRITE SYS$OUTPUT "N=''N'"`)
 	if strings.Count(out, "GOSUBMAX") != 1 || !strings.HasSuffix(out, "N=16\n") {
 		t.Errorf("too deep: %q", out)
 	}
@@ -399,21 +399,21 @@ func TestCall(t *testing.T) {
 	t.Parallel()
 	err, out, status := runStatusProcedure(t,
 		"$ SHOW_IT: SUBROUTINE",
-		`$     PRINT "''P1' ''P2'"`,
+		`$     WRITE SYS$OUTPUT "''P1' ''P2'"`,
 		"$     X = 1",
 		"$     NESTED: SUBROUTINE",
-		`$         PRINT "nested"`,
+		`$         WRITE SYS$OUTPUT "nested"`,
 		"$     ENDSUBROUTINE",
 		"$     CALL NESTED",
 		"$ ENDSUBROUTINE",
-		`$ PRINT "main"`,
+		`$ WRITE SYS$OUTPUT "main"`,
 		`$ CALL SHOW_IT "Hello there" two`,
-		`$ PRINT "after [''P1'] [''X']"`,
+		`$ WRITE SYS$OUTPUT "after [''P1'] [''X']"`,
 		"$ CALL FAILS",
 		"$ EXIT",
 		"$ FAILS: SUBROUTINE",
 		"$     EXIT 3",
-		`$     PRINT "no"`,
+		`$     WRITE SYS$OUTPUT "no"`,
 		"$ ENDSUBROUTINE")
 
 	if err != nil || out != "main\nHello there TWO\nnested\nafter [] []\n" || status != 3|stsInhibitMsg {
@@ -430,10 +430,10 @@ func TestCallOutward(t *testing.T) {
 	t.Parallel()
 	err, out, status := runStatusProcedure(t,
 		"$ BEFORE: SUBROUTINE",
-		`$     PRINT "before reached"`,
+		`$     WRITE SYS$OUTPUT "before reached"`,
 		"$ ENDSUBROUTINE",
 		"$ CALL D1",
-		`$ PRINT "back from D1"`,
+		`$ WRITE SYS$OUTPUT "back from D1"`,
 		"$ EXIT",
 		"$ D1: SUBROUTINE",
 		"$     INNER: SUBROUTINE",
@@ -442,10 +442,10 @@ func TestCallOutward(t *testing.T) {
 		"$         EXIT 7",
 		"$     ENDSUBROUTINE",
 		"$     CALL INNER",
-		`$     PRINT "D1 gave ''$STATUS'"`,
+		`$     WRITE SYS$OUTPUT "D1 gave ''$STATUS'"`,
 		"$ ENDSUBROUTINE",
 		"$ AFTER: SUBROUTINE",
-		`$     PRINT "after reached"`,
+		`$     WRITE SYS$OUTPUT "after reached"`,
 		"$     EXIT %X10010001",
 		"$ ENDSUBROUTINE")
 
@@ -466,7 +466,7 @@ func TestCallErrors(t *testing.T) {
 		"$ CALL BAR",
 		"$ CALL PLAIN",
 		"$ CALL OUTSIDE",
-		`$ PRINT "after"`,
+		`$ WRITE SYS$OUTPUT "after"`,
 		"$ EXIT",
 		"$ PLAIN:",
 		"$ MAIN: SUBROUTINE",
@@ -484,7 +484,7 @@ func TestCallErrors(t *testing.T) {
 
 	// A plain label runs at a new level, and CALL then fails with
 	// INVCALL, an error that ends the procedure (VMS 7.3, round 6).
-	if out := runFlow(t, "$ CALL PLAIN", `$ PRINT "after"`, "$ EXIT", "$ PLAIN:", `$ PRINT "at plain"`, "$ EXIT"); out != "at plain\n%DCL-E-INVCALL, invalid CALL nesting structure or data inconsistency detected\n" {
+	if out := runFlow(t, "$ CALL PLAIN", `$ WRITE SYS$OUTPUT "after"`, "$ EXIT", "$ PLAIN:", `$ WRITE SYS$OUTPUT "at plain"`, "$ EXIT"); out != "at plain\n%DCL-E-INVCALL, invalid CALL nesting structure or data inconsistency detected\n" {
 		t.Errorf("a plain label: %q", out)
 	}
 
@@ -492,7 +492,7 @@ func TestCallErrors(t *testing.T) {
 	// ends the subroutine's level, and the CALL's procedure goes on.
 	out = runFlow(t,
 		"$ CALL OUTSIDE",
-		`$ PRINT "after"`,
+		`$ WRITE SYS$OUTPUT "after"`,
 		"$ EXIT",
 		"$ PLAIN:",
 		"$ OUTSIDE: SUBROUTINE",
@@ -503,7 +503,7 @@ func TestCallErrors(t *testing.T) {
 		t.Errorf("a GOTO out of a subroutine:\n%s", out)
 	}
 
-	if out := runFlow(t, "$ S: SUBROUTINE", `$ PRINT "no"`); !strings.Contains(out, "MSNGENDS") || strings.Contains(out, "no") {
+	if out := runFlow(t, "$ S: SUBROUTINE", `$ WRITE SYS$OUTPUT "no"`); !strings.Contains(out, "MSNGENDS") || strings.Contains(out, "no") {
 		t.Errorf("no ENDSUBROUTINE: %q", out)
 	}
 
@@ -525,10 +525,10 @@ func TestCallOutput(t *testing.T) {
 
 	out := runFlow(t,
 		`$ CALL/OUTPUT="`+log+`" S "to the file"`,
-		`$ PRINT "here"`,
+		`$ WRITE SYS$OUTPUT "here"`,
 		"$ EXIT",
 		"$ S: SUBROUTINE",
-		`$ PRINT "''P1'"`,
+		`$ WRITE SYS$OUTPUT "''P1'"`,
 		"$ ENDSUBROUTINE")
 
 	data, err := os.ReadFile(log)

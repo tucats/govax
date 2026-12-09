@@ -78,7 +78,7 @@ func TestProcedureInput_image(t *testing.T) {
 		"third",
 		"fourth",
 		"fifth",
-		`$ PRINT "done"`,
+		`$ WRITE SYS$OUTPUT "done"`,
 	}, "\n") + "\n"
 
 	if err := os.WriteFile(proc, []byte(text), 0o644); err != nil {

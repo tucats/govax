@@ -75,7 +75,6 @@
      DEBUG           Start the debugger
      INITIALIZE      Size memory (/VAX), lay it out (/MEMORY)
      LOAD            Load a ROM or NVRAM image
-     PRINT           Show expressions in the console's radix
      SAVE            Save a ROM or NVRAM image
      SET             The console's settings
      SHOW            The machine's and the console's state

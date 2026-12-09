@@ -72,12 +72,12 @@ func TestProcedureSource(t *testing.T) {
 		"$ SHOW SYMBOL P1\r\n" +
 		"\r\n" +
 		"$!\r" +
-		"PRINT \"data\"\n" +
+		"WRITE SYS$OUTPUT \"data\"\n" +
 		"$ COPY A -\n" +
 		"     /LOG -   ! a comment after the hyphen\n" +
 		"     B\n" +
-		"$ PRINT \"not - continued\" ! -x\n" +
-		"$PRINT \"in quotes -\"\n" +
+		"$ WRITE SYS$OUTPUT \"not - continued\" ! -x\n" +
+		"$WRITE SYS$OUTPUT \"in quotes -\"\n" +
 		"  $ INDENTED\n" +
 		"$\n" +
 		"$ LAST -"
@@ -90,10 +90,10 @@ func TestProcedureSource(t *testing.T) {
 	want := []line{
 		{"SHOW SYMBOL P1", false},
 		{"", true},
-		{`PRINT "data"`, true},
+		{`WRITE SYS$OUTPUT "data"`, true},
 		{"COPY A /LOG B", false},
-		{`PRINT "not - continued" ! -x`, false},
-		{`PRINT "in quotes -"`, false},
+		{`WRITE SYS$OUTPUT "not - continued" ! -x`, false},
+		{`WRITE SYS$OUTPUT "in quotes -"`, false},
 		{"  $ INDENTED", true},
 		{"LAST -", false},
 	}

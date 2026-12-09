@@ -122,8 +122,8 @@ func TestProcedure_exit(t *testing.T) {
 	d, c, buf := newCommandDispatcher(t)
 	dir := t.TempDir()
 
-	inner := writeProcedure(t, dir, "inner.com", `$ PRINT "before"`, "$ EXIT", `$ PRINT "after"`)
-	outer := writeProcedure(t, dir, "outer.com", "$ @"+inner, `$ PRINT "back"`)
+	inner := writeProcedure(t, dir, "inner.com", `$ WRITE SYS$OUTPUT "before"`, "$ EXIT", `$ WRITE SYS$OUTPUT "after"`)
+	outer := writeProcedure(t, dir, "outer.com", "$ @"+inner, `$ WRITE SYS$OUTPUT "back"`)
 
 	if err := d.Dispatch("@" + outer); err != nil {
 		t.Fatal(err)
@@ -133,8 +133,8 @@ func TestProcedure_exit(t *testing.T) {
 		t.Errorf("output %q, running %v; want %q, still running", got, c.Running(), "before\nback\n")
 	}
 
-	quits := writeProcedure(t, dir, "quits.com", "$ LOGOUT", `$ PRINT "after"`)
-	caller := writeProcedure(t, dir, "caller.com", "$ @"+quits, `$ PRINT "back"`)
+	quits := writeProcedure(t, dir, "quits.com", "$ LOGOUT", `$ WRITE SYS$OUTPUT "after"`)
+	caller := writeProcedure(t, dir, "caller.com", "$ @"+quits, `$ WRITE SYS$OUTPUT "back"`)
 
 	buf.Reset()
 
@@ -161,8 +161,8 @@ func TestProcedure_errorEndsProcedure(t *testing.T) {
 	d, c, buf := newCommandDispatcher(t)
 	dir := t.TempDir()
 
-	inner := writeProcedure(t, dir, "inner.com", `$ PRINT "one"`, "$ SET QUANTUM X", `$ PRINT "two"`)
-	outer := writeProcedure(t, dir, "outer.com", "$ @"+inner, `$ PRINT "outer after"`)
+	inner := writeProcedure(t, dir, "inner.com", `$ WRITE SYS$OUTPUT "one"`, "$ SET QUANTUM X", `$ WRITE SYS$OUTPUT "two"`)
+	outer := writeProcedure(t, dir, "outer.com", "$ @"+inner, `$ WRITE SYS$OUTPUT "outer after"`)
 
 	err := d.Dispatch("@" + outer)
 	if !errors.Is(err, vmserrors.New(vmserrors.CLI_BADPARAMETER)) || !vmserrors.MessageInhibited(err) {
@@ -179,7 +179,7 @@ func TestProcedure_errorEndsProcedure(t *testing.T) {
 		t.Errorf("level %d, running %v; want 0, running", c.CommandLevel(), c.Running())
 	}
 
-	warns := writeProcedure(t, dir, "warns.com", "$ @X 1 2 3 4 5 6 7 8 9", `$ PRINT "still here"`)
+	warns := writeProcedure(t, dir, "warns.com", "$ @X 1 2 3 4 5 6 7 8 9", `$ WRITE SYS$OUTPUT "still here"`)
 
 	buf.Reset()
 
@@ -199,7 +199,7 @@ func TestProcedure_dataLines(t *testing.T) {
 	t.Parallel()
 	d, _, buf := newCommandDispatcher(t)
 	proc := writeProcedure(t, t.TempDir(), "data.com",
-		`$ PRINT "a"`, "1993", "", "1994", `$ PRINT "b"`, "1995")
+		"$ "+typeCommand(t, "a"), "1993", "", "1994", "$ "+typeCommand(t, "b"), "1995")
 
 	// The procedure ends with SKPDAT's status, a warning whose message
 	// has been shown.
@@ -222,8 +222,8 @@ func TestProcedure_output(t *testing.T) {
 	d, _, buf := newCommandDispatcher(t)
 	dir := t.TempDir()
 
-	inner := writeProcedure(t, dir, "inner.com", `$ PRINT "from inner"`)
-	proc := writeProcedure(t, dir, "proc.com", `$ PRINT "to the file"`, "$ @"+inner, "$ SET QUANTUM X")
+	inner := writeProcedure(t, dir, "inner.com", `$ WRITE SYS$OUTPUT "from inner"`)
+	proc := writeProcedure(t, dir, "proc.com", `$ WRITE SYS$OUTPUT "to the file"`, "$ @"+inner, "$ SET QUANTUM X")
 	result := filepath.Join(dir, "result")
 
 	if err := d.Dispatch("@" + proc + `/OUTPUT="` + result + `"`); err == nil {
@@ -246,13 +246,13 @@ func TestProcedure_output(t *testing.T) {
 
 	buf.Reset()
 
-	if err := d.Dispatch(`PRINT "terminal again"`); err != nil || buf.String() != "terminal again\n" {
+	if err := d.Dispatch(`WRITE SYS$OUTPUT "terminal again"`); err != nil || buf.String() != "terminal again\n" {
 		t.Errorf("after the procedure: %v, %q", err, buf.String())
 	}
 
 	buf.Reset()
 
-	quiet := writeProcedure(t, dir, "quiet.com", `$ PRINT "discarded"`)
+	quiet := writeProcedure(t, dir, "quiet.com", `$ WRITE SYS$OUTPUT "discarded"`)
 	if err := d.Dispatch("@" + quiet + "/OUTPUT=NL:"); err != nil || buf.Len() != 0 {
 		t.Errorf("/OUTPUT=NL:: %v, terminal %q; want nothing shown", err, buf.String())
 	}
@@ -269,7 +269,7 @@ func TestProcedure_volume(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	records := [][]byte{[]byte(`$ PRINT "on the volume"`), []byte("$ SHOW SYMBOL P1")}
+	records := [][]byte{[]byte(`$ WRITE SYS$OUTPUT "on the volume"`), []byte("$ SHOW SYMBOL P1")}
 	if _, err := c.ContainerSession.CreateRecordFile(rms.FileLocation{Name: "PROC.COM"}, rms.TextRecords, records); err != nil {
 		t.Fatal(err)
 	}
@@ -343,7 +343,7 @@ func TestProcedure_depth(t *testing.T) {
 	d, c, buf := newCommandDispatcher(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "self.com")
-	writeFile(t, path, `$ @"`+path+`"`+"\n"+`$ PRINT "after"`+"\n")
+	writeFile(t, path, `$ @"`+path+`"`+"\n"+`$ WRITE SYS$OUTPUT "after"`+"\n")
 
 	if err := d.Dispatch(`@"` + path + `"`); err != nil {
 		t.Errorf("a procedure that runs itself: %v", err)

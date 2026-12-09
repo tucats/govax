@@ -15,6 +15,16 @@ const (
 	ivvaluLine = "%DCL-W-IVVALU, invalid value syntax - see command documentation\n"
 )
 
+// typeCommand writes text as a host file and returns a TYPE command that
+// types it: a command that runs an image, as VMS's TYPE.EXE is, after
+// which DCL skips a procedure's data lines, where after WRITE, which is
+// DCL's own, it reads the next line as a command.
+func typeCommand(t *testing.T, text string) string {
+	t.Helper()
+
+	return "TYPE " + writeProcedure(t, t.TempDir(), "TEXT.TXT", text)
+}
+
 // runInputProcedure writes lines as a command procedure, runs it, and
 // returns what it wrote. A failure the procedure has already shown is
 // not an error here.
@@ -44,12 +54,12 @@ func TestProcedureInput_data(t *testing.T) {
 			// TYPE SYS$INPUT reads the data up to the next "$" line,
 			// blank and indented lines as they are.
 			name:  "type",
-			lines: []string{"$ TYPE SYS$INPUT", "one", "", "  two", `$ PRINT "after"`},
+			lines: []string{"$ TYPE SYS$INPUT", "one", "", "  two", `$ WRITE SYS$OUTPUT "after"`},
 			want:  "one\n\n  two\nafter\n",
 		},
 		{
 			name:  "type with a colon, after IF's THEN",
-			lines: []string{"$ IF 1 THEN TYPE SYS$INPUT:", "one", `$ PRINT "after"`},
+			lines: []string{"$ IF 1 THEN TYPE SYS$INPUT:", "one", `$ WRITE SYS$OUTPUT "after"`},
 			want:  "one\nafter\n",
 		},
 		{
@@ -58,67 +68,67 @@ func TestProcedureInput_data(t *testing.T) {
 			// translation).
 			name: "logical names",
 			lines: []string{"$ DEFINE INFILE SYS$INPUT", "$ DEFINE OTHER INFILE:", "$ TYPE INFILE", "one",
-				"$ TYPE OTHER", "two", `$ PRINT "after"`},
+				"$ TYPE OTHER", "two", `$ WRITE SYS$OUTPUT "after"`},
 			want: "one\ntwo\nafter\n",
 		},
 		{
 			// An EOD line ends the input and is used up; the data
 			// after it, which TYPE doesn't read, is skipped.
 			name:  "EOD",
-			lines: []string{"$ TYPE SYS$INPUT", "one", "$ EOD", "two", `$ PRINT "after"`},
+			lines: []string{"$ TYPE SYS$INPUT", "one", "$ EOD", "two", `$ WRITE SYS$OUTPUT "after"`},
 			want:  "one\n" + skpdatLine + "after\n",
 		},
 		{
 			// DECK makes "$" lines data, up to EOD.
 			name:  "DECK",
-			lines: []string{"$ TYPE SYS$INPUT", "$ DECK", `$ PRINT "x"`, "plain", "$ EOD", `$ PRINT "after"`},
-			want:  "$ PRINT \"x\"\nplain\nafter\n",
+			lines: []string{"$ TYPE SYS$INPUT", "$ DECK", `$ WRITE SYS$OUTPUT "x"`, "plain", "$ EOD", `$ WRITE SYS$OUTPUT "after"`},
+			want:  "$ WRITE SYS$OUTPUT \"x\"\nplain\nafter\n",
 		},
 		{
 			// /DOLLARS's string ends the deck instead, and an EOD
 			// line inside it is data.
 			name:  "DECK/DOLLARS",
-			lines: []string{"$ TYPE SYS$INPUT", `$ DECK/DOLL="%%"`, "$ EOD", "%% the end", `$ PRINT "after"`},
+			lines: []string{"$ TYPE SYS$INPUT", `$ DECK/DOLL="%%"`, "$ EOD", "%% the end", `$ WRITE SYS$OUTPUT "after"`},
 			want:  "$ EOD\nafter\n",
 		},
 		{
 			// DECK read by DCL itself is IVVALU, a warning, and starts
 			// no deck; EOD does nothing (VMS 7.3, testdata/dcl50's I3).
 			name: "DECK as a command",
-			lines: []string{`$ PRINT "a"`, "$ DECK", `$ PRINT "run"`, `PRINT "data"`, "$ EOD", `$ PRINT "b"`,
-				`$ DECK/DOLLARS="%%"`, `PRINT "read"`},
+			lines: []string{`$ WRITE SYS$OUTPUT "a"`, "$ DECK", "$ " + typeCommand(t, "run"), `WRITE SYS$OUTPUT "data"`, "$ EOD", `$ WRITE SYS$OUTPUT "b"`,
+				`$ DECK/DOLLARS="%%"`, `WRITE SYS$OUTPUT "read"`},
 			want: "a\n" + ivvaluLine + "run\n" + skpdatLine + "b\n" + ivvaluLine + "read\n",
 		},
 		{
 			// A lone "$" ends the run of an image's data DCL skips: the
 			// data after it is a command (VMS 7.3, I8); a comment too.
 			name: "a lone dollar",
-			lines: []string{"$ TYPE SYS$INPUT", "one", "$", `PRINT "read"`, `$ PRINT "a"`, "skipped",
-				"$ ! a comment", `PRINT "read too"`},
+			lines: []string{"$ TYPE SYS$INPUT", "one", "$", `WRITE SYS$OUTPUT "read"`, "$ " + typeCommand(t, "a"), "skipped",
+				"$ ! a comment", `WRITE SYS$OUTPUT "read too"`},
 			want: "one\nread\na\n" + skpdatLine + "read too\n",
 		},
 		{
 			// A "$" after blanks or a tab is data (VMS 7.3, I8).
 			name:  "indented dollars",
-			lines: []string{"$ TYPE SYS$INPUT", "  $ blanks", "\t$ tab", `$ PRINT "after"`},
+			lines: []string{"$ TYPE SYS$INPUT", "  $ blanks", "\t$ tab", `$ WRITE SYS$OUTPUT "after"`},
 			want:  "  $ blanks\n\t$ tab\nafter\n",
 		},
 		{
 			// After one of DCL's own commands, a data line is a command
 			// (VMS 7.3, testdata/dcl50's V6).
 			name:  "data after an assignment",
-			lines: []string{"$ X = 1", `PRINT "a command"`, `$ PRINT "after"`},
+			lines: []string{"$ X = 1", `WRITE SYS$OUTPUT "a command"`, `$ WRITE SYS$OUTPUT "after"`},
 			want:  "a command\nafter\n",
 		},
 		{
 			name:  "data at the start",
-			lines: []string{`PRINT "a command"`},
+			lines: []string{`WRITE SYS$OUTPUT "a command"`},
 			want:  "a command\n",
 		},
 		{
-			// After an image (PRINT counts as one), data is skipped.
+			// After an image, data is skipped.
 			name:  "data after an image",
-			lines: []string{`$ PRINT "a"`, `PRINT "data"`, "more", `$ PRINT "b"`},
+			lines: []string{"$ " + typeCommand(t, "a"), `WRITE SYS$OUTPUT "data"`, "more", `$ WRITE SYS$OUTPUT "b"`},
 			want:  "a\n" + skpdatLine + "b\n",
 		},
 		{
@@ -146,7 +156,7 @@ func TestProcedureInput_nested(t *testing.T) {
 	dir := t.TempDir()
 
 	inner := writeProcedure(t, dir, "inner.com", "$ TYPE SYS$INPUT", "inner data")
-	outer := writeProcedure(t, dir, "outer.com", "$ @"+inner, `PRINT "outer command"`,
+	outer := writeProcedure(t, dir, "outer.com", "$ @"+inner, `WRITE SYS$OUTPUT "outer command"`,
 		"$ TYPE SYS$INPUT", "outer data")
 
 	if err := d.Dispatch("@" + outer); err != nil {

@@ -15,13 +15,11 @@ import "github.com/tucats/govax/internal/vmserrors"
 //
 //   - SET DEBUG (SET DBG) sets the CPU's trace flags, which trace every
 //     process, onto the console.
-//   - PRINT (ECHO) evaluates expressions that may read any address in
-//     kernel mode: any user's memory.
-//   - SET RADIX is PRINT's radix, the machine's.
+//   - SET RADIX is the console's radix, the machine's, which EXAMINE and
+//     DEPOSIT read and write.
 //   - SET EDITOR writes govax's configuration.
 var operatorCommands = map[string]string{
 	"SET_DEBUG":  "SET DEBUG",
-	"PRINT":      "PRINT",
 	"SET_RADIX":  "SET RADIX",
 	"SET_EDITOR": "SET EDITOR",
 }

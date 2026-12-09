@@ -9,21 +9,6 @@ import (
 	"github.com/tucats/govax/internal/machine"
 )
 
-func TestPrint_quotedAndExpression(t *testing.T) {
-	t.Parallel()
-	c, buf := newTestConsole(t)
-	buf.Reset()
-
-	if err := c.Print([]string{`"Hello, "`, "200"}); err != nil {
-		t.Fatalf("Print: %v", err)
-	}
-
-	got := buf.String()
-	if !strings.Contains(got, "Hello, ") || !strings.Contains(got, "00000200") {
-		t.Errorf("output = %q, want the literal text and hex value", got)
-	}
-}
-
 func TestQuit_setsRunningFalse(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
@@ -306,44 +291,5 @@ func TestClearInterruptAndClearAllInterrupts(t *testing.T) {
 
 	if pending, queued := c.Engine.PendingInterrupts(); pending != nil || len(queued) != 0 {
 		t.Errorf("pending=%v queued=%v, want both empty after ClearAllInterrupts", pending, queued)
-	}
-}
-
-// TestPrint_DCLSymbols checks that PRINT's expressions find a DCL symbol
-// before a machine symbol of the same name, and that a DCL string that
-// isn't a number leaves the machine's symbol to be found.
-func TestPrint_DCLSymbols(t *testing.T) {
-	t.Parallel()
-	d, c, buf := newCommandDispatcher(t)
-
-	c.Symbols.Set("COUNT", 0x10, machine.SymbolUser)
-	c.Symbols.Set("NAME", 0x20, machine.SymbolUser)
-
-	for _, line := range []string{
-		"COUNT = 5",
-		`TEXT = "%X40"`,
-		`NEG = "-2"`,
-		`NAME = "FRED"`,
-	} {
-		if err := d.Dispatch(line); err != nil {
-			t.Fatalf("%s: %v", line, err)
-		}
-	}
-
-	for _, tc := range []struct{ line, want string }{
-		{"PRINT COUNT", "00000005"},
-		{"PRINT COUNT+TEXT", "00000045"},
-		{"PRINT NEG", "FFFFFFFE"},
-		{"PRINT NAME", "00000020"},
-	} {
-		buf.Reset()
-
-		if err := d.Dispatch(tc.line); err != nil {
-			t.Fatalf("%s: %v", tc.line, err)
-		}
-
-		if got := strings.TrimSpace(buf.String()); got != tc.want {
-			t.Errorf("%s = %q, want %q", tc.line, got, tc.want)
-		}
 	}
 }

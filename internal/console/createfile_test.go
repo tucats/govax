@@ -73,7 +73,7 @@ func TestCreateFile_host(t *testing.T) {
 	proc := writeProcedure(t, dir, "create.com",
 		`$ CREATE "`+text+`"`, "one", "", "two",
 		`$ CREATE "`+empty+`"`,
-		`$ PRINT "done"`)
+		`$ WRITE SYS$OUTPUT "done"`)
 
 	if err := d.Dispatch("@" + proc); err != nil {
 		t.Fatalf("@create: %v", err)

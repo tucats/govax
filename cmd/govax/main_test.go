@@ -168,7 +168,7 @@ func TestRun_limitsStopAOneShotRun(t *testing.T) {
 // they ask, TestMain) the startup procedure is found this way.
 func TestRun_pathOverridesEmbeddedForThatFileOnly(t *testing.T) {
 	dir := t.TempDir()
-	custom := `$ print "custom-startup-ran"` + "\n"
+	custom := `$ write sys$output "custom-startup-ran"` + "\n"
 
 	if err := os.WriteFile(filepath.Join(dir, "startup.com"), []byte(custom), 0o644); err != nil {
 		t.Fatal(err)
@@ -181,7 +181,7 @@ func TestRun_pathOverridesEmbeddedForThatFileOnly(t *testing.T) {
 	}
 
 	if !strings.Contains(buf.String(), "custom-startup-ran") {
-		t.Errorf("output = %q, want the overriding startup.com's own PRINT output", buf.String())
+		t.Errorf("output = %q, want the overriding startup.com's own WRITE output", buf.String())
 	}
 }
 
@@ -196,14 +196,14 @@ func TestRun_asGivenPathWinsOverPathFlag(t *testing.T) {
 	}
 
 	asGiven := filepath.Join(wd, "startup.com")
-	if err := os.WriteFile(asGiven, []byte(`$ print "as-given-startup-ran"`+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(asGiven, []byte(`$ write sys$output "as-given-startup-ran"`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { os.Remove(asGiven) })
 
 	pathDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(pathDir, "startup.com"), []byte(`$ print "path-flag-startup-ran"`+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(pathDir, "startup.com"), []byte(`$ write sys$output "path-flag-startup-ran"`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -214,7 +214,7 @@ func TestRun_asGivenPathWinsOverPathFlag(t *testing.T) {
 	}
 
 	if !strings.Contains(buf.String(), "as-given-startup-ran") {
-		t.Errorf("output = %q, want the CWD-relative startup.com's own PRINT output", buf.String())
+		t.Errorf("output = %q, want the CWD-relative startup.com's own WRITE output", buf.String())
 	}
 }
 

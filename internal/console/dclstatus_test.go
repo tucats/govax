@@ -56,7 +56,7 @@ func TestStatusSymbols(t *testing.T) {
 		t.Errorf("after FOOBAR: %s, want %s", got, want)
 	}
 
-	for _, line := range []string{"CONTINUE", "IF 0 THEN PRINT 1"} {
+	for _, line := range []string{"CONTINUE", "IF 0 THEN WRITE SYS$OUTPUT 1"} {
 		if err := d.Dispatch(line); err != nil {
 			t.Fatalf("%s: %v", line, err)
 		}
@@ -66,7 +66,8 @@ func TestStatusSymbols(t *testing.T) {
 		}
 	}
 
-	if err := d.Dispatch("IF 1 THEN PRINT 1"); err != nil || c.Status() != statusNormal {
+	// WRITE's status is SS$_NORMAL (VMS 7.3, testdata/dcl50's F).
+	if err := d.Dispatch("IF 1 THEN WRITE SYS$OUTPUT 1"); err != nil || c.Status() != 0x10001 {
 		t.Errorf("a true IF: %v, $STATUS %08X; want its command's status", err, c.Status())
 	}
 
@@ -130,7 +131,7 @@ func TestProcedureStatus(t *testing.T) {
 		t.Errorf("EXIT %%X10000002: %v, $STATUS %08X; want it, not shown", err, status)
 	}
 
-	err, out, status = runStatusProcedure(t, "$ SET QUANTUM X", `$ PRINT "after"`)
+	err, out, status = runStatusProcedure(t, "$ SET QUANTUM X", `$ WRITE SYS$OUTPUT "after"`)
 	if !errors.Is(err, vmserrors.New(vmserrors.CLI_BADPARAMETER)) || !vmserrors.MessageInhibited(err) ||
 		status != statusBadParameter|stsInhibitMsg || strings.Contains(out, "after") {
 		t.Errorf("an error: %v, $STATUS %08X, output %q; want it to end the procedure, marked as shown", err, status, out)
@@ -143,7 +144,7 @@ func TestProcedureStatus(t *testing.T) {
 func TestOnCommand(t *testing.T) {
 	t.Parallel()
 	// ON WARNING THEN EXIT ends on a warning, with its status.
-	_, out, status := runStatusProcedure(t, "$ ON WARNING THEN EXIT", "$ FOOBAR", `$ PRINT "after"`)
+	_, out, status := runStatusProcedure(t, "$ ON WARNING THEN EXIT", "$ FOOBAR", `$ WRITE SYS$OUTPUT "after"`)
 	if strings.Contains(out, "after") || status != statusIvverb|stsInhibitMsg {
 		t.Errorf("ON WARNING THEN EXIT: output %q, $STATUS %08X; want it to end on FOOBAR", out, status)
 	}
@@ -151,26 +152,26 @@ func TestOnCommand(t *testing.T) {
 	// ON ERROR THEN CONTINUE goes on after one error; the default action
 	// ends the procedure on the next.
 	_, out, _ = runStatusProcedure(t,
-		"$ ON ERROR THEN CONTINUE", "$ SET QUANTUM X", `$ PRINT "one"`, "$ SET QUANTUM X", `$ PRINT "two"`)
+		"$ ON ERROR THEN CONTINUE", "$ SET QUANTUM X", `$ WRITE SYS$OUTPUT "one"`, "$ SET QUANTUM X", `$ WRITE SYS$OUTPUT "two"`)
 	if !strings.Contains(out, "one") || strings.Contains(out, "two") || strings.Count(out, "BADPARAMETER") != 2 {
 		t.Errorf("ON ERROR THEN CONTINUE:\n%s\nwant one, then the end at the second error", out)
 	}
 
 	// ON SEVERE_ERROR lets an error go on; the action runs a command.
-	_, out, _ = runStatusProcedure(t, `$ ON SEVERE_ERROR THEN PRINT "severe"`, "$ SET QUANTUM X", `$ PRINT "after"`)
+	_, out, _ = runStatusProcedure(t, `$ ON SEVERE_ERROR THEN WRITE SYS$OUTPUT "severe"`, "$ SET QUANTUM X", `$ WRITE SYS$OUTPUT "after"`)
 	if !strings.Contains(out, "after") || strings.Contains(out, "severe") {
 		t.Errorf("ON SEVERE_ERROR, an error:\n%s\nwant the procedure to go on", out)
 	}
 
-	_, out, _ = runStatusProcedure(t, `$ ON WARNING THEN PRINT "acted"`, "$ FOOBAR", `$ PRINT "after"`)
+	_, out, _ = runStatusProcedure(t, `$ ON WARNING THEN WRITE SYS$OUTPUT "acted"`, "$ FOOBAR", `$ WRITE SYS$OUTPUT "after"`)
 	if !strings.Contains(out, "acted\nafter") {
-		t.Errorf("ON WARNING THEN PRINT:\n%s\nwant acted, then after", out)
+		t.Errorf("ON WARNING THEN WRITE:\n%s\nwant acted, then after", out)
 	}
 
 	// A nested procedure has the default action, not its caller's ON.
 	dir := t.TempDir()
-	inner := writeProcedure(t, dir, "inner.com", "$ SET QUANTUM X", `$ PRINT "inner after"`)
-	_, out, _ = runStatusProcedure(t, "$ ON ERROR THEN CONTINUE", "$ @"+inner, `$ PRINT "outer after"`)
+	inner := writeProcedure(t, dir, "inner.com", "$ SET QUANTUM X", `$ WRITE SYS$OUTPUT "inner after"`)
+	_, out, _ = runStatusProcedure(t, "$ ON ERROR THEN CONTINUE", "$ @"+inner, `$ WRITE SYS$OUTPUT "outer after"`)
 
 	if strings.Contains(out, "inner after") || !strings.Contains(out, "outer after") {
 		t.Errorf("nested:\n%s\nwant the inner procedure to end, and the outer to go on", out)
@@ -182,8 +183,8 @@ func TestOnCommand(t *testing.T) {
 // 13.10).
 func TestSetNoOn(t *testing.T) {
 	t.Parallel()
-	err, out, status := runStatusProcedure(t, "$ SET NOON", "$ SET QUANTUM X", `$ PRINT "one"`, "$ SET QUANTUM X",
-		"$ X = $STATUS", "$ SET ON", "$ SET QUANTUM X", `$ PRINT "two"`)
+	err, out, status := runStatusProcedure(t, "$ SET NOON", "$ SET QUANTUM X", `$ WRITE SYS$OUTPUT "one"`, "$ SET QUANTUM X",
+		"$ X = $STATUS", "$ SET ON", "$ SET QUANTUM X", `$ WRITE SYS$OUTPUT "two"`)
 
 	if !strings.Contains(out, "one\n") || strings.Contains(out, "two") || strings.Count(out, "BADPARAMETER") != 3 {
 		t.Errorf("output:\n%s\nwant one, then the end at the error after SET ON", out)

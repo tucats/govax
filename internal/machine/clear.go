@@ -1,71 +1,11 @@
 package machine
 
 import (
-	"strings"
 	"time"
 
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/vmserrors"
 )
-
-// Print implements the PRINT/ECHO console command: each item is a
-// double-quoted literal string, printed as it is, or an expression,
-// printed in the console's current radix: PRINT is silent whenever
-// SET NOVERBOSE has turned Console.Verbose off (see set.go's
-// SetVerbose/SetNoVerbose). The items are the DCL grammar's
-// list of $expression values (docs/planning/PHASE-37.md), quotes kept. A name
-// in an expression is looked for among DCL's symbols first (an integer,
-// or a string holding a number), then as the evaluator looks for it.
-func (m *Machine) Print(items []string) error {
-	if !m.Verbose {
-		return nil
-	}
-
-	return m.PrintItems(items)
-}
-
-// PrintItems is PRINT's output, whatever the machine's SET VERBOSE: the
-// console asks a session's own first (dclshell's CommandVerbose).
-func (m *Machine) PrintItems(items []string) error {
-	ev := m.Evaluator()
-	ev.Names = m.Hooks.DCLSymbol
-
-	for _, item := range items {
-		// A quoted string by itself is text to print; one inside a
-		// larger expression is the evaluator's string literal.
-		if strings.HasPrefix(item, `"`) {
-			end := strings.IndexByte(item[1:], '"')
-			if end < 0 {
-				return vmserrors.New(vmserrors.CLI_UNTERMSTR)
-			}
-
-			if end+2 == len(item) {
-				m.Printf("%s", item[1:end+1])
-
-				continue
-			}
-		}
-
-		v, rest, err := ev.Eval(item)
-		if err != nil {
-			return err
-		}
-
-		if extra := strings.TrimSpace(rest); extra != "" {
-			return vmserrors.New(vmserrors.CLI_EXTRAPARAMETER, extra)
-		}
-
-		if m.Radix == 10 {
-			m.Printf("%d", int32(v))
-		} else {
-			m.Printf("%08X", v)
-		}
-	}
-
-	m.Printf("\n")
-
-	return nil
-}
 
 // SetRunLimits records govax's --instruction-limit and --time-limit
 // options, the most instructions and the longest host time one run of the

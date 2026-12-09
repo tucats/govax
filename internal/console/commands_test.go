@@ -24,40 +24,22 @@ func newCommandDispatcher(t *testing.T) (*Dispatcher, *Console, *bytes.Buffer) {
 	return d, c, buf
 }
 
-// TestCommands_print checks PRINT's and ECHO's lists of strings and
-// expressions, now read by the grammar (docs/planning/PHASE-37.md).
-func TestCommands_print(t *testing.T) {
+// TestCommands_noEcho checks that the console's old PRINT and its ECHO
+// are gone (docs/planning/PHASE-161 - print queues.md, Decision 2): ECHO
+// is a verb VMS hasn't, and PRINT is unknown until VMS's PRINT comes.
+func TestCommands_noEcho(t *testing.T) {
 	t.Parallel()
 	d, _, buf := newCommandDispatcher(t)
 
-	cases := []struct{ line, want string }{
-		{`PRINT "Hello, ", 200`, "Hello, 00000200\n"},
-		{`ECHO "a/b", 10 + 6`, "a/b00000016\n"},
-		{`PRIN "Mixed Case"`, "Mixed Case\n"},
-		{"PRINT", "\n"},
-		{"PRINT (1, 2)", ""},
-	}
-
-	for _, c := range cases {
+	for _, line := range []string{`ECHO "a/b", 10 + 6`, `PRINT "Hello, ", 200`} {
 		buf.Reset()
 
-		err := d.Dispatch(c.line)
-		if c.want == "" {
-			if err == nil {
-				t.Errorf("%s: no error", c.line)
-			}
-
-			continue
+		if err := d.Dispatch(line); !errors.Is(err, vmserrors.New(vmserrors.CLI_IVVERB)) {
+			t.Errorf("%s = %v, want IVVERB", line, err)
 		}
 
-		if err != nil {
-			t.Errorf("%s: %v", c.line, err)
-
-			continue
-		}
-
-		if buf.String() != c.want {
-			t.Errorf("%s printed %q, want %q", c.line, buf.String(), c.want)
+		if buf.Len() != 0 {
+			t.Errorf("%s printed %q", line, buf.String())
 		}
 	}
 }

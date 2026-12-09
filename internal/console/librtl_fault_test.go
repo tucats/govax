@@ -36,7 +36,7 @@ func runMacroProgram(t *testing.T, source string) (uint32, string) {
 	}
 
 	r0 := runImage(t, c, path+".exe")
-	_, after, _ := strings.Cut(out.String(), "Kernel initialized\n\r")
+	_, after, _ := strings.Cut(out.String(), "Kernel initialized\n\r\n\r")
 
 	return r0, after
 }

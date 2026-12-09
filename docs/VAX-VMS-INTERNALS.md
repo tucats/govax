@@ -3786,9 +3786,8 @@ session of the process's own, which runs on the process's command
 interpreter and hands the CPU to the image an instruction at a time, so
 that the other processes run while it waits at DBG>.
 
-**Some commands are the operator's.** SET DEBUG, PRINT, SET RADIX, and
-SET EDITOR change govax itself or read what is every user's (PRINT can
-read any address in kernel mode). DCL's dispatch refuses them with
+**Some commands are the operator's.** SET DEBUG, SET RADIX, and SET
+EDITOR change govax itself or read what is every user's. DCL's dispatch refuses them with
 `%GOVAX-E-NOTOPER` in every session but the console session
 (`Interpreter.OperatorOnly`, `dclshell/operator.go`;
 `Environment.IsConsoleSession`). SET VERBOSE becomes each session's
@@ -6797,10 +6796,10 @@ $ set quantum 1
 $ debug
 go exe$initialize
 %SYSTEM-S-INIT, Kernel initialized
+
 exit
 $ set debug nouserhalt
 $ set radix dec
-$ print " "
 $ define/device tta0/devclass=term/devtype=vt100/devbufsiz=80/devchar=201588743/ownuic=65540
 $ define/device nla0/devclass=mailbox/devtype=null/devchar=202702849/ownuic=65537/devbufsiz=512
 $ if f$search("SYS$MANAGER:SYSTARTUP_VMS.COM") .nes. "" then -
@@ -6994,8 +6993,8 @@ can: it pushes a PSL and a PC and executes REI, which pops them. The PSL,
 interrupts and ASTs can be taken from now on; REI saves SP as KSP and
 loads SP from USP, the user stack's top. In user mode it writes its banner,
 `%SYSTEM-S-INIT, Kernel initialized`, through `exe$put_output`, one
-`XFC$CONSOLE_PUT` per string, unless the console is quiet (a one-shot
-command), and then `exe$silenthalt` executes `XFC #XFC$HALT_SILENT`, which
+`XFC$CONSOLE_PUT` per string, and a blank line after it, unless the
+console is quiet (a one-shot command), and then `exe$silenthalt` executes `XFC #XFC$HALT_SILENT`, which
 stops the run without a message. The debugger's `EXIT` ends its session,
 and `STARTUP.COM` goes on, with the processor in user mode, where it stays:
 everything the user runs from here on starts in user mode.

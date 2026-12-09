@@ -1610,8 +1610,7 @@ belong to the operator, and only the console session can use them:
 | Command | Why only the operator can use it |
 | --- | --- |
 | `SET DEBUG` (`SET DBG`) | Its traces cover every process and are written to the console, each line starting with the PID of the process that was running (`00000000` when none was). |
-| `PRINT` (`ECHO`) | Its expressions can read any address in kernel mode, including the memory of other users. |
-| `SET RADIX` | It sets the radix that `PRINT` uses. |
+| `SET RADIX` | It sets the radix of the console's expressions, for everyone. |
 | `SET EDITOR` | It changes the configuration, for everyone. |
 | `SYSDEBUG` (`DEBUG/SYSTEM`) | It stops the whole machine and debugs it in kernel mode. It also needs `CMKRNL`. |
 
@@ -1619,8 +1618,8 @@ In any other session, each is refused with a message such as this one,
 and the session continues:
 
 ```text
-$ PRINT "HELLO"
-%GOVAX-E-NOTOPER, PRINT is an operator command - use the console
+$ SET RADIX DECIMAL
+%GOVAX-E-NOTOPER, SET RADIX is an operator command - use the console
 ```
 
 The commands that only display settings (`SHOW DEBUG`, `SHOW RADIX`,
@@ -1629,7 +1628,7 @@ lexical function) remain available to every user, except that
 `vax.sysprv.fconfig` can limit `F$CONFIG` to users with `SYSPRV`. `SET VERBOSE` is
 also available to every user, and in a multiuser system each session
 has its own setting: a session's `SET NOVERBOSE` silences its own
-`MOUNT` reports and `PRINT` output, and no other session's.
+`MOUNT` and RAM disk reports, and no other session's.
 
 In single-user govax there is only one user, the operator, and none of
 these commands is refused.
@@ -6414,10 +6413,9 @@ to change how the machine is configured.
 | `DEBUG` | Start the debugger on the machine in its current state (section 12). `DEBUG/SYSTEM`, or `SYSDEBUG`, starts the machine debugger. |
 | `SET WORKING_SET [/LIMIT=n] [/QUOTA=n] [/EXTENT=n]` | Change the working set values of your process. |
 | `SET QUANTUM n` | Set the number of instructions between clock ticks in instruction-count mode. |
-| `SET RADIX DECIMAL\|HEXADECIMAL` | Set the console radix for `PRINT` and machine expressions (the default is hexadecimal). |
+| `SET RADIX DECIMAL\|HEXADECIMAL` | Set the console radix for machine expressions (the default is hexadecimal). |
 | `SET PROMPT="text" [/PERMANENT]` | Change the prompt of your process. With `/PERMANENT`, a govax qualifier that requires `SYSPRV`, also save it in the configuration (`vax.console.prompt`), so that the console starts with it later. |
 | `SET DEBUG [NO]switch` | Set the internal tracing switches. |
-| `PRINT item[,...]` | Display quoted text and machine expressions, with numbers in the console radix (`PRINT "Base: ", 200+10`). A name is first looked up as a DCL symbol, and its value is used if it is an integer or a string that contains a number (`COUNT = 5`, then `PRINT COUNT+1`). Otherwise the name is looked up as a machine symbol. To display DCL string values, use `WRITE SYS$OUTPUT`. |
 | `TIME command` | Run a command and report how long it took. |
 
 The debugger provides the commands that display the console's string

@@ -232,7 +232,7 @@ func TestProcedureFiles_vminit(t *testing.T) {
 	d, c, buf := newCommandDispatcher(t)
 
 	proc := writeProcedure(t, t.TempDir(), "init.com",
-		"$ INITIALIZE/MEMORY", "$ CHECK", "$ TYPE SYS$INPUT", "after vminit", `$ PRINT "done"`)
+		"$ INITIALIZE/MEMORY", "$ CHECK", "$ TYPE SYS$INPUT", "after vminit", `$ WRITE SYS$OUTPUT "done"`)
 
 	buf.Reset()
 

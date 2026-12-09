@@ -6,7 +6,8 @@ taken). Subtask 1 (this plan) done 2026-12-09. Subtask 2 (the probe)
 done 2026-12-09: run on the simh VAX, its answers A.4, Part B adjusted;
 the second review answered the same day (every recommendation taken,
 and a banner key added, Decisions 4 and 8); the second run (Part D's
-section MORE) run the same day, its answers A.5. Next: subtask 3.
+section MORE) run the same day, its answers A.5. Subtask 3 (the old
+PRINT goes) done 2026-12-09. Next: subtask 4.
 
 The author's request (2026-12-09), in one phase even if it has more
 subtasks than usual: support VMS's PRINT command and print queues.
@@ -660,7 +661,13 @@ Every procedure line using the old PRINT becomes `WRITE SYS$OUTPUT`
 keeps its meaning. STARTUP.COM's `print " "` becomes `write sys$output
 ""`; `testdata/dcl/vax.init` is checked for a reader and changed or
 removed. SET RADIX stays (EXAMINE and DEPOSIT use it); its help no
-longer names PRINT. Printing a machine expression is EXAMINE's, or the
+longer names PRINT. *(As done, subtask 3: STARTUP.COM's line went, and
+the microkernel writes the blank line after its banner, which a one-shot
+command doesn't show, at the author's word; `vax.init` has no reader and
+is eVAX's own file, so it stays as eVAX wrote it; the console has no
+EXAMINE, so SET RADIX's readers are INITIALIZE/VAX's count and SHOW
+STACK, and a test that needed the old PRINT to be an image types a file
+instead.)* Printing a machine expression is EXAMINE's, or the
 debugger's EVALUATE. ECHO is the same command under a name VMS doesn't
 have, so it goes too (question 6). Between the subtask that removes it
 and the one that adds VMS's PRINT, PRINT is `%DCL-W-IVVERB`.
@@ -904,10 +911,10 @@ Each is one commit, with tests, stopping for review.
    3, 6, 8, 9, 11, 13, and a new 16). A second, short run for what the
    first left open (the second review's question 1) answered it all:
    A.5, and Decisions 3, 8, 9, and 11 settled.
-3. **The old PRINT goes** (Decision 2): the verb, ECHO, the binding,
-   `Machine.Print`, the operator entry, `print.hlp`; every test,
-   STARTUP.COM, `vax.init`, and document changed; `multitest`'s operator
-   test drops PRINT and ECHO.
+3. **The old PRINT goes** (Decision 2) (done 2026-12-09): the verb,
+   ECHO, the binding, `Machine.Print`, the operator entry, `print.hlp`;
+   every test, STARTUP.COM, `vax.init`, and document changed;
+   `multitest`'s operator test drops PRINT and ECHO.
 4. **Definitions and messages**: what the probe shows `vmsdef` lacks
    (printer device characteristics, any `SJC$`/`QUI$` item or flag),
    `GOVAX-E-PRINTFAIL` and the OPCOM text; the service macros' new
@@ -1203,3 +1210,29 @@ line its default (Decisions 4 and 8).
   carries the banner line). Settled Decisions 3 (the bit), 8 (the
   default banner `govax - OpenVMS VAX Version V7.3`, in VMS's case), 9
   (ending a job), and 11 (`RMS$_DNR`). Subtask 2 is done.
+- **2026-12-09** The author: keep govax's printers lower case (the
+  default banner stays `govax - OpenVMS VAX Version V7.3`, and an
+  upper-case printer folds it). Subtask 3, the old PRINT's removal: the
+  verb and ECHO (`console.dcl`), their binding, `Machine.Print` and
+  `PrintItems`, the `DCLSymbol` hook and `numericSymbol` only PRINT
+  used, the operator entry, and `print.hlp`; `hints.hlp` and `set.hlp`
+  (RADIX and VERBOSE) no longer name it. PRINT and ECHO are
+  `%DCL-W-IVVERB` (`TestCommands_noEcho`). At the author's word
+  STARTUP.COM's `print " "` went and the microkernel writes the blank
+  line after `%SYSTEM-S-INIT` itself (`exe$printinitmsg`), only when the
+  console is verbose, so a one-shot command's output has none, as
+  before. The tests' PRINT lines became `WRITE SYS$OUTPUT`. What that
+  showed: the old PRINT counted as an image (DCL skipped the data lines
+  after it, and Ctrl/Y's command ended the procedure), and WRITE is
+  DCL's own, its `$STATUS` `%X00010001` (VMS 7.3, `testdata/dcl50`'s
+  `probe50f.log`), not PRINT's `%X00030001`. So the tests of data lines
+  and Ctrl/Y type a file for their image (`typeCommand`), and those of
+  `$STATUS` expect WRITE's. The operator tests use SET RADIX;
+  `TestSessionVerbose` uses a RAM disk's report; the debugger's split
+  table drops ECHO and PRINT; `TestWhat159ImageTableOracle` leaves VMS's
+  PRINT unproven until subtask 9; err113b's DCL2 and msg157's F29 differ
+  from VMS by IVVERB until then. `testdata/dcl/vax.init`, eVAX's own
+  file, which nothing reads, and `testdata/what159`'s VMS PRINT stay.
+  Found: govax's `TYPE NL:` is `%TYPE-W-SEARCHFAIL`, where VMS's
+  presumably types nothing (unconfirmed); a follow-up. Subtask 3 is
+  done.

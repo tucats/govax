@@ -246,19 +246,19 @@ func TestDebuggerHelp(t *testing.T) {
 // TestCommandFileSwitchesGrammars: a DCL procedure's command lines ("$")
 // are the console's, and its data lines are the debugger's input once DEBUG
 // has started a session, as a VMS procedure gives the debugger its
-// commands. The debugger's EXIT ends the session, and the console's PRINT
+// commands. The debugger's EXIT ends the session, and the console's WRITE
 // reads the last line.
 func TestCommandFileSwitchesGrammars(t *testing.T) {
 	s := newSession(t)
 
 	path := filepath.Join(t.TempDir(), "session.com")
 	script := strings.Join([]string{
-		`$ PRINT "one: console"`,
+		`$ WRITE SYS$OUTPUT "one: console"`,
 		`$ DEBUG`,
 		`HELP EXIT`,
 		``,
 		`EXIT`,
-		`$ PRINT "two: console again"`,
+		`$ WRITE SYS$OUTPUT "two: console again"`,
 	}, "\n")
 
 	if err := os.WriteFile(path, []byte(script), 0o644); err != nil {
@@ -289,7 +289,7 @@ func TestCommandLineEndsDebuggerInput(t *testing.T) {
 	s := newSession(t)
 
 	path := filepath.Join(t.TempDir(), "noexit.com")
-	script := "$ DEBUG\nHELP EXIT\n$ PRINT \"console again\"\n"
+	script := "$ DEBUG\nHELP EXIT\n$ WRITE SYS$OUTPUT \"console again\"\n"
 
 	if err := os.WriteFile(path, []byte(script), 0o644); err != nil {
 		t.Fatal(err)
@@ -315,7 +315,7 @@ func TestDebuggerAtFile(t *testing.T) {
 	s := newSession(t)
 
 	path := filepath.Join(t.TempDir(), "dbg.com")
-	if err := os.WriteFile(path, []byte("HELP QUIT\n\nEXIT\nPRINT \"back\"\n"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("HELP QUIT\n\nEXIT\nWRITE SYS$OUTPUT \"back\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -349,12 +349,12 @@ func TestConsoleCommandFromProgram(t *testing.T) {
 
 	s.out.Reset()
 
-	if status := s.c.ConsoleCommand(`PRINT "from a program"`); status != 0 {
+	if status := s.c.ConsoleCommand(`WRITE SYS$OUTPUT "from a program"`); status != 0 {
 		t.Fatalf("ConsoleCommand status = %d, want 0", status)
 	}
 
 	if got := s.out.String(); !strings.Contains(got, "from a program") {
-		t.Errorf("the console grammar didn't run PRINT: %q", got)
+		t.Errorf("the console grammar didn't run WRITE: %q", got)
 	}
 
 	// And it didn't end or disturb the session.

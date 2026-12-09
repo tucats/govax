@@ -32,7 +32,7 @@ func TestAuthorizeFromDCL(t *testing.T) {
 		"COPY SMITH JONES/UIC=[200,2]",
 		"$ UAF := $SYS$SYSTEM:AUTHORIZE.EXE",
 		"$ UAF RENAME JONES BROWN",
-		`$ PRINT "done"`,
+		`$ WRITE SYS$OUTPUT "done"`,
 	)
 
 	if err := d.Dispatch("@" + proc); err != nil && !vmserrors.MessageInhibited(err) {

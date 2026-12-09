@@ -68,26 +68,26 @@ func TestVerifyProcedureLines(t *testing.T) {
 		"$ SET VERIFY",
 		"$ N = 2",
 		"$!  a comment",
-		`$   PRINT "N is ''N'"`,
+		`$   WRITE SYS$OUTPUT "N is ''N'"`,
 		"$ LOOP: N = N - 1",
 		`$ IF N .GT. 0 THEN GOTO LOOP ! again`,
 		`$ X = "one" + -`,
 		`  " two"`,
-		`$ PRINT "''X'"`,
+		`$ WRITE SYS$OUTPUT "''X'"`,
 		"$ IF N .EQ. 0",
 		"$ THEN",
-		`$   PRINT "zero"`,
+		`$   WRITE SYS$OUTPUT "zero"`,
 		"$ ELSE",
-		`$   PRINT "not zero"`,
+		`$   WRITE SYS$OUTPUT "not zero"`,
 		"$ ENDIF",
 		"$ X := 'N'",
 		"$ SET NOVERIFY",
-		`$ PRINT "quiet"`)
+		`$ WRITE SYS$OUTPUT "quiet"`)
 
 	want := strings.Join([]string{
 		"$ N = 2",
 		"$!  a comment",
-		`$   PRINT "N is 2"`,
+		`$   WRITE SYS$OUTPUT "N is 2"`,
 		`N is 2`,
 		"$ LOOP: N = N - 1",
 		`$ IF N .GT. 0 THEN GOTO LOOP ! again`,
@@ -95,11 +95,11 @@ func TestVerifyProcedureLines(t *testing.T) {
 		`$ IF N .GT. 0 THEN GOTO LOOP ! again`,
 		`$ X = "one" + -`,
 		`  " two"`,
-		`$ PRINT "one two"`,
+		`$ WRITE SYS$OUTPUT "one two"`,
 		"one two",
 		"$ IF N .EQ. 0",
 		"$ THEN",
-		`$   PRINT "zero"`,
+		`$   WRITE SYS$OUTPUT "zero"`,
 		"zero",
 		"$ ELSE",
 		"$ ENDIF",
@@ -125,14 +125,14 @@ func TestVerifyLastsAfterProcedure(t *testing.T) {
 		"$ CALL SUB",
 		"$ EXIT",
 		"$ SUB: SUBROUTINE",
-		`$ PRINT "in sub"`,
+		`$ WRITE SYS$OUTPUT "in sub"`,
 		"$ ENDSUBROUTINE")
 
 	if err := d.Dispatch("@" + path); err != nil {
 		t.Fatal(err)
 	}
 
-	want := "$ CALL SUB\n$ SUB: SUBROUTINE\n$ PRINT \"in sub\"\nin sub\n$ ENDSUBROUTINE\n$ EXIT\n"
+	want := "$ CALL SUB\n$ SUB: SUBROUTINE\n$ WRITE SYS$OUTPUT \"in sub\"\nin sub\n$ ENDSUBROUTINE\n$ EXIT\n"
 	if buf.String() != want || !c.Verify {
 		t.Errorf("output %q (verify %v), want %q, still on", buf.String(), c.Verify, want)
 	}
@@ -140,7 +140,7 @@ func TestVerifyLastsAfterProcedure(t *testing.T) {
 	// The terminal's own commands are never shown.
 	buf.Reset()
 
-	if err := d.Dispatch(`PRINT "typed"`); err != nil || buf.String() != "typed\n" {
+	if err := d.Dispatch(`WRITE SYS$OUTPUT "typed"`); err != nil || buf.String() != "typed\n" {
 		t.Errorf("terminal: %q, %v", buf.String(), err)
 	}
 }
@@ -154,23 +154,23 @@ func TestVerifyInComment(t *testing.T) {
 	t.Parallel()
 	out := runFlow(t,
 		"$ ! 'F$VERIFY(1)'",
-		`$ PRINT "shown"`,
+		`$ WRITE SYS$OUTPUT "shown"`,
 		"$ ! 'F$VER(0)' hides this line",
-		`$ PRINT "hidden"`,
+		`$ WRITE SYS$OUTPUT "hidden"`,
 		`$ X = 1 ! 'f$verify(1)' and 'X'`,
-		`$ PRINT "shown again"`,
+		`$ WRITE SYS$OUTPUT "shown again"`,
 		"$ ! 'F$VERIFY(0) without its apostrophe",
-		`$ PRINT "hidden again"`,
+		`$ WRITE SYS$OUTPUT "hidden again"`,
 		"$ V = 'F$VERIFY(0)'",
-		`$ PRINT "V=''V'"`)
+		`$ WRITE SYS$OUTPUT "V=''V'"`)
 
 	want := strings.Join([]string{
 		"$ ! 0",
-		`$ PRINT "shown"`,
+		`$ WRITE SYS$OUTPUT "shown"`,
 		"shown",
 		"hidden",
 		`$ X = 1 ! 0 and 'X'`,
-		`$ PRINT "shown again"`,
+		`$ WRITE SYS$OUTPUT "shown again"`,
 		"shown again",
 		"hidden again",
 		"V=0",
@@ -195,7 +195,7 @@ func TestVerifyContinued(t *testing.T) {
 		`     ".DAT"`,
 		"$ IF 0",
 		"$ THEN",
-		`$   PRINT "no"`,
+		`$   WRITE SYS$OUTPUT "no"`,
 		"$ ENDIF",
 		"$ SET NOVERIFY")
 
@@ -231,7 +231,7 @@ func TestVerifyPrefix(t *testing.T) {
 		`$ P = F$ENVIRONMENT("VERIFY_PREFIX")`,
 		`$ X = P + -`,
 		`  "."`,
-		`$ PRINT "''X'"`,
+		`$ WRITE SYS$OUTPUT "''X'"`,
 		"$ SET NOPREFIX",
 		"$ SET NOVERIFY")
 
@@ -243,7 +243,7 @@ func TestVerifyPrefix(t *testing.T) {
 		`(17:52) $ P = F$ENVIRONMENT("VERIFY_PREFIX")`,
 		`(17:52) $ X = P + -`,
 		`          "."`,
-		`(17:52) $ PRINT "(!5%T) ."`,
+		`(17:52) $ WRITE SYS$OUTPUT "(!5%T) ."`,
 		"(!5%T) .",
 		"(17:52) $ SET NOPREFIX",
 		"$ SET NOVERIFY",

@@ -15,8 +15,6 @@ import (
 var operatorRefusals = []struct{ command, name string }{
 	{"SET DEBUG CPU", "SET DEBUG"},
 	{"SET DBG CPU", "SET DEBUG"},
-	{`PRINT "SECRET"`, "PRINT"},
-	{`ECHO "SECRET"`, "PRINT"},
 	{"SET RADIX HEXADECIMAL", "SET RADIX"},
 	{`SET EDITOR/COMMAND="vi"`, "SET EDITOR"},
 }
@@ -51,7 +49,7 @@ func TestOperatorCommands(t *testing.T) {
 	a.Type(open...)
 	a.Type(`WRITE SYS$OUTPUT "STILL HERE"`, "LOGOUT")
 
-	op.Type("SET RADIX HEXADECIMAL", `PRINT "THE OPERATOR"`, `ECHO "ECHOED"`, "SHOW RADIX")
+	op.Type("SET RADIX HEXADECIMAL", "SHOW RADIX")
 	op.Type(open...)
 	op.Type("LOGOUT")
 
@@ -72,19 +70,16 @@ func TestOperatorCommands(t *testing.T) {
 		t.Errorf("ALICE's session:\n%s", got)
 	}
 
-	if strings.Contains(got, "\nSECRET") {
-		t.Errorf("ALICE's PRINT printed:\n%s", got)
-	}
-
 	ops := op.Transcript()
-	if strings.Contains(ops, "NOTOPER") || !strings.Contains(ops, "\nTHE OPERATOR\n") || !strings.Contains(ops, "\nECHOED\n") {
+	if strings.Contains(ops, "NOTOPER") || !strings.Contains(ops, "Radix = 16") {
 		t.Errorf("the operator's session:\n%s", ops)
 	}
 }
 
 // TestSessionVerbose: SET VERBOSE is each session's own in a multiuser
-// system (Decision 7): ALICE's SET NOVERBOSE leaves the operator's PRINT
-// printing, and the operator's own SET NOVERBOSE silences it.
+// system (Decision 7): ALICE's SET NOVERBOSE leaves the operator's
+// informational reports shown (DEFINE/DEVICE's GOVAX-I-RAMDISK), and the
+// operator's own SET NOVERBOSE hides them.
 func TestSessionVerbose(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -104,17 +99,20 @@ func TestSessionVerbose(t *testing.T) {
 
 	a.Type("SET NOVERBOSE", `WRITE SYS$OUTPUT "QUIET NOW"`, "LOGOUT")
 
-	// The operator prints once ALICE has said she is quiet.
+	// The operator defines a RAM disk once ALICE has said she is quiet.
 	op.Type("SHOW DEFAULT")
-	op.TypeWhen(func() bool { return strings.Contains(a.Transcript(), "\nQUIET NOW\n") }, `PRINT "SHOWN"`)
-	op.Type("SET NOVERBOSE", `PRINT "HIDDEN"`, "SET VERBOSE", `PRINT "SHOWN AGAIN"`, "LOGOUT")
+	op.TypeWhen(func() bool { return strings.Contains(a.Transcript(), "\nQUIET NOW\n") },
+		"DEFINE/DEVICE MDA /MAXBLOCK=100")
+	op.Type("SET NOVERBOSE", "DEFINE/DEVICE MDA /MAXBLOCK=200", "SET VERBOSE", "DEFINE/DEVICE MDA /MAXBLOCK=300",
+		"LOGOUT")
 
 	if err := s.Run(); err != nil {
 		t.Fatalf("%v\n%s\n%s", err, op.Transcript(), a.Transcript())
 	}
 
 	ops := op.Transcript()
-	if !strings.Contains(ops, "\nSHOWN\n") || strings.Contains(ops, "\nHIDDEN\n") || !strings.Contains(ops, "\nSHOWN AGAIN\n") {
-		t.Errorf("the operator's PRINTs:\n%s", ops)
+	if !strings.Contains(ops, " defined, 100 blocks") || strings.Contains(ops, " defined, 200 blocks") ||
+		!strings.Contains(ops, " defined, 300 blocks") {
+		t.Errorf("the operator's RAMDISK reports:\n%s", ops)
 	}
 }

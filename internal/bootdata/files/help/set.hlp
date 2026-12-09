@@ -1189,9 +1189,9 @@
 2 RADIX
 
    Sets the radix of the console: the base of the numbers without a radix
-   prefix (X^, D^, O^) that PRINT and the expressions of the console read
-   and write.  SHOW RADIX displays it.  The debugger has a radix of its
-   own.
+   prefix (X^, D^, O^) that the console's expressions read, as
+   INITIALIZE/VAX's page count does, and that SHOW STACK writes.  SHOW
+   RADIX displays it.  The debugger has a radix of its own.
 
    In a multiuser system (govax --multiuser), only the console session,
    which belongs to the operator, can use this command.  Any other
@@ -1207,9 +1207,10 @@
 3 Examples
 
    1.$ SET RADIX HEXADECIMAL
-     $ PRINT 10+10
+     $ SHOW RADIX
+     Radix = 16
 
-     Prints 00000020.
+     Makes the console's radix hexadecimal.
 
 2 RESTART_VALUE
 
@@ -1815,13 +1816,14 @@
 
 2 VERBOSE
 
-   Turns the verbose messages of the console on or off: the output of
-   PRINT, and the message displayed when a HALT stops the CPU.  The
+   Turns the verbose messages of the console on or off: the reports of
+   MOUNT, of DEFINE/DEVICE's RAM disks, and of the system and default
+   volumes, and the message displayed when a HALT stops the CPU.  The
    messages are on unless SET NOVERBOSE has turned them off.
 
    In a multiuser system, each session has its own setting.  It turns the
-   PRINT output and MOUNT reports of that session on or off, and those of
-   no other session.
+   MOUNT and RAM disk reports of that session on or off, and those of no
+   other session.
 
    Format
 
