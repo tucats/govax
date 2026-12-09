@@ -8,8 +8,8 @@ results"). govax's groundwork (subtask 3) done 2026-12-09. WHAT itself
 tests (subtask 5), done 2026-12-09. WHAT on VMS (subtask 6) done
 2026-12-09: built there from govax's compiler's MACRO, as govax's
 WHAT.EXE can't run on a VAX. Documents and close-out (subtask 7) done
-2026-12-09; the phase is done, the author's hands-on checks ("Hands-on
-checks by the author") waiting for the author's run.
+2026-12-09; the phase is done. The author's hands-on checks ("Hands-on
+checks by the author") all passed, 2026-12-09.
 
 The author's request (2026-12-09): write a new utility, WHAT, in PL/I,
 its sources in the `SYS$EXAMPLES` area. It is an installed image, with
@@ -1041,10 +1041,14 @@ as `SYS$EXAMPLES:WHAT.TXT` says unless the step says otherwise.
     and on the host's clock WHAT's lines all fall in one second.
   - "Hands-on checks by the author" lists six checks for the author.
 
+- **2026-12-09** — The author ran "Hands-on checks by the author": all
+  six passed. Item 6's optional question, whether govax's own
+  PLIGRTL.EXE, copied rather than built on the VAX, runs WHAT there, had
+  no separate report, so it stays a follow-up below.
+
 ## Where things stand
 
-The phase is done. The author's hands-on checks ("Hands-on checks by
-the author") wait for the author's run; their results go in the log.
+The phase is done, and the author's hands-on checks passed (2026-12-09).
 
 Follow-ups, outside the phase:
 
