@@ -6,8 +6,8 @@ Subtask 1's survey and probe round 1 done 2026-12-09, round 1 run on
 VMS 7.1 the same day ("Round 1's results"); round 2 written and run the
 same day ("Round 2's results"); round 3 written and run the same day
 ("Round 3's results"); round 4 written and run the same day ("Round
-4's results"). Subtask 1 done 2026-12-09; subtasks 2 and 3 the same
-day.
+4's results"). Subtask 1 done 2026-12-09; subtasks 2 to 10 the same
+day. **Done** 2026-12-09; "Where things stand" has what it left.
 
 The author's request (2026-12-09): review which LIB$ routines govax still
 lacks (LIB$FIND_IMAGE_SYMBOL, LIB$GET_LOGICAL, LIB$SET_LOGICAL were the
@@ -1081,7 +1081,7 @@ out.
     the VMS run and oracle; USERS-GUIDE.md's Appendix B (the new routines,
     TPARSE and TABLE_PARSE, and the routines still stubbed); HELP if a
     topic lists routines; PLAN.md's summary; DEVIATIONS.md for what stays
-    unconfirmed.
+    unconfirmed (done 2026-12-09).
 
 ## Progress log
 
@@ -1752,4 +1752,41 @@ Unconfirmed, as the probes didn't try them:
   toward zero is the largest value, as IEEE's rule has it; the IBM
   unnormalized and CRAY range options are taken but change nothing; a
   FORCE option that doesn't apply to the output isn't an error.
+
+### 2026-12-09 — subtask 10: close-out
+
+The probes were run on VMS 7.1 in rounds 1 to 4, and every program is
+replayed by an oracle test in `internal/librtl` (the README's "The oracle
+tests" table): `TestLib158FindImageSymbolOracle` (and its paging twin),
+`...TreesOracle`, `...GetquiOracle`, `...NodeNameOracle`,
+`...FaultOracle`, `...TierCOracle`, and `...TierDOracle`. Each builds
+the programs with MACRO and LINK and runs them on a whole govax
+(`consoletest.System`), so they are the console tests this subtask
+names; none was added to the slow console suite.
+
+USERS-GUIDE.md's Appendix B now says that every entry of 7.3's LIBRTL
+and LIBRTL2 is provided but 15 (the OTS$CVTxP_R9 JSB routines and three
+`$$` entries), and lists this phase's routines, LIB$TPARSE and
+LIB$TABLE_PARSE, and the OTS$ and FOR$ entries, which it hadn't. It
+notes LIB$GET_LOGICAL as govax's own and OTS$DIV_PK_SHORT's deliberate
+difference. Appendix A has `$CREATE_UID` (subtask 8). No HELP topic
+lists the routines, so HELP is unchanged. PLAN.md has the summary, and
+DEVIATIONS.md an entry, "LIBRTL's last routines beside VMS 7.1's".
+
+## Where things stand
+
+- **The OTS$CVTxP_R9 JSB routines** stay missing-routine stubs: no
+  manual describes which registers hold what, and a probe can't call
+  them without knowing. A later phase could take them up if a COBOL
+  manual of the time turns up.
+- **Unconfirmed choices** are listed in each subtask's log. The ones a
+  fifth probe round could settle: LIB$PARSE_NCB's status and length
+  when an item doesn't fit (with a length argument this time);
+  LIB$COMPARE_UID's result when the first UID is the greater;
+  CVT$FTOF's code 7, its infinities to IEEE, and an inexact denormal;
+  OTS$DIV_PK_LONG with a scaling step under 30 digits that overflows;
+  LIB$CVTDF of D's largest values; and the _P heap's blocks given to
+  LIB$VM_FREE.
+- **No hands-on checks** are needed: every routine is reached by a
+  program the oracles run.
 

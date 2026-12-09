@@ -10557,29 +10557,50 @@ Other VMS services are not yet available.
 ### Appendix B: Run-time library routines
 
 The govax run-time library provides the following routines. They are
-written in Go from DIGITAL's *Run-Time Library* manuals and were
-checked against VMS 7.1 with probe programs. Every other LIBRTL entry
-point is also defined, so that programs link and run, but a call to
-one of them signals `GOVAX-E-NOTIMPL`.
+written in Go from DIGITAL's *Run-Time Library* manuals (and, for
+routines that VMS 7.1 has but no manual describes, from what VMS 7.1
+does when they are called) and were checked against VMS 7.1 with probe
+programs. Every entry point of VMS 7.3's LIBRTL and LIBRTL2 is defined,
+so that programs link and run. Only 15 of them are not provided, and a
+call to one of them signals `GOVAX-E-NOTIMPL`: the twelve JSB routines
+`OTS$CVTDP_R9` to `OTS$CVTRHP_R9`, COBOL's conversions between packed
+decimal and floating, whose register interface was never published,
+and three internal entries, `OTS$$CVT_MUL`, `OTS$$RET_A_CVT_TAB_R1`,
+and `LIB$$GET_VM_POINTERS`.
 
 | Area | Routines |
 | --- | --- |
 | Output and input | `LIB$PUT_OUTPUT`, `LIB$GET_INPUT`, `LIB$GET_COMMAND`, `LIB$GET_FOREIGN` |
 | Strings and descriptors | `STR$` (all routines, including the arithmetic routines), `LIB$SCOPY_DXDX`, `LIB$SCOPY_R_DX`, `LIB$SGET1_DD`, `LIB$SFREE1_DD`, `LIB$SFREEN_DD`, `LIB$ANALYZE_SDESC`, `LIB$LEN`, `LIB$CHAR`, `LIB$ICHAR`, `LIB$INDEX`, `LIB$LOCC`, `LIB$SKPC`, `LIB$SCANC`, `LIB$SPANC`, `LIB$MATCHC`, `LIB$MOVC3`, `LIB$MOVC5`, `LIB$MOVTC`, `LIB$MOVTUC`, `LIB$TRA_ASC_EBC`, `LIB$TRA_EBC_ASC`, `LIB$LOOKUP_KEY`, `LIB$CVT_DX_DX` |
-| Conversion | `LIB$CVT_DTB`, `LIB$CVT_HTB`, `LIB$CVT_OTB`, and `CVT$CONVERT_FLOAT`. As on VMS 7.1, `CVT$CONVERT_FLOAT` converts between every pair of VAX F, D, G, and H, IEEE S, T, and X, IBM short and long, and CRAY formats, in either byte order and with any of its rounding modes. `CVT$FTOF` is a stub. |
+| Conversion | `LIB$CVT_DTB`, `LIB$CVT_HTB`, `LIB$CVT_OTB`, `LIB$CVTDF`, `CVT$CONVERT_FLOAT`, and `CVT$FTOF`. As on VMS 7.1, `CVT$CONVERT_FLOAT` converts between every pair of VAX F, D, G, and H, IEEE S, T, and X, IBM short and long, and CRAY formats, in either byte order and with any of its rounding modes. `CVT$FTOF` does the same, with its own options, and returns a mask of what happened. |
+| OTS$ and FOR$ | `OTS$CVT_L_TI`, `_TU`, `_TB`, `_TO`, `_TZ`, `_TL` and `OTS$CVT_TI_L`, `TU_L`, `TB_L`, `TO_L`, `TZ_L`, `TL_L`; `OTS$CVT_T_F`, `_D`, `_G`, `_H`; `OTS$CNVOUT`, `_G`, `_H`; `OTS$SCOPY_DXDX`, `OTS$SCOPY_R_DX`, `OTS$SGET1_DD`, `OTS$SFREE1_DD`, `OTS$SFREEN_DD`, `OTS$MOVE3`, `OTS$MOVE5`; `OTS$DIV_PK_LONG`, `OTS$DIV_PK_SHORT`; `FOR$CNV_OUT_I`, `_L`, `_O`, `_Z` |
 | Arithmetic and bits | `LIB$ADDX`, `LIB$SUBX`, `LIB$EMUL`, `LIB$EDIV`, `LIB$ADAWI`, `LIB$EMODF`/`D`/`G`/`H`, `LIB$POLYF`/`D`/`G`/`H`, `LIB$EXTV`, `LIB$EXTZV`, `LIB$INSV`, `LIB$FFC`, `LIB$FFS`, `LIB$BBSSI`, `LIB$BBCCI`, `LIB$CRC`, `LIB$CRC_TABLE` |
 | Queues | `LIB$INSQHI`, `LIB$INSQTI`, `LIB$REMQHI`, `LIB$REMQTI` |
-| Conditions | `LIB$SIGNAL`, `LIB$STOP`, `LIB$ESTABLISH`, `LIB$REVERT`, `LIB$SIG_TO_RET`, `LIB$SIG_TO_STOP`, `LIB$MATCH_COND`, `LIB$FIXUP_FLT`, `LIB$INT_OVER`, `LIB$DEC_OVER`, `LIB$FLT_UNDER`, `LIB$CALLG` |
-| Memory | `LIB$GET_VM`, `LIB$FREE_VM`, `LIB$GET_VM_PAGE`, `LIB$FREE_VM_PAGE`, `LIB$CREATE_VM_ZONE`, `LIB$CREATE_USER_VM_ZONE`, `LIB$DELETE_VM_ZONE`, `LIB$RESET_VM_ZONE`, `LIB$FIND_VM_ZONE`, `LIB$SHOW_VM_ZONE`, `LIB$VERIFY_VM_ZONE`, `LIB$STAT_VM`, `LIB$SHOW_VM`, `LIB$VM_MALLOC`, `LIB$VM_CALLOC`, `LIB$VM_REALLOC`, `LIB$VM_FREE` |
+| Conditions | `LIB$SIGNAL`, `LIB$STOP`, `LIB$ESTABLISH`, `LIB$REVERT`, `LIB$SIG_TO_RET`, `LIB$SIG_TO_STOP`, `LIB$MATCH_COND`, `LIB$FIXUP_FLT`, `LIB$INT_OVER`, `LIB$DEC_OVER`, `LIB$FLT_UNDER`, `LIB$CALLG`, `LIB$SIM_TRAP`, `LIB$DECODE_FAULT` |
+| Memory | `LIB$GET_VM`, `LIB$FREE_VM`, `LIB$GET_VM_PAGE`, `LIB$FREE_VM_PAGE`, `LIB$CREATE_VM_ZONE`, `LIB$CREATE_USER_VM_ZONE`, `LIB$DELETE_VM_ZONE`, `LIB$RESET_VM_ZONE`, `LIB$FIND_VM_ZONE`, `LIB$SHOW_VM_ZONE`, `LIB$VERIFY_VM_ZONE`, `LIB$STAT_VM`, `LIB$SHOW_VM`, `LIB$VM_MALLOC`, `LIB$VM_CALLOC`, `LIB$VM_REALLOC`, `LIB$VM_FREE`, and their `_P` forms with `LIB$VM_MALLOC_INIT_P`, which use a heap of their own |
 | Dates and times | `LIB$DATE_TIME`, `LIB$DAY`, `LIB$DAY_OF_WEEK`, `LIB$ADD_TIMES`, `LIB$SUB_TIMES`, `LIB$MULT_DELTA_TIME`, `LIB$MULTF_DELTA_TIME`, `LIB$CVT_TO_INTERNAL_TIME`, `LIB$CVT_FROM_INTERNAL_TIME`, `LIB$CVTF_TO_INTERNAL_TIME`, `LIB$CVTF_FROM_INTERNAL_TIME`, `LIB$CVT_VECTIM`, `LIB$SYS_ASCTIM`, `LIB$FORMAT_DATE_TIME`, `LIB$CONVERT_DATE_STRING`, `LIB$INIT_DATE_TIME_CONTEXT`, `LIB$FREE_DATE_TIME_CONTEXT`, `LIB$GET_DATE_FORMAT`, `LIB$GET_MAXIMUM_DATE_LENGTH` |
-| System service jackets and items | `LIB$SYS_FAO`, `LIB$SYS_FAOL`, `LIB$SYS_GETMSG`, `LIB$SYS_TRNLOG`, `LIB$GETJPI`, `LIB$GETSYI`, `LIB$GETDVI` |
+| System service jackets and items | `LIB$SYS_FAO`, `LIB$SYS_FAOL`, `LIB$SYS_GETMSG`, `LIB$SYS_TRNLOG`, `LIB$GETJPI`, `LIB$GETSYI`, `LIB$GETDVI`, `LIB$GETQUI` |
+| Trees and parsing | `LIB$INSERT_TREE`, `LIB$LOOKUP_TREE`, `LIB$TRAVERSE_TREE`, `LIB$TPARSE`, `LIB$TABLE_PARSE` |
+| Images | `LIB$FIND_IMAGE_SYMBOL`, which activates a shareable image during a run if the process hasn't already |
+| Node names | `LIB$GET_HOSTNAME`, `LIB$EXPAND_NODENAME`, `LIB$COMPRESS_NODENAME`, `LIB$GET_FULLNAME_OFFSET`, `LIB$FIT_NODENAME`, `LIB$TRIM_FULLNAME`, `LIB$COMPARE_NODENAME`, `LIB$BUILD_NODESPEC`, `LIB$PARSE_NCB`. govax is a DECnet-Plus node with no network: its name service knows only the node's own name, `GOVAX`, whose full name is `LOCAL:.GOVAX` |
 | Resources and timers | `LIB$GET_EF`, `LIB$FREE_EF`, `LIB$RESERVE_EF`, `LIB$GET_LUN`, `LIB$FREE_LUN`, `LIB$INIT_TIMER`, `LIB$SHOW_TIMER`, `LIB$STAT_TIMER`, `LIB$FREE_TIMER`, `LIB$WAIT` |
-| The command language | `LIB$GET_SYMBOL`, `LIB$SET_SYMBOL`, `LIB$DELETE_SYMBOL`, `LIB$SET_LOGICAL`, `LIB$DELETE_LOGICAL`, `LIB$GET_COMMON`, `LIB$PUT_COMMON`, `LIB$DO_COMMAND`, `LIB$RUN_PROGRAM`, `LIB$DISABLE_CTRL`, `LIB$ENABLE_CTRL`, `LIB$PAUSE`, `LIB$ATTACH`, `LIB$SPAWN` |
+| The command language | `LIB$GET_SYMBOL`, `LIB$SET_SYMBOL`, `LIB$DELETE_SYMBOL`, `LIB$SET_LOGICAL`, `LIB$DELETE_LOGICAL`, `LIB$GET_COMMON`, `LIB$PUT_COMMON`, `LIB$DO_COMMAND`, `LIB$RUN_PROGRAM`, `LIB$DISABLE_CTRL`, `LIB$ENABLE_CTRL`, `LIB$PAUSE`, `LIB$ATTACH`, `LIB$SPAWN`, and govax's own `LIB$GET_LOGICAL` (see below) |
 | Files | `LIB$FIND_FILE`, `LIB$FIND_FILE_END`, `LIB$FILE_SCAN`, `LIB$FILE_SCAN_END`, `LIB$DELETE_FILE`, `LIB$RENAME_FILE`, `LIB$FID_TO_NAME`, `LIB$TRIM_FILESPEC`, `LIB$CREATE_DIR` |
-| Other | `LIB$AST_IN_PROG`, `LIB$ASN_WTH_MBX`, `LIB$GET_USERS_LANGUAGE`, `LIB$GET_ACCNAM`, `LIB$FORMAT_SOGW_PROT`, `LIB$PARSE_SOGW_PROT`, `LIB$PARSE_ACCESS_CODE`, `LIB$CURRENCY`, `LIB$DIGIT_SEP`, `LIB$RADIX_POINT`, `LIB$LP_LINES` |
+| Other | `LIB$AST_IN_PROG`, `LIB$ASN_WTH_MBX`, `LIB$GET_USERS_LANGUAGE`, `LIB$GET_ACCNAM`, `LIB$GET_ACCNAM_BY_CONTEXT`, `LIB$GET_OPCODE`, `LIB$UID_TO_ASCII`, `LIB$ASCII_TO_UID`, `LIB$COMPARE_UID`, `LIB$FORMAT_SOGW_PROT`, `LIB$PARSE_SOGW_PROT`, `LIB$PARSE_ACCESS_CODE`, `LIB$CURRENCY`, `LIB$DIGIT_SEP`, `LIB$RADIX_POINT`, `LIB$LP_LINES` |
 
 The tables `LIB$AB_ASC_EBC`, `LIB$AB_EBC_ASC`, and `LIB$AB_UPCASE` are
 also provided, as are the JSB entry points of the string routines.
+
+`LIB$GET_LOGICAL` is govax's own, not VMS 7.x's: it is the routine of
+that name in VSI's later *LIB$* manual, which translates a logical name
+as `$TRNLNM` does and returns its equivalence string, its length, and
+its attributes. Its entry follows VMS 7.3's last one, so programs that
+don't call it link as they do on VMS, but a program that calls it runs
+only on govax.
+
+`OTS$DIV_PK_SHORT` differs from VMS 7.1's on purpose: VMS's routine
+never returns when its precision-data argument isn't 0, so govax's
+returns the quotient the manual defines, as `OTS$DIV_PK_LONG` does.
 
 The command language routines `CLI$PRESENT`, `CLI$GET_VALUE`,
 `CLI$DCL_PARSE`, and `CLI$DISPATCH` are provided by a module that LINK

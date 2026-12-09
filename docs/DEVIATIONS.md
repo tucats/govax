@@ -3356,3 +3356,34 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     period). VAX FORTRAN's and VAX-11 PL/I's texts weren't copied; PL/I's SUMMARY is the
     1983 manual's.
 - **Status**: open: PRINT. The rest are kept or unconfirmed.
+
+### [Phase 158] LIBRTL's last routines beside VMS 7.1's
+
+- **Where**: `internal/librtl`: `divpk.go`, `cvtftof.go`, `parsencb.go`, `uid.go`,
+  `oldentries.go`, `vmmalloc.go`, `logical.go`, `nodename.go`, `decodefault.go`;
+  `internal/corevms/uid.go`; `internal/vmsdef/govaxdefs.go`. The oracles are
+  `internal/librtl`'s `TestLib158*Oracle` (`testdata/lib158`).
+- **What**:
+  - **OTS$DIV_PK_SHORT** with a precision-data other than 0 never returns on VMS 7.1 (V.40);
+    govax's returns the quotient the manual defines, by OTS$DIV_PK_LONG's rule. Kept: a call
+    that never ends is no behavior a program can use.
+  - **LIB$GET_LOGICAL** is govax's own LIBRTL entry, past VMS 7.3's last (0xC08), from VSI's
+    later manual; VMS 7.x has no such routine. Kept, as the review decided (D.5). A system
+    whose SYS$SHARE holds VMS's own LIBRTL.EXE links against that file's symbols, which
+    haven't it.
+  - **The OTS$CVTxP_R9 JSB routines** (twelve) and three internal `$$` entries stay
+    missing-routine stubs: no manual describes them. Open.
+  - **$CREATE_UID** makes random UIDs (RFC 4122's version 4), not VMS's time-based ones.
+    govax's choice; a program can rely only on each being new.
+  - **CVT$FTOF** takes code 6 as IBM short and 7 as IBM long, the other way round from
+    `$CVTDEF`'s names, because VMS 7.1's wrote IBM short's 4 bytes for code 6 (C26). Code
+    7 is unconfirmed. Its handling of infinities, NaN payloads, inexact denormals, and the
+    IBM and CRAY options the probe didn't try is unconfirmed (the phase doc's subtask 9 log).
+  - **LIB$PARSE_NCB**: the status when an item doesn't fit (LIB$_STRTRU) and which items
+    are then left out are unconfirmed: VMS's was hidden by the probe's access violation.
+  - **LIB$DECODE_FAULT**'s action for a bad access code in an instruction definition is
+    govax's choice (LIB$_INVARG); VMS 7.1 crashed.
+  - **The node name routines** see one node, GOVAX, a DECnet-Plus node with no network.
+    Kept.
+  - The phase doc's logs (subtasks 2 to 9) list each routine's smaller unconfirmed choices.
+- **Status**: open: the OTS$CVTxP_R9 stubs. The rest are kept or unconfirmed.

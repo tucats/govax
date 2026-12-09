@@ -207,7 +207,7 @@ questions, and a progress log extended as that phase is worked.
 | 155 | [PHASE-155 - library updates](PHASE-155%20-%20library%20updates.md) | Library updates serialized: LIBRARY holds a library from reading it to writing it with the hold LBR$OPEN takes (`rms.Session.HoldForUpdate`), so commands and programs wait for each other; a second LIBRARY, and LINK or LIBRARY/LIST, wait up to 120 seconds as VMS 7.1's did, Ctrl/Y pausing the wait for CONTINUE, then fail with OPENIN over RMS$_FLK, and a rewrite never yields, so a reader never sees a library partly written; held to VMS by the lbr155 probe's oracle; a new file held by its creator while written, and whole-file readers as RMS openers, refused at once with RMS$_FLK in each command's message, held to VMS by the shr155 probe's oracle — done 2026-12-08 |
 | 156 | [PHASE-156 - host file system library](PHASE-156%20-%20host%20file%20system%20library.md) | The host file system library: HFSRTL, `HFS$` routines in Go behind a vectored image a VAX program links to as it does LIBRTL, to classify names and open, read, write (text, bytes, blocks), close, delete, rename, search, and make host files and directories, over `internal/hfs`, one host file layer; RMS's condition values where they match, gated by `vax.sysprv.host`; TYPE.EXE types host files through it, and TYPE's `/handler` goes; RMS's host branches, EXE$OPEN, and the commands' host data files on the same layer, every open of a host file one claim in one sharing table (stretch) — planned and done 2026-12-08 (the author's hands-on checks listed in its doc) |
 | 157 | [PHASE-157 - normalized messages](PHASE-157%20-%20normalized%20messages.md) | Normalized messages: every Go command reports a file it couldn't use as VMS does (its facility's OPENIN, OPENOUT, or SEARCHFAIL over RMS's condition), a host file named in quotes with the RMS condition its host error means; no Go error text in a message; VMS's messages for the Go commands' other failures and DCL's own, checked by a probe (`testdata/msg157`); govax's own messages in one facility and the style guide's rules, the compilers' diagnostics among them — planned 2026-12-08, done 2026-12-09 (the author's hands-on checks listed in its doc) |
-| 158 | [PHASE-158 - rounding out LIB](PHASE-158%20-%20rounding%20out%20LIB.md) | Rounding out LIB$: the routines LIBRTL.EXE's vector still stubs (FIND_IMAGE_SYMBOL, the trees, GETQUI, DECODE_FAULT, SIM_TRAP, the node name routines, ...), taking over what Phases 60 and 61 left; LIB$GET_LOGICAL as a govax extension; the OTS$ packed decimal entries; probed on VMS 7.1 — planned and reviewed 2026-12-09 |
+| 158 | [PHASE-158 - rounding out LIB](PHASE-158%20-%20rounding%20out%20LIB.md) | Rounding out LIB$: the routines LIBRTL.EXE's vector still stubs (FIND_IMAGE_SYMBOL, the trees, GETQUI, DECODE_FAULT, SIM_TRAP, the node name routines, ...), taking over what Phases 60 and 61 left; LIB$GET_LOGICAL as a govax extension; the OTS$ packed decimal entries; probed on VMS 7.1 — planned and reviewed 2026-12-09, done 2026-12-09 (all but 15 of 7.3's LIBRTL entries provided) |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2404,3 +2404,40 @@ FORTRAN-MANUAL.md, PLI-MANUAL.md, VAX-VMS-INTERNALS.md (9.12), HELP, and
 DEVIATIONS.md ("Messages that are govax's own") describe it. What it
 left is its doc's "Where things stand": the author's hands-on checks,
 and the question of PRINT at the DCL prompt.
+
+## Rounding out LIB$ (Phase 158)
+
+Phase 158 (planned, reviewed, and done 2026-12-09) built the routines
+LIBRTL.EXE's and LIBRTL2.EXE's transfer vectors still left as stubs,
+taking over what Phases 60 and 61 left. Its doc,
+[PHASE-158 - rounding out LIB](PHASE-158%20-%20rounding%20out%20LIB.md),
+has the census, the survey (S.1 to S.11), four probe rounds' results on
+VMS 7.1 (V.1 to V.43), the decisions (D.1 to D.17), and the log, with
+each routine's unconfirmed choices.
+
+- **The census**: VMS 7.1 has all 322 of 7.3's LIBRTL and LIBRTL2
+  entries, each at 7.3's offset. Of them govax now lacks 15: the twelve
+  OTS$CVTxP_R9 JSB routines, whose interface no manual gives, and three
+  internal `$$` entries.
+- **Tier A**: the balanced binary trees; LIB$FIND_IMAGE_SYMBOL, which
+  activates a shareable image during a run (and its dependencies and
+  LIB$INITIALIZE routines); LIB$GETQUI; LIB$SIM_TRAP and
+  LIB$DECODE_FAULT, which finish or redo a faulting instruction and leave
+  the handler through corevms's `FaultContext`.
+- **Tier B**: LIB$GET_ACCNAM_BY_CONTEXT, LIB$GET_HOSTNAME, and the node
+  name routines, govax a DECnet-Plus node that knows only itself.
+- **Tier C**, routines no manual describes, built from what VMS 7.1 did
+  when called: LIB$CVTDF, LIB$GET_OPCODE, the UID routines with a new
+  `$CREATE_UID`, LIB$PARSE_NCB, and the LIB$VM_*_P family on a heap of
+  its own.
+- **Tier D**: OTS$DIV_PK_LONG and OTS$DIV_PK_SHORT, FOR$CNV_OUT_I, _L,
+  _O, _Z, and CVT$FTOF.
+- **LIB$GET_LOGICAL**, govax's own entry past 7.3's vector (`vmsdef`'s
+  `GovaxImageSymbols`), from VSI's later manual.
+
+Every probe program is replayed by an oracle test in `internal/librtl`
+(`TestLib158*Oracle`), each line held to VMS 7.1's but for the few the
+README names. USERS-GUIDE.md's Appendices A and B, VAX-VMS-INTERNALS.md
+(the fault context), and DEVIATIONS.md ("LIBRTL's last routines")
+describe it. What it left is its doc's "Where things stand".
+
