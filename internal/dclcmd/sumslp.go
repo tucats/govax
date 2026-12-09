@@ -86,14 +86,11 @@ func (c *Context) EditSum(req EditSumRequest) error {
 
 	in, err := s.ReadConvertInput(req.Input, 0, false)
 	if err != nil {
-		f, ok := c.openFailureOf(err, req.Input, "")
-		if !ok {
-			return FileFailure(err, req.Input)
-		}
+		f := s.Condition(err, req.Input, "", false)
 
 		return vmserrors.ConditionError{
-			Status: f.sts | stsInhibitMsg,
-			Text:   "SUM-I-OPENIN, " + sumOpenText(f.name) + "\n" + f.lines(),
+			Status: f.Status | stsInhibitMsg,
+			Text:   "SUM-I-OPENIN, " + sumOpenText(f.Name) + "\n" + conditionLines(f),
 		}
 	}
 
@@ -192,12 +189,9 @@ func (c *Context) sumUpdates(specs []string, in rms.ParsedName) ([]sumslp.Update
 
 		u, err := s.ReadInputDefaulted(named, dna)
 		if err != nil {
-			f, ok := c.openFailureOf(err, named, dna)
-			if !ok {
-				return nil, FileFailure(err, named)
-			}
+			f := s.Condition(err, named, dna, false)
 
-			c.Printf("%%SUM-I-OPENIN, %s\n%s\n", sumOpenText(f.name), f.lines())
+			c.Printf("%%SUM-I-OPENIN, %s\n%s\n", sumOpenText(f.Name), conditionLines(f))
 
 			continue
 		}

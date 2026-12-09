@@ -71,7 +71,7 @@ func (c *Context) AnalyzeObject(opts AnalyzeOptions) (err error) {
 
 	// A file its process's protection refused is ANALYZE-E-OPENIN or
 	// OPENOUT, ANALYZE/OBJECT's (unconfirmed: the probe ran ANALYZE/RMS_FILE) (openFailure).
-	defer func() { err = openFailure(err, "ANALYZE-E", false) }()
+	defer func() { err = c.openFailure(err, "ANALYZE-E", false) }()
 
 	return c.analyzeFiles(opts, "OBJ", "ANL", anl.TitleObject, func(loc rms.FileLocation) ([]anl.Line, int, rms.FileLocation, error) {
 		records, found, err := c.analyzeRecords(loc, opts)
@@ -91,7 +91,7 @@ func (c *Context) AnalyzeObject(opts AnalyzeOptions) (err error) {
 func (c *Context) AnalyzeImage(opts AnalyzeOptions) (err error) {
 	// A file its process's protection refused is ANALYZE-E-OPENIN or
 	// OPENOUT, ANALYZE/IMAGE's (unconfirmed: the probe ran ANALYZE/RMS_FILE) (openFailure).
-	defer func() { err = openFailure(err, "ANALYZE-E", false) }()
+	defer func() { err = c.openFailure(err, "ANALYZE-E", false) }()
 
 	return c.analyzeFiles(opts, "EXE", "ANI", anl.TitleImage, func(loc rms.FileLocation) ([]anl.Line, int, rms.FileLocation, error) {
 		data, found, err := c.ContainerSession.ReadRawFile(loc)

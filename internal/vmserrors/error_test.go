@@ -1,6 +1,10 @@
 package vmserrors
 
-import "testing"
+import (
+	"errors"
+	"fmt"
+	"testing"
+)
 
 func TestErrorAccvioWithArgument(t *testing.T) {
 	err := New(SS_ACCVIO, uint32(0xDEADBEEF))
@@ -61,11 +65,53 @@ func TestErrorMountCodesFormatDeviceName(t *testing.T) {
 		t.Errorf("SS_DEVNOTMOUNT.Error() = %q, want %q", got, want)
 	}
 
+	// A wrapped Go error isn't part of the message (D.4 of
+	// docs/planning/PHASE-157 - normalized messages.md).
+	defer noInlineCause()()
+
 	cause := New(SS_ACCVIO) // any distinguishable underlying error works here
 	got := Wrap(SS_NOMOUNT, cause, "DUA0").Error()
-	want := "SYSTEM-F-NOMOUNT, Unable to complete MOUNT/DISMOUNT operation on device DUA0: " + cause.Error()
+	want := "SYSTEM-F-NOMOUNT, Unable to complete MOUNT/DISMOUNT operation on device DUA0"
 
 	if got != want {
 		t.Errorf("SS_NOMOUNT.Error() = %q, want %q", got, want)
 	}
+}
+
+// TestShowCause holds a message's Go cause to ShowCause: a line of its
+// own when on, nothing when off; and a Reason to a line of its own
+// either way.
+func TestShowCause(t *testing.T) {
+	defer noInlineCause()()
+
+	cause := errors.New("open x: no such file or directory")
+	msg := "SYSTEM-F-NOMOUNT, Unable to complete MOUNT/DISMOUNT operation on device DUA0"
+
+	if got := Wrap(SS_NOMOUNT, cause, "DUA0").Error(); got != msg {
+		t.Errorf("off: %q", got)
+	}
+
+	ShowCause(true)
+	defer ShowCause(false)
+
+	if got, want := Wrap(SS_NOMOUNT, cause, "DUA0").Error(), msg+"\n-GOVAX-I-CAUSE, "+cause.Error(); got != want {
+		t.Errorf("on: %q, want %q", got, want)
+	}
+
+	if got, want := Wrap(SS_NOMOUNT, Reason("it has no EXIT"), "DUA0").Error(), msg+"\n-GOVAX-I-REASON, it has no EXIT"; got != want {
+		t.Errorf("a reason: %q, want %q", got, want)
+	}
+
+	wrapped := fmt.Errorf("lbr: %w", Reason("no such module"))
+	if got, want := Wrap(SS_NOMOUNT, wrapped, "DUA0").Error(), msg+"\n-GOVAX-I-REASON, no such module\n-GOVAX-I-CAUSE, lbr: no such module"; got != want {
+		t.Errorf("a wrapped reason: %q, want %q", got, want)
+	}
+}
+
+// noInlineCause turns InlineCause off, and returns what turns it back.
+func noInlineCause() func() {
+	was := InlineCause
+	InlineCause = false
+
+	return func() { InlineCause = was }
 }

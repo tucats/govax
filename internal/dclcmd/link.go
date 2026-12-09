@@ -141,7 +141,7 @@ func (c *Context) Link(opts LinkOptions) (err error) {
 
 	// A file its process's protection refused is LINK-F-OPENIN or
 	// OPENOUT, VMS 7.1's (openFailure).
-	defer func() { err = openFailure(err, "LINK-F", false) }()
+	defer func() { err = c.openFailure(err, "LINK-F", false) }()
 
 	s := c.ContainerSession
 

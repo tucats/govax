@@ -45,7 +45,7 @@ func (c *Context) AnalyzeRMSFile(opts AnalyzeRMSOptions) (err error) {
 
 	// A file its process's protection refused is ANALYZE-E-OPENIN or
 	// OPENOUT, VMS 7.1's (openFailure).
-	defer func() { err = openFailure(err, "ANALYZE-E", false) }()
+	defer func() { err = c.openFailure(err, "ANALYZE-E", false) }()
 
 	s := c.ContainerSession
 

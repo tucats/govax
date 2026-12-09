@@ -265,7 +265,7 @@ func TestAnalyzeImage_errors(t *testing.T) {
 		t.Errorf("ANALYZE of a short file: %v, want CLI_ANALYZE", err)
 	}
 
-	if err := d.Dispatch(`ANALYZE/IMAGE "` + filepath.Join(dir, "missing.exe") + `"`); !errors.Is(err, vmserrors.New(vmserrors.SS_NOSUCHFILE)) {
-		t.Errorf("ANALYZE of a missing file: %v, want SS_NOSUCHFILE", err)
+	if err := d.Dispatch(`ANALYZE/IMAGE "` + filepath.Join(dir, "missing.exe") + `"`); !isOpenFailure(err, "ANALYZE-E-OPENIN", "-RMS-E-FNF") {
+		t.Errorf("ANALYZE of a missing file: %v, want OPENIN over RMS$_FNF", err)
 	}
 }

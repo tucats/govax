@@ -329,17 +329,39 @@ func TestMacro_namedObject(t *testing.T) {
 	}
 }
 
+// isOpenFailure reports whether err is a utility's message about a file
+// it couldn't use (docs/planning/PHASE-157 - normalized messages.md): its
+// first line holding first, and a line under it beginning with rms.
+func isOpenFailure(err error, first, rms string) bool {
+	if err == nil {
+		return false
+	}
+
+	lines := strings.Split(err.Error(), "\n")
+	if !strings.Contains(lines[0], first) {
+		return false
+	}
+
+	for _, l := range lines[1:] {
+		if strings.HasPrefix(l, rms) {
+			return true
+		}
+	}
+
+	return false
+}
+
 func TestMacro_missingSource(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
 
 	err := c.cmd().Macro(dclcmd.MacroOptions{Source: filepath.Join(t.TempDir(), "none.mar")})
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_NOSUCHFILE)) {
-		t.Errorf("Macro error = %v, want SS_NOSUCHFILE", err)
+	if !isOpenFailure(err, "MACRO-E-OPENIN", "-RMS-E-FNF") {
+		t.Errorf("Macro error = %v, want OPENIN over RMS$_FNF", err)
 	}
 
-	if err := c.cmd().Macro(dclcmd.MacroOptions{Source: "DUB0:[X]NONE.MAR"}); !errors.Is(err, vmserrors.New(vmserrors.SS_DEVNOTMOUNT)) {
-		t.Errorf("Macro error = %v, want SS_DEVNOTMOUNT", err)
+	if err := c.cmd().Macro(dclcmd.MacroOptions{Source: "DUB0:[X]NONE.MAR"}); !isOpenFailure(err, "MACRO-E-OPENIN, error opening DUB0:[X]NONE.MAR; as input", "-RMS-F-DEV") {
+		t.Errorf("Macro error = %v, want OPENIN over RMS$_DEV", err)
 	}
 }
 

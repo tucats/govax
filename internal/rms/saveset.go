@@ -204,7 +204,7 @@ func (s *Session) openHostSaveSet(path string) (*SaveSetFile, error) {
 	case hfs.Status(err) == hfs.StatusFLK:
 		return nil, newDCLFileError(path, rmsFileLocked)
 	case hfs.Status(err) == hfs.StatusIsDir:
-		return nil, fmt.Errorf("rms: opening %s: %s: is a directory, not a file", path, path)
+		return nil, &hfs.Error{Op: "open", Path: path, Status: hfs.StatusIsDir}
 	default:
 		return nil, fmt.Errorf("rms: opening %s: %w", path, hostFailure(path, err))
 	}

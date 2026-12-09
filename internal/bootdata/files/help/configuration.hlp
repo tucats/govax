@@ -315,6 +315,14 @@
                                      Failing that, the routine returns
                                      ENGLISH and LIB$_ENGLUSED.
 
+       vax.messages.cause            When true, a message that govax
+                                     made from an error of the host or
+                                     of its own code is followed by that
+                                     error's text, on a line that starts
+                                     -GOVAX-I-CAUSE.  It is for finding
+                                     a fault in govax.  Default false:
+                                     messages hold only their VMS text.
+
        vax.runtime.random            When true, the numbers of MTH$RANDOM
                                      come from the cryptographic
                                      generator of the host, and cannot be

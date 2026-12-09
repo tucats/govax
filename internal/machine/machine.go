@@ -493,6 +493,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	sys.SetSysgen(sysgenSettings(m.paging))
 	sys.HostRequiresSYSPRV = settings.GetBool(corevms.HostSYSPRVSetting)
 	sys.FConfigRequiresSYSPRV = settings.GetBool(corevms.FConfigSYSPRVSetting)
+	vmserrors.ShowCause(settings.GetBool(vmserrors.CauseSetting))
 	sys.SetAuthorizationFile(m.AuthorizationFile)
 	// The queue manager is the session's, kept across the Systems an
 	// INITIALIZE/MEMORY makes, so that it keeps running (and keeps its

@@ -510,7 +510,7 @@ func TestPLIIncludeMissing(t *testing.T) {
 	got := out.String()
 	for _, want := range []string{
 		"%PLIG-F-INCLOPEN, can't read the %INCLUDE file 'GONE': ",
-		"File DUA0:[000000]GONE.PLI not found",
+		"error opening DUA0:[000000]GONE.PLI; as input\n-RMS-E-FNF, file not found\n",
 		"  at line 2 of DUA0:[000000]MAIN.PLI;1\n    %INCLUDE 'GONE';\n    ^\n",
 		"%PLIG-I-SUMMARY, Completed with 1 error(s), 0 warning(s), 0 informational message(s)",
 	} {

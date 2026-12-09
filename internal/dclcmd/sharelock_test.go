@@ -46,9 +46,9 @@ func shareLockContext(t *testing.T, name string, files map[string][]string) (*Co
 	return c, out
 }
 
-// conditionOf is err's condition value and text, the message shown when
+// statusAndText is err's condition value and text, the message shown when
 // it isn't marked shown.
-func conditionOf(err error) (uint32, string) {
+func statusAndText(err error) (uint32, string) {
 	var ce vmserrors.ConditionError
 	if errors.As(err, &ce) {
 		return ce.Status, ce.Text
@@ -101,7 +101,7 @@ func TestUtilitiesRefuseLockedFile(t *testing.T) {
 
 			c, _ := shareLockContext(t, tc.held, files)
 
-			status, text := conditionOf(tc.run(c))
+			status, text := statusAndText(tc.run(c))
 			if want := tc.text + "\n" + lockedFLK; text != want {
 				t.Errorf("%s:\n got %q\nwant %q", tc.name, text, want)
 			}
@@ -122,14 +122,14 @@ func TestAppendAndSearchLockedFile(t *testing.T) {
 
 	c, out := shareLockContext(t, "NEWW.TXT", map[string][]string{"ONE.TXT": {"one"}})
 
-	status, text := conditionOf(c.Append(AppendOptions{Inputs: []string{"ONE.TXT"}, Output: "NEWW.TXT"}))
+	status, text := statusAndText(c.Append(AppendOptions{Inputs: []string{"ONE.TXT"}, Output: "NEWW.TXT"}))
 	if want := "APPEND-E-OPENOUT, error opening DUA0:[000000]NEWW.TXT; as output\n" + lockedFLK; text != want || status != appendOpenOutStatus {
 		t.Errorf("APPEND: %%X%08X %q, want %q", status, text, want)
 	}
 
 	out.Reset()
 
-	status, _ = conditionOf(c.Search(SearchOptions{Files: []string{"NEWW.TXT"}, Strings: []string{"HOLDER"}}))
+	status, _ = statusAndText(c.Search(SearchOptions{Files: []string{"NEWW.TXT"}, Strings: []string{"HOLDER"}}))
 	want := "%SEARCH-W-OPENIN, error opening DUA0:[000000]NEWW.TXT;1 as input\n" + lockedFLK + "\n%SEARCH-I-NOMATCHES, no strings matched\n"
 
 	if out.String() != want || status&^stsInhibitMsg != searchNoMatches {
@@ -145,7 +145,7 @@ func TestDeleteLockedFile(t *testing.T) {
 
 	c, _ := shareLockContext(t, "NEWW.TXT", map[string][]string{"NEWW.TXT": {"there before"}, "ONE.TXT": {"one"}})
 
-	status, text := conditionOf(c.Delete([]string{"NEWW.TXT;2"}, false))
+	status, text := statusAndText(c.Delete([]string{"NEWW.TXT;2"}, false))
 	if want := "DELETE-W-FILNOTDEL, error deleting DUA0:[000000]NEWW.TXT;2\n" + lockedFLK; text != want || status != 0x109311F0 {
 		t.Errorf("DELETE: %%X%08X %q, want %q", status, text, want)
 	}
@@ -156,7 +156,7 @@ func TestDeleteLockedFile(t *testing.T) {
 		t.Fatalf("COPY a version above the held one: %v", err)
 	}
 
-	status, text = conditionOf(c.Purge("NEWW.TXT", 1, false))
+	status, text = statusAndText(c.Purge("NEWW.TXT", 1, false))
 	if !strings.Contains(text, "PURGE-W-FILNOTPUR, error deleting DUA0:[000000]NEWW.TXT;2\n"+lockedFLK) || status != 0x10931230 {
 		t.Errorf("PURGE: %%X%08X %q", status, text)
 	}

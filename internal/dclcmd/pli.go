@@ -267,7 +267,7 @@ func (c *Context) PLI(opts PLIOptions) (err error) {
 
 	// A file its process's protection refused is PLIG-F-OPENIN or OPENOUT,
 	// the compiler's facility (openFailure).
-	defer func() { err = openFailure(err, "PLIG-F", false) }()
+	defer func() { err = c.openFailure(err, "PLIG-F", false) }()
 
 	if _, err := opts.listingShow(); err != nil {
 		return err
@@ -303,14 +303,10 @@ func (c *Context) PLI(opts PLIOptions) (err error) {
 
 	for _, group := range groups {
 		if err := c.compilePLI(group, opts); err != nil {
-			c.Printf("%%%s\n", openFailure(err, "PLIG-F", false))
+			err = c.openFailure(err, "PLIG-F", false)
+			c.Printf("%%%s\n", err)
 
-			failed = vmserrors.CLI_PLIERRORS
-
-			var vmsErr vmserrors.VMSError
-			if errors.As(err, &vmsErr) {
-				failed = vmsErr.Status
-			}
+			failed = conditionOf(err, vmserrors.CLI_PLIERRORS)
 		}
 	}
 
@@ -664,13 +660,7 @@ func (pi *pliIncludes) openInclude(name string, from *source.File) (*source.File
 
 	records, found, err := s.ReadRecordFile(loc, rms.TextRecords)
 	if err != nil {
-		// A missing file is the commonest failure: its message alone reads
-		// best inside the compiler's.
-		if isMissingFile(err) {
-			return nil, vmserrors.New(vmserrors.SS_NOSUCHFILE, loc.Name)
-		}
-
-		return nil, FileFailure(err, loc.Name)
+		return nil, pi.c.includeFailure(err, loc.Name)
 	}
 
 	return &source.File{Spec: sourceSpec(found), Lines: recordLines(records), Handle: found}, nil

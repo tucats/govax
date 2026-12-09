@@ -367,7 +367,7 @@ func (c *Context) Fortran(opts FortranOptions) (err error) {
 
 	// A file its process's protection refused is FORT-F-OPENIN or
 	// OPENOUT, the compiler's (unconfirmed: govax has no VAX FORTRAN to ask) (openFailure).
-	defer func() { err = openFailure(err, "FORT-F", false) }()
+	defer func() { err = c.openFailure(err, "FORT-F", false) }()
 
 	if _, err := opts.Continuations.limit(); err != nil {
 		return err
@@ -447,14 +447,10 @@ func (c *Context) Fortran(opts FortranOptions) (err error) {
 
 	for _, group := range groups {
 		if err := c.compileFortran(group, opts); err != nil {
+			err = c.openFailure(err, "FORT-F", false)
 			c.Printf("%%%s\n", err)
 
-			failed = vmserrors.CLI_FORERRORS
-
-			var vmsErr vmserrors.VMSError
-			if errors.As(err, &vmsErr) {
-				failed = vmsErr.Status
-			}
+			failed = conditionOf(err, vmserrors.CLI_FORERRORS)
 		}
 	}
 
@@ -733,14 +729,7 @@ func (fi *fortranIncludes) openInclude(name string, from *source.File) (*source.
 
 	records, found, err := readFortranSource(s, loc)
 	if err != nil {
-		// A missing file is the commonest failure: its message alone,
-		// without the reasons beneath it, reads best inside the
-		// compiler's.
-		if isMissingFile(err) {
-			return nil, vmserrors.New(vmserrors.SS_NOSUCHFILE, found.Name)
-		}
-
-		return nil, FileFailure(err, found.Name)
+		return nil, fi.c.includeFailure(err, found.Name)
 	}
 
 	return &source.File{Spec: sourceSpec(found), Lines: recordLines(records), Free: formOfType(found) == formFree, Handle: found}, nil

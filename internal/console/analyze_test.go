@@ -167,8 +167,8 @@ func TestAnalyze_errors(t *testing.T) {
 	}
 
 	err = d.Dispatch(`ANALYZE/OBJECT "` + filepath.Join(t.TempDir(), "missing.obj") + `"`)
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_NOSUCHFILE)) {
-		t.Errorf("ANALYZE of a missing file: %v, want SS_NOSUCHFILE", err)
+	if !isOpenFailure(err, "ANALYZE-E-OPENIN", "-RMS-E-FNF") {
+		t.Errorf("ANALYZE of a missing file: %v, want OPENIN over RMS$_FNF", err)
 	}
 }
 

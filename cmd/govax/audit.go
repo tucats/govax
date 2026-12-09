@@ -12,6 +12,7 @@ import (
 	"github.com/tucats/govax/internal/dclshell"
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // configDomain is the configuration keys' reserved domain: every key whose
@@ -58,6 +59,10 @@ var configKeys = func() []settings.Key {
 		// F$CONFIG needs SYSPRV (Phase 147's security review):
 		// internal/machine reads it into the System.
 		{Name: "vax.sysprv.fconfig", Kind: settings.Bool},
+
+		// A message's Go cause, for debugging (docs/planning/PHASE-157 -
+		// normalized messages.md, D.4): internal/machine reads it.
+		{Name: vmserrors.CauseSetting, Kind: settings.Bool},
 
 		{Name: "vax.default.system.file"},
 		{Name: "vax.default.system.device"},

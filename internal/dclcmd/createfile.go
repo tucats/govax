@@ -74,13 +74,13 @@ func (c *Context) CreateFile(req CreateFileRequest) error {
 	// read, as VMS 7.1's was (docs/planning/PHASE-93 - file
 	// protection.md, A.4): CREATE-E-OPENOUT over RMS$_PRV.
 	if err := s.CreateAllowedAs(loc, explicit); err != nil {
-		return openFailure(FileFailure(err, req.File), "CREATE-E", false)
+		return c.openFailure(FileFailure(err, req.File), "CREATE-E", false)
 	}
 
 	created, err := s.CreateRecordFileAs(loc, rms.TextRecords, c.readInputRecords(), explicit)
 	if err != nil {
 		if _, denied := rms.IsDenied(err); denied {
-			return openFailure(FileFailure(err, req.File), "CREATE-E", false)
+			return c.openFailure(FileFailure(err, req.File), "CREATE-E", false)
 		}
 
 		// A volume that filled as the lines were written: the file is

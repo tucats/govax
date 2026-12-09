@@ -1,9 +1,7 @@
 package dclcmd
 
 import (
-	"errors"
 	"fmt"
-	"io/fs"
 	"strconv"
 	"strings"
 
@@ -612,69 +610,13 @@ func (d *differences) lowerVersion(name string) (string, error) {
 
 // openFailure is an input that couldn't be opened, spec with default name
 // dna, as VMS showed it (N12, N20 to N25): the name RMS expanded, RMS's
-// status, and its secondary status for a directory not found.
+// status, and its secondary status for a directory not found
+// (fileMessage).
 //
 //	%DIFF-F-OPENIN, error opening DUA1:[DIF116.IN]NOSUCH.TXT; as input
 //	-RMS-E-FNF, file not found
 func (d *differences) openFailure(err error, spec, dna string) error {
-	f, ok := d.c.openFailureOf(err, spec, dna)
-	if !ok {
-		return FileFailure(err, spec)
-	}
-
-	return vmserrors.ConditionError{Status: vmsdef.DIFOpenIn, Text: "DIFF-F-OPENIN, error opening " + f.name + " as input\n" + f.lines()}
-}
-
-// openFailed is an input a utility couldn't open, as its OPENIN message shows
-// it: the name RMS expanded, and RMS's status and secondary status.
-type openFailed struct {
-	name     string
-	sts, stv uint32
-}
-
-// lines are the message's lines after its first: RMS's status, and its
-// secondary status for a directory not found.
-func (f openFailed) lines() string {
-	text := ConditionLine(f.sts)
-	if f.stv != 0 && f.sts == vmsdef.Symbols["RMS$_DNF"] {
-		text += "\n" + ConditionLine(f.stv)
-	}
-
-	return text
-}
-
-// openFailureOf reads err, an input spec with default name dna couldn't be
-// opened, as an OPENIN message names it (DIFFERENCES' N12, N20 to N25;
-// EDIT/SUM's C17, C18); ok is false for an error that isn't RMS's.
-func (c *Context) openFailureOf(err error, spec, dna string) (f openFailed, ok bool) {
-	var (
-		failure    *rms.ConvertOpenError
-		notMounted *rms.NotMountedError
-		bad        *rms.NameError
-	)
-
-	f.name = strings.ToUpper(spec)
-
-	switch {
-	case errors.As(err, &failure):
-		f.name, f.sts, f.stv = failure.Name, failure.Status, failure.STV
-	case errors.Is(err, fs.ErrNotExist):
-		f.sts = vmsdef.Symbols["RMS$_FNF"]
-	case errors.As(err, &notMounted):
-		// A device with no volume: RMS's DEV, the name as $PARSE writes
-		// it (N23: DUA99:[X]Y.Z;).
-		if parsed, _, perr := c.ContainerSession.Parse(spec, dna, "", true, false); perr == nil {
-			f.name = parsed.String()
-		}
-
-		f.sts = vmsdef.Symbols["RMS$_DEV"]
-	case errors.As(err, &bad):
-		f.sts = bad.Status
-	default:
-		return f, false
-	}
-
-	return f, true
+	return d.c.fileMessage("DIFF-F", "OPENIN", err, spec, dna)
 }
 
 // output is the listing's file: none (SYS$OUTPUT) without /OUTPUT or with

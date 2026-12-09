@@ -2,7 +2,6 @@ package rms
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -90,7 +89,7 @@ func (s *Session) readHostFile(path string, share ReaderSharing) ([]byte, error)
 // readHostWith is readHostFile in the host context ctx.
 func readHostWith(ctx *hfs.Context, path string, share ReaderSharing) ([]byte, error) {
 	if a, err := ctx.Stat(path); err == nil && a.Directory {
-		return nil, fmt.Errorf("%s: is a directory, not a file", path)
+		return nil, &hfs.Error{Op: "open", Path: path, Status: hfs.StatusIsDir}
 	}
 
 	f, err := ctx.Open(path, hfs.ModeRead, hfs.Options{Share: share.hostOps(), ShareGiven: true})

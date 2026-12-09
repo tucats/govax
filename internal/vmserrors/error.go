@@ -1,9 +1,11 @@
 package vmserrors
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
+	"sync/atomic"
 )
 
 // argFormatters maps a message-text substitution marker (the character(s)
@@ -260,13 +262,65 @@ func (e VMSError) message() string {
 	return appendCause(b.String(), e.Cause)
 }
 
-// appendCause appends a wrapped Go error's own message, when present, so
-// the original failure (e.g. an *os.PathError) stays visible for
-// debugging even though it's now reported as a VMS-style status code.
+// showCause says whether a message shows the Go error it wraps
+// (ShowCause).
+var showCause atomic.Bool
+
+// CauseSetting is the configuration key that shows a message's Go cause
+// (ShowCause).
+const CauseSetting = "vax.messages.cause"
+
+// ShowCause sets whether a VMSError's message is followed by the Go error
+// it wraps, on a line of its own, for debugging:
+//
+//	%DCL-E-LINKING, ...
+//	-GOVAX-I-CAUSE, rms: reading X.OBJ: ...
+//
+// Off, the default, a message holds only its VMS text: Go's text is never
+// part of what a user is shown (docs/planning/PHASE-157 - normalized
+// messages.md, D.4). The cause stays reachable by errors.Is and
+// errors.As either way. The configuration key CauseSetting sets it as
+// govax starts.
+func ShowCause(on bool) { showCause.Store(on) }
+
+// Reason is a fact a message's text has no room for, written for the
+// user: a VMSError that wraps one (Wrap) shows it on a line of its own
+// under the message, as VMS shows a second condition, whatever ShowCause
+// says:
+//
+//	%VAX-W-SYSGRAMMAR, DUA0:[SYSTEM.SYSMGR]CONSOLE.DCL on the system volume not used
+//	-GOVAX-I-REASON, it has no EXIT
+type Reason string
+
+func (r Reason) Error() string { return string(r) }
+
+// InlineCause keeps a wrapped error's text at the end of the message's
+// line, after ": ", as govax showed it before Phase 157. It is on while
+// the phase converts its commands, whose messages still depend on the
+// cause, and goes off when they no longer do (the phase's progress log
+// says when); then a message holds no Go text.
+var InlineCause = true
+
+// appendCause is msg, followed by a Reason that cause holds on a line of
+// its own, and by the Go error cause on a line of its own when ShowCause
+// is on (or at the end of msg's line while InlineCause is on).
 func appendCause(msg string, cause error) string {
 	if cause == nil {
 		return msg
 	}
 
-	return msg + ": " + cause.Error()
+	if InlineCause {
+		return msg + ": " + cause.Error()
+	}
+
+	var reason Reason
+	if errors.As(cause, &reason) {
+		msg += "\n-GOVAX-I-REASON, " + string(reason)
+	}
+
+	if !showCause.Load() || cause.Error() == string(reason) {
+		return msg
+	}
+
+	return msg + "\n-GOVAX-I-CAUSE, " + cause.Error()
 }

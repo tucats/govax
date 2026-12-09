@@ -11,6 +11,7 @@ import (
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/testproc"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -227,13 +228,13 @@ func TestFortran_failures(t *testing.T) {
 	t.Chdir(dir) // where default outputs go
 
 	err := c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources(filepath.Join(dir, "none"))})
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_NOSUCHFILE)) {
-		t.Errorf("missing source: %v, want SS_NOSUCHFILE", err)
+	if !isOpenFailure(err, "FORT-F-OPENIN", "-RMS-E-FNF") {
+		t.Errorf("missing source: %v, want OPENIN over RMS$_FNF", err)
 	}
 
 	err = c.cmd().Fortran(dclcmd.FortranOptions{Sources: dclcmd.FortranSources("DUB0:[X]NONE.FOR")})
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_DEVNOTMOUNT)) {
-		t.Errorf("unmounted volume: %v, want SS_DEVNOTMOUNT", err)
+	if !isOpenFailure(err, "FORT-F-OPENIN", "-RMS-F-DEV") {
+		t.Errorf("unmounted volume: %v, want OPENIN over RMS$_DEV", err)
 	}
 
 	src := filepath.Join(dir, "prog.mar")
@@ -294,7 +295,7 @@ func TestDispatch_fortran(t *testing.T) {
 		t.Fatalf("FORTRAN of a list: %v", err)
 	}
 
-	if !strings.Contains(buf.String(), "NOSUCHFILE") || strings.Count(buf.String(), "%") != 1 {
+	if !strings.Contains(buf.String(), "%FORT-F-OPENIN, ") || !strings.Contains(buf.String(), "-RMS-E-FNF") || strings.Count(buf.String(), "%") != 1 {
 		t.Errorf("the list's output = %q, want the one failure", buf.String())
 	}
 
@@ -302,8 +303,8 @@ func TestDispatch_fortran(t *testing.T) {
 		checkMACRO(t, c, buf, rms.FileLocation{Host: true, Name: filepath.Join(dir, name)}, "SQUARES")
 	}
 
-	if status := c.Status() &^ stsInhibitMsg; status != vmserrors.SS_NOSUCHFILE {
-		t.Errorf("$STATUS after the list = %%X%08X, want the failure's, SS_NOSUCHFILE", status)
+	if status := c.Status() &^ stsInhibitMsg; status != vmsdef.Symbols["RMS$_FNF"] {
+		t.Errorf("$STATUS after the list = %%X%08X, want the failure's, RMS$_FNF", status)
 	}
 }
 
@@ -363,7 +364,7 @@ func TestFortran_include(t *testing.T) {
 	}
 
 	if out := buf.String(); !strings.HasPrefix(out, "%FORT-F-INCLOPEN, can't read the INCLUDE file 'nowhere': ") ||
-		!strings.Contains(out, "NOSUCHFILE") || !strings.Contains(out, "at line 2 of "+bad) {
+		!strings.Contains(out, "\n-RMS-E-FNF, file not found\n") || !strings.Contains(out, "at line 2 of "+bad) {
 		t.Errorf("message:\n%s", out)
 	}
 

@@ -2,7 +2,7 @@ package dclcmd
 
 import (
 	"errors"
-	"io/fs"
+	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -138,45 +138,58 @@ func outputFileName(source rms.FileLocation, typ string) string {
 }
 
 // FileFailure turns an error finding, reading, or creating a file into
-// the console's status for it, as TYPE and COPY report the same
-// failures.
+// the console's status for it.
 //
-// A refusal by the process's protection is a *DeniedFailure, which the
-// utility running turns into its own OPENIN or OPENOUT (openFailure).
+// A refusal by the process's protection is a *DeniedFailure, a file
+// another opener keeps the process from a *LockedFailure, and any other
+// failure a *FileProblem: a utility turns each into its own OPENIN or
+// OPENOUT (Context.openFailure). A command with no facility of its own
+// shows RMS's condition alone (docs/planning/PHASE-157 - normalized
+// messages.md, D.2).
 func FileFailure(err error, spec string) error {
+	return fileFailure(err, spec, false)
+}
+
+// OutputFailure is FileFailure for a file the command was making or
+// writing: a utility reports it with its OPENOUT.
+func OutputFailure(err error, spec string) error {
+	return fileFailure(err, spec, true)
+}
+
+// fileFailure is FileFailure, output saying whether the file was one
+// being made or written.
+func fileFailure(err error, spec string, output bool) error {
 	if lnmErr := logicalNameFailure(err); lnmErr != nil {
 		return lnmErr
 	}
 
-	// A file another opener keeps the process from is a *LockedFailure,
-	// which the utility turns into its own OPENIN, as a refusal by
-	// protection.
-	var locked *rms.LockedError
-	if errors.As(err, &locked) {
-		return &LockedFailure{Name: locked.Name, err: err}
+	// A failure already read passes through.
+	var (
+		problem *FileProblem
+		denied  *DeniedFailure
+		locked  *LockedFailure
+	)
+
+	if errors.As(err, &problem) || errors.As(err, &denied) || errors.As(err, &locked) {
+		return err
 	}
 
-	if denied, ok := rms.IsDenied(err); ok {
-		f := &DeniedFailure{Name: strings.ToUpper(spec), err: err}
-		if denied != nil {
-			f.Output = denied.Output
+	var lockedErr *rms.LockedError
+	if errors.As(err, &lockedErr) {
+		return &LockedFailure{Name: lockedErr.Name, err: err}
+	}
 
-			if denied.Name != "" {
-				f.Name = denied.Name
+	if deniedErr, ok := rms.IsDenied(err); ok {
+		f := &DeniedFailure{Name: strings.ToUpper(spec), Output: output, err: err}
+		if deniedErr != nil {
+			f.Output = f.Output || deniedErr.Output
+
+			if deniedErr.Name != "" {
+				f.Name = deniedErr.Name
 			}
 		}
 
 		return f
-	}
-
-	var notMounted *rms.NotMountedError
-	if errors.As(err, &notMounted) {
-		return notMountedFailure(notMounted)
-	}
-
-	var notFound *rms.NotFoundError
-	if errors.As(err, &notFound) || errors.Is(err, fs.ErrNotExist) {
-		return vmserrors.Wrap(vmserrors.SS_NOSUCHFILE, err, spec)
 	}
 
 	var ambiguous *rms.AmbiguousError
@@ -184,25 +197,33 @@ func FileFailure(err error, spec string) error {
 		return vmserrors.Wrap(vmserrors.CLI_AMBIGUOUS, err, "file specification", spec)
 	}
 
-	// A volume with no room for what was being written is RMS$_FUL, not a
-	// bad specification, with no STV, as VMS 7.1's utilities showed it
-	// (testdata/err113's FULL).
-	if rms.DeviceFull(err) {
-		text := strings.TrimPrefix(ConditionLine(rmsFUL), "-")
+	return &FileProblem{Spec: spec, Output: output, err: err}
+}
 
-		return vmserrors.ConditionError{Status: rmsFUL, Text: text}
-	}
+// FileProblem is a file a command couldn't find, open, read, or make, for
+// any reason but protection or a lock: Spec is the file as the command
+// named it, and Output says it was one being made or written. Its text is
+// RMS's condition alone (rms.Session.Condition, without a session); a
+// utility shows its own OPENIN or OPENOUT over it (Context.openFailure).
+type FileProblem struct {
+	Spec   string
+	Output bool
+	err    error
+}
 
-	// A file the volume couldn't make a header for is RMS$_CRE and its
-	// reason (unconfirmed for a utility but COPY: testdata/err113, round 2's
-	// HDRFULL, was COPY's).
-	if created, ok := rms.AsCreateError(err); ok {
-		text := strings.TrimPrefix(ConditionLine(created.Status()), "-") + "\n" + ConditionLine(created.STV)
+func (e *FileProblem) Error() string {
+	var s *rms.Session
 
-		return vmserrors.ConditionError{Status: created.Status(), Text: text}
-	}
+	return strings.TrimPrefix(conditionLines(s.Condition(e.err, e.Spec, "", e.Output)), "-")
+}
 
-	return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, spec)
+func (e *FileProblem) Unwrap() error { return e.err }
+
+// Status is the failure's RMS condition, as $STATUS takes it.
+func (e *FileProblem) Status() uint32 {
+	var s *rms.Session
+
+	return s.Condition(e.err, e.Spec, "", e.Output).Status
 }
 
 // expandedName is specText as RMS's $PARSE expands it ("DUA1:[A]B.DAT;"),
@@ -261,11 +282,17 @@ func (e *LockedFailure) Error() string {
 
 func (e *LockedFailure) Unwrap() error { return e.err }
 
-// utilityFacilities is the facility number of each utility whose OPENIN
-// over RMS$_FLK VMS 7.1 showed a $STATUS for (testdata/shr155), by its
-// message prefix's facility.
+// utilityFacilities is the facility number of each utility whose shared
+// messages (OPENIN, OPENOUT, SEARCHFAIL, READERR) VMS 7.1 showed a
+// $STATUS for, by its message prefix's facility: testdata/shr155, and
+// the msg157 probe's round 2 (docs/planning/PHASE-157 - normalized
+// messages.md, V.6). MACRO's messages are CLI's (3); PURGE's are
+// DELETE's.
 var utilityFacilities = map[string]uint32{
-	"MACRO": 3, "LINK": 100, "COPY": 103, "DIFF": 108, "APPEND": 113, "LIBRAR": 134, "TYPE": 149,
+	"MACRO": 3, "CDU": 17, "LINK": 100, "COPY": 103, "DIFF": 108, "APPEND": 113, "MOUNT": 114,
+	"SET": 119, "SHOW": 120, "DIRECT": 121, "LIBRAR": 134, "RENAME": 144, "DELETE": 147,
+	"PURGE": 147, "TYPE": 149, "BACKUP": 163, "ANALYZE": 177, "CONV": 178, "FDL": 180,
+	"PRINT": 191, "SUBMIT": 193, "DUMP": 205, "SEARCH": 215,
 }
 
 // utilityStatus is the condition value of a utility's shared message msg
@@ -286,64 +313,159 @@ func utilityStatus(prefix string, msg uint32) (uint32, bool) {
 	return stsInhibitMsg | number<<16 | msg&^7 | level, true
 }
 
-// lockedOpenIn is a utility's OPENIN for a file another opener kept it
-// from, as VMS 7.1's said it (testdata/shr155):
+// sharedFileMessages are the texts of the utilities' shared messages that
+// name a file, by identifier, each with its SHR$ message number.
+var sharedFileMessages = map[string]struct {
+	text   string
+	number string
+}{
+	"OPENIN":     {"error opening %s as input", "SHR$_OPENIN"},
+	"OPENOUT":    {"error opening %s as output", "SHR$_OPENOUT"},
+	"SEARCHFAIL": {"error searching for %s", "SHR$_SEARCHFAIL"},
+	"READERR":    {"error reading %s", "SHR$_READERR"},
+}
+
+// fileMessage is the message a utility shows for a file it couldn't
+// find, open, read, or make (docs/planning/PHASE-157 - normalized
+// messages.md, D.2): its own shared message ident (OPENIN, OPENOUT,
+// SEARCHFAIL, READERR) under prefix ("MACRO-E"), naming the file as RMS
+// expanded spec with the default name dna (or a host file's path, in
+// quotes), then RMS's condition, and the secondary condition where VMS
+// shows one (conditionLines):
 //
-//	%MACRO-E-OPENIN, error opening SYS$SYSDEVICE:[S155]S155M.MAR;2 as input
-//	-RMS-E-FLK, file currently locked by another user
+//	%MACRO-E-OPENIN, error opening DUA1:[MSG157]NOSUCH.MAR; as input
+//	-RMS-E-FNF, file not found
 //
-// prefix is the utility's ("MACRO-E"); $STATUS is its OPENIN
-// (utilityStatus), or RMS$_FLK for a utility the probe didn't show
-// (unconfirmed).
-func lockedOpenIn(name, prefix string) error {
-	status, ok := utilityStatus(prefix, vmsdef.LibrarySymbols["SHR$_OPENIN"])
+// $STATUS is the shared message in the utility's facility with the
+// inhibit bit set (utilityStatus), or RMS's condition for a utility
+// whose facility no probe showed.
+func (c *Context) fileMessage(prefix, ident string, err error, spec, dna string) error {
+	cond := c.ContainerSession.Condition(err, spec, dna, ident == "OPENOUT")
+
+	return fileConditionMessage(prefix, ident, cond)
+}
+
+// fileConditionMessage is fileMessage for a condition already read.
+func fileConditionMessage(prefix, ident string, cond rms.FileCondition) error {
+	m := sharedFileMessages[ident]
+
+	status, ok := utilityStatus(prefix, vmsdef.LibrarySymbols[m.number])
 	if !ok {
-		status = rmsFLK
+		status = cond.Status
 	}
 
 	return vmserrors.ConditionError{
 		Status: status,
-		Text:   prefix + "-OPENIN, error opening " + name + " as input\n" + ConditionLine(rmsFLK),
+		Text:   prefix + "-" + ident + ", " + fmt.Sprintf(m.text, cond.Name) + "\n" + conditionLines(cond),
 	}
 }
 
+// conditionOf is err's condition value, as $STATUS takes it: a
+// VMSError's or a ConditionError's status, or other for any other error.
+func conditionOf(err error, other uint32) uint32 {
+	var (
+		vmsErr vmserrors.VMSError
+		cond   vmserrors.ConditionError
+	)
+
+	switch {
+	case errors.As(err, &vmsErr):
+		return vmsErr.Status
+	case errors.As(err, &cond):
+		return cond.Status
+	}
+
+	return other
+}
+
+// includeFailure is err, a compiler's failure to read the include file
+// spec, as the text its diagnostic ends with: the file as RMS expanded
+// it, then RMS's condition and the secondary condition under it:
+//
+//	%PLIG-F-INCLOPEN, can't read the %INCLUDE file 'GONE': error opening DUA0:[000000]GONE.PLI; as input
+//	-RMS-E-FNF, file not found
+func (c *Context) includeFailure(err error, spec string) error {
+	cond := c.ContainerSession.Condition(err, spec, "", false)
+
+	return vmserrors.ConditionError{
+		Status: cond.Status,
+		Text:   fmt.Sprintf(sharedFileMessages["OPENIN"].text, cond.Name) + "\n" + conditionLines(cond),
+	}
+}
+
+// conditionLines are RMS's condition and the secondary condition under
+// it, as VMS 7.1's utilities showed them (V.1): the secondary under
+// RMS$_DNF (SS$_NOSUCHFILE), RMS$_CRE (its reason), and RMS$_DNR (a
+// refusal), and none under RMS$_DEV, RMS$_FNF, or the rest.
+func conditionLines(cond rms.FileCondition) string {
+	text := ConditionLine(cond.Status)
+
+	if cond.STV != 0 && secondaryShown[cond.Status] {
+		text += "\n" + ConditionLine(cond.STV)
+	}
+
+	return text
+}
+
+// secondaryShown are the RMS conditions a utility's message shows the
+// secondary condition under.
+var secondaryShown = map[uint32]bool{
+	vmsdef.Symbols["RMS$_DNF"]: true,
+	vmsdef.Symbols["RMS$_CRE"]: true,
+	vmsdef.Symbols["RMS$_DNR"]: true,
+}
+
+// lockedOpenIn is a utility's OPENIN for a file another opener kept it
+// from, as VMS 7.1's said it (testdata/shr155), named with its version:
+//
+//	%MACRO-E-OPENIN, error opening SYS$SYSDEVICE:[S155]S155M.MAR;2 as input
+//	-RMS-E-FLK, file currently locked by another user
+func lockedOpenIn(name, prefix string) error {
+	return fileConditionMessage(prefix, "OPENIN", rms.FileCondition{Name: name, Status: rmsFLK})
+}
+
 // openFailure is err as the utility whose message prefix is prefix
-// ("MACRO-E", "LINK-F") reports a file its process's protection refused,
-// as VMS 7.1's did (the probe's A.4, "Statuses and messages"):
+// ("MACRO-E", "LINK-F") reports a file it couldn't use, as VMS 7.1's did
+// (the probe's A.4 in Phase 93, testdata/shr155, testdata/msg157):
 //
 //	%MACRO-E-OPENIN, error opening DUA1:[A]B.MAR;1 as input
 //	-RMS-E-PRV, insufficient privilege or file protection violation
 //
-// OPENOUT and "as output" for a file it was making. With bare, an input's
-// name is shown without its version number, as LIBRARY's was
-// ("ULIBNONE.OLB;"). Any other err is returned as it is.
-//
-// A file another opener kept it from (a *LockedFailure) is OPENIN over
-// RMS$_FLK, named with its version (lockedOpenIn).
-func openFailure(err error, prefix string, bare bool) error {
-	var locked *LockedFailure
-	if errors.As(err, &locked) {
-		return lockedOpenIn(locked.Name, prefix)
-	}
+// OPENOUT and "as output" for a file it was making. With bare, a found
+// input's name is shown without its version number, as LIBRARY's was
+// ("ULIBNONE.OLB;"). An err that FileFailure didn't make is returned as
+// it is.
+func (c *Context) openFailure(err error, prefix string, bare bool) error {
+	var (
+		locked  *LockedFailure
+		denied  *DeniedFailure
+		problem *FileProblem
+		cond    rms.FileCondition
+		output  bool
+	)
 
-	var denied *DeniedFailure
-	if !errors.As(err, &denied) {
+	s := c.ContainerSession
+
+	switch {
+	case errors.As(err, &locked):
+		cond = s.Condition(locked.err, locked.Name, "", false)
+	case errors.As(err, &denied):
+		cond, output = s.Condition(denied.err, denied.Name, "", denied.Output), denied.Output
+		if bare && !output && !cond.Host {
+			if i := strings.LastIndexByte(cond.Name, ';'); i >= 0 {
+				cond.Name = cond.Name[:i+1]
+			}
+		}
+	case errors.As(err, &problem):
+		cond, output = s.Condition(problem.err, problem.Spec, "", problem.Output), problem.Output
+	default:
 		return err
 	}
 
-	name, what, as := denied.Name, "OPENIN", "input"
-
-	switch {
-	case denied.Output:
-		what, as = "OPENOUT", "output"
-	case bare:
-		if i := strings.LastIndexByte(name, ';'); i >= 0 {
-			name = name[:i+1]
-		}
+	ident := "OPENIN"
+	if output {
+		ident = "OPENOUT"
 	}
 
-	return vmserrors.ConditionError{
-		Status: rmsPRV,
-		Text:   prefix + "-" + what + ", error opening " + name + " as " + as + "\n" + ConditionLine(rmsPRV),
-	}
+	return fileConditionMessage(prefix, ident, cond)
 }

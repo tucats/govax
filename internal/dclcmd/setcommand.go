@@ -222,13 +222,9 @@ func (c *Context) commandDefinitionFiles(spec string, host bool) ([]rms.FileLoca
 // DUA1:[CLI142]NOSUCHFILE.CLD; as input" and "-RMS-E-FNF, file not
 // found", C10), and makes it the command's status.
 func (c *Context) cduOpenIn(result CommandDefinitions, spec string) CommandDefinitions {
-	name, status := strings.ToUpper(spec), vmsdef.Symbols["RMS$_FNF"]
+	f := c.ContainerSession.Condition(&rms.NotFoundError{Spec: spec}, spec, "", false)
 
-	if missing := c.ContainerSession.NotFound(spec); missing != nil {
-		name, status = missing.Name, missing.Status
-	}
-
-	c.Printf("%%CDU-E-OPENIN, error opening %s as input\n%s\n", name, ConditionLine(status))
+	c.Printf("%%CDU-E-OPENIN, error opening %s as input\n%s\n", f.Name, conditionLines(f))
 
 	result.Status = worseCDUStatus(result.Status, vmsdef.CDUOpenIn)
 

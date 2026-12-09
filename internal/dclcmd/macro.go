@@ -292,12 +292,7 @@ func (c *Context) MacroList(sources []MacroSource, opts MacroOptions) error {
 		if err := assemble(group); err != nil {
 			c.Printf("%%%s\n", err)
 
-			failed = vmserrors.CLI_ASMERRORS
-
-			var vmsErr vmserrors.VMSError
-			if errors.As(err, &vmsErr) {
-				failed = vmsErr.Status
-			}
+			failed = conditionOf(err, vmserrors.CLI_ASMERRORS)
 		}
 	}
 
@@ -316,7 +311,7 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 
 	// A file its process's protection refused is MACRO-E-OPENIN or
 	// OPENOUT, VMS 7.1's (openFailure).
-	defer func() { err = openFailure(err, "MACRO-E", false) }()
+	defer func() { err = c.openFailure(err, "MACRO-E", false) }()
 
 	// Everything before the assembler is called (finding and reading the
 	// source, opening the libraries) is the listing's command processing

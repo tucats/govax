@@ -140,8 +140,8 @@ func TestMacro_libraryErrors(t *testing.T) {
 	writeHostFile(t, src, "\tNOP\n\t.END\n")
 
 	err := c.cmd().Macro(dclcmd.MacroOptions{Source: src, Libraries: []string{"none"}, Object: beside(src, "obj")})
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_NOSUCHFILE)) {
-		t.Errorf("missing /LIBRARY file: %v, want SS_NOSUCHFILE", err)
+	if !isOpenFailure(err, "MACRO-E-OPENIN", "-RMS-E-FNF") {
+		t.Errorf("missing /LIBRARY file: %v, want OPENIN over RMS$_FNF", err)
 	}
 
 	// An object library isn't a macro library.
@@ -359,7 +359,7 @@ func TestDispatch_macroLibraryQualifier(t *testing.T) {
 		}
 	}
 
-	if err := d.Dispatch(`MACRO "` + src + `"/LIBRARY="none"`); !errors.Is(err, vmserrors.New(vmserrors.SS_NOSUCHFILE)) {
+	if err := d.Dispatch(`MACRO "` + src + `"/LIBRARY="none"`); !isOpenFailure(err, "MACRO-E-OPENIN", "-RMS-E-FNF") {
 		t.Errorf("a missing library: %v", err)
 	}
 

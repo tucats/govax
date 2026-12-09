@@ -360,7 +360,7 @@ func TestLink_errors(t *testing.T) {
 	// A symbol nothing defines is a warning, not an error, as in real LINK
 	// (TestLink_warnings).
 
-	if err := c.cmd().Link(dclcmd.LinkOptions{Objects: []string{filepath.Join(dir, "none.obj")}}); !errors.Is(err, vmserrors.New(vmserrors.SS_NOSUCHFILE)) {
+	if err := c.cmd().Link(dclcmd.LinkOptions{Objects: []string{filepath.Join(dir, "none.obj")}}); !isOpenFailure(err, "LINK-F-OPENIN", "-RMS-E-FNF") {
 		t.Errorf("missing object: error = %v", err)
 	}
 

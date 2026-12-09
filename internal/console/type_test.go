@@ -85,9 +85,9 @@ func TestConsoleType_printsFileContent(t *testing.T) {
 	}
 }
 
-// TestConsoleType_notMounted confirms a file spec naming an unmounted
-// device is reported as SS_DEVNOTMOUNT, matching Console.Delete's own
-// status for the same underlying condition.
+// TestConsoleType_notMounted confirms a file spec naming a device that
+// doesn't exist is reported as RMS$_DEV, as VMS 7.1 did
+// (testdata/msg157's F01).
 func TestConsoleType_notMounted(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)
@@ -97,8 +97,8 @@ func TestConsoleType_notMounted(t *testing.T) {
 		t.Fatal("Type against an unmounted device = nil error, want SS_DEVNOTMOUNT")
 	}
 
-	if !errors.Is(err, vmserrors.New(vmserrors.SS_DEVNOTMOUNT)) {
-		t.Errorf("Type error = %v, want SS_DEVNOTMOUNT", err)
+	if !strings.Contains(err.Error(), "RMS-F-DEV, ") {
+		t.Errorf("Type error = %v, want RMS$_DEV", err)
 	}
 }
 

@@ -632,7 +632,8 @@ comes first.
    for the statuses, the same day, V.6.) (done 2026-12-08)
 3. The classifier and the message routine (D.1, D.2), the host-name
    form (D.3), `VMSError`'s cause (D.4) and `SS_NOSUCHFILE`'s text;
-   tests in `rms` and `dclcmd`; the guard test.
+   tests in `rms` and `dclcmd`; the guard test. (done 2026-12-08; D.4's
+   switch, `InlineCause`, goes off in subtask 9, as the log says)
 4. The compilers and the assembler: MACRO, FORTRAN, PLI, their includes,
    libraries, and outputs, volume and host; `ENDDIAGS` and `ENDNOOBJ`
    (D.6).
@@ -725,7 +726,70 @@ The author ran round 2: every case without a stop, and no OPCOM message
 among them (DTSS's came after Z99 set BROADCAST=ALL again). V.6 has the
 statuses and the batch job. Subtask 2 is done.
 
+### 2026-12-08 — the classifier and the message routine (subtask 3)
+
+- **The classifier** (D.1) is `rms.Session.Condition(err, spec, dna,
+  write)` (`rms/condition.go`), a `FileCondition`: the name as a message
+  shows it (RMS's expanded name, or a host path in double quotes:
+  `rms.QuoteHost`), whether it is a host file, RMS's condition, and the
+  secondary condition. It reads every error type RMS and `hfs` return,
+  `NotMountedError` as RMS$_DEV (no such device) or RMS$_DNR (a device
+  with no volume), a missing volume file as FNF or DNF by `$PARSE`'s
+  lookup, a host error by `hfs.Status`, anything else as RER or WER. A
+  nil session reads the error alone. A host directory read as a file is
+  now an `*hfs.Error` with HFS$_ISDIR, not a Go string.
+- **The message routine** (D.2) is `Context.fileMessage(prefix, ident,
+  err, spec, dna)` in `dclcmd/filenames.go`, over
+  `fileConditionMessage` and `conditionLines`: the shared message's
+  text (OPENIN, OPENOUT, SEARCHFAIL, READERR), RMS's line, and the
+  secondary line only under RMS$_DNF, RMS$_CRE, and RMS$_DNR (SUMSLP's
+  oracle, `testdata/sum117`, shows none under FNF, though RMS's STV is
+  SS$_NOSUCHFILE there). `utilityFacilities` has every facility number
+  that V.6 found. `FileFailure` now gives a `*FileProblem` (with the
+  spec and whether it was an output; `OutputFailure` for one) for any
+  failure that isn't protection or a lock, its text RMS's condition
+  alone; `openFailure` became a `Context` method that turns any of the
+  three into the utility's OPENIN or OPENOUT. DIFFERENCES',
+  EDIT/SUM's, and SET COMMAND's readings are calls of the classifier;
+  `openFailureOf` and its type are gone. The compilers' include files
+  say `error opening NAME as input` over RMS's lines inside their
+  INCLOPEN diagnostic (`Context.includeFailure`), and a list's failure
+  is the compiler's OPENIN (`conditionOf` for its status).
+- **`SS_NOSUCHFILE`'s text** is VMS's, "no such file".
+- **The cause** (D.4): `vmserrors.ShowCause` and the key
+  `vax.messages.cause` (in `configKeys` and HELP CONFIGURATION KEYS,
+  read by `machine`) put a wrapped Go error on a line of its own,
+  `-GOVAX-I-CAUSE, ...`; `vmserrors.Reason` is a fact for the user that
+  a message's text has no room for, shown as `-GOVAX-I-REASON, ...`
+  (SYSGRAMMAR's "it has no EXIT"). **A change of order**: the survey
+  counted 96 uses of `vmserrors.Wrap`, and most of them (the assembler's
+  diagnostics inside `CLI_ASSEMBLING`, LINK's and LIBRARY's reasons) say
+  what went wrong only in their cause. Dropping the cause now would
+  leave those messages saying nothing until subtasks 4 to 7 replace
+  them, and every test of them would change twice. So
+  `vmserrors.InlineCause` keeps the old form (": cause" at the end of
+  the line) while the commands are converted, and goes off in subtask
+  9, when govax's own messages (most of the uses left) are restyled.
+- **The oracle** (`internal/multitest/msg157oracle_test.go`,
+  `TestMsg157Oracle`) replays round 2 at a multiuser govax: MSG157.COM
+  run from DUA1:[000000], then the 227 commands, B01's 30-second SLEEP
+  cut to 3. STS's statuses are compared too (a mask keeps them from
+  oracleMasks' STATUS mask). It started at 325 pieces of 454 differing;
+  after this subtask 296 do. Each is listed by the subtask that is to
+  change it (`msg157Differ`), and a listed piece that comes to match
+  fails the test, so each subtask takes its own off. A piece not listed
+  is also held to have no Go error text. `MSG157_DIFFS=file` writes
+  every piece that differs, both sides; `MSG157_LOG=file` govax's bytes.
+- **The host-name guard** (`internal/console/hostmessages_test.go`,
+  `TestHostFileMessages`): each file-taking command given a missing
+  host file, one in a missing host directory, and a host directory,
+  its exact message, and no Go text; a command still to change is
+  marked with its subtask.
+- What already matches VMS after this subtask: MACRO, LINK, LIBRARY,
+  and the compilers' missing input file and directory (F23 to F25's
+  first two commands), ANALYZE's PRV over a host file in quotes.
+
 ## Where things stand
 
-- Subtask 3: the classifier and the message routine, the host-name
-  form, VMSError's cause, the guard test.
+- Subtask 4: MACRO, FORTRAN, PLI, their includes, libraries, and
+  outputs; ENDDIAGS and ENDNOOBJ.

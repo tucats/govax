@@ -57,7 +57,7 @@ func (g grammarFiles) grammar(name string) (*dcl.Grammar, respath.Origin, error)
 			return parsed, origin, nil
 		}
 
-		err = parseErr
+		err = vmserrors.Reason(parseErr.Error())
 	}
 
 	if origin != respath.Volume {
@@ -80,7 +80,7 @@ func (g grammarFiles) builtinGrammar(name string) (*dcl.Grammar, error) {
 
 	parsed, err := dcl.ParseGrammar(string(src))
 	if err != nil {
-		return nil, vmserrors.Wrap(vmserrors.VAX_GRAMMAR, err)
+		return nil, vmserrors.Wrap(vmserrors.VAX_GRAMMAR, vmserrors.Reason(err.Error()))
 	}
 
 	return parsed, nil
@@ -113,7 +113,7 @@ func (g grammarFiles) unusable(name string, origin respath.Origin, bound *dcl.Gr
 		cause += fmt.Sprintf(", and %d more of govax's commands", more)
 	}
 
-	g.warn(name, fmt.Errorf("%s", cause))
+	g.warn(name, vmserrors.Reason(cause))
 
 	return true
 }

@@ -140,7 +140,7 @@ func init() {
 	DefineMessage(SS_DEVMOUNT, SYSFacility, "DEVMOUNT", "device is already mounted")
 	DefineMessage(SS_DEVNOTMOUNT, SYSFacility, "DEVNOTMOUNT", "device is not mounted")
 	DefineMessage(SS_NOMOUNT, SYSFacility, "NOMOUNT", "Unable to complete MOUNT/DISMOUNT operation on device !S")
-	DefineMessage(SS_NOSUCHFILE, SYSFacility, "NOSUCHFILE", "File !S not found")
+	DefineMessage(SS_NOSUCHFILE, SYSFacility, "NOSUCHFILE", "no such file")
 	DefineMessage(SS_NOSUCHDEV, SYSFacility, "NOSUCHDEV", "no such device available")
 	DefineMessage(SS_DEVALLOC, SYSFacility, "DEVALLOC", "device already allocated to another user")
 	DefineMessage(SS_NOPRIV, SYSFacility, "NOPRIV", "insufficient privilege or object protection violation")
