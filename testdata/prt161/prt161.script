@@ -1,5 +1,6 @@
-# prt161.script - Phase 161's probe, typed by tt143's ttprobe.py
-# (testdata/prt161/README.md). Written by testdata/prt161/gen.go.
+# prt161.script - Phase 161's probe, the first run, typed by tt143's
+# ttprobe.py (testdata/prt161/README.md). Written by
+# testdata/prt161/gen.go.
 #
 # Before Ctrl/\ starts it: logged in as SYSTEM at the console, the
 # exchange volume mounted /SYSTEM as DUA1:, at the "$ " prompt.

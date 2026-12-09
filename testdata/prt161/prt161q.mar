@@ -4,9 +4,9 @@
 ; Written by testdata/prt161/gen.go: do not edit. Each case calls
 ; $SNDJBCW or $GETQUIW with an item list, and shows R0 and the IOSB's
 ; status (each with its message) and every output item: the length the
-; service returned and the bytes, in hex and as text. PRT161.COM's
-; SERVICES section runs it as SYSTEM; it works on queues and a form of
-; its own, PRT161_Q* and PRT161_QF.
+; service returned and the bytes, in hex and as text. PRT161.COM runs
+; it as SYSTEM, in the first run's SERVICES section.
+; It works on queues and a form of its own, PRT161_Q* and PRT161_QF.
 ;
 	$SSDEF
 	$SJCDEF
@@ -31,10 +31,10 @@ OVER:
 
 	.PSECT	DATA,WRT,NOEXE,LONG
 IOSB:	.QUAD	0
-QE:	.LONG	0		; the ENTER_FILE job
-QE2:	.LONG	0		; the CREATE_JOB job
-QE3:	.LONG	0		; the job with pages 5 to 2, if it was made
-QE4:	.LONG	0		; the generic queue's job
+QE:	.LONG	0
+QE2:	.LONG	0
+QE3:	.LONG	0
+QE4:	.LONG	0
 OUTD:	.LONG	300
 	.ADDRESS OUTBUF
 OUTLEN:	.WORD	0

@@ -1,6 +1,6 @@
 $ ! PRT161Z.COM - removes what Phase 161's probe made: its queues, forms,
 $ ! and characteristic, SYS$PRINT if the probe made it, and LPA0:'s
-$ ! spooling and page settings as the setup found them. Written by
+$ ! spooling, case, and page settings as the setup found them. Written by
 $ ! testdata/prt161/gen.go. It may run more than once.
 $ V = F$VERIFY(0)
 $ SET NOON
@@ -33,6 +33,11 @@ $ IF F$GETQUI("DISPLAY_FORM","FORM_NAME","PRT161_QF") .NES. "" THEN DELETE/FORM 
 $ X = F$GETQUI("CANCEL_OPERATION")
 $ IF F$GETQUI("DISPLAY_CHARACTERISTIC","CHARACTERISTIC_NAME","PRT161_C") .NES. "" THEN -
 	DELETE/CHARACTERISTIC PRT161_C
+$ ! The second run's MORE section makes the printer lower case for a time.
+$ IF F$TRNLNM("PRT161$LOWER","LNM$SYSTEM") .EQS. "" THEN GOTO Z_PAGE
+$ SET PRINTER/UPPERCASE LPA0:
+$ DEASSIGN/SYSTEM PRT161$LOWER
+$ Z_PAGE:
 $ PW = F$TRNLNM("PRT161$PRINTER","LNM$SYSTEM")
 $ IF PW .EQS. "" THEN GOTO Z_END
 $ PAGE = F$ELEMENT(0," ",PW)

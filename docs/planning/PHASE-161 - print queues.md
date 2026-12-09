@@ -4,7 +4,9 @@
 below, and reviewed the same day ("The review": every recommendation
 taken). Subtask 1 (this plan) done 2026-12-09. Subtask 2 (the probe)
 done 2026-12-09: run on the simh VAX, its answers A.4, Part B adjusted;
-waiting on the second review's four questions.
+the second review answered the same day (every recommendation taken,
+and a banner key added, Decisions 4 and 8). The second run (Part D's
+section MORE) is written and rehearsed, waiting on the author's run.
 
 The author's request (2026-12-09), in one phase even if it has more
 subtasks than usual: support VMS's PRINT command and print queues.
@@ -549,9 +551,11 @@ print in capitals and a `/LOWERCASE` job would never print. DEVDEPEND
 carries the bit, so it differs from the VAX's 1107296290 by it
 (unconfirmed which bit: the definitions' `LP$M_LOWER`).
 
-**Decision 4 — configuration.** `vax.printer.lpaN.queue` and
-`vax.printer.lpaN.command`, N 0 to 7: sixteen reserved keys in
-`configKeys`, in HELP CONFIGURATION KEYS. `.queue` is a host directory
+**Decision 4 — configuration.** `vax.printer.lpaN.queue`,
+`vax.printer.lpaN.command`, and `vax.printer.lpaN.banner` (the
+second review's answer), N 0 to 7: twenty-four reserved keys in
+`configKeys`, in HELP CONFIGURATION KEYS. `.banner` is the text of the
+flag and trailer pages' banner line (Decision 8). `.queue` is a host directory
 (a relative one is from govax's working directory), made with its
 parents, mode 0700, when a file is first put in it; its default is
 `os.TempDir()`'s `govax-lpaN-queue`. `.command`'s default is `lp
@@ -628,8 +632,18 @@ The flag, burst, and trailer pages are VMS's layout with govax's own
 7-row block font (5 columns by 7 rows in a 6-column cell, matching the
 glyphs the probe printed; the rest drawn in the same style); the border's
 letter steps A–Z per separation page and its digit is the entry number's
-last (govax's rule, unconfirmed); the banner line and the burst bars are
-the second review's question 3. The trailer's QUALIFIERS line names
+last (govax's rule, unconfirmed). *(The second review:)* the banner
+line, where VMS's border prints `DIGITAL EQUIPMENT CORPORATION -
+OPENVMS VAX VERSION V7.1`, is `vax.printer.lpaN.banner`'s text, or when
+the key is unset or empty `GOVAX - OPENVMS VAX VERSION ` and the version
+`F$GETSYI("VERSION")` gives (`V7.3`), set in the case the second run
+shows VMS's own line in (A.4 has it only as the uppercase driver printed
+it). It is centered in the border's 104 digits with two spaces on
+either side, as VMS's is, so a text longer than 100 characters is cut
+to 100; a control character in it prints as a space. The configured text
+is printed as given, and an `/UPPERCASE` printer's driver folds it as it
+folds the rest. The burst bars stay `OPENVMS`, as VMS's. The trailer's
+QUALIFIERS line names
 `/LIBRARY=SYS$LIBRARY:SYSDEVCTL.TLB` as VMS's does, though govax has no
 device control library.
 
@@ -746,7 +760,7 @@ Each is one commit, with tests, stopping for review.
 5. **The host side** (Decisions 4, 5, 6, 15): a leaf package,
    `internal/hostprint`: the queue directory, the host file's name, the
    command and `%FILE%`, the shell, the `Runner`, deleting on success;
-   the sixteen keys in `configKeys` and HELP CONFIGURATION KEYS.
+   the twenty-four keys in `configKeys` and HELP CONFIGURATION KEYS.
 6. **Printer devices** (Decision 3): the LP class and units in
    `internal/io`, SHOW DEVICE, `$GETDVI`/`F$GETDVI`, SET PRINTER, SHOW
    PRINTER; held to the probe.
@@ -860,7 +874,28 @@ Every wait is bounded.
   item; CREATE_JOB/ADD_FILE/CLOSE_JOB; DISPLAY_FILE of each file;
   ALTER_JOB and ALTER_QUEUE; the errors), each output item's bytes shown,
   as `bat98q.mar`.
+- **MORE** (M00–M39), the second run's alone (`prt161b.script`: SETUP,
+  MORE, END; the second review's question 1): the FORTRAN file, now
+  written by CREATE/FDL and OPEN/APPEND so each record's first byte is
+  its control (and a CONVERTed copy beside it), COPYed to LPA0: and
+  printed; F$GETQUI's form items again; the printer queue with every
+  option (Q13, its continuation lines fixed); `/PARAMETERS` in VMS's
+  syntax; a two-file job's file items by a wildcard DISPLAY_ENTRY;
+  `prt161r.mar` (37 calls: the file items by a wildcard entry and by a
+  queue's jobs, a specific entry's, and ALTER_QUEUE's items one at a
+  time); a direct write to LPA0: while a started queue holds it, by SYSTEM
+  without SHARE and by TESTER in a batch job (`prt161w.com`); the FORTRAN
+  file through the symbiont; a 255-copy job stopped, requeued, deleted,
+  paused, sent `/NEXT` and `/RESET`, and changed by SET ENTRY two seconds
+  into printing; and LPA0: made lower case for flag, burst, trailer,
+  header, and separation pages, a failed job's text on the paper, the
+  form-feed and FORTRAN files, and a `/LOWERCASE` job.
 - **END**: PRT161Z.COM, and the printer as it was.
+
+The first run's flaws (A.4) are corrected in `gen.go` where they were
+(Q13, Q17's `/NOLIBRARY` in a case of its own, J25, the FORTRAN file,
+J01A's file items, CONTROL's jobs), so a whole run again would ask them
+right; MORE asks them for the second run.
 
 ## The review
 
@@ -931,6 +966,10 @@ when the VAX has none (Part D); and a failed print is Decision 10's.
 4. **The host file's last form feed** (Decision 16). *Recommendation:*
    leave it off; keep every other form feed.
 
+*The answers (2026-12-09):* yes to all four, and a key more:
+`vax.printer.lpaN.banner` sets the banner line's text, the recommended
+line its default (Decisions 4 and 8).
+
 ## Progress log
 
 - **2026-12-09** Subtask 1: read the request; read Phase 98's doc
@@ -980,3 +1019,19 @@ when the VAX has none (Part D); and a failed print is Decision 10's.
   CONVERT from a VFC file to FORTRAN carriage control writes the VFC
   prefix as a FORTRAN control byte (a blank) before each record. The
   second review's four questions are open.
+- **2026-12-09** The second review: yes to all four, and a key more,
+  `vax.printer.lpaN.banner`, the banner line's text (Decisions 4 and 8;
+  24 keys). Wrote the second run: section MORE of the same procedure,
+  typed by `prt161b.script` after SETUP and before END, with its batch
+  job `prt161w.com` and services program `prt161r.mar` (Part D). Fixed
+  the first run's flaws in `gen.go` where they were, sharing their cases
+  with MORE: Q13's continuation lines (a command beginning with a tab is
+  now written as a continuation), Q17's `/NOLIBRARY` (VMS 7.1 has none)
+  as a case of its own, J25's `/PARAMETERS`, the FORTRAN file
+  (CREATE/FDL, then OPEN/APPEND), J01A's file items (the system services
+  manual says only a wildcard DISPLAY_ENTRY sets the job context
+  DISPLAY_FILE needs, so the first run's NOJOBCTX was VMS's right answer
+  to the probe's wrong question), and CONTROL's jobs (255 copies, the
+  start looked for every 0.2 seconds). `prt161q.mar` keeps its cases as
+  run, so its output stays the oracle. Rehearsed SETUP, MORE, and END
+  on govax with a scratch volume (README.md).

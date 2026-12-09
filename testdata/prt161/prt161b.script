@@ -1,0 +1,29 @@
+# prt161b.script - Phase 161's probe, the second run, typed by tt143's
+# ttprobe.py (testdata/prt161/README.md). Written by
+# testdata/prt161/gen.go.
+#
+# Before Ctrl/\ starts it: logged in as SYSTEM at the console, the
+# exchange volume mounted /SYSTEM as DUA1:, at the "$ " prompt.
+#
+# Each case runs one section of PRT161.COM, which ends with the line
+# "ENDMARK section"; the command's own echo can't match it, since the
+# WRITE that makes it is "END","MARK ". The setup alone ends with
+# "PRT161 SETUP READY" too, and a setup that finds something wrong says
+# "PRT161 SETUP FAILED" and the script stops there.
+
+CASE S the environment and the files
+SEND "@DUA1:[000000]PRT161 SETUP\r"
+WAIT "PRT161 SETUP READY" 600
+WAIT "ENDMARK SETUP" 3600
+WAIT "$ " 60
+
+CASE M the second run: what the first left open
+SEND "@DUA1:[000000]PRT161 MORE\r"
+WAIT "ENDMARK MORE" 3600
+WAIT "$ " 60
+
+CASE Z everything removed
+SEND "@DUA1:[000000]PRT161 END\r"
+WAIT "ENDMARK END" 3600
+WAIT "$ " 60
+

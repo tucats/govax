@@ -59,6 +59,7 @@ const (
 	wideFile   = scratch + "PRT161W.TXT"  // lines of 80, 132, 133, 200, and 255 characters
 	ffFile     = scratch + "PRT161FF.TXT" // form feeds, a tab, an escape, a carriage return
 	ftnFile    = scratch + "PRT161F.DAT"  // FORTRAN carriage control
+	ftn2File   = scratch + "PRT161F2.DAT" // the same, by CONVERT from variable length, carriage return
 	vfcFile    = scratch + "PRT161V.LIS"  // DCL's output file: VFC, print carriage control
 	bigFile    = scratch + "PRT161B.TXT"  // 3000 lines, for the cases that end a job midway
 	plainVar   = scratch + "PRT161PC.TXT" // the plain file converted: variable length, carriage return
@@ -68,7 +69,8 @@ const (
 
 // files are the procedures and sources exchange.cmd copies to the volume's
 // [000000].
-var files = []string{"prt161.com", "prt161z.com", "prt161j.com", "prt161o.com", "prt161q.mar"}
+var files = []string{"prt161.com", "prt161z.com", "prt161j.com", "prt161o.com", "prt161w.com", "prt161q.mar",
+	"prt161r.mar"}
 
 // ---------------------------------------------------------------------
 // A section of PRT161.COM being written.
@@ -88,12 +90,22 @@ func (d *dcl) mark(id, title string) {
 	d.line(`WRITE SYS$OUTPUT "== %s %s"`, id, title)
 }
 
+// cmd writes one command, or, when it begins with a tab, the
+// continuation of the command before it (a line without the "$").
+func (d *dcl) cmd(c string) {
+	if strings.HasPrefix(c, "\t") {
+		d.raw(c + "\n")
+	} else {
+		d.line("%s", c)
+	}
+}
+
 // c is a case: commands and the $STATUS the last leaves.
 func (d *dcl) c(id, title string, commands ...string) {
 	d.mark(id, title)
 
 	for _, c := range commands {
-		d.line("%s", c)
+		d.cmd(c)
 	}
 
 	d.line("SHOW SYMBOL $STATUS")
@@ -102,7 +114,7 @@ func (d *dcl) c(id, title string, commands ...string) {
 // show is commands with no $STATUS of interest.
 func (d *dcl) show(commands ...string) {
 	for _, c := range commands {
-		d.line("%s", c)
+		d.cmd(c)
 	}
 }
 
@@ -128,7 +140,12 @@ func (d *dcl) queued(sym, command string) {
 // printed before the next begins, then the job as the queue retained it
 // (the queue keeps every job, /RETAIN=ALL), deleted after. named says
 // whether /NAME gives the job the case's id (else its first file's name).
-func (d *dcl) out(id, title, args string, named bool) {
+func (d *dcl) out(id, title, args string, named bool) { d.outWait(id, title, args, named, 0) }
+
+// outWait is out, waiting for the job no more than tries looks, 2
+// seconds apart (WAITQ's own limit when 0): for a job that may never
+// print.
+func (d *dcl) outWait(id, title, args string, named bool, tries int) {
 	d.mark(id, title)
 	d.line("CALL MARK %s", id)
 
@@ -138,7 +155,13 @@ func (d *dcl) out(id, title, args string, named bool) {
 	}
 
 	d.queued("E", fmt.Sprintf("PRINT/QUEUE=%s%s%s", queue, name, args))
-	d.line("CALL WAITQ %s", queue)
+
+	if tries > 0 {
+		d.line("CALL WAITQ %s %d", queue, tries)
+	} else {
+		d.line("CALL WAITQ %s", queue)
+	}
+
 	d.line(`IF E .NES. "" THEN SHOW ENTRY/FULL 'E'`)
 	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
 }
@@ -169,7 +192,8 @@ $ !
 $ !     @DUA1:[000000]PRT161 SETUP
 $ !
 $ ! then DEVICE, FORMS, QUEUES, JOBS, FORMAT, FLAGS, OPTIONS, CONTROL,
-$ ! LOGS, GENERIC, SERVICES, END, as prt161.script types them. It works on
+$ ! LOGS, GENERIC, SERVICES, END, as prt161.script types them, or, for the
+$ ! second run, MORE and END, as prt161b.script does. It works on
 $ ! LPA0: and on queues and forms of its own, PRT161_*; it makes SYS$PRINT
 $ ! only if the VAX has none, and deletes it after. Each section's last
 $ ! line is its marker, the words END and MARK joined, and its name.
@@ -193,6 +217,7 @@ $ !
 	logCases(d)
 	generic(d)
 	services(d)
+	more(d)
 	end(d)
 
 	d.raw(`$ !
@@ -220,10 +245,45 @@ func (d *dcl) section(name string) {
 
 func (d *dcl) endSection() { d.line("GOTO DONE") }
 
+// ftnRecords are PRT161F.DAT's records, as DCL expressions: each
+// FORTRAN control (blank, 0, 1, +, $, NUL, an unknown one), a control
+// alone, and an empty record.
+var ftnRecords = []string{
+	`" FORTRAN line 1, blank control"`,
+	`" FORTRAN line 2, blank control"`,
+	`"0FORTRAN line 3, zero: double space"`,
+	`"1FORTRAN line 4, one: new page"`,
+	`"+FORTRAN line 5, plus: overprint"`,
+	`"$FORTRAN line 6, dollar: prompt"`,
+	`" FORTRAN line 7, after the dollar"`,
+	`""`,
+	`"XFORTRAN line 9, X: unknown control"`,
+	`NUL, "FORTRAN line 10, NUL control"`,
+	`"1"`,
+	`" FORTRAN line 12, after a 1 alone"`,
+	`"+"`,
+	`"0"`,
+	`"$"`,
+	`" FORTRAN line 16, after a $ alone"`,
+	`"0FORTRAN line 17, last, zero"`,
+}
+
 // setup: the environment, the checks the run needs, and the files.
 func setup(d *dcl) {
 	d.section("SETUP")
-	d.raw(`$ HERE = F$ENVIRONMENT("PROCEDURE")
+
+	var ftn strings.Builder
+	for _, r := range ftnRecords {
+		fmt.Fprintf(&ftn, "$ WRITE F %s\n", r)
+	}
+
+	d.raw(strings.ReplaceAll(setupText, "@@FTN@@", ftn.String()))
+	d.endSection()
+}
+
+// setupText is the setup section's text, @@FTN@@ standing for the
+// WRITEs of ftnRecords.
+const setupText = `$ HERE = F$ENVIRONMENT("PROCEDURE")
 $ DEV = F$PARSE(HERE,,,"DEVICE")
 $ DEFINE/SYSTEM/EXECUTIVE_MODE PRT161$DISK 'DEV'
 $ SET DEFAULT PRT161$DISK:[PRT161SCR]
@@ -331,18 +391,6 @@ $ WRITE F "a carriage return", CR, "inside"
 $ WRITE F "form feed in the ", FF, "middle"
 $ WRITE F "last line"
 $ CLOSE F
-$ OPEN/WRITE F PRT161FT.TXT
-$ WRITE F " FORTRAN line 1, blank control"
-$ WRITE F " FORTRAN line 2, blank control"
-$ WRITE F "0FORTRAN line 3, zero: double space"
-$ WRITE F "1FORTRAN line 4, one: new page"
-$ WRITE F "+FORTRAN line 5, plus: overprint"
-$ WRITE F "$FORTRAN line 6, dollar: prompt"
-$ WRITE F " FORTRAN line 7, after the dollar"
-$ WRITE F ""
-$ WRITE F "XFORTRAN line 9, X: unknown control"
-$ WRITE F " FORTRAN line 10, last"
-$ CLOSE F
 $ CREATE PRT161F.FDL
 FILE
 	ORGANIZATION		sequential
@@ -350,7 +398,6 @@ RECORD
 	CARRIAGE_CONTROL	fortran
 	FORMAT			variable
 	SIZE			0
-$ CONVERT/FDL=PRT161F.FDL PRT161FT.TXT PRT161F.DAT
 $ CREATE PRT161C.FDL
 FILE
 	ORGANIZATION		sequential
@@ -358,6 +405,23 @@ RECORD
 	CARRIAGE_CONTROL	carriage_return
 	FORMAT			variable
 	SIZE			0
+$ !
+$ ! PRT161F.DAT: FORTRAN carriage control, each record's first byte its
+$ ! control. CREATE/FDL makes the file, and OPEN/APPEND writes the records
+$ ! as they are. (The first run CONVERTed DCL's VFC file, and CONVERT put
+$ ! a blank control before every record.) PRT161F2.DAT is the same text
+$ ! CONVERTed from variable length with carriage return, to see what
+$ ! CONVERT does with it.
+$ NUL = " "
+$ NUL[0,8] = 0
+$ CREATE/FDL=PRT161F.FDL PRT161F.DAT
+$ OPEN/APPEND F PRT161F.DAT
+@@FTN@@$ CLOSE F
+$ OPEN/WRITE F PRT161FT.TXT
+@@FTN@@$ CLOSE F
+$ CONVERT/FDL=PRT161C.FDL PRT161FT.TXT PRT161FV.TXT
+$ CONVERT/FDL=PRT161F.FDL PRT161FV.TXT PRT161F2.DAT
+$ !
 $ CONVERT/FDL=PRT161C.FDL PRT161P.TXT PRT161PC.TXT
 $ CONVERT/FDL=PRT161C.FDL PRT161FF.TXT PRT161FC.TXT
 $ CREATE PRT161L.FDL
@@ -376,9 +440,10 @@ $ WRITE F F$FAO("PRT161 big line !4ZL", I)
 $ I = I + 1
 $ IF I .LE. 3000 THEN GOTO MK_BIG
 $ CLOSE F
-$ DIRECTORY/FULL PRT161P.TXT,PRT161PC.TXT,PRT161PL.TXT,PRT161FF.TXT,PRT161FC.TXT,PRT161F.DAT,PRT161V.LIS
+$ DIRECTORY/FULL PRT161P.TXT,PRT161PC.TXT,PRT161PL.TXT,PRT161FF.TXT,PRT161FC.TXT,PRT161F.DAT,PRT161F2.DAT,PRT161V.LIS
 $ DIRECTORY/SIZE/DATE PRT161$DISK:[PRT161SCR]
 $ DUMP/RECORD PRT161F.DAT
+$ DUMP/RECORD PRT161F2.DAT
 $ DUMP/RECORD PRT161V.LIS
 $ DUMP/RECORD PRT161FF.TXT
 $ WRITE SYS$OUTPUT "PRT161 SETUP ","READY"
@@ -389,9 +454,7 @@ $ GOTO DONE
 $ LPA0_BUSY:
 $ WRITE SYS$OUTPUT "PRT161 SETUP FAILED: a started queue is on LPA0: ", BUSYQ
 $ WRITE SYS$OUTPUT "Stop it (STOP/QUEUE/NEXT), run the setup again, and start it after the END section."
-`)
-	d.endSection()
-}
+`
 
 // device: the printer before any queue is on it.
 func device(d *dcl) {
@@ -431,9 +494,8 @@ func device(d *dcl) {
 func forms(d *dcl) {
 	d.section("FORMS")
 	d.c("F01", "the forms there are", "SHOW QUEUE/FORM", "SHOW QUEUE/FORM/FULL")
-	d.c("F02", "DEFINE/FORM with every attribute, WRAP",
-		`DEFINE/FORM PRT161_F 161/LENGTH=20/WIDTH=60/MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4)/STOCK=PRT161_STOCK/DESCRIPTION="Phase 161 form"/WRAP`)
-	d.c("F03", "DEFINE/FORM TRUNCATE", "DEFINE/FORM PRT161_T 162/LENGTH=20/WIDTH=60/TRUNCATE")
+	d.c("F02", "DEFINE/FORM with every attribute, WRAP", defineF)
+	d.c("F03", "DEFINE/FORM TRUNCATE", defineT)
 	d.c("F04", "DEFINE/FORM with no attributes", "DEFINE/FORM PRT161_N 163")
 	d.c("F05", "SHOW QUEUE/FORM of the three", "SHOW QUEUE/FORM PRT161*", "SHOW QUEUE/FORM/FULL PRT161*")
 	d.c("F06", "DEFINE/FORM of a name in use, other number", "DEFINE/FORM PRT161_F 164")
@@ -447,12 +509,36 @@ func forms(d *dcl) {
 	d.c("F12", "DEFINE/FORM, number 0", "DEFINE/FORM PRT161_Z 0")
 	d.c("F13", "DEFINE/FORM, number 1000", "DEFINE/FORM PRT161_Z 1000")
 	d.c("F14", "DEFINE/FORM, a 32-character name", "DEFINE/FORM PRT161_FORM_NAME_OF_32_CHARACTERS 166")
-	d.c("F15", "DEFINE/FORM, /SHEET_FEED/SETUP/NOWRAP/NOTRUNCATE",
-		"DEFINE/FORM PRT161_S 167/SHEET_FEED/SETUP=PRT161MOD/NOWRAP/NOTRUNCATE", "SHOW QUEUE/FORM/FULL PRT161_S")
+	d.c("F15", "DEFINE/FORM, /SHEET_FEED/SETUP/NOWRAP/NOTRUNCATE", defineS, "SHOW QUEUE/FORM/FULL PRT161_S")
 	d.c("F16", "DEFINE/FORM, /WRAP and /TRUNCATE both", "DEFINE/FORM PRT161_Z 165/WRAP/TRUNCATE")
-	d.mark("F17", "F$GETQUI DISPLAY_FORM of PRT161_F and DEFAULT")
+	d.formItems("F17", "F18")
+	d.c("F19", "DELETE/FORM", "DELETE/FORM PRT161_S")
+	d.c("F20", "DELETE/FORM of a missing form", "DELETE/FORM NOSUCH161")
+	d.c("F21", "DELETE/FORM DEFAULT", "DELETE/FORM DEFAULT")
+	d.c("F22", "SHOW QUEUE/FORM of a missing form", "SHOW QUEUE/FORM NOSUCH161")
+	d.endSection()
+}
 
-	for _, form := range []string{"PRT161_F", "DEFAULT"} {
+// The forms the cases use.
+const (
+	defineF = `DEFINE/FORM PRT161_F 161/LENGTH=20/WIDTH=60/MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4)` +
+		`/STOCK=PRT161_STOCK/DESCRIPTION="Phase 161 form"/WRAP`
+	defineT = "DEFINE/FORM PRT161_T 162/LENGTH=20/WIDTH=60/TRUNCATE"
+	defineS = "DEFINE/FORM PRT161_S 167/SHEET_FEED/SETUP=PRT161MOD/NOWRAP/NOTRUNCATE"
+)
+
+// formItems is F$GETQUI's form items, of PRT161_F and DEFAULT (case a),
+// and of a form there isn't (case b). The first run lost about 2 KB of
+// the terminal's output in case a, so the second waits a second between
+// the forms.
+func (d *dcl) formItems(a, b string) {
+	d.mark(a, "F$GETQUI DISPLAY_FORM of PRT161_F and DEFAULT")
+
+	for i, form := range []string{"PRT161_F", "DEFAULT"} {
+		if i > 0 {
+			d.line("WAIT 0:0:1")
+		}
+
 		for _, item := range []string{"FORM_NAME", "FORM_NUMBER", "FORM_LENGTH", "FORM_WIDTH", "FORM_MARGIN_TOP",
 			"FORM_MARGIN_BOTTOM", "FORM_MARGIN_LEFT", "FORM_MARGIN_RIGHT", "FORM_STOCK", "FORM_DESCRIPTION",
 			"FORM_FLAGS", "FORM_SETUP_MODULES", "FORM_SHEET_FEED", "FORM_TRUNCATE", "FORM_WRAP"} {
@@ -460,13 +546,34 @@ func forms(d *dcl) {
 		}
 	}
 
-	d.c("F18", "F$GETQUI DISPLAY_FORM of a missing form", `X = F$GETQUI("DISPLAY_FORM","FORM_NUMBER","NOSUCH161")`,
+	d.c(b, "F$GETQUI DISPLAY_FORM of a missing form", `X = F$GETQUI("DISPLAY_FORM","FORM_NUMBER","NOSUCH161")`,
 		"SHOW SYMBOL X")
-	d.c("F19", "DELETE/FORM", "DELETE/FORM PRT161_S")
-	d.c("F20", "DELETE/FORM of a missing form", "DELETE/FORM NOSUCH161")
-	d.c("F21", "DELETE/FORM DEFAULT", "DELETE/FORM DEFAULT")
-	d.c("F22", "SHOW QUEUE/FORM of a missing form", "SHOW QUEUE/FORM NOSUCH161")
-	d.endSection()
+}
+
+// queueOptions is a printer queue, PRT161_E, given every option by an
+// INITIALIZE and a SET (case a), then a mounted form of another stock
+// (case b), and its items by F$GETQUI (case c). PRT161_F and PRT161_T
+// must exist. The first run's case a wrote its continuation lines with
+// a "$", so neither command ran.
+func (d *dcl) queueOptions(a, b, c string) {
+	d.c(a, "every option (an INITIALIZE and a SET, each short enough for DCL)",
+		"INITIALIZE/QUEUE/ON=LPA0:/DEFAULT=(FLAG=ONE,BURST,TRAILER=ONE,NOFEED,FORM=PRT161_F)/SEPARATE=(FLAG,BURST,TRAILER) -",
+		"	/FORM_MOUNTED=PRT161_F/RETAIN=ERROR/LIBRARY=PRT161LIB/PROCESSOR=PRTSMB PRT161_E",
+		"SHOW SYMBOL $STATUS",
+		`SET QUEUE/DESCRIPTION="Phase 161 queue"/OWNER_UIC=[1,4]/PROTECTION=(S:M,O:D,G:R,W:S) -`,
+		"	/RECORD_BLOCKING/SCHEDULE=NOSIZE/BLOCK_LIMIT=(10,1000)/BASE_PRIORITY=3 PRT161_E",
+		"SHOW QUEUE/FULL PRT161_E")
+	d.c(b, "a mounted form of another stock than the default form's", "SET QUEUE/FORM_MOUNTED=PRT161_T PRT161_E",
+		"SHOW QUEUE/FULL PRT161_E")
+	d.mark(c, "its flags by F$GETQUI")
+
+	for _, item := range []string{"QUEUE_FLAGS", "QUEUE_STATUS", "DEFAULT_FORM_NAME", "FORM_NAME", "LIBRARY_SPECIFICATION",
+		"PROCESSOR", "JOB_SIZE_MINIMUM", "JOB_SIZE_MAXIMUM", "QUEUE_DESCRIPTION", "OWNER_UIC", "PROTECTION",
+		"BASE_PRIORITY", "QUEUE_FILE_FLAG", "QUEUE_FILE_BURST", "QUEUE_FILE_TRAILER", "QUEUE_FILE_PAGINATE",
+		"QUEUE_JOB_FLAG", "QUEUE_JOB_BURST", "QUEUE_JOB_TRAILER", "QUEUE_RETAIN_ERROR", "QUEUE_RECORD_BLOCKING",
+		"QUEUE_JOB_SIZE_SCHED"} {
+		d.line(`WRITE SYS$OUTPUT "  %s ", F$GETQUI("DISPLAY_QUEUE","%s","PRT161_E")`, item, item)
+	}
 }
 
 // queues: printer queues, stopped, and one started.
@@ -502,30 +609,15 @@ func queues(d *dcl) {
 		"SHOW QUEUE/FULL PRT161_E", "START/QUEUE PRT161_E", "SHOW SYMBOL $STATUS", "SHOW QUEUE/FULL PRT161_E")
 	d.c("Q12", "INITIALIZE/QUEUE/ON a disk", "INITIALIZE/QUEUE/ON=PRT161$DISK: PRT161_H",
 		"SHOW QUEUE/FULL PRT161_H")
-	d.c("Q13", "every option (an INITIALIZE and a SET, each short enough for DCL)",
-		"INITIALIZE/QUEUE/ON=LPA0:/DEFAULT=(FLAG=ONE,BURST,TRAILER=ONE,NOFEED,FORM=PRT161_F)/SEPARATE=(FLAG,BURST,TRAILER) -",
-		"	/FORM_MOUNTED=PRT161_F/RETAIN=ERROR/LIBRARY=PRT161LIB/PROCESSOR=PRTSMB PRT161_E",
-		"SHOW SYMBOL $STATUS",
-		`SET QUEUE/DESCRIPTION="Phase 161 queue"/OWNER_UIC=[1,4]/PROTECTION=(S:M,O:D,G:R,W:S) -`,
-		"	/RECORD_BLOCKING/SCHEDULE=NOSIZE/BLOCK_LIMIT=(10,1000)/BASE_PRIORITY=3 PRT161_E",
-		"SHOW QUEUE/FULL PRT161_E")
-	d.c("Q13B", "a mounted form of another stock than the default form's", "SET QUEUE/FORM_MOUNTED=PRT161_T PRT161_E",
-		"SHOW QUEUE/FULL PRT161_E")
-	d.mark("Q14", "its flags by F$GETQUI")
-
-	for _, item := range []string{"QUEUE_FLAGS", "DEFAULT_FORM_NAME", "FORM_NAME", "LIBRARY_SPECIFICATION", "PROCESSOR",
-		"JOB_SIZE_MINIMUM", "JOB_SIZE_MAXIMUM", "QUEUE_FILE_FLAG", "QUEUE_FILE_BURST", "QUEUE_FILE_TRAILER",
-		"QUEUE_FILE_PAGINATE", "QUEUE_JOB_FLAG", "QUEUE_JOB_BURST", "QUEUE_JOB_TRAILER", "QUEUE_RETAIN_ERROR",
-		"QUEUE_RECORD_BLOCKING", "QUEUE_JOB_SIZE_SCHED"} {
-		d.line(`WRITE SYS$OUTPUT "  %s ", F$GETQUI("DISPLAY_QUEUE","%s","PRT161_E")`, item, item)
-	}
+	d.queueOptions("Q13", "Q13B", "Q14")
 
 	d.c("Q15", "a printer queue's /JOB_LIMIT=2", "INITIALIZE/QUEUE/ON=LPA0:/JOB_LIMIT=2 PRT161_E",
 		"SHOW QUEUE/FULL PRT161_E")
 	d.c("Q16", "a printer queue's /CPUDEFAULT and /WSDEFAULT",
 		"INITIALIZE/QUEUE/ON=LPA0:/CPUDEFAULT=100/WSDEFAULT=200 PRT161_E", "SHOW QUEUE/FULL PRT161_E")
-	d.c("Q17", "SET QUEUE of the options", "SET QUEUE/NOSEPARATE/DEFAULT=(FEED,NOFLAG)/FORM_MOUNTED=DEFAULT/NOLIBRARY/NORETAIN PRT161_E",
+	d.c("Q17", "SET QUEUE of the options", "SET QUEUE/NOSEPARATE/DEFAULT=(FEED,NOFLAG)/FORM_MOUNTED=DEFAULT/NORETAIN PRT161_E",
 		"SHOW QUEUE/FULL PRT161_E")
+	d.c("Q17B", "SET QUEUE/NOLIBRARY (VMS 7.1's DCL has no /NOLIBRARY)", "SET QUEUE/NOLIBRARY PRT161_E")
 	d.c("Q18", "SET QUEUE/ON", "SET QUEUE/ON=LPA0: PRT161_E")
 	d.c("Q19", "INITIALIZE/QUEUE/BATCH of the printer queue", "INITIALIZE/QUEUE/BATCH PRT161_E",
 		"SHOW QUEUE/FULL PRT161_E")
@@ -556,23 +648,7 @@ func jobs(d *dcl) {
 	q := "/QUEUE=" + queue + " "
 
 	d.prt("J01", "PRINT/QUEUE", "J01", q+shortFile)
-	d.mark("J01A", "its entry and file by F$GETQUI")
-	d.line(`X = F$GETQUI("CANCEL_OPERATION")`)
-
-	for _, item := range []string{"ENTRY_NUMBER", "JOB_NAME", "JOB_STATUS", "JOB_FLAGS", "JOB_COPIES", "JOB_COPIES_DONE",
-		"FORM_NAME", "FORM_STOCK", "JOB_SIZE", "NOTE", "OPERATOR_REQUEST", "PRIORITY", "QUEUE_NAME", "FILE_COUNT",
-		"USERNAME", "UIC", "PENDING_JOB_REASON", "CHARACTERISTICS", "JOB_PENDING", "JOB_RESTART", "JOB_RETAINED",
-		"JOB_FILE_FLAG", "JOB_FILE_BURST", "JOB_FILE_TRAILER", "JOB_FILE_PAGINATE", "JOB_LOWERCASE", "JOB_NOTIFY"} {
-		d.line(`WRITE SYS$OUTPUT "  %s ", F$GETQUI("DISPLAY_ENTRY","%s",J01,"FREEZE_CONTEXT")`, item, item)
-	}
-
-	d.line(`X = F$GETQUI("DISPLAY_ENTRY","ENTRY_NUMBER",J01)`)
-
-	for _, item := range []string{"FILE_SPECIFICATION", "FILE_FLAGS", "FILE_STATUS", "FILE_COPIES", "FILE_COPIES_DONE",
-		"FIRST_PAGE", "LAST_PAGE", "FILE_SETUP_MODULES", "FILE_IDENTIFICATION", "FILE_BURST", "FILE_FLAG",
-		"FILE_TRAILER", "FILE_PAGINATE", "FILE_PAGE_HEADER", "FILE_DOUBLE_SPACE", "FILE_PASSALL", "FILE_DELETE"} {
-		d.line(`WRITE SYS$OUTPUT "  %s ", F$GETQUI("DISPLAY_FILE","%s",,"FREEZE_CONTEXT")`, item, item)
-	}
+	d.entryItems("J01A", "J01")
 
 	d.prt("J02", "PRINT/DEVICE", "J02", "/DEVICE="+queue+" "+shortFile)
 	d.prt("J03", "PRINT's default type .LIS", "J03", q+scratch+"PRT161L")
@@ -599,7 +675,7 @@ func jobs(d *dcl) {
 	d.prt("J22", "/FEED", "J22", q+"/FEED "+shortFile)
 	d.prt("J23", "/LOWERCASE", "J23", q+"/LOWERCASE "+shortFile)
 	d.prt("J24", "/SETUP", "J24", q+"/SETUP=PRT161MOD "+shortFile)
-	d.prt("J25", "/PARAMETERS", "J25", q+`/PARAMETERS=(ALPHA,"b c",(D=1,E=2)) `+shortFile)
+	d.prt("J25", "/PARAMETERS", "J25", q+`/PARAMETERS=(ALPHA,"b c","D=1") `+shortFile)
 	d.prt("J26", "/OPERATOR", "J26", q+`/OPERATOR="J26 operator message" `+shortFile)
 	d.prt("J27", "/NORESTART", "J27", q+"/NORESTART "+shortFile)
 	d.prt("J28", "/RETAIN=ALWAYS", "J28", q+"/RETAIN=ALWAYS "+shortFile)
@@ -644,6 +720,44 @@ func jobs(d *dcl) {
 	d.c("J64", "the queue after", "SHOW QUEUE/FULL/ALL "+queue)
 	d.line("CALL CLEARQ " + queue)
 	d.endSection()
+}
+
+// entryItems is F$GETQUI's items of the entry in symbol sym, and of each
+// of its files. Only a wildcard DISPLAY_ENTRY gives DISPLAY_FILE a job to
+// look in (the system services manual's $GETQUI; the first run's J01A,
+// without "WILDCARD", was JBC-E-NOJOBCTX), so the entry is looked up
+// that way, and each file then shown by an item that moves to it and the
+// rest with FREEZE_CONTEXT, until there is none.
+func (d *dcl) entryItems(id, sym string) {
+	d.mark(id, "the entry and its files by F$GETQUI")
+	d.line(`IF %s .EQS. "" THEN GOTO %s_END`, sym, id)
+	d.line(`X = F$GETQUI("CANCEL_OPERATION")`)
+	d.line(`WRITE SYS$OUTPUT "  entry ", F$GETQUI("DISPLAY_ENTRY","ENTRY_NUMBER",%s,"WILDCARD")`, sym)
+
+	for _, item := range []string{"JOB_NAME", "JOB_STATUS", "JOB_FLAGS", "JOB_COPIES", "JOB_COPIES_DONE",
+		"FORM_NAME", "FORM_STOCK", "JOB_SIZE", "NOTE", "OPERATOR_REQUEST", "PRIORITY", "QUEUE_NAME", "FILE_COUNT",
+		"USERNAME", "UIC", "PENDING_JOB_REASON", "CHARACTERISTICS", "PARAMETER_1", "PARAMETER_2", "JOB_PENDING",
+		"JOB_RESTART", "JOB_RETAINED", "JOB_FILE_FLAG", "JOB_FILE_BURST", "JOB_FILE_TRAILER", "JOB_FILE_PAGINATE",
+		"JOB_LOWERCASE", "JOB_NOTIFY"} {
+		d.line(`WRITE SYS$OUTPUT "  %s ", F$GETQUI("DISPLAY_ENTRY","%s",%s,"WILDCARD,FREEZE_CONTEXT")`, item, item, sym)
+	}
+
+	d.line("N = 0")
+	d.line("%s_FILE:", id)
+	d.line(`S = F$GETQUI("DISPLAY_FILE","FILE_SPECIFICATION")`)
+	d.line(`WRITE SYS$OUTPUT "  file ", N + 1, " FILE_SPECIFICATION ", S`)
+	d.line(`IF S .EQS. "" .OR. N .GE. 4 THEN GOTO %s_END`, id)
+
+	for _, item := range []string{"FILE_FLAGS", "FILE_STATUS", "FILE_COPIES", "FILE_COPIES_DONE",
+		"FIRST_PAGE", "LAST_PAGE", "FILE_SETUP_MODULES", "FILE_IDENTIFICATION", "FILE_BURST", "FILE_FLAG",
+		"FILE_TRAILER", "FILE_PAGINATE", "FILE_PAGE_HEADER", "FILE_DOUBLE_SPACE", "FILE_PASSALL", "FILE_DELETE"} {
+		d.line(`WRITE SYS$OUTPUT "    %s ", F$GETQUI("DISPLAY_FILE","%s",,"FREEZE_CONTEXT")`, item, item)
+	}
+
+	d.line("N = N + 1")
+	d.line("GOTO %s_FILE", id)
+	d.line("%s_END:", id)
+	d.line(`X = F$GETQUI("CANCEL_OPERATION")`)
 }
 
 // startPrinting starts the queue for the printing sections, keeping each
@@ -766,7 +880,7 @@ func options(d *dcl) {
 	d.out("P73", "/NOTIFY", "/NOTIFY "+shortFile, true)
 	d.line("WAIT 0:0:3")
 	d.mark("P74", "/DELETE of a copy")
-	d.show("COPY "+shortFile+" "+scratch+"PRT161D.TXT")
+	d.show("COPY " + shortFile + " " + scratch + "PRT161D.TXT")
 	d.out("P74", "/DELETE", "/DELETE "+scratch+"PRT161D.TXT", true)
 	d.line(`WRITE SYS$OUTPUT "  after: ", F$SEARCH("` + scratch + `PRT161D.TXT")`)
 	d.mark("P75", "a file deleted before its job prints")
@@ -801,44 +915,7 @@ func options(d *dcl) {
 func control(d *dcl) {
 	d.section("CONTROL")
 	d.startPrinting()
-
-	big := func(id, title string, commands ...string) {
-		d.mark(id, title)
-		d.line("CALL MARK %s", id)
-		d.queued("E", "PRINT/QUEUE="+queue+"/NAME="+id+"/COPIES=3 "+bigFile)
-		d.line(`IF E .NES. "" THEN CALL WAITEXEC 'E'`)
-		d.line("WAIT 0:0:2")
-		d.show(commands...)
-		d.line("SHOW SYMBOL $STATUS")
-		d.show("SHOW QUEUE/FULL/ALL " + queue)
-		d.line(`IF E .NES. "" THEN SHOW ENTRY/FULL 'E'`)
-	}
-
-	big("P80", "STOP/QUEUE/ABORT while it prints", "STOP/QUEUE/ABORT "+queue, "WAIT 0:0:3")
-	d.show("CALL WAITQ " + queue)
-	d.line(`IF E .NES. "" THEN SHOW ENTRY/FULL 'E'`)
-	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
-
-	big("P81", "STOP/QUEUE/REQUEUE/HOLD while it prints", "STOP/QUEUE/REQUEUE/HOLD "+queue, "WAIT 0:0:3")
-	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
-	d.show("CALL WAITQ "+queue, "SHOW QUEUE/FULL "+queue)
-
-	big("P82", "DELETE/ENTRY while it prints", `IF E .NES. "" THEN DELETE/ENTRY='E'`, "WAIT 0:0:3")
-	d.show("CALL WAITQ "+queue, "SHOW QUEUE/FULL/ALL "+queue)
-
-	big("P83", "STOP/QUEUE (pause) while it prints, then START/QUEUE (resume)",
-		"STOP/QUEUE "+queue, "WAIT 0:0:3", "SHOW QUEUE/FULL/ALL "+queue,
-		"START/QUEUE "+queue)
-	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
-	d.show("CALL WAITQ "+queue, "SHOW QUEUE/FULL/ALL "+queue)
-
-	big("P84", "STOP/QUEUE/NEXT while it prints", "STOP/QUEUE/NEXT "+queue, "WAIT 0:0:3", "SHOW QUEUE/FULL "+queue)
-	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
-	d.show("CALL WAITSTOP "+queue, "SHOW QUEUE/FULL/ALL "+queue, "START/QUEUE "+queue)
-
-	big("P85", "STOP/QUEUE/RESET while it prints", "STOP/QUEUE/RESET "+queue, "WAIT 0:0:3")
-	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
-	d.show("SHOW QUEUE/FULL/ALL "+queue, "START/QUEUE "+queue)
+	d.stopCases([7]string{"P80", "P81", "P82", "P83", "P84", "P85", "P90"})
 
 	d.mark("P86", "/OPERATOR: the queue's state when the job starts")
 	d.line("CALL MARK P86")
@@ -871,15 +948,65 @@ func control(d *dcl) {
 	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
 	d.line(`IF E2 .NES. "" THEN DELETE/ENTRY='E2'`)
 
-	d.mark("P90", "SET ENTRY of a job while it prints")
-	d.line("CALL MARK P90")
-	d.queued("E", "PRINT/QUEUE="+queue+"/NAME=P90 "+bigFile)
-	d.line(`IF E .NES. "" THEN CALL WAITEXEC 'E'`)
-	d.line(`IF E .NES. "" THEN SET ENTRY 'E'/COPIES=2`)
-	d.line("SHOW SYMBOL $STATUS")
-	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
-	d.show("CALL WAITQ " + queue)
 	d.endSection()
+}
+
+// stopCases are a big job (bigFile, 255 copies: about 16 MB, more than a
+// minute on simh's printer) acted on while it prints: STOP/QUEUE/ABORT,
+// STOP/QUEUE/REQUEUE/HOLD, DELETE/ENTRY, a pause and resume, /NEXT,
+// /RESET, and SET ENTRY, with the ids given. The queue must be started.
+// Each looks for the job's start every 0.2 seconds and acts 2 seconds
+// after; the first run's three-copy jobs had printed before the first
+// look. Every job is deleted after, so no case prints it all.
+func (d *dcl) stopCases(ids [7]string) {
+	big := func(id, title string, commands ...string) {
+		d.mark(id, title)
+		d.line("CALL MARK %s", id)
+		d.queued("E", "PRINT/QUEUE="+queue+"/NAME="+id+"/COPIES=255 "+bigFile)
+		d.line(`IF E .NES. "" THEN CALL WAITEXEC 'E'`)
+		d.line("WAIT 0:0:2")
+		d.show(commands...)
+		d.line("SHOW SYMBOL $STATUS")
+		d.show("SHOW QUEUE/FULL/ALL " + queue)
+		d.line(`IF E .NES. "" THEN SHOW ENTRY/FULL 'E'`)
+	}
+
+	big(ids[0], "STOP/QUEUE/ABORT while it prints", "STOP/QUEUE/ABORT "+queue, "WAIT 0:0:3")
+	d.show("CALL WAITQ " + queue)
+	d.line(`IF E .NES. "" THEN SHOW ENTRY/FULL 'E'`)
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+
+	big(ids[1], "STOP/QUEUE/REQUEUE/HOLD while it prints", "STOP/QUEUE/REQUEUE/HOLD "+queue, "WAIT 0:0:3")
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+	d.show("CALL WAITQ "+queue, "SHOW QUEUE/FULL "+queue)
+
+	big(ids[2], "DELETE/ENTRY while it prints", `IF E .NES. "" THEN DELETE/ENTRY='E'`, "WAIT 0:0:3")
+	d.show("CALL WAITQ "+queue, "SHOW QUEUE/FULL/ALL "+queue)
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+
+	big(ids[3], "STOP/QUEUE (pause) while it prints, then START/QUEUE (resume)",
+		"STOP/QUEUE "+queue, "WAIT 0:0:3", "SHOW QUEUE/FULL/ALL "+queue,
+		"START/QUEUE "+queue, "WAIT 0:0:2")
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+	d.show("CALL WAITQ "+queue, "SHOW QUEUE/FULL/ALL "+queue)
+	d.line(`IF E .NES. "" THEN SHOW ENTRY/FULL 'E'`)
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+
+	big(ids[4], "STOP/QUEUE/NEXT while it prints", "STOP/QUEUE/NEXT "+queue, "WAIT 0:0:3", "SHOW QUEUE/FULL "+queue)
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+	d.show("CALL WAITSTOP "+queue, "SHOW QUEUE/FULL/ALL "+queue)
+	d.line(`IF E .NES. "" THEN SHOW ENTRY/FULL 'E'`)
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+	d.show("START/QUEUE " + queue)
+
+	big(ids[5], "STOP/QUEUE/RESET while it prints", "STOP/QUEUE/RESET "+queue, "WAIT 0:0:3")
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+	d.show("SHOW QUEUE/FULL/ALL "+queue, "START/QUEUE "+queue)
+
+	big(ids[6], "SET ENTRY of a job while it prints", `IF E .NES. "" THEN SET ENTRY 'E'/COPIES=2`)
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+	d.show("CALL WAITQ "+queue, "SHOW QUEUE/FULL/ALL "+queue)
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
 }
 
 // logCases: a batch job's log printed. Without a SYS$PRINT of the VAX's
@@ -1024,6 +1151,113 @@ func services(d *dcl) {
 	d.endSection()
 }
 
+// more: the second run (the phase doc's second review, question 1):
+// what the first run left open, or lost, asked again. It runs after
+// SETUP, in a login of its own, and makes the queues and forms it needs.
+func more(d *dcl) {
+	d.section("MORE")
+	d.mark("M00", "the queues and forms the cases need")
+	d.show(defineF, defineT, defineS,
+		"INITIALIZE/QUEUE/ON=LPA0: "+queue,
+		"INITIALIZE/QUEUE/BATCH/JOB_LIMIT=1 "+batchQ,
+		"SHOW QUEUE/FULL PRT161*")
+
+	// FORTRAN carriage control, written to the device directly, before a
+	// queue is started on it: each file after a line of its own.
+	d.c("M01", "COPY the FORTRAN file to the printer",
+		"OPEN/WRITE P LPA0:", `WRITE P "#### DIRECT M01"`, "CLOSE P", "COPY "+ftnFile+" LPA0:")
+	d.c("M01B", "COPY the CONVERTed FORTRAN file to the printer",
+		"OPEN/WRITE P LPA0:", `WRITE P "#### DIRECT M01B"`, "CLOSE P", "COPY "+ftn2File+" LPA0:")
+
+	// What the first run lost or never ran.
+	d.formItems("M02", "M03")
+	d.c("M04", "DELETE/FORM", "DELETE/FORM PRT161_S")
+	d.queueOptions("M05", "M06", "M07")
+	d.show("DELETE/QUEUE PRT161_E")
+	d.prt("M08", "/PARAMETERS (the first run's J25, in VMS's syntax)", "E",
+		"/QUEUE="+queue+`/HOLD/PARAMETERS=(ALPHA,"b c","D=1") `+shortFile)
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+	d.prt("M09", "a two-file job, held, for its file items", "E", "/QUEUE="+queue+"/HOLD/NAME=M09 "+
+		shortFile+"/COPIES=2/FLAG,"+plainFile+"/PAGES=(1,1)/HEADER/SPACE")
+	d.entryItems("M09A", "E")
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+	d.c("M10", "$SNDJBC and $GETQUI: the file items, ALTER_QUEUE's items one at a time",
+		"MACRO/OBJECT="+scratch+"PRT161R.OBJ "+top+"PRT161R.MAR",
+		"LINK/EXECUTABLE="+scratch+"PRT161R.EXE "+scratch+"PRT161R.OBJ",
+		"RUN "+scratch+"PRT161R.EXE")
+	d.show("SHOW QUEUE/FULL/ALL PRT161_Q*")
+
+	// A direct write while a started queue holds the printer, by a
+	// process without SHARE: SYSTEM with SHARE taken away, and TESTER in
+	// a batch job.
+	d.startPrinting()
+	d.c("M11", "SYSTEM without SHARE: OPEN/WRITE and COPY to the printer a queue holds",
+		"SET PROCESS/PRIVILEGE=NOSHARE",
+		`WRITE SYS$OUTPUT "  SHARE ", F$PRIVILEGE("SHARE")`,
+		"OPEN/WRITE P LPA0:",
+		"SHOW SYMBOL $STATUS",
+		`IF F$TRNLNM("P") .NES. "" THEN WRITE P "#### DIRECT M11"`,
+		`IF F$TRNLNM("P") .NES. "" THEN CLOSE P`,
+		"ALLOCATE LPA0:",
+		"SHOW SYMBOL $STATUS",
+		"DEALLOCATE LPA0:",
+		"COPY "+shortFile+" LPA0:",
+		"SHOW SYMBOL $STATUS",
+		"SET PROCESS/PRIVILEGE=SHARE")
+	d.mark("M12", "TESTER, in a batch job, writing to the printer a queue holds")
+	d.show("COPY "+top+"PRT161W.COM "+scratch+"PRT161W.COM",
+		"SET FILE/PROTECTION=(S:RWED,O:RWED,G:RE,W:RE) "+scratch+"PRT161W.COM",
+		"START/QUEUE "+batchQ)
+	d.queued("B", fmt.Sprintf("SUBMIT/QUEUE=%s/USER=TESTER/NAME=M12/NOPRINTER/LOG_FILE=%sM12.LOG %sPRT161W",
+		batchQ, logs, scratch))
+	d.line(`IF B .NES. "" THEN SYNCHRONIZE/ENTRY='B'`)
+	d.show("WAIT 0:0:2", "TYPE "+logs+"M12.LOG", "STOP/QUEUE/NEXT "+batchQ, "SHOW DEVICE/FULL LPA0:")
+
+	// FORTRAN carriage control through the symbiont, on the uppercase
+	// printer.
+	d.out("M13", "the FORTRAN file", " "+ftnFile, true)
+	d.out("M14", "the CONVERTed FORTRAN file", " "+ftn2File, true)
+	d.out("M15", "the FORTRAN file /HEADER", "/HEADER "+ftnFile, true)
+
+	// A job ended while it prints.
+	d.stopCases([7]string{"M20", "M21", "M22", "M23", "M24", "M25", "M26"})
+
+	// The printer lower case: what the symbiont's own text is before
+	// an uppercase driver folds it. PRT161$LOWER tells PRT161Z to put it
+	// back if the run stops here.
+	d.mark("M30Q", "the printer made lower case")
+	d.show("CALL CLEARQ "+queue, "STOP/QUEUE/NEXT "+queue, "CALL WAITSTOP "+queue,
+		"DEFINE/SYSTEM PRT161$LOWER TRUE",
+		"SET PRINTER/LOWERCASE LPA0:",
+		"SHOW SYMBOL $STATUS",
+		"SHOW PRINTER LPA0:",
+		`WRITE SYS$OUTPUT "  DEVDEPEND ", F$GETDVI("LPA0:","DEVDEPEND")`,
+		"SET QUEUE/RETAIN=ALL "+queue,
+		"START/QUEUE "+queue,
+		"SHOW QUEUE/FULL "+queue)
+	d.line(`WRITE SYS$OUTPUT "  QUEUE_LOWERCASE ", F$GETQUI("DISPLAY_QUEUE","QUEUE_LOWERCASE","%s")`, queue)
+	d.out("M30", "/FLAG/BURST/TRAILER", "/FLAG/BURST/TRAILER "+shortFile, true)
+	d.out("M31", "/FLAG/NOTE", `/FLAG/NOTE="M31's note, in Mixed Case" `+shortFile, true)
+	d.out("M32", "/HEADER/PAGES=(1,1)", "/HEADER/PAGES=(1,1) "+plainFile, true)
+	d.out("M33", "the form-feed file", " "+ffFile, true)
+	d.out("M34", "the FORTRAN file", " "+ftnFile, true)
+	d.outWait("M35", "/LOWERCASE", "/LOWERCASE "+shortFile, true, 15)
+	d.out("M36", "/FLAG/USER=TESTER, a file TESTER can't read", "/FLAG/USER=TESTER "+shortFile, true)
+	d.out("M37", "/SETUP of a module there isn't", "/SETUP=PRT161MOD "+shortFile, true)
+	d.mark("M38Q", "the queue /SEPARATE=(FLAG,BURST,TRAILER)")
+	d.requeue(queue, "/SEPARATE=(FLAG,BURST,TRAILER)")
+	d.out("M38", "a job on it", " "+shortFile, true)
+	d.mark("M39", "the printer put back")
+	d.show("CALL CLEARQ "+queue, "STOP/QUEUE/NEXT "+queue, "CALL WAITSTOP "+queue,
+		"SET QUEUE/NOSEPARATE "+queue,
+		"SET PRINTER/UPPERCASE LPA0:",
+		"SHOW SYMBOL $STATUS",
+		"DEASSIGN/SYSTEM PRT161$LOWER",
+		"SHOW PRINTER LPA0:",
+		`WRITE SYS$OUTPUT "  DEVDEPEND ", F$GETDVI("LPA0:","DEVDEPEND")`)
+	d.endSection()
+}
+
 // end: everything the run made, gone; the printer put back.
 func end(d *dcl) {
 	d.section("END")
@@ -1056,18 +1290,20 @@ $ PURGE/NOLOG ` + scratch + `MARK.TXT
 $ V = F$VERIFY(V)
 $ ENDSUBROUTINE
 $ !
-$ ! WAITQ queue: wait until the queue has no job pending or executing,
-$ ! looking 90 times, 2 seconds apart.
+$ ! WAITQ queue [tries]: wait until the queue has no job pending or
+$ ! executing, looking 90 times (or tries times), 2 seconds apart.
 $ WAITQ: SUBROUTINE
 $ V = F$VERIFY(0)
 $ N = 0
+$ TRIES = 90
+$ IF P2 .NES. "" THEN TRIES = F$INTEGER(P2)
 $ WQ_LOOP:
 $ X = F$GETQUI("CANCEL_OPERATION")
 $ PEND = F$GETQUI("DISPLAY_QUEUE","PENDING_JOB_COUNT",P1)
 $ EXEC = F$GETQUI("DISPLAY_QUEUE","EXECUTING_JOB_COUNT",P1)
 $ IF PEND .EQ. 0 .AND. EXEC .EQ. 0 THEN GOTO WQ_DONE
 $ N = N + 1
-$ IF N .GE. 90 THEN GOTO WQ_LATE
+$ IF N .GE. TRIES THEN GOTO WQ_LATE
 $ WAIT 0:0:2
 $ GOTO WQ_LOOP
 $ WQ_LATE:
@@ -1077,8 +1313,8 @@ $ WQ_DONE:
 $ V = F$VERIFY(V)
 $ ENDSUBROUTINE
 $ !
-$ ! WAITEXEC entry: wait until the job is executing, 30 times a second
-$ ! apart.
+$ ! WAITEXEC entry: wait until the job is executing, looking 150 times,
+$ ! 0.2 seconds apart.
 $ WAITEXEC: SUBROUTINE
 $ V = F$VERIFY(0)
 $ N = 0
@@ -1086,8 +1322,8 @@ $ WE_LOOP:
 $ X = F$GETQUI("CANCEL_OPERATION")
 $ IF F$GETQUI("DISPLAY_ENTRY","JOB_EXECUTING",P1) THEN GOTO WE_DONE
 $ N = N + 1
-$ IF N .GE. 30 THEN GOTO WE_LATE
-$ WAIT 0:0:1
+$ IF N .GE. 150 THEN GOTO WE_LATE
+$ WAIT 0:0:0.20
 $ GOTO WE_LOOP
 $ WE_LATE:
 $ WRITE SYS$OUTPUT "  ENTRY ", P1, " NEVER STARTED"
@@ -1174,7 +1410,7 @@ func dropProc() string {
 
 	b.WriteString(`$ ! PRT161Z.COM - removes what Phase 161's probe made: its queues, forms,
 $ ! and characteristic, SYS$PRINT if the probe made it, and LPA0:'s
-$ ! spooling and page settings as the setup found them. Written by
+$ ! spooling, case, and page settings as the setup found them. Written by
 $ ! testdata/prt161/gen.go. It may run more than once.
 $ V = F$VERIFY(0)
 $ SET NOON
@@ -1200,6 +1436,11 @@ $ Z_FORMS:
 	b.WriteString(`$ X = F$GETQUI("CANCEL_OPERATION")
 $ IF F$GETQUI("DISPLAY_CHARACTERISTIC","CHARACTERISTIC_NAME","PRT161_C") .NES. "" THEN -
 	DELETE/CHARACTERISTIC PRT161_C
+$ ! The second run's MORE section makes the printer lower case for a time.
+$ IF F$TRNLNM("PRT161$LOWER","LNM$SYSTEM") .EQS. "" THEN GOTO Z_PAGE
+$ SET PRINTER/UPPERCASE LPA0:
+$ DEASSIGN/SYSTEM PRT161$LOWER
+$ Z_PAGE:
 $ PW = F$TRNLNM("PRT161$PRINTER","LNM$SYSTEM")
 $ IF PW .EQS. "" THEN GOTO Z_END
 $ PAGE = F$ELEMENT(0," ",PW)
@@ -1255,6 +1496,29 @@ $ EXIT 1
 `
 }
 
+// directProc is the batch job the MORE section runs as TESTER: a
+// direct write to LPA0: by a user without SHARE, while a started queue
+// holds the printer.
+func directProc() string {
+	return `$ ! PRT161W.COM - Phase 161's batch job: TESTER writes to LPA0: while a
+$ ! queue holds it. Written by testdata/prt161/gen.go.
+$ SET NOON
+$ WRITE SYS$OUTPUT "PRT161W ran as ", F$GETJPI("","USERNAME"), " with ", F$GETJPI("","CURPRIV")
+$ WRITE SYS$OUTPUT "  SHARE ", F$PRIVILEGE("SHARE")
+$ SHOW DEVICE LPA0:
+$ OPEN/WRITE P LPA0:
+$ SHOW SYMBOL $STATUS
+$ IF F$TRNLNM("P") .NES. "" THEN WRITE P "#### DIRECT M12"
+$ IF F$TRNLNM("P") .NES. "" THEN CLOSE P
+$ ALLOCATE LPA0:
+$ SHOW SYMBOL $STATUS
+$ DEALLOCATE LPA0:
+$ COPY ` + scratch + `PRT161W.COM LPA0:
+$ SHOW SYMBOL $STATUS
+$ EXIT 1
+`
+}
+
 // outputProc writes the lines that become PRT161V.LIS, DCL's own output
 // file.
 func outputProc() string {
@@ -1269,30 +1533,36 @@ $ EXIT 1
 }
 
 // ---------------------------------------------------------------------
-// prt161.script, for testdata/tt143/ttprobe.py.
+// prt161.script and prt161b.script, for testdata/tt143/ttprobe.py.
 
-var sections = []struct{ id, name, title string }{
-	{"S", "SETUP", "the environment and the files"},
-	{"D", "DEVICE", "the printer, written directly"},
-	{"F", "FORMS", "forms"},
-	{"Q", "QUEUES", "printer queues"},
-	{"J", "JOBS", "PRINT on a stopped queue, and the job commands"},
-	{"P1", "FORMAT", "the symbiont's formatting"},
-	{"P2", "FLAGS", "flag, burst, and trailer pages"},
-	{"P3", "OPTIONS", "forms on the queue, and the job's options"},
-	{"P4", "CONTROL", "jobs ended, requeued, paused while printing"},
-	{"L", "LOGS", "a batch job's log printed"},
-	{"G", "GENERIC", "generic queues"},
-	{"V", "SERVICES", "$SNDJBC and $GETQUI"},
-	{"Z", "END", "everything removed"},
+// sections are PRT161.COM's sections; runs says which scripts type each:
+// a, the first run's (prt161.script), b, the second's (prt161b.script).
+var sections = []struct{ id, name, title, runs string }{
+	{"S", "SETUP", "the environment and the files", "ab"},
+	{"D", "DEVICE", "the printer, written directly", "a"},
+	{"F", "FORMS", "forms", "a"},
+	{"Q", "QUEUES", "printer queues", "a"},
+	{"J", "JOBS", "PRINT on a stopped queue, and the job commands", "a"},
+	{"P1", "FORMAT", "the symbiont's formatting", "a"},
+	{"P2", "FLAGS", "flag, burst, and trailer pages", "a"},
+	{"P3", "OPTIONS", "forms on the queue, and the job's options", "a"},
+	{"P4", "CONTROL", "jobs ended, requeued, paused while printing", "a"},
+	{"L", "LOGS", "a batch job's log printed", "a"},
+	{"G", "GENERIC", "generic queues", "a"},
+	{"V", "SERVICES", "$SNDJBC and $GETQUI", "a"},
+	{"M", "MORE", "the second run: what the first left open", "b"},
+	{"Z", "END", "everything removed", "ab"},
 }
 
-func script() string {
+// script is the script of run a or b.
+func script(run, name, what string) string {
 	var b strings.Builder
 
-	b.WriteString(`# prt161.script - Phase 161's probe, typed by tt143's ttprobe.py
-# (testdata/prt161/README.md). Written by testdata/prt161/gen.go.
-#
+	fmt.Fprintf(&b, `# %s - Phase 161's probe, %s, typed by tt143's
+# ttprobe.py (testdata/prt161/README.md). Written by
+# testdata/prt161/gen.go.
+`, name, what)
+	b.WriteString(`#
 # Before Ctrl/\ starts it: logged in as SYSTEM at the console, the
 # exchange volume mounted /SYSTEM as DUA1:, at the "$ " prompt.
 #
@@ -1305,6 +1575,10 @@ func script() string {
 `)
 
 	for _, s := range sections {
+		if !strings.Contains(s.runs, run) {
+			continue
+		}
+
 		fmt.Fprintf(&b, "CASE %s %s\n", s.id, s.title)
 		fmt.Fprintf(&b, "SEND \"@DUA1:[000000]PRT161 %s\\r\"\n", s.name)
 
@@ -1359,31 +1633,42 @@ func gq(title, fn string, items ...item) qcase {
 	return qcase{title: title, getqui: true, fn: "QUI$_" + fn, items: items}
 }
 
-func qcases() []qcase {
-	q := s("SJC$_QUEUE", "PRT161_Q")
+// saveOut is an output item kept in a cell. $SNDJBC's output items are
+// longwords: a buffer of any other length is JBC-F-INVPARLEN (Phase 98's
+// probe).
+func saveOut(code, into string) item {
+	i := out(code)
+	i.save = into
+	i.size = 4
 
-	// $SNDJBC's output items are longwords: a buffer of any other length
-	// is JBC-F-INVPARLEN (Phase 98's probe).
-	saveOut := func(code, into string) item {
-		i := out(code)
-		i.save = into
-		i.size = 4
+	return i
+}
 
-		return i
-	}
-
-	formItems := outs("FORM_NAME", "FORM_NUMBER", "FORM_LENGTH", "FORM_WIDTH", "FORM_MARGIN_TOP",
+// The output items of each kind the cases show.
+var (
+	formItems = outs("FORM_NAME", "FORM_NUMBER", "FORM_LENGTH", "FORM_WIDTH", "FORM_MARGIN_TOP",
 		"FORM_MARGIN_BOTTOM", "FORM_MARGIN_LEFT", "FORM_MARGIN_RIGHT", "FORM_STOCK", "FORM_DESCRIPTION",
 		"FORM_FLAGS", "FORM_SETUP_MODULES")
-	queueItems := outs("QUEUE_NAME", "QUEUE_STATUS", "QUEUE_FLAGS", "DEVICE_NAME", "FORM_NAME", "FORM_STOCK",
+	queueItems = outs("QUEUE_NAME", "QUEUE_STATUS", "QUEUE_FLAGS", "DEVICE_NAME", "FORM_NAME", "FORM_STOCK",
 		"DEFAULT_FORM_NAME", "DEFAULT_FORM_STOCK", "LIBRARY_SPECIFICATION", "PROCESSOR", "JOB_LIMIT",
 		"BASE_PRIORITY", "OWNER_UIC", "PROTECTION", "JOB_SIZE_MINIMUM", "JOB_SIZE_MAXIMUM", "JOB_RESET_MODULES",
 		"QUEUE_DESCRIPTION", "GENERIC_TARGET")
-	entryItems := outs("ENTRY_NUMBER", "JOB_NAME", "JOB_STATUS", "JOB_FLAGS", "JOB_COPIES", "JOB_COPIES_DONE",
+	entryOuts = outs("ENTRY_NUMBER", "JOB_NAME", "JOB_STATUS", "JOB_FLAGS", "JOB_COPIES", "JOB_COPIES_DONE",
 		"FORM_NAME", "FORM_STOCK", "NOTE", "OPERATOR_REQUEST", "PARAMETER_1", "PRIORITY", "QUEUE_NAME",
 		"FILE_COUNT", "JOB_SIZE", "PENDING_JOB_REASON", "USERNAME")
-	fileItems := outs("FILE_SPECIFICATION", "FILE_FLAGS", "FILE_STATUS", "FILE_COPIES", "FILE_COPIES_DONE",
+	fileItems = outs("FILE_SPECIFICATION", "FILE_FLAGS", "FILE_STATUS", "FILE_COPIES", "FILE_COPIES_DONE",
 		"FIRST_PAGE", "LAST_PAGE", "FILE_SETUP_MODULES")
+)
+
+// with is an item list: the search items, then the output items.
+func with(search []item, outputs []item) []item {
+	return append(append([]item{}, search...), outputs...)
+}
+
+// qcases are prt161q.mar's, the first run's.
+func qcases() []qcase {
+	q := s("SJC$_QUEUE", "PRT161_Q")
+	entryItems := entryOuts
 
 	var list []qcase
 
@@ -1487,6 +1772,77 @@ func qcases() []qcase {
 	return list
 }
 
+// rcases are prt161r.mar's, the second run's: the file items, by an
+// entry looked up as a wildcard and by a queue's jobs; a specific entry's
+// files (NOJOBCTX in the first run); and ALTER_QUEUE's items one at a
+// time (the first run's ALTER_QUEUE, with five, was JBC-F-INVITMCOD).
+func rcases() []qcase {
+	q := s("SJC$_QUEUE", "PRT161_Q")
+	wild := l("QUI$_SEARCH_FLAGS", "QUI$M_SEARCH_WILDCARD")
+	byNumber := []item{wild, cell("QUI$_SEARCH_NUMBER", "RE")}
+	fileFull := append(append([]item{}, fileItems...), outs("FILE_IDENTIFICATION")...)
+
+	var list []qcase
+
+	add := func(c ...qcase) { list = append(list, c...) }
+
+	add(
+		gq("CANCEL_OPERATION", "CANCEL_OPERATION"),
+		sj("CREATE_QUEUE PRT161_Q on LPA0:", "CREATE_QUEUE", q, flag("SJC$_PRINTER"), s("SJC$_DEVICE_NAME", "LPA0:")),
+		sj("CREATE_JOB, held", "CREATE_JOB", q, s("SJC$_JOB_NAME", "RJOB"), flag("SJC$_HOLD"),
+			saveOut("SJC$_ENTRY_NUMBER_OUTPUT", "RE")),
+		sj("ADD_FILE, two copies, a flag", "ADD_FILE", s("SJC$_FILE_SPECIFICATION", shortFile), l("SJC$_FILE_COPIES", "2"),
+			flag("SJC$_FILE_FLAG")),
+		sj("ADD_FILE, page 1, a header, double spaced", "ADD_FILE", s("SJC$_FILE_SPECIFICATION", plainFile),
+			l("SJC$_FIRST_PAGE", "1"), l("SJC$_LAST_PAGE", "1"), flag("SJC$_PAGE_HEADER"), flag("SJC$_DOUBLE_SPACE")),
+		sj("CLOSE_JOB", "CLOSE_JOB"),
+		gq("DISPLAY_ENTRY, wildcard", "DISPLAY_ENTRY", with(byNumber, entryOuts)...),
+		gq("DISPLAY_FILE, first", "DISPLAY_FILE", fileFull...),
+		gq("DISPLAY_FILE, second", "DISPLAY_FILE", fileFull...),
+		gq("DISPLAY_FILE, none left", "DISPLAY_FILE", fileItems[0]),
+		gq("DISPLAY_ENTRY, wildcard, again: none left", "DISPLAY_ENTRY", with(byNumber, outs("ENTRY_NUMBER"))...),
+		gq("CANCEL_OPERATION", "CANCEL_OPERATION"),
+		gq("DISPLAY_QUEUE PRT161_Q, wildcard", "DISPLAY_QUEUE", wild, s("QUI$_SEARCH_NAME", "PRT161_Q"),
+			out("QUI$_QUEUE_NAME")),
+		gq("DISPLAY_JOB, all jobs", "DISPLAY_JOB", l("QUI$_SEARCH_FLAGS", "QUI$M_SEARCH_WILDCARD!QUI$M_SEARCH_ALL_JOBS"),
+			out("QUI$_ENTRY_NUMBER"), out("QUI$_JOB_NAME"), out("QUI$_FILE_COUNT")),
+		gq("DISPLAY_FILE, first", "DISPLAY_FILE", fileItems...),
+		gq("DISPLAY_FILE, second", "DISPLAY_FILE", fileItems...),
+		gq("DISPLAY_FILE, none left", "DISPLAY_FILE", fileItems[0]),
+		gq("DISPLAY_JOB, none left", "DISPLAY_JOB", l("QUI$_SEARCH_FLAGS", "QUI$M_SEARCH_WILDCARD!QUI$M_SEARCH_ALL_JOBS"),
+			out("QUI$_ENTRY_NUMBER")),
+		gq("CANCEL_OPERATION", "CANCEL_OPERATION"),
+		gq("DISPLAY_ENTRY, not wildcard", "DISPLAY_ENTRY", cell("QUI$_SEARCH_NUMBER", "RE"), out("QUI$_ENTRY_NUMBER")),
+		gq("DISPLAY_FILE after it", "DISPLAY_FILE", fileItems[0]),
+		gq("CANCEL_OPERATION", "CANCEL_OPERATION"),
+		sj("DELETE_JOB RE", "DELETE_JOB", q, cell("SJC$_ENTRY_NUMBER", "RE")),
+	)
+
+	for _, it := range []item{
+		s("SJC$_FORM_NAME", "DEFAULT"),
+		s("SJC$_DEFAULT_FORM_NAME", "DEFAULT"),
+		flag("SJC$_FILE_FLAG"),
+		flag("SJC$_NO_FILE_FLAG"),
+		flag("SJC$_JOB_BURST"),
+		flag("SJC$_NO_JOB_BURST"),
+		s("SJC$_LIBRARY_SPECIFICATION", "PRT161LIB"),
+		flag("SJC$_NO_LIBRARY_SPECIFICATION"),
+		s("SJC$_PROCESSOR", "PRTSMB"),
+		s("SJC$_QUEUE_DESCRIPTION", "R queue"),
+		flag("SJC$_RECORD_BLOCKING"),
+		l("SJC$_JOB_LIMIT", "2"),
+	} {
+		add(sj("ALTER_QUEUE "+strings.TrimPrefix(it.code, "SJC$_"), "ALTER_QUEUE", q, it))
+	}
+
+	add(
+		gq("DISPLAY_QUEUE after ALTER_QUEUE", "DISPLAY_QUEUE", with([]item{s("QUI$_SEARCH_NAME", "PRT161_Q")}, queueItems)...),
+		sj("DELETE_QUEUE PRT161_Q", "DELETE_QUEUE", q),
+	)
+
+	return list
+}
+
 func asciiText(text string) string {
 	if strings.ContainsRune(text, '|') {
 		log.Fatalf("text %q has the delimiter", text)
@@ -1495,19 +1851,22 @@ func asciiText(text string) string {
 	return "|" + text + "|"
 }
 
-func program() string {
+// program is a services program, name.MAR, of the cases, which run's
+// section runs.
+func program(name, run string, cases []qcase) string {
 	var data, code strings.Builder
 
-	data.WriteString(`	.TITLE	PRT161Q	Phase 161's probe of $SNDJBC and $GETQUI
+	fmt.Fprintf(&data, `	.TITLE	%s	Phase 161's probe of $SNDJBC and $GETQUI
 	.IDENT	/V1.0/
 ;
 ; Written by testdata/prt161/gen.go: do not edit. Each case calls
 ; $SNDJBCW or $GETQUIW with an item list, and shows R0 and the IOSB's
 ; status (each with its message) and every output item: the length the
-; service returned and the bytes, in hex and as text. PRT161.COM's
-; SERVICES section runs it as SYSTEM; it works on queues and a form of
-; its own, PRT161_Q* and PRT161_QF.
-;
+; service returned and the bytes, in hex and as text. PRT161.COM runs
+; it as SYSTEM, in %s.
+; It works on queues and a form of its own, PRT161_Q* and PRT161_QF.
+;`, name, run)
+	data.WriteString(`
 	$SSDEF
 	$SJCDEF
 	$QUIDEF
@@ -1531,11 +1890,26 @@ OVER:
 
 	.PSECT	DATA,WRT,NOEXE,LONG
 IOSB:	.QUAD	0
-QE:	.LONG	0		; the ENTER_FILE job
-QE2:	.LONG	0		; the CREATE_JOB job
-QE3:	.LONG	0		; the job with pages 5 to 2, if it was made
-QE4:	.LONG	0		; the generic queue's job
-OUTD:	.LONG	300
+`)
+
+	// The cells the cases keep entry numbers in.
+	seen := map[string]bool{}
+
+	for _, k := range cases {
+		for _, it := range k.items {
+			c := it.save
+			if it.kind == 'c' {
+				c = it.arg
+			}
+
+			if c != "" && !seen[c] {
+				seen[c] = true
+				fmt.Fprintf(&data, "%s:\t.LONG\t0\n", c)
+			}
+		}
+	}
+
+	data.WriteString(`OUTD:	.LONG	300
 	.ADDRESS OUTBUF
 OUTLEN:	.WORD	0
 OUTBUF:	.BLKB	300
@@ -1551,8 +1925,6 @@ ASCLINE: .BLKB	32
 	code.WriteString(`
 	.PSECT	CODE,NOWRT,EXE,LONG
 `)
-
-	cases := qcases()
 
 	for n, k := range cases {
 		c := n + 1
@@ -1788,9 +2160,12 @@ func main() {
 	write("prt161z.com", dropProc())
 	write("prt161j.com", jobProc())
 	write("prt161o.com", outputProc())
-	write("prt161q.mar", program())
-	write("prt161.script", script())
+	write("prt161w.com", directProc())
+	write("prt161q.mar", program("PRT161Q", "the first run's SERVICES section", qcases()))
+	write("prt161r.mar", program("PRT161R", "the second run's MORE section", rcases()))
+	write("prt161.script", script("a", "prt161.script", "the first run"))
+	write("prt161b.script", script("b", "prt161b.script", "the second run"))
 	write("exchange.cmd", exchange())
 
-	fmt.Printf("%d sections, %d service cases\n", len(sections), len(qcases()))
+	fmt.Printf("%d sections, %d and %d service cases\n", len(sections), len(qcases()), len(rcases()))
 }

@@ -13,15 +13,18 @@ run it again from the repository root:
 
 | File | What it holds |
 | ---- | ------------- |
-| `prt161.com` | The cases, in sections, each run as `@PRT161 section`: SETUP, DEVICE, FORMS, QUEUES, JOBS, FORMAT, FLAGS, OPTIONS, CONTROL, LOGS, GENERIC, SERVICES, END |
+| `prt161.com` | The cases, in sections, each run as `@PRT161 section`: SETUP, DEVICE, FORMS, QUEUES, JOBS, FORMAT, FLAGS, OPTIONS, CONTROL, LOGS, GENERIC, SERVICES, MORE (the second run's), END |
 | `prt161z.com` | Removes everything the probe makes; SETUP runs it first and END last, and it may be run by hand |
 | `prt161j.com` | The batch job whose log the LOGS cases print (with P1 `FAIL` it ends with an error) |
 | `prt161o.com` | Its output, `@PRT161O/OUTPUT=...`, is the VFC file the cases print |
-| `prt161q.mar` | `$SNDJBCW` and `$GETQUIW` on printer queues, print jobs, their files, and forms: R0, the IOSB, and every output item's bytes |
-| `prt161.script` | The sections, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
+| `prt161w.com` | The batch job MORE runs as TESTER: a direct write to LPA0: while a queue holds it |
+| `prt161q.mar` | `$SNDJBCW` and `$GETQUIW` on printer queues, print jobs, their files, and forms: R0, the IOSB, and every output item's bytes (the first run's SERVICES) |
+| `prt161r.mar` | The same, for the second run's MORE: the file items by a wildcard entry and by a queue's jobs, and ALTER_QUEUE's items one at a time |
+| `prt161.script` | The first run's sections, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
+| `prt161b.script` | The second run's: SETUP, MORE, END |
 | `exchange.cmd` | The govax console script that builds the exchange volume |
-| `vax/prt161.raw` | The terminal's bytes, the run's log (once run) |
-| `vax/prt161.lpt` | The printer's bytes (once run) |
+| `vax/prt161.raw`, `vax/prt161.lpt` | The first run's terminal and printer bytes |
+| `vax/prt161b.raw`, `vax/prt161b.lpt` | The second run's (once run) |
 
 ## How the output divides
 
@@ -32,7 +35,9 @@ divides at each `#### CASE` line, and the bytes between two markers are
 one case's job (and, where a queue's `/SEPARATE` asks for them, its
 separation pages, which a marker gets too). The cases in the DEVICE
 section write the printer directly, with no queue, and have no markers;
-they come first, in order: D04 to D14.
+they come first, in order: D04 to D14. In MORE, a case that writes the
+printer directly writes a line `#### DIRECT id` first (M01, M01B, and,
+if VMS lets them, M11 and M12).
 
 In the terminal log, each case begins with a line `== id title`, and
 each section ends with the line `ENDMARK section`. The procedure runs
@@ -52,7 +57,8 @@ log.
 | `PRT161L.LIS` | Two lines, for PRINT's default file type |
 | `PRT161W.TXT` | Lines of 80, 132, 133, 200, and 255 characters |
 | `PRT161FF.TXT`, `PRT161FC.TXT` | Form feeds at a line's start, alone, and in its middle; a tab; leading and trailing spaces; an escape sequence; a carriage return; an empty line (and the same converted) |
-| `PRT161F.DAT` | FORTRAN carriage control: blank, 0, 1, +, $, an unknown character, an empty record |
+| `PRT161F.DAT` | FORTRAN carriage control: blank, 0, 1, +, $, NUL, an unknown character, each control alone, an empty record (CREATE/FDL, then OPEN/APPEND, so each record's first byte is its control) |
+| `PRT161F2.DAT` | The same text CONVERTed to FORTRAN carriage control from variable length with carriage return (the first run's PRT161F.DAT was CONVERTed from DCL's VFC file, and CONVERT gave every record a blank control) |
 | `PRT161V.LIS` | DCL's own output file, from `@PRT161O/OUTPUT=` |
 | `PRT161B.TXT` | 3000 lines, for the cases that end a job while it prints |
 
@@ -75,7 +81,12 @@ Everything is put back by the END section (PRT161Z.COM):
   and width as found), `PRT161$HADPRINT`, and, while it exists,
   `PRT161$MADE_SYSPRINT`.
 - Some jobs run or are queued as TESTER (`/USER=TESTER`); if the VAX has
-  no TESTER, those cases fail and the rest go on.
+  no TESTER, those cases fail and the rest go on. MORE's M12 is a batch
+  job as TESTER, its log in `[PRT161LOG]`.
+- MORE makes LPA0: `/LOWERCASE` for its last cases and puts it back
+  `/UPPERCASE` (as the first run found it), with the system logical name
+  `PRT161$LOWER` defined meanwhile, so PRT161Z puts it back if the run
+  stops there.
 - In SYS$LOGIN: a batch log or two (L07's default log is printed and
   deleted unless the run stops early).
 
@@ -150,6 +161,32 @@ for a clean run. Nothing either file holds comes from VMS's files: it is
 what the terminal and the printer were sent, the probe's own text, and
 VMS's messages and page layouts.
 
+### The second run
+
+The second run (the phase doc's second review, question 1) is SETUP,
+MORE, and END, about ten minutes, in a fresh login on the same VAX. Build
+the exchange volume again (step 1: it now holds PRT161W.COM and
+PRT161R.MAR), then follow steps 2 to 5 with the second script, log, and
+printer file:
+
+    python3 testdata/tt143/ttprobe.py --script testdata/prt161/prt161b.script --log testdata/prt161/vax/prt161b.raw -- vax <your simh .ini>
+
+    sim> attach rq1 testdata/disks/prt161-exchange.dsk
+    sim> attach -n lpt testdata/prt161/vax/prt161b.lpt
+
+MORE asks again what the first run left open: the FORTRAN file's
+controls (COPYed to the printer and printed); F$GETQUI's form items
+(F17's, partly lost), and a printer queue with every option (Q13's,
+which never ran); `/PARAMETERS` in VMS's syntax (J25's); a job's file
+items by F$GETQUI and `$GETQUI` (`prt161r.mar`), and ALTER_QUEUE's items
+one at a time; a direct write to LPA0:, while a started queue holds it,
+by SYSTEM without SHARE and by TESTER; a job stopped, requeued, deleted,
+paused, and changed while it prints (a 3000-line file, 255 copies, each
+acted on two seconds in and deleted after, so the printer file grows by
+a few megabytes, not the 16 MB a whole job would be); and, with LPA0:
+lower case, flag, burst, trailer, and header pages, the error text a
+failed job prints, and a `/LOWERCASE` job.
+
 ## The rehearsal
 
 The procedures were rehearsed on govax (2026-12-09) with a scratch copy
@@ -159,6 +196,12 @@ the plain and form-feed files to variable length and Stream_LF), and
 JOBS, SERVICES, and END run to their ends, their printing commands
 refused, as govax has none yet. `prt161q.mar` assembles with govax's
 MACRO with no undefined symbol but the four routines it calls.
+
+The second run's SETUP, MORE, and END were rehearsed the same way on
+2026-12-09: SETUP's FORTRAN files hold each control as written (DUMP),
+MORE runs to its end, its printing and queue commands refused or waiting
+out their limits, and `prt161r.mar` assembles, links, and runs, each
+service answering govax's NOSUCHQUE or NOTSUPPORTED.
 
 ## The run (2026-12-09)
 
@@ -171,8 +214,12 @@ open: 2 KB of terminal output lost in FORMS (F17 to F19), and five flaws
 of the probe's own (Q13's continuation lines, PRT161F.DAT's blank
 FORTRAN controls, the CONTROL jobs that printed before they could be
 stopped, J25's syntax, and the file items' search context). `gen.go`
-still has those flaws; a second run is the phase doc's second review,
-question 1.
+was corrected after the run (Q13's continuations, Q17 without
+`/NOLIBRARY`, J25's `/PARAMETERS`, the FORTRAN file, J01A's file items by
+a wildcard entry, CONTROL's jobs of 255 copies acted on sooner), so
+`prt161.com` is no longer, line for line, the procedure that made
+`vax/prt161.raw`: that one is in the commit that added the run
+(`198a475d`). The second run, below, asks the questions again.
 
 To read `prt161.lpt`, divide it at each `#### CASE` line (the text before
 the first is SETUP's and DEVICE's direct writes). Each case's bytes begin
