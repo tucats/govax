@@ -1,0 +1,3 @@
+! W159S's universal symbol (testdata/what159/README.md)
+UNIVERSAL=W159S_VALUE
+GSMATCH=LEQUAL,1,0

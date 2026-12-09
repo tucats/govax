@@ -1,0 +1,3 @@
+! W159P is linked against W159S, which the activator then looks for as
+! the logical name W159S, or SYS$SHARE:W159S.EXE (testdata/what159/README.md)
+W159S/SHAREABLE

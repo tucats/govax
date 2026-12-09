@@ -433,6 +433,25 @@ subtask 6 runs WHAT.EXE there.
     specification carry a version (`;1`) to look like a real one?
     **Recommendation:** yes to the table; no version.
 
+## The review (2026-12-09)
+
+The author: "Take your recommendations on all ten."
+
+1. The sources go in `SYS$EXAMPLES` itself: WHAT.PLI, WHAT.CLD,
+   BUILDWHAT.COM, WHAT.TXT, WHAT.HLP.
+2. LIB$GET_HOSTNAME gives the host's name (its first label); WHAT falls
+   back to SYI$_NODENAME on LIB$_NOHOSNAM.
+3. The later of `/BY_USER` and `/BY_PID` is found in `$LINE`.
+4. `/ALL` with `/BATCH` or `/INTERACTIVE` is a DISALLOW in WHAT.CLD.
+5. The INSTALL in SYSTARTUP_VMS.COM, the SET COMMAND in SYLOGIN.COM,
+   both commented out.
+6. A subprocess shows its master's terminal; detached processes stay out.
+7. govax gets VMS's privileged-image activation rules in subtask 3, after
+   the probe; the built-in images count as installed.
+8. Processes WHAT may not see are skipped silently.
+9. WHAT.HLP in SYS$EXAMPLES, its insertion shown with D.10's lines.
+10. The pseudo-image name table, by verb unless VMS differs; no version.
+
 ## Subtasks
 
 1. **Survey** (this doc's S.1, S.2, decisions, and questions). (done
@@ -495,7 +514,31 @@ subtask 6 runs WHAT.EXE there.
   `SYS$EXAMPLES` as `SYS$SYSROOT:[SYSHLP.EXAMPLES]` (D.8). Ten questions
   wait for the review.
 
+- **2026-12-09** — The review: every recommendation taken ("The
+  review"). Subtask 2's probe written, `testdata/what159`: WHAT159.COM
+  with W159W (part A: each command's image, by a subprocess watching the
+  login's IMAGNAME under a job logical name naming the command, for
+  about ninety commands: every one govax does in Go that VMS 7.1 has,
+  and DCL's own as controls), W159P and W159S (part B: an image
+  installed /PRIVILEGED=WORLD, its shareable image installed or not, by
+  logical names of each mode), and W159J (part C: every process's
+  items, with TESTER's batch job and its subprocess, and a subprocess of
+  the login's). LIB$GET_HOSTNAME is asked again in W159J's heading,
+  though Phase 158's V.15 settled it. Every program assembled, linked,
+  and run on govax first; the dry run showed W159W working, and that on
+  govax it can't see an image whose run fits in one quantum (VMS's disk
+  waits let it in; each command runs three times). Unprobed, as too
+  risky to run on the author's VAX: START/QUEUE/MANAGER and
+  STOP/QUEUE/MANAGER (taken to run START/QUEUE's and STOP/QUEUE's
+  image), SET PASSWORD (interactive), SET PROMPT (would break the
+  script). Commands VMS lacks (AUTHORIZE as a verb, TIME, ASM, DEBUG
+  and SYSDEBUG, SET QUANTUM, RADIX, DEBUG, VERBOSE, INITIALIZE/VAX,
+  /CONTAINER, /MEMORY, DEFINE/DEVICE) keep their verbs' names
+  (unconfirmed). The exchange volume is built; the run on the simh VAX
+  is the author's.
+
 ## Where things stand
 
-The plan and survey are written; the review's answers come next, then
-subtask 2 (the probe round).
+Subtask 2 waits for the author's run of `testdata/what159` on the simh
+VAX (its README's "Running it"); its results then go here as V.n, with
+D.7's table and Question 7's rule settled from them.

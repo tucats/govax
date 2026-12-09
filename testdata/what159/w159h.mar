@@ -1,0 +1,24 @@
+	.TITLE	W159H	an image that waits, for the Phase 159 probe
+	.IDENT	/V1.0/
+;
+; W159H.MAR - the image the probe's batch job runs (testdata/what159/
+; README.md, part C), so that the job has an image for W159J to see. It
+; schedules a wake-up four minutes ahead and hibernates until then.
+
+	$SSDEF
+
+	.PSECT	W159DATA,NOEXE,WRT,LONG
+DELTA:	.ASCID	/0 00:04:00.00/
+WAKE:	.QUAD	0
+
+	.PSECT	W159CODE,NOWRT,EXE
+
+	.ENTRY	W159H,^M<>
+	$BINTIM_S TIMBUF=DELTA,TIMADR=WAKE
+	BLBC	R0,9$
+	$SCHDWK_S DAYTIM=WAKE
+	BLBC	R0,9$
+	$HIBER_S
+9$:	RET
+
+	.END	W159H

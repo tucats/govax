@@ -1,0 +1,199 @@
+	.TITLE	W159J	lists every process's items, Phase 159's probe
+	.IDENT	/V1.0/
+;
+; W159J.MAR - part C of the Phase 159 probe (testdata/what159/
+; README.md): what WHAT will ask of $GETJPI, for every process a
+; wildcard scan gives, with a batch job (running W159H, and with a
+; subprocess of its own) and a subprocess of the login's running. It
+; writes a heading line:
+;
+;	W159J now=time self=pid node=name hostname=status "name"
+;
+; with LIB$GET_HOSTNAME's status and name and SYI$_NODENAME; then two
+; lines for each process:
+;
+;	P pid "prcnam" user="username" term="terminal" mode=n jobtype=n
+;	  master=pid owner=pid uic=uic cpu=n login=time
+;	  img="imagname"
+;
+; (the first line is one line), or, for a process the scan refuses or
+; can't read:
+;
+;	P? context=hhhhhhhh status=hhhhhhhh
+;
+; It ends with SS$_NOMOREPROC's line, "END status=hhhhhhhh".
+
+	$SSDEF
+	$JPIDEF
+	$SYIDEF
+
+	.PSECT	W159DATA,NOEXE,WRT,LONG
+SCANPID: .LONG	-1
+IOSB:	.QUAD	0
+TRIES:	.LONG	0			; a guard: at most 1000 calls
+
+; One process's items.
+PID:	.LONG	0
+NAMLEN:	.LONG	0
+NAM:	.BLKB	16
+USRLEN:	.LONG	0
+USR:	.BLKB	12
+TRMLEN:	.LONG	0
+TRM:	.BLKB	16
+MODE:	.LONG	0
+JOBTYP:	.LONG	0
+MASTER:	.LONG	0
+OWNER:	.LONG	0
+UIC:	.LONG	0
+CPU:	.LONG	0
+LOGIN:	.QUAD	0
+IMGLEN:	.LONG	0
+IMG:	.BLKB	256
+JPILST:	.WORD	4,JPI$_PID
+	.ADDRESS PID
+	.LONG	0
+	.WORD	16,JPI$_PRCNAM
+	.ADDRESS NAM,NAMLEN
+	.WORD	12,JPI$_USERNAME
+	.ADDRESS USR,USRLEN
+	.WORD	16,JPI$_TERMINAL
+	.ADDRESS TRM,TRMLEN
+	.WORD	4,JPI$_MODE
+	.ADDRESS MODE
+	.LONG	0
+	.WORD	4,JPI$_JOBTYPE
+	.ADDRESS JOBTYP
+	.LONG	0
+	.WORD	4,JPI$_MASTER_PID
+	.ADDRESS MASTER
+	.LONG	0
+	.WORD	4,JPI$_OWNER
+	.ADDRESS OWNER
+	.LONG	0
+	.WORD	4,JPI$_UIC
+	.ADDRESS UIC
+	.LONG	0
+	.WORD	4,JPI$_CPUTIM
+	.ADDRESS CPU
+	.LONG	0
+	.WORD	8,JPI$_LOGINTIM
+	.ADDRESS LOGIN
+	.LONG	0
+	.WORD	256,JPI$_IMAGNAME
+	.ADDRESS IMG,IMGLEN
+	.LONG	0
+
+; The caller's own PID, and the node's name.
+SELF:	.LONG	0
+SELFLST: .WORD	4,JPI$_PID
+	.ADDRESS SELF
+	.LONG	0
+	.LONG	0
+NODLEN:	.LONG	0
+NODE:	.BLKB	16
+SYILST:	.WORD	16,SYI$_NODENAME
+	.ADDRESS NODE,NODLEN
+	.LONG	0
+HSTLEN:	.LONG	0
+HSTBUF:	.BLKB	64
+HSTDSC:	.LONG	64
+	.ADDRESS HSTBUF
+HSTST:	.LONG	0
+
+PRM:	.BLKL	24
+LINE:	.BLKB	512
+LINDSC:	.LONG	512
+	.ADDRESS LINE
+LINLEN:	.WORD	0
+	.WORD	0
+OUTDSC:	.LONG	0
+	.ADDRESS LINE
+HEAD:	.ASCID	/W159J now=!%D self=!XL node=!AD hostname=!XL "!AD"/
+PLINE:	.ASCID	/P !XL "!AD" user="!AD" term="!AD" mode=!UL jobtype=!UL master=!XL owner=!XL uic=!XL cpu=!UL login=!%D/
+ILINE:	.ASCID	/  img="!AD"/
+QLINE:	.ASCID	/P? context=!XL status=!XL/
+ELINE:	.ASCID	/END status=!XL/
+
+	.PSECT	W159CODE,NOWRT,EXE
+
+	.ENTRY	W159J,^M<R2,R3,R4,R5,R6>
+	$GETJPIW_S ITMLST=SELFLST,IOSB=IOSB
+	$GETSYIW_S ITMLST=SYILST,IOSB=IOSB
+	PUSHAW	HSTLEN
+	PUSHAQ	HSTDSC
+	CALLS	#2,G^LIB$GET_HOSTNAME
+	MOVL	R0,HSTST
+	BLBS	R0,1$
+	CLRL	HSTLEN			; nothing written on failure
+1$:	CLRL	PRM			; 0: the current time
+	MOVL	SELF,PRM+4
+	MOVZWL	NODLEN,PRM+8
+	MOVAB	NODE,PRM+12
+	MOVL	HSTST,PRM+16
+	MOVZWL	HSTLEN,PRM+20
+	MOVAB	HSTBUF,PRM+24
+	PUSHAQ	HEAD
+	CALLS	#1,PRINT
+
+; The scan.
+NEXT:	AOBLEQ	#1000,TRIES,0$		; a guard against a scan that
+	BRW	DONE			; doesn't move on
+0$:	MOVL	SCANPID,R6		; the context before the call
+	CLRL	NAMLEN
+	CLRL	USRLEN
+	CLRL	TRMLEN
+	CLRL	IMGLEN
+	$GETJPIW_S PIDADR=SCANPID,ITMLST=JPILST,IOSB=IOSB
+	CMPL	R0,#SS$_NOMOREPROC
+	BNEQ	1$
+	BRW	DONE
+1$:	BLBS	R0,2$
+	BRW	REFUSE
+2$:	MOVZWL	IOSB,R0
+	BLBS	R0,3$
+	BRW	REFUSE
+3$:
+	MOVL	PID,PRM
+	MOVZWL	NAMLEN,PRM+4
+	MOVAB	NAM,PRM+8
+	MOVZWL	USRLEN,PRM+12
+	MOVAB	USR,PRM+16
+	MOVZWL	TRMLEN,PRM+20
+	MOVAB	TRM,PRM+24
+	MOVL	MODE,PRM+28
+	MOVL	JOBTYP,PRM+32
+	MOVL	MASTER,PRM+36
+	MOVL	OWNER,PRM+40
+	MOVL	UIC,PRM+44
+	MOVL	CPU,PRM+48
+	MOVAQ	LOGIN,PRM+52
+	PUSHAQ	PLINE
+	CALLS	#1,PRINT
+	MOVZWL	IMGLEN,PRM
+	MOVAB	IMG,PRM+4
+	PUSHAQ	ILINE
+	CALLS	#1,PRINT
+	BRW	NEXT
+
+REFUSE:	MOVL	R6,PRM
+	MOVL	R0,PRM+4
+	PUSHAQ	QLINE
+	CALLS	#1,PRINT
+	BRW	NEXT
+
+DONE:	MOVL	R0,PRM
+	PUSHAQ	ELINE
+	CALLS	#1,PRINT
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+; PRINT writes a line made by $FAOL from the control string whose
+; descriptor is at 4(AP) and the parameters in PRM.
+	.ENTRY	PRINT,^M<R2,R3,R4,R5>
+	$FAOL_S	CTRSTR=@4(AP),OUTLEN=LINLEN,OUTBUF=LINDSC,PRMLST=PRM
+	MOVW	LINLEN,OUTDSC
+	PUSHAQ	OUTDSC
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+	.END	W159J

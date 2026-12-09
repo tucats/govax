@@ -1,0 +1,14 @@
+	.TITLE	W159S	a shareable image for the Phase 159 probe
+	.IDENT	/V1.0/
+;
+; W159S.MAR - the shareable image W159P is linked against (testdata/
+; what159/README.md, part B). W159S_VALUE returns 42. Part B asks
+; whether VMS activates W159P, installed with privileges, when W159S
+; isn't installed, and through which logical names it finds W159S.
+
+	.PSECT	$CODE,PIC,USR,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	W159S_VALUE,^M<>
+	MOVL	#42,R0
+	RET
+
+	.END

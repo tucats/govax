@@ -1,0 +1,112 @@
+# The Phase 159 probe: images of commands, privileged images, and WHAT's items
+
+These fixtures are `docs/planning/PHASE-159 - WHAT utility.md`'s subtask
+2. They ask VMS (V7.1, the author's simh VAX) three things the survey
+couldn't settle from the manuals or earlier probes:
+
+- **A. The image each command runs** (D.7, Question 10). While govax
+  does a command in Go, JPI$_IMAGNAME is to name the image VMS would
+  run. Most of VMS's images are named for their verbs, but not all
+  (PLI's is PLIG). W159W, a subprocess, asks for its owner's IMAGNAME as
+  fast as it can while WHAT159.COM runs each command three times, with
+  the job logical name WHAT159_CMD naming the command (by govax's
+  grammar's name for its syntax: `SHOW_SYSTEM`, `CREATE_FDL`, ...). Each
+  change of the pair is a line of `W159W.OUT`:
+
+      SHOW_SYSTEM | (none)
+      SHOW_SYSTEM | DUA0:[SYS0.SYSCOMMON.][SYSEXE]SHOW.EXE;1
+
+  "(none)" is an empty IMAGNAME. A command DCL does itself shows only
+  "(none)"; the first commands (ASSIGN to RECALL) are such controls, as
+  govax has them. The full specification also shows the form govax's
+  pseudo-image name should copy (device, root, version).
+- **B. An image installed with privileges, and its shareable image**
+  (Question 7). W159P, linked against W159S, is run uninstalled, then
+  installed /PRIVILEGED=WORLD with W159S uninstalled and installed, W159S
+  found by a supervisor-mode logical name, an executive-mode one, or
+  both; then installed without privileges. The process has given up
+  GROUP and WORLD, so W159P's `seen` and `refused` show whether the
+  image's WORLD is in effect (TESTER's batch job is in another group).
+  Each case is a `#### Bnn` line, W159P's line or VMS's message, and
+  `$STATUS`.
+- **C. WHAT's items for every process** (D.3 to D.5). W159J lists what a
+  wildcard $GETJPI gives for each process: PID, process name, USERNAME,
+  TERMINAL, MODE, JOBTYPE, MASTER_PID, OWNER, UIC, CPUTIM, LOGINTIM,
+  IMAGNAME, with a batch job of TESTER's (running W159H, with a
+  subprocess at DCL) and a subprocess of the login's at DCL. Its heading
+  has LIB$GET_HOSTNAME's status (Phase 158's V.15 says LIB$_NOHOSNAM)
+  and SYI$_NODENAME.
+
+| File | What it holds |
+| ---- | ------------- |
+| `what159.com` | The VMS side: makes `SYS$SYSDEVICE:[W159]`, builds the programs, makes the files the commands work on, runs parts A, B, and C, puts everything back, types `W159W.OUT`, and copies it to the exchange volume |
+| `w159w.mar` | W159W, part A's watcher |
+| `w159p.mar`, `w159p.opt` | W159P, part B's image: W159S's value, JPI$_CURPRIV and IMAGPRIV, and how many processes a wildcard $GETJPI shows and refuses |
+| `w159s.mar`, `w159s.opt` | W159S, the shareable image W159P calls |
+| `w159j.mar` | W159J, part C's lister |
+| `w159h.mar` | W159H, which hibernates four minutes: the batch job's image |
+| `w159b.com` | The batch job, submitted as TESTER: a subprocess at DCL, then W159H |
+| `what159.script` | The session, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
+| `exchange.cmd` | The govax console script that builds the exchange volume |
+| `extract.cmd` | The govax console script that copies `W159W.OUT` back after the run |
+| `vax/what159.raw` | VMS's bytes, the log of the run (parts B and C, and the commands' own output) |
+| `vax/w159w-vax.txt` | `W159W.OUT` from the exchange volume |
+
+Every program was assembled, linked, and run on govax before the VMS run
+(2026-12-09), W159W watching a DIRECTORY and a RUN. On govax W159W saw
+no image for the RUN: an image's whole run there fits in one quantum,
+with no disk waits. VMS's activator waits for the disk, which lets W159W
+in; running each command three times makes a miss of one run harmless.
+
+## What the run changes on the VAX
+
+`SYS$SYSDEVICE:[W159]` and its files. Everything else is put back: the
+queue `W159_Q` (made and deleted, with its jobs), the characteristic
+`W159_C`, the known files W159P, W159S, and X, the logical names, the
+verb W159VERB, and the process's GROUP and WORLD privileges. Two things
+last as long as the login: `SET PROTECTION/DEFAULT` (part A's last
+command, to S:RWED,O:RWED,G:RE,W:RE) and `SET CONTROL=T`. `REQUEST`
+sends one message, `W159PROBE`, to the operator (it shows at the
+console). The batch job runs as TESTER ([200,201]) and logs nothing.
+
+## Running it
+
+On the Mac, from the repository root:
+
+1. Build the exchange volume:
+
+        rm -f testdata/disks/what159-exchange.dsk
+        go run ./cmd/govax --profile tbprobe --system-file none console < testdata/what159/exchange.cmd
+
+   It writes `testdata/disks/what159-exchange.dsk` (local only,
+   gitignored).
+
+2. Start simh behind the driver, with this probe's script and log:
+
+        python3 testdata/tt143/ttprobe.py --script testdata/what159/what159.script --log testdata/what159/vax/what159.raw -- vax <your simh .ini>
+
+   Until you press `Ctrl+\`, the driver passes everything through. At
+   `sim>`, before booting, attach the exchange volume to a free RQ unit:
+
+        sim> attach rq1 testdata/disks/what159-exchange.dsk
+
+   The script says `DUA1:`. If you attach another unit, change `DUA1:`
+   in `what159.script`.
+
+3. Boot, log in as SYSTEM at the console, and mount the volume:
+
+        $ MOUNT DUA1: WHAT159
+
+4. Press `Ctrl+\`. The script runs `@DUA1:[000000]WHAT159` and waits up
+   to an hour for its last line, `W159DONE`. Part A takes longest: about
+   ninety commands, three times each, with W159W using the CPU beside
+   them. When it ends, log out and stop simh as usual.
+
+   If a command hangs (EDIT/TPU, EDIT/EDT, and SYNCHRONIZE are the ones
+   most likely to), press `Ctrl+\` to stop the script, then Ctrl/C or
+   Ctrl/Y, and `@DUA1:[000000]WHAT159` again after removing that
+   command's line, or note it and go on with CONTINUE.
+
+5. Copy W159W's output off the exchange volume:
+
+        go run ./cmd/govax --profile tbprobe --system-file none console < testdata/what159/extract.cmd

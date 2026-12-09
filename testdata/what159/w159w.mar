@@ -1,0 +1,144 @@
+	.TITLE	W159W	watches its owner's image for the Phase 159 probe
+	.IDENT	/V1.0/
+;
+; W159W.MAR - the watcher of the Phase 159 probe's part A
+; (testdata/what159/README.md). WHAT159.COM spawns it as a subprocess,
+; then runs each command it asks about, with the job logical name
+; WHAT159_CMD naming the command while it runs. W159W asks, as fast as
+; it can, for two things: WHAT159_CMD's value, and its owner's (the
+; login's) JPI$_IMAGNAME. Each time the pair changes, it writes a line:
+;
+;	marker | image
+;
+; where image is the full file specification $GETJPI gives, or "(none)"
+; for an empty one (the owner at DCL, or running a command DCL does
+; itself). It stops when WHAT159_CMD is END, writing how many times it
+; asked, or when its owner has gone.
+
+	$SSDEF
+	$JPIDEF
+	$LNMDEF
+
+	.PSECT	W159DATA,NOEXE,WRT,LONG
+OWNER:	.LONG	0			; the owner's PID
+OWNLST:	.WORD	4,JPI$_OWNER		; $GETJPI's item list for it
+	.ADDRESS OWNER
+	.LONG	0
+	.LONG	0
+IMGLEN:	.LONG	0			; IMAGNAME's length (a word)
+IMG:	.BLKB	256
+IMGLST:	.WORD	256,JPI$_IMAGNAME
+	.ADDRESS IMG,IMGLEN
+	.LONG	0
+CMDLEN:	.LONG	0			; WHAT159_CMD's length (a word)
+CMD:	.BLKB	64
+LNMLST:	.WORD	64,LNM$_STRING
+	.ADDRESS CMD,CMDLEN
+	.LONG	0
+TABNAM:	.ASCID	/LNM$JOB/
+LOGNAM:	.ASCID	/WHAT159_CMD/
+IOSB:	.QUAD	0
+LCMDLEN: .LONG	-1			; the pair last written
+LCMD:	.BLKB	64
+LIMGLEN: .LONG	-1
+LIMG:	.BLKB	256
+POLLS:	.LONG	0			; how many times it asked
+NOPRIV:	.LONG	0			; and was refused
+PRM:	.BLKL	8			; $FAOL's parameters
+LINE:	.BLKB	400
+LINDSC:	.LONG	400
+	.ADDRESS LINE
+LINLEN:	.WORD	0
+	.WORD	0
+OUTDSC:	.LONG	0
+	.ADDRESS LINE
+PAIR:	.ASCID	/!AD | !AD/
+DONE:	.ASCID	/W159W: !UL polls, !UL refused, last status !XL/
+NONE:	.ASCII	/(none)/
+ENDMK:	.ASCII	/END/
+LASTST:	.LONG	0
+
+	.PSECT	W159CODE,NOWRT,EXE
+
+	.ENTRY	W159W,^M<R2,R3,R4,R5,R6,R7>
+	$GETJPIW_S ITMLST=OWNLST,IOSB=IOSB
+	BLBS	R0,LOOP
+	BRW	FINISH
+
+; Each pass: the marker, then the owner's image.
+LOOP:	INCL	POLLS
+	CLRL	CMDLEN
+	$TRNLNM_S TABNAM=TABNAM,LOGNAM=LOGNAM,ITMLST=LNMLST
+	BLBS	R0,1$
+	CLRL	CMDLEN			; no such name: an empty marker
+1$:	CLRL	IMGLEN
+	$GETJPIW_S PIDADR=OWNER,ITMLST=IMGLST,IOSB=IOSB
+	MOVL	R0,LASTST
+	BLBS	R0,2$
+	CMPL	R0,#SS$_NOPRIV
+	BEQL	5$
+	BRW	FINISH			; the owner has gone
+5$:	INCL	NOPRIV
+	BRW	LOOP
+2$:	MOVZWL	IOSB,R0
+	MOVL	R0,LASTST
+	BLBS	R0,6$
+	BRW	LOOP
+6$:
+
+; Has the pair changed?
+	MOVZWL	CMDLEN,R6
+	MOVZWL	IMGLEN,R7
+	CMPL	R6,LCMDLEN
+	BNEQ	CHANGED
+	CMPL	R7,LIMGLEN
+	BNEQ	CHANGED
+	CMPC3	R6,CMD,LCMD
+	BNEQ	CHANGED
+	CMPC3	R7,IMG,LIMG
+	BNEQ	CHANGED
+	BRW	ISEND
+
+; Yes: keep it, and write it.
+CHANGED:
+	MOVL	R6,LCMDLEN
+	MOVL	R7,LIMGLEN
+	MOVC3	R6,CMD,LCMD
+	MOVC3	R7,IMG,LIMG
+	MOVL	R6,PRM
+	MOVAB	CMD,PRM+4
+	MOVL	R7,PRM+8
+	MOVAB	IMG,PRM+12
+	TSTL	R7
+	BNEQ	3$
+	MOVL	#6,PRM+8
+	MOVAB	NONE,PRM+12
+3$:	PUSHAQ	PAIR
+	CALLS	#1,PRINT
+
+; END ends the watch.
+ISEND:	CMPL	R6,#3
+	BEQL	4$
+	BRW	LOOP
+4$:	CMPC3	#3,CMD,ENDMK
+	BEQL	FINISH
+	BRW	LOOP
+
+FINISH:	MOVL	POLLS,PRM
+	MOVL	NOPRIV,PRM+4
+	MOVL	LASTST,PRM+8
+	PUSHAQ	DONE
+	CALLS	#1,PRINT
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+; PRINT writes a line made by $FAOL from the control string whose
+; descriptor is at 4(AP) and the parameters in PRM.
+	.ENTRY	PRINT,^M<R2,R3,R4,R5>
+	$FAOL_S	CTRSTR=@4(AP),OUTLEN=LINLEN,OUTBUF=LINDSC,PRMLST=PRM
+	MOVW	LINLEN,OUTDSC
+	PUSHAQ	OUTDSC
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+	.END	W159W
