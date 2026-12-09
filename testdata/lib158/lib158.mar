@@ -1,0 +1,326 @@
+	.TITLE	LIB158	Phase 158 probe: LIBRTL's census and LIB$FIND_IMAGE_SYMBOL
+	.IDENT	/V1.0/
+
+; The Phase 158 probe (testdata/lib158/README.md), subtask 1.
+;
+; Part C, the census: for every name in L158N's table (gen.go: every
+; universal symbol of VMS 7.3's LIBRTL.EXE and LIBRTL2.EXE, and a few 7.3
+; lacks), LIB$FIND_IMAGE_SYMBOL is asked for the symbol's value. A line
+;
+;	C image name at xxxxxxxx
+;
+; says the image has the name, at that offset from the image's reference
+; symbol (the first of its records, LIB$GET_VM or LIB$CVT_DX_DX); a line
+;
+;	C image name R0=xxxxxxxx sig=n c1 c2 c3 c4 c5
+;
+; says it hasn't: what the routine returned, and the condition it
+; signaled (n longwords of the signal array, PC and PSL left out).
+;
+; Part B, LIB$FIND_IMAGE_SYMBOL itself: an image already active, names
+; it refuses or can't find, case, the 7.x flags argument, the probe's own
+; shareable images (L158S, L158I), a second call, a name lexically
+; different for the same file, a logical name, and whether an image it
+; activates runs its LIB$INITIALIZE routines. Each case prints
+;
+;	Bnn what it asks R0=xxxxxxxx sig=n c1 c2 c3 c4 c5
+;
+; then a line or two of what it found.
+;
+; Each call is made by TRYFIS under HANDLER, which records the first
+; condition signaled and unwinds to TRYFIS's caller with the condition
+; in R0 (LIB$FIND_IMAGE_SYMBOL signals every error it returns).
+
+	$SSDEF
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+SIGCOND:	.LONG	0		; the condition HANDLER was given
+SIGN:	.LONG	0		; how many of its longwords SIGV holds
+SIGV:	.BLKL	5		; the signal array, PC and PSL left out
+REFVAL:	.LONG	0		; the census's reference symbol's value
+VALUE:	.LONG	0		; the census's symbol-value
+ARGS:	.BLKL	6		; LIB$FIND_IMAGE_SYMBOL's argument list
+PRM:	.BLKL	12		; PRINT's $FAOL parameters
+V1:	.LONG	0		; the cases' symbol-values
+V6:	.LONG	0
+V8:	.LONG	0
+V9:	.LONG	0
+V10:	.LONG	0
+V11:	.LONG	0
+V12:	.LONG	0
+V13:	.LONG	0
+VX:	.LONG	0		; a value no later case reads
+V16:	.LONG	0
+V17:	.LONG	0
+IMGDSC:	.WORD	0		; the census's image name
+	.BYTE	14,1		; DSC$K_DTYPE_T, DSC$K_CLASS_S
+	.LONG	0
+SYMDSC:	.WORD	0		; and symbol name
+	.BYTE	14,1
+	.LONG	0
+LINE:	.BLKB	200
+LINDSC:	.LONG	200
+	.ADDRESS LINE
+LINLEN:	.WORD	0
+	.WORD	0
+OUTDSC:	.LONG	0
+	.ADDRESS LINE
+
+; The names the cases use.
+D_LIBRTL:	.ASCID	"LIBRTL"
+D_GETVM:	.ASCID	"LIB$GET_VM"
+D_LGETVM:	.ASCID	"lib$get_vm"
+D_NOSUCH:	.ASCID	"LIB$NO_SUCH_ROUTINE"
+D_NOIMG:	.ASCID	"L158NONE"
+D_SHRLIB:	.ASCID	"SYS$SHARE:LIBRTL"
+D_LIBEXE:	.ASCID	"LIBRTL.EXE"
+D_L158S:	.ASCID	"L158S"
+D_LL158S:	.ASCID	"l158s"
+D_L158I:	.ASCID	"L158I"
+D_L158LOG:	.ASCID	"L158LOG"
+D_HERE:	.ASCID	"SYS$DISK:[].EXE"
+D_ADD:	.ASCID	"SHR_ADD"
+D_LADD:	.ASCID	"shr_add"
+D_DATA:	.ASCID	"SHR_DATA"
+D_ABS:	.ASCID	"SHR_ABS"
+D_NONE:	.ASCID	"SHR_NONE"
+D_ICOUNT:	.ASCID	"INI_COUNT"
+
+; The lines.
+HEAD:	.ASCID	"LIB158: the census and LIB$FIND_IMAGE_SYMBOL"
+CENOK:	.ASCID	"C !AS !AS at !XL"
+CENNO:	.ASCID	"C !AS !AS R0=!XL sig=!UL !XL !XL !XL !XL !XL"
+RESULT:	.ASCID	"!AS R0=!XL sig=!UL !XL !XL !XL !XL !XL"
+L_DIFF:	.ASCID	"  !AS: !XL"
+L_UL:	.ASCID	"  !AS: !UL"
+ENDL:	.ASCID	"LIB158: end"
+
+B01:	.ASCID	"B01 LIBRTL LIB$GET_VM, LIBRTL already active"
+B01A:	.ASCID	"value less G^LIB$GET_VM"
+B02:	.ASCID	"B02 LIBRTL LIB$NO_SUCH_ROUTINE, a symbol it hasn't"
+B03:	.ASCID	"B03 L158NONE, an image that isn't there"
+B04:	.ASCID	"B04 SYS$SHARE:LIBRTL, a device in the file name"
+B05:	.ASCID	"B05 LIBRTL.EXE, a file type in the file name"
+B06:	.ASCID	"B06 LIBRTL lib$get_vm, a lowercase symbol"
+B06A:	.ASCID	"value less B01's"
+B07:	.ASCID	"B07 LIBRTL lib$get_vm, flags LIB$M_FIS_MIXEDCASE"
+B08:	.ASCID	"B08 L158S SHR_ADD, image-name SYS$DISK:[].EXE"
+B08A:	.ASCID	"SHR_ADD(3,4)"
+B09:	.ASCID	"B09 L158S SHR_DATA, relocatable data"
+B09A:	.ASCID	"SHR_DATA"
+B09B:	.ASCID	"value less B08's"
+B10:	.ASCID	"B10 L158S SHR_ABS, a universal constant"
+B10A:	.ASCID	"value"
+B11:	.ASCID	"B11 L158S SHR_ADD again"
+B11A:	.ASCID	"value less B08's"
+B12:	.ASCID	"B12 l158s SHR_DATA, the file name in lowercase"
+B12A:	.ASCID	"value less B09's"
+B12B:	.ASCID	"SHR_DATA after B09's is set to 99"
+B13:	.ASCID	"B13 L158LOG SHR_DATA, a logical name for the file"
+B13A:	.ASCID	"value less B09's"
+B13B:	.ASCID	"SHR_DATA"
+B14:	.ASCID	"B14 L158S SHR_NONE, a symbol the image hasn't"
+B15:	.ASCID	"B15 L158S SHR_ADD with two arguments"
+B16:	.ASCID	"B16 L158I INI_COUNT, an image with LIB$INITIALIZE routines"
+B16A:	.ASCID	"INI_COUNT"
+B17:	.ASCID	"B17 L158I INI_COUNT again"
+B17A:	.ASCID	"INI_COUNT"
+B18:	.ASCID	"B18 L158S shr_add, flags LIB$M_FIS_MIXEDCASE"
+
+; TRY calls LIB$FIND_IMAGE_SYMBOL (through TRYFIS) with n arguments:
+; the file name, symbol, and symbol-value cells, the default file
+; specification's descriptor (an address, #0 for none), and the flags
+; (by value). It presets the symbol-value cell to ^X55555555, leaves the
+; status in R2, and prints the case's result line.
+	.MACRO	TRY	LABEL,N,IMG,SYM,VAL,DEF=#0,FLG=#0
+	MOVL	#N,ARGS
+	MOVAQ	IMG,ARGS+4
+	MOVAQ	SYM,ARGS+8
+	MOVAL	VAL,ARGS+12
+	MOVL	DEF,ARGS+16
+	MOVL	FLG,ARGS+20
+	MOVL	#^X55555555,VAL
+	CALLS	#0,TRYFIS
+	MOVL	R0,R2
+	PUSHL	R2
+	PUSHAQ	LABEL
+	CALLS	#2,SHOWR
+	.ENDM
+
+; SHOW prints "  text: value" in hex (CTL=L_DIFF) or decimal (L_UL).
+	.MACRO	SHOW	CTL,TEXT,VAL
+	MOVAQ	TEXT,PRM
+	MOVL	VAL,PRM+4
+	PUSHAQ	CTL
+	CALLS	#1,PRINT
+	.ENDM
+
+	.PSECT	CODE,NOWRT,EXE
+
+	.ENTRY	LIB158,^M<R2,R3,R4,R5,R6,R7>
+	PUSHAQ	HEAD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+
+; Part C, the census.
+	MOVAB	NAMES,R6
+10$:	MOVZBL	(R6)+,R7		; the flag
+	CMPL	R7,#2
+	BNEQ	11$
+	BRW	30$
+11$:	MOVZBW	(R6),IMGDSC		; the image's name
+	MOVAB	1(R6),IMGDSC+4
+	MOVZBL	(R6),R0
+	ADDL2	R0,R6
+	INCL	R6
+	MOVZBW	(R6),SYMDSC		; the symbol's
+	MOVAB	1(R6),SYMDSC+4
+	MOVZBL	(R6),R0
+	ADDL2	R0,R6
+	INCL	R6
+	MOVL	#3,ARGS
+	MOVAQ	IMGDSC,ARGS+4
+	MOVAQ	SYMDSC,ARGS+8
+	MOVAL	VALUE,ARGS+12
+	MOVL	#^X55555555,VALUE
+	CALLS	#0,TRYFIS
+	MOVL	R0,R2
+	BLBC	R2,20$
+	TSTL	R7			; the reference symbol?
+	BEQL	15$
+	MOVL	VALUE,REFVAL
+15$:	MOVAQ	IMGDSC,PRM
+	MOVAQ	SYMDSC,PRM+4
+	SUBL3	REFVAL,VALUE,PRM+8
+	PUSHAQ	CENOK
+	CALLS	#1,PRINT
+	BRW	10$
+20$:	MOVAQ	IMGDSC,PRM
+	MOVAQ	SYMDSC,PRM+4
+	MOVL	R2,PRM+8
+	MOVL	SIGN,PRM+12
+	MOVC3	#20,SIGV,PRM+16
+	PUSHAQ	CENNO
+	CALLS	#1,PRINT
+	BRW	10$
+
+; Part B, LIB$FIND_IMAGE_SYMBOL itself.
+30$:	TRY	B01,3,D_LIBRTL,D_GETVM,V1
+	BLBC	R2,31$
+	MOVAB	G^LIB$GET_VM,R3
+	SUBL3	R3,V1,R4
+	SHOW	L_DIFF,B01A,R4
+31$:	TRY	B02,3,D_LIBRTL,D_NOSUCH,VX
+	TRY	B03,3,D_NOIMG,D_GETVM,VX
+	TRY	B04,3,D_SHRLIB,D_GETVM,VX
+	TRY	B05,3,D_LIBEXE,D_GETVM,VX
+	TRY	B06,3,D_LIBRTL,D_LGETVM,V6
+	BLBC	R2,32$
+	SUBL3	V1,V6,R4
+	SHOW	L_DIFF,B06A,R4
+32$:	TRY	B07,5,D_LIBRTL,D_LGETVM,VX,FLG=#16
+
+; The probe's own shareable images, found in the default directory.
+	TRY	B08,4,D_L158S,D_ADD,V8,DEF=#D_HERE
+	BLBC	R2,33$
+	PUSHL	#4
+	PUSHL	#3
+	CALLS	#2,@V8
+	SHOW	L_UL,B08A,R0
+33$:	TRY	B09,4,D_L158S,D_DATA,V9,DEF=#D_HERE
+	BLBC	R2,34$
+	SHOW	L_UL,B09A,@V9
+	SUBL3	V8,V9,R4
+	SHOW	L_DIFF,B09B,R4
+34$:	TRY	B10,4,D_L158S,D_ABS,V10,DEF=#D_HERE
+	BLBC	R2,35$
+	SHOW	L_DIFF,B10A,V10
+35$:	TRY	B11,4,D_L158S,D_ADD,V11,DEF=#D_HERE
+	BLBC	R2,36$
+	SUBL3	V8,V11,R4
+	SHOW	L_DIFF,B11A,R4
+36$:	TRY	B12,4,D_LL158S,D_DATA,V12,DEF=#D_HERE
+	BLBC	R2,37$
+	SUBL3	V9,V12,R4
+	SHOW	L_DIFF,B12A,R4
+	TSTL	V9			; B09 found SHR_DATA?
+	BEQL	37$
+	CMPL	V9,#^X55555555
+	BEQL	37$
+	MOVL	#99,@V9
+	SHOW	L_UL,B12B,@V12
+37$:	TRY	B13,3,D_L158LOG,D_DATA,V13
+	BLBC	R2,38$
+	SUBL3	V9,V13,R4
+	SHOW	L_DIFF,B13A,R4
+	SHOW	L_UL,B13B,@V13
+38$:	TRY	B14,4,D_L158S,D_NONE,VX,DEF=#D_HERE
+	TRY	B15,2,D_L158S,D_ADD,VX
+	TRY	B16,4,D_L158I,D_ICOUNT,V16,DEF=#D_HERE
+	BLBC	R2,39$
+	SHOW	L_UL,B16A,@V16
+39$:	TRY	B17,4,D_L158I,D_ICOUNT,V17,DEF=#D_HERE
+	BLBC	R2,40$
+	SHOW	L_UL,B17A,@V17
+40$:	TRY	B18,5,D_L158S,D_LADD,VX,DEF=#D_HERE,FLG=#16
+
+	PUSHAQ	ENDL
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+; TRYFIS calls LIB$FIND_IMAGE_SYMBOL with ARGS under HANDLER.
+	.ENTRY	TRYFIS,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	MOVAB	HANDLER,(FP)
+	CLRL	SIGCOND
+	CLRL	SIGN
+	CLRQ	SIGV
+	CLRQ	SIGV+8
+	CLRL	SIGV+16
+	CALLG	ARGS,G^LIB$FIND_IMAGE_SYMBOL
+	RET
+
+; HANDLER records the condition and up to five longwords of the signal
+; array (PC and PSL left out), then unwinds to the caller of the routine
+; that set it up, which gets the condition in R0. It ignores SS$_UNWIND.
+	.ENTRY	HANDLER,^M<R2,R3>
+	MOVL	4(AP),R0		; the signal array
+	CMPL	4(R0),#SS$_UNWIND
+	BEQL	9$
+	MOVL	4(R0),SIGCOND
+	SUBL3	#2,(R0),R1		; its longwords less PC and PSL
+	CMPL	R1,#5
+	BLEQ	1$
+	MOVL	#5,R1
+1$:	MOVL	R1,SIGN
+	MOVAL	SIGV,R2
+	ADDL3	#4,R0,R3
+	TSTL	R1
+	BLEQ	3$
+2$:	MOVL	(R3)+,(R2)+
+	SOBGTR	R1,2$
+3$:	MOVL	8(AP),R1		; the mechanism array
+	MOVL	SIGCOND,12(R1)		; CHF$L_MCH_SAVR0
+	$UNWIND_S
+9$:	RET
+
+; SHOWR prints a case's result line: label (4(AP)), R0 (8(AP)), and the
+; condition HANDLER recorded.
+	.ENTRY	SHOWR,^M<R2,R3,R4,R5>
+	MOVL	4(AP),PRM
+	MOVL	8(AP),PRM+4
+	MOVL	SIGN,PRM+8
+	MOVC3	#20,SIGV,PRM+12
+	PUSHAQ	RESULT
+	CALLS	#1,PRINT
+	RET
+
+; PRINT writes a line made by $FAOL from the control string whose
+; descriptor is at 4(AP) and the parameters in PRM.
+	.ENTRY	PRINT,^M<R2,R3,R4,R5>
+	$FAOL_S	CTRSTR=@4(AP),OUTLEN=LINLEN,OUTBUF=LINDSC,PRMLST=PRM
+	MOVW	LINLEN,OUTDSC
+	PUSHAQ	OUTDSC
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+	.END	LIB158

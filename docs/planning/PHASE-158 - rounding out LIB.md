@@ -1,7 +1,9 @@
 # Phase 158 — Rounding out LIB$
 
-**Status:** planned 2026-12-09, from the author's request; the plan's
-decisions await the author's review ("Questions for the review").
+**Status:** planned 2026-12-09, from the author's request; reviewed by
+the author the same day ("The review"): every recommendation taken.
+Subtask 1's survey and probe round 1 written 2026-12-09; the VMS run is
+pending.
 
 The author's request (2026-12-09): review which LIB$ routines govax still
 lacks (LIB$FIND_IMAGE_SYMBOL, LIB$GET_LOGICAL, LIB$SET_LOGICAL were the
@@ -147,6 +149,254 @@ along with the new routines.
    or leave Tier C out entirely? (Recommended: probe them, and build what
    the probe settles.)
 
+## The review (2026-12-09)
+
+The author took all four recommendations:
+
+1. **D.1** taken: this phase takes Phase 60's trees and Phase 61's
+   DECODE_FAULT, SIM_TRAP, FIND_IMAGE_SYMBOL, and GET_OPCODE. Both phases
+   are closed, with a note in place.
+2. **D.5** taken: LIB$GET_LOGICAL is added as a govax-only entry past
+   7.3's transfer vector (subtask 7).
+3. **Tier D** is in this phase, as its last subtasks (subtask 9).
+4. **Tier C** is probed, and what the probe settles is built (subtask 8).
+
+## Survey (2026-12-09, subtask 1)
+
+Sources: the VMS 5.0 LIB$ manual (its OCR text, `rtl-library-lib-manual.txt`;
+"5.0" below), the VSI OpenVMS LIB$ manual (its text; "VSI"), the VMS 5.0
+OTS$ manual (`AA-LA73A-TE`, read through `pdftotext`), and the VAX-11 2.0
+Run-Time Library Reference (`AA-D036B-TE`, 1980). What a manual leaves
+open is a probe case (S.11), and what no probe can settle is marked
+unconfirmed where it's built.
+
+### S.1 LIB$FIND_IMAGE_SYMBOL (5.0 LIB-160, VSI)
+
+- **Arguments**: `filename, symbol, symbol-value [,image-name] [,flags]`.
+  The 5.0 manual has four; `flags` is 7.x's (bit 4,
+  LIB$M_FIS_MIXEDCASE: don't uppercase the symbol; bits 0 to 3 reserved).
+  Whether 7.1 takes five is case B07.
+- **The file name** is a name only: any of `: [ < ; .` gives SS$_IVLOGNAM.
+  `image-name` is the default file specification, `SYS$SHARE:.EXE` when
+  omitted. A logical name may stand for the file.
+- **One activation per name**, kept in "an in-memory database" keyed by
+  the file name exactly as given, so a lexically different name for the
+  same file activates a second copy. Nothing is ever removed. Every image
+  goes into P0 space and must be position independent.
+- **The value**: a relocatable symbol's value is its offset plus the
+  image's base address. A constant's value isn't relocated (case B10).
+- **Errors are signaled and returned in R0**. The listed conditions are
+  object format errors (LIB$_EOMWARN and its kin, which govax's images
+  can't give), LIB$_INSVIRMEM, SS$_IVLOGNAM, and (5.0) "any condition
+  values returned by LIB$INSERT_TREE" and by RMS. A symbol the image
+  hasn't isn't listed. The INSERT_TREE line suggests the database is a
+  tree, so LIB$_KEYNOTFOU is likely (case B02).
+- **ASTs** are disabled while it runs and re-enabled on return if they
+  were enabled before.
+- **Open, for the probe**: an image already active through RUN (LIBRTL
+  itself, case B01), a second call (B11), a second copy (B12, B13), and
+  whether an image it activates runs its LIB$INITIALIZE routines (B16,
+  B17). Phase 113's probe showed that RUN runs a shareable image's.
+- **govax today**: RUN's activator (`machine.ImageProcess`'s `ActivateImage`,
+  `imageLoad`, `imageFixup`, `setImageProtection`) activates the main
+  image and its dependencies at once. `FindShareableImage`
+  (`machine/shareable.go`) is Phase 68's search, which RUN and LINK
+  share. FIND_IMAGE_SYMBOL needs one more image activated mid-run, with
+  its own dependencies, into free P0 space (D.6).
+
+### S.2 The trees (5.0 LIB-237, 265, 459, and section 2.7.5; VSI)
+
+- **The node header** is 10 bytes: a left link, a right link (longwords),
+  and a balance word; the program's data follows. The 5.0 manual's BLISS
+  example names them `NODE$L_LEFT`, `NODE$L_RIGHT`, `NODE$W_BAL`. Whether
+  the links are addresses (VSI's C example says `void*`) or
+  self-relative, and how the balance word encodes -1, 0, and +1, are
+  probe cases. A program can read both, so they must match.
+- **INSERT_TREE** `treehead, symbol, flags, user-compare-routine,
+  user-allocation-procedure, new-node [,user-data]`. The tree head is a
+  longword, 0 when the tree is empty. The compare routine is called as
+  `compare(symbol, node [,user-data])`, with `symbol` and `user-data`
+  passed by the mechanisms INSERT_TREE was given, and returns a negative,
+  zero, or positive value. It is called for every node but the first in
+  the tree. Allocation is `alloc(symbol, new-node [,user-data])`, called
+  once the place is found. Flags bit 0 allows duplicates. Without it, a
+  key already present returns LIB$_KEYALRINS with the existing node in
+  `new-node`. A failed allocation returns the allocator's status (the
+  manual lists LIB$_INSVIRMEM).
+- **LOOKUP_TREE** `treehead, symbol, user-compare-routine, new-node`
+  returns LIB$_NORMAL or LIB$_KEYNOTFOU. It has no user data, so how many
+  arguments the compare routine gets is a probe case.
+- **TRAVERSE_TREE** `treehead, user-action-procedure [,user-data-address]`
+  calls `action(node, user-data)` for each node in order, and stops with
+  the first failure an action returns.
+- **The balancing** is "balanced binary tree" (AVL). A program that
+  dumps its tree sees the shape, so govax's insertions must rotate as
+  VMS's do. The probe dumps every node after a run of inserts in a
+  shuffled, an ascending, and a descending order.
+
+### S.3 LIB$GETQUI (5.0, VSI)
+
+`function-code [,item-code] [,search-number] [,search-name] [,search-flags]
+[,resultant-value] [,resultant-string] [,resultant-length]`: one item a
+call, through `$GETQUIW` with an event flag from LIB$GET_EF. The context
+is kept between calls, as `$GETQUI`'s is. It has the same shape as
+LIB$GETJPI, which govax has (a numeric item's value and its string form;
+LIB$_STRTRU; LIB$_INVARG when a string-only item has no
+`resultant-string`). It formats a few items specially: AFTER_TIME and
+SUBMISSION_TIME (a quadword and a date string), CHARACTERISTICS (an
+octaword and a comma-separated list of numbers), and UIC (a formatted
+string). govax's `$GETQUI` is Phase 98's (`corevms/getqui.go`). The probe
+shows the string forms against 7.1's queues.
+
+### S.4 LIB$GET_ACCNAM_BY_CONTEXT (VSI)
+
+`contxt, accnam`: the access name table (32 quadword descriptors) of the
+object class a `$GET_SECURITY`/`$SET_SECURITY` context names. It returns
+the same tables LIB$GET_ACCNAM does (`protection.go`), found through
+govax's security contexts (`corevms/getsecurity.go`). An invalid context
+returns an error status.
+
+### S.5 LIB$GET_HOSTNAME and the node name routines (VSI)
+
+- **GET_HOSTNAME** `hostname [,resultant-length] [,flags]`: the node
+  name, from `$GETSYI` (`SYI$_NODENAME`, which govax has), else
+  SYS$NODE_FULLNAME or SYS$NODE (executive mode), else LIB$_NOHOSNAM.
+  With flags 0 it gives the network form. With flags 1 it gives the
+  parsable form: quoted if it holds special characters, and ending in `::`.
+- **EXPAND_NODENAME, COMPRESS_NODENAME, COMPARE_NODENAME, FIT_NODENAME,
+  TRIM_FULLNAME, GET_FULLNAME_OFFSET** ask "the underlying network
+  directory services". govax has no network. In a DECnet (Phase IV)
+  environment, the manual says, a DECnet-Plus full name gives
+  LIB$_INVARG. govax behaves as a Phase IV system with no name service.
+  What a Phase IV name expands to (itself, uppercased?) is a probe case,
+  if 7.1 has the routines. Otherwise govax's choice is logged unconfirmed.
+- **BUILD_NODESPEC** `primary-nodename, nodespec [,acs]
+  [,secondary-nodename] [,nodespec-length]` is pure string work: quote
+  the primary name if it holds special characters (doubling its quotes),
+  then append the access control string, `::`, and the secondary name.
+  It fails with LIB$_NODTOOLNG past 1024 characters.
+
+### S.6 LIB$DECODE_FAULT (5.0 LIB-86 to 103, VSI; LIBRTL2)
+
+Called from a handler with the signal and mechanism arrays, an action
+routine, an optional user argument, and optional extra instruction
+definitions. It handles ACCVIO, BREAK, FLTDIV_F, FLTOVF_F, FLTUND_F,
+OPCCUS, OPCDEC, ROPRAND, and TBIT, and returns SS$_RESIGNAL for anything
+else. It unwinds to the faulting frame and decodes the instruction's
+operands. Unless the fault was ACCVIO or ROPRAND, it checks operand
+access and floating reserved operands first and signals those itself.
+Then it calls the action routine with 13 arguments: opcode, instr-PC, PSL,
+registers (R0 to R15 after operand evaluation), operand-count,
+operand-types (the access and type codes the manual tabulates,
+`LIB$K_DCFACC_*`, `LIB$K_DCFTYP_*`), read and write operand locations,
+signal-arguments, signal-procedure, context, user argument, and the
+original registers. Afterwards it restores the registers and PSL and
+continues; LIB$_RESTART restarts the instruction. FPD set means no
+operand decoding. CASEx leaves R15 at the displacement table. The T bit
+sets TP. govax's CPU raises floating faults (arithmetic types 8 to 10,
+`cpu/fpu.go`), as later VAXes do, so the _F conditions are what a handler
+sees. FIXUP_FLT (`librtl/fixupflt.go`) already decodes a faulting
+instruction's operands with `internal/disasm`.
+
+### S.7 LIB$SIM_TRAP (5.0 LIB-374, VSI; LIBRTL2)
+
+A handler, or called from one: it turns FLTOVF_F, FLTUND_F, and FLTDIV_F
+into the traps FLTOVF, FLTUND, and FLTDIV. It simulates the instruction
+"up to the point where a fault should be signaled", then signals the trap
+from the instruction's own context, with the PC after it. Anything else
+returns SS$_RESIGNAL. What the destination holds after the simulated
+instruction, and the condition codes, are probe cases.
+
+### S.8 Tier C: routines no manual at hand describes
+
+CVTDF (LIBRTL offset 0x370) and GET_OPCODE (0x418) sit early in the
+vector, so they are old routines that were never documented. PARSE_NCB
+(DECnet network connect blocks), ASCII_TO_UID, UID_TO_ASCII, COMPARE_UID
+(DCE UIDs), and the VM_*_P forms are 7.x. A probe can only try calls and
+watch what comes back, never read the code. So one is built only if the
+census shows 7.1 has it *and* a probe's calls make its interface plain.
+The rest stay stubs, listed in Appendix B.
+
+### S.9 Tier D: the OTS$, FOR$, and CVT$ entries
+
+- **FOR$CNV_OUT_I, _L, _O, _Z** (the 2.0 RTL manual, section 3.4.2):
+  entry points kept "for compatibility with previous releases", each
+  `(value, out-str)` with the value by immediate value, standing for
+  OTS$CVT_L_TI, _TL, _TO, and _TZ (which govax has) with their defaults.
+- **OTS$DIV_PK_LONG and OTS$DIV_PK_SHORT** (5.0 OTS-42 to 49; 7.3's
+  vector also names the second `OTS$DIV_PKSHORT`, at the same offset):
+  `dividend, divisor, divisor-precision, quotient, quotient-precision,
+  precision-data, scale-data`, the precisions and data by value (words),
+  for divisions DIVP's 31 digits can't hold. A zero divisor signals
+  SS$_FLTDIV. The arithmetic is the CPU's packed decimal (`internal/cpu`).
+- **OTS$CVTxP_R9, OTS$CVTPx_R9, OTS$CVTRxP_R9** (packed decimal to and
+  from F, D, G, H, with and without rounding; JSB) and **CVT$FTOF**: no
+  manual at hand describes them. They are Tier C unless the author allows
+  VSI's public OTS$ manual on the same terms as its LIB$ manual (a
+  question below).
+- **OTS$$CVT_MUL, OTS$$RET_A_CVT_TAB_R1, LIB$$GET_VM_POINTERS**: internal,
+  stay stubs.
+
+### S.10 LIB$GET_LOGICAL (VSI; D.5)
+
+`logical-name [,resultant-string] [,resultant-length] [,table-name]
+[,max-index] [,index] [,acmode] [,flags]`, a jacket over `$TRNLNM`:
+LNM$FILE_DEV by default, `max-index` -1 when there are no equivalence
+names, `acmode` by reference (a byte), flags bit 0 LNM$M_CASE_BLIND.
+7.3's LIBRTL vector ends at 0xC00 (CVT$FTOF), so the entry goes at
+0xC08, the next free slot (D.10).
+
+### S.11 The probe
+
+**Round 1** is `testdata/lib158` (LIB158, with L158S and L158I), written
+2026-12-09 and checked on govax: it assembles, links, and runs, every call
+reaching govax's NOTIMPL stub. Its census asks LIB$FIND_IMAGE_SYMBOL for
+all 322 universal symbols of 7.3's LIBRTL and LIBRTL2, and two names 7.3
+lacks. Each found symbol's offset is printed from a reference symbol,
+which shows which entries 7.1 has and whether they sit where 7.3's do.
+Cases B01 to B18 are S.1's open questions.
+
+**Round 2**, to be written next, settles the trees' header and balancing,
+GETQUI's string forms, GET_HOSTNAME and the node name routines (if the
+census finds them), GET_ACCNAM_BY_CONTEXT, DECODE_FAULT's action routine
+arguments, SIM_TRAP's results, OTS$DIV_PK_*, and Tier C calls for any
+routine round 1 finds 7.1 has.
+
+## Decisions from the survey
+
+- **D.6 FIND_IMAGE_SYMBOL** activates through RUN's activator: a new
+  `ImageProcess` method loads one shareable image and its dependencies
+  not yet active, fixes them up, and protects them, appending to the ICB
+  list. The database is a map from the file name exactly as given to the
+  ICB. A symbol comes from the image's global symbol table, which LINK's
+  `link.ReadShareableImage` already parses. For an image govax
+  stands for in Go, the value is the entry's stub address, from
+  `vmsdef.ImageSymbols` and the shim's base. What the probe shows decides
+  the rest: the conditions, LIBRTL already active, and LIB$INITIALIZE.
+- **D.7 The trees** are written in Go over Phase 58's callbacks. The
+  balancing is the textbook AVL insertion, and round 2's dumps hold it to
+  VMS's shapes.
+- **D.8 GETQUI** reuses LIB$GETJPI's item formatting, with the items
+  S.3 lists formatted specially.
+- **D.9 The node name routines** treat govax as a DECnet Phase IV node
+  with no name service. A valid Phase IV name (one to six letters and
+  digits, at least one a letter) is its own full name, uppercased;
+  anything else is LIB$_INVARG. Round 2 confirms this if 7.1 has the
+  routines; otherwise it's logged as unconfirmed.
+- **D.10 LIB$GET_LOGICAL** is the one govax-only LIBRTL entry, at 0xC08.
+  `vmsdef` keeps it in `govaxdefs.go`, beside the generated table, so
+  regenerating from 7.3's files doesn't lose it. LINK and the shim
+  table resolve it like any other entry. `TestRoutinesMatchLIBRTL` grows
+  a check that no 7.3 entry moved.
+
+## Questions for the author (subtask 1)
+
+1. **The VSI OTS$ manual.** May VSI's public *OpenVMS RTL General Purpose
+   (OTS$) Manual* be used as its LIB$ manual is, to settle OTS$CVTxP_R9,
+   OTS$CVTPx_R9, OTS$CVTRxP_R9, and CVT$FTOF? Without it they are Tier C.
+2. **One simh session or two.** Round 1 is ready to run now. Should round
+   2 be written first, so that one session runs both?
+
 ## Subtasks
 
 1. **Survey and probe plan.** Read the 5.0 and VSI manuals' entries for
@@ -155,6 +405,8 @@ along with the new routines.
    symbols with a probe, a MACRO program that calls FIND_IMAGE_SYMBOL for
    each candidate name (which also probes FIND_IMAGE_SYMBOL), to see
    which of the 49 entries 7.1 has. Write each routine's decisions here.
+   *(Survey, decisions D.6 to D.10, and probe round 1 done 2026-12-09;
+   round 2 and the VMS run are pending.)*
 2. **The trees**: INSERT_TREE, LOOKUP_TREE, TRAVERSE_TREE, over Phase 58's
    callbacks; the node layout is the manual's, since the program reads it.
 3. **FIND_IMAGE_SYMBOL** (D.3): activation during a run, the ICB list,
@@ -186,3 +438,25 @@ The review of what LIBRTL lacks, from `librtl.Missing()` and
 routine list ("Where LIB$ stands"). Phases 60 and 61 were still marked
 planned, though most of their routines were done in Phases 80, 83, and
 113. This phase is proposed to take what remains.
+
+### 2026-12-09 — the review, and subtask 1's survey
+
+The author took all four recommendations ("The review"). Phases 60 and
+61 are closed with notes in place, and PLAN.md's index says so.
+
+The survey (S.1 to S.10) read each remaining routine's entry in the 5.0
+and VSI LIB$ manuals, the 5.0 OTS$ manual, and the 2.0 RTL manual.
+FOR$CNV_OUT_* and OTS$DIV_PK_* turned out to be documented, so they
+leave Tier C. The OTS$ packed conversions and CVT$FTOF have no manual at
+hand (question 1). govax's CPU raises floating *faults*, so SIM_TRAP and
+DECODE_FAULT have real work to do. Decisions D.6 to D.10 follow from the
+survey.
+
+Probe round 1, `testdata/lib158`: LIB158 (the census and FIND_IMAGE_SYMBOL
+cases B01 to B18), the name table `l158n.mar` written by `gen.go` from
+`vmsdef.ImageSymbols`, the shareable images L158S and L158I, LIB158.COM,
+the ttprobe script, and the exchange and extract scripts. On govax it
+assembles, links (L158S and L158I as shareable images), and runs to the
+end, each call stopping at the NOTIMPL stub and caught by the program's
+handler. LIB158.COM was run on govax with the exchange volume standing
+in for SYS$SYSDEVICE.

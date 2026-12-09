@@ -1,6 +1,8 @@
 # Phase 60 — LIB$ balanced trees and table-driven parsing
 
-**Status:** planned (2026-10-12). Needs Phases 53, 54, and 58
+**Status:** closed 2026-12-09: the trees moved to Phase 158 (rounding out
+LIB$), by the author's review; nothing else remains here. Planned 2026-10-12.
+Needs Phases 53, 54, and 58
 (callbacks). **TPARSE and TABLE_PARSE moved to Phase 80** (2026-10-31, the
 author's direction: VMS's FORRTL needs LIB$TPARSE for namelist input; Phase
 80's subtask 10); this phase keeps the trees. Part of the LIB$ program laid out in
@@ -74,4 +76,4 @@ Two subjects that are mostly calls back into the program:
 - **2026-10-12** — Planned (Phase 53, Part A).
 - **2026-10-31** — TPARSE and TABLE_PARSE built in Phase 80's subtask 10
   (`internal/librtl/tparse.go`, `testdata/tpa80`); only the trees remain here.
-- **2026-12-09** — The trees proposed for Phase 158 (rounding out LIB$), pending the author's review.
+- **2026-12-09** — The trees moved to Phase 158 (rounding out LIB$), by the author's review.

@@ -1,0 +1,19 @@
+	.TITLE	L158S	a shareable image for the Phase 158 probe
+	.IDENT	/V1.0/
+;
+; The Phase 158 probe's plain shareable image (testdata/lib158/README.md):
+; LIB158 finds its universal symbols with LIB$FIND_IMAGE_SYMBOL. SHR_ADD
+; is a routine (it returns the sum of its two arguments, by value),
+; SHR_DATA relocatable data, SHR_ABS a universal constant. Every psect is
+; position independent, as LIB$FIND_IMAGE_SYMBOL needs.
+
+SHR_ABS == ^X2A				; a universal constant, 42
+
+	.PSECT	$DATA,PIC,USR,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+SHR_DATA::	.LONG	12345
+
+	.PSECT	$CODE,PIC,USR,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	SHR_ADD,^M<>
+	ADDL3	4(AP),8(AP),R0
+	RET
+	.END

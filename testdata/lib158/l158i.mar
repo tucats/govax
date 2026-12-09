@@ -1,0 +1,34 @@
+	.TITLE	L158I	a shareable image with initialization routines
+	.IDENT	/V1.0/
+;
+; The Phase 158 probe's second shareable image (testdata/lib158/README.md):
+; does an image LIB$FIND_IMAGE_SYMBOL activates run the routines it lists
+; in its LIB$INITIALIZE section? SINIT, the one routine there, adds one
+; to INI_COUNT, a universal symbol LIB158 reads, and prints a line with
+; its argument count. Built as Phase 113's INI113S was (testdata/err113).
+;
+	.EXTRN	LIB$INITIALIZE
+	.PSECT	LIB$INITIALIZE, NOPIC,USR,CON,REL,GBL,NOSHR,NOEXE,RD,NOWRT,LONG
+	.ADDRESS SINIT			; .ADDRESS: relocated where the image goes
+
+	.PSECT	$DATA, NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+INI_COUNT::	.LONG	0
+LINE:	.BLKB	132
+LINDSC:	.LONG	132
+	.ADDRESS LINE
+LINLEN:	.WORD	0
+OUTDSC:	.LONG	0
+	.ADDRESS LINE
+ARGCTL:	.ASCID	"L158I SINIT: !UL arguments"
+
+	.PSECT	$CODE, NOPIC,USR,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	SINIT,^M<R2>
+	INCL	INI_COUNT
+	MOVZBL	(AP),R2
+	$FAO_S	CTRSTR=ARGCTL,OUTLEN=LINLEN,OUTBUF=LINDSC,P1=R2
+	MOVW	LINLEN,OUTDSC
+	PUSHAQ	OUTDSC
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	MOVL	#1,R0
+	RET
+	.END

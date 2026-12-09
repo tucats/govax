@@ -1,0 +1,23 @@
+# lib158.script - Phase 158's probe, typed by tt143's ttprobe.py
+# (testdata/lib158/README.md).
+#
+# Before Ctrl/\ starts it: logged in at the console, the exchange volume
+# mounted as DUA1:, at the "$ " prompt.
+#
+# The program's output is TYPEd, then W "END"+"MARK": the case waits for
+# ENDMARK, which only that WRITE's output holds, before the next prompt.
+
+CASE S00 the starting point
+SEND "\r"
+WAIT "$ "
+SEND "W :== WRITE SYS$OUTPUT\r"
+WAIT "$ "
+
+CASE R01 build and run LIB158
+SEND "@DUA1:[000000]LIB158\r"
+WAIT "$ " 600
+SEND "TYPE LIB158.OUT\r"
+WAIT "$ " 600
+SEND "W \"END\"+\"MARK\"\r"
+WAIT "ENDMARK"
+WAIT "$ "

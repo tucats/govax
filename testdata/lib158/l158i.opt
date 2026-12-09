@@ -1,0 +1,3 @@
+! L158I's universal symbol (testdata/lib158/README.md)
+UNIVERSAL=INI_COUNT
+GSMATCH=LEQUAL,1,0

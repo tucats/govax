@@ -1,6 +1,9 @@
 # Phase 61 — LIB$ conditions, faults, and image routines
 
-**Status:** planned (2026-10-12). Needs Phases 53 and 58. Part of the
+**Status:** closed 2026-12-09: DECODE_FAULT, SIM_TRAP, FIND_IMAGE_SYMBOL,
+and GET_OPCODE moved to Phase 158 (rounding out LIB$), by the author's
+review; everything else was done in Phases 83 and 113. Planned 2026-10-12.
+Needs Phases 53 and 58. Part of the
 LIB$ program laid out in `PHASE-53 - RTL LIB support.md` (Part A).
 
 ## Goal
@@ -86,5 +89,5 @@ activates a shareable image at run time:
 - **2026-11-01** — SIG_TO_STOP, FIXUP_FLT, INT_OVER, DEC_OVER, FLT_UNDER, and the review of the
   existing condition routines moved to Phase 83 (its survey, the author's answer 4); this phase keeps
   DECODE_FAULT, SIM_TRAP, FIND_IMAGE_SYMBOL, GET_OPCODE, and LIB$INITIALIZE.
-- **2026-12-09** — DECODE_FAULT, SIM_TRAP, FIND_IMAGE_SYMBOL, and GET_OPCODE proposed for Phase 158 (rounding out
-  LIB$), pending the author's review.
+- **2026-12-09** — DECODE_FAULT, SIM_TRAP, FIND_IMAGE_SYMBOL, and GET_OPCODE moved to Phase 158 (rounding out
+  LIB$), by the author's review.
