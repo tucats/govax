@@ -141,7 +141,12 @@
 // image during a run, through the activator the console installs
 // (corevms.System.FindImageSymbol), and runs its initialization routines
 // by calling back; TestLib158FindImageSymbolOracle holds it to VMS 7.1's
-// runs of LIB158 and LIB158F.
+// runs of LIB158 and LIB158F. The routines no manual describes were
+// built as far as VMS 7.1's answers to calls made plain what they do
+// (TestLib158TierCOracle): LIB$CVTDF and LIB$GET_OPCODE (oldentries.go),
+// the UID routines over $CREATE_UID's identifiers (uid.go), LIB$PARSE_NCB's
+// DECnet connect blocks (parsencb.go), and LIB$VM_MALLOC_P and its kin,
+// the C heap routines on a second heap (vmmalloc.go).
 //
 // # What's here and what's in corevms
 //

@@ -7817,7 +7817,7 @@ contains the following:
   `$CRMPSC`, `$MGBLSC`, `$DGBLSC`, `$UPDSEC(W)`, `$ENQ(W)`, `$DEQ`,
   `$GETLKI(W)`, `$CMKRNL`, `$CMEXEC`, `$SETEXV`, `$UNWIND`, `$SYNCH`,
   `$SETRWM`, `$ASCTOID`, `$IDTOASC`, `$CANWAK`, `$DCLCMH`, `$SETSFM`,
-  `$SNDJBC(W)`, `$GETQUI(W)`.
+  `$SNDJBC(W)`, `$GETQUI(W)`, `$CREATE_UID`.
 - **Definitions**: `$ACCDEF`, `$ATRDEF`, `$BRKDEF`, `$CLIDEF`, `$DCDEF`,
   `$DEVDEF`, `$DSCDEF`, `$DVIDEF`, `$FABDEF`, `$FIBDEF`, `$FORDEF`,
   `$IODEF`, `$JPIDEF`, `$LCKDEF`, `$LIBDEF`, `$LKIDEF`, `$LNMDEF`,
@@ -10542,7 +10542,7 @@ Manual*.
 | ASTs and synchronization | `$DCLAST`, `$SETAST`, `$SYNCH` |
 | Conditions and exit | `$EXIT`, `$DCLEXH`, `$CANEXH`, `$UNWIND`, `$SETEXV`, `$SETSFM`, `$DCLCMH`, `$GETMSG`, `$PUTMSG`, `$FAO`, `$FAOL` |
 | Processes | `$CREPRC`, `$DELPRC`, `$HIBER`, `$WAKE`, `$SUSPND`, `$RESUME`, `$FORCEX`, `$SETPRI`, `$SETPRN`, `$SETPRV`, `$SETRWM`, `$SETSWM`, `$CMKRNL`, `$CMEXEC` |
-| Information | `$GETJPI(W)`, `$GETSYI(W)`, `$GETDVI(W)`, `$GETLKI(W)`, `$ASCTOID`, `$IDTOASC`, and the obsolete `$GETCHN` and `$GETDEV` |
+| Information | `$GETJPI(W)`, `$GETSYI(W)`, `$GETDVI(W)`, `$GETLKI(W)`, `$ASCTOID`, `$IDTOASC`, `$CREATE_UID`, and the obsolete `$GETCHN` and `$GETDEV` |
 | Batch queues | `$SNDJBC(W)`, `$GETQUI(W)` |
 | Mailboxes | `$CREMBX`, `$DELMBX` |
 | Memory | `$EXPREG`, `$CRETVA`, `$DELTVA`, `$CNTREG`, `$ADJSTK`, `$SETPRT`, `$ADJWSL`, `$PURGWS`, `$LKWSET`, `$ULWSET`, `$LCKPAG`, `$ULKPAG` |

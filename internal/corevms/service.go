@@ -78,6 +78,7 @@ func registerServices(t *ServiceTable) {
 	registerTimerServices(t)
 	registerTimeServices(t)
 	registerUTCServices(t)
+	registerUIDServices(t)
 	registerHibernateServices(t)
 	registerASTServices(t)
 	registerExitServices(t)

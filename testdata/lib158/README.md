@@ -394,5 +394,6 @@ and hold their output to the `vax/` files:
 | `TestLib158FindImageSymbolOracle` (and `...PagingOracle`, with paging on) | LIB158, LIB158F | The signal's stack descriptor, the device and root in LIB$_ACTIMAGE's string, F03's offset into govax's LIB$INITIALIZE, and the census's offsets |
 | `TestLib158TreesOracle` | LIB158T | Nothing |
 | `TestLib158GetquiOracle` | LIB158Q, LIB158G, LIB158H | H10's submission time |
-| `TestLib158NodeNameOracle` | LIB158N, LIB158A's cases 0 to 2 | Nothing: the node is named SIMVAX for the test |
+| `TestLib158NodeNameOracle` | LIB158N, LIB158A | Nothing: the node is named SIMVAX for the test |
 | `TestLib158FaultOracle` | LIB158D's SIM_TRAP cases, LIB158E | The cases VMS crashed on, which aren't run: LIB158D's DECODE_FAULT cases (its output ends at the first), and LIB158E's cases 1, 120, and 124, whose crash reports and RUNPART lines are taken out of VMS's log. govax's own answers to those three are checked instead |
+| `TestLib158TierCOracle` | LIB158X, LIB158Y | The VM_*_P cases' addresses (X41 to X48), held instead to VMS's pattern: a freed block is the next one given, and LIB$VM_MALLOC's isn't the _P heap's |

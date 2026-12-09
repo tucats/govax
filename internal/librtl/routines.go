@@ -360,6 +360,19 @@ var Routines = []Routine{
 	{"LIB$SIM_TRAP", 289, libSimTrap},
 	// Phase 158: govax's own entry, past 7.3's transfer vector (logical.go).
 	{"LIB$GET_LOGICAL", 290, libGetLogical},
+	// Phase 158: the Tier C routines VMS 7.1's answers settled
+	// (oldentries.go, uid.go, parsencb.go, vmmalloc.go).
+	{"LIB$CVTDF", 291, libCvtDF},
+	{"LIB$GET_OPCODE", 292, libGetOpcode},
+	{"LIB$UID_TO_ASCII", 293, libUIDToASCII},
+	{"LIB$ASCII_TO_UID", 294, libASCIIToUID},
+	{"LIB$COMPARE_UID", 295, libCompareUID},
+	{"LIB$PARSE_NCB", 296, libParseNCB},
+	{"LIB$VM_MALLOC_INIT_P", 297, libVMMallocInitP},
+	{"LIB$VM_MALLOC_P", 298, libVMMallocP},
+	{"LIB$VM_FREE_P", 299, libVMFreeP},
+	{"LIB$VM_CALLOC_P", 300, libVMCallocP},
+	{"LIB$VM_REALLOC_P", 301, libVMReallocP},
 }
 
 // callsBack names the routines that call back into the program (a

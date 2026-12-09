@@ -1073,7 +1073,7 @@ out.
 7. **LIB$GET_LOGICAL** (D.5; done 2026-12-09), if the review keeps it: the extension
    entry, LINK's resolution of it, and a test that a govax-only entry
    doesn't move any 7.3 offset.
-8. **Tier C** routines the probe settled.
+8. **Tier C** routines the probe settled (done 2026-12-09).
 9. **Tier D**: the OTS$ packed decimal conversions (JSB) and division,
    FOR$CNV_OUT_*, CVT$FTOF.
 10. **The program and close-out**: `testdata/lib158/`, its console test,
@@ -1643,4 +1643,58 @@ other than 0 are ignored, nine or more arguments are LIB$_WRONUMARG, and
 a missing logical-name is LIB$_INVARG. A system whose SYS$SHARE has VMS's
 own LIBRTL.EXE links against that file's symbols, which haven't the
 entry.
+
+### 2026-12-09 — subtask 8: the Tier C routines
+
+D.13's routines are built, codes 291 to 301:
+
+- **LIB$CVTDF** and **LIB$GET_OPCODE** (`librtl/oldentries.go`). CVTDF
+  rounds through `vaxfloat` and returns -1; a reserved operand is
+  SS$_ROPRAND and fewer than two arguments SS$_ACCVIO, returned. govax's
+  debugger never writes a BPT into a program's code, so GET_OPCODE's byte
+  is always the program's own opcode.
+- **SYS$CREATE_UID** (`corevms/uid.go`), with `$CREATE_UID_S`,
+  `$CREATE_UID`, and `$CREATE_UID_G` in govax's system macros
+  (`internal/bootdata/files/starlet.mar`), and the three UID routines
+  (`librtl/uid.go`). A UID's text is DCE's: the first longword and two
+  words as numbers, the last eight bytes in order. COMPARE_UID compares
+  the text, which orders the numbers by value.
+- **LIB$PARSE_NCB** (`librtl/parsencb.go`): the item list of a node
+  (^X0B) and a task (^X0D), each item's length counting its 4-byte
+  header; only `TASK=` and `0=`; the output string written as a fixed
+  string through its pointer, read before its length (A01's access
+  violation at 4); the length word required.
+- **The VM_*_P family** (`librtl/vmmalloc.go`) over a second C heap:
+  corevms's `cHeap` became `cHeaps`, indexed by `CHeap`
+  (`CHeapMalloc`, `CHeapMallocP`), with `CAllocateIn`, `CFreeIn`, and
+  `CSizeIn`. The four routines share `cFree`, `cCalloc`, and `cRealloc`
+  with LIB$VM_FREE, CALLOC, and REALLOC. VM_MALLOC_INIT_P returns 7.1's
+  ^X01E18001.
+
+`TestLib158TierCOracle` holds LIB158X and LIB158Y to VMS 7.1's output,
+line for line, the VM cases' addresses masked and held instead to VMS's
+pattern (a freed block is the next given, and LIB$VM_MALLOC's isn't the
+_P heap's). `TestLib158NodeNameOracle` now runs all of LIB158A, its
+PARSE_NCB cases A01 to A06 included. All three matched the first time
+they ran. The unit tests (`tierc_test.go`, `corevms/uid_test.go`) cover
+what the probes didn't reach.
+
+Unconfirmed, as the probes didn't try them:
+
+- CVTDF: an argument it can't read or write is SS$_ACCVIO, returned;
+  D's largest values, which round past F's, are SS$_FLTOVF, returned,
+  with nothing stored.
+- GET_OPCODE: an address it can't read is SS$_ACCVIO, signaled.
+- $CREATE_UID's UIDs are random (RFC 4122's version 4), not VMS's
+  time-based ones; a program can't tell, only that each is new.
+- COMPARE_UID writes 1 when the first UID is the greater.
+- ASCII_TO_UID ignores trailing blanks, so a padded UID_TO_ASCII string
+  reads back.
+- PARSE_NCB: TASK in either case; a node is any characters but a
+  quotation mark or colon; `TASK=` with no name is LIB$_SYNTAXERR; an
+  item that doesn't fit is left out with every item after it, the
+  length is of what was written, and the status is LIB$_STRTRU.
+- The _P heap's blocks aren't LIB$VM_MALLOC's: LIB$VM_FREE refuses one
+  (returns 0), as LIB$VM_FREE_P refuses one of LIB$VM_MALLOC's.
+- What VM_MALLOC_INIT_P's ^X01E18001 means.
 

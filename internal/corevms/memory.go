@@ -115,7 +115,7 @@ func (env *Environment) pagePool() *vmheap.PagePool {
 func (env *Environment) releaseHeap() {
 	env.heapPages, env.defaultHeap, env.stringHeap = nil, nil, nil
 	env.zones, env.zoneControl, env.vmCounts = nil, nil, VMCounts{}
-	env.cHeap = nil
+	env.cHeaps = [cHeapCount]*vmheap.Zone{}
 }
 
 // allocate allocates size bytes from the RTL's zone z (the default or
@@ -183,21 +183,52 @@ var cHeapZone = vmheap.Attributes{Algorithm: vmheap.QuickFit, Lists: 128, Smalle
 // cHeader is the bytes before each C block's address.
 const cHeader = 16
 
-// CAllocate allocates size bytes from the C library's heap, returning
-// the address the program uses, or 0 when there's no room.
+// CHeap names one of the C library's heaps: LIB$VM_MALLOC's, or
+// LIB$VM_MALLOC_P's, which VMS 7.1 keeps apart from it (testdata/lib158's
+// LIB158X: its blocks were 64 KB from LIB$VM_MALLOC's, and freeing one
+// to the other's routine is untried). Each is made at its first use.
+type CHeap int
+
+const (
+	CHeapMalloc CHeap = iota
+	CHeapMallocP
+
+	cHeapCount = iota
+)
+
+// CAllocate allocates size bytes from LIB$VM_MALLOC's heap
+// (CAllocateIn).
 func (env *Environment) CAllocate(size uint32) uint32 {
-	if env.cHeap == nil {
-		var err error
-		if env.cHeap, err = vmheap.NewZone(vmheap.NewPagePool(p0Region{env}), cHeapZone); err != nil {
+	return env.CAllocateIn(CHeapMalloc, size)
+}
+
+// CFree frees the block at addr in LIB$VM_MALLOC's heap (CFreeIn).
+func (env *Environment) CFree(addr uint32) bool {
+	return env.CFreeIn(CHeapMalloc, addr)
+}
+
+// CSize is CSizeIn for LIB$VM_MALLOC's heap.
+func (env *Environment) CSize(addr uint32) (uint32, bool) {
+	return env.CSizeIn(CHeapMalloc, addr)
+}
+
+// CAllocateIn allocates size bytes from C heap h, returning the address
+// the program uses, or 0 when there's no room.
+func (env *Environment) CAllocateIn(h CHeap, size uint32) uint32 {
+	if env.cHeaps[h] == nil {
+		z, err := vmheap.NewZone(vmheap.NewPagePool(p0Region{env}), cHeapZone)
+		if err != nil {
 			panic(err) // cHeapZone's attributes are valid
 		}
+
+		env.cHeaps[h] = z
 	}
 
 	if size > 0xFFFFFFFF-cHeader {
 		return 0
 	}
 
-	block, err := env.cHeap.Allocate(size + cHeader)
+	block, err := env.cHeaps[h].Allocate(size + cHeader)
 	if err != nil {
 		return 0
 	}
@@ -207,25 +238,26 @@ func (env *Environment) CAllocate(size uint32) uint32 {
 	return block + cHeader
 }
 
-// CFree frees the C block at addr, reporting false when there's none.
-func (env *Environment) CFree(addr uint32) bool {
-	if env.cHeap == nil || addr < cHeader {
+// CFreeIn frees the block at addr in C heap h, reporting false when
+// there's none.
+func (env *Environment) CFreeIn(h CHeap, addr uint32) bool {
+	if env.cHeaps[h] == nil || addr < cHeader {
 		return false
 	}
 
-	_, err := env.cHeap.Free(addr - cHeader)
+	_, err := env.cHeaps[h].Free(addr - cHeader)
 
 	return err == nil
 }
 
-// CSize returns how many bytes the C block at addr can hold, and
-// whether there's one there.
-func (env *Environment) CSize(addr uint32) (uint32, bool) {
-	if env.cHeap == nil || addr < cHeader {
+// CSizeIn returns how many bytes the block at addr in C heap h can hold,
+// and whether there's one there.
+func (env *Environment) CSizeIn(h CHeap, addr uint32) (uint32, bool) {
+	if env.cHeaps[h] == nil || addr < cHeader {
 		return 0, false
 	}
 
-	n, ok := env.cHeap.BlockSize(addr - cHeader)
+	n, ok := env.cHeaps[h].BlockSize(addr - cHeader)
 	if !ok {
 		return 0, false
 	}

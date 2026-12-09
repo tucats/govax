@@ -79,6 +79,8 @@ var starletCalls = []string{
 	"$QIO_S\tCHAN=CHAN,FUNC=#IO$_WRITEVBLK,P1=#1000,P2=#5,P3=#1,P4=#0",
 	"$QIO_S\tCHAN=CHAN,FUNC=#IO$_WRITEVBLK,P1=I^#5,P2=#5,P3=#0,P4=#1",
 	"$QIO_S\tCHAN=CHAN,FUNC=#IO$_WRITEVBLK,P1=@#^X200,P2=#5",
+	"$CREATE_UID_S\tUID=IOSB",
+	"$CREATE_UID_S\t(R3)+",
 }
 
 // TestGovaxStarletAssembles: a program calling each of govax's system
