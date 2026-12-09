@@ -18,5 +18,11 @@ func (m *Machine) LogIn(username string, interactive bool) (*corevms.Login, erro
 	m.processOne.LogIn(l)
 	m.login = l
 
+	// An interactive login asks its terminal what it is, as a multiuser
+	// session's does: the console takes the host window's size.
+	if interactive {
+		m.processOne.InquireLoginTerminal()
+	}
+
 	return l, nil
 }

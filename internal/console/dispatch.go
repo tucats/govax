@@ -456,6 +456,8 @@ func (d *Dispatcher) bindGrammar() {
 		opts := dclcmd.TerminalOptions{
 			Device:     r.String("DEVICE"),
 			DeviceType: r.String("DEVICE_TYPE"),
+			Inquire:    r.Present("INQUIRE"),
+			InquireOld: strings.EqualFold(r.Keyword("INQUIRE"), "OLD"),
 			Permanent:  r.Present("PERMANENT") && !r.Negated("PERMANENT"),
 			Switches:   map[string]bool{},
 		}

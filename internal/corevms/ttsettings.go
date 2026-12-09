@@ -76,6 +76,53 @@ func settingsOf(d *iodev.Device, c iodev.TerminalChars) TerminalSettings {
 	}
 }
 
+// chars is s as a set of characteristics, as a device record keeps them.
+func (s TerminalSettings) chars() iodev.TerminalChars {
+	return iodev.TerminalChars{
+		Type:    uint32(s.Type),
+		BufSize: uint32(s.Width),
+		Depend:  s.Characteristics&0xFFFFFF | uint32(s.Page)<<24,
+		Depend2: s.Extended,
+	}
+}
+
+// TerminalInquiry is SET TERMINAL/INQUIRE's question to the terminal
+// device names (termchars.go's opening comment): its line's window size,
+// columns by rows. ok is false when there is no answer: a name that isn't
+// a terminal's (its status), a terminal no line is connected to, or a
+// line that reports no size.
+func (env *Environment) TerminalInquiry(device string) (columns, rows int, ok bool, status uint32) {
+	d, st := env.terminalDevice(device)
+	if st != 0 {
+		return 0, 0, false, st
+	}
+
+	t := env.System.Terminal(d.Name)
+	if t == nil || t.line == nil {
+		return 0, 0, false, 0
+	}
+
+	columns, rows = t.line.Size()
+	if columns <= 0 || rows <= 0 {
+		return 0, 0, false, 0
+	}
+
+	return columns, rows, true, 0
+}
+
+// Inquired lays a terminal inquiry's answer, columns by rows, over s: a
+// VT100 that size, with Scope and a VT100's display characteristics, as
+// a login's inquiry does (termchars.go).
+func (s *TerminalSettings) Inquired(columns, rows int) {
+	c := inquiredChars(s.chars(), columns, rows)
+
+	s.Type = uint8(c.Type)
+	s.Width = uint16(c.BufSize)
+	s.Page = uint8(c.Depend >> 24)
+	s.Characteristics = c.Depend & 0xFFFFFF
+	s.Extended = c.Depend2
+}
+
 // SetTerminalSettings sets the current characteristics of the terminal
 // s.Device names to s's, as IO$_SETMODE would, or with permanent its
 // permanent ones alone: that needs LOG_IO or PHY_IO (SS$_NOPRIV, nothing
@@ -98,12 +145,7 @@ func (env *Environment) SetTerminalSettings(s TerminalSettings, permanent bool) 
 		}
 	}
 
-	c := iodev.TerminalChars{
-		Type:    uint32(s.Type),
-		BufSize: uint32(s.Width),
-		Depend:  s.Characteristics&0xFFFFFF | uint32(s.Page)<<24,
-		Depend2: s.Extended,
-	}
+	c := s.chars()
 
 	if permanent {
 		setPermanentChars(d, c)

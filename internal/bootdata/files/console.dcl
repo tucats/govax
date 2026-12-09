@@ -2550,6 +2550,11 @@ grammar console
     ! Each characteristic's qualifier is a bit of the terminal's
     ! characteristics (dclcmd.TerminalSwitches); UPPERCASE, HARDCOPY, and
     ! OVERSTRIKE are LOWERCASE's, SCOPE's, and INSERT's opposites.
+    ! /INQUIRE asks the terminal its type and its window's size;
+    ! /INQUIRE=OLD takes 80 by 24 instead, as VMS before V6.2 did.
+    type terminal_inquire
+        keyword old
+
     syntax set_terminal
         parameter   device              -
                     /type=$string
@@ -2559,6 +2564,8 @@ grammar console
                     /type=$integer
         qualifier   device_type/nonegatable -
                     /type=$any
+        qualifier   inquire/nonegatable -
+                    /type=terminal_inquire/optional_value
         qualifier   permanent
         qualifier   advanced_video
         qualifier   altypeahd

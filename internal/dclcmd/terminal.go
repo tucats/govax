@@ -34,6 +34,10 @@ type TerminalOptions struct {
 	// DeviceType is /DEVICE_TYPE's terminal type ("VT100"), "" for none.
 	DeviceType string
 
+	// Inquire is /INQUIRE: the terminal is asked its type and size, and
+	// InquireOld is /INQUIRE=OLD, which takes 80 by 24 for the size.
+	Inquire, InquireOld bool
+
 	// Permanent is /PERMANENT.
 	Permanent bool
 
@@ -100,7 +104,11 @@ var TerminalSwitches = []TerminalSwitch{
 var setNotSet = setStatus("", 6, 0)
 
 // SetTerminal is SET TERMINAL: the terminal's characteristics, as opts
-// change them. With /PERMANENT the qualifiers change the permanent set,
+// change them. /INQUIRE asks the terminal what it is (corevms's
+// termchars.go): a VT100, with its window's size as its width and page
+// length (80 by 24 with /INQUIRE=OLD), as the DCL Dictionary says VMS
+// V6.2 and later read the screen's size. A terminal that gives no answer
+// (a batch job's, a script's) is left as it was, without a message. With /PERMANENT the qualifiers change the permanent set,
 // and the current set becomes the permanent one, as VMS V7.1's SET
 // TERMINAL/PERMANENT/WIDTH=100 made the console's current
 // characteristics its permanent LA36's, width 100 (testdata/mu151, case
@@ -123,12 +131,31 @@ func (c *Context) SetTerminal(opts TerminalOptions) error {
 		return notSet(strings.ToUpper(strings.TrimSuffix(device, ":"))+":", st)
 	}
 
+	// /INQUIRE's answer, if the terminal gives one, comes before the
+	// qualifiers given with it, which change it (govax's order,
+	// unconfirmed).
+	columns, rows, answered := 0, 0, false
+	if opts.Inquire {
+		columns, rows, answered, _ = c.RTL.TerminalInquiry(device)
+		if opts.InquireOld {
+			columns, rows = 80, 24
+		}
+	}
+
+	if answered {
+		s.Inquired(columns, rows)
+	}
+
 	if err := opts.apply(&s); err != nil {
 		return err
 	}
 
 	if opts.Permanent {
 		p, _ := c.RTL.PermanentTerminalSettings(device)
+		if answered {
+			p.Inquired(columns, rows)
+		}
+
 		_ = opts.apply(&p)
 
 		if st := c.RTL.SetTerminalSettings(p, true); st != 0 {

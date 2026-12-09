@@ -5640,7 +5640,7 @@ it. ADD and REMOVE require CMKRNL. See [Privileges](#privileges) and
 #### SET TERMINAL
 
 ```text
-SET TERMINAL [device] [/WIDTH=n] [/PAGE=n] [/DEVICE_TYPE=type] [/[NO]PERMANENT] [/[NO]characteristic ...]
+SET TERMINAL [device] [/WIDTH=n] [/PAGE=n] [/DEVICE_TYPE=type] [/INQUIRE[=OLD]] [/[NO]PERMANENT] [/[NO]characteristic ...]
 ```
 
 Changes the characteristics of the terminal as programs see them
@@ -5663,6 +5663,25 @@ VT100's default characteristics, as on VMS. These include 80 columns,
 24 lines, ANSI_CRT, and no EIGHT_BIT or HOSTSYNC. Qualifiers that you
 give in the same command override these defaults. For any other type,
 only the type changes.
+
+`/INQUIRE` asks the terminal what it is, as on VMS: the terminal
+becomes a VT100, and its width and page length become the size of its
+window, the host terminal window that govax runs in or an SSH client's.
+`/INQUIRE=OLD` sets 80 columns by 24 lines instead, as VMS did before
+Version 6.2. Qualifiers that you give in the same command override what
+the inquiry sets. A terminal that can't answer, such as the console when
+govax's input or output isn't a terminal, is left as it was. Every
+login makes the same inquiry, the console's in single-user govax
+included, so a window of 150 columns has a terminal 150 columns wide
+from the start; after a window is resized, govax gives the terminal the
+new size by itself.
+
+```text
+$ SET TERMINAL/WIDTH=100
+$ SET TERMINAL/INQUIRE
+$ WRITE SYS$OUTPUT F$GETDVI("TT","DEVBUFSIZ")
+150
+```
 
 `/NOBROADCAST` keeps every broadcast message from the terminal, such as
 the messages of `REPLY` and OPCOM. `/BROADCAST` lets them through again

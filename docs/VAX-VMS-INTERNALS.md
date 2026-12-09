@@ -4674,7 +4674,11 @@ do. A login starts from those characteristics, as if SET
 TERMINAL/INQUIRE had asked the terminal what it is, unless the unit's
 permanent set has been changed (SET TERMINAL/PERMANENT): then from that
 set, with the type, the size, and the display's characteristics of the
-inquiry laid over it.
+inquiry laid over it. Process 1's login in single-user govax makes the
+same inquiry of the console, whose record STARTUP.COM's DEFINE/DEVICE
+made 80 by 24. SET TERMINAL/INQUIRE makes it again: govax is the
+terminal driver, so instead of sending the terminal an escape sequence
+and reading its reply, it asks the line, which knows its window's size.
 
 #### The null device
 

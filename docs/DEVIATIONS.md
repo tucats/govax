@@ -3060,7 +3060,15 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     now.)* A login on a unit
     whose permanent set has been changed starts from it, with a VT100's type and display
     characteristics and the line's size laid over it, standing in for SET TERMINAL/INQUIRE
-    (govax's choice); a unit never changed starts from a new driven terminal's. The console's
+    (govax's choice); a unit never changed starts from a new driven terminal's. SET
+    TERMINAL/INQUIRE (added 2026-12-09) lays the same answer over the current set, and the
+    single-user console's login makes the inquiry too. VMS's inquiry sends the terminal
+    escape sequences and reads its replies; govax's asks the line for its window's size
+    (the host's, an SSH client's) and always answers VT100. Qualifiers given with /INQUIRE
+    are applied after its answer, and a terminal that can't answer is left unchanged
+    without a message (the DCL Dictionary's "no action message or error message"); the
+    order, and the characteristics besides the type and size that VMS's inquiry sets, are
+    unconfirmed. The console's
     session ending returns it to its permanent set too (unconfirmed). The permanent set lasts
     until govax stops.
   - **SHOW TERMINAL** shows 9600 for every speed (the simh console's 300 is the hardware's), no

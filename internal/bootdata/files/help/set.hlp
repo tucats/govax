@@ -1633,6 +1633,24 @@
    The system stops the input of the terminal with XOFF when it cannot
    keep up (TT$M_HOSTSYNC).
 
+/INQUIRE
+
+      /INQUIRE[=OLD]
+
+   Asks the terminal what it is.  The terminal becomes a VT100 with
+   SCOPE, ANSI_CRT, ADVANCED_VIDEO, DEC_CRT, DEC_CRT2, and EDIT_MODE on,
+   and its width and page length are the size of its window: the host
+   terminal window that govax runs in, or the window of an SSH client.
+   Its other characteristics are unchanged.  With /INQUIRE=OLD the size
+   is 80 columns by 24 lines, as on VMS before Version 6.2.  Qualifiers
+   that you specify with /INQUIRE change what it sets.  A terminal that
+   cannot answer, such as when the input or output of govax is not a
+   terminal, is left as it was, without a message.
+
+   Every login, the console of single-user govax included, makes this
+   inquiry, so SET TERMINAL/INQUIRE is needed only to start again from
+   the window after other changes.
+
 /INSERT
 
       /[NO]INSERT

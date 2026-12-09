@@ -47,7 +47,19 @@ import (
 // if SET TERMINAL/INQUIRE had asked the terminal what it is; on a unit
 // whose permanent set has been changed, it starts from that set instead,
 // with the inquiry's answer laid over it: the type, the line's size, and
-// the display's characteristics (govax's choice, unconfirmed).
+// the display's characteristics (govax's choice, unconfirmed). Process 1
+// in single-user govax logs in the same way (InquireLoginTerminal).
+//
+// # SET TERMINAL/INQUIRE
+//
+// govax is the terminal driver, so its inquiry sends the terminal no
+// escape sequence: the line already knows the window's size (the host
+// terminal's, an SSH client's window-change). SET TERMINAL/INQUIRE lays
+// the same answer over the current set (TerminalInquiry): a VT100 of the
+// line's size, or 80 by 24 with /INQUIRE=OLD, as the DCL Dictionary says
+// of VMS before V6.2. A line that reports no size (a batch job's, a
+// script's) gives no answer, and nothing changes, without a message, as
+// the manual says of a terminal whose response isn't recognized.
 //
 // # A resized window
 //
@@ -164,12 +176,45 @@ func loginChars(d *iodev.Device, columns, rows int) {
 		return
 	}
 
-	setCurrentChars(d, d.Permanent)
+	setCurrentChars(d, inquiredChars(d.Permanent, columns, rows))
 	d.DevClass = iodev.DeviceClassTT
-	d.DevType = ttTypeVT100
-	d.DevBufSize = uint32(columns)
-	d.DevDepend = d.DevDepend&0xFFFFFF | ttScope | uint32(rows&0xFF)<<24
-	d.DevDepend2 |= inquiredTT2Chars
+}
+
+// inquiredChars is set c with a terminal inquiry's answer laid over it
+// (this file's opening comment): a VT100, columns by rows, Scope, and a
+// VT100's display characteristics. The rest of c is kept. A login's
+// inquiry and SET TERMINAL/INQUIRE's are this one.
+func inquiredChars(c iodev.TerminalChars, columns, rows int) iodev.TerminalChars {
+	c.Type = ttTypeVT100
+	c.BufSize = uint32(columns)
+	c.Depend = c.Depend&0xFFFFFF | ttScope | uint32(rows&0xFF)<<24
+	c.Depend2 |= inquiredTT2Chars
+
+	return c
+}
+
+// InquireLoginTerminal is the terminal inquiry at process 1's login in
+// single-user govax, as a session's login makes it on its unit
+// (startSession): the console's characteristics, which STARTUP.COM's
+// DEFINE/DEVICE made 80 columns by 24 lines, take the size of the window
+// govax runs in. A line that reports no size (govax's input or output
+// isn't a terminal) gives no answer, and the terminal keeps the
+// characteristics it has. The machine's.
+func (env *Environment) InquireLoginTerminal() {
+	t := env.terminal
+	if t == nil {
+		return
+	}
+
+	columns, rows := t.line.Size()
+	if columns <= 0 || rows <= 0 {
+		return
+	}
+
+	if rec := t.record(); rec != nil {
+		loginChars(rec, columns, rows)
+		t.refreshChars()
+	}
 }
 
 // currentChars is d's current set of characteristics.

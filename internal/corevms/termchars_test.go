@@ -224,3 +224,64 @@ func TestChars_resize(t *testing.T) {
 		t.Errorf("%d by %d after the resize, want 120 by 40, the characteristics kept", rec.DevBufSize, rec.DevDepend>>24)
 	}
 }
+
+// TestChars_inquiry: SET TERMINAL/INQUIRE's question (TerminalInquiry) is
+// answered with a line's size, and not by a line that reports none, nor
+// for a device that isn't a terminal; its answer (Inquired) makes the
+// settings a VT100 that size with Scope and a VT100's display
+// characteristics, keeping the rest. A login's inquiry
+// (InquireLoginTerminal) gives the record the line's size, and a line with
+// no size leaves it as it was.
+func TestChars_inquiry(t *testing.T) {
+	env, _ := fixture()
+
+	line := NewDrivenVirtualLine("vt100", 150, 40)
+	env.AddTerminal(NewTerminalOn("TTA7", line))
+	env.AddTerminal(NewTerminalOn("TTA8", NewDrivenVirtualLine("", 0, 0)))
+	env.Devices.Define("DUA9", iodev.DeviceOptions{})
+
+	if c, r, ok, st := env.TerminalInquiry("TTA7"); !ok || st != 0 || c != 150 || r != 40 {
+		t.Errorf("TTA7: %d by %d, %v, %#x; want 150 by 40 answered", c, r, ok, st)
+	}
+
+	if _, _, ok, st := env.TerminalInquiry("TTA8"); ok || st != 0 {
+		t.Errorf("TTA8, no size: answered %v, status %#x; want no answer, status 0", ok, st)
+	}
+
+	if _, _, ok, st := env.TerminalInquiry("DUA9"); ok || st != ssIvDevNam {
+		t.Errorf("a disk: answered %v, status %#x; want IVDEVNAM", ok, st)
+	}
+
+	// An LA36's settings, hardcopy, with Wrap and Escape.
+	s := TerminalSettings{Type: 32, Width: 132, Page: 66, Characteristics: ttWrap | ttEscape}
+	s.Inquired(150, 40)
+
+	if s.Type != uint8(ttTypeVT100) || s.Width != 150 || s.Page != 40 {
+		t.Errorf("type %d, %d by %d; want a VT100, 150 by 40", s.Type, s.Width, s.Page)
+	}
+
+	if s.Characteristics != ttWrap|ttEscape|ttScope || s.Extended != inquiredTT2Chars {
+		t.Errorf("characteristics %#x, %#x; want Wrap, Escape, Scope and the display's", s.Characteristics, s.Extended)
+	}
+
+	// A login: a record STARTUP.COM's DEFINE/DEVICE made 80 by 24.
+	rec, _ := env.Devices.Find("TTA7")
+	defaultChars(rec, 80, 24)
+
+	env.terminal = env.System.Terminal("TTA7")
+	env.InquireLoginTerminal()
+
+	if rec.DevBufSize != 150 || rec.DevDepend>>24 != 40 {
+		t.Errorf("after the login's inquiry %d by %d, want 150 by 40", rec.DevBufSize, rec.DevDepend>>24)
+	}
+
+	rec8, _ := env.Devices.Find("TTA8")
+	rec8.DevBufSize = 100
+
+	env.terminal = env.System.Terminal("TTA8")
+	env.InquireLoginTerminal()
+
+	if rec8.DevBufSize != 100 {
+		t.Errorf("no size: width %d after the login's inquiry, want 100 kept", rec8.DevBufSize)
+	}
+}
