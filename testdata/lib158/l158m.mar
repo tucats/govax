@@ -1,5 +1,5 @@
-; L158M.MAR - the macros and constants Phase 158's round 2 programs share
-; (testdata/lib158/README.md). Each program is assembled after it, as
+; L158M.MAR - the macros and constants Phase 158's round 2 and 3 programs
+; share (testdata/lib158/README.md). Each program is assembled after it, as
 ; one source: MACRO L158M+LIB158T. It has no .TITLE and no .END: the
 ; program that follows has them.
 
@@ -54,4 +54,28 @@ SENT = ^X55555555		; a cell's value before a routine writes it
 LABEL:	.WORD	SIZE
 	.BYTE	14,1
 	.ADDRESS BUF
+	.ENDM
+
+; Round 3: a program is a table of cases, each run in an image of its
+; own by RUNPARTS (L158V). MAIN is the program's main routine: NAME its
+; entry, HEAD its header's descriptor, TABLE its table of cases (a
+; count, then each case's routine). PART begins a case's routine and
+; ENDPART ends it.
+	.MACRO	MAIN	NAME,HEAD,TABLE
+	.ENTRY	NAME,^M<R2,R3,R4,R5>
+	MOVAB	DBASE,CLSLO
+	MOVAB	DEND,CLSHI
+	PUSHAQ	HEAD
+	PUSHAL	TABLE
+	CALLS	#2,RUNPARTS
+	RET
+	.ENDM
+
+	.MACRO	PART	NAME
+	.ENTRY	NAME,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	.ENDM
+
+	.MACRO	ENDPART
+	MOVL	#SS$_NORMAL,R0
+	RET
 	.ENDM

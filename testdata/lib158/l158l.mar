@@ -1,0 +1,35 @@
+	.TITLE	L158L	a shareable image that records its initialization
+	.IDENT	/V1.0/
+;
+; Phase 158's probe round 3 (testdata/lib158/README.md): round 2's L158J
+; found that the LIB$INITIALIZE routine of an image
+; LIB$FIND_IMAGE_SYMBOL activates gets one argument, which points to a
+; procedure inside the image's LIB$INITIALIZE module (the phase doc's
+; V.21). L158L is L158J with one more universal cell, L_LINI, which
+; holds the address of LIB$INITIALIZE, that module's entry, so LIB158I
+; can give the argument as an offset from it and compare that with the
+; offset its own routine's first argument has.
+;
+	.EXTRN	LIB$INITIALIZE
+	.PSECT	LIB$INITIALIZE, NOPIC,USR,CON,REL,GBL,NOSHR,NOEXE,RD,NOWRT,LONG
+	.ADDRESS LINIT			; .ADDRESS: relocated where the image goes
+
+	.PSECT	$DATA, NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,RD,WRT,LONG
+L_ARGC::	.LONG	^X55555555	; the argument count
+L_ARGS::			; the first six arguments
+	.REPT	6
+	.LONG	^X55555555
+	.ENDR
+L_LINI::	.ADDRESS LIB$INITIALIZE
+
+	.PSECT	$CODE, NOPIC,USR,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG
+	.ENTRY	LINIT,^M<R2>
+	MOVZBL	(AP),L_ARGC
+	CLRL	R2
+1$:	CMPL	R2,L_ARGC
+	BGEQ	9$
+	MOVL	4(AP)[R2],L_ARGS[R2]
+	AOBLSS	#6,R2,1$
+9$:	MOVL	#1,R0
+	RET
+	.END

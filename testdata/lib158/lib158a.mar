@@ -1,0 +1,343 @@
+	.TITLE	LIB158A	Phase 158 round 3: names with quotation marks
+	.IDENT	/V1.0/
+
+; LIB158A (testdata/lib158/README.md): what round 2's quoted strings
+; meant to ask. In MACRO-32 "" inside a "..." string joins two strings;
+; it is not a quotation mark, so round 2's LIB158X and LIB158N passed
+; NODE::TASK=FOO where NODE::"TASK=FOO" was meant (the phase doc's V.23,
+; V.24). Here every string that holds a quotation mark is written with
+; another delimiter, /.../ (or %...% where the string holds a /).
+;
+; Case 1 runs the node name routines over names with quotation marks,
+; access control strings, and full name forms round 2 didn't try, and
+; LIB$BUILD_NODESPEC over names that need quoting. Case 2 has $GETMSG
+; give the text of ^X03B08492, the condition round 2's node name
+; routines returned for a name the name service doesn't know. Cases 3
+; to 8 are LIB$PARSE_NCB, each in an image of its own, since what it
+; takes is a guess: a network connect block, then four strings.
+;
+; A name's line:
+;
+;	  "name" R0=xxxxxxxx sig=xxxxxxxx len=xxxx out="..."
+;
+; R0, the condition signaled (0 for none), the resultant length (5555
+; where untouched), and the output buffer for that length (20
+; characters if untouched; dots where nothing was written).
+;
+; Assembled as MACRO L158M+LIB158A, linked with L158U and L158V.
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+DBASE:
+NAMEIN:	.WORD	0		; the name being tried
+	.BYTE	14,1
+	.LONG	0
+NAME2:	.WORD	0		; the second name, for COMPARE_NODENAME
+	.BYTE	14,1
+	.LONG	0
+OBUF:	.BLKB	128
+	DESC	OSTR,64,OBUF
+	DESC	OS1,32,OBUF
+	DESC	OS2,32,OBUF+32
+	DESC	OS3,32,OBUF+64
+	DESC	OS4,32,OBUF+96
+OLEN:	.WORD	0
+	.WORD	0
+WIDTH:	.WORD	0
+	.WORD	0
+CMPRES:	.LONG	0		; COMPARE_NODENAME's comparison-result
+GBUF:	.BLKB	256		; $GETMSG's text
+	DESC	GDSC,256,GBUF
+GLEN:	.WORD	0
+	.WORD	0
+DEND:
+
+; The names, counted strings, ended by a zero byte.
+NAMES:	.ASCIC	/SIMVAX/
+	.ASCIC	/"SIMVAX"/
+	.ASCIC	/"Q"/
+	.ASCIC	/SIMVAX"USER PW"::/
+	.ASCIC	/SIMVAX::"TASK=FOO"/
+	.ASCIC	/LOCAL:.SIMVAX::/
+	.ASCIC	/LOCAL:.NOSUCH/
+	.ASCIC	/LOCAL:SIMVAX/
+	.ASCIC	/.SIMVAX/
+	.ASCIC	/SIMVAX./
+	.BYTE	0
+
+; COMPARE_NODENAME's pairs, then the end.
+PAIRS:	.ASCIC	/SIMVAX/
+	.ASCIC	/"SIMVAX"/
+	.ASCIC	/SIMVAX/
+	.ASCIC	/SIMVAX::/
+	.ASCIC	/NOSUCH/
+	.ASCIC	/NOSUCH/
+	.ASCIC	/LOCAL:.SIMVAX/
+	.ASCIC	/local:.simvax/
+	.BYTE	0
+
+B_P1:	.ASCID	/SIMVAX/
+B_P2:	.ASCID	/Q"Q/
+B_P3:	.ASCID	/"a b"/
+B_P4:	.ASCID	/SIMVAX::/
+B_P5:	.ASCID	/a"b c/
+B_ACS:	.ASCID	/"USER PW"/
+B_SEC:	.ASCID	/OTHER/
+
+NCB1:	.ASCID	/NODE::"TASK=FOO"/
+NCB2:	.ASCID	/NODE"USER PW"::"0=FOO"/
+NCB3:	.ASCID	%NODE::"TASK=FOO/1234"%
+NCB4:	.ASCID	/SIMVAX::"TASK=FOO"/
+NCB5:	.ASCID	/"TASK=FOO"/
+
+HEAD:	.ASCID	/LIB158A: names with quotation marks/
+C_NAME:	.ASCID	/  "!AD" R0=!XL sig=!XL len=!XW out="!AD"/
+C_PAIR:	.ASCID	/  "!AD" "!AD" R0=!XL sig=!XL result=!XL/
+C_OFF:	.ASCID	/  "!AD" R0=!XL sig=!XL offset=!XW/
+C_BLD:	.ASCID	/  len=!XW out="!AD"/
+C_MSG:	.ASCID	/  text "!AD"/
+C_OS:	.ASCID	/  OS!UL "!AD"/
+
+N01:	.ASCID	/N01 LIB$EXPAND_NODENAME name, fullname, resultant-length/
+N02:	.ASCID	/N02 LIB$COMPRESS_NODENAME name, compressed, resultant-length/
+N03:	.ASCID	/N03 LIB$GET_FULLNAME_OFFSET name, offset/
+N04:	.ASCID	/N04 LIB$FIT_NODENAME name, 64 characters, width 20, resultant-length/
+N07:	.ASCID	/N07 LIB$TRIM_FULLNAME name, 64 characters, width 6, resultant-length/
+N08:	.ASCID	/N08 LIB$COMPARE_NODENAME/
+B09:	.ASCID	/B09 BUILD_NODESPEC Q"Q/
+B10:	.ASCID	/B10 BUILD_NODESPEC SIMVAX, acs "USER PW", secondary OTHER/
+B11:	.ASCID	/B11 BUILD_NODESPEC "a b"/
+B12:	.ASCID	/B12 BUILD_NODESPEC SIMVAX::/
+B13:	.ASCID	/B13 BUILD_NODESPEC a"b c/
+M01:	.ASCID	/M01 $GETMSG ^X03B08492, flags 15/
+A01:	.ASCID	/A01 LIB$PARSE_NCB NODE::"TASK=FOO" alone/
+A02:	.ASCID	/A02 LIB$PARSE_NCB NODE::"TASK=FOO", four strings/
+A03:	.ASCID	/A03 LIB$PARSE_NCB NODE"USER PW"::"0=FOO", four strings/
+A04:	.ASCID	%A04 LIB$PARSE_NCB NODE::"TASK=FOO/1234", four strings%
+A05:	.ASCID	/A05 LIB$PARSE_NCB SIMVAX::"TASK=FOO", four strings/
+A06:	.ASCID	/A06 LIB$PARSE_NCB "TASK=FOO", four strings/
+
+; BLD runs a BUILD_NODESPEC case: name NAME, access control ACS,
+; secondary SEC.
+	.MACRO	BLD	LABEL,NAME,ACS=#0,SEC=#0
+	CALLS	#0,ORESET
+	TRY	LABEL,G^LIB$BUILD_NODESPEC,5,NAME,#OSTR,ACS,SEC,#OLEN
+	CALLS	#0,BSHOW
+	.ENDM
+
+; NCB runs a PARSE_NCB case with the four strings.
+	.MACRO	NCB	LABEL,BLOCK
+	CALLS	#0,ORESET
+	TRY	LABEL,G^LIB$PARSE_NCB,5,BLOCK,#OS1,#OS2,#OS3,#OS4
+	CALLS	#0,FOURSHOW
+	.ENDM
+
+	.PSECT	CODE,NOWRT,EXE
+
+	MAIN	LIB158A,HEAD,PARTS
+
+PARTS:	.LONG	8
+	.ADDRESS PNAMES,PMSG,PA01,PA02,PA03,PA04,PA05,PA06
+
+	PART	PNAMES
+	SAY	N01
+	PUSHL	#1
+	PUSHAB	G^LIB$EXPAND_NODENAME
+	CALLS	#2,RUNALL
+	SAY	N02
+	PUSHL	#1
+	PUSHAB	G^LIB$COMPRESS_NODENAME
+	CALLS	#2,RUNALL
+	SAY	N03
+	PUSHL	#2
+	PUSHAB	G^LIB$GET_FULLNAME_OFFSET
+	CALLS	#2,RUNALL
+	SAY	N04
+	MOVW	#20,WIDTH
+	PUSHL	#3
+	PUSHAB	G^LIB$FIT_NODENAME
+	CALLS	#2,RUNALL
+	SAY	N07
+	MOVW	#6,WIDTH
+	PUSHL	#3
+	PUSHAB	G^LIB$TRIM_FULLNAME
+	CALLS	#2,RUNALL
+	SAY	N08
+	CALLS	#0,PAIRSRUN
+	BLD	B09,#B_P2
+	BLD	B10,#B_P1,ACS=#B_ACS,SEC=#B_SEC
+	BLD	B11,#B_P3
+	BLD	B12,#B_P4
+	BLD	B13,#B_P5
+	ENDPART
+
+	PART	PMSG
+	MOVW	#^X5555,GLEN
+	TRY	M01,G^SYS$GETMSG,5,#^X03B08492,#GLEN,#GDSC,#15,#0
+	MOVZWL	GLEN,PRM
+	CMPL	PRM,#256
+	BLEQU	1$
+	CLRL	PRM
+1$:	MOVAB	GBUF,PRM+4
+	PUSHAQ	C_MSG
+	CALLS	#1,PRINT
+	ENDPART
+
+	PART	PA01
+	CALLS	#0,ORESET
+	TRY	A01,G^LIB$PARSE_NCB,1,#NCB1
+	ENDPART
+
+	PART	PA02
+	NCB	A02,#NCB1
+	ENDPART
+
+	PART	PA03
+	NCB	A03,#NCB2
+	ENDPART
+
+	PART	PA04
+	NCB	A04,#NCB3
+	ENDPART
+
+	PART	PA05
+	NCB	A05,#NCB4
+	ENDPART
+
+	PART	PA06
+	NCB	A06,#NCB5
+	ENDPART
+
+; ORESET presets the output buffer and length.
+	.ENTRY	ORESET,^M<R2,R3,R4,R5>
+	MOVW	#^X5555,OLEN
+	MOVC5	#0,(SP),#^A/./,#128,OBUF
+	RET
+
+; BSHOW prints BUILD_NODESPEC's output.
+	.ENTRY	BSHOW,^M<>
+	MOVZWL	OLEN,PRM
+	PUSHL	#64
+	CALLS	#1,OUTLEN
+	MOVL	R0,PRM+4
+	MOVAB	OBUF,PRM+8
+	PUSHAQ	C_BLD
+	CALLS	#1,PRINT
+	RET
+
+; FOURSHOW prints PARSE_NCB's four strings, 32 characters each.
+	.ENTRY	FOURSHOW,^M<R2>
+	CLRL	R2
+1$:	ADDL3	#1,R2,PRM
+	MOVL	#32,PRM+4
+	MULL3	#32,R2,R0
+	MOVAB	OBUF[R0],PRM+8
+	PUSHAQ	C_OS
+	CALLS	#1,PRINT
+	AOBLSS	#4,R2,1$
+	RET
+
+; OUTLEN returns how many of OBUF's characters to show: OLEN if it was
+; written (no more than 4(AP)), else 20.
+	.ENTRY	OUTLEN,^M<>
+	MOVZWL	OLEN,R0
+	CMPL	R0,#^X5555
+	BNEQ	1$
+	MOVL	#20,R0
+	RET
+1$:	CMPL	R0,4(AP)
+	BLEQU	2$
+	MOVL	4(AP),R0
+2$:	RET
+
+; SETNAME points the descriptor at 4(AP) at the counted string at
+; 8(AP). It returns the string's length past its count byte in R0.
+	.ENTRY	SETNAME,^M<>
+	MOVL	8(AP),R1
+	MOVL	4(AP),R0
+	MOVZBW	(R1),(R0)
+	MOVAB	1(R1),4(R0)
+	MOVZBL	(R1),R0
+	INCL	R0
+	RET
+
+; RUNALL calls the routine at 4(AP) for each name in NAMES, with the
+; argument list form 8(AP): 1 (name, OSTR, OLEN); 2 (name, OLEN as the
+; offset); 3 (name, OSTR, WIDTH, OLEN).
+	.ENTRY	RUNALL,^M<R2,R3,R4,R5,R6,R7>
+	MOVAB	NAMES,R6
+1$:	TSTB	(R6)
+	BNEQ	2$
+	RET
+2$:	PUSHL	R6
+	PUSHAQ	NAMEIN
+	CALLS	#2,SETNAME
+	ADDL2	R0,R6
+	CALLS	#0,ORESET
+	MOVAQ	NAMEIN,ARGS+4
+	CASEL	8(AP),#1,#2
+10$:	.WORD	11$-10$,12$-10$,13$-10$
+11$:	MOVL	#3,ARGS
+	MOVAQ	OSTR,ARGS+8
+	MOVAW	OLEN,ARGS+12
+	BRB	20$
+12$:	MOVL	#2,ARGS
+	MOVAW	OLEN,ARGS+8
+	BRB	20$
+13$:	MOVL	#4,ARGS
+	MOVAQ	OSTR,ARGS+8
+	MOVAW	WIDTH,ARGS+12
+	MOVAW	OLEN,ARGS+16
+20$:	MOVL	4(AP),RTN
+	CALLS	#0,TRYCALL
+	MOVZWL	NAMEIN,PRM
+	MOVL	NAMEIN+4,PRM+4
+	MOVL	R0,PRM+8
+	MOVL	SIGCOND,PRM+12
+	CMPL	8(AP),#2
+	BEQL	30$
+	MOVZWL	OLEN,PRM+16
+	PUSHL	#64
+	CALLS	#1,OUTLEN
+	MOVL	R0,PRM+20
+	MOVAB	OBUF,PRM+24
+	PUSHAQ	C_NAME
+	CALLS	#1,PRINT
+	BRW	1$
+30$:	MOVZWL	OLEN,PRM+16
+	PUSHAQ	C_OFF
+	CALLS	#1,PRINT
+	BRW	1$
+
+; PAIRSRUN calls LIB$COMPARE_NODENAME for each pair in PAIRS.
+	.ENTRY	PAIRSRUN,^M<R2,R3,R4,R5,R6>
+	MOVAB	PAIRS,R6
+1$:	TSTB	(R6)
+	BNEQ	2$
+	RET
+2$:	PUSHL	R6
+	PUSHAQ	NAMEIN
+	CALLS	#2,SETNAME
+	ADDL2	R0,R6
+	PUSHL	R6
+	PUSHAQ	NAME2
+	CALLS	#2,SETNAME
+	ADDL2	R0,R6
+	MOVL	#SENT,CMPRES
+	MOVL	#3,ARGS
+	MOVAQ	NAMEIN,ARGS+4
+	MOVAQ	NAME2,ARGS+8
+	MOVAL	CMPRES,ARGS+12
+	MOVAB	G^LIB$COMPARE_NODENAME,RTN
+	CALLS	#0,TRYCALL
+	MOVZWL	NAMEIN,PRM
+	MOVL	NAMEIN+4,PRM+4
+	MOVZWL	NAME2,PRM+8
+	MOVL	NAME2+4,PRM+12
+	MOVL	R0,PRM+16
+	MOVL	SIGCOND,PRM+20
+	MOVL	CMPRES,PRM+24
+	PUSHAQ	C_PAIR
+	CALLS	#1,PRINT
+	BRW	1$
+
+	.END	LIB158A

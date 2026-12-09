@@ -4,7 +4,8 @@
 the author the same day ("The review"): every recommendation taken.
 Subtask 1's survey and probe round 1 done 2026-12-09, round 1 run on
 VMS 7.1 the same day ("Round 1's results"); round 2 written and run the
-same day ("Round 2's results"); round 3 to be written.
+same day ("Round 2's results"); round 3 written the same day, to be run
+on VMS.
 
 The author's request (2026-12-09): review which LIB$ routines govax still
 lacks (LIB$FIND_IMAGE_SYMBOL, LIB$GET_LOGICAL, LIB$SET_LOGICAL were the
@@ -394,6 +395,27 @@ are guesses the run will settle:
   longword bit mask").
 - LIB158X's argument lists for the Tier C routines.
 
+**Round 3** (written 2026-12-09) asks what round 2 left open (the
+progress log's "round 2's results"). It runs each case in an image of
+its own, under a 30-second watchdog (L158V), so a crash or a hang costs
+one case. It has five programs:
+
+- LIB158E: DECODE_FAULT's cases, with D01 run in three forms of the
+  action routine. The forms are a ZEM descriptor, a BPV descriptor, and
+  round 2's entry mask address; the VSI manual says "by descriptor,
+  procedure descriptor" (V.18). The other cases run in the first form
+  that reaches the action routine. It also has T09.
+- LIB158O: P11 with other precision-data values, every DIV_PK_SHORT
+  case, CVT$FTOF, and FOR$CNV_OUT.
+- LIB158G: GETQUI's queue and job functions without the search-number.
+- LIB158A: PARSE_NCB, BUILD_NODESPEC, and the node names with real
+  quotation marks, and $GETMSG of 0x03B08492.
+- LIB158I: V.21's argument against a main image's routine's first
+  argument, each as an offset from its own image's LIB$INITIALIZE.
+
+LIB158C.COM also asks two DCL questions that writing it raised (the
+log's "round 3 written").
+
 ## Round 1's results (VMS 7.1, 2026-12-09)
 
 The author ran round 1 on the simh VAX (OpenVMS VAX V7.1, a VAX 8600).
@@ -669,7 +691,8 @@ What it shows:
   routines; otherwise it's logged as unconfirmed. *Round 2 (V.24) showed
   7.1 under DECnet-Plus instead: only the host's own name is known, as
   `LOCAL:.name`, and any other name is the name service's error. The
-  author chooses between the two models (question 3).*
+  author chose 7.1's model (question 3): govax answers as a DECnet-Plus
+  node `LOCAL:.` plus SCSNODE, which only knows itself.*
 - **D.11 LIB$SIM_TRAP** (V.17): a floating fault is resignaled as its
   trap with the next instruction's PC; the destination gets the reserved
   operand (0 for an underflow with FU), the condition codes set to match;
@@ -708,7 +731,8 @@ What it shows:
    service's error. D.9 proposed a Phase IV node with no name service,
    where any valid Phase IV name stands for itself. The recommendation is
    to follow 7.1 (DECnet-Plus, the node `LOCAL:.` plus SCSNODE, only the
-   host known), since that is what the probe can hold govax to.
+   host known), since that is what the probe can hold govax to. *7.1's
+   model (the author, 2026-12-09); D.9 records it.*
 
 ## Subtasks
 
@@ -720,7 +744,7 @@ What it shows:
    which of the 49 entries 7.1 has. Write each routine's decisions here.
    *(Survey, decisions D.6 to D.10, and probe round 1 done and run on
    VMS 2026-12-09; round 2 written and run 2026-12-09, D.11 to D.14
-   from it; round 3 to follow.)*
+   from it; round 3 written 2026-12-09, to be run.)*
 2. **The trees**: INSERT_TREE, LOOKUP_TREE, TRAVERSE_TREE, over Phase 58's
    callbacks; the node layout is the manual's, since the program reads it.
 3. **FIND_IMAGE_SYMBOL** (D.3): activation during a run, the ICB list,
@@ -868,3 +892,40 @@ Round 3 is to cover:
   marks, and the name service's condition 0x03B08492 named by $GETMSG.
 - V.21's argument, against a main image's LIB$INITIALIZE routine's
   first argument.
+
+### 2026-12-09 — question 3 answered; round 3 written
+
+The author chose 7.1's DECnet-Plus model for the node name routines
+(question 3, D.9).
+
+Round 3 is in `testdata/lib158` (S.11; the README's "Round 3"): the
+programs LIB158E, LIB158O, LIB158G, LIB158A, and LIB158I. L158V runs
+one case in each image, under a watchdog. L158L is a shareable image
+for LIB158I, and LIB158C.COM with its script and volume runs it all, about
+110 images. On govax every program assembles, links, and runs, each
+call reaching its NOTIMPL stub. T09, which still loops on govax, is
+ended by the watchdog after 30 seconds. LIB158C.COM ran on govax with
+the exchange volume standing in for SYS$SYSDEVICE.
+
+Writing it found these:
+
+- **A subroutine starts with ON ERROR THEN EXIT.** The first dry run's
+  RUNPART subroutine quit without saving T09's output: the watchdog's
+  status is fatal, and the caller's SET NOON doesn't reach a CALLed
+  level. The DCL Dictionary says an ON action "applies only within the
+  command procedure in which the command is executed" (ON), and govax
+  applies that to a CALLed level too. RUNPART now sets NOON itself, since a crashed
+  case on VMS would have lost its output the same way. LIB158C.COM's
+  D2 checks that CALL is like @ here.
+- **govax refuses a CALL from inside a subroutine to a label outside
+  it** (DCL-W-USCALL). The DCL Dictionary says labels "are valid only
+  for the subroutine level in which they are defined" (CALL), which
+  doesn't settle it. LIB158C.COM now has no nested CALL, and its D1
+  asks VMS. govax also leaves the subroutine at that warning, though
+  NOON is set there; D1 shows whether VMS does too.
+- LIB158E's DCASE set ACTMODE after PREP read it. That worked in round 2
+  only because an earlier case had already set it. In an image of its
+  own, a DECODE_FAULT case using a SIM_TRAP faulter would have had
+  H_ST for its handler. It is set first now.
+- LIB158G's item codes are 7.3's (`vmsdef`), all checked, so round 2's
+  JBC$_INVITMCOD isn't a wrong item code.

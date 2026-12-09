@@ -1,0 +1,3 @@
+! L158L's universal symbols (testdata/lib158/README.md)
+UNIVERSAL=L_ARGC,L_ARGS,L_LINI
+GSMATCH=LEQUAL,1,0

@@ -1,0 +1,86 @@
+	.TITLE	L158V	Phase 158 round 3: one case an image, under a watchdog
+	.IDENT	/V1.0/
+
+; L158V.MAR - Phase 158's probe round 3 (testdata/lib158/README.md).
+; Round 2 ran each program's cases in one image, so a call that crashed
+; or hung lost every case after it. In round 3 an image runs one case:
+; LIB158C.COM defines the program as a foreign command and passes the
+; case's number (R3 7), and RUNPARTS, called by the program's main
+; routine, runs that case's routine under a 30-second timer. If the
+; timer fires first, its AST prints a line and ends the image with the
+; status TIMEOUT. An image that crashes ends with DCL's report of the
+; condition, which goes to the same output.
+;
+; A case number's hundreds choose a variant of the case (PFORM: LIB158E
+; passes DECODE_FAULT's action routine in different forms); its units
+; and tens choose the case. Case 0 prints the program's header. A
+; number past the last case returns ENDPARTS, which ends LIB158C.COM's
+; loop over the program's cases. Both statuses have bit 28 set, so DCL
+; prints no message for them.
+
+	$SSDEF
+
+ENDPARTS = ^X10001233		; past the program's last case
+TIMEOUT = ^X10001234		; the watchdog ended the image
+
+	.PSECT	L158VDATA,NOEXE,WRT,LONG
+PFORM::	.LONG	0		; the case number's hundreds
+GOTBUF:	.BLKB	32		; the foreign command's text
+GOTDSC:	.LONG	32
+	.ADDRESS GOTBUF
+GOTLEN:	.WORD	0
+	.WORD	0
+WDTIME:	.LONG	^XEE1E5D00,^XFFFFFFFF	; -300000000: 30 seconds, a delta time
+TOUT:	.ASCID	"  ** timed out after 30 seconds"
+
+	.PSECT	L158VCODE,NOWRT,EXE
+
+; RUNPARTS runs the case the foreign command names. 4(AP) is the
+; program's table of cases (a count, then each case routine's address,
+; case 1 first), 8(AP) its header's descriptor. It returns SS$_NORMAL,
+; or ENDPARTS past the last case.
+	.ENTRY	RUNPARTS,^M<R2,R3,R4,R5>
+	PUSHAW	GOTLEN
+	CLRL	-(SP)
+	PUSHAQ	GOTDSC
+	CALLS	#3,G^LIB$GET_FOREIGN
+	CLRL	R2			; the number, from its digits
+	MOVZWL	GOTLEN,R3
+	MOVAB	GOTBUF,R4
+1$:	DECL	R3
+	BLSS	2$
+	MOVZBL	(R4)+,R0
+	SUBL2	#^A/0/,R0
+	CMPL	R0,#9
+	BGTRU	1$			; not a digit
+	MULL2	#10,R2
+	ADDL2	R0,R2
+	BRB	1$
+2$:	CLRL	R3			; R2 and R3: a quadword dividend
+	EDIV	#100,R2,R0,R1
+	MOVL	R0,PFORM
+	MOVL	R1,R2			; the case
+	BNEQ	3$
+	PUSHL	8(AP)			; case 0: the header
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	MOVL	#SS$_NORMAL,R0
+	RET
+3$:	MOVL	4(AP),R3
+	CMPL	R2,(R3)
+	BLEQ	4$
+	MOVL	#ENDPARTS,R0
+	RET
+4$:	$SETIMR_S DAYTIM=WDTIME,ASTADR=WDAST
+	MOVL	(R3)[R2],R0		; the case's routine
+	CALLS	#0,(R0)
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+; WDAST, the timer's AST: the case didn't return in 30 seconds.
+	.ENTRY	WDAST,^M<>
+	PUSHAQ	TOUT
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	$EXIT_S	CODE=#TIMEOUT
+	RET
+
+	.END

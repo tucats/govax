@@ -1,0 +1,116 @@
+	.TITLE	LIB158I	Phase 158 round 3: what a LIB$INITIALIZE routine's argument is
+	.IDENT	/V1.0/
+
+; LIB158I (testdata/lib158/README.md): the phase doc's V.21. Round 2's
+; L158J, activated by LIB$FIND_IMAGE_SYMBOL, got one argument, the
+; address of a procedure inside its LIB$INITIALIZE module. Phase 113
+; found a main image's LIB$INITIALIZE routines get six, the first the
+; init coroutine, which runs the rest of the image. Is L158J's one
+; argument the init coroutine too?
+;
+; LIB158I has a LIB$INITIALIZE routine of its own, MINIT, which records
+; its arguments and the address of LIB$INITIALIZE, the entry of the
+; LIB$INITIALIZE module linked into LIB158I. Its one case activates
+; L158L (L158J with the same cell, L_LINI) and prints, for each image,
+; the argument count and the first argument as an offset from that
+; image's LIB$INITIALIZE, with the two longwords it points to. If the
+; offsets are the same, the argument is the same procedure of the
+; module: the init coroutine.
+;
+; Assembled as MACRO L158M+LIB158I, linked with L158U and L158V.
+; LIB158C.COM defines L158L as the image in the probe's directory.
+
+	.EXTRN	LIB$INITIALIZE
+	.PSECT	LIB$INITIALIZE, NOPIC,USR,CON,REL,GBL,NOSHR,NOEXE,RD,NOWRT,LONG
+	.ADDRESS MINIT
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+DBASE:
+M_ARGC:	.LONG	^X55555555	; MINIT's argument count
+M_ARGS:	.REPT	6		; and its first six arguments
+	.LONG	^X55555555
+	.ENDR
+M_LINI:	.ADDRESS LIB$INITIALIZE
+VARGC:	.LONG	0		; L158L's cells, from FIND_IMAGE_SYMBOL
+VARGS:	.LONG	0
+VLINI:	.LONG	0
+DEND:
+
+D_L158L:	.ASCID	"L158L"
+D_LARGC:	.ASCID	"L_ARGC"
+D_LARGS:	.ASCID	"L_ARGS"
+D_LLINI:	.ASCID	"L_LINI"
+D_HERE:	.ASCID	"SYS$DISK:[].EXE"
+
+HEAD:	.ASCID	"LIB158I: a LIB$INITIALIZE routine's first argument"
+C_ONE:	.ASCID	"  !AS: argc=!SL, the first argument is LIB$INITIALIZE!SL, which holds !XL !XL"
+S_MAIN:	.ASCID	"LIB158I's MINIT"
+S_L158L:	.ASCID	"L158L's LINIT"
+I01:	.ASCID	"I01 L158L L_ARGC"
+I02:	.ASCID	"I02 L158L L_ARGS"
+I03:	.ASCID	"I03 L158L L_LINI"
+
+; ORELSE goes to DEST if the case's status (R2) is a failure.
+	.MACRO	ORELSE	DEST,?L
+	BLBS	R2,L
+	BRW	DEST
+L:
+	.ENDM
+
+	.PSECT	CODE,NOWRT,EXE
+
+	MAIN	LIB158I,HEAD,PARTS
+
+PARTS:	.LONG	1
+	.ADDRESS PI
+
+	PART	PI
+	PUSHL	M_LINI			; LIB158I's own
+	PUSHAL	M_ARGS
+	PUSHL	M_ARGC
+	PUSHAQ	S_MAIN
+	CALLS	#4,ONE
+	TRY	I01,G^LIB$FIND_IMAGE_SYMBOL,4,#D_L158L,#D_LARGC,#VARGC,#D_HERE
+	ORELSE	9$
+	TRY	I02,G^LIB$FIND_IMAGE_SYMBOL,4,#D_L158L,#D_LARGS,#VARGS,#D_HERE
+	ORELSE	9$
+	TRY	I03,G^LIB$FIND_IMAGE_SYMBOL,4,#D_L158L,#D_LLINI,#VLINI,#D_HERE
+	ORELSE	9$
+	PUSHL	@VLINI			; L158L's
+	PUSHL	VARGS
+	PUSHL	@VARGC
+	PUSHAQ	S_L158L
+	CALLS	#4,ONE
+9$:	ENDPART
+
+; ONE prints an image's line: 4(AP) its name, 8(AP) the argument count,
+; 12(AP) the arguments' address, 16(AP) its LIB$INITIALIZE's address.
+	.ENTRY	ONE,^M<R2>
+	MOVL	4(AP),PRM
+	MOVL	8(AP),PRM+4
+	CLRQ	PRM+8
+	CLRL	PRM+16
+	TSTL	8(AP)
+	BLEQ	1$
+	MOVL	@12(AP),R2		; the first argument
+	SUBL3	16(AP),R2,PRM+8
+	PROBER	#0,#8,(R2)
+	BEQL	1$
+	MOVL	(R2),PRM+12
+	MOVL	4(R2),PRM+16
+1$:	PUSHAQ	C_ONE
+	CALLS	#1,PRINT
+	RET
+
+; MINIT, LIB158I's LIB$INITIALIZE routine, records its arguments.
+	.ENTRY	MINIT,^M<R2>
+	MOVZBL	(AP),M_ARGC
+	CLRL	R2
+1$:	CMPL	R2,M_ARGC
+	BGEQ	9$
+	MOVL	4(AP)[R2],M_ARGS[R2]
+	AOBLSS	#6,R2,1$
+9$:	MOVL	#1,R0
+	RET
+
+	.END	LIB158I
