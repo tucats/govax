@@ -663,6 +663,111 @@ comes first.
     PLAN.md's summary. (done 2026-12-09)
 12. The author's hands-on checklist.
 
+## The author's checklist (subtask 12)
+
+What the automated tests can't judge: how the messages look at a real
+terminal, an SSH session that idles out, and EDIT with a real editor.
+Each "expect" was seen on govax on 2026-12-09 (the scratch profile,
+logged in as SYSTEM in SYS$SYSROOT:[SYSMGR]), except where marked
+*(not run)*. Run from a host directory holding a file `a.txt`, on a
+terminal 80 columns wide.
+
+1. **A file that isn't there, on the volume and on the host.**
+   ```text
+   $ TYPE NOSUCH.TXT
+   %TYPE-W-SEARCHFAIL, error searching for SYS$SYSROOT:[SYSMGR]NOSUCH.TXT;
+   -RMS-E-FNF, file not found
+   $ TYPE "./nosuch.txt"
+   %TYPE-W-SEARCHFAIL, error searching for "./nosuch.txt"
+   -RMS-E-FNF, file not found
+   $ DIRECTORY NOSUCH.*
+   %DIRECT-W-NOFILES, no files found
+   ```
+   Check: the host file is in quotes, the condition is on its own
+   line, and no line wraps.
+2. **A utility's OPENIN.**
+   ```text
+   $ MACRO "./nosuch/hello"
+   %MACRO-E-OPENIN, error opening "./nosuch/hello.mar" as input
+   -RMS-E-DNF, directory not found
+   -SYSTEM-W-NOSUCHFILE, no such file
+   $ LINK NOSUCH
+   %LINK-F-OPENIN, error opening SYS$SYSROOT:[SYSMGR]NOSUCH.OBJ; as input
+   -RMS-E-FNF, file not found
+   $ EDIT NOSUCH.TXT;9
+   %EDIT-E-OPENIN, error opening SYS$SYSROOT:[SYSMGR]NOSUCH.TXT;9 as input
+   -RMS-E-FNF, file not found
+   ```
+3. **COPY between host and volume.**
+   ```text
+   $ COPY/LOG "./a.txt" CK157.TXT
+   %COPY-S-COPIED, "./a.txt" copied to DUA0:[SYSTEM.SYSMGR]CK157.TXT;1
+   $ COPY/LOG CK157.TXT "./b.txt"
+   %COPY-S-COPIED, CK157.TXT;1 copied to "./b.txt"
+   $ DELETE CK157.TXT;*
+   ```
+4. **The compilers.** A FORTRAN file with `X = Y +` on line 2, and a
+   PL/I file with `X = ;` on line 3:
+   ```text
+   $ FORTRAN/NOOBJECT "./bad.for"
+   %FORT-E-SYNTAX, expected an expression, but found the end of the statement
+     at line 2 of "/your/dir/bad.for"
+           X = Y +
+     -------------^
+   %FORT-E-ENDDIAGS, "./bad.for" completed with 1 diagnostic
+   $ PLI/NOOBJECT "./bad.pli"
+   %PLIG-E-EXPECTED, an expression is expected here, not ;
+     at line 3 of "/your/dir/bad.pli"
+       X = ;
+           ^
+   %PLIG-I-SUMMARY, Completed with 1 error(s), 0 warning(s), 0 informational message(s)
+   ```
+   Check: the pointer sits under the right column on your terminal.
+5. **SPAWN/HOST.**
+   ```text
+   $ SPAWN/HOST sh -c "exit 3"
+   %GOVAX-E-HOSTCMD, host command sh -c "exit 3" failed
+   -GOVAX-I-REASON, exit status 3
+   $ SPAWN/HOST/INPUT="./nosuch.txt" cat
+   %RMS-E-FNF, file not found
+   ```
+6. **RUN of a host file that isn't an image.**
+   ```text
+   $ RUN "./a.txt"
+   %DCL-W-ACTIMAGE, error activating image RSX
+   -CLI-E-IMAGEFNF, image file not found _DUA0:[SYSTEM.][SYSEXE]RSX.EXE;
+   $ RUN "./nosuch"
+   %DCL-W-ACTIMAGE, error activating image "./nosuch"
+   -CLI-E-IMAGEFNF, image file not found "./nosuch.exe"
+   ```
+   (A short text file's code word is an RSX-11M task's, as VMS 7.1
+   judged one, msg157's K05; the same file on the volume says the same.)
+7. **`vax.messages.cause`.** `govax config set vax.messages.cause`,
+   then steps 1, 2, and 5 again: expect no change. Every cause on these
+   paths already has a message line, and on 2026-12-09 none of them, nor
+   `@`, OPEN, MOUNT, LIBRARY/CREATE, or BACKUP of a missing host file,
+   added a `-GOVAX-I-CAUSE` line. A CAUSE line in ordinary use is a
+   cause still to be given a message: note the command. Then
+   `govax config delete vax.messages.cause`.
+8. **EDIT with a real editor.** `EDIT A.TXT` on a volume file: the
+   editor starts, and quitting without saving leaves the file as it was
+   with no message. *(Not run: a script can't drive vim.)* Then
+   `SET EDITOR/COMMAND="nosuch-editor %file"`, `EDIT A.TXT`: expect
+   `%EDIT-E-EDITOR, the editor nosuch-editor ... failed - ... is
+   unchanged` with why on the line under it, and no Go text. Put the
+   editor back with SET EDITOR/COMMAND="vi %file" (or your own).
+   *(Not run.)*
+9. **An SSH session that idles out.** With `vax.multiuser.idle` set to
+   1, log in over SSH and wait: expect `%GOVAX-W-IDLE, no input for 1
+   minute - connection closed`, singular. *(Not run; TestIdleMessage
+   checks the text.)*
+10. **Anything that reads wrong.** Any message seen in ordinary use that
+   shows Go error text, names a host file without quotes, or reads
+   unlike VMS's.
+
+The question in "Where things stand" (PRINT, F29) also wants the
+author's answer.
+
 ## Progress log
 
 ### 2026-12-08 — the survey (subtask 1)
@@ -1338,10 +1443,22 @@ pieces); each now matches VMS 7.3:
   (`shownModule`). `Spec` stays the plain path, which the listings,
   the MACRO file's comments, and the debugger's records keep:
   `at line 2 of "/u/src/bad.for"`.
+- **RUN of a host file with a type of its own.** `RUN "./a.txt"` said
+  `image file not found`, though the file was there: the activator's
+  host search (`machine.findImage`) added `.exe` to any name not ending
+  in it, and looked for `a.txt.exe`. It now gives the default type only
+  to a name without one, as RMS does and as DCL's `hostImagePath`
+  already did, so the file is activated and judged as the volume's
+  would be (RSX for a short text file, K05). DCL's `foundImageFile`
+  looks for a host image too, so a host file that is there but isn't an
+  image gets IMGNAME and BADHDR as a volume file does
+  (`TestFindImageType`, `TestRunHostImageMissing`).
 
 ## Where things stand
 
-- Subtask 12: the author's hands-on checklist.
+- Subtask 12: the author's hands-on checklist, in "The author's
+  checklist (subtask 12)", is ready for the author's run; it is marked
+  done when the results are logged.
 - A question for the author: PRINT at the DCL prompt (F29).
 - Not in this phase: VMS's terminal driver shows a form feed on a
   terminal without hardware form feeds as the blank lines to the next

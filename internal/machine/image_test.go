@@ -1,6 +1,8 @@
 package machine
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/tucats/govax/internal/registers"
@@ -220,5 +222,43 @@ func TestImageLoad_missingFileReportsError(t *testing.T) {
 
 	if _, err := c.imageLoad("no-such-image", icbMain); err == nil {
 		t.Error("expected an error for a nonexistent image file")
+	}
+}
+
+// TestFindImageType checks that findImage gives a host image name the
+// default type .exe only when the name has none, as RMS gives a default:
+// "./a.txt" is a.txt (which the activator then judges), not a.txt.exe,
+// which would make a file that is there "not found".
+func TestFindImageType(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	for _, name := range []string{"a.txt", "prog.exe"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var m Machine
+
+	for _, tc := range []struct {
+		fn, want string
+		ok       bool
+	}{
+		{"a.txt", "a.txt", true},
+		{"prog", "prog.exe", true},
+		{"prog.exe", "prog.exe", true},
+		{"a", "", false},
+	} {
+		got, ok := m.findImage(filepath.Join(dir, tc.fn))
+
+		want := ""
+		if tc.want != "" {
+			want = filepath.Join(dir, tc.want)
+		}
+
+		if ok != tc.ok || got != want {
+			t.Errorf("findImage(%q) = %q, %v; want %q, %v", tc.fn, got, ok, want, tc.ok)
+		}
 	}
 }

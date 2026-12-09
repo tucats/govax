@@ -1127,12 +1127,13 @@ func imageLow(icb *ICB) uint32 {
 }
 
 // findImage locates the main image fn on the host: try it verbatim
-// (adding a .exe suffix if it doesn't already have one), then lowercased,
-// then in any case (rms.FoldHostPath) -- stopping at the first candidate
-// that exists.
+// (adding a .exe suffix if its name has no type, as RMS gives a missing
+// type its default and leaves a type given alone), then lowercased, then
+// in any case (rms.FoldHostPath) -- stopping at the first candidate that
+// exists.
 func (m *Machine) findImage(fn string) (string, bool) {
 	suffix := ""
-	if !strings.HasSuffix(strings.ToLower(fn), ".exe") {
+	if !strings.Contains(filepath.Base(fn), ".") {
 		suffix = ".exe"
 	}
 

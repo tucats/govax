@@ -3,6 +3,7 @@ package dclshell
 import (
 	"errors"
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 
@@ -1362,10 +1363,15 @@ func (c *Interpreter) foundImageFile(env *corevms.Environment, image string) (st
 		return "", false
 	}
 
-	// Side: only a volume file is read here.
+	// Side: only a volume file is read here. A host file is only looked
+	// for, in any case, as activation looks for one.
 	loc, err := s.Side(image, false)
-	if err != nil || loc.Host {
+	if err != nil {
 		return "", false
+	}
+
+	if loc.Host {
+		return foundHostImage(env, image)
 	}
 
 	_, found, err := s.ReadRawFile(s.ImageLocation(loc))
@@ -1374,6 +1380,27 @@ func (c *Interpreter) foundImageFile(env *corevms.Environment, image string) (st
 	}
 
 	return found.Name, true
+}
+
+// foundHostImage is foundImageFile for image, a host path: the path with
+// the default type .exe if it has none, in quotes, and true, if there is
+// a file of that name.
+func foundHostImage(env *corevms.Environment, image string) (string, bool) {
+	path, ok := hostImagePath(env, image)
+	if !ok {
+		return "", false
+	}
+
+	name := path
+	if folded, ok := rms.FoldHostPath(path); ok {
+		name = folded
+	}
+
+	if info, err := os.Stat(name); err != nil || info.IsDir() {
+		return "", false
+	}
+
+	return rms.QuoteHost(path), true
 }
 
 // imageFileSpec is image as RMS expands it with the default type .EXE and

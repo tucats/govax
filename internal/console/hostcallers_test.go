@@ -237,4 +237,15 @@ func TestRunHostImageMissing(t *testing.T) {
 			t.Errorf("%s:\n got %q\nwant %q", tc.line, got, tc.want)
 		}
 	}
+
+	// A host file that is there, with a type of its own, is activated as
+	// it is, not looked for as text.txt.exe: a short text file's code
+	// word is 0, an RSX-11M task's, as VMS 7.1 judged one (msg157, K05).
+	if err := os.WriteFile(filepath.Join(host, "text.txt"), []byte("hello\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := dispatch(`RUN "` + host + `/text.txt"`); !strings.HasPrefix(got, "%DCL-W-ACTIMAGE, error activating image RSX\n") {
+		t.Errorf("RUN of a host text file:\n%s", got)
+	}
 }
