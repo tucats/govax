@@ -508,12 +508,33 @@ say).
   costs a whole-bitmap write per extension (ods2's `Bitmap.Flush`
   writes every block of a dirty bitmap), so it wants ods2 to write
   only the dirty blocks. Raised with the author.
+- **The crash-safety fix, in ods2 (v0.1.36; the author's call: in this
+  phase).** Looking for it in govax turned up a second gap: OPEN/WRITE,
+  `$CREATE`, COPY's output, and the record writer all leave the file
+  open after `CreateHeader`, whose slot bit also waited for the close's
+  flush, so a file made and still open had its header in a slot marked
+  free (its entry BADDIRENT, the header lost to the next file made). The
+  fix is ods2's, so every path is covered, none of govax's changed:
+  `Extend` flushes the storage bitmap before any header maps the new
+  space, and the index file bitmap before an extension segment is
+  written; `CreateHeader` marks and writes the slot before the header.
+  A crash can then only leak space or a slot, which /REPAIR reclaims.
+  Frees still wait for the caller's flush (a crash leaks what was
+  freed). Both bitmaps now track which of their blocks changed, and
+  `Flush` writes only those, so an extension costs a block or two.
+  `rms`'s `TestOpenFileExtensionOnDisk` grows an open file and scans
+  its container from disk with nothing flushed: no ALLOCSET, no
+  BADDIRENT (it fails on v0.1.35, the file not even listed). A.3's
+  "Caches" paragraph and Q4 stand corrected: a valid header in a slot
+  marked free no longer comes from a crash, only from other damage.
+  The scan's flush before it reads (Decision 4) stays, for frees.
 
 ## Where things stand
 
-- An open file's auto extension doesn't flush the storage bitmap
-  (the log's crash-safety finding): to decide with the author, as an
-  ods2 change (flush the dirty bitmap blocks after `Extend`).
+- ods2 v0.1.36 (the crash-safety fix) is committed and tagged in the
+  local ods2 tree, not pushed: push it and its tag, then `GOWORK=off go
+  get github.com/tucats/ods2@v0.1.36` and check `GOWORK=off go build
+  ./...` (go.mod pins v0.1.35 until then).
 - The probe (subtask 3) needs the author's simh run; A.6 lists its
   questions.
 - ods2 sets an extension header's back link to the header before it in
