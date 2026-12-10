@@ -258,6 +258,7 @@ func (sys *System) settleJobs(d *jobqueue.Database) []func() {
 	}
 
 	sys.queues.noteNext(d)
+	sys.holdPrinters(d)
 
 	return after
 }

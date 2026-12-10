@@ -3489,4 +3489,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     file deleted since it was queued is `-SYSTEM-W-NOSUCHFILE`. The flag pages describe
     a file's records in VMS's words for a VFC print file, and in the same style, govax's,
     for the other formats ("variable length with implied (CR) carriage control").
-- **Status**: open: J74's expression rule; P63's Qualifiers line. The rest are unconfirmed.
+  - **Direct writes** (subtask 12, `internal/corevms/printdirect.go`): a started queue's
+    symbiont holds its printer with no process behind it, so SHOW DEVICE/FULL's owner
+    process ID is 00000000 and its reference count 0, where VMS 7.1's SYMBIONT_1 was a
+    process (00000115, 2); `SYMBIONT_n` numbers the unit plus one (unconfirmed). A
+    program's records are printed as carriage-return records whatever its FAB's RAT
+    (unconfirmed); the printer's protection (S:RWPL,O:RWPL,G,W) isn't checked. The Go
+    utilities' own /OUTPUT to a printer (DIRECTORY/OUTPUT=LPA0:) is still RMS$_DNR: open.
+- **Status**: open: J74's expression rule; P63's Qualifiers line; the Go utilities' /OUTPUT to a printer. The rest are unconfirmed.

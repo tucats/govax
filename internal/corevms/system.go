@@ -94,6 +94,10 @@ type System struct {
 	printing  map[int]*printRun
 	printers  map[string]*symbiont.Printer
 
+	// directs are the commands printing direct writes to the printers
+	// (printdirect.go).
+	directs []*directRun
+
 	// deviceProfiles are the devices' security profiles $SET_SECURITY
 	// has changed, by device name (secobjects.go); a device not here has
 	// the default.

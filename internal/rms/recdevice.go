@@ -52,6 +52,13 @@ type RecordDevice interface {
 	Close()
 }
 
+// NamedRecordDevice is what a RecordDevice may also take: the name and
+// type of the file the FAB named on it ("REPORT.LIS"), which a printer
+// names its host file for (corevms's printdirect.go).
+type NamedRecordDevice interface {
+	NameFile(name string)
+}
+
 // DeviceOpener opens record devices for RMS: Context.Devices.
 type DeviceOpener interface {
 	// OpenRecordDevice opens device (a physical device name, without its
@@ -160,7 +167,10 @@ func (h *FileHandle) IsRecordDevice() bool {
 // is false if lookup isn't a record device. A device that can't be
 // opened is RMS$_PRV for SS$_NOPRIV, and RMS$_DNR otherwise, with the
 // system service status in FAB$L_STV.
-func (ctx *Context) openRecordDevice(fabAddr uint32, lookup string, fac byte) (ifi uint16, found bool, failStatus, stv uint32, err error) {
+//
+// name is the file's name and type as the FAB gave them, for a device
+// that takes one (NamedRecordDevice).
+func (ctx *Context) openRecordDevice(fabAddr uint32, lookup, name string, fac byte) (ifi uint16, found bool, failStatus, stv uint32, err error) {
 	if ctx.Devices == nil {
 		return 0, false, 0, 0, nil
 	}
@@ -175,6 +185,10 @@ func (ctx *Context) openRecordDevice(fabAddr uint32, lookup string, fac byte) (i
 		return 0, true, rmsPrivilegeViolation, status, nil
 	case status != ssNormal:
 		return 0, true, rmsDeviceNotReady, status, nil
+	}
+
+	if named, ok := dev.(NamedRecordDevice); ok {
+		named.NameFile(name)
 	}
 
 	char := dev.Characteristics()

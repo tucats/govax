@@ -162,6 +162,12 @@ type Device struct {
 	Serial     uint32
 	STS        uint32
 
+	// Holder is the name shown as the owner of a device allocated to no
+	// process: a started printer queue's symbiont, "SYMBIONT_1", holds
+	// its printer so (docs/planning/PHASE-161 - print queues.md,
+	// Decision 11). "" for none.
+	Holder string
+
 	VolName     string
 	MediaName   string
 	MediaType   string

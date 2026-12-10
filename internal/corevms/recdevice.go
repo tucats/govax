@@ -65,8 +65,8 @@ type recordDevice struct {
 }
 
 // OpenRecordDevice is rms.DeviceOpener's one method: device (a physical
-// name, or NL) is opened if it's a mailbox, the null device, or a
-// terminal unit nobody is at.
+// name, or NL) is opened if it's a mailbox, the null device, a terminal
+// unit nobody is at, or a printer.
 func (env *Environment) OpenRecordDevice(device string, fac byte) (rms.RecordDevice, bool, uint32) {
 	if device == "NL" {
 		device = nullDeviceName
@@ -75,6 +75,11 @@ func (env *Environment) OpenRecordDevice(device string, fac byte) (rms.RecordDev
 	d, ok := env.Devices.Find(device)
 	if ok && d.DevClass == iodev.DeviceClassTT {
 		return env.openTerminalUnit(device, d)
+	}
+
+	// A printer takes a direct write (printdirect.go).
+	if ok && d.DevClass == iodev.DeviceClassLP {
+		return env.recordPrinter(d)
 	}
 
 	if !ok || d.DevClass != iodev.DeviceClassMailbox {

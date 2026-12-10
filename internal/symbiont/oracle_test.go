@@ -584,3 +584,28 @@ func TestSymbiontSecondRun(t *testing.T) {
 	vms := readProbe(t, "prt161b.lpt")
 	compare(t, vms, o.run(steps), steps)
 }
+
+// TestDirectWrites holds the second run's direct writes to the printer,
+// before its first marker, to VMS's: OPEN/WRITE's one record, then COPY
+// of the FORTRAN file, twice (M01 and M01B).
+func TestDirectWrites(t *testing.T) {
+	t.Parallel()
+
+	files := probeFiles(2)
+	d := Device{Driver: Driver{Width: 132}}
+
+	var got []byte
+	for _, f := range []string{"PRT161F.DAT", "PRT161F2.DAT"} {
+		id := map[string]string{"PRT161F.DAT": "M01", "PRT161F2.DAT": "M01B"}[f]
+		got = append(got, d.Apply(Direct(ControlPrint, prn("#### DIRECT "+id)))...)
+		got = append(got, d.Apply(Direct(ControlFortran, files[f].records))...)
+	}
+
+	vms := readProbe(t, "prt161b.lpt")
+	// Up to the queue's start's form feed, which isn't a write's.
+	want := vms[:bytes.Index(vms, []byte("\f#### CASE M13"))]
+
+	if !bytes.Equal(got, want) {
+		t.Errorf("direct writes: %s", firstDifference(got, want))
+	}
+}

@@ -198,6 +198,24 @@ func readQualifiers(r *dcl.Result) (rms.DCLRead, error) {
 	return q, nil
 }
 
+// printerStream is a record device OPEN opened, a printer: WRITE's
+// records go to it, a READ is at its end at once; CLOSE closes it with
+// its process-permanent file.
+type printerStream struct {
+	dev rms.RecordDevice
+}
+
+func (s printerStream) Get() ([]byte, uint32) { return nil, rmsEOFStatus }
+func (s printerStream) Put(record []byte) uint32 {
+	if st, _, _ := s.dev.Put(record, false); st&1 == 0 {
+		return rmsWER
+	}
+
+	return rmsNormalStatus
+}
+func (s printerStream) Update([]byte) uint32 { return rmsNormalStatus }
+func (s printerStream) Close() error         { return nil }
+
 // nullStream is NL:, opened by OPEN: every read is at its end of file,
 // and what is written goes nowhere.
 type nullStream struct{}
@@ -544,6 +562,14 @@ func (c *Interpreter) openDCLFile(spec string, host bool, access rms.DCLAccess) 
 func (c *Interpreter) openTerminalFile(spec string, access rms.DCLAccess) (*dclOpenFile, bool, error) {
 	if _, permanent := c.permanentFile(spec); permanent {
 		return nil, false, nil
+	}
+
+	// A printer takes a direct write, its records printed when it is
+	// closed (corevms's printdirect.go).
+	// One it refuses (SS$_DEVALLOC) is left to the volume's path, which
+	// finds no volume there: RMS$_DNR, as VMS 7.1's OPEN said (M11).
+	if e, dev, printer, status := c.RTL.OpenPrinterFile(spec, access.FAC()); printer && status&1 != 0 {
+		return &dclOpenFile{name: e.EquivalenceString(), stream: printerStream{dev}, entry: e, env: c.RTL}, true, nil
 	}
 
 	e, own, terminal, status := c.RTL.OpenTerminalFile(spec, access.FAC())

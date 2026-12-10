@@ -1032,7 +1032,7 @@ Each is one commit, with tests, stopping for review.
     the command on a goroutine, its end, `/DELETE`, `/NOTIFY`,
     `/RETAIN`, a failure and its OPCOM message, STOP/QUEUE/ABORT and
     DELETE/ENTRY killing the command, `/JOB_COUNT`, restart.
-12. **Writing to the device** (Decision 11): RMS's output to LPAn:,
+12. **Writing to the device** (Decision 11) (done 2026-12-09): RMS's output to LPAn:,
     printed on close; refused while a queue has the device.
 13. **SUBMIT's log** (Decision 13): the log printed after the job, its
     deletion, `/PRINTER=queue`, `/NOPRINTER`, `/KEEP`; held to the
@@ -1735,3 +1735,33 @@ line its default (Decisions 4 and 8).
   controller, only when the whole job printed; a file deleted since it
   was queued is `SS$_NOSUCHFILE`; the flag pages' words for record
   formats other than VFC print files. Subtask 11 is done.
+- 2026-12-09 — **Subtask 12, writing to the device.** `symbiont.Direct`:
+  a direct write's device stream, each record moved by its carriage
+  control (the first too), a return sent only before a record that
+  doesn't move the paper, no pages and no final form feed; held to the
+  second run's bytes before its first marker (OPEN/WRITE's record and
+  COPY of both FORTRAN files, M01 and M01B; `TestDirectWrites`).
+  `corevms/printdirect.go`: a printer is a record device
+  (`OpenRecordDevice`), so a program's `$CREATE` of LPA0: (TYPE.EXE's
+  /OUTPUT, a SYS$OUTPUT on it) collects its records; DCL's OPEN/WRITE
+  takes it through `OpenPrinterFile` (`dclshell`'s `printerStream`); COPY
+  to it reads each file by ID with its carriage control
+  (`CopyToPrinter`, `dclcmd`'s `copyToPrinter`). Closing writes the
+  records as host text to `LPAn-NAME.TYP` in the queue directory (the
+  name RMS's FAB gave, through the new `rms.NamedRecordDevice`;
+  `LPA0-OUTPUT` for none) and runs the command; a failure goes to the
+  operators without a job line. A started queue's symbiont holds its
+  printer (`holdPrinters`, from `settleJobs`): allocated, owner
+  `"SYMBIONT_1"` (`iodev.Device.Holder`, new), as M12's SHOW
+  DEVICE/FULL showed; let go when the queue stops. Without SHARE, COPY
+  and OPEN/WRITE are `RMS$_DNR` (`%X106710A2`, `%X10018272`) and
+  ALLOCATE `DEVALLOC`, as M11; with SHARE each writes its own host file.
+  `$STATUS` as A.4's: COPY `%X00000001`, CLOSE `%X00010001`, TYPE
+  `%X10000001`. Test: `dclcmd`'s `TestPrintDirect`. Unconfirmed or
+  different (DEVIATIONS.md): the owner's PID is 0 (VMS's SYMBIONT_1 is a
+  process) and its reference count 0; `SYMBIONT_n` is the unit plus one;
+  a program's records are taken as carriage-return records whatever its
+  FAB's RAT; the printer's protection isn't checked; the host file of a
+  direct write begins with an empty line, the first record's line feed;
+  the Go utilities' own /OUTPUT (DIRECTORY/OUTPUT=LPA0:) is still
+  `RMS$_DNR`. Subtask 12 is done.

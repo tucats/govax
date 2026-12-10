@@ -478,6 +478,12 @@ func (c *Context) showRecordDeviceFull(d *iodev.Device) {
 		}
 	}
 
+	// A printer a started queue holds is its symbiont's (VMS 7.1's
+	// "SYMBIONT_1", testdata/prt161's M12).
+	if d.Allocated() && d.Holder != "" {
+		owner = fmt.Sprintf("%q", d.Holder)
+	}
+
 	protection := uint32(nullProtection)
 
 	switch {

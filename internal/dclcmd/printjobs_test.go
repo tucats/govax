@@ -310,3 +310,74 @@ func TestPrintJobOperator(t *testing.T) {
 		t.Errorf("host files %q", got)
 	}
 }
+
+// TestPrintDirect is writing to the printer directly (subtask 12): COPY,
+// OPEN/WRITE, and a program's /OUTPUT each make a host file named for
+// the device and the file, with the records alone, as VMS 7.1's direct
+// writes printed (testdata/prt161's SETUP and M01); a started queue
+// holds the device, so a process without SHARE is refused as VMS 7.1
+// refused it (M11).
+func TestPrintDirect(t *testing.T) {
+	t.Parallel()
+
+	s, c, _ := printSystem(t)
+
+	// The queue's symbiont holds the printer (M12's SHOW DEVICE/FULL).
+	if out := s.Run("SHOW DEVICE/FULL LPA0:"); !strings.Contains(out, "is online, allocated,") ||
+		!strings.Contains(out, `Owner process       "SYMBIONT_1"`) {
+		t.Errorf("SHOW DEVICE/FULL:\n%s", out)
+	}
+
+	steps := []struct{ command, want string }{
+		{"COPY SHORT.TXT LPA0:", ""},
+		{"SHOW SYMBOL $STATUS", `  $STATUS == "%X00000001"` + "\n"},
+		{"OPEN/WRITE P LPA0:", ""},
+		{`WRITE P "hello"`, ""},
+		{"CLOSE P", ""},
+		{"SHOW SYMBOL $STATUS", `  $STATUS == "%X00010001"` + "\n"},
+		{"TYPE/OUTPUT=LPA0: OTHER.LIS", ""},
+		{"SHOW SYMBOL $STATUS", `  $STATUS == "%X10000001"` + "\n"},
+		{"SET PROCESS/PRIVILEGE=NOSHARE", ""},
+		{"COPY SHORT.TXT LPA0:", "%COPY-E-OPENOUT, error opening LPA0:[000000].; as output\n" +
+			"-RMS-E-DNR, device not ready, not mounted, or unavailable\n"},
+		{"SHOW SYMBOL $STATUS", `  $STATUS == "%X106710A2"` + "\n"},
+		{"OPEN/WRITE P LPA0:", "%DCL-E-OPENOUT, error opening LPA0:[000000].; as output\n" +
+			"-RMS-E-DNR, device not ready, not mounted, or unavailable\n"},
+		{"SHOW SYMBOL $STATUS", `  $STATUS == "%X10018272"` + "\n"},
+		{"ALLOCATE LPA0:", "%SYSTEM-W-DEVALLOC, device already allocated to another user\n"},
+		// Without a queue on it, the printer is anyone's.
+		{"STOP/QUEUE/NEXT PQ", ""},
+		{`OPEN/WRITE P LPA0:REPORT.LIS`, ""},
+		{`WRITE P "after the queue stopped"`, ""},
+		{"CLOSE P", ""},
+	}
+
+	for _, st := range steps {
+		if got := s.Run(st.command); got != st.want {
+			t.Errorf("%s:\n got %q\nwant %q", st.command, got, st.want)
+		}
+	}
+
+	s.Run("WAIT 0:0:1") // the job controller's look at the commands
+
+	want := []printed{
+		{name: "LPA0-SHORT.TXT", text: "\nFIRST LINE\nSECOND LINE, MIXED CASE\nTHIRD LINE\n"},
+		{name: "LPA0-OUTPUT", text: "\nHELLO\n"},
+		{name: "LPA0-TYPE.LIS", text: "\nOTHER FILE\n"},
+		{name: "LPA0-REPORT.LIS", text: "\nAFTER THE QUEUE STOPPED\n"},
+	}
+
+	if len(c.printed) != len(want) {
+		t.Fatalf("printed %+v", c.printed)
+	}
+
+	for i, w := range want {
+		if c.printed[i].name != w.name || c.printed[i].text != w.text {
+			t.Errorf("host file %d: %s %q, want %s %q", i, c.printed[i].name, c.printed[i].text, w.name, w.text)
+		}
+	}
+
+	if out := s.Run("SHOW DEVICE/FULL LPA0:"); strings.Contains(out, "SYMBIONT") {
+		t.Errorf("a stopped queue still holds the printer:\n%s", out)
+	}
+}

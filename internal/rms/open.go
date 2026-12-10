@@ -152,7 +152,7 @@ func SysOpen(ctx *Context, argv []uint32) (uint32, error) {
 			return ctx.openIndirect(fabAddr, nam, p, fop)
 		}
 
-		devIFI, isDevice, devStatus, devSTV, err := ctx.openRecordDevice(fabAddr, p.Lookup, fac)
+		devIFI, isDevice, devStatus, devSTV, err := ctx.openRecordDevice(fabAddr, p.Lookup, p.Name+p.Type, fac)
 		if err != nil {
 			return 0, err
 		}

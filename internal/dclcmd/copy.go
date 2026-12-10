@@ -714,6 +714,13 @@ func (c *Context) copyFiles(sourceText string, sourceHost bool, destText string,
 		return c.ContainerSession.CopyToNull(sourceText, sourceHost, destText, opts)
 	}
 
+	// COPY input LPA0: prints the input (corevms's printdirect.go).
+	if !destHost && !sourceHost && c.RTL != nil {
+		if device, ok := c.RTL.PrinterFor(destText); ok {
+			return c.copyToPrinter(sourceText, device, opts)
+		}
+	}
+
 	source, err := c.ContainerSession.Locate(sourceText, sourceHost)
 	if err != nil {
 		return nil, err
@@ -814,4 +821,35 @@ func (c *Context) printCopyResult(r rms.CopyResult, opts rms.CopyOptions) {
 			c.Printf("%%COPY-W-NOTIME, %s\n", r.Warning)
 		}
 	}
+}
+
+// copyToPrinter is COPY of sourceText's files to the printer device: each
+// written to it directly, as VMS 7.1's COPY to LPA0: printed (Phase 161,
+// Decision 11). A file that can't be read is OPENIN over its reason.
+func (c *Context) copyToPrinter(sourceText, device string, opts rms.CopyOptions) ([]rms.CopyResult, error) {
+	files, err := c.ContainerSession.JobFilesFor(sourceText, "", "COPY", opts.Selection)
+	if err != nil {
+		return nil, err
+	}
+
+	var results []rms.CopyResult
+
+	for _, f := range files {
+		if opts.Test {
+			results = append(results, rms.CopyResult{Kind: rms.CopyTested, Source: f.Name, Dest: device + ":"})
+
+			continue
+		}
+
+		if st := c.RTL.CopyToPrinter(device, f); st&1 == 0 {
+			return results, &rms.InputOpenError{Spec: f.Name, Status: st}
+		}
+
+		results = append(results, rms.CopyResult{
+			Kind: rms.CopyCopied, Source: f.Name, Dest: device + ":", FullSource: f.Name, FullDest: device + ":",
+			Blocks: uint32(f.Blocks), RecordCopy: true,
+		})
+	}
+
+	return results, nil
 }
