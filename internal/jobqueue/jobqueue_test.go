@@ -783,7 +783,7 @@ func TestFinishRetains(t *testing.T) {
 			continue
 		}
 
-		if got.Status != JobRetained || got.Condition != c.condition || got.RetainedOnError() != c.onError ||
+		if got.Status != JobRetained || got.Condition() != c.condition || got.RetainedOnError() != c.onError ||
 			got.CompletedQueue != "BAT98_A" || got.Ending != 0 {
 			t.Errorf("%s: %+v", c.name, got)
 		}
@@ -843,7 +843,7 @@ func TestResetAndDeleteQueue(t *testing.T) {
 		t.Fatalf("reset: %v, %v", ending, err)
 	}
 
-	if got := d.Finish(j.Entry, 0x2C, t0); got == nil || got.Condition != code("JBC$_QUERESET") {
+	if got := d.Finish(j.Entry, 0x2C, t0); got == nil || got.Condition() != code("JBC$_QUERESET") {
 		t.Errorf("reset job: %+v", got)
 	}
 
@@ -891,7 +891,7 @@ func TestRecover(t *testing.T) {
 		t.Errorf("requeued %v: %+v", requeued, restart)
 	}
 
-	if len(ended) != 2 || plain.Status != JobRetained || plain.Condition != code("JBC$_QUERESET") || !plain.RetainedOnError() {
+	if len(ended) != 2 || plain.Status != JobRetained || plain.Condition() != code("JBC$_QUERESET") || !plain.RetainedOnError() {
 		t.Errorf("ended %v: %+v", ended, plain)
 	}
 
@@ -1120,7 +1120,7 @@ func TestParseErrors(t *testing.T) {
 	}{
 		"bad UIC":       {`"owner": "[1,4]"`, `"owner": "[1,9]"`, -1},
 		"unknown field": {`"job_limit"`, `"jobs_limit"`, 0},
-		"version":       {`"version": 1`, `"version": 2`, 0},
+		"version":       {`"version": 2`, `"version": 3`, 0},
 		"bad state":     {`"state": "STOPPED"`, `"state": "ASLEEP"`, 0},
 		"job limit":     {`"job_limit": 1`, `"job_limit": 0`, 0},
 	}

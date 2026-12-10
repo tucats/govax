@@ -610,7 +610,7 @@ func (env *Environment) SyncTarget(entry int, name, queue string) (found int, st
 	}
 
 	if j.Status == jobqueue.JobRetained {
-		return j.Entry, j.Condition, true, nil
+		return j.Entry, j.Condition(), true, nil
 	}
 
 	return j.Entry, 0, false, nil

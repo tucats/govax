@@ -1,6 +1,8 @@
-// Package jobqueue is govax's queue database: the batch queues, the jobs
-// waiting in them or running, and the rules that say what may happen to
-// each (docs/planning/PHASE-98 - batch queues.md, Decisions 2, 3, and 11).
+// Package jobqueue is govax's queue database: the batch, printer, and
+// generic queues, the jobs waiting in them or running, the forms, and the
+// rules that say what may happen to each (docs/planning/PHASE-98 - batch
+// queues.md, Decisions 2, 3, and 11; docs/planning/PHASE-161 - print
+// queues.md, Decision 12).
 //
 // # What VMS keeps
 //
@@ -34,9 +36,13 @@
 // session running the queue manager holds for as long as it runs
 // (Decision 4): only that session starts jobs.
 //
-// Only batch queues are kept (Decision 1): no printer, server, terminal,
-// or generic queues, and no forms. Characteristics (characteristics.go)
-// are defined and given to queues, but no job asks for any.
+// The file's format is Version 2 (Phase 161): batch queues, printer
+// queues on their printers, and generic printer queues (Queue.Kind); the
+// forms (forms.go), DEFAULT always among them; and a print job's options
+// and its files' (Job, File). A Version 1 file, Phase 98's, with batch
+// queues alone, is read as Version 2 (version1.go). Server and terminal
+// queues aren't kept. Characteristics (characteristics.go) are defined
+// and given to queues, and a print job may ask for them.
 //
 // # The rules
 //
@@ -48,8 +54,11 @@
 // every cell. A refusal is a *Refusal naming its JBC$_ condition.
 //
 // The rest of the rules are which job a queue runs next (NextJob: a
-// pending job, highest priority first, then in the order submitted, as
-// VMS 7.1 ran them, the phase doc's A.4), when a job held until a time
+// pending job its queue suits, highest priority first, then on a printer
+// queue the smallest, then in the order submitted, as VMS 7.1 ran them;
+// print.go), why a pending job waits (PendingReasons: its form's stock,
+// characteristics, lower case, size, or its queue's state), whether a
+// printer queue may start (one started queue to a printer), when a job held until a time
 // becomes pending (ReleaseDue, NextTime), what happens to a job when it
 // ends (Finish: requeued, retained, or gone, by the job's and the queue's
 // /RETAIN), and what a new session does with what the last one left

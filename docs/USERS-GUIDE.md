@@ -2010,7 +2010,7 @@ for one run.
 | `vax.default.volume.type` | The disk type, which determines the size of a new container (`RX50`, `RD54`, `RA81`, ...; see [Disk types](#disk-types)). | `RD54` (311,200 blocks) |
 | `vax.default.volume.directory` | The default directory, which is created in a new container. When this key is set, the directory is also the SYSTEM account's home directory, in place of `SYS$SYSROOT:[SYSMGR]`. | `[WORK]` |
 | `vax.authorization.file` | The authorization file, which is the govax equivalent of SYSUAF. It is a JSON host file of accounts and identifiers. govax creates it, with the SYSTEM and DEFAULT accounts, the first time it starts. A leading `~/` stands for your home directory. | `~/.govax/sysuaf.json` |
-| `vax.queue.file` | The queue database, a JSON host file that holds the batch queues and their jobs. govax creates it when the first queue is created. If the file exists but govax can't read it, govax stops at startup. A leading `~/` stands for your home directory. | `~/.govax/qman.json` |
+| `vax.queue.file` | The queue database, a JSON host file that holds the queues, their jobs, and the forms. govax creates it when the first queue is created, and saves a file an earlier govax wrote in the current format. If the file exists but govax can't read it, govax stops at startup. A leading `~/` stands for your home directory. | `~/.govax/qman.json` |
 | `vax.queue.autostart` | When govax starts the queue manager in a session, `true` brings each queue back as the last session left it (a started queue is started again); `false` brings every queue back stopped, as VMS's queues come back after a reboot. | `true` |
 
 If the default volume can't be used, govax reports the reason and

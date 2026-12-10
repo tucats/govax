@@ -2,6 +2,8 @@ package jobqueue
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/tucats/govax/internal/vmsdef"
@@ -147,21 +149,30 @@ func (d *Database) settle(q *Queue) {
 }
 
 // changeQueue applies set to a copy of q and keeps the copy only if it
-// passes the queue's checks, so a bad value changes nothing.
-func changeQueue(q *Queue, set func(*Queue)) error {
+// passes the queue's checks, so a bad value changes nothing: a form that
+// isn't defined is JBC$_NOSUCHFORM, a generic queue's queue that isn't
+// there JBC$_NODSTQUE or not a printer queue JBC$_INCQUETYP
+// (Database.queueRefs), any other bad value JBC$_INVPARVAL.
+func (d *Database) changeQueue(q *Queue, set func(*Queue)) error {
 	if set == nil {
 		return nil
 	}
 
 	c := *q
-	c.ACL = append([]ACE(nil), q.ACL...)
+	c.ACL = slices.Clone(q.ACL)
+	c.Characteristics = slices.Clone(q.Characteristics)
+	c.Generic = slices.Clone(q.Generic)
 
 	set(&c)
 
-	c.Name, c.State, c.Node = q.Name, q.State, q.Node // not set's to change
+	c.Name, c.Kind, c.State, c.Node = q.Name, q.Kind, q.State, q.Node // not set's to change
 
 	if err := c.check(); err != nil {
 		return &Refusal{Name: "JBC$_INVPARVAL", Detail: err.Error()}
+	}
+
+	if err := d.queueRefs(&c); err != nil {
+		return err
 	}
 
 	*q = c
@@ -169,28 +180,39 @@ func changeQueue(q *Queue, set func(*Queue)) error {
 	return nil
 }
 
-// CreateQueue is INITIALIZE/QUEUE/BATCH: a new queue named name with
-// NewQueue's defaults, changed by set (the qualifiers given), stopped.
-// A queue of that name that exists is changed instead, by set, if it is
-// stopped (JBC$_QUENOTMOD, changing nothing, if not), as VMS 7.1's
-// CREATE_QUEUE of an existing queue succeeded. created says which it
-// was. A name that isn't a queue's is JBC$_INVPARLEN or JBC$_INVQUENAM, a
-// value out of range JBC$_INVPARVAL.
+// CreateQueue is INITIALIZE/QUEUE/BATCH: CreateQueueOf a batch queue.
 func (d *Database) CreateQueue(name string, set func(*Queue)) (q *Queue, created bool, err error) {
+	return d.CreateQueueOf(name, KindBatch, set)
+}
+
+// CreateQueueOf is INITIALIZE/QUEUE: a new queue of kind kind named name
+// with NewQueueOf's defaults, changed by set (the qualifiers given),
+// stopped. A queue of that name that exists is changed instead, by set,
+// if it is of that kind (JBC$_INCQUETYP if not, as VMS 7.1 answered
+// INITIALIZE/QUEUE/BATCH of a printer queue) and stopped (JBC$_QUENOTMOD,
+// changing nothing, if not), as VMS 7.1's CREATE_QUEUE of an existing
+// queue succeeded. created says which it was. A name that isn't a
+// queue's is JBC$_INVPARLEN or JBC$_INVQUENAM, a value out of range
+// JBC$_INVPARVAL, and what changeQueue refuses as it says.
+func (d *Database) CreateQueueOf(name string, kind QueueKind, set func(*Queue)) (q *Queue, created bool, err error) {
 	if err := ValidQueueName(name); err != nil {
 		return nil, false, err
 	}
 
 	if q := d.Queue(name); q != nil {
+		if q.Kind != kind {
+			return q, false, refuse("JBC$_INCQUETYP")
+		}
+
 		if err := applyQueue(q, OpModifyQueue); err != nil {
 			return q, false, err
 		}
 
-		return q, false, changeQueue(q, set)
+		return q, false, d.changeQueue(q, set)
 	}
 
-	q = NewQueue(name)
-	if err := changeQueue(q, set); err != nil {
+	q = NewQueueOf(name, kind)
+	if err := d.changeQueue(q, set); err != nil {
 		return nil, false, err
 	}
 
@@ -208,14 +230,28 @@ func (d *Database) SetQueue(name string, set func(*Queue)) error {
 		return err
 	}
 
-	return changeQueue(q, set)
+	return d.changeQueue(q, set)
 }
 
 // StartQueue is START/QUEUE: the queue started (or continued) on node.
+// A printer queue must have a printer, which no other started queue has:
+// one without is SS$_IVDEVNAM, one whose printer another queue holds
+// SS$_DEVALLOC, as VMS 7.1 answered (A.4); whether the device is there
+// is the caller's to check.
 func (d *Database) StartQueue(name, node string) error {
 	q, err := d.queue(name)
 	if err != nil {
 		return err
+	}
+
+	if q.Kind == KindPrinter && q.State == QueueStopped {
+		if q.Device == "" {
+			return refuse("SS$_IVDEVNAM")
+		}
+
+		if d.DeviceQueue(q.Device) != nil {
+			return refuse("SS$_DEVALLOC")
+		}
 	}
 
 	if err := applyQueue(q, OpStartQueue); err != nil {
@@ -256,8 +292,10 @@ func (d *Database) StopQueueNext(name string) error {
 }
 
 // ResetQueue is STOP/QUEUE/RESET: the queue stopped at once, and each
-// executing job marked to end with JBC$_QUERESET. It returns those jobs,
-// whose processes the caller stops; each then goes to Finish.
+// executing job marked to end with JBC$_QUERESET, or on a printer queue
+// to be requeued, to print again from its start when the queue starts
+// (VMS 7.1's M26, A.5). It returns those jobs, whose processes (or
+// printing) the caller stops; each then goes to Finish.
 func (d *Database) ResetQueue(name string) ([]*Job, error) {
 	q, err := d.queue(name)
 	if err != nil {
@@ -271,17 +309,24 @@ func (d *Database) ResetQueue(name string) ([]*Job, error) {
 	var ending []*Job
 
 	for _, j := range d.QueueJobs(name) {
-		if j.Status == JobExecuting {
-			j.Ending = vmsdef.Symbols["JBC$_QUERESET"]
-			j.Requeue = nil
-			ending = append(ending, j)
+		if j.Status != JobExecuting {
+			continue
 		}
+
+		if q.Kind == KindPrinter {
+			j.Ending, j.Requeue = 0, &Requeue{}
+		} else {
+			j.Ending, j.Requeue = vmsdef.Symbols["JBC$_QUERESET"], nil
+		}
+
+		ending = append(ending, j)
 	}
 
 	return ending, nil
 }
 
-// DeleteQueue is DELETE/QUEUE: a stopped queue removed with its jobs.
+// DeleteQueue is DELETE/QUEUE: a stopped queue removed with its jobs. A
+// queue a generic queue names is JBC$_REFERENCED (A.4).
 func (d *Database) DeleteQueue(name string) error {
 	q, err := d.queue(name)
 	if err != nil {
@@ -290,6 +335,14 @@ func (d *Database) DeleteQueue(name string) error {
 
 	if err := applyQueue(q, OpDeleteQueue); err != nil {
 		return err
+	}
+
+	for _, g := range d.Queues {
+		for _, t := range g.Generic {
+			if strings.EqualFold(t, q.Name) {
+				return refuse("JBC$_REFERENCED")
+			}
+		}
 	}
 
 	kept := d.Jobs[:0]
@@ -307,6 +360,18 @@ func (d *Database) DeleteQueue(name string) error {
 			d.Queues = append(d.Queues[:i], d.Queues[i+1:]...)
 
 			break
+		}
+	}
+
+	return nil
+}
+
+// DeviceQueue returns the started (or paused, or stopping) printer queue
+// on device (any case), or nil: one queue at a time holds a printer.
+func (d *Database) DeviceQueue(device string) *Queue {
+	for _, q := range d.Queues {
+		if q.Kind == KindPrinter && q.Started() && strings.EqualFold(q.Device, device) {
+			return q
 		}
 	}
 

@@ -962,22 +962,15 @@ func (o quiObject) jobFlags() uint32 {
 	return flags
 }
 
-// pendingReason is a pending job's PENDING_JOB_REASON: its queue not
-// started, or at its job limit.
+// pendingReason is a pending job's PENDING_JOB_REASON: the ways its queue
+// doesn't suit it, or its queue not started, or at its job limit
+// (jobqueue's PendingReasons).
 func (o quiObject) pendingReason() uint32 {
-	if o.job.Status != jobqueue.JobPending || o.queue == nil {
+	if o.queue == nil {
 		return 0
 	}
 
-	if o.queue.State != jobqueue.QueueStarted {
-		return quiMask("PEND_QUEUE_STATE")
-	}
-
-	if o.d.Executing(o.queue.Name) >= o.queue.JobLimit {
-		return quiMask("PEND_QUEUE_BUSY")
-	}
-
-	return 0
+	return o.d.PendingReasons(o.job)
 }
 
 // jobPID is an executing job's process's PID, 0 for none here.
@@ -1041,7 +1034,17 @@ var quiJobItems = map[uint16]func(quiObject) itemValue{
 	quiCode("CPU_LIMIT"):            func(o quiObject) itemValue { return cpuTicks(o.job.CPUTime) },
 	quiCode("PENDING_JOB_REASON"):   func(o quiObject) itemValue { return itemLong(o.pendingReason()) },
 	quiCode("CONDITION_VECTOR"): func(o quiObject) itemValue {
-		return itemString(littleEndian(uint64(o.job.Condition), 4) + strings.Repeat("\x00", 8))
+		var b strings.Builder
+		for i := range jobqueue.MaxConditions {
+			var c uint32
+			if i < len(o.job.Conditions) {
+				c = o.job.Conditions[i]
+			}
+
+			b.WriteString(littleEndian(uint64(c), 4))
+		}
+
+		return itemString(b.String())
 	},
 	quiCode("JOB_PID"):         func(o quiObject) itemValue { return itemLong(o.jobPID()) },
 	quiCode("WSDEFAULT"):       func(o quiObject) itemValue { return itemLong(uint32(o.job.WSDefault)) },

@@ -188,7 +188,7 @@ func (d *Database) applyJob(j *Job, op JobOp, now time.Time) (removed bool, err 
 
 	// A job requeued from retention starts afresh.
 	if j.Status != JobRetained && j.Status != JobExecuting && !j.Completed.IsZero() {
-		j.Completed, j.CompletedQueue, j.Condition = time.Time{}, "", 0
+		j.Completed, j.CompletedQueue, j.Conditions = time.Time{}, "", nil
 	}
 
 	return false, nil
@@ -224,12 +224,17 @@ func (d *Database) nextEntry() (int, error) {
 	return 0, refuse("JBC$_NOQUESPACE")
 }
 
-// Submit is SUBMIT (ENTER_FILE): j entered in its queue, j.Queue, given
-// an entry number and a sequence, submitted now, and held (hold), held
-// until its /AFTER time, or pending. A queue that doesn't exist is
-// JBC$_NOSUCHQUE; a job whose fields are out of range JBC$_INVPARVAL.
-// j's fields are the caller's; Submit sets Entry, Sequence, Queue (to the
-// queue's own spelling), Submitted, and Status.
+// Submit is SUBMIT and PRINT (ENTER_FILE): j entered in its queue,
+// j.Queue, given an entry number and a sequence, submitted now, and held
+// (hold), held until its /AFTER time, or pending. A queue that doesn't
+// exist is JBC$_NOSUCHQUE; a job whose fields are out of range
+// JBC$_INVPARVAL; a form that isn't defined JBC$_NOSUCHFORM. j's fields
+// are the caller's; Submit sets Entry, Sequence, Queue (to the queue's
+// own spelling), Submitted, and Status, and a job for a printer queue
+// that names no form gets the queue's default form (every print job
+// VMS 7.1 showed had its /FORM, A.4; a job for a generic queue gets
+// DEFAULT, govax's choice, unconfirmed). A job may be entered in a queue
+// of any kind: VMS 7.1 took PRINT to a batch queue.
 func (d *Database) Submit(j *Job, hold bool, now time.Time) error {
 	q, err := d.queue(j.Queue)
 	if err != nil {
@@ -241,6 +246,20 @@ func (d *Database) Submit(j *Job, hold bool, now time.Time) error {
 	j.Queue = q.Name
 	j.Submitted = now
 	j.Sequence = d.NextSequence
+
+	switch {
+	case j.Form != "" || !q.Kind.Printing():
+	case q.Kind == KindPrinter:
+		j.Form = q.DefaultForm
+	default:
+		j.Form = DefaultFormName
+	}
+
+	if err := d.jobRefs(j); err != nil {
+		*j = saved
+
+		return err
+	}
 
 	if hold {
 		j.Status = JobHolding
@@ -311,6 +330,8 @@ func (d *Database) AlterJob(entry int, now time.Time, set func(*Job)) error {
 	c := *j
 	c.Files = slices.Clone(j.Files)
 	c.Parameters = slices.Clone(j.Parameters)
+	c.Characteristics = slices.Clone(j.Characteristics)
+	c.Conditions = slices.Clone(j.Conditions)
 
 	set(&c)
 
@@ -319,6 +340,10 @@ func (d *Database) AlterJob(entry int, now time.Time, set func(*Job)) error {
 
 	if err := c.check(); err != nil {
 		return &Refusal{Name: "JBC$_INVPARVAL", Detail: err.Error()}
+	}
+
+	if err := d.jobRefs(&c); err != nil {
+		return err
 	}
 
 	if c.Status == JobPending || c.Status == JobTimed {
@@ -381,6 +406,10 @@ func (d *Database) RequeueJob(entry int, queue string, r Requeue, now time.Time)
 			return nil, err
 		}
 
+		if err := d.sameFamily(j, q); err != nil {
+			return nil, err
+		}
+
 		r.Queue = q.Name
 	}
 
@@ -411,24 +440,25 @@ func (d *Database) SetRestartValue(entry int, value string) error {
 }
 
 // NextJob returns the job queue should start next, or nil: none unless
-// the queue is started (not paused or stopping) and runs fewer jobs than
-// its limit; then the pending job of highest priority, and of those the
-// first submitted (the phase doc's A.4).
+// the queue is started (not paused or stopping), isn't a generic queue,
+// and runs fewer jobs than its limit; then, of the pending jobs it suits
+// (print.go's mismatch), the one it takes first (runsFirst: the highest
+// priority, then on a printer queue the smallest, then the first
+// submitted; the phase doc's A.4, and Phase 161's A.4).
 func (d *Database) NextJob(queue string) *Job {
 	q := d.Queue(queue)
-	if q == nil || q.State != QueueStarted || d.Executing(q.Name) >= q.JobLimit {
+	if q == nil || q.State != QueueStarted || q.Kind == KindGeneric || d.Executing(q.Name) >= q.JobLimit {
 		return nil
 	}
 
 	var best *Job
 
 	for _, j := range d.QueueJobs(q.Name) {
-		if j.Status != JobPending {
+		if j.Status != JobPending || d.mismatch(j, q) != 0 {
 			continue
 		}
 
-		if best == nil || j.Priority > best.Priority ||
-			j.Priority == best.Priority && j.Sequence < best.Sequence {
+		if best == nil || runsFirst(q, j, best) < 0 {
 			best = j
 		}
 	}
@@ -520,7 +550,7 @@ func (d *Database) NextTime() (t time.Time, ok bool) {
 // A warning (BAT98R12's 0, its process stopped) is "on completion",
 // though /RETAIN=ERROR kept it.
 func (j *Job) RetainedOnError() bool {
-	sev := j.Condition & 7
+	sev := j.Condition() & 7
 
 	return sev == 2 || sev == 4
 }
@@ -548,7 +578,15 @@ func keeps(j *Job, q *Queue, cond uint32) bool {
 	return false
 }
 
-// Finish is an executing job's process ending with status status. The
+// Finish is an executing job's process ending with status status:
+// FinishVector with a vector of that one value.
+func (d *Database) Finish(entry int, status uint32, now time.Time) *Job {
+	return d.FinishVector(entry, []uint32{status}, now)
+}
+
+// FinishVector is an executing job ending with the condition vector
+// vector (its first value its status; a print job's symbiont's condition
+// and its reasons, up to three, Decision 12). The
 // job is requeued if STOP/QUEUE/REQUEUE asked (pending or held, a restart,
 // checkpointed if it has a restart value); otherwise its condition is the
 // reason it was ended (Ending) or status, and it is retained if /RETAIN
@@ -556,7 +594,7 @@ func keeps(j *Job, q *Queue, cond uint32) bool {
 // job if it is still in the database, nil if removed; a job no longer
 // there (its queue deleted) is nothing to do. A stopping queue whose last
 // job this was stops.
-func (d *Database) Finish(entry int, status uint32, now time.Time) *Job {
+func (d *Database) FinishVector(entry int, vector []uint32, now time.Time) *Job {
 	j := d.Job(entry)
 	if j == nil || j.Status != JobExecuting {
 		return nil
@@ -590,9 +628,18 @@ func (d *Database) Finish(entry int, status uint32, now time.Time) *Job {
 		return j
 	}
 
-	cond := status
+	vector = slices.Clone(vector[:min(len(vector), MaxConditions)])
 	if j.Ending != 0 {
-		cond = j.Ending
+		vector = []uint32{j.Ending}
+	}
+
+	for len(vector) > 0 && vector[len(vector)-1] == 0 {
+		vector = vector[:len(vector)-1] // a status of 0 is none, as Version 1 kept it
+	}
+
+	var cond uint32
+	if len(vector) > 0 {
+		cond = vector[0]
 	}
 
 	deleting := j.Deleting
@@ -605,7 +652,7 @@ func (d *Database) Finish(entry int, status uint32, now time.Time) *Job {
 	}
 
 	j.Status = JobRetained
-	j.Condition = cond
+	j.Conditions = vector
 	j.Completed = now
 	j.CompletedQueue = j.Queue
 
@@ -694,9 +741,10 @@ func (d *Database) ExpireRetained(now time.Time) []*Job {
 // MoveJob is SET ENTRY/REQUEUE=queue of a job not executing: entry moved
 // to the queue named to, where it keeps its status and its place among
 // jobs of its priority (its Sequence). An executing job is JBC$_EXECUTING
-// (it is STOP/QUEUE/REQUEUE's), a queue that isn't there JBC$_NOSUCHQUE.
-// VMS 7.1 moved a pending job to a stopped queue that had never been
-// started (BAT98.LOG's case 141).
+// (it is STOP/QUEUE/REQUEUE's), a queue that isn't there JBC$_NOSUCHQUE,
+// a print job to a batch queue (or a batch job to a printer queue)
+// JBC$_INCQUETYP (A.4). VMS 7.1 moved a pending job to a stopped queue
+// that had never been started (BAT98.LOG's case 141).
 func (d *Database) MoveJob(entry int, to string, now time.Time) error {
 	j, err := d.job(entry, "")
 	if err != nil {
@@ -705,6 +753,10 @@ func (d *Database) MoveJob(entry int, to string, now time.Time) error {
 
 	q, err := d.queue(to)
 	if err != nil {
+		return err
+	}
+
+	if err := d.sameFamily(j, q); err != nil {
 		return err
 	}
 
@@ -724,21 +776,34 @@ func (d *Database) MoveJob(entry int, to string, now time.Time) error {
 var statusRank = [...]int{JobExecuting: 0, JobPending: 1, JobTimed: 2, JobHolding: 3, JobRetained: 4}
 
 // Order returns the jobs in the queue named name in the order SHOW QUEUE
-// lists them: by status (statusRank); pending jobs by priority, highest
-// first, then in the order submitted (the order NextJob takes them in);
-// the rest in the order submitted (unconfirmed for every status but
-// pending: in the probe's listings the order submitted was also the order
-// of the jobs' /AFTER times, starts, and completions).
+// lists them: by status (statusRank); pending jobs in the order NextJob
+// takes them (runsFirst), a printer queue's waiting for their stock after
+// the rest (Phase 161's J46, where one came after jobs of lower priority:
+// unconfirmed as a rule); the rest in the order submitted (unconfirmed for
+// every status but pending: in the probe's listings the order submitted
+// was also the order of the jobs' /AFTER times, starts, and completions).
 func (d *Database) Order(name string) []*Job {
 	jobs := d.QueueJobs(name)
+	q := d.Queue(name)
+	stock := quiMask("PEND_STOCK_MISMATCH")
+
+	waitsForStock := func(j *Job) bool { return q != nil && d.mismatch(j, q)&stock != 0 }
 
 	slices.SortStableFunc(jobs, func(a, b *Job) int {
 		if r := statusRank[a.Status] - statusRank[b.Status]; r != 0 {
 			return r
 		}
 
-		if a.Status == JobPending && a.Priority != b.Priority {
-			return b.Priority - a.Priority
+		if a.Status == JobPending {
+			if wa, wb := waitsForStock(a), waitsForStock(b); wa != wb {
+				if wa {
+					return 1
+				}
+
+				return -1
+			}
+
+			return runsFirst(q, a, b)
 		}
 
 		return int(a.Sequence - b.Sequence)

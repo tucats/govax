@@ -10,7 +10,8 @@ section MORE) run the same day, its answers A.5. Subtask 3 (the old
 PRINT goes) done 2026-12-09. Subtask 4 (definitions and messages) done
 2026-12-09, with a third, short run of the probe (A.6). Subtask 5 (the
 host side, `internal/hostprint`) done 2026-12-09. Subtask 6 (printer
-devices) done 2026-12-09. Next: subtask 7.
+devices) done 2026-12-09. Subtask 7 (the database, Version 2) done
+2026-12-09. Next: subtask 8.
 
 The author's request (2026-12-09), in one phase even if it has more
 subtasks than usual: support VMS's PRINT command and print queues.
@@ -1006,7 +1007,7 @@ Each is one commit, with tests, stopping for review.
 6. **Printer devices** (Decision 3) (done 2026-12-09): the LP class and units in
    `internal/io`, SHOW DEVICE, `$GETDVI`/`F$GETDVI`, SET PRINTER, SHOW
    PRINTER; held to the probe.
-7. **The database** (Decision 12): Version 2, the loading of Version 1,
+7. **The database** (Decision 12) (done 2026-12-09): Version 2, the loading of Version 1,
    forms, the printer queue's and print job's fields, the rules.
 8. **Printer queues and forms**: INITIALIZE/QUEUE `/ON` and the rest,
    START/QUEUE, STOP/QUEUE `/ABORT`, SET QUEUE, DELETE/QUEUE, SHOW QUEUE
@@ -1488,3 +1489,67 @@ line its default (Decisions 4 and 8).
   fixed: subtask 5 left `corevms`'s `TestNoUncheckedHostAccess` failing,
   `hostprint`'s `Printer.Create` and `ShellRunner.Run` not in its list of
   reasons; they are, with theirs. Subtask 6 is done.
+- **2026-12-09** Subtask 7, the database. `jobqueue.Version` is 2. A
+  queue has a `Kind` (BATCH, PRINTER, GENERIC; a Version 1 file's are
+  batch) and a printer queue's fields: `Device`, `Form` (mounted) and
+  `DefaultForm` (both DEFAULT when new), `Defaults` (/DEFAULT's NOFEED and
+  FLAG, BURST, TRAILER as `Pages`: DEFAULT, NONE, ALL, ONE), `Separate`,
+  a generic queue's `Generic` list, `NoEnableGeneric`, `Processor`,
+  `NoRecordBlocking`, `NoSizeSchedule`, `BlockMinimum`/`BlockMaximum`,
+  and `Lowercase` (the printer's, which the manager records when it
+  starts the queue; subtask 8). `Queue.check` keeps each kind to its own
+  fields (a printer or generic queue's job limit 1, no working-set or CPU
+  values, as DCL's CONFLICTs say). A job has its `Form`, `Characteristics`
+  (now kept: a job waits for them), `JobCount`, `Operator`, `Lowercase`,
+  and the job-wide `Feed` (a `Switch`: DEFAULT, OFF, ON, VMS's value and
+  `_EXP` bits) and `Flag`, `Burst`, `Trailer`; a file its `Blocks`,
+  `Copies`, `FirstPage`/`LastPage`, `Header`, `Space`, `Passall`,
+  `Delete`, and its own `Feed`, `Flag`, `Burst`, `Trailer`. A job's
+  condition is `Conditions`, up to three (`Condition()` the first;
+  `FinishVector`, which `Finish` calls with one), and `$GETQUI`'s
+  CONDITION_VECTOR returns all three; SHOW ENTRY shows each, `%` then
+  `-`. Forms (`forms.go`): DEFAULT always there; `DefineForm` and
+  `DeleteForm` with F02 to F22's answers (DUPFORMNAME, DUPFORM for number
+  0 too, INVFORNAM, INCFORMPAR for margins past the page, a change of a
+  name with its own number), the DCL Dictionary's ranges, and its rules
+  that /WRAP and /TRUNCATE conflict and a used form's stock can't change
+  (`JBC$_STKNOTCHANGE`); `Form.SetWrap` turns truncation off, as
+  PRT161_F's /WRAP did. A Version 1 file (`version1.go`) is read with its
+  job's `condition` made the vector's first, DEFAULT added, and is saved
+  as Version 2; a Version 2 file with `condition` is refused. The rules:
+  `CreateQueueOf` (an existing queue of another kind `JBC$_INCQUETYP`, as
+  INITIALIZE/QUEUE/BATCH of a printer queue was); `StartQueue` of a
+  printer queue with no device `SS$_IVDEVNAM`, and of one whose printer a
+  started (or paused, or stopping) queue holds `SS$_DEVALLOC`
+  (`DeviceQueue`; `Check` refuses two started queues on one printer);
+  a missing form `JBC$_NOSUCHFORM`, a generic queue's missing queue
+  `JBC$_NODSTQUE` and batch queue `JBC$_INCQUETYP`; DELETE/QUEUE of a
+  generic queue's queue `JBC$_REFERENCED`; STOP/QUEUE/RESET of a printer
+  queue requeues its printing job (M26) where a batch queue's ends with
+  QUERESET; SET ENTRY/REQUEUE and STOP/QUEUE/REQUEUE between a printer
+  (or generic) queue and a batch queue `JBC$_INCQUETYP`; `Submit` gives
+  a job on a printer queue its queue's default form. `print.go`: a
+  printer queue suits a job when the job's form's stock is the mounted
+  form's, the queue has the job's characteristics (any queue checks
+  those), it prints lower case if the job is `/LOWERCASE`, and the job's
+  size (`Job.Size`, blocks times copies times job count) is within
+  `/BLOCK_LIMIT`; `NextJob` takes the suited pending job of highest
+  priority, then (scheduling by size) the smallest, then the first
+  submitted, and a generic queue starts none; `PendingReasons` gives
+  PENDING_JOB_REASON's bits (corevms's `$GETQUI` now uses it), a
+  mismatch before the queue's state, as J14, J16, and J23 named theirs on
+  a stopped queue; `Order` lists pending jobs the same way, those waiting
+  for their stock last (J46). Tests (`print_test.go`): the forms against
+  F01 to F15 and M02, the queues against QUEUES and GENERIC, the jobs'
+  order against J46, the reasons, the moves, the reset, the vector, a
+  Version 1 file read and saved, and every field written and read back.
+  Unconfirmed, govax's choices: a form number past 9999 is
+  `JBC$_INVPARVAL` (VMS 7.1 took 1000); a page of one line or column is
+  allowed; a redefinition keeps the attributes it doesn't give; a job's
+  use of a form counts for STKNOTCHANGE and REFERENCED as a queue's did;
+  a job for a generic queue gets form DEFAULT; whether VMS sets
+  PEND_QUEUE_STATE beside a mismatch's bit; that only a stock mismatch
+  sorts a job last (J46's one case); and a job's characteristics checked
+  on a batch queue too. USERS-GUIDE.md's `vax.queue.file`, HELP
+  CONFIGURATION KEYS, and VAX-VMS-INTERNALS.md's database paragraph say
+  what the file now holds. Subtask 7 is done.

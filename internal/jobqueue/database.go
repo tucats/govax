@@ -11,7 +11,11 @@ import (
 
 // Version is the file's format: Parse refuses a file of another, so a
 // later govax that changes the format can say so rather than misread it.
-const Version = 1
+// Version 2 (Phase 161, Decision 12) added printer and generic queues,
+// forms, print jobs' and their files' options, and a job's condition
+// vector; Parse reads a Version 1 file as Version 2 (version1.go), and
+// Save writes Version 2.
+const Version = 2
 
 // MaxEntry is the highest entry number the manager gives a job, VMS's
 // default (the phase doc's A.1): after it, numbering starts again at 1,
@@ -28,6 +32,8 @@ const (
 	MaxParameter  = 255 // the longest parameter
 	MaxJobName    = 39  // /NAME's longest
 	DefaultJobPri = 100 // a job's /PRIORITY when none is given
+	MaxCopies     = 255 // /COPIES and /JOB_COUNT are 1 to 255
+	MaxConditions = 3   // a job's condition vector holds three
 )
 
 // Database is the whole queue database: the manager's state, every queue,
@@ -58,6 +64,10 @@ type Database struct {
 	// Characteristics are the characteristics DEFINE/CHARACTERISTIC
 	// defined, in order of name (characteristics.go).
 	Characteristics []Characteristic `json:"characteristics,omitempty"`
+
+	// Forms are the forms, in order of name, DEFAULT always among them
+	// (forms.go).
+	Forms []Form `json:"forms"`
 }
 
 // Manager is the queue manager's state (SHOW QUEUE/MANAGER).
@@ -73,10 +83,17 @@ type Manager struct {
 	Started time.Time `json:"started,omitzero"`
 }
 
-// Queue is one batch queue.
+// Queue is one queue: a batch queue, a printer queue, or a generic
+// printer queue (Kind). The fields from WSDefault to CPUMaximum are a
+// batch queue's alone, and those from Device on a printer queue's or a
+// generic queue's (Queue.check).
 type Queue struct {
 	// Name is the queue's name, 1 to 31 letters, digits, "$", and "_".
 	Name string `json:"name"`
+
+	// Kind is what the queue runs; a Version 1 file's queues are batch
+	// queues.
+	Kind QueueKind `json:"kind"`
 
 	// State is the queue's state.
 	State QueueState `json:"state"`
@@ -88,7 +105,8 @@ type Queue struct {
 	// Description is /DESCRIPTION's text.
 	Description string `json:"description,omitempty"`
 
-	// JobLimit is how many jobs the queue runs at once, 1 to 255.
+	// JobLimit is how many jobs the queue runs at once, 1 to 255; a
+	// printer or generic queue's is 1.
 	JobLimit int `json:"job_limit"`
 
 	// BasePriority is the base priority (and authorized priority) its
@@ -122,20 +140,99 @@ type Queue struct {
 	// increasing order (characteristics.go). A number needn't have a
 	// name: /CHARACTERISTICS takes either.
 	Characteristics []int `json:"characteristics,omitempty"`
+
+	// Device is a printer queue's printer, /ON's device as the caller
+	// keeps it ("LPA0:"), "" when none was given (START/QUEUE is then
+	// SS$_IVDEVNAM). Several queues may name one device; only one of
+	// them may be started.
+	Device string `json:"device,omitempty"`
+
+	// Form is the form mounted on a printer queue (/FORM_MOUNTED), and
+	// DefaultForm the form its jobs get when they ask for none
+	// (/DEFAULT=FORM=); both DEFAULT on a new printer queue.
+	Form        string `json:"form,omitempty"`
+	DefaultForm string `json:"default_form,omitempty"`
+
+	// Defaults is a printer queue's /DEFAULT: the file options a job gets
+	// when it gives none.
+	Defaults Defaults `json:"defaults,omitzero"`
+
+	// Separate is a printer queue's /SEPARATE: the job pages every job
+	// gets, whatever it asks.
+	Separate Separate `json:"separate,omitzero"`
+
+	// Generic is a generic queue's printer queues (/GENERIC=(...)); with
+	// none, any printer queue not NoEnableGeneric takes its jobs.
+	Generic []string `json:"generic,omitempty"`
+
+	// NoEnableGeneric is a printer queue's /NOENABLE_GENERIC: a generic
+	// queue naming no queues passes it no jobs.
+	NoEnableGeneric bool `json:"no_enable_generic,omitempty"`
+
+	// Processor is /PROCESSOR's symbiont, kept to be shown ("PRTSMB", the
+	// only one govax has: Decision 1); "" when not given.
+	Processor string `json:"processor,omitempty"`
+
+	// NoRecordBlocking is /NORECORD_BLOCKING, and NoSizeSchedule
+	// /SCHEDULE=NOSIZE (a printer queue takes smaller jobs first by
+	// default).
+	NoRecordBlocking bool `json:"no_record_blocking,omitempty"`
+	NoSizeSchedule   bool `json:"no_size_schedule,omitempty"`
+
+	// BlockMinimum and BlockMaximum are /BLOCK_LIMIT's sizes: a job of
+	// fewer or more blocks waits. 0 is no limit.
+	BlockMinimum int `json:"block_minimum,omitempty"`
+	BlockMaximum int `json:"block_maximum,omitempty"`
+
+	// Lowercase says the queue's printer prints lower case, as the
+	// manager found it when it last started the queue: a /LOWERCASE job
+	// waits on a queue without it (A.4's J23).
+	Lowercase bool `json:"lowercase,omitempty"`
+}
+
+// Defaults is a printer queue's /DEFAULT: whether its jobs' files are
+// paginated (FEED, the default, or NOFEED) and the file pages they get
+// (FLAG, BURST, TRAILER, each =ALL or =ONE), when a job doesn't say.
+type Defaults struct {
+	NoFeed  bool  `json:"no_feed,omitempty"`
+	Flag    Pages `json:"flag,omitzero"`
+	Burst   Pages `json:"burst,omitzero"`
+	Trailer Pages `json:"trailer,omitzero"`
+}
+
+// Separate is a printer queue's /SEPARATE: the job flag, burst, and
+// trailer pages around every job.
+type Separate struct {
+	Flag    bool `json:"flag,omitempty"`
+	Burst   bool `json:"burst,omitempty"`
+	Trailer bool `json:"trailer,omitempty"`
 }
 
 // NewQueue returns a batch queue named name with VMS's defaults: a job
 // limit of 1, base priority 4, owner [SYSTEM], (S:M,O:D,G:R,W:S),
 // stopped.
-func NewQueue(name string) *Queue {
-	return &Queue{
+func NewQueue(name string) *Queue { return NewQueueOf(name, KindBatch) }
+
+// NewQueueOf returns a queue of kind kind named name with VMS's defaults
+// (the phase doc's A.4): a batch queue's as NewQueue says; a printer
+// queue's the same, with form DEFAULT mounted and its default; a generic
+// queue's the same, with no forms.
+func NewQueueOf(name string, kind QueueKind) *Queue {
+	q := &Queue{
 		Name:         name,
+		Kind:         kind,
 		State:        QueueStopped,
 		JobLimit:     1,
 		BasePriority: 4,
 		Owner:        SystemUIC,
 		Protection:   DefaultProtection,
 	}
+
+	if kind == KindPrinter {
+		q.Form, q.DefaultForm = DefaultFormName, DefaultFormName
+	}
+
+	return q
 }
 
 // Profile is the queue's protection as internal/security's rule takes
@@ -158,16 +255,49 @@ func (q *Queue) Profile() security.Profile {
 // paused, or stopping, anything but stopped.
 func (q *Queue) Started() bool { return q.State != QueueStopped }
 
-// File is one of a job's files.
+// File is one of a job's files: a batch job's command procedure, or a
+// print job's file to print with its options (PRINT's positional
+// qualifiers, given after the file or, before every file, to each).
 type File struct {
 	// Spec is the file's full name, "_GOVAX$DUA1:[000000]BAT98OK.COM;1".
 	Spec string `json:"spec"`
 
 	// ID is the file's file ID, by which the job holds it.
 	ID FileID `json:"id"`
+
+	// Blocks is the file's size in blocks when it was queued.
+	Blocks int `json:"blocks,omitempty"`
+
+	// Copies is /COPIES, 1 to 255; 0 (a batch job's file) is 1.
+	Copies int `json:"copies,omitempty"`
+
+	// FirstPage and LastPage are /PAGES's range, 0 when not given.
+	FirstPage int `json:"first_page,omitempty"`
+	LastPage  int `json:"last_page,omitempty"`
+
+	// Header is /HEADER, Space /SPACE (double spacing), Passall
+	// /PASSALL, Delete /DELETE (the file deleted when its job leaves the
+	// queue, Decision 13).
+	Header  bool `json:"header,omitempty"`
+	Space   bool `json:"space,omitempty"`
+	Passall bool `json:"passall,omitempty"`
+	Delete  bool `json:"delete,omitempty"`
+
+	// Feed is the file's /[NO]FEED, Flag, Burst, and Trailer its own
+	// /[NO]FLAG, /[NO]BURST, and /[NO]TRAILER; each SwitchDefault leaves
+	// it to the job and its queue.
+	Feed    Switch `json:"feed,omitzero"`
+	Flag    Switch `json:"flag,omitzero"`
+	Burst   Switch `json:"burst,omitzero"`
+	Trailer Switch `json:"trailer,omitzero"`
 }
 
-// Job is one batch job.
+// CopyCount is the file's /COPIES, 1 when not given.
+func (f *File) CopyCount() int { return max(f.Copies, 1) }
+
+// Job is one job: a batch job, or a print job (a job in a printer or
+// generic queue, or PRINTed to a batch queue). The fields from Form on
+// are a print job's.
 type Job struct {
 	// Entry is the job's entry number, unique among the manager's jobs.
 	Entry int `json:"entry"`
@@ -236,8 +366,8 @@ type Job struct {
 	Retain      Retain    `json:"retain,omitzero"`
 	RetainUntil time.Time `json:"retain_until,omitzero"`
 
-	// Notify is /NOTIFY, Note /NOTE's text, Delete /DELETE (the files
-	// deleted after the job).
+	// Notify is /NOTIFY, Note /NOTE's text, Delete a batch job's /DELETE
+	// (its files deleted after the job; a print job's are each file's).
 	Notify bool   `json:"notify,omitempty"`
 	Note   string `json:"note,omitempty"`
 	Delete bool   `json:"delete,omitempty"`
@@ -251,9 +381,12 @@ type Job struct {
 	// CompletedQueue is the queue it ended on.
 	CompletedQueue string `json:"completed_queue,omitempty"`
 
-	// Condition is how it ended: its last file's status, or the reason
-	// it was ended (JBC$_JOBABORT, JBC$_QUERESET), a condition value.
-	Condition uint32 `json:"condition,omitempty"`
+	// Conditions is how it ended, a condition vector of up to three
+	// values (Decision 12, after A.6): its last file's status, or the
+	// reason it was ended (JBC$_JOBABORT, JBC$_QUERESET); a print job's
+	// failure is the symbiont's condition and then its reasons, as SHOW
+	// ENTRY shows them. A Version 1 file's one condition is the first.
+	Conditions []uint32 `json:"conditions,omitempty"`
 
 	// Ending is the condition an executing job is being ended with, by
 	// DELETE/ENTRY, STOP/QUEUE/ENTRY, or STOP/QUEUE/RESET: Finish gives
@@ -286,6 +419,62 @@ type Job struct {
 	// PID is the executing job's process, known only to the session
 	// running it; it isn't saved.
 	PID uint32 `json:"-"`
+
+	// Form is a print job's form: /FORM, or when it gives none its
+	// queue's default form, as Submit gives it. A job in a batch queue
+	// has none.
+	Form string `json:"form,omitempty"`
+
+	// Characteristics are the characteristics the job needs its queue to
+	// have (/CHARACTERISTICS), by number in increasing order: until it
+	// has them all the job waits.
+	Characteristics []int `json:"characteristics,omitempty"`
+
+	// JobCount is /JOB_COUNT, how many times the whole job prints, 1 to
+	// 255; 0 (a batch job's) is 1.
+	JobCount int `json:"job_count,omitempty"`
+
+	// Operator is /OPERATOR's message, sent to the operator when the job
+	// starts.
+	Operator string `json:"operator,omitempty"`
+
+	// Lowercase is /LOWERCASE: the job waits for a printer that prints
+	// lower case.
+	Lowercase bool `json:"lowercase,omitempty"`
+
+	// Feed is /[NO]FEED given before the files, and Flag, Burst, and
+	// Trailer /FLAG, /BURST, and /TRAILER so given (=ALL or =ONE): the
+	// job's own choice for its files, the queue's /DEFAULT deciding what
+	// it leaves.
+	Feed    Switch `json:"feed,omitzero"`
+	Flag    Pages  `json:"flag,omitzero"`
+	Burst   Pages  `json:"burst,omitzero"`
+	Trailer Pages  `json:"trailer,omitzero"`
+}
+
+// Condition is the first value of the job's condition vector, 0 for
+// none.
+func (j *Job) Condition() uint32 {
+	if len(j.Conditions) == 0 {
+		return 0
+	}
+
+	return j.Conditions[0]
+}
+
+// Count is the job's /JOB_COUNT, 1 when not given.
+func (j *Job) Count() int { return max(j.JobCount, 1) }
+
+// Size is the job's size in blocks, as SHOW QUEUE shows it and a queue
+// that schedules by size orders its jobs: its files' blocks times their
+// copies, times the job count (A.4).
+func (j *Job) Size() int {
+	n := 0
+	for i := range j.Files {
+		n += j.Files[i].Blocks * j.Files[i].CopyCount()
+	}
+
+	return n * j.Count()
 }
 
 // Requeue is a STOP/QUEUE/REQUEUE waiting for a job's run to end.
@@ -297,8 +486,8 @@ type Requeue struct {
 	Hold bool `json:"hold,omitempty"`
 }
 
-// New returns an empty database: no queues, no jobs, the manager
-// stopped, numbering from 1.
+// New returns an empty database: no queues, no jobs, form DEFAULT, the
+// manager stopped, numbering from 1.
 func New() *Database {
 	return &Database{
 		Version:      Version,
@@ -306,6 +495,7 @@ func New() *Database {
 		NextSequence: 1,
 		Queues:       []*Queue{},
 		Jobs:         []*Job{},
+		Forms:        []Form{defaultForm()},
 	}
 }
 
@@ -469,12 +659,73 @@ func (d *Database) Check() error {
 			return fmt.Errorf("job %d is in queue %q, which isn't in the file", j.Entry, j.Queue)
 		}
 
+		if j.Form != "" && d.Form(j.Form) == nil {
+			return fmt.Errorf("job %d's form %q isn't in the file", j.Entry, j.Form)
+		}
+
 		if j.Sequence >= d.NextSequence {
 			return fmt.Errorf("job %d's sequence %d isn't below next_sequence %d", j.Entry, j.Sequence, d.NextSequence)
 		}
 	}
 
+	if err := d.checkQueueRefs(); err != nil {
+		return err
+	}
+
+	if err := d.checkForms(); err != nil {
+		return err
+	}
+
 	return d.checkCharacteristics()
+}
+
+// checkQueueRefs verifies what the queues name: each printer queue's
+// forms defined; each generic queue's queues printer queues in the file;
+// no two queues on one device started.
+func (d *Database) checkQueueRefs() error {
+	started := map[string]string{}
+
+	for _, q := range d.Queues {
+		if err := d.queueRefs(q); err != nil {
+			return fmt.Errorf("queue %q: %v", q.Name, err)
+		}
+
+		if q.Kind != KindPrinter || !q.Started() {
+			continue
+		}
+
+		key := strings.ToUpper(q.Device)
+		if other, ok := started[key]; ok {
+			return fmt.Errorf("queues %q and %q are both started on %s", other, q.Name, q.Device)
+		}
+
+		started[key] = q.Name
+	}
+
+	return nil
+}
+
+// queueRefs checks the forms and queues q names, the JBC condition its
+// Refusal gives naming what is wrong: JBC$_NOSUCHFORM for a form not
+// defined, JBC$_NODSTQUE for a generic queue's queue that isn't there,
+// JBC$_INCQUETYP for one that isn't a printer queue (A.4's GENERIC).
+func (d *Database) queueRefs(q *Queue) error {
+	for _, name := range []string{q.Form, q.DefaultForm} {
+		if name != "" && d.Form(name) == nil {
+			return &Refusal{Name: "JBC$_NOSUCHFORM", Detail: "form " + name}
+		}
+	}
+
+	for _, name := range q.Generic {
+		switch t := d.Queue(name); {
+		case t == nil:
+			return &Refusal{Name: "JBC$_NODSTQUE", Detail: "queue " + name}
+		case t.Kind != KindPrinter:
+			return &Refusal{Name: "JBC$_INCQUETYP", Detail: "queue " + name}
+		}
+	}
+
+	return nil
 }
 
 // check verifies one queue's fields.
@@ -500,12 +751,80 @@ func (q *Queue) check() error {
 		}
 	}
 
-	for i, n := range q.Characteristics {
+	if err := checkCharacteristicList(q.Characteristics); err != nil {
+		return err
+	}
+
+	return q.checkKind()
+}
+
+// checkKind verifies that a queue has only its kind's fields: a batch
+// queue none of a printer queue's; a printer or generic queue a job limit
+// of 1 and none of a batch queue's working-set and CPU values (DCL's
+// INITIALIZE/QUEUE refused them, A.4); a printer queue its two forms and
+// no generic list; a generic queue no device or printer options.
+func (q *Queue) checkKind() error {
+	printerOnly := q.Device != "" || q.Form != "" || q.DefaultForm != "" || !q.Defaults.isZero() ||
+		q.Separate != (Separate{}) || q.NoEnableGeneric || q.Processor != "" || q.NoRecordBlocking ||
+		q.NoSizeSchedule || q.BlockMinimum != 0 || q.BlockMaximum != 0 || q.Lowercase
+
+	switch q.Kind {
+	case KindBatch:
+		if printerOnly || len(q.Generic) > 0 {
+			return fmt.Errorf("a batch queue with a printer queue's options")
+		}
+
+		return nil
+	case KindPrinter, KindGeneric:
+	default:
+		return fmt.Errorf("kind %d unknown", q.Kind)
+	}
+
+	switch {
+	case q.JobLimit != 1:
+		return fmt.Errorf("a %s queue's job_limit is 1, not %d", strings.ToLower(q.Kind.String()), q.JobLimit)
+	case q.WSDefault != 0 || q.WSQuota != 0 || q.WSExtent != 0 || q.CPUDefault != 0 || q.CPUMaximum != 0:
+		return fmt.Errorf("a %s queue with a batch queue's options", strings.ToLower(q.Kind.String()))
+	case q.BlockMinimum < 0 || q.BlockMaximum < 0:
+		return fmt.Errorf("a negative block limit")
+	case q.BlockMaximum != 0 && q.BlockMinimum > q.BlockMaximum:
+		return fmt.Errorf("block limit (%d,%d): the least above the most", q.BlockMinimum, q.BlockMaximum)
+	}
+
+	if q.Kind == KindPrinter {
+		if q.Form == "" || q.DefaultForm == "" || len(q.Generic) > 0 {
+			return fmt.Errorf("a printer queue needs its forms, and has no generic list")
+		}
+
+		return nil
+	}
+
+	if printerOnly {
+		return fmt.Errorf("a generic queue with a printer queue's options")
+	}
+
+	for _, name := range q.Generic {
+		if ValidQueueName(name) != nil {
+			return fmt.Errorf("generic list: %q is not a queue name", name)
+		}
+	}
+
+	return nil
+}
+
+// isZero reports whether a queue's /DEFAULT is the default's: FEED and
+// no pages.
+func (o Defaults) isZero() bool { return o == Defaults{} }
+
+// checkCharacteristicList verifies a queue's or job's characteristics:
+// each number in range, in increasing order.
+func checkCharacteristicList(list []int) error {
+	for i, n := range list {
 		if n < 0 || n > MaxCharacteristic {
 			return fmt.Errorf("characteristic %d is not from 0 to %d", n, MaxCharacteristic)
 		}
 
-		if i > 0 && n <= q.Characteristics[i-1] {
+		if i > 0 && n <= list[i-1] {
 			return fmt.Errorf("characteristics not in increasing order")
 		}
 	}
@@ -542,11 +861,45 @@ func (j *Job) check() error {
 		return fmt.Errorf("a requeue for a job not executing")
 	case (j.Ending != 0 || j.Deleting) && j.Status != JobExecuting:
 		return fmt.Errorf("an ending for a job not executing")
+	case len(j.Conditions) > MaxConditions:
+		return fmt.Errorf("%d conditions, more than %d", len(j.Conditions), MaxConditions)
+	case j.JobCount < 0 || j.JobCount > MaxCopies:
+		return fmt.Errorf("job_count %d is not from 1 to %d", j.JobCount, MaxCopies)
+	case j.Flag > PagesOne || j.Burst > PagesOne || j.Trailer > PagesOne || j.Flag < 0 || j.Burst < 0 || j.Trailer < 0:
+		return fmt.Errorf("a page choice unknown")
+	case j.Feed < 0 || j.Feed > SwitchOn:
+		return fmt.Errorf("a feed setting unknown")
 	}
 
 	for _, p := range j.Parameters {
 		if len(p) > MaxParameter {
 			return fmt.Errorf("a parameter longer than %d characters", MaxParameter)
+		}
+	}
+
+	for i := range j.Files {
+		if err := j.Files[i].check(); err != nil {
+			return fmt.Errorf("file %d: %w", i+1, err)
+		}
+	}
+
+	return checkCharacteristicList(j.Characteristics)
+}
+
+// check verifies one file's print options.
+func (f *File) check() error {
+	switch {
+	case f.Blocks < 0:
+		return fmt.Errorf("blocks %d is negative", f.Blocks)
+	case f.Copies < 0 || f.Copies > MaxCopies:
+		return fmt.Errorf("copies %d is not from 1 to %d", f.Copies, MaxCopies)
+	case f.FirstPage < 0 || f.LastPage < 0:
+		return fmt.Errorf("a negative page number")
+	}
+
+	for _, s := range []Switch{f.Feed, f.Flag, f.Burst, f.Trailer} {
+		if s < SwitchDefault || s > SwitchOn {
+			return fmt.Errorf("a switch setting unknown")
 		}
 	}
 

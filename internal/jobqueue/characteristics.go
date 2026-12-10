@@ -11,10 +11,11 @@ import (
 // something about a queue that matters to the jobs it runs (a printer's
 // ink, a batch queue's special hardware); the system manager may give a
 // number a name (DEFINE/CHARACTERISTIC), and a queue has a set of them
-// (INITIALIZE/QUEUE/CHARACTERISTICS=(...)). On VMS a job that asks for
-// characteristics a queue hasn't stays pending there; govax's jobs ask for
-// none (SUBMIT/CHARACTERISTICS isn't kept), so a queue's are only shown
-// (SHOW QUEUE/FULL's /CHAR=(23,42), as VMS 7.1 shows them) and asked about
+// (INITIALIZE/QUEUE/CHARACTERISTICS=(...)). A job that asks for
+// characteristics a queue hasn't stays pending there ("characterstic
+// mismatch", print.go): a print job keeps its /CHARACTERISTICS (Phase
+// 161), though SUBMIT's still aren't kept. A queue's are shown (SHOW
+// QUEUE/FULL's /CHAR=(23,42), as VMS 7.1 shows them) and asked about
 // ($GETQUI's QUI$_CHARACTERISTICS).
 //
 // The DCL Dictionary's rules: a name is 1 to 31 letters, digits, "$", and

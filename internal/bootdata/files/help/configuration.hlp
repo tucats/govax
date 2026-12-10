@@ -121,11 +121,13 @@
 
    The queue database
 
-       The govax batch queues and the jobs in them are kept in a host
-       file of its own, as JSON, so that they outlast a session and a
-       re-created system volume.  The file is created the first time a
+       The govax queues, the jobs in them, and the forms are kept in a
+       host file of its own, as JSON, so that they outlast a session and
+       a re-created system volume.  The file is created the first time a
        queue is created.  A file that govax cannot read stops it at
        startup, with the name of the file and the line that is wrong.
+       A file an earlier govax wrote is read, and saved again in the
+       current format.
        Only you can read and write the file (mode 0600).
 
        vax.queue.file                The host path of the file.  A

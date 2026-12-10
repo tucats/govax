@@ -3511,18 +3511,28 @@ a user or a program sees, the commands, `$SNDJBC` and `$GETQUI`, and the
 batch job itself, is VMS's.
 
 **The database** is `internal/jobqueue`, a leaf package: a `Database` of
-`Queue`s and `Job`s, and the names `DEFINE/CHARACTERISTIC` gives
+`Queue`s and `Job`s, the `Form`s (DEFAULT, number 0, always among them),
+and the names `DEFINE/CHARACTERISTIC` gives
 characteristic numbers (a queue keeps its characteristics as numbers,
-which `$GETQUI`'s `QUI$_CHARACTERISTICS` returns as a 128-bit mask), saved as JSON (`vax.queue.file`,
-`~/.govax/qman.json`) and changed only through `Update`, which takes a
+which `$GETQUI`'s `QUI$_CHARACTERISTICS` returns as a 128-bit mask). A
+queue is a batch queue, a printer queue on its printer, or a generic
+printer queue; a print job keeps its form and print options, and each of
+its files its own (copies, pages, header, flag pages). The database is
+saved as JSON (`vax.queue.file`,
+`~/.govax/qman.json`; its format's version is 2, and a version 1 file,
+which had batch queues alone, is read as version 2) and changed only through `Update`, which takes a
 host lock, reads the file, applies a change, and writes it back, so two
 sessions on one file never lose each other's work. Its rules are two
 tables, `queueRules` and `jobRules`: a row per operation (start, pause,
 stop, delete a queue; hold, release, alter, delete, abort, requeue a job)
 and a column per state, each cell either what the operation does or the
 `JBC$_` condition that refuses it. `NextJob` is the order jobs run in
-(highest `/PRIORITY`, then first submitted, in a started queue below its
-job limit), `ReleaseDue` and `NextTime` are `/AFTER`'s clock, `Finish`
+(highest `/PRIORITY`, then on a printer queue the smallest, then first
+submitted, in a started queue below its job limit, of the jobs the queue
+suits: a printer queue's job waits for its form's stock to be mounted,
+for the characteristics it asks for, for a lower-case printer if it is
+`/LOWERCASE`, and for a size within `/BLOCK_LIMIT`, which
+`PendingReasons` reports), `ReleaseDue` and `NextTime` are `/AFTER`'s clock, `Finish`
 ends a job (retained by `/RETAIN`, or removed), and `Recover` and
 `EndRuns` are what a session does about jobs another left running. The
 package checks no access: that's `corevms`'s.

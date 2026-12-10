@@ -571,3 +571,137 @@ func (s ManagerState) MarshalJSON() ([]byte, error) { return enumText(s, manager
 func (s *ManagerState) UnmarshalJSON(data []byte) error {
 	return enumParse(data, managerStateNames, s, "manager state")
 }
+
+// QueueKind is what a queue runs: batch jobs, print jobs on its printer,
+// or, for a generic queue, nothing of its own: it holds print jobs until
+// one of its printer queues can take them (Phase 161, Decisions 1 and
+// 12).
+type QueueKind int
+
+// The queue kinds.
+const (
+	// KindBatch is a batch queue, every queue of a Version 1 file.
+	KindBatch QueueKind = iota
+	// KindPrinter is a printer (output execution) queue, on one printer.
+	KindPrinter
+	// KindGeneric is a generic printer queue.
+	KindGeneric
+)
+
+var queueKindNames = []string{"BATCH", "PRINTER", "GENERIC"}
+
+// String is the kind's name in the file.
+func (k QueueKind) String() string {
+	if int(k) < len(queueKindNames) && k >= 0 {
+		return queueKindNames[k]
+	}
+
+	return fmt.Sprintf("QueueKind(%d)", int(k))
+}
+
+// Printing reports whether the kind is a printer queue's or a generic
+// printer queue's: a print job may move between the two, never to a
+// batch queue (JBC$_INCQUETYP).
+func (k QueueKind) Printing() bool { return k == KindPrinter || k == KindGeneric }
+
+// MarshalJSON writes the kind's name.
+func (k QueueKind) MarshalJSON() ([]byte, error) { return enumText(k, queueKindNames) }
+
+// UnmarshalJSON reads a kind's name.
+func (k *QueueKind) UnmarshalJSON(data []byte) error {
+	return enumParse(data, queueKindNames, k, "queue kind")
+}
+
+// Pages is how a job, or a printer queue's /DEFAULT, asks for a flag,
+// burst, or trailer page: not at all, before (or after) every file, or
+// only before the first file (or after the last), as /FLAG=ALL and
+// /FLAG=ONE say. PagesDefault is a job's "not asked": its queue's
+// /DEFAULT then decides; a queue's PagesDefault is the same as
+// PagesNone.
+type Pages int
+
+// The page choices.
+const (
+	// PagesDefault is no choice given.
+	PagesDefault Pages = iota
+	// PagesNone is /NOFLAG (/NOBURST, /NOTRAILER).
+	PagesNone
+	// PagesAll is /FLAG or /FLAG=ALL: a page with every file.
+	PagesAll
+	// PagesOne is /FLAG=ONE: a page with the first file only (a trailer
+	// with the last).
+	PagesOne
+)
+
+var pagesNames = []string{"DEFAULT", "NONE", "ALL", "ONE"}
+
+// String is the choice's name in the file.
+func (p Pages) String() string {
+	if int(p) < len(pagesNames) && p >= 0 {
+		return pagesNames[p]
+	}
+
+	return fmt.Sprintf("Pages(%d)", int(p))
+}
+
+// IsZero lets omitzero leave PagesDefault out of the file.
+func (p Pages) IsZero() bool { return p == PagesDefault }
+
+// MarshalJSON writes the choice's name.
+func (p Pages) MarshalJSON() ([]byte, error) { return enumText(p, pagesNames) }
+
+// UnmarshalJSON reads a choice's name.
+func (p *Pages) UnmarshalJSON(data []byte) error {
+	return enumParse(data, pagesNames, p, "page choice")
+}
+
+// Switch is a print option a file may turn on or off, or leave to its
+// job, and the job to its queue: /FEED or /NOFEED, and a file's own
+// /FLAG, /BURST, or /TRAILER (given after it). VMS keeps the same as two
+// bits, the option and whether it was given (QUI$M_FILE_FLAG and
+// QUI$M_FILE_FLAG_EXP).
+type Switch int
+
+// The switch's settings.
+const (
+	// SwitchDefault is neither given.
+	SwitchDefault Switch = iota
+	// SwitchOff is the negative given (/NOFEED).
+	SwitchOff
+	// SwitchOn is the positive given (/FEED).
+	SwitchOn
+)
+
+var switchNames = []string{"DEFAULT", "OFF", "ON"}
+
+// String is the setting's name in the file.
+func (s Switch) String() string {
+	if int(s) < len(switchNames) && s >= 0 {
+		return switchNames[s]
+	}
+
+	return fmt.Sprintf("Switch(%d)", int(s))
+}
+
+// Or is the switch's value, or def when it wasn't given.
+func (s Switch) Or(def bool) bool {
+	switch s {
+	case SwitchOn:
+		return true
+	case SwitchOff:
+		return false
+	}
+
+	return def
+}
+
+// IsZero lets omitzero leave SwitchDefault out of the file.
+func (s Switch) IsZero() bool { return s == SwitchDefault }
+
+// MarshalJSON writes the setting's name.
+func (s Switch) MarshalJSON() ([]byte, error) { return enumText(s, switchNames) }
+
+// UnmarshalJSON reads a setting's name.
+func (s *Switch) UnmarshalJSON(data []byte) error {
+	return enumParse(data, switchNames, s, "switch setting")
+}

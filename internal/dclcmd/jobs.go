@@ -684,7 +684,16 @@ func (c *Context) showJob(v corevms.JobView, full, entry bool) {
 	c.Printf("%7d  %-15s %-20s %s\n", j.Entry, j.Name, j.User, jobStatusText(v, full))
 
 	if j.Status == jobqueue.JobRetained && j.RetainedOnError() {
-		c.Printf("       %%%s\n", vmsdef.FormatMessage(j.Condition))
+		// The condition vector, a line each, as VMS 7.1 showed a failed
+		// print job's three (Phase 161's A.6).
+		for i, cond := range j.Conditions {
+			lead := "%"
+			if i > 0 {
+				lead = "-"
+			}
+
+			c.Printf("       %s%s\n", lead, vmsdef.FormatMessage(cond))
+		}
 	}
 
 	if entry {

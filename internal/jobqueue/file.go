@@ -57,21 +57,16 @@ func Load(path string) (*Database, error) {
 	return d, nil
 }
 
-// Parse reads and checks a file's text.
+// Parse reads and checks a file's text, a Version 1 file's as Version 2
+// (version1.go).
 func Parse(data []byte) (*Database, error) {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-
-	d := &Database{}
-	if err := dec.Decode(d); err != nil {
+	d, err := decode(data)
+	if err != nil {
 		return nil, err
 	}
 
-	if dec.More() {
-		return nil, errors.New("there is more after the file's object")
-	}
-
-	// A file written by hand may leave the lists out.
+	// A file written by hand may leave the lists out, and a Version 1
+	// file has no forms.
 	if d.Queues == nil {
 		d.Queues = []*Queue{}
 	}
@@ -83,6 +78,8 @@ func Parse(data []byte) (*Database, error) {
 	if hasNil(d.Queues) || hasNil(d.Jobs) {
 		return nil, errors.New("a queue or job is null")
 	}
+
+	d.ensureDefaultForm()
 
 	if err := d.Check(); err != nil {
 		return nil, err
@@ -160,6 +157,7 @@ func (d *Database) Marshal() ([]byte, error) {
 func (d *Database) Save(path string) error {
 	d.sortQueues()
 	d.sortJobs()
+	d.sortForms()
 
 	if err := d.Check(); err != nil {
 		return err
