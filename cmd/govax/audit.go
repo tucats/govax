@@ -10,6 +10,7 @@ import (
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/dclshell"
+	"github.com/tucats/govax/internal/hostprint"
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -134,6 +135,14 @@ var configKeys = func() []settings.Key {
 	for _, key := range machine.SysgenNumberKeys() {
 		keys = append(keys, settings.Key{Name: key, Validate: parsed(machine.ParseSysgenNumber,
 			"must be a nonnegative integer (decimal, or %X and hexadecimal)")})
+	}
+
+	// The printers' host settings (docs/planning/PHASE-161 - print
+	// queues.md, Decision 4): each unit's queue directory, command, and
+	// banner line, and the defaults every printer falls back to;
+	// internal/hostprint reads them. Any text suits each.
+	for _, key := range hostprint.Keys() {
+		keys = append(keys, settings.Key{Name: key})
 	}
 
 	// RAM disks (docs/planning/PHASE-96 - RAM disk.md): internal/dclcmd's

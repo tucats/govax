@@ -8,7 +8,8 @@ the second review answered the same day (every recommendation taken,
 and a banner key added, Decisions 4 and 8); the second run (Part D's
 section MORE) run the same day, its answers A.5. Subtask 3 (the old
 PRINT goes) done 2026-12-09. Subtask 4 (definitions and messages) done
-2026-12-09, with a third, short run of the probe (A.6). Next: subtask 5.
+2026-12-09, with a third, short run of the probe (A.6). Subtask 5 (the
+host side, `internal/hostprint`) done 2026-12-09. Next: subtask 6.
 
 The author's request (2026-12-09), in one phase even if it has more
 subtasks than usual: support VMS's PRINT command and print queues.
@@ -742,7 +743,16 @@ parents, mode 0700, when a file is first put in it; its default is
 %FILE%`, or on Windows `Get-Content -Path "%FILE%" | Out-Printer`. The
 keys are read when a file is printed, so a change takes effect for the
 next file without a restart. Only the operator (whoever edits govax's
-configuration) sets them; no VMS user can.
+configuration) sets them; no VMS user can. *(The author, at subtask 5:)*
+each also has a default key, `vax.printer.default.queue`, `.command`,
+and `.banner`, which a printer whose own key isn't set uses, so one set
+of keys configures every printer alike and a printer's own keys
+fine-tune it; then the platform's default. Twenty-seven keys. The
+default keys make no printer exist: LPA1: to LPA7: exist only when one
+of their own keys is set (Decision 3). A shared `default.queue` is
+safe, a host file's name beginning with its queue's or device's
+(Decision 6). A `.queue` with a leading `~/` is in the home directory,
+as `vax.queue.file` is.
 
 **Decision 5 — the host command.** It runs through the host's shell,
 since the Windows default is a pipeline: `/bin/sh -c` on macOS and
@@ -755,11 +765,25 @@ without `%FILE%` gets the quoted path appended as its last word
 errors are kept for the failure message (Decision 10). Every part of
 the file's name is govax's own (Decision 6), never a user's text, so
 nothing a VMS user types reaches the shell. No time limit: STOP/QUEUE
-/ABORT or DELETE/ENTRY of the job kills the command.
+/ABORT or DELETE/ENTRY of the job kills the command. *(As built,
+subtask 5:)* `%FILE%` is quoted for where it stands: bare, a quoted
+word (single quotes, a quote in the path escaped); inside the command's
+own double quotes, the path's `\`, `"`, `$`, and backquote escaped
+(PowerShell: `` ` ``, `"`, `$`); inside its single quotes, a quote in
+the path escaped. The first line of the command's standard error (or,
+when it wrote none, of its standard output) is the failure's
+`-GOVAX-I-REASON`; a shell that can't start is status 127, and a
+command killed by a signal 128 plus the signal, as a POSIX shell
+reports them. The Runner can kill a command (its whole process group
+on macOS and Linux), but Decision 9's later reading (A.5) is that
+ending a job leaves a command already running to finish, so subtask 11
+kills one only if govax must, not when a job ends.
 
 **Decision 6 — the queue directory's files.** A file is named for its
 queue and its VMS name and type: the queue's name with each `$` made
-`_`, a hyphen, then the file's name and type, without version or
+`_` (*as built:* every character but a letter, a digit, `_`, and `-`,
+in the queue's name and in the file's, so a VMS name's `$` too), a
+hyphen, then the file's name and type, without version or
 directory (`SYS_PRINT-MYJOB.LOG`). A file written directly to the
 device (Decision 11) takes the device's name (`LPA0-MYJOB.LOG`). If a
 file of that name is already there (an earlier failed print), the new
@@ -973,10 +997,11 @@ Each is one commit, with tests, stopping for review.
    items in bootdata if any. *(With the third run, Part D's DEFS: `$LPDEF`
    from real MACRO's object, the PSM facility from a job's condition;
    A.6.)*
-5. **The host side** (Decisions 4, 5, 6, 15): a leaf package,
+5. **The host side** (Decisions 4, 5, 6, 15) (done 2026-12-09): a leaf package,
    `internal/hostprint`: the queue directory, the host file's name, the
    command and `%FILE%`, the shell, the `Runner`, deleting on success;
-   the twenty-four keys in `configKeys` and HELP CONFIGURATION KEYS.
+   the twenty-seven keys (with the default keys) in `configKeys` and
+   HELP CONFIGURATION KEYS.
 6. **Printer devices** (Decision 3): the LP class and units in
    `internal/io`, SHOW DEVICE, `$GETDVI`/`F$GETDVI`, SET PRINTER, SHOW
    PRINTER; held to the probe.
@@ -1383,3 +1408,35 @@ line its default (Decisions 4 and 8).
   PRINTER has no `/POLLED` in 7.1, counts one operation, and SHOW
   PRINTER's lines use tabs (subtask 6); C04 confirmed Decision 13's
   `/DELETE` timing. Subtask 4 is done.
+- **2026-12-09** Subtask 5, the host side. The author added default
+  keys: `vax.printer.default.queue`, `.command`, and `.banner`, which a
+  printer without its own key uses before the platform's default
+  (Decision 4; 27 keys); they make no printer exist. Wrote
+  `internal/hostprint`, a leaf: the keys (`Keys`, `Key`, `DefaultKey`),
+  `Configured` (a unit's own keys only), `Resolve` (own key, default
+  key, platform default, read through a `Settings` function its caller
+  gives, so the package imports nothing; `~/` and relative directories
+  made absolute), `HostFileName` and `Printer.Create` (the queue
+  directory made 0700 with its parents, the file 0600 and new, `_2`,
+  `_3` when the name is taken; any character but a letter, a digit,
+  `_`, or `-` made `_`, the file's name's `$` too, so the shell sees
+  none of a user's text), `Printer.CommandFor` (`%FILE%` in any case,
+  quoted for the shell where it stands, Decision 5's note), the
+  `Runner` (`ShellRunner`: `/bin/sh -c` or PowerShell, in the queue
+  directory, no standard input, output kept to 4 KB for the first error
+  line, cancellation killing the process group; `Recorder` for tests),
+  and `Printer.Print`, which deletes the file when the command
+  succeeds. Tests: each key's fallback, the names, the modes, the
+  quoting for sh and PowerShell, and real commands through `/bin/sh`
+  (`cp` from a directory named with a space, both quotes, `$`, and a
+  backquote, the file bare, in double quotes, and in single quotes; a
+  failure's status and error line, the file kept; a canceled `sleep`
+  killed). The keys are in `configKeys` (`hostprint.Keys`) and HELP
+  CONFIGURATION KEYS's new "Printers" (each unit's keys described once
+  as `vax.printer.lpaN.FIELD`, which `TestConfigKeysHaveHelp` accepts).
+  Settled with the author's change: Decision 5's killing of a command
+  against Decision 9's later reading (a running command left to
+  finish), noted for subtask 11. Not tested here: PowerShell's commands
+  on a Windows host (the quoting is tested as text; the real-command
+  test runs Copy-Item there), for the close-out's Windows checklist.
+  Subtask 5 is done.

@@ -197,6 +197,11 @@ this is the map.
   host error's RMS condition. Knows nothing of the VAX (imports only
   `vmsdef`). A host file's content is reached only through it
   (`corevms`'s `TestNoUncheckedHostAccess` lists the exceptions).
+- `internal/hostprint` — the host side of the line printers LPA0: to LPA7:
+  (Phase 161): the `vax.printer.lpaN.*` keys and their `vax.printer.default.*`
+  fallbacks, the queue directory and its host files' names, the print
+  command with `%FILE%` quoted for the shell, and the `Runner` (`Recorder` in
+  tests, so no test prints). A leaf.
 - `internal/isam` — RMS's indexed file structure (Prolog 3). `internal/fdl` — FDL.
 - `internal/security` — protection, ACLs, privileges' rules. `internal/uaf` — the
   authorization file. `internal/authorize` — AUTHORIZE. `internal/jobqueue` — the

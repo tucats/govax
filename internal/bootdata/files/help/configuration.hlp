@@ -141,6 +141,58 @@
                                      reboot, for SYSTARTUP_VMS.COM or you
                                      to start.
 
+   Printers
+
+       A line printer, LPA0: to LPA7:, prints on the host.  To print a
+       file, govax writes its pages into a host file in the queue
+       directory of the printer and runs the host command of the
+       printer on it.  When the command succeeds, govax deletes the
+       host file; when the command fails, the file stays in the queue
+       directory.  A host file is named for its queue and its file:
+       MYJOB.LOG printed on SYS$PRINT is SYS_PRINT-MYJOB.LOG.
+
+       Each printer has three keys, vax.printer.lpaN.queue,
+       vax.printer.lpaN.command, and vax.printer.lpaN.banner, where N
+       is the unit, 0 to 7.  A printer whose own key is not set uses the
+       same key of vax.printer.default, so that one set of keys
+       configures every printer alike, and its own keys change one
+       printer.  A setting that neither key gives is the default below.
+       LPA0: always exists; LPA1: to LPA7: exist when one of their own
+       keys is set.  govax reads the keys each time it prints a file, so
+       a change applies to the next file.
+
+       vax.printer.lpaN.queue
+       vax.printer.default.queue     The host directory in which the
+                                     files of the printer wait to print.
+                                     govax creates it, readable only by
+                                     you, when it first prints a file.
+                                     A leading ~/ is your home
+                                     directory, and a relative path
+                                     starts in the working directory of
+                                     govax.  Default: govax-lpaN-queue
+                                     in the temporary directory of the
+                                     host.
+
+       vax.printer.lpaN.command
+       vax.printer.default.command   The host command that prints a
+                                     file, run in the queue directory by
+                                     the shell of the host (/bin/sh, or
+                                     PowerShell on Windows).  %FILE%, in
+                                     any case, stands for the path of
+                                     the host file, which govax quotes
+                                     for the shell; without %FILE%, the
+                                     path is placed last.  Default
+                                     "lp %FILE%"; on Windows,
+                                     Get-Content -Path "%FILE%" |
+                                     Out-Printer.
+
+       vax.printer.lpaN.banner
+       vax.printer.default.banner    The text of the banner line on the
+                                     flag and trailer pages, up to 100
+                                     characters.  Default: "govax -
+                                     OpenVMS VAX Version", then the
+                                     version that govax reports.
+
    A multiuser system
 
        "govax --multiuser [address:]port" runs a multiuser system.  The

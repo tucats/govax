@@ -2,6 +2,7 @@ package main
 
 import (
 	"io/fs"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -9,6 +10,10 @@ import (
 	"github.com/tucats/govax/internal/help"
 	"github.com/tucats/govax/internal/lbr"
 )
+
+// printerUnitKey is one printer unit's key, vax.printer.lpa0.command; its
+// field is the match. HELP describes each field once for every unit.
+var printerUnitKey = regexp.MustCompile(`^vax\.printer\.lpa[0-7]\.([a-z]+)$`)
 
 // TestConfigKeysHaveHelp: every configuration key govax reads (configKeys)
 // is described under HELP CONFIGURATION KEYS (docs/planning/PHASE-90 - VMS help.md,
@@ -38,6 +43,11 @@ func TestConfigKeysHaveHelp(t *testing.T) {
 	for _, k := range configKeys {
 		key := k.Name
 		if strings.HasPrefix(key, "vax.debug.") && strings.Contains(text, "vax.debug.NAME") {
+			continue
+		}
+
+		// A printer unit's keys are described once, as vax.printer.lpaN.FIELD.
+		if m := printerUnitKey.FindStringSubmatch(key); m != nil && strings.Contains(text, "vax.printer.lpaN."+m[1]) {
 			continue
 		}
 
