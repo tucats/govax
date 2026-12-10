@@ -3,6 +3,7 @@ package dclcmd
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -705,6 +706,22 @@ func jobStatusText(v corevms.JobView, full bool) string {
 		return "Retained on completion"
 	}
 
+	// A job in a generic queue waits for a printer queue to take it:
+	// "(check execution queues)", after "(queue stopped)" when the
+	// generic queue is stopped (A.4's G04, G05).
+	if v.QueueKind == jobqueue.KindGeneric {
+		text := "Pending"
+		if full && v.Stopped {
+			text += " (queue stopped)"
+		}
+
+		if full {
+			text += " (check execution queues)"
+		}
+
+		return text
+	}
+
 	// A mismatch between a print job and its queue, before the queue's
 	// state (A.4's J14, J16, J23).
 	if text := corevms.PendingText(v.Reasons); full && text != "" {
@@ -765,7 +782,8 @@ func (c *Context) showJob(v corevms.JobView, full, entry bool) {
 	}
 
 	if entry {
-		c.Printf("         On %s %s %s\n", v.QueueState, queueKindWords[v.QueueKind], j.Queue)
+		words := []string{"On", v.QueueState, queueKindWords[v.QueueKind], j.Queue}
+		c.Printf("         %s\n", strings.Join(slices.DeleteFunc(words, func(w string) bool { return w == "" }), " "))
 	}
 
 	if !full {

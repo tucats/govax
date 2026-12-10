@@ -3511,6 +3511,14 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     PAGINATE are its file's own too, as PRINT's are (VMS 7.1's DISPLAY_FILE of such a
     job was NOJOBCTX, so the file was never seen); ADD_FILE's DELETE_FILE in a batch
     job is the job's /DELETE. All unconfirmed.
+  - **Generic queues** (subtask 15): a generic queue's job goes to the first of its
+    queues that is started, has no job of its own it would start, and suits the job;
+    with no list, to the first such printer queue /ENABLE_GENERIC in order of name
+    (VMS's choice among several wasn't probed). SHOW QUEUE without /FULL shows such a
+    job plain `Pending`; its PENDING_JOB_REASON is a printer queue's rule (none for a
+    started generic queue, PEND_QUEUE_STATE for a stopped one). `/BATCH/GENERIC` (a
+    generic batch queue) is JBC$_NOTSUPPORTED, beyond Decision 1's scope. All
+    unconfirmed.
   - **A batch job's log** (subtask 13): its print job is entered when the batch job's
     process is gone, as the job controller; its entry is the next, as VMS's was, but
     its Submitted time is govax's (VMS's came a few hundredths later too). `/PRINTER`

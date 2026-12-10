@@ -230,3 +230,46 @@ func TestSndjbcPrintJobItems(t *testing.T) {
 		t.Errorf("a batch job: %+v", j)
 	}
 }
+
+// TestSndjbcGenericQueue: the first run's services 14, 18, 40, and 41: a
+// generic queue made by CREATE_QUEUE's GENERIC_QUEUE and GENERIC_TARGET,
+// its QUEUE_FLAGS and GENERIC_TARGET, and a held job entered in it,
+// which stays there.
+func TestSndjbcGenericQueue(t *testing.T) {
+	env, a, _ := printJobFixture(t)
+
+	if _, st := sndjbc(t, env, a, "CREATE_QUEUE", a.items(sjcItem(a, "QUEUE", "PRT161_Q3"), sjcItem(a, "GENERIC_QUEUE", nil),
+		sjcItem(a, "GENERIC_TARGET", "PRT161_Q")), true); st != jbcNormal {
+		t.Fatalf("service 14: %#x", st)
+	}
+
+	info, st := env.QueueInformation(QueueQuery{Function: quiCode("DISPLAY_QUEUE"), Name: "PRT161_Q3", HasName: true})
+	if st != jbcNormal {
+		t.Fatalf("service 18: %#x", st)
+	}
+
+	if got := quiLong(info, "QUEUE_FLAGS"); got != 0x01C22200 {
+		t.Errorf("service 18: QUEUE_FLAGS %#x, want %#x", got, 0x01C22200)
+	}
+
+	if got := quiText(info, "GENERIC_TARGET"); got != "PRT161_Q" {
+		t.Errorf("service 18: GENERIC_TARGET %q", got)
+	}
+
+	out := outputItem(a, "ENTRY_NUMBER_OUTPUT", 4)
+	if _, st := sndjbc(t, env, a, "ENTER_FILE", a.items(sjcItem(a, "QUEUE", "PRT161_Q3"),
+		sjcItem(a, "FILE_SPECIFICATION", "DUA0:[000000]BAT98OK.COM"), sjcItem(a, "HOLD", nil), out), true); st != jbcNormal {
+		t.Fatalf("service 40: %#x", st)
+	}
+
+	info = displayEntry(t, env, int(a.readLong(out.buf)))
+	if got := quiText(info, "QUEUE_NAME"); got != "PRT161_Q3" {
+		t.Errorf("service 41: QUEUE_NAME %q", got)
+	}
+
+	// A generic batch queue is beyond this phase (Decision 1).
+	if _, st := sndjbc(t, env, a, "CREATE_QUEUE", a.items(sjcItem(a, "QUEUE", "PRT161_GB"), sjcItem(a, "GENERIC_QUEUE", nil),
+		sjcItem(a, "BATCH", nil)), true); st != jbcNotSupported {
+		t.Errorf("a generic batch queue: %#x", st)
+	}
+}

@@ -323,8 +323,10 @@
    Creating a queue requires the OPER privilege (%JBC-E-NOOPER), and
    changing one requires manage access to it (%JBC-E-NOPRIV).
 
-   With /BATCH, the queue is a batch queue; without it, a printer queue,
-   which prints on the printer that /ON names.  A queue's kind does not
+   With /BATCH, the queue is a batch queue; with /GENERIC, a generic
+   printer queue, which passes its jobs to printer queues; without
+   either, a printer queue, which prints on the printer that /ON names.
+   A queue's kind does not
    change: INITIALIZE/QUEUE/BATCH of a printer queue is
    %JBC-F-INCQUETYP.  A batch queue's qualifiers (/JOB_LIMIT, /CPUDEFAULT,
    /CPUMAXIMUM, and the working-set values) on a printer queue, and a
@@ -334,6 +336,7 @@
 
      INITIALIZE/QUEUE/BATCH queue-name
      INITIALIZE/QUEUE/ON=device queue-name
+     INITIALIZE/QUEUE/GENERIC[=(queue[,...])] queue-name
 
 3 Parameter
 
@@ -422,6 +425,23 @@
 
    The form mounted on a printer queue's printer, DEFAULT unless you
    specify another.  A job for a form of another stock waits.
+
+/GENERIC
+
+      /GENERIC[=(queue[,...])]
+
+   Makes a generic printer queue, which prints nothing itself.  A job
+   entered in it moves, keeping its entry number, to the first of the
+   queues named that is started, has no other job to print, and suits
+   the job (its form's stock, characteristics, lower case, and size);
+   with no queue named, to any printer queue that is /ENABLE_GENERIC.
+   Until one takes it, the job waits in the generic queue, "Pending
+   (check execution queues)".  Each queue named must be a printer queue
+   (%JBC-F-INCQUETYP; %JBC-E-NODSTQUE for one that does not exist), and
+   a queue named cannot be deleted (%JBC-E-REFERENCED).  /GENERIC goes
+   with none of a printer queue's qualifiers, such as /ON and /DEFAULT
+   (%DCL-W-CONFLICT).  A generic batch queue (/BATCH/GENERIC) is not
+   supported (%JBC-E-NOTSUPPORTED).
 
 /JOB_LIMIT
 

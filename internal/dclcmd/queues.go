@@ -68,7 +68,7 @@ var QueueAttributeQualifiers = []string{
 	"JOB_LIMIT", "BASE_PRIORITY", "OWNER_UIC", "PROTECTION", "WSDEFAULT", "WSQUOTA", "WSEXTENT",
 	"CPUDEFAULT", "CPUMAXIMUM", "RETAIN", "DESCRIPTION", "CHARACTERISTICS",
 	"ON", "LIBRARY", "PROCESSOR", "DEFAULT", "SEPARATE", "FORM_MOUNTED", "RECORD_BLOCKING",
-	"SCHEDULE", "BLOCK_LIMIT", "ENABLE_GENERIC",
+	"SCHEDULE", "BLOCK_LIMIT", "ENABLE_GENERIC", "GENERIC",
 }
 
 // setStatus makes status the command's $STATUS, when the command has one.
@@ -292,12 +292,34 @@ func (c *Context) InitializeQueue(name string, opts QueueOptions) error {
 		opts.Attributes = withoutNodeOnly(opts.Attributes)
 	}
 
+	// /GENERIC makes a generic printer queue; a generic batch queue is
+	// beyond this phase (Decision 1), JBC$_NOTSUPPORTED.
+	if generic(opts.Attributes) {
+		if opts.Batch {
+			return notSupported()
+		}
+
+		kind = jobqueue.KindGeneric
+	}
+
 	set, err := c.queueSet(opts.Attributes)
 	if err != nil {
 		return err
 	}
 
 	return c.queueDone(c.RTL.CreateQueue(name, kind, opts.Start, set))
+}
+
+// generic reports whether the attributes give /GENERIC, with or without
+// a list.
+func generic(attrs []QueueQualifier) bool {
+	for _, q := range attrs {
+		if q.Name == "GENERIC" && !q.Negated {
+			return true
+		}
+	}
+
+	return false
 }
 
 // withoutNodeOnly drops a batch queue's /ON=node::, the node its jobs run

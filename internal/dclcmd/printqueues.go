@@ -20,6 +20,7 @@ import (
 //	/FORM_MOUNTED=form      the form mounted
 //	/[NO]RECORD_BLOCKING    /SCHEDULE=[NO]SIZE    /BLOCK_LIMIT=([min,]max)
 //	/[NO]ENABLE_GENERIC     /PROCESSOR=PRTSMB     /LIBRARY
+//	/GENERIC[=(queue,...)]  a generic queue's printer queues (subtask 15)
 //
 // govax has no device control library (Decision 1): /LIBRARY=name, a
 // /SEPARATE=RESET=(module), and a /PROCESSOR other than PRTSMB are
@@ -61,6 +62,20 @@ func printerAttribute(q QueueQualifier) (corevms.QueueSet, error) {
 		off := q.Negated
 
 		return func(j *jobqueue.Queue) { j.NoEnableGeneric = off }, nil
+	case "GENERIC":
+		// A generic queue's printer queues (InitializeQueue makes the
+		// queue generic): none for any printer queue /ENABLE_GENERIC.
+		var names []string
+
+		if !q.Negated {
+			for _, v := range listOrValue(q) {
+				if v = strings.ToUpper(strings.TrimSpace(v)); v != "" {
+					names = append(names, v)
+				}
+			}
+		}
+
+		return func(j *jobqueue.Queue) { j.Generic = names }, nil
 	case "SCHEDULE":
 		return queueSchedule(q)
 	case "BLOCK_LIMIT":

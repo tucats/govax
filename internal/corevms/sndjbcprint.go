@@ -224,6 +224,16 @@ var printerQueueItems = map[uint16]sjcItemFn{
 	sjcCode("NO_JOB_SIZE_MAXIMUM"):    sjcFlag(func(q *jobqueue.Queue) { q.BlockMaximum = 0 }),
 	sjcCode("GENERIC_SELECTION"):      sjcFlag(func(q *jobqueue.Queue) { q.NoEnableGeneric = false }),
 	sjcCode("NO_GENERIC_SELECTION"):   sjcFlag(func(q *jobqueue.Queue) { q.NoEnableGeneric = true }),
+
+	// GENERIC_QUEUE makes CREATE_QUEUE's queue a generic printer queue
+	// (a generic batch queue is JBC$_NOTSUPPORTED, Decision 1); each
+	// GENERIC_TARGET names one of its printer queues, the request's
+	// together its list (service 14; subtask 15).
+	sjcCode("GENERIC_QUEUE"):    sjcAlways(func(r *sjcRequest) { r.generic = true }),
+	sjcCode("NO_GENERIC_QUEUE"): sjcAlways(func(r *sjcRequest) { r.generic = false }),
+	sjcCode("GENERIC_TARGET"): sjcText(func(r *sjcRequest, text string) {
+		r.genericTargets = append(r.genericTargets, strings.ToUpper(strings.TrimSpace(text)))
+	}),
 }
 
 // formSet makes an item that changes the form DEFINE_FORM defines.

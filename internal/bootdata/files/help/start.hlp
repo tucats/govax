@@ -97,6 +97,13 @@
    The form mounted on a printer queue's printer, DEFAULT unless you
    specify another.  A job for a form of another stock waits.
 
+/GENERIC
+
+      /GENERIC=(queue[,...])
+
+   A generic queue's printer queues, replacing those it had (see HELP
+   INITIALIZE /QUEUE /GENERIC).
+
 /JOB_LIMIT
 
       /JOB_LIMIT=n

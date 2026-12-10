@@ -135,3 +135,72 @@ func (d *Database) sameFamily(j *Job, to *Queue) error {
 
 	return nil
 }
+
+// RouteGeneric moves the jobs of the started generic queues to the
+// printer queues that will run them (A.4's GENERIC): a generic queue's
+// pending job, in the order it would take them (runsFirst), goes to the
+// first of its queues that is started, runs nothing it could start
+// instead (no job executing below its limit, none of its own pending
+// that it suits), and suits the job; the job keeps its entry number. A
+// generic queue with no list (/GENERIC alone) sends its jobs to any
+// printer queue not /NOENABLE_GENERIC. A job no queue takes waits in
+// its generic queue (G04), as do all of a stopped generic queue's (G05).
+// It returns the jobs moved.
+func (d *Database) RouteGeneric() []*Job {
+	var moved []*Job
+
+	for _, g := range d.Queues {
+		if g.Kind != KindGeneric || g.State != QueueStarted {
+			continue
+		}
+
+		pending := slices.DeleteFunc(d.QueueJobs(g.Name), func(j *Job) bool { return j.Status != JobPending })
+		slices.SortStableFunc(pending, func(a, b *Job) int { return runsFirst(g, a, b) })
+
+		for _, j := range pending {
+			if t := d.genericTarget(g, j); t != nil {
+				j.Queue = t.Name
+				moved = append(moved, j)
+			}
+		}
+	}
+
+	return moved
+}
+
+// genericTarget is the printer queue the generic queue g sends its job j
+// to now, or nil (RouteGeneric).
+func (d *Database) genericTarget(g *Queue, j *Job) *Queue {
+	for _, t := range d.genericQueues(g) {
+		if t.State == QueueStarted && d.Executing(t.Name) < t.JobLimit && d.NextJob(t.Name) == nil &&
+			d.mismatch(j, t) == 0 {
+			return t
+		}
+	}
+
+	return nil
+}
+
+// genericQueues is the printer queues the generic queue g may send jobs
+// to: its list, in order, or every printer queue not /NOENABLE_GENERIC.
+func (d *Database) genericQueues(g *Queue) []*Queue {
+	var queues []*Queue
+
+	if len(g.Generic) > 0 {
+		for _, name := range g.Generic {
+			if t := d.Queue(name); t != nil && t.Kind == KindPrinter {
+				queues = append(queues, t)
+			}
+		}
+
+		return queues
+	}
+
+	for _, t := range d.Queues {
+		if t.Kind == KindPrinter && !t.NoEnableGeneric {
+			queues = append(queues, t)
+		}
+	}
+
+	return queues
+}

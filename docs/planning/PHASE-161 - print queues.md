@@ -1049,7 +1049,7 @@ Each is one commit, with tests, stopping for review.
     a print job; held to the services programs' calls (`prt161q.mar`'s
     20 to 47, `prt161r.mar`'s 3 to 23). Subtask 9 meant to do them, but
     they were `JBC$_NOTSUPPORTED`.
-15. **Generic queues** (kept by the review): `/GENERIC=(...)`,
+15. **Generic queues** (kept by the review; done 2026-12-09): `/GENERIC=(...)`,
     routing, `/[NO]ENABLE_GENERIC`, SHOW QUEUE.
 16. **End to end**: a multiuser scenario: two users print on SYS$PRINT
     and a second queue on LPA1:, a held job, a failing command and its
@@ -1871,3 +1871,39 @@ line its default (Decisions 4 and 8).
   options are made to each file ADD_FILE adds; ENTER_FILE's file options
   to each of its files; a one-file job's page choices its file's; ADD_FILE's
   DELETE_FILE in a batch job is the job's /DELETE. Subtask 14A is done.
+- 2026-12-09: subtask 15, generic queues. The queue database already
+  kept a generic queue (its kind, list, `/NOENABLE_GENERIC`, the
+  refusals NODSTQUE, INCQUETYP, and REFERENCED) and SHOW QUEUE showed
+  it; what was missing was making one and its jobs going anywhere.
+  INITIALIZE/QUEUE takes `/GENERIC[=(queue,...)]` (a value optional;
+  CONFLICT with `/ON`, `/DEFAULT`, `/SEPARATE`, and the other printer
+  qualifiers, G08 and G11), START/QUEUE `/GENERIC=(...)` to change the
+  list; `/BATCH/GENERIC` is `JBC$_NOTSUPPORTED` (Decision 1). `$SNDJBC`'s
+  CREATE_QUEUE takes GENERIC_QUEUE and NO_GENERIC_QUEUE and
+  GENERIC_TARGET, the request's targets together the list (service
+  14). Routing is `jobqueue.Database.RouteGeneric`, the job controller's
+  first step each time it settles the queues (`settleJobs`): a started
+  generic queue's pending jobs, in the order it would take them, go to
+  the first of its queues (or, with no list, any printer queue
+  `/ENABLE_GENERIC`, by name) that is started, has nothing else it
+  would start, and suits the job; the job keeps its entry, so PRINT's
+  message is `Job G03 (queue PRT161_A, entry 228) started on PRT161_A`
+  (G03, G07). A job waiting in a generic queue: PRINT gives no reason
+  line (G04, G05); SHOW ENTRY/FULL and SHOW QUEUE/FULL `Pending (check
+  execution queues)`, `Pending (queue stopped) (check execution
+  queues)` when the generic queue is stopped; SHOW ENTRY's queue line
+  `On generic printer queue PRT161_G`, no state for a started one.
+  QUEUE_FLAGS of a generic queue has QUEUE_PRINTER as well as
+  QUEUE_GENERIC, and no GENERIC_SELECTION (G02's 29499904; govax gave
+  no PRINTER). Tests: `dclcmd`'s `TestGenericQueuesOracle` (G01 to G13,
+  every line), `TestGenericQueueChoices`; `corevms`'s
+  `TestSndjbcGenericQueue` (services 14, 18, 40, 41); `jobqueue`'s
+  `TestRouteGeneric`. HELP INITIALIZE /QUEUE /GENERIC and START /QUEUE
+  /GENERIC. Fixed on the way: `TestPrintDirect` compared the host files
+  in the order their commands finished, which under a loaded full suite
+  wasn't always the order printed; it compares them by name. Unconfirmed
+  (DEVIATIONS.md): which queue takes a job when several could (the
+  list's first; by name with no list); that a queue with a job of its
+  own to start takes none from a generic queue; the brief listing's
+  plain `Pending`; a generic job's PENDING_JOB_REASON. Subtask 15 is
+  done.

@@ -371,9 +371,16 @@ func TestPrintDirect(t *testing.T) {
 		t.Fatalf("printed %+v", c.printed)
 	}
 
+	// Each direct print's host command runs on its own, so under load
+	// they may finish in another order: compare them by name.
+	got := slices.Clone(c.printed)
+	byName := func(a, b printed) int { return strings.Compare(a.name, b.name) }
+	slices.SortFunc(got, byName)
+	slices.SortFunc(want, byName)
+
 	for i, w := range want {
-		if c.printed[i].name != w.name || c.printed[i].text != w.text {
-			t.Errorf("host file %d: %s %q, want %s %q", i, c.printed[i].name, c.printed[i].text, w.name, w.text)
+		if got[i].name != w.name || got[i].text != w.text {
+			t.Errorf("host file %d: %s %q, want %s %q", i, got[i].name, got[i].text, w.name, w.text)
 		}
 	}
 

@@ -844,3 +844,75 @@ func TestStartQueueOn(t *testing.T) {
 		}
 	}
 }
+
+// TestRouteGeneric: a started generic queue's pending jobs go, keeping
+// their entries, to a started printer queue that runs nothing else and
+// suits them (A.4's G03 to G07): the first of its list, or with none any
+// printer queue /ENABLE_GENERIC; a job no queue takes stays, as do a
+// stopped generic queue's.
+func TestRouteGeneric(t *testing.T) {
+	d := withPrinter(t)
+
+	for _, step := range []func() error{
+		func() error {
+			_, _, err := d.CreateQueueOf("PRT161_B", KindPrinter, func(q *Queue) { q.Device = "LPA1:" })
+			return err
+		},
+		func() error {
+			_, _, err := d.CreateQueueOf("PRT161_G", KindGeneric, func(q *Queue) { q.Generic = []string{"PRT161_B", "PRT161_A"} })
+			return err
+		},
+		func() error { _, _, err := d.CreateQueueOf("PRT161_H", KindGeneric, nil); return err },
+		func() error { return d.StartQueue("PRT161_G", "GOVAX") },
+		func() error { return d.StartQueue("PRT161_H", "GOVAX") },
+	} {
+		if err := step(); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// PRT161_B is stopped: the first job goes to PRT161_A; the second
+	// waits, PRT161_A having a job of its own to run.
+	one := submit(t, d, printJob("ONE", "PRT161_G", 1), false)
+	two := submit(t, d, printJob("TWO", "PRT161_G", 1), false)
+
+	if moved := d.RouteGeneric(); len(moved) != 1 || moved[0] != one || one.Queue != "PRT161_A" || two.Queue != "PRT161_G" {
+		t.Errorf("first route: %v; ONE in %s, TWO in %s", moved, one.Queue, two.Queue)
+	}
+
+	// Once PRT161_B starts, it takes the second.
+	if err := d.StartQueue("PRT161_B", "GOVAX"); err != nil {
+		t.Fatal(err)
+	}
+
+	if moved := d.RouteGeneric(); len(moved) != 1 || two.Queue != "PRT161_B" {
+		t.Errorf("second route: %v; TWO in %s", moved, two.Queue)
+	}
+
+	// /GENERIC with no list: any printer queue but one /NOENABLE_GENERIC.
+	for _, j := range []*Job{one, two} {
+		_, _ = d.DeleteJob(j.Entry, "", t0)
+	}
+
+	if err := d.SetQueue("PRT161_A", func(q *Queue) { q.NoEnableGeneric = true }); err != nil {
+		t.Fatal(err)
+	}
+
+	three := submit(t, d, printJob("THREE", "PRT161_H", 1), false)
+	four := submit(t, d, printJob("FOUR", "PRT161_H", 1), false)
+
+	if d.RouteGeneric(); three.Queue != "PRT161_B" || four.Queue != "PRT161_H" {
+		t.Errorf("no list: THREE in %s, FOUR in %s", three.Queue, four.Queue)
+	}
+
+	// A stopped generic queue keeps its jobs.
+	_, _ = d.DeleteJob(three.Entry, "", t0)
+
+	if err := d.StopQueueNext("PRT161_H"); err != nil {
+		t.Fatal(err)
+	}
+
+	if moved := d.RouteGeneric(); len(moved) != 0 || four.Queue != "PRT161_H" {
+		t.Errorf("stopped: %v; FOUR in %s", moved, four.Queue)
+	}
+}

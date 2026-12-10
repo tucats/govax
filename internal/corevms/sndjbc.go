@@ -95,6 +95,11 @@ type sjcRequest struct {
 	// NO_LIBRARY_SPECIFICATION, and PROCESSOR (A.5).
 	notAlterable bool
 
+	// generic is GENERIC_QUEUE, and genericTargets the GENERIC_TARGET
+	// items' queues (sndjbcprint.go).
+	generic        bool
+	genericTargets []string
+
 	// unsupported is an item naming what govax doesn't have (a device
 	// control library or module, a symbiont other than PRTSMB): the
 	// function that would use it is JBC$_NOTSUPPORTED (Decision 1).
@@ -150,6 +155,11 @@ func queueFunction(op func(env *Environment, r *sjcRequest) error) sjcFunction {
 			r.sets = append(r.sets, SetCharacteristics(numbers))
 		}
 
+		// The generic queue's printer queues, the request's together.
+		if targets := r.genericTargets; len(targets) > 0 {
+			r.sets = append(r.sets, func(q *jobqueue.Queue) { q.Generic = slices.Clone(targets) })
+		}
+
 		// A form named by its number is looked up now.
 		for _, find := range r.formNumbers {
 			if err := find(env); err != nil {
@@ -191,8 +201,12 @@ var sjcFunctions = map[uint16]sjcFunction{
 		return sjcStatus(env.StopQueueManager())
 	},
 	sjcCode("CREATE_QUEUE"): queueFunction(func(env *Environment, r *sjcRequest) error {
-		if r.unsupported {
+		if r.unsupported || r.generic && r.kind == jobqueue.KindBatch {
 			return queueStatus(jbcNotSupported)
+		}
+
+		if r.generic {
+			r.kind = jobqueue.KindGeneric
 		}
 
 		return env.CreateQueue(r.queue, r.kind, r.start, r.set)

@@ -119,6 +119,10 @@ type Submitted struct {
 	// waits, a mismatch's reason first (jobqueue's PendingReasons).
 	Reasons uint32
 
+	// Generic says the job was entered in a generic queue, and Message
+	// gives no reason a job there waits (A.4's G04 and G05).
+	Generic bool
+
 	// Skipped are the print job's files that weren't there, each the
 	// *rms.DCLFileError RMS gave.
 	Skipped []error
@@ -150,6 +154,12 @@ func (s Submitted) Message() []string {
 		return []string{head + "holding until " + QueueTime(j.After, true)}
 	case jobqueue.JobExecuting:
 		return []string{head + "started on " + j.Queue}
+	}
+
+	// A job waiting in a generic queue, for a queue to take it, or for
+	// the generic queue to start: VMS 7.1 gave no reason (G04, G05).
+	if s.Generic && j.Status == jobqueue.JobPending {
+		return []string{head + "pending"}
 	}
 
 	// A mismatch between job and queue, as VMS 7.1 worded each (A.4's
@@ -495,6 +505,7 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 
 		s.QueueState = q.State
 		s.Reasons = d.PendingReasons(j)
+		s.Generic = q.Kind == jobqueue.KindGeneric
 
 		return nil
 	})
@@ -677,6 +688,12 @@ func (env *Environment) jobView(d *jobqueue.Database, j *jobqueue.Job) JobView {
 		Busy:       q.State == jobqueue.QueueStarted && d.Executing(q.Name) >= q.JobLimit,
 		QueueKind:  q.Kind,
 		Reasons:    d.PendingReasons(j),
+	}
+
+	// A started generic queue has no state to show: "On generic
+	// printer queue PRT161_G" (A.4's G04).
+	if q.Kind == jobqueue.KindGeneric && q.State == jobqueue.QueueStarted {
+		v.QueueState = ""
 	}
 
 	if f := d.Form(j.Form); f != nil {

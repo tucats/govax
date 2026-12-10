@@ -64,15 +64,16 @@ func pagesMask(p jobqueue.Pages, name string) uint32 {
 }
 
 // printingQueueFlags is the part of a printer or generic queue's
-// QUEUE_FLAGS its printing options give: its kind (PRINTER, GENERIC);
+// QUEUE_FLAGS its printing options give: its kind (PRINTER, and for a
+// generic printer queue GENERIC too: G02's 29499904);
 // /DEFAULT's FEED (FILE_PAGINATE) and file pages (FILE_FLAG,
 // FILE_FLAG_ONE, ...); /SEPARATE's job pages (JOB_FLAG, ...);
 // RECORD_BLOCKING and JOB_SIZE_SCHED unless turned off; and
-// GENERIC_SELECTION unless /NOENABLE_GENERIC. A new printer queue's was
+// a printer queue's GENERIC_SELECTION unless /NOENABLE_GENERIC. A new printer queue's was
 // %X01C22400 (Q02's 29500416), a generic queue's %X01C22200 (service
 // 18), M05's queue's 25386312.
 func printingQueueFlags(q *jobqueue.Queue) uint32 {
-	flags := maskIf(q.Kind == jobqueue.KindPrinter, "QUEUE_PRINTER") |
+	flags := maskIf(q.Kind.Printing(), "QUEUE_PRINTER") |
 		maskIf(q.Kind == jobqueue.KindGeneric, "QUEUE_GENERIC") |
 		maskIf(!q.Defaults.NoFeed, "QUEUE_FILE_PAGINATE") |
 		pagesMask(q.Defaults.Flag, "QUEUE_FILE_FLAG") |
@@ -83,7 +84,7 @@ func printingQueueFlags(q *jobqueue.Queue) uint32 {
 		maskIf(q.Separate.Trailer, "QUEUE_JOB_TRAILER") |
 		maskIf(!q.NoRecordBlocking, "QUEUE_RECORD_BLOCKING") |
 		maskIf(!q.NoSizeSchedule, "QUEUE_JOB_SIZE_SCHED") |
-		maskIf(!q.NoEnableGeneric, "QUEUE_GENERIC_SELECTION")
+		maskIf(q.Kind == jobqueue.KindPrinter && !q.NoEnableGeneric, "QUEUE_GENERIC_SELECTION")
 
 	return flags | quiMask("QUEUE_SWAP")
 }

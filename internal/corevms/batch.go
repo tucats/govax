@@ -270,6 +270,10 @@ func (sys *System) settleJobs(d *jobqueue.Database) []func() {
 
 	creator := sys.jobController()
 
+	// A generic queue's jobs go to the printer queues that will run them,
+	// which then start them below.
+	d.RouteGeneric()
+
 	for _, q := range d.Queues {
 		for j := d.NextJob(q.Name); j != nil && creator != nil; j = d.NextJob(q.Name) {
 			if _, err := d.StartJob(j.Entry, now); err != nil {

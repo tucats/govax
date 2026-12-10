@@ -1817,7 +1817,12 @@ grammar console
         qualifier   schedule/type=$string/list
         qualifier   block_limit/type=$string/list
         qualifier   enable_generic
+        ! /GENERIC[=(queue,...)] (Phase 161): a generic printer queue,
+        ! whose jobs go to the queues named, or with none to any printer
+        ! queue /ENABLE_GENERIC; it has no device or printer options.
+        qualifier   generic/type=$string/list/optional_value
         disallow    (cpudefault or cpumaximum or job_limit or wsdefault or wsextent or wsquota) and not batch /conflict
+        disallow    (default or on or separate or form_mounted or library or processor or record_blocking or schedule or block_limit or enable_generic) and generic /conflict
         disallow    (default or separate or form_mounted or library or processor or record_blocking or schedule or block_limit or enable_generic) and batch /conflict
 
     verb start
@@ -1850,6 +1855,7 @@ grammar console
         qualifier   schedule/type=$string/list
         qualifier   block_limit/type=$string/list
         qualifier   enable_generic
+        qualifier   generic/type=$string/list/optional_value
 
     ! START/QUEUE/MANAGER [directory]: the directory is recorded and
     ! shown; the database is the host file (Decision 3).

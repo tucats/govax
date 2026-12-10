@@ -301,7 +301,11 @@ F$GETQUI's items are `TestPrintJobsOracle`'s (J01 to J64),
 `TestGetquiFormsOracle` (M02, M03), `TestGetquiPrinterQueueOracle` (Q02,
 M07), and `TestGetquiPrintJobOracle` (M08 to M09A); the services'
 item sizes `internal/corevms`'s `TestGetquiForms` and
-`TestGetquiPrintItems`.
+`TestGetquiPrintItems`. `$SNDJBC`'s print job items (services 20 to 39
+and the second run's 3 to 9) are `TestSndjbcPrintJobItems`; its generic
+queue (services 14, 18, 40, 41) `TestSndjbcGenericQueue`.
+The GENERIC section's G01 to G13 are `internal/dclcmd`'s
+`TestGenericQueuesOracle`.
 The LOGS section's L01 to L11 (and C04's retained `/DELETE` file) are
 `internal/dclcmd`'s `TestBatchLogPrinted`, `TestBatchLogPrinter`, and
 `TestBatchLogPrints`.
