@@ -360,7 +360,7 @@ say).
    lost files), a ttprobe script running ANALYZE/DISK_STRUCTURE on
    each (report, /LIST, /USAGE, the qualifiers tried, /REPAIR, the
    report again, a TESTER batch job), and the README. **Needs the
-   author's simh run.**
+   author's simh run.** (Prepared 2026-12-10.)
 4. **The engine's checks**: stage 1 (home blocks, SCB, index headers),
    stage 3 (headers, maps, dates, extension chains), stage 4
    (bitmaps), stages 5 and 6 (the directory walk, back links, lost
@@ -405,6 +405,17 @@ say).
   run first, so the volume's tail is filled before the holes are made).
   odscheck finds the sample clean: 62 headers, 5 directories, 0
   problems.
+- Subtask 3, prepared: `testdata/ana163`. `gen` makes five sample
+  volumes, ANA0 whole and ANA1 to ANA4 each with one kind of damage
+  (headers; bitmaps and allocation; directories; lost files), and
+  `volumes.txt`, what it did, by file number. odscheck sees each
+  volume's damage but ANA4's lost files and ANA2's lost extension
+  header, which it doesn't look for (the engine must). `genscript.py`
+  writes `ana163.script`: each volume attached to RQ1 by simh's own
+  commands (Ctrl/E, so the run needs `--ctrl-e`), mounted, scanned,
+  listed, repaired (with /CONFIRM on two volumes, the answers typed
+  ahead), scanned again, its files and some headers shown; on ANA0,
+  every qualifier tried, /USAGE dumped, and a batch job as TESTER.
 
 ## Where things stand
 

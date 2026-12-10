@@ -1,0 +1,39 @@
+# What testdata/ana163/gen did to each probe volume (written by it).
+
+ANA0 (ana163-0.dsk), whole: no damage:
+
+ANA1 (ana163-1.dsk), headers (stage 3):
+- [A]NOTES.TXT;1, file 17: checksum spoiled
+- [C]C01.TXT;1, file 21: map area before the ident area (map offset 30, ident 40)
+- [C]C02.TXT;1, file 22: ACL area before the map area (ACL offset 90, map 100)
+- [C]C03.TXT;1, file 23: creation date 1-JAN-2100
+- [C]C04.TXT;1, file 24: revision date 1-JAN-2100
+- [C]C05.TXT;1, file 25: backup date 1-JAN-2100
+- [C]C06.TXT;1, file 26: end of file block 50, past its one block
+- [C]C07.TXT;1, file 27: highest block 9, where its map has one
+- [C]C08.TXT;1, file 28: marked for delete
+- [C]C09.TXT;1, file 29: deaccess locked
+- [C]C10.TXT;1, file 30: marked a directory
+- [A]MANY.DAT;1, file 62: its extension header, file 64, made segment 5
+- [A.B]DEEP.TXT;1, file 18: an extension link to file 590, not in use
+
+ANA2 (ana163-2.dsk), bitmaps and allocation (stages 3 and 4):
+- LBN 2380 to 2389, no file's, marked allocated
+- [A]NOTES.TXT;1, file 17: its first extent, 1 blocks at LBN 124, marked free
+- [C]C01.TXT;1, file 21: its extent moved from LBN 128 to C02.TXT's, LBN 129 (file 22)
+- [C]C03.TXT;1, file 23: its index file bitmap bit cleared
+- file 263, a deleted header: its index file bitmap bit set
+- [D]ONE.TXT;1, file 19: its header rewritten as deleted, its bit, entry, and blocks left
+- [A]MANY.DAT;1, file 62: its link to its extension header cleared
+
+ANA3 (ana163-3.dsk), directories (stage 5):
+- [C]C05.TXT;1: its entry made to name (590,9,0), not in use
+- [C]C06.TXT;1, file 26: its header's sequence made 77, its entry's 1
+- [C]C07.TXT;1, file 27: its back link made [D]'s, file 14
+- [C]C08.TXT;1, file 28: its entry removed
+- [A.B], file 12: its first record's size made 3
+
+ANA4 (ana163-4.dsk), lost files, no directory errors (stage 6):
+- [A]SMALL.TXT;1, file 15: its entry removed, its back link [A]'s
+- [D]ONE.TXT;1, file 19: its entry removed, its back link cleared
+- [A]B.DIR;1, file 12: its entry removed; [A.B]DEEP.TXT;1 is in it
