@@ -483,6 +483,12 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 			return queueStatus(jbcNoPriv)
 		}
 
+		// A job in a queue that prints is a print job, however entered
+		// ($SNDJBC's job functions as well as PRINT).
+		if q.Kind.Printing() {
+			j.Print = true
+		}
+
 		if err := d.Submit(j, r.Hold, now); err != nil {
 			return err
 		}

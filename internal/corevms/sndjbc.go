@@ -62,6 +62,15 @@ type sjcRequest struct {
 	priority   bool   // a PRIORITY item was given
 	parameters bool   // a PARAMETER_n item was given
 
+	// The print job items (sndjbcprintjob.go): changes to the job's own
+	// options (also in jobSets), to each file, and to a file's own page
+	// and feed switches; restartGiven says RESTART or NO_RESTART was
+	// given, so a print job's default doesn't apply.
+	printSets    []func(*jobqueue.Job)
+	fileSets     []func(*jobqueue.File)
+	fileSwitches []func(*jobqueue.File)
+	restartGiven bool
+
 	// The characteristic items: CHARACTERISTIC_NAME and _NUMBER, as many
 	// as given, and NO_CHARACTERISTICS (characteristics.go). To a queue
 	// function they are the queue's new set; to DEFINE_CHARACTERISTIC the
@@ -663,6 +672,16 @@ func (env *Environment) sjcSubmit(r *sjcRequest) (r0, status uint32) {
 
 	r.job.Queue = r.queue
 
+	if st := env.jobCharacteristics(r); st != 0 {
+		return ssNormal, st
+	}
+
+	if env.queuePrints(r.queue) {
+		r.printRequest()
+	}
+
+	r.job.Set = r.jobChange(r.printSets, true)
+
 	s, err := env.SubmitJob(r.job)
 	if err != nil {
 		return submitStatus(err)
@@ -711,9 +730,23 @@ func sjcCreateJob(env *Environment, r *sjcRequest) uint32 {
 		return ssAbort
 	}
 
-	if d.Queue(queueName(r.queue)) == nil {
+	q := d.Queue(queueName(r.queue))
+	if q == nil {
 		return jbcNoSuchQue
 	}
+
+	if st := env.jobCharacteristics(r); st != 0 {
+		return st
+	}
+
+	if q.Kind.Printing() {
+		r.printRequest()
+	}
+
+	// CREATE_JOB's file options are made to each file ADD_FILE adds
+	// (unconfirmed: the probes gave them only with ADD_FILE).
+	r.job.Set = r.jobChange(r.printSets, false)
+	env.openJobPrint, env.openJobFiles = q.Kind.Printing(), r.fileChange(false)
 
 	job := r.job
 	job.Queue = r.queue
@@ -743,7 +776,38 @@ func sjcAddFile(env *Environment, r *sjcRequest) uint32 {
 		return jbcMisReqPar
 	}
 
-	env.openJob.Files = append(env.openJob.Files, r.job.Files...)
+	// DELETE_FILE is the file's /DELETE in a print job; in a batch job,
+	// the job's (unconfirmed).
+	if r.job.Delete {
+		if env.openJobPrint {
+			r.fileSets = append(r.fileSets, func(f *jobqueue.File) { f.Delete = true })
+		} else {
+			env.openJob.Delete = true
+		}
+	}
+
+	// Each file gets CREATE_JOB's options, then its own: ADD_FILE's page
+	// and feed options are the file's alone (the second run's service 4).
+	own, base := r.fileChange(true), env.openJobFiles
+	set := func(f *jobqueue.File) {
+		if base != nil {
+			base(f)
+		}
+
+		if own != nil {
+			own(f)
+		}
+	}
+
+	job := env.openJob
+	for len(job.FileSets) < len(job.Files) {
+		job.FileSets = append(job.FileSets, nil)
+	}
+
+	for _, spec := range r.job.Files {
+		job.Files = append(job.Files, spec)
+		job.FileSets = append(job.FileSets, set)
+	}
 
 	return jbcNormal
 }
@@ -756,7 +820,7 @@ func sjcCloseJob(env *Environment, r *sjcRequest) uint32 {
 		return jbcNoSuchJob
 	}
 
-	env.openJob = nil
+	env.openJob, env.openJobPrint, env.openJobFiles = nil, false, nil
 
 	open := &sjcRequest{job: *job, outputs: r.outputs}
 
@@ -794,13 +858,13 @@ func sjcAlterJob(env *Environment, r *sjcRequest) uint32 {
 		r.jobSets = append(r.jobSets, func(j *jobqueue.Job) { j.Parameters = slices.Clone(params) })
 	}
 
-	if len(r.jobSets) > 0 {
-		c.Set = func(j *jobqueue.Job) {
-			for _, set := range r.jobSets {
-				set(j)
-			}
-		}
+	if st := env.jobCharacteristics(r); st != 0 {
+		return st
 	}
+
+	// The print options: the job's, each file's, and a one-file job's
+	// page choices its file's too, as SET ENTRY makes them.
+	c.Set = r.jobChange(r.jobSets, true)
 
 	queue := ""
 	if r.hasQueue {

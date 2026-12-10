@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/hfs"
+	"github.com/tucats/govax/internal/jobqueue"
 
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/paging"
@@ -38,6 +39,12 @@ type Environment struct {
 	// openJob is the job $SNDJBC's CREATE_JOB opened, which ADD_FILE adds
 	// to and CLOSE_JOB enters (sndjbc.go); nil when none is open.
 	openJob *JobRequest
+
+	// openJobPrint says the open job's queue prints (a printer or generic
+	// queue), and openJobFiles is CREATE_JOB's file options, made to each
+	// file ADD_FILE adds before its own (sndjbcprintjob.go).
+	openJobPrint bool
+	openJobFiles func(*jobqueue.File)
 
 	// pendingSync is the SYNCHRONIZE_JOB a $SNDJBCW waits for (sndjbc.go).
 	pendingSync *syncWait

@@ -3505,6 +3505,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     always 0 (govax formats a whole job at once); F$GETQUI signals JBC$_NOQUECTX as
     VMS 7.1 signalled NOJOBCTX; the kind flag SYMBIONT selects printer queues. All
     unconfirmed.
+  - **$SNDJBC's print job items** (subtask 14A): CREATE_JOB's file options (FILE_COPIES,
+    PAGE_HEADER, ...) are made to each file ADD_FILE adds, before its own; ENTER_FILE's
+    to each of its files; a one-file job's FILE_FLAG, FILE_BURST, FILE_TRAILER, and
+    PAGINATE are its file's own too, as PRINT's are (VMS 7.1's DISPLAY_FILE of such a
+    job was NOJOBCTX, so the file was never seen); ADD_FILE's DELETE_FILE in a batch
+    job is the job's /DELETE. All unconfirmed.
   - **A batch job's log** (subtask 13): its print job is entered when the batch job's
     process is gone, as the job controller; its entry is the next, as VMS's was, but
     its Submitted time is govax's (VMS's came a few hundredths later too). `/PRINTER`

@@ -1040,7 +1040,7 @@ Each is one commit, with tests, stopping for review.
 14. **`$GETQUI` and `F$GETQUI`** (done 2026-12-09): printer queues', print jobs', files',
     and forms' items, `QUI$_DISPLAY_FORM`; SHOW QUEUE and SHOW ENTRY on
     them as now; held to the probe's decoded items.
-14A. **`$SNDJBC`'s print job and file items** (added by subtask 14):
+14A. **`$SNDJBC`'s print job and file items** (added by subtask 14; done 2026-12-09):
     ENTER_FILE, CREATE_JOB, ADD_FILE, and ALTER_JOB's FILE_COPIES,
     JOB_COPIES, FIRST_PAGE, LAST_PAGE, FILE_BURST, FILE_FLAG,
     FILE_TRAILER (each with `_ONE` and `NO_`), PAGE_HEADER,
@@ -1843,3 +1843,31 @@ line its default (Decisions 4 and 8).
   several queues are separated by commas; FILE_STATUS's EXECUTING is a
   batch job's only; JOB_COPIES_DONE and FILE_COPIES_DONE are 0. Subtask
   14 is done.
+- 2026-12-09: subtask 14A, `$SNDJBC`'s print job and file items
+  (`corevms/sndjbcprintjob.go`). ENTER_FILE, CREATE_JOB, ADD_FILE, and
+  ALTER_JOB take JOB_COPIES, FORM_NAME, OPERATOR_REQUEST and its NO_,
+  LOWERCASE and NO_LOWERCASE, CHARACTERISTIC_NAME and _NUMBER and
+  NO_CHARACTERISTICS (a job's, looked up when the function runs), and
+  the file options FILE_COPIES, FIRST_PAGE, LAST_PAGE, PAGE_HEADER,
+  DOUBLE_SPACE, PASSALL (each but the numbers with its NO_), FILE_BURST,
+  FILE_FLAG, FILE_TRAILER (each with `_ONE` and NO_), PAGINATE and
+  NO_PAGINATE, and NO_FILE_SETUP_MODULES (FILE_SETUP_MODULES stays
+  `JBC$_NOTSUPPORTED`, Decision 1). Where an option goes follows VMS
+  7.1: ENTER_FILE's page and feed options are the job's (service 21's
+  JOB_FLAGS %X0010A2DA), ADD_FILE's the file's alone (the second run's
+  FILE_FLAGS 560 with JOB_FLAGS only RESTART); a one-file job's page
+  choices are its file's too, as PRINT's are. A job in a printer or
+  generic queue is a print job however entered (`SubmitJob` sets
+  `Job.Print` by the queue's kind), RESTART on unless NO_RESTART
+  (services 21 and 28), DELETE_FILE each file's /DELETE. JOB_COPIES or
+  FILE_COPIES outside 1 to 255 is `JBC$_INVPARVAL` (service 38);
+  FIRST_PAGE after LAST_PAGE is taken (service 39); a form not defined
+  is NOSUCHFORM (service 37). Test: `corevms`'s
+  `TestSndjbcPrintJobItems` (services 20, 21, 24 to 28, 33, 34, 37 to
+  39, and the second run's 3 to 9: JOB_FLAGS, JOB_COPIES, FORM_NAME and
+  FORM_STOCK, NOTE, OPERATOR_REQUEST, PRIORITY, JOB_SIZE (6, then 2;
+  govax's two-file job 3), FILE_FLAGS 560 and 776). Service 40 (ENTER_FILE to a generic
+  queue) is subtask 15's. Unconfirmed (DEVIATIONS.md): CREATE_JOB's file
+  options are made to each file ADD_FILE adds; ENTER_FILE's file options
+  to each of its files; a one-file job's page choices its file's; ADD_FILE's
+  DELETE_FILE in a batch job is the job's /DELETE. Subtask 14A is done.
