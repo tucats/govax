@@ -203,16 +203,9 @@ func scratchCompared(section string, digits bool) string {
 // with VMS's log, each with where govax's differs and why.
 var err113BDifferences = map[string][]err113Difference{
 	// Every command's file specification with a directory left open is
-	// CLI$_DIRECT before the command runs (the grammar's $FILE; @ its own).
-	"DCL2": {{
-		vms: "%DCL-W-DIRECT, invalid directory syntax - check brackets and other delimiters\n" +
-			" \\DCL[X.TXT\\\n  $STATUS == \"%X00038030\"\n%DCL-W-DIRECT, invalid directory syntax - check brackets and other delimiters\n" +
-			" \\DCL[X.COM\\\n",
-		govax: "%DCL-W-IVVERB, unrecognized command verb - check validity and spelling\n \\PRINT\\\n  $STATUS == \"%X00038090\"\n" +
-			"%DCL-W-DIRECT, invalid directory syntax - check brackets and other delimiters\n" +
-			" \\DCL[X.COM\\\n",
-		why: "govax has no PRINT until VMS's comes (docs/planning/PHASE-161 - print queues.md, subtask 9)",
-	}},
+	// CLI$_DIRECT before the command runs (the grammar's $FILE; @ its own),
+	// PRINT's too since Phase 161 gave govax VMS's PRINT.
+	"DCL2": nil,
 }
 
 // TestErr113BLink links round 2's LNK113L from VMS's own object

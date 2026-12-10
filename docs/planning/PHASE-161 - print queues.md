@@ -1018,7 +1018,7 @@ Each is one commit, with tests, stopping for review.
    for printer queues; one started queue to a device; DEFINE/FORM,
    DELETE/FORM, SHOW QUEUE/FORM; `$SNDJBC`'s queue and form functions;
    held to the probe.
-9. **PRINT, not yet printed**: the verb, its qualifiers (positional
+9. **PRINT, not yet printed** (done 2026-12-09): the verb, its qualifiers (positional
    ones included), and the file selection qualifiers; `$SNDJBC`'s job
    and file functions for print jobs; `$ENTRY` and the messages; SHOW
    ENTRY, SET ENTRY, DELETE/ENTRY of print jobs, on a stopped queue;
@@ -1617,3 +1617,42 @@ line its default (Decisions 4 and 8).
   nothing; `/DEVICE=SERVER` and `TERMINAL` choose none; a form number
   past 9999 and a `/MARGIN` keyword it hasn't are QUEMAN's INVQUAVAL and
   DCL's IVKEYW. Subtask 8 is done.
+- 2026-12-09 — **Subtask 9, PRINT, not yet printed.** PRINT
+  (`dclcmd/print.go`, CONSOLE.DCL's `verb print`): the file qualifiers
+  positional (given after a file, that file's; before the files, every
+  file's), the job's own, the file selection qualifiers, `/REMOTE` a
+  CONFLICT. The default queue SYS$PRINT, `/DEVICE` the same as `/QUEUE`.
+  The first file defaults to .LIS, each next one to the type of the one
+  before it (`findJobFiles`); a missing file is `%PRINT-E-OPENIN` and is
+  passed over, all missing `%PRINT-F-CREJOB` over the file's RMS
+  condition. `$ENTRY` and the message, the pending line naming the
+  queue's stopped state or the job's mismatches (form/stock,
+  "characterstic", lowercase; `jobqueue`'s `PendingReasons`). A job's
+  blocks are its files' used blocks (`JobFile.Blocks`); its options are
+  VMS's from the probe: `/BURST`, `/FLAG`, `/TRAILER`, `/FEED` given
+  before the files are the job's, and also its file's when it has one;
+  `=ONE`; `/PAGES=n`, `(m,n)`, `(m,"")`, the last shown without its
+  closing parenthesis as VMS 7.1 showed it; `/COPIES`, `/JOB_COUNT`,
+  `/PRIORITY` out of range `%PRINT-F-INVQUAVAL` with the value as
+  typed; `/FORM` by name or number, a missing one `JBC$_NOSUCHFORM`;
+  `/CHARACTERISTICS`; `/RETAIN`; `/NORESTART`; `/OPERATOR`;
+  `/LOWERCASE`. SHOW ENTRY and SHOW QUEUE of print jobs: the Blocks
+  column, a name past 15 characters on its own line, the job's and each
+  file's options in VMS's order and wrap (`printJobOptions`,
+  `printFileOptions`), `On stopped printer queue`, and the pending
+  reasons. SET ENTRY takes PRINT's options (a file option for every
+  file; `/DELETE` `JBC$_INVITMCOD`, as J94 showed). Two fixes on the way:
+  a keyword-typed qualifier's value (`/BURST=ONE`) is `Result.Keyword`,
+  not `String`, and a list value's element that opens parentheses
+  (`/PARAMETERS=(A,(D=1,E=2))`) is `%DCL-W-VALREQ` alone, as VMS 7.1
+  gave it (`dcl`'s `bareError`). HELP PRINT, and SET ENTRY's new
+  qualifiers. Tests: `dclcmd`'s `TestPrintJobsOracle` replays J01 to
+  J46, J46 to J70, J70 to J94, and J60 to J64 but for F$GETQUI (subtask
+  14) and J74's header line, whose extra quote shows a DCL expression
+  difference (DEVIATIONS.md); its files written as the probe wrote them,
+  by OPEN/WRITE, so their blocks are VMS's. err113b's DCL2 and msg157's
+  F29 are VMS's now. Differences, Decision 1: `/SETUP` is
+  `JBC$_NOTSUPPORTED` (J24 prints without it, J84 sets none).
+  Unconfirmed: SET ENTRY's refusal of a value is PRINT's INVQUAVAL; the
+  intervening jobs' plural; a one-file job's `=ONE`; `/PAGES=(1,n)`
+  shown so. Subtask 9 is done.

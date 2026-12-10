@@ -2093,8 +2093,92 @@ grammar console
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm
 
+    ! PRINT file[,...] (docs/planning/PHASE-161 - print queues.md,
+    ! subtask 9; internal/dclcmd/print.go): a print job of the files on
+    ! /QUEUE's queue (/DEVICE is the same), SYS$PRINT by default. The file
+    ! options are positional: after a file they are its own, before the
+    ! files every file's. /REMOTE (DECnet) is DCL's CONFLICT, as VMS
+    ! 7.1's was without a network (A.4's J39).
+    type print_pages
+        keyword all
+        keyword one
+
+    verb print
+        parameter   files               -
+                    /type=$file/list          -
+                    /prompt="File"
+        qualifier   burst/type=print_pages/optional_value -
+                    /parameter=files            -
+                    /placement=positional
+        qualifier   copies/type=$integer -
+                    /parameter=files            -
+                    /placement=positional
+        qualifier   delete -
+                    /parameter=files            -
+                    /placement=positional
+        qualifier   feed -
+                    /parameter=files            -
+                    /placement=positional
+        qualifier   flag/type=print_pages/optional_value -
+                    /parameter=files            -
+                    /placement=positional
+        qualifier   header -
+                    /parameter=files            -
+                    /placement=positional
+        qualifier   pages/type=$string/list -
+                    /parameter=files            -
+                    /placement=positional
+        qualifier   passall -
+                    /parameter=files            -
+                    /placement=positional
+        qualifier   setup/type=$string/list -
+                    /parameter=files            -
+                    /placement=positional
+        qualifier   space -
+                    /parameter=files            -
+                    /placement=positional
+        qualifier   trailer/type=print_pages/optional_value -
+                    /parameter=files            -
+                    /placement=positional
+        qualifier   queue/type=$string
+        qualifier   device/type=$string
+        qualifier   after/type=$string
+        qualifier   user/type=$string
+        qualifier   parameters/type=$string/list
+        qualifier   hold
+        qualifier   name/type=$string
+        qualifier   notify
+        qualifier   priority/type=$integer
+        qualifier   note/type=$string
+        qualifier   identify
+        qualifier   characteristics/type=$string/list
+        qualifier   form/type=$string
+        qualifier   job_count/type=$integer
+        qualifier   lowercase
+        qualifier   operator/type=$string
+        qualifier   restart
+        qualifier   retain/type=$string/optional_value
+        qualifier   remote
+        disallow    remote /conflict
+        ! The file selection qualifiers (docs/planning/PHASE-139 - file
+        ! selection qualifiers.md): which of the files the job prints.
+        qualifier   exclude -
+                    /type=$string/list
+        qualifier   since -
+                    /type=$string/default=TODAY
+        qualifier   before -
+                    /type=$string/default=TODAY
+        qualifier   by_owner -
+                    /type=$uic/default=""
+        qualifier   backup
+        qualifier   created
+        qualifier   expired
+        qualifier   modified
+        qualifier   confirm
+
     ! SET ENTRY n: a job's options. /REQUEUE moves a job not executing to
-    ! another queue.
+    ! another queue. A print job's options are PRINT's (Phase 161,
+    ! subtask 9), not positional.
     syntax set_entry
         parameter   entry               -
                     /type=$string/list          -
@@ -2109,6 +2193,24 @@ grammar console
         qualifier   log_file/type=$string
         qualifier   cputime/type=$string
         qualifier   requeue/type=$string
+        qualifier   burst/type=print_pages/optional_value
+        qualifier   copies/type=$integer
+        qualifier   delete
+        qualifier   feed
+        qualifier   flag/type=print_pages/optional_value
+        qualifier   header
+        qualifier   pages/type=$string/list
+        qualifier   passall
+        qualifier   setup/type=$string/list
+        qualifier   space
+        qualifier   trailer/type=print_pages/optional_value
+        qualifier   characteristics/type=$string/list
+        qualifier   form/type=$string
+        qualifier   job_count/type=$integer
+        qualifier   lowercase
+        qualifier   operator/type=$string
+        qualifier   restart
+        qualifier   retain/type=$string/optional_value
         disallow    hold and release
 
     ! DELETE/ENTRY=(n,...) [queue]: the entries, in queue if it is given.

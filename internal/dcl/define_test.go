@@ -136,9 +136,9 @@ func TestLoadEvaxGrammar_verbCount(t *testing.T) {
 	// Phase 139 SEARCH and APPEND, Phase 143 RECALL, Phase 148
 	// ALLOCATE and DEALLOCATE, Phase 149 SYSDEBUG, and Phase 150 REPLY and
 	// REQUEST. Phase 161 removes PRINT and its alias ECHO, the console's
-	// own, until VMS's PRINT comes.
-	if len(g.verbOrder) != 73 {
-		t.Errorf("got %d verbs, want 73: %v", len(g.verbOrder), verbNames(g))
+	// own, until VMS's PRINT comes, which its subtask 9 adds.
+	if len(g.verbOrder) != 74 {
+		t.Errorf("got %d verbs, want 74: %v", len(g.verbOrder), verbNames(g))
 	}
 }
 

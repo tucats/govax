@@ -281,18 +281,19 @@ func TestParse_paramScopedQualifier_quotedValueThenQualifier(t *testing.T) {
 // DIFFERENCES (docs/planning/PHASE-116 - DIFFERENCES.md), whose files each take
 // /CHANGE_BAR, and EDIT/SUM (docs/planning/PHASE-117 - SUMSLP.md), whose input
 // takes /UPDATE, and PLI (docs/planning/PHASE-119 - PLI support.md), whose
-// SOURCES take /HOST and /LIBRARY.
+// SOURCES take /HOST and /LIBRARY, and PRINT (docs/planning/PHASE-161 -
+// print queues.md), whose files each take their own print options.
 func TestLoadEvaxGrammar_unaffectedByParamQualifierFeature(t *testing.T) {
 	g := loadEvaxGrammar(t)
 
 	for _, e := range g.entries {
-		if e.Name == "COPY" || e.Name == "MACRO" || e.Name == "LINK" || e.Name == "LIBRARY" || e.Name == "RUN" || e.Name == "ANALYZE_OBJECT" || e.Name == "ANALYZE_IMAGE" || e.Name == "ANALYZE_RMS_FILE" || e.Name == "CREATE" || e.Name == "OPEN" || e.Name == "BACKUP" || e.Name == "FORTRAN" || e.Name == "PLI" || e.Name == "DIFFERENCES" || e.Name == "EDIT_SUM" {
+		if e.Name == "COPY" || e.Name == "MACRO" || e.Name == "LINK" || e.Name == "LIBRARY" || e.Name == "RUN" || e.Name == "ANALYZE_OBJECT" || e.Name == "ANALYZE_IMAGE" || e.Name == "ANALYZE_RMS_FILE" || e.Name == "CREATE" || e.Name == "OPEN" || e.Name == "BACKUP" || e.Name == "FORTRAN" || e.Name == "PLI" || e.Name == "DIFFERENCES" || e.Name == "EDIT_SUM" || e.Name == "PRINT" {
 			continue
 		}
 
 		for _, p := range e.Parameters {
 			if len(p.Qualifiers) != 0 {
-				t.Errorf("%s parameter %s unexpectedly has parameter-scoped qualifiers %+v (only COPY, MACRO, LINK, LIBRARY, RUN, ANALYZE, CREATE, OPEN, BACKUP, FORTRAN, PLI, DIFFERENCES, and EDIT/SUM declare any)",
+				t.Errorf("%s parameter %s unexpectedly has parameter-scoped qualifiers %+v (only COPY, MACRO, LINK, LIBRARY, RUN, ANALYZE, CREATE, OPEN, BACKUP, FORTRAN, PLI, DIFFERENCES, EDIT/SUM, and PRINT declare any)",
 					e.Name, p.Name, p.Qualifiers)
 			}
 		}

@@ -406,6 +406,46 @@ type EntryOptions struct {
 	CPUTime         string
 	CPUGiven        bool
 	Requeue         string
+
+	// Print are a print job's options (Phase 161, subtask 9): PRINT's
+	// file and job qualifiers, the file options for every file of the
+	// job. /DELETE is JBC$_INVITMCOD, as VMS 7.1's was (A.4's J94).
+	Print []QueueQualifier
+}
+
+// entryPrintOptions reads SET ENTRY's print options into a change to the
+// job: its own, and the file options made to each of its files. A value
+// out of range is QUEMAN's INVQUAVAL (unconfirmed: the probe gave none).
+func (c *Context) entryPrintOptions(quals []QueueQualifier) (func(*jobqueue.Job), error) {
+	for _, q := range quals {
+		if q.Name == "DELETE" && !q.Negated {
+			return nil, queueCondition(vmsdef.Symbols["JBC$_INVITMCOD"])
+		}
+	}
+
+	options, err := printOptions(quals, invalidQueueValue)
+	if err != nil {
+		return nil, err
+	}
+
+	lookups, err := c.printLookups(quals)
+	if err != nil {
+		return nil, err
+	}
+
+	job := chainJob(lookups, options.job)
+
+	return func(j *jobqueue.Job) {
+		if options.file != nil {
+			for i := range j.Files {
+				options.file(&j.Files[i])
+			}
+		}
+
+		if job != nil {
+			job(j)
+		}
+	}, nil
 }
 
 // entryNumbers reads a list of entry numbers; one that isn't a number is
@@ -492,6 +532,15 @@ func (c *Context) SetEntry(list []string, o EntryOptions) error {
 		}
 
 		sets = append(sets, func(j *jobqueue.Job) { j.CPUTime = t })
+	}
+
+	if len(o.Print) > 0 {
+		set, err := c.entryPrintOptions(o.Print)
+		if err != nil {
+			return err
+		}
+
+		sets = append(sets, set)
 	}
 
 	if len(sets) > 0 {
@@ -656,6 +705,12 @@ func jobStatusText(v corevms.JobView, full bool) string {
 		return "Retained on completion"
 	}
 
+	// A mismatch between a print job and its queue, before the queue's
+	// state (A.4's J14, J16, J23).
+	if text := corevms.PendingText(v.Reasons); full && text != "" {
+		return "Pending (" + text + ")"
+	}
+
 	if full && v.Stopped {
 		return "Pending (queue stopped)"
 	}
@@ -681,7 +736,20 @@ func (c *Context) showJob(v corevms.JobView, full, entry bool) {
 		return
 	}
 
-	c.Printf("%7d  %-15s %-20s %s\n", j.Entry, j.Name, j.User, jobStatusText(v, full))
+	switch {
+	case v.QueueKind.Printing():
+		// A print queue's job shows its size in blocks; a name too long
+		// for its column goes on a line of its own (A.4's J43).
+		if len(j.Name) > 15 {
+			c.Printf("%7d  %s\n%25s", j.Entry, j.Name, "")
+		} else {
+			c.Printf("%7d  %-15s ", j.Entry, j.Name)
+		}
+
+		c.Printf("%-12s %6d  %s\n", j.User, j.Size(), jobStatusText(v, full))
+	default:
+		c.Printf("%7d  %-15s %-20s %s\n", j.Entry, j.Name, j.User, jobStatusText(v, full))
+	}
 
 	if j.Status == jobqueue.JobRetained && j.RetainedOnError() {
 		// The condition vector, a line each, as VMS 7.1 showed a failed
@@ -697,7 +765,7 @@ func (c *Context) showJob(v corevms.JobView, full, entry bool) {
 	}
 
 	if entry {
-		c.Printf("         On %s batch queue %s\n", v.QueueState, j.Queue)
+		c.Printf("         On %s %s %s\n", v.QueueState, queueKindWords[v.QueueKind], j.Queue)
 	}
 
 	if !full {
@@ -710,12 +778,24 @@ func (c *Context) showJob(v corevms.JobView, full, entry bool) {
 		return
 	}
 
-	c.writeWrapped("         Submitted "+corevms.QueueTime(j.Submitted, false), jobOptions(j))
+	if j.Print {
+		c.writeWrapped("         Submitted "+corevms.QueueTime(j.Submitted, false), printJobOptions(j, v.FormStock), 9)
+	} else {
+		c.writeWrapped("         Submitted "+corevms.QueueTime(j.Submitted, false), jobOptions(j), 9)
+	}
 
 	for i, f := range j.Files {
 		line := "         File: " + f.Spec
 		if j.Delete && i == len(j.Files)-1 {
 			line += " /DELETE"
+		}
+
+		// A print job's file options, a wrapped line indented 13 (A.4's
+		// J84).
+		if j.Print {
+			c.writeWrapped(line, printFileOptions(&f), 13)
+
+			continue
 		}
 
 		switch {
@@ -735,17 +815,26 @@ func (c *Context) showJob(v corevms.JobView, full, entry bool) {
 	}
 }
 
+// queueKindWords are SHOW ENTRY's words for the kind of a job's queue
+// ("On stopped printer queue PRT161_A").
+var queueKindWords = map[jobqueue.QueueKind]string{
+	jobqueue.KindBatch:   "batch queue",
+	jobqueue.KindPrinter: "printer queue",
+	jobqueue.KindGeneric: "generic printer queue",
+}
+
 // writeWrapped writes head and items, a blank between each, wrapped at
 // showQueueWidth with a blank left at a wrapped line's end and the next
-// line indented nine, as VMS 7.1 wrapped SHOW ENTRY/FULL's options (the
-// probe's case 140).
-func (c *Context) writeWrapped(head string, items []string) {
+// line indented indent, as VMS 7.1 wrapped SHOW ENTRY/FULL's options (the
+// batch probe's case 140; a print job's file line indented 13, Phase
+// 161's J84).
+func (c *Context) writeWrapped(head string, items []string, indent int) {
 	line := head
 
 	for _, item := range items {
 		if len(line)+1+len(item) > showQueueWidth {
 			c.Printf("%s \n", line)
-			line = "         " + item
+			line = strings.Repeat(" ", indent) + item
 
 			continue
 		}
@@ -876,25 +965,27 @@ func (c *Context) showQueueJobs(jobs []corevms.JobView, opts ShowQueueOptions) {
 	type row struct {
 		job     corevms.JobView
 		hidden  int
+		blocks  int
 		isCount bool
 	}
 
 	var rows []row
 
-	pending := 0
+	pending, blocks := 0, 0
 
 	for _, v := range shown {
 		if !opts.All && !v.Own {
 			pending++
+			blocks += v.Job.Size()
 
 			continue
 		}
 
 		if pending > 0 && len(rows) > 0 {
-			rows = append(rows, row{hidden: pending, isCount: true})
+			rows = append(rows, row{hidden: pending, blocks: blocks, isCount: true})
 		}
 
-		pending = 0
+		pending, blocks = 0, 0
 
 		rows = append(rows, row{job: v})
 	}
@@ -903,10 +994,24 @@ func (c *Context) showQueueJobs(jobs []corevms.JobView, opts ShowQueueOptions) {
 		return
 	}
 
-	c.Printf("\n%s", queueJobHeading)
+	printing := shown[0].QueueKind.Printing()
+
+	if printing {
+		c.Printf("\n%s", entryHeading)
+	} else {
+		c.Printf("\n%s", queueJobHeading)
+	}
 
 	for i, r := range rows {
-		if r.isCount {
+		switch {
+		case r.isCount && printing:
+			// A print queue's count has their blocks (A.4's J46: "(1
+			// intervening job containing 1 block)"; the plurals are
+			// unconfirmed).
+			c.Printf("         (%s containing %s)\n", countOf(r.hidden, "intervening job"), countOf(r.blocks, "block"))
+
+			continue
+		case r.isCount:
 			c.Printf("         (%d intervening jobs)\n", r.hidden)
 
 			continue
@@ -918,6 +1023,15 @@ func (c *Context) showQueueJobs(jobs []corevms.JobView, opts ShowQueueOptions) {
 
 		c.showJob(r.job, opts.Full, false)
 	}
+}
+
+// countOf is n and word, an "s" after word unless n is 1.
+func countOf(n int, word string) string {
+	if n == 1 {
+		return "1 " + word
+	}
+
+	return strconv.Itoa(n) + " " + word + "s"
 }
 
 // JobStatusSelection reads /BY_JOB_STATUS's keywords, each an

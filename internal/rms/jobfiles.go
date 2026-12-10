@@ -26,6 +26,10 @@ import (
 type JobFile struct {
 	Name string
 	ID   FileID
+
+	// Blocks is the file's size in blocks, its end-of-file block: what
+	// SHOW QUEUE counts for a print job.
+	Blocks int
 }
 
 // JobFiles finds the files spec names, ".COM" its default type, in
@@ -46,7 +50,15 @@ func (s *Session) JobFiles(spec string) ([]JobFile, error) {
 // asked about first; a spec whose files were all passed over is no files
 // and no error.
 func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, error) {
-	p, _, err := s.Parse(spec, ".COM", "", true, false)
+	return s.JobFilesFor(spec, ".COM", "SUBMIT", sel)
+}
+
+// JobFilesFor is JobFilesSelected with defaults of the command's own:
+// PRINT's files have the default spec ".LIS" (or the type of the file
+// before them, which the caller gives), and /CONFIRM's question names
+// verb ("PRINT file").
+func (s *Session) JobFilesFor(spec, defaults, verb string, sel FileSelection) ([]JobFile, error) {
+	p, _, err := s.Parse(spec, defaults, "", true, false)
 	if err != nil {
 		return nil, err
 	}
@@ -81,16 +93,19 @@ func (s *Session) JobFilesSelected(spec string, sel FileSelection) ([]JobFile, e
 			name := r.shownFile(m)
 
 			// /CONFIRM: a file passed over is not checked for access.
-			if !sel.Confirm.Confirm("SUBMIT " + name) {
+			if !sel.Confirm.Confirm(verb + " " + name) {
 				continue
 			}
 
-			if _, err := s.openChecked(vol, m, security.Read, name); err != nil {
+			f, err := s.openChecked(vol, m, security.Read, name)
+			if err != nil {
 				return err
 			}
 
 			id := FileID{Num: m.Fid.Num, Seq: m.Fid.Seq, Rvn: m.Fid.Rvn, Nmx: m.Fid.Nmx}
-			files = append(files, JobFile{Name: r.name.physicalFile(m.Dirs, m.ShortName(';')), ID: id})
+			files = append(files, JobFile{
+				Name: r.name.physicalFile(m.Dirs, m.ShortName(';')), ID: id, Blocks: int(f.UsedBlocks()),
+			})
 		}
 
 		if selected == 0 {

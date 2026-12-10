@@ -87,7 +87,25 @@ type JobRequest struct {
 	Notify      bool
 	Note        string
 	Delete      bool
+
+	// Print makes the job a print job (PRINT, Phase 161's subtask 9): its
+	// files' default type is ".LIS", or the type of the file before; a
+	// file that isn't there is passed over, kept in Submitted.Skipped,
+	// the job made of the rest; /PRINTER doesn't apply.
+	Print bool
+
+	// FileSets, when not nil, holds a change for each of Files (nil for
+	// none): the print options given after that file, applied to every
+	// file it finds. Set, when not nil, changes the job before it is
+	// entered: PRINT's options for the whole job.
+	FileSets []func(*jobqueue.File)
+	Set      func(*jobqueue.Job)
 }
+
+// ErrNoFileFound is SubmitJob's refusal of a print job none of whose
+// files is there: PRINT reports each (Submitted.Skipped) and then CREJOB
+// with the last one's reason, as VMS 7.1 did (A.4's J07).
+var ErrNoFileFound = errors.New("no file found")
 
 // Submitted is what entering a job did: the job as entered, its queue's
 // state, and whether its priority was lowered to MAXQUEPRI.
@@ -95,6 +113,14 @@ type Submitted struct {
 	Job             jobqueue.Job
 	QueueState      jobqueue.QueueState
 	PriorityLowered bool
+
+	// Reasons are the job's PENDING_JOB_REASON bits as entered: why it
+	// waits, a mismatch's reason first (jobqueue's PendingReasons).
+	Reasons uint32
+
+	// Skipped are the print job's files that weren't there, each the
+	// *rms.DCLFileError RMS gave.
+	Skipped []error
 }
 
 // busy reports whether the job waits on a started queue: one at its job
@@ -125,6 +151,14 @@ func (s Submitted) Message() []string {
 		return []string{head + "started on " + j.Queue}
 	}
 
+	// A mismatch between job and queue, as VMS 7.1 worded each (A.4's
+	// J14, J16, J23; "characterstic" is VMS's).
+	for _, m := range pendingMismatches {
+		if s.Reasons&m.bit != 0 {
+			return []string{head + "pending", "     pending status caused by " + m.text}
+		}
+	}
+
 	if s.QueueState == jobqueue.QueueStopped {
 		return []string{head + "pending", "     pending status caused by queue stopped state"}
 	}
@@ -134,6 +168,30 @@ func (s Submitted) Message() []string {
 	}
 
 	return []string{head + "pending"}
+}
+
+// pendingMismatches are the mismatches PRINT's message and SHOW ENTRY/FULL
+// name, in the order they are looked for: their PENDING_JOB_REASON bit,
+// PRINT's words, and SHOW ENTRY's (A.4's J14, J16, J23).
+var pendingMismatches = []struct {
+	bit        uint32
+	text, show string
+}{
+	{vmsdef.Symbols["QUI$M_PEND_STOCK_MISMATCH"], "form/stock mismatch", "stock type mismatch"},
+	{vmsdef.Symbols["QUI$M_PEND_CHAR_MISMATCH"], "characterstic mismatch", "characteristics mismatch"},
+	{vmsdef.Symbols["QUI$M_PEND_LOWERCASE_MISMATCH"], "lowercase attribute not present on queue", "needs lowercase device"},
+}
+
+// PendingText is a pending job's reason as SHOW ENTRY/FULL words it in
+// parentheses, for reasons' mismatch ("stock type mismatch"), "" for none.
+func PendingText(reasons uint32) string {
+	for _, m := range pendingMismatches {
+		if reasons&m.bit != 0 {
+			return m.show
+		}
+	}
+
+	return ""
 }
 
 // QueueTime is t as the queue commands write a time: "16-NOV-2026
@@ -215,38 +273,81 @@ var authorizationProfile = security.Profile{
 	Name:       "SYSUAF.DAT;1",
 }
 
-// jobFiles finds the files a job runs (rms.Session.JobFiles), each named
-// with the node as a job's file is ("_GOVAX$DUA1:[000000]BAT98OK.COM;1").
-// A file that can't be found or read is the *rms.DCLFileError RMS gave.
-// Only the files sel selects are taken; a spec with none selected is one
-// with none found.
-func (env *Environment) jobFiles(specs []string, sel rms.FileSelection) ([]jobqueue.File, error) {
+// findJobFiles finds r's files (rms.Session.JobFilesFor), each named with
+// the node as a job's file is ("_GOVAX$DUA1:[000000]BAT98OK.COM;1"), with
+// its size: SUBMIT's (a file that can't be found or read the
+// *rms.DCLFileError RMS gave), or
+// a print job's (r.Print), whose missing files are passed over and
+// returned as skipped. Each spec's FileSets change is made to each file
+// it finds.
+func (env *Environment) findJobFiles(r JobRequest) (files []jobqueue.File, skipped []error, err error) {
 	if env.Session == nil {
-		return nil, &rms.DCLFileError{Name: strings.ToUpper(strings.Join(specs, ",")), Status: vmsdef.Symbols["RMS$_FNF"]}
+		return nil, nil, &rms.DCLFileError{Name: strings.ToUpper(strings.Join(r.Files, ",")), Status: vmsdef.Symbols["RMS$_FNF"]}
 	}
 
-	var files []jobqueue.File
+	defaults, verb := ".COM", "SUBMIT"
+	if r.Print {
+		defaults, verb = ".LIS", "PRINT"
+	}
 
-	for _, spec := range specs {
+	for i, spec := range r.Files {
 		// QUIT at a /CONFIRM question takes no more files.
-		if sel.Confirm.Quit() {
+		if r.Selection.Confirm.Quit() {
 			break
 		}
 
-		found, err := env.Session.JobFilesSelected(spec, sel)
+		found, err := env.Session.JobFilesFor(spec, defaults, verb, r.Selection)
 		if err != nil {
-			return nil, err
+			var missing *rms.DCLFileError
+			if r.Print && errors.As(err, &missing) {
+				skipped = append(skipped, err)
+
+				continue
+			}
+
+			return nil, nil, err
 		}
 
 		for _, f := range found {
-			files = append(files, jobqueue.File{
-				Spec: "_" + env.NodeName + "$" + strings.TrimPrefix(f.Name, "_"),
-				ID:   jobqueue.FileID{Number: uint32(f.ID.Num) | uint32(f.ID.Nmx)<<16, Sequence: f.ID.Seq, RVN: uint16(f.ID.Rvn)},
-			})
+			file := jobqueue.File{
+				Spec:   "_" + env.NodeName + "$" + strings.TrimPrefix(f.Name, "_"),
+				ID:     jobqueue.FileID{Number: uint32(f.ID.Num) | uint32(f.ID.Nmx)<<16, Sequence: f.ID.Seq, RVN: uint16(f.ID.Rvn)},
+				Blocks: f.Blocks,
+			}
+
+			if i < len(r.FileSets) && r.FileSets[i] != nil {
+				r.FileSets[i](&file)
+			}
+
+			files = append(files, file)
+		}
+
+		// A print job's next file takes this one's type when it gives
+		// none (A.4's J06).
+		if r.Print && len(found) > 0 {
+			defaults = fileType(found[len(found)-1].Name)
 		}
 	}
 
-	return files, nil
+	return files, skipped, nil
+}
+
+// fileType is a file name's type, with its dot (".TXT"), ".LIS" if it
+// has none.
+func fileType(name string) string {
+	if i := strings.LastIndexAny(name, "]>:"); i >= 0 {
+		name = name[i+1:]
+	}
+
+	if i := strings.IndexByte(name, ';'); i >= 0 {
+		name = name[:i]
+	}
+
+	if i := strings.IndexByte(name, '.'); i >= 0 && i < len(name)-1 {
+		return name[i:]
+	}
+
+	return ".LIS"
 }
 
 // fileName is a job's default name: its first file's name, without its
@@ -292,17 +393,22 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 		return Submitted{}, queueStatus(jbcMisReqPar)
 	}
 
-	files, err := env.jobFiles(r.Files, r.Selection)
+	files, skipped, err := env.findJobFiles(r)
 	if err != nil {
 		return Submitted{}, err
 	}
 
-	// Every file left out or passed over enters no job.
-	if len(files) == 0 {
-		return Submitted{}, ErrNoFileSelected
+	// No file there at all: the print job isn't entered.
+	if len(files) == 0 && len(skipped) > 0 {
+		return Submitted{Skipped: skipped}, ErrNoFileFound
 	}
 
-	if r.PrinterGiven {
+	// Every file left out or passed over enters no job.
+	if len(files) == 0 {
+		return Submitted{Skipped: skipped}, ErrNoFileSelected
+	}
+
+	if r.PrinterGiven && !r.Print {
 		return Submitted{}, queueStatus(jbcNoDstQue)
 	}
 
@@ -313,7 +419,11 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 		After: r.After, Priority: r.Priority, CPUTime: r.CPUTime,
 		WSDefault: r.WSDefault, WSQuota: r.WSQuota, WSExtent: r.WSExtent,
 		Restart: r.Restart, Retain: r.Retain, RetainUntil: r.RetainUntil,
-		Notify: r.Notify, Note: r.Note, Delete: r.Delete,
+		Notify: r.Notify, Note: r.Note, Delete: r.Delete, Print: r.Print,
+	}
+
+	if r.Set != nil {
+		r.Set(j)
 	}
 
 	if j.Name == "" {
@@ -324,7 +434,7 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 		j.Priority = jobqueue.DefaultJobPri
 	}
 
-	var s Submitted
+	s := Submitted{Skipped: skipped}
 
 	if j.Priority > maxQueuePriority && !env.holdsPrivilege(ruleQueuePriority) {
 		j.Priority, s.PriorityLowered = maxQueuePriority, true
@@ -347,11 +457,12 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 		}
 
 		s.QueueState = q.State
+		s.Reasons = d.PendingReasons(j)
 
 		return nil
 	})
 	if err != nil {
-		return Submitted{}, err
+		return Submitted{Skipped: skipped}, err
 	}
 
 	s.Job = *j
@@ -505,6 +616,13 @@ type JobView struct {
 	Running    int
 	Paused     bool
 	Busy       bool
+
+	// QueueKind is the kind of the job's queue (a printer queue's jobs
+	// show their blocks), FormStock its form's stock (shown after the
+	// form when another name), and Reasons its PENDING_JOB_REASON bits.
+	QueueKind jobqueue.QueueKind
+	FormStock string
+	Reasons   uint32
 }
 
 // jobView is j as the process may see it.
@@ -520,6 +638,12 @@ func (env *Environment) jobView(d *jobqueue.Database, j *jobqueue.Job) JobView {
 		Running:    -1,
 		Paused:     q.State == jobqueue.QueuePaused,
 		Busy:       q.State == jobqueue.QueueStarted && d.Executing(q.Name) >= q.JobLimit,
+		QueueKind:  q.Kind,
+		Reasons:    d.PendingReasons(j),
+	}
+
+	if f := d.Form(j.Form); f != nil {
+		v.FormStock = f.Stock
 	}
 
 	if run := env.System.batch[j.Entry]; run != nil && j.Status == jobqueue.JobExecuting {

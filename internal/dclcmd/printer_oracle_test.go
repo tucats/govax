@@ -33,7 +33,8 @@ const echoWidth = 132
 var opcomTime = regexp.MustCompile(`OPCOM +\d+-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`)
 
 // probeCommands reads the commands of a prt161 log from the case whose
-// header line is "== from ..." to the one before "== to ...": each line
+// header line is "== from ..." to the one before "== to ..." (or before
+// the line to itself, when to is a command "$ ..."): each line
 // "$ command" (verify's echo) and the lines after it, up to the next.
 func probeCommands(t *testing.T, log, from, to string) []replayedCommand {
 	t.Helper()
@@ -50,7 +51,7 @@ func probeCommands(t *testing.T, log, from, to string) []replayedCommand {
 		switch {
 		case start < 0 && strings.HasPrefix(line, `$ WRITE SYS$OUTPUT "== `+from+" "):
 			start = i
-		case start >= 0 && strings.HasPrefix(line, `$ WRITE SYS$OUTPUT "== `+to+" "):
+		case start >= 0 && (strings.HasPrefix(line, `$ WRITE SYS$OUTPUT "== `+to+" ") || strings.HasPrefix(to, "$") && strings.HasPrefix(line, to)):
 			end = i
 		}
 

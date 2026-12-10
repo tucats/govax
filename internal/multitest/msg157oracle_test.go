@@ -226,8 +226,6 @@ func msg157WriteDiffs(path string, rules oracleRules, ids []string, want, got ma
 // The pieces the phase's later subtasks are to change, by subtask (each
 // subtask takes its own off this list as it makes them VMS's).
 func init() {
-	msg157Differ("govax has no PRINT until VMS's comes (docs/planning/PHASE-161 - print queues.md, subtask 9)",
-		"F29#1 F29#2 F29#3 F29#4 F29#5 F29#6")
 	msg157Differ("govax's own: LIBRARY/LIST's creator is govax's librarian, not VMS's (Librarian T09-20)",
 		"K03#7")
 	msg157Differ("the run's: the replay has no system volume, and govax's system root is [SYSTEM.], not VMS's [SYS0.SYSCOMMON.]",

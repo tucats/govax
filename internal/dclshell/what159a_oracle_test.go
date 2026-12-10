@@ -67,9 +67,7 @@ func TestWhat159ImageTableOracle(t *testing.T) {
 		}
 	}
 
-	// PRINT has no verb from the old console PRINT's removal until VMS's
-	// comes (docs/planning/PHASE-161 - print queues.md, subtasks 3 and 9).
-	unproven := map[string]bool{"FORTRAN": true, "PLI": true, "START": true, "END": true, "EDIT_EDT": true, "PRINT": true}
+	unproven := map[string]bool{"FORTRAN": true, "PLI": true, "START": true, "END": true, "EDIT_EDT": true}
 	qualifier := regexp.MustCompile(`/[A-Z_]+(=\S*)?`)
 	g := loadEvaxGrammar(t)
 

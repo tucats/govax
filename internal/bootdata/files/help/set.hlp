@@ -1149,9 +1149,11 @@
 
 2 ENTRY
 
-   Changes a batch job that is not executing (a job that is executing
-   causes %JBC-E-EXECUTING).  SET ENTRY holds or releases the job, gives
-   it another time, or changes its options.  For a job that you did not
+   Changes a batch or print job that is not executing (a job that is
+   executing causes %JBC-E-EXECUTING).  SET ENTRY holds or releases the
+   job, gives it another time, or changes its options.  A print job
+   takes PRINT's options; a file option (/COPIES, /HEADER, /PAGES, and
+   the like) applies to every file of the job.  For a job that you did not
    submit, you need delete access to it through an ACE, or manage access
    to its queue (%JBC-E-NOPRIV).
 
@@ -1173,21 +1175,82 @@
    Holds the job until the time, as SUBMIT/AFTER does.  /NOAFTER makes it
    pending now.
 
+/BURST
+
+      /[NO]BURST[=keyword]
+
+   Prints a burst page before the job (ALL) or before its first copy
+   only (ONE), as PRINT/BURST does.
+
+/CHARACTERISTICS
+
+      /CHARACTERISTICS=(characteristic[,...])
+
+   Specifies the characteristics that the queue must have to print the
+   job.
+
+/COPIES
+
+      /COPIES=n
+
+   Prints each file of the job n times.
+
 /CPUTIME
 
       /CPUTIME=limit
 
    Specifies the CPU time limit of the job, as SUBMIT/CPUTIME does.
 
+/DELETE
+
+   Is refused for a job that exists (%JBC-E-INVITMCOD); give it to
+   PRINT.
+
+/FEED
+
+      /[NO]FEED
+
+   Skips to a new page at the bottom margin of the form.
+
+/FLAG
+
+      /[NO]FLAG[=keyword]
+
+   Prints a flag page before the job, as PRINT/FLAG does.
+
+/FORM
+
+      /FORM=form
+
+   Specifies the form of the job.
+
+/HEADER
+
+      /[NO]HEADER
+
+   Prints a heading line at the top of each page.
+
 /HOLD
 
    Holds the job until SET ENTRY/RELEASE.
+
+/JOB_COUNT
+
+      /JOB_COUNT=n
+
+   Prints the whole job n times.
 
 /LOG_FILE
 
       /LOG_FILE=file-spec
 
    Specifies the log file of the job, as SUBMIT/LOG_FILE does.
+
+/LOWERCASE
+
+      /[NO]LOWERCASE
+
+   Requires a printer that prints lowercase letters.
 
 /NAME
 
@@ -1201,12 +1264,30 @@
 
    Specifies the note of the job.
 
+/OPERATOR
+
+      /[NO]OPERATOR="text"
+
+   Sends a message to the operator when the job starts.
+
+/PAGES
+
+      /PAGES=([lowlim,]uplim)
+
+   Prints only the pages from lowlim to uplim, as PRINT/PAGES does.
+
 /PARAMETERS
 
       /PARAMETERS=(p1[,...])
 
    Specifies the parameters of the job.  All of its parameters are
    replaced.
+
+/PASSALL
+
+      /[NO]PASSALL
+
+   Sends each file to the printer as it is, without formatting.
 
 /PRIORITY
 
@@ -1224,6 +1305,36 @@
       /REQUEUE=queue-name
 
    Moves the job to another queue.
+
+/RESTART
+
+      /[NO]RESTART
+
+   Lets the job start over after a crash or STOP/QUEUE/REQUEUE.
+
+/RETAIN
+
+      /[NO]RETAIN[=option]
+
+   Keeps the job in the queue when it ends, as PRINT/RETAIN does.
+
+/SETUP
+
+      /SETUP=(module[,...])
+
+   Is not supported (%JBC-F-NOTSUPPORTED).
+
+/SPACE
+
+      /[NO]SPACE
+
+   Prints each file double-spaced.
+
+/TRAILER
+
+      /[NO]TRAILER[=keyword]
+
+   Prints a trailer page after the job, as PRINT/TRAILER does.
 
 3 Examples
 

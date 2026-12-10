@@ -1,0 +1,305 @@
+1 PRINT
+
+   Enters one or more files in a printer queue as a job.  The job prints
+   when its queue is started and has a printer free for it.  PRINT
+   reports what it did, and defines the local symbol $ENTRY as the entry
+   number of the job.
+
+   Format
+
+     PRINT file-spec[,...]
+
+2 Parameter
+
+ file-spec[,...]
+
+   The files that the job prints, in order.  The first file's default
+   file type is .LIS; each file after it defaults to the type of the file
+   before it.  A wildcard enters every file that it finds.  Files
+   separated by commas or plus signs all belong to one job.  The job
+   holds each file by its file ID, so a later version does not take its
+   place.
+
+2 Description
+
+   PRINT enters the job in SYS$PRINT unless /QUEUE names another
+   queue.  The queue must exist, and you need submit access to it (S,
+   through its protection or ACL; otherwise %PRINT-F-CREJOB with
+   -JBC-E-NOPRIV).
+
+   A file that PRINT can't find causes %PRINT-E-OPENIN, and the job
+   prints the other files.  If none of the files is found, no job is
+   created:
+
+     %PRINT-E-OPENIN, error opening DUA0:[SMITH]NOSUCH.LIS; as input
+     -RMS-E-FNF, file not found
+     %PRINT-F-CREJOB, error creating job
+     -RMS-E-FNF, file not found
+
+   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
+   /EXCLUDE, /EXPIRED, /MODIFIED, /SINCE) select among the files found.
+
+   A qualifier given after a file applies to that file only.  A file
+   qualifier given before the files applies to every file.  /BURST,
+   /FEED, /FLAG, and /TRAILER given before the files apply to the job.
+
+   PRINT reports one of the following:
+
+     Job name (queue q, entry n) started on q
+     Job name (queue q, entry n) pending
+          pending status caused by queue stopped state
+     Job name (queue q, entry n) holding
+     Job name (queue q, entry n) holding until dd-mmm-yyyy hh:mm
+
+   A job stays pending while its queue can't print it.  The second line
+   gives the reason: the queue is stopped, the job's form has a stock
+   other than the mounted form's ("form/stock mismatch"), the queue
+   lacks one of the job's characteristics ("characterstic mismatch", as
+   VMS spells it), or the job wants a lowercase printer and the queue
+   has none ("lowercase attribute not present on queue").
+
+   SHOW ENTRY and SHOW QUEUE display the job.  SET ENTRY changes it,
+   and DELETE/ENTRY deletes it.
+
+   govax does not load setup modules from device control libraries:
+   /SETUP causes %JBC-F-NOTSUPPORTED.
+
+2 Qualifiers
+/AFTER
+
+      /AFTER=time
+
+   Holds the job until the time.
+
+/BACKUP
+
+   Selects files by their backup dates, with /BEFORE and /SINCE.
+
+/BEFORE
+
+      /BEFORE[=time]
+
+   Selects files dated before the time (TODAY by default).
+
+/BURST
+
+      /[NO]BURST[=keyword]
+
+   Prints a burst page, a flag page with bars that show at the edge of
+   the paper, before the job (ALL, the default) or before each file
+   (given after a file).  ONE prints it before the first copy of the
+   job only.
+
+/BY_OWNER
+
+      /BY_OWNER[=uic]
+
+   Selects files owned by the UIC (yours by default).
+
+/CHARACTERISTICS
+
+      /CHARACTERISTICS=(characteristic[,...])
+
+   Specifies the characteristics, by name or number, that the queue must
+   have to print the job.
+
+/CONFIRM
+
+   Asks before entering each file.
+
+/COPIES
+
+      /COPIES=n
+
+   Prints the file n times (1 to 255).  Given before the files, it
+   applies to each file.
+
+/CREATED
+
+   Selects files by their creation dates, with /BEFORE and /SINCE (the
+   default).
+
+/DELETE
+
+   Deletes the file after printing it.
+
+/DEVICE
+
+      /DEVICE=queue-name
+
+   Is the same as /QUEUE.
+
+/EXCLUDE
+
+      /EXCLUDE=(file-spec[,...])
+
+   Leaves out the files that match.
+
+/EXPIRED
+
+   Selects files by their expiration dates, with /BEFORE and /SINCE.
+
+/FEED
+
+      /[NO]FEED
+
+   Skips to a new page at the bottom margin of the form (the default
+   for most forms).
+
+/FLAG
+
+      /[NO]FLAG[=keyword]
+
+   Prints a flag page, naming the job and its user, before the job
+   (ALL, the default) or before each file.  ONE prints it before the
+   first copy only.
+
+/FORM
+
+      /FORM=form
+
+   Specifies the form, by name or number, for the job.  The default is
+   the queue's default form.  A form whose stock differs from the
+   mounted form's holds the job pending.
+
+/HEADER
+
+   Prints a heading line, the file's name and the page number, at the
+   top of each page.
+
+/HOLD
+
+   Holds the job until SET ENTRY/RELEASE.
+
+/IDENTIFY
+
+      /[NO]IDENTIFY
+
+   Reports the job's name, queue, and entry number (the default).
+
+/JOB_COUNT
+
+      /JOB_COUNT=n
+
+   Prints the whole job n times (1 to 255).
+
+/LOWERCASE
+
+   Requires a printer that prints lowercase letters.
+
+/MODIFIED
+
+   Selects files by their revision dates, with /BEFORE and /SINCE.
+
+/NAME
+
+      /NAME=job-name
+
+   Names the job.  The default is the name of the first file.
+
+/NOTE
+
+      /NOTE="text"
+
+   Specifies a note, printed on the flag page.
+
+/NOTIFY
+
+   Tells you when the job ends.
+
+/OPERATOR
+
+      /OPERATOR="text"
+
+   Sends a message to the operator when the job starts.
+
+/PAGES
+
+      /PAGES=([lowlim,]uplim)
+
+   Prints the pages from lowlim (1 by default) to uplim.  An uplim of
+   "" prints to the end of the file.
+
+/PARAMETERS
+
+      /PARAMETERS=(p1[,...])
+
+   Specifies up to eight parameters for the job.
+
+/PASSALL
+
+   Sends the file to the printer as it is, without formatting.
+
+/PRIORITY
+
+      /PRIORITY=n
+
+   Specifies the place of the job in its queue, from 0 to 255 (100 by
+   default), as SUBMIT/PRIORITY does.  A job with a higher priority
+   prints first; among jobs of one priority, the smallest prints first.
+
+/QUEUE
+
+      /QUEUE=queue-name
+
+   Enters the job in the queue (SYS$PRINT by default).
+
+/REMOTE
+
+   Is not supported; govax has no network.
+
+/RESTART
+
+      /[NO]RESTART
+
+   Lets the job start over after a crash or STOP/QUEUE/REQUEUE (the
+   default).
+
+/RETAIN
+
+      /RETAIN[=option]
+
+   Keeps the job in the queue when it ends: ALWAYS (the default),
+   ERROR (if it fails), or UNTIL=time.
+
+/SETUP
+
+      /SETUP=(module[,...])
+
+   Is not supported (%JBC-F-NOTSUPPORTED).
+
+/SINCE
+
+      /SINCE[=time]
+
+   Selects files dated at or after the time (TODAY by default).
+
+/SPACE
+
+   Prints the file double-spaced.
+
+/TRAILER
+
+      /[NO]TRAILER[=keyword]
+
+   Prints a trailer page after the job (ALL, the default) or after each
+   file.  ONE prints it after the last copy only.
+
+/USER
+
+      /USER=username
+
+   Enters the job for another account, as SUBMIT/USER does (requires
+   CMKRNL).
+
+2 Examples
+
+   1.$ PRINT/QUEUE=LPA0_QUEUE REPORT.LIS/COPIES=2, NOTES.TXT
+     Job REPORT (queue LPA0_QUEUE, entry 31) started on LPA0_QUEUE
+
+     Prints two copies of REPORT.LIS and one of NOTES.TXT, as one job.
+
+   2.$ PRINT/HOLD/FORM=WIDE LISTING
+     Job LISTING (queue SYS$PRINT, entry 32) holding
+
+     Enters LISTING.LIS on the form WIDE, held until SET ENTRY/RELEASE.

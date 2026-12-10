@@ -458,6 +458,12 @@ type Job struct {
 	Flag    Pages  `json:"flag,omitzero"`
 	Burst   Pages  `json:"burst,omitzero"`
 	Trailer Pages  `json:"trailer,omitzero"`
+
+	// Print says PRINT (or $SNDJBC's job functions for a printer queue)
+	// made the job: a print job, whichever queue it is in. Its Restart
+	// is on unless /NORESTART, and SHOW ENTRY shows its options as a
+	// print job's (/NORESTART, not /RESTART=queue).
+	Print bool `json:"print,omitempty"`
 }
 
 // Condition is the first value of the job's condition vector, 0 for

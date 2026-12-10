@@ -24,14 +24,14 @@ func newCommandDispatcher(t *testing.T) (*Dispatcher, *Console, *bytes.Buffer) {
 	return d, c, buf
 }
 
-// TestCommands_noEcho checks that the console's old PRINT and its ECHO
-// are gone (docs/planning/PHASE-161 - print queues.md, Decision 2): ECHO
-// is a verb VMS hasn't, and PRINT is unknown until VMS's PRINT comes.
+// TestCommands_noEcho checks that the console's old ECHO is gone
+// (docs/planning/PHASE-161 - print queues.md, Decision 2): a verb VMS
+// hasn't. Its PRINT went too, for VMS's (subtask 9).
 func TestCommands_noEcho(t *testing.T) {
 	t.Parallel()
 	d, _, buf := newCommandDispatcher(t)
 
-	for _, line := range []string{`ECHO "a/b", 10 + 6`, `PRINT "Hello, ", 200`} {
+	for _, line := range []string{`ECHO "a/b", 10 + 6`} {
 		buf.Reset()
 
 		if err := d.Dispatch(line); !errors.Is(err, vmserrors.New(vmserrors.CLI_IVVERB)) {

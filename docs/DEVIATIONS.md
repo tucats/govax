@@ -3448,3 +3448,21 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **govax's WHAT.EXE doesn't run on VMS**, as the Phase 142 entry says of every image that
     calls a CLI$ routine; WHAT is built there from its MACRO.
 - **Status**: open: IMAGNAME's node name. The rest are kept or unconfirmed.
+
+### [Phase 161] Print queues
+
+- **Where**: `internal/dclshell`'s expression reader; `internal/dclcmd/print.go`,
+  `internal/dclcmd/jobs.go`. The probe is `testdata/prt161`; its oracle for PRINT and SET
+  ENTRY is `internal/dclcmd`'s `TestPrintJobsOracle`.
+- **What**:
+  - **A string followed by symbols in WRITE's expression**: the probe's J74 header,
+    `WRITE SYS$OUTPUT "== J74 SET ENTRY /NOTE="changed note""` (a quote too many), was
+    %DCL-W-UNDSYM with the segment `\NOTE\` on VMS 7.1; govax's expression reader gives
+    %DCL-W-EXPSYN. How VMS joins `"...="changed` and then reads `note""` is unconfirmed;
+    the oracle skips that line. Open.
+  - **Unconfirmed choices in PRINT and SET ENTRY** (subtask 9): SET ENTRY's refusal of a
+    value is %PRINT-F-INVQUAVAL, as PRINT's is (the probe's SET ENTRY cases gave none);
+    the intervening jobs' line for more than one job ("2 intervening jobs containing 5
+    blocks"); /BURST=ONE, /FLAG=ONE, /TRAILER=ONE given for a one-file job show as =ONE on
+    the job and plain on the file; /PAGES=(1,n) shows as /PAGES=(1,n), not /PAGES=n.
+- **Status**: open: J74's expression rule. The rest are unconfirmed.

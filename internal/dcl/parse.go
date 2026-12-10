@@ -1038,7 +1038,7 @@ func (g *Grammar) parseQualifier(r *Result, active *Entry, nextParam int, lastPa
 	if strings.HasPrefix(rest, "=") && q.List && q.hasValue() {
 		tokens, rem, err := readList(rest[1:], true, elementReader(q.Type))
 		if err != nil {
-			return nil, 0, nil, "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
+			return nil, 0, nil, "", listError(err, q)
 		}
 
 		// A qualifier's list takes "," alone: a "+" is CLI$_NOPAREN, its
@@ -1786,9 +1786,16 @@ func readList(s string, paren bool, element elementFunc) (tokens []string, rest 
 }
 
 // readListElement reads one element of a list for readList.
+//
+// Inside a value's parentheses an element can't open parentheses of its
+// own: VMS answers /PARAMETERS=(A,(D=1,E=2)) with %DCL-W-VALREQ.
 func readListElement(s string, paren bool) (token, rest string, err error) {
 	if strings.HasPrefix(s, `"`) {
 		return readValueToken(s)
+	}
+
+	if paren && strings.HasPrefix(s, "(") {
+		return "", "", bareError{vmserrors.New(vmserrors.CLI_VALREQ)}
 	}
 
 	for i := 0; i < len(s); i++ {
@@ -1804,6 +1811,24 @@ func readListElement(s string, paren bool) (token, rest string, err error) {
 	}
 
 	return s, "", nil
+}
+
+// bareError is a refusal of a qualifier's value that VMS reports alone,
+// not under %DCL-E-BADQUALIFIER.
+type bareError struct{ error }
+
+// Unwrap gives the refusal itself.
+func (e bareError) Unwrap() error { return e.error }
+
+// listError is readList's refusal of qualifier q's value: under
+// %DCL-E-BADQUALIFIER, or alone when it's a bareError.
+func listError(err error, q *Qualifier) error {
+	var bare bareError
+	if errors.As(err, &bare) {
+		return bare.error
+	}
+
+	return vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
 }
 
 // splitJoinedValue splits s, what follows a positional qualifier's name in a
@@ -2022,7 +2047,7 @@ func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest, 
 	if q.List {
 		tokens, rem, err := readList(rest[1:], true, elementReader(q.Type))
 		if err != nil {
-			return "", vmserrors.Wrap(vmserrors.CLI_BADQUALIFIER, err, q.Name)
+			return "", listError(err, q)
 		}
 
 		vals, err := g.resolveList(q.Type, q.TypeName, tokens, item.opts)

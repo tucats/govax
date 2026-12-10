@@ -2,6 +2,7 @@ package console
 
 import (
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -464,6 +465,17 @@ func (d *Dispatcher) bindGrammar() {
 		}
 
 		return d.Console.cmd().Submit(opts, func(entry string) {
+			_ = d.Console.AssignSymbol("$ENTRY", "=", entry)
+		})
+	})
+	// PRINT (docs/planning/PHASE-161 - print queues.md, subtask 9).
+	g.Bind("PRINT", func(r *dcl.Result) error {
+		opts, err := printOptions(r)
+		if err != nil {
+			return err
+		}
+
+		return d.Console.cmd().Print(opts, func(entry string) {
 			_ = d.Console.AssignSymbol("$ENTRY", "=", entry)
 		})
 	})
@@ -1610,6 +1622,94 @@ func submitOptions(r *dcl.Result) (dclcmd.SubmitOptions, error) {
 	return o, err
 }
 
+// printQualifier reads one of PRINT's or SET ENTRY's print qualifiers from
+// r, the whole command's or one file's; ok is false when present says it
+// wasn't given.
+func printQualifier(name string, present func(string) bool, r *dcl.Result) (dclcmd.QueueQualifier, bool) {
+	if !present(name) {
+		return dclcmd.QueueQualifier{}, false
+	}
+
+	// A keyword's value (/BURST=ONE) is its keyword, not a string.
+	value := r.String(name)
+	if value == "" {
+		value = r.Keyword(name)
+	}
+
+	q := dclcmd.QueueQualifier{Name: name, Negated: r.Negated(name), Value: value, List: nonEmpty(r.List(name))}
+
+	switch name {
+	case "COPIES", "JOB_COUNT":
+		if !q.Negated {
+			q.Value = strconv.FormatInt(r.Int(name), 10)
+		}
+	case "PAGES":
+		// /PAGES=(3,"") keeps its empty last page: "to the end".
+		q.List = r.List(name)
+	case "RETAIN":
+		if !q.Negated && q.Value == "" {
+			q.Value = "ALWAYS"
+		}
+	}
+
+	return q, true
+}
+
+// printOptions reads PRINT's parameters and qualifiers: each file with
+// its own file options, the options given for the whole command, and the
+// file selection qualifiers.
+func printOptions(r *dcl.Result) (dclcmd.PrintOptions, error) {
+	present := func(name string) bool { return r.Present(name) && !r.Negated(name) && !r.Defaulted(name) }
+	negated := func(name string) bool { return r.Present(name) && r.Negated(name) }
+
+	o := dclcmd.PrintOptions{
+		Files:      nonEmpty(r.List("FILES")),
+		Queue:      r.String("QUEUE"),
+		After:      r.String("AFTER"),
+		User:       r.String("USER"),
+		Parameters: r.List("PARAMETERS"),
+		Hold:       present("HOLD"),
+		Name:       r.String("NAME"),
+		Notify:     present("NOTIFY"),
+		Note:       r.String("NOTE"),
+		NoIdent:    negated("IDENTIFY"),
+	}
+
+	if o.Queue == "" {
+		o.Queue = r.String("DEVICE")
+	}
+
+	if present("PRIORITY") {
+		o.Priority, o.PriorityGiven = int(r.Int("PRIORITY")), true
+	}
+
+	given := func(name string) bool { return r.Present(name) && !r.Defaulted(name) }
+
+	for _, name := range append(slices.Clone(dclcmd.PrintFileQualifiers), dclcmd.PrintJobQualifiers...) {
+		if q, ok := printQualifier(name, given, r); ok {
+			o.Options = append(o.Options, q)
+		}
+	}
+
+	for _, item := range r.Items("FILES") {
+		var quals []dclcmd.QueueQualifier
+
+		for _, name := range dclcmd.PrintFileQualifiers {
+			if q, ok := printQualifier(name, item.Present, item); ok {
+				quals = append(quals, q)
+			}
+		}
+
+		o.FileQuals = append(o.FileQuals, quals)
+	}
+
+	var err error
+
+	o.Selection, err = selectionQualifiers(verbScope(r), rms.DateCreated)
+
+	return o, err
+}
+
 // entryOptions reads SET ENTRY's qualifiers.
 func entryOptions(r *dcl.Result) dclcmd.EntryOptions {
 	present := func(name string) bool { return r.Present(name) && !r.Negated(name) }
@@ -1633,6 +1733,12 @@ func entryOptions(r *dcl.Result) dclcmd.EntryOptions {
 
 	if present("PRIORITY") {
 		o.Priority, o.PriorityGiven = int(r.Int("PRIORITY")), true
+	}
+
+	for _, name := range append(slices.Clone(dclcmd.PrintFileQualifiers), dclcmd.PrintJobQualifiers...) {
+		if q, ok := printQualifier(name, r.Present, r); ok {
+			o.Print = append(o.Print, q)
+		}
 	}
 
 	return o
