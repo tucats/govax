@@ -58,115 +58,115 @@ WAIT "$ "
 
 CASE C01 IO three times in a row: what IO adds by itself
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 CASE C02 an empty line at the prompt
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 CASE C03 SHOW TIME: one line of DCL's own
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "SHOW TIME\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 CASE C04 WRITE SYS$OUTPUT: one line, then one longer than the terminal's width
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "WRITE SYS$OUTPUT \"c04 one line\"\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "WRITE SYS$OUTPUT F$FAO(\"c04 !100*x end\")\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 CASE C05 SHOW LOGICAL/PROCESS: several lines of DCL's own
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "SHOW LOGICAL/PROCESS\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 CASE C06 an error message of DCL's (two lines)
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "SHOW NOSUCHTHING\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 CASE C07 INQUIRE: a prompt and a line read
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "INQUIRE C07 \"c07 value\"\r"
 SLEEP 2
 SEND "abc\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 CASE C08 TYPE (an image): 10 lines, then 20, then 10 again
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "TYPE IO162A.TXT\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "TYPE IO162B.TXT\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "TYPE IO162A.TXT\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 CASE C09 TYPE/PAGE of 10 lines (one screen)
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "TYPE/PAGE IO162A.TXT\r"
 WAITOR "$ " 5 "\r"
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 CASE C10 TYPE/PAGE of 60 lines, with Ctrl/T at its screens' prompts
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "TYPE/PAGE IO162C.TXT\r"
 SLEEP 4
@@ -184,33 +184,33 @@ SEND "\x14"
 SLEEP 2
 WAITOR "$ " 3 "\r"
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 CASE C11 Ctrl/T at the prompt, twice
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "\x14"
 SLEEP 2
 SEND "\x14"
 SLEEP 2
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 CASE C12 Ctrl/T, twice, at a terminal set NOBROADCAST (nothing shown)
 SEND "SET TERMINAL/NOBROADCAST\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "\x14"
 SLEEP 2
 SEND "\x14"
 SLEEP 2
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "SET TERMINAL/BROADCAST\r"
 WAIT "$ "
@@ -219,57 +219,57 @@ CASE C13 Ctrl/T, twice, after SET BROADCAST=NODCL (nothing shown)
 SEND "SET BROADCAST=NODCL\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "\x14"
 SLEEP 2
 SEND "\x14"
 SLEEP 2
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "SET BROADCAST=ALL\r"
 WAIT "$ "
 
 CASE C14 REPLY to one's own terminal ($BRKTHRU), shown and then refused
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "REPLY/TERMINAL='TT0' \"c14 shown\"\r"
 WAIT "$ "
 SLEEP 3
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "SET TERMINAL/NOBROADCAST\r"
 WAIT "$ "
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "REPLY/TERMINAL='TT0' \"c14 refused\"\r"
 WAIT "$ "
 SLEEP 3
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "SET TERMINAL/BROADCAST\r"
 WAIT "$ "
 
 CASE C15 REPLY to one's own terminal twice in a row
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "REPLY/TERMINAL='TT0' \"c15 first\"\r"
 WAIT "$ "
 SLEEP 3
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "REPLY/TERMINAL='TT0' \"c15 second\"\r"
 WAIT "$ "
 SLEEP 3
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 
 # The HELP cases don't wait for "$ ": a help text's examples hold "$ "
@@ -280,42 +280,42 @@ WAIT "$ "
 
 CASE C16 HELP/NOPAGE of two topics, each twice (an image: lines by the topic's length)
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 WAIT "$ "
 SEND "HELP/NOPROMPT/NOPAGE SHOW TIME\r"
 SLEEP 4
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 SLEEP 1
 SEND "HELP/NOPROMPT/NOPAGE SHOW TIME\r"
 SLEEP 4
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 SLEEP 1
 SEND "HELP/NOPROMPT/NOPAGE SHOW DEFAULT\r"
 SLEEP 4
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 SLEEP 1
 SEND "HELP/NOPROMPT/NOPAGE SHOW DEFAULT\r"
 SLEEP 4
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 SLEEP 1
 
 CASE C17 HELP/PAGE of a topic that fits a screen
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 SLEEP 1
 SEND "HELP/NOPROMPT/PAGE SHOW TIME\r"
 SLEEP 5
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 SLEEP 1
 
 CASE C18 HELP/PAGE of a long topic, with Ctrl/T at its first screens' prompts, then Ctrl/Z
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 SLEEP 1
 SEND "HELP/NOPROMPT/PAGE TYPE\r"
 SLEEP 4
@@ -330,7 +330,7 @@ SLEEP 2
 SEND "\x1a"
 SLEEP 4
 SEND "IO\r"
-WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAITRE "BUFIO=\\d+ DIRIO=\\d+"
 SLEEP 1
 
 CASE Z99 tidy up: the files, the symbol, the page length, Ctrl/T as it was
