@@ -158,8 +158,8 @@
        configures every printer alike, and its own keys change one
        printer.  A setting that neither key gives is the default below.
        LPA0: always exists; LPA1: to LPA7: exist when one of their own
-       keys is set.  govax reads the keys each time it prints a file, so
-       a change applies to the next file.
+       keys is set when govax starts.  govax reads the keys each time it
+       prints a file, so a change applies to the next file.
 
        vax.printer.lpaN.queue
        vax.printer.default.queue     The host directory in which the

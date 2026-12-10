@@ -247,6 +247,10 @@ var (
 	ruleTerminalSetChar = newRule("terminal IO$_SETCHAR", "LOG_IO PHY_IO", "I/O User's Reference; probe 278 to 283",
 		anyOf)
 
+	// SET PRINTER: OPER (the DCL Dictionary; refused as SS$_NOPRIV,
+	// unconfirmed: docs/planning/PHASE-161 - print queues.md, subtask 6).
+	ruleSetPrinter = newRule("SET PRINTER", "OPER", "DCL Dictionary SET PRINTER")
+
 	// Disk I/O.
 	ruleDiskLogical  = newRule("disk logical block I/O", "LOG_IO PHY_IO", "I/O User's Reference; probe 271 to 273, 277", anyOf)
 	ruleDiskPhysical = newRule("disk physical block I/O", "PHY_IO", "I/O User's Reference; probe 274 to 276")

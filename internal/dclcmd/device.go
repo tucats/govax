@@ -34,7 +34,8 @@ func (c *Context) DefineDevice(name string, opts iodev.DeviceOptions) *iodev.Dev
 //
 // A full device name, with its node ("_GOVAX$TTA0:", as F$DEVICE and
 // F$GETDVI's FULLDEVNAM give it), names the device. A name that selects
-// nothing leaves $STATUS at SS$_NOSUCHDEV, as VMS's does.
+// nothing leaves $STATUS at SS$_NOSUCHDEV, as VMS's does, and a listing
+// %X10000001.
 func (c *Context) ShowDevices(name string, full bool) (err error) {
 	prefix := c.showDeviceName(name)
 
@@ -52,6 +53,14 @@ func (c *Context) ShowDevices(name string, full bool) (err error) {
 		if shown == 0 && prefix != "" && err == nil {
 			c.Printf("%%%s\n", strings.TrimPrefix(ConditionLine(ssNOSUCHDEV), "-"))
 			err = vmserrors.InhibitMessage(vmserrors.New(ssNOSUCHDEV))
+
+			return
+		}
+
+		// A listing leaves $STATUS %X10000001, as VMS 7.1's SHOW
+		// DEVICE/FULL LPA0: did (testdata/prt161's D01).
+		if err == nil {
+			c.setStatus(ssNormal | stsInhibitMsg)
 		}
 	}()
 
@@ -82,7 +91,7 @@ func (c *Context) ShowDevices(name string, full bool) (err error) {
 			continue
 		}
 
-		if d.DevClass == iodev.DeviceClassMailbox || d.DevClass == iodev.DeviceClassTT {
+		if d.DevClass == iodev.DeviceClassMailbox || d.DevClass == iodev.DeviceClassTT || d.DevClass == iodev.DeviceClassLP {
 			c.showRecordDeviceFull(d)
 
 			continue
@@ -385,15 +394,17 @@ var deviceCharacteristics = []struct {
 
 // terminalProtection is the protection SHOW DEVICE/FULL shows for a
 // terminal, VMS 7.1's for TTA0: (govax keeps none per terminal), and
-// nullProtection NLA0:'s.
+// nullProtection NLA0:'s. A printer's is a terminal's, as VMS 7.1 showed
+// LPA0:'s (testdata/prt161's D01).
 const (
 	terminalProtection = 0xFF00
 	nullProtection     = 0
 )
 
-// showRecordDeviceFull prints SHOW DEVICE/FULL of a terminal, a mailbox,
-// or the null device NLA0: in the layouts VMS 7.1 gave them
-// (testdata/mp/probe2 and the author's notes, docs/planning/PHASE-45.md):
+// showRecordDeviceFull prints SHOW DEVICE/FULL of a terminal, a printer,
+// a mailbox, or the null device NLA0: in the layouts VMS 7.1 gave them
+// (testdata/mp/probe2 and the author's notes, docs/planning/PHASE-45.md;
+// testdata/prt161's D01 for a printer), a blank line before and after:
 //
 //	Terminal TTA0:, device type unknown, is online, record-oriented device, carriage
 //	    control.
@@ -409,17 +420,23 @@ const (
 //	Device NLA0:, device type null device, is online, record-oriented device,
 //	    shareable, mailbox device.
 //
-// The sentence starts with "Terminal" for a terminal and "Device"
-// otherwise; the characteristics after "is online" come from DEVCHAR's
-// bits; and it wraps a word at a time, a line taking words while it
-// stays within 80 columns. The owner UIC is shown as uicText shows it,
-// and the protection as protectionText does: a mailbox's own (its
-// $CREMBX promsk), VMS's for a terminal or NLA0:. The counts are the
-// device's own: operations are counted as each $QIO completes.
+// The sentence starts with "Terminal" for a terminal, "Printer" for a
+// printer, and "Device" otherwise; the characteristics after "is online"
+// come from DEVCHAR's bits; and it wraps a word at a time, a line taking
+// words while it stays within 80 columns. The owner UIC is shown as
+// uicText shows it, and the protection as protectionText does: a
+// mailbox's own (its $CREMBX promsk), VMS's for a terminal, a printer,
+// or NLA0:. The counts are the device's own: operations are counted as
+// each $QIO completes. A printer adds its page and its characteristics
+// (printerLines).
 func (c *Context) showRecordDeviceFull(d *iodev.Device) {
 	first := "Device"
-	if d.DevClass == iodev.DeviceClassTT {
+
+	switch d.DevClass {
+	case iodev.DeviceClassTT:
 		first = "Terminal"
+	case iodev.DeviceClassLP:
+		first = "Printer"
 	}
 
 	phrases := []string{"device type " + recordDeviceTypeName(d), "is online"}
@@ -436,6 +453,8 @@ func (c *Context) showRecordDeviceFull(d *iodev.Device) {
 
 	words := strings.Fields(first + " " + d.Name + ":, " + strings.Join(phrases, ", ") + ".")
 	line := words[0]
+
+	c.Printf("\n")
 
 	for _, w := range words[1:] {
 		if len(line)+1+len(w) > 80 {
@@ -462,7 +481,7 @@ func (c *Context) showRecordDeviceFull(d *iodev.Device) {
 	protection := uint32(nullProtection)
 
 	switch {
-	case d.DevClass == iodev.DeviceClassTT:
+	case d.DevClass == iodev.DeviceClassTT || d.DevClass == iodev.DeviceClassLP:
 		protection = terminalProtection
 	case c.RTL != nil:
 		if m, ok := c.RTL.Mailboxes.For(d); ok {
@@ -474,13 +493,24 @@ func (c *Context) showRecordDeviceFull(d *iodev.Device) {
 	c.vmsRow("Owner process", owner, "Owner UIC", c.uicText(d.OwnUIC))
 	c.vmsRow("Owner process ID", fmt.Sprintf("%08X", d.PID), "Dev Prot", protectionText(protection))
 	c.vmsRow("Reference count", d.RefCnt, "Default buffer size", d.DevBufSize)
+
+	if d.DevClass == iodev.DeviceClassLP {
+		c.vmsRow("Page width", d.DevBufSize, "Page Length", d.DevDepend>>24)
+
+		for _, line := range printerLines(d.DevDepend) {
+			c.Printf("    %s\n", line)
+		}
+	}
+
+	c.Printf("\n")
 }
 
-// recordDeviceTypeName is a terminal's or mailbox's device type as SHOW
-// DEVICE/FULL names it. Device types are numbered within each class: a
-// mailbox's type 1 (DT$_MBX) is "local memory mailbox" and 3 the null
-// device; a terminal's are the terminal types (VT100). Any other is
-// "unknown", as VMS 7.1 showed its TTA0:.
+// recordDeviceTypeName is a terminal's, printer's, or mailbox's device
+// type as SHOW DEVICE/FULL names it. Device types are numbered within
+// each class: a mailbox's type 1 (DT$_MBX) is "local memory mailbox" and
+// 3 the null device; a terminal's are the terminal types (VT100), and a
+// printer's the printer types (LP11). Any other is "unknown", as VMS 7.1
+// showed its TTA0:.
 func recordDeviceTypeName(d *iodev.Device) string {
 	if d.DevClass == iodev.DeviceClassMailbox {
 		switch d.DevType {
@@ -493,8 +523,8 @@ func recordDeviceTypeName(d *iodev.Device) string {
 		return "unknown"
 	}
 
-	if d.DevClass == iodev.DeviceClassTT {
-		if name, ok := iodev.DeviceTypeName(iodev.DeviceClassTT, d.DevType); ok {
+	if d.DevClass == iodev.DeviceClassTT || d.DevClass == iodev.DeviceClassLP {
+		if name, ok := iodev.DeviceTypeName(d.DevClass, d.DevType); ok {
 			return name
 		}
 	}

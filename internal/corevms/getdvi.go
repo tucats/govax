@@ -393,15 +393,24 @@ func (env *Environment) deviceOwner(d *iodev.Device) owner {
 }
 
 // deviceProtection is d's protection mask (DVI$_VPROT): a mailbox's
-// (mailbox.go), and 0 for any other device, whose protection govax
-// doesn't model.
+// (mailbox.go), a printer's VMS 7.1's for LPA0:, "SYSTEM=RWED,
+// OWNER=RWED, GROUP, WORLD" (testdata/prt161's D03), and 0 for any other
+// device, whose protection govax doesn't model.
 func (env *Environment) deviceProtection(d *iodev.Device) uint32 {
 	if m, ok := env.Mailboxes.For(d); ok {
 		return m.Protection
 	}
 
+	if d.DevClass == iodev.DeviceClassLP {
+		return printerProtection
+	}
+
 	return 0
 }
+
+// printerProtection is a printer's protection mask: system and owner may
+// do anything, group and world nothing.
+const printerProtection = 0xFF00
 
 // volumeFacts are a disk's volume items.
 type volumeFacts struct {

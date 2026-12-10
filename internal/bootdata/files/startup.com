@@ -155,6 +155,26 @@ $!
 $! (202702849 is 0C150001 hex, the DEVCHAR VMS 7.1 gives NLA0:.)
 $ define/device nla0/devclass=mailbox/devtype=null/devchar=202702849/ownuic=65537/devbufsiz=512
 $!
+$! The line printers: LPA0: always, and LPA1: to LPA7: each when one of
+$! its own configuration keys (vax.printer.lpaN.queue, .command, or
+$! .banner; HELP CONFIGURATION KEYS) is set. Each is an LP11
+$! as VMS 7.1 gave LPA0:, but lower case: 134479875 is 08040003 hex (REC,
+$! CCL, AVL, ODV), 1107296418 is 420000A2 hex (66 lines, Formfeed,
+$! Truncate, Lowercase), and DEVCHAR2 512 is DEV$M_NNM. Its owner is
+$! [1,4], SYSTEM.
+$ printer_unit = 0
+$ printer_loop:
+$    printer_key = "vax.printer.lpa" + f$string(printer_unit) + "."
+$    if printer_unit .eq. 0 .or. f$config(printer_key + "queue") .nes. "" .or. -
+        f$config(printer_key + "command") .nes. "" .or. -
+        f$config(printer_key + "banner") .nes. "" then -
+        define/device lpa'printer_unit'/devclass=lp/devtype=lp11/devbufsiz=132 -
+            /devchar=134479875/devchar2=512/devdepend=1107296418/ownuic=65540
+$    printer_unit = printer_unit + 1
+$ if printer_unit .lt. 8 then goto printer_loop
+$ delete/symbol printer_unit
+$ delete/symbol printer_key
+$!
 $! TT (the console, TTA0: or OPA0:) and SYS$INPUT/OUTPUT/ERROR/COMMAND
 $! (the terminal as process-permanent files, _GOVAX$TTA0:) are predefined.
 $!

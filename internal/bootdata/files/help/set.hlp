@@ -782,6 +782,160 @@
 
      Shows the time before each line TEST.COM runs.
 
+2 PRINTER
+
+   Changes the characteristics of a line printer: those that its
+   qualifiers name, leaving the others unchanged.  Requires the OPER
+   privilege.  A printer that a process of another job has allocated
+   (such as a started queue on it) is refused with %SYSTEM-W-DEVALLOC,
+   unless you have the SHARE privilege.  Each SET PRINTER counts one
+   operation, which SHOW PRINTER displays.
+
+   The qualifier of each characteristic sets one bit of the
+   characteristics of the printer (DEVDEPEND), the LP$M_ bit that its
+   description names.  With NO, it clears the bit.
+
+   The printers of govax are LPA0: and, when they are configured, LPA1:
+   to LPA7: (HELP CONFIGURATION KEYS).  Each one starts as an
+   LP11 with 66 lines of 132 characters, Formfeed, Truncate, and
+   Lowercase, since a host printer prints lowercase letters.
+
+   Format
+
+     SET PRINTER printer-name[:]
+
+3 Parameter
+
+   printer-name[:]
+
+   The printer.  A device that is not a printer is refused with
+   %SET-W-NOTSET.
+
+3 Qualifiers
+/CR
+
+      /[NO]CR
+
+   The driver sends a carriage return before each line feed (LP$M_CR).
+   The default is /NOCR.
+
+/FALLBACK
+
+      /[NO]FALLBACK
+
+   The driver translates characters of the DEC Multinational character
+   set to 7-bit ones (LP$M_FALLBACK).  The default is /NOFALLBACK.
+
+/FF
+
+      /[NO]FF
+
+   The printer performs a mechanical form feed (LP$M_MECHFORM).  The
+   default is /FF.
+
+/LA11
+
+   Makes the printer an LA11, which SHOW PRINTER displays as its device
+   type.
+
+/LA180
+
+   Makes the printer an LA180.
+
+/LOG
+
+      /[NO]LOG
+
+   Accepted, and displays nothing.
+
+/LOWERCASE
+
+      /[NO]LOWERCASE
+
+   The printer prints lowercase letters (LP$M_LOWER).  With /NOLOWERCASE
+   (the same as /UPPERCASE), every letter is printed in uppercase.
+
+/LP11
+
+   Makes the printer an LP11, the type that each printer of govax starts
+   with.
+
+/PAGE
+
+      /PAGE=lines
+
+   The number of lines on a page, from 1 to 255, which the driver uses
+   to make a form feed from line feeds.  The page length is the top byte
+   of DEVDEPEND.
+
+/PASSALL
+
+      /[NO]PASSALL
+
+   The driver passes every character as it is, without expanding tabs or
+   recognizing control characters (LP$M_PASSALL).  The default is
+   /NOPASSALL.
+
+/PRINTALL
+
+      /[NO]PRINTALL
+
+   The driver sends the printable 8-bit characters of the DEC
+   Multinational character set (LP$M_PRINTALL).  The default is
+   /NOPRINTALL.
+
+/TAB
+
+      /[NO]TAB
+
+   The printer expands tabs itself (LP$M_TAB).  With /NOTAB, the default,
+   the driver expands each tab to spaces, with a tab stop every eight
+   columns.
+
+/TRUNCATE
+
+      /[NO]TRUNCATE
+
+   The driver cuts each line at the width of the page (LP$M_TRUNCATE).
+   The default is /TRUNCATE.
+
+/UNKNOWN
+
+   Makes the printer one of a type that is not standard, which SHOW
+   PRINTER displays as "unknown".
+
+/UPPERCASE
+
+      /[NO]UPPERCASE
+
+   The printer prints uppercase letters only: every letter is printed in
+   uppercase.  /UPPERCASE is the same as /NOLOWERCASE.
+
+/WIDTH
+
+      /WIDTH=n
+
+   The number of characters on a line, from 0 to 65535.  It is also the
+   default buffer size of the printer.
+
+/WRAP
+
+      /[NO]WRAP
+
+   The driver starts a new line when a line reaches the width of the page
+   (LP$M_WRAP).  The default is /NOWRAP.
+
+3 Examples
+
+   1.$ SET PRINTER/PAGE=60/WIDTH=80 LPA0:
+
+     Makes the pages of LPA0: 60 lines of 80 characters.
+
+   2.$ SET PRINTER/UPPERCASE LPA0:
+
+     Makes LPA0: print every letter in uppercase, as an LP11 of VMS
+     does.
+
 2 PROCESS
 
    Changes a process.  SET PROCESS changes the privileges or name of the

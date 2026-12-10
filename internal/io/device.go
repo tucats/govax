@@ -17,17 +17,21 @@ type DeviceClass int32
 // WORKSTATION=70) is legal to set but has no display name of its own.
 //
 // DeviceClassMailbox (DC$_MAILBOX) was added for the mailboxes $CREMBX
-// creates (docs/planning/PHASE-26.md subtask 29).
+// creates (docs/planning/PHASE-26.md subtask 29), and DeviceClassLP
+// (DC$_LP) for the line printers LPA0: to LPA7: (docs/planning/PHASE-161
+// - print queues.md, Decision 3).
 const (
 	DeviceClassNone    DeviceClass = 0
 	DeviceClassDisk    DeviceClass = 1
 	DeviceClassTT      DeviceClass = 66
+	DeviceClassLP      DeviceClass = 67
 	DeviceClassMailbox DeviceClass = 160
 )
 
 var deviceClassNames = map[DeviceClass]string{
 	DeviceClassTT:      "terminal",
 	DeviceClassDisk:    "disk",
+	DeviceClassLP:      "printer",
 	DeviceClassMailbox: "mailbox",
 	DeviceClassNone:    "none",
 }
@@ -64,9 +68,14 @@ var (
 	}
 	terminalTypeNames = []string{"VT100"}
 
+	// A printer's types are $LPDEF's LP$_ codes, which are the DT$_
+	// codes of the same names: SET PRINTER's /LP11, /LA11, and /LA180.
+	printerTypeNames = []string{"LP11", "LA11", "LA180"}
+
 	deviceTypeNames = map[DeviceClass]map[uint32]string{
 		DeviceClassDisk: typeCodes(diskTypeNames),
 		DeviceClassTT:   typeCodes(terminalTypeNames),
+		DeviceClassLP:   typeCodes(printerTypeNames),
 	}
 )
 
@@ -183,6 +192,11 @@ type TerminalChars struct {
 	// IO$_SETCHAR or SET TERMINAL/PERMANENT has set them since.
 	Kept, Changed bool
 }
+
+// StatusOnline is UCB$M_ONLINE, the bit of a device's status (DVI$_STS)
+// that says it is online: VMS 7.1 gave LPA0:'s STS as 16, this bit alone
+// (testdata/prt161's D03).
+const StatusOnline = 0x10
 
 // devAllocated is DEV$M_ALL, the DEVCHAR bit VMS sets on an allocated
 // device.
@@ -454,6 +468,7 @@ func (t *DeviceTable) Define(name string, opts DeviceOptions) *Device {
 	}
 
 	knownDefaults(d)
+	classDefaults(d)
 
 	t.devices = append([]*Device{d}, t.devices...)
 
@@ -515,8 +530,18 @@ func (t *DeviceTable) Redefine(name string, opts DeviceOptions) *Device {
 	}
 
 	knownDefaults(d)
+	classDefaults(d)
 
 	return d
+}
+
+// classDefaults gives d what every device of its class has: a printer is
+// online (StatusOnline), as LPA0: was on VMS 7.1, which a definition
+// can't say, DEFINE/DEVICE having no qualifier for a device's status.
+func classDefaults(d *Device) {
+	if d.DevClass == DeviceClassLP {
+		d.STS |= StatusOnline
+	}
 }
 
 // Find looks up a device by name, matching find_device: case-insensitive,

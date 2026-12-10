@@ -54,8 +54,8 @@
 
 2 DEVICES
 
-   Lists the devices: the terminal, the null device, mailboxes, and each
-   disk.  For a mounted disk, it displays the volume label, the free
+   Lists the devices: the terminal, the null device, mailboxes, the line
+   printers, and each disk.  For a mounted disk, it displays the volume label, the free
    blocks, the transaction count (one, plus one for each file open on the
    volume), and the mount count.  A device allocated to a process (with
    ALLOCATE, or by a plain MOUNT of a private volume) displays "alloc"
@@ -81,8 +81,9 @@
    matches, the command reports %SYSTEM-W-NOSUCHDEV.  Without a name,
    every device is displayed.
 
-   For a terminal, the owner that /FULL displays is the process logged in
-   at the terminal, and the UIC of that user.  The owner UIC of an idle
+   For a line printer, /FULL displays what SHOW PRINTER displays.  For a
+   terminal, the owner that /FULL displays is the process logged in at
+   the terminal, and the UIC of that user.  The owner UIC of an idle
    terminal is [SYSTEM].  For an allocated disk, /FULL displays the
    process to which it is allocated, with its UIC and process ID.
 
@@ -229,6 +230,50 @@
    Format
 
      SHOW NVRAM
+
+2 PRINTER
+
+   Displays the characteristics of a line printer, as SET PRINTER sets
+   them: its type, its counts and owner, its page width and length, and
+   whether it has each characteristic.  The display is the one that SHOW
+   DEVICES/FULL gives for the printer.
+
+   Format
+
+     SHOW PRINTER printer-name[:]
+
+3 Parameter
+
+   printer-name[:]
+
+   The printer.  A device that is not a printer causes
+   %SYSTEM-F-IVDEVNAM, invalid device name.  A device that does not
+   exist causes %SYSTEM-W-NOSUCHDEV.
+
+3 Qualifiers
+/OUTPUT
+
+      /OUTPUT[=filespec]
+      /NOOUTPUT
+
+   Writes the display to a file (SHOW.LIS by default) instead of
+   SYS$OUTPUT.  /NOOUTPUT displays nothing.
+
+3 Examples
+
+     $ SHOW PRINTER LPA0:
+
+     Printer LPA0:, device type LP11, is online, record-oriented device, carriage
+         control.
+
+         Error count                    0    Operations completed                  0
+         Owner process                 ""    Owner UIC                      [SYSTEM]
+         Owner process ID        00000000    Dev Prot              S:RWPL,O:RWPL,G,W
+         Reference count                0    Default buffer size                 132
+         Page width                   132    Page Length                          66
+         No Carriage_return  Formfeed        Lowercase
+         No Passall          No Wrap         No Printall
+         No Fallback         No Tab          Truncate
 
 2 PROCESS
 

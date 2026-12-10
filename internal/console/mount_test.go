@@ -310,7 +310,7 @@ func TestShowDevices_mountedVolumeLineOnlyForDisks(t *testing.T) {
 		t.Fatalf("ShowDevices: %v", err)
 	}
 
-	if out := buf.String(); strings.Contains(out, "file-oriented") || !strings.HasPrefix(out, "Terminal TTA0:") {
+	if out := buf.String(); strings.Contains(out, "file-oriented") || !strings.HasPrefix(out, "\nTerminal TTA0:") {
 		t.Errorf("ShowDevices for a terminal device: %q, want the terminal's layout", out)
 	}
 }

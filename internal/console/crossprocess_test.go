@@ -141,8 +141,9 @@ func TestNullDevice_defined(t *testing.T) {
 }
 
 // TestShowDeviceFull_nla0: SHOW DEVICE/FULL NLA0: in the layout the VMS 7.1
-// system gives it (docs/planning/PHASE-45.md, probe 2), with govax's own counts, and
-// the name taken with or without its colon.
+// system gives it (docs/planning/PHASE-45.md, probe 2), a blank line before
+// and after, with govax's own counts, and the name taken with or without
+// its colon.
 func TestShowDeviceFull_nla0(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -151,6 +152,7 @@ func TestShowDeviceFull_nla0(t *testing.T) {
 	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
 
 	want := strings.Join([]string{
+		"",
 		"Device NLA0:, device type null device, is online, record-oriented device,",
 		"    shareable, mailbox device.",
 		"",
@@ -158,6 +160,7 @@ func TestShowDeviceFull_nla0(t *testing.T) {
 		`    Owner process                 ""    Owner UIC                         [1,1]`,
 		"    Owner process ID        00000000    Dev Prot    S:RWPL,O:RWPL,G:RWPL,W:RWPL",
 		"    Reference count                0    Default buffer size                 512",
+		"",
 		"",
 	}, "\n")
 
@@ -211,7 +214,13 @@ func TestShowDeviceFull_terminalAndMailbox(t *testing.T) {
 			t.Fatalf("SHOW DEVICE/FULL %s: %v", name, err)
 		}
 
-		return strings.Split(strings.ReplaceAll(got, "\r", ""), "\n")
+		// The display's blank line before it, as VMS's (probe 2).
+		lines := strings.Split(strings.ReplaceAll(got, "\r", ""), "\n")
+		if len(lines) == 0 || lines[0] != "" {
+			t.Fatalf("SHOW DEVICE/FULL %s: no blank line first:\n%s", name, got)
+		}
+
+		return lines[1:]
 	}
 
 	tt := show("TTA0:")

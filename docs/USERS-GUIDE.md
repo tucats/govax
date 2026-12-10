@@ -3060,8 +3060,14 @@ command line, as in `govax console show logical`.
 
 `SHOW DEVICES` lists the devices: the terminal `TTA0:`, the null device
 `NLA0:` (data written to it is discarded, and a read returns end of
-file), and each disk that has been mounted, including RAM disks ([RAM
-disks](#ram-disks)). `ALLOCATE` reserves a device for your process
+file), the line printer `LPA0:` (and `LPA1:` to `LPA7:` when they are
+configured; `HELP CONFIGURATION KEYS`), and each disk that has
+been mounted, including RAM disks ([RAM disks](#ram-disks)).
+`SHOW PRINTER LPA0:` displays a printer's characteristics, and
+`SET PRINTER` (with the OPER privilege) changes them: `/PAGE`,
+`/WIDTH`, `/[NO]LOWERCASE`, `/[NO]TRUNCATE`, `/[NO]WRAP`, and the rest
+(`HELP SET PRINTER`). govax's printers start lowercase, since a host
+printer prints lowercase letters. `ALLOCATE` reserves a device for your process
 ([ALLOCATE and DEALLOCATE](#allocate-and-deallocate)). `MOUNT` creates a disk device the first time the
 device is named. Any disk name is accepted (`DUA0`, `DUA1`, `DKA0`),
 except that a name beginning with `MD` is a RAM disk, which you must
@@ -3070,7 +3076,7 @@ first create with `DEFINE/DEVICE`. Programs can also create mailboxes
 the details of a disk, which are read from the volume.
 
 `DEFINE/DEVICE` defines a device with specified characteristics.
-STARTUP.COM uses it for `TTA0:` and `NLA0:`, and SYSTARTUP_VMS.COM uses
+STARTUP.COM uses it for `TTA0:`, `NLA0:`, and the printers, and SYSTARTUP_VMS.COM uses
 it for the RAM disk `MDA0:`. You don't normally need this command
 except to create a RAM disk.
 
@@ -4928,7 +4934,9 @@ A name that ends in a unit number selects that device alone (`DUA1`
 doesn't show `DUA10`). A logical name is translated first, so
 `SHOW DEVICES TT` shows your own terminal. With `/FULL`, a terminal's
 owner is the process logged in at it, and its owner UIC is that user's
-UIC (`[SYSTEM]` again once the session ends).
+UIC (`[SYSTEM]` again once the session ends). A printer's `/FULL` is what
+`SHOW PRINTER` displays: its page width and length, and its
+characteristics.
 
 The `Device Status` column reports `Mounted` or `Online`, followed by
 `alloc` when a process has allocated the device. `Trans Count` is 1 for

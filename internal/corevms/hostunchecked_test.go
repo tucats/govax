@@ -171,6 +171,8 @@ var hostAccessReasons = map[string]string{
 	"hostpty/hostpty.go:Start":                 "a host program's pseudo-terminal, for EDIT at an SSH terminal (Phase 147, Decision 10); the program asked of the gate by its caller",
 	"hostpty/pty_darwin.go:Open":               "a pseudo-terminal's master, /dev/ptmx",
 	"hostpty/pty_linux.go:Open":                "a pseudo-terminal's master, /dev/ptmx",
+	"hostprint/names.go:Printer.Create":        "a printer's queue directory's file, vax.printer.*.queue: its name govax's own, never a user's text (Phase 161, Decision 6)",
+	"hostprint/run.go:ShellRunner.Run":         "a printer's command, vax.printer.*.command, which only the operator configures (Phase 161, Decision 5)",
 
 	// Test support, which nothing in a govax build imports.
 	"testproc/testproc.go:Isolate":                 "tests only: runs the test binary again as a child process",

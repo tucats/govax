@@ -7013,7 +7013,13 @@ in any mode halted. `SET RADIX DEC` makes the console's numbers decimal.
 The devices `STARTUP.COM` defines are the two VMS always has: `TTA0:`, the
 console terminal, and `NLA0:`, the null device, each with the device
 characteristics, buffer size, and owner VMS 7.1 showed for its own
-(`DEFINE/DEVICE`, section 8.1). The disks are defined as they're mounted:
+(`DEFINE/DEVICE`, section 8.1). Then the line printers: `LPA0:` always,
+and `LPA1:` to `LPA7:` each when one of its own `vax.printer.lpaN` keys is
+set, read with `F$CONFIG`. Each is class `DC$_LP`, an LP11 with VMS 7.1's
+characteristics for `LPA0:` but lower case (its `DEVDEPEND` holds the
+`$LPDEF` bits, the page length in the top byte); SET PRINTER changes them
+in the device record, with OPER, and SHOW PRINTER is the printer's SHOW
+DEVICE/FULL. The disks are defined as they're mounted:
 the system volume's `DUA0:` before `STARTUP.COM` ran, and any others by
 `--mount` or `MOUNT`. Process 1's terminal names are already there, opened
 by `newRTL`. A site that wants more devices defines them in

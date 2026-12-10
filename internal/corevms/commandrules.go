@@ -25,6 +25,7 @@ var commandRules = map[string]*PrivilegeRule{
 	"REPLY/ENABLE":            ruleReplyOperator,
 	"REPLY/ENABLE=SECURITY":   ruleReplySecurity,
 	"SET LOGINS":              ruleSetLogins,
+	"SET PRINTER":             ruleSetPrinter,
 	"SHOW TERMINAL/PERMANENT": ruleTerminalSetChar,
 }
 

@@ -9,7 +9,8 @@ and a banner key added, Decisions 4 and 8); the second run (Part D's
 section MORE) run the same day, its answers A.5. Subtask 3 (the old
 PRINT goes) done 2026-12-09. Subtask 4 (definitions and messages) done
 2026-12-09, with a third, short run of the probe (A.6). Subtask 5 (the
-host side, `internal/hostprint`) done 2026-12-09. Next: subtask 6.
+host side, `internal/hostprint`) done 2026-12-09. Subtask 6 (printer
+devices) done 2026-12-09. Next: subtask 7.
 
 The author's request (2026-12-09), in one phase even if it has more
 subtasks than usual: support VMS's PRINT command and print queues.
@@ -1002,7 +1003,7 @@ Each is one commit, with tests, stopping for review.
    command and `%FILE%`, the shell, the `Runner`, deleting on success;
    the twenty-seven keys (with the default keys) in `configKeys` and
    HELP CONFIGURATION KEYS.
-6. **Printer devices** (Decision 3): the LP class and units in
+6. **Printer devices** (Decision 3) (done 2026-12-09): the LP class and units in
    `internal/io`, SHOW DEVICE, `$GETDVI`/`F$GETDVI`, SET PRINTER, SHOW
    PRINTER; held to the probe.
 7. **The database** (Decision 12): Version 2, the loading of Version 1,
@@ -1440,3 +1441,50 @@ line its default (Decisions 4 and 8).
   on a Windows host (the quoting is tested as text; the real-command
   test runs Copy-Item there), for the close-out's Windows checklist.
   Subtask 5 is done.
+- **2026-12-09** Subtask 6, the printer devices. `internal/io` has the
+  class `DeviceClassLP` (`DC$_LP`, 67, "printer"), its types LP11, LA11,
+  and LA180 (the `DT$_` codes, which are `$LPDEF`'s `LP$_`), and
+  `StatusOnline` (`UCB$M_ONLINE`, 16), which a printer is given when it
+  is defined, as VMS 7.1's LPA0:'s STS was (DEFINE/DEVICE has no
+  qualifier for a status). STARTUP.COM defines LPA0: always, and LPA1:
+  to LPA7: each when one of its own keys is set (`F$CONFIG`, an empty
+  value not set, as `hostprint.Configured` reads them; the default keys
+  make none), at startup, so a new unit's key takes a restart (HELP
+  CONFIGURATION KEYS says so): DEVCHAR 134479875, DEVCHAR2 512,
+  DEVBUFSIZ 132, owner [1,4], DEVDEPEND 1107296418, VMS 7.1's LPA0: with
+  `LP$M_LOWER` (Decision 3). `F$GETDVI`'s VPROT of a printer is VMS's
+  `SYSTEM=RWED, OWNER=RWED, GROUP, WORLD` (`printerProtection`); its
+  other items were already read from the device record. SHOW DEVICE/FULL
+  of a printer is VMS's layout (`showRecordDeviceFull`, "Printer", the
+  page row, and the three characteristic lines with VMS's tabs,
+  `printerLines`); SHOW PRINTER is the same display, with `/OUTPUT`.
+  Corrected on the way, as D01 and probe 2 show them: SHOW DEVICE/FULL of
+  a record device (a terminal, a mailbox, NLA0:, a printer) has a blank
+  line before and after it, as VMS's has, which govax's hadn't (a disk's
+  layout, approximate already, is as it was); and SHOW DEVICE leaves
+  `$STATUS` `%X10000001` after a listing, where govax's was
+  `%X00030001`. SET PRINTER (`corevms`'s `lpsettings.go`, as SET
+  TERMINAL's `ttsettings.go`): the switches (`dclcmd.PrinterSwitches`,
+  each its `LP$M_` bit, /FF MECHFORM, /UPPERCASE /NOLOWERCASE), the type
+  qualifiers, /PAGE 1 to 255 into DEVDEPEND's top byte, /WIDTH 0 to
+  65535 into the width and the buffer size (D12); OPER (`ruleSetPrinter`,
+  a command rule); a printer allocated to another job is
+  `SS$_DEVALLOC` without SHARE; each SET PRINTER counts one operation;
+  `$STATUS` `%X10000001`; no /POLLED. Tests (`internal/dclcmd`'s
+  `printer_oracle_test.go`, on `consoletest.NewSystem`): D01 to D03 and
+  C02 replayed command by command against the logs (LPA0: made upper
+  case first, as the VAX's was), D12 and D13's SET and SHOW PRINTER
+  without their copies' operations, the units from their keys
+  (isolated), every switch and type through the grammar, and the
+  refusals. HELP SET PRINTER and SHOW PRINTER are written now, since
+  `TestEveryQualifierHasHelp` holds every qualifier to a help line (the
+  close-out may extend them); SHOW DEVICES's help, USERS-GUIDE.md's
+  devices, and VAX-VMS-INTERNALS.md's 11.8 name the printers. Unconfirmed
+  (VMS 7.1 was seen only to succeed): SET PRINTER without OPER,
+  `%SET-W-NOTSET` over `-SYSTEM-F-NOPRIV`; SET PRINTER and SHOW PRINTER of a
+  device that isn't a printer, NOTSET over IVDEVNAM and IVDEVNAM, as SHOW
+  TERMINAL of a disk; /LOG, taken and silent; /UNKNOWN, type 0, shown
+  "unknown"; /PAGE and /WIDTH's ranges, the DCL Dictionary's. Found and
+  fixed: subtask 5 left `corevms`'s `TestNoUncheckedHostAccess` failing,
+  `hostprint`'s `Printer.Create` and `ShellRunner.Run` not in its list of
+  reasons; they are, with theirs. Subtask 6 is done.

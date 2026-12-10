@@ -217,6 +217,11 @@ grammar console
         ! DT$_RAM_DISK, an MD device (Phase 96).
         keyword RAM_DISK
         keyword vt100
+        ! A line printer's types, DT$_LP11, DT$_LA11, and DT$_LA180 (Phase
+        ! 161): LPA0: to LPA7: are LP11s.
+        keyword lp11
+        keyword la11
+        keyword la180
         
     syntax define_device
         parameter name/type=$name/prompt="Name"
@@ -395,6 +400,9 @@ grammar console
         ! TERMINAL (Phase 150, Decision 10): a terminal's
         ! characteristics, current or permanent.
         keyword         terminal        /syntax=show_terminal
+        ! PRINTER (docs/planning/PHASE-161 - print queues.md, subtask 6):
+        ! a line printer's characteristics.
+        keyword         printer         /syntax=show_printer
                 
 
     ! SHOW (docs/PHASE-42.md): the console's keywords. The machine's
@@ -434,6 +442,12 @@ grammar console
             qualifier   output              -
                         /type=$string/default=""
             disallow    brief and full
+        ! SHOW PRINTER device [/OUTPUT]: internal/dclcmd/printer.go.
+        syntax          show_printer
+            parameter   device              -
+                        /type=$string/prompt="Device"
+            qualifier   output              -
+                        /type=$string/default=""
         syntax          show_version
 
         ! DEFAULT (docs/PHASE-23.md, subtask 3) has no reference/eVAX or
@@ -2339,6 +2353,9 @@ grammar console
         ! TERMINAL (docs/planning/PHASE-94 - privileges.md, subtask 6): a
         ! terminal's characteristics, /PERMANENT with LOG_IO or PHY_IO.
         keyword     terminal            /syntax=set_terminal/nonegatable
+        ! PRINTER (docs/planning/PHASE-161 - print queues.md, subtask 6): a
+        ! line printer's characteristics, with OPER.
+        keyword     printer             /syntax=set_printer/nonegatable
         ! SECURITY, FILE, and ACL (docs/planning/PHASE-93 - file
         ! protection.md, subtask 11): a file's owner, protection, and ACL,
         ! and VMS's obsolete forms of the same changes.
@@ -2627,6 +2644,37 @@ grammar console
         qualifier   type_ahead
         qualifier   uppercase/nonegatable
         qualifier   wrap
+
+    ! SET PRINTER device: the printer's characteristics the qualifiers
+    ! name, the rest unchanged (internal/dclcmd/printer.go). Each
+    ! characteristic's qualifier is a bit of its DEVDEPEND
+    ! (dclcmd.PrinterSwitches); UPPERCASE is LOWERCASE's opposite, and
+    ! LP11, LA11, LA180, and UNKNOWN set the printer's type. VMS 7.1's has
+    ! no /POLLED, and neither has govax's. /LOG is taken, and says
+    ! nothing (unconfirmed).
+    syntax set_printer
+        parameter   device              -
+                    /type=$string/prompt="Printer"
+        qualifier   width/nonegatable   -
+                    /type=$integer
+        qualifier   page/nonegatable    -
+                    /type=$integer
+        qualifier   cr
+        qualifier   fallback
+        qualifier   ff
+        qualifier   lowercase
+        qualifier   passall
+        qualifier   printall
+        qualifier   tab
+        qualifier   truncate
+        qualifier   uppercase
+        qualifier   wrap
+        qualifier   lp11/nonegatable
+        qualifier   la11/nonegatable
+        qualifier   la180/nonegatable
+        qualifier   unknown/nonegatable
+        qualifier   log
+        disallow    any2(lp11, la11, la180, unknown)
 
     ! SET BROADCAST=(class[,...]): each class enabled, or with NO before
     ! it disabled, at the terminal; ALL and NONE all of them, which take

@@ -489,6 +489,47 @@ func (d *Dispatcher) bindGrammar() {
 		return d.Console.cmd().SetTerminal(opts)
 	})
 
+	// SET PRINTER and SHOW PRINTER (docs/planning/PHASE-161 - print
+	// queues.md, subtask 6): a line printer's characteristics.
+	g.Bind("SET_PRINTER", func(r *dcl.Result) error {
+		opts := dclcmd.PrinterOptions{Device: r.String("DEVICE"), Switches: map[string]bool{}}
+
+		for name, field := range map[string]**int{"WIDTH": &opts.Width, "PAGE": &opts.Page} {
+			if r.Present(name) {
+				v := int(r.Int(name))
+				*field = &v
+			}
+		}
+
+		for _, sw := range dclcmd.PrinterSwitches {
+			if r.Present(sw.Qualifier) {
+				opts.Switches[sw.Qualifier] = !r.Negated(sw.Qualifier)
+			}
+		}
+
+		for name := range dclcmd.PrinterTypes {
+			if r.Present(name) {
+				opts.Type = name
+			}
+		}
+
+		return d.Console.cmd().SetPrinter(opts)
+	})
+
+	g.Bind("SHOW_PRINTER", func(r *dcl.Result) error {
+		opts := dclcmd.PrinterShowOptions{Device: r.String("DEVICE"), NoOutput: r.Negated("OUTPUT")}
+
+		// /OUTPUT with no file is SHOW.LIS (the DCL Dictionary).
+		if r.Present("OUTPUT") && !r.Negated("OUTPUT") && !r.Defaulted("OUTPUT") {
+			opts.Output = r.String("OUTPUT")
+			if opts.Output == "" {
+				opts.Output = "SHOW.LIS"
+			}
+		}
+
+		return d.Console.cmd().ShowPrinter(opts)
+	})
+
 	// SET BROADCAST and SHOW BROADCAST (docs/planning/PHASE-150 -
 	// operators and users.md, Decision 5): the broadcast classes the
 	// terminal shows.
