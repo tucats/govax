@@ -3533,9 +3533,10 @@ reached.
 
 A device that holds no files is read as itself: `TYPE NL:` displays
 nothing and succeeds, and `TYPE TT:` displays what you type until
-Ctrl/Z. A wildcard name on such a device, like `DIRECTORY NLA0:` or
-`DIRECTORY` of a mailbox, is refused with `-SYSTEM-F-NOTFILEDEV, device
-is not file structured`.
+Ctrl/Z. A wildcard name on such a device can't be opened (`TYPE
+NLA0:*.*` is `%TYPE-W-OPENIN` over `-RMS-F-WLD`), and `DIRECTORY` of
+one, like `DIRECTORY NLA0:` or `DIRECTORY` of a mailbox, is refused
+with `-SYSTEM-F-NOTFILEDEV, device is not file structured`.
 
 A file name without a file type gets the type `.LIS`, as on VMS:
 `TYPE REPORT` displays `REPORT.LIS`. To display a file that has no

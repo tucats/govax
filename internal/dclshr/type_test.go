@@ -234,8 +234,9 @@ func TestTypeOutput(t *testing.T) {
 // TestTypeNullDevice: TYPE of the null device, a device that holds no
 // files, types nothing and succeeds, in TYPE.EXE and in the Go handler,
 // as VMS 7.1's TYPE NL: did ($STATUS %X10000001); a wildcard name there
-// is SEARCHFAIL over SS$_NOTFILEDEV (unconfirmed), as DIRECTORY's is.
-// DIRECTORY of it is OPENIN over SS$_NOTFILEDEV, as VMS 7.1 gave it.
+// is OPENIN over RMS$_WLD, as VMS 7.1's TYPE NLA0:*.* was. DIRECTORY of
+// it is OPENIN over SS$_NOTFILEDEV, as VMS 7.1 gave it. F$PARSE gives
+// the name, and F$SEARCH finds nothing.
 func TestTypeNullDevice(t *testing.T) {
 	t.Parallel()
 
@@ -245,11 +246,15 @@ func TestTypeNullDevice(t *testing.T) {
 		{"TYPE NL:", ""},
 		{"TYPE NLA0:", ""},
 		{"WRITE SYS$OUTPUT $STATUS", "%X10000001\n"},
-		{"TYPE NL:*.*", "%TYPE-W-SEARCHFAIL, error searching for NL:[TEST]*.*;\n" +
-			"-SYSTEM-F-NOTFILEDEV, device is not file structured\n"},
+		{"TYPE NLA0:*.*", "%TYPE-W-OPENIN, error opening NLA0:[TEST]*.*; as input\n" +
+			"-RMS-F-WLD, invalid wildcard operation\n"},
 		{"DIRECTORY NLA0:", "%DIRECT-E-OPENIN, error opening NLA0:[TEST]*.*;* as input\n" +
 			"-SYSTEM-F-NOTFILEDEV, device is not file structured\n"},
 		{"WRITE SYS$OUTPUT $STATUS", "%X100001CC\n"},
+		// VMS 7.1's lexical functions: the name parses, and no file is
+		// found.
+		{`WRITE SYS$OUTPUT F$PARSE("NL:")`, "NL:[TEST].;\n"},
+		{`WRITE SYS$OUTPUT F$SEARCH("NL:")`, "\n"},
 	} {
 		for name, s := range map[string]*consoletest.System{"TYPE.EXE": image, "Go's TYPE": handler} {
 			if got := s.Run(tc.command); got != tc.want {

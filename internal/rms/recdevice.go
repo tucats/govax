@@ -76,9 +76,6 @@ type FileDeviceFinder interface {
 	NotFileDevice(device string) (devChar uint32, ok bool)
 }
 
-// ssNotFileDev is SS$_NOTFILEDEV, a device that holds no files.
-var ssNotFileDev = vmsConst("SS$_NOTFILEDEV")
-
 // notFileDevice reports whether device is one the system has that holds
 // no files, with no volume the process may not reach mounted there: the
 // device table is asked (FileDeviceFinder), or else the session's

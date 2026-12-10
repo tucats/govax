@@ -390,9 +390,10 @@ func (c *Context) typeFailure(err error, specText string, loc rms.FileLocation) 
 		// is found as itself, and has no records here: VMS 7.1's TYPE
 		// NL: typed nothing, with $STATUS %X10000001. (TYPE.EXE reads
 		// a mailbox's messages; this fallback doesn't.) A wildcard name
-		// is SS$_NOTFILEDEV, as DIRECTORY's (unconfirmed for TYPE).
+		// is found too, and can't be opened: VMS 7.1's TYPE NLA0:*.*
+		// was OPENIN over RMS$_WLD.
 		if strings.ContainsAny(specText, "*%") || strings.Contains(specText, "...") {
-			return typeMissing(c.ContainerSession.NotFound(specText).Name, ssNotFileDev, 0)
+			return TypeOpenFailure(c.ContainerSession.NotFound(specText).Name, rmsWLD)
 		}
 
 		return nil

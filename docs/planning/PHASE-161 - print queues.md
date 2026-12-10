@@ -1247,13 +1247,16 @@ line its default (Decisions 4 and 8).
   mailbox, and a terminal aren't), and NL finds NLA0 in the device
   table. RMS's `$PARSE` of a name on one that isn't succeeds with DID 0,
   the device's own DEVCHAR in `FAB$L_DEV` and `FAB$L_SDC`, and no search
-  context; `$SEARCH` finds a plain name once, its resultant the expanded
-  name, then `RMS$_NMF`, and a wildcard name is `SS$_NOTFILEDEV`
-  (`rms.FileDeviceFinder`, the Session's `DeviceFileStructured`). So
-  TYPE.EXE opens the device: `TYPE NL:` types nothing, `TYPE TT:` types
-  what is typed. Go's TYPE and DIRECTORY say the same
-  (`TestTypeNullDevice`, both TYPEs). `F$PARSE("NL:")`, which was `""`,
-  is now a name. Unconfirmed: which of `$PARSE` and `$SEARCH` VMS fails
-  a wildcard name with, and its STV; TYPE of a wildcard name there
-  (`SEARCHFAIL` over `NOTFILEDEV` here); `F$SEARCH("NL:")`, which is
-  still `""`.
+  context; `$SEARCH` finds the name once, its resultant the expanded
+  name, then `RMS$_NMF` (`rms.FileDeviceFinder`, the Session's
+  `DeviceFileStructured`). So TYPE.EXE opens the device: `TYPE NL:`
+  types nothing, `TYPE TT:` types what is typed. Go's TYPE and DIRECTORY
+  say the same (`TestTypeNullDevice`, both TYPEs). `F$PARSE("NL:")`,
+  which was `""`, is now a name. The author then ran on VMS 7.1 `TYPE
+  NLA0:*.*`: `%TYPE-W-OPENIN, error opening NLA0:[SYSMGR]*.*; as input`
+  over `-RMS-F-WLD`, so `$SEARCH` finds a wildcard name too, and `$OPEN`
+  refuses it (as govax's did once `$SEARCH` gave it; a first try that
+  made `$SEARCH` fail it with `SS$_NOTFILEDEV` was taken back); and
+  `F$PARSE("NL:")` `NL:[SYSMGR].;` and `F$SEARCH("NL:")` `""`, as govax
+  gives them. Unconfirmed: `TYPE NLA0:*.*`'s `$STATUS` (govax
+  `%X10951098`, TYPE's OPENIN).
