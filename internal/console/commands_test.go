@@ -262,7 +262,8 @@ func TestCommands_set(t *testing.T) {
 // loses only its own "$". (VMS 7.3, the author's run, 2026-12-10: typed
 // "$SHOW TIME" runs, "$ $ $ SHOW TIME" and "$$ SHOW TIME" are IVVERB
 // \$\; in a procedure, "$ $ SHOW TIME" is IVVERB \$\ and "$ $SHOW TIME"
-// IVVERB \$SHOW\.)
+// IVVERB \$SHOW\; typed after blanks, "$" still goes, and "$X == 1"
+// defines X.)
 func TestCommands_typedDollar(t *testing.T) {
 	t.Parallel()
 	d, c, buf := newCommandDispatcher(t)
@@ -276,6 +277,10 @@ func TestCommands_typedDollar(t *testing.T) {
 		{`  $   SHOW SYMBOL X`, "  X = \"one\"\n"},
 		{`$`, ""},
 		{`$ ! a comment`, ""},
+		{`$Z == 1`, ""},
+		{`SHOW SYMBOL Z`, "  Z == 1   Hex = 00000001  Octal = 00000000001\n"},
+		{`        $Z = 2`, ""},
+		{`        $SHOW SYMBOL Z`, "  Z = 2   Hex = 00000002  Octal = 00000000002\n"},
 		{`$ $FOO = 2`, ""},
 		{`$ SHOW SYMBOL $FOO`, "  $FOO = 2   Hex = 00000002  Octal = 00000000002\n"},
 	} {

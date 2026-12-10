@@ -324,8 +324,9 @@ func JoinContinued(held, line string) (text string, complete bool) {
 // copied with its prompt ("$ DIR LOGIN.COM") so runs as typed at the
 // "$ " prompt. Only the one "$" goes, whatever follows it, as on VMS 7.3
 // ("$SHOW TIME" runs; "$ $ SHOW TIME" and "$$ SHOW TIME" are IVVERB
-// \$\): what's left is the command's. Whether VMS takes a "$" after
-// leading blanks is unconfirmed; govax does.
+// \$\): what's left is the command's. Blanks before it don't matter
+// ("        $ SHOW TIME" runs), and an assignment loses it too: "$X == 1"
+// defines X (VMS 7.3, the author's runs, 2026-12-10).
 func TypedCommand(line string) string {
 	line = strings.TrimSpace(line)
 
