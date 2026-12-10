@@ -381,6 +381,10 @@ var oracleMasks = []oracleMask{
 	{re: regexp.MustCompile(`SIMVAX`), with: "GOVAX"},
 	// Ctrl/T's counts, then dates and times of day.
 	{re: regexp.MustCompile(`CPU=\S+ PF=\d+ IO=\d+ MEM=\d+`), with: "CPU=c PF=p IO=i MEM=m"},
+	// A one-digit day's padding blank (" 9-DEC-2026") goes first, as
+	// testproc.UnpadDay takes it out, so that a date lines up the same
+	// on the first nine days of a month as on the others.
+	{re: regexp.MustCompile(`(?m)(^| ) (\d-[A-Z]{3}-\d{4})`), with: "${1}${2}"},
 	{re: regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), with: "dd-mmm-yyyy hh:mm:ss.cc"},
 	{re: regexp.MustCompile(`\d\d:\d\d:\d\d(\.\d\d)?`), with: "hh:mm:ss"},
 	// A date before a time without hundredths (LIBRARY/LIST's "on

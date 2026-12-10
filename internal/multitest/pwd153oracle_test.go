@@ -60,7 +60,7 @@ var pwd153Masks = []oracleMask{
 	{re: regexp.MustCompile(`(?s)\a%{11}  OPCOM .*?(\n\n|$)`), with: ""},
 	{re: regexp.MustCompile(`(?m)^ *(Message from user AUDIT|Security alarm|Auditable event|Event time|PID|Process name|Process owner|Username|Terminal name|Image name|Status|Object class name|Object name|User record|Password Date|Original)[ :][^\n]*\n`), with: ""},
 	// A day and a time to the minute: the warning's, the last login's.
-	{re: regexp.MustCompile(`[A-Z][a-z]+day, [ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d`), with: "Day, dd-mmm-yyyy hh:mm"},
+	{re: regexp.MustCompile(`[A-Z][a-z]+day, +\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d`), with: "Day, dd-mmm-yyyy hh:mm"},
 	// VMS ends a record with a carriage return, its line feed starting
 	// the next: the logout's line feed hadn't come when the driver
 	// logged the next case's marker. govax ends the line with both.

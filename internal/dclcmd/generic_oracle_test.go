@@ -80,7 +80,7 @@ func TestGenericQueuesOracle(t *testing.T) {
 
 		want := strings.ReplaceAll(c.want, "SIMVAX$DUA1:", "GOVAX$DUA0:")
 		want = strings.ReplaceAll(want, "SIMVAX", "GOVAX")
-		want = queueTimes.ReplaceAllString(want, "TIME")
+		want = maskTimes(want)
 
 		got := s.Run(command)
 		if strings.HasPrefix(command, "PRINT") && strings.Contains(got, "entry ") {
@@ -93,7 +93,7 @@ func TestGenericQueuesOracle(t *testing.T) {
 			}
 		}
 
-		if got = queueTimes.ReplaceAllString(got, "TIME"); got != want {
+		if got = maskTimes(got); got != want {
 			t.Errorf("%s:\n got %q\nwant %q", command, got, want)
 		}
 	}

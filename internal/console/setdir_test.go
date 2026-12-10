@@ -164,15 +164,17 @@ func TestDirectoryDates(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	date := `[1-3]?\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`
+	// A date is 23 characters, its day two: a one-digit day is padded with
+	// a blank, which the pattern counts as the date's, not the gap's.
+	date := `[ 1-3]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`
 	cases := []struct{ qual, want string }{
-		{"/DATE", `^A\.TXT;1 {15}` + date + `\n$`},
-		{"/DATE=MODIFIED", `^A\.TXT;1 {15}` + date + `\n$`},
+		{"/DATE", `^A\.TXT;1 {14}` + date + `\n$`},
+		{"/DATE=MODIFIED", `^A\.TXT;1 {14}` + date + `\n$`},
 		{"/DATE=EXP", `^A\.TXT;1 {15}1-JAN-1990 00:00:00\.00\n$`},
 		{"/DATE=BACKUP", `^A\.TXT;1 {15}<No backup recorded>\n$`},
 		{"/DATE=EFFECTIVE", `^A\.TXT;1 {15}<None specified>\n$`},
-		{"/DATE=(MODIFIED,CREATED)", `^A\.TXT;1 {15}` + date + `   ` + date + `\n$`},
-		{"/DATE=ALL/OWNER/SIZE", `^A\.TXT;1 +1   ` + date + `   ` + date + `   1-JAN-1990 00:00:00\.00   <No backup recorded>   <None specified>   <None specified>  \[[A-Z0-9,]+\] *\n$`},
+		{"/DATE=(MODIFIED,CREATED)", `^A\.TXT;1 {14}` + date + `  ` + date + `\n$`},
+		{"/DATE=ALL/OWNER/SIZE", `^A\.TXT;1 +1  ` + date + `  ` + date + `   1-JAN-1990 00:00:00\.00   <No backup recorded>   <None specified>   <None specified>  \[[A-Z0-9,]+\] *\n$`},
 	}
 
 	for _, tc := range cases {

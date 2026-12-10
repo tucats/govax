@@ -85,9 +85,9 @@ func TestGetquiPrintJobOracle(t *testing.T) {
 		}
 
 		want := strings.ReplaceAll(c.want, "SIMVAX$DUA1:", "GOVAX$DUA0:")
-		want = queueTimes.ReplaceAllString(want, "TIME")
+		want = maskTimes(want)
 
-		got := queueTimes.ReplaceAllString(s.Run(c.command), "TIME")
+		got := maskTimes(s.Run(c.command))
 
 		if m := regexp.MustCompile(`\](PRT161[SP]\.TXT);1`).FindStringSubmatch(got); m != nil {
 			file = m[1]

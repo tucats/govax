@@ -2043,3 +2043,13 @@ file):
   sheet of Letter; `cupsfilter` shows A4 needs `lpi=8.75` (at 8.5 a
   66-line page runs onto a second sheet). USERS-GUIDE.md's 6.12 gives
   both. Subtask 18 is done.
+- 2026-12-10: the first full run on a day of two digits failed 15 oracle
+  tests in `console`, `dclcmd`, and `multitest`, none about printing and
+  every one in its time masks: VMS's logs were captured on the first
+  nine days of a month, their dates padded with a blank (" 9-DEC-2026")
+  that a masked date on the 10th doesn't have. `console`'s `unpadDay`,
+  which some tests already used, is now `testproc.UnpadDay`, applied
+  before the masks in sel139's, cli142's (whose CLI value lengths are
+  masked as well), the printing oracles', and `multitest`'s shared
+  `oracleMasks`; pwd153's last-login mask and `TestDirectoryDates`' column
+  patterns take either form. The full suite passes.

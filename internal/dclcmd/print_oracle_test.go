@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/jobqueue"
+	"github.com/tucats/govax/internal/testproc"
 )
 
 // PRINT and the print jobs (docs/planning/PHASE-161 - print queues.md,
@@ -17,6 +18,13 @@ import (
 // queueTimes are the dates and times the jobs' lines show, which differ
 // run to run ("9-DEC-2026 17:30:11.50", "10-DEC-2026 00:00").
 var queueTimes = regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d(:\d\d\.\d\d)?`)
+
+// maskTimes is s with its queue times as TIME, a one-digit day's padding
+// blank taken out first (testproc.UnpadDay), so that the probe's output,
+// captured on the 9th, compares the same on any day of the month.
+func maskTimes(s string) string {
+	return queueTimes.ReplaceAllString(testproc.UnpadDay(s), "TIME")
+}
 
 // jobsSystem is queueSystem with what the JOBS section found on the VAX:
 // PRT161_A on LPA0:, started once and stopped; the batch queue PRT161_X;
@@ -124,9 +132,9 @@ func TestPrintJobsOracle(t *testing.T) {
 		want = strings.ReplaceAll(want, " DUA1:[", " DUA0:[")
 		want = strings.ReplaceAll(want, "/PASSALL /SETUP=(M) /SPACE \n             /TRAILER", "/PASSALL /SPACE /TRAILER")
 		want = setup.ReplaceAllString(want, "")
-		want = queueTimes.ReplaceAllString(want, "TIME")
+		want = maskTimes(want)
 
-		if got := queueTimes.ReplaceAllString(s.Run(command), "TIME"); got != want {
+		if got := maskTimes(s.Run(command)); got != want {
 			t.Errorf("%s:\n got %q\nwant %q", command, got, want)
 		}
 	}

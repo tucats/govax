@@ -30,6 +30,9 @@ var cli142Normal = []struct {
 	with string
 }{
 	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4}( \d\d:\d\d(:\d\d\.\d\d)?)?`), `<time>`},
+	// A time's length is one more on the 10th to the 31st than on the
+	// first nine days of a month.
+	{regexp.MustCompile(`retlen=[0-9A-F]{4} ("[^"]*<time>)`), "retlen=nnnn $1"},
 	{regexp.MustCompile(`_?[A-Z0-9]*\$?DUA\d:`), "DEV:"},
 	{regexp.MustCompile(`entry \d+\)`), "entry n)"},
 	// A batch job's accounting, each system's own.
@@ -66,6 +69,10 @@ func cli142Cases(log string) map[string][]string {
 			strings.HasPrefix(line, "$ S = $STATUS") {
 			continue
 		}
+
+		// A one-digit day's padding blank goes first (testproc.UnpadDay), so a
+		// date's column is the same on any day of the month.
+		line = testproc.UnpadDay(line)
 
 		for _, n := range cli142Normal {
 			line = n.re.ReplaceAllString(line, n.with)

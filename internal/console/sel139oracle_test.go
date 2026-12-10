@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/tucats/govax/internal/testproc"
 )
 
 // Phase 139's oracle (docs/planning/PHASE-139 - file selection
@@ -85,6 +87,10 @@ func sel139Cases(log string) map[string][]string {
 			strings.HasPrefix(line, "$ !------") || strings.HasPrefix(line, "$ $ @") {
 			continue
 		}
+
+		// A one-digit day's padding blank goes first (testproc.UnpadDay), so a
+		// date's column is the same on any day of the month.
+		line = testproc.UnpadDay(line)
 
 		for _, n := range sel139Normal {
 			line = n.re.ReplaceAllString(line, n.with)
