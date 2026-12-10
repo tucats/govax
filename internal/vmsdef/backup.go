@@ -127,8 +127,9 @@ func init() {
 // FormatMessage is the message for condition value code with its $FAO
 // parameters args, without the leading "%", as $PUTMSG shows it:
 // "BACKUP-S-CREATED, created DUA1:[R1.B69]ACL.TXT;1". It knows the
-// directives BACKUP's messages use: !AS (a string), !UL (an unsigned
-// number), and !%S ("s" unless the last number was 1). A code with no
+// directives BACKUP's and ANALDISK's messages use: !AS (a string), !UL
+// (an unsigned number), !%S ("s" unless the last number was 1), !/ (a new
+// line), and !_ (a tab). A code with no
 // message is "NONAME-...-NOMSG", as $GETMSG gives it.
 func FormatMessage(code uint32, args ...any) string {
 	severity := "WSEIF???"[code&7 : code&7+1]
@@ -163,6 +164,12 @@ func FormatMessage(code uint32, args ...any) string {
 			last = unsigned(args[0])
 			b.WriteString(strconv.FormatUint(last, 10))
 			args, text = args[1:], text[3:]
+		case strings.HasPrefix(text, "!/"):
+			b.WriteByte('\n')
+			text = text[2:]
+		case strings.HasPrefix(text, "!_"):
+			b.WriteByte('\t')
+			text = text[2:]
 		case strings.HasPrefix(text, "!%S"):
 			if last != 1 {
 				b.WriteString("s")

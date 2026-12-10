@@ -365,6 +365,7 @@ say).
    stage 3 (headers, maps, dates, extension chains), stage 4
    (bitmaps), stages 5 and 6 (the directory walk, back links, lost
    files), each finding with its message; tests on subtask 2's damage.
+   (done 2026-12-10)
 5. **The command**: ANALYZE/DISK_STRUCTURE in CONSOLE.DCL, `dclcmd`'s
    Context method, rms's reader (flushes, access checks), the messages
    in vmsdef, /OUTPUT and /LIST; the host command, without --repair.
@@ -417,7 +418,41 @@ say).
   ahead), scanned again, its files and some headers shown; on ANA0,
   every qualifier tried, /USAGE dumped, and a batch job as TESTER.
 
+- Subtask 4: `internal/anldisk`. `Analyze(disk, options)` reads a
+  volume through a `Disk` (a block reader the caller gives it, so the
+  engine needs no rms and tests read a container) and returns a
+  `Report`: its findings in VMS's stage order, each with its ANALDISK
+  identifier, FAO arguments, second-line reasons, and the `Repair`
+  subtask 6 will carry out; and what stage 3 learned of each file,
+  which /USAGE will need. The messages are `vmsdef/anldisk.go`'s table
+  (facility ANALDISK, govax's own codes), and `vmsdef.FormatMessage`
+  now knows `!/` and `!_`, the two-line messages' newline and tab.
+  Stage 1 finds the home block (and checks the alternate), both index
+  file headers, the index file's map and bitmap, and BITMAP.SYS's SCB;
+  stage 2 reports OPENQUOTA (no quota file, as VMS on every govax
+  volume); stage 3 judges each header (BADHEADER's reasons), then its
+  map, dates, characteristics, end of file, and extension chain, and
+  claims each cluster for its file; stage 4 holds BITMAP.SYS to the
+  claims (ALLOCCLR, ALLOCSET, MULTALLOC, ALLOCEXT); stage 5 walks from
+  the MFD (BADDIR, BADDIRENT, BACKLINK, directory name order), then
+  each directory nothing reached; stage 6 names each valid file no
+  directory entered (LOSTHEADER) and each extension header no chain
+  reached (LOSTEXTHDR). Unconfirmed until the probe: a header whose
+  index file bit is clear is taken as free (A.6's question 4), so its
+  clusters are ALLOCCLR's (marked allocated, no file's) and its
+  directory entries BADDIRENT's; a set bit over a free slot is
+  BADHEADER;
+  LOSTHEADER follows a BADDIR as VMS 7.1 did in Phase 88's run.
+  `TestCleanSample` holds the sample to OPENQUOTA alone; `TestFindings`
+  has a case per kind of damage.
+
 ## Where things stand
 
 - The probe (subtask 3) needs the author's simh run; A.6 lists its
   questions.
+- ods2 sets an extension header's back link to the header before it in
+  the chain; the file structure manual names the primary header. The
+  engine checks the manual's rule only where it can't be wrong (an
+  extension's FID and segment number), so ods2's volumes are clean;
+  the probe's ANA2 shows what VMS reports, and if VMS objects, ods2
+  changes.

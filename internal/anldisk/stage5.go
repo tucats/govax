@@ -1,0 +1,431 @@
+package anldisk
+
+import (
+	"encoding/binary"
+	"fmt"
+	"strings"
+
+	"github.com/tucats/ods2/ondisk"
+)
+
+// A directory block holds records, one per name, from its first byte:
+//
+//	size     word   the record's length in bytes, less this word
+//	limit    word   the name's version limit, 1 to 32767
+//	flags    byte   its low 3 bits the record's type, 0 for "FIDs follow"
+//	count    byte   the name's length
+//	name     count bytes, padded to an even length
+//	entries  8 bytes each: a version word and the version's FID
+//
+// The versions are highest first, the records sorted by name, and a size
+// of 0xFFFF ends the block's records.
+const (
+	dirRecordHeader = 6
+	dirEntry        = 8
+	dirEnd          = 0xFFFF
+)
+
+// dirRecord is a directory record: a name and its versions.
+type dirRecord struct {
+	name    string
+	entries []dirVersion
+}
+
+// dirVersion is one version's entry.
+type dirVersion struct {
+	version uint16
+	fid     ondisk.Fid
+}
+
+// parseDirectoryBlock reads a directory block's records. A block it can't
+// read is bad, and reason is the second message saying why, when VMS has
+// one ("BAD_DIRSIZE"), or "".
+func parseDirectoryBlock(b []byte) (records []dirRecord, bad bool, reason string) {
+	for at := 0; at+2 <= len(b); {
+		size := int(binary.LittleEndian.Uint16(b[at:]))
+		if size == dirEnd {
+			return records, false, ""
+		}
+
+		end := at + 2 + size
+		if size%2 != 0 || end > len(b) || at+dirRecordHeader > len(b) {
+			return records, true, "BAD_DIRSIZE"
+		}
+
+		limit := binary.LittleEndian.Uint16(b[at+2:])
+		flags := b[at+4]
+		count := int(b[at+5])
+		entries := at + dirRecordHeader + (count+1)&^1
+
+		if count == 0 || entries+dirEntry > end || (end-entries)%dirEntry != 0 {
+			return records, true, "BAD_DIRSIZE"
+		}
+
+		name := string(b[at+dirRecordHeader : at+dirRecordHeader+count])
+
+		// A name with no dot: VMS 7.1 called such a record's size invalid
+		// (Phase 88's [ODD], testdata/vms88/vax/vms88.log).
+		if !strings.Contains(name, ".") {
+			return records, true, "BAD_DIRSIZE"
+		}
+
+		if flags&7 != 0 || limit == 0 || limit >= 0x8000 {
+			return records, true, ""
+		}
+
+		r := dirRecord{name: name}
+
+		for e := entries; e < end; e += dirEntry {
+			fid, _ := ondisk.DecodeFid(b[e+2 : e+dirEntry])
+			v := dirVersion{version: binary.LittleEndian.Uint16(b[e:]), fid: fid}
+
+			if n := len(r.entries); n > 0 && v.version >= r.entries[n-1].version {
+				return records, true, ""
+			}
+
+			r.entries = append(r.entries, v)
+		}
+
+		records = append(records, r)
+		at = end
+	}
+
+	return records, false, ""
+}
+
+// usedBlocks is how many of a directory's blocks hold records: up to its
+// end of file block, which, with a first free byte of 0, is the block after
+// the last; no more than its map has.
+func usedBlocks(h ondisk.FileHeader, mapped uint32) uint32 {
+	used := h.RecordAttributes.EndOfFileBlock
+	if h.RecordAttributes.FirstFreeByte == 0 && used > 0 {
+		used--
+	}
+
+	return min(used, mapped)
+}
+
+// inMFD looks name;version up in the MFD, reading its header directly
+// (stage 2 comes before stage 3 has read the headers). A MFD it can't read
+// is left for stage 5 to report.
+func (s *scan) inMFD(name string, version uint16) (bool, error) {
+	lbn, ok := mapLBN(s.index, s.headerVBN(ondisk.MasterFileDirectoryFid.Number()))
+	if !ok {
+		return false, nil
+	}
+
+	raw, err := s.block(lbn)
+	if err != nil {
+		return false, err
+	}
+
+	h, err := ondisk.DecodeFileHeader(raw)
+	if err != nil {
+		return false, nil
+	}
+
+	extents, err := h.RetrievalPointers()
+	if err != nil {
+		return false, nil
+	}
+
+	for vbn := uint32(1); vbn <= usedBlocks(h, mapSize(extents)); vbn++ {
+		lbn, _ := mapLBN(extents, vbn)
+
+		b, err := s.block(lbn)
+		if err != nil {
+			return false, err
+		}
+
+		records, _, _ := parseDirectoryBlock(b)
+		for _, r := range records {
+			for _, e := range r.entries {
+				if r.name == name && e.version == version {
+					return true, nil
+				}
+			}
+		}
+	}
+
+	return false, nil
+}
+
+// walk is stage 5's state: the directories reached, each with its spec.
+type walk struct {
+	paths map[uint32]string
+
+	// found is the files found in a directory, in the order first found,
+	// and firstSpec the spec each was first found by.
+	found     []uint32
+	firstSpec map[uint32]string
+
+	// backlinks are the findings that wait for the whole walk to decide
+	// whether a back link is wrong (pending), by the index of their place
+	// among the findings.
+	backlinks []pendingBacklink
+}
+
+// pendingBacklink is a back link found not to be the directory being
+// walked, which is wrong only if no directory it names lists the file.
+type pendingBacklink struct {
+	at  int
+	n   uint32
+	dir ondisk.Fid
+}
+
+// childPath is the spec of directory stem in the directory whose spec is
+// parent: [000000] and A give [A]; [A] and B give [A.B].
+func childPath(parent, stem string) string {
+	if parent == "[000000]" {
+		return "[" + stem + "]"
+	}
+
+	return strings.TrimSuffix(parent, "]") + "." + stem + "]"
+}
+
+// directories is stages 5 and 6: the directory tree walked from the MFD,
+// then any directory the walk didn't reach (a lost directory, whose files
+// aren't lost with it); each entry's file checked; back links; lost files.
+func (s *scan) directories() error {
+	w := &walk{paths: map[uint32]string{}, firstSpec: map[uint32]string{}}
+	s.walk = w
+
+	mfd, ok := s.headers[ondisk.MasterFileDirectoryFid.Number()]
+	if !ok || !mfd.directory {
+		s.report.DirectoryErrors = true
+	} else if err := s.walkDirectory(mfd, "[000000]"); err != nil {
+		return err
+	}
+
+	for _, n := range s.order {
+		hd := s.headers[n]
+		if _, seen := w.paths[n]; hd.directory && !seen {
+			path := "[" + strings.TrimSuffix(hd.name, ".DIR;1") + "]"
+			if parent, ok := w.paths[hd.h.Backlink.Number()]; ok {
+				path = childPath(parent, strings.TrimSuffix(hd.name, ".DIR;1"))
+			}
+
+			if err := s.walkDirectory(hd, path); err != nil {
+				return err
+			}
+		}
+	}
+
+	s.resolveBacklinks()
+
+	if s.report.Unreadable {
+		s.report.add(Finding{Stage: 5, Ident: "NOPRIVDIRSUM"})
+	}
+
+	s.lostFiles()
+
+	return nil
+}
+
+// walkDirectory reads directory hd, whose spec is path, and each directory
+// it names, depth first.
+func (s *scan) walkDirectory(hd *header, path string) error {
+	w := s.walk
+	w.paths[hd.n] = path
+
+	if s.opts.CanRead != nil && !s.opts.CanRead(hd.h.Fid) {
+		s.report.Unreadable = true
+
+		return nil
+	}
+
+	bad := func(reason string) {
+		f := Finding{Stage: 5, Ident: "BADDIR", File: hd.n, Args: []any{path}}
+		if reason != "" {
+			f.Reasons = []string{reason}
+		}
+
+		s.report.add(f)
+		s.report.DirectoryErrors = true
+	}
+
+	var children []*header
+
+	previous := ""
+
+	for vbn := uint32(1); vbn <= usedBlocks(hd.h, mapSize(hd.chain)); vbn++ {
+		lbn, _ := mapLBN(hd.chain, vbn)
+
+		b, err := s.block(lbn)
+		if err != nil {
+			return err
+		}
+
+		records, isBad, reason := parseDirectoryBlock(b)
+		if isBad {
+			bad(reason)
+
+			break
+		}
+
+		for _, r := range records {
+			if r.name <= previous {
+				bad("")
+
+				return s.walkChildren(children, path)
+			}
+
+			previous = r.name
+
+			for _, e := range r.entries {
+				if child := s.entry(hd, path, r.name, e); child != nil {
+					children = append(children, child)
+				}
+			}
+		}
+	}
+
+	return s.walkChildren(children, path)
+}
+
+// walkChildren walks the subdirectories a directory named, in its order.
+func (s *scan) walkChildren(children []*header, path string) error {
+	for _, child := range children {
+		if _, seen := s.walk.paths[child.n]; !seen {
+			if err := s.walkDirectory(child, childPath(path, strings.TrimSuffix(child.name, ".DIR;1"))); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
+// entry checks one directory entry: the file it names must be in use with
+// the FID's sequence number. It returns the file's header when the entry
+// is a subdirectory to walk.
+func (s *scan) entry(dir *header, path, name string, e dirVersion) *header {
+	w := s.walk
+	spec := fmt.Sprintf("%s%s;%d", path, name, e.version)
+
+	target, ok := s.headers[e.fid.Number()]
+	if !ok || target.isExtension() || target.h.Fid.Seq != e.fid.Seq || e.fid.Rvn > 1 {
+		s.report.add(Finding{Stage: 5, Ident: "BADDIRENT", File: dir.n, Args: []any{spec},
+			Repair: Repair{Kind: RemoveEntry, Dir: dir.h.Fid, Name: name, Version: e.version, Confirm: true}})
+		s.report.DirectoryErrors = true
+
+		return nil
+	}
+
+	if len(target.foundIn) == 0 {
+		w.found = append(w.found, target.n)
+		w.firstSpec[target.n] = spec
+	}
+
+	target.foundIn = append(target.foundIn, dir.h.Fid)
+
+	if target.h.Backlink != dir.h.Fid && len(target.foundIn) == 1 {
+		w.backlinks = append(w.backlinks, pendingBacklink{at: len(s.report.Findings), n: target.n, dir: dir.h.Fid})
+		s.report.add(Finding{Stage: 5, Ident: "BACKLINK", File: target.n, Args: []any{spec},
+			Repair: Repair{Kind: SetBacklink, File: target.n, Fid: target.h.Fid, Dir: dir.h.Fid, Confirm: true}})
+	}
+
+	if target.directory && e.version == 1 && strings.HasSuffix(name, ".DIR") {
+		return target
+	}
+
+	return nil
+}
+
+// resolveBacklinks drops each BACKLINK finding whose file turned out to be
+// listed in the directory its back link names: a file in two directories
+// is right to name either.
+func (s *scan) resolveBacklinks() {
+	drop := map[int]bool{}
+
+	for _, p := range s.walk.backlinks {
+		hd := s.headers[p.n]
+		for _, dir := range hd.foundIn {
+			if dir == hd.h.Backlink {
+				drop[p.at] = true
+			}
+		}
+	}
+
+	if len(drop) == 0 {
+		return
+	}
+
+	kept := s.report.Findings[:0]
+
+	for i, f := range s.report.Findings {
+		if !drop[i] {
+			kept = append(kept, f)
+		}
+	}
+
+	s.report.Findings = kept
+}
+
+// lostFiles is stage 6: each file in use that no directory names. A lost
+// directory is entered again in its parent, when its back link names a
+// directory the walk reached; any other lost file goes to [SYSLOST]. The
+// caller doesn't enter any when stage 5 found a directory error
+// (LOSTSCAN) or couldn't read a directory (NOPRIVDIRSUM).
+func (s *scan) lostFiles() {
+	for _, n := range s.order {
+		hd := s.headers[n]
+		if hd.isExtension() || len(hd.foundIn) > 0 {
+			continue
+		}
+
+		name, version := splitVersion(hd.name)
+		repair := Repair{Kind: EnterLost, File: n, Fid: hd.h.Fid, Name: name, Version: version, Confirm: true}
+
+		if hd.directory {
+			if _, ok := s.walk.paths[hd.h.Backlink.Number()]; ok && hd.h.Backlink.Number() != n {
+				repair.Dir = hd.h.Backlink
+			}
+		}
+
+		s.report.add(Finding{Stage: 6, Ident: "LOSTHEADER", File: n,
+			Args: []any{fidText(n, hd.h.Fid.Seq), hd.name}, Repair: repair})
+	}
+}
+
+// splitVersion splits "NAME.TYP;3" into "NAME.TYP" and 3; a name with no
+// version is version 1.
+func splitVersion(full string) (string, uint16) {
+	semi := strings.LastIndexByte(full, ';')
+	if semi < 0 {
+		return full, 1
+	}
+
+	var v uint16
+	if _, err := fmt.Sscanf(full[semi+1:], "%d", &v); err != nil || v == 0 {
+		v = 1
+	}
+
+	return full[:semi], v
+}
+
+// files makes the report's list of files in use, for /LIST and /USAGE.
+func (s *scan) files() {
+	for _, n := range s.order {
+		hd := s.headers[n]
+		if hd.isExtension() {
+			continue
+		}
+
+		info := FileInfo{Fid: hd.h.Fid, Name: hd.name, Owner: hd.h.Owner,
+			Allocated: mapSize(hd.chain) + 1 + uint32(len(hd.segments))}
+
+		if len(hd.foundIn) > 0 {
+			info.Directory = s.walk.paths[hd.foundIn[0].Number()]
+		}
+
+		ra := hd.h.RecordAttributes
+
+		info.Used = ra.EndOfFileBlock
+		if ra.FirstFreeByte == 0 && info.Used > 0 {
+			info.Used--
+		}
+
+		s.report.Files = append(s.report.Files, info)
+	}
+}

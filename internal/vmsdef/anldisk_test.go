@@ -1,0 +1,50 @@
+package vmsdef
+
+import (
+	"strings"
+	"testing"
+)
+
+// TestGovaxFacilitiesDistinct checks that the facility numbers govax
+// chose for itself (VMS's own come from its definition files) are each
+// used once: two message tables on one facility would give two messages
+// the same condition value.
+func TestGovaxFacilitiesDistinct(t *testing.T) {
+	facilities := map[string]int{
+		"GOVAX":    GovaxFacility,
+		"HFS":      HFSFacility,
+		"FORT":     FORTFacility,
+		"PLIG":     PLIGFacility,
+		"ANALDISK": AnaldiskFacility,
+	}
+
+	seen := map[int]string{}
+	for name, number := range facilities {
+		if other, ok := seen[number]; ok {
+			t.Errorf("%s and %s are both facility %#x", name, other, number)
+		}
+
+		seen[number] = name
+	}
+}
+
+// TestAnaldiskMessage checks one two-line message: its code, and its
+// text with !/ and !_ as a new line and a tab.
+func TestAnaldiskMessage(t *testing.T) {
+	code, ok := AnaldiskCode("ALLOCCLR")
+	if !ok || code>>16 != AnaldiskFacility || code&7 != 0 {
+		t.Fatalf("ALLOCCLR is %#x", code)
+	}
+
+	got := FormatMessage(code, 10, 20, 1)
+	want := "ANALDISK-W-ALLOCCLR, blocks incorrectly marked allocated\n\tLBN 10 to 20, RVN 1"
+
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+
+	m, ok := LookupMessage(code)
+	if !ok || m.Facility != "ANALDISK" || !strings.Contains(m.Text, "incorrectly marked allocated") {
+		t.Errorf("LookupMessage(%#x) is %+v, %v", code, m, ok)
+	}
+}

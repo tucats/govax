@@ -178,4 +178,5 @@ var hostAccessReasons = map[string]string{
 	"testproc/testproc.go:Isolate":                 "tests only: runs the test binary again as a child process",
 	"testproc/testproc.go:Shared":                  "tests only: a result shared by a go test run's processes",
 	"multitest/milestone.go:System.SetUpMilestone": "tests only: the milestone's programs, from testdata/mu151/milestone",
+	"anldisk/damage/damage.go:Open":                "tests and probe generators only: a scratch container a test made, to damage (Phase 163)",
 }

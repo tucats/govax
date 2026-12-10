@@ -141,6 +141,8 @@ one as `planning/PHASE-nn - topic.md`.
   sibling module `github.com/tucats/ods2`. A few others import its leaf types
   only: `ondisk.Uic` and `volume.ErrDirectoryName` (`dclcmd`'s CREATE/DIRECTORY
   and BACKUP, `librtl`'s LIB$CREATE_DIR), and `vmstime` (`anl`, `hfsrtl`).
+  `internal/anldisk` decodes a volume's raw blocks with `ondisk`'s layouts, the
+  blocks read through a `Disk` its caller gives it (rms, or a container).
   `tools/odscheck`, the ODS-2 checker, is a module of its own that reads
   volumes with `ods2` directly. `go.mod` pins a tagged release; a local, gitignored `go.work` overrides it. When
   govax starts using new `ods2` API, tag and push `ods2`, then
@@ -217,7 +219,9 @@ this is the map.
   queue database.
 - `internal/backup` — BACKUP save sets. `internal/diff` — DIFFERENCES' engine.
   `internal/sumslp` — SUMSLP's engine. `internal/anl` — ANALYZE/OBJECT, /IMAGE,
-  /RMS_FILE reports.
+  /RMS_FILE reports. `internal/anldisk` — ANALYZE/DISK_STRUCTURE's checks, a
+  volume's stages as findings with VMS's ANALDISK messages (Phase 163);
+  `anldisk/damage` makes a volume's problems for its tests and probes.
 - `internal/sysvol` — the system volume's contents and manifest.
 
 ### Front ends and DCL
