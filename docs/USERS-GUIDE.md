@@ -3358,6 +3358,12 @@ The following general rules apply, as they do in DCL on VMS:
   cancels the command without changing `$STATUS`. In a command
   procedure, a missing parameter is `%DCL-W-INSFPRM`.
 - Outside quotation marks, `!` begins a comment.
+- At the terminal, DCL ignores one `$` at the start of a command, as it
+  does the `$` that starts a procedure's command line. You can paste a
+  command copied with its prompt (`$ DIR LOGIN.COM`). Only one `$` is
+  removed: `$ $ DIR` gives `%DCL-W-IVVERB`, and so does `$ $ DIR` in a
+  procedure. To define a symbol whose name starts with `$`, type the
+  prompt's `$` first: `$ $FOO = 2`.
 - A line that ends in `-` continues on the next line. DCL prompts for
   the continuation with an underscore (`_$ `).
 - Qualifiers can follow the verb or a parameter. A qualifier that

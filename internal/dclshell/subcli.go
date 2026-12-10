@@ -794,7 +794,7 @@ func (cli *subprocessCLI) runInterpreter() {
 			fmt.Fprintln(c.Out, line)
 		}
 
-		line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "$"))
+		line = TypedCommand(line)
 
 		var err error
 

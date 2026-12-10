@@ -255,3 +255,67 @@ func TestCommands_set(t *testing.T) {
 		}
 	}
 }
+
+// TestCommands_typedDollar: a command typed at the terminal loses one "$"
+// at its front, as a procedure's record does, so one pasted with its "$ "
+// prompt runs; a second "$" is the verb, IVVERB. A procedure's record
+// loses only its own "$". (VMS 7.3, the author's run, 2026-12-10: typed
+// "$SHOW TIME" runs, "$ $ $ SHOW TIME" and "$$ SHOW TIME" are IVVERB
+// \$\; in a procedure, "$ $ SHOW TIME" is IVVERB \$\ and "$ $SHOW TIME"
+// IVVERB \$SHOW\.)
+func TestCommands_typedDollar(t *testing.T) {
+	t.Parallel()
+	d, c, buf := newCommandDispatcher(t)
+
+	for _, tc := range []struct {
+		line, want string
+	}{
+		{`$ X = "one"`, ""},
+		{`$ SHOW SYMBOL X`, "  X = \"one\"\n"},
+		{`$SHOW SYMBOL X`, "  X = \"one\"\n"},
+		{`  $   SHOW SYMBOL X`, "  X = \"one\"\n"},
+		{`$`, ""},
+		{`$ ! a comment`, ""},
+		{`$ $FOO = 2`, ""},
+		{`$ SHOW SYMBOL $FOO`, "  $FOO = 2   Hex = 00000002  Octal = 00000000002\n"},
+	} {
+		buf.Reset()
+
+		if err := d.Dispatch(tc.line); err != nil {
+			t.Fatalf("%q: %v", tc.line, err)
+		}
+
+		if buf.String() != tc.want {
+			t.Errorf("%q: output %q, want %q", tc.line, buf.String(), tc.want)
+		}
+	}
+
+	for _, line := range []string{`$ $ $ SHOW TIME`, `$$ SHOW TIME`} {
+		err := d.Dispatch(line)
+		if !errors.Is(err, vmserrors.New(vmserrors.CLI_IVVERB)) || !strings.Contains(err.Error(), `\$\`) {
+			t.Errorf("%q = %v, want IVVERB \\$\\", line, err)
+		}
+	}
+
+	proc := writeProcedure(t, t.TempDir(), "dollar.com",
+		"$ SET NOON",
+		"$ Y == 1",
+		"$ $ Y == 2",
+		"$ $SHOW TIME",
+		`$ WRITE SYS$OUTPUT "done"`,
+	)
+
+	buf.Reset()
+
+	if err := d.Dispatch("@" + proc); err != nil && !vmserrors.MessageInhibited(err) {
+		t.Fatalf("@dollar: %v", err)
+	}
+
+	if got, ok := c.Symbol("Y"); !ok || got != "1" {
+		t.Errorf("Y = %q, %v; want 1", got, ok)
+	}
+
+	if out := buf.String(); strings.Count(out, "IVVERB") != 2 || !strings.Contains(out, `\$SHOW\`) || !strings.HasSuffix(out, "done\n") {
+		t.Errorf("procedure output:\n%s", out)
+	}
+}

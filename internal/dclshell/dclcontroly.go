@@ -705,7 +705,7 @@ func (c *Interpreter) readControlY(prompt *controlYPrompt, level *commandLevel) 
 			continue
 		}
 
-		line, held = text, ""
+		line, held = TypedCommand(text), ""
 
 		// A subprocess's Ctrl/Y typed at this level does nothing more
 		// than end a WAIT typed here (subprocessAttention): one typed

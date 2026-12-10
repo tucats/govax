@@ -194,7 +194,9 @@ func TestShowDCLSymbols_simh(t *testing.T) {
 		`SHUTDOWN == "@SYS$SYSTEM:SHUTDOWN 0 SHUTDOWN YES NO LATER NO NONE"`,
 		`SHUTDOWN1 == "@SYS$SYSTEM:SHUTDOWN"`,
 	} {
-		show(line)
+		// Typed, a line loses one "$" at its front (TypedCommand), so
+		// the prompt's comes first and "$RESTART" stays the name.
+		show("$ " + line)
 	}
 
 	want := `  $RESTART == "FALSE"

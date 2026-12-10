@@ -318,6 +318,20 @@ func JoinContinued(held, line string) (text string, complete bool) {
 	return text, !more
 }
 
+// TypedCommand returns a whole command read from the terminal without
+// its surrounding blanks and without one "$" at its front, as a
+// procedure's record loses the "$" that marks it a command. A command
+// copied with its prompt ("$ DIR LOGIN.COM") so runs as typed at the
+// "$ " prompt. Only the one "$" goes, whatever follows it, as on VMS 7.3
+// ("$SHOW TIME" runs; "$ $ SHOW TIME" and "$$ SHOW TIME" are IVVERB
+// \$\): what's left is the command's. Whether VMS takes a "$" after
+// leading blanks is unconfirmed; govax does.
+func TypedCommand(line string) string {
+	line = strings.TrimSpace(line)
+
+	return strings.TrimSpace(strings.TrimPrefix(line, "$"))
+}
+
 // procedureCommand is what an @ command says: the procedure's file, its
 // /OUTPUT file, and its parameters. host says the file is on the host
 // whatever the default device (RunHostProcedure), and plain that it's a

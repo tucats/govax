@@ -99,7 +99,9 @@ func (d *Dispatcher) Dispatch(line string) error {
 			return nil
 		}
 
-		line, d.continued = text, ""
+		// A "$" at its front, as when a command is pasted with its
+		// prompt, goes, as a procedure's record's does.
+		line, d.continued = dclshell.TypedCommand(text), ""
 	}
 
 	err := d.Console.DispatchConsole(line)
