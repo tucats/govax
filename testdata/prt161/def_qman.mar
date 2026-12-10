@@ -1,0 +1,4 @@
+	.TITLE	DEF_QMAN	$QMANMSGDEF's values, in the object's global symbols
+; Written by testdata/prt161/gen.go.
+	$QMANMSGDEF	GLOBAL
+	.END

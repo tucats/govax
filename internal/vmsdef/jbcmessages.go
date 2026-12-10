@@ -52,12 +52,31 @@ var jbcMessages = map[uint32]Message{
 
 	// The characteristics' and $GETQUI's refusals Phase 158 added (the
 	// probe saw INVITMCOD and NOQUECTX only as status values), worded
-	// the same way, unconfirmed.
+	// the same way, unconfirmed (INVITMCOD's, below, Phase 161 saw).
 	0x00048050: {Facility: "JBC", Ident: "REFERENCED", Text: "existing references prevent deletion"},
-	0x00048060: {Facility: "JBC", Ident: "INVITMCOD", Text: "invalid item code"},
 	0x00048140: {Facility: "JBC", Ident: "INVCHANAM", Text: "invalid characteristic name"},
 	0x00048188: {Facility: "JBC", Ident: "NOMORECHAR", Text: "no more characteristics found"},
 	0x000481B8: {Facility: "JBC", Ident: "NOQUECTX", Text: "no queue context"},
 	0x00048250: {Facility: "JBC", Ident: "DUPCHARNAME", Text: "duplicate characteristic name"},
 	0x00048258: {Facility: "JBC", Ident: "DUPCHARNUM", Text: "duplicate characteristic number"},
+
+	// Phase 161's probe of printing (testdata/prt161/vax's prt161.raw and
+	// prt161b.raw, and the printer's bytes in prt161b.lpt for
+	// JOBREQUEUE): the forms', printer queues', and print jobs'
+	// conditions, and INVITMCOD's whole text, which Phase 158 had worded
+	// "invalid item code". It showed INVPARVAL's and REFERENCED's texts as
+	// worded above, too. REQUEST's three parameters, the queue, the job,
+	// and the user, are taken to be strings (unconfirmed).
+	0x00048060: {Facility: "JBC", Ident: "INVITMCOD", Text: "invalid item code or option code"},
+	0x000480E0: {Facility: "JBC", Ident: "JOBREQUEUE", Text: "job aborted during execution and then requeued"},
+	0x00048118: {Facility: "JBC", Ident: "INCQUETYP", Text: "inconsistent queue type"},
+	0x00048120: {Facility: "JBC", Ident: "INCDSTQUE", Text: "inconsistent destination queue type"},
+	0x00048158: {Facility: "JBC", Ident: "NOSUCHFORM", Text: "no such form"},
+	0x00048160: {Facility: "JBC", Ident: "DUPFORM", Text: "duplicate form number"},
+	0x00048168: {Facility: "JBC", Ident: "INCFORMPAR", Text: "inconsistent form parameters"},
+	0x00048190: {Facility: "JBC", Ident: "NOMOREFILE", Text: "no more files found"},
+	0x000481E0: {Facility: "JBC", Ident: "NOMOREENT", Text: "no more entries found"},
+	0x00048260: {Facility: "JBC", Ident: "DUPFORMNAME", Text: "duplicate form name"},
+	0x00048270: {Facility: "JBC", Ident: "ITMREMOVED", Text: "meaningless items were removed from request"},
+	0x00048450: {Facility: "JBC", Ident: "REQUEST", Text: "service required on queue !AS for job !AS user !AS", FAOCount: 3},
 }

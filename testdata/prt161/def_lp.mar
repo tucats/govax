@@ -1,0 +1,4 @@
+	.TITLE	DEF_LP	$LPDEF's values, in the object's global symbols
+; Written by testdata/prt161/gen.go.
+	$LPDEF	GLOBAL
+	.END

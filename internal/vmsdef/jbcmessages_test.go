@@ -9,16 +9,25 @@ import (
 )
 
 // TestJBCMessagesAsVMS holds the JBC facility's messages to what VMS 7.1
-// printed in Phase 98's probe: every "%JBC-s-IDENT, text" (or "-JBC-...")
-// line in testdata/bat98/vax's logs whose identifier $JBCMSGDEF defines
-// must be what LookupMessage gives for that condition value. The lines of
-// BAT98Q's $GETMSG dump are numbered by condition value instead, and are
-// checked by TestJBCSharedMessages.
+// printed in Phase 98's probe and Phase 161's: every "%JBC-s-IDENT, text"
+// (or "-JBC-...") line in testdata/bat98/vax's logs and
+// testdata/prt161/vax's terminal logs whose identifier $JBCMSGDEF defines
+// must be what LookupMessage gives for that condition value (a message
+// with $FAO parameters, its text with each parameter's place matching
+// anything). The lines of BAT98Q's $GETMSG dump are numbered by condition
+// value instead, and are checked by TestJBCSharedMessages.
 func TestJBCMessagesAsVMS(t *testing.T) {
 	logs, err := filepath.Glob(filepath.Join("..", "..", "testdata", "bat98", "vax", "*.log"))
 	if err != nil || len(logs) == 0 {
 		t.Fatalf("no logs: %v", err)
 	}
+
+	printing, err := filepath.Glob(filepath.Join("..", "..", "testdata", "prt161", "vax", "*.raw"))
+	if err != nil || len(printing) == 0 {
+		t.Fatalf("no Phase 161 logs: %v", err)
+	}
+
+	logs = append(logs, printing...)
 
 	line := regexp.MustCompile(`[%-]JBC-[WSEIF]-([A-Z0-9_]+), (.*)$`)
 	checked := map[string]bool{}
@@ -52,7 +61,7 @@ func TestJBCMessagesAsVMS(t *testing.T) {
 				continue
 			}
 
-			if msg.Facility != "JBC" || msg.Ident != m[1] || msg.Text != m[2] {
+			if msg.Facility != "JBC" || msg.Ident != m[1] || !faoPattern(msg.Text).MatchString(m[2]) {
 				t.Errorf("%s: JBC$_%s is %s-%s %q, VMS printed %q", filepath.Base(path), m[1], msg.Facility, msg.Ident, msg.Text, m[2])
 			}
 
@@ -60,8 +69,44 @@ func TestJBCMessagesAsVMS(t *testing.T) {
 		}
 	}
 
-	if len(checked) < 23 {
+	if len(checked) < 35 {
 		t.Errorf("only %d JBC messages checked", len(checked))
+	}
+}
+
+// faoPattern is a pattern matching text as $FAO would make it: the text
+// itself, each !AS or !UL in it matching any characters.
+func faoPattern(text string) *regexp.Regexp {
+	parts := regexp.MustCompile(`!AS|!UL`).Split(text, -1)
+	for i, p := range parts {
+		parts[i] = regexp.QuoteMeta(p)
+	}
+
+	return regexp.MustCompile("^" + strings.Join(parts, ".*") + "$")
+}
+
+// TestPrintingMessages checks the messages Phase 161 added outside the
+// JBC facility: QUEMAN's INVFORNAM as VMS 7.1 showed it
+// (testdata/prt161's F14), and govax's own print failure and the OPCOM
+// lines after it.
+func TestPrintingMessages(t *testing.T) {
+	cases := []struct {
+		code uint32
+		args []any
+		want string
+	}{
+		{QuemanInvForNam, []any{"PRT161_FORM_NAME_OF_32_CHARACTERS"},
+			"QUEMAN-F-INVFORNAM, 'PRT161_FORM_NAME_OF_32_CHARACTERS' is an invalid form name"},
+		{GovaxPrintFail, []any{1}, "GOVAX-E-PRINTFAIL, host print command failed, exit status 1"},
+		{GovaxPrintJob, []any{"MYJOB", "SYS$PRINT", 412}, "GOVAX-I-PRINTJOB, job MYJOB (queue SYS$PRINT, entry 412) not printed"},
+		{GovaxHostFile, []any{`"/tmp/govax-lpa0-queue/SYS_PRINT-MYJOB.LOG"`},
+			`GOVAX-I-HOSTFILE, host file "/tmp/govax-lpa0-queue/SYS_PRINT-MYJOB.LOG" kept`},
+	}
+
+	for _, c := range cases {
+		if got := FormatMessage(c.code, c.args...); got != c.want {
+			t.Errorf("%%X%08X: %q, want %q", c.code, got, c.want)
+		}
 	}
 }
 

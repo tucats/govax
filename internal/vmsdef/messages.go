@@ -353,7 +353,18 @@ var observedMessages = map[uint32]Message{
 	// condition DECnet-Plus's name service gave LIBRTL's node name
 	// routines for a name it doesn't know, its text as $GETMSG gave it.
 	IPCBckTrnsFail & messageKeyMask: {Facility: "IPC", Ident: "BCKTRNSFAIL", Text: "failure on the back translate address request"},
+
+	// docs/planning/PHASE-161 - print queues.md, A.4: DEFINE/FORM of a
+	// name that isn't one.
+	QuemanInvForNam & messageKeyMask: {Facility: "QUEMAN", Ident: "INVFORNAM", Text: "'!AS' is an invalid form name", FAOCount: 1},
 }
+
+// QuemanInvForNam is QUEMAN-F-INVFORNAM, DEFINE/FORM's refusal of a form
+// name that isn't one, as VMS 7.1 left it in $STATUS (testdata/prt161's
+// F14: "%QUEMAN-F-INVFORNAM, 'PRT161_FORM_NAME_OF_32_CHARACTERS' is an
+// invalid form name", %X10FB801C): QUEMAN's own message 3, severe, the
+// message's bit set.
+const QuemanInvForNam = 0x10FB801C
 
 // GovaxFacility is the facility number of govax's own conditions, those
 // that describe govax rather than VMS. Facility numbers with bit 11 set
@@ -378,6 +389,25 @@ const GovaxNotImplemented = GovaxFacility<<16 | 1<<15 | 1<<3 | 2
 const (
 	GovaxNoGeneration = GovaxFacility<<16 | 1<<15 | 2<<3 | 3
 	GovaxFreeNull     = GovaxFacility<<16 | 1<<15 | 3<<3 | 3
+)
+
+// GovaxPrintFail is GOVAX-E-PRINTFAIL, the condition a print job ends
+// with when the host's print command for one of its files can't start or
+// exits with a nonzero status (docs/planning/PHASE-161 - print
+// queues.md, Decision 10); its one $FAO parameter is the exit status.
+// VMS has no host to print on, so no condition of its own fits.
+//
+// GovaxPrintJob and GovaxHostFile are the lines that follow it in the
+// OPCOM message the operator gets: the job (its name, queue, and entry)
+// and the host file left in the queue directory, by its host path in
+// double quotes. A third line, -GOVAX-I-REASON, is the command's first
+// line of error output, if it wrote one.
+//
+// Messages 4, 5, and 6, severities E, I, and I.
+const (
+	GovaxPrintFail = GovaxFacility<<16 | 1<<15 | 4<<3 | 2
+	GovaxPrintJob  = GovaxFacility<<16 | 1<<15 | 5<<3 | 3
+	GovaxHostFile  = GovaxFacility<<16 | 1<<15 | 6<<3 | 3
 )
 
 // Messages VMS 7.1's utilities showed whose condition values aren't in
@@ -424,6 +454,9 @@ var govaxMessages = map[uint32]Message{
 	GovaxNotImplemented & messageKeyMask: {Facility: "GOVAX", Ident: "NOTIMPL", Text: "routine !AS is not implemented in govax", FAOCount: 1},
 	GovaxNoGeneration & messageKeyMask:   {Facility: "GOVAX", Ident: "NOGENERATION", Text: "a CONTROLLED variable was used or freed with no generation allocated"},
 	GovaxFreeNull & messageKeyMask:       {Facility: "GOVAX", Ident: "FREENULL", Text: "FREE was given a null pointer"},
+	GovaxPrintFail & messageKeyMask:      {Facility: "GOVAX", Ident: "PRINTFAIL", Text: "host print command failed, exit status !UL", FAOCount: 1},
+	GovaxPrintJob & messageKeyMask:       {Facility: "GOVAX", Ident: "PRINTJOB", Text: "job !AS (queue !AS, entry !UL) not printed", FAOCount: 3},
+	GovaxHostFile & messageKeyMask:       {Facility: "GOVAX", Ident: "HOSTFILE", Text: "host file !AS kept", FAOCount: 1},
 }
 
 // FacilityName is facility fac's name as a message shows it: the system

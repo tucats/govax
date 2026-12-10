@@ -17,7 +17,11 @@
 //   - a batch job's log printed, with each disposition;
 //   - generic queues;
 //   - the services: prt161q.mar calls $SNDJBCW and $GETQUIW on printer
-//     queues, print jobs, their files, and forms.
+//     queues, print jobs, their files, and forms;
+//   - the third run's definitions: $LPDEF, $PSMMSGDEF, $QMANMSGDEF, and
+//     $SMBMSGDEF, assembled by real MACRO with GLOBAL (def_*.mar), whose
+//     objects decode.go reads; and the printer's characteristic bits, a
+//     failed job's condition, and when a printed /DELETE file goes.
 //
 // PRT161.COM runs one section at a time (its P1), so a ttprobe.py script
 // (prt161.script) types each and waits for its end, and the terminal's
@@ -70,7 +74,35 @@ const (
 // files are the procedures and sources exchange.cmd copies to the volume's
 // [000000].
 var files = []string{"prt161.com", "prt161z.com", "prt161j.com", "prt161o.com", "prt161w.com", "prt161q.mar",
-	"prt161r.mar"}
+	"prt161r.mar", "def_lp.mar", "def_psm.mar", "def_qman.mar", "def_smb.mar"}
+
+// defMacros are the definition macros the third run assembles, each by
+// def_<key>.mar with GLOBAL, so its object's global symbol directory
+// holds every name the macro defines (decode.go). A macro VMS 7.1
+// doesn't have is an error in its assembly, and no object.
+var defMacros = []struct{ key, macro string }{
+	{"lp", "$LPDEF"},        // the line printer's characteristics (DEVDEPEND)
+	{"psm", "$PSMMSGDEF"},   // the print symbiont's conditions
+	{"qman", "$QMANMSGDEF"}, // the queue manager's (OPCOM's QUENOTSTART)
+	{"smb", "$SMBMSGDEF"},   // the symbiont interface's
+}
+
+// printerToggles are SET PRINTER's characteristics (the DCL Dictionary),
+// each as the third run sets it away from LPA0:'s state (A.4: No
+// Carriage_return Formfeed Uppercase, No Passall No Wrap No Printall, No
+// Fallback No Tab Truncate) and back. LOWERCASE's bit the second run
+// found (bit 7), so it is not here.
+var printerToggles = []struct{ set, back string }{
+	{"CR", "NOCR"},
+	{"FALLBACK", "NOFALLBACK"},
+	{"NOFF", "FF"},
+	{"PASSALL", "NOPASSALL"},
+	{"POLLED", "NOPOLLED"},
+	{"PRINTALL", "NOPRINTALL"},
+	{"TAB", "NOTAB"},
+	{"NOTRUNCATE", "TRUNCATE"},
+	{"WRAP", "NOWRAP"},
+}
 
 // ---------------------------------------------------------------------
 // A section of PRT161.COM being written.
@@ -193,7 +225,8 @@ $ !     @DUA1:[000000]PRT161 SETUP
 $ !
 $ ! then DEVICE, FORMS, QUEUES, JOBS, FORMAT, FLAGS, OPTIONS, CONTROL,
 $ ! LOGS, GENERIC, SERVICES, END, as prt161.script types them, or, for the
-$ ! second run, MORE and END, as prt161b.script does. It works on
+$ ! second run, MORE and END, as prt161b.script does, or, for the third,
+$ ! DEFS and END, as prt161c.script does. It works on
 $ ! LPA0: and on queues and forms of its own, PRT161_*; it makes SYS$PRINT
 $ ! only if the VAX has none, and deletes it after. Each section's last
 $ ! line is its marker, the words END and MARK joined, and its name.
@@ -218,6 +251,7 @@ $ !
 	generic(d)
 	services(d)
 	more(d)
+	defs(d)
 	end(d)
 
 	d.raw(`$ !
@@ -1258,6 +1292,89 @@ func more(d *dcl) {
 	d.endSection()
 }
 
+// defs: the third run. The definition macros' objects; each SET PRINTER
+// characteristic's bit in DEVDEPEND (or DEVDEPEND2); the condition a job
+// whose file is gone ends with, as $GETQUI's CONDITION_VECTOR has it; and
+// when a printed /DELETE file is deleted, while its job stays retained or
+// when it leaves the queue.
+func defs(d *dcl) {
+	d.section("DEFS")
+
+	for _, m := range defMacros {
+		name := "DEF_" + strings.ToUpper(m.key)
+		d.c("C01"+strings.ToUpper(m.key), m.macro+" with GLOBAL",
+			"MACRO/OBJECT="+top+name+".OBJ "+top+name+".MAR")
+	}
+
+	// The printer's characteristics, no queue on it yet. PRT161$BITS
+	// tells PRT161Z to put them back if the run stops here.
+	d.mark("C02", "LPA0: as found")
+	d.show("DEFINE/SYSTEM PRT161$BITS TRUE", "SHOW PRINTER LPA0:")
+	d.devdepend()
+
+	for i, t := range printerToggles {
+		d.c(fmt.Sprintf("C02%c", 'A'+i), "SET PRINTER/"+t.set, "SET PRINTER/"+t.set+" LPA0:")
+		d.show("SHOW PRINTER LPA0:")
+		d.devdepend()
+		d.show("SET PRINTER/" + t.back + " LPA0:")
+		d.devdepend()
+	}
+
+	d.mark("C02Z", "LPA0: put back")
+	d.show("DEASSIGN/SYSTEM PRT161$BITS", "SHOW PRINTER LPA0:")
+	d.devdepend()
+
+	d.mark("C03Q", "the queue the cases print on")
+	d.show("INITIALIZE/QUEUE/ON=LPA0: " + queue)
+	d.startPrinting()
+
+	// A job whose file is gone ends with PSM's OPENIN; what $GETQUI's
+	// CONDITION_VECTOR has for it (the first run's P75 showed only SHOW
+	// ENTRY's text).
+	d.mark("C03", "a file deleted before its job prints: the job's condition")
+	d.show("COPY " + shortFile + " " + scratch + "PRT161G.TXT")
+	d.queued("E", "PRINT/QUEUE="+queue+"/NAME=C03/HOLD "+scratch+"PRT161G.TXT")
+	d.show("DELETE "+scratch+"PRT161G.TXT;*", "CALL MARK C03")
+	d.line(`IF E .NES. "" THEN SET ENTRY 'E'/RELEASE`)
+	d.show("CALL WAITQ " + queue)
+	d.line(`IF E .NES. "" THEN SHOW ENTRY/FULL 'E'`)
+	d.line(`IF E .NES. "" THEN CV = F$GETQUI("DISPLAY_ENTRY","CONDITION_VECTOR",E)`)
+	d.line(`IF E .NES. "" THEN SHOW SYMBOL CV`)
+	d.line(`IF E .NES. "" THEN IF F$TYPE(CV) .EQS. "INTEGER" THEN WRITE SYS$OUTPUT "  ", F$MESSAGE(CV)`)
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+
+	// A /DELETE file printed, its job retained (the queue keeps every
+	// job): is the file there until DELETE/ENTRY? (The first run's L01
+	// and P74, A.4: unconfirmed.)
+	d.mark("C04", "/DELETE of a copy: the file while its job is retained, and after")
+	d.show("COPY " + shortFile + " " + scratch + "PRT161D.TXT")
+	d.line("CALL MARK C04")
+	d.queued("E", "PRINT/QUEUE="+queue+"/NAME=C04/DELETE "+scratch+"PRT161D.TXT")
+	d.show("CALL WAITQ " + queue)
+	d.line(`WRITE SYS$OUTPUT "  retained: ", F$SEARCH("` + scratch + `PRT161D.TXT")`)
+	d.line(`IF E .NES. "" THEN SHOW ENTRY/FULL 'E'`)
+	d.line(`IF E .NES. "" THEN DELETE/ENTRY='E'`)
+	d.show("WAIT 0:0:2")
+	d.line(`WRITE SYS$OUTPUT "  deleted: ", F$SEARCH("` + scratch + `PRT161D.TXT")`)
+	d.show("DIRECTORY " + scratch + "PRT161D.TXT")
+	d.endSection()
+}
+
+// devdepend shows LPA0:'s device-dependent characteristics.
+func (d *dcl) devdepend() {
+	d.line(`WRITE SYS$OUTPUT "  DEVDEPEND ", F$GETDVI("LPA0:","DEVDEPEND"), " DEVDEPEND2 ", F$GETDVI("LPA0:","DEVDEPEND2")`)
+}
+
+// defProc is a definition macro's probe: every name it defines made
+// global.
+func defProc(key, macro string) string {
+	return fmt.Sprintf(`	.TITLE	DEF_%s	%s's values, in the object's global symbols
+; Written by testdata/prt161/gen.go.
+	%s	GLOBAL
+	.END
+`, strings.ToUpper(key), macro, macro)
+}
+
 // end: everything the run made, gone; the printer put back.
 func end(d *dcl) {
 	d.section("END")
@@ -1436,6 +1553,11 @@ $ Z_FORMS:
 	b.WriteString(`$ X = F$GETQUI("CANCEL_OPERATION")
 $ IF F$GETQUI("DISPLAY_CHARACTERISTIC","CHARACTERISTIC_NAME","PRT161_C") .NES. "" THEN -
 	DELETE/CHARACTERISTIC PRT161_C
+$ ! The third run's DEFS section changes the printer's characteristics.
+$ IF F$TRNLNM("PRT161$BITS","LNM$SYSTEM") .EQS. "" THEN GOTO Z_LOWER
+$ SET PRINTER/NOCR/NOFALLBACK/FF/NOPASSALL/NOPOLLED/NOPRINTALL/NOTAB/TRUNCATE/NOWRAP LPA0:
+$ DEASSIGN/SYSTEM PRT161$BITS
+$ Z_LOWER:
 $ ! The second run's MORE section makes the printer lower case for a time.
 $ IF F$TRNLNM("PRT161$LOWER","LNM$SYSTEM") .EQS. "" THEN GOTO Z_PAGE
 $ SET PRINTER/UPPERCASE LPA0:
@@ -1538,7 +1660,7 @@ $ EXIT 1
 // sections are PRT161.COM's sections; runs says which scripts type each:
 // a, the first run's (prt161.script), b, the second's (prt161b.script).
 var sections = []struct{ id, name, title, runs string }{
-	{"S", "SETUP", "the environment and the files", "ab"},
+	{"S", "SETUP", "the environment and the files", "abc"},
 	{"D", "DEVICE", "the printer, written directly", "a"},
 	{"F", "FORMS", "forms", "a"},
 	{"Q", "QUEUES", "printer queues", "a"},
@@ -1551,7 +1673,8 @@ var sections = []struct{ id, name, title, runs string }{
 	{"G", "GENERIC", "generic queues", "a"},
 	{"V", "SERVICES", "$SNDJBC and $GETQUI", "a"},
 	{"M", "MORE", "the second run: what the first left open", "b"},
-	{"Z", "END", "everything removed", "ab"},
+	{"C", "DEFS", "the third run: definitions, the printer's bits, a job's condition", "c"},
+	{"Z", "END", "everything removed", "abc"},
 }
 
 // script is the script of run a or b.
@@ -2139,6 +2262,32 @@ CREATE/DIRECTORY DUA5:[PRT161SCR]/PROTECTION=(S:RWE,O:RWE,G:RWE,W:RWE)
 	return b.String()
 }
 
+// copyout is the console script that brings the third run's objects
+// back from the exchange volume, for decode.go.
+func copyout() string {
+	var b strings.Builder
+
+	b.WriteString(`! COPYOUT.CMD - copies the third run's definition objects off
+! prt161-exchange.dsk into testdata/prt161/vax (README.md). Written by
+! testdata/prt161/gen.go. Run from the repository root after the VAX runs:
+!
+!     go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prt161/copyout.cmd
+!
+! An object the run didn't make is a message, and the rest go on.
+MOUNT DUA5 "testdata/disks/prt161-exchange.dsk"
+DIRECTORY DUA5:[000000]*.OBJ
+`)
+
+	for _, m := range defMacros {
+		fmt.Fprintf(&b, "COPY DUA5:[000000]DEF_%s.OBJ \"%s/vax/def_%s.obj\"/HOST/BINARY/QUIET\n",
+			strings.ToUpper(m.key), dir, m.key)
+	}
+
+	b.WriteString("DISMOUNT DUA5\n")
+
+	return b.String()
+}
+
 // longestLine is the longest line a file may have (Phase 95's probe found
 // VMS 7.1's DCL refusing longer command lines).
 const longestLine = 200
@@ -2165,7 +2314,13 @@ func main() {
 	write("prt161r.mar", program("PRT161R", "the second run's MORE section", rcases()))
 	write("prt161.script", script("a", "prt161.script", "the first run"))
 	write("prt161b.script", script("b", "prt161b.script", "the second run"))
+	write("prt161c.script", script("c", "prt161c.script", "the third run"))
 	write("exchange.cmd", exchange())
+	write("copyout.cmd", copyout())
+
+	for _, m := range defMacros {
+		write("def_"+m.key+".mar", defProc(m.key, m.macro))
+	}
 
 	fmt.Printf("%d sections, %d and %d service cases\n", len(sections), len(qcases()), len(rcases()))
 }

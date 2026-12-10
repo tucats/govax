@@ -22,9 +22,14 @@ run it again from the repository root:
 | `prt161r.mar` | The same, for the second run's MORE: the file items by a wildcard entry and by a queue's jobs, and ALTER_QUEUE's items one at a time |
 | `prt161.script` | The first run's sections, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
 | `prt161b.script` | The second run's: SETUP, MORE, END |
+| `prt161c.script` | The third run's: SETUP, DEFS, END |
+| `def_lp.mar`, `def_psm.mar`, `def_qman.mar`, `def_smb.mar` | The third run's definition probe: `$LPDEF`, `$PSMMSGDEF`, `$QMANMSGDEF`, and `$SMBMSGDEF` called with `GLOBAL`, so each object's global symbols are the macro's names and values |
 | `exchange.cmd` | The govax console script that builds the exchange volume |
+| `copyout.cmd` | The govax console script that copies the third run's objects back into `vax/` |
+| `decode.go` | Turns `vax/def_*.obj` into `defined.txt`, names and values only (not written by `gen.go`) |
 | `vax/prt161.raw`, `vax/prt161.lpt` | The first run's terminal and printer bytes |
 | `vax/prt161b.raw`, `vax/prt161b.lpt` | The second run's |
+| `vax/prt161c.raw`, `vax/prt161c.lpt`, `vax/def_*.obj`, `defined.txt` | The third run's |
 
 ## How the output divides
 
@@ -187,6 +192,35 @@ a few megabytes, not the 16 MB a whole job would be); and, with LPA0:
 lower case, flag, burst, trailer, and header pages, the error text a
 failed job prints, and a `/LOWERCASE` job.
 
+### The third run
+
+The third run (the phase doc's subtask 4) is SETUP, DEFS, and END, a
+few minutes, in a fresh login on the same VAX. Build the exchange volume
+again (step 1: it now holds the `DEF_*.MAR` files), then follow steps 2
+to 5 with the third script, log, and printer file:
+
+    python3 testdata/tt143/ttprobe.py --script testdata/prt161/prt161c.script --log testdata/prt161/vax/prt161c.raw -- vax <your simh .ini>
+
+    sim> attach rq1 testdata/disks/prt161-exchange.dsk
+    sim> attach -n lpt testdata/prt161/vax/prt161c.lpt
+
+Then, after simh has stopped, bring the objects back and decode them:
+
+    go run ./cmd/govax --profile tbprobe --system-file none console < testdata/prt161/copyout.cmd
+    go run testdata/prt161/decode.go
+
+DEFS asks for what the definitions and messages need and neither run
+showed: each definition macro's names and values (C01: `$LPDEF`, the
+printer's characteristic bits; `$PSMMSGDEF`, whose OPENIN a failed job
+ends with; `$QMANMSGDEF`, whose QUENOTSTART OPCOM showed; `$SMBMSGDEF`;
+a macro VMS 7.1 doesn't have is an assembly error and no object); each
+SET PRINTER characteristic set and put back, with SHOW PRINTER and
+DEVDEPEND and DEVDEPEND2 after each (C02; `PRT161$BITS` tells PRT161Z to
+put them all back if the run stops there); the condition vector
+`F$GETQUI` gives for a job whose file was deleted before it printed
+(C03); and whether a printed `/DELETE` file is there while its job is
+retained, and after DELETE/ENTRY (C04).
+
 ## The rehearsal
 
 The procedures were rehearsed on govax (2026-12-09) with a scratch copy
@@ -202,6 +236,11 @@ The second run's SETUP, MORE, and END were rehearsed the same way on
 MORE runs to its end, its printing and queue commands refused or waiting
 out their limits, and `prt161r.mar` assembles, links, and runs, each
 service answering govax's NOSUCHQUE or NOTSUPPORTED.
+
+The third run's SETUP, DEFS, and END were rehearsed the same way on
+2026-12-09: DEFS runs to its end, the definition macros undefined
+(govax's MACRO library has none of them), SET and SHOW PRINTER, the
+printer queue, and PRINT refused, as govax has none of them yet.
 
 ## The run (2026-12-09)
 

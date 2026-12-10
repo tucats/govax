@@ -7,7 +7,9 @@ done 2026-12-09: run on the simh VAX, its answers A.4, Part B adjusted;
 the second review answered the same day (every recommendation taken,
 and a banner key added, Decisions 4 and 8); the second run (Part D's
 section MORE) run the same day, its answers A.5. Subtask 3 (the old
-PRINT goes) done 2026-12-09. Next: subtask 4.
+PRINT goes) done 2026-12-09. Subtask 4 under way: its messages are in,
+and a third, short run of the probe (DEFS) is written for the values
+neither run showed; waiting on the author's run.
 
 The author's request (2026-12-09), in one phase even if it has more
 subtasks than usual: support VMS's PRINT command and print queues.
@@ -834,6 +836,17 @@ the job's later files aren't printed, and `/RETAIN=ERROR` keeps it to be
 seen. The operator console gets an OPCOM message (class PRINTER, Phase
 150) naming the queue, the entry, the host file, and the command's
 first line of error output. The queue stays started for the next job.
+*(Subtask 4's wording:)* the OPCOM message is
+
+    %GOVAX-E-PRINTFAIL, host print command failed, exit status 1
+    -GOVAX-I-PRINTJOB, job MYJOB (queue SYS$PRINT, entry 412) not printed
+    -GOVAX-I-HOSTFILE, host file "/tmp/govax-lpa0-queue/SYS_PRINT-MYJOB.LOG" kept
+    -GOVAX-I-REASON, lp: Error - The printer or class does not exist.
+
+each line a condition of govax's facility (`vmsdef.GovaxPrintFail`,
+`GovaxPrintJob`, `GovaxHostFile`, messages 4 to 6), the last only when
+the command wrote an error line; the job's own condition, which SHOW
+ENTRY shows under `Retained on error`, is the first line's.
 
 **Decision 11 — writing to the device.** A program or command that
 opens LPAn: for output (COPY to it, OPEN/WRITE, `/OUTPUT=LPA0:`, a
@@ -918,7 +931,9 @@ Each is one commit, with tests, stopping for review.
 4. **Definitions and messages**: what the probe shows `vmsdef` lacks
    (printer device characteristics, any `SJC$`/`QUI$` item or flag),
    `GOVAX-E-PRINTFAIL` and the OPCOM text; the service macros' new
-   items in bootdata if any.
+   items in bootdata if any. *(The messages are in, 2026-12-09; the
+   `LP$` bits and the PSM and QMAN facilities wait on the third run,
+   Part D's DEFS.)*
 5. **The host side** (Decisions 4, 5, 6, 15): a leaf package,
    `internal/hostprint`: the queue directory, the host file's name, the
    command and `%FILE%`, the shell, the `Runner`, deleting on success;
@@ -1052,6 +1067,16 @@ Every wait is bounded.
   into printing; and LPA0: made lower case for flag, burst, trailer,
   header, and separation pages, a failed job's text on the paper, the
   form-feed and FORTRAN files, and a `/LOWERCASE` job.
+- **DEFS** (C01–C04), the third run's alone (`prt161c.script`: SETUP,
+  DEFS, END; subtask 4): `$LPDEF`, `$PSMMSGDEF`, `$QMANMSGDEF`, and
+  `$SMBMSGDEF` assembled with `GLOBAL` (`def_*.mar`), whose objects
+  `copyout.cmd` brings back and `decode.go` turns into `defined.txt`, as
+  Phase 98's definition probe did; each SET PRINTER characteristic
+  (`/CR`, `/FALLBACK`, `/NOFF`, `/PASSALL`, `/POLLED`, `/PRINTALL`,
+  `/TAB`, `/NOTRUNCATE`, `/WRAP`) set and put back, with SHOW PRINTER and
+  DEVDEPEND and DEVDEPEND2 after each; the condition vector of a job
+  whose file was deleted before it printed; and a printed `/DELETE` file
+  looked for while its job is retained and after DELETE/ENTRY.
 - **END**: PRT161Z.COM, and the printer as it was.
 
 The first run's flaws (A.4) are corrected in `gen.go` where they were
@@ -1260,3 +1285,40 @@ line its default (Decisions 4 and 8).
   `F$PARSE("NL:")` `NL:[SYSMGR].;` and `F$SEARCH("NL:")` `""`, as govax
   gives them. Unconfirmed: `TYPE NLA0:*.*`'s `$STATUS` (govax
   `%X10951098`, TYPE's OPENIN).
+- **2026-12-09** Subtask 4, the definitions and messages. Read the two
+  runs' terminal logs and printer bytes for every message, and
+  `vmsdef`'s tables for each. `vmsdef` had every `SJC$_`, `QUI$_`, and
+  `JBC$_` value the probe used (the service programs assemble on govax
+  with nothing undefined but their routines, so the `$SJCDEF` and
+  `$QUIDEF` macros need nothing new), but no text for twelve of the JBC
+  conditions the probe printed: INCQUETYP, INCDSTQUE, NOSUCHFORM,
+  DUPFORM, DUPFORMNAME, INCFORMPAR, NOMOREFILE, NOMOREENT, ITMREMOVED,
+  JOBREQUEUE (from the printer's bytes), and REQUEST, with its three
+  parameters (taken to be `!AS`, unconfirmed); and INVITMCOD's text,
+  Phase 158's unconfirmed "invalid item code", is VMS's "invalid item
+  code or option code". Added them (`jbcmessages.go`), and
+  `TestJBCMessagesAsVMS` now holds the JBC messages to this probe's
+  terminal logs too (a text with parameters matched as a pattern; 35 or
+  more checked). QUEMAN's INVFORNAM, `%X10FB801C` (F14), is
+  `vmsdef.QuemanInvForNam`. govax's own: `GOVAX-E-PRINTFAIL, host print
+  command failed, exit status !UL`, and the OPCOM message's two lines
+  after it, `-GOVAX-I-PRINTJOB, job !AS (queue !AS, entry !UL) not
+  printed` and `-GOVAX-I-HOSTFILE, host file !AS kept`, then
+  `-GOVAX-I-REASON` with the command's first error line (Decision 10's
+  wording; `TestPrintingMessages`). What neither run showed:
+  `DEVDEPEND`'s bits for every printer characteristic but lower case
+  (bit 7); FORMFEED and TRUNCATE are bits 1 and 5, in an order the runs
+  don't settle; the PSM facility's number, which SHOW ENTRY needs to
+  show a job's `%PSM-E-OPENIN`; and the QMAN facility's. No manual here
+  has `$LPDEF`, so, as Phase 98 did for `$SJCDEF`, a third, short run
+  asks real MACRO: section DEFS (`prt161c.script`: SETUP, DEFS, END)
+  assembles `$LPDEF`, `$PSMMSGDEF`, `$QMANMSGDEF`, and `$SMBMSGDEF` with
+  `GLOBAL` (`def_*.mar`; `copyout.cmd` brings the objects back,
+  `decode.go` writes `defined.txt`), sets each SET PRINTER
+  characteristic and puts it back with DEVDEPEND after each, shows a
+  failed job's condition vector, and settles when a printed `/DELETE`
+  file goes (Decision 13's unconfirmed reading). Rehearsed SETUP, DEFS,
+  and END on govax with a scratch volume. Waiting on the author's run;
+  then `defined.txt` goes into `vmsdef` (`gen -values`), `$LPDEF` into
+  govax's macro library (`mkdefs`) and `DefinitionFamilies`, and the
+  PSM messages into the tables.
