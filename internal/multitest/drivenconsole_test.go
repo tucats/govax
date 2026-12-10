@@ -1,6 +1,8 @@
 package multitest_test
 
 import (
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -130,6 +132,82 @@ func TestDrivenConsoleCreate(t *testing.T) {
 	const want = "$ TYPE DUA1:[000000]NOTES.TXT\nfirst line\nsecond line\n$ "
 	if !strings.Contains(got, want) {
 		t.Errorf("the console's transcript lacks %q:\n%q", want, got)
+	}
+}
+
+// TestDrivenConsoleIOCounts holds process 1's buffered I/O count to VMS
+// 7.1's for the io162 probe's DCL cases (docs/planning/PHASE-162 - IO
+// counts.md, A.4): IO writes the count, and the difference between two
+// IOs is what IO adds by itself (2: its line, and the next IO's read)
+// plus what was done between them. A line DCL writes is one, whatever
+// its length; a message a write per line; a read with its prompt one.
+func TestDrivenConsoleIOCounts(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true})
+
+	const io = "IO\r"
+
+	ok := s.RunConsole([]multitest.ConsoleStep{
+		{After: "$ ", Keys: `IO == "WRITE SYS$OUTPUT F$FAO(""BUFIO=!UL"",F$GETJPI("""",""BUFIO""))"` + "\r"},
+		{After: "$ ", Keys: io},
+		{After: "$ ", Keys: io}, // C01: nothing between
+		{After: "$ ", Keys: "\r"},
+		{After: "$ ", Keys: io}, // C02: an empty line
+		{After: "$ ", Keys: "SHOW TIME\r"},
+		{After: "$ ", Keys: io}, // C03
+		{After: "$ ", Keys: "WRITE SYS$OUTPUT \"c04 one line\"\r"},
+		{After: "$ ", Keys: io}, // C04
+		{After: "$ ", Keys: "WRITE SYS$OUTPUT F$FAO(\"c04 !100*x end\")\r"},
+		{After: "$ ", Keys: io}, // C04, longer than the terminal
+		{After: "$ ", Keys: "SHOW NOSUCHTHING\r"},
+		{After: "$ ", Keys: io}, // C06
+		{After: "$ ", Keys: "INQUIRE C07 \"c07 value\"\r"},
+		{After: "c07 value: ", Keys: "abc\r"},
+		{After: "$ ", Keys: io}, // C07
+		{After: "$ ", Keys: "LOGOUT\r"},
+	}, nil, nil)
+
+	got := s.ConsoleTranscript()
+	if !ok {
+		t.Fatalf("the script stalled:\n%s", got)
+	}
+
+	var counts []int
+
+	for _, m := range regexp.MustCompile(`(?m)^BUFIO=(\d+)$`).FindAllStringSubmatch(got, -1) {
+		n, _ := strconv.Atoi(m[1])
+		counts = append(counts, n)
+	}
+
+	// VMS 7.1's differences, case by case (A.4's "Adds" and IO's 2).
+	want := []struct {
+		what string
+		adds int
+	}{
+		{"nothing (C01)", 2},
+		{"an empty line (C02)", 3},
+		{"SHOW TIME (C03)", 4},
+		{"a WRITE (C04)", 4},
+		{"a WRITE longer than the terminal (C04)", 4},
+		{"a message of two lines (C06)", 5},
+		{"INQUIRE (C07)", 4},
+	}
+
+	if len(counts) != len(want)+1 {
+		t.Fatalf("%d counts, want %d:\n%s", len(counts), len(want)+1, got)
+	}
+
+	for i, w := range want {
+		if d := counts[i+1] - counts[i]; d != w.adds {
+			t.Errorf("%s: BUFIO went up %d, want %d", w.what, d, w.adds)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("transcript:\n%s", got)
 	}
 }
 

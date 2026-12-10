@@ -4482,6 +4482,12 @@ Whenever it happens, during the call or later, completing a request is
    "Operations completed"), and the requester's buffered or direct I/O
    count (`JPI$_BUFIO`, `JPI$_DIRIO`; a disk's and the null device's are
    direct, a terminal's and a mailbox's buffered, `corevms/iocount.go`).
+   What reaches a terminal without a `$QIO` is counted where it is
+   written, one buffered I/O a line, as VMS's own `$QIO` for it would
+   be: a record RMS writes, a line DCL reads at its prompt, each line
+   DCL or a command govax does in Go writes (a session's through
+   `PutOutput`, the single-user console's in `console.TerminalOutput`),
+   and Ctrl/T's line when it is shown.
 2. Take it off the requester's pending list.
 3. Write the IOSB: the status's low word, the count, the device's
    longword.

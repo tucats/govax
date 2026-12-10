@@ -1,8 +1,11 @@
 package console
 
 import (
+	"bytes"
 	"io"
 	"sync"
+
+	"github.com/tucats/govax/internal/corevms"
 )
 
 // TerminalOutput is the console's output (what DCL, the console's own
@@ -40,14 +43,27 @@ func (o *TerminalOutput) Write(p []byte) (int, error) {
 
 	w := o.host
 
+	var process *corevms.Environment
+
 	if c := o.c; c != nil && c.RTL != nil {
 		if t := c.RTL.Terminal(); t != nil && t.Driven() {
 			w = t.Output()
+			process = c.ProcessOne()
 		}
 	}
 
 	if _, err := w.Write(o.crlf(p)); err != nil {
 		return 0, err
+	}
+
+	// Each line written at process 1's terminal is a buffered I/O of
+	// process 1's, as each line VMS's DCL, or a utility, writes is a $QIO
+	// of its own (docs/planning/PHASE-162 - IO counts.md, Decision 2; a
+	// message of two lines is two). A program's output doesn't come
+	// this way: its $QIOs and RMS's records go to the terminal's driver,
+	// and are counted where they are written.
+	if process != nil {
+		process.CountBufferedIO(bytes.Count(p, []byte{'\n'}))
 	}
 
 	return len(p), nil

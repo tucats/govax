@@ -3,7 +3,8 @@
 **Status:** planned 2026-12-10, from the author's report below. Subtask
 1 (Ctrl/T's line) done 2026-12-10. Subtask 2 (the probe) done
 2026-12-10: run on the simh VAX, its answers A.4, Part B adjusted.
-Subtask 2b (`$BRKTHRU`, a second run) next.
+Subtask 3 (process 1's terminal output) done 2026-12-10. Subtask 2b
+(`$BRKTHRU`, a second run) next.
 
 The author's report (2026-12-10): Ctrl/T pressed again and again at the
 `$ ` prompt shows `IO=` going up by one each time on VMS, and not at all
@@ -153,7 +154,7 @@ REPLY 0, Ctrl/T 1 when shown and 0 when refused.
    to its own terminal, shown and refused, its BUFIO and DIRIO from
    `$GETJPI` before and after; Decision 3 from it.
 3. Process 1's DCL and Go commands' terminal output counted (Decision
-   2), held to the probe's numbers.
+   2), held to the probe's numbers (done 2026-12-10).
 4. `$BRKTHRU`'s writes counted as subtask 2b finds (Decision 3).
 5. Docs: `corevms/iocount.go`'s list, `docs/VAX-VMS-INTERNALS.md` where
    it describes the counts.
@@ -183,3 +184,20 @@ REPLY 0, Ctrl/T 1 when shown and 0 when refused.
   4 added (an image's fixed cost not modeled). The first run printed a
   Python SyntaxWarning per `WAITRE` (`"\d"` in a plain string): harmless,
   the pattern unchanged; the script's backslashes escaped since.
+- Subtask 3. Each line written through `console.TerminalOutput`, the
+  single-user console's output at a driven terminal (process 1's DCL,
+  the commands govax does in Go, the machine's own messages), counts a
+  buffered I/O of process 1's (`corevms`'s `CountBufferedIO`); a
+  program's output goes to the terminal's driver, not through it, and is
+  counted where it is written, so nothing counts twice. Counted there,
+  not by wrapping DCL's `Out`: some 30 tests read `Out` as the
+  `*bytes.Buffer` they gave it. A console reading piped input (no
+  driven terminal) counts nothing, a terminal VMS has no match for.
+  `TestDrivenConsoleIOCounts` replays the probe's DCL cases (C01–C04,
+  C06, C07) at a driven console and expects A.4's differences; before
+  the change every one was short (SHOW TIME 2, want 4; the message 2,
+  want 5). The probe's script on govax after it: WRITE, the message,
+  INQUIRE, and Ctrl/T as VMS's; TYPE a line a line (10 more lines, 10
+  more I/Os) without VMS's 6 for the image; SHOW LOGICAL, HELP, and
+  REPLY their lines alone (Decision 4). USERS-GUIDE.md's Ctrl/T section
+  and VAX-VMS-INTERNALS.md's 8.4 say what the count holds.
