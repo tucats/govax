@@ -3452,8 +3452,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 ### [Phase 161] Print queues
 
 - **Where**: `internal/dclshell`'s expression reader; `internal/dclcmd/print.go`,
-  `internal/dclcmd/jobs.go`. The probe is `testdata/prt161`; its oracle for PRINT and SET
-  ENTRY is `internal/dclcmd`'s `TestPrintJobsOracle`.
+  `internal/dclcmd/jobs.go`; `internal/symbiont`. The probe is `testdata/prt161`; its
+  oracle for PRINT and SET ENTRY is `internal/dclcmd`'s `TestPrintJobsOracle`, for the
+  printer's bytes `internal/symbiont`'s `TestSymbiont*Run`.
 - **What**:
   - **A string followed by symbols in WRITE's expression**: the probe's J74 header,
     `WRITE SYS$OUTPUT "== J74 SET ENTRY /NOTE="changed note""` (a quote too many), was
@@ -3465,4 +3466,18 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     the intervening jobs' line for more than one job ("2 intervening jobs containing 5
     blocks"); /BURST=ONE, /FLAG=ONE, /TRAILER=ONE given for a one-file job show as =ONE on
     the job and plain on the file; /PAGES=(1,n) shows as /PAGES=(1,n), not /PAGES=n.
-- **Status**: open: J74's expression rule. The rest are unconfirmed.
+  - **The symbiont is Go** (subtask 10, `internal/symbiont`): VMS's PRTSMB is a process
+    that reads files through RMS; govax's is a package the queue manager calls. Its
+    output is held to the probe's printer output byte for byte (`TestSymbiontFirstRun`,
+    `TestSymbiontSecondRun`) but in two cases: **P63**, a trailer page on a 60-column
+    form, where VMS's Qualifiers line has two blanks before `/LIBRARY=` and wraps inside
+    the word (`/LIBRARY=` then `SYS$LIBRARY:SYSDEVCTL.TLB` on the next line) and one more
+    blank line above it; govax wraps at the word and keeps one blank. **P71**, `/SETUP`,
+    which govax refuses (subtask 9).
+  - **Unconfirmed choices in the symbiont**: a file with no carriage control printed as a
+    carriage-return file; flag and trailer pages once per file of each `/JOB_COUNT` copy,
+    the job's pages once around all the copies; the burst bars' count on other widths,
+    `(W−22)/9` "OpenVMS"s; the end-of-job block's short form `EOJ`; the block letters C,
+    G, H, Q, U, V, W, Z and the punctuation, which the probe never printed, are govax's
+    own; the /HEADER line's date at column 71 when the name is shorter.
+- **Status**: open: J74's expression rule; P63's Qualifiers line. The rest are unconfirmed.

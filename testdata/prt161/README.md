@@ -290,6 +290,10 @@ and C04's file.
 
 ## The oracle tests
 
-None yet: the phase's subtasks 6 to 15 hold govax to this probe's
+The phase's subtasks 6 to 15 hold govax to this probe's
 output, each its own part (the device, forms, queues, PRINT, the
 symbiont's bytes, the logs, the services).
+The printer's bytes are `internal/symbiont`'s `TestSymbiontFirstRun`
+(`prt161.lpt`, P01 to P77) and `TestSymbiontSecondRun` (`prt161b.lpt`,
+M13 to M15 and M30 to M38); PRINT's and SET ENTRY's terminal text is
+`internal/dclcmd`'s `TestPrintJobsOracle`.

@@ -842,7 +842,9 @@ The flag, burst, and trailer pages are VMS's layout with govax's own
 7-row block font (5 columns by 7 rows in a 6-column cell, matching the
 glyphs the probe printed; the rest drawn in the same style); the border's
 letter steps A–Z per separation page and its digit is the entry number's
-last (govax's rule, unconfirmed). *(The second review:)* the banner
+last (govax's rule, unconfirmed). *(Subtask 10 found VMS's rule in the
+probe's output: the letter counts the files printed since the queue
+started, A–Z, and the digit the jobs, 0–9.)* *(The second review:)* the banner
 line, where VMS's border prints `DIGITAL EQUIPMENT CORPORATION -
 OPENVMS VAX VERSION V7.1`, is `vax.printer.lpaN.banner`'s text, or when
 the key is unset or empty `govax - OpenVMS VAX Version ` and the
@@ -1023,7 +1025,7 @@ Each is one commit, with tests, stopping for review.
    and file functions for print jobs; `$ENTRY` and the messages; SHOW
    ENTRY, SET ENTRY, DELETE/ENTRY of print jobs, on a stopped queue;
    `HELP PRINT`; held to the probe.
-10. **The symbiont** (Decision 8): a job's files formatted for its form
+10. **The symbiont** (Decision 8) (done 2026-12-09): a job's files formatted for its form
     and options, and the flag, burst, and trailer pages; held to the
     probe's printer output byte for byte (layout; host line endings).
 11. **Printing** (Decisions 9, 10): the manager starting print jobs,
@@ -1656,3 +1658,42 @@ line its default (Decisions 4 and 8).
   Unconfirmed: SET ENTRY's refusal of a value is PRINT's INVQUAVAL; the
   intervening jobs' plural; a one-file job's `=ONE`; `/PAGES=(1,n)`
   shown so. Subtask 9 is done.
+- 2026-12-09 — **Subtask 10, the symbiont.** A new leaf package,
+  `internal/symbiont`, knowing nothing of RMS or the queue manager: a
+  `Job` carries its files as `Reader`s of records (data, a print file's
+  prefix and postfix bytes) and the facts its pages print; `Printer`
+  keeps a queue's counts. Two layers (Decision 8). The device stream:
+  `text.go` lays records on the form's pages by their carriage control
+  (no motion before a page's first record, a line feed before the rest,
+  a form feed past the page's lines; top margin lines `" "`, the left
+  margin, /WRAP's lines counted, /TRUNCATE, /SPACE, /PAGES, /NOFEED,
+  /HEADER's line with the name, date, and page and its carriage return;
+  a return a record asks for sent only before a record that doesn't move
+  the paper; FORTRAN's controls; a carriage-return file's leading form
+  feed as its motion); `pages.go` the file and job flag, burst, and
+  trailer pages in `font.go`'s block letters; `driver.go` the LP
+  driver's capitals, tabs, escapes, NULs, and width; `printer.go` a
+  job's placement of pages and copies, an open failure's lines ending
+  the job. The host file (`host.go`, Decision 16): each line ended,
+  `\r\n` on request, a page break a form feed starting the next line,
+  the job's last left off, a /PASSALL file's bytes untouched.
+  Found on the way, from the probe's bytes: the border's digit is not
+  the entry's last but a count of the jobs since the queue started
+  (0–9), as the letter counts the files (A–Z); a queue's start sends a
+  form feed only if something printed since the last start; /PAGES
+  ending a file sends the form feed and the next page's top margin, and
+  no closing form feed; a wrapped line's end returns the carriage; an
+  empty record still gets the left margin; the heading is indented by
+  it; a job flag page is the form's lines less one. Tests:
+  `TestSymbiontFirstRun` replays P01 to P77 and `TestSymbiontSecondRun`
+  M13 to M15 and M30 to M38 (the lower-case printer), every marker job
+  and queue restart with them, each case's bytes held to `prt161.lpt`'s
+  and `prt161b.lpt`'s but the minutes in the pages' times; P63 and P71
+  are skipped (DEVIATIONS.md); `TestHostFile` the host layer.
+  Unconfirmed (DEVIATIONS.md): a file with no carriage control printed
+  as a carriage-return file; flag and trailer pages once per file of
+  each /JOB_COUNT copy, job pages once around them; the burst bars'
+  count on other widths, `(W−22)/9`; the trailer's `EOJ` short form; the
+  glyphs C G H Q U V W Z and the punctuation, govax's own; the heading's
+  date column, 71. Reading the files through RMS and the queue
+  manager's use of it are subtask 11's. Subtask 10 is done.
