@@ -171,3 +171,29 @@ func TestRedefineKnownDevice(t *testing.T) {
 		t.Errorf("redefined RX50 = %+v, want its known geometry kept", d)
 	}
 }
+
+// TestDeviceFileStructured: a disk holds files whatever its DEVCHAR, and
+// another device only with DEV$M_FOD; the null device, a mailbox, and a
+// terminal don't. NL finds the null device, NLA0.
+func TestDeviceFileStructured(t *testing.T) {
+	dt := NewDeviceTable()
+
+	dt.Define("DUA0", DeviceOptions{DevClass: DeviceClassDisk})
+	dt.Define("NLA0", DeviceOptions{DevClass: DeviceClassMailbox})
+	dt.Define("MBA1", DeviceOptions{DevClass: DeviceClassMailbox})
+	dt.Define("TTA0", DeviceOptions{DevClass: DeviceClassTT})
+	dt.Define("XYA0", DeviceOptions{DevChar: devFOD})
+
+	for name, want := range map[string]bool{"DUA0": true, "XYA0": true, "NL": false, "MBA1": false, "TTA0": false} {
+		d, ok := dt.Find(name)
+		if !ok {
+			t.Errorf("Find(%s): not found", name)
+
+			continue
+		}
+
+		if got := d.FileStructured(); got != want {
+			t.Errorf("%s: FileStructured() = %v, want %v", name, got, want)
+		}
+	}
+}

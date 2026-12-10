@@ -111,10 +111,17 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 
 			// A device that doesn't exist at all, a name no logical name
 			// translates (VMS 7.1's DIRECTORY DISK$V148A: of a name in
-			// another job's table: J02).
+			// another job's table: J02). One that holds no files, the
+			// null device or a mailbox, is SS$_NOTFILEDEV, as VMS 7.1's
+			// DIRECTORY NLA0: and MBA1: said it, $STATUS %X100001CC.
 			if c.Devices != nil {
-				if _, found := c.Devices.Find(notMounted.Device); !found {
+				d, found := c.Devices.Find(notMounted.Device)
+				if !found {
 					return directoryDeviceFailure(c.ContainerSession.DirectoryName(specText), rmsDEV)
+				}
+
+				if !d.FileStructured() {
+					return directoryOpenFailure(c.ContainerSession.DirectoryName(specText), ssNotFileDev, 0)
 				}
 			}
 
@@ -159,6 +166,9 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 
 	return nil
 }
+
+// ssNotFileDev is SS$_NOTFILEDEV, a device that holds no files.
+var ssNotFileDev = vmsdef.Symbols["SS$_NOTFILEDEV"]
 
 // directoryOpenFailure is DIRECTORY's OPENIN, an error, for a name it can't
 // look in, as VMS 7.1 showed it (testdata/lnm91):

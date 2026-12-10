@@ -110,6 +110,12 @@ type Session struct {
 	// its device table's.
 	DeviceExists func(device string) bool
 
+	// DeviceFileStructured, when set, reports whether the system has a
+	// device of a physical name, and if so whether it holds files: $SEARCH
+	// of the null device or a mailbox finds the device itself
+	// (NotFileDevice). The console sets it to its device table's.
+	DeviceFileStructured func(device string) (structured, exists bool)
+
 	// Terminals, when set, says which devices are terminals, and which is
 	// the process's own, for the DCL utilities (RENAME of a terminal:
 	// renamecmd.go). corevms sets it to the process's Environment.

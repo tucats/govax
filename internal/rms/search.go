@@ -498,6 +498,10 @@ func (ctx *Context) searchPlain(nam, wcc uint32) (sts, stv uint32, err error) {
 	p := names[0]
 
 	vol, ok := ctx.lookupVolume(p.Lookup)
+	if _, noFiles := ctx.notFileDevice(p.Lookup); noFiles {
+		return ctx.searchNoFiles(nam, wcc, p)
+	}
+
 	if !ok {
 		return ctx.refusedStatus(rmsDeviceError), ctx.refusedSTV(ssNoSuchDevice), nil
 	}
@@ -571,6 +575,29 @@ func (ctx *Context) searchPlain(nam, wcc uint32) (sts, stv uint32, err error) {
 	}
 
 	return rmsNoMoreFiles, ssNoMoreFiles, nil
+}
+
+// searchNoFiles is $SEARCH on a device that holds no files: the null
+// device, a mailbox, a terminal (notFileDevice). A name without a
+// wildcard is found once, its resultant string the expanded string, so
+// that the caller opens the device: VMS 7.1's TYPE NL: typed nothing,
+// with $STATUS %X10000001. The next $SEARCH is RMS$_NMF. A wildcard name
+// is SS$_NOTFILEDEV: VMS 7.1's DIRECTORY NLA0: and MBA1: said it
+// (unconfirmed: that it is $SEARCH's status rather than $PARSE's, and
+// its STV).
+func (ctx *Context) searchNoFiles(nam, wcc uint32, p parsedName) (sts, stv uint32, err error) {
+	if err := ctx.endSearch(nam, p); err != nil {
+		return 0, 0, err
+	}
+
+	switch {
+	case p.FNB&fnbWildcard != 0:
+		return ssNotFileDev, 0, nil
+	case wcc == wccDone:
+		return rmsNoMoreFiles, ssNoMoreFiles, nil
+	}
+
+	return rmsNormal, 0, nil
 }
 
 // plainResume is where a search with no context goes on: the entry after

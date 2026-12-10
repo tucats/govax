@@ -68,6 +68,49 @@ type DeviceFinder interface {
 	DeviceExists(device string) bool
 }
 
+// FileDeviceFinder is what a DeviceOpener may also answer: whether the
+// system has device (a physical name, or NL, without its underscore and
+// colon) and it holds no files (the null device, a mailbox, a terminal),
+// and if so its DEVCHAR.
+type FileDeviceFinder interface {
+	NotFileDevice(device string) (devChar uint32, ok bool)
+}
+
+// ssNotFileDev is SS$_NOTFILEDEV, a device that holds no files.
+var ssNotFileDev = vmsConst("SS$_NOTFILEDEV")
+
+// notFileDevice reports whether device is one the system has that holds
+// no files, with no volume the process may not reach mounted there: the
+// device table is asked (FileDeviceFinder), or else the session's
+// DeviceFileStructured. devChar is its DEVCHAR, which only the device
+// table knows (0 otherwise).
+func (ctx *Context) notFileDevice(device string) (devChar uint32, ok bool) {
+	if _, mounted := ctx.lookupVolume(device); mounted || ctx.unreachable != 0 {
+		return 0, false
+	}
+
+	name := normalizeDeviceName(device)
+
+	if finder, isFinder := ctx.Devices.(FileDeviceFinder); isFinder {
+		return finder.NotFileDevice(name)
+	}
+
+	return 0, ctx.Session.NotFileDevice(name)
+}
+
+// NotFileDevice reports whether device (a physical name, or NL) is one
+// the system has that holds no files, as the session's
+// DeviceFileStructured says; false without it.
+func (s *Session) NotFileDevice(device string) bool {
+	if s == nil || s.DeviceFileStructured == nil {
+		return false
+	}
+
+	structured, exists := s.DeviceFileStructured(normalizeDeviceName(device))
+
+	return exists && !structured
+}
+
 // unmountedStatus is $OPEN's status for a device with no volume mounted:
 // RMS$_DNR for a device the system has, RMS$_DEV (STV SS$_NOSUCHDEV,
 // stvFor) for a name no device has, as VMS 7.1's $OPEN of _SYS$OUTPUT:

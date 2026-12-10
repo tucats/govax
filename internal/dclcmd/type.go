@@ -354,6 +354,18 @@ func (c *Context) typeHostFile(loc rms.FileLocation, sel rms.FileSelection) (str
 	return b.String(), nil
 }
 
+// notFileDevice reports whether device is one the system has that holds
+// no files (iodev.Device.FileStructured).
+func (c *Context) notFileDevice(device string) bool {
+	if c.Devices == nil {
+		return c.ContainerSession.NotFileDevice(device)
+	}
+
+	d, found := c.Devices.Find(device)
+
+	return found && !d.FileStructured()
+}
+
 // typeFailure turns an error from finding or reading TYPE's file into the
 // VMS status a real operator would see for that specific condition (see
 // Type's doc comment); everything but a locked or missing file is
@@ -373,6 +385,17 @@ func (c *Context) typeFailure(err error, specText string, loc rms.FileLocation) 
 	)
 
 	switch {
+	case !loc.Host && errors.As(err, &notMounted) && c.notFileDevice(notMounted.Device):
+		// A device that holds no files, the null device or a mailbox,
+		// is found as itself, and has no records here: VMS 7.1's TYPE
+		// NL: typed nothing, with $STATUS %X10000001. (TYPE.EXE reads
+		// a mailbox's messages; this fallback doesn't.) A wildcard name
+		// is SS$_NOTFILEDEV, as DIRECTORY's (unconfirmed for TYPE).
+		if strings.ContainsAny(specText, "*%") || strings.Contains(specText, "...") {
+			return typeMissing(c.ContainerSession.NotFound(specText).Name, ssNotFileDev, 0)
+		}
+
+		return nil
 	case !loc.Host && errors.As(err, &notMounted):
 		// A device with no volume: SEARCHFAIL over RMS$_DEV (RMS$_DNR),
 		// as VMS 7.1's TYPE said it (testdata/msg157's F01).

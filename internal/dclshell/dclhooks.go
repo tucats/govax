@@ -22,6 +22,11 @@ func NewInterpreter(m *machine.Machine, out io.Writer) *Interpreter {
 
 		return found
 	}
+	session.DeviceFileStructured = func(device string) (bool, bool) {
+		d, found := m.Devices.Find(device)
+
+		return found && d.FileStructured(), found
+	}
 
 	c := &Interpreter{
 		Shell: &Shell{

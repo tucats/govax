@@ -133,6 +133,22 @@ func (env *Environment) DeviceExists(device string) bool {
 	return found
 }
 
+// NotFileDevice reports whether the system has device (a physical name,
+// or NL, without its underscore and colon) and it holds no files, and if
+// so its DEVCHAR, for RMS (rms.FileDeviceFinder).
+func (env *Environment) NotFileDevice(device string) (uint32, bool) {
+	if name, st := env.deviceName("_" + device + ":"); st == 0 {
+		device = name
+	}
+
+	d, found := env.Devices.Find(device)
+	if !found || d.FileStructured() {
+		return 0, false
+	}
+
+	return env.devChar(d), true
+}
+
 // Characteristics is the device's DEVCHAR.
 func (r *recordDevice) Characteristics() uint32 { return r.env.devChar(r.ch.Device) }
 

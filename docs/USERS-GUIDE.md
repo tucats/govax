@@ -3531,6 +3531,12 @@ displays the lines that follow it, and TYPE of a logical name that
 DCL's OPEN defined displays the file from the record that READ has
 reached.
 
+A device that holds no files is read as itself: `TYPE NL:` displays
+nothing and succeeds, and `TYPE TT:` displays what you type until
+Ctrl/Z. A wildcard name on such a device, like `DIRECTORY NLA0:` or
+`DIRECTORY` of a mailbox, is refused with `-SYSTEM-F-NOTFILEDEV, device
+is not file structured`.
+
 A file name without a file type gets the type `.LIS`, as on VMS:
 `TYPE REPORT` displays `REPORT.LIS`. To display a file that has no
 type, end its name with a period (`TYPE REPORT.`). When the logical

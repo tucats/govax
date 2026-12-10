@@ -192,6 +192,22 @@ var devAllocated = vmsdef.Symbols["DEV$M_ALL"]
 // DevChar); d.PID then names the owner.
 func (d *Device) Allocated() bool { return d.DevChar&devAllocated != 0 }
 
+// nullDevice is the null device's name, which its generic name NL
+// finds.
+const nullDevice = "NLA0"
+
+// devFOD is DEV$M_FOD, the DEVCHAR bit of a file-oriented device.
+var devFOD = vmsdef.Symbols["DEV$M_FOD"]
+
+// FileStructured reports whether d holds files: a disk, or a device whose
+// DEVCHAR has DEV$M_FOD. The null device, a mailbox, and a terminal
+// don't; VMS 7.1's DIRECTORY of NLA0: or MBA1: was SS$_NOTFILEDEV, and
+// TYPE NL: typed nothing. (A disk is file-structured whatever its
+// DEVCHAR, as a device DEFINE/DEVICE made may not have set it.)
+func (d *Device) FileStructured() bool {
+	return d.DevClass == DeviceClassDisk || d.DevChar&devFOD != 0
+}
+
 // Allocate marks d allocated to process pid in access mode mode, as
 // $ALLOC does.
 func (d *Device) Allocate(pid, mode uint32) {
@@ -505,9 +521,12 @@ func (t *DeviceTable) Redefine(name string, opts DeviceOptions) *Device {
 
 // Find looks up a device by name, matching find_device: case-insensitive,
 // with one trailing ':' stripped if present (so "TTA0" and "TTA0:" both
-// resolve the same device).
+// resolve the same device). NL is the null device's generic name, NLA0.
 func (t *DeviceTable) Find(name string) (*Device, bool) {
 	name = normalizeDeviceName(name)
+	if name == "NL" {
+		name = nullDevice
+	}
 	for _, d := range t.devices {
 		if d.Name == name {
 			return d, true

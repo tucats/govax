@@ -1235,4 +1235,25 @@ line its default (Decisions 4 and 8).
   file, which nothing reads, and `testdata/what159`'s VMS PRINT stay.
   Found: govax's `TYPE NL:` is `%TYPE-W-SEARCHFAIL`, where VMS's
   presumably types nothing (unconfirmed); a follow-up. Subtask 3 is
-  done.
+  done. *(Resolved the same day, below.)*
+- **2026-12-09** A device that holds no files, which subtask 3 found:
+  the author ran on the simh VAX (VMS 7.1) `TYPE NL:`, which typed
+  nothing, `$STATUS` `%X10000001`, and `DIRECTORY NLA0:` and `DIRECTORY
+  MBA1:`, each `%DIRECT-E-OPENIN, error opening NLA0:[SYSMGR]*.*;* as
+  input` over `-SYSTEM-F-NOTFILEDEV, device is not file structured`,
+  `$STATUS` `%X100001CC`. govax had `RMS$_DEV` from `$PARSE` for each.
+  Now a device is file-structured if it is a disk or its DEVCHAR has
+  `DEV$M_FOD` (`iodev.Device.FileStructured`; the null device, a
+  mailbox, and a terminal aren't), and NL finds NLA0 in the device
+  table. RMS's `$PARSE` of a name on one that isn't succeeds with DID 0,
+  the device's own DEVCHAR in `FAB$L_DEV` and `FAB$L_SDC`, and no search
+  context; `$SEARCH` finds a plain name once, its resultant the expanded
+  name, then `RMS$_NMF`, and a wildcard name is `SS$_NOTFILEDEV`
+  (`rms.FileDeviceFinder`, the Session's `DeviceFileStructured`). So
+  TYPE.EXE opens the device: `TYPE NL:` types nothing, `TYPE TT:` types
+  what is typed. Go's TYPE and DIRECTORY say the same
+  (`TestTypeNullDevice`, both TYPEs). `F$PARSE("NL:")`, which was `""`,
+  is now a name. Unconfirmed: which of `$PARSE` and `$SEARCH` VMS fails
+  a wildcard name with, and its STV; TYPE of a wildcard name there
+  (`SEARCHFAIL` over `NOTFILEDEV` here); `F$SEARCH("NL:")`, which is
+  still `""`.

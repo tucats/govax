@@ -150,6 +150,15 @@ func (ctx *Context) parseInto(fab, nam uint32) (sts, stv uint32, err error) {
 		return ctx.parseIndirect(fab, nam, p)
 	}
 
+	// A device that holds no files, the null device or a mailbox, is
+	// parsed as itself: no directory (DID 0), its own characteristics in
+	// FAB$L_DEV and FAB$L_SDC, and no search context ($SEARCH finds the
+	// device itself: searchNoFiles). Unconfirmed: VMS 7.1's TYPE NL: and
+	// DIRECTORY NLA0: show only that $PARSE didn't fail a plain name.
+	if devChar, noFiles := ctx.notFileDevice(p.Lookup); noFiles {
+		return ctx.parseNoFiles(fab, nam, p, devChar)
+	}
+
 	did, sts, stv := ctx.checkParsed(p)
 	if sts != 0 {
 		return sts, stv, nil
@@ -176,6 +185,28 @@ func (ctx *Context) parseInto(fab, nam uint32) (sts, stv uint32, err error) {
 	// each time (search.go).
 	if p.FNB&(fnbWildDir|fnbSearchList) != 0 {
 		return rmsNormal, 0, ctx.saveSearch(nam, names)
+	}
+
+	return rmsNormal, 0, nil
+}
+
+// parseNoFiles ends $PARSE of p, a name on a device that holds no files
+// whose DEVCHAR is devChar.
+func (ctx *Context) parseNoFiles(fab, nam uint32, p parsedName, devChar uint32) (uint32, uint32, error) {
+	if err := ctx.storeDVI(nam, ctx.deviceID(p.Lookup)); err != nil {
+		return 0, 0, err
+	}
+
+	if err := ctx.storeFid(nam+namDID, ondisk.Fid{}); err != nil {
+		return 0, 0, err
+	}
+
+	if err := ctx.storeLongword(fab+fabDEV, devChar); err != nil {
+		return 0, 0, err
+	}
+
+	if err := ctx.storeLongword(fab+fabSDC, devChar); err != nil {
+		return 0, 0, err
 	}
 
 	return rmsNormal, 0, nil
