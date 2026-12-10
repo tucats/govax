@@ -155,6 +155,7 @@ func pageHeads(out []string) []string {
 
 // TestTitles is section 10.3.3's rules: a directive heads the next page, the last on
 // a page winning. With none the title is the unit's name, and each unit starts a page.
+// A page is 60 lines, 57 of text: lines 0 to 69 are two pages, 75 to 199 three.
 func TestTitles(t *testing.T) {
 	texts := make([]string, 200)
 	for i := range texts {
@@ -170,27 +171,52 @@ func TestTitles(t *testing.T) {
 	}
 
 	got := pageHeads(Make(in))
-	want := []string{"FIRST/", "FIRST/", "SECOND/", "LATE/SUB", "LATE/SUB"}
+	want := []string{"FIRST/", "FIRST/", "SECOND/", "LATE/SUB", "LATE/SUB", "LATE/SUB"}
 
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
 
-// TestPages: no page is longer than 66 lines, and a line stays with its messages.
+// TestPages: a page is 60 lines by default (LIB$LP_LINES less six), or
+// Input.PageLines, and a line stays with its messages: a page's last line
+// of text whose message doesn't fit goes to the next page with it.
 func TestPages(t *testing.T) {
-	texts := make([]string, 63)
-	for i := range texts {
-		texts[i] = "C"
-	}
+	for _, tc := range []struct {
+		pageLines int
+		text      int // lines of text a page holds
+	}{{0, 57}, {66, 63}, {30, 27}} {
+		texts := make([]string, tc.text)
+		for i := range texts {
+			texts[i] = "C"
+		}
 
-	in := testInput(lines(&source.File{Spec: "P"}, 0, 1, texts...))
-	in.Messages = []diag.Message{{Ident: "M", Text: "T", Pos: diag.Position{Line: 63, Serial: 63}}}
+		in := testInput(lines(&source.File{Spec: "P"}, 0, 1, texts...))
+		in.PageLines = tc.pageLines
+		in.Messages = []diag.Message{{Ident: "M", Text: "T", Pos: diag.Position{Line: tc.text, Serial: tc.text}}}
 
-	out := Make(in)
+		out := Make(in)
+		last := tc.text - 1 + 3 // the last line of text's index, after page 1's heading
 
-	if !strings.HasPrefix(out[62+3], "\f") || !strings.HasSuffix(out[62+3+3], "C") || out[62+3+4] != "%FORT-I-M, T" {
-		t.Errorf("the last line and its message: %q", out[60:])
+		if !strings.HasPrefix(out[last], "\f") || !strings.HasSuffix(out[last+3], "C") || out[last+4] != "%FORT-I-M, T" {
+			t.Errorf("PageLines %d: the last line and its message: %q", tc.pageLines, out[last-3:])
+		}
+
+		limit := tc.pageLines
+		if limit == 0 {
+			limit = 60
+		}
+
+		// Each page, from one form feed to the next, is no longer than limit.
+		for i, start := 1, 0; i <= len(out); i++ {
+			if i == len(out) || strings.HasPrefix(out[i], "\f") {
+				if i-start > limit {
+					t.Errorf("PageLines %d: a page of %d lines", tc.pageLines, i-start)
+				}
+
+				start = i
+			}
+		}
 	}
 }
 

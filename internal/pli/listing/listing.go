@@ -11,18 +11,22 @@ import (
 	"github.com/tucats/govax/internal/pli/source"
 )
 
-// The page's size and the heading's columns. A page is as long as a line
-// printer's at six lines an inch and as wide as MACRO's listing is; a
-// source line too long for it runs past the edge rather than being cut.
+// The heading's columns, and the page's size when Input.PageLines gives
+// none: 60 lines, the LIB$ manual's suggestion for a listing on a
+// 66-line printer page (LIB$LP_LINES less three lines of top margin and
+// three of bottom margin), so that a page prints on one sheet of the
+// print symbiont's DEFAULT form, whose bottom margin is 6. Its width is
+// MACRO's listing's; a source line too long for it runs past the edge
+// rather than being cut.
 const (
-	pageLines    = 66
-	headingLines = 3  // the heading's two lines and a blank one
-	dateColumn   = 64 // where the date and the file's date start
-	dateWidth    = 20
-	versionWidth = 30
-	specWidth    = 44 // the most of a file's specification line 2 shows
-	nameWidth    = 31 // the most of a procedure's name or an IDENT shown
-	tabStop      = 8
+	defaultPageLines = 60
+	headingLines     = 3  // the heading's two lines and a blank one
+	dateColumn       = 64 // where the date and the file's date start
+	dateWidth        = 20
+	versionWidth     = 30
+	specWidth        = 44 // the most of a file's specification line 2 shows
+	nameWidth        = 31 // the most of a procedure's name or an IDENT shown
+	tabStop          = 8
 )
 
 // Input is everything a listing shows.
@@ -86,6 +90,10 @@ type Input struct {
 	// compilation's time.
 	Version  string
 	Compiled time.Time
+
+	// PageLines is how many lines a page has, its heading included; 0
+	// (or too few for a heading and a line) is 60.
+	PageLines int
 }
 
 // switches are the listing controls' switches (20.2.3.15, 16): each starts
@@ -118,6 +126,11 @@ func (s *switches) obey(statement string) {
 // with a form feed.
 func Make(in Input) []string {
 	p := &pager{in: in, sourcePages: map[*source.File]int{}}
+	p.lines = in.PageLines
+
+	if p.lines <= headingLines {
+		p.lines = defaultPageLines
+	}
 
 	if in.Show.Trace || in.Show.Expansion {
 		p.replacements = newReplacements(in.Tokens)
@@ -388,6 +401,9 @@ func columnWidth(text string, column int) int {
 
 // pager is Make's state: the lines so far, and what the heading says.
 type pager struct {
+	// lines is how many lines a page has, its heading included.
+	lines int
+
 	in  Input
 	out []string
 
@@ -493,12 +509,12 @@ func dateTime(t time.Time) string {
 // keep writes lines on one page, on a new one if they don't fit on this
 // one but would on a page of their own.
 func (p *pager) keep(lines []string) {
-	if p.page == 0 || p.needPage || (p.used+len(lines) > pageLines && len(lines) <= pageLines-headingLines) {
+	if p.page == 0 || p.needPage || (p.used+len(lines) > p.lines && len(lines) <= p.lines-headingLines) {
 		p.newPage()
 	}
 
 	for _, line := range lines {
-		if p.used >= pageLines {
+		if p.used >= p.lines {
 			p.newPage()
 		}
 
@@ -509,7 +525,7 @@ func (p *pager) keep(lines []string) {
 
 // blank writes n blank lines, unless the next line starts a page anyway.
 func (p *pager) blank(n int) {
-	if p.page == 0 || p.needPage || p.used+n >= pageLines {
+	if p.page == 0 || p.needPage || p.used+n >= p.lines {
 		return
 	}
 

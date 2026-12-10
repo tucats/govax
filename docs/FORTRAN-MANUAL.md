@@ -977,7 +977,11 @@ name of the source with the type `.LIS`, in the default directory;
 `/LIST=file` specifies another file. The listing is written even when the
 compilation has errors, without the storage maps, since that is when you
 need it most. Its layout follows the listings of VMS MACRO: 132 columns
-and 66 lines to a page, with a two-line heading. Each line of the source
+and 60 lines to a page, with a two-line heading and a blank line. A page
+is the printer page's length, which the logical name `SYS$LP_LINES`
+gives (66 when it is not defined, as `LIB$LP_LINES` reads it), less six
+lines for the top and bottom margins, so each page prints on one sheet
+([Printing](USERS-GUIDE.md#612-printing)). Each line of the source
 shows its line number, and a line from an `INCLUDE` file shows its include
 depth before the number. A message about a line appears under the line,
 with a caret under the column. Each program unit starts a new page. After

@@ -42,6 +42,11 @@ type Options struct {
 	// CommandLine is the command as typed, for the header.
 	CommandLine string
 
+	// PageLines is how many lines a listing page has, its heading
+	// included: LIB$LP_LINES less six (lnm.Database.ListingPageLines), 60
+	// when it is 0.
+	PageLines int
+
 	// Variant is /VARIANT's value, which the preprocessor's VARIANT()
 	// returns: "" without the qualifier or without a value (the 1983
 	// manual's 3.2).

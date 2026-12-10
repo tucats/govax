@@ -484,3 +484,45 @@ func TestMachineCode(t *testing.T) {
 		t.Errorf("AFTER's code isn't after the source:\n%s", text)
 	}
 }
+
+// TestPageLength checks a page's length: 60 lines by default (LIB$LP_LINES
+// less six, so a page prints on one sheet of the DEFAULT form), or what
+// Options.PageLines gives, the heading's three lines included.
+func TestPageLength(t *testing.T) {
+	t.Parallel()
+
+	program := []string{"METRIC: PROCEDURE OPTIONS(MAIN);"}
+	for range 200 {
+		program = append(program, "    /* a comment */")
+	}
+
+	program = append(program, "END METRIC;")
+
+	for _, tc := range []struct{ pageLines, want int }{{0, 60}, {66, 66}, {40, 40}} {
+		result := pli.Compile(pli.Options{
+			Version: "1.0-1", Compiled: compiled, List: true, Show: listing.DefaultShow(), PageLines: tc.pageLines,
+		}, []pli.File{{Spec: "DUA0:[WORK]METRIC.PLI;1", Name: "METRIC", Lines: program, Revised: compiled}})
+		out := result.MakeListing(pli.Assembly{})
+
+		// The source pages: every page but the last, which may be short,
+		// is full, up to the first page after the source (the statistics).
+		var pages []int
+
+		for i, start := 1, 0; i <= len(out); i++ {
+			if i == len(out) || strings.HasPrefix(out[i], "\f") {
+				pages = append(pages, i-start)
+				start = i
+			}
+		}
+
+		if len(pages) < 4 || pages[0] != tc.want || pages[1] != tc.want {
+			t.Errorf("PageLines %d: pages of %v lines, want the first two %d", tc.pageLines, pages, tc.want)
+		}
+
+		for i, n := range pages {
+			if n > tc.want {
+				t.Errorf("PageLines %d: page %d has %d lines", tc.pageLines, i+1, n)
+			}
+		}
+	}
+}

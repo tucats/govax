@@ -5600,8 +5600,11 @@ compile it with `/NOOPTIMIZE`.
 
 ### 16.1 The listing
 
-`PLI/LIST` writes a listing of the compilation. Each page has a two-line
-heading. The first line gives the name of the external procedure (and
+`PLI/LIST` writes a listing of the compilation. A page has 60 lines,
+57 of them below its heading: the printer page's length, which the
+logical name `SYS$LP_LINES` gives (66 when it is not defined), less six
+lines for the top and bottom margins, so each page prints on one sheet.
+Each page has a two-line heading. The first line gives the name of the external procedure (and
 any `%TITLE`), the time of the compilation, the compiler, and the page
 number. The second gives the procedure's IDENT (`V001` if it has none)
 and any `%SBTTL`, the date and name of the source file, and the source
@@ -6229,7 +6232,9 @@ The choices are:
   uses FORTRAN carriage control.
 - **Files.** The default line size is the width of the terminal for a
   terminal, 132 for a print file elsewhere, and 510 for any other stream
-  file. The default page size is 60 (govax has no SYS$LP_LINES). An
+  file. The default page size is 60. On VMS it is the logical name
+  SYS$LP_LINES's value less six; govax's run-time library doesn't read it
+  yet, though the compiler's listing does. An
   empty line read by GET LIST assigns the null bit string to a BIT
   target. A field can be as long as a string (32767). PAGENO of a closed
   file returns its last page, as LINENO returns its last line.

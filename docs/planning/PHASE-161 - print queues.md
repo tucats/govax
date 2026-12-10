@@ -1069,6 +1069,14 @@ Each is one commit, with tests, stopping for review.
     `lexicals.hlp`; VAX-VMS-INTERNALS.md (the symbiont); DEVIATIONS.md
     (the symbiont in Go; anything unconfirmed); PLAN.md; CLAUDE.md; a
     checklist for the author's hands-on printing on macOS and Windows.
+18. **Listings that print on a page** (done 2026-12-10; the author's
+    report after the hands-on printing): FORTRAN's and PL/I's listings
+    paged 66 lines, so the symbiont's /FEED (the DEFAULT form's bottom
+    margin of 6) broke each page after 60 lines and left 6 on a sheet of
+    their own. They now page as the LIB$ manual's LIB$LP_LINES suggests
+    and MACRO's listing does: LIB$LP_LINES (SYS$LP_LINES, else 66) less
+    six, 60 lines, 57 below the heading. USERS-GUIDE.md gains the `lp`
+    options that fit a line printer page on a sheet of US Letter or A4.
 
 ## Part D — the probe (subtask 2)
 
@@ -1976,6 +1984,8 @@ The phase is done (2026-12-09). Left for later:
   is still RMS$_DNR (DEVIATIONS.md).
 - **STOP/QUEUE/ABORT in the middle of a file**: the symbiont lays out a
   whole job at once, so an abort never cuts a file short (DEVIATIONS.md).
+- **PLIGRTL's default PAGESIZE** is a fixed 60; VMS's is SYS$LP_LINES
+  less six (Phase 128's A.3), as the listings now are (subtask 18).
 - DEVIATIONS.md's Phase 161 entry: J74's expression rule, P63's
   Qualifiers line, and the unconfirmed choices.
 
@@ -2013,3 +2023,23 @@ file):
 7. **The startup block.** Uncomment SYSTARTUP_VMS.COM's "print queue"
    lines, restart govax twice, and check `SHOW QUEUE SYS$PRINT` each
    time (one queue, started).
+- 2026-12-10: subtask 18, after the author's hands-on printing: a PL/I
+  listing's page printed with 6 lines on a sheet of their own. The
+  listings (FORTRAN's and PL/I's, "the layout is ours", Phases 132 and
+  earlier) paged 66 lines; the DEFAULT form's bottom margin of 6 makes
+  the symbiont's /FEED start a page after 60, as VMS's does. The LIB$
+  manual's LIB$LP_LINES description suggests a listing take LIB$LP_LINES
+  less three lines of top margin and three of bottom, and MACRO's
+  listing (held to real MACRO's) is 60 lines. So: `lnm.Database`'s
+  `PrinterLines` (LIB$LP_LINES's rule, which `librtl` now calls) and
+  `ListingPageLines` (less six); the FORTRAN and PL/I commands read it
+  before compiling, and `fortran.Options.PageLines` and
+  `pli.Options.PageLines` carry it to the listing (60 when 0). Tests:
+  `lnm`'s `TestPrinterLines`, FORTRAN's `TestTitles` and `TestPages`
+  (60, 66, and 30), PL/I's `TestPageLength`. By hand: a 200-line PL/I
+  and FORTRAN program's listings page 60 lines, and 66 with
+  `DEFINE SYS$LP_LINES 72`. The author's `lp` options (landscape,
+  `cpi=13`, `lpi=8.5`, quarter-inch margins) printed a flag page on one
+  sheet of Letter; `cupsfilter` shows A4 needs `lpi=8.75` (at 8.5 a
+  66-line page runs onto a second sheet). USERS-GUIDE.md's 6.12 gives
+  both. Subtask 18 is done.

@@ -455,12 +455,17 @@ func (c *Context) compilePLI(group []FortranSource, opts PLIOptions) error {
 
 	assemble := func() bool { return result.Errors == 0 && (!opts.NoObject || machine != "" && list) }
 
+	// A listing's page is LIB$LP_LINES less six (SYS$LP_LINES's value, 66
+	// by default), read here, before the compiler runs on its own goroutine.
+	pageLines := c.Logicals.ListingPageLines()
+
 	c.offload(func() {
 		result = pli.Compile(pli.Options{
 			Libraries:      libraries,
 			Version:        BuildVersion,
 			Compiled:       time.Now(),
 			CommandLine:    opts.CommandLine,
+			PageLines:      pageLines,
 			Opener:         includes,
 			Variant:        opts.Variant,
 			GFloat:         opts.GFloat,

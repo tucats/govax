@@ -42,6 +42,7 @@ func listingInput(opts Options, files []File, module string, pre *prep.Output, t
 		CommandLine: opts.CommandLine,
 		Version:     opts.Version,
 		Compiled:    opts.Compiled,
+		PageLines:   opts.PageLines,
 	}
 }
 

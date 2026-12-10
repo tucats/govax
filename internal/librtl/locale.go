@@ -2,7 +2,6 @@ package librtl
 
 import (
 	"github.com/tucats/govax/internal/corevms"
-	"github.com/tucats/govax/internal/lnm"
 )
 
 // The locale routines (docs/planning/PHASE-54, "Locale"): LIB$DIGIT_SEP,
@@ -11,28 +10,10 @@ import (
 // numbers and listings: a system manager defines the name system-wide,
 // and a user can override it with a process logical name.
 
-// localeName translates a locale logical name "as a process, group, or
-// system logical name, in that order" (the manual's words for each
-// routine): the first table of the three that has it gives its first
-// equivalence string. ok is false when none does.
+// localeName translates a locale logical name in the process's tables
+// (lnm.Database.TranslateLocale).
 func localeName(env *corevms.Environment, name string) (string, bool) {
-	db := env.Logicals
-	if db == nil {
-		return "", false
-	}
-
-	for _, table := range []string{lnm.ProcessTableName, db.GroupTableName, lnm.SystemTableName} {
-		if table == "" {
-			continue
-		}
-
-		e, err := db.Translate(table, name, lnm.User, 0)
-		if err == nil && len(e.Equivalences) > 0 {
-			return e.Equivalences[0].Value, true
-		}
-	}
-
-	return "", false
+	return env.Logicals.TranslateLocale(name)
 }
 
 // localeString is LIB$DIGIT_SEP's, LIB$RADIX_POINT's, and LIB$CURRENCY's
@@ -85,29 +66,9 @@ func libCurrency(env *corevms.Environment, argv []uint32) (uint32, error) {
 	return localeString(env, argv, "SYS$CURRENCY", "$")
 }
 
-// Printer page lengths: the manual's range for SYS$LP_LINES, and the
-// default, United States paper's 66 lines.
-const (
-	lpLinesMin     = 30
-	lpLinesMax     = 255
-	lpLinesDefault = 66
-)
-
 // libLpLines is LIB$LP_LINES (LIB-266), with no arguments: the number of
-// lines on a printer page. SYS$LP_LINES is translated and converted to
-// binary as LIB$CVT_DTB would (unconfirmed: the manual says only
-// "convert the ASCII value obtained to a binary integer"); anything that
-// fails, or a value outside 30 to 255, gives 66.
+// lines on a printer page, SYS$LP_LINES's value from 30 to 255, else 66
+// (lnm.Database.PrinterLines, which the compilers' listings share).
 func libLpLines(env *corevms.Environment, _ []uint32) (uint32, error) {
-	text, ok := localeName(env, "SYS$LP_LINES")
-	if !ok {
-		return lpLinesDefault, nil
-	}
-
-	value, ok := decimalText(text)
-	if !ok || value < lpLinesMin || value > lpLinesMax {
-		return lpLinesDefault, nil
-	}
-
-	return uint32(value), nil
+	return uint32(env.Logicals.PrinterLines()), nil
 }

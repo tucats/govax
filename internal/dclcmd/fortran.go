@@ -546,6 +546,10 @@ func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) err
 	// (context.go); what it says is shown after.
 	var result fortran.Result
 
+	// A listing's page is LIB$LP_LINES less six (SYS$LP_LINES's value, 66
+	// by default), read here, before the compiler runs on its own goroutine.
+	pageLines := c.Logicals.ListingPageLines()
+
 	c.offload(func() {
 		result = fortran.CompileAll(fortran.Options{
 			ExtendSource:   opts.ExtendSource,
@@ -571,6 +575,7 @@ func (c *Context) compileFortran(group []FortranSource, opts FortranOptions) err
 			Version:        BuildVersion,
 			Compiled:       time.Now(),
 			CommandLine:    opts.CommandLine,
+			PageLines:      pageLines,
 		}, files)
 	})
 

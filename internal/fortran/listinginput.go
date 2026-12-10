@@ -25,6 +25,8 @@ func listingInput(opts Options, file File, program *source.Program, messages []d
 		File:     file.Spec,
 		Version:  opts.Version,
 		Compiled: opts.Compiled,
+
+		PageLines: opts.PageLines,
 	}
 
 	if tree != nil {

@@ -6554,18 +6554,57 @@ where its files wait; `vax.printer.lpaN.command`, the host command that
 prints a file; and `vax.printer.lpaN.banner`, the banner line on the
 flag and trailer pages. A printer whose own key isn't set uses the same
 key of `vax.printer.default`, so one set of keys configures every
-printer ([Printers](#printers)). For example, the following commands
-print every file on the host's default printer, and make `LPA1:` print
-in landscape on a printer named `LAB`:
+printer ([Printers](#printers)). For example, the following command
+prints every file on the host's default printer, and the second makes
+`LPA1:` print on a printer named `LAB`:
 
 ```text
 govax config set vax.printer.default.command="lp %FILE%"
-govax config set vax.printer.lpa1.command="lp -d LAB -o landscape %FILE%"
+govax config set vax.printer.lpa1.command="lp -d LAB %FILE%"
 ```
 
 `%FILE%` stands for the host file's path, which govax quotes for the
-shell. The command runs under `/bin/sh` (PowerShell on Windows). To try
-printing without paper, use a command that copies the file to a
+shell. The command runs under `/bin/sh` (PowerShell on Windows).
+
+A line printer's page is 132 columns by 66 lines, wider than a sheet of
+office paper. On macOS and Linux, `lp` prints a text file through
+CUPS, whose options can turn the sheet sideways and shrink the
+characters and the line spacing so that a whole line printer page,
+flag pages included, fits on one sheet. For US Letter paper (8.5 by 11
+inches):
+
+```text
+govax config set vax.printer.default.command="lp -o media=Letter -o landscape -o cpi=13 -o lpi=8.5 -o page-left=18 -o page-right=18 -o page-top=18 -o page-bottom=18 %FILE%"
+```
+
+For A4 paper (210 by 297 mm), which is shorter across when turned
+sideways, use `-o media=A4` and `-o lpi=8.75` in their places:
+
+```text
+govax config set vax.printer.default.command="lp -o media=A4 -o landscape -o cpi=13 -o lpi=8.75 -o page-left=18 -o page-right=18 -o page-top=18 -o page-bottom=18 %FILE%"
+```
+
+`landscape` turns the page sideways. `cpi` is characters per inch: 132
+columns at 13 is about 10.2 inches. `lpi` is lines per inch: at 8.5 a
+Letter sheet holds 68 lines, and at 8.75 an A4 sheet holds 68, a little
+more than a page's 66, so that a full page and its form feed don't
+leave a blank sheet. The `page-` options are the margins in points (72
+to an inch), a quarter of an inch here. If your printer can't print
+that close to the edge, raise them to 24 or 36 and lower `cpi` to 12.5.
+`fit-to-page` doesn't apply to a text file. To see what a setting
+gives without printing, make a PDF with `cupsfilter`, which runs the
+same conversion that `lp` does, and open it:
+
+```text
+cupsfilter -m application/pdf -o media=Letter -o landscape -o cpi=13 -o lpi=8.5 -o page-left=18 -o page-right=18 -o page-top=18 -o page-bottom=18 FILE.TXT > preview.pdf
+```
+
+The compilers' listings are made for these pages: a FORTRAN or PL/I
+listing page has 60 lines (the printer page's 66, which the logical
+name `SYS$LP_LINES` can change, less six lines of margin), so it prints
+on one sheet with the queue's default `/FEED`, as on VMS.
+
+To try printing without paper, use a command that copies the file to a
 directory where you can read it:
 
 ```text
