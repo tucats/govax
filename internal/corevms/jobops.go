@@ -310,11 +310,7 @@ func (env *Environment) findJobFiles(r JobRequest) (files []jobqueue.File, skipp
 		}
 
 		for _, f := range found {
-			file := jobqueue.File{
-				Spec:   "_" + env.NodeName + "$" + strings.TrimPrefix(f.Name, "_"),
-				ID:     jobqueue.FileID{Number: uint32(f.ID.Num) | uint32(f.ID.Nmx)<<16, Sequence: f.ID.Seq, RVN: uint16(f.ID.Rvn)},
-				Blocks: f.Blocks,
-			}
+			file := queuedFile(env.NodeName, f)
 
 			if i < len(r.FileSets) && r.FileSets[i] != nil {
 				r.FileSets[i](&file)
@@ -331,6 +327,24 @@ func (env *Environment) findJobFiles(r JobRequest) (files []jobqueue.File, skipp
 	}
 
 	return files, skipped, nil
+}
+
+// queuedFile is the file f as a job keeps it: its name with the node's
+// ("_GOVAX$DUA1:[000000]BAT98OK.COM;1"), its file ID and its directory's,
+// and its size.
+func queuedFile(node string, f rms.JobFile) jobqueue.File {
+	return jobqueue.File{
+		Spec:      "_" + node + "$" + strings.TrimPrefix(f.Name, "_"),
+		ID:        queueFileID(f.ID),
+		Directory: queueFileID(f.Directory),
+		Blocks:    f.Blocks,
+	}
+}
+
+// queueFileID is an RMS file ID as the queue database keeps it, the
+// number's extension in its high word.
+func queueFileID(id rms.FileID) jobqueue.FileID {
+	return jobqueue.FileID{Number: uint32(id.Num) | uint32(id.Nmx)<<16, Sequence: id.Seq, RVN: uint16(id.Rvn)}
 }
 
 // fileType is a file name's type, with its dot (".TXT"), ".LIS" if it

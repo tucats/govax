@@ -95,6 +95,12 @@ const (
 	// mask, written as the numbers of its bits, separated by commas
 	// ("23,42", VMS 7.1's LIB$GETQUI; F$GETQUI's the same, unconfirmed).
 	FormCharacteristics
+
+	// FormFileID is $GETQUI's QUI$_FILE_IDENTIFICATION, 28 bytes (a
+	// counted device name in 16, the file's ID, its directory's ID),
+	// written as the file ID: "(21,1,0)", VMS 7.1's F$GETQUI
+	// (testdata/prt161's second run, M09A).
+	FormFileID
 )
 
 // Style is which caller's conventions an item's text follows.
@@ -294,6 +300,8 @@ func (env *Environment) ItemText(form ItemForm, data string, s Style) string {
 		return env.OwnerText(ItemLongword(data))
 	case FormCharacteristics:
 		return characteristicList([]byte(data))
+	case FormFileID:
+		return fileIDText(data)
 	}
 
 	if s == StyleLIB {
@@ -424,4 +432,18 @@ func ItemQuadword(data string) uint64 {
 	}
 
 	return v
+}
+
+// fileIDText is a FILE_IDENTIFICATION's file ID, "(num,seq,rvn)": the
+// three words after the 16 bytes of its device's name, the number's
+// extension (the third word's high byte) above its low word.
+func fileIDText(data string) string {
+	if len(data) < 22 {
+		return ""
+	}
+
+	word := func(i int) uint32 { return uint32(data[i]) | uint32(data[i+1])<<8 }
+	rvn := word(20)
+
+	return fmt.Sprintf("(%d,%d,%d)", word(16)|(rvn>>8)<<16, word(18), rvn&0xFF)
 }

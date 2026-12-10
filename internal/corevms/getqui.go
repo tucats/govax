@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -55,14 +56,17 @@ import (
 //     wildcard each matching one in turn, in order of name, then
 //     JBC$_NOMORECHAR; or by number (SEARCH_NUMBER) when no name is
 //     given (Phase 158; characteristics.go).
+//   - DISPLAY_FORM: a form by name or number, or with a wildcard each
+//     matching one in turn (Phase 161, quiDisplayForm).
 //   - TRANSLATE_QUEUE: a queue's name through logical names.
 //   - CANCEL_OPERATION: the context forgotten.
 //
 // FREEZE_CONTEXT returns the object a wildcard call last found again,
 // without moving on; the job state flags (EXECUTING_JOBS, HOLDING_JOBS,
 // PENDING_JOBS, RETAINED_JOBS, TIMED_RELEASE_JOBS) select jobs; and the
-// queue kind flags (BATCH, and PRINTER, SERVER, TERMINAL, SYMBIONT, which
-// govax's batch queues never are, Decision 1) select queues.
+// queue kind flags (BATCH, PRINTER, GENERIC, SYMBIONT, and SERVER and
+// TERMINAL, which no govax queue is, Decision 1) select queues
+// (queueSelected).
 //
 // Each output item has its size (quiItems: a byte for PRIORITY, JOB_LIMIT,
 // and BASE_PRIORITY, a word for PROTECTION, a quadword for a time, a
@@ -72,7 +76,7 @@ import (
 // queue's attributes; a job without read access is JOB_INACCESSIBLE, and
 // only the DCL Dictionary's few items are returned for it; a queue's owner
 // and protection without QueueSecurityVisible are 0 and no access (the
-// probe's matrix: F$GETQUI's "[0,0]"). DISPLAY_FORM and DISPLAY_QMAN are
+// probe's matrix: F$GETQUI's "[0,0]"). DISPLAY_QMAN is
 // JBC$_NOTSUPPORTED (Decision 1).
 //
 // Some items a function doesn't take are JBC$_INVITMCOD, as VMS 7.1
@@ -84,6 +88,14 @@ import (
 // QueueNormal is a $GETQUI request's status when it succeeds,
 // JBC$_NORMAL.
 var QueueNormal = jbcNormal
+
+// QueueNoJobContext and QueueNoQueueContext are a request's status with
+// no job context (DISPLAY_FILE) or queue context (DISPLAY_JOB) to look
+// in, JBC$_NOJOBCTX and JBC$_NOQUECTX.
+var (
+	QueueNoJobContext   = jbcNoJobCtx
+	QueueNoQueueContext = jbcNoQueCtx
+)
 
 // QueueQuery is one $GETQUI request's input items (and F$GETQUI's
 // arguments).
@@ -156,6 +168,11 @@ type quiContext struct {
 	// name of the characteristic it found last.
 	charPattern string
 	char        string
+
+	// A wildcard DISPLAY_FORM's search: its pattern, and the name of the
+	// form it found last.
+	formPattern string
+	form        string
 }
 
 // quiCode is a $QUIDEF code's value.
@@ -185,6 +202,7 @@ var (
 	jbcNoMoreEnt   = vmsdef.Symbols["JBC$_NOMOREENT"]
 	jbcNoMoreFile  = vmsdef.Symbols["JBC$_NOMOREFILE"]
 	jbcNoMoreQmgr  = vmsdef.Symbols["JBC$_NOMOREQMGR"]
+	jbcNoMoreForm  = vmsdef.Symbols["JBC$_NOMOREFORM"]
 	jbcNoSuchFile  = vmsdef.Symbols["JBC$_NOSUCHFILE"]
 	jbcNoSuchQmgr  = vmsdef.Symbols["JBC$_NOSUCHQMGR"]
 	jbcNoQueCtx    = vmsdef.Symbols["JBC$_NOQUECTX"]
@@ -226,8 +244,10 @@ type quiObject struct {
 	job   *jobqueue.Job
 	file  int // the file's index in job.Files, -1 for no file
 
-	// char is the characteristic a DISPLAY_CHARACTERISTIC found.
+	// char is the characteristic a DISPLAY_CHARACTERISTIC found, form
+	// the form a DISPLAY_FORM found.
 	char *jobqueue.Characteristic
+	form *jobqueue.Form
 
 	// intervening is how many jobs a DISPLAY_JOB passed over to find job.
 	intervening int
@@ -247,6 +267,7 @@ var quiFunctions = map[uint16]quiFunction{
 	quiCode("TRANSLATE_QUEUE"): quiTranslateQueue,
 
 	quiCode("DISPLAY_CHARACTERISTIC"): quiDisplayCharacteristic,
+	quiCode("DISPLAY_FORM"):           quiDisplayForm,
 }
 
 // quiContextFor is the $GETQUI context of access mode mode.
@@ -319,10 +340,26 @@ func (env *Environment) thisJob(d *jobqueue.Database) (*jobqueue.Job, uint32) {
 // isWildcard reports whether a name has VMS's wildcards in it.
 func isWildcard(name string) bool { return strings.ContainsAny(name, "*%") }
 
-// queueSelected reports whether a queue is one the request's kind flags
-// select: a batch queue, unless only output queues are asked for.
-func queueSelected(flags uint32) bool {
-	return flags&quiOutput == 0 || flags&quiBatch != 0
+// queueSelected reports whether the queue q is one the request's kind
+// flags select: any queue with none; otherwise BATCH a batch queue,
+// PRINTER or SYMBIONT a printer queue (an output queue a symbiont runs),
+// GENERIC a generic queue. SERVER and TERMINAL select none: govax has no
+// such queues (Decision 1).
+func queueSelected(q *jobqueue.Queue, flags uint32) bool {
+	if flags&(quiOutput|quiBatch) == 0 {
+		return true
+	}
+
+	switch q.Kind {
+	case jobqueue.KindBatch:
+		return flags&quiBatch != 0
+	case jobqueue.KindPrinter:
+		return flags&(quiMask("SEARCH_PRINTER")|quiMask("SEARCH_SYMBIONT")) != 0
+	case jobqueue.KindGeneric:
+		return flags&quiMask("SEARCH_GENERIC") != 0
+	}
+
+	return false
 }
 
 // quiDisplayQueue is DISPLAY_QUEUE.
@@ -346,7 +383,7 @@ func quiDisplayQueue(env *Environment, ctx *quiContext, d *jobqueue.Database, q 
 		}
 
 		queue := d.Queue(name)
-		if queue == nil || !queueSelected(q.Flags) {
+		if queue == nil || !queueSelected(queue, q.Flags) {
 			return quiObject{}, jbcNoSuchQue
 		}
 
@@ -378,7 +415,7 @@ func quiDisplayQueue(env *Environment, ctx *quiContext, d *jobqueue.Database, q 
 
 	for _, queue := range d.Queues {
 		if strings.ToUpper(queue.Name) > strings.ToUpper(ctx.queue) &&
-			lnm.Match(name, strings.ToUpper(queue.Name)) && queueSelected(q.Flags) {
+			lnm.Match(name, strings.ToUpper(queue.Name)) && queueSelected(queue, q.Flags) {
 			ctx.enterQueue(queue.Name, name)
 
 			return quiObject{queue: queue, file: -1}, 0
@@ -648,6 +685,62 @@ func quiDisplayCharacteristic(_ *Environment, ctx *quiContext, d *jobqueue.Datab
 	return quiObject{}, jbcNoMoreChar
 }
 
+// quiDisplayForm is DISPLAY_FORM (Phase 161): a form by name, or by
+// number (SEARCH_NUMBER) when no name is given, number 0 being DEFAULT;
+// or with a wildcard each matching form in turn, in order of name, then
+// JBC$_NOMOREFORM, after which the next call starts again (VMS 7.1's
+// answers, testdata/prt161's services 3 to 10). One not found is
+// JBC$_NOSUCHFORM.
+func quiDisplayForm(_ *Environment, ctx *quiContext, d *jobqueue.Database, q QueueQuery) (quiObject, uint32) {
+	name := strings.ToUpper(strings.TrimSpace(q.Name))
+
+	if name == "" {
+		if !q.HasNumber {
+			return quiObject{}, jbcMisReqPar
+		}
+
+		f := d.FormNumbered(q.Number)
+		if f == nil {
+			return quiObject{}, jbcNoSuchForm
+		}
+
+		return quiObject{form: f, file: -1}, 0
+	}
+
+	if q.Flags&quiWildcard == 0 && !isWildcard(name) {
+		f := d.Form(name)
+		if f == nil {
+			return quiObject{}, jbcNoSuchForm
+		}
+
+		return quiObject{form: f, file: -1}, 0
+	}
+
+	if name != ctx.formPattern {
+		ctx.formPattern, ctx.form = name, ""
+	}
+
+	if q.Flags&quiFreeze != 0 && ctx.form != "" {
+		if f := d.Form(ctx.form); f != nil {
+			return quiObject{form: f, file: -1}, 0
+		}
+	}
+
+	// The forms are kept in order of name.
+	for i := range d.Forms {
+		f := &d.Forms[i]
+		if f.Name > ctx.form && lnm.Match(name, f.Name) {
+			ctx.form = f.Name
+
+			return quiObject{form: f, file: -1}, 0
+		}
+	}
+
+	ctx.formPattern, ctx.form = "", ""
+
+	return quiObject{}, jbcNoMoreForm
+}
+
 // quiItemsRefused reports whether a request has an item its function
 // refuses with JBC$_INVITMCOD (VMS 7.1's answers; unconfirmed beyond
 // them): SEARCH_NUMBER to DISPLAY_QUEUE, SEARCH_FLAGS or an output item
@@ -739,10 +832,19 @@ func (o quiObject) info() QueueInfo {
 		table = quiQueueItems
 	case o.char != nil:
 		table = quiCharacteristicItems
+	case o.form != nil:
+		table = quiFormItems
 	}
 
 	for code, value := range table {
 		values[code] = value(o)
+	}
+
+	// A printer or generic queue's own values (getquiprint.go).
+	if o.file < 0 && o.job == nil && o.queue != nil && o.queue.Kind.Printing() {
+		for code, value := range printQueueItems {
+			values[code] = value(o)
+		}
 	}
 
 	return QueueInfo{values: values}
@@ -764,11 +866,15 @@ func cpuTicks(t jobqueue.CPUTime) itemValue {
 func (o quiObject) queueStatus() uint32 {
 	q, running := o.queue, o.d.Executing(o.queue.Name)
 
+	// A printer that prints lower case, as the queue last found it when
+	// it started (Q02's queue, never started, hadn't).
+	lower := maskIf(q.Lowercase, "QUEUE_LOWERCASE")
+
 	switch q.State {
 	case jobqueue.QueueStopped:
-		return quiMask("QUEUE_STOPPED")
+		return quiMask("QUEUE_STOPPED") | lower
 	case jobqueue.QueuePaused:
-		return quiMask("QUEUE_PAUSED")
+		return quiMask("QUEUE_PAUSED") | lower
 	}
 
 	var st uint32
@@ -786,15 +892,20 @@ func (o quiObject) queueStatus() uint32 {
 		st |= quiMask("QUEUE_STOP_PENDING")
 	}
 
-	return st
+	return st | lower
 }
 
 // queueFlags is a queue's QUEUE_FLAGS: a batch queue's, which VMS 7.1 gave
 // GENERIC_SELECTION and SWAP by default (case 4's %X000A0401, with
-// WSDEFAULT), and a bit for each attribute it has.
+// WSDEFAULT), or a printer or generic queue's (printingQueueFlags), and a
+// bit for each attribute it has.
 func (o quiObject) queueFlags() uint32 {
 	q := o.queue
 	flags := quiMask("QUEUE_BATCH") | quiMask("QUEUE_GENERIC_SELECTION") | quiMask("QUEUE_SWAP")
+
+	if q.Kind.Printing() {
+		flags = printingQueueFlags(q) // getquiprint.go
+	}
 
 	for _, f := range []struct {
 		set  bool
@@ -853,32 +964,35 @@ var quiQueueItems = map[uint16]func(quiObject) itemValue{
 
 		return itemWord(uint16(o.queue.Protection))
 	},
-	quiCode("WSDEFAULT"):                func(o quiObject) itemValue { return itemLong(uint32(o.queue.WSDefault)) },
-	quiCode("WSQUOTA"):                  func(o quiObject) itemValue { return itemLong(uint32(o.queue.WSQuota)) },
-	quiCode("WSEXTENT"):                 func(o quiObject) itemValue { return itemLong(uint32(o.queue.WSExtent)) },
-	quiCode("CPU_DEFAULT"):              func(o quiObject) itemValue { return cpuTicks(o.queue.CPUDefault) },
-	quiCode("CPU_LIMIT"):                func(o quiObject) itemValue { return cpuTicks(o.queue.CPUMaximum) },
-	quiCode("EXECUTING_JOB_COUNT"):      func(o quiObject) itemValue { return o.countJobs(jobqueue.JobExecuting) },
-	quiCode("HOLDING_JOB_COUNT"):        func(o quiObject) itemValue { return o.countJobs(jobqueue.JobHolding) },
-	quiCode("PENDING_JOB_COUNT"):        func(o quiObject) itemValue { return o.countJobs(jobqueue.JobPending) },
-	quiCode("TIMED_RELEASE_JOB_COUNT"):  func(o quiObject) itemValue { return o.countJobs(jobqueue.JobTimed) },
-	quiCode("RETAINED_JOB_COUNT"):       func(o quiObject) itemValue { return o.countJobs(jobqueue.JobRetained) },
-	quiCode("PENDING_JOB_BLOCK_COUNT"):  func(quiObject) itemValue { return itemLong(0) },
-	quiCode("SCSNODE_NAME"):             func(o quiObject) itemValue { return itemString(o.queue.Node) },
-	quiCode("DEVICE_NAME"):              func(quiObject) itemValue { return itemString("") },
-	quiCode("ASSIGNED_QUEUE_NAME"):      func(quiObject) itemValue { return itemString("") },
-	quiCode("QUEUE_DIRECTORY"):          func(o quiObject) itemValue { return itemString(o.d.Manager.Directory) },
-	quiCode("JOB_SIZE_MAXIMUM"):         func(quiObject) itemValue { return itemLong(0) },
-	quiCode("JOB_SIZE_MINIMUM"):         func(quiObject) itemValue { return itemLong(0) },
-	quiCode("GENERIC_TARGET"):           func(quiObject) itemValue { return itemString("") },
-	quiCode("CHECKPOINT_FREQUENCY"):     func(quiObject) itemValue { return itemLong(0) },
-	quiCode("INTERVENING_JOBS"):         func(quiObject) itemValue { return itemLong(0) },
-	quiCode("INTERVENING_BLOCKS"):       func(quiObject) itemValue { return itemLong(0) },
-	quiCode("QUEUE_SUPPORT"):            func(quiObject) itemValue { return itemLong(0) },
-	quiCode("DEFAULT_FORM_NAME"):        func(quiObject) itemValue { return itemString("") },
-	quiCode("LIBRARY_SPECIFICATION"):    func(quiObject) itemValue { return itemString("") },
-	quiCode("PROCESSOR"):                func(quiObject) itemValue { return itemString("") },
-	quiCode("FORM_NAME"):                func(quiObject) itemValue { return itemString("") },
+	quiCode("WSDEFAULT"):               func(o quiObject) itemValue { return itemLong(uint32(o.queue.WSDefault)) },
+	quiCode("WSQUOTA"):                 func(o quiObject) itemValue { return itemLong(uint32(o.queue.WSQuota)) },
+	quiCode("WSEXTENT"):                func(o quiObject) itemValue { return itemLong(uint32(o.queue.WSExtent)) },
+	quiCode("CPU_DEFAULT"):             func(o quiObject) itemValue { return cpuTicks(o.queue.CPUDefault) },
+	quiCode("CPU_LIMIT"):               func(o quiObject) itemValue { return cpuTicks(o.queue.CPUMaximum) },
+	quiCode("EXECUTING_JOB_COUNT"):     func(o quiObject) itemValue { return o.countJobs(jobqueue.JobExecuting) },
+	quiCode("HOLDING_JOB_COUNT"):       func(o quiObject) itemValue { return o.countJobs(jobqueue.JobHolding) },
+	quiCode("PENDING_JOB_COUNT"):       func(o quiObject) itemValue { return o.countJobs(jobqueue.JobPending) },
+	quiCode("TIMED_RELEASE_JOB_COUNT"): func(o quiObject) itemValue { return o.countJobs(jobqueue.JobTimed) },
+	quiCode("RETAINED_JOB_COUNT"):      func(o quiObject) itemValue { return o.countJobs(jobqueue.JobRetained) },
+	quiCode("PENDING_JOB_BLOCK_COUNT"): func(o quiObject) itemValue { return o.pendingBlocks() },
+	quiCode("SCSNODE_NAME"):            func(o quiObject) itemValue { return itemString(o.queue.Node) },
+	quiCode("DEVICE_NAME"):             func(quiObject) itemValue { return itemString("") },
+	quiCode("ASSIGNED_QUEUE_NAME"):     func(quiObject) itemValue { return itemString("") },
+	quiCode("QUEUE_DIRECTORY"):         func(o quiObject) itemValue { return itemString(o.d.Manager.Directory) },
+	quiCode("JOB_SIZE_MAXIMUM"):        func(quiObject) itemValue { return itemLong(0) },
+	quiCode("JOB_SIZE_MINIMUM"):        func(quiObject) itemValue { return itemLong(0) },
+	quiCode("GENERIC_TARGET"):          func(quiObject) itemValue { return itemString("") },
+	quiCode("CHECKPOINT_FREQUENCY"):    func(quiObject) itemValue { return itemLong(0) },
+	quiCode("INTERVENING_JOBS"):        func(quiObject) itemValue { return itemLong(0) },
+	quiCode("INTERVENING_BLOCKS"):      func(quiObject) itemValue { return itemLong(0) },
+	quiCode("QUEUE_SUPPORT"):           func(quiObject) itemValue { return itemLong(0) },
+	quiCode("DEFAULT_FORM_NAME"):       func(quiObject) itemValue { return itemString("") },
+	quiCode("DEFAULT_FORM_STOCK"):      func(quiObject) itemValue { return itemString("") },
+	quiCode("FORM_STOCK"):              func(quiObject) itemValue { return itemString("") },
+	quiCode("JOB_RESET_MODULES"):       func(quiObject) itemValue { return itemString("") },
+	quiCode("LIBRARY_SPECIFICATION"):   func(quiObject) itemValue { return itemString("") },
+	quiCode("PROCESSOR"):               func(quiObject) itemValue { return itemString("") },
+	quiCode("FORM_NAME"):               func(quiObject) itemValue { return itemString("") },
 	quiCode("CHARACTERISTICS"): func(o quiObject) itemValue {
 		return itemString(string(characteristicMask(o.queue.Characteristics)))
 	},
@@ -945,7 +1059,7 @@ func (o quiObject) jobFlags() uint32 {
 		{j.CPUTime != 0, "JOB_CPU_LIMIT"},
 		{j.NoKeep, "JOB_LOG_DELETE"},
 		{j.NoLog, "JOB_LOG_NULL"},
-		{!j.NoPrinter && !j.NoLog, "JOB_LOG_SPOOL"},
+		{!j.NoPrinter && !j.NoLog && !o.printJob(j), "JOB_LOG_SPOOL"},
 		{j.Notify, "JOB_NOTIFY"},
 		{j.Restart, "JOB_RESTART"},
 		{j.WSDefault != 0, "JOB_WSDEFAULT"},
@@ -959,7 +1073,7 @@ func (o quiObject) jobFlags() uint32 {
 		}
 	}
 
-	return flags
+	return flags | printJobFlags(j)
 }
 
 // pendingReason is a pending job's PENDING_JOB_REASON: the ways its queue
@@ -1021,9 +1135,9 @@ var quiJobItems = map[uint16]func(quiObject) itemValue{
 
 		return itemQuad(vmsTime(o.job.After))
 	},
-	quiCode("SUBMISSION_TIME"): func(o quiObject) itemValue { return itemQuad(vmsTime(o.job.Submitted)) },
-	quiCode("JOB_COMPLETION_TIME"): func(o quiObject) itemValue { return jobTime(o.job.Completed) },
-	quiCode("JOB_RETENTION_TIME"):  func(o quiObject) itemValue { return jobTime(o.job.RetainUntil) },
+	quiCode("SUBMISSION_TIME"):      func(o quiObject) itemValue { return itemQuad(vmsTime(o.job.Submitted)) },
+	quiCode("JOB_COMPLETION_TIME"):  func(o quiObject) itemValue { return jobTime(o.job.Completed) },
+	quiCode("JOB_RETENTION_TIME"):   func(o quiObject) itemValue { return jobTime(o.job.RetainUntil) },
 	quiCode("JOB_COMPLETION_QUEUE"): func(o quiObject) itemValue { return itemString(o.job.CompletedQueue) },
 	quiCode("NOTE"):                 func(o quiObject) itemValue { return itemString(o.job.Note) },
 	quiCode("LOG_SPECIFICATION"):    func(o quiObject) itemValue { return itemString(o.job.LogFile) },
@@ -1046,21 +1160,18 @@ var quiJobItems = map[uint16]func(quiObject) itemValue{
 
 		return itemString(b.String())
 	},
-	quiCode("JOB_PID"):         func(o quiObject) itemValue { return itemLong(o.jobPID()) },
-	quiCode("WSDEFAULT"):       func(o quiObject) itemValue { return itemLong(uint32(o.job.WSDefault)) },
-	quiCode("WSQUOTA"):         func(o quiObject) itemValue { return itemLong(uint32(o.job.WSQuota)) },
-	quiCode("WSEXTENT"):        func(o quiObject) itemValue { return itemLong(uint32(o.job.WSExtent)) },
-	quiCode("JOB_SIZE"):        func(quiObject) itemValue { return itemLong(0) },
+	quiCode("JOB_PID"):          func(o quiObject) itemValue { return itemLong(o.jobPID()) },
+	quiCode("WSDEFAULT"):        func(o quiObject) itemValue { return itemLong(uint32(o.job.WSDefault)) },
+	quiCode("WSQUOTA"):          func(o quiObject) itemValue { return itemLong(uint32(o.job.WSQuota)) },
+	quiCode("WSEXTENT"):         func(o quiObject) itemValue { return itemLong(uint32(o.job.WSExtent)) },
+	quiCode("JOB_SIZE"):         func(o quiObject) itemValue { return itemLong(uint32(o.jobSize(o.job))) },
 	quiCode("COMPLETED_BLOCKS"): func(quiObject) itemValue { return itemLong(0) },
-	quiCode("CHECKPOINT_DATA"): func(o quiObject) itemValue { return itemString(o.job.RestartValue) },
-	quiCode("CLI"):             func(quiObject) itemValue { return itemString("") },
+	quiCode("CHECKPOINT_DATA"):  func(o quiObject) itemValue { return itemString(o.job.RestartValue) },
+	quiCode("CLI"):              func(quiObject) itemValue { return itemString("") },
 	quiCode("INTERVENING_JOBS"): func(o quiObject) itemValue {
 		return itemLong(uint32(o.intervening))
 	},
 	quiCode("INTERVENING_BLOCKS"): func(quiObject) itemValue { return itemLong(0) },
-	// A job asks for no characteristics (SUBMIT/CHARACTERISTICS isn't
-	// kept): an empty mask.
-	quiCode("CHARACTERISTICS"):    func(quiObject) itemValue { return itemString(string(characteristicMask(nil))) },
 	quiCode("RESTART_QUEUE_NAME"): func(o quiObject) itemValue {
 		if o.job.Restart {
 			return itemString(o.job.Queue)
@@ -1093,6 +1204,8 @@ var quiInaccessibleItems = func() map[uint16]func(quiObject) itemValue {
 }()
 
 func init() {
+	maps.Copy(quiJobItems, printJobItems) // getquiprint.go
+
 	for n := 1; n <= jobqueue.MaxParameters; n++ {
 		quiJobItems[quiCode("PARAMETER_"+string(rune('0'+n)))] = parameter(n)
 	}
@@ -1103,13 +1216,7 @@ func init() {
 // DELETE for /DELETE, EXECUTING for the file the job's process runs.
 var quiFileItems = map[uint16]func(quiObject) itemValue{
 	quiCode("FILE_SPECIFICATION"): func(o quiObject) itemValue { return itemString(o.job.Files[o.file].Spec) },
-	quiCode("FILE_FLAGS"): func(o quiObject) itemValue {
-		if o.job.Delete {
-			return itemLong(quiMask("FILE_DELETE"))
-		}
-
-		return itemLong(0)
-	},
+	quiCode("FILE_FLAGS"):         func(o quiObject) itemValue { return itemLong(o.fileFlags()) },
 	quiCode("FILE_STATUS"): func(o quiObject) itemValue {
 		if run := o.env.System.batch[o.job.Entry]; run != nil && run.file == o.file && o.job.Status == jobqueue.JobExecuting {
 			return itemLong(quiMask("FILE_EXECUTING"))
@@ -1117,10 +1224,14 @@ var quiFileItems = map[uint16]func(quiObject) itemValue{
 
 		return itemLong(0)
 	},
-	quiCode("FILE_COPIES"):      func(quiObject) itemValue { return itemLong(1) },
-	quiCode("FILE_COPIES_DONE"): func(quiObject) itemValue { return itemLong(0) },
-	quiCode("FIRST_PAGE"):       func(quiObject) itemValue { return itemLong(0) },
-	quiCode("LAST_PAGE"):        func(quiObject) itemValue { return itemLong(0) },
+	quiCode("FILE_COPIES"): func(o quiObject) itemValue {
+		return itemByte(uint8(o.job.Files[o.file].CopyCount()))
+	},
+	quiCode("FILE_COPIES_DONE"):    func(quiObject) itemValue { return itemByte(0) },
+	quiCode("FIRST_PAGE"):          func(o quiObject) itemValue { return itemLong(uint32(o.job.Files[o.file].FirstPage)) },
+	quiCode("LAST_PAGE"):           func(o quiObject) itemValue { return itemLong(uint32(o.job.Files[o.file].LastPage)) },
+	quiCode("FILE_SETUP_MODULES"):  func(quiObject) itemValue { return itemString("") },
+	quiCode("FILE_IDENTIFICATION"): func(o quiObject) itemValue { return fileIdentification(&o.job.Files[o.file]) },
 }
 
 // quiInputs are the input items, each read into the request.

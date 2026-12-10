@@ -565,14 +565,8 @@ func (sys *System) printLog(env *Environment, j *jobqueue.Job) bool {
 		return false
 	}
 
-	f := found[0]
-	log := jobqueue.File{
-		Spec:   "_" + sys.NodeName + "$" + strings.TrimPrefix(f.Name, "_"),
-		ID:     jobqueue.FileID{Number: uint32(f.ID.Num) | uint32(f.ID.Nmx)<<16, Sequence: f.ID.Seq, RVN: uint16(f.ID.Rvn)},
-		Blocks: f.Blocks,
-		Header: true,
-		Delete: !j.Keep,
-	}
+	log := queuedFile(sys.NodeName, found[0])
+	log.Header, log.Delete = true, !j.Keep
 
 	p := &jobqueue.Job{
 		Name: j.Name, Queue: queue, User: j.User, Owner: j.Owner, Account: j.Account,

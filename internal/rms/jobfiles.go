@@ -27,6 +27,10 @@ type JobFile struct {
 	Name string
 	ID   FileID
 
+	// Directory is the file ID of its directory, the file header's back
+	// link: $GETQUI's FILE_IDENTIFICATION gives it (NAM$W_DID's place).
+	Directory FileID
+
 	// Blocks is the file's size in blocks, its end-of-file block: what
 	// SHOW QUEUE counts for a print job.
 	Blocks int
@@ -105,6 +109,7 @@ func (s *Session) JobFilesFor(spec, defaults, verb string, sel FileSelection) ([
 			id := FileID{Num: m.Fid.Num, Seq: m.Fid.Seq, Rvn: m.Fid.Rvn, Nmx: m.Fid.Nmx}
 			files = append(files, JobFile{
 				Name: r.name.physicalFile(m.Dirs, m.ShortName(';')), ID: id, Blocks: int(f.UsedBlocks()),
+				Directory: fileIDFrom(f.Header.Backlink),
 			})
 		}
 

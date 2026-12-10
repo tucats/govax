@@ -3498,6 +3498,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     program's records are printed as carriage-return records whatever its FAB's RAT
     (unconfirmed); the printer's protection (S:RWPL,O:RWPL,G,W) isn't checked. The Go
     utilities' own /OUTPUT to a printer (DIRECTORY/OUTPUT=LPA0:) is still RMS$_DNR: open.
+  - **$GETQUI's printing items** (subtask 14): FILE_FLAGS gives a file's own /BURST,
+    /FLAG, and /TRAILER, not the pages its job or queue gives it; a generic queue's
+    GENERIC_TARGET names its queues separated by commas; FILE_STATUS's FILE_EXECUTING
+    is set for a batch job's file only; JOB_COPIES_DONE and FILE_COPIES_DONE are
+    always 0 (govax formats a whole job at once); F$GETQUI signals JBC$_NOQUECTX as
+    VMS 7.1 signalled NOJOBCTX; the kind flag SYMBIONT selects printer queues. All
+    unconfirmed.
   - **A batch job's log** (subtask 13): its print job is entered when the batch job's
     process is gone, as the job controller; its entry is the next, as VMS's was, but
     its Submitted time is govax's (VMS's came a few hundredths later too). `/PRINTER`

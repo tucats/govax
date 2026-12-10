@@ -22,13 +22,15 @@ import (
 // (a time, a delta time, a UIC, a protection), or TRUE or FALSE for a
 // Boolean; with no item the function is done (moving a wildcard search on)
 // and the value is "". object-id is the search's name (SEARCH_NAME), or
-// for DISPLAY_ENTRY an entry number and for DISPLAY_CHARACTERISTIC a
-// characteristic's number (SEARCH_NUMBER) unless it holds a wildcard; DISPLAY_QUEUE, DISPLAY_MANAGER, DISPLAY_FORM,
+// for DISPLAY_ENTRY an entry number and for DISPLAY_CHARACTERISTIC and
+// DISPLAY_FORM a characteristic's or form's number (SEARCH_NUMBER) unless
+// it holds a wildcard; DISPLAY_QUEUE, DISPLAY_MANAGER, DISPLAY_FORM,
 // DISPLAY_CHARACTERISTIC, and TRANSLATE_QUEUE must have one (CLI_ARGREQ:
 // VMS 7.1's F$GETQUI("DISPLAY_QUEUE","QUEUE_NAME",,"THIS_JOB"), BAT98J's
 // view). flags are Table DCLI-8's keywords, separated by commas. Whatever
 // error $GETQUI gives (no such queue, no more queues, ...), the value is
-// "", as the Dictionary says and BAT98Z.COM relied on.
+// "", as the Dictionary says and BAT98Z.COM relied on, but no job or
+// queue context, which is signalled.
 func lexGetQUI(e *dclExpression, args []lexicalArg) (dclValue, error) {
 	env, err := e.console.lexicalEnvironment()
 	if err != nil {
@@ -74,7 +76,7 @@ func lexGetQUI(e *dclExpression, args []lexicalArg) (dclValue, error) {
 
 		n, nerr := strconv.Atoi(object)
 
-		byNumber := function == "DISPLAY_ENTRY" || function == "DISPLAY_CHARACTERISTIC"
+		byNumber := function == "DISPLAY_ENTRY" || function == "DISPLAY_CHARACTERISTIC" || function == "DISPLAY_FORM"
 
 		switch {
 		case byNumber && (args[2].value.integer || nerr == nil):
@@ -90,6 +92,15 @@ func lexGetQUI(e *dclExpression, args []lexicalArg) (dclValue, error) {
 	}
 
 	info, status := env.QueueInformation(q)
+
+	// No job or queue context to look in is an error DCL signals, as
+	// VMS 7.1's F$GETQUI did for DISPLAY_FILE after a DISPLAY_ENTRY by
+	// number (testdata/prt161's J01A: "%JBC-E-NOJOBCTX, no job
+	// context"); NOQUECTX the same, unconfirmed.
+	if status == corevms.QueueNoJobContext || status == corevms.QueueNoQueueContext {
+		return dclValue{}, e.console.statusFailure(status)
+	}
+
 	if status != corevms.QueueNormal || item.Code == 0 {
 		return dclString(""), nil
 	}

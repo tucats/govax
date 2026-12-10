@@ -42,7 +42,7 @@ var queueItemForms = map[string]ItemForm{
 	"DEFAULT_FORM_NAME": FormString, "DEFAULT_FORM_STOCK": FormString, "DEVICE_NAME": FormString,
 	"ENTRY_NUMBER": FormNumber, "EXECUTING_JOB_COUNT": FormNumber, "FILE_COPIES": FormNumber,
 	"FILE_COPIES_DONE": FormNumber, "FILE_COUNT": FormNumber, "FILE_FLAGS": FormNumber,
-	"FILE_IDENTIFICATION": FormString, "FILE_SETUP_MODULES": FormString,
+	"FILE_IDENTIFICATION": FormFileID, "FILE_SETUP_MODULES": FormString,
 	"FILE_SPECIFICATION": FormString, "FILE_STATUS": FormNumber, "FIRST_PAGE": FormNumber,
 	"FORM_DESCRIPTION": FormString, "FORM_FLAGS": FormNumber, "FORM_LENGTH": FormNumber,
 	"FORM_MARGIN_BOTTOM": FormNumber, "FORM_MARGIN_LEFT": FormNumber,

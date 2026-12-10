@@ -329,8 +329,9 @@
 
 2 F$GETQUI
 
-   Returns information about the queue manager, the batch queues, the
-   jobs in them, and the files of those jobs, as $GETQUI does.
+   Returns information about the queue manager, the batch and printer
+   queues, the jobs in them, the files of those jobs, and the forms, as
+   $GETQUI does.
 
    Format
 
@@ -338,24 +339,27 @@
 
    The functions are those of $GETQUI: CANCEL_OPERATION (or ""),
    DISPLAY_QUEUE, DISPLAY_JOB, DISPLAY_ENTRY, DISPLAY_FILE,
-   DISPLAY_MANAGER, DISPLAY_CHARACTERISTIC, and TRANSLATE_QUEUE.
-   DISPLAY_FORM returns "", because govax has no forms.  DISPLAY_QUEUE,
-   DISPLAY_MANAGER, and TRANSLATE_QUEUE require an object-id, the name
-   of the queue.  For DISPLAY_ENTRY, the object-id is an entry number,
-   and for DISPLAY_CHARACTERISTIC a characteristic's name or number.
+   DISPLAY_MANAGER, DISPLAY_CHARACTERISTIC, DISPLAY_FORM, and
+   TRANSLATE_QUEUE.  DISPLAY_QUEUE, DISPLAY_MANAGER, DISPLAY_FORM, and
+   TRANSLATE_QUEUE require an object-id, the name of the queue or form.
+   For DISPLAY_ENTRY, the object-id is an entry number, and for
+   DISPLAY_CHARACTERISTIC and DISPLAY_FORM a name or a number.
 
    The item is one of those of $GETQUI, without the QUI$_ prefix:
    QUEUE_NAME, JOB_LIMIT, JOB_NAME, ENTRY_NUMBER, USERNAME, PARAMETER_1
-   to PARAMETER_8, AFTER_TIME, FILE_SPECIFICATION, and others.  Counts
+   to PARAMETER_8, AFTER_TIME, FILE_SPECIFICATION, DEVICE_NAME,
+   FORM_NAME, JOB_SIZE, FILE_COPIES, FILE_IDENTIFICATION, and others.  Counts
    and flags are returned as integers, and times and CPU limits as
    strings.  The bits of the status and flags items have names of their
    own, which return TRUE or FALSE: QUEUE_STOPPED, QUEUE_BUSY,
-   JOB_HOLDING, JOB_EXECUTING, JOB_RETAINED, and others.  With no item,
+   JOB_HOLDING, JOB_EXECUTING, JOB_RETAINED, QUEUE_PRINTER, FILE_FLAG,
+   FORM_WRAP, and others.  With no item,
    the function is performed and "" is returned.
 
    The flags are the search flags of $GETQUI, separated by commas:
-   WILDCARD, ALL_JOBS, THIS_JOB, FREEZE_CONTEXT, BATCH, EXECUTING_JOBS,
-   HOLDING_JOBS, PENDING_JOBS, RETAINED_JOBS, TIMED_RELEASE_JOBS.
+   WILDCARD, ALL_JOBS, THIS_JOB, FREEZE_CONTEXT, BATCH, PRINTER,
+   GENERIC, EXECUTING_JOBS, HOLDING_JOBS, PENDING_JOBS, RETAINED_JOBS,
+   TIMED_RELEASE_JOBS.
 
    A name that contains "*" or "%" (or the WILDCARD flag) starts a
    wildcard search.  Each call returns the next queue, and "" after the
@@ -364,8 +368,11 @@
    its name, without a wildcard, leaves no queue for DISPLAY_JOB, as on
    VMS.  It returns only the jobs of your process,
    unless you specify ALL_JOBS.  In a batch job, THIS_JOB selects the job
-   itself.  Any error (no such queue, no more queues, and so on) returns
-   "".  The searches of DCL are separate from those of a program that
+   itself.  DISPLAY_FILE steps through the files of the job that the
+   last DISPLAY_JOB, or wildcard DISPLAY_ENTRY, found; after a
+   DISPLAY_ENTRY of one entry by its number, without WILDCARD, there is
+   no job, and DISPLAY_FILE is the error %JBC-E-NOJOBCTX, as on VMS.  Any
+   other error (no such queue, no more queues, and so on) returns "".  The searches of DCL are separate from those of a program that
    calls $GETQUI.
 
    Examples:

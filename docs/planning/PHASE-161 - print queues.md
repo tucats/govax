@@ -1037,9 +1037,18 @@ Each is one commit, with tests, stopping for review.
 13. **SUBMIT's log** (Decision 13) (done 2026-12-09): the log printed after the job, its
     deletion, `/PRINTER=queue`, `/NOPRINTER`, `/KEEP`; held to the
     probe.
-14. **`$GETQUI` and `F$GETQUI`**: printer queues', print jobs', files',
+14. **`$GETQUI` and `F$GETQUI`** (done 2026-12-09): printer queues', print jobs', files',
     and forms' items, `QUI$_DISPLAY_FORM`; SHOW QUEUE and SHOW ENTRY on
     them as now; held to the probe's decoded items.
+14A. **`$SNDJBC`'s print job and file items** (added by subtask 14):
+    ENTER_FILE, CREATE_JOB, ADD_FILE, and ALTER_JOB's FILE_COPIES,
+    JOB_COPIES, FIRST_PAGE, LAST_PAGE, FILE_BURST, FILE_FLAG,
+    FILE_TRAILER (each with `_ONE` and `NO_`), PAGE_HEADER,
+    DOUBLE_SPACE, PASSALL, PAGINATE, NOTE, OPERATOR_REQUEST, a job's
+    FORM_NAME, LOWERCASE, CHARACTERISTIC_NAME; a job to a printer queue
+    a print job; held to the services programs' calls (`prt161q.mar`'s
+    20 to 47, `prt161r.mar`'s 3 to 23). Subtask 9 meant to do them, but
+    they were `JBC$_NOTSUPPORTED`.
 15. **Generic queues** (kept by the review): `/GENERIC=(...)`,
     routing, `/[NO]ENABLE_GENERIC`, SHOW QUEUE.
 16. **End to end**: a multiuser scenario: two users print on SYS$PRINT
@@ -1791,3 +1800,46 @@ line its default (Decisions 4 and 8).
   a log whose queue went away is kept; `SJC$_LOG_QUEUE` on an existing
   job isn't checked; a failed print job keeps its `/DELETE` files.
   Subtask 13 is done.
+- 2026-12-09 — **Subtask 14, `$GETQUI` and `F$GETQUI`.** DISPLAY_FORM
+  (`quiDisplayForm`): by name, by number (0 is DEFAULT), or a wildcard
+  search in order of name to `JBC$_NOMOREFORM`; a missing form
+  `JBC$_NOSUCHFORM`; F$GETQUI takes a number for it too. The printing
+  items (`corevms/getquiprint.go`), each in VMS 7.1's size: a form's
+  (FORM_LENGTH and its top and bottom margins a byte, its width and
+  left and right margins a word, FORM_FLAGS); a printer or generic
+  queue's QUEUE_FLAGS (PRINTER or GENERIC, /DEFAULT's FILE_PAGINATE and
+  file pages, /SEPARATE's job pages, RECORD_BLOCKING, JOB_SIZE_SCHED,
+  GENERIC_SELECTION, SWAP: Q02's 29500416, M07's 25386312), DEVICE_NAME,
+  the forms and their stocks (DEFAULT for a generic queue, as service 18
+  gave), PROCESSOR, JOB_SIZE_MINIMUM and _MAXIMUM, GENERIC_TARGET,
+  PENDING_JOB_BLOCK_COUNT, QUEUE_STATUS's QUEUE_LOWERCASE; a print
+  job's JOB_COPIES and JOB_COPIES_DONE (a byte), FORM_NAME, FORM_STOCK,
+  JOB_SIZE, OPERATOR_REQUEST, CHARACTERISTICS, and JOB_FLAGS's
+  LOWERCASE and job file options with their `_EXP` bits (no
+  JOB_LOG_SPOOL); a file's FILE_FLAGS (its own BURST, FLAG, TRAILER with
+  `_EXP`, DELETE, DOUBLE_SPACE, PAGE_HEADER, PASSALL, and PAGINATE when
+  it is paginated: M09A's 560 and 776), FILE_COPIES (a byte),
+  FIRST_PAGE, LAST_PAGE, FILE_SETUP_MODULES, and FILE_IDENTIFICATION's
+  28 bytes (a counted device name in 16, the file ID, the directory ID:
+  a job's file now keeps its directory's ID, its header's back link,
+  `rms.JobFile.Directory`, `jobqueue.File.Directory`), which F$GETQUI
+  writes as `(21,1,0)`. The kind flags select queues by kind (PRINTER
+  and SYMBIONT printer queues, GENERIC generic ones, BATCH batch ones).
+  Found: VMS 7.1's F$GETQUI signals `%JBC-E-NOJOBCTX` (J01A's
+  DISPLAY_FILE after a DISPLAY_ENTRY by number), where govax gave "";
+  govax now signals it, and NOQUECTX the same (unconfirmed). Tests:
+  `dclcmd`'s `TestPrintJobsOracle` now replays J01 to J64's F$GETQUI
+  lines too, `TestGetquiFormsOracle` (M02, M03),
+  `TestGetquiPrinterQueueOracle` (Q02, M07 but for /LIBRARY),
+  `TestGetquiPrintJobOracle` (M08 to M09A, the file IDs checked against
+  F$FILE_ATTRIBUTES's); `corevms`'s `TestGetquiForms` (services 3 to
+  10's sizes and searches), `TestGetquiPrintItems` (services 16's and
+  the second run's 7 to 10), `TestGetquiQueueKinds`. HELP LEXICALS
+  F$GETQUI. Found missing: `$SNDJBC`'s print job and file items
+  (ENTER_FILE's FILE_COPIES, JOB_COPIES, a job's FORM_NAME, ...) are
+  `JBC$_NOTSUPPORTED`, so services 20 to 47 can't yet be replayed: new
+  subtask 14A. Unconfirmed (DEVIATIONS.md): FILE_FLAGS gives a file's
+  own flag pages, not those its job or queue gives it; GENERIC_TARGET's
+  several queues are separated by commas; FILE_STATUS's EXECUTING is a
+  batch job's only; JOB_COPIES_DONE and FILE_COPIES_DONE are 0. Subtask
+  14 is done.

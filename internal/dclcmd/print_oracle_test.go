@@ -106,7 +106,7 @@ func TestPrintJobsOracle(t *testing.T) {
 	for _, c := range commands {
 		// J74's header line has a quote too many, and DCL's expression
 		// rule for what follows it differs (docs/DEVIATIONS.md).
-		if strings.Contains(c.command, "F$GETQUI") || strings.Contains(c.command, `"== J74 `) {
+		if strings.Contains(c.command, `"== J74 `) {
 			continue
 		}
 

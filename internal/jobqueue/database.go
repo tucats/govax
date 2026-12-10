@@ -279,6 +279,11 @@ type File struct {
 	// ID is the file's file ID, by which the job holds it.
 	ID FileID `json:"id"`
 
+	// Directory is its directory's file ID, its header's back link, for
+	// $GETQUI's FILE_IDENTIFICATION; zero in a job queued before it was
+	// kept.
+	Directory FileID `json:"directory,omitzero"`
+
 	// Blocks is the file's size in blocks when it was queued.
 	Blocks int `json:"blocks,omitempty"`
 

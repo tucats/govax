@@ -207,13 +207,10 @@ func TestGetquiSearches(t *testing.T) {
 		t.Errorf("DISPLAY_MANAGER OTHER: %#x", st)
 	}
 
-	// THIS_JOB from a process that isn't a batch job; forms left out.
+	// THIS_JOB from a process that isn't a batch job. (DISPLAY_FORM is
+	// getquiprint_test.go's.)
 	if _, st := ask(QueueQuery{Function: code("DISPLAY_JOB"), Flags: quiThisJob}); st != jbcNoSuchJob {
 		t.Errorf("DISPLAY_JOB THIS_JOB: %#x", st)
-	}
-
-	if _, st := ask(QueueQuery{Function: code("DISPLAY_FORM"), Name: "*", HasName: true}); st != jbcNotSupported {
-		t.Errorf("DISPLAY_FORM: %#x", st)
 	}
 
 	// An image's context (user mode) is apart from DCL's (supervisor).
