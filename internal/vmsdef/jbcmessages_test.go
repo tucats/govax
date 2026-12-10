@@ -87,8 +87,9 @@ func faoPattern(text string) *regexp.Regexp {
 
 // TestPrintingMessages checks the messages Phase 161 added outside the
 // JBC facility: QUEMAN's INVFORNAM as VMS 7.1 showed it
-// (testdata/prt161's F14), and govax's own print failure and the OPCOM
-// lines after it.
+// (testdata/prt161's F14), PSM's OPENIN as SHOW ENTRY showed a failed
+// job's condition (the third run's C03), and govax's own print failure
+// and the OPCOM lines after it.
 func TestPrintingMessages(t *testing.T) {
 	cases := []struct {
 		code uint32
@@ -97,6 +98,8 @@ func TestPrintingMessages(t *testing.T) {
 	}{
 		{QuemanInvForNam, []any{"PRT161_FORM_NAME_OF_32_CHARACTERS"},
 			"QUEMAN-F-INVFORNAM, 'PRT161_FORM_NAME_OF_32_CHARACTERS' is an invalid form name"},
+		{PSMOpenIn, nil, "PSM-E-OPENIN, error opening !AS as input"},
+		{0x0106109A, nil, "PSM-E-OPENIN, error opening !AS as input"},
 		{GovaxPrintFail, []any{1}, "GOVAX-E-PRINTFAIL, host print command failed, exit status 1"},
 		{GovaxPrintJob, []any{"MYJOB", "SYS$PRINT", 412}, "GOVAX-I-PRINTJOB, job MYJOB (queue SYS$PRINT, entry 412) not printed"},
 		{GovaxHostFile, []any{`"/tmp/govax-lpa0-queue/SYS_PRINT-MYJOB.LOG"`},

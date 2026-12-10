@@ -46,6 +46,7 @@ var DefinitionFamilies = map[string][]string{
 	"$LIBVMDEF":  {"LIB$K_VM", "LIB$M_VM"},
 	"$LKIDEF":    {"LKI$", "LKISND$", "LKIUSR$"},
 	"$LNMDEF":    {"LNM$"},
+	"$LPDEF":     {"LP$"},
 	"$MSGDEF":    {"MSG$"},
 	"$MTHDEF":    {"MTH$"},
 	"$NAMDEF":    {"NAM$"},

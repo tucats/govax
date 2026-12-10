@@ -277,6 +277,17 @@ rest marker jobs. M11's and M12's direct writes were refused, so they
 have no line of their own. M20 to M26 are most of the file's 6 MB: each
 job printed some 500 KB to 1.7 MB before it was ended.
 
+## The third run (2026-12-09)
+
+The author ran SETUP, DEFS, and END on the same VAX on 2026-12-09, 19:27
+to 19:29, kept as `vax/prt161c.raw` and `vax/prt161c.lpt`, then brought
+the objects back with `copyout.cmd` and ran `decode.go`. What it showed
+is the phase doc's A.6. Only `$LPDEF` assembled: VMS 7.1 has no
+`$PSMMSGDEF`, `$QMANMSGDEF`, or `$SMBMSGDEF` (each an unrecognized
+statement), so their objects hold no names and `defined.txt` lists
+`$LPDEF`'s alone. `prt161c.lpt` holds only C03's and C04's marker jobs
+and C04's file.
+
 ## The oracle tests
 
 None yet: the phase's subtasks 6 to 15 hold govax to this probe's

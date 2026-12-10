@@ -1,0 +1,42 @@
+# The names of the printing definitions, as real VAX MACRO (VMS 7.1)
+# assembled Phase 161's third run: testdata/prt161/decode.go wrote this
+# from testdata/prt161/vax/def_*.obj.
+
+# $LPDEF
+LP$M_BITMAPPED = 0x800
+LP$M_CR = 0x1
+LP$M_DAVFU = 0x8
+LP$M_FALLBACK = 0x200
+LP$M_LOWER = 0x80
+LP$M_MECHFORM = 0x2
+LP$M_PAGE_L = 0xff000000
+LP$M_PASSALL = 0x100
+LP$M_PRINTALL = 0x4
+LP$M_SIXELS = 0x400
+LP$M_TAB = 0x40
+LP$M_TRUNCATE = 0x20
+LP$M_WRAP = 0x10
+LP$S_LPDEF = 0x4
+LP$S_PAGE_L = 0x8
+LP$V_BITMAPPED = 0xb
+LP$V_CR = 0x0
+LP$V_DAVFU = 0x3
+LP$V_FALLBACK = 0x9
+LP$V_LOWER = 0x7
+LP$V_MECHFORM = 0x1
+LP$V_PAGE_L = 0x18
+LP$V_PASSALL = 0x8
+LP$V_PRINTALL = 0x2
+LP$V_SIXELS = 0xa
+LP$V_TAB = 0x6
+LP$V_TRUNCATE = 0x5
+LP$V_WRAP = 0x4
+LP$_LA11 = 0x2
+LP$_LA180 = 0x3
+LP$_LP11 = 0x1
+
+# $PSMMSGDEF
+
+# $QMANMSGDEF
+
+# $SMBMSGDEF

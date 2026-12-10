@@ -29,13 +29,16 @@ type QueueItem struct {
 // delta time ("   0 00:05:00.00", BAT98J's CPU_LIMIT). VMS 7.1 wrote the
 // UIC and the owner's by identifier ("[SYSTEM]", and "[0,0]" for an owner
 // the caller may not see), the protection as a file's ("SYSTEM=E,
-// OWNER=D, GROUP=R, WORLD=W"), and JOB_PID in hexadecimal.
+// OWNER=D, GROUP=R, WORLD=W"), and JOB_PID in hexadecimal; and
+// CONDITION_VECTOR as its first condition value in hexadecimal, eight
+// digits ("0106109A", a print job whose file was gone: testdata/prt161's
+// third run, C03).
 var queueItemForms = map[string]ItemForm{
 	"ACCOUNT_NAME": FormString, "AFTER_TIME": FormTime, "ASSIGNED_QUEUE_NAME": FormString,
 	"AUTOSTART_ON": FormString, "BASE_PRIORITY": FormNumber, "CHARACTERISTICS": FormCharacteristics,
 	"CHARACTERISTIC_NAME": FormString, "CHARACTERISTIC_NUMBER": FormNumber,
 	"CHECKPOINT_DATA": FormString, "CLI": FormString, "COMPLETED_BLOCKS": FormNumber,
-	"CONDITION_VECTOR": FormNumber, "CPU_DEFAULT": FormDelta, "CPU_LIMIT": FormDelta,
+	"CONDITION_VECTOR": FormHex, "CPU_DEFAULT": FormDelta, "CPU_LIMIT": FormDelta,
 	"DEFAULT_FORM_NAME": FormString, "DEFAULT_FORM_STOCK": FormString, "DEVICE_NAME": FormString,
 	"ENTRY_NUMBER": FormNumber, "EXECUTING_JOB_COUNT": FormNumber, "FILE_COPIES": FormNumber,
 	"FILE_COPIES_DONE": FormNumber, "FILE_COUNT": FormNumber, "FILE_FLAGS": FormNumber,

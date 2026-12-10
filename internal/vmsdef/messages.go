@@ -304,7 +304,22 @@ var otherFacilities = map[uint32]string{
 	205:          "DUMP",
 	215:          "SEARCH",
 	251:          "QUEMAN",
+	PSMFacility:  "PSM",
 }
+
+// PSMFacility is the print symbiont's facility number. VMS 7.1 has no
+// definition macro for it ($PSMMSGDEF assembled as an unrecognized
+// statement), but its condition showed it: a print job whose file was
+// deleted before it printed ended with %X0106109A, %PSM-E-OPENIN, "error
+// opening !AS as input" (testdata/prt161's third run, C03), facility 262
+// with the shared OPENIN message.
+const PSMFacility = 262
+
+// PSMOpenIn is PSM-E-OPENIN, the condition a print job ends with when
+// the symbiont can't open one of its files, the reason after it in the
+// job's condition vector. SHOW ENTRY shows its text as VMS 7.1 did, with
+// the !AS unfilled.
+const PSMOpenIn = PSMFacility<<16 | 0x1098 | 2
 
 // vaxMessages are messages VMS on a VAX words differently from the
 // message file govax's tables were made from, whose text is in places the

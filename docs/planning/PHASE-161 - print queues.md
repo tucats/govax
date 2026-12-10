@@ -7,9 +7,8 @@ done 2026-12-09: run on the simh VAX, its answers A.4, Part B adjusted;
 the second review answered the same day (every recommendation taken,
 and a banner key added, Decisions 4 and 8); the second run (Part D's
 section MORE) run the same day, its answers A.5. Subtask 3 (the old
-PRINT goes) done 2026-12-09. Subtask 4 under way: its messages are in,
-and a third, short run of the probe (DEFS) is written for the values
-neither run showed; waiting on the author's run.
+PRINT goes) done 2026-12-09. Subtask 4 (definitions and messages) done
+2026-12-09, with a third, short run of the probe (A.6). Next: subtask 5.
 
 The author's request (2026-12-09), in one phase even if it has more
 subtasks than usual: support VMS's PRINT command and print queues.
@@ -636,6 +635,40 @@ own case (`Mixed Case`); the driver still drops the escape and expands
 tabs (M33). TESTER's flag page has `UIC [PROT93,TESTER], under account
   at priority` (no account).
 
+### A.6 What the third run showed (2026-12-09)
+
+The third run (Part D's DEFS, `prt161c.script`), SETUP to END, 19:27 to
+19:29: `testdata/prt161/vax/prt161c.raw`, `prt161c.lpt` (the two marker
+jobs and C04's three lines), and the objects `vax/def_*.obj`, decoded
+into `defined.txt`.
+
+- **`$LPDEF`** (C01): `LP$V_CR` 0, `MECHFORM` 1 (SHOW PRINTER's
+  `Formfeed`), `PRINTALL` 2, `DAVFU` 3, `WRAP` 4, `TRUNCATE` 5, `TAB` 6,
+  `LOWER` 7, `PASSALL` 8, `FALLBACK` 9, `SIXELS` 10, `BITMAPPED` 11,
+  `PAGE_L` bits 24 to 31 (the page length); `LP$_LP11` 1, `LP$_LA11` 2,
+  `LP$_LA180` 3. So LPA0:'s DEVDEPEND, 1107296290, is page length 66,
+  MECHFORM, and TRUNCATE.
+- **No `$PSMMSGDEF`, `$QMANMSGDEF`, or `$SMBMSGDEF`** in VMS 7.1: each is
+  `%MACRO-E-UNRECSTMT`, and its object holds nothing.
+- **SET PRINTER** (C02): each characteristic set its `$LPDEF` bit in
+  DEVDEPEND and nothing in DEVDEPEND2, and its opposite cleared it, each
+  `$STATUS` `%X10000001`; SHOW PRINTER shows it (`Carriage_return`,
+  `Fallback`, `No Formfeed`, `Passall`, `Printall`, `Tab`, `No
+  Truncate`, `Wrap`). `/POLLED` is not 7.1's (`%DCL-W-IVQUAL`,
+  `%X00038240`). Each SET PRINTER counts one operation in SHOW PRINTER's
+  `Operations completed`, and SHOW PRINTER's characteristic lines are
+  laid out with tabs.
+- **A failed job's condition** (C03): SHOW ENTRY/FULL shows three lines
+  under `Retained on error`, `%PSM-E-OPENIN, error opening !AS as input`,
+  `-RMS-E-FNF, file not found`, `-SYSTEM-W-NOSUCHFILE, no such file`: a
+  job keeps a vector of conditions, not one. F$GETQUI's
+  CONDITION_VECTOR is the string `"0106109A"`, the first condition in
+  hexadecimal: PSM is facility 262, and its OPENIN the shared message's
+  number (govax's F$GETQUI gave the item as a number; corrected).
+- **A printed `/DELETE` file** (C04): there while its job is retained
+  (`Retained on completion`, its file line `/DELETE`), gone two seconds
+  after DELETE/ENTRY. Decision 13's reading is confirmed.
+
 ## Part B — decisions
 
 **Decision 1 — scope.** Line printer devices, printer (output)
@@ -693,7 +726,10 @@ carries the bit, so it differs from the VAX's 1107296290 by it
 (unconfirmed which bit: the definitions' `LP$M_LOWER`). *(The second
 run, A.5:)* bit 7 (128): DEVDEPEND 1107296418 when lower case, as SET
 PRINTER/LOWERCASE made it on the VAX, and a lower-case queue's `/FULL`
-shows `Lowercase` and its QUEUE_LOWERCASE is TRUE.
+shows `Lowercase` and its QUEUE_LOWERCASE is TRUE. *(The third run,
+A.6:)* every characteristic is its `$LPDEF` bit (`LP$M_CR` ...
+`LP$M_FALLBACK`), the page length DEVDEPEND's top byte; SET PRINTER has
+no `/POLLED` (7.1's DCL refuses it), so govax's has none either.
 
 **Decision 4 — configuration.** `vax.printer.lpaN.queue`,
 `vax.printer.lpaN.command`, and `vax.printer.lpaN.banner` (the
@@ -872,7 +908,10 @@ mounted form, `/DEFAULT` and `/SEPARATE` options; a job its form,
 file its print options (copies, `/PAGES`, header, space, feed, passall,
 delete, the per-file flag-page options); the database its forms, with
 DEFAULT always present. A Version 1 file loads as Version 2 (every
-queue a batch queue), and is saved as Version 2. The rules tables
+queue a batch queue), and is saved as Version 2. *(The third run,
+A.6:)* a job's condition becomes its vector, up to three condition
+values (the symbiont's, then the reason's, as SHOW ENTRY shows them), a
+Version 1 job's one condition its first. The rules tables
 (`queueRules`, `jobRules`) gain what differs for a printer queue, so
 they still read in one place.
 
@@ -887,7 +926,7 @@ entry, the default priority, and one file, the log, `/HEADER` (with
 `/DELETE` unless `/KEEP`); a failed batch job's log prints too. A
 `/DELETE` file, the log's or PRINT's, is deleted when its printed job
 leaves the queue: at once, or at DELETE/ENTRY when the queue retains it
-(A.4's reading of L01 and P74, unconfirmed). Deleting the print job
+(A.4's reading of L01 and P74, confirmed by the third run's C04, A.6). Deleting the print job
 before it prints leaves the log.
 
 **Decision 14 — no SYS$PRINT by default.** A new system has LPA0: but
@@ -928,12 +967,12 @@ Each is one commit, with tests, stopping for review.
    ECHO, the binding, `Machine.Print`, the operator entry, `print.hlp`;
    every test, STARTUP.COM, `vax.init`, and document changed;
    `multitest`'s operator test drops PRINT and ECHO.
-4. **Definitions and messages**: what the probe shows `vmsdef` lacks
+4. **Definitions and messages** (done 2026-12-09): what the probe shows `vmsdef` lacks
    (printer device characteristics, any `SJC$`/`QUI$` item or flag),
    `GOVAX-E-PRINTFAIL` and the OPCOM text; the service macros' new
-   items in bootdata if any. *(The messages are in, 2026-12-09; the
-   `LP$` bits and the PSM and QMAN facilities wait on the third run,
-   Part D's DEFS.)*
+   items in bootdata if any. *(With the third run, Part D's DEFS: `$LPDEF`
+   from real MACRO's object, the PSM facility from a job's condition;
+   A.6.)*
 5. **The host side** (Decisions 4, 5, 6, 15): a leaf package,
    `internal/hostprint`: the queue directory, the host file's name, the
    command and `%FILE%`, the shell, the `Runner`, deleting on success;
@@ -1322,3 +1361,25 @@ line its default (Decisions 4 and 8).
   then `defined.txt` goes into `vmsdef` (`gen -values`), `$LPDEF` into
   govax's macro library (`mkdefs`) and `DefinitionFamilies`, and the
   PSM messages into the tables.
+- **2026-12-09** Subtask 4, the third run: the author ran SETUP, DEFS,
+  and END on the simh VAX, 19:27 to 19:29 (`vax/prt161c.raw`,
+  `prt161c.lpt`), and `copyout.cmd` and `decode.go` after it; what it
+  showed is A.6. `$LPDEF`'s 31 names went into `vmsdef`'s Symbols (`gen
+  -values testdata/prt161/defined.txt`), into govax's macro library
+  (`mkdefs` reads the list; `go generate ./internal/bootdata`), and into
+  the FORTRAN and PL/I definition modules (`DefinitionFamilies`'s
+  `$LPDEF`); `TestDefinitionProbeObjects` now assembles `def_lp.mar` with
+  govax's macros and finds real MACRO's object, record for record. The
+  three message macros VMS 7.1 doesn't have, so the PSM facility came
+  from C03's condition, `%X0106109A`: `vmsdef.PSMFacility` (262) in
+  `otherFacilities`, and `PSMOpenIn`, the shared OPENIN in it, which
+  formats as SHOW ENTRY showed it, `!AS` and all
+  (`TestPrintingMessages`). QMAN's number stays unknown, and nothing
+  needs it: QUENOTSTART is OPCOM's text, which subtask 8 writes as the
+  probe shows it. Found and fixed: F$GETQUI's CONDITION_VECTOR, a number
+  in govax, is VMS's eight hexadecimal digits of the first condition
+  (`FormHex`; `TestItemForms`, `TestItemText`). For later subtasks: a
+  job's condition is a vector of three (Decision 12, subtask 7); SET
+  PRINTER has no `/POLLED` in 7.1, counts one operation, and SHOW
+  PRINTER's lines use tabs (subtask 6); C04 confirmed Decision 13's
+  `/DELETE` timing. Subtask 4 is done.

@@ -19,7 +19,9 @@
 // probe's objects); and, since Phase 113, testdata/svc113/defined.txt
 // ($DIBDEF, the device information buffer of $GETCHN and $GETDEV); and,
 // since Phase 114, testdata/for114/defined.txt ($CVTDEF, CVT$CONVERT_FLOAT's
-// type codes and options, from the probe's object). The
+// type codes and options, from the probe's object); and, since Phase 161,
+// testdata/prt161/defined.txt ($LPDEF, the line printer's characteristics,
+// from the third run's object). The
 // macros are generated from those lists, not written from VMS's own.
 //
 // A few families real MACRO's probes never covered come instead from
@@ -57,6 +59,7 @@ var defined = []string{
 	filepath.Join("..", "..", "testdata", "bat98", "defined.txt"),
 	filepath.Join("..", "..", "testdata", "svc113", "defined.txt"),
 	filepath.Join("..", "..", "testdata", "for114", "defined.txt"),
+	filepath.Join("..", "..", "testdata", "prt161", "defined.txt"),
 }
 
 // libraryFamilies are the families taken from STARLET.OLB's definition

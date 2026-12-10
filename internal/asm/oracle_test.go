@@ -98,18 +98,21 @@ func toUpperASCII(s string) string {
 
 // TestDefinitionProbeObjects assembles the multiprocessing program's
 // definition probes (testdata/mp/defs: each a $xxxDEF macro called with
-// GLOBAL, Phases 45, 46, and 48), and Phase 114's ($CVTDEF,
-// testdata/for114), with govax's own STARLET.MLB and checks each object
-// against real MACRO's, record for record: the macros mkdefs generated
-// from defined.txt define the same names, with the same values, in the
-// same order.
+// GLOBAL, Phases 45, 46, and 48), Phase 114's ($CVTDEF,
+// testdata/for114), and Phase 161's $LPDEF (testdata/prt161; its other
+// probes named macros VMS 7.1 doesn't have, and made no object to
+// compare), with govax's own STARLET.MLB and checks each object against
+// real MACRO's, record for record: the macros mkdefs generated from
+// defined.txt define the same names, with the same values, in the same
+// order.
 func TestDefinitionProbeObjects(t *testing.T) {
 	var sources []string
 
-	for _, d := range []string{filepath.Join("mp", "defs"), "for114"} {
-		found, err := filepath.Glob(filepath.Join("..", "..", "testdata", d, "def_*.mar"))
+	for _, p := range []string{filepath.Join("mp", "defs", "def_*.mar"), filepath.Join("for114", "def_*.mar"),
+		filepath.Join("prt161", "def_lp.mar")} {
+		found, err := filepath.Glob(filepath.Join("..", "..", "testdata", p))
 		if err != nil || len(found) == 0 {
-			t.Fatalf("the definition probes in %s: %v, %v", d, found, err)
+			t.Fatalf("the definition probes %s: %v, %v", p, found, err)
 		}
 
 		sources = append(sources, found...)

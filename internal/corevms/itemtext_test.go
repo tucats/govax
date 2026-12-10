@@ -28,6 +28,9 @@ func TestItemText(t *testing.T) {
 		{FormNumber, itemByte(1).data, StyleLIB, "1"},
 		{FormString, "SYSTEM      ", StyleLIB, "SYSTEM      "},
 		{FormHex, itemLong(0x2A).data, StyleLIB, "0000002A"},
+		// A job's CONDITION_VECTOR, three longwords: the first alone
+		// (testdata/prt161's third run, C03).
+		{FormHex, itemLong(0x0106109A).data + "\x00\x00\x00\x00\x00\x00\x00\x00", StyleDCL, "0106109A"},
 		{FormPrivileges, itemQuad(tmpmbx | netmbx).data, StyleLIB, "TMPMBX,NETMBX"},
 		{FormPrivileges, itemQuad(0).data, StyleDCL, ""},
 		{FormBoolean, itemLong(3).data, StyleLIB, "TRUE"},
@@ -81,6 +84,7 @@ func TestItemForms(t *testing.T) {
 		{DVIItemForm("DVI$_VPROT", StyleDCL), FormProtection, "VPROT"},
 		{DVIItemForm("DVI$_ACPTYPE", StyleLIB), FormACP, "ACPTYPE"},
 		{DVIItemForm("DVI$_DEVCLASS", StyleLIB), FormNumber, "DEVCLASS"},
+		{queueItemNamedForm(t, "CONDITION_VECTOR"), FormHex, "CONDITION_VECTOR"},
 	}
 
 	for _, c := range cases {
@@ -88,6 +92,18 @@ func TestItemForms(t *testing.T) {
 			t.Errorf("%s: form %d, want %d", c.what, c.got, c.want)
 		}
 	}
+}
+
+// queueItemNamedForm is F$GETQUI's item name's form.
+func queueItemNamedForm(t *testing.T, name string) ItemForm {
+	t.Helper()
+
+	it, ok := QueueItemNamed(name)
+	if !ok {
+		t.Fatalf("no F$GETQUI item %s", name)
+	}
+
+	return it.Form
 }
 
 // TestItemLongword: an item's value read from its bytes, short data
