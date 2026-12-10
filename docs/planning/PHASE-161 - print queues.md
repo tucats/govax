@@ -1051,7 +1051,7 @@ Each is one commit, with tests, stopping for review.
     they were `JBC$_NOTSUPPORTED`.
 15. **Generic queues** (kept by the review; done 2026-12-09): `/GENERIC=(...)`,
     routing, `/[NO]ENABLE_GENERIC`, SHOW QUEUE.
-16. **End to end**: a multiuser scenario: two users print on SYS$PRINT
+16. **End to end** (done 2026-12-09): a multiuser scenario: two users print on SYS$PRINT
     and a second queue on LPA1:, a held job, a failing command and its
     kept file, a batch job's log printed and deleted, govax stopped with
     a job pending and started again; SYSTARTUP_VMS.COM's commented block
@@ -1907,3 +1907,26 @@ line its default (Decisions 4 and 8).
   own to start takes none from a generic queue; the brief listing's
   plain `Pending`; a generic job's PENDING_JOB_REASON. Subtask 15 is
   done.
+- 2026-12-09: subtask 16, end to end, every print through the host's
+  own shell (`hostprint.ShellRunner`), its command one that copies the
+  host file into a directory of the test's (`cp`; `Copy-Item` on
+  Windows), never a printer (Decision 15). `multitest`'s
+  `TestPrintingMultiuser`: a multiuser govax, SYS$PRINT on LPA0: and
+  LAB_PRINT on LPA1: (LPA1: made by its own keys), ALICE and BOB
+  printing on SYS$PRINT at once, ALICE's held job printing when
+  released, BOB's job to LAB_PRINT printed, then, LPA1:'s command made
+  to fail, his next retained on error with its host file kept in LPA1:'s
+  queue directory, and ALICE's batch job's log printed on SYS$PRINT (its
+  header line and accounting, as VMS's) and deleted. `console`'s
+  `TestPrintJobAcrossSessions`: a job entered on a stopped SYS$PRINT
+  waits through govax's stop; the next session's manager finds it
+  `Pending (queue stopped)`, and it prints when SYS$PRINT starts.
+  SYSTARTUP_VMS.COM gains Decision 14's commented block, "print queue",
+  which starts the manager, makes SYS$PRINT on LPA0: if there is none,
+  and starts it; `TestSystartupPrintBlock` runs it uncommented, twice
+  (`startupBlock` now shared with `TestSystartupBatchBlock`). By hand,
+  the real `govax` (HOME in a scratch directory, its profile's
+  `vax.printer.default.command` `cp %FILE% <dir>/`): PRINT/FLAG, a
+  generic queue's job routed to SYS$PRINT, and /COPIES=2 (two copies, a
+  form feed between) came out in the directory as expected. Subtask 16
+  is done.

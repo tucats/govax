@@ -286,6 +286,45 @@ func TestBatchSecondSession(t *testing.T) {
 	}
 }
 
+// startupBlock copies the block of the SYSTARTUP_VMS.COM govax supplies
+// between "-- name: begin --" and "-- name: end --", each line's "$! "
+// taken off as its comment says, to the procedure spec.
+func startupBlock(t *testing.T, dispatch func(string) string, name, spec string) {
+	t.Helper()
+
+	text, err := fs.ReadFile(bootdata.FS, "systartup_vms.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, block, ok := strings.Cut(string(text), "$!  -- "+name+": begin --\n")
+	block, _, found := strings.Cut(block, "$!  -- "+name+": end --\n")
+
+	if !ok || !found {
+		t.Fatalf("SYSTARTUP_VMS.COM has no %s block", name)
+	}
+
+	lines := make([]string, 0)
+
+	for _, line := range strings.SplitAfter(strings.TrimSuffix(block, "\n"), "\n") {
+		rest, ok := strings.CutPrefix(line, "$! ")
+		if !ok {
+			t.Fatalf("a line not commented as the block's comment says: %q", line)
+		}
+
+		lines = append(lines, rest)
+	}
+
+	host := filepath.Join(t.TempDir(), "block.com")
+	if err := os.WriteFile(host, []byte(strings.Join(lines, "")+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := dispatch(`COPY "` + host + `"/HOST ` + spec + `/QUIET`); got != "" {
+		t.Fatalf("COPY: %s", got)
+	}
+}
+
 // TestSystartupBatchBlock runs the batch queue lines of the
 // SYSTARTUP_VMS.COM govax supplies, with their "$! " taken off as its
 // comment says: the manager started, SYS$BATCH made and started, so that
@@ -299,39 +338,8 @@ func TestSystartupBatchBlock(t *testing.T) {
 		t.Skip("runs batch jobs")
 	}
 
-	text, err := fs.ReadFile(bootdata.FS, "systartup_vms.com")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	_, block, ok := strings.Cut(string(text), "$!  -- batch queue: begin --\n")
-	block, _, found := strings.Cut(block, "$!  -- batch queue: end --\n")
-
-	if !ok || !found {
-		t.Fatal("SYSTARTUP_VMS.COM has no batch queue block")
-	}
-
-	lines := make([]string, 0)
-	
-	for _, line := range strings.SplitAfter(strings.TrimSuffix(block, "\n"), "\n") {
-		rest, ok := strings.CutPrefix(line, "$! ")
-		if !ok {
-			t.Fatalf("a line not commented as the block's comment says: %q", line)
-		}
-
-		lines = append(lines, rest)
-	}
-
-	host := filepath.Join(t.TempDir(), "batchq.com")
-	if err := os.WriteFile(host, []byte(strings.Join(lines, "")+"\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
 	_, dispatch := batchConsole(t)
-
-	if got := dispatch(`COPY "` + host + `"/HOST DUA1:[SYSMGR]BATCHQ.COM/QUIET`); got != "" {
-		t.Fatalf("COPY: %s", got)
-	}
+	startupBlock(t, dispatch, "batch queue", "DUA1:[SYSMGR]BATCHQ.COM")
 
 	if got := dispatch("@DUA1:[SYSMGR]BATCHQ"); got != "" {
 		t.Errorf("the block: %q", got)
@@ -350,6 +358,38 @@ func TestSystartupBatchBlock(t *testing.T) {
 	dispatch("STOP/QUEUE/NEXT SYS$BATCH")
 
 	if got := dispatch("@DUA1:[SYSMGR]BATCHQ"); got != "" {
+		t.Errorf("the block again: %q", got)
+	}
+}
+
+// TestSystartupPrintBlock runs the print queue lines of the
+// SYSTARTUP_VMS.COM govax supplies (Phase 161's Decision 14), with their
+// "$! " taken off: SYS$PRINT made on LPA0: and started, so that PRINT
+// without /QUEUE prints (here through no host command: the console's
+// printers print nothing in a test). Run again, they find SYS$PRINT.
+func TestSystartupPrintBlock(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	_, dispatch := batchConsole(t)
+	startupBlock(t, dispatch, "print queue", "DUA1:[SYSMGR]PRINTQ.COM")
+
+	if got := dispatch("@DUA1:[SYSMGR]PRINTQ"); got != "" {
+		t.Errorf("the block: %q", got)
+	}
+
+	if got := dispatch("SHOW QUEUE SYS$PRINT"); !strings.HasPrefix(got, "Printer queue SYS$PRINT, idle, on GOVAX::LPA0:") {
+		t.Errorf("SHOW QUEUE: %q", got)
+	}
+
+	if got := dispatch("PRINT BAT98$DISK:[000000]BAT98OK.COM"); !strings.Contains(got, "(queue SYS$PRINT, entry ") {
+		t.Errorf("PRINT: %q", got)
+	}
+
+	dispatch("STOP/QUEUE/NEXT SYS$PRINT")
+
+	if got := dispatch("@DUA1:[SYSMGR]PRINTQ"); got != "" {
 		t.Errorf("the block again: %q", got)
 	}
 }

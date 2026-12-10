@@ -52,6 +52,25 @@ $! $ start/queue sys$batch
 $! $ set on
 $!  -- batch queue: end --
 $!
+$!  A print queue (HELP PRINT, HELP INITIALIZE /QUEUE). LPA0:, govax's
+$!  line printer, prints on the host: what VMS would send the printer is
+$!  written to a host file, which the host's print command prints (by
+$!  default "lp %FILE%", on Windows Out-Printer; HELP CONFIGURATION KEYS
+$!  tells how to choose another, vax.printer.default.command). These
+$!  lines, once you take the "$! " from the front of each, start the
+$!  manager the first time, make the printer queue SYS$PRINT on LPA0: if
+$!  there is none, and start it, so that PRINT works without /QUEUE. Like
+$!  the batch queue's, they need a SYSTEM session.
+$!
+$!  -- print queue: begin --
+$! $ set noon
+$! $ start/queue/manager
+$! $ if f$getqui("DISPLAY_QUEUE","QUEUE_NAME","SYS$PRINT") .eqs. "" then -
+$!      initialize/queue/on=lpa0: sys$print
+$! $ start/queue sys$print
+$! $ set on
+$!  -- print queue: end --
+$!
 $!  WHAT, a command that shows what each user is running (its help, and
 $!  how to turn it on, are in SYS$EXAMPLES:WHAT.TXT). To see every
 $!  user's processes it needs the WORLD privilege, which installing it
