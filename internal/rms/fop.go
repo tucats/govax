@@ -18,8 +18,10 @@ import (
 //     and with DLT then deleted. That VAX had no queue that ran: it returned
 //     RMS$_NORMAL and the file stayed, even with DLT. govax has batch queues
 //     (Phase 98), so SCF enters the file in SYS$BATCH when Context.SubmitBatch
-//     can (PHASE-129's A.17), deleted after the job with DLT; otherwise, and
-//     for SPL (govax has no print queues), the file stays.
+//     can (PHASE-129's A.17), deleted after the job with DLT; and print
+//     queues (Phase 161), so SPL enters it in SYS$PRINT when
+//     Context.PrintFile can, deleted once printed with DLT. Otherwise the
+//     file stays.
 //   - FAB$V_TEF, on $CLOSE of a file written: the blocks past its end of file
 //     are given back, as DCL's own files' are (autoextend.go's closeTruncate).
 var (
@@ -40,6 +42,17 @@ func (ctx *Context) submitAtClose(h *FileHandle, fop uint32) {
 	}
 
 	_ = ctx.SubmitBatch(h.Found.resultant().String(), fop&fopDLT != 0)
+}
+
+// printAtClose carries out FAB$V_SPL on $CLOSE: the file h had open
+// entered as a print job, when there is a queue to take it. A failure
+// leaves the file where it is; $CLOSE succeeds either way.
+func (ctx *Context) printAtClose(h *FileHandle, fop uint32) {
+	if fop&fopSPL == 0 || ctx.PrintFile == nil || h.Found == nil || h.File == nil || h.File.MarkedForDelete() {
+		return
+	}
+
+	_ = ctx.PrintFile(h.Found.resultant().String(), fop&fopDLT != 0)
 }
 
 // makeTemporary takes a file just created by name out of its directory, as

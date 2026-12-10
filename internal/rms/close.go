@@ -138,6 +138,7 @@ func SysClose(ctx *Context, argv []uint32) (uint32, error) {
 		}
 
 		ctx.submitAtClose(handle, fop)
+		ctx.printAtClose(handle, fop)
 	}
 
 	// Freeing the IFI slot happens last, only once the close itself has

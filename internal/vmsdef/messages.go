@@ -409,20 +409,24 @@ const (
 // GovaxPrintFail is GOVAX-E-PRINTFAIL, the condition a print job ends
 // with when the host's print command for one of its files can't start or
 // exits with a nonzero status (docs/planning/PHASE-161 - print
-// queues.md, Decision 10); its one $FAO parameter is the exit status.
-// VMS has no host to print on, so no condition of its own fits.
+// queues.md, Decision 10). It has no $FAO parameter: a job keeps its
+// ending conditions without their arguments, as VMS's queue manager does,
+// so SHOW QUEUE and SYNCHRONIZE show it as written. VMS has no host to
+// print on, so no condition of its own fits.
 //
-// GovaxPrintJob and GovaxHostFile are the lines that follow it in the
-// OPCOM message the operator gets: the job (its name, queue, and entry)
-// and the host file left in the queue directory, by its host path in
-// double quotes. A third line, -GOVAX-I-REASON, is the command's first
-// line of error output, if it wrote one.
+// GovaxExitStatus, GovaxPrintJob, and GovaxHostFile are the lines that
+// follow it in the OPCOM message the operator gets: the command's exit
+// status (when it ran), the job (its name, queue, and entry), and the
+// host file left in the queue directory, by its host path in double
+// quotes. A last line, -GOVAX-I-REASON, is the command's first line of
+// error output, if it wrote one.
 //
-// Messages 4, 5, and 6, severities E, I, and I.
+// Messages 4 to 7, severities E, I, I, and I.
 const (
-	GovaxPrintFail = GovaxFacility<<16 | 1<<15 | 4<<3 | 2
-	GovaxPrintJob  = GovaxFacility<<16 | 1<<15 | 5<<3 | 3
-	GovaxHostFile  = GovaxFacility<<16 | 1<<15 | 6<<3 | 3
+	GovaxPrintFail  = GovaxFacility<<16 | 1<<15 | 4<<3 | 2
+	GovaxPrintJob   = GovaxFacility<<16 | 1<<15 | 5<<3 | 3
+	GovaxHostFile   = GovaxFacility<<16 | 1<<15 | 6<<3 | 3
+	GovaxExitStatus = GovaxFacility<<16 | 1<<15 | 7<<3 | 3
 )
 
 // Messages VMS 7.1's utilities showed whose condition values aren't in
@@ -469,7 +473,8 @@ var govaxMessages = map[uint32]Message{
 	GovaxNotImplemented & messageKeyMask: {Facility: "GOVAX", Ident: "NOTIMPL", Text: "routine !AS is not implemented in govax", FAOCount: 1},
 	GovaxNoGeneration & messageKeyMask:   {Facility: "GOVAX", Ident: "NOGENERATION", Text: "a CONTROLLED variable was used or freed with no generation allocated"},
 	GovaxFreeNull & messageKeyMask:       {Facility: "GOVAX", Ident: "FREENULL", Text: "FREE was given a null pointer"},
-	GovaxPrintFail & messageKeyMask:      {Facility: "GOVAX", Ident: "PRINTFAIL", Text: "host print command failed, exit status !UL", FAOCount: 1},
+	GovaxPrintFail & messageKeyMask:      {Facility: "GOVAX", Ident: "PRINTFAIL", Text: "host print command failed"},
+	GovaxExitStatus & messageKeyMask:     {Facility: "GOVAX", Ident: "EXITSTATUS", Text: "the command's exit status was !UL", FAOCount: 1},
 	GovaxPrintJob & messageKeyMask:       {Facility: "GOVAX", Ident: "PRINTJOB", Text: "job !AS (queue !AS, entry !UL) not printed", FAOCount: 3},
 	GovaxHostFile & messageKeyMask:       {Facility: "GOVAX", Ident: "HOSTFILE", Text: "host file !AS kept", FAOCount: 1},
 }

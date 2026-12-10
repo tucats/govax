@@ -577,7 +577,8 @@ func (sys *System) afterPrintJob(j *jobqueue.Job, status uint32) {
 // printFailed tells the operators that the job j's host command failed
 // (Decision 10), from the job controller (j nil for a direct write's):
 //
-//	%GOVAX-E-PRINTFAIL, host print command failed, exit status 1
+//	%GOVAX-E-PRINTFAIL, host print command failed
+//	-GOVAX-I-EXITSTATUS, the command's exit status was 1
 //	-GOVAX-I-PRINTJOB, job MYJOB (queue SYS$PRINT, entry 412) not printed
 //	-GOVAX-I-HOSTFILE, host file "/tmp/govax-lpa0-queue/SYS_PRINT-MYJOB.LOG" kept
 //	-GOVAX-I-REASON, lp: Error - The printer or class does not exist.
@@ -587,7 +588,12 @@ func (sys *System) printFailed(j *jobqueue.Job, hostPath string, res hostprint.R
 		return
 	}
 
-	lines := []string{"%" + vmsdef.FormatMessage(vmsdef.GovaxPrintFail, uint64(res.Status))}
+	lines := []string{"%" + vmsdef.FormatMessage(vmsdef.GovaxPrintFail)}
+
+	// A command that couldn't start has no exit status of its own.
+	if res.Started {
+		lines = append(lines, "-"+vmsdef.FormatMessage(vmsdef.GovaxExitStatus, uint64(res.Status)))
+	}
 
 	// A direct write to the printer (printdirect.go) has no job.
 	if j != nil {

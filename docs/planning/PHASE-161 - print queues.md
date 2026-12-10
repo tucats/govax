@@ -915,6 +915,11 @@ each line a condition of govax's facility (`vmsdef.GovaxPrintFail`,
 `GovaxPrintJob`, `GovaxHostFile`, messages 4 to 6), the last only when
 the command wrote an error line; the job's own condition, which SHOW
 ENTRY shows under `Retained on error`, is the first line's.
+*(Changed in the close-out, subtask 17:)* PRINTFAIL has no `$FAO`
+argument (`host print command failed`), since a job keeps its condition
+without arguments and SHOW QUEUE showed `exit status !UL`; the status
+is a line of its own after it, `-GOVAX-I-EXITSTATUS, the command's exit
+status was 1` (message 7), when the command ran.
 
 **Decision 11 — writing to the device.** A program or command that
 opens LPAn: for output (COPY to it, OPEN/WRITE, `/OUTPUT=LPA0:`, a

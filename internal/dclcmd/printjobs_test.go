@@ -203,7 +203,7 @@ func TestPrintJobFails(t *testing.T) {
 	}
 
 	out := s.Run("SHOW ENTRY " + entry)
-	if !strings.Contains(out, "Retained on error") || !strings.Contains(out, "%GOVAX-E-PRINTFAIL, host print command failed, exit status") {
+	if !strings.Contains(out, "Retained on error") || !strings.Contains(out, "%GOVAX-E-PRINTFAIL, host print command failed\n") {
 		t.Errorf("SHOW ENTRY:\n%s", out)
 	}
 }

@@ -439,6 +439,7 @@ func (env *Environment) rmsContext() *rms.Context {
 		Credentials:       env.Credentials,
 
 		SubmitBatch: env.submitClosed,
+		PrintFile:   env.printClosed,
 	}
 }
 
@@ -447,6 +448,18 @@ func (env *Environment) rmsContext() *rms.Context {
 // set (rms's fop.go).
 func (env *Environment) submitClosed(spec string, delete bool) error {
 	_, err := env.SubmitJob(JobRequest{Queue: "SYS$BATCH", Files: []string{spec}, Priority: -1, Delete: delete})
+
+	return err
+}
+
+// printClosed enters a file a $CLOSE with FAB$V_SPL closed as a print
+// job in SYS$PRINT, as the process's own, deleted once printed if delete
+// is set (rms's fop.go).
+func (env *Environment) printClosed(spec string, delete bool) error {
+	_, err := env.SubmitJob(JobRequest{
+		Queue: "SYS$PRINT", Files: []string{spec}, Priority: -1, Print: true, Restart: true,
+		FileSets: []func(*jobqueue.File){func(f *jobqueue.File) { f.Delete = delete }},
+	})
 
 	return err
 }

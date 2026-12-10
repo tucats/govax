@@ -452,6 +452,52 @@ func TestFOPSubmitBatch(t *testing.T) {
 	}
 }
 
+// TestFOPPrintFile: FAB$V_SPL at $CLOSE enters the file in SYS$PRINT
+// through Context.PrintFile (Phase 161), with DLT for its deletion once
+// printed; a print that fails leaves the file and the $CLOSE succeeds.
+func TestFOPPrintFile(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		fop    uint32
+		fail   bool
+		delete bool
+	}{
+		{"SPL", fopSPL, false, false},
+		{"SPL and DLT", fopSPL | fopDLT, false, true},
+		{"no queue", fopSPL, true, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := newCreateFixture(t, true)
+
+			var specs []string
+
+			var deletes []bool
+
+			f.ctx.PrintFile = func(spec string, delete bool) error {
+				specs, deletes = append(specs, spec), append(deletes, delete)
+				if c.fail {
+					return errors.New("no queue manager")
+				}
+
+				return nil
+			}
+
+			newFileFAB(t, f.ctx, "DUA0:REPORT.LIS", facPut, 80, 0)
+			wantSts(t, "$CREATE", service(t, f.ctx, SysCreate, testFabAddr), rmsNormal)
+			putLongwordAt(t, f.ctx, testFabAddr+fabFOP, c.fop)
+			wantSts(t, "$CLOSE", service(t, f.ctx, SysClose, testFabAddr), rmsNormal)
+
+			if len(specs) != 1 || !strings.Contains(specs[0], "REPORT.LIS") || deletes[0] != c.delete {
+				t.Errorf("PrintFile got %q, %v", specs, deletes)
+			}
+
+			putLongwordAt(t, f.ctx, testFabAddr+fabFOP, 0)
+			putByte(t, f.ctx, testFabAddr+fabFAC, facGet)
+			wantSts(t, "$OPEN", service(t, f.ctx, SysOpen, testFabAddr), rmsNormal)
+		})
+	}
+}
+
 // TestFOPTruncate: FAB$V_TEF at the $CLOSE of a file written gives back
 // the blocks past its end of file (PHASE-129's A.17): a file made with 40
 // blocks and one record has fewer when opened again; without TEF, all 40.

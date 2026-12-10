@@ -112,6 +112,12 @@ type Context struct {
 	// queue running.
 	SubmitBatch func(spec string, delete bool) error
 
+	// PrintFile, if set, enters a print job of the file spec names in
+	// SYS$PRINT, deleted once printed if delete is set: what a $CLOSE
+	// with FAB$V_SPL does (fop.go, Phase 161). Unset, or failing, the
+	// file is left as it is, as SubmitBatch's is.
+	PrintFile func(spec string, delete bool) error
+
 	// Devices opens the record devices (mailboxes, NL:) a file
 	// specification may name (recdevice.go); nil means none can be.
 	Devices DeviceOpener
