@@ -3485,7 +3485,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     DELETE/ENTRY, and /RESET never find it between two records of a file, and the host
     file printing then doesn't end with VMS's `%JBC-F-JOBABORT` lines (Decision 9's A.5);
     the command running is left to finish and the job's later files aren't printed.
-    /DELETE's files are deleted by the job controller when every file has printed. A
+    /DELETE's files are deleted by the job controller when the job, having printed (ended
+    well on its printer), leaves its queue, at once or at DELETE/ENTRY of the retained
+    job (subtask 13, as A.6's C04); a job ended on a failure leaves them (unconfirmed). A
     file deleted since it was queued is `-SYSTEM-W-NOSUCHFILE`. The flag pages describe
     a file's records in VMS's words for a VFC print file, and in the same style, govax's,
     for the other formats ("variable length with implied (CR) carriage control").
@@ -3496,4 +3498,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     program's records are printed as carriage-return records whatever its FAB's RAT
     (unconfirmed); the printer's protection (S:RWPL,O:RWPL,G,W) isn't checked. The Go
     utilities' own /OUTPUT to a printer (DIRECTORY/OUTPUT=LPA0:) is still RMS$_DNR: open.
+  - **A batch job's log** (subtask 13): its print job is entered when the batch job's
+    process is gone, as the job controller; its entry is the next, as VMS's was, but
+    its Submitted time is govax's (VMS's came a few hundredths later too). `/PRINTER`
+    with no queue is SYS$PRINT, checked but not shown as the job's `/PRINT=`
+    (unconfirmed); $SNDJBC's `SJC$_LOG_QUEUE` on an existing job (SET ENTRY's) isn't
+    checked (unconfirmed). A log whose print queue went away, or SYS$PRINT that isn't
+    there or doesn't print, is kept unless `/NOKEEP` (unconfirmed).
 - **Status**: open: J74's expression rule; P63's Qualifiers line; the Go utilities' /OUTPUT to a printer. The rest are unconfirmed.

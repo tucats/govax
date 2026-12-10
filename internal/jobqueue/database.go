@@ -68,6 +68,12 @@ type Database struct {
 	// Forms are the forms, in order of name, DEFAULT always among them
 	// (forms.go).
 	Forms []Form `json:"forms"`
+
+	// released are the printed jobs removed since TakeReleased last
+	// took them, whose /DELETE files are the caller's to delete. They
+	// aren't saved: the caller takes them in the update that removed
+	// them.
+	released []*Job
 }
 
 // Manager is the queue manager's state (SHOW QUEUE/MANAGER).
@@ -342,12 +348,14 @@ type Job struct {
 	LogFile string `json:"log_file,omitempty"`
 	NoLog   bool   `json:"no_log,omitempty"`
 
-	// Keep is /KEEP, NoKeep /NOKEEP (the log deleted after the job);
-	// NoPrinter is /NOPRINTER. With no print queues (Decision 1) the log
-	// is kept unless /NOKEEP.
-	Keep      bool `json:"keep,omitempty"`
-	NoKeep    bool `json:"no_keep,omitempty"`
-	NoPrinter bool `json:"no_printer,omitempty"`
+	// Keep is /KEEP, NoKeep /NOKEEP, NoPrinter /NOPRINTER, and LogQueue
+	// /PRINTER's queue ("" for SYS$PRINT): a batch job's log is printed
+	// there when the job ends, /DELETE unless /KEEP, or, /NOPRINTER, kept
+	// unless /NOKEEP (Decision 13).
+	Keep      bool   `json:"keep,omitempty"`
+	NoKeep    bool   `json:"no_keep,omitempty"`
+	NoPrinter bool   `json:"no_printer,omitempty"`
+	LogQueue  string `json:"log_queue,omitempty"`
 
 	// After is /AFTER's time, zero when none.
 	After time.Time `json:"after,omitzero"`
@@ -464,6 +472,13 @@ type Job struct {
 	// is on unless /NORESTART, and SHOW ENTRY shows its options as a
 	// print job's (/NORESTART, not /RESTART=queue).
 	Print bool `json:"print,omitempty"`
+
+	// Printed says the print job has printed: it ended on a printer
+	// queue with a success. Its /DELETE files are deleted when it leaves
+	// the queue (Database.TakeReleased), at once or, retained, when it
+	// is deleted; a job deleted before it printed leaves them (A.4's
+	// L05A, A.6's C04).
+	Printed bool `json:"printed,omitempty"`
 }
 
 // Condition is the first value of the job's condition vector, 0 for

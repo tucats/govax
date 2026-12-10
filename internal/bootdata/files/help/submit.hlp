@@ -45,8 +45,9 @@
 
    SHOW ENTRY and SHOW QUEUE display the job.  SET ENTRY changes it,
    DELETE/ENTRY deletes it (and ends it if it is running), and
-   SYNCHRONIZE waits for it to end.  govax has no print queues, so the
-   log file of a job is kept on disk.
+   SYNCHRONIZE waits for it to end.  When the job ends, its log file is
+   printed on SYS$PRINT (or the /PRINTER queue), if that queue exists,
+   and deleted once printed; see /KEEP and /PRINTER.
 
    A started queue runs its pending jobs while it is running fewer than
    its /JOB_LIMIT, the highest /PRIORITY first, and then in the order in
@@ -167,8 +168,10 @@
 
       /[NO]KEEP
 
-   Keeps the log file of the job after the job ends (the default,
-   because govax has no print queues).  /NOKEEP deletes it.
+   Keeps the log file of the job after it is printed.  By default the
+   printed log is deleted when its print job leaves the queue.  With
+   /NOPRINTER the log is kept unless /NOKEEP is given; /NOKEEP deletes
+   a log that is not printed.
 
 /LOG_FILE
 
@@ -221,9 +224,12 @@
 
       /[NO]PRINTER[=queue]
 
-   VMS prints the log on a print queue.  govax has no print queues, so
-   /PRINTER=queue causes %SUBMIT-F-CREJOB with -JBC-E-NODSTQUE.
-   /NOPRINTER (or no /PRINTER) keeps the log.
+   Prints the log file on the named printer queue when the job ends
+   (default SYS$PRINT).  The print job has the job's name, prints the
+   log with /HEADER, and deletes it unless /KEEP.  A queue that does
+   not exist causes %SUBMIT-F-CREJOB with -JBC-E-NODSTQUE, and a batch
+   queue -JBC-F-INCDSTQUE.  /NOPRINTER does not print the log.  If
+   SYS$PRINT does not exist, the log is not printed.
 
 /PRIORITY
 

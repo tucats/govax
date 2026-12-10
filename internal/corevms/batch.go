@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/jobqueue"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/sched"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/uaf"
@@ -182,26 +183,56 @@ func (sys *System) jobController() *Environment {
 // the database is written, so that a process ended at once can finish its
 // job in its own update.
 func (sys *System) updateJobs(change func(*jobqueue.Database) error) error {
-	var after []func()
+	var (
+		after    []func()
+		released []*jobqueue.Job
+	)
 
 	err := jobqueue.Update(sys.queues.path, func(d *jobqueue.Database) error {
 		// A refusal that keeps its change (jobqueue.Kept) is saved,
 		// settled, and returned like a success.
 		err := change(d)
 		if err != nil && !jobqueue.IsKept(err) {
+			d.TakeReleased() // its removals aren't saved
+
 			return err
 		}
 
 		after = sys.settleJobs(d)
+		released = d.TakeReleased()
 
 		return err
 	})
+
+	if err == nil || jobqueue.IsKept(err) {
+		sys.deletePrinted(released)
+	}
 
 	for _, f := range after {
 		f()
 	}
 
 	return err
+}
+
+// deletePrinted deletes the /DELETE files of print jobs that have
+// printed and left their queue (jobqueue.Database.TakeReleased): a
+// printed file goes when its job does, at once or, when its queue
+// retains it, at DELETE/ENTRY (Decision 13, A.6's C04). The job
+// controller deletes them, as its session can.
+func (sys *System) deletePrinted(jobs []*jobqueue.Job) {
+	c := sys.jobController()
+	if c == nil || c.Session == nil {
+		return
+	}
+
+	for _, j := range jobs {
+		for _, f := range j.Files {
+			if f.Delete {
+				_, _ = c.Session.Delete(strings.TrimPrefix(f.Spec, "_"+sys.NodeName+"$"))
+			}
+		}
+	}
 }
 
 // settleJobs is the job controller's look at the database after a change
@@ -487,8 +518,8 @@ func (sys *System) ConsumeJobEnd(int) {
 	}
 }
 
-// afterJob is what a job's end does beyond the database: /NOKEEP deletes
-// its log, /DELETE its files (each as the job's process could, by its
+// afterJob is what a job's end does beyond the database: its log is
+// printed (printLog), or, not printed, /NOKEEP deletes it; /DELETE its files (each as the job's process could, by its
 // session), and /NOTIFY tells the user (notifyJob), in VMS 7.1's words
 // (A.4):
 //
@@ -497,7 +528,7 @@ func (sys *System) ConsumeJobEnd(int) {
 //	%SYSTEM-F-ABORT, abort
 func (sys *System) afterJob(env *Environment, j *jobqueue.Job, status uint32) {
 	if s := env.Session; s != nil {
-		if j.NoKeep && !j.NoLog && env.batchLog != "" {
+		if !j.NoLog && env.batchLog != "" && !sys.printLog(env, j) && j.NoKeep {
 			_, _ = s.Delete(strings.TrimSuffix(env.batchLog, ";") + ";")
 		}
 
@@ -509,6 +540,69 @@ func (sys *System) afterJob(env *Environment, j *jobqueue.Job, status uint32) {
 	}
 
 	sys.notifyJob(j, status)
+}
+
+// printLog enters the print job that prints the batch job j's log, which
+// its process env wrote (Decision 13, held to A.4's L01 to L09): unless
+// /NOPRINTER, on /PRINTER's queue, else SYS$PRINT, if that queue is
+// there and prints. The print job has j's name, user, and /NOTIFY, the
+// default priority, and one file, the log, /HEADER, with /DELETE unless
+// /KEEP; its form is its queue's default. A job that failed prints its
+// log too. printLog reports whether it entered the job: a log not
+// printed stays, unless /NOKEEP.
+func (sys *System) printLog(env *Environment, j *jobqueue.Job) bool {
+	if j.NoPrinter {
+		return false
+	}
+
+	queue := j.LogQueue
+	if queue == "" {
+		queue = "SYS$PRINT"
+	}
+
+	found, err := env.Session.JobFilesFor(strings.TrimSuffix(env.batchLog, ";")+";", "", "PRINT", rms.FileSelection{})
+	if err != nil || len(found) != 1 {
+		return false
+	}
+
+	f := found[0]
+	log := jobqueue.File{
+		Spec:   "_" + sys.NodeName + "$" + strings.TrimPrefix(f.Name, "_"),
+		ID:     jobqueue.FileID{Number: uint32(f.ID.Num) | uint32(f.ID.Nmx)<<16, Sequence: f.ID.Seq, RVN: uint16(f.ID.Rvn)},
+		Blocks: f.Blocks,
+		Header: true,
+		Delete: !j.Keep,
+	}
+
+	p := &jobqueue.Job{
+		Name: j.Name, Queue: queue, User: j.User, Owner: j.Owner, Account: j.Account,
+		Files: []jobqueue.File{log}, Priority: jobqueue.DefaultJobPri, Notify: j.Notify, Print: true,
+		Restart: true, // SHOW ENTRY showed no /NORESTART
+	}
+
+	now := goTime(sys.now())
+	entered := false
+
+	_ = sys.updateJobs(func(d *jobqueue.Database) error {
+		q := d.Queue(queue)
+		if q == nil || !q.Kind.Printing() {
+			return nil
+		}
+
+		if err := d.Submit(p, false, now); err != nil {
+			return err
+		}
+
+		entered = true
+
+		return nil
+	})
+
+	if entered {
+		sys.forgetJobEnd(p.Entry)
+	}
+
+	return entered
 }
 
 // notifyJob tells j's user that j has ended with status, if it was

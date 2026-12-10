@@ -3,6 +3,7 @@ package corevms
 import (
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/tucats/govax/internal/jobqueue"
@@ -528,11 +529,26 @@ var sjcJobItems = func() map[uint16]func(env *Environment, e itemListEntry, r *s
 		sjcCode("NO_LOG_SPOOL"): jobFlag(func(r *JobRequest, j *jobqueue.Job) {
 			either(r, j, func(r *JobRequest) *bool { return &r.NoPrinter }, func(j *jobqueue.Job) *bool { return &j.NoPrinter }, true)
 		}),
+		// LOG_DELETE is /NOKEEP, NO_LOG_DELETE /KEEP: the log's print
+		// job deletes it unless Keep (Decision 13).
 		sjcCode("LOG_DELETE"): jobFlag(func(r *JobRequest, j *jobqueue.Job) {
 			either(r, j, func(r *JobRequest) *bool { return &r.NoKeep }, func(j *jobqueue.Job) *bool { return &j.NoKeep }, true)
+			either(r, j, func(r *JobRequest) *bool { return &r.Keep }, func(j *jobqueue.Job) *bool { return &j.Keep }, false)
 		}),
 		sjcCode("NO_LOG_DELETE"): jobFlag(func(r *JobRequest, j *jobqueue.Job) {
 			either(r, j, func(r *JobRequest) *bool { return &r.NoKeep }, func(j *jobqueue.Job) *bool { return &j.NoKeep }, false)
+			either(r, j, func(r *JobRequest) *bool { return &r.Keep }, func(j *jobqueue.Job) *bool { return &j.Keep }, true)
+		}),
+		// LOG_QUEUE is /PRINTER: SubmitJob checks a new job's queue; a
+		// job's is changed unchecked (govax's choice, unconfirmed).
+		sjcCode("LOG_QUEUE"): jobText(func(r *JobRequest, j *jobqueue.Job, t string) {
+			if r != nil {
+				r.Printer, r.PrinterGiven = t, true
+			}
+
+			if j != nil {
+				j.LogQueue = strings.ToUpper(queueName(t))
+			}
 		}),
 		sjcCode("NOTIFY"): jobFlag(func(r *JobRequest, j *jobqueue.Job) {
 			either(r, j, func(r *JobRequest) *bool { return &r.Notify }, func(j *jobqueue.Job) *bool { return &j.Notify }, true)

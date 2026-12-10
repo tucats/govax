@@ -188,17 +188,33 @@ func (d *Database) applyJob(j *Job, op JobOp, now time.Time) (removed bool, err 
 
 	// A job requeued from retention starts afresh.
 	if j.Status != JobRetained && j.Status != JobExecuting && !j.Completed.IsZero() {
-		j.Completed, j.CompletedQueue, j.Conditions = time.Time{}, "", nil
+		j.Completed, j.CompletedQueue, j.Conditions, j.Printed = time.Time{}, "", nil, false
 	}
 
 	return false, nil
 }
 
-// removeJob takes j out of the database.
+// removeJob takes j out of the database, noting it among the released
+// jobs if it has printed.
 func (d *Database) removeJob(j *Job) {
 	if i := slices.Index(d.Jobs, j); i >= 0 {
 		d.Jobs = slices.Delete(d.Jobs, i, i+1)
+
+		if j.Printed {
+			d.released = append(d.released, j)
+		}
 	}
+}
+
+// TakeReleased returns the printed jobs removed since it was last called
+// (by DELETE/ENTRY, by ending with no /RETAIN, by a retention's time
+// running out) and forgets them: each /DELETE file of theirs is the
+// caller's to delete (Decision 13).
+func (d *Database) TakeReleased() []*Job {
+	r := d.released
+	d.released = nil
+
+	return r
 }
 
 // nextEntry is the entry number the next job gets: NextEntry, or the next
@@ -644,6 +660,11 @@ func (d *Database) FinishVector(entry int, vector []uint32, now time.Time) *Job 
 
 	deleting := j.Deleting
 	j.Ending, j.Deleting = 0, false
+
+	// A print job ending well on its printer has printed (Decision 13).
+	if q != nil && q.Kind == KindPrinter && cond&1 != 0 {
+		j.Printed = true
+	}
 
 	if deleting || !keeps(j, q, cond) {
 		d.removeJob(j)

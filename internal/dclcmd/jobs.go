@@ -890,6 +890,11 @@ func jobOptions(j *jobqueue.Job) []string {
 		add("/NOPRINT")
 	}
 
+	// /PRINTER's queue, as VMS 7.1 showed it (A.4's L05).
+	if j.LogQueue != "" {
+		add("/PRINT=%s", j.LogQueue)
+	}
+
 	add("/PRIORITY=%d", j.Priority)
 
 	// A job being requeued (STOP/QUEUE/REQUEUE), its restart, and its

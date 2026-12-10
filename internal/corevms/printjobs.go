@@ -565,20 +565,12 @@ func (sys *System) printEnded(entry int) {
 	sys.afterPrintJob(&final, status)
 }
 
-// afterPrintJob is what a print job's end does beyond the database: a
-// job that printed every file deletes those printed /DELETE (as the job
-// controller, by the console's session; govax's choice, unconfirmed: on
-// VMS PRINT/DELETE needs the user's delete access at PRINT), and /NOTIFY
-// tells the user.
+// afterPrintJob is what a print job's end does beyond the database:
+// /NOTIFY tells the user. (Its /DELETE files go when it leaves its
+// queue, deletePrinted; the job controller deletes them, govax's choice,
+// unconfirmed: on VMS PRINT/DELETE needs the user's delete access at
+// PRINT.)
 func (sys *System) afterPrintJob(j *jobqueue.Job, status uint32) {
-	if c := sys.jobController(); c != nil && c.Session != nil && status == ssNormal {
-		for _, f := range j.Files {
-			if f.Delete {
-				_, _ = c.Session.Delete(strings.TrimPrefix(f.Spec, "_"+sys.NodeName+"$"))
-			}
-		}
-	}
-
 	sys.notifyJob(j, status)
 }
 

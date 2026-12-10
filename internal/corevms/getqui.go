@@ -1027,7 +1027,7 @@ var quiJobItems = map[uint16]func(quiObject) itemValue{
 	quiCode("JOB_COMPLETION_QUEUE"): func(o quiObject) itemValue { return itemString(o.job.CompletedQueue) },
 	quiCode("NOTE"):                 func(o quiObject) itemValue { return itemString(o.job.Note) },
 	quiCode("LOG_SPECIFICATION"):    func(o quiObject) itemValue { return itemString(o.job.LogFile) },
-	quiCode("LOG_QUEUE"):            func(quiObject) itemValue { return itemString("") },
+	quiCode("LOG_QUEUE"):            func(o quiObject) itemValue { return itemString(o.job.LogQueue) },
 	quiCode("PRIORITY"):             func(o quiObject) itemValue { return itemByte(uint8(o.job.Priority)) },
 	quiCode("QUEUE_NAME"):           func(o quiObject) itemValue { return itemString(o.job.Queue) },
 	quiCode("FILE_COUNT"):           func(o quiObject) itemValue { return itemLong(uint32(len(o.job.Files))) },

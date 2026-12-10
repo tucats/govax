@@ -297,3 +297,6 @@ The printer's bytes are `internal/symbiont`'s `TestSymbiontFirstRun`
 (`prt161.lpt`, P01 to P77) and `TestSymbiontSecondRun` (`prt161b.lpt`,
 M13 to M15 and M30 to M38); PRINT's and SET ENTRY's terminal text is
 `internal/dclcmd`'s `TestPrintJobsOracle`.
+The LOGS section's L01 to L11 (and C04's retained `/DELETE` file) are
+`internal/dclcmd`'s `TestBatchLogPrinted`, `TestBatchLogPrinter`, and
+`TestBatchLogPrints`.

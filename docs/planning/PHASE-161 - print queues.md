@@ -1034,7 +1034,7 @@ Each is one commit, with tests, stopping for review.
     DELETE/ENTRY killing the command, `/JOB_COUNT`, restart.
 12. **Writing to the device** (Decision 11) (done 2026-12-09): RMS's output to LPAn:,
     printed on close; refused while a queue has the device.
-13. **SUBMIT's log** (Decision 13): the log printed after the job, its
+13. **SUBMIT's log** (Decision 13) (done 2026-12-09): the log printed after the job, its
     deletion, `/PRINTER=queue`, `/NOPRINTER`, `/KEEP`; held to the
     probe.
 14. **`$GETQUI` and `F$GETQUI`**: printer queues', print jobs', files',
@@ -1765,3 +1765,29 @@ line its default (Decisions 4 and 8).
   direct write begins with an empty line, the first record's line feed;
   the Go utilities' own /OUTPUT (DIRECTORY/OUTPUT=LPA0:) is still
   `RMS$_DNR`. Subtask 12 is done.
+- 2026-12-09 — **Subtask 13, SUBMIT's log.** A batch job's end
+  (`afterJob`) enters its log's print job (`printLog`): unless
+  `/NOPRINTER` or `/NOLOG_FILE`, on `/PRINTER`'s queue, else SYS$PRINT
+  if it is there and prints; the batch job's name, user, and `/NOTIFY`,
+  priority 100, the queue's default form, one file, the log, `/HEADER`,
+  with `/DELETE` unless `/KEEP`; a failed job's log too. A log not
+  printed is deleted only for `/NOKEEP`. SUBMIT checks `/PRINTER`'s
+  queue in the database's update: not there `JBC$_NODSTQUE`, not a
+  printer's or generic `JBC$_INCDSTQUE` (`%X10C1800C`, L10 and L11);
+  bare `/PRINTER` is SYS$PRINT (BAT98's G15). The job keeps the queue
+  (`jobqueue.Job.LogQueue`): SHOW ENTRY's `/PRINT=PA` (L05),
+  F$GETQUI's LOG_QUEUE, $SNDJBC's `SJC$_LOG_QUEUE`; `SJC$_LOG_DELETE`
+  and `NO_LOG_DELETE` now set `/KEEP` too. A printed `/DELETE` file now
+  goes when its job leaves the queue, not when it ends: a job ending
+  well on a printer queue is `Printed`; the database notes each printed
+  job it removes (`TakeReleased`), and `updateJobs` deletes their
+  `/DELETE` files after the write (`deletePrinted`), so a retained
+  job's file stays until DELETE/ENTRY (C04), and an unprinted job's
+  deletion leaves its file (L05A). Tests: `dclcmd`'s
+  `TestBatchLogPrinted` (L01 to L04, L08, L09), `TestBatchLogPrinter`
+  (L05, L05A, L10, L11), `TestBatchLogPrints` (the log printed through
+  the capture runner, `/NOTIFY`, retained, deleted at DELETE/ENTRY).
+  Unconfirmed (DEVIATIONS.md): bare `/PRINTER` isn't shown as `/PRINT=`;
+  a log whose queue went away is kept; `SJC$_LOG_QUEUE` on an existing
+  job isn't checked; a failed print job keeps its `/DELETE` files.
+  Subtask 13 is done.

@@ -34,6 +34,7 @@ var (
 	jbcNoSuchJob = vmsdef.Symbols["JBC$_NOSUCHJOB"]
 	jbcNoSuchEnt = vmsdef.Symbols["JBC$_NOSUCHENT"]
 	jbcNoDstQue  = vmsdef.Symbols["JBC$_NODSTQUE"]
+	jbcIncDstQue = vmsdef.Symbols["JBC$_INCDSTQUE"]
 	jbcPrioSmall = vmsdef.Symbols["JBC$_PRIOSMALL"]
 	rmsPrivilege = vmsdef.Symbols["RMS$_PRV"]
 	sysprvBit    = privilegeBit("SYSPRV")
@@ -373,8 +374,8 @@ var ErrNoFileSelected = errors.New("no file selected")
 // SubmitJob enters a job (SUBMIT, ENTER_FILE, CLOSE_JOB): r's files in
 // r's queue, as r's user. Its refusals, in the order VMS 7.1 made them:
 // the manager not running here; /USER's account (*JobUserError, then
-// JBC$_NOCMKRNL); a file (*rms.DCLFileError); /PRINTER (JBC$_NODSTQUE:
-// govax has no output queues, Decision 7); the queue (JBC$_NOSUCHQUE);
+// JBC$_NOCMKRNL); a file (*rms.DCLFileError); /PRINTER's queue (JBC$_NODSTQUE,
+// JBC$_INCDSTQUE); the queue (JBC$_NOSUCHQUE);
 // submit access to it, the job's user's (JBC$_NOPRIV: SUBMIT/USER's
 // access was the named user's, the matrix's states E and F). A /PRIORITY
 // above MAXQUEPRI without OPER or ALTPRI is lowered to it, and the job
@@ -408,10 +409,6 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 		return Submitted{Skipped: skipped}, ErrNoFileSelected
 	}
 
-	if r.PrinterGiven && !r.Print {
-		return Submitted{}, queueStatus(jbcNoDstQue)
-	}
-
 	j := &jobqueue.Job{
 		Name: r.Name, Queue: queueName(r.Queue), User: user, Owner: owner, Account: account,
 		Files: files, Parameters: slices.Clone(r.Parameters),
@@ -443,6 +440,26 @@ func (env *Environment) SubmitJob(r JobRequest) (Submitted, error) {
 	now := env.queueNow()
 
 	err = env.System.updateJobs(func(d *jobqueue.Database) error {
+		// /PRINTER's queue, where the log prints: one that is there
+		// (JBC$_NODSTQUE) and prints (JBC$_INCDSTQUE), A.4's L10 and L11.
+		// /PRINTER with no queue is SYS$PRINT, checked the same (BAT98's
+		// G15, on a VAX without it), but not recorded as the job's.
+		if r.PrinterGiven && !r.Print {
+			name := queueName(r.Printer)
+			if name == "" {
+				name = "SYS$PRINT"
+			}
+
+			switch pq := d.Queue(name); {
+			case pq == nil:
+				return queueStatus(jbcNoDstQue)
+			case !pq.Kind.Printing():
+				return queueStatus(jbcIncDstQue)
+			case r.Printer != "":
+				j.LogQueue = pq.Name
+			}
+		}
+
 		q := d.Queue(j.Queue)
 		if q == nil {
 			return queueStatus(jbcNoSuchQue)
