@@ -3480,4 +3480,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     `(W−22)/9` "OpenVMS"s; the end-of-job block's short form `EOJ`; the block letters C,
     G, H, Q, U, V, W, Z and the punctuation, which the probe never printed, are govax's
     own; the /HEADER line's date at column 71 when the name is shorter.
+  - **Unconfirmed choices in printing** (subtask 11, `internal/corevms/printjobs.go`): the
+    symbiont reads and lays out a whole job when it starts, so STOP/QUEUE/ABORT, /REQUEUE,
+    DELETE/ENTRY, and /RESET never find it between two records of a file, and the host
+    file printing then doesn't end with VMS's `%JBC-F-JOBABORT` lines (Decision 9's A.5);
+    the command running is left to finish and the job's later files aren't printed.
+    /DELETE's files are deleted by the job controller when every file has printed. A
+    file deleted since it was queued is `-SYSTEM-W-NOSUCHFILE`. The flag pages describe
+    a file's records in VMS's words for a VFC print file, and in the same style, govax's,
+    for the other formats ("variable length with implied (CR) carriage control").
 - **Status**: open: J74's expression rule; P63's Qualifiers line. The rest are unconfirmed.

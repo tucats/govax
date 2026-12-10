@@ -11,6 +11,7 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/hfsrtl"
+	"github.com/tucats/govax/internal/hostprint"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/lbrrtl"
 	"github.com/tucats/govax/internal/librtl"
@@ -69,6 +70,13 @@ type Machine struct {
 	// sessions run their images now (SetDebugged).
 	ProcessSteps ProcessStepper
 	debugged     map[*corevms.Environment]bool
+
+	// PrintRunner runs the printers' host commands (docs/planning/
+	// PHASE-161 - print queues.md, Decision 15): cmd/govax gives the
+	// host's shell. Nil runs none, each command as if it succeeded, so a
+	// console a test makes prints nothing unless it gives a runner (a
+	// hostprint.Recorder, or a shell running a command that copies).
+	PrintRunner hostprint.Runner
 
 	Engine *cpu.Engine
 	CPU    *registers.CPU
@@ -487,6 +495,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	sys.SetSysgen(sysgenSettings(m.paging))
 	sys.HostRequiresSYSPRV = settings.GetBool(corevms.HostSYSPRVSetting)
 	sys.FConfigRequiresSYSPRV = settings.GetBool(corevms.FConfigSYSPRVSetting)
+	sys.PrintHost = corevms.PrintHost{Settings: settings.Get, Runner: m.PrintRunner}
 	vmserrors.ShowCause(settings.GetBool(vmserrors.CauseSetting))
 	sys.SetAuthorizationFile(m.AuthorizationFile)
 	// The queue manager is the session's, kept across the Systems an

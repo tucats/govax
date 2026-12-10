@@ -18,10 +18,12 @@ type Printer struct {
 }
 
 // Piece is part of what a job sends the device: the bytes for one of its
-// files (File is the file's index; the job's own pages go with its first
-// or last file), and whether they pass the driver untouched (/PASSALL).
+// files (File is the file's index, Copy the /JOB_COUNT copy it is in; the
+// job's own pages go with its first or last file), and whether they pass
+// the driver untouched (/PASSALL).
 type Piece struct {
 	File int
+	Copy int
 	Data []byte
 	Raw  bool
 }
@@ -112,8 +114,10 @@ func (p *Printer) Print(j *Job) (pieces []Piece, failed error) {
 		}
 	}
 
+	current := 0 // the /JOB_COUNT copy being printed
+
 	add := func(file int, b []byte, raw bool) {
-		pieces = append(pieces, Piece{File: file, Data: b, Raw: raw})
+		pieces = append(pieces, Piece{File: file, Copy: current, Data: b, Raw: raw})
 	}
 
 	if p.Queue.SeparateBurst {
@@ -124,6 +128,8 @@ func (p *Printer) Print(j *Job) (pieces []Piece, failed error) {
 	}
 
 	for c := range copies {
+		current = c
+
 		for i := range j.Files {
 			f := &j.Files[i]
 			first := c == 0 && i == 0

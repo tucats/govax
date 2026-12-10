@@ -136,6 +136,7 @@ var checkedAccess = map[string]string{
 	"acp.go:ACPAccessWith":            "the ACP: the access mode's credentials checked against the header",
 	"acpattr.go:updateAttributes":     "the ACP: attributeChangeAllowed before it",
 	"acpattr.go:ACPReadAttributesAs":  "the ACP: R or C checked",
+	"printfile.go:ReadPrintFile":      "the print symbiont: the job owner's R checked (Phase 161)",
 	"acpattr.go:ACPWriteAttributesAs": "the ACP: attributeChangeAllowed",
 	"acpcreate.go:createInDirectory":  "the ACP: the directory's R and W, a supersede's W and D",
 	"acpcreate.go:ACPEnterAs":         "the ACP: the directory's R and W",

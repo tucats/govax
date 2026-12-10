@@ -1,8 +1,9 @@
 package corevms
 
 import (
-	"github.com/tucats/govax/internal/hfs"
 	"sync/atomic"
+
+	"github.com/tucats/govax/internal/hfs"
 
 	"github.com/tucats/govax/internal/cpu"
 	iodev "github.com/tucats/govax/internal/io"
@@ -10,6 +11,7 @@ import (
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/sched"
+	"github.com/tucats/govax/internal/symbiont"
 	"github.com/tucats/govax/internal/vm"
 )
 
@@ -84,6 +86,13 @@ type System struct {
 	jobEnds   map[int]jobEnd
 	endSeq    uint64
 	syncWaits []*syncWait
+
+	// PrintHost is how the printers reach the host, and printing and
+	// printers the print jobs printing now and each printer queue's
+	// symbiont (printjobs.go).
+	PrintHost PrintHost
+	printing  map[int]*printRun
+	printers  map[string]*symbiont.Printer
 
 	// deviceProfiles are the devices' security profiles $SET_SECURITY
 	// has changed, by device name (secobjects.go); a device not here has

@@ -29,6 +29,7 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/hostprint"
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -218,6 +219,9 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	c := console.New(consoleOut)
 	c.AuthorizationFile = uafPath
 	c.QueueFile = queuePath
+	// The printers' commands run through the host's shell: govax's own
+	// choice to make, so that a console a test makes prints nothing.
+	c.PrintRunner = hostprint.ShellRunner{}
 
 	c.Paths = resolver
 	c.Verbose = (console.CommandLineString == "")

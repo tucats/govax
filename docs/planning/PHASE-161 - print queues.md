@@ -1028,7 +1028,7 @@ Each is one commit, with tests, stopping for review.
 10. **The symbiont** (Decision 8) (done 2026-12-09): a job's files formatted for its form
     and options, and the flag, burst, and trailer pages; held to the
     probe's printer output byte for byte (layout; host line endings).
-11. **Printing** (Decisions 9, 10): the manager starting print jobs,
+11. **Printing** (Decisions 9, 10) (done 2026-12-09): the manager starting print jobs,
     the command on a goroutine, its end, `/DELETE`, `/NOTIFY`,
     `/RETAIN`, a failure and its OPCOM message, STOP/QUEUE/ABORT and
     DELETE/ENTRY killing the command, `/JOB_COUNT`, restart.
@@ -1697,3 +1697,41 @@ line its default (Decisions 4 and 8).
   glyphs C G H Q U V W Z and the punctuation, govax's own; the heading's
   date column, 71. Reading the files through RMS and the queue
   manager's use of it are subtask 11's. Subtask 10 is done.
+- 2026-12-09 — **Subtask 11, printing.** `corevms/printjobs.go`: the
+  job controller's `settleJobs` gives a printer queue's job to
+  `startPrintJob`, which reads its files through RMS
+  (`rms.MountTable.ReadPrintFile`, new: by file ID, as the job's owner,
+  whose R is checked; each record with its VFC bytes, and the facts the
+  flag pages print) and has the queue's symbiont lay them out
+  (`System.printers`, one per queue, made afresh when the queue starts
+  from stopped, so the border's letter and digit start again). What it
+  makes is divided into host files, one per file of each /JOB_COUNT copy
+  (`symbiont.Piece.Copy`, new), each written to the queue directory in
+  turn and printed by `hostprint` on a goroutine; the job controller
+  learns of a command's end at its next look at the time
+  (`pollPrintJobs` from `pollQueueTimer`) and prints the next, or ends
+  the job: SS$_NORMAL, /DELETE's files deleted and /NOTIFY told; a
+  failed command `GOVAX-E-PRINTFAIL`, its host file kept, the OPCOM
+  message of Decision 10 to the CENTRAL and PRINTER operators; a file
+  that couldn't be opened `PSM-E-OPENIN` and its reason
+  (`SS$_NOSUCHFILE`, `SS$_NOPRIV`) as the job's condition vector, the
+  lines printed in its place. A job ended while its command runs (ABORT,
+  REQUEUE, DELETE/ENTRY, RESET) lets the command finish and prints no
+  more; a paused queue holds its job between host files; a session's
+  end cancels the commands and requeues the jobs (/RESTART, Decision 9).
+  /OPERATOR's `%JBC-I-REQUEST` goes to the operators as the job starts,
+  VMS's P86 text. The runner is the System's (`PrintHost`, from
+  `Machine.PrintRunner`): cmd/govax gives the host's shell; with none, a
+  console a test makes writes no host file and runs nothing, so no test
+  can print (Decision 15, made safe by default). Tests: `dclcmd`'s
+  `TestPrintJob*`, with a runner that keeps each host file: one file;
+  two files twice with /FLAG (four host files, letters A–D); a failure
+  and its kept file; a file deleted before its job printed; /DELETE and
+  /NOTIFY; STOP/QUEUE/ABORT and DELETE/ENTRY while printing; /OPERATOR.
+  Unconfirmed (DEVIATIONS.md): the symbiont formats a whole job when it
+  starts, so an operation ending a job never finds it between two
+  records, and the host file being printed doesn't get VMS's
+  `%JBC-F-JOBABORT` ending; /DELETE's files are deleted by the job
+  controller, only when the whole job printed; a file deleted since it
+  was queued is `SS$_NOSUCHFILE`; the flag pages' words for record
+  formats other than VFC print files. Subtask 11 is done.

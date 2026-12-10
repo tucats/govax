@@ -154,6 +154,16 @@ func (env *Environment) StartQueue(name string, set QueueSet) error {
 // printer another started queue holds leave the queue stopped
 // (jobqueue's StartQueueOn), which queueNotStarted tells the operators.
 func (env *Environment) startQueue(d *jobqueue.Database, name string) error {
+	// A printer queue started from stopped starts its symbiont afresh
+	// (printjobs.go's printerFor).
+	if q := d.Queue(name); q != nil && q.State == jobqueue.QueueStopped {
+		defer func() {
+			if q.State != jobqueue.QueueStopped {
+				delete(env.System.printers, q.Name)
+			}
+		}()
+	}
+
 	return d.StartQueueOn(name, env.NodeName, func(device string) (jobqueue.PrinterInfo, string) {
 		if node, rest, ok := strings.Cut(device, "::"); ok && strings.EqualFold(node, env.NodeName) {
 			device = rest

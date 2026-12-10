@@ -245,7 +245,13 @@ func (sys *System) settleJobs(d *jobqueue.Database) []func() {
 				break
 			}
 
-			if st := creator.startBatchJob(q, j); st != 0 {
+			start := creator.startBatchJob
+			if q.Kind == jobqueue.KindPrinter {
+				// A printer queue's job is the symbiont's (printjobs.go).
+				start = func(q *jobqueue.Queue, j *jobqueue.Job) uint32 { return sys.startPrintJob(d, q, j) }
+			}
+
+			if st := start(q, j); st != 0 {
 				d.Finish(j.Entry, st, now)
 			}
 		}
@@ -749,14 +755,14 @@ func (sys *System) ExecutingJobs() int { return len(sys.batch) }
 // and how many ended.
 func (sys *System) EndSessionJobs() (requeued, ended int, err error) {
 	m := sys.queues
-	if !m.Running() || len(sys.batch) == 0 {
+	if !m.Running() || len(sys.batch) == 0 && len(sys.printing) == 0 {
 		return 0, 0, nil
 	}
 
 	now := goTime(sys.now())
 
 	err = jobqueue.Update(m.path, func(d *jobqueue.Database) error {
-		r, e := d.EndRuns(now, func(entry int) bool { return sys.batch[entry] == nil })
+		r, e := d.EndRuns(now, func(entry int) bool { return sys.batch[entry] == nil && sys.printing[entry] == nil })
 		requeued, ended = len(r), len(e)
 
 		return nil
@@ -766,6 +772,8 @@ func (sys *System) EndSessionJobs() (requeued, ended int, err error) {
 		run.env.batch = nil
 		delete(sys.batch, entry)
 	}
+
+	sys.stopPrinting()
 
 	m.Close()
 
@@ -802,6 +810,8 @@ func (m *QueueManager) nextJobTime() (uint64, bool) {
 // a job's /AFTER time has come, the jobs are settled, and the jobs it
 // released start where their queues have room.
 func (sys *System) pollQueueTimer() {
+	sys.pollPrintJobs()
+
 	next, ok := sys.queues.nextJobTime()
 	if !ok || sys.now() < next {
 		return
