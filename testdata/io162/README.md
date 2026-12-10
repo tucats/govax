@@ -12,6 +12,10 @@ single-user console, and nothing `$BRKTHRU` writes.
 | ---- | ------------- |
 | `io162.script` | The cases, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
 | `vax/io162.raw` | VMS's bytes, the log of the run (VMS 7.1, 2026-12-10) |
+| `brk162.mar` | BRK162, the second run's program: `$BRKTHRUW` between `$GETJPIW`s |
+| `io162b.script` | The second run's cases, written by `genscript.py` from `brk162.mar` |
+| `genscript.py` | Writes `io162b.script`; run it after changing `brk162.mar` |
+| `vax/io162b.raw` | VMS's bytes, the log of the second run (once run) |
 
 Nothing else is needed: case S00 types a small procedure, IO162MK.COM,
 with CREATE, and runs it to make the files the TYPE cases type
@@ -96,6 +100,40 @@ On the Mac, from the repository root:
 The log, `vax/io162.raw`, is every byte the VAX sent, with the driver's
 marker lines (`#### CASE`, `#### SEND`, `#### TIMEOUT`, `#### STOPPED`,
 `#### END`); see `testdata/tt143/README.md`.
+
+## The second run: `$BRKTHRU` (subtask 2b)
+
+The first run couldn't tell what `$BRKTHRU` adds: REPLY's own I/O hid
+it (the phase doc's A.4). BRK162 calls `$BRKTHRUW` itself and measures
+with `$GETJPIW` before and after, so nothing else counts. It finds its
+terminal with `$GETDVIW` (TT's name). Between five measurements it does
+nothing, then one `$BRKTHRUW` to the terminal (BRK$C_DEVICE), then two,
+then one to the user SYSTEM (BRK$C_USERNAME), and then writes a line an
+interval:
+
+    BRK162 device once: BUFIO n DIRIO n STS 00000001 IOSB 0001 1 0 0
+
+the counts' increases, the `$BRKTHRUW`'s status, and its IOSB: the
+status word, then the terminals sent to, timed out, and refused. Last
+comes `BRK162 ENDBRK`.
+
+| Case | The terminal |
+| ---- | ------------ |
+| S00 | BRK162.MAR typed with CREATE, assembled, and linked |
+| B01 | BROADCAST: the messages shown |
+| B02 | NOBROADCAST: refused |
+| B03 | SET BROADCAST=NOGENERAL: the class refused |
+| B04 | BROADCAST again, to see the counts repeat |
+| Z99 | BRK162's files deleted |
+
+It leaves the terminal BROADCAST and SET BROADCAST=ALL. Run it as the
+first, with this script and log, from the `$ ` prompt in SYS$LOGIN:
+
+    python3 testdata/tt143/ttprobe.py --script testdata/io162/io162b.script --log testdata/io162/vax/io162b.raw -- vax <your simh .ini>
+
+Typing the program takes about four minutes (a key every 0.05 seconds),
+and the rest of the run about two. Don't type meanwhile. If a
+case stops, get back to `$ ` and press `Ctrl+\`, as for the first run.
 
 ## A dry run on govax
 

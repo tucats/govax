@@ -1,0 +1,120 @@
+        .TITLE  BRK162  $BRKTHRUW and the sender's I/O counts
+;
+; Phase 162's subtask 2b (testdata/io162/README.md): what $BRKTHRUW adds
+; to its caller's buffered and direct I/O counts. It finds its terminal
+; with $GETDVIW (TT's DVI$_DEVNAM). Between $GETJPIW calls it does
+; nothing, then one $BRKTHRUW to the terminal (BRK$C_DEVICE), then two,
+; then one to the user SYSTEM (BRK$C_USERNAME). It measures nothing while
+; it writes its report, which comes after, one line an interval:
+;
+;   BRK162 label: BUFIO n DIRIO n STS s IOSB s n n n
+;
+; the counts' increases, the $BRKTHRUW's status, its IOSB's status word,
+; then terminals sent to, timed out, and refused; and last
+; 'BRK162 ENDBRK'. The script types this file with CREATE, so no line
+; holds a dollar sign followed by a blank, nor runs past 78 columns.
+;
+        $BRKDEF
+        $JPIDEF
+        $DVIDEF
+
+        .PSECT  BRKDATA,NOEXE,WRT,LONG
+DEVD:   .WORD   0
+        .BYTE   14,1
+        .ADDRESS DEVBUF
+DEVBUF: .BLKB   64
+DEVLEN: .WORD   0
+TTNAM:  .ASCID  /TT/
+DVITEM: .WORD   64,DVI$_DEVNAM
+        .ADDRESS DEVBUF
+        .ADDRESS DEVLEN
+        .LONG   0
+USR:    .ASCID  /SYSTEM/
+MSG:    .ASCID  /brk162 message/
+ITEMS:  .WORD   4,JPI$_BUFIO
+        .ADDRESS BIO
+        .LONG   0
+        .WORD   4,JPI$_DIRIO
+        .ADDRESS DIO
+        .LONG   0
+        .LONG   0
+BIO:    .LONG   0
+DIO:    .LONG   0
+B:      .BLKL   5
+D:      .BLKL   5
+STS:    .BLKL   4
+IOSBS:  .BLKQ   4
+LBL0:   .ASCID  /BRK162 nothing/
+LBL1:   .ASCID  /BRK162 device once/
+LBL2:   .ASCID  /BRK162 device twice/
+LBL3:   .ASCID  /BRK162 username/
+FAOCTL: .ASCID  /!AS: BUFIO !SL DIRIO !SL STS !XL IOSB !XW !UW !UW !UW/
+ENDLN:  .ASCID  /BRK162 ENDBRK/
+OUTD:   .WORD   132
+        .BYTE   14,1
+        .ADDRESS OUTBUF
+OUTBUF: .BLKB   132
+
+        .PSECT  BRKCODE,EXE,NOWRT
+        .ENTRY  START,^M<R2,R3,R4,R5,R6,R7,R8>
+        $GETDVIW_S DEVNAM=TTNAM,ITMLST=DVITEM
+        MOVW    DEVLEN,DEVD
+;
+; The measurements: B and D hold the counts at five points.
+;
+        $GETJPIW_S ITMLST=ITEMS
+        MOVL    BIO,B
+        MOVL    DIO,D
+        $GETJPIW_S ITMLST=ITEMS
+        MOVL    BIO,B+4
+        MOVL    DIO,D+4
+        $BRKTHRUW_S MSGBUF=MSG,SENDTO=DEVD,SNDTYP=#BRK$C_DEVICE,IOSB=IOSBS+8
+        MOVL    R0,STS+4
+        $GETJPIW_S ITMLST=ITEMS
+        MOVL    BIO,B+8
+        MOVL    DIO,D+8
+        $BRKTHRUW_S MSGBUF=MSG,SENDTO=DEVD,SNDTYP=#BRK$C_DEVICE,IOSB=IOSBS+16
+        $BRKTHRUW_S MSGBUF=MSG,SENDTO=DEVD,SNDTYP=#BRK$C_DEVICE,IOSB=IOSBS+16
+        MOVL    R0,STS+8
+        $GETJPIW_S ITMLST=ITEMS
+        MOVL    BIO,B+12
+        MOVL    DIO,D+12
+        $BRKTHRUW_S MSGBUF=MSG,SENDTO=USR,SNDTYP=#BRK$C_USERNAME,IOSB=IOSBS+24
+        MOVL    R0,STS+12
+        $GETJPIW_S ITMLST=ITEMS
+        MOVL    BIO,B+16
+        MOVL    DIO,D+16
+;
+; The report: a line an interval (R8 its number, 0 to 3).
+;
+        CLRL    R8
+10$:    SUBL3   B[R8],B+4[R8],R2
+        SUBL3   D[R8],D+4[R8],R3
+        MOVAQ   IOSBS[R8],R4
+        MOVZWL  (R4),R5
+        MOVZWL  2(R4),R6
+        MOVZWL  4(R4),R7
+        MOVZWL  6(R4),R4
+        MOVW    #132,OUTD
+        CASEL   R8,#0,#3
+20$:    .WORD   30$-20$,31$-20$,32$-20$,33$-20$
+30$:    MOVAQ   LBL0,R1
+        BRB     40$
+31$:    MOVAQ   LBL1,R1
+        BRB     40$
+32$:    MOVAQ   LBL2,R1
+        BRB     40$
+33$:    MOVAQ   LBL3,R1
+40$:    $FAO_S  CTRSTR=FAOCTL,OUTLEN=OUTD,OUTBUF=OUTD,P1=R1,P2=R2,P3=R3,-
+                P4=STS[R8],P5=R5,P6=R6,P7=R7,P8=R4
+        PUSHAQ  OUTD
+        CALLS   #1,G^LIB$PUT_OUTPUT
+        INCL    R8
+        CMPL    R8,#3
+        BGTR    50$
+        BRW     10$
+50$:    PUSHAQ  ENDLN
+        CALLS   #1,G^LIB$PUT_OUTPUT
+        MOVL    #1,R0
+        RET
+        .END    START

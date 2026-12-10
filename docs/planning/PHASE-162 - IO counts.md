@@ -152,7 +152,8 @@ REPLY 0, Ctrl/T 1 when shown and 0 when refused.
    answers recorded here (A.4) (done 2026-12-10).
 2b. A second run for `$BRKTHRU` (A.4): a program calling `$BRKTHRUW`
    to its own terminal, shown and refused, its BUFIO and DIRIO from
-   `$GETJPI` before and after; Decision 3 from it.
+   `$GETJPI` before and after; Decision 3 from it. (Script written
+   2026-12-10: `brk162.mar`, `io162b.script`; to be run.)
 3. Process 1's DCL and Go commands' terminal output counted (Decision
    2), held to the probe's numbers (done 2026-12-10).
 4. `$BRKTHRU`'s writes counted as subtask 2b finds (Decision 3).
@@ -201,3 +202,19 @@ REPLY 0, Ctrl/T 1 when shown and 0 when refused.
   more I/Os) without VMS's 6 for the image; SHOW LOGICAL, HELP, and
   REPLY their lines alone (Decision 4). USERS-GUIDE.md's Ctrl/T section
   and VAX-VMS-INTERNALS.md's 8.4 say what the count holds.
+- Subtask 2b's script. BRK162 (`testdata/io162/brk162.mar`) measures
+  with `$GETJPIW` around nothing, one `$BRKTHRUW` to its terminal
+  (BRK$C_DEVICE, the name from `$GETDVIW` of TT), two, and one to the
+  user SYSTEM (BRK$C_USERNAME), then reports each interval's deltas
+  with the `$BRKTHRUW`'s status and IOSB. `io162b.script` types it with
+  CREATE (no exchange volume), assembles, links, and runs it with the
+  terminal BROADCAST, NOBROADCAST, SET BROADCAST=NOGENERAL, and
+  BROADCAST again; `genscript.py` writes the script from the source, so
+  they can't differ, and that no typed line wraps or trips a WAIT.
+  govax's own system macros had everything it uses (`$BRKTHRUW_S`,
+  `$GETJPIW_S`, `$GETDVIW_S`, `$FAO_S`, `$BRKDEF`, `$JPIDEF`,
+  `$DVIDEF`). The first dry run named the image by a foreign command
+  set from `F$PARSE`, which with no volume mounted gave govax
+  `[000000]BRK162.EXE;`, no device, which RUN couldn't activate (a host
+  default directory's corner, not VMS's); the program finds its
+  terminal itself now, and the cases RUN it.
