@@ -1,0 +1,346 @@
+# io162.script - Phase 162's probe cases, typed by tt143's ttprobe.py
+# (testdata/io162/README.md): what each kind of terminal output adds to
+# the process's buffered and direct I/O counts.
+#
+# Before Ctrl/\ starts it: logged in as SYSTEM at the console, in
+# SYS$LOGIN, at the "$ " prompt. Nothing needs to be set up first: case
+# S00 defines the symbol IO and makes the files the cases type.
+#
+# IO writes one line, "BUFIO=n DIRIO=m", the process's two counts
+# (F$GETJPI's BUFIO and DIRIO) as the line is written. Each case shows
+# IO before and after what it measures; case C01's three IOs in a row
+# are what IO and its prompt add by themselves, to subtract.
+#
+# Every step waits for "$ " after its command, or, after IO, for IO's
+# line and then "$ ". No output the cases write holds "$ ": the files
+# are lines "line nnn of IO162x", and the procedure typed into a file
+# in S00 has no blank after its "$"s.
+#
+# Keys: Ctrl/T \x14, Ctrl/Z \x1a.
+
+CASE S00 setup: the page length, Ctrl/T, the symbol IO, and the files
+SEND "\r"
+WAIT "$ "
+SEND "PG0 = F$GETDVI(\"TT\",\"TT_PAGE\")\r"
+WAIT "$ "
+SEND "CT0 = F$ENVIRONMENT(\"CONTROL\")\r"
+WAIT "$ "
+SEND "TT0 = F$GETDVI(\"TT\",\"DEVNAM\") - \"_\" - \":\"\r"
+WAIT "$ "
+SEND "SHOW SYMBOL TT0\r"
+WAIT "$ "
+SEND "SHOW SYMBOL PG0\r"
+WAIT "$ "
+SEND "SHOW SYMBOL CT0\r"
+WAIT "$ "
+SEND "SET TERMINAL/PAGE=24/BROADCAST\r"
+WAIT "$ "
+SEND "SET BROADCAST=ALL\r"
+WAIT "$ "
+SEND "SET CONTROL=T\r"
+WAIT "$ "
+SEND "IO == \"WRITE SYS$OUTPUT F$FAO(\"\"BUFIO=!UL DIRIO=!UL\"\",F$GETJPI(\"\"\"\",\"\"BUFIO\"\"),F$GETJPI(\"\"\"\",\"\"DIRIO\"\"))\"\r"
+WAIT "$ "
+SEND "CREATE IO162MK.COM\r"
+SLEEP 2
+SEND "$OPEN/WRITE F 'P1'\r$I = 0\r$L: I = I + 1\r$WRITE F F$FAO(\"line !3UL of !AS\", I, P1)\r$IF I .LT. F$INTEGER(P2) THEN GOTO L\r$CLOSE F\r"
+SLEEP 2
+SEND "\x1a"
+WAIT "$ "
+SEND "@IO162MK IO162A.TXT 10\r"
+WAIT "$ "
+SEND "@IO162MK IO162B.TXT 20\r"
+WAIT "$ "
+SEND "@IO162MK IO162C.TXT 60\r"
+WAIT "$ "
+SEND "DIRECTORY/SIZE=USED IO162*.*\r"
+WAIT "$ "
+
+CASE C01 IO three times in a row: what IO adds by itself
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+CASE C02 an empty line at the prompt
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+CASE C03 SHOW TIME: one line of DCL's own
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "SHOW TIME\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+CASE C04 WRITE SYS$OUTPUT: one line, then one longer than the terminal's width
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "WRITE SYS$OUTPUT \"c04 one line\"\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "WRITE SYS$OUTPUT F$FAO(\"c04 !100*x end\")\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+CASE C05 SHOW LOGICAL/PROCESS: several lines of DCL's own
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "SHOW LOGICAL/PROCESS\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+CASE C06 an error message of DCL's (two lines)
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "SHOW NOSUCHTHING\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+CASE C07 INQUIRE: a prompt and a line read
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "INQUIRE C07 \"c07 value\"\r"
+SLEEP 2
+SEND "abc\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+CASE C08 TYPE (an image): 10 lines, then 20, then 10 again
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "TYPE IO162A.TXT\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "TYPE IO162B.TXT\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "TYPE IO162A.TXT\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+CASE C09 TYPE/PAGE of 10 lines (one screen)
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "TYPE/PAGE IO162A.TXT\r"
+WAITOR "$ " 5 "\r"
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+CASE C10 TYPE/PAGE of 60 lines, with Ctrl/T at its screens' prompts
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "TYPE/PAGE IO162C.TXT\r"
+SLEEP 4
+SEND "\x14"
+SLEEP 2
+SEND "\x14"
+SLEEP 2
+SEND "\r"
+SLEEP 4
+SEND "\x14"
+SLEEP 2
+SEND "\r"
+SLEEP 4
+SEND "\x14"
+SLEEP 2
+WAITOR "$ " 3 "\r"
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+CASE C11 Ctrl/T at the prompt, twice
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "\x14"
+SLEEP 2
+SEND "\x14"
+SLEEP 2
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+CASE C12 Ctrl/T, twice, at a terminal set NOBROADCAST (nothing shown)
+SEND "SET TERMINAL/NOBROADCAST\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "\x14"
+SLEEP 2
+SEND "\x14"
+SLEEP 2
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "SET TERMINAL/BROADCAST\r"
+WAIT "$ "
+
+CASE C13 Ctrl/T, twice, after SET BROADCAST=NODCL (nothing shown)
+SEND "SET BROADCAST=NODCL\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "\x14"
+SLEEP 2
+SEND "\x14"
+SLEEP 2
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "SET BROADCAST=ALL\r"
+WAIT "$ "
+
+CASE C14 REPLY to one's own terminal ($BRKTHRU), shown and then refused
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "REPLY/TERMINAL='TT0' \"c14 shown\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "SET TERMINAL/NOBROADCAST\r"
+WAIT "$ "
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "REPLY/TERMINAL='TT0' \"c14 refused\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "SET TERMINAL/BROADCAST\r"
+WAIT "$ "
+
+CASE C15 REPLY to one's own terminal twice in a row
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "REPLY/TERMINAL='TT0' \"c15 first\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "REPLY/TERMINAL='TT0' \"c15 second\"\r"
+WAIT "$ "
+SLEEP 3
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+
+# The HELP cases don't wait for "$ ": a help text's examples hold "$ "
+# lines. They give HELP time to end (SLEEP), then wait for IO's line,
+# which only IO writes. If a HELP/PAGE still waits at a screen's prompt
+# when IO is typed, IO's WAITRE stops the script: press Return until the
+# "$ " prompt is back, then IO by hand, then Ctrl/\.
+
+CASE C16 HELP/NOPAGE of two topics, each twice (an image: lines by the topic's length)
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+WAIT "$ "
+SEND "HELP/NOPROMPT/NOPAGE SHOW TIME\r"
+SLEEP 4
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+SLEEP 1
+SEND "HELP/NOPROMPT/NOPAGE SHOW TIME\r"
+SLEEP 4
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+SLEEP 1
+SEND "HELP/NOPROMPT/NOPAGE SHOW DEFAULT\r"
+SLEEP 4
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+SLEEP 1
+SEND "HELP/NOPROMPT/NOPAGE SHOW DEFAULT\r"
+SLEEP 4
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+SLEEP 1
+
+CASE C17 HELP/PAGE of a topic that fits a screen
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+SLEEP 1
+SEND "HELP/NOPROMPT/PAGE SHOW TIME\r"
+SLEEP 5
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+SLEEP 1
+
+CASE C18 HELP/PAGE of a long topic, with Ctrl/T at its first screens' prompts, then Ctrl/Z
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+SLEEP 1
+SEND "HELP/NOPROMPT/PAGE TYPE\r"
+SLEEP 4
+SEND "\x14"
+SLEEP 2
+SEND "\x14"
+SLEEP 2
+SEND "\r"
+SLEEP 4
+SEND "\x14"
+SLEEP 2
+SEND "\x1a"
+SLEEP 4
+SEND "IO\r"
+WAITRE "BUFIO=\d+ DIRIO=\d+"
+SLEEP 1
+
+CASE Z99 tidy up: the files, the symbol, the page length, Ctrl/T as it was
+SEND "DELETE IO162*.TXT;*,IO162MK.COM;*\r"
+WAIT "$ "
+SEND "DELETE/SYMBOL/GLOBAL IO\r"
+WAIT "$ "
+SEND "SET TERMINAL/PAGE='PG0'\r"
+WAIT "$ "
+SEND "IF F$LOCATE(\"T\",CT0) .EQ. F$LENGTH(CT0) THEN SET NOCONTROL=T\r"
+WAIT "$ "
+SEND "SHOW TERMINAL\r"
+SLEEP 3
