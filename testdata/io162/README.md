@@ -11,12 +11,15 @@ single-user console, and nothing `$BRKTHRU` writes.
 | File | What it holds |
 | ---- | ------------- |
 | `io162.script` | The cases, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
-| `vax/io162.raw` | VMS's bytes, the log of the run (once run) |
+| `vax/io162.raw` | VMS's bytes, the log of the run (VMS 7.1, 2026-12-10) |
 
 Nothing else is needed: case S00 types a small procedure, IO162MK.COM,
 with CREATE, and runs it to make the files the TYPE cases type
 (IO162A.TXT, 10 lines; IO162B.TXT, 20; IO162C.TXT, 60), all in
 SYS$LOGIN.
+
+The run's numbers, and what they settle, are the phase doc's A.4;
+subtask 3's tests hold govax's counts to them.
 
 ## How each case measures
 

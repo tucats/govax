@@ -1,8 +1,9 @@
 # Phase 162 — I/O counts
 
 **Status:** planned 2026-12-10, from the author's report below. Subtask
-1 (Ctrl/T's line) done 2026-12-10. Subtask 2 (the probe) written
-2026-12-10, to be run on the simh VAX.
+1 (Ctrl/T's line) done 2026-12-10. Subtask 2 (the probe) done
+2026-12-10: run on the simh VAX, its answers A.4, Part B adjusted.
+Subtask 2b (`$BRKTHRU`, a second run) next.
 
 The author's report (2026-12-10): Ctrl/T pressed again and again at the
 `$ ` prompt shows `IO=` going up by one each time on VMS, and not at all
@@ -68,29 +69,92 @@ Not counted:
 
 The probe (subtask 2) asks each of these.
 
+### A.4 What the probe showed (2026-12-10)
+
+`testdata/io162/vax/io162.raw`, VMS 7.1 on the simh VAX, SYSTEM at
+OPA0:, the page length set to 24. Each case's two `IO` lines differ by
+what `IO` adds (C01: 2, its own line and the next `IO`'s read) plus
+what the case did; the figures below are what the case did, in buffered
+I/Os. DIRIO moved only where an image or file was first touched.
+
+| Case | What | Adds |
+| ---- | ---- | ---- |
+| C02 | an empty line at the prompt (the prompt and the read) | 1 |
+| C03 | SHOW TIME: its read and one line | 2 |
+| C04 | WRITE SYS$OUTPUT: a line; a line of 108 characters on an 80-column terminal | 2; 2 |
+| C05 | SHOW LOGICAL/PROCESS: 10 records (a blank, the table's name, a blank, 7 names) | 13 |
+| C06 | SHOW NOSUCHTHING: DCL's message, 2 lines (`%DCL-W-IVKEYW`, then `\NOSUCHTHING\` indented a space) | 3 |
+| C07 | INQUIRE: its read, its prompt and the reply read | 2 (DIRIO 1) |
+| C08 | TYPE of 10, 20, and 10 lines | 17, 27, 17 |
+| C09 | TYPE/PAGE of 10 lines (SMG's screen set up, the lines, the region reset) | 31 (DIRIO 2) |
+| C10 | TYPE/PAGE of 60 lines, 3 screens, 2 Returns, 4 Ctrl/Ts | 93 |
+| C11 | two Ctrl/Ts at the prompt (`IO=473`, then `IO=474`) | 2 |
+| C12 | two Ctrl/Ts at a terminal set NOBROADCAST, nothing shown | 0 |
+| C13 | two Ctrl/Ts after SET BROADCAST=NODCL, nothing shown | 0 |
+| C14 | REPLY/TERMINAL to OPA0, shown; then refused (NOBROADCAST) | 4; 4 |
+| C15 | REPLY/TERMINAL to OPA0, twice | 4, 4 |
+| C16 | HELP/NOPAGE SHOW TIME twice, SHOW DEFAULT twice (18 lines each) | 36, 34, 34, 34 |
+| C17 | HELP/PAGE SHOW TIME (one screen) | 40 |
+| C18 | HELP/PAGE TYPE (one screen; then 2 Ctrl/Ts, a Return, a Ctrl/T, a Ctrl/Z at DCL) | 47 |
+
+What it settles:
+
+- **A line DCL writes is one buffered I/O**, whatever its length (C03,
+  C04): a record, one `$QIO`. A message is a write per line (C06):
+  its two lines are 2. Written once, though SYS$OUTPUT and SYS$ERROR
+  are the same terminal.
+- **A read with its prompt is one** (C02, C07): DCL's prompt, and
+  INQUIRE's, are the read's own prompt, not a write of their own.
+- **An image's line is one too** (C08: 10 more lines, 10 more I/Os).
+  An image adds a fixed cost besides: TYPE 6 (its activation, the
+  file's open and close), SHOW (SHOW.EXE on VMS) 2 (C05: 10 records,
+  12), HELP about 15 (C16: 18 lines, 33; its library's open and
+  reads), REPLY 3. SMG's paging adds its screen's setup and the
+  prompts (C09, C10).
+- **Ctrl/T's line is one when shown, nothing when refused** (C11–C13),
+  and counts while an image runs (C10: `IO=411`, `IO=412`). Decision 1
+  as it was.
+- **`$BRKTHRU` isn't settled.** REPLY added 3 whether its message was
+  shown (with its own line, "Terminal ... has been notified.") or
+  refused (with none): REPLY's own I/O hides the broadcast's. A
+  program calling `$BRKTHRUW` itself, measuring with `$GETJPI` before
+  and after, would settle it (a second run, subtask 2b).
+
+govax, the same script before subtask 3 (a dry run): every DCL line
+added 0 (C03, C04, C06: only the reads counted), INQUIRE 1, HELP and
+REPLY 0, Ctrl/T 1 when shown and 0 when refused.
+
 ## Part B — decisions
 
 1. **Ctrl/T's line counts one buffered I/O** for the process it is
    about, when the terminal shows it; the `IO=` shown is the count from
-   before it. A line the terminal refuses counts nothing until the probe
-   says otherwise (A.3).
+   before it. A line the terminal refuses counts nothing (A.4: C12,
+   C13).
 2. **Process 1's terminal output is counted where DCL writes it**, on
    DCL's own output path, a line a buffered I/O, as a session's DCL
    already counts through `PutOutput`; not on the terminal's stream,
-   which a program's `$QIO`s also reach and already count. The rule
-   for paged output and messages from the probe.
-3. **`$BRKTHRU` counts one buffered I/O for the sender** for each
-   terminal it writes, as each would be a `$QIO` of its own; the rule
-   for a refused terminal from the probe.
+   which a program's `$QIO`s also reach and already count. A message
+   of several lines is a write per line (A.4: C06). A prompt is part
+   of its read, not a write of its own (C02, C07).
+3. **`$BRKTHRU`'s rule waits for subtask 2b** (A.4). Until then it
+   counts nothing, as now.
+4. **An image's fixed cost isn't modeled.** A command govax does in Go
+   where VMS runs an image (SHOW LOGICAL, HELP, REPLY) counts its lines
+   only, not the image's activation and file I/O (A.4: 2 for SHOW, 3
+   for REPLY, about 15 for HELP), which depend on what VMS's image does
+   inside. A known difference, small beside a session's count.
 
 ## Part C — subtasks
 
 1. Ctrl/T's line counts (Decision 1), with a test (done 2026-12-10).
 2. The probe, `testdata/io162`: the script, run on the simh VAX, its
-   answers recorded here (A.4).
+   answers recorded here (A.4) (done 2026-12-10).
+2b. A second run for `$BRKTHRU` (A.4): a program calling `$BRKTHRUW`
+   to its own terminal, shown and refused, its BUFIO and DIRIO from
+   `$GETJPI` before and after; Decision 3 from it.
 3. Process 1's DCL and Go commands' terminal output counted (Decision
    2), held to the probe's numbers.
-4. `$BRKTHRU`'s writes counted (Decision 3).
+4. `$BRKTHRU`'s writes counted as subtask 2b finds (Decision 3).
 5. Docs: `corevms/iocount.go`'s list, `docs/VAX-VMS-INTERNALS.md` where
    it describes the counts.
 
@@ -111,3 +175,11 @@ The probe (subtask 2) asks each of these.
   At a driven console it now reads SYS$INPUT as process 1's prompts and
   INQUIRE do (`dclshell`'s `readDrivenInput`); a procedure's data lines
   are read as before. `TestDrivenConsoleCreate`.
+- Subtask 2 run by the author on the simh VAX (VMS 7.1), every case to
+  `#### END`; `vax/io162.raw`. A.4 has its numbers: a line a buffered
+  I/O, a read with its prompt one, a message a write per line, Ctrl/T
+  one when shown and none when refused; `$BRKTHRU` hidden by REPLY's
+  own I/O (subtask 2b). Decisions 1 and 2 confirmed, 3 deferred to 2b,
+  4 added (an image's fixed cost not modeled). The first run printed a
+  Python SyntaxWarning per `WAITRE` (`"\d"` in a plain string): harmless,
+  the pattern unchanged; the script's backslashes escaped since.
