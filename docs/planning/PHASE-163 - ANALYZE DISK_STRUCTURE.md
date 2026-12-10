@@ -343,7 +343,8 @@ say).
 
 ## Part C — subtasks
 
-1. The plan: this survey, decisions, and subtasks; PLAN.md's index.
+1. The plan: this survey, decisions, and subtasks; PLAN.md's index
+   (done 2026-12-10).
 2. **Damage** for tests and the probe: a test helper package
    (`internal/anldisk/damage`) that makes a govax volume's known
    problems by editing its raw blocks, one function per problem (a
@@ -352,7 +353,7 @@ say).
    a free file or the wrong sequence, a removed entry, a wrong back
    link, a future date, an end of file past the map, a file marked for
    delete, an extension chain broken or lost, a bad directory record,
-   a directory not named .DIR;1).
+   a directory not named .DIR;1) (done 2026-12-10).
 3. **The probe**, `testdata/ana163`: probe volumes made with subtask
    2's helpers (a clean one, and one per kind of damage, so that one
    problem doesn't hide another: headers, the bitmaps, directories,
@@ -387,6 +388,23 @@ say).
   3 and appendices D and E, the messages manual's ANALDISK entries,
   Phase 88's VMS run, odscheck, and ods2's volume package; the
   decisions and subtasks.
+- Subtask 2: `internal/anldisk/damage`. `Open` edits a container's raw
+  blocks (the volume must not be mounted); the edits are a function per
+  problem, named for VMS's message (`BadChecksum`, `SetAreaOffsets`,
+  `FreeHeader`, `SetSequence`, `SetBacklink`, `SetDate`,
+  `SetEndOfFile`, `SetHighBlock`, `SetCharacteristics`,
+  `SetExtension`, `SetSegment`, `MoveExtent`, `SetIndexBit`,
+  `SetBitmap`, `RemoveEntry`, `SetEntryFid`, `SetFirstRecordSize`), a
+  header's checksum set again after each edit but `BadChecksum`'s.
+  `BuildSample` makes the volume they're tried on, through govax's RMS:
+  an RX33 (2,400 blocks, cluster 1) with `[A]` (two versions of
+  SMALL.TXT, NOTES.TXT, and MANY.DAT), `[A.B]`, `[C]` (40 files, a
+  directory of two blocks), and `[D]`. MANY.DAT is written into a
+  hundred one-block holes left in a full volume, so it's about ninety
+  extents and has an extension header (ods2 allocates the largest free
+  run first, so the volume's tail is filled before the holes are made).
+  odscheck finds the sample clean: 62 headers, 5 directories, 0
+  problems.
 
 ## Where things stand
 
