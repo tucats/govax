@@ -2053,3 +2053,13 @@ file):
   masked as well), the printing oracles', and `multitest`'s shared
   `oracleMasks`; pwd153's last-login mask and `TestDirectoryDates`' column
   patterns take either form. The full suite passes.
+- 2026-12-10: `multitest`'s `TestPrintingMultiuser` failed now and then
+  under the full suite's load, its last wait running out its minute on
+  "Total of 1 file.": it typed `DIRECTORY LOGME.LOG` once the batch log's
+  host copy was there, but the print command copies the file before the
+  job controller sees the command end, and only then does the job leave
+  SYS$PRINT and its /DELETE log go. A 2-second sleep after the command
+  reproduced it every time. The DIRECTORY now waits (`TypeWhen`) for
+  SYS$PRINT to have no jobs in the queue database, which also covers the
+  queue directory's check after it. The other printing tests already
+  waited on SYNCHRONIZE or retried.

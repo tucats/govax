@@ -10,6 +10,7 @@ import (
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/hostprint"
+	"github.com/tucats/govax/internal/jobqueue"
 	"github.com/tucats/govax/internal/multitest"
 	"github.com/tucats/govax/internal/testproc"
 )
@@ -40,6 +41,14 @@ func hostText(dir, name string) string {
 	}
 
 	return strings.ReplaceAll(string(data), "\r", "")
+}
+
+// queueEmpty reports whether the queue database at path has no jobs in
+// the queue named name: each has ended and left it.
+func queueEmpty(path, name string) bool {
+	d, err := jobqueue.Read(path)
+
+	return err == nil && len(d.QueueJobs(name)) == 0
 }
 
 func TestPrintingMultiuser(t *testing.T) {
@@ -156,7 +165,12 @@ func TestPrintingMultiuser(t *testing.T) {
 		t.Errorf("the batch log printed: %q", got)
 	}
 
-	a.Type("DIRECTORY LOGME.LOG")
+	// The host file is there once the print command has copied it; the
+	// log is deleted, and the host file in SYS$PRINT's queue directory,
+	// only when the job controller sees the command end and the job leave
+	// its queue. A DIRECTORY typed in between would find the log (seen
+	// under load, 2026-12-10), so it waits for SYS$PRINT to be empty.
+	a.TypeWhen(func() bool { return queueEmpty(queues, "SYS$PRINT") }, "DIRECTORY LOGME.LOG")
 
 	if err := s.RunUntil(func() bool { return strings.Contains(a.Transcript(), "%DIRECT-W-NOFILES") }); err != nil {
 		t.Errorf("the log wasn't deleted: %v\n%s", err, a.Transcript())
