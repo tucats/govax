@@ -2,6 +2,7 @@ package multitest_test
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -82,5 +83,48 @@ func TestControlT(t *testing.T) {
 
 	if ops := op.Transcript(); !regexp.MustCompile(`(?m)^GOVAX::SYSTEM `).MatchString(ops) {
 		t.Errorf("the console's Ctrl/T:\n%s", ops)
+	}
+}
+
+// TestControlT_countsIO: the status line is a write to the terminal, one
+// buffered I/O for the process, so two Ctrl/Ts typed in the middle of a
+// line, nothing else between them, show IO= one apart (VMS 7.3 counted
+// one for each).
+func TestControlT_countsIO(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice}})
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	shown := func(n int) func() bool {
+		return func() bool { return strings.Count(a.Transcript(), "MEM=") >= n }
+	}
+
+	a.Type("SET CONTROL=T", "WRITE SYS$OUTPUT \"io\x14")
+	a.KeysWhen(shown(1), func() string { return "\x14" })
+	a.TypeWhen(shown(2), "\"")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	as := a.Transcript()
+
+	got := regexp.MustCompile(`(?m)^GOVAX::ALICE .* IO=(\d+) MEM=`).FindAllStringSubmatch(as, -1)
+	if len(got) != 2 {
+		t.Fatalf("want two status lines in\n%s", as)
+	}
+
+	first, _ := strconv.Atoi(got[0][1])
+	second, _ := strconv.Atoi(got[1][1])
+
+	if second != first+1 {
+		t.Errorf("IO=%d then IO=%d, want one more:\n%s", first, second, as)
 	}
 }

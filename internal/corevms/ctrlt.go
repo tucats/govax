@@ -92,11 +92,20 @@ func (env *Environment) StatusLine() string {
 // showStatus writes Ctrl/T's line to t, a driven terminal, about the
 // process t is attached to, unless t refuses DCL's broadcasts, or nothing
 // is attached to it. The machine's.
+//
+// On VMS the line is written by the process's own DCL, from the
+// out-of-band AST the key delivers, as a write to its terminal: one
+// buffered I/O for the process, which the next Ctrl/T's IO= shows (VMS
+// 7.3 counted one for each Ctrl/T typed at the prompt). The count shown
+// is the one before this write. A line the terminal refuses counts
+// nothing here; whether VMS's DCL charged a write for it is unconfirmed.
 func (sys *System) showStatus(t *Terminal) {
 	env := t.Attached(sys)
 	if env == nil || env.Deleted || t.drv == nil {
 		return
 	}
 
-	sys.notice(t, env.StatusLine()+"\r\n", BroadcastDCL)
+	if sys.notice(t, env.StatusLine()+"\r\n", BroadcastDCL) {
+		env.countIO(false)
+	}
 }
