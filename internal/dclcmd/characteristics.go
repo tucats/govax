@@ -71,10 +71,11 @@ func (c *Context) DeleteCharacteristic(name string, log bool) error {
 // deleteRefusal is DELETE/QUEUE's and DELETE/CHARACTERISTIC's failure:
 // SEARCHFAIL for an object that isn't there (st JBC$_NOSUCHQUE or
 // JBC$_NOSUCHCHAR), NOTDELETED for any other refusal, st's message under
-// it.
+// it. DELETE/FORM's is the same, SEARCHFAIL for JBC$_NOSUCHFORM.
 func deleteRefusal(name string, st uint32) error {
 	switch st &^ 7 {
-	case vmsdef.Symbols["JBC$_NOSUCHQUE"] &^ 7, vmsdef.Symbols["JBC$_NOSUCHCHAR"] &^ 7:
+	case vmsdef.Symbols["JBC$_NOSUCHQUE"] &^ 7, vmsdef.Symbols["JBC$_NOSUCHCHAR"] &^ 7,
+		vmsdef.Symbols["JBC$_NOSUCHFORM"] &^ 7:
 		return vmserrors.ConditionError{
 			Status: deleteQueueSearchFail | stsInhibitMsg,
 			Text:   "DELETE-W-SEARCHFAIL, error searching for " + name + "\n" + ConditionLine(st),

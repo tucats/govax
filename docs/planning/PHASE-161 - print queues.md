@@ -11,7 +11,8 @@ PRINT goes) done 2026-12-09. Subtask 4 (definitions and messages) done
 2026-12-09, with a third, short run of the probe (A.6). Subtask 5 (the
 host side, `internal/hostprint`) done 2026-12-09. Subtask 6 (printer
 devices) done 2026-12-09. Subtask 7 (the database, Version 2) done
-2026-12-09. Next: subtask 8.
+2026-12-09. Subtask 8 (printer queues and forms) done 2026-12-09. Next:
+subtask 9.
 
 The author's request (2026-12-09), in one phase even if it has more
 subtasks than usual: support VMS's PRINT command and print queues.
@@ -298,7 +299,10 @@ OPCOM's `%QMAN-I-QUENOTSTART, queue PRT161_B could not be started on
 node SIMVAX` and `-SYSTEM-W-DEVALLOC`, DCL's `%SYSTEM-W-DEVALLOC`
 (`%X10000840`), and it stays stopped. No `/ON`: made, and START is
 `SYSTEM-F-IVDEVNAM` (`%X10000144`); `/ON` of a missing device or a disk
-is accepted, and START is `SYSTEM-W-NOSUCHDEV` (`%X10000908`).
+is accepted, and START of the missing device's is `SYSTEM-W-NOSUCHDEV`
+(`%X10000908`); the probe didn't start the disk's queue (Q12), and
+govax's START of a device that isn't a printer is `SYSTEM-F-IVDEVNAM`
+(unconfirmed; subtask 8).
 `/JOB_LIMIT`, `/CPUDEFAULT`, `/WSDEFAULT` on a printer queue, `/DEFAULT`
 on a batch queue, `/GENERIC` with `/DEFAULT` or `/ON` are all
 `%DCL-W-CONFLICT`; SET QUEUE/ON is `%DCL-W-IVQUAL` in 7.1; INITIALIZE
@@ -1009,7 +1013,7 @@ Each is one commit, with tests, stopping for review.
    PRINTER; held to the probe.
 7. **The database** (Decision 12) (done 2026-12-09): Version 2, the loading of Version 1,
    forms, the printer queue's and print job's fields, the rules.
-8. **Printer queues and forms**: INITIALIZE/QUEUE `/ON` and the rest,
+8. **Printer queues and forms** (done 2026-12-09): INITIALIZE/QUEUE `/ON` and the rest,
    START/QUEUE, STOP/QUEUE `/ABORT`, SET QUEUE, DELETE/QUEUE, SHOW QUEUE
    for printer queues; one started queue to a device; DEFINE/FORM,
    DELETE/FORM, SHOW QUEUE/FORM; `$SNDJBC`'s queue and form functions;
@@ -1553,3 +1557,63 @@ line its default (Decisions 4 and 8).
   on a batch queue too. USERS-GUIDE.md's `vax.queue.file`, HELP
   CONFIGURATION KEYS, and VAX-VMS-INTERNALS.md's database paragraph say
   what the file now holds. Subtask 7 is done.
+
+- 2026-12-09 — **Subtask 8, printer queues and forms.** INITIALIZE/QUEUE
+  without `/BATCH` makes a printer queue (`dclcmd`'s `InitializeQueue`
+  picks the kind; corevms's `CreateQueue(name, kind, start, set)`), with
+  `/ON`, `/DEFAULT`, `/SEPARATE`, `/FORM_MOUNTED`, `/[NO]RECORD_BLOCKING`,
+  `/SCHEDULE`, `/BLOCK_LIMIT`, `/[NO]ENABLE_GENERIC`, `/PROCESSOR=PRTSMB`,
+  and `/LIBRARY` (`printqueues.go`); START/QUEUE and SET QUEUE take them
+  too, SET QUEUE without `/ON`, `/LIBRARY`, `/PROCESSOR` (IVQUAL, Q17,
+  Q18). CONSOLE.DCL's two `disallow ... /conflict`s give Q15's, Q16's,
+  and Q20's `%DCL-W-CONFLICT` naming the qualifier VMS named. START of a
+  printer queue (jobqueue's `StartQueueOn`, corevms's `startQueue`)
+  finds the device through its logical names, a `node::` of this node
+  dropped: missing `NOSUCHDEV`, no device or not a printer `IVDEVNAM`, a
+  printer another started queue holds `DEVALLOC`, compared by the
+  physical name the queue keeps (`Queue.Printer`), and the printer's
+  `LP$M_LOWER` kept as `Lowercase`. A refused START records the node, as
+  VMS's did (Q04's `on SIMVAX::LPA0:` after it): jobqueue's new `Kept`
+  refusal is saved by `Update` and returned, and `queueNotStarted` sends
+  OPCOM's two messages (QUENOTSTART, then the reason) from
+  QUEUE_MANAGE; INITIALIZE/QUEUE/START does the same (Q08). A change that
+  gives a queue another kind's attributes (SET QUEUE/JOB_LIMIT of a
+  printer queue, `$SNDJBC`'s DEVICE_NAME on a batch queue) keeps the rest
+  and is `JBC$_ITMREMOVED`, also a `Kept`. STOP/QUEUE/ABORT and
+  `/REQUEUE` without `/ENTRY` act on the queue's executing job
+  (`executingEntry`), none `JBC$_NOSUCHJOB`. SHOW QUEUE shows each kind
+  as VMS 7.1 did (`queueHeading`, `queueAttributes`): a printer queue's
+  device without a node until a start was tried, its mounted form and
+  `/DEFAULT`'s `FORM=` with their stocks when another name, `Lowercase`,
+  no `/JOB_LIMIT`; `/RETAIN` alone for every job's retention, batch
+  queues' too; the attributes wrapped as M05 and M38Q wrapped them (an
+  attribute whole when it fits, a list in parentheses broken after a
+  comma, `attributePieces`); `/DEVICE[=PRINTER]`, `/GENERIC`, and
+  `/BATCH` choose kinds. DEFINE/FORM, DELETE/FORM, SHOW QUEUE/FORM
+  (`dclcmd/forms.go`, corevms's `forms.go`) with F01 to F22's answers:
+  QUEMAN's INVQUAVAL for `/LENGTH` and `/WIDTH`, INVFORNAM, `/WRAP`
+  applied before `/TRUNCATE`, DELETE's SEARCHFAIL and NOTDELETED.
+  `$SNDJBC` (`sndjbcprint.go`): CREATE_QUEUE without BATCH a printer
+  queue, the printer queue and form items, DEFINE_FORM and DELETE_FORM
+  (by name or number), ALTER_QUEUE's LIBRARY_SPECIFICATION and PROCESSOR
+  `JBC$_INVITMCOD` as VMS 7.1's. Help for every new qualifier, DEFINE
+  /FORM and DELETE /FORM topics. Tests: `dclcmd`'s
+  `printqueue_oracle_test.go` replays F01 to F16 and F20 to F22, Q01,
+  Q03, Q04, Q08 to Q12, Q13B, Q15 to Q22 (OPCOM's time masked; the
+  probe's harness now joins a command echo wrapped at 132), M05 and M06
+  less `/LIBRARY`, and M38Q's wrap; corevms's `TestSndjbcForms`; the
+  batch probe's cases 46 to 48 (INITIALIZE, SHOW, DELETE of a printer
+  queue) now VMS's, `queueDifferences` empty. Differences, Decision 1:
+  `/LIBRARY=name`, `/SEPARATE=RESET=`, a form's `/SETUP` or
+  `/PAGE_SETUP` naming a module, and a `/PROCESSOR` other than PRTSMB are
+  `JBC$_NOTSUPPORTED` (VMS 7.1 took F15's `/SETUP=PRT161MOD`).
+  Unconfirmed, govax's choices: START of a device that isn't a printer
+  `IVDEVNAM`; SET QUEUE of another kind's qualifiers `ITMREMOVED`; OPCOM
+  classes CENTRAL and PRINTER for QUENOTSTART; `Lowercase` before
+  `/NOENABLE_GENERIC`, and `/NORECORD_BLOCKING` after `/PROTECTION`; a
+  `/BLOCK_LIMIT` with no minimum shown as its maximum alone; a started
+  generic queue's heading without a state (G01's) and a paused one's
+  with it; SHOW QUEUE of kinds none of the queues named has prints
+  nothing; `/DEVICE=SERVER` and `TERMINAL` choose none; a form number
+  past 9999 and a `/MARGIN` keyword it hasn't are QUEMAN's INVQUAVAL and
+  DCL's IVKEYW. Subtask 8 is done.

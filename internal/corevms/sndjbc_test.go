@@ -145,9 +145,17 @@ func TestSndjbcQueueFunctions(t *testing.T) {
 		t.Errorf("no IOSB: R0 %#x", r0)
 	}
 
-	// A printer queue is left out (Decision 1): JBC$_NOTSUPPORTED.
-	if _, st := sndjbc(t, env, a, "CREATE_QUEUE", a.items(sjcItem(a, "QUEUE", "PRINTQ")), true); st != jbcNotSupported {
+	// Without BATCH, the queue is a printer queue (Phase 161, subtask 8,
+	// as VMS 7.1 made one: A.4's S02).
+	if _, st := sndjbc(t, env, a, "CREATE_QUEUE", a.items(sjcItem(a, "QUEUE", "PRINTQ"),
+		sjcItem(a, "DEVICE_NAME", "LPA0:")), true); st != normal {
 		t.Errorf("CREATE_QUEUE without BATCH: %#x", st)
+	}
+
+	if d, err := jobqueue.Read(path); err != nil {
+		t.Fatal(err)
+	} else if q := d.Queue("PRINTQ"); q == nil || q.Kind != jobqueue.KindPrinter || q.Device != "LPA0:" || q.Form != "DEFAULT" {
+		t.Errorf("PRINTQ: %+v", q)
 	}
 
 	// A value out of range changes nothing (JBC$_INVPARVAL).
@@ -163,5 +171,50 @@ func TestSndjbcQueueFunctions(t *testing.T) {
 
 	if _, st := sndjbc(t, env, a, "START_QUEUE", queue("BAT98_Q"), true); st != jbcJobQueDis {
 		t.Errorf("START_QUEUE with the manager stopped: %#x", st)
+	}
+}
+
+// TestSndjbcForms: $SNDJBC's DEFINE_FORM and DELETE_FORM, and a printer
+// queue's items, with A.4's answers (S03 to S12): a form defined, used by
+// a queue and so not deleted (JBC$_REFERENCED), a missing one
+// JBC$_NOSUCHFORM; ALTER_QUEUE's LIBRARY_SPECIFICATION JBC$_INVITMCOD, as
+// VMS 7.1's; CREATE_QUEUE's a library govax doesn't have
+// (JBC$_NOTSUPPORTED, Decision 1).
+func TestSndjbcForms(t *testing.T) {
+	env, _ := fixture()
+	a := newArena(t, env)
+	env.System.SetQueueFile(filepath.Join(t.TempDir(), "qman.json"))
+
+	normal := vmsdef.Symbols["JBC$_NORMAL"]
+	steps := []struct {
+		name, function string
+		items          []item
+		want           uint32
+	}{
+		{"start the manager", "START_QUEUE_MANAGER", nil, normal},
+		{"DEFINE_FORM", "DEFINE_FORM", []item{sjcItem(a, "FORM_NAME", "S161_F"), sjcItem(a, "FORM_NUMBER", 161),
+			sjcItem(a, "FORM_LENGTH", 20), sjcItem(a, "FORM_STOCK", "S161_STOCK"), sjcItem(a, "FORM_WRAP", nil)}, normal},
+		{"DEFINE_FORM with no number", "DEFINE_FORM", []item{sjcItem(a, "FORM_NAME", "S161_G")}, jbcMisReqPar},
+		{"CREATE_QUEUE with the form", "CREATE_QUEUE", []item{sjcItem(a, "QUEUE", "S161_Q"), sjcItem(a, "PRINTER", nil),
+			sjcItem(a, "DEVICE_NAME", "LPA0:"), sjcItem(a, "FORM_NAME", "S161_F"), sjcItem(a, "DEFAULT_FORM_NUMBER", 161)}, normal},
+		{"DELETE_FORM in use", "DELETE_FORM", []item{sjcItem(a, "FORM_NAME", "S161_F")}, vmsdef.Symbols["JBC$_REFERENCED"]},
+		{"DELETE_FORM missing", "DELETE_FORM", []item{sjcItem(a, "FORM_NAME", "NOSUCH161")}, jbcNoSuchForm},
+		{"ALTER_QUEUE's library", "ALTER_QUEUE", []item{sjcItem(a, "QUEUE", "S161_Q"),
+			sjcItem(a, "LIBRARY_SPECIFICATION", "S161LIB")}, jbcInvItmCod},
+		{"CREATE_QUEUE's library", "CREATE_QUEUE", []item{sjcItem(a, "QUEUE", "S161_L"),
+			sjcItem(a, "LIBRARY_SPECIFICATION", "S161LIB")}, jbcNotSupported},
+		{"DELETE_QUEUE", "DELETE_QUEUE", []item{sjcItem(a, "QUEUE", "S161_Q")}, normal},
+		{"DELETE_FORM by number", "DELETE_FORM", []item{sjcItem(a, "FORM_NUMBER", 161)}, normal},
+	}
+
+	for _, s := range steps {
+		list := uint32(0)
+		if s.items != nil {
+			list = a.items(s.items...)
+		}
+
+		if _, st := sndjbc(t, env, a, s.function, list, true); st != s.want {
+			t.Errorf("%s: %#x, want %#x", s.name, st, s.want)
+		}
 	}
 }

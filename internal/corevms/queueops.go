@@ -6,6 +6,7 @@ import (
 	"github.com/tucats/govax/internal/jobqueue"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/security"
+	"github.com/tucats/govax/internal/vmsdef"
 )
 
 // The queue operations (docs/planning/PHASE-98 - batch queues.md,
@@ -69,15 +70,16 @@ func (env *Environment) managedQueue(d *jobqueue.Database, name string) (*jobque
 }
 
 // CreateQueue is INITIALIZE/QUEUE (and $SNDJBC's CREATE_QUEUE): a queue
-// named name made with set's attributes, stopped, or with start started
-// at once (/START, CREATE_START). Making one needs OPER (JBC$_NOOPER),
-// and only batch queues are made (batch false is JBC$_NOTSUPPORTED:
-// Decision 1; VMS makes a printer queue). A queue of that name that
-// exists is changed by set instead, which needs manage access to it, and
-// only while it is stopped (JBC$_QUENOTMOD, changing nothing, as VMS 7.1
-// answered for a started queue); batch is then not asked
-// (unconfirmed).
-func (env *Environment) CreateQueue(name string, batch, start bool, set QueueSet) error {
+// of kind kind (a batch queue with /BATCH, else a printer queue: VMS
+// 7.1's CREATE_QUEUE with no kind made one, A.4) named name made with
+// set's attributes, stopped, or with start started at once (/START,
+// CREATE_START; startQueue). Making one needs OPER (JBC$_NOOPER). A
+// queue of that name that exists is changed by set instead, which needs
+// manage access to it, and only while it is stopped (JBC$_QUENOTMOD,
+// changing nothing, as VMS 7.1 answered for a started queue); of another
+// kind it is JBC$_INCQUETYP (A.4's Q19). What set gives that the queue's
+// kind has no use for is removed, the rest made, JBC$_ITMREMOVED.
+func (env *Environment) CreateQueue(name string, kind jobqueue.QueueKind, start bool, set QueueSet) error {
 	if st, err := env.managerHere(); err != nil || st != 0 {
 		return queueResult(st, err)
 	}
@@ -87,51 +89,110 @@ func (env *Environment) CreateQueue(name string, batch, start bool, set QueueSet
 		return err
 	}
 
-	return jobqueue.Update(env.System.queues.path, func(d *jobqueue.Database) error {
+	err := env.System.updateJobs(func(d *jobqueue.Database) error {
 		if q := d.Queue(name); q != nil {
 			if !env.QueueAccess(q, security.QueueManage) {
 				return queueStatus(jbcNoPriv)
 			}
-		} else {
-			if st := env.MayCreateQueue(); st != 0 {
-				return queueStatus(st)
-			}
-
-			if !batch {
-				return queueStatus(jbcNotSupported)
-			}
+		} else if st := env.MayCreateQueue(); st != 0 {
+			return queueStatus(st)
 		}
 
-		q, _, err := d.CreateQueue(name, set)
-		if err != nil {
+		q, _, err := d.CreateQueueOf(name, kind, set)
+		if err != nil && !jobqueue.IsKept(err) {
 			return err
 		}
 
 		if start {
-			return d.StartQueue(q.Name, env.NodeName)
+			if serr := env.startQueue(d, q.Name); serr != nil {
+				return serr
+			}
 		}
 
-		return nil
+		return err
 	})
+
+	env.queueNotStarted(name, err)
+
+	return err
 }
 
 // StartQueue is START/QUEUE (START_QUEUE): the queue started on this
 // node, with set's attributes first (START/QUEUE takes INITIALIZE's), or
-// a paused or stopping one continued. A started queue is JBC$_STARTED,
-// changing nothing.
+// a paused or stopping one continued (startQueue). A started queue is
+// JBC$_STARTED, changing nothing.
 func (env *Environment) StartQueue(name string, set QueueSet) error {
-	return env.changeQueuesHere(func(d *jobqueue.Database) error {
+	var started string
+
+	err := env.changeQueuesHere(func(d *jobqueue.Database) error {
 		q, err := env.managedQueue(d, name)
 		if err != nil {
 			return err
 		}
 
-		if err := d.StartQueue(q.Name, env.NodeName); err != nil {
+		started = q.Name
+
+		if err := env.startQueue(d, q.Name); err != nil {
 			return err
 		}
 
 		return d.SetQueue(q.Name, set)
 	})
+
+	env.queueNotStarted(started, err)
+
+	return err
+}
+
+// startQueue starts the queue called name on this node: a printer queue
+// on the printer its device names, found through the process's logical
+// names (a node's name before it, this node's, left off). A device that
+// isn't there is SS$_NOSUCHDEV, as VMS 7.1's queue on LPA9: was (A.4's
+// Q11); one that isn't a printer SS$_IVDEVNAM (govax's choice,
+// unconfirmed: the probe never started its queue on a disk; govax prints
+// only on its printers, LPAn:). Those, a queue with no device, and a
+// printer another started queue holds leave the queue stopped
+// (jobqueue's StartQueueOn), which queueNotStarted tells the operators.
+func (env *Environment) startQueue(d *jobqueue.Database, name string) error {
+	return d.StartQueueOn(name, env.NodeName, func(device string) (jobqueue.PrinterInfo, string) {
+		if node, rest, ok := strings.Cut(device, "::"); ok && strings.EqualFold(node, env.NodeName) {
+			device = rest
+		}
+
+		p, st := env.printerDevice(device)
+
+		switch {
+		case st == ssNoSuchDev:
+			return jobqueue.PrinterInfo{}, "SS$_NOSUCHDEV"
+		case st != 0:
+			return jobqueue.PrinterInfo{}, "SS$_IVDEVNAM"
+		}
+
+		return jobqueue.PrinterInfo{Name: p.Name, Lowercase: p.DevDepend&lpLower != 0}, ""
+	})
+}
+
+// lpLower is LP$M_LOWER, the printer's lower-case characteristic.
+var lpLower = vmsdef.Symbols["LP$M_LOWER"]
+
+// queueNotStarted tells the operators, when err is a printer queue's
+// START that failed (a jobqueue.Kept of an SS$ condition), as VMS 7.1's
+// queue manager told them (A.4's Q04): two OPCOM messages from
+// QUEUE_MANAGE, to the CENTRAL and PRINTER operators (which classes VMS
+// uses is unconfirmed),
+//
+//	%QMAN-I-QUENOTSTART, queue PRT161_B could not be started on node SIMVAX
+//	-SYSTEM-W-DEVALLOC, device already allocated to another user
+func (env *Environment) queueNotStarted(name string, err error) {
+	st := QueueErrorStatus(err)
+	if !jobqueue.IsKept(err) || st>>16 != 0 {
+		return
+	}
+
+	from := "Message from user QUEUE_MANAGE on " + env.NodeName
+	env.opcomSend(opcClassCentral|opcClassPrinter, nil, from,
+		"%QMAN-I-QUENOTSTART, queue "+name+" could not be started on node "+env.NodeName)
+	env.opcomSend(opcClassCentral|opcClassPrinter, nil, from, "-"+strings.TrimPrefix(vmsdef.FormatMessage(st), "%"))
 }
 
 // StopQueue is STOP/QUEUE (PAUSE_QUEUE, STOP_QUEUE, RESET_QUEUE), by how.
@@ -196,6 +257,13 @@ type QueueView struct {
 	Security  bool
 	JobsCount int
 
+	// FormStock and DefaultFormStock are the stocks of a printer queue's
+	// mounted form and default form, which SHOW QUEUE shows after a
+	// form's name when it is another ("mounted form PRT161_F
+	// (stock=PRT161_STOCK)").
+	FormStock        string
+	DefaultFormStock string
+
 	// Jobs are the queue's jobs as SHOW QUEUE lists them.
 	Jobs []JobView
 }
@@ -233,6 +301,14 @@ func (env *Environment) QueueViews(pattern string) ([]QueueView, error) {
 			Jobs:      env.queueJobViews(d, q),
 		}
 		v.Queue.ACL = append([]jobqueue.ACE(nil), q.ACL...)
+
+		if f := d.Form(q.Form); f != nil {
+			v.FormStock = f.Stock
+		}
+
+		if f := d.Form(q.DefaultForm); f != nil {
+			v.DefaultFormStock = f.Stock
+		}
 
 		views = append(views, v)
 	}

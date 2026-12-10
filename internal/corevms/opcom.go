@@ -69,6 +69,7 @@ import (
 // Operator classes by bit (OPC$M_NM_).
 const (
 	opcClassCentral  uint32 = 1 << 0
+	opcClassPrinter  uint32 = 1 << 1
 	opcClassSecurity uint32 = 1 << 8
 	opcClassReply    uint32 = 1 << 9
 	opcClassSoftware uint32 = 1 << 10

@@ -217,6 +217,35 @@
 
      Renames characteristic 7.
 
+2 /FORM
+
+   Deletes a form that DEFINE/FORM defined.  DEFAULT, and a form that a
+   queue or job uses, cannot be deleted (%JBC-E-REFERENCED).
+   DELETE/FORM requires the OPER privilege (%JBC-E-NOOPER).
+
+   Format
+
+     DELETE/FORM form-name
+
+3 Parameter
+
+ form-name
+
+   The form to delete.  One that is not defined is
+   %DELETE-W-SEARCHFAIL with %JBC-E-NOSUCHFORM.
+
+3 Qualifiers
+/FORM
+
+   Selects DELETE/FORM.
+
+/LOG
+
+      /LOG
+      /NOLOG (default)
+
+   Displays the name of the form when it is deleted.
+
 2 /ENTRY
 
    Deletes batch jobs by entry number.  To delete a job that you did not

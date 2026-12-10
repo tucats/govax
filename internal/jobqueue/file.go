@@ -214,7 +214,8 @@ func managerPath(path string) string { return path + ".manager" }
 // if change returns nil, all while holding the file's lock, so that
 // sessions changing the file one after another each see the others'
 // changes. A missing file is an empty database (New) for change to fill.
-// change's error is Update's, and nothing is written.
+// change's error is Update's, and nothing is written, but for a Kept,
+// whose change is written before it is returned.
 func Update(path string, change func(*Database) error) error {
 	lock, err := hostlock.Wait(lockPath(path))
 	if err != nil {
@@ -233,6 +234,15 @@ func Update(path string, change func(*Database) error) error {
 	}
 
 	if err := change(d); err != nil {
+		if !IsKept(err) {
+			return err
+		}
+
+		// A refusal that keeps the change: saved, then returned.
+		if serr := d.Save(path); serr != nil {
+			return serr
+		}
+
 		return err
 	}
 

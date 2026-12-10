@@ -26,11 +26,13 @@ import (
 //
 // The functions are a table, sjcFunctions, a function code to its
 // routine: the queue manager's and the queues' (subtask 6), the jobs'
-// (subtask 7), ABORT_JOB and SYNCHRONIZE_JOB (subtask 8, batch.go), and
+// (subtask 7), ABORT_JOB and SYNCHRONIZE_JOB (subtask 8, batch.go),
 // DEFINE_CHARACTERISTIC and DELETE_CHARACTERISTIC (Phase 158,
-// characteristics.go). A function VMS has that isn't in the table (the
-// forms and printers Decision 1 leaves out) is JBC$_NOTSUPPORTED; so is
-// an item VMS has that the function doesn't take. The queue functions
+// characteristics.go), and DEFINE_FORM and DELETE_FORM (Phase 161,
+// sndjbcprint.go, which has the printer queues' items too). A function
+// VMS has that isn't in the table (a server or terminal queue's, those
+// of the queue managers of a cluster) is JBC$_NOTSUPPORTED; so is an
+// item VMS has that the function doesn't take. The queue functions
 // read their items from sjcItems, the job functions from sjcJobItems: an
 // item such as SJC$_WSDEFAULT means a queue's attribute to one and a
 // job's limit to the other.
@@ -39,8 +41,8 @@ import (
 type sjcRequest struct {
 	queue     string
 	hasQueue  bool
-	batch     bool
-	start     bool // SJC$_CREATE_START
+	kind      jobqueue.QueueKind // CREATE_QUEUE's: a printer queue unless BATCH
+	start     bool               // SJC$_CREATE_START
 	directory string
 	sets      []QueueSet
 	status    uint32 // a refusal found while reading: NOTSUPPORTED, INVPARLEN
@@ -66,6 +68,27 @@ type sjcRequest struct {
 	charNames   []string
 	charNumbers []int
 	chars       bool // a characteristic item was given
+
+	// The form items (sndjbcprint.go): FORM_NAME and FORM_NUMBER name a
+	// form to DEFINE_FORM and DELETE_FORM, and FORM_NAME the mounted form
+	// to a queue function; formSets are DEFINE_FORM's changes. A queue's
+	// forms by number are looked up when the function runs (formNumbers).
+	formName    string
+	formNumber  int
+	hasFormName bool
+	hasFormNum  bool
+	formSets    []FormSet
+	formNumbers []func(env *Environment) error
+
+	// notAlterable is an item ALTER_QUEUE refuses, JBC$_INVITMCOD, though
+	// CREATE_QUEUE takes it: VMS 7.1's answer for LIBRARY_SPECIFICATION,
+	// NO_LIBRARY_SPECIFICATION, and PROCESSOR (A.5).
+	notAlterable bool
+
+	// unsupported is an item naming what govax doesn't have (a device
+	// control library or module, a symbiont other than PRTSMB): the
+	// function that would use it is JBC$_NOTSUPPORTED (Decision 1).
+	unsupported bool
 }
 
 // sjcOutput is an output item: where to write it, and which.
@@ -117,6 +140,13 @@ func queueFunction(op func(env *Environment, r *sjcRequest) error) sjcFunction {
 			r.sets = append(r.sets, SetCharacteristics(numbers))
 		}
 
+		// A form named by its number is looked up now.
+		for _, find := range r.formNumbers {
+			if err := find(env); err != nil {
+				return sjcStatus(err)
+			}
+		}
+
 		return sjcStatus(op(env, r))
 	}
 }
@@ -151,9 +181,17 @@ var sjcFunctions = map[uint16]sjcFunction{
 		return sjcStatus(env.StopQueueManager())
 	},
 	sjcCode("CREATE_QUEUE"): queueFunction(func(env *Environment, r *sjcRequest) error {
-		return env.CreateQueue(r.queue, r.batch, r.start, r.set)
+		if r.unsupported {
+			return queueStatus(jbcNotSupported)
+		}
+
+		return env.CreateQueue(r.queue, r.kind, r.start, r.set)
 	}),
 	sjcCode("START_QUEUE"): queueFunction(func(env *Environment, r *sjcRequest) error {
+		if r.unsupported {
+			return queueStatus(jbcNotSupported)
+		}
+
 		return env.StartQueue(r.queue, r.set)
 	}),
 	sjcCode("PAUSE_QUEUE"): queueFunction(func(env *Environment, r *sjcRequest) error {
@@ -166,12 +204,21 @@ var sjcFunctions = map[uint16]sjcFunction{
 		return env.StopQueue(r.queue, StopReset)
 	}),
 	sjcCode("ALTER_QUEUE"): queueFunction(func(env *Environment, r *sjcRequest) error {
+		switch {
+		case r.notAlterable:
+			return queueStatus(jbcInvItmCod)
+		case r.unsupported:
+			return queueStatus(jbcNotSupported)
+		}
+
 		return env.SetQueue(r.queue, r.set)
 	}),
 	sjcCode("DELETE_QUEUE"): queueFunction(func(env *Environment, r *sjcRequest) error {
 		return env.DeleteQueue(r.queue)
 	}),
 	sjcCode("DEFINE_CHARACTERISTIC"): sjcDefineCharacteristic,
+	sjcCode("DEFINE_FORM"):           sjcDefineForm,
+	sjcCode("DELETE_FORM"):           sjcDeleteForm,
 	sjcCode("DELETE_CHARACTERISTIC"): sjcDeleteCharacteristic,
 	sjcCode("ENTER_FILE"):            sjcEnterFile,
 	sjcCode("CREATE_JOB"):            sjcCreateJob,
@@ -261,8 +308,16 @@ var sjcItems = map[uint16]func(env *Environment, e itemListEntry, r *sjcRequest)
 
 		return st
 	},
-	sjcCode("BATCH"):        func(_ *Environment, _ itemListEntry, r *sjcRequest) uint32 { r.batch = true; return 0 },
-	sjcCode("NO_BATCH"):     func(_ *Environment, _ itemListEntry, r *sjcRequest) uint32 { r.batch = false; return 0 },
+	sjcCode("BATCH"): func(_ *Environment, _ itemListEntry, r *sjcRequest) uint32 {
+		r.kind = jobqueue.KindBatch
+
+		return 0
+	},
+	sjcCode("NO_BATCH"): func(_ *Environment, _ itemListEntry, r *sjcRequest) uint32 {
+		r.kind = jobqueue.KindPrinter
+
+		return 0
+	},
 	sjcCode("CREATE_START"): func(_ *Environment, _ itemListEntry, r *sjcRequest) uint32 { r.start = true; return 0 },
 	sjcCode("JOB_LIMIT"):    sjcAttribute(func(q *jobqueue.Queue, v uint32) { q.JobLimit = signed(v) }),
 	sjcCode("BASE_PRIORITY"): sjcAttribute(func(q *jobqueue.Queue, v uint32) {
@@ -885,6 +940,7 @@ func serviceSysSndjbc(env *Environment, argv []uint32, wait bool) (uint32, error
 	var r sjcRequest
 
 	r.job.NoPrinter = true
+	r.kind = jobqueue.KindPrinter
 
 	status := env.readSjcItems(itmlst, function, &r)
 

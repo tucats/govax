@@ -7,9 +7,10 @@
 
      DEFINE logical-name equivalence-string[,...]
 
-   DEFINE/DEVICE defines a device instead (see DEFINE /DEVICE), and
+   DEFINE/DEVICE defines a device instead (see DEFINE /DEVICE),
    DEFINE/CHARACTERISTIC a queue characteristic (see DEFINE
-   /CHARACTERISTIC).
+   /CHARACTERISTIC), and DEFINE/FORM a form for printer queues (see
+   DEFINE /FORM).
 
 2 Parameters
 
@@ -150,6 +151,117 @@
      $ INITIALIZE/QUEUE/BATCH/CHARACTERISTICS=BLUE_INK INKQ
 
      Names characteristic 7 BLUE_INK, and creates a queue that has it.
+
+2 /FORM
+
+   Defines a form for printer queues: the page that a job prints on, its
+   length, width, and margins, and the paper stock it needs.  A queue
+   mounts one form (/FORM_MOUNTED), and a job for a form of another
+   stock waits.  Every system has the form DEFAULT, number 0.
+   DEFINE/FORM of a form that exists with the same number changes it.
+   DEFINE/FORM requires the OPER privilege (%JBC-E-NOOPER), and the
+   queue manager must be running.
+
+   Format
+
+     DEFINE/FORM form-name form-number
+
+3 Parameters
+
+ form-name
+
+   The name: 1 to 31 letters, digits, dollar signs, and underscores, at
+   least one of them a letter (%QUEMAN-F-INVFORNAM).  A name that is
+   defined with another number is %JBC-E-DUPFORMNAME.
+
+ form-number
+
+   A number from 0 to 9999.  A number that another form has is
+   %JBC-E-DUPFORM.
+
+3 Qualifiers
+/DESCRIPTION
+
+      /DESCRIPTION="text"
+
+   A line that SHOW QUEUE/FORM displays, the name of the form by
+   default.
+
+/FORM
+
+   Selects DEFINE/FORM.
+
+/LENGTH
+
+      /LENGTH=n
+
+   The lines on a page, 1 to 255.  The default is 66.
+
+/MARGIN
+
+      /MARGIN=(option[,...])
+
+   The margins: TOP=n and BOTTOM=n blank lines, LEFT=n and RIGHT=n
+   blank columns.  The default is (BOTTOM=6).  Margins that leave no
+   room on the page are %JBC-F-INCFORMPAR.
+
+/PAGE_SETUP
+
+      /PAGE_SETUP=(module[,...])
+
+   Modules of a device control library to send before each page.  govax
+   has no device control library: naming one is %JBC-F-NOTSUPPORTED.
+
+/SETUP
+
+      /SETUP=(module[,...])
+
+   Modules of a device control library to send before each file.  govax
+   has no device control library: naming one is %JBC-F-NOTSUPPORTED.
+
+/SHEET_FEED
+
+      /SHEET_FEED
+      /NOSHEET_FEED (default)
+
+   Pauses the printer queue at the end of each page, for a new sheet.
+
+/STOCK
+
+      /STOCK=name
+
+   The paper stock, the name of the form by default.  A queue prints a
+   job only if its mounted form has the job's form's stock.
+
+/TRUNCATE
+
+      /TRUNCATE (default)
+      /NOTRUNCATE
+
+   Cuts a line at the width of the page, less the margins.
+
+/WIDTH
+
+      /WIDTH=n
+
+   The columns on a line, 1 to 65535.  The default is 132.
+
+/WRAP
+
+      /WRAP
+      /NOWRAP (default)
+
+   Continues a line that is too wide on the next line.  /WRAP turns off
+   /TRUNCATE; both together are %JBC-F-INCFORMPAR.
+
+3 Examples
+
+   1.$ DEFINE/FORM MEMO 10/LENGTH=60/WIDTH=80/MARGIN=(TOP=2,LEFT=5)/WRAP
+     $ SHOW QUEUE/FORM/FULL MEMO
+     Form name                            Number   Description
+     ---------                            ------   -----------
+     MEMO                                     10   MEMO
+         /LENGTH=60 /MARGIN=(TOP=2,BOTTOM=6,LEFT=5) /STOCK=MEMO /WIDTH=80 /WRAP
 
 2 /DEVICE
 

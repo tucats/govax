@@ -258,6 +258,9 @@ grammar console
         ! DEFINE/CHARACTERISTIC name number (docs/planning/PHASE-158 -
         ! rounding out LIB.md, subtask 4): a queue characteristic.
         qualifier   characteristic/syntax=define_characteristic
+        ! DEFINE/FORM name number (docs/planning/PHASE-161 - print
+        ! queues.md, subtask 8): a form.
+        qualifier   form/syntax=define_form
         qualifier process
         qualifier job
         qualifier group
@@ -767,6 +770,8 @@ grammar console
         qualifier   queue/syntax=delete_queue
         ! DELETE/CHARACTERISTIC (Phase 158): a queue characteristic.
         qualifier   characteristic/syntax=delete_characteristic
+        ! DELETE/FORM (Phase 161): a form no queue or job uses.
+        qualifier   form/syntax=delete_form
         ! DELETE/ENTRY=(n,...) [queue] (Phase 98, subtask 7): jobs.
         qualifier   entry/syntax=delete_entry -
                     /type=$string/list
@@ -1775,6 +1780,15 @@ grammar console
     ! queue's attributes are the same qualifiers in INITIALIZE/QUEUE,
     ! START/QUEUE, and SET QUEUE. A qualifier VMS has that govax doesn't
     ! keep is DCL's IVQUAL (Decision 1).
+    !
+    ! A printer queue (docs/planning/PHASE-161 - print queues.md, subtask
+    ! 8) is INITIALIZE/QUEUE without /BATCH: its printer (/ON), /DEFAULT,
+    ! /SEPARATE, its forms, and the rest. A batch queue's job limit,
+    ! working set, and CPU times on a printer queue, and a printer queue's
+    ! options on a batch queue, are DCL's CONFLICT, as VMS 7.1's were
+    ! (A.4's Q15, Q16, Q20); START/QUEUE and SET QUEUE can't know the
+    ! queue's kind, and the queue manager removes them (JBC$_ITMREMOVED).
+    ! SET QUEUE has no /ON, /LIBRARY, or /PROCESSOR, as VMS 7.1's hasn't.
     syntax initialize_queue
         parameter   queue_name          -
                     /type=$string               -
@@ -1793,6 +1807,18 @@ grammar console
         qualifier   retain/type=$string
         qualifier   description/type=$string
         qualifier   characteristics/type=$string/list
+        qualifier   on/type=$string
+        qualifier   library/type=$string/nonegatable
+        qualifier   processor/type=$string/nonegatable
+        qualifier   default/type=$string/list
+        qualifier   separate/type=$string/list
+        qualifier   form_mounted/type=$string
+        qualifier   record_blocking
+        qualifier   schedule/type=$string/list
+        qualifier   block_limit/type=$string/list
+        qualifier   enable_generic
+        disallow    (cpudefault or cpumaximum or job_limit or wsdefault or wsextent or wsquota) and not batch /conflict
+        disallow    (default or separate or form_mounted or library or processor or record_blocking or schedule or block_limit or enable_generic) and batch /conflict
 
     verb start
         qualifier   queue/syntax=start_queue
@@ -1814,6 +1840,16 @@ grammar console
         qualifier   retain/type=$string
         qualifier   description/type=$string
         qualifier   characteristics/type=$string/list
+        qualifier   on/type=$string
+        qualifier   library/type=$string/nonegatable
+        qualifier   processor/type=$string/nonegatable
+        qualifier   default/type=$string/list
+        qualifier   separate/type=$string/list
+        qualifier   form_mounted/type=$string
+        qualifier   record_blocking
+        qualifier   schedule/type=$string/list
+        qualifier   block_limit/type=$string/list
+        qualifier   enable_generic
 
     ! START/QUEUE/MANAGER [directory]: the directory is recorded and
     ! shown; the database is the host file (Decision 3).
@@ -1837,8 +1873,13 @@ grammar console
         ! disallow).
         qualifier   requeue/type=$string/default=""
         qualifier   hold
+        ! /ABORT (Phase 161, subtask 8): the job the printer queue is
+        ! printing ended, JBC$_NOSUCHJOB when it prints none.
+        qualifier   abort
         disallow    any2(next, reset, entry)
         disallow    any2(next, reset, hold)
+        disallow    any2(next, reset, abort)
+        disallow    abort and (requeue or hold)
 
     syntax stop_queue_manager
         qualifier   cluster
@@ -1858,6 +1899,35 @@ grammar console
         parameter   number              -
                     /type=$string               -
                     /prompt="Characteristic number"
+
+    ! The forms (Phase 161, subtask 8; internal/dclcmd's forms.go): a
+    ! name and a number from 0 to 9999, a page's length, width, and
+    ! margins, its stock, and what a long line does. /SETUP and
+    ! /PAGE_SETUP name device control modules, which govax hasn't
+    ! (Decision 1).
+    syntax define_form
+        parameter   name                -
+                    /type=$string               -
+                    /prompt="Form name"
+        parameter   number              -
+                    /type=$string               -
+                    /prompt="Form number"
+        qualifier   description/type=$string
+        qualifier   length/type=$integer
+        qualifier   width/type=$integer
+        qualifier   margin/type=$string/list
+        qualifier   stock/type=$string
+        qualifier   truncate
+        qualifier   wrap
+        qualifier   sheet_feed
+        qualifier   setup/type=$string/list
+        qualifier   page_setup/type=$string/list
+
+    syntax delete_form
+        parameter   name                -
+                    /type=$string               -
+                    /prompt="Form name"
+        qualifier   log
 
     syntax delete_characteristic
         parameter   name                -
@@ -1885,6 +1955,13 @@ grammar console
         qualifier   retain/type=$string
         qualifier   description/type=$string
         qualifier   characteristics/type=$string/list
+        qualifier   default/type=$string/list
+        qualifier   separate/type=$string/list
+        qualifier   form_mounted/type=$string
+        qualifier   record_blocking
+        qualifier   schedule/type=$string/list
+        qualifier   block_limit/type=$string/list
+        qualifier   enable_generic
 
     ! SHOW QUEUE [name]: VMS 7.1's has no /USER_NAME (the probe's A.4).
     syntax show_queue
@@ -1899,6 +1976,18 @@ grammar console
                     /type=$string/list
         qualifier   manager/syntax=show_queue_manager
         qualifier   characteristics/syntax=show_queue_characteristics
+        ! /DEVICE[=PRINTER] and /GENERIC (Phase 161): the printer queues,
+        ! and the generic ones; /FORM the forms.
+        qualifier   device/type=$string/default=PRINTER
+        qualifier   generic
+        qualifier   form/syntax=show_queue_form
+
+    ! SHOW QUEUE/FORM [name] [/FULL] (Phase 161, subtask 8): the forms.
+    syntax show_queue_form
+        parameter   name                -
+                    /type=$string
+        qualifier   full
+        qualifier   brief
 
     syntax show_queue_manager
         qualifier   full

@@ -67,6 +67,8 @@ type QueueOptions struct {
 var QueueAttributeQualifiers = []string{
 	"JOB_LIMIT", "BASE_PRIORITY", "OWNER_UIC", "PROTECTION", "WSDEFAULT", "WSQUOTA", "WSEXTENT",
 	"CPUDEFAULT", "CPUMAXIMUM", "RETAIN", "DESCRIPTION", "CHARACTERISTICS",
+	"ON", "LIBRARY", "PROCESSOR", "DEFAULT", "SEPARATE", "FORM_MOUNTED", "RECORD_BLOCKING",
+	"SCHEDULE", "BLOCK_LIMIT", "ENABLE_GENERIC",
 }
 
 // setStatus makes status the command's $STATUS, when the command has one.
@@ -203,7 +205,7 @@ func (c *Context) queueAttribute(q QueueQualifier) (corevms.QueueSet, error) {
 		return func(j *jobqueue.Queue) { j.Description = text }, nil
 	}
 
-	return nil, nil
+	return printerAttribute(q)
 }
 
 // queueProtection reads /PROTECTION: the categories it names set, the
@@ -276,11 +278,18 @@ func (c *Context) StopQueueManager() error {
 	return c.queueDone(c.RTL.StopQueueManager())
 }
 
-// InitializeQueue is INITIALIZE/QUEUE name: a batch queue made, or one
-// that exists changed (corevms's CreateQueue).
+// InitializeQueue is INITIALIZE/QUEUE name: a batch queue made with
+// /BATCH, else a printer queue, or one that exists changed (corevms's
+// CreateQueue).
 func (c *Context) InitializeQueue(name string, opts QueueOptions) error {
 	if c.RTL == nil {
 		return noQueues()
+	}
+
+	kind := jobqueue.KindPrinter
+	if opts.Batch {
+		kind = jobqueue.KindBatch
+		opts.Attributes = withoutNodeOnly(opts.Attributes)
 	}
 
 	set, err := c.queueSet(opts.Attributes)
@@ -288,7 +297,23 @@ func (c *Context) InitializeQueue(name string, opts QueueOptions) error {
 		return err
 	}
 
-	return c.queueDone(c.RTL.CreateQueue(name, opts.Batch, opts.Start, set))
+	return c.queueDone(c.RTL.CreateQueue(name, kind, opts.Start, set))
+}
+
+// withoutNodeOnly drops a batch queue's /ON=node::, the node its jobs run
+// on in a cluster: govax's queues run on the one node there is.
+func withoutNodeOnly(attrs []QueueQualifier) []QueueQualifier {
+	kept := attrs[:0:0]
+
+	for _, q := range attrs {
+		if q.Name == "ON" && strings.HasSuffix(strings.TrimSpace(q.Value), "::") {
+			continue
+		}
+
+		kept = append(kept, q)
+	}
+
+	return kept
 }
 
 // StartQueue is START/QUEUE name, with INITIALIZE's attributes.
@@ -306,7 +331,8 @@ func (c *Context) StartQueue(name string, opts QueueOptions) error {
 }
 
 // StopQueue is STOP/QUEUE name: paused, or with /NEXT stopped after its
-// executing jobs, or with /RESET stopped at once.
+// executing jobs, or with /RESET stopped at once. (/ABORT is AbortJob's,
+// with no entry.)
 func (c *Context) StopQueue(name string, next, reset bool) error {
 	if c.RTL == nil {
 		return noQueues()
@@ -324,7 +350,8 @@ func (c *Context) StopQueue(name string, next, reset bool) error {
 	return c.queueDone(c.RTL.StopQueue(name, how))
 }
 
-// AbortJob is STOP/QUEUE/ENTRY=entry name: the executing job ended with
+// AbortJob is STOP/QUEUE/ENTRY=entry name, or STOP/QUEUE/ABORT name with
+// entry 0, the job the queue is printing: the executing job ended with
 // JBC$_JOBABORT (corevms's AbortJob).
 func (c *Context) AbortJob(entry int, name string) error {
 	if c.RTL == nil {
@@ -344,18 +371,23 @@ type Requeue struct {
 	Requeue, Hold bool
 }
 
-// RequeueJob is STOP/QUEUE/REQUEUE[=queue]/ENTRY=n queue [/HOLD]: the
-// executing job stopped and requeued (corevms's RequeueJob). A batch
-// queue's needs /ENTRY (the DCL Dictionary), and /HOLD needs /REQUEUE:
-// without them it is CLI$_INSFPRM, which VMS's wording may differ from
-// (unconfirmed: the probe always gave both).
+// RequeueJob is STOP/QUEUE/REQUEUE[=queue][/ENTRY=n] queue [/HOLD]: the
+// executing job stopped and requeued (corevms's RequeueJob); without
+// /ENTRY, the job the queue is running, JBC$_NOSUCHJOB if none, as VMS
+// 7.1's idle printer queue answered (A.4's P81). /HOLD needs /REQUEUE:
+// without it it is CLI$_INSFPRM, which VMS's wording may differ from
+// (unconfirmed).
 func (c *Context) RequeueJob(r Requeue) error {
 	if c.RTL == nil {
 		return noQueues()
 	}
 
-	if !r.Requeue || !r.HasEntry {
+	if !r.Requeue {
 		return vmserrors.New(vmserrors.CLI_INSFPRM)
+	}
+
+	if !r.HasEntry {
+		r.Entry = 0
 	}
 
 	return c.queueDone(c.RTL.RequeueJob(r.Entry, r.Queue, strings.TrimSpace(r.To), r.Hold))

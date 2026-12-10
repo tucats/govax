@@ -430,9 +430,9 @@
 
 2 QUEUE
 
-   Displays batch queues.  For each queue, it displays the name, state
-   (stopped, idle, available, busy, paused, or stopping), node, and
-   description, and your jobs in the queue (with /ALL_JOBS, the jobs of
+   Displays queues.  For each queue, it displays its kind, name, state
+   (stopped, idle, available, busy, paused, or stopping), node, a
+   printer queue's printer and mounted form, and the description, and your jobs in the queue (with /ALL_JOBS, the jobs of
    every user).  The queue manager must have been started.
 
    Format
@@ -455,7 +455,7 @@
 
 /BATCH
 
-   Displays batch queues, the only kind that govax has.
+   Displays batch queues.
 
 /BRIEF
 
@@ -477,11 +477,32 @@
    name with its number, in order of name.  The wildcards * and % are
    allowed in the name.
 
+/DEVICE
+
+      /DEVICE[=PRINTER]
+
+   Displays printer queues.  SERVER and TERMINAL select server and
+   terminal queues, which govax does not have.
+
+/FORM
+
+      SHOW QUEUE/FORM [form-name] [/FULL]
+
+   Displays the forms that DEFINE/FORM defined, and DEFAULT, each with
+   its number and description, in order of name.  A form whose stock
+   has another name shows it ("PRT161_F (stock=PAPER)").  /FULL adds the
+   attributes of each form.  The wildcards * and % are allowed in the
+   name.  No form of the name is %JBC-E-NOSUCHFORM.
+
 /FULL
 
    Adds the attributes of each queue, and its owner, protection, and ACL.
    If the protection of the queue does not allow you to read it, SHOW
    QUEUE displays "Access to security information denied." instead.
+
+/GENERIC
+
+   Displays generic printer queues.
 
 /MANAGER
 

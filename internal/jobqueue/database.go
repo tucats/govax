@@ -147,6 +147,11 @@ type Queue struct {
 	// them may be started.
 	Device string `json:"device,omitempty"`
 
+	// Printer is the physical device a printer queue was last started on,
+	// its Device found through its logical names ("LPA0"): the name by
+	// which one started queue holds a printer (DeviceQueue).
+	Printer string `json:"printer,omitempty"`
+
 	// Form is the form mounted on a printer queue (/FORM_MOUNTED), and
 	// DefaultForm the form its jobs get when they ask for none
 	// (/DEFAULT=FORM=); both DEFAULT on a new printer queue.
@@ -169,8 +174,8 @@ type Queue struct {
 	// queue naming no queues passes it no jobs.
 	NoEnableGeneric bool `json:"no_enable_generic,omitempty"`
 
-	// Processor is /PROCESSOR's symbiont, kept to be shown ("PRTSMB", the
-	// only one govax has: Decision 1); "" when not given.
+	// Processor is /PROCESSOR's symbiont, kept to be shown: Processor,
+	// the only one govax has (Decision 1), or "" when not given.
 	Processor string `json:"processor,omitempty"`
 
 	// NoRecordBlocking is /NORECORD_BLOCKING, and NoSizeSchedule
@@ -189,6 +194,9 @@ type Queue struct {
 	// waits on a queue without it (A.4's J23).
 	Lowercase bool `json:"lowercase,omitempty"`
 }
+
+// Processor is the one symbiont govax has, VMS's print symbiont's name.
+const Processor = "PRTSMB"
 
 // Defaults is a printer queue's /DEFAULT: whether its jobs' files are
 // paginated (FEED, the default, or NOFEED) and the file pages they get
@@ -694,7 +702,7 @@ func (d *Database) checkQueueRefs() error {
 			continue
 		}
 
-		key := strings.ToUpper(q.Device)
+		key := q.heldDevice()
 		if other, ok := started[key]; ok {
 			return fmt.Errorf("queues %q and %q are both started on %s", other, q.Name, q.Device)
 		}
@@ -764,7 +772,7 @@ func (q *Queue) check() error {
 // INITIALIZE/QUEUE refused them, A.4); a printer queue its two forms and
 // no generic list; a generic queue no device or printer options.
 func (q *Queue) checkKind() error {
-	printerOnly := q.Device != "" || q.Form != "" || q.DefaultForm != "" || !q.Defaults.isZero() ||
+	printerOnly := q.Device != "" || q.Printer != "" || q.Form != "" || q.DefaultForm != "" || !q.Defaults.isZero() ||
 		q.Separate != (Separate{}) || q.NoEnableGeneric || q.Processor != "" || q.NoRecordBlocking ||
 		q.NoSizeSchedule || q.BlockMinimum != 0 || q.BlockMaximum != 0 || q.Lowercase
 

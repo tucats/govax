@@ -231,9 +231,9 @@ func TestPrinterQueues(t *testing.T) {
 		"a missing mounted form": {func(q *Queue) { q.Form = "NOSUCH161" }, "JBC$_NOSUCHFORM"},
 		"a missing default form": {func(q *Queue) { q.DefaultForm = "NOSUCH161" }, "JBC$_NOSUCHFORM"},
 		"no form":                {func(q *Queue) { q.Form = "" }, "JBC$_INVPARVAL"},
-		"a job limit":            {func(q *Queue) { q.JobLimit = 2 }, "JBC$_INVPARVAL"},
-		"a CPU default":          {func(q *Queue) { q.CPUDefault = 100 }, "JBC$_INVPARVAL"},
-		"a working set":          {func(q *Queue) { q.WSDefault = 100 }, "JBC$_INVPARVAL"},
+		"a job limit":            {func(q *Queue) { q.JobLimit = 2 }, "JBC$_ITMREMOVED"},
+		"a CPU default":          {func(q *Queue) { q.CPUDefault = 100 }, "JBC$_ITMREMOVED"},
+		"a working set":          {func(q *Queue) { q.WSDefault = 100 }, "JBC$_ITMREMOVED"},
 		"a generic list":         {func(q *Queue) { q.Generic = []string{"X"} }, "JBC$_INVPARVAL"},
 		"block limit reversed":   {func(q *Queue) { q.BlockMinimum, q.BlockMaximum = 10, 5 }, "JBC$_INVPARVAL"},
 		"the kind":               {func(q *Queue) { q.Kind = KindBatch; q.Device = "" }, ""},
@@ -247,17 +247,22 @@ func TestPrinterQueues(t *testing.T) {
 			t.Errorf("%s: %v, want %q", name, err, c.want)
 		}
 
-		if q := d.Queue("PRT161_A"); q.Kind != KindPrinter || c.want != "" && q.Form != before.Form {
+		// A batch queue's items are removed (JBC$_ITMREMOVED), the
+		// rest of the change made.
+		if q := d.Queue("PRT161_A"); q.Kind != KindPrinter || c.want != "" && q.Form != before.Form ||
+			q.JobLimit != 1 || q.CPUDefault != 0 || q.WSDefault != 0 {
 			t.Errorf("%s: the queue changed: %+v", name, q)
 		}
 
 		_ = d.SetQueue("PRT161_A", func(q *Queue) { *q = before })
 	}
 
-	// A batch queue takes none of a printer queue's options.
+	// A batch queue takes none of a printer queue's options: they are
+	// removed, the rest of the change made (JBC$_ITMREMOVED).
 	_, _, _ = d.CreateQueue("PRT161_X", nil)
-	if err := d.SetQueue("PRT161_X", func(q *Queue) { q.Device = "LPA0:" }); !refusedWith(err, "JBC$_INVPARVAL") {
-		t.Errorf("a batch queue's device: %v", err)
+	if err := d.SetQueue("PRT161_X", func(q *Queue) { q.Device, q.Description = "LPA0:", "X" }); !refusedWith(err, "JBC$_ITMREMOVED") ||
+		!IsKept(err) || d.Queue("PRT161_X").Device != "" || d.Queue("PRT161_X").Description != "X" {
+		t.Errorf("a batch queue's device: %v %+v", err, d.Queue("PRT161_X"))
 	}
 
 	// One started queue to a printer: the second's START is DEVALLOC
@@ -316,7 +321,8 @@ func TestPrinterQueues(t *testing.T) {
 		t.Errorf("starting a generic queue: %v", err)
 	}
 
-	if err := d.SetQueue("PRT161_G", func(q *Queue) { q.Device = "LPA1:" }); !refusedWith(err, "JBC$_INVPARVAL") {
+	if err := d.SetQueue("PRT161_G", func(q *Queue) { q.Device = "LPA1:" }); !refusedWith(err, "JBC$_ITMREMOVED") ||
+		d.Queue("PRT161_G").Device != "" {
 		t.Errorf("a generic queue's device: %v", err)
 	}
 
@@ -789,5 +795,52 @@ func TestPrintRoundTrip(t *testing.T) {
 
 	if err := back.Check(); err == nil || !strings.Contains(err.Error(), "both started") {
 		t.Errorf("two queues started on LPA0: %v", err)
+	}
+}
+
+// TestStartQueueOn: a printer queue's START finds its printer by its
+// device's name, and refuses as VMS 7.1 did (A.4's Q04, Q08, Q10, Q11),
+// each refusal Kept, the queue stopped with the node recorded; a queue
+// started holds the printer by its physical name, so another queue
+// naming the printer by a logical name is DEVALLOC.
+func TestStartQueueOn(t *testing.T) {
+	t.Parallel()
+
+	d := New()
+	printers := map[string]PrinterInfo{
+		"LPA0:":     {Name: "LPA0", Lowercase: true},
+		"SYS$LPA0:": {Name: "LPA0"},
+	}
+	find := func(device string) (PrinterInfo, string) {
+		if p, ok := printers[device]; ok {
+			return p, ""
+		}
+
+		return PrinterInfo{}, "SS$_NOSUCHDEV"
+	}
+
+	for name, device := range map[string]string{"P_A": "LPA0:", "P_B": "SYS$LPA0:", "P_D": "", "P_E": "LPA9:"} {
+		if _, _, err := d.CreateQueueOf(name, KindPrinter, func(q *Queue) { q.Device = device }); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+
+	if err := d.StartQueueOn("P_A", "GOVAX", find); err != nil {
+		t.Fatalf("P_A: %v", err)
+	}
+
+	if q := d.Queue("P_A"); q.State != QueueStarted || q.Printer != "LPA0" || !q.Lowercase || q.Node != "GOVAX" {
+		t.Errorf("P_A started: %+v", q)
+	}
+
+	for name, want := range map[string]string{"P_B": "SS$_DEVALLOC", "P_D": "SS$_IVDEVNAM", "P_E": "SS$_NOSUCHDEV"} {
+		err := d.StartQueueOn(name, "GOVAX", find)
+		if !refusedWith(err, want) || !IsKept(err) {
+			t.Errorf("%s: %v, want %s kept", name, err, want)
+		}
+
+		if q := d.Queue(name); q.State != QueueStopped || q.Node != "GOVAX" || q.Printer != "" {
+			t.Errorf("%s refused: %+v", name, q)
+		}
 	}
 }

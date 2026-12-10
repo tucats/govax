@@ -1,11 +1,14 @@
 1 START
 
-   Starts a batch queue, or the queue manager.
+   Starts a queue, or the queue manager.
 
 2 /QUEUE
 
-   Starts a batch queue on this node so that it runs its jobs, or lets
-   a queue that STOP/QUEUE paused continue.  START/QUEUE accepts the
+   Starts a queue on this node so that it runs or prints its jobs, or
+   lets a queue that STOP/QUEUE paused continue.  A printer queue takes
+   the printer that /ON names, which only one started queue may hold;
+   when it cannot, the queue stays stopped, OPCOM reports
+   %QMAN-I-QUENOTSTART with the reason, and START reports the reason.  START/QUEUE accepts the
    attribute qualifiers of INITIALIZE/QUEUE, and changes the attributes
    as it starts the queue.  If the queue is already started, START
    reports %JBC-E-STARTED.  START/QUEUE requires manage access to the
@@ -33,6 +36,13 @@
    The base priority, 0 to 31, of the processes of the jobs in the
    queue.  The default is 4.
 
+/BLOCK_LIMIT
+
+      /[NO]BLOCK_LIMIT=([lowlim,]uplim)
+
+   A printer queue's limits on a job's size in blocks: a job larger than
+   uplim, or smaller than lowlim, waits.  /NOBLOCK_LIMIT removes them.
+
 /CHARACTERISTICS
 
       /[NO]CHARACTERISTICS=(characteristic[,...])
@@ -55,11 +65,37 @@
 
    The maximum CPU time that a job can request.
 
+/DEFAULT
+
+      /[NO]DEFAULT=(option[,...])
+
+   A printer queue's defaults for the files of a job that specifies
+   none: FEED or NOFEED (form feeds at page ends), FLAG[=ALL|ONE],
+   BURST[=ALL|ONE], and TRAILER[=ALL|ONE] (pages before or after each
+   file, or only the first or last), each with its NO form, and
+   FORM=form, the form of a job that names none.  The default is
+   (FEED,FORM=DEFAULT).
+
 /DESCRIPTION
 
       /[NO]DESCRIPTION="text"
 
    A line of text that describes the queue, which SHOW QUEUE displays.
+
+/ENABLE_GENERIC
+
+      /ENABLE_GENERIC (default)
+      /NOENABLE_GENERIC
+
+   Whether a generic queue that names no queues passes jobs to this
+   printer queue.
+
+/FORM_MOUNTED
+
+      /FORM_MOUNTED=form
+
+   The form mounted on a printer queue's printer, DEFAULT unless you
+   specify another.  A job for a form of another stock waits.
 
 /JOB_LIMIT
 
@@ -68,12 +104,37 @@
    The number of jobs that the queue runs at once, 1 to 255.  The
    default is 1.
 
+/LIBRARY
+
+      /LIBRARY=library-name
+
+   Names a printer queue's device control library.  govax has none:
+   naming one is %JBC-F-NOTSUPPORTED.
+
+/ON
+
+      /ON=device
+
+   The printer of a printer queue: LPA0:, or another of the LPAn:
+   printers, or a logical name for one.  START/QUEUE finds the device;
+   one that does not exist is %SYSTEM-W-NOSUCHDEV, one that is not a
+   printer %SYSTEM-F-IVDEVNAM, and a printer that another started queue
+   holds %SYSTEM-W-DEVALLOC.  A queue without /ON cannot be started
+   (%SYSTEM-F-IVDEVNAM).  You cannot specify /ON with /BATCH.
+
 /OWNER_UIC
 
       /OWNER_UIC=uic
 
    The owner of the queue, a UIC or an identifier.  The default is
    [SYSTEM].
+
+/PROCESSOR
+
+      /PROCESSOR=PRTSMB
+
+   The symbiont that prints a printer queue's jobs.  govax has only
+   PRTSMB; any other is %JBC-F-NOTSUPPORTED.
 
 /PROTECTION
 
@@ -85,6 +146,14 @@
    SECURITY/CLASS=QUEUE also changes the protection, and the ACL of the
    queue.
 
+/RECORD_BLOCKING
+
+      /RECORD_BLOCKING (default)
+      /NORECORD_BLOCKING
+
+   Whether a printer queue's symbiont writes several records to the
+   printer at once.
+
 /RETAIN
 
       /[NO]RETAIN[=option]
@@ -92,6 +161,20 @@
    Specifies the ended jobs that the queue keeps: ALL (the default
    option) or ERROR, the jobs that did not succeed.  /NORETAIN keeps
    none.
+
+/SCHEDULE
+
+      /SCHEDULE=[NO]SIZE
+
+   Whether a printer queue starts smaller jobs before larger ones of the
+   same priority (SIZE, the default).
+
+/SEPARATE
+
+      /[NO]SEPARATE=(option[,...])
+
+   The pages a printer queue prints around every job, whatever the job
+   asks for: FLAG, BURST, and TRAILER, each with its NO form.
 
 /WSDEFAULT
 

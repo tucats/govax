@@ -120,12 +120,8 @@ func probeCases(t *testing.T, log, from, to string) []probeCase {
 // queueDifferences are the QUEUES section's cases where govax's answer
 // isn't VMS's, and why: by case number, govax's output.
 var queueDifferences = map[string]string{
-	// INITIALIZE/QUEUE without /BATCH makes a printer queue on VMS;
-	// govax has only batch queues (Decision 1), so it refuses, and the
-	// queue isn't there to show or delete.
-	"46": "%JBC-F-NOTSUPPORTED, item code or function code is not supported\n  $STATUS == \"%X100481F4\"\n",
-	"47": "%JBC-E-NOSUCHQUE, no such queue\n  $STATUS == \"%X1004803A\"\n",
-	"48": "%DELETE-W-SEARCHFAIL, error searching for BAT98_E\n-JBC-E-NOSUCHQUE, no such queue\n  $STATUS == \"%X10931238\"\n",
+	// None since Phase 161's printer queues: cases 46 to 48, INITIALIZE,
+	// SHOW, and DELETE of a printer queue, are VMS's.
 }
 
 // TestQueueCommandsOracle replays the probe's QUEUES section. The VAX's

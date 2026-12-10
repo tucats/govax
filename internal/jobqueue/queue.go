@@ -1,6 +1,7 @@
 package jobqueue
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -19,6 +20,29 @@ type Refusal struct {
 
 // refuse makes a Refusal of the JBC condition name.
 func refuse(name string) *Refusal { return &Refusal{Name: name} }
+
+// Kept is a refusal that keeps what the operation changed: Update saves
+// the database, then returns it. VMS's job controller answers so twice:
+// a printer queue's START that fails still records the node it was asked
+// to start on (VMS 7.1's queues showed "on SIMVAX::" after, A.4's Q04,
+// Q10, and Q11), and a change with items a queue of its kind has no use
+// for is made without them, JBC$_ITMREMOVED (an informational status:
+// A.5's ALTER_QUEUE of a printer queue's JOB_LIMIT).
+type Kept struct{ *Refusal }
+
+// keep makes a Kept of the condition name.
+func keep(name string) *Kept { return &Kept{refuse(name)} }
+
+// Unwrap is the refusal, so errors.As finds its condition.
+func (k *Kept) Unwrap() error { return k.Refusal }
+
+// IsKept reports whether err is a Kept: the change it refuses was made,
+// and is to be saved.
+func IsKept(err error) bool {
+	var k *Kept
+
+	return errors.As(err, &k)
+}
 
 func (r *Refusal) Error() string {
 	if r.Detail != "" {
@@ -165,7 +189,9 @@ func (d *Database) changeQueue(q *Queue, set func(*Queue)) error {
 
 	set(&c)
 
-	c.Name, c.Kind, c.State, c.Node = q.Name, q.Kind, q.State, q.Node // not set's to change
+	c.Name, c.Kind, c.State, c.Node, c.Printer = q.Name, q.Kind, q.State, q.Node, q.Printer // not set's to change
+
+	removed := c.removeForeign()
 
 	if err := c.check(); err != nil {
 		return &Refusal{Name: "JBC$_INVPARVAL", Detail: err.Error()}
@@ -177,7 +203,48 @@ func (d *Database) changeQueue(q *Queue, set func(*Queue)) error {
 
 	*q = c
 
+	if removed {
+		return keep("JBC$_ITMREMOVED")
+	}
+
 	return nil
+}
+
+// removeForeign puts back what set gave a queue that its kind has no use
+// for, reporting whether there was any: a printer or generic queue's job
+// limit (always 1), working-set values, and CPU times; a batch queue's
+// printer options; a generic queue's printer and forms. VMS 7.1's
+// ALTER_QUEUE of a printer queue's JOB_LIMIT succeeded so, with
+// JBC$_ITMREMOVED (A.5); the rest are taken to be the same (unconfirmed).
+func (q *Queue) removeForeign() bool {
+	before := q.foreignState()
+
+	switch q.Kind {
+	case KindBatch:
+		q.Device, q.Printer, q.Form, q.DefaultForm, q.Processor = "", "", "", "", ""
+		q.Defaults, q.Separate = Defaults{}, Separate{}
+		q.NoEnableGeneric, q.NoRecordBlocking, q.NoSizeSchedule, q.Lowercase = false, false, false, false
+		q.BlockMinimum, q.BlockMaximum = 0, 0
+	case KindPrinter, KindGeneric:
+		q.JobLimit = 1
+		q.WSDefault, q.WSQuota, q.WSExtent = 0, 0, 0
+		q.CPUDefault, q.CPUMaximum = 0, 0
+
+		if q.Kind == KindGeneric {
+			q.Device, q.Printer, q.Form, q.DefaultForm = "", "", "", ""
+		}
+	}
+
+	return q.foreignState() != before
+}
+
+// foreignState is a summary of a queue's fields that removeForeign may
+// change, for it to see whether it changed any.
+func (q *Queue) foreignState() string {
+	return fmt.Sprintf("%d %d %d %d %d %d %s %s %s %s %+v %+v %t %s %t %t %d %d %t",
+		q.JobLimit, q.WSDefault, q.WSQuota, q.WSExtent, q.CPUDefault, q.CPUMaximum,
+		q.Device, q.Printer, q.Form, q.DefaultForm, q.Defaults, q.Separate, q.NoEnableGeneric,
+		q.Processor, q.NoRecordBlocking, q.NoSizeSchedule, q.BlockMinimum, q.BlockMaximum, q.Lowercase)
 }
 
 // CreateQueue is INITIALIZE/QUEUE/BATCH: CreateQueueOf a batch queue.
@@ -233,32 +300,72 @@ func (d *Database) SetQueue(name string, set func(*Queue)) error {
 	return d.changeQueue(q, set)
 }
 
-// StartQueue is START/QUEUE: the queue started (or continued) on node.
-// A printer queue must have a printer, which no other started queue has:
-// one without is SS$_IVDEVNAM, one whose printer another queue holds
-// SS$_DEVALLOC, as VMS 7.1 answered (A.4); whether the device is there
-// is the caller's to check.
+// StartQueue is START/QUEUE: the queue started (or continued) on node,
+// a printer queue's device taken to be its printer as named
+// (StartQueueOn).
 func (d *Database) StartQueue(name, node string) error {
+	return d.StartQueueOn(name, node, func(device string) (PrinterInfo, string) {
+		return PrinterInfo{Name: deviceKey(device)}, ""
+	})
+}
+
+// PrinterInfo is what the caller of StartQueueOn found of a printer
+// queue's device: the printer's physical name ("LPA0"), and whether it
+// prints lower case (its LP$M_LOWER characteristic).
+type PrinterInfo struct {
+	Name      string
+	Lowercase bool
+}
+
+// StartQueueOn is START/QUEUE: the queue started (or continued) on node.
+// A stopped printer queue needs its printer, which printer finds from
+// the queue's device name, or names the refusal why there is none
+// (SS$_NOSUCHDEV, SS$_IVDEVNAM), and which no other started queue may
+// hold: one with no device is SS$_IVDEVNAM, one whose printer another
+// queue holds SS$_DEVALLOC, as VMS 7.1 answered (A.4's Q04, Q08, Q10,
+// Q11). Each of those is Kept: the queue stays stopped but records the
+// node, as VMS 7.1's showed "on SIMVAX::" after. A queue started
+// records its printer's name and lower case (Queue.Printer,
+// Queue.Lowercase).
+func (d *Database) StartQueueOn(name, node string, printer func(device string) (PrinterInfo, string)) error {
 	q, err := d.queue(name)
 	if err != nil {
 		return err
 	}
 
+	var info PrinterInfo
+
 	if q.Kind == KindPrinter && q.State == QueueStopped {
-		if q.Device == "" {
-			return refuse("SS$_IVDEVNAM")
+		bad := ""
+
+		switch {
+		case q.Device == "":
+			bad = "SS$_IVDEVNAM"
+		default:
+			info, bad = printer(q.Device)
+			if bad == "" && d.DeviceQueue(info.Name) != nil {
+				bad = "SS$_DEVALLOC"
+			}
 		}
 
-		if d.DeviceQueue(q.Device) != nil {
-			return refuse("SS$_DEVALLOC")
+		if bad != "" {
+			q.Node = node
+
+			return keep(bad)
 		}
 	}
+
+	wasStopped := q.State == QueueStopped
 
 	if err := applyQueue(q, OpStartQueue); err != nil {
 		return err
 	}
 
 	q.Node = node
+
+	if q.Kind == KindPrinter && wasStopped {
+		q.Printer, q.Lowercase = info.Name, info.Lowercase
+	}
 
 	return nil
 }
@@ -367,11 +474,44 @@ func (d *Database) DeleteQueue(name string) error {
 }
 
 // DeviceQueue returns the started (or paused, or stopping) printer queue
-// on device (any case), or nil: one queue at a time holds a printer.
+// holding the printer device names (its physical name, in any case, with
+// or without its underscore and colon), or nil: one queue at a time holds
+// a printer.
 func (d *Database) DeviceQueue(device string) *Queue {
+	key := deviceKey(device)
+
 	for _, q := range d.Queues {
-		if q.Kind == KindPrinter && q.Started() && strings.EqualFold(q.Device, device) {
+		if q.Kind == KindPrinter && q.Started() && q.heldDevice() == key {
 			return q
+		}
+	}
+
+	return nil
+}
+
+// deviceKey is a device's name as DeviceQueue compares names: upper case,
+// without a leading underscore or a trailing colon.
+func deviceKey(device string) string {
+	return strings.ToUpper(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(device), "_"), ":"))
+}
+
+// heldDevice is the printer a started queue holds: the physical device it
+// was started on, or, in a file that doesn't say, its device's name.
+func (q *Queue) heldDevice() string {
+	if q.Printer != "" {
+		return deviceKey(q.Printer)
+	}
+
+	return deviceKey(q.Device)
+}
+
+// ExecutingJob returns the job the queue called name is running, the
+// first by entry if it runs more than one, or nil: STOP/QUEUE/ABORT and
+// /REQUEUE without /ENTRY end a printer queue's job (A.4's P80, P81).
+func (d *Database) ExecutingJob(name string) *Job {
+	for _, j := range d.QueueJobs(name) {
+		if j.Status == JobExecuting {
+			return j
 		}
 	}
 

@@ -25,6 +25,13 @@ type replayedCommand struct {
 	command, want string
 }
 
+// echoWidth is the VAX's terminal's width, at which verify's echo of a
+// long command line went on to the next line.
+const echoWidth = 132
+
+// opcomTime is an OPCOM message's time, which differs run to run.
+var opcomTime = regexp.MustCompile(`OPCOM +\d+-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`)
+
 // probeCommands reads the commands of a prt161 log from the case whose
 // header line is "== from ..." to the one before "== to ...": each line
 // "$ command" (verify's echo) and the lines after it, up to the next.
@@ -58,9 +65,26 @@ func probeCommands(t *testing.T, log, from, to string) []replayedCommand {
 
 	var commands []replayedCommand
 
+	// A command line the VAX's verify echoed at its terminal's width, 132,
+	// goes on in the line after it.
+	wrapped := false
+
 	for _, line := range lines[start:end] {
+		if wrapped {
+			wrapped = false
+			commands[len(commands)-1].command += line
+
+			continue
+		}
+
+		// The section ends where the procedure goes to its end.
+		if line == "$ GOTO DONE" {
+			break
+		}
+
 		if command, ok := strings.CutPrefix(line, "$ "); ok {
 			commands = append(commands, replayedCommand{command: command})
+			wrapped = len(line) == echoWidth
 
 			continue
 		}
@@ -95,9 +119,9 @@ func replay(t *testing.T, s *consoletest.System, commands []replayedCommand) {
 	t.Helper()
 
 	for _, c := range commands {
-		want := strings.ReplaceAll(c.want, "SIMVAX", "GOVAX")
+		want := opcomTime.ReplaceAllString(strings.ReplaceAll(c.want, "SIMVAX", "GOVAX"), "OPCOM")
 
-		if got := s.Run(c.command); got != want {
+		if got := opcomTime.ReplaceAllString(s.Run(c.command), "OPCOM"); got != want {
 			t.Errorf("%s:\n got %q\nwant %q", c.command, got, want)
 		}
 	}

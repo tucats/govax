@@ -82,7 +82,7 @@
 
 2 /QUEUE
 
-   Stops a batch queue, in one of the following ways:
+   Stops a queue, in one of the following ways:
 
      o Without a qualifier, the queue pauses, and its executing jobs are
        suspended until START/QUEUE.
@@ -115,6 +115,7 @@
 
      STOP/QUEUE[/NEXT|/RESET] queue-name
      STOP/QUEUE/ENTRY=n queue-name
+     STOP/QUEUE/ABORT queue-name
      STOP/QUEUE/REQUEUE[=queue-name]/ENTRY=n [/HOLD] queue-name
 
 3 Parameter
@@ -124,6 +125,11 @@
    The queue to stop.
 
 3 Qualifiers
+/ABORT
+
+   Ends the job that a printer queue is printing (%JBC-F-JOBABORT), or
+   with /ENTRY=n, job n, and leaves the queue as it is.
+
 /ENTRY
 
    /ENTRY=n

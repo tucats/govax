@@ -185,13 +185,16 @@ func (sys *System) updateJobs(change func(*jobqueue.Database) error) error {
 	var after []func()
 
 	err := jobqueue.Update(sys.queues.path, func(d *jobqueue.Database) error {
-		if err := change(d); err != nil {
+		// A refusal that keeps its change (jobqueue.Kept) is saved,
+		// settled, and returned like a success.
+		err := change(d)
+		if err != nil && !jobqueue.IsKept(err) {
 			return err
 		}
 
 		after = sys.settleJobs(d)
 
-		return nil
+		return err
 	})
 
 	for _, f := range after {
@@ -620,7 +623,8 @@ func (env *Environment) SyncTarget(entry int, name, queue string) (found int, st
 // queue, ended with JBC$_JOBABORT, its process stopped; a job not
 // executing is JBC$_JOBNOTEXEC before any protection check, as VMS 7.1
 // answered (subtask 5's finding), and one in another queue JBC$_NOSUCHJOB.
-// The process needs delete access to the job.
+// The process needs delete access to the job. Entry 0 is the job the
+// queue is running (STOP/QUEUE/ABORT; executingEntry).
 func (env *Environment) AbortJob(entry int, queue string) error {
 	now := env.queueNow()
 
@@ -629,6 +633,8 @@ func (env *Environment) AbortJob(entry int, queue string) error {
 	}
 
 	return env.System.updateJobs(func(d *jobqueue.Database) error {
+		entry := executingEntry(d, entry, queue)
+
 		j := d.Job(entry)
 		if j == nil || queue != "" && d.Queue(queueName(queue)) != d.Queue(j.Queue) {
 			return queueStatus(jbcNoSuchJob)
@@ -648,14 +654,31 @@ func (env *Environment) AbortJob(entry int, queue string) error {
 	})
 }
 
+// executingEntry is the entry STOP/QUEUE/ABORT or /REQUEUE means: entry,
+// or with none (0) the job the queue is running, 0 if it runs none
+// (JBC$_NOSUCHJOB, as VMS 7.1's STOP/QUEUE/ABORT of an idle printer
+// queue was: A.4's P80 and P81).
+func executingEntry(d *jobqueue.Database, entry int, queue string) int {
+	if entry != 0 || queue == "" {
+		return entry
+	}
+
+	if j := d.ExecutingJob(queueName(queue)); j != nil {
+		return j.Entry
+	}
+
+	return 0
+}
+
 // RequeueJob is STOP/QUEUE/REQUEUE[=to]/ENTRY=entry queue[/HOLD]
 // (the DCL Dictionary's STOP/QUEUE/REQUEUE): the executing job's process
 // stopped, and the job requeued when it has gone, to the queue to names
 // ("" for its own), held if hold says, its next run a restart ($RESTART
 // "TRUE", BATCH$RESTART its last SET RESTART_VALUE), whether or not it
 // was submitted /RESTART, as VMS 7.1 requeued BAT98X2. Its checks are
-// AbortJob's, with JBC$_NOSUCHQUE for a to that isn't there; the process
-// needs delete access to the job.
+// AbortJob's, with JBC$_NOSUCHQUE for a to that isn't there, and entry 0
+// is the job the queue is running; the process needs delete access to the
+// job.
 func (env *Environment) RequeueJob(entry int, queue, to string, hold bool) error {
 	now := env.queueNow()
 
@@ -664,6 +687,8 @@ func (env *Environment) RequeueJob(entry int, queue, to string, hold bool) error
 	}
 
 	return env.System.updateJobs(func(d *jobqueue.Database) error {
+		entry := executingEntry(d, entry, queue)
+
 		j := d.Job(entry)
 		if j == nil || queue != "" && d.Queue(queueName(queue)) != d.Queue(j.Queue) {
 			return queueStatus(jbcNoSuchJob)

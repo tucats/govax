@@ -388,7 +388,9 @@ func (d *Dispatcher) bindGrammar() {
 			})
 		}
 
-		if r.Present("ENTRY") {
+		// /ABORT without /ENTRY is the job the queue is printing
+		// (Phase 161, subtask 8).
+		if r.Present("ENTRY") || r.Present("ABORT") {
 			return d.Console.cmd().AbortJob(int(r.Int("ENTRY")), r.String("QUEUE_NAME"))
 		}
 
@@ -411,6 +413,16 @@ func (d *Dispatcher) bindGrammar() {
 	g.Bind("SHOW_QUEUE_CHARACTERISTICS", func(r *dcl.Result) error {
 		return d.Console.cmd().ShowCharacteristics(r.String("NAME"))
 	})
+	// The forms (docs/planning/PHASE-161 - print queues.md, subtask 8).
+	g.Bind("DEFINE_FORM", func(r *dcl.Result) error {
+		return d.Console.cmd().DefineForm(r.String("NAME"), r.String("NUMBER"), formQualifiers(r))
+	})
+	g.Bind("DELETE_FORM", func(r *dcl.Result) error {
+		return d.Console.cmd().DeleteForm(r.String("NAME"), r.Present("LOG") && !r.Negated("LOG"))
+	})
+	g.Bind("SHOW_QUEUE_FORM", func(r *dcl.Result) error {
+		return d.Console.cmd().ShowForms(r.String("NAME"), r.Present("FULL"))
+	})
 	g.Bind("SHOW_QUEUE", func(r *dcl.Result) error {
 		opts := dclcmd.ShowQueueOptions{
 			Full:    r.Present("FULL"),
@@ -418,6 +430,17 @@ func (d *Dispatcher) bindGrammar() {
 			Brief:   r.Present("BRIEF"),
 			Summary: r.Present("SUMMARY"),
 			Batch:   r.Present("BATCH"),
+			Generic: r.Present("GENERIC"),
+		}
+
+		// /DEVICE's default, PRINTER, is there when the command line
+		// gave no /DEVICE: only a /DEVICE given chooses the printer
+		// queues.
+		if r.Present("DEVICE") && !r.Defaulted("DEVICE") {
+			opts.Device = r.String("DEVICE")
+			if opts.Device == "" {
+				opts.Device = "PRINTER"
+			}
 		}
 
 		if r.Present("BY_JOB_STATUS") {
@@ -1506,6 +1529,28 @@ func queueOptions(r *dcl.Result) dclcmd.QueueOptions {
 	}
 
 	return opts
+}
+
+// formQualifiers reads DEFINE/FORM's qualifiers the command line gave.
+func formQualifiers(r *dcl.Result) []dclcmd.QueueQualifier {
+	var quals []dclcmd.QueueQualifier
+
+	for _, name := range dclcmd.FormQualifiers {
+		if !r.Present(name) {
+			continue
+		}
+
+		q := dclcmd.QueueQualifier{Name: name, Negated: r.Negated(name), Value: r.String(name), List: nonEmpty(r.List(name))}
+
+		switch name {
+		case "LENGTH", "WIDTH":
+			q.Value = strconv.FormatInt(r.Int(name), 10)
+		}
+
+		quals = append(quals, q)
+	}
+
+	return quals
 }
 
 // submitOptions reads SUBMIT's parameters and qualifiers, with the file

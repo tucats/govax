@@ -1233,7 +1233,9 @@
 
 2 QUEUE
 
-   Changes the attributes of a batch queue, in any state.  It accepts the
+   Changes the attributes of a queue, in any state.  A qualifier for
+   another kind of queue (a batch queue's /JOB_LIMIT on a printer queue,
+   say) is removed, with %JBC-I-ITMREMOVED.  It accepts the
    attributes of INITIALIZE/QUEUE, and requires manage access to the
    queue (%JBC-E-NOPRIV).
 
@@ -1254,6 +1256,13 @@
 
    The base priority, from 0 to 31, of the processes of the jobs in the
    queue.  The default is 4.
+
+/BLOCK_LIMIT
+
+      /[NO]BLOCK_LIMIT=([lowlim,]uplim)
+
+   A printer queue's limits on a job's size in blocks: a job larger than
+   uplim, or smaller than lowlim, waits.  /NOBLOCK_LIMIT removes them.
 
 /CHARACTERISTICS
 
@@ -1277,11 +1286,37 @@
 
    The largest CPU time limit that a job can request.
 
+/DEFAULT
+
+      /[NO]DEFAULT=(option[,...])
+
+   A printer queue's defaults for the files of a job that specifies
+   none: FEED or NOFEED (form feeds at page ends), FLAG[=ALL|ONE],
+   BURST[=ALL|ONE], and TRAILER[=ALL|ONE] (pages before or after each
+   file, or only the first or last), each with its NO form, and
+   FORM=form, the form of a job that names none.  The default is
+   (FEED,FORM=DEFAULT).
+
 /DESCRIPTION
 
       /[NO]DESCRIPTION="text"
 
    A line of text that describes the queue, which SHOW QUEUE displays.
+
+/ENABLE_GENERIC
+
+      /ENABLE_GENERIC (default)
+      /NOENABLE_GENERIC
+
+   Whether a generic queue that names no queues passes jobs to this
+   printer queue.
+
+/FORM_MOUNTED
+
+      /FORM_MOUNTED=form
+
+   The form mounted on a printer queue's printer, DEFAULT unless you
+   specify another.  A job for a form of another stock waits.
 
 /JOB_LIMIT
 
@@ -1306,6 +1341,14 @@
    or delete your own jobs).  The default is (S:M,O:D,G:R,W:S).  SET
    SECURITY/CLASS=QUEUE also changes it, and the ACL of the queue.
 
+/RECORD_BLOCKING
+
+      /RECORD_BLOCKING (default)
+      /NORECORD_BLOCKING
+
+   Whether a printer queue's symbiont writes several records to the
+   printer at once.
+
 /RETAIN
 
       /[NO]RETAIN[=option]
@@ -1313,6 +1356,20 @@
    Specifies which completed jobs the queue keeps: ALL (the default
    option), or ERROR, the jobs that did not succeed.  /NORETAIN keeps
    none.
+
+/SCHEDULE
+
+      /SCHEDULE=[NO]SIZE
+
+   Whether a printer queue starts smaller jobs before larger ones of the
+   same priority (SIZE, the default).
+
+/SEPARATE
+
+      /[NO]SEPARATE=(option[,...])
+
+   The pages a printer queue prints around every job, whatever the job
+   asks for: FLAG, BURST, and TRAILER, each with its NO form.
 
 /WSDEFAULT
 
