@@ -210,7 +210,7 @@ questions, and a progress log extended as that phase is worked.
 | 158 | [PHASE-158 - rounding out LIB](PHASE-158%20-%20rounding%20out%20LIB.md) | Rounding out LIB$: the routines LIBRTL.EXE's vector still stubs (FIND_IMAGE_SYMBOL, the trees, GETQUI, DECODE_FAULT, SIM_TRAP, the node name routines, ...), taking over what Phases 60 and 61 left; LIB$GET_LOGICAL as a govax extension; the OTS$ packed decimal entries; probed on VMS 7.1 — planned and reviewed 2026-12-09, done 2026-12-09 (all but 15 of 7.3's LIBRTL entries provided) |
 | 159 | [PHASE-159 - WHAT utility](PHASE-159%20-%20WHAT%20utility.md) | WHAT, a utility in PL/I that shows what each user's processes are running (PID, terminal, user, image, CPU time, time logged in), installed with WORLD and defined by WHAT.CLD, its sources in SYS$EXAMPLES; JPI$_IMAGNAME names VMS's image while govax does a command in Go; checked on the simh VAX — planned 2026-12-09, done 2026-12-09 (three probe rounds on VMS 7.1; the image itself runs only on govax, the program on VMS built there from its MACRO) |
 | 160 | [PHASE-160 - a smaller image](PHASE-160%20-%20a%20smaller%20image.md) | A smaller govax: a survey of where the executable's 48.7 MB goes; build.sh strips; `gopackages` without its `logon` command and its HTTP packages; the embedded files compressed in build.sh's builds — planned, reviewed, and done 2026-12-09 (48.7 MB to 30.1 MB on macOS) |
-| 161 | [PHASE-161 - print queues](PHASE-161%20-%20print%20queues.md) | Print queues: LPAn: printers that print on the host through a configured command (`vax.printer.lpaN.command`, `%FILE%`) from a queue directory (`vax.printer.lpaN.queue`), a banner line of the operator's (`vax.printer.lpaN.banner`); printer queues and forms; VMS's PRINT and its qualifiers; govax's symbiont, flag pages and all; a batch job's log printed on SYS$PRINT; `$SNDJBC` and `$GETQUI` for them; the old (eVAX) PRINT and ECHO removed — planned 2026-12-09; the probe run (subtask 2) 2026-12-09, and a second 2026-12-09; the old PRINT removed (subtask 3) 2026-12-09, in progress |
+| 161 | [PHASE-161 - print queues](PHASE-161%20-%20print%20queues.md) | Print queues: LPAn: printers that print on the host through a configured command (`vax.printer.lpaN.command`, `%FILE%`) from a queue directory (`vax.printer.lpaN.queue`), a banner line of the operator's (`vax.printer.lpaN.banner`); printer queues and forms; VMS's PRINT and its qualifiers; govax's symbiont, flag pages and all; a batch job's log printed on SYS$PRINT; `$SNDJBC` and `$GETQUI` for them; the old (eVAX) PRINT and ECHO removed — planned 2026-12-09; the probe run (subtask 2) 2026-12-09, and a second 2026-12-09; the old PRINT removed (subtask 3) 2026-12-09; done 2026-12-09 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2520,6 +2520,30 @@ D.3), and the log.
 
 Left for later (S.5): map literals' `init` functions as static tables,
 and `golang.org/x/text/message` replaced, about 0.5–0.75 MB together.
+
+## Print queues (Phase 161)
+
+Phase 161 (planned, probed, reviewed, and done 2026-12-09, from the
+author's request) gave govax VMS's PRINT and print queues. Its doc,
+[PHASE-161 - print queues](PHASE-161%20-%20print%20queues.md), has the
+survey, the decisions (1 to 16), three probe runs on the simh VAX
+(`testdata/prt161`), and the follow-up list.
+
+- **Printers**: `LPA0:` to `LPA7:`, LP11s with VMS's characteristics,
+  SET and SHOW PRINTER. Each prints on the host
+  (`internal/hostprint`): its pages written as a host file in its queue
+  directory, then its command run (`vax.printer.lpaN.command`, `lp
+  %FILE%` by default; `Get-Content ... | Out-Printer` on Windows), the
+  file deleted when the command succeeds and kept when it fails
+  (`GOVAX-E-PRINTFAIL` and an OPCOM message).
+- **The symbiont** (`internal/symbiont`): a job's files laid out on its
+  form, with flag, burst, and trailer pages in VMS's block letters, held
+  to VMS 7.1's printer output byte for byte.
+- **Queues**: printer queues, forms, characteristics, generic printer
+  queues, in the queue database's Version 2; PRINT with VMS's
+  qualifiers; SHOW QUEUE, SHOW ENTRY, SET ENTRY; `$SNDJBC` and
+  `$GETQUI`'s printing items; a batch job's log printed; RMS's FAB$V_SPL;
+  direct writes to a printer. The old (eVAX) PRINT and ECHO are gone.
 
 ## Candidate phases
 

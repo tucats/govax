@@ -4392,7 +4392,7 @@ file.
 | `RETRIEVAL_POINTERS(n)` | create, open | −1 to 127; accepted |
 | `REWIND_ON_CLOSE`, `REWIND_ON_OPEN` | | magnetic tape only: ignored |
 | `SCALARVARYING` | create, open | section 11.6 |
-| `SPOOL` | create, open, close | accepted; govax has no print queues |
+| `SPOOL` | create, open, close | the file is printed on SYS$PRINT when it is closed |
 | `SUPERSEDE` | create | OUTPUT replaces the version named |
 | `TEMPORARY` | create | the file has no directory entry; store its FILE_ID_TO value to open it again with FILE_ID |
 | `TRUNCATE` | create, open, close | at CLOSE, the file is truncated after the last record written |
@@ -6259,8 +6259,8 @@ The choices are:
   from 0 to 127, and EXTENSION_SIZE from 0 to 65,535. A stream file
   ignores the options that only record files use. The tape options are
   ignored; the buffering and checking options set fields in the RMS
-  blocks, which the govax RMS does not use; and SPOOL is accepted,
-  although there is no print queue to send the file to. OPEN cannot
+  blocks, which the govax RMS does not use. SPOOL prints the file on
+  SYS$PRINT when it is closed, if that queue exists. OPEN cannot
   create an indexed file.
 - **I/O errors end the program** when an ERROR ON-unit ends normally.
   This includes a conversion error in a GET, with two exceptions: an

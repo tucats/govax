@@ -2081,7 +2081,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **The job controller is Go** (Decision 5): no QUEUE_MANAGER or JOB_CONTROL process; jobs start when the
     database changes in the session running the manager, and at their /AFTER times.
   - **Batch queues only** (Decision 1): no printer, server, terminal, or generic queues, forms, characteristics,
-    or autostart; `/PRINTER=queue` is NODSTQUE, and a log is never printed.
+    or autostart; `/PRINTER=queue` is NODSTQUE, and a log is never printed. *(Printer and generic printer
+    queues, forms, characteristics, and the printed log: resolved in Phase 161. Server and terminal queues,
+    generic batch queues, and autostart remain.)*
   - **The database is a JSON host file** (Decision 3, `vax.queue.file`), not `QMAN$MASTER.DAT` and the queue and
     journal files; START/QUEUE/MANAGER's directory is recorded and shown but doesn't move it. One session at a time
     runs the manager (Decision 4); a second may show the queues, and anything else is QMANNOTSTARTED there.
@@ -3352,7 +3354,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 - **What**:
   - **PRINT** at the DCL prompt is the console's expression command, and govax has no print
     queues, so `PRINT file` doesn't queue a file as VMS's does (F29). A question for the
-    author. Open.
+    author. Open. *(Resolved in Phase 161: PRINT is VMS's command; the console's
+    expression command is gone, the debugger's EVALUATE doing its work.)*
   - **LIBRARY/LIST** names govax's librarian as a library's creator, not VMS's (K03#7).
     Kept.
   - **MOUNT** makes the device that a container is mounted on, so a device name VMS doesn't

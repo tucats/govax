@@ -29,8 +29,10 @@ processes, done 2026-12-08), 156 (HFSRTL, the host file library, done
 style is `docs/planning/STYLE-GUIDE.md`'s "Message texts"), 158
 (rounding out LIB$: all but 15 of LIBRTL's entries, done 2026-12-09), 159 (WHAT, a
 PL/I utility showing what each user runs, and the image a Go command shows, done
-2026-12-09), and 160 (a smaller image: stripped builds, `gopackages` without
-HTTP, compressed embedded files; 48.7 MB to 30.1 MB on macOS, done 2026-12-09).
+2026-12-09), 160 (a smaller image: stripped builds, `gopackages` without
+HTTP, compressed embedded files; 48.7 MB to 30.1 MB on macOS, done 2026-12-09),
+and 161 (print queues: LPAn: printers printing on the host, printer and
+generic queues, VMS's PRINT, done 2026-12-09).
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -202,6 +204,11 @@ this is the map.
   fallbacks, the queue directory and its host files' names, the print
   command with `%FILE%` quoted for the shell, and the `Runner` (`Recorder` in
   tests, so no test prints). A leaf.
+- `internal/symbiont` — the print symbiont (Phase 161): a print job's
+  files laid out on its form, with flag, burst, and trailer pages, as the
+  bytes VMS's symbiont and line printer driver sent, then as host text.
+  Knows nothing of RMS or the queue manager; `corevms/printjobs.go`
+  drives it.
 - `internal/isam` — RMS's indexed file structure (Prolog 3). `internal/fdl` — FDL.
 - `internal/security` — protection, ACLs, privileges' rules. `internal/uaf` — the
   authorization file. `internal/authorize` — AUTHORIZE. `internal/jobqueue` — the

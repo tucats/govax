@@ -144,8 +144,9 @@ matches the output on govax byte for byte.
   time, either as `SYSTEM` or as an account in the authorization file
   ([Accounts and logging in](#accounts-and-logging-in)). Batch jobs can
   run alongside the interactive session ([6.7 Batch
-  queues](#67-batch-queues)). There are no print queues, no networking
-  (DECnet or TCP/IP), and no cluster.
+  queues](#67-batch-queues)), and files print on the host's printers
+  ([6.12 Printing](#612-printing)). There is no networking (DECnet or
+  TCP/IP), and no cluster.
 - **Some VMS features are missing or simplified.** For example, there
   is no `RUN/DETACH`, and there is no swapping. Where govax knowingly
   differs from VMS, this guide says so, and `docs/DEVIATIONS.md` keeps
@@ -2070,6 +2071,22 @@ govax config set "vax.startup.procedure=DUA1:[WORK]LOGIN.COM"
 The `SYS$MANAGER:SYSTARTUP_VMS.COM` procedure on the system volume
 serves the same purpose and needs no configuration setting. See [The
 system volume](#the-system-volume).
+
+#### Printers
+
+Each line printer, `LPA0:` to `LPA7:`, has three keys, where N is the
+unit. A printer whose own key isn't set uses the same key of
+`vax.printer.default` (`vax.printer.default.queue`, and so on), and a
+setting that neither gives has the default below. `LPA0:` always
+exists; `LPA1:` to `LPA7:` exist when one of their own keys is set when
+govax starts. govax reads the keys each time it prints a file
+([6.12 Printing](#612-printing)).
+
+| Key | Meaning | Default |
+| --- | --- | --- |
+| `vax.printer.lpaN.queue` | The host directory in which the printer's files wait to print. govax creates it, readable only by you. A leading `~/` stands for your home directory. | `govax-lpaN-queue` in the host's temporary directory |
+| `vax.printer.lpaN.command` | The host command that prints a file, run in the queue directory by `/bin/sh` (PowerShell on Windows). `%FILE%` stands for the host file's path, quoted for the shell; without `%FILE%`, the path is placed last. | `lp %FILE%`; on Windows, `Get-Content -Path "%FILE%" \| Out-Printer` |
+| `vax.printer.lpaN.banner` | The banner line on the flag and trailer pages, up to 100 characters. | `govax - OpenVMS VAX Version` and the version |
 
 #### A multiuser system
 
@@ -6279,9 +6296,11 @@ A job has the following characteristics:
 - **Log file.** By default, the log is `SYS$LOGIN:name.LOG` for the
   account that the job runs under. Each run creates a new version,
   which ends with the LOGOUT accounting report. `/LOG_FILE` names a
-  different file, and `/NOLOG_FILE` suppresses the log. govax has no
-  print queues, so the log is never printed and `/NOPRINTER` has no
-  effect.
+  different file, and `/NOLOG_FILE` suppresses the log. When the job
+  ends, its log is printed on the queue that `/PRINTER` names, or on
+  `SYS$PRINT` if it exists, and deleted after it prints unless you
+  give `/KEEP` ([6.12 Printing](#612-printing)). `/NOPRINTER` keeps
+  the log without printing it, as does having no queue to print on.
 - **Completion.** If a procedure ends with an error or severe error
   status, the job ends with that status. `/NOTIFY` displays a message
   at your terminal when the job ends (`Job NAME (queue SYS$BATCH, entry
@@ -6496,6 +6515,191 @@ When text matches no command, `RECALL` reports the following:
 ```
 
 When the buffer is empty, `RECALL n` does nothing.
+
+### 6.12 Printing
+
+govax has eight line printers, `LPA0:` to `LPA7:`. A printer prints on
+the host: govax writes the pages of a job's files, with their flag,
+burst, and trailer pages, into a host file, and then runs a host
+command, such as `lp`, that prints it. You enter files in a *printer
+queue* with `PRINT`, and the queue's symbiont prints them one job at a
+time, as on VMS. The queues, their jobs, and the forms are kept in the
+same queue database as the batch queues ([6.7 Batch
+queues](#67-batch-queues)), so a job that is still pending when you
+stop govax prints in a later session.
+
+```text
+INITIALIZE/QUEUE/ON=LPAn: [/START] [/DEFAULT=(...)] [/FORM_MOUNTED=form]
+      [/LOWERCASE] [/SEPARATE=(...)] [/RETAIN[=ERROR]] ... queue
+INITIALIZE/QUEUE/GENERIC[=(queue,...)] [/START] queue
+PRINT [/QUEUE=queue] [/COPIES=n] [/FORM=form] [/HOLD] [/AFTER=time]
+      [/FLAG] [/BURST] [/TRAILER] [/FEED] [/NOTE="text"] [/DELETE] ... file,...
+SET PRINTER [/[NO]LOWERCASE] [/PAGE=n] [/WIDTH=n] ... LPAn:
+SHOW PRINTER LPAn:
+DEFINE/FORM form number [/WIDTH=n] [/LENGTH=n] [/STOCK=name] ...
+SHOW QUEUE/FORM [/FULL] [form]            DELETE/FORM form
+```
+
+`START/QUEUE`, `STOP/QUEUE`, `SET QUEUE`, `DELETE/QUEUE`, `SHOW QUEUE`,
+`SHOW ENTRY`, `SET ENTRY`, `DELETE/ENTRY`, and `SYNCHRONIZE` work on a
+printer queue as they do on a batch queue. `HELP PRINT`, `HELP
+INITIALIZE /QUEUE`, `HELP DEFINE /FORM`, and `HELP SET PRINTER` list
+every qualifier.
+
+#### Configuring the printers
+
+Before you print, tell govax how the host prints. Each printer has
+three configuration keys: `vax.printer.lpaN.queue`, the host directory
+where its files wait; `vax.printer.lpaN.command`, the host command that
+prints a file; and `vax.printer.lpaN.banner`, the banner line on the
+flag and trailer pages. A printer whose own key isn't set uses the same
+key of `vax.printer.default`, so one set of keys configures every
+printer ([Printers](#printers)). For example, the following commands
+print every file on the host's default printer, and make `LPA1:` print
+in landscape on a printer named `LAB`:
+
+```text
+govax config set vax.printer.default.command="lp %FILE%"
+govax config set vax.printer.lpa1.command="lp -d LAB -o landscape %FILE%"
+```
+
+`%FILE%` stands for the host file's path, which govax quotes for the
+shell. The command runs under `/bin/sh` (PowerShell on Windows). To try
+printing without paper, use a command that copies the file to a
+directory where you can read it:
+
+```text
+govax config set vax.printer.default.command="cp %FILE% ~/printed/"
+```
+
+`LPA0:` always exists. `LPA1:` to `LPA7:` exist when one of their own
+keys is set when govax starts.
+
+#### Creating a printer queue and printing
+
+A new system has no printer queue, just as it has no batch queue.
+`INITIALIZE/QUEUE/ON=` creates one on a printer. `SYS$PRINT` is the
+queue that `PRINT` uses unless `/QUEUE` names another:
+
+```text
+$ START/QUEUE/MANAGER
+$ INITIALIZE/QUEUE/ON=LPA0:/START SYS$PRINT
+$ PRINT REPORT.TXT
+Job REPORT (queue SYS$PRINT, entry 1) started on SYS$PRINT
+```
+
+To create `SYS$PRINT` each time govax starts, remove the `$! ` from the
+front of the lines between `print queue: begin` and `print queue: end`
+in `SYS$MANAGER:SYSTARTUP_VMS.COM` ([STARTUP.COM and SYSTARTUP_VMS.COM](#startupcom-and-systartup_vmscom)).
+
+A job can be held, delayed, flagged, and given copies and a note. `SHOW
+ENTRY` displays it, and `SET ENTRY/RELEASE` lets it print:
+
+```text
+$ PRINT/HOLD/COPIES=2/FLAG/NOTE="For the lab" REPORT.TXT
+Job REPORT (queue SYS$PRINT, entry 2) holding
+$ SHOW ENTRY/FULL 2
+  Entry  Jobname         Username     Blocks  Status
+  -----  -------         --------     ------  ------
+      2  REPORT          SYSTEM            2  Holding
+         On idle printer queue SYS$PRINT
+         Submitted  9-DEC-2026 22:47:53.53 /FLAG /FORM=DEFAULT /NOTE="For the lab" /PRIORITY=100
+         File: _GOVAX$DUA1:[SMITH]REPORT.TXT;1 /COPIES=2 /FLAG
+$ SET ENTRY/RELEASE 2
+```
+
+The host file that the command receives holds what a VMS line printer
+prints: the flag page, with the banner, the note, the user name and
+the job name in large letters, and the file's name and attributes;
+then each copy of the file, a form feed before it; then the trailer
+page. A printer prints lower case only when it is set `/LOWERCASE`
+(`LPA0:` is, by default; see `SHOW PRINTER`). On a printer set
+`/NOLOWERCASE`, as on VMS, lower case prints as upper case.
+
+#### Forms
+
+A form gives a job its page width, length, and margins, and its paper
+stock. A queue prints jobs whose form has the same stock as the form
+mounted on it. A job whose form has a different stock stays pending
+until an operator mounts it with `SET QUEUE/FORM_MOUNTED`:
+
+```text
+$ DEFINE/FORM WIDE 10/WIDTH=132/LENGTH=66/STOCK=GREENBAR/DESCRIPTION="Wide green-bar paper"
+$ PRINT/FORM=WIDE REPORT.TXT
+Job REPORT (queue SYS$PRINT, entry 3) pending
+     pending status caused by form/stock mismatch
+```
+
+#### Generic queues
+
+A *generic queue* holds jobs for a list of printer queues, called its
+execution queues, and moves each job to the first of them that can
+print it. `/GENERIC` with no list chooses among every printer queue
+that hasn't been set `/NOENABLE_GENERIC`:
+
+```text
+$ INITIALIZE/QUEUE/GENERIC=(SYS$PRINT)/START ANY_PRINT
+$ SHOW QUEUE/FULL ANY_PRINT
+Generic printer queue ANY_PRINT
+  /GENERIC=(SYS$PRINT) /OWNER=[SYSTEM] /PROTECTION=(S:M,O:D,G:R,W:S)
+```
+
+A job keeps its entry number when it moves. govax has no generic batch
+queues.
+
+#### When a print fails
+
+When the host command can't start, or exits with a nonzero status, the
+job ends with `%GOVAX-E-PRINTFAIL`, and govax keeps the host file in
+the queue directory, so that you can print it by hand. The operators
+who are enabled for the CENTRAL and PRINTER classes (`REPLY/ENABLE`)
+receive a message that names the job and the host file, with the first
+line of the command's error output, if it wrote one:
+
+```text
+$ INITIALIZE/QUEUE/ON=LPA1:/RETAIN=ERROR/START LAB_PRINT
+$ PRINT/QUEUE=LAB_PRINT REPORT.TXT
+Job REPORT (queue LAB_PRINT, entry 4) started on LAB_PRINT
+%%%%%%%%%%%  OPCOM   9-DEC-2026 22:47:53.53  %%%%%%%%%%%
+Message from user JOB_CONTROL on GOVAX
+%GOVAX-E-PRINTFAIL, host print command failed
+-GOVAX-I-EXITSTATUS, the command's exit status was 2
+-GOVAX-I-PRINTJOB, job REPORT (queue LAB_PRINT, entry 4) not printed
+-GOVAX-I-HOSTFILE, host file "/Users/smith/lab/LAB_PRINT-REPORT.TXT" kept
+-GOVAX-I-REASON, printer is offline
+```
+
+With `/RETAIN=ERROR`, the job stays in its queue, and `SHOW QUEUE`
+displays its condition:
+
+```text
+$ SHOW QUEUE/ALL LAB_PRINT
+Printer queue LAB_PRINT, idle, on GOVAX::LPA1:, mounted form DEFAULT
+
+  Entry  Jobname         Username     Blocks  Status
+  -----  -------         --------     ------  ------
+      4  REPORT          SYSTEM            1  Retained on error
+       %GOVAX-E-PRINTFAIL, host print command failed
+         Completed  9-DEC-2026 22:47:53.53 on queue LAB_PRINT
+```
+
+#### Other ways to print
+
+- `SUBMIT/PRINTER` (the default) prints a batch job's log on
+  `SYS$PRINT` when the job ends, and `/NOKEEP` deletes it after it
+  prints ([6.7 Batch queues](#67-batch-queues)).
+- A program that opens a file with the spool option (FAB's
+  `FOP=SPL`, PL/I's `SPOOL`) has it printed on `SYS$PRINT` when it
+  closes the file; with `DLT` as well, the file is deleted after it
+  prints.
+- A program or command that writes to `LPAn:` itself, such as `COPY
+  REPORT.TXT LPA0:`, prints at once, without a queue: each record on
+  a line of its own, by its carriage control, with no flag pages. While
+  a started queue is on the printer, its symbiont holds the device
+  allocated, and only a user with the SHARE privilege can write to it
+  (others get `%RMS-E-DNR`).
+- Programs use the queues through `$SNDJBC` and `$GETQUI`, as for
+  batch queues.
 
 ---
 
@@ -7168,8 +7372,7 @@ differences:
 - govax has commands and DCL features that VMS does not: the commands
   in section 6.10 that examine and modify the state of the machine, the
   `TIME` command, and the `F$CONFIG` lexical function.
-- VMS has commands that govax does not, including `PRINT` (to send a
-  job to a print queue), `RUN/DETACH`, `SET FILE` (except for
+- VMS has commands that govax does not, including `RUN/DETACH`, `SET FILE` (except for
   `/PROTECTION`, `/OWNER_UIC`, and `/EXPIRATION_DATE`), `SORT`,
   `ANALYZE/DISK`, and the layered-product compilers such as C and
   Pascal.
@@ -11034,9 +11237,10 @@ elsewhere in this guide:
 - AUTHORIZE doesn't keep access times or primary days, and doesn't
   generate passwords. govax has no password dictionary and no
   secondary passwords.
-- Only batch queues are supported. There are no print, server, or
-  generic queues, and the queue manager is internal to govax and is
-  not a process.
+- Batch, printer, and generic printer queues are supported. There are
+  no server or terminal queues and no generic batch queues, a printer
+  prints through a host command, and the queue manager and the
+  symbionts are internal to govax and are not processes.
 - There are no remote logins, no networking, and no clusters.
 - Installed images are partially supported. Only `/PRIVILEGED` has an
   effect.

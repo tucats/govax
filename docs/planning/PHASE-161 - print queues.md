@@ -11,8 +11,10 @@ PRINT goes) done 2026-12-09. Subtask 4 (definitions and messages) done
 2026-12-09, with a third, short run of the probe (A.6). Subtask 5 (the
 host side, `internal/hostprint`) done 2026-12-09. Subtask 6 (printer
 devices) done 2026-12-09. Subtask 7 (the database, Version 2) done
-2026-12-09. Subtask 8 (printer queues and forms) done 2026-12-09. Next:
-subtask 9.
+2026-12-09. Subtask 8 (printer queues and forms) done 2026-12-09.
+Subtasks 9 to 17 done 2026-12-09: the phase is done. "Where things
+stand", after the progress log, is the follow-up list and the author's
+hands-on checklist.
 
 The author's request (2026-12-09), in one phase even if it has more
 subtasks than usual: support VMS's PRINT command and print queues.
@@ -1061,7 +1063,7 @@ Each is one commit, with tests, stopping for review.
     kept file, a batch job's log printed and deleted, govax stopped with
     a job pending and started again; SYSTARTUP_VMS.COM's commented block
     (Decision 14).
-17. **The close-out**: USERS-GUIDE.md (a section on printing, and the
+17. **The close-out** (done 2026-12-09): USERS-GUIDE.md (a section on printing, and the
     old PRINT's mentions gone), HELP for PRINT, the printer forms of
     INITIALIZE/QUEUE and the rest, SET and SHOW PRINTER, DEFINE/FORM,
     `lexicals.hlp`; VAX-VMS-INTERNALS.md (the symbiont); DEVIATIONS.md
@@ -1941,3 +1943,73 @@ line its default (Decisions 4 and 8).
   the working directory (a test run left `internal/console/.lock`,
   committed by mistake with subtask 16 and removed). With no database it
   looks at none.
+- 2026-12-09: subtask 17, the close-out. RMS's `$CLOSE` carries out
+  FAB$V_SPL: the file is entered on SYS$PRINT (`rms.Context.PrintFile`,
+  `corevms`'s `printClosed`), deleted after printing with DLT; PL/I's
+  SPOOL sets it, so its manual's "no print queue" went. `rms`'s
+  `TestFOPPrintFile`, `dclcmd`'s `TestPrintOnClose` (a MACRO program
+  with FOP=<SPL,DLT>). A scripted run for the guide's examples showed
+  `exit status !UL` raw in SHOW QUEUE and after SYNCHRONIZE: a job keeps
+  its condition without `$FAO` arguments, so PRINTFAIL has none now, and
+  the status is its own OPCOM line, `-GOVAX-I-EXITSTATUS, the command's
+  exit status was N` (message 7), when the command ran (Decision 10's
+  note). USERS-GUIDE.md: section 6.12, Printing (configuring, queues,
+  forms, generic queues, a failed print, the other ways to print, its
+  examples from that run), chapter 4's Printers keys, and the old
+  "no print queues" and "PRINT is missing" lines; HELP for every printing
+  command was written with its subtask. VAX-VMS-INTERNALS.md 7.16's
+  Printing paragraph and 7.22; DEVIATIONS.md's Phase 98 and F29 items
+  marked resolved; RELEASE.md's v1.2 notes; PLAN.md; CLAUDE.md. Subtask
+  17 is done, and with it the phase.
+
+## Where things stand
+
+The phase is done (2026-12-09). Left for later:
+
+- **DCL's CLOSE/DISPOSITION** (`=PRINT`, `=SUBMIT`, `=DELETE`): govax's
+  CLOSE has no `/DISPOSITION`; the RMS side (SPL, SCF, DLT at `$CLOSE`)
+  is there for it.
+- **Generic batch queues** (`/BATCH/GENERIC`, JBC$_NOTSUPPORTED) and
+  **server and terminal queues**, beyond Decision 1's scope; autostart
+  queues (`/AUTOSTART_ON`) likewise.
+- **The Go utilities' `/OUTPUT` to a printer** (`DIRECTORY/OUTPUT=LPA0:`)
+  is still RMS$_DNR (DEVIATIONS.md).
+- **STOP/QUEUE/ABORT in the middle of a file**: the symbiont lays out a
+  whole job at once, so an abort never cuts a file short (DEVIATIONS.md).
+- DEVIATIONS.md's Phase 161 entry: J74's expression rule, P63's
+  Qualifiers line, and the unconfirmed choices.
+
+### The author's hands-on checklist
+
+The tests print nothing (Decision 15); this is what only a real printer
+shows. With a fresh `qman.json` (or `vax.queue.file` pointed at a new
+file):
+
+1. **macOS or Linux, the default command.** Leave
+   `vax.printer.default.command` unset (it is `lp %FILE%`). In govax:
+   `START/QUEUE/MANAGER`, `INITIALIZE/QUEUE/ON=LPA0:/START SYS$PRINT`,
+   `PRINT/FLAG SYS$MANAGER:SYSTARTUP_VMS.COM`. Expect a flag page (the
+   banner, SYSTEM and the job name in block letters), then the file,
+   lower case, each page starting on a new sheet; and the host file gone
+   from `$TMPDIR/govax-lpa0-queue/` afterward.
+2. **Copies and a held job.** `PRINT/HOLD/COPIES=2 file`, `SHOW QUEUE`,
+   `SET ENTRY/RELEASE n`. Expect two copies, each on its own sheet.
+3. **A wide form.** `DEFINE/FORM WIDE 10/WIDTH=132/LENGTH=66`,
+   `SET QUEUE/FORM_MOUNTED=WIDE SYS$PRINT`, `PRINT/FORM=WIDE` a file with
+   long lines. Expect lines cut at 132 columns, and to see whether the
+   host's `lp` wraps or shrinks them (a `-o cpi=` or `-o landscape`
+   option in the command may be wanted: note which).
+4. **A failure.** Set `vax.printer.lpa1.command` to `lp -d NOSUCH
+   %FILE%`, restart govax, `REPLY/ENABLE`, `INITIALIZE/QUEUE/ON=LPA1:/
+   RETAIN=ERROR/START LAB_PRINT`, `PRINT/QUEUE=LAB_PRINT file`. Expect the
+   OPCOM message (PRINTFAIL, EXITSTATUS, PRINTJOB, HOSTFILE, and `lp`'s
+   error as REASON), the job `Retained on error`, and the host file kept.
+5. **A batch log.** `SUBMIT` a short procedure with SYS$PRINT started.
+   Expect its log printed with its header line and deleted afterward.
+6. **Windows.** The same steps 1, 2, and 4 in a PowerShell terminal,
+   where the default command is `Get-Content -Path "%FILE%" |
+   Out-Printer`: the default printer should print the file, its lines
+   ended CR LF; for step 4, a command such as `Out-Printer -Name NOSUCH`.
+7. **The startup block.** Uncomment SYSTARTUP_VMS.COM's "print queue"
+   lines, restart govax twice, and check `SHOW QUEUE SYS$PRINT` each
+   time (one queue, started).

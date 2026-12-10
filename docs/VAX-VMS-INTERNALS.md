@@ -3587,6 +3587,30 @@ starts the manager again if the database says it was started. A restarted
 job begins with the file it was in, with `$RESTART` true and
 `BATCH$RESTART` its last `SET RESTART_VALUE`.
 
+**Printing** has no process either. On VMS a printer queue's job goes to
+a *print symbiont*, a process that reads each file through RMS, lays it
+out on the job's form, and writes it to the printer, whose driver folds
+case, expands tabs, and cuts lines to the paper. govax's symbiont is the
+package `internal/symbiont`, which knows nothing of RMS or the machine:
+given a job (its files as readers of records, and the facts its flag,
+burst, and trailer pages print), it returns the bytes VMS's symbiont and
+driver sent the device, then those bytes as host text. When `settleJobs`
+starts a print job, `startPrintJob` (`corevms/printjobs.go`) reads the
+job's files as the job's owner, has the symbiont lay them out, and hands
+each file's pages, one host file per copy, to the printer's host side,
+`internal/hostprint`: the file is written in the printer's queue
+directory and its command (`vax.printer.lpaN.command`) runs in the
+background, so the session goes on while the host prints. Between
+instructions, `pollPrintJobs` sees a command end and prints the next
+file, or ends the job: a nonzero exit keeps the host file and ends the
+job with `GOVAX-E-PRINTFAIL`, an OPCOM message telling the operators.
+A *generic queue* holds jobs until `RouteGeneric`, called first by
+`settleJobs`, moves each to an execution queue that is idle and suits
+it. A started queue's symbiont holds its printer allocated
+(`holdPrinters`), so a program's own writes to it need SHARE; such a
+write goes through the same driver layer and prints when the program
+closes the device (`printdirect.go`).
+
 ### 7.17 Interactive logins
 
 On VMS, a user who presses Return at an idle terminal gets a process.
@@ -4207,7 +4231,9 @@ on the paused image once the command that ran it has stopped.
   in single-user govax there is no such process. The batch system
   is Go code in the session that holds the queue database's lock, and its
   jobs end with the session that runs them, to be restarted by the next.
-  Batch queues only: no print, server, terminal, or generic queues.
+  Batch, printer, and generic printer queues; no server or terminal
+  queues. The print symbiont is Go too (7.16), and a printer prints by
+  running a host command.
 
 ## 8. I/O
 

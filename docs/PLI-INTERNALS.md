@@ -3551,7 +3551,8 @@ back, and returns the number of blocks moved in STV.
 - The tape options are accepted and ignored.
 - MULTIBLOCK_COUNT, MULTIBUFFER_COUNT, READ_AHEAD, WRITE_BEHIND, and the
   check options are set in RMS blocks that the govax RMS does not use.
-- SPOOL has no print queue.
+- SPOOL's file is printed on SYS$PRINT when it closes, when that queue
+  exists (RMS's $CLOSE does it).
 - A computed Boolean in the ENVIRONMENT of an OPEN statement, and BIT
   and picture KEYTO variables, are NOTIMPL.
 - Several rules are govax choices, where the lost pages of the User's

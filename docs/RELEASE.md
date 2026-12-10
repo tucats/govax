@@ -200,6 +200,14 @@ a guided tour of the compiler and its run-time library.
   and `--stats` report the time accordingly.
 - **The Windows console** now echoes and edits a line as macOS and Linux
   terminals do.
+- **Printing.** govax has eight line printers, `LPA0:` to `LPA7:`, that
+  print on the host through a command you configure (`lp` by default),
+  and printer queues and generic queues with VMS's commands: `PRINT`,
+  `INITIALIZE/QUEUE/ON=`, `DEFINE/FORM`, `SET PRINTER`, `SHOW PRINTER`,
+  and the printing forms of `SHOW QUEUE`, `SET ENTRY`, `$SNDJBC`, and
+  `$GETQUI`. The pages, with their flag, burst, and trailer pages, match
+  what VMS 7.1 printed. A batch job's log is printed when it ends, and a
+  program can spool a file when it closes it.
 
 ## Changes that might affect you
 
@@ -226,6 +234,11 @@ a guided tour of the compiler and its run-time library.
   mounted volumes are no longer lost.
 - **The authorization file is now version 2**, to hold the password
   expiration fields. An account in an older file never expires.
+- **`PRINT` is VMS's command.** The console's `PRINT`, which displayed
+  the value of an expression, is gone; use the debugger's `EVALUATE`. The queue database is now version 2; an older
+  file is read and saved in the new format.
+- **SUBMIT prints a batch job's log** when `SYS$PRINT` exists, and
+  deletes it after it prints, unless you give `/KEEP` or `/NOPRINTER`.
 
 ## Fidelity and testing
 
@@ -245,9 +258,8 @@ or VSI code or files, and needs none to run.
 
 govax still doesn't boot VMS or emulate disk controllers or terminal
 hardware. Users log in over SSH, not through terminal lines or DECnet.
-VAX programs have no network to use, and there are no print queues and
-no clusters. The languages that you can build with are MACRO-32,
-FORTRAN, and PL/I.
+VAX programs have no network to use, and there are no clusters. The
+languages that you can build with are MACRO-32, FORTRAN, and PL/I.
 
 ## Where to read more
 
