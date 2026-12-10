@@ -326,9 +326,16 @@ func (r *sjcRequest) jobChange(sets []func(*jobqueue.Job), every bool) func(*job
 }
 
 // queuePrints reports whether the queue named prints: a printer or
-// generic queue.
+// generic queue. With no queue database there is none to look at (and
+// SubmitJob refuses the job): reading one at "" would lock ".lock" in the
+// working directory.
 func (env *Environment) queuePrints(name string) bool {
-	d, err := jobqueue.Read(env.System.queues.path)
+	path := env.System.queues.path
+	if path == "" {
+		return false
+	}
+
+	d, err := jobqueue.Read(path)
 	if err != nil {
 		return false
 	}

@@ -1930,3 +1930,9 @@ line its default (Decisions 4 and 8).
   generic queue's job routed to SYS$PRINT, and /COPIES=2 (two copies, a
   form feed between) came out in the directory as expected. Subtask 16
   is done.
+- 2026-12-09: a fix to subtask 14A: `$SNDJBC`'s ENTER_FILE looked at its
+  queue's kind (`queuePrints`) before `SubmitJob` refused a request with
+  no queue database, and reading the database at "" locked `.lock` in
+  the working directory (a test run left `internal/console/.lock`,
+  committed by mistake with subtask 16 and removed). With no database it
+  looks at none.
