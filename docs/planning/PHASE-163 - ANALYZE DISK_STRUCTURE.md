@@ -1,0 +1,394 @@
+# Phase 163 — ANALYZE/DISK_STRUCTURE
+
+**Status:** planned 2026-12-10, from the author's request below. Part A
+(the survey) and Parts B and C written 2026-12-10. "Where things stand",
+after the progress log, is the follow-up list.
+
+The author's request (2026-12-10): implement ANALYZE/DISK [/REPAIR] in
+govax, comparable to VMS's for ODS-2 volumes. Mostly, a way to validate
+and fix INDEXF.SYS and directories' file IDs falling out of step, files
+lost from directories, and a storage bitmap that's wrong, especially
+after a crash kept it from being written.
+
+## Goal
+
+`ANALYZE/DISK_STRUCTURE device:` checks a mounted ODS-2 volume as VMS's
+Analyze/Disk_Structure utility does, reporting each problem with VMS's
+message, and with `/REPAIR` fixes what VMS's fixes, the way VMS's fixes
+it: the storage bitmap and the index file bitmap rebuilt from the
+headers, directory entries naming no file removed, back links set, lost
+files entered in `[SYSLOST]`. `/CONFIRM`, `/LIST`, `/OUTPUT`, `/USAGE`,
+`/READ_CHECK`, `/STATISTICS`, and `/RECORD_ATTRIBUTES` as on VMS. And a
+host command, `govax analyze --disk-structure CONTAINER [--repair]`, for
+a container that isn't mounted, the usual state after a crash.
+
+## Part A — the survey (2026-12-10)
+
+### A.1 The references
+
+- *HP OpenVMS System Management Utilities Reference Manual: A–L*
+  (`~/Documents/Technical Doc/VMS/VMS SysAdmin I.pdf`; its file name
+  hides it): chapter 3, Analyze/Disk_Structure, every qualifier with an
+  example; appendix D, the eight stages and an annotated run; appendix
+  E, the usage file's records. A DIGITAL/HP manual, usable under the
+  clean-room rules.
+- *OpenVMS System Messages and Recovery Procedures Reference Manual*,
+  A–L and M–Z (OpenVMS 8.3's archived set,
+  `https://www.digiater.nl/openvms/doc/alpha-v8.3/ovms_archived/OVMS_MSG_REF_AL.PDF`
+  and `..._MZ.PDF`, read with the author's leave, 2026-12-10; not
+  committed): every ANALDISK message with its explanation and what the
+  utility does about it (A.4).
+- The DCL Dictionary only points to the utilities manual.
+- **Real VMS output already in the repository:** Phase 88's VMS round
+  ended with `ANALYZE/DISK_STRUCTURE/LIST=DISK.LIS` on a govax-made
+  volume (`testdata/vms88/vax/vms88.log`, the end, and `disk.lis`), VMS
+  7.1. It shows the facility is **ANALDISK** on 7.1 (the utilities
+  manual's examples say VERIFY, a later name), seven messages' exact
+  texts and severities, the layout of a two-line message (a tab before
+  the second line), the order of the stages' output, `$STATUS`
+  `%X00000001` after warnings, and the `/LIST` file's layout:
+
+  ```
+  %ANALDISK-I-OPENQUOTA, error opening QUOTA.SYS
+  -SYSTEM-W-NOSUCHFILE, no such file
+  %ANALDISK-W-FUTCREDAT, file (1,1,1) [000000]INDEXF.SYS;1
+  	creation date is in the future
+  %ANALDISK-W-ALLOCCLR, blocks incorrectly marked allocated
+  	LBN 147561 to 147578, RVN 1
+  %ANALDISK-W-BADDIR, directory [ODD] has invalid format
+  -ANALDISK-I-BAD_DIRSIZE, directory record has invalid size
+  %ANALDISK-W-LOSTHEADER, file (248,1,1) ODD.FDL;1
+  	not found in a directory
+  %ANALDISK-W-FREESPADRIFT, free block count of 268863 is incorrect (RVN 1);
+  	the correct value is 268560
+  ```
+
+  (FUTCREDAT and FUTREVDAT for every file: the simh VAX's clock was
+  behind the Mac's that day.)
+- `tools/odscheck` (2026-11-22, Phase 111): the raw-block checker kept
+  as this phase's seed: headers' checksums, numbers, areas and maps; no
+  block claimed twice; extension chains; back links; each directory's
+  contiguity, records, order and FIDs; BITMAP.SYS against the maps
+  (ods2's `volume.AnalyzeDisk`).
+
+### A.2 What VMS's utility does
+
+VMS's ANALYZE/DISK_STRUCTURE (image VERIFY.EXE) works in eight stages,
+by appendix D; every message belongs to one, and they print in stage
+order:
+
+1. **The volume:** the home block (and the alternate), the storage
+   control block (SCB, BITMAP.SYS's VBN 1), VOLSET.SYS for a volume
+   set, the index file's primary and alternate headers.
+2. **The quota file:** QUOTA.SYS copied, a new one begun. No quota
+   file: OPENQUOTA, an informational message (A.1's log).
+3. **The headers:** each header INDEXF.SYS holds, its FID, checksum,
+   areas, map, dates, extension headers and their sequence; the
+   high block and end of file block against the map. It builds the
+   maps the later stages use: valid file numbers, lost file numbers
+   (every valid file until a directory names it), directories,
+   extension links, multiply allocated clusters, allocated clusters,
+   the new storage bitmap, back links good and bad.
+4. **The storage bitmap:** BITMAP.SYS against stage 3's map:
+   ALLOCCLR (marked allocated, no file's), ALLOCSET (marked free, a
+   file's); MULTALLOC (a block two files claim); written back with
+   /REPAIR.
+5. **The directories:** a walk from the MFD: every directory's records
+   (BADDIR, with a second message saying how), each entry's FID
+   (BADDIRENT: no such file or the wrong sequence; removed), each
+   file's back link against the directory that names it (BACKLINK;
+   set). Lost directories get a parent if one is found.
+6. **Lost files:** each valid file no directory named (LOSTHEADER),
+   entered in `[SYSLOST]` with /REPAIR, unless stage 5 found a
+   directory error (LOSTSCAN: then none are entered, since a bad
+   directory's files would look lost) or a directory couldn't be read
+   (NOPRIVDIRSUM).
+7. **Quotas:** QUOTA.SYS against what stage 3 counted (INCQUOTA).
+8. **Deferred work:** what earlier stages couldn't do in place: lost
+   files entered, QUOTA.SYS and VOLSET.SYS updated.
+
+Qualifiers (chapter 3): `/REPAIR` (default /NOREPAIR: nothing written),
+`/CONFIRM` (with /REPAIR: "Repair this error? (Y or N): " before each
+repair; output forced to SYS$OUTPUT), `/LIST[=file]` (the index file's
+listing: FID, name, owner; default SYS$OUTPUT, type .LIS),
+`/OUTPUT[=file]` (where the error messages go; /NOOUTPUT none),
+`/USAGE[=file]` (the disk usage accounting file, USAGE.DAT: an
+identification record, then a record per file; appendix E),
+`/READ_CHECK` (every allocated block read twice), `/STATISTICS`
+(STATS.DAT: header and name statistics), `/RECORD_ATTRIBUTES` (with
+/REPAIR: inconsistent record attribute bits cleared, BAD_RECATTR),
+`/HOMEBLOCKS` (with /REPAIR: old home blocks erased), `/LOCK_VOLUME`
+(Alpha only), `/SHADOW` (shadow sets). Which of these VMS 7.1 on a VAX
+has is a probe question (A.6).
+
+Access: a scan needs read access to every file and write access to
+INDEXF.SYS and BITMAP.SYS (to flush their caches); a repair needs
+read, write and delete access to every file, and to lock the volume:
+a system UIC, SYSPRV, or the volume's owner (LOCKVOL). A repair locks
+the volume against changes; a scan doesn't, and may report false
+problems on a busy volume. A volume write-locked: NOREPAIR.
+
+Ctrl/C or Ctrl/Y ends it; CONTINUE can't resume it.
+
+### A.3 What govax has
+
+- **ods2** (`github.com/tucats/ods2`, used only through `internal/rms`)
+  mounts a container (`volume.Mount`), reads and writes its blocks
+  (`Device.Container`, a `diskimage.Container`, writable as a
+  `WritableContainer`), and has the write paths a repair needs:
+  `Bitmap.MarkAllocated`/`MarkFree`/`Flush`,
+  `IndexBitmap.MarkAllocated`/`MarkFree`/`Flush`, `UpdateHeader`,
+  `DeleteHeader`, `Directory.Insert`/`Remove`, `CreateDirectory`.
+  `volume.AnalyzeDisk` and `RepairDisk` compare and rebuild BITMAP.SYS
+  (not used by govax today). `ondisk` decodes and encodes the
+  structures: home block, header, retrieval pointers, ident area,
+  directory blocks, checksums.
+- **Caches.** A device's storage and index bitmaps are cached once
+  opened, and govax flushes both after every operation that changes
+  them (create, extend, delete, purge, create directory, BACKUP's
+  restore); every accessed file's `File` is shared by its accessors
+  (`Device.accessed`). So between operations the disk is current, and
+  a crash leaves damage only from the operation it interrupted: a
+  header written but not yet entered in a directory (a lost file), an
+  entry removed but the header not yet freed (a lost file), a header
+  freed but its blocks not yet (ALLOCCLR), blocks allocated in the
+  map before the bitmap was flushed (ALLOCSET, the dangerous one: the
+  blocks could be handed out again).
+- **The machine runs one thing at a time** (`VAX-VMS-INTERNALS.md`,
+  the system loop): a command done in Go runs while no process steps,
+  in single-user and multiuser govax alike, so for its duration
+  nothing else touches the volume: the lock VMS takes for /REPAIR,
+  for both kinds of run.
+- **No disk quotas**: no govax volume has QUOTA.SYS (stages 2 and 7
+  have nothing to do but say so).
+- **Free space** is counted from the bitmap each time it's asked
+  (`volume.Stats`); govax keeps no free count to drift.
+- **ods2's INITIALIZE** writes the alternate home block and the
+  alternate index file header (stage 1 can check both).
+- **One volume, one device**: govax mounts no volume sets (RVN is
+  always 1) and no shadow sets; its volumes are ODS-2.
+- `cmd/govax`'s `analyze` subcommand does ANALYZE/OBJECT and /IMAGE
+  from the host.
+- `internal/anl` holds ANALYZE's reports for objects, images, and RMS
+  files.
+
+### A.4 The messages
+
+From the messages manual (texts as it gives them, `'n'` an argument),
+with what the utility does about each; **bold** where A.1's VMS 7.1 log
+has the text and severity. A message naming a file has a second line
+(A.1's layout: `file (n,s,r) name`, then the text after a tab).
+
+| Message | Text | Stage | Repair |
+| ------- | ---- | ----- | ------ |
+| CHKPRIHOME | invalid primary home block, VBN n, RVN n | 1 | rebuilt |
+| CHKALTHOME | invalid alternate home block, VBN n, RVN n | 1 | refreshed from the primary |
+| FINDHOME | no valid home block, RVN n | 1 | none (fatal) |
+| CHKSCB | invalid storage control block, RVN n | 1 | rebuilt |
+| BADBITMAP | BITMAP.SYS too small or not contiguous, RVN n | 1 | none |
+| PRIIHDBAD | invalid primary index file header, RVN n | 1 | refreshed from the alternate |
+| ALTIHDBAD | invalid alternate index file header, RVN n | 1 | refreshed from the primary |
+| FINDIHD | no valid index file header, RVN n | 1 | none (fatal) |
+| READBOOT, READHOME, READSCB, READIBMAP, READSBMAP | error reading ... | 1 | rewritten (may clear it) |
+| **OPENQUOTA** (I) | error opening QUOTA.SYS | 2 | none |
+| BADHEADER | file (fid) name / invalid file header | 3 | rewritten as a deleted header |
+| — with one of | AC_LSS_MP, BAD_MPOFFSET, RS_LSS_AC (an area's offset out of order), FIDNUM_ZERO, HEADER_DEL, DELHEADER_BUSY ("deleted file header marked busy in index file bitmap"), INVHEADER_BUSY | 3 | |
+| MAPAREA | file (fid) name / invalid map area | 3 | none |
+| **FUTCREDAT** (W), FUTREVDAT, FUTBAKDAT | ... creation (revision, backup) date is in the future | 3 | set to now |
+| DELHEADER | ... marked for delete | 3 | deleted |
+| BBLHEADER | ... contains suspected bad blocks | 3 | none |
+| LOCKHEADER | ... deaccess locked | 3 | with /CONFIRM, unlock or delete |
+| BADEFBLK | ... inconsistent EFBLK and map area | 3 | end of file set to the end of the allocation |
+| BADHIBLK | ... inconsistent HIBLK and map area | 3 | high block set to the allocation |
+| INVEXTFID | ... invalid extension file header forward link | 3 | none |
+| INVEXTHDR | ... invalid extension file header sequence | 3 | the link to it cleared |
+| INVEXTBACK | ... invalid extension file header back link | 3 | set to the primary header |
+| WRONGOWNER | ... inconsistent extension file header owner UIC | 3 | |
+| MULTEXTHDR | ... multiply allocated extension file header | 3 | none |
+| LOSTEXTHDR | ... lost extension file header | 3 (5) | deleted, its blocks freed (ALLOCEXT) |
+| DIRNAME | directory file name is not named '.DIR;1' | 3 | none |
+| BAD_RECATTR | ... record format, inconsistent file attributes | 3 | with /RECORD_ATTRIBUTES, bits cleared |
+| **ALLOCCLR** (W) | blocks incorrectly marked allocated / LBN n to n, RVN n | 4 | marked free (no /CONFIRM) |
+| ALLOCSET | blocks incorrectly marked free / LBN n to n, RVN n | 4 | marked allocated (no /CONFIRM) |
+| ALLOCEXT | blocks allocated to lost extension file header ... | 4 | marked free |
+| MULTALLOC | ... multiply allocated blocks VBN n to n LBN n to n, RVN n | 4 | none |
+| **BADDIR** (W) | directory dir has invalid format | 5 | none |
+| — with one of | **BAD_DIRSIZE** (-I), "directory record has invalid size"; others not in the manual | 5 | |
+| BADDIRENT | invalid file identification in directory entry spec | 5 | entry removed |
+| BACKLINK | incorrect directory back link spec | 5 | back link set |
+| OPENDIR, READDIR | error opening (reading) directory dir | 5 | none |
+| NOPRIVDIRSUM | some directories protected against access cannot recover lost files | 5 | none |
+| **LOSTHEADER** (W) | ... not found in a directory | 6 | entered in [SYSLOST] (with /CONFIRM: or deleted) |
+| LOSTSCAN | due to directory errors, lost files will not be entered | 6 | |
+| CREATELOST, ENTERLOST | error creating [SYSLOST], entering the file | 6 | |
+| INCQUOTA | QUOTA.SYS indicates n blocks used, actual use is n blocks for [uic] | 7 | |
+| **FREESPADRIFT** (W) | free block count of n is incorrect (RVN n); / the correct value is n | 8 | the count corrected |
+| LOCKVOL | error locking volume set - /REPAIR canceled | start | |
+| NOREPAIR | one or more volumes write locked - /REPAIR canceled | start | |
+| INVDEVICE | invalid device name | start | |
+| OPENINDEX, OPENBITMAP | error opening INDEXF.SYS (BITMAP.SYS), RVN n | start | |
+| READHEADER, WRITEHEADER, READFILE, OPENFILE, REMOVE, DELETE, WRITE... | an I/O error, with the system's message | any | |
+
+Not in either manual: FREESPADRIFT and BAD_DIRSIZE (A.1's log has
+both), BADDIR's other second messages, and BAD_FIDSEQ, a forum post's
+(a directory entry's sequence number not the header's; the probe will
+say).
+
+### A.5 Where govax differs, by necessity
+
+- **ODS-2, one volume, no shadowing**: VOLSET.SYS, RVNs past 1, and
+  /SHADOW have nothing to work on.
+- **No quotas**: OPENQUOTA every run (as VMS printed for vms88's
+  volume), nothing else from stages 2 and 7.
+- **No free count to drift**: FREESPADRIFT never appears; SHOW
+  DEVICE's free count is always the bitmap's.
+- **No reading twice**: a container's block reads the same each time,
+  so /READ_CHECK finds only blocks a container can't supply (a map
+  past its end).
+
+### A.6 What the references leave open (the probe)
+
+1. A clean run's whole output on a govax volume (is OPENQUOTA all?),
+   with `$STATUS`; the same with /REPAIR. Whether anything says a stage
+   began or the run ended.
+2. Severities and second lines of every message a probe volume can
+   provoke (A.4's unbolded rows), BADDIR's second messages, and the
+   order within a stage (by file number? by LBN?).
+3. How a file is named in each message: stage 3's names had the
+   directory (`[000000]INDEXF.SYS;1`, from the back link?), LOSTHEADER's
+   didn't (`ODD.FDL;1`); the utilities manual shows `[]X.X;1` too.
+4. **A valid header whose index file bitmap bit is clear** (a crash
+   between writing a header and flushing the bit), and **a set bit
+   over a free header slot**: what VMS reports and repairs. This
+   decides whether a repair saves or frees a file a crash half made.
+5. What /REPAIR does in detail: `[SYSLOST]`'s owner, protection and
+   back link; the name and version a lost file is entered under; the
+   lost file's back link afterwards; a BADDIRENT entry's removal; the
+   repaired bitmap; whether a second run is then clean.
+6. /CONFIRM's prompts for each kind of repair (LOSTHEADER's choices).
+7. Which qualifiers VMS 7.1 VAX has (/HOMEBLOCKS, /LOCK_VOLUME,
+   /SHADOW, /RECORD_ATTRIBUTES, /STATISTICS), and /LIST's first line:
+   vms88's said "on DISK.LIS", the list file, where the manual's says
+   "on DLA2:".
+8. /USAGE's records' bytes (`$USGDEF`'s offsets aren't in govax's
+   tables), and /STATISTICS' file, if 7.1 has it.
+9. A user without privileges (TESTER, in a batch job): what a scan
+   says, and /REPAIR's LOCKVOL.
+10. ANALDISK's condition values, if `$STATUS` ever shows one (a fatal
+    run: a device that isn't a disk, INVDEVICE).
+
+## Part B — decisions
+
+1. **Messages are VMS 7.1's**: facility ANALDISK; texts and severities
+   from the 7.1 log where it has them, the messages manual's texts
+   otherwise, until the probe; two-line messages as the log lays them
+   out (the second line after a tab). Condition values govax's, counted
+   down from the top of the facility's range as BACKUP's were
+   (`internal/vmsdef/backup.go`), unless the probe shows VMS's
+   (unconfirmed until then). In `internal/vmsdef`, a table of its own.
+2. **A new package, `internal/anldisk`, is the utility's engine**: the
+   stages over a volume's raw blocks, reading through a small
+   interface (read a block, the volume's size), decoding with ods2's
+   `ondisk`, the one package beside `internal/rms` that uses more of
+   ods2 than its leaf types (CLAUDE.md lists it). It knows nothing of
+   RMS, DCL, or the machine. Its result is the findings in VMS's order,
+   each with its message, arguments, and the repair it calls for, and
+   the listing's, usage file's and statistics' data. `tools/odscheck`'s
+   checks move into it; odscheck stays, a separate check by separate
+   code, its comment pointing to the command.
+3. **Repairs go through ods2's write paths**: the engine asks a
+   `Repairer` (an interface) for each one, and `internal/rms`
+   implements it with `Bitmap`, `IndexBitmap`, `UpdateHeader`,
+   `DeleteHeader`, `Directory.Insert`/`Remove`, and `CreateDirectory`,
+   so ods2's caches stay true. Stage 1's repairs (home blocks, SCB,
+   the index file's headers), which ods2 has no path for and caches
+   nothing of but the home block, are written raw, before the rest,
+   and the volume is remounted after them.
+4. **The device must be mounted**, as on VMS (a device not mounted:
+   VMS's error, from the probe). First, rms flushes the volume's bitmap
+   caches and every open file's header; the command then runs as one
+   step of the machine, so a scan is as safe as VMS's locked repair.
+   A file open for write is in flux: its end of file isn't checked
+   (unconfirmed; VMS checks it, and may report it falsely).
+5. **The host command** `govax analyze --disk-structure CONTAINER
+   [--repair] [--list] [--usage]` runs the same engine on a container
+   no one has mounted, mounting it privately (writable only with
+   --repair): the way to check or mend a volume before mounting it
+   after a crash, or one govax can't mount.
+6. **Access as VMS**: a scan needs read access to INDEXF.SYS and
+   BITMAP.SYS and write access to both (as the manual says); a
+   directory the user can't read is skipped, and lost files aren't
+   entered (NOPRIVDIRSUM). /REPAIR needs a system UIC, SYSPRV, or the
+   volume's ownership (else LOCKVOL), and a volume mounted for write
+   (else NOREPAIR). The raw reads go through rms's checks
+   (`TestNoUncheckedAccess`).
+7. **Repairs are the messages manual's** (A.4's last column), with
+   /CONFIRM asking before each one the manual doesn't exempt
+   (ALLOCCLR, ALLOCSET, ALLOCEXT and LOSTEXTHDR it ignores /CONFIRM
+   for).
+8. **Lost files and LOSTSCAN as VMS**: a lost file is entered in
+   `[SYSLOST]` (made if missing) under its header's name, only when
+   stage 5 found no directory error and read every directory.
+9. **`$STATUS` is SS$_NORMAL** when the run ends, whatever it found
+   (A.1: `%X00000001` after warnings); a run that can't start returns
+   its error.
+10. **/LIST is laid out as `disk.lis`**: a title line, the time, a blank
+    line, then per file `(nnnnnnnn,sssss,rrr)`, two spaces, the name and
+    version padded to the owner's column, the owner.
+11. **Not done**: FREESPADRIFT (A.5), volume sets, /SHADOW, quotas, and
+    MOUNT's rebuild (MOUNT/REBUILD, SET VOLUME/REBUILD, SHOW
+    DEVICES/REBUILD_STATUS): govax keeps no allocation caches between
+    operations, so a crash leaves no cached space to recover, only the
+    damage ANALYZE/DISK_STRUCTURE/REPAIR mends.
+
+## Part C — subtasks
+
+1. The plan: this survey, decisions, and subtasks; PLAN.md's index.
+2. **Damage** for tests and the probe: a test helper package
+   (`internal/anldisk/damage`) that makes a govax volume's known
+   problems by editing its raw blocks, one function per problem (a
+   header's checksum, an area offset, an index bit cleared or set, a
+   bitmap range set or cleared, a block claimed twice, an entry naming
+   a free file or the wrong sequence, a removed entry, a wrong back
+   link, a future date, an end of file past the map, a file marked for
+   delete, an extension chain broken or lost, a bad directory record,
+   a directory not named .DIR;1).
+3. **The probe**, `testdata/ana163`: probe volumes made with subtask
+   2's helpers (a clean one, and one per kind of damage, so that one
+   problem doesn't hide another: headers, the bitmaps, directories,
+   lost files), a ttprobe script running ANALYZE/DISK_STRUCTURE on
+   each (report, /LIST, /USAGE, the qualifiers tried, /REPAIR, the
+   report again, a TESTER batch job), and the README. **Needs the
+   author's simh run.**
+4. **The engine's checks**: stage 1 (home blocks, SCB, index headers),
+   stage 3 (headers, maps, dates, extension chains), stage 4
+   (bitmaps), stages 5 and 6 (the directory walk, back links, lost
+   files), each finding with its message; tests on subtask 2's damage.
+5. **The command**: ANALYZE/DISK_STRUCTURE in CONSOLE.DCL, `dclcmd`'s
+   Context method, rms's reader (flushes, access checks), the messages
+   in vmsdef, /OUTPUT and /LIST; the host command, without --repair.
+6. **/REPAIR**: rms's `Repairer`, /CONFIRM, `[SYSLOST]`, LOCKVOL and
+   NOREPAIR, stage 1's raw repairs and the remount; the host command's
+   --repair; tests that cut an operation short (a crash) and mend it.
+7. **/USAGE, /STATISTICS, /READ_CHECK, /RECORD_ATTRIBUTES**, as the
+   probe shows them.
+8. **The probe's answers**: A.6 settled in A.7, the decisions adjusted,
+   govax's output on the probe volumes held to VMS's logs by an oracle
+   test.
+9. **Docs**: USERS-GUIDE.md, HELP ANALYZE /DISK_STRUCTURE,
+   VAX-VMS-INTERNALS.md (how the stages see a volume), odscheck's
+   comment, PLAN.md's summary.
+
+## Progress log
+
+### 2026-12-10
+
+- Subtask 1: the survey (Part A), from the utilities manual's chapter
+  3 and appendices D and E, the messages manual's ANALDISK entries,
+  Phase 88's VMS run, odscheck, and ods2's volume package; the
+  decisions and subtasks.
+
+## Where things stand
+
+- The probe (subtask 3) needs the author's simh run; A.6 lists its
+  questions.
