@@ -339,7 +339,7 @@ func (s *scan) headerFindings(hd *header) {
 
 	s.chainFindings(hd, add)
 
-	if s.opts.OpenForWrite == nil || !s.opts.OpenForWrite(hd.n) {
+	if s.opts.OpenForWrite == nil || !s.opts.OpenForWrite(hd.h.Fid) {
 		s.endOfFile(hd, add)
 	}
 }
@@ -396,6 +396,22 @@ func (s *scan) endOfFile(hd *header, add func(string, Repair)) {
 
 	if ra.EndOfFileBlock > total+1 || (ra.EndOfFileBlock == total+1 && ra.FirstFreeByte != 0) {
 		add("BADEFBLK", Repair{Kind: SetEndOfFile, EndOfFile: total + 1, Confirm: true})
+	}
+
+	// The high-water mark is the first block never written (blocks below
+	// it hold data); 0 means none is kept. Every block up to the end of
+	// file's should have been written: VMS 7.1 reported one that wasn't,
+	// as an information message, for a /NOBACKUP file BACKUP restored as
+	// its header alone (testdata/backup69/vax/round2/run2.log). The rule
+	// is from that run, the manuals saying nothing of it; what /REPAIR
+	// does about it is unconfirmed, so it does nothing.
+	last := ra.EndOfFileBlock
+	if ra.FirstFreeByte == 0 && last > 0 {
+		last--
+	}
+
+	if hwm := hd.h.HighWaterMark; hwm != 0 && last >= hwm {
+		add("BADHIGHWATER", Repair{})
 	}
 }
 

@@ -1191,7 +1191,20 @@ func (d *Dispatcher) bindGrammar() {
 	// analysis is a qualifier with its own syntax; a bare ANALYZE names
 	// none.
 	g.Bind("ANALYZE", func(r *dcl.Result) error {
-		return vmserrors.New(vmserrors.CLI_MISSINGPARAMETER, "/OBJECT, /IMAGE, or /RMS_FILE")
+		return vmserrors.New(vmserrors.CLI_MISSINGPARAMETER, "/OBJECT, /IMAGE, /RMS_FILE, or /DISK_STRUCTURE")
+	})
+
+	// Phase 163: ANALYZE/DISK_STRUCTURE checks a mounted volume
+	// (internal/dclcmd/analyzedisk.go).
+	g.Bind("ANALYZE_DISK_STRUCTURE", func(r *dcl.Result) error {
+		return d.Console.cmd().AnalyzeDiskStructure(dclcmd.AnalyzeDiskOptions{
+			Device:     r.String("DEVICE"),
+			NoOutput:   r.Negated("OUTPUT"),
+			HasOutput:  r.Present("OUTPUT") && !r.Negated("OUTPUT") && !r.Defaulted("OUTPUT") && r.String("OUTPUT") != "",
+			OutputFile: r.String("OUTPUT"),
+			List:       r.Present("LIST") && !r.Negated("LIST") && !r.Defaulted("LIST"),
+			ListFile:   r.String("LIST"),
+		})
 	})
 
 	// Phase 88: ANALYZE/RMS_FILE describes RMS files (Console.AnalyzeRMSFile).

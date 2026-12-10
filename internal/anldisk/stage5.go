@@ -409,6 +409,10 @@ func (s *scan) files() {
 	for _, n := range s.order {
 		hd := s.headers[n]
 		if hd.isExtension() {
+			s.report.Files = append(s.report.Files, FileInfo{Fid: hd.h.Fid,
+				Segment: hd.h.SegmentNumber, Name: rawIdentName(hd.raw), Owner: hd.h.Owner,
+				Allocated: mapSize(hd.extents) + 1})
+
 			continue
 		}
 
@@ -428,4 +432,28 @@ func (s *scan) files() {
 
 		s.report.Files = append(s.report.Files, info)
 	}
+}
+
+// rawIdentName is the name field of the ident area of the header raw, as
+// it stands: an extension header's, whose ident area ods2 (and VMS) may
+// leave holding anything. A byte that isn't printable ASCII is a dot;
+// trailing spaces go. A header with no ident area has no name.
+func rawIdentName(raw []byte) string {
+	const nameLength = 20 // FI2$S_FILENAME
+
+	at, end := int(raw[0])*2, int(raw[1])*2
+	if end-at < nameLength || at+nameLength > len(raw) {
+		return ""
+	}
+
+	name := make([]byte, nameLength)
+	for i, b := range raw[at : at+nameLength] {
+		if b < 0x20 || b > 0x7E {
+			b = '.'
+		}
+
+		name[i] = b
+	}
+
+	return strings.TrimRight(string(name), " ")
 }

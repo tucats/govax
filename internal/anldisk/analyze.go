@@ -60,9 +60,9 @@ type Options struct {
 	// Now is the time a date in the future is later than.
 	Now vmstime.VMSTime
 
-	// OpenForWrite, when not nil, says whether file number n is open for
-	// write, so that its end of file, still changing, isn't checked.
-	OpenForWrite func(n uint32) bool
+	// OpenForWrite, when not nil, says whether file fid is open for write,
+	// so that its end of file, still changing, isn't checked.
+	OpenForWrite func(fid ondisk.Fid) bool
 
 	// CanRead, when not nil, says whether the user may read directory fid's
 	// entries; a directory that can't be read is skipped, and then no lost
@@ -195,12 +195,18 @@ type Finding struct {
 	File uint32
 }
 
-// FileInfo is a file in use, as /LIST and /USAGE show it.
+// FileInfo is a header in use, as /LIST and /USAGE show it.
 type FileInfo struct {
 	Fid ondisk.Fid
 
+	// Segment is an extension header's place in its file's chain (1 for
+	// the first extension), 0 for a primary header.
+	Segment uint16
+
 	// Name is the name, type, and version the header records:
-	// "INDEXF.SYS;1".
+	// "INDEXF.SYS;1". An extension header's is its ident area's name
+	// field as it stands, each byte that isn't printable ASCII a dot, as
+	// VMS's listing showed one (unconfirmed).
 	Name string
 
 	// Directory is the directory spec of the first directory found to
@@ -222,7 +228,8 @@ type Report struct {
 
 	Findings []Finding
 
-	// Files is every file in use, by file number: primary headers only.
+	// Files is every header in use, by file number: a file's primary
+	// header and its extension headers each.
 	Files []FileInfo
 
 	// DirectoryErrors says stage 5 found a directory or entry it called
@@ -240,6 +247,10 @@ func (r *Report) add(f Finding) { r.Findings = append(r.Findings, f) }
 type FatalError struct {
 	Ident string
 	Args  []any
+
+	// Status, when not 0, is the system condition under the message: why
+	// a file couldn't be opened (SS$_NOPRIV).
+	Status uint32
 }
 
 func (e *FatalError) Error() string {

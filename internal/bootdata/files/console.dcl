@@ -1623,10 +1623,29 @@ grammar console
         qualifier   statistics
         qualifier   summary
 
+    !
+    ! Phase 163: ANALYZE/DISK_STRUCTURE checks a mounted volume's structure
+    ! (Console.AnalyzeDiskStructure, internal/anldisk). DEVICE is the
+    ! device; OUTPUT sends the messages to a file (empty default:
+    ! SYS$OUTPUT), LIST adds the index file's listing (empty default:
+    ! SYS$OUTPUT).
+    !
+    syntax analyze_disk_structure
+        parameter   device              -
+                    /type=$name                 -
+                    /prompt="Device"
+        qualifier   output              -
+                    /type=$string               -
+                    /default=""
+        qualifier   list                -
+                    /type=$string               -
+                    /default=""
+
     verb analyze
         qualifier object/syntax=analyze_object
         qualifier image/syntax=analyze_image
         qualifier rms_file/syntax=analyze_rms_file
+        qualifier disk_structure/syntax=analyze_disk_structure
 
     !
     ! govax-native extension (docs/PHASE-28.md subtask 7, internal/console

@@ -42,5 +42,10 @@ func (f Finding) Message() string {
 func (e *FatalError) Message() string {
 	code, _ := vmsdef.AnaldiskCode(e.Ident)
 
-	return "%" + vmsdef.FormatMessage(code, e.Args...)
+	text := "%" + vmsdef.FormatMessage(code, e.Args...)
+	if e.Status != 0 {
+		text += "\n-" + vmsdef.FormatMessage(e.Status)
+	}
+
+	return text
 }

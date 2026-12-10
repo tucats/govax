@@ -119,8 +119,23 @@ func TestCleanSample(t *testing.T) {
 		t.Errorf("a clean volume reports:\n%s", got)
 	}
 
-	if len(r.Files) != 61 { // 62 headers, one of them MANY.DAT's extension
-		t.Errorf("%d files, want 61", len(r.Files))
+	if len(r.Files) != 62 { // 61 files, and MANY.DAT's extension header
+		t.Errorf("%d headers, want 62", len(r.Files))
+	}
+
+	extensions := 0
+	for _, f := range r.Files {
+		if f.Segment != 0 {
+			extensions++
+
+			if f.Segment != 1 || f.Directory != "" {
+				t.Errorf("extension header %+v", f)
+			}
+		}
+	}
+
+	if extensions != 1 {
+		t.Errorf("%d extension headers, want 1", extensions)
 	}
 
 	if f := r.Files[0]; f.Name != "INDEXF.SYS;1" || f.Directory != "[000000]" {
@@ -173,6 +188,7 @@ func TestFindings(t *testing.T) {
 			return v.SetHighBlock(number(t, v, "[C]C07.TXT;1"), 9)
 		}, []string{
 			"%ANALDISK-W-BADEFBLK, file (26,1,1) [C]C06.TXT;1\n\tinconsistent EFBLK and map area",
+			"%ANALDISK-I-BADHIGHWATER, file (26,1,1) [C]C06.TXT;1\n\tinconsistent highwater mark and EFBLK",
 			"%ANALDISK-W-BADHIBLK, file (27,1,1) [C]C07.TXT;1\n\tinconsistent HIBLK and map area",
 		}},
 		{"characteristics", func(t *testing.T, v *damage.Volume) error {
@@ -356,5 +372,49 @@ func TestFindings(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestListing checks /LIST's layout against VMS 7.1's
+// (testdata/vms88/vax/disk.lis): title, time, a blank line, then a line
+// per header, the owner in column 111.
+func TestListing(t *testing.T) {
+	t.Parallel()
+
+	r := analyze(t, damaged(t, func(*damage.Volume) error { return nil }))
+
+	at, err := vmstime.ParseVMSTime("04-NOV-2026 14:07:24.81")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	lines := strings.Split(r.Listing("DISK.LIS", at), "\n")
+
+	want := []string{
+		"Listing of index file on DISK.LIS",
+		" 4-NOV-2026 14:07:24.81",
+		"",
+		"(00000001,00001,001)  INDEXF.SYS;1" + strings.Repeat(" ", 76) + "[1,4]",
+	}
+
+	for i, w := range want {
+		if lines[i] != w {
+			t.Errorf("line %d:\n%q\nwant\n%q", i+1, lines[i], w)
+		}
+	}
+
+	if len(lines) != 3+len(r.Files)+1 {
+		t.Errorf("%d lines for %d headers", len(lines), len(r.Files))
+	}
+
+	extension := false
+	for _, line := range lines[3:] {
+		if strings.HasSuffix(line, "  extension 1") {
+			extension = true
+		}
+	}
+
+	if !extension {
+		t.Error("MANY.DAT's extension header isn't listed")
 	}
 }

@@ -21,7 +21,7 @@ import (
 // VMS's, masked as round 1's are (backup69Mask), but for what VMS
 // answered differently by design: HOST.BCK, a save set as fixed 512-byte
 // records, which VMS refuses and govax reads (Decision 3), and
-// ANALYZE/DISK_STRUCTURE, which govax lacks.
+// ANALYZE/DISK_STRUCTURE, each of its own volume.
 
 // backup69Round2 holds VMS's results of round 2, and govax's save sets
 // as VMS read them in govax/.
@@ -200,8 +200,8 @@ const (
 // save set as any other (and its listing names HOST:, the host, as the
 // device it was written on); so [VHOST...] is missing from VMS's
 // DIRECTORY, whose lines before it are compared. ANALYZE/DISK_STRUCTURE
-// is VMS's report (only BADHIGHWATER notices for its own header-only
-// restores of NOBACK.TXT) and govax's DCL-W-IVQUAL.
+// is VMS's report and govax's, each of its own restores (BADHIGHWATER
+// notices for the header-only NOBACK.TXT files).
 func backup69Round2Log(t *testing.T, out string) {
 	vms := backup69Mask(link68Read(t, filepath.Join(backup69Round2, "run2.log")))
 	govax := backup69Mask(link68Read(t, filepath.Join(out, "run2.log")))
@@ -214,7 +214,7 @@ func backup69Round2Log(t *testing.T, out string) {
 		{backup69Round2ListHost, backup69NotSaveSet, backup69Listed},
 		{backup69Round2RestoreHost, backup69NotSaveSet, backup69Restored},
 		{backup69Round2Directory, nil, nil},
-		{backup69Round2Analyze, backup69Analyzed, backup69NoAnalyze},
+		{backup69Round2Analyze, backup69Analyzed, backup69GovaxAnalyzed},
 	} {
 		var vmsOut, govaxOut []string
 
@@ -313,10 +313,33 @@ func backup69Analyzed(t *testing.T, lines []string) {
 	}
 }
 
-// backup69NoAnalyze: govax has no ANALYZE/DISK_STRUCTURE.
-func backup69NoAnalyze(t *testing.T, lines []string) {
-	if len(lines) != 3 || !strings.HasPrefix(lines[0], "%DCL-W-IVQUAL, ") {
-		t.Errorf("govax's lines %q", lines)
+// backup69GovaxAnalyzed: govax's ANALYZE/DISK_STRUCTURE (Phase 163)
+// reports what VMS's did, for its own restores: QUOTA.SYS missing, and
+// each header-only NOBACK.TXT's high-water mark, thirteen of them with
+// [VHOST]'s, which VMS didn't restore. Its start line names govax's
+// node. VMS named these files without their directories, where Phase
+// 88's run named stage 3's files with them; govax names them with them,
+// until the probe settles which (Phase 163, A.6's question 3).
+func backup69GovaxAnalyzed(t *testing.T, lines []string) {
+	if len(lines) == 0 || !strings.HasPrefix(lines[0], "Analyze/Disk_Structure for _GOVAX$DUA1: started on ") {
+		t.Fatalf("govax's lines %q", lines)
+	}
+
+	highWater := 0
+
+	for _, line := range lines[1:] {
+		switch {
+		case line == "", line == "%ANALDISK-I-OPENQUOTA, error opening QUOTA.SYS", line == "-SYSTEM-W-NOSUCHFILE, no such file",
+			line == "\tinconsistent highwater mark and EFBLK", line == `  $STATUS == "%X00000001"`:
+		case strings.HasPrefix(line, "%ANALDISK-I-BADHIGHWATER, file ") && strings.HasSuffix(line, "]NOBACK.TXT;1"):
+			highWater++
+		default:
+			t.Errorf("govax's line %q", line)
+		}
+	}
+
+	if highWater != 13 {
+		t.Errorf("%d BADHIGHWATER, want 13", highWater)
 	}
 }
 

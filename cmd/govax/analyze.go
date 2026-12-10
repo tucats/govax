@@ -1,11 +1,18 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"os"
+	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/tucats/gopackages/app-cli/cli"
+	"github.com/tucats/govax/internal/anldisk"
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/ods2/vmstime"
 )
 
 // analyzeFlags are the analyze subcommand's options, which become the
@@ -19,6 +26,9 @@ type analyzeFlags struct {
 	image      bool     // --image: ANALYZE/IMAGE
 	header     bool     // --header: the image header only
 	fixups     bool     // --fixup-section: the image's fixup section too
+
+	diskStructure bool // --disk-structure: ANALYZE/DISK_STRUCTURE of a container
+	list          bool // --list: with it, the index file's listing too
 }
 
 // analyze holds the analyze subcommand's options.
@@ -45,6 +55,26 @@ var analyzeGrammar = func() []cli.Option {
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.image = true
+
+				return nil
+			},
+		},
+		{
+			LongName:    "disk-structure",
+			Description: "Check the ODS-2 volume in a container file, mounted nowhere (ANALYZE/DISK_STRUCTURE)",
+			OptionType:  cli.BooleanType,
+			Action: func(c *cli.Context) error {
+				analyze.diskStructure = true
+
+				return nil
+			},
+		},
+		{
+			LongName:    "list",
+			Description: "With --disk-structure, list the index file's headers after the messages",
+			OptionType:  cli.BooleanType,
+			Action: func(c *cli.Context) error {
+				analyze.list = true
 
 				return nil
 			},
@@ -124,6 +154,15 @@ var analyzeGrammar = func() []cli.Option {
 // or with --image ANALYZE/IMAGE.
 func analyzeCmd(c *cli.Context) error {
 	params := c.FindGlobal().Parameters
+
+	if analyze.diskStructure {
+		return analyzeDiskStructure(params, analyze, os.Stdout)
+	}
+
+	if analyze.list {
+		return fmt.Errorf("analyze: --list needs --disk-structure")
+	}
+
 	if len(params) == 0 {
 		if analyze.image {
 			return fmt.Errorf("analyze: expected an image file")
@@ -194,4 +233,46 @@ func analyzeCommand(files []string, f analyzeFlags) (string, error) {
 	}
 
 	return command + " " + strings.Join(quoted, ","), nil
+}
+
+// analyzeDiskStructure is ANALYZE/DISK_STRUCTURE of each container file
+// named, mounted nowhere (docs/planning/PHASE-163 - ANALYZE
+// DISK_STRUCTURE.md, Decision 5): the engine reads the container's
+// blocks directly, with no machine and no system volume, so a volume
+// can be checked before govax mounts it, after a crash, the system
+// volume too. The messages, and with --list the listing, are written to
+// w, as the console command writes them.
+func analyzeDiskStructure(containers []string, f analyzeFlags, w io.Writer) error {
+	if len(containers) == 0 {
+		return fmt.Errorf("analyze: expected a container file")
+	}
+
+	if f.image || f.header || f.fixups || f.output || len(f.records) > 0 || len(f.include) > 0 {
+		return fmt.Errorf("analyze: --disk-structure takes no other analysis's options")
+	}
+
+	now := vmstime.FromTime(time.Now())
+
+	for _, path := range containers {
+		report, err := rms.AnalyzeContainer(path, now)
+
+		var fatal *anldisk.FatalError
+
+		switch {
+		case errors.As(err, &fatal):
+			return fmt.Errorf("analyze: %s:\n%s", path, fatal.Message())
+		case err != nil:
+			return fmt.Errorf("analyze: %w", err)
+		}
+
+		for _, finding := range report.Findings {
+			fmt.Fprintln(w, finding.Message())
+		}
+
+		if f.list {
+			fmt.Fprint(w, report.Listing(filepath.Base(path), now))
+		}
+	}
+
+	return nil
 }

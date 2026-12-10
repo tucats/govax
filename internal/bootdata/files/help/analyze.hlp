@@ -1,14 +1,15 @@
 1 ANALYZE
 
    Describes the contents of a file: an object file, an image, or an
-   RMS file.  The qualifier, which is required, selects the kind of
-   file.
+   RMS file; or checks the structure of a disk volume.  The qualifier,
+   which is required, selects the kind of analysis.
 
    Format
 
      ANALYZE/OBJECT filespec[,...]
      ANALYZE/IMAGE filespec[,...]
      ANALYZE/RMS_FILE filespec[,...]
+     ANALYZE/DISK_STRUCTURE device
 
    ANALYZE finds files by the same rules as MACRO (see MACRO
    Parameter), and looks for a bare name in the same place as the file
@@ -19,6 +20,62 @@
    object file (or an image) is reported as one with errors.  An
    /OUTPUT file that can't be created is %ANALYZE-F-OPENOUT, before any
    file is read.
+
+2 /DISK_STRUCTURE
+
+   Checks the ODS-2 structure of the volume mounted on a device: its
+   home blocks, the index file and each file header in it, the storage
+   bitmap against the blocks the files use, and every directory from
+   the master file directory down.  Each problem is reported with an
+   %ANALDISK message, such as a file that no directory names
+   (LOSTHEADER) or blocks a file uses that the bitmap marks free
+   (ALLOCSET).  Nothing on the volume is changed.  $STATUS is
+   SS$_NORMAL whatever was found.
+
+   The volume needs read and write access to INDEXF.SYS and BITMAP.SYS;
+   a directory the user can't read is skipped (NOPRIVDIRSUM).  A volume
+   has no disk quota file, so every report begins with OPENQUOTA.
+
+   To check a container file mounted nowhere (the system volume's,
+   after a crash, for one), use the govax command:
+
+     govax analyze --disk-structure container [--list]
+
+   Format
+
+     ANALYZE/DISK_STRUCTURE device
+
+3 Parameter
+
+ device
+
+   The device whose volume is checked.  It must be mounted.
+
+3 Qualifiers
+/LIST
+
+      /LIST[=filespec]
+
+   Lists the headers in the index file after the messages: each file's
+   identification, name, and owner.  By default the listing goes to
+   the terminal; a file's default type is .LIS.
+
+/OUTPUT
+
+      /[NO]OUTPUT[=filespec]
+
+   /OUTPUT writes the messages to a file (default type .LIS) instead of
+   the terminal.  /NOOUTPUT discards them.
+
+3 Examples
+
+   1.$ ANALYZE/DISK_STRUCTURE DUA1:
+
+     Checks the volume mounted on DUA1: and reports what is wrong.
+
+   2.$ ANALYZE/DISK_STRUCTURE/LIST=DUA1.LIS DUA1:
+
+     Checks the volume and writes the index file's listing to DUA1.LIS.
 
 2 /IMAGE
 

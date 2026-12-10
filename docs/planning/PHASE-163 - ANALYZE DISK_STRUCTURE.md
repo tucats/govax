@@ -369,6 +369,7 @@ say).
 5. **The command**: ANALYZE/DISK_STRUCTURE in CONSOLE.DCL, `dclcmd`'s
    Context method, rms's reader (flushes, access checks), the messages
    in vmsdef, /OUTPUT and /LIST; the host command, without --repair.
+   (done 2026-12-10)
 6. **/REPAIR**: rms's `Repairer`, /CONFIRM, `[SYSLOST]`, LOCKVOL and
    NOREPAIR, stage 1's raw repairs and the remount; the host command's
    --repair; tests that cut an operation short (a crash) and mend it.
@@ -446,8 +447,73 @@ say).
   `TestCleanSample` holds the sample to OPENQUOTA alone; `TestFindings`
   has a case per kind of damage.
 
+- Subtask 5: the command. CONSOLE.DCL's ANALYZE has /DISK_STRUCTURE
+  (syntax `analyze_disk_structure`: DEVICE, /OUTPUT[=file],
+  /LIST[=file]); `dclcmd`'s `AnalyzeDiskStructure` resolves the device
+  as DISMOUNT does (NOSUCHDEV, DEVNOTMOUNT), makes sure of the output
+  files first (OPENOUT, ANALDISK-F, unconfirmed), asks rms, and sends
+  the messages to SYS$OUTPUT or /OUTPUT's file, then the listing to
+  SYS$OUTPUT or /LIST's file (both type .LIS); `$STATUS` SS$_NORMAL. It
+  doesn't yield: the scan runs while no process steps (Decision 4).
+  `rms.MountTable.AnalyzeDiskStructure` hands the engine the mounted
+  container, with the process's access: read and write to INDEXF.SYS
+  and BITMAP.SYS (else OPENINDEX or OPENBITMAP with SS$_NOPRIV), and R
+  to each directory walked (NOPRIVDIRSUM). A file accessed now isn't
+  checked for its end of file: ods2 doesn't say which accessors write,
+  so any accessor counts (unconfirmed, and wider than VMS's rule).
+  `Report.Listing` is /LIST's text, laid out as VMS 7.1's `disk.lis`
+  (FIDs in decimal, the owner in column 111, an extension header's
+  line ending "extension n" and its name the ident area's bytes, dots
+  for the unprintable, as VMS's listing showed one); its title names
+  the list file as the command gave it, or the device when the listing
+  goes to SYS$OUTPUT (the manual's example), unconfirmed; `Files` now
+  holds extension headers too. The host command `govax analyze
+  --disk-structure CONTAINER... [--list]` reads each container
+  read-only through `rms.AnalyzeContainer`, with no machine or system
+  volume, so it can check the system volume's container after a crash.
+  Tests: `dclcmd`'s `TestAnalyzeDiskStructure` (messages, listing,
+  files, `$STATUS`, /NOOUTPUT) and `TestAnalyzeDiskStructureDevice`;
+  rms's `TestAnalyzeDiskStructureAccess` (an unprivileged user's
+  OPENINDEX); cmd/govax's `TestAnalyzeDiskStructure`.
+- Subtask 5, more VMS output: `testdata/backup69/vax/round2/run2.log`
+  (Phase 69's second round, VMS 7.1) ends with an
+  ANALYZE/DISK_STRUCTURE of a volume VMS's own restores filled, which
+  the survey missed. It shows (A.1's log, the other kind of run) that a
+  run without /LIST begins `Analyze/Disk_Structure for _SIMVAX$DUA1:
+  started on 20-OCT-2026 19:22:28.00` and a blank line (Phase 88's,
+  with /LIST, had none: govax writes it without /LIST, unconfirmed),
+  and a message the survey's manuals lack, `%ANALDISK-I-BADHIGHWATER,
+  file (72,1,1) NOBACK.TXT;1` / `inconsistent highwater mark and
+  EFBLK`, for each /NOBACKUP file restored as its header alone: a
+  header with a high-water mark (not 0) whose end of file's last block
+  is at or past it. The engine reports it (no repair, unconfirmed), and
+  govax's ANALYZE of its own restores in TestBackup69Round2 now reports
+  the same thirteen files VMS's did (twelve, and [VHOST]'s, which VMS
+  refused). Those files VMS named without their directories, where
+  Phase 88's run named stage 3's with theirs; govax names them with
+  them for now (A.6's question 3, the probe's [A.B] files to settle
+  it; one guess is that VMS names a directory only one level under
+  the MFD).
+- **A crash-safety finding.** The first run of that test found
+  `ALLOCSET` on govax's volume: RUN2.LOG, the procedure's log, open and
+  growing, held a cluster its header mapped and BITMAP.SYS marked
+  free. A file open for write that auto-extends (ods2's
+  `File.WriteBlock` → `Extend`) changes only the bitmap cache, written
+  back when the file is closed; every other operation flushes at once
+  (A.3 was wrong to say every one does). The scan now flushes the
+  caches first (Decision 4, which subtask 5 had left out), and the
+  report is clean. But a crash while a file is open and growing leaves
+  exactly the dangerous ALLOCSET (blocks in use marked free, to be
+  handed out again). Flushing after each extension is the fix; it
+  costs a whole-bitmap write per extension (ods2's `Bitmap.Flush`
+  writes every block of a dirty bitmap), so it wants ods2 to write
+  only the dirty blocks. Raised with the author.
+
 ## Where things stand
 
+- An open file's auto extension doesn't flush the storage bitmap
+  (the log's crash-safety finding): to decide with the author, as an
+  ods2 change (flush the dirty bitmap blocks after `Extend`).
 - The probe (subtask 3) needs the author's simh run; A.6 lists its
   questions.
 - ods2 sets an extension header's back link to the header before it in

@@ -103,6 +103,10 @@ var analdiskDefinitions = []analdiskDefinition{
 	{"REMOVE", 'E', "file (!AS) error removing directory entry"},
 	{"DELETE", 'E', fileText + "error deleting file"},
 	{"WRITEHEADER", 'E', fileText + "file header write error"},
+
+	// Added after the table's first form (a code is its place, so new
+	// messages go last).
+	{"BADHIGHWATER", 'I', fileText + "inconsistent highwater mark and EFBLK"},
 }
 
 // analdiskCodes are the messages' condition values, by identifier.
