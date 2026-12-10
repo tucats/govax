@@ -46,14 +46,42 @@ func (c *Interpreter) ReplyPrompter() func(prompt string) (string, bool) {
 // InputReader returns what reads a line of SYS$INPUT for a command DCL
 // does in Go (dclcmd.Context.ReadInput): a session's, or a subprocess's,
 // reads through its CLI, which hands the CPU back while it waits for a
-// line typed (subprocessCLI.readInput); process 1's is nil, its command
-// reading the process's input itself (corevms.Environment.ReadLine).
+// line typed (subprocessCLI.readInput). Process 1's at a driven console
+// reads a SYS$INPUT that isn't the terminal (a procedure's data lines) as
+// any process does, and the terminal through the driver, as its prompts
+// read it (drivenread.go): Ctrl/Z, Ctrl/C, or Ctrl/Y ends the input. Nil
+// for process 1's DCL otherwise, its command reading the process's input
+// itself (corevms.Environment.ReadLine).
 func (c *Interpreter) InputReader() func(maxLen int) (string, bool) {
-	if c.subCLI == nil {
-		return nil
+	if c.subCLI != nil {
+		return c.subCLI.readInput
 	}
 
-	return c.subCLI.readInput
+	if c.consoleDriven() {
+		return c.readDrivenInput
+	}
+
+	return nil
+}
+
+// readDrivenInput reads a line of process 1's SYS$INPUT, at most maxLen
+// bytes, at a driven console (InputReader). The terminal's read has no
+// prompt, as a command's read of SYS$INPUT at VMS's terminal has none.
+func (c *Interpreter) readDrivenInput(maxLen int) (string, bool) {
+	if line, ok, handled := c.RTL.ReadInputRecord(maxLen); handled {
+		return line, ok
+	}
+
+	line, ok, interrupted := c.readDriven("", corevms.TerminalReadOptions{}, false)
+	if !ok || interrupted {
+		return "", false
+	}
+
+	if len(line) > maxLen {
+		line = line[:maxLen]
+	}
+
+	return line, true
 }
 
 // readInputLine reads a line of SYS$INPUT for a command DCL does in Go,

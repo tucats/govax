@@ -102,6 +102,37 @@ func TestDrivenConsoleKeys(t *testing.T) {
 	}
 }
 
+// TestDrivenConsoleCreate is CREATE's lines typed at the driven console:
+// a command DCL runs in Go reads SYS$INPUT through the driver, which
+// echoes each line, and Ctrl/Z ends the file. It once read the host's
+// stream behind the driver's back, echoing nothing and never ending.
+func TestDrivenConsoleCreate(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true, Homes: true})
+
+	ok := s.RunConsole([]multitest.ConsoleStep{
+		{After: "$ ", Keys: "CREATE DUA1:[000000]NOTES.TXT\r"},
+		{After: "NOTES.TXT\n", Keys: "first line\r"},
+		{After: "first line\n", Keys: "second line\r"},
+		{After: "second line\n", Keys: "\x1a"},
+		{After: "$ ", Keys: "TYPE DUA1:[000000]NOTES.TXT\r"},
+		{After: "$ ", Keys: "LOGOUT\r"},
+	}, nil, nil)
+
+	got := s.ConsoleTranscript()
+	if !ok {
+		t.Fatalf("the script stalled:\n%q", got)
+	}
+
+	const want = "$ TYPE DUA1:[000000]NOTES.TXT\nfirst line\nsecond line\n$ "
+	if !strings.Contains(got, want) {
+		t.Errorf("the console's transcript lacks %q:\n%q", want, got)
+	}
+}
+
 // TestDrivenConsoleReadKeys is Ctrl/Y and Ctrl/C typed while an image
 // waits in a read of the driven console (LIB$GET_INPUT): Ctrl/Y gives
 // DCL's Ctrl/Y level, its prompt on a line of its own, not after the
