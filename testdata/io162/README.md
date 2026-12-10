@@ -15,15 +15,17 @@ single-user console, and nothing `$BRKTHRU` writes.
 | `brk162.mar` | BRK162, the second run's program: `$BRKTHRUW` between `$GETJPIW`s |
 | `io162b.script` | The second run's cases, written by `genscript.py` from `brk162.mar` |
 | `genscript.py` | Writes `io162b.script`; run it after changing `brk162.mar` |
-| `vax/io162b.raw` | VMS's bytes, the log of the second run (once run) |
+| `vax/io162b.raw` | VMS's bytes, the log of the second run (VMS 7.1, 2026-12-10) |
 
 Nothing else is needed: case S00 types a small procedure, IO162MK.COM,
 with CREATE, and runs it to make the files the TYPE cases type
 (IO162A.TXT, 10 lines; IO162B.TXT, 20; IO162C.TXT, 60), all in
 SYS$LOGIN.
 
-The run's numbers, and what they settle, are the phase doc's A.4;
-subtask 3's tests hold govax's counts to them.
+The runs' numbers, and what they settle, are the phase doc's A.4 and
+A.5; `multitest`'s `TestDrivenConsoleIOCounts` (the first run) and
+`corevms`'s `TestBroadcast_ioCounts` (the second) hold govax's counts to
+them.
 
 ## How each case measures
 

@@ -523,16 +523,27 @@ func (env *Environment) breakthrough(argv []uint32) (uint32, error) {
 		sent += len(targets.idle)
 	}
 
+	// Each terminal written is a buffered I/O of the caller's, as the
+	// $QIO VMS's $BRKTHRU makes for it; a terminal that refused the
+	// message is none (VMS 7.1: testdata/io162's second run, the
+	// Phase 162 doc's A.5). An idle unit, taken as sent, counts as
+	// written (unconfirmed).
+	for range sent {
+		env.countIO(false)
+	}
+
 	env.postFlag(efn, sched.ClassIOCompletion)
 
 	if iosb != 0 {
 		// Status, terminals sent to; terminals timed out (none: a
 		// terminal Ctrl/S stops gets the message at Ctrl/Q, Decision 3),
-		// terminals that refused it. A user with no terminal is
-		// SS$_DEVOFFLINE in the IOSB, as VMS 7.1 gave it
-		// (testdata/priv94's case 259, as PRIV94).
+		// terminals that refused it. Sent to none, the status is
+		// SS$_DEVOFFLINE, as VMS 7.1 gave it for a user with no terminal
+		// (testdata/priv94's case 259, as PRIV94) and for a terminal that
+		// refused the message (testdata/io162's second run, B02 and B03);
+		// for some sent and some refused, SS$_NORMAL (unconfirmed).
 		status := uint32(ssNormal)
-		if sndtyp == brkUsername && len(targets.terminals) == 0 {
+		if sent == 0 {
 			status = ssDevOffline
 		}
 

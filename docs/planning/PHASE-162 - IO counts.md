@@ -4,7 +4,10 @@
 1 (Ctrl/T's line) done 2026-12-10. Subtask 2 (the probe) done
 2026-12-10: run on the simh VAX, its answers A.4, Part B adjusted.
 Subtask 3 (process 1's terminal output) done 2026-12-10. Subtask 2b
-(`$BRKTHRU`, a second run) next.
+(`$BRKTHRU`, a second run) done 2026-12-10, its answers A.5. Subtask 4
+(`$BRKTHRU` counted) and subtask 5 (docs) done 2026-12-10: the phase
+is done. "Where things stand", after the progress log, is the
+follow-up list.
 
 The author's report (2026-12-10): Ctrl/T pressed again and again at the
 `$ ` prompt shows `IO=` going up by one each time on VMS, and not at all
@@ -125,6 +128,31 @@ govax, the same script before subtask 3 (a dry run): every DCL line
 added 0 (C03, C04, C06: only the reads counted), INQUIRE 1, HELP and
 REPLY 0, Ctrl/T 1 when shown and 0 when refused.
 
+### A.5 What the second run showed (2026-12-10)
+
+`testdata/io162/vax/io162b.raw`, VMS 7.1, SYSTEM at OPA0:. BRK162's
+counts' increases, measured with `$GETJPIW` around its own calls, the
+same in B01 and B04 (BROADCAST) and in B02 and B03 (NOBROADCAST, SET
+BROADCAST=NOGENERAL):
+
+| Interval | Shown | Refused |
+| -------- | ----- | ------- |
+| nothing | BUFIO 0 | BUFIO 0 |
+| one `$BRKTHRUW` to the terminal (BRK$C_DEVICE) | BUFIO 1, IOSB `0001` 1 0 0 | BUFIO 0, IOSB `0084` 0 0 1 |
+| two | BUFIO 2 | BUFIO 0 |
+| one to the user SYSTEM (BRK$C_USERNAME) | BUFIO 1, IOSB `0001` 1 0 0 | BUFIO 0, IOSB `0084` 0 0 1 |
+
+DIRIO never moved, and every call's status was SS$_NORMAL. What it
+settles:
+
+- **Each terminal `$BRKTHRU` writes is one buffered I/O of the
+  caller's**; a terminal that refuses the message, for NOBROADCAST or
+  for its class, is none.
+- **Sent to no terminal, the IOSB's status is SS$_DEVOFFLINE**
+  (`0084`), not SS$_NORMAL: govax gave SS$_DEVOFFLINE only for a user
+  with no terminal (priv94's case 259), and SS$_NORMAL for a refused
+  one. A fidelity bug, fixed with subtask 4.
+
 ## Part B — decisions
 
 1. **Ctrl/T's line counts one buffered I/O** for the process it is
@@ -137,8 +165,14 @@ REPLY 0, Ctrl/T 1 when shown and 0 when refused.
    which a program's `$QIO`s also reach and already count. A message
    of several lines is a write per line (A.4: C06). A prompt is part
    of its read, not a write of its own (C02, C07).
-3. **`$BRKTHRU`'s rule waits for subtask 2b** (A.4). Until then it
-   counts nothing, as now.
+3. **`$BRKTHRU` counts one buffered I/O for the caller for each
+   terminal it writes** (A.5), none for one that refuses it; an idle
+   unit, counted as sent, counts as written (unconfirmed). Its IOSB's
+   status is SS$_DEVOFFLINE when it was sent to none, SS$_NORMAL
+   otherwise (some sent and some refused: unconfirmed). govax's REPLY,
+   which writes the terminals itself as VMS's REPLY does with
+   `$BRKTHRU`, counts the same, and each notice it writes ("Terminal
+   ... has been notified.") one more.
 4. **An image's fixed cost isn't modeled.** A command govax does in Go
    where VMS runs an image (SHOW LOGICAL, HELP, REPLY) counts its lines
    only, not the image's activation and file I/O (A.4: 2 for SHOW, 3
@@ -152,13 +186,14 @@ REPLY 0, Ctrl/T 1 when shown and 0 when refused.
    answers recorded here (A.4) (done 2026-12-10).
 2b. A second run for `$BRKTHRU` (A.4): a program calling `$BRKTHRUW`
    to its own terminal, shown and refused, its BUFIO and DIRIO from
-   `$GETJPI` before and after; Decision 3 from it. (Script written
-   2026-12-10: `brk162.mar`, `io162b.script`; to be run.)
+   `$GETJPI` before and after; Decision 3 from it (done 2026-12-10).
 3. Process 1's DCL and Go commands' terminal output counted (Decision
    2), held to the probe's numbers (done 2026-12-10).
-4. `$BRKTHRU`'s writes counted as subtask 2b finds (Decision 3).
+4. `$BRKTHRU`'s writes counted as subtask 2b finds (Decision 3)
+   (done 2026-12-10).
 5. Docs: `corevms/iocount.go`'s list, `docs/VAX-VMS-INTERNALS.md` where
-   it describes the counts.
+   it describes the counts (done 2026-12-10, with subtasks 3 and 4;
+   USERS-GUIDE.md's Ctrl/T section too).
 
 ## Progress log
 
@@ -218,3 +253,41 @@ REPLY 0, Ctrl/T 1 when shown and 0 when refused.
   `[000000]BRK162.EXE;`, no device, which RUN couldn't activate (a host
   default directory's corner, not VMS's); the program finds its
   terminal itself now, and the cases RUN it.
+- Subtask 2b run by the author on the simh VAX, every case to
+  `#### END`; `vax/io162b.raw`, its numbers A.5: one buffered I/O a
+  terminal written, none refused, and the IOSB's status SS$_DEVOFFLINE
+  when sent to none.
+- Subtask 4. `$BRKTHRU` counts one buffered I/O for each terminal it
+  counts as sent, and its IOSB's status is SS$_DEVOFFLINE when it sent
+  to none (operator.go); REPLY counts each terminal written and each
+  notice (reply.go). `TestBroadcast_ioCounts` replays A.5 (one, two,
+  refused by class, refused by NOBROADCAST); before the change every
+  check failed (+0 for each sent, `0001` for the refused). The wider
+  suites unchanged. Still uncounted: SHUTDOWN's broadcasts and OPCOM's
+  messages, which govax sends as the system, not as a process.
+
+## Where things stand
+
+Done 2026-12-10. What a process's terminal I/O adds to its counts
+matches VMS 7.1's for DCL's reads and lines, messages, INQUIRE, Ctrl/T,
+a program's lines, and `$BRKTHRU`; along the way, CREATE at the
+single-user console reads its lines through the terminal driver, and
+`$BRKTHRU`'s IOSB says SS$_DEVOFFLINE when no terminal took the message.
+
+Follow-ups, none urgent:
+
+- **An image's fixed cost** (Decision 4): a command VMS runs as an image
+  and govax does in Go counts its lines only, not VMS's few I/Os for the
+  image (A.4: SHOW 2, REPLY 3, TYPE 6 with its file, HELP about 15).
+  TYPE.EXE, a real image in govax, counts its lines but not those 6.
+- **SHUTDOWN's broadcasts and OPCOM's messages** are sent by govax as
+  the system, counted for no process; on VMS, SHUTDOWN.COM's REPLY
+  counts for the process running it, and OPCOM's for OPCOM.
+- **Unconfirmed**: an idle terminal unit `$BRKTHRU` or REPLY counts as
+  sent is counted as written; a `$BRKTHRU` that some terminals took and
+  others refused gives SS$_NORMAL.
+- **A console reading piped input** (no driven terminal) counts none of
+  its DCL's lines: not an interactive terminal VMS has a match for.
+- **F$PARSE with a host default directory** (no volume mounted) gives
+  `[000000]NAME.TYPE;`, no device, which RUN can't activate (found in
+  subtask 2b's first dry run; a corner of host files, not VMS's).

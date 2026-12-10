@@ -32,7 +32,9 @@ import iodev "github.com/tucats/govax/internal/io"
 //     Go, writes to the terminal (a session's through PutOutput, the
 //     single-user console's in console.TerminalOutput through
 //     CountBufferedIO), a message a write per line;
-//   - Ctrl/T's line, when the terminal shows it (ctrlt.go).
+//   - Ctrl/T's line, when the terminal shows it (ctrlt.go);
+//   - each terminal $BRKTHRU, or REPLY, writes, and not one that refuses
+//     the message (operator.go, reply.go).
 //
 // VMS 7.1 counted each of these so (testdata/io162, the Phase 162 doc's
 // A.4). A command VMS does with an image (SHOW, HELP, REPLY) counts its

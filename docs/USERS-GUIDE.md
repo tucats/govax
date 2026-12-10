@@ -1056,7 +1056,8 @@ buffered I/O operations added together, and the pages of its working set.
 As on VMS, each line written to the terminal is one I/O, DCL's own and a
 command's (a message of two lines is two), each line read at a prompt is
 one, and so is the Ctrl/T line itself: typed twice at the prompt, the
-second line's `IO=` is one more than the first's. A command VMS runs as a
+second line's `IO=` is one more than the first's. A message you send
+with REPLY counts one for each terminal that shows it. A command VMS runs as a
 separate image (SHOW, HELP, REPLY) counts its lines here, but not the
 few I/Os the image's own start-up costs on VMS.
 A line being typed is shown again below it, so you can go on typing.

@@ -92,12 +92,18 @@ func (env *Environment) Reply(r ReplyRequest) error {
 
 	var notices []string
 
+	// Each terminal written is a buffered I/O of the sender's, as VMS's
+	// REPLY's $BRKTHRU counts one; a terminal that refused it is none
+	// (testdata/io162's second run). An idle unit counts as written, as
+	// $BRKTHRU's does (unconfirmed).
 	sendTo := func(targets []replyTarget) int {
 		sent := 0
 
 		for _, tg := range targets {
 			if tg.t == nil || sys.notice(tg.t, "\n"+text+"\n\n", class) {
 				sent++
+
+				env.countIO(false)
 			}
 		}
 
@@ -159,9 +165,13 @@ func (env *Environment) Reply(r ReplyRequest) error {
 		}
 	}
 
+	// The notices are REPLY's own lines, a buffered I/O each, as any line
+	// written to the terminal is.
 	if r.Notify && env.terminal != nil {
 		for _, notice := range notices {
-			sys.notice(env.terminal, notice+"\n", BroadcastGeneral)
+			if sys.notice(env.terminal, notice+"\n", BroadcastGeneral) {
+				env.countIO(false)
+			}
 		}
 	}
 

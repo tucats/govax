@@ -93,6 +93,72 @@ func TestBroadcast_refused(t *testing.T) {
 	}
 }
 
+// TestBroadcast_ioCounts: as VMS 7.1 counted them (testdata/io162's
+// second run): each terminal $BRKTHRU writes is one buffered I/O of the
+// caller's, two calls two; a terminal that refuses the message is none,
+// and the IOSB's status, sent to none, is SS$_DEVOFFLINE.
+func TestBroadcast_ioCounts(t *testing.T) {
+	f := newOutputFixture(t)
+	iosb := f.a.alloc(8)
+	msg := f.a.desc("news")
+
+	counts := func() (uint32, uint32) { return f.env.Process.BufferedIO, f.env.Process.DirectIO }
+
+	b0, d0 := counts()
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, 0, 0, iosb), ssNormal)
+
+	if b, d := counts(); b-b0 != 1 || d != d0 {
+		t.Errorf("one sent: buffered +%d, direct +%d; want +1, +0", b-b0, d-d0)
+	}
+
+	if st, sent, _, _ := brkthruIOSB(f.a, iosb); st != uint16(ssNormal) || sent != 1 {
+		t.Errorf("one sent: IOSB %#x, sent %d", st, sent)
+	}
+
+	b0, _ = counts()
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, 0, 0, iosb), ssNormal)
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, 0, 0, iosb), ssNormal)
+
+	if b, _ := counts(); b-b0 != 2 {
+		t.Errorf("two sent: buffered +%d, want +2", b-b0)
+	}
+
+	// The class refused (SET BROADCAST=NOGENERAL), then the terminal
+	// (SET TERMINAL/NOBROADCAST).
+	if !f.env.SetBroadcastDisabled(1 << BroadcastGeneral) {
+		t.Fatal("the terminal's classes can't be set")
+	}
+
+	b0, _ = counts()
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, 0, 0, iosb), ssNormal)
+
+	if b, _ := counts(); b != b0 {
+		t.Errorf("class refused: buffered +%d, want +0", b-b0)
+	}
+
+	if st, sent, _, refused := brkthruIOSB(f.a, iosb); st != uint16(ssDevOffline) || sent != 0 || refused != 1 {
+		t.Errorf("class refused: IOSB %#x, sent %d, refused %d; want SS$_DEVOFFLINE, 0, 1", st, sent, refused)
+	}
+
+	f.env.SetBroadcastDisabled(0)
+
+	d, _ := f.env.Devices.Find("TTA0")
+	d.DevDepend |= ttNoBrdcst
+
+	wantR0(t, callLNM(t, f.env, serviceSysBrkthru, 0, msg, 0, 0, iosb), ssNormal)
+
+	if b, _ := counts(); b != b0 {
+		t.Errorf("NOBROADCAST: buffered +%d, want +0", b-b0)
+	}
+
+	if st, _, _, refused := brkthruIOSB(f.a, iosb); st != uint16(ssDevOffline) || refused != 1 {
+		t.Errorf("NOBROADCAST: IOSB %#x, refused %d; want SS$_DEVOFFLINE, 1", st, refused)
+	}
+}
+
 // TestBroadcast_targets: BRK$C_DEVICE to a terminal device with no line
 // (an idle unit) counts it as sent; BRK$C_ALLTERMS counts it as refusing,
 // as VMS 7.1 counted its idle lines; BRK$C_USERNAME reaches only the

@@ -4008,6 +4008,10 @@ that belongs to another user needs OPER, and so do the last two kinds.
 A terminal unit with no session counts as reached. The I/O status block
 counts the terminals reached in its first longword's high word, and the
 terminals that refused the message in its second longword's high word.
+Its status is SS$_DEVOFFLINE when no terminal was reached, and
+SS$_NORMAL otherwise. Each terminal reached is one buffered I/O for the
+sender, as each would be a `$QIO` of its own on VMS; a terminal that
+refused the message is none.
 
 **Who refuses a broadcast.** Each broadcast has a class: $BRKTHRU's
 REQID, a BRK$C_ value such as GENERAL, QUEUE, or OPCOM. A terminal
@@ -4487,7 +4491,7 @@ Whenever it happens, during the call or later, completing a request is
    be: a record RMS writes, a line DCL reads at its prompt, each line
    DCL or a command govax does in Go writes (a session's through
    `PutOutput`, the single-user console's in `console.TerminalOutput`),
-   and Ctrl/T's line when it is shown.
+   Ctrl/T's line when it is shown, and each terminal `$BRKTHRU` reaches.
 2. Take it off the requester's pending list.
 3. Write the IOSB: the status's low word, the count, the device's
    longword.
