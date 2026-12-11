@@ -1,0 +1,74 @@
+! edt166c.script: the third run (README.md, "The runs"): edt166b's last
+! three cases again. In the second run Ctrl/C in INSERT's insert state
+! didn't end it, so the commands after it were taken as text. Here a
+! Ctrl/Z follows the Ctrl/C either way: it ends the insert state if
+! Ctrl/C didn't, and at the "*" prompt it only shows the prompt again
+! (the first run's C02). Run it after the other two, the same way:
+!
+!     govax script --command "vax <your simh .ini>" \
+!         --output edt166c.out testdata/edt166/edt166c.script
+!
+! then copy edt166c.out to testdata/edt166/vax/edt166c.capture.
+SET KEYDELAY 50
+SET TIMEOUT 20
+SET FAILURE CONTINUE
+INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+
+NOTE "CASE C00 the directory"
+TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT166]"
+WAIT "<NUL>$ "
+TYPE "DELETE/NOLOG *.JOU;*"
+WAIT "<NUL>$ "
+
+NOTE "CASE B10 Ctrl/C in INSERT's insert state, and Ctrl/C at the prompt on the last line"
+TYPE "EDIT/EDT LETTER.TXT;1"
+WAIT "<CR>*"
+TYPE "INSERT"
+WAIT QUIET 1
+TYPE "kept?"
+WAIT QUIET 0.5
+KEY CTRL/C
+WAIT QUIET 2
+TYPE "after the Ctrl/C"
+WAIT QUIET 2
+KEY CTRL/Z
+WAIT QUIET 2
+TYPE "TYPE WHOLE"
+WAIT "<CR>*"
+TYPE "TYPE END"
+WAIT "<CR>*"
+KEY CTRL/C
+WAIT QUIET 2
+TYPE "TYPE"
+WAIT "<CR>*"
+TYPE "QUIT"
+WAIT "<NUL>$ "
+
+NOTE "CASE B12 $STATUS after EDT ends at its start"
+TYPE "EDIT/EDT/NOCREATE MISSING.TXT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT [NOSUCHDIR]X.TXT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+TYPE "EDIT/EDT *.TXT"
+WAIT "<NUL>$ "
+TYPE "SHOW SYMBOL $STATUS"
+WAIT "<NUL>$ "
+
+NOTE "CASE B11 EXIT of one line, and WRITE of one line"
+TYPE "EDIT/EDT ONE.TXT"
+WAIT "<CR>*"
+TYPE "INSERT;only"
+WAIT "<CR>*"
+TYPE "WRITE ONEW.TXT"
+WAIT "<CR>*"
+TYPE "EXIT"
+WAIT "<NUL>$ "
+TYPE "DIRECTORY ONE*.TXT"
+WAIT "<NUL>$ "
+TYPE "SET DEFAULT SYS$LOGIN"
+WAIT "<NUL>$ "
+NOTE "CASE END"

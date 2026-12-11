@@ -19,7 +19,9 @@ it empties first; nothing is copied to the VAX.
 | `edt166.script` | The cases, typed at the VAX by `govax script` |
 | `edt166b.script` | The second run: the cases the first spoiled, and what it raised |
 | `vax/edt166.capture` | The capture of the first run (2026-12-11): every byte the VAX sent, in termscript's notation, with each case's `NOTE` and each failed WAIT (`# FAILED at line N`) |
+| `edt166c.script` | The third run: edt166b's B10, B11, and B12 again |
 | `vax/edt166b.capture` | The capture of the second run (once run) |
+| `vax/edt166c.capture` | The capture of the third run (once run) |
 
 ## Running it
 
@@ -103,6 +105,14 @@ numbers' bytes, SHOW BUFFER before and after the file is read, Ctrl/C
 in the insert state, and `$STATUS` after EDT ends at its start. It uses
 the files the first run left, so it runs after it, the same way, its
 capture copied to `vax/edt166b.capture`.
+
+In the second run, Ctrl/C in INSERT's insert state (B10) didn't end
+it, and the script, waiting for EDT's prompt, typed the rest of B10
+and all of B12 and B11 as text, until the author ended the insert
+state and QUIT by hand. Its B01 to B09 and B10's first half stand.
+`edt166c.script` runs B10, B12, and B11 again, a Ctrl/Z after the
+Ctrl/C either way (it ends the insert state, or at the prompt only
+shows the prompt again).
 
 ## What the run changes on the VAX
 
