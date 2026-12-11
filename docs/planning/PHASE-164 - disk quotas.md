@@ -812,7 +812,7 @@ question.
     "no disk quotas" lines replaced), HELP SYSMAN, HELP DISKQUOTA, HELP SHOW QUOTA, HELP MOUNT,
     VAX-VMS-INTERNALS.md (how a volume charges its owners),
     DEVIATIONS.md (the Phase 147 entry's "No disk quotas" resolved),
-    PLAN.md's summary, CLAUDE.md.
+    PLAN.md's summary, CLAUDE.md. (done 2026-12-11)
 
 ## Progress log
 
@@ -1223,10 +1223,24 @@ question.
     `TestAnalyzeDiskQuotas` (silence, the start line and INCQUOTA with
     [SYSTEM], /REPAIR, silence again).
 
+- Subtask 11: the docs. USERS-GUIDE.md gains "Disk quotas" in chapter
+  5 (turning quotas on, what is refused, a stale usage and ANALYZE,
+  SYSMAN, DISKQUOTA, programs, differences), SHOW QUOTA in 6.2, MOUNT's
+  `/[NO]QUOTA`, ANALYZE/DISK_STRUCTURE's quota checks, and the two "no
+  disk quotas" lines replaced; its examples were run on govax.
+  VAX-VMS-INTERNALS.md gains 9.14, "Disk quotas" (the record, on and
+  off, the keeper and its rules, the three ways in, the allocation
+  lock), stage 2 and 7 in 9.15, and a 9.16 bullet. DCL's HELP gains
+  SYSMAN and DISKQUOTA topics (HELP SHOW QUOTA and HELP MOUNT /QUOTA
+  were written with subtasks 5 and 6). DEVIATIONS.md: the Phase 147
+  entry's "No disk quotas" resolved, and a Phase 164 entry for the
+  unconfirmed choices. PLAN.md's index row and summary; CLAUDE.md's
+  phase line and `internal/sysman` in the package map.
+
 ## Where things stand
 
-- Subtask 11 next (the docs), then subtask 10's script for the
-  author's simh run, the phase's last stop.
+- Subtask 10 next: the probe's second round, A.6's questions 10 and 11,
+  a script for the author's simh run (the phase's last stop).
 - Unseen, govax's choice: whether the overdraft's last cut extend is
   the file system's or RMS's (A.7's item 3); `HELP SHOW` in
   DISKQUOTA.EXE (govax gives HELP's usual topics).

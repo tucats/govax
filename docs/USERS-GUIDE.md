@@ -819,9 +819,9 @@ of a multiuser system](#security-of-a-multiuser-system)):
   `vax.sysprv.host` is set to.
 - **Idle sessions.** Set `vax.multiuser.idle`, so that a session left
   open doesn't stay logged in.
-- **Disk space.** govax has no disk quotas. Any user can fill a volume
-  that others write to, so give users their own volumes, or a volume
-  that is large enough.
+- **Disk space.** Give users their own volumes, or put disk quotas on
+  a volume they share, so that one user can't fill it (see [Disk
+  quotas](#disk-quotas)).
 - **The configuration.** Set `vax.sysprv.fconfig` to true to keep
   users without SYSPRV from reading the configuration, which names your
   host files.
@@ -1821,8 +1821,8 @@ Before you let other people log in, consider the following:
 - **Limits.** Set MAXJOBS for each account (see [Accounts for SSH
   users](#accounts-for-ssh-users)), and a CPU time limit
   (`/CPUTIME`) if a user's long programs would slow everyone else.
-  govax has no disk quotas, so any user can fill a volume that others
-  write to.
+  Put disk quotas on a volume that users share, so that one user can't
+  fill it (see [Disk quotas](#disk-quotas)).
 - **The configuration.** Every user can read the configuration with
   `F$CONFIG`, including its host file names, unless you set
   `vax.sysprv.fconfig` to true: then only users with `SYSPRV` can.
@@ -2967,6 +2967,145 @@ volume but not change them, you can write to SMITH's home directory,
 and every privilege and protection check uses SMITH's UIC and
 privileges. As on VMS, a subprocess runs under the account of its
 owner.
+
+### Disk quotas
+
+A volume can limit how many blocks each user's files take, as on VMS.
+The limits are kept on the volume itself, in a quota file,
+`[000000]QUOTA.SYS`. Each owner (a UIC, or a resource identifier) has an
+entry with three numbers, all in blocks:
+
+- the **usage**: what the owner's files take now. A file is charged
+  its blocks and one block for each of its headers;
+- the **permanent quota**: how much the owner may take;
+- the **overdraft**: how far past the quota a file that is open and
+  growing may go.
+
+A volume that has no quota file has no quotas, and govax never creates
+one by itself: neither INITIALIZE nor the system volume does.
+
+**Turning quotas on.** Create the quota file with SYSMAN's DISKQUOTA
+CREATE, count what each owner already has with REBUILD, and give each
+user an entry:
+
+```text
+$ MCR SYSMAN
+SYSMAN> DISKQUOTA CREATE/DEVICE=DUA2:
+SYSMAN> DISKQUOTA REBUILD/DEVICE=DUA2:
+SYSMAN> DISKQUOTA MODIFY/DEVICE=DUA2: [0,0]/PERMQUOTA=2000/OVERDRAFT=200
+SYSMAN> DISKQUOTA ADD/DEVICE=DUA2: [200,1]/PERMQUOTA=100/OVERDRAFT=20
+SYSMAN> DISKQUOTA SHOW/DEVICE=DUA2: *
+%SYSMAN-I-QUOTA, disk quota statistics on device DUA2: --
+Node GOVAX
+     UIC                  Usage        Permanent Quota   Overdraft Limit
+[0,0]                     0            2000              200
+[SYSTEM]                  17           1000              100
+[200,1]                   0            100               20
+
+SYSMAN> EXIT
+```
+
+The entry for [0,0] holds the limits that ADD gives an owner when you
+omit `/PERMQUOTA` or `/OVERDRAFT` (CREATE sets them to 1000 and 100).
+REBUILD adds an entry for each owner of files that has none.
+
+From then on, MOUNT turns the volume's quotas on whenever it mounts the
+volume for writing. `MOUNT/NOQUOTA` leaves them off, and so does
+DISKQUOTA DISABLE, until ENABLE or the next MOUNT. A volume mounted
+read-only never has its quotas on. govax writes the quota file after
+every change, so there is no quota cache to lose in a crash.
+
+**What is refused.** While quotas are on, every file that a process
+creates or extends is charged to the file's owner:
+
+- A new file must fit within the owner's permanent quota.
+- A file that is open and growing is refused the first time it would
+  pass the quota. After that refusal, it may grow into the overdraft,
+  and the last extension is cut to what is left.
+- An owner with no entry can't create or extend files.
+- A file given to another owner (`SET FILE/OWNER_UIC`) must fit within
+  the new owner's quota.
+- A process with the EXQUOTA privilege passes every limit, and its
+  files are still charged. SYSTEM holds EXQUOTA.
+
+A refusal is `SS$_EXDISKQUOTA`. Here, SYSTEM's quota on DUA2 is 30
+blocks, and SYSTEM has given up EXQUOTA:
+
+```text
+$ SET PROCESS/PRIVILEGES=NOEXQUOTA
+$ COPY SYS$SYSTEM:FCALC.EXE DUA2:[WORK]
+%COPY-E-OPENOUT, error opening DUA2:[WORK]FCALC.EXE; as output
+-RMS-E-CRE, ACP file create failed
+-SYSTEM-F-EXDISKQUOTA, disk quota exceeded
+%COPY-W-NOTCOPIED, SYS$SYSROOT:[SYSEXE]FCALC.EXE;10 not copied
+$ SHOW QUOTA/DISK=DUA2:
+  User [SYSTEM] has 19 blocks used, 11 available,
+  of 30 authorized and permitted overdraft of 5 blocks on DUA2
+```
+
+**When the usage is wrong.** Files that change while quotas are off
+aren't charged, so the usage in the quota file can drift from the
+truth. ANALYZE/DISK_STRUCTURE reports each owner whose usage is wrong,
+and `/REPAIR` corrects it. REBUILD does the same:
+
+```text
+$ ANALYZE/DISK_STRUCTURE DUA2:
+Analyze/Disk_Structure for _GOVAX$DUA2: started on 11-DEC-2026 07:57:11.20
+
+%ANALDISK-W-INCQUOTA, QUOTA.SYS indicates 19 blocks used,
+	actual use is 546 blocks for [SYSTEM]
+$ ANALYZE/DISK_STRUCTURE/REPAIR DUA2:
+...
+$ SHOW QUOTA/DISK=DUA2:
+  User [SYSTEM] has 546 blocks used, 516 OVERDRAWN,
+  of 30 authorized and permitted overdraft of 5 blocks on DUA2
+```
+
+**SYSMAN.** `MCR SYSMAN` or `RUN SYS$SYSTEM:SYSMAN` starts VMS's system
+management utility, which prompts with `SYSMAN>` until you enter EXIT or
+Ctrl/Z. It requires the OPER privilege (`%SYSMAN-E-NOOPER` otherwise).
+govax's SYSMAN has the DISKQUOTA commands and the utility's frame:
+
+| Command | What it does |
+| --- | --- |
+| `DISKQUOTA CREATE` | Creates the quota file and turns quotas on (needs SYSPRV, a system UIC, or the volume's ownership) |
+| `DISKQUOTA ADD owner [/PERMQUOTA=n] [/OVERDRAFT=n]` | Adds an entry, its usage 0 |
+| `DISKQUOTA MODIFY owner [/PERMQUOTA=n] [/OVERDRAFT=n]` | Changes an entry's limits |
+| `DISKQUOTA REMOVE owner` | Removes an entry (`DELETE` is a synonym) |
+| `DISKQUOTA SHOW owner [/OUTPUT[=file]]` | Displays entries; `owner` may be `*`, `[g,*]`, or `[*,m]` |
+| `DISKQUOTA REBUILD` | Counts every owner's usage again |
+| `DISKQUOTA ENABLE` and `DISABLE` | Turn quotas on and off |
+| `SHOW` and `SET ENVIRONMENT` | The nodes that commands act on: always this one |
+| `SHOW` and `SET PROFILE` | The default device and directory, and the privileges, that the commands use |
+| `DO command` | Runs a DCL command in a subprocess |
+| `SPAWN`, `ATTACH`, `@file`, `HELP` | As in DCL; HELP reads `SYS$HELP:SYSMANHELP.HLB` |
+
+Each DISKQUOTA command takes `/DEVICE=device`; without it, the command
+uses SET PROFILE's device, or else your default device. An owner is a
+UIC (`[200,1]`, `[SMITH]`) or an identifier name. Changing entries needs
+write access to the quota file, and seeing another owner's entry needs
+read access. SYSMAN's other VMS commands (LICENSE, PARAMETERS, STARTUP,
+and the rest) are not provided.
+
+**DISKQUOTA.** VMS's older utility, `RUN SYS$SYSTEM:DISKQUOTA`, is
+there too. It prompts with `DISKQ>`, works on the device that `USE
+device` names (SYS$DISK's by default), and has the same commands
+without `/DEVICE`: ADD, MODIFY, REMOVE, SHOW, CREATE, REBUILD, ENABLE,
+and DISABLE. Its HELP reads `SYS$HELP:DISKQUOTAHELP.HLB`.
+
+**Programs.** A VAX program manages quotas with `$QIO`
+`IO$_ACPCONTROL` on a channel to the disk, as on VMS: `FIB$C_ENA_QUOTA`,
+`DSA_QUOTA`, `ADD_QUOTA`, `EXA_QUOTA`, `MOD_QUOTA`, and `REM_QUOTA`, with
+the wildcard and modify flags in `FIB$L_CNTRLVAL`, the context of a
+wildcard search in `FIB$L_WCC`, and `FIB$C_LOCK_VOL` and `UNLK_VOL`
+around a change of usage. `$FIBDEF` in govax's macro library defines
+them all. VMS 7.1 has no `$DQFDEF`, so define the quota record's
+offsets yourself (flags 0, UIC 4, usage 8, quota 12, overdraft 16; 32
+bytes).
+
+**Differences from VMS.** There is no quota cache and no `/CACHE=QUOTA`,
+SYSMAN manages only this node, a volume is never part of a volume set,
+and host files have no quotas.
 
 ### Moving files between the host and a volume
 
@@ -4315,8 +4454,12 @@ Analyze/Disk_Structure for _GOVAX$DUA1: started on 10-DEC-2026 14:07:24.81
 	not found in a directory
 ```
 
-govax volumes have no disk quota file, so every report includes
-`OPENQUOTA`, as it does on VMS. A clean volume reports nothing else.
+A volume that has no disk quota file reports `OPENQUOTA`, as it does on
+VMS, and if nothing else is wrong it reports nothing else. On a volume
+that has one, each owner's usage in the quota file is checked against
+what its files take (`INCQUOTA`; see [Disk quotas](#disk-quotas)), and a
+volume with nothing wrong writes nothing at all, not even the first
+line.
 `$STATUS` is `%X00000001` whatever the command finds. To run the
 command, you need read and write access to INDEXF.SYS and BITMAP.SYS. A
 directory that you can't read is skipped, and `NOPRIVDIRSUM` reports
@@ -4859,7 +5002,7 @@ volume mounted is `%SYSTEM-F-DEVMOUNT`.
 #### MOUNT and DISMOUNT
 
 ```text
-MOUNT [/SYSTEM | /GROUP | /SHARE | /NOSHARE] [/NOWRITE] [/NOLOG] [/NOASSIST] device "file"
+MOUNT [/SYSTEM | /GROUP | /SHARE | /NOSHARE] [/NOWRITE] [/[NO]QUOTA] [/NOLOG] [/NOASSIST] device "file"
 MOUNT [same qualifiers] MDcu: [label]
 DISMOUNT [/ABORT] device
 ```
@@ -4898,6 +5041,12 @@ a container file requires `SYSPRV`, regardless of the kind of volume. A
 user without `SYSPRV` can mount a RAM disk. `/ASSIST` and `/NOASSIST` are
 accepted and have no effect: govax never asks an operator for help, so a
 mount that fails reports its error at once.
+
+**Disk quotas.** A volume mounted for writing that has a quota file
+has its quotas on, with or without `/QUOTA`. `/NOQUOTA` leaves them off
+until the next MOUNT, and `/QUOTA` on a volume without a quota file
+warns `%MOUNT-W-QUOTAFNF, quota file not found on volume` (see [Disk
+quotas](#disk-quotas)).
 
 **Kinds of volume.** As on VMS, a volume is mounted in one of four ways,
 which decide who can use it and where its logical name goes:
@@ -5104,6 +5253,27 @@ allocated, if any. A device that `MOUNT` allocated is reported as
 "deallocate on dismount". If another job has allocated the device and
 you don't hold the `SHARE` privilege, the display stops after the owner
 lines with `%SYSTEM-W-DEVALLOC`.
+
+#### SHOW QUOTA
+
+```text
+SHOW QUOTA [/DISK[=device]] [/USER=owner]
+```
+
+Displays an owner's disk quota on a volume: your own (your UIC's)
+unless `/USER` names another owner, on your default device unless
+`/DISK` names another. Another owner's entry requires read access to
+the volume's quota file.
+
+```text
+$ SHOW QUOTA/DISK=DUA2:/USER=[200,1]
+  User [200,1] has 0 blocks used, 100 available,
+  of 100 authorized and permitted overdraft of 20 blocks on DUA2
+```
+
+A usage over the quota is shown as `n OVERDRAWN` in place of the blocks
+available. A volume whose quotas are off is `%SYSTEM-F-QFNOTACT`, and an
+owner with no entry `%SYSTEM-F-NODISKQUOTA`.
 
 #### DEFINE/DEVICE
 
@@ -11419,7 +11589,9 @@ elsewhere in this guide:
   no server or terminal queues and no generic batch queues, a printer
   prints through a host command, and the queue manager and the
   symbionts are internal to govax and are not processes.
-- There are no remote logins, no networking, and no clusters.
+- There are no remote logins, no networking, and no clusters. SYSMAN
+  manages only this node, and has only its frame and its DISKQUOTA
+  commands. There is no disk quota cache.
 - Installed images are partially supported. Only `/PRIVILEGED` has an
   effect.
 - File protection and ACLs are enforced on volume files, but the

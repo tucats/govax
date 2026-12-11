@@ -133,8 +133,9 @@ further than this document does.
    - [9.11 Terminals, mailboxes, and process-permanent files](#911-terminals-mailboxes-and-process-permanent-files)
    - [9.12 Host files](#912-host-files)
    - [9.13 Who may do what to a file](#913-who-may-do-what-to-a-file)
-   - [9.14 Checking and repairing a volume](#914-checking-and-repairing-a-volume)
-   - [9.15 What's VMS's and what isn't](#915-whats-vmss-and-what-isnt)
+   - [9.14 Disk quotas](#914-disk-quotas)
+   - [9.15 Checking and repairing a volume](#915-checking-and-repairing-a-volume)
+   - [9.16 What's VMS's and what isn't](#916-whats-vmss-and-what-isnt)
 - [10. From VAX code to Go and back](#10-from-vax-code-to-go-and-back)
    - [10.1 XFC](#101-xfc)
    - [10.2 The system service vector](#102-the-system-service-vector)
@@ -5131,7 +5132,7 @@ end of each operation, and for `Volume.Dismount`. So a crash in the
 middle can leave only blocks or a slot marked in use that no file has,
 never a file whose blocks are marked free: space leaks, and nothing is
 handed out twice. ANALYZE/DISK_STRUCTURE/REPAIR finds and reclaims the
-leak (9.14).
+leak (9.15).
 
 **Records.** ods2's own `rms` package reads and writes records in a
 sequential file's blocks by its record format (`odsrms.Reader`,
@@ -5890,7 +5891,110 @@ call to call. `$PARSE_ACL`, `$FORMAT_ACL`, `$CHANGE_ACL`, and
 image's routines, `internal/securertl`, at the transfer vector offsets a
 program linked on VMS holds.
 
-### 9.14 Checking and repairing a volume
+### 9.14 Disk quotas
+
+A volume can limit how many blocks each owner's files take. VMS keeps the
+limits, and what each owner has, in one file, `[000000]QUOTA.SYS;1`,
+a record of 32 bytes per owner, sixteen to a block:
+
+| Offset | Field | What |
+| --- | --- | --- |
+| 0 | `DQF$L_FLAGS` | `DQF$V_ACTIVE` (bit 0) marks a record in use; a cleared one is a free slot |
+| 4 | `DQF$L_UIC` | the owner: a UIC, or a general identifier's value |
+| 8 | `DQF$L_USAGE` | the blocks the owner's files take now |
+| 12 | `DQF$L_PERMQUOTA` | the permanent quota: how many it may take |
+| 16 | `DQF$L_OVERDRAFT` | how far past the quota an open file may go |
+| 20 | | reserved, 12 bytes of zeros |
+
+The record for [0,0] holds the limits a new record takes by default. What
+an owner is charged is every block its files' headers map, and one block
+for each header; an extension header is charged to its primary header's
+owner. ods2 keeps the file (`volume.QuotaFile`: find, add, modify, and
+remove by a selector and a context, and `Rebuild`, which counts every
+owner again from the headers, `CountOwnerUsage`).
+
+**On and off.** A volume's quotas are on while its mount holds QUOTA.SYS
+open (`rms/quota.go`). MOUNT opens it whenever a volume mounted for
+writing has one, as VMS 7.1 did with or without `/QUOTA`; MOUNT/NOQUOTA
+and DISKQUOTA DISABLE close it until ENABLE or the next mount; DISMOUNT
+closes it. govax caches nothing: each change is written to its record's
+block before the operation returns, so there is nothing for a crash to
+lose and nothing for MOUNT to rebuild (VMS keeps a quota cache, and can
+need a REBUILD after a crash).
+
+**The keeper.** A file can take blocks in many places: a create, an
+extend, a `$PUT` that grows a file, a directory growing as entries are
+made, a copy, a restore, a file given another owner. Every one of them
+ends in one of ods2's write paths, so that is where quotas are kept. An
+ods2 `Device` has a `Quotas` field, a `QuotaKeeper`; while it is set,
+every path that gives a file blocks or a header asks the keeper first
+(`Charge`, with a `QuotaCharge`: its kind, the owner, the blocks, and who
+asks), and every path that takes them back tells it (`Credit`). The
+keeper grants all of a charge, some of it (an extend cut short), or none
+(an error wrapping `volume.ErrDiskQuota`, which reaches the program as
+`SS$_EXDISKQUOTA`); what isn't granted isn't allocated. ods2 knows
+nothing of processes: who may pass a limit is the keeper's to decide.
+
+rms's keeper, `quotaKeeper`, holds VMS 7.1's rules, as the probe found
+them:
+
+- A create must fit within the permanent quota.
+- An extend of an open file past the quota is refused the first time,
+  and the refusal marks the open: its later extends may use the
+  overdraft, the last one cut to what is left. Each open starts unmarked.
+- A file given to another owner is charged to it only if it fits;
+  without room it is refused, unless the process holds EXQUOTA, when the
+  owner changes and nothing is charged.
+- EXQUOTA lifts every limit, and is still charged. A system UIC isn't
+  exempt.
+- An owner with no record can't be charged, so what it would take is
+  refused, unless the process holds EXQUOTA.
+- What can't be refused is charged and granted: an extension header for
+  a file that is growing, a directory's growth, the quota file's own.
+
+Who asks is a tag each operation gives ods2, a `QuotaRequester`: the
+process's credentials and, for an open file, its overdraft mark. An
+operation with no tag is govax's own work (the system volume's
+building, say), charged but never refused.
+
+**Three ways in, one set of rules.** rms's quota API
+(`rms/quotaentry.go`) is the only way to the records, and each call
+checks who may: one's own record needs no access to QUOTA.SYS and
+another's needs read access; ADD, MODIFY, and REMOVE need write
+access; CREATE, ENABLE, and DISABLE need SYSPRV, a system UIC, or the
+volume's ownership. Three front ends call it:
+
+- **SYSMAN** (`internal/sysman`), VMS's system management utility, in Go
+  as AUTHORIZE is: `RUN SYS$SYSTEM:SYSMAN` and `MCR SYSMAN` run the Go
+  utility in place of an image (`dclshell/authorize.go`'s
+  `builtinUtilities`). It needs OPER, keeps a profile (default device and
+  directory, privileges), and of VMS's commands has the frame (SHOW and
+  SET ENVIRONMENT, PROFILE, DO, SPAWN, ATTACH, HELP) and DISKQUOTA.
+  Its environment is always the local node.
+- **DISKQUOTA**, VMS's older utility (`RUN SYS$SYSTEM:DISKQUOTA`, the
+  `DISKQ>` prompt), the same engine with its own words.
+- **`IO$_ACPCONTROL`**, for a VAX program (`corevms/diskquota.go`). The
+  FIB's `FIB$W_CNTRLFUNC` names the function: `FIB$C_ENA_QUOTA`,
+  `DSA_QUOTA`, `ADD_QUOTA`, `EXA_QUOTA`, `MOD_QUOTA`, `REM_QUOTA`. P2 is a
+  transfer block laid out as a record, the entry to add or the owner to
+  find; P3 and P4 receive the entry found (its length, and the record).
+  `FIB$L_CNTRLVAL`'s `FIB$V_ALL_MEM` and `ALL_GRP` make the owner a
+  wildcard, walked one entry a call with `FIB$L_WCC` holding the
+  context (govax's is a slot number plus one; a program only passes back
+  what it got), until `SS$_NODISKQUOTA`. `MOD_QUOTA` changes what
+  `FIB$V_MOD_PERM`, `MOD_OVER`, and `MOD_USE` say; a usage only on a
+  volume the channel has locked against allocation (`FIB$C_LOCK_VOL`,
+  until `FIB$C_UNLK_VOL` or `$DASSGN`). The lock is a state of the
+  mount (`rms/volumelock.go`) that the keeper enforces: a process's
+  creates and extends are refused with `SS$_WRITLCK` while it is held.
+
+SHOW QUOTA reads one record through the same API.
+
+**Checking the usage.** A usage drifts if files change while quotas are
+off. DISKQUOTA REBUILD counts every owner again; ANALYZE/DISK_STRUCTURE
+checks it (9.15).
+
+### 9.15 Checking and repairing a volume
 
 ANALYZE/DISK_STRUCTURE (`internal/anldisk`) checks a volume the way VMS's
 utility does: not through the file system, which trusts the structure,
@@ -5908,7 +6012,8 @@ builds the picture the next judges by:
    headers, the index file's map and bitmap, BITMAP.SYS's storage control
    block. Without a home block or an index file header there is nothing
    to read, and the run ends.
-2. **Quotas.** govax volumes have none: OPENQUOTA, every run.
+2. **Quotas.** QUOTA.SYS's records are read, from the raw blocks. A
+   volume without one is OPENQUOTA, and has nothing to check in stage 7.
 3. **Headers.** Every header slot the index file holds is judged by its
    content (checksum, area offsets, file number) and by its bit. A valid
    header's map *claims* its clusters, a count per cluster. Its dates,
@@ -5924,6 +6029,11 @@ builds the picture the next judges by:
    and each file's back link must name a directory that lists it
    (BACKLINK). A file found records the spec it was found by.
 6. **Lost files**: a valid primary header no entry named is LOSTHEADER.
+7. **Quota usage.** Each owner's files are counted as the keeper
+   charges them (9.14), and each record held to its count: a usage that
+   differs, or an owner of files with no record, is INCQUOTA. Its repair
+   sets the usage, adding a record with [0,0]'s limits, and is the last
+   `Apply` makes, after every file a repair deletes is gone.
 
 Each finding is a `Finding`: VMS's ANALDISK identifier, its FAO
 arguments, its second-line reasons, and the `Repair` that would mend
@@ -5946,7 +6056,7 @@ raw block writes, made before ods2 mounts the volume, since a volume
 with a bad home block can't be mounted. Lost files are entered in
 [SYSLOST] last.
 
-### 9.15 What's VMS's and what isn't
+### 9.16 What's VMS's and what isn't
 
 - **RMS is Go, not VAX code in executive mode.** There are no RMS
   structures in P1 space (no IFABs or IRABs, no I/O segment), no RMS
@@ -5984,6 +6094,11 @@ with a bad home block can't be mounted. Lost files are entered in
   ends (or, if another job still has one mounted, with its last mount:
   `MountTable.ReleaseEndedMemory`), within a quota of blocks, are
   govax's own.
+- **Disk quotas follow VMS 7.1** (9.14), without its quota cache (each
+  change is written at once, so MOUNT has nothing to rebuild and
+  `/CACHE=QUOTA` isn't there), on one node (SYSMAN's environment is
+  always this one), and on one volume, never a set. The allocation lock
+  refuses where VMS's might make a process wait.
 
 ## 10. From VAX code to Go and back
 

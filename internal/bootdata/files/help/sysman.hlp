@@ -1,0 +1,58 @@
+1 SYSMAN
+
+   Runs the System Management utility, which manages disk quotas on
+   the volumes of this node.  RUN SYS$SYSTEM:SYSMAN and MCR SYSMAN
+   start it; it prompts with SYSMAN> for commands until EXIT or Ctrl/Z.
+   In a command procedure, it reads its commands from the data lines
+   after the command that starts it.  SYSMAN requires the OPER
+   privilege.
+
+   Format
+
+     RUN SYS$SYSTEM:SYSMAN
+
+2 Description
+
+   The commands are:
+
+     DISKQUOTA CREATE    Create a volume's quota file, QUOTA.SYS, and
+                         turn its quotas on
+     DISKQUOTA ADD owner Add an entry: /PERMQUOTA=n and /OVERDRAFT=n,
+                         [0,0]'s values by default
+     DISKQUOTA MODIFY owner
+                         Change an entry's quota or overdraft
+     DISKQUOTA REMOVE owner
+                         Remove an entry (DELETE is the same)
+     DISKQUOTA SHOW owner
+                         Show entries: owner may be *, [g,*], or [*,m];
+                         /OUTPUT[=file] writes them to SYSMAN.LIS
+     DISKQUOTA REBUILD   Count every owner's usage again
+     DISKQUOTA ENABLE    Turn a volume's quotas on
+     DISKQUOTA DISABLE   Turn them off, until ENABLE or the next MOUNT
+     SET/SHOW ENVIRONMENT
+                         The nodes commands act on: only this one
+     SET/SHOW PROFILE    The default device, directory, and privileges
+                         the commands use
+     DO command          Run a DCL command in a subprocess
+     SPAWN, ATTACH, @file
+                         As in DCL
+     HELP [topic]        SYSMAN's own help, SYS$HELP:SYSMANHELP.HLB
+     EXIT                End the session
+
+   Each DISKQUOTA command takes /DEVICE=device: by default, the device
+   SET PROFILE gave, or else the default device.  An owner is a UIC or
+   an identifier.  Creating the quota file, and ENABLE and DISABLE,
+   need SYSPRV, a system UIC, or the volume's ownership; ADD, MODIFY,
+   REMOVE, and REBUILD write access to QUOTA.SYS; SHOW of an entry not
+   one's own, read access.
+
+2 Example
+
+     $ MCR SYSMAN
+     SYSMAN> DISKQUOTA CREATE/DEVICE=DUA2:
+     SYSMAN> DISKQUOTA REBUILD/DEVICE=DUA2:
+     SYSMAN> DISKQUOTA ADD/DEVICE=DUA2: [200,1]/PERMQUOTA=100/OVERDRAFT=20
+     SYSMAN> EXIT
+
+   Gives DUA2's volume a quota file, counts what its owners have, and
+   lets [200,1] use 100 blocks, 120 for a file that is open and growing.

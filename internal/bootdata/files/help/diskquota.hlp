@@ -1,0 +1,23 @@
+1 DISKQUOTA
+
+   Runs the Disk Quota utility, VMS's older way to manage a volume's
+   disk quotas (SYSMAN's DISKQUOTA commands are the newer).  RUN
+   SYS$SYSTEM:DISKQUOTA and MCR DISKQUOTA start it; it prompts with
+   DISKQ> for commands until EXIT or Ctrl/Z.
+
+   Format
+
+     RUN SYS$SYSTEM:DISKQUOTA
+
+2 Description
+
+   The commands are SYSMAN's DISKQUOTA commands, without /DEVICE:
+   ADD, MODIFY, REMOVE, SHOW, CREATE, REBUILD, ENABLE, and DISABLE.
+   USE device chooses the device they act on; until then, it is
+   SYS$DISK's.  HELP reads DISKQUOTA's own help library,
+   SYS$HELP:DISKQUOTAHELP.HLB.  A command that works displays nothing,
+   but SHOW; one that fails displays what it was doing, then why:
+
+     DISKQ>ADD [300,1]
+     %DISKQ-E-ADDERR, failed to add quota file entry
+     %SYSTEM-E-DUPDSKQUOTA, duplicate disk quota file entry

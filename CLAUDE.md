@@ -34,9 +34,12 @@ HTTP, compressed embedded files; 48.7 MB to 30.1 MB on macOS, done 2026-12-09),
 161 (print queues: LPAn: printers printing on the host, printer and
 generic queues, VMS's PRINT, done 2026-12-09), 162 (I/O counts:
 terminal output, Ctrl/T, and `$BRKTHRU` counted as VMS counts them, done
-2026-12-10), and 163 (ANALYZE/DISK_STRUCTURE [/REPAIR], VMS 7.1's
+2026-12-10), 163 (ANALYZE/DISK_STRUCTURE [/REPAIR], VMS 7.1's
 checks and repairs of an ODS-2 volume, and `govax analyze
---disk-structure` for one mounted nowhere, done 2026-12-10).
+--disk-structure` for one mounted nowhere, done 2026-12-10), and 164
+(disk quotas: QUOTA.SYS, charging in ods2's write paths, SYSMAN and
+DISKQUOTA, SHOW QUOTA, `IO$_ACPCONTROL`'s quota functions, ANALYZE's
+INCQUOTA; built 2026-12-11, the probe's second round to run).
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -217,7 +220,9 @@ this is the map.
   drives it.
 - `internal/isam` — RMS's indexed file structure (Prolog 3). `internal/fdl` — FDL.
 - `internal/security` — protection, ACLs, privileges' rules. `internal/uaf` — the
-  authorization file. `internal/authorize` — AUTHORIZE. `internal/jobqueue` — the
+  authorization file. `internal/authorize` — AUTHORIZE. `internal/sysman` — SYSMAN
+  and DISKQUOTA, the disk quota utilities, run in place of their images as
+  AUTHORIZE is (Phase 164). `internal/jobqueue` — the
   queue database.
 - `internal/backup` — BACKUP save sets. `internal/diff` — DIFFERENCES' engine.
   `internal/sumslp` — SUMSLP's engine. `internal/anl` — ANALYZE/OBJECT, /IMAGE,

@@ -2817,7 +2817,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     Windows. VMS's EDIT is EDT or TPU, at the terminal itself.
   - **No disk quotas** (the phase's security review). VMS limits each user's blocks on a
     volume with quota files (DISKQUOTA); govax has none, so any user may fill a volume
-    others write to.
+    others write to. *(Resolved in Phase 164: a volume with QUOTA.SYS has its quotas
+    kept as VMS 7.1 kept them, managed with SYSMAN or DISKQUOTA; see the Phase 164
+    entry.)*
 - **Status**: open. Kept: SSH is govax's own way in, with no VMS rule to probe;
   LGI_HID_TIM's default and the counting of unknown usernames are in the Phase 151 entry's
   list.
@@ -3530,3 +3532,33 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     checked (unconfirmed). A log whose print queue went away, or SYS$PRINT that isn't
     there or doesn't print, is kept unless `/NOKEEP` (unconfirmed).
 - **Status**: open: J74's expression rule; P63's Qualifiers line; the Go utilities' /OUTPUT to a printer. The rest are unconfirmed.
+
+### [Phase 164] Disk quotas
+
+- **Where**: `internal/rms/quota.go`, `quotaentry.go`, `volumelock.go`;
+  `internal/sysman`; `internal/corevms/diskquota.go`; `internal/dclcmd/showquota.go`;
+  `internal/anldisk/quota.go`. The phase is `docs/planning/PHASE-164 - disk quotas.md`;
+  its probe ran on VMS 7.1 (`testdata/dq164`), and the oracle tests are `sysman`'s,
+  `dclcmd`'s `TestShowQuota` and `TestAnalyzeDiskQuotas`, and `rms`'s quota tests.
+- **What**: the quota file, its charging rules, SYSMAN's and DISKQUOTA's texts, SHOW
+  QUOTA, and ANALYZE's INCQUOTA follow the probe; these differ from VMS, or are
+  unconfirmed, or are govax's choices.
+  - **No quota cache**: each change is written at once, so MOUNT never rebuilds and
+    `/CACHE=QUOTA` isn't there. A quota file that can't be opened at MOUNT leaves the
+    quotas off, where VMS says QUOTAFAIL and locks the volume against allocation.
+  - **SYSMAN** has its frame and DISKQUOTA only, on one node: SET ENVIRONMENT/NODE naming
+    another node asks for a password, then says `%SYSMAN-E-NODEUNAVAIL` (govax's
+    message). A listing file's bare name goes in the profile's directory; a value past
+    `%X7FFFFFFF` is govax's INVPERMQUOTA or INVOVERQUOTA. DISKQUOTA's REBUILDERR is
+    govax's message.
+  - **IO$_ACPCONTROL** (subtask 8): FIB$L_WCC's context is a slot number plus one; ADD
+    ignores the transfer block's usage; ENA doesn't look at the file the FIB names;
+    LOCK_VOL needs what ENA needs, and is held by its channel until UNLK_VOL or
+    `$DASSGN`; an allocation on a locked volume, and a second channel's LOCK_VOL, are
+    `SS$_WRITLCK`; MOD_USE without the channel's lock is `SS$_BADPARAM`. All
+    unconfirmed until the probe's second round (`testdata/dq164/acpq164.mar`).
+  - **ANALYZE/DISK_STRUCTURE** (subtask 9): INCQUOTA's order past the records' own (an
+    owner without a record after them, by first file number), its owner named through
+    the rights database (VMS showed numbers for owners with no name), and OPENQUOTA's
+    `SS$_BADQFILE` for a quota file that doesn't decode, are unconfirmed.
+- **Status**: open: the probe's second round (A.6's questions 10 and 11).
