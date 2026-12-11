@@ -3,8 +3,8 @@
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-11, and confirmed by the author as written the same day
-(including the decisions marked **(to confirm)**). Subtasks 2 to 11
-done 2026-12-11.
+(including the decisions marked **(to confirm)**). Subtasks 2 to 11 and 13
+done 2026-12-11; 12, the author's check, waits for the author.
 "Where things stand", after the progress log, is the follow-up list.
 
 The author's request (2026-12-11): a future phase will write EDIT/EDT,
@@ -615,7 +615,7 @@ both packages.
     hand.
 11. **Documentation** (Decision 13; done 2026-12-11): USERS-GUIDE.md's chapter, the two
     doc.go files, CLAUDE.md's map, and PLAN.md's summary.
-12. **The author's hands-on check.** A checklist for the author: run an
+12. **The author's hands-on check** (checklist written 2026-12-11, in the log; waits for the author). A checklist for the author: run an
     example at a real terminal and watch it, press Ctrl/C partway, answer
     a PAUSE, pipe the run to a file and check the exit status, and
     open a capture in an editor. The results go in the log.
@@ -1091,6 +1091,60 @@ both packages.
     row, and 5 under the race detector, pass.
   - USERS-GUIDE.md: the subcommand's row, INTERACT in the statements'
     table, and "Scripting a host program".
+
+- **Subtask 12, the author's checklist** (written 2026-12-11; the results
+  go here when the author has run it). Build govax from this commit
+  (`go build -o govax ./cmd/govax`), copy `testdata/script165` to a
+  scratch directory, and work there:
+  1. **Watch a run.** At a Terminal window of 80 × 24 or more, run
+     `govax --script fullscreen.script`. Expected: the boot and the
+     session shown as they happen, KEYPAD's screen (title on line 1,
+     `PF4 TO EXIT` in reverse video on line 24), the keys' lines
+     appearing, and the two SAY texts on lines of their own; at the end
+     `%GOVAX-I-SCRIPTEND, script fullscreen.script ended, 0 failures`,
+     your shell's prompt on a clean line, and `echo $?` gives 0. Look
+     for anything garbled: a SAY line breaking into the screen, the
+     terminal left in application keypad mode or raw afterwards.
+  2. **Compare the capture.** `diff fullscreen.capture fullscreen.out`
+     should show only the `# N bytes of output left out` line. Open
+     `fullscreen.out` in your editor: is it readable, do the `|`, `:`,
+     and `#` lines make sense, and does SCREEN's picture line up?
+  3. **Ctrl/C partway.** Run `govax --script session.script` and press
+     Ctrl/C during it (it is quick: add `SLEEP 5` after line 11 in your
+     copy to give yourself time). Expected: the script stops, a
+     `%GOVAX-E-SCRIPTFAIL ... stopped by the operator` message, govax
+     ends, the terminal is sane (`stty -a` unchanged, echo on), exit
+     status 1, and the capture ends with the failure and the script's end.
+  4. **PAUSE.** In your copy of session.script, add `PAUSE "Look at the
+     screen"` after line 16. Run it: the text appears with "(press
+     Return to go on)", the script waits until you press Return, and
+     goes on. Then run it with no one to answer, `govax --script
+     session.script < /dev/null | cat`: the PAUSE is only noted (the
+     text shown, no wait), and, standard output being a pipe, the
+     session's own output isn't copied, only the messages.
+  5. **A failure, logged.** In your copy, change line 15's text to `"4
+     letters in VAX"` and run `govax --script session.script > run.log;
+     echo $?`. Expected: status 1; run.log has SCRIPTFAIL for line 15
+     with `-GOVAX-I-REASON, "4 letters in VAX" not seen within 30
+     seconds` (after 30 seconds) and SCRIPTEND with 1 failure.
+  6. **simh (subtask 13's check).** As testdata/script165/tt143.script's
+     opening comment says: `govax script --command "vax <your .ini>"
+     --output tt143.out testdata/script165/tt143.script`; at the
+     INTERACT, attach the exchange volume, boot, log in, MOUNT, run
+     TT143.COM, and press Ctrl/\ at the `$ ` prompt. The script runs
+     about 5 minutes. Then `GOVAX_TT143_CAPTURE=$PWD/tt143.out go test
+     -run TestTT143Compare -v ./internal/termscript` and send me its
+     output (the cases that differ, if any). Also note whether INTERACT
+     felt workable: your keys reaching simh, Ctrl/E reaching simh, and
+     the handing back.
+  7. **The Mac keypad (for the keyboard mapping's survey).** In
+     Terminal.app (and iTerm2, if you use it), run `printf '\033='; cat
+     -v`, press Clear, `=`, `/`, `*`, 7, `-`, `+`, ENTER, `.`, and 0 on
+     the keypad, then Ctrl/C and `printf '\033>'`. Send me what `cat -v`
+     showed for each key (for example `^[Ow` for 7). Then the same
+     without the first `printf` (numeric mode). That answers whether
+     govax can tell the keypad's keys from the main keyboard's, which
+     decides how a mapping could work.
 
 ## Where things stand
 
