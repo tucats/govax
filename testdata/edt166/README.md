@@ -20,8 +20,8 @@ it empties first; nothing is copied to the VAX.
 | `edt166b.script` | The second run: the cases the first spoiled, and what it raised |
 | `vax/edt166.capture` | The capture of the first run (2026-12-11): every byte the VAX sent, in termscript's notation, with each case's `NOTE` and each failed WAIT (`# FAILED at line N`) |
 | `edt166c.script` | The third run: edt166b's B10, B11, and B12 again |
-| `vax/edt166b.capture` | The capture of the second run (once run) |
-| `vax/edt166c.capture` | The capture of the third run (once run) |
+| `vax/edt166b.capture` | The capture of the second run (2026-12-11) |
+| `vax/edt166c.capture` | The capture of the third run (2026-12-11), no failures |
 
 ## Running it
 

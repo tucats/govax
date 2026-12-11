@@ -1,0 +1,832 @@
+# script testdata/edt166/edt166b.script started
+# 16 SET KEYDELAY 50
+# 17 SET TIMEOUT 20
+# 18 SET FAILURE CONTINUE
+# 19 INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 11-DEC-2026 16:04:15.70
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:04:18.29  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:04:18.30  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:04:18.30  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;66<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:04:18.30  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;66
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:04:18.35  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:04:18.35  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:04:18.35  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:04:18.35  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:04:18.42  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:04:23.66  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:04:23.70  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               11-DEC-2026 16:04:23.70
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 11-DEC-2026 16:04:23.78
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     601
+|   Direct I/O count:               630         Peak page file size:      5017
+|   Page faults:                  10051         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.20   Elapsed time:     0 00:00:08.10<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: ssyte\etyss\system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Friday, 11-DEC-2026 15:48
+:     Last non-interactive login on Monday,  7-DEC-2026 10:16<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 21 NOTE "CASE B01 the directory"
+# 22 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT166]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT166]
+: <CR><NUL>$<SP>
+# 23 WAIT "<NUL>$ "
+# 24 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+: <CR><NUL>$<SP>
+# 25 WAIT "<NUL>$ "
+# 27 NOTE "CASE B02 abbreviations of QUIT and EXIT"
+# 28 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 29 WAIT "<CR>*"
+# 30 TYPE "QU"
+| QU
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 31 WAIT QUIET 2
+# 32 TYPE "Q"
+| Q
+| <CR> ^
+| Unrecognized command
+: <CR>*
+# 33 WAIT QUIET 2
+# 34 TYPE "EX"
+| EX
+| <CR>SYS$SYSDEVICE:[EDT166]LETTER.TXT;4 6 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 35 WAIT QUIET 3
+# 36 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 37 WAIT "<NUL>$ "
+# 38 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 39 WAIT "<CR>*"
+# 40 TYPE "EXI"
+| EXI
+| <CR>SYS$SYSDEVICE:[EDT166]LETTER.TXT;5 6 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 41 WAIT QUIET 3
+# 42 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 43 WAIT "<NUL>$ "
+# 44 TYPE "DIRECTORY LETTER.TXT"
+| DIRECTORY LETTER.TXT
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| LETTER.TXT;5        LETTER.TXT;4        LETTER.TXT;3        LETTER.TXT;2      <SP>
+| LETTER.TXT;1       <SP>
+|
+| Total of 5 files.
+: <CR><NUL>$<SP>
+# 45 WAIT "<NUL>$ "
+# 47 NOTE "CASE B03 EXIT without a file under /NOOUTPUT and /READ_ONLY"
+# 48 TYPE "EDIT/EDT/NOOUTPUT LETTER.TXT;1"
+| EDIT/EDT/NOOUTPUT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 49 WAIT "<CR>*"
+# 50 TYPE "EXIT"
+| EXIT
+| <CR>File specification required
+: <CR>*
+# 51 WAIT "<CR>*"
+# 52 TYPE "SHOW FILES"
+| SHOW FILES
+| <CR>Input  File: LETTER.TXT;1
+| Output File: **Readonly**
+: <CR>*
+# 53 WAIT "<CR>*"
+# 54 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 55 WAIT "<NUL>$ "
+# 56 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 57 WAIT "<NUL>$ "
+# 58 TYPE "EDIT/EDT/READ_ONLY LETTER.TXT;1"
+| EDIT/EDT/READ_ONLY LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 59 WAIT "<CR>*"
+# 60 TYPE "EXIT"
+| EXIT
+| <CR>File specification required
+: <CR>*
+# 61 WAIT "<CR>*"
+# 62 TYPE "EXIT RO.TXT"
+| EXIT RO.TXT
+| <CR>SYS$SYSDEVICE:[EDT166]RO.TXT;1 6 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 63 WAIT "<NUL>$ "
+# 64 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 65 WAIT "<NUL>$ "
+# 66 TYPE "EDIT/EDT/OUTPUT=OUT3.TXT LETTER.TXT;1"
+| EDIT/EDT/OUTPUT=OUT3.TXT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 67 WAIT "<CR>*"
+# 68 TYPE "SHOW FILES"
+| SHOW FILES
+| <CR>Input  File: LETTER.TXT;1
+| Output File: OUT3.TXT
+: <CR>*
+# 69 WAIT "<CR>*"
+# 70 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 71 WAIT "<NUL>$ "
+# 72 TYPE "DIRECTORY *.JOU,RO.TXT,OUT3.TXT"
+| DIRECTORY *.JOU,RO.TXT,OUT3.TXT
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| RO.TXT;1           <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 73 WAIT "<NUL>$ "
+# 75 NOTE "CASE B04 EXIT file /SAVE, with /JOURNAL"
+# 76 TYPE "EDIT/EDT/JOURNAL=MYJOURNAL LETTER.TXT;1"
+| EDIT/EDT/JOURNAL=MYJOURNAL LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 77 WAIT "<CR>*"
+# 78 TYPE "EXIT SAVED.TXT /SAVE"
+| EXIT SAVED.TXT /SAVE
+| <CR>SYS$SYSDEVICE:[EDT166]SAVED.TXT;1 6 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 79 WAIT "<NUL>$ "
+# 80 TYPE "DIRECTORY *.JOU,SAVED.TXT"
+| DIRECTORY *.JOU,SAVED.TXT
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| MYJOURNAL.JOU;1     SAVED.TXT;1        <SP>
+|
+| Total of 2 files.
+: <CR><NUL>$<SP>
+# 81 WAIT "<NUL>$ "
+# 82 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+: <CR><NUL>$<SP>
+# 83 WAIT "<NUL>$ "
+# 85 NOTE "CASE B05 Ctrl/Z three times at the prompt"
+# 86 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 87 WAIT "<CR>*"
+# 88 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 89 WAIT QUIET 2
+# 90 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR>*
+# 91 WAIT QUIET 2
+# 92 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 93 WAIT QUIET 3
+# 94 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 95 WAIT "<NUL>$ "
+# 96 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00038090"
+: <CR><NUL>$<SP>
+# 97 WAIT "<NUL>$ "
+# 98 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| LETTER.JOU;1       <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 99 WAIT "<NUL>$ "
+# 100 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+: <CR><NUL>$<SP>
+# 101 WAIT "<NUL>$ "
+# 103 NOTE "CASE B06 Ctrl/Y, then STOP; Ctrl/Y, then EXIT"
+# 104 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 105 WAIT "<CR>*"
+# 106 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 107 WAIT "<NUL>$ "
+# 108 TYPE "STOP"
+| STOP
+: <CR><NUL>$<SP>
+# 109 WAIT "<NUL>$ "
+# 110 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 111 WAIT "<NUL>$ "
+# 112 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| LETTER.JOU;1       <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 113 WAIT "<NUL>$ "
+# 114 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 115 WAIT "<CR>*"
+# 116 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 117 WAIT "<NUL>$ "
+# 118 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 119 WAIT "<NUL>$ "
+# 120 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 121 WAIT "<NUL>$ "
+# 122 TYPE "DIRECTORY *.JOU"
+| DIRECTORY *.JOU
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| LETTER.JOU;2        LETTER.JOU;1       <SP>
+|
+| Total of 2 files.
+: <CR><NUL>$<SP>
+# 123 WAIT "<NUL>$ "
+# 124 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+: <CR><NUL>$<SP>
+# 125 WAIT "<NUL>$ "
+# 127 NOTE "CASE B07 a fixed-length file, every record its size"
+# 128 TYPE "EDIT/EDT FIXED.DAT"
+| EDIT/EDT FIXED.DAT
+| <CR>Input file does not have standard text file format
+| [EOB]
+: <CR>*
+# 129 WAIT "<CR>*"
+# 130 TYPE "INSERT"
+| INSERT
+: <CR>           <SP>
+# 131 WAIT QUIET 1
+# 132 TYPE "exactly twenty chars"
+| exactly twenty chars
+: <CR>           <SP>
+# 133 WAIT QUIET 0.5
+# 134 TYPE "twenty chars again.."
+| twenty chars again..
+: <CR>           <SP>
+# 135 WAIT QUIET 0.5
+# 136 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>[EOB]
+: <CR>*
+# 137 WAIT "<CR>*"
+# 138 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT166]FIXED.DAT;2 2 lines
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 139 WAIT QUIET 3
+# 140 TYPE "QUIT"
+| QUIT
+| <CR>%DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \QUIT\
+: <CR><NUL>$<SP>
+# 141 WAIT "<NUL>$ "
+# 142 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00038090"
+: <CR><NUL>$<SP>
+# 143 WAIT "<NUL>$ "
+# 144 TYPE "DIRECTORY FIXED.*"
+| DIRECTORY FIXED.*
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| FIXED.DAT;2         FIXED.DAT;1         FIXED.FDL;1        <SP>
+|
+| Total of 3 files.
+: <CR><NUL>$<SP>
+# 145 WAIT "<NUL>$ "
+# 146 TYPE "@ATTR FIXED.DAT"
+| @ATTR FIXED.DAT
+| <CR>FIXED.DAT ORG=SEQ RFM=FIX RAT=CR
+| FIXED.DAT MRS=20 LRL=20 FSZ=0 EOF=1
+: <CR><NUL>$<SP>
+# 147 WAIT "<NUL>$ "
+# 148 TYPE "DUMP/RECORD FIXED.DAT"
+| DUMP/RECORD FIXED.DAT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT166]FIXED.DAT;2 on 11-DEC-2026 16:05:39.96
+| File ID (1759,3,0)   End of file block 1 / Allocated 3
+|
+| Record number 1 (00000001), 20 (0014) bytes, RFA(0001,0000,0000)
+|
+|  63207974 6E657774 20796C74 63617865 exactly twenty c 000000
+|                             73726168 hars............ 000010
+|
+| Record number 2 (00000002), 20 (0014) bytes, RFA(0001,0000,0014)
+|
+|  61676120 73726168 63207974 6E657774 twenty chars aga 000000
+|                             2E2E6E69 in.............. 000010
+: <CR><NUL>$<SP>
+# 149 WAIT "<NUL>$ "
+# 150 TYPE "EDIT/EDT FIXED.DAT"
+| EDIT/EDT FIXED.DAT
+| <CR>Input file does not have standard text file format
+|     1       exactly twenty chars
+: <CR>*
+# 151 WAIT "<CR>*"
+# 152 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       exactly twenty chars
+|     2       twenty chars again..
+| [EOB]
+: <CR>*
+# 153 WAIT "<CR>*"
+# 154 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 155 WAIT "<NUL>$ "
+# 157 NOTE "CASE B08 how the sequence numbers are stored"
+# 158 TYPE "DUMP/BLOCK=COUNT=1 SEQ.TXT"
+| DUMP/BLOCK=COUNT=1 SEQ.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+|
+| Dump of file SYS$SYSDEVICE:[EDT166]SEQ.TXT;1 on 11-DEC-2026 16:05:42.94
+| File ID (1720,19069,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  0025002C 74615020 72616544 0064000B ..d.Dear Pat,.%. 000000
+|  73692067 6E697465 656D2065 6854006E n.The meeting is 000010
+|  65746661 20796164 73657554 206E6F20  on Tuesday afte 000020
+|  65687420 6E690078 001B006E 6F6F6E72 rnoon...x.in the 000030
+|  6F722072 6F6F6C66 20646E6F 63657320  second floor ro 000040
+|  62206573 61656C50 00820019 002E6D6F om......Please b 000050
+|  0074726F 70657220 65687420 676E6972 ring the report. 000060
+|  67647562 20656874 20646E61 008C0019 ....and the budg 000070
+|  0096000E 002E7365 72756769 66207465 et figures...... 000080
+|  0000FFFF 65654C20 2C736472 61676552 Regards, Lee.... 000090
+|  00000000 00000000 00000000 00000000 ................ 0000A0
+|  00000000 00000000 00000000 00000000 ................ 0000B0
+|  00000000 00000000 00000000 00000000 ................ 0000C0
+|  00000000 00000000 00000000 00000000 ................ 0000D0
+|  00000000 00000000 00000000 00000000 ................ 0000E0
+|  00000000 00000000 00000000 00000000 ................ 0000F0
+|  00000000 00000000 00000000 00000000 ................ 000100
+|  00000000 00000000 00000000 00000000 ................ 000110
+|  00000000 00000000 00000000 00000000 ................ 000120
+|  00000000 00000000 00000000 00000000 ................ 000130
+|  00000000 00000000 00000000 00000000 ................ 000140
+|  00000000 00000000 00000000 00000000 ................ 000150
+|  00000000 00000000 00000000 00000000 ................ 000160
+|  00000000 00000000 00000000 00000000 ................ 000170
+|  00000000 00000000 00000000 00000000 ................ 000180
+|  00000000 00000000 00000000 00000000 ................ 000190
+|  00000000 00000000 00000000 00000000 ................ 0001A0
+|  00000000 00000000 00000000 00000000 ................ 0001B0
+|  00000000 00000000 00000000 00000000 ................ 0001C0
+|  00000000 00000000 00000000 00000000 ................ 0001D0
+|  00000000 00000000 00000000 00000000 ................ 0001E0
+|  00000000 00000000 00000000 00000000 ................ 0001F0
+: <CR><NUL>$<SP>
+# 159 WAIT "<NUL>$ "
+# 160 TYPE "DUMP/BLOCK=COUNT=1 SEQ2.TXT"
+| DUMP/BLOCK=COUNT=1 SEQ2.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT166]SEQ2.TXT;1 on 11-DEC-2026 16:05:44.34
+| File ID (1742,19,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  0015002C 74615020 72616544 0064000B ..d.Dear Pat,... 000000
+|  6E612030 3031206E 65657774 65620065 e.between 100 an 000010
+|  656D2065 6854006E 00250030 31312064 d 110.%.n.The me 000020
+|  73657554 206E6F20 73692067 6E697465 eting is on Tues 000030
+|  001B006E 6F6F6E72 65746661 20796164 day afternoon... 000040
+|  20646E6F 63657320 65687420 6E690078 x.in the second  000050
+|  00820019 002E6D6F 6F722072 6F6F6C66 floor room...... 000060
+|  65687420 676E6972 62206573 61656C50 Please bring the 000070
+|  20646E61 008C0019 0074726F 70657220  report.....and  000080
+|  72756769 66207465 67647562 20656874 the budget figur 000090
+|  2C736472 61676552 0096000E 002E7365 es......Regards, 0000A0
+|  00000000 00000000 0000FFFF 65654C20  Lee............ 0000B0
+|  00000000 00000000 00000000 00000000 ................ 0000C0
+|  00000000 00000000 00000000 00000000 ................ 0000D0
+|  00000000 00000000 00000000 00000000 ................ 0000E0
+|  00000000 00000000 00000000 00000000 ................ 0000F0
+|  00000000 00000000 00000000 00000000 ................ 000100
+|  00000000 00000000 00000000 00000000 ................ 000110
+|  00000000 00000000 00000000 00000000 ................ 000120
+|  00000000 00000000 00000000 00000000 ................ 000130
+|  00000000 00000000 00000000 00000000 ................ 000140
+|  00000000 00000000 00000000 00000000 ................ 000150
+|  00000000 00000000 00000000 00000000 ................ 000160
+|  00000000 00000000 00000000 00000000 ................ 000170
+|  00000000 00000000 00000000 00000000 ................ 000180
+|  00000000 00000000 00000000 00000000 ................ 000190
+|  00000000 00000000 00000000 00000000 ................ 0001A0
+|  00000000 00000000 00000000 00000000 ................ 0001B0
+|  00000000 00000000 00000000 00000000 ................ 0001C0
+|  00000000 00000000 00000000 00000000 ................ 0001D0
+|  00000000 00000000 00000000 00000000 ................ 0001E0
+|  00000000 00000000 00000000 00000000 ................ 0001F0
+: <CR><NUL>$<SP>
+# 161 WAIT "<NUL>$ "
+# 162 TYPE "DUMP/RECORD=START=2 LONG.TXT"
+| DUMP/RECORD=START=2 LONG.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT166]LONG.TXT;1 on 11-DEC-2026 16:05:45.78
+| File ID (1643,23390,0)   End of file block 1 / Allocated 3
+|
+| Record number 2 (00000002), 11 (000B) bytes, RFA(0001,0000,0066)
+|
+|             6E6565 77746562 09626154 Tab.between..... 000000
+|
+| Record number 3 (00000003), 4 (0004) bytes, RFA(0001,0000,0074)
+|
+|                             7473614C Last............ 000000
+: <CR><NUL>$<SP>
+# 163 WAIT "<NUL>$ "
+# 165 NOTE "CASE B09 SHOW BUFFER before and after the whole file is read, SHOW TEXT"
+# 166 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 167 WAIT "<CR>*"
+# 168 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=MAIN   1*      lines
+|  PASTE  No      lines
+: <CR>*
+# 169 WAIT "<CR>*"
+# 170 TYPE "TYPE END"
+| TYPE END
+| <CR>[EOB]
+: <CR>*
+# 171 WAIT "<CR>*"
+# 172 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=MAIN   6       lines
+|  PASTE  No      lines
+: <CR>*
+# 173 WAIT "<CR>*"
+# 174 TYPE "=PASTE"
+| =PASTE
+| <CR>[EOB]
+: <CR>*
+# 175 WAIT "<CR>*"
+# 176 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR> MAIN   6       lines
+| =PASTE  No      lines
+: <CR>*
+# 177 WAIT "<CR>*"
+# 178 TYPE "SHOW TEXT"
+| SHOW TEXT
+| <CR>          ^
+| Invalid parameter for SET or SHOW
+: <CR>*
+# 179 WAIT "<CR>*"
+# 180 TYPE "SHOW SUMMARY"
+| SHOW SUMMARY
+| <CR>summary
+: <CR>*
+# 181 WAIT "<CR>*"
+# 182 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 183 WAIT "<NUL>$ "
+# 185 NOTE "CASE B10 Ctrl/C in INSERT's insert state, and Ctrl/C at the prompt on the last line"
+# 186 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 187 WAIT "<CR>*"
+# 188 TYPE "INSERT"
+| INSERT
+: <CR>           <SP>
+# 189 WAIT QUIET 1
+# 190 TYPE "kept?"
+| kept?
+: <CR>           <SP>
+# 191 WAIT QUIET 0.5
+# 192 KEY CTRL/C
+|
+: <ESC>7<ESC>[7m Cancel <ESC>[m
+| <ESC>8
+|
+:            <SP>
+# 193 WAIT QUIET 2
+# 194 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+: <CR>           <SP>
+# 195 WAIT "<CR>*"
+# FAILED at line 195: "<CR>*" not seen within 20 seconds
+# 196 TYPE "TYPE END"
+| TYPE END
+: <CR>           <SP>
+# 197 WAIT "<CR>*"
+# FAILED at line 197: "<CR>*" not seen within 20 seconds
+# 198 KEY CTRL/C
+|
+: <ESC>7<ESC>[7m Cancel <ESC>[m
+| <ESC>8
+|
+:            <SP>
+# 199 WAIT QUIET 2
+# 200 TYPE "TYPE"
+| TYPE
+: <CR>           <SP>
+# 201 WAIT "<CR>*"
+# FAILED at line 201: "<CR>*" not seen within 20 seconds
+# 202 TYPE "QUIT"
+| QUIT
+: <CR>           <SP>
+# 203 WAIT "<NUL>$ "
+# FAILED at line 203: "<NUL>$ " not seen within 20 seconds
+# 205 NOTE "CASE B12 $STATUS after EDT ends at its start"
+# 206 TYPE "EDIT/EDT/NOCREATE MISSING.TXT"
+| EDIT/EDT/NOCREATE MISSING.TXT
+: <CR>           <SP>
+# 207 WAIT "<NUL>$ "
+# FAILED at line 207: "<NUL>$ " not seen within 20 seconds
+# 208 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+: <CR>           <SP>
+# 209 WAIT "<NUL>$ "
+# FAILED at line 209: "<NUL>$ " not seen within 20 seconds
+# 210 TYPE "EDIT/EDT [NOSUCHDIR]X.TXT"
+| EDIT/EDT [NOSUCHDIR]X.TXT
+: <CR>           <SP>
+# 211 WAIT "<NUL>$ "
+# FAILED at line 211: "<NUL>$ " not seen within 20 seconds
+# 212 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+: <CR>           <SP>
+# 213 WAIT "<NUL>$ "
+# FAILED at line 213: "<NUL>$ " not seen within 20 seconds
+# 214 TYPE "EDIT/EDT *.TXT"
+| EDIT/EDT *.TXT
+: <CR>           <SP>
+# 215 WAIT "<NUL>$ "
+# FAILED at line 215: "<NUL>$ " not seen within 20 seconds
+# 216 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+: <CR>           <SP>
+# 217 WAIT "<NUL>$ "
+# FAILED at line 217: "<NUL>$ " not seen within 20 seconds
+# 219 NOTE "CASE B11 EXIT of one line, and a summary for a file of 1 line"
+# 220 TYPE "EDIT/EDT ONE.TXT"
+| EDIT/EDT ONE.TXT
+: <CR>           <SP>
+# 221 WAIT "<CR>*"
+# FAILED at line 221: stopped by the operator
+# script testdata/edt166/edt166b.script ended, 11 failures

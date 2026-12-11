@@ -1,0 +1,304 @@
+# script testdata/edt166/edt166c.script started
+# 12 SET KEYDELAY 50
+# 13 SET TIMEOUT 20
+# 14 SET FAILURE CONTINUE
+# 15 INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 11-DEC-2026 16:11:10.38
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:11:12.96  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:11:12.96  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:11:12.96  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;67<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:11:12.96  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;67
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:11:13.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:11:13.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:11:13.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:11:13.12  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:11:13.33  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:11:18.66  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 16:11:18.70  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               11-DEC-2026 16:11:18.69
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 11-DEC-2026 16:11:18.77
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     784
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                   8887         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.59   Elapsed time:     0 00:00:08.40<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Friday, 11-DEC-2026 16:04
+:     Last non-interactive login on Monday,  7-DEC-2026 10:16<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+: <NUL>$<SP>
+# the operator handed the keyboard back
+# 17 NOTE "CASE C00 the directory"
+# 18 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT166]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT166]
+: <CR><NUL>$<SP>
+# 19 WAIT "<NUL>$ "
+# 20 TYPE "DELETE/NOLOG *.JOU;*"
+| DELETE/NOLOG *.JOU;*
+: <CR><NUL>$<SP>
+# 21 WAIT "<NUL>$ "
+# 23 NOTE "CASE B10 Ctrl/C in INSERT's insert state, and Ctrl/C at the prompt on the last line"
+# 24 TYPE "EDIT/EDT LETTER.TXT;1"
+| EDIT/EDT LETTER.TXT;1
+| <CR>    1       Dear Pat,
+: <CR>*
+# 25 WAIT "<CR>*"
+# 26 TYPE "INSERT"
+| INSERT
+: <CR>           <SP>
+# 27 WAIT QUIET 1
+# 28 TYPE "kept?"
+| kept?
+: <CR>           <SP>
+# 29 WAIT QUIET 0.5
+# 30 KEY CTRL/C
+|
+: <ESC>7<ESC>[7m Cancel <ESC>[m
+| <ESC>8
+|
+:            <SP>
+# 31 WAIT QUIET 2
+# 32 TYPE "after the Ctrl/C"
+| after the Ctrl/C
+: <CR>           <SP>
+# 33 WAIT QUIET 2
+# 34 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>    1       Dear Pat,
+| CTRL/C ignored
+: <CR>*
+# 35 WAIT QUIET 2
+# 36 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     kept?
+|     0.2    <SP>
+|     0.3     after the Ctrl/C
+|     1       Dear Pat,
+|     2       The meeting is on Tuesday afternoon
+|     3       in the second floor room.
+|     4       Please bring the report
+|     5       and the budget figures.
+|     6       Regards, Lee
+| [EOB]
+: <CR>*
+# 37 WAIT "<CR>*"
+# 38 TYPE "TYPE END"
+| TYPE END
+| <CR>[EOB]
+: <CR>*
+# 39 WAIT "<CR>*"
+# 40 KEY CTRL/C
+|
+: <ESC>7<ESC>[7m Cancel <ESC>[m
+| <ESC>8
+|
+| [EOB]
+| CTRL/C ignored
+: <CR>*
+# 41 WAIT QUIET 2
+# 42 TYPE "TYPE"
+| TYPE
+| <CR>[EOB]
+: <CR>*
+# 43 WAIT "<CR>*"
+# 44 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 45 WAIT "<NUL>$ "
+# 47 NOTE "CASE B12 $STATUS after EDT ends at its start"
+# 48 TYPE "EDIT/EDT/NOCREATE MISSING.TXT"
+| EDIT/EDT/NOCREATE MISSING.TXT
+| <CR>Input file does not exist
+| %EDT-W-INPFILNEX, Input file does not exist
+: <CR><NUL>$<SP>
+# 49 WAIT "<NUL>$ "
+# 50 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00858148"
+: <CR><NUL>$<SP>
+# 51 WAIT "<NUL>$ "
+# 52 TYPE "EDIT/EDT [NOSUCHDIR]X.TXT"
+| EDIT/EDT [NOSUCHDIR]X.TXT
+| <CR>%EDT-F-OPENIN, error opening SYS$SYSDEVICE:[NOSUCHDIR]X.TXT; as input
+| -RMS-E-DNF, directory not found
+| -SYSTEM-W-NOSUCHFILE, no such file
+: <CR><NUL>$<SP>
+# 53 WAIT "<NUL>$ "
+# 54 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1085109C"
+: <CR><NUL>$<SP>
+# 55 WAIT "<NUL>$ "
+# 56 TYPE "EDIT/EDT *.TXT"
+| EDIT/EDT *.TXT
+| <CR>%EDT-F-OPENIN, error opening SYS$SYSDEVICE:[EDT166]*.TXT; as input
+| -RMS-F-WLD, invalid wildcard operation
+: <CR><NUL>$<SP>
+# 57 WAIT "<NUL>$ "
+# 58 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1085109C"
+: <CR><NUL>$<SP>
+# 59 WAIT "<NUL>$ "
+# 61 NOTE "CASE B11 EXIT of one line, and WRITE of one line"
+# 62 TYPE "EDIT/EDT ONE.TXT"
+| EDIT/EDT ONE.TXT
+| <CR>Input file does not exist
+| [EOB]
+: <CR>*
+# 63 WAIT "<CR>*"
+# 64 TYPE "INSERT;only"
+| INSERT;only
+| <CR>[EOB]
+: <CR>*
+# 65 WAIT "<CR>*"
+# 66 TYPE "WRITE ONEW.TXT"
+| WRITE ONEW.TXT
+| <CR>SYS$SYSDEVICE:[EDT166]ONEW.TXT;1 1 line
+: <CR>*
+# 67 WAIT "<CR>*"
+# 68 TYPE "EXIT"
+| EXIT
+| <CR>SYS$SYSDEVICE:[EDT166]ONE.TXT;1 1 line
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 69 WAIT "<NUL>$ "
+# 70 TYPE "DIRECTORY ONE*.TXT"
+| DIRECTORY ONE*.TXT
+|
+| Directory SYS$SYSDEVICE:[EDT166]
+|
+| ONE.TXT;1           ONEW.TXT;1         <SP>
+|
+| Total of 2 files.
+: <CR><NUL>$<SP>
+# 71 WAIT "<NUL>$ "
+# 72 TYPE "SET DEFAULT SYS$LOGIN"
+| SET DEFAULT SYS$LOGIN
+: <CR><NUL>$<SP>
+# 73 WAIT "<NUL>$ "
+# 74 NOTE "CASE END"
+# script testdata/edt166/edt166c.script ended, 0 failures

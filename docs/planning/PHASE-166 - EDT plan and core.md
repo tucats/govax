@@ -313,7 +313,8 @@ WAITs failed, each noted in the capture where it happened (`# FAILED at
 line N`). None was the engine's: four were EDT's answers the script
 didn't expect (below), and the rest the commands typed while the script
 was one prompt behind. Every case's output is still readable; the
-cases it spoiled are run again in `edt166b.script`.
+cases it spoiled are run again in `edt166b.script`. A.6 settles what this
+section leaves to the later runs.
 
 **What the script got wrong.** `QUI` isn't QUIT (EDT: "Unrecognized
 command"), so C01 ran in T03's session, on LONG.TXT. EXIT with no file
@@ -455,6 +456,63 @@ the end; it still shows what it would at a terminal (the first line or
 INSERT, the summary). With DCL's SET VERIFY each command it reads is
 written before its output.
 
+## A.6 The second and third runs (2026-12-11)
+
+`edt166b.script` and `edt166c.script`, captured as
+`vax/edt166b.capture` and `vax/edt166c.capture`. edt166b's B01 to B09
+and B10's first half ran with no failure; at B10 a Ctrl/C in the insert
+state didn't end it, and the rest of edt166b was typed as text until
+the author ended it by hand (its 11 failures). edt166c ran B10, B12, and
+B11 again with no failure. What they settle of A.5:
+
+- **Abbreviations**: `EX` and `EXI` are EXIT (each wrote a new
+  version); `Q`, `QU`, `QUI` are "Unrecognized command": QUIT is only
+  QUIT.
+- **EXIT with no file** under `/NOOUTPUT` and `/READ_ONLY`: "File
+  specification required", the session going on; SHOW FILES then gives
+  `Output File: **Readonly**`; `EXIT RO.TXT` writes. With `/OUTPUT=
+  OUT3.TXT`, SHOW FILES gives `Output File: OUT3.TXT` as typed. `$STATUS`
+  after QUIT in each: `%X00000001`.
+- **EXIT file /SAVE** with `/JOURNAL=MYJOURNAL` keeps `MYJOURNAL.JOU`.
+- **Three Ctrl/Z** at the prompt: the first two only the ` Exit ` echo
+  and the prompt; the third ends EDT as QUIT does (CR LF, then the
+  reset sequence) and keeps `LETTER.JOU`: QUIT/SAVE, as the manual
+  says.
+- **Ctrl/Y, then STOP or EXIT** ends EDT with no output; `$STATUS` stays
+  `%X00000001`, and the journal is left (`LETTER.JOU;1` and `;2`).
+- **Fixed records of exactly their size**: EXIT writes `FIXED.DAT;2 2
+  lines`, `RFM=FIX MRS=20`, each record its 20 bytes. Opening it again
+  says "Input file does not have standard text file format" and then
+  reads it: its first line is shown, TYPE WHOLE shows both. So a fixed
+  file is read, with the warning, and written unpadded; an indexed file
+  (A.5) has the warning and nothing read.
+- **Sequence numbers** (DUMP/BLOCK): each record of a `/SEQUENCE` file is
+  RMS's count, the two VFC bytes holding the line number as a word, low
+  byte first (100 is `64 00`, 101 `65 00`), then the text.
+- **A tab** is in LONG.TXT as a tab (`09`). Line mode wrote `Tab
+  between`, one blank: EDT expands a tab to the next 8-column stop of
+  the *screen* (the text starts in column 13, `Tab` takes 13 to 15, the
+  tab fills 16), not the text.
+- **SHOW BUFFER**: `=MAIN   1*      lines` before the input is all read,
+  `=MAIN   6       lines` after `TYPE END` read it; `=` marks the
+  current buffer, ` PASTE  No      lines` an empty one. So EDT reads its
+  input as it goes, and `*` means "at least"; Phase 167 keeps a mark of
+  the lines read. SHOW TEXT is "Invalid parameter for SET or SHOW" on
+  V3.12-03 (the caret in column 11).
+- **Ctrl/C in the insert state** doesn't end it: the ` Cancel ` echo,
+  CR LF, and the 12 blanks of the next line's prompt (no CR). The
+  cancelled read is an empty line, inserted (0.2 between `kept?` and
+  the next line typed); Ctrl/Z then ends the insert state, the current
+  line is shown, and "CTRL/C ignored" comes after it. Ctrl/C at the
+  prompt on `[EOB]`: `[EOB]` shown again and "CTRL/C ignored".
+- **INSERT with no range at line 1** inserts before it: 0.1, 0.2, 0.3.
+- **`$STATUS` when EDT ends at its start**: `/NOCREATE` on a missing
+  file `%X00858148` (facility 133, EDT; warning; INPFILNEX), and
+  OPENIN, for a directory that isn't there or a wildcard, `%X1085109C`
+  (EDT's facility with the shared OPENIN message, fatal, with the
+  inhibit-message bit, EDT having written it).
+- **A one-line file**: `ONE.TXT;1 1 line`, and WRITE's summary the same.
+
 # Part B — Decisions
 
 1. **EDT is a Go package, `internal/edt`** (the author's answer). The
@@ -561,6 +619,49 @@ written before its output.
     unchanged. The host editor's `/READONLY` becomes VMS's
     `/READ_ONLY`, the qualifier of both editors, `/READONLY` kept as a
     synonym HELP doesn't list (the author, 2026-12-11, subtask 1).
+15. **Line mode's bytes are VMS's** (Decision 7, from A.5 and A.6).
+    Each output after a line is read begins with CR and its lines end
+    CR LF; the prompt is CR `*`, and the insert state's CR and 12
+    blanks. A line number fills 12 columns (the whole part right in 5,
+    the fraction after it). EDT breaks a line longer than the terminal
+    at its width, the rest from column 1, and expands a tab to the next
+    8-column stop of the screen. Leaving EDT at a terminal writes the
+    reset sequence, its cursor address at the terminal's page length
+    (VMS's `ESC [24H` at 24 lines). Where SYS$INPUT isn't a terminal (a
+    procedure, a batch job), EDT writes no prompt and no reset, and
+    with DCL's verification on writes each command it reads.
+16. **Files as VMS's EDT makes them** (A.5, A.6). EXIT of a variable or
+    VFC input writes `RFM=VAR RAT=CR MRS=255`; a fixed input keeps its
+    format and size, its records not padded, so a line of another
+    length fails: "Error writing to output file", `File name:` and the
+    name with type `.TMP`, RMS's RSZ, "No output file written", the
+    session going on. govax writes the new file under that `.TMP` name
+    and renames it once written (what the message shows; the rest
+    unconfirmed). WRITE writes `VAR`, `CR`, MRS 255; `/SEQUENCE` makes
+    it `VFC` with a 2-byte control field holding the line number. A
+    `VFC` file with a 2-byte field is read with those numbers as line
+    numbers (unconfirmed for a file EDT didn't write, a batch log's
+    print control: Phase 167's probe). A fixed file is read with the
+    warning "Input file does not have standard text file format"; a
+    relative or indexed one gets the warning and nothing is read
+    (stream files: read as variable, unconfirmed). A name EXIT or
+    `/OUTPUT` gives takes what it leaves out from the input's.
+17. **`$STATUS`** (A.6): `%X00000001` after EXIT and QUIT (an EXIT that
+    failed, then QUIT, too), after three Ctrl/Z, and after STOP or EXIT
+    at the Ctrl/Y level; `%X00858148` (EDT's INPFILNEX, a warning) after
+    `/NOCREATE` on a missing file; `%X1085109C` (EDT's OPENIN, fatal,
+    message inhibited) when the input can't be opened. EDT's facility
+    is 133; its values go in `vmsdef`'s `govaxdefs.go`, from the probe.
+18. **A read cancelled** by Ctrl/C, or by Ctrl/Y and then CONTINUE, is
+    an empty line to EDT: at the prompt the next line is shown (as
+    Return), in the insert state an empty line is inserted. After a
+    Ctrl/C, "CTRL/C ignored" is written once EDT is back at the prompt.
+    Three Ctrl/Z in a row at the prompt are QUIT/SAVE.
+19. **No journal before Phase 171.** Until then EDT writes none:
+    `/JOURNAL` and `/NOJOURNAL` are accepted and do nothing, `/SAVE` is
+    accepted, and `/RECOVER` is refused with govax's own message
+    (`%EDT-E-NORECOVER`, unconfirmed text) until Phase 171. Logged in
+    DEVIATIONS.md, resolved there.
 
 # Part C — The phases
 
@@ -618,34 +719,68 @@ that drive it.
    standard text, an unknown command's message, and the attributes of
    the files EXIT and WRITE make (DUMP/HEADER). Settle the decisions
    the probe raises with the author, and rewrite subtasks 2 to 7.
-2. **The command.** `edit_edt` in `console.dcl`, the dclcmd handler that
-   builds the engine's Terminal and file system from the session and
-   runs it, the image name for WHAT, HELP EDIT's `/EDT` subtopic, and a
-   skeleton `internal/edt` with its doc.go. Decision 14's choice of
-   editor: EDIT/HOST's new meaning, `vax.editor.default` (default
-   `HOST`) with its audit entry, help, and SET and SHOW EDITOR, and the
-   tests and examples that used EDIT/HOST for a host file.
-3. **The buffer model.** Buffers by name (MAIN and PASTE always there),
-   lines with EDT line numbers (integers, fractions, the numbers given
-   to inserted lines, the limits), the current line, and the operations
-   every mode needs: insert, delete, copy, and move ranges of lines,
-   and characters within a line. Table-driven tests from the manual's
-   numbering examples.
-4. **Files in and out.** The input file read through the file-system
-   interface (records to lines; sequence numbers; "not standard text
-   file format"; a missing file and `/NOCREATE`); EXIT's new version
-   with the input's attributes; `/OUTPUT`, `/NOOUTPUT`, `/READ_ONLY`;
-   the summary line; SET [NO]SUMMARY's default.
-5. **Line mode's frame.** The `*` loop, line reads with Ctrl/Z and
-   Ctrl/C, the command parser's frame (abbreviations, several commands
-   with `;`, the error messages), and the first commands: TYPE and the
-   implied TYPE with simple ranges, INSERT (one line and many), EXIT,
-   QUIT.
-6. **The oracle.** `testdata/edt166`'s logs replayed through DCL
-   (`EDIT/EDT` in a session), and the engine's own tests of the same
-   cases.
+   (done 2026-12-11: A.4 to A.6, Decisions 14 to 19, three runs)
+2. **The command.** `edit_edt` in `console.dcl` (one file, no list:
+   DCL's NOLIST; `/COMMAND`, `/CREATE`, `/JOURNAL`, `/OUTPUT`,
+   `/READ_ONLY`, `/RECOVER`), the dclcmd handler that builds the
+   engine's Terminal and file system from the session and runs it, and
+   a skeleton `internal/edt` with its doc.go. `EDIT_EDT` → `EDT` in
+   `imagname.go`, installed (no version). Decision 14: EDIT/HOST's new
+   meaning, `/READONLY` → `/READ_ONLY` (the old name a hidden synonym),
+   `vax.editor.default` (default `HOST`) with its audit entry, help, and
+   SET and SHOW EDITOR, HELP EDIT's `/EDT` subtopic, and the tests and
+   examples that used EDIT/HOST for a host file. The Terminal's line
+   read: a prompt and a line of SYS$INPUT (the terminal, or a
+   procedure's lines with no prompt written), Ctrl/Z its end, a Ctrl/C
+   or a Ctrl/Y and CONTINUE an empty line (Decision 18), waiting in
+   `CommandWait`'s way so other processes run and DCL's Ctrl/Y level
+   works; whether SYS$INPUT is a terminal, DCL's verification, and the
+   page length and width.
+3. **The buffer model.** Buffers by name (MAIN and PASTE always there,
+   others made by naming them), lines with EDT line numbers as exact
+   decimals (whole and fraction), the numbers INSERT gives (A.5: the
+   largest step of 1, 0.1, 0.01 that keeps them all below the next
+   line; past 0.01, a smaller step, unconfirmed), their 12-column form,
+   the current line, the lines of the input read so far (SHOW BUFFER's
+   `*`, used in Phase 167), and the operations every mode needs:
+   insert, delete, copy, and move ranges of lines, and characters
+   within a line. Table-driven tests from A.5's and the manual's
+   numbers.
+4. **Files in and out** (Decision 16). The input read through the file
+   system: records to lines, a VFC file's numbers, a fixed file's
+   warning, a relative or indexed file's, a file with no records, a
+   missing file ("Input file does not exist", `/NOCREATE`'s
+   INPFILNEX), OPENIN's messages; volume and host files by RMS's rules
+   (rms/edit.go's path widened). EXIT's new file: the attributes, the
+   `.TMP` and rename, a name from EXIT or `/OUTPUT` with the input's
+   parts, `/NOOUTPUT` and `/READ_ONLY`'s "File specification
+   required", the summary (`1 line`, `No lines`), SET [NO]SUMMARY,
+   `/SEQUENCE[:initial[:increment]]`, the errors ("Output file could
+   not be created", "Error writing to output file", "No output file
+   written") with RMS's messages; `$STATUS` (Decision 17).
+5. **Line mode's frame** (Decision 15). The `*` loop with its bytes, the
+   leaving sequence, procedures and verification; the parser's frame:
+   words and their abbreviations (T, TY, TYP; EX, EXI; QUIT whole), `;`
+   between commands, the caret and the texts of A.5's errors; the
+   ranges edt166 uses (numbers, fractions, `.`, `+n`, `-n`, BEGIN, END,
+   WHOLE, REST, BEFORE, THRU and `:`, strings in both quotes and
+   backwards, `=buffer`, `%` before a word range in the implied TYPE);
+   TYPE with `/BRIEF[:n]` and `/STAY`, the implied TYPE, INSERT (`;text`
+   and the insert state), EXIT, QUIT [/SAVE], three Ctrl/Z, Ctrl/C's
+   "CTRL/C ignored"; long lines and tabs as line mode shows them. The
+   rest of Part III answers "Unrecognized command" until Phase 167.
+6. **The oracle.** The three captures replayed: each script run against
+   govax (multitest's `RunScript`, a system with `SYS$SYSDEVICE`, the
+   INTERACT skipped), its capture split at the `CASE` notes and
+   compared with VMS's case by case, as `TestTT143Compare` does, the
+   dates, file IDs, and Ctrl/T's line read as any. The cases of later
+   phases (WRITE, SHOW, DUMP's VFC bytes aside) are listed as theirs and
+   only reported. The engine's own tests of the same cases in
+   `internal/edt`, with a fake terminal.
 7. **Documents.** `internal/edt`'s doc.go, CLAUDE.md's map, PLAN.md's
-   index, USERS-GUIDE.md's EDT section begun, HELP EDIT.
+   index, USERS-GUIDE.md's EDT section begun (and EDIT/HOST,
+   `/READ_ONLY`, `vax.editor.default`), HELP EDIT, DEVIATIONS.md
+   (Decision 19's journal, and each rule logged as unconfirmed).
 
 ## Later phases — the subtasks as now seen
 
@@ -746,11 +881,12 @@ The author's answers, written into Part B:
 
 ## Where things stand
 
-Subtask 1 is under way: the survey (A.4) and the probe's first run
-(A.5) are written. Next: the second run, `edt166b.script` (the cases the
-first run spoiled, and what it raised), then the decisions the runs
-settle and subtasks 2 to 7 rewritten. Settled: `/READ_ONLY` for both
-editors (Decision 14).
+Subtask 1 is done: the survey (A.4), three probe runs (A.5, A.6), the
+decisions they settled (14 to 19), and subtasks 2 to 7 rewritten from
+them. Next is subtask 2, the command. Unconfirmed so far, for Phase
+167's probe or DEVIATIONS.md: the numbers INSERT gives past 0.01; a
+`VFC` file EDT didn't write (a batch log); stream files; the `.TMP`
+and rename beyond its message; `/RECOVER`'s refusal text.
 
 ## Progress log
 
@@ -786,3 +922,11 @@ editors (Decision 14).
   behind. Findings in A.5. Wrote `edt166b.script`, the second run: its
   waits are `<CR>*` and `<NUL>$ `, which nothing else meets. The author
   agreed `/READ_ONLY` for both editors (Decision 14).
+- The author ran `edt166b.script` and `edt166c.script` (captures in
+  `vax/`). edt166b went out of step at B10, where Ctrl/C didn't end the
+  insert state (a finding: the cancelled read is an empty line
+  inserted); edt166c ran B10, B12, and B11 again with no failure.
+  Findings in A.6. With them, Decisions 15 to 19 (line mode's bytes,
+  files, `$STATUS`, cancelled reads, no journal before Phase 171),
+  taken by the rule "match VMS by default" where the runs show VMS, and
+  subtasks 2 to 7 rewritten. Subtask 1 done.

@@ -56,7 +56,11 @@ missing (it says so), and the help (Phase 171).
    and inserted lines, RESEQUENCE's report, FILL's breaks, the
    diacritical rules of each SET SEARCH form, SHOW's texts, and the
    errors (a bad range, a line not found, a null string, "No
-   substitutions"). Rewrite subtasks 2 to 10.
+   substitutions"). Rewrite subtasks 2 to 10. *(From Phase 166's runs,
+   A.5 and A.6: also the numbers INSERT gives once 0.01 has no room; a
+   `VFC` file EDT didn't write (a batch log) and a stream file read;
+   SHOW BUFFER's `*` while MAIN is unread, which Phase 166 found VMS
+   shows; V01's SHOW texts, which were read one command late.)*
 2. **The range specifier**, complete, parsed and resolved against the
    buffer model, with the current line's movement after each command.
 3. **Buffers**: the buffer specifier in every command, FIND (lines and
