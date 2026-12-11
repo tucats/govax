@@ -22,7 +22,7 @@ the VAX.
 | `edt167c.script` | A short third part: what the first run left open (VFC bytes by DUMP/BLOCK, MOVE into itself, LAST, RESEQUENCE with a zero, INCLUDE of a wildcard, FILL's numbers) |
 | `vax/edt167.capture` | The first half's capture (2026-12-11) |
 | `vax/edt167b.capture` | The second half's capture (2026-12-11) |
-| `vax/edt167c.capture` | The third part's capture (to come) |
+| `vax/edt167c.capture` | The third part's capture (2026-12-11) |
 
 ## Running it
 
@@ -139,7 +139,9 @@ The author ran `edt167.script` and `edt167b.script` on 2026-12-11 (VMS
 `docs/planning/PHASE-167 - EDT line mode.md`'s "The probe's run". Two
 cases asked less than they meant to: M01's moves into a range hit lines
 whose numbers COPY had changed, and W01's DUMP/RECORD doesn't show a VFC
-record's fixed part; `edt167c.script` asks again.
+record's fixed part; `edt167c.script` asks again. The author ran it the
+same day, with no failed wait; the phase doc's "The third part" has
+what it shows.
 
 ## What the run changes on the VAX
 

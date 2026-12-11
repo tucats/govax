@@ -1,7 +1,7 @@
 # Phase 167 — EDT: line mode
 
 **Status:** planned 2026-12-11; begun 2026-12-11 (subtask 1 done
-2026-12-11; `edt167c.script` waits for the author's run).
+2026-12-11).
 
 This phase is part of the EDT program (Phases 166 to 172). The program's
 plan, survey, and decisions are in
@@ -57,8 +57,7 @@ missing (it says so), and the help (Phase 171).
    and inserted lines, RESEQUENCE's report, FILL's breaks, the
    diacritical rules of each SET SEARCH form, SHOW's texts, and the
    errors. Rewrite subtasks 2 to 10. (done 2026-12-11: "The survey",
-   "The probe's run", the decisions; `edt167c.script` written for what
-   the run left open)
+   "The probe's run" with `edt167c`'s third part, the decisions)
 2. **Ranges and the command line** (Decision 2): the whole range
    specifier as a list of lines (FOR, `#`, AND, commas, ALL, LAST as
    X03 shows, SELECT's and ORIGINAL's messages, `%` forms, a string or
@@ -281,7 +280,8 @@ settle.
   MOVE, the target line (`[EOB]` for `TO END`), in the target's buffer;
   DELETE, the line after, which it shows; FILL, the line after the
   range; INCLUDE and RESEQUENCE, unchanged. LAST showed 7 after `TYPE
-  3`, `TYPE 7`: what it names is open (edt167c's X03).
+  3`, `TYPE 7`: what it names is the third part's
+  X03 (below).
 - **The null command**: an empty command between semicolons is Return,
   the next line shown (`TYPE 5;;TYPE 6` shows 5, 6, and 6).
 - **Ctrl/C in a long TYPE**: the output stops mid-line; the driver's
@@ -332,7 +332,7 @@ settle.
 - **MOVE**: "1 line moved", "n lines moved", "No lines moved"; MOVE
   alone "Error in range specification". The into-itself and `/QUERY`
   cases hit numbers that no longer existed (empty ranges): edt167c's
-  X02 asks again.
+  X02 asked again (below).
 - **DELETE**: "1 line deleted", "n lines deleted", "No lines deleted",
   then the line after (or `[EOB]`). At `[EOB]` it says "1 line deleted"
   and deletes nothing.
@@ -377,7 +377,7 @@ settle.
 - **WRITE**: the summary (`SYS$SYSDEVICE:[EDT167]PART.TXT;1 3 lines`,
   `... No lines`), VAR CR MRS 255; `/SEQUENCE`, VFC with a 2-byte
   field (`:65534:1` and `:0:0` taken). The fields' bytes weren't seen
-  (DUMP/RECORD hides them): edt167c's X01. WRITE alone "File
+  (DUMP/RECORD hides them): the third part's X01. WRITE alone "File
   specification required".
 - **INCLUDE**: silent, above the current line, numbered as INSERT's
   (0.1, ...), the current line unchanged; `=buf` makes the buffer and
@@ -385,13 +385,13 @@ settle.
   the input's (`.TXT`). A missing file: "Include file does not exist",
   "File name:" and the name, RMS's FNF; a missing directory: "Include
   file could not be opened" and RMS's and SYSTEM's lines. `INCLUDE
-  *.TXT` said nothing: edt167c's X05.
+  *.TXT` said nothing: the third part's X05.
 - **RESEQUENCE**: "13 lines resequenced", "No lines resequenced"; a
   range whose numbers would clash: "Range specified by /SEQUENCE would
   cause duplicate or non-sequential numbers", nothing changed (the
   lines after are *not* pushed up, as the manual says); a range without
   `/SEQUENCE` is taken when the numbers stay rising; past 65535 taken;
-  `/SEQUENCE:5` is 5 by 1. `/SEQUENCE:0:0`: edt167c's X04.
+  `/SEQUENCE:5` is 5 by 1. `/SEQUENCE:0:0`: the third part's X04.
 - **PRINT**: silent; each page a form feed record, two empty records,
   60 lines as TYPE shows them (number in 12 columns), VAR CR MRS 255.
 - **A batch log** (VFC, PRN) reads as text, print control dropped, a CR
@@ -410,7 +410,7 @@ settle.
   SELECT: "No select range active". The numbers are odd (1 to 6 became
   0.1, 0.2, 1.2, 2.2, 2.3, 3.3, 4.3): it looks like lines put in one by
   one before the next line not yet used, each used line then removed,
-  with INSERT's numbering. edt167c's X06 tests that, and the width
+  with INSERT's numbering. The third part's X06 tested that, and the width
   exactly met.
 - **TAB ADJUST n**: silent; without SET TAB nothing happens. Each
   line's indent becomes its own plus n times the size, not below 0,
@@ -496,19 +496,75 @@ unknown word "Invalid parameter for SET or SHOW"; SHOW ENTITY alone
   "Invalid parameter for SET or SHOW"; `K` is SHOW KEY's "That key is
   not definable". QUIT `/ZZZ` "Unrecognized command option".
 
-### Left open: `edt167c.script`
+### The third part: `edt167c.script` (2026-12-11)
 
-A short third script, for the author to run when convenient; its answers
-are read at the start of the subtask that needs them.
+The author ran it the same day (`vax/edt167c.capture`, no failed
+waits). It answers what the first run left open:
 
-- X01: `/SEQUENCE`'s VFC fields and a batch log's print control, by
-  DUMP/BLOCK (subtask 6).
-- X02: MOVE into its own range and MOVE `/QUERY` on lines that exist
-  (subtask 4).
-- X03: what LAST names (subtask 2).
-- X04: RESEQUENCE `/SEQUENCE` with a zero (subtask 6).
-- X05: INCLUDE of a wildcard (subtask 6).
-- X06: FILL's numbers, and a line exactly the width (subtask 7).
+- **X01, `/SEQUENCE`'s records**: each record's 2-byte field is the
+  line number as a binary word, low byte first. `/SEQUENCE:10:5` gives
+  10, 15, 20, ...; `:7` gives 7, 8, 9, ...; `/SEQUENCE` with no values
+  gives each line's own number with its fraction dropped (2.1 and 2.2
+  are both written 2); `:65534:1` gives 65534, then 65535 for every
+  line after (capped); `:0:0` gives 0 for every line. **A batch log's
+  field** is `01 8D` (one line feed before, a carriage return after)
+  on every record, and EDT drops it: the file EXIT wrote (JOBNEW.LOG)
+  is VAR with the same text. A CR LF inside a record's text is kept as
+  two bytes of text.
+- **X02, MOVE into its own range** (`MOVE 2 THRU 4 TO 3`, `TO 4`, `TO
+  2`) and **to the line after it** (`TO 5`): "3 lines moved", nothing
+  changes, not even the numbers, and the current line is the line after
+  the range (5). **MOVE `/QUERY`** asks of each line as COPY does; the
+  lines answered Y go to the target and are numbered there (13, 14 at
+  END); Q gives the count ("2 lines moved"); the current line is the
+  target (`[EOB]` for END). A range of numbers some of which name no
+  line asks only of the lines that exist ("1 line moved").
+- **X03, LAST** is the line current in the buffer that was current
+  before the last change of buffer, and with no change since the
+  session began, the current line: after `TYPE 3 THRU 5` it is 3, after
+  `FIND 2` it is 2, after `COPY 1 TO 4` it is 4; in OTHER after `FIND
+  =OTHER` it is MAIN's 6 (and TYPE goes back to MAIN). After `FIND
+  =MAIN` from MAIN, MAIN's first line, as `FIND =MAIN` (without `.`)
+  goes to the top. *(Unconfirmed: whether FIND =MAIN from MAIN counts
+  as a change; it fits either way.)* LAST is a whole range: `LAST THRU
+  7` is "Unexpected characters after end of command".
+- **X04, RESEQUENCE `/SEQUENCE`** takes any numbers, fractions and
+  repeats included: `:0:0` numbers every line 0, `:1:0` every line 1,
+  `:0:1` 0 to 11, `:0.5:0.25` 0.5, 0.75, 1, ...; each "12 lines
+  resequenced". Lines with equal numbers are still distinct lines.
+- **X05, INCLUDE of a wildcard**: `P*.TXT` and `S*.TXT;*` are "Include
+  file could not be opened", `File name:` and the name as typed, and
+  `%RMS-F-FNM, error in file name`. `*.TXT` is no wildcard to EDT: the
+  `*` takes the input file's name, so it included LIST.TXT (12 lines
+  into W2).
+- **X06, FILL**: the width is inclusive (a 40-character line stays at
+  SET WRAP 40; 41 breaks). The blanks after a line's last word are
+  kept as far as the width allows (`dddddddd. ` at 40, from two blanks
+  after a period), and a paragraph's last line ends in one blank. The
+  numbers, all of them cases for subtask 7:
+
+  | Case | Lines filled | Lines made | Numbers |
+  | ---- | ------------ | ---------- | ------- |
+  | PARA, WRAP 40 (L01) | 1–6 | 7 | 0.1, 0.2, 1.2, 2.2, 2.3, 3.3, 4.3 |
+  | the same, again, WHOLE (L01) | those 7 | 7 | 0.1, 0.2, 1.2, 1.3, 2.3, 3.3, 4.3 |
+  | PARA, WRAP 200 | 1–6 | 2 | 1, 2 |
+  | PARA, WRAP 20 | 1–2 | 5 | 0.1, 0.2, 0.3, 0.4, 1.4 |
+  | PARA, WRAP 30 | 3 | 2 | 2.1, 2.2 |
+  | WIDTH, WRAP 40 | 1–2 | 2 | 0.1, 1.1 |
+  | WIDTH, WRAP 40 | 4 | 2 | 3.1, 3.2 |
+  | WIDTH, WRAP 40 | 6–11 | 1 | 6 |
+  | WIDTH, WRAP 2 | 6–11 | 6 | 5.1, 5.2, 6.2, 7.2, 8.2, 9.2 |
+
+  Each made line is numbered as INSERT numbers a line after the one
+  made before it (or the line before the range) and before the first
+  old line not yet removed. The old lines go as the filling reads on:
+  roughly, a line is removed once the reader has passed the line after
+  it, a word longer than the width going out as soon as it is read.
+  That rule fits every case but the second (refilling lines already
+  filled, where unchanged lines keep their numbers at first) and L01's
+  third paragraph (two lines kept at 11 and 12). Subtask 7 finds the
+  rule that fits all of them, from these cases; if none does, it
+  matches the cases it can and logs the rest as unconfirmed.
 
 ## Decisions (from the run)
 
@@ -544,17 +600,20 @@ are read at the start of the subtask that needs them.
    `Write` with its lines formatted as TYPE's. A batch log's and a
    stream file's reading is `rms/edtfile.go`'s; EXIT keeps a stream
    format. Phase 166's Decision 16's unconfirmed batch-log rule is
-   settled: print control dropped.
+   settled: print control dropped. `/SEQUENCE` writes each number's
+   whole part, capped at 65535; RESEQUENCE takes any numbers, equal
+   ones too, so the buffer model can't assume numbers are distinct.
+   An INCLUDE (or other) file name's `*` alone in a field takes the
+   input's field; any other wildcard is RMS's FNM.
 7. **The display** gets Appendix A's symbols in `output.go`, one table
    of the 256 codes, with SET TERMINAL EIGHTBIT, SET CASE, SET TEXT,
    SET NONUMBERS, and SET SCREEN's width.
 
 ## Where things stand
 
-Subtask 1 is done: the run's findings and decisions are above, and
-subtasks 2 to 10 are rewritten from them. `edt167c.script` waits for
-the author's run; subtasks 2, 4, 6, and 7 read its answers when they
-begin. Subtask 2 is next.
+Subtask 1 is done: the three runs' findings and the decisions are
+above, and subtasks 2 to 10 are rewritten from them. Subtask 2 is
+next.
 
 ## Progress log
 
@@ -577,3 +636,10 @@ begin. Subtask 2 is next.
   MOVE into itself and `/QUERY` on real lines, LAST, RESEQUENCE
   `/SEQUENCE:0:0`, INCLUDE of a wildcard, FILL's numbers and its
   width. It parses (235 statements). Subtask 1 done.
+- The author ran `edt167c.script` (`vax/edt167c.capture`, no failed
+  waits). Wrote "The third part" into "The probe's run": `/SEQUENCE`'s
+  fields (whole part, capped at 65535), a batch log's `01 8D` dropped,
+  MOVE into its own range a no-op that still reports, LAST, RESEQUENCE
+  with any numbers (equal ones too), INCLUDE's `*` taking the input's
+  name, FILL's inclusive width and nine numberings for subtask 7 to fit.
+  Decision 6 extended.

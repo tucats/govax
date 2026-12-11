@@ -1,0 +1,1308 @@
+# script testdata/edt167/edt167c.script started
+# 17 SET KEYDELAY 50
+# 18 SET TIMEOUT 20
+# 19 SET FAILURE CONTINUE
+# 20 INTERACT "Boot VMS, log in as SYSTEM, then at the $ prompt"
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax.conf-1> attach rq0 /Users/tom/Projects/vax/data/rq0-ra92.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/data/rq0-ra92.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: OPENVMS071   Format: DECFILE11B   Sectors In Volume: 311200
+| /Users/tom/Projects/vax/bin/vax.conf-2> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+| %SYSBOOT-W-SYSBOOT Can not map SYSDUMP.DMP on the System Disk
+| %SYSBOOT-I-SYSBOOT Mapping PAGEFILE.SYS on the System Disk
+: %SYSBOOT-I-SYSBOOT SAVEDUMP parameter not set to protect the PAGEFILE.SYS<CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+: %DECnet-I-LOADED, network base image loaded, version = 05.0C.00<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 11-DEC-2026 18:52:51.53
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:52:54.15  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:52:54.15  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:52:54.15  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;72<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:52:54.15  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;72
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000010A
+| %LICENSE-F-EMTLDB, license database contains no license records
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:52:54.32  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:52:54.32  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:52:54.32  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:52:54.32  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| Copyright (c) Digital Equipment Corporation 1996. All rights reserved.
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:52:54.54  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %DTSS-I-NOMSG, Message number 02958403<LF>
+|
+| %NET-I-LOADED, executive image LES$LES_V30.EXE loaded
+| %NET-I-LOADED, executive image NET$ALIAS.EXE loaded
+| %NET-I-LOADED, executive image NET$SESSION_CONTROL.EXE loaded
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-STARTPROCESS, starting process DNS
+| %NET-I-LOADED, executive image SYS$NAME_SERVICES.EXE loaded
+| %RUN-S-PROC_ID, identification of created process is 0000010E
+| %NCL-F-NOGLOBALSECTION, cannot open and map the parse table global section file
+| %RMS-E-FNF, file not found
+| %DNS-E-NOADVER, Error starting task SYS$SYSTEM:DNS$ADVER.
+| %RMS-E-FNF, file not found
+| %NET$STARTUP-I-OPERSTATUS, DECnet-Plus for OpenVMS operational status is BOOT
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:52:59.86  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| %DECdtm-F-NODECnet, the TP_SERVER process was not started because either:
+|
+| o  DECnet-Plus is not started or is not configured, or
+|
+| o  The SYS$NODE_FULLNAME logical name is not defined
+|
+|    This could be because when you installed DECnet-Plus and were prompted<SP>
+|    for the system's full name, you specified a local name instead of a<SP>
+|    DECdns or Domain name.
+|
+| If you want to use DECdtm services, make sure that DECnet-Plus is started and<SP>
+| configured and that SYS$NODE_FULLNAME is defined, then use the following<SP>
+| command to start the TP_SERVER process:
+|
+|     $ @SYS$STARTUP:DECDTM$STARTUP.COM
+|
+| <BEL>%%%%%%%%%%%  OPCOM  11-DEC-2026 18:52:59.91  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1074
+| Auditable event:          Audit server starting up
+| Event time:               11-DEC-2026 18:52:59.91
+| PID:                      00000103       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 11-DEC-2026 18:52:59.98
+|
+|   Accounting information:
+|   Buffered I/O count:            1517         Peak working set size:     813
+|   Direct I/O count:               621         Peak page file size:      5017
+|   Page faults:                   9386         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.68   Elapsed time:     0 00:00:08.47<CR><BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+| <CR>Username: system
+| <CR>Password:<SP>
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Friday, 11-DEC-2026 18:46
+:     Last non-interactive login on Friday, 11-DEC-2026 18:35<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+| <NUL>$<SP>
+| <NUL>$<SP>
+| <NUL>$ start/que sys$batch
+| <CR><NUL>$<SP>
+| <CR><NUL>$<SP>
+: <CR><NUL>$<SP>
+# the operator handed the keyboard back
+# 22 NOTE "CASE X00 the directory and the files: WIDTH.TXT"
+# 23 TYPE "SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24"
+| SET TERMINAL/DEVICE_TYPE=VT100/WIDTH=80/PAGE=24
+: <ESC>[?3l<ESC>><CR><NUL>$<SP>
+# 24 WAIT "<NUL>$ "
+# 25 TYPE "SET DEFAULT SYS$SYSDEVICE:[EDT167]"
+| SET DEFAULT SYS$SYSDEVICE:[EDT167]
+: <CR><NUL>$<SP>
+# 26 WAIT "<NUL>$ "
+# 27 TYPE "CREATE WIDTH.TXT"
+: CREATE WIDTH.TXT
+# 28 SLEEP 0.5
+|
+# 29 TYPE "aaaaa bbbb cccc dddd eeee ffff gggg hhhh"
+: aaaaa bbbb cccc dddd eeee ffff gggg hhhh
+# 30 TYPE "iiii"
+|
+: iiii
+# 31 TYPE ""
+# 32 TYPE "aaaaaaaaa bbbbbbbbb ccccccccc dddddddd.  Next word."
+|
+|
+: aaaaaaaaa bbbbbbbbb ccccccccc dddddddd.  Next word.
+# 33 TYPE ""
+# 34 TYPE "one"
+|
+|
+: one
+# 35 TYPE "two"
+|
+: two
+# 36 TYPE "three"
+|
+: three
+# 37 TYPE "four"
+|
+: four
+# 38 TYPE "five"
+|
+: five
+# 39 TYPE "six"
+|
+: six
+# 40 SLEEP 1
+|
+# 41 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+: <CR><NUL>$<SP>
+# 42 WAIT "<NUL>$ "
+# 44 NOTE "CASE X01 the records /SEQUENCE wrote, and a batch log's, by block"
+# 45 TYPE "DUMP/BLOCK=COUNT=1 SEQW.TXT"
+| DUMP/BLOCK=COUNT=1 SEQW.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQW.TXT;1 on 11-DEC-2026 18:53:25.10
+| File ID (1777,5,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  726F6620 7261646E 656C6143 000A0016 ....Calendar for 000000
+|  66617453 000F0022 79616473 65755420  Tuesday"...Staf 000010
+|  6E696E20 74612067 6E697465 656D2066 f meeting at nin 000020
+|  00140013 6D6F6F52 206E656C 47202C65 e, Glen Room.... 000030
+|  6576656C 65207461 20657275 7463654C Lecture at eleve 000040
+|  696D6573 2068636E 754C0019 0017006E n.....Lunch semi 000050
+|  001E0002 006E6F6F 6E207461 2072616E nar at noon..... 000060
+|  726F6620 7261646E 656C6143 00230018 ..#.Calendar for 000070
+|  75420028 00167961 6473656E 64655720  Wednesday..(.Bu 000080
+|  74207461 20776569 76657220 74656764 dget review at t 000090
+|  68746977 2068636E 754C002D 00196E65 en..-.Lunch with 0000A0
+|  00190073 726F7469 64756120 65687420  the auditors... 0000B0
+|  69746565 6D20676E 696E6E61 6C500032 2.Planning meeti 0000C0
+|  00170037 0002006F 77742074 6120676E ng at two...7... 0000D0
+|  5420726F 66207261 646E656C 6143003C <LT>.Calendar for T 0000E0
+|  68746F4E 00410011 00796164 73727568 hursday...A.Noth 0000F0
+|  0000FFFF 0064656E 6E616C70 20676E69 ing planned..... 000100
+|  00000000 00000000 00000000 00000000 ................ 000110
+|  00000000 00000000 00000000 00000000 ................ 000120
+|  00000000 00000000 00000000 00000000 ................ 000130
+|  00000000 00000000 00000000 00000000 ................ 000140
+|  00000000 00000000 00000000 00000000 ................ 000150
+|  00000000 00000000 00000000 00000000 ................ 000160
+|  00000000 00000000 00000000 00000000 ................ 000170
+|  00000000 00000000 00000000 00000000 ................ 000180
+|  00000000 00000000 00000000 00000000 ................ 000190
+|  00000000 00000000 00000000 00000000 ................ 0001A0
+|  00000000 00000000 00000000 00000000 ................ 0001B0
+|  00000000 00000000 00000000 00000000 ................ 0001C0
+|  00000000 00000000 00000000 00000000 ................ 0001D0
+|  00000000 00000000 00000000 00000000 ................ 0001E0
+|  00000000 00000000 00000000 00000000 ................ 0001F0
+: <CR><NUL>$<SP>
+# 46 WAIT "<NUL>$ "
+# 47 TYPE "DUMP/BLOCK=COUNT=1 SEQX.TXT"
+| DUMP/BLOCK=COUNT=1 SEQX.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQX.TXT;1 on 11-DEC-2026 18:53:26.50
+| File ID (1778,5,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  65207461 20657275 7463654C 00030013 ....Lecture at e 000000
+|  2068636E 754C0004 0017006E 6576656C leven.....Lunch  000010
+|  006E6F6F 6E207461 2072616E 696D6573 seminar at noon. 000020
+|  7261646E 656C6143 00060018 00050002 ........Calendar 000030
+|  FFFF7961 6473656E 64655720 726F6620  for Wednesday.. 000040
+|  00000000 00000000 00000000 00000000 ................ 000050
+|  00000000 00000000 00000000 00000000 ................ 000060
+|  00000000 00000000 00000000 00000000 ................ 000070
+|  00000000 00000000 00000000 00000000 ................ 000080
+|  00000000 00000000 00000000 00000000 ................ 000090
+|  00000000 00000000 00000000 00000000 ................ 0000A0
+|  00000000 00000000 00000000 00000000 ................ 0000B0
+|  00000000 00000000 00000000 00000000 ................ 0000C0
+|  00000000 00000000 00000000 00000000 ................ 0000D0
+|  00000000 00000000 00000000 00000000 ................ 0000E0
+|  00000000 00000000 00000000 00000000 ................ 0000F0
+|  00000000 00000000 00000000 00000000 ................ 000100
+|  00000000 00000000 00000000 00000000 ................ 000110
+|  00000000 00000000 00000000 00000000 ................ 000120
+|  00000000 00000000 00000000 00000000 ................ 000130
+|  00000000 00000000 00000000 00000000 ................ 000140
+|  00000000 00000000 00000000 00000000 ................ 000150
+|  00000000 00000000 00000000 00000000 ................ 000160
+|  00000000 00000000 00000000 00000000 ................ 000170
+|  00000000 00000000 00000000 00000000 ................ 000180
+|  00000000 00000000 00000000 00000000 ................ 000190
+|  00000000 00000000 00000000 00000000 ................ 0001A0
+|  00000000 00000000 00000000 00000000 ................ 0001B0
+|  00000000 00000000 00000000 00000000 ................ 0001C0
+|  00000000 00000000 00000000 00000000 ................ 0001D0
+|  00000000 00000000 00000000 00000000 ................ 0001E0
+|  00000000 00000000 00000000 00000000 ................ 0001F0
+: <CR><NUL>$<SP>
+# 48 WAIT "<NUL>$ "
+# 49 TYPE "DUMP/BLOCK=COUNT=1 SEQF.TXT"
+| DUMP/BLOCK=COUNT=1 SEQF.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQF.TXT;1 on 11-DEC-2026 18:53:27.90
+| File ID (1779,5,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  726F6620 7261646E 656C6143 00010016 ....Calendar for 000000
+|  66617453 00020022 79616473 65755420  Tuesday"...Staf 000010
+|  6E696E20 74612067 6E697465 656D2066 f meeting at nin 000020
+|  0002000C 6D6F6F52 206E656C 47202C65 e, Glen Room.... 000030
+|  6E610002 00096E6F 69746361 72662061 a fraction....an 000040
+|  72757463 654C0003 00130072 6568746F other.....Lectur 000050
+|  00040017 006E6576 656C6520 74612065 e at eleven..... 000060
+|  74612072 616E696D 65732068 636E754C Lunch seminar at 000070
+|  00000000 00000000 FFFF006E 6F6F6E20  noon........... 000080
+|  00000000 00000000 00000000 00000000 ................ 000090
+|  00000000 00000000 00000000 00000000 ................ 0000A0
+|  00000000 00000000 00000000 00000000 ................ 0000B0
+|  00000000 00000000 00000000 00000000 ................ 0000C0
+|  00000000 00000000 00000000 00000000 ................ 0000D0
+|  00000000 00000000 00000000 00000000 ................ 0000E0
+|  00000000 00000000 00000000 00000000 ................ 0000F0
+|  00000000 00000000 00000000 00000000 ................ 000100
+|  00000000 00000000 00000000 00000000 ................ 000110
+|  00000000 00000000 00000000 00000000 ................ 000120
+|  00000000 00000000 00000000 00000000 ................ 000130
+|  00000000 00000000 00000000 00000000 ................ 000140
+|  00000000 00000000 00000000 00000000 ................ 000150
+|  00000000 00000000 00000000 00000000 ................ 000160
+|  00000000 00000000 00000000 00000000 ................ 000170
+|  00000000 00000000 00000000 00000000 ................ 000180
+|  00000000 00000000 00000000 00000000 ................ 000190
+|  00000000 00000000 00000000 00000000 ................ 0001A0
+|  00000000 00000000 00000000 00000000 ................ 0001B0
+|  00000000 00000000 00000000 00000000 ................ 0001C0
+|  00000000 00000000 00000000 00000000 ................ 0001D0
+|  00000000 00000000 00000000 00000000 ................ 0001E0
+|  00000000 00000000 00000000 00000000 ................ 0001F0
+: <CR><NUL>$<SP>
+# 50 WAIT "<NUL>$ "
+# 51 TYPE "DUMP/BLOCK=COUNT=1 SEQI.TXT"
+| DUMP/BLOCK=COUNT=1 SEQI.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQI.TXT;1 on 11-DEC-2026 18:53:29.27
+| File ID (1780,5,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  726F6620 7261646E 656C6143 00070016 ....Calendar for 000000
+|  66617453 00080022 79616473 65755420  Tuesday"...Staf 000010
+|  6E696E20 74612067 6E697465 656D2066 f meeting at nin 000020
+|  0009000C 6D6F6F52 206E656C 47202C65 e, Glen Room.... 000030
+|  6E61000A 00096E6F 69746361 72662061 a fraction....an 000040
+|  72757463 654C000B 00130072 6568746F other.....Lectur 000050
+|  0000FFFF 006E6576 656C6520 74612065 e at eleven..... 000060
+|  00000000 00000000 00000000 00000000 ................ 000070
+|  00000000 00000000 00000000 00000000 ................ 000080
+|  00000000 00000000 00000000 00000000 ................ 000090
+|  00000000 00000000 00000000 00000000 ................ 0000A0
+|  00000000 00000000 00000000 00000000 ................ 0000B0
+|  00000000 00000000 00000000 00000000 ................ 0000C0
+|  00000000 00000000 00000000 00000000 ................ 0000D0
+|  00000000 00000000 00000000 00000000 ................ 0000E0
+|  00000000 00000000 00000000 00000000 ................ 0000F0
+|  00000000 00000000 00000000 00000000 ................ 000100
+|  00000000 00000000 00000000 00000000 ................ 000110
+|  00000000 00000000 00000000 00000000 ................ 000120
+|  00000000 00000000 00000000 00000000 ................ 000130
+|  00000000 00000000 00000000 00000000 ................ 000140
+|  00000000 00000000 00000000 00000000 ................ 000150
+|  00000000 00000000 00000000 00000000 ................ 000160
+|  00000000 00000000 00000000 00000000 ................ 000170
+|  00000000 00000000 00000000 00000000 ................ 000180
+|  00000000 00000000 00000000 00000000 ................ 000190
+|  00000000 00000000 00000000 00000000 ................ 0001A0
+|  00000000 00000000 00000000 00000000 ................ 0001B0
+|  00000000 00000000 00000000 00000000 ................ 0001C0
+|  00000000 00000000 00000000 00000000 ................ 0001D0
+|  00000000 00000000 00000000 00000000 ................ 0001E0
+|  00000000 00000000 00000000 00000000 ................ 0001F0
+: <CR><NUL>$<SP>
+# 52 WAIT "<NUL>$ "
+# 53 TYPE "DUMP/BLOCK=COUNT=1 SEQBIG.TXT"
+| DUMP/BLOCK=COUNT=1 SEQBIG.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQBIG.TXT;1 on 11-DEC-2026 18:53:30.77
+| File ID (1781,5,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  726F6620 7261646E 656C6143 FFFE0016 ..<xFE>.Calendar for 000000
+|  66617453 FFFF0022 79616473 65755420  Tuesday"...Staf 000010
+|  6E696E20 74612067 6E697465 656D2066 f meeting at nin 000020
+|  FFFF000C 6D6F6F52 206E656C 47202C65 e, Glen Room.... 000030
+|  6E61FFFF 00096E6F 69746361 72662061 a fraction....an 000040
+|  72757463 654CFFFF 00130072 6568746F other.....Lectur 000050
+|  0000FFFF 006E6576 656C6520 74612065 e at eleven..... 000060
+|  00000000 00000000 00000000 00000000 ................ 000070
+|  00000000 00000000 00000000 00000000 ................ 000080
+|  00000000 00000000 00000000 00000000 ................ 000090
+|  00000000 00000000 00000000 00000000 ................ 0000A0
+|  00000000 00000000 00000000 00000000 ................ 0000B0
+|  00000000 00000000 00000000 00000000 ................ 0000C0
+|  00000000 00000000 00000000 00000000 ................ 0000D0
+|  00000000 00000000 00000000 00000000 ................ 0000E0
+|  00000000 00000000 00000000 00000000 ................ 0000F0
+|  00000000 00000000 00000000 00000000 ................ 000100
+|  00000000 00000000 00000000 00000000 ................ 000110
+|  00000000 00000000 00000000 00000000 ................ 000120
+|  00000000 00000000 00000000 00000000 ................ 000130
+|  00000000 00000000 00000000 00000000 ................ 000140
+|  00000000 00000000 00000000 00000000 ................ 000150
+|  00000000 00000000 00000000 00000000 ................ 000160
+|  00000000 00000000 00000000 00000000 ................ 000170
+|  00000000 00000000 00000000 00000000 ................ 000180
+|  00000000 00000000 00000000 00000000 ................ 000190
+|  00000000 00000000 00000000 00000000 ................ 0001A0
+|  00000000 00000000 00000000 00000000 ................ 0001B0
+|  00000000 00000000 00000000 00000000 ................ 0001C0
+|  00000000 00000000 00000000 00000000 ................ 0001D0
+|  00000000 00000000 00000000 00000000 ................ 0001E0
+|  00000000 00000000 00000000 00000000 ................ 0001F0
+: <CR><NUL>$<SP>
+# 54 WAIT "<NUL>$ "
+# 55 TYPE "DUMP/BLOCK=COUNT=1 SEQZ.TXT"
+| DUMP/BLOCK=COUNT=1 SEQZ.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]SEQZ.TXT;1 on 11-DEC-2026 18:53:32.17
+| File ID (1782,5,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  726F6620 7261646E 656C6143 00000016 ....Calendar for 000000
+|  66617453 00000022 79616473 65755420  Tuesday"...Staf 000010
+|  6E696E20 74612067 6E697465 656D2066 f meeting at nin 000020
+|  0000000C 6D6F6F52 206E656C 47202C65 e, Glen Room.... 000030
+|  6E610000 00096E6F 69746361 72662061 a fraction....an 000040
+|  72757463 654C0000 00130072 6568746F other.....Lectur 000050
+|  0000FFFF 006E6576 656C6520 74612065 e at eleven..... 000060
+|  00000000 00000000 00000000 00000000 ................ 000070
+|  00000000 00000000 00000000 00000000 ................ 000080
+|  00000000 00000000 00000000 00000000 ................ 000090
+|  00000000 00000000 00000000 00000000 ................ 0000A0
+|  00000000 00000000 00000000 00000000 ................ 0000B0
+|  00000000 00000000 00000000 00000000 ................ 0000C0
+|  00000000 00000000 00000000 00000000 ................ 0000D0
+|  00000000 00000000 00000000 00000000 ................ 0000E0
+|  00000000 00000000 00000000 00000000 ................ 0000F0
+|  00000000 00000000 00000000 00000000 ................ 000100
+|  00000000 00000000 00000000 00000000 ................ 000110
+|  00000000 00000000 00000000 00000000 ................ 000120
+|  00000000 00000000 00000000 00000000 ................ 000130
+|  00000000 00000000 00000000 00000000 ................ 000140
+|  00000000 00000000 00000000 00000000 ................ 000150
+|  00000000 00000000 00000000 00000000 ................ 000160
+|  00000000 00000000 00000000 00000000 ................ 000170
+|  00000000 00000000 00000000 00000000 ................ 000180
+|  00000000 00000000 00000000 00000000 ................ 000190
+|  00000000 00000000 00000000 00000000 ................ 0001A0
+|  00000000 00000000 00000000 00000000 ................ 0001B0
+|  00000000 00000000 00000000 00000000 ................ 0001C0
+|  00000000 00000000 00000000 00000000 ................ 0001D0
+|  00000000 00000000 00000000 00000000 ................ 0001E0
+|  00000000 00000000 00000000 00000000 ................ 0001F0
+: <CR><NUL>$<SP>
+# 56 WAIT "<NUL>$ "
+# 57 TYPE "DUMP/BLOCK=COUNT=1 W2.TXT"
+| DUMP/BLOCK=COUNT=1 W2.TXT
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]W2.TXT;1 on 11-DEC-2026 18:53:33.45
+| File ID (1803,2,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  726F6620 7261646E 656C6143 00010016 ....Calendar for 000000
+|  00000000 0000FFFF 79616473 65755420  Tuesday........ 000010
+|  00000000 00000000 00000000 00000000 ................ 000020
+|  00000000 00000000 00000000 00000000 ................ 000030
+|  00000000 00000000 00000000 00000000 ................ 000040
+|  00000000 00000000 00000000 00000000 ................ 000050
+|  00000000 00000000 00000000 00000000 ................ 000060
+|  00000000 00000000 00000000 00000000 ................ 000070
+|  00000000 00000000 00000000 00000000 ................ 000080
+|  00000000 00000000 00000000 00000000 ................ 000090
+|  00000000 00000000 00000000 00000000 ................ 0000A0
+|  00000000 00000000 00000000 00000000 ................ 0000B0
+|  00000000 00000000 00000000 00000000 ................ 0000C0
+|  00000000 00000000 00000000 00000000 ................ 0000D0
+|  00000000 00000000 00000000 00000000 ................ 0000E0
+|  00000000 00000000 00000000 00000000 ................ 0000F0
+|  00000000 00000000 00000000 00000000 ................ 000100
+|  00000000 00000000 00000000 00000000 ................ 000110
+|  00000000 00000000 00000000 00000000 ................ 000120
+|  00000000 00000000 00000000 00000000 ................ 000130
+|  00000000 00000000 00000000 00000000 ................ 000140
+|  00000000 00000000 00000000 00000000 ................ 000150
+|  00000000 00000000 00000000 00000000 ................ 000160
+|  00000000 00000000 00000000 00000000 ................ 000170
+|  00000000 00000000 00000000 00000000 ................ 000180
+|  00000000 00000000 00000000 00000000 ................ 000190
+|  00000000 00000000 00000000 00000000 ................ 0001A0
+|  00000000 00000000 00000000 00000000 ................ 0001B0
+|  00000000 00000000 00000000 00000000 ................ 0001C0
+|  00000000 00000000 00000000 00000000 ................ 0001D0
+|  00000000 00000000 00000000 00000000 ................ 0001E0
+|  00000000 00000000 00000000 00000000 ................ 0001F0
+: <CR><NUL>$<SP>
+# 58 WAIT "<NUL>$ "
+# 59 TYPE "DUMP/BLOCK=COUNT=1 JOB.LOG"
+| DUMP/BLOCK=COUNT=1 JOB.LOG
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]JOB.LOG;1 on 11-DEC-2026 18:53:34.80
+| File ID (1788,5,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  206D6F72 6620656E 696C2041 8D01001B ....A line from  000000
+|  000D0062 6F6A2068 63746162 20656874 the batch job... 000010
+|  003A0072 6568746F 6E612064 6E418D01 ..And another.:. 000020
+|  20202020 20204D45 54535953 20208D01 ..  SYSTEM       000030
+|  20646574 616E696D 72657420 626F6A20  job terminated  000040
+|  31203632 30322D43 45442D31 31207461 at 11-DEC-2026 1 000050
+|  0A0D8D01 001D3834 2E33333A 35333A38 8:35:33.48...... 000060
+|  666E6920 676E6974 6E756F63 63412020   Accounting inf 000070
+|  20208D01 004E003A 6E6F6974 616D726F ormation:.N...   000080
+|  756F6320 4F2F4920 64657265 66667542 Buffered I/O cou 000090
+|  20202020 20202020 20202020 203A746E nt:              0000A0
+|  6B616550 20202020 20202020 20303320  30         Peak 0000B0
+|  7A697320 74657320 676E696B 726F7720  working set siz 0000C0
+|  20208D01 004E3738 33202020 20203A65 e:     387N...   0000D0
+|  746E756F 63204F2F 49207463 65726944 Direct I/O count 0000E0
+|  20202020 20202020 20202020 2020203A :                0000F0
+|  6B616550 20202020 20202020 20372020   7         Peak 000100
+|  3A657A69 7320656C 69662065 67617020  page file size: 000110
+|  20208D01 004E3231 31332020 20202020       3112N...   000120
+|  20202020 3A73746C 75616620 65676150 Page faults:     000130
+|  20202020 20202020 20202020 20202020                  000140
+|  6E756F4D 20202020 20202020 20393534 459         Moun 000150
+|  20202020 3A73656D 756C6F76 20646574 ted volumes:     000160
+|  20208D01 00563020 20202020 20202020          0V...   000170
+|  656D6974 20555043 20646567 72616843 Charged CPU time 000180
+|  2D564F4E 2D373120 20202020 2020203A :        17-NOV- 000190
+|  30302E30 303A3030 3A303020 38353831 1858 00:00:00.00 0001A0
+|  3A656D69 74206465 7370616C 45202020    Elapsed time: 0001B0
+|  2E30303A 30303A30 30203020 20202020      0 00:00:00. 0001C0
+|  00000000 00000000 00000000 FFFF3330 03.............. 0001D0
+|  00000000 00000000 00000000 00000000 ................ 0001E0
+|  00000000 00000000 00000000 00000000 ................ 0001F0
+: <CR><NUL>$<SP>
+# 60 WAIT "<NUL>$ "
+# 61 TYPE "DUMP/BLOCK=COUNT=1 JOBNEW.LOG"
+| DUMP/BLOCK=COUNT=1 JOBNEW.LOG
+|
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+|
+| Dump of file SYS$SYSDEVICE:[EDT167]JOBNEW.LOG;1 on 11-DEC-2026 18:53:36.29
+| File ID (1790,4,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  6874206D 6F726620 656E696C 20410019 ..A line from th 000000
+|  6E41000B 00626F6A 20686374 61622065 e batch job...An 000010
+|  59532020 00380072 6568746F 6E612064 d another.8.  SY 000020
+|  7420626F 6A202020 20202020 4D455453 STEM       job t 000030
+|  2D313120 74612064 6574616E 696D7265 erminated at 11- 000040
+|  333A3533 3A383120 36323032 2D434544 DEC-2026 18:35:3 000050
+|  6E756F63 63412020 0A0D001B 38342E33 3.48....  Accoun 000060
+|  6E6F6974 616D726F 666E6920 676E6974 ting information 000070
+|  49206465 72656666 75422020 004C003A :.L.  Buffered I 000080
+|  20202020 2020203A 746E756F 63204F2F /O count:        000090
+|  20202020 20202030 33202020 20202020        30        0000A0
+|  7320676E 696B726F 77206B61 65502020   Peak working s 0000B0
+|  37383320 20202020 3A657A69 73207465 et size:     387 0000C0
+|  63204F2F 49207463 65726944 2020004C L.  Direct I/O c 0000D0
+|  20202020 20202020 2020203A 746E756F ount:            0000E0
+|  20202020 20202020 20372020 20202020       7          0000F0
+|  7320656C 69662065 67617020 6B616550 Peak page file s 000100
+|  004C3231 31332020 20202020 3A657A69 ize:      3112L. 000110
+|  20203A73 746C7561 66206567 61502020   Page faults:   000120
+|  20202020 20202020 20202020 20202020                  000130
+|  6F4D2020 20202020 20202039 35342020   459         Mo 000140
+|  20203A73 656D756C 6F762064 65746E75 unted volumes:   000150
+|  20200054 30202020 20202020 20202020            0T.   000160
+|  656D6974 20555043 20646567 72616843 Charged CPU time 000170
+|  2D564F4E 2D373120 20202020 2020203A :        17-NOV- 000180
+|  30302E30 303A3030 3A303020 38353831 1858 00:00:00.00 000190
+|  3A656D69 74206465 7370616C 45202020    Elapsed time: 0001A0
+|  2E30303A 30303A30 30203020 20202020      0 00:00:00. 0001B0
+|  00000000 00000000 00000000 FFFF3330 03.............. 0001C0
+|  00000000 00000000 00000000 00000000 ................ 0001D0
+|  00000000 00000000 00000000 00000000 ................ 0001E0
+|  00000000 00000000 00000000 00000000 ................ 0001F0
+: <CR><NUL>$<SP>
+# 62 WAIT "<NUL>$ "
+# 64 NOTE "CASE X02 MOVE into its own range, and MOVE /QUERY, on lines that exist"
+# 65 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 66 WAIT "<CR>*"
+# 67 TYPE "MOVE 2 THRU 4 TO 3"
+| MOVE 2 THRU 4 TO 3
+| <CR>3 lines moved
+: <CR>*
+# 68 WAIT "<CR>*"
+# 69 TYPE "TYPE ."
+| TYPE .
+| <CR>    5      <SP>
+: <CR>*
+# 70 WAIT "<CR>*"
+# 71 TYPE "MOVE 2 THRU 4 TO 4"
+| MOVE 2 THRU 4 TO 4
+| <CR>3 lines moved
+: <CR>*
+# 72 WAIT "<CR>*"
+# 73 TYPE "MOVE 2 THRU 4 TO 2"
+| MOVE 2 THRU 4 TO 2
+| <CR>3 lines moved
+: <CR>*
+# 74 WAIT "<CR>*"
+# 75 TYPE "TYPE ."
+| TYPE .
+| <CR>    5      <SP>
+: <CR>*
+# 76 WAIT "<CR>*"
+# 77 TYPE "MOVE 2 THRU 4 TO 5"
+| MOVE 2 THRU 4 TO 5
+| <CR>3 lines moved
+: <CR>*
+# 78 WAIT "<CR>*"
+# 79 TYPE "TYPE ."
+| TYPE .
+| <CR>    5      <SP>
+: <CR>*
+# 80 WAIT "<CR>*"
+# 81 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Calendar for Tuesday
+|     2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+|     4       Lunch seminar at noon
+|     5      <SP>
+|     6       Calendar for Wednesday
+|     7       Budget review at ten
+|     8       Lunch with the auditors
+|     9       Planning meeting at two
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 82 WAIT "<CR>*"
+# 83 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 84 WAIT "<NUL>$ "
+# 85 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 86 WAIT "<CR>*"
+# 87 TYPE "MOVE 1 THRU 4 TO END /QUERY"
+| MOVE 1 THRU 4 TO END /QUERY
+| <CR>    1       Calendar for Tuesday
+: <CR>?
+# 88 WAIT QUIET 2
+# 89 TYPE "Y"
+| Y
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>?
+# 90 WAIT QUIET 2
+# 91 TYPE "N"
+| N
+| <CR>    3       Lecture at eleven
+: <CR>?
+# 92 WAIT QUIET 2
+# 93 TYPE "Y"
+| Y
+| <CR>    4       Lunch seminar at noon
+: <CR>?
+# 94 WAIT QUIET 2
+# 95 TYPE "Q"
+| Q
+| <CR>2 lines moved
+: <CR>*
+# 96 WAIT "<CR>*"
+# 97 TYPE "TYPE ."
+| TYPE .
+| <CR>[EOB]
+: <CR>*
+# 98 WAIT "<CR>*"
+# 99 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    2       Staff meeting at nine, Glen Room
+|     4       Lunch seminar at noon
+|     5      <SP>
+|     6       Calendar for Wednesday
+|     7       Budget review at ten
+|     8       Lunch with the auditors
+|     9       Planning meeting at two
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+|    13       Calendar for Tuesday
+|    14       Lecture at eleven
+| [EOB]
+: <CR>*
+# 100 WAIT "<CR>*"
+# 101 TYPE "MOVE 1 THRU 3 TO 9 /QUERY"
+| MOVE 1 THRU 3 TO 9 /QUERY
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>?
+# 102 WAIT QUIET 2
+# 103 TYPE "A"
+| A
+| <CR>1 line moved
+: <CR>*
+# 104 WAIT "<CR>*"
+# 105 TYPE "TYPE ."
+| TYPE .
+| <CR>    9       Planning meeting at two
+: <CR>*
+# 106 WAIT "<CR>*"
+# 107 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 108 WAIT "<NUL>$ "
+# 110 NOTE "CASE X03 LAST: after a range, a FIND, another buffer, a COPY"
+# 111 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 112 WAIT "<CR>*"
+# 113 TYPE "TYPE LAST"
+| TYPE LAST
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 114 WAIT "<CR>*"
+# 115 TYPE "TYPE 3 THRU 5"
+| TYPE 3 THRU 5
+| <CR>    3       Lecture at eleven
+|     4       Lunch seminar at noon
+|     5      <SP>
+: <CR>*
+# 116 WAIT "<CR>*"
+# 117 TYPE "TYPE LAST"
+| TYPE LAST
+| <CR>    3       Lecture at eleven
+: <CR>*
+# 118 WAIT "<CR>*"
+# 119 TYPE "TYPE 8"
+| TYPE 8
+| <CR>    8       Lunch with the auditors
+: <CR>*
+# 120 WAIT "<CR>*"
+# 121 TYPE "FIND 2"
+| FIND 2
+: <CR>*
+# 122 WAIT "<CR>*"
+# 123 TYPE "TYPE LAST"
+| TYPE LAST
+| <CR>    2       Staff meeting at nine, Glen Room
+: <CR>*
+# 124 WAIT "<CR>*"
+# 125 TYPE "TYPE 6"
+| TYPE 6
+| <CR>    6       Calendar for Wednesday
+: <CR>*
+# 126 WAIT "<CR>*"
+# 127 TYPE "FIND =OTHER"
+| FIND =OTHER
+: <CR>*
+# 128 WAIT "<CR>*"
+# 129 TYPE "INSERT;other text"
+| INSERT;other text
+| <CR>[EOB]
+: <CR>*
+# 130 WAIT "<CR>*"
+# 131 TYPE "TYPE LAST"
+| TYPE LAST
+| <CR>    6       Calendar for Wednesday
+: <CR>*
+# 132 WAIT "<CR>*"
+# 133 TYPE "FIND =MAIN"
+| FIND =MAIN
+: <CR>*
+# 134 WAIT "<CR>*"
+# 135 TYPE "TYPE LAST"
+| TYPE LAST
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 136 WAIT "<CR>*"
+# 137 TYPE "TYPE 9"
+| TYPE 9
+| <CR>    9       Planning meeting at two
+: <CR>*
+# 138 WAIT "<CR>*"
+# 139 TYPE "COPY 1 TO 4"
+| COPY 1 TO 4
+| <CR>1 line copied
+: <CR>*
+# 140 WAIT "<CR>*"
+# 141 TYPE "TYPE LAST"
+| TYPE LAST
+| <CR>    4       Lunch seminar at noon
+: <CR>*
+# 142 WAIT "<CR>*"
+# 143 TYPE "TYPE LAST THRU 7"
+| TYPE LAST THRU 7
+| <CR>           ^
+| Unexpected characters after end of command
+: <CR>*
+# 144 WAIT "<CR>*"
+# 145 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 146 WAIT "<NUL>$ "
+# 148 NOTE "CASE X04 RESEQUENCE /SEQUENCE with a zero"
+# 149 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 150 WAIT "<CR>*"
+# 151 TYPE "RESEQUENCE /SEQUENCE:0:0"
+| RESEQUENCE /SEQUENCE:0:0
+| <CR>12 lines resequenced
+: <CR>*
+# 152 WAIT "<CR>*"
+# 153 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0       Calendar for Tuesday
+|     0       Staff meeting at nine, Glen Room
+|     0       Lecture at eleven
+|     0       Lunch seminar at noon
+|     0      <SP>
+|     0       Calendar for Wednesday
+|     0       Budget review at ten
+|     0       Lunch with the auditors
+|     0       Planning meeting at two
+|     0      <SP>
+|     0       Calendar for Thursday
+|     0       Nothing planned
+| [EOB]
+: <CR>*
+# 154 WAIT "<CR>*"
+# 155 TYPE "RESEQUENCE /SEQUENCE:0:1"
+| RESEQUENCE /SEQUENCE:0:1
+| <CR>12 lines resequenced
+: <CR>*
+# 156 WAIT "<CR>*"
+# 157 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0       Calendar for Tuesday
+|     1       Staff meeting at nine, Glen Room
+|     2       Lecture at eleven
+|     3       Lunch seminar at noon
+|     4      <SP>
+|     5       Calendar for Wednesday
+|     6       Budget review at ten
+|     7       Lunch with the auditors
+|     8       Planning meeting at two
+|     9      <SP>
+|    10       Calendar for Thursday
+|    11       Nothing planned
+| [EOB]
+: <CR>*
+# 158 WAIT "<CR>*"
+# 159 TYPE "RESEQUENCE /SEQUENCE:1:0"
+| RESEQUENCE /SEQUENCE:1:0
+| <CR>12 lines resequenced
+: <CR>*
+# 160 WAIT "<CR>*"
+# 161 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Calendar for Tuesday
+|     1       Staff meeting at nine, Glen Room
+|     1       Lecture at eleven
+|     1       Lunch seminar at noon
+|     1      <SP>
+|     1       Calendar for Wednesday
+|     1       Budget review at ten
+|     1       Lunch with the auditors
+|     1       Planning meeting at two
+|     1      <SP>
+|     1       Calendar for Thursday
+|     1       Nothing planned
+| [EOB]
+: <CR>*
+# 162 WAIT "<CR>*"
+# 163 TYPE "RESEQUENCE /SEQUENCE:0.5:0.25"
+| RESEQUENCE /SEQUENCE:0.5:0.25
+| <CR>12 lines resequenced
+: <CR>*
+# 164 WAIT "<CR>*"
+# 165 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.5     Calendar for Tuesday
+|     0.75    Staff meeting at nine, Glen Room
+|     1       Lecture at eleven
+|     1.25    Lunch seminar at noon
+|     1.5    <SP>
+|     1.75    Calendar for Wednesday
+|     2       Budget review at ten
+|     2.25    Lunch with the auditors
+|     2.5     Planning meeting at two
+|     2.75   <SP>
+|     3       Calendar for Thursday
+|     3.25    Nothing planned
+| [EOB]
+: <CR>*
+# 166 WAIT "<CR>*"
+# 167 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 168 WAIT "<NUL>$ "
+# 170 NOTE "CASE X05 INCLUDE of a wildcard"
+# 171 TYPE "EDIT/EDT LIST.TXT;1"
+| EDIT/EDT LIST.TXT;1
+| <CR>    1       Calendar for Tuesday
+: <CR>*
+# 172 WAIT "<CR>*"
+# 173 TYPE "INCLUDE P*.TXT =W1"
+| INCLUDE P*.TXT =W1
+| <CR>Include file could not be opened
+| File name:P*.TXT
+| %RMS-F-FNM, error in file name
+: <CR>*
+# 174 WAIT "<CR>*"
+# 175 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=MAIN   1*      lines
+|  PASTE  No      lines
+: <CR>*
+# 176 WAIT "<CR>*"
+# 177 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       Calendar for Tuesday
+|     2       Staff meeting at nine, Glen Room
+|     3       Lecture at eleven
+|     4       Lunch seminar at noon
+|     5      <SP>
+|     6       Calendar for Wednesday
+|     7       Budget review at ten
+|     8       Lunch with the auditors
+|     9       Planning meeting at two
+|    10      <SP>
+|    11       Calendar for Thursday
+|    12       Nothing planned
+| [EOB]
+: <CR>*
+# 178 WAIT "<CR>*"
+# 179 TYPE "INCLUDE *.TXT =W2"
+| INCLUDE *.TXT =W2
+: <CR>*
+# 180 WAIT "<CR>*"
+# 181 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=W2     12      lines
+|  MAIN   12      lines
+|  PASTE  No      lines
+: <CR>*
+# 182 WAIT "<CR>*"
+# 183 TYPE "INCLUDE S*.TXT;* =W3"
+| INCLUDE S*.TXT;* =W3
+| <CR>Include file could not be opened
+| File name:S*.TXT;*
+| %RMS-F-FNM, error in file name
+: <CR>*
+# 184 WAIT "<CR>*"
+# 185 TYPE "SHOW BUFFER"
+| SHOW BUFFER
+| <CR>=W2     12      lines
+|  MAIN   12      lines
+|  PASTE  No      lines
+: <CR>*
+# 186 WAIT "<CR>*"
+# 187 TYPE "TYPE BEGIN THRU 2"
+| TYPE BEGIN THRU 2
+| <CR>    1       Calendar for Tuesday
+|     2       Staff meeting at nine, Glen Room
+: <CR>*
+# 188 WAIT "<CR>*"
+# 189 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 190 WAIT "<NUL>$ "
+# 192 NOTE "CASE X06 FILL: the numbers it gives, the width exactly reached"
+# 193 TYPE "EDIT/EDT PARA.TXT;1"
+| EDIT/EDT PARA.TXT;1
+| <CR>    1       With regard to your letter of January 4th,
+: <CR>*
+# 194 WAIT "<CR>*"
+# 195 TYPE "SET WRAP 200"
+| SET WRAP 200
+: <CR>*
+# 196 WAIT "<CR>*"
+# 197 TYPE "FILL 1 THRU 6"
+| FILL 1 THRU 6
+: <CR>*
+# 198 WAIT "<CR>*"
+# 199 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       With regard to your letter of January 4th, I am unable to satisfy yo
+| <CR>ur need for terminals that scroll sideways.  To the best of my knowledge, no suc
+| <CR>h terminals are available on today's market. We do,
+|     2       however, have an editor named EDT with this capability.<SP>
+|     7      <SP>
+|     8          An indented line starts the second paragraph,
+|     9       and a long word: Supercalifragilisticexpialidociousandsomemoretext
+|    10         <SP>
+|    11       Tab inside a line to be filled.
+|    12       Last.
+| [EOB]
+: <CR>*
+# 200 WAIT "<CR>*"
+# 201 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 202 WAIT "<NUL>$ "
+# 203 TYPE "EDIT/EDT PARA.TXT;1"
+| EDIT/EDT PARA.TXT;1
+| <CR>    1       With regard to your letter of January 4th,
+: <CR>*
+# 204 WAIT "<CR>*"
+# 205 TYPE "SET WRAP 20"
+| SET WRAP 20
+: <CR>*
+# 206 WAIT "<CR>*"
+# 207 TYPE "FILL 1 THRU 2"
+| FILL 1 THRU 2
+: <CR>*
+# 208 WAIT "<CR>*"
+# 209 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     With regard to your
+|     0.2     letter of January
+|     0.3     4th, I am unable to
+|     0.4     satisfy your need
+|     1.4     for terminals<SP>
+|     3       that scroll sideways.  To the best of my knowledge,
+|     4       no such terminals are available on today's market.
+|     5       We do, however,
+|     6       have an editor named EDT with this capability.
+|     7      <SP>
+|     8          An indented line starts the second paragraph,
+|     9       and a long word: Supercalifragilisticexpialidociousandsomemoretext
+|    10         <SP>
+|    11       Tab inside a line to be filled.
+|    12       Last.
+| [EOB]
+: <CR>*
+# 210 WAIT "<CR>*"
+# 211 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 212 WAIT "<NUL>$ "
+# 213 TYPE "EDIT/EDT PARA.TXT;1"
+| EDIT/EDT PARA.TXT;1
+| <CR>    1       With regard to your letter of January 4th,
+: <CR>*
+# 214 WAIT "<CR>*"
+# 215 TYPE "SET WRAP 30"
+| SET WRAP 30
+: <CR>*
+# 216 WAIT "<CR>*"
+# 217 TYPE "FILL 3"
+| FILL 3
+: <CR>*
+# 218 WAIT "<CR>*"
+# 219 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       With regard to your letter of January 4th,
+|     2       I am unable to satisfy your need for terminals
+|     2.1     that scroll sideways.  To the
+|     2.2     best of my knowledge,<SP>
+|     4       no such terminals are available on today's market.
+|     5       We do, however,
+|     6       have an editor named EDT with this capability.
+|     7      <SP>
+|     8          An indented line starts the second paragraph,
+|     9       and a long word: Supercalifragilisticexpialidociousandsomemoretext
+|    10         <SP>
+|    11       Tab inside a line to be filled.
+|    12       Last.
+| [EOB]
+: <CR>*
+# 220 WAIT "<CR>*"
+# 221 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 222 WAIT "<NUL>$ "
+# 223 TYPE "EDIT/EDT WIDTH.TXT;1"
+| EDIT/EDT WIDTH.TXT;1
+| <CR>    1       aaaaa bbbb cccc dddd eeee ffff gggg hhhh
+: <CR>*
+# 224 WAIT "<CR>*"
+# 225 TYPE "SET WRAP 40"
+| SET WRAP 40
+: <CR>*
+# 226 WAIT "<CR>*"
+# 227 TYPE "FILL 1 THRU 2"
+| FILL 1 THRU 2
+: <CR>*
+# 228 WAIT "<CR>*"
+# 229 TYPE "FILL 4"
+| FILL 4
+: <CR>*
+# 230 WAIT "<CR>*"
+# 231 TYPE "FILL 6 THRU 11"
+| FILL 6 THRU 11
+: <CR>*
+# 232 WAIT "<CR>*"
+# 233 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     aaaaa bbbb cccc dddd eeee ffff gggg hhhh
+|     1.1     iiii<SP>
+|     3      <SP>
+|     3.1     aaaaaaaaa bbbbbbbbb ccccccccc dddddddd.<SP>
+|     3.2     Next word.<SP>
+|     5      <SP>
+|     6       one two three four five six<SP>
+| [EOB]
+: <CR>*
+# 234 WAIT "<CR>*"
+# 235 TYPE "SET WRAP 39"
+| SET WRAP 39
+: <CR>*
+# 236 WAIT "<CR>*"
+# 237 TYPE "FILL 1 THRU 2"
+| FILL 1 THRU 2
+: <CR>*
+# 238 WAIT "<CR>*"
+# 239 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    0.1     aaaaa bbbb cccc dddd eeee ffff gggg hhhh
+|     1.1     iiii<SP>
+|     3      <SP>
+|     3.1     aaaaaaaaa bbbbbbbbb ccccccccc dddddddd.<SP>
+|     3.2     Next word.<SP>
+|     5      <SP>
+|     6       one two three four five six<SP>
+| [EOB]
+: <CR>*
+# 240 WAIT "<CR>*"
+# 241 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 242 WAIT "<NUL>$ "
+# 243 TYPE "EDIT/EDT WIDTH.TXT;1"
+| EDIT/EDT WIDTH.TXT;1
+| <CR>    1       aaaaa bbbb cccc dddd eeee ffff gggg hhhh
+: <CR>*
+# 244 WAIT "<CR>*"
+# 245 TYPE "SET WRAP 2"
+| SET WRAP 2
+: <CR>*
+# 246 WAIT "<CR>*"
+# 247 TYPE "FILL 6 THRU 11"
+| FILL 6 THRU 11
+: <CR>*
+# 248 WAIT "<CR>*"
+# 249 TYPE "TYPE WHOLE"
+| TYPE WHOLE
+| <CR>    1       aaaaa bbbb cccc dddd eeee ffff gggg hhhh
+|     2       iiii
+|     3      <SP>
+|     4       aaaaaaaaa bbbbbbbbb ccccccccc dddddddd.  Next word.
+|     5      <SP>
+|     5.1     one
+|     5.2     two
+|     6.2     three
+|     7.2     four
+|     8.2     five
+|     9.2     six
+| [EOB]
+: <CR>*
+# 250 WAIT "<CR>*"
+# 251 TYPE "QUIT"
+| QUIT
+|
+: <ESC>[m<ESC>)B
+: <ESC>[;r
+| <ESC>[24H<CR><ESC>>
+: <NUL>$<SP>
+# 252 WAIT "<NUL>$ "
+# 254 NOTE "CASE X07 the directory at the end"
+# 255 TYPE "DIRECTORY"
+| DIRECTORY
+|
+| Directory SYS$SYSDEVICE:[EDT167]
+|
+| ATTR.COM;1          EMPTYP.TXT;1        FILLED.TXT;1        FILLED2.TXT;1     <SP>
+| JOB.COM;1           JOB.LOG;1           JOBNEW.LOG;1        LIST.TXT;1        <SP>
+| LONG.LIS;1          MKSEARCH.COM;1      MKSPECIAL.COM;1     P2.LIS;1          <SP>
+| PARA.TXT;1          PART.LIS;1          PART.TXT;1          PRINTED.LIS;1     <SP>
+| SEARCH.TXT;1        SEQBIG.TXT;1        SEQF.TXT;1          SEQI.TXT;1        <SP>
+| SEQW.TXT;1          SEQX.TXT;1          SEQZ.TXT;1          SPECIAL.TXT;1     <SP>
+| STM.FDL;1           STM.TXT;2           STM.TXT;1           STMCR.FDL;1       <SP>
+| STMCR.TXT;2         STMCR.TXT;1         STMLF.FDL;1         STMLF.TXT;2       <SP>
+| STMLF.TXT;1         SUBST.TXT;1         TABBED.TXT;1        W2.TXT;1          <SP>
+| WIDTH.TXT;1        <SP>
+|
+| Total of 37 files.
+: <CR><NUL>$<SP>
+# 256 WAIT "<NUL>$ "
+# 257 TYPE "SET DEFAULT SYS$LOGIN"
+| SET DEFAULT SYS$LOGIN
+: <CR><NUL>$<SP>
+# 258 WAIT "<NUL>$ "
+# 259 NOTE "CASE END"
+# script testdata/edt167/edt167c.script ended, 0 failures
