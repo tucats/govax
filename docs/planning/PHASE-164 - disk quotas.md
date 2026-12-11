@@ -2,8 +2,9 @@
 
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
-2026-12-11; the probe (subtask 2) is still to run, and its answers
-(subtask 3) may change Part B. "Where things stand", after the progress
+2026-12-11, and confirmed by the author the same day. The probe (subtask
+2) is prepared and waits for the author's simh run; its answers (subtask
+3) may change Part B. "Where things stand", after the progress
 log, is the follow-up list.
 
 The author's request (2026-12-11): a new phase, "disk quotas". It
@@ -57,7 +58,7 @@ only report OPENQUOTA.
 - *HP OpenVMS I/O User's Reference Manual* (OpenVMS 8.3, AA-PV6SG-TK,
   from the same archived set as Phase 163's messages manuals,
   `https://www.digiater.nl/openvms/doc/alpha-v8.3/83final/aa_pv6sg_tk/aa_pv6sg_tk.PDF`;
-  not committed). Chapter 1, the ACP-QIO interface, section 1.6.8.4,
+  not committed; used with the author's leave, 2026-12-11). Chapter 1, the ACP-QIO interface, section 1.6.8.4,
   "Disk Quotas", has the quota file's place (the MFD of relative volume
   1, `QUOTA.SYS;1`), the six `IO$_ACPCONTROL` functions (A.3), the
   wildcard and modify flags, `FIB$L_WCC` as the search context, the P2,
@@ -403,9 +404,9 @@ batch job ([200,201], no privileges) for a user held to a quota.
    call the same rms API the ACP functions use (Decision 7), so SYSMAN
    and a VAX program can't disagree. *(A PL/I SYSMAN over
    `IO$_ACPCONTROL`, as TYPE and WHAT are, is the alternative. It is
-   rejected for now because SYSMAN's frame (environments, DO,
-   profiles) is mostly process machinery Go already has. The author
-   may choose otherwise.)*
+   rejected because SYSMAN's frame (environments, DO, profiles) is
+   mostly process machinery Go already has. The author confirmed Go,
+   and this scope, 2026-12-11.)*
 7. **`IO$_ACPCONTROL`'s quota functions** in the disk driver, over
    rms's quota API: ENA, DSA, ADD, EXA, MOD, and REM, with
    `FIB$V_ALL_MEM`, `ALL_GRP`, `MOD_*`, `FIB$L_WCC`, P2–P4, and the
@@ -443,6 +444,7 @@ batch job ([200,201], no privileges) for a user held to a quota.
    volume on RQ1, then asks A.6's questions 1 to 9 at the console and
    in TESTER batch jobs, with a README. Question 10 waits for subtask
    4's constants and runs in round 2. **Needs the author's simh run.**
+   (Prepared 2026-12-11.)
 3. **The probe's answers**: A.6 settled in a new A.7, Part B adjusted,
    VMS's QUOTA.SYS bytes kept as a fixture.
 4. **QUOTA.SYS in ods2**: the record in `ondisk`, the quota file in
@@ -488,8 +490,41 @@ batch job ([200,201], no privileges) for a user held to a quota.
   Reference Manual is HP's (the 8.3 archive Phase 163's messages
   manuals came from); it is used under the same leave, which the
   author is asked to confirm.
+- The author confirmed the plan (2026-12-11): the I/O User's Reference
+  Manual may be used, SYSMAN is Go like AUTHORIZE, and SYSMAN's scope
+  is Decision 6's (DISKQUOTA and the frame around it).
+- Subtask 2, prepared: `testdata/dq164`. `genscript.py` writes
+  `dq164.script` (12 cases), for Phase 143's driver with `--ctrl-e`.
+  A blank RX33 container is attached to RQ1 and initialized by VMS, so
+  every count and every byte of QUOTA.SYS is VMS's own. Directories
+  and FDL files (sequential files of 5, 20, 90, and 100 blocks, FILE
+  ALLOCATION, cluster 1 so allocations are exact) are made before the
+  quota file. The cases ask A.6's questions 1 to 9:
+  - SYSMAN's frame and every DISKQUOTA command before the file exists
+    (M1A).
+  - CREATE, [0,0], REBUILD, and the file dumped (M2A).
+  - Entries added, changed, and removed, each command also in error,
+    SHOW's forms, and dumps with quotas on and off, to see where a
+    removed entry goes (M3A).
+  - What a directory, a header, a file, a truncation, and an owner
+    change are charged, and EXQUOTA (U4A).
+  - TESTER's limit in a batch job: a create that crosses the quota but
+    not the overdraft, then an open file appended until VMS refuses
+    (U5A).
+  - MODIFY below the usage and SHOW QUOTA's OVERDRAWN (U6A).
+  - Stale usage, ANALYZE/DISK_STRUCTURE's INCQUOTA and /REPAIR, and
+    REBUILD (R7A).
+  - Final dumps (F8A).
+  - MOUNT /QUOTA and /NOQUOTA, SHOW QUOTA's forms, and DELETE of
+    QUOTA.SYS while quotas are on, after a host copy of the container
+    by simh's `!` (T9A).
+
+  A resource identifier, DQ164ID, is made with AUTHORIZE for the run
+  and removed at its end. Steps where SYSMAN might ask something type a
+  Return after 20 seconds. The script parses with the driver; it hasn't
+  run.
 
 ## Where things stand
 
-- Subtask 2 (the probe) is next; its script needs the author's simh
-  run.
+- Subtask 2's run is the author's: `testdata/dq164/README.md`, "Running
+  it". Subtask 3 reads its log and the container VMS leaves.

@@ -1,0 +1,119 @@
+# The Phase 164 probe: disk quotas
+
+These fixtures are subtask 2 ("The probe, round 1") of
+`docs/planning/PHASE-164 - disk quotas.md`. On a scratch volume that VMS
+initializes itself, VMS 7.1 is asked how it keeps disk quotas: the bytes
+of the QUOTA.SYS it writes, what SYSMAN's DISKQUOTA commands say, SHOW
+QUOTA's text, what each kind of file is charged, where the limit stops a
+user without privileges (TESTER, in a batch job), MOUNT `/QUOTA` and
+`/NOQUOTA`, and ANALYZE/DISK_STRUCTURE's INCQUOTA. The phase doc's A.6
+lists the questions; this round asks questions 1 to 9. Questions 10 (the
+`IO$_ACPCONTROL` functions from a MACRO program) and 11 (a quota file
+govax wrote, on VMS) are round 2's, subtask 10.
+
+| File | What it holds |
+| ---- | ------------- |
+| `genscript.py` | Writes `dq164.script`; run it after changing it |
+| `dq164.script` | The cases, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
+| `vax/dq164.raw` | VMS's bytes, the log of the run (not yet run) |
+
+## The volume
+
+A blank RX33 container (2,400 blocks), `testdata/disks/dq164.dsk`, local
+only like every container. The script attaches it to RQ1, and VMS
+initializes it (`INITIALIZE/CLUSTER=1/HEADERS=100 DUA1: DQ164`, owner
+SYSTEM's UIC, [1,4]). A cluster of 1 makes every allocation exact. Its
+directories are made before the quota file is, so that DISKQUOTA CREATE
+meets a volume that already has files:
+
+| Directory | Owner | What |
+| --------- | ----- | ---- |
+| `[FDL]` | [1,4], W:RE | DQ5, DQ20, DQ90, DQ100.FDL: sequential files of 5, 20, 90, 100 blocks (FILE ALLOCATION) |
+| `[TESTER]` | [200,201] | TESTER's files in U5A |
+| `[Q]` | [1,4] | SYSTEM's files in U4A and R7A, some given to other owners |
+
+The quota entries M3A makes (the numbers are chosen so each shows up in
+a dump):
+
+| Owner | Quota | Overdraft |
+| ----- | ----- | --------- |
+| [0,0] | 1000 | 100 (M2A) |
+| [200,201] (TESTER) | 200 | 50 |
+| [200,202] | [0,0]'s | [0,0]'s |
+| [300,1] | 10 | 0, then 7 |
+| [300,2] | 22 | 2, then removed |
+| [300,3] | 33 | 3 |
+| [300,4] | 55 / 5, removed, then 66 / 6 | |
+| DQ164ID (a resource identifier, S00) | 44 | 4 |
+| [1,4] | 1, then 1000 / 100 (U4A) | |
+
+## What the cases do
+
+| Case | What |
+| ---- | ---- |
+| S00 | The symbol MK (writes `ENDMARK`, which each DCL step waits for), the terminal 132 wide, the version and node name, SYSTEM's privileges, whether SYS$SYSTEM has SYSMAN.EXE and the old DISKQUOTA.EXE, SHOW QUOTA on the system disk, and the identifier DQ164ID made with AUTHORIZE (from SYS$SYSTEM) |
+| D0A | The blank container attached to RQ1 and initialized by VMS; MOUNT/QUOTA with no quota file (QUOTAFNF?), then MOUNT/SYSTEM; SHOW DEVICE/FULL, SHOW QUOTA (QFNOTACT?); the directories and FDL files |
+| M1A | SYSMAN's frame: SHOW ENVIRONMENT, PROFILE, TIMEOUT; unknown commands; every DISKQUOTA command before there is a quota file, and on devices that aren't the volume; DO; SET PROFILE/DEFAULT; SET ENVIRONMENT/NODE to a node that doesn't exist; HELP DISKQUOTA SHOW; Ctrl/Z |
+| M2A | DISKQUOTA CREATE (twice), SHOW of the new file, MODIFY [0,0], REBUILD; SHOW DEVICE; SHOW QUOTA; QUOTA.SYS dumped (DIRECTORY/FULL, DUMP/HEADER, DUMP, DUMP/RECORD) |
+| M3A | ADD, MODIFY, REMOVE, DELETE, each also in error (a duplicate, [0,0], no entry, a bad UIC, a bad name, bad numbers); SHOW `*`, `[300,*]`, `[*,201]`, by name, by identifier, with no owner, /OUTPUT; ENABLE and DISABLE twice; the file dumped with quotas on and off (does a removed entry leave a hole that ADD reuses?) |
+| U4A | What is charged, as SYSTEM: a directory (and one of 10 blocks), a file SYSTEM makes in TESTER's directory, a file of 5 blocks, one of no blocks, SET FILE/TRUNCATE; SET FILE/OWNER_UIC to an owner without room, one with room, one with no entry, and the identifier; SYSTEM held to a quota of 1 with EXQUOTA and without it (and COPY without it) |
+| U5A | The limit, in a batch job as TESTER (quota 200, overdraft 50): files of 0, 100, 90, then 20 blocks (the last crossing 200 but not 250); then an open file appended a block at a time until VMS refuses (does the extend of an open file get the overdraft?); creates and COPY when over; a DELETE; SHOW QUOTA of another user's entry; SYSMAN without OPER |
+| U6A | MODIFY to a quota below the usage (its warning), and SHOW QUOTA's OVERDRAWN line |
+| R7A | Files created and given to owners while quotas are off, one to an owner with no entry; ENABLE; ANALYZE/DISK_STRUCTURE (INCQUOTA), /REPAIR, again; more stale usage, then REBUILD (does it add the missing owner?) |
+| F8A | QUOTA.SYS dumped with usage in it, quotas on and off |
+| T9A | SHOW QUOTA's forms (the default disk, /USER by name and identifier, /DISK with no value); DISMOUNT and MOUNT (quotas on again after DISABLE?), MOUNT/NOQUOTA, ENABLE on a /NOQUOTA mount, MOUNT/QUOTA; SHOW DEVICE/FULL and /FILES/SYSTEM; then a host copy of the container (simh's `!`) and DELETE of QUOTA.SYS while quotas are on |
+| Z99 | RQ1 detached, the identifier removed, the terminal's width put back, the files deleted |
+
+Some SYSMAN commands might ask something (a password for SET
+ENVIRONMENT/NODE, a confirmation for REMOVE [0,0] or a quota below the
+usage). Those steps type a Return if the prompt hasn't come back in 20
+seconds. If a step stops at its timeout anyway, answer by hand, get back
+to the prompt the case expects (`SYSMAN> ` or `$ `), then press Ctrl/\ to
+go on with the next case.
+
+## What the run changes on the VAX
+
+- The rights identifier DQ164ID is added to RIGHTSLIST (S00) and removed
+  (Z99).
+- SYS$BATCH is started (U5A), and left started.
+- RQ1 (DUA1:) is detached and set to an RX33 (D0A), attached to
+  `dq164.dsk`, and left detached by Z99. If your simh setup attaches
+  something else to RQ1, attach it again afterwards.
+- In SYS$LOGIN: DQ164S.LIS, SYSMAN.LIS, and DQ164T.COM, deleted by Z99.
+  In `SYS$SYSDEVICE:[TESTER]`, the batch job's log, deleted by U5A.
+- The global symbol MK, deleted by Z99. The local symbol W0 stays until
+  you log out.
+- The terminal is set /PAGE=0 and back to its width by Z99, but its page
+  length isn't put back.
+- SYSTEM's EXQUOTA privilege is turned off and on again in U4A.
+
+Nothing else writes to the system disk. Every quota command names DUA1:,
+the scratch volume, so no quota file is made or changed anywhere else.
+
+## Running it
+
+On the Mac, from the repository root (simh must run there too: the
+script attaches `testdata/disks/dq164.dsk` by that relative path):
+
+1. Make the blank container, and the directory the log goes in:
+
+        dd if=/dev/zero of=testdata/disks/dq164.dsk bs=512 count=2400
+        mkdir -p testdata/dq164/vax
+
+2. Start simh as you always do, behind the driver, with `--ctrl-e` (the
+   script stops simh with Ctrl/E to attach the volume), in the same
+   Terminal window:
+
+        python3 testdata/tt143/ttprobe.py --ctrl-e --script testdata/dq164/dq164.script --log testdata/dq164/vax/dq164.raw -- vax <your simh .ini>
+
+3. Boot, log in as SYSTEM, make sure DUA1: isn't mounted
+   (`SHOW DEVICE DUA1:`), and at the `$ ` prompt press Ctrl/\. The
+   script runs every case; it takes several minutes, mostly U5A's batch
+   job. The log ends with `#### END`. Log out and leave simh as you
+   would.
+
+4. Keep `testdata/disks/dq164.dsk` and, if simh made it,
+   `testdata/disks/dq164.vms` (the volume before T9A's DELETE). These are
+   VMS's own quota volume, for govax's reading of QUOTA.SYS and its
+   ANALYZE to be checked against. Don't run step 1 again before subtask 3
+   has read them.
