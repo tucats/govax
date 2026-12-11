@@ -78,17 +78,37 @@ var (
 	ssIndexFileFull = vmsConst("SS$_IDXFILEFULL")
 )
 
+// rmsExtendFailed is RMS$_EXT, "ACP file extend failed", and
+// ssExDiskQuota the STV a disk quota gives it, or RMS$_CRE: a file
+// refused for its owner's quota. VMS 7.1 said %RMS-E-CRE over
+// %SYSTEM-F-EXDISKQUOTA for a create, and %RMS-E-EXT over it for an
+// extend (testdata/dq164).
+var (
+	rmsExtendFailed = vmsConst("RMS$_EXT")
+	ssExDiskQuota   = vmsConst("SS$_EXDISKQUOTA")
+)
+
+// OverQuota reports whether err is an allocation a disk quota refused
+// (volume.ErrDiskQuota).
+func OverQuota(err error) bool {
+	return errors.Is(err, volume.ErrDiskQuota)
+}
+
 // Status is RMS$_CRE, the condition a CreateError is reported as.
 func (e *CreateError) Status() uint32 { return rmsCreateFailed }
 
 // createFailure says whether err is a header the volume couldn't make, and
-// if so its STV: SS$_HEADERFULL or SS$_IDXFILEFULL.
+// if so its STV: SS$_HEADERFULL, SS$_IDXFILEFULL, or SS$_EXDISKQUOTA for
+// a file (its header, or the blocks it is made with) its owner's disk
+// quota refused.
 func createFailure(err error) (uint32, bool) {
 	switch {
 	case errors.Is(err, volume.ErrHeaderFull):
 		return ssHeaderFull, true
 	case errors.Is(err, volume.ErrIndexFileFull):
 		return ssIndexFileFull, true
+	case OverQuota(err):
+		return ssExDiskQuota, true
 	}
 
 	return 0, false

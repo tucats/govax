@@ -352,7 +352,7 @@ func (o *SecurityObject) SetOwnerProtection(owner security.UIC, protection secur
 		return ErrNoPrivilege
 	}
 
-	return updateAttributes(o.file, func(a *ACPAttributes) {
+	return updateAttributesAs(o.creds, o.file, func(a *ACPAttributes) {
 		a.Owner, a.Protection = uint32(owner), uint16(protection)
 	})
 }

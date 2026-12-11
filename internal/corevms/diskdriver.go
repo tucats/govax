@@ -129,6 +129,7 @@ var acpStatuses = []struct {
 	{rms.ErrACPBadBlock, vmsdef.Symbols["SS$_BADPARAM"]},
 	{rms.ErrACPBadHeader, vmsdef.Symbols["SS$_FILESTRUCT"]},
 	{rms.ErrACPDeviceFull, vmsdef.Symbols["SS$_DEVICEFULL"]},
+	{rms.ErrACPDiskQuota, vmsdef.Symbols["SS$_EXDISKQUOTA"]},
 	{rms.ErrACPDuplicate, vmsdef.Symbols["SS$_DUPFILENAME"]},
 	{rms.ErrACPDirNotEmpty, vmsdef.Symbols["SS$_DIRNOTEMPTY"]},
 	{rms.ErrACPProtected, vmsdef.Symbols["SS$_NOPRIV"]},

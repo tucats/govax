@@ -467,7 +467,7 @@ func (w *volumeRestore) fill(f *volume.File, saved ondisk.RecAttr, owner ondisk.
 		}
 
 		if err := volume.Extend(f, w.bm, w.ib, allocation-f.Blocks()); err != nil {
-			return fmt.Errorf("%w: %v", ErrACPDeviceFull, err)
+			return acpExtendError(err)
 		}
 	}
 
@@ -569,6 +569,7 @@ func (w *volumeRestore) restoreDirectory(parent *volume.Directory, spec filespec
 		Owner:        &owner,
 		Protection:   &protection,
 		Allocation:   w.file.Allocated,
+		Requester:    NewQuotaRequester(w.who.creds),
 	}, w.bm, w.ib)
 	if err != nil {
 		return result, err

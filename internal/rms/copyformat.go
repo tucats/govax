@@ -351,6 +351,7 @@ func createLaidOutFile(who creator, destVol *volume.Volume, destDir *volume.Dire
 		return 0, err
 	}
 
+	defer dropRefusedOutput(destDir, fullName, version, destBm, destIb, &err)
 	defer releaseNewFile(hold, &err)
 
 	if layout.raw {

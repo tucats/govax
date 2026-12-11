@@ -98,10 +98,11 @@ var TerminalSwitches = []TerminalSwitch{
 	{"WRAP", "TT$M_WRAP", false},
 }
 
-// setNotSet is SET's NOTSET condition, "error modifying !AS", a warning
-// after SET TERMINAL (unconfirmed: the probe's logs show the message, not
-// its value).
-var setNotSet = setStatus("", 6, 0)
+// setNotSet is SET's NOTSET condition, "error modifying !AS", its own
+// message 17 (VMS 7.1's %X1077808A, an error after SET FILE/OWNER_UIC:
+// testdata/dq164), a warning after SET TERMINAL (that severity
+// unconfirmed: the probe's logs show the message, not its value).
+var setNotSet = setStatus("", 17, 0)
 
 // SetTerminal is SET TERMINAL: the terminal's characteristics, as opts
 // change them. /INQUIRE asks the terminal what it is (corevms's

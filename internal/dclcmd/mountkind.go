@@ -36,6 +36,12 @@ type MountQualifiers struct {
 	// grammar refuses two of together (%DCL-E-BADQUALIFIERCOMBO). NoShare is
 	// /NOSHARE: a private volume, in a single-user session too.
 	System, Group, Share, NoShare bool
+
+	// Quota is /QUOTA, and NoQuota /NOQUOTA: a volume's disk quotas stay
+	// off for this mount (docs/planning/PHASE-164 - disk quotas.md,
+	// Decision 5). Neither is the default, which turns them on when the
+	// volume has a quota file.
+	Quota, NoQuota bool
 }
 
 // mountAllocationMode is the access mode MOUNT allocates a private

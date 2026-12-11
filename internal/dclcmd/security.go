@@ -137,6 +137,9 @@ var (
 	// F17).
 	setSearchFail = setStatus("SEARCHFAIL", 0, 4)
 	setWriteErr   = setStatus("WRITEERR", 0, 4)
+
+	// The SET FILE/OWNER_UIC refused for its new owner's disk quota.
+	ssExDiskQuota = vmsdef.Symbols["SS$_EXDISKQUOTA"]
 	setSyntax     = setStatus("SYNTAX", 0, 4)
 	setModified   = setStatus("", 1, 3)
 	setProtected  = setStatus("", 79, 3)
@@ -699,6 +702,15 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 		changed = true
 
 		if err := o.SetOwnerProtection(owner, protection); err != nil {
+			// A new owner whose disk quota hasn't room for the file: VMS
+			// 7.1's NOTSET over EXDISKQUOTA, the owner unchanged
+			// (testdata/dq164).
+			if rms.OverQuota(err) {
+				report.message(setNotSet&^7|2, "SET-E-NOTSET, error modifying "+o.Name, ssExDiskQuota)
+
+				return
+			}
+
 			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
 
 			return

@@ -139,7 +139,7 @@ var checkedAccess = map[string]string{
 	// RMS's services and the ACP check in the service (subtask 8).
 	"acp.go:ACPLookupAs":              "the ACP: needLookup on the directory",
 	"acp.go:ACPAccessWith":            "the ACP: the access mode's credentials checked against the header",
-	"acpattr.go:updateAttributes":     "the ACP: attributeChangeAllowed before it",
+	"acpattr.go:writeAttributes":      "the ACP: attributeChangeAllowed before it (updateAttributes, updateAttributesAs)",
 	"acpattr.go:ACPReadAttributesAs":  "the ACP: R or C checked",
 	"printfile.go:ReadPrintFile":      "the print symbiont: the job owner's R checked (Phase 161)",
 	"acpattr.go:ACPWriteAttributesAs": "the ACP: attributeChangeAllowed",

@@ -810,6 +810,8 @@ func (d *Dispatcher) bindGrammar() {
 			Group:   asserted("GROUP"),
 			Share:   asserted("SHARE"),
 			NoShare: r.Negated("SHARE"),
+			Quota:   asserted("QUOTA"),
+			NoQuota: r.Negated("QUOTA"),
 		})
 	})
 

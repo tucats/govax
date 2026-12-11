@@ -313,6 +313,13 @@ func openFID(ctx *Context, fac, shr byte, device string, vol *volume.Volume, fid
 		return 0, accessStatus(err), nil
 	}
 
+	// An open for writing charges the file's growth for the process
+	// (quota.go): a requester of its own, so its overdraft mark is this
+	// open's.
+	if mode.Write {
+		a.File.Requester = NewQuotaRequester(ctx.Identity())
+	}
+
 	h := &FileHandle{File: a.File, Accessor: a, Mode: mode, Share: effectiveSharing(fac, shr), Writable: wantsWrite, Access: fac, claim: claim}
 	ctx.countIO(ioOpenBuffered, 0)
 

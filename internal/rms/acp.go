@@ -70,6 +70,7 @@ var (
 	ErrACPEndOfFile    = errors.New("rms: end of file")                  // SS$_ENDOFFILE
 	ErrACPBadBlock     = errors.New("rms: virtual block number is zero") // SS$_BADPARAM
 	ErrACPDeviceFull   = errors.New("rms: no room to extend the file")   // SS$_DEVICEFULL
+	ErrACPDiskQuota    = errors.New("rms: disk quota exceeded")          // SS$_EXDISKQUOTA
 	ErrACPBadHeader    = errors.New("rms: file header not valid")        // SS$_FILESTRUCT
 
 	// ErrACPAccessConflict is an access that conflicts with the file's
@@ -253,6 +254,17 @@ func (t *MountTable) ACPAccessWith(device string, fid FileID, mode ACPAccessMode
 
 	f := a.File
 
+	// An access for writing charges the file's growth for the process
+	// (quota.go), with an overdraft mark of its own.
+	if mode.Write {
+		creds := security.SystemCredentials()
+		if mode.Credentials != nil {
+			creds = *mode.Credentials
+		}
+
+		f.Requester = NewQuotaRequester(creds)
+	}
+
 	return &ACPFile{file: f, fid: fid, writable: mode.Write, access: a, usedAtAccess: f.UsedBlocks(), mount: m, creds: mode.Credentials}, nil
 }
 
@@ -392,7 +404,7 @@ func (a *ACPFile) Extend(blocks uint32) (uint32, error) {
 	}
 
 	if err := volume.Extend(a.file, bm, ib, blocks); err != nil {
-		return 0, fmt.Errorf("%w: %v", ErrACPDeviceFull, err)
+		return 0, acpExtendError(err)
 	}
 
 	return first, nil
@@ -485,4 +497,15 @@ func (a *ACPFile) close(change func(*ACPAttributes)) error {
 	}
 
 	return nil
+}
+
+// acpExtendError is an extend the volume refused, as the ACP reports it:
+// ErrACPDiskQuota for its owner's disk quota, ErrACPDeviceFull for
+// anything else (no room).
+func acpExtendError(err error) error {
+	if OverQuota(err) {
+		return fmt.Errorf("%w: %w", ErrACPDiskQuota, err)
+	}
+
+	return fmt.Errorf("%w: %v", ErrACPDeviceFull, err)
 }

@@ -1347,6 +1347,7 @@ func createTextFile(who creator, destVol *volume.Volume, destDir *volume.Directo
 		return 0, err
 	}
 
+	defer dropRefusedOutput(destDir, fullName, version, destBm, destIb, &err)
 	defer releaseNewFile(hold, &err)
 
 	w, err := odsrms.NewWriter(dst)
@@ -1409,6 +1410,13 @@ func createBinaryFile(who creator, destVol *volume.Volume, destDir *volume.Direc
 
 			if DeviceFull(err) {
 				return 0, &DeviceFullError{Err: err, Open: true}
+			}
+
+			// Its owner's quota refused them: the open fails, RMS$_CRE
+			// over SS$_EXDISKQUOTA, as VMS 7.1's COPY said it
+			// (testdata/dq164).
+			if OverQuota(err) {
+				return 0, &CreateError{STV: ssExDiskQuota, Err: err}
 			}
 
 			return 0, fmt.Errorf("writing %s: %w", fullName, err)
@@ -1483,6 +1491,7 @@ func createRecordFileFromHost(who creator, destVol *volume.Volume, destDir *volu
 		return 0, err
 	}
 
+	defer dropRefusedOutput(destDir, fullName, version, destBm, destIb, &err)
 	defer releaseNewFile(hold, &err)
 
 	if err := putRecords(dst, records, nil); err != nil {
@@ -1505,6 +1514,7 @@ func createBinaryFileFromHost(who creator, destVol *volume.Volume, destDir *volu
 		return 0, err
 	}
 
+	defer dropRefusedOutput(destDir, fullName, version, destBm, destIb, &err)
 	defer releaseNewFile(hold, &err)
 
 	if err := copyHostRawToVolume(dst, src, size); err != nil {
@@ -1547,6 +1557,15 @@ func fullOutputName(err error, dest filespec.Spec, dir *volume.Directory) error 
 		}
 
 		return &DeviceFullError{Spec: dest.String(), Err: err}
+	}
+
+	// Its owner's quota refused the output's blocks as it was written (a
+	// host file's copy, whose blocks aren't known before): reported as
+	// the refusal of a volume file's copy at its open is, RMS$_CRE over
+	// SS$_EXDISKQUOTA (unconfirmed for a host file, which VMS has none of).
+	var ce *CreateError
+	if OverQuota(err) && !errors.As(err, &ce) {
+		return &CreateError{Spec: dest.String(), STV: ssExDiskQuota, Err: err}
 	}
 
 	return err

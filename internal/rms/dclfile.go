@@ -146,6 +146,9 @@ func newDCLFileError(name string, sts uint32) *DCLFileError {
 		e.STV = ssNoSuchFile
 	case rmsDeviceFull:
 		e.STV = ssDeviceFull
+	case rmsCreateFailed, rmsExtendFailed:
+		// A file, or a record, its owner's disk quota refused.
+		e.STV = ssExDiskQuota
 	}
 
 	return e
@@ -405,6 +408,10 @@ func createDCLFile(ctx *Context, fac, shr byte, attr ondisk.RecAttr, p parsedNam
 		return nil, found, rmsDeviceFull
 	}
 
+	if OverQuota(err) {
+		return nil, found, rmsCreateFailed
+	}
+
 	if err != nil {
 		return nil, found, rmsDeviceError
 	}
@@ -545,6 +552,13 @@ func (h *FileHandle) putSequential(ctx *Context, record []byte) uint32 {
 	if err := h.Writer.Put(append(control, record...)); err != nil {
 		if DeviceFull(err) {
 			return rmsDeviceFull
+		}
+
+		// A record whose block its owner's disk quota refused isn't
+		// written: RMS$_EXT over SS$_EXDISKQUOTA, as VMS 7.1's WRITE said
+		// it (testdata/dq164).
+		if OverQuota(err) {
+			return rmsExtendFailed
 		}
 
 		return rmsRecordTooBig

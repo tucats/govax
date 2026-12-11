@@ -73,3 +73,18 @@ func releaseNewFile(hold *ACPFile, err *error) {
 		*err = rerr
 	}
 }
+
+// dropRefusedOutput deletes the file fullName that a copy from a host file
+// just made in dir, when its owner's disk quota refused its blocks as
+// they were written (*err): the copy is reported refused at its open, as
+// a volume file's is, and like it leaves no file behind. It runs after
+// the creator's hold is let go.
+func dropRefusedOutput(dir *volume.Directory, fullName string, version uint16, bm *volume.Bitmap, ib *volume.IndexBitmap, err *error) {
+	if !OverQuota(*err) {
+		return
+	}
+
+	if made, lookErr := createdVersion(dir, fullName, version); lookErr == nil {
+		_ = volume.DeleteFile(dir, fullName, made, bm, ib)
+	}
+}

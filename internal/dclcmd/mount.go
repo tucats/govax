@@ -337,12 +337,29 @@ func (c *Context) mountCommand(device, file string, q MountQualifiers) error {
 	}
 
 	c.settleAllocation(physical, o)
+	c.mountQuotas(physical, q)
 
 	if q.Log {
 		c.reportMounted(device, false)
 	}
 
 	return nil
+}
+
+// mountQuotas settles the disk quotas of the volume just mounted on
+// device (docs/planning/PHASE-164 - disk quotas.md, Decision 5). The
+// mount turned them on if the volume has a quota file; /NOQUOTA turns
+// them off again, for this mount (VOLPRO or the volume's owner, on VMS:
+// unchecked here). /QUOTA on a volume without a quota file is VMS 7.1's
+// warning, QUOTAFNF over SS$_NOSUCHFILE, and the mount stands
+// (testdata/dq164's D0A).
+func (c *Context) mountQuotas(device string, q MountQualifiers) {
+	switch {
+	case q.NoQuota:
+		_ = c.Mounts.DisableQuotas(device)
+	case q.Quota && !c.Mounts.QuotasOn(device):
+		c.Printf("%%%s\n", vmserrors.Wrap(vmserrors.MOUNT_QUOTAFNF, vmserrors.New(ssNoSuchFile)))
+	}
 }
 
 // askContainerFile asks for MOUNT's container file at the terminal, again

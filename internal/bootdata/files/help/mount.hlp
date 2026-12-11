@@ -133,6 +133,23 @@
    that runs each time govax starts.  Errors are still displayed.  SET
    NOVERBOSE also omits the message.
 
+/QUOTA
+
+      /[NO]QUOTA
+
+   A volume mounted for writing whose master directory holds a quota
+   file, [000000]QUOTA.SYS, has its disk quotas turned on, with or
+   without /QUOTA: each owner is charged for the blocks its files
+   allocate, and work that would pass its quota is refused (with
+   SS$_EXDISKQUOTA).  /QUOTA on a volume without a quota file displays
+   a warning, and the volume is still mounted:
+
+     %MOUNT-W-QUOTAFNF, quota file not found on volume
+     -SYSTEM-W-NOSUCHFILE, no such file
+
+   /NOQUOTA leaves the quotas off until the volume is mounted again.  A
+   volume mounted read-only never has its quotas on.
+
 /SHARE
 
       /[NO]SHARE

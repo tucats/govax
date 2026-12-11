@@ -19,6 +19,7 @@ const (
 	mountIncVolLabel
 	mountBadHomBlk
 	mountUnkDev
+	mountQuotaFNF
 )
 
 // MOUNT facility status codes.
@@ -76,6 +77,12 @@ const (
 	// severity are govax's; VMS's are unconfirmed.
 	MOUNT_UNKDEV = MOUNTFacility<<FacilityPosition | mountUnkDev<<MessagePosition | StatusSevere
 
+	// MOUNT_QUOTAFNF reports MOUNT/QUOTA of a volume without a quota
+	// file, a warning over SS$_NOSUCHFILE, after which the volume is
+	// mounted all the same (VMS 7.1: testdata/dq164's D0A, $STATUS
+	// SS$_NORMAL after it). Its number is govax's; VMS's is unconfirmed.
+	MOUNT_QUOTAFNF = MOUNTFacility<<FacilityPosition | mountQuotaFNF<<MessagePosition | StatusWarning
+
 	// MOUNT_DEVALLOC and MOUNT_DEVMOUNT are VMS's own: MOUNT's refusals of
 	// a device another job has allocated, and of one with a volume mounted
 	// already. Each is a system message (SS$_DEVALLOC, SS$_DEVMOUNT) at
@@ -119,5 +126,6 @@ func init() {
 	DefineMessage(MOUNT_IVDEVNAM, MOUNTFacility, "IVDEVNAM", "invalid device name")
 	DefineMessage(MOUNT_UNKDEV, MOUNTFacility, "UNKDEV", "unknown device type")
 	DefineMessage(MOUNT_BADHOMBLK, MOUNTFacility, "BADHOMBLK", "bad home block encountered on volume")
+	DefineMessage(MOUNT_QUOTAFNF, MOUNTFacility, "QUOTAFNF", "quota file not found on volume")
 	DefineMessage(MOUNT_SYSUPDATED, MOUNTFacility, "SYSUPDATED", "!S on system volume !S updated by this govax")
 }

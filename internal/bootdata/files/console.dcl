@@ -558,6 +558,10 @@ grammar console
         ! fails; govax never does, so /ASSIST and /NOASSIST are accepted
         ! and change nothing: a failed mount always returns its error.
         qualifier   assist
+        ! Disk quotas (Phase 164, Decision 5): a volume with a quota file
+        ! has them on unless /NOQUOTA; /QUOTA on a volume without one says
+        ! QUOTAFNF and mounts it all the same.
+        qualifier   quota
 
     ! ALLOCATE and DEALLOCATE (Phase 148, Decision 8): a device reserved
     ! for the process. DEVICE is a list of names to try in turn.

@@ -156,7 +156,9 @@ func (ctx *Context) extendFile(h *FileHandle, byRecord bool, requests []extendRe
 			}
 
 			got, err := file.ExtendArea(r.area, r.count)
-			if err != nil {
+			if OverQuota(err) {
+				return 0, rmsExtendFailed, ssExDiskQuota, nil
+			} else if err != nil {
 				return 0, rmsDeviceFull, 0, nil
 			}
 
@@ -165,7 +167,9 @@ func (ctx *Context) extendFile(h *FileHandle, byRecord bool, requests []extendRe
 	} else {
 		for _, r := range requests {
 			_, got, err := indexedBlocks{f}.Extend(r.count)
-			if err != nil {
+			if OverQuota(err) {
+				return 0, rmsExtendFailed, ssExDiskQuota, nil
+			} else if err != nil {
 				return 0, rmsDeviceFull, 0, nil
 			}
 

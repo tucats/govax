@@ -167,7 +167,9 @@ func newFileProfile(who creator, vol *volume.Volume, dir *volume.Directory, name
 	mask := uint16(protection)
 	disk := diskUIC(owner)
 
-	return &volume.NewFileProfile{Owner: &disk, Protection: &mask, ACL: acl}, nil
+	// The creator is who the file's disk quota charges are made for
+	// (quota.go).
+	return &volume.NewFileProfile{Owner: &disk, Protection: &mask, ACL: acl, Requester: NewQuotaRequester(creds)}, nil
 }
 
 // newDirectoryProfile is the options of a directory who is creating in
@@ -197,6 +199,7 @@ func newDirectoryProfile(who creator, vol *volume.Volume, parent *volume.Directo
 	mask := uint16(protection)
 	disk := diskUIC(owner)
 	d.Owner, d.Protection = &disk, &mask
+	d.Requester = NewQuotaRequester(who.creds)
 
 	return d, nil
 }

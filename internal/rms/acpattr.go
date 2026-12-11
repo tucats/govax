@@ -1,6 +1,7 @@
 package rms
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/tucats/govax/internal/security"
@@ -130,8 +131,32 @@ func attributesOf(h ondisk.FileHeader) ACPAttributes {
 
 // updateAttributes rewrites f's header after change has edited its
 // attributes: the writable ones are copied back into the header, the
-// read-only ones ignored.
+// read-only ones ignored. A new owner its disk quota refuses (quota.go)
+// is an error wrapping both ErrACPDiskQuota and volume.ErrDiskQuota.
 func updateAttributes(f *volume.File, change func(*ACPAttributes)) error {
+	err := writeAttributes(f, change)
+	if OverQuota(err) {
+		return fmt.Errorf("%w: %w", ErrACPDiskQuota, err)
+	}
+
+	return err
+}
+
+// updateAttributesAs is updateAttributes for the process with
+// credentials creds: an owner change is charged for it (quota.go), with
+// EXQUOTA's leave if it holds it. f's own requester, an open's, is put
+// back after.
+func updateAttributesAs(creds security.Credentials, f *volume.File, change func(*ACPAttributes)) error {
+	saved := f.Requester
+	f.Requester = NewQuotaRequester(creds)
+
+	defer func() { f.Requester = saved }()
+
+	return updateAttributes(f, change)
+}
+
+// writeAttributes is updateAttributes' work.
+func writeAttributes(f *volume.File, change func(*ACPAttributes)) error {
 	a := attributesOf(f.Header)
 	change(&a)
 
@@ -210,7 +235,7 @@ func (t *MountTable) ACPWriteAttributesAs(creds security.Credentials, device str
 		return err
 	}
 
-	return updateAttributes(f, change)
+	return updateAttributesAs(creds, f, change)
 }
 
 // attributeChangeAllowed reports whether creds let a process make change

@@ -158,6 +158,7 @@ func (t *MountTable) ACPCreate(device string, req ACPCreateRequest) (ACPCreated,
 		if profile, err = newFileProfile(req.creator(), vol, nil, base); err == nil {
 			f, err = volume.CreateHeader(dev, ib, volume.NewFileHeader{
 				Name: base, Owner: profile.Owner, Protection: profile.Protection,
+				Requester: profile.Requester,
 			})
 		}
 
@@ -177,23 +178,34 @@ func (t *MountTable) ACPCreate(device string, req ACPCreateRequest) (ACPCreated,
 	// The attribute list may name another owner (ATR$C_UIC), which the
 	// creator must be able to give (attributeChangeAllowed): a refused one
 	// undoes the create, as a XABPRO's owner refused makes nothing.
+	undo := func(err error) (ACPCreated, error) {
+		var entry *acpEntry
+
+		if result.Name != "" {
+			base, version, _ := splitACPName(result.Name)
+			entry = &acpEntry{dir: req.Directory, name: base, version: version}
+		}
+
+		_ = f.Close()
+		_ = m.deleteNow(result.FID, entry)
+
+		return ACPCreated{}, err
+	}
+
 	if req.Attributes != nil {
 		if err := attributeChangeAllowed(req.creator().creds, vol, f, req.Attributes, true); err != nil {
-			var entry *acpEntry
-
-			if result.Name != "" {
-				base, version, _ := splitACPName(result.Name)
-				entry = &acpEntry{dir: req.Directory, name: base, version: version}
-			}
-
-			_ = f.Close()
-			_ = m.deleteNow(result.FID, entry)
-
-			return ACPCreated{}, err
+			return undo(err)
 		}
 	}
 
+	// A first allocation the volume or its owner's quota refused undoes
+	// the create too: no file is left without the blocks it asked for
+	// (unconfirmed).
 	if err := finishCreate(f, req, bm, ib); err != nil {
+		if errors.Is(err, ErrACPDiskQuota) || errors.Is(err, ErrACPDeviceFull) {
+			return undo(err)
+		}
+
 		return ACPCreated{}, err
 	}
 
@@ -331,7 +343,7 @@ func finishCreate(f *volume.File, req ACPCreateRequest, bm *volume.Bitmap, ib *v
 
 	if req.Blocks > 0 {
 		if err := volume.Extend(f, bm, ib, req.Blocks); err != nil {
-			return fmt.Errorf("%w: %v", ErrACPDeviceFull, err)
+			return acpExtendError(err)
 		}
 	}
 

@@ -783,7 +783,7 @@ question.
    mount, MOUNT's `/QUOTA` and `/NOQUOTA`, QUOTAFNF, the RMS statuses,
    the owner change, and the test that every path charges. Tests that
    fill a quota through each kind of operation (create, COPY, extend,
-   append, CONVERT, BACKUP's restore, the ACP's create and modify).
+   append, CONVERT, BACKUP's restore, the ACP's create and modify). (done 2026-12-11, ods2 v0.1.38)
 6. **SHOW QUOTA**, and the SMI and MOUNT messages in vmsdef.
 7. **SYSMAN**: the utility, its grammar and HELP, the frame (Decision
    6), and the DISKQUOTA commands over rms's quota API, each with its
@@ -983,9 +983,63 @@ question.
   values, as Phase 161's did) for `gen -values`. The script parses with
   the driver; it hasn't run.
 
+
+- Subtask 5: charging and enforcement (ods2 v0.1.38, pinned).
+  - **ods2 charges, rms decides.** A `Device`'s `Quotas`, a
+    `QuotaKeeper`, is told of every allocation: a new header
+    (`ChargeCreate`, one block), an extend (`ChargeExtend`, cluster
+    rounded, a grant cut to whole clusters, the remainder credited), a
+    change of owner (`ChargeOwner`), and what can't be refused
+    (`ChargeForced`). Delete and truncate credit what they free, to the
+    primary header's owner. A refused charge is `volume.ErrDiskQuota`;
+    a failure after a charge credits it back. `TestEveryPathCharges`
+    checks the books after each path (create, write, extend, truncate,
+    delete, a directory's growth, an extension header, an owner
+    change, the quota file's own growth) against a recount of the
+    headers. ods2's `rms.Writer` undoes a record whose blocks were
+    refused, so the file stays as it was.
+  - **rms's rules** are `internal/rms/quota.go`'s `quotaKeeper`, A.7's
+    items 2 to 4. Who asks is a `QuotaRequester` (the process's
+    credentials and, per open, the overdraft mark), the tag each open
+    for writing, create, directory create, and restore gives ods2. No
+    tag is govax's own work: charged, never refused.
+  - **State per mount**: a writable MOUNT opens QUOTA.SYS when there is
+    one; `MountTable.EnableQuotas`, `DisableQuotas`, `QuotasOn`, and
+    `QuotaFile` are the API SYSMAN will use. DISMOUNT closes the file,
+    which doesn't count as a user's open file. DELETE of QUOTA.SYS while
+    quotas are on is refused as locked (FLK), as on VMS.
+  - **MOUNT's `/QUOTA` and `/NOQUOTA`** in CONSOLE.DCL and HELP MOUNT;
+    QUOTAFNF over NOSUCHFILE, the mount standing.
+  - **Statuses**: a create RMS$_CRE over SS$_EXDISKQUOTA (OPEN, COPY,
+    CREATE, $CREATE), a write or extend RMS$_EXT over SS$_EXDISKQUOTA
+    ($PUT, $WRITE, $EXTEND, DCL's WRITE), the ACP SS$_EXDISKQUOTA, SET
+    FILE/OWNER_UIC `%SET-E-NOTSET` over EXDISKQUOTA. The probe's
+    $STATUS, %X1077808A, gave NOTSET's number, 17: govax had guessed 6
+    for SET TERMINAL's.
+  - Tests (`rms/quota_test.go`, `dclcmd/mountquota_test.go`) fill a
+    quota through create, OPEN/WRITE, OPEN/APPEND, COPY, CONVERT's
+    $PUT, BACKUP's restore, and the ACP's create and extend; and check
+    the overdraft (refused once per open, then cut at its end),
+    EXQUOTA, an owner with no entry, the owner change, and quotas off.
+  - Bugs found and fixed on the way: an ACP create whose first
+    allocation was refused (quota or device full) left an empty
+    header; it's undone now, as a refused owner was (unconfirmed for
+    device full). Restore's refused extend lost its cause (always
+    DEVICEFULL). A COPY from a host file refused partway left a partial
+    output; it's deleted, and reported as a volume file's copy is, at
+    its open (a host file has no VMS counterpart).
+  - Unconfirmed, govax's choices: a directory's growth is forced
+    (charged, never refused); a file several processes have open for
+    writing carries the last opener's requester, so the overdraft mark
+    is that open's; a quota file that can't be opened at MOUNT leaves
+    quotas off, where VMS says QUOTAFAIL and locks the volume
+    (not done); QUOTAFNF's message number is govax's until subtask 6
+    puts MOUNT's messages in vmsdef.
+
 ## Where things stand
 
-- Subtask 5 next: charging and enforcement over the `QuotaFile`.
+- Subtask 6 next: SHOW QUOTA, and the SMI and MOUNT messages in vmsdef
+  (QUOTAFNF's number with them).
 - The fourth pass (`dq164d.script`, the constants) waits for the
   author's simh run; subtask 8 needs its `defined.txt`.
 - Unseen, govax's choice: whether the overdraft's last cut extend is

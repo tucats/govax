@@ -161,6 +161,17 @@ func SysPut(ctx *Context, argv []uint32) (uint32, error) {
 		handle.wrote(ctx, handle.endOfFile())
 
 		if err := handle.Writer.Put(record); err != nil {
+			// A record whose block its owner's disk quota refused isn't
+			// written: RMS$_EXT, with SS$_EXDISKQUOTA its STV.
+			if OverQuota(err) {
+				sts, err := storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsExtendFailed)
+				if err != nil {
+					return 0, err
+				}
+
+				return sts, ctx.storeLongword(rabAddr+rabSTV, ssExDiskQuota)
+			}
+
 			// The sibling ods2 module's rms.Writer.Put only ever
 			// fails this way for a record whose length doesn't fit
 			// the file's own declared record format — exactly

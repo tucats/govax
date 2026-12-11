@@ -59,6 +59,10 @@ type mountedVolume struct {
 	// path is the container file's host path as Mount was given it, ""
 	// for a RAM disk (ContainerPath).
 	path string
+
+	// quotas is the volume's quota file while its disk quotas are on
+	// (quota.go), held open by the mount; nil while they're off.
+	quotas *volume.QuotaFile
 }
 
 // MountTable tracks which VAX device names currently have an ODS-2 volume
@@ -277,7 +281,11 @@ func (t *MountTable) mountContainer(key string, container diskimage.Container, w
 		return err
 	}
 
-	t.mounts[key] = &mountedVolume{Volume: vol, Writable: writable}
+	entry := &mountedVolume{Volume: vol, Writable: writable}
+	t.mounts[key] = entry
+
+	// A volume with a quota file has its quotas on (quota.go).
+	entry.startQuotas()
 
 	return nil
 }
@@ -331,8 +339,19 @@ func (t *MountTable) dismount(device string, force bool) error {
 		return fmt.Errorf("rms: %s: not mounted", key)
 	}
 
-	if n := entry.Volume.OpenFiles(); n > 0 && !force {
+	// The quota file the mount holds open isn't a user's, and closes
+	// with the mount.
+	n := entry.Volume.OpenFiles()
+	if entry.quotas != nil {
+		n--
+	}
+
+	if n > 0 && !force {
 		return &FilesOpenError{Device: key, PageFiles: entry.pageFiles, UserFiles: max(n-entry.pageFiles, 0)}
+	}
+
+	if err := entry.closeQuotas(); err != nil {
+		return fmt.Errorf("rms: dismounting %s: closing the quota file: %w", key, err)
 	}
 
 	if err := entry.Volume.Dismount(); err != nil {
