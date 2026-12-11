@@ -1188,7 +1188,8 @@ both packages.
   `=`, `/`, `*` on the keypad, each Send Text `\033OP` to `\033OS`),
   `printf '\033='; cat -v` showed `^[OP^[OQ^[OR^[OS`: Terminal.app's key
   mapping does tell the keypad's keys apart, so a Mac's keypad can be
-  a whole VT100 keypad with no govax code. The author's decisions: keep
+  a whole VT100 keypad with no govax code; the main keyboard's `=`,
+  `/`, `*` still sent `=/*` with the mapping in place. The author's decisions: keep
   INTERACT; the keypad recipe goes in the EDT phase's USERS-GUIDE.md
   work, where the keypad first matters. Subtask 12 done, and the phase
   with it.
@@ -1220,9 +1221,9 @@ from the main keyboard's (the author's test, 2026-12-11: the four mapped
 keys sent `ESC O P` to `ESC O S`); iTerm2's does too. The result: **no
 govax code**, only a recipe in USERS-GUIDE.md (F1 to F4 as PF1 to PF4;
 the top row mapped in the terminal program to `ESC O P` to `ESC O S`),
-**written in the EDT phase** (the author's decision). Whether the
-mapping leaves the main keyboard's `=`, `/`, `*` alone is worth a
-line in that recipe's check.
+**written in the EDT phase** (the author's decision). The mapping
+leaves the main keyboard's `=`, `/`, `*` alone: with it in place they
+still sent `=/*` (the author's test, 2026-12-11).
 
 Candidates noted for later (the decisions marked (to confirm) were
 confirmed as written):
