@@ -24,7 +24,7 @@ documents describe EDT for its users and its developers.
 1. **The survey of what remains**: the earlier phases' follow-up lists,
    the deviations logged as unconfirmed, and the author's answers to
    any open question; a decision on each item (this phase, a later
-   phase, or a deviation). Rewrite subtasks 2 to 7.
+   phase, or a deviation). Rewrite subtasks 2 to 8.
 2. **The milestone scripts** (`testdata/edt172`): the keypad session of
    milestone 1 against govax and the simh VAX; the same session at
    132 × 50 and 100 × 30 with hand-worked screens; the line-mode
@@ -41,11 +41,14 @@ documents describe EDT for its users and its developers.
 6. **The developers' documents**: VAX-VMS-INTERNALS.md (how a Go utility
    reads a terminal key by key), DEVIATIONS.md, PLAN.md's summary of
    the program, CLAUDE.md's map.
-7. **The author's hands-on check**: real files edited at a real
+7. **EDT as the default editor** (Phase 166, Decision 14): the default
+   of `vax.editor.default` becomes `EDT`, so a bare EDIT runs EDT as on
+   VMS; `HOST` still chooses the host editor, and EDIT/HOST and
+   EDIT/EDT are unchanged. Its help, SHOW EDITOR, USERS-GUIDE.md, and
+   the tests that relied on a bare EDIT running the host editor change
+   with it.
+8. **The author's hands-on check**: real files edited at a real
    terminal, at more than one size; the results logged.
-
-Candidates to consider here, if the author wants them (Phase 166's
-"Questions for the review", 7): SET EDITOR choosing EDT for a bare EDIT.
 
 ## Where things stand
 
@@ -56,3 +59,5 @@ Not started.
 ### 2026-12-11
 
 - Planned with the program (Phase 166's doc).
+- After the author's review of Phase 166: subtask 7, the change of
+  `vax.editor.default`'s default to `EDT`.

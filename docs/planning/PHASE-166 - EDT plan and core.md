@@ -1,10 +1,9 @@
 # Phase 166 — EDT: the plan, the survey, and the editor's core
 
-**Status:** planned 2026-12-11, from the author's request below. The
-program's plan (Goal, Sources, Parts A to C) is written; the decisions
-marked **(to confirm)** wait for the author's review ("Questions for the
-review"). Subtask 1, the detailed survey, is the first work of the
-phase. The program continues in Phases 167 to 172, each with its own
+**Status:** planned 2026-12-11, from the author's request below, and
+reviewed by the author the same day: the answers to "Questions for the
+review" are written into Part B ("The review"). Subtask 1, the detailed
+survey, is the first work of the phase. The program continues in Phases 167 to 172, each with its own
 doc.
 
 The author's request (2026-12-11): a new command, EDIT/EDT, that runs an
@@ -205,9 +204,11 @@ The three modes share one buffer model and one search state:
    runs at any terminal, remote sessions included, and in a batch job
    or a procedure in line mode, reading SYS$INPUT (the Dictionary's
    example: `ASSIGN/USER_MODE SYS$COMMAND: SYS$INPUT` before EDIT/EDT).
+   Which editor a bare EDIT runs is Decision 14.
 3. **Files go through RMS.** Volume files as VMS; host files too,
-   through RMS's host branch, as govax's own extension
-   **(to confirm)**. EXIT writes a new version with the input's record
+   through RMS's host branch, as govax's own extension (the
+   author). A host file is named as RMS's rules name one (a quoted host
+   path, or a name not on a volume). EXIT writes a new version with the input's record
    format and attributes; WRITE and a new file get EDT's defaults
    (variable length, carriage-return carriage control: to be confirmed
    by a probe). Wildcards are refused as the Dictionary says.
@@ -222,27 +223,30 @@ The three modes share one buffer model and one search state:
    cursor keys and the application keypad assembled into keys. Both
    reads give the CPU to other processes while they wait. Ctrl/C is
    EDT's ("Aborted by CTRL/C", "CTRL/C ignored"), Ctrl/T is the
-   terminal's, and Ctrl/Y is as VMS 7.x has it at EDT (a probe;
-   **(to confirm)** that govax interrupts a Go command as it would an
-   image).
+   terminal's, and Ctrl/Y interrupts EDT as VMS 7.x interrupts the
+   image (the author): DCL's prompt, CONTINUE resuming the session, and
+   another command ending it as an image's exit would (the probe
+   settles the details).
 6. **The screen is the terminal's size** (the author). EDT starts at
    the terminal's width and page length; the text window is the page
    less two lines (22 at 24, as VMS). SET SCREEN takes widths from 1 to
-   255 **(to confirm: the bounds)**; SET LINES takes 1 to the page less
+   255 (the author); SET LINES takes 1 to the page less
    two; SET CURSOR's bounds are the window's; the defaults that VMS
    gives for 22 lines (SET CURSOR 7:14, TOP's 21 lines, PAGETOP's 22)
    are scaled by rules written in Phase 169 so that they are VMS's
    values at 24 lines. SET TERMINAL takes VT100 and HCPY; VT52 is
-   refused **(to confirm: with which message)**. The LK201's extra keys
-   are not decoded; DEFINE KEY FUNCTION is accepted and SHOW KEY shows
-   it, but no key reaches it **(to confirm)**.
+   refused with `%EDT-E-UNSUPPORTED, VT52 mode not supported` (the
+   author's text; the facility is EDT, unless the survey finds EDT's
+   other messages in another). The LK201's extra keys are not decoded;
+   DEFINE KEY FUNCTION is accepted and SHOW KEY shows it, but no key
+   reaches it (logged as unconfirmed).
 7. **What "matches VMS" means for the screen**: at 24 × 80, after each
    key a probe script checks, the *screen* (vtscreen's picture, the
    cursor, the renditions) is VMS's. The bytes that draw it need not be,
    unless matching them is cheap or a real terminal shows the
-   difference **(to confirm)**. Line-mode output is matched byte for
+   difference (the author). Line-mode output is matched byte for
    byte.
-8. **The journal is govax's own format** **(to confirm)**: the keys and
+8. **The journal is govax's own format** (the author): the keys and
    lines the session read, as text records, written as they are read
    and flushed at each wait for input. `/RECOVER` replays only govax's
    journals; a VMS journal is refused. Its file name and the
@@ -269,8 +273,22 @@ The three modes share one buffer model and one search state:
     active", the summary line `DISK$USER:[SMITH]LETTER.DAT;2 50 lines`),
     and `$STATUS` after EDT as VMS leaves it. A text no probe has shown
     is written from the manual and logged as unconfirmed.
-13. **SHOW VERSION** shows govax's own version line, in VMS's form
-    (`V04-...`), not DIGITAL's copyright **(to confirm)**.
+13. **SHOW VERSION** shows `V<version> EDIT/EDT, EMULATED BY GOVAX`,
+    where `<version>` is govax's version string (the author).
+14. **Choosing the editor** (the author). `EDIT/EDT` always runs EDT,
+    and `EDIT/HOST` always runs the host editor. A bare EDIT runs the
+    one the configuration key `vax.editor.default` names, `EDT` or
+    `HOST` (in any case). Its default is `HOST` until EDT is complete,
+    and then `EDT`, VMS's default (Phase 172). EDIT/HOST keeps the host
+    editor's gate: SYSPRV on a multiuser system or when
+    `vax.sysprv.host` is set, and NOTREMOTE where no terminal can be
+    lent. **EDIT/HOST's meaning changes**: today it says the file is a
+    host file (as TYPE/HOST does); from Phase 166 it chooses the host
+    editor, and both editors find a host file by RMS's rules (the
+    author, asked after the review). The key, its audit entry and help
+    (`configuration.hlp`), SET and SHOW EDITOR, HELP EDIT, and
+    USERS-GUIDE.md change with it. `EDIT/SUM` and `EDIT/SLP` are
+    unchanged.
 
 # Part C — The phases
 
@@ -327,11 +345,14 @@ that drive it.
    `/OUTPUT`, `/NOOUTPUT`, `/READ_ONLY`, `/NOCREATE`, a file that isn't
    standard text, an unknown command's message, and the attributes of
    the files EXIT and WRITE make (DUMP/HEADER). Settle the decisions
-   marked (to confirm) with the author, and rewrite subtasks 2 to 7.
+   the probe raises with the author, and rewrite subtasks 2 to 7.
 2. **The command.** `edit_edt` in `console.dcl`, the dclcmd handler that
    builds the engine's Terminal and file system from the session and
    runs it, the image name for WHAT, HELP EDIT's `/EDT` subtopic, and a
-   skeleton `internal/edt` with its doc.go.
+   skeleton `internal/edt` with its doc.go. Decision 14's choice of
+   editor: EDIT/HOST's new meaning, `vax.editor.default` (default
+   `HOST`) with its audit entry, help, and SET and SHOW EDITOR, and the
+   tests and examples that used EDIT/HOST for a host file.
 3. **The buffer model.** Buffers by name (MAIN and PASTE always there),
    lines with EDT line numbers (integers, fractions, the numbers given
    to inserted lines, the limits), the current line, and the operations
@@ -420,8 +441,7 @@ by `govax script --command` against the simh VAX, as Phase 165 ran
 1. Decision 3: may EDIT/EDT edit host files through RMS's host branch,
    as TYPE and COPY can, or should it take volume files only, as VMS?
 2. Decision 5: Ctrl/Y at EDT on VMS interrupts the image. Should govax
-   do the same for the Go engine (DCL's `$`, and CONTINUE resumes the
-   session), or is a simpler rule acceptable?
+   do the same for the Go engine?
 3. Decision 6: the bounds of SET SCREEN (1 to 255?) and SET TERMINAL
    VT52's refusal.
 4. Decision 7: are matched screens enough, with the bytes matched only
@@ -429,13 +449,32 @@ by `govax script --command` against the simh VAX, as Phase 165 ran
 5. Decision 8: is govax's own journal format acceptable (no VMS
    journals recovered)?
 6. Decision 13: SHOW VERSION's text.
-7. Should SET EDITOR gain a way to make a bare EDIT run EDT (VMS's
-   default) once EDT is complete, perhaps in Phase 172?
+7. Should a bare EDIT be able to run EDT (VMS's default) once EDT is
+   complete?
+
+## The review (2026-12-11)
+
+The author's answers, written into Part B:
+
+1. Host files as well as volume files (Decision 3).
+2. Yes: Ctrl/Y interrupts EDT as it does the image on VMS (Decision 5).
+3. SET SCREEN 1 to 255; VT52 refused with `%EDT-E-UNSUPPORTED, VT52
+   mode not supported`, with another facility only if it lines up
+   better with EDT's other messages (Decision 6).
+4. Yes (Decision 7).
+5. Yes (Decision 8).
+6. `V<govax-version-string> EDIT/EDT, EMULATED BY GOVAX` (Decision 13).
+7. Yes: EDIT/HOST always means the host editor, and
+   `vax.editor.default` (`EDT` or `HOST`, in any case) chooses for a
+   bare EDIT; `HOST` until EDT works, then `EDT`. EDIT/HOST keeps
+   requiring SYSPRV on a multiuser system or when `vax.sysprv.host` is
+   set (Decision 14). Asked afterwards, since EDIT/HOST already meant
+   "the file is a host file": /HOST takes the new meaning, and the
+   file's place follows RMS's rules.
 
 ## Where things stand
 
-Planned; not started. The answers to "Questions for the review" are to
-be written into Part B before subtask 2.
+Planned and reviewed; not started. Subtask 1, the survey, is next.
 
 ## Progress log
 
@@ -449,3 +488,8 @@ be written into Part B before subtask 2.
   `dclcmd/edit.go`), `dclshell/sessionio.go`, `corevms`'s terminal read
   options, and Phase 165's doc, vtscreen, and termscript. Docs written
   for Phases 166 to 172.
+- The author reviewed the plan and answered its seven questions ("The
+  review"); the answers are in Decisions 3, 5, 6, 7, 8, 13, and the new
+  14 (choosing the editor: EDIT/HOST, EDIT/EDT, and
+  `vax.editor.default`). Phase 172's doc gained the default's change to
+  EDT.

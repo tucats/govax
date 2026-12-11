@@ -2652,7 +2652,9 @@ VT100's, mapped in the terminal program, a recipe for the EDT phase).
 
 The EDT program adds EDIT/EDT, an emulation of VMS's EDT editor, as a Go
 package (`internal/edt`) run in place of `SYS$SYSTEM:EDT.EXE`, at any
-terminal and at the terminal's size; the host EDIT stays. Its plan,
+terminal and at the terminal's size. EDIT/EDT and EDIT/HOST choose the
+editor, and `vax.editor.default` chooses for a bare EDIT (`HOST` until
+Phase 172 makes it `EDT`). Its plan,
 survey, and decisions are in [PHASE-166 - EDT plan and
 core](PHASE-166%20-%20EDT%20plan%20and%20core.md); each phase has its
 own doc and begins with a survey:
