@@ -200,9 +200,9 @@ func (s *scan) directories() error {
 	for _, n := range s.order {
 		hd := s.headers[n]
 		if _, seen := w.paths[n]; hd.directory && !seen {
-			path := "[" + strings.TrimSuffix(hd.name, ".DIR;1") + "]"
+			path := "[" + dirStem(hd.name) + "]"
 			if parent, ok := w.paths[hd.h.Backlink.Number()]; ok {
-				path = childPath(parent, strings.TrimSuffix(hd.name, ".DIR;1"))
+				path = childPath(parent, dirStem(hd.name))
 			}
 
 			if err := s.walkDirectory(hd, path); err != nil {
@@ -219,6 +219,11 @@ func (s *scan) directories() error {
 
 	s.lostFiles()
 
+	// Last, the free count, when the bitmap's repairs would change it.
+	if s.freeNow != s.freeRight {
+		s.report.add(Finding{Stage: 6, Ident: "FREESPADRIFT", Args: []any{s.freeNow, 1, s.freeRight}})
+	}
+
 	return nil
 }
 
@@ -230,6 +235,13 @@ func (s *scan) walkDirectory(hd *header, path string) error {
 
 	if s.opts.CanRead != nil && !s.opts.CanRead(hd.h.Fid) {
 		s.report.Unreadable = true
+
+		return nil
+	}
+
+	if reasons := dirAttributes(hd.h); reasons != nil {
+		s.report.add(Finding{Stage: 5, Ident: "BADDIRATTR", File: hd.n, Args: []any{path}, Reasons: reasons})
+		s.report.DirectoryErrors = true
 
 		return nil
 	}
@@ -287,7 +299,7 @@ func (s *scan) walkDirectory(hd *header, path string) error {
 func (s *scan) walkChildren(children []*header, path string) error {
 	for _, child := range children {
 		if _, seen := s.walk.paths[child.n]; !seen {
-			if err := s.walkDirectory(child, childPath(path, strings.TrimSuffix(child.name, ".DIR;1"))); err != nil {
+			if err := s.walkDirectory(child, childPath(path, dirStem(child.name))); err != nil {
 				return err
 			}
 		}
@@ -303,9 +315,22 @@ func (s *scan) entry(dir *header, path, name string, e dirVersion) *header {
 	w := s.walk
 	spec := fmt.Sprintf("%s%s;%d", path, name, e.version)
 
+	// The second message says which, as VMS 7.1's did (the Phase 163
+	// probe's ANA1 to ANA3): no valid header for the number (one not in
+	// use, or invalid), or a sequence number not the header's.
+	reason := ""
+
 	target, ok := s.headers[e.fid.Number()]
-	if !ok || target.isExtension() || target.h.Fid.Seq != e.fid.Seq || e.fid.Rvn > 1 {
-		s.report.add(Finding{Stage: 5, Ident: "BADDIRENT", File: dir.n, Args: []any{spec},
+
+	switch {
+	case !ok || target.isExtension() || e.fid.Rvn > 1:
+		reason = "BAD_DIRHEADER"
+	case target.h.Fid.Seq != e.fid.Seq:
+		reason = "BAD_DIRFIDSEQ"
+	}
+
+	if reason != "" {
+		s.report.add(Finding{Stage: 5, Ident: "BADDIRENT", File: dir.n, Args: []any{spec}, Reasons: []string{reason},
 			Repair: Repair{Kind: RemoveEntry, Dir: dir.h.Fid, Name: name, Version: e.version, Confirm: true}})
 		s.report.DirectoryErrors = true
 
@@ -319,17 +344,58 @@ func (s *scan) entry(dir *header, path, name string, e dirVersion) *header {
 
 	target.foundIn = append(target.foundIn, dir.h.Fid)
 
+	// A wrong back link names the directory, with its FID, and the entry
+	// (ANA3: "directory (13,1,1) [000000]C.DIR;1", "entry C07.TXT;1").
 	if target.h.Backlink != dir.h.Fid && len(target.foundIn) == 1 {
 		w.backlinks = append(w.backlinks, pendingBacklink{at: len(s.report.Findings), n: target.n, dir: dir.h.Fid})
-		s.report.add(Finding{Stage: 5, Ident: "BACKLINK", File: target.n, Args: []any{spec},
+		s.report.add(Finding{Stage: 5, Ident: "BACKLINK", File: target.n,
+			Args:   []any{fidText(dir.n, dir.h.Fid.Seq), s.spec(dir.name, dir.h.Backlink), fmt.Sprintf("%s;%d", name, e.version)},
 			Repair: Repair{Kind: SetBacklink, File: target.n, Fid: target.h.Fid, Dir: dir.h.Fid, Confirm: true}})
 	}
 
-	if target.directory && e.version == 1 && strings.HasSuffix(name, ".DIR") {
-		return target
+	// A file marked a directory is walked as one whatever its name, the
+	// path made from the name before its dot; one not named .DIR;1 is
+	// DIRNAME first (ANA1: [C]C10.TXT;1, then "directory [C.C10]").
+	if !target.h.IsDirectory() {
+		return nil
 	}
 
-	return nil
+	if !target.directory {
+		s.report.add(Finding{Stage: 5, Ident: "DIRNAME", File: target.n, Args: []any{spec}})
+	}
+
+	return target
+}
+
+// dirStem is the part of a directory file's name a path is made of: the
+// name before its first dot ("A.DIR;1" is A).
+func dirStem(name string) string {
+	stem, _, _ := strings.Cut(name, ".")
+
+	return stem
+}
+
+// dirAttributes are the second messages saying why directory h's header
+// isn't a directory's, or nil: a directory file is contiguous, its records
+// don't span blocks, and it has at least a block (ANA1's [C.C10], a text
+// file marked a directory, had all three). A directory with any of them
+// isn't read (unconfirmed: VMS's run said nothing of C10.TXT's contents).
+func dirAttributes(h ondisk.FileHeader) []string {
+	var reasons []string
+
+	if h.FileCharacteristics&ondisk.FchContig == 0 {
+		reasons = append(reasons, "BAD_DIRCONTIG")
+	}
+
+	if h.RecordAttributes.Attributes&ondisk.AttrNoSpan == 0 {
+		reasons = append(reasons, "BAD_DIRNOSPAN")
+	}
+
+	if h.RecordAttributes.EndOfFileBlock <= 1 {
+		reasons = append(reasons, "BAD_DIREFBLK")
+	}
+
+	return reasons
 }
 
 // resolveBacklinks drops each BACKLINK finding whose file turned out to be

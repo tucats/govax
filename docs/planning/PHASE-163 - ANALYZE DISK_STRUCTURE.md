@@ -576,6 +576,51 @@ say).
     time), then one per file, in directory order, each with the file's
     directory and name; the dump is in the log for subtask 7.
 
+- **The probe's run** (`testdata/ana163/vax/ana163.raw`, every case;
+  the script's fixes held, Z99's last wait aside, now fixed). Subtask 8's
+  first half, the scans: govax's verdict on the five volumes is now VMS's,
+  message for message (`TestProbeOracle`, which makes the volumes again
+  through `damage.ProbeVolumes`, gen's volumes moved there). What the run
+  settled and govax took:
+  - *Q4.* A valid header whose bit is clear is reported by nothing: the
+    file, its entry, and its blocks count as in use (ANA2's C03.TXT).
+    The engine judges every header the index file holds by its content;
+    an invalid one is reported only when its bit is set. Such a bit goes
+    in `Report.BitsToSet` for /REPAIR to set (unconfirmed: the run can't
+    show the bit, but leaving it lets the next file made take the slot).
+    So the crash ods2 v0.1.36 guards against reads as no damage at all.
+  - *Q9.* TESTER's scan and /LIST: OPENINDEX over NOPRIV, $STATUS
+    %X10A58054, no start line. Its /REPAIR: the start line (the
+    /Repair form), then `%ANALDISK-E-LOCKVOL, error locking volume set -
+    /REPAIR cancelled` over NOPRIV (severity E, "cancelled"; govax's
+    table had F and "canceled", left for subtask 6), then OPENINDEX.
+  - *Q3, names.* Stage 3's messages name the file with its directory but
+    DELHEADER and BADHIGHWATER, which give the name alone (so does
+    LOSTHEADER); a BADHEADER names none; after an extension chain is
+    followed a message names the last header read (MANY.DAT's BADHIBLK
+    and BADEFBLK named its extension, which has no name, so nothing).
+    Phase 69's NOBACK.TXT lines were BADHIGHWATER's rule, not the
+    directory's depth.
+  - *Q2, messages.* Corrected: LOSTEXTHDR's text ("claims to be an
+    extension file header"), MULTALLOC's three lines, BADDIRENT's two,
+    BACKLINK's (`directory (13,1,1) [000000]C.DIR;1`, then `incorrect
+    back link for entry C07.TXT;1`), the _BUSY reasons' second lines,
+    READHEADER's severity (W). New: BAD_CHECKSUM, IDLEHEADER_BUSY (a
+    never-used header, all zeros, its bit set), BAD_DIRHEADER and
+    BAD_DIRFIDSEQ (BADDIRENT's reasons), BADDIRATTR with BAD_DIRCONTIG,
+    BAD_DIRNOSPAN, BAD_DIREFBLK (a file marked a directory is walked as
+    one whatever its name, `[C.C10]`, after DIRNAME, which moved to stage
+    5), and FREESPADRIFT, last of all, whenever the bitmap's repairs
+    would change the free count (1951 to 1954 for three ALLOCCLR blocks).
+    A header with file number 0 and a good checksum is FIDNUM_ZERO, not
+    a deleted header: VMS's and ods2's deleted headers have checksum 0.
+    A link past the index file's end is READHEADER over SS$_ENDOFFILE,
+    named by the link (`file (590,1,1)`). A lost extension header's
+    blocks count as in use: no ALLOCEXT, no ALLOCCLR.
+  - The repairs (V1B to V4B, V3C's refused /CONFIRM) are subtask 6's to
+    read; the VMS-repaired containers are kept as
+    `testdata/disks/ana163-N.vmsrepaired` (local only).
+
 ## Where things stand
 
 - ods2 v0.1.36 (the crash-safety fix) is committed and tagged in the

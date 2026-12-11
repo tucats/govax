@@ -116,8 +116,8 @@ const (
 	SetExtensionBacklink
 
 	// DeleteLostExtension: lost extension header File is rewritten as
-	// deleted and its bit cleared; its blocks are freed by the ALLOCEXT
-	// finding (LOSTEXTHDR).
+	// deleted and its bit cleared, and the blocks it maps freed
+	// (LOSTEXTHDR; VMS 7.1 reported none of them, counting them in use).
 	DeleteLostExtension
 
 	// MarkFree and MarkAllocated: Count blocks from LBN are marked free
@@ -236,6 +236,11 @@ type Report struct {
 	// bad, so lost files aren't entered (LOSTSCAN); Unreadable, that a
 	// directory couldn't be read (NOPRIVDIRSUM).
 	DirectoryErrors, Unreadable bool
+
+	// BitsToSet are the file numbers whose headers are valid but whose
+	// index file bitmap bits are clear: VMS reports nothing, and /REPAIR
+	// sets the bits (see checkHeaders).
+	BitsToSet []uint32
 }
 
 // add records a finding.

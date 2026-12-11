@@ -6,10 +6,11 @@ import (
 
 // bitmap is stage 4: BITMAP.SYS's bits against the clusters the headers
 // claim (stage 3's claim). A run of clusters marked allocated that no file
-// claims is ALLOCCLR (or ALLOCEXT, when a lost extension header claims
-// it); a run of claimed clusters marked free is ALLOCSET, the dangerous
-// one, since the blocks could be handed out again. Then each file's blocks
-// another file claims too (MULTALLOC).
+// claims is ALLOCCLR; a run of claimed clusters marked free is ALLOCSET,
+// the dangerous one, since the blocks could be handed out again. Then each
+// file's blocks another file claims too (MULTALLOC). VMS 7.1 reported no
+// ALLOCEXT, a lost extension header's clusters counting as claimed (the
+// Phase 163 probe), so neither does this.
 func (s *scan) bitmap() error {
 	bm, ok := s.headers[ondisk.BitmapFileFid.Number()]
 	if !ok || bm.badMap {
@@ -46,13 +47,31 @@ func (s *scan) bitmap() error {
 		switch {
 		case claimed && !allocated:
 			return "ALLOCSET"
-		case !claimed && allocated && s.lostExt[c]:
-			return "ALLOCEXT"
 		case !claimed && allocated && uint32(len(bits))*8 > c:
 			return "ALLOCCLR"
 		}
 
 		return ""
+	}
+
+	// The free blocks now and as they should be: VMS 7.1's FREESPADRIFT
+	// gave the volume's free count, then the count with its ALLOCCLR runs
+	// freed and its ALLOCSET runs taken (the probe's ANA1: 1951 and 1954,
+	// three blocks ALLOCCLR; ANA2: 1942 and 1953, twelve ALLOCCLR and one
+	// ALLOCSET). The free count is the bitmap's here: govax keeps no other
+	// (VMS's is in memory, and can drift from its bitmap; Phase 88's run
+	// found it so).
+	for c := uint32(0); c < total; c++ {
+		blocks := min((c+1)*s.cluster, s.disk.Blocks()) - c*s.cluster
+
+		free := uint32(len(bits))*8 > c && ondisk.BitmapTest(bits, c)
+		if free {
+			s.freeNow += blocks
+		}
+
+		if k := kind(c); k == "ALLOCCLR" || (k == "" && free) {
+			s.freeRight += blocks
+		}
 	}
 
 	for c := uint32(0); c < total; {

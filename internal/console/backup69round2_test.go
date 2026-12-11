@@ -317,9 +317,9 @@ func backup69Analyzed(t *testing.T, lines []string) {
 // reports what VMS's did, for its own restores: QUOTA.SYS missing, and
 // each header-only NOBACK.TXT's high-water mark, thirteen of them with
 // [VHOST]'s, which VMS didn't restore. Its start line names govax's
-// node. VMS named these files without their directories, where Phase
-// 88's run named stage 3's files with them; govax names them with them,
-// until the probe settles which (Phase 163, A.6's question 3).
+// node. Both name the files without their directories, as VMS names a
+// file in BADHIGHWATER (the Phase 163 probe settled it: A.6's question
+// 3).
 func backup69GovaxAnalyzed(t *testing.T, lines []string) {
 	if len(lines) == 0 || !strings.HasPrefix(lines[0], "Analyze/Disk_Structure for _GOVAX$DUA1: started on ") {
 		t.Fatalf("govax's lines %q", lines)
@@ -331,7 +331,7 @@ func backup69GovaxAnalyzed(t *testing.T, lines []string) {
 		switch {
 		case line == "", line == "%ANALDISK-I-OPENQUOTA, error opening QUOTA.SYS", line == "-SYSTEM-W-NOSUCHFILE, no such file",
 			line == "\tinconsistent highwater mark and EFBLK", line == `  $STATUS == "%X00000001"`:
-		case strings.HasPrefix(line, "%ANALDISK-I-BADHIGHWATER, file ") && strings.HasSuffix(line, "]NOBACK.TXT;1"):
+		case strings.HasPrefix(line, "%ANALDISK-I-BADHIGHWATER, file ") && strings.HasSuffix(line, ") NOBACK.TXT;1"):
 			highWater++
 		default:
 			t.Errorf("govax's line %q", line)

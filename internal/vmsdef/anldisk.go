@@ -9,6 +9,9 @@ import "strings"
 // LOSTHEADER, FREESPADRIFT), and as the OpenVMS System Messages and Recovery
 // Procedures Reference Manual gives them otherwise. A message about a file
 // is two lines on VMS, the file, then the text after a tab ("!/!_").
+// The Phase 163 probe's run (testdata/ana163/vax/ana163.raw) corrected
+// several (LOSTEXTHDR, MULTALLOC, BADDIRENT, BACKLINK, the _BUSY reasons)
+// and added the rest at the table's end.
 //
 // The facility number is VMS's, 165, and so are the message numbers of
 // GETDVI (6), INVDEVICE (7), and OPENINDEX (10): VMS 7.1's $STATUS after
@@ -69,8 +72,8 @@ var analdiskDefinitions = []analdiskDefinition{
 	{"RS_LSS_AC", 'I', "RSOFFSET field less than ACOFFSET", 0},
 	{"FIDNUM_ZERO", 'I', "file number zero but not a valid deleted header", 0},
 	{"HEADER_DEL", 'I', "deleted file header", 0},
-	{"DELHEADER_BUSY", 'I', `deleted file header marked "busy" in index file bitmap`, 0},
-	{"INVHEADER_BUSY", 'I', `invalid file header marked "busy" in index file bitmap`, 0},
+	{"DELHEADER_BUSY", 'I', `deleted file header marked "busy"!/!_in index file bitmap`, 0},
+	{"INVHEADER_BUSY", 'I', `invalid file header marked "busy"!/!_in index file bitmap`, 0},
 	{"MAPAREA", 'W', fileText + "invalid map area", 0},
 	{"FUTCREDAT", 'W', fileText + "creation date is in the future", 0},
 	{"FUTREVDAT", 'W', fileText + "revision date is in the future", 0},
@@ -85,21 +88,21 @@ var analdiskDefinitions = []analdiskDefinition{
 	{"INVEXTBACK", 'W', fileText + "invalid extension file header back link", 0},
 	{"WRONGOWNER", 'W', fileText + "inconsistent extension file header owner UIC", 0},
 	{"MULTEXTHDR", 'W', fileText + "multiply allocated extension file header", 0},
-	{"LOSTEXTHDR", 'W', fileText + "lost extension file header", 0},
+	{"LOSTEXTHDR", 'W', fileText + "claims to be an extension file header", 0},
 	{"DIRNAME", 'W', "directory file !AS is not named '.DIR;1'", 0},
-	{"READHEADER", 'E', fileText + "file header read error", 0},
+	{"READHEADER", 'W', fileText + "file header read error", 0},
 
 	// The storage bitmap (stage 4).
 	{"ALLOCCLR", 'W', "blocks incorrectly marked allocated!/!_LBN !UL to !UL, RVN !UL", 0},
 	{"ALLOCSET", 'W', "blocks incorrectly marked free!/!_LBN !UL to !UL, RVN !UL", 0},
 	{"ALLOCEXT", 'W', "blocks allocated to lost extension file header!/!_LBN !UL to !UL, RVN !UL", 0},
-	{"MULTALLOC", 'W', fileText + "multiply allocated blocks VBN !UL to !UL LBN !UL to !UL, RVN !UL", 0},
+	{"MULTALLOC", 'W', fileText + "multiply allocated blocks!/!_VBN !UL to !UL!/!_LBN !UL to !UL, RVN !UL", 0},
 
 	// The directories (stage 5).
 	{"BADDIR", 'W', "directory !AS has invalid format", 0},
 	{"BAD_DIRSIZE", 'I', "directory record has invalid size", 0},
-	{"BADDIRENT", 'W', "invalid file identification in directory entry !AS", 0},
-	{"BACKLINK", 'W', "incorrect directory back link !AS", 0},
+	{"BADDIRENT", 'W', "invalid file identification in directory entry!/!_!AS", 0},
+	{"BACKLINK", 'W', "directory (!AS) !AS!/!_incorrect back link for entry !AS", 0},
 	{"OPENDIR", 'E', "error opening directory !AS", 0},
 	{"READDIR", 'E', "error reading directory !AS", 0},
 	{"NOPRIVDIRSUM", 'W', "some directories protected against access cannot recover lost files", 0},
@@ -117,6 +120,18 @@ var analdiskDefinitions = []analdiskDefinition{
 	// messages go last).
 	{"BADHIGHWATER", 'I', fileText + "inconsistent highwater mark and EFBLK", 0},
 	{"GETDVI", 'F', "error getting device characteristics, RVN !UL", 6},
+
+	// From the Phase 163 probe's run (testdata/ana163/vax/ana163.raw), as
+	// VMS 7.1 wrote them.
+	{"BAD_CHECKSUM", 'I', "header checksum invalid", 0},
+	{"IDLEHEADER_BUSY", 'I', `idle file header marked "busy"!/!_no user action necessary`, 0},
+	{"BAD_DIRHEADER", 'I', "no valid file header for directory", 0},
+	{"BAD_DIRFIDSEQ", 'I', "invalid file sequence number in directory file ID", 0},
+	{"BADDIRATTR", 'W', "directory !AS has invalid attributes", 0},
+	{"BAD_DIRCONTIG", 'I', "directory file not contiguous", 0},
+	{"BAD_DIRNOSPAN", 'I', "NOSPAN bit not set in directory file header", 0},
+	{"BAD_DIREFBLK", 'I', "EFBLK indicates zero length directory file", 0},
+	{"FREESPADRIFT", 'W', "free block count of !UL is incorrect (RVN !UL);!/!_the correct value is !UL", 0},
 }
 
 // analdiskCodes are the messages' condition values, by identifier.

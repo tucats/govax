@@ -27,10 +27,14 @@ type scan struct {
 	// order is the file numbers of headers, ascending.
 	order []uint32
 
-	// claims counts, per cluster, the headers whose maps claim it; lostExt
-	// marks the clusters only lost extension headers claim (stage 3).
-	claims  []uint16
-	lostExt []bool
+	// claims counts, per cluster, the headers whose maps claim it (stage
+	// 3).
+	claims []uint16
+
+	// freeNow is the volume's free blocks as BITMAP.SYS has them, and
+	// freeRight as they would be were the bitmap right (stage 4), for
+	// FREESPADRIFT.
+	freeNow, freeRight uint32
 
 	// walk is stage 5's: the directories reached and where.
 	walk *walk
@@ -338,6 +342,10 @@ func (s *scan) storageControlBlock() error {
 
 // ssNoSuchFile is SS$_NOSUCHFILE, "no such file".
 const ssNoSuchFile = 0x910
+
+// ssEndOfFile is SS$_ENDOFFILE, "end of file": a header past the index
+// file's end (READHEADER's second message).
+const ssEndOfFile = 0x870
 
 // quota is stage 2. A govax volume has no QUOTA.SYS, which VMS reports
 // with SS$_NOSUCHFILE as its second message. A volume that has one (VMS

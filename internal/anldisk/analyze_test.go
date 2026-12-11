@@ -157,16 +157,19 @@ func TestFindings(t *testing.T) {
 		{"checksum", func(t *testing.T, v *damage.Volume) error {
 			return v.BadChecksum(number(t, v, damage.SampleNotes))
 		}, []string{
-			"%ANALDISK-W-BADHEADER, file (17,1,1) [A]NOTES.TXT;1\n\tinvalid file header\n-ANALDISK-I-INVHEADER_BUSY,",
+			"%ANALDISK-W-BADHEADER, file (17,1,1) \n\tinvalid file header\n-ANALDISK-I-BAD_CHECKSUM, header checksum invalid\n" +
+				"-ANALDISK-I-INVHEADER_BUSY, invalid file header marked \"busy\"\n\tin index file bitmap",
 			"%ANALDISK-W-ALLOCCLR, blocks incorrectly marked allocated\n\tLBN 124 to 124, RVN 1",
-			"%ANALDISK-W-BADDIRENT, invalid file identification in directory entry [A]NOTES.TXT;1",
+			"%ANALDISK-W-BADDIRENT, invalid file identification in directory entry\n\t[A]NOTES.TXT;1\n-ANALDISK-I-BAD_DIRHEADER, no valid file header for directory",
+			"%ANALDISK-W-FREESPADRIFT, free block count of 1951 is incorrect (RVN 1);\n\tthe correct value is 1952",
 		}},
 		{"map before ident", func(t *testing.T, v *damage.Volume) error {
 			return v.SetAreaOffsets(number(t, v, "[C]C01.TXT;1"), 40, 30, 255, 255)
 		}, []string{
-			"%ANALDISK-W-BADHEADER, file (21,1,1) [C]C01.TXT;1\n\tinvalid file header\n-ANALDISK-I-BAD_MPOFFSET, MPOFFSET field is bad\n-ANALDISK-I-INVHEADER_BUSY",
+			"%ANALDISK-W-BADHEADER, file (21,1,1) \n\tinvalid file header\n-ANALDISK-I-BAD_MPOFFSET, MPOFFSET field is bad\n-ANALDISK-I-INVHEADER_BUSY",
 			"%ANALDISK-W-ALLOCCLR",
-			"%ANALDISK-W-BADDIRENT, invalid file identification in directory entry [C]C01.TXT;1",
+			"%ANALDISK-W-BADDIRENT, invalid file identification in directory entry\n\t[C]C01.TXT;1",
+			"%ANALDISK-W-FREESPADRIFT",
 		}},
 		{"future dates", func(t *testing.T, v *damage.Volume) error {
 			future, _ := vmstime.ParseVMSTime("01-JAN-2100 00:00:00.00")
@@ -189,7 +192,7 @@ func TestFindings(t *testing.T) {
 			return v.SetHighBlock(number(t, v, "[C]C07.TXT;1"), 9)
 		}, []string{
 			"%ANALDISK-W-BADEFBLK, file (26,1,1) [C]C06.TXT;1\n\tinconsistent EFBLK and map area",
-			"%ANALDISK-I-BADHIGHWATER, file (26,1,1) [C]C06.TXT;1\n\tinconsistent highwater mark and EFBLK",
+			"%ANALDISK-I-BADHIGHWATER, file (26,1,1) C06.TXT;1\n\tinconsistent highwater mark and EFBLK",
 			"%ANALDISK-W-BADHIBLK, file (27,1,1) [C]C07.TXT;1\n\tinconsistent HIBLK and map area",
 		}},
 		{"characteristics", func(t *testing.T, v *damage.Volume) error {
@@ -203,9 +206,11 @@ func TestFindings(t *testing.T) {
 
 			return v.SetCharacteristics(number(t, v, "[C]C10.TXT;1"), ondisk.FchDirectory, 0)
 		}, []string{
-			"%ANALDISK-W-DELHEADER, file (28,1,1) [C]C08.TXT;1\n\tmarked for delete",
+			"%ANALDISK-W-DELHEADER, file (28,1,1) C08.TXT;1\n\tmarked for delete",
 			"%ANALDISK-W-LOCKHEADER, file (29,1,1) [C]C09.TXT;1\n\tdeaccess locked",
 			"%ANALDISK-W-DIRNAME, directory file [C]C10.TXT;1 is not named '.DIR;1'",
+			"%ANALDISK-W-BADDIRATTR, directory [C.C10] has invalid attributes\n-ANALDISK-I-BAD_DIRCONTIG, directory file not contiguous\n" +
+				"-ANALDISK-I-BAD_DIRNOSPAN, NOSPAN bit not set in directory file header\n-ANALDISK-I-BAD_DIREFBLK, EFBLK indicates zero length directory file",
 		}},
 		{"extension sequence", func(t *testing.T, v *damage.Volume) error {
 			h, _, err := v.Header(number(t, v, damage.SampleMany))
@@ -215,19 +220,17 @@ func TestFindings(t *testing.T) {
 
 			return v.SetSegment(h.ExtensionFid.Number(), 5)
 		}, []string{
-			"%ANALDISK-W-INVEXTHDR, file (62,2,1) [A]MANY.DAT;1\n\tinvalid extension file header sequence",
-			"%ANALDISK-W-BADHIBLK, file (62,2,1) [A]MANY.DAT;1",
-			"%ANALDISK-W-BADEFBLK, file (62,2,1) [A]MANY.DAT;1",
-			"%ANALDISK-W-LOSTEXTHDR, file (64,2,1) \n\tlost extension file header",
-			// The extension header's blocks, between the holes' files.
-			"%ANALDISK-W-ALLOCEXT, blocks allocated to lost extension file header\n\tLBN 467 to 467, RVN 1",
-			"%ANALDISK-W-ALLOCEXT", "%ANALDISK-W-ALLOCEXT", "%ANALDISK-W-ALLOCEXT, blocks allocated to lost extension file header\n\tLBN 473 to 474",
-			"%ANALDISK-W-ALLOCEXT", "%ANALDISK-W-ALLOCEXT", "%ANALDISK-W-ALLOCEXT", "%ANALDISK-W-ALLOCEXT",
+			// Named by the header read last, the extension, which has no
+			// name; its blocks count as in use.
+			"%ANALDISK-W-INVEXTHDR, file (64,2,1) \n\tinvalid extension file header sequence",
+			"%ANALDISK-W-BADHIBLK, file (62,2,1) \n",
+			"%ANALDISK-W-BADEFBLK, file (62,2,1) \n",
+			"%ANALDISK-W-LOSTEXTHDR, file (64,2,1) \n\tclaims to be an extension file header",
 		}},
 		{"extension link", func(t *testing.T, v *damage.Volume) error {
 			return v.SetExtension(number(t, v, damage.SampleDeep), ondisk.Fid{Num: 590, Seq: 1})
 		}, []string{
-			"%ANALDISK-W-INVEXTFID, file (18,1,1) [A.B]DEEP.TXT;1\n\tinvalid extension file header forward link",
+			"%ANALDISK-W-READHEADER, file (590,1,1) \n\tfile header read error\n-SYSTEM-W-ENDOFFILE, end of file",
 		}},
 		{"bitmap", func(t *testing.T, v *damage.Volume) error {
 			if err := v.SetBitmap(2380, 10, true); err != nil {
@@ -243,6 +246,7 @@ func TestFindings(t *testing.T) {
 		}, []string{
 			"%ANALDISK-W-ALLOCSET, blocks incorrectly marked free\n\tLBN 124 to 124, RVN 1",
 			"%ANALDISK-W-ALLOCCLR, blocks incorrectly marked allocated\n\tLBN 2380 to 2389, RVN 1",
+			"%ANALDISK-W-FREESPADRIFT, free block count of 1942 is incorrect (RVN 1);\n\tthe correct value is 1951",
 		}},
 		{"multiply allocated", func(t *testing.T, v *damage.Volume) error {
 			target, err := v.Map(number(t, v, "[C]C02.TXT;1"))
@@ -253,15 +257,18 @@ func TestFindings(t *testing.T) {
 			return v.MoveExtent(number(t, v, "[C]C01.TXT;1"), target[0].StartLBN)
 		}, []string{
 			"%ANALDISK-W-ALLOCCLR, blocks incorrectly marked allocated\n\tLBN 128 to 128, RVN 1",
-			"%ANALDISK-W-MULTALLOC, file (21,1,1) [C]C01.TXT;1\n\tmultiply allocated blocks VBN 1 to 1 LBN 129 to 129, RVN 1",
-			"%ANALDISK-W-MULTALLOC, file (22,1,1) [C]C02.TXT;1\n\tmultiply allocated blocks VBN 1 to 1 LBN 129 to 129, RVN 1",
+			"%ANALDISK-W-MULTALLOC, file (21,1,1) [C]C01.TXT;1\n\tmultiply allocated blocks\n\tVBN 1 to 1\n\tLBN 129 to 129, RVN 1",
+			"%ANALDISK-W-MULTALLOC, file (22,1,1) [C]C02.TXT;1\n\tmultiply allocated blocks\n\tVBN 1 to 1\n\tLBN 129 to 129, RVN 1",
+			"%ANALDISK-W-FREESPADRIFT",
 		}},
 		{"delete cut short", func(t *testing.T, v *damage.Volume) error {
 			return v.FreeHeader(number(t, v, damage.SampleOne))
 		}, []string{
-			"%ANALDISK-W-BADHEADER, file (19,1,1) [D]ONE.TXT;1\n\tinvalid file header\n-ANALDISK-I-HEADER_DEL, deleted file header\n-ANALDISK-I-DELHEADER_BUSY",
+			// Its checksum good: not a valid deleted header (ANA2).
+			"%ANALDISK-W-BADHEADER, file (19,1,1) \n\tinvalid file header\n-ANALDISK-I-FIDNUM_ZERO, file number zero but not a valid deleted header",
 			"%ANALDISK-W-ALLOCCLR",
-			"%ANALDISK-W-BADDIRENT, invalid file identification in directory entry [D]ONE.TXT;1",
+			"%ANALDISK-W-BADDIRENT, invalid file identification in directory entry\n\t[D]ONE.TXT;1",
+			"%ANALDISK-W-FREESPADRIFT",
 		}},
 		{"entries", func(t *testing.T, v *damage.Volume) error {
 			if err := v.SetEntryFid("[C]C05.TXT;1", ondisk.Fid{Num: 590, Seq: 9}); err != nil {
@@ -279,9 +286,9 @@ func TestFindings(t *testing.T) {
 
 			return v.SetBacklink(number(t, v, "[C]C07.TXT;1"), dirD)
 		}, []string{
-			"%ANALDISK-W-BADDIRENT, invalid file identification in directory entry [C]C05.TXT;1",
-			"%ANALDISK-W-BADDIRENT, invalid file identification in directory entry [C]C06.TXT;1",
-			"%ANALDISK-W-BACKLINK, incorrect directory back link [C]C07.TXT;1",
+			"%ANALDISK-W-BADDIRENT, invalid file identification in directory entry\n\t[C]C05.TXT;1\n-ANALDISK-I-BAD_DIRHEADER, no valid file header for directory",
+			"%ANALDISK-W-BADDIRENT, invalid file identification in directory entry\n\t[C]C06.TXT;1\n-ANALDISK-I-BAD_DIRFIDSEQ, invalid file sequence number in directory file ID",
+			"%ANALDISK-W-BACKLINK, directory (13,1,1) [000000]C.DIR;1\n\tincorrect back link for entry C07.TXT;1",
 			"%ANALDISK-W-LOSTHEADER, file (25,1,1) C05.TXT;1\n\tnot found in a directory",
 			"%ANALDISK-W-LOSTHEADER, file (26,77,1) C06.TXT;1\n\tnot found in a directory",
 		}},
@@ -318,16 +325,14 @@ func TestFindings(t *testing.T) {
 		}, []string{
 			"%ANALDISK-W-CHKSCB, invalid storage control block, RVN 1",
 		}},
+		// A valid header with its bit clear: nothing (ANA2's C03.TXT).
 		{"index bit cleared", func(t *testing.T, v *damage.Volume) error {
 			return v.SetIndexBit(number(t, v, "[C]C03.TXT;1"), false)
-		}, []string{
-			"%ANALDISK-W-ALLOCCLR",
-			"%ANALDISK-W-BADDIRENT, invalid file identification in directory entry [C]C03.TXT;1",
-		}},
+		}, nil},
 		{"index bit set over a free slot", func(t *testing.T, v *damage.Volume) error {
 			return v.SetIndexBit(263, true)
 		}, []string{
-			"%ANALDISK-W-BADHEADER, file (263,",
+			"%ANALDISK-W-BADHEADER, file (263,0,1) \n\tinvalid file header\n-ANALDISK-I-IDLEHEADER_BUSY, idle file header marked \"busy\"\n\tno user action necessary",
 		}},
 		{"lost files", func(t *testing.T, v *damage.Volume) error {
 			if err := v.RemoveEntry(damage.SampleSmall1); err != nil {
@@ -417,5 +422,24 @@ func TestListing(t *testing.T) {
 
 	if !slices.Contains(lines[3:], wantExtension) {
 		t.Errorf("MANY.DAT's extension header isn't listed as VMS listed it:\n%q", wantExtension)
+	}
+}
+
+// TestBitsToSet: a valid header whose index file bitmap bit is clear is
+// reported by nothing, as VMS 7.1 reported it (the probe's ANA2), but
+// /REPAIR is to set its bit.
+func TestBitsToSet(t *testing.T) {
+	t.Parallel()
+
+	var c03 uint32
+
+	r := analyze(t, damaged(t, func(v *damage.Volume) error {
+		c03 = number(t, v, "[C]C03.TXT;1")
+
+		return v.SetIndexBit(c03, false)
+	}))
+
+	if !slices.Equal(r.BitsToSet, []uint32{c03}) {
+		t.Errorf("BitsToSet is %v, want [%d]", r.BitsToSet, c03)
 	}
 }

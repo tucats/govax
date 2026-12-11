@@ -45,18 +45,21 @@ func (s *scan) checkHeaders() error {
 	var bad []*badHeader
 
 	for n := uint32(1); n <= s.home.MaxFiles; n++ {
-		// A header whose bit is clear is a free slot, whatever it holds:
-		// the index file bitmap is VMS's map of the valid file numbers
-		// (appendix D's table D-1). A valid header with its bit clear (a
-		// crash before the bit was written) is so treated as free:
-		// unconfirmed (A.6, question 4).
-		if !s.inUse(n) {
-			continue
-		}
+		// A header is judged by what it holds, not by its bit: VMS 7.1
+		// said nothing of a valid header whose bit was clear (a crash
+		// before the bit was written), counting the file in use, its
+		// entry and blocks good (the Phase 163 probe's ANA2, C03.TXT).
+		// /REPAIR sets such a bit (BitsToSet; unconfirmed, VMS's run not
+		// showing the bit, but the only safe choice: a slot marked free
+		// is the next file's). An invalid header is reported only when
+		// its bit says it's in use ("marked busy").
+		busy := s.inUse(n)
 
 		lbn, ok := mapLBN(s.index, s.headerVBN(n))
 		if !ok {
-			bad = append(bad, &badHeader{n: n, beyond: true, reasons: []string{"INVHEADER_BUSY"}})
+			if busy {
+				bad = append(bad, &badHeader{n: n, beyond: true, reasons: []string{"INVHEADER_BUSY"}})
+			}
 
 			continue
 		}
@@ -67,9 +70,15 @@ func (s *scan) checkHeaders() error {
 		}
 
 		if b := judge(n, raw); b != nil {
-			bad = append(bad, b)
+			if busy {
+				bad = append(bad, b)
+			}
 
 			continue
+		}
+
+		if !busy {
+			s.report.BitsToSet = append(s.report.BitsToSet, n)
 		}
 
 		h, _ := ondisk.DecodeFileHeader(raw)
@@ -151,10 +160,20 @@ func judge(n uint32, raw []byte) *badHeader {
 
 	id, mp, ac, rs := raw[fhIdentOffset], raw[fhMapOffset], raw[fhACLOffset], raw[fhResOffset]
 
+	stored := binary.LittleEndian.Uint16(raw[fhChecksum:])
+
+	// A header with file number 0 (the Phase 163 probe's ANA2): one never
+	// used, all zeros, sequence and checksum 0 too, is idle; one deleted
+	// as VMS and ods2 delete, everything cleared but the sequence number,
+	// its checksum 0, is a deleted header (unconfirmed: VMS's run had
+	// none with its bit set); any other, its checksum good or not, isn't
+	// a valid deleted header.
 	switch {
-	case number == 0 && sumOK:
-		// A deleted header (its file number cleared) whose bit is still
-		// set: a delete cut short.
+	case number == 0 && stored == 0 && b.seq == 0:
+		b.reasons = []string{"IDLEHEADER_BUSY"}
+
+		return b
+	case number == 0 && stored == 0:
 		b.reasons = []string{"HEADER_DEL", "DELHEADER_BUSY"}
 
 		return b
@@ -162,7 +181,11 @@ func judge(n uint32, raw []byte) *badHeader {
 		b.reasons = []string{"FIDNUM_ZERO", "INVHEADER_BUSY"}
 
 		return b
-	case !sumOK, number != n, binary.LittleEndian.Uint16(raw[fhStrucLevel:])>>8 != 2:
+	case !sumOK:
+		b.reasons = []string{"BAD_CHECKSUM", "INVHEADER_BUSY"}
+
+		return b
+	case number != n, binary.LittleEndian.Uint16(raw[fhStrucLevel:])>>8 != 2:
 		b.reasons = []string{"INVHEADER_BUSY"}
 
 		return b
@@ -242,10 +265,11 @@ func (s *scan) spec(name string, backlink ondisk.Fid) string {
 	return s.directoryPath(backlink) + name
 }
 
-// badHeaderFinding reports an invalid header in use.
+// badHeaderFinding reports an invalid header in use. VMS 7.1 named no
+// file for one, whatever could be read of its name (the probe's ANA1).
 func (s *scan) badHeaderFinding(b *badHeader) {
 	s.report.add(Finding{Stage: 3, Ident: "BADHEADER", File: b.n, Reasons: b.reasons,
-		Args:   []any{fidText(b.n, b.seq), s.spec(b.name, b.backlink)},
+		Args:   []any{fidText(b.n, b.seq), ""},
 		Repair: Repair{Kind: DeleteHeader, File: b.n, Confirm: true}})
 }
 
@@ -282,9 +306,22 @@ func (s *scan) headerFindings(hd *header) {
 	fid := fidText(hd.n, hd.h.Fid.Seq)
 	spec := s.spec(hd.name, hd.h.Backlink)
 
+	// A file is named with its directory but in DELHEADER and
+	// BADHIGHWATER, which VMS 7.1 gave the name alone (the probe's ANA1;
+	// BADHIGHWATER so in Phase 69's run too). After the extension chain
+	// is followed, a message names the last header read, as VMS's did:
+	// MANY.DAT's BADHIBLK named its extension header, which has no name
+	// (ANA1).
+	named := spec
 	add := func(ident string, repair Repair) {
 		repair.File, repair.Fid = hd.n, hd.h.Fid
-		s.report.add(Finding{Stage: 3, Ident: ident, File: hd.n, Args: []any{fid, spec}, Repair: repair})
+
+		name := named
+		if ident == "DELHEADER" || ident == "BADHIGHWATER" {
+			name = hd.name
+		}
+
+		s.report.add(Finding{Stage: 3, Ident: ident, File: hd.n, Args: []any{fid, name}, Repair: repair})
 	}
 
 	if !hd.badMap {
@@ -333,11 +370,9 @@ func (s *scan) headerFindings(hd *header) {
 		add("BBLHEADER", Repair{})
 	}
 
-	if hd.h.IsDirectory() && !hd.directory {
-		s.report.add(Finding{Stage: 3, Ident: "DIRNAME", File: hd.n, Args: []any{spec}})
+	if last := s.chainFindings(hd, add); last != hd {
+		named = last.name
 	}
-
-	s.chainFindings(hd, add)
 
 	if s.opts.OpenForWrite == nil || !s.opts.OpenForWrite(hd.h.Fid) {
 		s.endOfFile(hd, add)
@@ -347,8 +382,9 @@ func (s *scan) headerFindings(hd *header) {
 // chainFindings reports what's wrong with a primary header's extension
 // chain: a link to a header not in use, a segment out of sequence, an
 // extension header another chain has too, its back link or owner not the
-// primary header's.
-func (s *scan) chainFindings(hd *header, add func(string, Repair)) {
+// primary header's. It returns the last header the chain reached,
+// readable, whether or not it belongs to the chain.
+func (s *scan) chainFindings(hd *header, add func(string, Repair)) *header {
 	prev := hd
 
 	for _, n := range hd.segments {
@@ -367,20 +403,48 @@ func (s *scan) chainFindings(hd *header, add func(string, Repair)) {
 
 	link := prev.h.ExtensionFid
 	if link.IsZero() {
-		return
+		return prev
 	}
 
-	// The chain stopped short: say why.
+	// The chain stopped short: say why. A link past the index file's end
+	// is a header VMS 7.1 couldn't read, the read's status under the
+	// message, named by the link (the probe's ANA1, DEEP.TXT's link to
+	// file 590). An extension header out of sequence is named, by itself,
+	// as the header read (ANA1's MANY.DAT).
 	next, ok := s.headers[link.Number()]
 
 	switch {
+	case !ok && s.pastIndexFile(link.Number()):
+		s.report.add(Finding{Stage: 3, Ident: "READHEADER", File: hd.n,
+			Args: []any{fidText(link.Number(), link.Seq), ""}, Status: ssEndOfFile,
+			Repair: Repair{Kind: ClearExtension, File: prev.n, Fid: prev.h.Fid, Confirm: true}})
+
+		return prev
 	case !ok || !next.isExtension() || next.h.Fid.Seq != link.Seq:
 		add("INVEXTFID", Repair{})
+
+		return prev
 	case next.primary != 0:
 		add("MULTEXTHDR", Repair{})
 	default:
-		add("INVEXTHDR", Repair{Kind: ClearExtension, File: prev.n, Confirm: true})
+		s.report.add(Finding{Stage: 3, Ident: "INVEXTHDR", File: hd.n,
+			Args:   []any{fidText(next.n, next.h.Fid.Seq), next.name},
+			Repair: Repair{Kind: ClearExtension, File: prev.n, Fid: prev.h.Fid, Confirm: true}})
 	}
+
+	return next
+}
+
+// pastIndexFile says file number n's header would lie past the index
+// file's blocks, or past the volume's files.
+func (s *scan) pastIndexFile(n uint32) bool {
+	if n == 0 || n > s.home.MaxFiles {
+		return true
+	}
+
+	_, ok := mapLBN(s.index, s.headerVBN(n))
+
+	return !ok
 }
 
 // endOfFile checks a primary header's record attributes against its map:
@@ -416,12 +480,13 @@ func (s *scan) endOfFile(hd *header, add func(string, Repair)) {
 }
 
 // claim counts, per cluster, the headers whose maps claim it: every valid
-// header's but a lost extension header's, whose clusters are marked
-// apart (ALLOCEXT), and one whose map is bad.
+// header's but one whose map is bad. A lost extension header's clusters
+// count as claimed: VMS 7.1 reported no ALLOCEXT or ALLOCCLR for them,
+// and its free count's correct value counted them in use (the probe's
+// ANA1 and ANA2); the repair that deletes the header frees them.
 func (s *scan) claim() {
 	total := s.totalClusters()
 	s.claims = make([]uint16, total)
-	s.lostExt = make([]bool, total)
 
 	for _, n := range s.order {
 		hd := s.headers[n]
@@ -429,17 +494,13 @@ func (s *scan) claim() {
 			continue
 		}
 
-		lost := hd.isExtension() && hd.primary == 0
-
 		for _, x := range hd.extents {
 			if x.Count == 0 {
 				continue
 			}
 
 			for c := x.StartLBN / s.cluster; c <= (x.StartLBN+x.Count-1)/s.cluster && c < total; c++ {
-				if lost {
-					s.lostExt[c] = true
-				} else if s.claims[c] < 0xFFFF {
+				if s.claims[c] < 0xFFFF {
 					s.claims[c]++
 				}
 			}
