@@ -1,0 +1,101 @@
+# dq164d.script - Phase 164's probe, fourth pass, typed by
+# testdata/tt143/ttprobe.py: the values of $FIBDEF and $DQFDEF, in
+# objects real MACRO writes to the probe's volume. Written by
+# genscriptd.py; see README.md.
+#
+# Before Ctrl/\ starts it: logged in as SYSTEM at the console, at the
+# "$ " prompt, with DUA1: not mounted. Run with --ctrl-e.
+
+CASE S00 setup: MK, the terminal
+SEND "\r"
+WAIT "$ "
+SEND "MK == \"WRITE SYS$OUTPUT \"\"END\"\"+\"\"MARK\"\"\"\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "W0 = F$GETDVI(\"TT\",\"DEVBUFSIZ\")\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "SET TERMINAL/WIDTH=132/PAGE=0\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "SET DEFAULT SYS$LOGIN\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE D0A the probe's volume: attached and mounted
+NEEDS ctrl-e
+SEND "\x19"
+SLEEP 2
+SEND "\r"
+SEND "DISMOUNT/NOUNLOAD DUA1:\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "\x05"
+WAIT "sim> "
+SEND "detach rq1\r"
+WAIT "sim> "
+SEND "set rq1 rx33\r"
+WAIT "sim> "
+SEND "attach rq1 testdata/disks/dq164.dsk\r"
+WAIT "sim> "
+SEND "continue\r"
+SLEEP 2
+SEND "\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "MOUNT/SYSTEM DUA1: DQ164\r"
+SEND "SHOW SYMBOL $STATUS\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "CREATE/DIRECTORY DUA1:[DEFS]\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE D1A each definition macro called with GLOBAL, assembled to DUA1:[DEFS]
+SEND "CREATE DUA1:[DEFS]DEF_FIB.MAR\r"
+SLEEP 2
+SEND "\x09.TITLE\x09DEF_FIB\x09$FIBDEF's values, in the object's global symbols\r\x09$FIBDEF\x09GLOBAL\r\x09.END\r"
+SLEEP 2
+SEND "\x1a"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "MACRO/OBJECT=DUA1:[DEFS]DEF_FIB.OBJ/NOLIST DUA1:[DEFS]DEF_FIB.MAR\r"
+SEND "SHOW SYMBOL $STATUS\r"
+SEND "MK\r"
+WAIT "ENDMARK" 120
+SEND "CREATE DUA1:[DEFS]DEF_DQF.MAR\r"
+SLEEP 2
+SEND "\x09.TITLE\x09DEF_DQF\x09$DQFDEF's values, in the object's global symbols\r\x09$DQFDEF\x09GLOBAL\r\x09.END\r"
+SLEEP 2
+SEND "\x1a"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "MACRO/OBJECT=DUA1:[DEFS]DEF_DQF.OBJ/NOLIST DUA1:[DEFS]DEF_DQF.MAR\r"
+SEND "SHOW SYMBOL $STATUS\r"
+SEND "MK\r"
+WAIT "ENDMARK" 120
+SEND "DIRECTORY/SIZE=ALL/DATE DUA1:[DEFS]\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+
+CASE Z99 tidy up: the volume dismounted, RQ1 detached, the terminal's width
+NEEDS ctrl-e
+SEND "DISMOUNT/NOUNLOAD DUA1:\r"
+SEND "SHOW SYMBOL $STATUS\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "\x05"
+WAIT "sim> "
+SEND "detach rq1\r"
+WAIT "sim> "
+SEND "continue\r"
+SLEEP 2
+SEND "\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "SET TERMINAL/WIDTH='W0'\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
+SEND "DELETE/SYMBOL/GLOBAL MK\r"
+SEND "WRITE SYS$OUTPUT \"DQ\"+\"164D DONE\"\r"
+WAIT "DQ164D DONE"

@@ -19,7 +19,11 @@ govax wrote, on VMS) are round 2's, subtask 10.
 | `vax/dq164.raw` | VMS's bytes, the log of the first pass (2026-12-11) |
 | `genscriptb.py` | Writes `dq164b.script`, the second pass |
 | `dq164b.script` | The second pass's cases |
-| `vax/dq164b.raw` | The second pass's log (not yet run) |
+| `vax/dq164b.raw` | The second pass's log (2026-12-11) |
+| `genscriptc.py`, `dq164c.script`, `vax/dq164c.raw` | The third pass, its script, and its log (2026-12-11) |
+| `vax/quota-pass1.bin` to `quota-pass3.bin` | QUOTA.SYS's blocks after each of the first three passes |
+| `genscriptd.py`, `dq164d.script` | The fourth pass: `$FIBDEF` and `$DQFDEF` assembled with GLOBAL (not yet run) |
+| `copyout.cmd`, `decode.go` | Bring the fourth pass's objects back (`vax/def_*.obj`) and turn them into `defined.txt`, names and values only |
 
 ## The volume
 
@@ -243,3 +247,43 @@ the quota is refused, its later extends allowed to quota plus overdraft;
 QUOTA.SYS grows a block at a time; DISKQUOTA.EXE's words and messages.
 `vax/quota-pass3.bin` is QUOTA.SYS's two blocks (LBN 160) from
 `dq164.dsk` after the pass, as the log's DUMP shows them.
+
+## The fourth pass
+
+`genscriptd.py` writes `dq164d.script`, a few minutes on the volume the
+third pass left. It asks for the definitions `IO$_ACPCONTROL`'s quota
+functions need and govax's tables lack (the phase doc's subtask 8):
+`$FIBDEF`'s control function codes and `FIB$L_CNTRLVAL` bits, and
+`$DQFDEF`, the quota record. As Phase 161's third run did
+(`testdata/prt161`), each macro is called with GLOBAL in a source of its
+own, so real MACRO's object holds each name the macro defines, with its
+value, and nothing of the macro's text:
+
+| Case | What |
+| ---- | ---- |
+| S00 | MK, the terminal |
+| D0A | `dq164.dsk` attached and mounted; `DUA1:[DEFS]` made |
+| D1A | `DEF_FIB.MAR` (`$FIBDEF GLOBAL`) and `DEF_DQF.MAR` (`$DQFDEF GLOBAL`) typed in with CREATE, and assembled to `DUA1:[DEFS]*.OBJ` |
+| Z99 | DUA1: dismounted, RQ1 detached, the terminal's width put back |
+
+To run it:
+
+1. Don't make the container again: use `testdata/disks/dq164.dsk` as the
+   third pass left it.
+2. Start simh behind the driver as before:
+
+        python3 testdata/tt143/ttprobe.py --ctrl-e --script testdata/dq164/dq164d.script --log testdata/dq164/vax/dq164d.raw -- vax <your simh .ini>
+
+3. Log in as SYSTEM, check that DUA1: isn't mounted, and press Ctrl/\ at
+   the `$ ` prompt.
+4. After simh has stopped, bring the objects back, decode them, and
+   merge the values into govax's tables:
+
+        go run ./cmd/govax --profile tbprobe --system-file none console < testdata/dq164/copyout.cmd
+        go run testdata/dq164/decode.go
+        go run ./internal/vmsdef/gen -values testdata/dq164/defined.txt
+
+The pass adds `DUA1:[DEFS]` and its four files to the probe's volume,
+and changes nothing on the system disk. If VMS 7.1 has no `$DQFDEF`
+(an unrecognized statement), its object holds no names, and the record's
+offsets stay the probe's dumps' (A.7's item 1).

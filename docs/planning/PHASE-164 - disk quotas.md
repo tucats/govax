@@ -795,9 +795,10 @@ question.
    constants subtask 4 left: `FIB$C_ENA_QUOTA` to `REM_QUOTA`,
    `LOCK_VOL`, `UNLK_VOL`, `FIB$V_ALL_MEM`, `ALL_GRP`, `MOD_USE`,
    `MOD_PERM`, `MOD_OVER`, and `DQF$`, merged by `gen -values` from
-   real MACRO's output on the simh VAX (a short program whose listing
-   shows `$FIBDEF`'s and `$DQFDEF`'s values, as `defined.txt` was
-   made), or by the author running `gen` on the definition files.
+   real MACRO's output on the simh VAX: the probe's fourth pass
+   (`dq164d.script`, the author's choice, 2026-12-11), each macro
+   assembled with GLOBAL, its object decoded to `defined.txt`
+   (prepared 2026-12-11; **needs the author's simh run**).
 9. **ANALYZE/DISK_STRUCTURE**: stages 2 and 7, INCQUOTA, /REPAIR's
    correction, the host command; `damage` gains a quota file's errors.
 10. **The probe, round 2**: A.6's question 10 (the MACRO program) and
@@ -973,9 +974,20 @@ question.
     rest anyway. Subtask 8 gets them from real MACRO's output, or from
     the author's `gen` run.
 
+- The author chose the MACRO probe for the constants (2026-12-11).
+  Prepared: `genscriptd.py` writes `dq164d.script`, the probe's fourth
+  pass, on `dq164.dsk`. `DEF_FIB.MAR` (`$FIBDEF GLOBAL`) and
+  `DEF_DQF.MAR` (`$DQFDEF GLOBAL`) are typed in with CREATE and
+  assembled to `DUA1:[DEFS]`. govax copies the objects off the volume
+  (`copyout.cmd`), and `decode.go` writes `defined.txt` (names and
+  values, as Phase 161's did) for `gen -values`. The script parses with
+  the driver; it hasn't run.
+
 ## Where things stand
 
 - Subtask 5 next: charging and enforcement over the `QuotaFile`.
+- The fourth pass (`dq164d.script`, the constants) waits for the
+  author's simh run; subtask 8 needs its `defined.txt`.
 - Unseen, govax's choice: whether the overdraft's last cut extend is
   the file system's or RMS's (A.7's item 3); `HELP SHOW` in
   DISKQUOTA.EXE (govax gives HELP's usual topics).
