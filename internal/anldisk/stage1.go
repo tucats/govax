@@ -47,6 +47,13 @@ type scan struct {
 
 	// listed caches, per directory, the FIDs its entries name (dirLists).
 	listed map[uint32]map[ondisk.Fid]bool
+
+	// volumeSize is the storage control block's volume size, 0 until a
+	// valid one is read (volumeBlocks).
+	volumeSize uint32
+	// quotas are QUOTA.SYS's records in use, in its order (stage 2); nil
+	// for a volume without one.
+	quotas []ondisk.QuotaRecord
 }
 
 // header is a header in use.
@@ -341,7 +348,21 @@ func (s *scan) indexFile() error {
 // totalClusters is how many clusters the volume has, a partial last one
 // counted.
 func (s *scan) totalClusters() uint32 {
-	return (s.disk.Blocks() + s.cluster - 1) / s.cluster
+	return (s.volumeBlocks() + s.cluster - 1) / s.cluster
+}
+
+// volumeBlocks is how many blocks the volume has: its storage control
+// block's size, when that is valid and the disk holds it, else the
+// disk's. A container may be bigger than the volume on it: simh's RX33
+// container holds 2,401 blocks, the volume VMS initialized on it 2,400
+// (Phase 164's probe volume), and the bit for block 2,400, which VMS's
+// INITIALIZE leaves set, is past the volume, not ALLOCCLR.
+func (s *scan) volumeBlocks() uint32 {
+	if s.volumeSize > 0 && s.volumeSize <= s.disk.Blocks() {
+		return s.volumeSize
+	}
+
+	return s.disk.Blocks()
 }
 
 // storageControlBlock checks BITMAP.SYS (file 2): its first block, the
@@ -368,18 +389,24 @@ func (s *scan) storageControlBlock() error {
 		return &FatalError{Ident: "OPENBITMAP", Args: []any{1}}
 	}
 
-	need := 1 + (s.totalClusters()+4095)/4096
-	if mapSize(extents) < need || len(extents) > 1 {
-		s.report.add(Finding{Stage: 1, Ident: "BADBITMAP", Args: []any{1}})
-	}
-
 	raw, err = s.block(extents[0].StartLBN)
 	if err != nil {
 		return err
 	}
 
 	scb, err := ondisk.DecodeStorageControlBlock(raw)
-	if err != nil || scb.ClusterSize != s.home.ClusterSize || scb.StructureLevel>>8 != 2 {
+	valid := err == nil && scb.ClusterSize == s.home.ClusterSize && scb.StructureLevel>>8 == 2
+
+	if valid {
+		s.volumeSize = scb.VolumeSize
+	}
+
+	need := 1 + (s.totalClusters()+4095)/4096
+	if mapSize(extents) < need || len(extents) > 1 {
+		s.report.add(Finding{Stage: 1, Ident: "BADBITMAP", Args: []any{1}})
+	}
+
+	if !valid {
 		if s.offer(Finding{Stage: 1, Ident: "CHKSCB", Args: []any{1},
 			Repair: Repair{Kind: RewriteSCB, LBN: extents[0].StartLBN, Confirm: true}}) == AnswerYes {
 			s.accept(Repair{Kind: RewriteSCB, LBN: extents[0].StartLBN, Raw: s.rebuiltSCB(scb)})
@@ -412,17 +439,3 @@ const ssNoSuchFile = 0x910
 // ssEndOfFile is SS$_ENDOFFILE, "end of file": a header past the index
 // file's end (READHEADER's second message).
 const ssEndOfFile = 0x870
-
-// quota is stage 2. A govax volume has no QUOTA.SYS, which VMS reports
-// with SS$_NOSUCHFILE as its second message. A volume that has one (VMS
-// made it) is let be: govax keeps no disk quotas to check it against.
-func (s *scan) quota() error {
-	found, err := s.inMFD("QUOTA.SYS", 1)
-	if err != nil || found {
-		return err
-	}
-
-	s.report.add(Finding{Stage: 2, Ident: "OPENQUOTA", Status: ssNoSuchFile})
-
-	return nil
-}

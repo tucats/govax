@@ -47,6 +47,14 @@ type diskRepairer struct {
 	ib  *volume.IndexBitmap
 
 	syslost ondisk.Fid
+
+	// mountQuotas, when not nil, is the mount's open quota file, if its
+	// quotas are on: the one stage 7's corrections go through, since the
+	// file can't be opened twice. quotas is the quota file the repairer
+	// uses, and ownQuotas says the repairer opened it, to close at Flush.
+	mountQuotas func() *volume.QuotaFile
+	quotas      *volume.QuotaFile
+	ownQuotas   bool
 }
 
 // open mounts the volume, if it isn't yet, and opens its bitmaps.
@@ -218,8 +226,70 @@ func (r *diskRepairer) LostDirectory() (ondisk.Fid, error) {
 	return r.syslost, flushBitmaps(r.bm, r.ib)
 }
 
-// Flush writes the bitmaps back.
+// quotaFile is the volume's quota file: the mount's while its quotas are
+// on, else opened here (and closed at Flush).
+func (r *diskRepairer) quotaFile() (*volume.QuotaFile, error) {
+	if r.quotas != nil {
+		return r.quotas, nil
+	}
+
+	if r.mountQuotas != nil {
+		if q := r.mountQuotas(); q != nil {
+			r.quotas = q
+
+			return q, nil
+		}
+	}
+
+	if err := r.open(); err != nil {
+		return nil, err
+	}
+
+	q, err := volume.OpenQuotaFile(r.vol)
+	if err != nil {
+		return nil, err
+	}
+
+	r.quotas, r.ownQuotas = q, true
+
+	return q, nil
+}
+
+// SetQuotaUsage sets owner's usage in the quota file (INCQUOTA's repair),
+// adding a record with [0,0]'s limits for an owner without one, as VMS
+// 7.1's /REPAIR did (testdata/dq164, R7A).
+func (r *diskRepairer) SetQuotaUsage(owner, usage uint32) error {
+	q, err := r.quotaFile()
+	if err != nil {
+		return err
+	}
+
+	uic := ondisk.UicFromValue(owner)
+
+	if _, ok := q.Lookup(uic); ok {
+		_, _, err = q.Modify(volume.QuotaSelector{Owner: uic}, 0, volume.QuotaChange{SetUsage: true, Usage: usage})
+
+		return err
+	}
+
+	perm, over := q.Defaults()
+	_, err = q.Add(uic, perm, over, usage)
+
+	return err
+}
+
+// Flush writes the bitmaps back, and closes a quota file the repairer
+// opened.
 func (r *diskRepairer) Flush() error {
+	if r.ownQuotas {
+		q := r.quotas
+		r.quotas, r.ownQuotas = nil, false
+
+		if err := q.Close(); err != nil {
+			return err
+		}
+	}
+
 	if r.vol == nil {
 		return nil
 	}
@@ -267,7 +337,15 @@ func (t *MountTable) RepairDiskStructure(device string, report *anldisk.Report) 
 		return nil, &anldisk.FatalError{Ident: "NOREPAIR"}
 	}
 
-	return report.Apply(&diskRepairer{container: c, mount: func() (*volume.Volume, error) { return vol, nil }})
+	return report.Apply(&diskRepairer{
+		container: c,
+		mount:     func() (*volume.Volume, error) { return vol, nil },
+		mountQuotas: func() *volume.QuotaFile {
+			q, _ := t.QuotaFile(device)
+
+			return q
+		},
+	})
 }
 
 // RepairContainer analyzes the volume in the container file at path, mounted

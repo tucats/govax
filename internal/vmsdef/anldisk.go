@@ -143,6 +143,10 @@ var analdiskDefinitions = []analdiskDefinition{
 	{"ENDHMSCAN", 'I', "home block scan completed RVN !UL", 0},
 	{"BAD_RECATTR", 'I', fileText + "file record format: !AS!/!_inconsistent file attributes: !AS", 0},
 	{"READCHECK", 'W', fileText + "read check error, VBN !UL, LBN !UL", 0},
+	// Stage 7 (Phase 164): VMS 7.1's text and severity, two lines
+	// (testdata/dq164, R7A); the owner as VMS showed one with no name,
+	// in numbers.
+	{"INCQUOTA", 'W', "QUOTA.SYS indicates !UL blocks used,!/!_actual use is !UL blocks for !AS", 0},
 }
 
 // analdiskCodes are the messages' condition values, by identifier.

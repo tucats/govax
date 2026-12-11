@@ -16,18 +16,22 @@
 //
 // VMS's utility works in eight stages (the System Management Utilities
 // Reference Manual, appendix D), and so does this one, minus what a govax
-// volume never has (quotas, volume sets):
+// volume never has (volume sets):
 //
 //  1. the volume: home blocks, the storage control block, the index file's
 //     headers (stage1.go);
-//  2. the quota file: govax volumes have none, which VMS reports;
+//  2. the quota file, QUOTA.SYS: its records read, or its absence
+//     reported (quota.go);
 //  3. every file header INDEXF.SYS holds: its validity, map, dates,
 //     characteristics, extension chain, and record attributes' end of file
 //     (stage3.go);
 //  4. the storage bitmap against the blocks the headers claim (stage4.go);
 //  5. the directory tree from the MFD down: each directory's records, each
 //     entry's file, each file's back link (stage5.go);
-//  6. lost files, those no directory names (stage5.go).
+//  6. lost files, those no directory names (stage5.go);
+//  7. each owner's usage in the quota file against what its files take
+//     (quota.go); VMS's stage 8, the repairs to the quota file, is
+//     Report.Apply's.
 //
 // A word on ODS-2 for a reader new to it. Block 1 is the home block, which
 // says where the index file, INDEXF.SYS, is. INDEXF.SYS holds the index
@@ -93,6 +97,10 @@ type Options struct {
 	RecordAttributes bool
 	ReadCheck        bool
 	HomeBlocks       bool
+
+	// OwnerText, when not nil, is an owner as stage 7's INCQUOTA names it
+	// (its name, from the rights database); without it, in numbers.
+	OwnerText func(owner uint32) string
 }
 
 // Date names one of a header's dates, for a repair that sets it.
@@ -191,6 +199,10 @@ const (
 	// EraseHomeBlock: the old home block at LBN, in no file, is written
 	// as zeros (/HOMEBLOCKS).
 	EraseHomeBlock
+
+	// SetQuotaUsage: Owner's usage in QUOTA.SYS is set to Usage, a record
+	// added for it with [0,0]'s limits if it has none (INCQUOTA).
+	SetQuotaUsage
 )
 
 // Repair is what /REPAIR does about one finding.
@@ -229,6 +241,9 @@ type Repair struct {
 
 	// OldName is RenameDirectory's name before.
 	OldName string
+
+	// Owner and Usage are SetQuotaUsage's.
+	Owner, Usage uint32
 
 	// Raw, in a repair Report.Repairs holds, is the block it writes: the
 	// header as repaired (LBN its block), or as deleted.
@@ -363,6 +378,8 @@ func Analyze(disk Disk, opts Options) (*Report, error) {
 	if err := s.directories(); err != nil { // stages 5 and 6
 		return nil, err
 	}
+
+	s.quotaUsage() // stage 7
 
 	if s.opts.HomeBlocks {
 		if err := s.homeBlocks(); err != nil {

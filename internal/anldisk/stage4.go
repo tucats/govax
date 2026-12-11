@@ -78,7 +78,7 @@ func (s *scan) bitmap() error {
 	// (VMS's is in memory, and can drift from its bitmap; Phase 88's run
 	// found it so).
 	for c := uint32(0); c < total; c++ {
-		blocks := min((c+1)*s.cluster, s.disk.Blocks()) - c*s.cluster
+		blocks := min((c+1)*s.cluster, s.volumeBlocks()) - c*s.cluster
 
 		free := isFree(c)
 		if free {
@@ -103,7 +103,7 @@ func (s *scan) bitmap() error {
 			end++
 		}
 
-		first, last := c*s.cluster, min((end+1)*s.cluster, s.disk.Blocks())-1
+		first, last := c*s.cluster, min((end+1)*s.cluster, s.volumeBlocks())-1
 		repair := Repair{Kind: MarkFree, LBN: first, Count: last - first + 1}
 
 		if k == "ALLOCSET" {

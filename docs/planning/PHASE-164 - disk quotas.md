@@ -804,6 +804,7 @@ question.
    (done 2026-12-11)
 9. **ANALYZE/DISK_STRUCTURE**: stages 2 and 7, INCQUOTA, /REPAIR's
    correction, the host command; `damage` gains a quota file's errors.
+   (done 2026-12-11)
 10. **The probe, round 2**: A.6's question 10 (the MACRO program) and
     question 11 (a govax-made quota volume on VMS); oracle tests
     replaying both rounds.
@@ -1185,14 +1186,51 @@ question.
     MACRO program (A.6's question 10), its expected output govax's
     until VMS's comes.
 
+- Subtask 9: ANALYZE/DISK_STRUCTURE's quota stages (`anldisk/quota.go`).
+  Stage 2 finds QUOTA.SYS in the MFD and reads its records in use from
+  the raw blocks (OPENQUOTA over SS$_NOSUCHFILE without one, as before;
+  over SS$_BADQFILE for one that doesn't decode, unconfirmed). Stage 7,
+  after stage 6, counts each owner's files by ods2's CountOwnerUsage
+  rule (blocks mapped plus a block per header, an extension header's
+  charged to its primary's owner, files 1 to 3 not counted) and reports
+  INCQUOTA, VMS 7.1's two-line warning, for each record whose usage
+  differs, in QUOTA.SYS's order, then each owner of files without a
+  record, "indicates 0", by first file number (unconfirmed beyond R7A's
+  one of each). /REPAIR's repair, SetQuotaUsage, is the last Apply does,
+  after every delete, through rms's writer: the mount's open quota file
+  while its quotas are on, else the file opened and closed; a missing
+  record added with [0,0]'s limits.
+  - **The start line waits for the first message.** VMS 7.1's scans of
+    the quota volume that found nothing wrote nothing at all (R7A, and
+    the third pass), so a clean scan is silent; Phase 163's volumes
+    always had OPENQUOTA, which hid that. The host command never had
+    the line.
+  - The owner is named through the rights database in DCL's command
+    ([SYSTEM]), in numbers by the host command and where it has no name
+    ([300,1], as VMS showed one): whether VMS's ANALYZE names a UIC that
+    has a name is unconfirmed.
+  - `damage` gains `GiveQuotas` (a quota file made and counted through
+    rms), `SetQuotaUsage`, `RemoveQuotaRecord`, and `SetOwner`, raw.
+  - **The Phase 163 bug** (below, as it was) is fixed: the engine sizes
+    the volume by its storage control block's volume size where that is
+    valid, not the container's blocks. simh's RX33 container holds
+    2,401 blocks and VMS's volume on it 2,400; the bit for block 2,400,
+    which VMS's INITIALIZE leaves set, was judged ALLOCCLR. govax's
+    ANALYZE of the probe's volume is now silent, as VMS's was.
+  - HELP ANALYZE /DISK_STRUCTURE says what a quota file adds.
+  - Tests: `anldisk`'s `TestQuotaStages` and `TestQuotaRepair` (a
+    container and a mounted volume with quotas on); `dclcmd`'s
+    `TestAnalyzeDiskQuotas` (silence, the start line and INCQUOTA with
+    [SYSTEM], /REPAIR, silence again).
+
 ## Where things stand
 
-- Subtask 9 next: ANALYZE/DISK_STRUCTURE's quota stages, with the
-  Phase 163 bug below.
+- Subtask 11 next (the docs), then subtask 10's script for the
+  author's simh run, the phase's last stop.
 - Unseen, govax's choice: whether the overdraft's last cut extend is
   the file system's or RMS's (A.7's item 3); `HELP SHOW` in
   DISKQUOTA.EXE (govax gives HELP's usual topics).
-- **A Phase 163 bug, found here**: govax's ANALYZE/DISK_STRUCTURE of the
+- *(Fixed in subtask 9.)* **A Phase 163 bug, found here**: govax's ANALYZE/DISK_STRUCTURE of the
   probe's VMS-made volume (`govax analyze --disk-structure`) reports
   `ALLOCCLR` for LBN 2400 to 2400 and a `FREESPADRIFT`, where VMS's
   ANALYZE of the same volume was silent. The volume has 2,400 blocks

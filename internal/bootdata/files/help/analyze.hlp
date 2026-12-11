@@ -34,7 +34,11 @@
 
    The volume needs read and write access to INDEXF.SYS and BITMAP.SYS;
    a directory the user can't read is skipped (NOPRIVDIRSUM).  A volume
-   has no disk quota file, so every report begins with OPENQUOTA.
+   without a disk quota file reports OPENQUOTA first.  On a volume with
+   one, each owner's usage in QUOTA.SYS is held to what its files take:
+   an owner whose usage is wrong, or who owns files and has no entry,
+   is INCQUOTA, and /REPAIR corrects the usage (adding the entry, with
+   [0,0]'s limits).  A check that finds nothing writes nothing.
 
    To check a container file mounted nowhere (the system volume's,
    after a crash, for one), use the govax command:

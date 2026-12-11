@@ -107,6 +107,10 @@ type Writer interface {
 	// it isn't there.
 	LostDirectory() (ondisk.Fid, error)
 
+	// SetQuotaUsage sets owner's usage in the volume's quota file to
+	// usage, adding a record for it with [0,0]'s limits if it has none.
+	SetQuotaUsage(owner, usage uint32) error
+
 	// Flush writes back what the writer holds in memory.
 	Flush() error
 }
@@ -343,7 +347,11 @@ func (r *Report) Apply(w Writer) ([]Finding, error) {
 		}
 	}
 
-	var lost []Repair
+	// The lost files are entered after the rest, and the quota file is
+	// corrected last, when every file a repair deletes is gone: a usage
+	// is set, not adjusted, so that a delete's credit after it would put
+	// it wrong again.
+	var lost, quotas []Repair
 
 	for _, rp := range r.Repairs {
 		var err error
@@ -405,6 +413,10 @@ func (r *Report) Apply(w Writer) ([]Finding, error) {
 			lost = append(lost, rp)
 
 			continue
+		case SetQuotaUsage:
+			quotas = append(quotas, rp)
+
+			continue
 		default:
 			// The header edits: dates, record attributes, characteristics,
 			// links.
@@ -422,6 +434,12 @@ func (r *Report) Apply(w Writer) ([]Finding, error) {
 
 	if len(lost) > 0 {
 		failed = append(failed, r.enterLost(w, lost)...)
+	}
+
+	for _, rp := range quotas {
+		if err := w.SetQuotaUsage(rp.Owner, rp.Usage); err != nil {
+			return failed, err
+		}
 	}
 
 	return failed, w.Flush()

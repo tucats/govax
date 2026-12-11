@@ -117,24 +117,31 @@ func usedBlocks(h ondisk.FileHeader, mapped uint32) uint32 {
 // (stage 2 comes before stage 3 has read the headers). A MFD it can't read
 // is left for stage 5 to report.
 func (s *scan) inMFD(name string, version uint16) (bool, error) {
+	_, found, err := s.lookupMFD(name, version)
+
+	return found, err
+}
+
+// lookupMFD is inMFD, with the FID the entry gives.
+func (s *scan) lookupMFD(name string, version uint16) (ondisk.Fid, bool, error) {
 	lbn, ok := mapLBN(s.index, s.headerVBN(ondisk.MasterFileDirectoryFid.Number()))
 	if !ok {
-		return false, nil
+		return ondisk.Fid{}, false, nil
 	}
 
 	raw, err := s.block(lbn)
 	if err != nil {
-		return false, err
+		return ondisk.Fid{}, false, err
 	}
 
 	h, err := ondisk.DecodeFileHeader(raw)
 	if err != nil {
-		return false, nil
+		return ondisk.Fid{}, false, nil
 	}
 
 	extents, err := h.RetrievalPointers()
 	if err != nil {
-		return false, nil
+		return ondisk.Fid{}, false, nil
 	}
 
 	for vbn := uint32(1); vbn <= usedBlocks(h, mapSize(extents)); vbn++ {
@@ -142,20 +149,20 @@ func (s *scan) inMFD(name string, version uint16) (bool, error) {
 
 		b, err := s.block(lbn)
 		if err != nil {
-			return false, err
+			return ondisk.Fid{}, false, err
 		}
 
 		records, _, _ := parseDirectoryBlock(b)
 		for _, r := range records {
 			for _, e := range r.entries {
 				if r.name == name && e.version == version {
-					return true, nil
+					return e.fid, true, nil
 				}
 			}
 		}
 	}
 
-	return false, nil
+	return ondisk.Fid{}, false, nil
 }
 
 // walk is stage 5's state: the directories reached, each with its spec.

@@ -8,6 +8,7 @@ import (
 	"github.com/tucats/govax/internal/anldisk"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vmserrors"
 	"github.com/tucats/ods2/vmstime"
 )
@@ -103,12 +104,24 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 	// 163 probe, V0C and V0D). A repair began so before it locked the
 	// volume, so that a user who may not still saw the line, then LOCKVOL,
 	// then the scan's own answer (V0F, TESTER); a scan, only once it had
-	// opened the index file.
+	// opened the index file. A scan that found nothing wrote nothing at
+	// all, not even the line (Phase 164's probe, R7A: a volume with a
+	// quota file, whose scans give no OPENQUOTA), so the line waits for
+	// the first message (begin).
 	var messages strings.Builder
 
-	started := !opts.List && !opts.NoOutput
-	if started {
-		messages.WriteString(anldisk.Started(c.writtenOn(physical), now, opts.Repair))
+	pending := ""
+	if !opts.List && !opts.NoOutput {
+		pending = anldisk.Started(c.writtenOn(physical), now, opts.Repair)
+	}
+
+	// begin is the start line, the first time a message is about to be
+	// written; "" after.
+	begin := func() string {
+		line := pending
+		pending = ""
+
+		return line
 	}
 
 	repair := opts.Repair
@@ -119,9 +132,8 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 				return err
 			}
 
-			c.Printf("%s", messages.String())
+			c.Printf("%s", begin())
 			c.Printf("%s\n", fatal.Message())
-			messages.Reset()
 
 			repair = false
 		}
@@ -130,7 +142,8 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 	// /CONFIRM puts everything at the terminal (the utilities manual), each
 	// finding as it is made, its question after it.
 	engine := anldisk.Options{Now: now, Repair: repair, HomeBlocks: opts.HomeBlocks,
-		ReadCheck: opts.ReadCheck, RecordAttributes: opts.RecordAttributes}
+		ReadCheck: opts.ReadCheck, RecordAttributes: opts.RecordAttributes,
+		OwnerText: func(owner uint32) string { return security.IdentifierText(owner, rightsNames{c}) }}
 	streaming := repair && opts.Confirm
 	listAtTerminal := opts.List && !listFile
 
@@ -138,20 +151,17 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 		outputFile = false
 
 		engine.Confirm = c.repairAnswer
-		engine.Emit = func(f anldisk.Finding) { c.Printf("%s\n", f.Message()) }
+		engine.Emit = func(f anldisk.Finding) { c.Printf("%s%s\n", begin(), f.Message()) }
 
 		if listAtTerminal {
 			c.Printf("%s", anldisk.ListingTitle(listedOn(opts.ListFile), now))
 		}
-
-		c.Printf("%s", messages.String())
-		messages.Reset()
 	}
 
 	report, err := c.Mounts.AnalyzeDiskStructure(creds, physical, engine)
 	if err != nil {
 		if opts.Repair {
-			c.Printf("%s", messages.String())
+			c.Printf("%s", begin())
 		}
 
 		return analyzeDiskFailure(err)
@@ -159,6 +169,7 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 
 	if !streaming {
 		for _, f := range report.Findings {
+			messages.WriteString(begin())
 			messages.WriteString(f.Message())
 			messages.WriteString("\n")
 		}
@@ -168,6 +179,7 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 		failed, err := c.Mounts.RepairDiskStructure(physical, report)
 
 		for _, f := range failed {
+			messages.WriteString(begin())
 			messages.WriteString(f.Message())
 			messages.WriteString("\n")
 		}
