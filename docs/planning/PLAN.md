@@ -215,6 +215,7 @@ questions, and a progress log extended as that phase is worked.
 | 163 | [PHASE-163 - ANALYZE DISK_STRUCTURE](PHASE-163%20-%20ANALYZE%20DISK_STRUCTURE.md) | ANALYZE/DISK_STRUCTURE [/REPAIR] for ODS-2 volumes as VMS's utility checks and mends them: the home blocks, headers, bitmaps, directories, back links, and lost files, with VMS 7.1's ANALDISK messages, from the utilities and messages manuals and a probe (`testdata/ana163`); and `govax analyze --disk-structure` for an unmounted container — planned 2026-12-10; the probe run on VMS 7.1 2026-12-10; done 2026-12-10 (ods2 v0.1.36's crash-safety fix along the way) |
 | 164 | [PHASE-164 - disk quotas](PHASE-164%20-%20disk%20quotas.md) | Disk quotas as VMS keeps them: `[000000]QUOTA.SYS` in VMS's format, each owner's blocks charged in ods2's write paths and held to its quota and overdraft (`SS$_EXDISKQUOTA`), MOUNT `/QUOTA` and `/NOQUOTA`, SHOW QUOTA, the `IO$_ACPCONTROL` quota functions, ANALYZE/DISK_STRUCTURE's INCQUOTA, and SYSMAN with its DISKQUOTA commands; held to a probe of VMS 7.1 (`testdata/dq164`) — planned 2026-12-11; done 2026-12-11 |
 | 165 | [PHASE-165 - terminal scripts](PHASE-165%20-%20terminal%20scripts.md) | Terminal scripts: `govax --script FILE [--script-output FILE]` types a script at a virtual VT100 console and captures every byte in a readable, lossless notation; WAIT for text, for the screen, or for the session to want input, with timeouts; EXPECT checks; SAY and PAUSE for the operator; `internal/vtscreen` (a VT100 screen model and key encoder, from DEC's VT100 User Guide) and `internal/termscript` (the grammar and engine), driven by Go tests through multitest; groundwork for EDIT/EDT — done 2026-12-11 |
+| 166 | [PHASE-166 - EDT plan and core](PHASE-166%20-%20EDT%20plan%20and%20core.md) | The EDT program's plan (Phases 166–172) and its core: EDIT/EDT running `internal/edt` in place of `SYS$SYSTEM:EDT.EXE`, EDIT/HOST and `vax.editor.default`; the buffer model (`internal/edt/buffer`); files in and out through RMS (EXIT's new version, its summary, the files' formats and sequence numbers); line mode's frame (the parser, ranges, TYPE and the implied TYPE, INSERT, EXIT, QUIT) with VMS's bytes at a terminal; held to a probe of VMS 7.1 (`testdata/edt166`, `TestEDT166Oracle`) — planned 2026-12-11; done 2026-12-11 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2657,10 +2658,26 @@ editor, and `vax.editor.default` chooses for a bare EDIT (`HOST` until
 Phase 172 makes it `EDT`). Its plan,
 survey, and decisions are in [PHASE-166 - EDT plan and
 core](PHASE-166%20-%20EDT%20plan%20and%20core.md); each phase has its
-own doc and begins with a survey:
+own doc and begins with a survey.
+
+Phase 166 (done 2026-12-11) runs EDT's line mode: a session starts on
+its file (or `Input file does not exist`, or `_File:`), shows the first
+line, and reads commands at `*`: TYPE and the implied TYPE with the
+range specifier as the probe went (numbers and fractions, `.`, `+n`,
+BEGIN, END, WHOLE, REST, BEFORE, THRU, strings both ways, `=buffer`),
+INSERT on one line or in its insert state, EXIT writing a new version
+through a `.TMP` (variable records, a fixed file's format kept, VFC
+sequence numbers with `/SEQUENCE`), QUIT, three Ctrl/Z, Ctrl/C's
+"CTRL/C ignored", and Ctrl/Y and CONTINUE. Its output at a terminal is
+VMS's bytes (a CR before each write after a read, the leaving
+sequence). The probe's three runs (`testdata/edt166`) are its oracle:
+26 cases match, the rest Phase 167's commands, the journal, or not
+EDT's.
+
+The phases:
 
 - **166** — the plan; EDIT/EDT; the buffer model; files in and out;
-  line mode's frame.
+  line mode's frame (done 2026-12-11).
 - **167** — [line mode](PHASE-167%20-%20EDT%20line%20mode.md).
 - **168** — [nokeypad commands and hardcopy change
   mode](PHASE-168%20-%20EDT%20nokeypad%20commands.md).

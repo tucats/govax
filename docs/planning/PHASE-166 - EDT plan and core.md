@@ -1,10 +1,10 @@
 # Phase 166 — EDT: the plan, the survey, and the editor's core
 
-**Status:** planned 2026-12-11, from the author's request below, and
-reviewed by the author the same day: the answers to "Questions for the
-review" are written into Part B ("The review"). Subtask 1, the detailed
-survey, is the first work of the phase. The program continues in Phases 167 to 172, each with its own
-doc.
+**Status:** done 2026-12-11. Planned 2026-12-11, from the author's
+request below, and reviewed by the author the same day: the answers to
+"Questions for the review" are written into Part B ("The review"). The
+program continues in Phases 167 to 172, each with its own doc; "Where
+things stand" is the follow-up list.
 
 The author's request (2026-12-11): a new command, EDIT/EDT, that runs an
 emulation of VMS's EDT editor. The existing EDIT, which runs an editor on
@@ -783,6 +783,7 @@ that drive it.
    index, USERS-GUIDE.md's EDT section begun (and EDIT/HOST,
    `/READ_ONLY`, `vax.editor.default`), HELP EDIT, DEVIATIONS.md
    (Decision 19's journal, and each rule logged as unconfirmed).
+   (done 2026-12-11)
 
 ## Later phases — the subtasks as now seen
 
@@ -889,7 +890,13 @@ its terminal (EDIT/EDT reaches `internal/edt`), the buffer model
 messages), and line mode's frame (the parser, ranges, TYPE, the implied
 TYPE, INSERT, EXIT, QUIT, with VMS's bytes), and the oracle
 (`TestEDT166Oracle`: 26 of the probe's 48 cases match VMS, the other 22
-listed as later phases' or not EDT's). Next is subtask 7, the documents.
+listed as later phases' or not EDT's), and the documents. The phase is
+done (2026-12-11); Phase 167, line mode, is next.
+Follow-ups: the 22 cases `edt166Theirs` lists, each with the phase that
+makes it match; SHOW TEXT's caret after the word (Phase 167's SET and
+SHOW); DCL's prompt without VMS's CR LF (DEVIATIONS.md's Phase 166
+entry, DCL's); the piped console (`govax console < file`), where EDT's
+output starts with stray CRs, to look at with Phase 172's milestone.
 Unconfirmed so far, for Phase 167's probe or DEVIATIONS.md: the numbers
 INSERT gives past 0.01, and five fraction digits as the limit (what EDT
 does with no number left between two lines); numbers from a line with
@@ -1156,3 +1163,12 @@ ending EDT.
   CR LF, so after EDT's leaving sequence the prompt is a line down;
   govax's prompt has no CR LF of its own: DCL's, for DEVIATIONS.md
   (subtask 7).
+- Subtask 7 done: the documents. `internal/edt`'s doc.go; CLAUDE.md's
+  map (`internal/edt`, `internal/edt/buffer`) and the program's line;
+  PLAN.md's index row and the EDT section's summary; USERS-GUIDE.md's
+  EDIT section with an EDT subsection (the commands, ranges, EXIT's
+  files, the keys, what isn't there yet; its example run on govax with a
+  script) and EDIT/HOST's own heading; HELP EDIT's /EDT (the commands,
+  the parameter, EXIT's file, two examples run on govax); DEVIATIONS.md's
+  Phase 166 entry (the journal, each subtask's unconfirmed rules, DCL's
+  prompt); testdata/edt166's README names the oracle test.

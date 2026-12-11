@@ -3576,3 +3576,51 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     P2B), and VMS took govax's quota file as its own (question 11): both confirmed.
 - **Status**: open. The probe's two rounds are done; the items above still marked
   unconfirmed or govax's own are kept.
+
+### [Phase 166] EDT's core
+
+- **Where**: `internal/edt` (`edt.go`, `files.go`, `line.go`, `output.go`),
+  `internal/edt/buffer`; `internal/dclcmd/edt.go`, `edtfiles.go`;
+  `internal/rms/edtfile.go`. The phase is `docs/planning/PHASE-166 - EDT plan and
+  core.md`; its probe ran on VMS 7.1 (`testdata/edt166`), and the oracle test is
+  multitest's `TestEDT166Oracle`, with `internal/edt`'s transcripts and
+  `TestEDTLineModeBytes` for line mode's bytes.
+- **What**: EDT is a Go package run in place of `SYS$SYSTEM:EDT.EXE`, and has line
+  mode's frame only (TYPE, INSERT, EXIT, QUIT, SET and SHOW SUMMARY); Phases 167 to 172
+  add the rest. These differ from VMS 7.1's EDT, or are unconfirmed, or are govax's
+  choices.
+  - **No journal** (Decision 19): EDT writes none until Phase 171. `/JOURNAL`,
+    `/NOJOURNAL`, and QUIT's and EXIT's `/SAVE` are accepted and do nothing;
+    `/RECOVER` is refused with `%EDT-E-NORECOVER` (govax's message). `/COMMAND` reads
+    no startup file until Phase 171.
+  - **The command** (subtask 2): a bare EDIT that runs the host editor refuses EDT's
+    qualifiers but `/READ_ONLY` with `%DCL-W-IVQUAL`; the " Cancel " echo is kept for
+    a Ctrl/C a Go command takes; the end of a procedure's lines ends EDT as QUIT does.
+  - **The buffer model** (subtask 3): INSERT's numbers past 0.01 (a smaller step), and
+    five fraction digits as the limit, past which INSERT says "No room for the lines
+    inserted" (govax's text); numbers from a line with more places than the step;
+    which half of a split line keeps its number (the first; Phase 168); a range moved
+    or copied into itself.
+  - **Files** (subtask 4): a line longer than 255 makes the file's MRS that length;
+    the new file is made as `.TMP` and renamed, so its protection is the default's,
+    not the old version's; `/SEQUENCE` numbers past 65535, and numbers that don't
+    rise; a `VFC` file EDT didn't write (a batch log) and stream files (read as
+    variable); a directory and undefined records read as an indexed file is; a host
+    input's output takes its directory and type for a bare name, and a host file
+    keeps neither sequence numbers nor a fixed format.
+  - **Line mode** (subtask 5): the least letters of INSERT, SET, SHOW, THRU, and every
+    qualifier; a word that isn't a range keyword, and a line starting with a character
+    that starts nothing, are "Unexpected characters after end of command"; BEFORE at
+    the first line shows nothing; `/STAY` with a buffer leaves the current buffer as
+    it was; a string is found on the current line from its start; `/BRIEF` counts a
+    tab as one character; a line is broken at the width in a procedure too; a
+    procedure's insert state ends at the input's end.
+  - **DCL's prompt after EDT** (subtask 6): VMS's DCL prompt begins with CR LF, so
+    after EDT's leaving sequence (which ends at the screen's last line) the screen
+    scrolls and `$ ` is on a line of its own; govax's prompt has no CR LF of its own,
+    and `$ ` is written on the last line. DCL's, not EDT's; the oracle drops the
+    newline before `$ `.
+  - The cases of the probe that are later phases' (WRITE, SHOW, SUBSTITUTE, DELETE,
+    the journal) are listed in `TestEDT166Oracle`'s `edt166Theirs`.
+- **Status**: open. Phase 167's probe takes up the line mode items; Phase 171 the
+  journal and startup files.

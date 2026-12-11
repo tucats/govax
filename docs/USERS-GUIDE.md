@@ -4098,16 +4098,16 @@ DUA0:[WORK.SRC]HELLO.MAR;1
 #### EDIT
 
 ```text
-EDIT/EDT [/READ_ONLY] file-spec
+EDIT/EDT [/[NO]OUTPUT[=file-spec]] [/[NO]CREATE] [/READ_ONLY] [/[NO]JOURNAL[=file-spec]]
+         [/[NO]COMMAND[=file-spec]] [file-spec]
 EDIT/HOST [/READ_ONLY] file-spec
 EDIT file-spec
 SET EDITOR [/DEFAULT=EDT|HOST] [/COMMAND="host command"] [/SCRATCH="host directory"]
 SHOW EDITOR
 ```
 
-Edits a file. `EDIT/EDT` runs EDT, the VMS editor. govax's EDT is
-being built: in this version it reads commands at its `*` prompt, and
-`QUIT` ends it. It needs no access to the host, so it runs at any
+Edits a file. `EDIT/EDT` runs EDT, the VMS editor, described under
+[EDT](#edt) below. It needs no access to the host, so it runs at any
 terminal and in a command procedure, where it reads its commands from
 the procedure's lines. `EDIT/HOST` edits the file with an editor on the
 host, as described below. `EDIT` without `/EDT` or `/HOST` runs the
@@ -4116,6 +4116,82 @@ editor that `SET EDITOR/DEFAULT` chose (the configuration key
 host editor, it accepts `/READ_ONLY` alone of EDT's qualifiers, and
 receives `%DCL-W-IVQUAL` for the others. `/READONLY`, the old name of
 `/READ_ONLY`, is still accepted.
+
+##### EDT
+
+govax's EDT is being built in stages, VMS 7.1's EDT V3.12 its model.
+In this version, EDT works in line mode: it shows the first line of the
+file, and reads commands at its `*` prompt. These commands are
+available:
+
+| Command | What it does |
+| --- | --- |
+| `TYPE` [range] | Displays lines, each with its line number. `/BRIEF[:n]` shows only the first `n` characters (10 by default); `/STAY` leaves the current line where it was. |
+| range | The same as `TYPE` range. An empty line displays the next line. |
+| `INSERT` [range]`;`text | Inserts the line `text` above the range's first line. |
+| `INSERT` [range] | Inserts the lines you type above the range's first line, until Ctrl/Z. |
+| `EXIT` [file-spec] | Writes the file and ends EDT. |
+| `QUIT` [`/SAVE`] | Ends EDT without writing the file. |
+| `SET` [`NO`]`SUMMARY`, `SHOW SUMMARY` | Whether `EXIT` displays the file's name and its count of lines. |
+
+A range is a line number (such as `3` or `2.1`), `.` (the current
+line), `BEGIN`, `END`, `+n` or `-n` lines from the current line, a
+string in quotes (searched for forward, or backward as `-"text"`, case
+ignored), two of these joined by `THRU` or `:`, `WHOLE`, `REST` (the
+current line to the end), or `BEFORE` (the lines above the current
+line). EDT numbers lines 1, 2, 3, and so on. A line inserted between
+two lines gets a number between theirs (2.1, 2.2), and the file is
+renumbered when it is next read. Several commands can be given on one
+line, separated by `;`. Commands can be shortened (`T` for `TYPE`, `EX`
+for `EXIT`). EDT's other line mode commands, its screen, and its keypad
+are not yet available; EDT answers them with `Unrecognized command`.
+
+```text
+$ EDIT/EDT MEMO.TXT
+    1       Dear Pat,
+*TYPE WHOLE
+    1       Dear Pat,
+    2       The meeting is on Tuesday.
+    3       Regards, Lee
+[EOB]
+*INSERT 3
+            Please bring the report.
+             Exit
+    3       Regards, Lee
+*TYPE 2 THRU 4
+    2       The meeting is on Tuesday.
+    2.1     Please bring the report.
+    3       Regards, Lee
+*EXIT
+DUA1:[WORK]MEMO.TXT;2 4 lines
+$
+```
+
+`EXIT` writes a new version of the input file, or the file that
+`/OUTPUT` or `EXIT`'s file-spec names, what that leaves out taken from
+the input's name. The file has variable-length records with
+carriage-return carriage control, unless the input had fixed-length
+records, which `EXIT` keeps. If `EDIT/EDT` names no file, it prompts
+for one (`_File:`). A file that doesn't exist is created when you
+exit: EDT starts with `Input file does not exist`, unless
+`/NOCREATE` is given, in which case EDT ends. `/READ_ONLY` and
+`/NOOUTPUT` write no file on `EXIT`, which then requires a file-spec.
+For a file that isn't standard text, EDT displays `Input file does not
+have standard text file format`: it reads a file of fixed-length
+records, and starts empty for a relative or indexed file. If the file
+can't be written, EDT displays the reason and keeps running, so that
+your changes can be written elsewhere.
+`$STATUS` after `EXIT` or `QUIT` is `%X00000001`.
+
+Ctrl/C cancels the line being read, and EDT displays `CTRL/C ignored`.
+Ctrl/Y interrupts EDT as it interrupts a program: `CONTINUE` resumes
+it. Three Ctrl/Z in a row at the `*` prompt end EDT, as `QUIT` does.
+In a command procedure, EDT reads its commands, and the lines that
+`INSERT` inserts, from the procedure's lines after the command. EDT doesn't yet write a journal, so
+`/RECOVER` receives `%EDT-E-NORECOVER`, and `/COMMAND` reads no
+startup file.
+
+##### EDIT/HOST
 
 `EDIT/HOST` copies the file to a scratch directory as lines of text,
 runs the host editor on the copy, and stores the result as the next

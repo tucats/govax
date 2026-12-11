@@ -46,14 +46,48 @@
    procedure or a batch job, where it reads its commands from the lines
    of the procedure.
 
-   In this version of govax, EDT accepts its commands at the * prompt,
-   and QUIT ends it.  Its other commands are not available.
+   In this version of govax, EDT has these line mode commands, and
+   answers the others with "Unrecognized command":
+
+     TYPE [range]           Displays lines with their numbers.  /BRIEF
+                            shows the first 10 characters of each line
+                            (/BRIEF:n, the first n); /STAY leaves the
+                            current line where it was.
+     range                  The same as TYPE range.  An empty line
+                            displays the next line.
+     INSERT [range];text    Inserts one line above the range.
+     INSERT [range]         Inserts the lines typed, until Ctrl/Z.
+     EXIT [filespec]        Writes the file, and ends EDT.
+     QUIT [/SAVE]           Ends EDT without writing the file.
+     SET [NO]SUMMARY        Whether EXIT shows the file's name and
+     SHOW SUMMARY           its number of lines.
+
+   A range is a line number (3, or 2.1), . (the current line), BEGIN,
+   END, +n or -n lines from the current line, a string in quotes
+   (searched for forward, or backward as -"text"), two of these joined
+   by THRU or :, WHOLE, REST, or BEFORE.  Commands can be shortened (T
+   for TYPE), and several given on one line, separated by ;.
 
    Format
 
-     EDIT/EDT filespec
+     EDIT/EDT [filespec]
+
+3 Parameter
+
+ filespec
+
+   The file to edit.  If it is omitted, EDIT/EDT prompts for it.  A
+   file that doesn't exist is created when you exit; EDT starts with
+   "Input file does not exist".
 
 3 Description
+
+   EXIT writes a new version of the input file, or the file that its
+   filespec or /OUTPUT names, with what is omitted taken from the
+   input's name.  The file has variable-length records with carriage
+   return carriage control, unless the input has fixed-length records,
+   which EXIT keeps.  If the file can't be written, EDT displays the
+   reason and goes on, so that the text can be written elsewhere.
 
    Ctrl/C cancels the command being read, and EDT displays "CTRL/C
    ignored".  Ctrl/Y interrupts EDT, as it interrupts a program: DCL
@@ -68,7 +102,7 @@
       /NOCOMMAND
 
    Names the startup file of line mode commands, with the default type
-   .EDT.
+   .EDT.  In this version of govax, EDT reads no startup file.
 
 /CREATE
 
@@ -113,10 +147,21 @@
 3 Examples
 
    1.$ EDIT/EDT MEMO.TXT
+         1       Dear Pat,
      *QUIT
      $
 
      Starts EDT on MEMO.TXT, and leaves it without changing the file.
+
+   2.$ EDIT/EDT MEMO.TXT
+         1       Dear Pat,
+     *INSERT 3;Please bring the report.
+         3       Regards, Lee
+     *EXIT
+     DUA1:[WORK]MEMO.TXT;2 4 lines
+     $
+
+     Inserts a line above line 3, and writes the file as a new version.
 
 2 /HOST
 

@@ -48,8 +48,11 @@
 // what EDT says of each. Subtask 5 gives line mode its frame (line.go):
 // the parser, the range specifier as far as the probe went, TYPE and the
 // implied TYPE, INSERT, EXIT, QUIT, and SET and SHOW SUMMARY, with
-// VMS's bytes at a terminal (output.go). Phase 167 has the rest of line
-// mode.
+// VMS's bytes at a terminal (output.go). Subtask 6 holds it to the
+// probe: internal/multitest's TestEDT166Oracle types the probe's keys at
+// govax and compares what EDT shows with what VMS's did, case by case;
+// this package's tests hold line mode's bytes to the probe's exactly.
+// Phase 167 has the rest of line mode.
 //
 // # Files
 //
