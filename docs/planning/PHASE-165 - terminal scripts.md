@@ -1173,6 +1173,16 @@ both packages.
   VMS's own bytes, 5422 of them, up to where D01's Ctrl/O took effect,
   mid-line in output VMS writes as fast as it can, which is timing too:
   D01 joins `tt143Varies`. Step 6 is to run again with the new script.
+- **Step 6 again** (2026-12-11). The whole script ran, and the comparison
+  found 41 of the 44 cases the same as VMS's, byte for byte. The three
+  that differ are all timing: D01 and D02 (how far into LONG.TXT Ctrl/O
+  took effect; govax echoes `Output off` in reverse video as VMS does,
+  only at another line) and E01 (Ctrl/T's clock). The one failure was
+  D02's last WAIT again: govax types LONG.TXT in less than the
+  second between the two Ctrl/Os, so the prompt always comes first and
+  the WAIT, looking past the second Ctrl/O, waits its 60 seconds. The
+  conversion now ends D02 with `WAIT QUIET 2 TIMEOUT 60` (`tt143Quiet`),
+  which serves either order.
 
 ## Where things stand
 

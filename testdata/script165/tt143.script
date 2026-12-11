@@ -20,7 +20,8 @@
 ! too, so each SEND here is followed by SLEEP 0.05: the WAIT after it then
 ! sees what ttprobe's saw, and each case's NOTE falls after that case's
 ! output, where ttprobe's CASE marker fell. A failed WAIT doesn't end the
-! run (SET FAILURE CONTINUE): some cases depend on timing (D02).
+! run (SET FAILURE CONTINUE). D02's last wait is for the output to stop,
+! not for "$ ": the prompt may come before its second Ctrl/O.
 SET KEYDELAY 50
 SET TIMEOUT 20
 SET FAILURE CONTINUE
@@ -379,7 +380,7 @@ SLEEP 0.05
 SLEEP 1
 SEND "<SI>"
 SLEEP 0.05
-WAIT "$ " TIMEOUT 60
+WAIT QUIET 2 TIMEOUT 60
 
 NOTE "CASE E01 Ctrl/T with SET CONTROL=T, and with SET NOCONTROL=T"
 SEND "SET CONTROL=T<CR>"

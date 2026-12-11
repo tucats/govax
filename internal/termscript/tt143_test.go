@@ -51,7 +51,8 @@ const tt143Header = `! tt143.script: Phase 143's terminal probe, its DCL cases S
 ! too, so each SEND here is followed by SLEEP 0.05: the WAIT after it then
 ! sees what ttprobe's saw, and each case's NOTE falls after that case's
 ! output, where ttprobe's CASE marker fell. A failed WAIT doesn't end the
-! run (SET FAILURE CONTINUE): some cases depend on timing (D02).
+! run (SET FAILURE CONTINUE). D02's last wait is for the output to stop,
+! not for "$ ": the prompt may come before its second Ctrl/O.
 SET KEYDELAY 50
 SET TIMEOUT 20
 SET FAILURE CONTINUE
@@ -136,6 +137,8 @@ func tt143Convert(src string) (string, error) {
 			text := strings.ReplaceAll(EncodeString(b), `"`, `""`)
 			if word == "SEND" {
 				fmt.Fprintf(&cur, "SEND \"%s\"\nSLEEP 0.05\n", text)
+			} else if s[2] != "" && tt143Quiet[id] {
+				fmt.Fprintf(&cur, "WAIT QUIET 2 TIMEOUT %s\n", s[2])
 			} else if s[2] != "" {
 				fmt.Fprintf(&cur, "WAIT \"%s\" TIMEOUT %s\n", text, s[2])
 			} else {
@@ -238,6 +241,13 @@ func TestTT143Script(t *testing.T) {
 // ttprobe's WAIT still saw but termscript's mark, moved by the keys,
 // doesn't), Ctrl/T's status line (the time and the counts), and a
 // subprocess's write landing in a line half typed.
+// tt143Quiet are the cases whose long WAIT (the one with a TIMEOUT of its
+// own) becomes WAIT QUIET: in D02 the prompt may come before the second
+// Ctrl/O (govax types LONG.TXT in less than ttprobe's second between
+// them), and a WAIT looks only past the last keys typed, so it would never
+// see that prompt. Waiting for the output to stop serves either order.
+var tt143Quiet = map[string]bool{"D02": true}
+
 var tt143Varies = map[string]bool{"D01": true, "D02": true, "E01": true, "G01": true, "G02": true}
 
 // TestTT143Compare holds a capture of tt143.script run against simh's VAX
