@@ -342,13 +342,12 @@ batch job ([200,201], no privileges) for a user held to a quota.
 
 ### A.7 What the probe settled (2026-12-11)
 
-Two passes on the simh VAX, VMS 7.1 (`testdata/dq164/vax/dq164.raw`, the
-first, and `dq164b.raw`, the second, which redid what the first lost;
-the README says why). VMS's QUOTA.SYS block from each pass's volume is
-kept, `vax/quota-pass1.bin` and `quota-pass2.bin`. A third pass
-(subtask 2b) is to settle what's still open: which files REBUILD
-charges, when the overdraft is used, and DISKQUOTA.EXE. By A.6's
-question:
+Three passes on the simh VAX, VMS 7.1 (`testdata/dq164/vax/dq164.raw`,
+the first; `dq164b.raw`, the second, which redid what the first lost,
+the README says why; `dq164c.raw`, the third, for which files REBUILD
+charges, the overdraft, and DISKQUOTA.EXE). VMS's QUOTA.SYS from each
+pass's volume is kept, `vax/quota-pass1.bin`, `quota-pass2.bin`, and
+`quota-pass3.bin` (two blocks). By A.6's question:
 
 1. **The file.** `[000000]QUOTA.SYS;1` (file (18,1,0) on the probe's
    volume), owner [1,4], `(S:RWED,O:RWED,G:RE,W:)`, sequential, **fixed
@@ -370,22 +369,52 @@ question:
    rest of the block zero. REMOVE zeroes the record (all 32 bytes); the
    next ADD takes the first free slot ([300,4] took [300,2]'s). REBUILD
    and /REPAIR add owners they find in the next free slots, in file
-   number order. How the file grows past 16 entries is still open. An
-   ADD of an owner with an entry is DUPDSKQUOTA. **REMOVE [0,0] works**
+   number order. **Growth**: the 18th entry (REBUILD adding owners, the
+   first block full) extended the file by one block, still contiguous
+   (allocation 2, highest block 2, end of file block 3 byte 0), the new
+   block's records zero but the one written. Removing entries doesn't
+   shrink it. A new entry still takes the first free slot (in pass 3,
+   [710,1] took slot 11, freed by a REMOVE, ahead of the second block).
+   An ADD of an owner with an entry is DUPDSKQUOTA. **REMOVE [0,0] works**
    (the manual says it can't): the slot is freed, and a later ADD [0,0]
    took [0,0]'s defaults from nowhere, 0/0.
 2. **Usage is the allocation plus one block for each header**: a
    1-block directory is charged 2, a 10-block one 11, a 100-block file
    101, a file of no blocks 1. The end of file doesn't count. SET
    FILE/TRUNCATE gives the freed blocks back. DELETE gives back all of
-   it. Which of the reserved files are charged is open: SYSTEM's 29
-   after the first REBUILD fits no simple rule (pass 3).
+   it. **REBUILD skips files 1 to 3** (INDEXF.SYS, BITMAP.SYS,
+   BADBLK.SYS): given owners [700,2] and [700,3], BITMAP.SYS (2 blocks)
+   and BADBLK.SYS got no entries. Every other reserved file is charged
+   as any file: 000000.DIR (2 blocks) 3; CORIMG, VOLSET, CONTIN,
+   BACKUP, BADLOG (none) 1 each; SECURITY.SYS (6) 7; QUOTA.SYS itself
+   too (a second quota file made SYSTEM's 41 into 43). INDEXF.SYS and
+   an open QUOTA.SYS can't be given another owner: `%SET-E-READERR,
+   error reading DUA1:[000000]INDEXF.SYS;1` over
+   `-SYSTEM-W-ACCONFLICT, file access conflict` (`$STATUS` %X10778072).
 3. **The limit.** A create is refused if usage plus its charge would
    pass the permanent quota (TESTER at 195 of 200 could not make a
-   20-block file, and at 200 could not make an empty one). The extends
-   of an open file went from 195 to exactly 200 and then were refused.
-   **The overdraft was never used** by an unprivileged batch job, which
-   the System Manager's Manual says it may be for an open file (A.8).
+   20-block file, and at 200 could not make an empty one), and while
+   over it (OPEN/WRITE, CREATE/FDL). **The overdraft** (pass 3, [710,1]
+   at quota 10, overdraft 20, appending 250-byte records with 5-block
+   extends, one OPEN): at 8 blocks, the extend to 13 was refused
+   (`%RMS-E-EXT` over EXDISKQUOTA) and the record not written; **the
+   next WRITE's extend to 13 was allowed**, and so were the extends to
+   18, 23, and 28. From 28 the next extend of 5 got 2 blocks, to 30,
+   quota plus overdraft, without an error (the file 27 blocks, the
+   records the 2 blocks held written); every extend after that was
+   refused. After CLOSE and OPEN/APPEND every extend was refused (at
+   30). TESTER, at 198 of 200 in a batch job, was refused the extend to
+   203 at the first WRITE, and again at the first WRITE of a new OPEN
+   (the loops stopped at the first refusal). So: **an open file's first
+   extend past the permanent quota is refused, and once refused, that
+   open's later extends may go on to quota plus overdraft; an extend
+   past quota plus overdraft is cut to what's left, and refused when
+   nothing is.** Each OPEN starts unrefused. Whether the cut is the
+   file system's or RMS retrying smaller is not seen (govax cuts in the
+   charge, unconfirmed). This is how pass 2's extends stopped at exactly
+   the quota (each loop stopped at its first refusal), and it fits A.8's
+   "might be able to extend an open file after exceeding the disk
+   quota".
    EXQUOTA lifts the limit altogether (SYSTEM at quota 1, overdraft 0,
    made a 5-block file and was charged, "34 OVERDRAWN"). A system UIC
    isn't exempt: SYSTEM without EXQUOTA was refused. The messages:
@@ -452,7 +481,8 @@ question:
    and asks `Topic? `. Ctrl/Z leaves. TESTER, without OPER:
    `%SYSMAN-F-NOOPER, SYSMAN requires OPER privilege`, `$STATUS`
    %X12A98644. **VMS 7.1 VAX also has `SYS$SYSTEM:DISKQUOTA.EXE`**, the
-   old utility (33 blocks). The author's session (2026-12-11): run by
+   old utility (33 blocks); item 10 has what pass 3 found of it. The
+   author's session (2026-12-11): run by
    `MCR DISKQUOTA` (`DISKQUOTA` at DCL is `%DCL-W-IVVERB`), the prompt
    `DISKQ>` (no space), EXIT and Ctrl/Z leave, the commands SYSMAN's
    DISKQUOTA words (ADD, CREATE, DISABLE, ENABLE, EXIT, HELP, MODIFY,
@@ -466,7 +496,7 @@ question:
    cause's severity made E, its prefix `%`, not `-`). `SHOW DUA0` takes
    DUA0 for an owner: `%SYSTEM-E-NOSUCHID, unknown rights identifier`. A
    command after `MCR DISKQUOTA` isn't carried out as a one-shot: the
-   utility prompts on. Pass 3 runs the rest.
+   utility prompts on.
 7. **SHOW QUOTA's text**, two lines indented two spaces:
 
    ```
@@ -503,6 +533,68 @@ question:
    owner with no entry, with [0,0]'s defaults. A scan afterwards is
    silent (no start line was printed for the clean scans either; the
    start line came only with the INCQUOTA runs, see the log).
+
+10. **DISKQUOTA.EXE** (pass 3, C3A to C5A). `RUN SYS$SYSTEM:DISKQUOTA`,
+    the prompt `DISKQ>`, no banner, no space after the prompt. With no
+    USE, the device is SYS$DISK's. `USE dev:` is silent, and so is
+    `USE NLA0:` (no ILLIOFUNC until a command uses it);
+    `USE DUA9:` is `%SYSTEM-E-NOSUCHDEV, no such device available`.
+    The commands are SYSMAN's DISKQUOTA words with no `/DEVICE` and no
+    `/OUTPUT`. One that works prints nothing, but SHOW. A failed one
+    prints an operation line, then its cause with `%` and severity E:
+
+    | Command | Operation line |
+    | ------- | -------------- |
+    | SHOW | `%DISKQ-E-EXAMINERR, cannot examine quota file entry` |
+    | ADD | `%DISKQ-E-ADDERR, failed to add quota file entry` |
+    | MODIFY | `%DISKQ-E-MODIFYERR, failed to modify quota file entry` |
+    | REMOVE | `%DISKQ-E-REMOVERR, failed to remove quota file entry` |
+    | ENABLE | `%DISKQ-E-ACTERR, failed to enable quota file` |
+    | DISABLE | `%DISKQ-E-DACTERR, failed to disable quota file` |
+    | CREATE | `%DISKQ-E-CREATERR, error creating quota file` |
+
+    (`%SYSTEM-E-DUPDSKQUOTA`, `-E-NODISKQUOTA`, `-E-QFACTIVE`,
+    `-E-QFNOTACT`, `-E-DUPFILENAME`, `-E-NOPRIV` under them.) An owner
+    that won't parse has no operation line: `%SYSTEM-E-IVIDENT, invalid
+    identifier format` for a UIC whose member isn't octal ([300,9],
+    [200,299]); `%SYSTEM-E-NOSUCHID, unknown rights identifier` for a
+    name that's neither a user nor an identifier (and for `SHOW DUA0`).
+    A command it doesn't know: `%DISKQ-E-INV_CMD, unrecognized command`
+    over the command between backslashes, `\FROBNICATE\`. A syntax
+    error: `%DISKQ-E-SYNTAX, command syntax error` over the line with the
+    token that failed between backslashes: bare `SHOW` is `SHOW\\` (it
+    doesn't ask for an owner), and `SHOW */OUTPUT=DQ164D` printed the
+    whole table **first**, then `SHOW *\/\OUTPUT=DQ164D`. SHOW's
+    table, a heading and rows, no title, no blank line after:
+
+    ```
+         UIC          Usage        Permanent Quota   Overdraft Limit
+    [0,0]             0            1000              100
+    [PROT93,TESTER]   2            200               50
+    %X80010005        6            44                4
+    ```
+
+    (the numbers in columns 19, 32, and 50, each row padded with spaces
+    to column 62; an identifier no longer in RIGHTSLIST in hex). SHOW
+    of one owner, no wildcard, is two lines:
+
+    ```
+    UIC [PROT93,TESTER] has 2 blocks used
+    of 200 authorized, 50 permitted overdraft.
+    ```
+
+    A SHOW that fails prints the heading first when the owner is a
+    wildcard (QFNOTACT, NOPRIV), not for one owner (NODISKQUOTA).
+    Without privilege (TESTER in batch): USE and SHOW of its own entry
+    work; `SHOW *` gives the heading, then EXAMINERR over
+    `%SYSTEM-E-NOPRIV` at the first entry not its own. HELP prints the
+    top level (the text in item 6's session and the eleven topics) and
+    goes back to `DISKQ>`, without a `Topic?` prompt. Ctrl/Z or EXIT
+    leaves. CREATE makes the file as SYSMAN's does ([0,0] at 1000/100,
+    1 block, contiguous; its one retrieval pointer here carried a
+    placement-control word, "Specific RVN", three map words, which a
+    file govax writes needn't copy), and REBUILD adds the owners in
+    file number order with [0,0]'s values, as SYSMAN's does.
 
 Questions 10 and 11 are round 2's (subtask 10).
 
@@ -575,7 +667,12 @@ question.
    permanent quota. An extend so far also stopped at the quota; the
    overdraft rule awaits pass 3, and until then govax holds an extend
    of an open file to quota plus overdraft only when usage is below the
-   quota when the extend starts (unconfirmed). EXQUOTA lifts the limit
+   quota when the extend starts (unconfirmed). *(Pass 3 settled it,
+   A.7's item 3: per open file, the first extend past the quota is
+   refused and marks the open; a marked open extends to quota plus
+   overdraft, a last extend cut to fit. rms keeps the mark on the open
+   file's access, ods2's charge takes "overdraft allowed" from it.
+   REBUILD skips files 1 to 3, item 2.)* EXQUOTA lifts the limit
    and is still charged; a system UIC isn't exempt. A change of owner
    charges the new owner only if the file fits, and with EXQUOTA
    changes the owner uncharged when it doesn't; credits stop at 0. A
@@ -650,7 +747,10 @@ question.
     Its commands and SYSMAN's DISKQUOTA commands are one engine
     (`internal/sysman`'s quota commands over rms's quota API), so the
     two can't disagree; only the frame differs (DISKQUOTA's USE where
-    SYSMAN has `/DEVICE`, its own messages' facility).
+    SYSMAN has `/DEVICE`, its own messages' facility). *(Pass 3 settled
+    the frame, A.7's item 10. govax's `SHOW */OUTPUT` reports the
+    syntax error after the table, as VMS does; HELP takes topics, which
+    VMS's doesn't prompt for, a harmless extra.)*
 
 ## Part C — subtasks
 
@@ -667,11 +767,10 @@ question.
    charges (each reserved file given an owner of its own), the
    overdraft (an extend that starts below the quota and ends past it,
    then extends while over it, at the console and as TESTER), and
-   DISKQUOTA.EXE (its prompt, each command, HELP, CREATE). **Needs the
-   author's simh run.** (Prepared 2026-12-11.)
+   DISKQUOTA.EXE (its prompt, each command, HELP, CREATE). (done
+   2026-12-11)
 3. **The probe's answers**: A.6 settled in a new A.7, Part B adjusted,
-   VMS's QUOTA.SYS bytes kept as a fixture. (The first two passes done
-   2026-12-11, A.7 and A.8; the third pass's still to come.)
+   VMS's QUOTA.SYS bytes kept as a fixture. (done 2026-12-11)
 4. **QUOTA.SYS in ods2**: the record in `ondisk`, the quota file in
    `volume` (create, open, the entry operations with wildcards and
    context, rebuild from the headers), tests against the probe's
@@ -814,12 +913,22 @@ question.
 - Subtask 3, in part: A.7 (the first two passes' answers) and A.8 (the
   manual); Decisions 1, 4, 5, 6, 10, and 13 revised in place.
 
+- Subtask 2b, the third pass (the author's run, 2026-12-11,
+  `vax/dq164c.raw`): every case ran but the end of C4A, which waited for
+  a `Topic?` prompt DISKQUOTA's HELP doesn't give (HELP SHOW, the MCR
+  line, and the listing of /OUTPUT's files, which /OUTPUT never made,
+  were lost). QUOTA.SYS's two blocks kept as `vax/quota-pass3.bin`,
+  matching the log's DUMP.
+- Subtask 3 done: A.7's items 1 to 3 and 6 extended (growth, the
+  reserved files, the overdraft), item 10 (DISKQUOTA.EXE) added;
+  Decisions 4 and 14 settled.
+
 ## Where things stand
 
-- Subtask 2b, the third pass, is the author's to run:
-  `testdata/dq164/README.md`, "The third pass". Subtask 3 then adds its
-  answers to A.7 and settles Decision 4's overdraft rule and Decision
-  14's frame.
+- Subtask 4 next: QUOTA.SYS in ods2, and the generator's constants.
+- Unseen, govax's choice: whether the overdraft's last cut extend is
+  the file system's or RMS's (A.7's item 3); `HELP SHOW` in
+  DISKQUOTA.EXE (govax gives HELP's usual topics).
 - **A Phase 163 bug, found here**: govax's ANALYZE/DISK_STRUCTURE of the
   probe's VMS-made volume (`govax analyze --disk-structure`) reports
   `ALLOCCLR` for LBN 2400 to 2400 and a `FREESPADRIFT`, where VMS's

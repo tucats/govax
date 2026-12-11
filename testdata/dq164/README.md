@@ -231,3 +231,15 @@ To run it:
 
 It changes the VAX as the earlier passes do (TESTER's quota on DUA1:
 only, the files it makes are deleted). C5A leaves QUOTA.SYS as it was.
+
+### What the third pass found (2026-12-11)
+
+Every case ran (`vax/dq164c.raw`) but the end of C4A: DISKQUOTA's HELP
+gives no `Topic?` prompt, so the wait for one timed out, and HELP SHOW,
+Ctrl/Z, the listing of the /OUTPUT files (DISKQUOTA has no /OUTPUT; it
+made none), and the MCR line were lost. The phase doc's A.7 has the
+answers: REBUILD skips files 1 to 3; an open file's first extend past
+the quota is refused, its later extends allowed to quota plus overdraft;
+QUOTA.SYS grows a block at a time; DISKQUOTA.EXE's words and messages.
+`vax/quota-pass3.bin` is QUOTA.SYS's two blocks (LBN 160) from
+`dq164.dsk` after the pass, as the log's DUMP shows them.
