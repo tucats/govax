@@ -1,6 +1,11 @@
 package edt
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+
+	"github.com/tucats/govax/internal/edt/buffer"
+)
 
 // InputKind says how a Terminal's read ended (the package's doc).
 type InputKind int
@@ -84,6 +89,10 @@ type Options struct {
 
 	// ReadOnly is /READ_ONLY: /NOJOURNAL and /NOOUTPUT together.
 	ReadOnly bool
+
+	// Files reads and writes the session's files. With none, MAIN starts
+	// empty and nothing is shown of it (the frame's own tests).
+	Files FileSystem
 }
 
 // Status values Run returns, as EDT leaves $STATUS (the phase doc's
@@ -96,15 +105,41 @@ const (
 // Run is an EDT session: it reads commands from t until one ends it, and
 // returns the status EDT leaves in $STATUS.
 func Run(t Terminal, opts Options) uint32 {
-	s := &session{term: t, opts: opts}
+	s := &session{term: t, opts: opts, files: opts.Files, buffers: buffer.NewSet(), summary: true}
+
+	if status, ok := s.start(); !ok {
+		return status
+	}
 
 	return s.lineMode()
 }
 
 // session is one run of EDT.
 type session struct {
-	term Terminal
-	opts Options
+	term  Terminal
+	opts  Options
+	files FileSystem
+
+	// input is the file read into MAIN, nil with no FileSystem.
+	input *InputFile
+
+	buffers *buffer.Set
+
+	// summary is SET [NO]SUMMARY: whether EXIT and WRITE show the file
+	// they wrote and its count of lines.
+	summary bool
+}
+
+// writeLine shows a line as line mode does: its number in twelve columns
+// and its text, or "[EOB]" at the buffer's end.
+func (s *session) writeLine(l buffer.Line, eob bool) {
+	if eob {
+		s.term.Write("[EOB]\n")
+
+		return
+	}
+
+	s.term.Write(l.Num.Column() + l.Text + "\n")
 }
 
 // linePrompt is line mode's prompt.
@@ -165,16 +200,74 @@ func (s *session) lineMode() uint32 {
 }
 
 // command does one line-mode command, reporting whether it ended the
-// session.
+// session. Subtask 4 knows QUIT, EXIT, and SET [NO]SUMMARY; subtask 5
+// gives line mode its parser.
 func (s *session) command(text string) (done bool) {
-	switch strings.ToUpper(strings.TrimSpace(text)) {
-	case "":
+	words := strings.Fields(text)
+	if len(words) == 0 {
 		return false
-	case "QUIT":
+	}
+
+	verb := strings.ToUpper(words[0])
+
+	switch {
+	case verb == "QUIT":
 		return true
+
+	case verb == "EX" || verb == "EXI" || verb == "EXIT":
+		spec, seq, ok := exitArguments(words[1:])
+		if ok {
+			return s.exit(spec, seq)
+		}
+
+	case verb == "SET" && len(words) == 2:
+		switch strings.ToUpper(words[1]) {
+		case "SUMMARY":
+			s.summary = true
+
+			return false
+		case "NOSUMMARY":
+			s.summary = false
+
+			return false
+		}
 	}
 
 	s.term.Write("Unrecognized command\n")
 
 	return false
+}
+
+// exitArguments reads EXIT's file and /SEQUENCE[:initial[:increment]] and
+// /SAVE, a stand-in for subtask 5's parser.
+func exitArguments(words []string) (spec string, seq Sequence, ok bool) {
+	for _, w := range words {
+		upper := strings.ToUpper(w)
+
+		switch {
+		case strings.HasPrefix(upper, "/SA"):
+		case strings.HasPrefix(upper, "/SE"):
+			seq.Given = true
+
+			parts := strings.Split(upper, ":")
+			for i, p := range parts[1:] {
+				n, err := strconv.Atoi(p)
+				if err != nil || i > 1 {
+					return "", Sequence{}, false
+				}
+
+				if i == 0 {
+					seq.Initial, seq.HasInitial = n, true
+				} else {
+					seq.Increment, seq.HasIncrement = n, true
+				}
+			}
+		case spec == "" && !strings.HasPrefix(w, "/"):
+			spec = w
+		default:
+			return "", Sequence{}, false
+		}
+	}
+
+	return spec, seq, true
 }

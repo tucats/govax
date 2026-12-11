@@ -287,8 +287,10 @@ func TestEditChoosesEditor(t *testing.T) {
 		t.Fatalf("%v\n%s", r.Failures, r.Capture)
 	}
 
-	// EDT, by default now: its prompt, and QUIT taken.
-	if out := decodeCapture(t, r.Capture); !strings.Contains(out, "EDIT/OUTPUT=X.TXT LETTER.TXT\r\n*QUIT") {
+	// EDT, by default now: its start on a new file, its prompt, and QUIT
+	// taken.
+	if out := decodeCapture(t, r.Capture); !strings.Contains(out,
+		"EDIT/OUTPUT=X.TXT LETTER.TXT\r\nInput file does not exist\r\n[EOB]\r\n*QUIT") {
 		t.Errorf("EDIT didn't run EDT:\n%s", r.Capture)
 	}
 }

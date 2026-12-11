@@ -222,6 +222,10 @@ var (
 	// for a service that works on exactly one file.
 	rmsWildcardError = vmsConst("RMS$_WLD")
 
+	// rmsRecordSize is RMS$_RSZ: a record of a size the file can't take,
+	// such as a short record in a file of fixed-length records.
+	rmsRecordSize = vmsConst("RMS$_RSZ")
+
 	// rmsWriteLocked is RMS$_WLK: a file to be made or written on a
 	// device mounted read-only.
 	rmsWriteLocked = vmsConst("RMS$_WLK")

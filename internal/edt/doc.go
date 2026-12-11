@@ -40,6 +40,18 @@
 // Phase 166's subtask 2 gives the package its frame: the Terminal, the
 // options, and a line-mode loop that knows QUIT alone. Subtask 3 gives it
 // the buffer model, package internal/edt/buffer: buffers, their lines and
-// EDT line numbers, and the operations every mode shares. The files and
-// the line commands follow in its later subtasks.
+// EDT line numbers, and the operations every mode shares. Subtask 4 gives
+// it its files (files.go): a FileSystem the caller gives it, which reads
+// the input when the session starts and makes the file EXIT writes, and
+// what EDT says of each. The line commands follow in its later subtasks.
+//
+// # Files
+//
+// The FileSystem is RMS's, in internal/dclcmd/edtfiles.go and
+// internal/rms/edtfile.go. A session starts by reading its input into
+// MAIN and showing the first line, or "Input file does not exist" and
+// [EOB] (with /NOCREATE, ending there). EXIT writes MAIN to the file it
+// names, or /OUTPUT's, or a new version of the input, what the name
+// leaves out taken from the input's, and shows the file's full name and
+// its count of lines; a file it can't make or write leaves EDT running.
 package edt

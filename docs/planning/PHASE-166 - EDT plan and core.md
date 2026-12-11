@@ -757,7 +757,8 @@ that drive it.
    required", the summary (`1 line`, `No lines`), SET [NO]SUMMARY,
    `/SEQUENCE[:initial[:increment]]`, the errors ("Output file could
    not be created", "Error writing to output file", "No output file
-   written") with RMS's messages; `$STATUS` (Decision 17).
+   written") with RMS's messages; `$STATUS` (Decision 17). (done
+   2026-12-11)
 5. **Line mode's frame** (Decision 15). The `*` loop with its bytes, the
    leaving sequence, procedures and verification; the parser's frame:
    words and their abbreviations (T, TY, TYP; EX, EXI; QUIT whole), `;`
@@ -881,17 +882,17 @@ The author's answers, written into Part B:
 
 ## Where things stand
 
-Subtasks 1 to 3 are done: the survey and its probe, the command with
-its terminal (EDIT/EDT reaches `internal/edt`, whose line-mode loop
-knows QUIT alone), and the buffer model (`internal/edt/buffer`). Next is
-subtask 4, files in and out.
+Subtasks 1 to 4 are done: the survey and its probe, the command with
+its terminal (EDIT/EDT reaches `internal/edt`), the buffer model
+(`internal/edt/buffer`), and files in and out (the start, EXIT, and their
+messages). Next is subtask 5, line mode's frame.
 Unconfirmed so far, for Phase 167's probe or DEVIATIONS.md: the numbers
 INSERT gives past 0.01, and five fraction digits as the limit (what EDT
 does with no number left between two lines); numbers from a line with
 more places than the step (2.15, then 2.25); which half of a split line
 keeps its number (Phase 168); a range moved or copied into itself; a `VFC` file EDT didn't write (a batch log);
 stream files; the `.TMP` and rename beyond its message; `/RECOVER`'s
-refusal text; and subtask 2's choices (its log): EDT's qualifiers
+refusal text; subtask 4's choices (its log); and subtask 2's choices (its log): EDT's qualifiers
 refused by a bare EDIT that runs the host editor, the Cancel echo kept
 to a Ctrl/C a Go command takes, and the end of a procedure's lines
 ending EDT.
@@ -1017,3 +1018,52 @@ ending EDT.
   manual's (/DUPLICATE:5's 13.1 to 13.5), the column form, reading as
   needed, and each operation's lines and current line (95% of
   statements).
+- Subtask 4 done: files in and out. `internal/edt/files.go`: the
+  engine's `FileSystem` (`Open`, `Write`), `InputFile` (the name, missing,
+  not standard text, the lines, their sequence numbers, and what EXIT
+  keeps of the file, opaque to EDT), `WriteRequest`, and the three
+  failures (`OpenError`, ending EDT with its text and `$STATUS`;
+  `CreateError` and `WriteError`, EDT staying). The start reads the input
+  into MAIN through a `Source` and shows its first line, or "Input file
+  does not exist" and `[EOB]`, or the not-standard-text warning; with
+  `/NOCREATE` a missing file is INPFILNEX, `%X00858148`. EXIT writes MAIN
+  to EXIT's file, `/OUTPUT`'s, or the input's name (a new version), "File
+  specification required" under `/NOOUTPUT` and `/READ_ONLY`, the summary
+  (`No lines`, `1 line`, `n lines`) unless SET NOSUMMARY, and
+  `/SEQUENCE[:initial[:increment]]`. A file's rising 2-byte VFC numbers
+  are its lines' numbers.
+- RMS's side, `rms/edtfile.go`: `ReadEDTInput` (a sequential file's
+  records as lines, a VFC record's control bytes aside and two of them a
+  sequence number; a fixed file read with the warning and its format
+  kept; a relative or indexed file, a directory, or undefined records the
+  warning and nothing read) and `WriteEDTFile` (EDT's `VAR`, `CR`, MRS
+  255; `VFC` with a 2-byte field; a fixed input's format, its records
+  unpadded; written as `NAME.TMP` and renamed, a record of the wrong size
+  `RMS$_RSZ` with the `.TMP` file deleted and named). `RMS$_RSZ` is new to
+  `status.go`.
+- DCL's side, `dclcmd/edtfiles.go`: OPENIN as the utilities show it
+  (`EDT` is facility 133 in `utilityFacilities`, so `$STATUS` is
+  `%X1085109C`), a wildcard `RMS$_WLD`, a missing directory `RMS$_DNF`
+  (`Session.NotFound`); the output's name by `$PARSE` with the input's
+  name (no version) as the default; "File name:" the name as EXIT gave it,
+  and RMS's reasons with `%` on the first.
+- Until subtask 5's parser, line mode's commands are a stand-in: QUIT,
+  EX/EXI/EXIT with a file, `/SEQUENCE`, and `/SAVE` (each a word of its
+  own), and SET [NO]SUMMARY.
+- Choices no probe settled, logged as unconfirmed: a line longer than 255
+  makes EDT's file's MRS that length (VMS's EDT may refuse it); the new
+  file is made as `.TMP` and renamed, so its protection is the default's,
+  not the old version's; `/SEQUENCE` with no values makes a fraction's
+  number the next whole number above the line before's, and a number past
+  65535 is 65535; sequence numbers that don't rise (or start at 0) are
+  numbered 1, 2, 3; a directory and undefined records are read as an
+  indexed file is; a host input's output takes its directory and type for
+  a bare name, and a host file keeps neither sequence numbers nor a fixed
+  format.
+- Tests: `internal/edt`'s `TestStart`, `TestInputSource`, `TestExit`,
+  `TestSequenceNumbers` (a fake FileSystem); multitest's `TestEDTFiles`, a
+  procedure through DCL and RMS (EXIT's names and versions, its failures,
+  the start's messages and `$STATUS`, sequence numbers written and read
+  back, a fixed file, host files, the directory after). A line a fixed
+  file can't take needs INSERT: subtask 5. The existing
+  `TestEditChoosesEditor` now sees "Input file does not exist" first.

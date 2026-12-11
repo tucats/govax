@@ -88,6 +88,11 @@ func (c *Context) EditEDT(req EDTRequest) error {
 		defer io.TakeCtrlC(false)
 	}
 
+	var files edt.FileSystem
+	if c.ContainerSession != nil {
+		files = &edtFiles{c: c}
+	}
+
 	status := edt.Run(term, edt.Options{
 		Input:    req.Input,
 		Command:  req.Command,
@@ -95,6 +100,7 @@ func (c *Context) EditEDT(req EDTRequest) error {
 		Output:   req.Output,
 		NoCreate: req.NoCreate,
 		ReadOnly: req.ReadOnly,
+		Files:    files,
 	})
 
 	// EDT's status is $STATUS, as VMS's EDT leaves it (Decision 17), also

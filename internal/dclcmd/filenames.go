@@ -346,7 +346,7 @@ var utilityFacilities = map[string]uint32{
 	"MACRO": 3, "CDU": 17, "LINK": 100, "COPY": 103, "DIFF": 108, "APPEND": 113, "MOUNT": 114,
 	"SET": 119, "SHOW": 120, "DIRECT": 121, "LIBRAR": 134, "RENAME": 144, "DELETE": 147,
 	"PURGE": 147, "TYPE": 149, "BACKUP": 163, "ANALYZE": 177, "CONV": 178, "FDL": 180,
-	"PRINT": 191, "SUBMIT": 193, "DUMP": 205, "SEARCH": 215,
+	"PRINT": 191, "SUBMIT": 193, "DUMP": 205, "SEARCH": 215, "EDT": 133,
 	"FORT": vmsdef.FORTFacility, "PLIG": vmsdef.PLIGFacility,
 }
 
