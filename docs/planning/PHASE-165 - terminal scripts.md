@@ -3,8 +3,8 @@
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-11, and confirmed by the author as written the same day
-(including the decisions marked **(to confirm)**). Subtasks 2 to 11 and 13
-done 2026-12-11; 12, the author's check, waits for the author.
+(including the decisions marked **(to confirm)**). Subtasks 2 to 13
+done 2026-12-11: **the phase is done.**
 "Where things stand", after the progress log, is the follow-up list.
 
 The author's request (2026-12-11): a future phase will write EDIT/EDT,
@@ -615,11 +615,11 @@ both packages.
     hand.
 11. **Documentation** (Decision 13; done 2026-12-11): USERS-GUIDE.md's chapter, the two
     doc.go files, CLAUDE.md's map, and PLAN.md's summary.
-12. **The author's hands-on check** (checklist written 2026-12-11, in the log; waits for the author). A checklist for the author: run an
+12. **The author's hands-on check** (done 2026-12-11; the checklist and its results are in the log). A checklist for the author: run an
     example at a real terminal and watch it, press Ctrl/C partway, answer
     a PAUSE, pipe the run to a file and check the exit status, and
     open a capture in an editor. The results go in the log.
-13. **A host program as the terminal** (Decision 12; done 2026-12-11, the run against simh waiting for the author, subtask 12): `govax script
+13. **A host program as the terminal** (Decision 12; done 2026-12-11, its run against simh in subtask 12's results): `govax script
     --command`, over `internal/hostpty`; checked by running
     `testdata/tt143`'s keys from a script against simh, and comparing
     with `vax/tt143.raw` by `DecodeCapture`.
@@ -1054,7 +1054,7 @@ both packages.
     fails at once on such a terminal ("this terminal can't tell when
     the session waits for input: wait for text, or use WAIT QUIET"),
     not at its timeout.
-  - **INTERACT, a statement Decision 2 didn't have (to confirm).**
+  - **INTERACT, a statement Decision 2 didn't have** (confirmed by the author 2026-12-11).
     `INTERACT "text"` hands the operator the keyboard: their keys go to
     the session, Ctrl/C included, until Ctrl/\, as ttprobe passed keys
     through before its Ctrl/\. Without it a script against simh can't
@@ -1183,6 +1183,15 @@ both packages.
   the WAIT, looking past the second Ctrl/O, waits its 60 seconds. The
   conversion now ends D02 with `WAIT QUIET 2 TIMEOUT 60` (`tt143Quiet`),
   which serves either order.
+- **Step 7, the keypad, and the phase's end** (2026-12-11). With four
+  entries added in Terminal.app's Settings, Profiles, Keyboard (Clear,
+  `=`, `/`, `*` on the keypad, each Send Text `\033OP` to `\033OS`),
+  `printf '\033='; cat -v` showed `^[OP^[OQ^[OR^[OS`: Terminal.app's key
+  mapping does tell the keypad's keys apart, so a Mac's keypad can be
+  a whole VT100 keypad with no govax code. The author's decisions: keep
+  INTERACT; the keypad recipe goes in the EDT phase's USERS-GUIDE.md
+  work, where the keypad first matters. Subtask 12 done, and the phase
+  with it.
 
 ## Where things stand
 
@@ -1206,11 +1215,14 @@ are PF1 to PF4. The top row can't be mapped in govax: Clear sends
 nothing, and `=`, `/`, `*` are the main keyboard's bytes, which govax
 can't tell apart or translate without breaking those characters. It has
 to be mapped in the terminal program: Terminal.app has a key-mapping
-feature (Settings, Profiles, Keyboard), whose ability to tell the
-keypad's keys from the main keyboard's is still to be seen; iTerm2's can.
-The result: **no govax code**, only a recipe in USERS-GUIDE.md (F1 to F4
-as PF1 to PF4; the top row mapped in the terminal program to `ESC O P`
-to `ESC O S`), where and when to be confirmed by the author.
+feature (Settings, Profiles, Keyboard) that tells the keypad's keys
+from the main keyboard's (the author's test, 2026-12-11: the four mapped
+keys sent `ESC O P` to `ESC O S`); iTerm2's does too. The result: **no
+govax code**, only a recipe in USERS-GUIDE.md (F1 to F4 as PF1 to PF4;
+the top row mapped in the terminal program to `ESC O P` to `ESC O S`),
+**written in the EDT phase** (the author's decision). Whether the
+mapping leaves the main keyboard's `=`, `/`, `*` alone is worth a
+line in that recipe's check.
 
 Candidates noted for later (the decisions marked (to confirm) were
 confirmed as written):

@@ -214,7 +214,7 @@ questions, and a progress log extended as that phase is worked.
 | 162 | [PHASE-162 - IO counts](PHASE-162%20-%20IO%20counts.md) | I/O counts as VMS keeps them: Ctrl/T's line a buffered I/O; process 1's DCL and Go commands' terminal output, and `$BRKTHRU`'s writes, counted; held to a probe (`testdata/io162`) of what each kind of terminal output adds on VMS — planned 2026-12-10; Ctrl/T (subtask 1), the probe's run (subtask 2), the console's own output counted (subtask 3), and `$BRKTHRU` probed and counted, its IOSB's SS$_DEVOFFLINE for a message no terminal took (subtasks 2b and 4) done 2026-12-10 |
 | 163 | [PHASE-163 - ANALYZE DISK_STRUCTURE](PHASE-163%20-%20ANALYZE%20DISK_STRUCTURE.md) | ANALYZE/DISK_STRUCTURE [/REPAIR] for ODS-2 volumes as VMS's utility checks and mends them: the home blocks, headers, bitmaps, directories, back links, and lost files, with VMS 7.1's ANALDISK messages, from the utilities and messages manuals and a probe (`testdata/ana163`); and `govax analyze --disk-structure` for an unmounted container — planned 2026-12-10; the probe run on VMS 7.1 2026-12-10; done 2026-12-10 (ods2 v0.1.36's crash-safety fix along the way) |
 | 164 | [PHASE-164 - disk quotas](PHASE-164%20-%20disk%20quotas.md) | Disk quotas as VMS keeps them: `[000000]QUOTA.SYS` in VMS's format, each owner's blocks charged in ods2's write paths and held to its quota and overdraft (`SS$_EXDISKQUOTA`), MOUNT `/QUOTA` and `/NOQUOTA`, SHOW QUOTA, the `IO$_ACPCONTROL` quota functions, ANALYZE/DISK_STRUCTURE's INCQUOTA, and SYSMAN with its DISKQUOTA commands; held to a probe of VMS 7.1 (`testdata/dq164`) — planned 2026-12-11; done 2026-12-11 |
-| 165 | [PHASE-165 - terminal scripts](PHASE-165%20-%20terminal%20scripts.md) | Terminal scripts: `govax --script FILE [--script-output FILE]` types a script at a virtual VT100 console and captures every byte in a readable, lossless notation; WAIT for text, for the screen, or for the session to want input, with timeouts; EXPECT checks; SAY and PAUSE for the operator; `internal/vtscreen` (a VT100 screen model and key encoder, from DEC's VT100 User Guide) and `internal/termscript` (the grammar and engine), driven by Go tests through multitest; groundwork for EDIT/EDT — planned 2026-12-11 |
+| 165 | [PHASE-165 - terminal scripts](PHASE-165%20-%20terminal%20scripts.md) | Terminal scripts: `govax --script FILE [--script-output FILE]` types a script at a virtual VT100 console and captures every byte in a readable, lossless notation; WAIT for text, for the screen, or for the session to want input, with timeouts; EXPECT checks; SAY and PAUSE for the operator; `internal/vtscreen` (a VT100 screen model and key encoder, from DEC's VT100 User Guide) and `internal/termscript` (the grammar and engine), driven by Go tests through multitest; groundwork for EDIT/EDT — done 2026-12-11 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2610,12 +2610,12 @@ follow-up list.
 
 ## Terminal scripts (Phase 165)
 
-Phase 165 (planned 2026-12-11) lets a script type at a govax terminal,
+Phase 165 (done 2026-12-11) lets a script type at a govax terminal,
 wait for what it expects, check the screen, and capture every byte, as
 groundwork for EDIT/EDT. Its doc, [PHASE-165 - terminal
 scripts](PHASE-165%20-%20terminal%20scripts.md), has the survey, the
-decisions (1 to 13), and the follow-up list (a keyboard mapping for a
-Mac's keypad is proposed there).
+decisions (1 to 13), and the follow-up list (a Mac's keypad as a
+VT100's, mapped in the terminal program, a recipe for the EDT phase).
 
 - **`internal/vtscreen`**, a leaf: a VT100 screen model from DEC's VT100
   User Guide (the controls, cursor addressing, erasing, the scrolling
@@ -2644,6 +2644,9 @@ Mac's keypad is proposed there).
   driver showed up), and two examples for users, `session.script` and
   `fullscreen.script`, whose hand-worked captures matched their first
   runs. USERS-GUIDE.md's "Scripted sessions" is the user's chapter.
+- **The author's check**: the examples at a real terminal, and Phase
+  143's probe run against simh's VAX, 41 of its 44 cases VMS's bytes
+  exactly (the other three timing: Ctrl/O's moment, Ctrl/T's clock).
 
 ## Candidate phases
 
