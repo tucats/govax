@@ -2,8 +2,9 @@
 
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
-2026-12-11. They wait for the author's review. Part B's decisions marked
-**(to confirm)** are the ones the author is most likely to want changed.
+2026-12-11, and confirmed by the author as written the same day
+(including the decisions marked **(to confirm)**). Subtask 2 done
+2026-12-11.
 "Where things stand", after the progress log, is the follow-up list.
 
 The author's request (2026-12-11): a future phase will write EDIT/EDT,
@@ -558,7 +559,7 @@ both packages.
 
 1. **The survey and plan** (this doc; done 2026-12-11), with the VT100
    references fetched into the VMS documents folder.
-2. **The key notation** (`termscript/notation.go`). Encode and decode
+2. **The key notation** (`termscript/notation.go`) (done 2026-12-11). Encode and decode
    strings in the script's form; write output in the capture's form,
    with its tags, its breaks, and `<SP>`; decode a capture back to
    bytes. Tests: a table of cases worked by hand, every byte value,
@@ -633,6 +634,47 @@ both packages.
   transcription of its third edition (as plain text), and the VT100
   Programming Reference Card (PDF and text) were fetched into
   `~/Documents/Technical Doc/VMS/` (A.1).
+- The author confirmed Part B as written, the three decisions marked
+  (to confirm) included: no control flow (2), the capture's tags and
+  breaks (4), and the simh terminal as this phase's last subtask (12).
+- **Subtask 2, the key notation.** `internal/termscript` begun, as a
+  leaf with no imports from govax: `doc.go` (the notation and the
+  capture, for a reader new to both), `notation.go`, and `capture.go`.
+  - `EncodeString` and `DecodeString` (and `CheckString`, which accepts
+    any `<$1>` to `<$9>` so a script can be checked before the run). A
+    bad name is a `NotationError` with its offset and a reason in the
+    style of a REASON line, for subtask 5's SCRIPTSYNTAX.
+  - `CaptureWriter` takes output in pieces of any size and holds a CR
+    until it knows whether an LF follows, and an escape sequence until
+    its final character says whether it moves the cursor. `Event`
+    writes `#` lines exactly where they come, ending the line in
+    progress (with a pending CR written as `<CR>`, and an unfinished
+    sequence as it stands). `DecodeCapture` gives back the bytes.
+  - Escape sequences are recognized by ANSI X3.64's forms as the VT100
+    User Guide's chapter 3 gives them. A control sequence is ESC `[` or
+    the 8-bit CSI, parameters 0x30–0x3F, intermediates 0x20–0x2F, and a
+    final 0x40–0x7E. An escape sequence is ESC, intermediates, and a
+    final 0x30–0x7E. Any other byte in the middle (BS, CAN, a second
+    ESC) ends the sequence unfinished: the capture writes what it had as
+    plain notation and takes the byte afresh. The VT100 itself executes
+    a control character inside a sequence and carries on. That
+    difference doesn't matter to the capture, which only decides where
+    to break a line and loses nothing either way. The screen model
+    (subtask 3) follows the guide.
+  - Choices the decision didn't spell out: `<^a>` (lowercase) is
+    accepted as `<^A>`; `<^?>` is DEL; `<SP>` is accepted anywhere in a
+    string; DECALN (`ESC # 8`) doesn't break a line, since its
+    intermediate makes it a different sequence from DECRC (`ESC 8`); an
+    empty `|` line is the tag alone, so a capture has no trailing
+    blanks anywhere.
+  - Tests: every byte's token, strings both ways, the errors and their
+    offsets, 13 capture cases worked by hand (the phase doc's two
+    examples among them), each run whole and a byte at a time and
+    decoded back, the width break, and `DecodeCapture`'s refusals. Two
+    fuzz tests: the string round trip, and the capture's round trip with
+    the output cut into writes and events at the fuzzer's points (4.7
+    million inputs in a minute, none failing), checking also that no
+    line ends in a blank.
 
 ## Where things stand
 
