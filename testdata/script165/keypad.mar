@@ -1,0 +1,139 @@
+	.TITLE	KEYPAD	Phase 165: a full-screen program for terminal scripts
+	.IDENT	/V1.0/
+
+; KEYPAD draws a screen as a full-screen editor does, then reads the
+; keypad's keys and shows each one, so that a terminal script can drive
+; it with KEY and check the screen with EXPECT SCREEN and EXPECT CURSOR
+; (docs/planning/PHASE-165 - terminal scripts.md, subtask 9).
+;
+; The screen it draws uses the sequences EDT uses: the cursor keys and
+; the keypad in application mode (DECCKM, DECKPAM), the screen erased
+; (ED), cursor addressing (CUP), a reverse-video status line (SGR 7), and
+; a scrolling region (DECSTBM) of lines 2 to 23, between a title on line 1
+; and the status line on line 24:
+;
+;	line 1	KEYPAD TEST
+;	line 24	PF4 TO EXIT		(in reverse video)
+;
+; Then it reads a key at a time, with a $QIO read that doesn't echo and
+; ends at an escape sequence (IO$M_NOECHO, IO$M_ESCAPE), and writes
+;
+;	KEY c
+;
+; for each, at the cursor, followed by a carriage return and a line feed,
+; c being the last character of the key's escape sequence (ESC O w for
+; keypad 7 shows "KEY w"), or ^ and a letter for a control character
+; that ended the read. The lines scroll within the region. PF4 (ESC O S)
+; ends it: the region, the keypad, and the cursor keys are put back, the
+; cursor goes to line 24, a carriage return and line feed follow, and it
+; exits. A read that fails (the line hung up) ends it too.
+;
+; The function codes and modifiers are $IODEF's values, defined here so
+; that it assembles alike with VMS's STARLET and govax's.
+
+IO$_READVBLK	= ^X31
+IO$_WRITEVBLK	= ^X30
+IO$M_NOECHO	= ^X40
+IO$M_ESCAPE	= ^X4000
+
+ESC	= 27
+CR	= 13
+LF	= 10
+BUFLEN	= 16
+
+	.PSECT	DATA, WRT, NOEXE, QUAD
+
+TTNAME:	.ASCID	/TT:/
+
+; The screen: application cursor keys and keypad, erase, the title, the
+; status line in reverse, the scrolling region, and the cursor at its top.
+SETUP:	.BYTE	ESC
+	.ASCII	/[?1h/
+	.BYTE	ESC
+	.ASCII	/=/
+	.BYTE	ESC
+	.ASCII	/[2J/
+	.BYTE	ESC
+	.ASCII	/[1;1HKEYPAD TEST/
+	.BYTE	ESC
+	.ASCII	/[24;1H/
+	.BYTE	ESC
+	.ASCII	/[7mPF4 TO EXIT/
+	.BYTE	ESC
+	.ASCII	/[m/
+	.BYTE	ESC
+	.ASCII	/[2;23r/
+	.BYTE	ESC
+	.ASCII	/[2;1H/
+SETUPLEN = .-SETUP
+
+; The end: the whole screen the region again, the keypad and the cursor
+; keys back to normal, and the cursor on line 24.
+RESET:	.BYTE	ESC
+	.ASCII	/[r/
+	.BYTE	ESC
+	.ASCII	/>/
+	.BYTE	ESC
+	.ASCII	/[?1l/
+	.BYTE	ESC
+	.ASCII	/[24;1H/
+	.BYTE	CR, LF
+RESETLEN = .-RESET
+
+; A key's line: "KEY ", the character or two that show it, CR LF.
+LINE:	.ASCII	/KEY /
+SHOW:	.BLKB	2
+	.ALIGN	LONG
+CHAN:	.BLKW	1
+	.ALIGN	QUAD
+IOSB:	.BLKQ	1
+BUF:	.BLKB	BUFLEN
+OUT:	.BLKB	8
+
+	.PSECT	CODE, NOWRT, EXE, LONG
+
+	.ENTRY	KEYPAD, ^M<R2,R3,R4>
+	$ASSIGN_S DEVNAM=TTNAME, CHAN=CHAN
+	BLBS	R0, 10$
+	BRW	DONE
+10$:	$QIOW_S	CHAN=CHAN, FUNC=#IO$_WRITEVBLK, P1=SETUP, P2=#SETUPLEN
+
+; Read a key: data, then the terminator, which IOSB+4 and IOSB+6 give
+; (its first character and its size), at BUF+count.
+READ:	$QIOW_S	CHAN=CHAN, FUNC=#<IO$_READVBLK!IO$M_NOECHO!IO$M_ESCAPE>, -
+		IOSB=IOSB, P1=BUF, P2=#BUFLEN
+	BLBS	R0, 20$
+	BRW	FINISH
+20$:	BLBS	IOSB, 30$
+	BRW	FINISH
+30$:	MOVZWL	IOSB+2, R2		; the count: where the terminator starts
+	MOVZWL	IOSB+6, R3		; the terminator's size
+	BNEQ	35$
+	BRW	READ			; none (the buffer filled): read again
+35$:	ADDL3	R2, R3, R4
+	MOVZBL	BUF-1(R4), R4		; the terminator's last character
+	CMPL	R3, #1
+	BEQL	CTRL
+	CMPB	R4, #^A/S/		; PF4 ends it
+	BNEQ	40$
+	BRW	FINISH
+40$:	MOVB	R4, SHOW
+	MOVB	#^A/ /, SHOW+1
+	BRB	WRITE
+CTRL:	MOVB	#^A/^/, SHOW		; a control character: ^ and its letter
+	ADDB3	#^X40, R4, SHOW+1
+WRITE:	MOVC3	#6, LINE, OUT
+	MOVB	#CR, OUT+6
+	MOVB	#LF, OUT+7
+	CMPB	SHOW+1, #^A/ /		; "KEY c": no blank before CR LF
+	BNEQ	1$
+	MOVB	#CR, OUT+5
+	MOVB	#LF, OUT+6
+	$QIOW_S	CHAN=CHAN, FUNC=#IO$_WRITEVBLK, P1=OUT, P2=#7
+	BRW	READ
+1$:	$QIOW_S	CHAN=CHAN, FUNC=#IO$_WRITEVBLK, P1=OUT, P2=#8
+	BRW	READ
+
+FINISH:	$QIOW_S	CHAN=CHAN, FUNC=#IO$_WRITEVBLK, P1=RESET, P2=#RESETLEN
+DONE:	$EXIT_S	#1
+	.END	KEYPAD

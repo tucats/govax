@@ -224,3 +224,37 @@ WAIT END
 		t.Errorf("a changed line not caught: %v", err)
 	}
 }
+
+// TestKeypadScript is the full-screen check before EDT exists
+// (docs/planning/PHASE-165 - terminal scripts.md, subtask 9):
+// testdata/script165's KEYPAD.MAR draws a screen with a scrolling
+// region, cursor addressing, reverse video, and the keypad in
+// application mode, and shows each key it reads with a $QIO read that
+// neither echoes nor takes an escape sequence for data; keypad.script
+// drives it with KEY and checks each screen, worked out by hand, with
+// EXPECT SCREEN and EXPECT CURSOR.
+func TestKeypadScript(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	dir := filepath.Join("..", "..", "testdata", "script165")
+
+	source, err := os.ReadFile(filepath.Join(dir, "keypad.mar"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	script, err := os.ReadFile(filepath.Join(dir, "keypad.script"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true, Homes: true})
+	s.WriteFile("DUA1:[000000]KEYPAD.MAR", strings.Split(strings.TrimRight(string(source), "\n"), "\n")...)
+
+	r := s.RunScript(string(script))
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+}

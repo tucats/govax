@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-11, and confirmed by the author as written the same day
-(including the decisions marked **(to confirm)**). Subtasks 2 to 8
+(including the decisions marked **(to confirm)**). Subtasks 2 to 9
 done 2026-12-11.
 "Where things stand", after the progress log, is the follow-up list.
 
@@ -599,7 +599,7 @@ both packages.
    Ctrl/C, PAUSE), the end and the exit status, the refusals, and the
    messages (A.5). Tested end to end in `cmd/govax` with a script
    against a scratch system volume.
-9. **A full-screen check before EDT exists.** A small MACRO program in
+9. **A full-screen check before EDT exists** (done 2026-12-11). A small MACRO program in
    `testdata/script165` draws a screen with the sequences EDT uses
    (scrolling region, cursor addressing, reverse video, application
    keypad) and echoes the keypad keys it reads with `$QIO`. A script
@@ -935,6 +935,64 @@ both packages.
     (`TestSystemMode`, and 5 runs with `GOVAX_MULTITEST_SYSTEM=1`). The
     script tests passed 30 runs in a row and 2 under the race detector.
     multitest's, termscript's, and corevms's suites pass.
+
+- **Subtask 8, the command line** (`cmd/govax/script.go`).
+  - `govax --script FILE [--script-output FILE]` boots as usual, but
+    with the console on a virtual VT100 (`corevms.DrivenVirtualLine`)
+    and a terminal output over it, so the capture holds every byte from
+    the boot's first. The capture is `FILE` with its type replaced by
+    `.out` unless `--script-output` names one (`TestDefaultCaptureName`).
+    The script is parsed before anything boots; the `ScriptTerminal` is
+    attached once the console has booted, just before the reading loop
+    runs, and the script runs on a goroutine of its own.
+  - The operator: when standard output is a terminal, the session's
+    output is copied to it unchanged, SAY, PAUSE, and the failures go to
+    standard error, standard input is raw, Ctrl/C stops the script (an
+    operator stop, a failure), and Return answers a PAUSE. Otherwise only
+    the SAY texts, the failures, and SCRIPTEND go to standard output.
+  - The messages (A.5): `%GOVAX-F-SCRIPTSYNTAX` with its reason,
+    `%GOVAX-E-SCRIPTFAIL` for each failure, `%GOVAX-F-SCRIPTOPT` for
+    `--script` with `--multiuser` or with a command or a subcommand,
+    and `%GOVAX-I-SCRIPTEND, script NAME ended, N failures`. A script
+    that can't be read, and `--script-output` without `--script`, are
+    refused with govax's usual option errors. The exit status is 0 when
+    nothing failed and 1 otherwise. USERS-GUIDE.md's global options and
+    exit statuses list them.
+  - One engine fix: WAIT SCREEN waited out its timeout after the
+    session ended; it now fails as soon as the session ends, as the
+    other waits do.
+  - Tests (`cmd/govax/script_test.go`), against a scratch system volume:
+    a script that runs and its capture and messages; one that fails (exit
+    status 1, SCRIPTFAIL); one ending with the session going; a syntax
+    error before the boot; and the refusals.
+
+- **Subtask 9, the full-screen check** (`testdata/script165/keypad.mar`,
+  `keypad.script`, multitest's `TestKeypadScript`).
+  - KEYPAD.MAR sets the cursor keys and the keypad to application mode
+    (`ESC [?1h`, `ESC =`), clears the screen, writes a title on line 1
+    and a reverse-video status line on line 24, sets the scrolling region
+    to lines 2 to 23, and homes the cursor in it. It reads one key at a
+    time with `IO$_READVBLK!IO$M_NOECHO!IO$M_ESCAPE`, so an escape
+    sequence ends the read and is the data, and writes `KEY c` for the
+    sequence's last character (`KEY ^x` for a control character), with
+    CR LF. PF4 resets the modes and the region and exits.
+  - keypad.script assembles, links, and runs it at the driven console,
+    then sends single keys (keypad 7, Up, Ctrl/Z, ENTER), the twelve
+    keypad keys in one KEY (filling the region to line 17), six more to
+    scroll the region (the title and status line untouched), keypad 5
+    three times with a repeat count, and PF4, checking each screen with
+    EXPECT SCREEN and EXPECT CURSOR, every expectation worked out by hand
+    before the first run (the README shows the working). The screen at
+    the end is in the capture by SCREEN.
+  - No gap in the terminal driver showed up: the no-echo escape reads,
+    the application-mode sequences, and the scrolling region all
+    matched the hand working on the first run that reached them. That
+    first run stopped earlier, at MACRO's own errors in the program
+    (ALIGNXCEED, from a PSECT aligned to less than a .ALIGN in it, and
+    BRDESTRANG, two byte branches out of range), which the capture showed
+    in full; the program was fixed, not the tools. A wrong expected
+    cursor fails the test at its line ("the cursor is at 23,1, not
+    22,1").
 
 ## Where things stand
 

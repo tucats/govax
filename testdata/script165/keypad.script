@@ -1,0 +1,70 @@
+! keypad.script: drive KEYPAD.MAR's full screen with the keypad
+! (testdata/script165/README.md). Each expected screen is worked out by
+! hand from what KEYPAD writes: "KEY c" and CR LF for each key, in a
+! scrolling region of lines 2 to 23, under the title on line 1 and over
+! the status line on line 24.
+WAIT INPUT
+TYPE "SET DEFAULT DUA1:[000000]"
+WAIT INPUT
+TYPE "MACRO KEYPAD"
+WAIT INPUT
+TYPE "LINK KEYPAD"
+WAIT INPUT
+TYPE "RUN KEYPAD"
+WAIT INPUT
+! The screen drawn, the cursor at the region's top.
+EXPECT SCREEN "KEYPAD TEST" ROW 1
+EXPECT SCREEN "PF4 TO EXIT" ROW 24
+EXPECT CURSOR 2 1
+! Keys 1 to 4, one at a time: keypad 7 (ESC O w), Up (ESC O A, the
+! cursor keys in application mode), Ctrl/Z (a control character), and
+! ENTER (ESC O M).
+KEY KP7
+WAIT INPUT
+EXPECT SCREEN "KEY w" ROW 2
+EXPECT CURSOR 3 1
+KEY UP
+WAIT INPUT
+EXPECT SCREEN "KEY A" ROW 3
+KEY CTRL/Z
+WAIT INPUT
+EXPECT SCREEN "KEY ^Z" ROW 4
+KEY ENTER
+WAIT INPUT
+EXPECT SCREEN "KEY M" ROW 5
+EXPECT CURSOR 6 1
+! Keys 5 to 16 typed ahead in one statement: lines 6 to 17.
+KEY KP0 KP1 KP2 KP3 KP4 KP5 KP6 KP8 KP9 KPMINUS KPCOMMA KPPERIOD
+WAIT INPUT
+EXPECT SCREEN "KEY p" ROW 6
+EXPECT SCREEN "KEY n" ROW 17
+EXPECT CURSOR 18 1
+! Keys 17 to 22: key 22 is written on line 23, the region's last, and
+! its line feed scrolls the region: key 1 goes, keys 2 to 22 are on
+! lines 2 to 22, line 23 is blank, and the title and status stay.
+KEY DOWN RIGHT LEFT PF1 PF2 PF3
+WAIT INPUT
+EXPECT SCREEN "KEY A" ROW 2
+EXPECT SCREEN "KEY R" ROW 22
+EXPECT CURSOR 23 1
+EXPECT SCREEN "KEYPAD TEST" ROW 1
+EXPECT SCREEN "PF4 TO EXIT" ROW 24
+! Keys 23 to 25, keypad 5 three times: each is written on line 23 and
+! scrolls the region again, leaving keys 5 to 25 on lines 2 to 22.
+KEY KP5*3
+WAIT INPUT
+EXPECT SCREEN "KEY p" ROW 2
+EXPECT SCREEN "KEY R" ROW 19
+EXPECT SCREEN "KEY u" ROW 22
+EXPECT CURSOR 23 1
+SCREEN
+! PF4 ends it: the full screen the region again, the cursor on line 24,
+! and its CR LF scrolls the whole screen up a line, so line 24 is blank
+! for DCL's prompt.
+KEY PF4
+WAIT INPUT
+EXPECT SCREEN "PF4 TO EXIT" ROW 23
+EXPECT SCREEN "$ " ROW 24
+EXPECT CURSOR 24 3
+TYPE "LOGOUT"
+WAIT END
