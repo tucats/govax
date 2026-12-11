@@ -1,0 +1,261 @@
+package multitest
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/termscript"
+)
+
+// Terminal scripts (docs/planning/PHASE-165 - terminal scripts.md,
+// Decision 10): a script in termscript's grammar, or a Go function
+// calling a termscript.Session's steps, typed at the console's line
+// (Options.DrivenConsole) or at a user's Line. The script runs on a
+// goroutine of its own, as it does under cmd/govax's --script, while the
+// machine runs on the test's: the console's reading loop for the console,
+// and the scheduler (or the system loop) for a Line. WAIT INPUT holds
+// when the line's read is armed, its output sent, and the machine idle,
+// so a script that waits with it before each command types exactly as
+// Run's scripts do, and its capture is the same from run to run.
+
+// scriptTimeout bounds how long a script's goroutine is waited for after
+// the machine stops (its session over), so a script stuck in a wait the
+// session's end didn't end can't hang the test.
+const scriptTimeout = 30 * time.Second
+
+// RunScript parses src and runs it at the console's line, which needs
+// Options.DrivenConsole. A syntax error fails the test at once. The
+// console's reading loop runs until the session ends; when the script
+// ends first, the line is hung up, which ends it, as at the end of
+// govax's --script. The Result has the failures and the capture.
+func (s *System) RunScript(src string) *termscript.Result {
+	s.t.Helper()
+
+	sc := s.parseScript(src)
+
+	return s.Drive(func(sess *termscript.Session) error {
+		sc.Run(sess)
+
+		return nil
+	})
+}
+
+// Drive runs steps at the console's line, as RunScript runs a script:
+// steps calls the Session's methods itself (Type, WaitInput, ...), and
+// can read its screen model between them. An error steps returns that
+// isn't one of the Session's own failures is added to them. steps runs
+// on a goroutine of its own: it must not call t.Fatal.
+func (s *System) Drive(steps func(*termscript.Session) error) *termscript.Result {
+	s.t.Helper()
+
+	if s.consoleLine == nil {
+		s.t.Fatal("multitest: RunScript and Drive need Options.DrivenConsole")
+	}
+
+	st := corevms.NewScriptTerminal(s.C.RTL.System, s.consoleLine)
+	defer st.Close()
+
+	st.SetTerminal(s.C.RTL.Terminal())
+
+	results := s.startScript(st, steps, true)
+
+	s.C.RunDriven(s.D, nil, nil)
+	st.End()
+
+	return s.awaitScript(st, results)
+}
+
+// RunScript parses src and runs it at l's line, the machine running
+// until the script ends (or the System's budget passes, which hangs the
+// line up). The line is left as the script leaves it: a session the
+// script didn't end goes on, for Run or another script.
+func (l *Line) RunScript(src string) *termscript.Result {
+	l.sys.t.Helper()
+
+	sc := l.sys.parseScript(src)
+
+	return l.Drive(func(sess *termscript.Session) error {
+		sc.Run(sess)
+
+		return nil
+	})
+}
+
+// Drive runs steps at l's line, as RunScript runs a script, and as
+// System.Drive runs them at the console's.
+func (l *Line) Drive(steps func(*termscript.Session) error) *termscript.Result {
+	s := l.sys
+	s.t.Helper()
+
+	st := corevms.NewScriptTerminal(s.C.RTL.System, l.line)
+	defer st.Close()
+
+	st.SetTerminal(l.term)
+
+	results := s.startScript(st, steps, false)
+
+	// The script's end is the run's: done is closed when the goroutine
+	// has its Result.
+	done := make(chan struct{})
+	finished := make(chan *termscript.Result, 1)
+
+	go func() {
+		finished <- <-results
+		close(done)
+	}()
+
+	over := func() bool {
+		select {
+		case <-done:
+			return true
+		default:
+			return false
+		}
+	}
+
+	if err := s.runUntilScript(over); err != nil {
+		st.HangUp()
+
+		r := s.awaitScript(st, finished)
+		r.Failures = append(r.Failures, termscript.Failure{Reason: err.Error()})
+
+		return r
+	}
+
+	return <-finished
+}
+
+// parseScript parses a script for RunScript, failing the test on a
+// syntax error.
+func (s *System) parseScript(src string) *termscript.Script {
+	s.t.Helper()
+
+	sc, err := termscript.Parse(s.t.Name(), src)
+	if err != nil {
+		var se *termscript.SyntaxError
+		if errors.As(err, &se) {
+			s.t.Fatalf("%v: %s", err, se.Reason)
+		}
+
+		s.t.Fatal(err)
+	}
+
+	return sc
+}
+
+// startScript runs steps on a goroutine of its own, against st, and
+// returns the channel its Result comes on. With hangUp, a session still
+// going when steps return is hung up, ending the console's loop.
+func (s *System) startScript(st *corevms.ScriptTerminal, steps func(*termscript.Session) error, hangUp bool) <-chan *termscript.Result {
+	results := make(chan *termscript.Result, 1)
+	sess := termscript.NewSession(st, termscript.Options{Name: s.t.Name()})
+	deadline := time.Now().Add(s.budget)
+
+	// The budget: a script that stalls hangs the line up when it has
+	// passed, which ends every wait.
+	timer := time.AfterFunc(time.Until(deadline), st.HangUp)
+
+	go func() {
+		defer timer.Stop()
+
+		err := steps(sess)
+
+		var f *termscript.Failure
+		if err != nil && !errors.As(err, &f) {
+			_ = sess.Fail(err.Error())
+		}
+
+		if hangUp && !st.Ended() {
+			st.HangUp()
+		}
+
+		results <- sess.Finish()
+	}()
+
+	return results
+}
+
+// awaitScript waits for a script's Result once the machine has stopped.
+func (s *System) awaitScript(st *corevms.ScriptTerminal, results <-chan *termscript.Result) *termscript.Result {
+	s.t.Helper()
+
+	select {
+	case r := <-results:
+		return r
+	case <-time.After(scriptTimeout):
+		st.HangUp()
+		s.t.Fatal("multitest: the script didn't end after its session did")
+
+		return nil
+	}
+}
+
+// runUntilScript runs the machine until over reports true, typing the
+// other Lines' scripts as Run does meanwhile: with the system loop in
+// system mode (RunUntil), and otherwise by lending process 1's CPU,
+// waiting in the host when every process waits. It returns an error when
+// the budget passes first.
+func (s *System) runUntilScript(over func() bool) error {
+	if s.system {
+		return s.RunUntil(over)
+	}
+
+	deadline := time.Now().Add(s.budget)
+	sched := s.C.RTL.Scheduler()
+	sys := s.C.RTL.System
+
+	for !over() {
+		if time.Now().After(deadline) {
+			return fmt.Errorf("multitest: the budget of %s passed with the script running", s.budget)
+		}
+
+		s.C.LendUntil(func() bool { return over() || time.Now().After(deadline) })
+		sys.PollEvents()
+
+		idle := len(sched.Computable()) == 0
+
+		for _, l := range s.lines {
+			if l.ready(idle) {
+				l.typeNext()
+			}
+		}
+
+		// Every process waits: the host waits for the System's wake-up
+		// (a key the script typed, a line's output drained), marking the
+		// machine idle for the script's WAIT INPUT.
+		if idle && !over() {
+			s.C.RTL.HostIdle(s.C.Engine, sys.IdleWait)
+		}
+	}
+
+	return nil
+}
+
+// CompareCapture compares a script's capture with the expected one in
+// wantFile, a host file (by convention of type .capture, since *.out is
+// ignored by git), and fails the test at the first line that differs,
+// showing it with its neighbours. With the environment variable
+// GOVAX_SHOW_CAPTURE set, the whole capture is logged too, for a person
+// checking a new expected capture by hand (an expected capture is never
+// copied from a run unchecked).
+func CompareCapture(t testing.TB, got, wantFile string) {
+	t.Helper()
+
+	want, err := os.ReadFile(wantFile)
+	if err != nil {
+		t.Fatalf("expected capture: %v", err)
+	}
+
+	if os.Getenv("GOVAX_SHOW_CAPTURE") != "" {
+		t.Logf("capture:\n%s", got)
+	}
+
+	if err := termscript.CompareCapture(got, strings.ReplaceAll(string(want), "\r\n", "\n")); err != nil {
+		t.Errorf("%s: %v", wantFile, err)
+	}
+}

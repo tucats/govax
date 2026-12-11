@@ -1,0 +1,226 @@
+package multitest_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/termscript"
+	"github.com/tucats/govax/internal/testproc"
+)
+
+// TestRunScriptConsole is the phase doc's Decision 10 example
+// (docs/planning/PHASE-165 - terminal scripts.md): a script at the
+// console's driven line, SHOW TERMINAL's answer waited for, and the
+// session ended by LOGOUT.
+func TestRunScriptConsole(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true})
+	r := s.RunScript(`
+		WAIT INPUT
+		TYPE "SHOW TERMINAL"
+		WAIT "Device_Type: VT100"
+		WAIT INPUT
+		EXPECT SCREEN "Device_Type: VT100"
+		TYPE "LOGOUT"
+		WAIT END
+	`)
+
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+
+	if !strings.Contains(r.Capture, "# 3 TYPE \"SHOW TERMINAL\"\n| SHOW TERMINAL\n") {
+		t.Errorf("capture:\n%s", r.Capture)
+	}
+}
+
+// TestRunScriptConsoleHangsUp: a script that ends with the session still
+// going hangs the console's line up, which ends the console's loop, as
+// govax's --script does; a failed WAIT is in the Result.
+func TestRunScriptConsoleHangsUp(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true})
+	r := s.RunScript(`
+		WAIT INPUT
+		WAIT "never written" TIMEOUT 0.2
+	`)
+
+	want := []termscript.Failure{{Line: 3, Reason: `"never written" not seen within 0.2 seconds`}}
+	if len(r.Failures) != 1 || r.Failures[0] != want[0] {
+		t.Errorf("failures %v, want %v", r.Failures, want)
+	}
+
+	if !s.ConsoleLine().HungUp() {
+		t.Error("the line wasn't hung up")
+	}
+}
+
+// TestLineRunScript is a script at a user's line: the session's commands
+// typed when it waits for them, its output checked, and LOGOUT ending it
+// (the line hung up). TestSystemMode runs it again with the system loop.
+func TestLineRunScript(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Accounts: []corevms.UserAccount{alice}})
+
+	l, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r := l.RunScript(`
+		WAIT INPUT
+		TYPE "WRITE SYS$OUTPUT ""HI "", F$GETJPI("""",""USERNAME"")"
+		WAIT INPUT
+		EXPECT "HI ALICE"
+		TYPE "LOGOUT"
+		WAIT END
+	`)
+
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+
+	if !strings.Contains(r.Capture, "| HI ALICE") || !strings.Contains(r.Capture, "logged out at") {
+		t.Errorf("capture:\n%s", r.Capture)
+	}
+}
+
+// TestLineScriptsInTurn: a Line's session goes on after a script that
+// doesn't end it, so a second script picks up where the first left off.
+func TestLineScriptsInTurn(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Accounts: []corevms.UserAccount{alice}})
+
+	l, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r := l.RunScript(`
+		WAIT INPUT
+		TYPE "X = 41"
+		WAIT INPUT
+	`)
+	if !r.OK() {
+		t.Fatalf("first: %v\n%s", r.Failures, r.Capture)
+	}
+
+	r = l.RunScript(`
+		TYPE "WRITE SYS$OUTPUT X + 1"
+		WAIT "42"
+		WAIT INPUT
+		TYPE "LOGOUT"
+		WAIT END
+	`)
+	if !r.OK() {
+		t.Fatalf("second: %v\n%s", r.Failures, r.Capture)
+	}
+}
+
+// TestDriveScreen is a Go test calling the steps itself (Drive) and
+// reading the screen model: a program's cursor addressing, drawn by DCL
+// with an escape character, is where the screen says.
+func TestDriveScreen(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true})
+
+	var row5 string
+
+	r := s.Drive(func(sess *termscript.Session) error {
+		for _, cmd := range []string{
+			`E[0,8] = 27`,
+			`WRITE SYS$OUTPUT E, "[2J", E, "[5;10HMIDDLE", E, "[1;1H"`,
+		} {
+			if err := sess.WaitInput(termscript.DefaultTimeout); err != nil {
+				return err
+			}
+
+			if err := sess.Type(cmd); err != nil {
+				return err
+			}
+		}
+
+		if err := sess.WaitInput(termscript.DefaultTimeout); err != nil {
+			return err
+		}
+
+		row5 = sess.ScreenModel().Row(5)
+
+		// WRITE ends its line with CR LF after the cursor went home, and
+		// the prompt follows on row 2.
+		if err := sess.ExpectCursor(2, 3); err != nil {
+			return err
+		}
+
+		return sess.Type("LOGOUT")
+	})
+
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+
+	if want := "         MIDDLE"; !strings.HasPrefix(row5, want) {
+		t.Errorf("row 5 %q, want it to start %q", row5, want)
+	}
+}
+
+// TestCompareCaptureFile: a capture compared with an expected one,
+// checked line by line by hand (testdata/script165/README.md), and the
+// comparison's report when they differ.
+func TestCompareCaptureFile(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true})
+	r := s.RunScript(`! The console's dialog for TestCompareCaptureFile.
+WAIT INPUT
+TYPE "WRITE SYS$OUTPUT ""ONE"""
+WAIT INPUT
+CAPTURE OFF
+TYPE "WRITE SYS$OUTPUT ""LEFT OUT"""
+WAIT INPUT
+CAPTURE ON
+SEND "WRITE SYS$OUTPUT 1+1<CR>"
+WAIT INPUT
+TYPE "LOGOUT"
+WAIT END
+`)
+
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+
+	want := filepath.Join("..", "..", "testdata", "script165", "compare.capture")
+	multitest.CompareCapture(t, r.Capture, want)
+
+	// A changed line is caught.
+	data, err := os.ReadFile(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	changed := strings.Replace(string(data), "| ONE", "| TWO", 1)
+	if err := termscript.CompareCapture(r.Capture, changed); err == nil || !strings.Contains(err.Error(), "- | TWO\n") {
+		t.Errorf("a changed line not caught: %v", err)
+	}
+}

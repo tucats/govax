@@ -163,6 +163,7 @@ var hostAccessReasons = map[string]string{
 	"respath/respath.go:Resolver.search":       "--path directories; callers ask MayUseHost for the current directory (ReadConfigured)",
 	"rms/pagefile.go:openHostPageFile":         "the page file, vax.sysgen.paging.file",
 	"multitest/multitest.go:System.WriteFile":  "test support: a test's own file in its TempDir",
+	"multitest/script.go:CompareCapture":       "test support: a test's expected capture in testdata",
 	"jobqueue/file.go:Load":                    "the queue database, vax.queue.file",
 	"jobqueue/file.go:LockManager":             "the queue manager's lock beside the queue database",
 	"uaf/file.go:Load":                         "the authorization file, vax.authorization.file",

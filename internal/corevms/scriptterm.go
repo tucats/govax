@@ -104,8 +104,11 @@ func (s *ScriptTerminal) WaitingForInput() bool {
 func (s *ScriptTerminal) Ended() bool { return s.ended.Load() || s.line.HungUp() }
 
 // End says the session is over without the line hanging up: the console's
-// reading loop has returned (LOGOUT, EXIT).
+// reading loop has returned (LOGOUT, EXIT). It first waits for the
+// terminal's output queue to drain, so the session's last output (the
+// echo of LOGOUT) is on the line before a script's WAIT END is met.
 func (s *ScriptTerminal) End() {
+	s.line.drained()
 	s.ended.Store(true)
 	s.signal()
 }

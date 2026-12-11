@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-11, and confirmed by the author as written the same day
-(including the decisions marked **(to confirm)**). Subtasks 2 to 6
+(including the decisions marked **(to confirm)**). Subtasks 2 to 7
 done 2026-12-11.
 "Where things stand", after the progress log, is the follow-up list.
 
@@ -351,7 +351,9 @@ And part of an editor's redraw:
 ```
 
 A script event is placed exactly where it happened in the output
-stream. When keys are typed while output is still arriving, the `#`
+stream. *(Changed in subtask 7: a WAIT is noted where it was met, after
+the output up to the end of its match, or after all the output taken; see
+the log.)* When keys are typed while output is still arriving, the `#`
 line falls in the middle of that output. A capture is the same from run
 to run only if the script waits with WAIT INPUT (or WAIT END) before
 each event that matters (Decision 9). The user's guide will say so.
@@ -587,7 +589,7 @@ both packages.
    Tested by a console test that types at a prompt while a program is
    still writing, and checks that `WAIT INPUT` holds only after the
    output ends.
-7. **multitest's API**: `RunScript`, `Line.RunScript`, `Drive`,
+7. **multitest's API** (done 2026-12-11): `RunScript`, `Line.RunScript`, `Drive`,
    `CompareCapture`, and RunConsole rewritten over the engine if that
    proves simpler. Each gets its tests, one of them in system mode
    (`TestSystemMode`).
@@ -873,6 +875,66 @@ both packages.
     conditions, the test failed in 2 of 10 runs, the prompt not yet
     sent. With them, it passed 20 times in a row and 3 times under the
     race detector. corevms's, multitest's, dclshell's, and console's suites pass.
+
+- **Subtask 7, multitest's API** (`multitest/script.go`).
+  - `System.RunScript(src)` and `System.Drive(steps)` drive the console's
+    line (Options.DrivenConsole): the console's reading loop runs on the
+    test's goroutine, the script on its own, as under cmd/govax. A script
+    that ends with the session going hangs the line up, which ends the
+    loop, as `--script` will. `Line.RunScript` and `Line.Drive` drive a
+    user's line while the machine runs on the test's goroutine: by
+    lending process 1's CPU and waiting in `HostIdle` with `IdleWait`
+    (marked idle) when every process waits, or with the system loop
+    (`RunUntil`) in system mode. They leave the session as the script
+    leaves it, so a second script can go on from the first
+    (`TestLineScriptsInTurn`). The other Lines' scripts are typed
+    meanwhile as Run types them. The System's budget hangs the line up
+    if a script stalls. A syntax error fails the test. An error a Drive
+    function returns that isn't the Session's own becomes a failure,
+    through the new `Session.Fail`, which a Go test can also call for
+    its own checks.
+  - `CompareCapture` is in two parts: `termscript.CompareCapture(got,
+    want)`, which returns an error naming the first line that differs
+    and showing three lines on each side, and imports no `testing`, so
+    govax's binary carries none; and `multitest.CompareCapture(t, got,
+    wantFile)`, which reads the file and fails the test.
+    `GOVAX_SHOW_CAPTURE=1` logs the whole capture, for a person checking
+    a new expected capture by hand. corevms's `TestNoUncheckedHostAccess`
+    lists its read of the file as test support.
+  - `RunConsole` isn't rewritten over the engine: its tests pass as they
+    are, and rewriting it would gain nothing.
+  - **Two fixes to the engine, found by the first captures of a real
+    session.** (1) A WAIT was noted where it began. After a TYPE, the
+    echo comes back on the driver's drain goroutine, so the note fell
+    before or after it as the host ran its goroutines, and the capture
+    varied from run to run even with WAIT INPUT before each command. A
+    WAIT is now noted where it was met: after the output up to the end
+    of its match (WAIT "text", WAIT MATCH) or after all the output taken
+    (the others). The engine now takes output into the screen at once
+    and writes it into the capture only up to where the next note goes
+    (`flushTo`); a reply's note waits with its offset until the capture
+    reaches it. With WAIT INPUT before each command, the whole capture is
+    the same from run to run. Decision 4 is marked. (2) WAIT INPUT
+    looked at `WaitingForInput` after taking the output, so output that
+    drained in between was missing from the capture before the note and
+    from the screen. When a wait is met, the output is now taken again.
+    Also, `Script.Run` writes its first event before taking any output, so
+    a capture always opens with it, and `ScriptTerminal.End` waits for
+    the terminal's queue to drain, so the console's echo of LOGOUT is on
+    the line before WAIT END is met.
+  - Tests (`multitest/script_test.go`): Decision 10's SHOW TERMINAL
+    example at the console; a script ending with the session going (the
+    line hung up, the failed WAIT in the Result); a Line's script with
+    LOGOUT; two scripts in turn on one Line; Drive reading the screen
+    model after DCL draws with cursor addressing (row 5, column 10) and
+    `ExpectCursor`; and `TestCompareCaptureFile`, a console dialog with
+    CAPTURE OFF/ON compared with `testdata/script165/compare.capture`.
+    That capture was worked by hand before the first run, and matched
+    once the two fixes were made (its README shows the working). A
+    changed line is caught. The Line tests run in system mode too
+    (`TestSystemMode`, and 5 runs with `GOVAX_MULTITEST_SYSTEM=1`). The
+    script tests passed 30 runs in a row and 2 under the race detector.
+    multitest's, termscript's, and corevms's suites pass.
 
 ## Where things stand
 

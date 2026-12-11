@@ -60,9 +60,9 @@ SAY "not reached"
 
 	wantFailures(t, r)
 	wantCapture(t, r,
+		"# script TEST started",
 		"|",
 		": $<SP>",
-		"# script TEST started",
 		"# 1 WAIT INPUT",
 		`# 2 TYPE "SHOW TIME"`,
 		"| SHOW TIME",
@@ -314,11 +314,11 @@ func TestReplies(t *testing.T) {
 	}
 
 	wantCapture(t, r,
+		"# script TEST started",
 		": A<ESC>[c",
 		"# the terminal answers <ESC>[?1;2c",
 		": B<ESC>[6n",
 		"# the terminal answers <ESC>[1;3R",
-		"# script TEST started",
 		`# 1 NOTE "done"`,
 		"# script TEST ended, 0 failures",
 	)
@@ -351,8 +351,9 @@ CAPTURE OFF
 		"# 4 CAPTURE ON",
 		"# 8 bytes of output left out",
 		`# 5 SEND "2"`,
-		"| kept",
+		": kept", // a WAIT is noted where it was met: after its match
 		`# 6 WAIT "kept"`,
+		"|",
 		"# 7 CAPTURE OFF",
 		"# script TEST ended, 0 failures",
 	)

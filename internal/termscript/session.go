@@ -122,7 +122,10 @@ type Session struct {
 	groups   [][]byte
 	lastOut  time.Time // when output last arrived, or keys were last typed (WAIT QUIET)
 	capOn    bool
-	capSkip  int // bytes left out of the capture since CAPTURE OFF
+	capSkip  int    // bytes left out of the capture since CAPTURE OFF
+	written  int    // how much of raw the capture has been given (flushTo)
+	notes    []note // replies' notes not yet written
+	metAt    int    // where in raw the WAIT being tested was met, or -1 (wait)
 	finished bool
 
 	timeout     time.Duration
@@ -204,38 +207,74 @@ func (s *Session) Pump() {
 
 	// A byte at a time, so that a reply's note stands in the capture
 	// right after the sequence that asked for it.
-	for i := range fresh {
-		b := fresh[i : i+1]
-		_, _ = s.screen.Write(b)
+	base := len(s.raw) - len(fresh)
 
-		if s.capOn {
-			_, _ = s.capture.Write(b)
-		} else {
-			s.capSkip++
-		}
+	for i := range fresh {
+		_, _ = s.screen.Write(fresh[i : i+1])
 
 		if reply := s.screen.TakeReplies(); len(reply) > 0 {
-			s.event("the terminal answers " + EncodeString(reply))
+			s.notes = append(s.notes, note{at: base + i + 1, text: "the terminal answers " + EncodeString(reply)})
 			s.term.Feed(reply)
 		}
 	}
 }
 
-// event writes a "#" line to the capture.
-func (s *Session) event(text string) {
+// A note is an event tied to a point in the output: a reply's, written
+// in the capture once the output up to at has been.
+type note struct {
+	at   int
+	text string
+}
+
+// flushTo writes the output up to raw[n] into the capture (or counts it
+// as left out, while CAPTURE OFF holds), with the notes it reaches.
+func (s *Session) flushTo(n int) {
+	for s.written < n {
+		end := n
+		if len(s.notes) > 0 && s.notes[0].at < end {
+			end = s.notes[0].at
+		}
+
+		if s.capOn {
+			_, _ = s.capture.Write(s.raw[s.written:end])
+		} else {
+			s.capSkip += end - s.written
+		}
+
+		s.written = end
+
+		for len(s.notes) > 0 && s.notes[0].at <= s.written {
+			_ = s.capture.Event(s.notes[0].text)
+			s.notes = s.notes[1:]
+		}
+	}
+}
+
+// event writes a "#" line to the capture, after all the output taken.
+func (s *Session) event(text string) { s.eventAt(len(s.raw), text) }
+
+// eventAt writes a "#" line to the capture after the output up to
+// raw[n]: the rest is written before the next event.
+func (s *Session) eventAt(n int, text string) {
+	s.flushTo(n)
 	_ = s.capture.Event(text)
 }
 
 // begin starts a statement: the output so far is taken, and the
-// statement is written to the capture, with its line number when Run is
-// carrying it out (otherwise as the method describes itself).
+// statement is written to the capture after it.
 func (s *Session) begin(describe func() string) {
 	s.Pump()
+	s.noteStatement(len(s.raw), describe)
+}
 
+// noteStatement writes the statement in progress into the capture after
+// the output up to raw[n]: its line number and text when Run is carrying
+// it out, and otherwise as the method describes itself.
+func (s *Session) noteStatement(n int, describe func() string) {
 	if s.stmt != nil {
-		s.event(strconv.Itoa(s.stmt.Line) + " " + s.stmt.Text)
+		s.eventAt(n, strconv.Itoa(s.stmt.Line)+" "+s.stmt.Text)
 	} else {
-		s.event(describe())
+		s.eventAt(n, describe())
 	}
 }
 
@@ -259,6 +298,15 @@ func (s *Session) fail(reason string) error {
 	}
 
 	return &f
+}
+
+// Fail records a failure of a check a Go test made itself, with reason,
+// as a WAIT's or EXPECT's is recorded: in the Result, the capture, and to
+// the operator. It returns the Failure, as an error.
+func (s *Session) Fail(reason string) error {
+	s.Pump()
+
+	return s.fail(reason)
 }
 
 // stop records that the operator stopped the script, as a failure of
@@ -471,11 +519,49 @@ func splitKeys(b []byte) [][]byte {
 
 // --- Waiting ---
 
-// wait waits until done holds, taking output as it comes. It fails with
-// timedOut's text when the timeout passes, and with ended's when the
-// session ends with done still false (if ended is empty, the end isn't
-// a reason to stop waiting early).
-func (s *Session) wait(timeout time.Duration, done func() bool, timedOut, ended string) error {
+// wait carries out a WAIT: it waits until done holds, taking output as it
+// comes. It fails with timedOut's text when the timeout passes, and with
+// ended's when the session ends with done still false (if ended is empty,
+// the end isn't a reason to stop waiting early).
+//
+// A WAIT is noted in the capture where it was met, not where it began:
+// after the output up to the end of its match for WAIT "text" and WAIT
+// MATCH (done sets s.metAt), and after all the output taken for the
+// others. A WAIT INPUT is met only once the output has stopped, so the
+// note's place is the same from run to run; a note made where the WAIT
+// began would fall before or after the echo of the keys just typed, as
+// the host's goroutines ran.
+func (s *Session) wait(describe func() string, timeout time.Duration, done func() bool, timedOut, ended string) error {
+	s.Pump()
+
+	met := func() bool {
+		s.metAt = -1
+
+		if !done() {
+			return false
+		}
+
+		// What done saw may be newer than the output last taken (WAIT
+		// INPUT's output drained just before it looked): take it now, so
+		// the note follows it and the screen shows it.
+		s.Pump()
+
+		at := s.metAt
+		if at < 0 {
+			at = len(s.raw)
+		}
+
+		s.noteStatement(at, describe)
+
+		return true
+	}
+
+	failed := func(reason string) error {
+		s.noteStatement(len(s.raw), describe)
+
+		return s.fail(reason)
+	}
+
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
 
@@ -486,18 +572,18 @@ func (s *Session) wait(timeout time.Duration, done func() bool, timedOut, ended 
 		changed := s.term.Changed()
 		s.Pump()
 
-		if done() {
+		if met() {
 			return nil
 		}
 
 		if ended != "" && s.term.Ended() {
 			s.Pump()
 
-			if done() {
+			if met() {
 				return nil
 			}
 
-			return s.fail(ended)
+			return failed(ended)
 		}
 
 		select {
@@ -506,12 +592,14 @@ func (s *Session) wait(timeout time.Duration, done func() bool, timedOut, ended 
 		case <-timer.C:
 			s.Pump()
 
-			if done() {
+			if met() {
 				return nil
 			}
 
-			return s.fail(timedOut + " within " + secondsText(timeout))
+			return failed(timedOut + " within " + secondsText(timeout))
 		case <-s.ctx.Done():
+			s.noteStatement(len(s.raw), describe)
+
 			return s.stop()
 		}
 	}
@@ -520,17 +608,17 @@ func (s *Session) wait(timeout time.Duration, done func() bool, timedOut, ended 
 // WaitFor waits for text in the output after the mark: WAIT "text". The
 // match moves the mark to its end.
 func (s *Session) WaitFor(text string, timeout time.Duration) error {
-	s.begin(func() string { return "WAIT \"" + EncodeString([]byte(text)) + "\"" })
-
+	describe := func() string { return "WAIT \"" + EncodeString([]byte(text)) + "\"" }
 	quoted := "\"" + EncodeString([]byte(text)) + "\""
 
-	return s.wait(timeout, func() bool {
+	return s.wait(describe, timeout, func() bool {
 		i := bytes.Index(s.raw[s.mark:], []byte(text))
 		if i < 0 {
 			return false
 		}
 
 		s.mark += i + len(text)
+		s.metAt = s.mark
 
 		return true
 	}, quoted+" not seen", quoted+" not seen before the session ended")
@@ -540,17 +628,19 @@ func (s *Session) WaitFor(text string, timeout time.Duration) error {
 // after the mark: WAIT MATCH. Its groups become <$1> to <$9>, and are
 // returned (the whole match first, as regexp gives them).
 func (s *Session) WaitMatch(expr string, timeout time.Duration) ([][]byte, error) {
-	s.begin(func() string { return "WAIT MATCH \"" + EncodeString([]byte(expr)) + "\"" })
+	describe := func() string { return "WAIT MATCH \"" + EncodeString([]byte(expr)) + "\"" }
 
 	re, err := regexp.Compile(expr)
 	if err != nil {
+		s.begin(describe)
+
 		return nil, s.fail("the regular expression is not valid, " + regexpReason(err))
 	}
 
 	var found [][]byte
 
 	quoted := "a match of \"" + EncodeString([]byte(expr)) + "\""
-	err = s.wait(timeout, func() bool {
+	err = s.wait(describe, timeout, func() bool {
 		loc := re.FindSubmatchIndex(s.raw[s.mark:])
 		if loc == nil {
 			return false
@@ -567,6 +657,7 @@ func (s *Session) WaitMatch(expr string, timeout time.Duration) ([][]byte, error
 		}
 
 		s.mark += loc[1]
+		s.metAt = s.mark
 
 		return true
 	}, quoted+" not seen", quoted+" not seen before the session ended")
@@ -583,10 +674,12 @@ func (s *Session) WaitMatch(expr string, timeout time.Duration) ([][]byte, error
 // zero: WAIT SCREEN. When it fails, the screen's picture goes into the
 // capture.
 func (s *Session) WaitScreen(text string, row int, timeout time.Duration) error {
-	s.begin(func() string { return "WAIT SCREEN \"" + EncodeString([]byte(text)) + "\"" + rowText(row) })
+	describe := func() string { return "WAIT SCREEN \"" + EncodeString([]byte(text)) + "\"" + rowText(row) }
 
-	if err := s.checkRow(row); err != nil {
-		return err
+	if _, rows := s.screen.Size(); row > rows {
+		s.begin(describe)
+
+		return s.checkRow(row)
 	}
 
 	where := "on the screen"
@@ -595,7 +688,7 @@ func (s *Session) WaitScreen(text string, row int, timeout time.Duration) error 
 	}
 
 	quoted := "\"" + EncodeString([]byte(text)) + "\""
-	err := s.wait(timeout, func() bool { return s.onScreen(text, row) },
+	err := s.wait(describe, timeout, func() bool { return s.onScreen(text, row) },
 		quoted+" not seen "+where, "")
 	if err != nil && !s.stopped {
 		s.event(s.screen.Picture())
@@ -607,26 +700,20 @@ func (s *Session) WaitScreen(text string, row int, timeout time.Duration) error 
 // WaitInput waits until the session is waiting for keys (Decision 9):
 // WAIT INPUT.
 func (s *Session) WaitInput(timeout time.Duration) error {
-	s.begin(func() string { return "WAIT INPUT" })
-
-	return s.wait(timeout, s.term.WaitingForInput,
+	return s.wait(func() string { return "WAIT INPUT" }, timeout, s.term.WaitingForInput,
 		"the session was not waiting for input", "the session ended")
 }
 
 // WaitQuiet waits until nothing has been sent for quiet, counted from the
 // later of the last output and the last keys typed: WAIT QUIET.
 func (s *Session) WaitQuiet(quiet, timeout time.Duration) error {
-	s.begin(func() string { return "WAIT QUIET " + secondsNumber(quiet) })
-
-	return s.wait(timeout, func() bool { return time.Since(s.lastOut) >= quiet },
+	return s.wait(func() string { return "WAIT QUIET " + secondsNumber(quiet) }, timeout, func() bool { return time.Since(s.lastOut) >= quiet },
 		"the output did not stop for "+secondsText(quiet), "")
 }
 
 // WaitEnd waits until the session ends: WAIT END.
 func (s *Session) WaitEnd(timeout time.Duration) error {
-	s.begin(func() string { return "WAIT END" })
-
-	return s.wait(timeout, s.term.Ended, "the session did not end", "")
+	return s.wait(func() string { return "WAIT END" }, timeout, s.term.Ended, "the session did not end", "")
 }
 
 // --- Checking ---
@@ -876,7 +963,9 @@ func (sc *Script) Run(s *Session) *Result {
 		s.opts.Name = sc.Name
 	}
 
-	s.Pump()
+	// The first event comes before any output is taken, so a capture
+	// always opens with it; the output so far is taken by the first
+	// statement.
 	s.event("script " + s.opts.Name + " started")
 
 	for _, st := range sc.Statements {
