@@ -687,9 +687,11 @@ func (s *Session) WaitScreen(text string, row int, timeout time.Duration) error 
 		where = "on row " + strconv.Itoa(row)
 	}
 
+	// Once the session has ended, the screen can't change: the wait
+	// fails then, rather than at its timeout.
 	quoted := "\"" + EncodeString([]byte(text)) + "\""
 	err := s.wait(describe, timeout, func() bool { return s.onScreen(text, row) },
-		quoted+" not seen "+where, "")
+		quoted+" not seen "+where, quoted+" not seen "+where+" before the session ended")
 	if err != nil && !s.stopped {
 		s.event(s.screen.Picture())
 	}

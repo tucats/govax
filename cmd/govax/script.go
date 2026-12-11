@@ -1,0 +1,394 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+
+	"github.com/tucats/gopackages/app-cli/cli"
+	"github.com/tucats/govax/internal/console"
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/termscript"
+	"github.com/tucats/govax/internal/vmserrors"
+	"golang.org/x/term"
+)
+
+// Terminal scripts on the command line (docs/planning/PHASE-165 -
+// terminal scripts.md, Decision 11). `govax --script DEMO.script` boots
+// govax as usual, but the console's line is a virtual VT100
+// (corevms.DrivenVirtualLine), not the host's terminal, and the script
+// is typed at it by internal/termscript's engine, on a goroutine of its
+// own, while process 1's reading loop runs the session as it would for
+// someone at a terminal. Every byte the line is sent, from the boot's
+// first, goes to the capture, --script-output (DEMO.out by default).
+//
+// The operator's view: when standard output is a terminal, the session's
+// output is copied to it unchanged, and the SAY and PAUSE texts and the
+// failures go to standard error, each on a line of its own; at a terminal
+// standard input is raw, Ctrl/C stops the script and Return answers a
+// PAUSE. When standard output isn't a terminal, only the SAY texts, the
+// failures, and the closing SCRIPTEND line are written, there.
+//
+// govax exits with status 0 when nothing in the script failed, and 1
+// otherwise (a syntax error included, before anything boots).
+
+// scriptOptions are --script and --script-output.
+var scriptOptions struct {
+	file, output string
+}
+
+// scriptOption is --script's entry in the grammar.
+var scriptOption = cli.Option{
+	LongName:             "script",
+	Description:          "Run a terminal script at the console, writing everything it is sent to a capture",
+	ParameterDescription: "file",
+	OptionType:           cli.StringType,
+	Action: func(c *cli.Context) error {
+		scriptOptions.file, _ = c.String("script")
+
+		return nil
+	},
+}
+
+// scriptOutputOption is --script-output's entry in the grammar.
+var scriptOutputOption = cli.Option{
+	LongName:             "script-output",
+	Description:          "The capture of --script (default the script's name with the type .out)",
+	ParameterDescription: "file",
+	OptionType:           cli.StringType,
+	Action: func(c *cli.Context) error {
+		scriptOptions.output, _ = c.String("script-output")
+
+		return nil
+	},
+}
+
+// scriptMessages is where a script's messages before the boot go (a
+// syntax error, an option it can't be used with): standard error, or a
+// test's writer.
+var scriptMessages io.Writer = os.Stderr
+
+// scriptTerminalWidth and scriptTerminalRows are the virtual VT100's
+// size.
+const (
+	scriptTerminalWidth = 80
+	scriptTerminalRows  = 24
+)
+
+// scriptRun is one --script run: the script, the console's virtual line
+// and the engine's view of it, the capture, and the operator.
+type scriptRun struct {
+	name   string
+	script *termscript.Script
+	line   *corevms.DrivenVirtualLine
+	term   *corevms.ScriptTerminal
+	out    *console.TerminalOutput
+
+	captureFile *os.File
+	capture     *bufio.Writer
+
+	// report is where the operator's messages go, and watch, when set,
+	// the copy of the session's output (standard output at a terminal).
+	report io.Writer
+	watch  io.Writer
+	crlf   bool // report is a raw terminal: lines end with CR LF
+
+	ctx    context.Context
+	cancel context.CancelFunc
+
+	// answers has a value for each Return the operator presses (a
+	// PAUSE's answer); nil when no one can answer.
+	answers chan struct{}
+
+	restoreInput func()
+	result       chan *termscript.Result
+
+	// finished and finishErr make finish's work happen once: run calls it
+	// at the session's end, and a deferred call covers an early return.
+	finished  sync.Once
+	finishErr error
+}
+
+// prepareScript reads and checks --script's file before anything boots,
+// and makes the console's virtual line and the capture. hostOut is
+// govax's standard output (or a test's writer). It returns nil when
+// --script wasn't given, and an error whose message has been shown
+// (vmserrors.MessageInhibited) when the script can't be run.
+func prepareScript(args []string, hostOut io.Writer) (*scriptRun, error) {
+	if scriptOptions.file == "" {
+		if scriptOptions.output != "" {
+			return nil, scriptFailure(errors.New("--script-output is for --script: give --script too"))
+		}
+
+		return nil, nil
+	}
+
+	switch {
+	case multiuser.set || multiuser.headless:
+		return nil, scriptFailure(vmserrors.New(vmserrors.GOVAX_SCRIPTOPT, "--multiuser"))
+	case len(args) > 0:
+		return nil, scriptFailure(vmserrors.New(vmserrors.GOVAX_SCRIPTOPT, "a command or a subcommand"))
+	}
+
+	name := scriptOptions.file
+
+	src, err := os.ReadFile(name)
+	if err != nil {
+		return nil, scriptFailure(fmt.Errorf("the script %s can't be read", rms.QuoteHost(name)))
+	}
+
+	sc, err := termscript.Parse(name, string(src))
+	if err != nil {
+		var se *termscript.SyntaxError
+		if errors.As(err, &se) {
+			return nil, scriptFailure(vmserrors.Wrap(vmserrors.GOVAX_SCRIPTSYNTAX, vmserrors.Reason(se.Reason), se.Script, se.Line))
+		}
+
+		return nil, scriptFailure(err)
+	}
+
+	output := scriptOptions.output
+	if output == "" {
+		output = defaultCaptureName(name)
+	}
+
+	f, err := os.Create(output)
+	if err != nil {
+		return nil, scriptFailure(fmt.Errorf("the capture %s can't be written", rms.QuoteHost(output)))
+	}
+
+	line := corevms.NewDrivenVirtualLine("vt100", scriptTerminalWidth, scriptTerminalRows)
+	ctx, cancel := context.WithCancel(context.Background())
+
+	r := &scriptRun{
+		name:        name,
+		script:      sc,
+		line:        line,
+		term:        corevms.NewScriptTerminal(nil, line),
+		out:         console.NewTerminalOutput(line),
+		captureFile: f,
+		capture:     bufio.NewWriter(f),
+		report:      hostOut,
+		ctx:         ctx,
+		cancel:      cancel,
+		result:      make(chan *termscript.Result, 1),
+	}
+
+	// At a terminal the operator watches the session, and the messages
+	// go to standard error.
+	if hostOut == io.Writer(os.Stdout) && term.IsTerminal(int(os.Stdout.Fd())) {
+		r.watch = os.Stdout
+		r.report = os.Stderr
+		r.crlf = true
+	}
+
+	return r, nil
+}
+
+// defaultCaptureName is --script-output's default: the script's name with
+// its type replaced by .out, or .out added if it has none.
+func defaultCaptureName(name string) string {
+	ext := filepath.Ext(name)
+	if ext == "" || strings.ContainsAny(ext, `/\`) {
+		return name + ".out"
+	}
+
+	return strings.TrimSuffix(name, ext) + ".out"
+}
+
+// scriptFailure shows err's message on scriptMessages and returns it with
+// its message marked as shown, for exit status 1.
+func scriptFailure(err error) error {
+	text := err.Error()
+	if vmserrors.IsMessage(err) {
+		text = "%" + text
+	} else {
+		text = "govax: " + text
+	}
+
+	fmt.Fprintln(scriptMessages, text)
+
+	return vmserrors.InhibitMessage(err)
+}
+
+// bind gives c the virtual line as process 1's terminal, and its output.
+func (r *scriptRun) bind(c *console.Console) {
+	c.HostLine = r.line
+	r.out.Bind(c)
+}
+
+// start begins the script, on a goroutine of its own, and, at a terminal,
+// reads the operator's keys. The session's output is taken from the
+// line's first byte, so the capture holds the boot.
+func (r *scriptRun) start() {
+	r.readOperator()
+
+	sess := termscript.NewSession(r.term, termscript.Options{
+		Name:     r.name,
+		Columns:  scriptTerminalWidth,
+		Rows:     scriptTerminalRows,
+		Capture:  r.capture,
+		Watch:    r.watch,
+		Operator: scriptOperator{r},
+		Context:  r.ctx,
+	})
+
+	go func() {
+		res := r.script.Run(sess)
+
+		// A session still going when the script ends is hung up, as a
+		// modem's drop would end it, which ends the console's loop.
+		if !r.term.Ended() {
+			r.term.HangUp()
+		}
+
+		r.result <- res
+	}()
+}
+
+// attach tells the engine which System and Terminal drive the line, once
+// the console has booted (STARTUP.COM's INITIALIZE/MEMORY makes new
+// ones), so WAIT INPUT can be met.
+func (r *scriptRun) attach(c *console.Console) {
+	if c.RTL != nil {
+		r.term.Attach(c.RTL.System, c.RTL.Terminal())
+	}
+}
+
+// finish waits for the script once the session is over, writes the
+// capture and SCRIPTEND, and returns nil when nothing failed, or an error
+// whose message has been shown, for exit status 1.
+func (r *scriptRun) finish() error {
+	r.finished.Do(func() { r.finishErr = r.end() })
+
+	return r.finishErr
+}
+
+// end is finish's work.
+func (r *scriptRun) end() error {
+	r.term.End()
+
+	res := <-r.result
+
+	r.term.Close()
+	r.cancel()
+
+	if r.restoreInput != nil {
+		r.restoreInput()
+	}
+
+	_ = r.capture.Flush()
+
+	if err := r.captureFile.Close(); err != nil {
+		r.say("govax: the capture " + rms.QuoteHost(r.captureFile.Name()) + " can't be written")
+	}
+
+	failures := "1 failure"
+	if n := len(res.Failures); n != 1 {
+		failures = fmt.Sprintf("%d failures", n)
+	}
+
+	r.say("%" + vmserrors.New(vmserrors.GOVAX_SCRIPTEND, r.name, failures).Error())
+
+	if !res.OK() {
+		return vmserrors.InhibitMessage(errors.New("the script failed"))
+	}
+
+	return nil
+}
+
+// say writes text to the operator on a line of its own.
+func (r *scriptRun) say(text string) {
+	if r.crlf {
+		text = "\r\n" + strings.ReplaceAll(text, "\n", "\r\n") + "\r\n"
+	} else {
+		text += "\n"
+	}
+
+	_, _ = io.WriteString(r.report, text)
+}
+
+// readOperator reads the operator's keys when standard input is a
+// terminal, raw: Ctrl/C stops the script, Return answers a PAUSE. Other
+// keys are ignored; the session gets none of them.
+func (r *scriptRun) readOperator() {
+	fd := int(os.Stdin.Fd())
+	if !term.IsTerminal(fd) {
+		return
+	}
+
+	state, err := term.MakeRaw(fd)
+	if err != nil {
+		return
+	}
+
+	var once sync.Once
+
+	r.restoreInput = func() { once.Do(func() { _ = term.Restore(fd, state) }) }
+	r.answers = make(chan struct{}, 1)
+
+	go func() {
+		buf := make([]byte, 64)
+
+		for {
+			n, err := os.Stdin.Read(buf)
+			if err != nil {
+				return
+			}
+
+			for _, b := range buf[:n] {
+				switch b {
+				case 0x03:
+					r.cancel()
+				case '\r', '\n':
+					select {
+					case r.answers <- struct{}{}:
+					default:
+					}
+				}
+			}
+		}
+	}()
+}
+
+// scriptOperator is the engine's Operator: the person at govax's terminal,
+// or the log of a run with no one there.
+type scriptOperator struct{ r *scriptRun }
+
+func (o scriptOperator) Say(text string) { o.r.say(text) }
+
+// Pause shows text and waits for Return, when someone can answer.
+func (o scriptOperator) Pause(text string) bool {
+	if o.r.answers == nil {
+		o.r.say(text)
+
+		return false
+	}
+
+	o.r.say(text + " (press Return to go on)")
+
+	// A Return pressed before the pause doesn't answer it.
+	select {
+	case <-o.r.answers:
+	default:
+	}
+
+	select {
+	case <-o.r.answers:
+	case <-o.r.ctx.Done():
+	}
+
+	return true
+}
+
+// Fail shows a failure as SCRIPTFAIL, its reason on a REASON line.
+func (o scriptOperator) Fail(f termscript.Failure) {
+	o.r.say("%" + vmserrors.Wrap(vmserrors.GOVAX_SCRIPTFAIL, vmserrors.Reason(f.Reason), o.r.name, f.Line).Error())
+}

@@ -953,6 +953,8 @@ Global options precede the subcommand or command.
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, the account must be authorized SYSPRV or SETPRV. |
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). |
 | `--headless` | With `--multiuser`, run the system with no console session, for a server started in the background. See [A system with no console](#a-system-with-no-console). |
+| `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. |
+| `--script-output FILE` | With `--script`, write the capture to `FILE`. By default it is the script's name with the type `.out`. |
 | `--system-initialize` | Re-create the system volume from the current built-in files. |
 | `--path DIR,...` | Search these host directories for files that govax and its commands name (grammars, `@` procedures, MACRO sources, ...). The directories are searched after the name as given and before the copies on the system volume. |
 | `--profile NAME` | Use the configuration profile `NAME` instead of the default profile (section 4). |
@@ -981,6 +983,7 @@ $ govax --instruction-limit 5000000 run "./loop.exe"
 | --- | --- |
 | 0 | The command succeeded. For `RUN`, the image's exit status was a success status. |
 | 1 | The command failed, and its message has been displayed. |
+| 1 | With `--script`, a wait or check in the script wasn't met, or the script couldn't be read. |
 | 124 | `--instruction-limit` or `--time-limit` stopped the run. (124 is the status that the Unix `timeout` command uses.) |
 
 A makefile or shell script can therefore use govax like any other tool:

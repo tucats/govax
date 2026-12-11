@@ -184,6 +184,13 @@ const (
 	// MACRO-32: a source with no .END (docs/planning/PHASE-157 -
 	// normalized messages.md, testdata/msg157's K06).
 	vaxMissingEnd
+
+	// govax's --script (docs/planning/PHASE-165 - terminal scripts.md,
+	// A.5).
+	vaxScriptSyntax
+	vaxScriptFail
+	vaxScriptOpt
+	vaxScriptEnd
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -442,6 +449,17 @@ const (
 	// whose current privileges don't include SYSPRV. The session stays
 	// logged in.
 	GOVAX_SHUTPRIV = GOVAXFacility<<FacilityPosition | vaxShutPriv<<MessagePosition | StatusError
+
+	// govax's --script (docs/planning/PHASE-165 - terminal scripts.md,
+	// A.5): GOVAX_SCRIPTSYNTAX is a script that can't be read, which stops
+	// govax before it boots; GOVAX_SCRIPTFAIL a WAIT or EXPECT that wasn't
+	// met, each with a -GOVAX-I-REASON line; GOVAX_SCRIPTOPT --script
+	// with an option or command it can't be used with; GOVAX_SCRIPTEND
+	// the script's end, with its count of failures.
+	GOVAX_SCRIPTSYNTAX = GOVAXFacility<<FacilityPosition | vaxScriptSyntax<<MessagePosition | StatusSevere
+	GOVAX_SCRIPTFAIL   = GOVAXFacility<<FacilityPosition | vaxScriptFail<<MessagePosition | StatusError
+	GOVAX_SCRIPTOPT    = GOVAXFacility<<FacilityPosition | vaxScriptOpt<<MessagePosition | StatusSevere
+	GOVAX_SCRIPTEND    = GOVAXFacility<<FacilityPosition | vaxScriptEnd<<MessagePosition | StatusInfo
 )
 
 func init() {
@@ -572,4 +590,8 @@ func init() {
 	DefineMessage(GOVAX_RAMLABEL, GOVAXFacility, "RAMLABEL", "!S is not a volume label: give 1 to 12 letters, digits, $, _, or -")
 	DefineMessage(GOVAX_ALLOCVAX, GOVAXFacility, "ALLOCVAX", "allocating initial VAX")
 	DefineMessage(GOVAX_MISSINGEND, GOVAXFacility, "MISSINGEND", "Missing .END statement")
+	DefineMessage(GOVAX_SCRIPTSYNTAX, GOVAXFacility, "SCRIPTSYNTAX", "syntax error in script !S at line !UL")
+	DefineMessage(GOVAX_SCRIPTFAIL, GOVAXFacility, "SCRIPTFAIL", "script !S failed at line !UL")
+	DefineMessage(GOVAX_SCRIPTOPT, GOVAXFacility, "SCRIPTOPT", "--script cannot be used with !S")
+	DefineMessage(GOVAX_SCRIPTEND, GOVAXFacility, "SCRIPTEND", "script !S ended, !S")
 }

@@ -28,8 +28,8 @@ import (
 //     the same from run to run: the command before has finished all it
 //     will do before the script types the next.
 type ScriptTerminal struct {
-	sys  *System
 	line *DrivenVirtualLine
+	sys  atomic.Pointer[System]
 	term atomic.Pointer[Terminal]
 
 	mu      sync.Mutex
@@ -37,31 +37,55 @@ type ScriptTerminal struct {
 	ended   atomic.Bool
 }
 
-// NewScriptTerminal returns line, driven by a Terminal of sys, as a
-// script's terminal, and sets the line's and the System's notifications
-// to signal it (Close takes them away). The Terminal is given by
-// SetTerminal once there is one: until then the session isn't waiting for
-// input.
+// NewScriptTerminal returns line as a script's terminal, and sets the
+// line's notification to signal it (Close takes it away). sys, if not
+// nil, is the System whose Terminal drives the line (Attach). Until both
+// it and the Terminal are known, the session isn't waiting for input.
 func NewScriptTerminal(sys *System, line *DrivenVirtualLine) *ScriptTerminal {
-	s := &ScriptTerminal{sys: sys, line: line, changed: make(chan struct{})}
+	s := &ScriptTerminal{line: line, changed: make(chan struct{})}
 
 	line.SetNotify(s.signal)
-	sys.SetIdleNotify(s.signal)
+
+	if sys != nil {
+		s.Attach(sys, nil)
+	}
 
 	return s
 }
 
-// SetTerminal gives the Terminal on the line, whose read WaitingForInput
-// looks at: process 1's, for the console's line.
+// Attach gives the System that drives the line and its Terminal on it,
+// whose read WaitingForInput looks at (process 1's, for the console's
+// line), and moves the idle notification to that System. cmd/govax
+// attaches once the console has booted, since STARTUP.COM's
+// INITIALIZE/MEMORY makes a new System and process 1. A nil t leaves the
+// Terminal as it was.
+func (s *ScriptTerminal) Attach(sys *System, t *Terminal) {
+	if old := s.sys.Swap(sys); old != nil && old != sys {
+		old.SetIdleNotify(nil)
+	}
+
+	sys.SetIdleNotify(s.signal)
+
+	if t != nil {
+		s.term.Store(t)
+	}
+
+	s.signal()
+}
+
+// SetTerminal gives the Terminal on the line, as Attach does.
 func (s *ScriptTerminal) SetTerminal(t *Terminal) {
 	s.term.Store(t)
 	s.signal()
 }
 
-// Close takes away the notifications NewScriptTerminal set.
+// Close takes away the notifications NewScriptTerminal and Attach set.
 func (s *ScriptTerminal) Close() {
 	s.line.SetNotify(nil)
-	s.sys.SetIdleNotify(nil)
+
+	if sys := s.sys.Load(); sys != nil {
+		sys.SetIdleNotify(nil)
+	}
 }
 
 // signal closes the channel Changed gave, and makes a new one.
@@ -91,12 +115,12 @@ func (s *ScriptTerminal) Changed() <-chan struct{} {
 // WaitingForInput reports that the session waits for keys (the type's
 // comment).
 func (s *ScriptTerminal) WaitingForInput() bool {
-	t := s.term.Load()
-	if t == nil || s.Ended() {
+	t, sys := s.term.Load(), s.sys.Load()
+	if t == nil || sys == nil || s.Ended() {
 		return false
 	}
 
-	return t.ReadArmed() && t.OutputDrained() && s.sys.Idle()
+	return t.ReadArmed() && t.OutputDrained() && sys.Idle()
 }
 
 // Ended reports that the session is over: End was called, or the line

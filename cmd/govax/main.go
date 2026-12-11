@@ -161,6 +161,13 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		return optionError
 	}
 
+	// --script (script.go): the script is read and checked before
+	// anything boots, and the console's line becomes a virtual VT100.
+	script, err := prepareScript(args, out)
+	if err != nil {
+		return err
+	}
+
 	if err := checkMultiuser(multiuser.set, multiuser.headless, multiuser.port, instructionLimit, timeLimit, args,
 		in == nil && term.IsTerminal(int(os.Stdin.Fd()))); err != nil {
 		return err
@@ -171,7 +178,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// line ended as a raw terminal needs.
 	var driven *drivenConsole
 
-	if drivenTerminal(in, args, int(os.Stdin.Fd()), int(os.Stdout.Fd())) {
+	if script == nil && drivenTerminal(in, args, int(os.Stdin.Fd()), int(os.Stdout.Fd())) {
 		var ok bool
 		if driven, ok = startDrivenConsole(int(os.Stdin.Fd()), out); !ok {
 			return errors.New("the terminal can't be set up for the console")
@@ -180,6 +187,13 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		defer driven.restore()
 
 		out = driven.out
+		consoleOut = out
+	}
+
+	// A script's console writes to its virtual line, from the first
+	// byte, as a driven terminal's console writes to the terminal.
+	if script != nil {
+		out = script.out
 		consoleOut = out
 	}
 
@@ -247,6 +261,22 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		// Nothing is read at process 1's terminal: the host terminal is
 		// the operator's session's once the system is up (runMultiuser).
 		c.In = strings.NewReader("")
+	} else if script != nil {
+		// A script: its keys come to the driver from the virtual line,
+		// as an interactive console's from the terminal, with the host's
+		// clock by default. The script starts now, so its capture holds
+		// the boot. A shutdown signal hangs the line up, which ends the
+		// session as LOGOUT would.
+		defaultHardwareClock(true)
+		script.bind(c)
+		script.start()
+
+		// An early return (a failure to boot) still ends the script and
+		// writes its capture.
+		defer func() { _ = script.finish() }()
+
+		stopShutdownSignals := catchShutdownSignals(script.term.HangUp, func() { os.Exit(1) })
+		defer stopShutdownSignals()
 	} else if driven != nil {
 		// Someone at a terminal: its keys come to the driver, and c.In is
 		// left nil. With no command given, an interactive console, whose
@@ -511,6 +541,31 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		c.SetCommandRecall(historyRecall{histories})
 
 		c.RunDriven(d, promptHistories{histories}, func() bool { return driven.confirmEnd(c, out) })
+	}
+
+	// A script's session is the driven loop's too, on the virtual line;
+	// the script's end hangs the line up, which ends the loop, and the
+	// loop's end (LOGOUT) ends the session for the script. With batch
+	// jobs executing there is no one to ask: they are ended.
+	if script != nil {
+		if c.Running() {
+			c.ApplyRunLimits()
+
+			c.Verbose = true
+
+			script.attach(c)
+			c.RunDriven(d, nil, func() bool { return confirmEnd(c, nil, out) })
+		}
+
+		scriptErr := script.finish()
+
+		printStats(c, out, stats)
+
+		if err := c.CommandLineErr(); err != nil {
+			return err
+		}
+
+		return scriptErr
 	}
 
 	// Otherwise the input is read a line at a time (console.RunLines),

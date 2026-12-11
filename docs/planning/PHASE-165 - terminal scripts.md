@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-11, and confirmed by the author as written the same day
-(including the decisions marked **(to confirm)**). Subtasks 2 to 7
+(including the decisions marked **(to confirm)**). Subtasks 2 to 8
 done 2026-12-11.
 "Where things stand", after the progress log, is the follow-up list.
 
@@ -593,7 +593,7 @@ both packages.
    `CompareCapture`, and RunConsole rewritten over the engine if that
    proves simpler. Each gets its tests, one of them in system mode
    (`TestSystemMode`).
-8. **The command line**: `--script` and `--script-output`, the virtual
+8. **The command line** (done 2026-12-11): `--script` and `--script-output`, the virtual
    console line in `run`, the operator's view (output copied when
    standard output is a terminal, SAY and failures on standard error,
    Ctrl/C, PAUSE), the end and the exit status, the refusals, and the
