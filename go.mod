@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/tucats/gopackages v0.1.6
-	github.com/tucats/ods2 v0.1.35
+	github.com/tucats/ods2 v0.1.36
 	golang.org/x/crypto v0.59.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/term v0.48.0
