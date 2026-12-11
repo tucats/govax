@@ -36,10 +36,11 @@ generic queues, VMS's PRINT, done 2026-12-09), 162 (I/O counts:
 terminal output, Ctrl/T, and `$BRKTHRU` counted as VMS counts them, done
 2026-12-10), 163 (ANALYZE/DISK_STRUCTURE [/REPAIR], VMS 7.1's
 checks and repairs of an ODS-2 volume, and `govax analyze
---disk-structure` for one mounted nowhere, done 2026-12-10), and 164
+--disk-structure` for one mounted nowhere, done 2026-12-10), 164
 (disk quotas: QUOTA.SYS, charging in ods2's write paths, SYSMAN and
 DISKQUOTA, SHOW QUOTA, `IO$_ACPCONTROL`'s quota functions, ANALYZE's
-INCQUOTA; done 2026-12-11).
+INCQUOTA; done 2026-12-11), and 165 (terminal scripts: `govax --script`,
+a VT100 screen model, captures, groundwork for EDIT/EDT; in progress).
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -309,6 +310,16 @@ this is the map.
   console package (`NewSystem`, `Run`, `Quietly`, `WriteText`, `WriteFile`).
 - `internal/multitest` — several users logged in at once, each at a driven virtual
   terminal, with scripts typed when the terminal reads (Phase 144).
+  Its `RunScript`, `Drive`, and `CompareCapture` run terminal scripts (Phase 165).
+- `internal/vtscreen` — a VT100's screen as the host's bytes leave it (DEC's VT100
+  User Guide), its picture, and the key encoder (a key name to a VT100's codes in
+  the present modes). A leaf.
+- `internal/termscript` — terminal scripts (Phase 165): the key notation, the
+  capture's tagged lines (`DecodeCapture` gives back the bytes), the grammar (a
+  statement table), and the engine (`Session` over a `Terminal`;
+  `corevms.ScriptTerminal` is a govax line's, whose WAIT INPUT is a read armed,
+  output drained, and the system idle). Imports only vtscreen. `govax --script`
+  (`cmd/govax/script.go`) and multitest drive it; examples in `testdata/script165`.
 
 **Configuration.** Settings come from `tucats/gopackages`' `app-cli/settings`
 (`vax.hardware.clock`, `vax.quantum`, `vax.default.volume.*`, `vax.sysgen.*`,

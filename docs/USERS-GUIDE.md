@@ -953,7 +953,7 @@ Global options precede the subcommand or command.
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, the account must be authorized SYSPRV or SETPRV. |
 | `--multiuser [ADDRESS:]PORT` | Run a multiuser system instead of a console. `PORT` is the TCP port where users will connect, and `0` runs the system with the console alone. See [A multiuser system](#a-multiuser-system). |
 | `--headless` | With `--multiuser`, run the system with no console session, for a server started in the background. See [A system with no console](#a-system-with-no-console). |
-| `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. |
+| `--script FILE` | Run the terminal script `FILE` at the console: govax boots as usual, but the console is a virtual VT100 that the script types at, and everything the console is sent is written to a capture. govax exits with status 0 if every wait and check in the script was met, and 1 otherwise. `--script` can't be used with `--multiuser` or with a command. See [Scripted sessions](#scripted-sessions). |
 | `--script-output FILE` | With `--script`, write the capture to `FILE`. By default it is the script's name with the type `.out`. |
 | `--system-initialize` | Re-create the system volume from the current built-in files. |
 | `--path DIR,...` | Search these host directories for files that govax and its commands name (grammars, `@` procedures, MACRO sources, ...). The directories are searched after the name as given and before the copies on the system volume. |
@@ -1165,6 +1165,252 @@ If keys misbehave on Windows, set the environment variable
 `GOVAX_KEYTRACE` to a file name before you start govax. The file records
 each key event that the console sent and the bytes that govax produced
 from it.
+
+### Scripted sessions
+
+A *terminal script* types at govax's console as a person would, waits
+for what it expects to see, and checks the screen, while govax writes
+everything the console is sent to a file called a *capture*. Use one to
+demonstrate a session, to check that a command procedure or a program
+still behaves as it did, or to drive a full-screen program and check
+what it draws. The console is a virtual VT100 (80 columns by 24 rows),
+so a script sees the screen that a VT100 would show.
+
+The examples in this section are in govax's source tree, in
+`testdata/script165` (`session.script` and `fullscreen.script`, with
+the captures they should make).
+
+#### Running a script
+
+```sh
+govax --script session.script
+```
+
+govax boots as usual, but the script types at the console instead of
+you. The capture is written beside the script, with the type `.out`
+(`session.out`); `--script-output FILE` names another file. govax exits
+with status 0 when every wait and check in the script was met, and 1
+otherwise, so a shell script or a build can test the result.
+
+When govax's standard output is a terminal, you watch the session as it
+happens, full-screen drawing included, and the script's messages (SAY,
+PAUSE, and failures) appear on lines of their own. Press Ctrl/C to stop
+the script, and Return to answer a PAUSE. The keys you press are never
+given to the session. When standard output isn't a terminal (a pipe or
+a log), only the script's messages are written:
+
+```text
+$ govax --script session.script > run.log; echo $?
+0
+$ cat run.log
+A symbol, and a lexical function
+Recall the assignment, and change it
+Catch part of the output, and use it
+A command DCL doesn't know
+%GOVAX-I-SCRIPTEND, script session.script ended, 0 failures
+```
+
+A wait or check that isn't met is reported with its line and the
+reason, and by default ends the script:
+
+```text
+%GOVAX-E-SCRIPTFAIL, script demo.script failed at line 2
+-GOVAX-I-REASON, "never written" not seen within 0.2 seconds
+%GOVAX-I-SCRIPTEND, script demo.script ended, 1 failure
+```
+
+The whole script is read before govax boots, and a mistake in it stops
+govax at once with `%GOVAX-F-SCRIPTSYNTAX` and the line. When the script
+ends with the session still running, govax hangs up the console's line,
+which ends the session as a modem's drop would. `--script` can't be used
+with `--multiuser` or with a command on govax's command line.
+
+#### Writing a script
+
+A script is a text file with one statement on each line. Comments start
+with `!`, as in DCL, and blank lines do nothing. Keywords and key names
+can be typed in either case, but aren't abbreviated. A string is in
+double quotes, and a quote inside it is doubled, as in DCL:
+
+```text
+! Wait for DCL's first prompt, then run a command.
+WAIT INPUT TIMEOUT 60
+TYPE "WRITE SYS$OUTPUT ""HELLO"""
+WAIT INPUT
+EXPECT "HELLO"
+TYPE "LOGOUT"
+WAIT END
+```
+
+The statements:
+
+| Statement | What it does |
+| --------- | ------------ |
+| `TYPE "text"` | Types the text and a carriage return, as a line is typed at a prompt |
+| `SEND "keys"` | Types the keys as they are, with no carriage return: `SEND "Y<CR>"`, `SEND "<^Z>"` |
+| `KEY name[*n] ...` | Types named keys, as a VT100 sends them in the modes the program has set: `KEY PF1 KP7`, `KEY DOWN*5`, `KEY CTRL/Z` |
+| `WAIT INPUT [TIMEOUT secs]` | Waits until the session is waiting for keys: a read is waiting, all the output has been sent, and the system has nothing else to do |
+| `WAIT "text" [TIMEOUT secs]` | Waits until the text appears in the output |
+| `WAIT MATCH "regexp" [TIMEOUT secs]` | Waits for a match of a regular expression (Go's syntax) and keeps its groups, which later strings use as `<$1>` to `<$9>` |
+| `WAIT SCREEN "text" [ROW n] [TIMEOUT secs]` | Waits until the text is on the screen, or on row n |
+| `WAIT QUIET secs [TIMEOUT secs]` | Waits until nothing has been sent for secs seconds |
+| `WAIT END [TIMEOUT secs]` | Waits until the session ends |
+| `EXPECT "text"` | Checks, without waiting, that the output since keys were last typed contains the text |
+| `EXPECT SCREEN "text" [ROW n]` | Checks that the text is on the screen, or on row n |
+| `EXPECT CURSOR row col` | Checks the cursor's position, counted from 1,1 at the top left |
+| `SCREEN` | Writes a picture of the screen into the capture |
+| `SAY "text"` | Shows the text to you, and notes it in the capture |
+| `NOTE "text"` | Notes the text in the capture only |
+| `PAUSE "text"` | Shows the text and waits for you to press Return. With no one to answer (standard input isn't a terminal), it is only noted |
+| `SLEEP secs` | Waits that many seconds |
+| `CAPTURE OFF`, `CAPTURE ON` | Leaves the output between them out of the capture, noting how many bytes were left out |
+| `SET TIMEOUT secs` | The timeout of every WAIT after it that doesn't give its own (at first, 30 seconds) |
+| `SET KEYDELAY ms` | The time between two keys that one statement types (at first 0, all at once; an escape sequence is always sent whole) |
+| `SET FAILURE STOP`, `SET FAILURE CONTINUE` | Whether a failed WAIT or EXPECT ends the script (at first, STOP). Either way, govax's exit status is 1 |
+| `HANGUP` | Hangs up the console's line |
+| `EXIT` | Ends the script |
+
+A number of seconds can have a fraction (`TIMEOUT 0.5`). A WAIT that
+times out is a failure. There are no variables, conditions, or loops;
+`<$1>` to `<$9>` are the only values a script carries from one statement
+to the next.
+
+A WAIT for text looks only at output that came after the last WAIT's
+match and after the last keys typed, so an old prompt or the echo of an
+earlier command can't satisfy it.
+
+#### The key notation
+
+Strings in a script, and the output in a capture, are written in one
+notation, so you can copy output from a capture into a script:
+
+- a printable character (space to `~`) stands for itself, except `<`,
+  which is written `<LT>`;
+- any other byte is a name in angle brackets: `<CR>`, `<LF>`, `<ESC>`,
+  `<BS>`, and the other ASCII names of the control characters, `<DEL>`,
+  `<CSI>` and `<SS3>` for the 8-bit bytes 9B and 8F (hexadecimal), and
+  `<xHH>` for any other byte from 80 up;
+- in a script you can also write a control character as `<^Z>`
+  (Ctrl/Z) and the like, any byte as `<xHH>`, and a space as `<SP>`;
+- an escape sequence is `<ESC>` and the characters after it, such as
+  `<ESC>[24;1H`, exactly as sent.
+
+#### Key names
+
+`KEY` takes the names of a VT100's keys, and sends the codes the VT100
+sends for them in the modes the program has set (for example, keypad 7
+sends `7` in numeric keypad mode, and `<ESC>Ow` in application mode):
+
+- `RETURN`, `LINEFEED`, `TAB`, `BACKSPACE`, `DELETE`, `ESCAPE`, `SPACE`;
+- `CTRL/A` to `CTRL/Z`, and `CTRL/[`, `CTRL/\`, `CTRL/]`, `CTRL/^`,
+  `CTRL/_`, `CTRL/@`, `CTRL/SPACE`, `CTRL/~`, `CTRL/?`;
+- the cursor keys `UP`, `DOWN`, `RIGHT`, `LEFT`;
+- the keypad: `PF1` to `PF4`, `KP0` to `KP9`, `KPMINUS`, `KPCOMMA`,
+  `KPPERIOD`, `ENTER`;
+- the LK201 keyboard's keys, which a VT220 sends: `FIND`, `INSERT`,
+  `REMOVE`, `SELECT`, `PREV`, `NEXT`, `F6` to `F20`, `HELP`, `DO`;
+- `BREAK`, which is a condition of the line, not a character. govax's
+  console has none, so `KEY BREAK` fails there.
+
+`*n` after a name repeats the key n times: `KEY DOWN*5`.
+
+#### The capture
+
+A full-screen program sends few line ends, so the capture makes its own
+line breaks and records which are real. Each line starts with a tag:
+
+| Tag | The line is |
+| --- | ----------- |
+| `\|` | output that ended with a carriage return and line feed (not shown) |
+| `:` | output that the capture broke, with nothing between it and the next line: before an escape sequence that moves the cursor or erases, after a lone line feed, at 120 columns, and where a script event comes |
+| `#` | a script event: a statement with its line number, a message, a failure, the screen's picture, the start and end |
+
+A space at the very end of an output line is written `<SP>`, so that an
+editor that strips trailing blanks can't change the capture. Nothing is
+lost: the capture holds every byte the console was sent.
+
+Part of `session.script`'s capture: a command typed, its output, the
+prompt, and the up arrow recalling two commands (the recall's echo is
+Ctrl/B's code `<STX>`, a carriage return, an erase to the end of the
+line, the prompt, and the command):
+
+```text
+# 14 TYPE "WRITE SYS$OUTPUT F$LENGTH(NAME), "" letters in "", NAME"
+| WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME
+: 3 letters in VAX
+# 15 WAIT "3 letters in VAX"
+|
+: $<SP>
+# 16 WAIT INPUT
+# 17 SAY "Recall the assignment, and change it"
+# 18 KEY UP UP
+: <STX><CR>
+: <ESC>[K$ WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME<STX><CR>
+: <ESC>[K$ NAME = "VAX"
+# 19 WAIT INPUT
+```
+
+#### Captures that repeat
+
+An event is written into the capture where it happened in the output.
+A WAIT is noted where it was met, after its match or after all the
+output so far. If a script types while output is still arriving, the
+event can fall in a different place from one run to the next. Put `WAIT
+INPUT` before every statement that types, and the capture is the same
+each time. To leave out the boot's banner and last-login message, which
+change with govax's version and the date, start the script with:
+
+```text
+CAPTURE OFF
+WAIT INPUT TIMEOUT 60
+CAPTURE ON
+```
+
+CAPTURE OFF as the first statement leaves out all of the boot, however
+far it has got when the script starts.
+
+#### A full-screen program
+
+`fullscreen.script` assembles, links, and runs KEYPAD (`keypad.mar`,
+which draws a screen as a full-screen editor does and shows each keypad
+key it reads), presses four keys, and checks the screen:
+
+```text
+KEY KP7
+WAIT INPUT
+KEY UP
+WAIT INPUT
+KEY CTRL/Z
+WAIT INPUT
+KEY PF1
+WAIT INPUT
+EXPECT SCREEN "KEY P" ROW 5
+EXPECT CURSOR 6 1
+SCREEN
+```
+
+SCREEN writes this picture into the capture: the cursor, the keypad
+and cursor key modes, the scrolling region, each row in full between
+bars, and the reverse-video status line:
+
+```text
+# SCREEN 80x24, cursor 6,1, keypad application, cursor keys application, scrolling region 2-23
+#    1 |KEYPAD TEST                                                                     |
+#    2 |KEY w                                                                           |
+#    3 |KEY A                                                                           |
+#    4 |KEY ^Z                                                                          |
+#    5 |KEY P                                                                           |
+#    6 |                                                                                |
+...
+#   24 |PF4 TO EXIT                                                                     |
+#      reverse: row 24, columns 1-11
+```
+
+A failed `EXPECT SCREEN` or `WAIT SCREEN` writes the same picture, so
+you can see what was there instead.
+
+Scripts can also drive govax from Go tests, through the
+`internal/multitest` package's `RunScript` and `Drive`.
 
 ### A multiuser system
 

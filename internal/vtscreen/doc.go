@@ -60,4 +60,24 @@
 // set on it, so a script's KEY DOWN sends ESC [ B or ESC O B as the
 // program on the other end expects. The codes are the guide's tables 3-4
 // to 3-8; the LK201's keys send a VT220's ESC [ n ~.
+//
+// A name becomes bytes through the keys table: each entry has a kind
+// saying which modes matter (a cursor key looks at DECCKM, a keypad key at
+// DECKPAM, every key at VT52 mode) and the code's parts, which keyDef's
+// code puts together for the modes given. CTRL/x isn't in the table:
+// ctrlCode works it out from the character. To add a key, add its entry
+// (and a kind, if no kind sends its codes), a case in keys_test.go for
+// each mode it depends on, and its name in USERS-GUIDE.md's list.
+//
+// # Adding an escape sequence
+//
+// parse.go collects a sequence and dispatches it: escDispatch for ESC
+// and a final character (with intermediates, as for SCS and DECALN),
+// csiDispatch for a control sequence. Add a case there that calls a
+// method in screen.go carrying it out on the grid, the cursor, or the
+// modes. Test it in screen_test.go with a screen worked out by hand from
+// the guide, never one copied from a run, and log a point the guide
+// leaves open as unconfirmed. If the sequence moves the cursor or
+// erases, add it to termscript's movesCursor too, so a capture breaks
+// its line before it.
 package vtscreen

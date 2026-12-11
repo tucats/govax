@@ -2608,6 +2608,39 @@ follow-up list.
   program's `IO$_ACPCONTROL` requests settled the functions' statuses
   and FIB$L_WCC's form; `TestQuotaProbeRound2` replays the run's log.
 
+## Terminal scripts (Phase 165)
+
+Phase 165 (planned 2026-12-11) lets a script type at a govax terminal,
+wait for what it expects, check the screen, and capture every byte, as
+groundwork for EDIT/EDT. Its doc, [PHASE-165 - terminal
+scripts](PHASE-165%20-%20terminal%20scripts.md), has the survey, the
+decisions (1 to 13), and the follow-up list (a keyboard mapping for a
+Mac's keypad is proposed there).
+
+- **`internal/vtscreen`**, a leaf: a VT100 screen model from DEC's VT100
+  User Guide (the controls, cursor addressing, erasing, the scrolling
+  region, renditions, the modes, character sets, double-size lines,
+  VT52 mode, and the terminal's replies), its picture for people, and
+  the key encoder (86 names, each mode's codes from tables 3-4 to 3-8).
+- **`internal/termscript`**, a leaf over vtscreen: the key notation
+  shared by scripts and captures, the capture's tagged lines (lossless:
+  `DecodeCapture` gives back the bytes), the grammar (25 statements, a
+  table), and the engine, `Session`, over a `Terminal` interface.
+- **WAIT INPUT**: corevms's `ScriptTerminal` says a session waits for
+  keys when a read is armed, the line's output has drained, and the
+  system is idle (`System.Idle`), which makes a capture repeatable.
+- **Go tests**: multitest's `RunScript`, `Drive`, and `CompareCapture`,
+  on the console's line or a user's.
+- **The command line**: `govax --script FILE [--script-output FILE]`,
+  the console a virtual VT100, the operator watching at a terminal,
+  exit status 0 or 1, and SCRIPTSYNTAX, SCRIPTFAIL, SCRIPTOPT,
+  SCRIPTEND.
+- **The checks**: KEYPAD.MAR, a full-screen MACRO program driven by
+  keypad keys with every screen worked by hand (no gap in the terminal
+  driver showed up), and two examples for users, `session.script` and
+  `fullscreen.script`, whose hand-worked captures matched their first
+  runs. USERS-GUIDE.md's "Scripted sessions" is the user's chapter.
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of

@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-11, and confirmed by the author as written the same day
-(including the decisions marked **(to confirm)**). Subtasks 2 to 10
+(including the decisions marked **(to confirm)**). Subtasks 2 to 11
 done 2026-12-11.
 "Where things stand", after the progress log, is the follow-up list.
 
@@ -613,7 +613,7 @@ both packages.
     scripts for users (a DCL session, and the full-screen program),
     with their expected captures (`.capture`), checked line by line by
     hand.
-11. **Documentation** (Decision 13): USERS-GUIDE.md's chapter, the two
+11. **Documentation** (Decision 13; done 2026-12-11): USERS-GUIDE.md's chapter, the two
     doc.go files, CLAUDE.md's map, and PLAN.md's summary.
 12. **The author's hands-on check.** A checklist for the author: run an
     example at a real terminal and watch it, press Ctrl/C partway, answer
@@ -1020,6 +1020,29 @@ both packages.
     output not yet taken. After a WAIT INPUT that changes nothing.
     termscript's `TestCaptureOffFirst` fails without the fix.
 
+- **Subtask 11, the documentation.**
+  - USERS-GUIDE.md's "Scripted sessions" is a section of chapter 3, the
+    command line, after "Line editing", not a chapter of its own: a new
+    chapter would renumber chapters 12 to 14 and the links to them. It
+    covers running a script (the capture, the operator's view, Ctrl/C
+    and PAUSE, the messages, the exit status), the statements' table,
+    the key notation, the key names, the capture's tags, captures that
+    repeat (WAIT INPUT, and CAPTURE OFF first to leave out the boot), and
+    a full-screen program with SCREEN's picture. Its examples are the two
+    in `testdata/script165`, quoted from the captures they make, and the
+    failure messages are cmd/govax's tests'. `--script`'s row in the
+    global options links to it.
+  - termscript's doc.go gained a byte's way from the line to the capture
+    (Pump, the screen, the capture written behind up to the next event),
+    waiting (the mark, WAIT INPUT's three conditions, the output taken
+    again once a wait is met), the Terminals, and adding a statement.
+    vtscreen's gained how a key name becomes bytes and adding a key, and
+    adding an escape sequence (parse.go's dispatch, screen.go, a
+    hand-worked test, termscript's `movesCursor`).
+  - CLAUDE.md: both packages in the map (under testing support, beside
+    multitest), and Phase 165 in the overview, in progress. PLAN.md: the
+    phase's summary.
+
 ## Where things stand
 
 **Proposed: keyboard mapping** (the author's request, 2026-12-11; where
@@ -1064,4 +1087,8 @@ confirmed as written):
   script;
 - control flow in scripts, if the EDT phase finds Go tests too heavy
   for what it needs;
-- EDT's key names (GOLD and the rest), in the EDT phase.
+- EDT's key names (GOLD and the rest), in the EDT phase;
+- under `--script`, the engine is attached to the System and the
+  terminal once the console has booted; an INITIALIZE/MEMORY later in
+  the session makes new ones that it isn't told of, so WAIT INPUT would
+  stop being met (the scripts so far never do that).

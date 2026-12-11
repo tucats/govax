@@ -59,4 +59,50 @@
 // any answer the screen gives. Script.Run calls the methods in turn; a Go
 // test may call them itself. Every WAIT and EXPECT that isn't met is a
 // Failure, with its line and a reason, in the capture and the Result.
+//
+// # A byte's way from the line to the capture
+//
+// The session's line keeps every byte it has been sent; a Terminal's
+// Output returns them all, and Changed signals when there may be more.
+// Pump takes the bytes it hasn't seen into raw, the session's own copy,
+// and feeds them, one at a time, to the screen model, so that the
+// answer to a question the program asks (a cursor position report, say)
+// is typed back at once and noted right after the question. A copy goes
+// to the operator's terminal (Options.Watch).
+//
+// The capture is written behind: flushTo writes raw into the
+// CaptureWriter only up to the point where the next event goes, and an
+// event (eventAt) flushes up to its own point first. That is how a WAIT
+// is noted where it was met, after the output up to the end of its
+// match, though more output may already have been taken. The
+// CaptureWriter turns bytes into the notation and the tagged lines;
+// while CAPTURE OFF holds, flushTo counts the bytes instead.
+//
+// # Waiting
+//
+// A WAIT loops: take the output, test, and if not met, wait on Changed,
+// the timeout, or the run's Context (Ctrl/C). WAIT "text" and WAIT MATCH
+// look only past the mark, the later of the last match's end and the
+// point where keys were last typed, so old output can't meet a new wait.
+// WAIT INPUT asks the Terminal's WaitingForInput: for a govax line,
+// corevms.ScriptTerminal answers true when a read is armed, the line's
+// output has drained, and the machine is idle, which is what makes a
+// capture the same from run to run. Once a wait is met the output is
+// taken again, so what drained in the meantime is on the screen and in
+// the capture before the WAIT's note.
+//
+// # The Terminals
+//
+// corevms.ScriptTerminal drives a govax terminal line (the console under
+// --script, a multitest user's line); the tests here use a fake
+// (fake_test.go). A Terminal that can't tell when the session waits for
+// input answers false, and its scripts wait for text or WAIT QUIET.
+//
+// # Adding a statement
+//
+// Write its Session method (session.go), starting it with begin so the
+// output is taken and the statement noted; add a row to the statement
+// table (script.go) with its words, arguments, qualifiers, and a run
+// function calling the method; add it to TestKeywords and give it tests
+// with the fake; and describe it in USERS-GUIDE.md's "Scripted sessions".
 package termscript
