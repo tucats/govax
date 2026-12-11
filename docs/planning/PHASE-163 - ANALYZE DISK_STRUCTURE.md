@@ -241,7 +241,10 @@ say).
 - **No quotas**: OPENQUOTA every run (as VMS printed for vms88's
   volume), nothing else from stages 2 and 7.
 - **No free count to drift**: FREESPADRIFT never appears; SHOW
-  DEVICE's free count is always the bitmap's.
+  DEVICE's free count is always the bitmap's. *(Corrected by the probe,
+  A.7: VMS 7.1 gave FREESPADRIFT whenever the bitmap's repairs would
+  change the free count, its first number the bitmap's; govax gives it
+  so.)*
 - **No reading twice**: a container's block reads the same each time,
   so /READ_CHECK finds only blocks a container can't supply (a map
   past its end).
@@ -277,6 +280,57 @@ say).
 10. ANALDISK's condition values, if `$STATUS` ever shows one (a fatal
     run: a device that isn't a disk, INVDEVICE).
 
+### A.7 What the probe settled (2026-12-10)
+
+The probe ran on the simh VAX, VMS 7.1 (`testdata/ana163/vax/ana163.raw`;
+its first, hung run is `ana163-run1.raw`). The progress log has each
+answer in full; in brief, by A.6's question:
+
+1. *A clean run*: the start line (`Analyze/Disk_Structure for
+   _SIMVAX$DUA1: started on ...`, then a blank line), OPENQUOTA alone,
+   `$STATUS` %X00000001. Nothing marks a stage or the end. /REPAIR's
+   start line is `Analyze/Disk_Structure/Repair for ...`; /LIST has
+   none, /NOOUTPUT drops only it. `TestProbeOracle`.
+2. *Messages*: every one the volumes provoked, with its severity and
+   second lines, is in `vmsdef/anldisk.go` (several texts corrected,
+   BAD_CHECKSUM, IDLEHEADER_BUSY, BAD_DIRHEADER, BAD_DIRFIDSEQ,
+   BADDIRATTR and its reasons added); within a stage, by file number;
+   FREESPADRIFT last.
+3. *Names*: stage 3's messages name the file with its directory, but
+   DELHEADER and BADHIGHWATER (and LOSTHEADER) the name alone; after an
+   extension chain, the last header read.
+4. *A valid header with its bit clear* is reported by nothing (the file
+   is in use); a set bit over a free slot is BADHEADER with
+   IDLEHEADER_BUSY or DELHEADER_BUSY, and /REPAIR clears it. govax sets
+   the clear bit on /REPAIR (unconfirmed).
+5. *What /REPAIR does*: subtask 6's log entry: [SYSLOST] (owner [1,4],
+   `(S:RWE,O:RWE,G:RE,W:)`, made in the MFD), each lost file entered
+   under its header's name, its back link set to [SYSLOST]; BADDIRENT's
+   entry removed; BADDIR's block cut at the bad record; the bitmap
+   corrected; deleted headers in two forms. A second scan was clean but
+   for what nothing repairs, and on VMS a FREESPADRIFT and a
+   FIDNUM_ZERO its own repair left. `TestProbeRepairOracle`.
+6. */CONFIRM*: "Repair this error? (Y or N): ", and for a lost file
+   that isn't a directory "Repair this error (D to delete)? (D, Y or
+   N): "; BADDIR asked before its message; the bitmap's repairs and
+   LOSTEXTHDR never asked.
+7. *Qualifiers*: VMS 7.1 VAX has /CONFIRM, /HOMEBLOCKS, /LIST, /OUTPUT,
+   /READ_CHECK, /RECORD_ATTRIBUTES, /REPAIR, /USAGE; not /LOCK_VOLUME,
+   /SHADOW, or /STATISTICS (IVQUAL). /LIST's title names the list file
+   as typed, or nothing at the terminal.
+8. */USAGE*: the records' bytes, which subtask 7 writes
+   (`TestUsageOracle`); /STATISTICS doesn't exist on 7.1.
+9. *An unprivileged user*: a scan is OPENINDEX over NOPRIV; /REPAIR
+   prints its start line, then LOCKVOL (E, "cancelled") over NOPRIV, then
+   the scan's OPENINDEX.
+10. *Condition values*: facility 165; GETDVI 6, INVDEVICE 7, OPENINDEX
+    10, each fatal with STS$M_INHIB_MSG set in `$STATUS`.
+
+Left open, and logged as unconfirmed where govax chose: the other
+messages' numbers; READCHECK; which record attributes are inconsistent;
+what /HOMEBLOCKS reports of an old home block; a lost file's directory
+in the usage file.
+
 ## Part B — decisions
 
 1. **Messages are VMS 7.1's**: facility ANALDISK; texts and severities
@@ -286,6 +340,8 @@ say).
    down from the top of the facility's range as BACKUP's were
    (`internal/vmsdef/backup.go`), unless the probe shows VMS's
    (unconfirmed until then). In `internal/vmsdef`, a table of its own.
+   *(Revised by the probe: facility 165, and VMS's numbers for GETDVI,
+   INVDEVICE, and OPENINDEX; A.7.)*
 2. **A new package, `internal/anldisk`, is the utility's engine**: the
    stages over a volume's raw blocks, reading through a small
    interface (read a block, the volume's size), decoding with ods2's
@@ -303,7 +359,10 @@ say).
    so ods2's caches stay true. Stage 1's repairs (home blocks, SCB,
    the index file's headers), which ods2 has no path for and caches
    nothing of but the home block, are written raw, before the rest,
-   and the volume is remounted after them.
+   and the volume is remounted after them. *(As built, subtask 6: the
+   engine decides every repair as it reports, `Report.Apply` carries
+   them out through a `Writer`, and stage 1's raw writes come before
+   ods2 mounts the volume, lazily, so there is no remount.)*
 4. **The device must be mounted**, as on VMS (a device not mounted:
    VMS's error, from the probe). First, rms flushes the volume's bitmap
    caches and every open file's header; the command then runs as one
@@ -311,7 +370,7 @@ say).
    A file open for write is in flux: its end of file isn't checked
    (unconfirmed; VMS checks it, and may report it falsely).
 5. **The host command** `govax analyze --disk-structure CONTAINER
-   [--repair] [--list] [--usage]` runs the same engine on a container
+   [--repair] [--list] [--usage FILE]` runs the same engine on a container
    no one has mounted, mounting it privately (writable only with
    --repair): the way to check or mend a volume before mounting it
    after a crash, or one govax can't mount.
@@ -329,13 +388,17 @@ say).
 8. **Lost files and LOSTSCAN as VMS**: a lost file is entered in
    `[SYSLOST]` (made if missing) under its header's name, only when
    stage 5 found no directory error and read every directory.
+   *(Revised by the probe: VMS 7.1 entered lost files after a BADDIR
+   (ANA3) and never gave LOSTSCAN; only a directory it couldn't read
+   (NOPRIVDIRSUM) keeps lost files out. A BACKLINK file is entered in
+   [SYSLOST] too.)*
 9. **`$STATUS` is SS$_NORMAL** when the run ends, whatever it found
    (A.1: `%X00000001` after warnings); a run that can't start returns
    its error.
 10. **/LIST is laid out as `disk.lis`**: a title line, the time, a blank
     line, then per file `(nnnnnnnn,sssss,rrr)`, two spaces, the name and
     version padded to the owner's column, the owner.
-11. **Not done**: FREESPADRIFT (A.5), volume sets, /SHADOW, quotas, and
+11. **Not done**: FREESPADRIFT (A.5; *given after all, A.7*), volume sets, /SHADOW, quotas, and
     MOUNT's rebuild (MOUNT/REBUILD, SET VOLUME/REBUILD, SHOW
     DEVICES/REBUILD_STATUS): govax keeps no allocation caches between
     operations, so a crash leaves no cached space to recover, only the
@@ -379,7 +442,7 @@ say).
    /HOMEBLOCKS taken; done 2026-12-10)
 8. **The probe's answers**: A.6 settled in A.7, the decisions adjusted,
    govax's output on the probe volumes held to VMS's logs by an oracle
-   test.
+   test. (done 2026-12-10)
 9. **Docs**: USERS-GUIDE.md, HELP ANALYZE /DISK_STRUCTURE,
    VAX-VMS-INTERNALS.md (how the stages see a volume), odscheck's
    comment, PLAN.md's summary.
@@ -738,12 +801,20 @@ say).
     `--record-attributes` too; `rms.AnalyzeContainer` takes the
     engine's Options.
 
+- **Subtask 8, the probe's answers** (done). A.7 answers A.6's ten
+  questions; Decisions 1, 3, 5, 8, and 11 carry what the probe changed;
+  `testdata/ana163/README.md` says what came back and which tests
+  replay it: `TestProbeOracle` (each volume's first scan),
+  `TestProbeRepairOracle` (the five /REPAIR runs, two under /CONFIRM),
+  `TestUsageOracle` (/USAGE's records), `TestListing` (/LIST's rows,
+  V0D), and `dclcmd`'s `TestAnalyzeDiskStructureDevice` (V0A's fatal
+  errors and their `$STATUS`).
+
 ## Where things stand
 
 - ods2 v0.1.36 is pushed and pinned. *(Resolved.)*
-- The probe has been run (subtask 3); subtask 8 writes A.7.
-- Decision 8 (LOSTSCAN) is to be revised in subtask 8: VMS 7.1 entered
-  lost files after a BADDIR.
+- The probe has been run, and A.7 records its answers. *(Resolved.)*
+- Decision 8 (LOSTSCAN) is revised. *(Resolved.)*
 - ods2 sets an extension header's back link to the header before it in
   the chain; the file structure manual names the primary header. The
   engine checks the manual's rule only where it can't be wrong (an

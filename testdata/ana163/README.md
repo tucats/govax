@@ -12,7 +12,7 @@ phase doc's A.6 lists the questions it asks.
 | `volumes.txt` | What `gen` did to each volume, by file number (written by `gen`) |
 | `genscript.py` | Writes `ana163.script`; run it after changing it |
 | `ana163.script` | The cases, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
-| `vax/ana163.raw` | VMS's bytes, the log of the run (to come) |
+| `vax/ana163.raw` | VMS's bytes, the log of the run (2026-12-10) |
 | `vax/ana163-run1.raw` | The first run's log (2026-12-10): S00 to V0E sound; it hung in V0F (below) |
 
 ## The volumes
@@ -118,5 +118,33 @@ script attaches `testdata/disks/ana163-N.dsk` by that relative path):
 
 ## What came back
 
-(To come: the run's date, what each case showed, and the oracle test
-that replays `vax/ana163.raw`.)
+The second run, 2026-12-10 (`vax/ana163.raw`), ran every case. The
+phase doc's A.7 answers A.6's questions from it, and its progress log
+has the detail. In brief:
+
+- V0A to V0F: a clean run is the start line and OPENQUOTA; the fatal
+  errors' messages and `$STATUS` (facility 165); which qualifiers VMS
+  7.1 has (/HOMEBLOCKS yes; /LOCK_VOLUME, /SHADOW, /STATISTICS no);
+  /LIST's layout; /USAGE's records, dumped; TESTER's OPENINDEX and
+  LOCKVOL.
+- V1A to V4A: each damaged volume's messages, in order, with their
+  second lines.
+- V1B to V4B, and V3C: what /REPAIR says and does, and /CONFIRM's
+  questions. The containers VMS repaired were kept (local only, as
+  `testdata/disks/ana163-N.vmsrepaired`) and compared with govax's
+  repairs of the `.orig` copies block by block.
+
+The tests that replay the log, in `internal/anldisk` unless named:
+
+| Test | Holds govax to |
+| ---- | -------------- |
+| `TestProbeOracle` | each volume's first scan (V0B, V1A to V4A), message for message |
+| `TestProbeRepairOracle` | the /REPAIR runs (V1B, V2B, V3C, V3B, V4B), questions and answers too, and the files left in [SYSLOST] |
+| `TestUsageOracle` | /USAGE's 62 records (V0E), byte for byte but the time |
+| `TestListing` | /LIST's rows (V0D), an extension header's included |
+| `dclcmd`'s `TestAnalyzeDiskStructureDevice` | V0A's fatal errors and `$STATUS` |
+
+Each makes the volumes again with `damage.ProbeVolumes`, so the tests
+need no container. Where govax differs on purpose (FREESPADRIFT's
+correct value after an ALLOCEXT, MANY.DAT's repair), the phase doc's
+subtask 6 entry says why.
