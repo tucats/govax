@@ -881,11 +881,15 @@ The author's answers, written into Part B:
 
 ## Where things stand
 
-Subtasks 1 and 2 are done: the survey and its probe, and the command
-with its terminal (EDIT/EDT reaches `internal/edt`, whose line-mode
-loop knows QUIT alone). Next is subtask 3, the buffer model.
+Subtasks 1 to 3 are done: the survey and its probe, the command with
+its terminal (EDIT/EDT reaches `internal/edt`, whose line-mode loop
+knows QUIT alone), and the buffer model (`internal/edt/buffer`). Next is
+subtask 4, files in and out.
 Unconfirmed so far, for Phase 167's probe or DEVIATIONS.md: the numbers
-INSERT gives past 0.01; a `VFC` file EDT didn't write (a batch log);
+INSERT gives past 0.01, and five fraction digits as the limit (what EDT
+does with no number left between two lines); numbers from a line with
+more places than the step (2.15, then 2.25); which half of a split line
+keeps its number (Phase 168); a range moved or copied into itself; a `VFC` file EDT didn't write (a batch log);
 stream files; the `.TMP` and rename beyond its message; `/RECOVER`'s
 refusal text; and subtask 2's choices (its log): EDT's qualifiers
 refused by a bare EDIT that runs the host editor, the Cancel echo kept
@@ -990,3 +994,26 @@ ending EDT.
   with and without SET VERIFY, and the editor's choice (IVQUAL,
   NORECOVER, SET and SHOW EDITOR, IVKEYW); `imagname_test.go`'s new
   entries.
+- Subtask 3 done: the buffer model, `internal/edt/buffer`, a leaf.
+  `Number` is a line number as an exact decimal (hundred-thousandths, so
+  five fraction digits), `ParseNumber` reads one as a range writes it,
+  and `Column` is line mode's 12 columns (A.5). `Numbering` is INSERT's
+  rule: the numbers after the line before in the largest step of 1, 0.1,
+  0.01, ... down to 0.00001 that keeps them below the line after, step 1
+  at the end, `ErrNoRoom` when none fits. A `Buffer` holds its lines and
+  current line (an index, its length the end, `[EOB]`) and reads its
+  input from a `Source` only as far as an operation reaches, so `Read`
+  and `Complete` give SHOW BUFFER's count and its `*`; `AtOrAfter` finds
+  a line by number (TYPE 2.5 is line 3, TYPE 0 line 1). The operations:
+  `Insert` (numbered, the current line staying the line it was),
+  `Append` (numbers as given), `Delete` (the current line, if removed,
+  the line after), `CopyTo` and `MoveTo` (within a buffer or between
+  two, renumbered for the new place; `ErrOverlap` into the range itself;
+  a move with no numbers left moves nothing), `Clear`, and within a line
+  `SetText`, `InsertText`, `DeleteText`, `Split` (the first part keeps
+  the number, unconfirmed), and `Join`. A `Set` is the session's buffers:
+  MAIN (current) and PASTE at the start, others made by naming them, in
+  the order made, names in capitals. Tests: A.5's numbers and the
+  manual's (/DUPLICATE:5's 13.1 to 13.5), the column form, reading as
+  needed, and each operation's lines and current line (95% of
+  statements).

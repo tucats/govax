@@ -38,6 +38,8 @@
 // # This phase
 //
 // Phase 166's subtask 2 gives the package its frame: the Terminal, the
-// options, and a line-mode loop that knows QUIT alone. The buffers, the
-// files, and the line commands follow in its later subtasks.
+// options, and a line-mode loop that knows QUIT alone. Subtask 3 gives it
+// the buffer model, package internal/edt/buffer: buffers, their lines and
+// EDT line numbers, and the operations every mode shares. The files and
+// the line commands follow in its later subtasks.
 package edt
