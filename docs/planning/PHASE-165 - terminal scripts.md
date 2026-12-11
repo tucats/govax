@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-11, and confirmed by the author as written the same day
-(including the decisions marked **(to confirm)**). Subtasks 2 and 3
+(including the decisions marked **(to confirm)**). Subtasks 2, 3, and 4
 done 2026-12-11.
 "Where things stand", after the progress log, is the follow-up list.
 
@@ -570,7 +570,7 @@ both packages.
    character sets, the modes, the scrolling region, the tab stops, and
    the replies. Each sequence's tests are worked from Chapter 3's text,
    citing the section. Add the picture's rendering (Decision 5).
-4. **The key encoder** (`vtscreen/keys.go`). The names in Decision 6
+4. **The key encoder** (`vtscreen/keys.go`) (done 2026-12-11). The names in Decision 6
    with their codes in each mode, from the guide's tables, with a test
    for each name in each mode.
 5. **The grammar and the interpreter** (`termscript`). The parser
@@ -747,6 +747,37 @@ both packages.
     that no input panics, puts the cursor off the screen or past its
     line's width, or breaks the margins: about two minutes without a
     failure after the fix in item 11.
+
+- **Subtask 4, the key encoder.** `vtscreen/keys.go`: `KeyCode(name,
+  modes)`, `(*Screen).Key(name)` with the screen's present modes,
+  `IsKey`, `KeyNames` (86 names, for the parser and the user's guide),
+  and `ParseKeyRepeat` for KEY's `*n`. Names are case-blind. BREAK gives
+  `ErrBreak`, since it is a line condition, not a character; a name that
+  isn't a key gives a `KeyError`. The codes are tables 3-4 to 3-8.
+  Choices, **unconfirmed**:
+  1. The DECCKM entry says cursor key mode "is only effective when the
+     terminal is in keypad application mode" and ANSI mode. The encoder
+     follows that literally: DECCKM without DECKPAM still sends
+     `ESC [ x`. EDT sets both, so the EDT phase isn't affected; a probe
+     on a real VT100 could settle it (later DEC terminals make DECCKM
+     independent of the keypad).
+  2. ENTER in numeric keypad mode is "same as RETURN key", so it sends
+     CR LF in new line mode as RETURN does.
+  3. CTRL/SPACE and CTRL/@ send NUL; CTRL/~ and CTRL/^ send RS; CTRL/?
+     and CTRL/_ send US (table 3-5 gives `~` and `?`, the VT100's own
+     keys; `^` and `_` are ASCII's pairing, which Decision 6 names).
+  4. The LK201's keys send ESC [ n ~ in every mode, VT52 mode included,
+     although a VT220 in VT52 mode sends nothing for them.
+  5. NO SCROLL, which sends XOFF and XON in turn, isn't a key name; a
+     script types CTRL/S and CTRL/Q.
+
+  Tests (9 functions): each name in each mode it depends on (table 3-4
+  in five modes; table 3-6 in VT52, reset, DECCKM without DECKPAM, and
+  set; tables 3-7 and 3-8 in all four combinations; PF1 to PF4; every
+  CTRL key in both cases; the LK201 keys in three modes), the refusals,
+  the name list, a Screen's Key following the modes its output sets,
+  and the repeat count. Making DECCKM count without DECKPAM failed the
+  tests expected.
 
 ## Where things stand
 

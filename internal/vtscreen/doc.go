@@ -51,4 +51,13 @@
 // A Screen answers as a VT100 with AVO would, and keeps its answers until
 // TakeReplies collects them: the script engine types them at the line, as
 // the terminal's own keys.
+//
+// # Keys
+//
+// The other direction is the keyboard (keys.go). KeyCode gives the bytes
+// a VT100 sends for a named key (RETURN, UP, PF1, KP7, CTRL/Z, FIND, ...)
+// in a given set of modes, and a Screen's Key uses the modes the host has
+// set on it, so a script's KEY DOWN sends ESC [ B or ESC O B as the
+// program on the other end expects. The codes are the guide's tables 3-4
+// to 3-8; the LK201's keys send a VT220's ESC [ n ~.
 package vtscreen
