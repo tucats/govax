@@ -1,0 +1,930 @@
+package termscript
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/tucats/govax/internal/vtscreen"
+)
+
+// This file is the engine: a Session drives one Terminal. Each script
+// statement is one of its methods, so a Go test can call them directly
+// as well as through Script.Run.
+//
+// How a byte travels: the session's program sends output to the line;
+// the Terminal keeps it all (Output). Whenever the engine looks at the
+// session (pump), it takes the bytes it hasn't yet seen and gives each
+// to the screen model (vtscreen), to the capture (CaptureWriter), and to
+// the operator's terminal, if one is watching. Any reply the screen makes
+// (a DA or DSR answer) is typed back at the line at once, as a real
+// VT100's would be. The bytes are also kept, whole, for WAIT and EXPECT
+// to search.
+
+// DefaultTimeout is how long a WAIT waits before SET TIMEOUT changes it.
+const DefaultTimeout = 30 * time.Second
+
+// PollInterval is how often a wait looks at the Terminal again even when
+// it hasn't signalled a change.
+const PollInterval = 10 * time.Millisecond
+
+// An Operator is the person watching a script run, if there is one. All
+// its methods may be left as no-ops for a run with no one watching.
+type Operator interface {
+	// Say shows a SAY statement's text.
+	Say(text string)
+
+	// Pause shows a PAUSE statement's text and waits for the operator to
+	// press Return. It returns false at once when there is no one to
+	// answer, so the pause is only noted.
+	Pause(text string) bool
+
+	// Fail shows a failure.
+	Fail(f Failure)
+}
+
+// Options set up a Session. The zero value is a VT100's 80 × 24 screen,
+// with the capture kept only in the Result.
+type Options struct {
+	// Name is the script's name, for the capture's first and last events
+	// and the failures' text.
+	Name string
+
+	// Columns and Rows are the screen's size (80 and 24 when zero).
+	Columns, Rows int
+
+	// Capture, if set, receives the capture as it is written, as well as
+	// the Result.
+	Capture io.Writer
+
+	// Watch, if set, receives the session's output unchanged, as it
+	// arrives: the operator's terminal.
+	Watch io.Writer
+
+	// Operator, if set, is shown SAY, PAUSE, and failures.
+	Operator Operator
+
+	// Context, if set, stops the script when it is done (Ctrl/C at the
+	// operator's terminal): the statement running fails as stopped by the
+	// operator, and Run ends.
+	Context context.Context
+}
+
+// A Failure is a WAIT or EXPECT that wasn't met, or a statement that
+// couldn't be carried out. Line is the script's line, or 0 for a step a
+// Go test called directly.
+type Failure struct {
+	Line   int
+	Reason string
+}
+
+func (f *Failure) Error() string {
+	if f.Line == 0 {
+		return f.Reason
+	}
+
+	return fmt.Sprintf("line %d: %s", f.Line, f.Reason)
+}
+
+// A Result is what a run leaves behind.
+type Result struct {
+	Script   string
+	Failures []Failure
+	Stopped  bool             // the operator stopped the script (also among the Failures)
+	Capture  string           // the capture's text
+	Output   []byte           // every byte the session sent
+	Screen   *vtscreen.Screen // the screen at the end
+}
+
+// OK reports that nothing failed (a stop by the operator is a failure).
+func (r *Result) OK() bool { return len(r.Failures) == 0 }
+
+// A Session drives a Terminal: the state of one run (Decision 8). It is
+// used from one goroutine; only Options.Context may be cancelled from
+// another.
+type Session struct {
+	term    Terminal
+	opts    Options
+	ctx     context.Context
+	screen  *vtscreen.Screen
+	capture *CaptureWriter
+	text    strings.Builder // the capture's text, for the Result
+
+	raw      []byte // every byte of output seen so far
+	mark     int    // where the next WAIT "text" or WAIT MATCH starts looking
+	typedAt  int    // where output stood when keys were last typed (EXPECT "text")
+	groups   [][]byte
+	lastOut  time.Time // when output last arrived, or keys were last typed (WAIT QUIET)
+	capOn    bool
+	capSkip  int // bytes left out of the capture since CAPTURE OFF
+	finished bool
+
+	timeout     time.Duration
+	keyDelay    time.Duration
+	failureStop bool
+
+	failures []Failure
+	stopped  bool
+
+	// stmt is the statement Run is carrying out, so that the methods can
+	// put its line and text in the capture and its failures; nil when a
+	// Go test calls the methods directly.
+	stmt *Statement
+}
+
+// NewSession starts a session on term. Output the Terminal already holds
+// is taken at the first statement.
+func NewSession(term Terminal, opts Options) *Session {
+	if opts.Columns == 0 {
+		opts.Columns = 80
+	}
+
+	if opts.Rows == 0 {
+		opts.Rows = 24
+	}
+
+	ctx := opts.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	s := &Session{
+		term:        term,
+		opts:        opts,
+		ctx:         ctx,
+		screen:      vtscreen.New(opts.Columns, opts.Rows),
+		lastOut:     time.Now(),
+		capOn:       true,
+		timeout:     DefaultTimeout,
+		failureStop: true,
+	}
+
+	var w io.Writer = &s.text
+	if opts.Capture != nil {
+		w = io.MultiWriter(&s.text, opts.Capture)
+	}
+
+	s.capture = NewCaptureWriter(w)
+
+	return s
+}
+
+// ScreenModel is the screen as the session's output has drawn it, for a
+// test to read. Call a method that looks at the session first (any
+// statement does) to bring it up to date, or Pump.
+func (s *Session) ScreenModel() *vtscreen.Screen { return s.screen }
+
+// Raw is every byte of output the session has seen.
+func (s *Session) Raw() []byte { return s.raw }
+
+// Failures are the failures so far.
+func (s *Session) Failures() []Failure { return s.failures }
+
+// Pump takes the output the Terminal holds that the session hasn't yet
+// seen, as every statement does before it acts.
+func (s *Session) Pump() {
+	out := s.term.Output()
+	if len(out) <= len(s.raw) {
+		return
+	}
+
+	fresh := out[len(s.raw):]
+	s.raw = append(s.raw, fresh...)
+	s.lastOut = time.Now()
+
+	if s.opts.Watch != nil {
+		_, _ = s.opts.Watch.Write(fresh)
+	}
+
+	// A byte at a time, so that a reply's note stands in the capture
+	// right after the sequence that asked for it.
+	for i := range fresh {
+		b := fresh[i : i+1]
+		_, _ = s.screen.Write(b)
+
+		if s.capOn {
+			_, _ = s.capture.Write(b)
+		} else {
+			s.capSkip++
+		}
+
+		if reply := s.screen.TakeReplies(); len(reply) > 0 {
+			s.event("the terminal answers " + EncodeString(reply))
+			s.term.Feed(reply)
+		}
+	}
+}
+
+// event writes a "#" line to the capture.
+func (s *Session) event(text string) {
+	_ = s.capture.Event(text)
+}
+
+// begin starts a statement: the output so far is taken, and the
+// statement is written to the capture, with its line number when Run is
+// carrying it out (otherwise as the method describes itself).
+func (s *Session) begin(describe func() string) {
+	s.Pump()
+
+	if s.stmt != nil {
+		s.event(strconv.Itoa(s.stmt.Line) + " " + s.stmt.Text)
+	} else {
+		s.event(describe())
+	}
+}
+
+// fail records a failure of the statement in progress and returns it.
+func (s *Session) fail(reason string) error {
+	f := Failure{Reason: reason}
+	if s.stmt != nil {
+		f.Line = s.stmt.Line
+	}
+
+	s.failures = append(s.failures, f)
+
+	if f.Line != 0 {
+		s.event(fmt.Sprintf("FAILED at line %d: %s", f.Line, reason))
+	} else {
+		s.event("FAILED: " + reason)
+	}
+
+	if s.opts.Operator != nil {
+		s.opts.Operator.Fail(f)
+	}
+
+	return &f
+}
+
+// stop records that the operator stopped the script, as a failure of
+// the statement in progress.
+func (s *Session) stop() error {
+	if !s.stopped {
+		s.stopped = true
+		_ = s.fail("stopped by the operator")
+	}
+
+	return errStopped
+}
+
+// errStopped is the error a statement returns when the operator stopped
+// the script.
+var errStopped = errors.New("stopped by the operator")
+
+// decode reads a string in the notation with the groups as they stand.
+func (s *Session) decode(text string) ([]byte, error) {
+	b, err := DecodeString(text, s.groups)
+	if err != nil {
+		return nil, s.fail(err.Error())
+	}
+
+	return b, nil
+}
+
+// --- Typing ---
+
+// Send types keys, given as bytes: SEND. An escape sequence is one key,
+// so with a key delay it goes in whole.
+func (s *Session) Send(keys []byte) error {
+	s.begin(func() string { return "SEND \"" + EncodeString(keys) + "\"" })
+
+	return s.feed(splitKeys(keys))
+}
+
+// sendNotation is SEND from a script: the string decoded with the
+// groups as they stand when it runs.
+func (s *Session) sendNotation(text string) error {
+	s.begin(nil)
+
+	keys, err := s.decode(text)
+	if err != nil {
+		return err
+	}
+
+	return s.feed(splitKeys(keys))
+}
+
+// Type types a line of text and RETURN: TYPE.
+func (s *Session) Type(text string) error {
+	s.begin(func() string { return "TYPE \"" + EncodeString([]byte(text)) + "\"" })
+
+	return s.typeLine([]byte(text))
+}
+
+// typeNotation is TYPE from a script.
+func (s *Session) typeNotation(text string) error {
+	s.begin(nil)
+
+	line, err := s.decode(text)
+	if err != nil {
+		return err
+	}
+
+	return s.typeLine(line)
+}
+
+// typeLine types text, then RETURN as the screen's modes have it.
+func (s *Session) typeLine(text []byte) error {
+	ret, _ := s.screen.Key("RETURN")
+
+	return s.feed(append(splitKeys(text), ret))
+}
+
+// Key types named keys, each as a VT100 in the screen's present modes
+// sends it: KEY. A key's modes are looked up when it is pressed, so a
+// key that makes the program change modes affects the keys after it once
+// the program's output has been taken.
+func (s *Session) Key(keys ...KeyPress) error {
+	s.begin(func() string {
+		words := make([]string, len(keys))
+		for i, k := range keys {
+			words[i] = k.Name
+			if k.Count > 1 {
+				words[i] += "*" + strconv.Itoa(k.Count)
+			}
+		}
+
+		return "KEY " + strings.Join(words, " ")
+	})
+
+	var codes [][]byte
+
+	for _, k := range keys {
+		for range max(k.Count, 1) {
+			code, err := s.screen.Key(k.Name)
+
+			switch {
+			case errors.Is(err, vtscreen.ErrBreak):
+				if err := s.feed(codes); err != nil {
+					return err
+				}
+
+				codes = nil
+
+				b, ok := s.term.(Breaker)
+				if !ok {
+					return s.fail("the terminal has no BREAK")
+				}
+
+				b.Break()
+
+			case err != nil:
+				return s.fail(err.Error())
+
+			default:
+				codes = append(codes, code)
+			}
+		}
+	}
+
+	return s.feed(codes)
+}
+
+// feed types keys at the line, with the key delay between them, after
+// taking the output so far; where output stands then becomes the mark.
+func (s *Session) feed(keys [][]byte) error {
+	s.Pump()
+
+	if s.term.Ended() {
+		return s.fail("the session has ended")
+	}
+
+	s.mark = len(s.raw)
+	s.typedAt = len(s.raw)
+	s.lastOut = time.Now()
+
+	if s.keyDelay == 0 {
+		s.term.Feed(bytes.Join(keys, nil))
+
+		return nil
+	}
+
+	for i, k := range keys {
+		if i > 0 {
+			if err := s.sleep(s.keyDelay); err != nil {
+				return err
+			}
+		}
+
+		s.term.Feed(k)
+	}
+
+	return nil
+}
+
+// splitKeys cuts bytes into keys: an escape sequence (ESC or the 8-bit
+// CSI, to its final character) is one key, and each other byte another.
+// The keypad's single-shift forms, ESC O x (and the 8-bit SS3 x) in ANSI
+// mode and ESC ? x in VT52 mode, are one key with the character after
+// them, as a VT100 sends them.
+func splitKeys(b []byte) [][]byte {
+	var keys [][]byte
+
+	for i := 0; i < len(b); {
+		switch {
+		case b[i] == byteESC && i+2 < len(b) && (b[i+1] == 'O' || b[i+1] == '?'):
+			keys = append(keys, b[i:i+3])
+			i += 3
+
+			continue
+
+		case b[i] == byteSS3 && i+1 < len(b):
+			keys = append(keys, b[i:i+2])
+			i += 2
+
+			continue
+		}
+
+		if b[i] != byteESC && b[i] != byteCSI {
+			keys = append(keys, b[i:i+1])
+			i++
+
+			continue
+		}
+
+		j := i + 1
+
+		for j < len(b) {
+			step := escapeNext(b[i:j], b[j])
+			if step == escBroken {
+				break
+			}
+
+			j++
+
+			if step == escDone {
+				break
+			}
+		}
+
+		keys = append(keys, b[i:j])
+		i = j
+	}
+
+	return keys
+}
+
+// --- Waiting ---
+
+// wait waits until done holds, taking output as it comes. It fails with
+// timedOut's text when the timeout passes, and with ended's when the
+// session ends with done still false (if ended is empty, the end isn't
+// a reason to stop waiting early).
+func (s *Session) wait(timeout time.Duration, done func() bool, timedOut, ended string) error {
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+
+	tick := time.NewTicker(PollInterval)
+	defer tick.Stop()
+
+	for {
+		changed := s.term.Changed()
+		s.Pump()
+
+		if done() {
+			return nil
+		}
+
+		if ended != "" && s.term.Ended() {
+			s.Pump()
+
+			if done() {
+				return nil
+			}
+
+			return s.fail(ended)
+		}
+
+		select {
+		case <-changed:
+		case <-tick.C:
+		case <-timer.C:
+			s.Pump()
+
+			if done() {
+				return nil
+			}
+
+			return s.fail(timedOut + " within " + secondsText(timeout))
+		case <-s.ctx.Done():
+			return s.stop()
+		}
+	}
+}
+
+// WaitFor waits for text in the output after the mark: WAIT "text". The
+// match moves the mark to its end.
+func (s *Session) WaitFor(text string, timeout time.Duration) error {
+	s.begin(func() string { return "WAIT \"" + EncodeString([]byte(text)) + "\"" })
+
+	quoted := "\"" + EncodeString([]byte(text)) + "\""
+
+	return s.wait(timeout, func() bool {
+		i := bytes.Index(s.raw[s.mark:], []byte(text))
+		if i < 0 {
+			return false
+		}
+
+		s.mark += i + len(text)
+
+		return true
+	}, quoted+" not seen", quoted+" not seen before the session ended")
+}
+
+// WaitMatch waits for a match of a Go regular expression in the output
+// after the mark: WAIT MATCH. Its groups become <$1> to <$9>, and are
+// returned (the whole match first, as regexp gives them).
+func (s *Session) WaitMatch(expr string, timeout time.Duration) ([][]byte, error) {
+	s.begin(func() string { return "WAIT MATCH \"" + EncodeString([]byte(expr)) + "\"" })
+
+	re, err := regexp.Compile(expr)
+	if err != nil {
+		return nil, s.fail("the regular expression is not valid, " + regexpReason(err))
+	}
+
+	var found [][]byte
+
+	quoted := "a match of \"" + EncodeString([]byte(expr)) + "\""
+	err = s.wait(timeout, func() bool {
+		loc := re.FindSubmatchIndex(s.raw[s.mark:])
+		if loc == nil {
+			return false
+		}
+
+		found = nil
+
+		for i := 0; i < len(loc); i += 2 {
+			if loc[i] < 0 {
+				found = append(found, nil)
+			} else {
+				found = append(found, bytes.Clone(s.raw[s.mark+loc[i]:s.mark+loc[i+1]]))
+			}
+		}
+
+		s.mark += loc[1]
+
+		return true
+	}, quoted+" not seen", quoted+" not seen before the session ended")
+	if err != nil {
+		return nil, err
+	}
+
+	s.groups = found[1:]
+
+	return found, nil
+}
+
+// WaitScreen waits until the text is on the screen, on row if it isn't
+// zero: WAIT SCREEN. When it fails, the screen's picture goes into the
+// capture.
+func (s *Session) WaitScreen(text string, row int, timeout time.Duration) error {
+	s.begin(func() string { return "WAIT SCREEN \"" + EncodeString([]byte(text)) + "\"" + rowText(row) })
+
+	if err := s.checkRow(row); err != nil {
+		return err
+	}
+
+	where := "on the screen"
+	if row != 0 {
+		where = "on row " + strconv.Itoa(row)
+	}
+
+	quoted := "\"" + EncodeString([]byte(text)) + "\""
+	err := s.wait(timeout, func() bool { return s.onScreen(text, row) },
+		quoted+" not seen "+where, "")
+	if err != nil && !s.stopped {
+		s.event(s.screen.Picture())
+	}
+
+	return err
+}
+
+// WaitInput waits until the session is waiting for keys (Decision 9):
+// WAIT INPUT.
+func (s *Session) WaitInput(timeout time.Duration) error {
+	s.begin(func() string { return "WAIT INPUT" })
+
+	return s.wait(timeout, s.term.WaitingForInput,
+		"the session was not waiting for input", "the session ended")
+}
+
+// WaitQuiet waits until nothing has been sent for quiet, counted from the
+// later of the last output and the last keys typed: WAIT QUIET.
+func (s *Session) WaitQuiet(quiet, timeout time.Duration) error {
+	s.begin(func() string { return "WAIT QUIET " + secondsNumber(quiet) })
+
+	return s.wait(timeout, func() bool { return time.Since(s.lastOut) >= quiet },
+		"the output did not stop for "+secondsText(quiet), "")
+}
+
+// WaitEnd waits until the session ends: WAIT END.
+func (s *Session) WaitEnd(timeout time.Duration) error {
+	s.begin(func() string { return "WAIT END" })
+
+	return s.wait(timeout, s.term.Ended, "the session did not end", "")
+}
+
+// --- Checking ---
+
+// Expect checks, without waiting, that the output since keys were last
+// typed contains the text: EXPECT "text".
+func (s *Session) Expect(text string) error {
+	s.begin(func() string { return "EXPECT \"" + EncodeString([]byte(text)) + "\"" })
+
+	if !bytes.Contains(s.raw[s.typedAt:], []byte(text)) {
+		return s.fail("\"" + EncodeString([]byte(text)) + "\" not in the output")
+	}
+
+	return nil
+}
+
+// ExpectScreen checks, without waiting, that the text is on the screen,
+// or on row if it isn't zero: EXPECT SCREEN.
+func (s *Session) ExpectScreen(text string, row int) error {
+	s.begin(func() string { return "EXPECT SCREEN \"" + EncodeString([]byte(text)) + "\"" + rowText(row) })
+
+	if err := s.checkRow(row); err != nil {
+		return err
+	}
+
+	if s.onScreen(text, row) {
+		return nil
+	}
+
+	where := "on the screen"
+	if row != 0 {
+		where = "on row " + strconv.Itoa(row)
+	}
+
+	err := s.fail("\"" + EncodeString([]byte(text)) + "\" not " + where)
+	s.event(s.screen.Picture())
+
+	return err
+}
+
+// ExpectCursor checks the cursor's position, counted from 1: EXPECT
+// CURSOR.
+func (s *Session) ExpectCursor(row, col int) error {
+	s.begin(func() string { return fmt.Sprintf("EXPECT CURSOR %d %d", row, col) })
+
+	if r, c := s.screen.Cursor(); r != row || c != col {
+		return s.fail(fmt.Sprintf("the cursor is at %d,%d, not %d,%d", r, c, row, col))
+	}
+
+	return nil
+}
+
+// onScreen reports whether text is on the screen, or on row.
+func (s *Session) onScreen(text string, row int) bool {
+	if row == 0 {
+		return s.screen.Contains(text)
+	}
+
+	return strings.Contains(s.screen.Row(row), text)
+}
+
+// checkRow fails a ROW beyond the screen.
+func (s *Session) checkRow(row int) error {
+	if _, rows := s.screen.Size(); row > rows {
+		return s.fail(fmt.Sprintf("row %d is not on the screen, which has %d rows", row, rows))
+	}
+
+	return nil
+}
+
+// rowText is a ROW qualifier for a statement's description.
+func rowText(row int) string {
+	if row == 0 {
+		return ""
+	}
+
+	return " ROW " + strconv.Itoa(row)
+}
+
+// --- The capture and the operator ---
+
+// Screen writes the screen's picture into the capture: SCREEN.
+func (s *Session) Screen() {
+	s.begin(func() string { return "SCREEN" })
+	s.event(s.screen.Picture())
+}
+
+// Say shows text to the operator and notes it in the capture: SAY.
+func (s *Session) Say(text string) {
+	s.begin(func() string { return "SAY \"" + EncodeString([]byte(text)) + "\"" })
+
+	if s.opts.Operator != nil {
+		s.opts.Operator.Say(text)
+	}
+}
+
+// Note notes text in the capture only: NOTE.
+func (s *Session) Note(text string) {
+	s.begin(func() string { return "NOTE \"" + EncodeString([]byte(text)) + "\"" })
+}
+
+// Pause shows text and waits for the operator to press Return: PAUSE.
+// With no operator to answer, the pause is only noted.
+func (s *Session) Pause(text string) {
+	s.begin(func() string { return "PAUSE \"" + EncodeString([]byte(text)) + "\"" })
+
+	if s.opts.Operator == nil || !s.opts.Operator.Pause(text) {
+		s.event("no operator to answer the pause")
+	}
+}
+
+// messageNotation is SAY, NOTE, or PAUSE from a script: the string
+// decoded, then shown by show. The statement's own line in the capture
+// already shows the text, so begin isn't called twice.
+func (s *Session) messageNotation(text string, show func(string)) error {
+	b, err := DecodeString(text, s.groups)
+	if err != nil {
+		s.begin(nil)
+
+		return s.fail(err.Error())
+	}
+
+	show(string(b))
+
+	return nil
+}
+
+// Sleep waits for d of host time: SLEEP.
+func (s *Session) Sleep(d time.Duration) error {
+	s.begin(func() string { return "SLEEP " + secondsNumber(d) })
+
+	return s.sleep(d)
+}
+
+// sleep waits for d, unless the operator stops the script.
+func (s *Session) sleep(d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+
+	select {
+	case <-t.C:
+		return nil
+	case <-s.ctx.Done():
+		return s.stop()
+	}
+}
+
+// Capture turns the capture of output off or on: CAPTURE OFF and
+// CAPTURE ON. Turning it on notes how many bytes were left out.
+func (s *Session) Capture(on bool) {
+	s.begin(func() string {
+		if on {
+			return "CAPTURE ON"
+		}
+
+		return "CAPTURE OFF"
+	})
+
+	if on && !s.capOn {
+		s.event(fmt.Sprintf("%d bytes of output left out", s.capSkip))
+		s.capSkip = 0
+	}
+
+	s.capOn = on
+}
+
+// --- Settings ---
+
+// SetTimeout sets the timeout of the WAITs after it: SET TIMEOUT.
+func (s *Session) SetTimeout(d time.Duration) {
+	s.begin(func() string { return "SET TIMEOUT " + secondsNumber(d) })
+	s.timeout = d
+}
+
+// SetKeyDelay sets the gap between two keys a statement types: SET
+// KEYDELAY.
+func (s *Session) SetKeyDelay(d time.Duration) {
+	s.begin(func() string { return "SET KEYDELAY " + strconv.FormatInt(d.Milliseconds(), 10) })
+	s.keyDelay = d
+}
+
+// SetFailureStop sets whether a failure ends the script: SET FAILURE
+// STOP and SET FAILURE CONTINUE.
+func (s *Session) SetFailureStop(stop bool) {
+	s.begin(func() string {
+		if stop {
+			return "SET FAILURE STOP"
+		}
+
+		return "SET FAILURE CONTINUE"
+	})
+	s.failureStop = stop
+}
+
+// HangUp hangs up the line: HANGUP. A session that has ended already is
+// left alone.
+func (s *Session) HangUp() {
+	s.begin(func() string { return "HANGUP" })
+
+	if !s.term.Ended() {
+		s.term.HangUp()
+	}
+}
+
+// Finish ends the run: the output so far is taken, the last event is
+// written, and the capture is flushed. It returns the Result. The session
+// is left as it stands: hanging it up is the caller's choice.
+func (s *Session) Finish() *Result {
+	if !s.finished {
+		s.finished = true
+		s.Pump()
+
+		if !s.capOn && s.capSkip > 0 {
+			s.event(fmt.Sprintf("%d bytes of output left out", s.capSkip))
+		}
+
+		s.event(EndText(s.opts.Name, len(s.failures)))
+		_ = s.capture.Flush()
+	}
+
+	return &Result{
+		Script:   s.opts.Name,
+		Failures: s.failures,
+		Stopped:  s.stopped,
+		Capture:  s.text.String(),
+		Output:   s.raw,
+		Screen:   s.screen,
+	}
+}
+
+// EndText is the SCRIPTEND message's text: "script NAME ended, N
+// failures".
+func EndText(name string, failures int) string {
+	plural := "s"
+	if failures == 1 {
+		plural = ""
+	}
+
+	return fmt.Sprintf("script %s ended, %d failure%s", name, failures, plural)
+}
+
+// Run carries out the script's statements in turn on s, and returns the
+// Result. A failure ends the run unless SET FAILURE CONTINUE is in
+// effect; the operator's stop and EXIT always end it.
+func (sc *Script) Run(s *Session) *Result {
+	if s.opts.Name == "" {
+		s.opts.Name = sc.Name
+	}
+
+	s.Pump()
+	s.event("script " + s.opts.Name + " started")
+
+	for _, st := range sc.Statements {
+		if s.ctx.Err() != nil {
+			_ = s.stop()
+
+			break
+		}
+
+		s.stmt = st
+		err := st.def.run(s, st)
+		s.stmt = nil
+
+		if errors.Is(err, errExit) || errors.Is(err, errStopped) {
+			break
+		}
+
+		if err != nil && s.failureStop {
+			break
+		}
+	}
+
+	return s.Finish()
+}
+
+// --- Times ---
+
+// seconds turns a script's number of seconds into a Duration.
+func seconds(v float64) time.Duration {
+	return time.Duration(v * float64(time.Second))
+}
+
+// milliseconds turns a number of milliseconds into a Duration.
+func milliseconds(v float64) time.Duration {
+	return time.Duration(v * float64(time.Millisecond))
+}
+
+// secondsNumber writes a Duration as a script's number of seconds.
+func secondsNumber(d time.Duration) string {
+	return strconv.FormatFloat(d.Seconds(), 'f', -1, 64)
+}
+
+// secondsText writes a Duration for a failure's text: "30 seconds", "1
+// second", "0.5 seconds".
+func secondsText(d time.Duration) string {
+	if d == time.Second {
+		return "1 second"
+	}
+
+	return secondsNumber(d) + " seconds"
+}

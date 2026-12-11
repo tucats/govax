@@ -47,4 +47,16 @@
 //
 // With these rules a capture loses nothing: DecodeCapture gives back the
 // exact bytes the session sent (the "#" lines are left out).
+//
+// # Scripts and the engine
+//
+// Parse (script.go) reads a script into Statements, each tied to a row of
+// the statement table: its words, its arguments, its qualifiers, and the
+// Session method that carries it out. A Session (session.go) drives a
+// Terminal (terminal.go): before each statement it takes the output the
+// Terminal holds that it hasn't seen (Pump), feeding it to a vtscreen
+// screen, to the capture, and to an operator's terminal, and typing back
+// any answer the screen gives. Script.Run calls the methods in turn; a Go
+// test may call them itself. Every WAIT and EXPECT that isn't met is a
+// Failure, with its line and a reason, in the capture and the Result.
 package termscript

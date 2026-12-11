@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-11, and confirmed by the author as written the same day
-(including the decisions marked **(to confirm)**). Subtasks 2, 3, and 4
+(including the decisions marked **(to confirm)**). Subtasks 2 to 5
 done 2026-12-11.
 "Where things stand", after the progress log, is the follow-up list.
 
@@ -573,7 +573,7 @@ both packages.
 4. **The key encoder** (`vtscreen/keys.go`) (done 2026-12-11). The names in Decision 6
    with their codes in each mode, from the guide's tables, with a test
    for each name in each mode.
-5. **The grammar and the interpreter** (`termscript`). The parser
+5. **The grammar and the interpreter** (`termscript`) (done 2026-12-11). The parser
    (statements as a table: keyword, argument shapes, method), its
    errors with line numbers and the SCRIPTSYNTAX text, `Session` and
    its methods over the Terminal interface, the mark, the groups, the
@@ -778,6 +778,56 @@ both packages.
   the name list, a Screen's Key following the modes its output sets,
   and the repeat count. Making DECCKM count without DECKPAM failed the
   tests expected.
+
+- **Subtask 5, the grammar and the interpreter.** `termscript`:
+  `terminal.go` (Decision 8's `Terminal`, and `Breaker` for a line with
+  a BREAK), `script.go` (the lexer, the statement table, `Parse`,
+  `SyntaxError`, `Keywords`), and `session.go` (`Session`, its methods,
+  `Options`, `Operator`, `Failure`, `Result`, and `Script.Run`).
+  - The statement table has a row per statement: its words, its
+    positional arguments (string, regular expression, number, count, key
+    names), its qualifiers (TIMEOUT, ROW), and a function calling the
+    Session method. Parse picks the row matching the most leading words.
+    A line that starts a statement but doesn't finish it says what may
+    follow (`SET FAILURE must be followed by CONTINUE or STOP`). A
+    `SyntaxError`'s text is SCRIPTSYNTAX's, and its `Reason` the REASON
+    line; cmd/govax (subtask 8) writes them as messages, since the
+    package imports nothing of govax's message machinery.
+  - The engine takes output a byte at a time into the screen and the
+    capture, so a reply to DA or DSR is typed at the line, and noted in
+    the capture (`# the terminal answers <ESC>[?1;2c`), right after the
+    request. Each statement is noted as `# line text`, the text as
+    written. A method a Go test calls directly describes itself, with no
+    line. A WAIT waits on `Changed`, looking again every 10 ms
+    (`PollInterval`) in case a Terminal misses a signal.
+  - Choices the decisions left open: a stop by the operator is a Failure
+    ("stopped by the operator") as well as `Result.Stopped`, so
+    SCRIPTEND's count and the exit status need no special case; `WAIT
+    QUIET` counts from the later of the last output and the last keys
+    typed, so keys whose echo hasn't come yet don't count as quiet;
+    `WAIT SCREEN` doesn't fail early when the session ends (the screen
+    still stands), while `WAIT "text"`, `WAIT MATCH`, and `WAIT INPUT`
+    do; a key delay types an escape sequence whole, and also the
+    keypad's `ESC O x`, `SS3 x`, and VT52 `ESC ? x`, which the
+    capture's escape-sequence rule alone would cut after the `O`;
+    `TYPE`'s RETURN is the screen's RETURN key (CR LF in new line mode);
+    `KEY` looks up each key's modes before the statement types any of
+    them, so a mode the program sets in answer to one key affects the
+    next statement's keys, not the same statement's; KEY's `*n` is
+    capped at 1000 and a ROW or cursor position at 1000, to catch slips.
+  - Tests (18 functions, all on a fake Terminal that plays canned output
+    on cue, in about 0.2 s): every statement parsed, 33 syntax errors
+    with their reasons, CR LF line ends, the keyword list; a dialog's
+    whole capture worked by hand and decoded back; the mark (an old
+    prompt not satisfying a wait, matches moving the mark); WAIT MATCH's
+    groups in a later SEND; timeouts with SET FAILURE CONTINUE and STOP;
+    WAIT SCREEN over text drawn in pieces, EXPECT SCREEN, EXPECT CURSOR,
+    and a failure's picture; KEY following the modes the program's
+    output set; BREAK with and without a Breaker; DA and CPR replies;
+    CAPTURE OFF and ON; the session's end; SAY, PAUSE, and the
+    operator's stop; WAIT QUIET; the key delay; and direct calls. Run
+    five times under the race detector without a failure. Not setting
+    the mark when keys are typed failed TestWaitMark, as expected.
 
 ## Where things stand
 
