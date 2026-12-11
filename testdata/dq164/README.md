@@ -23,6 +23,7 @@ govax wrote, on VMS) are round 2's, subtask 10.
 | `genscriptc.py`, `dq164c.script`, `vax/dq164c.raw` | The third pass, its script, and its log (2026-12-11) |
 | `vax/quota-pass1.bin` to `quota-pass3.bin` | QUOTA.SYS's blocks after each of the first three passes |
 | `genscriptd.py`, `dq164d.script` | The fourth pass: `$FIBDEF` and `$DQFDEF` assembled with GLOBAL (`vax/dq164d.raw`) |
+| `acpq164.mar` | Round 2's program (A.6's question 10): each `IO$_ACPCONTROL` quota function, LOCK_VOL, and UNLK_VOL on DQ$DISK, each IOSB and entry returned; `dclcmd`'s `TestACPQuotaProgram` runs it on govax |
 | `copyout.cmd`, `decode.go` | Bring the fourth pass's objects back (`vax/def_*.obj`) and turn them into `defined.txt`, names and values only |
 
 ## The volume

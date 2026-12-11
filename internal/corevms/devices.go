@@ -26,6 +26,11 @@ type channel struct {
 	// acp is the file accessed on the channel by a disk IO$_ACCESS
 	// (diskdriver.go), nil if none.
 	acp *rms.ACPFile
+
+	// volLock is the device whose volume the channel has locked against
+	// allocation (IO$_ACPCONTROL's FIB$C_LOCK_VOL, diskquota.go), "" if
+	// none.
+	volLock string
 }
 
 // findChannel looks up a channel by number, matching sys_getdviw's own

@@ -1,0 +1,198 @@
+	.TITLE	ACPQ164 - IO$_ACPCONTROL's disk quota functions
+	.IDENT	/1/
+;
+; Phase 164's probe, round 2 (docs/planning/PHASE-164 - disk quotas.md,
+; A.6's question 10). The program asks the file system for each disk
+; quota function of IO$_ACPCONTROL on the volume the logical name
+; DQ$DISK names, and reports each request's IOSB and what came back:
+; the length P3 got, FIB$L_WCC after the call, and the quota file
+; transfer block's five longwords (flags, UIC, usage, permanent quota,
+; overdraft). The volume must be mounted with its quotas on, and the
+; program run by a process that may manage them (SYSTEM). It uses the
+; owners [300,11], [300,12], and [300,13], which it adds and removes.
+;
+; The functions (the I/O User's Reference Manual, 1.6.8.3 and 1.6.8.4):
+; FIB$W_CNTRLFUNC names one, FIB$L_CNTRLVAL holds its flags, P2 is the
+; transfer block's descriptor, P3 a word for the returned entry's
+; length, and P4 the returned entry's buffer. $DQFDEF isn't in VMS
+; 7.1's macro library, so the transfer block's offsets are given here.
+;
+	$SSDEF
+	$IODEF
+	$FIBDEF
+
+DQF_FLAGS = 0
+DQF_UIC	= 4
+DQF_USAGE = 8
+DQF_PERM = 12
+DQF_OVER = 16
+DQF_LEN	= 32
+
+; SAY text, a1, ... a10: format text with $FAOL and the arguments (each
+; a longword, pushed by value) and write the line. The text is in line,
+; branched around.
+	.MACRO	SAY	TEXT,A1,A2,A3,A4,A5,A6,A7,A8,A9,A10,?LBL,?OVER
+	BRW	OVER
+LBL:	.ASCID	TEXT
+OVER:
+	$$N = 1
+	.IRP	ARG,<A10,A9,A8,A7,A6,A5,A4,A3,A2,A1>
+	.IF	NOT_BLANK,<ARG>
+	PUSHL	ARG
+	$$N = $$N + 1
+	.ENDC
+	.ENDR
+	PUSHAQ	LBL
+	CALLS	#$$N,SAYR
+	.ENDM	SAY
+
+; QUOTA label, func, flags, uic, usage, perm, over, wcc: one request,
+; reported under label. The transfer block is set from uic, usage,
+; perm, and over, the FIB from func, flags, and wcc (WCC keeps what the
+; last request left there when wcc is KEEP).
+	.MACRO	QUOTA	LABEL,FUNC,FLAGS=#0,UIC=#0,USAGE=#0,PERM=#0,OVER=#0,WCC=#0,?LBL,?SKIP
+	BRW	SKIP
+LBL:	.ASCID	LABEL
+SKIP:
+	.IF	DIFFERENT,<WCC>,<KEEP>
+	MOVL	WCC,FIB+FIB$L_WCC
+	.ENDC
+	MOVZWL	FUNC,R0
+	PUSHL	OVER
+	PUSHL	PERM
+	PUSHL	USAGE
+	PUSHL	UIC
+	PUSHL	FLAGS
+	PUSHL	R0
+	PUSHAQ	LBL
+	CALLS	#7,REQUEST
+	.ENDM	QUOTA
+
+	.PSECT	DATA,WRT,NOEXE,LONG
+
+DEVNAM:	.ASCID	/DQ$DISK/
+CHAN:	.WORD	0,0
+IOSB:	.QUAD	0
+	.ALIGN	LONG
+FIB:	.BLKB	FIB$C_LENGTH
+FIBD:	.LONG	FIB$C_LENGTH
+	.ADDRESS FIB
+INBLK:	.BLKB	DQF_LEN
+IND:	.LONG	DQF_LEN
+	.ADDRESS INBLK
+OUTBLK:	.BLKB	DQF_LEN
+OUTD:	.LONG	DQF_LEN
+	.ADDRESS OUTBLK
+OUTLEN:	.WORD	0,0
+COUNT:	.LONG	0
+
+SAYD:	.LONG	200
+	.ADDRESS SAYBUF
+SAYBUF:	.BLKB	200
+SAYLEN:	.WORD	0,0
+
+	.PSECT	CODE,NOWRT,EXE
+
+	.ENTRY	START,^M<R2,R3,R4,R5,R6,R7>
+	$ASSIGN_S DEVNAM=DEVNAM,CHAN=CHAN
+	BLBS	R0,10$
+	SAY	</$ASSIGN of DQ$DISK: !XL/>,R0
+	RET
+10$:
+; ADD: three entries, then one again.
+	QUOTA	</ADD [300,11]/>,#FIB$C_ADD_QUOTA,UIC=#^X012C000B,PERM=#111,OVER=#11
+	QUOTA	</ADD [300,12]/>,#FIB$C_ADD_QUOTA,UIC=#^X012C000C,PERM=#122,OVER=#12
+	QUOTA	</ADD [300,13]/>,#FIB$C_ADD_QUOTA,UIC=#^X012C000D,PERM=#133,OVER=#13
+	QUOTA	</ADD [300,11] again/>,#FIB$C_ADD_QUOTA,UIC=#^X012C000B,PERM=#1,OVER=#1
+; ADD with a usage: is it kept?
+	QUOTA	</ADD [300,14] usage 7/>,#FIB$C_ADD_QUOTA,UIC=#^X012C000E,USAGE=#7,PERM=#144,OVER=#14
+	QUOTA	</EXA [300,14]/>,#FIB$C_EXA_QUOTA,UIC=#^X012C000E
+	QUOTA	</REM [300,14]/>,#FIB$C_REM_QUOTA,UIC=#^X012C000E
+; EXA: one entry, one that isn't there.
+	QUOTA	</EXA [300,12]/>,#FIB$C_EXA_QUOTA,UIC=#^X012C000C
+	QUOTA	</EXA [300,99]/>,#FIB$C_EXA_QUOTA,UIC=#^X012C0063
+; A wildcard walk of [300,*] (ALL_MEM): what WCC holds, the status at
+; the end.
+	SAY	</walk [300,*]/>
+	CLRL	FIB+FIB$L_WCC
+	CLRL	COUNT
+20$:	QUOTA	</  EXA [300,*]/>,#FIB$C_EXA_QUOTA,FLAGS=#FIB$M_ALL_MEM,UIC=#^X012C0000,WCC=KEEP
+	BLBC	IOSB,30$
+	AOBLSS	#10,COUNT,20$
+30$:
+; [*,12] (ALL_GRP): every group's member 12.
+	SAY	</walk [*,12]/>
+	CLRL	FIB+FIB$L_WCC
+	CLRL	COUNT
+40$:	QUOTA	</  EXA [*,12]/>,#FIB$C_EXA_QUOTA,FLAGS=#FIB$M_ALL_GRP,UIC=#^X0000000C,WCC=KEEP
+	BLBC	IOSB,50$
+	AOBLSS	#10,COUNT,40$
+50$:
+; MOD: each flag alone; MOD_USE without the volume locked, then with it.
+	QUOTA	</MOD [300,11] MOD_PERM 211/>,#FIB$C_MOD_QUOTA,FLAGS=#FIB$M_MOD_PERM,UIC=#^X012C000B,PERM=#211,OVER=#99
+	QUOTA	</MOD [300,11] MOD_OVER 21/>,#FIB$C_MOD_QUOTA,FLAGS=#FIB$M_MOD_OVER,UIC=#^X012C000B,PERM=#99,OVER=#21
+	QUOTA	</MOD [300,11] MOD_USE 5 unlocked/>,#FIB$C_MOD_QUOTA,FLAGS=#FIB$M_MOD_USE,UIC=#^X012C000B,USAGE=#5
+	QUOTA	</LOCK_VOL/>,#FIB$C_LOCK_VOL
+	QUOTA	</LOCK_VOL again/>,#FIB$C_LOCK_VOL
+	QUOTA	</MOD [300,11] MOD_USE 5 locked/>,#FIB$C_MOD_QUOTA,FLAGS=#FIB$M_MOD_USE,UIC=#^X012C000B,USAGE=#5
+	QUOTA	</UNLK_VOL/>,#FIB$C_UNLK_VOL
+	QUOTA	</UNLK_VOL again/>,#FIB$C_UNLK_VOL
+	QUOTA	</MOD [300,11] no flags/>,#FIB$C_MOD_QUOTA,UIC=#^X012C000B,PERM=#1,OVER=#1
+; MOD of a wildcard: one entry a request?
+	QUOTA	</MOD [300,*] MOD_PERM 300/>,#FIB$C_MOD_QUOTA,FLAGS=#<FIB$M_ALL_MEM!FIB$M_MOD_PERM>,UIC=#^X012C0000,PERM=#300
+	QUOTA	</MOD [300,*] again/>,#FIB$C_MOD_QUOTA,FLAGS=#<FIB$M_ALL_MEM!FIB$M_MOD_PERM>,UIC=#^X012C0000,PERM=#300,WCC=KEEP
+; REM: the entry it returns; again.
+	QUOTA	</REM [300,13]/>,#FIB$C_REM_QUOTA,UIC=#^X012C000D
+	QUOTA	</REM [300,13] again/>,#FIB$C_REM_QUOTA,UIC=#^X012C000D
+; DSA and ENA, each twice, and EXA between.
+	QUOTA	</DSA/>,#FIB$C_DSA_QUOTA
+	QUOTA	</EXA [300,11] disabled/>,#FIB$C_EXA_QUOTA,UIC=#^X012C000B
+	QUOTA	</DSA again/>,#FIB$C_DSA_QUOTA
+	QUOTA	</ENA/>,#FIB$C_ENA_QUOTA
+	QUOTA	</ENA again/>,#FIB$C_ENA_QUOTA
+	QUOTA	</EXA [300,11] enabled/>,#FIB$C_EXA_QUOTA,UIC=#^X012C000B
+; The end: the entries removed.
+	QUOTA	</REM [300,11]/>,#FIB$C_REM_QUOTA,UIC=#^X012C000B
+	QUOTA	</REM [300,12]/>,#FIB$C_REM_QUOTA,UIC=#^X012C000C
+	RET
+
+; REQUEST(label, func, flags, uic, usage, perm, over): the FIB and the
+; transfer block set, the $QIOW done, and the result reported. A
+; request $QIOW refuses (R0) is reported as that.
+	.ENTRY	REQUEST,^M<R2,R3,R4,R5>
+	MOVW	8(AP),FIB+FIB$W_CNTRLFUNC
+	MOVL	12(AP),FIB+FIB$L_CNTRLVAL
+	CLRL	INBLK+DQF_FLAGS
+	MOVL	16(AP),INBLK+DQF_UIC
+	MOVL	20(AP),INBLK+DQF_USAGE
+	MOVL	24(AP),INBLK+DQF_PERM
+	MOVL	28(AP),INBLK+DQF_OVER
+	MOVC5	#0,(SP),#0,#DQF_LEN,OUTBLK
+	CLRL	OUTLEN
+	$QIOW_S	CHAN=CHAN,FUNC=#IO$_ACPCONTROL,IOSB=IOSB,-
+		P1=FIBD,P2=#IND,P3=#OUTLEN,P4=#OUTD
+	BLBS	R0,10$
+	SAY	</!AS: R0 !XL/>,4(AP),R0
+	MOVL	R0,IOSB
+	RET
+10$:	MOVZWL	IOSB,R2
+	MOVZWL	OUTLEN,R3
+	SAY	</!AS: !XL len !UL wcc !XL/>,4(AP),R2,R3,FIB+FIB$L_WCC
+	TSTL	R3
+	BEQL	20$
+	SAY	</    flags !XL uic !XL usage !UL perm !UL over !UL/>,-
+		OUTBLK+DQF_FLAGS,OUTBLK+DQF_UIC,OUTBLK+DQF_USAGE,-
+		OUTBLK+DQF_PERM,OUTBLK+DQF_OVER
+20$:	RET
+
+; SAYR(text, args...): $FAOL the text with the arguments, and write it.
+	.ENTRY	SAYR,^M<R2,R3,R4,R5>
+	MOVL	#200,SAYD
+	$FAOL_S	CTRSTR=@4(AP),OUTLEN=SAYLEN,OUTBUF=SAYD,PRMLST=8(AP)
+	MOVZWL	SAYLEN,SAYD
+	PUSHAQ	SAYD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	MOVL	#200,SAYD
+	RET
+
+	.END	START

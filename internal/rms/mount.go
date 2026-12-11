@@ -63,6 +63,10 @@ type mountedVolume struct {
 	// quotas is the volume's quota file while its disk quotas are on
 	// (quota.go), held open by the mount; nil while they're off.
 	quotas *volume.QuotaFile
+
+	// allocLocked is set while the volume is locked against allocation
+	// (volumelock.go): its keeper refuses processes' creates and extends.
+	allocLocked bool
 }
 
 // MountTable tracks which VAX device names currently have an ODS-2 volume

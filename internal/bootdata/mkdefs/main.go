@@ -21,7 +21,9 @@
 // since Phase 114, testdata/for114/defined.txt ($CVTDEF, CVT$CONVERT_FLOAT's
 // type codes and options, from the probe's object); and, since Phase 161,
 // testdata/prt161/defined.txt ($LPDEF, the line printer's characteristics,
-// from the third run's object). The
+// from the third run's object); and, since Phase 164,
+// testdata/dq164/defined.txt ($FIBDEF in full, with IO$_ACPCONTROL's
+// quota functions, from the probe's fourth pass). The
 // macros are generated from those lists, not written from VMS's own.
 //
 // A few families real MACRO's probes never covered come instead from
@@ -51,8 +53,11 @@ import (
 )
 
 // defined are the lists of what real VAX MACRO defined, from
-// internal/bootdata; a family in both is taken from the first.
+// internal/bootdata; a family in both is taken from the first. Phase
+// 164's comes first: its $FIBDEF, every name the macro defines, is a
+// superset of testdata/mar/rms's, with the same values.
 var defined = []string{
+	filepath.Join("..", "..", "testdata", "dq164", "defined.txt"),
 	filepath.Join("..", "..", "testdata", "mar", "rms", "defined.txt"),
 	filepath.Join("..", "..", "testdata", "mp", "defs", "defined.txt"),
 	filepath.Join("..", "..", "testdata", "help90", "defined.txt"),

@@ -423,6 +423,7 @@ func QuotaStatus(err error) uint32 {
 		{ErrQuotaFileMissing, "SS$_NOSUCHFILE"},
 		{ErrNoPrivilege, "SS$_NOPRIV"},
 		{ErrACPWriteLocked, "SS$_WRITLCK"},
+		{ErrAllocationLocked, "SS$_WRITLCK"},
 		{ErrACPNotMounted, "SS$_DEVNOTMOUNT"},
 		{volume.ErrBadQuotaFile, "SS$_BADQFILE"},
 	} {

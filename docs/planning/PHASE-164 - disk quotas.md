@@ -801,6 +801,7 @@ question.
    (`dq164d.script`, the author's choice, 2026-12-11), each macro
    assembled with GLOBAL, its object decoded to `defined.txt`
    (prepared 2026-12-11; the constants merged 2026-12-11).
+   (done 2026-12-11)
 9. **ANALYZE/DISK_STRUCTURE**: stages 2 and 7, INCQUOTA, /REPAIR's
    correction, the host command; `damage` gains a quota file's errors.
 10. **The probe, round 2**: A.6's question 10 (the MACRO program) and
@@ -1148,12 +1149,46 @@ question.
     value; an ADD, MODIFY, or REMOVE with no owner as SYNTAX, as SHOW's.
   - Test: `sysman`'s `TestDiskquota`, the third pass's C4A and C5A.
 
+- Subtask 8: `IO$_ACPCONTROL` in the disk driver
+  (`corevms/diskquota.go`), its functions a table by
+  `FIB$W_CNTRLFUNC`: ENA, DSA, ADD, EXA, MOD, REM, LOCK_VOL, UNLK_VOL,
+  over rms's quota API, so a VAX program and SYSMAN keep one set of
+  rules. P2 is the transfer block (the quota record's layout, its
+  offsets in the program since VMS 7.1 has no `$DQFDEF`), P3/P4 the
+  entry returned (32 bytes, `DQF$V_ACTIVE` set), `FIB$L_CNTRLVAL` the
+  wildcard and MOD flags, `FIB$L_WCC` the context, stored back for a
+  wildcard only; a walk ends with SS$_NODISKQUOTA.
+  - **The allocation lock** (`rms/volumelock.go`) is a state of the
+    mount, kept by the volume's keeper (`quota.go`), which a locked
+    volume has even with its quotas off: a process's creates and
+    extends are refused, a forced charge and govax's own work aren't.
+    The disk driver keeps the lock on the channel that set it and lets
+    it go at UNLK_VOL or `$DASSGN` (and image rundown); DISMOUNT drops
+    it with the mount.
+  - govax's mkdefs reads `testdata/dq164/defined.txt` first: `$FIBDEF`
+    in govax's macro library now has every name VMS 7.1's defines,
+    the quota functions' among them (a superset of the old list, its
+    values the same). starletdef.mar's families moved: `$FIBDEF` comes
+    first.
+  - **govax's choices, unconfirmed** (round 2's program asks each):
+    LOCK_VOL needs what ENA does (SYSPRV, a system UIC, or the
+    volume's owner); an allocation on a locked volume, and a LOCK_VOL
+    of a volume another channel holds, are SS$_WRITLCK; LOCK_VOL again
+    on the same channel and UNLK_VOL without a lock succeed; MOD_USE
+    without the channel's lock is SS$_BADPARAM; ADD ignores the block's
+    usage (0); ENA doesn't look at the file the FIB names (govax's
+    quota file is always `[000000]QUOTA.SYS;1`); a function govax
+    doesn't have is SS$_BADPARAM.
+  - Tests: `corevms`'s `TestDiskACPControlQuotas`,
+    `TestDiskACPControlAccess`, and `TestDiskLockVolume`; `dclcmd`'s
+    `TestACPQuotaProgram` runs `testdata/dq164/acpq164.mar`, round 2's
+    MACRO program (A.6's question 10), its expected output govax's
+    until VMS's comes.
+
 ## Where things stand
 
-- Subtask 8 next: `IO$_ACPCONTROL`'s quota functions in the disk driver
-  over `rms/quotaentry.go` (FindQuota and the others take FIB$L_WCC's
-  context already), LOCK_VOL and UNLK_VOL.
-- Subtask 8's constants are in `internal/vmsdef` (the fourth pass).
+- Subtask 9 next: ANALYZE/DISK_STRUCTURE's quota stages, with the
+  Phase 163 bug below.
 - Unseen, govax's choice: whether the overdraft's last cut extend is
   the file system's or RMS's (A.7's item 3); `HELP SHOW` in
   DISKQUOTA.EXE (govax gives HELP's usual topics).

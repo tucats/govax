@@ -80,14 +80,33 @@ func (r *QuotaRequester) exempt() bool {
 
 // quotaKeeper is a volume's volume.QuotaKeeper while its quotas are on:
 // the rules above, over its open quota file.
+//
+// It also keeps the allocation lock (volumelock.go), so a volume locked
+// with its quotas off has a keeper too, its file nil: that one charges
+// nothing and refuses only what the lock does.
 type quotaKeeper struct {
 	file *volume.QuotaFile
+
+	// locked is the mount's allocation lock.
+	locked bool
 }
 
 // Charge grants what the rules allow of c and charges it.
 func (k *quotaKeeper) Charge(c volume.QuotaCharge) (uint32, error) {
 	req, _ := c.Requester.(*QuotaRequester)
 	exempt := req.exempt()
+
+	// The allocation lock refuses a process's new header or blocks, even
+	// with EXQUOTA; a forced charge and govax's own work (no requester)
+	// still go through, and so does an owner change, which allocates
+	// nothing.
+	if k.locked && req != nil && (c.Kind == volume.ChargeCreate || c.Kind == volume.ChargeExtend) {
+		return 0, ErrAllocationLocked
+	}
+
+	if k.file == nil {
+		return c.Blocks, nil
+	}
 
 	entry, ok := k.file.Lookup(c.Owner)
 	if !ok {
@@ -148,6 +167,10 @@ func (k *quotaKeeper) Charge(c volume.QuotaCharge) (uint32, error) {
 
 // Credit gives blocks back to owner, if it has an entry.
 func (k *quotaKeeper) Credit(owner ondisk.Uic, blocks uint32) {
+	if k.file == nil {
+		return
+	}
+
 	if _, ok := k.file.Lookup(owner); ok {
 		_, _ = k.file.AdjustUsage(owner, -int64(blocks))
 	}
@@ -261,7 +284,20 @@ func (m *mountedVolume) startQuotas() {
 // device's.
 func (m *mountedVolume) setQuotas(q *volume.QuotaFile) {
 	m.quotas = q
-	m.Volume.Devices[0].Quotas = &quotaKeeper{file: q}
+	m.installKeeper()
+}
+
+// installKeeper gives the volume the keeper its state needs: one over its
+// quota file while its quotas are on, one for the allocation lock while
+// it is locked, and none otherwise (ods2 then charges nothing).
+func (m *mountedVolume) installKeeper() {
+	if m.quotas == nil && !m.allocLocked {
+		m.Volume.Devices[0].Quotas = nil
+
+		return
+	}
+
+	m.Volume.Devices[0].Quotas = &quotaKeeper{file: m.quotas, locked: m.allocLocked}
 }
 
 // closeQuotas turns the volume's quotas off: the keeper goes and the file
@@ -271,9 +307,9 @@ func (m *mountedVolume) closeQuotas() error {
 		return nil
 	}
 
-	m.Volume.Devices[0].Quotas = nil
 	q := m.quotas
 	m.quotas = nil
+	m.installKeeper()
 
 	return q.Close()
 }

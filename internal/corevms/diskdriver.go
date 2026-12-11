@@ -56,17 +56,18 @@ import (
 // the I/O status block, to a process that may not reach the volume on the
 // channel's device (reachable).
 var diskFunctions = map[uint32]ioFunc{
-	ioCode("IO$_ACCESS"):    reachable(diskAccess),
-	ioCode("IO$_CREATE"):    reachable(diskCreate),
-	ioCode("IO$_DELETE"):    reachable(diskDelete),
-	ioCode("IO$_READLBLK"):  reachable(diskReadLogical),
-	ioCode("IO$_WRITELBLK"): reachable(diskWriteLogical),
-	ioCode("IO$_READPBLK"):  reachable(diskReadPhysical),
-	ioCode("IO$_WRITEPBLK"): reachable(diskWritePhysical),
-	ioCode("IO$_DEACCESS"):  diskDeaccess,
-	ioCode("IO$_MODIFY"):    reachable(diskModify),
-	ioCode("IO$_READVBLK"):  reachable(diskReadVirtual),
-	ioCode("IO$_WRITEVBLK"): reachable(diskWriteVirtual),
+	ioCode("IO$_ACCESS"):     reachable(diskAccess),
+	ioCode("IO$_CREATE"):     reachable(diskCreate),
+	ioCode("IO$_DELETE"):     reachable(diskDelete),
+	ioCode("IO$_READLBLK"):   reachable(diskReadLogical),
+	ioCode("IO$_WRITELBLK"):  reachable(diskWriteLogical),
+	ioCode("IO$_READPBLK"):   reachable(diskReadPhysical),
+	ioCode("IO$_WRITEPBLK"):  reachable(diskWritePhysical),
+	ioCode("IO$_DEACCESS"):   diskDeaccess,
+	ioCode("IO$_MODIFY"):     reachable(diskModify),
+	ioCode("IO$_READVBLK"):   reachable(diskReadVirtual),
+	ioCode("IO$_WRITEVBLK"):  reachable(diskWriteVirtual),
+	ioCode("IO$_ACPCONTROL"): reachable(diskACPControl),
 }
 
 // reachable is fn, refused when the process may not reach the volume
@@ -118,6 +119,7 @@ var acpStatuses = []struct {
 	err    error
 	status uint32
 }{
+	{rms.ErrAllocationLocked, vmsdef.Symbols["SS$_WRITLCK"]},
 	{rms.ErrACPNotMounted, vmsdef.Symbols["SS$_DEVNOTMOUNT"]},
 	{rms.ErrACPNoSuchFile, vmsdef.Symbols["SS$_NOSUCHFILE"]},
 	{rms.ErrACPBadDirectory, vmsdef.Symbols["SS$_BADIRECTORY"]},
@@ -170,6 +172,11 @@ type fib struct {
 	exsz       uint32
 	nmctl      uint32
 	verlimit   uint16
+
+	// The control function's fields (IO$_ACPCONTROL, diskquota.go).
+	cntrlfunc uint32
+	cntrlval  uint32
+	wcc       uint32
 }
 
 // readFIB reads the FIB whose descriptor is at desc. A FIB may be shorter
@@ -219,6 +226,10 @@ func (env *Environment) readFIB(desc uint32) (*fib, bool) {
 		exsz:     long(fibEXSZ),
 		nmctl:    uint32(word(fibNMCTL)),
 		verlimit: word(fibVERLIMIT),
+
+		cntrlfunc: uint32(word(fibCNTRLFUNC)),
+		cntrlval:  long(fibCNTRLVAL),
+		wcc:       long(fibWCC),
 	}, true
 }
 
@@ -592,6 +603,8 @@ func diskWriteVirtual(env *Environment, req *ioRequest) (ioStatus, uint32) {
 // and image rundown's deassignments do this. A file that sections are
 // made of stays accessed for them (filesec.go); the last one closes it.
 func (env *Environment) deaccessChannel(c *channel) {
+	env.unlockChannel(c)
+
 	if c.acp != nil {
 		if !env.orphanFile(c.acp) {
 			_ = c.acp.Deaccess()
