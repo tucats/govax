@@ -146,15 +146,23 @@ func (t *edtTerminal) ReadLine(prompt string) edt.Input {
 	return edt.Input{Kind: edt.InputLine, Text: line}
 }
 
-func (t *edtTerminal) Write(text string) { fmt.Fprint(t.c.Out, text) }
+// Write writes EDT's output: at a terminal, straight to it, as EDT's
+// output isn't all whole lines; otherwise to the command's output.
+func (t *edtTerminal) Write(text string) {
+	if io := t.c.CommandIO; io != nil && io.WriteTerminal != nil && t.Interactive() {
+		io.WriteTerminal(text)
+
+		return
+	}
+
+	fmt.Fprint(t.c.Out, text)
+}
 
 func (t *edtTerminal) Interactive() bool {
 	io := t.c.CommandIO
 
 	return io != nil && io.InputIsTerminal != nil && io.InputIsTerminal()
 }
-
-func (t *edtTerminal) Verify() bool { return t.c.VerifyImage != nil && t.c.VerifyImage() }
 
 // Size is the terminal's width and page length, or a VT100's 80 by 24
 // where there is none to ask.

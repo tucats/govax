@@ -38,7 +38,7 @@ const edtKeysScript = `
 	TYPE "CONTINUE"
 	WAIT INPUT
 	TYPE "TYPE"
-	WAIT "Unrecognized command"
+	WAIT "[EOB]"
 	WAIT INPUT
 	KEY CTRL/Z
 	WAIT INPUT
@@ -76,8 +76,8 @@ func checkEDTKeys(t *testing.T, r *termscript.Result) {
 		" Interrupt ",                          // and of a Ctrl/Y
 		"\"IMAGNAME\"),,,\"NAME\")\r\nEDT\r\n", // the image at the Ctrl/Y level
 		"$STATUS == \"%X00000001\"",            // after STOP at the Ctrl/Y level
-		"FROB\r\nUnrecognized command\r\n",     // EDT's answer
-		"CONTINUE\r\n*",                        // CONTINUE: an empty line, nothing said
+		"FROB\r\n\r ^\r\nUnrecognized command\r\n", // EDT's answer
+		"CONTINUE\r\n\r[EOB]\r\n\r*",               // CONTINUE: an empty line, nothing said
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in the output:\n%s", want, r.Capture)
@@ -86,7 +86,7 @@ func checkEDTKeys(t *testing.T, r *termscript.Result) {
 
 	// A Ctrl/C's read is an empty line, and then "CTRL/C ignored", and
 	// isn't armed again, its prompt written over; nor is a Ctrl/Y's.
-	for key, want := range map[string]string{"KEY CTRL/C": "CTRL/C ignored\r\n*", "KEY CTRL/Y": "$ "} {
+	for key, want := range map[string]string{"KEY CTRL/C": "CTRL/C ignored\r\n\r*", "KEY CTRL/Y": "$ "} {
 		next := afterStatement(r.Capture, key)
 
 		if got := decodeCapture(t, next); !strings.HasSuffix(got, want) || strings.Count(got, "*") > strings.Count(want, "*") {
@@ -95,8 +95,8 @@ func checkEDTKeys(t *testing.T, r *termscript.Result) {
 	}
 
 	// The first two Ctrl/Z only echo Exit, EDT prompting again; the third
-	// ends it.
-	_, zs, _ := strings.Cut(out, "TYPE\r\nUnrecognized command\r\n")
+	// ends it, writing CR LF and the leaving sequence.
+	_, zs, _ := strings.Cut(out, "TYPE\r\n\r[EOB]\r\n")
 	if strings.Count(zs, " Exit ") < 3 {
 		t.Errorf("no three Ctrl/Z after TYPE:\n%s", r.Capture)
 	}
@@ -167,7 +167,8 @@ func TestEDTKeysConsole(t *testing.T) {
 }
 
 // TestEDTInProcedure: in a command procedure EDT reads the procedure's
-// lines, writes no prompt, and with SET VERIFY writes each line it reads;
+// lines, writes no prompt, and with SET VERIFY DCL shows each line it
+// reads, once;
 // the procedure goes on after QUIT.
 func TestEDTInProcedure(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -206,8 +207,8 @@ func TestEDTInProcedure(t *testing.T) {
 	run, _, _ = strings.Cut(run, "TYPE \"LOGOUT\"")
 
 	for _, want := range []string{
-		"| Unrecognized command\n| AFTER EDT\n",
-		"| BLAH\n| Unrecognized command\n| QUIT\n",
+		"| Input file does not exist\n| [EOB]\n|  ^\n| Unrecognized command\n| AFTER EDT\n",
+		"| $ EDIT/EDT LETTER.TXT\n| Input file does not exist\n| [EOB]\n| BLAH\n|  ^\n| Unrecognized command\n| QUIT\n| $ SET NOVERIFY\n",
 	} {
 		if !strings.Contains(run, want) {
 			t.Errorf("no %q in the procedure's output:\n%s", want, run)
@@ -290,7 +291,68 @@ func TestEditChoosesEditor(t *testing.T) {
 	// EDT, by default now: its start on a new file, its prompt, and QUIT
 	// taken.
 	if out := decodeCapture(t, r.Capture); !strings.Contains(out,
-		"EDIT/OUTPUT=X.TXT LETTER.TXT\r\nInput file does not exist\r\n[EOB]\r\n*QUIT") {
+		"EDIT/OUTPUT=X.TXT LETTER.TXT\r\n\rInput file does not exist\r\n[EOB]\r\n\r*QUIT") {
 		t.Errorf("EDIT didn't run EDT:\n%s", r.Capture)
+	}
+}
+
+// TestEDTLineModeBytes is line mode's bytes at a session's terminal, as
+// VMS 7.1's EDT wrote them (testdata/edt166's T03, I02, I03): a line wider
+// than the terminal broken by EDT at its width (the driver adding no break
+// of its own), a tab to the screen's next stop, INSERT's insert state, and
+// EXIT's summary and the leaving sequence.
+func TestEDTLineModeBytes(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+	s.WriteFile("DUA1:[ALICE]LONG.TXT",
+		"A line of one hundred characters, to see how EDT's line mode shows a line longer than the screen 100",
+		"Tab\tbetween",
+		"Last")
+
+	l, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r := l.RunScript(`
+		WAIT INPUT
+		TYPE "EDIT/EDT LONG.TXT"
+		WAIT INPUT
+		TYPE "T 2"
+		WAIT INPUT
+		TYPE "INSERT"
+		WAIT INPUT
+		TYPE "one"
+		WAIT INPUT
+		TYPE "two"
+		WAIT INPUT
+		KEY CTRL/Z
+		WAIT INPUT
+		TYPE "EXIT"
+		WAIT INPUT
+		TYPE "LOGOUT"
+		WAIT END
+	`)
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+
+	out := decodeCapture(t, r.Capture)
+	blanks := strings.Repeat(" ", 12)
+
+	for _, want := range []string{
+		"EDIT/EDT LONG.TXT\r\n\r    1       A line of one hundred characters, to see how EDT's line mode shows a\r\n" +
+			"\r line longer than the screen 100\r\n\r*",
+		"T 2\r\n\r    2       Tab between\r\n\r*",
+		"INSERT\r\n\r" + blanks + "one\r\n\r" + blanks + "two\r\n\r" + blanks,
+		" Exit ",
+		"\r    2       Tab between\r\n\r*EXIT\r\n\rDUA1:[ALICE]LONG.TXT;2 5 lines\r\n\x1b[m\x1b)B\x1b[;r\x1b[24H\r\x1b>",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in the output:\n%s", want, r.Capture)
+		}
 	}
 }

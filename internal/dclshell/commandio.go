@@ -2,6 +2,7 @@ package dclshell
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dclcmd"
@@ -60,6 +61,14 @@ func (c *Interpreter) CommandIO() *dclcmd.CommandIO {
 			t := env.Terminal()
 
 			return t != nil && t.TakeCancel()
+		},
+		WriteTerminal: func(text string) {
+			// What DCL has queued goes first.
+			if cli := c.subCLI; cli != nil {
+				_ = cli.flush()
+			}
+
+			env.WriteOutput(strings.ReplaceAll(text, "\n", "\r\n"))
 		},
 	}
 }

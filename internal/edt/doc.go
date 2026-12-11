@@ -25,7 +25,9 @@
 //
 // # The terminal
 //
-// A Terminal reads a line after a prompt (ReadLine). At a terminal the
+// A Terminal reads a line after a prompt (ReadLine) and writes EDT's
+// output as it is (Write), line mode's CRs and escape sequences included
+// (output.go has its rules). At a terminal the
 // prompt is written and the line typed is read; in a command procedure
 // the line is the procedure's next one, and no prompt is written. A read
 // can end five ways (InputKind): a line; the input's end (Ctrl/Z at a
@@ -43,7 +45,11 @@
 // EDT line numbers, and the operations every mode shares. Subtask 4 gives
 // it its files (files.go): a FileSystem the caller gives it, which reads
 // the input when the session starts and makes the file EXIT writes, and
-// what EDT says of each. The line commands follow in its later subtasks.
+// what EDT says of each. Subtask 5 gives line mode its frame (line.go):
+// the parser, the range specifier as far as the probe went, TYPE and the
+// implied TYPE, INSERT, EXIT, QUIT, and SET and SHOW SUMMARY, with
+// VMS's bytes at a terminal (output.go). Phase 167 has the rest of line
+// mode.
 //
 // # Files
 //

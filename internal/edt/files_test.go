@@ -50,7 +50,7 @@ func letter() *InputFile {
 func runFiles(t *testing.T, files *fakeFiles, opts Options, reads ...Input) (uint32, string) {
 	t.Helper()
 
-	term := &fakeTerminal{reads: reads, interactive: true}
+	term := &fakeTerminal{reads: reads}
 	opts.Files = files
 	opts.Input = "LETTER.TXT"
 
@@ -322,7 +322,7 @@ func TestExit(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			term := &fakeTerminal{reads: tt.reads, interactive: true}
+			term := &fakeTerminal{reads: tt.reads}
 			opts := tt.opts
 			opts.Files, opts.Input = tt.files, "LETTER.TXT"
 

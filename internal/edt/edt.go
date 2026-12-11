@@ -1,11 +1,6 @@
 package edt
 
-import (
-	"strconv"
-	"strings"
-
-	"github.com/tucats/govax/internal/edt/buffer"
-)
+import "github.com/tucats/govax/internal/edt/buffer"
 
 // InputKind says how a Terminal's read ended (the package's doc).
 type InputKind int
@@ -53,10 +48,6 @@ type Terminal interface {
 	// Interactive reports whether the input is a terminal, where EDT
 	// prompts, rather than a command procedure's lines.
 	Interactive() bool
-
-	// Verify reports whether DCL's verification is on, so that EDT
-	// writes each line it reads from a procedure before acting on it.
-	Verify() bool
 
 	// Size is the terminal's width in columns and its page length in
 	// lines.
@@ -107,6 +98,10 @@ const (
 func Run(t Terminal, opts Options) uint32 {
 	s := &session{term: t, opts: opts, files: opts.Files, buffers: buffer.NewSet(), summary: true}
 
+	if t.Interactive() {
+		s.lead = leadCR
+	}
+
 	if status, ok := s.start(); !ok {
 		return status
 	}
@@ -128,21 +123,19 @@ type session struct {
 	// summary is SET [NO]SUMMARY: whether EXIT and WRITE show the file
 	// they wrote and its count of lines.
 	summary bool
+
+	// lead is what goes before EDT's next output, or its next prompt, at
+	// a terminal (output.go): a CR after a line read, CR LF after a read
+	// a Ctrl/C cancelled, nothing once written.
+	lead string
+
+	// cancelled says a Ctrl/C cancelled a read since the last prompt
+	// for a command, so that "CTRL/C ignored" is said when the command
+	// is done (Decision 18).
+	cancelled bool
 }
 
-// writeLine shows a line as line mode does: its number in twelve columns
-// and its text, or "[EOB]" at the buffer's end.
-func (s *session) writeLine(l buffer.Line, eob bool) {
-	if eob {
-		s.term.Write("[EOB]\n")
-
-		return
-	}
-
-	s.term.Write(l.Num.Column() + l.Text + "\n")
-}
-
-// linePrompt is line mode's prompt.
+// linePrompt is line mode's prompt, after its CR (output.go).
 const linePrompt = "*"
 
 // exitCount is how many Ctrl/Z in a row at the prompt end EDT, as
@@ -155,7 +148,7 @@ func (s *session) lineMode() uint32 {
 	ends := 0
 
 	for {
-		in := s.term.ReadLine(linePrompt)
+		in := s.read(linePrompt)
 
 		switch in.Kind {
 		case InputStopped:
@@ -169,6 +162,9 @@ func (s *session) lineMode() uint32 {
 
 			ends++
 			if ends == exitCount {
+				// QUIT/SAVE (A.6: CR LF, then the leaving sequence).
+				s.leave("\n")
+
 				return StatusSuccess
 			}
 
@@ -176,98 +172,48 @@ func (s *session) lineMode() uint32 {
 
 		case InputCancelled, InputResumed:
 			// An empty line, as Return alone.
-			ends = 0
-
-			s.command("")
-
-			if in.Kind == InputCancelled {
-				s.term.Write("CTRL/C ignored\n")
-			}
-
-			continue
+			in.Text = ""
 		}
 
 		ends = 0
 
-		if !s.term.Interactive() && s.term.Verify() {
-			s.term.Write(in.Text + "\n")
+		done := s.commandLine(in.Text)
+
+		if s.cancelled {
+			s.cancelled = false
+			s.write("CTRL/C ignored\n")
 		}
 
-		if done := s.command(in.Text); done {
+		if done {
 			return StatusSuccess
 		}
 	}
 }
 
-// command does one line-mode command, reporting whether it ended the
-// session. Subtask 4 knows QUIT, EXIT, and SET [NO]SUMMARY; subtask 5
-// gives line mode its parser.
-func (s *session) command(text string) (done bool) {
-	words := strings.Fields(text)
-	if len(words) == 0 {
-		return false
+// read reads a line after prompt, noting how the read ended for what EDT
+// writes next (output.go). A procedure's line read under DCL's
+// verification is shown by DCL, as it shows every data line an image
+// reads.
+func (s *session) read(prompt string) Input {
+	lead := s.lead
+	if lead == "" {
+		lead = leadCR
 	}
 
-	verb := strings.ToUpper(words[0])
+	s.lead = ""
 
-	switch {
-	case verb == "QUIT":
-		return true
+	in := s.term.ReadLine(lead + prompt)
 
-	case verb == "EX" || verb == "EXI" || verb == "EXIT":
-		spec, seq, ok := exitArguments(words[1:])
-		if ok {
-			return s.exit(spec, seq)
-		}
-
-	case verb == "SET" && len(words) == 2:
-		switch strings.ToUpper(words[1]) {
-		case "SUMMARY":
-			s.summary = true
-
-			return false
-		case "NOSUMMARY":
-			s.summary = false
-
-			return false
-		}
+	if !s.term.Interactive() {
+		return in
 	}
 
-	s.term.Write("Unrecognized command\n")
+	s.lead = leadCR
 
-	return false
-}
-
-// exitArguments reads EXIT's file and /SEQUENCE[:initial[:increment]] and
-// /SAVE, a stand-in for subtask 5's parser.
-func exitArguments(words []string) (spec string, seq Sequence, ok bool) {
-	for _, w := range words {
-		upper := strings.ToUpper(w)
-
-		switch {
-		case strings.HasPrefix(upper, "/SA"):
-		case strings.HasPrefix(upper, "/SE"):
-			seq.Given = true
-
-			parts := strings.Split(upper, ":")
-			for i, p := range parts[1:] {
-				n, err := strconv.Atoi(p)
-				if err != nil || i > 1 {
-					return "", Sequence{}, false
-				}
-
-				if i == 0 {
-					seq.Initial, seq.HasInitial = n, true
-				} else {
-					seq.Increment, seq.HasIncrement = n, true
-				}
-			}
-		case spec == "" && !strings.HasPrefix(w, "/"):
-			spec = w
-		default:
-			return "", Sequence{}, false
-		}
+	if in.Kind == InputCancelled {
+		s.lead = leadCancelled
+		s.cancelled = true
 	}
 
-	return spec, seq, true
+	return in
 }

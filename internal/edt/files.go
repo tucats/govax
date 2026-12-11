@@ -134,12 +134,12 @@ func (s *session) start() (uint32, bool) {
 	in, err := s.files.Open(s.opts.Input)
 	if err != nil {
 		if oe, ok := err.(*OpenError); ok {
-			s.term.Write(oe.Text + "\n")
+			s.write(oe.Text + "\n")
 
 			return oe.Status, false
 		}
 
-		s.term.Write(err.Error() + "\n")
+		s.write(err.Error() + "\n")
 
 		return StatusInputMissing, false
 	}
@@ -148,22 +148,20 @@ func (s *session) start() (uint32, bool) {
 
 	switch {
 	case in.Missing && s.opts.NoCreate:
-		s.term.Write(msgInputMissing + "\n" + msgInpFilNexLine + "\n")
+		s.write(msgInputMissing + "\n" + msgInpFilNexLine + "\n")
 
 		return StatusInputMissing, false
 
 	case in.Missing:
-		s.term.Write(msgInputMissing + "\n")
+		s.write(msgInputMissing + "\n")
 
 	case in.NotText:
-		s.term.Write(msgNotText + "\n")
+		s.write(msgNotText + "\n")
 	}
 
 	main := s.buffers.Get(buffer.Main)
 	main.SetSource(inputSource(in))
-
-	l, ok := main.Line(0)
-	s.writeLine(l, !ok)
+	s.showLine(main, 0, 0)
 
 	return 0, true
 }
@@ -267,7 +265,7 @@ func (s *session) exit(spec string, seq Sequence) bool {
 	if spec == "" {
 		// /NOOUTPUT and /READ_ONLY name no output: EXIT must (A.6's B03).
 		if s.opts.ReadOnly || s.opts.Output.Negated {
-			s.term.Write(msgSpecRequired + "\n")
+			s.write(msgSpecRequired + "\n")
 
 			return false
 		}
@@ -315,7 +313,7 @@ func (s *session) writeFile(spec string, lines []buffer.Line, seq Sequence, keep
 	}
 
 	if s.summary {
-		s.term.Write(name + " " + lineCount(len(lines)) + "\n")
+		s.write(name + " " + lineCount(len(lines)) + "\n")
 	}
 
 	return true
@@ -325,11 +323,11 @@ func (s *session) writeFile(spec string, lines []buffer.Line, seq Sequence, keep
 func (s *session) fileError(err error) {
 	switch e := err.(type) {
 	case *CreateError:
-		s.term.Write(msgCreateFailed + "\n" + msgFileName + e.Name + "\n" + e.Text + "\n")
+		s.write(msgCreateFailed + "\n" + msgFileName + e.Name + "\n" + e.Text + "\n")
 	case *WriteError:
-		s.term.Write(msgWriteFailed + "\n" + msgFileName + e.Name + "\n" + e.Text + "\n" + msgNothingWrote + "\n")
+		s.write(msgWriteFailed + "\n" + msgFileName + e.Name + "\n" + e.Text + "\n" + msgNothingWrote + "\n")
 	default:
-		s.term.Write(msgCreateFailed + "\n" + err.Error() + "\n")
+		s.write(msgCreateFailed + "\n" + err.Error() + "\n")
 	}
 }
 

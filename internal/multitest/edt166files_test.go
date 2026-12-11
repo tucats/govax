@@ -54,6 +54,11 @@ var edtFilesProcedure = []string{
 	"$ EDIT/EDT FIXED.DAT",
 	"EXIT",
 	`$ WRITE SYS$OUTPUT F$FILE("FIXED.DAT;2","RFM")," ",F$FILE("FIXED.DAT;2","MRS")`,
+	"$ EDIT/EDT FIXED.DAT",
+	"INSERT;short",
+	"EXIT",
+	"TYPE WHOLE",
+	"QUIT",
 	`$ EDIT/EDT "HOST/h.txt"`,
 	"EXIT",
 	`$ EDIT/EDT "HOST/h.txt"`,
@@ -105,6 +110,17 @@ Input file does not have standard text file format
     1       exactly twenty chars
 DUA1:[EXP]FIXED.DAT;2 2 lines
 FIX 20
+Input file does not have standard text file format
+    1       exactly twenty chars
+    1       exactly twenty chars
+Error writing to output file
+File name:DUA1:[EXP]FIXED.TMP;1
+%RMS-F-RSZ, invalid record size
+No output file written
+    0.1     short
+    1       exactly twenty chars
+    2       twenty chars again..
+[EOB]
     1       host one
 HOST/h.txt 2 lines
     1       host one
@@ -125,9 +141,8 @@ Total of 15 files.
 
 // TestEDTFiles runs edtFilesProcedure: EXIT's new versions and names, its
 // summary, its failures (EDT staying), the start's messages and $STATUS,
-// sequence numbers written and read, a fixed-length file kept, and host
-// files. A line a fixed-length file can't take needs INSERT (subtask 5's
-// TestEDTFixedLine).
+// sequence numbers written and read, a fixed-length file kept and a line
+// it can't take (EDT staying, no .TMP file left), and host files.
 func TestEDTFiles(t *testing.T) {
 	if testproc.Isolate(t) {
 		return

@@ -770,6 +770,7 @@ that drive it.
    and the insert state), EXIT, QUIT [/SAVE], three Ctrl/Z, Ctrl/C's
    "CTRL/C ignored"; long lines and tabs as line mode shows them. The
    rest of Part III answers "Unrecognized command" until Phase 167.
+   (done 2026-12-11)
 6. **The oracle.** The three captures replayed: each script run against
    govax (multitest's `RunScript`, a system with `SYS$SYSDEVICE`, the
    INTERACT skipped), its capture split at the `CASE` notes and
@@ -882,17 +883,19 @@ The author's answers, written into Part B:
 
 ## Where things stand
 
-Subtasks 1 to 4 are done: the survey and its probe, the command with
+Subtasks 1 to 5 are done: the survey and its probe, the command with
 its terminal (EDIT/EDT reaches `internal/edt`), the buffer model
-(`internal/edt/buffer`), and files in and out (the start, EXIT, and their
-messages). Next is subtask 5, line mode's frame.
+(`internal/edt/buffer`), files in and out (the start, EXIT, and their
+messages), and line mode's frame (the parser, ranges, TYPE, the implied
+TYPE, INSERT, EXIT, QUIT, with VMS's bytes). Next is subtask 6, the
+oracle.
 Unconfirmed so far, for Phase 167's probe or DEVIATIONS.md: the numbers
 INSERT gives past 0.01, and five fraction digits as the limit (what EDT
 does with no number left between two lines); numbers from a line with
 more places than the step (2.15, then 2.25); which half of a split line
 keeps its number (Phase 168); a range moved or copied into itself; a `VFC` file EDT didn't write (a batch log);
 stream files; the `.TMP` and rename beyond its message; `/RECOVER`'s
-refusal text; subtask 4's choices (its log); and subtask 2's choices (its log): EDT's qualifiers
+refusal text; subtask 4's and 5's choices (their logs); and subtask 2's choices (its log): EDT's qualifiers
 refused by a bare EDIT that runs the host editor, the Cancel echo kept
 to a Ctrl/C a Go command takes, and the end of a procedure's lines
 ending EDT.
@@ -1067,3 +1070,56 @@ ending EDT.
   back, a fixed file, host files, the directory after). A line a fixed
   file can't take needs INSERT: subtask 5. The existing
   `TestEditChoosesEditor` now sees "Input file does not exist" first.
+- Subtask 5 done: line mode's frame. `internal/edt/line.go`: a line's
+  commands, each after a ";"; a command word shortened to its least
+  letters (T TYPE, I INSERT, EX EXIT, SH SHOW, SET, and QUIT whole); a
+  line starting with a range the implied TYPE, an empty line the next
+  line; the caret under where a command went wrong (the "*" column 1) and
+  the probe's texts ("Unrecognized command", "Unrecognized command
+  option", "Unexpected characters after end of command", "Invalid
+  parameter for SET or SHOW"), and "String was not found" with the current
+  line shown. Ranges: numbers and fractions (the first line at or after;
+  as a range's end the last at or before, so `2 THRU 99` stops at the
+  last line), `.`, `+n`, `-n`, BEGIN, END, WHOLE, REST, BEFORE, THRU and
+  `:` (a range backwards its first line, `2 THRU` line 2), strings in
+  either quote forward from the current line and `-"..."` backward (an
+  unclosed one the rest of the line; case ignored, SET SEARCH GENERAL),
+  `=buffer` (made if need be, made current, alone the whole buffer), and
+  `%` before a word range. TYPE `/BRIEF[:n]` (10) and `/STAY`; INSERT
+  `;text` and the insert state, its lines numbered together at its end
+  (4.01 to 4.12), a Ctrl/C's line an empty one; EXIT's file and
+  qualifiers after it; QUIT `/SAVE`.
+- `internal/edt/output.go`, Decision 15's bytes: a CR before what EDT
+  writes after a read and before its prompts (`\r*`, `\r` and twelve
+  blanks), CR LF after a Ctrl/C's read; a line broken at the terminal's
+  width with `\n\r` before the rest; a tab to the screen's next 8-column
+  stop; the leaving sequence after QUIT's CR LF, EXIT's summary, or EXIT's
+  lone CR under SET NOSUMMARY, and after three Ctrl/Z; none of it in a
+  procedure, where QUIT writes nothing.
+- Two fixes found on the way. DCL already shows each data line an image
+  reads under SET VERIFY (image verification), so subtask 2's own echo
+  doubled them (its test's substring check hid it): the engine's echo and
+  `Terminal.Verify` are gone. And a session's DCL output is a record per
+  line, which held back EDT's leaving sequence (it ends no line):
+  `CommandIO.WriteTerminal` writes EDT's output straight to the terminal,
+  after what DCL has queued, each `\n` a CR LF.
+- Choices no probe settled, logged as unconfirmed: the least letters of
+  INSERT, SET, SHOW, and THRU, and of every qualifier (any shortening
+  that names one); a word that isn't a range keyword in a range, and a
+  line starting with a character that starts nothing, "Unexpected
+  characters" (as `@ATTR` was); BEFORE at the first line shows nothing;
+  `/STAY` with a buffer leaves the current buffer as it was; a string
+  found on the current line from its start (Phase 167 keeps where in the
+  line the last one was); `/BRIEF` counts a tab as one character;
+  INSERT's "No room for the lines inserted" when no numbers are left
+  (govax's text); a line broken at the width in a procedure too; a
+  procedure's insert state ends at the input's end.
+- Tests: `internal/edt`'s `TestTypeForms`, `TestImpliedType`,
+  `TestAbbreviationsAndLongLines`, `TestInsert`, `TestInsertPrompts`,
+  `TestExitLeaves` (the probe's T01 to T03, C01, I01, I02, B10, X03 as
+  transcripts, byte for byte) and `TestLineModeFrame` rewritten for the
+  bytes; multitest's `TestEDTLineModeBytes` (a session's terminal: the
+  long line with no break of the driver's, the tab, the insert state, the
+  summary and leaving sequence), `TestEDTFiles` now with a line a fixed
+  file can't take (RSZ, EDT staying, no `.TMP` left), and the keys and
+  procedure tests' expectations for the new bytes.

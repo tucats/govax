@@ -210,6 +210,12 @@ type CommandIO struct {
 	// Cancelled reports whether a Ctrl/C the command takes was typed
 	// since it last asked or read, and forgets it.
 	Cancelled func() bool
+
+	// WriteTerminal writes text to the terminal as it is, each "\n" a CR
+	// LF, after what DCL has written: for a command that writes what
+	// isn't whole lines (EDT's CRs and escape sequences), which the
+	// command's output, a record per line, would hold back.
+	WriteTerminal func(text string)
 }
 
 // offload runs work as an offloaded computation (Offload): what it reads
