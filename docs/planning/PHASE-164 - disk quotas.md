@@ -524,7 +524,52 @@ batch job ([200,201], no privileges) for a user held to a quota.
   Return after 20 seconds. The script parses with the driver; it hasn't
   run.
 
+- Subtask 2, the first pass (the author's run, 2026-12-11,
+  `testdata/dq164/vax/dq164.raw`). M3A stopped at a `_UIC:` prompt the
+  script didn't answer, which lost M3A's end and all of U4A. U5A never
+  reached TESTER's limit: REBUILD had already given TESTER [0,0]'s
+  1000/100, so the ADD of 200/50 was DUPDSKQUOTA, and the append loop's
+  symbol was too long for DCL. T9A stalled because a plain DISMOUNT
+  unloads RQ1. The author copied the volume as left
+  (`testdata/disks/dq164.vms`). What the pass settled already (subtask 3
+  will write it up in A.7):
+  - **QUOTA.SYS**: `[000000]QUOTA.SYS;1`, file (18,1,0) here, owner
+    [1,4], `(S:RWED,O:RWED,G:RE,W:)`, sequential, **fixed 32-byte
+    records**, contiguous, allocation 1, extend 0, end of file block 2
+    (the whole block), back link the MFD. A record is Figure 1-7's: flags
+    (1 for an entry in use), UIC, usage, quota, overdraft, then three
+    zero longwords. CREATE writes [0,0] with **1000/100**. A removed
+    entry is zeroed and the next ADD takes its slot. REBUILD and
+    /REPAIR append the owners they find. An identifier's entry holds its
+    value (%X80010005).
+  - **Usage counts the header**: a directory of 1 block is charged 2,
+    and a file of 100 blocks 101. The file's allocation is charged, not
+    its end of file. A file of no blocks is charged 1.
+  - **The commands' words**: SYSMAN's errors are `%SYSMAN-I-NODERR,
+    error returned from node SIMVAX` with the cause on a second line
+    (`-SYSTEM-F-DUPDSKQUOTA`, `-SYSTEM-F-NODISKQUOTA`,
+    `-SYSTEM-F-QFNOTACT`, `-SYSTEM-W-NOSUCHFILE`, `-SYSTEM-W-DUPFILENAME`
+    for a second CREATE, `-SMI-E-INVUIC`, `-SYSMAN-E-INVPERMQUOTA`).
+    SHOW's table has a heading line and names UICs as `[PROT93,TESTER]`.
+    SHOW QUOTA's two lines are indented two spaces and end `on DUA1`,
+    with `$STATUS` %X00030001. MOUNT/QUOTA with no file is
+    `%MOUNT-W-QUOTAFNF` over `-SYSTEM-W-NOSUCHFILE`, and the volume still
+    mounts. ANALYZE's INCQUOTA is a **warning** in two lines.
+    `REMOVE [0,0]` worked.
+  - **VMS 7.1 VAX still has `SYS$SYSTEM:DISKQUOTA.EXE`** (33 blocks), the
+    old utility, beside SYSMAN.EXE.
+- Subtask 2, the second pass prepared: `genscriptb.py` writes
+  `dq164b.script` (9 cases) from the volume the first pass left. It
+  redoes M3A's end, U4A, U5A (TESTER set by MODIFY, 250-byte records),
+  and T9A's mounts with DISMOUNT/NOUNLOAD. The helpers moved to
+  `probelib.py`; `genscript.py` still writes the first pass's script
+  byte for byte.
+
 ## Where things stand
 
-- Subtask 2's run is the author's: `testdata/dq164/README.md`, "Running
-  it". Subtask 3 reads its log and the container VMS leaves.
+- Subtask 2's second pass is the author's to run:
+  `testdata/dq164/README.md`, "The second pass". Subtask 3 reads both
+  logs and `testdata/disks/dq164.vms`.
+- Whether govax should also supply DISKQUOTA.EXE (Decision 13 left it
+  out "unless the probe finds VMS 7.1 still has it", and it does) is
+  for the author to decide.

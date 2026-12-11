@@ -13,9 +13,13 @@ govax wrote, on VMS) are round 2's, subtask 10.
 
 | File | What it holds |
 | ---- | ------------- |
-| `genscript.py` | Writes `dq164.script`; run it after changing it |
-| `dq164.script` | The cases, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
-| `vax/dq164.raw` | VMS's bytes, the log of the run (not yet run) |
+| `probelib.py` | The statements both scripts are made of |
+| `genscript.py` | Writes `dq164.script`, the first pass; run it after changing it |
+| `dq164.script` | The first pass's cases, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
+| `vax/dq164.raw` | VMS's bytes, the log of the first pass (2026-12-11) |
+| `genscriptb.py` | Writes `dq164b.script`, the second pass |
+| `dq164b.script` | The second pass's cases |
+| `vax/dq164b.raw` | The second pass's log (not yet run) |
 
 ## The volume
 
@@ -117,3 +121,65 @@ script attaches `testdata/disks/dq164.dsk` by that relative path):
    VMS's own quota volume, for govax's reading of QUOTA.SYS and its
    ANALYZE to be checked against. Don't run step 1 again before subtask 3
    has read them.
+
+## The first pass (2026-12-11)
+
+`vax/dq164.raw`. S00 to M2A ran, and so did U6A, R7A, F8A, and T9A's
+SHOW QUOTA steps. Three things went wrong:
+
+- **M3A stopped** at `DISKQUOTA SHOW/DEVICE=DUA1:`, which has no owner
+  and asks `_UIC: `. The script's Return only made it ask again. The rest
+  of M3A was lost, and U4A's commands went to SYSMAN until the author got
+  back to DCL, so all of U4A was lost too.
+- **U5A never reached the limit.** M2A's REBUILD had given TESTER an
+  entry with [0,0]'s 1000/100, because TESTER owns `[TESTER]`. M3A's ADD
+  of 200/50 was DUPDSKQUOTA, and the append loop's 500-byte symbol was
+  too long for a DCL command (`%DCL-W-TKNOVF`). The job's SHOW QUOTA
+  lines still show what each file is charged. SYNCHRONIZE came after the
+  job had ended (`%JBC-E-NOSUCHENT`), which did no harm.
+- **T9A stalled** at its first MOUNT after a DISMOUNT. A plain DISMOUNT
+  unloads RQ1, so MOUNT asked the operator for the volume. The run was
+  stopped there, before T9A's DELETE of QUOTA.SYS and before Z99, so the
+  identifier DQ164ID is still in the VAX's RIGHTSLIST. The author copied
+  the container as the pass left it to `testdata/disks/dq164.vms`.
+
+M3A's `REMOVE [0,0]` worked, though the manual says it can't, and the
+`ADD [0,0]` after it made [0,0] 0/0. REBUILD and /REPAIR then gave new
+entries 0/0.
+
+## The second pass
+
+`dq164b.script` starts from the volume as the first pass left it, and
+does what that pass lost:
+
+| Case | What |
+| ---- | ---- |
+| S00 | MK, the terminal, DQ164ID still in RIGHTSLIST |
+| B0A | `dq164.dsk` attached and mounted: are quotas on after a plain MOUNT? |
+| B3A | [0,0] put back to 1000/100; SHOW with no owner (answering `_UIC:` with `*`); /OUTPUT; DELETE and ADD of [300,4]; ADD with the defaults; ENABLE while on, DISABLE twice, ADD while off; the file dumped |
+| B4A | The first pass's U4A, with owner changes to an owner over its quota ([300,1]) and one whose quota is 0 ([600,1]), and an owner change without EXQUOTA |
+| B5A | U5A again: TESTER set to 200/50 by MODIFY; 250-byte records, at most 300; COPY of a file with data; a pause before SYNCHRONIZE |
+| B6A | MODIFY below the usage, of an owner with usage ([300,3] after B4A, [300,1]) |
+| B8A | The file dumped |
+| B9A | T9A's mounts with DISMOUNT/NOUNLOAD; DELETE of QUOTA.SYS while quotas are on, last |
+| Z99 | RQ1 detached, DQ164ID removed, the terminal and files put back |
+
+To run it:
+
+1. Don't make the container again: `testdata/disks/dq164.dsk` is the
+   volume the first pass left (and `dq164.vms` its copy, which this pass
+   doesn't touch).
+2. Start simh behind the driver as before, with the new script and log:
+
+        python3 testdata/tt143/ttprobe.py --ctrl-e --script testdata/dq164/dq164b.script --log testdata/dq164/vax/dq164b.raw -- vax <your simh .ini>
+
+3. Log in as SYSTEM, check that DUA1: isn't mounted, and press Ctrl/\ at
+   the `$ ` prompt. If a step stops at its timeout, get back to the
+   prompt the case expects (`SYSMAN> ` or `$ `) before Ctrl/\. A MOUNT
+   asking the operator for the volume means a drive was unloaded: Ctrl/Y,
+   then Ctrl/E and `set rq1 online` (or detach and attach it again),
+   `continue`.
+
+It changes the VAX as the first pass does, and Z99 removes DQ164ID.
+B9A's DELETE may take QUOTA.SYS off `dq164.dsk`; `dq164.vms` keeps the
+first pass's volume.
