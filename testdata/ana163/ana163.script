@@ -34,6 +34,12 @@ WAIT "ENDMARK" 60
 
 CASE V0A ANA0 attached: the device not mounted, and devices that aren't disks
 NEEDS ctrl-e
+SEND "\x19"
+SLEEP 2
+SEND "\r"
+SEND "DISMOUNT DUA1:\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
 SEND "\x05"
 WAIT "sim> "
 SEND "detach rq1\r"
@@ -191,6 +197,9 @@ WAIT "ENDMARK"
 SEND "SET PROTECTION=W:RE ANA163T.COM\r"
 SEND "MK\r"
 WAIT "ENDMARK" 60
+SEND "START/QUEUE SYS$BATCH\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
 SEND "SUBMIT/USER=TESTER/NOPRINTER/LOG=SYS$SYSDEVICE:[TESTER]ANA163T.LOG ANA163T.COM\r"
 SEND "MK\r"
 WAIT "ENDMARK" 60
@@ -213,6 +222,12 @@ WAIT "ENDMARK" 60
 
 CASE V1A ANA1 (headers): mounted and analyzed
 NEEDS ctrl-e
+SEND "\x19"
+SLEEP 2
+SEND "\r"
+SEND "DISMOUNT DUA1:\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
 SEND "\x05"
 WAIT "sim> "
 SEND "detach rq1\r"
@@ -279,6 +294,12 @@ WAIT "ENDMARK" 60
 
 CASE V2A ANA2 (bitmaps): mounted and analyzed
 NEEDS ctrl-e
+SEND "\x19"
+SLEEP 2
+SEND "\r"
+SEND "DISMOUNT DUA1:\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
 SEND "\x05"
 WAIT "sim> "
 SEND "detach rq1\r"
@@ -339,6 +360,12 @@ WAIT "ENDMARK" 60
 
 CASE V3A ANA3 (directories): mounted and analyzed
 NEEDS ctrl-e
+SEND "\x19"
+SLEEP 2
+SEND "\r"
+SEND "DISMOUNT DUA1:\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
 SEND "\x05"
 WAIT "sim> "
 SEND "detach rq1\r"
@@ -405,6 +432,12 @@ WAIT "ENDMARK" 60
 
 CASE V4A ANA4 (lost files): mounted and analyzed
 NEEDS ctrl-e
+SEND "\x19"
+SLEEP 2
+SEND "\r"
+SEND "DISMOUNT DUA1:\r"
+SEND "MK\r"
+WAIT "ENDMARK" 60
 SEND "\x05"
 WAIT "sim> "
 SEND "detach rq1\r"

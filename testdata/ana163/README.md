@@ -13,6 +13,7 @@ phase doc's A.6 lists the questions it asks.
 | `genscript.py` | Writes `ana163.script`; run it after changing it |
 | `ana163.script` | The cases, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
 | `vax/ana163.raw` | VMS's bytes, the log of the run (to come) |
+| `vax/ana163-run1.raw` | The first run's log (2026-12-10): S00 to V0E sound; it hung in V0F (below) |
 
 ## The volumes
 
@@ -58,7 +59,19 @@ no harm. If the utility throws away type-ahead before it prompts, the
 step stops at its timeout: answer the prompts by hand (N for ANA3, Y for
 ANA4), then press Ctrl/\ to go on with the next case.
 
+## The first run
+
+The first run (`vax/ana163-run1.raw`) hung in V0F: SYS$BATCH was
+stopped, so the batch job stayed pending and SYNCHRONIZE waited for
+good; V0F never dismounted ANA0, and V1A's swap of RQ1 under the mounted
+volume left VMS in mount verification ("contains the wrong volume") for
+the rest of the run. Since then V0F starts SYS$BATCH before it submits,
+and each volume's first case interrupts whatever the case before left
+hanging (Ctrl/Y) and dismounts DUA1: before simh touches RQ1.
+
 ## What the run changes on the VAX
+
+- SYS$BATCH is started (V0F), and left started.
 
 - RQ1 (DUA1:) is detached at the start of each volume's cases, set to an
   RX33, and attached to the volume; Z99 leaves it detached. If your

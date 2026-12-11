@@ -74,6 +74,15 @@ def simh(*commands):
 
 
 def attach(n):
+    """Puts volume n on RQ1. A step the case before left hanging is
+    interrupted first (Ctrl/Y), and DUA1: dismounted, so that no volume
+    is ever swapped out from under a mount (the first run's V0F hung, and
+    V1A's swap left VMS in mount verification for the rest of the run).
+    When the case before finished, the DISMOUNT just fails."""
+    emit('SEND "\\x19"')
+    emit("SLEEP 2")
+    emit('SEND "\\r"')
+    do("DISMOUNT DUA1:")
     simh("detach rq1", "set rq1 rx33", f"attach rq1 testdata/disks/ana163-{n}.dsk")
 
 
@@ -150,6 +159,9 @@ emit('SEND "\\x1a"')
 emit('SEND "MK\\r"')
 emit('WAIT "ENDMARK"')
 do("SET PROTECTION=W:RE ANA163T.COM")
+# The batch queue was stopped on the first run, and SYNCHRONIZE waited
+# for good; starting a queue already started just says so.
+do("START/QUEUE SYS$BATCH")
 do("SUBMIT/USER=TESTER/NOPRINTER/LOG=SYS$SYSDEVICE:[TESTER]ANA163T.LOG ANA163T.COM")
 do("SYNCHRONIZE/ENTRY='$ENTRY'", 120)
 do("TYPE SYS$SYSDEVICE:[TESTER]ANA163T.LOG")
