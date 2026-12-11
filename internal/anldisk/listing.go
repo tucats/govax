@@ -73,9 +73,15 @@ func uicText(group, member uint16) string {
 //
 // device is the device's full name, with its node. A run with /LIST has
 // no such line, nor one with /NOOUTPUT (Phase 88's run; the Phase 163
-// probe, V0C and V0D).
-func Started(device string, at vmstime.VMSTime) string {
-	return fmt.Sprintf("Analyze/Disk_Structure for %s started on %s\n\n", device, ascTime(at))
+// probe, V0C and V0D). A repair names itself: "Analyze/Disk_Structure/Repair
+// for" (the probe, V0F).
+func Started(device string, at vmstime.VMSTime, repair bool) string {
+	what := "Analyze/Disk_Structure"
+	if repair {
+		what += "/Repair"
+	}
+
+	return fmt.Sprintf("%s for %s started on %s\n\n", what, device, ascTime(at))
 }
 
 // ascTime is a time as $ASCTIM writes it: a day before the 10th has a

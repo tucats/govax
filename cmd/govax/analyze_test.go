@@ -138,6 +138,26 @@ func TestAnalyzeDiskStructure(t *testing.T) {
 		t.Errorf("--list:\n%s", out.String())
 	}
 
+	// --repair: the same report, the file entered in [SYSLOST], and the
+	// next run clean.
+	out.Reset()
+	if err := analyzeDiskStructure([]string{path}, analyzeFlags{diskStructure: true, repair: true}, &out); err != nil {
+		t.Fatal(err)
+	}
+
+	if out.String() != want {
+		t.Errorf("--repair:\n%s\nwant\n%s", out.String(), want)
+	}
+
+	out.Reset()
+	if err := analyzeDiskStructure([]string{path}, analyzeFlags{diskStructure: true}, &out); err != nil {
+		t.Fatal(err)
+	}
+
+	if clean := want[:strings.Index(want, "%ANALDISK-W")]; out.String() != clean {
+		t.Errorf("after --repair:\n%s", out.String())
+	}
+
 	// A file that is no volume: FINDHOME.
 	junk := filepath.Join(t.TempDir(), "junk.dsk")
 	if err := os.WriteFile(junk, make([]byte, 100*512), 0o600); err != nil {

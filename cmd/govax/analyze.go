@@ -29,6 +29,7 @@ type analyzeFlags struct {
 
 	diskStructure bool // --disk-structure: ANALYZE/DISK_STRUCTURE of a container
 	list          bool // --list: with it, the index file's listing too
+	repair        bool // --repair: with it, the volume repaired
 }
 
 // analyze holds the analyze subcommand's options.
@@ -75,6 +76,16 @@ var analyzeGrammar = func() []cli.Option {
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.list = true
+
+				return nil
+			},
+		},
+		{
+			LongName:    "repair",
+			Description: "With --disk-structure, repair what it finds, as /REPAIR does",
+			OptionType:  cli.BooleanType,
+			Action: func(c *cli.Context) error {
+				analyze.repair = true
 
 				return nil
 			},
@@ -159,8 +170,8 @@ func analyzeCmd(c *cli.Context) error {
 		return analyzeDiskStructure(params, analyze, os.Stdout)
 	}
 
-	if analyze.list {
-		return fmt.Errorf("analyze: --list needs --disk-structure")
+	if analyze.list || analyze.repair {
+		return fmt.Errorf("analyze: --list and --repair need --disk-structure")
 	}
 
 	if len(params) == 0 {
@@ -241,7 +252,8 @@ func analyzeCommand(files []string, f analyzeFlags) (string, error) {
 // blocks directly, with no machine and no system volume, so a volume
 // can be checked before govax mounts it, after a crash, the system
 // volume too. The messages, and with --list the listing, are written to
-// w, as the console command writes them.
+// w, as the console command writes them. With --repair, the container is
+// opened for write and repaired as /REPAIR repairs a mounted volume.
 func analyzeDiskStructure(containers []string, f analyzeFlags, w io.Writer) error {
 	if len(containers) == 0 {
 		return fmt.Errorf("analyze: expected a container file")
@@ -254,7 +266,17 @@ func analyzeDiskStructure(containers []string, f analyzeFlags, w io.Writer) erro
 	now := vmstime.FromTime(time.Now())
 
 	for _, path := range containers {
-		report, err := rms.AnalyzeContainer(path, now)
+		var (
+			report *anldisk.Report
+			failed []anldisk.Finding
+			err    error
+		)
+
+		if f.repair {
+			report, failed, err = rms.RepairContainer(path, anldisk.Options{Now: now})
+		} else {
+			report, err = rms.AnalyzeContainer(path, now)
+		}
 
 		var fatal *anldisk.FatalError
 
@@ -265,7 +287,7 @@ func analyzeDiskStructure(containers []string, f analyzeFlags, w io.Writer) erro
 			return fmt.Errorf("analyze: %w", err)
 		}
 
-		for _, finding := range report.Findings {
+		for _, finding := range append(report.Findings, failed...) {
 			fmt.Fprintln(w, finding.Message())
 		}
 

@@ -27,12 +27,13 @@ import (
 // the credentials of the process asking (Decision 6): it needs read and
 // write access to INDEXF.SYS and BITMAP.SYS, as the utilities manual
 // says (else ANALDISK-F-OPENINDEX or OPENBITMAP, with SS$_NOPRIV), and a
-// directory it may not read is skipped (NOPRIVDIRSUM). now is the time
-// a date in the future is later than.
+// directory it may not read is skipped (NOPRIVDIRSUM). opts says when
+// now is, and, for /REPAIR, the repairs to decide on (RepairDiskStructure
+// carries them out); the access rules are filled in here.
 //
 // The error is an *anldisk.FatalError for a volume the engine can't
 // analyze, or a read error.
-func (t *MountTable) AnalyzeDiskStructure(creds security.Credentials, device string, now vmstime.VMSTime) (*anldisk.Report, error) {
+func (t *MountTable) AnalyzeDiskStructure(creds security.Credentials, device string, opts anldisk.Options) (*anldisk.Report, error) {
 	vol, ok := t.Lookup(device)
 	if !ok {
 		return nil, fmt.Errorf("rms: %s: not mounted", normalizeDeviceName(device))
@@ -67,21 +68,17 @@ func (t *MountTable) AnalyzeDiskStructure(creds security.Credentials, device str
 		return nil, &anldisk.FatalError{Ident: "OPENBITMAP", Args: []any{1}, Status: ssNoPriv}
 	}
 
-	opts := anldisk.Options{
-		Now: now,
+	// An accessed file may be written to now (ods2 doesn't say which
+	// accessors write): its end of file isn't checked.
+	opts.OpenForWrite = vol.Accessed
 
-		// An accessed file may be written to now (ods2 doesn't say
-		// which accessors write): its end of file isn't checked.
-		OpenForWrite: vol.Accessed,
+	// A directory's entries are read for the walk as a wildcard search
+	// would read them: with R. A header that can't be read here is the
+	// engine's to report, so it is let through.
+	opts.CanRead = func(fid ondisk.Fid) bool {
+		dir, err := vol.OpenFID(fid)
 
-		// A directory's entries are read for the walk as a wildcard
-		// search would read them: with R. A header that can't be read
-		// here is the engine's to report, so it is let through.
-		CanRead: func(fid ondisk.Fid) bool {
-			dir, err := vol.OpenFID(fid)
-
-			return err != nil || may(creds, vol, &dir.Header, security.Read)
-		},
+		return err != nil || may(creds, vol, &dir.Header, security.Read)
 	}
 
 	return anldisk.Analyze(dev.Container, opts)

@@ -68,6 +68,20 @@ type Options struct {
 	// entries; a directory that can't be read is skipped, and then no lost
 	// file is entered anywhere (NOPRIVDIRSUM).
 	CanRead func(fid ondisk.Fid) bool
+
+	// Repair is /REPAIR: each finding's repair is decided as it is made,
+	// the engine's picture of the volume changed to match, and the repairs
+	// recorded in Report.Repairs for Report.Apply (repair.go).
+	Repair bool
+
+	// Confirm, when not nil, is /CONFIRM: asked about each repair the
+	// messages manual doesn't make without asking, just after the finding
+	// is reported (just before, for BADDIR, as VMS 7.1 asked).
+	Confirm func(f Finding) Answer
+
+	// Emit, when not nil, is given each finding as it is made, so that a
+	// caller asking Confirm can show the finding first.
+	Emit func(f Finding)
 }
 
 // Date names one of a header's dates, for a repair that sets it.
@@ -83,7 +97,7 @@ const (
 // RepairKind is what /REPAIR does about a finding.
 type RepairKind int
 
-// The repairs, each as the messages manual says VMS's utility makes it.
+// The repairs, each as VMS 7.1's utility made it (repair.go).
 const (
 	// NoRepair: the finding is reported only.
 	NoRepair RepairKind = iota
@@ -93,10 +107,11 @@ const (
 	DeleteHeader
 
 	// SetDate: the header's Date is set to now (FUTCREDAT, FUTREVDAT,
-	// FUTBAKDAT).
+	// FUTBAKDAT); a directory BADDIR's repair changed is revised so.
 	SetDate
 
-	// DeleteFile: the file is deleted, its blocks freed (DELHEADER).
+	// DeleteFile: the file is deleted, its blocks freed (DELHEADER, and
+	// LOSTHEADER under /CONFIRM's D).
 	DeleteFile
 
 	// SetEndOfFile: the end of file is set to the end of the allocation,
@@ -116,8 +131,8 @@ const (
 	SetExtensionBacklink
 
 	// DeleteLostExtension: lost extension header File is rewritten as
-	// deleted and its bit cleared, and the blocks it maps freed
-	// (LOSTEXTHDR; VMS 7.1 reported none of them, counting them in use).
+	// deleted and its bit cleared (LOSTEXTHDR); the blocks it mapped are
+	// then ALLOCEXT's.
 	DeleteLostExtension
 
 	// MarkFree and MarkAllocated: Count blocks from LBN are marked free
@@ -128,12 +143,9 @@ const (
 	// RemoveEntry: Name;Version is removed from directory Dir (BADDIRENT).
 	RemoveEntry
 
-	// SetBacklink: File's back link is set to directory Dir (BACKLINK).
-	SetBacklink
-
-	// EnterLost: File, Fid, is entered under Name;Version in [SYSLOST], or,
-	// for a lost directory whose parent is known, in that parent, Dir
-	// (LOSTHEADER).
+	// EnterLost: File, Fid, is entered under Name;Version in [SYSLOST],
+	// made if missing, its back link set to it (LOSTHEADER, and BACKLINK
+	// as VMS 7.1 mended one); LBN is its header's block.
 	EnterLost
 
 	// RewriteHome: the home block at LBN is rewritten from the valid one
@@ -144,6 +156,22 @@ const (
 	RewriteHome
 	CopyIndexHeader
 	RewriteSCB
+
+	// ClearLock: File's deaccess lock is cleared (LOCKHEADER).
+	ClearLock
+
+	// RenameDirectory: directory file File, entered in Dir as
+	// OldName;Version, is renamed Name;1, in its header and its entry
+	// (DIRNAME).
+	RenameDirectory
+
+	// ClearDirectoryBit: File's directory characteristic is cleared
+	// (BADDIRATTR).
+	ClearDirectoryBit
+
+	// TruncateDirectory: the directory block at LBN is written as Raw, its
+	// records from the bad one on dropped (BADDIR).
+	TruncateDirectory
 )
 
 // Repair is what /REPAIR does about one finding.
@@ -161,7 +189,8 @@ type Repair struct {
 	Name    string
 	Version uint16
 
-	// LBN and Count are the blocks a bitmap repair changes.
+	// LBN and Count are the blocks a bitmap repair changes; LBN is the
+	// block a header or block repair writes.
 	LBN, Count uint32
 
 	// Date is SetDate's date.
@@ -174,6 +203,17 @@ type Repair struct {
 	// and a lost extension header's are made without asking (the messages
 	// manual: "The /CONFIRM qualifier is ignored").
 	Confirm bool
+
+	// MayDelete says /CONFIRM offers to delete the file instead (a lost
+	// file that isn't a directory: "(D, Y or N)").
+	MayDelete bool
+
+	// OldName is RenameDirectory's name before.
+	OldName string
+
+	// Raw, in a repair Report.Repairs holds, is the block it writes: the
+	// header as repaired (LBN its block), or as deleted.
+	Raw []byte
 }
 
 // Finding is one problem: its ANALDISK message and the message's $FAO
@@ -232,19 +272,34 @@ type Report struct {
 	// header and its extension headers each.
 	Files []FileInfo
 
-	// DirectoryErrors says stage 5 found a directory or entry it called
-	// bad, so lost files aren't entered (LOSTSCAN); Unreadable, that a
-	// directory couldn't be read (NOPRIVDIRSUM).
-	DirectoryErrors, Unreadable bool
+	// Unreadable says a directory couldn't be read (NOPRIVDIRSUM), so lost
+	// files aren't entered.
+	Unreadable bool
 
 	// BitsToSet are the file numbers whose headers are valid but whose
 	// index file bitmap bits are clear: VMS reports nothing, and /REPAIR
 	// sets the bits (see checkHeaders).
 	BitsToSet []uint32
+
+	// Repairs are the repairs decided on (Options.Repair), in the order
+	// Apply carries them out.
+	Repairs []Repair
+
+	// now is the run's time, a revision's date.
+	now vmstime.VMSTime
+
+	// emit is Options.Emit.
+	emit func(Finding)
 }
 
 // add records a finding.
-func (r *Report) add(f Finding) { r.Findings = append(r.Findings, f) }
+func (r *Report) add(f Finding) {
+	r.Findings = append(r.Findings, f)
+
+	if r.emit != nil {
+		r.emit(f)
+	}
+}
 
 // FatalError is a volume the engine can't analyze at all: no valid home
 // block, no index file header (FINDHOME, FINDIHD, OPENINDEX,
@@ -265,7 +320,7 @@ func (e *FatalError) Error() string {
 // Analyze checks the volume on disk and reports what it finds. The error is
 // a *FatalError for a volume too damaged to analyze, or a read error.
 func Analyze(disk Disk, opts Options) (*Report, error) {
-	s := &scan{disk: disk, opts: opts, report: &Report{}}
+	s := &scan{disk: disk, opts: opts, report: &Report{now: opts.Now, emit: opts.Emit}}
 
 	if err := s.volume(); err != nil { // stage 1
 		return nil, err

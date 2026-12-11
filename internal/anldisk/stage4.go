@@ -8,9 +8,11 @@ import (
 // claim (stage 3's claim). A run of clusters marked allocated that no file
 // claims is ALLOCCLR; a run of claimed clusters marked free is ALLOCSET,
 // the dangerous one, since the blocks could be handed out again. Then each
-// file's blocks another file claims too (MULTALLOC). VMS 7.1 reported no
-// ALLOCEXT, a lost extension header's clusters counting as claimed (the
-// Phase 163 probe), so neither does this.
+// file's blocks another file claims too (MULTALLOC). On a scan VMS 7.1
+// reported no ALLOCEXT, a lost extension header's clusters counting as
+// claimed (the Phase 163 probe); on /REPAIR, which deletes such a header
+// in stage 3, its blocks still marked allocated are ALLOCEXT, a finding
+// for each of its extents, after the ALLOCCLR and ALLOCSET runs.
 func (s *scan) bitmap() error {
 	bm, ok := s.headers[ondisk.BitmapFileFid.Number()]
 	if !ok || bm.badMap {
@@ -39,14 +41,28 @@ func (s *scan) bitmap() error {
 		bits = append(bits, raw...)
 	}
 
+	// A file a repair deleted in stage 3 has its clusters freed by then.
+	isFree := func(c uint32) bool {
+		return uint32(len(bits))*8 > c && (ondisk.BitmapTest(bits, c) || s.freed[c]) // a set bit is a free cluster
+	}
+
+	lost := map[uint32]bool{}
+	for _, x := range s.lostExtents {
+		for i := uint32(0); i < x.Count; i++ {
+			lost[(x.StartLBN+i)/s.cluster] = true
+		}
+	}
+
 	// kind is a cluster's finding: "" when the bitmap is right.
 	kind := func(c uint32) string {
-		allocated := uint32(len(bits))*8 <= c || !ondisk.BitmapTest(bits, c) // a set bit is a free cluster
+		allocated := uint32(len(bits))*8 <= c || !isFree(c)
 		claimed := s.claims[c] > 0 || reserved(c)
 
 		switch {
 		case claimed && !allocated:
 			return "ALLOCSET"
+		case !claimed && allocated && lost[c]:
+			return "ALLOCEXT"
 		case !claimed && allocated && uint32(len(bits))*8 > c:
 			return "ALLOCCLR"
 		}
@@ -64,19 +80,19 @@ func (s *scan) bitmap() error {
 	for c := uint32(0); c < total; c++ {
 		blocks := min((c+1)*s.cluster, s.disk.Blocks()) - c*s.cluster
 
-		free := uint32(len(bits))*8 > c && ondisk.BitmapTest(bits, c)
+		free := isFree(c)
 		if free {
 			s.freeNow += blocks
 		}
 
-		if k := kind(c); k == "ALLOCCLR" || (k == "" && free) {
+		if k := kind(c); k == "ALLOCCLR" || k == "ALLOCEXT" || (k == "" && free) {
 			s.freeRight += blocks
 		}
 	}
 
 	for c := uint32(0); c < total; {
 		k := kind(c)
-		if k == "" {
+		if k == "" || k == "ALLOCEXT" {
 			c++
 
 			continue
@@ -94,8 +110,24 @@ func (s *scan) bitmap() error {
 			repair.Kind = MarkAllocated
 		}
 
-		s.report.add(Finding{Stage: 4, Ident: k, Args: []any{first, last, 1}, Repair: repair})
+		if s.offer(Finding{Stage: 4, Ident: k, Args: []any{first, last, 1}, Repair: repair}) == AnswerYes {
+			s.accept(repair)
+		}
+
 		c = end + 1
+	}
+
+	// The lost extension headers' extents, as VMS 7.1 gave them (ANA1's
+	// "LBN 473 to 474", one extent of two blocks).
+	for _, x := range s.lostExtents {
+		if x.Count == 0 || kind(x.StartLBN/s.cluster) != "ALLOCEXT" {
+			continue
+		}
+
+		repair := Repair{Kind: MarkFree, LBN: x.StartLBN, Count: x.Count}
+		if s.offer(Finding{Stage: 4, Ident: "ALLOCEXT", Args: []any{x.StartLBN, x.StartLBN + x.Count - 1, 1}, Repair: repair}) == AnswerYes {
+			s.accept(repair)
+		}
 	}
 
 	s.multiplyAllocated()

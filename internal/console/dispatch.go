@@ -1204,6 +1204,8 @@ func (d *Dispatcher) bindGrammar() {
 			OutputFile: r.String("OUTPUT"),
 			List:       r.Present("LIST") && !r.Negated("LIST") && !r.Defaulted("LIST"),
 			ListFile:   r.String("LIST"),
+			Repair:     r.Present("REPAIR") && !r.Negated("REPAIR"),
+			Confirm:    r.Present("CONFIRM") && !r.Negated("CONFIRM"),
 		})
 	})
 

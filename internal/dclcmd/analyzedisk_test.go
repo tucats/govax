@@ -19,6 +19,15 @@ var startLine = regexp.MustCompile(`^Analyze/Disk_Structure for _GOVAX\$DUA1: st
 func analyzeDiskSystem(t *testing.T, harm func(*damage.Volume) error) *consoletest.System {
 	t.Helper()
 
+	s, _ := analyzeDiskVolume(t, harm)
+
+	return s
+}
+
+// analyzeDiskVolume is analyzeDiskSystem, with the volume's container.
+func analyzeDiskVolume(t *testing.T, harm func(*damage.Volume) error) (*consoletest.System, string) {
+	t.Helper()
+
 	path := filepath.Join(t.TempDir(), "sample.dsk")
 	if err := damage.BuildSample(path, "SAMPLE"); err != nil {
 		t.Fatal(err)
@@ -42,7 +51,7 @@ func analyzeDiskSystem(t *testing.T, harm func(*damage.Volume) error) *consolete
 		t.Fatalf("MOUNT:\n%s", got)
 	}
 
-	return s
+	return s, path
 }
 
 // TestAnalyzeDiskStructure runs the command on a volume with a lost file:
@@ -124,5 +133,58 @@ func TestAnalyzeDiskStructureDevice(t *testing.T) {
 		if got := s.Run("SHOW SYMBOL $STATUS"); got != want {
 			t.Errorf("%s: $STATUS is %q, want %q", tc.device, got, want)
 		}
+	}
+}
+
+// repairStart is a /REPAIR run's first line on govax's DUA1: (the Phase
+// 163 probe, V0F).
+var repairStart = regexp.MustCompile(`^Analyze/Disk_Structure/Repair for _GOVAX\$DUA1: started on [ 0-9]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d$`)
+
+// TestAnalyzeDiskStructureRepair: /REPAIR of a volume with a lost file
+// reports it as a scan does, after its own start line, and enters it in
+// [SYSLOST], where DIRECTORY finds it, the volume still mounted; the next
+// scan is clean. A volume mounted /NOWRITE isn't repaired: NOREPAIR, then
+// the scan.
+func TestAnalyzeDiskStructureRepair(t *testing.T) {
+	t.Parallel()
+
+	s, container := analyzeDiskVolume(t, func(v *damage.Volume) error { return v.RemoveEntry(damage.SampleSmall1) })
+
+	lost := "%ANALDISK-I-OPENQUOTA, error opening QUOTA.SYS\n" +
+		"-SYSTEM-W-NOSUCHFILE, no such file\n" +
+		"%ANALDISK-W-LOSTHEADER, file (15,1,1) SMALL.TXT;1\n" +
+		"\tnot found in a directory\n"
+
+	s.Quietly("DISMOUNT DUA1:")
+
+	got := s.Run(fmt.Sprintf(`MOUNT/NOWRITE DUA1: "%s"`, container))
+	if !strings.Contains(got, "MOUNTED") {
+		t.Fatalf("MOUNT/NOWRITE:\n%s", got)
+	}
+
+	got = s.Run("ANALYZE/DISK_STRUCTURE/REPAIR DUA1:")
+	start, rest, _ := strings.Cut(got, "\n\n")
+	noRepair := "%ANALDISK-E-NOREPAIR, one or more volumes write locked - /REPAIR cancelled\n"
+
+	if !repairStart.MatchString(start) || rest != noRepair+lost {
+		t.Errorf("/REPAIR of a volume mounted /NOWRITE:\n%s", got)
+	}
+
+	s.Quietly("DISMOUNT DUA1:")
+	s.Run(fmt.Sprintf(`MOUNT DUA1: "%s"`, container))
+
+	got = s.Run("ANALYZE/DISK_STRUCTURE/REPAIR DUA1:")
+	start, rest, _ = strings.Cut(got, "\n\n")
+
+	if !repairStart.MatchString(start) || rest != lost {
+		t.Errorf("/REPAIR:\n%s\nwant a start line, then\n%s", got, lost)
+	}
+
+	if got := s.Run("DIRECTORY/NOHEAD/NOTRAIL DUA1:[SYSLOST]"); got != "DUA1:[SYSLOST]SMALL.TXT;1\n" {
+		t.Errorf("[SYSLOST] holds:\n%s", got)
+	}
+
+	if got := s.Run("ANALYZE/DISK_STRUCTURE/NOOUTPUT DUA1:"); got != lost[:strings.Index(lost, "%ANALDISK-W")] {
+		t.Errorf("after the repair:\n%s", got)
 	}
 }

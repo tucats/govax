@@ -38,6 +38,15 @@ type scan struct {
 
 	// walk is stage 5's: the directories reached and where.
 	walk *walk
+
+	// freed are the clusters of files a repair deletes in stage 3, free
+	// from then on (repair.go); lostExtents the maps of the lost extension
+	// headers a repair deletes, whose blocks stage 4 calls ALLOCEXT.
+	freed       map[uint32]bool
+	lostExtents []ondisk.Extent
+
+	// listed caches, per directory, the FIDs its entries name (dirLists).
+	listed map[uint32]map[ondisk.Fid]bool
 }
 
 // header is a header in use.
@@ -169,8 +178,10 @@ func (s *scan) volume() error {
 			return &FatalError{Ident: "FINDHOME", Args: []any{1}}
 		}
 
-		s.report.add(Finding{Stage: 1, Ident: "CHKPRIHOME", Args: []any{uint32(home.HomeVBN), 1},
-			Repair: Repair{Kind: RewriteHome, LBN: 1}})
+		if s.offer(Finding{Stage: 1, Ident: "CHKPRIHOME", Args: []any{uint32(home.HomeVBN), 1},
+			Repair: Repair{Kind: RewriteHome, LBN: 1, Confirm: true}}) == AnswerYes {
+			s.accept(Repair{Kind: RewriteHome, LBN: 1, Raw: homeCopy(raw, 1)})
+		}
 	}
 
 	s.home = home
@@ -178,9 +189,11 @@ func (s *scan) volume() error {
 	s.cluster = uint32(home.ClusterSize)
 
 	if home.AlternateHomeLBN != 0 {
-		if raw, err := s.block(home.AlternateHomeLBN); err != nil || !isValidHome(raw) {
-			s.report.add(Finding{Stage: 1, Ident: "CHKALTHOME", Args: []any{uint32(home.AlternateHomeVBN), 1},
-				Repair: Repair{Kind: RewriteHome, LBN: home.AlternateHomeLBN}})
+		if alt, err := s.block(home.AlternateHomeLBN); err != nil || !isValidHome(alt) {
+			if s.offer(Finding{Stage: 1, Ident: "CHKALTHOME", Args: []any{uint32(home.AlternateHomeVBN), 1},
+				Repair: Repair{Kind: RewriteHome, LBN: home.AlternateHomeLBN, Confirm: true}}) == AnswerYes {
+				s.accept(Repair{Kind: RewriteHome, LBN: home.AlternateHomeLBN, Raw: homeCopy(raw, home.AlternateHomeLBN)})
+			}
 		}
 	}
 
@@ -189,6 +202,27 @@ func (s *scan) volume() error {
 	}
 
 	return s.storageControlBlock()
+}
+
+// homeCopy is home block raw, valid, as the copy at lbn: the copies differ
+// only in where each says it is, and in their checksums.
+func homeCopy(raw []byte, lbn uint32) []byte {
+	h, err := ondisk.DecodeHomeBlock(raw)
+	if err != nil {
+		return nil
+	}
+
+	h.HomeLBN, h.HomeVBN = lbn, 2
+	if lbn == h.AlternateHomeLBN {
+		h.HomeVBN = h.AlternateHomeVBN
+	}
+
+	b, err := ondisk.EncodeHomeBlock(h)
+	if err != nil {
+		return nil
+	}
+
+	return b
 }
 
 // isValidHome is validHome's verdict alone.
@@ -224,8 +258,11 @@ func (s *scan) indexFile() error {
 	}
 
 	primary, primaryOK := validIndexHeader(raw)
+	primaryRaw := raw
 
 	altOK := false
+
+	var altRaw []byte
 
 	if s.home.AlternateIndexLBN != 0 {
 		alt, err := s.block(s.home.AlternateIndexLBN)
@@ -234,20 +271,30 @@ func (s *scan) indexFile() error {
 		}
 
 		var altHeader ondisk.FileHeader
-		if altHeader, altOK = validIndexHeader(alt); altOK && !primaryOK {
-			primary = altHeader
+		if altHeader, altOK = validIndexHeader(alt); altOK {
+			altRaw = alt
+
+			if !primaryOK {
+				primary = altHeader
+			}
 		}
 	}
 
+	// A bad copy is rewritten from the good one: the two are the same
+	// block.
 	switch {
 	case !primaryOK && !altOK:
 		return &FatalError{Ident: "FINDIHD", Args: []any{1}}
 	case !primaryOK:
-		s.report.add(Finding{Stage: 1, Ident: "PRIIHDBAD", Args: []any{1},
-			Repair: Repair{Kind: CopyIndexHeader, LBN: primaryLBN}})
+		if s.offer(Finding{Stage: 1, Ident: "PRIIHDBAD", Args: []any{1},
+			Repair: Repair{Kind: CopyIndexHeader, LBN: primaryLBN, Confirm: true}}) == AnswerYes {
+			s.accept(Repair{Kind: CopyIndexHeader, LBN: primaryLBN, Raw: altRaw})
+		}
 	case !altOK && s.home.AlternateIndexLBN != 0:
-		s.report.add(Finding{Stage: 1, Ident: "ALTIHDBAD", Args: []any{1},
-			Repair: Repair{Kind: CopyIndexHeader, LBN: s.home.AlternateIndexLBN}})
+		if s.offer(Finding{Stage: 1, Ident: "ALTIHDBAD", Args: []any{1},
+			Repair: Repair{Kind: CopyIndexHeader, LBN: s.home.AlternateIndexLBN, Confirm: true}}) == AnswerYes {
+			s.accept(Repair{Kind: CopyIndexHeader, LBN: s.home.AlternateIndexLBN, Raw: primaryRaw})
+		}
 	}
 
 	// INDEXF.SYS's map: its header's, and any extension headers', which
@@ -333,11 +380,30 @@ func (s *scan) storageControlBlock() error {
 
 	scb, err := ondisk.DecodeStorageControlBlock(raw)
 	if err != nil || scb.ClusterSize != s.home.ClusterSize || scb.StructureLevel>>8 != 2 {
-		s.report.add(Finding{Stage: 1, Ident: "CHKSCB", Args: []any{1},
-			Repair: Repair{Kind: RewriteSCB, LBN: extents[0].StartLBN}})
+		if s.offer(Finding{Stage: 1, Ident: "CHKSCB", Args: []any{1},
+			Repair: Repair{Kind: RewriteSCB, LBN: extents[0].StartLBN, Confirm: true}}) == AnswerYes {
+			s.accept(Repair{Kind: RewriteSCB, LBN: extents[0].StartLBN, Raw: s.rebuiltSCB(scb)})
+		}
 	}
 
 	return nil
+}
+
+// rebuiltSCB is the storage control block made again from the home block:
+// its structure level, cluster size, and the volume's size, the rest (the
+// geometry, the mount's counts) kept from what could be read of it.
+func (s *scan) rebuiltSCB(old ondisk.StorageControlBlock) []byte {
+	old.StructureLevel = s.home.StructureLevel
+	old.ClusterSize = s.home.ClusterSize
+	old.VolumeSize = s.disk.Blocks()
+	old.BlockSize = ondisk.BlockSize
+
+	b, err := ondisk.EncodeStorageControlBlock(old)
+	if err != nil {
+		return nil
+	}
+
+	return b
 }
 
 // ssNoSuchFile is SS$_NOSUCHFILE, "no such file".

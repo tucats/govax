@@ -41,15 +41,23 @@ type dirVersion struct {
 // read is bad, and reason is the second message saying why, when VMS has
 // one ("BAD_DIRSIZE"), or "".
 func parseDirectoryBlock(b []byte) (records []dirRecord, bad bool, reason string) {
+	records, _, bad, reason = parseDirectoryRecords(b)
+
+	return records, bad, reason
+}
+
+// parseDirectoryRecords is parseDirectoryBlock, saying too where in the
+// block the bad record starts.
+func parseDirectoryRecords(b []byte) (records []dirRecord, badAt int, bad bool, reason string) {
 	for at := 0; at+2 <= len(b); {
 		size := int(binary.LittleEndian.Uint16(b[at:]))
 		if size == dirEnd {
-			return records, false, ""
+			return records, 0, false, ""
 		}
 
 		end := at + 2 + size
 		if size%2 != 0 || end > len(b) || at+dirRecordHeader > len(b) {
-			return records, true, "BAD_DIRSIZE"
+			return records, at, true, "BAD_DIRSIZE"
 		}
 
 		limit := binary.LittleEndian.Uint16(b[at+2:])
@@ -58,7 +66,7 @@ func parseDirectoryBlock(b []byte) (records []dirRecord, bad bool, reason string
 		entries := at + dirRecordHeader + (count+1)&^1
 
 		if count == 0 || entries+dirEntry > end || (end-entries)%dirEntry != 0 {
-			return records, true, "BAD_DIRSIZE"
+			return records, at, true, "BAD_DIRSIZE"
 		}
 
 		name := string(b[at+dirRecordHeader : at+dirRecordHeader+count])
@@ -66,11 +74,11 @@ func parseDirectoryBlock(b []byte) (records []dirRecord, bad bool, reason string
 		// A name with no dot: VMS 7.1 called such a record's size invalid
 		// (Phase 88's [ODD], testdata/vms88/vax/vms88.log).
 		if !strings.Contains(name, ".") {
-			return records, true, "BAD_DIRSIZE"
+			return records, at, true, "BAD_DIRSIZE"
 		}
 
 		if flags&7 != 0 || limit == 0 || limit >= 0x8000 {
-			return records, true, ""
+			return records, at, true, ""
 		}
 
 		r := dirRecord{name: name}
@@ -80,7 +88,7 @@ func parseDirectoryBlock(b []byte) (records []dirRecord, bad bool, reason string
 			v := dirVersion{version: binary.LittleEndian.Uint16(b[e:]), fid: fid}
 
 			if n := len(r.entries); n > 0 && v.version >= r.entries[n-1].version {
-				return records, true, ""
+				return records, at, true, ""
 			}
 
 			r.entries = append(r.entries, v)
@@ -90,7 +98,7 @@ func parseDirectoryBlock(b []byte) (records []dirRecord, bad bool, reason string
 		at = end
 	}
 
-	return records, false, ""
+	return records, 0, false, ""
 }
 
 // usedBlocks is how many of a directory's blocks hold records: up to its
@@ -159,18 +167,6 @@ type walk struct {
 	found     []uint32
 	firstSpec map[uint32]string
 
-	// backlinks are the findings that wait for the whole walk to decide
-	// whether a back link is wrong (pending), by the index of their place
-	// among the findings.
-	backlinks []pendingBacklink
-}
-
-// pendingBacklink is a back link found not to be the directory being
-// walked, which is wrong only if no directory it names lists the file.
-type pendingBacklink struct {
-	at  int
-	n   uint32
-	dir ondisk.Fid
 }
 
 // childPath is the spec of directory stem in the directory whose spec is
@@ -190,11 +186,10 @@ func (s *scan) directories() error {
 	w := &walk{paths: map[uint32]string{}, firstSpec: map[uint32]string{}}
 	s.walk = w
 
-	mfd, ok := s.headers[ondisk.MasterFileDirectoryFid.Number()]
-	if !ok || !mfd.directory {
-		s.report.DirectoryErrors = true
-	} else if err := s.walkDirectory(mfd, "[000000]"); err != nil {
-		return err
+	if mfd, ok := s.headers[ondisk.MasterFileDirectoryFid.Number()]; ok && mfd.directory {
+		if err := s.walkDirectory(mfd, "[000000]"); err != nil {
+			return err
+		}
 	}
 
 	for _, n := range s.order {
@@ -211,13 +206,19 @@ func (s *scan) directories() error {
 		}
 	}
 
-	s.resolveBacklinks()
-
 	if s.report.Unreadable {
 		s.report.add(Finding{Stage: 5, Ident: "NOPRIVDIRSUM"})
 	}
 
 	s.lostFiles()
+
+	// The files stage 8 enters in [SYSLOST] are entered as their headers
+	// stand by then.
+	for i, r := range s.report.Repairs {
+		if hd, ok := s.headers[r.File]; ok && r.Kind == EnterLost {
+			s.report.Repairs[i].Raw = hd.raw
+		}
+	}
 
 	// Last, the free count, when the bitmap's repairs would change it.
 	if s.freeNow != s.freeRight {
@@ -239,21 +240,51 @@ func (s *scan) walkDirectory(hd *header, path string) error {
 		return nil
 	}
 
+	// A directory whose header isn't a directory's isn't read; its repair
+	// makes it no directory (VMS 7.1's of ANA1's C10.TXT, a text file
+	// marked a directory).
 	if reasons := dirAttributes(hd.h); reasons != nil {
-		s.report.add(Finding{Stage: 5, Ident: "BADDIRATTR", File: hd.n, Args: []any{path}, Reasons: reasons})
-		s.report.DirectoryErrors = true
+		if s.offer(Finding{Stage: 5, Ident: "BADDIRATTR", File: hd.n, Args: []any{path}, Reasons: reasons,
+			Repair: Repair{Kind: ClearDirectoryBit, File: hd.n, Fid: hd.h.Fid, Confirm: true}}) == AnswerYes {
+			s.edit(hd, Repair{Kind: ClearDirectoryBit}, func(raw []byte) {
+				c := binary.LittleEndian.Uint32(raw[fhFileChar:])
+				binary.LittleEndian.PutUint32(raw[fhFileChar:], c&^ondisk.FchDirectory)
+				revise(raw, s.opts.Now)
+			})
+			hd.directory = false
+		}
 
 		return nil
 	}
 
-	bad := func(reason string) {
+	// A bad record ends the directory's walk. Its repair drops it and the
+	// records after it in its block (VMS 7.1's left ANA3's [A.B] block
+	// empty, its one record the bad one: whether records before a bad one
+	// are kept is unconfirmed). Under /CONFIRM, VMS 7.1 asked before the
+	// message (ANA3, V3C). A record out of order is reported, not
+	// repaired (unconfirmed).
+	bad := func(reason string, lbn uint32, block []byte, at int) {
 		f := Finding{Stage: 5, Ident: "BADDIR", File: hd.n, Args: []any{path}}
 		if reason != "" {
 			f.Reasons = []string{reason}
 		}
 
+		if block != nil {
+			f.Repair = Repair{Kind: TruncateDirectory, File: hd.n, Fid: hd.h.Fid, LBN: lbn, Confirm: true}
+		}
+
+		answer := s.decide(f)
 		s.report.add(f)
-		s.report.DirectoryErrors = true
+
+		if answer != AnswerYes {
+			return
+		}
+
+		cut := make([]byte, len(block))
+		copy(cut, block[:at])
+		binary.LittleEndian.PutUint16(cut[at:], dirEnd)
+		s.accept(Repair{Kind: TruncateDirectory, File: hd.n, Fid: hd.h.Fid, LBN: lbn, Raw: cut})
+		s.edit(hd, Repair{Kind: SetDate, Date: Revised}, func(raw []byte) { revise(raw, s.opts.Now) })
 	}
 
 	var children []*header
@@ -268,16 +299,16 @@ func (s *scan) walkDirectory(hd *header, path string) error {
 			return err
 		}
 
-		records, isBad, reason := parseDirectoryBlock(b)
+		records, at, isBad, reason := parseDirectoryRecords(b)
 		if isBad {
-			bad(reason)
+			bad(reason, lbn, b, at)
 
 			break
 		}
 
 		for _, r := range records {
 			if r.name <= previous {
-				bad("")
+				bad("", 0, nil, 0)
 
 				return s.walkChildren(children, path)
 			}
@@ -330,9 +361,11 @@ func (s *scan) entry(dir *header, path, name string, e dirVersion) *header {
 	}
 
 	if reason != "" {
-		s.report.add(Finding{Stage: 5, Ident: "BADDIRENT", File: dir.n, Args: []any{spec}, Reasons: []string{reason},
-			Repair: Repair{Kind: RemoveEntry, Dir: dir.h.Fid, Name: name, Version: e.version, Confirm: true}})
-		s.report.DirectoryErrors = true
+		repair := Repair{Kind: RemoveEntry, Dir: dir.h.Fid, Name: name, Version: e.version, Confirm: true}
+		if s.offer(Finding{Stage: 5, Ident: "BADDIRENT", File: dir.n, Args: []any{spec}, Reasons: []string{reason},
+			Repair: repair}) == AnswerYes {
+			s.accept(repair)
+		}
 
 		return nil
 	}
@@ -345,23 +378,45 @@ func (s *scan) entry(dir *header, path, name string, e dirVersion) *header {
 	target.foundIn = append(target.foundIn, dir.h.Fid)
 
 	// A wrong back link names the directory, with its FID, and the entry
-	// (ANA3: "directory (13,1,1) [000000]C.DIR;1", "entry C07.TXT;1").
-	if target.h.Backlink != dir.h.Fid && len(target.foundIn) == 1 {
-		w.backlinks = append(w.backlinks, pendingBacklink{at: len(s.report.Findings), n: target.n, dir: dir.h.Fid})
-		s.report.add(Finding{Stage: 5, Ident: "BACKLINK", File: target.n,
+	// (ANA3: "directory (13,1,1) [000000]C.DIR;1", "entry C07.TXT;1"): a
+	// back link is wrong when the directory it names doesn't list the
+	// file, wherever else it is (a file in two directories is right to
+	// name either). VMS 7.1's repair entered the file in [SYSLOST], whose
+	// entry set its back link (ANA3's C07.TXT, then in [C] and [SYSLOST]).
+	if target.h.Backlink != dir.h.Fid && len(target.foundIn) == 1 && !s.dirLists(target.h.Backlink, target.h.Fid) {
+		lostName, lostVersion := splitVersion(target.name)
+		repair := Repair{Kind: EnterLost, File: target.n, Fid: target.h.Fid, Name: lostName, Version: lostVersion, Confirm: true}
+
+		if s.offer(Finding{Stage: 5, Ident: "BACKLINK", File: target.n,
 			Args:   []any{fidText(dir.n, dir.h.Fid.Seq), s.spec(dir.name, dir.h.Backlink), fmt.Sprintf("%s;%d", name, e.version)},
-			Repair: Repair{Kind: SetBacklink, File: target.n, Fid: target.h.Fid, Dir: dir.h.Fid, Confirm: true}})
+			Repair: repair}) == AnswerYes {
+			repair.LBN = s.headerLBN(target.n)
+			s.accept(repair)
+		}
 	}
 
 	// A file marked a directory is walked as one whatever its name, the
 	// path made from the name before its dot; one not named .DIR;1 is
-	// DIRNAME first (ANA1: [C]C10.TXT;1, then "directory [C.C10]").
+	// DIRNAME first (ANA1: [C]C10.TXT;1, then "directory [C.C10]"). Its
+	// repair names it NAME.DIR;1, in its header and its entry, as VMS 7.1
+	// renamed C10.TXT.
 	if !target.h.IsDirectory() {
 		return nil
 	}
 
 	if !target.directory {
-		s.report.add(Finding{Stage: 5, Ident: "DIRNAME", File: target.n, Args: []any{spec}})
+		renamed := dirStem(target.name) + ".DIR"
+		repair := Repair{Kind: RenameDirectory, File: target.n, Fid: target.h.Fid, Dir: dir.h.Fid,
+			Name: renamed, OldName: name, Version: e.version, Confirm: true}
+
+		if s.offer(Finding{Stage: 5, Ident: "DIRNAME", File: target.n, Args: []any{spec}, Repair: repair}) == AnswerYes {
+			s.edit(target, repair, func(raw []byte) {
+				setIdentName(raw, renamed, 1)
+				revise(raw, s.opts.Now)
+			})
+			target.name = renamed + ";1"
+			target.directory = true
+		}
 	}
 
 	return target
@@ -398,41 +453,50 @@ func dirAttributes(h ondisk.FileHeader) []string {
 	return reasons
 }
 
-// resolveBacklinks drops each BACKLINK finding whose file turned out to be
-// listed in the directory its back link names: a file in two directories
-// is right to name either.
-func (s *scan) resolveBacklinks() {
-	drop := map[int]bool{}
+// dirLists says directory dir, a directory in use, has an entry naming
+// fid. What each directory names is read once.
+func (s *scan) dirLists(dir, fid ondisk.Fid) bool {
+	hd, ok := s.headers[dir.Number()]
+	if !ok || !hd.directory || hd.h.Fid.Seq != dir.Seq {
+		return false
+	}
 
-	for _, p := range s.walk.backlinks {
-		hd := s.headers[p.n]
-		for _, dir := range hd.foundIn {
-			if dir == hd.h.Backlink {
-				drop[p.at] = true
+	if s.listed == nil {
+		s.listed = map[uint32]map[ondisk.Fid]bool{}
+	}
+
+	names, ok := s.listed[hd.n]
+	if !ok {
+		names = map[ondisk.Fid]bool{}
+		s.listed[hd.n] = names
+
+		for vbn := uint32(1); vbn <= usedBlocks(hd.h, mapSize(hd.chain)); vbn++ {
+			lbn, _ := mapLBN(hd.chain, vbn)
+
+			b, err := s.block(lbn)
+			if err != nil {
+				break
+			}
+
+			records, _, _ := parseDirectoryBlock(b)
+			for _, r := range records {
+				for _, e := range r.entries {
+					names[ondisk.Fid{Num: e.fid.Num, Seq: e.fid.Seq, Nmx: e.fid.Nmx}] = true
+				}
 			}
 		}
 	}
 
-	if len(drop) == 0 {
-		return
-	}
-
-	kept := s.report.Findings[:0]
-
-	for i, f := range s.report.Findings {
-		if !drop[i] {
-			kept = append(kept, f)
-		}
-	}
-
-	s.report.Findings = kept
+	return names[ondisk.Fid{Num: fid.Num, Seq: fid.Seq, Nmx: fid.Nmx}]
 }
 
-// lostFiles is stage 6: each file in use that no directory names. A lost
-// directory is entered again in its parent, when its back link names a
-// directory the walk reached; any other lost file goes to [SYSLOST]. The
-// caller doesn't enter any when stage 5 found a directory error
-// (LOSTSCAN) or couldn't read a directory (NOPRIVDIRSUM).
+// lostFiles is stage 6: each file in use that no directory names, entered
+// in [SYSLOST] by /REPAIR, a directory too (VMS 7.1's ANA4: B.DIR went
+// there though its back link named [A], still there), or deleted, a file
+// that isn't a directory, under /CONFIRM's D. VMS 7.1 entered them though
+// a directory was bad (ANA3: [A.B]'s DEEP.TXT), so LOSTSCAN is never
+// given (when VMS gives it is unconfirmed); none is entered when a
+// directory couldn't be read (NOPRIVDIRSUM).
 func (s *scan) lostFiles() {
 	for _, n := range s.order {
 		hd := s.headers[n]
@@ -441,16 +505,21 @@ func (s *scan) lostFiles() {
 		}
 
 		name, version := splitVersion(hd.name)
-		repair := Repair{Kind: EnterLost, File: n, Fid: hd.h.Fid, Name: name, Version: version, Confirm: true}
+		repair := Repair{Kind: EnterLost, File: n, Fid: hd.h.Fid, Name: name, Version: version,
+			Confirm: true, MayDelete: !hd.h.IsDirectory()}
 
-		if hd.directory {
-			if _, ok := s.walk.paths[hd.h.Backlink.Number()]; ok && hd.h.Backlink.Number() != n {
-				repair.Dir = hd.h.Backlink
-			}
+		if s.report.Unreadable {
+			repair = Repair{}
 		}
 
-		s.report.add(Finding{Stage: 6, Ident: "LOSTHEADER", File: n,
-			Args: []any{fidText(n, hd.h.Fid.Seq), hd.name}, Repair: repair})
+		switch s.offer(Finding{Stage: 6, Ident: "LOSTHEADER", File: n,
+			Args: []any{fidText(n, hd.h.Fid.Seq), hd.name}, Repair: repair}) {
+		case AnswerYes:
+			repair.LBN = s.headerLBN(n)
+			s.accept(repair)
+		case AnswerDelete:
+			s.accept(Repair{Kind: DeleteFile, File: n, Fid: hd.h.Fid, Name: hd.name})
+		}
 	}
 }
 

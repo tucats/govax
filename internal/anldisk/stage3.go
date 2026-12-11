@@ -29,8 +29,12 @@ type badHeader struct {
 	n       uint32
 	seq     uint16
 	reasons []string
-	name    string
+	name     string
 	backlink ondisk.Fid
+
+	// raw is the header's block, for the repair that rewrites it as
+	// deleted.
+	raw []byte
 
 	// beyond says INDEXF.SYS doesn't reach the header at all.
 	beyond bool
@@ -110,28 +114,41 @@ func (s *scan) checkHeaders() error {
 	// interleaved.
 	next := 0
 
+	// (A repair may delete a header on the way: a file marked for delete,
+	// with its extension headers.)
 	for _, n := range s.order {
 		for next < len(bad) && bad[next].n < n {
 			s.badHeaderFinding(bad[next])
 			next++
 		}
 
-		s.headerFindings(s.headers[n])
+		if hd, ok := s.headers[n]; ok {
+			s.headerFindings(hd)
+		}
 	}
 
 	for ; next < len(bad); next++ {
 		s.badHeaderFinding(bad[next])
 	}
 
-	// Extension headers no chain reached.
+	// Extension headers no chain reached. /REPAIR deletes each without
+	// asking, and stage 4 then frees its blocks (ALLOCEXT).
 	for _, n := range s.order {
-		if hd := s.headers[n]; hd.isExtension() && hd.primary == 0 {
-			s.report.add(Finding{Stage: 3, Ident: "LOSTEXTHDR", File: n,
-				Args:   []any{fidText(n, hd.h.Fid.Seq), hd.name},
-				Repair: Repair{Kind: DeleteLostExtension, File: n, Fid: hd.h.Fid}})
+		hd, ok := s.headers[n]
+		if !ok || !hd.isExtension() || hd.primary != 0 {
+			continue
+		}
+
+		if s.offer(Finding{Stage: 3, Ident: "LOSTEXTHDR", File: n,
+			Args:   []any{fidText(n, hd.h.Fid.Seq), hd.name},
+			Repair: Repair{Kind: DeleteLostExtension, File: n, Fid: hd.h.Fid}}) == AnswerYes {
+			s.accept(Repair{Kind: DeleteLostExtension, File: n, Fid: hd.h.Fid, LBN: s.headerLBN(n), Raw: deletedKeeping(hd.raw)})
+			s.lostExtents = append(s.lostExtents, hd.extents...)
+			s.forget(hd)
 		}
 	}
 
+	s.pruneOrder()
 	s.claim()
 
 	return nil
@@ -140,7 +157,7 @@ func (s *scan) checkHeaders() error {
 // judge decides whether header raw, in use as file n, is valid, and if
 // not says why: nil for a valid header.
 func judge(n uint32, raw []byte) *badHeader {
-	b := &badHeader{n: n, seq: binary.LittleEndian.Uint16(raw[fhFid+2:])}
+	b := &badHeader{n: n, seq: binary.LittleEndian.Uint16(raw[fhFid+2:]), raw: raw}
 
 	// What can be read of its name and back link, its checksum put right
 	// first in a copy.
@@ -267,10 +284,30 @@ func (s *scan) spec(name string, backlink ondisk.Fid) string {
 
 // badHeaderFinding reports an invalid header in use. VMS 7.1 named no
 // file for one, whatever could be read of its name (the probe's ANA1).
+//
+// Its repair rewrites it as deleted and clears its bit (repair.go): its
+// contents kept when only its checksum was wrong, cleared otherwise. A
+// deleted header marked busy, or one past the index file's end, keeps
+// what it has; only the bit is cleared.
 func (s *scan) badHeaderFinding(b *badHeader) {
-	s.report.add(Finding{Stage: 3, Ident: "BADHEADER", File: b.n, Reasons: b.reasons,
+	fid := ondisk.Fid{Num: uint16(b.n), Seq: b.seq, Nmx: uint8(b.n >> 16)}
+	if s.offer(Finding{Stage: 3, Ident: "BADHEADER", File: b.n, Reasons: b.reasons,
 		Args:   []any{fidText(b.n, b.seq), ""},
-		Repair: Repair{Kind: DeleteHeader, File: b.n, Confirm: true}})
+		Repair: Repair{Kind: DeleteHeader, File: b.n, Fid: fid, Confirm: true}}) != AnswerYes {
+		return
+	}
+
+	repair := Repair{Kind: DeleteHeader, File: b.n, Fid: fid, LBN: s.headerLBN(b.n)}
+
+	switch {
+	case b.beyond || b.reasons[0] == "HEADER_DEL":
+	case b.reasons[0] == "BAD_CHECKSUM":
+		repair.Raw = deletedKeeping(b.raw)
+	default:
+		repair.Raw = deletedFresh(b.raw)
+	}
+
+	s.accept(repair)
 }
 
 // chains follows each primary header's extension headers, recording each
@@ -301,7 +338,10 @@ func (s *scan) chains() {
 }
 
 // headerFindings reports a valid header's problems: its map, dates,
-// characteristics, name, extension chain, and end of file.
+// characteristics, name, extension chain, and end of file; on /REPAIR,
+// each one's repair is decided as it is reported, and the header's later
+// checks see it repaired (a header's end of file set right is no longer
+// BADHIGHWATER's).
 func (s *scan) headerFindings(hd *header) {
 	fid := fidText(hd.n, hd.h.Fid.Seq)
 	spec := s.spec(hd.name, hd.h.Backlink)
@@ -311,17 +351,27 @@ func (s *scan) headerFindings(hd *header) {
 	// BADHIGHWATER so in Phase 69's run too). After the extension chain
 	// is followed, a message names the last header read, as VMS's did:
 	// MANY.DAT's BADHIBLK named its extension header, which has no name
-	// (ANA1).
+	// (ANA1). On VMS 7.1's /REPAIR, after INVEXTHDR's repair, BADHIBLK
+	// named the primary header and BADEFBLK the extension again, as if
+	// the repair had read the primary and BADHIBLK's the chain
+	// (unconfirmed beyond that one file): primaryNext says the next end
+	// of file finding names the primary.
 	named := spec
-	add := func(ident string, repair Repair) {
+	primaryNext := false
+
+	report := func(ident string, repair Repair) Answer {
 		repair.File, repair.Fid = hd.n, hd.h.Fid
 
 		name := named
-		if ident == "DELHEADER" || ident == "BADHIGHWATER" {
+
+		switch {
+		case ident == "DELHEADER" || ident == "BADHIGHWATER":
 			name = hd.name
+		case primaryNext && (ident == "BADHIBLK" || ident == "BADEFBLK"):
+			name, primaryNext = spec, false
 		}
 
-		s.report.add(Finding{Stage: 3, Ident: ident, File: hd.n, Args: []any{fid, name}, Repair: repair})
+		return s.offer(Finding{Stage: 3, Ident: ident, File: hd.n, Args: []any{fid, name}, Repair: repair})
 	}
 
 	if !hd.badMap {
@@ -333,7 +383,7 @@ func (s *scan) headerFindings(hd *header) {
 	}
 
 	if hd.badMap {
-		add("MAPAREA", Repair{})
+		report("MAPAREA", Repair{})
 	}
 
 	if hd.isExtension() {
@@ -345,57 +395,101 @@ func (s *scan) headerFindings(hd *header) {
 			ident string
 			when  uint64
 			which Date
+			at    int
 		}{
-			{"FUTCREDAT", uint64(id.CreationDate), Created},
-			{"FUTREVDAT", uint64(id.RevisionDate), Revised},
-			{"FUTBAKDAT", uint64(id.BackupDate), BackedUp},
+			{"FUTCREDAT", uint64(id.CreationDate), Created, fiCreated},
+			{"FUTREVDAT", uint64(id.RevisionDate), Revised, fiRevised},
+			{"FUTBAKDAT", uint64(id.BackupDate), BackedUp, fiBackedUp},
 		} {
-			if d.when != 0 && d.when > uint64(s.opts.Now) {
-				add(d.ident, Repair{Kind: SetDate, Date: d.which, Confirm: true})
+			if d.when == 0 || d.when <= uint64(s.opts.Now) {
+				continue
+			}
+
+			if report(d.ident, Repair{Kind: SetDate, Date: d.which, Confirm: true}) == AnswerYes {
+				s.edit(hd, Repair{Kind: SetDate}, func(raw []byte) {
+					binary.LittleEndian.PutUint64(raw[int(raw[fhIdentOffset])*2+d.at:], uint64(s.opts.Now))
+				})
 			}
 		}
 	}
 
 	chars := hd.h.FileCharacteristics
 
+	// A file marked for delete is deleted. VMS 7.1's /REPAIR said nothing
+	// of it (the probe's ANA1, C08.TXT); with /CONFIRM, the message and
+	// the question (unconfirmed).
 	if chars&ondisk.FchMarkDel != 0 {
-		add("DELHEADER", Repair{Kind: DeleteFile, Confirm: true})
+		repair := Repair{Kind: DeleteFile, Confirm: true}
+
+		if s.repairing() && s.opts.Confirm == nil {
+			s.deleteFile(hd)
+
+			return
+		}
+
+		if report("DELHEADER", repair) == AnswerYes {
+			s.deleteFile(hd)
+
+			return
+		}
 	}
 
 	if chars&ondisk.FchLocked != 0 {
-		add("LOCKHEADER", Repair{})
+		if report("LOCKHEADER", Repair{Kind: ClearLock, Confirm: true}) == AnswerYes {
+			s.edit(hd, Repair{Kind: ClearLock}, func(raw []byte) {
+				c := binary.LittleEndian.Uint32(raw[fhFileChar:])
+				binary.LittleEndian.PutUint32(raw[fhFileChar:], c&^ondisk.FchLocked)
+			})
+		}
 	}
 
 	if chars&fchBadBlock != 0 {
-		add("BBLHEADER", Repair{})
+		report("BBLHEADER", Repair{})
 	}
 
-	if last := s.chainFindings(hd, add); last != hd {
+	last, cleared := s.chainFindings(hd, report)
+	if last != hd {
 		named = last.name
 	}
 
+	primaryNext = cleared && last != hd
+
 	if s.opts.OpenForWrite == nil || !s.opts.OpenForWrite(hd.h.Fid) {
-		s.endOfFile(hd, add)
+		s.endOfFile(hd, report)
 	}
+}
+
+// deleteFile is DELHEADER's repair: file hd deleted, its headers and
+// blocks freed, and gone from the engine's picture, so that its entry is
+// BADDIRENT and its blocks free in stage 4.
+func (s *scan) deleteFile(hd *header) {
+	s.accept(Repair{Kind: DeleteFile, File: hd.n, Fid: hd.h.Fid, Name: hd.name})
+	s.freeClusters(hd.chain)
+	s.forget(hd)
 }
 
 // chainFindings reports what's wrong with a primary header's extension
 // chain: a link to a header not in use, a segment out of sequence, an
 // extension header another chain has too, its back link or owner not the
 // primary header's. It returns the last header the chain reached,
-// readable, whether or not it belongs to the chain.
-func (s *scan) chainFindings(hd *header, add func(string, Repair)) *header {
+// readable, whether or not it belongs to the chain, and whether a repair
+// cleared the link that went wrong.
+func (s *scan) chainFindings(hd *header, report func(string, Repair) Answer) (*header, bool) {
 	prev := hd
 
 	for _, n := range hd.segments {
 		next := s.headers[n]
 
 		if next.h.Backlink != hd.h.Fid {
-			add("INVEXTBACK", Repair{Kind: SetExtensionBacklink, Confirm: true})
+			if report("INVEXTBACK", Repair{Kind: SetExtensionBacklink, Confirm: true}) == AnswerYes {
+				s.edit(next, Repair{Kind: SetExtensionBacklink}, func(raw []byte) {
+					copy(raw[fhBacklink:fhBacklink+6], ondisk.EncodeFid(hd.h.Fid))
+				})
+			}
 		}
 
 		if next.h.Owner != hd.h.Owner {
-			add("WRONGOWNER", Repair{})
+			report("WRONGOWNER", Repair{})
 		}
 
 		prev = next
@@ -403,7 +497,21 @@ func (s *scan) chainFindings(hd *header, add func(string, Repair)) *header {
 
 	link := prev.h.ExtensionFid
 	if link.IsZero() {
-		return prev
+		return prev, false
+	}
+
+	// clear is the repair that ends the chain at prev.
+	clear := func(f Finding) bool {
+		f.Repair = Repair{Kind: ClearExtension, File: prev.n, Fid: prev.h.Fid, Confirm: true}
+		if s.offer(f) != AnswerYes {
+			return false
+		}
+
+		s.edit(prev, Repair{Kind: ClearExtension}, func(raw []byte) {
+			copy(raw[fhExtFid:fhExtFid+6], make([]byte, 6))
+		})
+
+		return true
 	}
 
 	// The chain stopped short: say why. A link past the index file's end
@@ -415,24 +523,20 @@ func (s *scan) chainFindings(hd *header, add func(string, Repair)) *header {
 
 	switch {
 	case !ok && s.pastIndexFile(link.Number()):
-		s.report.add(Finding{Stage: 3, Ident: "READHEADER", File: hd.n,
-			Args: []any{fidText(link.Number(), link.Seq), ""}, Status: ssEndOfFile,
-			Repair: Repair{Kind: ClearExtension, File: prev.n, Fid: prev.h.Fid, Confirm: true}})
-
-		return prev
+		return prev, clear(Finding{Stage: 3, Ident: "READHEADER", File: hd.n,
+			Args: []any{fidText(link.Number(), link.Seq), ""}, Status: ssEndOfFile})
 	case !ok || !next.isExtension() || next.h.Fid.Seq != link.Seq:
-		add("INVEXTFID", Repair{})
+		report("INVEXTFID", Repair{})
 
-		return prev
+		return prev, false
 	case next.primary != 0:
-		add("MULTEXTHDR", Repair{})
-	default:
-		s.report.add(Finding{Stage: 3, Ident: "INVEXTHDR", File: hd.n,
-			Args:   []any{fidText(next.n, next.h.Fid.Seq), next.name},
-			Repair: Repair{Kind: ClearExtension, File: prev.n, Fid: prev.h.Fid, Confirm: true}})
+		report("MULTEXTHDR", Repair{})
+
+		return next, false
 	}
 
-	return next
+	return next, clear(Finding{Stage: 3, Ident: "INVEXTHDR", File: hd.n,
+		Args: []any{fidText(next.n, next.h.Fid.Seq), next.name}})
 }
 
 // pastIndexFile says file number n's header would lie past the index
@@ -450,16 +554,30 @@ func (s *scan) pastIndexFile(n uint32) bool {
 // endOfFile checks a primary header's record attributes against its map:
 // the highest block allocated must be the blocks its chain maps, and the
 // end of file can't be past them.
-func (s *scan) endOfFile(hd *header, add func(string, Repair)) {
+func (s *scan) endOfFile(hd *header, report func(string, Repair) Answer) {
 	total := mapSize(hd.chain)
-	ra := hd.h.RecordAttributes
 
-	if ra.HighestBlock != total {
-		add("BADHIBLK", Repair{Kind: SetHighBlock, HighBlock: total, Confirm: true})
+	if hd.h.RecordAttributes.HighestBlock != total {
+		if report("BADHIBLK", Repair{Kind: SetHighBlock, HighBlock: total, Confirm: true}) == AnswerYes {
+			s.edit(hd, Repair{Kind: SetHighBlock}, func(raw []byte) { putInverted(raw[fhHighBlock:], total) })
+		}
 	}
 
+	// The end of file is set just past the allocation; a high-water mark
+	// past it comes down to it, as VMS 7.1's repair of ANA2's MANY.DAT
+	// left it (its ANA1 repair didn't, the chain's quirk again).
+	ra := hd.h.RecordAttributes
 	if ra.EndOfFileBlock > total+1 || (ra.EndOfFileBlock == total+1 && ra.FirstFreeByte != 0) {
-		add("BADEFBLK", Repair{Kind: SetEndOfFile, EndOfFile: total + 1, Confirm: true})
+		if report("BADEFBLK", Repair{Kind: SetEndOfFile, EndOfFile: total + 1, Confirm: true}) == AnswerYes {
+			s.edit(hd, Repair{Kind: SetEndOfFile}, func(raw []byte) {
+				putInverted(raw[fhEOFBlock:], total+1)
+				binary.LittleEndian.PutUint16(raw[fhFirstFree:], 0)
+
+				if hwm := binary.LittleEndian.Uint32(raw[fhHighWater:]); hwm > total+1 {
+					binary.LittleEndian.PutUint32(raw[fhHighWater:], total+1)
+				}
+			})
+		}
 	}
 
 	// The high-water mark is the first block never written (blocks below
@@ -469,13 +587,15 @@ func (s *scan) endOfFile(hd *header, add func(string, Repair)) {
 	// its header alone (testdata/backup69/vax/round2/run2.log). The rule
 	// is from that run, the manuals saying nothing of it; what /REPAIR
 	// does about it is unconfirmed, so it does nothing.
+	ra = hd.h.RecordAttributes
+
 	last := ra.EndOfFileBlock
 	if ra.FirstFreeByte == 0 && last > 0 {
 		last--
 	}
 
 	if hwm := hd.h.HighWaterMark; hwm != 0 && last >= hwm {
-		add("BADHIGHWATER", Repair{})
+		report("BADHIGHWATER", Repair{})
 	}
 }
 

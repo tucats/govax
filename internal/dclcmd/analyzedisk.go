@@ -42,6 +42,11 @@ type AnalyzeDiskOptions struct {
 	// List is /LIST, and ListFile its file ("" for SYS$OUTPUT).
 	List     bool
 	ListFile string
+
+	// Repair is /REPAIR, and Confirm /CONFIRM, which asks before each
+	// repair (alone, it does nothing: VMS 7.1 took it on a scan).
+	Repair  bool
+	Confirm bool
 }
 
 // analyzeDiskPrefix is the facility and severity of a file the command
@@ -72,42 +77,98 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 	}
 
 	now := vmstime.FromTime(time.Now())
-
-	report, err := c.Mounts.AnalyzeDiskStructure(c.credentials(), physical, now)
-	if err != nil {
-		return analyzeDiskFailure(err)
-	}
+	creds := c.credentials()
 
 	// VMS 7.1 began with the device and the time, but not with /LIST nor
 	// with /NOOUTPUT, which kept the messages at the terminal (the Phase
-	// 163 probe, V0C and V0D). /LIST at the terminal wrote its title
-	// first, then the messages, then its rows; a list file is named in
-	// the title as the command gave it, the terminal not at all.
+	// 163 probe, V0C and V0D). A repair began so before it locked the
+	// volume, so that a user who may not still saw the line, then LOCKVOL,
+	// then the scan's own answer (V0F, TESTER); a scan, only once it had
+	// opened the index file.
 	var messages strings.Builder
-	if !opts.List && !opts.NoOutput {
-		messages.WriteString(anldisk.Started(c.writtenOn(physical), now))
+
+	started := !opts.List && !opts.NoOutput
+	if started {
+		messages.WriteString(anldisk.Started(c.writtenOn(physical), now, opts.Repair))
 	}
 
-	for _, f := range report.Findings {
-		messages.WriteString(f.Message())
-		messages.WriteString("\n")
+	repair := opts.Repair
+	if repair {
+		if err := c.Mounts.MayRepair(creds, physical); err != nil {
+			var fatal *anldisk.FatalError
+			if !errors.As(err, &fatal) {
+				return err
+			}
+
+			c.Printf("%s", messages.String())
+			c.Printf("%s\n", fatal.Message())
+			messages.Reset()
+
+			repair = false
+		}
 	}
 
+	// /CONFIRM puts everything at the terminal (the utilities manual), each
+	// finding as it is made, its question after it.
+	engine := anldisk.Options{Now: now, Repair: repair}
+	streaming := repair && opts.Confirm
 	listAtTerminal := opts.List && !listFile
-	if listAtTerminal {
-		on := ""
-		if opts.ListFile != "" {
-			on = strings.ToUpper(strings.TrimSpace(opts.ListFile))
+
+	if streaming {
+		outputFile = false
+
+		engine.Confirm = c.repairAnswer
+		engine.Emit = func(f anldisk.Finding) { c.Printf("%s\n", f.Message()) }
+
+		if listAtTerminal {
+			c.Printf("%s", anldisk.ListingTitle(listedOn(opts.ListFile), now))
 		}
 
-		c.Printf("%s", anldisk.ListingTitle(on, now))
+		c.Printf("%s", messages.String())
+		messages.Reset()
 	}
 
-	if outputFile {
+	report, err := c.Mounts.AnalyzeDiskStructure(creds, physical, engine)
+	if err != nil {
+		if opts.Repair {
+			c.Printf("%s", messages.String())
+		}
+
+		return analyzeDiskFailure(err)
+	}
+
+	if !streaming {
+		for _, f := range report.Findings {
+			messages.WriteString(f.Message())
+			messages.WriteString("\n")
+		}
+	}
+
+	if repair {
+		failed, err := c.Mounts.RepairDiskStructure(physical, report)
+
+		for _, f := range failed {
+			messages.WriteString(f.Message())
+			messages.WriteString("\n")
+		}
+
+		if err != nil {
+			c.Printf("%s", messages.String())
+
+			return err
+		}
+	}
+
+	if listAtTerminal && !streaming {
+		c.Printf("%s", anldisk.ListingTitle(listedOn(opts.ListFile), now))
+	}
+
+	switch {
+	case outputFile:
 		if err := c.writeAnalysis(opts.OutputFile, rms.FileLocation{}, "LIS", []byte(messages.String())); err != nil {
 			return err
 		}
-	} else {
+	default:
 		c.Printf("%s", messages.String())
 	}
 
@@ -126,6 +187,50 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 	}
 
 	return nil
+}
+
+// listedOn is what /LIST's title at the terminal says it is "on": the
+// file as typed (/LIST=SYS$OUTPUT), or nothing.
+func listedOn(spec string) string {
+	return strings.ToUpper(strings.TrimSpace(spec))
+}
+
+// repairAnswer asks /CONFIRM's question about finding f's repair at the
+// terminal, as VMS 7.1 asked it (the Phase 163 probe, V3C and V4B):
+//
+//	Repair this error? (Y or N):
+//	Repair this error (D to delete)? (D, Y or N):
+//
+// the second for a lost file, which D deletes. An answer is read by its
+// first letter; any other is asked again, and Ctrl/Z, or no terminal to
+// ask at (a batch job), is N (unconfirmed).
+func (c *Context) repairAnswer(f anldisk.Finding) anldisk.Answer {
+	prompt := "Repair this error? (Y or N): "
+	if f.Repair.MayDelete {
+		prompt = "Repair this error (D to delete)? (D, Y or N): "
+	}
+
+	for {
+		if c.AskConfirm == nil {
+			return anldisk.AnswerNo
+		}
+
+		text, ok := c.AskConfirm(prompt)
+		if !ok {
+			return anldisk.AnswerNo
+		}
+
+		switch strings.ToUpper(strings.TrimSpace(text) + " ")[0] {
+		case 'Y':
+			return anldisk.AnswerYes
+		case 'N':
+			return anldisk.AnswerNo
+		case 'D':
+			if f.Repair.MayDelete {
+				return anldisk.AnswerDelete
+			}
+		}
+	}
 }
 
 // analyzedDevice is the physical name of the device text names, whose

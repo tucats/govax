@@ -59,8 +59,11 @@ var analdiskDefinitions = []analdiskDefinition{
 	{"FINDIHD", 'F', "no valid index file header, RVN !UL", 0},
 	{"OPENINDEX", 'F', "error opening INDEXF.SYS, RVN !UL", 10},
 	{"OPENBITMAP", 'F', "error opening BITMAP.SYS, RVN !UL", 0},
-	{"LOCKVOL", 'F', "error locking volume set - /REPAIR canceled", 0},
-	{"NOREPAIR", 'F', "one or more volumes write locked - /REPAIR canceled", 0},
+	// VMS 7.1's LOCKVOL (the Phase 163 probe, V0F): severity E, and
+	// "cancelled" where the messages manual has "canceled"; NOREPAIR taken
+	// to be its like (unconfirmed).
+	{"LOCKVOL", 'E', "error locking volume set - /REPAIR cancelled", 0},
+	{"NOREPAIR", 'E', "one or more volumes write locked - /REPAIR cancelled", 0},
 
 	// The quota file (stage 2).
 	{"OPENQUOTA", 'I', "error opening QUOTA.SYS", 0},

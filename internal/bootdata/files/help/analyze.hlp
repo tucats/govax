@@ -29,8 +29,8 @@
    the master file directory down.  Each problem is reported with an
    %ANALDISK message, such as a file that no directory names
    (LOSTHEADER) or blocks a file uses that the bitmap marks free
-   (ALLOCSET).  Nothing on the volume is changed.  $STATUS is
-   SS$_NORMAL whatever was found.
+   (ALLOCSET).  Nothing on the volume is changed unless /REPAIR is
+   given.  $STATUS is SS$_NORMAL whatever was found.
 
    The volume needs read and write access to INDEXF.SYS and BITMAP.SYS;
    a directory the user can't read is skipped (NOPRIVDIRSUM).  A volume
@@ -39,7 +39,7 @@
    To check a container file mounted nowhere (the system volume's,
    after a crash, for one), use the govax command:
 
-     govax analyze --disk-structure container [--list]
+     govax analyze --disk-structure container [--list] [--repair]
 
    Format
 
@@ -52,6 +52,18 @@
    The device whose volume is checked.  It must be mounted.
 
 3 Qualifiers
+/CONFIRM
+
+      /CONFIRM
+
+   With /REPAIR, asks before each repair: "Repair this error? (Y or
+   N): ".  For a file no directory names (other than a directory), the
+   question also offers D, which deletes the file instead of entering
+   it in [SYSLOST].  An
+   answer other than Y (or D) leaves the error as it is.  The bitmap's
+   corrections (ALLOCCLR, ALLOCSET) are made without asking.  The
+   messages appear as they are found, on the terminal.
+
 /LIST
 
       /LIST[=filespec]
@@ -70,6 +82,25 @@
    the terminal.  /NOOUTPUT leaves out the line saying when the run
    started; the messages still go to the terminal.
 
+/REPAIR
+
+      /REPAIR
+
+   Repairs what the run finds, as each message is given: the bitmap is
+   corrected, a bad home block, index file header, or storage control
+   block is rewritten from its good copy, an invalid header is deleted,
+   a bad directory record (and the rest of its block) or an entry for a
+   missing file is removed, a file's end of file is set within its
+   blocks, and a file no directory names is entered in [SYSLOST], a
+   directory created in the master file directory when it is first
+   needed.  Some problems, such as blocks two files share, are reported
+   but left as they are.
+
+   Only the volume's owner, a user in the system group, or one with
+   SYSPRV may repair a volume (otherwise LOCKVOL), and the volume must
+   be mounted for writing (otherwise NOREPAIR); the run then checks the
+   volume without changing it.
+
 3 Examples
 
    1.$ ANALYZE/DISK_STRUCTURE DUA1:
@@ -79,6 +110,10 @@
    2.$ ANALYZE/DISK_STRUCTURE/LIST=DUA1.LIS DUA1:
 
      Checks the volume and writes the index file's listing to DUA1.LIS.
+
+   3.$ ANALYZE/DISK_STRUCTURE/REPAIR/CONFIRM DUA1:
+
+     Checks the volume on DUA1: and asks before repairing each error.
 
 2 /IMAGE
 

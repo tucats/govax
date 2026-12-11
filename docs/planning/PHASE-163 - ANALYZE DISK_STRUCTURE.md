@@ -373,6 +373,7 @@ say).
 6. **/REPAIR**: rms's `Repairer`, /CONFIRM, `[SYSLOST]`, LOCKVOL and
    NOREPAIR, stage 1's raw repairs and the remount; the host command's
    --repair; tests that cut an operation short (a crash) and mend it.
+   (done 2026-12-10)
 7. **/USAGE, /STATISTICS, /READ_CHECK, /RECORD_ATTRIBUTES**, as the
    probe shows them.
 8. **The probe's answers**: A.6 settled in A.7, the decisions adjusted,
@@ -621,14 +622,85 @@ say).
     read; the VMS-repaired containers are kept as
     `testdata/disks/ana163-N.vmsrepaired` (local only).
 
+- **Subtask 6, /REPAIR** (done). The engine decides each repair as it
+  reports the finding (`Options.Repair`, `Options.Confirm`, which asks,
+  and `Options.Emit`, which prints each finding as it is made, for
+  /CONFIRM's questions to follow their messages), and changes its own
+  picture of the volume to match, so that later stages see the repaired
+  volume as VMS's do. The accepted repairs are `Report.Repairs`, each
+  with the header's new bytes where it writes one; `Report.Apply` carries
+  them out through a `Writer` (rms's `diskRepairer`, over ods2's write
+  paths: `UpdateHeader`, the bitmaps, `Directory.Insert`/`Remove`,
+  `DeleteHeader`, `CreateDirectory`), the index bits to set first and
+  the [SYSLOST] entries last; what fails is a finding of its own. Stage
+  1's repairs are raw block writes, made before ods2 mounts the volume
+  (it mounts lazily, at the first repair that needs it), so Decision 3's
+  remount isn't needed. The DCL command, `MountTable.MayRepair`
+  (LOCKVOL, NOREPAIR: printed after the /Repair start line, the run
+  going on as a scan, as VMS's did), `RepairDiskStructure`, the host
+  command's `--repair` (`rms.RepairContainer`). What VMS 7.1's repairs
+  showed (the probe's V1B to V4B and V3C, each container compared with
+  the one VMS repaired, block by block), which govax now does:
+  - *Messages in a repair run.* DELHEADER isn't printed: the file is
+    deleted, and its entry is then BADDIRENT. BADEFBLK's repair comes
+    before the high-water check, so no BADHIGHWATER follows it. A lost
+    extension header is deleted without asking, its extents then
+    ALLOCEXT, one per extent, after the bitmap's runs. FREESPADRIFT's
+    first count includes the blocks deleted headers freed.
+  - *Deleted headers.* A BAD_CHECKSUM or LOSTEXTHDR header keeps its
+    contents, its area offsets reset (28 64 FF FF), file number zero,
+    sequence plus one, checksum 0; another BADHEADER gets a fresh
+    header (zeros but those offsets, the structure level, the sequence
+    plus one); a HEADER_DEL header, or one past the index file's end,
+    only has its bit cleared.
+  - *The repairs.* Future dates become the run's start time;
+    LOCKHEADER's lock is cleared; DIRNAME renames the directory
+    NAME.DIR;1 in its header and entry; BADDIRATTR clears the directory
+    bit; BADDIR drops the bad record and the rest of its block; BADDIRENT
+    removes the entry; each raises the header's revision. A BACKLINK
+    file is entered in [SYSLOST], whose entry sets its back link (VMS
+    did just this with C07.TXT). A lost file, a directory too, is
+    entered in [SYSLOST] (owner [1,4], protection
+    `(S:RWE,O:RWE,G:RE,W:)`, made in the MFD at the first), even after
+    a BADDIR: VMS 7.1 never gave LOSTSCAN, so Decision 8's condition is
+    not VMS's, and the engine doesn't give it.
+  - */CONFIRM.* "Repair this error? (Y or N): ", and for a lost file
+    that isn't a directory "Repair this error (D to delete)? (D, Y or
+    N): "; BADDIR's question comes before its message; ALLOCCLR,
+    ALLOCSET, ALLOCEXT and LOSTEXTHDR are never asked (Decision 7).
+    Under /CONFIRM the messages go to the terminal as they're found.
+  - `TestProbeRepairOracle` holds govax's repair runs to VMS's four
+    logs, message for message (FREESPADRIFT's correct value aside,
+    below), and the containers govax repairs match VMS's in their
+    bitmaps, index bits, directory blocks, back links, and [SYSLOST]
+    (FID (61,2), LBN 169). `TestRepairCases` repairs every damage case
+    and scans again (stage 1's repairs, which the probe didn't need);
+    `TestCrashRepaired` cuts a delete and a create short, as a crash
+    would, and mends both; `TestRepairDiskStructureMounted` and
+    `TestAnalyzeDiskStructureRepair` the mounted volume and the command.
+  - *Where govax differs, on purpose.* FREESPADRIFT's correct value:
+    VMS counted each ALLOCEXT extent as one block; govax counts its
+    blocks (ANA1 and ANA2: 1963 and 1961 in VMS's log, 1964 and 1962 in
+    govax's). A fresh deleted header's sequence is the old one plus
+    one; VMS's held what looked like leftover bytes. MANY.DAT
+    (INVEXTHDR): govax clears the bad extension link and lowers the
+    high-water mark to the blocks left; VMS left the link, which left
+    the file unreadable on VMS. A header deleted through ods2
+    (`DeleteHeader`, for a lost file answered D) is ods2's form, not
+    the keep-contents one. [SYSLOST]'s revision is 0, as ods2's
+    `CreateDirectory` makes every directory; VMS's was 1.
+  - *Unconfirmed.* VMS's second scans still showed BADHEADER (64,2,1)
+    FIDNUM_ZERO (ANA1) and FREESPADRIFT (ANA1, ANA2); govax's are clean
+    but ANA2's MULTALLOC, which nothing repairs. Setting a valid
+    header's clear index bit (Q4) is govax's choice.
+  - LOCKVOL and NOREPAIR are severity E, "cancelled".
+
 ## Where things stand
 
-- ods2 v0.1.36 (the crash-safety fix) is committed and tagged in the
-  local ods2 tree, not pushed: push it and its tag, then `GOWORK=off go
-  get github.com/tucats/ods2@v0.1.36` and check `GOWORK=off go build
-  ./...` (go.mod pins v0.1.35 until then).
-- The probe (subtask 3) needs the author's simh run; A.6 lists its
-  questions.
+- ods2 v0.1.36 is pushed and pinned. *(Resolved.)*
+- The probe has been run (subtask 3); subtask 8 writes A.7.
+- Decision 8 (LOSTSCAN) is to be revised in subtask 8: VMS 7.1 entered
+  lost files after a BADDIR.
 - ods2 sets an extension header's back link to the header before it in
   the chain; the file structure manual names the primary header. The
   engine checks the manual's rule only where it can't be wrong (an

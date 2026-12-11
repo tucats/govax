@@ -1640,6 +1640,8 @@ grammar console
         qualifier   list                -
                     /type=$string               -
                     /default=""
+        qualifier   repair
+        qualifier   confirm
 
     verb analyze
         qualifier object/syntax=analyze_object
