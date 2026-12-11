@@ -212,7 +212,7 @@ questions, and a progress log extended as that phase is worked.
 | 160 | [PHASE-160 - a smaller image](PHASE-160%20-%20a%20smaller%20image.md) | A smaller govax: a survey of where the executable's 48.7 MB goes; build.sh strips; `gopackages` without its `logon` command and its HTTP packages; the embedded files compressed in build.sh's builds — planned, reviewed, and done 2026-12-09 (48.7 MB to 30.1 MB on macOS) |
 | 161 | [PHASE-161 - print queues](PHASE-161%20-%20print%20queues.md) | Print queues: LPAn: printers that print on the host through a configured command (`vax.printer.lpaN.command`, `%FILE%`) from a queue directory (`vax.printer.lpaN.queue`), a banner line of the operator's (`vax.printer.lpaN.banner`); printer queues and forms; VMS's PRINT and its qualifiers; govax's symbiont, flag pages and all; a batch job's log printed on SYS$PRINT; `$SNDJBC` and `$GETQUI` for them; the old (eVAX) PRINT and ECHO removed — planned 2026-12-09; the probe run (subtask 2) 2026-12-09, and a second 2026-12-09; the old PRINT removed (subtask 3) 2026-12-09; done 2026-12-09 |
 | 162 | [PHASE-162 - IO counts](PHASE-162%20-%20IO%20counts.md) | I/O counts as VMS keeps them: Ctrl/T's line a buffered I/O; process 1's DCL and Go commands' terminal output, and `$BRKTHRU`'s writes, counted; held to a probe (`testdata/io162`) of what each kind of terminal output adds on VMS — planned 2026-12-10; Ctrl/T (subtask 1), the probe's run (subtask 2), the console's own output counted (subtask 3), and `$BRKTHRU` probed and counted, its IOSB's SS$_DEVOFFLINE for a message no terminal took (subtasks 2b and 4) done 2026-12-10 |
-| 163 | [PHASE-163 - ANALYZE DISK_STRUCTURE](PHASE-163%20-%20ANALYZE%20DISK_STRUCTURE.md) | ANALYZE/DISK_STRUCTURE [/REPAIR] for ODS-2 volumes as VMS's utility checks and mends them: the home blocks, headers, bitmaps, directories, back links, and lost files, with VMS 7.1's ANALDISK messages, from the utilities and messages manuals and a probe (`testdata/ana163`); and `govax analyze --disk-structure` for an unmounted container — planned 2026-12-10 |
+| 163 | [PHASE-163 - ANALYZE DISK_STRUCTURE](PHASE-163%20-%20ANALYZE%20DISK_STRUCTURE.md) | ANALYZE/DISK_STRUCTURE [/REPAIR] for ODS-2 volumes as VMS's utility checks and mends them: the home blocks, headers, bitmaps, directories, back links, and lost files, with VMS 7.1's ANALDISK messages, from the utilities and messages manuals and a probe (`testdata/ana163`); and `govax analyze --disk-structure` for an unmounted container — planned 2026-12-10; the probe run on VMS 7.1 2026-12-10; done 2026-12-10 (ods2 v0.1.36's crash-safety fix along the way) |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -2546,6 +2546,35 @@ survey, the decisions (1 to 16), three probe runs on the simh VAX
   qualifiers; SHOW QUEUE, SHOW ENTRY, SET ENTRY; `$SNDJBC` and
   `$GETQUI`'s printing items; a batch job's log printed; RMS's FAB$V_SPL;
   direct writes to a printer. The old (eVAX) PRINT and ECHO are gone.
+
+## ANALYZE/DISK_STRUCTURE (Phase 163)
+
+Phase 163 (planned, probed, and done 2026-12-10) gave govax VMS's
+ANALYZE/DISK_STRUCTURE, to check an ODS-2 volume and repair it. Its doc,
+[PHASE-163 - ANALYZE DISK_STRUCTURE](PHASE-163%20-%20ANALYZE%20DISK_STRUCTURE.md),
+has the survey, the decisions (1 to 11), the probe's answers (A.7;
+`testdata/ana163`, five volumes govax made, four damaged on purpose,
+judged and repaired by VMS 7.1 on the simh VAX), and the follow-up
+list.
+
+- **The engine** (`internal/anldisk`): VMS's stages over a volume's raw
+  blocks (the home blocks and index file, the headers, the storage
+  bitmap, the directory walk, lost files), each problem a finding with
+  VMS 7.1's ANALDISK message, in VMS's order; held to the probe's logs
+  message for message (`TestProbeOracle`). `anldisk/damage` makes each
+  kind of damage for the tests and the probe.
+- **/REPAIR** as VMS 7.1's: each repair decided as its finding is made,
+  carried out through ods2's write paths (rms's `diskRepairer`), lost
+  files entered in [SYSLOST], /CONFIRM's questions, LOCKVOL and
+  NOREPAIR; the repaired containers compared block by block with the
+  ones VMS repaired (`TestProbeRepairOracle`). /LIST, /OUTPUT, /USAGE
+  (byte for byte), /HOMEBLOCKS, /READ_CHECK, /RECORD_ATTRIBUTES.
+- **The host command** `govax analyze --disk-structure [--repair]
+  CONTAINER` checks and mends a volume mounted nowhere: the system
+  volume's after a crash.
+- **Crash safety** (ods2 v0.1.36): an allocation is written before
+  anything uses it, so a crash can only leak space or a header slot,
+  which /REPAIR reclaims.
 
 ## Candidate phases
 

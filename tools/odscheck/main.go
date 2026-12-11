@@ -1,8 +1,13 @@
 // Command odscheck checks an ODS-2 container's structure from its raw blocks, the
 // way VMS's ANALYZE/DISK_STRUCTURE does, without mounting it through govax. It was
 // written for Phase 111's simh round (docs/planning/PHASE-111 - Fortran 90
-// milestone.md, subtask 11), when VMS's file system crashed on a volume govax made,
-// and may become the basis of an ANALYZE/DISK_STRUCTURE/REPAIR for govax.
+// milestone.md, subtask 11), when VMS's file system crashed on a volume govax made.
+//
+// govax's own ANALYZE/DISK_STRUCTURE[/REPAIR] (internal/anldisk, Phase 163) grew from
+// it, and is what to use to check or mend a volume: the DCL command on a mounted one,
+// or `govax analyze --disk-structure [--repair] CONTAINER` on one mounted nowhere.
+// odscheck stays as a second opinion: separate code, reading through ods2 directly,
+// and with a dump of the free space, directories, and maps the command doesn't give.
 //
 //	cd tools/odscheck
 //	GOWORK=off go run . [-free] [-dirs] [-map] [-blocks N] CONTAINER

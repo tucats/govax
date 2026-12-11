@@ -789,10 +789,17 @@ the rest. Restore files from the save set with BACKUP (see
 [BACKUP](#backup)).
 
 Shut govax down cleanly rather than killing it. govax writes a volume's
-allocation bitmaps when it dismounts the volume, so a volume of a govax
-that was killed, or forced to exit by a second signal, can be left with
-files that its bitmap marks free, as a VMS disk is after a crash. govax
-can't repair such a volume yet. Restore it from your backup.
+allocation bitmaps as it allocates, but it writes freed blocks and file
+headers back only when an operation ends, so a volume of a govax that
+was killed, or forced to exit by a second signal, can be left with
+blocks or file headers that are marked in use but belong to no file, or
+with a file that no directory names, as a VMS disk is after a crash.
+Check and repair the volume before you mount it again, with the host
+command (see [ANALYZE/DISK_STRUCTURE](#analyzedisk_structure)):
+
+```text
+$ govax analyze --disk-structure --repair /Users/me/govax/work.dsk
+```
 
 #### 10. A security checklist
 
@@ -871,6 +878,7 @@ quotes its file names for you, which preserves their case.
 | `govax link OBJECT...` | `LINK OBJECT,...` | Link object modules into an image. |
 | `govax library LIB [INPUT...]` | `LIBRARY LIB INPUT,...` | Create, change, list, or extract from a library. |
 | `govax analyze FILE...` | `ANALYZE/OBJECT` or `/IMAGE` | Describe object or image files. |
+| `govax analyze --disk-structure CONTAINER...` | `ANALYZE/DISK_STRUCTURE` | Check, and with `--repair` repair, the volume in a container file that no govax has mounted. |
 | `govax config ...` | | View and change the configuration (section 4). |
 | `govax help` | | Show the command-line help. |
 | `govax version` | | Show the govax version. |
@@ -917,6 +925,10 @@ govax library [--create] [--insert | --replace] [--delete MODS]
 govax analyze [--image [--header] [--fixup-section]]
               [--mhd] [--gsd] [--tir] [--tbt] [--dbg] [--lnk] [--eom]
               [--include MODS] [--output | --output-file FILE] FILE...
+
+govax analyze --disk-structure [--list] [--repair] [--usage FILE]
+              [--homeblocks] [--read-check] [--record-attributes]
+              CONTAINER...
 ```
 
 For example:
@@ -4272,6 +4284,119 @@ I/O counts and page faults that `/STATISTICS` displays are 0, because
 govax doesn't count them for a utility. `/PROLOG=1` or `2` returns
 `RMS$_PLV`, because govax supports only Prolog 3 indexed files.
 
+#### ANALYZE/DISK_STRUCTURE
+
+```text
+ANALYZE/DISK_STRUCTURE [/REPAIR [/CONFIRM]] [/LIST[=file]] [/[NO]OUTPUT[=file]]
+                       [/USAGE[=file]] [/HOMEBLOCKS] [/READ_CHECK]
+                       [/RECORD_ATTRIBUTES] device
+```
+
+Checks the ODS-2 structure of the volume that is mounted on a device,
+and with `/REPAIR` repairs it, as the VMS utility does. The command
+reads the volume's blocks directly, in the utility's order: the home
+blocks, the index file and its two headers, and the storage control
+block; every file header in the index file (its checksum, map, dates,
+end of file, and extension headers); the storage bitmap, against the
+blocks that the headers map; and every directory from the master file
+directory down (each entry's file identification, each file's back
+link). Last, it reports the files that no directory names. Each problem
+is reported with the VMS utility's `%ANALDISK` message, in the same
+words and order. Here, a directory entry for SMALL.TXT;1 has been
+removed:
+
+```text
+$ ANALYZE/DISK_STRUCTURE DUA1:
+Analyze/Disk_Structure for _GOVAX$DUA1: started on 10-DEC-2026 14:07:24.81
+
+%ANALDISK-I-OPENQUOTA, error opening QUOTA.SYS
+-SYSTEM-W-NOSUCHFILE, no such file
+%ANALDISK-W-LOSTHEADER, file (15,1,1) SMALL.TXT;1
+	not found in a directory
+```
+
+govax volumes have no disk quota file, so every report includes
+`OPENQUOTA`, as it does on VMS. A clean volume reports nothing else.
+`$STATUS` is `%X00000001` whatever the command finds. To run the
+command, you need read and write access to INDEXF.SYS and BITMAP.SYS. A
+directory that you can't read is skipped, and `NOPRIVDIRSUM` reports
+that some lost files might not be found.
+
+With `/REPAIR`, each problem is repaired as it is reported: the bitmap
+is corrected, a bad home block, index file header, or storage control
+block is rewritten from its good copy, an invalid file header is
+deleted, a bad directory record (with the rest of its block) or an
+entry for a missing file is removed, an end of file is moved back
+within the file's blocks, and a file that no directory names is entered
+in `[SYSLOST]`, which the command creates in the master file directory
+when it first needs it. Some problems, such as a block that two files
+share, are reported but not repaired. You must be the volume's owner,
+be in the system group, or hold SYSPRV (otherwise
+`%ANALDISK-E-LOCKVOL`), and the volume must be mounted for writing
+(otherwise `%ANALDISK-E-NOREPAIR`); the command then checks the volume
+without changing it.
+
+```text
+$ ANALYZE/DISK_STRUCTURE/REPAIR DUA1:
+Analyze/Disk_Structure/Repair for _GOVAX$DUA1: started on 10-DEC-2026 14:08:02.17
+
+%ANALDISK-I-OPENQUOTA, error opening QUOTA.SYS
+-SYSTEM-W-NOSUCHFILE, no such file
+%ANALDISK-W-LOSTHEADER, file (15,1,1) SMALL.TXT;1
+	not found in a directory
+$ DIRECTORY/NOHEAD/NOTRAIL DUA1:[SYSLOST]
+DUA1:[SYSLOST]SMALL.TXT;1
+```
+
+With `/CONFIRM`, the command asks `Repair this error? (Y or N):` before
+each repair. For a lost file other than a directory it asks `Repair
+this error (D to delete)? (D, Y or N):`, and `D` deletes the file
+instead of entering it in `[SYSLOST]`. The bitmap's corrections are
+made without asking. With `/CONFIRM`, every message is displayed at the
+terminal as it is found.
+
+The other qualifiers are:
+
+- `/LIST[=file]` lists every header in the index file: its file
+  identification, name, and owner. The listing goes to the terminal
+  after the messages, or to the file (default type `.LIS`).
+- `/OUTPUT=file` writes the messages to a file (default type `.LIS`).
+  `/NOOUTPUT` omits only the line that says when the run started.
+- `/USAGE[=file]` writes a disk usage accounting file (`USAGE.DAT` in
+  the default directory by default), as VMS does: an identification
+  record for the volume, then a binary record for each file, with its
+  owner, the blocks allocated to it, the blocks it uses, and its
+  specification.
+- `/HOMEBLOCKS` looks for old home blocks that an earlier
+  initialization left in blocks that no file uses, and with `/REPAIR`
+  erases them. The search ends the report, between `STARTHMSCAN` and
+  `ENDHMSCAN`.
+- `/READ_CHECK` reads every file's blocks twice. A block that can't be
+  read, or that reads differently, is `READCHECK`.
+- `/RECORD_ATTRIBUTES` lets `/REPAIR` clear inconsistent record
+  attribute bits, which `BAD_RECATTR` reports on every run. As the VMS
+  manual advises, it's better to have the file's owner set the right
+  attributes.
+
+VMS 7.1 on a VAX has no `/STATISTICS`, `/LOCK_VOLUME`, or `/SHADOW`
+qualifier, and neither does govax.
+
+To check a container file that no govax has mounted (the system
+volume's, after a crash, for example), use the host command, which
+needs no running govax:
+
+```text
+$ govax analyze --disk-structure ./work.dsk
+%ANALDISK-I-OPENQUOTA, error opening QUOTA.SYS
+-SYSTEM-W-NOSUCHFILE, no such file
+$ govax analyze --disk-structure --repair ./work.dsk
+```
+
+Its `--list`, `--repair`, `--usage FILE`, `--homeblocks`,
+`--read-check`, and `--record-attributes` options are the qualifiers
+of the same names. Don't run it on a container that a running govax
+has mounted.
+
 #### ANALYZE/RMS_FILE
 
 ```text
@@ -5073,6 +5198,7 @@ Each of these commands is described fully in a separate section:
 | `LINK file[,...] [qualifiers]` | [9. The linker](#9-the-linker) |
 | `LIBRARY library [input[,...]] [qualifiers]` | [10. The librarian](#10-the-librarian) |
 | `ANALYZE/OBJECT` and `ANALYZE/IMAGE` | [Analyzing objects and images](#analyzing-objects-and-images) |
+| `ANALYZE/DISK_STRUCTURE` | [ANALYZE/DISK_STRUCTURE](#analyzedisk_structure), with the file commands |
 | `ANALYZE/RMS_FILE` | [ANALYZE/RMS_FILE](#analyzerms_file), with the file commands |
 
 #### FORTRAN

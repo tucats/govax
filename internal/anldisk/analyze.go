@@ -8,8 +8,11 @@
 // (Findings), each with VMS's ANALDISK message and the repair it calls for,
 // in the order VMS reports them, and what the /LIST and /USAGE outputs
 // need. It decodes the on-disk structures with ods2's ondisk package, the
-// one part of ods2 it uses; carrying out a repair is the caller's, through
-// ods2's write paths (internal/rms), so that ods2's caches stay true.
+// one part of ods2 it uses. With Options.Repair it decides each repair as
+// it reports the finding, and Report.Apply carries the repairs out through
+// a Writer the caller gives it (internal/rms's, over ods2's write paths, so
+// that ods2's caches stay true; repair.go). usage.go is /USAGE's file, and
+// qualifiers.go /HOMEBLOCKS, /READ_CHECK, and /RECORD_ATTRIBUTES.
 //
 // VMS's utility works in eight stages (the System Management Utilities
 // Reference Manual, appendix D), and so does this one, minus what a govax

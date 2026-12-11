@@ -133,7 +133,8 @@ further than this document does.
    - [9.11 Terminals, mailboxes, and process-permanent files](#911-terminals-mailboxes-and-process-permanent-files)
    - [9.12 Host files](#912-host-files)
    - [9.13 Who may do what to a file](#913-who-may-do-what-to-a-file)
-   - [9.14 What's VMS's and what isn't](#914-whats-vmss-and-what-isnt)
+   - [9.14 Checking and repairing a volume](#914-checking-and-repairing-a-volume)
+   - [9.15 What's VMS's and what isn't](#915-whats-vmss-and-what-isnt)
 - [10. From VAX code to Go and back](#10-from-vax-code-to-go-and-back)
    - [10.1 XFC](#101-xfc)
    - [10.2 The system service vector](#102-the-system-service-vector)
@@ -5121,13 +5122,16 @@ removes; the master file directory, `[000000]`, is always file (4,4,0).
 
 **Free space** is two bitmaps: BITMAP.SYS, a bit per cluster of the disk,
 and the index file's own bitmap of header slots. ods2 reads each into
-memory the first time something allocates, and writes them back when the
-volume is dismounted (`Volume.Dismount`), not after each operation. Headers,
-directories, and data go to the container as they're written; the bitmaps
-wait. So a govax that is killed rather than allowed to exit leaves a
-writable volume's bitmaps as they were at its mount, and later allocations
-can collide with blocks already in use; govax dismounts every volume at
-the end of a session for this reason (`MountTable.DismountAll`).
+memory the first time something allocates. An allocation is written
+back before anything uses it: `Extend` writes the storage bitmap before a
+header maps the new blocks, and `CreateHeader` marks and writes a slot's
+bit before the header goes in it, each bitmap writing only the blocks
+that changed. A free waits for the caller's flush, which rms makes at the
+end of each operation, and for `Volume.Dismount`. So a crash in the
+middle can leave only blocks or a slot marked in use that no file has,
+never a file whose blocks are marked free: space leaks, and nothing is
+handed out twice. ANALYZE/DISK_STRUCTURE/REPAIR finds and reclaims the
+leak (9.14).
 
 **Records.** ods2's own `rms` package reads and writes records in a
 sequential file's blocks by its record format (`odsrms.Reader`,
@@ -5886,7 +5890,63 @@ call to call. `$PARSE_ACL`, `$FORMAT_ACL`, `$CHANGE_ACL`, and
 image's routines, `internal/securertl`, at the transfer vector offsets a
 program linked on VMS holds.
 
-### 9.14 What's VMS's and what isn't
+### 9.14 Checking and repairing a volume
+
+ANALYZE/DISK_STRUCTURE (`internal/anldisk`) checks a volume the way VMS's
+utility does: not through the file system, which trusts the structure,
+but by reading the raw blocks and holding each structure to the others.
+The engine knows nothing of RMS or DCL. It reads through a `Disk`, a block
+reader its caller gives it: rms's mount table hands it a mounted volume's
+container (after flushing ods2's caches, and with the process's access
+checked), and the host command `govax analyze --disk-structure` a
+container no one has mounted. It decodes with ods2's `ondisk` layouts.
+
+It works in VMS's stages, and the order matters, because each stage
+builds the picture the next judges by:
+
+1. **The volume.** The home block (and its alternate), INDEXF.SYS's two
+   headers, the index file's map and bitmap, BITMAP.SYS's storage control
+   block. Without a home block or an index file header there is nothing
+   to read, and the run ends.
+2. **Quotas.** govax volumes have none: OPENQUOTA, every run.
+3. **Headers.** Every header slot the index file holds is judged by its
+   content (checksum, area offsets, file number) and by its bit. A valid
+   header's map *claims* its clusters, a count per cluster. Its dates,
+   characteristics, end of file, and extension chain are checked; an
+   extension header no chain reaches is LOSTEXTHDR.
+4. **The storage bitmap**, against the claims: a cluster marked
+   allocated that no header claims is ALLOCCLR (a leak), a claimed one
+   marked free ALLOCSET (the dangerous kind: it could be handed out
+   again), one claimed twice MULTALLOC.
+5. **Directories**, from the MFD down, depth first, a subdirectory walked
+   as its entry is met. Each entry's FID must name a valid header with
+   that sequence number (BADDIRENT), each record must parse (BADDIR),
+   and each file's back link must name a directory that lists it
+   (BACKLINK). A file found records the spec it was found by.
+6. **Lost files**: a valid primary header no entry named is LOSTHEADER.
+
+Each finding is a `Finding`: VMS's ANALDISK identifier, its FAO
+arguments, its second-line reasons, and the `Repair` that would mend
+it. The messages are `vmsdef/anldisk.go`'s, held to VMS 7.1's output by
+oracle tests that make the probe's damaged volumes again
+(`anldisk/damage`, whose functions each make one kind of damage by
+editing raw blocks).
+
+**Repairing** is the same run with `Options.Repair`. As each finding is
+made, the engine decides its repair (asking, under /CONFIRM) and changes
+its own picture to match: a header it deletes stops claiming its
+clusters, so stage 4 sees those clusters free and stage 5 sees an entry
+naming nothing, as VMS's single pass does. The repairs collect in
+`Report.Repairs`, each with the bytes it will write where it writes a
+header. `Report.Apply` then carries them out through a `Writer`: rms's
+`diskRepairer`, which goes through ods2's write paths (`UpdateHeader`,
+the bitmaps, `Directory.Insert` and `Remove`, `DeleteHeader`,
+`CreateDirectory`), so ods2's caches stay true. Stage 1's repairs are
+raw block writes, made before ods2 mounts the volume, since a volume
+with a bad home block can't be mounted. Lost files are entered in
+[SYSLOST] last.
+
+### 9.15 What's VMS's and what isn't
 
 - **RMS is Go, not VAX code in executive mode.** There are no RMS
   structures in P1 space (no IFABs or IRABs, no I/O segment), no RMS
@@ -5910,8 +5970,10 @@ program linked on VMS holds.
   magnetic tape.
 - **Indexed files are Prolog 3 only**, and the file system is a single
   volume: ods2 can mount a volume set, govax doesn't.
-- **The bitmaps are written at DISMOUNT**, not as each allocation is made
-  (9.1).
+- **Frees are written at the end of an operation**, allocations at
+  once (9.1). VMS keeps a free count in memory, which can drift from its
+  bitmap; govax's free count is always the bitmap's, so ANALYZE's
+  FREESPADRIFT comes only from the bitmap's own errors.
 - **A program's RMS never reaches host files**; govax's commands do, and
   a program does through HFSRTL or `EXE$OPEN` (9.12). HFSRTL is govax's
   own: a program that calls it runs only on govax.

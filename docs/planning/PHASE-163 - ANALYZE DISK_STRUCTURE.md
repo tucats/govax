@@ -445,7 +445,7 @@ in the usage file.
    test. (done 2026-12-10)
 9. **Docs**: USERS-GUIDE.md, HELP ANALYZE /DISK_STRUCTURE,
    VAX-VMS-INTERNALS.md (how the stages see a volume), odscheck's
-   comment, PLAN.md's summary.
+   comment, PLAN.md's summary. (done 2026-12-10)
 
 ## Progress log
 
@@ -810,7 +810,35 @@ in the usage file.
   V0D), and `dclcmd`'s `TestAnalyzeDiskStructureDevice` (V0A's fatal
   errors and their `$STATUS`).
 
+- **Subtask 9, the docs** (done). USERS-GUIDE.md: ANALYZE/DISK_STRUCTURE
+  with the file commands (every qualifier, a scan and a repair, the host
+  command), the host command in section 3's table and synopsis, and the
+  advice after a killed govax, which had said such a volume couldn't be
+  repaired. HELP ANALYZE /DISK_STRUCTURE has every qualifier (subtasks
+  6 and 7). VAX-VMS-INTERNALS.md: 9.1's free-space paragraph corrected
+  for ods2 v0.1.36 (it still said the bitmaps waited for DISMOUNT), a new
+  9.14 on checking and repairing a volume (the stages, the claims, the
+  repairs through a Writer), and 9.15's bullet. odscheck's comment points
+  to the command; PLAN.md has the phase's summary, and CLAUDE.md the
+  phase.
+
 ## Where things stand
+
+The phase is done (2026-12-10). Follow-ups:
+
+- The author's hands-on checks: `ANALYZE/DISK_STRUCTURE/REPAIR/CONFIRM`
+  at a real terminal (the questions, Y, N, D, Ctrl/Z); `govax analyze
+  --disk-structure --repair` on a copy of a volume from a killed govax;
+  /USAGE's file read by a program.
+- Unconfirmed choices, each logged where it was made: the message
+  numbers VMS's run didn't show; READCHECK; BAD_RECATTR's rules and
+  names; /HOMEBLOCKS' erasing; a lost file's `[]` in the usage file; a
+  valid header's clear bit set by /REPAIR; a record out of order in a
+  directory (reported, not repaired).
+- MANY.DAT's repair (INVEXTHDR) differs from VMS's on purpose: VMS left
+  the file unreadable.
+- ods2 makes a directory with revision 0 (`CreateDirectory`); VMS's
+  [SYSLOST] had 1. Harmless; an ods2 change if it ever matters.
 
 - ods2 v0.1.36 is pushed and pinned. *(Resolved.)*
 - The probe has been run, and A.7 records its answers. *(Resolved.)*

@@ -32,9 +32,11 @@ PL/I utility showing what each user runs, and the image a Go command shows, done
 2026-12-09), 160 (a smaller image: stripped builds, `gopackages` without
 HTTP, compressed embedded files; 48.7 MB to 30.1 MB on macOS, done 2026-12-09),
 161 (print queues: LPAn: printers printing on the host, printer and
-generic queues, VMS's PRINT, done 2026-12-09), and 162 (I/O counts:
+generic queues, VMS's PRINT, done 2026-12-09), 162 (I/O counts:
 terminal output, Ctrl/T, and `$BRKTHRU` counted as VMS counts them, done
-2026-12-10).
+2026-12-10), and 163 (ANALYZE/DISK_STRUCTURE [/REPAIR], VMS 7.1's
+checks and repairs of an ODS-2 volume, and `govax analyze
+--disk-structure` for one mounted nowhere, done 2026-12-10).
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).
@@ -219,7 +221,7 @@ this is the map.
   queue database.
 - `internal/backup` — BACKUP save sets. `internal/diff` — DIFFERENCES' engine.
   `internal/sumslp` — SUMSLP's engine. `internal/anl` — ANALYZE/OBJECT, /IMAGE,
-  /RMS_FILE reports. `internal/anldisk` — ANALYZE/DISK_STRUCTURE's checks, a
+  /RMS_FILE reports. `internal/anldisk` — ANALYZE/DISK_STRUCTURE's checks and repairs, a
   volume's stages as findings with VMS's ANALDISK messages (Phase 163);
   `anldisk/damage` makes a volume's problems for its tests and probes.
 - `internal/sysvol` — the system volume's contents and manifest.
