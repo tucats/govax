@@ -10,7 +10,9 @@ $!  to a topic that both have is made in both files.
 $!  SYS$HELP:UAFHELP.HLB, AUTHORIZE's HELP, is built from
 $!  SYS$SYSROOT:[SYSHLP.SOURCES.AUTHORIZE]AUTHORIZE.HLP, a module for each of its
 $!  commands. SYS$HELP:SYSMANHELP.HLB, SYSMAN's HELP, is built the same way
-$!  from SYS$SYSROOT:[SYSHLP.SOURCES.SYSMAN]SYSMAN.HLP. Each build is a new
+$!  from SYS$SYSROOT:[SYSHLP.SOURCES.SYSMAN]SYSMAN.HLP, and
+$!  SYS$HELP:DISKQUOTAHELP.HLB, DISKQUOTA's, from
+$!  SYS$SYSROOT:[SYSHLP.SOURCES.DISKQUOTA]DISKQUOTA.HLP. Each build is a new
 $!  version of the library.
 $!
 $!  To change govax's help, edit a help file and run this procedure. To
@@ -28,8 +30,9 @@ $ library/create/help helplib.hlb [.sources]*.hlp
 $ library/create/help dbg$help.hlb [.sources.debug]*.hlp
 $ library/create/help uafhelp.hlb [.sources.authorize]*.hlp
 $ library/create/help sysmanhelp.hlb [.sources.sysman]*.hlp
+$ library/create/help diskquotahelp.hlb [.sources.diskquota]*.hlp
 $ set default 'saved_default'
-$ write sys$output "HELPLIB.HLB, DBG$HELP.HLB, UAFHELP.HLB, and SYSMANHELP.HLB built in SYS$HELP"
+$ write sys$output "The help libraries are built in SYS$HELP"
 $ exit
 $!
 $ failed:

@@ -1,0 +1,85 @@
+1 HELP
+
+   The DISKQUOTA utility lets suitably privileged users limit the space
+   each user may take on a disk volume, by creating and maintaining the
+   volume's quota file, [000000]QUOTA.SYS.  Its commands are those of
+   SYSMAN's DISKQUOTA, without /DEVICE: USE names the volume instead,
+   SYS$DISK's until then.  Run it with MCR DISKQUOTA or RUN
+   SYS$SYSTEM:DISKQUOTA; it prompts DISKQ> for each command, and EXIT or
+   Ctrl/Z leaves it.
+
+   An owner is a UIC ([300,1], [PROT93,TESTER]), a user name, or a
+   resource identifier's name.
+
+2 ADD
+
+   Adds an entry for an owner, its usage 0, its quota and overdraft
+   those given or else [0,0]'s.
+
+     ADD owner [/PERMQUOTA=value] [/OVERDRAFT=value]
+
+2 CREATE
+
+   Creates the volume's quota file, with [0,0]'s entry (a quota of 1000
+   blocks and an overdraft of 100), and enables its quotas.
+
+     CREATE
+
+2 DISABLE
+
+   Suspends the volume's quotas until ENABLE or its next mount.
+
+     DISABLE
+
+2 ENABLE
+
+   Resumes the volume's quotas.
+
+     ENABLE
+
+2 EXIT
+
+   Leaves DISKQUOTA, as Ctrl/Z does.
+
+     EXIT
+
+2 HELP
+
+   Displays this help, or a command's.
+
+     HELP [command]
+
+2 MODIFY
+
+   Changes an owner's quota or overdraft.
+
+     MODIFY owner [/PERMQUOTA=value] [/OVERDRAFT=value]
+
+2 REBUILD
+
+   Counts every owner's usage again from the volume's file headers, and
+   adds an entry, with [0,0]'s quota and overdraft, for each owner of
+   files that has none.
+
+     REBUILD
+
+2 REMOVE
+
+   Removes an owner's entry.
+
+     REMOVE owner
+
+2 SHOW
+
+   Displays an owner's usage, quota, and overdraft; for a wildcard (*,
+   [*,*], [g,*], or [*,m]), a table of the entries it matches.  Your own
+   entry needs no privilege; another's needs read access to the quota
+   file.
+
+     SHOW owner
+
+2 USE
+
+   Names the volume the commands work on, by its device.
+
+     USE device-name[:]

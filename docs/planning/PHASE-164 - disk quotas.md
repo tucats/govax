@@ -791,6 +791,7 @@ question.
    access rule; oracle tests on the probe's logs. (done 2026-12-11)
 7b. **DISKQUOTA.EXE** (Decision 14): the old utility over the same
    engine, its frame and words as pass 3 shows them; oracle tests.
+   (done 2026-12-11)
 8. **`IO$_ACPCONTROL`**: the six quota functions and LOCK_VOL/UNLK_VOL
    in the disk driver, with tests from a MACRO program. First, the
    constants subtask 4 left: `FIB$C_ENA_QUOTA` to `REM_QUOTA`,
@@ -1125,12 +1126,33 @@ question.
     (M2A and M3A), `TestSysmanFrame`, end to end through a command
     procedure; `rms`'s `TestQuotaPatterns`.
 
+- Subtask 7b: DISKQUOTA.EXE (`internal/sysman/diskq.go`,
+  `diskquota.dcl`, DISKQUOTAHELP.HLB), run by `RUN SYS$SYSTEM:DISKQUOTA`
+  and `MCR DISKQUOTA` (no DCL verb). The same engine as SYSMAN's
+  DISKQUOTA commands; its own frame, A.7's item 10: `DISKQ>`, USE
+  (NOSUCHDEV at once, NLA0:'s ILLIOFUNC only when used), the DISKQ
+  operation lines over a `%`-prefixed cause made severity E, IVIDENT and
+  NOSUCHID for an owner without an operation line, INV_CMD over
+  `\WORD\`, SYNTAX over the marked line (`SHOW\\`; `SHOW */OUTPUT`'s
+  table first, then `SHOW *\/\OUTPUT`), the heading before a wildcard
+  SHOW's failure, one owner's two lines of prose, HELP with no `Topic?`.
+  A command on MCR DISKQUOTA's line is ignored and the utility prompts
+  on, as VMS 7.1's did.
+  - DISKQUOTA's help library is govax's (its name, DISKQUOTAHELP.HLB,
+    and its text): one module, HELP, whose text and subtopic list are
+    what VMS 7.1's HELP showed; `HELP ADD` is the module's subtopic.
+    BUILDHELP.COM now builds five libraries and says "The help libraries
+    are built in SYS$HELP".
+  - govax's, unconfirmed: REBUILD's operation line, REBUILDERR ("failed
+    to rebuild quota file"); a bad /PERMQUOTA value as SYNTAX at the
+    value; an ADD, MODIFY, or REMOVE with no owner as SYNTAX, as SHOW's.
+  - Test: `sysman`'s `TestDiskquota`, the third pass's C4A and C5A.
+
 ## Where things stand
 
-- Subtask 7b next: DISKQUOTA.EXE over `internal/sysman`'s engine
-  (`device`, `parseOwner`, `quotaEntries`, `volumeCommand`), its own
-  frame and DISKQ messages; add "DISKQUOTA" to dclshell's
-  `builtinUtilities`.
+- Subtask 8 next: `IO$_ACPCONTROL`'s quota functions in the disk driver
+  over `rms/quotaentry.go` (FindQuota and the others take FIB$L_WCC's
+  context already), LOCK_VOL and UNLK_VOL.
 - Subtask 8's constants are in `internal/vmsdef` (the fourth pass).
 - Unseen, govax's choice: whether the overdraft's last cut extend is
   the file system's or RMS's (A.7's item 3); `HELP SHOW` in

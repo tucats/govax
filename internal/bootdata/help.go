@@ -26,18 +26,22 @@ import (
 // topic below it, as VMS's DBG$HELP.HLB has. AUTHORIZE's, UAFHELP.HLB, has
 // a module for each of its commands (docs/planning/PHASE-95 -
 // authentication.md, Decision 10), and so does SYSMAN's, SYSMANHELP.HLB
-// (docs/planning/PHASE-164 - disk quotas.md, Decision 6).
+// (docs/planning/PHASE-164 - disk quotas.md, Decision 6). DISKQUOTA's,
+// DISKQUOTAHELP.HLB, has one module, HELP, its commands topics below it
+// (Decision 14).
 const (
-	HelpLibrary          = "helplib.hlb"
-	HelpSourceDir        = "help"
-	DebugHelpLibrary     = "dbghelp.hlb"
-	DebugHelpSourceDir   = "dbghelp"
-	UAFHelpLibrary       = "uafhelp.hlb"
-	UAFHelpSourceDir     = "uafhelp"
-	SysmanHelpLibrary    = "sysmanhelp.hlb"
-	SysmanHelpSourceDir  = "sysmanhelp"
-	helpSourceType       = ".hlp"
-	debugHelpLibraryName = "DBG$HELP.HLB"
+	HelpLibrary            = "helplib.hlb"
+	HelpSourceDir          = "help"
+	DebugHelpLibrary       = "dbghelp.hlb"
+	DebugHelpSourceDir     = "dbghelp"
+	UAFHelpLibrary         = "uafhelp.hlb"
+	UAFHelpSourceDir       = "uafhelp"
+	SysmanHelpLibrary      = "sysmanhelp.hlb"
+	SysmanHelpSourceDir    = "sysmanhelp"
+	DiskquotaHelpLibrary   = "diskquotahelp.hlb"
+	DiskquotaHelpSourceDir = "diskquotahelp"
+	helpSourceType         = ".hlp"
+	debugHelpLibraryName   = "DBG$HELP.HLB"
 )
 
 // HelpLibraryName is a help library's name on the system volume and in
@@ -58,7 +62,8 @@ var HelpLibraries = map[string]string{
 	DebugHelpLibrary: DebugHelpSourceDir,
 	UAFHelpLibrary:   UAFHelpSourceDir,
 
-	SysmanHelpLibrary: SysmanHelpSourceDir,
+	SysmanHelpLibrary:    SysmanHelpSourceDir,
+	DiskquotaHelpLibrary: DiskquotaHelpSourceDir,
 }
 
 // helpTime is the help libraries' creation, revision, and insertion time,

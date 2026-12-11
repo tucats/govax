@@ -93,6 +93,9 @@ type Utility struct {
 
 	// depth is how deep in @ procedures the command being run is.
 	depth int
+
+	// use is DISKQUOTA's USE device ("DUA1:"), "" for SYS$DISK's.
+	use string
 }
 
 // prompt is the session's prompt.
@@ -324,8 +327,11 @@ func causeLine(code uint32, prefix string, severity byte) string {
 }
 
 // loadGrammar parses sysman.dcl, govax's own copy.
-func loadGrammar() (*dcl.Grammar, error) {
-	src, err := fs.ReadFile(bootdata.FS, "sysman.dcl")
+func loadGrammar() (*dcl.Grammar, error) { return loadNamedGrammar("sysman.dcl") }
+
+// loadNamedGrammar parses the grammar file name, govax's own copy.
+func loadNamedGrammar(name string) (*dcl.Grammar, error) {
+	src, err := fs.ReadFile(bootdata.FS, name)
 	if err != nil {
 		return nil, err
 	}

@@ -82,6 +82,9 @@ func New(out io.Writer) *Console {
 
 	// SYSMAN's HELP reads SYS$HELP:SYSMANHELP.HLB, or govax's own copy.
 	c.SysmanHelp = func() (help.Library, error) { return c.cmd().OpenHelpLibrary("SYS$HELP:SYSMANHELP", bootdata.SysmanHelpLibrary) }
+	c.DiskquotaHelp = func() (help.Library, error) {
+		return c.cmd().OpenHelpLibrary("SYS$HELP:DISKQUOTAHELP", bootdata.DiskquotaHelpLibrary)
+	}
 	c.SystemDebugger = c.runSystemDebugger
 
 	return c

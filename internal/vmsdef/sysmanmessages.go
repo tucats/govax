@@ -80,6 +80,8 @@ var utilityFacilities = []struct {
 		{"CREATERR", 'E', "error creating quota file", 0},
 		{"INV_CMD", 'E', "unrecognized command", 0},
 		{"SYNTAX", 'E', "command syntax error", 0},
+		// govax's own: REBUILD's operation line, which no run showed.
+		{"REBUILDERR", 'E', "failed to rebuild quota file", 0},
 	}},
 }
 

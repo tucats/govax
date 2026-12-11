@@ -73,6 +73,12 @@ func (c *Interpreter) authorizeHelp(topic string) error {
 // utilityHelp is a utility's HELP: topic looked up in the help library
 // open opens, as authorizeHelp says.
 func (c *Interpreter) utilityHelp(open func() (help.Library, error), topic string) error {
+	return c.utilityHelpPrompting(open, topic, true)
+}
+
+// utilityHelpPrompting is utilityHelp, prompting "Topic?" for more only
+// with prompt.
+func (c *Interpreter) utilityHelpPrompting(open func() (help.Library, error), topic string, prompt bool) error {
 	lib, err := open()
 	if err != nil {
 		return err
@@ -91,7 +97,7 @@ func (c *Interpreter) utilityHelp(open func() (help.Library, error), topic strin
 		},
 		Width:   authorizeHelpWidth,
 		Options: help.Options{Instructions: true},
-		Prompt:  true,
+		Prompt:  prompt,
 	}
 
 	return s.Run(help.Split(topic))
@@ -120,8 +126,9 @@ func (c *Interpreter) writeListing(name string, lines []string) error {
 }
 
 // builtinUtilities are govax's utilities written in Go, which it runs in
-// place of their images: AUTHORIZE (authorize.go) and SYSMAN (sysman.go).
-var builtinUtilities = []string{"AUTHORIZE", "SYSMAN"}
+// place of their images: AUTHORIZE (authorize.go), and SYSMAN and the old
+// DISKQUOTA (sysman.go).
+var builtinUtilities = []string{"AUTHORIZE", "SYSMAN", "DISKQUOTA"}
 
 // builtinUtility is the name of the utility in builtinUtilities that spec,
 // an image MCR, RUN, or a foreign command names, as SYS$SYSTEM:name[.EXE]
@@ -151,6 +158,8 @@ func (c *Interpreter) runBuiltinUtility(name, command string) error {
 	switch name {
 	case "SYSMAN":
 		return c.Sysman(command)
+	case "DISKQUOTA":
+		return c.Diskquota(command)
 	}
 
 	return c.Authorize(command)

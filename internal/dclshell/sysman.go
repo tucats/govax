@@ -30,6 +30,33 @@ func (c *Interpreter) Sysman(command string) error {
 	return nil
 }
 
+// Diskquota runs DISKQUOTA, the old disk quota utility (Decision 14):
+// RUN SYS$SYSTEM:DISKQUOTA and MCR DISKQUOTA (no DCL verb, as on VMS
+// 7.1), a session at the DISKQ> prompt.
+func (c *Interpreter) Diskquota(command string) error {
+	u, ok := c.newSysman()
+	if !ok {
+		return c.machine.RequireInit()
+	}
+
+	defer c.EndHelpInput()
+
+	// DISKQUOTA's HELP shows the topic and goes back to its prompt, with
+	// no "Topic?" (VMS 7.1); with no topic, its module HELP.
+	u.Help = nil
+	if c.DiskquotaHelp != nil {
+		u.Help = func(topic string) error {
+			topic = strings.TrimSpace("HELP " + topic)
+
+			return c.utilityHelpPrompting(c.DiskquotaHelp, topic, false)
+		}
+	}
+
+	c.SetCommandStatus(u.RunDiskquota(command), nil)
+
+	return nil
+}
+
 // newSysman is a SYSMAN for the process whose DCL this is; false before
 // INITIALIZE/MEMORY, when there's no process.
 func (c *Interpreter) newSysman() (*sysman.Utility, bool) {

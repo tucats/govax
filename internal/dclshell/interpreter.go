@@ -51,6 +51,10 @@ type Interpreter struct {
 	// SYSMAN has no HELP.
 	SysmanHelp func() (help.Library, error)
 
+	// DiskquotaHelp opens DISKQUOTA's: SYS$HELP:DISKQUOTAHELP.HLB or
+	// govax's own copy.
+	DiskquotaHelp func() (help.Library, error)
+
 	// OffloadAlways offloads a command's work with the instruction-count
 	// clock too (offload.go), for a test that holds the work at
 	// OffloadGate, which, when set, the work's goroutine calls first.

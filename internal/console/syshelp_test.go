@@ -28,7 +28,7 @@ func TestSystemHelpLibraries(t *testing.T) {
 	}
 	c, run := libraryConsole(t, false)
 
-	const built = "HELPLIB.HLB, DBG$HELP.HLB, UAFHELP.HLB, and SYSMANHELP.HLB built in SYS$HELP\n"
+	const built = "The help libraries are built in SYS$HELP\n"
 
 	if out := run("@SYS$SOURCES:BUILDHELP"); !strings.HasSuffix(out, built) {
 		t.Fatalf("BUILDHELP:\n%s", out)
