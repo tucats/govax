@@ -1,0 +1,78 @@
+# script fullscreen.script started
+# 6 CAPTURE OFF
+# 7 WAIT INPUT TIMEOUT 60
+# 8 CAPTURE ON
+# 111 bytes of output left out
+# 9 TYPE "MACRO ""./keypad.mar"""
+| MACRO "./keypad.mar"
+: $<SP>
+# 10 WAIT INPUT
+# 11 TYPE "LINK ""./keypad.obj"""
+| LINK "./keypad.obj"
+: $<SP>
+# 12 WAIT INPUT
+# 13 TYPE "RUN ""./keypad"""
+| RUN "./keypad"
+: <ESC>[?1h<ESC>=
+: <ESC>[2J
+: <ESC>[1;1HKEYPAD TEST
+: <ESC>[24;1H<ESC>[7mPF4 TO EXIT<ESC>[m
+: <ESC>[2;23r
+: <ESC>[2;1H
+# 14 WAIT INPUT
+# 15 EXPECT SCREEN "KEYPAD TEST" ROW 1
+# 16 EXPECT CURSOR 2 1
+# 17 SAY "Keys in application mode: keypad 7, Up, Ctrl/Z, PF1"
+# 18 KEY KP7
+| KEY w
+# 19 WAIT INPUT
+# 20 KEY UP
+| KEY A
+# 21 WAIT INPUT
+# 22 KEY CTRL/Z
+| KEY ^Z
+# 23 WAIT INPUT
+# 24 KEY PF1
+| KEY P
+# 25 WAIT INPUT
+# 26 EXPECT SCREEN "KEY P" ROW 5
+# 27 EXPECT CURSOR 6 1
+# 28 SCREEN
+# SCREEN 80x24, cursor 6,1, keypad application, cursor keys application, scrolling region 2-23
+#    1 |KEYPAD TEST                                                                     |
+#    2 |KEY w                                                                           |
+#    3 |KEY A                                                                           |
+#    4 |KEY ^Z                                                                          |
+#    5 |KEY P                                                                           |
+#    6 |                                                                                |
+#    7 |                                                                                |
+#    8 |                                                                                |
+#    9 |                                                                                |
+#   10 |                                                                                |
+#   11 |                                                                                |
+#   12 |                                                                                |
+#   13 |                                                                                |
+#   14 |                                                                                |
+#   15 |                                                                                |
+#   16 |                                                                                |
+#   17 |                                                                                |
+#   18 |                                                                                |
+#   19 |                                                                                |
+#   20 |                                                                                |
+#   21 |                                                                                |
+#   22 |                                                                                |
+#   23 |                                                                                |
+#   24 |PF4 TO EXIT                                                                     |
+#      reverse: row 24, columns 1-11
+# 29 SAY "PF4 ends it"
+# 30 KEY PF4
+: <ESC>[r<ESC>><ESC>[?1l
+| <ESC>[24;1H
+: $<SP>
+# 31 WAIT INPUT
+# 32 EXPECT SCREEN "PF4 TO EXIT" ROW 23
+# 33 EXPECT SCREEN "$ " ROW 24
+# 34 TYPE "LOGOUT"
+| LOGOUT
+# 35 WAIT END
+# script fullscreen.script ended, 0 failures

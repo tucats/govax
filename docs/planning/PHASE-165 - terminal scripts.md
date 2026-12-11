@@ -3,7 +3,7 @@
 **Status:** planned 2026-12-11, from the author's request below. Part A
 (the survey), Part B (decisions), and Part C (subtasks) written
 2026-12-11, and confirmed by the author as written the same day
-(including the decisions marked **(to confirm)**). Subtasks 2 to 9
+(including the decisions marked **(to confirm)**). Subtasks 2 to 10
 done 2026-12-11.
 "Where things stand", after the progress log, is the follow-up list.
 
@@ -609,7 +609,7 @@ both packages.
    engine together, and it is where gaps in the terminal driver
    (escape-sequence terminators, no-echo reads) show up before EDT
    needs them. A gap found there is fixed in this phase.
-10. **The examples**: `testdata/script165/` gets a README and two
+10. **The examples** (done 2026-12-11): `testdata/script165/` gets a README and two
     scripts for users (a DCL session, and the full-screen program),
     with their expected captures (`.capture`), checked line by line by
     hand.
@@ -994,12 +994,70 @@ both packages.
     cursor fails the test at its line ("the cursor is at 23,1, not
     22,1").
 
+- **Subtask 10, the examples** (`testdata/script165/session.script`,
+  `fullscreen.script`, their `.capture` files, and cmd/govax's
+  `TestScriptExamples`).
+  - `session.script`: a DCL session (a symbol, F$LENGTH, line recall
+    with Up and editing with Delete, WAIT MATCH and `<$1>`, an unknown
+    command). `fullscreen.script`: KEYPAD from host files (`MACRO
+    "./keypad.mar"`, LINK, RUN), four keys, SCREEN, and PF4. Both
+    begin with CAPTURE OFF and turn the capture on at DCL's first
+    prompt, leaving out the boot, which changes with govax's version
+    and the date.
+  - Both captures were worked out by hand before the first run, from
+    the capture's rules, ttline's echo table (Up's `<STX><CR>`, then the
+    row erased and the line rewritten; Delete's BS SPACE BS), and
+    KEYPAD.MAR's bytes. The README shows the working. Each matched its
+    first run but for the count of bytes left out, which can't be worked
+    out by hand. That count is the one line `TestScriptExamples` reads as
+    any count; the test runs each example as the README says to, from a
+    copy of the directory by the script's name, against a scratch system
+    volume. A changed line is caught.
+  - **One fix to the engine.** CAPTURE OFF took the output first, as
+    every statement does, so as a script's first statement under
+    `--script`, where the script starts while the console boots, it let
+    in however much of the boot had come by then. It now leaves out all
+    output not yet taken. After a WAIT INPUT that changes nothing.
+    termscript's `TestCaptureOffFirst` fails without the fix.
+
 ## Where things stand
 
-The plan waits for the author's review, in particular the decisions
-marked (to confirm): no control flow in scripts (2), the capture's tags
-and line breaks (4), and when the simh terminal comes (12). Candidates
-already noted for later:
+**Proposed: keyboard mapping** (the author's request, 2026-12-11; where
+it goes is **to confirm**: here, as a subtask 14, or in the EDT
+phase). A Mac's extended keyboard has no PF1 to PF4, but its keypad has
+Clear, `=`, `/`, and `*` where the VT100 has PF1 to PF4, `+` where it
+has comma, and 0 to 9, period, minus, and ENTER where it has them. The
+author wants that keypad to act as a VT100's, so that someone at a Mac
+can press EDT's keys (and KEYPAD's) where a VT100 user would.
+
+- govax never sees a key, only the bytes the host's terminal program
+  (Terminal.app, iTerm2, an SSH client) sends for it. A mapping in govax
+  can work only if the program sends the keypad's keys as codes of their
+  own (xterm's application keypad codes, `ESC O` and a letter, after the
+  application sends `ESC =`), not as the main keyboard's `7` or `+`. So
+  the first step is a survey: what Terminal.app and iTerm2 send for each
+  of those keys, in numeric and application mode. It would be done with a
+  small key logger (a hidden `govax keys` that shows each key's bytes),
+  which the author runs at the Mac, since no test can press a key.
+- The mapping belongs to the terminal, not to the system or a VMS user:
+  the console's terminal and each SSH session can be different
+  keyboards. On VMS the terminal (or its emulator) did this, and VMS has
+  no setting for it. The likely shape: a named key map (`mac` to begin
+  with) translating incoming sequences to the VT100's (Clear to PF1, `=`
+  to PF2, `/` to PF3, `*` to PF4, `+` to comma) at the line's input,
+  before the terminal driver. It would be chosen for the console by a
+  configuration key (`vax.terminal.keymap`), and for an SSH session by
+  the same key's default or by the client's terminal type. The phase
+  that does it adds that key to `configKeys` and HELP.
+- Where the terminal program can be set up to send the VT100's
+  sequences itself (iTerm2's key mappings, Terminal.app's keyboard
+  profile), the user's guide gives that recipe too, since it needs
+  nothing from govax.
+- The scripts' key names stay the VT100's (`PF1`, `KPCOMMA`): a script
+  types what the VT100 would send, whatever keyboard the user has.
+
+Candidates noted for later (the decisions marked (to confirm) were
+confirmed as written):
 
 - scripting a multiuser system's logins from the command line;
 - terminal sizes and types other than a VT100 at 80 × 24, set from the

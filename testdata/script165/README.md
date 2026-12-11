@@ -10,6 +10,75 @@ Every expected capture here was worked out by hand from the capture's
 rules (the phase doc's Decision 4) and govax's known output, then compared
 with a run; none was copied from a run unchecked.
 
+## Running the examples
+
+`session.script` and `fullscreen.script` are examples for users. Copy
+this directory, and in the copy run
+
+```sh
+govax --script session.script
+govax --script fullscreen.script
+```
+
+Each writes its capture beside the script (`session.out`,
+`fullscreen.out`) and exits with status 0 when every wait and check was
+met. Compare a capture with its expected one (`session.capture`,
+`fullscreen.capture`): they should be the same but for the count on the
+`# N bytes of output left out` line, the boot's output, which changes
+with govax's version, the date, and the system volume.
+`cmd/govax`'s `TestScriptExamples` runs both this way, against a scratch
+system volume, and compares the captures with that line's count read as
+any count.
+
+## session.script and session.capture
+
+A DCL session at the console: a symbol and a lexical function, line
+recall with Up and the line edited with Delete, part of the output
+caught with WAIT MATCH and typed back with `<$1>`, and a command DCL
+doesn't know. CAPTURE OFF, the first statement, leaves out the boot
+however far it has got, and CAPTURE ON comes once DCL waits at its
+first prompt. Worked by hand:
+
+- each TYPE's echo and output end with CR LF (`|` lines), and the
+  prompt `$ ` ends a `:` line, its trailing space written `<SP>`;
+- a WAIT "text" is noted after its match, so the match's line is a `:`
+  line, and the CR LF after it an empty `|` line;
+- Up, at DCL's prompt, is echoed as VMS's driver echoes it (testdata/tt143):
+  Ctrl/B's code `<STX>` and a carriage return, then the row erased
+  (`<ESC>[K`, before which the capture breaks), the prompt, and the
+  recalled line, the most recent first: `KEY UP UP` shows the WRITE
+  command, then the assignment;
+- Delete at the end of the line is `<BS> <BS>` (BS SPACE BS) for each
+  character, four for `VAX"`, and `VMS"` typed after it makes the
+  assignment `NAME = "VMS"`, so the WRITE command recalled and entered
+  with RETURN writes `3 letters in VMS`;
+- F$GETDVI's device name for the console is `_TTA0:`, so the WAIT MATCH's
+  group is `TTA0`;
+- the console's LOGOUT writes only its echo before the session ends.
+
+## fullscreen.script and fullscreen.capture
+
+KEYPAD (below) assembled, linked, and run from host files, `MACRO
+"./keypad.mar"`, `LINK "./keypad.obj"`, and `RUN "./keypad"` (none of
+which writes anything when all goes well), then four keys, a SCREEN,
+and PF4. Worked by hand:
+
+- KEYPAD's screen is written as it is in KEYPAD.MAR's SETUP: the
+  capture breaks before the erase (`<ESC>[2J`), each cursor address
+  (`<ESC>[1;1H`, `<ESC>[24;1H`, `<ESC>[2;1H`), and the scrolling
+  region (`<ESC>[2;23r`), but not before a mode or a rendition
+  (`<ESC>[?1h<ESC>=` stays on one line, and `<ESC>[7m...<ESC>[m` stays
+  with the status line);
+- keypad 7, Up, Ctrl/Z, and PF1 show `KEY w`, `KEY A`, `KEY ^Z`, `KEY P`
+  on lines 2 to 5 (the read doesn't echo the keys), the cursor at 6,1;
+- the screen's picture: those lines, the title, the status line in
+  reverse video in columns 1 to 11 of row 24, both modes application,
+  and the region 2 to 23;
+- PF4's RESET breaks before `<ESC>[r` and `<ESC>[24;1H`, its CR LF ends
+  a `|` line, and the CR LF on line 24, with the region the whole
+  screen again, scrolls it, leaving `PF4 TO EXIT` on line 23 and DCL's
+  prompt on line 24.
+
 ## compare.capture
 
 The console's dialog in `internal/multitest`'s `TestCompareCaptureFile`:

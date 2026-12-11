@@ -865,14 +865,28 @@ func (s *Session) sleep(d time.Duration) error {
 
 // Capture turns the capture of output off or on: CAPTURE OFF and
 // CAPTURE ON. Turning it on notes how many bytes were left out.
+//
+// CAPTURE OFF doesn't take the output first, as other statements do:
+// whatever hasn't been taken yet is left out. As a script's first
+// statement it therefore leaves out all of a boot, however far the boot
+// has got by then, and the capture is the same from run to run. After a
+// WAIT INPUT, everything has been taken, so it makes no difference
+// there. CAPTURE ON does take the output first, so that what came while
+// the capture was off is counted as left out.
 func (s *Session) Capture(on bool) {
-	s.begin(func() string {
+	describe := func() string {
 		if on {
 			return "CAPTURE ON"
 		}
 
 		return "CAPTURE OFF"
-	})
+	}
+
+	if on {
+		s.begin(describe)
+	} else {
+		s.noteStatement(len(s.raw), describe)
+	}
 
 	if on && !s.capOn {
 		s.event(fmt.Sprintf("%d bytes of output left out", s.capSkip))

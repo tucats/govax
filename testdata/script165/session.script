@@ -1,0 +1,42 @@
+! session.script: a DCL session at the console (README.md). Run it here
+! with "govax --script session.script", and compare session.out, the
+! capture, with session.capture.
+!
+! The boot's output, which changes with govax's version and the date, is
+! left out of the capture: CAPTURE OFF comes first, and CAPTURE ON once
+! DCL waits at its first prompt.
+CAPTURE OFF
+WAIT INPUT TIMEOUT 60
+CAPTURE ON
+SAY "A symbol, and a lexical function"
+TYPE "NAME = ""VAX"""
+WAIT INPUT
+TYPE "WRITE SYS$OUTPUT F$LENGTH(NAME), "" letters in "", NAME"
+WAIT "3 letters in VAX"
+WAIT INPUT
+SAY "Recall the assignment, and change it"
+KEY UP UP
+WAIT INPUT
+KEY DELETE*4
+WAIT INPUT
+TYPE "VMS"""
+WAIT INPUT
+KEY UP UP
+WAIT INPUT
+KEY RETURN
+WAIT "3 letters in VMS"
+WAIT INPUT
+SAY "Catch part of the output, and use it"
+TYPE "WRITE SYS$OUTPUT F$GETDVI(""TT"",""DEVNAM"")"
+WAIT MATCH "_(TT[A-Z][0-9]+):"
+WAIT INPUT
+TYPE "WRITE SYS$OUTPUT ""This terminal is <$1>"""
+WAIT INPUT
+EXPECT "This terminal is TTA0"
+SAY "A command DCL doesn't know"
+TYPE "FROBNICATE"
+WAIT INPUT
+EXPECT "%DCL-W-IVVERB"
+EXPECT SCREEN "\FROBNICATE\"
+TYPE "LOGOUT"
+WAIT END

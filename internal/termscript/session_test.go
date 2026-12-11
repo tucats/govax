@@ -363,6 +363,30 @@ CAPTURE OFF
 	}
 }
 
+// TestCaptureOffFirst checks CAPTURE OFF as a script's first statement:
+// output already sent but not yet taken, as a boot's is under --script,
+// is left out too, so the capture doesn't depend on how far the boot had
+// got when the script began.
+func TestCaptureOffFirst(t *testing.T) {
+	t.Parallel()
+
+	term := newFake("govax 1.2\r\n$ ", true)
+
+	r := runScript(t, term, Options{}, `CAPTURE OFF
+WAIT INPUT
+CAPTURE ON
+`)
+
+	wantCapture(t, r,
+		"# script TEST started",
+		"# 1 CAPTURE OFF",
+		"# 2 WAIT INPUT",
+		"# 3 CAPTURE ON",
+		"# 13 bytes of output left out",
+		"# script TEST ended, 0 failures",
+	)
+}
+
 // TestSessionEnd checks WAIT END, a statement that needs the session
 // after it ended, a WAIT that can't be met once it ends, and HANGUP.
 func TestSessionEnd(t *testing.T) {

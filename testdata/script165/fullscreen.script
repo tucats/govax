@@ -1,0 +1,35 @@
+! fullscreen.script: KEYPAD, a full-screen program (README.md). Copy
+! this directory, and run it there with "govax --script fullscreen.script":
+! it assembles, links, and runs keypad.mar as host files (writing
+! keypad.obj and keypad.exe beside it), presses keys on the keypad, and
+! checks the screen. Compare fullscreen.out with fullscreen.capture.
+CAPTURE OFF
+WAIT INPUT TIMEOUT 60
+CAPTURE ON
+TYPE "MACRO ""./keypad.mar"""
+WAIT INPUT
+TYPE "LINK ""./keypad.obj"""
+WAIT INPUT
+TYPE "RUN ""./keypad"""
+WAIT INPUT
+EXPECT SCREEN "KEYPAD TEST" ROW 1
+EXPECT CURSOR 2 1
+SAY "Keys in application mode: keypad 7, Up, Ctrl/Z, PF1"
+KEY KP7
+WAIT INPUT
+KEY UP
+WAIT INPUT
+KEY CTRL/Z
+WAIT INPUT
+KEY PF1
+WAIT INPUT
+EXPECT SCREEN "KEY P" ROW 5
+EXPECT CURSOR 6 1
+SCREEN
+SAY "PF4 ends it"
+KEY PF4
+WAIT INPUT
+EXPECT SCREEN "PF4 TO EXIT" ROW 23
+EXPECT SCREEN "$ " ROW 24
+TYPE "LOGOUT"
+WAIT END

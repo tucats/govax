@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/termscript"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -223,4 +225,65 @@ func TestDefaultCaptureName(t *testing.T) {
 			t.Errorf("%s: %s, want %s", c.name, got, c.want)
 		}
 	}
+}
+
+// TestScriptExamples runs testdata/script165's two examples for users as
+// the README says to: from a copy of the directory, by the script's name,
+// and compares each capture with the one worked by hand (session.capture,
+// fullscreen.capture). The count of the boot's bytes left out changes with
+// govax's version, the date, and the system volume, so that one line is
+// compared as any count.
+func TestScriptExamples(t *testing.T) {
+	source := filepath.Join("..", "..", "testdata", "script165")
+
+	for _, c := range []struct {
+		name  string
+		files []string
+	}{
+		{"session", nil},
+		{"fullscreen", []string{"keypad.mar"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+
+			for _, f := range append([]string{c.name + ".script"}, c.files...) {
+				data, err := os.ReadFile(filepath.Join(source, f))
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				if err := os.WriteFile(filepath.Join(dir, f), data, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			want, err := os.ReadFile(filepath.Join(source, c.name+".capture"))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			withScript(t, "", "")
+			t.Chdir(dir)
+
+			scriptOptions.file = c.name + ".script"
+
+			var buf bytes.Buffer
+			if err := run(nil, 0, 0, &buf, nil, nil); err != nil {
+				t.Fatalf("run: %v\n%s", err, buf.String())
+			}
+
+			got := readCapture(t, c.name+".out")
+			if err := termscript.CompareCapture(leftOutAnyCount(got), leftOutAnyCount(string(want))); err != nil {
+				t.Errorf("%v\ncapture:\n%s", err, got)
+			}
+		})
+	}
+}
+
+// leftOutCount is CAPTURE ON's note of the bytes left out.
+var leftOutCount = regexp.MustCompile(`(?m)^# [0-9]+ bytes of output left out$`)
+
+// leftOutAnyCount writes every note of bytes left out with the count N.
+func leftOutAnyCount(capture string) string {
+	return leftOutCount.ReplaceAllString(capture, "# N bytes of output left out")
 }

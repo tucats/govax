@@ -1,0 +1,69 @@
+# script session.script started
+# 8 CAPTURE OFF
+# 9 WAIT INPUT TIMEOUT 60
+# 10 CAPTURE ON
+# 111 bytes of output left out
+# 11 SAY "A symbol, and a lexical function"
+# 12 TYPE "NAME = ""VAX"""
+| NAME = "VAX"
+: $<SP>
+# 13 WAIT INPUT
+# 14 TYPE "WRITE SYS$OUTPUT F$LENGTH(NAME), "" letters in "", NAME"
+| WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME
+: 3 letters in VAX
+# 15 WAIT "3 letters in VAX"
+|
+: $<SP>
+# 16 WAIT INPUT
+# 17 SAY "Recall the assignment, and change it"
+# 18 KEY UP UP
+: <STX><CR>
+: <ESC>[K$ WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME<STX><CR>
+: <ESC>[K$ NAME = "VAX"
+# 19 WAIT INPUT
+# 20 KEY DELETE*4
+: <BS> <BS><BS> <BS><BS> <BS><BS> <BS>
+# 21 WAIT INPUT
+# 22 TYPE "VMS"""
+| VMS"
+: $<SP>
+# 23 WAIT INPUT
+# 24 KEY UP UP
+: <STX><CR>
+: <ESC>[K$ NAME = "VMS"<STX><CR>
+: <ESC>[K$ WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME
+# 25 WAIT INPUT
+# 26 KEY RETURN
+|
+: 3 letters in VMS
+# 27 WAIT "3 letters in VMS"
+|
+: $<SP>
+# 28 WAIT INPUT
+# 29 SAY "Catch part of the output, and use it"
+# 30 TYPE "WRITE SYS$OUTPUT F$GETDVI(""TT"",""DEVNAM"")"
+| WRITE SYS$OUTPUT F$GETDVI("TT","DEVNAM")
+: _TTA0:
+# 31 WAIT MATCH "_(TT[A-Z][0-9]+):"
+|
+: $<SP>
+# 32 WAIT INPUT
+# 33 TYPE "WRITE SYS$OUTPUT ""This terminal is <$1>"""
+| WRITE SYS$OUTPUT "This terminal is TTA0"
+| This terminal is TTA0
+: $<SP>
+# 34 WAIT INPUT
+# 35 EXPECT "This terminal is TTA0"
+# 36 SAY "A command DCL doesn't know"
+# 37 TYPE "FROBNICATE"
+| FROBNICATE
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \FROBNICATE\
+: $<SP>
+# 38 WAIT INPUT
+# 39 EXPECT "%DCL-W-IVVERB"
+# 40 EXPECT SCREEN "\FROBNICATE\"
+# 41 TYPE "LOGOUT"
+| LOGOUT
+# 42 WAIT END
+# script session.script ended, 0 failures
