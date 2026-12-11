@@ -23,6 +23,8 @@ govax wrote, on VMS) are round 2's, subtask 10.
 | `genscriptc.py`, `dq164c.script`, `vax/dq164c.raw` | The third pass, its script, and its log (2026-12-11) |
 | `vax/quota-pass1.bin` to `quota-pass3.bin` | QUOTA.SYS's blocks after each of the first three passes |
 | `genscriptd.py`, `dq164d.script` | The fourth pass: `$FIBDEF` and `$DQFDEF` assembled with GLOBAL (`vax/dq164d.raw`) |
+| `genvol/`, `volume2.txt` | Round 2's volume: `go run ./testdata/dq164/genvol` makes `testdata/disks/dq164-r2.dsk` (and `.orig`), and says in `volume2.txt` what it did |
+| `genscripte.py`, `dq164e.script` | Round 2's script (`vax/dq164e.raw` when it has run) |
 | `acpq164.mar` | Round 2's program (A.6's question 10): each `IO$_ACPCONTROL` quota function, LOCK_VOL, and UNLK_VOL on DQ$DISK, each IOSB and entry returned; `dclcmd`'s `TestACPQuotaProgram` runs it on govax |
 | `copyout.cmd`, `decode.go` | Bring the fourth pass's objects back (`vax/def_*.obj`) and turn them into `defined.txt`, names and values only |
 
@@ -302,3 +304,65 @@ Every case ran (`vax/dq164d.raw`). `$FIBDEF GLOBAL` assembled, and
 record's offsets stay those of the probe's dumps (A.7's item 1 of the
 phase doc). `gen -values` merged the list: 151 names added, the 115
 already in `internal/vmsdef` (from the definition files) all the same.
+
+## Round 2 (the fifth pass)
+
+The phase doc's subtask 10 asks A.6's last two questions on a volume
+govax made:
+
+- **Question 11**: does VMS 7.1 take govax's quota file as its own?
+  `genvol` builds the sample volume of `internal/anldisk/damage`, labeled
+  DQ164R2, gives some files to [200,201] (TESTER) and [300,1], makes and
+  counts a quota file (DISKQUOTA CREATE and REBUILD), adds [300,2] with
+  no files, sets TESTER's quota to 200 and 50, and writes two files with
+  the quotas on, charged as they are written. govax's own view of it:
+
+      %SYSMAN-I-QUOTA, disk quota statistics on device DUA2: --
+      Node GOVAX
+           UIC                  Usage        Permanent Quota   Overdraft Limit
+      [0,0]                     0            1000              100
+      [SYSTEM]                  230          1000              100
+      [200,201]                 2            200               50
+      [300,1]                   12           1000              100
+      [300,2]                   0            22                2
+
+  and ANALYZE/DISK_STRUCTURE writes nothing. VMS should show the same
+  numbers (TESTER by name), find nothing to say, and change nothing with
+  REBUILD.
+- **Question 10**: `IO$_ACPCONTROL`'s quota functions from a VAX program.
+  The volume carries `acpq164.mar` as `[SRC]ACPQ164.MAR`; VMS's MACRO
+  and LINK build it, and it runs against the volume. Each request's IOSB,
+  P3's length, FIB$L_WCC, and the entry returned are printed: what a
+  wildcard walk's context holds and how it ends, MOD with each flag,
+  MOD_USE without and with LOCK_VOL, REM's returned entry, DSA and ENA
+  twice, ADD with a usage. `dclcmd`'s `TestACPQuotaProgram` holds govax's
+  output; the run's log is VMS's to compare.
+
+| Case | What |
+| ---- | ---- |
+| S00 | MK, the terminal |
+| D0A | `dq164-r2.dsk` attached to RQ1 and mounted; SHOW DEVICE/FULL; the files with their sizes and owners |
+| Q1A | SHOW QUOTA for SYSTEM and each owner; SYSMAN's DISKQUOTA SHOW *; ANALYZE/DISK_STRUCTURE; QUOTA.SYS's dumps |
+| Q1B | DISKQUOTA REBUILD, SHOW * and ANALYZE again, QUOTA.SYS dumped |
+| P2A | ACPQ164 assembled (with a listing), linked (with a map), and run with DQ$DISK defined as DUA1: |
+| P2B | SHOW * and ANALYZE after the program |
+| Z99 | DUA1: dismounted, RQ1 detached, the terminal's width put back |
+
+To run it:
+
+1. Make the volume: `go run ./testdata/dq164/genvol` (it replaces
+   `testdata/disks/dq164-r2.dsk`; `.orig` keeps govax's bytes).
+2. Make the script, if `genscripte.py` changed: `python3
+   testdata/dq164/genscripte.py`.
+3. Start simh behind the driver as before:
+
+        python3 testdata/tt143/ttprobe.py --ctrl-e --script testdata/dq164/dq164e.script --log testdata/dq164/vax/dq164e.raw -- vax <your simh .ini>
+
+4. Log in as SYSTEM, check that DUA1: isn't mounted, and press Ctrl/\ at
+   the `$ ` prompt.
+
+The round adds `[SRC]ACPQ164.OBJ`, `.LIS`, `.MAP`, and `.EXE` to the
+volume, and the program adds and removes [300,11] to [300,14]; it
+changes nothing on the system disk. If the program stops at a request
+(a hang, an access violation), note the last line printed and press
+Ctrl/\ to go on.

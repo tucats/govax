@@ -1,0 +1,13 @@
+# What testdata/dq164/genvol did to the second round's volume (written by it).
+
+- [D]ONE.TXT;1 (file 19) given to [200,201]
+- [D]TWO.TXT;1 (file 20) given to [300,1]
+- [C]C01.TXT;1 (file 21) given to [300,1]
+- [C]C02.TXT;1 (file 22) given to [300,1]
+- [C]C03.TXT;1 (file 23) given to [300,1]
+- [C]C04.TXT;1 (file 24) given to [300,1]
+- [C]C05.TXT;1 (file 25) given to [300,1]
+- a quota file made, every owner counted (DISKQUOTA CREATE and REBUILD)
+- [300,2] added: quota 22, overdraft 2, no files
+- [200,201]'s quota set to 200, its overdraft to 50
+- [Q] and [SRC] made, [Q]CHARGED.TXT and [SRC]ACPQ164.MAR written, charged to SYSTEM

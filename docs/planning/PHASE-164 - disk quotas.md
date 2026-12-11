@@ -1237,10 +1237,28 @@ question.
   unconfirmed choices. PLAN.md's index row and summary; CLAUDE.md's
   phase line and `internal/sysman` in the package map.
 
+- Subtask 10, prepared (not run): the probe's second round
+  (`testdata/dq164/README.md`, "Round 2"). `go run
+  ./testdata/dq164/genvol` makes `testdata/disks/dq164-r2.dsk` by
+  `damage.BuildQuotaProbeVolume`: the sample volume labeled DQ164R2,
+  files given to [200,201] and [300,1], a quota file made and counted,
+  [300,2] added, TESTER's limits set, two files written with quotas on,
+  and `[SRC]ACPQ164.MAR`. `genscripte.py` writes `dq164e.script`: the
+  volume attached; SHOW QUOTA, SYSMAN's SHOW, ANALYZE, and the dumps
+  (question 11); REBUILD and the same again; ACPQ164 assembled, linked,
+  and run on the volume (question 10); SHOW and ANALYZE after it.
+  govax's own view of the volume is in the README (ANALYZE silent).
+
 ## Where things stand
 
-- Subtask 10 next: the probe's second round, A.6's questions 10 and 11,
-  a script for the author's simh run (the phase's last stop).
+- **Waiting on the author**: subtask 10's simh run, `dq164e.script`
+  (README's "Round 2" has the steps). After it: replay its log in
+  oracle tests (`TestACPQuotaProgram` held to VMS's output where the
+  forms agree, the WCC values compared as a question; question 11's
+  SHOW and ANALYZE held to govax's view of the same volume, rebuilt by
+  `damage.BuildQuotaProbeVolume`), resolve the unconfirmed choices the
+  run settles (DEVIATIONS.md's Phase 164 entry), and mark the phase
+  done in PLAN.md and CLAUDE.md.
 - Unseen, govax's choice: whether the overdraft's last cut extend is
   the file system's or RMS's (A.7's item 3); `HELP SHOW` in
   DISKQUOTA.EXE (govax gives HELP's usual topics).

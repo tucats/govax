@@ -218,3 +218,41 @@ func TestQuotaRepair(t *testing.T) {
 		check(t, path)
 	})
 }
+
+// TestQuotaProbeVolume builds the probe's second-round volume
+// (damage.BuildQuotaProbeVolume, testdata/dq164's genvol): ANALYZE finds
+// nothing on it, and its entries are those the README shows.
+func TestQuotaProbeVolume(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "r2.dsk")
+	source := [][]byte{[]byte("\t.TITLE\tACPQ164"), []byte("\t.END")}
+
+	if err := damage.BuildQuotaProbeVolume(path, source, func(string, ...any) {}); err != nil {
+		t.Fatal(err)
+	}
+
+	if r := analyze(t, path); len(r.Findings) != 0 {
+		t.Errorf("the second round's volume:\n%s", messages(r))
+	}
+
+	mounts := rms.NewMountTable()
+	if err := mounts.Mount("DUA0", path, true); err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = mounts.Dismount("DUA0") }()
+
+	system := security.SystemCredentials()
+
+	for _, want := range []struct{ owner, perm, over uint32 }{
+		{damage.QuotaProbeTester, 200, 50},
+		{damage.QuotaProbeOther, 1000, 100},
+		{damage.QuotaProbeEmpty, 22, 2},
+	} {
+		e, err := mounts.ExamineQuota(system, "DUA0", want.owner)
+		if err != nil || e.PermQuota != want.perm || e.Overdraft != want.over {
+			t.Errorf("%#x: %+v, %v", want.owner, e, err)
+		}
+	}
+}
