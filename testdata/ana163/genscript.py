@@ -211,7 +211,10 @@ simh("detach rq1")
 do("SET TERMINAL/WIDTH='W0'")
 do("DELETE ANA163*.*;*")
 do("DELETE STATS.DAT;*")
-do("DELETE/SYMBOL/GLOBAL MK")
+# MK itself goes last, so no MK can follow it: the line written after
+# says the run is done (the run of 2026-12-10 waited for an MK typed
+# after the symbol was gone).
+emit('SEND "DELETE/SYMBOL/GLOBAL MK\\r"')
 emit('SEND "WRITE SYS$OUTPUT \\"ANA\\"+\\"163 DONE\\"\\r"')
 emit('WAIT "ANA163 DONE"')
 
