@@ -1,0 +1,649 @@
+# Phase 165 — terminal scripts
+
+**Status:** planned 2026-12-11, from the author's request below. Part A
+(the survey), Part B (decisions), and Part C (subtasks) written
+2026-12-11. They wait for the author's review. Part B's decisions marked
+**(to confirm)** are the ones the author is most likely to want changed.
+"Where things stand", after the progress log, is the follow-up list.
+
+The author's request (2026-12-11): a future phase will write EDIT/EDT,
+VMS's text editor, which runs as a full-screen editor on a VT100. To
+prepare for it, add tools that script and check a session with a lot of
+output, VT100 escape sequences included, much as the simh probes are
+scripted today. They are to be:
+
+- a command-line option, `--script FILE`, with `--script-output FILE`
+  naming where the capture goes (by default, the script's name with the
+  type `.out`);
+- a script that people can read, in a simple grammar, with comments,
+  text to send, text to wait for, timeouts, and messages to the operator
+  watching the script run;
+- available to Go tests as well as on the command line, so that the
+  same feature can drive the editor's screen in the EDT phase, and any
+  other time it helps to drive govax as if from the keyboard;
+- a capture of all the output, with escape sequences and control
+  characters escaped so that a person can read it, unless there is a
+  strong reason not to.
+
+The feature should grow in the EDT phase as that phase finds needs. It
+is meant both as a testing tool for development and as a tool for
+users' own checks and automation. The doc should explain how the tool
+works in enough detail to guide later developers.
+
+The author added (2026-12-11): a VT100 manual may be fetched into the
+VMS documents folder so that it is always available. A.1 lists what was
+fetched.
+
+## Goal
+
+`govax --script DEMO.script` boots govax as usual, gives the console a
+virtual VT100 instead of the host's terminal, and types the script at
+it. The script waits for the output it expects, with timeouts, and tells
+the operator what is happening. Every byte the session sends is written
+to `DEMO.out`, the capture, in a readable notation that loses nothing.
+The capture also records where each step of the script took place, and
+can include a picture of the screen.
+govax exits with status 0 when every wait and check in the script was
+met, and 1 otherwise, so a shell script or a CI job can use the result.
+
+The same engine is a Go package. A test can run a script's text against
+any driven terminal that `internal/multitest` provides (the console's
+line, or a user's TTA line). It can also call the engine's steps
+directly from Go, read the screen model, and compare the capture with a
+file. Under the engine is a VT100 screen model, `internal/vtscreen`,
+which applies the session's output to a 24 × 80 grid of cells as a real
+VT100 does. With it, a script can wait for text on the *screen*, not
+only in the byte stream. A full-screen editor draws its text in pieces
+at cursor positions, so its output seldom contains the text a script
+would look for as one run of bytes.
+
+## Part A — the survey (2026-12-11)
+
+### A.1 The references
+
+- **DEC's *VT100 User Guide*** (EK-VT100-UG-002, January 1979), from
+  bitsavers (`https://www.bitsavers.org/pdf/dec/terminal/vt100/`), and
+  vt100.net's transcription of the third edition (EK-VT100-UG-003,
+  `https://vt100.net/docs/vt100-ug/`). Fetched 2026-12-11 with the
+  author's leave into `~/Documents/Technical Doc/VMS/`:
+  - `EK-VT100-UG-002_VT100_User_Guide_Jan79.pdf`, the scanned guide;
+  - `VT100_User_Guide_EK-VT100-UG-003_vt100net.txt`, the transcription
+    of every chapter and appendix as plain text, each section headed by
+    its URL. It can be searched with grep, for example
+    `grep -n "DECSTBM"`;
+  - `EK-VT100-RC_002_VT100_Programming_Reference_Card_1982.pdf` and its
+    `.txt`, the programming reference card.
+
+  Chapter 3, "Programmer Information", is the screen model's
+  specification. It covers the control characters a VT100 acts on and
+  the ones it ignores, the ANSI and VT52 modes, every escape and control
+  sequence with its defaults (cursor movement, CUP/HVP, ED/EL, DECSTBM
+  and scrolling, IND/RI/NEL, SGR, DECSC/DECRC, SM/RM with DECCKM,
+  DECCOLM, DECSCNM, DECOM, DECAWM, DECARM, DECINLM, LNM, and the tab
+  stops), the character sets (SCS, G0/G1, SO/SI, and the special
+  graphics set's line drawing), double-width and double-height lines,
+  and the reports a VT100 sends back (DA, DSR/CPR, DECREPTPARM). Table
+  3-6 and the cursor-key and keypad tables give the codes each key
+  sends in each mode. Those codes are the basis for the script's `KEY`
+  names.
+- ***OpenVMS EDT Reference Manual*** (`OVMS_EDT_REF.pdf`, already in
+  the folder). It shows what EDT expects of the terminal. Keypad mode
+  uses the numeric keypad and the PF keys (figure 1-1, the VT100
+  keypad; GOLD is PF1). The arrow keys count as part of the keypad.
+  EDT can use 132 columns (SET SCREEN, with the VT100's advanced video
+  option) and has SET TERMINAL commands. The EDT phase will survey the
+  manual properly. This phase only needs to cover what a full-screen
+  VT100 program does: application keypad and cursor-key modes, a
+  scrolling region, cursor addressing, erasing, reverse video and bold,
+  and 132 columns.
+- ***OpenVMS I/O User's Reference Manual***, the terminal driver
+  chapter, already used by Phase 143. Its relevant parts here are
+  escape-sequence read terminators, `TT$M_ESCAPE`, and the
+  characteristics SET TERMINAL/INQUIRE sets from a VT100's DA reply.
+- **Phase 143's probe driver**, `testdata/tt143/ttprobe.py`. It is the
+  model for this phase: a script of `CASE`, `SEND`, `WAIT`, `WAITOR`,
+  `WAITRE`, `SENDF`, and `SLEEP` lines, typed at simh's console on a
+  host pseudo-terminal, with every byte logged between `#### ...` marker
+  lines. Phase 150's probe (`testdata/opr150`) reused it. Its lessons:
+  - `WAIT` should match only output received *after* the last match, or
+    an old prompt satisfies the next wait;
+  - `WAITRE` with groups, `{1}` in `SENDF`, was needed to answer
+    OPCOM's request numbers;
+  - keys should be typed with a gap between them, and an escape
+    sequence as one key, so each key's echo follows it in the log;
+  - a timeout should stop the script at that point and say so in the
+    log, not hang.
+
+  Its log is raw bytes, which is exact but hard to read. Compare the
+  readable notation in Decision 4.
+
+### A.2 What govax has
+
+- **Driven terminals** (Phase 143, `internal/corevms/driven.go`). govax
+  is the terminal driver for a *driven* line: each key goes to the
+  line's Terminal as it is typed, and govax echoes and edits as VMS's
+  driver does. A `DrivenVirtualLine` is a driven line with no host
+  behind it. `Feed(keys)` types at it, `Output()` is everything it has
+  been sent once the Terminal's output queue has drained, and
+  `HangUp()` ends it. `Terminal.ReadArmed()` reports that a read is
+  waiting for keys, with its prompt written.
+- **The console on a driven line** (Phase 152). At a host terminal,
+  cmd/govax makes the terminal process 1's line (`hostKeyLine`,
+  `drivenconsole.go`), and process 1's reading loop is
+  `console.RunDriven`. `multitest.Options.DrivenConsole` does the same
+  with a `DrivenVirtualLine` (`vt100`, 80 × 24). `RunConsole` types a
+  list of `ConsoleStep{After, Keys}` at it from a second goroutine,
+  waiting for each `After` text (polling every millisecond), and hangs
+  the line up when the time budget runs out. This is a small scripting
+  engine already, without a grammar, a capture, or a screen.
+- **multitest's Lines** (Phase 144). A `Line` logs a user in on a TTA
+  unit, and `Type`, `Press`, `TypeWhen`, and `KeysWhen` give it a
+  script. `Run` types a Line's next step only when its terminal has a
+  read armed and no process wants the CPU. That makes a run
+  *deterministic*: a command's output is complete before the next
+  command is typed, however the host schedules goroutines. A script
+  tool needs the same "the session is waiting for input" test, or its
+  captures will vary from run to run.
+- **`internal/hostpty`** (Phase 147), a host program on a host
+  pseudo-terminal (macOS, Linux). It is what a script needs to drive
+  simh in place of govax (Part B, Decision 12).
+- **cmd/govax** reads its options with gopackages' `cli` (`grammar.go`).
+  The options `--user`, `--profile`, `--system-file`, `--mount`,
+  `--time-limit`, and `--multiuser` decide what boots. `run` (main.go)
+  chooses the console's input: a driven host terminal, a test's reader,
+  or a pipe (`attentionStdin`). A script becomes a fourth choice, a
+  driven *virtual* line. The interactive console's clock defaults to the
+  host's (`defaultHardwareClock`). No option is named `--script` today.
+- **No screen model.** Nothing in govax interprets VT100 output. Tests
+  of SHOW TERMINAL, Phase 143's oracle, and the SSH EDIT tests compare
+  bytes or text.
+
+### A.3 What a full-screen program's output looks like
+
+A screen editor seldom sends a line of text followed by CR LF. A typical
+redraw sends cursor positioning (`ESC [ row ; col H`), text, an erase to
+the end of the line (`ESC [ K`), a change of scrolling region
+(`ESC [ top ; bottom r`), and attribute changes (`ESC [ 7 m` … `ESC [ m`)
+around a status line. When a script waits for `[EOB]`, the byte stream
+may contain it whole, or may contain `[EO`, a cursor move, and `B]`. To
+know what is on row 24, a model of the screen is needed. Waiting for an
+exact byte sequence after each key is brittle: it ties a test to one way
+of drawing a screen that could be drawn equally well in another.
+
+The keys go the other way. On a VT100, the arrow keys send `ESC [ A`
+in cursor-key mode and `ESC O A` in application mode (DECCKM). The
+keypad sends digits in numeric mode and `ESC O p` … `ESC O y`,
+`ESC O M` (ENTER), and the others in application mode
+(DECKPAM/DECKPNM). EDT turns on application keypad mode. A script that
+says `KEY DOWN` should therefore send what a VT100 in the screen's
+present mode would send. The screen model knows the mode.
+
+A program can also ask the terminal about itself: DA (`ESC [ c`, or
+`ESC Z` as VT52 identify) and DSR (`ESC [ 5 n`, `ESC [ 6 n`, a cursor
+position report). SET TERMINAL/INQUIRE uses DA. A virtual VT100 should
+answer as a VT100 does, or such a program waits for a reply that never
+comes.
+
+### A.4 Where govax may differ from a real terminal
+
+- The virtual terminal is a VT100 with the advanced video option, and
+  answers DA with `ESC [ ? 1 ; 2 c`. It has no VT52 mode beyond what
+  the screen model needs to follow DECANM (Decision 7). It has no bell,
+  no smooth scrolling (DECSCLM is noted and has no effect), and no
+  LEDs (DECLL is noted).
+- Typing has no physical timing. Keys go in at once, or with a fixed
+  gap, as the script says.
+
+### A.5 Messages to be added
+
+govax's own facility, as the style guide's "Message texts" says:
+
+- `%GOVAX-F-SCRIPTSYNTAX, syntax error in script !AS at line !UL`, with
+  a REASON line saying what was wrong.
+- `%GOVAX-E-SCRIPTFAIL, script !AS failed at line !UL`, with a REASON
+  line, for example `-GOVAX-I-REASON, "[EOB]" not seen within 30
+  seconds`.
+- `%GOVAX-F-SCRIPTOPT, --script cannot be used with !AS`, for
+  `--multiuser` and a one-shot command.
+- `%GOVAX-I-SCRIPTEND, script !AS ended, !UL failure!%S`, written to the
+  operator when the script ends.
+
+## Part B — decisions
+
+**1. Two new packages, both leaves.** `internal/vtscreen` is the VT100
+screen model and the key encoder. It imports nothing of govax.
+`internal/termscript` holds the notation, the grammar, and the engine,
+and imports only `vtscreen`. Neither package knows anything of the
+console, corevms, or the machine. The engine reaches a session through
+an interface (Decision 8), and cmd/govax and multitest supply its
+implementations. That keeps both packages' tests fast. It also lets the
+same engine drive simh on a pseudo-terminal later (Decision 12).
+
+**2. The script's grammar.** A script is a text file, one statement on
+each line. By convention its type is `.script`.
+
+```
+script     = { line } ;
+line       = [ statement ] [ comment ] newline ;
+comment    = "!" { any character } ;          (outside a string)
+statement  = keyword { argument } ;
+argument   = string | number | word ;
+string     = '"' { character | '""' } '"' ;   (in the key notation, Decision 4)
+number     = digits [ "." digits ] ;          (seconds, unless said otherwise)
+word       = a keyword, a key name, a qualifier word such as TIMEOUT or ROW
+```
+
+Comments begin with `!`, as in DCL, so that a script reads like the
+command procedures around it. A blank line does nothing. Keywords and
+words are case-blind and are not abbreviated (abbreviations can come
+later if they are wanted). A doubled quote, `""`, stands for a quote
+within a string. The whole script is parsed before govax boots. A
+syntax error stops govax with SCRIPTSYNTAX and the line number, and
+nothing is run.
+
+The statements (version 1):
+
+| Statement | What it does |
+| --------- | ------------ |
+| `SEND "keys"` | Types the keys, in the key notation: `SEND "Y<CR>"`, `SEND "<^Z>"` |
+| `TYPE "text"` | Types the text and a carriage return, as a line is typed at a prompt |
+| `KEY name[*n] ...` | Types named keys, as a VT100 in the screen's present modes sends them: `KEY PF1 KP7`, `KEY DOWN*5`, `KEY CTRL/Z` (Decision 6) |
+| `WAIT "text" [TIMEOUT secs]` | Waits until the text appears in the output (Decision 3) |
+| `WAIT MATCH "regexp" [TIMEOUT secs]` | Waits for a match of a Go regular expression over the output, and keeps its groups as `<$1>` to `<$9>` for later strings (ttprobe's WAITRE and SENDF) |
+| `WAIT SCREEN "text" [ROW n] [TIMEOUT secs]` | Waits until the text is on the screen, on row n if given |
+| `WAIT INPUT [TIMEOUT secs]` | Waits until the session is waiting for keys: a read armed, the output drained, the machine idle (Decision 9) |
+| `WAIT QUIET secs [TIMEOUT secs]` | Waits until nothing has been sent for secs (for a terminal where WAIT INPUT can't be known, Decision 12) |
+| `WAIT END [TIMEOUT secs]` | Waits until the session ends: the user logged out, the line hung up |
+| `EXPECT SCREEN "text" [ROW n]` | Checks, without waiting, that the text is on the screen (or row n) |
+| `EXPECT CURSOR row col` | Checks the cursor's position (1-based, as the VT100 counts) |
+| `EXPECT "text"` | Checks, without waiting, that the output since keys were last typed contains the text |
+| `SCREEN` | Writes a picture of the screen into the capture (Decision 5) |
+| `SAY "text"` | Shows the text to the operator, and notes it in the capture |
+| `NOTE "text"` | Notes the text in the capture only |
+| `PAUSE "text"` | Shows the text and waits for the operator to press Return. A run with no operator (a test, or input that isn't a terminal) only notes it |
+| `SLEEP secs` | Waits for that much host time |
+| `CAPTURE OFF`, `CAPTURE ON` | Leaves the output between them out of the capture (a boot's banner, for example); a note marks the gap |
+| `SET TIMEOUT secs` | The default timeout of every WAIT after it (initially 30 seconds) |
+| `SET KEYDELAY ms` | The gap between two keys a statement types (initially 0: all at once; an escape sequence is always one key) |
+| `SET FAILURE STOP` / `CONTINUE` | Whether a failed WAIT or EXPECT ends the script (initially STOP). Either way the run's status is a failure |
+| `HANGUP` | Hangs up the line, as a modem's drop would |
+| `EXIT` | Ends the script here |
+
+There is no control flow (IF, loops, variables) beyond the
+`<$n>` groups. A script that needs it is better written as a Go test
+using the same engine (Decision 10). This can be reconsidered in the
+EDT phase. **(to confirm)**
+
+**3. What a WAIT matches.** The engine keeps a *mark* in the output: the
+later of the end of the last WAIT's match and the point where keys were
+last typed. `WAIT "text"` and `WAIT MATCH` look only at output after the
+mark, so an old prompt or an earlier echo of the same text cannot
+satisfy a new wait. A match moves the mark to its end. Text is matched
+against the bytes as sent. The string's notation is decoded first, so
+`WAIT "<ESC>[7m"` waits for that sequence. `WAIT SCREEN` and `EXPECT
+SCREEN` look at the screen as it stands, which has no mark. When a WAIT
+times out, the failure is written to the capture and to the operator
+with the statement's line, and then Decision 11 applies.
+
+**4. The key notation, and the capture.** One notation is used both for
+strings in a script and for output in the capture. Output can then be
+copied from a capture into a script.
+
+- Printable ASCII (space to `~`) stands for itself, except `<`, which
+  is written `<LT>`.
+- Each other byte is written as a name in angle brackets: the C0
+  controls by their ASCII names (`<NUL>` `<SOH>` … `<BEL>` `<BS>`
+  `<HT>` `<LF>` `<VT>` `<FF>` `<CR>` `<SO>` `<SI>` … `<ESC>` … `<US>`),
+  `<DEL>`, `<CSI>` and `<SS3>` for 0x9B and 0x8F, and `<xHH>` for any
+  other byte from 0x80 up.
+- In a script, `<^A>` to `<^Z>`, `<^[>`, and the like are also accepted
+  for the control characters (`<^Z>` is Ctrl/Z), as are `<xHH>` for any
+  byte and `<$1>` to `<$9>` for the last WAIT MATCH's groups. The
+  capture always writes the ASCII names.
+- An escape sequence is not given a name of its own. It is `<ESC>` and
+  the characters after it, for example `<ESC>[24;1H`. The sequence
+  stays exact, and a reader learns to read it as on a VT100's reference
+  card. Its meaning on the screen is what SCREEN shows.
+
+**The capture's lines.** A full-screen program's output has few line
+ends, so the capture adds its own breaks and records which breaks are
+real. Each line of the capture starts with a tag and a space:
+
+| Tag | The line is |
+| --- | ----------- |
+| `\|` | output, which the session ended with CR LF (the CR LF is not shown) |
+| `:` | output, broken by the capture with no bytes between this line and the next. The capture breaks before an escape sequence that moves the cursor or erases (CUP, HVP, CUU–CUB, ED, EL, DECSTBM, IND, RI, NEL, DECSC, DECRC), after a lone `<LF>`, at 120 columns of notation, and where a script event comes |
+| `#` | a script event: the statement and its line number, a SAY or NOTE, a failure, the screen's picture, the start and end |
+
+A space at the very end of an output line is written `<SP>`, so that an
+editor that strips trailing blanks cannot change the capture. With these
+rules the capture loses nothing. `termscript.DecodeCapture` returns the
+exact bytes, and the notation's tests check this in both directions,
+fuzzing included. A *raw* capture therefore isn't needed. The Go API
+keeps the raw bytes for a test that wants them. **(to confirm: the tags'
+characters, and breaking before cursor movement)**
+
+An example, a DIRECTORY at the prompt:
+
+```
+# 4 WAIT INPUT
+: $<SP>
+# 5 TYPE "DIRECTORY *.COM"
+| DIRECTORY *.COM
+|
+| Directory SYS$SYSROOT:[SYSMGR]
+|
+| LOGIN.COM;1         SYSTARTUP_VMS.COM;1
+|
+| Total of 2 files.
+: $<SP>
+# 6 WAIT INPUT
+```
+
+And part of an editor's redraw:
+
+```
+: <ESC>[1;24r
+: <ESC>[24;1H<ESC>[7m Buffer: MAIN<ESC>[m
+: <ESC>[K
+: <ESC>[1;1HThe first line of the file
+```
+
+A script event is placed exactly where it happened in the output
+stream. When keys are typed while output is still arriving, the `#`
+line falls in the middle of that output. A capture is the same from run
+to run only if the script waits with WAIT INPUT (or WAIT END) before
+each event that matters (Decision 9). The user's guide will say so.
+
+**5. The screen's picture.** `SCREEN` (and the failure of a `WAIT
+SCREEN` or `EXPECT SCREEN`) writes the screen into the capture as `#`
+lines:
+
+```
+# SCREEN 80x24, cursor 3,1, keypad application, cursor keys application
+#    1 |The first line of the file                                       ...|
+#    2 |[EOB]                                                            ...|
+#  ...
+#   24 | Buffer: MAIN                                                    ...|
+#      reverse: row 24, columns 1-80
+```
+
+Each row is shown in full between bars, so its trailing blanks can be
+seen. The special graphics set's line drawing is shown as Unicode box
+characters. Attributes (bold, underline, blink, reverse) are listed as
+runs under the rows. Double-width rows are marked. The picture is for
+people: it is not decoded, and tests read the screen through the API.
+
+**6. Named keys.** `KEY` takes the VT100 keyboard's names, with the
+codes the VT100 User Guide gives for each mode:
+
+- RETURN, LINEFEED, TAB, BACKSPACE, DELETE, ESCAPE, SPACE, and BREAK
+  (a line break, where the Terminal has one; otherwise refused);
+- CTRL/A to CTRL/Z, CTRL/[, CTRL/\, CTRL/], CTRL/^, and CTRL/_;
+- UP, DOWN, RIGHT, and LEFT, which send `ESC [ x` or `ESC O x` by the
+  screen's DECCKM;
+- PF1 to PF4, KP0 to KP9, KPMINUS, KPCOMMA, KPPERIOD, and ENTER, which
+  send digits, `-`, `,`, `.`, and CR, or `ESC O x`, by DECKPAM/DECKPNM.
+  PF1 to PF4 always send `ESC O P` to `ESC O S`. In VT52 mode every key
+  sends its VT52 code;
+- `*n` repeats a key n times: `KEY DOWN*5`.
+
+The LK201's keys (FIND, INSERT, REMOVE, SELECT, PREV, NEXT, F6 to F20,
+HELP, DO), which a VT220 sends as `ESC [ n ~`, are included too, since
+EDT has meanings for them, although the virtual terminal is a VT100.
+EDT's own names (GOLD for PF1, and the rest) belong to the EDT phase.
+
+**7. The screen model's scope** (`internal/vtscreen`). It covers the
+VT100 as Chapter 3 describes it, in ANSI mode:
+
+- the control characters (BS, HT, LF, VT, FF, CR, SO, SI, CAN, SUB,
+  ESC; NUL and DEL ignored; BEL counted);
+- CUU, CUD, CUF, CUB, CUP, HVP, IND, RI, NEL, DECSC, DECRC, HTS, TBC,
+  ED, EL, DECSTBM (with scrolling within the region), SGR (bold,
+  underline, blink, reverse), SM/RM (LNM), DECSET/DECRST (DECCKM,
+  DECANM, DECCOLM, DECSCNM, DECOM, DECAWM, DECARM, DECINLM), DECKPAM,
+  DECKPNM, DECALN, RIS, SCS with the special graphics set, and
+  DECDHL/DECDWL/DECSWL;
+- the replies: DA (`ESC [ ? 1 ; 2 c`), DECID (`ESC Z`), DSR 5
+  (`ESC [ 0 n`), and DSR 6 (CPR). The engine types each reply into the
+  line as the terminal's own keys, as a real VT100 does. It doesn't
+  appear among the script's events, but the capture notes it;
+- VT52 mode only as far as DECANM's switch and the VT52 cursor and
+  keypad codes, since EDT supports VT52s;
+- 132 columns (DECCOLM clears the screen, as on a VT100).
+
+Its behavior follows the User Guide, and the tests' expected screens
+are worked out by hand from it, never copied from a run. Where the
+guide leaves a point open (for example, the pending-wrap state at the
+last column, which a VT100 has and the guide describes only briefly),
+the choice is logged as unconfirmed in the progress log. The ESC [ 18 t
+family, ISO 6429 sequences beyond the VT100's, and colour are out of
+scope.
+
+**8. The engine's interface to a session.**
+
+```go
+// A Terminal is the far end of a session the engine types at.
+type Terminal interface {
+	Feed(keys []byte)          // type keys at the line
+	Output() []byte            // everything the line has been sent so far
+	Changed() <-chan struct{}  // signals that Output may have grown or the state changed
+	WaitingForInput() bool     // a read armed, output drained, machine idle (false if unknown)
+	Ended() bool               // the session is over
+	HangUp()
+}
+```
+
+`termscript.Session` holds the state: the mark, the groups, the screen
+model fed from `Output`, the capture writer, and the settings. Each
+statement is one of its methods: `Send`, `Type`, `Key`, `Wait`,
+`WaitMatch`, `WaitScreen`, `WaitInput`, `WaitQuiet`, `WaitEnd`,
+`ExpectScreen`, `ExpectCursor`, `Screen`, `Say`, `Note`, `Pause`,
+`Sleep`, and `Capture`. `Script.Run` is a loop that calls those methods
+in turn. The command line and Go tests therefore use the same code, and
+a Go test can call the methods directly. `Changed` replaces
+`RunConsole`'s polling every millisecond. A `VirtualLine` already has a
+condition variable for its changes.
+
+**9. "The session is waiting for input"** is what `WAIT INPUT` tests,
+and it is what makes a capture repeatable. It holds when the line's
+Terminal has a read armed (`Terminal.ReadArmed`), its output queue has
+drained, and no process wants the CPU. multitest's Run uses the same
+test before typing. cmd/govax's console runs `RunDriven` on its own
+goroutine, so the idle half of the test needs a signal from the machine
+that the engine can read safely from another goroutine. Subtask 6 finds
+it, or adds it, in the place where the system loop already decides to
+wait for host events. A Terminal that can't know this (a host
+pseudo-terminal, Decision 12) always answers false, and its scripts use
+`WAIT QUIET` or text.
+
+**10. Go tests.** multitest gets `(*System).RunScript(src string)
+*termscript.Result` for the console's line (Options.DrivenConsole) and
+`(*Line).RunScript` for a user's line, both with the same deterministic
+pacing as Run. It also gets `(*System).Drive(func(*termscript.Session)
+error)`, where a test calls the steps itself:
+
+```go
+func TestShowTerminalScripted(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
+	r := s.RunScript(`
+		WAIT INPUT
+		TYPE "SHOW TERMINAL"
+		WAIT "Device_Type: VT100"
+		WAIT INPUT
+		TYPE "LOGOUT"
+		WAIT END
+	`)
+
+	if !r.OK() {
+		t.Fatalf("%v\n%s", r.Failures, r.Capture)
+	}
+}
+```
+
+A `Result` holds the failures (each with its line and reason), the
+capture's text, the raw output, and the final screen. `termscript` adds
+`CompareCapture(t, got, wantFile)`, which reports the first differing
+line with its neighbours. An expected capture in `testdata/` follows
+the repository's rule for oracles: it is worked out or checked by hand,
+or comes from VMS, never copied from a govax run unchecked. Because
+`*.out` is gitignored, committed expected captures use the type
+`.capture`.
+
+**11. The command line.** `--script FILE` runs the script, and
+`--script-output FILE` names the capture (by default FILE with its type
+replaced by `.out`, or `.out` added if it has none). Both are ordinary
+host paths.
+
+- The console's line is a `DrivenVirtualLine` (`vt100`, 80 × 24) in
+  place of the host terminal. Its key handlers are bound as `bind` binds
+  hostKeyLine's, and process 1's loop is `RunDriven`, so the session
+  is the one a person at a terminal gets: the same login, the same
+  `--user`, the same clock default (the host's).
+- The script starts when the console starts. The capture holds
+  everything from the boot's first byte (use `CAPTURE OFF` to leave
+  some out).
+- **The operator's view.** When standard output is a terminal, the
+  session's output is copied to it unchanged, so the operator watches
+  the session, full-screen drawing and all, on a real terminal. SAY and
+  PAUSE texts, and failures, are written to standard error, each on a
+  line of its own. When standard output isn't a terminal (a pipe, a CI
+  log), the session's output isn't copied. Only the SAY texts, the
+  failures, and the closing SCRIPTEND line are written. Standard input
+  is not given to the session. At a terminal it is raw, and Ctrl/C
+  stops the script (noted in the capture as stopped by the operator),
+  and Return answers a PAUSE.
+- **The end.** When the script ends with the session still running,
+  govax hangs the line up, which ends the session as a modem's drop
+  would, and dismounts the volumes as at any end. When the session ends
+  before the script does, the next statement that needs it fails.
+- **Exit status.** 0 when nothing failed, and 1 when a WAIT or EXPECT
+  failed, the operator stopped the script, or the session ended early.
+  A syntax error exits with 1 before booting. `--time-limit` still
+  bounds the programs the session runs.
+- `--script` with `--multiuser` or a one-shot command is refused with
+  SCRIPTOPT. Scripting a multiuser system's logins is a later candidate
+  (from the command line, since multitest already does it for tests).
+- `--script` and `--script-output` go into the CLI's options and
+  `USERS-GUIDE.md`'s command-line chapter. They are not configuration
+  keys, so `configKeys` is unchanged.
+
+**12. A host program as the terminal.** `termscript` gets a Terminal
+over `internal/hostpty`. The command `govax script --command "vax
+vax.ini" FILE` runs a script against any program on a host
+pseudo-terminal, simh included, with the same notation, capture, and
+screen. WAIT INPUT isn't available there. This is the last subtask
+(13): it lets the EDT phase run one script against VMS's EDT on simh
+and govax's EDT on govax and compare the two screens. The author's
+memory note "scripted simh probes whenever practical" points the same
+way. If the EDT phase needs it sooner, it can be brought forward. **(to
+confirm: in this phase, or the EDT phase's first subtask)**
+
+**13. Documentation.** A user's chapter goes in `USERS-GUIDE.md`
+("Scripted sessions"): the options, the grammar, the notation, the
+capture's tags, the key names, determinism and WAIT INPUT, and two
+worked examples whose output was run on govax. The developer's view
+goes in `termscript`'s and `vtscreen`'s `doc.go` files: how a byte
+travels from the line to the capture and the screen, how a key name
+becomes bytes, how to add a statement (a method on Session, a row in
+the parser's table, a test, the user's guide), and how to add an
+escape sequence to the screen model. CLAUDE.md's architecture map gets
+both packages.
+
+## Part C — subtasks
+
+1. **The survey and plan** (this doc; done 2026-12-11), with the VT100
+   references fetched into the VMS documents folder.
+2. **The key notation** (`termscript/notation.go`). Encode and decode
+   strings in the script's form; write output in the capture's form,
+   with its tags, its breaks, and `<SP>`; decode a capture back to
+   bytes. Tests: a table of cases worked by hand, every byte value,
+   the round trip, and a fuzz test of `DecodeCapture(Encode(b)) == b`.
+3. **The screen model** (`internal/vtscreen`). The parser (a state
+   machine for ESC and CSI sequences, with parameters, intermediates,
+   and private markers), the grid of cells with attributes and
+   character sets, the modes, the scrolling region, the tab stops, and
+   the replies. Each sequence's tests are worked from Chapter 3's text,
+   citing the section. Add the picture's rendering (Decision 5).
+4. **The key encoder** (`vtscreen/keys.go`). The names in Decision 6
+   with their codes in each mode, from the guide's tables, with a test
+   for each name in each mode.
+5. **The grammar and the interpreter** (`termscript`). The parser
+   (statements as a table: keyword, argument shapes, method), its
+   errors with line numbers and the SCRIPTSYNTAX text, `Session` and
+   its methods over the Terminal interface, the mark, the groups, the
+   timeouts, SET FAILURE, CAPTURE OFF/ON, and `Result`. Tested against
+   a fake Terminal that plays back canned output on cue, so the tests
+   run in milliseconds and need no machine.
+6. **Waiting for input.** The idle signal of Decision 9, safe from
+   another goroutine, and a Terminal implementation over a
+   `DrivenVirtualLine` and its Terminal (in `console` or `corevms`, to
+   be chosen in the subtask, so that cmd/govax and multitest share it).
+   Tested by a console test that types at a prompt while a program is
+   still writing, and checks that `WAIT INPUT` holds only after the
+   output ends.
+7. **multitest's API**: `RunScript`, `Line.RunScript`, `Drive`,
+   `CompareCapture`, and RunConsole rewritten over the engine if that
+   proves simpler. Each gets its tests, one of them in system mode
+   (`TestSystemMode`).
+8. **The command line**: `--script` and `--script-output`, the virtual
+   console line in `run`, the operator's view (output copied when
+   standard output is a terminal, SAY and failures on standard error,
+   Ctrl/C, PAUSE), the end and the exit status, the refusals, and the
+   messages (A.5). Tested end to end in `cmd/govax` with a script
+   against a scratch system volume.
+9. **A full-screen check before EDT exists.** A small MACRO program in
+   `testdata/script165` draws a screen with the sequences EDT uses
+   (scrolling region, cursor addressing, reverse video, application
+   keypad) and echoes the keypad keys it reads with `$QIO`. A script
+   drives it with `KEY`, and checks the screen with `EXPECT SCREEN` and
+   `EXPECT CURSOR`. The expected screens are worked out by hand. This
+   is the end-to-end test of the screen model, the key encoder, and the
+   engine together, and it is where gaps in the terminal driver
+   (escape-sequence terminators, no-echo reads) show up before EDT
+   needs them. A gap found there is fixed in this phase.
+10. **The examples**: `testdata/script165/` gets a README and two
+    scripts for users (a DCL session, and the full-screen program),
+    with their expected captures (`.capture`), checked line by line by
+    hand.
+11. **Documentation** (Decision 13): USERS-GUIDE.md's chapter, the two
+    doc.go files, CLAUDE.md's map, and PLAN.md's summary.
+12. **The author's hands-on check.** A checklist for the author: run an
+    example at a real terminal and watch it, press Ctrl/C partway, answer
+    a PAUSE, pipe the run to a file and check the exit status, and
+    open a capture in an editor. The results go in the log.
+13. **A host program as the terminal** (Decision 12): `govax script
+    --command`, over `internal/hostpty`; checked by running
+    `testdata/tt143`'s keys from a script against simh, and comparing
+    with `vax/tt143.raw` by `DecodeCapture`.
+
+## Progress log
+
+### 2026-12-11
+
+- Planned from the author's request. The survey read ttprobe.py and its
+  two probes, multitest's Lines and `RunConsole`, the driven terminal
+  and `ReadArmed`, cmd/govax's console setup, `hostpty`, and the EDT
+  Reference Manual's chapter 1. With the author's leave, DEC's *VT100
+  User Guide* (EK-VT100-UG-002, scanned, from bitsavers), vt100.net's
+  transcription of its third edition (as plain text), and the VT100
+  Programming Reference Card (PDF and text) were fetched into
+  `~/Documents/Technical Doc/VMS/` (A.1).
+
+## Where things stand
+
+The plan waits for the author's review, in particular the decisions
+marked (to confirm): no control flow in scripts (2), the capture's tags
+and line breaks (4), and when the simh terminal comes (12). Candidates
+already noted for later:
+
+- scripting a multiuser system's logins from the command line;
+- terminal sizes and types other than a VT100 at 80 × 24, set from the
+  script;
+- control flow in scripts, if the EDT phase finds Go tests too heavy
+  for what it needs;
+- EDT's key names (GOLD and the rest), in the EDT phase.
